@@ -1,5 +1,6 @@
 import OMAReductions.R_Bloch_blochConstant_upper_bound_R1
 import Mathlib
+open Int Real Complex
 
 -- Step H2 of Bloch.blochConstant_upper_bound.R1.
 -- Credit: @LordMike
@@ -52,21 +53,21 @@ theorem OMA.solution : OMA.R_Bloch_blochConstant_upper_bound_R1.H2 := by
         (1 + (m : ℂ) * ((⟨-1 / 2, Real.sqrt 3 / 2⟩ : ℂ) - 1) +
           (n : ℂ) * ((⟨-1 / 2, Real.sqrt 3 / 2⟩ : ℂ) ^ 2 - 1))).re
         = c * (1 - 3 / 2 * ((m : ℝ) + n)) := by
-      simp only [pow_two, Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im,
-        Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im, Complex.ofReal_re,
-        Complex.ofReal_im, Complex.intCast_re, Complex.intCast_im]
+      simp only [pow_two, mul_re, mul_im, add_re, add_im,
+        sub_re, sub_im, one_re, one_im, ofReal_re,
+        ofReal_im, intCast_re, intCast_im]
       linear_combination (-(c * (n : ℝ)) / 4) * ht
     have him : (((c : ℝ) : ℂ) *
         (1 + (m : ℂ) * ((⟨-1 / 2, Real.sqrt 3 / 2⟩ : ℂ) - 1) +
           (n : ℂ) * ((⟨-1 / 2, Real.sqrt 3 / 2⟩ : ℂ) ^ 2 - 1))).im
         = c * (Real.sqrt 3 * ((m : ℝ) - n) / 2) := by
-      simp only [pow_two, Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im,
-        Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im, Complex.ofReal_re,
-        Complex.ofReal_im, Complex.intCast_re, Complex.intCast_im]
+      simp only [pow_two, mul_re, mul_im, add_re, add_im,
+        sub_re, sub_im, one_re, one_im, ofReal_re,
+        ofReal_im, intCast_re, intCast_im]
       ring
-    rw [Metric.mem_ball, Complex.dist_eq_re_im]
+    rw [Metric.mem_ball, dist_eq_re_im]
     refine lt_of_le_of_lt ?_ hr
-    rw [Real.sqrt_le_iff]
+    rw [sqrt_le_iff]
     refine ⟨hc.le, ?_⟩
     rw [hre, him]
     have hdr : c * (1 - 3 / 2 * ((m : ℝ) + n)) - x.re
@@ -85,14 +86,14 @@ theorem OMA.solution : OMA.R_Bloch_blochConstant_upper_bound_R1.H2 := by
     rw [hsum, hbr]
     nlinarith [sq_nonneg c]
   have hc3 : (0 : ℝ) ≤ 1 := zero_le_one
-  have hfa := Int.fract_nonneg α
-  have hfa1 := (Int.fract_lt_one α).le
-  have hfb := Int.fract_nonneg β
-  have hfb1 := (Int.fract_lt_one β).le
+  have hfa := fract_nonneg α
+  have hfa1 := (fract_lt_one α).le
+  have hfb := fract_nonneg β
+  have hfb1 := (fract_lt_one β).le
   have hkey := OMA.R_Bloch_blochConstant_upper_bound_R1.oma_bloch_key
-    (Int.fract α) (Int.fract β) hfa hfa1 hfb hfb1
-  have ea : Int.fract α = α - ⌊α⌋ := (Int.self_sub_floor α).symm
-  have eb : Int.fract β = β - ⌊β⌋ := (Int.self_sub_floor β).symm
+    (fract α) (fract β) hfa hfa1 hfb hfb1
+  have ea : fract α = α - ⌊α⌋ := (self_sub_floor α).symm
+  have eb : fract β = β - ⌊β⌋ := (self_sub_floor β).symm
   rw [ea, eb] at hkey
   rcases hkey with h | h | h | h
   · exact claim ⌊α⌋ ⌊β⌋ h

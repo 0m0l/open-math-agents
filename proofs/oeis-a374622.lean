@@ -261,7 +261,7 @@ theorem voltage_balance (t s : ℕ) (d : ℤ) :
   unfold minusChord
   abel
 
-private def double (s : ℕ) : ZMod s →+ ZMod (2*s) :=
+def double (s : ℕ) : ZMod s →+ ZMod (2*s) :=
   ZMod.lift s ⟨{
     toFun := fun i => 2 * (i : ZMod (2*s))
     map_zero' := by simp
@@ -273,21 +273,21 @@ private def double (s : ℕ) : ZMod s →+ ZMod (2*s) :=
     push_cast at h
     exact h⟩
 
-@[simp] private theorem double_int (s : ℕ) (i : ℤ) :
+@[simp] theorem double_int (s : ℕ) (i : ℤ) :
     double s (i : ZMod s) = 2 * (i : ZMod (2*s)) := by
   simp [double]
 
-@[simp] private theorem double_nat (s : ℕ) (i : ℕ) :
+@[simp] theorem double_nat (s : ℕ) (i : ℕ) :
     double s (i : ZMod s) = 2 * (i : ZMod (2*s)) := by
   exact_mod_cast (double_int s (i : ℤ))
 
-@[simp] private theorem double_one (s : ℕ) : double s 1 = 2 := by
+@[simp] theorem double_one (s : ℕ) : double s 1 = 2 := by
   simpa using double_nat s 1
 
 def encode (t s : ℕ) (a : Vertex (RingGroup t s)) : LiteralVertex t s :=
   (a.2.1, double s a.2.2 + if a.1 then 1 else 0)
 
-private theorem encode_value (t s : ℕ) [NeZero s] (b : Bool) (a : ZMod t) (i : ZMod s) :
+theorem encode_value (t s : ℕ) [NeZero s] (b : Bool) (a : ZMod t) (i : ZMod s) :
     (encode t s (b,a,i)).2.val = 2*i.val + if b then 1 else 0 := by
   have hi := ZMod.val_lt i
   have he : double s i = 2 * (i.val : ZMod (2*s)) := by
@@ -479,7 +479,7 @@ theorem exterior_le_kernel (f : Point →+ G) (r : ℤ)
   rw [card_sdiff_of_subset (subset_univ _), card_univ] at hc
   omega
 
-private theorem card_le_of_rect_periods (f : Point →+ G) (surj : Function.Surjective f)
+theorem card_le_of_rect_periods (f : Point →+ G) (surj : Function.Surjective f)
     {a b c : ℤ} (ha : 0 < a) (hb : 0 < b) (hA : f (a,c) = 0) (hB : f (0,b) = 0) :
     Fintype.card G ≤ a.toNat * b.toNat := by
   classical
@@ -552,7 +552,7 @@ theorem card_le_det (f : Point →+ G) (surj : Function.Surjective f)
   simp only [Int.natAbs_mul, Int.natAbs_natCast] at hc
   rwa [Int.toNat_natCast, Int.toNat_natCast, hc] at hm
 
-private theorem kernel_collinear (f : Point →+ G) (surj : Function.Surjective f) (r : ℕ)
+theorem kernel_collinear (f : Point →+ G) (surj : Function.Surjective f) (r : ℕ)
     (hbig : r^2+1 < Fintype.card G) {p q : Point} (hp : p ∈ kernelPairs f r) (hq : q ∈ kernelPairs f r) :
     p.1*q.2 = p.2*q.1 := by
   obtain ⟨pa,pa',pb,pb',hfp⟩ := mem_kernelPairs.mp hp
@@ -811,7 +811,7 @@ theorem independent_cross_square (f : Point →+ G) (R : ℤ) {p q : Point}
     change (p.2+q.2)*s.1+(p.1+q.1)*s.2 ≤ (p.2+q.2)*(s.1+q.1)+(p.1+q.1)*(s.2+(-q.2)) at hmin
     nlinarith only [hmin,hdet]
 
-private theorem collinear_of_missing (f : Point →+ G) (R : ℤ)
+theorem collinear_of_missing (f : Point →+ G) (R : ℤ)
     (z : G) (hz : z ∉ (box R R).image f)
     (hrep : ∃ s : Point, 0 ≤ s.1 ∧ 0 ≤ s.2 ∧ f s = z)
     {p q : Point} (hp : p ∈ kernelPairs f R) (hq : q ∈ kernelPairs f R) :
@@ -880,19 +880,19 @@ open scoped Classical
 
 variable {G : Type*} [AddCommGroup G] [Fintype G]
 
-private def flip (f : Point →+ G) : Point →+ G where
+def flip (f : Point →+ G) : Point →+ G where
   toFun p := f (p.2,p.1)
   map_zero' := f.map_zero
   map_add' x y := f.map_add (x.2,x.1) (y.2,y.1)
 
 omit [Fintype G] in
-private theorem flip_kernel (f : Point →+ G) (x y : ℤ) :
+theorem flip_kernel (f : Point →+ G) (x y : ℤ) :
     flip f (x,-y) = 0 ↔ f (y,-x) = 0 := by
   change f (-y,x) = 0 ↔ f (y,-x) = 0
   rw [show ((-y,x) : Point) = -(y,-x) by simp, map_neg, neg_eq_zero]
 
 omit [Fintype G] in
-private theorem flip_singleton (f : Point →+ G) (r a b : ℤ)
+theorem flip_singleton (f : Point →+ G) (r a b : ℤ)
     (h : kernelPairs f r = {(a,b)}) : kernelPairs (flip f) r = {(b,a)} := by
   ext ⟨x,y⟩
   have hrs : (x,y) ∈ kernelPairs (flip f) r ↔ (y,x) ∈ kernelPairs f r := by
@@ -905,7 +905,7 @@ private theorem flip_singleton (f : Point →+ G) (r a b : ℤ)
   tauto
 
 omit [Fintype G] in
-private theorem flip_cover (f : Point →+ G) (a b : ℤ)
+theorem flip_cover (f : Point →+ G) (a b : ℤ)
     (h : ∀ z : G, ∃ p ∈ box a b, f p = z) :
     ∀ z : G, ∃ p ∈ box b a, flip f p = z := by
   intro z
@@ -914,7 +914,7 @@ private theorem flip_cover (f : Point →+ G) (a b : ℤ)
   exact ⟨(y,x),mem_box.mpr ⟨hy,hyb,hx,hxa⟩,he⟩
 
 omit [Fintype G] in
-private theorem flip_missing (f : Point →+ G) (r : ℤ) (z : G)
+theorem flip_missing (f : Point →+ G) (r : ℤ) (z : G)
     (h : z ∉ (box r r).image f) : z ∉ (box r r).image (flip f) := by
   intro hz
   obtain ⟨⟨x,y⟩,hp,he⟩ := mem_image.mp hz
@@ -922,7 +922,7 @@ private theorem flip_missing (f : Point →+ G) (r : ℤ) (z : G)
   exact h (mem_image.mpr ⟨(y,x),mem_box.mpr ⟨hy,hyr,hx,hxr⟩,he⟩)
 
 omit [Fintype G] in
-private theorem edge_pair (f : Point →+ G) (r x y : ℤ)
+theorem edge_pair (f : Point →+ G) (r x y : ℤ)
     (hx : 0 ≤ x ∧ x < r) (hy : 0 ≤ y ∧ y < r)
     (he : f (r,y) = f (x,r)) : (r-x,r-y) ∈ kernelPairs f r := by
   apply mem_kernelPairs.mpr
@@ -933,7 +933,7 @@ private theorem edge_pair (f : Point →+ G) (r x y : ℤ)
   rw [hv,map_sub,he,sub_self]
 
 omit [Fintype G] in
-private theorem missing_row (f : Point →+ G) (r : ℤ) (z : G)
+theorem missing_row (f : Point →+ G) (r : ℤ) (z : G)
     (hA : ∀ z : G, ∃ p ∈ box (r+1) r, f p = z)
     (hz : z ∉ (box r r).image f) : ∃ y, 0 ≤ y ∧ y < r ∧ f (r,y) = z := by
   obtain ⟨⟨x,y⟩,hp,he⟩ := hA z
@@ -947,7 +947,7 @@ private theorem missing_row (f : Point →+ G) (r : ℤ) (z : G)
   exact ⟨y,hy,hyr,he⟩
 
 omit [Fintype G] in
-private theorem missing_col (f : Point →+ G) (r : ℤ) (z : G)
+theorem missing_col (f : Point →+ G) (r : ℤ) (z : G)
     (hB : ∀ z : G, ∃ p ∈ box r (r+1), f p = z)
     (hz : z ∉ (box r r).image f) : ∃ x, 0 ≤ x ∧ x < r ∧ f (x,r) = z := by
   obtain ⟨x,hx,hxr,he⟩ := missing_row (flip f) r z (flip_cover f r (r+1) hB)
@@ -955,7 +955,7 @@ private theorem missing_col (f : Point →+ G) (r : ℤ) (z : G)
   exact ⟨x,hx,hxr,he⟩
 
 omit [Fintype G] in
-private theorem neighbor_kernel (f : Point →+ G) (r a b : ℤ)
+theorem neighbor_kernel (f : Point →+ G) (r a b : ℤ)
     (ha : 2 ≤ a) (har : a ≤ r)
     (hA : ∀ z : G, ∃ p ∈ box (r+1) r, f p = z)
     (hK : kernelPairs f r = {(a,b)})
@@ -1007,7 +1007,7 @@ private theorem neighbor_kernel (f : Point →+ G) (r a b : ℤ)
   have hC : C = t+1 := by omega
   exact ⟨D,hd0,hdr,hC ▸ hzero⟩
 
-private theorem pos_det_lower (f : Point →+ G) (surj : Function.Surjective f)
+theorem pos_det_lower (f : Point →+ G) (surj : Function.Surjective f)
     (a b C D : ℤ) (ha : 0 < a) (hb : 0 < b) (hc : 0 ≤ C) (hd : 0 < D)
     (hw : f (a,-b) = 0) (hp : f (C,D) = 0) :
     (Fintype.card G : ℤ) ≤ a*D+b*C := by
@@ -1019,7 +1019,7 @@ private theorem pos_det_lower (f : Point →+ G) (surj : Function.Surjective f)
   rw [Int.natAbs_of_nonneg hpos.le] at hh'
   nlinarith only [hh']
 
-private theorem affine_cap (r a b : ℤ) (hr : 3 ≤ r) (ha : 2 ≤ a) (har : a ≤ r)
+theorem affine_cap (r a b : ℤ) (hr : 3 ≤ r) (ha : 2 ≤ a) (har : a ≤ r)
     (hb : 2 ≤ b) (hbr : b ≤ r) :
     a*(r-b+1)+b*(r-a+1) ≤ r^2-r+2 := by
   by_cases h : 0 ≤ r+1-2*b
@@ -1156,7 +1156,7 @@ section Cover
 variable {G : Type*} [AddCommGroup G] [Fintype G]
 
 /-- A generator represents every element by a nonnegative coefficient below the group order. -/
-private theorem bounded_generator (g : G) (generate : ∀ z : G, ∃ n : ℤ, n • g = z) (z : G) :
+theorem bounded_generator (g : G) (generate : ∀ z : G, ∃ n : ℤ, n • g = z) (z : G) :
     ∃ k < Fintype.card G, k • g = z := by
   obtain ⟨n, hn⟩ := generate z
   let m := Fintype.card G
@@ -1215,7 +1215,7 @@ theorem covers_of_cyclic_ratio (u v : G) (r : ℕ) (hr : 1 ≤ r)
     · obtain ⟨i, hi, j, hj, h⟩ := hCommon k (by omega)
       exact ⟨i, hi, j, by omega, by rwa [hSmul, h]⟩
 
-private theorem covers_card (u v : G) {r : ℕ} (hr : 1 ≤ r) (h : Covers u v (r-1) (r-1)) :
+theorem covers_card (u v : G) {r : ℕ} (hr : 1 ≤ r) (h : Covers u v (r-1) (r-1)) :
     Fintype.card G ≤ r*r := by
   let f (p : Fin r × Fin r) := p.1.val • u + p.2.val • v
   have surj : Function.Surjective f := by
@@ -1249,13 +1249,13 @@ end MixedRing
 
 namespace MixedRing
 
-private theorem ring_basis (t s : ℕ) (d : ℤ) :
+theorem ring_basis (t s : ℕ) (d : ℤ) :
     plusChord t s d - d • advance t s = ((1, 0) : RingGroup t s) := by
   ext <;> simp [plusChord, advance, zsmul_eq_mul]
 
 /-- A common cyclic generator for both chord substitutions generates the
 whole voltage group, since the chords recover its two coordinate vectors. -/
-private theorem chord_generator {t s : ℕ} [NeZero t] [NeZero s] (d : ℤ) (g : RingGroup t s)
+theorem chord_generator {t s : ℕ} [NeZero t] [NeZero s] (d : ℤ) (g : RingGroup t s)
     (hu : plusChord t s d ∈ AddSubgroup.zmultiples g)
     (hv : minusChord t s d ∈ AddSubgroup.zmultiples g) :
     ∀ z : RingGroup t s, ∃ n : ℤ, n • g = z := by
@@ -1276,7 +1276,7 @@ private theorem chord_generator {t s : ℕ} [NeZero t] [NeZero s] (d : ℤ) (g :
   rw [← hz]
   exact subgroup.add_mem (subgroup.nsmul_mem hBasis x.val) (subgroup.nsmul_mem he y.val)
 
-private theorem diam_literal_of_extremal_cover (t s : ℕ) [NeZero t] [NeZero s] (d : ℤ)
+theorem diam_literal_of_extremal_cover (t s : ℕ) [NeZero t] [NeZero s] (d : ℤ)
     (r : ℕ) (hr : 1 ≤ r) (hc : t*s = r*r+1)
     (hCover : Covers (plusChord t s d) (minusChord t s d) r (r-1) ∧
       Covers (plusChord t s d) (minusChord t s d) (r-1) r) :
@@ -1287,45 +1287,7 @@ private theorem diam_literal_of_extremal_cover (t s : ℕ) [NeZero t] [NeZero s]
     r hr (voltage_balance t s d) hCard hCover
   exact ⟨(literal_diam_iff t s d _).mpr hUp, fun M hM h => hDown M hM ((literal_diam_iff t s d M).mp h)⟩
 
-private theorem odd_chord_ratio (a : ℕ) :
-    minusChord 2 (2*a*a+2*a+1) (a : ℤ) = (2*a+1) • plusChord 2 (2*a*a+2*a+1) (a : ℤ) := by
-  apply Prod.ext
-  · change -(1 : ZMod 2) - 0 = (2*a+1) • (1 : ZMod 2)
-    rw [nsmul_eq_mul]
-    have hTwo : (2 : ZMod 2) = 0 := by decide +kernel
-    have hNeg : -(1 : ZMod 2) = 1 := by decide +kernel
-    push_cast
-    simp [hTwo, hNeg]
-  · let s := 2*a*a+2*a+1
-    change -((a : ℤ) : ZMod s) - 1 = (2*a+1) • ((a : ℤ) : ZMod s)
-    rw [nsmul_eq_mul]
-    have hZero : ((s : ℕ) : ZMod s) = 0 := ZMod.natCast_self s
-    dsimp only [s] at hZero ⊢
-    push_cast at hZero ⊢
-    linear_combination -hZero
-
-/-- For odd radius r = 2a+1, two rings of length r²+1 and chord r
-have diameter 2r. -/
-theorem odd_extremizer (a : ℕ) :
-    LiteralDiameter 2 (2*a*a+2*a+1) (2*(a : ℤ)+1) (2*(2*a+1)) := by
-  let s := 2*a*a+2*a+1
-  let r := 2*a+1
-  have : NeZero s := ⟨by dsimp [s]; omega⟩
-  let u := plusChord 2 s (a : ℤ)
-  let v := minusChord 2 s (a : ℤ)
-  have hRatio : v = r • u := odd_chord_ratio a
-  have hc : 2*s = r*r+1 := by dsimp [s, r]; ring
-  have hCard : Fintype.card (RingGroup 2 s) = r*r+1 := by
-    simpa [Fintype.card_prod, ZMod.card] using hc
-  have hu : u ∈ AddSubgroup.zmultiples u := AddSubgroup.mem_zmultiples_iff.mpr ⟨1, one_zsmul _⟩
-  have hv : v ∈ AddSubgroup.zmultiples u :=
-    hRatio ▸ (AddSubgroup.zmultiples u).nsmul_mem hu r
-  have hGen := chord_generator (a : ℤ) u hu hv
-  have hr : 1 ≤ r := by dsimp [r]; omega
-  exact diam_literal_of_extremal_cover 2 s (a : ℤ) r hr hc
-    (covers_of_cyclic_ratio u v r hr hCard hRatio hGen)
-
-private theorem even_chord_ratio (a : ℕ) :
+theorem even_chord_ratio (a : ℕ) :
     plusChord 1 ((2*a)*(2*a)+1) ((a : ℤ)*(2*(a : ℤ)-1)) =
       (2*a) • minusChord 1 ((2*a)*(2*a)+1) ((a : ℤ)*(2*(a : ℤ)-1)) := by
   apply Prod.ext
@@ -1339,7 +1301,7 @@ private theorem even_chord_ratio (a : ℕ) :
     push_cast at hZero ⊢
     linear_combination (a : ZMod ((2*a)*(2*a)+1)) * hZero
 
-private theorem covers_swap {G : Type*} [AddCommGroup G] {u v : G} {a b : ℕ}
+theorem covers_swap {G : Type*} [AddCommGroup G] {u v : G} {a b : ℕ}
     (h : Covers u v a b) : Covers v u b a := by
   intro z
   obtain ⟨i, hi, j, hj, hz⟩ := h z
@@ -1367,18 +1329,6 @@ theorem even_extremizer (a : ℕ) (ha : 1 ≤ a) :
   obtain ⟨h₁, h₂⟩ := covers_of_cyclic_ratio v u r hr hCard hRatio hGen
   exact diam_literal_of_extremal_cover 1 s d r hr hc ⟨covers_swap h₂, covers_swap h₁⟩
 
-/-- The odd-radius construction in terms of the prescribed diameter. -/
-theorem odd_radius_extremizer (r : ℕ) (hr : r % 2 = 1) :
-    LiteralDiameter 2 ((r*r+1)/2) (r : ℤ) (2*r) := by
-  let a := r/2
-  have he : r = 2*a+1 := by dsimp [a]; omega
-  rw [he]
-  have hNumerator : (2*a+1)*(2*a+1)+1 = 2*(2*a*a+2*a+1) := by ring
-  have hSize : ((2*a+1)*(2*a+1)+1)/2 = 2*a*a+2*a+1 := by omega
-  push_cast
-  simpa only [hSize] using odd_extremizer a
-
-/-- The even-radius construction in terms of the prescribed diameter. -/
 theorem even_radius_extremizer (r : ℕ) (hr : 2 ≤ r) (he : r % 2 = 0) :
     LiteralDiameter 1 (r*r+1) ((r : ℤ)*(r : ℤ)-(r : ℤ)+1) (2*r) := by
   let a := r/2
@@ -1394,11 +1344,11 @@ end MixedRing
 
 namespace MixedRing
 
-private def coefficient (w i j : ℕ) : ℤ := (j : ℤ) - (w : ℤ) * (i : ℤ)
+def coefficient (w i j : ℕ) : ℤ := (j : ℤ) - (w : ℤ) * (i : ℤ)
 
 /-- For negative coefficients use a multiple of w and its remainder.
 A nonzero remainder moves to the next row of the square. -/
-private theorem negative_coefficient (w n : ℕ) (hw : 0 < w) (hn : n ≤ w*w) :
+theorem negative_coefficient (w n : ℕ) (hw : 0 < w) (hn : n ≤ w*w) :
     ∃ i ≤ w, ∃ j ≤ w, coefficient w i j = -(n : ℤ) := by
   have hRem := Nat.mod_lt n hw
   have hDecomp : n%w+w*(n/w) = n := Nat.mod_add_div n w
@@ -1424,7 +1374,7 @@ private theorem negative_coefficient (w n : ℕ) (hw : 0 < w) (hn : n ≤ w*w) :
     push_cast [Nat.sub_le_iff_le_add, Nat.cast_sub hRem.le]
     linarith
 
-private theorem square_coefficient {w r m k : ℕ} (hw : 0 < w) (hr : r = w+1)
+theorem square_coefficient {w r m k : ℕ} (hw : 0 < w) (hr : r = w+1)
     (hm : m = w*w+r+1) (hk : k < m) (hne : k ≠ r) :
     ∃ i ≤ w, ∃ j ≤ w, ((coefficient w i j : ℤ) : ZMod m) = (k : ZMod m) := by
   by_cases hSmall : k ≤ w
@@ -1438,7 +1388,7 @@ private theorem square_coefficient {w r m k : ℕ} (hw : 0 < w) (hr : r = w+1)
     rw [hCoeff, he]
     simp
 
-private theorem square_misses_coefficient {w r m i j : ℕ} (hr : r = w+1)
+theorem square_misses_coefficient {w r m i j : ℕ} (hr : r = w+1)
     (hm : m = w*w+r+1) (hi : i ≤ w) (hj : j ≤ w) :
     ((coefficient w i j : ℤ) : ZMod m) ≠ (r : ZMod m) := by
   intro h
@@ -1460,7 +1410,7 @@ private theorem square_misses_coefficient {w r m i j : ℕ} (hr : r = w+1)
   rw [Int.emod_eq_of_lt (by omega) (by omega), Int.emod_eq_of_lt (by positivity) (by omega)] at hRem
   omega
 
-private theorem opposite_rectangles {w r m : ℕ} (hw : 0 < w) (hr : r = w+1)
+theorem opposite_rectangles {w r m : ℕ} (hw : 0 < w) (hr : r = w+1)
     (hm : m = w*w+r+1) (k : ℕ) (hk : k < m) :
     (∃ i ≤ r, ∃ j ≤ w, ((coefficient w i j : ℤ) : ZMod m) = (k : ZMod m)) ∧
     (∃ i ≤ w, ∃ j ≤ r, ((coefficient w i j : ℤ) : ZMod m) = (k : ZMod m)) := by
@@ -1481,7 +1431,7 @@ private theorem opposite_rectangles {w r m : ℕ} (hw : 0 < w) (hr : r = w+1)
   · obtain ⟨i, hi, j, hj, hEq⟩ := square_coefficient hw hr hm hk he
     exact ⟨⟨i, by omega, j, hj, hEq⟩, ⟨i, hi, j, by omega, hEq⟩⟩
 
-private theorem odd_single_coprime (a : ℕ) :
+theorem odd_single_coprime (a : ℕ) :
     (2*a+1).Coprime ((2*a+2)*(2*a+2)+(2*a+3)+1) := by
   rw [show (2*a+2)*(2*a+2)+(2*a+3)+1 = 4+(2*a+1)*(2*a+4) by ring,
     Nat.coprime_add_mul_left_right]
@@ -1621,7 +1571,7 @@ open scoped Classical
 
 namespace MixedChordalRing
 
-private theorem no_large_cyclic_kernel (m : ℕ) (r d : ℤ)
+theorem no_large_cyclic_kernel (m : ℕ) (r d : ℤ)
     (hodd : r%2=1) (hm : r^2-r+2 < (m:ℤ))
     (hA : projection (d : ZMod m) ((-d-1 : ℤ) : ZMod m) (r,-1) = 0)
     (hB : projection (d : ZMod m) ((-d-1 : ℤ) : ZMod m) (1,r) = 0) : False := by
@@ -1768,54 +1718,6 @@ theorem even_multi_upper {t s r : ℕ} [NeZero t] [NeZero s] (hr : 1 ≤ r) (d :
         exact ⟨i,by omega,j,by omega,he⟩)
     simpa [Fintype.card_prod,ZMod.card] using hc
 
-theorem literal_reach_cast_congr {t s : ℕ} {c c' : ℤ}
-    (hc : (c:ZMod (2*s)) = (c':ZMod (2*s))) (n : ℕ) (x y : LiteralVertex t s) :
-    LiteralReach c n x y ↔ LiteralReach c' n x y := by
-  induction n generalizing x with
-  | zero => rfl
-  | succ n ih =>
-      have hs (b : Bool) : literalStep c x b = literalStep c' x b := by
-        simp only [literalStep, hc]
-      simp only [LiteralReach, hs, ih]
-
-theorem literal_diameter_cast_congr {t s : ℕ} {c c' : ℤ}
-    (hc : (c:ZMod (2*s)) = (c':ZMod (2*s))) (k : ℕ) :
-    LiteralDiameter t s c k ↔ LiteralDiameter t s c' k := by
-  have h (j : ℕ) : LiteralDiamLE t s c j ↔ LiteralDiamLE t s c' j := by
-    simp only [LiteralDiamLE, literal_reach_cast_congr hc]
-  simp only [LiteralDiameter, h]
-
-def multiOrders (k : ℕ) : Set ℕ :=
-  {N | ∃ t s : ℕ, ∃ c : ℤ, 0 < t ∧ 0 < s ∧ 1 < c ∧ Odd c ∧
-    N = 2*(t*s) ∧ LiteralDiameter t s c k}
-
-/-- Reyes–Dalfó–Fiol, Conjecture 3. For diameter 2 the chord is represented
-by 3 so it satisfies the stated c > 1 convention; its residue is 1. -/
-theorem multi_exact_odd_radius (r : ℕ) (hodd : r%2=1) :
-    IsGreatest (multiOrders (2*r)) (2*(r^2+1)) := by
-  have hr : 1 ≤ r := by omega
-  have hpar : Odd r := Nat.odd_iff.mpr hodd
-  have hm : 2*((r*r+1)/2) = r^2+1 := by
-    have h := Nat.even_iff.mp ((hpar.mul hpar).add_one)
-    rw [pow_two]
-    omega
-  constructor
-  · by_cases h : r=1
-    · subst r
-      refine ⟨2,1,3,by decide,by decide,by decide,by decide,by decide,?_⟩
-      have hc : ((1:ℤ):ZMod (2*1)) = ((3:ℤ):ZMod (2*1)) := by decide
-      exact (literal_diameter_cast_congr (t:=2) (s:=1) hc 2).mp (odd_radius_extremizer 1 (by decide))
-    · have hc : (1:ℤ) < r := by omega
-      refine ⟨2,(r*r+1)/2,r,by decide,by omega,hc,by exact_mod_cast hpar,by omega,?_⟩
-      exact odd_radius_extremizer r hodd
-  · rintro N ⟨t,s,c,ht,hs,_,hc,rfl,hD⟩
-    have : NeZero t := ⟨by omega⟩
-    have : NeZero s := ⟨by omega⟩
-    obtain ⟨d,rfl⟩ := odd_iff_exists_bit1.mp hc
-    have hu := even_multi_upper (t:=t) (s:=s) hr d hD.1
-    omega
-
-
 end MixedRing
 
 namespace MixedRing
@@ -1944,7 +1846,7 @@ theorem crmCoefficient_eq_order (n : ℕ) :
     push_cast
     ring
 
-private theorem crmCoefficient_step4 (n : ℕ) :
+theorem crmCoefficient_step4 (n : ℕ) :
     crmCoefficient (n + 8) - 2 * crmCoefficient (n + 4) + crmCoefficient n = 16 := by
   have h₄ : (n + 4) / 4 = n / 4 + 1 := by omega
   have h₈ : (n + 8) / 4 = n / 4 + 2 := by omega
@@ -2086,14 +1988,14 @@ end MixedRing
 
 namespace OMA.S_oeis_a374622
 
-private theorem literal_reach_iff (s : ℕ) (c : ℤ) (n : ℕ) (a b : Vertex s) :
+theorem literal_reach_iff (s : ℕ) (c : ℤ) (n : ℕ) (a b : Vertex s) :
     Reach s c n a b ↔ MixedRing.LiteralReach c n a b := by
   induction n generalizing a with
   | zero => rfl
   | succ n ih =>
       simp only [Reach, MixedRing.LiteralReach, step, MixedRing.literalStep, ih]
 
-private theorem order_sets_eq (k : ℕ) : orders k = MixedRing.singleOrders k := by
+theorem order_sets_eq (k : ℕ) : orders k = MixedRing.singleOrders k := by
   ext N
   simp only [orders, MixedRing.singleOrders, Set.mem_setOf_eq, Diameter,
     MixedRing.LiteralDiameter, DiamLE, MixedRing.LiteralDiamLE, literal_reach_iff]

@@ -1,21 +1,15 @@
 import OMAStatements.S_mo_17742
 import Mathlib
+open scoped Classical
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_17742.main) := by
-  classical
   intro h
-  letI : Countable (Multiplicative ((Σ _ : ℕ, Bool) →₀ ℤ)) := inferInstanceAs (Countable ((Σ _ : ℕ, Bool) →₀ ℤ))
-  obtain ⟨A, gA, cA, act, rep⟩ := h (Multiplicative ((Σ _ : ℕ, Bool) →₀ ℤ))
-  have sur : Function.Surjective act := fun a =>
-    let ⟨f, hf⟩ := (rep PUnit).2 (fun _ => a)
-    ⟨f PUnit.unit, congrFun hf PUnit.unit⟩
-  haveI := sur.countable
-  let p (s : Set ℕ) : (Σ _ : ℕ, Bool) ≃ (Σ _ : ℕ, Bool) := .sigmaCongrRight fun n => if n ∈ s then .swap false true else .refl _
-  have : Function.Injective fun s => AddEquiv.toMultiplicative (Finsupp.domCongr (M := ℤ) (p s)) := by
-    intro s t e
-    ext n
-    have := DFunLike.congr_fun e (Multiplicative.ofAdd (Finsupp.single ⟨n, false⟩ 1))
-    simp [p, Finsupp.single_eq_single_iff] at this
-    by_cases hs : n ∈ s <;> by_cases ht : n ∈ t <;> simp_all
+  have : Countable (Multiplicative (ℕ × Bool →₀ ℤ)) := inferInstanceAs (Countable (_ →₀ ℤ))
+  obtain ⟨A, _, _, act, r⟩ := h (Multiplicative (ℕ × Bool →₀ ℤ))
+  have := Function.Surjective.countable (f := act) fun a => ⟨_, congrFun ((r Unit).2 fun _ => a).choose_spec ()⟩
+  have : Function.Injective (β := MulAut _) fun s : Set ℕ => (Finsupp.domCongr (Equiv.prodCongrRight fun n => if n ∈ s then Equiv.swap false true else 1)).toMultiplicative := fun s t h => Set.ext fun n => by
+    have := DFunLike.congr_fun h (.ofAdd (Finsupp.single (n, false) (1 : ℤ))); clear h
+    by_cases n ∈ s <;> by_cases n ∈ t <;> simp_all [Finsupp.single_eq_single_iff]
   have := this.countable
-  exact Cardinal.aleph0_lt_continuum.not_ge (by rw [← Cardinal.mk_set_nat]; exact Cardinal.mk_le_aleph0_iff.2 this)
+  obtain ⟨e, he⟩ := Countable.exists_injective_nat' (α := Set ℕ)
+  exact Function.cantor_injective e he

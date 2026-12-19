@@ -1,65 +1,49 @@
 import OMAStatements.S_arxiv_1909_00689
 
-open OMA.S_arxiv_1909_00689 in
+open Set
+open OMA.S_arxiv_1909_00689
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1909_00689.main) := by
-  rintro ⟨V, B, i1, i2, i3, i4, D, X, Y, Z, p, q, r, hfin, happrox, hproj, hrange, -, -, -, -, -, -, hcomm⟩
-  have key : ∀ n, ∀ v ∈ X n, D.trace v = 0 := by
-    intro n
-    haveI := hfin n
-    set K := (X n).map D.domain.subtype with hK
-    let e : X n ≃ₗ[ℂ] K :=
-      Submodule.equivMapOfInjective D.domain.subtype (Submodule.injective_subtype _) (X n)
-    let L : X n →ₗ[ℂ] B := D.trace.comp (X n).subtype
-    have hmem : ∀ x, (p n) x ∈ K := fun x => by
-      have := LinearMap.mem_range_self (p n).toLinearMap x
-      rw [hrange n] at this; exact this
-    let P : V →ₗ[ℂ] K := LinearMap.codRestrict K (p n).toLinearMap hmem
-    let G : V →ₗ[ℂ] B := L.comp (e.symm.toLinearMap.comp P)
-    have hG : Continuous G := by
-      have h1 : Continuous (L.comp e.symm.toLinearMap) := LinearMap.continuous_of_finiteDimensional _
-      have h2 : Continuous P := (p n).continuous.subtype_mk _
-      exact h1.comp h2
-    have hGu : ∀ u : D.domain, G u = r n (D.trace u) := by
-      intro u
-      obtain ⟨v, hv1, hv2, hv3⟩ := hcomm n u
-      rw [← hv3]
-      have hw : ((e.symm (P u) : D.domain)) = v := by
-        apply Subtype.ext
-        have h := congrArg Subtype.val (e.apply_symm_apply (P u))
-        have h2 : ((P u : K) : V) = p n u := rfl
-        rw [hv1, ← h2, ← h]
-        rfl
-      simp only [G, L, LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply]
-      rw [hw]
-    have hG0 : (G : V → B) = 0 := by
-      apply Continuous.ext_on D.denseZeroTrace hG continuous_const
+  rintro ⟨V, B, _, _, _, _, D, hD⟩
+  rcases hD with ⟨X, _, _, p, _, _, hfinite, happrox, _, hrange, _, _, _, _, _, _, hcomm⟩
+  have hzero (n : ℕ) (x : D.domain) (hx : x ∈ X n) : D.trace x = 0 := by
+    let _ : Module.Finite ℂ (X n) := hfinite n
+    let K : Submodule ℂ V := (X n ⊓ LinearMap.ker D.trace).map D.domain.subtype
+    have hclosed : IsClosed (K : Set V) := K.closed_of_finiteDimensional
+    have hpre : IsClosed ((p n) ⁻¹' (K : Set V)) :=
+      hclosed.preimage (p n).continuous
+    have hincl : ((↑) '' (LinearMap.ker D.trace : Set D.domain) : Set V) ⊆
+        (p n) ⁻¹' (K : Set V) := by
       rintro _ ⟨u, hu, rfl⟩
-      simp only [SetLike.mem_coe, LinearMap.mem_ker] at hu
-      rw [hGu u, hu, map_zero]
-      rfl
-    intro v hv
-    have hpv : p n (v : V) = v := by
-      have : (v : V) ∈ LinearMap.range (p n).toLinearMap := by
-        rw [hrange n]; exact ⟨v, hv, rfl⟩
-      obtain ⟨y, hy⟩ := this
-      rw [← hy]
-      exact (hproj n).1 y
-    have hPv : P v = e ⟨v, hv⟩ := by
-      apply Subtype.ext
-      simp only [P, LinearMap.codRestrict_apply]
-      rw [ContinuousLinearMap.coe_coe, hpv]
-      rfl
-    have : G v = D.trace v := by
-      simp only [G, L, LinearMap.comp_apply, LinearEquiv.coe_coe, hPv, LinearEquiv.symm_apply_apply,
-        Submodule.subtype_apply]
-    rw [← this, hG0]
-    rfl
-  obtain ⟨u, hu⟩ : ∃ u, D.trace u ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact D.nonzeroTrace (LinearMap.ext h)
-  have hε : 0 < ‖D.trace u‖ := norm_pos_iff.mpr hu
-  obtain ⟨n, hn⟩ := (happrox u _ hε).exists
-  obtain ⟨v, hv, hlt⟩ := hn
-  rw [key n v hv, sub_zero] at hlt
-  nlinarith [sq_nonneg ‖(u : V) - (v : V)‖, sq_nonneg ‖D.curl u - D.curl v‖]
+      obtain ⟨v, hv, _, hvtrace⟩ := hcomm n u
+      have hvrange : (p n) (u : V) ∈ LinearMap.range (p n).toLinearMap :=
+        ⟨(u : V), rfl⟩
+      rw [hrange n] at hvrange
+      obtain ⟨w, hw, hwval⟩ := Submodule.mem_map.mp hvrange
+      have hwv : w = v := Subtype.ext (hwval.trans hv.symm)
+      subst w
+      have hz : D.trace v = 0 := by
+        rw [hvtrace, LinearMap.mem_ker.mp hu, map_zero]
+      exact Submodule.mem_map.mpr ⟨v, ⟨hw, LinearMap.mem_ker.mpr hz⟩, hv⟩
+    have hall := closure_minimal hincl hpre
+    rw [D.denseZeroTrace.closure_eq] at hall
+    have hxrange : (x : V) ∈ LinearMap.range (p n).toLinearMap := by
+      rw [hrange n]
+      exact Submodule.mem_map.mpr ⟨x, hx, rfl⟩
+    obtain ⟨a, ha⟩ := hxrange
+    change p n a = (x : V) at ha
+    have hxK : (x : V) ∈ K := by
+      have hm : p n a ∈ K := hall (mem_univ a)
+      rwa [ha] at hm
+    obtain ⟨v, hv, heq⟩ := Submodule.mem_map.mp hxK
+    have hvx : v = x := Subtype.ext heq
+    subst v
+    exact LinearMap.mem_ker.mp hv.2
+  apply D.nonzeroTrace
+  ext u
+  change D.trace u = 0
+  by_contra hu
+  have hpos : 0 < ‖D.trace u‖ := norm_pos_iff.mpr hu
+  obtain ⟨n, v, hv, hlt⟩ := (happrox u ‖D.trace u‖ hpos).exists
+  rw [hzero n v hv, sub_zero] at hlt
+  nlinarith [sq_nonneg ‖((u : V) - (v : V))‖, sq_nonneg ‖D.curl u - D.curl v‖]

@@ -20,7 +20,7 @@ sleep() { :; }; export -f sleep
 mkdir -p "$fixture/bin"
 cat > "$fixture/bin/git" <<EOF
 #!/usr/bin/env bash
-if [[ " \$* " == *' ls-remote --refs origin refs/heads/main ' && \$* == *refs/heads/main ]]; then
+if [[ " \$* " == *' ls-remote --refs --heads origin refs/heads/main ' && \$* == *refs/heads/main ]]; then
   if [[ \${FAIL_MODE:-} == unobservable && -e "$fixture/failed-once" ]]; then exit 1; fi
   if [[ \${FAIL_MODE:-} == before-push && ! -e "$fixture/advanced" ]]; then
     "$real_git" --git-dir="$fixture/origin.git" update-ref refs/heads/main refs/heads/race || exit 1
@@ -127,6 +127,21 @@ main_has proofs/p11.lean
 two_parents main
 grep -q 'GitHub ref update failed, retrying' "$fixture/work_1/gm.log"
 ! grep -q 'two-parent push refused' "$fixture/work_1/gm.log"
+
+# 3b. The sole publisher switched on while a one-by-one merge waits for the main lock: read again under the lock, the
+# merge pushes nothing (exit 3, as before the lock) and main stays the publisher's.
+setup
+touch "$fixture/work_1/base/tools/merge_by_git"
+main0=$(git --git-dir="$fixture/origin.git" rev-parse main)
+flock 8
+rc=0; merge 1 11 OMA_MERGE_ALONE=1 & a=$!
+for _ in $(seq 200); do pgrep -f 'flock -w 1200 8' > /dev/null && break; command sleep 0.05; done
+pgrep -f 'flock -w 1200 8' > /dev/null
+mkdir -p "$fixture/work_1/base/.github"; echo "use 4102444800" > "$fixture/work_1/base/.github/merger-publisher"
+flock -u 8
+wait "$a" || rc=$?
+[[ $rc == 3 && $(git --git-dir="$fixture/origin.git" rev-parse main) == "$main0" ]]
+grep -q 'publisher owns main' "$fixture/work_1/gm.log"
 echo "test_git_merge_commit_refs: ok"
 
 # Shared ordinary groups still own the original checked rows. Use the real

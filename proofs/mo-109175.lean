@@ -1,87 +1,85 @@
 import OMAStatements.S_mo_109175
 import Mathlib
 
-open Matrix OMA.S_mo_109175 in
-theorem scalarBlocks (d n : ℕ) (t : ℝ) :
-    (scalar (Blocks d (n + 1)) t : Matrix (Blocks d (n + 1)) (Blocks d (n + 1)) ℝ) =
-      fromBlocks (scalar (Fin d) t) 0 0 (scalar (Blocks d n) t) := by
-  ext (i | i) (j | j) <;> simp [Matrix.scalar_apply, Matrix.diagonal_apply]
+open Matrix OMA.S_mo_109175
 
-open Matrix OMA.S_mo_109175 in
-theorem tridiagAdd (d : ℕ) (A B : Block d) : ∀ (n : ℕ) (E X : Block d),
-    tridiag A B n E + (firstRow B n)ᵀ * X * firstRow B n = tridiag A B n (E + Bᵀ * X * B) := by
-  intro n
+theorem OMA.aux_firstRow_neg {d : ℕ} (B : Block d) (n : ℕ) :
+    firstRow (-B) n = -firstRow B n := by
   cases n with
-  | zero => intro E X; ext i; exact i.elim0
+  | zero => simp [firstRow]
   | succ n =>
-    intro E X
-    simp only [tridiag, firstRow]
+    show fromCols (-B) (0 : Matrix (Fin d) (Blocks d n) ℝ) = -fromCols B 0
+    ext i (j | j) <;> simp
+
+theorem OMA.aux_scalar_sub {d : ℕ} (A B : Block d) (t : ℝ) : ∀ (n : ℕ) (D : Block d),
+    scalar (Blocks d n) t - tridiag A B n D =
+      tridiag (scalar (Fin d) t - A) (-B) n (scalar (Fin d) t - D)
+  | 0, D => by
+    ext i j
+    exact Fin.elim0 i
+  | n + 1, D => by
+    have ih := OMA.aux_scalar_sub A B t n A
+    show scalar (Fin d ⊕ Blocks d n) t -
+        fromBlocks D (firstRow B n) (firstRow B n)ᵀ (tridiag A B n A) =
+      fromBlocks (scalar (Fin d) t - D) (firstRow (-B) n) (firstRow (-B) n)ᵀ
+        (tridiag (scalar (Fin d) t - A) (-B) n (scalar (Fin d) t - A))
+    rw [← ih, OMA.aux_firstRow_neg]
+    ext (i | i) (j | j) <;> simp [Matrix.diagonal_apply]
+
+theorem OMA.aux_schur {d : ℕ} (A B X : Block d) : ∀ (m : ℕ),
+    tridiag A B m A - (firstRow B m)ᵀ * X * firstRow B m =
+      tridiag A B m (A - Bᵀ * X * B)
+  | 0 => by
+    ext i j
+    exact Fin.elim0 i
+  | m + 1 => by
+    show fromBlocks A (firstRow B m) (firstRow B m)ᵀ (tridiag A B m A) -
+        (fromCols B (0 : Matrix (Fin d) (Blocks d m) ℝ))ᵀ * X * fromCols B 0 =
+      fromBlocks (A - Bᵀ * X * B) (firstRow B m) (firstRow B m)ᵀ (tridiag A B m A)
     rw [transpose_fromCols, fromRows_mul, fromRows_mul_fromCols]
-    simp [fromBlocks_add]
+    ext (i | i) (j | j) <;> simp
 
-open Matrix OMA.S_mo_109175 in
-theorem peel (d : ℕ) (A B : Block d) (t : ℝ) (n : ℕ) (D : Block d) (hD : D.det ≠ 0) :
-    (scalar (Blocks d (n + 1)) t - tridiag A B (n + 1) (scalar (Fin d) t - D)).det =
-      D.det * (scalar (Blocks d n) t - tridiag A B n
-        (scalar (Fin d) t - ((scalar (Fin d) t - A) - (-B)ᵀ * D⁻¹ * (-B)))).det := by
-  letI := invertibleOfIsUnitDet D (isUnit_iff_ne_zero.mpr hD)
-  have e1 : scalar (Fin d) t - ((scalar (Fin d) t - A) - (-B)ᵀ * D⁻¹ * (-B)) = A + Bᵀ * D⁻¹ * B := by
-    simp only [transpose_neg, neg_mul, mul_neg, neg_neg]; abel
-  rw [e1, ← tridiagAdd, scalarBlocks]
-  simp only [tridiag]
-  rw [sub_eq_add_neg, fromBlocks_neg, fromBlocks_add,
-    show scalar (Fin d) t + -(scalar (Fin d) t - D) = D by abel, det_fromBlocks₁₁, invOf_eq_nonsing_inv]
-  congr 2
-  simp only [zero_add, Matrix.neg_mul, Matrix.mul_neg, neg_neg, sub_eq_add_neg]
-  abel
-
-open Matrix OMA.S_mo_109175 in
-theorem one_step (d : ℕ) (A B : Block d) (t : ℝ) (D : Block d) :
-    (scalar (Blocks d 1) t - tridiag A B 1 (scalar (Fin d) t - D)).det = D.det := by
-  rw [scalarBlocks]
-  simp only [tridiag]
-  rw [sub_eq_add_neg, fromBlocks_neg, fromBlocks_add,
-    show scalar (Fin d) t + -(scalar (Fin d) t - D) = D by abel]
-  have h0 : (0 : Matrix (Blocks d 0) (Fin d) ℝ) + -(firstRow B 0)ᵀ = 0 := by ext i; exact i.elim0
-  rw [h0, det_fromBlocks_zero₂₁]
-  have h1 : ((scalar (Blocks d 0) t + -0 : Matrix (Blocks d 0) (Blocks d 0) ℝ)).det = 1 := Matrix.det_isEmpty
-  rw [h1, mul_one]
-
-open Matrix OMA.S_mo_109175 in
-theorem claim (d : ℕ) (A B : Block d) (t : ℝ) : ∀ (n : ℕ) (D : Block d),
-    (∀ k, 1 ≤ k → k ≤ n → (scalar (Blocks d k) t - tridiag A B k (scalar (Fin d) t - D)).det ≠ 0) →
-    (scalar (Blocks d n) t - tridiag A B n (scalar (Fin d) t - D)).det =
-      sweep (scalar (Fin d) t - A) (-B) n D := by
-  intro n
-  induction n with
-  | zero => intro D _; simp [sweep, det_isEmpty]
-  | succ n ih =>
-    intro D h
+theorem OMA.aux_det {d : ℕ} (A B : Block d) : ∀ (n : ℕ) (D : Block d),
+    (∀ j < n, (tridiag A B (j + 1) D).det ≠ 0) →
+      (tridiag A B n D).det = sweep A B n D
+  | 0, D, _ => by
+    show _ = (1 : ℝ)
+    exact det_isEmpty
+  | n + 1, D, h => by
     have hD : D.det ≠ 0 := by
-      have := h 1 le_rfl (by omega); rwa [one_step] at this
-    rw [peel d A B t n D hD]
-    show _ = D.det * sweep (scalar (Fin d) t - A) (-B) n ((scalar (Fin d) t - A) - (-B)ᵀ * D⁻¹ * (-B))
+      have h0 := h 0 (Nat.succ_pos n)
+      have e : (tridiag A B (0 + 1) D).det = D.det * (tridiag A B 0 A).det := by
+        show (fromBlocks D (0 : Matrix (Fin d) (Blocks d 0) ℝ) (0 : Matrix (Fin d) (Blocks d 0) ℝ)ᵀ
+          (tridiag A B 0 A)).det = _
+        exact det_fromBlocks_zero₁₂ _ _ _
+      rw [e] at h0
+      exact left_ne_zero_of_mul h0
+    have key : ∀ m, (tridiag A B (m + 1) D).det =
+        D.det * (tridiag A B m (A - Bᵀ * D⁻¹ * B)).det := by
+      intro m
+      letI : Invertible D := invertibleOfIsUnitDet D (isUnit_iff_ne_zero.mpr hD)
+      show (fromBlocks D (firstRow B m) (firstRow B m)ᵀ (tridiag A B m A)).det = _
+      rw [det_fromBlocks₁₁, invOf_eq_nonsing_inv, OMA.aux_schur]
+    rw [key n]
+    show _ = D.det * sweep A B n (A - Bᵀ * D⁻¹ * B)
     congr 1
-    apply ih
-    intro k hk1 hkn
-    have := h (k + 1) (by omega) (by omega)
-    rw [peel d A B t k D hD] at this
-    exact right_ne_zero_of_mul this
+    apply OMA.aux_det A B n
+    intro j hj
+    have h1 := h (j + 1) (by omega)
+    rw [key (j + 1)] at h1
+    exact right_ne_zero_of_mul h1
 
-open Matrix OMA.S_mo_109175 in
 theorem OMA.solution : type_of% @OMA.S_mo_109175.main := by
   intro d n A B
   classical
-  refine ⟨(Finset.range (n + 1)).biUnion (fun k => (tridiag A B k A).charpoly.roots.toFinset), ?_⟩
+  refine ⟨(Finset.range n).biUnion
+    (fun j => (tridiag A B (j + 1) A).charpoly.roots.toFinset), ?_⟩
   intro t ht
-  have key := claim d A B t n (scalar (Fin d) t - A) ?_
-  · rw [sub_sub_cancel] at key
-    rw [eval_charpoly, key]
-  · intro k hk1 hkn
-    rw [sub_sub_cancel, ← eval_charpoly]
-    intro h0
-    apply ht
-    rw [Finset.mem_biUnion]
-    refine ⟨k, Finset.mem_range.mpr (by omega), ?_⟩
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots (Matrix.charpoly_monic _).ne_zero]
-    exact h0
+  rw [Matrix.eval_charpoly, OMA.aux_scalar_sub]
+  apply OMA.aux_det
+  intro j hj
+  rw [← OMA.aux_scalar_sub, ← Matrix.eval_charpoly]
+  intro h0
+  apply ht
+  simp only [Finset.mem_biUnion, Finset.mem_range, Multiset.mem_toFinset]
+  exact ⟨j, hj, (Polynomial.mem_roots (Matrix.charpoly_monic _).ne_zero).mpr h0⟩

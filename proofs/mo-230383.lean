@@ -17,6 +17,15 @@ namespace OMA.P_mo_230383
 
 open TensorProduct OMA.S_mo_230383
 
+private lemma single_smul {R : Type*} [Semiring R] {M : Type*} [Monoid M] (w : M) (r : R) :
+    MonoidAlgebra.single w r = r • MonoidAlgebra.single w (1 : R) := by
+  simp [MonoidAlgebra.smul_single]
+private abbrev fmlist {α : Type*} : FreeMonoid α → List α := FreeMonoid.toList
+private abbrev fmof {α : Type*} : α → FreeMonoid α := FreeMonoid.of
+private noncomputable abbrev fsupp {α : Type*} {M : Type*} [Zero M] : α → M → α →₀ M := Finsupp.single
+private abbrev squot {R : Type*} {M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {p : Submodule R M} : M → M ⧸ p := Submodule.Quotient.mk (p := p)
+
 /-! ### Part 1: Counterexample `AddMonoidAlgebra k (ZMod 2)` -/
 
 private lemma q1_cocommutative (k : Type) [Field k] :
@@ -156,7 +165,7 @@ private lemma tensorLift_single_one {M : Type} [AddCommGroup M] [Module k M]
 private lemma wordDeg_one (d : I → ℕ) : wordDeg d (1 : FreeMonoid I) = 0 := by
   simp [wordDeg]
 
-private lemma wordDeg_of (d : I → ℕ) (a : I) : wordDeg d (FreeMonoid.of a) = d a := by
+private lemma wordDeg_of (d : I → ℕ) (a : I) : wordDeg d (fmof a) = d a := by
   simp [wordDeg]
 
 private lemma wordDeg_mul (d : I → ℕ) (u v : FreeMonoid I) :
@@ -233,8 +242,7 @@ private lemma gradedTensorMul_assoc (d : I → ℕ)
                   | zero => simp
                   | add p q hp hq => simp [tmul_add, map_add, hp, hq]
                   | single v₃ d₃ =>
-                    have h1 : ∀ (w : FreeMonoid I) (c : k), MonoidAlgebra.single w c = c • MonoidAlgebra.single w (1 : k) := by
-                      intro w c; simp [MonoidAlgebra.smul_single]
+                    have h1 := single_smul (R := k) (M := FreeMonoid I)
                     rw [h1 u₁ c₁, h1 v₁ d₁, h1 u₂ c₂, h1 v₂ d₂, h1 u₃ c₃, h1 v₃ d₃]
                     simp only [← smul_tmul', tmul_smul, map_smul, LinearMap.smul_apply,
                       gradedTensorMul_tmul_single, smul_smul, mul_assoc,
@@ -257,8 +265,7 @@ private lemma gradedTensorMul_one_left (d : I → ℕ)
       | zero => simp
       | add p q hp hq => simp [tmul_add, map_add, hp, hq]
       | single v e =>
-        have h1 : ∀ (w : FreeMonoid I) (r : k), MonoidAlgebra.single w r = r • MonoidAlgebra.single w (1 : k) := by
-          intro w r; simp [MonoidAlgebra.smul_single]
+        have h1 := single_smul (R := k) (M := FreeMonoid I)
         rw [MonoidAlgebra.one_def, h1 u c, h1 v e, ← smul_tmul', tmul_smul]
         simp [gradedTensorMul_tmul_single, wordDeg_one, koszulSign_zero_left]
 
@@ -274,7 +281,7 @@ private lemma gradedComulWord_append (d : I → ℕ) (u v : List I) :
 
 private lemma gradedComul_single (d : I → ℕ) (w : FreeMonoid I) :
     gradedComul k I d (MonoidAlgebra.single w (1 : k)) =
-      gradedComulWord k I d (FreeMonoid.toList w) := by
+      gradedComulWord k I d (fmlist w) := by
   simp [gradedComul, tensorLift_single_one]
 
 private lemma gradedComul_mul (d : I → ℕ) (x y : GradedTensor k I) :
@@ -288,8 +295,7 @@ private lemma gradedComul_mul (d : I → ℕ) (x y : GradedTensor k I) :
     | zero => simp
     | add a b ha hb => simp [mul_add, map_add, ha, hb]
     | single v e =>
-      have h1 : ∀ (w : FreeMonoid I) (r : k), MonoidAlgebra.single w r = r • MonoidAlgebra.single w (1 : k) := by
-        intro w r; simp [MonoidAlgebra.smul_single]
+      have h1 := single_smul (R := k) (M := FreeMonoid I)
       rw [MonoidAlgebra.single_mul_single, h1 (u * v) (c * e), h1 u c, h1 v e]
       simp only [map_smul, LinearMap.smul_apply, gradedComul_single, FreeMonoid.toList_mul,
         gradedComulWord_append, smul_smul, mul_comm c e]
@@ -301,9 +307,9 @@ private lemma gradedComul_one (d : I → ℕ) :
   simp [gradedComulWord]
 
 private lemma gradedComul_of (d : I → ℕ) (a : I) :
-    gradedComul k I d (MonoidAlgebra.single (FreeMonoid.of a) (1 : k)) =
-      MonoidAlgebra.single (FreeMonoid.of a) (1 : k) ⊗ₜ[k] 1 +
-        1 ⊗ₜ[k] MonoidAlgebra.single (FreeMonoid.of a) (1 : k) := by
+    gradedComul k I d (MonoidAlgebra.single (fmof a) (1 : k)) =
+      MonoidAlgebra.single (fmof a) (1 : k) ⊗ₜ[k] 1 +
+        1 ⊗ₜ[k] MonoidAlgebra.single (fmof a) (1 : k) := by
   rw [gradedComul_single]
   simp only [FreeMonoid.toList_of, gradedComulWord]
   rw [MonoidAlgebra.one_def]
@@ -447,15 +453,15 @@ private noncomputable def antipodeWord (d : I → ℕ) : List I → GradedTensor
   | [] => 1
   | a :: w =>
       -koszulSign k (d a) (wordDeg d (FreeMonoid.ofList w)) •
-        (antipodeWord d w * MonoidAlgebra.single (FreeMonoid.of a) (1 : k))
+        (antipodeWord d w * MonoidAlgebra.single (fmof a) (1 : k))
 
 private noncomputable def gradedAntipode (d : I → ℕ) :
     GradedTensor k I →ₗ[k] GradedTensor k I :=
-  tensorLift fun w => antipodeWord (k := k) d (FreeMonoid.toList w)
+  tensorLift fun w => antipodeWord (k := k) d (fmlist w)
 
 private lemma gradedAntipode_single (d : I → ℕ) (w : FreeMonoid I) :
-    gradedAntipode (k := k) d (MonoidAlgebra.single w (1 : k)) =
-      antipodeWord (k := k) d (FreeMonoid.toList w) := by
+    gradedAntipode d (MonoidAlgebra.single w (1 : k)) =
+      antipodeWord (k := k) d (fmlist w) := by
   simp [gradedAntipode, tensorLift_single_one]
 
 private lemma antipodeWord_append (d : I → ℕ) (u v : List I) :
@@ -479,23 +485,23 @@ private lemma antipodeWord_append (d : I → ℕ) (u v : List I) :
       ring
 
 private lemma gradedAntipode_mul_single (d : I → ℕ) (u v : FreeMonoid I) :
-    gradedAntipode (k := k) d (MonoidAlgebra.single (u * v) (1 : k)) =
+    gradedAntipode d (MonoidAlgebra.single (u * v) (1 : k)) =
       koszulSign k (wordDeg d u) (wordDeg d v) •
-        (gradedAntipode (k := k) d (MonoidAlgebra.single v (1 : k)) *
-          gradedAntipode (k := k) d (MonoidAlgebra.single u (1 : k))) := by
+        (gradedAntipode d (MonoidAlgebra.single v (1 : k)) *
+          gradedAntipode d (MonoidAlgebra.single u (1 : k))) := by
   simp only [gradedAntipode_single, FreeMonoid.toList_mul]
-  have h := antipodeWord_append (k := k) d (FreeMonoid.toList u) (FreeMonoid.toList v)
+  have h := antipodeWord_append (k := k) d (fmlist u) (fmlist v)
   simpa using h
 
 private noncomputable def lenDeriv : GradedTensor k I →ₗ[k] GradedTensor k I :=
-  tensorLift fun w => ((FreeMonoid.toList w).length : k) • MonoidAlgebra.single w (1 : k)
+  tensorLift fun w => ((fmlist w).length : k) • MonoidAlgebra.single w (1 : k)
 
 private lemma lenDeriv_single (w : FreeMonoid I) :
-    lenDeriv (k := k) (MonoidAlgebra.single w (1 : k)) =
-      ((FreeMonoid.toList w).length : k) • MonoidAlgebra.single w (1 : k) := by
+    lenDeriv (MonoidAlgebra.single w (1 : k)) =
+      ((fmlist w).length : k) • MonoidAlgebra.single w (1 : k) := by
   simp [lenDeriv, tensorLift_single_one]
 
-private lemma lenDeriv_one : lenDeriv (k := k) (1 : GradedTensor k I) = 0 := by
+private lemma lenDeriv_one : lenDeriv (1 : GradedTensor k I) = 0 := by
   rw [MonoidAlgebra.one_def, lenDeriv_single]
   simp
 
@@ -504,22 +510,22 @@ private noncomputable def mulTensor :
   TensorProduct.lift (LinearMap.mul k (GradedTensor k I))
 
 private lemma mulTensor_tmul (x y : GradedTensor k I) :
-    mulTensor (k := k) (x ⊗ₜ[k] y) = x * y := by
+    mulTensor (x ⊗ₜ[k] y) = x * y := by
   simp [mulTensor]
 
 private noncomputable def dynkin (d : I → ℕ) : GradedTensor k I →ₗ[k] GradedTensor k I :=
-  (mulTensor (k := k)).comp
-    ((TensorProduct.map (gradedAntipode (k := k) d) (lenDeriv (k := k))).comp
+  (mulTensor ).comp
+    ((TensorProduct.map (gradedAntipode d) (lenDeriv )).comp
       (gradedComul k I d))
 
 private noncomputable def antipodeConv (d : I → ℕ) : GradedTensor k I →ₗ[k] GradedTensor k I :=
-  (mulTensor (k := k)).comp
-    ((TensorProduct.map (gradedAntipode (k := k) d) LinearMap.id).comp
+  (mulTensor ).comp
+    ((TensorProduct.map (gradedAntipode d) LinearMap.id).comp
       (gradedComul k I d))
 
 private lemma antipodeConv_cons (d : I → ℕ) (a : I) (u : List I) :
-    mulTensor (k := k)
-      (TensorProduct.map (gradedAntipode (k := k) d) LinearMap.id
+    mulTensor 
+      (TensorProduct.map (gradedAntipode d) LinearMap.id
         (gradedComulWord k I d (a :: u))) = 0 := by
   simp only [gradedComulWord]
   generalize gradedComulWord k I d u = z
@@ -535,36 +541,35 @@ private lemma antipodeConv_cons (d : I → ℕ) (a : I) (u : List I) :
       | zero => simp
       | add q₁ q₂ hq₁ hq₂ => rw [tmul_add, map_add, map_add, map_add, hq₁, hq₂, add_zero]
       | single w₂ c₂ =>
-        have h1 : ∀ (w : FreeMonoid I) (r : k), MonoidAlgebra.single w r = r • MonoidAlgebra.single w (1 : k) := by
-          intro w r; simp [MonoidAlgebra.smul_single]
+        have h1 := single_smul (R := k) (M := FreeMonoid I)
         rw [h1 w₁ c₁, h1 w₂ c₂, MonoidAlgebra.one_def, ← smul_tmul', tmul_smul]
         simp only [map_smul, map_add, LinearMap.add_apply,
           gradedTensorMul_tmul_single, wordDeg_one, wordDeg_of, koszulSign_zero_left,
           one_smul, one_mul, TensorProduct.map_tmul, LinearMap.id_apply,
           mulTensor_tmul, gradedAntipode_mul_single]
-        have ha : gradedAntipode (k := k) d (MonoidAlgebra.single (FreeMonoid.of a) (1 : k)) =
-            -MonoidAlgebra.single (FreeMonoid.of a) (1 : k) := by
+        have ha : gradedAntipode d (MonoidAlgebra.single (fmof a) (1 : k)) =
+            -MonoidAlgebra.single (fmof a) (1 : k) := by
           rw [gradedAntipode_single]
           simp [antipodeWord, wordDeg, koszulSign_zero_right]
-        have hmul_aw : MonoidAlgebra.single (FreeMonoid.of a * w₂) (1 : k) =
-            MonoidAlgebra.single (FreeMonoid.of a) (1 : k) * MonoidAlgebra.single w₂ (1 : k) := by
+        have hmul_aw : MonoidAlgebra.single (fmof a * w₂) (1 : k) =
+            MonoidAlgebra.single (fmof a) (1 : k) * MonoidAlgebra.single w₂ (1 : k) := by
           rw [MonoidAlgebra.single_mul_single, mul_one]
         rw [ha, hmul_aw]
         simp only [mul_neg, smul_neg, neg_mul, smul_mul_assoc, mul_assoc]
         have hcancel :
             -(koszulSign k (d a) (wordDeg d w₁) •
-              (gradedAntipode (k := k) d (MonoidAlgebra.single w₁ (1 : k)) *
-                (MonoidAlgebra.single (FreeMonoid.of a) (1 : k) * MonoidAlgebra.single w₂ (1 : k)))) +
+              (gradedAntipode d (MonoidAlgebra.single w₁ (1 : k)) *
+                (MonoidAlgebra.single (fmof a) (1 : k) * MonoidAlgebra.single w₂ (1 : k)))) +
             koszulSign k (d a) (wordDeg d w₁) •
-              (gradedAntipode (k := k) d (MonoidAlgebra.single w₁ (1 : k)) *
-                (MonoidAlgebra.single (FreeMonoid.of a) (1 : k) * MonoidAlgebra.single w₂ (1 : k))) = 0 :=
+              (gradedAntipode d (MonoidAlgebra.single w₁ (1 : k)) *
+                (MonoidAlgebra.single (fmof a) (1 : k) * MonoidAlgebra.single w₂ (1 : k))) = 0 :=
           neg_add_cancel _
         rw [hcancel, smul_zero, smul_zero]
 
 private lemma antipodeConv_ne_one (d : I → ℕ) {w : FreeMonoid I} (hw : w ≠ 1) :
-    antipodeConv (k := k) d (MonoidAlgebra.single w (1 : k)) = 0 := by
+    antipodeConv d (MonoidAlgebra.single w (1 : k)) = 0 := by
   simp only [antipodeConv, LinearMap.comp_apply, gradedComul_single]
-  cases h : FreeMonoid.toList w with
+  cases h : fmlist w with
   | nil =>
       exfalso
       apply hw
@@ -581,16 +586,16 @@ private noncomputable def tensorProdDegPiece (d : I → ℕ) (n : ℕ) :
 
 private lemma gradedTensorMul_mem_tensorProdDegPiece (d : I → ℕ) {m n : ℕ}
     {x y : GradedTensor k I ⊗[k] GradedTensor k I}
-    (hx : x ∈ tensorProdDegPiece (k := k) d m) (hy : y ∈ tensorProdDegPiece (k := k) d n) :
-    gradedTensorMul k I d x y ∈ tensorProdDegPiece (k := k) d (m + n) := by
+    (hx : x ∈ tensorProdDegPiece d m) (hy : y ∈ tensorProdDegPiece d n) :
+    gradedTensorMul k I d x y ∈ tensorProdDegPiece d (m + n) := by
   refine Submodule.span_induction (p := fun x _ =>
-      gradedTensorMul k I d x y ∈ tensorProdDegPiece (k := k) d (m + n)) ?_ (by simp)
+      gradedTensorMul k I d x y ∈ tensorProdDegPiece d (m + n)) ?_ (by simp)
     (fun a b _ _ ha hb => by rw [map_add, LinearMap.add_apply]; exact Submodule.add_mem _ ha hb)
     (fun c a _ ha => by rw [map_smul, LinearMap.smul_apply]; exact Submodule.smul_mem _ c ha) hx
   rintro _ ⟨u₁, v₁, h₁, rfl⟩
   refine Submodule.span_induction (p := fun y _ =>
       gradedTensorMul k I d (MonoidAlgebra.single u₁ (1 : k) ⊗ₜ[k] MonoidAlgebra.single v₁ (1 : k)) y ∈
-        tensorProdDegPiece (k := k) d (m + n)) ?_ (by simp)
+        tensorProdDegPiece d (m + n)) ?_ (by simp)
     (fun a b _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
     (fun c a _ ha => by rw [map_smul]; exact Submodule.smul_mem _ c ha) hy
   rintro _ ⟨u₂, v₂, h₂, rfl⟩
@@ -601,20 +606,20 @@ private lemma gradedTensorMul_mem_tensorProdDegPiece (d : I → ℕ) {m n : ℕ}
 
 private lemma gradedComulWord_mem_tensorProdDegPiece (d : I → ℕ) (w : List I) :
     gradedComulWord k I d w ∈
-      tensorProdDegPiece (k := k) d (wordDeg d (FreeMonoid.ofList w)) := by
+      tensorProdDegPiece d (wordDeg d (FreeMonoid.ofList w)) := by
   induction w with
   | nil =>
       simp only [gradedComulWord, MonoidAlgebra.one_def]
       exact Submodule.subset_span ⟨1, 1, by simp [wordDeg], rfl⟩
   | cons a u ih =>
       simp only [gradedComulWord]
-      have hgen : MonoidAlgebra.single (FreeMonoid.of a) (1 : k) ⊗ₜ[k] (1 : GradedTensor k I) +
-          (1 : GradedTensor k I) ⊗ₜ[k] MonoidAlgebra.single (FreeMonoid.of a) (1 : k) ∈
-            tensorProdDegPiece (k := k) d (d a) := by
+      have hgen : MonoidAlgebra.single (fmof a) (1 : k) ⊗ₜ[k] (1 : GradedTensor k I) +
+          (1 : GradedTensor k I) ⊗ₜ[k] MonoidAlgebra.single (fmof a) (1 : k) ∈
+            tensorProdDegPiece d (d a) := by
         rw [MonoidAlgebra.one_def]
         refine Submodule.add_mem _
-          (Submodule.subset_span ⟨FreeMonoid.of a, 1, by simp [wordDeg], rfl⟩)
-          (Submodule.subset_span ⟨1, FreeMonoid.of a, by simp [wordDeg], rfl⟩)
+          (Submodule.subset_span ⟨fmof a, 1, by simp [wordDeg], rfl⟩)
+          (Submodule.subset_span ⟨1, fmof a, by simp [wordDeg], rfl⟩)
       have hmul := gradedTensorMul_mem_tensorProdDegPiece d hgen ih
       have hdeg : wordDeg d (FreeMonoid.ofList (a :: u)) =
           d a + wordDeg d (FreeMonoid.ofList u) := by simp [wordDeg]
@@ -628,8 +633,8 @@ private lemma antipodeWord_mem_tensorDegPiece (d : I → ℕ) (w : List I) :
       exact Submodule.subset_span ⟨1, by simp [wordDeg], rfl⟩
   | cons a u ih =>
       simp only [antipodeWord]
-      have ha : MonoidAlgebra.single (FreeMonoid.of a) (1 : k) ∈ tensorDegPiece k I d (d a) :=
-        Submodule.subset_span ⟨FreeMonoid.of a, wordDeg_of d a, rfl⟩
+      have ha : MonoidAlgebra.single (fmof a) (1 : k) ∈ tensorDegPiece k I d (d a) :=
+        Submodule.subset_span ⟨fmof a, wordDeg_of d a, rfl⟩
       have hmul := mul_mem_tensorDegPiece d ih ha
       have hdeg : wordDeg d (FreeMonoid.ofList (a :: u)) =
           wordDeg d (FreeMonoid.ofList u) + d a := by simp [wordDeg, add_comm]
@@ -639,11 +644,11 @@ private lemma antipodeWord_mem_tensorDegPiece (d : I → ℕ) (w : List I) :
 private lemma dynkin_single_mem_tensorDegPiece (d : I → ℕ) (w : FreeMonoid I) :
     dynkin (k := k) d (MonoidAlgebra.single w (1 : k)) ∈ tensorDegPiece k I d (wordDeg d w) := by
   simp only [dynkin, LinearMap.comp_apply, gradedComul_single]
-  have hmem := gradedComulWord_mem_tensorProdDegPiece (k := k) d (FreeMonoid.toList w)
-  have hdeg : wordDeg d (FreeMonoid.ofList (FreeMonoid.toList w)) = wordDeg d w := by simp
+  have hmem := gradedComulWord_mem_tensorProdDegPiece (k := k) d (fmlist w)
+  have hdeg : wordDeg d (FreeMonoid.ofList (fmlist w)) = wordDeg d w := by simp
   rw [hdeg] at hmem
   refine Submodule.span_induction (p := fun z _ =>
-      mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d) (lenDeriv (k := k)) z) ∈
+      mulTensor (TensorProduct.map (gradedAntipode d) (lenDeriv ) z) ∈
         tensorDegPiece k I d (wordDeg d w)) ?_ (by simp)
     (fun a b _ _ ha hb => by simp only [map_add]; exact Submodule.add_mem _ ha hb)
     (fun c a _ ha => by simp only [map_smul]; exact Submodule.smul_mem _ c ha) hmem
@@ -652,43 +657,43 @@ private lemma dynkin_single_mem_tensorDegPiece (d : I → ℕ) (w : FreeMonoid I
     lenDeriv_single, mul_smul_comm]
   rw [← huv]
   refine Submodule.smul_mem _ _ (mul_mem_tensorDegPiece d ?_ (Submodule.subset_span ⟨v, rfl, rfl⟩))
-  simpa using antipodeWord_mem_tensorDegPiece (k := k) d (FreeMonoid.toList u)
+  simpa using antipodeWord_mem_tensorDegPiece d (fmlist u)
 
 private lemma dynkin_mul_of (d : I → ℕ) {y : FreeMonoid I} (hy : y ≠ 1) (a : I) :
-    dynkin (k := k) d (MonoidAlgebra.single (y * FreeMonoid.of a) (1 : k)) =
+    dynkin (k := k) d (MonoidAlgebra.single (y * fmof a) (1 : k)) =
       gradedBracket k I d (dynkin (k := k) d (MonoidAlgebra.single y (1 : k)))
-        (MonoidAlgebra.single (FreeMonoid.of a) (1 : k)) := by
+        (MonoidAlgebra.single (fmof a) (1 : k)) := by
   have hdy_deg : dynkin (k := k) d (MonoidAlgebra.single y (1 : k)) ∈
       tensorDegPiece k I d (wordDeg d y) := dynkin_single_mem_tensorDegPiece d y
-  have ha_deg : MonoidAlgebra.single (FreeMonoid.of a) (1 : k) ∈ tensorDegPiece k I d (d a) :=
-    Submodule.subset_span ⟨FreeMonoid.of a, wordDeg_of d a, rfl⟩
+  have ha_deg : MonoidAlgebra.single (fmof a) (1 : k) ∈ tensorDegPiece k I d (d a) :=
+    Submodule.subset_span ⟨fmof a, wordDeg_of d a, rfl⟩
   rw [gradedBracket_of_mem_degPiece d hdy_deg ha_deg]
   have hstep : ∀ z : GradedTensor k I ⊗[k] GradedTensor k I,
-      z ∈ tensorProdDegPiece (k := k) d (wordDeg d y) →
-      mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d) (lenDeriv (k := k))
+      z ∈ tensorProdDegPiece d (wordDeg d y) →
+      mulTensor (TensorProduct.map (gradedAntipode d) (lenDeriv )
         (gradedTensorMul k I d z
-          (MonoidAlgebra.single (FreeMonoid.of a) (1 : k) ⊗ₜ[k] 1 +
-            1 ⊗ₜ[k] MonoidAlgebra.single (FreeMonoid.of a) (1 : k)))) =
-      mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d) (lenDeriv (k := k)) z) *
-          MonoidAlgebra.single (FreeMonoid.of a) (1 : k) +
-        mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d) LinearMap.id z) *
-          MonoidAlgebra.single (FreeMonoid.of a) (1 : k) -
+          (MonoidAlgebra.single (fmof a) (1 : k) ⊗ₜ[k] 1 +
+            1 ⊗ₜ[k] MonoidAlgebra.single (fmof a) (1 : k)))) =
+      mulTensor (TensorProduct.map (gradedAntipode d) (lenDeriv ) z) *
+          MonoidAlgebra.single (fmof a) (1 : k) +
+        mulTensor (TensorProduct.map (gradedAntipode d) LinearMap.id z) *
+          MonoidAlgebra.single (fmof a) (1 : k) -
         koszulSign k (wordDeg d y) (d a) •
-          (MonoidAlgebra.single (FreeMonoid.of a) (1 : k) *
-            mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d) (lenDeriv (k := k)) z)) := by
+          (MonoidAlgebra.single (fmof a) (1 : k) *
+            mulTensor (TensorProduct.map (gradedAntipode d) (lenDeriv ) z)) := by
     intro z hz
     refine Submodule.span_induction (p := fun z _ =>
-        mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d) (lenDeriv (k := k))
+        mulTensor (TensorProduct.map (gradedAntipode d) (lenDeriv )
           (gradedTensorMul k I d z
-            (MonoidAlgebra.single (FreeMonoid.of a) (1 : k) ⊗ₜ[k] 1 +
-              1 ⊗ₜ[k] MonoidAlgebra.single (FreeMonoid.of a) (1 : k)))) =
-        mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d) (lenDeriv (k := k)) z) *
-            MonoidAlgebra.single (FreeMonoid.of a) (1 : k) +
-          mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d) LinearMap.id z) *
-            MonoidAlgebra.single (FreeMonoid.of a) (1 : k) -
+            (MonoidAlgebra.single (fmof a) (1 : k) ⊗ₜ[k] 1 +
+              1 ⊗ₜ[k] MonoidAlgebra.single (fmof a) (1 : k)))) =
+        mulTensor (TensorProduct.map (gradedAntipode d) (lenDeriv ) z) *
+            MonoidAlgebra.single (fmof a) (1 : k) +
+          mulTensor (TensorProduct.map (gradedAntipode d) LinearMap.id z) *
+            MonoidAlgebra.single (fmof a) (1 : k) -
           koszulSign k (wordDeg d y) (d a) •
-            (MonoidAlgebra.single (FreeMonoid.of a) (1 : k) *
-              mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d) (lenDeriv (k := k)) z)))
+            (MonoidAlgebra.single (fmof a) (1 : k) *
+              mulTensor (TensorProduct.map (gradedAntipode d) (lenDeriv ) z)))
       ?_ (by simp)
       (fun z₁ z₂ _ _ h₁ h₂ => by
         rw [map_add (gradedTensorMul k I d), LinearMap.add_apply, map_add, map_add, h₁, h₂,
@@ -706,45 +711,45 @@ private lemma dynkin_mul_of (d : I → ℕ) {y : FreeMonoid I} (hy : y ≠ 1) (a
       LinearMap.id_apply, mulTensor_tmul, gradedAntipode_mul_single, lenDeriv_single,
       FreeMonoid.toList_mul, FreeMonoid.toList_of, List.length_append, List.length_singleton,
       Nat.cast_add, Nat.cast_one]
-    have ha : gradedAntipode (k := k) d (MonoidAlgebra.single (FreeMonoid.of a) (1 : k)) =
-        -MonoidAlgebra.single (FreeMonoid.of a) (1 : k) := by
+    have ha : gradedAntipode d (MonoidAlgebra.single (fmof a) (1 : k)) =
+        -MonoidAlgebra.single (fmof a) (1 : k) := by
       rw [gradedAntipode_single]
       simp [antipodeWord, wordDeg, koszulSign_zero_right]
     rw [ha]
     have hks : koszulSign k (wordDeg d v) (d a) * koszulSign k (wordDeg d u) (d a) =
         koszulSign k (wordDeg d y) (d a) := by
       rw [← koszulSign_add_left, add_comm, huv]
-    have hmul_va : MonoidAlgebra.single (v * FreeMonoid.of a) (1 : k) =
-        MonoidAlgebra.single v (1 : k) * MonoidAlgebra.single (FreeMonoid.of a) (1 : k) := by
+    have hmul_va : MonoidAlgebra.single (v * fmof a) (1 : k) =
+        MonoidAlgebra.single v (1 : k) * MonoidAlgebra.single (fmof a) (1 : k) := by
       rw [MonoidAlgebra.single_mul_single, mul_one]
     rw [hmul_va]
     simp only [neg_mul, smul_neg, mul_smul_comm, smul_mul_assoc,
       smul_smul, add_smul, one_smul, mul_add, mul_assoc]
     have hks' : koszulSign k (wordDeg d v) (d a) *
-        (((FreeMonoid.toList v).length : k) * koszulSign k (wordDeg d u) (d a)) =
-        koszulSign k (wordDeg d y) (d a) * ((FreeMonoid.toList v).length : k) := by
+        (((fmlist v).length : k) * koszulSign k (wordDeg d u) (d a)) =
+        koszulSign k (wordDeg d y) (d a) * ((fmlist v).length : k) := by
       rw [← hks]
       ring
     rw [hks']
     abel
-  have hcomul : gradedComul k I d (MonoidAlgebra.single (y * FreeMonoid.of a) (1 : k)) =
+  have hcomul : gradedComul k I d (MonoidAlgebra.single (y * fmof a) (1 : k)) =
       gradedTensorMul k I d (gradedComul k I d (MonoidAlgebra.single y (1 : k)))
-        (MonoidAlgebra.single (FreeMonoid.of a) (1 : k) ⊗ₜ[k] 1 +
-          1 ⊗ₜ[k] MonoidAlgebra.single (FreeMonoid.of a) (1 : k)) := by
-    have h1 : MonoidAlgebra.single (y * FreeMonoid.of a) (1 : k) =
-        MonoidAlgebra.single y (1 : k) * MonoidAlgebra.single (FreeMonoid.of a) (1 : k) := by
+        (MonoidAlgebra.single (fmof a) (1 : k) ⊗ₜ[k] 1 +
+          1 ⊗ₜ[k] MonoidAlgebra.single (fmof a) (1 : k)) := by
+    have h1 : MonoidAlgebra.single (y * fmof a) (1 : k) =
+        MonoidAlgebra.single y (1 : k) * MonoidAlgebra.single (fmof a) (1 : k) := by
       rw [MonoidAlgebra.single_mul_single, mul_one]
     rw [h1, gradedComul_mul, gradedComul_of]
   have hmem : gradedComul k I d (MonoidAlgebra.single y (1 : k)) ∈
-      tensorProdDegPiece (k := k) d (wordDeg d y) := by
+      tensorProdDegPiece d (wordDeg d y) := by
     rw [gradedComul_single]
-    simpa using gradedComulWord_mem_tensorProdDegPiece (k := k) d (FreeMonoid.toList y)
+    simpa using gradedComulWord_mem_tensorProdDegPiece (k := k) d (fmlist y)
   have hmain := hstep _ hmem
-  have hconv0 : mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d) LinearMap.id
+  have hconv0 : mulTensor (TensorProduct.map (gradedAntipode d) LinearMap.id
       (gradedComul k I d (MonoidAlgebra.single y (1 : k)))) = 0 :=
     antipodeConv_ne_one d hy
-  change mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d) (lenDeriv (k := k))
-      (gradedComul k I d (MonoidAlgebra.single (y * FreeMonoid.of a) (1 : k)))) = _
+  change mulTensor (TensorProduct.map (gradedAntipode d) (lenDeriv )
+      (gradedComul k I d (MonoidAlgebra.single (y * fmof a) (1 : k)))) = _
   rw [hcomul, hmain, hconv0, zero_mul, add_zero]
   rfl
 
@@ -762,7 +767,7 @@ private lemma treeLen_pos (t : LieTree I) : 0 < treeLen t := by
 /-- Submodule of `T(V)` spanned by words of exact word-length `n`. -/
 private noncomputable def tensorLenPiece (n : ℕ) : Submodule k (GradedTensor k I) :=
   Submodule.span k {x : GradedTensor k I |
-    ∃ w : FreeMonoid I, (FreeMonoid.toList w).length = n ∧ x = MonoidAlgebra.single w (1 : k)}
+    ∃ w : FreeMonoid I, (fmlist w).length = n ∧ x = MonoidAlgebra.single w (1 : k)}
 
 private lemma mul_mem_tensorLenPiece {m n : ℕ} {x y : GradedTensor k I}
     (hx : x ∈ tensorLenPiece (k := k) m) (hy : y ∈ tensorLenPiece (k := k) n) :
@@ -773,7 +778,7 @@ private lemma mul_mem_tensorLenPiece {m n : ℕ} {x y : GradedTensor k I}
     (fun c a _ ha => by rw [smul_mul_assoc]; exact Submodule.smul_mem _ c ha) hx
   rintro _ ⟨u, rfl, rfl⟩
   refine Submodule.span_induction (p := fun y _ =>
-      MonoidAlgebra.single u (1 : k) * y ∈ tensorLenPiece (k := k) ((FreeMonoid.toList u).length + n))
+      MonoidAlgebra.single u (1 : k) * y ∈ tensorLenPiece (k := k) ((fmlist u).length + n))
     ?_ (by simp)
     (fun a b _ _ ha hb => by rw [mul_add]; exact Submodule.add_mem _ ha hb)
     (fun c a _ ha => by rw [mul_smul_comm]; exact Submodule.smul_mem _ c ha) hy
@@ -791,7 +796,7 @@ private lemma gradedBracket_mem_tensorLenPiece (d : I → ℕ) {m n : ℕ} {x y 
   rintro _ ⟨u, rfl, rfl⟩
   refine Submodule.span_induction (p := fun y _ =>
       gradedBracket k I d (MonoidAlgebra.single u (1 : k)) y ∈
-        tensorLenPiece (k := k) ((FreeMonoid.toList u).length + n)) ?_ (by simp)
+        tensorLenPiece (k := k) ((fmlist u).length + n)) ?_ (by simp)
     (fun a b _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
     (fun c a _ ha => by rw [map_smul]; exact Submodule.smul_mem _ c ha) hy
   rintro _ ⟨v, rfl, rfl⟩
@@ -801,14 +806,14 @@ private lemma gradedBracket_mem_tensorLenPiece (d : I → ℕ) {m n : ℕ} {x y 
     (Submodule.smul_mem _ _ (Submodule.subset_span ⟨v * u, by simp [FreeMonoid.toList_mul, add_comm], rfl⟩))
 
 private noncomputable def treeEval (d : I → ℕ) : LieTree I → GradedTensor k I
-  | .of a => MonoidAlgebra.single (FreeMonoid.of a) (1 : k)
+  | .of a => MonoidAlgebra.single (fmof a) (1 : k)
   | .br t₁ t₂ => gradedBracket k I d (treeEval d t₁) (treeEval d t₂)
 
 private lemma treeEval_mem_degPiece (d : I → ℕ) (t : LieTree I) :
     treeEval (k := k) d t ∈ tensorDegPiece k I d (t.deg d) := by
   induction t with
   | of a =>
-      exact Submodule.subset_span ⟨FreeMonoid.of a, wordDeg_of d a, rfl⟩
+      exact Submodule.subset_span ⟨fmof a, wordDeg_of d a, rfl⟩
   | br t₁ t₂ ih₁ ih₂ =>
       exact gradedBracket_mem_tensorDegPiece d ih₁ ih₂
 
@@ -816,7 +821,7 @@ private lemma treeEval_mem_lenPiece (d : I → ℕ) (t : LieTree I) :
     treeEval (k := k) d t ∈ tensorLenPiece (k := k) (treeLen t) := by
   induction t with
   | of a =>
-      exact Submodule.subset_span ⟨FreeMonoid.of a, by simp [treeLen], rfl⟩
+      exact Submodule.subset_span ⟨fmof a, by simp [treeLen], rfl⟩
   | br t₁ t₂ ih₁ ih₂ =>
       exact gradedBracket_mem_tensorLenPiece d ih₁ ih₂
 
@@ -834,12 +839,12 @@ private noncomputable def evalFree (d : I → ℕ) : (LieTree I →₀ k) →ₗ
   Finsupp.lsum k fun t => LinearMap.smulRight LinearMap.id (treeEval (k := k) d t)
 
 private lemma evalFree_single (d : I → ℕ) (t : LieTree I) (c : k) :
-    evalFree (k := k) d (Finsupp.single t c) = c • treeEval (k := k) d t := by
+    evalFree d (fsupp t c) = c • treeEval (k := k) d t := by
   simp [evalFree, Finsupp.lsum_single]
 
 private lemma evalFree_treeBracket (d : I → ℕ) (x y : LieTree I →₀ k) :
-    evalFree (k := k) d (treeBracket k I x y) =
-      gradedBracket k I d (evalFree (k := k) d x) (evalFree (k := k) d y) := by
+    evalFree d (treeBracket k I x y) =
+      gradedBracket k I d (evalFree d x) (evalFree d y) := by
   induction x using Finsupp.induction_linear with
   | zero => simp
   | add a b ha hb => simp [map_add, ha, hb]
@@ -853,23 +858,23 @@ private lemma evalFree_treeBracket (d : I → ℕ) (x y : LieTree I →₀ k) :
         LinearMap.smulRight_apply, LinearMap.id_apply, one_smul, evalFree_single, treeEval]
 
 private lemma evalFree_mapDomain_brLeft (d : I → ℕ) (t : LieTree I) (x : LieTree I →₀ k) :
-    evalFree (k := k) d (Finsupp.mapDomain (LieTree.br t) x) =
-      gradedBracket k I d (treeEval (k := k) d t) (evalFree (k := k) d x) := by
+    evalFree d (Finsupp.mapDomain (LieTree.br t) x) =
+      gradedBracket k I d (treeEval (k := k) d t) (evalFree d x) := by
   induction x using Finsupp.induction_linear with
   | zero => simp
   | add a b ha hb => simp [Finsupp.mapDomain_add, map_add, ha, hb]
   | single s c => simp [Finsupp.mapDomain_single, evalFree_single, treeEval]
 
 private lemma evalFree_mapDomain_brRight (d : I → ℕ) (t : LieTree I) (x : LieTree I →₀ k) :
-    evalFree (k := k) d (Finsupp.mapDomain (fun s => LieTree.br s t) x) =
-      gradedBracket k I d (evalFree (k := k) d x) (treeEval (k := k) d t) := by
+    evalFree d (Finsupp.mapDomain (fun s => LieTree.br s t) x) =
+      gradedBracket k I d (evalFree d x) (treeEval (k := k) d t) := by
   induction x using Finsupp.induction_linear with
   | zero => simp
   | add a b ha hb => simp [Finsupp.mapDomain_add, map_add, ha, hb]
   | single s c => simp [Finsupp.mapDomain_single, evalFree_single, treeEval]
 
 private lemma evalFree_eq_zero_of_lieRelGen (d : I → ℕ) {x : LieTree I →₀ k}
-    (hx : LieRelGen k I d x) : evalFree (k := k) d x = 0 := by
+    (hx : LieRelGen k I d x) : evalFree d x = 0 := by
   induction hx with
   | skew t₁ t₂ =>
       simp only [map_add, map_smul, evalFree_single, one_smul, treeEval]
@@ -917,31 +922,31 @@ private lemma evalFree_eq_zero_of_lieRelGen (d : I → ℕ) {x : LieTree I →�
 
 private noncomputable def evalLie (d : I → ℕ) :
     GradedFreeLieAlgebra k I d →ₗ[k] GradedTensor k I :=
-  Submodule.liftQ (LieIdeal k I d) (evalFree (k := k) d) (by
+  Submodule.liftQ (LieIdeal k I d) (evalFree d) (by
     intro x hx
     rw [LinearMap.mem_ker]
-    refine Submodule.span_induction (p := fun z _ => evalFree (k := k) d z = 0)
+    refine Submodule.span_induction (p := fun z _ => evalFree d z = 0)
       (fun z hz => evalFree_eq_zero_of_lieRelGen d hz) (by simp)
       (fun a b _ _ ha hb => by rw [map_add, ha, hb, add_zero])
       (fun c a _ ha => by rw [map_smul, ha, smul_zero]) hx)
 
 private lemma evalLie_mk (d : I → ℕ) (x : LieTree I →₀ k) :
-    evalLie (k := k) d (Submodule.Quotient.mk x) = evalFree (k := k) d x := rfl
+    evalLie d (squot x) = evalFree d x := rfl
 
 private lemma evalLie_of (d : I → ℕ) (a : I) :
-    evalLie (k := k) d (freeLieOf k I d a) = MonoidAlgebra.single (FreeMonoid.of a) (1 : k) := by
+    evalLie d (freeLieOf k I d a) = MonoidAlgebra.single (fmof a) (1 : k) := by
   simp [freeLieOf, evalLie_mk, evalFree_single, treeEval]
 
 private lemma evalLie_bracket (d : I → ℕ) (x y : GradedFreeLieAlgebra k I d) :
-    evalLie (k := k) d (freeLieBracket k I d x y) =
-      gradedBracket k I d (evalLie (k := k) d x) (evalLie (k := k) d y) := by
+    evalLie d (freeLieBracket k I d x y) =
+      gradedBracket k I d (evalLie d x) (evalLie d y) := by
   refine Submodule.Quotient.induction_on (LieIdeal k I d) x fun a =>
     Submodule.Quotient.induction_on (LieIdeal k I d) y fun b => ?_
-  change evalFree (k := k) d (treeBracket k I a b) = _
+  change evalFree d (treeBracket k I a b) = _
   exact evalFree_treeBracket d a b
 
 private lemma evalLie_mem_primitives (d : I → ℕ) (x : GradedFreeLieAlgebra k I d) :
-    evalLie (k := k) d x ∈ GradedPrimitives k I d := by
+    evalLie d x ∈ GradedPrimitives k I d := by
   refine Submodule.Quotient.induction_on (LieIdeal k I d) x fun a => ?_
   rw [evalLie_mk]
   induction a using Finsupp.induction_linear with
@@ -952,21 +957,21 @@ private lemma evalLie_mem_primitives (d : I → ℕ) (x : GradedFreeLieAlgebra k
       exact Submodule.smul_mem _ c (treeEval_mem_primitives d t)
 
 private lemma freeLieBracket_mk_single (d : I → ℕ) (t₁ t₂ : LieTree I) :
-    freeLieBracket k I d (Submodule.Quotient.mk (Finsupp.single t₁ (1 : k)))
-        (Submodule.Quotient.mk (Finsupp.single t₂ (1 : k))) =
-      Submodule.Quotient.mk (Finsupp.single (LieTree.br t₁ t₂) (1 : k)) := by
-  change Submodule.Quotient.mk (treeBracket k I (Finsupp.single t₁ 1) (Finsupp.single t₂ 1)) = _
+    freeLieBracket k I d (squot (fsupp t₁ (1 : k)))
+        (squot (fsupp t₂ (1 : k))) =
+      squot (fsupp (LieTree.br t₁ t₂) (1 : k)) := by
+  change squot (treeBracket k I (fsupp t₁ 1) (fsupp t₂ 1)) = _
   simp [treeBracket, Finsupp.lsum_single]
 
 private lemma freeLieBracket_skew (d : I → ℕ) (t₁ t₂ : LieTree I) :
-    freeLieBracket k I d (Submodule.Quotient.mk (Finsupp.single t₂ (1 : k)))
-        (Submodule.Quotient.mk (Finsupp.single t₁ (1 : k))) =
+    freeLieBracket k I d (squot (fsupp t₂ (1 : k)))
+        (squot (fsupp t₁ (1 : k))) =
       -koszulSign k (t₁.deg d) (t₂.deg d) •
-        freeLieBracket k I d (Submodule.Quotient.mk (Finsupp.single t₁ (1 : k)))
-          (Submodule.Quotient.mk (Finsupp.single t₂ (1 : k))) := by
-  have hrel : Submodule.Quotient.mk (p := LieIdeal k I d)
-      (Finsupp.single (LieTree.br t₁ t₂) (1 : k) +
-        koszulSign k (t₁.deg d) (t₂.deg d) • Finsupp.single (LieTree.br t₂ t₁) (1 : k)) = 0 := by
+        freeLieBracket k I d (squot (fsupp t₁ (1 : k)))
+          (squot (fsupp t₂ (1 : k))) := by
+  have hrel : squot (p := LieIdeal k I d)
+      (fsupp (LieTree.br t₁ t₂) (1 : k) +
+        koszulSign k (t₁.deg d) (t₂.deg d) • fsupp (LieTree.br t₂ t₁) (1 : k)) = 0 := by
     rw [Submodule.Quotient.mk_eq_zero]
     exact Submodule.subset_span (LieRelGen.skew t₁ t₂)
   simp only [Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul] at hrel
@@ -977,30 +982,30 @@ private lemma freeLieBracket_skew (d : I → ℕ) (t₁ t₂ : LieTree I) :
   exact eq_neg_of_add_eq_zero_right h1
 
 private lemma freeLieBracket_jacobi_right (d : I → ℕ) (z t₁ t₂ : LieTree I) :
-    freeLieBracket k I d (Submodule.Quotient.mk (Finsupp.single z (1 : k)))
-        (freeLieBracket k I d (Submodule.Quotient.mk (Finsupp.single t₁ (1 : k)))
-          (Submodule.Quotient.mk (Finsupp.single t₂ (1 : k)))) =
+    freeLieBracket k I d (squot (fsupp z (1 : k)))
+        (freeLieBracket k I d (squot (fsupp t₁ (1 : k)))
+          (squot (fsupp t₂ (1 : k)))) =
       freeLieBracket k I d
-        (freeLieBracket k I d (Submodule.Quotient.mk (Finsupp.single z (1 : k)))
-          (Submodule.Quotient.mk (Finsupp.single t₁ (1 : k))))
-        (Submodule.Quotient.mk (Finsupp.single t₂ (1 : k))) -
+        (freeLieBracket k I d (squot (fsupp z (1 : k)))
+          (squot (fsupp t₁ (1 : k))))
+        (squot (fsupp t₂ (1 : k))) -
       koszulSign k (t₁.deg d) (t₂.deg d) •
         freeLieBracket k I d
-          (freeLieBracket k I d (Submodule.Quotient.mk (Finsupp.single z (1 : k)))
-            (Submodule.Quotient.mk (Finsupp.single t₂ (1 : k))))
-          (Submodule.Quotient.mk (Finsupp.single t₁ (1 : k))) := by
-  have hrel : Submodule.Quotient.mk (p := LieIdeal k I d)
-      (Finsupp.single (LieTree.br z (LieTree.br t₁ t₂)) (1 : k) -
-        Finsupp.single (LieTree.br (LieTree.br z t₁) t₂) (1 : k) -
+          (freeLieBracket k I d (squot (fsupp z (1 : k)))
+            (squot (fsupp t₂ (1 : k))))
+          (squot (fsupp t₁ (1 : k))) := by
+  have hrel : squot (p := LieIdeal k I d)
+      (fsupp (LieTree.br z (LieTree.br t₁ t₂)) (1 : k) -
+        fsupp (LieTree.br (LieTree.br z t₁) t₂) (1 : k) -
         koszulSign k (z.deg d) (t₁.deg d) •
-          Finsupp.single (LieTree.br t₁ (LieTree.br z t₂)) (1 : k)) = 0 := by
+          fsupp (LieTree.br t₁ (LieTree.br z t₂)) (1 : k)) = 0 := by
     rw [Submodule.Quotient.mk_eq_zero]
     exact Submodule.subset_span (LieRelGen.jacobi z t₁ t₂)
   simp only [Submodule.Quotient.mk_sub, Submodule.Quotient.mk_smul] at hrel
-  have hjac : Submodule.Quotient.mk (p := LieIdeal k I d) (Finsupp.single (LieTree.br z (LieTree.br t₁ t₂)) (1 : k)) =
-      Submodule.Quotient.mk (Finsupp.single (LieTree.br (LieTree.br z t₁) t₂) (1 : k)) +
+  have hjac : squot (p := LieIdeal k I d) (fsupp (LieTree.br z (LieTree.br t₁ t₂)) (1 : k)) =
+      squot (fsupp (LieTree.br (LieTree.br z t₁) t₂) (1 : k)) +
         koszulSign k (z.deg d) (t₁.deg d) •
-          Submodule.Quotient.mk (Finsupp.single (LieTree.br t₁ (LieTree.br z t₂)) (1 : k)) := by
+          squot (fsupp (LieTree.br t₁ (LieTree.br z t₂)) (1 : k)) := by
     have h1 := sub_eq_zero.mp hrel
     exact eq_add_of_sub_eq' h1
   have hsk := freeLieBracket_skew (k := k) d (LieTree.br z t₂) t₁
@@ -1019,21 +1024,21 @@ private noncomputable def adRWord (d : I → ℕ) :
   | a :: w => (adRWord d w).comp ((freeLieBracket k I d).flip (freeLieOf k I d a))
 
 private lemma adRWord_append (d : I → ℕ) (u v : List I) (z : GradedFreeLieAlgebra k I d) :
-    adRWord (k := k) d (u ++ v) z = adRWord (k := k) d v (adRWord (k := k) d u z) := by
+    adRWord d (u ++ v) z = adRWord d v (adRWord d u z) := by
   induction u generalizing z with
   | nil => simp [adRWord]
   | cons a u ih => simp [adRWord, ih]
 
 private noncomputable def adR (d : I → ℕ) :
     GradedTensor k I →ₗ[k] (GradedFreeLieAlgebra k I d →ₗ[k] GradedFreeLieAlgebra k I d) :=
-  tensorLift fun w => adRWord (k := k) d (FreeMonoid.toList w)
+  tensorLift fun w => adRWord d (fmlist w)
 
 private lemma adR_single (d : I → ℕ) (w : FreeMonoid I) :
-    adR (k := k) d (MonoidAlgebra.single w (1 : k)) = adRWord (k := k) d (FreeMonoid.toList w) := by
+    adR d (MonoidAlgebra.single w (1 : k)) = adRWord d (fmlist w) := by
   simp [adR, tensorLift_single_one]
 
 private lemma adR_mul (d : I → ℕ) (x y : GradedTensor k I) (z : GradedFreeLieAlgebra k I d) :
-    adR (k := k) d (x * y) z = adR (k := k) d y (adR (k := k) d x z) := by
+    adR d (x * y) z = adR d y (adR d x z) := by
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb => simp [add_mul, map_add, ha, hb]
@@ -1042,15 +1047,14 @@ private lemma adR_mul (d : I → ℕ) (x y : GradedTensor k I) (z : GradedFreeLi
     | zero => simp
     | add a b ha hb => simp [mul_add, map_add, ha, hb]
     | single v e =>
-      have h1 : ∀ (w : FreeMonoid I) (r : k), MonoidAlgebra.single w r = r • MonoidAlgebra.single w (1 : k) := by
-        intro w r; simp [MonoidAlgebra.smul_single]
+      have h1 := single_smul (R := k) (M := FreeMonoid I)
       rw [MonoidAlgebra.single_mul_single, h1 (u * v) (c * e), h1 u c, h1 v e]
       simp only [map_smul, LinearMap.smul_apply, adR_single, FreeMonoid.toList_mul,
         adRWord_append, smul_smul, mul_comm c e]
 
 private lemma adR_treeEval (d : I → ℕ) (t : LieTree I) (z : GradedFreeLieAlgebra k I d) :
-    adR (k := k) d (treeEval (k := k) d t) z =
-      freeLieBracket k I d z (Submodule.Quotient.mk (Finsupp.single t (1 : k))) := by
+    adR d (treeEval (k := k) d t) z =
+      freeLieBracket k I d z (squot (fsupp t (1 : k))) := by
   induction t generalizing z with
   | of a =>
       simp [treeEval, adR_single, adRWord, freeLieOf]
@@ -1075,10 +1079,10 @@ private lemma adR_treeEval (d : I → ℕ) (t : LieTree I) (z : GradedFreeLieAlg
 
 private noncomputable def rhoWord (d : I → ℕ) : List I → GradedFreeLieAlgebra k I d
   | [] => 0
-  | a :: w => adRWord (k := k) d w (freeLieOf k I d a)
+  | a :: w => adRWord d w (freeLieOf k I d a)
 
 private lemma rhoWord_append (d : I → ℕ) {u : List I} (hu : u ≠ []) (v : List I) :
-    rhoWord (k := k) d (u ++ v) = adRWord (k := k) d v (rhoWord (k := k) d u) := by
+    rhoWord (k := k) d (u ++ v) = adRWord d v (rhoWord (k := k) d u) := by
   cases u with
   | nil => exact absurd rfl hu
   | cons a u =>
@@ -1088,7 +1092,7 @@ private lemma rhoWord_mem_degPiece (d : I → ℕ) (w : List I) :
     rhoWord (k := k) d w ∈ freeLieDegPiece k I d (wordDeg d (FreeMonoid.ofList w)) := by
   have hadR : ∀ (v : List I) (n : ℕ) (z : GradedFreeLieAlgebra k I d),
       z ∈ freeLieDegPiece k I d n →
-      adRWord (k := k) d v z ∈
+      adRWord d v z ∈
         freeLieDegPiece k I d (n + wordDeg d (FreeMonoid.ofList v)) := by
     intro v
     induction v with
@@ -1126,22 +1130,22 @@ private lemma rhoWord_mem_degPiece (d : I → ℕ) (w : List I) :
 
 private noncomputable def rho (d : I → ℕ) :
     GradedTensor k I →ₗ[k] GradedFreeLieAlgebra k I d :=
-  tensorLift fun w => rhoWord (k := k) d (FreeMonoid.toList w)
+  tensorLift fun w => rhoWord (k := k) d (fmlist w)
 
 private lemma rho_single (d : I → ℕ) (w : FreeMonoid I) :
-    rho (k := k) d (MonoidAlgebra.single w (1 : k)) =
-      rhoWord (k := k) d (FreeMonoid.toList w) := by
+    rho d (MonoidAlgebra.single w (1 : k)) =
+      rhoWord (k := k) d (fmlist w) := by
   simp [rho, tensorLift_single_one]
 
 private lemma rho_mul_of_mem_lenPiece_pos (d : I → ℕ) {n : ℕ} (hn : 0 < n)
     {x : GradedTensor k I} (hx : x ∈ tensorLenPiece (k := k) n) (y : GradedTensor k I) :
-    rho (k := k) d (x * y) = adR (k := k) d y (rho (k := k) d x) := by
+    rho d (x * y) = adR d y (rho d x) := by
   refine Submodule.span_induction (p := fun x _ =>
-      rho (k := k) d (x * y) = adR (k := k) d y (rho (k := k) d x)) ?_ (by simp)
+      rho d (x * y) = adR d y (rho d x)) ?_ (by simp)
     (fun a b _ _ ha hb => by simp [add_mul, map_add, ha, hb])
     (fun c a _ ha => by simp [map_smul, ha]) hx
   rintro _ ⟨u, hu_len, rfl⟩
-  have hu_ne : FreeMonoid.toList u ≠ [] := by
+  have hu_ne : fmlist u ≠ [] := by
     intro hnil
     rw [hnil] at hu_len
     simp at hu_len
@@ -1150,15 +1154,14 @@ private lemma rho_mul_of_mem_lenPiece_pos (d : I → ℕ) {n : ℕ} (hn : 0 < n)
   | zero => simp
   | add a b ha hb => simp [mul_add, map_add, ha, hb]
   | single v c =>
-    have h1 : ∀ (w : FreeMonoid I) (r : k), MonoidAlgebra.single w r = r • MonoidAlgebra.single w (1 : k) := by
-      intro w r; simp [MonoidAlgebra.smul_single]
+    have h1 := single_smul (R := k) (M := FreeMonoid I)
     rw [MonoidAlgebra.single_mul_single, one_mul, h1 (u * v) c, h1 v c]
     simp only [map_smul, LinearMap.smul_apply, rho_single, adR_single, FreeMonoid.toList_mul]
     rw [rhoWord_append d hu_ne]
 
 private lemma rho_treeEval (d : I → ℕ) (t : LieTree I) :
-    rho (k := k) d (treeEval (k := k) d t) =
-      (treeLen t : k) • Submodule.Quotient.mk (Finsupp.single t (1 : k)) := by
+    rho d (treeEval (k := k) d t) =
+      (treeLen t : k) • squot (fsupp t (1 : k)) := by
   induction t with
   | of a =>
       simp [treeEval, rho_single, rhoWord, adRWord, freeLieOf, treeLen]
@@ -1183,20 +1186,19 @@ private lemma rho_treeEval (d : I → ℕ) (t : LieTree I) :
       rw [hcoeff, neg_smul, sub_neg_eq_add, ← add_smul]
 
 private lemma evalLie_rho (d : I → ℕ) (x : GradedTensor k I) :
-    evalLie (k := k) d (rho (k := k) d x) = dynkin (k := k) d x := by
+    evalLie d (rho d x) = dynkin (k := k) d x := by
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb => simp [map_add, ha, hb]
   | single w c =>
-    have h1 : MonoidAlgebra.single w c = c • MonoidAlgebra.single w (1 : k) := by
-      simp [MonoidAlgebra.smul_single]
+    have h1 := single_smul w c
     rw [h1, map_smul, map_smul, map_smul]
     congr 1
     rw [rho_single]
     suffices hlist : ∀ l : List I,
-        evalLie (k := k) d (rhoWord (k := k) d l) =
+        evalLie d (rhoWord (k := k) d l) =
           dynkin (k := k) d (MonoidAlgebra.single (FreeMonoid.ofList l) (1 : k)) by
-      simpa using hlist (FreeMonoid.toList w)
+      simpa using hlist (fmlist w)
     intro l
     induction l using List.reverseRecOn with
     | nil =>
@@ -1207,12 +1209,12 @@ private lemma evalLie_rho (d : I → ℕ) (x : GradedTensor k I) :
         cases y with
         | nil =>
             simp only [List.nil_append, rhoWord, adRWord, LinearMap.id_apply, evalLie_of]
-            change _ = mulTensor (k := k) (TensorProduct.map (gradedAntipode (k := k) d)
-              (lenDeriv (k := k)) (gradedComul k I d (MonoidAlgebra.single (FreeMonoid.of a) (1 : k))))
+            change _ = mulTensor (TensorProduct.map (gradedAntipode d)
+              (lenDeriv ) (gradedComul k I d (MonoidAlgebra.single (fmof a) (1 : k))))
             rw [gradedComul_of, map_add, TensorProduct.map_tmul,
               TensorProduct.map_tmul, lenDeriv_one, tmul_zero, map_add, map_zero,
               zero_add, mulTensor_tmul, lenDeriv_single]
-            have hanti1 : gradedAntipode (k := k) d (1 : GradedTensor k I) = 1 := by
+            have hanti1 : gradedAntipode d (1 : GradedTensor k I) = 1 := by
               conv_lhs => rw [MonoidAlgebra.one_def]
               rw [gradedAntipode_single]
               simp [antipodeWord]
@@ -1222,13 +1224,13 @@ private lemma evalLie_rho (d : I → ℕ) (x : GradedTensor k I) :
             have hne : b :: y ≠ [] := List.cons_ne_nil b y
             have hneM : FreeMonoid.ofList (b :: y) ≠ 1 := by
               intro h
-              have := congrArg FreeMonoid.toList h
+              have := congrArg fmlist h
               simp at this
             rw [rhoWord_append d hne [a]]
             simp only [adRWord, LinearMap.comp_apply, LinearMap.id_apply, LinearMap.flip_apply,
               evalLie_bracket, ih, evalLie_of]
             have hmul : FreeMonoid.ofList ((b :: y) ++ [a]) =
-                FreeMonoid.ofList (b :: y) * FreeMonoid.of a := by
+                FreeMonoid.ofList (b :: y) * fmof a := by
               apply FreeMonoid.toList.injective
               simp [FreeMonoid.toList_mul]
             rw [hmul, dynkin_mul_of d hneM a]
@@ -1237,21 +1239,20 @@ private lemma evalLie_rho (d : I → ℕ) (x : GradedTensor k I) :
 
 private noncomputable def projLen (n : ℕ) : GradedTensor k I →ₗ[k] GradedTensor k I :=
   tensorLift fun w =>
-    if (FreeMonoid.toList w).length = n then MonoidAlgebra.single w (1 : k) else 0
+    if (fmlist w).length = n then MonoidAlgebra.single w (1 : k) else 0
 
 private lemma projLen_single (n : ℕ) (w : FreeMonoid I) :
-    projLen (k := k) n (MonoidAlgebra.single w (1 : k)) =
-      if (FreeMonoid.toList w).length = n then MonoidAlgebra.single w (1 : k) else 0 := by
+    projLen n (MonoidAlgebra.single w (1 : k)) =
+      if (fmlist w).length = n then MonoidAlgebra.single w (1 : k) else 0 := by
   simp [projLen, tensorLift_single_one]
 
 private lemma projLen_mem_lenPiece (n : ℕ) (x : GradedTensor k I) :
-    projLen (k := k) n x ∈ tensorLenPiece (k := k) n := by
+    projLen n x ∈ tensorLenPiece (k := k) n := by
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb => rw [map_add]; exact Submodule.add_mem _ ha hb
   | single w c =>
-    have h1 : MonoidAlgebra.single w c = c • MonoidAlgebra.single w (1 : k) := by
-      simp [MonoidAlgebra.smul_single]
+    have h1 := single_smul w c
     rw [h1, map_smul, projLen_single]
     refine Submodule.smul_mem _ c ?_
     split_ifs with h
@@ -1260,8 +1261,8 @@ private lemma projLen_mem_lenPiece (n : ℕ) (x : GradedTensor k I) :
 
 private lemma lenDeriv_of_mem_lenPiece {n : ℕ} {x : GradedTensor k I}
     (hx : x ∈ tensorLenPiece (k := k) n) :
-    lenDeriv (k := k) x = (n : k) • x := by
-  refine Submodule.span_induction (p := fun x _ => lenDeriv (k := k) x = (n : k) • x)
+    lenDeriv x = (n : k) • x := by
+  refine Submodule.span_induction (p := fun x _ => lenDeriv x = (n : k) • x)
     ?_ (by simp)
     (fun a b _ _ ha hb => by simp [map_add, ha, hb, smul_add])
     (fun c a _ ha => by rw [map_smul, ha, smul_comm]) hx
@@ -1274,40 +1275,38 @@ private noncomputable def projTensorLen (n : ℕ) :
   TensorProduct.lift <|
     tensorLift fun u =>
       tensorLift fun v =>
-        if (FreeMonoid.toList u).length + (FreeMonoid.toList v).length = n then
+        if (fmlist u).length + (fmlist v).length = n then
           MonoidAlgebra.single u (1 : k) ⊗ₜ[k] MonoidAlgebra.single v (1 : k)
         else 0
 
 private lemma projTensorLen_tmul_single (n : ℕ) (u v : FreeMonoid I) :
-    projTensorLen (k := k) n (MonoidAlgebra.single u (1 : k) ⊗ₜ[k] MonoidAlgebra.single v (1 : k)) =
-      if (FreeMonoid.toList u).length + (FreeMonoid.toList v).length = n then
+    projTensorLen n (MonoidAlgebra.single u (1 : k) ⊗ₜ[k] MonoidAlgebra.single v (1 : k)) =
+      if (fmlist u).length + (fmlist v).length = n then
         MonoidAlgebra.single u (1 : k) ⊗ₜ[k] MonoidAlgebra.single v (1 : k)
       else 0 := by
   simp [projTensorLen, tensorLift_single_one]
 
 private lemma projTensorLen_tmul_one (n : ℕ) (x : GradedTensor k I) :
-    projTensorLen (k := k) n (x ⊗ₜ[k] (1 : GradedTensor k I)) =
-      projLen (k := k) n x ⊗ₜ[k] 1 := by
+    projTensorLen n (x ⊗ₜ[k] (1 : GradedTensor k I)) =
+      projLen n x ⊗ₜ[k] 1 := by
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb => simp [add_tmul, map_add, ha, hb]
   | single u c =>
-    have h1 : MonoidAlgebra.single u c = c • MonoidAlgebra.single u (1 : k) := by
-      simp [MonoidAlgebra.smul_single]
+    have h1 := single_smul u c
     rw [h1, MonoidAlgebra.one_def, ← smul_tmul', map_smul, map_smul, projTensorLen_tmul_single,
       projLen_single]
     simp only [FreeMonoid.toList_one, List.length_nil, add_zero]
     split_ifs <;> simp [smul_tmul', ← h1]
 
 private lemma projTensorLen_one_tmul (n : ℕ) (x : GradedTensor k I) :
-    projTensorLen (k := k) n ((1 : GradedTensor k I) ⊗ₜ[k] x) =
-      1 ⊗ₜ[k] projLen (k := k) n x := by
+    projTensorLen n ((1 : GradedTensor k I) ⊗ₜ[k] x) =
+      1 ⊗ₜ[k] projLen n x := by
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb => simp [tmul_add, map_add, ha, hb]
   | single v c =>
-    have h1 : MonoidAlgebra.single v c = c • MonoidAlgebra.single v (1 : k) := by
-      simp [MonoidAlgebra.smul_single]
+    have h1 := single_smul v c
     rw [h1, MonoidAlgebra.one_def, tmul_smul, map_smul, map_smul, projTensorLen_tmul_single,
       projLen_single]
     simp only [FreeMonoid.toList_one, List.length_nil, zero_add]
@@ -1321,16 +1320,16 @@ private noncomputable def tensorProdLenPiece (n : ℕ) :
 
 private lemma gradedTensorMul_mem_tensorProdLenPiece (d : I → ℕ) {m n : ℕ}
     {x y : GradedTensor k I ⊗[k] GradedTensor k I}
-    (hx : x ∈ tensorProdLenPiece (k := k) m) (hy : y ∈ tensorProdLenPiece (k := k) n) :
-    gradedTensorMul k I d x y ∈ tensorProdLenPiece (k := k) (m + n) := by
+    (hx : x ∈ tensorProdLenPiece m) (hy : y ∈ tensorProdLenPiece n) :
+    gradedTensorMul k I d x y ∈ tensorProdLenPiece (m + n) := by
   refine Submodule.span_induction (p := fun x _ =>
-      gradedTensorMul k I d x y ∈ tensorProdLenPiece (k := k) (m + n)) ?_ (by simp)
+      gradedTensorMul k I d x y ∈ tensorProdLenPiece (m + n)) ?_ (by simp)
     (fun a b _ _ ha hb => by rw [map_add, LinearMap.add_apply]; exact Submodule.add_mem _ ha hb)
     (fun c a _ ha => by rw [map_smul, LinearMap.smul_apply]; exact Submodule.smul_mem _ c ha) hx
   rintro _ ⟨u₁, v₁, h₁, rfl⟩
   refine Submodule.span_induction (p := fun y _ =>
       gradedTensorMul k I d (MonoidAlgebra.single u₁ (1 : k) ⊗ₜ[k] MonoidAlgebra.single v₁ (1 : k)) y ∈
-        tensorProdLenPiece (k := k) (m + n)) ?_ (by simp)
+        tensorProdLenPiece (m + n)) ?_ (by simp)
     (fun a b _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
     (fun c a _ ha => by rw [map_smul]; exact Submodule.smul_mem _ c ha) hy
   rintro _ ⟨u₂, v₂, h₂, rfl⟩
@@ -1340,28 +1339,28 @@ private lemma gradedTensorMul_mem_tensorProdLenPiece (d : I → ℕ) {m n : ℕ}
   omega
 
 private lemma gradedComulWord_mem_tensorProdLenPiece (d : I → ℕ) (w : List I) :
-    gradedComulWord k I d w ∈ tensorProdLenPiece (k := k) w.length := by
+    gradedComulWord k I d w ∈ tensorProdLenPiece w.length := by
   induction w with
   | nil =>
       simp only [gradedComulWord, MonoidAlgebra.one_def, List.length_nil]
       exact Submodule.subset_span ⟨1, 1, by simp, rfl⟩
   | cons a u ih =>
       simp only [gradedComulWord, List.length_cons]
-      have hgen : MonoidAlgebra.single (FreeMonoid.of a) (1 : k) ⊗ₜ[k] (1 : GradedTensor k I) +
-          (1 : GradedTensor k I) ⊗ₜ[k] MonoidAlgebra.single (FreeMonoid.of a) (1 : k) ∈
-            tensorProdLenPiece (k := k) 1 := by
+      have hgen : MonoidAlgebra.single (fmof a) (1 : k) ⊗ₜ[k] (1 : GradedTensor k I) +
+          (1 : GradedTensor k I) ⊗ₜ[k] MonoidAlgebra.single (fmof a) (1 : k) ∈
+            tensorProdLenPiece 1 := by
         rw [MonoidAlgebra.one_def]
         refine Submodule.add_mem _
-          (Submodule.subset_span ⟨FreeMonoid.of a, 1, by simp, rfl⟩)
-          (Submodule.subset_span ⟨1, FreeMonoid.of a, by simp, rfl⟩)
+          (Submodule.subset_span ⟨fmof a, 1, by simp, rfl⟩)
+          (Submodule.subset_span ⟨1, fmof a, by simp, rfl⟩)
       have hmul := gradedTensorMul_mem_tensorProdLenPiece d hgen ih
       rwa [add_comm] at hmul
 
 private lemma projTensorLen_of_mem_tensorProdLenPiece {m n : ℕ}
     {z : GradedTensor k I ⊗[k] GradedTensor k I}
-    (hz : z ∈ tensorProdLenPiece (k := k) m) :
-    projTensorLen (k := k) n z = if m = n then z else 0 := by
-  refine Submodule.span_induction (p := fun z _ => projTensorLen (k := k) n z = if m = n then z else 0)
+    (hz : z ∈ tensorProdLenPiece m) :
+    projTensorLen n z = if m = n then z else 0 := by
+  refine Submodule.span_induction (p := fun z _ => projTensorLen n z = if m = n then z else 0)
     ?_ (by simp)
     (fun a b _ _ ha hb => by rw [map_add, ha, hb]; split_ifs <;> simp)
     (fun c a _ ha => by rw [map_smul, ha]; split_ifs <;> simp) hz
@@ -1369,18 +1368,17 @@ private lemma projTensorLen_of_mem_tensorProdLenPiece {m n : ℕ}
   rw [projTensorLen_tmul_single, huv]
 
 private lemma projTensorLen_gradedComul (d : I → ℕ) (n : ℕ) (x : GradedTensor k I) :
-    projTensorLen (k := k) n (gradedComul k I d x) =
-      gradedComul k I d (projLen (k := k) n x) := by
+    projTensorLen n (gradedComul k I d x) =
+      gradedComul k I d (projLen n x) := by
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb => simp [map_add, ha, hb]
   | single w c =>
-    have h1 : MonoidAlgebra.single w c = c • MonoidAlgebra.single w (1 : k) := by
-      simp [MonoidAlgebra.smul_single]
+    have h1 := single_smul w c
     rw [h1, map_smul, map_smul, map_smul, map_smul]
     congr 1
     rw [gradedComul_single, projLen_single]
-    have hmem := gradedComulWord_mem_tensorProdLenPiece (k := k) d (FreeMonoid.toList w)
+    have hmem := gradedComulWord_mem_tensorProdLenPiece (k := k) d (fmlist w)
     rw [projTensorLen_of_mem_tensorProdLenPiece hmem]
     split_ifs with h
     · rw [gradedComul_single]
@@ -1388,13 +1386,13 @@ private lemma projTensorLen_gradedComul (d : I → ℕ) (n : ℕ) (x : GradedTen
 
 private lemma projLen_mem_primitives (d : I → ℕ) (n : ℕ) {x : GradedTensor k I}
     (hx : x ∈ GradedPrimitives k I d) :
-    projLen (k := k) n x ∈ GradedPrimitives k I d := by
+    projLen n x ∈ GradedPrimitives k I d := by
   rw [mem_gradedPrimitives_iff] at hx ⊢
   rw [← projTensorLen_gradedComul d n x, hx, map_add, projTensorLen_tmul_one,
     projTensorLen_one_tmul]
 
 private lemma sum_projLen (x : GradedTensor k I) :
-    ∃ N : ℕ, x = ∑ n ∈ Finset.range N, projLen (k := k) n x := by
+    ∃ N : ℕ, x = ∑ n ∈ Finset.range N, projLen n x := by
   induction x using MonoidAlgebra.induction_linear with
   | zero => exact ⟨0, by simp⟩
   | add a b ha hb =>
@@ -1402,18 +1400,18 @@ private lemma sum_projLen (x : GradedTensor k I) :
       rcases hb with ⟨N₂, hN₂⟩
       refine ⟨max N₁ N₂, ?_⟩
       have hpad : ∀ (u : GradedTensor k I) (M₁ M₂ : ℕ), M₁ ≤ M₂ →
-          u = ∑ n ∈ Finset.range M₁, projLen (k := k) n u →
-          u = ∑ n ∈ Finset.range M₂, projLen (k := k) n u := by
+          u = ∑ n ∈ Finset.range M₁, projLen n u →
+          u = ∑ n ∈ Finset.range M₂, projLen n u := by
         intro u M₁ M₂ hle hsum
-        have hzero : ∀ n, M₁ ≤ n → projLen (k := k) n u = 0 := by
+        have hzero : ∀ n, M₁ ≤ n → projLen n u = 0 := by
           intro n hn
           rw [hsum, map_sum]
           refine Finset.sum_eq_zero fun m hm => ?_
           have hmn : m ≠ n := by
             rw [Finset.mem_range] at hm
             omega
-          have hm_mem := projLen_mem_lenPiece (k := k) m u
-          refine Submodule.span_induction (p := fun z _ => projLen (k := k) n z = 0) ?_ (by simp)
+          have hm_mem := projLen_mem_lenPiece m u
+          refine Submodule.span_induction (p := fun z _ => projLen n z = 0) ?_ (by simp)
             (fun p q _ _ hp hq => by rw [map_add, hp, hq, add_zero])
             (fun c p _ hp => by rw [map_smul, hp, smul_zero]) hm_mem
           rintro _ ⟨w, hw, rfl⟩
@@ -1424,12 +1422,11 @@ private lemma sum_projLen (x : GradedTensor k I) :
         exact hzero n hnot
       have h1 := hpad a N₁ (max N₁ N₂) (le_max_left _ _) hN₁
       have h2 := hpad b N₂ (max N₁ N₂) (le_max_right _ _) hN₂
-      rw [Finset.sum_congr rfl fun n _ => map_add (projLen (k := k) n) a b,
+      rw [Finset.sum_congr rfl fun n _ => map_add (projLen n) a b,
         Finset.sum_add_distrib, ← h1, ← h2]
   | single w c =>
-      refine ⟨(FreeMonoid.toList w).length + 1, ?_⟩
-      have h1 : MonoidAlgebra.single w c = c • MonoidAlgebra.single w (1 : k) := by
-        simp [MonoidAlgebra.smul_single]
+      refine ⟨(fmlist w).length + 1, ?_⟩
+      have h1 := single_smul w c
       rw [h1]
       simp only [map_smul, projLen_single, smul_ite, smul_zero, Finset.sum_ite_eq,
         Finset.mem_range, lt_add_iff_pos_right, zero_lt_one, ↓reduceIte]
@@ -1442,17 +1439,17 @@ variable {k I : Type} [Field k]
 
 private noncomputable def piMap (d : I → ℕ) :
     GradedTensor k I →ₗ[k] GradedFreeLieAlgebra k I d :=
-  tensorLift fun w => ((FreeMonoid.toList w).length : k)⁻¹ • rhoWord (k := k) d (FreeMonoid.toList w)
+  tensorLift fun w => ((fmlist w).length : k)⁻¹ • rhoWord (k := k) d (fmlist w)
 
 private lemma piMap_single (d : I → ℕ) (w : FreeMonoid I) :
-    piMap (k := k) d (MonoidAlgebra.single w (1 : k)) =
-      ((FreeMonoid.toList w).length : k)⁻¹ • rhoWord (k := k) d (FreeMonoid.toList w) := by
+    piMap d (MonoidAlgebra.single w (1 : k)) =
+      ((fmlist w).length : k)⁻¹ • rhoWord (k := k) d (fmlist w) := by
   simp [piMap, tensorLift_single_one]
 
 private lemma piMap_of_mem_lenPiece (d : I → ℕ) {n : ℕ} {x : GradedTensor k I}
     (hx : x ∈ tensorLenPiece (k := k) n) :
-    piMap (k := k) d x = (n : k)⁻¹ • rho (k := k) d x := by
-  refine Submodule.span_induction (p := fun x _ => piMap (k := k) d x = (n : k)⁻¹ • rho (k := k) d x)
+    piMap d x = (n : k)⁻¹ • rho d x := by
+  refine Submodule.span_induction (p := fun x _ => piMap d x = (n : k)⁻¹ • rho d x)
     ?_ (by simp)
     (fun a b _ _ ha hb => by simp [map_add, ha, hb, smul_add])
     (fun c a _ ha => by rw [map_smul, map_smul, ha, smul_comm]) hx
@@ -1460,7 +1457,7 @@ private lemma piMap_of_mem_lenPiece (d : I → ℕ) {n : ℕ} {x : GradedTensor 
   rw [piMap_single, rho_single]
 
 private lemma piMap_evalLie [CharZero k] (d : I → ℕ) (x : GradedFreeLieAlgebra k I d) :
-    piMap (k := k) d (evalLie (k := k) d x) = x := by
+    piMap d (evalLie d x) = x := by
   refine Submodule.Quotient.induction_on (LieIdeal k I d) x fun a => ?_
   rw [evalLie_mk]
   induction a using Finsupp.induction_linear with
@@ -1475,10 +1472,10 @@ private lemma piMap_evalLie [CharZero k] (d : I → ℕ) (x : GradedFreeLieAlgeb
 
 private lemma projLen_zero_of_primitive (d : I → ℕ) {x : GradedTensor k I}
     (hx : x ∈ GradedPrimitives k I d) :
-    projLen (k := k) 0 x = 0 := by
+    projLen 0 x = 0 := by
   have hx0 := projLen_mem_primitives d 0 hx
-  have hmem := projLen_mem_lenPiece (k := k) 0 x
-  have hscalar : ∃ c : k, projLen (k := k) 0 x = c • (1 : GradedTensor k I) := by
+  have hmem := projLen_mem_lenPiece 0 x
+  have hscalar : ∃ c : k, projLen 0 x = c • (1 : GradedTensor k I) := by
     refine Submodule.span_induction (p := fun z _ => ∃ c : k, z = c • (1 : GradedTensor k I))
       ?_ ⟨0, by simp⟩
       (fun a b _ _ ⟨c₁, h₁⟩ ⟨c₂, h₂⟩ => ⟨c₁ + c₂, by rw [h₁, h₂, add_smul]⟩)
@@ -1494,7 +1491,7 @@ private lemma projLen_zero_of_primitive (d : I → ℕ) {x : GradedTensor k I}
     rw [two_mul, add_smul]
     exact hx0
   let ev1 : GradedTensor k I →ₗ[k] k :=
-    tensorLift fun w => if (FreeMonoid.toList w).length = 0 then 1 else 0
+    tensorLift fun w => if (fmlist w).length = 0 then 1 else 0
   have hev1 : ev1 (1 : GradedTensor k I) = 1 := by
     rw [MonoidAlgebra.one_def]
     simp [ev1, tensorLift_single_one]
@@ -1517,7 +1514,7 @@ private lemma dynkin_of_primitive_len (d : I → ℕ) {n : ℕ} {x : GradedTenso
   rw [mem_gradedPrimitives_iff] at hprim
   simp only [dynkin, LinearMap.comp_apply, hprim, map_add, TensorProduct.map_tmul,
     lenDeriv_one, tmul_zero, zero_add, mulTensor_tmul, lenDeriv_of_mem_lenPiece hlen]
-  have hanti1 : gradedAntipode (k := k) d (1 : GradedTensor k I) = 1 := by
+  have hanti1 : gradedAntipode d (1 : GradedTensor k I) = 1 := by
     conv_lhs => rw [MonoidAlgebra.one_def]
     rw [gradedAntipode_single]
     simp [antipodeWord]
@@ -1525,8 +1522,8 @@ private lemma dynkin_of_primitive_len (d : I → ℕ) {n : ℕ} {x : GradedTenso
 
 private lemma evalLie_piMap_of_primitive [CharZero k] (d : I → ℕ) {x : GradedTensor k I}
     (hx : x ∈ GradedPrimitives k I d) :
-    evalLie (k := k) d (piMap (k := k) d x) = x := by
-  obtain ⟨N, hN⟩ := sum_projLen (k := k) x
+    evalLie d (piMap d x) = x := by
+  obtain ⟨N, hN⟩ := sum_projLen x
   conv_lhs => rw [hN]
   conv_rhs => rw [hN]
   simp only [map_sum]
@@ -1534,7 +1531,7 @@ private lemma evalLie_piMap_of_primitive [CharZero k] (d : I → ℕ) {x : Grade
   by_cases hn : n = 0
   · subst hn
     rw [projLen_zero_of_primitive d hx, map_zero, map_zero]
-  · have hlen := projLen_mem_lenPiece (k := k) n x
+  · have hlen := projLen_mem_lenPiece n x
     have hprim := projLen_mem_primitives d n hx
     rw [piMap_of_mem_lenPiece d hlen, map_smul, evalLie_rho,
       dynkin_of_primitive_len d hlen hprim, smul_smul,
@@ -1542,8 +1539,8 @@ private lemma evalLie_piMap_of_primitive [CharZero k] (d : I → ℕ) {x : Grade
 
 private lemma evalLie_mem_tensorDegPiece (d : I → ℕ) {n : ℕ} {x : GradedFreeLieAlgebra k I d}
     (hx : x ∈ freeLieDegPiece k I d n) :
-    evalLie (k := k) d x ∈ tensorDegPiece k I d n := by
-  refine Submodule.span_induction (p := fun x _ => evalLie (k := k) d x ∈ tensorDegPiece k I d n)
+    evalLie d x ∈ tensorDegPiece k I d n := by
+  refine Submodule.span_induction (p := fun x _ => evalLie d x ∈ tensorDegPiece k I d n)
     ?_ (by simp)
     (fun a b _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
     (fun c a _ ha => by rw [map_smul]; exact Submodule.smul_mem _ c ha) hx
@@ -1553,21 +1550,21 @@ private lemma evalLie_mem_tensorDegPiece (d : I → ℕ) {n : ℕ} {x : GradedFr
 
 private lemma piMap_mem_freeLieDegPiece (d : I → ℕ) {n : ℕ} {x : GradedTensor k I}
     (hx : x ∈ tensorDegPiece k I d n) :
-    piMap (k := k) d x ∈ freeLieDegPiece k I d n := by
-  refine Submodule.span_induction (p := fun x _ => piMap (k := k) d x ∈ freeLieDegPiece k I d n)
+    piMap d x ∈ freeLieDegPiece k I d n := by
+  refine Submodule.span_induction (p := fun x _ => piMap d x ∈ freeLieDegPiece k I d n)
     ?_ (by simp)
     (fun a b _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
     (fun c a _ ha => by rw [map_smul]; exact Submodule.smul_mem _ c ha) hx
   rintro _ ⟨w, rfl, rfl⟩
   rw [piMap_single]
   refine Submodule.smul_mem _ _ ?_
-  simpa using rhoWord_mem_degPiece (k := k) d (FreeMonoid.toList w)
+  simpa using rhoWord_mem_degPiece d (fmlist w)
 
 private noncomputable def q2_equiv [CharZero k] (d : I → ℕ) :
     GradedFreeLieAlgebra k I d ≃ₗ[k] GradedPrimitives k I d :=
   LinearEquiv.ofLinearMap
-    ((evalLie (k := k) d).codRestrict (GradedPrimitives k I d) (evalLie_mem_primitives d))
-    ((piMap (k := k) d).comp (GradedPrimitives k I d).subtype)
+    ((evalLie d).codRestrict (GradedPrimitives k I d) (evalLie_mem_primitives d))
+    ((piMap d).comp (GradedPrimitives k I d).subtype)
     (by
       apply LinearMap.ext
       intro ⟨x, hx⟩
@@ -1590,16 +1587,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_230383.main := by
       OMA.P_mo_230383.q1_primitives_subsingleton k,
       OMA.P_mo_230383.q1_not_iso_UEA k⟩
   · intro k _ _ I d
-    refine ⟨OMA.P_mo_230383.q2_equiv (k := k) d, ?_, ?_, ?_⟩
+    refine ⟨OMA.P_mo_230383.q2_equiv d, ?_, ?_, ?_⟩
     · intro a
-      exact OMA.P_mo_230383.evalLie_of (k := k) d a
+      exact OMA.P_mo_230383.evalLie_of d a
     · intro x y
-      exact OMA.P_mo_230383.evalLie_bracket (k := k) d x y
+      exact OMA.P_mo_230383.evalLie_bracket d x y
     · intro n x
       constructor
       · intro hx
-        exact OMA.P_mo_230383.evalLie_mem_tensorDegPiece (k := k) d hx
+        exact OMA.P_mo_230383.evalLie_mem_tensorDegPiece d hx
       · intro hx
-        have hpi := OMA.P_mo_230383.piMap_mem_freeLieDegPiece (k := k) d hx
-        have hinv := OMA.P_mo_230383.piMap_evalLie (k := k) d x
+        have hpi := OMA.P_mo_230383.piMap_mem_freeLieDegPiece d hx
+        have hinv := OMA.P_mo_230383.piMap_evalLie d x
         simpa [OMA.P_mo_230383.q2_equiv, hinv] using hpi

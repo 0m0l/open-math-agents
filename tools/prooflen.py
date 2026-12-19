@@ -6,8 +6,9 @@ Comments are found with Lean's own lexing rules (lean_scan below). Where Lean's 
 without its token table or grammar, or Lean fails (every lean_scan issue but a plain character literal), everything from
 that point on counts, comments included, so a proof is never measured shorter than what Lean compiles.
 Usage: prooflen.py FILE            -> prints the length
-       prooflen.py OLD NEW         -> prints "shorter|not_shorter NEW_LEN OLD_LEN" """
+       prooflen.py OLD NEW (use - for OLD on stdin) -> prints "shorter|not_shorter NEW_LEN OLD_LEN" """
 import re, sys
+from collections import deque
 
 MIN_RATIO, MIN_CHARS = 0.95, 20
 
@@ -19,7 +20,8 @@ MIN_RATIO, MIN_CHARS = 0.95, 20
 # Where Lean's reading depends on its token table or grammar, which a text scanner cannot know, the scan reports it:
 #   "char"      a character literal ('a', '\n')
 #   "char?"     a quote after a symbol that may be a character literal or the end of a token such as ∑'
-#               (not after ( [ { ⟨ , where it is a character literal, nor after ], where it is the token ]')
+#               (not after ( [ { ⟨ , where it is a character literal, nor after ], where it is the token ]', nor
+#               for 'c' with c a letter followed by whitespace, ) ] } ⟩ or a comma, which reads the same either way)
 #   "comment?"  -- or /- right after a symbol, which may be a comment or part of a token such as // or <-
 #               (not after brackets or a comma, which no token continues with - or /)
 #   "interp?"   a string with { that an s!/m!/f! interpolation would read differently
@@ -160,10 +162,11 @@ def _lean_char_error_at(s, p):
 
 
 def _lean_starts_special(s, a, b):
-    """True if the scan would start a comment, literal or «» identifier at some position in a..b-1."""
+    """True if the scan would start a comment, literal or «» identifier at some position in a..b-1. (A
+    backslash outside a literal starts nothing, for the scan as for Lean: in ⁻¹' V' \\ it is the token \\.)"""
     for q in range(a, min(b, len(s))):
         c = s[q]
-        if c in "'\"\u00ab\u00bb\\`" or s.startswith(("--", "/-"), q):
+        if c in "'\"\u00ab\u00bb`" or s.startswith(("--", "/-"), q):
             return True
         if c == "r":
             k = q + 1
@@ -322,7 +325,11 @@ def lean_scan(s):
                 spans.append((p, p + 1))
                 i, prev = p + 1, "symbol"
                 continue
-            issues.append(("char" if before == "space" else "char?", p, len(spans)))
+            # After a symbol, 'c' with c a letter and then whitespace, a closing bracket or a comma reads the same either
+            # way: a character literal, or the quote ends a token (∑') and c' is an identifier; both end there (tag='D' then).
+            plain = (before == "symbol" and j == p + 3 and _lean_id_first(s[p + 1]) and j < n
+                     and s[j] in _LEAN_WS + _LEAN_CLOSE + ",")
+            issues.append(("char" if before == "space" or plain else "char?", p, len(spans)))
             spans.append((p, j))
             i, prev = j, "start"
         else:  # a string: " or r#*"
@@ -366,15 +373,407 @@ def strip(src: str, *, keep_whitespace: bool = False) -> str:
         code = "".join(src[a:b] for a, b in spans)
     return code if keep_whitespace else re.sub(r"\s+", "", code)
 
+# ---- Canonicalization (dead-declaration pruning + local helper name normalization) ----
+_MODIFIERS = frozenset({
+    "private", "protected", "noncomputable", "partial", "unsafe",
+    "local", "scoped", "nonrec", "meta",
+})
+_PRUNABLE_DECLS = frozenset({
+    "def", "theorem", "lemma", "abbrev", "structure", "inductive", "opaque",
+})
+_BENIGN_ATTRS = frozenset({
+    "inline", "noinline", "always_inline", "specialize",
+    "reducible", "semireducible", "irreducible", "expose",
+})
+_TOP_KEYWORDS = _MODIFIERS | _PRUNABLE_DECLS | frozenset({
+    "import", "open", "namespace", "section", "end", "mutual",
+    "instance", "class", "axiom", "variable", "universe", "set_option",
+    "attribute", "notation", "prefix", "infix", "infixl", "infixr", "postfix",
+    "macro", "macro_rules", "syntax", "elab", "elab_rules", "declare_syntax_cat",
+    "initialize", "builtin_initialize", "register_simp_attr", "deriving",
+    "export", "example", "run_cmd", "run_meta", "run_elab", "gen_injective_theorems%",
+})
+_PASSIVE_ROOT_KEYWORDS = frozenset({
+    "import", "open", "namespace", "section", "end",
+    "set_option", "universe", "variable", "export",
+})
+_HEADER_RE = re.compile(r"^\s*(--\s*(?:Credit|Source):.*)$", re.IGNORECASE)
+_IDENT_PART = r"(?:«[^»]*»|[^\s()\[\]{}⟨⟩.,:;:=+*/\\|^&%$#@!?~`'\"<>≤≥≠∧∨¬↔→←↦⊢⊤⊥∀∃∑∏∫·•∘×÷±∓∈∉⊆⊂⊇⊃∩∪∅∣∤‖⌊⌋⌈⌉]+['!?]*)"
+# Identifier chains as Lean reads them inside any symbol run (↥cusp, -h, <-lR, ⟨foo, x.helper): a piece starts with a
+# letter or _ (or is «quoted») and goes on with letters, digits, _, ', !, ? and subscripts
+_ID_PIECE = r"(?:«[^»]*»|[^\W\d][\w'!?\u2080-\u209c\u1d62-\u1d6a]*)"
+_TOKEN_RE = re.compile(
+    r'"(?:\\.|[^"\\])*"'
+    r"|'(?:\\.|[^'\\])'"
+    r"|@\[[^\]]*\]"
+    r"|" + _ID_PIECE + r"(?:\." + _ID_PIECE + r")*"
+)
+_LINE_START_TOKEN_RE = re.compile(r"^(@\[[^\]]*\]|#[A-Za-z_]\w*|[A-Za-z_][A-Za-z0-9_']*)")
+
+
+def _strip_comments_preserve_lines(src: str) -> tuple[str, bool]:
+    """Use lean_scan to strip comments while preserving newlines; returns (text, has_ambiguous_issue)."""
+    spans, issues = lean_scan(src)
+    cut = next(((pos, k) for kind, pos, k in issues if kind != "char"), None)
+    if cut:
+        return ("".join(src[a:b] for a, b in spans[:cut[1]]) + src[cut[0]:], True)
+    out: list[str] = []
+    prev_end = 0
+    for a, b in spans:
+        if a > prev_end:
+            nl = src.count("\n", prev_end, a)
+            if nl:
+                out.append("\n" * nl)
+        out.append(src[a:b])
+        prev_end = b
+    return ("".join(out), False)
+
+
+def _is_modifier_only_line(line: str) -> bool:
+    rest = line.strip()
+    while rest:
+        if rest.startswith("@["):
+            end = rest.find("]")
+            if end < 0:
+                return True
+            rest = rest[end + 1:].lstrip()
+            continue
+        m = re.match(r"^([A-Za-z_][A-Za-z0-9_']*)\b", rest)
+        if m and m.group(1) in _MODIFIERS:
+            rest = rest[m.end():].lstrip()
+            continue
+        return False
+    return True
+
+
+def _split_top_level_blocks(code: str) -> list[str]:
+    lines = code.splitlines(keepends=True)
+    blocks: list[str] = []
+    cur: list[str] = []
+    in_mutual = False
+    pending_mod = False
+
+    for line in lines:
+        if not line.strip():
+            cur.append(line)
+            continue
+        at_col0 = not line[0].isspace()
+        m = _LINE_START_TOKEN_RE.match(line) if at_col0 else None
+        tok = m.group(1) if m else ""
+        is_top_start = at_col0 and (
+            tok in _TOP_KEYWORDS or tok.startswith("@[") or tok.startswith("#")
+        )
+        if in_mutual:
+            cur.append(line)
+            if at_col0 and tok == "end":
+                in_mutual = False
+            continue
+        if is_top_start:
+            if pending_mod:
+                cur.append(line)
+                pending_mod = _is_modifier_only_line(line)
+                if tok == "mutual":
+                    in_mutual = True
+                continue
+            if cur and "".join(cur).strip():
+                blocks.append("".join(cur))
+                cur = []
+            cur.append(line)
+            pending_mod = _is_modifier_only_line(line)
+            if tok == "mutual":
+                in_mutual = True
+        else:
+            cur.append(line)
+            pending_mod = False
+
+    if cur and "".join(cur).strip():
+        blocks.append("".join(cur))
+    return blocks
+
+
+def _has_non_benign_attr(attrs: list[str]) -> bool:
+    for attr_block in attrs:
+        inner = attr_block[2:-1].strip()
+        for part in inner.split(","):
+            words = part.strip().split()
+            if not words:
+                continue
+            name = words[0].lstrip("+-")
+            if name in ("local", "scoped") and len(words) > 1:
+                name = words[1].lstrip("+-")
+            if name not in _BENIGN_ATTRS:
+                return True
+    return False
+
+
+def _parse_block_header(block: str) -> tuple[str, list[str], list[str]]:
+    attrs: list[str] = []
+    pos, n = 0, len(block)
+    while pos < n:
+        while pos < n and block[pos].isspace():
+            pos += 1
+        if block.startswith("@[", pos):
+            end = block.find("]", pos + 2)
+            if end < 0:
+                break
+            attrs.append(block[pos:end + 1])
+            pos = end + 1
+            continue
+        m = re.match(r"([A-Za-z_][A-Za-z0-9_']*)\b", block[pos:])
+        if m and m.group(1) in _MODIFIERS:
+            pos += m.end()
+            continue
+        break
+
+    m = re.match(r"(#?[A-Za-z_][A-Za-z0-9_']*)", block[pos:])
+    if not m:
+        return ("", [], attrs)
+    kw = m.group(1)
+    rest = block[pos + m.end():]
+
+    if kw == "mutual":
+        names = [
+            sub_m.group(1)
+            for sub_m in re.finditer(
+                r"(?m)^\s*(?:(?:@\[[^\]]*\]|private|protected|noncomputable|partial|unsafe|local|scoped|nonrec)\s+)*"
+                r"(?:def|theorem|lemma|abbrev|structure|inductive|opaque)\s+(" + _IDENT_PART + r"(?:\." + _IDENT_PART + r")*)",
+                rest,
+            )
+        ]
+        return ("mutual", names, attrs)
+
+    if kw in _PRUNABLE_DECLS or kw in ("namespace", "end", "section", "class", "instance", "axiom"):
+        nm = re.match(r"\s+(" + _IDENT_PART + r"(?:\." + _IDENT_PART + r")*)", rest)
+        if nm:
+            cand = nm.group(1)
+            if cand not in (":", ":=", "where", "extends") and not cand.startswith("("):
+                return (kw, [cand], attrs)
+    return (kw, [], attrs)
+
+
+def _extract_idents(text: str) -> list[str]:
+    return [
+        m.group(0) for m in _TOKEN_RE.finditer(text)
+        if m.group(0)[0] not in ('"', "'", "@")
+    ]
+
+
+def canonicalize(src: str) -> str:
+    """Return canonical comment- and whitespace-free Lean code for length measurement.
+
+    1. When OMA.solution is present, prunes top-level declarations unreachable from OMA.solution
+       (keeping implicitly-used roots such as instances, @[simp] lemmas, macros, and attributes).
+    2. Replaces file-local declaration names and file-local namespace names with fixed-width `_L`.
+    Falls back to `strip(src)` if `lean_scan` reports an ambiguous/error issue.
+    """
+    code, has_issue = _strip_comments_preserve_lines(src)
+    if has_issue:
+        return re.sub(r"\s+", "", code)
+    blocks = _split_top_level_blocks(code)
+    if not blocks:
+        return ""
+
+    ns_stack: list[tuple[str, list[str]]] = []
+    parsed: list[dict] = []
+    local_namespaces: set[str] = set()
+
+    def current_ns() -> list[str]:
+        segs: list[str] = []
+        for kind, parts in ns_stack:
+            if kind == "ns":
+                segs.extend(parts)
+        return segs
+
+    for idx, blk in enumerate(blocks):
+        kw, names, attrs = _parse_block_header(blk)
+        if kw == "namespace" and names:
+            ns_stack.append(("ns", names[0].split(".")))
+            full_ns = ".".join(current_ns())
+            if full_ns and full_ns != "OMA":
+                local_namespaces.add(full_ns)
+            if names[0] != "OMA":
+                local_namespaces.add(names[0])
+            parsed.append({
+                "idx": idx, "text": blk, "kw": kw, "names": names,
+                "full_names": [], "ns": current_ns(), "attrs": attrs,
+                "prunable": False, "passive": True,
+            })
+            continue
+        if kw == "section":
+            ns_stack.append(("sec", names[0].split(".") if names else []))
+            parsed.append({
+                "idx": idx, "text": blk, "kw": kw, "names": names,
+                "full_names": [], "ns": current_ns(), "attrs": attrs,
+                "prunable": False, "passive": True,
+            })
+            continue
+        if kw == "end":
+            if ns_stack:
+                if names:
+                    end_parts = names[0].split(".")
+                    if ns_stack[-1][1] == end_parts:
+                        ns_stack.pop()
+                    else:
+                        for k in range(len(ns_stack) - 1, -1, -1):
+                            if ns_stack[k][1] == end_parts:
+                                ns_stack.pop(k)
+                                break
+                        else:
+                            ns_stack.pop()
+                else:
+                    ns_stack.pop()
+            parsed.append({
+                "idx": idx, "text": blk, "kw": kw, "names": names,
+                "full_names": [], "ns": current_ns(), "attrs": attrs,
+                "prunable": False, "passive": True,
+            })
+            continue
+
+        ns = current_ns()
+        full_names = [".".join(ns + [nm]) if ns else nm for nm in names]
+        is_sol = any(fn == "OMA.solution" for fn in full_names)
+        prunable = (
+            (kw in _PRUNABLE_DECLS or (kw == "mutual" and bool(full_names)))
+            and not is_sol
+            and not _has_non_benign_attr(attrs)
+        )
+        parsed.append({
+            "idx": idx, "text": blk, "kw": kw, "names": names,
+            "full_names": full_names, "ns": ns, "attrs": attrs,
+            "prunable": prunable, "passive": kw in _PASSIVE_ROOT_KEYWORDS, "is_sol": is_sol,
+        })
+
+    if any(item.get("is_sol") for item in parsed):
+        name_to_blocks: dict[str, set[int]] = {}
+        for item in parsed:
+            if not item["prunable"]:
+                continue
+            for fn in item["full_names"]:
+                parts = fn.split(".")
+                for k in range(len(parts)):
+                    name_to_blocks.setdefault(".".join(parts[k:]), set()).add(item["idx"])
+
+        kept: set[int] = set()
+        queue: deque[int] = deque()
+        for item in parsed:
+            if not item["prunable"]:
+                kept.add(item["idx"])
+                queue.append(item["idx"])  # passive ones too: `variable (F : Family r)` uses Family in every theorem
+
+        while queue:
+            item = parsed[queue.popleft()]
+            ns_prefix = ".".join(item["ns"])
+            for tok in _extract_idents(item["text"]):
+                targets: set[int] = set()
+                if tok in name_to_blocks:
+                    targets |= name_to_blocks[tok]
+                if ns_prefix:
+                    qual = f"{ns_prefix}.{tok}"
+                    if qual in name_to_blocks:
+                        targets |= name_to_blocks[qual]
+                if "." in tok:
+                    parts = tok.split(".")
+                    # x.helper (generalized field notation) and A.B.helper: any dotted part or tail may name a
+                    # local declaration, so keep every match (counting too much is safe, too little is not)
+                    for k in range(len(parts)):
+                        for cand in (parts[k], ".".join(parts[k:])):
+                            if cand in name_to_blocks:
+                                targets |= name_to_blocks[cand]
+                for t in targets:
+                    if t not in kept:
+                        kept.add(t)
+                        queue.append(t)
+
+        surviving = [item for item in parsed if item["idx"] in kept]
+    else:
+        surviving = parsed
+
+    local_exact: set[str] = set()
+    for item in surviving:
+        if item["kw"] in _PRUNABLE_DECLS or item["kw"] == "mutual":
+            for raw_name, full_name in zip(item["names"], item["full_names"]):
+                if full_name == "OMA.solution":
+                    continue
+                local_exact.add(full_name)
+                local_exact.add(raw_name)
+                parts = full_name.split(".")
+                for k in range(len(parts)):
+                    cand = ".".join(parts[k:])
+                    if cand not in ("OMA.solution", "OMA"):
+                        local_exact.add(cand)
+
+    all_local = local_exact | {ns for ns in local_namespaces if ns != "OMA"}
+    # last part of a local declaration with a dotted name (theorem Foo.bar): used as x.bar, it is a helper name too
+    field_local = {fn.rsplit(".", 1)[1] for item in surviving if item["kw"] in _PRUNABLE_DECLS or item["kw"] == "mutual"
+                   for raw, fn in zip(item["names"], item["full_names"]) if "." in raw and fn != "OMA.solution"}
+
+    def _replace_tok(m: re.Match) -> str:
+        tok = m.group(0)
+        if tok[0] in ('"', "'", "@"):
+            return tok
+        if tok in all_local:
+            return "_L"
+        if "." in tok:
+            head, rest = tok.split(".", 1)
+            if head in all_local:
+                head = "_L"
+            tail = rest.split(".")
+            if tail[-1] in field_local:
+                tail[-1] = "_L"
+            return ".".join([head] + tail)
+        return tok
+
+    out_parts = [
+        _TOKEN_RE.sub(_replace_tok, item["text"]) if all_local else item["text"]
+        for item in surviving
+    ]
+    return re.sub(r"\s+", "", "".join(out_parts))
+
+
+def extract_headers(src: str) -> list[str]:
+    """Extract normalized `-- Credit:` and `-- Source:` header lines from a Lean file."""
+    headers: list[str] = []
+    for line in src.splitlines():
+        m = _HEADER_RE.match(line)
+        if m:
+            headers.append(re.sub(r"\s+", " ", m.group(1).strip()))
+    return headers
+
+
+def missing_headers(old_src: str, new_src: str) -> list[str]:
+    """Return any `-- Credit:` / `-- Source:` lines present in old_src but missing in new_src."""
+    old_headers = extract_headers(old_src)
+    if not old_headers:
+        return []
+    new_set = set(extract_headers(new_src))
+    return [h for h in old_headers if h not in new_set]
+
+
 def length(path: str) -> int:
-    return len(strip(open(path, encoding="utf-8", errors="replace").read()))
+    return len(canonicalize(open(path, encoding="utf-8", errors="replace").read()))
+
 
 def shorter(old: int, new: int) -> bool:
     return new <= old * MIN_RATIO and old - new >= MIN_CHARS
 
+
 if __name__ == "__main__":
-    if len(sys.argv) == 3:
-        o, n = length(sys.argv[1]), length(sys.argv[2])
+    if len(sys.argv) == 4 and sys.argv[1] == "--check-headers":
+        old_txt = open(sys.argv[2], encoding="utf-8", errors="replace").read()
+        new_txt = open(sys.argv[3], encoding="utf-8", errors="replace").read()
+        missing = missing_headers(old_txt, new_txt)
+        if missing:
+            for line in missing:
+                print(line, file=sys.stderr)
+            sys.exit(1)
+        sys.exit(0)
+    elif len(sys.argv) == 3:
+        if sys.argv[1] == "-":
+            sys.stdin.reconfigure(encoding="utf-8", errors="replace", newline=None)
+            o = len(canonicalize(sys.stdin.read()))
+        else:
+            o = length(sys.argv[1])
+        n = length(sys.argv[2])
         print(("shorter" if shorter(o, n) else "not_shorter"), n, o)
     else:
         print(length(sys.argv[1]))

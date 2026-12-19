@@ -1,30 +1,26 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R2_H1_R1
 
+-- Reused by lts-wiki: OMA.R_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R2_H1_R1.H2 states the same proposition as OMA.R_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R1_H1_R1.H2,
+-- solved in proofs/Erdos142.erdos_142.variants.lower.R41.H1.R1.H1.R1.H1.R1.H2.lean (LTS c09ffbc). Not compiled here: LTS CI decides.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c09ffbc500fa8680d3ab452df2485ec9079f6324/proofs/Erdos142.erdos_142.variants.lower.R41.H1.R1.H1.R1.H1.R1.H2.lean (via LTS Wiki)
+
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R2_H1_R1.H2 := by
-  intro D J h01 hstep
-  refine ⟨((J : ℝ) + 1) ^ 4, by positivity, ?_⟩
+  intro D J hb hstep
+  refine ⟨(J : ℝ) ^ 4, by positivity, ?_⟩
   intro j
   induction j using Nat.strong_induction_on with
-  | _ j ih =>
+  | h j ih =>
     intro x hx
-    obtain ⟨hx0, hx1⟩ := h01 j x hx
+    obtain ⟨hx0, hx1⟩ := hb j x hx
     by_cases hj : J ≤ j
-    · obtain ⟨k, hkj, hk2, y, hy, hxy⟩ := hstep j hj x hx
-      have hc : (j : ℝ) + 1 ≤ 2 * ((k : ℝ) + 1) := by exact_mod_cast hk2
-      have hp : ((j : ℝ) + 1) ^ 4 ≤ (2 * ((k : ℝ) + 1)) ^ 4 :=
-        pow_le_pow_left₀ (by positivity) hc 4
-      have hk4 : (0 : ℝ) ≤ ((k : ℝ) + 1) ^ 4 := by positivity
-      calc x * ((j : ℝ) + 1) ^ 4 ≤ x * (2 * ((k : ℝ) + 1)) ^ 4 :=
-            mul_le_mul_of_nonneg_left hp hx0
+    · obtain ⟨k, hkj, hscale, y, hy, hgain⟩ := hstep j hj x hx
+      have hs : (j : ℝ) + 1 ≤ 2 * ((k : ℝ) + 1) := by exact_mod_cast hscale
+      calc
+        x * ((j : ℝ) + 1) ^ 4 ≤ x * (2 * ((k : ℝ) + 1)) ^ 4 := by gcongr
         _ = (16 * x) * ((k : ℝ) + 1) ^ 4 := by ring
-        _ ≤ y * ((k : ℝ) + 1) ^ 4 := mul_le_mul_of_nonneg_right hxy hk4
-        _ ≤ ((J : ℝ) + 1) ^ 4 := ih k hkj y hy
-    · have hjJ : j ≤ J := by omega
-      have hjJ' : (j : ℝ) ≤ (J : ℝ) := by exact_mod_cast hjJ
-      have hc : (j : ℝ) + 1 ≤ (J : ℝ) + 1 := by linarith
-      have hp : ((j : ℝ) + 1) ^ 4 ≤ ((J : ℝ) + 1) ^ 4 :=
-        pow_le_pow_left₀ (by positivity) hc 4
-      have hj4 : (0 : ℝ) ≤ ((j : ℝ) + 1) ^ 4 := by positivity
-      have h1 : x * ((j : ℝ) + 1) ^ 4 ≤ 1 * ((j : ℝ) + 1) ^ 4 :=
-        mul_le_mul_of_nonneg_right hx1 hj4
-      linarith
+        _ ≤ y * ((k : ℝ) + 1) ^ 4 := by gcongr
+        _ ≤ (J : ℝ) ^ 4 := ih k hkj y hy
+    · have hs : (j : ℝ) + 1 ≤ J := by exact_mod_cast (show j + 1 ≤ J by omega)
+      calc
+        x * ((j : ℝ) + 1) ^ 4 ≤ 1 * (J : ℝ) ^ 4 := by gcongr
+        _ = (J : ℝ) ^ 4 := one_mul _

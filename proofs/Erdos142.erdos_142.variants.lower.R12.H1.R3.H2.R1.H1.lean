@@ -1,30 +1,23 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R12_H1_R3_H2_R1
 
-open Erdos142
-
-theorem OMA.e142_R12H1R3H2R1H1_card_le_maxCard {k N : ℕ} {S : Finset ℕ}
-    (hS : S ⊆ Finset.Icc 1 N) (hfree : (S : Set ℕ).IsAPOfLengthFree k) :
-    S.card ≤ Set.IsAPOfLengthFree.maxCard k N := by
-  unfold Set.IsAPOfLengthFree.maxCard
-  apply le_csSup
-  · refine ⟨N, ?_⟩
-    rintro _ ⟨U, hU, _, rfl⟩
-    exact (Finset.card_mono hU).trans_eq (Nat.card_Icc 1 N)
-  · exact ⟨S, hS, hfree, rfl⟩
+-- Reused by lts-wiki: OMA.R_Erdos142_erdos_142_variants_lower_R12_H1_R3_H2_R1.H1 states the same proposition as OMA.R_Erdos142_erdos_142_variants_lower_R12_H1_R3_H2_R2.H1,
+-- solved in proofs/Erdos142.erdos_142.variants.lower.R12.H1.R3.H2.R2.H1.lean (LTS c09ffbc). Not compiled here: LTS CI decides.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c09ffbc500fa8680d3ab452df2485ec9079f6324/proofs/Erdos142.erdos_142.variants.lower.R12.H1.R3.H2.R2.H1.lean (via LTS Wiki)
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R12_H1_R3_H2_R1.H1 := by
-  intro k N q f hf
-  have hfib : ∀ j : Fin q, ((Finset.Icc 1 N).filter (fun x => f x = j)).card ≤ r k N := by
-    intro j
-    apply OMA.e142_R12H1R3H2R1H1_card_le_maxCard (Finset.filter_subset _ _)
-    have hco : (((Finset.Icc 1 N).filter (fun x => f x = j) : Finset ℕ) : Set ℕ) =
-        {x | x ∈ Set.Icc 1 N ∧ f x = j} := by
-      ext x
-      simp
-    rw [hco]
-    exact hf j
-  calc N = (Finset.Icc 1 N).card := by simp
-    _ = ∑ j : Fin q, ((Finset.Icc 1 N).filter (fun x => f x = j)).card :=
-        Finset.card_eq_sum_card_fiberwise (by intro x _; simp)
-    _ ≤ ∑ _j : Fin q, r k N := Finset.sum_le_sum (fun j _ => hfib j)
-    _ = q * r k N := by simp
+  classical
+  intro k N q f hfree
+  let fiber (j : Fin q) := (Finset.Icc 1 N).filter (fun x => f x = j)
+  have bound (j : Fin q) : (fiber j).card ≤ Erdos142.r k N := by
+    apply le_csSup
+    · refine ⟨N, ?_⟩
+      rintro _ ⟨U, hU, _, rfl⟩
+      exact (Finset.card_mono hU).trans_eq (Nat.card_Icc 1 N)
+    · refine ⟨fiber j, Finset.filter_subset _ _, ?_, rfl⟩
+      simpa [fiber] using hfree j
+  calc
+    N = ∑ j : Fin q, (fiber j).card := by
+      simpa [fiber, Nat.card_Icc] using
+        (Finset.sum_card_fiberwise_eq_card_filter (Finset.Icc 1 N) Finset.univ f).symm
+    _ ≤ ∑ _j : Fin q, Erdos142.r k N := Finset.sum_le_sum (fun j _ => bound j)
+    _ = q * Erdos142.r k N := by simp
