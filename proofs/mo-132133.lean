@@ -26,10 +26,12 @@ theorem push {S T : E} (h : Arrow S T) {c} : Obs S c → Obs T c := by
   · rw [← hd,hv,natD]
   · rw [← natD,← natD,← map_sub,hc,hi]
 theorem liftKer (S : E) {r} (h : S.e.toLinearMap r = 0) : ∃ z, S.d.toLinearMap z = r :=
-  by rwa [← Set.mem_range, S.exR]
+  by
+    change r ∈ LinearMap.range S.d.toLinearMap
+    rwa [S.exR]
 theorem vanish (S : E) {u} (h : S.d.toLinearMap u = 0) (p : Plane) : D S.L p u = 0 := by
   obtain ⟨z,rfl⟩ := (by rwa [S.exL] : u ∈ LinearMap.range S.i.toLinearMap)
-  simp [← natD,D,K]
+  rw [← natD]; simp [D,K]
 theorem uniqueObs (S : E) {a b} (ha : Obs S a) (hb : Obs S b) : a = b := by
   obtain ⟨r,u,v,hr,hu,hv,ha⟩ := ha
   obtain ⟨s,t,w,hs,ht,hw,hb⟩ := hb
@@ -44,7 +46,7 @@ theorem uniqueObs (S : E) {a b} (ha : Obs S a) (hb : Obs S b) : a = b := by
   linear_combination (norm := abel) h₁
 theorem allObs (S : E) : ∃ c, Obs S c := by
   obtain ⟨r,hr⟩ := S.surj (1:ℚ)
-  have H (p : Plane) : S.e.toLinearMap (D S.R p r) = 0 := by simp [natD,D,K]
+  have H (p : Plane) : S.e.toLinearMap (D S.R p r) = 0 := by rw [natD]; simp [D,K]
   obtain ⟨u,hu⟩ := liftKer S (H x)
   obtain ⟨v,hv⟩ := liftKer S (H y)
   have h : D S.L x v - D S.L y u ∈ LinearMap.ker S.d.toLinearMap := by
@@ -56,8 +58,8 @@ theorem allObs (S : E) : ∃ c, Obs S c := by
 abbrev shear (j : Fin 2) : Rep where
   V := ℚ × ℚ
   act := fun p => { toFun := fun v => (v.1 + (![p.1,p.2] j)*v.2,v.2), map_add' := by intros; ext <;> simp <;> ring, map_smul' := by intros; ext <;> simp <;> ring }
-  zero_act := by ext v; fin_cases j <;> simp
-  add_act := by intro p q; ext v; fin_cases j <;> simp <;> ring
+  zero_act := by apply LinearMap.ext; intro v; fin_cases j <;> simp
+  add_act := by intro p q; apply LinearMap.ext; intro v; fin_cases j <;> simp <;> ring
   regular := by
     intro v l
     refine ⟨MvPolynomial.C (l v) + MvPolynomial.X j * MvPolynomial.C (v.2 * l (1,0)), ?_⟩
@@ -73,8 +75,8 @@ abbrev seq (j : Fin 2) : E where
   e := { toLinearMap := LinearMap.snd ℚ ℚ ℚ, eqv := by intros; rfl }
   inj := fun _ _ h => congrArg Prod.fst h
   surj := fun z => ⟨(0,z),rfl⟩
-  exL := by ext ⟨a,b⟩; change (∃ z : ℚ, (z,0) = (a,b)) ↔ ((b,0):ℚ × ℚ) = 0; simp [Prod.ext_iff,eq_comm]
-  exR := by ext ⟨a,b⟩; change (∃ z : ℚ × ℚ, (z.2,0) = (a,b)) ↔ b = 0; simp [Prod.ext_iff,eq_comm]
+  exL := by ext ⟨a,b⟩; simp [Prod.ext_iff,eq_comm]
+  exR := by ext ⟨a,b⟩; simp [Prod.ext_iff,eq_comm]
 theorem inv {S T : E} (h : Relation.EqvGen Arrow S T) : Obs S 0 ↔ Obs T 0 := by
   induction h with
   | rel _ _ h =>
