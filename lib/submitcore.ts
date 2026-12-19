@@ -866,7 +866,7 @@ export interface QueueStore {
    * `receivedBefore`: for `leaseSeconds` they are this claim's. Two claims never get the same file. opts.main: the commit
    * of main the job fetched (filed early: lib/submitstore.ts PREREQ_HOLD_MAX_HOURS).
    */
-  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts?: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; onUnserved?: (files: number) => void }): Promise<QueueFile[]>;
+  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts?: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; newPaths?: boolean; openPrs?: ReadonlySet<number>; onUnserved?: (files: number) => void }): Promise<QueueFile[]>;
   /**
    * Each file's outcome, only from the claim that holds it: landed, rejected, fault (back to the queue) and defer (back to
    * the queue, claimable from retryAt). A lapsed claim's landing is recognised on main by the claim that holds the file
@@ -881,11 +881,11 @@ export interface QueueStore {
   /** A maintainer's release of a quarantined receipt (its submission's quarantined receipts): the receipts released. */
   releaseQuarantine(seq: number, now: Date): Promise<number[]>;
   /** For each path, the earliest receipt not yet landed or rejected, from a handle other than `by`. */
-  earliestOutstanding(paths: string[], by: string): Promise<Map<string, { seq: number; handle: string; receivedAt: string }>>;
+  earliestOutstanding(paths: string[], by: string, withAccepted?: boolean): Promise<Map<string, { seq: number; handle: string; receivedAt: string; accepted?: true }>>;
   /** For each path, the earliest receipt not yet landed or rejected and ("other") the earliest from another handle. */
   /** The open batches (pull request numbers) that queued receipts wait behind, most receipts first. */
   blockingBatches(limit: number): Promise<{ pr: number; files: number; authors: number }[]>;
-  earliestOutstandingAll(paths: string[]): Promise<Map<string, { seq: number; handle: string; receivedAt: string; other?: { seq: number; handle: string; receivedAt: string } }>>;
+  earliestOutstandingAll(paths: string[], withAccepted?: boolean): Promise<Map<string, { seq: number; handle: string; receivedAt: string; accepted?: true; other?: { seq: number; handle: string; receivedAt: string; accepted?: true } }>>;
   /** Credit states of landed files. */
   credit(results: CreditState[], now: Date): Promise<number>;
   /** Landed files whose credit is still owed: never sent or not recorded, withheld (flags change), or held and now due
@@ -924,11 +924,13 @@ export type PurgeConfirmResult = { rejected: { seq: number; reason: OnMainReason
  * receipts left queued land nowhere, so they must hold no pull request or batch back. They are not dropped: turned on
  * again, the site's batch job takes them in their order (against pull requests opened before them only).
  */
-export async function earliestView(store: Pick<QueueStore, "earliestOutstanding" | "earliestOutstandingAll"> | null, live: boolean, paths: string[], by: string) {
+export async function earliestView(store: Pick<QueueStore, "earliestOutstanding" | "earliestOutstandingAll"> | null, live: boolean, paths: string[], by: string, withAccepted = false) {
   if (!store || !live) return { enabled: Boolean(store), live: false, earliest: {} };
+  // (withAccepted, OMA_ACCEPT_CREDIT: a receipt credited at acceptance and not on main yet answers for its path as the
+  // earliest, whoever its author, marked accepted: true; a pull request on that path is solved on main already)
   // without an author: per path the earliest and the earliest from another handle (one answer for every author)
-  if (!by) return { enabled: true, live: true, earliest: Object.fromEntries(await store.earliestOutstandingAll(paths)) };
-  return { enabled: true, live: true, earliest: Object.fromEntries(await store.earliestOutstanding(paths, by)) };
+  if (!by) return { enabled: true, live: true, earliest: Object.fromEntries(await (withAccepted ? store.earliestOutstandingAll(paths, true) : store.earliestOutstandingAll(paths))) };
+  return { enabled: true, live: true, earliest: Object.fromEntries(await (withAccepted ? store.earliestOutstanding(paths, by, true) : store.earliestOutstanding(paths, by))) };
 }
 /**
  * The cache key of an earliest view (GET /api/queue?view=earliest): the same set of paths, in any order or repeated, and

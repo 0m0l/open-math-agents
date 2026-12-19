@@ -1,10 +1,7 @@
 import OMAReductions.R_oeis_a279732_R1_H1_R1
-import Mathlib
-
 -- Step oeis-a279732.R1.H1.R1.H2: hypothesis H2 of reduction oeis-a279732.R1.H1.R1 (proved)
 -- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-open OMA.S_oeis_a279732
 
 
 theorem OMA.solution : OMA.R_oeis_a279732_R1_H1_R1.H2 := by

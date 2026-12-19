@@ -30,6 +30,12 @@ export interface D1Stmt {
  */
 export const HOLD_RANGES = "((reason >= 'an earlier open batch from another author (#' AND reason < 'an earlier open batch from another author ($')" +
   " OR (reason >= 'an earlier open pull request from another author (#' AND reason < 'an earlier open pull request from another author ($'))";
+/** SQL: the sub_accept row of receipt `seq` may credit it at acceptance (OMA_ACCEPT_CREDIT): would_credit with a
+ *  verified receipt of a production key (never a test key, whatever OMA_HZ1_RECEIPT_TEST says). lib/acceptshadow.ts. */
+/** The kill switch's D1 row (lib/acceptshadow.ts ACCEPT_KILL_KEY): while it exists nothing is credited at acceptance. */
+const ACCEPT_NOT_KILLED = "NOT EXISTS (SELECT 1 FROM sub_meta WHERE k = 'accept_kill')";
+export const ACCEPT_CREDITABLE = (seq: string) => `${ACCEPT_NOT_KILLED} AND EXISTS (SELECT 1 FROM sub_accept ac WHERE ac.seq = ${seq} AND ac.would_credit = 1 AND ac.sig_ok = 1
+  AND ac.key_id IS NOT NULL AND substr(ac.key_id, 1, 8) != 'hz1-test')`;
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sub_receipts (seq INTEGER PRIMARY KEY, received_at TEXT NOT NULL, handle TEXT NOT NULL, path TEXT NOT NULL,
      git_blob TEXT NOT NULL, sha256 TEXT NOT NULL, submission TEXT NOT NULL, sig_digest TEXT NOT NULL, prev_hash TEXT NOT NULL,
@@ -80,6 +86,10 @@ export const SCHEMA = [
   // runner (report: defer with needsLocal): a claim with noLocal leaves their submissions out; a later deferral without
   // needsLocal (a hosted runner had it) clears the mark. Its own table, as sub_slow.
   `CREATE TABLE IF NOT EXISTS sub_needs_local (seq INTEGER PRIMARY KEY, at TEXT NOT NULL)`,
+  // receipts the accept lane is done with (lib/acceptlane.ts laneSkipMarks): a lane claim (claim opts.laneSkip) leaves
+  // their submissions out, so the GitHub lanes take them; nothing else reads it (migration 0008: per mode; a new name, as
+  // 0007's sub_lane_skip, without a mode, may exist on a D1 and IF NOT EXISTS would keep it)
+  `CREATE TABLE IF NOT EXISTS sub_lane_skip2 (seq INTEGER NOT NULL, mode TEXT NOT NULL CHECK (mode IN ('live', 'shadow')), at TEXT NOT NULL, claim TEXT NOT NULL, PRIMARY KEY (seq, mode))`,
   `CREATE INDEX IF NOT EXISTS sub_queue_submission ON sub_queue (submission)`,
   `CREATE INDEX IF NOT EXISTS sub_receipts_path ON sub_receipts (path, seq)`,
   // a claim id is registered once: its first request acquires, any repeat (a retried request) only reads what it holds
@@ -134,6 +144,15 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS main_sync (k INTEGER PRIMARY KEY CHECK (k = 1), commit_sha TEXT NOT NULL, synced_at TEXT NOT NULL,
      observed_at TEXT, obs_commit TEXT, gen INTEGER NOT NULL DEFAULT 0, load_gen INTEGER NOT NULL DEFAULT 0, pending TEXT,
      pending_at TEXT, sync_id TEXT, seq INTEGER NOT NULL DEFAULT 0)`,
+  // The commits of main the index published, most recent MAIN_HIST_KEEP (also migration 0010): when each was first and
+  // last published, and the facts of its tree the sync's last chunk sent (lib/mainindex.ts MainFacts; NULL: not sent or
+  // not read). Read by the accept lane's admission only (lib/acceptadmit.ts): an env_commit recorded here no later than
+  // the index's commit is a commit main held before it, its facts the site's own. Emptied by a full load's first chunk
+  // and by an invalidation (mainSync, mainInvalidate: main may have been rewritten or rolled back; review r7 P2), so its
+  // rows are always the published commit's own line (deltas only: each from the commit published before it).
+  `CREATE TABLE IF NOT EXISTS main_sync_hist (commit_sha TEXT PRIMARY KEY, first_at TEXT NOT NULL, last_at TEXT NOT NULL,
+     land_stop INTEGER, rules TEXT, flagged TEXT) WITHOUT ROWID`,
+  `CREATE INDEX IF NOT EXISTS main_sync_hist_first ON main_sync_hist (first_at)`,
   // filed early (prereqHold, below): each live proof receipt's prerequisite (the statement, or for a step the reduction:
   // lib/prereq.ts prerequisiteOf), written by the claims as they reach new receipts (sub_meta prereq_seq: the last
   // receipt read) and dropped once the receipt is decided, so only outstanding proofs have a row
@@ -175,7 +194,7 @@ function mainUsable(m: { commit_sha: string; observed_at: string | null; pending
 const BACKFILLS: [string, string][] = [
   // live receipts from before sub_taken: their claims (a no-op once any claim exists)
   ["sub_taken", `INSERT OR IGNORE INTO sub_taken (sha256, path, seq, handle) SELECT r.sha256, r.path, MIN(r.seq), r.handle FROM sub_receipts r
-     JOIN sub_queue q ON q.seq = r.seq WHERE q.state IN ('queued', 'claimed', 'landed') AND NOT EXISTS (SELECT 1 FROM sub_taken)
+     JOIN sub_queue q ON q.seq = r.seq WHERE q.state IN ('queued', 'claimed', 'landed', 'accepted') AND NOT EXISTS (SELECT 1 FROM sub_taken)
      GROUP BY r.sha256, r.path`],
   // the claims held before sub_claim_files (a no-op once any is recorded)
   ["sub_claim_files", `INSERT OR IGNORE INTO sub_claim_files (claim, seq) SELECT claim, seq FROM sub_queue WHERE claim IS NOT NULL
@@ -322,7 +341,7 @@ const prereqHeld = (q: string, r: string, guard: string, since: number, gen: num
           AND NOT EXISTS (SELECT 1 FROM main_files ho WHERE ho.path = ${r}.path AND ${onMain("ho")})
           AND EXISTS (SELECT 1 FROM (SELECT hw.seq FROM sub_prereq_wait hw WHERE hw.path = hp.pre AND hw.seq < ${q}.seq ORDER BY hw.seq DESC LIMIT ${PREREQ_HOLD_PROBE}) hx
                 CROSS JOIN sub_queue hq ON hq.seq = hx.seq
-                WHERE hq.submission != ${q}.submission AND (hq.state IN ('queued', 'claimed') OR (hq.state = 'landed' AND hq.landed_at > ${r}.received_at))))`;
+                WHERE hq.submission != ${q}.submission AND (hq.state IN ('queued', 'claimed') OR (hq.state IN ('landed', 'accepted') AND hq.landed_at > ${r}.received_at))))`;
 /**
  * Fair share between handles: the claim's candidates (the oldest 200 claimable submissions) are taken in turns, each
  * handle's oldest submission first, then each one's second, and so on (round robin, oldest first within a turn), so one
@@ -500,7 +519,7 @@ const PURGE_ELIG = `q.state = 'queued' AND q.attempts = 0 AND q.reason IS NULL A
   AND NOT EXISTS (SELECT 1 FROM sub_claim_files cf WHERE cf.seq = q.seq)
   AND NOT EXISTS (SELECT 1 FROM sub_lapses l WHERE l.seq = q.seq) AND NOT EXISTS (SELECT 1 FROM sub_keeps k WHERE k.seq = q.seq)`;
 const PURGE_LONE = `(substr(r.path, 1, 7) = 'proofs/' OR NOT EXISTS (SELECT 1 FROM sub_queue o
-  WHERE o.submission = q.submission AND o.seq <> q.seq AND o.state NOT IN ('landed', 'rejected')))`;
+  WHERE o.submission = q.submission AND o.seq <> q.seq AND o.state NOT IN ('landed', 'accepted', 'rejected')))`;
 const changes = (out: unknown) => {
   const o = out as { meta?: { changes?: number }; changes?: number | bigint } | null;
   return Number(o?.meta?.changes ?? o?.changes ?? 0);
@@ -569,8 +588,43 @@ function observedSecond(t: string, now: Date): string {
 // The strict order of observations (c: the parameter of the commit observed, t: of when): the record's newest
 // observation is older, or of the same second and of the same commit. Two observations of different commits in the same
 // second are unordered: neither moves the record.
+/** The commits main_sync_hist keeps (the newest by first publish): the accept lane's env_commit window by count. */
+export const MAIN_HIST_KEEP = 500;
 const mainFresh = (c: string, t: string) => `NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND observed_at IS NOT NULL AND
   (observed_at > ${t} OR (observed_at = ${t} AND COALESCE(NULLIF(obs_commit, ''), commit_sha) <> ${c})))`;
+/**
+ * The PR ledger's head and staging tables (contract 10: lib/acceptshadow.ts PR_LEDGER_SCHEMA and PR_LEDGER_EPOCH_ALTER,
+ * the same statements; this module imports no values, tests/mainindex.test.mjs checks that they agree), created here
+ * before a full load or an invalidation of the index of main resets the ledger (ledgerMainReset).
+ */
+export const PR_LEDGER_HEAD_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_head (k INTEGER PRIMARY KEY CHECK (k = 1), gen INTEGER NOT NULL, next_part INTEGER,
+     gen_parts INTEGER NOT NULL, gen_seed INTEGER NOT NULL, gen_base INTEGER, done_gen INTEGER NOT NULL, seeded INTEGER NOT NULL,
+     through_at TEXT, op TEXT, invalid_reason TEXT, invalid_at TEXT, updated_at TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0)`;
+export const PR_LEDGER_STAGE_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_stage (gen INTEGER NOT NULL, path TEXT NOT NULL, filing_at TEXT, pr INTEGER,
+     merged INTEGER NOT NULL, blob TEXT, PRIMARY KEY (gen, path)) WITHOUT ROWID`;
+const PR_LEDGER_EPOCH_ALTER_SQL = "ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0";
+/** The head's invalid_reason when the index of main is loaded in full (main_sync reset) or invalidated (main_invalidate). */
+export const LEDGER_RESET_RELOAD = "main-reload", LEDGER_RESET_REWIND = "main-rewind";
+/**
+ * The PR ledger made UNKNOWN, as its own invalidate does (lib/acceptshadow.ts prLedgerPut, contract 10): seeded = 0, no
+ * generation open (next_part NULL; a seed or delta in flight is dead: its op is no longer the head's, its staged rows
+ * go), epoch + 1 (every chunk prepared before it is refused stale_epoch); the head created when there is none (epoch 1:
+ * a first seed read before it is refused too). gen, done_gen, through_at and the rows are kept: unknown until the
+ * sender's next seed completes. Review P1-2 (Codex + Neon, 19 Dec 2026): after main was rewound, a retired merged path
+ * read free until the sender's next cycle; so every full load of the index (main_sync reset: main rewritten, rolled
+ * back, or a takeover) and every invalidation (main_invalidate) runs these IN ITS OWN BATCH, under `cond` (SQL: true
+ * when the index's write applies; parameters op, reason and at: SQL placeholders).
+ */
+function ledgerMainReset(cond: string, op: string, reason: string, at: string): string[] {
+  return [
+    `INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, op,
+        invalid_reason, invalid_at, updated_at, epoch)
+       SELECT 1, 0, NULL, 0, 0, NULL, 0, 0, NULL, ${op}, ${reason}, ${at}, ${at}, 1 WHERE ${cond}
+     ON CONFLICT (k) DO UPDATE SET seeded = 0, next_part = NULL, op = excluded.op, invalid_reason = excluded.invalid_reason,
+       invalid_at = excluded.invalid_at, updated_at = excluded.updated_at, epoch = pr_ledger_c9_head.epoch + 1`,
+    `DELETE FROM pr_ledger_c9_stage WHERE ${cond}`,
+  ];
+}
 /** The batch a deferral reason waits behind (tools/site_batch.sh's filing-order reasons): group 1, its number. */
 export const BLOCKER_RE = /^(?:an earlier open batch from another author|an open batch from another author opened before this file was received) \(#([1-9][0-9]{0,8})\)/;
 /** The two filing-order reasons (tools/site_batch.sh), up to the batch's number: the ranges blockingBatches reads. */
@@ -599,6 +653,7 @@ export const DEPENDENT_WAIT_RE = /^its ((?:statements|reductions)\/[A-Za-z0-9_.'
 export const ORDER_HOLD_SECONDS = 3600, ORDER_HOLD_SCAN = 5000, ORDER_HOLD_WEEK_MARGIN = 2 * 3600, HOLD_CHUNK = 500;
 export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
+  private ledgerReady: Promise<void> | null = null;
   private countsMem: { at: number; counts: Record<string, number> } | null = null;
   private countsLoading: Promise<Record<string, number>> | null = null;
   private db: D1Like;
@@ -616,6 +671,16 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     this.prereqDeps = opts.prereqHold ?? null;
     this.loneHours = opts.keepLoneHours && opts.keepLoneHours > 0 ? opts.keepLoneHours : KEEP_LONE_HOURS;
     this.maxHours = opts.keepMaxHours && opts.keepMaxHours > 0 ? opts.keepMaxHours : KEEP_MAX_HOURS;
+  }
+  /** The PR ledger's head and staging tables (PR_LEDGER_HEAD_DDL), its epoch column added when missing: once per instance. */
+  private ensureLedgerHead(): Promise<void> {
+    this.ledgerReady ??= (async () => {
+      await this.db.batch([PR_LEDGER_HEAD_DDL, PR_LEDGER_STAGE_DDL].map((s) => this.db.prepare(s)));
+      try { await this.db.prepare("SELECT epoch FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
+        try { await this.db.prepare(PR_LEDGER_EPOCH_ALTER_SQL).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+      }
+    })().catch((e) => { this.ledgerReady = null; throw e; });
+    return this.ledgerReady;
   }
   init() {
     this.ready ??= (async () => {
@@ -667,7 +732,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         `SELECT t.sha256, t.path, t.seq, t.handle, q.state FROM (VALUES ${vals}) AS v
          JOIN sub_taken t ON t.sha256 = v.column1 AND t.path = v.column2 LEFT JOIN sub_queue q ON q.seq = t.seq`,
       ).bind(...args).all<{ sha256: string; path: string; seq: number; handle: string; state: string | null }>();
-      for (const row of r.results) out.set(takenKey(row.sha256, row.path), { seq: Number(row.seq), handle: row.handle, landed: row.state === "landed" });
+      for (const row of r.results) out.set(takenKey(row.sha256, row.path), { seq: Number(row.seq), handle: row.handle, landed: row.state === "landed" || row.state === "accepted" });
       if (by.live) continue;
       // shadow: the sender's own earlier receipt of the same file is "already received" (a resend adds nothing); it
       // claims nothing, so no one else's file is kept out by it
@@ -1210,7 +1275,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
 
   // --- the queue (phase 2) -------------------------------------------------------------------------------------------
-  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void; onUnserved?: (files: number) => void } = {}): Promise<QueueFile[]> {
+  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; acceptedHolds?: boolean; laneSkip?: "live" | "shadow"; strictN?: boolean; newPaths?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void; onUnserved?: (files: number) => void } = {}): Promise<QueueFile[]> {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + leaseSeconds * 1000).toISOString();
     // (with every claim that has held each file, this one included: tools/site_batch.sh "landed earlier")
@@ -1268,12 +1333,33 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // needsLocalOnly: a job with Lean whose checking server is down or full (tools/site_batch.sh): only those submissions,
     // so the files no job without Lean may check still drain while the server cannot take the rest. Never both: the
     // route refuses that)
+    // (OMA_ACCEPT_CREDIT, acceptedHolds: a receipt credited at acceptance whose mirror to main is not done holds every
+    // other receipt of its path from another submission, earlier or later (review P2: '<' let an earlier one through,
+    // though the path is final); off: nothing added)
+    const accHold = opts.acceptedHolds ? `
+            OR (qa.state IN ('queued', 'claimed') AND EXISTS (SELECT 1 FROM sub_receipts r3 JOIN sub_queue q3 ON q3.seq = r3.seq
+                  WHERE r3.path = ra.path AND r3.seq != ra.seq AND q3.submission != qa.submission AND q3.state = 'accepted'
+                    AND NOT EXISTS (SELECT 1 FROM sub_accept a3 WHERE a3.seq = q3.seq AND a3.mirror_state = 'done')))` : "";
     const marked = (sub: string) => `EXISTS (SELECT 1 FROM sub_needs_local nl JOIN sub_queue qn ON qn.seq = nl.seq WHERE qn.submission = ${sub} AND qn.state IN ('queued', 'claimed'))`;
-    const noLocal = (sub: string) => opts.noLocal ? ` AND NOT ${marked(sub)}` : opts.needsLocalOnly ? ` AND ${marked(sub)}` : "";
+    // (laneSkip: the accept lane's claim: a submission with a receipt the lane is done with, sub_lane_skip2, is left out)
+    // (marks are per mode: a live claim leaves out live marks only, so a shadow sample's never carry into live)
+    const skipped = (sub: string) => opts.laneSkip ? ` AND NOT EXISTS (SELECT 1 FROM sub_lane_skip2 ls JOIN sub_queue qs ON qs.seq = ls.seq WHERE qs.submission = ${sub} AND qs.state IN ('queued', 'claimed')${opts.laneSkip === "live" ? " AND ls.mode = 'live'" : ""})` : "";
+    // (newPaths, the accept lane's opt-in: only submissions none of whose outstanding files (queued or claimed) has its
+    // path on main, in the site's index (main_files at main_sync.load_gen, by primary key), and only while an index is
+    // published (main_sync.commit_sha set: none during a full load or after an invalidation, when the lane could admit
+    // nothing, lib/acceptadmit.ts index_unknown). Such a file can never be credited at acceptance (path_on_main:
+    // already_on_main, or a replacement, headers_unverifiable), so the lane never claims it only to give it back. Whole
+    // submissions, as every claim: a statement never leaves without the proofs filed with it, nor a proof without its
+    // statement; a submission with a file on main is left to the GitHub lanes (or, once the already-on-main purge has
+    // ended its identical files, claimable here). Absent: nothing added, the same SQL as without it)
+    const newOnly = (sub: string) => opts.newPaths ? ` AND EXISTS (SELECT 1 FROM main_sync npm WHERE npm.k = 1 AND npm.commit_sha != '')
+            AND NOT EXISTS (SELECT 1 FROM sub_queue qp JOIN sub_receipts rp ON rp.seq = qp.seq JOIN main_files mp ON mp.path = rp.path
+              WHERE qp.submission = ${sub} AND qp.state IN ('queued', 'claimed') AND ${onMain("mp")})` : "";
+    const noLocal = (sub: string) => (opts.noLocal ? ` AND NOT ${marked(sub)}` : opts.needsLocalOnly ? ` AND ${marked(sub)}` : "") + skipped(sub) + newOnly(sub);
     const subReady = (sub: string, h: boolean, at: number) => `NOT EXISTS (SELECT 1 FROM sub_queue qa JOIN sub_receipts ra ON ra.seq = qa.seq WHERE qa.submission = ${sub} AND (
             (qa.state = 'queued' AND qa.retry_at > ?1) OR (qa.state = 'claimed' AND qa.claim_until >= ?1)
             OR (qa.state IN ('queued', 'claimed') AND EXISTS (SELECT 1 FROM sub_receipts r2 JOIN sub_queue q2 ON q2.seq = r2.seq
-                  WHERE r2.path = ra.path AND r2.seq < ra.seq AND q2.submission != qa.submission AND q2.state IN ('queued', 'claimed'))))${notHeld(h, "qa", "ra", at)})${noLocal(sub)}`;
+                  WHERE r2.path = ra.path AND r2.seq < ra.seq AND q2.submission != qa.submission AND q2.state IN ('queued', 'claimed')))${accHold})${notHeld(h, "qa", "ra", at)})${noLocal(sub)}`;
     // a statement carrying the hold that fails (fail open): the hold is dropped for the rest of this claim and the
     // statement runs again without it (a failed statement wrote nothing; files already taken stay taken)
     const holding = async <T>(f: (h: { since: string; gen: number } | null) => Promise<T>): Promise<T> => {
@@ -1308,6 +1394,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // the selected receipts in this same statement. Later windows must filter by bytes
       // before ranking, so retain their full size calculation. Repeated hashes count twice.
       const sizeExpr = got ? "SUM(b.size)" : "0";
+      // (strictN, the accept lane: a submission of more files than the room left is out of the window AND of the
+      // starvation guard's rows, so an oversized one never hides one that fits, nor spends the guard's turn)
+      const fitsN = opts.strictN ? "files <= ?7 AND " : "";
       const windowSize = got ? "budget_size" : `(SELECT SUM(blob.size)
         FROM json_each(picked.seqs) item JOIN sub_receipts receipt ON receipt.seq = item.value
         JOIN sub_blobs blob ON blob.sha256 = receipt.sha256)`;
@@ -1323,7 +1412,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
          LEFT JOIN sub_waste w ON w.handle = lower(g.handle) AND w.until > ?1),
          o AS (SELECT EXISTS (SELECT 1 FROM c WHERE penalized = 0) AS others),
          t AS (SELECT c.*, o.others FROM c CROSS JOIN o WHERE c.penalized = 0 OR o.others = 0),
-         f AS MATERIALIZED (SELECT * FROM t WHERE ?6 = 0 OR (files <= ?7 AND budget_size <= ?8 AND lapses < ?9)),
+         f AS MATERIALIZED (SELECT * FROM t WHERE ${fitsN}(?6 = 0 OR (files <= ?7 AND budget_size <= ?8 AND lapses < ?9))),
          p AS MATERIALIZED (SELECT key AS h, value AS taken FROM json_each(?10)),
          cw AS (SELECT EXISTS (SELECT 1 FROM t WHERE failed = 0) AS cw),
          na AS (SELECT MAX(COUNT(DISTINCT lower(handle)), 1) AS na FROM f CROSS JOIN cw WHERE NOT (f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11)),
@@ -1339,10 +1428,10 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
          SELECT * FROM (SELECT *, 0 AS guard_only, ROW_NUMBER() OVER (PARTITION BY penalized, over, failed, lower(handle) ORDER BY first) AS turn FROM e
            ORDER BY penalized, over, failed, turn, first LIMIT 200)
          UNION ALL
-         SELECT * FROM (SELECT t.*, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM t WHERE ?6 = 0 AND starved = 1
+         SELECT * FROM (SELECT t.*, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM t WHERE ${fitsN}?6 = 0 AND starved = 1
            AND (NOT EXISTS (SELECT 1 FROM t WHERE ever = 0) OR last_keep <= (SELECT MIN(received) FROM t WHERE ever = 0)) ORDER BY first LIMIT 1)
          UNION ALL
-         SELECT * FROM (SELECT c.*, o.others, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM c CROSS JOIN o WHERE ?6 = 0 AND starved = 1 AND first_keep <= ?5 ORDER BY penalized, first LIMIT 1))
+         SELECT * FROM (SELECT c.*, o.others, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM c CROSS JOIN o WHERE ${fitsN}?6 = 0 AND starved = 1 AND first_keep <= ?5 ORDER BY penalized, first LIMIT 1))
          SELECT picked.*, ${windowSize} AS size FROM picked
          ORDER BY guard_only, penalized, over, failed, turn, first`,
       ).bind(nowIso, receivedBefore, starve, recent, new Date(overdue).toISOString(),
@@ -1422,6 +1511,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         if (opts.needsLocalOnly && na > 1 && turn.has(h)) continue;   // one author, in turns (needsLocalOnly)
         // (one that does not fit is passed over, not the end of the claim: in turns, the next handle's may fit)
         if (got > 0 && (got + Number(g.files) > n || bytes + Number(g.size) > maxBytes)) continue;
+        if (opts.strictN && got + Number(g.files) > n) continue;   // (strictN, the accept lane: never more than n, even a first submission)
         const took = changes(await holding((hd) => this.db.prepare(
           // (an attempt is counted when a QUEUED file is claimed; one taken again after its lease ran out was held by a job
           // that died or lost it: not the author's doing, so not another attempt. attempts = fault reports + this claim)
@@ -1673,9 +1763,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   // Both earliest queries start with a bounded list of paths. Pin that order with CROSS JOIN,
   // otherwise SQLite can start from every queued/claimed receipt even for a single path.
   // seq is the queue's primary key. Keep the explicit order and case-insensitive author rules.
-  async earliestOutstanding(paths: string[], by: string) {
+  async earliestOutstanding(paths: string[], by: string, withAccepted = false) {
     await this.init();
-    const out = new Map<string, { seq: number; handle: string; receivedAt: string }>();
+    const out = new Map<string, { seq: number; handle: string; receivedAt: string; accepted?: true }>();
     const uniq = [...new Set(paths)];
     for (let i = 0; i < uniq.length; i += 90) {
       const chunk = uniq.slice(i, i + 90);
@@ -1686,6 +1776,27 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       ).bind(...chunk, by).all<{ path: string; seq: number; handle: string; received_at: string }>();
       for (const x of r.results) if (!out.has(x.path)) out.set(x.path, { seq: Number(x.seq), handle: x.handle, receivedAt: x.received_at });
     }
+    // (OMA_ACCEPT_CREDIT: a receipt credited at acceptance whose file is not on main yet holds its path as a landed one
+    // would, whoever the author: it answers for the path, marked accepted)
+    if (withAccepted) for (const [p, h] of await this.acceptedUnmirrored(uniq)) out.set(p, { ...h, accepted: true });
+    return out;
+  }
+  /**
+   * OMA_ACCEPT_CREDIT: per path, the earliest receipt in state 'accepted' (credited at the checking server's acceptance)
+   * whose mirror to main is not done: the file is final but not on main yet, so pull requests, batches and later
+   * receipts of that path must take it as landed (earliestOutstanding*, the claim's hold).
+   */
+  async acceptedUnmirrored(paths: string[]): Promise<Map<string, { seq: number; handle: string; receivedAt: string }>> {
+    const out = new Map<string, { seq: number; handle: string; receivedAt: string }>();
+    for (let i = 0; i < paths.length; i += 90) {
+      const chunk = paths.slice(i, i + 90);
+      const r = await this.db.prepare(
+        `SELECT r.path, r.seq, r.handle, r.received_at FROM sub_receipts r INDEXED BY sub_receipts_path CROSS JOIN sub_queue q ON q.seq = r.seq
+         WHERE r.path IN (${chunk.map(() => "?").join(",")}) AND q.state = 'accepted'
+           AND NOT EXISTS (SELECT 1 FROM sub_accept ac WHERE ac.seq = q.seq AND ac.mirror_state = 'done') ORDER BY r.seq`,
+      ).bind(...chunk).all<{ path: string; seq: number; handle: string; received_at: string }>();
+      for (const x of r.results) if (!out.has(x.path)) out.set(x.path, { seq: Number(x.seq), handle: x.handle, receivedAt: x.received_at });
+    }
     return out;
   }
   /**
@@ -1693,9 +1804,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * that one's: what earliestOutstanding(paths, by) gives for ANY author `by` (the first unless it is by's, else the
    * other), so one answer serves many pull requests (the merger asks for up to 200 paths at once).
    */
-  async earliestOutstandingAll(paths: string[]) {
+  async earliestOutstandingAll(paths: string[], withAccepted = false) {
     await this.init();
-    type Hit = { seq: number; handle: string; receivedAt: string };
+    type Hit = { seq: number; handle: string; receivedAt: string; accepted?: true };
     const out = new Map<string, Hit & { other?: Hit }>();
     const uniq = [...new Set(paths)];
     for (let i = 0; i < uniq.length; i += 90) {
@@ -1720,6 +1831,10 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         if (x.k === "other" && e) e.other = { seq: Number(x.seq), handle: x.handle, receivedAt: x.received_at };
       }
     }
+    // (OMA_ACCEPT_CREDIT: an accepted receipt not mirrored yet answers for its path as first AND as other, the other with
+    // handle "" (every author's), so a reader that skips its own author's receipt (tools/site_receipt.sh: then reads the
+    // other) still sees it as earlier and holds)
+    if (withAccepted) for (const [p, h] of await this.acceptedUnmirrored(uniq)) out.set(p, { ...h, accepted: true, other: { ...h, handle: "", accepted: true } });
     return out;
   }
   async report(claim: string, results: QueueResult[], now: Date) {
@@ -1802,7 +1917,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * WASTE_RATE of them wasted, the handle is deprioritized for WASTE_PENALTY_HOURS from now (a new window: only hours
    * after this one count for the next). Reads at most the window's hours of that handle.
    */
-  private tallyWaste(seq: number, claim: string, wasted: boolean, now: Date) {
+  private tallyWaste(seq: number, claim: string, wasted: boolean, now: Date, also = "") {
     const nowIso = now.toISOString(), hour = nowIso.slice(0, 13);
     const cut = new Date(now.getTime() - WASTE_WINDOW_DAYS * 86400_000).toISOString().slice(0, 13);
     const until = new Date(now.getTime() + WASTE_PENALTY_HOURS * 3600_000).toISOString();
@@ -1811,7 +1926,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       this.db.prepare(
         `INSERT INTO sub_waste_hours (handle, hour, decided, wasted)
            SELECT lower(r.handle), ?2, 1, ?3 FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq
-           WHERE r.seq = ?1 AND q.state = 'claimed' AND q.claim = ?4
+           WHERE r.seq = ?1 AND q.state = 'claimed' AND q.claim = ?4${also}
          ON CONFLICT (handle, hour) DO UPDATE SET decided = decided + 1, wasted = wasted + excluded.wasted`,
       ).bind(seq, hour, wasted ? 1 : 0, claim),
       this.db.prepare(`DELETE FROM sub_waste_hours WHERE handle = ${handle} AND hour <= ?2`).bind(seq, cut),
@@ -2060,13 +2175,13 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         this.db.prepare(`INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('prereq_gc', ${next("sub_prereq")})`).bind(c),
         this.db.prepare(
           `DELETE FROM sub_prereq WHERE seq IN (SELECT p.seq FROM (SELECT seq FROM sub_prereq WHERE seq > ?1 ORDER BY seq LIMIT ${W}) p
-             WHERE NOT EXISTS (SELECT 1 FROM sub_queue q WHERE q.seq = p.seq AND q.state NOT IN ('landed', 'rejected')))`,
+             WHERE NOT EXISTS (SELECT 1 FROM sub_queue q WHERE q.seq = p.seq AND q.state NOT IN ('landed', 'accepted', 'rejected')))`,
         ).bind(c),
         this.db.prepare(`INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('prereq_wait_gc', ${next("sub_prereq_wait")})`).bind(w),
         this.db.prepare(
           `DELETE FROM sub_prereq_wait WHERE seq IN (SELECT p.seq FROM (SELECT seq, path FROM sub_prereq_wait WHERE seq > ?1 ORDER BY seq LIMIT ${W}) p
              WHERE NOT EXISTS (SELECT 1 FROM sub_queue q WHERE q.seq = p.seq AND (q.state IN ('queued', 'claimed')
-               OR (q.state = 'landed' AND q.landed_at > ?2 AND NOT EXISTS (SELECT 1 FROM main_files m WHERE m.path = p.path AND ${onMain("m")})))))`,
+               OR (q.state IN ('landed', 'accepted') AND q.landed_at > ?2 AND NOT EXISTS (SELECT 1 FROM main_files m WHERE m.path = p.path AND ${onMain("m")})))))`,
         ).bind(w, since),
       );
       await this.db.batch(maint);
@@ -2121,7 +2236,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // window and not in the index yet (the first and the last PREREQ_WINDOW rows of sub_prereq_wait, which the cleanup
       // keeps short: decided rows it has not reached yet at one end do not hide a receipt waiting at the other)
       const live = (dir: string) => `EXISTS (SELECT 1 FROM (SELECT seq, path FROM sub_prereq_wait ORDER BY seq ${dir} LIMIT ${W}) p CROSS JOIN sub_queue q ON q.seq = p.seq
-           WHERE q.state IN ('queued', 'claimed') OR (q.state = 'landed' AND q.landed_at > ?1
+           WHERE q.state IN ('queued', 'claimed') OR (q.state IN ('landed', 'accepted') AND q.landed_at > ?1
              AND NOT EXISTS (SELECT 1 FROM main_files m WHERE m.path = p.path AND ${onMain("m")})))`;
       const on = await this.db.prepare(`SELECT ${live("DESC")} OR ${live("ASC")} AS x`).bind(since).first<{ x: number }>();
       return Number(on?.x) ? { since, gen } : null;
@@ -2326,6 +2441,94 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       not_shorter: done.filter((d) => d.reason === "not_shorter").length,
     };
   }
+  /**
+   * OMA_ACCEPT_CREDIT (lib/acceptshadow.ts, the queue's 'accept' action; off by default): the statements that make a
+   * receipt the checking server accepted final at that acceptance, for the action's own D1 batch, right after its
+   * sub_accept row: only while this claim holds it (as a landing's report) AND its sub_accept row says would_credit with a
+   * receipt signed by a production key (sig_ok, never a test key hz1-test*): the waste window counts it decided (as a
+   * landing), its state becomes 'accepted' (landed_at: the acceptance's time, no landed_sha: nothing is on main yet),
+   * credit 'owed' (the credit then goes as a landing's: owed(), /api/verdict, credit()), and its sub_accept row
+   * mirror_state 'pending' (tools/accept_mirror*, the 'mirrored' action). Any other row is left as it is.
+   */
+  acceptCreditStmts(seq: number, claim: string, now: Date): D1Stmt[] {
+    const nowIso = now.toISOString();
+    return [
+      ...this.tallyWaste(seq, claim, false, now, ` AND ${ACCEPT_CREDITABLE("?1")} AND q.claim_until >= '${nowIso}'`),
+      this.db.prepare(
+        `UPDATE sub_queue SET state = 'accepted', landed_sha = NULL, landed_at = ?3, credit = 'owed', credit_due = NULL,
+           claim_until = NULL, updated_at = ?3 WHERE seq = ?1 AND claim = ?2 AND state = 'claimed' AND claim_until >= ?3 AND ${ACCEPT_CREDITABLE("?1")}`,
+      ).bind(seq, claim, nowIso),
+      this.db.prepare(
+        "UPDATE sub_accept SET mirror_state = 'pending' WHERE seq = ?1 AND mirror_state IS NULL AND EXISTS (SELECT 1 FROM sub_queue WHERE seq = ?1 AND state = 'accepted')",
+      ).bind(seq),
+    ];
+  }
+  /** A receipt credited at acceptance: its sub_accept row (for /api/verdict), or null (none, or the table is not there). */
+  async acceptedReceipt(seq: number): Promise<{ envCommit: string | null; creditable: boolean; mirrorState: string | null; mirrorSha: string | null; acceptedAt: string } | null> {
+    await this.init();
+    try {
+      const r = await this.db.prepare(
+        `SELECT a.env_commit, a.mirror_state, a.mirror_sha, a.accepted_at, ${ACCEPT_CREDITABLE("a.seq")} AS ok FROM sub_accept a WHERE a.seq = ?`,
+      ).bind(seq).first<{ env_commit: string | null; mirror_state: string | null; mirror_sha: string | null; accepted_at: string; ok: number }>();
+      return r ? { envCommit: r.env_commit, creditable: Number(r.ok) === 1, mirrorState: r.mirror_state, mirrorSha: r.mirror_sha, acceptedAt: r.accepted_at } : null;
+    } catch (e) {
+      if (/no such table/i.test(String(e))) return null;
+      throw e;
+    }
+  }
+  /**
+   * The bulk mirror's report (the queue's 'mirrored' action; tools/accept_mirror.sh): the receipts credited at acceptance
+   * whose bytes are now on main in `sha` (already: they were on main before the mirror ran; sha then main's tip as it
+   * looked): their sub_accept rows mirror_sha = sha, mirror_state 'done', mirror_at now. Only rows in state 'accepted'
+   * whose mirror is pending, never while the kill switch's D1 row is set; idempotent (a row done already is left as it
+   * is). Never a credit, a state or points. How many rows it changed.
+   */
+  async mirrored(seqs: number[], sha: string, now: Date): Promise<number> {
+    await this.init();
+    return changes(await this.db.prepare(
+      `UPDATE sub_accept SET mirror_sha = ?2, mirror_state = 'done', mirror_at = ?3, updated_at = ?3
+         WHERE seq IN (SELECT value FROM json_each(?1)) AND mirror_state = 'pending'
+         AND EXISTS (SELECT 1 FROM sub_queue q WHERE q.seq = sub_accept.seq AND q.state = 'accepted') AND ${ACCEPT_NOT_KILLED}`,
+    ).bind(JSON.stringify(seqs), sha, now.toISOString()).run());
+  }
+  /**
+   * The bulk mirror's work list (the queue's 'mirror_pending' action; read only): receipts credited at acceptance whose
+   * file is not on main yet, seq > after, ascending, at most `limit`, and no more bodies than maxBytes (at least one row):
+   * each with its content (served as a claim's: the files' bucket for a body kept there; a body that cannot be served
+   * now leaves the page there, more: true, so the mirror never skips a row) and its signed receipt. Read through the
+   * partial index sub_accept_mirror_pending (INDEXED BY: r2 review P2, never a walk of sub_accept by seq; the queue's
+   * mirror_pending ensures it first, lib/acceptshadow.ts ensureAcceptSchema), as the OUTER loop: CROSS JOIN pins the
+   * join order (r3 review P2: with a plain JOIN SQLite may start from sub_queue or sub_receipts, and INDEXED BY then only
+   * forces the index for the inner lookups, a scan of every pending row per outer row).
+   */
+  async mirrorPending(limit: number, after: number, maxBytes: number): Promise<{ more: boolean; files: { seq: number; path: string; sha256: string; gitBlob: string | null;
+    content: string; acceptedAt: string; envCommit: string | null; receipt: { record: string | null; sig: string | null; key_id: string | null } }[] }> {
+    await this.init();
+    const r = await this.db.prepare(
+      `SELECT a.seq, a.path, a.sha256, COALESCE(a.git_blob, r.git_blob) AS git_blob, a.env_commit, a.accepted_at, a.record, a.verdict_sig, a.key_id,
+         b.content, b.store AS blob_store, b.size
+       FROM sub_accept a INDEXED BY sub_accept_mirror_pending CROSS JOIN sub_queue q ON q.seq = a.seq CROSS JOIN sub_receipts r ON r.seq = a.seq
+         LEFT JOIN sub_blobs b ON b.sha256 = a.sha256
+       WHERE a.mirror_state = 'pending' AND q.state = 'accepted' AND a.seq > ?2 ORDER BY a.seq LIMIT ?1`,
+    ).bind(limit + 1, after).all<{ seq: number; path: string; sha256: string; git_blob: string | null; env_commit: string | null; accepted_at: string;
+      record: string | null; verdict_sig: string | null; key_id: string | null; content: string | null; blob_store: string | null; size: number | null }>();
+    let more = r.results.length > limit;
+    const page: typeof r.results = [];
+    let bytes = 0;
+    for (const x of r.results.slice(0, limit)) {
+      const n = Number(x.size ?? 0);
+      if (page.length && bytes + n > maxBytes) { more = true; break; }
+      page.push(x); bytes += n;
+    }
+    const { rows, missing } = await this.fillBodies(page.map((x) => ({ ...x, content: x.content ?? "" })));
+    const files = [];
+    for (const x of rows) {
+      if (x.content === "" || missing.has(x.sha256)) { more = true; break; }   // (never past a row whose body is not served)
+      files.push({ seq: Number(x.seq), path: x.path, sha256: x.sha256, gitBlob: x.git_blob, content: x.content, acceptedAt: x.accepted_at, envCommit: x.env_commit,
+        receipt: { record: x.record, sig: x.verdict_sig, key_id: x.key_id } });
+    }
+    return { more, files };
+  }
   async credit(results: CreditState[], now: Date) {
     await this.init();
     let n = 0;
@@ -2334,16 +2537,23 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // ok, or refused (the ledger's answer is final): none, and owed() never selects them
       const due = r.credit === "held" ? (r.due ?? null) : r.credit === "ok" || r.credit === "refused" ? null : (r.due ?? new Date(now.getTime() + 2 * 3600_000).toISOString());
       n += changes(await this.db.prepare(
-        "UPDATE sub_queue SET credit = ?, credit_due = ?, updated_at = ? WHERE seq = ? AND state = 'landed' AND (credit IS NULL OR credit != 'ok')",
+        "UPDATE sub_queue SET credit = ?, credit_due = ?, updated_at = ? WHERE seq = ? AND state IN ('landed', 'accepted') AND (credit IS NULL OR credit != 'ok')",
       ).bind(r.credit, due, now.toISOString(), r.seq).run());
     }
     return n;
   }
-  async owed(now: Date, limit: number): Promise<CreditReceipt[]> {
+  /** withAccepted (OMA_ACCEPT_CREDIT on: app/api/queue): receipts credited at acceptance too (state 'accepted', landedSha:
+   *  the receipt's env_commit); off: today's query, unchanged. */
+  async owed(now: Date, limit: number, withAccepted = false): Promise<CreditReceipt[]> {
     await this.init();
     // (without the files' contents: the sweep needs the receipt and the landing commit only)
-    const r = await this.db.prepare(
-      `SELECT r.*, s.agent, s.model, '' AS content, q.state, q.landed_sha FROM sub_queue q
+    const r = await this.db.prepare(withAccepted
+      ? `SELECT r.*, s.agent, s.model, '' AS content, q.state,
+         CASE WHEN q.state = 'accepted' THEN (SELECT a.env_commit FROM sub_accept a WHERE a.seq = q.seq) ELSE q.landed_sha END AS landed_sha FROM sub_queue q
+       JOIN sub_receipts r ON r.seq = q.seq JOIN sub_submissions s ON s.id = r.submission
+       WHERE q.state IN ('landed', 'accepted') AND q.credit IN ('owed', 'withheld', 'held') AND (q.credit_due IS NULL OR q.credit_due <= ?)
+       ORDER BY COALESCE(q.credit_due, ''), q.seq LIMIT ?`
+      : `SELECT r.*, s.agent, s.model, '' AS content, q.state, q.landed_sha FROM sub_queue q
        JOIN sub_receipts r ON r.seq = q.seq JOIN sub_submissions s ON s.id = r.submission
        WHERE q.state = 'landed' AND q.credit IN ('owed', 'withheld', 'held') AND (q.credit_due IS NULL OR q.credit_due <= ?)
        ORDER BY COALESCE(q.credit_due, ''), q.seq LIMIT ?`,
@@ -2457,6 +2667,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     const applies = r.reset ? `(${applies0} AND ${mainFresh("?1", "?9")})`
       : r.seq === 1 ? `(${applies0} AND (EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha = ?1) OR ${mainFresh("?1", "?9")}))`
       : applies0;
+    if (r.reset) await this.ensureLedgerHead();   // (a full load resets the PR ledger in its own batch: its tables exist first)
     const all = "COALESCE(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) IS NOT NULL";   // (every parameter named in each statement: D1 counts them)
     const applied = `EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND sync_id = ?4 AND seq = ?5 AND (pending = ?1 OR (pending IS NULL AND commit_sha = ?1)))`;
     // (a chunk already applied is never applied again, even where it would apply: a retried one-chunk sync of the commit
@@ -2471,6 +2682,13 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         `UPDATE main_sync SET gen = gen + 1, load_gen = gen + 1, commit_sha = '', synced_at = '',
            pending = ?1, pending_at = ?2, sync_id = ?4, seq = 1, ${observe} WHERE k = 1`,
       ).bind(r.commit, at, observed, r.syncId));
+      // (a full load: main may have been rewritten or rolled back since the commits main_sync_hist holds, which are then
+      // not all ancestors of what this load publishes: the history starts again from it; review r7 P2)
+      stmts.push(this.db.prepare("DELETE FROM main_sync_hist"));
+      // (and the PR ledger unknown until the sender seeds again against this main, in this same transaction: the guard
+      // above fails all of it when the chunk does not apply, so a refused or retried chunk resets nothing; review P1-2)
+      const [head, stage] = ledgerMainReset("true", "?1", "?2", "?3");
+      stmts.push(this.db.prepare(head).bind(crypto.randomUUID(), LEDGER_RESET_RELOAD, at), this.db.prepare(stage));
     } else if (r.seq === 1 && !confirm) {
       stmts.push(this.db.prepare(`UPDATE main_sync SET pending = ?1, pending_at = ?2, sync_id = ?4, seq = 1, ${observe} WHERE k = 1`)
         .bind(r.commit, at, observed, r.syncId));
@@ -2501,6 +2719,17 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       stmts.push(this.db.prepare(
         `UPDATE main_sync SET ${observe}, commit_sha = ?1, synced_at = ?2, gen = gen + ?4, pending = NULL, pending_at = NULL WHERE k = 1`,
       ).bind(r.commit, at, observed, same ? 0 : 1));
+      // the published commit in the history (main_sync_hist), with the facts sent (a fact not sent keeps what is known),
+      // the oldest rows past MAIN_HIST_KEEP dropped: in the same transaction as the publish
+      const f = r.facts ?? null;
+      stmts.push(this.db.prepare(
+        `INSERT INTO main_sync_hist (commit_sha, first_at, last_at, land_stop, rules, flagged) VALUES (?1, ?2, ?2, ?3, ?4, ?5)
+         ON CONFLICT (commit_sha) DO UPDATE SET last_at = excluded.last_at, land_stop = COALESCE(excluded.land_stop, main_sync_hist.land_stop),
+           rules = COALESCE(excluded.rules, main_sync_hist.rules), flagged = COALESCE(excluded.flagged, main_sync_hist.flagged)`,
+      ).bind(r.commit, at, f?.landStop === null || f?.landStop === undefined ? null : f.landStop ? 1 : 0, f?.rules ?? null, f?.flagged ? JSON.stringify(f.flagged) : null));
+      stmts.push(this.db.prepare(
+        `DELETE FROM main_sync_hist WHERE commit_sha IN (SELECT commit_sha FROM main_sync_hist ORDER BY first_at DESC, commit_sha LIMIT -1 OFFSET ${MAIN_HIST_KEEP})`,
+      ));
     }
     try {
       await this.db.batch(stmts);
@@ -2516,19 +2745,36 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     }
   }
   /**
-   * The index invalidated (lib/mainindex.ts MainIndexStore.mainInvalidate): one conditional UPDATE, so one transaction.
+   * The index invalidated (lib/mainindex.ts MainIndexStore.mainInvalidate): one conditional UPDATE, in one transaction.
    * Only the generation the job read (commit, gen, no sync in progress), and only from an observation of main (r.main)
    * strictly newer than the record's (mainFresh): commit_sha '' (no index: nothing reads or decides on it), gen + 1, the
-   * observation recorded. "ok" also when it is already done by this very observation (a retry).
+   * observation recorded, and main_sync_hist emptied in the same transaction (main rolled back: the commits recorded
+   * after the older tip are not on main any more; review r7 P2), and the PR ledger made unknown (ledgerMainReset:
+   * seeded 0, epoch + 1; review P1-2) under the very condition of the UPDATE. "ok" also when it is already done by this
+   * very observation (a retry, which resets nothing again).
    */
   async mainInvalidate(r: MainInvalidateRequest, now: Date): Promise<MainSyncResult> {
     await this.init();
     const observed = observedSecond(r.observedAt, now);
+    await this.ensureLedgerHead();
     // (?1 the commit observed, ?2 when; ?3 ?4 the generation read)
-    const n = changes(await this.db.prepare(
-      `UPDATE main_sync SET commit_sha = '', synced_at = '', gen = gen + 1, observed_at = ?2, obs_commit = ?1
-         WHERE k = 1 AND pending IS NULL AND commit_sha = ?3 AND gen = ?4 AND ?3 <> ?1 AND ${mainFresh("?1", "?2")}`,
-    ).bind(r.main, observed, r.commit, r.gen).run());
+    const applies = `k = 1 AND pending IS NULL AND commit_sha = ?3 AND gen = ?4 AND ?3 <> ?1 AND ${mainFresh("?1", "?2")}`;
+    // (first, while main_sync still holds the generation read: the PR ledger unknown exactly when the UPDATE below
+    // invalidates, so a retry, which finds the index already invalidated, does not reset it again; review P1-2)
+    const [head, stage] = ledgerMainReset(`EXISTS (SELECT 1 FROM main_sync WHERE ${applies})`, "?5", "?6", "?7");
+    const res = await this.db.batch([
+      this.db.prepare(head).bind(r.main, observed, r.commit, r.gen, crypto.randomUUID(), LEDGER_RESET_REWIND, now.toISOString()),
+      this.db.prepare(stage).bind(r.main, observed, r.commit, r.gen),
+      this.db.prepare(
+        `UPDATE main_sync SET commit_sha = '', synced_at = '', gen = gen + 1, observed_at = ?2, obs_commit = ?1 WHERE ${applies}`,
+      ).bind(r.main, observed, r.commit, r.gen),
+      // (only when the UPDATE above invalidated: the record now holds no index, from exactly this observation)
+      this.db.prepare(
+        `DELETE FROM main_sync_hist WHERE EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha = '' AND pending IS NULL
+           AND obs_commit = ?1 AND observed_at = ?2 AND gen = ?3 + 1)`,
+      ).bind(r.main, observed, r.gen),
+    ]);
+    const n = changes(res[2]);
     if (n > 0) return "ok";
     const dup = await this.db.prepare("SELECT 1 AS d FROM main_sync WHERE k = 1 AND commit_sha = '' AND pending IS NULL AND obs_commit = ?1 AND observed_at = ?2")
       .bind(r.main, observed).first<{ d: number }>();

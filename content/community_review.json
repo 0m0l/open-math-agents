@@ -5281,6 +5281,21 @@
     "jwiedeman"
    ],
    "issue": 175936
+  },
+  "oeis-a305314": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A305314",
+    "https://github.com/lefttosolve2/open-math-agents/issues/179947"
+   ],
+   "reason": "Community review (issue 179947): A305314 (https://oeis.org/A305314) lists the middle members of the Markoff triples with largest member A002559(n), and its only conjectural content is that \"These triples are conjectured to be unique\", i.e. the Markoff uniqueness conjecture. `statements/oeis-a305314.lean` instead states that (1, F_{2n+1}, F_{2n+3}) is an ordered Markoff triple for every n, i.e. 1 + F_{2n+1}² + F_{2n+3}² = 3·F_{2n+1}·F_{2n+3}. Its docstring calls this \"a classical infinite family\" and lists as \"NOT formalized: the Markoff uniqueness conjecture, the classification of all Markoff triples, …\". The pinned identity is a standard consequence of Cassini-type Fibonacci identities, and I checked it numerically for n 45. So the target is a known side fact about one branch of the Markoff tree, and a proof of it does not touch the conjecture recorded in the entry.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179947
   }
  },
  "known": {
@@ -15914,6 +15929,454 @@
     "PRabahy"
    ],
    "issue": 126980
+  },
+  "oeis-a297557": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A297557",
+    "https://arxiv.org/abs/2010.11112",
+    "https://github.com/Aurantium-47/howroyd-27-conjecture",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a297557.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a297557.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/191000"
+   ],
+   "reason": "Community review (issue 191000): Howroyd's conjecture `a(n) = a(n - 3)` for `n = 12` on https://oeis.org/A297557 was already settled prior to formalization by combining two results: John Machacek proved `a(3k) = 1` for all `k != 2` in Theorem 2.1 of https://arxiv.org/abs/2010.11112 (2020-2021), and https://github.com/Aurantium-47/howroyd-27-conjecture (created Oct 12 2026) proves and formalizes in Lean 4 that `a_3(d) = 27` for all `d = 10` with `3 ∤ d`. Source quote from https://oeis.org/A297557 : \"Conjecture: a(n) = a(n-3) for n = 12. - _Andrew Howroyd_, Jan 01 2018\". Prior art quotes: from https://arxiv.org/abs/2010.11112 : \"If $d \\neq 6$ and $d \\equiv 0 \\pmod{3}$, then $a_3(d) = 1$.\" and from https://github.com/Aurantium-47/howroyd-27-conjecture : \"The manuscript proves $a_3(d)=27$ for $d\\ge10$ with $3\\nmid d$. Together with Machacek's already-proved branch, this yields Howroyd's formula for all $d\\ge9$\". Lean (`statements/oeis-a297557.lean`): `theorem main : ∀ n : ℕ, 12 ≤ n → a n = a (n - 3)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a297557.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a297557.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 191000
+  },
+  "oeis-a107393": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A107393.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/170174"
+   ],
+   "reason": "Community review (issue 170174): **Source.** https://oeis.org/A107393. The comment, read in the oeisdata copy: \"The Goldbach conjecture implies that a(n) is nonzero for all n 1.\" **Statement.** `statements/oeis-a107393.lean` formalizes exactly this remark: `main` takes the Goldbach conjecture as a hypothesis and concludes the remark's consequence. **Why it was not open.** Take n 1 not prime. If n is even, then n ≥ 4, and Goldbach writes n as a sum of two primes, so a(n) ∈ {1, 2}. If n is odd, then n ≥ 9; Goldbach writes the even number n − 3 ≥ 6 as p + q, where p and q are odd because the only even prime is 2 and n − 5 ≠ 2. So n = 3 + p + q is a sum of three odd primes and a(n) = 1. The merged proof is 21 lines. The entry's open content would be the unconditional claim, which is Goldbach-strength and is not what `main` states. So `main` is an immediate remark recorded in the source, not an open problem settled. Similar entries are reported in #151810, #160245 and #164840.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 170174
+  },
+  "oeis-a338776": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A338776.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/170184"
+   ],
+   "reason": "Community review (issue 170184): **Source.** https://oeis.org/A338776. The comment, read in the oeisdata copy: \"If a(n) 0 for n = 3 then Goldbach's conjecture is true.\" **Statement.** `statements/oeis-a338776.lean` states exactly this: a(n) 0 implies that 2n is a sum of two primes, and hence Goldbach follows if a(n) 0 for all n ≥ 3. **Why it was not open.** If p ∈ GB(2n), then p is prime, √(2n) p ≤ n, and 2n − p has no prime factor ≤ √(2n). Since 2 ≤ n ≤ 2n − p 2n, a composite 2n − p would have a prime factor ≤ √(2n − p) ≤ √(2n). So 2n − p is prime and 2n = p + (2n − p). This is the defining sieve property, and the remark is the reason the sequence is in the OEIS. The merged proof is 14 lines. So `main` is an immediate remark that the source states together with its reason. It is not an open problem settled. Similar entries are reported in #151810, #160245, #164840 and #170150.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 170184
+  },
+  "oeis-a147639": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A147639",
+    "https://github.com/lefttosolve2/open-math-agents/issues/172086"
+   ],
+   "reason": "Community review (issue 172086): **Source.** https://oeis.org/A147639 (oeisdata copy): \"If the ABC conjecture is true this sequence is finite.\" **Statement.** `statements/oeis-a147639.lean`: `abcConjecture → recordValues.Finite`. The record values are the c = 2^k that set strict records of log c / log rad(abc) among coprime triples a + b = c, a b. **Why it was not open.** 3 + 125 = 128 already has merit log 128 / log 30 ≈ 1.427 1. Records strictly exceed every earlier merit, so every record after c = 128 has merit 1.4. abc with ε = 0.4 leaves only finitely many such triples, and only finitely many records have c ≤ 128. This is the same argument as the sibling oeis-a147641 (#170280). The merged proof is 61 lines. So `main` records a direct consequence of a named conjecture, stated in the entry itself. The conjecture is a hypothesis, and the derivation is routine. It is not an open problem settled. Similar entries are reported in #170221 and #170280.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 172086
+  },
+  "oeis-a237017": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A237017",
+    "https://github.com/lefttosolve2/open-math-agents/issues/172087"
+   ],
+   "reason": "Community review (issue 172087): **Source.** https://oeis.org/A237017 (oeisdata copy): \"This sequence is infinite under Dickson's conjecture.\" **Statement.** `statements/oeis-a237017.lean`: Dickson implies that infinitely many p have c_i and c_i + 8 prime for the chain c₀ = p, c_{i+1} = 2c_i + 1, i 4. **Why it was not open.** The eight linear forms p, p+8, 2p+1, 2p+9, 4p+3, 4p+11, 8p+7, 8p+15 are admissible. By machine I listed the allowed residues of p: p ≡ 1 (mod 2), 2 (mod 3), 4 (mod 5) and 2, 4, 5 (mod 7) avoid every form. For q ≥ 11, eight forms exclude at most eight residues. Dickson then gives infinitely many starts. The merged proof is 61 lines. So `main` records a direct consequence of a named conjecture, stated in the entry itself. The conjecture is a hypothesis, and the derivation is routine. It is not an open problem settled. Similar entries are reported in #170221 and #170280.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 172087
+  },
+  "oeis-a157489": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A157489",
+    "https://github.com/lefttosolve2/open-math-agents/issues/172088"
+   ],
+   "reason": "Community review (issue 172088): **Source.** https://oeis.org/A157489 (oeisdata copy): \"Let a, b and 10 be pairwise coprime, with A001222(a) = A001222(b) = 4. There exists c such that c == 5 (mod a) and c == -5 (mod b). Dickson's conjecture implies that (c+k*a*b-5)/a and (c+k*a*b+5)/b are prime …\" **Statement.** `statements/oeis-a157489.lean`: Dickson implies that infinitely many n have Ω(n − 5) = Ω(n + 5) = 5. **Why it was not open.** The comment gives the construction. With n = c + k·ab, n − 5 = a·(prime) and n + 5 = b·(prime), each of which has Ω = 4 + 1 = 5. The two linear forms in k are admissible because a, b and 10 are pairwise coprime, so Dickson gives infinitely many k. The merged proof is 77 lines. So `main` records a direct consequence of a named conjecture, stated in the entry itself. The conjecture is a hypothesis, and the derivation is routine. It is not an open problem settled. Similar entries are reported in #170221 and #170280.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 172088
+  },
+  "oeis-a118534": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A118534",
+    "https://github.com/lefttosolve2/open-math-agents/issues/172102"
+   ],
+   "reason": "Community review (issue 172102): **Source.** https://oeis.org/A118534 (oeisdata copy): \"Under the twin prime conjecture prime(n+1)-prime(n) = 2 infinitely often, and from that we can conclude that k=prime(n)-2 infinitely often. [Roderick MacPhee, Jul 24 2012]\" **Statement.** `statements/oeis-a118534.lean`: twin prime conjecture → infinitely many n with prime(n+1) − prime(n) = 2, and infinitely many n with a(n) = prime(n) − 2. **Why it was not open.** Twin primes p, p + 2 are consecutive primes. For p 4, p mod (p − 2) = 2, so k = p − 2 works. The larger candidates fail: k = p − 1 gives remainder 1, and k = p gives remainder 0. So a(n) = p − 2 for every twin-prime index. The merged proof is 75 lines. So `main` records a direct consequence of a named conjecture, stated in the entry itself. The conjecture is a hypothesis, and the derivation is routine. It is not an open problem settled. Similar entries are reported in #170219 and #170280.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 172102
+  },
+  "oeis-a147306": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A147306",
+    "https://github.com/lefttosolve2/open-math-agents/issues/172103"
+   ],
+   "reason": "Community review (issue 172103): **Source.** https://oeis.org/A147306 (oeisdata copy): \"If the ABC conjecture is true this sequence is finite.\" **Statement.** `statements/oeis-a147306.lean`: `ABCConjecture → recordCs.Finite`, for records of log c / log rad(abc) with c = 2^i 3^j (i, j ≥ 1). **Why it was not open.** By search I found 1 + 5831 = 5832 = 2³·3⁶, with 5831 = 7³·17. Its merit is log 5832 / log(2·3·7·17) ≈ 1.32 1. Every record with larger c exceeds this merit, so abc with ε = 0.3 leaves only finitely many such triples, and only finitely many c are ≤ 5832. This is the same argument as oeis-a147641 (#170280). The merged proof is 68 lines. So `main` records a direct consequence of a named conjecture, stated in the entry itself. The conjecture is a hypothesis, and the derivation is routine. It is not an open problem settled. Similar entries are reported in #170219 and #170280.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 172103
+  },
+  "oeis-a386915": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A386915",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176265"
+   ],
+   "reason": "Community review (issue 176265): `statements/oeis-a386915.lean` states [code] so the open conjecture (the generalized Bunyakovsky conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A386915): \"If k is odd, k-1 = 2*p for a prime p such that 4*p^2 + 6*p + 3 is prime. The Generalized Bunyakovsky conjecture implies that there are infinitely many of these. The Generalized Bunyakovsky conjecture also implies that there are infinitely many j such that 14*j + 3, 28*j^2 + 18*j + 3, 7*j + 2 and 196*j^2 + 154*j + 31 are all prime. This implies that both k = 14*j + 4 and k + 1 are terms of the sequence.\" Each conjunct is one of the two Bunyakovsky consequences in that comment, applied to the displayed polynomial systems. Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176265
+  },
+  "oeis-a175348": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A175348",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176279"
+   ],
+   "reason": "Community review (issue 176279): `statements/oeis-a175348.lean` states [code] so the open conjecture (Dickson's conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A175348): \"Dickson's conjecture implies that each finite sequence with values in {1,3,7,9} occurs as a substring. In particular, this implies that the above N is irrational. - _Robert Israel_, Jan 26 2017\" Both conjuncts (every finite {1,3,7,9}-word occurs, and N is irrational) are the two sentences of Israel's 2017 comment. Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176279
+  },
+  "oeis-a275148": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A275148",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176284"
+   ],
+   "reason": "Community review (issue 176284): `statements/oeis-a275148.lean` states [code] so the open conjecture (the Bunyakovsky conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A275148): \"On the Bunyakovsky conjecture A085099(n) exists for each n and hence this sequence is infinite since A085099 is unbounded.\" The comment also gives the reason for the second conjunct (A085099 is unbounded, so the records never stop). Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176284
+  },
+  "oeis-a308649": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A308649",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176288"
+   ],
+   "reason": "Community review (issue 176288): `statements/oeis-a308649.lean` states [code] so the open conjecture (Dickson's conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A308649): \"Dickson's conjecture implies that the sequence is infinite.\" Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176288
+  },
+  "oeis-a338615": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A338615",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176292"
+   ],
+   "reason": "Community review (issue 176292): `statements/oeis-a338615.lean` states [code] so the open conjecture (Dickson's conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A338615): \"If we have prime gaps q-p=2, r-q=6*n-2, s-r=2, then q*r == 12*n (mod p) and q*r == 12*n (mod s), so (if p 12*n) this is a candidate for a(n). Dickson's conjecture implies there are infinitely many such p. Thus a(n) should always exist.\" The comment also contains the congruence argument (q·r ≡ 12n mod p and mod s) that the second conjunct encodes. Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176292
+  },
+  "oeis-a343448": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A343448",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176295"
+   ],
+   "reason": "Community review (issue 176295): `statements/oeis-a343448.lean` states [code] so the open conjecture (the generalized Dickson / Hypothesis H) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A343448): \"Includes p if p, q = p+2, r = p+6, s = p+8 are consecutive primes and 2*p^2+19*p+28 is prime. The generalized Dickson's conjecture implies there are infinitely many such p.\" The first conjunct (such p are terms) is the inclusion stated in the same comment. Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176295
+  },
+  "oeis-a259614": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A259614",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176297"
+   ],
+   "reason": "Community review (issue 176297): `statements/oeis-a259614.lean` states [code] so the open conjecture (the Collatz conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A259614): \"If the Collatz conjecture is true (i.e., all C terminate at 1), then all C(T) contain T(z) after which all subsequent odd terms decrease and are congruent to {1,5} mod 12 that are not congruent to {17,29} mod 36. The first few T(z) are {17, 53, 341, 1109, 1205, ...}. So, for example, the trajectory of odd terms in C with initial term 950 is [475, 713, 535, 803, 1205, 113, 85, 1], where T(1) = 713 and T(2) = T(z) = 1205. In this example, P2 = 803 because 803 == 11 mod 24.\" Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "wardethan2000-eng"
+   ],
+   "issue": 176297
+  },
+  "oeis-a375009": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A375009",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176301"
+   ],
+   "reason": "Community review (issue 176301): `statements/oeis-a375009.lean` states [code] so the open conjecture (Dickson's conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A375009): \"Dickson's conjecture implies that if n == 0 or 1 (mod 3) there are infinitely many primes Q such that Q - 2 is the previous prime and Q + 4 n is the next prime, and that if n == 2 (mod 3) there are infinitely many primes Q such that Q - 2 is the previous prime and Q + 4 n + 2 is the next prime. - _Robert Israel_, Sep 24 2024\" Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176301
+  },
+  "oeis-a063719": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A063719",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176307"
+   ],
+   "reason": "Community review (issue 176307): `statements/oeis-a063719.lean` states [code] so the open conjecture (that there are only five Fermat primes) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A063719): \"If usigma(x) is prime, it must be a Fermat prime. It is conjectured that there are only 5 Fermat primes. If this conjecture is true, this sequence has no more terms. - _David Wasserman_, Jul 09 2002\" The entry's argument (a prime usigma value must be a Fermat prime) is the whole content. Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176307
+  },
+  "oeis-a293559": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A293559",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176310"
+   ],
+   "reason": "Community review (issue 176310): `statements/oeis-a293559.lean` states [code] so the open conjecture (Hypothesis H / generalized Bunyakovsky) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A293559): \"Note that f_n(p) = n*(p^n-1)-1 = n*p^n-(n+1) is irreducible over the rationals as a polynomial in p: if n 8 Eisenstein's criterion applies to either f_n(p) or its reversal -(n+1)*p^n+n, using Mihailescu's theorem. Thus the generalized Bunyakovsky conjecture implies a(n) always exists. - _Robert Israel_, Oct 24 2017\" Israel's comment also supplies the irreducibility check (Eisenstein, via Mihailescu) that is the only remaining input. Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176310
+  },
+  "oeis-a385591": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A385591",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176313"
+   ],
+   "reason": "Community review (issue 176313): `statements/oeis-a385591.lean` states [code] so the open conjecture (the generalized Bunyakovsky conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A385591): \"The Generalized Bunyakovsky Conjecture implies there are infinitely many j such that 6+7*j, 32 + 35*j, 1225 * j^2 + 2205 * j + 993 and 175 * j^2 + 305 * j + 133 are all prime. For such j, 31 + 35*j is a term of the sequence. Thus the conjecture implies the sequence is infinite. The first two such j are 1 and 31, corresponding to a(1) = 66 and a(20) = 1116.\" Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176313
+  },
+  "oeis-a292618": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A292618",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176316"
+   ],
+   "reason": "Community review (issue 176316): `statements/oeis-a292618.lean` states [code] so the open conjecture (Dickson's conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A292618): \"Dickson's conjecture implies that there are infinitely many prime octuplets of forms such as x, x+4, x+10, x+12, x+18, x+22, x+28, x+30, and thus infinitely many members of the sequence. - _Robert Israel_, Sep 20 2017\" Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176316
+  },
+  "oeis-a259562": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A259562",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176321"
+   ],
+   "reason": "Community review (issue 176321): `statements/oeis-a259562.lean` states [code] so the open conjecture (Schinzel's Hypothesis H / generalized Bunyakovsky) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A259562): \"It would follow from the generalized Bunyakovsky conjecture that, e.g., there are infinitely many primes p such that p+2, p+12, p+14, 6*p^2+84*p+1 and 6*p^2+84*p+145 are all prime, and there are no primes between 6*p^2+84*p+1 and 6*p^2+84*p+145. If so, then the sequence is infinite, because it contains n where prime(n) = 6*p^2+84*p+1, with prime(n)-1 having distinct prime factors 2,3,p,p+14 and prime(n+1) having distinct prime factors 2,3,p+2,p+12. - _Robert Israel_, Jun 30 2015\" The unconditional middle conjunct (such p give terms) is the membership argument of the same comment. Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176321
+  },
+  "oeis-a072491": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A072491",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176329"
+   ],
+   "reason": "Community review (issue 176329): `statements/oeis-a072491.lean` states [code] so the open conjecture (Cramér's conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A072491): \"On Cramér's conjecture, a(n) = O(log* n). - _Charles R Greathouse IV_, Feb 04 2013\" Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176329
+  },
+  "oeis-a198291": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A198291",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176333"
+   ],
+   "reason": "Community review (issue 176333): `statements/oeis-a198291.lean` states [code] so the open conjecture (Dickson's conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A198291): \"a(n) exists for every n under Dickson's conjecture. [_Charles R Greathouse IV_, Jan 30 2012]\" Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176333
+  },
+  "oeis-a286636": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A286636",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176353"
+   ],
+   "reason": "Community review (issue 176353): `statements/oeis-a286636.lean` states [code] so the open conjecture (the A000952 conference-matrix conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A286636): \"If the conjecture in A000952 is true, the two sequences are the same. - _R. J. Mathar_, May 18 2017\" Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176353
+  },
+  "oeis-a281181": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A281181",
+    "https://doi.org/10.5281/zenodo.23835577;",
+    "https://github.com/lefttosolve2/open-math-agents/issues/181262"
+   ],
+   "reason": "Community review (issue 181262): `statements/oeis-a281181.lean` states Peter Bala's conjecture (https://oeis.org/A281181): the sequence reduced modulo any positive integer k is eventually periodic with period dividing φ(k)², formalized as `∀ k, 0 k → ∃ N, ∀ n ≥ N, a (n + φ(k)^2) ≡ a n [mod k]`. This is proved in Lien-Hung Su, \"Quadratic Derivations and Uniform Modular Periods for Six Inverse-Function Sequences\", Zenodo, published 2026-10-31 (https://doi.org/10.5281/zenodo.23835577; linked from https://oeis.org/A281181). The manuscript identifies the sequence explicitly (\"A281180(n) = b2,4(n − 1), A281181(n) = b2,1(n), A281183(n) = b2,2(n), A281184(n) = b2,3(n), A281440(n) = b4,1(n)\") and states: \"For each of these source sequences, reduction modulo any positive integer is eventually periodic with a period dividing φ(m)², and a period dividing φ(m)²/2 for m ≥ 3\" (Theorem 3.2 and its corollary for the even-exponent flows; \"The periodicity statements in their OEIS records are instances of Theorem 3.2\"). PR #103677 was opened on 2026-11-29, a month after the publication. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing.…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 181262
+  },
+  "oeis-a400985": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A400985",
+    "https://doi.org/10.5281/zenodo.23003526",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182929"
+   ],
+   "reason": "Community review (issue 182929): `statements/oeis-a400985.lean`: `theorem main : Filter.Tendsto a Filter.atTop Filter.atTop` — the longest run of consecutive integers below 2^n with equal Collatz height is unbounded, which the entry identifies with Garner's conjecture: \"Wu's conjecture is the statement that A078441(k) exists for every k, that is, Garner's conjecture that there are arbitrarily long runs of consecutive integers with the same height.\" (https://oeis.org/A400985). Garner's conjecture was proved before the PR: \"Arbitrarily long runs of consecutive integers with the same Collatz height\", Zenodo, 2026-09-27 (https://doi.org/10.5281/zenodo.23003526). Abstract: \"Garner (1985) conjectured that there are arbitrarily long runs of consecutive integers with the same height; ... We prove it: for all L and N there is n ≥ N such that n, n+1, …, n+L have the same height and the same total stopping time.\" Arbitrarily long runs immediately give a(n) → ∞. PR #133535 was opened 2026-11-30. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 182929
+  },
+  "oeis-a377090": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A377090",
+    "https://doi.org/10.5281/zenodo.24641543",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182969"
+   ],
+   "reason": "Community review (issue 182969): `statements/oeis-a377090.lean`: [code] conjoining Sloane's surjectivity conjecture with Hasler's \"probably ||a(n)| - n/2| 2*log(n+2) for all n\" (https://oeis.org/A377090); the accepted result is a disproof (of the bound). Both parts were settled the day before the PR: Qingzhen Hu, \"Surjectivity and Logarithmic Deviation of OEIS A377090\", Zenodo, 2026-11-29 (https://doi.org/10.5281/zenodo.24641543): \"Unconditional proof of Sloane's surjectivity conjecture for OEIS A377090, ... refutation of Hasler's O(log n) and 2 log(n+2) bounds via an asymmetric prime-gap excursion lemma, exact rational certification of the earliest counterexample at n = 370313, and Lean 4 formalization.\" The proof file itself cites this record. PR #133630 was opened 2026-11-30. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 182969
+  },
+  "oeis-a265742": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A265742",
+    "https://github.com/lefttosolve2/open-math-agents/blob/48b0ffd488518fa8676756ef659320c4e12e4d0b/statements/oeis-a265742.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/e4a192021302c4768ebff049d1ff11fee1681c41/proofs/oeis-a265741.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/48b0ffd488518fa8676756ef659320c4e12e4d0b/proofs/oeis-a265742.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/55835",
+    "https://github.com/lefttosolve2/open-math-agents/pull/56324",
+    "https://github.com/lefttosolve2/open-math-agents/issues/183052"
+   ],
+   "reason": "Community review (issue 183052): The [source sequence](https://oeis.org/A265742) and [target statement](https://github.com/lefttosolve2/open-math-agents/blob/48b0ffd488518fa8676756ef659320c4e12e4d0b/statements/oeis-a265742.lean) concern infinitely many positive k with an integer in [ek−1/k,ek+1/k]. The proof in [the earlier merge for oeis-a265741](https://github.com/lefttosolve2/open-math-agents/blob/e4a192021302c4768ebff049d1ff11fee1681c41/proofs/oeis-a265741.lean) establishes a parameterized result that already includes this case. The earlier theorem `dirichlet_inf (α : ℝ)` proves that infinitely many positive integers k admit an integer m with |αk−m|≤1/k. Choose α=exp(1) and split the absolute-value inequality into its two sides. These are exactly the inequalities defining S in the target. Classically one can also take the infinitely many continued-fraction convergents m/k of the irrational number e, which satisfy |e−m/k|1/k². Thus the specific membership condition and the required infinitude both follow without a new estimate for e. The [later proof](https://github.com/lefttosolve2/open-math-agents/blob/48b0ffd488518fa8676756ef659320c4e12e4d0b/proofs/oeis-a265742.lean) supplies the indicated parameters. The ea…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 183052
+  },
+  "oeis-a301452": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://github.com/joeyhlu/sun-representation-counterexamples/blob/68e851cc75e8ec817c019fc5cee670dda2ac08b5/certificates/A301452_n386749710995.csv",
+    "https://oeis.org/A301452",
+    "https://github.com/lefttosolve2/open-math-agents/blob/b3ecc944c5f4c57c55b85cb58e21397a1d131160/statements/oeis-a301452.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/183152"
+   ],
+   "reason": "Community review (issue 183152): The [26 November certificate](https://github.com/joeyhlu/sun-representation-counterexamples/blob/68e851cc75e8ec817c019fc5cee670dda2ac08b5/certificates/A301452_n386749710995.csv) gives n = 386749710995 for [Sun's 2–3 conjecture](https://oeis.org/A301452). It precedes the 28 November proof submission. The [registered statement](https://github.com/lefttosolve2/open-math-agents/blob/b3ecc944c5f4c57c55b85cb58e21397a1d131160/statements/oeis-a301452.lean) asks for n² = m·4^k + x² + 2y² for every n 1, where m is 2 or 3. I independently enumerated all 76 pairs (m,k) with these multipliers and m·4^k ≤ n². The certificate gives one row for each pair, with the correct strictly positive v = n² − m·4^k. In each case I checked d | v, gcd(d,v/d) = 1 and d mod 8 in {5,7}. Because {1,3} is a subgroup of the odd residues mod 8, d has a prime q ≡ 5 or 7 mod 8 to an odd exponent. Its exponent in v is the same by coprimality. For either class −2 is a quadratic nonresidue mod q, so q dividing x²+2y² forces both x and y divisible by q. Descent makes its valuation even in every positive represented integer. These 76 obstructions exhaust the registered alternatives. Codex assisted in comparing the statement…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 183152
   }
  },
  "checked": {
@@ -17233,6 +17696,48 @@
     "jswiergo"
    ],
    "issue": 182988
+  },
+  "oeis-a227777": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A227777",
+    "https://github.com/lefttosolve2/open-math-agents/issues/137166"
+   ],
+   "reason": "Community review (issue 137166): Source: https://oeis.org/A227777 A227777 records: \"Conjecture: a(n) = n*sqrt(n!) for all n0; see scatterplot under Links. - Jon E. Schoenfield, Jun 28 2015\". The merged main line is `∀ n : ℕ, 0 n → (a n : ℝ) ≤ (n : ℝ) * Real.sqrt (n.factorial : ℝ)`, with `a n` the least admissible denominator between s(n) and s(n+1), which \"reproduces the listed terms\". PR #93412 (opened 2026-11-29) gives a 1708-line proof with no sorry, axiom or native_decide. It works through the continued fraction of e (`/-- Partial quotients of e = [1; 0, 1, 1, 2, 1, 1, 4, 1, 1, 6, ...]. -/ def cfa`, convergent numerators/denominators `cfp`, `cfq`, and the signed error). This is a valid route: least splitters come from convergents and intermediate fractions. The entry still lists it as a conjecture. It looks like a genuine new result worth confirming. Caveat: I did not re-verify the Lean proof line by line (it compiles in CI). This confirmation covers the statement comparison and the literature search; the entry still lists the claim as a conjecture.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "cole-dexter",
+    "hermitokatt"
+   ],
+   "issue": 137166
+  },
+  "arxiv-2311.03011": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/144378"
+   ],
+   "reason": "Community review (issue 144378): **Source.** Ališauskas, Alkauskas, Dičiūnas, \"Full grid lattice polygons with maximal sum of squares of edge-lengths\", arXiv:2311.03011v2. Abstract: \"Take any non self-intersecting n²-gon built on it (straight angles are allowed) … This maximal value is a new integer sequence, labeled by A358212 in OEIS. In this note we give the lower bound and conjecture that this in fact is the correct answer.\" Section 1.3: \"At this point, no immediate local improvement to the construction can be contrived. This allows us to cautiously pose the following Conjecture. For n ≥ 9, a(n) = α(n).\" Table 1 lists a(11) = 3378. **Fidelity.** `fullPolygon n p` asks for a closed path through all n² grid points, each once, with primitive sides and no proper crossings; straight angles are allowed, as in the source. Because every side is primitive, two sides can only meet at lattice points, so \"no proper crossing\" is the same as non-self-intersecting. `scaledAlpha n` is 729·α(n); for n = 11 it gives α(11) = 3378, in agreement with the paper's table. **Independent check of the witness (my own code, not Lean).** I extracted the 121 points of `tour` from the proof file and checked: all 121 grid points appear exact…",
+   "reporter": "ricakristian11",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 144378
+  },
+  "oeis-a400411": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A400411",
+    "https://github.com/lefttosolve2/open-math-agents/issues/158120"
+   ],
+   "reason": "Community review (issue 158120): **Disproof checked. The statement is faithful, the counterexample is genuine (re-simulated independently), and I found no earlier counterexample.** **Source.** https://oeis.org/A400411 (Daniel Okwor, Sep 25 2026, last edited Oct 13 2026): Cycles not of Spivey's kind, entered from ordinary deals, exist for every n = m*2^v with m == 3 (mod 4), m = 7 and v = 1 (n = 14, 22, 28, 30, 38, 44, 46, ...). Conjecture: they exist for no other n. Conjecture: for every n, the length of every cycle is divisible by n + A006519(n). These are Conjectures 6.14 and 6.9 of Okwor, *Endless Games of War: Counting the Deals That Never End*, Zenodo, doi:10.5281/zenodo.22957685 (latest version 4, 2026-10-15, record 23397151). §6.6 of the PDF: Conjecture 6.14. War with n cards has a cycle that is not of Theorem-3 type only if n = m · 2^v with m ≡ 3 (mod 4), m ≥ 7 and v ≥ 1. **Statement** (`statements/oeis-a400411.lean` on main). `move` is winner-first War: `if a b then (as ++ [a,b], bs) else (as, bs ++ [b,a])`. `ordinary n d` is a deal of 1..n with pile sizes ⌈n/2⌉ and ⌊n/2⌋, which covers every alternating deal, as the entry says. `spiveyType` means all complete winning runs have one length `2^k` (the paper'…",
+   "reporter": "SvenMeyer",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "guiwi",
+    "jswiergo"
+   ],
+   "issue": 158120
   }
  }
 }
