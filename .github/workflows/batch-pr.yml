@@ -527,6 +527,9 @@ jobs:
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
+          # a site lane's next claim checked while its previous claim lands (tools/site_lane.sh: at most two at once, landing
+          # in claim order); the variable SITE_LANE_OVERLAP=1 turns it on, 0 (default): one claim at a time, as before
+          SITE_LANE_OVERLAP: ${{ vars.SITE_LANE_OVERLAP || '0' }}
           # checked batches land together (tools/batch_pr.sh): up to BATCH_GROUP_MAX per push, at the latest BATCH_GROUP_WAIT
           # seconds after the first (variables; defaults 8 and 300: as before. 12 Dec: groups averaged 2.6, flushed by the wait)
           BATCH_GROUP_MAX: ${{ vars.BATCH_GROUP_MAX || '8' }}

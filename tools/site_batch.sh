@@ -316,7 +316,11 @@ ms_gitdir() {
   if [[ -f $k ]]; then cp "$k" "$d/shallow.new" && mv -f "$d/shallow.new" "$d/shallow" || return 1
   else rm -f "$d/shallow"; fi
 }
-MAIN_REF=refs/batch/main; fetch_t=(); GD=$WS
+# BATCH_MAIN_REF (tools/site_lane.sh, the overlap: refs/batch/main-s<slot>): the ref main is fetched into, read and landed
+# on by this run, one per claim running at once in the checkout, so a slower fetch of one never moves the other's
+# main back; unset: refs/batch/main, as before
+[[ -z ${BATCH_MAIN_REF:-} || $BATCH_MAIN_REF =~ ^refs/batch/main-s[0-9]$ ]] || die "BATCH_MAIN_REF=$BATCH_MAIN_REF: not refs/batch/main-s<digit>"
+MAIN_REF=${BATCH_MAIN_REF:-refs/batch/main}; fetch_t=(); GD=$WS
 if [[ ${1:-} == --main-sync ]]; then
   [[ ${SITE_MAIN_SYNC:-1} != 0 ]] || exit 0
   MAIN_REF=refs/batch/main-full
@@ -334,7 +338,10 @@ if [[ ${1:-} == --main-sync ]]; then
   "${fetch_t[@]}" "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" || die "cannot fetch main"
 else
   MAIN_OBSERVED=$(date -u +%s)   # (main is at least as new as this once fetched: the index's observedAt, lib/mainindex.ts)
-  "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:$MAIN_REF" || die "cannot fetch main"
+  # (the lane's overlap, SITE_LAND_AFTER below: the claim before lands in the same checkout, into a ref of its own
+  # (BATCH_MAIN_REF); a fetch that failed meanwhile (a lock of the repository's) is tried again once, 5 s later)
+  "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:$MAIN_REF" ||
+    { [[ -n ${SITE_LAND_AFTER:-} ]] && sleep 5 && "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:$MAIN_REF"; } || die "cannot fetch main"
 fi
 
 # --- the first addition of each statement and reduction on main ------------------------------------------------------
@@ -903,7 +910,7 @@ credit_one() {
   if (( rc == 2 )); then echo owed; return; fi   # the history could not be read: tried again by the sweep
   if (( rc == 0 )); then
     if (( $(date -u +%s) < due )); then echo "held $due"; return; fi
-    flagged_on refs/batch/main "$(root_of "$(basename "$p" .lean)")"; fr=$?
+    flagged_on ${BATCH_MAIN_REF:-refs/batch/main} "$(root_of "$(basename "$p" .lean)")"; fr=$?
     if (( fr == 0 )); then echo withheld; return; fi
     if (( fr == 2 )); then echo "held $(( $(date -u +%s) + 7200 ))"; return; fi   # the flags could not be read: later
   fi
@@ -946,13 +953,13 @@ if [[ ${1:-} == --sweep ]]; then
   # line-carrying landing whose owner is unknown (no secret, the store not readable, not 035 rev >= 7): its credit
   # stays owed, nothing is credited without its store settle, and the next sweep decides)
   mapfile -t cs < <(awk -F'\t' '$3 ~ /^[0-9a-f]{40}$/ { print $3 }' "$BC/owed.tsv" | sort -u |
-    while read -r c; do "${G[@]}" merge-base --is-ancestor "$c" refs/batch/main 2>/dev/null && echo "$c"; done)
+    while read -r c; do "${G[@]}" merge-base --is-ancestor "$c" ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null && echo "$c"; done)
   (( ${#cs[@]} == 0 )) || publisher_landings_load "${cs[@]}" ||
     log "whose landings some of these are could not be read (the decision store): their credit stays owed (next sweep)"
   while IFS=$'\t' read -r seq p c; do
     [[ $seq =~ ^[0-9]+$ && $c =~ ^[0-9a-f]{40}$ ]] || continue
     # (a landing commit not on main: put back two hours as owed, else it stays first in line for every sweep)
-    if ! "${G[@]}" merge-base --is-ancestor "$c" refs/batch/main 2>/dev/null; then
+    if ! "${G[@]}" merge-base --is-ancestor "$c" ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null; then
       log "receipt $seq: $c is not on main"; printf '%s owed\n' "$seq" >> "$BC/credits"; continue
     fi
     if [[ ${PUB_LANDING[$c]:-2} == 2 ]]; then printf '%s owed\n' "$seq" >> "$BC/credits"; continue; fi
@@ -1008,6 +1015,9 @@ fi
 
 # --- one claim -------------------------------------------------------------------------------------------------------
 CLAIM="c$(date -u +%Y%m%d%H%M%S)$RANDOM$RANDOM"
+# (the lane's overlap: this claim's id, for the other slot's outbox replay to leave its rows alone while this run lasts:
+# tools/batch_lib.sh outbox_open; the lane removes the file when the run ends)
+[[ -n $SPLIT || -z ${SITE_OUTBOX_LIVE_FILE:-} ]] || printf '%s\n' "$CLAIM" > "$SITE_OUTBOX_LIVE_FILE" || die "the lane's live-claim file could not be written ($SITE_OUTBOX_LIVE_FILE)"
 # SITE_DEADLINE (epoch seconds; tools/batch_pr.sh passes its loop's end plus SITE_DEADLINE_AFTER_LOOP): the run reports
 # before it, so the job is never killed with a claim unreported. Nothing is claimed, and no check started, unless a
 # check (SITE_CHECK_MAX, 3600 s: tools/batch_check.sh's 3400 s limit and the rest) can end before it; nothing is pushed
@@ -1070,6 +1080,26 @@ land_hold_until() {
   (( u > 0 && land_wait_max > 0 && LAND_WAIT_T0 + land_wait_max < u )) && u=$(( LAND_WAIT_T0 + land_wait_max ))
   echo "$u"
 }
+# The lane's overlap (tools/site_lane.sh SITE_LANE_OVERLAP=1; never under SITE_SPLIT): this claim's checks may run while
+# the lane's previous claim still lands. SITE_CHECKED_FILE (written when the checks end, right before the landing) tells
+# the lane it may claim the next; SITE_LANDED_FILE (written once the landing is over, landed or given back) tells the
+# next claim it may land. SITE_LAND_AFTER: the previous claim's SITE_LANDED_FILE (the lane also writes it when that
+# claim's process ends, however it ended): until it exists this claim lands nothing (FIFO: the lane's claims land in
+# the order they were claimed). A wave (site_batch_remote.sh) lands nothing then (its files land in a later wave or at
+# the end); the landing at the end waits for it, renewing the lease as always, within its own bounds (the run's
+# deadline, SITE_LAND_WAIT_MAX counted from the end of the checks, a lapsed lease): one reached, the push loop below
+# stops exactly as it does for it (accepted files not on main go back keeping their place, no keep). Unset: as before.
+OVL_AFTER=""; [[ -z $SPLIT && -n ${SITE_LAND_AFTER:-} ]] && OVL_AFTER=$SITE_LAND_AFTER
+prev_landing() { [[ -n $OVL_AFTER && ! -e $OVL_AFTER ]]; }
+ovl_mark() { [[ -z $SPLIT && -n ${1:-} ]] || return 0; : > "$1" 2> /dev/null || log "the lane's marker $1 could not be written"; }
+# OVL_GE: where the landing's quiet fetches (retip, a merged commit's fetch) put git's complaints under the overlap, so
+# lock-file and commit-graph ones (two claims' git at once) show in the claim's log: off, /dev/null as before
+OVL_GE=/dev/null; [[ -z $SPLIT && -n ${SITE_LANDED_FILE:-} ]] && OVL_GE="$BC/gitwarn"
+ovl_gitwarn() {
+  [[ $OVL_GE != /dev/null && -s $OVL_GE ]] || return 0
+  grep -E '\.lock|commit-graph' "$OVL_GE" | head -5 | while IFS= read -r l; do log "git (the lane's watch): $l"; done; : > "$OVL_GE"
+}
+LAND_FINAL=0; WAVE_SKIPPED=0   # (WAVE_SKIPPED: the last wave landed nothing for that, tools/site_batch_remote.sh)
 # The lease (an hour) is renewed every SITE_RENEW_SECONDS (600) while this run lasts, not only between phases and before
 # each push: one Lean check may take most of an hour (LANES at a time, up to SITE_BATCH_MAX files), and a lapsed lease
 # hands the files to another job, which checks them all again. Not a child of this shell (the checks' `wait` must not
@@ -1196,9 +1226,9 @@ fi
 LAND_STOP_FILE=.github/land-audit-stop; LAND_STOP=0; declare -A LAND_STOP_SEEN=()
 land_audit_switch() {  # 0: the auditor is on (or shadow); 1: off, absent or unreadable
   local w o
-  o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree refs/batch/main -- .github/land-audit 2>/dev/null) || o="?"
+  o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree ${BATCH_MAIN_REF:-refs/batch/main} -- .github/land-audit 2>/dev/null) || o="?"
   [[ -n $o ]] || return 1   # (not on main)
-  w=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "refs/batch/main:.github/land-audit" 2>/dev/null | awk 'NF {print $1; exit}') || w=""
+  w=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "${BATCH_MAIN_REF:-refs/batch/main}:.github/land-audit" 2>/dev/null | awk 'NF {print $1; exit}') || w=""
   [[ -n $w || ! -r $ROOT/.github/land-audit ]] || w=$(awk 'NF {print $1; exit}' "$ROOT/.github/land-audit" 2>/dev/null)
   case $w in on|shadow) return 0 ;; *) return 1 ;; esac   # (unreadable, off, or no mode (tools/land_audit.py mode_of): off)
 }
@@ -1217,7 +1247,7 @@ if [[ $SPLIT != work && ${SITE_REMOTE_ACCEPT:-check} == land ]]; then
     timeout -k 2 60 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/audit-main" 2>/dev/null &&
       am=$("${G[@]}" rev-parse -q --verify refs/batch/audit-main 2>/dev/null)
   fi
-  [[ -n $am ]] || am=$("${G[@]}" rev-parse -q --verify refs/batch/main 2>/dev/null) || am=""
+  [[ -n $am ]] || am=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null) || am=""
   co_stop=0; [[ -z $am && -e $ROOT/$LAND_STOP_FILE ]] && co_stop=1   # (no main read: the stop in this checkout)
   if [[ -z $am ]] && (( ! LAND_AUDIT_ON && ! co_stop )); then :   # (the auditor off, no main, no stop: as on main)
   elif [[ -z $am ]] || land_stop_at "$am"; then
@@ -1314,7 +1344,7 @@ fi
 # exactly that commit: lib/submitstore.ts PREREQ_HOLD_MAX_HOURS)
 # (SITE_SPLIT=work and land: the claim job's claim, as the site answered it, from claim.json)
 if [[ $SPLIT == work || $SPLIT == land ]]; then ans=$SPLIT_ANS; else
-MAIN_AT=$("${G[@]}" rev-parse refs/batch/main 2>/dev/null) || MAIN_AT=""
+MAIN_AT=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null) || MAIN_AT=""
 # (SITE_NO_LOCAL_LEAN=1: noLocal, so the site leaves out the submissions with a file reported needsLocal)
 # (the checking server down or full, on a runner with Lean: needsLocalOnly, only the submissions with such a file)
 # (SITE_SPLIT=claim: the claim id written before the request, its receipts as soon as the answer comes (SITE_SPLIT_ACQUIRED):
@@ -1478,7 +1508,7 @@ while IFS= read -r row; do
 done < <(jq -c '.files[]' <<< "$ans")
 log "claim $CLAIM: $N files (receipts ${SEQ[0]}..${SEQ[N-1]})"
 SPLIT_TAKEN=1   # (SITE_SPLIT=claim: claimed, so a failure from here gives the files back, split_claim_exit)
-START=$("${G[@]}" rev-parse refs/batch/main)
+START=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
 [[ $SPLIT != work && $SPLIT != land ]] || START=$SPLIT_START   # (the main the claim job claimed on, as every decision of it)
 results() {  # the report: landed / defer / rejected / fault for every file (not reported in a wave already); $1 "wave":
   # only the files landed or rejected so far
@@ -2435,12 +2465,12 @@ yield_capped() {  # 0 while this landing may still wait for the merger's turn: S
   (( $(date +%s) - yield_t0 < 10#$y ))
 }
 yield_stamp() { (( ${yield_t0:-0} > 0 )) || yield_t0=$(date +%s); }   # (the landing's first wait for the merger's turn)
-lu_fetch() {  # main fetched into refs/batch/main, cut at land_until (none set: as before, no limit of its own)
+lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_until (none set: as before, no limit of its own)
   local w
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
   if (( land_until > 0 )); then w=$(lu_cap 120); (( w >= 1 )) || return 1
-    timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"
-  else "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; fi
+    timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
+  else "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi
 }
 # retip (land_accepted, right before a push): main moved since this landing was planned (the plan's renewal, review
 # flags and checks take tens of seconds; the merger and the other lanes push to main every few seconds, so the push of
@@ -2454,9 +2484,10 @@ lu_fetch() {  # main fetched into refs/batch/main, cut at land_until (none set: 
 # on a main that went back it would bring back what was removed), the caller plans again.
 retip() {
   local new ch i p pre watch=$'content/open_review.json\ncontent/community_review.json' t c rc w
-  if (( land_until > 0 )); then lu_fetch 2> /dev/null || return 1
-  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2> /dev/null || return 1; fi
-  new=$("${G[@]}" rev-parse -q --verify refs/batch/main) || return 1
+  if (( land_until > 0 )); then lu_fetch 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }
+  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
+  { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
+  new=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main}) || return 1
   [[ $new != "$LIVE" ]] || return 0
   if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$LIVE" "$new" 2> /dev/null; then
     log "main went back (or was rewritten) since the plan: planned again"; return 2
@@ -2542,9 +2573,9 @@ lane_stopped() {  # $1 why: a wave (land_until, not SITE_SPLIT=land) returns cut
 lane_commit_readable() {
   local w
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  lu_fetch 2>/dev/null
+  lu_fetch 2> "${OVL_GE:-/dev/null}"; { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  w=$(lu_cap 60); (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "$1" 2>/dev/null
+  w=$(lu_cap 60); (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "$1" 2> "${OVL_GE:-/dev/null}"; { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null
 }
 lane_site_merged() {  # "<seq>=<commit>|<seq>=returned:<reason> ..." (the store's answer for the set, round 12: each
@@ -2734,7 +2765,7 @@ lane_land_site() {
     lane_pending_site || return
     [[ -z $stop ]] || return 0
     lu_fetch || { lane_stopped "main could not be fetched"; return; }
-    LIVE=$("${G[@]}" rev-parse refs/batch/main)
+    LIVE=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
     plo=0; publisher_lanes_on "$LIVE" || plo=$?
     if (( plo == 2 )); then lane_stopped "the lanes' switch on main could not be read"; return; fi
     if (( plo )); then log "the lanes' switch went off: $(lane_off_next)"; return 3; fi
@@ -2742,7 +2773,7 @@ lane_land_site() {
   while (( tries < 10#$max )); do
     if (( tries > 0 || again )); then
       lu_fetch || { lu_over && { lu_stop "the fetch of main cut"; return 1; }; sleep 5; tries=$(( tries + 1 )); continue; }
-      LIVE=$("${G[@]}" rev-parse refs/batch/main)
+      LIVE=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
       # (the switch again at every retry, on the main just fetched: the row offered before is decided (returned), so
       # once the lanes are off this landing goes back to pushing itself, as the push loop's own read would decide)
       plo=0; publisher_lanes_on "$LIVE" || plo=$?
@@ -2864,6 +2895,15 @@ lane_land_site() {
 land_accepted() {
 [[ $SPLIT != work ]] || split_forbidden "a landing was about to start"
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
+# (the lane's overlap: the previous claim still landing, above)
+if (( has_accepted )) && prev_landing; then
+  if (( ! LAND_FINAL )); then WAVE_SKIPPED=1; log "wave: the lane's previous claim is still landing: this claim's accepted files land after it (FIFO)"; return 0; fi
+  log "the lane's previous claim is still landing: this claim lands after it (FIFO)"
+  ovl_t0=$(date +%s)
+  while prev_landing && (( ! lapsed )) && time_left 0 && ! land_wait_over; do sleep "${SITE_LAND_AFTER_POLL:-5}"; done
+  log "landwait: $(( $(date +%s) - ovl_t0 ))s waiting for the lane's previous claim to land"   # (the lane's own watch)
+  prev_landing && log "the lane's previous claim is still landing, and this landing's time is up: no push"
+fi
 if (( has_accepted )); then
   lane_restore_pending
   # (the push gap's 40 waits, and the merger's turn's 90, are per landing (one wave), not per claim, and the gap's start
@@ -2894,7 +2934,7 @@ if (( has_accepted )); then
     fi
     ONLY=(); for i in ${Q[0]}; do ONLY[$i]=1; done
     if ! lu_fetch; then lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); lu_sleep 5; continue; fi
-    LIVE=$("${G[@]}" rev-parse refs/batch/main)
+    LIVE=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
     if (( ${#TRIED_C[@]} )) && took_late "$LIVE"; then continue; fi   # a push whose answer was lost, on main after all
     # (a row this run offered and that was not decided then: its decision before anything else, whatever the switch
     # says now: 9702379 read it only through the publisher, so with the switch off it was never waited for, and its
@@ -3089,7 +3129,7 @@ land_finish() {
   (( has_accepted )) || return 0
   # the last pushes may have landed with their answers lost, and no fetch since: main once more
   if (( ${#TRIED_C[@]} )) && lu_fetch 2>/dev/null; then
-    took_late "$("${G[@]}" rev-parse refs/batch/main)" || true
+    took_late "$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})" || true
   fi
   # failed ALONE: the keep, now that the run shows whether main took other files' pushes
   for i in "${!ALONE[@]}"; do
@@ -3142,7 +3182,10 @@ fi
 if [[ $SPLIT == land ]] && (( deadline > SPLIT_SETTLE )); then land_until=$(( deadline - SPLIT_SETTLE )); fi
 # (SITE_LAND_WAIT_MAX: the landing's bound from here, the end of the checks; land_wait_over)
 [[ -n $SPLIT ]] || LAND_WAIT_T0=$(date +%s)
-land_accepted
+# (the lane's overlap: the checks are over, the lane may claim its next; this landing waits for the previous claim's)
+ovl_mark "${SITE_CHECKED_FILE:-}"
+LAND_FINAL=1; land_accepted; LAND_FINAL=0
+ovl_mark "${SITE_LANDED_FILE:-}"   # (the next claim of the lane may land now: this landing pushes nothing more)
 LAND_WAIT_T0=0
 if [[ $SPLIT == land ]]; then land_until=$(( $(date +%s) + 150 )); land_finish; land_until=0; fi
 for (( i = 0; i < N; i++ )); do   # filing order not decidable yet: in a quarter of an hour
