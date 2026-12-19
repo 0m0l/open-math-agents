@@ -29,7 +29,7 @@ theorem from_even (k : ℕ) (h : ∀ i : ℤ, state (2 * k) i = decide (i = k)) 
     rw [decide_eq_false (show ¬ ((k:ℤ) - 1 - 1 = k) by omega),
       decide_eq_false (show ¬ ((k:ℤ) - 1 = k) by omega),
       decide_eq_true (show ((k:ℤ) - 1 + 1 = k) by simp),
-      decide_eq_true (show ((k:ℤ) - 1 ≠ k + 1) by simp)]
+      decide_eq_true (show ((k:ℤ) - 1 ≠ k + 1) by omega)]
     rfl
   · subst e
     rw [decide_eq_false (show ¬ ((k:ℤ) - 1 = k) by omega),
@@ -55,7 +55,7 @@ theorem from_odd (k : ℕ) (h : ∀ i : ℤ, state (2 * k + 1) i = decide (i ≠
   rcases (show i = k ∨ i = k + 1 ∨ i = k + 2 ∨ (i ≠ k ∧ i ≠ k + 1 ∧ i ≠ k + 2) by omega)
     with e | e | e | ⟨_, _, _⟩
   · subst e
-    rw [decide_eq_true (show ((k:ℤ) - 1 ≠ k + 1) by simp),
+    rw [decide_eq_true (show ((k:ℤ) - 1 ≠ k + 1) by omega),
       decide_eq_true (show ((k:ℤ) ≠ k + 1) by omega),
       decide_eq_false (show ¬ ((k:ℤ) + 1 ≠ k + 1) by omega),
       decide_eq_false (show ¬ ((k:ℤ) = k + 1) by omega)]
@@ -187,19 +187,17 @@ theorem OMA.solution : OMA.R_oeis_a266606_R1.H2 := by
   unfold OMA.R_oeis_a266606_R1.H2
   have hD : ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 - 10 * X ^ 2) : PowerSeries ℤ) =
       1 - C 10011 * X ^ 2 + C 110010 * X ^ 4 - C 100000 * X ^ 6 := by
-    simp only [map_ofNat]; ring
+    simp [map_ofNat]; ring
   rw [hD]
   have hN : (1 + 110 * X - 10001 * X ^ 2 + 9891 * X ^ 3 + 10000 * X ^ 4 - 20000 * X ^ 5 : PowerSeries ℤ) =
       1 + C 110 * X - C 10001 * X ^ 2 + C 9891 * X ^ 3 + C 10000 * X ^ 4 - C 20000 * X ^ 5 := by
-    simp only [map_ofNat]
+    simp [map_ofNat]
   rw [hN]
   ext n
   have expand (f : PowerSeries ℤ) : f * (1 - C 10011 * X ^ 2 + C 110010 * X ^ 4 - C 100000 * X ^ 6) =
       f - C 10011 * (f * X ^ 2) + C 110010 * (f * X ^ 4) - C 100000 * (f * X ^ 6) := by ring
   rw [expand]
-  simp [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_one,
+  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_one,
     coeff_X, coeff_C]
   obtain ⟨h0, h1, h2, h3, h4, h5⟩ := small
   exact coeff_identity (fun k => (a k : ℤ)) h0 h1 h2 h3 h4 h5 rec n
-
--- check trigger
