@@ -45,6 +45,9 @@
 #  20 box review of 310860f: one claim in flight whatever ACCEPT_LANE_INFLIGHT says (2 and 9: one slot)
 #  21 ACCEPT_LANE_NEW_PATHS: off by default (no newPaths in the claim); "1": every claim asks newPaths: true, logged at
 #     start; a site that does not echo it (an older site) is logged and the claim goes on; any other value refused
+#  22 ACCEPT_LANE_IDLE_ONLY (on by default): the signed /v1/capacity's queued_all > 0 -> no claim (logged, exit 0); no
+#     queue -> a shadow claim capped at its free_slots (with newPaths when asked), a live claim sized by room as before;
+#     0: claims with a queue (as before). Cases 13 and 16's sizing run with it off: the mock counts a queue there
 # Logs never carry the site token, the gateway secret or a file's text. Run: bash tests/test_accept_lane.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -361,7 +364,7 @@ mkdir -p "$fx/state"; rm -f "$fx/state/"*
 claim "1301:proofs/b-1.lean:theorem b straggler"; cp "$MOCK_SITE/claim.json" "$fx/claim13.json"
 echo 30 > "$MOCK_LF/delay"
 again13() { rm -f "$MOCK_SITE/reports.log" "$MOCK_SITE/claimid" "$MOCK_LF/posts.log"; cp "$fx/claim13.json" "$MOCK_SITE/claim.json"
-  lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_WAIT_MAX=2 ACCEPT_LANE_MAX_CHECKS=3; }
+  lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_WAIT_MAX=2 ACCEPT_LANE_MAX_CHECKS=3 ACCEPT_LANE_IDLE_ONLY=0; }   # (the mock still counts the earlier delayed job as queued: case 22)
 again13; a1=$(jq -r .retryAt <<< "$(reports 1301)")
 again13; a2=$(jq -r .retryAt <<< "$(reports 1301)")
 at_most "$a1" 700 && ! at_most "$a2" 1100 && at_most "$a2" 1300 || fail "13: retryAt not doubled: $a1 then $a2"
@@ -419,10 +422,11 @@ grep -q "could not sync main" "$fx/out" || fail "16: the sync fault not logged"
 # Q8: ids looked up as sent, never parsed; the order key from receipt time and place in the claim, not from seq
 [[ $(jq -c '[.files[] | .order % 1000]' "$MOCK_LF/posts.log") == "[0,1]" ]] || fail "16: order $(jq -c '[.files[].order]' "$MOCK_LF/posts.log")"
 # Q6: /v1/health down (unsigned liveness) changes nothing; the claim is sized by the signed capacity's top-level room (3)
+# (room 3 is queued_all 117 in the mock: idle-only off here, case 22 has it on)
 reset
 touch "$MOCK_LF/health_down"; echo 3 > "$MOCK_LF/room"
 claim "1611:proofs/h-1.lean:theorem h" "1612:proofs/h-2.lean:theorem h" "1613:proofs/h-3.lean:theorem h" "1614:proofs/h-4.lean:theorem h" "1615:proofs/h-5.lean:theorem h"
-lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
+lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_IDLE_ONLY=0; st=$?
 [[ $st == 0 && $(jq -r 'select(.action == "claim") | .n' "$MOCK_SITE/lane.log") == 3 ]] || fail "16: claim size $(jq -r 'select(.action == "claim") | .n' "$MOCK_SITE/lane.log") ($st)"
 grep -q "hz1 health: HTTP 503" "$fx/out" || fail "16: health not logged"
 (( FAILS == f0 )) && ok "16 oma_commit from main_state; a sync fault is a plain retry, not counted; claim = min(200, capacity's room), health logged only; key lts-hzlane-1, unlogged; seq never parsed"
@@ -580,6 +584,34 @@ grep -q "config: ACCEPT_LANE_NEW_PATHS" "$fx/out" || fail "21e: not named"
 ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "21e: claimed with a refused config"
 no_secrets 21
 (( FAILS == f0 )) && ok "21 ACCEPT_LANE_NEW_PATHS: off by default; 1 asks newPaths on every claim; an older site's missing echo logged; other values refused"
+
+# --- 22 ACCEPT_LANE_IDLE_ONLY: hz1's own queue first; the lane takes idle slots only ---------------------------------
+# (the mock's capacity: queued_all = limit (120) - room, free_slots 10)
+f0=$FAILS
+idle_claim() { jq -c 'select(.action == "claim") | {n, newPaths}' "$MOCK_SITE/requests.log" 2> /dev/null; }
+reset; echo 3 > "$MOCK_LF/room"; claim "2201:proofs/io-1.lean:theorem io"
+lane; st=$?
+[[ $st == 0 ]] || fail "22a: exit $st: $(tail -3 "$fx/out")"
+[[ -z $(idle_claim) ]] || fail "22a: claimed with a queue: $(idle_claim)"
+grep -q "hz1 has a queue, skipping claim (queued 117, free slots 10)" "$fx/out" || fail "22a: the skip not logged: $(tail -3 "$fx/out")"
+[[ ! -e $MOCK_LF/posts.log ]] || fail "22a: a batch sent with a queue"
+reset; echo 3 > "$MOCK_LF/room"; claim "2202:proofs/io-2.lean:theorem io"
+lane ACCEPT_LANE_IDLE_ONLY=0; st=$?
+[[ $st == 0 && $(idle_claim) == '{"n":3,"newPaths":null}' ]] || fail "22b: ACCEPT_LANE_IDLE_ONLY=0: $(idle_claim) ($st)"
+reset; echo shadow > "$MOCK_SITE/accept_mode"; claim "2203:proofs/io-3.lean:theorem io"
+lane ACCEPT_LANE_SHADOW_FILES=20; st=$?
+[[ $st == 0 && $(idle_claim) == '{"n":10,"newPaths":null}' ]] || fail "22c: shadow not capped at free_slots: $(idle_claim) ($st)"
+reset; echo shadow > "$MOCK_SITE/accept_mode"; claim "2204:proofs/io-4.lean:theorem io"
+lane ACCEPT_LANE_SHADOW_FILES=20 ACCEPT_LANE_NEW_PATHS=1; st=$?
+[[ $st == 0 && $(idle_claim) == '{"n":10,"newPaths":true}' ]] || fail "22d: with newPaths: $(idle_claim) ($st)"
+reset; echo 3 > "$MOCK_LF/room"; claim "2205:proofs/io-5.lean:theorem io"
+lane ACCEPT_LANE_NEW_PATHS=1; st=$?
+[[ $st == 0 && -z $(idle_claim) ]] || fail "22e: newPaths with a queue: $(idle_claim) ($st)"
+reset; claim "2206:proofs/io-6.lean:theorem io"
+lane; st=$?
+[[ $st == 0 && $(idle_claim) == '{"n":120,"newPaths":null}' ]] || fail "22f: live sized by room, not by free slots: $(idle_claim) ($st)"
+no_secrets 22
+(( FAILS == f0 )) && ok "22 ACCEPT_LANE_IDLE_ONLY: a queue on hz1 -> no claim (logged); shadow capped at free_slots (newPaths kept); live sized by room; 0: as before"
 
 if (( FAILS )); then echo "accept lane: $FAILS FAILED"; exit 1; fi
 echo "accept lane: all cases passed"
