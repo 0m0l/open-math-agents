@@ -146,6 +146,8 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER
 export REPO=o/r OMA_SITE="http://127.0.0.1:$PORT" SITE_OIDC=test-oidc NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 export BATCH_LIST_GAP=0 BATCH_LIST_RETRY_SLEEP=0 SITE_LIST_RETRY_SECONDS=0
 export LEANFAST_URL="http://127.0.0.1:$LPORT" LEANFAST_KEY_ID=test-key LEANFAST_SECRET=$MOCK_LF_SECRET SITE_REMOTE_WAVES=1
+# These loopback tests use short synthetic deadlines to exercise dispatch after a claim.
+export SITE_CLAIM_REMOTE_MIN=0
 up=0
 for _ in $(seq 1 50); do
   kill -0 "$MOCK" 2>/dev/null && kill -0 "$MOCKLF" 2>/dev/null || break   # (a mock that could not bind its port: gone)
@@ -1763,6 +1765,10 @@ printf '%s\n' "883 proofs/s2.lean alice p-s2" "884 statements/e8.lean erin fine-
 SITE_DEADLINE=$(( $(date +%s) + 150 )) SITE_CHECK_MAX=20 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 BATCH_WAVE_SECONDS=2 \
   SITE_REMOTE_ACCEPT=land run || fail "real lapse: $(tail -5 "$fx/err")"
 grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" && [[ $(local_checks) == 0 && $(site_commits) == 0 ]] ||
+  fail "real lapse: local $(local_checks), $(site_commits) commits: $(grep -E 'wave|lapse' "$fx/err" | tail -3)"
+
+fi
+
 # 88c. (renew-retry review, P1) A wave on a runner with no land_until (no time kept for checks here: no deadline):
 # its renewal is never held past its 3 tries by the lease's retries (QA_UNTIL is for the landing after the checks
 # only), so a site 503 does not stop the remote loop's polls, sends and waves for up to an hour.
@@ -1776,9 +1782,6 @@ grep -q "wave" "$fx/err" || fail "88c: no wave ran: $(tail -5 "$fx/err")"
 (( $(grep -c . "$MOCK_SITE/renew503.log" 2>/dev/null || echo 0) >= 3 )) || fail "88c: the wave's renewal never answered 503"
 ! grep -qE "\(renew\): try [4-9] failed" "$fx/err" || fail "88c: a renewal in a wave was held past its 3 tries: $(grep -E 'renew' "$fx/err" | tail -3)"
 (( t1 - t0 < 120 )) || fail "88c: the run took $(( t1 - t0 ))s"
-
-fi
-  fail "real lapse: local $(local_checks), $(site_commits) commits: $(grep -E 'wave|lapse' "$fx/err" | tail -3)"
 
 fi
 # 89. (Guillaume, 8 Dec, the rented runner's first run: its three accepts were shorter proofs, all sent back for a hosted
