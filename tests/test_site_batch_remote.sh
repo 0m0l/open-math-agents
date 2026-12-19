@@ -1751,6 +1751,21 @@ grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$f
   fail "real lapse: local $(local_checks), $(site_commits) commits: $(grep -E 'wave|lapse' "$fx/err" | tail -3)"
 
 fi
+# 88c. (renew-retry review, P1) A wave on a runner with no land_until (no time kept for checks here: no deadline):
+# its renewal is never held past its 3 tries by the lease's retries (QA_UNTIL is for the landing after the checks
+# only), so a site 503 does not stop the remote loop's polls, sends and waves for up to an hour.
+if want 88c; then
+setup
+printf '%s\n' "885 statements/e7.lean erin fine-e7" | claim; echo 6 > "$MOCK_SITE/renew503n"
+t0=$(date +%s)
+SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 BATCH_WAVE_SECONDS=2 SITE_REMOTE_ACCEPT=land run || fail "88c: $(tail -5 "$fx/err")"
+t1=$(date +%s)
+grep -q "wave" "$fx/err" || fail "88c: no wave ran: $(tail -5 "$fx/err")"
+(( $(grep -c . "$MOCK_SITE/renew503.log" 2>/dev/null || echo 0) >= 3 )) || fail "88c: the wave's renewal never answered 503"
+! grep -qE "\(renew\): try [4-9] failed" "$fx/err" || fail "88c: a renewal in a wave was held past its 3 tries: $(grep -E 'renew' "$fx/err" | tail -3)"
+(( t1 - t0 < 120 )) || fail "88c: the run took $(( t1 - t0 ))s"
+
+fi
 # 89. (Guillaume, 8 Dec, the rented runner's first run: its three accepts were shorter proofs, all sent back for a hosted
 # runner) A proof replacing one on main that the server accepted with the shortest-proof rule applied (replaces_main,
 # "shortest" among its checks) against main's very file lands from the server, never checked here, credited as a
