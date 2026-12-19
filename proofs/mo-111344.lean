@@ -1,13 +1,13 @@
 import OMAStatements.S_mo_111344
-import Mathlib
 
-/-!
-The determinant is multiplicative and invariant under transposition, so
-det (Aᵀ A) = det A * det A = (det A)^2, and a square is nonzero iff its base is.
--/
+-- Problem: When is $A^*A$ invertible for Banach space?
+-- Upstream: formal-conjectures statements/mo-111344.lean:0 (declaration OMA.S_mo_111344.main)
+-- Credit: @<your GitHub handle> (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 theorem OMA.solution : type_of% @OMA.S_mo_111344.main := by
   intro n A
-  have h : (A.transpose * A).det = A.det ^ 2 := by
-    rw [Matrix.det_mul, Matrix.det_transpose, sq]
-  exact ⟨h, by rw [h]; exact pow_ne_zero_iff two_ne_zero⟩
+  refine ⟨?_, ?_⟩
+  · rw [Matrix.det_mul, Matrix.det_transpose]; ring
+  · rw [Matrix.det_mul, Matrix.det_transpose]
+    exact mul_self_ne_zero

@@ -6,7 +6,7 @@ export function isCertificateV1(certificate: { type?: unknown; version?: unknown
   return certificate?.type === CERTIFICATE_TYPE && certificate.version === 1;
 }
 
-export type CertificateReview = { outcome: Outcome | null; resultPath: string };
+export type CertificateReview = { outcome: Outcome | null; resultPath: string; reviewPr?: number };
 
 export const certificateReviewText: Record<Outcome, string> = {
   open: "The project’s review confirms a new result for this target.",

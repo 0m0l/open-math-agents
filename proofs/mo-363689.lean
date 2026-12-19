@@ -1,46 +1,32 @@
 import OMAStatements.S_mo_363689
 import Mathlib
 
--- Problem: The action of a subgroup of the torsion group of elliptic curves on integral points?
--- Upstream: formal-conjectures statements/mo-363689.lean:0 (declaration OMA.S_mo_363689.main)
--- Credit: @shingokmg (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+namespace OMA.P_mo_363689
+open WeierstrassCurve WeierstrassCurve.Affine OMA.S_mo_363689
 
+theorem ns (x y : ℚ) (h : y ^ 2 + x * y = x ^ 3 - x ^ 2 + 8 * x - 6)
+    (h2 : y - (3 * x ^ 2 - 2 * x + 8) ≠ 0 ∨ 2 * y + x ≠ 0) : W.toAffine.Nonsingular x y := by
+  rw [Affine.nonsingular_iff', Affine.equation_iff']
+  refine ⟨?_, ?_⟩
+  · simp only [W]; linear_combination h
+  · simp only [W]
+    rcases h2 with h2 | h2
+    · left; contrapose! h2; linear_combination h2
+    · right; contrapose! h2; linear_combination h2
+
+end OMA.P_mo_363689
+
+open WeierstrassCurve WeierstrassCurve.Affine OMA.S_mo_363689 OMA.P_mo_363689 in
 theorem OMA.solution : type_of% @OMA.S_mo_363689.main := by
-  have ht : OMA.S_mo_363689.W.toAffine.Nonsingular (3 / 4 : ℚ) (-3 / 8) := by
-    rw [WeierstrassCurve.Affine.nonsingular_iff', WeierstrassCurve.Affine.equation_iff]
-    norm_num [OMA.S_mo_363689.W]
-  have h1 : OMA.S_mo_363689.W.toAffine.Nonsingular (1 : ℚ) (1) := by
-    rw [WeierstrassCurve.Affine.nonsingular_iff', WeierstrassCurve.Affine.equation_iff]
-    norm_num [OMA.S_mo_363689.W]
-  have h2 : OMA.S_mo_363689.W.toAffine.Nonsingular (1 : ℚ) (-2) := by
-    rw [WeierstrassCurve.Affine.nonsingular_iff', WeierstrassCurve.Affine.equation_iff]
-    norm_num [OMA.S_mo_363689.W]
-  have h3 : OMA.S_mo_363689.W.toAffine.Nonsingular (35 : ℚ) (188) := by
-    rw [WeierstrassCurve.Affine.nonsingular_iff', WeierstrassCurve.Affine.equation_iff]
-    norm_num [OMA.S_mo_363689.W]
-  have h4 : OMA.S_mo_363689.W.toAffine.Nonsingular (35 : ℚ) (-223) := by
-    rw [WeierstrassCurve.Affine.nonsingular_iff', WeierstrassCurve.Affine.equation_iff]
-    norm_num [OMA.S_mo_363689.W]
-  refine ⟨?_, ht, h1, h2, h3, h4, ?_, ?_, ?_, ?_, ?_⟩
-  · norm_num [WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆,
-      WeierstrassCurve.b₈, OMA.S_mo_363689.W]
-  · exact WeierstrassCurve.Affine.Point.add_self_of_Y_eq
-      (by norm_num [WeierstrassCurve.Affine.negY, OMA.S_mo_363689.W])
-  · rw [WeierstrassCurve.Affine.Point.add_of_X_ne (by norm_num), WeierstrassCurve.Affine.Point.some.injEq]
-    rw [WeierstrassCurve.Affine.slope_of_X_ne (by norm_num)]
-    norm_num [WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.negAddY,
-      WeierstrassCurve.Affine.negY, OMA.S_mo_363689.W]
-  · rw [WeierstrassCurve.Affine.Point.add_of_X_ne (by norm_num), WeierstrassCurve.Affine.Point.some.injEq]
-    rw [WeierstrassCurve.Affine.slope_of_X_ne (by norm_num)]
-    norm_num [WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.negAddY,
-      WeierstrassCurve.Affine.negY, OMA.S_mo_363689.W]
-  · rw [WeierstrassCurve.Affine.Point.add_of_X_ne (by norm_num), WeierstrassCurve.Affine.Point.some.injEq]
-    rw [WeierstrassCurve.Affine.slope_of_X_ne (by norm_num)]
-    norm_num [WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.negAddY,
-      WeierstrassCurve.Affine.negY, OMA.S_mo_363689.W]
-  · rw [WeierstrassCurve.Affine.Point.add_of_X_ne (by norm_num), WeierstrassCurve.Affine.Point.some.injEq]
-    rw [WeierstrassCurve.Affine.slope_of_X_ne (by norm_num)]
-    norm_num [WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.negAddY,
-      WeierstrassCurve.Affine.negY, OMA.S_mo_363689.W]
-
+  refine ⟨?_, ns _ _ (by norm_num) (by norm_num), ns _ _ (by norm_num) (by norm_num),
+    ns _ _ (by norm_num) (by norm_num), ns _ _ (by norm_num) (by norm_num),
+    ns _ _ (by norm_num) (by norm_num), ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [W, WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄,
+      WeierstrassCurve.b₆, WeierstrassCurve.b₈]; norm_num
+  · exact Affine.Point.add_self_of_Y_eq (by simp only [Affine.negY, W]; norm_num)
+  all_goals
+    rw [Affine.Point.add_some (by simp only [Affine.negY, W]; norm_num)]
+    simp only [Affine.Point.some.injEq]
+    rw [Affine.slope_of_X_ne (by norm_num)]
+    simp only [Affine.addX, Affine.addY, Affine.negAddY, Affine.negY, W]
+    norm_num

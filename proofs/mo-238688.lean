@@ -1,505 +1,413 @@
 import OMAStatements.S_mo_238688
+import Mathlib
 
-namespace OMA.P_mo_238688
+-- Credit: @Oceanswave
 
-open scoped RealInnerProductSpace Topology
+/-!
+# Proof of `mo-238688`: Tubular neighborhood and Hessian of squared distance to a `C³` Jordan curve
 
-private abbrev E3 := EuclideanSpace ℝ (Fin 3)
+Let `γ : ℝ → EuclideanSpace ℝ (Fin 3)` be a `C³`, `T`-periodic (`T > 0`) curve, injective on
+`[0, T)`, with everywhere nonvanishing derivative `deriv γ t ≠ 0`.
 
-private lemma periodic_reduce {γ : ℝ → E3} {T : ℝ} (hT : 0 < T)
-    (hper : Function.Periodic γ T) (t : ℝ) :
-    ∃ k : ℤ, t - (k : ℝ) * T ∈ Set.Ico 0 T ∧ γ (t - (k : ℝ) * T) = γ t := by
-  refine ⟨⌊t / T⌋, ⟨?_, ?_⟩, hper.sub_int_mul_eq ⌊t / T⌋⟩
-  · have h1 : (⌊t / T⌋ : ℝ) ≤ t / T := Int.floor_le (t / T)
-    have h2 : (⌊t / T⌋ : ℝ) * T ≤ t := (le_div_iff₀ hT).mp h1
+Consider the `C²` orthogonality function `F (x, t) = ⟪x - γ t, deriv γ t⟫`. At every
+`(γ t₀, t₀)`, we have `F (γ t₀, t₀) = 0` and `∂F/∂t (γ t₀, t₀) = -‖deriv γ t₀‖ ^ 2 ≠ 0`,
+so the partial derivative `fderiv ℝ F (γ t₀, t₀) ∘L ContinuousLinearMap.inr ℝ E ℝ` is
+invertible. By the implicit function theorem (`ContDiffAt.implicitFunction`), there exists a
+local `C²` parameter map `τ₀ : E → ℝ` near `γ t₀` such that on `ball (γ t₀) r₀ × ball t₀ δ₀`,
+`F (x, t) = 0 ↔ t = τ₀ x`.
+
+Because `γ` is periodic and injective on `[0, T)`, compactness of `[t₀ - T/2, t₀ + T/2] \ ball t₀ δ₀`
+yields `ρ₀ > 0` such that `dist (γ s) (γ t₀) < ρ₀` forces `γ s = γ t` for some `t ∈ ball t₀ δ₀`.
+Setting `ε₀ = min r₀ (ρ₀ / 2) > 0`, every closest point `y ∈ range γ` to `x ∈ ball (γ t₀) ε₀`
+satisfies `dist y (γ t₀) < ρ₀` and hence arises from a parameter `t ∈ ball t₀ δ₀` minimizing
+`u ↦ ‖x - γ u‖ ^ 2`, so `F (x, t) = 0` and therefore `t = τ₀ x` and `y = γ (τ₀ x)`.
+Taking `U = ⋃ t₀, ball (γ t₀) (ε t₀)` and defining `π x` as the unique closest point in
+`range γ`, `π` agrees locally with `γ ∘ τ₀`, hence is `C²` on `U`, and `y ↦ infDist y (range γ) ^ 2`
+agrees on `U` with `y ↦ ‖y - π y‖ ^ 2`. Differentiating `y ↦ ‖y - π y‖ ^ 2` twice using
+`HasFDerivAt.norm_sq`, `HasFDerivAt.clm_apply`, and `fderiv_inner_apply` yields the exact
+Hessian identity.
+-/
+
+open scoped Topology RealInnerProductSpace
+
+private lemma periodic_add_int_mul {α : Type*} {γ : ℝ → α} {T : ℝ}
+    (hper : Function.Periodic γ T) (k : ℤ) (x : ℝ) :
+    γ (x + (k : ℝ) * T) = γ x := by
+  have hnat : ∀ (n : ℕ) (y : ℝ), γ (y + (n : ℝ) * T) = γ y := by
+    intro n
+    induction n with
+    | zero =>
+      intro y
+      rw [Nat.cast_zero, zero_mul, add_zero]
+    | succ n ih =>
+      intro y
+      rw [Nat.cast_succ, add_mul, one_mul, ← add_assoc, hper, ih]
+  have hsub : ∀ y : ℝ, γ (y - T) = γ y := fun y => by
+    have h := hper (y - T)
+    rw [sub_add_cancel] at h
+    exact h.symm
+  cases k with
+  | ofNat n =>
+    rw [Int.ofNat_eq_natCast, Int.cast_natCast]
+    exact hnat n x
+  | negSucc n =>
+    have hneg : ∀ (m : ℕ) (y : ℝ), γ (y - (m : ℝ) * T) = γ y := by
+      intro m
+      induction m with
+      | zero =>
+        intro y
+        rw [Nat.cast_zero, zero_mul, sub_zero]
+      | succ m ih =>
+        intro y
+        rw [Nat.cast_succ, add_mul, one_mul, ← sub_sub, hsub, ih]
+    have hcast : x + (Int.negSucc n : ℝ) * T = x - ((n + 1 : ℕ) : ℝ) * T := by
+      rw [Int.cast_negSucc]
+      push_cast
+      ring
+    rw [hcast]
+    exact hneg (n + 1) x
+
+private lemma shift_into_Ico {T : ℝ} (hT : 0 < T) (a s : ℝ) :
+    ∃ k : ℤ, s - (k : ℝ) * T ∈ Set.Ico a (a + T) := by
+  let k : ℤ := ⌊(s - a) / T⌋
+  refine ⟨k, ?_, ?_⟩
+  · have hle : (k : ℝ) ≤ (s - a) / T := Int.floor_le ((s - a) / T)
+    have hmul := mul_le_mul_of_nonneg_right hle hT.le
+    rw [div_mul_cancel₀ _ hT.ne'] at hmul
     linarith
-  · have h1 : t / T < (⌊t / T⌋ : ℝ) + 1 := Int.lt_floor_add_one (t / T)
-    have h2 : t < ((⌊t / T⌋ : ℝ) + 1) * T := (div_lt_iff₀ hT).mp h1
+  · have hlt : (s - a) / T < (k : ℝ) + 1 := Int.lt_floor_add_one ((s - a) / T)
+    have hmul := mul_lt_mul_of_pos_right hlt hT
+    rw [div_mul_cancel₀ _ hT.ne'] at hmul
     linarith
 
-private lemma range_eq_image_Icc {γ : ℝ → E3} {T : ℝ} (hT : 0 < T)
-    (hper : Function.Periodic γ T) :
-    Set.range γ = γ '' Set.Icc 0 T := by
-  ext y
-  constructor
-  · rintro ⟨t, rfl⟩
-    obtain ⟨k, hk_mem, hk_eq⟩ := periodic_reduce hT hper t
-    exact ⟨t - (k : ℝ) * T, ⟨hk_mem.1, le_of_lt hk_mem.2⟩, hk_eq⟩
-  · rintro ⟨t, _, rfl⟩
-    exact ⟨t, rfl⟩
-
-private lemma fermat_closest {γ : ℝ → E3} (hγ : ContDiff ℝ 3 γ) {x : E3} {t : ℝ}
-    (hmin : dist x (γ t) = Metric.infDist x (Set.range γ)) :
-    inner ℝ (x - γ t) (deriv γ t) = 0 := by
-  let h : ℝ → ℝ := fun u => inner ℝ (x - γ u) (x - γ u)
-  have hloc : IsLocalMin h t := by
-    refine Filter.Eventually.of_forall fun u => ?_
-    change inner ℝ (x - γ t) (x - γ t) ≤ inner ℝ (x - γ u) (x - γ u)
-    rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, ← dist_eq_norm, ← dist_eq_norm]
-    have hle : dist x (γ t) ≤ dist x (γ u) := by
-      rw [hmin]
-      exact Metric.infDist_le_dist_of_mem (Set.mem_range_self u)
-    exact pow_le_pow_left₀ dist_nonneg hle 2
-  have hγ_diff : HasDerivAt γ (deriv γ t) t :=
-    (hγ.differentiable (by decide) t).hasDerivAt
-  have hsub : HasDerivAt (fun u => x - γ u) (-deriv γ t) t := by
-    simpa only [zero_sub] using (hasDerivAt_const t x).fun_sub hγ_diff
-  have hh : HasDerivAt h
-      (inner ℝ (x - γ t) (-deriv γ t) + inner ℝ (-deriv γ t) (x - γ t)) t :=
-    hsub.inner ℝ hsub
-  have hzero := hloc.hasDerivAt_eq_zero hh
-  rw [inner_neg_right, inner_neg_left, real_inner_comm (x - γ t) (deriv γ t)] at hzero
+private lemma periodic_inj_eq_imp_sub_int_mul {α : Type*} {γ : ℝ → α} {T : ℝ} (hT : 0 < T)
+    (hper : Function.Periodic γ T) (hinj : Set.InjOn γ (Set.Ico 0 T)) {s t : ℝ}
+    (hst : γ s = γ t) : ∃ k : ℤ, s - t = (k : ℝ) * T := by
+  obtain ⟨k₁, hk₁⟩ := shift_into_Ico hT 0 s
+  obtain ⟨k₂, hk₂⟩ := shift_into_Ico hT 0 t
+  rw [zero_add] at hk₁ hk₂
+  have hs' : γ (s - (k₁ : ℝ) * T) = γ s := by
+    have h := periodic_add_int_mul hper (-k₁) s
+    rw [Int.cast_neg, neg_mul, ← sub_eq_add_neg] at h
+    exact h
+  have ht' : γ (t - (k₂ : ℝ) * T) = γ t := by
+    have h := periodic_add_int_mul hper (-k₂) t
+    rw [Int.cast_neg, neg_mul, ← sub_eq_add_neg] at h
+    exact h
+  have heq : s - (k₁ : ℝ) * T = t - (k₂ : ℝ) * T :=
+    hinj hk₁ hk₂ (hs'.trans (hst.trans ht'.symm))
+  refine ⟨k₁ - k₂, ?_⟩
+  rw [Int.cast_sub]
   linarith
 
-private lemma exists_local_proj {γ : ℝ → E3} (hγ : ContDiff ℝ 3 γ)
-    (hreg : ∀ t : ℝ, deriv γ t ≠ 0) (t₀ : ℝ) :
-    ∃ (r η : ℝ) (τ : E3 → ℝ),
-      0 < r ∧ 0 < η ∧
-      ContDiffOn ℝ 2 τ (Metric.ball (γ t₀) r) ∧
-      (∀ x ∈ Metric.ball (γ t₀) r, ∀ t ∈ Metric.ball t₀ η,
-        inner ℝ (x - γ t) (deriv γ t) = 0 → t = τ x) ∧
-      (∀ t ∈ Metric.ball t₀ η, dist (γ t) (γ t₀) < r / 2) := by
-  have hγ2 : ContDiff ℝ 2 γ := hγ.of_le (by decide)
-  have hγ' : ContDiff ℝ 2 (deriv γ) := hγ.deriv'
-  let G : E3 × ℝ → ℝ := fun p => inner ℝ (p.1 - γ p.2) (deriv γ p.2)
-  let Φ : E3 × ℝ → E3 × ℝ := fun p => (p.1, G p)
-  have hG : ContDiff ℝ 2 G :=
-    (contDiff_fst.sub (hγ2.comp contDiff_snd)).inner ℝ (hγ'.comp contDiff_snd)
-  have hΦ : ContDiff ℝ 2 Φ := contDiff_fst.prodMk hG
-  let u₀ : E3 := deriv γ t₀
-  have hu₀ : u₀ ≠ 0 := hreg t₀
-  let c₀ : ℝ := ‖u₀‖ ^ 2
-  have hc₀ : c₀ ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hu₀)
-  let fwd2 : (E3 × ℝ) →L[ℝ] ℝ :=
-    (innerSL ℝ u₀).comp (ContinuousLinearMap.fst ℝ E3 ℝ) -
-      c₀ • (ContinuousLinearMap.snd ℝ E3 ℝ)
-  let fwd : (E3 × ℝ) →L[ℝ] (E3 × ℝ) :=
-    (ContinuousLinearMap.fst ℝ E3 ℝ).prod fwd2
-  let inv2 : (E3 × ℝ) →L[ℝ] ℝ :=
-    c₀⁻¹ • ((innerSL ℝ u₀).comp (ContinuousLinearMap.fst ℝ E3 ℝ) -
-      ContinuousLinearMap.snd ℝ E3 ℝ)
-  let inv : (E3 × ℝ) →L[ℝ] (E3 × ℝ) :=
-    (ContinuousLinearMap.fst ℝ E3 ℝ).prod inv2
-  have hleft : Function.LeftInverse inv fwd := by
-    rintro ⟨v, s⟩
-    ext
-    · rfl
-    · change c₀⁻¹ * (inner ℝ u₀ v - (inner ℝ u₀ v - c₀ * s)) = s
-      field_simp [hc₀]
-      ring
-  have hright : Function.RightInverse inv fwd := by
-    rintro ⟨v, y⟩
-    ext
-    · rfl
-    · change inner ℝ u₀ v - c₀ * (c₀⁻¹ * (inner ℝ u₀ v - y)) = y
-      field_simp [hc₀]
-      ring
-  let e : (E3 × ℝ) ≃L[ℝ] (E3 × ℝ) :=
-    ContinuousLinearEquiv.equivOfInverse fwd inv hleft hright
-  have hΦ' : HasFDerivAt Φ (e : (E3 × ℝ) →L[ℝ] (E3 × ℝ)) (γ t₀, t₀) := by
-    have hγ_fderiv : HasFDerivAt (fun p : E3 × ℝ => γ p.2)
-        ((ContinuousLinearMap.snd ℝ E3 ℝ).smulRight u₀) (γ t₀, t₀) := by
-      have h1 := ((hγ.differentiable (by decide) t₀).hasDerivAt.hasFDerivAt).comp
-        (γ t₀, t₀) (ContinuousLinearMap.snd ℝ E3 ℝ).hasFDerivAt
-      have h2 : (ContinuousLinearMap.toSpanSingleton ℝ u₀).comp
-          (ContinuousLinearMap.snd ℝ E3 ℝ) =
-          (ContinuousLinearMap.snd ℝ E3 ℝ).smulRight u₀ := by
-        apply ContinuousLinearMap.ext
-        rintro ⟨v, s⟩
-        simp
-      rwa [h2] at h1
-    have hsub : HasFDerivAt (fun p : E3 × ℝ => p.1 - γ p.2)
-        (ContinuousLinearMap.fst ℝ E3 ℝ -
-          (ContinuousLinearMap.snd ℝ E3 ℝ).smulRight u₀) (γ t₀, t₀) :=
-      hasFDerivAt_fst.sub hγ_fderiv
-    have hγ'_fderiv : HasFDerivAt (fun p : E3 × ℝ => deriv γ p.2)
-        ((ContinuousLinearMap.snd ℝ E3 ℝ).smulRight (deriv (deriv γ) t₀)) (γ t₀, t₀) := by
-      have h1 := ((hγ'.differentiable (by decide) t₀).hasDerivAt.hasFDerivAt).comp
-        (γ t₀, t₀) (ContinuousLinearMap.snd ℝ E3 ℝ).hasFDerivAt
-      have h2 : (ContinuousLinearMap.toSpanSingleton ℝ (deriv (deriv γ) t₀)).comp
-          (ContinuousLinearMap.snd ℝ E3 ℝ) =
-          (ContinuousLinearMap.snd ℝ E3 ℝ).smulRight (deriv (deriv γ) t₀) := by
-        apply ContinuousLinearMap.ext
-        rintro ⟨v, s⟩
-        simp
-      rwa [h2] at h1
-    have hG' : HasFDerivAt G fwd2 (γ t₀, t₀) := by
-      have h1 := hsub.inner ℝ hγ'_fderiv
-      have h2 :
-          (fderivInnerCLM ℝ ((γ t₀, t₀).1 - γ (γ t₀, t₀).2, deriv γ (γ t₀, t₀).2)).comp
-            ((ContinuousLinearMap.fst ℝ E3 ℝ -
-              (ContinuousLinearMap.snd ℝ E3 ℝ).smulRight u₀).prod
-              ((ContinuousLinearMap.snd ℝ E3 ℝ).smulRight (deriv (deriv γ) t₀))) = fwd2 := by
-        apply ContinuousLinearMap.ext
-        rintro ⟨v, s⟩
-        simp only [fwd2, ContinuousLinearMap.comp_apply, FunLike.coe_sub,
-          FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, ContinuousLinearMap.coe_fst',
-          ContinuousLinearMap.coe_snd', innerSL_apply_apply, smul_eq_mul, fderivInnerCLM_apply,
-          ContinuousLinearMap.prod_apply, ContinuousLinearMap.smulRight_apply, sub_self,
-          inner_zero_left, zero_add]
-        rw [inner_sub_left, real_inner_smul_left, real_inner_comm u₀ v, real_inner_self_eq_norm_sq]
-        simp only [c₀, u₀]
-        ring
-      rwa [h2] at h1
-    exact hasFDerivAt_fst.prodMk hG'
-  have hΦ_at : ContDiffAt ℝ 2 Φ (γ t₀, t₀) := hΦ.contDiffAt
-  have hΦ_val : Φ (γ t₀, t₀) = (γ t₀, 0) := by
-    simp [Φ, G]
-  let Ψ : E3 × ℝ → E3 × ℝ := hΦ_at.localInverse hΦ' (by decide)
-  have hΨ_smooth : ContDiffAt ℝ 2 Ψ (γ t₀, 0) := by
-    simpa only [hΦ_val] using hΦ_at.to_localInverse hΦ' (by decide)
-  let τ : E3 → ℝ := fun x => (Ψ (x, 0)).2
-  have hτ_smooth : ContDiffAt ℝ 2 τ (γ t₀) :=
-    contDiffAt_snd.comp (γ t₀) (hΨ_smooth.comp (γ t₀) (contDiffAt_id.prodMk contDiffAt_const))
-  obtain ⟨u, hu_nhds, hu_smooth⟩ : ∃ u ∈ 𝓝 (γ t₀), ContDiffOn ℝ 2 τ u :=
-    hτ_smooth.contDiffOn (m := 2) le_rfl (by simp)
-  obtain ⟨r₁, hr₁, hr₁_sub⟩ := Metric.mem_nhds_iff.mp hu_nhds
-  have hleft_ev : ∀ᶠ p in 𝓝 (γ t₀, t₀), Ψ (Φ p) = p :=
-    (hΦ_at.hasStrictFDerivAt' hΦ' (by decide)).eventually_left_inverse
-  obtain ⟨δ₁, hδ₁, hδ₁_inv⟩ := Metric.eventually_nhds_iff.mp hleft_ev
-  let r : ℝ := min r₁ δ₁
-  have hr : 0 < r := lt_min hr₁ hδ₁
-  obtain ⟨η₁, hη₁, hη₁_cont⟩ :=
-    Metric.continuousAt_iff.mp hγ.continuous.continuousAt (r / 2) (half_pos hr)
-  let η : ℝ := min η₁ δ₁
-  have hη : 0 < η := lt_min hη₁ hδ₁
-  refine ⟨r, η, τ, hr, hη, ?_, ?_, ?_⟩
-  · exact hu_smooth.mono ((Metric.ball_subset_ball (min_le_left r₁ δ₁)).trans hr₁_sub)
-  · intro x hx t ht hG0
-    have hx_dist : dist x (γ t₀) < δ₁ := lt_of_lt_of_le (Metric.mem_ball.mp hx) (min_le_right _ _)
-    have ht_dist : dist t t₀ < δ₁ := lt_of_lt_of_le (Metric.mem_ball.mp ht) (min_le_right _ _)
-    have hp_dist : dist (x, t) (γ t₀, t₀) < δ₁ := by
-      rw [Prod.dist_eq]
-      exact max_lt hx_dist ht_dist
-    have hinv := hδ₁_inv hp_dist
-    have hΦ_eq : Φ (x, t) = (x, 0) := by
-      simp [Φ, G, hG0]
-    rw [hΦ_eq] at hinv
-    simpa [τ] using congrArg Prod.snd hinv.symm
-  · intro t ht
-    exact hη₁_cont (lt_of_lt_of_le (Metric.mem_ball.mp ht) (min_le_left _ _))
+private lemma real_clm_isInvertible_of_apply_one_ne_zero {L : ℝ →L[ℝ] ℝ} (hc : L 1 ≠ 0) :
+    L.IsInvertible := by
+  let c : ℝ := L 1
+  have hc' : c ≠ 0 := hc
+  let A : ℝ ≃L[ℝ] ℝ :=
+    { toFun := fun t => t * c
+      invFun := fun t => t * c⁻¹
+      left_inv := fun t => by dsimp only; rw [mul_assoc, mul_inv_cancel₀ hc', mul_one]
+      right_inv := fun t => by dsimp only; rw [mul_assoc, inv_mul_cancel₀ hc', mul_one]
+      map_add' := fun a b => add_mul a b c
+      map_smul' := fun a b => by simp only [smul_eq_mul, RingHom.id_apply, mul_assoc]
+      continuous_toFun := continuous_id.mul continuous_const
+      continuous_invFun := continuous_id.mul continuous_const }
+  refine ⟨A, ?_⟩
+  apply ContinuousLinearMap.ext
+  intro t
+  change t * L 1 = L t
+  rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
 
-private lemma chord_arc_sep {γ : ℝ → E3} {T : ℝ} (hT : 0 < T)
-    (hγ_cont : Continuous γ) (hper : Function.Periodic γ T)
-    (hinj : Set.InjOn γ (Set.Ico 0 T)) {η₀ : ℝ} (hη₀ : 0 < η₀) :
-    ∃ ε₀ > 0, ∀ s t : ℝ, dist (γ s) (γ t) < ε₀ →
-      ∃ k : ℤ, |s - (t + (k : ℝ) * T)| < η₀ := by
-  let S3 : Finset ℤ := {-1, 0, 1}
-  let K : Set (ℝ × ℝ) :=
-    (Set.Icc 0 T ×ˢ Set.Icc 0 T) ∩
-      ⋂ k ∈ S3, {p : ℝ × ℝ | η₀ ≤ |p.1 - (p.2 + (k : ℝ) * T)|}
-  have hK_closed : IsClosed (⋂ k ∈ S3, {p : ℝ × ℝ | η₀ ≤ |p.1 - (p.2 + (k : ℝ) * T)|}) := by
-    refine isClosed_biInter fun k _ => ?_
-    exact isClosed_le continuous_const
-      ((continuous_fst.sub (continuous_snd.add continuous_const)).abs)
-  have hK_compact : IsCompact K := (isCompact_Icc.prod isCompact_Icc).inter_right hK_closed
-  have hK_pos : ∀ p ∈ K, 0 < dist (γ p.1) (γ p.2) := by
-    intro p hp
-    rw [dist_pos]
-    intro heq
-    have hs_mem : p.1 ∈ Set.Icc 0 T := hp.1.1
-    have ht_mem : p.2 ∈ Set.Icc 0 T := hp.1.2
-    have hsep : ∀ k ∈ S3, η₀ ≤ |p.1 - (p.2 + (k : ℝ) * T)| := by
-      intro k hk
-      have := Set.mem_iInter₂.mp hp.2 k hk
-      exact this
-    rcases lt_or_eq_of_le hs_mem.2 with hs_lt | hs_eq <;>
-      rcases lt_or_eq_of_le ht_mem.2 with ht_lt | ht_eq
-    · have hst : p.1 = p.2 := hinj ⟨hs_mem.1, hs_lt⟩ ⟨ht_mem.1, ht_lt⟩ heq
-      have h0 := hsep 0 (by simp [S3])
-      simp [hst] at h0
-      linarith
-    · have h0_eq : γ p.1 = γ 0 := by
-        rw [heq, ht_eq]
-        simpa using hper 0
-      have hs0 : p.1 = 0 := hinj ⟨hs_mem.1, hs_lt⟩ ⟨le_rfl, hT⟩ h0_eq
-      have hm1 := hsep (-1) (by simp [S3])
-      simp [hs0, ht_eq] at hm1
-      linarith
-    · have h0_eq : γ 0 = γ p.2 := by
-        rw [← heq, hs_eq]
-        simpa using (hper 0).symm
-      have ht0 : 0 = p.2 := hinj ⟨le_rfl, hT⟩ ⟨ht_mem.1, ht_lt⟩ h0_eq
-      have hp1 := hsep 1 (by simp [S3])
-      simp [hs_eq, ← ht0] at hp1
-      linarith
-    · have h0 := hsep 0 (by simp [S3])
-      simp [hs_eq, ht_eq] at h0
-      linarith
-  have hε_exists : ∃ ε₀ > 0, ∀ p ∈ K, ε₀ ≤ dist (γ p.1) (γ p.2) := by
-    by_cases hne : K.Nonempty
-    · have hcont : ContinuousOn (fun p : ℝ × ℝ => dist (γ p.1) (γ p.2)) K :=
-        ((hγ_cont.comp continuous_fst).dist (hγ_cont.comp continuous_snd)).continuousOn
-      obtain ⟨p₀, hp₀_mem, hp₀_min⟩ := hK_compact.exists_isMinOn hne hcont
-      exact ⟨dist (γ p₀.1) (γ p₀.2), hK_pos p₀ hp₀_mem, fun p hp => hp₀_min hp⟩
-    · refine ⟨1, zero_lt_one, fun p hp => False.elim (hne ⟨p, hp⟩)⟩
-  obtain ⟨ε₀, hε₀, hε₀_le⟩ := hε_exists
-  refine ⟨ε₀, hε₀, fun s t hdist => ?_⟩
-  obtain ⟨ks, hks_mem, hks_eq⟩ := periodic_reduce hT hper s
-  obtain ⟨kt, hkt_mem, hkt_eq⟩ := periodic_reduce hT hper t
-  let s' := s - (ks : ℝ) * T
-  let t' := t - (kt : ℝ) * T
-  have hnotK : (s', t') ∉ K := by
-    intro hmem
-    have hle := hε₀_le (s', t') hmem
-    have hdist' : dist (γ s') (γ t') < ε₀ := by
-      simpa [s', t', hks_eq, hkt_eq] using hdist
-    linarith
-  have hmem_box : (s', t') ∈ Set.Icc 0 T ×ˢ Set.Icc 0 T :=
-    ⟨⟨hks_mem.1, le_of_lt hks_mem.2⟩, ⟨hkt_mem.1, le_of_lt hkt_mem.2⟩⟩
-  have hnot_sep : ¬ ((s', t') ∈ ⋂ k ∈ S3, {p : ℝ × ℝ | η₀ ≤ |p.1 - (p.2 + (k : ℝ) * T)|}) :=
-    fun h => hnotK ⟨hmem_box, h⟩
-  simp only [Set.mem_iInter, Set.mem_ofPred_eq, not_forall, not_le] at hnot_sep
-  obtain ⟨k, _, hk_lt⟩ := hnot_sep
-  refine ⟨k + ks - kt, ?_⟩
-  have heq : s - (t + ((k + ks - kt : ℤ) : ℝ) * T) = s' - (t' + (k : ℝ) * T) := by
-    push_cast
-    simp only [s', t']
-    ring
-  rw [heq]
-  exact hk_lt
-
-private lemma hessian_sq_dist {U : Set E3} (hU : IsOpen U) {π : E3 → E3}
-    (hπ : ContDiffOn ℝ 2 π U) {f : E3 → ℝ} (hf_eq : ∀ y ∈ U, f y = ‖y - π y‖ ^ 2) :
-    ContDiffOn ℝ 2 f U ∧
-    ∀ x ∈ U, ∀ v w : E3,
-      fderiv ℝ (fderiv ℝ f) x v w =
-        -2 * inner ℝ (fderiv ℝ (fderiv ℝ π) x v w) (x - π x)
-          + 2 * inner ℝ (w - fderiv ℝ π x w) (v - fderiv ℝ π x v) := by
-  let g : E3 → E3 := fun y => y - π y
-  let F : E3 → ℝ := fun y => inner ℝ (g y) (g y)
-  have hg : ContDiffOn ℝ 2 g U := contDiffOn_id.sub hπ
-  have hF : ContDiffOn ℝ 2 F U := hg.inner ℝ hg
-  have hf_eq_F : ∀ y ∈ U, f y = F y := by
-    intro y hy
-    rw [hf_eq y hy, ← real_inner_self_eq_norm_sq]
-  have hf_smooth : ContDiffOn ℝ 2 f U := hF.congr hf_eq_F
-  refine ⟨hf_smooth, fun x hx v w => ?_⟩
-  have hU_nhds : U ∈ 𝓝 x := hU.mem_nhds hx
-  have hfF_ev : f =ᶠ[𝓝 x] F := Filter.eventuallyEq_iff_exists_mem.mpr ⟨U, hU_nhds, hf_eq_F⟩
-  have hfderiv_eq : fderiv ℝ (fderiv ℝ f) x = fderiv ℝ (fderiv ℝ F) x :=
-    hfF_ev.fderiv.fderiv_eq
-  rw [hfderiv_eq]
-  have hF_at : ContDiffAt ℝ 2 F x := hF.contDiffAt hU_nhds
-  have hπ_at : ContDiffAt ℝ 2 π x := hπ.contDiffAt hU_nhds
-  have hg_at : ContDiffAt ℝ 2 g x := hg.contDiffAt hU_nhds
-  have hsymm_F : fderiv ℝ (fderiv ℝ F) x v w = fderiv ℝ (fderiv ℝ F) x w v :=
-    hF_at.isSymmSndFDerivAt (by simp) v w
-  have hsymm_π : fderiv ℝ (fderiv ℝ π) x w v = fderiv ℝ (fderiv ℝ π) x v w :=
-    hπ_at.isSymmSndFDerivAt (by simp) w v
-  rw [hsymm_F]
-  have hfderivF_diff : DifferentiableAt ℝ (fderiv ℝ F) x :=
-    (hF_at.fderiv_right (m := 1) (by decide)).differentiableAt one_ne_zero
-  have hfderivg_diff : DifferentiableAt ℝ (fderiv ℝ g) x :=
-    (hg_at.fderiv_right (m := 1) (by decide)).differentiableAt one_ne_zero
-  have hfderivπ_diff : DifferentiableAt ℝ (fderiv ℝ π) x :=
-    (hπ_at.fderiv_right (m := 1) (by decide)).differentiableAt one_ne_zero
-  have hstep1 :
-      fderiv ℝ (fun y => fderiv ℝ F y v) x w = fderiv ℝ (fderiv ℝ F) x w v := by
-    have hcomp : HasFDerivAt (fun y => fderiv ℝ F y v)
-        ((ContinuousLinearMap.apply ℝ ℝ v).comp (fderiv ℝ (fderiv ℝ F) x)) x :=
-      (ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp x hfderivF_diff.hasFDerivAt
-    rw [hcomp.fderiv]
-    rfl
-  rw [← hstep1]
-  let hv : E3 → ℝ := fun y => 2 * inner ℝ (g y) (fderiv ℝ g y v)
-  have hEv_hv : (fun y => fderiv ℝ F y v) =ᶠ[𝓝 x] hv := by
-    filter_upwards [hU_nhds] with y hy
-    have hgy : DifferentiableAt ℝ g y :=
-      (hg.contDiffAt (hU.mem_nhds hy)).differentiableAt two_ne_zero
-    change fderiv ℝ (fun t => inner ℝ (g t) (g t)) y v = 2 * inner ℝ (g y) (fderiv ℝ g y v)
-    rw [fderiv_inner_apply ℝ hgy hgy v, real_inner_comm (fderiv ℝ g y v) (g y)]
-    ring
-  rw [hEv_hv.fderiv_eq]
-  let q : E3 → E3 := fun y => fderiv ℝ g y v
-  have hq_fderiv : HasFDerivAt q
-      ((ContinuousLinearMap.apply ℝ E3 v).comp (fderiv ℝ (fderiv ℝ g) x)) x :=
-    (ContinuousLinearMap.apply ℝ E3 v).hasFDerivAt.comp x hfderivg_diff.hasFDerivAt
-  have hq_diff : DifferentiableAt ℝ q x := hq_fderiv.differentiableAt
-  have hgx_diff : DifferentiableAt ℝ g x := hg_at.differentiableAt two_ne_zero
-  have hh_fderiv :
-      fderiv ℝ hv x w =
-        2 * (inner ℝ (g x) (fderiv ℝ (fderiv ℝ g) x w v) +
-          inner ℝ (fderiv ℝ g x w) (fderiv ℝ g x v)) := by
-    have h1 : fderiv ℝ (fun y => (2 : ℝ) * inner ℝ (g y) (q y)) x w =
-        2 * fderiv ℝ (fun y => inner ℝ (g y) (q y)) x w := by
-      rw [fderiv_const_mul (hgx_diff.inner ℝ hq_diff)]
-      rfl
-    change fderiv ℝ (fun y => (2 : ℝ) * inner ℝ (g y) (q y)) x w = _
-    rw [h1, fderiv_inner_apply ℝ hgx_diff hq_diff w, hq_fderiv.fderiv]
-    rfl
-  rw [hh_fderiv]
-  have hfg_ev : fderiv ℝ g =ᶠ[𝓝 x] (fun y => ContinuousLinearMap.id ℝ E3 - fderiv ℝ π y) := by
-    filter_upwards [hU_nhds] with y hy
-    have hπy : DifferentiableAt ℝ π y :=
-      (hπ.contDiffAt (hU.mem_nhds hy)).differentiableAt two_ne_zero
-    exact ((hasFDerivAt_id y).fun_sub hπy.hasFDerivAt).fderiv
-  have hfg_x : fderiv ℝ g x = ContinuousLinearMap.id ℝ E3 - fderiv ℝ π x := hfg_ev.eq_of_nhds
-  have hffg_x : fderiv ℝ (fderiv ℝ g) x = -fderiv ℝ (fderiv ℝ π) x := by
-    rw [hfg_ev.fderiv_eq]
-    have h1 := (hasFDerivAt_const (ContinuousLinearMap.id ℝ E3) x).fun_sub hfderivπ_diff.hasFDerivAt
-    simpa only [zero_sub] using h1.fderiv
-  rw [hfg_x, hffg_x]
-  simp only [FunLike.coe_neg, FunLike.coe_sub, Pi.neg_apply,
-    Pi.sub_apply, ContinuousLinearMap.id_apply, g]
-  rw [inner_neg_right, real_inner_comm (fderiv ℝ (fderiv ℝ π) x w v) (x - π x), hsymm_π]
+private lemma hessian_norm_sq_sub_map {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {π : E → E} {x : E} (hπ : ContDiffAt ℝ 2 π x) (v w : E) :
+    fderiv ℝ (fderiv ℝ (fun y : E => ‖y - π y‖ ^ 2)) x v w =
+      -2 * inner ℝ (fderiv ℝ (fderiv ℝ π) x v w) (x - π x)
+        + 2 * inner ℝ (w - fderiv ℝ π x w) (v - fderiv ℝ π x v) := by
+  let g : E → ℝ := fun y => ‖y - π y‖ ^ 2
+  have hπ_ev : ∀ᶠ y in 𝓝 x, ContDiffAt ℝ 2 π y := hπ.eventually (by simp)
+  have hπ'_at : ContDiffAt ℝ 1 (fderiv ℝ π) x :=
+    hπ.fderiv_right (m := 1) (by exact_mod_cast (show 1 + 1 ≤ 2 by omega))
+  have hπ'_diff : DifferentiableAt ℝ (fderiv ℝ π) x := hπ'_at.differentiableAt one_ne_zero
+  have hg_cd : ContDiffAt ℝ 2 g x := (contDiffAt_id.sub hπ).norm_sq ℝ
+  have hg'_at : ContDiffAt ℝ 1 (fderiv ℝ g) x :=
+    hg_cd.fderiv_right (m := 1) (by exact_mod_cast (show 1 + 1 ≤ 2 by omega))
+  have hg'_diff : DifferentiableAt ℝ (fderiv ℝ g) x := hg'_at.differentiableAt one_ne_zero
+  have h1 : fderiv ℝ (fun y : E => fderiv ℝ g y w) x v = fderiv ℝ (fderiv ℝ g) x v w := by
+    have hclm := hg'_diff.hasFDerivAt.clm_apply (hasFDerivAt_const w x)
+    rw [hclm.fderiv]
+    change (fderiv ℝ g x) ((0 : E →L[ℝ] E) v) + (fderiv ℝ (fderiv ℝ g) x).flip w v =
+      fderiv ℝ (fderiv ℝ g) x v w
+    rw [zero_apply, map_zero, zero_add, ContinuousLinearMap.flip_apply]
+  have hfg_ev : ∀ᶠ y in 𝓝 x,
+      fderiv ℝ g y w = 2 * ⟪y - π y, w - fderiv ℝ π y w⟫ := by
+    refine hπ_ev.mono fun y hy => ?_
+    have hy_diff : DifferentiableAt ℝ π y := hy.differentiableAt two_ne_zero
+    have hsub : HasFDerivAt (fun z : E => z - π z)
+        (ContinuousLinearMap.id ℝ E - fderiv ℝ π y) y :=
+      (hasFDerivAt_id y).sub hy_diff.hasFDerivAt
+    have hnsq := hsub.norm_sq
+    rw [hnsq.fderiv]
+    change ((2 : ℕ) • ((innerSL ℝ (y - π y)).comp
+      (ContinuousLinearMap.id ℝ E - fderiv ℝ π y))) w = 2 * ⟪y - π y, w - fderiv ℝ π y w⟫
+    rw [smul_apply, nsmul_eq_mul, Nat.cast_ofNat, ContinuousLinearMap.comp_apply,
+      sub_apply, ContinuousLinearMap.id_apply, innerSL_apply_apply]
+  let u₁ : E → E := fun y => y - π y
+  let u₂ : E → E := fun y => w - fderiv ℝ π y w
+  have hu₁_has : HasFDerivAt u₁ (ContinuousLinearMap.id ℝ E - fderiv ℝ π x) x :=
+    (hasFDerivAt_id x).sub (hπ.differentiableAt two_ne_zero).hasFDerivAt
+  have hu₂_has : HasFDerivAt u₂ (-(fderiv ℝ (fderiv ℝ π) x).flip w) x := by
+    have hclm := hπ'_diff.hasFDerivAt.clm_apply (hasFDerivAt_const w x)
+    have hsub := (hasFDerivAt_const w x).sub hclm
+    have heq : (0 : E →L[ℝ] E) - ((fderiv ℝ π x).comp (0 : E →L[ℝ] E) +
+        (fderiv ℝ (fderiv ℝ π) x).flip w) = -(fderiv ℝ (fderiv ℝ π) x).flip w := by
+      ext z
+      simp only [zero_apply, add_apply, ContinuousLinearMap.comp_apply, map_zero,
+        zero_add, zero_sub, neg_apply]
+    rwa [heq] at hsub
+  have hinner_diff : DifferentiableAt ℝ (fun y : E => ⟪u₁ y, u₂ y⟫) x :=
+    hu₁_has.differentiableAt.inner ℝ hu₂_has.differentiableAt
+  have h2 : fderiv ℝ (fun y : E => 2 * ⟪u₁ y, u₂ y⟫) x v =
+      2 * (⟪u₁ x, fderiv ℝ u₂ x v⟫ + ⟪fderiv ℝ u₁ x v, u₂ x⟫) := by
+    have hcm := hinner_diff.hasFDerivAt.const_mul (2 : ℝ)
+    rw [hcm.fderiv, smul_apply, smul_eq_mul,
+      fderiv_inner_apply ℝ hu₁_has.differentiableAt hu₂_has.differentiableAt v]
+  rw [← h1, Filter.EventuallyEq.fderiv_eq hfg_ev, h2, hu₁_has.fderiv, hu₂_has.fderiv]
+  change 2 * (⟪x - π x, -((fderiv ℝ (fderiv ℝ π) x).flip w v)⟫ +
+      ⟪(ContinuousLinearMap.id ℝ E - fderiv ℝ π x) v, w - fderiv ℝ π x w⟫) = _
+  rw [ContinuousLinearMap.flip_apply, sub_apply, ContinuousLinearMap.id_apply,
+    inner_neg_right, real_inner_comm (x - π x), real_inner_comm (v - fderiv ℝ π x v)]
   ring
 
-theorem main_proof : type_of% @OMA.S_mo_238688.main := by
-  intro γ T hT hγ hper hinj hreg
-  have hrange : Set.range γ = γ '' Set.Icc 0 T := range_eq_image_Icc hT hper
-  have hcompact : IsCompact (Set.range γ) := by
-    rw [hrange]
-    exact isCompact_Icc.image hγ.continuous
-  have hne : (Set.range γ).Nonempty := ⟨γ 0, Set.mem_range_self 0⟩
-  have hchoose_local : ∀ t₀ : ℝ, ∃ (r η : ℝ) (τ : E3 → ℝ),
-      0 < r ∧ 0 < η ∧
-      ContDiffOn ℝ 2 τ (Metric.ball (γ t₀) r) ∧
-      (∀ x ∈ Metric.ball (γ t₀) r, ∀ t ∈ Metric.ball t₀ η,
-        inner ℝ (x - γ t) (deriv γ t) = 0 → t = τ x) ∧
-      (∀ t ∈ Metric.ball t₀ η, dist (γ t) (γ t₀) < r / 2) :=
-    exists_local_proj hγ hreg
-  choose r η τ hr_pos hη_pos hτ_smooth hτ_uniq hγ_close using hchoose_local
-  have hcover : Set.Icc 0 T ⊆ ⋃ t₀ ∈ Set.Icc 0 T, Metric.ball t₀ (η t₀ / 2) := by
-    intro t ht
-    exact Set.mem_biUnion ht (Metric.mem_ball_self (half_pos (hη_pos t)))
-  obtain ⟨S_set, _, hS_fin, hS_cover_set⟩ :=
-    isCompact_Icc.elim_finite_subcover_image (fun t₀ _ => Metric.isOpen_ball) hcover
-  let S : Finset ℝ := hS_fin.toFinset
-  have hS_cover : Set.Icc 0 T ⊆ ⋃ t₀ ∈ S, Metric.ball t₀ (η t₀ / 2) := by
-    intro t ht
-    obtain ⟨t₀, ht₀_mem, ht_ball⟩ := Set.mem_iUnion₂.mp (hS_cover_set ht)
-    exact Set.mem_iUnion₂.mpr ⟨t₀, hS_fin.mem_toFinset.mpr ht₀_mem, ht_ball⟩
-  have hS_ne : S.Nonempty := by
-    have h0 : (0 : ℝ) ∈ Set.Icc 0 T := ⟨le_rfl, le_of_lt hT⟩
-    obtain ⟨t₀, ht₀S, _⟩ := Set.mem_iUnion₂.mp (hS_cover h0)
-    exact ⟨t₀, ht₀S⟩
-  let η₀ : ℝ := S.inf' hS_ne (fun t₀ => η t₀ / 2)
-  have hη₀_pos : 0 < η₀ :=
-    (Finset.lt_inf'_iff hS_ne).mpr fun t₀ _ => half_pos (hη_pos t₀)
-  have hη₀_le : ∀ t₀ ∈ S, η₀ ≤ η t₀ / 2 := fun t₀ ht₀ => Finset.inf'_le _ ht₀
-  let r₀ : ℝ := S.inf' hS_ne r
-  have hr₀_pos : 0 < r₀ :=
-    (Finset.lt_inf'_iff hS_ne).mpr fun t₀ _ => hr_pos t₀
-  have hr₀_le : ∀ t₀ ∈ S, r₀ ≤ r t₀ := fun t₀ ht₀ => Finset.inf'_le _ ht₀
-  obtain ⟨ε₀, hε₀_pos, hsep⟩ := chord_arc_sep hT hγ.continuous hper hinj hη₀_pos
-  let δ : ℝ := min (r₀ / 2) (ε₀ / 4)
-  have hδ_pos : 0 < δ := lt_min (half_pos hr₀_pos) (by linarith)
-  let U : Set E3 := {x : E3 | Metric.infDist x (Set.range γ) < δ}
-  have hU_open : IsOpen U := isOpen_lt (Metric.continuous_infDist_pt (Set.range γ)) continuous_const
-  have hrange_sub : Set.range γ ⊆ U := by
-    intro x hx
-    change Metric.infDist x (Set.range γ) < δ
-    rw [Metric.infDist_zero_of_mem hx]
-    exact hδ_pos
-  have hex_closest : ∀ x : E3, ∃ y ∈ Set.range γ, dist x y = Metric.infDist x (Set.range γ) := by
+theorem OMA.solution : type_of% @OMA.S_mo_238688.main := by
+  intro γ T hT hγ_cd hper hinj hγ'_ne
+  let E := EuclideanSpace ℝ (Fin 3)
+  have hγ_cd2 : ContDiff ℝ 2 γ :=
+    hγ_cd.of_le (by exact_mod_cast (show 2 ≤ 3 by omega))
+  have hγ'_cd : ContDiff ℝ 2 (deriv γ) := by
+    have h3 : ContDiff ℝ ((2 : WithTop ℕ∞) + 1) γ := by
+      have hcast : (2 : WithTop ℕ∞) + 1 = 3 := by norm_cast
+      rwa [hcast]
+    exact h3.deriv'
+  have hγ_diff : Differentiable ℝ γ := hγ_cd2.differentiable two_ne_zero
+  have hγ'_diff : Differentiable ℝ (deriv γ) := hγ'_cd.differentiable two_ne_zero
+  have hrange_eq : Set.range γ = γ '' Set.Icc 0 T := by
+    ext y
+    constructor
+    · rintro ⟨s, rfl⟩
+      obtain ⟨k, hk⟩ := shift_into_Ico hT 0 s
+      rw [zero_add] at hk
+      refine ⟨s - (k : ℝ) * T, ⟨hk.1, hk.2.le⟩, ?_⟩
+      have h := periodic_add_int_mul hper (-k) s
+      rw [Int.cast_neg, neg_mul, ← sub_eq_add_neg] at h
+      exact h
+    · rintro ⟨t, _, rfl⟩
+      exact ⟨t, rfl⟩
+  have hrange_compact : IsCompact (Set.range γ) := by
+    rw [hrange_eq]
+    exact isCompact_Icc.image hγ_cd2.continuous
+  have hrange_ne : (Set.range γ).Nonempty := ⟨γ 0, ⟨0, rfl⟩⟩
+  let F : E × ℝ → ℝ := fun p => ⟪p.1 - γ p.2, deriv γ p.2⟫
+  have hF_cd : ContDiff ℝ 2 F :=
+    (contDiff_fst.sub (hγ_cd2.comp contDiff_snd)).inner ℝ (hγ'_cd.comp contDiff_snd)
+  have hF_diff : Differentiable ℝ F := hF_cd.differentiable two_ne_zero
+  have hlocal : ∀ t₀ : ℝ, ∃ (ε : ℝ) (τ : E → ℝ), 0 < ε ∧ ContDiffOn ℝ 2 τ (Metric.ball (γ t₀) ε) ∧
+      ∀ x ∈ Metric.ball (γ t₀) ε, ∀ y ∈ Set.range γ,
+        dist x y = Metric.infDist x (Set.range γ) → y = γ (τ x) := by
+    intro t₀
+    have hF0 : F (γ t₀, t₀) = 0 := by
+      dsimp only [F]
+      rw [sub_self, inner_zero_left]
+    have hinv : (fderiv ℝ F (γ t₀, t₀) ∘L ContinuousLinearMap.inr ℝ E ℝ).IsInvertible := by
+      refine real_clm_isInvertible_of_apply_one_ne_zero ?_
+      have h1 : HasDerivAt (fun t : ℝ => (γ t₀, t)) (0, (1 : ℝ)) t₀ :=
+        (hasDerivAt_const t₀ (γ t₀)).prodMk (hasDerivAt_id t₀)
+      have hcomp : HasDerivAt (fun t : ℝ => F (γ t₀, t))
+          (fderiv ℝ F (γ t₀, t₀) (0, (1 : ℝ))) t₀ :=
+        (hF_diff (γ t₀, t₀)).hasFDerivAt.comp_hasDerivAt t₀ h1
+      have hdirect : HasDerivAt (fun t : ℝ => F (γ t₀, t)) (-‖deriv γ t₀‖ ^ 2) t₀ := by
+        have hsub : HasDerivAt (fun t : ℝ => γ t₀ - γ t) (0 - deriv γ t₀) t₀ :=
+          (hasDerivAt_const t₀ (γ t₀)).sub (hγ_diff t₀).hasDerivAt
+        have hinner := hsub.inner ℝ (hγ'_diff t₀).hasDerivAt
+        have hval : ⟪γ t₀ - γ t₀, deriv (deriv γ) t₀⟫ + ⟪0 - deriv γ t₀, deriv γ t₀⟫ =
+            -‖deriv γ t₀‖ ^ 2 := by
+          rw [sub_self, inner_zero_left, zero_add, zero_sub, inner_neg_left,
+            real_inner_self_eq_norm_sq]
+        rwa [hval] at hinner
+      have heq : fderiv ℝ F (γ t₀, t₀) (0, (1 : ℝ)) = -‖deriv γ t₀‖ ^ 2 :=
+        hcomp.unique hdirect
+      change fderiv ℝ F (γ t₀, t₀) (0, (1 : ℝ)) ≠ 0
+      rw [heq]
+      exact neg_ne_zero.mpr (pow_ne_zero 2 (norm_ne_zero_iff.mpr (hγ'_ne t₀)))
+    let τ : E → ℝ := (hF_cd.contDiffAt (x := (γ t₀, t₀))).implicitFunction two_ne_zero hinv
+    have hτ_cd : ContDiffAt ℝ 2 τ (γ t₀) :=
+      (hF_cd.contDiffAt (x := (γ t₀, t₀))).contDiffAt_implicitFunction two_ne_zero hinv
+    have hτ_iff : ∀ᶠ p in 𝓝 (γ t₀, t₀), F p = 0 ↔ τ p.1 = p.2 := by
+      have h := (hF_cd.contDiffAt (x := (γ t₀, t₀))).eventually_apply_eq_iff_implicitFunction
+        two_ne_zero hinv
+      simpa only [hF0] using h
+    obtain ⟨U₁, hU₁, U₂, hU₂, hU_sub⟩ := mem_nhds_prod_iff.mp hτ_iff
+    obtain ⟨r₁, hr₁, hball₁⟩ := Metric.mem_nhds_iff.mp hU₁
+    obtain ⟨δ₁, hδ₁, hball₂⟩ := Metric.mem_nhds_iff.mp hU₂
+    obtain ⟨r₂, hr₂, hball_cd⟩ := Metric.mem_nhds_iff.mp (hτ_cd.eventually (by simp))
+    let r₀ : ℝ := min r₁ r₂
+    have hr₀ : 0 < r₀ := lt_min hr₁ hr₂
+    let δ₀ : ℝ := min δ₁ (T / 2)
+    have hδ₀ : 0 < δ₀ := lt_min hδ₁ (half_pos hT)
+    have hclose : ∃ ρ : ℝ, 0 < ρ ∧
+        ∀ s : ℝ, dist (γ s) (γ t₀) < ρ → ∃ t ∈ Metric.ball t₀ δ₀, γ t = γ s := by
+      let K : Set ℝ := Set.Icc (t₀ - T / 2) (t₀ + T / 2) \ Metric.ball t₀ δ₀
+      have hK_compact : IsCompact K := isCompact_Icc.diff Metric.isOpen_ball
+      by_cases hK_empty : K = ∅
+      · refine ⟨1, zero_lt_one, fun s _ => ?_⟩
+        obtain ⟨k, hk⟩ := shift_into_Ico hT (t₀ - T / 2) s
+        have ht_mem : s - (k : ℝ) * T ∈ Set.Icc (t₀ - T / 2) (t₀ + T / 2) :=
+          ⟨hk.1, by linarith [hk.2]⟩
+        have ht_ball : s - (k : ℝ) * T ∈ Metric.ball t₀ δ₀ := by
+          by_contra hnot
+          have hmemK : s - (k : ℝ) * T ∈ K := ⟨ht_mem, hnot⟩
+          rw [hK_empty] at hmemK
+          exact hmemK
+        refine ⟨s - (k : ℝ) * T, ht_ball, ?_⟩
+        have h := periodic_add_int_mul hper (-k) s
+        rw [Int.cast_neg, neg_mul, ← sub_eq_add_neg] at h
+        exact h
+      · have hK_ne : K.Nonempty := Set.nonempty_iff_ne_empty.mpr hK_empty
+        have hdist_cont : ContinuousOn (fun s : ℝ => dist (γ s) (γ t₀)) K :=
+          (hγ_cd2.continuous.dist continuous_const).continuousOn
+        obtain ⟨s₀, hs₀_K, hs₀_min⟩ := hK_compact.exists_isMinOn hK_ne hdist_cont
+        have hρ_pos : 0 < dist (γ s₀) (γ t₀) := by
+          rw [dist_pos]
+          intro heq
+          obtain ⟨k, hk⟩ := periodic_inj_eq_imp_sub_int_mul hT hper hinj heq
+          have hne0 : s₀ ≠ t₀ := by
+            intro hst
+            exact hs₀_K.2 (hst ▸ Metric.mem_ball_self hδ₀)
+          have hk_ne : k ≠ 0 := by
+            intro hk0
+            rw [hk0, Int.cast_zero, zero_mul] at hk
+            exact hne0 (sub_eq_zero.mp hk)
+          have habs_k : (1 : ℝ) ≤ |(k : ℝ)| := by
+            have h1 : (1 : ℤ) ≤ |k| := Int.one_le_abs hk_ne
+            exact_mod_cast h1
+          have habs_sub : |s₀ - t₀| ≤ T / 2 := abs_sub_le_iff.mpr ⟨by linarith [hs₀_K.1.2],
+            by linarith [hs₀_K.1.1]⟩
+          have hge : T ≤ |s₀ - t₀| := by
+            rw [hk, abs_mul, abs_of_pos hT]
+            nlinarith
+          linarith
+        refine ⟨dist (γ s₀) (γ t₀), hρ_pos, fun s hs => ?_⟩
+        obtain ⟨k, hk⟩ := shift_into_Ico hT (t₀ - T / 2) s
+        let t : ℝ := s - (k : ℝ) * T
+        have hγt : γ t = γ s := by
+          dsimp only [t]
+          have h := periodic_add_int_mul hper (-k) s
+          rw [Int.cast_neg, neg_mul, ← sub_eq_add_neg] at h
+          exact h
+        have ht_Icc : t ∈ Set.Icc (t₀ - T / 2) (t₀ + T / 2) := ⟨hk.1, by linarith [hk.2]⟩
+        have ht_ball : t ∈ Metric.ball t₀ δ₀ := by
+          by_contra hnot
+          have hle : dist (γ s₀) (γ t₀) ≤ dist (γ t) (γ t₀) := hs₀_min ⟨ht_Icc, hnot⟩
+          rw [hγt] at hle
+          linarith
+        exact ⟨t, ht_ball, hγt⟩
+    obtain ⟨ρ₀, hρ₀, hclose_spec⟩ := hclose
+    let ε : ℝ := min r₀ (ρ₀ / 2)
+    have hε : 0 < ε := lt_min hr₀ (half_pos hρ₀)
+    refine ⟨ε, τ, hε, ?_, ?_⟩
+    · intro x hx
+      have hx2 : x ∈ Metric.ball (γ t₀) r₂ :=
+        Metric.ball_subset_ball ((min_le_left r₀ (ρ₀ / 2)).trans (min_le_right r₁ r₂)) hx
+      have hcd : ContDiffAt ℝ 2 τ x := hball_cd hx2
+      exact hcd.contDiffWithinAt
+    · intro x hx y hy hdist
+      obtain ⟨s, rfl⟩ := hy
+      have hdist_xt₀ : dist x (γ t₀) < ε := Metric.mem_ball.mp hx
+      have hinf_le : Metric.infDist x (Set.range γ) ≤ dist x (γ t₀) :=
+        Metric.infDist_le_dist_of_mem ⟨t₀, rfl⟩
+      have hdist_s : dist (γ s) (γ t₀) < ρ₀ := by
+        have hε_le : ε ≤ ρ₀ / 2 := min_le_right r₀ (ρ₀ / 2)
+        calc
+          dist (γ s) (γ t₀) ≤ dist (γ s) x + dist x (γ t₀) := dist_triangle (γ s) x (γ t₀)
+          _ = dist x (γ s) + dist x (γ t₀) := by rw [dist_comm]
+          _ = Metric.infDist x (Set.range γ) + dist x (γ t₀) := by rw [hdist]
+          _ ≤ dist x (γ t₀) + dist x (γ t₀) := add_le_add hinf_le le_rfl
+          _ < ρ₀ := by linarith
+      obtain ⟨t, ht_ball, hγt⟩ := hclose_spec s hdist_s
+      have hmin : IsLocalMin (fun u : ℝ => ‖x - γ u‖ ^ 2) t := by
+        refine Filter.Eventually.of_forall fun u => ?_
+        have hle : Metric.infDist x (Set.range γ) ≤ dist x (γ u) :=
+          Metric.infDist_le_dist_of_mem ⟨u, rfl⟩
+        rw [← hdist, ← hγt, dist_eq_norm, dist_eq_norm] at hle
+        exact pow_le_pow_left₀ (norm_nonneg _) hle 2
+      have hd0 : deriv (fun u : ℝ => ‖x - γ u‖ ^ 2) t = 0 := hmin.deriv_eq_zero
+      have hhasd : HasDerivAt (fun u : ℝ => ‖x - γ u‖ ^ 2)
+          (2 * ⟪x - γ t, 0 - deriv γ t⟫) t :=
+        ((hasDerivAt_const t x).sub (hγ_diff t).hasDerivAt).norm_sq
+      have hFt : F (x, t) = 0 := by
+        have h0 : 2 * ⟪x - γ t, 0 - deriv γ t⟫ = 0 := hhasd.deriv.symm.trans hd0
+        rw [zero_sub, inner_neg_right] at h0
+        dsimp only [F]
+        linarith
+      have hx1 : x ∈ Metric.ball (γ t₀) r₁ :=
+        Metric.ball_subset_ball ((min_le_left r₀ (ρ₀ / 2)).trans (min_le_left r₁ r₂)) hx
+      have ht1 : t ∈ Metric.ball t₀ δ₁ :=
+        Metric.ball_subset_ball (min_le_left δ₁ (T / 2)) ht_ball
+      have hmem_prod : (x, t) ∈ U₁ ×ˢ U₂ := ⟨hball₁ hx1, hball₂ ht1⟩
+      have ht_eq : τ x = t := (hU_sub hmem_prod).mp hFt
+      rw [← hγt, ← ht_eq]
+  let εfun : ℝ → ℝ := fun t₀ => Classical.choose (hlocal t₀)
+  let τfun : ℝ → E → ℝ := fun t₀ => Classical.choose (Classical.choose_spec (hlocal t₀))
+  have hlocal_spec : ∀ t₀ : ℝ,
+      0 < εfun t₀ ∧ ContDiffOn ℝ 2 (τfun t₀) (Metric.ball (γ t₀) (εfun t₀)) ∧
+      ∀ x ∈ Metric.ball (γ t₀) (εfun t₀), ∀ y ∈ Set.range γ,
+        dist x y = Metric.infDist x (Set.range γ) → y = γ (τfun t₀ x) := fun t₀ =>
+    Classical.choose_spec (Classical.choose_spec (hlocal t₀))
+  let U : Set E := ⋃ t₀ : ℝ, Metric.ball (γ t₀) (εfun t₀)
+  let π : E → E := fun x =>
+    Classical.choose (hrange_compact.exists_infDist_eq_dist hrange_ne x)
+  have hπ_spec : ∀ x : E, π x ∈ Set.range γ ∧ dist x (π x) = Metric.infDist x (Set.range γ) := by
     intro x
-    obtain ⟨y, hy_mem, hy_eq⟩ := hcompact.exists_infDist_eq_dist hne x
-    exact ⟨y, hy_mem, hy_eq.symm⟩
-  let π : E3 → E3 := fun x => (hex_closest x).choose
-  have hπ_mem : ∀ x : E3, π x ∈ Set.range γ := fun x => (hex_closest x).choose_spec.1
-  have hπ_dist : ∀ x : E3, dist x (π x) = Metric.infDist x (Set.range γ) :=
-    fun x => (hex_closest x).choose_spec.2
-  have hlocal_chart : ∀ x₀ ∈ U, ∃ t₀ ∈ S, ∃ ρ > 0,
-      Metric.ball x₀ ρ ⊆ Metric.ball (γ t₀) (r t₀) ∧
-      ∀ x ∈ Metric.ball x₀ ρ, ∀ y ∈ Set.range γ,
-        dist x y = Metric.infDist x (Set.range γ) → y = γ (τ t₀ x) := by
-    intro x₀ hx₀
-    have hπx₀_img : π x₀ ∈ γ '' Set.Icc 0 T := by
-      rw [← hrange]
-      exact hπ_mem x₀
-    obtain ⟨t, ht_Icc, ht_eq⟩ := hπx₀_img
-    have hdist_x₀t : dist x₀ (γ t) < δ := by
-      rw [ht_eq, hπ_dist x₀]
-      exact hx₀
-    obtain ⟨t₀, ht₀S, ht_ball⟩ := Set.mem_iUnion₂.mp (hS_cover ht_Icc)
-    have ht_dist : dist t t₀ < η t₀ / 2 := Metric.mem_ball.mp ht_ball
-    have ht_ball_full : t ∈ Metric.ball t₀ (η t₀) := by
-      rw [Metric.mem_ball]
-      linarith [hη_pos t₀]
-    have hγt_close : dist (γ t) (γ t₀) < r t₀ / 2 := hγ_close t₀ t ht_ball_full
-    have hdist_x₀t₀ : dist x₀ (γ t₀) < r t₀ := by
-      have htri := dist_triangle x₀ (γ t) (γ t₀)
-      have hδ_le_r : δ ≤ r₀ / 2 := min_le_left _ _
-      have hr₀_le_t₀ : r₀ ≤ r t₀ := hr₀_le t₀ ht₀S
-      linarith
-    have hdist_x₀t_eps : dist x₀ (γ t) < ε₀ / 2 := by
-      have hδ_le_e : δ ≤ ε₀ / 4 := min_le_right _ _
-      linarith
-    let ρ : ℝ := min (r t₀ - dist x₀ (γ t₀)) (ε₀ / 2 - dist x₀ (γ t)) / 2
-    have hρ_pos : 0 < ρ := by
-      have h1 : 0 < r t₀ - dist x₀ (γ t₀) := sub_pos.mpr hdist_x₀t₀
-      have h2 : 0 < ε₀ / 2 - dist x₀ (γ t) := sub_pos.mpr hdist_x₀t_eps
-      exact half_pos (lt_min h1 h2)
-    have hball_sub : Metric.ball x₀ ρ ⊆ Metric.ball (γ t₀) (r t₀) := by
-      intro x hx
-      rw [Metric.mem_ball] at hx ⊢
-      have hρ_le1 : ρ ≤ (r t₀ - dist x₀ (γ t₀)) / 2 := by
-        dsimp [ρ]
-        exact div_le_div_of_nonneg_right (min_le_left _ _) (by norm_num)
-      have htri := dist_triangle x x₀ (γ t₀)
-      linarith
-    refine ⟨t₀, ht₀S, ρ, hρ_pos, hball_sub, fun x hx y hy hxy => ?_⟩
-    obtain ⟨s, rfl⟩ := hy
-    have hx_dist : dist x x₀ < ρ := Metric.mem_ball.mp hx
-    have hρ_le2 : ρ ≤ (ε₀ / 2 - dist x₀ (γ t)) / 2 := by
-      dsimp [ρ]
-      exact div_le_div_of_nonneg_right (min_le_right _ _) (by norm_num)
-    have hdist_xt : dist x (γ t) ≤ dist x x₀ + dist x₀ (γ t) := dist_triangle x x₀ (γ t)
-    have hdist_xs : dist x (γ s) ≤ dist x (γ t) := by
-      rw [hxy]
-      exact Metric.infDist_le_dist_of_mem (Set.mem_range_self t)
-    have hdist_st : dist (γ s) (γ t) < ε₀ := by
-      have htri := dist_triangle (γ s) x (γ t)
-      rw [dist_comm (γ s) x] at htri
-      linarith
-    obtain ⟨k, hk_lt⟩ := hsep s t hdist_st
-    let s' : ℝ := s - (k : ℝ) * T
-    have hs'_eq : γ s' = γ s := hper.sub_int_mul_eq k
-    have hs'_ball : s' ∈ Metric.ball t₀ (η t₀) := by
-      rw [Metric.mem_ball, Real.dist_eq]
-      have h1 : |s' - t| < η₀ := by
-        have : s' - t = s - (t + (k : ℝ) * T) := by simp [s']; ring
-        rw [this]
-        exact hk_lt
-      have h2 : |t - t₀| < η t₀ / 2 := by rwa [Real.dist_eq] at ht_dist
-      have h3 : η₀ ≤ η t₀ / 2 := hη₀_le t₀ ht₀S
-      have htri : |s' - t₀| ≤ |s' - t| + |t - t₀| := by
-        simpa [sub_add_sub_cancel] using abs_add_le (s' - t) (t - t₀)
-      linarith
-    have hmin_s' : dist x (γ s') = Metric.infDist x (Set.range γ) := by
-      rw [hs'_eq]
-      exact hxy
-    have hfermat : inner ℝ (x - γ s') (deriv γ s') = 0 := fermat_closest hγ hmin_s'
-    have hs'_tau : s' = τ t₀ x := hτ_uniq t₀ x (hball_sub hx) s' hs'_ball hfermat
-    rw [← hs'_eq, hs'_tau]
-  have huniq : ∀ x ∈ U,
-      π x ∈ Set.range γ ∧
-      dist x (π x) = Metric.infDist x (Set.range γ) ∧
+    have h := Classical.choose_spec (hrange_compact.exists_infDist_eq_dist hrange_ne x)
+    exact ⟨h.1, h.2.symm⟩
+  have hU_open : IsOpen U := isOpen_iUnion fun _ => Metric.isOpen_ball
+  have hrange_sub : Set.range γ ⊆ U := by
+    rintro _ ⟨t₀, rfl⟩
+    exact Set.mem_iUnion.mpr ⟨t₀, Metric.mem_ball_self (hlocal_spec t₀).1⟩
+  have huniq : ∀ x ∈ U, π x ∈ Set.range γ ∧ dist x (π x) = Metric.infDist x (Set.range γ) ∧
       ∀ y ∈ Set.range γ, dist x y = Metric.infDist x (Set.range γ) → y = π x := by
     intro x hx
-    refine ⟨hπ_mem x, hπ_dist x, fun y hy hxy => ?_⟩
-    obtain ⟨t₀, _, ρ, hρ_pos, _, hchart⟩ := hlocal_chart x hx
-    have hx_self : x ∈ Metric.ball x ρ := Metric.mem_ball_self hρ_pos
-    rw [hchart x hx_self y hy hxy, hchart x hx_self (π x) (hπ_mem x) (hπ_dist x)]
-  have hπ_smooth : ContDiffOn ℝ 2 π U := by
-    intro x₀ hx₀
-    obtain ⟨t₀, _, ρ, hρ_pos, hball_sub, hchart⟩ := hlocal_chart x₀ hx₀
-    have hcomp_on : ContDiffOn ℝ 2 (fun x => γ (τ t₀ x)) (Metric.ball (γ t₀) (r t₀)) :=
-      (hγ.of_le (by decide)).comp_contDiffOn (hτ_smooth t₀)
-    have hcomp_at : ContDiffAt ℝ 2 (fun x => γ (τ t₀ x)) x₀ :=
-      hcomp_on.contDiffAt (Metric.isOpen_ball.mem_nhds (hball_sub (Metric.mem_ball_self hρ_pos)))
-    have hev : π =ᶠ[𝓝 x₀] (fun x => γ (τ t₀ x)) := by
-      filter_upwards [Metric.ball_mem_nhds x₀ hρ_pos] with x hx
-      exact hchart x hx (π x) (hπ_mem x) (hπ_dist x)
-    exact (hcomp_at.congr_of_eventuallyEq hev).contDiffWithinAt
-  have hsq_eq : ∀ y ∈ U, Metric.infDist y (Set.range γ) ^ 2 = ‖y - π y‖ ^ 2 := by
-    intro y _
-    rw [← hπ_dist y, dist_eq_norm]
-  obtain ⟨hf_smooth, hhess⟩ := hessian_sq_dist hU_open hπ_smooth hsq_eq
-  exact ⟨U, π, hU_open, hrange_sub, huniq, hπ_smooth, hf_smooth, hhess⟩
-
-end OMA.P_mo_238688
-
-theorem OMA.solution : type_of% @OMA.S_mo_238688.main :=
-  OMA.P_mo_238688.main_proof
+    obtain ⟨t₀, ht₀⟩ := Set.mem_iUnion.mp hx
+    refine ⟨(hπ_spec x).1, (hπ_spec x).2, fun y hy hdist => ?_⟩
+    have h1 := (hlocal_spec t₀).2.2 x ht₀ y hy hdist
+    have h2 := (hlocal_spec t₀).2.2 x ht₀ (π x) (hπ_spec x).1 (hπ_spec x).2
+    exact h1.trans h2.symm
+  have hπ_cdAt : ∀ x ∈ U, ContDiffAt ℝ 2 π x := by
+    intro x hx
+    obtain ⟨t₀, ht₀⟩ := Set.mem_iUnion.mp hx
+    have hev : π =ᶠ[𝓝 x] fun z => γ (τfun t₀ z) := by
+      refine Filter.mem_of_superset (Metric.isOpen_ball.mem_nhds ht₀) fun z hz => ?_
+      exact (hlocal_spec t₀).2.2 z hz (π z) (hπ_spec z).1 (hπ_spec z).2
+    have hτ_at : ContDiffAt ℝ 2 (τfun t₀) x :=
+      (hlocal_spec t₀).2.1.contDiffAt (Metric.isOpen_ball.mem_nhds ht₀)
+    exact (hγ_cd2.contDiffAt.comp x hτ_at).congr_of_eventuallyEq hev
+  have hπ_cdOn : ContDiffOn ℝ 2 π U := fun x hx => (hπ_cdAt x hx).contDiffWithinAt
+  have hinf_ev : ∀ x ∈ U,
+      (fun y : E => Metric.infDist y (Set.range γ) ^ 2) =ᶠ[𝓝 x] fun y : E => ‖y - π y‖ ^ 2 := by
+    intro x hx
+    refine Filter.mem_of_superset (hU_open.mem_nhds hx) fun y hy => ?_
+    change Metric.infDist y (Set.range γ) ^ 2 = ‖y - π y‖ ^ 2
+    rw [← (hπ_spec y).2, dist_eq_norm]
+  have hinf_cdOn : ContDiffOn ℝ 2 (fun y : E => Metric.infDist y (Set.range γ) ^ 2) U := by
+    intro x hx
+    have hcd : ContDiffAt ℝ 2 (fun y : E => ‖y - π y‖ ^ 2) x :=
+      (contDiffAt_id.sub (hπ_cdAt x hx)).norm_sq ℝ
+    exact (hcd.congr_of_eventuallyEq (hinf_ev x hx)).contDiffWithinAt
+  refine ⟨U, π, hU_open, hrange_sub, huniq, hπ_cdOn, hinf_cdOn, ?_⟩
+  intro x hx v w
+  have hf1 : fderiv ℝ (fun y : E => Metric.infDist y (Set.range γ) ^ 2) =ᶠ[𝓝 x]
+      fderiv ℝ (fun y : E => ‖y - π y‖ ^ 2) := (hinf_ev x hx).fderiv
+  have hf2 : fderiv ℝ (fderiv ℝ (fun y : E => Metric.infDist y (Set.range γ) ^ 2)) x =
+      fderiv ℝ (fderiv ℝ (fun y : E => ‖y - π y‖ ^ 2)) x := hf1.fderiv_eq
+  rw [hf2]
+  exact hessian_norm_sq_sub_map (hπ_cdAt x hx) v w

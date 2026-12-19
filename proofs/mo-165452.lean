@@ -15,51 +15,51 @@ open scoped Matrix Matrix.Norms.L2Operator RealInnerProductSpace
 
 namespace OMA.Mo165452
 
-private abbrev Vec (n : ℕ) := EuclideanSpace ℝ (Fin n)
+private abbrev q0 (n : ℕ) := EuclideanSpace ℝ (Fin n)
 
-private noncomputable abbrev linear {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
-    Vec n →L[ℝ] Vec m :=
+private noncomputable abbrev q1 {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
+    q0 n →L[ℝ] q0 m :=
   (Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) A
 
-private theorem linear_mul {l m n : ℕ} (A : Matrix (Fin l) (Fin m) ℝ)
+private theorem q2 {l m n : ℕ} (A : Matrix (Fin l) (Fin m) ℝ)
     (B : Matrix (Fin m) (Fin n) ℝ) :
-    linear (A * B) = (linear A).comp (linear B) := by
+    q1 (A * B) = (q1 A).comp (q1 B) := by
   apply ContinuousLinearMap.ext
   intro x
   exact congr(WithLp.toLp 2 ($(Matrix.toLin'_mul A B) x))
 
-private theorem linear_one (n : ℕ) :
-    linear (1 : Matrix (Fin n) (Fin n) ℝ) = 1 := by
+private theorem q3 (n : ℕ) :
+    q1 (1 : Matrix (Fin n) (Fin n) ℝ) = 1 := by
   apply ContinuousLinearMap.ext
   intro x
   change WithLp.toLp 2 ((1 : Matrix (Fin n) (Fin n) ℝ) *ᵥ x) = x
   rw [Matrix.one_mulVec]
 
-private theorem linear_add {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) :
-    linear (A + B) = linear A + linear B :=
+private theorem q4 {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) :
+    q1 (A + B) = q1 A + q1 B :=
   map_add (Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) A B
 
-private theorem linear_sub {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) :
-    linear (A - B) = linear A - linear B :=
+private theorem q5 {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) :
+    q1 (A - B) = q1 A - q1 B :=
   map_sub (Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) A B
 
-private theorem linear_transpose {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
-    linear Aᵀ = (linear A).adjoint := by
+private theorem q6 {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
+    q1 Aᵀ = (q1 A).adjoint := by
   rw [← Matrix.conjTranspose_eq_transpose_of_trivial]
   change A.conjTranspose.toEuclideanLin.toContinuousLinearMap =
     A.toEuclideanLin.toContinuousLinearMap.adjoint
   rw [Matrix.toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_toContinuousLinearMap]
 
-private theorem orthogonal_extension {m n : ℕ} (P : Matrix (Fin n) (Fin m) ℝ)
+private theorem q7 {m n : ℕ} (P : Matrix (Fin n) (Fin m) ℝ)
     (B : Matrix (Fin m) (Fin m) ℝ) (hP : Pᵀ * P = 1) (hB : ‖B‖ ≤ 1) :
     ‖1 - P * Pᵀ + P * B * Pᵀ‖ ≤ 1 := by
-  let p := linear P
-  let b := linear B
+  let p := q1 P
+  let b := q1 B
   have hcomp : p.adjoint.comp p = 1 := by
-    rw [← linear_transpose, ← linear_mul, hP, linear_one]
-  have hleft (y : Vec m) : p.adjoint (p y) = y :=
+    rw [← q6, ← q2, hP, q3]
+  have hleft (y : q0 m) : p.adjoint (p y) = y :=
     DFunLike.congr_fun hcomp y
-  have hp (y : Vec m) : ‖p y‖ = ‖y‖ :=
+  have hp (y : q0 m) : ‖p y‖ = ‖y‖ :=
     (p.norm_map_iff_adjoint_comp_self.mpr hcomp) y
   rw [Matrix.l2_opNorm_def]
   apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
@@ -67,11 +67,11 @@ private theorem orthogonal_extension {m n : ℕ} (P : Matrix (Fin n) (Fin m) ℝ
   let y := p.adjoint x
   let z := x - p y
   have hz : p.adjoint z = 0 := by simp [z, y, hleft]
-  have orth (u : Vec m) : inner ℝ (p u) z = 0 := by
+  have orth (u : q0 m) : inner ℝ (p u) z = 0 := by
     rw [← p.adjoint_inner_right, hz, inner_zero_right]
   have hx : p y + z = x := by dsimp [z]; abel
-  have hact : linear (1 - P * Pᵀ + P * B * Pᵀ) x = p (b y) + z := by
-    simp only [linear_add, linear_sub, linear_mul, linear_one, linear_transpose,
+  have hact : q1 (1 - P * Pᵀ + P * B * Pᵀ) x = p (b y) + z := by
+    simp only [q4, q5, q2, q3, q6,
       add_apply, sub_apply,
       one_apply_eq_self, ContinuousLinearMap.comp_apply]
     change z + p (b y) = p (b y) + z
@@ -81,7 +81,7 @@ private theorem orthogonal_extension {m n : ℕ} (P : Matrix (Fin n) (Fin m) ℝ
       ‖b y‖ ≤ ‖B‖ * ‖y‖ := b.le_opNorm y
       _ ≤ 1 * ‖y‖ := mul_le_mul_of_nonneg_right hB (norm_nonneg _)
       _ = ‖y‖ := one_mul _
-  change ‖linear (1 - P * Pᵀ + P * B * Pᵀ) x‖ ≤ 1 * ‖x‖
+  change ‖q1 (1 - P * Pᵀ + P * B * Pᵀ) x‖ ≤ 1 * ‖x‖
   rw [one_mul, hact]
   apply (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
   calc
@@ -94,7 +94,7 @@ private theorem orthogonal_extension {m n : ℕ} (P : Matrix (Fin n) (Fin m) ℝ
       simp only [norm_add_sq_real, orth y, hp, mul_zero, add_zero]
 
 set_option maxHeartbeats 700000 in
-private theorem norm_bound {n m : ℕ} (S : Matrix (Fin n) (Fin n) ℝ)
+private theorem q8 {n m : ℕ} (S : Matrix (Fin n) (Fin n) ℝ)
     (P : Matrix (Fin n) (Fin m) ℝ) (F : Matrix (Fin m) (Fin m) ℝ)
     (hS : ‖S‖ ≤ 1) (hP : Pᵀ * P = 1) (hF : ‖F‖ < 1)
     (hE : ‖Sᵀ * (1 - P * Pᵀ) * S‖ < 1) :
@@ -115,7 +115,7 @@ private theorem norm_bound {n m : ℕ} (S : Matrix (Fin n) (Fin n) ℝ)
   let C := 1 - P * Pᵀ + P * (‖F‖⁻¹ • F) * Pᵀ
   have hB : ‖‖F‖⁻¹ • F‖ ≤ 1 := by
     rw [norm_smul, Real.norm_of_nonneg hInv, inv_mul_cancel₀ hz]
-  have hC : ‖C‖ ≤ 1 := orthogonal_extension P _ hP hB
+  have hC : ‖C‖ ≤ 1 := q7 P _ hP hB
   have hSt : ‖Sᵀ‖ ≤ 1 := by
     rw [← Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.l2_opNorm_conjTranspose]
     exact hS
@@ -152,4 +152,4 @@ open scoped Matrix Matrix.Norms.L2Operator in
 theorem OMA.solution : type_of% @OMA.S_mo_165452.main := by
   intro n m _ S P F hS hP _ hF
   dsimp only
-  exact OMA.Mo165452.norm_bound S P F hS hP hF
+  exact OMA.Mo165452.q8 S P F hS hP hF

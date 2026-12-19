@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_373950
-import Mathlib
 
-open OMA.S_mo_373950 in
 theorem OMA.solution : type_of% @OMA.S_mo_373950.main := by
   refine ⟨![0, 1], ![0, 2], ![1/2, 1/2], ![1/2, 1/2], ?_, ?_, ?_, ?_, ?_, ?_, rfl, ?_⟩
   · intro a b h; fin_cases a <;> fin_cases b <;> simp_all

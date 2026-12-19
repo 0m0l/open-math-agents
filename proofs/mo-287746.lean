@@ -1,50 +1,17 @@
 import OMAStatements.S_mo_287746
-
+import Mathlib
 open OMA.S_mo_287746
-
-private theorem localUnit_iff {S : Type*} [Semigroup S] (b : S) :
-    StronglyRegular b ↔ LocalUnit b := by
-  constructor
-  · rintro ⟨x, y, hx, hy⟩
-    let e := b * x
-    have e_alt : e = y * b := calc
-      e = (y * (b * b)) * x := by rw [← hy]
-      _ = y * ((b * b) * x) := mul_assoc _ _ _
-      _ = y * b := by rw [← hx]
-    have be : b * e = b := by change b * (b * x) = b; rw [← mul_assoc, ← hx]
-    have eb : e * b = b := by rw [e_alt, mul_assoc, ← hy]
-    have ee : e * e = e := by
-      change e * (b * x) = b * x
-      rw [← mul_assoc, eb]
-    let c := e * x
-    have c_alt : c = y * e := by change e * x = y * (b * x); rw [← mul_assoc, ← e_alt]
-    refine ⟨e, c, ee, eb, be, ?_, ?_, ?_, ?_⟩
-    · change e * (e * x) = e * x
-      rw [← mul_assoc, ee]
-    · rw [c_alt, mul_assoc, ee]
-    · change b * (e * x) = b * x
-      rw [← mul_assoc, be]
-    · rw [c_alt, mul_assoc, eb, ← e_alt]
-  · rintro ⟨e, c, _, eb, be, _, _, bc, cb⟩
-    refine ⟨c, c, ?_, ?_⟩
-    · rw [mul_assoc, bc, be]
-    · rw [← mul_assoc, cb, eb]
-
-theorem OMA.solution : type_of% @OMA.S_mo_287746.main := by
-  constructor
-  · intro S _ a
-    constructor
-    · constructor <;> rintro ⟨b, hab, hb⟩
-      · exact ⟨b, hab, (localUnit_iff b).mp hb⟩
-      · exact ⟨b, hab, (localUnit_iff b).mpr hb⟩
-    · rintro ⟨b, hab, hb⟩
-      refine ⟨b, hab, (localUnit_iff b).mpr ?_⟩
-      exact ⟨b, b, hb, hb, hb, hb, hb, hb, hb⟩
-  · let a : ℚ := 2
-    refine ⟨ℚ, inferInstance, a, ?_, ?_⟩
-    · refine ⟨1 / 2, ?_, 2, 2, ?_, ?_⟩ <;> norm_num [a, MutualInverses]
-    · rintro ⟨b, hab, hb⟩
-      have h : b = 1 ∨ b = 0 := by
-        have hz : b * (b - 1) = 0 := by linear_combination hb
-        exact (mul_eq_zero.mp hz).elim Or.inr (fun e => Or.inl (sub_eq_zero.mp e))
-      rcases h with rfl | rfl <;> norm_num [a, MutualInverses] at hab
+theorem L {S : Type*} [Semigroup S] (b : S) : StronglyRegular b ↔ LocalUnit b := by
+  refine ⟨fun ⟨x, y, hx, hy⟩ => ?_, fun ⟨e, c, _, eb, be, _, _, bc, cb⟩ => ⟨c, c, by rw [mul_assoc, bc, be], by rw [← mul_assoc, cb, eb]⟩⟩
+  have ea : b * x = y * b := by rw [show b * x = y * (b * b) * x by rw [← hy], mul_assoc, ← hx]
+  have be : b * (b * x) = b := by rw [← mul_assoc, ← hx]
+  have eb : b * x * b = b := by rw [ea, mul_assoc, ← hy]
+  have ee : b * x * (b * x) = b * x := by rw [← mul_assoc, eb]
+  exact ⟨b * x, b * x * x, ee, eb, be, by rw [← mul_assoc, ee], by rw [show b * x * x = y * (b * x) by rw [← mul_assoc, ← ea], mul_assoc, ee],
+    by rw [← mul_assoc, be], by rw [show b * x * x = y * (b * x) by rw [← mul_assoc, ← ea], mul_assoc, eb, ← ea]⟩
+theorem OMA.solution : type_of% @OMA.S_mo_287746.main :=
+  ⟨fun S _ a => ⟨⟨fun ⟨b, h, k⟩ => ⟨b, h, (L b).1 k⟩, fun ⟨b, h, k⟩ => ⟨b, h, (L b).2 k⟩⟩, fun ⟨b, h, k⟩ => ⟨b, h, (L b).2 ⟨b, b, k, k, k, k, k, k, k⟩⟩⟩,
+   ℚ, inferInstance, 2, ⟨1 / 2, by norm_num [MutualInverses], 2, 2, by norm_num, by norm_num⟩, fun ⟨b, hab, hb⟩ => by
+    rcases mul_eq_zero.1 (by linear_combination hb : b * (b - 1) = 0) with rfl | h
+    · norm_num [MutualInverses] at hab
+    · obtain rfl := sub_eq_zero.1 h; norm_num [MutualInverses] at hab⟩

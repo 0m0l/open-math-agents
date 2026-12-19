@@ -15,23 +15,25 @@ open PowerSeries
 -- closed form is annihilated by (1 - x)(1 - 2x)^2(1 - 3x) (a ring identity), and the g.f. follows
 -- by comparing coefficients.
 
-namespace P1A267465
+namespace PA2
+
+noncomputable abbrev c : ℚ →+* PowerSeries ℚ := C
 
 open OMA.S_oeis_a267465
 
-theorem ok_cc (x y : ℕ) (t : List ℕ) :
+theorem oc (x y : ℕ) (t : List ℕ) :
     ok (x :: y :: t) = if x = y then t.all (fun c => decide (c ≤ x)) else ok (y :: t) := by
   rw [ok.eq_1]
 
-theorem ok_one (x : ℕ) : ok [x] = true := by
+theorem o1 (x : ℕ) : ok [x] = true := by
   simp [ok]
 
-theorem hL (m : ℕ) (x : Fin (m + 1) → Fin 3) :
+theorem hl (m : ℕ) (x : Fin (m + 1) → Fin 3) :
     List.ofFn (fun i => ((x i : Fin 3) : ℕ)) =
       ((x 0 : Fin 3) : ℕ) :: List.ofFn (fun i => ((Fin.tail x i : Fin 3) : ℕ)) :=
   List.ofFn_succ
 
-theorem consSplit (m : ℕ) (P : List ℕ → Bool) :
+theorem cs2 (m : ℕ) (P : List ℕ → Bool) :
     (∑ x : Fin (m + 1) → Fin 3,
         if P (List.ofFn (fun i => ((x i : Fin 3) : ℕ))) = true then (1 : ℕ) else 0) =
       ∑ v : Fin 3, ∑ t : Fin m → Fin 3,
@@ -41,10 +43,10 @@ theorem consSplit (m : ℕ) (P : List ℕ → Bool) :
       if P (List.ofFn (fun i => ((x i : Fin 3) : ℕ))) = true then (1 : ℕ) else 0)
     (fun p : Fin 3 × (Fin m → Fin 3) =>
       if P ((p.1 : ℕ) :: List.ofFn (fun i => ((p.2 i : Fin 3) : ℕ))) = true then (1 : ℕ) else 0)
-    (fun x => congrArg (fun l => if P l = true then (1 : ℕ) else 0) (hL m x))
+    (fun x => congrArg (fun l => if P l = true then (1 : ℕ) else 0) (hl m x))
   exact h1.trans (Fintype.sum_prod_type _)
 
-theorem hB (v : ℕ) (m : ℕ) : (∑ s : Fin m → Fin 3,
+theorem hb (v : ℕ) (m : ℕ) : (∑ s : Fin m → Fin 3,
     if (List.ofFn (fun i => ((s i : Fin 3) : ℕ))).all (fun c => decide (c ≤ v)) = true
       then (1 : ℕ) else 0) =
     (∑ u : Fin 3, if (u : ℕ) ≤ v then (1 : ℕ) else 0) ^ m := by
@@ -53,7 +55,7 @@ theorem hB (v : ℕ) (m : ℕ) : (∑ s : Fin m → Fin 3,
     rw [pow_zero, Fintype.sum_unique, List.ofFn_zero, List.all_nil,
       if_pos (show true = true from rfl)]
   | succ m ih =>
-    rw [consSplit m (fun l => l.all (fun c => decide (c ≤ v)))]
+    rw [cs2 m (fun l => l.all (fun c => decide (c ≤ v)))]
     have hpt : ∀ (u : Fin 3) (t : Fin m → Fin 3),
         (if (((u : ℕ) :: List.ofFn (fun i => ((t i : Fin 3) : ℕ))).all
           (fun c => decide (c ≤ v))) = true then (1 : ℕ) else 0) =
@@ -67,32 +69,32 @@ theorem hB (v : ℕ) (m : ℕ) : (∑ s : Fin m → Fin 3,
     rw [ih, ← Finset.sum_mul]
     ring
 
-end P1A267465
+end PA2
 
-open OMA.S_oeis_a267465 P1A267465 in
+open OMA.S_oeis_a267465 PA2 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267465.main := by
-  obtain ⟨B, hBd⟩ : ∃ B : ℕ → Fin 3 → ℕ, ∀ m v, B m v = ∑ s : Fin m → Fin 3,
+  obtain ⟨B, hbd⟩ : ∃ B : ℕ → Fin 3 → ℕ, ∀ m v, B m v = ∑ s : Fin m → Fin 3,
       (if (List.ofFn (fun i => ((s i : Fin 3) : ℕ))).all (fun c => decide (c ≤ (v : ℕ))) = true
         then (1 : ℕ) else 0) :=
     ⟨_, fun _ _ => rfl⟩
-  obtain ⟨V, hVd⟩ : ∃ V : ℕ → Fin 3 → ℕ, ∀ m v, V m v = ∑ t : Fin m → Fin 3,
+  obtain ⟨V, hvd⟩ : ∃ V : ℕ → Fin 3 → ℕ, ∀ m v, V m v = ∑ t : Fin m → Fin 3,
       (if ok ((v : ℕ) :: List.ofFn (fun i => ((t i : Fin 3) : ℕ))) = true then (1 : ℕ) else 0) :=
     ⟨_, fun _ _ => rfl⟩
-  have hV0 : ∀ v, V 0 v = 1 := by
+  have hv0 : ∀ v, V 0 v = 1 := by
     intro v
-    rw [hVd, Fintype.sum_unique, List.ofFn_zero, if_pos (ok_one (v : ℕ))]
-  have hV1 : ∀ m v, V (m + 1) v = ∑ u : Fin 3, (if v = u then B m v else V m u) := by
+    rw [hvd, Fintype.sum_unique, List.ofFn_zero, if_pos (o1 (v : ℕ))]
+  have hv1 : ∀ m v, V (m + 1) v = ∑ u : Fin 3, (if v = u then B m v else V m u) := by
     intro m v
-    rw [hVd, consSplit m (fun l => ok ((v : ℕ) :: l))]
+    rw [hvd, cs2 m (fun l => ok ((v : ℕ) :: l))]
     refine Finset.sum_congr rfl (fun u _ => ?_)
     by_cases h : v = u
-    · rw [if_pos h, hBd]
+    · rw [if_pos h, hbd]
       refine Finset.sum_congr rfl (fun t _ => ?_)
-      rw [ok_cc, if_pos (show (v : ℕ) = (u : ℕ) from congrArg Fin.val h)]
-    · rw [if_neg h, hVd]
+      rw [oc, if_pos (show (v : ℕ) = (u : ℕ) from congrArg Fin.val h)]
+    · rw [if_neg h, hvd]
       refine Finset.sum_congr rfl (fun t _ => ?_)
-      rw [ok_cc, if_neg (show ¬ ((v : ℕ) = (u : ℕ)) from fun h' => h (Fin.ext h'))]
-  have hV2 : ∀ m v, V (m + 1) v + V m v = B m v + ∑ u : Fin 3, V m u := by
+      rw [oc, if_neg (show ¬ ((v : ℕ) = (u : ℕ)) from fun h' => h (Fin.ext h'))]
+  have hv2 : ∀ m v, V (m + 1) v + V m v = B m v + ∑ u : Fin 3, V m u := by
     intro m v
     have hpt : ∀ u ∈ (Finset.univ : Finset (Fin 3)),
         (if v = u then B m v else V m u) + (if v = u then V m u else 0) =
@@ -103,17 +105,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267465.main := by
       · rw [if_neg h, if_neg h, if_neg h, zero_add, add_zero]
     have hs := Finset.sum_congr rfl hpt
     rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq,
-      if_pos (Finset.mem_univ v), if_pos (Finset.mem_univ v), ← hV1 m v] at hs
+      if_pos (Finset.mem_univ v), if_pos (Finset.mem_univ v), ← hv1 m v] at hs
     exact hs
-  have hA : ∀ m, ∑ v : Fin 3, V (m + 1) v = 2 * ∑ v : Fin 3, V m v + ∑ v : Fin 3, B m v := by
+  have ha : ∀ m, ∑ v : Fin 3, V (m + 1) v = 2 * ∑ v : Fin 3, V m v + ∑ v : Fin 3, B m v := by
     intro m
     have hpt : ∀ v ∈ (Finset.univ : Finset (Fin 3)),
-        V (m + 1) v + V m v = B m v + ∑ u : Fin 3, V m u := fun v _ => hV2 m v
+        V (m + 1) v + V m v = B m v + ∑ u : Fin 3, V m u := fun v _ => hv2 m v
     have hs := Finset.sum_congr rfl hpt
     rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, smul_eq_mul] at hs
     omega
-  have hBs : ∀ m, ∑ v : Fin 3, B m v = 1 + 2 ^ m + 3 ^ m := by
+  have hbs : ∀ m, ∑ v : Fin 3, B m v = 1 + 2 ^ m + 3 ^ m := by
     intro m
     have c0 : (∑ u : Fin 3, if (u : ℕ) ≤ ((0 : Fin 3) : ℕ) then (1 : ℕ) else 0) = 1 := by
       rw [Fin.sum_univ_three]
@@ -124,74 +126,74 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267465.main := by
     have c2 : (∑ u : Fin 3, if (u : ℕ) ≤ ((2 : Fin 3) : ℕ) then (1 : ℕ) else 0) = 3 := by
       rw [Fin.sum_univ_three]
       decide
-    rw [Fin.sum_univ_three, hBd, hBd, hBd, hB ((0 : Fin 3) : ℕ) m, hB ((1 : Fin 3) : ℕ) m,
-      hB ((2 : Fin 3) : ℕ) m, c0, c1, c2, one_pow]
-  have hAa : ∀ m, a (m + 1) = ∑ v : Fin 3, V m v := by
+    rw [Fin.sum_univ_three, hbd, hbd, hbd, hb ((0 : Fin 3) : ℕ) m, hb ((1 : Fin 3) : ℕ) m,
+      hb ((2 : Fin 3) : ℕ) m, c0, c1, c2, one_pow]
+  have haa : ∀ m, a (m + 1) = ∑ v : Fin 3, V m v := by
     intro m
     unfold a
-    rw [Finset.card_filter, consSplit m ok]
-    exact Finset.sum_congr rfl (fun v _ => (hVd m v).symm)
+    rw [Finset.card_filter, cs2 m ok]
+    exact Finset.sum_congr rfl (fun v _ => (hvd m v).symm)
   have a1 : a 1 = 3 := by
-    have h := hAa 0
-    rw [Fin.sum_univ_three, hV0, hV0, hV0] at h
+    have h := haa 0
+    rw [Fin.sum_univ_three, hv0, hv0, hv0] at h
     exact h
-  have hrec : ∀ m, a (m + 1 + 1) = 2 * a (m + 1) + (1 + 2 ^ m + 3 ^ m) := by
+  have hr2 : ∀ m, a (m + 1 + 1) = 2 * a (m + 1) + (1 + 2 ^ m + 3 ^ m) := by
     intro m
-    rw [hAa (m + 1), hA m, hBs m, hAa m]
-  have hq : ∀ m : ℕ, (a (m + 1) : ℚ) = 2 ^ (m + 1) + 3 ^ m + 2 ^ m * ((m : ℚ) + 2) / 2 - 1 := by
+    rw [haa (m + 1), ha m, hbs m, haa m]
+  have hq2 : ∀ m : ℕ, (a (m + 1) : ℚ) = 2 ^ (m + 1) + 3 ^ m + 2 ^ m * ((m : ℚ) + 2) / 2 - 1 := by
     intro m
     induction m with
     | zero => norm_num [a1]
     | succ k ih =>
       have hc : (a (k + 1 + 1) : ℚ) = 2 * (a (k + 1) : ℚ) + (1 + 2 ^ k + 3 ^ k) := by
-        exact_mod_cast hrec k
+        exact_mod_cast hr2 k
       rw [hc, ih]
       push_cast
       ring
   refine ⟨?_, ?_⟩
   · obtain ⟨b, hb⟩ : ∃ b : ℕ → ℚ, ∀ n, b n = (a (n + 1) : ℚ) := ⟨_, fun _ => rfl⟩
-    have hmk : mk (fun n => (a (n + 1) : ℚ)) = mk b := by
+    have hmk2 : mk (fun n => (a (n + 1) : ℚ)) = mk b := by
       congr 1
       funext n
       exact (hb n).symm
-    have hbq : ∀ m, b m = 2 ^ (m + 1) + 3 ^ m + 2 ^ m * ((m : ℚ) + 2) / 2 - 1 :=
-      fun m => (hb m).trans (hq m)
-    have hr4 : ∀ m, 4 ≤ m →
+    have hbq2 : ∀ m, b m = 2 ^ (m + 1) + 3 ^ m + 2 ^ m * ((m : ℚ) + 2) / 2 - 1 :=
+      fun m => (hb m).trans (hq2 m)
+    have hr4x : ∀ m, 4 ≤ m →
         b m - 8 * b (m - 1) + 23 * b (m - 2) - 28 * b (m - 3) + 12 * b (m - 4) = 0 := by
       intro m hm
       obtain ⟨k, rfl⟩ : ∃ k, m = k + 4 := ⟨m - 4, by omega⟩
       rw [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
         show k + 4 - 3 = k + 1 by omega, show k + 4 - 4 = k by omega,
-        hbq (k + 4), hbq (k + 3), hbq (k + 2), hbq (k + 1), hbq k]
+        hbq2 (k + 4), hbq2 (k + 3), hbq2 (k + 2), hbq2 (k + 1), hbq2 k]
       push_cast
       ring
-    have gfb : mk b *
+    have gf2 : mk b *
         ((1 - X) * (1 - 2 * X) ^ 2 * (1 - 3 * X)) =
         (3 : PowerSeries ℚ) - 15 * X + 21 * X ^ 2 -
           7 * X ^ 3 := by
       have e : mk b *
           ((1 - X) * (1 - 2 * X) ^ 2 * (1 - 3 * X)) =
           mk b
-            - (C : ℚ →+* PowerSeries ℚ) 8 * (mk b * X ^ 1)
-            + (C : ℚ →+* PowerSeries ℚ) 23 * (mk b * X ^ 2)
-            - (C : ℚ →+* PowerSeries ℚ) 28 * (mk b * X ^ 3)
-            + (C : ℚ →+* PowerSeries ℚ) 12 *
+            - c 8 * (mk b * X ^ 1)
+            + c 23 * (mk b * X ^ 2)
+            - c 28 * (mk b * X ^ 3)
+            + c 12 *
               (mk b * X ^ 4) := by
-        rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 8,
-          map_ofNat (C : ℚ →+* PowerSeries ℚ) 23,
-          map_ofNat (C : ℚ →+* PowerSeries ℚ) 28,
-          map_ofNat (C : ℚ →+* PowerSeries ℚ) 12]
+        rw [map_ofNat c 8,
+          map_ofNat c 23,
+          map_ofNat c 28,
+          map_ofNat c 12]
         ring
       have e2 : (3 : PowerSeries ℚ) - 15 * X + 21 * X ^ 2 -
           7 * X ^ 3 =
-          (C : ℚ →+* PowerSeries ℚ) 3 * X ^ 0
-            - (C : ℚ →+* PowerSeries ℚ) 15 * X ^ 1
-            + (C : ℚ →+* PowerSeries ℚ) 21 * X ^ 2
-            - (C : ℚ →+* PowerSeries ℚ) 7 * X ^ 3 := by
-        rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 3,
-          map_ofNat (C : ℚ →+* PowerSeries ℚ) 15,
-          map_ofNat (C : ℚ →+* PowerSeries ℚ) 21,
-          map_ofNat (C : ℚ →+* PowerSeries ℚ) 7]
+          c 3 * X ^ 0
+            - c 15 * X ^ 1
+            + c 21 * X ^ 2
+            - c 7 * X ^ 3 := by
+        rw [map_ofNat c 3,
+          map_ofNat c 15,
+          map_ofNat c 21,
+          map_ofNat c 7]
         ring
       rw [e, e2]
       ext m
@@ -199,13 +201,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267465.main := by
         coeff_mk, coeff_C]
       rcases Nat.lt_or_ge m 4 with hm | hm
       · interval_cases m
-        · norm_num [hbq]
-        · norm_num [hbq]
-        · norm_num [hbq]
-        · norm_num [hbq]
+        · norm_num [hbq2]
+        · norm_num [hbq2]
+        · norm_num [hbq2]
+        · norm_num [hbq2]
       · simp (disch := omega) only [if_pos, if_neg]
-        linarith [hr4 m hm]
-    rw [hmk]
+        linarith [hr4x m hm]
+    rw [hmk2]
     calc X * mk b *
           ((1 - X) * (1 - 2 * X) ^ 2 * (1 - 3 * X))
         = X * (mk b *
@@ -213,12 +215,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267465.main := by
           ring
       _ = X * ((3 : PowerSeries ℚ) - 15 * X + 21 * X ^ 2 -
           7 * X ^ 3) := by
-          rw [gfb]
+          rw [gf2]
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     have hz : (2 : ℚ) ^ (((m + 1 : ℕ) : ℤ) - 2) = 2 ^ m / 2 := by
       rw [show ((m + 1 : ℕ) : ℤ) - 2 = (m : ℤ) - 1 by omega,
         zpow_sub₀ (by norm_num : (2 : ℚ) ≠ 0), zpow_natCast, zpow_one]
-    rw [hz, show m + 1 - 1 = m by omega, hq m]
+    rw [hz, show m + 1 - 1 = m by omega, hq2 m]
     push_cast
     ring

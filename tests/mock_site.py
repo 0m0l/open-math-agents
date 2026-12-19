@@ -9,7 +9,8 @@ a token endpoint, token_slow "<n> <seconds>": the calls after the first n answer
 the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), omitrows (receipt
 numbers a report's answer leaves out of its results, not recorded, once), renewslow (seconds the next renewal takes,
 once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
-logged to renew503.log), report_releases (a report drops the receipts it recorded from the claim's held), report503 (the next <n> reports, the
+logged to renew503.log; renew503n: the next <n> renewals answer 503 desk_unavailable; renew_status "<code>": every
+renewal answers that code), report_releases (a report drops the receipts it recorded from the claim's held), report503 (the next <n> reports, the
 file's number, empty: 1, answer 503 and record nothing), nonolocal (a claim's noLocal is not echoed: an older site), claim_local.json (the files of the next claim with needsLocalOnly, served once; nolocalonly: an older site, ignored), owed.json (the sweep's files), earliest.json; every request is logged
 to requests.log, reports to reports.log, credit states to credits.log, ledger calls to verdicts.log (JSON lines)."""
 import json, os, sys, time, urllib.parse
@@ -64,10 +65,10 @@ class H(BaseHTTPRequestHandler):
         b = json.loads(self.rfile.read(n) or b"{}")
         log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
                                  "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
-                                 **({"main": b["main"]} if "main" in b else {})})
+                                 **({"main": b["main"]} if "main" in b else {}), **({"dead": b["dead"]} if "dead" in b else {})})
         if b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
         if u.path == "/api/verdict":
-            log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status")})
+            log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status"), "mergedAt": b.get("mergedAt")})
             err = read("verdict_error", "").strip()   # the ledger's refusal, e.g. unknown_problem (409)
             if err: return self.send(409, {"error": err})
             return self.send(200, {"ok": True})
@@ -101,6 +102,13 @@ class H(BaseHTTPRequestHandler):
             w = read("renew503", "").split()   # renew503 "<from> <to>" (epoch seconds): the renewals in that window answer 503
             if len(w) == 2 and float(w[0]) <= time.time() < float(w[1]):
                 log("renew503.log", {"t": time.time()}); return self.send(503, {"error": "unavailable"})
+            if os.path.exists(os.path.join(D, "renew503n")):   # (renew503n: the next <n> renewals (empty: 1) answer 503 desk_unavailable, logged to renew503.log)
+                k = read("renew503n", "").strip(); k = int(k) if k.isdigit() else 1
+                if k <= 1: os.remove(os.path.join(D, "renew503n"))
+                else: open(os.path.join(D, "renew503n"), "w").write(str(k - 1))
+                log("renew503.log", {"t": time.time()}); return self.send(503, {"error": "desk_unavailable"})
+            st = read("renew_status", "").strip()   # (renew_status "<code>": every renewal answers that HTTP code, claim_unknown)
+            if st.isdigit(): return self.send(int(st), {"error": "claim_unknown"})
             held = [] if os.path.exists(os.path.join(D, "lapsed")) else json.loads(read("held.json", "[]"))
             # (detail: as the site's heldDetail; "nodetail": an older site without it)
             if b.get("detail") is True and not os.path.exists(os.path.join(D, "nodetail")):
@@ -128,6 +136,11 @@ class H(BaseHTTPRequestHandler):
                 with open(os.path.join(D, "held.json"), "w") as f: json.dump(held, f)
             return self.send(200, {"ok": True, "results": [{"seq": r["seq"], "ok": str(r["seq"]) not in bad} for r in b.get("results", []) if str(r["seq"]) not in omit]})
         if a == "credit":
+            if os.path.exists(os.path.join(D, "credit503")):   # (credit503: the next <n> credits lost (empty: 1), answered 503, nothing recorded)
+                k = read("credit503", "").strip(); k = int(k) if k.isdigit() else 1
+                if k <= 1: os.remove(os.path.join(D, "credit503"))
+                else: open(os.path.join(D, "credit503"), "w").write(str(k - 1))
+                return self.send(503, {"error": "mock: credit lost"})
             for r in b.get("results", []): log("credits.log", r)
             return self.send(200, {"ok": True, "updated": len(b.get("results", []))})
         if a == "owed": return self.send(200, {"ok": True, "files": json.loads(read("owed.json", "[]"))})
