@@ -406,8 +406,14 @@ sandbox() {  # $1 work dir
   done
   for name in ${names//|/ }; do [[ -z ${got[$name]:-} ]] || TIMES+=" $name=${got[$name]}"; done
   printf '%s\n' "$TIMES" > "$W/times"
-  if [ -s "$W/out/verdict.json" ]; then cp "$W/out/verdict.json" "$W/verdict.json"
+  # The sandbox can place a symlink, FIFO, or oversized file at /work/out/verdict.json:
+  # accept only a non-empty regular file (not a symlink) and cap the copy at 256 KiB with a timeout.
+  if [[ -f $W/out/verdict.json && ! -L $W/out/verdict.json && -s $W/out/verdict.json ]] &&
+      timeout -k 1 5 head -c 262144 -- "$W/out/verdict.json" > "$W/verdict.json" 2>/dev/null &&
+      [[ -s $W/verdict.json ]]; then
+    :
   else
+    rm -f -- "$W/verdict.json"
     # No verdict: the end of the sandbox's log (what lake, Lean or the shell said last, before check.sh's times line),
     # for the runner's log only (check_tail): one line, its last 6 lines joined by " | ", printable ASCII, 600 bytes.
     # It is the submission's output as much as the checker's, as the compiler log in a verdict is: tools/batch_pr.sh and
