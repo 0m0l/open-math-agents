@@ -115,7 +115,7 @@ export default defineConfig({
       // 404. OMA_HZ1_RECEIPT_KEYS: hz1's receipt public keys, JSON key_id -> base64 raw Ed25519 key (a production key's id
       // is the first 16 hex of its sha256; the test key hz1-test-1 is never taken unless OMA_HZ1_RECEIPT_TEST is "1",
       // which is never declared here). Declared because the hourly deploy (--force) replaces variables set in the dashboard.
-      OMA_ACCEPT_SHADOW: bindings.text("0"),
+      OMA_ACCEPT_SHADOW: bindings.text("1"),
       // LIVE credit at the checking server's accept (lib/acceptshadow.ts, lib/submitstore.ts acceptCreditStmts): "1" makes
       // a file accepted with a verified production receipt final at that acceptance (state 'accepted', credit owed, the
       // GitHub mirror later); "0" (default) as before. Only with the owner's and Julian's go.
@@ -127,7 +127,7 @@ export default defineConfig({
       OMA_ACCEPT_KILL: bindings.text("0"),
       // (hz1's production key, public, live since 18 Dec 2026: {"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="};
       // docs/accept-at-hz1.md. "{}" trusts no key: set it here only on the owner's decision)
-      OMA_HZ1_RECEIPT_KEYS: bindings.text("{}"),
+      OMA_HZ1_RECEIPT_KEYS: bindings.text('{"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}'),
       // Per-agent limits of the biology desk only (lib/deskthrottle.ts; maths desk requests never reach them): Workers Rate
       // Limiting, counted across the Worker's isolates per Cloudflare location, per minute. limit = BIO_LIMITS (tested).
       // Namespaces 7301-7305 are production's; the preview uses 7401-7405.

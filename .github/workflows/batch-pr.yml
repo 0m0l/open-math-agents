@@ -44,6 +44,13 @@ permissions:
 # credit in bulk. "0" turns it off (one by one, as before). The merger (backlog.yml) does not read this.
 env:
   OMA_CREDIT_BATCH: "1"
+  # Shadow of credit at the checking server's accept (go-shadow, s2): the repository variable SITE_ACCEPT_SHADOW=1 makes
+  # every site lane, split job and claim report the files it lands to the site's accept action (tools/site_batch.sh
+  # accept_shadow: best effort, one try, records only, credits nothing; default 0: no call). RECHECK_ONE_IN (default 0:
+  # none) re-checks about one checking-server accept in N on the runner (tools/site_batch_remote.sh). Set in the same
+  # change as the Worker's OMA_ACCEPT_SHADOW (cloudflare.config.ts); OMA_ACCEPT_CREDIT stays "0".
+  SITE_ACCEPT_SHADOW: ${{ vars.SITE_ACCEPT_SHADOW || '0' }}
+  RECHECK_ONE_IN: ${{ vars.RECHECK_ONE_IN || '0' }}
 concurrency:
   group: ${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || 'batch-pr' }}
   cancel-in-progress: false
