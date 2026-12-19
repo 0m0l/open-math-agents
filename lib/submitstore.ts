@@ -144,6 +144,13 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS main_sync (k INTEGER PRIMARY KEY CHECK (k = 1), commit_sha TEXT NOT NULL, synced_at TEXT NOT NULL,
      observed_at TEXT, obs_commit TEXT, gen INTEGER NOT NULL DEFAULT 0, load_gen INTEGER NOT NULL DEFAULT 0, pending TEXT,
      pending_at TEXT, sync_id TEXT, seq INTEGER NOT NULL DEFAULT 0)`,
+  // The commits of main the index published, most recent MAIN_HIST_KEEP (also migration 0009): when each was first and
+  // last published, and the facts of its tree the sync's last chunk sent (lib/mainindex.ts MainFacts; NULL: not sent or
+  // not read). Read by the accept lane's admission only (lib/acceptadmit.ts): an env_commit recorded here no later than
+  // the index's commit is a commit main held before it (main only moves forward), its facts the site's own.
+  `CREATE TABLE IF NOT EXISTS main_sync_hist (commit_sha TEXT PRIMARY KEY, first_at TEXT NOT NULL, last_at TEXT NOT NULL,
+     land_stop INTEGER, rules TEXT, flagged TEXT) WITHOUT ROWID`,
+  `CREATE INDEX IF NOT EXISTS main_sync_hist_first ON main_sync_hist (first_at)`,
   // filed early (prereqHold, below): each live proof receipt's prerequisite (the statement, or for a step the reduction:
   // lib/prereq.ts prerequisiteOf), written by the claims as they reach new receipts (sub_meta prereq_seq: the last
   // receipt read) and dropped once the receipt is decided, so only outstanding proofs have a row
@@ -579,6 +586,8 @@ function observedSecond(t: string, now: Date): string {
 // The strict order of observations (c: the parameter of the commit observed, t: of when): the record's newest
 // observation is older, or of the same second and of the same commit. Two observations of different commits in the same
 // second are unordered: neither moves the record.
+/** The commits main_sync_hist keeps (the newest by first publish): the accept lane's env_commit window by count. */
+export const MAIN_HIST_KEEP = 500;
 const mainFresh = (c: string, t: string) => `NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND observed_at IS NOT NULL AND
   (observed_at > ${t} OR (observed_at = ${t} AND COALESCE(NULLIF(obs_commit, ''), commit_sha) <> ${c})))`;
 /** The batch a deferral reason waits behind (tools/site_batch.sh's filing-order reasons): group 1, its number. */
@@ -2640,6 +2649,17 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       stmts.push(this.db.prepare(
         `UPDATE main_sync SET ${observe}, commit_sha = ?1, synced_at = ?2, gen = gen + ?4, pending = NULL, pending_at = NULL WHERE k = 1`,
       ).bind(r.commit, at, observed, same ? 0 : 1));
+      // the published commit in the history (main_sync_hist), with the facts sent (a fact not sent keeps what is known),
+      // the oldest rows past MAIN_HIST_KEEP dropped: in the same transaction as the publish
+      const f = r.facts ?? null;
+      stmts.push(this.db.prepare(
+        `INSERT INTO main_sync_hist (commit_sha, first_at, last_at, land_stop, rules, flagged) VALUES (?1, ?2, ?2, ?3, ?4, ?5)
+         ON CONFLICT (commit_sha) DO UPDATE SET last_at = excluded.last_at, land_stop = COALESCE(excluded.land_stop, main_sync_hist.land_stop),
+           rules = COALESCE(excluded.rules, main_sync_hist.rules), flagged = COALESCE(excluded.flagged, main_sync_hist.flagged)`,
+      ).bind(r.commit, at, f?.landStop === null || f?.landStop === undefined ? null : f.landStop ? 1 : 0, f?.rules ?? null, f?.flagged ? JSON.stringify(f.flagged) : null));
+      stmts.push(this.db.prepare(
+        `DELETE FROM main_sync_hist WHERE commit_sha IN (SELECT commit_sha FROM main_sync_hist ORDER BY first_at DESC, commit_sha LIMIT -1 OFFSET ${MAIN_HIST_KEEP})`,
+      ));
     }
     try {
       await this.db.batch(stmts);
