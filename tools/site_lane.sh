@@ -244,8 +244,11 @@ ov_reap() {   # the claims that ended, oldest first: read as in the loop above; 
   for k in "${!OV_PID[@]}"; do
     n=${OV_N[$k]}; m="$BC.ov/$n"
     if [[ ! -e $m.rc ]]; then
-      c=""; cst=""; [[ -s $m.pid ]] && read -r c cst < "$m.pid"
-      if ov_alive "${OV_PID[$k]}" "${OV_PST[$k]}" || { [[ $c =~ ^[0-9]+$ ]] && ov_alive "$c" "$cst"; }; then
+      # (the slot's shell first, then the claim's <n>.pid: read before the shell's check, a shell killed in between would
+      # leave a claim it had just started untracked; read after it, the claim's pid is there whenever it was started)
+      c=""; cst=""
+      if ov_alive "${OV_PID[$k]}" "${OV_PST[$k]}"; then c=shell; elif [[ -s $m.pid ]]; then read -r c cst < "$m.pid"; fi
+      if [[ $c == shell ]] || { [[ $c =~ ^[0-9]+$ ]] && ov_alive "$c" "$cst"; }; then
         keep_p+=("${OV_PID[$k]}"); keep_st+=("${OV_PST[$k]}"); keep_n+=("$n"); keep_s+=("${OV_SLOT[$k]}"); keep_a+=("${OV_AFTER[$k]}"); continue
       fi
       # (neither the slot's shell nor its claim runs. The shell may have written the exit just now: read again, so an

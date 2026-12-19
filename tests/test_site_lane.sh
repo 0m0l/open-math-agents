@@ -228,6 +228,20 @@ lane env SITE_LANE_OVERLAP=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=5 STUB_C
 wait "$kw"; kill "$(cat "$fx/sleeper")" 2> /dev/null
 (( $(date +%s) - t0 < 30 )) && [[ -n $(at "landed 2") ]] && grep -q "claim 1: its run ended without an exit status" "$fx/err" \
   || fail "overlap: a pid used again kept a killed claim alive: $(evs)"
+# The slot's shell killed right after its claim started (the claim's <n>.pid written in that instant): the shell is
+# checked first and <n>.pid read after, so the claim is followed, not taken as ended (r3 read <n>.pid first: empty
+# then, the claim untracked). ov_reap alone, its shell's death and the claim's <n>.pid simulated together.
+( eval "$(sed -n '/^ov_reap() {/,/^}/p' "$here/tools/site_lane.sh")"; declare -F ov_reap > /dev/null || exit 3
+  BC="$fx/ur"; rm -rf "$BC.ov"; mkdir -p "$BC.ov/live"; claims=1; : > "$fx/ur.log"
+  sleep 30 & cp=$!
+  log() { echo "$*" >> "$fx/ur.log"; }; post_claim() { echo "post $1" >> "$fx/ur.log"; }
+  ov_alive() {   # (the shell, 999999: found dead, its claim's <n>.pid written meanwhile)
+    if [[ $1 == 999999 ]]; then echo "$cp st" > "$BC.ov/1.pid"; return 1; fi; [[ $1 == "$cp" && $2 == st ]]; }
+  OV_PID=(999999); OV_PST=(x); OV_N=(1); OV_SLOT=(0); OV_AFTER=("")
+  ov_reap; kill "$cp" 2> /dev/null
+  [[ ${OV_N[*]} == 1 ]] && ! grep -q 'without an exit status' "$fx/ur.log" ) ||
+  fail "overlap: a claim started as its shell was killed went untracked: $(cat "$fx/ur.log" 2> /dev/null)"
+rm -rf "$fx/ur.ov" "$fx/ur.log"
 # off (SITE_LANE_OVERLAP=0): one claim at a time, in the lane's one work directory, no marker, as before
 rm -f "$fx/events" "$fx/omode"
 lane env SITE_LANE_OVERLAP=0 SITE_LANE_SECONDS=4 STUB_CHECK=0.5 STUB_LAND=0.5
