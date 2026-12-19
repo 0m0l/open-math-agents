@@ -166,7 +166,7 @@ theorem full :
     rcases Nat.lt_or_ge c 8 with h | h
     · interval_cases c <;> simp [av] <;> norm_num
     · obtain ⟨m, rfl⟩ : ∃ m, c = m + 8 := ⟨c - 8, by omega⟩
-      simp only [show m + 8 - 1 = m + 7 by omega, show m + 8 - 2 = m + 6 by omega, show m + 8 - 3 = m + 5 by omega, show m + 8 - 4 = m + 4 by omega, show m + 8 - 5 = m + 3 by omega, show m + 8 - 6 = m + 2 by omega, show m + 8 - 7 = m + 1 by omega, show m + 8 - 8 = m + 0 by omega, show 1 ≤ m + 8 by omega, show 2 ≤ m + 8 by omega, show 3 ≤ m + 8 by omega, show 4 ≤ m + 8 by omega, show 5 ≤ m + 8 by omega, show 6 ≤ m + 8 by omega, show 7 ≤ m + 8 by omega, show 8 ≤ m + 8 by omega, if_true, show m + 8 ≠ 0 by omega, show m + 8 ≠ 1 by omega, show m + 8 ≠ 2 by omega, show m + 8 ≠ 3 by omega, show m + 8 ≠ 4 by omega, show m + 8 ≠ 5 by omega, show m + 8 ≠ 6 by omega, show m + 8 ≠ 7 by omega, if_false, coeff_C]
+      simp (disch := omega) only [coeff_C, if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
       simp only [av]
       first | (push_cast; ring) | (simp; push_cast; ring) | simp
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩

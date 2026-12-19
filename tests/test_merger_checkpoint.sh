@@ -19,13 +19,42 @@ END=$(( $(date +%s) + 600 ))
 runner first
 state_load                         # a genuine first run has no state branch
 printf 'first pending row\nsecond pending row\n' > "$ROOT/queue.tsv"
+printf '99\t%040d\t1\thttps://example.invalid/99\t0\tsuccess\tcheck-proof #7\n' 1 >> "$ROOT/queue.tsv"
+mkdir -p "$ORDER_ROWS/.credit"
+printf '7\t%040d\tproofs/example.lean\t%040d\n' 1 4 > "$ORDER_ROWS/.credit/99.1"
 touch "$ROOT/done/pr.101.head"; echo 2 > "$ROOT/remerge/102"
 echo 101 > "$CREDIT_RETRY_FILE"; echo 103 > "$ROOT/rejected.txt"
 printf '104 %040d %040d\n' 3 4 >> "$CREDIT_RETRY_FILE"
 printf 'try 101\ntry 101\ntry 999\n' > "$ROOT/credit_attempts.log"   # 999 is not waiting: not carried
 printf "%040d\n" 2 > "$ROOT/writer-receipt.cursor"
 printf 'id test-backfill\n105 done 0 ok\n106 pending 3 github_unavailable\n' > "$ROOT/credit_backfill.state"
+# Concurrent trusted workers record only known prerequisite merges.
+source <(sed -n '/^record_publication() (/,/^)/p' "$repo/tools/verdict_one.sh")
+export GITHUB_WORKSPACE="$ROOT"
+now=$(date -u +%s)
+printf '%s\t%040d\tstatements/expired.lean\n' "$((now - 604800))" 1 > "$ROOT/publications.tsv"
+printf '%s\t%040d\tstatements/torn.lean' "$now" 1 >> "$ROOT/publications.tsv"
+pids=()
+for i in {1..12}; do
+  FPATH="reductions/p$i.R1.lean" MERGE_SHA=$(printf '%040d' "$i") record_publication &
+  pids+=("$!")
+done
+for pid in "${pids[@]}"; do wait "$pid"; done
+FPATH=proofs/new.lean MERGE_SHA=$(printf '%040d' 14) record_publication
+FPATH=statements/unknown.lean MERGE_SHA='' record_publication
+# Finish just before the checkpoint lists completed reviews. If it sees
+# the completion, it must also carry the corresponding publication.
+ls() {
+  if [[ "$1" == "$ROOT/done" ]]; then
+    FPATH=statements/new.lean MERGE_SHA=$(printf '%040d' 13) record_publication || return 1
+    printf '%s\t%040d\tstatements/torn.lean' "$now" 1 >> "$ROOT/publications.tsv"
+    touch "$ROOT/done/pr.13.head"
+  fi
+  command ls "$@"
+}
 state_save
+unset -f ls
+unset GITHUB_WORKSPACE
 saved=$(git -C "$tmp/remote" rev-parse refs/heads/merger-state)
 
 runner next
@@ -36,6 +65,11 @@ timeout() {
 sleep() { :; }
 state_load
 cmp "$tmp/first/queue.tsv" "$ROOT/queue.tsv"
+cmp "$tmp/first/review-rows/.credit/99.1" "$ORDER_ROWS/.credit/99.1"
+for i in {1..12}; do printf '%040d\treductions/p%d.R1.lean\n' "$i" "$i"; done > "$tmp/expected"
+printf '%040d\tstatements/new.lean\n' 13 >> "$tmp/expected"
+test -f "$ROOT/done/pr.13.head"
+diff -u "$tmp/expected" <(cut -f2- "$ROOT/publications.tsv" | sort)
 cmp "$tmp/first/rejected.txt" "$ROOT/rejected.txt"
 cmp <(sort "$tmp/first/credit_retry.txt") <(sort "$CREDIT_RETRY_FILE")   # the same records, in retry order
 test -f "$ROOT/done/pr.101.head" && test "$(cat "$ROOT/remerge/102")" = 2
@@ -74,6 +108,7 @@ legacy=$(git -C "$tmp/remote" -c user.name=test -c user.email=test@localhost com
 git -C "$tmp/remote" update-ref refs/heads/merger-state "$legacy" "$saved"
 state_load
 cmp "$tmp/first/queue.tsv" "$ROOT/queue.tsv"; test -f "$ROOT/done/pr.101.head"
+test ! -s "$ROOT/publications.tsv"
 test ! -s "$CREDIT_RETRY_FILE"; test ! -e "$ROOT/writer-receipt.cursor"
 test -f "$ROOT/credit_backfill.state"; test ! -s "$ROOT/credit_backfill.state"   # restored as an empty file
 test -f "$ROOT/credit_tries.txt"; test ! -s "$ROOT/credit_tries.txt"   # no carried tries: lowest numbers first

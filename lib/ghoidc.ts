@@ -1,5 +1,6 @@
 import "server-only";
 import { REPO } from "@/lib/site";
+import { batchToken } from "@/lib/creditbatch";
 
 /**
  * Verifies a GitHub Actions OIDC token: proof that a request comes from this repository's trusted verdict workflow
@@ -108,6 +109,10 @@ function held(kid: string): CryptoKey | null {
 /** The token's claims if it is a valid token of the verdict workflow on main; null otherwise. */
 export async function verifyWorkflowToken(jwt: unknown): Promise<Record<string, unknown> | null> {
   if (typeof jwt !== "string" || jwt.length > 8000) return null;
+  return batchToken(jwt, () => verifyToken(jwt));
+}
+
+async function verifyToken(jwt: string): Promise<Record<string, unknown> | null> {
   const parts = jwt.split(".");
   if (parts.length !== 3) return null;
   try {
