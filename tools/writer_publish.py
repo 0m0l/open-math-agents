@@ -3145,10 +3145,12 @@ class SolePublisher:
         since the last pass are checked, and only a main moved by another writer invalidates the plan. Lane waits at
         their deadline go back first, on every pass (100640b expired them only on a pass without tips: with main moving
         and the candidate fetches refused, a turn held its lane rows (hold_lanes) and kept its tips, and 90 of 120
-        lane rows went past their deadline without one going back)."""
-        eligible = self.select(width, refresh)
+        lane rows went past their deadline without one going back). They go back before the selection, so a row returned
+        here is not in self.lanes for this turn (r5 expired them after it: the turn fetched the returned row, and an
+        HTTP 429 on it backed every candidate fetch off)."""
         try:
             self.expire_lane_waits()
+            eligible = self.select(width, refresh)
             return self._prepare(width, eligible)
         finally:
             self.save_fetch_waits()

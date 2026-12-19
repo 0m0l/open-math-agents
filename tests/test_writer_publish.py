@@ -3617,6 +3617,33 @@ class SolePublisherTest(PublisherTest):
         for process in (publisher, other):
             process.heartbeat.stop()
 
+    def test_a_lane_row_whose_wait_expires_goes_back_before_the_selection_and_is_not_fetched_that_turn(self):
+        """(r6, Neon) prepare() expired the lane waits after select(): a row returned at its deadline stayed in
+        self.lanes for that turn, so the turn fetched it, and an HTTP 429 on that fetch backed every candidate fetch
+        off. The waits now expire before the selection: the row is not in self.lanes and nothing of it is fetched."""
+        publisher, cold = self.cold_publisher()
+        self.fake.rows.clear()   # No PR rows: the lane row alone.
+        row = self.lane_row(0, 0)
+        self.fake.rows[row['id']] = row
+        publisher.lane_waits = {writer.wait_key(row): time.time() - writer.FETCH_DEFER_LIMIT - 1}
+        real_fetch, sent = writer.fetch_refs, []
+
+        def fetch(repo, refs, **options):
+            if set(refs) <= set(writer.REFS):
+                return real_fetch(repo, refs, **options)   # main's objects come.
+            sent.append(list(refs))
+            raise subprocess.CalledProcessError(128, ['git', 'fetch', 'origin', *refs], stderr=self.REFUSAL)
+        with (patch.object(writer, 'fetch_refs', fetch),
+              patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
+            publisher.turn(60, 30, 150)
+        self.assertEqual(self.fake.rows[row['id']]['disposition'], 'returned')
+        self.assertIn('returned 1 lane rows (objects-missing)', out.getvalue())
+        self.assertEqual(publisher.lanes, [])
+        self.assertEqual(sent, [])
+        self.assertEqual((publisher.fetch_backoff, publisher.fetch_not_before), (0, 0.0))
+        self.assertNotIn('GitHub fetch', out.getvalue())
+        self.assertEqual(publisher.lane_waits, {})   # (no new wait for the returned row)
+
     def test_status_line_every_interval(self):
         import io
         publisher = writer.SolePublisher.__new__(writer.SolePublisher)
