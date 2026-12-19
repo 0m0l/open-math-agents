@@ -1,6 +1,6 @@
 # The accept lane on the checking box (DRAFT, off by default)
 
-Status: branch `claude/hz-accept-lane-r2` (r1 + Julian's review of f31b1b4 and his answers), for review. Nothing is
+Status: branch `claude/hz-accept-lane-r3` (r2 + the review of 53a5922 + Julian's box answers Q3/Q6/Q7/Q8), for review. Nothing is
 installed, deployed or switched on. Every switch is off: the site refuses every bearer token until the Worker secret
 `OMA_ACCEPT_LANE_KEYS` holds a key, and `tools/accept_lane.py` exits at once unless `ACCEPT_LANE_ENABLED=1`.
 
@@ -65,15 +65,22 @@ merge if needed (the table is also in `lib/submitstore.ts` SCHEMA, `CREATE TABLE
 
 ## What it does (one cycle)
 
-1. **Room.** `GET /v1/health` (logged: `hz1 busy N% (running r/w, queued q)`) and `GET /v1/capacity` through the
-   **public HTTPS gateway** (`LEANFAST_URL`), signed with the lane's own gateway key (`tools/leanfast.py`, the same
-   signing as `tools/site_batch_remote.sh`). No room: wait `ACCEPT_LANE_IDLE_SECONDS`.
-2. **Mode and claim.** `main_state` (main's commit, sent as `oma_commit`, and `acceptMode`), then `claim` with id
+1. **Room (Julian Q6).** Through the **public HTTPS gateway** (`LEANFAST_URL`), with the lane's own gateway key
+   `lts-hzlane-1` (`tools/leanfast.py`, the same signing as `tools/site_batch_remote.sh`). `GET /v1/health` is unsigned
+   liveness only (`{ok, queued, running, workers, version}`): logged as `hz1 busy N% (running r/w, queued q)`, never
+   used for sizing; a failed health call changes nothing. The size comes from the signed `GET /v1/capacity`, read as
+   site_batch_remote.sh's `r_cap`: `.body.room`, bounded by `limit_queued_all` and the key's own `room`/`max_open`;
+   claim size min(200, that, `ACCEPT_LANE_MAX_FILES`). No answer or no room figure: nothing claimed. No room: wait
+   `ACCEPT_LANE_IDLE_SECONDS`.
+2. **Mode and claim.** `main_state` (main's commit, sent as `oma_commit`, and `acceptMode`; Julian Q3: hz1 takes any
+   main ancestor up to 7 days old and syncs to a newer one in seconds), then `claim` with id
    `c<UTC YYYYmmddHHMMSS>hzl<8 hex>`: the site's claim-time form, so `holdBlocked` applies the filing-order holds to the
    lane's files, with letters a GitHub lane's id (`c<14 digits><digits>`) never has; the site refuses a lane key any
    other id, so it can never replay or report on a GitHub lane's claim. The site forces `noLocal`.
 3. **Check.** The bytes stay in memory and must hash to the claim's git blob; a proof whose prerequisite is in the
-   same claim, or a receipt past the bound, is not sent. One `POST /v1/batches` (`id` `s<seq>`, `order`, `client_batch_id`
+   same claim, or a receipt past the bound, is not sent. One `POST /v1/batches` (`id` `s<seq>`, looked up in the map
+   built when sending and never parsed back, since seq is opaque (Julian Q8); `order` = receipt ms × 1000 + the file's
+   place in the claim, no arithmetic on seq; `client_batch_id`
    `<claim>-p1`, retried with the same id); the bytes are dropped once it is sent. Events polled until every file has a
    result or `ACCEPT_LANE_WAIT_MAX` (2400 s); the site claim renewed every 600 s, the batch every lease / 3
    (verified safe at hz1's p99 of 1,780 s).
@@ -108,6 +115,8 @@ Live needs them on, or rejected submitters sit in limbo; they turn on with live 
 - **A Lean timeout** on the server (timeout phase lean, ≥ 1500 s): `defer` with `slow` (the site counts it in
   `sub_slow` and shows "waiting for a check alone"; the GitHub lanes' second-try rule takes it from there).
 - **A check that ran with no verdict** (fault in compile, not a server/gateway error): `defer` with `runnerFault`.
+- **hz1 could not sync main** (a fast fault `GitHub compare unavailable` when it syncs to a newer `oma_commit`,
+  Julian Q3): never a verdict. Plain `defer` (no mark), and not counted as a check for the bound (no check ran).
 - **No verdict in time, the server took no batch, a server-side error**: plain `defer`.
 All defers are bounded by the re-check bound above.
 
@@ -192,9 +201,9 @@ sha256sum /opt/lts-lane/*.py    # (compare with the review message)
 # 2. the keys, via stdin, never on a command line, in chat or in a log
 install -d -o root -g ltslane -m 0750 /etc/lts
 ( umask 077; cat > /etc/lts/site-lane.key )      # paste the site token, then Ctrl-D
-( umask 077; cat > /etc/lts/gateway-lane.key )   # the lane's gateway HMAC secret (issued by Julian)
-chown ltslane:ltslane /etc/lts/site-lane.key /etc/lts/gateway-lane.key
-chmod 0400 /etc/lts/site-lane.key /etc/lts/gateway-lane.key
+( umask 077; cat > /etc/lts/lts-hzlane-1.key )   # the HMAC secret of gateway key lts-hzlane-1 (Julian Q7; made on hz1)
+chown ltslane:ltslane /etc/lts/site-lane.key /etc/lts/lts-hzlane-1.key
+chmod 0400 /etc/lts/site-lane.key /etc/lts/lts-hzlane-1.key
 ```
 
 The site token: generated on a trusted machine (`openssl rand -base64 48 | tr '+/' '-_' | tr -d '='`); its hash
@@ -208,8 +217,8 @@ ACCEPT_LANE_ENABLED=1
 ACCEPT_LANE_SITE=https://lefttosolve.com
 ACCEPT_LANE_SITE_KEY_FILE=/etc/lts/site-lane.key
 LEANFAST_URL=https://157-180-12-53.sslip.io
-LEANFAST_KEY_ID=<the lane's gateway key id>
-LEANFAST_SECRET_FILE=/etc/lts/gateway-lane.key
+LEANFAST_KEY_ID=lts-hzlane-1
+LEANFAST_SECRET_FILE=/etc/lts/lts-hzlane-1.key
 ACCEPT_LANE_RECEIPT_KEYS={"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}
 ACCEPT_LANE_INFLIGHT=1
 ACCEPT_LANE_SHADOW_FILES=10
@@ -273,7 +282,9 @@ WantedBy=multi-user.target
 ```
 
 The receipt signing key, the gateway's `keys.json` and `/srv/lts/state` must also not be readable by `ltslane` by
-their own Unix permissions (the unit's `InaccessiblePaths` is a second fence). The lane opens no local port and talks
+their own Unix permissions (the unit's `InaccessiblePaths` is a second fence). On the gateway (Julian Q7), `lts-hzlane-1` is a key of its own
+with no read grant on any other key's batches; its secret never leaves hz1 (`/etc/lts/lts-hzlane-1.key`, ltslane,
+0400) and the lane never logs the key name or the secret. The lane opens no local port and talks
 only to the site and the public gateway.
 
 Shadow first: the site with `OMA_ACCEPT_SHADOW=1`, `OMA_ACCEPT_CREDIT=0`, then
