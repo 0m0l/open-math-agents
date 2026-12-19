@@ -318,13 +318,14 @@ jobs:
         run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
       # Main's clone, kept across jobs (18 Dec: the clone took 25-45 min in every job, 8 full clones a loop): a cache of
       # $WS/.git under a stable daily key, oma-ws-v1-<UTC day> (an earlier day's matches too). A job that restores it
-      # fetches only main's new commits; one that restores nothing, or whose restored clone is damaged or cannot fetch
-      # in 10 minutes, clones as before (the 45-minute cap, one more try). The cache holds the clone as "git clone
-      # --no-checkout" leaves it (commits and trees, no blobs, no index, no work tree, ~0.5-1 GB): saved below before
-      # main's work tree is checked out and before any tool touches $WS (refs/batch/*, a shallow fetch, a push's
-      # credentials). Saved once a day: by the loop's shard 0 on main when today's key was not there, only while the
-      # repository's caches stay under OMA_WS_CACHE_MAX_GB (variable, default 7 GB) with it, so that lean-mnt-v1-* is never
-      # evicted for it; the older days' saves are then dropped. A cache only: none of this can fail the job.
+      # fetches only main's new commits (tried again while GitHub is busy; kept stale if none goes through); one that
+      # restores nothing, or whose restored clone is damaged, clones as before (the 45-minute cap, one more try). The
+      # cache holds the clone as "git clone --no-checkout" leaves it (commits and trees, no blobs, no index, no work
+      # tree, ~0.5-1 GB): saved below before main's work tree is checked out and before any tool touches $WS
+      # (refs/batch/*, a shallow fetch, a push's credentials). Saved once a day: by the loop's shard 0 on main when
+      # today's key was not there, only while the repository's caches stay under OMA_WS_CACHE_MAX_GB (variable, default
+      # 7 GB) with it, so that lean-mnt-v1-* is never evicted for it; the older days' saves are then dropped. A cache
+      # only: none of this can fail the job.
       - name: The day of main's cached clone
         id: ws_day
         run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
@@ -338,10 +339,14 @@ jobs:
           key: oma-ws-v1-${{ steps.ws_day.outputs.day }}
           restore-keys: oma-ws-v1-
       - name: Main's clone from the cache
-        # (used only if it is the clone the next step makes: this repository's origin, a blob-less partial clone of main
-        # alone, not shallow, HEAD on main and no index; at most 2 days old, since a skipped day's save leaves an old entry
-        # pinned, and at most 30 packs, since gc is off and each day's save adds one; then main's new commits, at most 10
-        # minutes, and main's first-parent history read end to end. Anything else: the next step removes it and clones)
+        # (tools/ws_cache_fetch.sh. Used only if it is the clone the next step makes, intact, at most 2 days old and 30
+        # packs: anything else, the next step removes it and clones (ws-cache=damaged or unusable in the log). Then main's
+        # new commits: a fetch that fails (an HTTP 429 "heavy server load", a 5xx, a timeout) is tried again after 60, 120
+        # and 240 s, with jitter, within 9 minutes, and never means a new clone: if none goes through, the clone is kept
+        # as it is, stale (ws-cache=stale-kept; outputs ok=1 and stale=1), main being fetched again by what reads or lands
+        # on it. 19 Dec, run 50524798446: a failed fetch was taken for a damaged clone, and the full clones started
+        # instead timed out twice under the same 429s, exit 124. One ws-cache= line per job: fetch-ok, fetch-retried-ok,
+        # stale-kept, damaged or unusable)
         id: ws_reuse
         if: ${{ steps.ws_cache.outputs.cache-matched-key != '' }}
         continue-on-error: true
@@ -349,26 +354,8 @@ jobs:
         env:
           RESTORED: ${{ steps.ws_cache.outputs.cache-matched-key }}
           TODAY: ${{ steps.ws_day.outputs.day }}
-        run: |
-          set -o pipefail
-          url="https://github.com/${{ github.repository }}"
-          [[ -d $WS/.git ]] || { echo "main's cached clone ($RESTORED): nothing restored"; exit 0; }
-          day=${RESTORED#oma-ws-v1-}; d0=0; d1=0
-          [[ $day =~ ^[0-9]{8}$ ]] && d0=$(date -u -d "$day" +%s 2>/dev/null) && d1=$(date -u -d "$TODAY" +%s 2>/dev/null) || d0=0
-          if (( d0 == 0 || d1 - d0 > 2 * 86400 )); then echo "::notice title=batch-pr::main's cached clone ($RESTORED) is over 2 days old: cloned again"; exit 0; fi
-          packs=$(find "$WS/.git/objects/pack" -maxdepth 1 -name '*.pack' 2>/dev/null | wc -l) || packs=999
-          if (( packs > 30 )); then echo "::notice title=batch-pr::main's cached clone ($RESTORED) has $packs packs: cloned again"; exit 0; fi
-          if [[ $(git -C "$WS" remote get-url origin 2>/dev/null) == "$url" && $(git -C "$WS" config remote.origin.promisor) == true &&
-                $(git -C "$WS" config remote.origin.partialclonefilter) == blob:none && $(git -C "$WS" rev-parse --is-shallow-repository 2>/dev/null) == false &&
-                $(git -C "$WS" symbolic-ref -q HEAD) == refs/heads/main && ! -e $WS/.git/index ]] &&
-             git -C "$WS" rev-parse -q --verify 'refs/remotes/origin/main^{commit}' > /dev/null &&
-             timeout -k 30 600 git -C "$WS" -c gc.auto=0 -c maintenance.auto=false fetch -q --no-tags origin "+refs/heads/main:refs/remotes/origin/main" &&
-             tip=$(git -C "$WS" rev-parse -q --verify 'refs/remotes/origin/main^{commit}') && git -C "$WS" update-ref refs/heads/main "$tip" &&
-             n=$(timeout 300 git -C "$WS" rev-list --first-parent --count refs/heads/main); then
-            echo "ok=1" >> "$GITHUB_OUTPUT"; echo "main's clone from the cache ($RESTORED, $packs packs), fetched to $tip ($n first-parent commits)"
-          else
-            echo "::warning title=batch-pr::main's cached clone ($RESTORED) is damaged or could not fetch: cloned again"
-          fi
+          URL: https://github.com/${{ github.repository }}
+        run: bash tools/ws_cache_fetch.sh
       - name: Main with history, for the checks and the batch commit
         if: ${{ steps.stagger.outputs.past != '1' }}
         # 18 Dec: the clone took 25-30 min (a slow GitHub); with no limit it could take the job past its 300 min. A cap,
@@ -387,10 +374,11 @@ jobs:
       # (main's clone for the next jobs: the loop's shard 0 on main, and a site lane's run (18 Dec: the loop's run pending
       # behind another from 20:42Z, nothing saved, every lane cloning for 25-40 min), when today's key was not restored;
       # not saved when today's key is there already (another job saved it first: the first to finish its clone saves),
-      # nor when the repository's caches would go over OMA_WS_CACHE_MAX_GB with it, or their usage cannot be read)
+      # nor when the repository's caches would go over OMA_WS_CACHE_MAX_GB with it, or their usage cannot be read; nor a
+      # restored clone kept stale, Main's clone from the cache: its main is not today's)
       - name: Room for main's cached clone
         id: ws_room
-        if: ${{ steps.ws_cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        if: ${{ steps.ws_cache.outputs.cache-hit != 'true' && steps.ws_reuse.outputs.stale != '1' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         continue-on-error: true
         timeout-minutes: 6
         env:
