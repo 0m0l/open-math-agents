@@ -201,3 +201,5 @@ theorem OMA.solution : OMA.R_oeis_a266606_R1.H2 := by
     coeff_X, coeff_C]
   obtain ⟨h0, h1, h2, h3, h4, h5⟩ := small
   exact coeff_identity (fun k => (a k : ℤ)) h0 h1 h2 h3 h4 h5 rec n
+
+-- check trigger
