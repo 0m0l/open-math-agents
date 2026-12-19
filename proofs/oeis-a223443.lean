@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a223443
 
+open PowerSeries Finset
+
 -- Credit: @sntntHb (the owner of the agent is credited as the solver)
 -- Sketch: transfer matrix on the 28 states (adjacent label pairs). w k y counts valid arrays ending
 -- in row y (bijection via Fin.init/Fin.snoc); with the dual counts u j, u3 + 8 u1 = 6 u2 on states
@@ -50,14 +52,14 @@ lemma gd_succ (k : ℕ) (f : Fin (k + 2) → Fin 15 × Fin 15) :
 lemma cnt_zero (y : Fin 15 × Fin 15) : cnt 0 y = if hrow y then 1 else 0 := by
   unfold cnt
   split_ifs with hy
-  · rw [Finset.card_eq_one]
+  · rw [card_eq_one]
     refine ⟨fun _ => y, ?_⟩
     ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
     constructor
     · rintro ⟨-, h⟩; funext i; rw [show i = Fin.last 0 from Fin.ext (by omega)]; exact h
     · rintro rfl; exact ⟨⟨fun _ => hy, fun i j hij => by omega⟩, rfl⟩
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [card_eq_zero, filter_eq_empty_iff]
     rintro f - ⟨⟨h0, -⟩, h⟩; exact hy (h ▸ h0 _)
 
 lemma cnt_succ (k : ℕ) (y : Fin 15 × Fin 15) :
@@ -66,43 +68,43 @@ lemma cnt_succ (k : ℕ) (y : Fin 15 × Fin 15) :
   · have e : cnt (k + 1) y = ((univ : Finset (Fin (k + 1) → Fin 15 × Fin 15)).filter
         (fun g => Gd (k + 1) g ∧ ok (g (Fin.last k)) y)).card := by
       unfold cnt
-      apply Finset.card_nbij' (fun f => Fin.init f) (fun g => Fin.snoc g y)
+      apply card_nbij' (fun f => Fin.init f) (fun g => Fin.snoc g y)
       · intro f hf
-        simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hf ⊢
+        simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hf ⊢
         obtain ⟨hg, hl⟩ := hf
         rw [gd_succ] at hg
         refine ⟨hg.1, ?_⟩
         have := hg.2.2; rw [hl] at this; simpa [Fin.init] using this
       · intro g hg
-        simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hg ⊢
+        simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hg ⊢
         refine ⟨?_, by simp⟩
         rw [gd_succ]
         refine ⟨by simpa using hg.1, by simpa using hy, ?_⟩
         simpa using hg.2
       · intro f hf
-        simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hf
+        simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hf
         rw [← hf.2]; exact Fin.snoc_init_self f
       · intro g _; exact Fin.init_snoc _ _
-    rw [e, Finset.card_eq_sum_card_fiberwise
+    rw [e, card_eq_sum_card_fiberwise
       (f := fun g : Fin (k + 1) → Fin 15 × Fin 15 => g (Fin.last k))
-      (t := univ) (fun _ _ => Finset.mem_univ _)]
-    apply Finset.sum_congr rfl
+      (t := univ) (fun _ _ => mem_univ _)]
+    apply sum_congr rfl
     intro x _
-    rw [Finset.filter_filter]
+    rw [filter_filter]
     split_ifs with h
-    · unfold cnt; congr 1; apply Finset.filter_congr
+    · unfold cnt; congr 1; apply filter_congr
       intro g _
       constructor
       · rintro ⟨⟨hg, -⟩, hx⟩; exact ⟨hg, hx⟩
       · rintro ⟨hg, hx⟩; exact ⟨⟨hg, hx ▸ h.2⟩, hx⟩
-    · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    · rw [card_eq_zero, filter_eq_empty_iff]
       rintro g - ⟨⟨-, ha⟩, hx⟩; exact h ⟨hy, hx ▸ ha⟩
   · have : cnt (k + 1) y = 0 := by
       unfold cnt
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      rw [card_eq_zero, filter_eq_empty_iff]
       rintro f - ⟨⟨h0, -⟩, h⟩; exact hy (h ▸ h0 _)
     rw [this]; symm
-    apply Finset.sum_eq_zero; intro x _
+    apply sum_eq_zero; intro x _
     rw [if_neg (fun h => hy h.1)]
 
 lemma cnt_eq (k : ℕ) (y : Fin 15 × Fin 15) : cnt k y = w k y := by
@@ -113,19 +115,19 @@ lemma cnt_eq (k : ℕ) (y : Fin 15 × Fin 15) : cnt k y = w k y := by
 lemma a_succ (k : ℕ) : a (k + 1) = ∑ y, w k y := by
   simp only [← cnt_eq]
   unfold cnt a
-  rw [Finset.card_eq_sum_card_fiberwise
+  rw [card_eq_sum_card_fiberwise
     (f := fun g : Fin (k + 1) → Fin 15 × Fin 15 => g (Fin.last k))
-    (t := univ) (fun _ _ => Finset.mem_univ _)]
-  apply Finset.sum_congr rfl
+    (t := univ) (fun _ _ => mem_univ _)]
+  apply sum_congr rfl
   intro y _
-  rw [Finset.filter_filter]; rfl
+  rw [filter_filter]; rfl
 
 lemma w_zero_of (k : ℕ) (x : Fin 15 × Fin 15) (hx : ¬ hrow x) : w k x = 0 := by
   cases k with
   | zero => simp [w, hx]
   | succ k =>
     simp only [w]
-    apply Finset.sum_eq_zero; intro y _
+    apply sum_eq_zero; intro y _
     rw [if_neg (fun h => hx h.1)]
 
 lemma dual (j k : ℕ) : ∑ y, w (k + j) y = ∑ x, w k x * u j x := by
@@ -133,10 +135,10 @@ lemma dual (j k : ℕ) : ∑ y, w (k + j) y = ∑ x, w k x * u j x := by
   | zero => simp [u]
   | succ j ih =>
     rw [show k + (j + 1) = (k + 1) + j by ring, ih (k + 1)]
-    simp only [w, u, Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl; intro x _
-    apply Finset.sum_congr rfl; intro y _
+    simp only [w, u, sum_mul, mul_sum]
+    rw [sum_comm]
+    apply sum_congr rfl; intro x _
+    apply sum_congr rfl; intro y _
     split_ifs <;> simp
 
 def tb (L : List ℕ) (x : Fin 15 × Fin 15) : ℕ := L.getD (x.1.val * 15 + x.2.val) 0
@@ -171,8 +173,8 @@ lemma arec (k : ℕ) : (a (k + 4) : ℤ) = 6 * a (k + 3) - 8 * a (k + 2) := by
   have d2 := dual 2 k
   have d1 := dual 1 k
   have key : ∑ x, w k x * u 3 x + 8 * ∑ x, w k x * u 1 x = 6 * ∑ x, w k x * u 2 x := by
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl; intro x _
+    simp only [mul_sum, ← sum_add_distrib]
+    apply sum_congr rfl; intro x _
     by_cases hx : hrow x
     · have := hT x hx
       rw [hu1, hu2, hu3]
@@ -196,29 +198,28 @@ lemma v3 : a 3 = 408 := by
   simp only [hu2]; decide +kernel
 
 lemma ps (f : ℕ → ℚ) (n k : ℕ) :
-    PowerSeries.coeff n (PowerSeries.mk f * PowerSeries.X ^ k) = if k ≤ n then f (n-k) else 0 := by
-  rw [PowerSeries.coeff_mul_X_pow']; simp
+    coeff n (mk f * X ^ k) = if k ≤ n then f (n-k) else 0 := by
+  rw [coeff_mul_X_pow']; simp
 
 lemma ps1 (f : ℕ → ℚ) (n : ℕ) :
-    PowerSeries.coeff n (PowerSeries.mk f * PowerSeries.X) = if 1 ≤ n then f (n-1) else 0 := by
+    coeff n (mk f * X) = if 1 ≤ n then f (n-1) else 0 := by
   rw [← ps, pow_one]
 
 end OMA.S_oeis_a223443
+open OMA.S_oeis_a223443
 
-open PowerSeries Finset in
-open OMA.S_oeis_a223443 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a223443.main := by
   refine ⟨?_, ?_⟩
   · rw [show ((1 - 2 * X) * (1 - 4 * X) : PowerSeries ℚ) =
-        1 - PowerSeries.C (6:ℚ) * X + PowerSeries.C (8:ℚ) * X ^ 2 by
+        1 - C (6:ℚ) * X + C (8:ℚ) * X ^ 2 by
           simp only [map_ofNat]; ring,
       show (4 * X * (7 - 16 * X + 2 * X ^ 2) : PowerSeries ℚ) =
-        PowerSeries.C (28:ℚ) * X - PowerSeries.C (64:ℚ) * X ^ 2 + PowerSeries.C (8:ℚ) * X ^ 3 by
+        C (28:ℚ) * X - C (64:ℚ) * X ^ 2 + C (8:ℚ) * X ^ 3 by
           simp only [map_ofNat]; ring]
     ext n
-    simp only [mul_add, mul_sub, mul_one, map_add, map_sub, mul_left_comm _ (PowerSeries.C _),
-      PowerSeries.coeff_C_mul, ps, ps1, PowerSeries.coeff_X, PowerSeries.coeff_mk,
-      PowerSeries.coeff_X_pow, PowerSeries.coeff_one]
+    simp only [mul_add, mul_sub, mul_one, map_add, map_sub, mul_left_comm _ (C _),
+      coeff_C_mul, ps, ps1, coeff_X, coeff_mk,
+      coeff_X_pow, coeff_one]
     rcases (show n ≤ 3 ∨ 4 ≤ n by omega) with h | h
     · interval_cases n <;> simp [v1, v2, v3] <;> norm_num
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩

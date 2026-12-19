@@ -668,22 +668,39 @@ w = yaml.safe_load(open(sys.argv[1])); J = w["jobs"]
 R = yaml.safe_load(open(sys.argv[3])); RT = open(sys.argv[3]).read()
 def ev(expr, inputs, vars, needs=None):
     e = expr.strip(); assert e.startswith("${{") and e.endswith("}}"), e
-    py = e[3:-2].strip().replace("&&", " and ").replace("||", " or ").replace("!(", " not (")
+    py = re.sub(r"!(?!=)", " not ", e[3:-2].strip().replace("&&", " and ").replace("||", " or "))
     names = set(re.findall(r"[A-Za-z_][A-Za-z_.]*", re.sub(r"'[^']*'", "", py)))
-    assert names <= {"and", "or", "not", "inputs.lane", "vars.RENTED_RUNNER_LABEL", "vars.SITE_LANE_SPLIT", "fromJSON", "format", "toJSON"}, names
+    OTHER = {"inputs.pr": "P", "inputs.dry_run": "D", "inputs.credit_only": "C", "inputs.site_release": "R"}
+    assert names <= {"and", "or", "not", "inputs.lane", "vars.RENTED_RUNNER_LABEL", "vars.SITE_LANE_SPLIT", "fromJSON", "format", "toJSON"} | set(OTHER), names
     py = py.replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S")
+    for k, v in OTHER.items():
+        py = py.replace(k, v)
     fmt = lambda f, *a: re.sub(r"\{(\d+)\}", lambda m: str(a[int(m.group(1))]), f)
     return eval(py, {"I": inputs.get("lane", ""), "V": vars.get("RENTED_RUNNER_LABEL", ""), "S": vars.get("SITE_LANE_SPLIT", ""),
-                     "fromJSON": json.loads, "toJSON": json.dumps, "format": fmt})
+                     "fromJSON": json.loads, "toJSON": json.dumps, "format": fmt,
+                     **{v: inputs.get(k.split(".")[1], "") for k, v in OTHER.items()}})
 on = {"SITE_LANE_SPLIT": "1", "RENTED_RUNNER_LABEL": "lts-rented"}
 # the switch: the split only for a lane's run with both variables; else the batch job, as before
 for inp, var, split in (({"lane": "site-0"}, on, True), ({}, on, False), ({"lane": "site-1"}, {"RENTED_RUNNER_LABEL": "x"}, False),
                         ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "1"}, False), ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "true", "RENTED_RUNNER_LABEL": "x"}, False),
                         ({"lane": "site-0"}, {}, False)):
     assert bool(ev(J["batch"]["if"], inp, var)) is (not split) and bool(ev(J["site_claim"]["if"], inp, var)) is split, (inp, var)
-assert set(J) == {"batch", "site_claim", "site_renew", "site_land", "site_final"}, set(J)
-# every job of batch-pr.yml GitHub-hosted, the batch job included, whatever the variables say
+assert set(J) == {"batch", "site_claim", "site_renew", "site_land", "site_final", "gate"}, set(J)
+# (lane=gate: the site gate alone, tests/test_site_gate.sh; never the batch job or the split. With pr, dry_run,
+# credit_only or site_release too: never the gate or the split; the batch job, whose input check refuses the run,
+# with the split's variables set too: review round 3, a refusal, never a run skipped without a word)
+for var in ({}, on):
+    assert not ev(J["batch"]["if"], {"lane": "gate"}, var) and not ev(J["site_claim"]["if"], {"lane": "gate"}, var), var
+    for k, v in (("pr", "12"), ("dry_run", True), ("credit_only", True), ("site_release", "5")):
+        inp = {"lane": "gate", k: v}
+        assert not ev(J["site_claim"]["if"], inp, var) and not ev(J["gate"]["if"], inp, var), (inp, var)
+        assert ev(J["batch"]["if"], inp, var), (inp, var)
+# every job of batch-pr.yml GitHub-hosted, the batch job included, whatever the variables say (the gate: a call of
+# site-gate.yml, whose every job is ubuntu-latest, tests/test_site_lane.sh)
 for j in J:
+    if j == "gate":
+        assert J[j]["uses"] == "./.github/workflows/site-gate.yml" and "environment" not in J[j], J[j]
+        continue
     assert J[j]["runs-on"] == "ubuntu-latest", (j, J[j]["runs-on"])
     assert "environment" not in J[j] and not re.search(r"LEANFAST_SITELANE_|rented-check", json.dumps(J[j])), j
 SHA_PIN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
@@ -728,7 +745,9 @@ assert ld["if"] == "${{ !cancelled() && needs.site_claim.result == 'success' && 
 clr = [s for s in J["site_claim"]["steps"] if s.get("id") == "claim"][0]["run"]
 assert "if (( rc == 0 )) && ! grep -qE '^(work|emptynote)=' \"$SITE_SPLIT_OUT\" 2> /dev/null; then printf 'claimed=0\\nwork=0\\n' >> \"$GITHUB_OUTPUT\"; fi" in clr, clr
 # (the tries' time gate, read once as "more": no other try without it, after an emptynote answer or a plain empty one)
-assert "more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 100 * 60 )) && more=1" in clr and cl["timeout-minutes"] == 100, clr
+assert "more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 100 * 60 )) && more=1" in clr and cl["timeout-minutes"] == "${{ (inputs.lane == 'site-0' || inputs.lane == 'site-1') && 100 || 135 }}", clr
+slot = [s for s in cl["steps"] if s.get("id") == "slot"][0]["run"]   # (site-2 and up: the clone slot's wait has its own reserve)
+assert '(( d <= 2100 )) || d=2100' in slot and 'echo "CLAIM_T0=$(( CLAIM_T0 + d ))" >> "$GITHUB_ENV"' in slot, slot
 assert "--single-branch --branch main --no-tags --filter=blob:none --no-checkout" in st["Main with history, for the rules"]["run"]
 assert "::warning title=Unconfirmed site claim::" in clr
 assert "if (( ! more )); then echo" in clr and "(( more )) || break" in clr, clr
@@ -751,6 +770,8 @@ assert step["env"]["LEANFAST_KEY_ID"] == "${{ secrets.LEANFAST_KEY_ID }}" and st
 again = [s for s in ld["steps"] if s.get("name") == "Start this lane again"][0]
 assert again["if"] == "${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1')) }}", again["if"]
 assert "(( n >= 3 ))" in again["run"] and '-f empties="$n"' in again["run"]
+# (a lane's next run that failed to start, startup_failure: dispatched again once, tools/lane_dispatch.sh, never this step's failure)
+assert 'RUN_ID=${{ github.run_id }} bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" -f empties="$n" || true' in again["run"], again["run"]
 # (the land job never runs anything of the rented runner's: main's tools from its own checkout of main, run as
 # tools/<script>; the download goes to runner.temp, apart from it, and is named to the tools only as data,
 # SITE_SPLIT_CLAIM: never sourced, run, evaluated, made executable or used as a directory)
@@ -766,7 +787,10 @@ for s in ld["steps"]:
     data = r.replace('SITE_SPLIT_CLAIM="$D/claim/claim.json"', "")
     assert "$D/claim" not in data and "split/claim" not in data and "result" not in data.replace('"$D/land.out"', ""), r
     assert not re.search(r"(^|[;&|(\s])(source|eval|exec|\.|chmod|python3?|node|sh|zsh)\s", r), r
-    assert re.findall(r"\bbash\b[^\n]*", r) in ([], ["bash tools/site_batch.sh || rc=$?"]), re.findall(r"\bbash\b[^\n]*", r)
+    # (main's tools from this job's own checkout only: the landing, and the lane's clone slot and count, tools/site_lanes.sh)
+    assert re.findall(r"\bbash\b[^\n]*", r) in ([], ["bash tools/site_batch.sh || rc=$?"], ['bash tools/site_lanes.sh slot "$LANE") && [[ $d =~ ^[0-9]+$ ]] || d=0'],
+                                                   ['bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi',
+                                                    'bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" -f empties="$n" || true']), re.findall(r"\bbash\b[^\n]*", r)
     assert not re.search(r"\$\{?\{?\s*(steps|needs)\.[^}]*outputs\.[^}]*\}\}[^\n]*\|\s*(bash|sh)", r), r
 # the final job: after a failure or a cancel, the claim given back from the claim job's outputs (no artifact, no key)
 fn = J["site_final"]; ft = json.dumps(fn)
@@ -813,6 +837,17 @@ for k, v in (("SHA", "a" * 63), ("RUN", "77; true"), ("CORR", "78-1-c20261207111
     assert runs(gi, **dict(okin, **{k: v})) == 1, (k, v)
 # CI runs this script
 assert "bash tests/test_site_lane_split.sh" in open(sys.argv[2]).read()
+# the claim job's check of the checking server (tools/site_batch.sh exits 9 without it for SITE_SPLIT=claim): before
+# main's clone, the same test as site_batch.sh's REMOTE; never after the claim
+names = [s.get("name") for s in cl["steps"]]
+pf = st["The checking server (the split has no Lean)"]
+assert names.index("The checking server (the split has no Lean)") < names.index("Main with history, for the rules") < names.index("Claim"), names
+assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_URL || '' }}",
+                     "KEYS": "${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}"}, pf["env"]
+okpf = dict(WAVES="1", URL="https://leanfast.example", KEYS="1")
+assert runs(pf, **okpf) == 0
+for k, v in (("WAVES", "0"), ("WAVES", "true"), ("WAVES", ""), ("URL", ""), ("KEYS", "")):
+    assert runs(pf, **dict(okpf, **{k: v})) == 9, (k, v)
 PY
 
 # 12b. The land job's tools never run what the downloads hold: claim.json (SITE_SPLIT_CLAIM) and the work run's

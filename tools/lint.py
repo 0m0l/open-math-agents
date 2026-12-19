@@ -854,11 +854,11 @@ if errors:
 # (unknown id, statement missing, reduction whose target is unknown), so it is set below.
 assert target is not None
 
-# Proofs are capped at 512 KiB. A problem listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
+# Proofs are capped at 512 KiB. A problem or step listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
 # smallest known form is larger, e.g. a long formal reduction) allows that much for its proof file only; the sandbox,
 # the time limit, the axiom audit and the statement guard are the same as for every other proof.
 cap_kib = 512
-if ftype == "proof":
+if ftype in ("proof", "step"):
     try:
         for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "large_proofs.txt"), encoding="utf-8"):
             f = line.split("#", 1)[0].split()

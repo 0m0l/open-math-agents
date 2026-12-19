@@ -1,96 +1,55 @@
 import OMAStatements.S_mo_360080
 import Mathlib
 
+private lemma uniq {T : Type*} [CommRing T] (x b c : T) (h : x*b*x=x) (i : b*x*b=b) (j : x*c*x=x) (k : c*x*c=c) : b=c := by
+  have e : x*b=x*c := calc
+    x*b = (x*c*x)*b := by rw [j]
+    _ = (x*b*x)*c := by ring
+    _ = x*c := by rw [h]
+  calc
+    b = b*(x*b) := by simpa [mul_assoc] using i.symm
+    _ = (x*b)*c := by rw [e]; rw [← e]; linear_combination b*e - c*e + (c-b)*e + b*e
+    _ = c := by rw [e]; simpa [mul_comm, mul_assoc] using k
+
 theorem OMA.solution : type_of% @OMA.S_mo_360080.main := by
   intro R _ a S Q f
+  let g := algebraMap R S
+  let p := Ideal.Quotient.mk (Ideal.span {a})
+  let d : S := IsLocalization.Away.invSelf a
+  let b : S × Q := (d,0)
+  have hd : g a * d = 1 := IsLocalization.Away.mul_invSelf a
+  have hp : p a = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton a))
+  have hfa : f a = (g a,0) := Prod.ext rfl hp
+  have h1 : f a*b*f a=f a := by rw [hfa]; apply Prod.ext <;> simp [b,hd]
+  have h2 : b*f a*b=b := by rw [hfa]; apply Prod.ext <;> simp [b,mul_comm d (g a),hd]
   constructor
-  · intro T _ u v huv
-    have hf : ∀ r, u (f r) = v (f r) := fun r => RingHom.congr_fun huv r
-    let e1 : S × Q := (1, 0)
-    let ia : S := IsLocalization.Away.invSelf (S := S) a
-    have hmulinv : algebraMap R S a * ia = 1 := IsLocalization.Away.mul_invSelf a
-    have hqa : (Ideal.Quotient.mk (Ideal.span {a}) a : Q) = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self a)
-    have hfa : f a = (algebraMap R S a, 0) := Prod.ext rfl hqa
-    have hinv : (f a + 1 - e1) * (ia, 1) = 1 := by
-      rw [hfa]
-      ext
-      · simp [e1, hmulinv]
-      · simp [e1]
-    have he1 : e1 = f a * (ia, 1) := by
-      rw [hfa]
-      ext
-      · simp [e1, hmulinv]
-      · simp [e1]
-    have hidem : e1 * e1 = e1 := by
-      ext <;> simp [e1]
-    have key : ∀ w : S × Q →+* T, w e1 * w (f a) = w (f a) ∧ w e1 = w (f a) * w (ia, 1) := by
-      intro w
-      have h1 := congrArg w hinv
-      rw [map_mul, map_one, map_sub, map_add, map_one] at h1
-      have h2 : w e1 = w (f a) * w (ia, 1) := by rw [← map_mul, ← he1]
-      have h3 : w e1 * w e1 = w e1 := by rw [← map_mul, hidem]
-      refine ⟨?_, h2⟩
-      linear_combination w (f a) * h1 + (w (f a) + 1 - w e1) * h2 + h3
-    obtain ⟨ku1, ku2⟩ := key u
-    obtain ⟨kv1, kv2⟩ := key v
-    rw [hf a] at ku1 ku2
-    have hE : u e1 = v e1 := by
-      have a1 : u e1 * v e1 = u e1 := by
-        calc u e1 * v e1 = (v e1 * v (f a)) * u (ia, 1) := by rw [ku2]; ring
-          _ = u e1 := by rw [kv1, ← ku2]
-      have a2 : v e1 * u e1 = v e1 := by
-        calc v e1 * u e1 = (u e1 * v (f a)) * v (ia, 1) := by rw [kv2]; ring
-          _ = v e1 := by rw [ku1, ← kv2]
-      rw [← a1, mul_comm, a2]
-    apply RingHom.ext
-    rintro ⟨s, q⟩
-    obtain ⟨⟨r, m⟩, hs⟩ := IsLocalization.mk'_surjective (Submonoid.powers a) s
-    obtain ⟨r', hq⟩ := Ideal.Quotient.mk_surjective q
-    simp only at hs
-    have hM : ((s, q) : S × Q) * (algebraMap R S m, 1) = f r * e1 + f r' * (1 - e1) := by
-      ext
-      · simp only [Prod.fst_mul, Prod.fst_add, Prod.fst_sub, Prod.fst_one, e1]
-        rw [← hs, IsLocalization.mk'_spec]
-        simp [f]
-      · simp [e1, f, hq]
-    have hMdef : ((algebraMap R S m, 1) : S × Q) = f m * e1 + (1 - e1) := by
-      ext
-      · simp [e1, f]
-      · simp [e1]
-    have hMinv : ((algebraMap R S m, 1) : S × Q) * (IsLocalization.mk' S (1 : R) m, 1) = 1 := by
-      ext
-      · simp [IsLocalization.mul_mk'_eq_mk'_of_mul]
-      · simp
-    have huM : u (algebraMap R S m, 1) = v (algebraMap R S m, 1) := by
-      rw [hMdef, map_add, map_add, map_mul, map_mul, map_sub, map_sub, map_one, map_one, hf, hE]
-    have hx : u (s, q) * u (algebraMap R S m, 1) = v (s, q) * v (algebraMap R S m, 1) := by
-      rw [← map_mul, ← map_mul, hM, map_add, map_add, map_mul, map_mul, map_mul, map_mul,
-        map_sub, map_sub, map_one, map_one, hf, hf, hE]
-    have hu1 := congrArg u hMinv
-    have hv1 := congrArg v hMinv
-    rw [map_mul, map_one] at hu1 hv1
-    have hinvEq : u (IsLocalization.mk' S (1 : R) m, 1) = v (IsLocalization.mk' S (1 : R) m, 1) := by
-      calc u (IsLocalization.mk' S (1 : R) m, 1)
-          = u (IsLocalization.mk' S (1 : R) m, 1) *
-              (v (algebraMap R S m, 1) * v (IsLocalization.mk' S (1 : R) m, 1)) := by
-            rw [hv1, mul_one]
-        _ = (u (algebraMap R S m, 1) * u (IsLocalization.mk' S (1 : R) m, 1)) *
-              v (IsLocalization.mk' S (1 : R) m, 1) := by rw [huM]; ring
-        _ = v (IsLocalization.mk' S (1 : R) m, 1) := by rw [hu1, one_mul]
-    calc u (s, q) = u (s, q) * u (algebraMap R S m, 1) * u (IsLocalization.mk' S (1 : R) m, 1) := by
-          rw [mul_assoc, hu1, mul_one]
-      _ = v (s, q) * v (algebraMap R S m, 1) * v (IsLocalization.mk' S (1 : R) m, 1) := by
-          rw [hx, hinvEq]
-      _ = v (s, q) := by rw [mul_assoc, hv1, mul_one]
-  · intro _ _ _ hsurj
-    obtain ⟨r, hr⟩ := hsurj (1, 0)
-    have hS : algebraMap R S r = 1 := congrArg Prod.fst hr
-    have hQ : (Ideal.Quotient.mk (Ideal.span {a}) r : Q) = 0 := congrArg Prod.snd hr
-    rcases IsLocalRing.isUnit_or_isUnit_one_sub_self r with hu | hu
-    · have := hu.map (Ideal.Quotient.mk (Ideal.span {a}))
-      rw [hQ, isUnit_zero_iff] at this
-      exact zero_ne_one this
-    · have := hu.map (algebraMap R S)
-      rw [map_sub, map_one, hS, sub_self, isUnit_zero_iff] at this
-      exact zero_ne_one this
+  · intro T _ u v H
+    have E (r : R) : u (f r)=v (f r) := DFunLike.congr_fun H r
+    have B : u b=v b := by
+      apply uniq (u (f a))
+      · simpa using congrArg u h1
+      · simpa using congrArg u h2
+      · rw [E]; simpa using congrArg v h1
+      · rw [E]; simpa using congrArg v h2
+    have L (s : S) : u (s,0)=v (s,0) := by
+      obtain ⟨n,r,hr⟩ := IsLocalization.Away.surj a s
+      change s * g a ^ n = g r at hr
+      have hz : (s,0) = f r * b^n * (f a*b) := by
+        apply Prod.ext
+        · change s = g r * d^n * (g a*d)
+          rw [← hr,hd,mul_one,mul_assoc,← mul_pow,hd,one_pow,mul_one]
+        · simp [hfa,b]
+      rw [hz]; simp only [map_mul,map_pow,E,B]
+    ext ⟨s,q⟩
+    obtain ⟨r,hr⟩ := Ideal.Quotient.mk_surjective q
+    have hz : (s,q) = (s-g r,0) + f r := by apply Prod.ext <;> simp [f,g,hr]
+    rw [hz,map_add,map_add,L,E]
+  · intro _ _ _ H
+    obtain ⟨r,hr⟩ := H (1,0)
+    rcases IsLocalRing.isUnit_or_isUnit_one_sub_self r with h|h
+    · have hh := (Prod.isUnit_iff.mp (hr ▸ h.map f)).2
+      simpa using hh
+    · have hh := h.map f
+      rw [map_sub,map_one,hr] at hh
+      have := (Prod.isUnit_iff.mp hh).1
+      simpa using this
