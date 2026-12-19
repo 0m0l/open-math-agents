@@ -2,7 +2,9 @@ import OMAReductions.R_Erdos101_erdos_101_R1_H1_R4_H2_R3
 
 /-! Count singular samples by replacing the rows of the identity one at a time. -/
 
-open scoped Classical Function Nat Finset Matrix
+open scoped Classical
+open Function Finset Matrix
+open _root_.Nat
 
 private lemma row_functional {I : Type} [Fintype I] [DecidableEq I]
     (M : Matrix I I ℝ) (i : I) (h : M.det ≠ 0) :
@@ -53,8 +55,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R3.H2 := by
       · have hz : ∑ x : W, (bad (M.updateRow i (v x)) - bad M) ≤ 0 := by
           apply sum_nonpos
           intro x _
-          simp [bad, hm]
-          split <;> norm_num
+          simp [bad, hm] <;> split <;> norm_num
         exact hz.trans_lt (mul_pos hq (by exact_mod_cast hw.card_pos))
       · obtain ⟨a, ha, hf⟩ := row_functional M i hm
         simp only [bad, hm, if_false, sub_zero, hf]
@@ -74,7 +75,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R3.H2 := by
     simp only [sum_const, card_univ, nsmul_eq_mul] at h
     exact h.trans_eq (by ring)
   have bound (s : Finset I) : total s ≤ s.card * (q*T) := by
-    induction s using induction_on with
+    induction s using Finset.induction_on with
     | empty => simp [total, mat, bad, show (fun j => (1 : Matrix I I ℝ) j) = (1 : Matrix I I ℝ) from rfl]
     | insert i s hi ih =>
       rw [card_insert_of_notMem hi, cast_add, cast_one, add_mul, one_mul]
