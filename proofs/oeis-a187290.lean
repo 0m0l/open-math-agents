@@ -459,6 +459,7 @@ theorem main : type_of% @OMA.S_oeis_a187290.main := by
       unfold polynomial
       simp only [Polynomial.coe_mul, Polynomial.coe_pow, Polynomial.coe_X, Polynomial.coe_sub,
         Polynomial.coe_C, Polynomial.coe_add, numeralC])
+      ring
   · intro n hn
     exact recurrence_of_quadratic (fun n => (a n : ℤ)) 8 2540 (-12896) 14016 tail n (by omega)
 
