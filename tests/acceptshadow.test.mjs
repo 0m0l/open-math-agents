@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { ACCEPT_SCHEMA, ACCEPT_RED_ALERT_PREFIX, acceptRedAlertDrill, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE, ACCEPT_ALERT_TWICE } from "../lib/acceptshadow.ts";
+import { ACCEPT_SCHEMA, ACCEPT_RED_ALERT_PREFIX, acceptRedAlertDrill, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE, ACCEPT_ALERT_TWICE, ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX } from "../lib/acceptshadow.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
 const NOW = new Date("2026-12-19T00:00:00Z");
@@ -1234,4 +1234,130 @@ test("RED ALERT drill: one forced alert for a shadow row (row, counter, log line
   const sum = await acceptSummary(t.dbx, NOW);
   assert.deepEqual([sum.redAlerts, sum.redAlertDrills], [0, 1], "a drill is counted apart");
   assert.deepEqual({ d: dump(t.db), a: t.db.prepare("SELECT * FROM sub_accept ORDER BY seq").all() }, before, "nothing credited, nothing moved");
+});
+
+// Prod 19 Dec 2026 (claim c20261219161352381816038): hz1's record carries hz1's OWN result counter as "seq" (1712..1719),
+// never the site's receipt number (88023..95018), so all 55 rows read receipt_mismatch. The record is this receipt's
+// when it was made for the claim making the call (client_batch_id <claim>-r<round>-p<part>) with its path, bytes, blob.
+test("hz1's own seq: a receipt of this claim's batch credits; another claim's, another blob or a receipt of no batch does not", async () => {
+  const t = await setup([[40, "proofs/hz.lean", "claimed", CLAIM], [41, "proofs/hz2.lean", "claimed", CLAIM], [42, "proofs/hz3.lean", "claimed", CLAIM],
+    [43, "proofs/hz4.lean", "claimed", CLAIM], [44, "proofs/hz5.lean", "claimed", CLAIM]]);
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  const before = dump(t.db);
+  const f = [40, 41, 42, 43, 44].map((s) => file(s, ["proofs/hz.lean", "proofs/hz2.lean", "proofs/hz3.lean", "proofs/hz4.lean", "proofs/hz5.lean"][s - 40]));
+  const res = await run(t, [
+    { ...f[0], receipt: await receiptFor(k, f[0], { seq: 1712, client_batch_id: `${CLAIM}-r1-p1` }) },
+    { ...f[1], receipt: await receiptFor(k, f[1], { seq: 1713, client_batch_id: "c20261219000000abce-r1-p1" }) },   // (another claim)
+    { ...f[2], receipt: await receiptFor(k, f[2], { seq: 1714 }) },                                                    // (no batch named)
+    { ...f[3], receipt: await receiptFor(k, f[3], { seq: 1715, client_batch_id: `${CLAIM}-r2-p1`, git_blob: "9".repeat(40) }) },   // (another blob)
+    { ...f[4], receipt: await receiptFor(k, f[4], { seq: 44, client_batch_id: "unrelated" }) },                        // (the site's own seq: as before)
+  ]);
+  const by = Object.fromEntries(res.map((r) => [r.seq, r]));
+  assert.deepEqual(by[40], { seq: 40, wouldCredit: true, wouldCreditSansLedger: true, refuse: [], sigOk: true, credited: false });
+  for (const s of [41, 42, 43]) {
+    assert.equal(by[s].sigOk, false, String(s));
+    assert.ok(by[s].refuse.includes("receipt_mismatch"), `${s}: ${by[s].refuse}`);
+  }
+  assert.deepEqual(by[44].refuse, []);
+  assert.equal(t.db.prepare("SELECT sig_ok FROM sub_accept WHERE seq = 40").get().sig_ok, 1);
+  assert.deepEqual(dump(t.db), before, "nothing but sub_accept was written");
+  // the same receipt for the same claim's other file (another path): refused, a receipt binds one file
+  const [x] = await run(t, [{ ...f[1], receipt: await receiptFor(k, f[0], { seq: 1712, client_batch_id: `${CLAIM}-r1-p1` }) }]);
+  assert.ok(x.refuse.includes("receipt_mismatch"), String(x.refuse));
+  // another claim's call with this claim's receipt: refused at verify (and not_held in SQL)
+  const other = await acceptShadow(t.dbx, "c20261219000000abce", parseAcceptFiles([{ ...f[0], receipt: await receiptFor(k, f[0], { seq: 1712, client_batch_id: `${CLAIM}-r1-p1` }) }]), NOW, t.deps);
+  assert.ok(other[0].refuse.includes("receipt_mismatch") && other[0].refuse.includes("not_held"), String(other[0].refuse));
+});
+
+// Julian's anti-replay (19 Dec 2026): hz1's seq is its own global counter, signed, never reused; the row stores the
+// VERIFIED receipt's (key_id, seq) and one hz1 receipt credits at most one site row (receipt_reused; migration 0015).
+const HZSEQ = 1712;
+const hzRow = (db, seq) => ({ ...db.prepare("SELECT hz_key_id, hz_seq, would_credit, refuse_reason FROM sub_accept WHERE seq = ?").get(seq) });
+// (two site receipts of the same file in this claim: hz1's one receipt, its own seq, made for this claim's batch, verifies for both)
+const hzFile = (seq) => file(seq, "proofs/r.lean", { sha256: sha(40), gitBlob: blob(40) });
+const hzReceipt = (k, f, o = {}) => receiptFor(k, f, { seq: HZSEQ, client_batch_id: `${CLAIM}-r1-p1`, ...o });
+
+test("receipt id: migration 0015 and the code agree; an existing sub_accept (0002, rows) gets the columns and the unique index", async () => {
+  const MIG15 = readFileSync(new URL("../migrations/submissions/0015_sub_accept_hz_receipt.sql", import.meta.url), "utf8");
+  const shape = (sqls) => {
+    const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q);
+    return [db.prepare("PRAGMA table_info(sub_accept)").all().map((x) => ({ ...x })),
+      db.prepare("SELECT name, sql FROM sqlite_master WHERE name = 'sub_accept_hz_receipt'").all().map((x) => ({ ...x }))];
+  };
+  assert.deepEqual(shape([MIG, MIG15]), shape([...ACCEPT_SCHEMA, ...ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX]));
+  assert.equal(shape([MIG, MIG15])[1].length, 1, "the unique index");
+  // prod: sub_accept made by 0002 (older code), with rows; the action adds the columns once, keeps every row
+  const t = await setup([[40, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)]]);
+  t.db.exec(MIG);
+  t.db.prepare(`INSERT INTO sub_accept (seq, path, sha256, accepted_at, updated_at, would_credit, would_credit_sans_ledger)
+    VALUES (7, 'proofs/old.lean', ?, ?, ?, 0, 0)`).run(sha(7), ISO(-1000), ISO(-1000));
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  const f = hzFile(40);
+  const [r] = await run(t, [{ ...f, receipt: await hzReceipt(k, f) }]);
+  assert.deepEqual(r.refuse, []);
+  assert.deepEqual(hzRow(t.db, 7), { hz_key_id: null, hz_seq: null, would_credit: 0, refuse_reason: null }, "the old row kept, NULL ids");
+  assert.deepEqual(hzRow(t.db, 40), { hz_key_id: k.id, hz_seq: HZSEQ, would_credit: 1, refuse_reason: null });
+  // (a new isolate: the columns are there, nothing is altered twice)
+  resetAcceptSchema();
+  await run(t, [{ ...f, receipt: await hzReceipt(k, f) }]);
+  assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM sub_accept").get().n, 2);
+  // the backstop: a second row with the same (key_id, seq) cannot be written at all
+  assert.throws(() => t.db.prepare("UPDATE sub_accept SET hz_key_id = ?, hz_seq = ? WHERE seq = 7").run(k.id, HZSEQ), /UNIQUE/);
+});
+
+test("receipt id: one hz1 receipt credits at most one row (receipt_reused across two site seqs); the same row sent again is fine", async () => {
+  const t = await setup([[40, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)], [41, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)]]);
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  const f40 = hzFile(40), f41 = hzFile(41), X = await hzReceipt(k, f40);
+  const [a] = await run(t, [{ ...f40, receipt: X }]);
+  assert.deepEqual([a.wouldCredit, a.refuse, a.sigOk], [true, [], true]);
+  assert.deepEqual(hzRow(t.db, 40), { hz_key_id: k.id, hz_seq: HZSEQ, would_credit: 1, refuse_reason: null });
+  // the same row sent again (a later wave, a retry): it keeps its receipt, still creditable
+  const [a2] = await run(t, [{ ...f40, receipt: X }], new Date(NOW.getTime() + 60_000));
+  assert.deepEqual([a2.wouldCredit, a2.refuse], [true, []]);
+  assert.deepEqual(hzRow(t.db, 40), { hz_key_id: k.id, hz_seq: HZSEQ, would_credit: 1, refuse_reason: null });
+  assert.equal(t.db.prepare("SELECT seen FROM sub_accept WHERE seq = 40").get().seen, 2);
+  // another site row presenting the same hz1 receipt (40 out of the way, so nothing else refuses 41): refused, no slot
+  t.db.exec("UPDATE sub_queue SET state = 'rejected', claim = NULL, claim_until = NULL WHERE seq = 40");
+  const [b] = await run(t, [{ ...f41, receipt: X }]);
+  assert.deepEqual([b.wouldCredit, b.wouldCreditSansLedger, b.refuse, b.sigOk], [false, false, ["receipt_reused"], true]);
+  assert.deepEqual(hzRow(t.db, 41), { hz_key_id: null, hz_seq: null, would_credit: 0, refuse_reason: "receipt_reused" });
+  assert.deepEqual(hzRow(t.db, 40).hz_seq, HZSEQ, "the first row keeps it");
+  // ... and again, still refused (never credited by a retry)
+  const [b2] = await run(t, [{ ...f41, receipt: X }]);
+  assert.deepEqual(b2.refuse, ["receipt_reused"]);
+  // the same receipt for both rows in ONE call: the first takes it, the second is refused, the batch does not fail
+  const u = await setup([[40, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)], [41, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)]]);
+  u.deps = dp;
+  const res = await run(u, [{ ...f40, receipt: X }, { ...f41, receipt: X }]);
+  assert.deepEqual(res.map((x) => [x.seq, x.wouldCredit]), [[40, true], [41, false]]);
+  assert.ok(res[1].refuse.includes("receipt_reused"));
+  assert.deepEqual([hzRow(u.db, 40).hz_seq, hzRow(u.db, 41).hz_seq], [HZSEQ, null]);
+});
+
+test("receipt id: an unverified receipt never takes the slot; a different hz1 seq is not a reuse", async () => {
+  const t = await setup([[40, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)], [41, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)]]);
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  const other = await makeKey();
+  const f40 = hzFile(40), f41 = hzFile(41), X = await hzReceipt(k, f40);
+  // 40 with X's record under a bad signature, then with the same record signed by a key not trusted: neither verifies
+  const [a] = await run(t, [{ ...f40, receipt: { ...X, sig: Buffer.alloc(64, 1).toString("base64") } }]);
+  assert.deepEqual([a.sigOk, a.refuse.includes("bad_sig")], [false, true]);
+  assert.deepEqual([hzRow(t.db, 40).hz_key_id, hzRow(t.db, 40).hz_seq], [null, null]);
+  const [a2] = await run(t, [{ ...f40, receipt: await hzReceipt(other, f40, { key_id: other.id }) }]);
+  assert.deepEqual([a2.sigOk, a2.refuse.includes("unknown_key")], [false, true]);
+  assert.deepEqual([hzRow(t.db, 40).hz_key_id, hzRow(t.db, 40).hz_seq], [null, null]);
+  // 41 with the real X: the slot is free, it is taken
+  t.db.exec("UPDATE sub_queue SET state = 'rejected', claim = NULL, claim_until = NULL WHERE seq = 40");
+  const [b] = await run(t, [{ ...f41, receipt: X }]);
+  assert.deepEqual([b.wouldCredit, b.refuse], [true, []]);
+  assert.deepEqual(hzRow(t.db, 41), { hz_key_id: k.id, hz_seq: HZSEQ, would_credit: 1, refuse_reason: null });
+  // 40 now with X: refused receipt_reused (41 holds it); with hz1's other result (another seq) it is not a reuse
+  t.db.exec("UPDATE sub_queue SET state = 'claimed', claim = '" + CLAIM + "', claim_until = '" + ISO(3600_000) + "' WHERE seq = 40");
+  t.db.exec("UPDATE sub_queue SET state = 'rejected', claim = NULL, claim_until = NULL WHERE seq = 41");
+  const [c] = await run(t, [{ ...f40, receipt: X }]);
+  assert.deepEqual(c.refuse, ["receipt_reused"]);
+  const [d] = await run(t, [{ ...f40, receipt: await hzReceipt(k, f40, { seq: HZSEQ + 1 }) }]);
+  assert.deepEqual([d.wouldCredit, d.refuse], [true, []]);
+  assert.deepEqual(hzRow(t.db, 40).hz_seq, HZSEQ + 1);
 });

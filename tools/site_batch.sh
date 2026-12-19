@@ -449,15 +449,22 @@ recheck_settle() {
   return 1
 }
 # accept_index_commit <seconds>: the commit of main the site's index describes (the queue's main_state, read only; one
-# try, cut at <seconds>, its token at 5 s), when it is published (no sync pending) and its object is here (a commit this
-# run fetched with main: an index ahead of it cannot be attested here); fails otherwise
+# try, cut at <seconds>, its token at 5 s), when it is published (no sync pending) and its object is here; fails
+# otherwise. An index ahead of this clone (another lane landed and synced it since this run fetched main: the usual case
+# at a landing step) is fetched once (main, into refs/batch/accept-main; SITE_ACCEPT_FETCH_SECONDS, 20, cut at
+# land_until), so it can still be attested here; a commit main does not have after that fetch: fails
 accept_index_commit() {
-  local oidc c
+  local oidc c w
   oidc=$(token 5 2>/dev/null) && [[ -n $oidc ]] || return 1
   c=$(OIDC="$oidc" jq -nc '{action: "main_state", oidc: env.OIDC}' |
     curl -sS -m "$1" -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null |
     jq -r 'select(.ok == true and .state.pending == null) | .state.commit // empty | strings | select(test("^[0-9a-f]{40}$"))' 2>/dev/null) || return 1
-  [[ -n $c ]] && GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null || return 1
+  [[ -n $c ]] || return 1
+  if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null; then
+    w=${SITE_ACCEPT_FETCH_SECONDS:-20}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=20; w=$(lu_cap "$(( 10#$w ))")
+    (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/accept-main" 2>/dev/null < /dev/null || return 1
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null || return 1
+  fi
   printf '%s' "$c"
 }
 # accept_admit <index> <env_commit> <main>: the lane's own landing rules on the file, as plan() applies them before a
@@ -518,13 +525,35 @@ accept_shadow() {
   if (( ${#RMIS[@]} )); then log "accept shadow: not sent: a re-check here disagreed with the checking server in this run (no acceptance from this runner)"; return 0; fi
   if recheck_outbox_pending; then log "accept shadow: not sent: a re-check mismatch of this runner has not reached the site yet (no acceptance until it has)"; return 0; fi
   for k in "${ks[@]}"; do ASHADOW[$k]=1; done   # (sent once, whatever comes of it: no retry)
-  # (two calls at most: main_state, then the accept)
-  if ! time_left "$(( 2 * m + 10 ))" || (( lu > 0 && $(date +%s) + 2 * m + 10 >= lu )); then log "accept shadow: not sent (no time for it)"; return 0; fi
+  # (main_state, read again after the files are read, then the accept: three calls, and a fetch of main at most twice)
+  if ! time_left "$(( 3 * m + 50 ))" || (( lu > 0 && $(date +%s) + 3 * m + 50 >= lu )); then log "accept shadow: not sent (no time for it)"; return 0; fi
   # (the main the site's index describes, its queue's main_state (read only), so each file's env_commit can be attested
   # an ancestor of it here: the site never compares snapshot_commit, Julian's rule S2; no answer: no attestation)
-  local ixc="" ec anc ad vf pre
+  # Read again once the files are read (prod 19 Dec, claim c20261219161352381816038: the files' git reads took minutes,
+  # the index moved meanwhile, and all 55 rows read admit_stale and env_commit_unknown: the site binds admitAt to the
+  # index in the row's own transaction). Moved: the files are read once more on the new commit when the time that took
+  # fits again, else sent as read (the site refuses them, never credits them).
+  local ixc="" ix2 t0 tb
   ixc=$(accept_index_commit "$m") || ixc=""
-  files=$(for k in "${ks[@]}"; do
+  t0=$(date +%s); files=$(accept_files "$ixc") || files=""; tb=$(( $(date +%s) - t0 ))
+  ix2=$(accept_index_commit "$m") || ix2=""
+  if [[ $ix2 != "$ixc" ]]; then
+    if [[ -n $ix2 ]] && time_left "$(( tb + 2 * m + 30 ))" && (( lu == 0 || $(date +%s) + tb + 2 * m + 30 < lu )); then
+      log "accept shadow: the site's index of main moved from ${ixc:-none} to $ix2 while the files were read (${tb}s): read again on it"
+      ixc=$ix2; t0=$(date +%s); files=$(accept_files "$ixc") || files=""; tb=$(( $(date +%s) - t0 ))
+    else
+      log "accept shadow: the site's index of main moved from ${ixc:-none} to ${ix2:-unknown} while the files were read (${tb}s): sent as read (no time to read them again)"
+    fi
+  fi
+  log "accept shadow: index of main ${ixc:-none}, $(jq -r '[.[]? | select(.envOnMain != null)] | length' <<< "${files:-[]}" 2>/dev/null || echo "?") of $(jq -r 'length' <<< "${files:-[]}" 2>/dev/null || echo "?") env_commits attested on it, files read in ${tb}s"
+  if [[ -z $files || $files == "[]" ]]; then log "accept shadow: nothing to send (no content_sha256 in the results)"; return 0; fi
+  oidc=$(token 5 2>/dev/null) && [[ -n $oidc ]] || { log "accept shadow: not sent (no OIDC token)"; return 0; }
+  accept_send "$m"
+}
+# accept_files <the index's commit of main, or empty>: the accept call's files (accept_shadow's ks), as one JSON array
+accept_files() {
+  local ixc=$1 k ec anc ad vf pre
+  for k in "${ks[@]}"; do
     vf="$BC/v.$k.json"; [[ -s $BC/v.$k.hz.json ]] && vf="$BC/v.$k.hz.json"   # (a sampled file: the checking server's result)
     ec=$(jq -r '.env_commit // "" | strings' "$vf" 2>/dev/null) || ec=""
     anc=""; [[ $ec =~ ^[0-9a-f]{40}$ && -n $ixc ]] && GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$ec" "$ixc" 2>/dev/null < /dev/null && anc=$ixc
@@ -542,9 +571,11 @@ accept_shadow() {
        verdict: (.verdict // null), bytes: (.content_bytes // .bytes // null), jobId: (.job_id // null),
        attempt: (.attempt // null), failedCheck: (.failed_check // null), receipt: (.receipt // null)}
       | select((.sha256 | type) == "string" and (.sha256 | test("^[0-9a-f]{64}$")))' "$vf" 2>/dev/null
-  done | jq -sc '.' 2>/dev/null) || files=""
-  if [[ -z $files || $files == "[]" ]]; then log "accept shadow: nothing to send (no content_sha256 in the results)"; return 0; fi
-  oidc=$(token 5 2>/dev/null) && [[ -n $oidc ]] || { log "accept shadow: not sent (no OIDC token)"; return 0; }
+  done | jq -sc '.' 2>/dev/null
+}
+# accept_send <seconds>: the accept call itself (accept_shadow's files, oidc and ks), its answer read as before
+accept_send() {
+  local m=$1 code ao k
   ao="$BC/accept.$BASHPID.out"
   code=$(OIDC="$oidc" jq -nc --arg c "$CLAIM" --argjson f "$files" '{action: "accept", claim: $c, files: $f, oidc: env.OIDC}' 2>/dev/null |
     curl -sS -m "$m" -o "$ao" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
