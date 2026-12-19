@@ -1,167 +1,53 @@
 import OMAStatements.S_arxiv_2511_02760
-
+import Mathlib
 open OMA.S_arxiv_2511_02760
-
-private lemma pathIn_hered_suffix {V E : Type*} {r s : E → V} {H : Set V}
-    (hH : ∀ a, r a ∈ H → s a ∈ H) {n : Option ℕ} {w : ℕ → V} {f : ℕ → Option E}
-    (hpath : PathIn r s Set.univ n w f) {i₀ : ℕ} (hi₀ : Within n i₀) (hw : w i₀ ∈ H) :
-    ∀ t, Within n (i₀ + t) → w (i₀ + t) ∈ H := by
-  intro t ht
-  induction t with
-  | zero => simpa using hw
-  | succ t ih =>
-    have ht' : Within n (i₀ + t) := fun m hm => Nat.le_trans (Nat.le_succ _) (ht m hm)
-    have hprev := ih ht'
-    obtain ⟨a, _, hra, hsa⟩ := hpath.2 (i₀ + t) ht
-    rw [← Nat.add_assoc, ← hsa]
-    exact hH a (hra.symm ▸ hprev)
-
-private lemma pathIn_hered_prefix_compl {V E : Type*} {r s : E → V} {H : Set V}
-    (hH : ∀ a, r a ∈ H → s a ∈ H) {m : ℕ} {w : ℕ → V} {f : ℕ → Option E}
-    (hpath : PathIn r s Set.univ (some m) w f) (hwm : w m ∈ Hᶜ) :
-    ∀ t, Within (some m) t → w t ∈ Hᶜ := by
-  have key : ∀ d, d ≤ m → w (m - d) ∈ Hᶜ := by
-    intro d hd
-    induction d with
-    | zero => simpa using hwm
-    | succ d ih =>
-      have hd' : d ≤ m := Nat.le_trans (Nat.le_succ _) hd
-      have hsucc : w (m - d) ∈ Hᶜ := ih hd'
-      have hw : Within (some m) (m - (d + 1) + 1) := by
-        intro m' hm'
-        cases hm'
-        omega
-      obtain ⟨a, _, hra, hsa⟩ := hpath.2 (m - (d + 1)) hw
-      have heq : m - (d + 1) + 1 = m - d := by omega
-      rw [heq] at hsa
-      intro hmem
-      exact hsucc (hsa ▸ hH a (hra.symm ▸ hmem))
-  intro t ht
-  have htm : t ≤ m := ht m rfl
-  have hres := key (m - t) (Nat.sub_le m t)
-  rwa [Nat.sub_sub_self htm] at hres
-
-private lemma within_map_sub_iff {n : Option ℕ} {i₀ t : ℕ} (hi₀ : Within n i₀) :
-    Within (n.map (· - i₀)) t ↔ Within n (i₀ + t) := by
-  cases n with
-  | none =>
-    simp [Within]
-  | some m =>
-    have him : i₀ ≤ m := hi₀ m rfl
-    constructor
-    · intro h m' hm'
-      cases hm'
-      have ht : t ≤ m - i₀ := h (m - i₀) rfl
-      omega
-    · intro h m' hm'
-      simp at hm'
-      subst hm'
-      have ht : i₀ + t ≤ m := h m rfl
-      omega
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2511_02760.main := by
+namespace DetourProof
+variable {V E : Type*} {r s : E → V} {H : Set V} {n : Option ℕ} {v : ℕ → V} {e : ℕ → Option E}
+private lemma down {i j : ℕ} (hj : Within n j) (h : i ≤ j) : Within n i := fun m hm => h.trans (hj m hm)
+private lemma stay (her : ∀ a, r a ∈ H → s a ∈ H) {S : Set V} (p : PathIn r s S n v e) {i j : ℕ} (hi : v i ∈ H) (hij : i ≤ j) (hj : Within n j) : v j ∈ H := by
+  induction j, hij using Nat.le_induction with
+  | base => exact hi
+  | succ j _ ih =>
+    obtain ⟨a,_,hr,hs⟩ := p.2 j hj
+    rw [← hs]; apply her; rw [hr]; exact ih (down hj (by omega))
+private lemma restrictD (S : Set V) (allD : HasDistinctDetours r s Set.univ) (endp : ∀ x ∈ S, (∀ a, r a = x → s a ∉ S) → ∀ a, r a ≠ x) (conv : ∀ m w f, PathIn r s Set.univ (some m) w f → w 0 ∈ S → w m ∈ S → ∀ i, Within (some m) i → w i ∈ S) : HasDistinctDetours r s S := by
+  intro n v e p inj term
+  obtain ⟨m,w,f,q,⟨i,hi,wi⟩,⟨j,hj,wj⟩,fresh⟩ := allD n v e ⟨fun _ _ => trivial,p.2⟩ inj (by intro m hm a ha; exact (endp _ (p.1 m (by simp [Within,hm])) (term m hm) a ha).elim)
+  exact ⟨m,w,f,⟨conv m w f q (wi ▸ p.1 i hi) (wj ▸ p.1 j hj),q.2⟩,⟨i,hi,wi⟩,⟨j,hj,wj⟩,fresh⟩
+private lemma tailD (D : HasDistinctDetours r s H) (p : PathIn r s Set.univ n v e) (inj : Set.InjOn v {i | Within n i}) (term : ∀ m, n = some m → ∀ a, r a = v m → s a ∉ (Set.univ : Set V)) (b : ℕ) (hb : Within n b) (inside : ∀ i, Within n i → b ≤ i → v i ∈ H) (before : ∀ i, i < b → v i ∉ H) : ∃ m w f, PathIn r s Set.univ (some m) w f ∧ (∃ i, Within n i ∧ w 0 = v i) ∧ (∃ j, Within n j ∧ w m = v j) ∧ ∃ k < m, ∀ l, Within n (l+1) → f k ≠ e l := by
+  let t := n.map (fun m => m-b)
+  have eqv (i : ℕ) : Within t i ↔ Within n (b+i) := by
+    cases n with
+    | none => simp [t,Within]
+    | some m => simp [Within] at hb; simp [t,Within]; omega
+  obtain ⟨m,w,f,q,⟨i,hi,wi⟩,⟨j,hj,wj⟩,k,hk,hf⟩ := D t (fun i => v (b+i)) (fun i => e (b+i)) ⟨fun i h => inside _ ((eqv i).mp h) (by omega),fun i h => p.2 _ ((eqv _).mp h)⟩ (by intro i hi j hj h; have hh := inj ((eqv i).mp hi) ((eqv j).mp hj) h; omega) (by intro m hm a ha; cases n with | none => simp [t] at hm | some z => simp [t] at hm; simp [Within] at hb; exact (term z rfl a (ha.trans (congrArg v (show b+m=z by omega))) trivial).elim)
+  refine ⟨m,w,f,⟨fun _ _ => trivial,q.2⟩,⟨_,(eqv _).mp hi,wi⟩,⟨_,(eqv _).mp hj,wj⟩,k,hk,?_⟩
+  intro l hl he
+  by_cases h : b ≤ l
+  · obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le h
+    exact hf d ((eqv _).mpr hl) he
+  · obtain ⟨a,ha,hr,_⟩ := q.2 k (by simp [Within]; omega)
+    obtain ⟨c,hc,hc',_⟩ := p.2 l hl
+    have ac : a=c := Option.some.inj (ha.symm.trans (he.trans hc))
+    subst c
+    exact before l (by omega) (hc' ▸ hr.symm ▸ q.1 k (by simp [Within]; omega))
+end DetourProof
+open DetourProof
+ theorem OMA.solution : type_of% @OMA.S_arxiv_2511_02760.main := by
   classical
-  intro V E r s H h_hered h_sat
+  intro V E r s H her sat
   constructor
-  · intro hU
+  · intro D
     constructor
-    · intro n v e hpath hinj hsrc
-      have hsrcU : ∀ m, n = some m → ∀ a, r a = v m → s a ∉ (Set.univ : Set V) := by
-        intro m hm a ha _
-        have hwm : Within n m := fun m' hm' => by rw [hm] at hm'; cases hm'; exact le_rfl
-        have hvm : v m ∈ H := hpath.1 m hwm
-        exact hsrc m hm a ha (h_hered a (ha.symm ▸ hvm))
-      obtain ⟨m, w, f, hwU, ⟨i, hi, hwi⟩, ⟨j, hj, hwj⟩, k, hkm, hne⟩ :=
-        hU n v e ⟨fun _ _ => Set.mem_univ _, hpath.2⟩ hinj hsrcU
-      refine ⟨m, w, f, ⟨?_, hwU.2⟩, ⟨i, hi, hwi⟩, ⟨j, hj, hwj⟩, k, hkm, hne⟩
-      intro t ht
-      have hw0 : w 0 ∈ H := hwi ▸ hpath.1 i hi
-      have hw_zero : Within (some m) 0 := fun m' hm' => by cases hm'; exact Nat.zero_le m
-      simpa using pathIn_hered_suffix h_hered hwU hw_zero hw0 t (by simpa using ht)
-    · intro n v e hpath hinj hsrc
-      have hsrcU : ∀ m, n = some m → ∀ a, r a = v m → s a ∉ (Set.univ : Set V) := by
-        intro m hm a ha _
-        have hwm : Within n m := fun m' hm' => by rw [hm] at hm'; cases hm'; exact le_rfl
-        have hvm : v m ∉ H := hpath.1 m hwm
-        apply hvm
-        apply h_sat (v m) ⟨a, ha⟩
-        intro b hb
-        by_contra hbH
-        exact hsrc m hm b hb hbH
-      obtain ⟨m, w, f, hwU, ⟨i, hi, hwi⟩, ⟨j, hj, hwj⟩, k, hkm, hne⟩ :=
-        hU n v e ⟨fun _ _ => Set.mem_univ _, hpath.2⟩ hinj hsrcU
-      refine ⟨m, w, f, ⟨?_, hwU.2⟩, ⟨i, hi, hwi⟩, ⟨j, hj, hwj⟩, k, hkm, hne⟩
-      exact pathIn_hered_prefix_compl h_hered hwU (hwj ▸ hpath.1 j hj)
-  · rintro ⟨hH, hHc⟩ n v e hpath hinj hsrc
-    by_cases hex : ∃ i, Within n i ∧ v i ∈ H
-    · let i₀ := Nat.find hex
-      have hi₀_spec : Within n i₀ ∧ v i₀ ∈ H := Nat.find_spec hex
-      have hi₀ : Within n i₀ := hi₀_spec.1
-      have hvi₀ : v i₀ ∈ H := hi₀_spec.2
-      have hmin : ∀ l < i₀, ¬ (Within n l ∧ v l ∈ H) := fun l hl => Nat.find_min hex hl
-      let n' := n.map (· - i₀)
-      let v' : ℕ → V := fun t => v (i₀ + t)
-      let e' : ℕ → Option E := fun t => e (i₀ + t)
-      have hpath' : PathIn r s H n' v' e' := by
-        constructor
-        · intro t ht
-          have ht' : Within n (i₀ + t) := (within_map_sub_iff hi₀).mp ht
-          exact pathIn_hered_suffix h_hered hpath hi₀ hvi₀ t ht'
-        · intro t ht
-          have ht' : Within n ((i₀ + t) + 1) := by
-            have := (within_map_sub_iff hi₀).mp ht
-            simpa [Nat.add_assoc] using this
-          exact hpath.2 (i₀ + t) ht'
-      have hinj' : Set.InjOn v' {t | Within n' t} := by
-        intro t₁ ht₁ t₂ ht₂ heq
-        have ht₁' : Within n (i₀ + t₁) := (within_map_sub_iff hi₀).mp ht₁
-        have ht₂' : Within n (i₀ + t₂) := (within_map_sub_iff hi₀).mp ht₂
-        exact Nat.add_left_cancel (hinj ht₁' ht₂' heq)
-      have hsrc' : ∀ m', n' = some m' → ∀ a, r a = v' m' → s a ∉ H := by
-        intro m' hm' a ha
-        cases hn : n with
-        | none => simp [n', hn] at hm'
-        | some m =>
-          simp [n', hn] at hm'
-          subst hm'
-          have him : i₀ ≤ m := hi₀ m hn
-          have hvm : v' (m - i₀) = v m := by
-            dsimp [v']
-            rw [Nat.add_sub_of_le him]
-          rw [hvm] at ha
-          exact absurd (Set.mem_univ (s a)) (hsrc m hn a ha)
-      obtain ⟨m_w, w, f, hwH, ⟨i, hi, hwi⟩, ⟨j, hj, hwj⟩, k, hkm, hne⟩ :=
-        hH n' v' e' hpath' hinj' hsrc'
-      refine ⟨m_w, w, f, ⟨fun _ _ => Set.mem_univ _, hwH.2⟩,
-        ⟨i₀ + i, (within_map_sub_iff hi₀).mp hi, hwi⟩,
-        ⟨i₀ + j, (within_map_sub_iff hi₀).mp hj, hwj⟩, k, hkm, ?_⟩
-      intro l hl
-      by_cases hle : i₀ ≤ l
-      · have hl' : Within n' (l - i₀ + 1) := by
-          rw [within_map_sub_iff hi₀]
-          have : i₀ + (l - i₀ + 1) = l + 1 := by omega
-          rwa [this]
-        have hfk := hne (l - i₀) hl'
-        simpa [e', Nat.add_sub_of_le hle] using hfk
-      · have hlt : l < i₀ := Nat.lt_of_not_ge hle
-        intro heq
-        have hwk_w : Within (some m_w) (k + 1) := fun m' hm' => by cases hm'; exact hkm
-        obtain ⟨a, hfa, hra, _⟩ := hwH.2 k hwk_w
-        obtain ⟨b, heb, hrb, _⟩ := hpath.2 l hl
-        rw [hfa, heb] at heq
-        cases heq
-        have hwk_mem : w k ∈ H := hwH.1 k (fun m' hm' => by cases hm'; exact le_of_lt hkm)
-        have hvl_mem : v l ∈ H := by rwa [← hrb, hra]
-        have hwl : Within n l := fun m hm => Nat.le_trans (Nat.le_succ l) (hl m hm)
-        exact hmin l hlt ⟨hwl, hvl_mem⟩
-    · have hpathHc : PathIn r s Hᶜ n v e := by
-        constructor
-        · intro i hi hmem
-          exact hex ⟨i, hi, hmem⟩
-        · exact hpath.2
-      have hsrcHc : ∀ m, n = some m → ∀ a, r a = v m → s a ∉ Hᶜ := by
-        intro m hm a ha _
-        exact hsrc m hm a ha (Set.mem_univ _)
-      obtain ⟨m, w, f, hwHc, ⟨i, hi, hwi⟩, ⟨j, hj, hwj⟩, k, hkm, hne⟩ :=
-        hHc n v e hpathHc hinj hsrcHc
-      exact ⟨m, w, f, ⟨fun _ _ => Set.mem_univ _, hwHc.2⟩, ⟨i, hi, hwi⟩, ⟨j, hj, hwj⟩, k, hkm, hne⟩
+    · apply restrictD H D
+      · intro x hx ht a ha; exact ht a ha (her a (ha ▸ hx))
+      · intro m w f q h _ i hi; exact stay her q h (Nat.zero_le _) hi
+    · apply restrictD Hᶜ D
+      · intro x hx ht a ha; apply hx; exact sat x ⟨a,ha⟩ (by intro c hc; by_contra hn; exact ht c hc hn)
+      · intro m w f q _ h i hi hh; apply h; exact stay her q hh (hi m rfl) (by simp [Within])
+  · rintro ⟨dh,dc⟩ n v e p inj term
+    by_cases ex : ∃ i, Within n i ∧ v i ∈ H
+    · let b := Nat.find ex
+      have hb := Nat.find_spec ex
+      exact tailD dh p inj term b hb.1 (fun i hi le => stay her p hb.2 le hi) (fun i lt hh => Nat.find_min ex lt ⟨down hb.1 (Nat.le_of_lt lt),hh⟩)
+    · exact tailD dc p inj term 0 (by intro m _; omega) (fun i hi _ hh => ex ⟨i,hi,hh⟩) (by intro i h; omega)

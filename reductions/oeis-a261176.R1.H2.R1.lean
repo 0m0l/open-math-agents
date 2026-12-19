@@ -2,8 +2,9 @@ import OMAReductions.R_oeis_a261176_R1
 
 /-!
 The public Delacorte final report supplies layouts for every order 7 through 23
-except the canonical value at order 11.  Its order-11 record is 429647, whereas
-`OMA.S_oeis_a261176.data` contains 429467.  This reduction preserves the canonical
+except the canonical value at order 11.  Its order-11 record is 429647, and
+`OMA.S_oeis_a261176.data` now contains 429647 as well (it previously listed 429467,
+a digit transposition).  This reduction keeps the canonical
 value and isolates that unresolved order.  H2 is discharged by the companion
 explicit-layout certificate; no optimality claim is made here.
 
@@ -18,7 +19,7 @@ open OMA.S_oeis_a261176
 /-- The remaining order-11 witness, with the unchanged canonical target. -/
 def H1 : Prop :=
   ∃ f : Fin 11 × Fin 11 → ℕ, Function.Injective f ∧
-    (∀ p, 1 ≤ f p ∧ f p ≤ 11 ^ 2) ∧ cost 11 f ≤ 429467
+    (∀ p, 1 ≤ f p ∧ f p ≤ 11 ^ 2) ∧ cost 11 f ≤ 429647
 
 /-- The other sixteen orders in the original upper-bound range. -/
 def H2 : Prop :=
