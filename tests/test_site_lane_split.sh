@@ -1403,6 +1403,17 @@ run_claim
 ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "17b claim: claimed under the stop"
 grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} the checking server[^:]*: nothing claimed" "$fx/err.claim" || fail "17b claim: $(tail -2 "$fx/err.claim")"
 
+# 17c. (review P1-5) split_progress: a file of a batch this job looked up that the site credited at the checking
+# server's accept (VERDICT credited: final there, mirrored to main later) is progress, as one landed or rejected; one
+# still waiting is not (before: credited was not counted, so the lane's split runs stalled)
+(
+  eval "$(sed -n '/^split_progress() {/,/^}/p' "$here/tools/site_split.sh")"
+  split_out() { printf '%s\n' "$*"; }
+  N=2; declare -A RBAT=([0]=b1 [1]=b1) SPLIT_HERE=() LANDED_AT=(); VERDICT=(defer credited)
+  [[ $(split_progress) == progress=1 ]] || { echo "credited not progress"; exit 1; }
+  VERDICT=(defer defer); [[ -z $(split_progress) ]] || { echo "a deferral taken as progress"; exit 1; }
+) || fail "17c: split_progress and a credited file"
+
 # 18. Mutation checks: each guard below, broken in a copy of the tools (TOOLS), makes its case fail.
 # mutant <name> <case> <file> <from> <to> [<from> <to>]...: every <from> in <file> exactly once, else the check itself fails
 mutant() {
@@ -1439,7 +1450,7 @@ mutant "a try timeout no shorter than the lane's" case_shorttry site_split.sh \
 mutant "a batch view must name its try timeout" case_shorttry site_split.sh \
   'elif ($b.try_timeout_s | type) != "number" or $b.try_timeout_s != ($b.try_timeout_s | floor) then' 'elif false then'
 mutant "a kept receipt to a hosted runner" case_refused site_split.sh 'if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then' 'if false; then'
-mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
+mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected || ${VERDICT[$i]:-} == credited ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
 mutant "release: unreadable history gives nothing back" case_release site_split.sh '      return 1
     fi
     landed=""' '      ver=""

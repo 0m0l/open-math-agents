@@ -1,8 +1,6 @@
 import OMAStatements.S_mo_284862
-import Mathlib
 
 open CategoryTheory AlgebraicGeometry
-open OMA.S_mo_284862
 
 /-!
 No rational point is fixed by all automorphisms when a group of automorphisms acts
