@@ -2,7 +2,7 @@ import "server-only";
 import { env } from "cloudflare:workers";
 import { MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
 import { acceptCreditOn, acceptShadowOn } from "@/lib/acceptshadow";
-import { parseReceiptKeys, verifyReceipt, type ReceiptCheck } from "@/lib/hzreceipt";
+import { parseReceiptKeys, verifyReceipt, type ReceiptCheck, type ReceiptExpect } from "@/lib/hzreceipt";
 import { lanePolicy, parseLaneKeys, type LanePolicy } from "@/lib/acceptlane";
 import type { D1Like } from "@/lib/submitstore";
 
@@ -39,7 +39,7 @@ function maxAgeMs(): number {
 let receiptKeys: { src: string; keys: Promise<Map<string, Uint8Array>> } | null = null;
 export type AcceptEnv = {
   db: D1Like; maxAgeMs: number; credit: boolean; kill: boolean;
-  verify: (rc: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<ReceiptCheck>;
+  verify: (rc: unknown, expect: ReceiptExpect, now: Date) => Promise<ReceiptCheck>;
 };
 /**
  * The holds of receipts credited at acceptance (lib/acceptholds.ts): the D1 binding and the two switches, whatever

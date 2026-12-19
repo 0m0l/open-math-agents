@@ -2298,6 +2298,22 @@ for mode in accept_fail accept_off accept_slow; do
   (( $(site_commits) == 1 )) || fail "103 $mode: $(site_commits) landing commits"
   grep -q "accept shadow: the site answered HTTP" "$fx/err" || fail "103 $mode: the failure not logged"
 done
+# (103, the index moving; prod 19 Dec, claim c20261219161352381816038: every row admit_stale and env_commit_unknown) The site's index of
+# main moves while the files are read (another lane landed and synced it): main_state is read again after the files,
+# the new commit (not in this clone yet: fetched) is the one bound (admitAt) and attested (envOnMain), the files read
+# again on it, and the move logged.
+setup; three
+jq -n --arg c "$main0" '{commit: $c, observedAt: "2026-12-18T00:00:00Z"}' > "$MOCK_SITE/main.json"
+git -C "$fx/seed" commit -q --allow-empty -m "another lane's landing"; main1=$(git -C "$fx/seed" rev-parse HEAD)
+printf 'git -C %q push -q %q main\n' "$fx/seed" "file://$fx/origin.git" > "$MOCK_SITE/main_swap.cmd"
+jq -n --arg c "$main1" '{commit: $c, observedAt: "2026-12-18T00:00:01Z"}' > "$MOCK_SITE/main_swap.json"
+SITE_ACCEPT_SHADOW=1 SITE_REMOTE_ACCEPT=land run || fail "103 moved: $(tail -5 "$fx/err")"
+(( $(acc_calls) == 1 )) || fail "103 moved: $(acc_calls) accept calls (want 1)"
+jq -e --arg m "$main0" --arg m1 "$main1" '([.files[].admitAt] | all(. == $m1)) and ([.files[].envOnMain] | all(. == {env: $m, main: $m1}))
+  and ([.files[].admit] | all(. == "ok"))' "$MOCK_SITE/accepts.log" > /dev/null || fail "103 moved: not bound to the index as it is now: $(cat "$MOCK_SITE/accepts.log")"
+grep -q "accept shadow: the site's index of main moved from $main0 to $main1 while the files were read" "$fx/err" || fail "103 moved: the move not logged: $(grep 'accept shadow' "$fx/err")"
+grep -q "accept shadow: index of main $main1, 3 of 3 env_commits attested on it" "$fx/err" || fail "103 moved: $(grep 'accept shadow' "$fx/err")"
+[[ $(reported 991) == landed* && $(reported 992) == landed* && $(reported 993) == landed* ]] || fail "103 moved: $(cat "$MOCK_SITE/reports.log")"
 
 fi
 # 103b. LIVE credit at the checking server's accept (the site's OMA_ACCEPT_CREDIT; the lane's SITE_ACCEPT_SHADOW=1): a
@@ -2338,20 +2354,20 @@ fi
 if want 103c; then
 setup
 printf '%s\n' "996 proofs/s2.lean alice p-s2" "997 proofs/s3.lean bob sorry-s3" "998 proofs/s4.lean carol localtimeout-s4" | claim
-RECHECK_ONE_IN=1 SITE_ACCEPT_SHADOW=1 SITE_REMOTE_ACCEPT=land run || fail "103c: $(tail -5 "$fx/err")"
-[[ $(reported 996) == landed* && $(reported 997) == defer*"kept for review"* && $(reported 998) == landed* ]] || fail "103c: 996 [$(reported 996)] / 997 [$(reported 997)] / 998 [$(reported 998)]"
+RECHECK_ONE_IN=1 SITE_ACCEPT_SHADOW=1 SITE_REMOTE_ACCEPT=land run || fail "103 moved: $(tail -5 "$fx/err")"
+[[ $(reported 996) == landed* && $(reported 997) == defer*"kept for review"* && $(reported 998) == landed* ]] || fail "103 moved: 996 [$(reported 996)] / 997 [$(reported 997)] / 998 [$(reported 998)]"
 jq -se 'length == 2 and (map({(.seq | tostring): .match}) | add) == {"996": true, "997": false}' "$MOCK_SITE/rechecks.log" > /dev/null \
-  || fail "103c: rechecks $(cat "$MOCK_SITE/rechecks.log" 2>/dev/null)"
-(( $(jq -c 'select(.action == "recheck")' "$MOCK_SITE/requests.log" | grep -c .) == 2 )) || fail "103c: not two recheck calls"
+  || fail "103 moved: rechecks $(cat "$MOCK_SITE/rechecks.log" 2>/dev/null)"
+(( $(jq -c 'select(.action == "recheck")' "$MOCK_SITE/requests.log" | grep -c .) == 2 )) || fail "103 moved: not two recheck calls"
 # (the mismatch first, alone; then the match)
 jq -se 'map(.results) == [[[997, false]], [[996, true]]]' "$MOCK_SITE/recheck_calls.log" > /dev/null \
-  || fail "103c: the recheck calls (want 997's mismatch, then 996's match): $(cat "$MOCK_SITE/recheck_calls.log" 2>/dev/null)"
+  || fail "103 moved: the recheck calls (want 997's mismatch, then 996's match): $(cat "$MOCK_SITE/recheck_calls.log" 2>/dev/null)"
 [[ ! -s $MOCK_SITE/accepts.log ]] && ! jq -e 'select(.action == "accept")' "$MOCK_SITE/requests.log" > /dev/null \
-  || fail "103c: an acceptance sent by a run that saw a mismatch: $(cat "$MOCK_SITE/accepts.log" 2>/dev/null)"
-grep -q "accept shadow: not sent: a re-check here disagreed" "$fx/err" || fail "103c: the refused accept shadow not logged"
+  || fail "103 moved: an acceptance sent by a run that saw a mismatch: $(cat "$MOCK_SITE/accepts.log" 2>/dev/null)"
+grep -q "accept shadow: not sent: a re-check here disagreed" "$fx/err" || fail "103 moved: the refused accept shadow not logged"
 grep -q "proofs/s3.lean (receipt 997): RECHECK MISMATCH" "$fx/err" && grep -q "recheck: 1 re-check mismatch(es) sent to the site (HTTP 200)" "$fx/err" \
-  && grep -q "recheck: 1 sampled accepts sent to the site (HTTP 200)" "$fx/err" || fail "103c: not logged"
-grep -q "proofs/s4.lean (receipt 998): the sampled re-check here did not decide" "$fx/err" || fail "103c: the undecided re-check not logged"
+  && grep -q "recheck: 1 sampled accepts sent to the site (HTTP 200)" "$fx/err" || fail "103 moved: not logged"
+grep -q "proofs/s4.lean (receipt 998): the sampled re-check here did not decide" "$fx/err" || fail "103 moved: the undecided re-check not logged"
 setup
 printf '%s\n' "996 proofs/s2.lean alice p-s2" | claim
 : > "$MOCK_SITE/recheck_fail"
