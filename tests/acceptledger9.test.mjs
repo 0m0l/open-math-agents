@@ -247,3 +247,157 @@ test("r3 review 08:09Z: a head created by 0011 alone (no epoch column) gets it o
   AS.resetPrLedgerSchema();
   assert.equal((await post(t, { probe: true })).answer.epoch, 1);
 });
+
+// --- c11: the receiver's fixes for the Codex + Neon review of the ledger pair (Julian, 19 Dec 2026, 20:12Z) -------------
+const OLD = "0".repeat(39) + "1";   // (an ancestor of ENV: main rolled back to it)
+const mainLoad = (commit, syncId, observedAt, added) => ({ commit, base: null, expect: "", expectSync: null, syncId, seq: 1, reset: true,
+  more: false, observedAt, added, removed: [], facts: null });
+const headOf = (t) => ({ ...t.db.prepare("SELECT seeded, epoch, next_part, invalid_reason FROM pr_ledger_c9_head WHERE k = 1").get() });
+
+test("c11 P1-7 (Neon): a MERGED row not yet on the usable main holds its path whatever its filing time; an open one filed after the receipt does not", async () => {
+  const t = await site();
+  // (a's PR filed at 11:00, after the receipt (10:30), and merged: the merge will land a, so the receipt must not credit)
+  const late = { ...R, filing_at: T("11:00") };
+  assert.equal((await post(t, chunk(1, 0, 1, true, T("11:40"), [{ ...late, merged: true, blob: B }]))).status, 200);
+  assert.equal(await read(t), "filing", "merged, main lacks a: held (it read free before c11)");
+  t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(A, "7".repeat(40));
+  assert.equal(await read(t), "filing", "merged, main has a at another blob: held");
+  t.db.prepare("UPDATE main_files SET blob = ? WHERE path = ?").run(B, A);
+  assert.equal(await read(t), "free", "merged and on the usable main at its blob: released (path_on_main refuses it then)");
+  t.db.prepare("DELETE FROM main_files WHERE path = ?").run(A);
+  // (a merge that deleted a: none once the usable main lacks a)
+  assert.equal((await post(t, chunk(2, 0, 1, true, T("11:41"), [{ ...late, merged: true, blob: null }]))).status, 200);
+  assert.equal(await read(t), "free", "merged with blob null, main lacks a: released");
+  // (an open PR filed after the receipt: not a filing for it, as before)
+  assert.equal((await post(t, chunk(3, 0, 1, true, T("11:42"), [late]))).status, 200);
+  assert.equal(await read(t), "free", "open, filed after the receipt");
+  assert.equal((await post(t, chunk(4, 0, 1, true, T("11:43"), [R]))).status, 200);
+  assert.equal(await read(t), "filing", "open, filed before the receipt");
+});
+
+test("c11 P1-2: main rewound (main_invalidate, then the full load of the older tip): the PR ledger is UNKNOWN in the same batch, until a seed of the new epoch", async () => {
+  const t = await site();
+  const store = new D1SubmitStore(t.dbx);
+  // the PR's merge of a (blob B) is on main; the sender retired the row (no PR may still land a: filing null)
+  t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(A, B);
+  assert.equal((await post(t, chunk(1, 0, 1, true, T("11:40"), [{ ...R, filing_at: null, pr: null }]))).status, 200);
+  assert.equal(await read(t), "free");
+  // main rolled back to OLD, observed after the record: the index invalidated, and the ledger with it
+  const at = T("11:45");
+  assert.equal(await store.mainInvalidate({ commit: ENV, gen: 3, main: OLD, observedAt: at }, NOW), "ok");
+  assert.deepEqual(headOf(t), { seeded: 0, epoch: 1, next_part: null, invalid_reason: "main-rewind" });
+  // (a retry of the same invalidate: "ok", the ledger not reset again; a refused one, an older observation: nothing)
+  assert.equal(await store.mainInvalidate({ commit: ENV, gen: 3, main: OLD, observedAt: at }, NOW), "ok");
+  assert.equal(await store.mainInvalidate({ commit: ENV, gen: 3, main: OLD, observedAt: T("11:43") }, NOW), "base_mismatch");
+  assert.equal(headOf(t).epoch, 1, "one reset per invalidation");
+  // the older tip loaded in full (a lacks: the merge is gone with the rewind)
+  assert.equal(await store.mainSync(mainLoad(OLD, "sync-rewind-1", at, [{ path: STMT, blob: STMT_BLOB, normLen: null, addedAt: null }]), NOW), "ok");
+  assert.deepEqual(headOf(t), { seeded: 0, epoch: 2, next_part: null, invalid_reason: "main-reload" });
+  assert.equal(await read(t), "UNKNOWN", "main usable again, a free on main: the retired row must not read free (it did before c11)");
+  // (the full load retried: "ok", nothing reset again)
+  assert.equal(await store.mainSync(mainLoad(OLD, "sync-rewind-1", at, [{ path: STMT, blob: STMT_BLOB, normLen: null, addedAt: null }]), NOW), "ok");
+  assert.equal(headOf(t).epoch, 2);
+  // the sender: anything prepared before is stale (a delta of epoch 0, a seed of epoch 1); a seed of the new epoch, read
+  // against this main (the PR's merged row, its merge not on it), makes the ledger readable again
+  assert.deepEqual(await post(t, { ...chunk(2, 0, 1, false, T("11:44"), [], 1), epoch: 0 }), { status: 409, error: "stale_epoch" });
+  assert.deepEqual(await post(t, { ...chunk(3, 0, 1, true, T("11:44"), []), epoch: 1 }), { status: 409, error: "stale_epoch" });
+  const p = (await post(t, { probe: true })).answer;
+  assert.deepEqual([p.seeded, p.epoch, p.mainSha], [false, 2, OLD]);
+  assert.equal((await post(t, { ...chunk(3, 0, 1, true, T("11:44"), [{ ...R, merged: true, blob: B }]), epoch: 2 })).status, 200);
+  assert.equal(await read(t), "filing");
+});
+
+test("c11 P1-2: every full load resets the ledger in its own transaction; a refused chunk resets nothing; a site with no ledger yet gets an unseeded head (epoch 1)", async () => {
+  const t = await site();
+  const store = new D1SubmitStore(t.dbx);
+  // (no ledger table yet: the full load creates the head, unseeded, epoch 1: a first seed read before it is refused)
+  assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'pr_ledger_c9_head'").get().n, 0);
+  assert.equal(await store.mainSync({ ...mainLoad(OLD, "sync-full-01", T("11:45"), []), expect: ENV }, NOW), "ok");
+  assert.deepEqual(headOf(t), { seeded: 0, epoch: 1, next_part: null, invalid_reason: "main-reload" });
+  assert.deepEqual(await post(t, { ...chunk(1, 0, 1, true, T("11:44"), [R]), epoch: 0 }), { status: 409, error: "stale_epoch" });
+  assert.equal((await post(t, { ...chunk(1, 0, 1, true, T("11:44"), [R]), epoch: 1 })).status, 200);
+  assert.equal(await read(t), "filing");
+  // a full load that does not apply (an older observation than the record's): base_mismatch, the ledger untouched
+  assert.equal(await store.mainSync({ ...mainLoad(ENV, "sync-full-02", T("11:30"), []), expect: OLD }, NOW), "base_mismatch");
+  assert.deepEqual(headOf(t), { seeded: 1, epoch: 1, next_part: null, invalid_reason: "main-reload" });
+  assert.equal(await read(t), "filing");
+  // a delta (not a full load; here one that keeps OLD and adds a file): the ledger untouched
+  assert.equal(await store.mainSync({ ...mainLoad(OLD, "sync-delta-1", T("11:45"), [{ path: "statements/s2.lean", blob: B, normLen: null, addedAt: null }]),
+    reset: false, base: OLD, expect: null }, NOW), "ok");
+  assert.equal(headOf(t).seeded, 1);
+  // a full load while a seed is in flight (part 0 of 2 staged): that seed is dead (staged rows dropped, its last part
+  // stale_epoch), the ledger unknown
+  assert.equal((await post(t, { ...chunk(2, 0, 2, true, null, [{ ...R, path: "proofs/z.lean" }]), epoch: 1 })).status, 200);
+  assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_stage").get().n, 1);
+  assert.equal(await store.mainSync({ ...mainLoad(OLD, "sync-full-03", T("11:45"), []), expect: OLD }, NOW), "ok");
+  assert.deepEqual(headOf(t), { seeded: 0, epoch: 2, next_part: null, invalid_reason: "main-reload" });
+  assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_stage").get().n, 0, "the seed in flight: its staged rows dropped");
+  assert.deepEqual(await post(t, { ...chunk(2, 1, 2, true, T("11:44"), []), epoch: 1 }), { status: 409, error: "stale_epoch" });
+  assert.equal(await read(t), "UNKNOWN");
+});
+
+test("c11 P2: isoOk is strict: only ISO 8601 UTC with milliseconds that round-trips (a rolled-over date or time is refused)", () => {
+  const ok = (filing_at, through_at = T("11:40")) => AS.parsePrLedgerPut({ ...chunk(1, 0, 1, true, through_at, [{ ...R, filing_at }]), epoch: 0 }, NOW);
+  assert.ok(ok(T("10:00")), "canonical");
+  assert.ok(ok("2024-02-29T10:00:00.000Z"), "a real leap day");
+  for (const bad of ["2026-02-30T10:00:00.000Z", "2026-02-29T10:00:00.000Z", "2026-11-31T10:00:00.000Z", "2026-12-18T24:00:00.000Z",
+    "2026-12-18T10:60:00.000Z", "2026-12-18T10:00:00Z", "2026-12-18T10:00:00.000+00:00", "2026-12-18T10:00Z", "2026-12-18T10:00:00.0000Z",
+    "2026-12-18t10:00:00.000z", " 2026-12-18T10:00:00.000Z"]) {
+    assert.equal(ok(bad), null, `filing_at ${bad}`);
+  }
+  for (const bad of ["2026-11-31T10:00:00.000Z", "2026-12-17T24:00:00.000Z", "2026-12-18T11:40:00Z"]) assert.equal(ok(T("10:00"), bad), null, `through_at ${bad}`);
+});
+
+test("c11 P2: a seed's replace deletes the other generations' rows PR_LEDGER_MAX_ROWS a batch, by the gen index; completes only when none is left; a cut resumes", async () => {
+  const t = await site();
+  const N = 4500, M = AS.PR_LEDGER_MAX_ROWS;
+  const rows = Array.from({ length: N }, (_, i) => ({ ...R, path: `proofs/p${String(i).padStart(5, "0")}.lean` }));
+  for (let p = 0; p < 3; p++) {
+    assert.equal((await post(t, { ...chunk(1, p, 3, true, p === 2 ? T("11:40") : null, rows.slice(p * 2000, (p + 1) * 2000)), epoch: 0 })).status, 200);
+  }
+  assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_rows").get().n, N);
+  // the index, and the delete's plan through it
+  assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND name = 'pr_ledger_c9_rows_gen'").get().n, 1);
+  const plan = t.db.prepare(`EXPLAIN QUERY PLAN SELECT path FROM pr_ledger_c9_rows WHERE (gen < ?1 OR gen > ?1) LIMIT ${M}`).all(2).map((x) => x.detail).join(" | ");
+  assert.match(plan, /USING INDEX pr_ledger_c9_rows_gen/, plan);
+  // a new seed (gen 2: a only, in two parts): each batch deletes at most M old rows; the request is cut after its 2nd
+  const old = () => t.db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_rows WHERE gen != 2").get().n;
+  const drops = [];
+  let cut = false, n = 0;
+  const raw = t.dbx;
+  const dbx = { prepare: raw.prepare.bind(raw), batch: async (s) => {
+    const before = old(), r = await raw.batch(s); drops.push(before - old());
+    if (cut && ++n === 2) throw new Error("request cut short");
+    return r;
+  } };
+  const put = async (body) => { const p = AS.parsePrLedgerPut(body, NOW); return AS.prLedgerPut(dbx, p, NOW); };
+  assert.equal((await put({ ...chunk(2, 0, 2, true, null, []), epoch: 0 })).applied, 0);
+  cut = true; n = 0; drops.length = 0;
+  await assert.rejects(put({ ...chunk(2, 1, 2, true, T("11:44"), [R]), epoch: 0 }), /cut short/);
+  assert.ok(drops.every((d) => d <= M), `each batch deletes at most ${M}: ${drops}`);
+  assert.equal(old(), N - 2 * M, "two pieces deleted, the rest left");
+  const mid = (await post(t, { probe: true })).answer;
+  assert.deepEqual([mid.gen, mid.doneGen, mid.seeded], [2, 1, true], "publishing: not complete");
+  assert.equal(await read(t), "UNKNOWN", "nothing read while the seed is publishing");
+  // the same final chunk again: resumes, deletes the rest, completes
+  cut = false; drops.length = 0;
+  const done = await put({ ...chunk(2, 1, 2, true, T("11:44"), [R]), epoch: 0 });
+  assert.deepEqual([done.gen, done.doneGen, done.seeded], [2, 2, true]);
+  assert.ok(drops.every((d) => d <= M), `each batch deletes at most ${M}: ${drops}`);
+  assert.equal(old(), 0, "every row of gen 1 gone");
+  assert.deepEqual(t.db.prepare("SELECT path, gen FROM pr_ledger_c9_rows").all().map((x) => ({ ...x })), [{ path: A, gen: 2 }]);
+  assert.equal(await read(t), "filing");
+});
+
+test("c11: the PR ledger's DDL in lib/submitstore.ts (main reset) and lib/acceptshadow.ts agree; migration 0016 and the code agree on the gen index", async () => {
+  const { readFileSync } = await import("node:fs");
+  const SS = await import("../lib/submitstore.ts");
+  const norm = (s) => s.replace(/\s+/g, " ").trim();
+  assert.equal(norm(SS.PR_LEDGER_HEAD_DDL), norm(AS.PR_LEDGER_SCHEMA.find((s) => s.includes("pr_ledger_c9_head"))));
+  assert.equal(norm(SS.PR_LEDGER_STAGE_DDL), norm(AS.PR_LEDGER_SCHEMA.find((s) => s.includes("TABLE IF NOT EXISTS pr_ledger_c9_stage"))));
+  const mig = (n) => readFileSync(new URL(`../migrations/submissions/${n}`, import.meta.url), "utf8");
+  const idx = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE tbl_name LIKE 'pr_ledger_c9%' ORDER BY name").all().map((x) => ({ ...x })); };
+  assert.deepEqual(idx([mig("0011_pr_ledger_c9.sql"), mig("0012_pr_ledger_epoch.sql"), mig("0016_pr_ledger_rows_gen.sql")]).filter((x) => x.type === "index"),
+    idx(AS.PR_LEDGER_SCHEMA).filter((x) => x.type === "index"));
+  assert.ok(idx(AS.PR_LEDGER_SCHEMA).some((x) => x.name === "pr_ledger_c9_rows_gen"));
+});
