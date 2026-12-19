@@ -3348,6 +3348,157 @@ class SolePublisherTest(PublisherTest):
         self.assertEqual((publisher.fetch_backoff, kept['backoff']), (120, 120))
         self.assertEqual(publisher.fetch_waits[(3, 'c')]['first'], now - 300)
 
+    # --- r5: review of 100640b (Codex, Neon): the fence push backs off; lane waits expire with tips ------------------
+
+    REFUSAL = 'error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429\n'
+
+    def simulated_hour(self, publisher, start, *, git=None, fetch=None, store=None, tick=None):
+        """publisher.run() for one simulated hour from `start` (a fake clock in writer_publish; tick(seconds) after every
+        sleep), with git, fetch_refs and the store replaced where given. The log."""
+        class Clock:
+            now = start
+
+            def time(self):
+                return self.now
+
+            def monotonic(self):
+                return 1e6 + self.now - start
+
+            def sleep(self, seconds):
+                self.now += max(0.0, seconds)
+                if tick is not None:
+                    tick(self.now - start)
+
+        class Heartbeat:
+            beats = failures = 0
+
+            def open(self, until):
+                pass
+
+            def close(self):
+                pass
+
+            def stop(self):
+                pass
+
+        clock = self.clock = Clock()
+        publisher.deadline = start + 3600
+        publisher.heartbeat = Heartbeat()
+        patches = [patch.object(writer, 'time', clock),
+                   patch.object(writer, 'import_review_objects', return_value=set())]
+        for name, replacement in (('git', git), ('fetch_refs', fetch), ('store', store)):
+            if replacement is not None:
+                patches.append(patch.object(writer, name, replacement))
+        with patch('sys.stdout', new_callable=__import__('io').StringIO) as out:
+            for patcher in patches:
+                patcher.start()
+            try:
+                publisher.run()
+            finally:
+                for patcher in reversed(patches):
+                    patcher.stop()
+        return out.getvalue()
+
+    def fence_hour(self, mode, heal_at=None):
+        """run() for one simulated hour by a publisher that has not fenced yet, while ls-remote and fetch answer and its
+        fence push gets HTTP 429 (mode 'refused': nothing lands; 'lost': the push lands, its reply is a 429) until
+        heal_at seconds (never: None). The publisher, the remote calls [(seconds, kind)] and the log."""
+        publisher, cold = self.cold_publisher()
+        publisher.owner = publisher.tips = None
+        start = time.time()
+        self.use(int(start) + 7200)
+        calls, now = [], lambda: self.clock.now - start  # noqa: E731
+        real_git, real_fetch = writer.git, writer.fetch_refs
+
+        def git(repo, *args, **options):
+            if 'ls-remote' in args:
+                calls.append((now(), 'ls-remote'))
+            fencing = 'push' in args and '--atomic' not in args and args[-1].endswith(f':{writer.OWNER}')
+            if fencing:
+                calls.append((now(), 'push'))
+                if heal_at is None or now() < heal_at:
+                    if mode == 'lost':
+                        real_git(repo, *args, **options)
+                    raise subprocess.CalledProcessError(128, ['git', '-C', str(repo), *args], stderr=self.REFUSAL)
+            return real_git(repo, *args, **options)
+
+        def fetch(repo, refs, **options):
+            calls.append((now(), 'fetch'))
+            return real_fetch(repo, refs, **options)
+        out = self.simulated_hour(publisher, start, git=git, fetch=fetch)
+        return publisher, cold, calls, out
+
+    def test_an_hour_of_http_429_on_the_fence_push_alone_is_bounded_and_kept_on_disk(self):
+        """(r5, item 1) 100640b: ls-remote and fetch answer, the fence push gets HTTP 429. fence() swallowed the push
+        error and raised a plain RuntimeError, so no backoff was recorded and run() fenced again every 5 s: ls-remote,
+        fetch, push, ls-remote, 2,880 calls an hour. The push's error is now raised as a transient failure with the
+        persisted backoff: about ten fences an hour (30, 60, ... 600 s), never fenced without the remote showing it."""
+        publisher, cold, calls, out = self.fence_hour('refused')
+        kinds = [kind for _, kind in calls]
+        print(f'\n  fence push refused for an hour: {len(calls)} GitHub calls/h (ls-remote {kinds.count("ls-remote")}, '
+              f'fetch {kinds.count("fetch")}, push {kinds.count("push")})', file=sys.stderr)
+        self.assertLessEqual(len(calls), 4 * 12, calls)          # (four calls a fence, one fence a backoff)
+        self.assertLessEqual(kinds.count('push'), 12, calls)
+        self.assertGreaterEqual(kinds.count('push'), 5, calls)
+        self.assertIsNone(publisher.owner)
+        self.assertEqual(writer.remote_tips(cold)[writer.OWNER], self.tips[writer.OWNER])   # Never fenced.
+        self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MAX)
+        self.assertIn('GitHub fetch rate: no candidate fetch for 600s', out)
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+        self.assertEqual((kept['backoff'], kept['not_before']), (publisher.fetch_backoff, publisher.fetch_not_before))
+        # The offline passes between fences kept the rows' waits: they went back at their deadline.
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], ['retry'] * 3)
+        # A fence a backoff apart: no two pushes closer than FETCH_BACKOFF_MIN.
+        pushes = [at for at, kind in calls if kind == 'push']
+        self.assertTrue(all(later - earlier >= writer.FETCH_BACKOFF_MIN for earlier, later in zip(pushes, pushes[1:])),
+                        pushes)
+
+    def test_a_fence_push_whose_reply_is_lost_is_confirmed_without_a_backoff(self):
+        """(r5, item 1) A push that landed although its reply was a 429 is a fence (the remote is read either way): no
+        backoff, no second push."""
+        publisher, cold, calls, out = self.fence_hour('lost')
+        self.assertEqual([kind for _, kind in calls].count('push'), 1, calls)
+        self.assertIsNotNone(publisher.owner)
+        self.assertEqual(writer.remote_tips(cold)[writer.OWNER], publisher.owner)
+        self.assertNotIn('GitHub fetch rate', out)
+        self.assertEqual(publisher.fetch_backoff, 0)
+
+    def test_a_refused_fence_push_fences_once_promptly_when_github_answers_again(self):
+        """(r5, item 1) Refused for 30 minutes, then the push lands: fenced once, as soon as the backoff then left ends."""
+        publisher, cold, calls, out = self.fence_hour('refused', heal_at=1800)
+        pushes = [at for at, kind in calls if kind == 'push']
+        self.assertLessEqual(len([at for at in pushes if at < 1800]), 8, pushes)
+        self.assertEqual(len([at for at in pushes if at >= 1800]), 1, pushes)   # Fenced once, then never again.
+        healed = [at for at in pushes if at >= 1800][0]
+        self.assertLessEqual(healed, 1800 + writer.FETCH_BACKOFF_MAX + 11, pushes)
+        self.assertEqual(writer.remote_tips(cold)[writer.OWNER], publisher.owner)
+
+    def test_a_fence_push_refused_through_step_backs_off_before_run_sees_it_and_a_restart_keeps_it(self):
+        publisher, cold = self.cold_publisher()
+        publisher.owner = publisher.tips = None
+        real_git = writer.git
+
+        def git(repo, *args, **options):
+            if 'push' in args:
+                raise subprocess.CalledProcessError(128, ['git', '-C', str(repo), *args], stderr=self.REFUSAL)
+            return real_git(repo, *args, **options)
+        with patch.object(writer, 'git', git), patch('sys.stdout', new_callable=__import__('io').StringIO):
+            with self.assertRaises(subprocess.CalledProcessError) as raised:
+                publisher.step()
+        self.assertTrue(raised.exception.fence_push)
+        self.assertTrue(getattr(raised.exception, 'fetch_noted', False))   # (run() does not back off a second time)
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+        self.assertEqual((kept['backoff'], publisher.fetch_backoff), (writer.FETCH_BACKOFF_MIN,) * 2)
+        with (patch.object(writer, 'remote_tips', side_effect=AssertionError('unexpected ls-remote')),
+              patch.object(writer, 'fetch_refs', side_effect=AssertionError('unexpected fetch')),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            self.assertTrue(1 <= publisher.step() <= 10)
+            restarted = self.sole(cold, *self.cold_args)
+            self.assertEqual(restarted.fetch_not_before, kept['not_before'])
+            self.assertTrue(1 <= restarted.step() <= 10)
+        restarted.heartbeat.stop()
+        publisher.heartbeat.stop()
+
     def test_status_line_every_interval(self):
         import io
         publisher = writer.SolePublisher.__new__(writer.SolePublisher)

@@ -587,15 +587,24 @@ def admission(root, until=None):
 
 
 def fence(repo, tips):
+    """Move the owner ref to a new commit of this publisher's. A push that fails may still have landed (its reply lost),
+    so the remote is read either way: the replacement there is a fence. Otherwise the push's own error is raised, marked
+    fence_push (100640b swallowed it and raised a plain RuntimeError, which run() retried every 5 s with no backoff:
+    ls-remote, fetch, push and ls-remote again, 2,880 GitHub calls an hour under HTTP 429), so the caller backs off
+    as for a refused read (SolePublisher.remote_failed, kept on disk)."""
     before = tips[OWNER]
     if before:
         fetch_refs(repo, [OWNER])
     replacement = owner_commit(repo, before)
+    failure = None
     try:
         git(repo, 'push', '--quiet', f'--force-with-lease={OWNER}:{before or ""}', 'origin', f'{replacement}:{OWNER}')
-    except subprocess.SubprocessError:
-        pass
+    except subprocess.SubprocessError as error:
+        failure = error
     if remote_tips(repo, require_owner=False)[OWNER] != replacement:
+        if failure is not None:
+            failure.fence_push = True
+            raise failure
         raise RuntimeError('could not fence the previous publisher')
     return replacement
 
@@ -2650,12 +2659,17 @@ class SolePublisher:
     def remote_failed(self, error):
         """A pass that ended on a failed GitHub read (ls-remote, fetch) backs off like a failed candidate fetch (unless
         the fetch already did): no ls-remote and no fetch until fetch_not_before, so a GitHub that refuses every read
-        is asked about once a backoff (FETCH_BACKOFF_MAX at most), not every 5 s."""
+        is asked about once a backoff (FETCH_BACKOFF_MAX at most), not every 5 s. A fence push that failed and did
+        not land (fence(): fence_push) backs off the same way: no ls-remote, fetch or push until fetch_not_before."""
         command = error.cmd if isinstance(getattr(error, 'cmd', None), (list, tuple)) else str(
             getattr(error, 'cmd', '') or '').split()
-        if getattr(error, 'fetch_noted', False) or not ({'ls-remote', 'fetch'} & set(command)):
+        pushed = getattr(error, 'fence_push', False)
+        if getattr(error, 'fetch_noted', False) or not ({'ls-remote', 'fetch'} & set(command) or pushed):
             return
-        self.note_fetch([fetch_error(error)], 1)
+        kind = fetch_error(error)
+        # (a push that timed out says nothing of the fetch chunk's size: backed off as a transport failure, the chunk
+        # left as it is)
+        self.note_fetch(['network' if pushed and kind == 'timeout' else kind], 1)
         try:
             self.save_fetch_waits()
         except (OSError, ValueError):
@@ -2754,7 +2768,14 @@ class SolePublisher:
         if self.owner is not None and tips[OWNER] != self.owner:
             self.adopt_confirmed(tips)
         if self.owner is None:
-            self.owner = fence(self.repo, tips)
+            try:
+                self.owner = fence(self.repo, tips)
+            except subprocess.SubprocessError as error:
+                # A refused fence (its fetch, its push, or the ls-remote that confirms it) backs off before it is
+                # raised, kept on disk, as recover() does: the next pass, or a restart, waits for fetch_not_before.
+                self.remote_failed(error)
+                error.fetch_noted = True
+                raise
             tips[OWNER] = self.owner
         elif tips[OWNER] != self.owner:
             raise RuntimeError('publisher lost ownership')
@@ -2794,8 +2815,9 @@ class SolePublisher:
             try:
                 self._recover(plan)
             except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as error:
-                # A refused ls-remote or fence/landed() fetch backs off (kept on disk) before it is raised, as observe()
-                # and prepare() do: the next pass, or a restart, waits for fetch_not_before before recovering again.
+                # A refused ls-remote, fence push or fence/landed() fetch backs off (kept on disk) before it is raised,
+                # as observe() and prepare() do: the next pass, or a restart, waits for fetch_not_before before
+                # recovering again.
                 self.remote_failed(error)
                 error.fetch_noted = True
                 raise
