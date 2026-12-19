@@ -34,6 +34,10 @@
  *   checker_unknown     an accepted receipt whose checker_sha256 is null (a receipt rejected before the checker ran
  *                       carries null engine, parity and checker_sha256: fine there, never for an accept)
  *   path_landed         another receipt of the same path is landed or accepted (the live path would not credit this one as new)
+ *   path_on_main        main (the site's index, main_files) has the path with other bytes: a replacement is never credited
+ *                       at acceptance and stays on the normal landing path (path_landed counts site receipts only: a
+ *                       shorter proof over a PR-merged file was credited, and the mirror saw a conflict forever); the same
+ *                       blob is not refused; a null git_blob is
  *   earlier_outstanding a lower receipt of the same path is still queued or claimed (the live path would defer)
  *   earlier_pr          the PR intake ledger (the writer Postgres; its D1 copy pr_ledger_paths, filled by the PR
  *                       ingester's pr_ledger_put) has an open pull request on the path filed at or before this receipt
@@ -239,6 +243,8 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
         AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1) WHERE f.blob IS NOT json_extract(p.value, '$.blob'))`, "prereq_changed")} ||
      ${reason("json_array_length(COALESCE(?9, '[]')) > 0 AND NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '')", "prereq_unverifiable")} ||
      ${reason("EXISTS (SELECT 1 FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq WHERE r.path = ?3 AND r.seq != ?1 AND q.state IN ('landed', 'accepted'))", "path_landed")} ||
+     ${reason(`EXISTS (SELECT 1 FROM main_files f WHERE f.path = ?3 AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1)
+        AND f.blob IS NOT ?5)`, "path_on_main")} ||
      ${reason("EXISTS (SELECT 1 FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq WHERE r.path = ?3 AND r.seq < ?1 AND q.state IN ('queued', 'claimed'))", "earlier_outstanding")} ||
      ${reason(`?25 = 1 AND ${MAIN_BLOB} IS NOT ?26`, "pre_state_changed")} ||
      ${reason("?27 IS NULL OR NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND commit_sha = ?27)", "admit_stale")} ||

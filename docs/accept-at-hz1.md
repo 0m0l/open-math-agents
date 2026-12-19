@@ -102,6 +102,10 @@ migration `0009_pr_ledger_r8.sql`, also created on first use). `pr_ledger_state`
 - P1-b admission at the index's commit: `accept_admit` reads the landing rules (land stop, proof rules, headers, review
   flags, new vs replacement) at the commit `main_state` answered, sent as `admitAt`; the accept refuses `admit_stale`
   unless it is `main_sync.commit_sha` in the same statement. No index commit: `admit` is `no_index_commit`.
+- `path_on_main` (found by the accept-mirror-r3 work): main (the site's index, `main_files` at the loaded generation)
+  has the path with other bytes: a replacement is never credited at acceptance and stays on the normal landing path
+  (`path_landed` counts site receipts only, so a shorter proof over a PR-merged file was credited and the mirror saw a
+  conflict forever). The same blob is not refused; a null git_blob is. Not a ledger reason.
 - P1-c the ledger: staged rows and the stricter `seed_required` (above).
 - P1-d re-check mismatches: sent BEFORE the accept (their own call, from the runner's recheck outbox
   `<git dir>/oma-recheck-outbox.jsonl` or `SITE_RECHECK_OUTBOX`, 3 tries, dropped only on HTTP 200, sent again by every

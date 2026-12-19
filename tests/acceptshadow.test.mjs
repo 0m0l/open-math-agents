@@ -393,20 +393,44 @@ test("P1-a (r2 review, reproduced first): the lane's expected pre-state, checked
   for (const p of ["proofs/m0.lean", "proofs/m1.lean", "proofs/m2.lean", "proofs/m3.lean"]) t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(p, OLD);
   const go = async (f) => (await run(t, [{ ...f, receipt: await receiptFor(k, f) }]))[0].refuse;
   // a29ee11: a file the lane called new (its env commit's tree had no such path) over a path main has now: credited
-  assert.deepEqual(await go(file(170, P[170], { replacesBlob: null })), ["pre_state_changed"]);
-  assert.deepEqual(await go(file(171, P[171], { replacesBlob: OLD })), [], "the exact predecessor: credited");
+  // (a path on main with other bytes is also path_on_main: no replacement is credited at acceptance, below)
+  assert.deepEqual(await go(file(170, P[170], { replacesBlob: null })), ["path_on_main", "pre_state_changed"]);
+  assert.deepEqual(await go(file(171, P[171], { replacesBlob: OLD })), ["path_on_main"], "the exact predecessor: the pre-state holds");
   assert.deepEqual(await go(file(172, P[172], { replacesBlob: OLD })), ["pre_state_changed"], "a replacement of a file main does not have");
   assert.deepEqual(await go(file(173, P[173], { replacesBlob: null })), []);
-  assert.deepEqual(await go(file(174, P[174], { replacesBlob: "8".repeat(40) })), ["pre_state_changed"], "another predecessor");
+  assert.deepEqual(await go(file(174, P[174], { replacesBlob: "8".repeat(40) })), ["path_on_main", "pre_state_changed"], "another predecessor");
   // not declared (an older lane, or a value of the wrong shape): pre_state_unknown, never credited
   for (const f of [(({ replacesBlob, ...x }) => x)(file(175, P[175])), file(175, P[175], { replacesBlob: "x" })])
     assert.deepEqual(await go(f), ["pre_state_unknown"]);
   // the index of main moves between the lane's read and the accept (a merge lands m3's new blob): refused at once
-  assert.deepEqual(await go(file(176, P[176], { replacesBlob: OLD })), []);
+  assert.deepEqual(await go(file(176, P[176], { replacesBlob: OLD })), ["path_on_main"]);
   t.db.exec("UPDATE main_files SET load_gen = 3"); t.db.prepare("UPDATE main_files SET blob = ? WHERE path = ?").run("9".repeat(40), P[176]);
   t.db.exec("UPDATE main_sync SET load_gen = 3");
-  assert.deepEqual(await go(file(176, P[176], { replacesBlob: OLD })), ["pre_state_changed"]);
-  assert.equal(t.db.prepare("SELECT refuse_reason FROM sub_accept WHERE seq = 176").get().refuse_reason, "pre_state_changed");
+  assert.deepEqual(await go(file(176, P[176], { replacesBlob: OLD })), ["path_on_main", "pre_state_changed"]);
+  assert.equal(t.db.prepare("SELECT refuse_reason FROM sub_accept WHERE seq = 176").get().refuse_reason, "path_on_main,pre_state_changed");
+});
+
+test("path_on_main (accept-mirror-r3 finding): main has the path with other bytes: refused at acceptance; the same blob is not; a null git_blob is", async () => {
+  const P = { 190: "proofs/q0.lean", 191: "proofs/q1.lean", 192: "proofs/q2.lean", 193: "proofs/q3.lean" };
+  const t = await setup(Object.entries(P).map(([s, p]) => [Number(s), p, "claimed", CLAIM])); const { k, deps: dp } = await deps(); t.deps = dp;
+  // q0: a PR merged other bytes there (a29ee11: credited, mirror pending, a conflict for the mirror forever)
+  t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(P[190], "7".repeat(40));
+  // q1: main has exactly these bytes
+  t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(P[191], blob(191));
+  // q3: on main, but in an older generation of the index (not the loaded one)
+  t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 1)").run(P[193], "7".repeat(40));
+  const go = async (f) => { const [r] = await run(t, [{ ...f, receipt: await receiptFor(k, f) }]); return [r.refuse, r.wouldCredit, r.wouldCreditSansLedger]; };
+  assert.deepEqual(await go(file(190, P[190], { replacesBlob: "7".repeat(40) })), [["path_on_main"], false, false]);
+  assert.deepEqual(await go(file(191, P[191], { replacesBlob: blob(191) })), [[], true, true], "the same blob: not refused");
+  assert.deepEqual(await go(file(193, P[193])), [[], true, true], "only the loaded generation counts");
+  // a null git_blob over a path on main: refused (nothing to compare with)
+  t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(P[192], blob(192));
+  const f = file(192, P[192], { gitBlob: null, replacesBlob: blob(192) });
+  const [r] = await run(t, [{ ...f, receipt: await receiptFor(k, f) }]);   // (no git_blob in the receipt either)
+  assert.ok(r.refuse.includes("path_on_main") && !r.wouldCredit, JSON.stringify(r));
+  assert.equal(t.db.prepare("SELECT git_blob FROM sub_accept WHERE seq = 192").get().git_blob, null);
+  // not a ledger reason: would_credit_sans_ledger counts it as any other
+  assert.equal(t.db.prepare("SELECT would_credit_sans_ledger FROM sub_accept WHERE seq = 190").get().would_credit_sans_ledger, 0);
 });
 
 test("P1-b (r2 review, reproduced first): admission evaluated against the index's commit, bound in the accept call", async () => {
