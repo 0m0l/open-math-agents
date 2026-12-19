@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_82721
-import Mathlib
 
-open OMA.S_mo_82721
 
 theorem OMA.solution : type_of% @OMA.S_mo_82721.main := by
   refine ⟨⟨1, 1, 1, -1, rfl⟩, fun a b c d h => ?_⟩
