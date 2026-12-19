@@ -11,8 +11,9 @@ A220848.R2.H1 notes by @AnonChihaya160.
 At p² the three prefix products are 1, p and p³. We restrict collisions
 using the smallest divisors, the largest prefix products and the involution
 pairing each divisor with its complement in a square. If m has fewer than
-15 divisors, only m = 2tu with 5 ≤ t < u < 2t prime can remain. Then u
-has at most two possible residues modulo 16 for a given t.
+20 divisors, only counts 8 and 16 remain. With 8 divisors we must have
+m = 2tu with primes 5 ≤ t < u ≤ 2t-9. A lift modulo t³ gives stronger
+separation bounds when t divides p-1.
 -/
 
 namespace OMA.R_oeis_a220848_R2_H1_R2
@@ -1243,12 +1244,949 @@ lemma eight_residues {m t u p : ℕ} (ht : 5 ≤ t) (hlo : t < u) (hhi : u < 2*t
   dsimp only at h
   omega
 
+/- Cube gaps for 15 and 18 divisors, and multiples of 6 with 16 divisors -/
+
+-- The leading three terms force 9p = 9s^5 + 3s^3 + (3q-1)s.
+lemma fifteen_cube {s q p E : ℕ} (hs : 33 ≤ s) (hq : 2 ≤ q) (hqs : 3*q ≤ s)
+    (h3 : ¬ 3 ∣ s) (hE : 3*E ≤ s^10)
+    (he : 1+p+p^3 = s^15+s^13+q*s^11+E) : False := by
+  obtain ⟨t,ht⟩ : ∃ t, 3*q*s = s+1+t := Nat.exists_eq_add_of_le (by nlinarith)
+  have ht2 : t ≤ s^2 := by nlinarith [Nat.mul_le_mul_right s hqs]
+  let L := 9*s^5+3*s^3
+  have ha : (9*p)^3 + 81*(9*p) + 729 =
+      729*s^15 + 729*s^13 + 243*s^10*(s+1+t) + 729*E := by
+    rw [←ht]
+    nlinarith only [he]
+  have hi : 9*p < L+t+2 := by
+    by_contra! h
+    have hu : 729*s^15 + 729*s^13 + 243*s^10*(s+1+t) + 243*s^10 ≤ (L+t+2)^3 := by
+      unfold L
+      ring_nf
+      omega
+    have := Nat.pow_le_pow_left h 3
+    omega
+  have lo : L+t < 9*p := by
+    by_contra! h
+    have h₁ : (L+t)^3 + 243*s^10*s^2 ≤ (L+s^2)^3 + 243*s^10*t := by
+      have ha₁ := Nat.mul_le_mul_left (162*s^8+27*s^6) ht2
+      have ha₂ := Nat.mul_le_mul_left (3*L) (Nat.pow_le_pow_left ht2 2)
+      have ha₃ := Nat.pow_le_pow_left ht2 3
+      unfold L at *
+      nlinarith only [ha₁,ha₂,ha₃]
+    have h₂ : (L+s^2)^3 + 81*(L+s^2) + 729 <
+        729*s^15 + 729*s^13 + 243*s^10*(s+1) + 243*s^10*s^2 := by
+      unfold L
+      obtain ⟨x,hx⟩ := Nat.exists_eq_add_of_le hs
+      rw [hx]
+      ring_nf
+      omega
+    have := Nat.pow_le_pow_left h 3
+    rw [mul_add _ (s+1) t] at ha
+    omega
+  unfold L at *
+  have ht3 : 3 ∣ 3*q*s := dvd_mul_of_dvd_left (dvd_mul_right _ _) _
+  omega
+
+-- Find a divisor strictly beyond the least prime factor, but small enough
+-- for its complementary divisor to give a sharp bound on the tail.
+lemma fifteen_divisor {m s : ℕ} (hm : m = s^2) (hs : 33 ≤ s) (h3 : ¬ 3 ∣ m)
+    (hc : m.divisors.card = 15) :
+    ∃ d : ℕ, d ∣ m ∧ m.minFac < d ∧ 4*m.minFac*d ≤ s := by
+  let q := m.minFac
+  have hq : q.Prime := Nat.minFac_prime (by nlinarith)
+  have hqs : q ∣ s := hq.dvd_of_dvd_pow (hm ▸ Nat.minFac_dvd m : q ∣ s^2)
+  by_cases h2 : q = 2
+  · have h4 : 4 ∣ m := by rw [hm]; exact pow_dvd_pow_of_dvd (h2 ▸ hqs : 2 ∣ s) 2
+    exact ⟨4,h4,by change q < 4; omega,by change 4*q*4 ≤ s; omega⟩
+  have hq4 : 4 ≤ q := by
+    have hn : q ≠ 3 := fun e => h3 (e ▸ (Nat.minFac_dvd m : q ∣ m))
+    have := hq.two_le
+    omega
+  have hsmall (i : ℕ) (hi : i < 7) : s ≠ q^i := by
+    intro he
+    rw [hm,he,←pow_mul,Nat.divisors_prime_pow hq,card_map,card_range] at hc
+    omega
+  obtain ⟨r, hr⟩ := hqs
+  have hr1 : 1 < r := by
+    have h := hsmall 1 (by decide)
+    rw [pow_one] at h
+    by_contra! hle
+    interval_cases r <;> simp_all
+  have hrm : r ∣ m := dvd_trans ⟨q,hr.trans (mul_comm q r)⟩
+    (by rw [hm]; exact dvd_pow_self s (by decide))
+  have hrp : ¬ r.Prime := by
+    intro hp
+    have hne : q ≠ r := fun e => hsmall 2 (by decide) (by rw [hr,e,pow_two])
+    have co := ((Nat.coprime_primes hq hp).mpr hne).pow 2 2
+    rw [hm,hr,mul_pow,co.card_divisors_mul,Nat.divisors_prime_pow hq,
+      Nat.divisors_prime_pow hp,card_map,card_map,card_range] at hc
+    omega
+  obtain ⟨d,hd⟩ := Nat.minFac_dvd r
+  have hd1 : 1 < d := by
+    by_contra! hle
+    interval_cases d
+    · simp at hd; omega
+    · rw [mul_one] at hd
+      exact hrp (hd.symm ▸ (Nat.minFac_prime (by omega : r ≠ 1)))
+  have hdr : d ∣ r := ⟨r.minFac, hd.trans (mul_comm _ _)⟩
+  have hl : q ≤ r.minFac := Nat.minFac_le_of_dvd
+    (Nat.minFac_prime (by omega : r ≠ 1)).one_lt ((Nat.minFac_dvd r).trans hrm)
+  have hu := Nat.minFac_le_of_dvd hd1 hdr
+  have hne : q < d := by
+    by_contra! h
+    apply hsmall 3 (by decide)
+    rw [hr,hd,show r.minFac = q by omega,show d = q by omega]
+    ring
+  refine ⟨d,hdr.trans hrm,hne,?_⟩
+  change 4*q*d ≤ s
+  rw [hr,hd]
+  nlinarith only [Nat.mul_le_mul_right (q*d) (hq4.trans hl)]
+
+-- After the two largest divisors are removed, the next two are at
+-- least 4qs and s. This controls the sum of all remaining prefixes.
+lemma fifteen_tail {T : Finset ℕ} {s q : ℕ} (hs : 33 ≤ s) (hq : 2 ≤ q)
+    (hT : ∀ i ∈ T, 0 < i) (hc : T.card = 13) (hsm : s ∈ T)
+    (hl : ∃ v ∈ T, 4*q*s ≤ v) (hp : (∏ i ∈ T, i) = q*s^11) :
+    ∃ E, (∑ d ∈ T, ∏ i ∈ T.filter (· ≤ d), i) = q*s^11 + E ∧ 3*E ≤ s^10 := by
+  let w := T.max' ⟨s,hsm⟩
+  have hw : w ∈ T := T.max'_mem _
+  have hw' : ∀ i ∈ T, i ≤ w := fun i hi => T.le_max' i hi
+  obtain ⟨v,hv,hv'⟩ := hl
+  have hbw := hv'.trans (hw' _ hv)
+  let U := T.erase w
+  have hsu : s ∈ U := mem_erase.mpr ⟨by nlinarith,hsm⟩
+  let u := U.max' ⟨s,hsu⟩
+  have hu : u ∈ U := U.max'_mem _
+  have hbu : s ≤ u := U.le_max' s hsu
+  let V := U.erase u
+  let f := fun d => ∏ i ∈ T.filter (· ≤ d), i
+  have bound (d : ℕ) (S : Finset ℕ) (hS : S ⊆ T) (hsub : T.filter (· ≤ d) ⊆ S) :
+      f d ≤ ∏ i ∈ S, i := Nat.le_of_dvd
+    (Finset.prod_pos (fun i hi => hT _ (hS hi))) (Finset.prod_dvd_prod_of_subset _ _ id hsub)
+  have hUT : U ⊆ T := erase_subset _ _
+  have hVU : V ⊆ U := erase_subset _ _
+  have hU (d : ℕ) (hd : d ∈ U) : T.filter (· ≤ d) ⊆ U := by
+    have := hw' _ (hUT hd)
+    have := (mem_erase.mp hd).1
+    intro i hi
+    obtain ⟨hi,hle⟩ := mem_filter.mp hi
+    exact mem_erase.mpr ⟨by omega,hi⟩
+  have hfu := bound u U hUT (hU u hu)
+  have hV : (∑ d ∈ V, f d) ≤ 11 * ∏ i ∈ V, i := by
+    have hcv : V.card = 11 := by
+      dsimp [V]
+      rw [card_erase_of_mem hu]
+      dsimp [U]
+      rw [card_erase_of_mem hw,hc]
+    rw [← hcv, ← smul_eq_mul]
+    apply Finset.sum_le_card_nsmul
+    intro d hd
+    apply bound d V (hVU.trans hUT)
+    intro i hi
+    have := U.le_max' d (hVU hd)
+    have := (mem_erase.mp hd).1
+    have := (mem_filter.mp hi).2
+    exact mem_erase.mpr ⟨by omega,hU d (hVU hd) hi⟩
+  refine ⟨∑ d ∈ U, f d, ?_, ?_⟩
+  · rw [← add_sum_erase _ _ hw, filter_eq_self.mpr hw', hp]
+  · have h₁ : 33*(∏ i ∈ V, i) ≤ ∏ i ∈ U, i := by
+      calc
+        _ ≤ u * (∏ i ∈ V, i) := Nat.mul_le_mul_right _ (hs.trans hbu)
+        _ = _ := mul_prod_erase _ id hu
+    have h₂ : 3*(∑ d ∈ U, f d) ≤ 4*(∏ i ∈ U, i) := by
+      rw [← add_sum_erase _ _ hu]
+      change 3 * (f u + ∑ d ∈ V, f d) ≤ _
+      omega
+    apply Nat.le_of_mul_le_mul_left _ (by positivity : 0 < q*s)
+    calc
+      _ ≤ q*s*(4*(∏ i ∈ U, i)) := Nat.mul_le_mul_left _ h₂
+      _ = 4*q*s*(∏ i ∈ U, i) := by ring
+      _ ≤ w*(∏ i ∈ U, i) := Nat.mul_le_mul_right _ hbw
+      _ = ∏ i ∈ T, i := mul_prod_erase _ id hw
+      _ = q*s*s^10 := by rw [hp]; ring
+
+lemma fifteen_gap {m p : ℕ} (hm : 1024 < m) (h3 : ¬ 3 ∣ m) (hc : m.divisors.card = 15)
+    (he : a m = 1+p+p^3) : False := by
+  have hm0 : 0 < m := by omega
+  obtain ⟨s,hsq⟩ := odd_card_square hm0 (by rw [hc]; decide)
+  have hs : 33 ≤ s := by nlinarith
+  obtain ⟨d,hd,hqd,hb⟩ := fifteen_divisor hsq hs h3 hc
+  let q := m.minFac
+  have hq : 2 ≤ q := (Nat.minFac_prime (by omega : m ≠ 1)).two_le
+  have hqm : q ∣ m := Nat.minFac_dvd m
+  change q < d at hqd
+  change 4*q*d ≤ s at hb
+  have hqs : 3*q ≤ s := by nlinarith
+  let z := m/q
+  let T := (m.divisors.erase m).erase z
+  have hmem {t : ℕ} (ht : t ∣ m) (hgt : q < t) : m/t ∈ T := by
+    have hne : m/t ≠ m/q := by
+      intro h
+      have := congrArg (m / ·) h
+      rw [Nat.div_div_self ht hm0.ne', Nat.div_div_self hqm hm0.ne'] at this
+      omega
+    exact mem_erase.mpr ⟨hne,mem_erase.mpr ⟨(Nat.div_lt_self hm0 (by omega)).ne,
+      Nat.mem_divisors.mpr ⟨Nat.div_dvd_of_dvd ht,hm0.ne'⟩⟩⟩
+  have hsm : s ∈ T := by
+    have h := hmem (t := s) (by rw [hsq]; exact dvd_pow_self s (by decide)) (by omega)
+    rw [show m/s = s by rw [hsq,pow_two,Nat.mul_div_cancel _ (by omega : 0 < s)]] at h
+    exact h
+  have hbig : ∃ v ∈ T, 4*q*s ≤ v := by
+    refine ⟨m/d,hmem hd hqd,(Nat.le_div_iff_mul_le (by omega : 0 < d)).mpr ?_⟩
+    nlinarith only [Nat.mul_le_mul_right s hb,hsq]
+  have hmn := Nat.mem_divisors_self m hm0.ne'
+  have hzm : z ∈ m.divisors.erase m := mem_erase.mpr ⟨(Nat.div_lt_self hm0 hq).ne,
+    Nat.mem_divisors.mpr ⟨Nat.div_dvd_of_dvd hqm,hm0.ne'⟩⟩
+  have hcard : T.card = 13 := by
+    dsimp only [T]
+    rw [card_erase_of_mem hzm,card_erase_of_mem hmn,hc]
+  have hpos : ∀ i ∈ T, 0 < i := fun i hi =>
+    Nat.pos_of_mem_divisors (mem_of_mem_erase (mem_of_mem_erase hi))
+  have hP : (∏ i ∈ m.divisors, i) = s^15 := by
+    apply Nat.pow_left_injective (by decide : 2 ≠ 0)
+    dsimp only
+    rw [OMA.T67Bounds.product_square,hc,hsq]
+    ring
+  have hB : (∏ i ∈ m.divisors.erase m, i) = s^13 := by
+    apply Nat.eq_of_mul_eq_mul_left hm0
+    rw [mul_prod_erase _ (fun i => i) hmn, hP, hsq]
+    ring
+  have hC : (∏ i ∈ T, i) = q*s^11 := by
+    have hz : z*q = m := Nat.div_mul_cancel hqm
+    apply Nat.eq_of_mul_eq_mul_left (show 0 < z by nlinarith)
+    calc
+      _ = ∏ i ∈ m.divisors.erase m, i := mul_prod_erase _ id hzm
+      _ = _ := by rw [hB,←mul_assoc,hz,hsq]; ring
+  obtain ⟨E,hE,hbound⟩ := fifteen_tail hs hq hpos hcard hsm hbig hC
+  have hr := OMA.T67Recovery.residual_value (n := m) (by omega)
+  dsimp only at hr
+  rw [hP,show s^15/m = s^13 by
+    rw [show s^15 = s^13*m by rw [hsq]; ring, Nat.mul_div_cancel _ hm0],hE] at hr
+  have h3s : ¬ 3 ∣ s := by
+    intro hd
+    exact h3 (by rw [hsq]; exact dvd_pow hd (by decide))
+  exact fifteen_cube (p := p) hs hq hqs h3s hbound (by omega)
+
+-- Write m = 30k. One of the extra small factors forces k to be composite.
+-- A prime factor outside 3 and 5 would already give sixteen divisors in a
+-- proper divisor of m. Two factors from 3 and 5 give the same obstruction.
+lemma sixteen_six {m : ℕ} (hm : 1024 < m) (hm60 : m%60 = 30) (hc : m.divisors.card = 16)
+    (h : 9 ∣ m ∨ 13 ∣ m ∨ 17 ∣ m ∨ 23 ∣ m ∨ 25 ∣ m) : False := by
+  obtain ⟨k,rfl⟩ : 30 ∣ m := by omega
+  have hn : ¬ k.Prime := by
+    intro hp
+    have hs : 3 ∣ k ∨ 13 ∣ k ∨ 17 ∣ k ∨ 23 ∣ k ∨ 5 ∣ k := by omega
+    simp only [Nat.dvd_prime hp] at hs
+    omega
+  have full {d : ℕ} (hd : d ∣ 30*k) (hcard : 16 ≤ d.divisors.card) : d = 30*k :=
+    Nat.divisors_injective (Finset.eq_of_subset_of_card_le
+      (Nat.divisors_subset_of_dvd (by omega) hd) (by omega))
+  have small {q : ℕ} (hq : q.Prime) (hd : q ∣ k) : q = 3 ∨ q = 5 := by
+    by_contra! hne
+    have co : q.Coprime 30 := hq.coprime_iff_not_dvd.mpr (by
+      intro hq30
+      rw [show 30 = 2*(3*5) by decide, hq.dvd_mul, hq.dvd_mul] at hq30
+      simp only [Nat.dvd_prime (by decide : Nat.Prime 2), Nat.dvd_prime (by decide : Nat.Prime 3),
+        Nat.dvd_prime (by decide : Nat.Prime 5)] at hq30
+      have := hq.two_le
+      rcases hq30 with h | h | h <;> try omega
+      rw [show q = 2 by omega] at hd
+      omega)
+    have hcard : 16 ≤ (30*q).divisors.card := by
+      rw [co.symm.card_divisors_mul, hq.divisors, card_insert_of_notMem
+        (by simp [hq.ne_one.symm]), card_singleton]
+      decide +kernel
+    have he := Nat.eq_of_mul_eq_mul_left (by decide : 0 < 30) (full (Nat.mul_dvd_mul_left 30 hd) hcard)
+    exact hn (he ▸ hq)
+  obtain ⟨q,hq,hqk⟩ := Nat.exists_prime_and_dvd (by omega : k ≠ 1)
+  have hq' := small hq hqk
+  obtain ⟨u,hu⟩ := hqk
+  obtain ⟨r,hr,hru⟩ := Nat.exists_prime_and_dvd (by
+    intro h1
+    rw [h1,mul_one] at hu
+    exact hn (hu ▸ hq) : u ≠ 1)
+  have hr' := small hr (hru.trans ⟨q,hu.trans (mul_comm q u)⟩)
+  have hd : 30*(q*r) ∣ 30*k := Nat.mul_dvd_mul_left 30 (by
+    rw [hu]; exact Nat.mul_dvd_mul_left _ hru)
+  have hcard : 16 ≤ (30*(q*r)).divisors.card := by
+    rcases hq' with rfl | rfl <;> rcases hr' with rfl | rfl <;> decide +kernel
+  have he := full hd hcard
+  rcases hq' with rfl | rfl <;> rcases hr' with rfl | rfl <;> omega
+
+-- A sum of prefix products is less than twice the complete product.
+-- Adapted from OMA.T67Recovery.geometric_tail in the parent reduction.
+lemma eighteen_tail (s : Finset ℕ) (hs : ∀ x ∈ s, 0 < x) :
+    (∑ d ∈ s, ∏ e ∈ s.filter (· ≤ d), e) < 2 * (∏ e ∈ s, e) := by
+  induction s using Finset.induction_on_max with
+  | empty => simp
+  | insert z s hz ih =>
+    have hnot : z ∉ s := fun h => (hz z h).false
+    rw [insert_last hz, prod_insert hnot]
+    rcases s.eq_empty_or_nonempty with rfl | hne
+    · simp
+      have := hs z (mem_insert_self _ _)
+      omega
+    obtain ⟨x, hx⟩ := hne
+    have hz2 : 2 ≤ z := by have := hs x (mem_insert_of_mem hx); have := hz x hx; omega
+    have h := ih (fun x hx => hs x (mem_insert_of_mem hx))
+    have := Nat.mul_le_mul_right (∏ e ∈ s, e) hz2
+    omega
+
+lemma eighteen_peel {z : ℕ} {S : Finset ℕ} (hz : z ∈ S) (hle : ∀ x ∈ S, x ≤ z) :
+    (∑ d ∈ S, ∏ e ∈ S.filter (· ≤ d), e) = (∏ e ∈ S, e) +
+      ∑ d ∈ S.erase z, ∏ e ∈ (S.erase z).filter (· ≤ d), e := by
+  have lt : ∀ y ∈ S.erase z, y < z := fun y h =>
+    lt_of_le_of_ne (hle y (mem_erase.mp h).2) (mem_erase.mp h).1
+  have h := insert_last lt
+  rw [insert_erase hz, mul_prod_erase _ (fun x => x) hz] at h
+  exact h
+
+-- The complementary divisors m, m/2, m/t give the leading four terms.
+-- Any later small divisor u bounds the rest using its complement m/u.
+lemma eighteen_leading {m t u k : ℕ} (hm : 1024 < m) (h2 : 2 ∣ m)
+    (hc : m.divisors.card = 18) (ht : 2 < t) (htm : t ∣ m)
+    (hmin : ∀ d : ℕ, d ∣ m → 2 < d → t ≤ d)
+    (htu : t < u) (hum : u ∣ m) (hk : k*t*u ≤ m) :
+    ∃ r : ℕ, a m = m^9 + m^8 + 2*m^7 + 2*t*m^6 + r ∧ k*r < 4*m^6 := by
+  have hm0 : 0 < m := by omega
+  have prod : (∏ d ∈ m.divisors, d) = m^9 := by
+    apply Nat.pow_left_injective (by decide : 2 ≠ 0)
+    dsimp only
+    rw [OMA.T67Bounds.product_square, hc, ← pow_mul]
+  have h := OMA.T67Recovery.residual_value (n := m) (by omega)
+  dsimp only at h
+  rw [prod, (Nat.minFac_eq_two_iff m).mpr h2, show m^9 / m = m^8 from by
+    rw [pow_succ, Nat.mul_div_cancel _ hm0]] at h
+  let T := (m.divisors.erase m).erase (m/2)
+  let U := T.erase (m/t)
+  have hn := Nat.mem_divisors_self m hm0.ne'
+  have hmem {d : ℕ} (hd : d ∣ m) : m/d ∈ m.divisors :=
+    Nat.mem_divisors.mpr ⟨Nat.div_dvd_of_dvd hd, hm0.ne'⟩
+  have hlt {x y : ℕ} (hxd : x ∣ m) (hxy : x < y) (hy : y ∣ m) : m/y < m/x := by
+    have hx := Nat.pos_of_dvd_of_pos hxd hm0
+    have hn' : 0 < m/y := Nat.div_pos (Nat.le_of_dvd hm0 hy) (by omega)
+    have hle : m/y ≤ m/x := Nat.div_le_div_left hxy.le hx
+    refine lt_of_le_of_ne hle fun e => ?_
+    have he := Nat.mul_lt_mul_of_pos_left hxy hn'
+    rw [Nat.div_mul_cancel hy, e, Nat.div_mul_cancel hxd] at he
+    exact he.false
+  have h2' : m/2 ∈ m.divisors.erase m :=
+    mem_erase.mpr ⟨(Nat.div_lt_self hm0 (by decide)).ne,hmem h2⟩
+  have htm' : m/t ∈ T := mem_erase.mpr ⟨(hlt h2 ht htm).ne,
+    mem_erase.mpr ⟨(Nat.div_lt_self hm0 (by omega)).ne,hmem htm⟩⟩
+  have hum' : m/u ∈ U := mem_erase.mpr ⟨(hlt htm htu hum).ne,
+    mem_erase.mpr ⟨(hlt h2 (by omega : 2 < u) hum).ne,
+    mem_erase.mpr ⟨(Nat.div_lt_self hm0 (by omega)).ne,hmem hum⟩⟩⟩
+  have hmax : ∀ d ∈ T, d ≤ m/t := by
+    intro d hd
+    obtain ⟨hne,hd⟩ := mem_erase.mp hd
+    obtain ⟨hne',hd⟩ := mem_erase.mp hd
+    have hdiv := Nat.dvd_of_mem_divisors hd
+    have hdpos := Nat.pos_of_mem_divisors hd
+    have he := Nat.div_div_self hdiv hm0.ne'
+    have hgt : 2 < m/d := by
+      have hp := Nat.div_pos (Nat.le_of_dvd hm0 hdiv) hdpos
+      by_contra! hsmall
+      rcases (by omega : m/d = 1 ∨ m/d = 2) with e | e
+      · rw [e, Nat.div_one] at he; exact hne' he.symm
+      · rw [e] at he; exact hne he.symm
+    rw [← he]
+    exact Nat.div_le_div_left (hmin _ (Nat.div_dvd_of_dvd hdiv) hgt) (by omega)
+  have hT : (∏ d ∈ T, d) = 2*m^7 := by
+    apply Nat.eq_of_mul_eq_mul_left hm0
+    have h₁ := mul_prod_erase m.divisors (fun x => x) hn
+    have h₂ := mul_prod_erase (m.divisors.erase m) id h2'
+    change m * (∏ d ∈ m.divisors.erase m, d) = _ at h₁
+    change m/2 * (∏ d ∈ T, d) = (∏ d ∈ m.divisors.erase m, d) at h₂
+    have h₃ : (∏ d ∈ m.divisors.erase m, d) = m^8 := by
+      apply Nat.eq_of_mul_eq_mul_left hm0
+      rw [h₁, prod, pow_succ' m 8]
+    rw [h₃] at h₂
+    calc
+      _ = 2 * (m/2 * (∏ d ∈ T, d)) := by rw [← mul_assoc, Nat.mul_div_cancel' h2]
+      _ = _ := by rw [h₂]; ring
+  have hU : (∏ d ∈ U, d) = 2*t*m^6 := by
+    apply Nat.eq_of_mul_eq_mul_left hm0
+    have h₁ : m/t * (∏ d ∈ U, d) = ∏ d ∈ T, d := mul_prod_erase _ id htm'
+    calc
+      _ = t * (m/t * (∏ d ∈ U, d)) := by rw [← mul_assoc, Nat.mul_div_cancel' htm]
+      _ = _ := by rw [h₁, hT]; ring
+  let y := U.max' ⟨_,hum'⟩
+  have hy : y ∈ U := U.max'_mem _
+  have hymax : ∀ d ∈ U, d ≤ y := fun d hd => U.le_max' d hd
+  refine ⟨∑ d ∈ U.erase y, ∏ e ∈ (U.erase y).filter (· ≤ d), e, ?_, ?_⟩
+  · rw [h,eighteen_peel htm' hmax, hT, eighteen_peel hy hymax, hU]
+    omega
+  have hye : k*t ≤ y := (Nat.le_div_iff_mul_le (by omega : 0 < u)).mpr hk |>.trans (hymax _ hum')
+  have htail := eighteen_tail (U.erase y) (fun d hd => Nat.pos_of_mem_divisors
+    (mem_of_mem_erase (mem_of_mem_erase (mem_of_mem_erase (mem_of_mem_erase hd)))))
+  have hyprod : y * (∏ d ∈ U.erase y, d) = 2*t*m^6 := (mul_prod_erase _ id hy).trans hU
+  have hypos : 0 < y := Nat.pos_of_mem_divisors
+    (mem_of_mem_erase (mem_of_mem_erase (mem_of_mem_erase hy)))
+  apply Nat.lt_of_mul_lt_mul_left (a := t)
+  have h₁ := Nat.mul_lt_mul_of_pos_left htail hypos
+  have h₂ := Nat.mul_le_mul_right (∑ d ∈ U.erase y, ∏ e ∈ (U.erase y).filter (· ≤ d), e) hye
+  nlinarith only [h₁, h₂, hyprod]
+
+-- After the first three powers, the constant in nine times the cube root
+-- lies just above 6t−4. If 3 does not divide m, the next integer cannot
+-- be divisible by 3. Otherwise the sharper remainder bound suffices.
+set_option maxHeartbeats 1500000 in
+lemma eighteen_gap {m t r p : ℕ} (ht : 3 ≤ t) (hm : 48*t ≤ m)
+    (hr : 3*r < m^6) (hr' : 3 ∣ m → 8*r < m^6)
+    (he : m^9 + m^8 + 2*m^7 + 2*t*m^6 + r = 1+p+p^3) : False := by
+  obtain ⟨s,rfl⟩ := Nat.exists_eq_add_of_le ht
+  let x := 9*m^3 + 3*m^2 + 5*m + 6*s + 14
+  let b := m^9 + m^8 + 2*m^7 + 2*(3+s)*m^6
+  change b + r = 1+p+p^3 at he
+  have lo : x < 9*p := by
+    by_contra! h
+    have h₁ := Nat.pow_le_pow_left h 3
+    rw [mul_pow] at h₁
+    have h₂ : x^3 + 81*x + 729 < 729*b := by
+      obtain ⟨j,hj⟩ := Nat.exists_eq_add_of_le hm
+      unfold x b
+      rw [hj]
+      ring_nf
+      omega
+    omega
+  have hi : 9*p < x+2 := by
+    by_contra! h
+    have h₁ := Nat.pow_le_pow_left h 3
+    rw [mul_pow] at h₁
+    have h₂ : 729*b + 243*m^6 < (x+2)^3 := by
+      unfold x b
+      ring_nf
+      omega
+    omega
+  have h3 : 3 ∣ m := by unfold x at lo hi; omega
+  have h₀ := hr' h3
+  have h₁ := Nat.pow_le_pow_left (show x+1 ≤ 9*p by omega) 3
+  rw [mul_pow] at h₁
+  have h₂ : 8*729*b + 729*m^6 < 8*(x+1)^3 := by
+    unfold x b
+    ring_nf
+    omega
+  omega
+
+lemma eighteen_odd_factor {n : ℕ} (hn : 1 < n) (h2 : ¬ 2 ∣ n) (h3 : ¬ 3 ∣ n) :
+    5 ≤ n.minFac := by
+  have hp := Nat.minFac_prime (by omega : n ≠ 1)
+  have := hp.two_le
+  have hne2 := (Nat.minFac_eq_two_iff n).not.mpr h2
+  have hne3 : n.minFac ≠ 3 := fun e => h3 (e ▸ Nat.minFac_dvd n)
+  have hne4 : n.minFac ≠ 4 := fun e => (by decide : ¬ Nat.Prime 4) (e ▸ hp)
+  omega
+
+-- Find the third divisor and one further divisor with a large complement.
+lemma eighteen_inputs {m : ℕ} (hm : 1024 < m) (h2 : 2 ∣ m) (hc : m.divisors.card = 18) :
+    ∃ t u : ℕ, 2 < t ∧ t ∣ m ∧ (∀ d : ℕ, d ∣ m → 2 < d → t ≤ d) ∧
+      t < u ∧ u ∣ m ∧ 12*t*u ≤ m ∧ (3 ∣ m → 32*t*u ≤ m) := by
+  by_cases h3 : 3 ∣ m
+  · exact ⟨3,6,by decide,h3,fun _ _ h => h,by decide,by omega,by omega,by omega⟩
+  by_cases h4 : 4 ∣ m
+  · have hmin : ∀ d : ℕ, d ∣ m → 2 < d → 4 ≤ d := by
+      intro d hd hlt
+      have : d ≠ 3 := fun e => h3 (e ▸ hd)
+      omega
+    by_cases h8 : 8 ∣ m
+    · exact ⟨4,8,by decide,h4,hmin,by decide,h8,by omega,by omega⟩
+    obtain ⟨n,rfl⟩ := h4
+    have ht := eighteen_odd_factor (n := n) (by omega) (by omega) (by omega)
+    have co : Nat.Coprime 4 n := (Nat.prime_two.coprime_iff_not_dvd.mpr
+      (by omega : ¬ 2 ∣ n)).pow_left 2
+    rw [co.card_divisors_mul, show (Nat.divisors 4).card = 3 by decide] at hc
+    have hnp : ¬ n.Prime := by
+      intro hp
+      rw [hp.divisors] at hc
+      simp [hp.ne_one.symm] at hc
+    have hs := Nat.minFac_sq_le_self (by omega : 0 < n) hnp
+    refine ⟨4,n.minFac,by decide,by omega,hmin,ht,
+      (Nat.minFac_dvd n).trans (dvd_mul_left _ _),?_,by omega⟩
+    by_cases h : n.minFac ≤ 12
+    · omega
+    · nlinarith
+  obtain ⟨n,rfl⟩ := h2
+  have hn : ¬ 2 ∣ n := by omega
+  have ht := eighteen_odd_factor (n := n) (by omega) hn (by omega)
+  have co : Nat.Coprime 2 n := Nat.prime_two.coprime_iff_not_dvd.mpr hn
+  rw [co.card_divisors_mul, show (Nat.divisors 2).card = 2 by decide] at hc
+  have hcard : n.divisors.card = 9 := by omega
+  obtain ⟨s,hs⟩ := odd_card_square (show 0 < n by omega) (by rw [hcard]; decide)
+  have hnp : ¬ s.Prime := by
+    intro hp
+    rw [hs, Nat.divisors_prime_pow hp, card_map, card_range] at hcard
+    omega
+  have hs1 : 1 < s := by nlinarith
+  have hs2 := Nat.minFac_sq_le_self (by omega : 0 < s) hnp
+  have hns : n.minFac ≤ s.minFac :=
+    Nat.minFac_le_of_dvd (Nat.minFac_prime (by omega : s ≠ 1)).one_lt
+      ((Nat.minFac_dvd s).trans (by rw [hs]; exact dvd_pow_self s (by decide)))
+  have hbound : 5*n.minFac ≤ s := by nlinarith
+  have hmin : ∀ d : ℕ, d ∣ 2*n → 2 < d → n.minFac ≤ d := by
+    intro d hd hd2
+    by_cases hd' : 2 ∣ d
+    · obtain ⟨k,rfl⟩ := hd'
+      have hk := (Nat.dvd_of_mul_dvd_mul_left (by decide : 0 < 2) hd)
+      have := Nat.minFac_le_of_dvd (show 1 < k by omega) hk
+      omega
+    · exact Nat.minFac_le_of_dvd (by omega)
+        ((Nat.prime_two.coprime_iff_not_dvd.mpr hd').symm.dvd_of_dvd_mul_left hd)
+  refine ⟨n.minFac,2*n.minFac,by omega,(Nat.minFac_dvd n).trans (dvd_mul_left _ _),hmin,
+    by omega,mul_dvd_mul_left _ (Nat.minFac_dvd n),?_,by omega⟩
+  nlinarith [Nat.pow_le_pow_left hbound 2]
+
+lemma eighteen_exclusion {m p : ℕ} (hm : 1024 < m) (h2 : 2 ∣ m)
+    (hc : m.divisors.card = 18) (he : a m = 1+p+p^3) : False := by
+  obtain ⟨t,u,ht,htm,hmin,htu,hum,hk,hk'⟩ := eighteen_inputs hm h2 hc
+  have htm' : 48*t ≤ m := by nlinarith
+  by_cases h3 : 3 ∣ m
+  · obtain ⟨r, hr, h⟩ := eighteen_leading hm h2 hc ht htm hmin htu hum (hk' h3)
+    exact eighteen_gap ht htm' (by omega : 3*r < m^6) (by omega) (hr.symm.trans he)
+  obtain ⟨r, hr, h⟩ := eighteen_leading hm h2 hc ht htm hmin htu hum hk
+  exact eighteen_gap ht htm' (by omega : 3*r < m^6) (by omega) (hr.symm.trans he)
+
+-- An even candidate has an odd prime factor: if 8 divides m this is 7,
+-- otherwise a pure power of 2 would be too small. Hence its divisor count
+-- is composite. Together with the cube gaps this excludes 17, 18 and 19.
+lemma even_large_count {m p : ℕ} (hm : 1024 < m) (h2 : 2 ∣ m) (h7 : 8 ∣ m → 7 ∣ m)
+    (he : a m = 1+p+p^3) (hd : 16 ≤ m.divisors.card) :
+    m.divisors.card = 16 ∨ 20 ≤ m.divisors.card := by
+  by_contra! h
+  have hn : m.divisors.card ≠ 18 := fun h18 => eighteen_exclusion hm h2 h18 he
+  have hpr : m.divisors.card.Prime := by
+    rcases (by omega : m.divisors.card = 17 ∨ m.divisors.card = 19) with h'|h' <;> rw [h'] <;> decide
+  have heq := prime_card_pow (show 1 < m by omega) hpr
+  rw [(Nat.minFac_eq_two_iff m).mpr h2] at heq
+  have h8 : 8 ∣ m := by
+    exact dvd_trans (show 2^3 ∣ 2^(m.divisors.card-1) from pow_dvd_pow _ (by omega))
+      (dvd_of_eq heq.symm)
+  have h7m := h7 h8
+  rw [heq] at h7m
+  exact (by decide : ¬7 ∣ 2) ((by decide : Nat.Prime 7).dvd_of_dvd_pow h7m)
+
+/- Separation of the two odd primes in the eight-divisor case -/
+
+-- Write u = t + d. If t divides p-1, the first three coefficients in
+-- the expansion of 16p at t=0 are forced by the collision equation.
+lemma lift_eight {t d p : ℕ} (ht : Odd t) (hpos : 0 < t) (hp : 0 < p) (hlin : t ∣ p-1)
+    (he : let m := 2*t*(t+d)
+          1+p+p^3 = m^4+m^3+2*m^2+2*t*m+m+2*t+3) :
+    16*p ≡ 16 + 8*t*(d+1) + (29*d^2+10*d+5)*t^2 [MOD t^3] := by
+  obtain ⟨c,hc⟩ := hlin
+  have hp' : p = 1+t*c := by omega
+  rw [hp'] at he
+  let R := 4 + 16*d + 8*t + 8*(t+d)^3 + 16*t*(t+d)^4
+  have h : 4*c + t*(3*c^2) + t^2*c^3 =
+      2*(d+1) + t*(2+4*d+8*d^2) + t^2*R := by
+    apply Nat.eq_of_mul_eq_mul_left hpos
+    dsimp only [R]
+    dsimp only at he
+    linear_combination he
+  have h' : 4*c + t*(3*c^2) ≡ 2*(d+1) + t*(2+4*d+8*d^2) [MOD t^2] := by
+    rw [← Nat.add_modulus_mul_modEq_iff (b := c^3), h, Nat.add_modulus_mul_modEq_iff]
+  have h2 : 2*c ≡ d+1 [MOD t] := by
+    have hu := h'.of_dvd (dvd_pow_self t (by decide : 2 ≠ 0))
+    rw [Nat.add_modulus_mul_modEq_iff, Nat.modEq_add_modulus_mul_iff,
+      show 4*c = 2*(2*c) by ring] at hu
+    exact Nat.ModEq.cancel_left_of_coprime ht.coprime_two_right hu
+  have hx : 16*c ≡ 8*(d+1) + t*(29*d^2+10*d+5) [MOD t^2] := by
+    have hsq := ((h2.pow 2).mul_left 3).mul_left' t
+    rw [← pow_two] at hsq
+    apply Nat.ModEq.add_right_cancel hsq
+    convert h'.mul_left 4 using 1 <;> ring
+  have hy := (hx.mul_left' t).add_left 16
+  rw [show t*t^2 = t^3 by ring] at hy
+  rw [hp']
+  convert hy using 1 <;> ring
+
+-- The second factor has discriminant -7. Quadratic reciprocity transfers
+-- its solubility from the unknown prime t to a fixed test modulo 7.
+lemma quadratic_seven {t p : ℕ} (ht : t.Prime) (ht5 : 5 ≤ t)
+    (h : t ∣ p^2+p+2) :
+    t % 7 = 0 ∨ t % 7 = 1 ∨ t % 7 = 2 ∨ t % 7 = 4 := by
+  let _ : Fact t.Prime := ⟨ht⟩
+  let _ : Fact (Nat.Prime 7) := ⟨by decide⟩
+  have hz : ((p^2+p+2 : ℕ) : ZMod t) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr h
+  push_cast at hz
+  have hs : IsSquare (-(7:ℕ) : ZMod t) := by
+    refine ⟨2*(p : ZMod t)+1, ?_⟩
+    push_cast
+    linear_combination -4 * hz
+  by_cases hte : t = 7
+  · subst t; decide
+  have hsq : IsSquare (t : ZMod 7) := by
+    by_cases h3 : t%4 = 3
+    · by_contra hn
+      have hh := (ZMod.exists_sq_eq_prime_iff_of_mod_four_eq_three h3
+        (by decide : 7%4 = 3) hte).mpr hn
+      have h7 : (7:ZMod t) ≠ 0 := by
+        have hn' : ¬t ∣ 7 := by
+          intro h'
+          have := (Nat.dvd_prime (by decide : Nat.Prime 7)).mp h'
+          omega
+        simpa using mt (ZMod.natCast_eq_zero_iff 7 t).mp hn'
+      have hminus : IsSquare (-1:ZMod t) := by
+        have := hs.div hh
+        simpa [neg_div, h7] using this
+      exact (ZMod.exists_sq_eq_neg_one_iff.mp hminus) h3
+    · have h1 : t%4 = 1 := by have := ht.eq_two_or_odd; omega
+      apply (ZMod.exists_sq_eq_prime_iff_of_mod_four_eq_one h1 (by decide : 7 ≠ 2)).mp
+      simpa using hs.mul (ZMod.exists_sq_eq_neg_one_iff.mpr h3)
+  obtain ⟨x,hx⟩ := hsq
+  have tab : ∀ a : ZMod 7, (a*a).val = 0 ∨ (a*a).val = 1 ∨ (a*a).val = 2 ∨ (a*a).val = 4 :=
+    by decide
+  rw [← ZMod.val_natCast, hx]
+  exact tab x
+
+-- The congruence modulo 3 fixes all three nonzero residues. A separate
+-- test modulo 7 detects when the second factor cannot vanish.
+lemma eight_mod {t u p : ℕ} (ht : t.Prime) (hu : u.Prime) (hp : p.Prime)
+    (ht5 : 5 ≤ t) (hlo : t < u) (hp3 : 3 < p)
+    (he : let m := 2*t*u
+          1+p+p^3 = m^4+m^3+2*m^2+2*t*m+m+2*t+3) :
+    (t%3 = 1 ∧ u%3 = 2 ∧ p%3 = 1) ∧
+    (t ∣ p^2+p+2 → t > 7 → p > 7 →
+      (t%7 = 1 ∨ t%7 = 2 ∨ t%7 = 4) ∧
+      u%7 ≠ t%7 ∧ (2*t)%7 ≠ (u+3)%7 ∧ (2*t+3)%7 ≠ u%7) := by
+  let A := fun x y : ℕ =>
+    let n := 2*x*y
+    n^4+n^3+2*n^2+2*x*n+n+2*x+3
+  have hr (r : ℕ) : (1+p%r+(p%r)^3)%r = A (t%r) (u%r) % r := by
+    have x := Nat.mod_modEq t r
+    have y := Nat.mod_modEq u r
+    have z := Nat.mod_modEq p r
+    have m := (x.mul_left 2).mul y
+    have ha : A (t%r) (u%r) ≡ A t u [MOD r] :=
+      ((((((m.pow 4).add (m.pow 3)).add ((m.pow 2).mul_left 2)).add
+        ((x.mul_left 2).mul m)).add m).add (x.mul_left 2)).add_right 3
+    have hb := (z.add_left 1).add (z.pow 3)
+    change 1+p+p^3 = A t u at he
+    rw [he] at hb
+    exact hb.trans ha.symm
+  have nz {x r : ℕ} (hx : x.Prime) (hr : 1 < r) (hlt : r < x) : x%r ≠ 0 :=
+    fun h => ((Nat.dvd_prime hx).mp (Nat.dvd_of_mod_eq_zero h)).elim hr.ne' hlt.ne
+  constructor
+  · have tab : ∀ a b c : Fin 3, a.val ≠ 0 → b.val ≠ 0 → c.val ≠ 0 →
+        (1+c.val+c.val^3)%3 = A a.val b.val % 3 →
+        a.val = 1 ∧ b.val = 2 ∧ c.val = 1 := by unfold A; decide
+    exact tab ⟨t%3,by omega⟩ ⟨u%3,by omega⟩ ⟨p%3,by omega⟩
+      (nz ht (by decide) (by omega)) (nz hu (by decide) (by omega)) (nz hp (by decide) hp3) (hr 3)
+  · intro h h7 hp7
+    have ht7 := quadratic_seven ht ht5 h
+    have := nz ht (by decide : 1 < 7) h7
+    have tab : ∀ a b c : Fin 7, (a.val = 1 ∨ a.val = 2 ∨ a.val = 4) → b.val ≠ 0 → c.val ≠ 0 →
+        (1+c.val+c.val^3)%7 = A a.val b.val % 7 →
+        b.val ≠ a.val ∧ (2*a.val)%7 ≠ (b.val+3)%7 ∧ (2*a.val+3)%7 ≠ b.val := by
+      unfold A
+      decide +kernel
+    have h' := tab ⟨t%7,by omega⟩ ⟨u%7,by omega⟩ ⟨p%7,by omega⟩
+      (by dsimp; omega) (nz hu (by decide) (by omega)) (nz hp (by decide) hp7) (hr 7)
+    dsimp only at h'
+    omega
+
+-- If the coefficient b is below q*t, the least nonnegative representative
+-- gives a nonnegative quotient k. Cubing bounds it by a small constant.
+lemma eight_quotient {t u b q p : ℕ} (ht : t.Prime) (ho : Odd t) (ht3 : t%3 = 1)
+    (hu3 : u%3 = 2) (hp3 : p%3 = 1) (hlo : t < u) (hhi : u < 2*t)
+    (hp : 2*t*u < p) (hup : p^3 < (2*t*u+1)^4)
+    (hq : q = 3 ∨ q = 12) (hb : b < q*t) (hbq : q ∣ b)
+    (hv : 16*p ≡ 16 + 8*t*(u+1) + b*t^2 [MOD t^3]) :
+    ∃ k : ℕ, 16*p = 16 + 8*t*(u+1) + b*t^2 + t^3*(q*k) ∧ (q*k)^3*t < 1048576 := by
+  let z := 16*p - (16 + 8*t*(u+1))
+  have hz : 16 + 8*t*(u+1) + z = 16*p := by
+    have := ht.two_le
+    exact Nat.add_sub_of_le (by nlinarith)
+  rw [← hz] at hv
+  have hzt := Nat.ModEq.add_left_cancel' _ hv
+  have hc : Nat.Coprime q (t^3) := by
+    apply Nat.Coprime.pow_right
+    apply Nat.Coprime.symm
+    apply ht.coprime_iff_not_dvd.mpr
+    have ho' := Nat.odd_iff.mp ho
+    have ht2 := ht.two_le
+    rcases hq with rfl|rfl <;> intro hdv
+    · exact (by omega : ¬ (t = 1 ∨ t = 3)) ((Nat.dvd_prime Nat.prime_three).mp hdv)
+    · have h' := (show t ∣ 3*(2^2) from hdv)
+      rcases ht.dvd_mul.mp h' with h|h
+      · have := (Nat.dvd_prime Nat.prime_three).mp h
+        omega
+      · have := (Nat.dvd_prime Nat.prime_two).mp (ht.dvd_of_dvd_pow h)
+        have := ht.two_le
+        omega
+  have h3 : 3 ∣ z := by
+    have ht' : 3 ∣ u+1 := by omega
+    have := dvd_mul_of_dvd_right ht' (8*t)
+    omega
+  have hqz : q ∣ z := by
+    rw [mul_assoc 8] at hz
+    rcases hq with rfl|rfl <;> omega
+  have hm : z ≡ b*t^2 [MOD q*t^3] :=
+    (Nat.modEq_and_modEq_iff_modEq_mul hc).mp
+      ⟨hqz.modEq_zero_nat.trans (dvd_mul_of_dvd_left hbq (t^2)).zero_modEq_nat, hzt⟩
+  have htpos := ht.pos
+  have hbt : b*t^2 < q*t^3 := by
+    simpa only [mul_assoc, ← pow_succ'] using Nat.mul_lt_mul_of_pos_right hb (by positivity : 0 < t^2)
+  let k := z/(q*t^3)
+  have he : 16*p = 16 + 8*t*(u+1) + b*t^2 + t^3*(q*k) := by
+    have h := Nat.mod_add_div z (q*t^3)
+    rw [hm, Nat.mod_eq_of_lt hbt] at h
+    change b*t^2 + q*t^3*k = z at h
+    rw [← hz, ← h]
+    ring
+  refine ⟨k,he,?_⟩
+  have hlow := Nat.pow_le_pow_left (show t^3*(q*k) ≤ 16*p by omega) 3
+  have hhigh := Nat.pow_le_pow_left (show 2*t*u+1 ≤ 4*t^2 by nlinarith) 4
+  apply Nat.lt_of_mul_lt_mul_right (show (q*k)^3*t*t^8 < 1048576*t^8 from ?_)
+  nlinarith only [hhigh, hlow, hup]
+
+-- The two distances g are u-t (q=3) and 2t-u (q=12). When k > 0,
+-- the size bound leaves at most eleven choices for g in each progression.
+-- The mod-32 test leaves (q,k,g) = (3,1,22), (3,1,28), (12,1,3).
+-- None of those satisfies the collision equation modulo 7.
+set_option maxHeartbeats 1800000 in
+lemma no_small_gap {t u b q p k g : ℕ} (ht : t.Prime) (ht17 : 17 ≤ t)
+    (hu : Odd u) (hp : Odd p) (hr : (u+2*t)%16 = 7 ∨ u%16 = (4*t+3)%16)
+    (hg : (q = 3 ∧ u = t+g ∧ g%6 = 4 ∧ b+3 = 29*g^2+10*g) ∨
+          (q = 12 ∧ u+g = 2*t ∧ g%6 = 3 ∧ b+10*g+3 = 29*g^2))
+    (hb : b < q*t) (hk : (q*k)^3*t < 1048576)
+    (hy : 16*p = 16 + 8*t*(u+1) + b*t^2 + t^3*(q*k))
+    (he : let m := 2*t*u
+          1+p+p^3 = m^4+m^3+2*m^2+2*t*m+m+2*t+3) : False := by
+  let Y := fun x y c j : ℕ => 16 + 8*x*(y+1) + c*x^2 + x^3*j
+  let A := fun x y : ℕ =>
+    let n := 2*x*y
+    n^4+n^3+2*n^2+2*x*n+n+2*x+3
+  have ht2 := Nat.odd_iff.mp (ht.odd_of_ne_two (by omega))
+  have hu2 := Nat.odd_iff.mp hu
+  have hY {x y c r : ℕ} (hx : x ≡ t [MOD r]) (hy' : y ≡ u [MOD r]) (hc : c ≡ b [MOD r]) :
+      Y x y c (q*k) ≡ 16*p [MOD r] := by
+    rw [hy]
+    exact (((((hx.mul_left 8).mul (hy'.add_right 1)).add_left 16).add
+      (hc.mul (hx.pow 2))).add ((hx.pow 3).mul_right _))
+  have h32 {y c : ℕ} (hy' : y ≡ u [MOD 32]) (hc : c ≡ b [MOD 32]) :
+      Y (t%32) y c (q*k) % 32 = 16 := by
+    have := Nat.odd_iff.mp hp
+    exact (hY (Nat.mod_modEq t 32) hy' hc).trans (show 16*p ≡ 16 [MOD 32] by
+      unfold Nat.ModEq; omega)
+  have hkpos : 0 < k := by
+    by_contra! h
+    have hy32 := h32 (y := u%32) (c := b%32) (Nat.mod_modEq u 32) (Nat.mod_modEq b 32)
+    rw [show k = 0 by omega, mul_zero] at hy32
+    have hbe : b%2 = 0 := by
+      by_contra! hn
+      rw [show k = 0 by omega, mul_zero, mul_zero, mul_assoc 8] at hy
+      have hpar : b*t^2 % 2 = 1 := by
+        rw [Nat.mul_mod, Nat.pow_mod, ht2, show b%2 = 1 by omega]
+      omega
+    have hdelta : u+g = 2*t ∧ b+10*g+3 = 29*g^2 := by
+      rcases hg with h|h
+      · have ho : (29*g^2+10*g)%2 = 0 := by
+          simp only [Nat.add_mod, Nat.mul_mod, Nat.pow_mod, Nat.mod_mod, show g%2 = 0 by omega]
+        omega
+      · exact ⟨h.2.1,h.2.2.2⟩
+    let v := (2*(t%32)+32-u%32)%32
+    have hv : v ≡ g [MOD 32] := by dsimp [v,Nat.ModEq]; omega
+    have hb' : (29*v^2)%32 = (b%32+10*v+3)%32 := by
+      have h₁ := (hv.pow 2).mul_left 29
+      have h₂ := ((Nat.mod_modEq b 32).add (hv.mul_left 10)).add_right 3
+      rw [hdelta.2] at h₂
+      exact h₁.trans h₂.symm
+    have tab : ∀ x y : Fin 32, x.val%2 = 1 → y.val%2 = 1 →
+        ((y.val+2*x.val)%16 = 7 ∨ y.val%16 = (4*x.val+3)%16) →
+        let z := (2*x.val+32-y.val)%32
+        Y x.val y.val ((29*z^2+22*z+29)%32) 0 % 32 ≠ 16 := by
+      unfold Y
+      decide +kernel
+    have hB : b%32 = (29*v^2+22*v+29)%32 := by clear * - hb'; omega
+    rw [hB] at hy32
+    exact tab ⟨t%32,by omega⟩ ⟨u%32,by omega⟩ (by dsimp; omega) (by dsimp; omega)
+      (by dsimp; clear * - hr; omega) hy32
+  have hq : q = 3 ∨ q = 12 := by clear * - hg; omega
+  have hk14 : k < 14 := by
+    by_contra! h
+    have := Nat.mul_le_mul (Nat.pow_le_pow_left (show 42 ≤ q*k from Nat.mul_le_mul (by omega : 3 ≤ q) h) 3) ht17
+    omega
+  have hg64 : g < 64 := by
+    by_contra! h
+    have ht' : 38837 ≤ t ∨ (q = 12 ∧ 607 ≤ t) := by
+      rcases hg with ⟨rfl,_,_,hb'⟩|⟨rfl,_,_,hb'⟩
+      · left; have := Nat.pow_le_pow_left h 2; omega
+      · right; exact ⟨rfl, by nlinarith⟩
+    rcases ht' with h'|⟨hq',h'⟩
+    · have := Nat.mul_le_mul (Nat.pow_le_pow_left (show 3 ≤ q*k from (by omega : 3 ≤ q).trans (Nat.le_mul_of_pos_right _ hkpos)) 3) h'
+      omega
+    · have := Nat.mul_le_mul (Nat.pow_le_pow_left (show 12 ≤ q*k from hq'.symm.le.trans (Nat.le_mul_of_pos_right _ hkpos)) 3) h'
+      omega
+  let V := fun a x d r : ℕ => if a = 3 then x+d else 2*x+(r-d%r)
+  let B := fun a d : ℕ => if a = 3 then 29*d^2+10*d-3 else 29*d^2-(10*d+3)
+  have hB : B q g = b := by unfold B; split <;> omega
+  have hV (r : ℕ) (hpos : 0 < r) : V q (t%r) g r ≡ u [MOD r] := by
+    unfold V
+    split
+    · have h' : u = t+g := by omega
+      rw [h']
+      exact (Nat.mod_modEq t r).add_right _
+    · apply Nat.ModEq.add_right_cancel (Nat.mod_modEq g r)
+      rw [add_assoc, Nat.sub_add_cancel (Nat.mod_lt g hpos).le,
+        show u+g = 2*t by omega, Nat.modEq_iff_dvd]
+      exact Nat.modEq_iff_dvd.mp (by
+        rw [Nat.add_modulus_modEq_iff]
+        exact (Nat.mod_modEq t r).mul_left 2)
+  have tab : ∀ a ∈ ({3,12} : Finset ℕ), ∀ j : Fin 14, 0 < j.val → ∀ d : Fin 64,
+      (if a = 3 then d.val%6 = 4 else d.val%6 = 3) →
+      (a*j.val)^3*(B a d.val+1) < a*1048576 →
+      (∃ x : Fin 32, x.val%2 = 1 ∧
+        let y := V a x.val d.val 32
+        ((y+2*x.val)%16 = 7 ∨ y%16 = (4*x.val+3)%16) ∧
+        Y x.val y (B a d.val) (a*j.val) % 32 = 16) →
+      ∀ z : Fin 7, z.val ≠ 0 →
+        let y := V a z.val d.val 7
+        let w := Y z.val y (B a d.val) (a*j.val)
+        (4096 + 256*w + w^3) % 7 ≠ (4096*A z.val y) % 7 := by
+    unfold B V Y A
+    decide +kernel
+  have h32' := hV 32 (by decide)
+  have h32eq := h32 h32' (show B q g ≡ b [MOD 32] by rw [hB])
+  have ht7 : t%7 ≠ 0 := by
+    intro h
+    have := (Nat.dvd_prime ht).mp (Nat.dvd_of_mod_eq_zero h)
+    omega
+  apply tab q (by simp only [mem_insert,mem_singleton]; exact hq) ⟨k,hk14⟩ hkpos ⟨g,hg64⟩
+    (by dsimp only; split <;> omega) (by
+      dsimp only
+      rw [hB]
+      exact (Nat.mul_le_mul_left _ (show b+1 ≤ q*t from hb)).trans_lt (by
+        rw [mul_left_comm]
+        exact Nat.mul_lt_mul_of_pos_left hk (by omega)))
+    ⟨⟨t%32,by omega⟩,by dsimp; omega,by dsimp only; unfold Nat.ModEq at h32'; clear * - hr h32'; omega,h32eq⟩
+    ⟨t%7,by omega⟩ ht7
+  have hx := Nat.mod_modEq t 7
+  have hv := hV 7 (by decide)
+  have hm := (hx.mul_left 2).mul hv
+  have hA : A (t%7) (V q (t%7) g 7) ≡ A t u [MOD 7] :=
+    ((((((hm.pow 4).add (hm.pow 3)).add ((hm.pow 2).mul_left 2)).add
+      ((hx.mul_left 2).mul hm)).add hm).add (hx.mul_left 2)).add_right 3
+  have hY' := hY hx hv (show B q g ≡ b [MOD 7] by rw [hB])
+  have hL := ((hY'.mul_left 256).add_left 4096).add (hY'.pow 3)
+  have heq : 4096 + 256*(16*p) + (16*p)^3 = 4096*A t u := by
+    change 1+p+p^3 = A t u at he
+    rw [← he]
+    ring
+  rw [heq] at hL
+  exact hL.trans (hA.mul_left 4096).symm
+
+-- In the linear-factor case both endpoints of the prime interval
+-- are separated from u. The quotient test treats the two ends together.
+lemma eight_separation {t u p : ℕ} (ht : t.Prime) (hu : u.Prime) (hp : p.Prime)
+    (ht17 : 17 ≤ t) (hlo : t < u) (hhi : u < 2*t) (hlt : 2*t*u < p)
+    (hup : p^3 < (2*t*u+1)^4) (hlin : t ∣ p-1)
+    (hr : (u+2*t)%16 = 7 ∨ u%16 = (4*t+3)%16)
+    (he : let m := 2*t*u
+          1+p+p^3 = m^4+m^3+2*m^2+2*t*m+m+2*t+3)
+    (ht3 : t%3 = 1) (hu3 : u%3 = 2) (hp3 : p%3 = 1) :
+    3*t+3 ≤ 29*(u-t)^2+10*(u-t) ∧
+    12*t+10*(2*t-u)+3 ≤ 29*(2*t-u)^2 := by
+  obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le hlo.le
+  let e := 2*t-(t+d)
+  have heq : t+d+e = 2*t := by unfold e; omega
+  have ht2 := ht.odd_of_ne_two (by omega)
+  have hu2 := hu.odd_of_ne_two (by omega)
+  have hp2 := hp.odd_of_ne_two (by omega)
+  have hd6 : d%6 = 4 := by have := Nat.odd_iff.mp ht2; have := Nat.odd_iff.mp hu2; omega
+  have he6 : e%6 = 3 := by omega
+  let b := 29*d^2+10*d-3
+  let c := 29*e^2-(10*e+3)
+  have hb : b+3 = 29*d^2+10*d := by unfold b; omega
+  have hc : c+10*e+3 = 29*e^2 := by
+    have := Nat.pow_le_pow_left (show 3 ≤ e by omega) 2
+    have : 10*e+3 ≤ 29*e^2 := by nlinarith
+    unfold c
+    omega
+  have hv : 16*p ≡ 16 + 8*t*(t+d+1) + b*t^2 [MOD t^3] := by
+    have h := lift_eight ht2 ht.pos hp.pos hlin he
+    rw [show 29*d^2+10*d+5 = b+8 by omega] at h
+    convert h using 1
+    ring
+  have hw : 16*p ≡ 16 + 8*t*(t+d+1) + c*t^2 [MOD t^3] := by
+    have he' : d+e = t := by omega
+    have hbc : b ≡ c [MOD t] := by
+      have hh : b+t*(29*e) = c+t*(29*d+10) := by
+        rw [← he']
+        nlinarith only [hb,hc]
+      rw [← Nat.add_modulus_mul_modEq_iff (b := 29*e), hh, Nat.add_modulus_mul_modEq_iff]
+    have hct := hbc.mul_right' (t^2)
+    rw [show t*t^2 = t^3 by ring] at hct
+    exact hv.trans (hct.add_left _)
+  rw [Nat.add_sub_cancel_left]
+  constructor
+  · by_contra! h
+    have hb3 : 3 ∣ b := by
+      have : d^2%3 = 1 := by rw [Nat.pow_mod, show d%3 = 1 by omega]
+      omega
+    have hb' : b < 3*t := by omega
+    obtain ⟨k,hy,hk⟩ := eight_quotient ht ht2 ht3 hu3 hp3 hlo hhi hlt hup (.inl rfl) hb' hb3 hv
+    exact no_small_gap ht ht17 hu2 hp2 hr (.inl ⟨rfl,rfl,hd6,hb⟩) hb' hk hy he
+  · by_contra! h
+    have hc12 : 12 ∣ c := by
+      have : e^2%12 = 9 := by
+        rw [Nat.pow_mod]
+        rcases (by omega : e%12 = 3 ∨ e%12 = 9) with hh|hh <;> rw [hh]
+      omega
+    change 29*e^2 < 12*t+10*e+3 at h
+    have hc' : c < 12*t := by omega
+    obtain ⟨k,hy,hk⟩ := eight_quotient ht ht2 ht3 hu3 hp3 hlo hhi hlt hup (.inr rfl) hc' hc12 hw
+    exact no_small_gap ht ht17 hu2 hp2 hr (.inr ⟨rfl,heq,he6,hc⟩) hc' hk hy he
+
+lemma eight_restrictions {m t u p : ℕ} (ht : t.Prime) (ht5 : 5 ≤ t)
+    (hu : u.Prime) (hlo : t < u) (hhi : u < 2*t) (hp : p.Prime) (ho : Odd p)
+    (he : a m = 1+p+p^3) (hm : 1024 < m) (hd : m.divisors.card = 8)
+    (hm' : m = 2*t*u) (hf : t ∣ p-1 ∨ t ∣ p^2+p+2) :
+    t%3 = 1 ∧ u%3 = 2 ∧ p%3 = 1 ∧ u+9 ≤ 2*t ∧
+    ((u+2*t)%16 = 7 ∨ u%16 = (4*t+3)%16) ∧
+    ((t ∣ p-1 ∧ 3*t+3 ≤ 29*(u-t)^2+10*(u-t) ∧
+       12*t+10*(2*t-u)+3 ≤ 29*(2*t-u)^2) ∨
+     (t ∣ p^2+p+2 ∧ (t%7 = 1 ∨ t%7 = 2 ∨ t%7 = 4) ∧
+       u%7 ≠ t%7 ∧ (2*t)%7 ≠ (u+3)%7 ∧ (2*t+3)%7 ≠ u%7)) := by
+  have ht17 : 17 ≤ t := by
+    by_contra! h
+    have := Nat.mul_le_mul (show 2*t ≤ 32 by omega) (show u ≤ 31 by omega)
+    omega
+  have hup : p^3 < (m+1)^4 := by
+    have ha := OMA.T67Bounds.upper m (by omega)
+    rw [hd, show 8 = 4*2 by rfl, pow_mul] at ha
+    by_contra! hle
+    have : (m+1)^4 < a m := by omega
+    exact ha.not_gt (Nat.pow_lt_pow_left this (by decide))
+  have hv := (eight_value ht5 hlo hhi hd hm').symm.trans he
+  have hp' : m < p := by
+    by_contra! h
+    have := Nat.pow_le_pow_left h 3
+    omega
+  rw [hm'] at hv hp' hup
+  obtain ⟨⟨ht3,hu3,hp3⟩,hq⟩ := eight_mod ht hu hp ht5 hlo (by omega) hv.symm
+  have hr := eight_residues ht5 hlo hhi (ht.odd_of_ne_two (by omega))
+    (hu.odd_of_ne_two (by omega)) ho he hd hm'
+  have hu2 := Nat.odd_iff.mp (hu.odd_of_ne_two (by omega))
+  refine ⟨ht3,hu3,hp3,?_,hr,?_⟩
+  · by_contra! h
+    have hgap : 2*t-u = 3 := by omega
+    have hlin : t ∣ p-1 := hf.resolve_right (fun hf' =>
+      (hq hf' (by omega) (by omega)).2.2.1 (by omega))
+    have hb := (eight_separation ht hu hp ht17 hlo hhi hp' hup hlin hr hv.symm ht3 hu3 hp3).2
+    rw [hgap] at hb
+    have : u = 35 := by omega
+    exact (by decide : ¬ Nat.Prime 35) (this ▸ hu)
+  · rcases hf with h|h
+    · exact Or.inl ⟨h, eight_separation ht hu hp ht17 hlo hhi hp' hup h hr hv.symm ht3 hu3 hp3⟩
+    · exact Or.inr ⟨h,hq h (by omega) (by omega)⟩
+
 /- Four remaining cases -/
 
 /-- Odd candidates are squares. A prime divisor count must be 3 or 31 modulo 32. -/
 def H1 : Prop :=
   ∀ m : ℕ, 1024 < m → Odd m → m.minFac % 4 = 1 →
-    15 ≤ m.divisors.card →
+    21 ≤ m.divisors.card →
     (m.divisors.card.Prime → m.divisors.card % 32 = 3 ∨ m.divisors.card % 32 = 31) →
     (∃ s : ℕ, m = s ^ 2 ∧ (s % 4 = 1 → m.divisors.card % 4 = 3)) →
     let p := Nat.nthRoot 3 (a m)
@@ -1258,7 +2196,7 @@ def H1 : Prop :=
 residues of p. Subsequent divisors give additional restrictions. -/
 def H2 : Prop :=
   ∀ m : ℕ, 1024 < m → m % 60 = 30 → ¬ 7 ∣ m →
-    16 ≤ m.divisors.card → ¬ (m.divisors.card / 2).Prime →
+    20 ≤ m.divisors.card → ¬ (m.divisors.card / 2).Prime →
     let p := Nat.nthRoot 3 (a m)
     m < p ^ 2 → p.Prime →
     ((9 ∣ m ∧ p % 180 = 19 ∧ (11 ∣ m ↔ 13 ∣ m) ∧ ¬ 17 ∣ m) ∨
@@ -1268,7 +2206,7 @@ def H2 : Prop :=
 /-- Multiples of 4 away from 3. The next divisor is either an odd prime
 or, when 8 divides m, necessarily 7. -/
 def H3 : Prop :=
-  ∀ m : ℕ, 1024 < m → 4 ∣ m → ¬ 3 ∣ m → 15 ≤ m.divisors.card →
+  ∀ m : ℕ, 1024 < m → 4 ∣ m → ¬ 3 ∣ m → (m.divisors.card = 16 ∨ 20 ≤ m.divisors.card) →
     let p := Nat.nthRoot 3 (a m)
     m < p ^ 2 → p.Prime → p % 4 = 1 →
     ((8 ∣ m ∧ 7 ∣ m ∧ ¬ 5 ∣ m ∧ (p % 112 = 37 ∨ p % 112 = 65)) ∨
@@ -1278,16 +2216,22 @@ def H3 : Prop :=
     a m ≠ 1 + p + p ^ 3
 
 /-- The remaining even indices have an even number of primes in [t,2t)
-dividing m, starting with t and u. Only 2tu can have fewer than 15 divisors. -/
+dividing m, starting with t and u. Only 2tu can have fewer than 16 divisors. -/
 def H4 : Prop :=
   ∀ m t u : ℕ, 1024 < m → 2 ∣ m → t.Prime → 5 ≤ t → t ∣ m →
     (∀ d : ℕ, d ∣ m → 2 < d → t ≤ d) →
     u.Prime → t < u → u < 2*t → u ∣ m → (∀ d : ℕ, d ∣ m → t < d → u ≤ d) →
     Even (m.divisors.filter (fun d => t ≤ d ∧ d < 2*t)).card →
     ¬ (m.divisors.card / 2).Prime →
-    (16 ≤ m.divisors.card ∨ (m.divisors.card = 8 ∧ m = 2*t*u ∧
-      ((u+2*t) % 16 = 7 ∨ u % 16 = (4*t+3) % 16))) →
     let p := Nat.nthRoot 3 (a m)
+    (m.divisors.card = 16 ∨ 20 ≤ m.divisors.card ∨
+      (m.divisors.card = 8 ∧ m = 2*t*u ∧
+       t%3 = 1 ∧ u%3 = 2 ∧ p%3 = 1 ∧ u+9 ≤ 2*t ∧
+       ((u+2*t)%16 = 7 ∨ u%16 = (4*t+3)%16) ∧
+       ((t ∣ p-1 ∧ 3*t+3 ≤ 29*(u-t)^2+10*(u-t) ∧
+         12*t+10*(2*t-u)+3 ≤ 29*(2*t-u)^2) ∨
+        (t ∣ p^2+p+2 ∧ (t%7 = 1 ∨ t%7 = 2 ∨ t%7 = 4) ∧
+         u%7 ≠ t%7 ∧ (2*t)%7 ≠ (u+3)%7 ∧ (2*t+3)%7 ≠ u%7)))) →
     m < p ^ 2 → p.Prime → (t ∣ p - 1 ∨ t ∣ p ^ 2 + p + 2) →
     (1 + p + p^3) % (2*t*u) = 3 + 2*t → a m ≠ 1 + p + p ^ 3
 
@@ -1321,7 +2265,16 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_oeis_a220848_R2.H1 := by
       obtain ⟨h7,h180⟩ := six_seven_nine hm60 (residue_ninety ho hx) he
       obtain ⟨hnp,hd⟩ := twice_odd_count hm h2 (by omega) (by decide : Nat.Prime 3)
         (by decide : Nat.Prime 5) (by decide) (by decide) h3 (by omega) hc8 hc12
-      refine h₂ m hm hm60 h7 (by omega) hnp hlt hp ?_ he
+      have hlarge := even_large_count hm h2 (by intro; omega) he (by omega)
+      have hd20 : 20 ≤ m.divisors.card := by
+        rcases hlarge with hc|hc
+        · exfalso
+          apply sixteen_six hm hm60 hc
+          by_cases h9 : 9 ∣ m
+          · exact Or.inl h9
+          · exact Or.inr (not_multiple_nine hm60 h7 h9 ho he).2
+        · exact hc
+      refine h₂ m hm hm60 h7 hd20 hnp hlt hp ?_ he
       by_cases h9 : 9 ∣ m
       · rw [if_pos h9] at h180
         exact Or.inl ⟨h9,h180,multiple_nine hm60 h7 h9 ho he⟩
@@ -1336,7 +2289,9 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_oeis_a220848_R2.H1 := by
         have hp4 := residue_four ho hx
         have h8 := fun h => eight_case hpos h h3 hp4 he
         have hd := four_count hm h4 (fun h => (h8 h).1) hc8 hc9 hc12
-        refine h₃ m hm h4 h3 hd hlt hp hp4 ?_ he
+        have h15 : m.divisors.card ≠ 15 := fun h => fifteen_gap hm h3 h he
+        have hlarge := even_large_count hm h2 (fun h => (h8 h).1) he (by omega)
+        refine h₃ m hm h4 h3 hlarge hlt hp hp4 ?_ he
         by_cases he8 : 8 ∣ m
         · exact Or.inl ⟨he8, h8 he8⟩
         · exact Or.inr ⟨he8, exact_four_case (by omega) h4 he8 h3 he⟩
@@ -1348,9 +2303,8 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_oeis_a220848_R2.H1 := by
         rw [he] at hmod
         refine h₄ m t u hm h2 ht ht5 htm hmin hu hlu hhu hud humin hcl hnp ?_ hlt hp hres hmod he
         rcases hd with hd|⟨hc,hm'⟩
-        · exact Or.inl hd
-        · exact Or.inr ⟨hc,hm',eight_residues ht5 hlu hhu (ht.odd_of_ne_two (by omega))
-            (hu.odd_of_ne_two (by omega)) ho he hc hm'⟩
+        · exact (even_large_count hm h2 (by intro; omega) he hd).imp_right Or.inl
+        · exact Or.inr (Or.inr ⟨hc,hm',eight_restrictions ht ht5 hu hlu hhu hp ho he hm hc hm' hres⟩)
   · have hodd : Odd m := Nat.odd_iff.mpr (by omega)
     obtain ⟨hdvd, hne⟩ := prime_square_test hm hlt hp he
     have hr := Nat.odd_iff.mp (hodd.of_dvd_nat (Nat.minFac_dvd m))
@@ -1359,10 +2313,17 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_oeis_a220848_R2.H1 := by
     obtain ⟨s, hs⟩ := odd_card_square hpos hc
     have h1 : m.minFac % 4 = 1 := by omega
     have hpc := odd_prime_count hm h1 ho ha he
-    have hd : 15 ≤ m.divisors.card := by
+    have h3 : ¬ 3 ∣ m := by
+      intro h
+      have := Nat.minFac_le_of_dvd (by decide : 1 < 3) h
+      have := (Nat.minFac_prime (by omega : m ≠ 1)).two_le
+      omega
+    have h15 : m.divisors.card ≠ 15 := fun h => fifteen_gap hm h3 h he
+    have hd : 21 ≤ m.divisors.card := by
       by_contra! h
       have hp' : m.divisors.card.Prime := by
-        rcases (by omega : m.divisors.card = 11 ∨ m.divisors.card = 13) with e|e <;> rw [e] <;> decide
+        rcases (by omega : m.divisors.card = 11 ∨ m.divisors.card = 13 ∨
+          m.divisors.card = 17 ∨ m.divisors.card = 19) with e|e|e|e <;> rw [e] <;> decide
       have := hpc hp'
       omega
     refine h₁ m hm hodd h1 hd hpc ⟨s, hs, ?_⟩ hlt hp hdvd he
