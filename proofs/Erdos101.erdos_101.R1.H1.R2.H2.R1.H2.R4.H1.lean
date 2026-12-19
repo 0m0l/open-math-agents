@@ -41,7 +41,7 @@ lemma x_lt_of_blk_lt (S : Finset ℝ²) (K : ℕ) {p q : ℝ²} (h : blk S K p <
     p 0 < q 0 := by
   by_contra hc
   have h1 : lft S q ≤ lft S p := lft_mono S (not_lt.1 hc)
-  have h2 : blk S K q ≤ blk S K p := div_le_div_right (mul_le_mul_left _ h1)
+  have h2 : blk S K q ≤ blk S K p := Nat.div_le_div_right (mul_le_mul_left _ h1)
   omega
 
 lemma fibre_le (S : Finset ℝ²) (h5 : NonCollinearFor 5 (S : Set ℝ²)) (K : ℕ) (p : ℝ²)
@@ -69,7 +69,7 @@ lemma fibre_le (S : Finset ℝ²) (h5 : NonCollinearFor 5 (S : Set ℝ²)) (K : 
   have hcard : F.card ≤ (lft S M - lft S m) + 4 := by
     refine (card_le_card hsub).trans ((card_union_le _ _).trans ?_)
     rw [card_sdiff_of_subset hss]
-    exact add_le_add_left (vert_le S h5 (M 0)) _
+    exact add_le_add_right (vert_le S h5 (M 0)) _
   have hbm : blk S K m = blk S K p := (mem_filter.1 hm).2
   have hbM : blk S K M = blk S K p := (mem_filter.1 hM).2
   have e1 : blk S K p * S.card ≤ K * lft S m := by
@@ -79,11 +79,11 @@ lemma fibre_le (S : Finset ℝ²) (h5 : NonCollinearFor 5 (S : Set ℝ²)) (K : 
     rw [← hbM]
     exact lt_div_mul_add hn
   have e3 : K * (lft S M - lft S m) ≤ S.card := by
-    rw [mul_sub]
+    rw [Nat.mul_sub_left_distrib]
     omega
   calc K * F.card ≤ K * ((lft S M - lft S m) + 4) := mul_le_mul_left _ hcard
     _ = K * (lft S M - lft S m) + K * 4 := mul_add _ _ _
-    _ ≤ S.card + K * 4 := add_le_add_right e3 _
+    _ ≤ S.card + K * 4 := add_le_add e3 le_rfl
 
 end OMA.ScoutBlocks
 
@@ -166,7 +166,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R1_H2_R4.H1 := by
     ⟨fun _ => 0, Fintype.mem_piFinset.2 fun _ => mem_range.2 hK0⟩
   have hcount : (Fintype.piFinset (fun _ : Fin 4 => range K)).card
       • (η / (2 * (K : ℝ) ^ 4) * (S.card : ℝ) ^ 2) ≤ (G.card : ℝ) := by
-    rw [Fintype.card_piFinset, prod_const, card_range, card_univ,
+    rw [Fintype.card_piFinset, prod_const, card_range,
       Fintype.card_fin, nsmul_eq_mul]
     have hk : (K : ℝ) ≠ 0 := hKpos.ne'
     have e : ((K ^ 4 : ℕ) : ℝ) * (η / (2 * (K : ℝ) ^ 4) * (S.card : ℝ) ^ 2)
