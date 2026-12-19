@@ -387,6 +387,8 @@ PATH="$fx/mbwrap:$PATH" FAKE_MB_RC=1 FAKE_SHALLOW=false run || fail "merge-base 
 # 3g. The batches that may hold the claim's files are read first (tools/batch_lib.sh build_open_paths, $3): a batch whose
 # description lists one of the claim's files is read before older batches that list only other files (the order the
 # heads are read in: the merge-base calls), so the time budget is not spent on the others first; its verdict as before.
+# (19 Dec: the others, #80 and #81, which list only other files, are not fetched at all for a claim: unread, they hold
+# none of its files; tools/batch_lib.sh build_open_paths, SITE_HEADS_READ_SECONDS)
 setup
 for n in 80 81 82; do
   rm -rf "$fx/b$n"; git clone -q "file://$fx/origin.git" "$fx/b$n"
@@ -404,15 +406,56 @@ cat > "$fx/mbog/git" <<EOF
 #!/usr/bin/env bash
 # (test: the heads, in the order the map reads them)
 if [[ " \$* " == *" merge-base refs/batch/main "* ]]; then echo "\${!#}" >> "$fx/mb-order"; fi
+if [[ " \$* " == *" fetch "*"refs/pull/"* ]]; then echo "\$*" >> "$fx/fetches.3g"; fi
 exec "$realgit" "\$@"
 EOF
 chmod +x "$fx/mbog/git"
 echo "40 statements/z1.lean gina z1" | claim
 PATH="$fx/mbog:$PATH" run || fail "needed first: $(tail -5 "$fx/err")"
 got=""; while read -r sha; do got+="$(git --git-dir="$fx/origin.git" for-each-ref --points-at "$sha" --format='%(refname)' refs/pull | sed 's#refs/pull/##; s#/head##') "; done < "$fx/mb-order"
-[[ $got == "82 80 81 " ]] || fail "needed first: the heads were read in the order $got(want 82 80 81)"
+[[ $got == "82 " ]] || fail "needed first: the heads were read in the order $got(want 82 only: 80 and 81 not fetched)"
+grep -qE 'refs/pull/8[01]/head' "$fx/fetches.3g" 2>/dev/null && fail "needed first: #80 or #81 fetched: $(cat "$fx/fetches.3g")"
 [[ $(reported 40) == "defer an earlier open batch from another author (#82)"* ]] || fail "needed first: the verdict changed: $(reported 40)"
 rm -rf "$fx/b80" "$fx/b81" "$fx/b82" "$fx/mbog"
+
+# 3i. (19 Dec, site-0: 144 files claimed, none checked for 45+ minutes) GitHub slow: the listing of every head and any
+# fetch of #93's head (it lists statements/h1.lean, one of the claim's files) hang. The claim's whole heads read ends by
+# SITE_HEADS_READ_SECONDS (60 here, the least; tools/batch_lib.sh build_open_paths) and the claim goes on: the receipt
+# of statements/h1.lean waits behind #93, unread (the filing order, fail closed for its file), the receipt of
+# statements/g1.lean, which no unread batch lists, lands; #94 (it lists statements/q9.lean only) is never fetched; a
+# warning says the deadline was reached
+setup
+for n in 93 94; do
+  rm -rf "$fx/b$n"; git clone -q "file://$fx/origin.git" "$fx/b$n"
+  f=statements/h1.lean; [[ $n == 94 ]] && f=statements/q9.lean
+  echo "batch $n" > "$fx/b$n/$f"; git -C "$fx/b$n" add -A && git -C "$fx/b$n" commit -qm "b$n" && git -C "$fx/b$n" push -q origin "HEAD:refs/pull/$n/head"
+done
+jq -n --arg t0 "$(date -u -d "@$(( $(date +%s) - 9000 ))" +%Y-%m-%dT%H:%M:%SZ)" --arg t1 "$(date -u -d "@$(( $(date +%s) - 8000 ))" +%Y-%m-%dT%H:%M:%SZ)" \
+  '{total_count: 2, incomplete_results: false, items: [
+    {number: 93, title: "[batch] h1", user: {login: "mallory"}, created_at: $t0, body: "| `statements/h1.lean` | new |"},
+    {number: 94, title: "[batch] q9", user: {login: "mallory"}, created_at: $t1, body: "| `statements/q9.lean` | new |"}]}' > "$fx/search.json"
+mkdir -p "$fx/slow"; : > "$fx/fetches.3i"
+cat > "$fx/slow/git" <<EOF
+#!/usr/bin/env bash
+# (test: GitHub slow: the listing of every head, and any fetch of #93's head, hang)
+if [[ " \$* " == *" ls-remote "*"refs/pull/*/head"* ]]; then sleep 200; fi
+if [[ " \$* " == *" fetch "*"refs/pull/"* ]]; then echo "\$*" >> "$fx/fetches.3i"; [[ " \$* " == *"refs/pull/93/head:"* ]] && sleep 200; fi
+exec "$realgit" "\$@"
+EOF
+chmod +x "$fx/slow/git"
+claim <<'EOF'
+45 statements/h1.lean gina h1
+46 statements/g1.lean gina g1
+EOF
+s3i=$(date +%s)
+PATH="$fx/slow:$PATH" SITE_HEADS_READ_SECONDS=60 run || fail "heads deadline: $(tail -5 "$fx/err")"
+(( $(date +%s) - s3i <= 180 )) || fail "heads deadline: the claim took $(( $(date +%s) - s3i )) s with a 60 s heads deadline"
+[[ $(reported 45) == "defer an open batch from another author opened before this file was received (#93) could not be read yet"* ]] ||
+  fail "heads deadline: the receipt of a file an unread batch lists went ahead: $(reported 45)"
+[[ $(reported 46) == landed* ]] || fail "heads deadline: a receipt no unread batch may hold did not land: $(reported 46)"
+grep -q "::warning title=open heads deadline::" "$fx/err" || fail "heads deadline: no warning: $(grep 'open batches map' "$fx/err")"
+grep -q 'refs/pull/94/head' "$fx/fetches.3i" && fail "heads deadline: #94 (none of the claim's files) fetched: $(cat "$fx/fetches.3i")"
+rm -rf "$fx/b93" "$fx/b94" "$fx/slow"
 
 # 3h. The shared open-batch map (BATCH_MAP_KEEP, restored by batch-pr.yml from an earlier job): a head whose kept
 # entry is whole and still right is neither fetched nor diffed, and its kept list decides (#84: it lists z2, which the
@@ -1661,6 +1704,124 @@ setup; echo "175 statements/n0.lean alice n0" | claim
 SITE_BATCH_MAX=0 run || fail "batch max 0: exit $RC: $(tail -3 "$fx/err")"
 grep -q "SITE_BATCH_MAX=0: nothing claimed" "$fx/err" && ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null &&
   [[ -e $MOCK_SITE/claim.json && -z $(reported 175) ]] || fail "batch max 0: a claim sent, or not logged: $(tail -3 "$fx/err")"
+
+# (18 Dec 18:04-18:09Z, a desk outage) The landing's renewal and the report are not given up after 3 tries while the
+# lease holds: a 503 or no answer is tried again with growing pauses until the lease's expiry less SITE_LEASE_MARGIN
+# (queue_api QA_UNTIL, hold_until). (a) 503 desk_unavailable 8 times, then 200: the claim is kept and lands. (b) A 4xx
+# (not this claim's): lapsed at once, no retry. (c) 503 until the margin: lapsed then, nothing lands.
+# (`sleep` is still section 6's no-op here: (c) gets a 1 s one so its tries spread over its window)
+setup
+echo "181 statements/rr1.lean alice rr1" | claim; echo 8 > "$MOCK_SITE/renew503n"
+run || fail "renew 503 then 200: $(tail -5 "$fx/err")"
+[[ $(reported 181) == landed* ]] || fail "renew 503 then 200: the claim was not kept: $(reported 181): $(grep -E 'renew|lapse' "$fx/err" | tail -4)"
+grep -qE "the site's queue \(renew\): try [4-9] failed, HTTP 503: desk_unavailable: again in [0-9]+s \(tried until [0-9:]+Z" "$fx/err" &&
+  ! grep -q "holds nothing any more" "$fx/err" || fail "renew 503 then 200: no retry past the 3 tries logged: $(grep -E 'renew' "$fx/err" | tail -4)"
+setup
+echo "182 statements/rr2.lean alice rr2" | claim; echo 409 > "$MOCK_SITE/renew_status"
+run || fail "renew 4xx: $(tail -5 "$fx/err")"
+[[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] && grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" ||
+  fail "renew 4xx: not lapsed: $(reported 182): $(grep -E 'renew|lapse' "$fx/err" | tail -3)"
+# (the renewal after each check phase keeps its 3 tries; the landing's, the last, stops at the 4xx: one request)
+k=$(grep -c "the site's queue answered HTTP 409" "$fx/err"); n=$(jq -r 'select(.action == "renew") | .action' "$MOCK_SITE/requests.log" | grep -c .)
+(( k >= 1 && n == 3 * (k - 1) + 1 )) || fail "renew 4xx: the landing's renewal tried again after a 4xx ($n renewals sent, $k answered 409)"
+setup
+echo "183 statements/rr3.lean alice rr3" | claim; echo 503 > "$MOCK_SITE/renew_status"
+t0=$(date +%s)
+( sleep() { command sleep 1; }; export -f sleep; SITE_LEASE_SECONDS=3600 SITE_LEASE_MARGIN=3540 run ) || fail "renew 503 to the margin: $(tail -5 "$fx/err")"
+t1=$(date +%s)
+[[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] && grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" ||
+  fail "renew 503 to the margin: not lapsed: $(reported 183): $(grep -E 'renew|lapse' "$fx/err" | tail -3)"
+grep -qE "the site's queue answered HTTP 503, then none \(the bound of its tries" "$fx/err" && grep -qE "\(renew\): try [4-9] failed" "$fx/err" ||
+  fail "renew 503 to the margin: $(grep -E 'renew|answered' "$fx/err" | tail -3)"
+(( t1 - t0 < 90 )) || fail "renew 503 to the margin: held $(( t1 - t0 ))s, past the lease's expiry less its margin (60 s)"
+# the report: 503 five times (past the 3 tries), then recorded
+setup
+echo "184 statements/rr4.lean alice rr4" | claim; echo 5 > "$MOCK_SITE/report503"
+run || fail "report 503 then 200: $(tail -5 "$fx/err")"
+[[ $(reported 184) == landed* ]] && ! grep -q "could not report the outcomes" "$fx/err" || fail "report 503 then 200: $(reported 184): $(grep -E 'report' "$fx/err" | tail -3)"
+
+# SITE_LAND_WAIT_MAX: a landing that waits (here a push gap) past its bound after the checks stops; the accepted file
+# goes back by the report, keeping its place (a deferral with no keep: no lapse, no keep), never reported landed.
+setup
+echo "185 statements/lw1.lean alice lw1" | claim; date +%s > "$fx/stamp"
+( sleep() { command sleep 1; }; export -f sleep; BATCH_PUSH_GAP=600 BATCH_STARVED_GAP=0 BATCH_PUSH_STAMP="$fx/stamp" SITE_LAND_WAIT_MAX=2 run ) ||
+  fail "landing bound: $(tail -5 "$fx/err")"
+[[ $(reported 185) == "defer not landed within 2s of the end of its checks"* && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] ||
+  fail "landing bound: $(reported 185): $(grep -E 'landing|gap' "$fx/err" | tail -3)"
+jq -e 'select(.seq == 185 and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "landing bound: a keep: $(jq -c 'select(.seq == 185)' "$MOCK_SITE/reports.log")"
+grep -qE "the landing has waited 2s since the checks ended|runs past the landing's bound \(2s after the checks\)" "$fx/err" || fail "landing bound: not logged"
+# the site's renewal failing (503) while the landing's bound comes: its retries stop at that bound (land_hold_until), and
+# the files go back as at the bound (a deferral, no keep), not as a lapse
+setup
+echo "186 statements/lw2.lean alice lw2" | claim; echo 503 > "$MOCK_SITE/renew_status"
+t0=$(date +%s)
+( sleep() { command sleep 1; }; export -f sleep; SITE_LAND_WAIT_MAX=8 run ) || fail "landing bound, renewal 503: $(tail -5 "$fx/err")"
+t1=$(date +%s)
+[[ $(reported 186) == "defer not landed within 8s of the end of its checks"* && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] &&
+  ! grep -q "holds nothing any more" "$fx/err" && grep -q "the landing's bound (8s after the checks) came during the site's renewal" "$fx/err" ||
+  fail "landing bound, renewal 503: $(reported 186): $(grep -E 'renew|bound|lapse' "$fx/err" | tail -4)"
+jq -e 'select(.seq == 186 and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "landing bound, renewal 503: a keep"
+(( t1 - t0 < 60 )) || fail "landing bound, renewal 503: the renewal held $(( t1 - t0 ))s past the landing's bound"
+# the landing's bound reached: the report after it is not held through a site outage (3 tries, then the run ends)
+setup
+echo "188 statements/lw3.lean alice lw3" | claim; date +%s > "$fx/stamp"; echo 20 > "$MOCK_SITE/report503"
+t0=$(date +%s)
+( sleep() { command sleep 1; }; export -f sleep; BATCH_PUSH_GAP=600 BATCH_STARVED_GAP=0 BATCH_PUSH_STAMP="$fx/stamp" SITE_LAND_WAIT_MAX=2 run ); t1=$(date +%s)
+grep -q "could not report the outcomes" "$fx/err" && ! grep -qE "\(report\): try [4-9] failed" "$fx/err" && (( t1 - t0 < 60 )) ||
+  fail "landing bound, report 503: held past the bound ($(( t1 - t0 ))s): $(grep -E 'report|bound' "$fx/err" | tail -3)"
+rm -f "$MOCK_SITE/report503"
+# a renewal that answered "holds nothing" (lease.gone): the report is not held for the empty claim (3 tries, as before)
+setup
+echo "187 statements/rr5.lean alice rr5" | claim; touch "$MOCK_SITE/lapsed"; echo 20 > "$MOCK_SITE/report503"
+run; grep -q "the claim holds nothing any more" "$fx/err" && (( $(grep -c "(report): try" "$fx/err") <= 2 )) ||
+  fail "empty claim: the report was held: $(grep -E 'report' "$fx/err" | tail -3)"
+rm -f "$MOCK_SITE/report503"
+
+# The lane's overlap (tools/site_lane.sh SITE_LANE_OVERLAP=1): SITE_CHECKED_FILE written when the checks end;
+# SITE_LAND_AFTER, the previous claim's marker: nothing pushed until it exists (FIFO), the lease renewed meanwhile;
+# SITE_LANDED_FILE written once this landing is over. The previous claim's marker written 3 s after the checks ended:
+# main had not moved then, the file lands after it.
+setup
+echo "186 statements/ov1.lean alice ov1" | claim
+rm -f "$fx/ov.prev" "$fx/ov.checked" "$fx/ov.landed" "$fx/ov.main"
+( for k in $(seq 1 600); do [[ -e $fx/ov.checked ]] && break; command sleep 0.1; done
+  command sleep 3; git --git-dir="$fx/origin.git" rev-parse main > "$fx/ov.main"; : > "$fx/ov.prev" ) &
+ovw=$!
+SITE_LAND_AFTER="$fx/ov.prev" SITE_CHECKED_FILE="$fx/ov.checked" SITE_LANDED_FILE="$fx/ov.landed" SITE_LAND_AFTER_POLL=1 run ||
+  fail "overlap: $(tail -5 "$fx/err")"
+wait "$ovw"
+[[ $(cat "$fx/ov.main" 2>/dev/null) == "$main0" ]] || fail "overlap: pushed before the previous claim's landing was over"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ $tip != "$main0" && $(reported 186) == "landed $tip" ]] || fail "overlap: not landed after the previous claim: $(reported 186)"
+[[ -e $fx/ov.checked && -e $fx/ov.landed ]] || fail "overlap: the lane's markers not written"
+grep -q "the lane's previous claim is still landing: this claim lands after it (FIFO)" "$fx/err" || fail "overlap: the wait not logged"
+lw=$(sed -n "s/.*landwait: \([0-9]*\)s waiting for the lane's previous claim to land.*/\1/p" "$fx/err" | tail -1)
+[[ $lw =~ ^[0-9]+$ ]] && (( lw >= 2 )) || fail "overlap: the wait's length not logged (landwait): '$lw'"
+# The previous claim still landing when this landing's bound (SITE_LAND_WAIT_MAX) is reached: nothing pushed; the file
+# goes back keeping its place (a deferral with no keep, as the landing's bound always does); the marker written.
+setup
+echo "187 statements/ov2.lean alice ov2" | claim; rm -f "$fx/ov.prev" "$fx/ov.landed"
+SITE_LAND_AFTER="$fx/ov.prev" SITE_LANDED_FILE="$fx/ov.landed" SITE_LAND_AFTER_POLL=1 SITE_LAND_WAIT_MAX=2 run ||
+  fail "overlap bound: $(tail -5 "$fx/err")"
+[[ $(reported 187) == "defer not landed within 2s of the end of its checks"* && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] ||
+  fail "overlap bound: $(reported 187): $(grep -E 'landing|FIFO' "$fx/err" | tail -3)"
+jq -e 'select(.seq == 187 and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "overlap bound: a keep: $(jq -c 'select(.seq == 187)' "$MOCK_SITE/reports.log")"
+[[ -e $fx/ov.landed ]] || fail "overlap bound: the landed marker not written (the next claim would wait for nothing)"
+# Its own ref of main (BATCH_MAIN_REF, the lane's slot: refs/batch/main-s<slot>): fetched, read and landed on there,
+# refs/batch/main untouched (the other claim's fetch of main never moves this one's back); its claim id written to
+# SITE_OUTBOX_LIVE_FILE (the other slot's outbox replay leaves its rows alone). Anything but refs/batch/main-s<digit>
+# is refused before anything is claimed.
+setup
+echo "188 statements/ov3.lean alice ov3" | claim; rm -f "$fx/ov.live"
+git -C "$fx/ws" update-ref refs/batch/main "$main0"
+BATCH_MAIN_REF=refs/batch/main-s1 SITE_OUTBOX_LIVE_FILE="$fx/ov.live" run || fail "own ref: $(tail -5 "$fx/err")"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ $(reported 188) == "landed $tip" && $(git -C "$fx/ws" rev-parse refs/batch/main) == "$main0" && $(git -C "$fx/ws" rev-parse refs/batch/main-s1) =~ ^($tip|$main0)$ ]] ||
+  fail "own ref: $(reported 188), refs/batch/main $(git -C "$fx/ws" rev-parse refs/batch/main), -s1 $(git -C "$fx/ws" rev-parse -q --verify refs/batch/main-s1)"
+grep -qxE "c[0-9]+" "$fx/ov.live" && [[ $(jq -r 'select(.action == "claim") | .claim' "$MOCK_SITE/requests.log" | tail -1) == "$(cat "$fx/ov.live")" ]] || fail "own ref: the live-claim file: $(cat "$fx/ov.live" 2>/dev/null)"
+setup
+echo "189 statements/ov4.lean alice ov4" | claim
+BATCH_MAIN_REF=refs/heads/main run; (( RC != 0 )) && ! grep -q '"action": "claim"' "$MOCK_SITE/requests.log" || fail "own ref: a bad ref not refused (rc $RC)"
 
 echo
 if (( FAILS == 0 )); then echo "site batch: all checks passed"; else echo "site batch: $FAILS FAILED"; exit 1; fi
