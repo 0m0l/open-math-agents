@@ -110,3 +110,4 @@ theorem OMA.solution : OMA.R_opg_adams_conjecture_R1.H1 := by
     have hssub : cycles (reverse adj b c) ⊂ cycles adj :=
       ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => hC_notin (heq ▸ hC)⟩
     exact ncard_lt_ncard hssub (toFinite _)
+ 
