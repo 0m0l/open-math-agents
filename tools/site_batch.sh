@@ -1705,6 +1705,17 @@ elif (( NOLOCAL )) && { (( ! REMOTE )) || { [[ ${SITE_REMOTE_ACCEPT:-check} != l
   log "error: SITE_NO_LOCAL_LEAN=1 ($nl_src) needs the checking server in land mode (SITE_REMOTE_WAVES=1, SITE_REMOTE_ACCEPT=land, LEANFAST_URL, LEANFAST_KEY_ID, LEANFAST_SECRET; SITE_SECOND_TRY not 0): nothing claimed, nothing checked"
   exit 9
 fi
+# (remote, files checked here kept in reserve: the wait for the server ends by the deadline less SITE_CHECK_MAX and 60 s,
+# tools/site_batch_remote.sh r_until. A claim taken later than that less the heads read (SITE_HEADS_READ_SECONDS) and a
+# minimum wait, SITE_CLAIM_REMOTE_MIN (600 s; 0: off), would reach the server with no time left and only lapse held: 19 Dec,
+# c202612191626423144324032, 101 files claimed 5 min before that end, none sent. Nothing is claimed then.)
+if (( REMOTE && ! NOLOCAL && deadline > 0 )) && [[ -z $SPLIT ]]; then
+  crm=${SITE_CLAIM_REMOTE_MIN:-600}; [[ $crm =~ ^[0-9]{1,6}$ ]] || crm=600; crm=$(( 10#$crm ))
+  chr=${SITE_HEADS_READ_SECONDS:-300}; [[ $chr =~ ^[0-9]{1,6}$ ]] || chr=300; chr=$(( 10#$chr ))
+  if (( crm > 0 )) && ! time_left "$(( check_max + 60 + chr + crm ))"; then
+    log "the run's deadline is too near for the checking server to get this claim (SITE_CHECK_MAX ${check_max}s, heads ${chr}s, SITE_CLAIM_REMOTE_MIN ${crm}s): nothing claimed"; exit 0
+  fi
+fi
 claim_n=${SITE_BATCH_MAX:-100}; LOCAL_ONLY=0
 # (0: claim nothing. The site reads a claim's n of 0 as its default, 100, so n 0 is never sent)
 if [[ $claim_n =~ ^0+$ ]]; then log "SITE_BATCH_MAX=0: nothing claimed"; exit 0; fi
