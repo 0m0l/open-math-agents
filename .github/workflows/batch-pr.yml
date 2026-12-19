@@ -795,7 +795,8 @@ jobs:
             tools
             .github
       # (main's last 500 commits, blob-less, no checkout: the merger's turn reads main's last 200 first-parent commits and
-      # the push gap its last hour, nothing older (tools/accept_mirror.sh deepens once when they are not all there). The
+      # the push gap its last hour, nothing older (tools/accept_mirror.sh fetches main --depth=500 too, so a merged
+      # pull request that forked long ago never brings its whole history). The
       # full history took 25-30 min on 18 Dec: a cap of 7 min, tried once more)
       - name: Main with history (500 commits deep), blob-less, no checkout
         if: ${{ steps.on.outputs.on == '1' }}

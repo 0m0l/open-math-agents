@@ -10,7 +10,11 @@
 # publisher-lanes switch the clone does not have: fetched; unreadable: nothing pushed); the cursor past stuck rows; the
 # 2000 cap and the byte cap; a failed report (exit 5, read again from the first row); the merger's turn checked after
 # the site's check and bounded; the site's kill switch (409; 403 too; before the run, and thrown while it runs); the
-# mirror lag; batch-pr.yml's job (its loop and its clone run with stubs; every run block through bash -n).
+# mirror lag; the fetch of main 500 deep (a merged pull request forked long before the clone's boundary brings 500
+# commits at most, not its whole history); the run's deadline before a push (no more rounds, the cursor kept); main's
+# index read once while main does not move; the byte cap at a later page's first row (the cursor kept); exactly MAX
+# stuck rows (one wrap a run); the conflicts' provenance under one budget; batch-pr.yml's job (its loop and its clone
+# run with stubs; every run block through bash -n).
 # Run: bash tests/test_accept_mirror.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -312,7 +316,9 @@ SITE_LAND_YIELD_CAP=3 run
 (( $(date +%s) - t0 < 60 )) || fail "merger bound: took $(( $(date +%s) - t0 ))s"
 [[ $(head -1 "$fx/pushok") -ge 2 ]] || fail "merger bound: merger_push_ok ran before the site's check ($(head -1 "$fx/pushok") calls then)"
 grep -q "the merger's opening passed before the push" "$fx/err" || fail "merger bound: no wait logged"
-(( $(wc -l < "$fx/pushok") < 60 )) || fail "merger bound: $(wc -l < "$fx/pushok") checks"
+# (the bound is the tool's: 90 waits or the cap. With merger_yield_for stubbed to 0 nothing sleeps between checks, so
+# how many fit in the 3 s cap depends on how fast a look is: main's index is no longer read again on each one)
+(( $(wc -l < "$fx/pushok") <= 90 )) || fail "merger bound: $(wc -l < "$fx/pushok") checks"
 
 # --- 11. the kill switch: the site's mirror actions refuse (409; 403 too); nothing pushed, a clean stop --------------
 setup; row 1 proofs/p1.lean "p1"; publish; echo accept_killed > "$MOCK_SITE/mirror_kill"
@@ -344,6 +350,100 @@ setup; AGO=100 row 1 proofs/l1.lean "l1"; AGO=300 row 2 proofs/l2.lean "l2"; AGO
 lag=$(jq -c '.lagSeconds' "$MOCK_SITE/mirrored.log" 2>/dev/null)
 jq -e '.n == 3 and (.min >= 100 and .min < 130) and (.median >= 200 and .median < 230) and (.max >= 300 and .max < 330)' <<< "$lag" > /dev/null 2>&1 || fail "lag: reported $lag"
 grep -qE 'mirror lag \(accepted_at -> on main\), 3 files: min 1[0-2][0-9]s, median 2[0-2][0-9]s, max 3[0-2][0-9]s' "$fx/err" || fail "lag: not logged: $(grep lag "$fx/err")"
+
+# --- 14. the fetch of main is 500 deep: a merged pull request that forked long before the clone's boundary ------------
+# (Neon's repro: a depth-10 clone of a 101-commit repo held 73 commits after one fetch. Here main is 3000 commits, the
+# clone 500 deep, and a pull request forked at commit 2000 merges: an unbounded fetch brings its 2000 old commits)
+setup
+python3 -I - > "$fx/fi" <<'PY'
+o = []
+for i in range(1, 3001):
+    o.append(f"commit refs/heads/main\nmark :{i}\ncommitter t <t@t> {1700000000 + i} +0000\ndata 4\nc{i % 100:02d}\n"
+             + ("from refs/heads/main^0\n" if i == 1 else f"from :{i - 1}\n") + f"M 644 inline data/n.txt\ndata {len(str(i)) + 1}\n{i}\n\n")
+o.append("commit refs/heads/prb\nmark :3001\ncommitter t <t@t> 1700003001 +0000\ndata 4\npr 1\nfrom :2000\nM 644 inline data/pr.txt\ndata 3\npr\n\n")
+print("".join(o), end="")
+PY
+git -C "$fx/origin.git" fast-import --quiet < "$fx/fi" || fail "deep: fast-import"
+rm -rf "$fx/ws"; git clone -q --depth 500 --single-branch --branch main --no-tags --filter=blob:none --no-checkout "file://$fx/origin.git" "$fx/ws" 2>/dev/null
+ncommits() { git -C "$fx/ws" cat-file --batch-all-objects --batch-check='%(objecttype)' 2>/dev/null | grep -c '^commit$'; }
+n0=$(ncommits)
+mg=$(git --git-dir="$fx/origin.git" commit-tree "$(git --git-dir="$fx/origin.git" rev-parse 'main^{tree}')" -p main -p prb -m "Merge an old pull request (#77)")
+git --git-dir="$fx/origin.git" update-ref refs/heads/main "$mg"; main0=$mg
+row 1 proofs/deep.lean "deep"; publish; run
+n1=$(ncommits)
+[[ $RC == 0 && $(landed_files "$main0" "$(omain)") == "proofs/deep.lean " ]] || fail "deep: ($RC) not landed: $(tail -3 "$fx/err")"
+(( n0 == 500 && n1 - n0 <= 510 )) || fail "deep: the fetch of main brought $(( n1 - n0 )) commits into a $n0-commit clone (an unbounded fetch: the old pull request's whole history)"
+[[ $(git -C "$fx/ws" rev-list --first-parent --count -n 200 refs/batch/main) == 200 ]] || fail "deep: main's last 200 first-parent commits not all in the clone"
+! grep -q 'deepened' "$fx/err" || fail "deep: deepened: $(grep deepen "$fx/err")"
+
+# --- 15. the run's deadline before the push: no more rounds, the cursor kept --------------------------------------------
+setup; row 1 proofs/p1.lean "1"; row 2 proofs/p2.lean "2"; row 3 proofs/p3.lean "3"; publish
+date +%s > "$fx/stamp"
+BATCH_PUSH_GAP=600 BATCH_PUSH_STAMP="$fx/stamp" ACCEPT_MIRROR_DEADLINE=$(( $(date +%s) + 300 )) ACCEPT_MIRROR_MAX=1 ACCEPT_MIRROR_ROUNDS=20 run
+[[ $RC == 0 && $(omain) == "$main0" ]] || fail "deadline: ($RC) pushed"
+[[ $(calls mirror_pending) == 1 ]] || fail "deadline: $(calls mirror_pending) rounds read rows after the deadline stopped the first ($(grep -c 'past the deadline' "$fx/err") fetches)"
+[[ $(cat "$fx/bc/mirror.cursor" 2>/dev/null || echo 0) == 0 ]] || fail "deadline: the cursor moved past rows not pushed ($(cat "$fx/bc/mirror.cursor"))"
+grep -q 'the push gap runs past the deadline: left pending' "$fx/err" || fail "deadline: not logged"
+run   # (the next pass: the same rows, from the first)
+[[ $RC == 0 && $(landed_files "$main0" "$(omain)") == "proofs/p1.lean proofs/p2.lean proofs/p3.lean " ]] || fail "deadline, next pass: ($RC) $(landed_files "$main0" "$(omain)")"
+
+# --- 16. the plan made once while main does not move: the merger's turn waited for, main's index read once -----------
+setup; row 1 proofs/p1.lean "p1"; publish
+cat >> "$fx/repo/tools/batch_lib.sh" <<EOF
+# (test: the merger's turn comes after 4 waits of 1 s)
+merger_yield_for() { local n; n=\$(( \$(cat "$fx/yields" 2>/dev/null || echo 0) + 1 )); echo "\$n" > "$fx/yields"; (( n <= 4 )) && echo 1 || echo 0; }
+merger_push_ok() { merger_push_s=150; return 0; }
+EOF
+mkdir -p "$fx/bin"
+cat > "$fx/bin/git" <<EOF
+#!/usr/bin/env bash
+[[ " \$* " == *" read-tree "* ]] && echo x >> "$fx/readtree"
+exec "$REALGIT" "\$@"
+EOF
+chmod +x "$fx/bin/git"; rm -f "$fx/yields" "$fx/readtree"
+PATH="$fx/bin:$PATH" run
+[[ $RC == 0 && $(landed_files "$main0" "$(omain)") == "proofs/p1.lean " ]] || fail "plan once: ($RC) not landed: $(tail -3 "$fx/err")"
+[[ $(cat "$fx/yields") == 5 ]] || fail "plan once: the merger's turn asked $(cat "$fx/yields") times"
+[[ $(wc -l < "$fx/readtree") == 1 ]] || fail "plan once: main's index read $(wc -l < "$fx/readtree") times for one commit of main"
+rm -rf "${fx:?}/bin"
+
+# --- 17. the byte cap reached at a later page's first row: the cursor kept past the rows read, never back to 0 ------
+setup; big=$(head -c 700000 /dev/zero | tr '\0' 'x')
+row 1 proofs/b1.lean "1$big" '.sha256 = "0000000000000000000000000000000000000000000000000000000000000000"'   # (stuck)
+row 2 proofs/b2.lean "2$big"; row 3 proofs/b3.lean "3$big"; publish
+ACCEPT_MIRROR_MB=1 ACCEPT_MIRROR_PAGE=1 run
+[[ $RC == 0 && $(omain) == "$main0" && $(cat "$fx/bc/mirror.cursor" 2>/dev/null) == 1 ]] || fail "byte cap, page 2: ($RC) cursor $(cat "$fx/bc/mirror.cursor" 2>/dev/null) (back to 0: the stuck head row starves the others)"
+ACCEPT_MIRROR_MB=1 ACCEPT_MIRROR_PAGE=1 ACCEPT_MIRROR_ROUNDS=5 run
+[[ $RC == 0 && $(landed_files "$main0" "$(omain)") == "proofs/b2.lean proofs/b3.lean " ]] || fail "byte cap, page 2: the later rows starved: ($RC) $(landed_files "$main0" "$(omain)")"
+
+# --- 18. exactly MAX stuck rows: the queue wrapped at most once a run, not every round ---------------------------------
+setup
+row 1 proofs/s1.lean "s1" '.sha256 = "0000000000000000000000000000000000000000000000000000000000000000"'
+row 2 proofs/s2.lean "s2" '.sha256 = "0000000000000000000000000000000000000000000000000000000000000000"'; publish
+ACCEPT_MIRROR_MAX=2 ACCEPT_MIRROR_ROUNDS=20 run
+[[ $RC == 0 && $(calls mirror_pending) -le 2 ]] || fail "wrap: ($RC) $(calls mirror_pending) reads of the queue from the first row (the stuck rows read every other round)"
+: > "$MOCK_SITE/requests.log"; echo 2 > "$fx/bc/mirror.cursor"   # (a run that starts past the rows: one wrap)
+ACCEPT_MIRROR_MAX=2 ACCEPT_MIRROR_ROUNDS=20 run
+[[ $RC == 0 && $(calls mirror_pending) -le 3 ]] || fail "wrap, from the cursor 2: ($RC) $(calls mirror_pending) reads"
+[[ $(jq -s '[.[] | select(.action == "mirror_pending") | .after // 0] | map(select(. == 0)) | length' "$MOCK_SITE/requests.log") == 1 ]] || fail "wrap, from the cursor 2: not once: $(jq -sc '[.[] | .after]' "$MOCK_SITE/requests.log")"
+
+# --- 19. where conflicting bytes came from: one budget for the run, not 60 s per conflict -------------------------------
+setup; row 1 statements/a.lean "x"; row 2 proofs/old.lean "y"; row 3 proofs/pr.lean "z"; row 4 proofs/ok.lean "ok"; publish
+mkdir -p "$fx/bin"
+cat > "$fx/bin/git" <<EOF
+#!/usr/bin/env bash
+# (a slow look at where a path's bytes came from: 5 s each)
+[[ " \$* " == *" log -1 --first-parent "*" -- "* ]] && sleep 5 < /dev/null > /dev/null 2>&1
+exec "$REALGIT" "\$@"
+EOF
+chmod +x "$fx/bin/git"; t0=$(date +%s)
+ACCEPT_MIRROR_ORIGIN_S=5 PATH="$fx/bin:$PATH" run
+t1=$(( $(date +%s) - t0 ))
+[[ $RC == 0 && $(landed_files "$main0" "$(omain)") == "proofs/ok.lean " ]] || fail "origin budget: ($RC) the other file not landed"
+(( t1 < 11 )) || fail "origin budget: took ${t1}s for 3 conflicts with 5 s to spend on them"
+[[ $(grep -c 'mirror_conflict' "$fx/err") -ge 3 && $(grep -c '^::warning title=Accept mirror conflict' "$fx/out") == 3 ]] || fail "origin budget: a conflict not noted: $(cat "$fx/out")"
+grep -q "not looked up" "$fx/out" || fail "origin budget: not said: $(cat "$fx/out")"
+rm -rf "${fx:?}/bin"
 
 # --- 13. batch-pr.yml: lane=mirror runs the job accept_mirror alone, off unless SITE_ACCEPT_MIRROR=1 -------------------
 python3 -I - "$here/.github/workflows/batch-pr.yml" <<'PY' || fail "the workflow"

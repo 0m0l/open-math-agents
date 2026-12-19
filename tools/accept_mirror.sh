@@ -22,7 +22,8 @@
 #
 # Per round: the pending rows read after a cursor (pages of ACCEPT_MIRROR_PAGE, 200, up to ACCEPT_MIRROR_MAX rows and
 # ACCEPT_MIRROR_MB (64) MB of content; the cursor, $BC/mirror.cursor, moves past every row read, stuck ones too, so
-# rows left pending never starve the later ones; back to 0 once the end of the queue is reached). Each file checked
+# rows left pending never starve the later ones, saved once the round is done (not when the deadline stopped it before
+# its push); back to 0 once the end of the queue is reached, at most once a run). Each file checked
 # against its receipt (the record's seq, path, verdict "accepted", sha256 and git_blob, and the row's own sha256 and
 # gitBlob, all against the bytes served; its Ed25519 signature over the record's exact bytes; the record's
 # snapshot_commit // env_commit // the row's envCommit, 40 hex, for the Land-audit line): any mismatch is logged and the file is never mirrored
@@ -47,13 +48,15 @@
 # that: nothing pushed), nor while .github/land-audit-stop is on main (the checking server's accepts may not land
 # without the stock check), nor past ACCEPT_MIRROR_DEADLINE.
 #
-# Needs: WS (a blob-less clone of main, shallow is fine (--depth 500: deepened once when main's last 200 first-parent
-# commits are not all in it), `origin` = GitHub; its refs move, never a checkout), BC (work dir, kept across the job's
-# calls), GH_TOKEN (the push), a GitHub OIDC token (GitHub Actions' id-token, or SITE_OIDC), ACCEPT_MIRROR_KEYS (JSON
-# {key_id: base64 raw Ed25519 public key}; key_id the first 16 hex of the key's sha256). Optional: OMA_SITE
-# (https://lefttosolve.com), ACCEPT_MIRROR_MAX (2000, at most 2000), ACCEPT_MIRROR_PAGE (200), ACCEPT_MIRROR_MB (64),
-# ACCEPT_MIRROR_ROUNDS (1), ACCEPT_MIRROR_TRIES (6), ACCEPT_MIRROR_DEADLINE (epoch seconds), BATCH_PUSH_GAP,
-# BATCH_PUSH_STAMP, SITE_LAND_YIELD_CAP.
+# Needs: WS (a blob-less clone of main, shallow is fine (--depth 500; every fetch of main is --depth=500 too, so a
+# merged pull request that forked long ago never brings its whole history), `origin` = GitHub; its refs move, never a
+# checkout), BC (work dir, kept across the job's calls), GH_TOKEN (the push), a GitHub OIDC token (GitHub Actions'
+# id-token, or SITE_OIDC), ACCEPT_MIRROR_KEYS (JSON {key_id: base64 raw Ed25519 public key}; key_id the first 16 hex of
+# the key's sha256). Optional: OMA_SITE (https://lefttosolve.com), ACCEPT_MIRROR_MAX (2000, at most 2000),
+# ACCEPT_MIRROR_PAGE (200), ACCEPT_MIRROR_MB (64), ACCEPT_MIRROR_ROUNDS (1), ACCEPT_MIRROR_TRIES (6),
+# ACCEPT_MIRROR_DEADLINE (epoch seconds; a round it stops before the push ends the run and keeps the cursor),
+# ACCEPT_MIRROR_ORIGIN_S (120: the run's seconds, all conflicts together, for looking up where main's conflicting bytes
+# came from), BATCH_PUSH_GAP, BATCH_PUSH_STAMP, SITE_LAND_YIELD_CAP.
 # Kill switch: the site's mirror actions refusing (OMA_ACCEPT_KILL or the D1 kill row: HTTP 409 accept_killed;
 # OMA_ACCEPT_CREDIT off: HTTP 409 accept_credit_off; also taken: 403/423 with such an error, and any 404) stop the run at
 # once, nothing pushed; checked again right before every push.
@@ -146,19 +149,16 @@ queue_api() {  # $1 a JSON object (the action and its fields); prints the answer
 }
 
 # --- main --------------------------------------------------------------------------------------------------------------
-DEEPENED=0
-fetch_main() {  # main into refs/batch/main; LIVE its commit
+fetch_main() {  # main into refs/batch/main, 500 commits deep from its tip; LIVE its commit
   local w=120; time_left 0 || return 1
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
-  timeout -k 5 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null || return 1
+  # (--depth=500 on every fetch, as the clone: without it, a merge of a pull request whose branch forked before the
+  # clone's shallow boundary brings that branch's whole history, down to main's root (Neon's repro: a depth-10 clone of
+  # a 101-commit repo held 73 commits after one fetch). 500 from main's tip along every parent holds main's last 200
+  # first-parent commits (the merger's turn) and its last hour (the push gap), so nothing is ever deepened; nothing
+  # here reads older history)
+  timeout -k 5 "$w" "${G[@]}" fetch -q --no-tags --depth=500 origin "+refs/heads/main:refs/batch/main" 2>/dev/null || return 1
   LIVE=$("${G[@]}" rev-parse -q --verify refs/batch/main) || return 1
-  # (a shallow clone (--depth 500): the merger's turn reads main's last 200 first-parent commits, the push gap its last
-  # hour; when those are not all here, deepened once; nothing else here reads older history)
-  if (( ! DEEPENED )) && [[ $("${G[@]}" rev-parse --is-shallow-repository 2>/dev/null) == true ]] &&
-     (( $("${G[@]}" rev-list --first-parent --count -n 200 "$LIVE" 2>/dev/null || echo 0) < 200 )); then
-    DEEPENED=1; log "main's last 200 first-parent commits are not all in the clone: deepened by 500"
-    timeout -k 5 "$w" "${G[@]}" fetch -q --no-tags --deepen=500 origin "+refs/heads/main:refs/batch/main" 2>/dev/null || log "the deepen failed (the merger's turn reads what is there)"
-  fi
   return 0
 }
 # .github/publisher-lanes on main as fetched (tools/batch_lib.sh publisher_lanes_on's rule: "use <expiry>" unexpired: the
@@ -198,14 +198,18 @@ switches_ok() {
 
 # --- the cursor and the job's skip list (both in $BC, kept across this job's calls) -----------------------------------
 CURSOR=$(head -c 20 "$BC/mirror.cursor" 2>/dev/null); [[ $CURSOR =~ ^[0-9]{1,12}$ ]] && CURSOR=$(( 10#$CURSOR )) || CURSOR=0
+RUN_START=$CURSOR; WRAPPED=0; NEXT=$CURSOR
 save_cursor() { printf '%s\n' "$CURSOR" > "$BC/mirror.cursor.$$" && mv -f "$BC/mirror.cursor.$$" "$BC/mirror.cursor"; }
 touch "$BC/mirror.skip"
 skip_reason() { awk -F'\t' -v s="$1" -v b="$2" '$1 == s && $2 == b { print $3; exit }' "$BC/mirror.skip"; }   # seq, blob
 skip_note() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> "$BC/mirror.skip"; }
 
 # One round's rows: the pending rows after the cursor, up to MAX rows and BYTES of content (a first row alone over
-# BYTES: taken alone). The cursor moves to the last row read (stuck rows too: the later ones are reached); back to 0 at
-# the end of the queue (the stuck ones are looked at again on the next pass). MORE=1: another round may find more.
+# BYTES: taken alone). NEXT, the cursor after a clean round (round() saves it then, never before: rows a round left
+# unpushed, as at the run's deadline, are read again): the last row read (stuck rows too: the later ones are reached);
+# back to 0 at the end of the queue (the stuck ones are looked at again on the next pass). MORE=1: another round may
+# find more. A run goes back to the first row at most once, and only when it started past it: rows stuck at the head
+# of the queue are read once per run, never once per round.
 read_rows() {
   local after=$CURSOR start=$CURSOR got=0 bytes=0 ans page np n k b lim rc ended=0 cut=0
   : > "$BC/mirror.rows"
@@ -228,6 +232,9 @@ read_rows() {
           | if .b + $n > $rem and ((.out | length) > 0 or $any > 0) then .stop = true else .b += $n | .out += [$x] end
         end)' <<< "$ans") || { log "the site's answer could not be read: nothing mirrored"; return 1; }
     n=$(jq '.out | length' <<< "$page"); b=$(jq '.b' <<< "$page")
+    # (the byte cap reached at the first row of a page after the first: nothing of the page taken; the cursor stays
+    # past the last row read, never back to 0)
+    if (( n == 0 )) && jq -e '.stop' <<< "$page" > /dev/null; then log "the round's byte cap ($(( BYTES / 1048576 )) MB) reached at $got rows"; break; fi
     jq -c '.out[]' <<< "$page" >> "$BC/mirror.rows"
     got=$(( got + n )); bytes=$(( bytes + b ))
     k=$(jq '[.out[] | try .seq catch null | numbers | floor] | max // 0' <<< "$page")
@@ -239,11 +246,11 @@ read_rows() {
   done
   MORE=0
   if (( ended )); then
-    CURSOR=0; (( got == 0 && start > 0 )) && MORE=1   # (nothing after the cursor: the next round starts from the first row)
+    # (nothing after the cursor: the next round starts from the first row, once a run, when the run started past it)
+    NEXT=0; if (( got == 0 && start > 0 && RUN_START > 0 && ! WRAPPED )); then MORE=1; WRAPPED=1; fi
   else
-    CURSOR=$after; (( cut )) || MORE=1
+    NEXT=$after; (( cut )) || MORE=1
   fi
-  save_cursor
   GOT=$got
 }
 
@@ -252,8 +259,15 @@ declare -a SEQ=() PATHS=() BLOB=() SHA=() ENV=() ACC=() ADD=() ALREADY=() CONFLI
 round() {
   local rc
   # (nothing of the previous round's is used again: a lost push of the previous round is found on main as "already")
-  SEQ=(); PATHS=(); BLOB=(); SHA=(); ENV=(); ACC=(); ADD=(); ALREADY=(); CONFLICT=(); C=""; PUSHED=""; MORE=0; GOT=0
+  SEQ=(); PATHS=(); BLOB=(); SHA=(); ENV=(); ACC=(); ADD=(); ALREADY=(); CONFLICT=(); C=""; PUSHED=""; MORE=0; GOT=0; DEFERRED=0
   rc=0; read_rows || rc=$?; (( rc == 0 )) || return "$rc"
+  rc=0; round_rows || rc=$?
+  # (the cursor saved only after a clean round: rows the run's deadline left unpushed (DEFERRED), or a failed or
+  # stopped round's, are read again by the next pass; a failed report has set it back to 0 itself)
+  if (( rc == 0 && ! DEFERRED && ! REPORT_FAILED && ! KILL_STOP )); then CURSOR=$NEXT; save_cursor; fi
+  return "$rc"
+}
+round_rows() {
   (( GOT )) || { (( MORE )) || log "nothing pending"; return 0; }
   # each row against its receipt, from the bytes served (one jq for every row's fields, \x1f between them and a last
   # field END: an empty or missing field never shifts the others; the bytes, row by row)
@@ -345,24 +359,39 @@ message() {
   for i in "${ADD[@]}"; do [[ ${ENV[$i]} =~ ^[0-9a-f]{40}$ ]] || return 1; printf 'Land-audit: leanfast %s %s\n' "${PATHS[$i]}" "${ENV[$i]}"; done
 }
 # where main's other bytes at a conflicting path came from: the first-parent commit of main's that last set them (trees
-# only, no blob read; within the clone's history). Prints "<kind>\t<text>": pr (a merged pull request: the site's path
-# barrier should have refused the accept, claude/shadow-accept-r2 live P1-2), site (another [site] landing), other.
+# only, no blob read; within the clone's history). Sets ORIGIN_R, "<kind>\t<text>": pr (a merged pull request: the
+# site's path barrier should have refused the accept, claude/shadow-accept-r2 live P1-2), site (another [site]
+# landing), other. Every look of the run shares one budget, ORIGIN_LEFT (ACCEPT_MIRROR_ORIGIN_S, 120 s), each look at
+# most 60 s and never past the run's deadline: once it is spent, the conflicts left are still noted (kind other), not
+# looked up (a full queue of conflicts at 60 s each was hours, before any deadline check)
+ORIGIN_LEFT=$(num "${ACCEPT_MIRROR_ORIGIN_S:-}" 120 0 3600); ORIGIN_SPENT_LOGGED=0
 conflict_origin() {
-  local o h subj n sh
+  local o h subj n sh t t0 rc
+  t=$ORIGIN_LEFT; (( t <= 60 )) || t=60
+  if (( deadline > 0 && deadline - $(date +%s) < t )); then t=$(( deadline - $(date +%s) )); fi
+  if (( t < 1 )); then
+    (( ORIGIN_SPENT_LOGGED )) || log "the run's time for looking up where main's conflicting bytes came from is spent: the other conflicts are noted without it"
+    ORIGIN_SPENT_LOGGED=1
+    ORIGIN_R=$'other\tmain has other bytes at this path (where they came from not looked up: the run\'s time for that is spent)'; return 0
+  fi
   sh=$("${G[@]}" rev-parse --path-format=absolute --git-path shallow 2>/dev/null) || sh=""
-  o=$(GIT_NO_LAZY_FETCH=1 timeout -k 5 60 "${G[@]}" log -1 --first-parent --format='%H%x09%s' "$LIVE" -- "$1" 2>/dev/null) || o=""
+  t0=$(date +%s)
+  o=$(GIT_NO_LAZY_FETCH=1 timeout -k 5 "$t" "${G[@]}" log -1 --first-parent --format='%H%x09%s' "$LIVE" -- "$1" 2>/dev/null); rc=$?
+  ORIGIN_LEFT=$(( ORIGIN_LEFT - ($(date +%s) - t0) )); (( ORIGIN_LEFT > 0 )) || ORIGIN_LEFT=0
+  if (( rc == 124 || rc == 137 )); then ORIGIN_R=$'other\tmain has other bytes at this path (where they came from not looked up in time)'; return 0; fi
+  (( rc == 0 )) || o=""
   h=${o%%$'\t'*}; subj=${o#*$'\t'}
   # (no commit found, or the clone's shallow boundary: that commit only looks as if it set the path)
   if [[ ! $h =~ ^[0-9a-f]{40}$ ]] || { [[ -n $sh && -f $sh ]] && grep -qxF "$h" "$sh"; }; then
-    printf 'other\tmain has other bytes at this path, set before the clone'"'"'s history\n'; return 0
+    ORIGIN_R=$'other\tmain has other bytes at this path, set before the clone\'s history'; return 0
   fi
-  if [[ $subj =~ ^\[site\]\  ]]; then printf 'site\tmain has other bytes at this path, landed by %s (%s)\n' "${h:0:12}" "${subj:0:80}"; return 0; fi
+  if [[ $subj =~ ^\[site\]\  ]]; then ORIGIN_R=$(printf 'site\tmain has other bytes at this path, landed by %s (%s)' "${h:0:12}" "${subj:0:80}"); return 0; fi
   if [[ $subj =~ \(#([0-9]{1,10})\)$ ]] || [[ $subj =~ ^\[batch\]\  ]]; then
     n=${BASH_REMATCH[1]:-}
-    printf 'pr\tmain has other bytes at this path from a merged pull request%s (%s): the site'"'"'s path barrier for merged pull requests (claude/shadow-accept-r2, live P1-2) should have refused this accept; needs the site'"'"'s decision\n' \
-      "${n:+ #$n}" "${h:0:12}"; return 0
+    ORIGIN_R=$(printf 'pr\tmain has other bytes at this path from a merged pull request%s (%s): the site'"'"'s path barrier for merged pull requests (claude/shadow-accept-r2, live P1-2) should have refused this accept; needs the site'"'"'s decision' \
+      "${n:+ #$n}" "${h:0:12}"); return 0
   fi
-  printf 'other\tmain has other bytes at this path, set by %s (%s)\n' "${h:0:12}" "${subj:0:80}"
+  ORIGIN_R=$(printf 'other\tmain has other bytes at this path, set by %s (%s)' "${h:0:12}" "${subj:0:80}")
 }
 # the mirror lag, accepted_at -> on main (now), of the files whose indexes follow: {min, median, max, n} in seconds (n:
 # the files with an accepted_at); {} when none has one
@@ -399,22 +428,25 @@ yield_capped() { (( waits >= 90 )) || (( yield_t0 > 0 && $(date +%s) - yield_t0 
 yield_wait() { (( yield_t0 )) || yield_t0=$(date +%s); waits=$(( waits + 1 )); }
 
 mirror() {
-  local try=0 w rc out yield_t0=0 waits=0 kind i r
+  local try=0 w rc out yield_t0=0 waits=0 kind i r planned=""
   MID="m$(date -u +%Y%m%d%H%M%S)$RANDOM"; PUSHED=""
   while :; do
-    time_left 0 || { log "the run's deadline: not pushed, left pending"; return 0; }
+    time_left 0 || { log "the run's deadline: not pushed, left pending"; MORE=0; DEFERRED=1; return 0; }
     fetch_main || { try=$(( try + 1 )); (( try < TRIES )) || { log "main could not be fetched: left pending"; return 1; }; sleep $(( 5 * try )); continue; }
     # a push of this round whose answer was lost, on main after all
     if [[ -n ${PUSHED:-} ]] && "${G[@]}" merge-base --is-ancestor "$PUSHED" "$LIVE" 2>/dev/null; then
       log "the push of ${PUSHED:0:12} is on main (its answer was lost)"; landed "$PUSHED"; return 0
     fi
-    plan_on_live || die "cannot build the mirror commit"
+    # (the plan (main's ~156k-entry index read, the commit built) made once per commit of main: the waits below (the
+    # merger's turn, the push gap) fetch again and reuse it while main has not moved; drop_done has taken out what was
+    # reported or noted, so C and ADD still hold for LIVE)
+    if [[ $planned != "$LIVE" ]]; then plan_on_live || die "cannot build the mirror commit"; planned=$LIVE; fi
     # (a mirror_conflict: the site credited an accept for a path main has with other bytes. Left pending, the others
     # go on: one conflict never stops the fast path; not looked at again in this job (mirror.skip). Loud: a warning
     # annotation in the job's summary, with where main's bytes came from)
     if (( ${#CONFLICT[@]} )); then
       for i in "${CONFLICT[@]}"; do
-        r=$(conflict_origin "${PATHS[$i]}"); kind=${r%%$'\t'*}; r=${r#*$'\t'}
+        conflict_origin "${PATHS[$i]}"; kind=${ORIGIN_R%%$'\t'*}; r=${ORIGIN_R#*$'\t'}
         if [[ $kind == pr ]]; then
           log "receipt ${SEQ[$i]} (${PATHS[$i]}): mirror_conflict_pr_merged, $r: left pending, not retried in this job"
           echo "::warning title=Accept mirror conflict (merged pull request)::receipt ${SEQ[$i]} (${PATHS[$i]}): $r"
@@ -440,7 +472,7 @@ mirror() {
       if (( w > 0 )); then yield_wait; (( waits % 6 == 1 )) && log "the merger's turn: waiting for its next opening"; sleep "$w"; continue; fi
     fi
     w=$(gap_wait_for "$LIVE")
-    if (( w > 0 && waits < 90 )); then time_left "$w" || { log "the push gap runs past the deadline: left pending"; return 0; }
+    if (( w > 0 && waits < 90 )); then time_left "$w" || { log "the push gap runs past the deadline: left pending"; MORE=0; DEFERRED=1; return 0; }
       log "push gap: in ${w}s"; waits=$(( waits + 1 )); sleep "$w"; continue; fi
     # the kill switch, right before the push (it may have been thrown since the rows were read): refused, nothing pushed;
     # the site not answering: not pushed either (a try spent, tried again)
@@ -456,7 +488,7 @@ mirror() {
       yield_wait; log "the merger's opening passed before the push: not pushed"; continue
     fi
     w=$merger_push_s; (( w >= 10 )) || w=150
-    time_left 0 || { log "the run's deadline: not pushed, left pending"; return 0; }
+    time_left 0 || { log "the run's deadline: not pushed, left pending"; MORE=0; DEFERRED=1; return 0; }
     [[ $(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse "$C^") == "$LIVE" ]] || die "unexpected parent of the mirror commit"
     out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin --force-with-lease="refs/heads/main:$LIVE" "$C:refs/heads/main" 2>&1); rc=$?
     if (( rc == 0 )) || [[ $(timeout 30 "${G[@]}" "${auth[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; then

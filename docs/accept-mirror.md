@@ -70,7 +70,13 @@ It asks `mirror_pending` again right before every push, so a switch thrown durin
    taken alone.
    - The cursor (`$BC/mirror.cursor`, kept for the whole job) moves past every row read, stuck ones included, so rows
      that stay pending (mismatches, conflicts) never starve the later ones. It goes back to 0 at the end of the queue,
-     so stuck rows are looked at again once per pass.
+     so stuck rows are looked at again once per pass. A run goes back to 0 at most once, and only when it started past
+     the first row, so rows stuck at the head of the queue are read once a run, not every other round.
+   - The cursor is saved only once the round is done. A round that the run's deadline (`ACCEPT_MIRROR_DEADLINE`)
+     stops before its push (the deadline itself, or a push gap that runs past it) ends the run and keeps the cursor,
+     so the next pass reads those rows again; so does a round that fails or is stopped.
+   - The byte cap reached at the first row of a later page takes nothing of that page and keeps the cursor past the
+     rows read (it never goes back to 0 there).
    - An empty page with `more: true` (a row the site cannot serve yet) ends the round and keeps the cursor.
 2. **Check.** It checks every row against the bytes served. The receipt record's `seq`, `path`, `verdict == "accepted"`,
    `sha256` and `git_blob` must match. The row's own `sha256` and `gitBlob` must match too. The Ed25519 signature over
@@ -80,12 +86,16 @@ It asks `mirror_pending` again right before every push, so a switch thrown durin
    - The fields are read with a `\x1f` separator and a closing `END` field: an empty or missing field (a null record,
      an empty path) never shifts the others.
    - Any mismatch is logged and the file stays pending. It is never mirrored.
-3. **Compare with main.** It fetches main into a blob-less clone, 500 commits deep. No checkout is made, and no blob of
-   main's is ever read.
+3. **Compare with main.** It fetches main into a blob-less clone, 500 commits deep (`--depth=500` on every fetch: a
+   merge of a pull request that forked before the clone's boundary would otherwise bring that branch's whole history).
+   No checkout is made, and no blob of main's is ever read. The comparison and the commit are made once per commit of
+   main: the waits for the merger's turn and the push gap fetch again and reuse them while main has not moved.
    - **Same blob already on main:** reported with `already: true`, and no commit is made for it.
    - **Other bytes on main:** this is a `mirror_conflict`. The tool logs it, adds a warning annotation with the commit
      that set main's bytes, and leaves the file pending. It is not looked at again in this job (`$BC/mirror.skip`). The
-     other files still go ahead.
+     other files still go ahead. Looking up that commit shares one budget for the whole run, `ACCEPT_MIRROR_ORIGIN_S`
+     (120 s; each look at most 60 s, never past the deadline); once it is spent, the conflicts left are still noted and
+     warned about, with "not looked up".
    - **Main's bytes came from a merged pull request** (for example a shorter proof accepted over a PR-merged one): a
      `mirror_conflict_pr_merged`, with the pull request's number. The site's path barrier should have refused that
      accept. That barrier (merged PRs stay a path barrier until main_sync passes the merge) is live P1-2 of the
@@ -127,9 +137,9 @@ checkout) is fetched once; if that fails, the tool pushes nothing (fail closed).
 - In `batch-pr.yml`, the `lane=mirror` input runs the `accept_mirror` job, only when `SITE_ACCEPT_MIRROR=1`.
 - The repository variable `ACCEPT_MIRROR_KEYS` (hz1's production public keys, `{key_id: base64}`) must be set, or the
   job fails at its first step.
-- The clone is `--depth 500`, blob-less, capped at 7 minutes and tried once more. Nothing reads older history: the
-  merger's turn reads main's last 200 first-parent commits and the push gap its last hour. If those are not all there,
-  the tool deepens once by 500.
+- The clone is `--depth 500`, blob-less, capped at 7 minutes and tried once more, and every fetch of main is
+  `--depth=500` too. Nothing reads older history: the merger's turn reads main's last 200 first-parent commits and the
+  push gap its last hour, always within 500 of main's tip, so nothing is deepened.
 - Inside a run, the tool is called every 5 minutes. Exit 3 (a switch) and exit 5 (a failed report) wait the same 5
   minutes as exit 0, so the job never restarts (and clones) in a tight loop.
 - When that variable is 1, the loop's shard 0 starts the job. After that, each run starts its own next run.
