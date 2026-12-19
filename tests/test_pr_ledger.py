@@ -1608,6 +1608,95 @@ class R9ReviewTest(unittest.TestCase):
             self.assertIn('send', events[a:b], events)   # r9: page, page, complete, then the put
 
 
+class SweepSpeedTest(unittest.TestCase):
+    """The first sweep's pace: a bootstrap catch-up (no complete sweep yet) is not a failed step (no skipped page, no
+    15-30 s pause), and each cycle's store reads go through one psql session, closed before any pause."""
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / 'base/.github').mkdir(parents=True)
+        self.gh, self.events = FakeGitHub(), []
+        for i in range(60):   # three listing pages (25 a page)
+            self.gh.add(i + 1, T0 - timedelta(hours=3, minutes=-i), [(f'proofs/p{i}.lean', 'ADDED')])
+        self.store = FakeStore(self.events)
+        self.site = FakeSite(lambda: T0 + timedelta(minutes=5))
+        self.site.events = self.events
+
+    def current(self, db):
+        s = self.store.state
+        return view(ingest.timestamp(s['through_at']) if s['through_at'] else None, s['complete_sweep'],
+                    caught_up=s['caught_up_sweep'] >= s['complete_sweep'])
+
+    def run_ledger(self, db=None, sleep=no_sleep, minutes=1, step=1):
+        sender = ledger.Sender(self.site, clock=lambda: T0 + timedelta(minutes=5))
+        ticks = iter(range(0, 10**6, step))
+        with patch.object(ledger, 'store_view', side_effect=self.current), \
+                patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: [
+                    row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]):
+            return ledger.run(self.root, 'o/r', minutes, 'f' * 40, read=self.gh, db=db or self.store, sender=sender,
+                              clock=lambda: T0 + timedelta(minutes=5), monotonic=lambda: next(ticks), sleep=sleep)
+
+    def test_a_bootstrap_catch_up_neither_skips_the_page_nor_pauses(self):
+        # r10 skipped the cycle's page and slept 15-30 s after every bootstrap catch-up (every CATCHUP_RETRY): about a
+        # third of the first sweep's time. The site still reads unknown: the store has no complete sweep.
+        with patch.object(ledger, 'retry_delay', return_value=0.0) as pause:
+            answers = self.run_ledger()
+        self.assertEqual(answers[:3], ['catch-up-none', 'page', 'no-complete-sweep'])
+        self.assertNotIn('catch-up-unproven', answers)
+        pause.assert_not_called()
+        self.assertIn('complete', self.events)
+        self.assertIn('seed', self.events)   # then the catch-up after the complete sweep, then the seed
+        self.assertLess(self.events.index('complete'), self.events.index('catch-up'))
+        self.assertLess(self.events.index('catch-up'), self.events.index('seed'))
+        self.assertIsNotNone(self.site.read(['proofs/p0.lean']))
+
+    def test_a_bootstrap_catch_up_still_invalidates_the_site(self):
+        answers = self.run_ledger()
+        first = self.events.index('page')
+        self.assertIn('invalidate', self.events[:first + 3])
+        self.assertIn(dict(invalidate=True, reason='no-complete-sweep'), self.site.posts)
+        self.assertNotIn('catch-up-unproven', answers)
+
+    def test_a_catch_up_that_fails_after_a_complete_sweep_is_still_a_doubt(self):
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(minutes=10)))
+        slept = []
+        with patch.object(ledger, 'catch_up', return_value=None):
+            answers = self.run_ledger(sleep=slept.append)
+        self.assertIn('catch-up-unproven', answers)
+        self.assertTrue(slept and 15 <= slept[0] <= 30, slept)
+        self.assertNotIn('seed', self.events)
+
+    def test_page_reads_failing_in_a_bootstrap_still_stop_after_5(self):
+        # r10: each bootstrap catch-up (a cycle without an error) reset the count: failing pages looped all run
+        self.gh.fail = lambda v: RuntimeError('502')
+        answers = self.run_ledger(minutes=50, step=7)
+        self.assertEqual(answers.count('failed'), 5)
+        self.assertIn('read-errors', answers)
+
+    def test_one_psql_session_a_cycle_closed_before_any_pause(self):
+        import writer_admission
+        inside, paused = [], []
+
+        def sleep(seconds):
+            paused.append(writer_admission._persistent)
+        writes = []
+
+        def db(query, **kwargs):   # the second page's write fails once: a failed step, then a pause
+            inside.append((writer_admission._persistent, query.rstrip().endswith(';')))
+            if 'pr_ingest_page' in query:
+                writes.append(1)
+                if len(writes) == 2:
+                    raise RuntimeError('durable acknowledgement could not be confirmed')
+            return self.store(query, **kwargs)
+        self.run_ledger(db=db, sleep=sleep)
+        in_cycles = inside[2:-1]   # the 040 checks before the cycles and the coverage alert after them: one-shot
+        self.assertTrue(in_cycles and all(level >= 1 for level, _ in in_cycles), inside)
+        self.assertTrue(all(ends for _, ends in in_cycles), 'a persistent store() refuses a query without its ;')
+        self.assertTrue(paused, 'a failed cycle pauses')
+        self.assertEqual(set(paused), {0})
+        self.assertEqual(writer_admission._persistent, 0)
+
 class WorkflowTest(unittest.TestCase):
     """finding 8: the workflow's token, timeouts, next-run condition and shell options."""
     def setUp(self):

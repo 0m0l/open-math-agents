@@ -77,7 +77,7 @@ import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pr_ingest as ingest   # noqa: E402
-from writer_admission import OID, PATH, literal, store   # noqa: E402
+from writer_admission import OID, PATH, literal, persistent, store   # noqa: E402
 
 LIST_QUERY = '''query($owner:String!,$name:String!,$cursor:String,$n:Int!,$field:IssueOrderField!,$dir:OrderDirection!) {
   rateLimit { remaining resetAt cost }
@@ -618,6 +618,12 @@ def ledger_state(db):
     return state
 
 
+def swept(state):
+    """A ledger_state() with a complete sweep (from from_sweep on) and its watermark: what a catch-up extends. False
+    during the first sweep (or the first after from_sweep moved): a bootstrap, with nothing to catch up yet."""
+    return bool(state.get('through_at') and state.get('complete_sweep'))
+
+
 def record(db, main, rows, through_at=None, sweep=None):
     """Write by-number records (RECORD_SQL), CHUNK PRs per transaction; through_at and sweep go with the last."""
     chunks = [rows[i:i + CHUNK] for i in range(0, len(rows), CHUNK)] or [[]]
@@ -642,7 +648,7 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
     yet. Every pass start and listing time is certified (r10, P1-3)."""
     sleep = sleep or pager.sleep
     state = ledger_state(db)
-    if not state.get('through_at') or not state.get('complete_sweep'):
+    if not swept(state):
         return None
     sweep = int(state['complete_sweep'])
     floor = ingest.timestamp(state['through_at'])
@@ -1216,7 +1222,9 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
     """run()'s cycles, under its lock: catch-up and vanished reads, one sweep page, the put."""
 
     def catch_up_and_read():
-        """The catch-up, then the vanished PRs. False when the catch-up proved nothing (a failed step)."""
+        """The catch-up, then the vanished PRs. True when the catch-up proved its claim, False when it proved nothing
+        (a failed step), None in a bootstrap: no complete sweep yet, so nothing to catch up and nothing to prove (not a
+        failure: the store is not publishable anyway, send() invalidates the site with 'no-complete-sweep')."""
         got = guarded(sender, 'catch-up not acknowledged', catch_up, root, repo, budget, read, db, light, main,
                       clock, sleep=sleep)
         answers.append('catch-up' if got else 'catch-up-none')
@@ -1226,57 +1234,65 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                            read, db, main, clock, sleep)
         if sender:
             sender.dirty.update(read_prs)
+        if got is None and not swept(ledger_state(db)):
+            return None
         return got is not None
 
     next_catch, failures, listing = 0.0, 0, True
     try:
         while monotonic() < end:
             full, doubt = False, None
-            if listing:
-                try:
-                    ingest.paused(root)
-                    if monotonic() >= next_catch:
-                        if catch_up_and_read():
-                            next_catch = monotonic() + CATCHUP_EVERY
-                        else:
-                            doubt, next_catch = 'catch-up-unproven', monotonic() + CATCHUP_RETRY
-                    # r10 (P2): one sweep page a cycle, each followed by the put (publication never waits for
-                    # the next catch-up behind a long sweep)
-                    if not doubt and monotonic() < min(end, next_catch):
-                        answer, prs = guarded(sender, 'sweep page not acknowledged', sweep_page, root, repo,
-                                              budget, read, db, pager, main, clock)
-                        answers.append(answer)
-                        if sender:
-                            sender.dirty.update(prs)
-                        if answer == 'complete':
-                            full = True
-                            # the seed after a complete sweep waits for a catch-up begun after it (r9, P1-2:
-                            # required to succeed, and persisted as caught_up_sweep)
-                            if catch_up_and_read():
+            # one psql session a cycle (writer_admission.persistent, for the default store): a cycle made ~5 psql
+            # connections (TLS and authentication each); the session is closed before any pause between cycles
+            with persistent():
+                if listing:
+                    try:
+                        ingest.paused(root)
+                        if monotonic() >= next_catch:
+                            got = catch_up_and_read()
+                            if got:
                                 next_catch = monotonic() + CATCHUP_EVERY
+                            elif got is None:   # a bootstrap: not a failed step, the sweep page goes on below
+                                next_catch = monotonic() + CATCHUP_RETRY
                             else:
                                 doubt, next_catch = 'catch-up-unproven', monotonic() + CATCHUP_RETRY
-                    failures = 0
-                except ingest.OverBudget as error:
-                    print(f'PR ledger: listing stops ({error})', flush=True)
-                    answers.append('budget')
-                    listing, doubt = False, 'budget'
-                except ingest.Throttled:
-                    print('PR ledger: stopped (rate limited, refused or paused)', flush=True)
-                    answers.append('throttled')
-                    listing, doubt = False, 'throttled'
-                except READ_ERRORS as error:
-                    failures += 1
-                    print(f'PR ledger: step failed ({type(error).__name__})', flush=True)
-                    answers.append('failed')
-                    doubt = 'step-failed'
-                    if failures >= 5:
-                        print('ALERT PR ledger: 5 failed cycles in a row: the run stops', flush=True)
-                        answers.append('read-errors')
-                        listing = False
-            if sender:
-                # r9 (P1-4): a failed step, or a store that cannot be published, invalidates the site's copy
-                answers.append(sender.send(db, full, doubt))
+                        # r10 (P2): one sweep page a cycle, each followed by the put (publication never waits for
+                        # the next catch-up behind a long sweep)
+                        if not doubt and monotonic() < min(end, next_catch):
+                            answer, prs = guarded(sender, 'sweep page not acknowledged', sweep_page, root, repo,
+                                                  budget, read, db, pager, main, clock)
+                            answers.append(answer)
+                            if sender:
+                                sender.dirty.update(prs)
+                            if answer == 'complete':
+                                full = True
+                                # the seed after a complete sweep waits for a catch-up begun after it (r9, P1-2:
+                                # required to succeed, and persisted as caught_up_sweep)
+                                if catch_up_and_read():
+                                    next_catch = monotonic() + CATCHUP_EVERY
+                                else:
+                                    doubt, next_catch = 'catch-up-unproven', monotonic() + CATCHUP_RETRY
+                        failures = 0
+                    except ingest.OverBudget as error:
+                        print(f'PR ledger: listing stops ({error})', flush=True)
+                        answers.append('budget')
+                        listing, doubt = False, 'budget'
+                    except ingest.Throttled:
+                        print('PR ledger: stopped (rate limited, refused or paused)', flush=True)
+                        answers.append('throttled')
+                        listing, doubt = False, 'throttled'
+                    except READ_ERRORS as error:
+                        failures += 1
+                        print(f'PR ledger: step failed ({type(error).__name__})', flush=True)
+                        answers.append('failed')
+                        doubt = 'step-failed'
+                        if failures >= 5:
+                            print('ALERT PR ledger: 5 failed cycles in a row: the run stops', flush=True)
+                            answers.append('read-errors')
+                            listing = False
+                if sender:
+                    # r9 (P1-4): a failed step, or a store that cannot be published, invalidates the site's copy
+                    answers.append(sender.send(db, full, doubt))
             if not listing:
                 break
             if doubt:
