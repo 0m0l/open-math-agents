@@ -15,7 +15,7 @@ lemma color5 : ∀ (T : Finset ℝ²), (∀ (i : Fin 2) (u : ℝ), (T.filter (fu
     ∃ c : ℝ² → Fin 5, ∀ x ∈ T, ∀ y ∈ T, x ≠ y → (x 0 = y 0 ∨ x 1 = y 1) → c x ≠ c y := by
   classical
   intro T
-  induction T using induction_on with
+  induction T using Finset.induction_on with
   | empty => intro _; exact ⟨fun _ => 0, by simp⟩
   | insert a s ha ih =>
     intro h
