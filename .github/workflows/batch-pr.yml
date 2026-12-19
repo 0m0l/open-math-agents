@@ -536,6 +536,10 @@ jobs:
           # pull request's head every ~10 minutes, not one per job and pass): off by default (each job lists them, as before);
           # the repository variable BATCH_HEADS_SHARE=1 turns it on
           BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}
+          # a site claim's whole read of the open batches' heads, at most (tools/batch_lib.sh build_open_paths; variable,
+          # seconds, 60 to 3600; 0: off, each step on its own budget as before): past it the heads not read are unread,
+          # holding only the files they may hold (19 Dec: 45+ minutes before a claim's first file reached the checking server)
+          SITE_HEADS_READ_SECONDS: ${{ vars.SITE_HEADS_READ_SECONDS || '300' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
@@ -607,8 +611,12 @@ jobs:
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
       # the re-check mismatches this job could not get to the site (tools/site_batch.sh recheck_outbox_send removes the
-      # file once the site took them all: then nothing is uploaded); deleted by the run that sends them (r3 review P1-d)
+      # file once the site took them all: then nothing is uploaded); deleted by the run that sends them (r3 review P1-d).
+      # Julian 19 Dec P1: no longer best-effort. Up to 3 tries (30 s, then 90 s apart; overwrite: a try that failed half
+      # way may have left the name taken); each try is continue-on-error so the steps below run exactly as before, and
+      # when all 3 failed the job's last step (The recheck outbox was not uploaded) fails the job, loudly, with the seqs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        id: outbox_up1
         if: ${{ always() && steps.work.outcome != 'skipped' }}
         continue-on-error: true
         timeout-minutes: 5
@@ -616,6 +624,37 @@ jobs:
           name: oma-recheck-outbox-${{ matrix.shard }}
           path: /mnt/oma/oma-recheck-outbox.jsonl
           if-no-files-found: ignore
+          overwrite: true
+      - name: The recheck outbox's upload failed, wait before trying again
+        if: ${{ always() && steps.outbox_up1.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: echo "::warning::the recheck outbox's upload failed (try 1 of 3)"; sleep 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        id: outbox_up2
+        if: ${{ always() && steps.outbox_up1.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: oma-recheck-outbox-${{ matrix.shard }}
+          path: /mnt/oma/oma-recheck-outbox.jsonl
+          if-no-files-found: ignore
+          overwrite: true
+      - name: The recheck outbox's upload failed again, wait before the last try
+        if: ${{ always() && steps.outbox_up2.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: echo "::warning::the recheck outbox's upload failed (try 2 of 3)"; sleep 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        id: outbox_up3
+        if: ${{ always() && steps.outbox_up2.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: oma-recheck-outbox-${{ matrix.shard }}
+          path: /mnt/oma/oma-recheck-outbox.jsonl
+          if-no-files-found: ignore
+          overwrite: true
       - name: Start the next loop
         # After work that really ran (not after a failed setup or a cancellation): unless a loop ended within 30
         # minutes (something is wrong: the schedule starts the next), or another run of this workflow is queued or
@@ -803,6 +842,18 @@ jobs:
             timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && dropped=$(( dropped + 1 ))
           done
           echo "older open-batch map saves dropped: $dropped"
+      # (Julian 19 Dec P1) the recheck outbox's 3 uploads all failed: the mismatches it held reach no later run and the
+      # hosted runner's disk goes with the job. The job fails here (the last step: nothing above changes), with an error
+      # annotation and the seqs in the log and the step summary, for an operator to send them to the site by hand
+      - name: The recheck outbox was not uploaded (ALERT)
+        if: ${{ always() && steps.outbox_up3.outcome == 'failure' }}
+        timeout-minutes: 1
+        run: |
+          f=/mnt/oma/oma-recheck-outbox.jsonl
+          n=$(jq -s length "$f" 2>/dev/null || echo "?"); seqs=$(jq -r '.seq' "$f" 2>/dev/null | tr '\n' ' ')
+          echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) the site has not taken (seqs: $seqs) are not durable: send them by hand"
+          { echo "### ALERT: the recheck outbox was not uploaded"; echo; echo "$n mismatch(es), seqs: \`$seqs\`"; } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
   # The site gate (the input lane=gate: a run of its own, group batch-pr-gate, named "batch-pr site lane gate"): N
   # persistent site check workers, stock Lean, landing only through the publisher (.github/workflows/site-gate.yml says
   # how it is switched on). Called from here: the site takes the queue's OIDC token from batch-pr.yml on main only.

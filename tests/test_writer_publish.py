@@ -3241,6 +3241,201 @@ class SolePublisherTest(PublisherTest):
                 publisher.step()
             publisher.heartbeat.stop()
 
+    # --- Dec 19: a shorter backoff while the merger runs; a fetch not gated on the ls-remote -------------------------
+
+    def test_the_backoff_stops_at_the_merger_ceiling_while_the_merger_runs(self):
+        publisher = self.lane_publisher()
+        publisher.gap, publisher.fetch_backoff, publisher.fetch_not_before = 180, 0, 0.0
+        busy = self.root / writer.MERGER_BUSY
+        self.assertFalse(writer.merger_active(self.root))
+        with patch('sys.stdout', new_callable=__import__('io').StringIO):
+            # No merger (no busy file): as before, from a gap up to FETCH_BACKOFF_MAX.
+            publisher.note_fetch(['timeout'], 1)
+            self.assertEqual(publisher.fetch_backoff, 180)
+            for _ in range(3):
+                publisher.note_fetch(['timeout'], 1)
+            self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MAX)
+            started = publisher.fetch_not_before - writer.FETCH_BACKOFF_MAX
+            # The merger's dispatcher runs: the running backoff ends at the ceiling counted from its start.
+            busy.write_text('7\n')
+            self.assertTrue(writer.merger_active(self.root))
+            self.assertEqual(writer.backoff_ceiling(self.root), writer.FETCH_BACKOFF_MERGER)
+            publisher.clamp_backoff()
+            self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MERGER)
+            self.assertAlmostEqual(publisher.fetch_not_before, started + writer.FETCH_BACKOFF_MERGER, delta=1)
+            publisher.clamp_backoff()   # (idempotent: passes do not push it back)
+            self.assertAlmostEqual(publisher.fetch_not_before, started + writer.FETCH_BACKOFF_MERGER, delta=1)
+            for _ in range(4):
+                publisher.note_fetch(['rate'], 1)
+            self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MERGER)
+            self.assertLess(publisher.fetch_not_before, time.time() + writer.FETCH_BACKOFF_MERGER + 1)
+            # A longer backoff another process kept on disk is taken, then ends at the ceiling too.
+            far = time.time() + writer.FETCH_BACKOFF_MAX - 5
+            (self.root / writer.FETCH_WAITS).write_text(json.dumps(dict(
+                rows=[], lanes=[], backoff=writer.FETCH_BACKOFF_MAX, not_before=far, chunk=None)) + '\n')
+            publisher.save_fetch_waits()
+            self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MERGER)
+            self.assertLess(publisher.fetch_not_before, far)
+            kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+            self.assertEqual(kept['backoff'], writer.FETCH_BACKOFF_MERGER)
+            # The knob, kept within FETCH_BACKOFF_MIN..FETCH_BACKOFF_MAX.
+            for value, ceiling in (('45', 45), ('5', writer.FETCH_BACKOFF_MIN), ('9000', writer.FETCH_BACKOFF_MAX),
+                                   ('x', writer.FETCH_BACKOFF_MERGER)):
+                with patch.dict(os.environ, OMA_PUBLISHER_BACKOFF_MAX_MERGER=value):
+                    self.assertEqual(writer.backoff_ceiling(self.root), ceiling, value)
+            # A stale busy file (a stopped or napping loop) or one that is not a count: the merger does not run.
+            old = time.time() - writer.MERGER_ACTIVE_SECONDS - 60
+            os.utime(busy, (old, old))
+            self.assertFalse(writer.merger_active(self.root))
+            publisher.note_fetch(['timeout'], 1)
+            self.assertEqual(publisher.fetch_backoff, 2 * writer.FETCH_BACKOFF_MERGER)
+            busy.write_text('?\n')
+            self.assertFalse(writer.merger_active(self.root))
+            self.assertEqual(writer.backoff_ceiling(self.root), writer.FETCH_BACKOFF_MAX)
+            busy.write_text('0\n')
+            self.assertTrue(writer.merger_active(self.root))
+
+    def ls_remote_failure(self, kind):
+        command = ['git', '-C', 'x', 'ls-remote', '--refs', '--heads', 'origin']
+        if kind == 'timeout':
+            return subprocess.TimeoutExpired(command, 25)
+        status = {'rate': 429, 'server': 502}[kind]
+        stderr = f'error: RPC failed; HTTP {status} curl 22 The requested URL returned error: {status}\n'
+        return subprocess.CalledProcessError(128, command, stderr=stderr)
+
+    def test_an_ls_remote_timeout_still_tries_the_fetch_and_only_a_failed_fetch_backs_off(self):
+        publisher, cold = self.cold_publisher()
+        publisher.tips = None
+        calls, real = [], writer.fetch_refs
+        heads = {row['head'] for row in self.rows}
+        self.assertEqual(writer.local_commits(cold, heads), set())
+        with (patch.object(writer, 'remote_tips', side_effect=self.ls_remote_failure('timeout')),
+              patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'fetch_refs', side_effect=lambda repo, refs, **o: [calls.append(list(refs)),
+                                                                                     real(repo, refs, **o)]),
+              patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
+            with self.assertRaises(subprocess.TimeoutExpired) as raised:
+                publisher.step()
+            publisher.heartbeat.stop()
+            publisher.remote_failed(raised.exception)   # run() next: already decided, no backoff for the ls-remote.
+        self.assertTrue(raised.exception.fetch_noted)
+        # The fetch went by name and sha alone: main first, then every row's head (and base when not here).
+        self.assertEqual(calls[0][0], writer.MAIN)
+        self.assertEqual({ref for call in calls for ref in call} - {writer.MAIN},
+                         {f"refs/pull/{row['pr']}/head" for row in self.rows})
+        self.assertEqual(writer.local_commits(cold, heads), heads)
+        # It came: no backoff, the next ls-remote after a fixed pace; nothing returned, no row waits, the tips unread.
+        self.assertEqual(publisher.fetch_backoff, 0)
+        self.assertAlmostEqual(publisher.fetch_not_before, time.time() + writer.DIRECT_FETCH_PACE, delta=5)
+        self.assertEqual(publisher.fetch_waits, {})
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], [None] * 3)
+        self.assertIsNone(publisher.tips)
+        self.assertIsNone(self.fake.attempt)
+        self.assertIn('ls-remote timeout: direct fetch of main and 3 refs came, 3 of 3 rows', out.getvalue())
+
+    def test_an_hour_of_ls_remote_timeouts_with_fetches_that_come_is_paced_and_returns_nothing(self):
+        """Every ls-remote times out (25 s, on the fake clock), every fetch comes: the fetch is tried after each one,
+        no backoff grows, GitHub is asked about once a DIRECT_FETCH_PACE plus the timeout, and no row goes back."""
+        publisher, cold = self.cold_publisher()
+        start = time.time()
+        self.use(int(start) + 7200)
+
+        class Clock:
+            now = start
+
+            def time(self):
+                return self.now
+
+            def monotonic(self):
+                return 1e6 + self.now - start
+
+            def sleep(self, seconds):
+                self.now += max(0.0, seconds)
+
+        class Heartbeat:
+            def open(self, until):
+                pass
+
+            def close(self):
+                pass
+
+            def stop(self):
+                pass
+
+        clock, counts, backoffs = Clock(), dict(ls_remote=0, fetch=0), set()
+        real_fetch = writer.fetch_refs
+
+        def tips(repo, **options):
+            counts['ls_remote'] += 1
+            clock.now += 25
+            raise self.ls_remote_failure('timeout')
+
+        def fetch(repo, refs, **options):
+            counts['fetch'] += 1
+            backoffs.add(publisher.fetch_backoff)
+            return real_fetch(repo, refs, **options)
+
+        publisher.tips, publisher.deadline, publisher.heartbeat = None, start + 3600, Heartbeat()
+        with (patch.object(writer, 'time', clock), patch.object(writer, 'remote_tips', side_effect=tips),
+              patch.object(writer, 'fetch_refs', fetch),
+              patch.object(writer, 'import_review_objects', return_value=set()),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            publisher.run()
+        pace = 3600 // (25 + writer.DIRECT_FETCH_PACE)
+        self.assertGreaterEqual(counts['ls_remote'], pace // 2, counts)
+        self.assertLessEqual(counts['ls_remote'], pace + 2, counts)
+        self.assertLessEqual(counts['fetch'], counts['ls_remote'] + 2, counts)
+        self.assertEqual(backoffs, {0})
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], [None] * 3)
+        self.assertEqual(publisher.fetch_waits, {})
+
+    def test_a_direct_fetch_that_fails_backs_off_and_a_429_ls_remote_tries_no_fetch(self):
+        publisher, cold = self.cold_publisher()
+        publisher.tips = None
+        calls = []
+
+        def refuse(repo, refs, **options):
+            calls.append(list(refs))
+            raise subprocess.CalledProcessError(128, ['git', 'fetch', *refs],
+                                                stderr='error: RPC failed; HTTP 503 curl 22 The requested URL '
+                                                       'returned error: 503\n')
+        with (patch.object(writer, 'remote_tips', side_effect=self.ls_remote_failure('server')),
+              patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'fetch_refs', side_effect=refuse),
+              patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
+            with self.assertRaises(subprocess.CalledProcessError) as raised:
+                publisher.step()
+            publisher.heartbeat.stop()
+            publisher.remote_failed(raised.exception)
+        self.assertTrue(raised.exception.fetch_noted)
+        self.assertEqual(calls[0][0], writer.MAIN)
+        self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MIN)   # (backed off once, not twice)
+        self.assertGreater(publisher.fetch_not_before, time.time() + writer.FETCH_BACKOFF_MIN - 5)
+        self.assertIn('GitHub fetch server: no candidate fetch for', out.getvalue())
+        # The rows wait in their place (none returned), their deadlines running.
+        self.assertEqual(sorted(publisher.fetch_waits), sorted(self.wait(n) for n in (1, 2, 3)))
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], [None] * 3)
+        # Under that backoff, and after an HTTP 429 on the ls-remote: no fetch is tried, run() backs off as before.
+        for not_before in (publisher.fetch_not_before, 0):
+            publisher.fetch_not_before = not_before
+            backoff = publisher.fetch_backoff
+            error = self.ls_remote_failure('rate')
+            with patch.object(writer, 'fetch_refs', side_effect=AssertionError('unexpected fetch')):
+                self.assertFalse(publisher.direct_fetch(60, error))
+            with patch('sys.stdout', new_callable=__import__('io').StringIO):
+                publisher.remote_failed(error)
+            self.assertEqual(publisher.fetch_backoff, 2 * backoff)
+        # The turn's own ls-remote tries the fetch the same way.
+        publisher.tips, publisher.fetch_not_before, calls[:] = dict(self.tips), 0, []
+        with (patch.object(writer, 'remote_tips', side_effect=self.ls_remote_failure('timeout')),
+              patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'fetch_refs', side_effect=refuse),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            with self.assertRaises(subprocess.TimeoutExpired) as raised:
+                publisher.turn(60, 30, 150)
+        self.assertTrue(raised.exception.fetch_noted)
+        self.assertEqual(calls[0][0], writer.MAIN)
+
     def test_a_wait_out_of_the_limited_frontier_keeps_its_deadline_and_is_returned_from_the_store(self):
         publisher, cold = self.cold_publisher()
         fetch, calls = self.slow_refs('refs/pull/1/head')

@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { ACCEPT_SCHEMA, ACCEPT_RED_ALERT_PREFIX, acceptRedAlertDrill, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE } from "../lib/acceptshadow.ts";
+import { ACCEPT_SCHEMA, ACCEPT_RED_ALERT_PREFIX, acceptRedAlertDrill, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE, ACCEPT_ALERT_TWICE } from "../lib/acceptshadow.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
 const NOW = new Date("2026-12-19T00:00:00Z");
@@ -65,7 +65,7 @@ async function setup(rows, { stale = false, ledger = true } = {}) {
   if (ledger) db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at) VALUES (1, 1, NULL, 1, 1, NULL, 1, 1, ?, ?)").run(ISO(0), ISO(0));
   return { db, dbx: d1(db), store };
 }
-const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill', 'sub_accept_double', 'sub_accept_alert', 'pr_ledger_c9_rows', 'pr_ledger_c9_head', 'pr_ledger_c9_stage') ORDER BY name").all()
+const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill', 'sub_accept_double', 'sub_accept_alert', 'sub_path_reserve', 'pr_ledger_c9_rows', 'pr_ledger_c9_head', 'pr_ledger_c9_stage') ORDER BY name").all()
   .map(({ name }) => [name, db.prepare(`SELECT * FROM ${name}`).all()]));
 // (the lane's fields: admitted against the index's commit (admitAt), a new file (replacesBlob: null), r2 review P1-a/b)
 // (shadow stack: envOnMain naming admitAt, as tools/site_batch.sh sends it (merge-base --is-ancestor, true for env_commit
@@ -523,7 +523,7 @@ const ch = (gen, part, parts, seed, through, rows = [], base = null) => ({ gen, 
 // unchanged on a site without it, to show which new tests fail there)
 const HAS_EPOCH = PR_LEDGER_SCHEMA[0].includes("epoch");
 const che = (...a) => HAS_EPOCH ? { ...ch(...a), epoch: 0 } : ch(...a);
-const C9 = HAS_EPOCH ? { contract: 9, epoch: 0 } : { contract: 9 };
+const C9 = HAS_EPOCH ? { contract: 10, epoch: 0 } : { contract: 10 };
 const E = (n) => HAS_EPOCH ? { epoch: n } : {};
 const st = (t) => ({ ...t.db.prepare("SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at FROM pr_ledger_c9_head").get() });
 const PROBE = { probe: true };
@@ -1136,6 +1136,33 @@ test("r3 review P2: mirrorPending reads sub_accept_mirror_pending as the OUTER l
   // (59a65d2: 'SEARCH q USING COVERING INDEX sub_queue_state (state=? AND seq>?)' first, then a temp b-tree for the order)
   assert.match(plan[0], /^SEARCH a USING INDEX sub_accept_mirror_pending/, plan.join(" | "));
   assert.ok(!plan.some((x) => /TEMP B-TREE/.test(x)), plan.join(" | "));
+});
+
+test("Julian 19 Dec P1: ACCEPT_ALERT_TWICE reads only the call's seqs and the receipts of their paths (never every accepted row): plan and result", async () => {
+  const db = new DatabaseSync(":memory:");
+  await new D1SubmitStore(d1(db)).init(); for (const q of ACCEPT_SCHEMA) db.exec(q);
+  // 2000 historical accepted receipts on 1000 other paths (two each: credited twice, but not in this call), and the
+  // call's three: 901 and 902 credited on the same path, 903 alone on its path
+  const rec = db.prepare("INSERT INTO sub_receipts VALUES (?, ?, 'alice', ?, ?, ?, 'sub1', 'd', 'p', 'h')");
+  const que = db.prepare("INSERT INTO sub_queue (seq, submission, state, updated_at) VALUES (?, 'sub1', ?, ?)");
+  for (let i = 0; i < 2000; i++) { rec.run(10_000 + i, ISO(0), `proofs/old${i >> 1}.lean`, blob(i), sha(i)); que.run(10_000 + i, "accepted", ISO(0)); }
+  for (const [seq, path, state] of [[900, "proofs/dup.lean", "landed"], [901, "proofs/dup.lean", "accepted"], [902, "proofs/dup.lean", "accepted"], [903, "proofs/one.lean", "accepted"]]) {
+    rec.run(seq, ISO(0), path, blob(seq), sha(seq)); que.run(seq, state, ISO(0));
+  }
+  // the plan without statistics (a fresh D1) and with them (ANALYZE, as a long-running one may have): the same order
+  // (e6c38ca without statistics: 'SEARCH oq USING COVERING INDEX sub_queue_state (state=?)' first: every accepted row ever,
+  // each call)
+  for (const stats of [false, true]) {
+    if (stats) db.exec("ANALYZE");
+    const plan = db.prepare(`EXPLAIN QUERY PLAN ${ACCEPT_ALERT_TWICE}`).all().map((x) => x.detail);
+    assert.match(plan[0], /^SCAN s VIRTUAL TABLE/, `stats ${stats}: ${plan.join(" | ")}`);
+    assert.ok(plan.some((x) => /^SEARCH o USING (COVERING )?INDEX sub_receipts_path \(path=\?\)/.test(x)), `stats ${stats}: ${plan.join(" | ")}`);
+    // (oq may be read through sub_queue_state as a point lookup, state AND seq: bounded; never by state alone, never a scan)
+    assert.ok(!plan.some((x) => /sub_queue_state \(state=\?\)|^SCAN (q|oq|r|o)\b/.test(x)), `stats ${stats}: ${plan.join(" | ")}`);
+  }
+  db.prepare(ACCEPT_ALERT_TWICE).run(ISO(0), JSON.stringify([901, 902, 903]), "op1");
+  assert.deepEqual(db.prepare("SELECT seq, kind, path, detail FROM sub_accept_alert ORDER BY seq").all().map((x) => [x.seq, x.kind, x.path, x.detail]),
+    [[901, "credited_twice", "proofs/dup.lean", "also credited: 902"], [902, "credited_twice", "proofs/dup.lean", "also credited: 901"]]);
 });
 
 // --- the double-credit RED ALERT (Julian, 08:29Z: required before go-live) ---------------------------------------------
