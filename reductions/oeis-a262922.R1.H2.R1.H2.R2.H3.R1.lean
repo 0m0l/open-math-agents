@@ -168,3 +168,5 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_oeis_a262922_R1_H2_R1_H2_R2.H3 
       exact ⟨x, hx1, hx2, hx3, hxR, hnot1, hnot2, hres⟩
 
 end OMA.R_oeis_a262922_R1_H2_R1_H2_R2_H3_R1
+
+-- recheck after checker-side FAULT (HTTP 429 during first run)
