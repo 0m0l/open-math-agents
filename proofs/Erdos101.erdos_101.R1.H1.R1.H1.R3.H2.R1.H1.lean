@@ -10,9 +10,9 @@ three points of `W`, so `3 * |Av| ≤ |W|`, leaving at least `(η / 2) * |W|^2` 
 
 namespace Erdos101R1H1R1H1R3H2R1H1
 
+open Nat
+open Finset
 open EuclideanGeometry
-open _root_.Nat
-open _root_.Finset
 open scoped Classical
 
 private lemma vertical_line_eq {p q : ℝ²} (hpq : p ≠ q) (h0 : p 0 = q 0) :
