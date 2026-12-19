@@ -1,6 +1,10 @@
 import OMAReductions.R_wp_1_factorization_conjecture_R2_H1_R2
 import Mathlib
 /-
+Proof of step `wp-1-factorization-conjecture.R2.H1.R2.H3`: for odd `n` with `2n ≥ 2^94`, the
+step follows from Cao–Chen with error `1/k` (H1) and the dense critical-graph statement (H2).
+Vizing's theorem, vendored below, gives the colourings used in the assembly.
+
 Vizing's theorem (upper bound), vendored into the h25 clean-room project.
 
 Attribution. This file is copied from Apache-2.0 licensed code by Juan Pablo Traverso Gianini
