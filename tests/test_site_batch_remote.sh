@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 100:20 101:20"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -981,8 +981,9 @@ td=$(jq -s '[.[] | select(.method == "DELETE") | .t] | min // 0' "$MOCK_LF/calls
 
 fi
 # 52. (7) Nits. check: an accept against an older main is checked here (the env rules are for verdicts that count), not
-# deferred. A rejection of a file sent after a wave (on the landing tip) whose own path changed on main after START
-# (another lane landed it): weighed against START, so checked again, never rejected.
+# deferred. A rejection of a file sent after a wave whose own path changed on main after START (another lane landed it)
+# and that the server checked against that newer main: weighed against START, so checked again, never rejected. (Sent
+# on START since 19 Dec: it needs nothing of the wave's landing, r_base_for; the server's main is the newer one.)
 if want 52; then
 setup; echo "521 proofs/s2.lean alice p-s2" | claim
 echo s5 > "$fx/seed/statements/s5.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm newer; git -C "$fx/seed" push -q "file://$fx/origin.git" main
@@ -992,9 +993,9 @@ run || fail "7 check env: $(tail -5 "$fx/err")"
 setup; printf '9\n1\n' > "$MOCK_LF/rooms"; echo 1 > "$MOCK_LF/fullskip"; echo 1 > "$MOCK_LF/full"; echo 5 > "$MOCK_LF/retryafter"
 printf '%s\n' "522 statements/w522.lean alice w522" "523 proofs/s2.lean bob rejectme-s2" | claim
 echo "theorem s2 : True := trivial" > "$fx/seed/proofs/s2.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm other-lane
-echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"; git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
 SITE_REMOTE_ACCEPT=land SITE_REMOTE_MIN_PART=1 run || fail "7 own path: $(tail -5 "$fx/err")"
-[[ $(reported 522) == landed* && $(jq -s '.[-1].oma_commit' "$MOCK_LF/posts.log") != "\"$main0\"" ]] || fail "7 own path: $(reported 522), sent on $(jq -s -c '[.[].oma_commit]' "$MOCK_LF/posts.log")"
+[[ $(reported 522) == landed* && $(jq -s '.[-1].oma_commit' "$MOCK_LF/posts.log") == "\"$main0\"" ]] || fail "7 own path: $(reported 522), sent on $(jq -s -c '[.[].oma_commit]' "$MOCK_LF/posts.log")"
 [[ $(reported 523) == "defer its own path on the main the checking server checked it against is not the one this claim meant: checked again" ]] || fail "7 own path: $(reported 523)"
 
 # --- round 5 of the reviews (RESPONSES.md "Round 5"): one case per behavioural fix -------------------------------------
@@ -2128,6 +2129,67 @@ echo "983 statements/w983.lean alice syncbusyonce-w983" | claim
 SITE_REMOTE_SYNC_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "98 off: $(tail -5 "$fx/err")"
 [[ $(reported 983) == "defer the checking server did not run its check (server: main checkout is behind oma_commit"*"(sync busy)): tried again" && $(posts) == 1 ]] ||
   fail "98 off: $(reported 983), $(posts) POSTs"
+
+fi
+# 99. (19 Dec: "the checking server did not say which main it checked against", dozens a claim) The server checked
+# against a main newer than the claim's (its own sync, after the claim fetched main): the verdict is held, main is
+# fetched in the background (refs/batch/main-env), and the verdict is read against it once known: it lands. An
+# env_commit no fetch of main brings (a branch's commit) is still never read: after one background fetch, "did not say
+# which main", as before. SITE_REMOTE_ENV_FETCH_TRIES=0: the fetch in the foreground, as before.
+if want 99; then
+setup
+echo "s9" > "$fx/seed/statements/s9.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm s9
+git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"   # (on origin's main only once the claim's main was fetched)
+echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+echo "991 proofs/s2.lean alice p-s2" | claim
+SITE_REMOTE_ACCEPT=land run || fail "99: $(tail -5 "$fx/err")"
+[[ $(reported 991) == landed* ]] || fail "99: $(reported 991)"
+grep -q "proofs/s2.lean (receipt 991): the checking server checked it against $(cut -c1-12 "$MOCK_LF/env"), not known here yet: its verdict waits for main" "$fx/err" &&
+  grep -q "main fetched in the background (try 1 of 3" "$fx/err" || fail "99: not held for the background fetch: $(grep -i 'background\|waits for main' "$fx/err")"
+[[ $(git -C "$fx/ws" rev-parse -q --verify refs/batch/main-env) == "$(cat "$MOCK_LF/env")" ]] || fail "99: refs/batch/main-env not fetched"
+(( $(grep -c "(receipt 991): checking server: accepted" "$fx/err") == 1 )) || fail "99: the held verdict logged twice"
+# (99b) the foreground fetch (SITE_REMOTE_ENV_FETCH_TRIES=0): lands as well, no background fetch
+setup
+echo "s9" > "$fx/seed/statements/s9.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm s9
+git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"; echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+echo "992 proofs/s2.lean alice p-s2" | claim
+SITE_REMOTE_ENV_FETCH_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "99b: $(tail -5 "$fx/err")"
+[[ $(reported 992) == landed* ]] && ! grep -q "in the background" "$fx/err" || fail "99b: $(reported 992)"
+# (99c) an env_commit on a branch, not on main: one background fetch of main, then not known: tried again, as before
+setup
+git -C "$fx/seed" checkout -q -b side; echo "x" > "$fx/seed/statements/s8.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm side
+git -C "$fx/seed" push -q "file://$fx/origin.git" side; git -C "$fx/seed" rev-parse side > "$MOCK_LF/env"; git -C "$fx/seed" checkout -q main
+echo "993 proofs/s2.lean alice p-s2" | claim
+SITE_REMOTE_ACCEPT=land run || fail "99c: $(tail -5 "$fx/err")"
+[[ $(reported 993) == "defer the checking server did not say which main it checked against ($(cat "$MOCK_LF/env")): tried again" ]] || fail "99c: $(reported 993)"
+(( $(grep -c "main fetched in the background" "$fx/err") == 1 )) || fail "99c: $(grep -c "main fetched in the background" "$fx/err") background fetches"
+
+fi
+# 100. (19 Dec: "main checkout is behind oma_commit ... (sync busy)" after every wave) A file sent in a round after a wave
+# is sent on the claim's main (START) unless its prerequisite landed in that wave (then on that landing): a file that
+# needs nothing of the landing never asks the server for a sync of the new tip.
+if want 100; then
+setup; printf '9\n1\n' > "$MOCK_LF/rooms"; echo 1 > "$MOCK_LF/fullskip"; echo 1 > "$MOCK_LF/full"; echo 5 > "$MOCK_LF/retryafter"
+printf '%s\n' "1001 statements/n6.lean alice n6" "1002/s1001 proofs/n6.lean alice p-n6" "1003 proofs/s2.lean bob p-s2" | claim
+SITE_REMOTE_ACCEPT=land SITE_REMOTE_MIN_PART=1 BATCH_WAVE_SECONDS=1 run || fail "100: $(tail -5 "$fx/err")"
+[[ $(reported 1001) == landed* && $(reported 1002) == landed* && $(reported 1003) == landed* ]] || fail "100: $(reported 1001) / $(reported 1002) / $(reported 1003)"
+l1=$(reported 1001 | cut -d' ' -f2)
+c2=$(jq -r 'select(.files[].id == "s1002") | .oma_commit' "$MOCK_LF/posts.log" | tail -1); c3=$(jq -r 'select(.files[].id == "s1003") | .oma_commit' "$MOCK_LF/posts.log" | tail -1)
+[[ $c2 == "$l1" && $c3 == "$main0" ]] || fail "100: the proof on $c2 (its statement landed in $l1), the other on $c3 (main0 $main0)"
+jq -e 'select(.files[].id == "s1003" and .oma_commit == "'"$main0"'")' "$MOCK_LF/posts.log" > /dev/null || fail "100: s1003 not sent on START"
+[[ -n $l1 && $l1 != "$main0" ]] || fail "100: no wave landed the statement first"
+
+fi
+# 101. A file held for a sync is sent again at once when another verdict was read against a main of the server's that
+# holds its commit (the sync is done), not after the whole pause (SITE_REMOTE_SYNC_SECONDS=600 here)
+if want 101; then
+setup
+printf '%s\n' "1011 statements/w1011.lean alice syncbusyonce-w1011" "1012 statements/w1012.lean bob w1012" | claim
+t0=$SECONDS
+SITE_REMOTE_SYNC_SECONDS=600 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=1 run || fail "101: $(tail -5 "$fx/err")"
+[[ $(reported 1011) == landed* && $(reported 1012) == landed* && -z $(flags 1011) ]] || fail "101: $(reported 1011) [$(flags 1011)] / $(reported 1012)"
+(( SECONDS - t0 < 300 )) || fail "101: the held file waited the whole pause ($(( SECONDS - t0 )) s)"
+[[ $(jq -sc '[.[] | select(.files[].id == "s1011") | .oma_commit]' "$MOCK_LF/posts.log") == "[\"$main0\",\"$main0\"]" ]] || fail "101: not sent again on the same commit"
 
 fi
 case_done
