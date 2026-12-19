@@ -31,6 +31,15 @@
 #   kept list is on it before any receipt it must go before is checked (open_listed: a receipt received after the list's
 #   time waits for the next); a batch closed since stays on it until the next list taken, which only holds more (as a
 #   shared list taken stale). The search failing, the list is taken as before;
+#   (19 Dec: GitHub's git slow, the shared list's tags unreadable for minutes at a time, every claim of the lanes handed
+#   its ~120 files back, "the open batches could not be read (filing order)") when no shared list can be had either, the
+#   kept list is still brought up to date the same way while it is under SITE_LANE_LIST_KEEP_MAX_MINUTES (360; 0: never)
+#   old. As safe as within the hour: the search reads every batch opened, reopened, retitled or retargeted since the
+#   list's own time (less 120 s), and a batch closed since only holds more; the hour bounds how many batches that search
+#   reads, not what the list is worth. And when there is still no list, no claim is made
+#   (SITE_LANE_CLAIM_WITHOUT_LIST=1: as before, the claim lists by itself): a claim with no list hands back every file it
+#   took, unchecked and deferred for a quarter of an hour, after waiting minutes for the same list itself; the lane looks
+#   again in SITE_LANE_ERROR_SECONDS (a site gate worker: its backoff) and the receipts stay in the queue, untouched;
 # - the loop's deadline rule (SITE_DEADLINE: the lane's end plus SITE_DEADLINE_AFTER_LOOP, 4200 s);
 # - the loop's landing gap (BATCH_PUSH_GAP, 150 s after the last batch or site landing on main, any job's).
 # A claim where nothing reached a check (exit 6) is followed at once by the next (SITE_LANE_EMPTY_CLAIMS, 20, in a row,
@@ -78,6 +87,7 @@ after=$(num "${SITE_DEADLINE_AFTER_LOOP:-}" 4200)
 end=$(( $(date +%s) + $(num "${SITE_LANE_SECONDS:-}" $(( minutes * 60 ))) ))
 empty_max=$(num "${SITE_LANE_EMPTY_CLAIMS:-}" 20)
 keep_min=$(num "${SITE_LANE_LIST_KEEP_MINUTES:-}" 60); list_lag=$(num "${SITE_LANE_LIST_LAG_SECONDS:-}" 300)
+keep_max=$(num "${SITE_LANE_LIST_KEEP_MAX_MINUTES:-}" 360); (( keep_max == 0 || keep_max >= keep_min )) || keep_max=$keep_min
 export BATCH_PUSH_GAP="${BATCH_PUSH_GAP:-150}" BATCH_PUSH_STAMP="$BC.last-push"
 log() { echo "$(date -u +%H:%M:%S) site lane: $*" >&2; }
 mkdir -p "$BC" || exit 1
@@ -85,11 +95,12 @@ low_since=0; list_at=0; list_checked=0; claims=0; landed=0; empty=0; why=time
 kept_at=0; kept_base=0   # (the kept list, $BC.queue.kept: up to date as of kept_at; taken whole at kept_base)
 # list_kept: the kept list brought up to date into $BC.queue (and .paths, .updated: the batches updated since the list
 # taken, for tools/batch_lib.sh _open_heads_take), OPEN_LIST_AT its new time; 1 (nothing changed) when there is none
-# young enough, or the batches updated since could not be read
+# young enough, or the batches updated since could not be read. $1: how young, in minutes (default keep_min; keep_max
+# when no shared list could be had)
 list_kept() {
-  local r f=$BC.queue.inc x
+  local r f=$BC.queue.inc x m=${1:-$keep_min}
   r=$(date +%s)
-  (( kept_at > 0 && keep_min > 0 && r - kept_base < keep_min * 60 )) || return 1
+  (( kept_at > 0 && m > 0 && r - kept_base < m * 60 )) || return 1
   for x in "" .paths; do cp -f "$BC.queue.kept$x" "$f$x" || return 1; done
   _sob_reconcile "$f" "$kept_base" || { log "the open batches updated since the kept list could not be read: the list taken again"; return 1; }
   # (the batches updated since the list taken: those of every reconcile since, not only this one's)
@@ -171,7 +182,17 @@ while (( $(date +%s) < end )); do
     elif shared_open_batches "$BC.queue"; then export SITE_OPEN_QUEUE="$BC.queue" SITE_OPEN_QUEUE_AT=$OPEN_LIST_AT; list_at=$OPEN_LIST_AT
       log "the open batches: $(wc -l < "$BC.queue") listed"
       list_keep || { kept_at=0; log "the open batches: the list could not be kept for the next claims"; }
-    else log "the open batches could not all be listed: the claim lists them itself"; fi
+    elif kb=$kept_base && list_kept "$keep_max"; then
+      export SITE_OPEN_QUEUE="$BC.queue" SITE_OPEN_QUEUE_AT=$OPEN_LIST_AT; list_at=$OPEN_LIST_AT
+      log "the open batches: no shared list could be had: $(wc -l < "$BC.queue"), the list kept from $(date -u -d "@$kb" +%H:%M:%S) ($(( ($(date +%s) - kb) / 60 )) min old) brought up to date (as of $(date -u -d "@$OPEN_LIST_AT" +%H:%M:%S))"
+    elif [[ ${SITE_LANE_CLAIM_WITHOUT_LIST:-0} == 1 ]]; then log "the open batches could not all be listed: the claim lists them itself"
+    else log "the open batches could not all be listed: no claim until they are (a claim would hand its files back)"; fi
+  fi
+  # no list: no claim (above), looked for again in SITE_LANE_ERROR_SECONDS (a gate worker: its backoff), at most once a
+  # minute (list_checked)
+  if [[ -z ${SITE_OPEN_QUEUE:-} && ${SITE_LANE_CLAIM_WITHOUT_LIST:-0} != 1 ]]; then
+    if (( gate )); then backoff "no list of the open batches"; else sleep $(( err_wait > 0 ? err_wait : 1 )); fi
+    continue
   fi
   claims=$(( claims + 1 ))
   rm -rf "$BC.site"; BC="$BC.site" SITE_DEADLINE=$(( end + after )) bash "$ROOT/tools/site_batch.sh" 2> "$BC.site.log"; src=$?
