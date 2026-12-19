@@ -21,7 +21,7 @@ lemma F0_det (g : LorentzPlane) : (F0 g).det ≠ 0 := by
   obtain ⟨t, a, b⟩ := g
   cases a <;> cases b <;> simp [F0, Zm, Xm, Matrix.det_fin_two]
 
-theorem main' :
+theorem main_proof :
     ∃ F : LorentzPlane → Mat,
       Continuous F ∧
       (∀ g, (F g).det ≠ 0) ∧
@@ -103,4 +103,4 @@ theorem main' :
 
 end OMA.S_mo_282082
 
-theorem OMA.solution : type_of% @OMA.S_mo_282082.main := OMA.S_mo_282082.main'
+theorem OMA.solution : type_of% @OMA.S_mo_282082.main := OMA.S_mo_282082.main_proof
