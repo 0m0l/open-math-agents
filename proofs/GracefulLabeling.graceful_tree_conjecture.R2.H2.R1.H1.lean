@@ -46,8 +46,8 @@ private lemma sum_count_dvd {E : Type*} (s : Finset E) (w : E → ℕ) {m : ℕ}
 private lemma exists_adj_of_count_pos {V : Type} [Fintype V] [DecidableEq V]
     (T : SimpleGraph V) [DecidableRel T.Adj] (f : V → ℕ) {d : ℕ}
     (hpos : 0 < (T.edgeFinset.val.map
-      (Sym2.lift ⟨fun u v => dist (f u) (f v), fun u v => dist_comm (f u) (f v)⟩)).count d) :
-    ∃ x y, T.Adj x y ∧ dist (f x) (f y) = d := by
+      (Sym2.lift ⟨fun u v => Nat.dist (f u) (f v), fun u v => dist_comm (f u) (f v)⟩)).count d) :
+    ∃ x y, T.Adj x y ∧ Nat.dist (f x) (f y) = d := by
   obtain ⟨e, he, hde⟩ := Multiset.mem_map.mp (Multiset.count_pos.mp hpos)
   induction e using Sym2.ind with
   | _ u v =>
@@ -59,7 +59,7 @@ private lemma threshold_le_five :
   dsimp only
   intro f hinj hbd hcnt
   let width : Sym2 V → ℕ :=
-    Sym2.lift ⟨fun u v => dist (f u) (f v), fun u v => dist_comm (f u) (f v)⟩
+    Sym2.lift ⟨fun u v => Nat.dist (f u) (f v), fun u v => dist_comm (f u) (f v)⟩
   let M : Multiset ℕ := T.edgeFinset.val.map width
   have hmem_edge : ∀ e ∈ T.edgeFinset, width e ∈ Icc 1 T.edgeFinset.card := by
     intro e he
@@ -70,7 +70,7 @@ private lemma threshold_le_five :
       have hu : f u ≤ T.edgeFinset.card := hbd u
       have hv : f v ≤ T.edgeFinset.card := hbd v
       rw [mem_Icc]
-      change 1 ≤ dist (f u) (f v) ∧ dist (f u) (f v) ≤ T.edgeFinset.card
+      change 1 ≤ Nat.dist (f u) (f v) ∧ Nat.dist (f u) (f v) ≤ T.edgeFinset.card
       dsimp only [dist]
       omega
   have hM_mem : ∀ d ∈ M, d ∈ Icc 1 T.edgeFinset.card := by
