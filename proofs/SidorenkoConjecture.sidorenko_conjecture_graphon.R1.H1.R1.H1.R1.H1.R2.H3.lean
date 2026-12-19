@@ -968,39 +968,9 @@ noncomputable def preimageFiberEquiv (f : U →ₗ[K] W) (P : W → Prop) :
   push_cast
   exact mul_div_mul_right _ _ hk
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-noncomputable def weightedCombination (t : ι → K) : (ι → W) →ₗ[K] W :=
-  ∑ i, t i • LinearMap.proj i
-omit [Finite W] in
- theorem weightedCombination_surjective (t : ι → K) (ht : t ≠ 0) :
-    Function.Surjective (weightedCombination (W := W) t) := by
-  classical
-  obtain ⟨i,hi⟩ : ∃ i, t i ≠ 0 := by simpa [funext_iff] using ht
-  intro w
-  refine ⟨Pi.single i ((t i)⁻¹ • w), ?_⟩
-  simp [weightedCombination, Pi.single_apply, hi]
 end UniformMaps
 section FiniteUnion
 variable {T Ω : Type*} [Fintype T] [Finite Ω] [Nonempty Ω]
-omit [Nonempty Ω] in
- theorem finite_union_card_bound (A : T → Ω → Prop) :
-    Nat.card {x : Ω // ∃ t, A t x} ≤ ∑ t, Nat.card {x : Ω // A t x} := by
-  let f : (Σ t : T, {x : Ω // A t x}) → {x : Ω // ∃ t, A t x} :=
-    fun x => ⟨x.2.val,⟨x.1,x.2.property⟩⟩
-  have hf : Function.Surjective f := by
-    rintro ⟨x,t,ht⟩
-    exact ⟨⟨t,⟨x,ht⟩⟩,rfl⟩
-  exact (Nat.card_le_card_of_surjective f hf).trans_eq Nat.card_sigma
- theorem finite_union_probability_bound (A : T → Ω → Prop) (C : ℝ)
-    (hA : ∀ t, (Nat.card {x : Ω // A t x} : ℝ) / Nat.card Ω ≤ C) :
-    (Nat.card {x : Ω // ∃ t, A t x} : ℝ) / Nat.card Ω ≤ (Fintype.card T : ℝ)*C := by
-  have hc : (0:ℝ) < Nat.card Ω := by exact_mod_cast Nat.card_pos (α := Ω)
-  calc
-    _ ≤ (∑ t, (Nat.card {x : Ω // A t x} : ℝ)) / Nat.card Ω := by
-      apply div_le_div_of_nonneg_right _ hc.le
-      exact_mod_cast finite_union_card_bound A
-    _ = ∑ t, (Nat.card {x : Ω // A t x} : ℝ) / Nat.card Ω := Finset.sum_div ..
-    _ ≤ ∑ _t : T, C := Finset.sum_le_sum (fun t _ => hA t)
-    _ = _ := by simp
 end FiniteUnion
 section GoodMinors
 variable {K V : Type*} [Field K] [Fintype K] [AddCommGroup V] [Module K V] [Finite V]
@@ -1016,68 +986,6 @@ noncomputable instance : Module K (SymForm K V) := by
   change Module K (symmetricFormSubmodule (K := K) (V := V))
   exact Submodule.module (symmetricFormSubmodule (K := K) (V := V))
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
- theorem symmetric_combination_nullity_bound (t : ι → K) (ht : t ≠ 0)
-    (u : ℕ) (hu : u ≤ finrank K V) :
-    (Nat.card {Q : ι → SymForm K V //
-      u ≤ finrank K (weightedCombination t Q).val.ker} : ℝ) /
-      Nat.card (ι → SymForm K V) ≤ 2^u / (Fintype.card K : ℝ)^((u+1).choose 2) := by
-  rw [surjective_linear_probability (weightedCombination t)
-    (weightedCombination_surjective t ht) (fun B : SymForm K V => u ≤ finrank K B.val.ker)]
-  exact symmetric_nullity_probability_bound u hu
- theorem symmetric_bad_span_bound (u : ℕ) (hu : u ≤ finrank K V) :
-    (Nat.card {Q : ι → SymForm K V // ∃ t : ι → K, t ≠ 0 ∧
-      u ≤ finrank K (weightedCombination t Q).val.ker} : ℝ) /
-      Nat.card (ι → SymForm K V) ≤
-      (Fintype.card K : ℝ)^(Fintype.card ι) *
-        (2^u / (Fintype.card K : ℝ)^((u+1).choose 2)) := by
-  classical
-  let T := {t : ι → K // t ≠ 0}
-  have heq : {Q : ι → SymForm K V // ∃ t : ι → K, t ≠ 0 ∧
-      u ≤ finrank K (weightedCombination t Q).val.ker} ≃
-      {Q : ι → SymForm K V // ∃ t : T,
-      u ≤ finrank K (weightedCombination t.val Q).val.ker} :=
-    Equiv.subtypeEquiv (Equiv.refl _) (fun Q => by
-      constructor
-      · rintro ⟨t,ht,h⟩
-        exact ⟨⟨t,ht⟩,h⟩
-      · rintro ⟨t,h⟩
-        exact ⟨t.val,t.property,h⟩)
-  rw [Nat.card_congr heq]
-  refine (finite_union_probability_bound
-    (fun t : T => fun Q : ι → SymForm K V =>
-      u ≤ finrank K (weightedCombination t.val Q).val.ker)
-    _ (fun t => symmetric_combination_nullity_bound t.val t.property u hu)).trans ?_
-  apply mul_le_mul_of_nonneg_right _ (by positivity)
-  have hcard : Fintype.card T ≤ Fintype.card (ι → K) := Fintype.card_subtype_le _
-  rw [Fintype.card_fun] at hcard
-  exact_mod_cast hcard
- theorem symmetric_low_rank_span_bound (s : ℕ) (hs : s ≤ finrank K V) :
-    (Nat.card {Q : ι → SymForm K V // ∃ t : ι → K, t ≠ 0 ∧
-      finrank K (weightedCombination t Q).val.range ≤ s} : ℝ) /
-      Nat.card (ι → SymForm K V) ≤
-      (Fintype.card K : ℝ)^(Fintype.card ι) *
-        (2^(finrank K V-s) / (Fintype.card K : ℝ)^((finrank K V-s+1).choose 2)) := by
-  have heq : {Q : ι → SymForm K V // ∃ t : ι → K, t ≠ 0 ∧
-      finrank K (weightedCombination t Q).val.range ≤ s} ≃
-      {Q : ι → SymForm K V // ∃ t : ι → K, t ≠ 0 ∧
-      finrank K V-s ≤ finrank K (weightedCombination t Q).val.ker} :=
-    Equiv.subtypeEquiv (Equiv.refl _) (fun Q => by
-      apply exists_congr
-      intro t
-      change (t ≠ 0 ∧ finrank K (weightedCombination t Q).val.range ≤ s) ↔
-        (t ≠ 0 ∧ finrank K V-s ≤ finrank K (weightedCombination t Q).val.ker)
-      have h : finrank K (weightedCombination t Q).val.range +
-          finrank K (weightedCombination t Q).val.ker = finrank K V :=
-        (weightedCombination t Q).val.finrank_range_add_finrank_ker
-      apply and_congr_right
-      intro ht
-      constructor
-      · intro hr
-        omega
-      · intro hk
-        omega)
-  rw [Nat.card_congr heq]
-  exact symmetric_bad_span_bound (finrank K V-s) (Nat.sub_le _ _)
 end GoodMinors
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -1113,12 +1021,6 @@ variable {K E V : Type*} [Field K] [AddCommGroup E] [Module K E]
     change Q (g (f x)) (g (f y)) = B x y
     rw [hg,hg]
     rfl
- theorem symmetric_form_extend (U : Submodule K V) (B : LinearMap.BilinForm K U)
-    (hB : B.IsSymm) :
-    ∃ C : LinearMap.BilinForm K V, C.IsSymm ∧ C.compl₁₂ U.subtype U.subtype = B := by
-  apply symmetric_form_descend U.subtype B hB
-  rw [Submodule.ker_subtype]
-  exact bot_le
 def glueCross (U W : Submodule K V) (B : LinearMap.BilinForm K U)
     (C : LinearMap.BilinForm K W)
     (p : U →ₗ[K] ↥(U ⊓ W)) (q : W →ₗ[K] ↥(U ⊓ W)) :
@@ -1497,35 +1399,6 @@ theorem originalCyclicDifference_range :
     rw [← originalDifference_comp_restriction, LinearMap.range_comp,
       LinearMap.range_eq_top.mpr (ambientRestrictions_surjective A₀ A₁ A₂), Submodule.map_top]
   exact h.symm.trans (cyclicDifference_range A₀ A₁ A₂)
-theorem planted_nullity_probability_bound [Fintype K] [Finite V]
-    (t₀ t₁ t₂ : ℕ) (h₀ : t₀ ≤ finrank K ↥(A₁ ⊓ A₂))
-    (h₁ : t₁ ≤ finrank K ↥(A₂ ⊓ A₀)) (h₂ : t₂ ≤ finrank K ↥(A₀ ⊓ A₁)) :
-    (Nat.card {F : OriginalForms A₀ A₁ A₂ //
-      t₀ ≤ finrank K (originalCyclicDifference A₀ A₁ A₂ F).1.val.ker ∧
-      t₁ ≤ finrank K (originalCyclicDifference A₀ A₁ A₂ F).2.1.val.ker ∧
-      t₂ ≤ finrank K (originalCyclicDifference A₀ A₁ A₂ F).2.2.val.ker} : ℝ) /
-      Nat.card (OriginalForms A₀ A₁ A₂) ≤
-    (Fintype.card K : ℝ)^((finrank K (CommonSpace A₀ A₁ A₂)+1).choose 2) *
-      ((2^t₀ / (Fintype.card K : ℝ)^((t₀+1).choose 2)) *
-       (2^t₁ / (Fintype.card K : ℝ)^((t₁+1).choose 2)) *
-       (2^t₂ / (Fintype.card K : ℝ)^((t₂+1).choose 2))) := by
-  have hc := linear_constraint_probability_bound
-    (originalCyclicDifference A₀ A₁ A₂) (differenceConstraint A₀ A₁ A₂)
-    (differenceConstraint_surjective A₀ A₁ A₂) (originalCyclicDifference_range A₀ A₁ A₂)
-    (fun D => t₀ ≤ finrank K D.1.val.ker ∧ t₁ ≤ finrank K D.2.1.val.ker ∧
-      t₂ ≤ finrank K D.2.2.val.ker)
-  have hp := triple_predicate_probability
-    (fun B : SymForm K ↥(A₁ ⊓ A₂) => t₀ ≤ finrank K B.val.ker)
-    (fun B : SymForm K ↥(A₂ ⊓ A₀) => t₁ ≤ finrank K B.val.ker)
-    (fun B : SymForm K ↥(A₀ ⊓ A₁) => t₂ ≤ finrank K B.val.ker)
-  rw [mul_div_assoc, hp, symForm_card, Nat.cast_pow] at hc
-  refine hc.trans ?_
-  have hb₀ := symmetric_nullity_probability_bound (K := K) (V := ↥(A₁ ⊓ A₂)) t₀ h₀
-  have hb₁ := symmetric_nullity_probability_bound (K := K) (V := ↥(A₂ ⊓ A₀)) t₁ h₁
-  have hb₂ := symmetric_nullity_probability_bound (K := K) (V := ↥(A₀ ⊓ A₁)) t₂ h₂
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  exact mul_le_mul (mul_le_mul hb₀ hb₁ (by positivity) (by positivity)) hb₂
-    (by positivity) (by positivity)
 end OriginalDifferences
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -1902,13 +1775,6 @@ noncomputable def dualDimSubspaceEquiv (r : ℕ) (hr : r ≤ finrank K V) :
 noncomputable def dualGraph (R : Submodule K (Module.Dual K V))
     (B : SymForm K R.dualCoannihilator) : Lagrangian (K := K) (V := V) :=
   graphLagrangian R.dualCoannihilator B
- theorem dualGraph_vertical_dim (R : Submodule K (Module.Dual K V))
-    (B : SymForm K R.dualCoannihilator) :
-    finrank K ↥((dualGraph R B).val ⊓ verticalSpace (K := K) (V := V)) = finrank K R := by
-  change finrank K ↥(formGraph R.dualCoannihilator B.val ⊓ verticalSpace (K := K) (V := V)) = _
-  rw [graph_vertical_intersection_finrank]
-  have h := coannihilator_finrank R
-  omega
  theorem dualGraph_vertical_subspace (R : Submodule K (Module.Dual K V))
     (B : SymForm K R.dualCoannihilator) (f : Module.Dual K V) :
     ((0,f) : V × Module.Dual K V) ∈ (dualGraph R B).val ↔ f ∈ R := by
@@ -2177,9 +2043,6 @@ noncomputable def dualPairStratumEquiv (r : ℕ) (hr : r ≤ finrank K V) :
       CenterStratum (K := K) (V := V) r :=
   (Equiv.sigmaCongrLeft (β := fun U : DimSubspace K V (finrank K V-r) => SymForm K U.val)
     (dualDimSubspaceEquiv (K := K) (V := V) r hr).symm).trans (pairStratumEquiv r hr)
- theorem dualPairStratumEquiv_apply (r : ℕ) (hr : r ≤ finrank K V)
-    (R : DimSubspace K (Module.Dual K V) r) (F : SymForm K R.val.dualCoannihilator) :
-    (dualPairStratumEquiv r hr ⟨R,F⟩).val = dualGraph R.val F := rfl
 abbrev DualBaseTriple (r : ℕ) := DimSubspace K (Module.Dual K V) r ×
   DimSubspace K (Module.Dual K V) r × DimSubspace K (Module.Dual K V) r
 abbrev DualBaseForms {r : ℕ} (R : DualBaseTriple (K := K) (V := V) r) :=
@@ -2199,10 +2062,6 @@ noncomputable def dualTripleStratumEquiv (r : ℕ) (hr : r ≤ finrank K V) :
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   e.trans ((dualPairStratumEquiv r hr).prodCongr ((dualPairStratumEquiv r hr).prodCongr (dualPairStratumEquiv r hr)))
- theorem dualTripleStratumEquiv_graph (r : ℕ) (hr : r ≤ finrank K V)
-    (RF : Σ R : DualBaseTriple (K := K) (V := V) r, DualBaseForms R) :
-    ((dualTripleStratumEquiv r hr RF).1.val,(dualTripleStratumEquiv r hr RF).2.1.val,
-      (dualTripleStratumEquiv r hr RF).2.2.val) = dualBaseTripleGraph RF.1 RF.2 := rfl
  theorem dualGraph_pair_finrank_ge (R S : Submodule K (Module.Dual K V))
     (F : SymForm K R.dualCoannihilator) (G : SymForm K S.dualCoannihilator) :
     finrank K ↥(R ⊓ S) ≤ finrank K ↥((dualGraph R F).val ⊓ (dualGraph S G).val) := by
@@ -2519,10 +2378,6 @@ theorem le_liftReduction (hS : S ≤ ω.orthogonal S)
     (Submodule.Quotient.mk_eq_zero (reductionKernel ω S)).mpr hx
   rw [hz]
   exact T.zero_mem
-theorem liftReduction_le (T : Submodule K (ReducedSpace ω S)) :
-    liftReduction ω S T ≤ ω.orthogonal S := by
-  rintro x ⟨y,hy,rfl⟩
-  exact y.property
 theorem orthogonal_liftReduction (ha : ω.IsAlt) (hS : S ≤ ω.orthogonal S)
     (T : Submodule K (ReducedSpace ω S)) :
     ω.orthogonal (liftReduction ω S T) =
@@ -3797,68 +3652,6 @@ namespace SidorenkoCounterexample
 section ReductionIsometry
 variable {K E F : Type*} [Field K] [AddCommGroup E] [Module K E]
   [AddCommGroup F] [Module K F]
-theorem exists_reduction_isometry_between
-    (ω : LinearMap.BilinForm K E) (η : LinearMap.BilinForm K F)
-    (ha : ω.IsAlt) (hb : η.IsAlt) (e : E ≃ₗ[K] F)
-    (he : ∀ x y, η (e x) (e y) = ω x y)
-    (S : Submodule K E) (T : Submodule K F) (hST : S.map e.toLinearMap = T) :
-    ∃ f : ReducedSpace ω S ≃ₗ[K] ReducedSpace η T,
-      (∀ x y, symplecticReductionForm η T hb (f x) (f y) =
-        symplecticReductionForm ω S ha x y) ∧
-      ∀ L : Submodule K E,
-        (reduceSubspace ω S L).map f.toLinearMap = reduceSubspace η T (L.map e.toLinearMap) := by
-  have hP : (ω.orthogonal S).map e.toLinearMap = η.orthogonal T := by
-    ext y
-    constructor
-    · rintro ⟨x,hx,rfl⟩ t ht
-      rw [←hST] at ht
-      obtain ⟨s,hs,rfl⟩ := ht
-      change η (e s) (e x) = 0
-      rw [he]
-      exact hx s hs
-    · intro hy
-      refine ⟨e.symm y,?_,e.apply_symm_apply y⟩
-      intro s hs
-      rw [←he,e.apply_symm_apply]
-      exact hy (e s) (hST.le ⟨s,hs,rfl⟩)
-  let p : ω.orthogonal S ≃ₗ[K] η.orthogonal T := e.ofSubmodules _ _ hP
-  have hp (x : ω.orthogonal S) : (p x).val = e x.val := rfl
-  have hker : (reductionKernel ω S).map p.toLinearMap = reductionKernel η T := by
-    ext y
-    constructor
-    · rintro ⟨x,hx,rfl⟩
-      exact hST.le ⟨x.val,hx,rfl⟩
-    · intro hy
-      obtain ⟨x,rfl⟩ := p.surjective y
-      have hex : e x.val ∈ T := hy
-      rw [←hST] at hex
-      obtain ⟨s,hs,hse⟩ := hex
-      have hsx : s = x.val := e.injective hse
-      refine ⟨x,?_,rfl⟩
-      change x.val ∈ S
-      exact hsx ▸ hs
-  let f := Submodule.Quotient.equiv (reductionKernel ω S) (reductionKernel η T) p hker
-  have hf (x : ω.orthogonal S) : f ((reductionKernel ω S).mkQ x) =
-      (reductionKernel η T).mkQ (p x) := rfl
-  refine ⟨f,?_,?_⟩
-  · intro x y
-    induction x using Submodule.Quotient.induction_on with
-    | H x =>
-      induction y using Submodule.Quotient.induction_on with
-      | H y => exact he x.val y.val
-  · intro L
-    ext z
-    constructor
-    · rintro ⟨y,⟨x,hx,rfl⟩,rfl⟩
-      refine ⟨p x,?_,rfl⟩
-      exact ⟨x.val,hx,rfl⟩
-    · rintro ⟨y,hy,rfl⟩
-      obtain ⟨x,rfl⟩ := p.surjective y
-      obtain ⟨l,hl,hlx⟩ := hy
-      have hlx' : l = x.val := e.injective hlx
-      refine ⟨(reductionKernel ω S).mkQ x,⟨x,?_,rfl⟩,rfl⟩
-      change x.val ∈ L
-      exact hlx' ▸ hl
 end ReductionIsometry
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -4904,22 +4697,6 @@ namespace SidorenkoCounterexample
 open Module
 section TransverseForms
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-theorem fullGraph_selforthogonal (B : LinearMap.BilinForm K V) (hs : B.IsSymm) :
-    canonicalSymplectic.orthogonal B.graph = B.graph := by
-  ext x
-  constructor
-  · intro hx
-    apply (B.mem_graph_iff x).mpr
-    ext y
-    have hh := hx (y,B y) (by rfl)
-    change x.2 y - B y x.1 = 0 at hh
-    exact (sub_eq_zero.mp hh).trans (hs.eq y x.1)
-  · intro hx y hy
-    have hx' := (B.mem_graph_iff x).mp hx
-    have hy' := (B.mem_graph_iff y).mp hy
-    change x.2 y.1 - y.2 x.1 = 0
-    rw [hx',hy',hs.eq]
-    exact sub_self _
 theorem fullGraph_injective : Function.Injective
     (fun B : LinearMap.BilinForm K V => B.graph) := by
   intro B C h
@@ -5038,10 +4815,6 @@ variable (ω : LinearMap.BilinForm K E) (L M N : Submodule K E)
 abbrev FixedPairOrbit := {N' : Submodule K E //
   ∃ e : E ≃ₗ[K] E, (∀ x y, ω (e x) (e y) = ω x y) ∧
     L.map e.toLinearMap = L ∧ M.map e.toLinearMap = M ∧ N.map e.toLinearMap = N'}
-theorem fixedPairOrbit_selforthogonal (hN : ω.orthogonal N = N)
-    (N' : FixedPairOrbit ω L M N) : ω.orthogonal N'.val = N'.val := by
-  obtain ⟨e,he,_,_,hne⟩ := N'.property
-  rw [←hne,orthogonal_map_of_isometry ω e he,hN]
 variable [FiniteDimensional K E]
 theorem fixedPairOrbit_form_injection (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (hL : ω.orthogonal L = L) (hM : ω.orthogonal M = M) (hN : ω.orthogonal N = N)
@@ -5698,13 +5471,6 @@ open Module
 open scoped BigOperators
 section Decompositions
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E]
-abbrev PairLinearOrbit (U V : Submodule K E) :=
-  {p : Submodule K E × Submodule K E // ∃ e : E ≃ₗ[K] E,
-    U.map e.toLinearMap = p.1 ∧ V.map e.toLinearMap = p.2}
-abbrev PairLinearStabilizer (U V : Submodule K E) :=
-  {e : E ≃ₗ[K] E // U.map e.toLinearMap = U ∧ V.map e.toLinearMap = V}
-def pairLinearOrbitMap (U V : Submodule K E) (e : E ≃ₗ[K] E) : PairLinearOrbit U V :=
-  ⟨(U.map e.toLinearMap,V.map e.toLinearMap),e,rfl,rfl⟩
  theorem submodule_map_trans (U : Submodule K E) (e f : E ≃ₗ[K] E) :
     U.map (e.trans f).toLinearMap = (U.map e.toLinearMap).map f.toLinearMap := by
   exact Submodule.map_comp _ _ _
@@ -5712,110 +5478,7 @@ def pairLinearOrbitMap (U V : Submodule K E) (e : E ≃ₗ[K] E) : PairLinearOrb
     (U.map e.toLinearMap).map e.symm.toLinearMap = U := by
   rw [←Submodule.map_comp]
   simp
-noncomputable def pairLinearOrbitFiberEquiv (U V : Submodule K E) (p : PairLinearOrbit U V) :
-    {e : E ≃ₗ[K] E // pairLinearOrbitMap U V e = p} ≃ PairLinearStabilizer U V := by
-  classical
-  let e₀ := p.property.choose
-  have hU := p.property.choose_spec.1
-  have hV := p.property.choose_spec.2
-  have hm (e : {e : E ≃ₗ[K] E // pairLinearOrbitMap U V e = p}) :
-      U.map e.val.toLinearMap = p.val.1 ∧ V.map e.val.toLinearMap = p.val.2 := by
-    exact ⟨congrArg (fun a : PairLinearOrbit U V => a.val.1) e.property,
-      congrArg (fun a : PairLinearOrbit U V => a.val.2) e.property⟩
-  refine
-    { toFun := fun e => ⟨e.val.trans e₀.symm,?_,?_⟩
-      invFun := fun e => ⟨e.val.trans e₀,?_⟩
-      left_inv := ?_
-      right_inv := ?_ }
-  · rw [submodule_map_trans,(hm _).1,←hU,submodule_map_symm_cancel]
-  · rw [submodule_map_trans,(hm _).2,←hV,submodule_map_symm_cancel]
-  · apply Subtype.ext
-    apply Prod.ext
-    · change U.map (‹PairLinearStabilizer U V›.val.trans e₀).toLinearMap = p.val.1
-      rw [submodule_map_trans]
-      exact (congrArg (Submodule.map e₀.toLinearMap) ‹PairLinearStabilizer U V›.property.1).trans hU
-    · change V.map (‹PairLinearStabilizer U V›.val.trans e₀).toLinearMap = p.val.2
-      rw [submodule_map_trans]
-      exact (congrArg (Submodule.map e₀.toLinearMap) ‹PairLinearStabilizer U V›.property.2).trans hV
-  · intro e
-    apply Subtype.ext
-    ext x
-    simp
-  · intro e
-    apply Subtype.ext
-    ext x
-    simp
-noncomputable def pairLinearStabilizerRestriction (U V : Submodule K E) :
-    PairLinearStabilizer U V → (U ≃ₗ[K] U) × (V ≃ₗ[K] V) := fun e =>
-  (e.val.ofSubmodules U U e.property.1,e.val.ofSubmodules V V e.property.2)
- theorem pairLinearStabilizerRestriction_bijective (U V : Submodule K E) (hUV : IsCompl U V) :
-    Function.Bijective (pairLinearStabilizerRestriction U V) := by
-  constructor
-  · intro e f hh
-    apply Subtype.ext
-    ext x
-    have hx : x ∈ U ⊔ V := by rw [hUV.sup_eq_top]; trivial
-    obtain ⟨u,hu,v,hv,rfl⟩ := Submodule.mem_sup.mp hx
-    have hU := congrArg (fun p : (U ≃ₗ[K] U) × (V ≃ₗ[K] V) => (p.1 ⟨u,hu⟩).val) hh
-    have hV := congrArg (fun p : (U ≃ₗ[K] U) × (V ≃ₗ[K] V) => (p.2 ⟨v,hv⟩).val) hh
-    change e.val u = f.val u at hU
-    change e.val v = f.val v at hV
-    simp only [map_add,hU,hV]
-  · intro g
-    let c := Submodule.prodEquivOfIsCompl U V hUV
-    let e : E ≃ₗ[K] E := c.symm.trans ((g.1.prodCongr g.2).trans c)
-    have heU (u : U) : e u.val = (g.1 u).val := by
-      have hc : c (u,0) = u.val := by simp [c]
-      change c ((g.1.prodCongr g.2) (c.symm u.val)) = _
-      rw [←hc,c.symm_apply_apply]
-      simp [c]
-    have heV (v : V) : e v.val = (g.2 v).val := by
-      have hc : c (0,v) = v.val := by simp [c]
-      change c ((g.1.prodCongr g.2) (c.symm v.val)) = _
-      rw [←hc,c.symm_apply_apply]
-      simp [c]
-    have hU : U.map e.toLinearMap = U := by
-      ext x
-      constructor
-      · rintro ⟨u,hu,rfl⟩
-        change e u ∈ U
-        rw [heU ⟨u,hu⟩]
-        exact (g.1 ⟨u,hu⟩).property
-      · intro hx
-        refine ⟨(g.1.symm ⟨x,hx⟩).val,(g.1.symm ⟨x,hx⟩).property,?_⟩
-        exact (heU _).trans (congrArg Subtype.val (g.1.apply_symm_apply ⟨x,hx⟩))
-    have hV : V.map e.toLinearMap = V := by
-      ext x
-      constructor
-      · rintro ⟨v,hv,rfl⟩
-        change e v ∈ V
-        rw [heV ⟨v,hv⟩]
-        exact (g.2 ⟨v,hv⟩).property
-      · intro hx
-        refine ⟨(g.2.symm ⟨x,hx⟩).val,(g.2.symm ⟨x,hx⟩).property,?_⟩
-        exact (heV _).trans (congrArg Subtype.val (g.2.apply_symm_apply ⟨x,hx⟩))
-    refine ⟨⟨e,hU,hV⟩,?_⟩
-    apply Prod.ext
-    · ext u
-      exact heU u
-    · ext v
-      exact heV v
 variable [Fintype K] [Finite E]
- omit [Fintype K] in
- theorem pairLinearOrbit_card_identity (U V : Submodule K E) (hUV : IsCompl U V) :
-    Nat.card (PairLinearOrbit U V) *
-      (Nat.card (U ≃ₗ[K] U)*Nat.card (V ≃ₗ[K] V)) = Nat.card (E ≃ₗ[K] E) := by
-  classical
-  let := Fintype.ofFinite (PairLinearOrbit U V)
-  have hc : Nat.card (PairLinearStabilizer U V) =
-      Nat.card (U ≃ₗ[K] U)*Nat.card (V ≃ₗ[K] V) := by
-    rw [Nat.card_congr (Equiv.ofBijective _ (pairLinearStabilizerRestriction_bijective U V hUV)),Nat.card_prod]
-  have he := (Nat.card_congr (Equiv.sigmaFiberEquiv (pairLinearOrbitMap U V))).symm
-  rw [Nat.card_sigma] at he
-  have hf (p : PairLinearOrbit U V) : Nat.card {e : E ≃ₗ[K] E // pairLinearOrbitMap U V e = p} =
-      Nat.card (U ≃ₗ[K] U)*Nat.card (V ≃ₗ[K] V) :=
-    (Nat.card_congr (pairLinearOrbitFiberEquiv U V p)).trans hc
-  simpa only [hf,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card,Nat.cast_id] using he.symm
  theorem linearAut_card_upper : Nat.card (E ≃ₗ[K] E) ≤
     Fintype.card K ^ (finrank K E * finrank K E) := by
   rw [linearAut_card]
@@ -7149,171 +6812,17 @@ open Module
 section ConfigurationUpper
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [Finite E]
 variable (ω : LinearMap.BilinForm K E)
- theorem triple_subspace_orbit_surjection (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
-    (S U V W : Submodule K E) (hS : S ≤ ω.orthogonal S)
-    (hU : U ≤ S) (hV : V ≤ S) (hW : W ≤ S) (_hsum : U ⊔ V ⊔ W = S) :
-    ∃ f : IsotropicDimspace ω (finrank K S) ×
-      TripleLinearOrbit (U.comap S.subtype) (V.comap S.subtype) (W.comap S.subtype) →
-        OrderedTripleOrbit ω U V W, Function.Surjective f := by
-  classical
-  have ht (T : IsotropicDimspace ω (finrank K S)) := isotropic_transitivity ω h2 ha hω
-    S T.val hS T.property.1 T.property.2.symm
-  let e (T : IsotropicDimspace ω (finrank K S)) := (ht T).choose
-  have he (T) := (ht T).choose_spec
-  have hgood (T : IsotropicDimspace ω (finrank K S))
-      (p : TripleLinearOrbit (U.comap S.subtype) (V.comap S.subtype) (W.comap S.subtype)) :
-      ∃ f : E ≃ₗ[K] E, (∀ x y, ω (f x) (f y) = ω x y) ∧
-        U.map f.toLinearMap = (p.val.1.map S.subtype).map (e T).toLinearMap ∧
-        V.map f.toLinearMap = (p.val.2.1.map S.subtype).map (e T).toLinearMap ∧
-        W.map f.toLinearMap = (p.val.2.2.map S.subtype).map (e T).toLinearMap := by
-    obtain ⟨g,hgU,hgV,hgW⟩ := p.property
-    obtain ⟨r,hr,hrg⟩ := exists_isotropic_isometry_extension ω h2 ha hω S S hS hS g
-    refine ⟨r.trans (e T),?_,?_,?_,?_⟩
-    · intro x y
-      exact ((he T).1 (r x) (r y)).trans (hr x y)
-    · rw [submodule_map_trans,subspace_map_extension S S U hU r g hrg,hgU]
-    · rw [submodule_map_trans,subspace_map_extension S S V hV r g hrg,hgV]
-    · rw [submodule_map_trans,subspace_map_extension S S W hW r g hrg,hgW]
-  let f : IsotropicDimspace ω (finrank K S) ×
-      TripleLinearOrbit (U.comap S.subtype) (V.comap S.subtype) (W.comap S.subtype) →
-        OrderedTripleOrbit ω U V W := fun p =>
-    ⟨((p.2.val.1.map S.subtype).map (e p.1).toLinearMap,
-      (p.2.val.2.1.map S.subtype).map (e p.1).toLinearMap,
-      (p.2.val.2.2.map S.subtype).map (e p.1).toLinearMap),hgood p.1 p.2⟩
-  refine ⟨f,?_⟩
-  intro p
-  obtain ⟨g,hg,hgU,hgV,hgW⟩ := p.property
-  have hT : S.map g.toLinearMap ≤ ω.orthogonal (S.map g.toLinearMap) := by
-    rw [orthogonal_map_of_isometry ω g hg]
-    exact Submodule.map_mono hS
-  let T : IsotropicDimspace ω (finrank K S) :=
-    ⟨S.map g.toLinearMap,hT,g.finrank_map_eq S⟩
-  let r := g.trans (e T).symm
-  have hrS : S.map r.toLinearMap = S := by
-    rw [submodule_map_trans]
-    change T.val.map (e T).symm.toLinearMap = S
-    rw [←(he T).2,submodule_map_symm_cancel]
-  let rS : S ≃ₗ[K] S := r.ofSubmodules S S hrS
-  let q := tripleLinearOrbitMap (U.comap S.subtype) (V.comap S.subtype) (W.comap S.subtype) rS
-  have heq : r.trans (e T) = g := by
-    ext x
-    simp only [r,LinearEquiv.trans_apply,LinearEquiv.apply_symm_apply]
-  have hmap (A : Submodule K E) (hA : A ≤ S) :
-      ((((A.comap S.subtype).map rS.toLinearMap).map S.subtype).map (e T).toLinearMap) = A.map g.toLinearMap := by
-    rw [←subspace_map_extension S S A hA r rS (fun _ => rfl),←submodule_map_trans,heq]
-  refine ⟨(T,q),Subtype.ext ?_⟩
-  change (((((U.comap S.subtype).map rS.toLinearMap).map S.subtype).map (e T).toLinearMap),
-    ((((V.comap S.subtype).map rS.toLinearMap).map S.subtype).map (e T).toLinearMap),
-    ((((W.comap S.subtype).map rS.toLinearMap).map S.subtype).map (e T).toLinearMap)) = p.val
-  rw [hmap U hU,hmap V hV,hmap W hW,hgU,hgV,hgW]
- theorem triple_subspace_orbit_card_identity (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
-    (S U V W : Submodule K E) (hS : S ≤ ω.orthogonal S)
-    (hU : U ≤ S) (hV : V ≤ S) (hW : W ≤ S) (hsum : U ⊔ V ⊔ W = S) :
-    Nat.card (OrderedTripleOrbit ω U V W) = Nat.card (IsotropicDimspace ω (finrank K S)) *
-      Nat.card (TripleLinearOrbit (U.comap S.subtype) (V.comap S.subtype) (W.comap S.subtype)) := by
-  apply le_antisymm
-  · obtain ⟨f,hf⟩ := triple_subspace_orbit_surjection ω h2 ha hω S U V W hS hU hV hW hsum
-    simpa only [Nat.card_prod] using Nat.card_le_card_of_surjective f hf
-  · obtain ⟨f,hf⟩ := triple_subspace_orbit_injection ω h2 ha hω S U V W hS hU hV hW hsum
-    simpa only [Nat.card_prod] using Nat.card_le_card_of_injective f hf
 end ConfigurationUpper
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
 open Module
 section DecompositionTransitivity
 variable {K E F : Type*} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup F] [Module K F]
- theorem subspace_map_eq_of_restriction_equiv (U : Submodule K E) (V : Submodule K F)
-    (e : E ≃ₗ[K] F) (g : U ≃ₗ[K] V) (h : ∀ x : U, e x.val = (g x).val) :
-    U.map e.toLinearMap = V := by
-  ext y
-  constructor
-  · rintro ⟨x,hx,rfl⟩
-    change e (⟨x,hx⟩ : U).val ∈ V
-    rw [h ⟨x,hx⟩]
-    exact (g ⟨x,hx⟩).property
-  · intro hy
-    obtain ⟨x,hx⟩ := g.surjective ⟨y,hy⟩
-    exact ⟨x.val,x.property,(h x).trans (congrArg Subtype.val hx)⟩
 variable [FiniteDimensional K E] [FiniteDimensional K F]
- theorem triple_decomposition_equiv (U V W : Submodule K E) (U' V' W' : Submodule K F)
-    (hU : IsCompl U (V ⊔ W)) (hVW : Disjoint V W)
-    (hU' : IsCompl U' (V' ⊔ W')) (hVW' : Disjoint V' W')
-    (hu : finrank K U = finrank K U') (hv : finrank K V = finrank K V') (hw : finrank K W = finrank K W') :
-    ∃ e : E ≃ₗ[K] F, U.map e.toLinearMap = U' ∧ V.map e.toLinearMap = V' ∧ W.map e.toLinearMap = W' := by
-  let gu := LinearEquiv.ofFinrankEq U U' hu
-  let gv := LinearEquiv.ofFinrankEq V V' hv
-  let gw := LinearEquiv.ofFinrankEq W W' hw
-  let a := tripleSumEquiv U V W hU hVW
-  let b := tripleSumEquiv U' V' W' hU' hVW'
-  let e := a.symm.trans ((gu.prodCongr (gv.prodCongr gw)).trans b)
-  have heU (x : U) : e x.val = (gu x).val := by
-    have hax : a (x,(0,0)) = x.val := by simp [a]
-    rw [←hax]
-    simp [e,b]
-  have heV (x : V) : e x.val = (gv x).val := by
-    have hax : a (0,(x,0)) = x.val := by simp [a]
-    rw [←hax]
-    simp [e,b]
-  have heW (x : W) : e x.val = (gw x).val := by
-    have hax : a (0,(0,x)) = x.val := by simp [a]
-    rw [←hax]
-    simp [e,b]
-  exact ⟨e,subspace_map_eq_of_restriction_equiv U U' e gu heU,
-    subspace_map_eq_of_restriction_equiv V V' e gv heV,subspace_map_eq_of_restriction_equiv W W' e gw heW⟩
 end DecompositionTransitivity
 section ConfigTransitivity
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [Finite E]
 variable (ω : LinearMap.BilinForm K E)
- omit [Finite E] in
- theorem triple_comap_isCompl (S U V W : Submodule K E)
-    (hU : U ≤ S) (hV : V ≤ S) (hW : W ≤ S)
-    (hsum : U ⊔ V ⊔ W = S) (hdis : Disjoint U (V ⊔ W)) :
-    IsCompl (U.comap S.subtype) (V.comap S.subtype ⊔ W.comap S.subtype) := by
-  constructor
-  · apply disjoint_iff.mpr
-    rw [←subspace_comap_sup_of_le S V W hV hW,←Submodule.comap_inf,disjoint_iff.mp hdis]
-    simp
-  · apply codisjoint_iff.mpr
-    rw [←sup_assoc,←subspace_comap_sup_of_le S U V hU hV,
-      ←subspace_comap_sup_of_le S (U ⊔ V) W (sup_le hU hV) hW,hsum]
-    simp
- theorem triple_isotropic_config_transitivity (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
-    (U V W U' V' W' : Submodule K E)
-    (hS : U ⊔ V ⊔ W ≤ ω.orthogonal (U ⊔ V ⊔ W))
-    (hS' : U' ⊔ V' ⊔ W' ≤ ω.orthogonal (U' ⊔ V' ⊔ W'))
-    (hdis : Disjoint U (V ⊔ W)) (hVW : Disjoint V W)
-    (hdis' : Disjoint U' (V' ⊔ W')) (hVW' : Disjoint V' W')
-    (hu : finrank K U = finrank K U') (hv : finrank K V = finrank K V') (hw : finrank K W = finrank K W') :
-    TripleIsometry ω ω U V W U' V' W' := by
-  let S := U ⊔ V ⊔ W
-  let T := U' ⊔ V' ⊔ W'
-  have hU : U ≤ S := le_sup_of_le_left le_sup_left
-  have hV : V ≤ S := le_sup_of_le_left le_sup_right
-  have hW : W ≤ S := le_sup_right
-  have hU' : U' ≤ T := le_sup_of_le_left le_sup_left
-  have hV' : V' ≤ T := le_sup_of_le_left le_sup_right
-  have hW' : W' ≤ T := le_sup_right
-  have hd : Disjoint (V.comap S.subtype) (W.comap S.subtype) := by
-    apply disjoint_iff.mpr
-    rw [←Submodule.comap_inf,hVW.eq_bot]
-    simp
-  have hd' : Disjoint (V'.comap T.subtype) (W'.comap T.subtype) := by
-    apply disjoint_iff.mpr
-    rw [←Submodule.comap_inf,hVW'.eq_bot]
-    simp
-  obtain ⟨g,hgU,hgV,hgW⟩ := triple_decomposition_equiv
-    (U.comap S.subtype) (V.comap S.subtype) (W.comap S.subtype)
-    (U'.comap T.subtype) (V'.comap T.subtype) (W'.comap T.subtype)
-    (triple_comap_isCompl S U V W hU hV hW rfl hdis) hd
-    (triple_comap_isCompl T U' V' W' hU' hV' hW' rfl hdis') hd'
-    (by rw [(Submodule.comapSubtypeEquivOfLe hU).finrank_eq,(Submodule.comapSubtypeEquivOfLe hU').finrank_eq]; exact hu)
-    (by rw [(Submodule.comapSubtypeEquivOfLe hV).finrank_eq,(Submodule.comapSubtypeEquivOfLe hV').finrank_eq]; exact hv)
-    (by rw [(Submodule.comapSubtypeEquivOfLe hW).finrank_eq,(Submodule.comapSubtypeEquivOfLe hW').finrank_eq]; exact hw)
-  obtain ⟨e,he,heg⟩ := exists_isotropic_isometry_extension ω h2 ha hω S T hS hS' g
-  refine ⟨e,he,?_,?_,?_⟩
-  · rw [subspace_map_extension S T U hU e g heg,hgU,subtype_map_comap_of_le T U' hU']
-  · rw [subspace_map_extension S T V hV e g heg,hgV,subtype_map_comap_of_le T V' hV']
-  · rw [subspace_map_extension S T W hW e g heg,hgW,subtype_map_comap_of_le T W' hW']
 end ConfigTransitivity
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -7321,200 +6830,18 @@ open Module
 section ConfigurationBound
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [Fintype K] [Finite E]
 variable (ω : LinearMap.BilinForm K E)
- theorem triple_isotropic_orbit_card_upper (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
-    (D : ℕ) (hD : 2*D = finrank K E)
-    (S U V W : Submodule K E) (hS : S ≤ ω.orthogonal S)
-    (hU : U ≤ S) (hV : V ≤ S) (hW : W ≤ S) (hsum : U ⊔ V ⊔ W = S)
-    (hdis : Disjoint U (V ⊔ W)) (hVW : Disjoint V W) :
-    (Nat.card (OrderedTripleOrbit ω U V W) : ℝ) ≤
-      (lagrangianConstant D * 4^D) * (Fintype.card K : ℝ)^(isotropicExponent D (finrank K S) +
-        2*(finrank K U*finrank K V+finrank K U*finrank K W+finrank K V*finrank K W)) := by
-  have hconst := lagrangianConstant_pos D
-  let U' := U.comap S.subtype
-  let V' := V.comap S.subtype
-  let W' := W.comap S.subtype
-  have hc : IsCompl U' (V' ⊔ W') := triple_comap_isCompl S U V W hU hV hW hsum hdis
-  have hvw : Disjoint V' W' := by
-    apply disjoint_iff.mpr
-    change V.comap S.subtype ⊓ W.comap S.subtype = ⊥
-    rw [←Submodule.comap_inf,disjoint_iff.mp hVW]
-    simp
-  have hu' : finrank K U' = finrank K U := (Submodule.comapSubtypeEquivOfLe hU).finrank_eq
-  have hv' : finrank K V' = finrank K V := (Submodule.comapSubtypeEquivOfLe hV).finrank_eq
-  have hw' : finrank K W' = finrank K W := (Submodule.comapSubtypeEquivOfLe hW).finrank_eq
-  have hb := (tripleLinearOrbit_card_bounds U' V' W' hc hvw).2
-  rw [hu',hv',hw'] at hb
-  have hs := isotropic_finrank_le_half ω hω D hD S hS
-  have hi := (isotropic_card_bounds ω h2 ha hω D hD (finrank K S) hs).2
-  have hk : (2:ℝ)^(finrank K S) * 2^(finrank K S) ≤ 4^D := by
-    calc
-      _ = (4:ℝ)^(finrank K S) := by rw [←mul_pow]; norm_num
-      _ ≤ _ := pow_le_pow_right₀ (by norm_num) hs
-  rw [triple_subspace_orbit_card_identity ω h2 ha hω S U V W hS hU hV hW hsum,Nat.cast_mul]
-  calc
-    _ ≤ ((lagrangianConstant D*2^(finrank K S))*(Fintype.card K : ℝ)^isotropicExponent D (finrank K S)) *
-      (2^(finrank K S)*(Fintype.card K : ℝ)^(2*(finrank K U*finrank K V+finrank K U*finrank K W+finrank K V*finrank K W))) :=
-        mul_le_mul hi hb (Nat.cast_nonneg _) (by positivity)
-    _ = (lagrangianConstant D*(2^(finrank K S)*2^(finrank K S))) * (Fintype.card K : ℝ)^(isotropicExponent D (finrank K S) +
-        2*(finrank K U*finrank K V+finrank K U*finrank K W+finrank K V*finrank K W)) := by rw [pow_add]; ring
-    _ ≤ _ := by gcongr
 end ConfigurationBound
 section CommonZeroProfiles
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
 variable (ω : LinearMap.BilinForm K E)
-abbrev CommonZeroDimProfile (L M N : SymplecticLagrangian ω) :=
-  {p : SymplecticLagrangian ω × SymplecticLagrangian ω × SymplecticLagrangian ω //
-    (p.1.val ⊓ p.2.1.val) ⊓ p.2.2.val = ⊥ ∧
-    finrank K ↥(p.1.val ⊓ p.2.1.val) = finrank K ↥(L.val ⊓ M.val) ∧
-    finrank K ↥(p.1.val ⊓ p.2.2.val) = finrank K ↥(L.val ⊓ N.val) ∧
-    finrank K ↥(p.2.1.val ⊓ p.2.2.val) = finrank K ↥(M.val ⊓ N.val)}
 variable [Finite E]
- omit [FiniteDimensional K E] in
- theorem commonZeroProfile_injection (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
-    (L M N : SymplecticLagrangian ω) (h0 : (L.val ⊓ M.val) ⊓ N.val = ⊥) :
-    ∃ f : CommonZeroDimProfile ω L M N →
-      OrderedTripleOrbit ω (L.val ⊓ M.val) (L.val ⊓ N.val) (M.val ⊓ N.val) ×
-      {P : SymplecticLagrangian ω // (L.val ⊓ M.val) ⊔ (L.val ⊓ N.val) ≤ P.val} ×
-      {P : SymplecticLagrangian ω // (L.val ⊓ M.val) ⊔ (M.val ⊓ N.val) ≤ P.val} ×
-      {P : SymplecticLagrangian ω // (L.val ⊓ N.val) ⊔ (M.val ⊓ N.val) ≤ P.val},
-      Function.Injective f := by
-  classical
-  let O := OrderedTripleOrbit ω (L.val ⊓ M.val) (L.val ⊓ N.val) (M.val ⊓ N.val)
-  have ht (p : CommonZeroDimProfile ω L M N) :
-      TripleIsometry ω ω (L.val ⊓ M.val) (L.val ⊓ N.val) (M.val ⊓ N.val)
-        (p.val.1.val ⊓ p.val.2.1.val) (p.val.1.val ⊓ p.val.2.2.val) (p.val.2.1.val ⊓ p.val.2.2.val) := by
-    have hd := triple_pairs_disjoint L.val M.val N.val h0
-    have hd' := triple_pairs_disjoint p.val.1.val p.val.2.1.val p.val.2.2.val p.property.1
-    exact triple_isotropic_config_transitivity ω h2 ha hω _ _ _ _ _ _
-      (triplePairSum_isotropic ω _ _ _ L.property M.property N.property)
-      (triplePairSum_isotropic ω _ _ _ p.val.1.property p.val.2.1.property p.val.2.2.property)
-      hd.1 hd.2 hd'.1 hd'.2 p.property.2.1.symm p.property.2.2.1.symm p.property.2.2.2.symm
-  let orb (p : CommonZeroDimProfile ω L M N) : O :=
-    ⟨(p.val.1.val ⊓ p.val.2.1.val,p.val.1.val ⊓ p.val.2.2.val,p.val.2.1.val ⊓ p.val.2.2.val),ht p⟩
-  let e (o : O) := o.property.choose
-  have he (o : O) := o.property.choose_spec
-  have hes (o : O) (x y : E) : ω ((e o).symm x) ((e o).symm y) = ω x y := by
-    simpa only [e,LinearEquiv.apply_symm_apply] using ((he o).1 ((e o).symm x) ((e o).symm y)).symm
-  let g (o : O) := lagrangianIsometryEquiv ω (e o).symm (hes o)
-  have hg (o : O) (P : SymplecticLagrangian ω) : (g o P).val = P.val.map (e o).symm.toLinearMap := rfl
-  have hpL (p : CommonZeroDimProfile ω L M N) :
-      (L.val ⊓ M.val) ⊔ (L.val ⊓ N.val) ≤ (g (orb p) p.val.1).val := by
-    rw [hg,←Submodule.orderIsoMapComap_symm_apply']
-    apply (Submodule.orderIsoMapComap (e (orb p))).le_symm_apply.mpr
-    change ((L.val ⊓ M.val) ⊔ (L.val ⊓ N.val)).map (e (orb p)).toLinearMap ≤ p.val.1.val
-    rw [Submodule.map_sup,(he (orb p)).2.1,(he (orb p)).2.2.1]
-    exact sup_le inf_le_left inf_le_left
-  have hpM (p : CommonZeroDimProfile ω L M N) :
-      (L.val ⊓ M.val) ⊔ (M.val ⊓ N.val) ≤ (g (orb p) p.val.2.1).val := by
-    rw [hg,←Submodule.orderIsoMapComap_symm_apply']
-    apply (Submodule.orderIsoMapComap (e (orb p))).le_symm_apply.mpr
-    change ((L.val ⊓ M.val) ⊔ (M.val ⊓ N.val)).map (e (orb p)).toLinearMap ≤ p.val.2.1.val
-    rw [Submodule.map_sup,(he (orb p)).2.1,(he (orb p)).2.2.2]
-    exact sup_le inf_le_right inf_le_left
-  have hpN (p : CommonZeroDimProfile ω L M N) :
-      (L.val ⊓ N.val) ⊔ (M.val ⊓ N.val) ≤ (g (orb p) p.val.2.2).val := by
-    rw [hg,←Submodule.orderIsoMapComap_symm_apply']
-    apply (Submodule.orderIsoMapComap (e (orb p))).le_symm_apply.mpr
-    change ((L.val ⊓ N.val) ⊔ (M.val ⊓ N.val)).map (e (orb p)).toLinearMap ≤ p.val.2.2.val
-    rw [Submodule.map_sup,(he (orb p)).2.2.1,(he (orb p)).2.2.2]
-    exact sup_le inf_le_right inf_le_right
-  let f (p : CommonZeroDimProfile ω L M N) :=
-    (orb p,(⟨g (orb p) p.val.1,hpL p⟩ : {P : SymplecticLagrangian ω // (L.val ⊓ M.val) ⊔ (L.val ⊓ N.val) ≤ P.val}),
-      (⟨g (orb p) p.val.2.1,hpM p⟩ : {P : SymplecticLagrangian ω // (L.val ⊓ M.val) ⊔ (M.val ⊓ N.val) ≤ P.val}),
-      (⟨g (orb p) p.val.2.2,hpN p⟩ : {P : SymplecticLagrangian ω // (L.val ⊓ N.val) ⊔ (M.val ⊓ N.val) ≤ P.val}))
-  refine ⟨f,?_⟩
-  intro p q hpq
-  have ho : orb p = orb q := congrArg Prod.fst hpq
-  have hL : g (orb p) p.val.1 = g (orb p) q.val.1 := by
-    simpa only [f,ho] using congrArg (fun r => r.2.1.val) hpq
-  have hM : g (orb p) p.val.2.1 = g (orb p) q.val.2.1 := by
-    simpa only [f,ho] using congrArg (fun r => r.2.2.1.val) hpq
-  have hN : g (orb p) p.val.2.2 = g (orb p) q.val.2.2 := by
-    simpa only [f,ho] using congrArg (fun r => r.2.2.2.val) hpq
-  exact Subtype.ext (Prod.ext ((g (orb p)).injective hL)
-    (Prod.ext ((g (orb p)).injective hM) ((g (orb p)).injective hN)))
 end CommonZeroProfiles
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
 open Module
-noncomputable def profileMassConstant (D : ℕ) : ℝ := lagrangianConstant D^4 * 4^D
- theorem profileMassConstant_pos (D : ℕ) : 0 < profileMassConstant D := by
-  unfold profileMassConstant
-  have := lagrangianConstant_pos D
-  positivity
- theorem profileMassConstant_mono : Monotone profileMassConstant := by
-  intro a b hab
-  unfold profileMassConstant
-  exact mul_le_mul (pow_le_pow_left₀ (le_of_lt (lagrangianConstant_pos a)) (lagrangianConstant_mono hab) 4)
-    (pow_le_pow_right₀ (by norm_num) hab) (by positivity) (by positivity)
 section CommonZeroMass
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [Fintype K] [Finite E]
 variable (ω : LinearMap.BilinForm K E)
- theorem commonZeroProfile_card_upper (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
-    (D : ℕ) (hD : 2*D = finrank K E)
-    (L M N : SymplecticLagrangian ω) (h0 : (L.val ⊓ M.val) ⊓ N.val = ⊥) :
-    (Fintype.card K : ℝ)^((finrank K ↥(L.val ⊓ M.val)+1).choose 2 +
-      (finrank K ↥(L.val ⊓ N.val)+1).choose 2 + (finrank K ↥(M.val ⊓ N.val)+1).choose 2) *
-      Nat.card (CommonZeroDimProfile ω L M N) ≤ profileMassConstant D * (Fintype.card K : ℝ)^(3*(D+1).choose 2) := by
-  have hconst := lagrangianConstant_pos D
-  let u := finrank K ↥(L.val ⊓ M.val)
-  let v := finrank K ↥(L.val ⊓ N.val)
-  let w := finrank K ↥(M.val ⊓ N.val)
-  let S := triplePairSum L.val M.val N.val
-  let A := (L.val ⊓ M.val) ⊔ (L.val ⊓ N.val)
-  let B := (L.val ⊓ M.val) ⊔ (M.val ⊓ N.val)
-  let C := (L.val ⊓ N.val) ⊔ (M.val ⊓ N.val)
-  have hA : A ≤ L.val := sup_le inf_le_left inf_le_left
-  have hB : B ≤ M.val := sup_le inf_le_right inf_le_left
-  have hC : C ≤ N.val := sup_le inf_le_right inf_le_right
-  have his (P : SymplecticLagrangian ω) (T : Submodule K E) (hT : T ≤ P.val) : T ≤ ω.orthogonal T := by
-    intro x hx y hy
-    exact P.property.ge (hT hx) y (hT hy)
-  have hd := triple_pairs_disjoint L.val M.val N.val h0
-  have hdimA : finrank K A = u+v := finrank_sup_of_disjoint _ _ (hd.1.mono_right le_sup_left)
-  have hdimB : finrank K B = u+w := finrank_sup_of_disjoint _ _ (hd.1.mono_right le_sup_right)
-  have hdimC : finrank K C = v+w := finrank_sup_of_disjoint _ _ hd.2
-  have hdim : finrank K S = u+v+w := triplePairSum_finrank L.val M.val N.val h0
-  have hs : S ≤ ω.orthogonal S := triplePairSum_isotropic ω _ _ _ L.property M.property N.property
-  have haD : u+v+w ≤ D := hdim ▸ isotropic_finrank_le_half ω hω D hD S hs
-  have hc := triple_isotropic_orbit_card_upper ω h2 ha hω D hD S
-    (L.val ⊓ M.val) (L.val ⊓ N.val) (M.val ⊓ N.val) hs
-    (le_sup_of_le_left le_sup_left) (le_sup_of_le_left le_sup_right) le_sup_right rfl hd.1 hd.2
-  rw [hdim] at hc
-  have hcont (P : SymplecticLagrangian ω) (T : Submodule K E) (hT : T ≤ P.val) :
-      (Nat.card {Q : SymplecticLagrangian ω // T ≤ Q.val} : ℝ) ≤
-        lagrangianConstant D * (Fintype.card K : ℝ)^((D-finrank K T+1).choose 2) :=
-    ((containingLagrangian_card_bounds ω h2 ha hω D hD T (his P T hT)).2).trans
-      (mul_le_mul_of_nonneg_right (lagrangianConstant_mono (Nat.sub_le _ _)) (by positivity))
-  have h₁ := hcont L A hA
-  have h₂ := hcont M B hB
-  have h₃ := hcont N C hC
-  rw [hdimA] at h₁
-  rw [hdimB] at h₂
-  rw [hdimC] at h₃
-  obtain ⟨f,hf⟩ := commonZeroProfile_injection ω h2 ha hω L M N h0
-  have hcard : (Nat.card (CommonZeroDimProfile ω L M N) : ℝ) ≤
-      Nat.card (OrderedTripleOrbit ω (L.val ⊓ M.val) (L.val ⊓ N.val) (M.val ⊓ N.val)) *
-        ((Nat.card {Q : SymplecticLagrangian ω // A ≤ Q.val} : ℝ) *
-          (Nat.card {Q : SymplecticLagrangian ω // B ≤ Q.val} * Nat.card {Q : SymplecticLagrangian ω // C ≤ Q.val})) := by
-    have hh := Nat.card_le_card_of_injective f hf
-    rw [Nat.card_prod,Nat.card_prod,Nat.card_prod] at hh
-    exact_mod_cast hh
-  have hb : (Nat.card (CommonZeroDimProfile ω L M N) : ℝ) ≤
-      profileMassConstant D * (Fintype.card K : ℝ)^(isotropicExponent D (u+v+w)+2*(u*v+u*w+v*w)+
-        ((D-(u+v)+1).choose 2+(D-(u+w)+1).choose 2+(D-(v+w)+1).choose 2)) := by
-    calc
-      _ ≤ _ := hcard
-      _ ≤ ((lagrangianConstant D*4^D)*(Fintype.card K : ℝ)^(isotropicExponent D (u+v+w)+2*(u*v+u*w+v*w))) *
-        ((lagrangianConstant D*(Fintype.card K : ℝ)^((D-(u+v)+1).choose 2))*
-          ((lagrangianConstant D*(Fintype.card K : ℝ)^((D-(u+w)+1).choose 2))*
-            (lagrangianConstant D*(Fintype.card K : ℝ)^((D-(v+w)+1).choose 2)))) := by
-          gcongr
-      _ = _ := by unfold profileMassConstant; simp only [pow_add]; ring
-  have hh := mul_le_mul_of_nonneg_right hb
-    (show 0 ≤ (Fintype.card K : ℝ)^((u+1).choose 2+(v+1).choose 2+(w+1).choose 2) by positivity)
-  rw [mul_assoc,←pow_add,pair_cost_cancellation D u v w haD] at hh
-  simpa only [mul_comm] using hh
 end CommonZeroMass
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -7548,53 +6875,6 @@ noncomputable def tripleProfileCommon {c u v w : ℕ} (p : TripleDimProfile ω c
   have hh := congrArg (liftReduction ω S) h
   simpa only [lift_reduce ω S P.val.val P.property (lagrangian_le_orthogonal ω S P.val.val P.val.property P.property),
     lift_reduce ω S Q.val.val Q.property (lagrangian_le_orthogonal ω S Q.val.val Q.val.property Q.property)] using hh
- theorem fixedCommonProfile_injection (ha : ω.IsAlt) {c u v w : ℕ}
-    (S : IsotropicDimspace ω c)
-    (p₀ : {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S}) :
-    ∃ L M N : SymplecticLagrangian (symplecticReductionForm ω S.val ha),
-      (L.val ⊓ M.val) ⊓ N.val = ⊥ ∧
-      finrank K ↥(L.val ⊓ M.val) = u-c ∧
-      finrank K ↥(L.val ⊓ N.val) = v-c ∧
-      finrank K ↥(M.val ⊓ N.val) = w-c ∧
-      ∃ f : {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S} →
-        CommonZeroDimProfile (symplecticReductionForm ω S.val ha) L M N, Function.Injective f := by
-  let F := {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S}
-  have heq (p : F) : (p.val.val.1.val ⊓ p.val.val.2.1.val) ⊓ p.val.val.2.2.val = S.val :=
-    congrArg Subtype.val p.property
-  have hL (p : F) : S.val ≤ p.val.val.1.val := (heq p).symm ▸ inf_le_left.trans inf_le_left
-  have hM (p : F) : S.val ≤ p.val.val.2.1.val := (heq p).symm ▸ inf_le_left.trans inf_le_right
-  have hN (p : F) : S.val ≤ p.val.val.2.2.val := (heq p).symm ▸ inf_le_right
-  let L (p : F) := commonReductionLagrangian ω S.val ha S.property.1 p.val.val.1 (hL p)
-  let M (p : F) := commonReductionLagrangian ω S.val ha S.property.1 p.val.val.2.1 (hM p)
-  let N (p : F) := commonReductionLagrangian ω S.val ha S.property.1 p.val.val.2.2 (hN p)
-  have hzero (p : F) : ((L p).val ⊓ (M p).val) ⊓ (N p).val = ⊥ := by
-    change (reduceSubspace ω S.val p.val.val.1.val ⊓ reduceSubspace ω S.val p.val.val.2.1.val) ⊓
-      reduceSubspace ω S.val p.val.val.2.2.val = ⊥
-    rw [←reduceSubspace_inf ω S.val _ _ (hL p),←reduceSubspace_inf ω S.val _ _ (le_inf (hL p) (hM p)),heq p]
-    exact reduceSubspace_self ω S.val
-  have hu (p : F) : finrank K ↥((L p).val ⊓ (M p).val) = u-c := by
-    change finrank K ↥(reduceSubspace ω S.val p.val.val.1.val ⊓ reduceSubspace ω S.val p.val.val.2.1.val) = _
-    rw [reducePair_finrank ω S.val _ _ (hL p) (hM p),p.val.property.2.1,S.property.2]
-  have hv (p : F) : finrank K ↥((L p).val ⊓ (N p).val) = v-c := by
-    change finrank K ↥(reduceSubspace ω S.val p.val.val.1.val ⊓ reduceSubspace ω S.val p.val.val.2.2.val) = _
-    rw [reducePair_finrank ω S.val _ _ (hL p) (hN p),p.val.property.2.2.1,S.property.2]
-  have hw (p : F) : finrank K ↥((M p).val ⊓ (N p).val) = w-c := by
-    change finrank K ↥(reduceSubspace ω S.val p.val.val.2.1.val ⊓ reduceSubspace ω S.val p.val.val.2.2.val) = _
-    rw [reducePair_finrank ω S.val _ _ (hM p) (hN p),p.val.property.2.2.2,S.property.2]
-  let f (p : F) : CommonZeroDimProfile (symplecticReductionForm ω S.val ha) (L p₀) (M p₀) (N p₀) :=
-    ⟨(L p,M p,N p),hzero p,(hu p).trans (hu p₀).symm,(hv p).trans (hv p₀).symm,(hw p).trans (hw p₀).symm⟩
-  refine ⟨L p₀,M p₀,N p₀,hzero p₀,hu p₀,hv p₀,hw p₀,f,?_⟩
-  intro p q hpq
-  have heL : (L p).val = (L q).val := congrArg (fun r => r.val.1.val) hpq
-  have heM : (M p).val = (M q).val := congrArg (fun r => r.val.2.1.val) hpq
-  have heN : (N p).val = (N q).val := congrArg (fun r => r.val.2.2.val) hpq
-  have hpL : p.val.val.1 = q.val.val.1 := congrArg Subtype.val
-    (reduceLagrangian_injective ω S.val (a₁ := ⟨p.val.val.1,hL p⟩) (a₂ := ⟨q.val.val.1,hL q⟩) heL)
-  have hpM : p.val.val.2.1 = q.val.val.2.1 := congrArg Subtype.val
-    (reduceLagrangian_injective ω S.val (a₁ := ⟨p.val.val.2.1,hM p⟩) (a₂ := ⟨q.val.val.2.1,hM q⟩) heM)
-  have hpN : p.val.val.2.2 = q.val.val.2.2 := congrArg Subtype.val
-    (reduceLagrangian_injective ω S.val (a₁ := ⟨p.val.val.2.2,hN p⟩) (a₂ := ⟨q.val.val.2.2,hN q⟩) heN)
-  exact Subtype.ext (Subtype.ext (Prod.ext hpL (Prod.ext hpM hpN)))
 end ProfileQuotient
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -7603,76 +6883,6 @@ open scoped BigOperators
 section AllProfileMass
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [Fintype K] [Finite E]
 variable (ω : LinearMap.BilinForm K E)
- theorem fixedCommonProfile_card_upper (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
-    (D : ℕ) (hD : 2*D = finrank K E) {c u v w : ℕ} (S : IsotropicDimspace ω c) :
-    (Fintype.card K : ℝ)^((u-c+1).choose 2+(v-c+1).choose 2+(w-c+1).choose 2) *
-      Nat.card {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S} ≤
-        profileMassConstant (D-c) * (Fintype.card K : ℝ)^(3*(D-c+1).choose 2) := by
-  classical
-  let F := {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S}
-  by_cases hF : Nonempty F
-  · obtain ⟨p₀⟩ := hF
-    obtain ⟨L,M,N,hzero,hu,hv,hw,f,hf⟩ := fixedCommonProfile_injection ω ha S p₀
-    let : Finite (ReducedSpace ω S.val) := Module.finite_of_finite K
-    have hc : c ≤ D := S.property.2 ▸ isotropic_finrank_le_half ω hω D hD S.val S.property.1
-    have hdim : 2*(D-c) = finrank K (ReducedSpace ω S.val) := by
-      have hh := reducedSpace_finrank ω S.val hω S.property.1
-      rw [S.property.2,←hD] at hh
-      omega
-    have hp := commonZeroProfile_card_upper (symplecticReductionForm ω S.val ha) h2
-      (symplecticReductionForm_alt ω S.val ha) (symplecticReductionForm_nondegenerate ω S.val ha hω)
-      (D-c) hdim L M N hzero
-    rw [hu,hv,hw] at hp
-    have hc : (Nat.card F : ℝ) ≤ Nat.card (CommonZeroDimProfile (symplecticReductionForm ω S.val ha) L M N) := by
-      exact_mod_cast Nat.card_le_card_of_injective f hf
-    exact (mul_le_mul_of_nonneg_left hc (by positivity)).trans hp
-  · have h_empty : IsEmpty F := not_nonempty_iff.mp hF
-    have hc : Nat.card F = 0 := Nat.card_eq_zero.mpr (Or.inl h_empty)
-    change _ * (Nat.card F : ℝ) ≤ _
-    rw [hc,Nat.cast_zero,mul_zero]
-    exact mul_nonneg (le_of_lt (profileMassConstant_pos _)) (by positivity)
-noncomputable def fullProfileConstant (D : ℕ) : ℝ := lagrangianConstant D * 2^D * profileMassConstant D
- theorem fullProfileConstant_pos (D : ℕ) : 0 < fullProfileConstant D :=
-  mul_pos (mul_pos (lagrangianConstant_pos _) (by positivity)) (profileMassConstant_pos _)
- theorem tripleProfile_card_upper (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
-    (D : ℕ) (hD : 2*D = finrank K E) (c u v w : ℕ) (hc : c ≤ D) :
-    (Fintype.card K : ℝ)^((D+1)*c + ((u-c+1).choose 2+(v-c+1).choose 2+(w-c+1).choose 2)) *
-      Nat.card (TripleDimProfile ω c u v w) ≤ fullProfileConstant D * (Fintype.card K : ℝ)^(3*(D+1).choose 2) := by
-  classical
-  let := Fintype.ofFinite (IsotropicDimspace ω c)
-  let δ := (u-c+1).choose 2+(v-c+1).choose 2+(w-c+1).choose 2
-  let q : ℝ := Fintype.card K
-  have hi := (isotropic_card_bounds ω h2 ha hω D hD c hc).2
-  have hsum : (Nat.card (TripleDimProfile ω c u v w) : ℝ) =
-      ∑ S : IsotropicDimspace ω c, (Nat.card {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S} : ℝ) := by
-    have hh := (Nat.card_congr (Equiv.sigmaFiberEquiv (tripleProfileCommon ω (c := c) (u := u) (v := v) (w := w)))).symm
-    rw [Nat.card_sigma] at hh
-    exact_mod_cast hh
-  have hbase : q^δ * Nat.card (TripleDimProfile ω c u v w) ≤
-      (Nat.card (IsotropicDimspace ω c) : ℝ) * (profileMassConstant (D-c)*q^(3*(D-c+1).choose 2)) := by
-    rw [hsum,Finset.mul_sum]
-    calc
-      _ ≤ ∑ _S : IsotropicDimspace ω c, profileMassConstant (D-c)*q^(3*(D-c+1).choose 2) :=
-        Finset.sum_le_sum (fun S _ => fixedCommonProfile_card_upper ω h2 ha hω D hD S)
-      _ = _ := by simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
-  have hk : (lagrangianConstant D*2^c)*profileMassConstant (D-c) ≤ fullProfileConstant D := by
-    exact mul_le_mul
-      (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by norm_num) hc) (le_of_lt (lagrangianConstant_pos _)))
-      (profileMassConstant_mono (Nat.sub_le D c)) (le_of_lt (profileMassConstant_pos _))
-      (mul_nonneg (le_of_lt (lagrangianConstant_pos _)) (by positivity))
-  have hconst := fullProfileConstant_pos D
-  calc
-    _ = q^((D+1)*c) * (q^δ * Nat.card (TripleDimProfile ω c u v w)) := by rw [pow_add,mul_assoc]
-    _ ≤ q^((D+1)*c) * ((Nat.card (IsotropicDimspace ω c) : ℝ)*(profileMassConstant (D-c)*q^(3*(D-c+1).choose 2))) :=
-      mul_le_mul_of_nonneg_left hbase (by positivity)
-    _ ≤ q^((D+1)*c) * (((lagrangianConstant D*2^c)*q^isotropicExponent D c)*(profileMassConstant (D-c)*q^(3*(D-c+1).choose 2))) := by
-      gcongr
-      exact mul_nonneg (le_of_lt (profileMassConstant_pos _)) (by positivity)
-    _ = ((lagrangianConstant D*2^c)*profileMassConstant (D-c))*q^(isotropicExponent D c+3*(D-c+1).choose 2+(D+1)*c) := by
-      simp only [pow_add]; ring
-    _ = ((lagrangianConstant D*2^c)*profileMassConstant (D-c))*q^(3*(D+1).choose 2) := by
-      rw [common_cost_cancellation D c hc]
-    _ ≤ _ := mul_le_mul_of_nonneg_right hk (by positivity)
 end AllProfileMass
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -7768,50 +6978,7 @@ open Module
 section ConditionalProfile
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
 variable (ω : LinearMap.BilinForm K E)
-abbrev PairCompletion (L M : SymplecticLagrangian ω) (c v w : ℕ) :=
-  {N : SymplecticLagrangian ω // finrank K ↥((L.val ⊓ M.val) ⊓ N.val) = c ∧
-    finrank K ↥(L.val ⊓ N.val) = v ∧ finrank K ↥(M.val ⊓ N.val) = w}
- omit [FiniteDimensional K E] in
- theorem pairCompletion_card_congr (L M L' M' : SymplecticLagrangian ω)
-    (e : E ≃ₗ[K] E) (he : ∀ x y, ω (e x) (e y) = ω x y)
-    (hL : L.val.map e.toLinearMap = L'.val) (hM : M.val.map e.toLinearMap = M'.val) (c v w : ℕ) :
-    Nat.card (PairCompletion ω L M c v w) = Nat.card (PairCompletion ω L' M' c v w) := by
-  let f := lagrangianIsometryEquiv ω e he
-  have hp (A B : Submodule K E) : finrank K ↥(A.map e.toLinearMap ⊓ B.map e.toLinearMap) = finrank K ↥(A ⊓ B) := by
-    rw [←Submodule.map_inf e.toLinearMap e.injective]
-    exact e.finrank_map_eq _
-  have hc (P : SymplecticLagrangian ω) : finrank K ↥((L'.val ⊓ M'.val) ⊓ (f P).val) =
-      finrank K ↥((L.val ⊓ M.val) ⊓ P.val) := by
-    change finrank K ↥((L'.val ⊓ M'.val) ⊓ P.val.map e.toLinearMap) = _
-    rw [←hL,←hM,←Submodule.map_inf e.toLinearMap e.injective,hp]
-  have hv (P : SymplecticLagrangian ω) : finrank K ↥(L'.val ⊓ (f P).val) = finrank K ↥(L.val ⊓ P.val) := by
-    change finrank K ↥(L'.val ⊓ P.val.map e.toLinearMap) = _
-    rw [←hL,hp]
-  have hw (P : SymplecticLagrangian ω) : finrank K ↥(M'.val ⊓ (f P).val) = finrank K ↥(M.val ⊓ P.val) := by
-    change finrank K ↥(M'.val ⊓ P.val.map e.toLinearMap) = _
-    rw [←hM,hp]
-  exact Nat.card_congr (f.subtypeEquiv (fun P => by rw [hc,hv,hw]))
-noncomputable def profilePairCompletionEquiv (c u v w : ℕ) : TripleDimProfile ω c u v w ≃
-    Σ p : OrderedPairDim ω u, PairCompletion ω p.val.1 p.val.2 c v w where
-  toFun p := ⟨⟨(p.val.1,p.val.2.1),p.property.2.1⟩,⟨p.val.2.2,p.property.1,p.property.2.2⟩⟩
-  invFun p := ⟨(p.1.val.1,p.1.val.2,p.2.val),p.2.property.1,p.1.property,p.2.property.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
 variable [Finite E]
- theorem tripleProfile_completion_card (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
-    (L M : SymplecticLagrangian ω) (c v w : ℕ) :
-    Nat.card (TripleDimProfile ω c (finrank K ↥(L.val ⊓ M.val)) v w) =
-      Nat.card (OrderedPairDim ω (finrank K ↥(L.val ⊓ M.val))) * Nat.card (PairCompletion ω L M c v w) := by
-  classical
-  let := Fintype.ofFinite (OrderedPairDim ω (finrank K ↥(L.val ⊓ M.val)))
-  rw [Nat.card_congr (profilePairCompletionEquiv ω c (finrank K ↥(L.val ⊓ M.val)) v w),Nat.card_sigma]
-  have hc (p : OrderedPairDim ω (finrank K ↥(L.val ⊓ M.val))) :
-      Nat.card (PairCompletion ω p.val.1 p.val.2 c v w) = Nat.card (PairCompletion ω L M c v w) := by
-    obtain ⟨e,he,hL,hM⟩ := ordered_pair_transitivity ω h2 ha hω
-      p.val.1.val p.val.2.val L.val M.val p.val.1.property p.val.2.property L.property M.property p.property
-    exact pairCompletion_card_congr ω p.val.1 p.val.2 L M e he hL hM c v w
-  simp only [hc,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
-  simp only [Nat.cast_id]
 variable [Fintype K]
 end ConditionalProfile
 end SidorenkoCounterexample
@@ -8420,9 +7587,6 @@ noncomputable def tripleFaceDensity (r : ℕ) (A L M N : SymplecticLagrangian ω
   (Nat.card (TripleCenterSet ω r L.val M.val N.val) : ℝ)*
     (Nat.card (SymplecticLagrangian ω) : ℝ)^2 /
     (Nat.card (SymplecticCenterStratum ω A r) : ℝ)^3
- omit [Fintype K] [Finite E] in
- theorem tripleFaceDensity_nonneg (r : ℕ) (A L M N : SymplecticLagrangian ω) :
-    0 ≤ tripleFaceDensity ω r A L M N := by unfold tripleFaceDensity; positivity
  theorem symplectic_center_stratum_card_pos (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D = finrank K E) (A : SymplecticLagrangian ω) (r : ℕ) (hr : r ≤ D) :
     (0:ℝ) < Nat.card (SymplecticCenterStratum ω A r) := by
@@ -8502,8 +7666,6 @@ noncomputable def plantedGain (c d δ v : ℝ) (p t : Fin 3 → ℝ) : ℝ :=
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
 open scoped BigOperators
-noncomputable def faceBaseline (D c : ℝ) (s : Fin 3 → ℝ) : ℝ :=
-  ((D+1)*c + ∑ i, triangular (s i))/2 - (∑ i, triangular (c+s i))/6
  theorem triangular_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ triangular x := by
   unfold triangular; positivity
  theorem triangular_mono {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) :
@@ -8665,8 +7827,6 @@ noncomputable def pairFormDifference : (SymForm K A × SymForm K B) →ₗ[K] Sy
   refine ⟨(G,0),?_⟩
   change symFormPull _ G-symFormPull _ 0=F
   rw [map_zero,sub_zero,hG]
- theorem pairFormDifference_graph (F : SymForm K A) (G : SymForm K B) :
-    (pairFormDifference A B (F,G)).val = graphDifference A B F.val G.val := rfl
  theorem pairFormDifference_nullity_bound [Fintype K] [Finite V] (t : ℕ)
     (ht : t ≤ finrank K ↥(A ⊓ B)) :
     (Nat.card {FG : SymForm K A × SymForm K B //
@@ -9036,9 +8196,6 @@ variable [Fintype K] [Finite E]
 noncomputable def pairFaceDensity (r : ℕ) (A L M : SymplecticLagrangian ω) : ℝ :=
   (Nat.card (PairCenterSet ω r L.val M.val):ℝ)*(Nat.card (SymplecticLagrangian ω):ℝ) /
     (Nat.card (SymplecticCenterStratum ω A r):ℝ)^2
- omit [Fintype K] [Finite E] in
- theorem pairFaceDensity_nonneg (r : ℕ) (A L M : SymplecticLagrangian ω) :
-    0 ≤ pairFaceDensity ω r A L M := by unfold pairFaceDensity; positivity
 end SymplecticPairPlanted
  theorem normalized_pair_gain (L A O Z T C B : ℝ) (hL : 0<L) (hA : 0<A) (hZ : 0≤Z)
     (hC : 0≤C) (hMass : L^2≤C*(T*O)) (hGain : T*O*Z≤L*A^2*B) :
@@ -9123,11 +8280,6 @@ noncomputable def fullTailConstant (D r c : ℕ) (s : Fin 3 → ℕ)
 noncomputable def fullTailMajorant (D r c : ℕ) (s : Fin 3 → ℕ) (q : ℝ) : ℝ :=
   ∑ x : FullTailChoice D r c s,
     fullTailConstant D r c s x * q^(tailGain D true (plantedTailTuple D r c s x.1 x.2))
- theorem fullTailMajorant_nonneg (D r c : ℕ) (s : Fin 3 → ℕ) (q : ℝ) (hq : 0≤q) :
-    0 ≤ fullTailMajorant D r c s q := by
-  apply Finset.sum_nonneg
-  intro x _
-  exact mul_nonneg (fullTailConstant_nonneg _ _ _ _ _) (Real.rpow_nonneg hq _)
  theorem fullTailMajorant_eq (D r c : ℕ) (s : Fin 3 → ℕ) (q : ℝ)
     (hD : D=2*r) (hc : c≤D) (hq : 0<q) :
     fullTailMajorant D r c s q =
@@ -9272,11 +8424,6 @@ noncomputable def faceTailMajorant (D r c : ℕ) (s : Fin 3 → ℕ) (b : Bool) 
   let : Unique (FaceTailChoice D r c s false) := inferInstanceAs (Unique Unit)
   rw [faceTailMajorant,Fintype.sum_unique]
   rfl
- theorem faceTailMajorant_nonneg (D r c : ℕ) (s : Fin 3 → ℕ) (b : Bool) (q : ℝ) (hq : 0≤q) :
-    0≤faceTailMajorant D r c s b q := by
-  apply Finset.sum_nonneg
-  intro x _
-  exact mul_nonneg (faceTailConstant_pos _ _ _ _ _ _) (Real.rpow_nonneg hq _)
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
 open Module
@@ -9290,10 +8437,6 @@ noncomputable def activeFaceDensity (r : ℕ) (A : SymplecticLagrangian ω)
     (L : Fin 3 → SymplecticLagrangian ω) (T : Finset (Fin 3)) : ℝ :=
   (Nat.card (ActiveCenterSet ω r L T):ℝ)/(Nat.card (SymplecticLagrangian ω):ℝ)*
     ((Nat.card (SymplecticLagrangian ω):ℝ)/Nat.card (SymplecticCenterStratum ω A r))^T.card
- omit [Fintype K] [Finite E] in
- theorem activeFaceDensity_nonneg (r : ℕ) (A : SymplecticLagrangian ω)
-    (L : Fin 3 → SymplecticLagrangian ω) (T : Finset (Fin 3)) :
-    0 ≤ activeFaceDensity ω r A L T := by unfold activeFaceDensity; positivity
  omit [Fintype K] in
  theorem lagrangian_card_pos (A : SymplecticLagrangian ω) :
     (0:ℝ)<Nat.card (SymplecticLagrangian ω) := by

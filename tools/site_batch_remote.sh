@@ -118,6 +118,10 @@
 # SITE_REMOTE_LOST_SECONDS (600: the server unanswered for this long while polling, waves and waits not counted, the
 # claim's files in flight go back), SITE_REMOTE_429_TRIES (3: POSTs refused with 429 in a row although the capacity
 # showed room), SITE_REMOTE_ROOM_SECONDS (30, 1..600: the pause between capacity calls while nothing is in flight),
+# SITE_REMOTE_SYNC_TRIES (4, 0..20) and SITE_REMOTE_SYNC_SECONDS (90, 5..900): a file the server did not check because
+# its main checkout did not hold yet the commit it was sent on ("server: main checkout is behind oma_commit", sync
+# busy) is sent again in this claim, on that same commit, after that pause, at most that many times (r_sync_retry);
+# SITE_REMOTE_ENV_FETCH_SECONDS (180, 30..600: the fetch of main for an env_commit not known here, r_env_ok),
 # SITE_REMOTE_MIN_PART (8, 1..500), SITE_REMOTE_MIN_LEAN_S (1500, or 5/6 of a shorter try: the Lean limit, lts-check's
 # timeout_s, a timeout needs to count as the author's). R_PART_MAX (not env: the caller's; 500): the most files in one
 # batch (tools/site_split.sh's work job: 40, its key's cap on open jobs).
@@ -126,11 +130,14 @@ r_num() {  # $1 value, $2 default, $3 min, $4 max
   local v=$1; [[ $v =~ ^[0-9]{1,7}$ ]] || v=$2; v=$(( 10#$v )); (( v < $3 )) && v=$3; (( v > $4 )) && v=$4; echo "$v"
 }
 r_ra() { r_num "${1:-}" 60 5 600; }   # a Retry-After, clamped to 5..600 s
-declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=(); declare -ga RB=() R_TODO=()
+declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=() RSYNC=() RSYNCAT=() RSYNCB=() RSYNCWHY=(); declare -ga RB=() R_TODO=()
 r_backoff=0; r_unsent=0; r_amb=0; r_silent=0; r_limit=120; r_room=""; r_hold=0; r_full=0; r_newround=1; r_part=1; r_wave_unl=0; r_until=0
 # (set by remote_checks; these values until then, so every function is safe under set -u: r_tail 0, the pre-claim
 # capacity call is cut at the deadline alone)
 r_try=1800; r_tail=0
+# (sync busy: no resend outside remote_checks, e.g. the land job's r_verdict; r_params sets them. r_syncnext: the
+# earliest time a file held for it may be sent again, 0 none)
+r_synctries=0; r_syncwait=90; r_syncnext=0; r_envfetch=180
 # r_budget <seconds>: <seconds> cut at the time left (the run's deadline less SITE_REMOTE_TAIL, r_tail: the tail is
 # never spent on a request; while remote_checks waits for verdicts, also its SITE_REMOTE_WAIT_MAX, r_until); 0 or less:
 # the budget is spent. A request never reaches into the tail: now + budget <= deadline - r_tail. The loops test the
@@ -497,8 +504,10 @@ r_env_ok() {
   [[ $e =~ ^[0-9a-f]{40}$ ]] || return 2
   if [[ -z ${RENVF[$e]:-} ]] && ! { GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null &&
                                    GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$e" refs/batch/main 2>/dev/null; }; then
-    # (cut at 60 s and at the time left; none once that is spent: then the commit is not known, 2)
-    RENVF[$e]=1; fb=$(r_budget 60)
+    # (cut at SITE_REMOTE_ENV_FETCH_SECONDS, 180 s: GitHub's fetches took 80-490 s on 18 Dec, and a 60 s cut left the
+    # server's verdicts unread, "did not say which main"; and at the time left; none once that is spent: then the commit
+    # is not known, 2)
+    RENVF[$e]=1; fb=$(r_budget "$r_envfetch")
     (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null
   fi
   GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null || return 2
@@ -619,6 +628,30 @@ r_noreach() {
       or (($r | startswith("timeout: reading the proof on main over ")) and .timed_out == true and .timeout_phase == "shortest")
       or (($r | startswith("server: ")) and ((.checks | type) != "array" or (.checks | index("compile")) == null))' "$BC/v.$1.json" > /dev/null 2>&1
 }
+# r_sync_retry <index> <reason>: 0 when the server did not run the check because its main checkout did not hold yet the
+# commit the file was sent on ("server: main checkout is behind oma_commit ...", "(sync busy)": lts-check syncs main
+# when a job asks for a commit it lacks and refuses the jobs that come while that sync runs; with main moving every few
+# minutes and GitHub's fetches slow, a claim's first round, and every round after a wave (a new landing tip), met it,
+# and each file went back for 900 s, to be claimed again on a newer main the server lacked as well). Such a file is sent
+# again in this claim after SITE_REMOTE_SYNC_SECONDS, on the very commit it was sent on (RSYNCB: a commit of main the
+# server is already fetching, never a newer landing tip, which would need yet another sync), at most
+# SITE_REMOTE_SYNC_TRIES times a file, only while remote_checks waits (r_until: never in the land job, SPLIT=land) and a
+# try can still end before the wait's end and the run's deadline. Nothing else changes: its verdict is read by the same
+# rules (r_env_ok: an env_commit of main that holds that commit; r_ctx_rej, r_ctx_same: its prerequisites as meant), and
+# plan() checks them on main again at landing. 1: not resent (r_infra, as before)
+r_sync_retry() {
+  local i=$1 now
+  [[ $2 == "server: main checkout is behind oma_commit"* && ${SPLIT:-} != land ]] || return 1
+  (( r_until > 0 && ${RSYNC[$i]:-0} < r_synctries )) || return 1
+  [[ ${RBASE[$i]:-} =~ ^[0-9a-f]{40}$ ]] || return 1
+  now=$(date +%s)
+  (( now + r_syncwait + 30 < r_until )) || return 1
+  time_left $(( r_syncwait + r_try + r_tail )) || return 1
+  RSYNC[$i]=$(( ${RSYNC[$i]:-0} + 1 )); RSYNCB[$i]=${RBASE[$i]}; RSYNCAT[$i]=$(( now + r_syncwait )); RSYNCWHY[$i]=$2
+  unset "RSTATE[$i]" "RBAT[$i]"
+  log "checking server: ${PATHS[$i]} (receipt ${SEQ[$i]}): not checked yet ($2): sent again in ${r_syncwait}s on ${RBASE[$i]:0:12} (${RSYNC[$i]} of $r_synctries)"
+  return 0
+}
 # r_verdict <index>: the server's result ($BC/v.<index>.json) as this claim's verdict (or LOCAL: checked here)
 r_verdict() {
   local i=$1 f="$BC/v.$1.json" v reason to ph ec err rc tos lean
@@ -709,6 +742,7 @@ r_verdict() {
         log "${PATHS[$i]} (receipt ${SEQ[$i]}): the checking server could not read its axiom audit ($reason): checked here"
         r_local "$i" "the checking server could not read its axiom audit"
       elif r_noreach "$i"; then   # (Lean never ran on it: the server's doing, no runner failure)
+        r_sync_retry "$i" "$reason" && return   # (its main checkout not synced yet: sent again in this claim)
         r_infra "the checking server did not run its check (${reason:-no verdict}): tried again" "$i"
       elif [[ $to == true && $ph == lean ]]; then   # (Lean's limit cut short by the build, the lint or a lock wait)
         r_runner "the checking server left its Lean check only ${tos}s of the try ($reason): tried again" "$i"
@@ -813,7 +847,7 @@ r_poll() {
     while IFS=$'\x1f' read -r id ev; do
       [[ $id =~ ^s[0-9]{1,12}$ ]] || continue
       k=${BYID[$id]:-}
-      [[ -n $k && ${RSTATE[$k]:-} == sent ]] || continue
+      [[ -n $k && ${RSTATE[$k]:-} == sent && ${RBAT[$k]:-} == "$b" ]] || continue   # (a file sent again: its new batch's)
       r_result "$k" "$ev"
     done < <(jq -r '.body.events[]? | select(.type == "job.done" or .type == "job.failed")
                     | [(.data.id // "" | tostring),
@@ -845,6 +879,7 @@ r_nap() {
   local now s d; now=$(date +%s); s=$r_roomwait
   d=$(r_budget 86400); (( d >= 1 )) || return 0
   (( r_hold > now )) && s=$(( r_hold - now ))
+  (( r_syncnext > now && r_syncnext - now < s )) && s=$(( r_syncnext - now ))   # (a file held for a sync: when it is due)
   (( d < s )) && s=$d
   if [[ $r_acc == land ]] && (( $(r_unlanded) > 0 )); then d=$(( r_last_wave + r_wave_s - now )); (( d < s )) && s=$d
     # (and the "nothing in flight" wave's minimum, SITE_WAVE_MIN_SECONDS: a nap for room never sleeps past it)
@@ -913,6 +948,8 @@ r_params() {
   r_wave_s=$(r_num "${BATCH_WAVE_SECONDS:-}" 150 1 86400); r_wave_min=$(r_num "${SITE_WAVE_MIN_SECONDS:-}" 0 0 86400); r_tail=$(r_num "${SITE_REMOTE_TAIL:-}" 600 0 86400)
   r_lost=$(r_num "${SITE_REMOTE_LOST_SECONDS:-}" 600 30 86400); r_429=$(r_num "${SITE_REMOTE_429_TRIES:-}" 3 1 10)
   r_roomwait=$(r_num "${SITE_REMOTE_ROOM_SECONDS:-}" 30 1 600); r_minpart=$(r_num "${SITE_REMOTE_MIN_PART:-}" 8 1 500)
+  r_synctries=$(r_num "${SITE_REMOTE_SYNC_TRIES:-}" 4 0 20); r_syncwait=$(r_num "${SITE_REMOTE_SYNC_SECONDS:-}" 90 5 900)
+  r_envfetch=$(r_num "${SITE_REMOTE_ENV_FETCH_SECONDS:-}" 180 30 600)
   # (a Lean timeout is the author's only when Lean had (nearly) the whole try: lts-check's timeout_s is Lean's own limit)
   r_minlean=$(r_num "${SITE_REMOTE_MIN_LEAN_S:-}" $(( r_try * 5 / 6 < 1500 ? r_try * 5 / 6 : 1500 )) 1 3600)
   r_acc=${SITE_REMOTE_ACCEPT:-check}; [[ $r_acc == land ]] || r_acc=check
@@ -960,7 +997,7 @@ r_presend() {
 }
 
 remote_checks() {
-  local ri todo start now n unl why="" rs infra=() unsent=() cut=() resv=0
+  local ri todo start now n unl why="" rs infra=() unsent=() cut=() resv=0 due held sb grp rsb rss syncb=()
   r_presend || return 0
   r_params
   r_round=0; start=$(date +%s); r_silent=0; r_last_wave=$start; r_until=$(( start + r_wait ))
@@ -981,12 +1018,27 @@ remote_checks() {
     if (( r_silent > r_lost )); then why=lost; log "the checking server has not answered for ${r_silent}s of polling: $n files left"; break; fi
     if (( now >= r_until && resv )); then why=reserve; log "the time left is kept for the files checked here (SITE_CHECK_MAX): $n files still on the checking server left"; break; fi
     if (( now >= r_until )); then why="wait"; log "no verdict for $n files, or no room, within ${r_wait}s: left"; break; fi
-    r_settle; todo=("${R_TODO[@]}")
+    r_settle; todo=(); due=(); held=(); r_syncnext=0
+    # (a file sent again for a sync (r_sync_retry): held until its time, then sent on the commit it was sent on first)
+    for ri in "${R_TODO[@]}"; do
+      if [[ -z ${RSYNCAT[$ri]:-} ]]; then todo+=("$ri")
+      elif (( ${RSYNCAT[$ri]} <= now )); then due+=("$ri")
+      else held+=("$ri"); (( r_syncnext == 0 || ${RSYNCAT[$ri]} < r_syncnext )) && r_syncnext=${RSYNCAT[$ri]}; fi
+    done
     rs=0
-    if (( ${#todo[@]} )); then
-      if ! time_left $(( r_try + r_tail )); then r_backoff=1; r_back "the run's deadline is too near to send it to the checking server: tried again" "${todo[@]}"
-      else r_submit "${MERGED:-$START}" "${todo[@]}"; rs=$?; fi
+    if (( ${#todo[@]} + ${#due[@]} )); then
+      if ! time_left $(( r_try + r_tail )); then r_backoff=1; r_back "the run's deadline is too near to send it to the checking server: tried again" "${todo[@]}" "${due[@]}"
+      else
+        if (( ${#todo[@]} )); then r_submit "${MERGED:-$START}" "${todo[@]}"; rs=$?; fi
+        sb=(); for ri in "${due[@]}"; do [[ " ${sb[*]} " == *" ${RSYNCB[$ri]} "* ]] || sb+=("${RSYNCB[$ri]}"); done
+        for rsb in "${sb[@]}"; do
+          grp=(); for ri in "${due[@]}"; do [[ ${RSYNCB[$ri]} == "$rsb" ]] && grp+=("$ri"); done
+          r_submit "$rsb" "${grp[@]}"; rss=$?
+          if (( rss == 3 )); then rs=3; elif (( rs == 0 )); then rs=$rss; fi
+        done
+      fi
     fi
+    (( ${#held[@]} )) && rs=3   # (files held for a sync: the wait goes on until they are due)
     n=$(r_inflight); unl=$(r_unlanded); now=$(date +%s)
     # (resv: no wave within 30 s of the wait's end, and none lands past it (land_until): the time kept for the checks
     # here is never spent on pushes; what was accepted lands after those checks)
@@ -1020,6 +1072,8 @@ remote_checks() {
     elif [[ $why == reserve ]] && r_ready "$ri"; then
       if [[ $r_acc == check ]]; then r_local "$ri" "the run's time left was kept for the checks here"
       else keep_place "$ri" "the run's time left was kept for the checks here before it was checked on the checking server: tried again"; fi
+    elif [[ $why == lost || $why == wait ]] && [[ -n ${RSYNCWHY[$ri]:-} && -z ${RCUT[$ri]:-} ]] && r_ready "$ri"; then
+      syncb+=("$ri")   # (held for a sync, or sent again for one and not sent: the sync's reason, as before r_sync_retry)
     elif [[ $why == lost || $why == wait ]] && r_ready "$ri"; then
       if [[ $r_acc == check ]]; then r_local "$ri" "not sent to the checking server (no room, or it stopped answering)"
       elif [[ -n ${RCUT[$ri]:-} ]]; then cut+=("$ri")   # (a POST that may have reached the server: no answer in time)
@@ -1033,6 +1087,7 @@ remote_checks() {
     fi
   done
   (( ${#infra[@]} )) && r_infra "$([[ $why == lost ]] && echo "the checking server stopped answering" || echo "no verdict from the checking server within ${r_wait}s"): tried again" "${infra[@]}"
+  for ri in "${syncb[@]}"; do r_infra "the checking server did not run its check (${RSYNCWHY[$ri]}): tried again" "$ri"; done
   (( ${#cut[@]} )) && r_infra "the checking server did not answer the POST that sent it within the ${r_wait}s wait: tried again" "${cut[@]}"
   (( ${#unsent[@]} )) && r_infra "$([[ $why == lost ]] && echo "the checking server stopped answering before it was sent" || echo "the checking server had no room for it within ${r_wait}s"): tried again" "${unsent[@]}"
   r_settle   # (the dependents follow: a file whose prerequisite is checked here, went back or was rejected)

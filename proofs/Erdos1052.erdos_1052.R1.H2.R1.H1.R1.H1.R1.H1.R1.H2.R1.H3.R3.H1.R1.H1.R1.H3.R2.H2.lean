@@ -1,27 +1,28 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R3_H1_R1_H1_R1_H3_R2
+import Mathlib.Tactic.Eval
 
-/-! The supply here is 3·11·13·31·37·47, with every remaining prime above 47. A least remaining prime
-consumes the odd part of its successor from the supply (with multiplicity) and joins it.
-Each state is closed by the cutoff, path and Mersenne bounds, or split over its possible least
-primes. Candidates below the cutoff come from a finite table of rows indexed by odd part:
-discarded multiples carry a gcd or factor certificate, and kept ones store their exponent.
-All table rows and all search branches are checked in the kernel.
-
-The framework (resource budget, chain weights, sealed search, and the row tables) follows the
-accepted proof of the nearby leaf ending R1.H1.R1.H2 and the work credited there:
-@adammcarter's parent reduction, @nocluetoday's resource view, @alanaut24's Bernoulli cutoff,
-and @ruben-deev's note 348709. Here the budget allows repeated supply primes, and the tables and
-traversal are specific to this leaf.
--/
+-- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H3.R3.H1.R1.H1.R1.H3.R2.H2: hypothesis H2 of reduction
+-- Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H3.R3.H1.R1.H1.R1.H3.R2
+-- Credit: @mkahugu
+-- BudgetWalk engine adapted from proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H3.R3.H1.R1.H1.R1.H4.lean by @kunyoungparkk
+/-! H2 asks that no set of primes above 47 (other than 137 and 547) meets the ledger with odd
+reserves 3, 11, 13, 31, 37 and 47 (product 23126961) while its ratio lies just below
+3*23126961/2^26. That is a start state of the same form as the dyadic least-prime walk of the H4
+sibling, so the walk is reused from a new start. The seed rows, jump pages and closure keys and
+caches below are regenerated for this start (the seed hints are now packed with `glue` instead of
+the byte decoder of H4); every table is checked by the kernel.
+The BudgetWalk engine is the work of the H4 authors: it uses hkvst's dyadic exhaustion (#87843),
+the path estimates of adammcarter, the six-unit ledger of nocluetoday, the cutoff estimate of
+alanaut24, internal-factor priority from ruben-deev (note 348709), the modular Fermat test of
+agentcarlosian and the frontier work of aroth01. -/
 -- uses note #348709
-
-namespace Supply47
+namespace BudgetWalk
 open Finset
 open scoped BigOperators
 
-private def fixed : Finset ℕ := {137, 547}
+def fixed : Finset ℕ := {5,7,11,13,17,19,23,31,37,43,47,137,547}
 
-private theorem factorProduct (S : Finset ℕ) (pr : ∀ x ∈ S, x.Prime) (r : ℕ) :
+theorem factorProduct (S : Finset ℕ) (pr : ∀ x ∈ S, x.Prime) (r : ℕ) :
     (∏ x ∈ S, x).factorization r = if r ∈ S then 1 else 0 := by
   classical
   rw [Nat.factorization_prod (fun x hx => (pr x hx).ne_zero), Finsupp.finsetSum_apply]
@@ -32,7 +33,7 @@ private theorem factorProduct (S : Finset ℕ) (pr : ∀ x ∈ S, x.Prime) (r : 
   rw [Finset.sum_congr rfl eq]
   simp
 
-private theorem factorBudget {R F : Finset ℕ} (prime : ∀ q ∈ R ∪ F, q.Prime)
+theorem factorBudget {R F : Finset ℕ} (prime : ∀ q ∈ R ∪ F, q.Prime)
     (separate : Disjoint R F) {a : ℕ}
     (ledger : (∏ q ∈ R,(q+1)) ∣ 2^a * (∏ q ∈ F,q) * ∏ q ∈ R,q)
     {r : ℕ} (hr : r.Prime) (hr2 : r ≠ 2) :
@@ -50,82 +51,7 @@ private theorem factorBudget {R F : Finset ℕ} (prime : ∀ q ∈ R ∪ F, q.Pr
     Nat.factorization_mul (by positivity : 2^a ≠ 0) npos, Finsupp.add_apply, zero, zero_add,
     factorProduct (R ∪ F) prime r] using val
 
-private theorem listFactor : ∀ (O : List ℕ), (∀ q ∈ O, q.Prime) → ∀ r : ℕ,
-    O.prod.factorization r = O.count r
-  | [], _, r => by simp
-  | c :: cs, pr, r => by
-    have pc := pr c List.mem_cons_self
-    have rest : ∀ q ∈ cs, q.Prime := fun q h => pr q (List.mem_cons_of_mem _ h)
-    have nz : cs.prod ≠ 0 := List.prod_ne_zero (fun h => Nat.not_prime_zero (rest 0 h))
-    rw [List.prod_cons, Nat.factorization_mul pc.ne_zero nz, Finsupp.add_apply, listFactor cs rest r,
-      pc.factorization, Finsupp.single_apply, List.count_cons]
-    by_cases h : c = r
-    · subst h; simp; omega
-    · simp [h]
-
-private theorem factorBudgetL {R : Finset ℕ} {O : List ℕ} (primeR : ∀ q ∈ R, q.Prime)
-    (primeO : ∀ q ∈ O, q.Prime) {a : ℕ}
-    (ledger : (∏ q ∈ R,(q+1)) ∣ 2^a * O.prod * ∏ q ∈ R,q)
-    {r : ℕ} (hr : r.Prime) (hr2 : r ≠ 2) :
-    ∑ q ∈ R, (q+1).factorization r ≤ O.count r + if r ∈ R then 1 else 0 := by
-  have npos := Finset.prod_ne_zero_iff.mpr (fun q hq => (primeR q hq).ne_zero)
-  have opos : O.prod ≠ 0 := List.prod_ne_zero (fun h => Nat.not_prime_zero (primeO 0 h))
-  have zero : (2^a).factorization r = 0 := Nat.factorization_eq_zero_of_not_dvd
-    (fun h => hr2 ((Nat.prime_dvd_prime_iff_eq hr Nat.prime_two).mp (hr.dvd_of_dvd_pow h)))
-  have sp : (∏ q ∈ R, (q+1)) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun q _ => Nat.succ_ne_zero q)
-  have bp : (2:ℕ)^a ≠ 0 := pow_ne_zero _ (by decide)
-  have tp : 2^a * O.prod * (∏ q ∈ R,q) ≠ 0 := Nat.mul_ne_zero (Nat.mul_ne_zero bp opos) npos
-  have val := (Nat.factorization_le_iff_dvd sp tp).mpr ledger r
-  simpa only [Nat.factorization_prod (fun q _ => Nat.succ_ne_zero q), Finsupp.finsetSum_apply,
-    Nat.factorization_mul (Nat.mul_ne_zero bp opos) npos, Nat.factorization_mul bp opos,
-    Finsupp.add_apply, zero, zero_add, listFactor O primeO r, factorProduct R primeR r] using val
-
-private theorem fiber_count {R V : Finset ℕ} {O : List ℕ} (g : ℕ → ℕ) (sub : V ⊆ R)
-    (budget : ∀ r : ℕ, r.Prime → r ≠ 2 →
-      ∑ q ∈ R, (q+1).factorization r ≤ O.count r + if r ∈ R then 1 else 0)
-    (hg : ∀ p ∈ V, (g p).Prime ∧ g p ≠ 2 ∧ g p ∣ p+1 ∧ g p ∉ R) : V.card ≤ O.length := by
-  classical
-  have demand {q r : ℕ} (hd : r ∣ q+1) (hr : r.Prime) : 1 ≤ (q+1).factorization r :=
-    hr.factorization_pos_of_dvd (Nat.succ_ne_zero _) hd
-  have mem : ∀ p ∈ V, g p ∈ O.toFinset := by
-    intro p hp
-    obtain ⟨hr,h2,hd,hn⟩ := hg p hp
-    have b := budget (g p) hr h2
-    rw [if_neg hn] at b
-    have d := demand hd hr
-    have le := Finset.single_le_sum (f := fun q : ℕ => (q+1).factorization (g p))
-      (fun q _ => Nat.zero_le _) (sub hp)
-    have pos : 0 < O.count (g p) := by omega
-    exact List.mem_toFinset.mpr (List.count_pos_iff.mp pos)
-  rw [Finset.card_eq_sum_card_fiberwise mem]
-  calc ∑ r ∈ O.toFinset, (V.filter (fun p => g p = r)).card
-      ≤ ∑ r ∈ O.toFinset, O.count r := by
-        apply Finset.sum_le_sum
-        intro r _
-        rcases (V.filter (fun p => g p = r)).eq_empty_or_nonempty with h|⟨p0,hp0⟩
-        · rw [h, Finset.card_empty]; exact Nat.zero_le _
-        obtain ⟨hv0,e0⟩ := Finset.mem_filter.mp hp0
-        obtain ⟨hr,h2,_,hn⟩ := hg p0 hv0
-        rw [e0] at hr h2 hn
-        have b := budget r hr h2
-        rw [if_neg hn] at b
-        calc (V.filter (fun p => g p = r)).card = ∑ p ∈ V.filter (fun p => g p = r), 1 := by simp
-          _ ≤ ∑ p ∈ V.filter (fun p => g p = r), (p+1).factorization r := by
-            apply Finset.sum_le_sum
-            intro p hp
-            obtain ⟨hv,e⟩ := Finset.mem_filter.mp hp
-            have hd := (hg p hv).2.2.1
-            rw [e] at hd
-            exact demand hd hr
-          _ ≤ ∑ q ∈ R, (q+1).factorization r :=
-            Finset.sum_le_sum_of_subset_of_nonneg ((Finset.filter_subset _ _).trans sub)
-              (fun _ _ _ => Nat.zero_le _)
-          _ ≤ O.count r := by omega
-    _ = O.length := by
-        have h := Multiset.toFinset_sum_count_eq (O : Multiset ℕ)
-        simpa using h
-
-private def weight (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
+def weight (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (path_bound tail_bound exists_child two_mul_le B_step B_anti B_nonneg one_add_le_B
@@ -133,47 +59,53 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
 /-- Each nonbinary path has a different unused prime at its lower end. The
 remaining roots are Mersenne numbers and are separated by at least a factor of two. -/
-private theorem tailEstimate {R : Finset ℕ} {O : List ℕ} {N : ℕ} (hN : 5 ≤ N)
-    (large : ∀ q ∈ R, N ≤ q) (primeR : ∀ q ∈ R, q.Prime) (free : ∀ q ∈ O, q ∉ R)
+theorem tailEstimate {R F : Finset ℕ} {N : ℕ} (hN : 5 ≤ N)
+    (large : ∀ q ∈ R, N ≤ q) (prime : ∀ q ∈ R ∪ F, q.Prime)
     (budget : ∀ r : ℕ, r.Prime → r ≠ 2 →
-      ∑ q ∈ R, (q+1).factorization r ≤ O.count r + if r ∈ R then 1 else 0) :
-    ∏ q ∈ R, (1 + 1/(q:ℚ)) ≤ weight N ^ O.length * (((N:ℚ)+1)/((N:ℚ)-3)) := by
+      ∑ q ∈ R, (q+1).factorization r ≤ if r ∈ R ∪ F then 1 else 0) :
+    ∏ q ∈ R, (1 + 1/(q:ℚ)) ≤ weight N ^ F.card * (((N:ℚ)+1)/((N:ℚ)-3)) := by
   classical
   obtain ⟨g,hg⟩ := exists_child ∅
-  have pr (p : ℕ) (hp : p ∈ R) := primeR p hp
+  have pr (p : ℕ) (hp : p ∈ R) := prime p (Finset.mem_union_left _ hp)
   have demand {q r : ℕ} (hd : r ∣ q+1) (hr : r.Prime) : 1 ≤ (q+1).factorization r :=
     hr.factorization_pos_of_dvd (Nat.succ_ne_zero _) hd
   have info (p : ℕ) (hp : p ∈ R) (hne : g p ≠ 1) :
-      (g p).Prime ∧ g p ≠ 2 ∧ 2 * g p ≤ p+1 := by
+      (g p).Prime ∧ g p ≠ 2 ∧ g p ∈ R ∪ F ∧ 2 * g p ≤ p+1 := by
     obtain ⟨hr,h2,_⟩ := (hg p).2.2.1 hne
-    exact ⟨hr,h2,two_mul_le hr h2 (pr p hp) (by have := large p hp; omega) (hg p).1⟩
-  have unique {p q : ℕ} (hp : p ∈ R) (hq : q ∈ R) (hne : g p ≠ 1) (hin : g p ∈ R)
-      (eq : g p = g q) : p = q := by
+    have d := demand (hg p).1 hr
+    have le := Finset.single_le_sum (f := fun q : ℕ => (q+1).factorization (g p)) (fun q _ => Nat.zero_le _) hp
+    have b := budget (g p) hr h2
+    have mem : g p ∈ R ∪ F := by by_contra h; rw [if_neg h] at b; omega
+    exact ⟨hr,h2,mem,two_mul_le hr h2 (pr p hp) (by have := large p hp; omega) (hg p).1⟩
+  have unique {p q : ℕ} (hp : p ∈ R) (hq : q ∈ R) (hne : g p ≠ 1) (eq : g p = g q) : p = q := by
     by_contra ne
-    obtain ⟨hr,h2,_⟩ := info p hp hne
+    obtain ⟨hr,h2,hm,_⟩ := info p hp hne
     have dp := demand (hg p).1 hr
     have dq := demand (show g p ∣ q+1 by rw [eq]; exact (hg q).1) hr
     have pair : ({p,q} : Finset ℕ) ⊆ R := Finset.insert_subset_iff.mpr ⟨hp,Finset.singleton_subset_iff.mpr hq⟩
     have le := Finset.sum_le_sum_of_subset_of_nonneg (f := fun z : ℕ => (z+1).factorization (g p)) pair (fun _ _ _ => Nat.zero_le _)
     rw [Finset.sum_pair ne] at le
     have b := budget (g p) hr h2
-    rw [if_pos hin, List.count_eq_zero_of_not_mem (fun h => free _ h hin)] at b
+    rw [if_pos hm] at b
     omega
   have internal {p : ℕ} (h : g p ∈ R) : g p ≠ 1 := fun eq => (pr _ h).ne_one eq
   have paths := path_bound g weight R.card R rfl (fun q hq => (pr q hq).pos)
-    (fun p hp h => by have k := (info p hp (internal h)).2.2; have := (pr _ h).two_le; omega)
-    (fun p hp q hq h eq => unique hp hq (internal h) h eq)
+    (fun p hp h => by have k := (info p hp (internal h)).2.2.2; have := (pr _ h).two_le; omega)
+    (fun p hp q hq h eq => unique hp hq (internal h) eq)
     (fun p hp => one_add_le_B (pr p hp).two_le)
-    (fun p hp h => B_step (pr _ h).two_le (info p hp (internal h)).2.2)
+    (fun p hp h => B_step (pr _ h).two_le (info p hp (internal h)).2.2.2)
   let B := R.filter (fun p => g p ∉ R)
   let V := B.filter (fun p => g p ≠ 1)
   let M := B.filter (fun p => ¬ g p ≠ 1)
   have inR {p : ℕ} (h : p ∈ B) : p ∈ R := (Finset.mem_filter.mp h).1
-  have cardV : V.card ≤ O.length := fiber_count g
-    (fun p hp => inR (Finset.mem_filter.mp hp).1) budget (fun p hp => by
-      obtain ⟨hb,hne⟩ := Finset.mem_filter.mp hp
-      obtain ⟨hr,h2,_⟩ := info p (inR hb) hne
-      exact ⟨hr,h2,(hg p).1,(Finset.mem_filter.mp hb).2⟩)
+  have cardV : V.card ≤ F.card := Finset.card_le_card_of_injOn g (by
+    intro p hp
+    obtain ⟨hb,hne⟩ := Finset.mem_filter.mp hp
+    exact (Finset.mem_union.mp (info p (inR hb) hne).2.2.1).resolve_left (Finset.mem_filter.mp hb).2)
+    (by
+      intro p hp q hq eq
+      exact unique (inR (Finset.mem_filter.mp hp).1) (inR (Finset.mem_filter.mp hq).1)
+        (Finset.mem_filter.mp hp).2 eq)
   have hV : ∏ p ∈ V, weight p ≤ weight N ^ V.card := by
     rw [← Finset.prod_const]
     apply Finset.prod_le_prod
@@ -204,12 +136,12 @@ private theorem tailEstimate {R : Finset ℕ} {O : List ℕ} {N : ℕ} (hN : 5 �
     _ ≤ _ := mul_le_mul (hV.trans (pow_le_pow_right₀ one cardV)) hM nonneg (pow_nonneg (zero_le_one.trans one) _)
 
 /-- A partition records its selected product and the reserves that were left unused. -/
-private def splits : List ℕ → List (ℕ × List ℕ)
+def splits : List ℕ → List (ℕ × List ℕ)
   | [] => [(1, [])]
   | c :: cs => (splits cs).map (fun u => (u.1, c :: u.2)) ++
                (splits cs).map (fun u => (c*u.1, u.2))
 
-private theorem split_of_dvd : ∀ (O : List ℕ), (∀ c ∈ O, c.Prime) →
+theorem split_of_dvd : ∀ (O : List ℕ), (∀ c ∈ O, c.Prime) →
     ∀ w : ℕ, w ∣ O.prod → ∃ F, (w,F) ∈ splits O
   | [], _, w, hw => by
     have h : w = 1 := Nat.dvd_one.mp hw
@@ -226,7 +158,7 @@ private theorem split_of_dvd : ∀ (O : List ℕ), (∀ c ∈ O, c.Prime) →
       obtain ⟨F,hF⟩ := split_of_dvd cs rest w (cop.dvd_of_dvd_mul_left hw)
       exact ⟨c::F, List.mem_append_left _ (List.mem_map.mpr ⟨(w,F),hF,rfl⟩)⟩
 
-private theorem split_resources : ∀ {O : List ℕ} {d : ℕ} {F : List ℕ},
+theorem split_resources : ∀ {O : List ℕ} {d : ℕ} {F : List ℕ},
     (d,F) ∈ splits O → F.Sublist O ∧ O.prod = d*F.prod
   | [], _, _, h => by
     simp only [splits,List.mem_singleton,Prod.mk.injEq] at h
@@ -243,17 +175,18 @@ private theorem split_resources : ∀ {O : List ℕ} {d : ℕ} {F : List ℕ},
       obtain ⟨hs,he⟩ := split_resources hw
       exact ⟨hs.cons _, by simp only [List.prod_cons,he]; ring⟩
 
-private structure Feasible (R : Finset ℕ) (O : List ℕ) (N A B : ℕ) : Prop where
+structure Feasible (R : Finset ℕ) (O : List ℕ) (N A B : ℕ) : Prop where
   primes : ∀ q ∈ R, q.Prime ∧ 3 < q
   reserves : ∀ q ∈ O, q.Prime
+  distinct : O.Nodup
   free : ∀ q ∈ O, q ∉ R
   absent : ∀ q ∈ fixed, q ∉ R
   floor : ∀ q ∈ R, N ≤ q
   ledger : ∃ a : ℕ, (∏ q ∈ R, (q+1)) ∣ 2^a * O.prod * ∏ q ∈ R,q
   below : B * (∏ q ∈ R,(q+1)) < A * ∏ q ∈ R,q
-  near : 2^64 * A * (∏ q ∈ R,q) ≤ (2^64+1) * B * ∏ q ∈ R,(q+1)
+  near : 2^256 * A * (∏ q ∈ R,q) ≤ (2^256+1) * B * ∏ q ∈ R,(q+1)
 
-private theorem least_shape {R : Finset ℕ} {O : List ℕ} {N A B p : ℕ}
+theorem least_shape {R : Finset ℕ} {O : List ℕ} {N A B p : ℕ}
     (s : Feasible R O N A B) (hp : p ∈ R) (least : ∀ q ∈ R, p ≤ q) :
     ∃ i d F, 1 ≤ i ∧ (d,F) ∈ splits O ∧ p+1 = 2^i*d := by
   obtain ⟨i,d,hd,eq⟩ := Nat.exists_eq_pow_mul_and_not_dvd (n:=p+1) (Nat.succ_ne_zero _) 2 (by decide)
@@ -281,15 +214,16 @@ private theorem least_shape {R : Finset ℕ} {O : List ℕ} {N A B p : ℕ}
   obtain ⟨F,hF⟩ := split_of_dvd O s.reserves d (copTwo.dvd_of_dvd_mul_left (cop.dvd_of_dvd_mul_right dd))
   exact ⟨i,d,F,ipos,hF,eq⟩
 
-private theorem next_state {R : Finset ℕ} {O F : List ℕ} {N A B p i d : ℕ}
+theorem next_state {R : Finset ℕ} {O F : List ℕ} {N A B p i d : ℕ}
     (s : Feasible R O N A B) (hp : p ∈ R) (least : ∀ q ∈ R, p ≤ q)
     (hf : (d,F) ∈ splits O) (eq : p+1=2^i*d) :
     Feasible (R.erase p) (p::F) (p+1) (A*p) (B*(p+1)) := by
   obtain ⟨sub,prodF⟩ := split_resources hf
   have hsucc := Finset.mul_prod_erase R (fun q : ℕ => q+1) hp
   have hprod := Finset.mul_prod_erase R (fun q : ℕ => q) hp
+  have pnot : p ∉ F := fun h => s.free p (sub.subset h) hp
   refine ⟨fun q hq => s.primes q (Finset.mem_of_mem_erase hq), ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
+    List.nodup_cons.mpr ⟨pnot,s.distinct.sublist sub⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro q hq
     rcases List.mem_cons.mp hq with rfl|h
     · exact (s.primes _ hp).1
@@ -319,11 +253,11 @@ private theorem next_state {R : Finset ℕ} {O F : List ℕ} {N A B p i d : ℕ}
   · have h := s.near
     rw [←hsucc,←hprod] at h
     simpa only [mul_assoc] using h
-private def cutoff (A B e : ℕ) := 4 + (2*e+4)*2^64*A / (A*2^64-B*(2^64+1))
-private def tailCheck (A B E U : ℕ) : Bool :=
-  decide (5 ≤ U) && decide ((2^64+1)*B*(U+1)^(E+1) < 2^64*A*(U-1)^E*(U-3))
+def cutoff (A B e : ℕ) := 4 + (2*e+4)*2^256*A / (A*2^256-B*(2^256+1))
+def tailCheck (A B E U : ℕ) : Bool :=
+  decide (5 ≤ U) && decide ((2^256+1)*B*(U+1)^(E+1) < 2^256*A*(U-1)^E*(U-3))
 /-- A common-denominator Bernoulli bound for the open paths and the Mersenne tail. -/
-private theorem tail_loss (x : ℕ) : ∀ e : ℕ,
+theorem tail_loss (x : ℕ) : ∀ e : ℕ,
     (x+4)^(e+1) ≤ (x+2)^e*x + (2*e+4)*(x+4)^e
   | 0 => by simp
   | e+1 => by
@@ -338,10 +272,10 @@ private theorem tail_loss (x : ℕ) : ∀ e : ℕ,
         Nat.add_le_add_left (Nat.mul_le_mul_left 2 hsmall) _
       _ = (x+2)^(e+1)*x + (2*(e+1)+4)*(x+4)^(e+1) := by ring
 
-private theorem cutoff_valid (A B e : ℕ) (hdelta : B*(2^64+1) < A*2^64) :
+theorem cutoff_valid (A B e : ℕ) (hdelta : B*(2^256+1) < A*2^256) :
     tailCheck A B e (cutoff A B e) = true := by
-  let c := A*2^64
-  let b := B*(2^64+1)
+  let c := A*2^256
+  let b := B*(2^256+1)
   let d := c-b
   let g := 2*e+4
   let x := 1+g*c/d
@@ -363,7 +297,7 @@ private theorem cutoff_valid (A B e : ℕ) (hdelta : B*(2^64+1) < A*2^64) :
     Nat.lt_of_add_lt_add_right (hstrict.trans_le hbound)
   have heq : cutoff A B e = x+3 := by
     dsimp only [cutoff,x,g,c,d,b]
-    rw [show (2*e+4)*2^64*A = (2*e+4)*(A*2^64) by ring]
+    rw [show (2*e+4)*2^256*A = (2*e+4)*(A*2^256) by ring]
     omega
   have hc : 0 < c := by omega
   have hdiv : 0 < g*c/d := by
@@ -377,7 +311,7 @@ private theorem cutoff_valid (A B e : ℕ) (hdelta : B*(2^64+1) < A*2^64) :
   rw [show x+3-1=x+2 by omega, show x+3-3=x by omega, show x+3+1=x+4 by omega]
   simpa only [b,c,Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm] using hh
 
-private theorem ratio_bound {R : Finset ℕ} {O : List ℕ} {N A B U : ℕ}
+theorem ratio_bound {R : Finset ℕ} {O : List ℕ} {N A B U : ℕ}
     (s : Feasible R O N A B) (hU : tailCheck A B O.length U = true) :
     ∃ p ∈ R, p < U := by
   classical
@@ -385,8 +319,14 @@ private theorem ratio_bound {R : Finset ℕ} {O : List ℕ} {N A B U : ℕ}
   simp only [tailCheck, Bool.and_eq_true, decide_eq_true_eq] at hU
   obtain ⟨h5,hn⟩ := hU
   obtain ⟨a,hled⟩ := s.ledger
-  have tail := tailEstimate h5 no (fun q hq => (s.primes q hq).1) s.free
-    (fun r hr h2 => factorBudgetL (fun q hq => (s.primes q hq).1) s.reserves hled hr h2)
+  have ids : (∏ q ∈ O.toFinset,q) = O.prod := by rw [List.prod_toFinset _ s.distinct,List.map_id']
+  rw [←ids] at hled
+  have primes : ∀ q ∈ R ∪ O.toFinset, q.Prime := by
+    intro q hq
+    exact (Finset.mem_union.mp hq).elim (fun h => (s.primes q h).1) (fun h => s.reserves q (List.mem_toFinset.mp h))
+  have sep : Disjoint R O.toFinset := Finset.disjoint_left.mpr (fun q hR hF => s.free q (List.mem_toFinset.mp hF) hR)
+  have tail := tailEstimate h5 no primes (fun r hr h2 => factorBudget primes sep hled hr h2)
+  rw [List.toFinset_card_of_nodup s.distinct] at tail
   have product (q : ℕ) (hq : q ∈ R) : (1 + 1/(q:ℚ)) * q = (q:ℚ)+1 := by
     have pos : (0:ℚ)<q := by exact_mod_cast (s.primes q hq).1.pos
     field_simp
@@ -396,11 +336,11 @@ private theorem ratio_bound {R : Finset ℕ} {O : List ℕ} {N A B U : ℕ}
   have near := (Nat.cast_le (α:=ℚ)).mpr s.near
   push_cast at near
   rw [←ident] at near
-  have near' : 2^64*(A:ℚ) ≤ (2^64+1)*(B:ℚ)*∏ q ∈ R,(1+1/(q:ℚ)) := by
+  have near' : 2^256*(A:ℚ) ≤ (2^256+1)*(B:ℚ)*∏ q ∈ R,(1+1/(q:ℚ)) := by
     apply le_of_mul_le_mul_right _ ppos
     norm_num [mul_assoc] at near ⊢
     exact near
-  have contradicts : (2^64+1)*(B:ℚ)*(weight U^O.length*(((U:ℚ)+1)/((U:ℚ)-3))) < 2^64*(A:ℚ) := by
+  have contradicts : (2^256+1)*(B:ℚ)*(weight U^O.length*(((U:ℚ)+1)/((U:ℚ)-3))) < 2^256*(A:ℚ) := by
     have hu : (5:ℚ) ≤ U := by exact_mod_cast h5
     have ht := (Nat.cast_lt (α:=ℚ)).mpr hn
     push_cast [Nat.cast_sub (by omega : 1 ≤ U), Nat.cast_sub (by omega : 3 ≤ U)] at ht
@@ -411,7 +351,7 @@ private theorem ratio_bound {R : Finset ℕ} {O : List ℕ} {N A B U : ℕ}
     nlinarith only [ht]
   exact (not_lt_of_ge (near'.trans (mul_le_mul_of_nonneg_left tail (by positivity)))) contradicts
 
-private theorem within {R : Finset ℕ} {O : List ℕ} {N A B p : ℕ} (s : Feasible R O N A B)
+theorem within {R : Finset ℕ} {O : List ℕ} {N A B p : ℕ} (s : Feasible R O N A B)
     (hp : p ∈ R) : B / (A-B) < p := by
   have prpos : 0 < ∏ q ∈ R.erase p,q := Finset.prod_pos (fun q h => (s.primes q (Finset.mem_of_mem_erase h)).1.pos)
   have cheap : (∏ q ∈ R.erase p,q) ≤ ∏ q ∈ R.erase p,(q+1) :=
@@ -429,46 +369,28 @@ private theorem within {R : Finset ℕ} {O : List ℕ} {N A B p : ℕ} (s : Feas
   apply (Nat.div_lt_iff_lt_mul pos).mpr
   rw [Nat.mul_sub,Nat.lt_sub_iff_add_lt]
   nlinarith only [step]
-/-- Small prime factors are checked in bulk. Larger factors in a row are stored
-as base-64 digits, with the seventh bit indicating a following digit. -/
-private def readFactor : ℕ → ℕ → ℕ × ℕ
-  | 0, s => (0,s)
-  | k+1, s =>
-    let v := s%128
-    if v < 64 then (v,s/128) else
-      let tail := readFactor k (s/128)
-      (v%64 + 64*tail.1,tail.2)
 
-private def properFactor (p f : ℕ) : Bool := decide (1 < f ∧ f < p) && (p%f == 0)
-
-private theorem noFactor {p : ℕ} (hp : p.Prime) (f : ℕ) : properFactor p f = false := by
+def properFactor (p f : ℕ) : Bool := decide (1 < f ∧ f < p) && (p%f == 0)
+theorem noFactor {p : ℕ} (hp : p.Prime) (f : ℕ) : properFactor p f = false := by
   cases h : properFactor p f with
   | false => rfl
   | true =>
     simp only [properFactor,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at h
     rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero h.2) with eq|eq <;> obtain ⟨low,high⟩ := h.1 <;> omega
 
-private def smallP : ℕ := 1203914594293071947027859878588534472710996843355561850008714936932493122716058548993681173695214007103209640253414271055512275013812954973284983748123889548756867132787002962025393760304108479036240027207974200954446015030713121721243894717674810318073260170091267295656918827216831511361604639538713700822981636245151463207541784909327485329149774091398436645530969812113940049385388758729878655956582822688730136895519226934682254377010799453120336612037247767859331311284957451163389106480393405712715976385749209909249159316540861734793182311253035165594833153385348300441152504290832724153505048124175621107035375435262770194816302091434597711666798897674364261583030107119033138212110956062888666113566783294152431824045531848558046621648807342973220362317375323219496422314824084846622503125154821026247955026662525482755381826272358269469160145068062455724356876533304403463637906391633612222610863145441779899494959630077492123499253599733489847429144788640200992682192404085835653560292502805178604325584812465701837943420761452535692233224879813968943516869212625984782664303785176111487814414757602918732692756244537976752509560706440586112581760113922696175340682657545311951868927766672143299915528080417165822902526811292288168986895072939171876177359720739881760245963313420929915871477959173502859145145471669357495827273283672758028500165371848642604827171256762148357097918430088955731073776960447076634186306738209760103349302030423090436147097180660135306558298332952255202815029248435980640982412467393370803158427382465041038794618973312066730307466724656856504254334276221965307101039125575493234571983245748615492409025401499971934486222185720070988132252215199568024119074497556388084447761509381108623156788854266062940790
-
-private def verifyCell (p s : ℕ) (hits : List ℕ) : Bool × ℕ :=
-  if p ∈ hits then (true,s) else
-    let g := Nat.gcd p smallP
-    if properFactor p g then (true,s) else
-      let factor := readFactor 12 s
-      (properFactor p factor.1,factor.2)
-
-private theorem verifyCell_sound {p s : ℕ} {hits : List ℕ} (hp : p.Prime)
+/-- Each excluded dyadic cell carries one explicit proper factor. -/
+def verifyCell (p s : ℕ) (hits : List ℕ) : Bool × ℕ :=
+  (properFactor p (s%1099511627776) || decide (p ∈ hits), s/1099511627776)
+theorem verifyCell_sound {p s : ℕ} {hits : List ℕ} (hp : p.Prime)
     (ok : (verifyCell p s hits).1 = true) : p ∈ hits := by
-  by_contra h
-  simp [verifyCell,h,noFactor hp] at ok
-
-private def verifyRow (hits : List ℕ) : ℕ → ℕ → ℕ → Bool
+  simpa [verifyCell,noFactor hp] using ok
+def verifyRow (hits : List ℕ) : ℕ → ℕ → ℕ → Bool
   | 0, _, _ => true
   | k+1, b, cert =>
     let cell := verifyCell (b-1) cert hits
     cell.1 && verifyRow hits k (2*b) cell.2
 
-private theorem verifyRow_sound {hits : List ℕ} : ∀ k b cert j : ℕ,
+theorem verifyRow_sound {hits : List ℕ} : ∀ k b cert j : ℕ,
     j < k → verifyRow hits k b cert = true → (2^j*b-1).Prime → 2^j*b-1 ∈ hits
   | 0, _, _, _, h, _, _ => by omega
   | k+1, b, cert, 0, _, h, hp => by
@@ -481,29 +403,1017 @@ private theorem verifyRow_sound {hits : List ℕ} : ∀ k b cert j : ℕ,
     rw [eq] at hp ⊢
     exact verifyRow_sound k (2*b) _ j (by omega) h.2 hp
 
-private structure RowData where
+structure RowData where
   w : ℕ
   k : ℕ
   hits : List ℕ
   cert : ℕ
   deriving Inhabited
 
-private def knownComposite (n : ℕ) : Bool := properFactor n (Nat.gcd n smallP)
-private def jump (p : ℕ) : ℕ :=
-  if knownComposite (2*p-1) then
-    if knownComposite (4*p-1) then
-      if knownComposite (6*p-1) then 4 else 3
-    else 2
-  else 1
+def knownComposite (n : ℕ) : Bool := properFactor n (Nat.gcd n 2305567963945518424753102147331756070)
+namespace JumpBook
+def good (n f : Nat) := decide (1<f ∧ f<n) && n%f==0
+theorem excludes {n f : Nat} (h : good n f=true) : ¬n.Prime := by
+  intro prime
+  simp only [good,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at h
+  rcases (Nat.dvd_prime prime).mp (Nat.dvd_of_mod_eq_zero h.2) with v | v <;> omega
+def tests (p : Nat) : Nat → Nat → Nat → Bool
+  | 0,_,_ => true
+  | n+1,j,z => good (2*j*p-1) (z%2^48) && tests p n (j+1) (z >>> 48)
+theorem certified (p : Nat) : ∀ n j z k,tests p n j z=true → j≤k → k<j+n → ¬(2*k*p-1).Prime
+  | 0,j,z,k,_,lo,hi => by omega
+  | n+1,j,z,k,ok,lo,hi => by
+    simp only [tests,Bool.and_eq_true] at ok
+    by_cases eq : k=j
+    · exact eq ▸ excludes ok.1
+    · exact certified p n (j+1) (z >>> 48) k ok.2 (by omega) (by omega)
 
-private def hitPrime (w z : ℕ) := 2^(z/4+1)*w-1
-private def hitJump (z : ℕ) := z%4+1
+inductive Tree where
+  | nil
+  | node (p j : Nat) (factors : Nat) (l r : Tree)
+  deriving Lean.ToExpr
+def Tree.ok : Tree → Bool
+  | .nil => true
+  | .node p j fs l r => (1≤j) && tests p (j-1) 1 fs && l.ok && r.ok
+def Tree.get (p : Nat) : Tree → Nat
+  | .nil => 1
+  | .node q j _ l r => if p<q then l.get p else if q<p then r.get p else j
+def Safe (p j : Nat) := 1≤j ∧ ∀ k, 1≤k → k<j → ¬(2*k*p-1).Prime
+theorem Tree.safe (p : Nat) : ∀ t : Tree,t.ok=true → Safe p (t.get p)
+  | .nil,_ => by simp [Safe,Tree.get]; omega
+  | .node q j fs l r,h => by
+    simp only [Tree.ok,Bool.and_eq_true,beq_iff_eq] at h
+    simp only [Tree.get]
+    split
+    · exact l.safe p h.1.2
+    split
+    · exact r.safe p h.2
+    have same : p=q := by omega
+    subst q
+    have pos : 1≤j := of_decide_eq_true h.1.1.1
+    exact ⟨pos,fun k low high => certified p (j-1) 1 fs k h.1.1.2 low (by omega)⟩
 
-private def RowData.valid (r : RowData) : Bool :=
-  verifyRow (r.hits.map (hitPrime r.w)) r.k (2*r.w) r.cert &&
-    r.hits.all (fun z => hitJump z == jump (hitPrime r.w z))
+structure Page where
+  tree : Tree
+  ok : tree.ok=true
+inductive Index where
+  | leaf (page : Page)
+  | fork (pivot : Nat) (left right : Index)
+def Index.get (p : Nat) : Index → Nat
+  | .leaf pg => pg.tree.get p
+  | .fork q l r => if p<q then l.get p else r.get p
+theorem Index.safe (p : Nat) : ∀ t : Index,Safe p (t.get p)
+  | .leaf pg => pg.tree.safe _ pg.ok
+  | .fork q l r => by simp only [Index.get]; split <;> first | exact l.safe p | exact r.safe p
+end JumpBook
+namespace Seed
+def word : ℕ → ℕ → ℕ × ℕ
+  | 0, s => (0,s)
+  | fuel+1, s =>
+    let b := s%256
+    if b<128 then (b,s/256) else
+      let tail := word fuel (s/256)
+      (b%128+128*tail.1,tail.2)
+def small : List ℕ := [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97]
+def modLoop (p : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0,_,_,a => a
+  | k+1,e,b,a => if e==0 then a else modLoop p k (e/2) (b*b%p) (if e%2==1 then a*b%p else a)
+def probable (p : ℕ) : Bool := p==1 || p==2 || p==3 || p==5 ||
+  [2,3,5].all (fun a => modLoop p (p.log2+2) (p-1) a 1 == 1)
+def rho (p : ℕ) : ℕ → ℕ → ℕ → Option ℕ
+  | 0,_,_ => none
+  | k+1,a,b =>
+    let x := (a*a+1)%p
+    let z := (b*b+1)%p
+    let y := (z*z+1)%p
+    let f := Nat.gcd (max x y-min x y) p
+    if f≤1 then rho p k x y else if f<p ∧ f<1099511627776 then some f else none
+def findHint (p : ℕ) : Option ℕ :=
+  match small.find? (fun f => decide (f<p) && p%f==0) with
+  | some f => some f
+  | none => if probable p then some 0 else rho p 512 2 2
 
-private theorem next_dyadic {R : Finset ℕ} {O F : List ℕ} {N t p i d : ℕ}
+def glue : List ℕ → ℕ
+  | [] => 0
+  | c::cs => c+2^928*glue cs
+
+def seedCells (w : Nat) : Nat → Nat → Nat → List Nat → Nat × List Nat
+  | 0,_,src,acc => (src,acc)
+  | k+1,i,src,acc =>
+    let p := (w <<< i)-1
+    match findHint p with
+    | some f => seedCells w k (i+1) src (if f==0 then p::acc else acc)
+    | none => let (f,z) := word 12 src; seedCells w k (i+1) z (if f==0 then p::acc else acc)
+def seedRows : Nat → Nat → Nat → List Nat → List Nat
+  | 0,_,_,acc => acc
+  | k+1,last,src,acc =>
+    let (v,src) := word 32 src
+    let d := v/8
+    let w := if last==0 then d else last+2*d
+    let (n,src) := if v%8==7 then let (u,r) := word 3 src; (u+8,r) else (v%8+1,src)
+    let (z,more) := seedCells w n 1 src acc
+    seedRows k w z more
+def divisors (p : Nat) : Nat → Nat → List Nat
+  | 0,_ => []
+  | n+1,j =>
+    let v := 2*j*p-1
+    let g := Nat.gcd v 2305567963945518424753102147331756070
+    let f := if JumpBook.good v g && g<2^48 then g else (findHint v).getD 0
+    if JumpBook.good v f then f::divisors p n (j+1) else []
+def tree (ps : Array Nat) : Nat → Nat → Nat → JumpBook.Tree
+  | 0,_,_ => .nil
+  | d+1,l,h => if h≤l then .nil else
+    let m := (l+h)/2
+    let p := ps[m]?.getD 0
+    let fs := divisors p 31 1
+    .node p (fs.length+1) (fs.foldr (fun f z => f+(z <<< 48)) 0) (tree ps d l m) (tree ps d (m+1) h)
+
+def v0 : ℕ := glue [
+  0x87022f1f270002a71201df1b1f1601a71b270fdba31c01a71e1f1c7f221f16019f033f055f1917005707a891c5230f1701a7227f130f1577014f2101b719771f270b01a7190f032f201724470027219795212f125726371dd0af293f0bd2a724270a0f1d1714adfb1a0f2b4f1f0f2a27210f370f,
+  0x5970806a7063f080f1501ef047f02f30e67101f0117140f0a04b7242f1502e701fc1903df02fc156f052f1801a720370f6701d08fe31c02b7005761caeb1d27210197186f0b17103f01bb1d05c73401fa3b1d2f0d02a7184f1e2f00018711e29f1901af1501ff7d0c018f55cbc520571a2f0801,
+  0x9f1701c702922b0a4701c71b02970289000ac70e028f02ae07912c126f29121f01e6226e131f0e671203df1104971701df0c01f70f5701f904fc1337132f0d03977e02fb1a7f1502ef0301971404ff06d228162f0e0f5308038f1501c71c01f71002ff14277d1302e7150f0001b70801f70a5703,
+  0xe71c4f1e02c71501af1317117f1107b74b0503ef04e90df69102c4a28920171e02a703b6150f15029f244f5303a001ea1901ef1b1f1101df0c03ff1903ff127f0e02a71405f73207f20e06b70a530001af2d0c0f144701c80c0bef12371301c70202c71d0b171201970b3f225f167f1a02d72001,
+  0x1113c7064f02b00b820602af04e806f102b71a3712da99142f09019f02da02d301d508370b029f0505c71f039f18069f10a92603c21b98871e0acf0c02ee0b05871203e76001a114018f10d0000ebf0c01af03a30bac02019f1813471a03b70c1f691204e74409059f1201df64dd8d2502a71703,
+  0x1a02ff0dab7209e609b00f2f08f8d91602970e2f01b48ea71e03d714088703fcf4e502cacaef2290e1224f001f1304c70904bf027741080d9718671602ef09dfd514039f0e04df]
+def q0 : List Nat := eval% seedRows 256 0 v0 []
+def v1 : ℕ := glue [
+  0x61f0e5f05d60c27120f1b02ef140787150ea70e134f033f04d47306f10b270001d7127f140ca70e01f701e002029f06038701c90022a71109af34610509a72814c808910c01af0005f71008ff0c03e71104af020f049b5e017f04d01007f71a07c71427120497018c1903af140f101f1708e5ef,
+  0x8bf15c00b2f590f9401e00303df0f01f70b0daf0706f702dd170e8f050aaf0a02d745bed7221dd702b901d56e08a11001e71cc0170f13029f0d04a7172f106f0d0ae7019106270c01870001df0203ef01865b1201c71106c71301b70c03e70109df1307bf201f14a70904df060edf0c028f0199,
+  0x8f090ddf0e1e9f100aaf060bb71113cf750bc00d07bf0d04970bf9029a0b19b724020f9f028805c50a0f19bc8312039706bd0d04b70f05d706019706bd1904af030a8f01ab0f0ddf0c04df180a870214e71509a708cd0ac38b1e08bf06e30f0db70606af01a901c20c0fa711a01302e71201870b,
+  0x7f0df60a05ef1705a7101f0c14a7152c8f15a40903970026ef208404029f158a01e11201df0b01af03ce0b07a706270a028f02930bc80f13af070ddf100fb71413e703dd49060bd710d8090c870301f70101af03109f07d907f90c04e71f270506e70815bf1b91130ebf100f0605b70917ff0c18,
+  0x797130fdf10811b22c710118f1405bf1303e701930c03cf1501af0a02af0e0be70c02c70732b70701bf02980a03c707570710c70df822981c07cf0d03970d079f0e01ef1b10af0c09ff0e6f180d8f0906ef0b218f03902c05883b14138f19671e0c9f0a01ff0f77120aff02a40116a711098711,
+  0x812cf0317e707049711229718d60a0aaf0318e70b439701170815ef0a17d704470b0cb71206c7018b0396610a069f05029f090b8f0605ef09069f1519bf032f01d0260ffe0602b7050eef08cec114]
+def q1 : List Nat := eval% seedRows 256 0 v1 []
+def v2 : ℕ := glue [
+  0x1077138b109507bc0b911c0def08880802f70f0eff0a01f70304df10129f23d50a09b7650f7f1302df052f0101b70b0aaf0bbd1201ef1108d71703e7113a8f0815d71405bf1aae14f00105ff081f012f060387059bc70c97f5150bdf1123ef05ba0b02b71010a7051baf0003ff1c58df102acdff,
+  0x9707d10b19a73c8d0f1f1b1e87046705ec100fb70f1f1001df121bb70bb8100180cf02f90905b70403b74bb503018f2dd00a12a70f2abf0008f716028f0e4f0006d705d410029f08079f0d170f05c7117f0f178f0b0a970299096f0601bf090ef708170706df04e54c0802d70e019f0a1f871ac0,
+  0xc089171b9f02a00306c70401ff001ddf1ef50a138f0f08c711e02005c7088053a2122bcf19059f0180dda91915a71402871201af0e05af1204d70c09bf141fef09578f048940e90247af100ed70401871124df43c312b8dd0e03ff0d03e71c04af581efb03900e27af040f8f0823cf17199f0d01,
+  0x38ef0608ef06a30802a70806af087f0824ef30c411289f050f4b023ce70201bf1c0397061ebf16bc0401d28f0e08a70942870a890428c7050187029d0711bf0e02a7014dcf0104cf016ec70230f70e27e717cabb11088f0fd20106ff0d270702ff0b1ef7020ce70801970a16af1513b707ebe318,
+  0x36e710088f04cab5e51b118f22c80209d701f307cb3d9c0156d70d21970b9bd10f09b70e370924cf080ea7104ee70203f7080297062f095f02028f0904970d0fcf07028f0d04c70708e70401bf0ca80913a71301970302a718d20f0587190eef4cda26bb150a8701a8040f0c03df0c2cbf097706,
+  0x396bf89177f0c3b8f0307f73ffc031f1032870af92f8c0067061f123cb7090ddf0e1e871303cf0d39870f0bbf0f01b8f70df10907af071cf7209e5001ade80802bf05b00d74bf0207cf0e2bff25da0eab07e60727050ebf0fab0b04870d910e0cd70f04cf0dc801bb0503ef10f340d80116bf0e,
+  0x3b20801ff0e0fff32f8]
+def q2 : List Nat := eval% seedRows 256 0 v2 []
+def v3 : ℕ := glue [
+  0x3acf75010ccf100cff0e01af111b9f0ac80c139708ec951602d701d80507a70817ef0ba91504cf35f10575d7052ccf090787020cdf0767110f9f1036872eb801018ec7065f1214cf0d0ab70c0bb71316c70803bf1202ff0a24e70193b21709b75b0901e70809a732f053d00104b711f40e7d9aaf,
+  0x519f02058f00039f038a011cf710149f0d26ef0002b5973a01028714b240f96a03078f0106c7092ab71126ef0720ef01e80202af0727ff0bc40107ff0d14ef103aff151d9f0e2eaf055f08188f0729cf00059f0b01a7029806d302aa0837cf0701e717d60d23d70876ff064cdf67d109a9809519,
+  0x83a707649f0807ff4f9807370601c70117870001970011ef10ca03e7fb1006cf0d02a7060fdf0a3fd750e40ee90805ef080ba70115cf58acf71423f705e8006f49031bf745f1020a970d029714cd036ab70369e7070183cf12049703f30e01ac97100f0f03df0212870b0185871113d90d019701,
+  0xaf0e47af20e10b01c77e01a901ebce0eee0201ef37d8063f8f0bc962ba27fd077f0802a70f159f0c3c870d06ff1508bf090b8f064997052fef050f9f074ecf052def0c069f04038700170103d70858cf0804a7078009029f110bcf0e1cc70204df59a2e31014af48aa0413f7229fbb0f61ff1401,
+  0x150496e7178a025ae7011c9f1bde33081bb70a01969f0189d1010197000ec70602a70009970352971de40e029f0e65e70805df0b9e0f03ff05a11259af4aa103058f1612cf4418049f0907bf088e041bd705d10221e7061597590816b70b0497062ec701209f010d9f0422ff0801970f0bcf081c,
+  0x1c5e50234a70420e7141f0e2be7062f5afd070193870f018de724f8a51f028f019fddeb1b1497020184af0f01f713019cd72d38c303ab0ff9077b871602ef1b6687070f9f0507f712178f023ecf292a921001f70d0797137f65a915f1025bf70b671839ff063cff028c0301c718fb087f0e4397,
+  0xb6ebf0e04c70701c72299130101a6ff41d30040ef15e4]
+def q3 : List Nat := eval% seedRows 256 0 v3 []
+def v4 : ℕ := glue [
+  0xa30906f70d02a714188f5bb90518df02f9077ccf296b158b011e9f0c46970814bf0b04cf0a59e745f8114b870187d301ab910c0195c70c1acf1502d7021c970c0ddf0325f70017d70601871203970910f7100fd70b06b70f10bf027f0b01af041e9f0710af0e6701028f63820701f7040296a49f,
+  0x1901a5870a0385ef638101880428c70301a0df040bef0cee1039e70b01a7106f0528a70701b6c7075fef06f20402a70303999f0401addf11e30cf0061ddf0b01bf0603a77bbb0603971445ff710354bf090c970717d7061def0e1da7073df7072cc7031db70b18bf18ae0f039f1014a7082aef02,
+  0x8f1061ff0f03ff0f57af0123ef0a01c0ff03aeb98d1604b71123a70301b88f0f29af0d0f870b01a28701c6e50534a713fe0b10d717b90c0b8f050bbf021eff030183d70901a1d702c227820e11cf0911df0972d72e0019df0001be87029a0119970005e71e05d706fc1201efbf0003c09f0d08a7,
+  0xb3e8f0402dac702598f0c13af0414970e07d7057e870b11ef0002a70311a704670b0ebf060184e70502a72bd80c03ff052de70801bbdf0c4ebf0216af0e10f70a0397050b8f240719bf090edf021fbf0a17bf3bd8060bd703980cdb0202c712038f0601ff5cc0b301d3aea3234fdf0407af1102,
+  0x201d2b70193861fa506108f23b50583077f066baf051b9f0b289f2402f40502d70606c70d03e70f27870656f70313d733f019b20009af0506f701880238af070be70dc50ace0186fc2dde27920503af22dfaf0d189f0106bf0416d700668f64d5144bef0181c203370829cf02a6281e980134ef,
+  0xbf0fe615840e17ef00018ad70c05df25e30516ef1d960801c48702f0801bb0035cd70503e70a05bf0152970a02f7870d02a727f5cd147f0e01e7e70a03f4bf01c0053bbf2f940601b3b7318005980b07df0133b70b2d9f0cc9049c9822dd000197071bef0101e79f02129f12ed970f01a5af3389,
+  0x607ff0811ff2303ff12eccd1625ff02c30701d7c71738f702b5a6260ef60317d70336df0639e707109701f2d21711df0a01c1]
+def q4 : List Nat := eval% seedRows 256 0 v4 []
+def v5 : ℕ := glue [
+  0xc1e9727c80c169f0ff50903d714beb51073bf0818870836e70403abdf0628df0101b6af0c06b70105b7010ccf02db288e090af7500306af07f60203bf8f0605df26901ac903f6e41551bf0a15df0e13cf0a2f870c53c70a05ff0c01ff0b0bff0e03ff1101a3970002a58f0e01fea70b0480bbbf,
+  0x601aee705039f16e90822970c01c68f02902a048c278602e2b10e548f1dba02678f1236e70b31af030d9f001ef705018d870f5e971cd86002a6c23ab80211cf1018b71dd308029db734aa0c1bb700388f3f800705f70405870d41d70f0ef70302b70212b701058f0701cf02048f0504c70642a7,
+  0x19dc5cf50a028f0b2f0412a70602fadf0930a70801c1cf12a2061bb7050698ef468006d901e4820025ef0348870619f70621a75ea6080198af07408f0903e70a0c871347a70d19af0e0188b7012bdf13ec0b05f70c018d970c3bbf0122e702a03ff10d5ca7021d8f429a140adf1101c98f0132bf,
+  0x105870b069f0501e71a7887173c871049ff0f02b0d70e03ff0496a503c2900805ed9f0405d703ed0101abcf2af80611d70a15e70945cf0584c50b53870802abdf0551f70202a70202dc8f1020ff0802a9ef037bb70501ef03a9d609039f0496a40e059f0d02afdf1aa817f50a8d803ff80532cf,
+  0xf70f36b71216f747c6000280d70f7f1401f70643ff05d109ce05ae3153000f0d960104979702a0e317059f1105bcc705268f11039f050399df39e30610af0e039f0602f4b70601b6ef0419bf090b9f08cd0b0ef7070797070ebf0a0eb705a8031ef70264b732a50d0bff00018fc70302b709058f,
+  0x4eff0b218701038f0270f72a014f086acf0910d7041cf71503ff0c4fbf588b0603b7116f11c00817cf4bd301cef50108ef2d02e516059e041b8701249712d60666bf061ef7279d010ce70009e7057f0001ed8f000f0301ef03e973990312a731a00b36cf0a0787104ca70601b4bf0a0181970a49,
+  0x2e5da5a9e010cff050dbf0604ef0a04cf0c03abb700173cb40f02e0ff0502c1df0d2a9f01]
+def q5 : List Nat := eval% seedRows 256 0 v5 []
+def v6 : ℕ := glue [
+  0x30197061ef721fe6d0702f3ef03c56db412a106498763801802bcaf2bdb0e1fdf22823da3010291cf01f9980401efa707069f070bef01a3900601a6af0504c7df0b03d8970c7f0307eacf0181e002d9810101c4bf0806bf650c12cf075ca71507af09068ea70303c3df5ff80002af0506f3c79f,
+  0x3f70d01cff70a018f0f2aef0401f7ef130ca70d048f002bdf110baf0b04c3df09028b870004b6bf05109f022bbf1851875c000d870403a5971147bf17e80409d70137a7037f0fb10c03eaaf013f8f23fb010181e70518e736ca0ef4040aaf4e910902c6ef018799192fc70047100295df0648d7,
+  0x1c70402f8970f03acaf039e827789050196970503a4b70173970205af0e059f0c03a7870186e9f5127fff010be702a10b2da72f850bbe01028cdf0c30af0b07ff0813f70503ff0c01f3b70c08bd8f0102eea70cad0326af05679704910184c300019fff028ac102e9fe0516d708d78e0b06cf04,
+  0xfb5abd04370a05af09ad018ae106328f0902a08f0419e706b8067f120287d702d00186de1201cccf050bb705778f0001beaf0c02b5a70409df69f80801f2bf178a14a26e8c1101feaf018fcb05399f0c0299ff72aa048112e922ad1e890639df0602f5f7012f040694df0d01f5a702b59b54f903,
+  0xc7bf699605b5e50347cf0b02ef0575df0f37bf03048a974ae00d08ff0001e9bf0102a704029705029f0306d70307b7e70607b1b70c0aaf0bb5050b96af0606b39f04a1b103f1f60185ba1195045bef094be7130199b70a098f0c279f0105f0ef06048cb70cd5a502a90476e7003ddf01fff903a5,
+  0x8cf708348f1014a70401bdd70a01f09709f60a04870b03ff0b02e1a703fe050183a7050695b70e0281c70108df0305e49f03248f043c8f0305abcf0a47bf46a206b5ea0b63df002dff0560d71323a739842d0a1e870617bf0e59c70703efc70a09a7036def03fe8502b7b80b18ff0401838f0802,
+  0x529a705d9fd07c3b9010ebf0802a2ff005897080bf7000f18df9f0a01d70016d71cae061ff70d01c5d70180ad168c000183a70401b8c7070ec7040f000bef3aee20e6a30d08e7080a87130f0d0bef083f0872cf0301]
+def q6 : List Nat := eval% seedRows 256 0 v6 []
+def v7 : ℕ := glue [
+  0x621a7030187ff19bb04019dcf01978d010182df01d1900504df0901958f4ff008348f0c01e7cf0105d70b04938f04c80188e81ae50a32d71147d7056acf01e5920101a7bf0504b2a700058eff1303e70c0181ff012fff0202979710b30af3ad0a02b0f70103c4ef03048dcf093197000cb1979f,
+  0xcfc03b3e3000791cf03a79803829e6df0041cf70601b3970205d3b7019af00436e70d170a01cf0b06ef029bb9133faf0302b3cf08a101c39e01da07fc0a06b1cf0c3f01018ebf0304bdd7000a8f51ee12a6003dcf0008af0c0292bf0511c7030cc70602a0ef0506c70b01a6f70304af0501cfb7,
+  0x923bfe07019705b80405df79dd0187c3071ebf0103b6df13f401f1fc019dd40b01cf9f0b05c4e70255af0032c705a4a20601f7af0801e6ef030fe703e08301dbb50b06e70c018487031f030394ef050797af08e2b1060fd6d702f1862dfe0495d603888604048f0bf80b0c8701dda101dcc101f6,
+  0xff0901a1af0213af0301a7b70b02d0b7100fd70403ff01ecb21203f5a70490c41103e9ff1710970d30bf08c8b90b0fff02688f1901b0cf02ae0308a2bf0003ff03098701a5e60c08bfb74bdd02c4b601ab9705489f0a16cf04029f020af70901cfef05f8d50574a70a79f705c29d012d9f12e001,
+  0x802d6870302a0b7080ba70008d7050fff0725f70305f7b7030da197020aaf18e10301888f0405d0e7041ccf04d202a6036f0311cf31c60709a70a33df0303b725e446bc2ab50203e70001c703d605fb0291f80303dda705e4a0040491df084dd70004a5af050babe7020fc70308a7032f0602ca,
+  0xeee4091bff04bf8b0a0196b7053baf0a02f69f0f028f0c09ff0f02dba70274ef0918e70c4ecf03f1ac0401ccc700274afe03370ce9039de30301fce70c01eaa70304ffc709b89001900217d73f910a0aaf970901af0d34c70d02a70c04debf0b3a970767f70a5ccf051cdf3786010196af0a1be7,
+  0x1c0a803c7dc05f20002ef0a02b39f040280870005b6af0cb536c00c0493e70404e3bf02bdcd080fcf0508c704429f0d01c4cf0ca90401c9e701019ef70503b4df2ef13ec901c809b30c70970211cf0019e701598711b0e90c0e8f0405dcef1bb20007a70ed302]
+def q7 : List Nat := eval% seedRows 256 0 v7 []
+def v8 : ℕ := glue [
+  0xb30406bf040aaf01b5d60204ace70001d0bf279e0404debf0b01d6f70bc3a439db49c85fa6020890a70011b59f0a06af019b038251fe03b301921ab804bfe10103b8cf1cb801949057f108d2028af409ae13e304900401ffc704b3ee020190b7011aff01a3950a40ff0c12a713c7850c13a3d9bf,
+  0x107dddf0992048edc0908a8c70601970102edff050acedf01e68c1115df1501870e38a708859a044f87018a880a2b9727b4113bc70002ebcf04be04b4054faf0cc8ad0201d7f70a138f030ec0ff0cd40a01870c1eff140adfdf030b80df0314d74eb40a0cdd9f05fcb30502b0970407f8f7029c,
+  0xd70b0f07048bd7150180bf14d437e80c06b2ff0104870b07d0f70a0c88f71e96850d01fecf02da94832017bf0b0299c70325df0109d6e702d2d50a408f091ef709f18b019bfc040fd703489765d30bad08b8ce050193af04038bcf13fb0649f70069ef0b02dce70225c775ac73960a0ae9d716c3,
+  0x1db870b19df0840f70359bf06e0fa0318b75ca004370901a48f01d99519dd0dc0050b95c702039bff0c988b04b79e01a5ca0004d70416b705a5033e8f01910209f70122b7041a9f0717bf1003e7090184a70305cf01ecbc0901bf97029d92050daf04308f03d4ba0301878f1202bf0c11df0c17,
+  0xe90604d4a70103b8970dda01f1e838d40703e717890a01c3e70519870a17b70c2708238f0c0191d74d9509edd614029ae71301ffff10188f2a980696020a99ff0c649f0401adb70101a3c70201a7ef019d0dd50b02bebf0704c5e70cc4890a04e9970d07adff01e4b414d2047f0b02a7054da711,
+  0xce025fe7050bd7049d03a9e6023732bc031ad70810f70202e6970301b5f70202a1df032aef01840fca0412ef115db7070287ef0729bf0806874d0c02de8f0217df02c1f60304909f0a2f871fe6037fff05bc0001badf090d97033c8f0102afe706189f04179f18a5bb150d9f0b01c8ff54be0399,
+  0xe02feef01f021fe0366ff02d69b01c5b905ddb10de9ba024caf0111cdff18e5000a99af40b501da8a3cb60d47ff0e8e04e5ae0702a70a0990e709840d0d8bd502829416ac0407b9af0b01d9af60d81abc8f0b6f970258e71c]
+def q8 : List Nat := eval% seedRows 256 0 v8 []
+def v9 : ℕ := glue [
+  0x3ddea070af59f080296c704f99026010289bf0102d70205d6e7050c870c0395b70911bf020295f70405b59f01bfd60110c3e71918e70e02a3ff0f0c9da70b029ec7021d8fdf0109cf01f60e05aeef0199ee000682e70301d0f702199703f6930502cbef051dcf0302b707039f2484081ca899ff,
+  0x971e0617095ad7020fbb8f005b8f0215cecf03b8d8040282df0f9d09118f042acf01c0b30301af030be4c70301cabf01e7cc41d9db167f121e870a40af18eed1140195bf29a5080beabf6e8d09fb020387080ca70a33af085fa71369ff0c89d601a002e8840c01f7087bb7298c0387a90b09acbf,
+  0x444872b9101028f0002ff8f0d05af9f2996028b0a07fdd703a8f4000c87011383f701c5860116d5e70e21df0a850b0baf0f07bd870816df0001f5870b20ef639e04670405bba7002f022baf0b03c5b7030ffeff1207d0b71230970d0192f75cf80d03e7073c870d0db4870802a1df679c0a03c6,
+  0xb2a870f24870d34e70c02f8df0748b70494030288af0520ef0037c70725c70837c70317bf0195a5bd1101a9df0403eaf70402a8bf0430bf0e01ebef0212cf040f9f6eae0789cd0201a2b7071e84df0969a70001d4bf000bf7cf0709970324e70874ef0701870401c3ff18e469db02548f0008a7,
+  0x6efe7071f08268f0705a6bf02e69352a0000df7040291cf040291e71106f587037ccf0201e3ff03370304decf0203f9af0b03dcf718fa09bdbe23d3080cd4e703c8bd0511cf3502be9d018ce90e34c70b2ae70906a7a70af9f00b22870c2bef02fc8d0522af0d01d5b704d29e0a02eaf7033287,
+  0x52bcf0302e5c701d28a03ddb40a38f7039ae40001bbdf02039ed70a8a06a4e60a019707029ca70303d5c709028caf0265971290bf0b03b2870e05f3ef0202ba8f0b05bf02049d870689c20d06a6df02b4cd030189a70502c3ef0cbbeb3ab901edf335b50803978f0a09929f050283df0d20a704,
+  0xaaf0502f0b70d0c8fa7018fe20002a7055fef010383ef0232f7b70901a2b707b004b00cc612ee0888b37fc107b08d0281f601b08d0454cf01fbb308028997782fdb020ec5ef005d9f0719ff02c68c0180840d39ef0346bf0883adab1b04a49708198f03cabe0406a09702840501ff0e9b0005e7,
+  0xa01919703effe0013d2a702018f0b17df09]
+def q9 : List Nat := eval% seedRows 256 0 v9 []
+def v10 : ℕ := glue [
+  0xf7072dcf0fb6b50102accf0d03cc87122baf04938b1001dedf0010accf10c801d6b90201aa9f62f3095edf06059ddf0a30bf0b01a7bf02198fb701019f03adda0317bf0fb4021bc4c701dc880d7eef0c13ab8f01aa910551bf0217898f0429dd970710bb8704ad85031da702f8fc028228f1ddae,
+  0xa70e0495ff0c04b3a70113e19f4bad010588af0b51e70601ef0116d5ff0402febf5bad10ace80502d19705e8b30015d701aead0101e9ff0204bbcf112c8f5fe20d0289af050f9f031ad1870a0cea9705d3e408b2033f0203e6af0317bf25c20b048de70a09e59706c3d301f6028e0913c70202f5,
+  0xa6bf0340af002f002cef0a980836df094ddf140289c701f5cd0301f28f1a9203ecc5096ccf0602d5df0259cf41d40904f5d7080188ff0601970338c7022fef010281ff0236a707018f0027f70804cf0109ffa70701909f0d30870439ef09a4ca0b02b3d70645bf01e8950010bf0d09989f021cd8,
+  0xe71404c9a7018db804c56aa01d8202d1c60483148b06e78a0eab9b0807a5a701d10119ba9f07b642a908eddd0908f8df01918c09959a0801ac9f0001a4cf0b02e78f0615d70912fbaf028ded0019c70237c711d69a0207bec703cfaa0819df0182a80403e6ff0613bc8f06019297050aa4b70202,
+  0x1aad70440d7080f36b6013ff704b2990103fe970901ae87081ff733fd0a1ba70915e9e70404b3b732d509028f0e31970101ffcf0c70af0819df0032970445f7072fdf0421cf0102e0d76c9e44bb0205c68f059a9c0a04a3f70402f3bf0201f0ff0382a40c04c9ff0904e9a710b5f60803e7120f,
+  0x102bbaf0d1bdf0c1c88c70211d8a70bee44c40288f1027cff01a6ab032bbf0201dc9712b506078cd70503e70a5b971da105e28b0107abc702159f0d40c734a9070197af0703f58f0329a7070184870922970065ef0404a0ef6781000497d724bb0809a6d70ff627fb01c7de0147f70001d8b703,
+  0xdcc008daa80304ddaf0431bf04f50f0197df0a0395b702f98e0001d9af03019f87011ff70003e09f0cf8020ebf0ec7a661c1011ac0b7000dffcf021098ef05e7ba019edb0102ad9710ccf10563871e8205c1b50110e70701f0f70826c70402a722a3120adb87072dcf09c8cc0685f404a30111e7,
+  0x3a98e81005d70b19dba702]
+def q10 : List Nat := eval% seedRows 256 0 v10 []
+def v11 : ℕ := glue [
+  0xd03ff0705feaf0414b2873ebc0235bf01d8a247dc02b9800d3eef0001b7bf18e52df50716f0b70903bfd70001c2e719d0ab043c870c04cfa70109fbf7020fa4cf0617ef0613c70602a7033702888408efae0ab2ae0955df01ff85021d9de70504cccf0f7f0b1db2e70e0bef0207c7033aa3edbf,
+  0xa09f1f05c5b709cd0301edff0818c68f1106b08f27fb9c00029ae70103af01f6089bab0235f70301970156cf026a9f0101970602a5a704bba60a01d8d7081ce4c70a01970f01f7093cff091c970923a71603e70f03d8f7001597a700098f0602ff050292df01d5cb24bc0618cf0f019ad70a3f87,
+  0xff0127e487020fd3df01ea16b09d038b070385bf022daabf07418f01fc0c018f13a20915df1001d3ff0c08beb713059f01058eef03059f05e9d30449970103fff70a019dc70841d70209c2bf037c8703570442e703029cef15049fe750faaf1018e0871307ffff081081870502a79f01d8d80523,
+  0xdd00401cf080aaf1014d70301ae9f03c6ec099c019eec085fd70644d702daf507b6d50508b69f064ae70301afaf0a03ff0a0ecee70148af07029487043adf0202ddcf3992f20001c70104d2cf18acbd0c46970401eb970617ef0202fbb70101f9df0001f7000fff0101979f010e9f01e0a6063c,
+  0x1942a9a0304b88f04c9fc0b0698cf45e205e9da0fee0702c68f080f97328a061499d70e06e3e7005be70705ff030f9f33ebf103438f0301ffff0118cf010389b704f9ca018dbb0218d2ef1ca707bcec136a9f0404d6970b41ff070ecbf70105b1ff46ac2ef90a01eedf0a01e2af0491d80d6e97,
+  0x7aad70d0bafcf0020ef02d6830201d0ff0267970701e8c71109f4cf07fcce46dc0214a715a7a50908f8ff06b905258f02d6e60396f40303afd7026ff70d66cf0101a9ff0303cd9f16cd8663f20301e5d706e2da0403c6df084b9f0c0197279d8d0912a3c70504c7d71882de0587fa02a202d8c3,
+  0xebfee06afcb4f8b09418f018b910036e70062f702b39a063709069f06039dbf080185ff50be0107a4d74fa4018b9510cede02d203bb850109baaf0d028d8f0ebe9e060184cf060cc3b720f32e03a79e0e3ad70c02d2cf019fa10203ff24969602d9b20806ff02f3d50308ca870305a4df4fd902,
+  0x30aaf1ac5f3014dcbdf168a0037508c010eff11f4f1]
+def q11 : List Nat := eval% seedRows 256 0 v11 []
+def v12 : ℕ := glue [
+  0xcc03ebd62e81cb0102a706dc8c083ad2a701b2a2012fc70b57df0d29ab8f022ce2ff080b96af0a2bbb971fbaf50029b1a70b1ff74c01218707379708bc02b7bc32ee0e02e09f0ea5bb01438f04370302a3cf012a9f05fcd51bb8a40dcec001a6024f0306a4e70917aedf159e0004f6f7509d8bac,
+  0x4a6df0d04a0af02208b87023bc70006a1df778927ea9e01589702cef20304bf87031f8bdf01a7a579f60694d80701c9b7069bc900239ac704f0d20014af07abdc0c03970d0484ff081ea1a701eec904daaa0b3adf0075ff0893ff0650cf01b6ca0803e697089bdd0018870502e2b70602972f,
+  0xff100af5d7017f05eaf941d405a130f625bbb21501c08f0195ab05b3d2017f029ff2020d9f020dff02cfbe0001d1c73dfb0127a69702a0e007fc0402c6af07018e872cb1020690cf20ba800117bf0204b5df0003df0c8ea8021c875084000986e70005fa9f03bd0802fed7020f9f20d30802be9f,
+  0xd701038aef070ba735ae0001968f0172b708689f0a0483ef0693aa049fcb026c9f0780aa0accab050482c706bfa6010493bf0102b1ff2bab4c8d0dcfeb140f808711049087097fc70715870504cf0301b6cf0401a89f07fe910d0b9aff0305beb70803ff039ce80d0184870b0ae70e4af2df1160,
+  0xc70003970102a702159f1b0393973add07effa0007bbcf0ab0bb0003fee70901cd970a0bf4e70333dfc70181a9069da41cb2820ed30101f7038fc63cca08f6b90782c323a5090cc1970a218fdf0603e7df05c5a90533b7018e950002d8bf0920e1bf0a0ea2ef0404cac733f8cc0002ad970114c6,
+  0x4ab8757d4029ca40401f3a7000897af053ecf0680850002cfbf01b592020cdbf712a1ea03b90185b90d8f820a8f890832ef0803fff70401e08f0c63cf0701ec970b01ae87011abfd702b1a2051eef0108c7af0304ca970101ccb703bb8b0706c8870d08ccbf01b9a22d8d0007e9cf20bdb90d11,
+  0x2c8ec901a1f60735a0c7030996df119f097bb7021bc4bf3502d0e9080bb5d702018ac702e1f8049f8c0492000def002cd750d1000db9df0101eea70d9cfa00019fa7070e91b70aab0302a2d70505a28f02bbc50104cfbf0a868309a6a1053ebf11ca9904f178a501e9ed0701cdaf066c9f77e303,
+  0x2ccf70191e4030199af0201bdaf01199f0207d2cf]
+def q12 : List Nat := eval% seedRows 256 0 v12 []
+def v13 : ℕ := glue [
+  0x43cb17faf101a844b91d8b01879d0204dff70eb5b0000cb38f0269df02088f040ea7083aff0101e6e706b9fd0ac104f8a6060494df0af5a44bb30205ae971080ea08d6b40035bfa7023ba5d7064caf21cc0304a58f0002d48707209f4fc404ab810101d69726a3c101f5eb05339f64f16ddad3bb,
+  0x6e304da89018901c8c304efcc0f01f7037def0337af0902c4ff01baf80531b7af4296820814ea9718e40007a70d1097013ae70706cc8f1092ed0106d7ff0027b73bea17ee0b04eca708ffea010cff0425e0d701378ae70009959f0401f70f42cf093a99ff0732ef067d87a70201f72de119f1f0,
+  0x4890b704add40199b00ca09b0402f3d70804c1c70341d756892eaa01c98e01059f0004df01099e8732b92acac20565e706c7ea079ba2097f0601971278ff0601ff870a31bc8f05079c8f30d80131cf0ca9080ca70001b1970503ff09778f0001838f1004b6f708968300038bdf19fccc0b92f2,
+  0xf60710dab70363b704bcde0904918f0236ef23fc020cd79f0241d73b8d060183a7051283ef798b030182ef2c82012baf0802a2e70b0b85e7031edec7409f830d01970c01c0ef020197034a879f0004bde71801b7e71e09c3ff07098f0fc403d7ab07319497117b870a09fdff00649f7a8a0bf9b9,
+  0xa6df05029fef002681d74c951faa94016cf7050188f7020485f70902a7050e86c7026a89bf03a8f63689b322b40a8c229b049cb601b2ba09b0fc0102ccc70103df0d1294bf0014ad97099bf80223af4d8d0822bc870accb10621b6870eb1d5011db2e7069282005ad897075f027cff0f058704c0,
+  0xa3c708a9a8001cf09f010188f701d9b225b39912d9e92d8081060193bf0104acd72601168f0683e80006a5ef12018edf23e3f320bdb80203ff0851cf070c81af0b01cdaf004ff70a7bff0716af0d1999e7040eabdf0e0184af0b05d3870998f80621ef31f10529a70201a70003d2f7089a850101,
+  0x28c82068cfc3dfc0708bfcf0236c7000482bf019dea20a59b090adbcf052ea8a700019ac70701a0af010a8fff0cedd80f818b070191df0763ff082d9dbf1bfcad14fb8105a3fa01e7e267a57e0006bdc70c9947c518939708029ef70ecea61702a7130196cf120db2e70bd6a807f005aa840613,
+  0x13daef005acf0605b8bf0bb3ba030fdec7]
+def q13 : List Nat := eval% seedRows 256 0 v13 []
+def v14 : ℕ := glue [
+  0xc69b04e3c80ace0236df0287a617b5b50423bfb702cda301e1a901afc220f999057e87065acf01d5ea0004eadf0799a2050a8f064fdf061980af5fad0603f70005d4ef0209bfff0103f48f02108e9f024baf2bd5bb010dcb8721dafc02b6b42992ed60e0000183a702f6a20601b7020196c5f4cf,
+  0x8af742ace64fbbf102018d8f074aa7071cef0504eaff0306a6af1cc1d43601f3013fe70605e1af000887000fa7b7359cf119c586057f0701af0148b2bf0608accf4889033ef6bf077ccd970fced802058df7002adf01b601b1a8020dff21f3ea09fbea1cd3a90040cf0204c49701b08103f4be07,
+  0x5cf8129d0e0ac8bf3ed9a60250bf0301d3c7020b85df0d079f1201a68f0f48b0ff0982930577088d00038aaf0c019703028f0001b8c7050ab6a7010fb8d7006b9b9f000195ef0dc2e50201e8df06738bff0602d5b70201b08f0a01af0b02d70d518fff0601c28f0402c9ef035c90c706059f0168,
+  0x1eff04a6ea0406cfaf0206cf4c9b4ba68a309100018adf76981983dd0b89a40405cde7030fa8c77fb00d05b7cf055fd70035af0601e7c70102ee870804b3a70901e0bf0949ccbf0007c38705919201decb09f4eb33a4d310fe9b060a97060280e74ea889010fd6970ee4d60147ef0586a80c86,
+  0x970002f6a7005fd700718f2afeaf082fa71285db0714f4df09c6b5010bf70101f2970a1fe703fe0a099cd70a029fef20f6ee0471afbf0c01b98f1b85b3090ec2ef1101bbc70844a71401bbdf0b01bae70e9bfd3ca89120c5c502f504bf940101f5f70a05ca97070294df53c0c803a0e30103fc87,
+  0xdecf30f90b98990047c7019fd90002ffff0301c1cf0c03bdef75b50501bbdf06c5ce07fa9d010197010797bf0cf5b90402b1a70001faaf0110b0cf15c7920801b98f0002ede70101e1d70037001ff701a29c08b3f10101a0e7090ecf0223ff02fcde0ddd0c0ac3c70911fcd7097f090aff040abd,
+  0x8702e307eef20210ae9f0ec2aa56a005d428f40b09b70217bf005aff0301afaf0181be6b9c0604d0f706d8950118e70f08d6cf22e5b90703e70155870241b7b70367df045bf707e08b03fe005a87031d8f029de40808c98f01de9903d7fa60a6a170a8b8060ebf010192b70203af970118e70623,
+  0x12b8960526f8c711fed90651fbf70803f88f0999050290a7091eeee70f02afb70721ea]
+def q14 : List Nat := eval% seedRows 256 0 v14 []
+def v15 : ℕ := glue [
+  0x201bbf70515e70cfe830508f18716b5de0285fb053ef0a700039ddf0ac49305bede0607f2d71205faff01b98d0a0cb71744a775b20003d08f4ee65bfe050db1b70cd2891fdea30011e2af0413abff02bff008dbbc16039f0c01cb8f0809b70725bcd70047d8df000a828f0105eaef01cc82ccab,
+  0xb8f71e86b10102ecdf1082990602f88f0201d6f70cd1d60910eadf07028aa70634d702bec905c7d10709f9e7048bac01018f01c7dd0770df1002fcd71202d7000496a713edfe32a6148d11e290057daf0eb9cd0403df0813af0723f6b704db1ef815c28e0457cf59bb03b2b90dca04df9e0fcf98,
+  0x3ecafc02ea018ef02cb8010c9f0aac0257e70201e3a7070bb3cf0ba4d601b6c10601dfcf018db81274df0a20dcaf040bdf0f43b6b705bffe09d60295e9070ad0d70002b6df0dd8a3106ae2f70301e3a701b7e605399bb70802bfb713be8e0f02c2870108ddef006bdf050690ef04159f56d30401,
+  0x8e05c8f809b3aa002fbf0502b8870dc02da7c805be800207cea732c9be038cc5039656e20161e706c4ef0713bf040e8f13810454f701058fb70c938e09d8c50001e7870511c78709eba101c3cb5ba90006b5ef05f9d2072dadcf026d9cff0177de8f0ebaf302a60003e3b7038f9904c1b914fae2,
+  0x2b8af09e1dd1f9f9a60fa010edf0d899d00038ed72ab9e601819a11ee26eae70707e8c7129ecd0001e4ff00778f0fdbf00601f70267012babe70001fddf010be8870284a00201d1df0cf3d15fc4810112a0a70b05a7090189ef0b58f710c58b0d6395ff0411ef0a128ddf0786e501e1cdf026a8,
+  0x21e9b6650185fa0462a7050382cf0013f70502d1af0184fa1cfffc0437979713d59803eacb08b1990c868574b5b10a01df1201f09f0684ae42c801f045b314d6d91201e9ef0615a1b70c4de3e702c7cc0102d2cf2a810001e7e70204e19f0403ff0101ee97000788f75d948a0181810810e4ef03,
+  0xff0a73970b11faef018dfe04bf9900208f619601ddc611e7b30410af057abad718b78408c5a146db00019f872dfe051afa9f0401b59701f3ea0009b78f0606a78705c7b804069baf1efd09d8ac030183a73fed0101f5d76c8eca1501f1df067f0504f987070184870d0889970e03f6df0141bfaf,
+  0x120281ef067bafcf0cdea81c1688870c0f27ea0101d0870702f0bf0604ef9f6094be100285]
+def q15 : List Nat := eval% seedRows 256 0 v15 []
+def v16 : ℕ := glue [
+  0xd1ca0004d6b7598de8019ed7a2020283f7025f0101fcf70107fff708208e9f022a870baf8d0502caff11c6bd00079f1ab1b303fff50120faa7070281ff020ca70504f6d72c820118dbbf0502f7ff1dcd951eea8869e442d6cb103d80a70602ef0b0daf0205b3970cbf830801ffff05028297fbcf,
+  0xbecf000cfcaf070b91ff7b940203f704038cf701e9d3023fafef0803929f01219ecf080f9f0701e4b701d48ce6069503049f05cc990618e7058f8d01c2dc0d6a8fbf0402bff72fc809d3ad049334be328c0be2cc0107f39f00059cbf39e522efe93c95b17d7a8e07019ebf5add9c0ac02ad5a81e,
+  0xd0dd7ef20ebb602829d0219cea7080ac7040197cf0601fbcf0701fcbf01eebe0a0299bf010ae8870202cf0b0ed7f7019de8970978bf080180870405b197168b01dcc5028d0115b7000fa5c70079970002a3ff29bc067bff01a5e10172cf050388ef07ada4031eff0282e00c8cc90610a9970508,
+  0xe6df02eda60516819f05e90026bad70220a5ef090684af34e5900131ac9700039f0789a85aeaf41dd1b80404b7000299ff020d870101f2cf011397ff0008dbff01079aaf71a153d20112b4c7002fe7bf478ed60fded70e018daf04039f0712e3ff0b028af70604ad9f0902a4df0401c70801f5d7,
+  0x1df02029de70a019ddf0513b1e710ad0d5ef49f1ce9d10404dbf7129ffe0104b8bf030a95d70f9bfc0f01970330ebdf16b9830401f3ef0412c2af0701ffff04c7fa053093d70302d6e7016d970344dce71284901e850281bb04c3be0a9dbb10029fbf0b01fddf0c16e7cf005acf010380a70015,
+  0x159f2af3f42cfd0d19c0b70602b0df3fff811189a636c7e90703c5a7050ea0af0699aa039d0617bea70906f6a70d1ed1df0c8cd0011089bf0406d8df0933ef110397d70005f8a707178397020dd9b70cc7fb168dfd010188f70c028bff051ba9c706999201d1a60a94a91be013a2e106e7be06,
+  0xb2178f9421d5e20ac7e202b99a010c871a960184c60401e0bf01bea80503bdff0218dbef019cb803d1b502f5a900138f1d89f20ef8db084886bf000484e7010483870655e70813a5cf050891e70529f3ff0401bc8f050ebf09fe1bc4ba29f3b70533a39708db018498000288df050eb1cf08ffdd,
+  0x4e48704abf5021dcb9f0043a7066ac0e70013bcef04a6b30201f4b3ef60e2129ca10ae1e8040387138a060bf8ff6ed121aa069dbc3c80ea12ac18a4]
+def q16 : List Nat := eval% seedRows 256 0 v16 []
+def v17 : ℕ := glue [
+  0x602cd8f0d019b85ef07c2e0058ef6050388f70b01acfcff0514d7012b8f0a01d88acf02d5ca0281c1b90302ff06a5db1afdfb01c4cb01bfea1238ba05d0b102059de70447f0ef00229f0a828a011889cf3aebe610f29806ae98011f879f0133869f130290a70b198baf035bb4c70002c19d899f,
+  0xaa9f01eaae0a15a08f68b2860417bf02018cef12f38e00098f00548f02a0e218afb11002dbef0d09b4af0004b9ef0182f4c901f7f2108bd902e08803c8b1089d85070cbbbf032287ef0035ff04018a870129b29f01abb79b1af7940603870206899f0001e680af050baf050aaf02ca850502f6b7,
+  0xd9f701ade0050aedaf06a29858aff818fbfd10c9b10215f1cf012f92cf02aac013e18403f7e30028f1e70102b0ef01e3dc0295a450f5050ad0f704c101beed020c869f0501928cc70501c0f2ff030a970504d6af0406c8d7139188051181bf7c8506229da70444d4cf0cadc21b8c8912f4b40217,
+  0x3fff70391d5003fdbaf23d88d010c870401c3ec870504b7071d849f1116f70b089bdf0f1dddaf0205bbff70b7cc0404abd71facbd0d03d0af03db8b0703aaef15d3d87505a8d203d4db0101e7e7098a9b0a05949f060885870706def7019b9c9b08faf52bdb0606c8ff0603d09f0004ac9f0107,
+  0x838c04c08d0484da10960003c2ef0702fbaf0a83d501bbde0205b1b702bea20612d70402f39f03748711eeb510408f0002abdf01d4913acb8d0c01b3cf040bc2c70802fde70001d69f09ab8e1202bdef0040df061f87bf0c0389ff093cf48f20e3a90b13ff0602f18701f68c13beaf090fbc9f0e,
+  0x87029bc106029cef050bd1df0803edc701018deea701bca65fd39e0f1ff6cf04019bbb9f25ae040695ef02f9b801a345b1fd0aecfa0eadb2040181c70b088abf0197b0018c0503ccff05038c870504c4a70420afcf0131ff0927daff0575af03ed980281ee46bc031c97ff1fbde202d404bd930d,
+  0x188ea00801afa1c70301ddcf0502c1cf47d3e819a813b804cb900022fddf0ce0aa043dc9e701c1f39d0aa1c5048eda13caeb2edd950402c6ff11468bf705dd03aec1000ada9f019be920bf962684d801d68d0601a7a70a01f4df1be7ad0d1a84ef0cbfd50106cbdf00018ef3ff0501ef8f00039b,
+  0x3a9ca0b03a3a70ffcc60a089fbf0401ff870201c1af06019bd701c79617a00701fcd70303f08f01ae860402d4df021682df42b2000183e9f70012e8bf043fe7070ecaff06d7f911a3c911039f0d0395cf0701fce70c02efc7]
+def q17 : List Nat := eval% seedRows 256 0 v17 []
+def v18 : ℕ := glue [
+  0xecc70804fbff05a3e2638e022f8db7036fcf0724e726bd932ba346ab9b01d0f00435e70191ed02cdb306b9c00146df0301c2df01d2f10407d2ff15c9c50703b3b703d3ba02aa9b0bc9089be51ed79e0284d40653cf0702a0870701fe8f18adc806bce504b2f40117bf04a4bc0196ca03a3acb4ca,
+  0x382be01c9bb8d2897a40102f8970101bbdf0270fb8f0a05a8a70312edff01e5a00603acbf07ab840b08f2af0536af11e48400049abf0db5c6000df70035cb9703bb8e0535c1e707f69c020ff5bf0222f0af0105ecf70401c0b74dad04029daf26a81223b72f9006e9c30403ac8f0a0287ef0719,
+  0x811c84ed4f89f807d0aa02f5b101e0cf8401e3d0b20114d0b70002a70ad5b4010fbec706e0aa0201acb703efb118e0089dfb1ceb8d70bed90ef9ba57e0082d87040cff000380d718cbc80aac8904cac20304e7b702f1ce02e6a10506e7119d0302ed870b45c77fe01144b88702018c8b8708f3db,
+  0xfd01d8d9b00131df1029dea7117f001f81b70817bf0c0cc98701b9d9aa0403ff01d9ac0444bf05778f072fc5ff03cce8048cd0e1001186df0b87910101b7b711d10364e9d706bcad0f99de3526d8eb44d5ab03ffe800039f0491b459cd04caa93fd9a508aea50a97a902858513d5ca03efb201de,
+  0xc3cf13abe50bed028901cbd2dc09e6da0fb38305c1ea01d5d91885a604c609ce39bd826af302b9a270db01b2f002ea0cfc910b8db803a3a559af9d03d9bc0103e70111d70ebbe203269fd70501d8870901ff870403cabf11eb1ba4e3013f870b52ddd701a2b50710f0870a0cfcdf0003ff8703aa,
+  0xa2c87d1d88810702fae70ecd86080eb7a70307d0c7030180d38f279bc4000fc69710eca202aba50305dc9f020bdc9f1295810703ff100aafff0523c7970102829f0607cdff0196a4f101b9be0301bff711f1900719b9d7072acf03bb8a0a0bc4cf5de1080181ef04d5f12e8ec10501f0e70401a0,
+  0x9acf0503fb870603ff034694a748ea040384ff05fe8e0603ff970105dfff0001c0acef0d03f48f0e288fcf01ec8505e6d80306e5bf1bc8dd01fd9cca31aee917fe02979d0011f69740ed002da19f01039e870f990105afff0006d2870a12bff700038e8f05c9a60a32d8d70005eba701a087ab19,
+  0x67ac5c70b03ffc70310970601f8a70504fbbf05dac20c0fbcff0509e6b70207ffef0301f0]
+def q18 : List Nat := eval% seedRows 256 0 v18 []
+def v19 : ℕ := glue [
+  0x18df5cc0029ecaf0190f29e09819503efdceb010cbf15cc03f29a02840002da8f0603a7d7010fffd7013de8c7061681b706048cf70cb28b0301c7f70197e90701b0af01d6ae01e7a81a92f610ab9d05cded0149f2bf0c0483ef09fbe506ad578103fd14d3a30820db870801c5eccf0487ebf09d,
+  0x5a3af149db536f3d910fd963cfd13cbd00105f08f0617bf0c1886bf04f78b03fd030589df020dbfef046dbee704c18c071799bf0b19becf19bc8203e4d90003af85bf0496ac01f4de0301cda68f060ba6d70013b19f03dcbd0915b7af04b2c528c3e3023cff29df81080dc39f0174c6d7048585,
+  0xf0ef060287df0106c1cf051bade70202a7051cdf4de29e0433adff0b118704b38e01bbe60801bbdf0e0188c701ccfe0804c4cf0505eeaf0519c717e69403138eff01078ef70903df0b01a9cf0501ab970adfad0c169b8f05a0b007a7bd01f1ab07089cef0401c5a70001f3ff1fd5cf0601d3e705,
+  0x28cf8b1284f103a5884ca8981b96920299d53b83d810ae8b0a01e0a70704c3b70621e70431d39706c2e9278bce0ceebb26ebf901fdc502c0aef10516df00049cb701bfc90604bbf71e810fe1e6052a919f0507b79f053c870606989f00028da88f080fe70513b7000493970501ffff0521e70329,
+  0xa28af095583f7759f991f93d8028cf50508c7df129fd91cb2930404a9f71075f6e718bada1ef60b02bfdf042280a705709fe70901c3870a0988a725dd4dc9d104ddc40410ec8704dcf80ebbe51cc9aa1ce89201fffe079de001e9890116f9f722b7a509029d9f0b03fff7082fe1ef01a806fc92,
+  0xf4e90444caaf0430dedf03d1ce2f8fc40317bf0c06a4cf0873b2c70af2c101928d06b9860204a70006e9e73aa3f60034d797004dcf00279a8f080acdaf0301b7e70e39a6df08b2f1011fa7cf11bfb506fea5069bb2719d01b2e6011bcf0c84ad0689a835a60a0489a70202a9e70006ef0020c8d7,
+  0xf207a58013feb1000d970507f5e70009cf05ebec45e506cc850604e3df0039ddb706a19549a9930002dcff0003e706e4f212d9d50184b68e07d5e12ddbc909f39e0223bf03dca20bf48348e20b3b83af0804f68f12cbb30422fecf0553a710a8e53bb995012bacf70101de87030790a730b0f517,
+  0x1fd0b80214b28704d2b008038f0006a1870185db05b8de01259f03948d31a6e90011df22a10304df9f0001e2ef03c59a04a8e83ba4c01295fc2b9fce55a3]
+def q19 : List Nat := eval% seedRows 256 0 v19 []
+def v20 : ℕ := glue [
+  0x94f50baeb8000188adaf02049b9f074dd0e761f7ce0affcb28bce001aa8eb20006ef040aaf0802f0b701a5fb0602a0e70481ab0b01f1e4df07129fe7001bafd70d1dc397090181ff04a54ea6069001d4afb604968cfe4099f901f28a0614c3d70001ae87728b0bf4d8789aa05efba004f0bdbb9c,
+  0xb969801b5c20008c9df011a92974ac2a61ae8bd138d063ba6b702dbaebc36969200079ba703cc88f9050cb70214d7059ead02b5b20383e50c298706270205999f1487830602b6b9ff0e81c10af4b42bab0592ec0402dacccf0301870605b2ff13ac8a0402bed701afaef801e69fc804d5c6ac0a,
+  0x47ebd732cad902efae030899bf03dda7d31316c70405c08f02ba8aec6199b60299b9aa0197db000df4e702168f2eb49e0ec7e10ef7eb01cb99a312ef95029dcc0bb0f26c9ca90216dcb7028bc21bb10406efb701f7a9de018ce8011981d70ccd950036d58f1005bd870a02a1c29706a7f91de3f1,
+  0xdeef0602f7ff07379987180685bf0717b9d7052dedcf74a401f4b506a3f10289e901e1c4804eff9e41a1a909d7ce0703d7df0105ffef04d6fb05b98c030a9bcf0502d6de87000c9eff0c07ffe70708d0a712a38d1582d60290b1c80524e4ef04fe0105ebb7005ab1a73287a902ce810303beff04,
+  0x202eeb72bac0a959e029fa303708c970523ff0205ce970023f7061a8dff0408d28f01c798000bb49f03069be704bf8d0601e7870a05fd877eca043b96af03bcfd0805f08f077a868f0003f70407f08f087b9717b8c30b16e9e7027fb2df0403fbff0943c88f0005e6870402fcbabf0a05bfd733,
+  0x803988703039f0002f3f9f711cb39e5020be3f706b3800201b784e70686ed0465af05059ac705fab0089f810201bbdf072f8f0114c1cf20d3dd01bdbe1eeaf204018f001cb1e706e2880036e99f13ce04fdd537cab668d0dc0003ff2ceaed0bec900102afe70302f742b503cbc604228f0101d7,
+  0xde58f7b0018aa9fc75e9269806b9bc15b9c00fe00502a7c70103a5cf003e909f04f0f834a9ac118b0383b50b86da03dbf00257b70395b00303af8f0d1fb49f1be30abae3050cd5af0616fcd70704ece7268e060287c3bf23c38b7993040aed870106b1c7031d86c709a2de03c496a219de108ea8,
+  0xc38fcef0904e6bf51ada23fb0fd0201c2ebdf0805b0c7020198ef0319d1a71ca4b903fc0a1fa1f701f106ca36d3e54ecadc06bb8d19eb8a0676a3df09a8e444a29802c891c3080fd48f31bd]
+def q20 : List Nat := eval% seedRows 256 0 v20 []
+def v21 : ℕ := glue [
+  0xc70398b15bf2000fefc7003bb9d70be68b0206d7872df88503aafe20acc906af954180ec37e7c106029ccfc745f6bc0520a6cf0710acaf7db8b10706fee70105f18700069dc711fb2be5000791a7050198f7050af9b732cfcc0daefe01f4f1dd0501acc712c89944f2e401219baf0806b7f2fcdf,
+  0x10fba21fb2eb04b60102ede70203ff0342c8ff0014dda703fbeb011693ef0927ea9f10afa2058eee04ebb5040ac2e70611fadf02a51994529cfd42dad303d8a60188b8da020bf087049ae80191dc61d00501d9f718c29e0a0488af020d94cf12e3fa0ff0ac2bab03acd00206f6ef03a5850004e1,
+  0x8a8750abf31dd8cc2dcc0501a583f744c2d508af930613ffdf02a1e306c9a70402a7029fbd19c785050f91cf0406e39f02bfdd0302e0f9bf05ace10560ff50b2a801b7e20304b3a70501e4edc71209ffdf03fdd65cccc40c14ada60204970507c73bfb5222a88a019be07edac1035dce9f0604ff,
+  0x43b5e20197818e010790ef0edeac41cd0296a57fa80004e79f4af503a7edbd000ec0a769bac803a4c1e506e2f504c9040fd3af20beb302a44abeeb0286f188012995f708a2c204ca06dea90dfc8808e48c0435df1581bb06ee04cd051bc70406be870304ef1ff9020281ef0e03d7af04c7fd0737,
+  0xed0506d79703a88eae5dc4d50403cb828f000393af01a6c5080399df07769707098edddf03c0e4000dc5ff15d7ee02eed90213f9e701ad8de91205ffa72e9c9d03e3e402dee81ab3c062f1cb043cff0452ba8f0030df0503fcbf060389af06d9e6031dbf0795d160b0853401f60134f3cf3fef99,
+  0x3d0e9003cffcf0436d3ff02a0a38d0203fff70038b3ff01e4cb0007f997079de51ffcb479a5910203c8ef1eba961ce9856fcb0301ffff0185a2e50356fca740d1e80a06f9f74899032dff040ee4ef0333eba70701acd2cf01e2ab000b8f081b808709d2b30802a70431df0912d5af010ef5df18,
+  0xd6929c24ad851ac3a522f3cc1785ed0807fc870527d4870743cdc701cff4eb06ecbc02e5a95bedc9090bcabf4ea09935bc25c4b260c0020dff0032ccef09ab0b3c870201f709918d0316b08f0c3cff070efa9f0450d88f159cd30e03f4ef29c0990b03f7d70307b9a70602b5d19f07dfaa26f6a3,
+  0x18aabcd04099f25ea50ed004ab3df09ec8016c50301b6a716e3d202b3cc4be3f60a02c3f8cf25e8c546b6980921870d109f870d2581ff05f68d04908e0708b5f702]
+def q21 : List Nat := eval% seedRows 256 0 v21 []
+def v22 : ℕ := glue [
+  0x870576a70937ede70308b6df0401f5c5c7018df7b8040c93e70602e7f8bf0507fbaf042f870203d4cf063c9aa70203bcd89f15ecc629d2880822ddaf0471cbff01918b5dc93be005ac83030fc1af0305fdaf01ff9d039086b90e5186af0cf3800bc6f00003cbcf4898ad0403e9b08707edb2d08b,
+  0xa4d101f4dbb861b5bb1dd1f40605a1972df9028487dc010e9ce7005afa8f04faccd90893bd02d3f620e5910e15c1d705018fbeb70257df0109c59f029ad020f8c3061cebf70e8880030885df3891f917c49d0341d701a7e2d30424f70607b8f70cadc615b4b30301a4970102cff71bdceb030bac,
+  0xf98e4060b8ee70665e8e74290dc539d9b0b3085870143b70778a716bcca0207e7e70901d4bdef15f28910d08c1aceab3add02048c8f0307c19ab7089c0311aebf039c43dcc002fa96a94eb607cfcc1eaeb007b7f4004abdd714f9c303f60201af0fe0b56a8dca0901bad48f50ecad01ae98cc74,
+  0x93e73d909a0422ba9f080f9f0a098ac7042ccd8702e0fed801a989b406098fef089386070cfd8f42a6a51ae9ad0202a596b70bb9d40441871ec085160cd8bf05ccd80199fb0711c7010187df0881c603a5a3050cd8df22f3a6000d8bd7032dc89f0bf60203e4df08018f01ad8d5c90a50301c2a7,
+  0xff098bbc129eb302298e9f2cdcd90b07b4e70f6df3a75e80e52988bd11d1028bf038a79001a3ffb46cbfcc0a04808f4fabbb0c0dca970512d8f74d8ab807e9d104b1f852f504a4b85dd2f153aeea0492bc0298c39b598dea01ce95aa40c5b80347a70008bdf70428a7003701c9fe010ebbe70307,
+  0xcbc715d8fa05118ae7011f98ef0405e4bf049a943db1fb6f932995dd0b15a3bf0238a0870896a5020192ef01a3b7b201d7cbd3050ad4af49a4f200348ddf39e8e80409a9a7050587ef019c9aba7b9b8049bead0808cfbf01d9f085090996df050ecb9701e499dd04bfc40508daa7055d8f0260a0,
+  0xcccf0801a19bc70041888709ec9c01c6dd23de8d0074d38701c0d9de0073c4bf1be201c9e8d434f1f31beea600069bb70054f0f70609b2f701f4a7cd1284dd03178087059c0205bacf05fd01029dff22e9b30605bc8f0c1581ff0207ddcf04019ea6e701958de80203ff0702ebcf0701bbdf0070,
+  0x1dfc80a828c01878c9812d6b801f3ca8844c6a80ef4fa0cde06c60be7db3cfb039bf4032c9707018487060587ef0565b3c70004c1df0612a70809f8cf16c1a4019793fe04b59a6e9e94025191d774b4e90106ebcf0395cd778b0b308f0322]
+def q22 : List Nat := eval% seedRows 256 0 v22 []
+def v23 : ℕ := glue [
+  0x9ee869fba907cf9c21f4a027e0f801e78ee903089e8709cc900daa98019c8c01b3893fd69801a7c79d053befdf020696ff05af990484b91ef88005b0f807e0019ce6040297c702bdc233ae06b4b3028f910ae2ee0004afdf0402bdc732dcc30409e8af0582e121b1d905b3a20495a909dbecb4cc,
+  0xd60ae7f801c18801a3c28c09b4a696059a8df60af8aa0cd1a90802bd9eaf0190fad102b2f2b30187f9e20311ff0201cbebb704039f00298f06a614d605dc9c02d0960602b9e2af0198b0d10311b0870157838f69e104429dbf628403028d8f0201bff7049fae0303f289b711faf80307d49f8f0f,
+  0x794a7110fe5a70f32cce703c9cbd44780bb02e59c31c4a50eabbe1182a805c08d138fd527b4c721f5df0a57d7040ac98737d19e1acacb78adcb01a0f1a80b06a1d9c7087bc7031cdf0305a6e08f01cab0ba0235b89f0aae030cb70ab2ad15f5810589d8830215bfb702fe0c9fdd0205b3f2df14,
+  0x1f9d9f022bbb8f0508f7e70006b39f07ecbc0309b6b7020d90b710b5ae070af750d38706238eb738b8e10c3ced870203ecf8cf62d3f42e9a930758e6c7049cb2b9589679a8a80015cf020b809736f7d30503bad3971cc7c840f5842785d00293f2c003e3d5b50202eaef0cf306dbec035d86ff04,
+  0xb7019aae8a0dd4da5ac09c06cfd91aeb8e020fbf9f09f2df1216cff7072eb70514dfbf05aaff9d0bed01b2d419958e020f91b70301bdb70410b5c7509bb3030288e0870297b29d0348b6ef0e01bff6fb0da5e0030bcdf70c8c9c44df80050a90e7002daa9f3ed4a920b398168e06168703b3c303,
+  0x4a9ca710abfd7fdc9d040be48f0223ff053ffeff0201d097049e910ec6c8010b9b97001ed9af03a383002596bf58fcb149dcdf0935e70601f3dc970607ff030bd0ef060bb740a2dc05229097040fda9f02fe93990b0fff0011b28f06f2b5b30a0c8cff0917bc9777c8e10cb09c03c8b6c10211b2,
+  0xaff40505e8939f11d2bc11c1fb01f5bc02959ba459f0c011d3db0421dce7032ee71090f5070bafbf051197df0181faee02438cc75a9e8103c6e823c0de0181a9cb11aaa867f0a364da960310e70be49507f839b0bd0db6dd0206df87053a8701048b8f01d8b50405c8cf19f3c665d9f9198fb10d,
+  0xd0be1d702a549860294baae01edc80dbfa12ba1990b86dd0401f5a1af5ec303c3db12d9d21392d055fd950a46b5970001df0490ffae0451f5ff24b7f4042c8eff020c869f0230a08f05f0d9e304039f0239e7020c8ba70194]
+def q23 : List Nat := eval% seedRows 256 0 v23 []
+def v24 : ℕ := glue [
+  0xb2095790f707d9d920c4f90a0da1bf0720dbaf000188bedf0489a3f21a03e387050787870631df0203fff70d27d4d7004eed8f159a22cdf30da3c376d2b601a8b306cad10cf5f97f8e86004ce7df13d7ec0501d7c89f06b589de01e1ad08e0910fd30aa910f69101f6f7a90b18e7040cc5ffcdef,
+  0xf5030bcde700028f0413f68755a883044791e71ed40201c4f0c70004eabec724c7ca0644a70337040694bf0cc0a90539f2cf061bd68f02ef9ff11a12978f040cb3ff0742b70fb3b017d590018dace002b9aef908eaf6069782010188faf70f9b9923d58c1fffcb041edcef044d8af70cee8527ad,
+  0xa4c70bf9cd04daed17f1d47bffb80514838714fdf224bded06e402568f0185899b0ab2900aea80030196c8e72fc80788dc3ebc016edf02a2b38e0ab7d30102ef8f00309d8f0190be0211d9b768c2b808a5d4000be1bf04e9f423b50299d00401b4cf09d3ec13d8fd76e7b5000bf9d7030ed709d0,
+  0x1c6bf0349df03f5f101bff61fd9f5050385e751aef30314aadf05c1c8bc08eb01a58eb20203d185ef0958e7046d979723fff80a0daeff021787d709e9c91583eb006acfe763749b0185920102909701cff201e5aeb50a8db70f0b828704b3d50511ef0999da029bf1fe0190ebcd090ddabf060d,
+  0xb0ec018fd0b30290e3d803ee91fa030df0876f91965ec80111d3df4c9ad0010daeff020197ba8703e1f4f412d3b80bebb00207bae706ac8c6fd88a2088ac21a58b0d87e4330509f29f04198703d4db0709ecc73988020483d70004d18f0809c9bf0297f9bc42e1ee02bda6b901bfb2c8060ff702,
+  0x37bfcaf050ed5bf24b7aa05eda4f32cd30ce0e40502d4d4bf0b949aa30104baacc74be2990427b88f02da92a32bc3e501e7e5047cf3870ed39a02c48dc10318ee970e8dbd0511ef05fed604c8a40ac4c419eec801f5f6e201adb8833a9e8c02efc48a2cd8dc06c2e004988c13e2ae06d096bb1f,
+  0xcb71084982fc5a406c1d00998e301dda4840c8be10190f917c3bf0807c2df050182c0c704abde930fc8fd00208f0183affd1696e502b5d9d2011da70005f6bf148ae964f5e90e82f91e8d040daab70212a713ffcc06abb5a52392920101df0192ddac0130e70b1e870408a9e70405c9a707a9de,
+  0x7eadb0301b0d1df060efdcf044c970304e4d88f09a01296c314c9d3289d0e988c7a042686af0870b38f019cd9ba0304b8d0f70468bf06bddd31add641828d13b5d063e50dd8891aa3b503]
+def q24 : List Nat := eval% seedRows 256 0 v24 []
+def v25 : ℕ := glue [
+  0xb3e613a4ee1eca850174cfef05c7e8f1018d82c81111a087060ec08f1d9990ab147bff0720c3a70f3edfe705bbf6836fb609fbda03378dbf3bf6d126f6fe20b59901c69b82031fe4cf04039edd9f01d6ebda3c92e366c09436cb052bdf074caf0415f5ff1303fff722b78502d99a100f9effffef,
+  0xb02b187020ddfcf0606e6d5a74c9df40477fca71201b0bfe716ae0cebd304c5a30403dfe70208e0f70524b387068d8893070f84f70b01c4a0f726f401d8e50181d8d422cf830c02948f0cb0a80101e7cf09cad2eb118ff25fd90001c2c5df03d28b152af6970648c4ef0204df168eca1d9dfe30,
+  0x80b70318d3d77ffd8609dbdc050aa0af6fd09c3fdfa00210f6cf0101beaf0eceaa02a083eb032facb705b6f00302e0f727db65baf66283a5070ffb870710af0301efd70e0695f7d70901fdf88f03da94ea080ff3df50ed0539dbb735cffc0810d2cf03119ef70df1b3158cbb0d108ec70105eee7,
+  0x830290a00005c5ab870303d3cf29c6d00144a4b708f4cc078add2dbfe328f49907acd00131b71b86f823b3bb032ef712c28006c0c102b1e1ed02c883ab019acb9c037a8f0abe9fe41090cd03f7d4fc030bc7b18710b78005089f870702de870c0ae9d7082ac1af09028f808f040aaf0378af0103,
+  0xfddf09cded0501ddaf01c4a3b90811c7d70105bacf03119fd72feed25291d02c97f801a6d912a2a8080fb09f010cc7a70105f1e701f3fd0129ef0403fdbf0618e9cf03dccfc0025ce7045fc6af149ac2060996df070af5a70ff18c15a3dd0707ed870203a9daaf38bef80fd480eb072e84cf7cc3,
+  0xfb0ff0659a70010ef8f030f90f722dcc101a895e004c3efd102d08fe606238f0507b6e70209fff7038c1601678701ae878c0344bf09ccf30787b10813d8870311b6af0502a70b11cedf0d5b91c702a6f5cc031185cf01a4b09d0217bf0411fbff05ecd20305c2bf072289ef33e20234e70305,
+  0x7f8b201d086a80338f8d72ca5db0921e9870703dbbdff018a9c039cdbca049be90117bf0101f289af0b0680870a0c87050c81df0601cfb0a711aa90001692e777d101b4c4bc0306e6bf01a8a39a02bcdf9a0201f4a79f05cfef91015dbf11a48c08b0c537cebd05c9f00263b0b726feac0ed5cb,
+  0x7e3bd0119f0b70fc9b61acea0010baf0157ffbf0a11cd9f0309abaf02bddd9103d6eda9018ff8a05aaa9a0171be87031388f7040bfedf050df9ff03bd82d861eee10191e6fd0412b4c707028fc70102a701108fbf128cce299ad50302fab0c7010396f70003fff70102b0bc9724e28101dadd9a,
+  0x60283f7]
+def q25 : List Nat := eval% seedRows 256 0 v25 []
+def v26 : ℕ := glue [
+  0xb1e119fce55deddd03038fc2cf1591d320c7b101a0f7c404b3969101bb82b90611e9c7060aa79708c6fd01da8be971b91b89830301f487c72e8fa306b3810806ef0301cebf08b591010282c8bf0066afcf0fc2e8000284ebaf0202a5bba7050f050fbf9701e6938d0202fc9708b7c412d5e59a9c,
+  0x90059a900187a013ed8106c10202b3c4f72dcea004d2d9b20d88b410d8ab0501f0b9ef569c050ef1870503b6a740b8eb01e3afcb199a940301e0a709b1fc0294c001efbad10386e4fa010bf487011487870405fcd70c0198d4a708ac850137a8bf098ed10001ab9f9f0182979360fc1fb7dd01af,
+  0xb195001a8abf01c3fc010798ff06c7cab40a95ab0301af95870fa990f21bf8e301ebf6e357c9c203fb991092cb03fec3f211b901c3ccad6cd8fc08b2b003ad84f302c4b305eef10203d1b709709707a5d411f7940303929f12ee8d02ff8b03039f0dafc30cc3f1599d980c9e018e9d1ed6a464ac,
+  0xd9d2010196f0a707a8b6e402eaa7e20512cf22fb853ff2bd0e0293ca9703d0eaed0792a2a412a1fdd11995ed4e82ec0204ace6d702a4caf2051df8c70398e3e50120d19f01b6c3f901fbecd80398afa60402c7030bebff0607d1d701b5f7d80703bce09f0402f791e7031e8ae73ee1fc3dd7905a,
+  0x1a4deb206f1ca020184bcaf082c95970001bacf031ff4ff0815beb70703ff0d7f870509f2b70066c2df03028cfbd77cce020bfe8f010da792ff01eaa8a30d99e30ec0bdbb0330bf0114ecf716c4b80d01a3f70801970a14e4d7062a870809baff010bac870324f9c75f84b808bea2a93abce202,
+  0xde0208e7a707eeef0a5efc8f3eac850407faf7df01b98a018acfd0035a8eef10e38916a8cd09d38eeb19f45a9bf119f7b00197fdd3030997d707eff29201c6afb9002ae4b70a89a303018afa87020aa7e58702fb9d5ed6c601adf4cd182db70c0182ff12b6d90e3ad1ff20fcac2895f806fdc6a1,
+  0x8f0ad7aff634b18c018dee0301f59f031cf98702cda2041ff5ef0bf402138f0ce8820142b7062f8b9f08b6be826bcdc80204abc9f705dda20301c3e8d7030284dfb7199ea834f42adc072dbf16b08b09cbc4070dd7970501b0a7024084c73f8482021beda74c9403128fa719f1ba0330b3e71697,
+  0xd0e50302e5d58f010198e687144bb7179ddc0122d70fd09b58d3d80418c59f01088ca7093daf0506d781df000c87f0bf0b028095ff07178d8f0b09e8a70a0296bba701ae000afaa7079ec8830201fcc9bf0d17a0cf01028adbcf21b29301e7c92da598032fefc70116efcf0628ee870312ff0001,
+  0xa07c0870a11f49f01f7]
+def q26 : List Nat := eval% seedRows 256 0 v26 []
+def v27 : ℕ := glue [
+  0x1d7d703c183e908bcda7cae2eec9005b09bbe1cf7e4209b18a3ed024ffecf21fee9011a88df03fc13c50e8eb8020190b70006b7069f9b07170207e7e703dca60214b58f0a03f6dbff0301dc8f66b7f50303d19f071584c7050ca2cf02c8eb01a092012ee4cf025f8f0008ead70317f4bd81bf,
+  0x79eaff0d9984778a0ad5f920dba00420a6cf030398e70801d9a5870219beaf07fffe9b0207f0c29f0209ebc4cf0548a9af03158df7000196c5ff0393a1fa17ead202018682ef17f7e40010b5a73fd5cc73c601a4fa0405eff70117bf0ff8fa0401bbdf09f1c315d8ec14beeb1897eb76f8851c9c,
+  0xb693350182f5020cd8abe7064095bf0490b9e8037dcf0417dca70215e6cf050498fdff19dff217d3015693a70108df9f0e87c802abd0fc01c69e9d0460cf01d1a1010fbfff0780e81adf9d07978411ea810212bea7032bae8701ba84c059c59907a1c1c02191e953baec0433b7030bd7188eef0b,
+  0xfaab041da1c7758bb94bfdeb01a2d9d403ed9e091783af02028f9fdf418c930719a8cf0727ebaf1afab10295fcb379b0fb0184ccd800068b85ef0def83040bfbf7020ce3873ebe9d1ffa15c6aa0190f4e249ccd203e2f801fcd1fe14e89c1c84d302fdefda12cd091a9bdf053fcc9702e4fca317,
+  0xcf0401edcedf0517ecaf24cd0201ad8f03eea814e1d502cc93802de5d102c7d9bb17be04f8809102a4c0a17591b535f0a13feca00184da922becc201910cb2c804019cb7037ee3cf091ae5ff40e38b0382a217d0fb01b5f40216e59f388024d2f1050eeeef041be4d706029ae5a704f383b102a7,
+  0x90c713e2f62393e8058fcc0003fdd707afa30126ede736bdb20401cee1a70001d48f14ebfb013cf9f7001986af2ecfe502b3bfbb02b4b5010de0af00019eef02afde933e9d4da404b2f6fb0eae900401d8ff10f812d59b025cd2d701ecb7d40019a8cf0fad820019e1cf0006c1bf038bbd043ee6,
+  0x9f02cd8d0aa4d00b04a292af061a89df08f5e495249bba010192a6e70501bc8f010e85b5ef118d24c2e207869d81021bada70f94cb029f94fe0a0297ff17d69d03019ab4cf17f7c903779aff03c4bee20034e4b70311ef070d9a9702bcd09c026fe58f1bb8ba60aa58acc80eb5c345a6cf0802a9,
+  0x54fbb402a1a408c9a301a4d300109894e77a8934e5f30bc7c9dc0101a2b69f64fa8f067dc9972edb9961e5b8012ca79f249abd0904fadf029ec0f307d3dbb230d5d91797ea01b6eb01c495941ba2a83d85e901e8ce9b080389ff5ce8d8158da401169ea700018e]
+def q27 : List Nat := eval% seedRows 256 0 v27 []
+def v28 : ℕ := glue [
+  0x96d9ff018dd00682f0f93acccd6f821bce980403ccaf017696cf0101efef0bacc90c83cd11b5e20503ca88b71baa8302abddab20bdd402039f0218fdef029984d506a38c0c85bb01b0ba8c6aeafb034af9ef0193a7a511ba8159f49838d219e5f105aac1031b84c706afaeb501a3ec1c8cfcbfea,
+  0x92020b95df4eacd3041dd1df052dd5c7061d8f1294a41696ed012b94b709fd218427cbf30db89ccd02a691ee047f0857ff0317f98f08028a9c8f08129f031f98d720e69327febc0bdaa9070bc0f99f088fac0403e0ff059aca0502a70d0399df0504a0c70702a1d48f0119bed99708f3dec20001,
+  0x4afdc369c3d901ee9301e49b8a02c3999a08e3e5dd1e7e0efab401b8ff82783d958d30d2e00195ca018b849857b38a02f6d5fa04d1a8011490a701f0de8a268cc605a1998305f8f2001ceef703a1e193030c9a8f0188f502028b9f02b6dfaa0504e7b3b70058970196c90abbf215c1e915e6b26a,
+  0xc32cdaae01c79aa2000f8710a582001ddfa7011eefdf02748f1de58100029a87309ad2020db38f0a6de0bf0202f8c1e70993959b0073f70198c3d202fd82010bc1b752b13caa01be84c80838ef0701f77c95091ebc870560c5ff0307a6df07ffa10fd58c033cff000de89702f188d60309ccdd97,
+  0xd4b92ef98c0680b00191a8c23cfd0602edef011db6b707bcf800208aa7041ec287025cdba70017bf0463bc870301b6c9970a8ecccb01b7f3f4029bbc9d1117f48714cca20403feff050fb88f091e8387020184870778ff0a2cc5f70d03fff7005ba4a712fb81041ebe8f0002dce70ad6c9a007ca,
+  0xd1b305fca50501fbd7045ab0cf060cd7f8ff21dc820e83f101cdfcca071ffbd7003fa0a7012bd0b7006594df101ff6ff088793e90d02c1ad8f04bba4010fba8706a3d60006b0c72c89fa012cfadf090287ef0f81c5ea139fb838e3ba0df2c419ffca029d82e30103dfd70c13d9dcff0381aed82b,
+  0xdf010183f4df010e8f9f0507f197051ba7ff05c7cb01d5f2d920aaab5ef3b50841bf0204a2b71dcafe059dd19004fa26d6072bacaf000b9cdf05798ce73189ad022fa70101ffcf8f04108ef3870607d0b0a7091ffc87030f05cb1abe10940192f436dddc01a897ea021fe3bf0101bdff32b2fe0b,
+  0x24880b702d5d2d14ff9e96ef68429c9c402709eb7038093935efcb60204fad4af02a5e2c34ecce508c7d4da02c8ad9400059bc6ef02f8f7f9089e93d101c4f7c216d699ca01aea41ff6d801eda4db0f09f8b70605efdf1b97f9072bceff2383800321c5f7093c8f0704bfb4e701018e92]
+def q28 : List Nat := eval% seedRows 256 0 v28 []
+def v29 : ℕ := glue [
+  0xda000be7bf0ba5d40217bf0208b9df0ac3b30002f4c58707a8b80422fccf048afef830bc8303f9a601bc99ad0139870182d80246a729a2a633e60511eabf0011f1cf6d8fec030786f38f01a49a9c0c1ebce7051de6cddf038ea457d5fb020eafe713d2ad01b1a2010ce6c0df02bba3228adf829e,
+  0xfffd071fd3df108593148da304028fc70002a7021efcdf0594fa0606c7e7ef11cfed02b7d6f00021d39f020cf5f70325c5c707af8b0624c2b700109ebf11b4d532fde253fedb46ebca02f6cc0501b9b7ef0105c1d729c1940d82b40001d6bf13859c0102def797001fbacf0201f3e72283a018bd,
+  0x1d0c98a01bb90d94ad7f9056c9721b1c501f88d0131c99f022ae8a753969112a2a30001dedecf3ba1d509248dc70259a7033db6d70102c8af34dbfb020dbefedf000394c2d70012fd8f0147970d238f20a4a50102c8ff0315dca70002a8ccb7101af7031de68f0245e75293070188f7018ced01,
+  0xeec7002702c682da19dd6fa98b05c5f20aa1d502a0850101ffb4af0101aec5a761bbed7caffd0902a70a21d8df0d049c870e10a0af0703b6808f35c6ea02a7a9a201aa9d8a04d88db901eba3c032b0aa11ccd503a786b2043887bf05f68d8b039dd6802fd305ddae9a02b4d3e55fdada07c9b69a,
+  0x78cbf25d5ca72ec820413e38f0020c7e7030295c68705ad9a9b06c3ac8a054ab2bf11ffd202b481e10399b68a03358ee703079ccf0795dec401c3f6a8001ff9c7020283d48f0226c2970cc4f348fffe011ea0b70017bf0682968b0408a70203e7071689d7010eb59f0512adb7000580cfe70125,
+  0xdc0493bd92010599fef704029cacb70186efab03e4cd2fcc8302c996e9003198d70503d89702bf83d36485fa02c2a49c028886e31f8fec031f9f000590d71eac010bcaef0caf9b09839c6feca278920d038bb8ef03b3a90201dbd8870004bbfcc705c08a03cf89ba6688ea01bcfe8602a7eadc04,
+  0x12cb8413ae8d0132e9c7168cfb03a4be8a04cdb301c69658859527e09c03f895fc01bc8b03159abf1e96c20003b2c3ef25dda504069299ef013484a70c01b5d3f759c8950601bb970501a6c48f52c1c839ae9c45f1cb0801d9accf0283efe1012691a70195e2da01e3d3e2046d91af0784f7aa33,
+  0x32d4a0bd019ebe8611a3813387fa07f0f0b91d8947cbdb02bfebc5028cffbb61c5b502ae88f908f98b0131c5af01ccdca90201b7e4ff059fad238b10abc81d93ca08e7e92ad6ba00028eceef0197bdb60210c1bf28e2aa001bebbf27ff9002ec84ea018eb39908ec9799029d8a8a01acc520d4fe,
+  0xcc5db06a4b50688c5000a9ddf]
+def q29 : List Nat := eval% seedRows 256 0 v29 []
+def v30 : ℕ := glue [
+  0x1a80f90186f9ba19d7d1c401df91a622f9efe30cb08635d8c5010799df0102e99baf07079c80870113a08f0002fdcf12a68c07018fdea703eefb9209bbe7a50a98bdd23cbdb40002d599bf0281ec0423b7cf0bbee3833780d319a791026ee98f2394fa045fe6df7182fa0901bb95bf2889dfcbbc,
+  0xb0b712daa2092ad9870523df045ebfd70601aacd973b90881e98959808a6a303ae9093022384ef028aa301c7ab003a9af70201b9bf0014e0bb9707ff87c1072bc701deed0355b6b70bc2a7072bea870931c70a3fc3b70013998c9701a2ab922bd09d2bac499c810401b0a3f70014a58dc70fdcfb,
+  0xee01d7a4f20413c783a7010199d6d716a0f2002cb6e70299c9e216af960d92bf0101b38aa7048cbbe50a0987d6e7026481af48bac104d5dee301b6a6dc02e0d7c11583ab1290bde20016aeaf0120ecd70394b9890f2bea870a0fe1f1c75dc8b101ccd38a21e423acd101c2dea301019efce70130,
+  0x18facc34eef99011392faef0190e6f8020482a701a2d49c0945ddbf02c1a19308cca54eaa9e18d483ba038ee1bb1bd3e62caba104a9bdd234f00f82cc005eb98f07318cf702e69001d5a3fc013a939f3de4cd007f07ab0005df870227ce9f10c3e02086c30282de854b9ac90110a3a6b702c597,
+  0xc9aa0145af01d0f7a3062eecef418de20241d7084691c708acb7c01c9ee4890b0d9f062bfaef0717c1bf0703b9becf0c2fa6ff0717bf0740f4af034c91ff038c8bc212b4ca12a1b10ed5d0bb012d958703fabdcc01fffd15a4ce046fb8c734eef102dacaf803c3b901df98e1041dcfaf032ddf8f,
+  0x84d70147efe70357d2bf18cbc848f6b112e79222fe92030b9f11d99610e99206cd9c0703e4cf06029087011eb0870b1e8b9702f3ed020791cc870d48dcff0201b5a7d7092f8caf0301d0970122dcaf6e2c96cc31a9ae2df78d1495bb0901c8a70001b6a70ea9e6013ab4b7002884a70bafa8842c,
+  0x6a2af000f5ea5e409f88faa2fe9c90301c48e8f0310ef012fcfdf0010b7e7018fdde101bb8630b1d91091a0001090cf001dabef0031f29f42d5fa01d5c3c00be1a401f6e2f901e2889b0303a1b9c74ca1c30110f9e75b9114a09a006fd98f0103f2aea70504f4c4e72ec4a11987d242d2c50469,
+  0x87024ba701e4941980ef0116dcff022bfed711e0a5f628b89262ea73f40201c1970599b8022beb9732fcbc00039f000382a7051efbe70bb48309139cff03029ec497002be5af70a8b00501b7d3f713a2e30231e5970002f3a70035818712a0e9c40383fded198ec6e40008b9edff0513b78ba704,
+  0x481f7b10004dd8dbf01950289fb02fdc1fc06fc90d619a9b58908dcb4da0431c70228eec7050698]
+def q30 : List Nat := eval% seedRows 256 0 v30 []
+def v31 : ℕ := glue [
+  0x4d9ee870a86c5e800019da3c77fccb21798f1031dffbf027bc8cf036fb7df0190c6ad2fa8aa0fe5a30011c19f7ed5b90922b1e70e12a4870603fec59f010fa7d701bfbbcb0103f4a7df03edd3a302049fcc9707dbd0d1040398e7041cd7a70911b6af01c9fa940369e702ccbcd2003383aef2af,
+  0x329d6b7019246b90005d6888f1af1fc000582a9ef000f83a287028dfa91048782d80234e0e702b8e603319c870201ccdbf72ce2cd0c0283f70231909f06018592a733be8a038bed042eb5cf020280c7031ea0b70117bf26dab402018fb70042e49713afb101cbe98b01f8dffc44b7883dcc9800,
+  0x17cca70142d6df000197a710ac9934c8c949fcb1063bf0bf0302878f031ef5e704029dc4df01abfde02dc9d601ec93ab04dcaaf11dfeaa04bc8ef3019fce1cced30289b30208ebbdbf35dba4019690d94f87800520bfaf07699dbf4ee1e101dd87e02ccd812af8d246c5f84d961af2ec04c4dba5,
+  0x87000690e729b7fc00019bbf0249f6e70336a0bf1aa2f2f537d3f007dfbee40006f5dab70369e722c1d614e2ea0302eb9cef04d4d3fc4ca3c107f99a0101bae3ff30f9dd06ebb9902bc10d91c70001c28f32ded3138fa322bcba0104deb4af0402cf9bf701cbd4900104a3c8a717d39e1999c904,
+  0x1a9fde10210aca726eba90036e3cf70f6da2a979816e7d803f5e992001081e9f70635fef70295f7c102a9efb8738901f7bb9938e5fd01a8e0d001dc992f9c8e16e3bc0202a7042080ff08a6ff890902a6a1e7010aa9c09704a1bef10101e0d0ff0e88b50204b7cf01db249bc201c9b9c8004ba4,
+  0xc09915e101b0949c01f1e1c81caaba040881f7b70231fddf0482ba8365f2c60213b487030cc2ef0101bbdf14ef881bc5fe4eee8b0212c1bf1ae5e20395bc805ba902c8979102adcade0105aca6d703bdc7c909e5bb8235f1dc769e94031d8cd70395cb0328c4f70236ae8738a0cae10102a0b797,
+  0xdca70004cdbedf0409cee58f0001df003bffa70041a6870001a9f8ef020194898f2488a2011da8d738e4880071a7044f98bf1ba3dccc0497bd820401c3870925b7ff000be48f0302a3ff0406e687158205f6e3e016fbfda902a1dc778a0003a3a70214f6a70208fbc70828cddaaf0f82e2db209b,
+  0x258de001adc09b0003da9f3acf8302a6de9816aeebb2002ff1b71ff0fc4aaea10bffe80408a703fff5010291f7f75a83901b88da39c4b108ce99b301ea87e3019269e017b4a303c2a2ea7deef80007f7decf02c0f0d63bc7cc0102bbdde70480dbba0275ff2498fe18a49e039c73f503d4e60121,
+  0x1e9fb705a6cbd8020f9f1ff0e3001189c58f0203b687af0a8ad1]
+def q31 : List Nat := eval% seedRows 256 0 v31 []
+def v32 : ℕ := glue [
+  0xb7e2003db4bf5bc2fb018afe0003ff0201ee973cbb89023ef0d70013af03c8f8003c87c70a05c2bcef0ee6abea05b7fcb10211f8b70188ba02b1f8ad05829a04f7b617c5ea69d102f79ff601d1c9020181870c02f897101de7ef39e0fc01a5f5864996070fd29f1295c10119d1a7003cfb858e8f,
+  0x5c6d2a60001f7a99f2d930810cf017bb702a7ec81003cff0185d9f208b7ab30a3890b088dff0105d19701b494a20554ecff01bbdb32b9de062faccf02fbffba3eba8305149fc5df06e3fd890801e7ff3c8f840240fc870603888f0b3cedf700208b871ef8810502bee08715b280f468f692038e,
+  0x1a90d6a763bfa90003f7f49f02fbf4f51701c0871042bfff061fffff0904e280bf01bfe60fc9d702e3b9169f9510e5db2e96fa1bac862bf7ac11f48129ffd91a83a40604bff70718c2cd870741ba8f060587ef871784b25af39114dcee043b9ed71cded1000db8c7012bd79ef710a49c0105ffef,
+  0xaa003cac8f010183a743d8ce0008bcaba73dbe067f93ef23b3c31fb4931493d915c2ab01d2a4890524d1c7020197abcf0388e4a1031097d4af08c898a107f3fc8a0007f497050fa1cba70002d1ef063cbbf7418b001fe6a7004ff2ff0390bdc80101a1bf3ffefe023dc2970e42bbef0015baa705,
+  0x8e8a0ba0e2f007a3b907bfccf607e0e18508b198ca24e7a3368fee002dc1d6ef019aa402f6db7ff5fb0122f7bf0208fff751c7d10d40f88f0841c4f70207fbfd9f010183d7038baa40e684029f99aa0284c9e2000adaa730dbdb0505f2b74ccf9a0103ebf4c702019ebfaf0041d70040d0df01be,
+  0xbd01f79b1595f539d4cb042dd48746ea811af6e823dffd0d9ff2e1018ed5e65699b8340188f302e294eb06d5878036a5ccba46c7ea01f4da0306f5bf0003cef5cf16a3feca02a08b0199fec115bc860202afecb71bb9cc02dac8d203929fa8018cec01afdfc601078f83df0121fec2bf238e05a1,
+  0x90d39804ee9fe81602018cdf46b547efe216bd8b0541870643f28f08dea526d4b402c49a32b5910b04c3ef065fbfbf2ef5062495cf44fd9e0292bee2022c8f0204828f658aa202eac79e2187b31eeefd29b7c50189bfdc03aee68217ccba0192ec95083ee4ef23bbc807c2d79d0996eac802bbb7,
+  0xc0df0132b8e746ad891cb89801038b9fe74ebde00101c6b3df0344e3970137dee749cbba3ef0a216a9f3830bccc6d10624b2bf04239be70195e101ac964c86f30604eaf4e744ba4ff002a60006d1d70318970301ccff14a8d70423aebf1298c80344b78f0dce8e0346b0d702bfae010ba5f48702,
+  0x1c8fbe25a18e0545]
+def q32 : List Nat := eval% seedRows 256 0 v32 []
+def v33 : ℕ := glue [
+  0xa89d0546c7c700229ea70903fdd7038a9b0a19e38f0805debdff14bc9a5fa28a20b9af011cebdf45dde40014adbef7018aaafa06ccd3a8051bbaaf08670304c2d72695ab06c0d0c260c9a906c3aad210c6b26382d104fcea910ab8c0e0068cfd880faab9f907b0bb82030190bf438b47bffcd2fd,
+  0xc40101cccfb703e8fa048ecdc8018fd203ab87f603c8a2d9026ab19f0111c0ff97138e005297039eb60047d69f23d8f205b3e3b101a4dc9b030becd7d709c6f6011dc8c746b4830008c6c7e77097c224a48125fcf803b2e9f90a5db7a7010fc89f01ca92e80180edab30921fe2ca06c1a9a801e5,
+  0x1be0a70919a2c7010391c70c8cba17b7901ae09a020bd1d0d702c6ce9803f59905eddaa2020384c70034b48706039f03670308b2a0a72590b803d0848815e00298acdd01f4efe901bfd30395f301ba85ea0040eee7012ed38f0203e2bf013dad8f052fc70301cee4a703a6bedb15cab7c901cc8e,
+  0x8c780e1012ed6c703929b990503db8d8f2b85a00db7908502a5879e016a9c8708d3a604a8d1c201bf83c605bcacae01fd8ca004f68e06bb97ae0002f7ca8f1483e4ca020282b09f01c482fb0007feb5f70024b8ef05dba3d065ca0006b799870129c38f03e69b0607cb8fff08d3d79044f1f900,
+  0x71dc5df29b0ab018be1b103978198010198af509d9d02adfb9e0020fdcf018980ca049109d18cc00283beaa698b95044dc5871ae59d001193d6ff20b3c1018196d43f98fd1ed7ee08a89906039f03189c8701fba104ff95cc01018c9b9754c6920222fee7026ca701929d9f0472dbd7018a8fb1,
+  0xa804949ed616a2fa0acbae0ea7c0239acc0a93b5021a8da48f0142c5a74abe8be90ac17dd9fd0c01b5d726859e2895de028e87c361ccfa69f0ec0f8095ba0b41f7e71d94987d8899021e8ee70ac68007df85ac0689d1e904e8f6c802a69fde2bd8ec1de4ca000481f706ac88012197ef0404d1df,
+  0xda0fd8960999dc18c8e813e1c10293eb003ce1b70070ecff02cddae1029bf2b806aff1030e9781a767c4b079d80209bbcf09e7c5029fc4be06c312a047d5b20680a5c248aea91393c3aa14e2badb000393c701a2e20024bfff2095c20305da8de718e4d8ee24d4fe4bbaeb71f0d003b1daab04a5,
+  0x854ebd35deb61789900691dbc1002bfee8af0df6b8b201018d8e9f0202eb870894de064c9fff015ea0b7059e0201a9d6af268380b50deac1038ef4fc015780af0253df0289bbeb0629a1f28f03a1e810e4db0353ebd701f690d901a9deb206f7c8dd2b84f9032ea4adef3eb890c3000fb707bb8b,
+  0x27c5cf7dd5068cbd050190dd870139ef0489cd02c38fc30e85b607e5cfe035cec0]
+def q33 : List Nat := eval% seedRows 256 0 v33 []
+def v34 : ℕ := glue [
+  0x28ef2bf55ed9e0103d1e6c759adc407fe8d0102969ae7019df3eb0c9fbc07bca4c10359968f11e4c9da01889c92019d9ebe12b884b92decfa1ee4869006ee8608bc06848be1079ddce8081f9cc88704fd888a039fca9e018085e0017dfa9f0001c4f5ef35e7830757a7ff0273870157a6cfaa8f,
+  0x1dbad3c107eec914a6acb859f1b305c3aaba09e3c8a10101af8f067d81ef3bc5f322acaa0195dbab3de8bc062fef03b79102b9ddc63fdc810482cb0348ccf730a1b83794e80102ef05c594007adbd70c81c204ad8ab901fbac811995e9c9010fa6efd726afb79641d3013f040188f4bf0f999001,
+  0x22c88870306f986bf067bb5a70660e5bf01019d979f5ac1d105c1bfc144c1b15cb68b011cc589d70160978f012aa2f707fbe6d602c4d0f505b594e957f2c20282c3d9015bc28701a6cabb01a3d5b03dfd0128bdeda702abd28102c4e58a1ca38f0109eeef010bfee728b78001e4f1c904c5e1c0,
+  0x3a0a0870260e7c70832dcb76edb8e7de18c0401bfa744bdee011e92e701ed9e033bd3ff017ecf5397fe069cdb806f82c20159cf030fffffa7015d86df1fdfc60b13ebff0103ed909736d58b0801beaf076292df179fcf07018bffb70818f6a5d7309bcbf00504ae9f0201b709588fcf0902f787,
+  0xae00018bcfcf01818efa01fee4e90787e90e848ce81bf2f944ffd85aeff02efea661dbed08ddc6a8010ac492ef01b7f88901cfe5916295fa01debbf805e592010183fdf70201a180870104db8f015af4ff0104eff71bc08b0304bfff1fe491071fffff023ebe8f040591d2bf5fe1ec0989edf000,
+  0xef108fa30309d690af2c80dc000195afb71da895ec03b7c2ba03b8fac90395cb0201c9a2f725a6f36fa6a1010ce3870302a1da8f0196eb8c2ffef118f1a002ba8efa2f80e9ea0207cfbfff23a030fa8cfa51ba8a01d6b2d90201bfd75599ca169d92935feaf201c4b9d57df9f001dc80db0189bf,
+  0xd2c7083695870398e5020aa8ada75c8680079bb58e09b997c205ffffb3056488df050c8dccb70185ecc006919e54e5f030e2f08008cab0057a85a7033fa0e718bee810f0a6d202048cdf0151c4a70c0d96af025798870014a4a2e70210a0f9b760cb73f2003dfce760c78b32dbb83df7c6041faa,
+  0x12be83a80acc8af1039ecbb1139f850167cdc72483e202f09ef201abc7d0006389cf01c299a35a9ac02bab021f9f9f011090cf12f2f80282a9fe020193eea70203fcdf020bdb8f0506dcb5e70501aff89f01b49ea207d88118c0c201749ca70b84eded0d9bf9d10f9ffce00506b4df1ffce60409,
+  0x58aa60604e2b9d7010292e897015e84e70018ff0227a705b0c30061ff97018d92c961e4c9043c90c7036fabcf5a98b105d4bff907d9db02b483c2018d99da]
+def q34 : List Nat := eval% seedRows 256 0 v34 []
+def v35 : ℕ := glue [
+  0xc932959114b7b80108e0da8f0302d387398af802f88d00018fa700128dbecf55fe982ca6d00490d901ca84850842ddd70fbb8860adc33dad8b072fc70106ade2ff0009fdbf63ce9901abb3e51f93990110d3af01eda5b102cbe3e005ca8ab066c3d209de98a30a91b1c8022a87f5f76884c3f0c9,
+  0x9026ba870201cdf7df01f68520bdc30c3fcf020aa4b2cf0004acf6b730a1890be4d6a9329bdb3af1de032399a70252ae9f2b8cd9011df0bf0bac8337d5fb0001989ebf0277efaf0041eb9f09059de4ff019dab9801c8e2013aadf714c6f9062e97af4b9e8101b198e10286c4a20009cdaccf16c0,
+  0x2b99cef0190ee810496a7e5020198fdff0106b197021da701fbdee934a1d03483ced906c3a90646b48734e5d91dabc5f20501aed769c5cb42c0d30dcddd081ad2df07c6fa83086af7c726f6a612848f056b859f25b1c9020ed5df0104aef5e708f3f956e7d40003cec9e74db59040cee90da1b3,
+  0xd26faf9c0101d6f7018ac2fa01aae9e9016b8eff042b9fff01b9b9012991fcdf000996df03d48004a0e2fb02d1ac800003dec5970002d1c4ef01258a973ffffa0bc0f1004493a70505ffef0586d4b90a4a81f70405f9bbc70aa087b20202a7208c8f44be25b59102069ebf17cce6b80ab395a903,
+  0xf7a063ddc811fa9a03e7908002a49fe00e8ee20cbdc09b61c2d03787b13493ca0b99bff10d97911ebcea036abc9f001ec8e70180a6fa06aec9b5059097e104ddc0d50105ee80b759b0f21ecfaee970eea202d0dba8369995d302abb3ac08cd96db3581869804fbb865dd9002e1deea01df81b569,
+  0xb802cbecd0057cc4c739a3b802e6ec8a1e97fb040787b760e6fe0acec43fa8ef9a14a3a9067f0501e7e702dd930362b887040fff070ec2c705acb10135809705049df70af4be9e2ebaecaa01ee9124bc81000d91f710b7c8026f9bb2ef02a60de1e1f50feaf6e505fdd2fa1cf4a5a860c7880184,
+  0xb5970207acc38f2a9df1900171fef70206808700429eff2fffa505ea89a80203f58701a2d29001b6a590058a97c203d08b0f9aa291138908d7c107b7caa33f9cf1188688e902a3e98008ff8eb375f8759de804d3c6040597cf3e92f10176cdf70496b21bccedb11fe2ab0340cbbf0119ecef7aa8,
+  0x80bcd8c9f01e4a4821aeeee892ce3f00796a30208ed8f0cbb8da50203b9e3e73db291010cd1ef0705ec9ad708d49006f2e50686b519f7dd14e3813dcd8801fffd0384808d0539bccf41f2aa3fc58601838901e7e1060b82e1af077d85ff0125b2878f49f1f902a1fef903a4c68b0213f70501b5,
+  0x50fdfe2bd9afc50316948701bdd5d6069aea8802b1f8f2778a018ef30bf089006c8f8705f7807c96807299fb0907f3ff0573808f048185037e87]
+def q35 : List Nat := eval% seedRows 256 0 v35 []
+def v36 : ℕ := glue [
+  0xa022a5920cd7a8b127a8c202d7c18a05f6e0ab4e80d54dfc803cc99105ef820591c101b0b0cd03829e9207059daf8703a5a9028dc9950201bba5870226e29ae70ee4bbf80705ffa7035ef6ff1b89f9043c8087034280b70b02f3d703058c970b74f7ff0004ffff047fe9ef33da99037bf7fcbccf,
+  0x5ef8301ebf6930932deac87048dbce804e891d00201fe96bf05bce8c10745fff70c09c480a75285820458b2df10bfd60a2ba0970175e6e710b3d90a47b48f0003fe970131bc9bf70c089bdf0790850577e3af073ec4ff0509c2b18f02e9ff8961d6c810a396088ab208e0c7f60183f38d4d8387,
+  0x819dbe118495c80001bc87a7003dedc757ac7bf7900203ff2fcc8d082d82d702a1b1b50501c3aa8f0186ceb90107b983c7050183e2e7001ecea19f0fd8915684d811889fa20893f60110e9cdaf1dcec2eb0202dfe70304b7017fdb9f0785c5fe0479d8ff02018592bf7985c10501e887017f9faf,
+  0x14b8a79f0bb2a6db23cec5bb2ed7e5fc01baa3e820edcfb25bf1c5f8012bff076eaf24fdd559e88105f88d08018295f70197e4fb01e08d860903b68f0504d1e7097ffdf7000ff8fdbf2592a25fc5e10005bff4af01e0c4fa039fb0e106c0eef104fcb19304baf819fc0be5f10033d49f3a8dfa01,
+  0x801ee09ac504b4806cf0ed29e9da0604e4f48f010c87030296a70379f4df027796d6873a8f8904b6be0301d8ece7018dd6ba01879957a78006d2f1f506b786032cb79a87004cc89f0540e4cf0005fd8cd701bb8bec08a58c07b1dab10301eee2c7058685f10ce9cfa9050f9f47a0e50180bee502,
+  0xcbc90401c2bf51f4f10a29c187004dcd8704a2cb2bfed501db9efd0308bbcca71cb2a904c3b661ecd0057dafff7afc8e1691de0631ed8741bdeb1ce79b73ebf20bf39ec50bb7bff006aeb6890001beaf01149e87092e970101bbcc8704b6a5a029898a05e8b07cb6885ba90ce1e0000183a3df63,
+  0x6b7876ee19e51a98b7bfc9201a7fc884ba48668d00a04ccb1c713c485f50babaefc10d7ab01018299c73de6bc0101828f0039d7022ad88f06279f8755b3b40341ecf70201bbdf015481af0516d1ef6bb7d0019190f83de5c00104f0f09706018cd0ff0002b2cf0541f7bf049d8dae02289f01bb,
+  0xd7e10059a6873ec885030ee2872f818b0016c3bf3f93b9043de1870f86d78125f4930503a897037ef1a73c8add0501b6a4f70022fe96f705ca8fd90de198c80da1aadd0105e4af3fdcca0644f98f017aef0404ef8f3eb5cd0106b2bf000d96e70afe8d099ccca5020182c1d729d6a50a08f79f05,
+  0x5029de7040ddecf0a2fffef0757d38f013ddda703f6f10cc6b1c97388a94cedd1018183a90ba293bc1ee2c5f03c9cd4d00001adaf05eee304921f]
+def q36 : List Nat := eval% seedRows 256 0 v36 []
+def v37 : ℕ := glue [
+  0x8ec7b6019384ab17eff9a907598eff0197b5ae13f5a8aa4ba2b908aff1e8020d99e703e3e0e20280ee900bf8f1a840adf00196e2ed0103b6a1f70d06eea707c0d30b26ef0a78eaf70f11b78f0247a9cf149fab043de5af050bc89fa76bd9b266b6cd0b8ba8e9019f84aa1fe7dae6019188f5be8b,
+  0x86040edbf6c703b9bfb1539cb00da5f2ea00179a9701aed449da41f8a810bed302ecf7da0401dee18704a090da05c1e8ee32e89a85088ed3aa000184899f07a09105cb81ce01078cfae7000197bca7074387e7031cf087051499c8c700098ae6c705c0e3a001cda97fd1f409a2858a0194ab9e01,
+  0xae0224efcebf0299b8950c94f3a10118e5a0e70aa7ad800188e2d1000c92ef0ac8a2e10108dae70186e49e030198eda734f5e802039f03019783ef0308f992df0303cccdaf0e93f0a203d9c8ed24bff601cfe1902c84d503a3b2a9000e88870106beef00018ffde70012c085df11cb99980185ed,
+  0xb202018ec1871acb92881aa9efc801d4bdc006a1c18201fdfec26795a416bc910dfcbe75c2fa1e8dc346dff2033399df0aa5dead02c89da60178e2bf019f86f80015a1cbcf25dcf9905fd0846ce59633a3890214d8a7030edad7bf02fe87860af8daf603fa97d001cecb0327f5ff719a8106be9e,
+  0xc1bf07a299c001a6d944c6a111dd1baac070fde533fae4fa0101968a94df05b0e8f20f81e07b89c131a2e5031fe5848f0183f3b145f7a201ef92a939e1c82b93d6d20591900201c3ff13adb82ec3bc329ae0028dab8001f0b319efea02afb5f91d97a004cc9ada019ce8824db3f508af810494e1,
+  0x2eace7c132b5969005f9a8a301b4f7d105d1c9e6018c97adce6b8a2689c10a93d116a587d112f0e19e2db1920063ec871287db058088ab35b8ac890128d4a39f05d2ea074daf015e95a73083aa0da2bb0ba4a281339208deee29b4bdc407c5ba9e4896e068a5000aa5e2a701bb880b8da1050181,
+  0xcdc80001a0eddf02cffd812bffc953958afa01e6efaa1cf182b40a019ff70201d6c70201bae9d70043a0a75ca0be0ad3ac01a5acb50501c0b7b70c439c974988b7a308e1999b01aed7f801a6de02cdb60490a8f101acd89b3ac3b5d0528fb91681c1c30105b706c28b0295909607ffe80398b288,
+  0xaf9fe14489fce201f0a2de05e6cf8801d3c103bddcb00cbeafd97293a90b01fd82bf0743ffeebf05afdd8a01d1ecc005f183fa050195e2f701e89df1002aff028ba2d9050790ef0301a4e1ff0053df55a4ce01fba50202a1cd9f05abb4e10fefcaa109c3da18bbc554c2c005c4cdc271f0d9e508,
+  0x7e0aed743c5a4fa0987d40276e2af04f38b950102879df707a388910ce119c7cbd0268da7ad01b0bab90afbddcb04e9d2e80f]
+def q37 : List Nat := eval% seedRows 256 0 v37 []
+def v38 : ℕ := glue [
+  0xf60d900bfaebe90502f5e701f8c3e101b39fe97eb5e9024cf49f01bbde9b2edbdb03e08ddd01939bc901b6d08026b8e2030282c88705e6c605948105c08b04a995a2119dc90317bf0401f6a0ef0301bbdf0305b1cfa702b280c841e7adfe01b98a08a1e6ce02f4f7bd04aeece30201b4b282ddbf,
+  0xf701c0e6e80af2feb2659f9004328dff3ac68ee601b7cefa0eb4a5980401ba84c70043d7ef0e03ff0a01ba9caf0f98c5ee01cabc8202b6d5ed0101b9ff8f3dbd81023eb4ff019494cd03f4e2c90157b0dc8f01ba87a9048abecd03e7d4e806c7e9c102a7f4e32da5b2a14381cfe65384f805c6b3,
+  0xc748fbce79a7ee02fbda3d80ba1dd4f30ee9baeb0301b4f0ef0a5da7bf011de4c2ff01b2d60001bc84bf3ebf8a0101bdbd870004cfe6cf0b01f3ddc702e4f5890d04baff0303cda7048898b30b01b7e28f23a189d412ffadb85fdddeca020ec6b3af0701fec49f0601bbdf0c01b8e4cf0702b5f6,
+  0xe1b1d101c2a6ed05dcbcf65af6cd029eacf379faf80204bfff010f021fff010cf4af040184e8e701b7e0288bac0301ffef0304828f3ebdf50407bfff0801b5bc970440bf870103fff7001bfd90970808899ff7011fd097019cb1ae037c96870abbd803b18296020fff0104adef027bc29f0602fe,
+  0x6b9ed01bd8fca10f18b02e8b9e61ef2d218e501c1e1ce0827d0a4bf0693d09a042a9f02fdfe940282ab9205d4f53cdae97f81910046b3d741fdfe78b6e30aa3bcf0088a89f50324c70788b1d6020ccdef8f37dbea0402b3a1ef40e3a214fba903cbfa48f7b60b12fec6af0117f099ef07fca001,
+  0x80031bfcf747ccee1bb5a00002a1d59f37f0e90dd3a22b8ef10404c79fa70491cefa0102dbea8f00038fe7df05d3c8810015fcb70342808703018487018492ce0131cee7001e9eff01de983ba5eff505a3b5d00001cc89870b83d2e16af8a10505a1f5a70590e9c05be7e0f801c18e907581d89e,
+  0xa4ec040ce3875ff2de09a6d03ce69c011febdf53e0f00699d7d80ebbc3a90e88c6000ea6e6a701ace4f511c686850889ea950001c0a2970480a9800182ee96ca0def80c811d9eac60106c702a890b10701c6aeaf0001adce9f0366d2a70820e2ae9708a3c0ae0afec10112e4c7bf0bf397e63ed9,
+  0xa939f0a05d2b88701d6affd01cc859969b1d80185e19802e2c3911491e2b825e9fbf011e9a7890283ada00cbbd7a80403ff5781c7080bcc86970204c8e9970476a8e757aef5064d998f0301879cf704109cd7d73dfcf402e697f110fdb9e821b2f4e11eb797900a0394ef032df7a7032ccb9f02,
+  0x11f90301a1d70124b0c3ff029b8ca01fc4c7040493d9ef499fdd0001f1d3af0ce1a2b401db8bed6f96e001a5bca92491956df08208fd82f90ba1aa8e01b0fdc9065be3c701279885870002b483c701fae9a1029d9cc42599a3bb19d6c5ea139f8ada07f69c9601]
+def q38 : List Nat := eval% seedRows 256 0 v38 []
+def v39 : ℕ := glue [
+  0xb4b91bfe99ac03f3cfe515abb8f905dfd6a60799f9c252abe120feed013fe70301b3a08f10b987b501c3d6e901ba9e8612c7e32aa48e04e6c195080ff5eef76acfd900398baf67b5a035aead2c8b02c2e7ae2ffde101da80f502c0eeb0011184ecff028e918001078eb71381cabe01d3ac92f3fa,
+  0xd4bc8d0303adbcdf0ed3d90001b392ef60f98e034ad7df73e3ae07f5c6b101aac7e505ee0101dfc3b77eecc86aadafc8018ce90484e39b38ae8ab90101be9e8f011896af02bfb00168dbef1ee789019d938a0985dcf101dcf6fc03c087fa040d85f704bdbed5011aa6cf0408daf7870da29109a3,
+  0xfcedc97199109d7a2de0da3e9fc07e29cb13898b29176eead06f2f1ed6ae5f167eb83044ab74b9ac510f7e9e007c8f4e90acfd101b48eb10561deaf010190e70077e9ff0192a284012091f7d70001e08a9766b4881af68d06c8f6c42fefde2592d8ba5788a201b79a01b2fa9e108cd61cfee314,
+  0xea91018ce2cb8639a4c933b6cfdc02eaa601e9f3880cc18bf81ab1ed8801dac48101ecf18114b7889e60b8f015bf9275fd0181c3f010a096e51393efcd0994ac8502c5b48046d6c05cd0c945e6e10897b49234cfb3f059a1fb1d8ce104b9dbf802b7b88903f8ad59aed4e5289a9f9461bfaf9900,
+  0xcf059ec5bc1ae5f80113ea93c773f00388a9c80df5c8aa00299193976ee7d201c5ea8b02018aece705d0c0ad0401ed8f8705ebadf96e9fe801c2c5911584f27ed1dce80203d3d70401e8df01e7a68d0996f2040186fbf73bff8e0ef78ba009639697df7287ae16d6f2021a85c39f13e19b9a74c5,
+  0xaf096fec8700018bb5970572bfe714928294050f9f7ff0e672c6ae000188c5d70150abeaef01f490cc01d4a5d60390ec8801d6a802f7e09a6a809fbc02ccb3ce02f9cbb901e5f8a00485a09a0403e5e8b708e4afc905d6f1881799aa8a24f9f301a183f901039c8f1184eefa2af7cae101039dd6,
+  0x2d0bfe702faec9c010afbef0229d7c70401caacdf01088f0505b6cf8701bdbd930104870397e38a66adccfc0103d4e7d70201efe6af039983a4016b98c70301f3deaf088186f30247bdf0bf13d388b001f086c102d5afb408c8f1860be9a1e802c28ac10136b0ff059ddc8936ef9e3d9cc8011c,
+  0xeb91cf0ec2da017ec291d714cde5a920dff8c201f2a1c802e3c3843bddb30301ecddbf01ad93c005b7ef0980fc8b013cff04de07deed02d696a00003bf89d721829a06c8abb201f3b9ad03c78fc01d84a006ffe1f803dccab140c5f40450c4dac702addcad0cd39d8403810ebcdd8c0f279eff02,
+  0x46d5c855f1e55af3d5005793df0487fa0001bbf3ff01fbcb997a8dca04629698970403ff1fb4cf0743c70515f1b4c704c29eda21a3e902db81fc0119a8870301f7f701d4dac41bdce7050f]
+def q39 : List Nat := eval% seedRows 256 0 v39 []
+def v40 : ℕ := glue [
+  0xb0058be2a072d18224cff0930ac2ef0c93e275e9b01ceaa0cc3d90a4b10303d5970201f8a70101ffbae7001080bec72a8b8e01d48aa401fc95ca0305d4ff01fe8fde6bfae502f5fcad0165b9f6e702e59911edb8cc01fc8203f88df8070af7d4b704c3b9ed1103fff70a7e80870701fff9f8809f,
+  0x80e58f0e01f596cf080283dcaf2280bf9409acf43be4b008b193e9002bb3af01dbb6c50bfb85069cfba360c9f06efe8a08048dff23f2b60302b5bcaf14a8dd98010adcef0385818e02f3da912286e2a506fbbd8206f3f7830184a3ba0002e6ffef05a2bd0e93edca022c90d70a36ece3a70398cb,
+  0x4c4af0401f6edd28f01cbace00dabfcee0458ffd9d768deba000fc0df2396a457d7a50046af9701c9f4ba03e2b2b6079abc88007ff70fb4e68b4aa6ac02bc92950202c7a19701c38f8050a2e6e101b9e6cb8643cc88d001b7dcc783119ef70cb49601f5d3ba0c6aa7e70199c4ab010697ff0104,
+  0x48e9ed603a2b2b00aacfefe02e1d1907bff9403c7c3ee023180ef019092e560bee9029fba01b6f1e030a2910cc6c40aaedef60daec6e311cf950602fdd0a703029888af13d68ad808d9e00cf391a8030bdc870412faa3ff0201e8abd76fb0f10502f7a7f738c6f7b60cace7010a9db9a7031f03,
+  0x19dfffb7040fffc70a01f4b38f6d99980107a7bf011ca1bf011599e7042deecf044ec1ef34e5da06e69e2299b80287fa01f9b7c60606c8b71bd9d2628cf60402a29fef0009d9beff0004a0f7000d998f0287d7f40d9692010183b9af0bae859c03fbfd0a7cb79f01918598000183d2d70bdcf5,
+  0x6828bb31a8bfa0201fecfef1db851b39a5b88de010484b8a767f3bdaa1ac2d8cd7ddb8d060196e9cf03ac8d000189f5af020caeaf01a7989202ec8b900ebebde109afcd0501f9c6c70108d6ff0af19816f18a0101c4818704f6a38a0aa5a90a31db9f0b01c698e70222caaf09a8f2b826eeacbc,
+  0xd9ab8c012ba8cf0752b5df79bcd50725fddf018ba6c60270b3ef0004dbc0df018588ed8002a13fb880f002f3e2d07bd1dd189b84f404b9beb104cdf60da69a01f4e5be01609d8f021dc4ff019bde8804018b93e70181c9a804d7c4d60299e2ae01cc840d9ba98a0105c4eda703b9e6c31404cccf,
+  0xf1a3a7011fffff0194c3c867fce20015ddcf01a3aeb437d3bf9204d3a9d80ed3870107d5cfd70280dea40010dfdaff02a193860006c3c7cf0a9da6880a2d93f70d018289bf037096e709b7fb0516f59d8f12b2c016aae103a1e8830ffade0293c5bc0189b8ea15a891a007e7bba600018af2b751,
+  0x9d01b3a2e95de0812fd6880394b8b003d2f3d80119cfff01019ed8a7678bf4019db2940a018bf6ef0df6d9e002a9f4ed34c4a85da997bc0001a6ef8f06bdf6cd10bdc3ec5783eb030b9701f496ad1dad8db11484b90045cdb3df12acffa20302a1c702c69d9807b4ff98031887af01dbb280002c,
+  0x11c9f3]
+def q40 : List Nat := eval% seedRows 256 0 v40 []
+def v41 : ℕ := glue [
+  0x82efb70195878a18fdd1c114adac0fc4d68014f097920199fed1075484f7018ed5c816a0b56592d10adf910101bb879f03dcdbed02198899a70df7f8f90cc6e4b013ef93f00202faacff002f8fc7012da4e70001deabc7018e9dc42bffcd0119f4f8af0693b3c30195bab33e9ec202ab99cdae8e,
+  0x168e8cb203bea8c40282a19602afd38906279b92e71be197f60134cec0f7028dcfe932ea80558aa60be4ad8a07adf5b2108897a20201a4d70020c886d722e3af800233b2e5ef03a1a2aa0592e9cc0347858ba714f4eb8a18a1a1980212b4970104e0c708c6f837c78b0202fbe7b7012d9ecf0102,
+  0xe6cb16a80101abbf0287dd880016b2b3bf16f386a013b998ba1bc2caa95deaa1029c8fb504b5bbbd058c950da6c086050fc5baf70dc894e806e0db0eb590d90a81e4f41a8fe4e02bebc7bb0bb698da06c6a491023ce48f00079ef715a9d61beac563d0980401f3bf0195b0e80192efc00672b0bf,
+  0x18fd3b9e832ffb7ce08fde103b4e20b8da70aad028ed1f2299601a2de0416ef92870201c88f5ea1fa9103b8858202cad7fd6b85990b88e5d6158cfdd803f6e0bc028d9b60c1ad0998ab0218e75280880466a6ff018099c7980288ccb201a2b9ad01f395e8a1001cd9b3a70dfbe7d047aeea3fe3,
+  0x1a9e8da5cb60002d4f0d70ab2ab02c1c8c10001a8b897002bfed70196f6d5e10cceb28501b789a101938e8323dd0601b8aab5e705a5c3fd1c8a93f17cbafe0103f8cdbf019994a1ab1ba381a40298f6a5a968cfa301cbaab2068ca1a8059bbab2039d10dbb4f90138a7ae9701b7a4d1019ffca3,
+  0xa115a7e1d5039bf51983cab017f1e50802df9caf0793848e76ea9cc102a385e907d786f1001793d5df0303f3fdbf0504b70a939fa60902d98c9f020e89e0d72f899ae001e6adb1c305e5c80daefa05c08d05f3b8e101a9f7f2a468e5e02bc99bbe0da8e2c804ea8610ddf60903e9c2e7002bf4af,
+  0x80a20603d9d8a7021196af8f67b3f7f01ad0f7f513d1e391089ba9ea0006a48aaf01019bfbd1a701bbfbc301a4e3e806f6ef940001bfe6a70dc0fe02cc8280050ec794a70407c735e8e50dcff30486bcc607a1d1aa069f80c00102a9c701b6ccf020e5e3f062abe5ce33f3eed91aea84a36682ab,
+  0xdd0394e6b804e9bded0103b3aabf3cbbc80001f7f70301b689a88706d19ad90b93ed18cdc803ff878605bbe3b555ede7d9469693d815b996932eff8fb019b895f522e0dcb1030c8f8705c0ce0405f5f0bf68f8e804e5d48d0dabd4fb02a7dd01fb8bfa0486c0d10106ccf70495c68801cee8e116,
+  0xe4bed37ef29e1fe6db090c9be28f1badbb0406e9ad8704e9f5c3639aedc0020386ee8f01c2a79bf90203fff71bc8c0921886b70a05c6bf149edd0711b5cf0102e2fbe70401bbc7020189fbdf1002f5fc9f012080f6ef03b0b9e00191b3afd90816d9970103e4ebc70d04aed0ef02fe89a019f8f3,
+  0x1af9eeb3023fe88a97010695df12bdb502]
+def q41 : List Nat := eval% seedRows 256 0 v41 []
+def v42 : ℕ := glue [
+  0xa001b6fec2248cdb7a84950d01fc870341fff741fffd0801eed9e70d9eb302bffd01018dbdd701adfbc30403fff70512948f970917bf24c0cca102e89ca601bdcc860bda89e4060585a6a70202fad8df05f0a6f9042ef8d74b91d00102f79f01bbeef03ed8887ecd0701c8a39f0202febaecb4cf,
+  0xe8b70392f1fb02d3d3d02c8c004594accf32ee0017ead707bfff890ca0dfae08ed8ad404a1adca0ac0c10247f5df038582d664e7bd010385ae9f03c7bfb80004b2f1970bf7f9991097a2ce2cff8eb00189adab04c689a91bd8d4c33dc8d99c08cce924abb5020a91beef06fcd3dc23aa9e0398ea,
+  0x872882b810cbc2b013e2893ed7a7d10009d3ffa70b01b890e705efa88b1492bddb0bbb8aa80002b1a3ff050195d1bf8f06e0e98001a2e39c0395c801b8d6943a8d9d0109f0b5af0297cc9601c1a9dd01e9e4ae8b058bfee004d5e99e01b6e8a1b905ffa60787b00b97a81fff8002f0d1f00102fb,
+  0x9742d3c5a103d5b3d139b4e1b0010394ef007ce79f0139dec70d01dbece700018ff9ef2eeab00ae38b319c847680be01fdd9088b93b011dfd0e10cd4dbcc0222ac9dd7239fef8514cbe5bb03b48ae40301fde6a1af4a85e7b60018e70202f2cfcf1d95be119ece0a02c9faf70301ffff0042f0f7,
+  0x89fad70a18dae1df01c1e6a20001be8dff07bb8b8501f3b9a9001ceda787018ae4d2e10986b5a5000a868b870301fc8706f9ddec020cfd80970401e5e9d7019d9ac40881b1d018bae30b0195c8970101fffbff021ae7b8e7080394efaf01fffe16dbb50302c6b7cf2783bb80000188b3d70038f5,
+  0x11f0912ba6a1c8019df0b003049f086df8cf02bd91d26eedd6c83def8a01a3f0e4010690d3a70298f88c018fe3f50003e5a8bf06e188e612dffdd929c5950107e796af05019986d74fa0d208d4f921cde02886f3b9038288b10001b1f3f701a1c2b2b42997b5b02be5d7ae09a28cb6016e8f0103,
+  0xcfd7000790e2ef050bbf080cfeb7c703eab8d30ad1989e02c4a183029dfe060dc8eed703a4f8e136ecc9a01ae5b6003dc9d0970ff480aa04bf8523edb101b4c4d527a787de0001b7a8f70404b4c1f704ecbcae04ece1b803a6ca001f90d5c70181ef985cc4b04cb9a405aecef902c1b5e061fc99,
+  0x193a68f0415d9bf0902ea9cbf0041b5f087003cac8702c4ec830afcdf010fba80d74aeb869801b5adbc069f8b91238c829109f9a6be0381f38c0101c3dae701bf9aa00193f0bc020ba2adff0d82a7e502c6d2d0020293ceb28737b290a80017839f01eeb4ab6dfafc0134f5b70283a2800517ff,
+  0x8cfe0fa081a412b6b1d906fef9c10f95af8c028ca6c51bf8b6e65afdcfe803b7a8b8028f8d8ecd01b2fba3c80014a6e4ff0bfca8c902b683c50003bdbf9704ae978006f3b5a0019f9cf084079cb4010fc7c1ff01039d82870e90a1f60accf8b00aa6f7c10f8fa4c90203b8a77eebd802b0948902,
+  0x4bcd90129bfbf0195c5c534e7d48503c2]
+def q42 : List Nat := eval% seedRows 256 0 v42 []
+def v43 : ℕ := glue [
+  0xfdf109cfb1e41ea19a88032d999701e5beac02a3f5fe0077fd9f1bfcf1de0623cef702e0b98c0446a0c701c2f1c1ec039c2c84a3030195fdcf039ab9d80244b78f001ee3a5df04fbc1bf9b21a6b7880baaf1a80fbcfc49dbc89806e9f2e475fd10d8e02ceda0d106d9e37b828a0303c58bfbe7bf,
+  0x8abecd07dad402e0aea51fc9a9158085d402a1fba611fceaa028d39dd811aac3c802688cc0ff04f5a0e62f8cf9cb1f88f3039ed0a024d0ed26ccd4f54db9dcc17fffce0102b69ed701abd4b10207b4ff0cf6c303abcdab0a8edfa905d1de09a9a2e80107c8bf07a495a820a68808a9dde401d3e0,
+  0xe8e33a8acae919d4de9c0bab880307cc870a7fc3ff03f79df8040b8192970310848701fbb3960103e08ccf2a9ff1ac00148bff01ebf3f80203cf9aaf0eace501e78601a4a695a409f78bdc0283a8cd01dec1eb01fca5d915f9bcab0301b0bfbf870598a8811a97e30a86dfb10efa80ce0ef2e007,
+  0xe7818d0bccca951ba5e4fe04ff9ae80386958b03f180f401d8979cf9070ec6d70af8890073af0004908387030fbfff03e0bc84001f84870303b2f1870203e7f70903fff7f749d6c60001acb5df031285e48f01ae8da5ee1cc19ad30029bedcd71bf6a5f807cc939863d4baa30796afd2039d05e9,
+  0xfeb1af028095a501f5acbc010488acaf01d2f7db850c9e80e403f4c0a40fadbb8c23cbfc82082685f8a70b03bf89870003f5948f2be685029a82be03f795de01cea4d801c8b0c39b0401f88587022fd083ff04f8a9e804dcff931fb4d2900602ece1c1af088ef3dc07a7dd021dc6eec71ea1e303,
+  0xb301a080ad20efc1019dcba00582c09218a7c0d11083fde90487809a048eb2b94bec93d8030adbb3e70f9ee3b401048bc709d5968a18c0b2b903f9c0fa003ffeff7bf7bcf445b9aff03fd4affd0103f6c98776c997d801918b72b9eb0203e3c6ff0282cfea031a80d9970317fae703ebe9ae0003,
+  0xd00786f7fd13d8833bf1f0c049c4ffc8060bb791b70301c9cf7491dfca5b97bd8d0032d7a59f02e9d9db2bc1d8be01829bd7b910e1cd910003f6f1d5ef6796dc0005eda0b70801a0cfcf0104f5dbb701fffd0b8884ad3ff6c8ae7be5b0038acdb602af8cb00fcab3f304dbf7e00aa6cb8802f192,
+  0x3d1b59c01cf84c302b1d106e6c8b30321a2f7df08ce968004c5dc8001f5a6980002cbc70694d0be2b95c1ce22919463c6fdcc05e9858501b7e404a0bceb07b79dec02dca9d403aa92b43f89a36d83f4e608e8fca00ce1b4cc36e08cfe08c7e603b58880ba02d4d1a001d0dc93bb20f6ac0499cd,
+  0x957b4af000380e701b888cd0604b49e870b029bbfef1485bd90014ed3e6f72ee9ccd11e82860035ffe703ca808c7bccf103c4d9cb7ffce13798e91fe1880101ac98cf04bcc9e935fec509bab10301ecf2ef01fde2c013d5f0db21e8b90004958fcf17bfce8d019ca2da23b60fd0a602cedcb3]
+def q43 : List Nat := eval% seedRows 256 0 v43 []
+def v44 : ℕ := glue [
+  0x8f019a8d01948bc336cdec0036abc701fef2de0337e2a6df0106b3d9a70205e7b29f030481bc9f01a0c0e07a9af801d8abe4b83581908b0501edb4d716deb47690a501b9e7e4000fa4a701eeb2ee0125e8bc8f001fffff0003bcd3ef12e98429cdbc148bf408e3fdde021efcdf0304b5ccd9828f,
+  0x8526bac7a218cab1e303ffc7f401acb321bcf1fb2081b813c79ab30ed4e1f40506a7c48f0801e2dff7023bb2dcef012af4d8a70077faedc73f9cc3e3020387fac701afefa60002c3bf1da0ce03fbf0962de8ebe306b3c8a02cfea9d1048effb302eae8c802e98ab39b0188f7950103b8c8b70a97,
+  0xfd1dbec32699ebfe128dcff004bedc90000cf4a4e70015e283d702aae6d604dfeedd014f859bef679cbd820032bcf7ef33bbd49404aaf9d50704cc8702eeeba627ffd8027595a8973adfc0f90071a8f2df1bc4a5031da58f049bdbbe060996df26efd863afbb16f0c10303dede8746f5f3e90ec1,
+  0x900185ebcf982ef6e7cc02f983da47b49307018fc2868f5ee2b2aa3caaae0003fb87970037f29702b1edfe03fff50108f5f70408a2dc876ed5aba30ff4dadc7ef79004faf6bd000bc9f0c7004dc88bff048ec48d41ad94c40282c2f95c9cec0103bfc3df0102f1fcaf0035a8fcdf259ecf8807d5,
+  0xc6bb02eadea220dd86a417cffdb10393eb02abffee6abb90c8018be390bb000a87a3bf3ceff1018ae59402b9d9b002ed81c90234a4c3c702c89e890799c9d24cccf9f0388cfe0003a8eea7369f809607d6a9db65ccea8502feb8840314a6c73fe7f39b06d0dc81458fa53ac5fb88021fc3ef6282,
+  0xd90302c8adc08f18e180049db4840393de9278812af098880324bfff0001c5dfa5cf01bbdd0005eef71fb8f44ac7d9962483e401e694e462cec401a5aad9029ebfa601eff2f3ad128dc0a403e8ff86c038e5c08004b29491019aca8ad84dc105f8dae807eec29801aebaef930eae8d06a1cb06a9,
+  0xe2b9cb0002d5bf8eaf0171e2fad70afed405af80980205fff705ecacd80599a3de140ac0870505aef5ff02caa1d9f81fe30593fee853dc02dad5b99d7fb2d405b3f9f814f69be401da9a85805be6bcfb05b0e39ae430afd59a07d5a3950123aaa6bf014af4b1af02f89eeb41cbf2d40a84e608d4,
+  0x2a8bcca9f05e0e1dd2bffa4b80b10c0870705afbfdf02a9d5fb032bffd70302dfffaf06b4ccab01f5c3919901e8f0813dd885f00b93ec07828ba90b9ae28007a2b8a00002bc94ff05b7c385000be590f70410ddf7b742faa79d1fde81d303c2dfece02efecc021ba38f0304e1d6ef0391c4c808,
+  0x68bf08a0849217be0c8cf90bc7a8c2001fed80e702cbe8ebda4d81d302bbc1e5fb0891bb8b0deaf9b425c0938c00068bcdcf02a68bbe0016db8ba70283e69505dc87a937849fe80193f3c18508bc8ff90cd49eb5558ca902eb998b02d3a8c133cad6e802c2a8850154ac8fbf09cb9c019890bc00,
+  0x1f2db974bf7e8b00dd5cbb017fbec88079e89a302c4c3ac09]
+def q44 : List Nat := eval% seedRows 256 0 v44 []
+def v45 : ℕ := glue [
+  0xa36a4e70540fbc0df02addeeae8022dddcf1fe8c41cd482f43daeeba309b9cfee0104c0af04b0b8e0000bfdbf000ff482cf038095014bb9ef02d59fca8203d480ac788109c8c7900db1b516a7d607d4bbf30008cfb0d703cea18b2adec5a001b9add6f101dca4a0fc002da980df05d9d68ab0cc,
+  0x4f3c5870001a1eeff118ff9b005e0ceeb0003f48cc701fcfdb9007ccaf705c0aaae3bc583e8007a88fbff41da8305aab08d07f7f09401fffe128c8ff9039edf0e0ca2cf0908a4e6e71ec1d2010193f2b98741cfde9405ea97fc0002fcb386e7040cbf0005c0f2ef08a6003ac0c2ff0607ffe7c7,
+  0xbbdc8a1ee490980350b982ff08b8e4940194bbd002e594e803dbd84df8bb926d80fded108dcd0422bcbd9f0494bbe302170005fbffd702a3bf9d0a9b950501e0c0cf0705f3ecaf077dfc8f26adab9848fee8f55ea4990606a5fb8778e1e50502ab88ff16ff80b40caace43c1963c8f801aff9f00,
+  0x40287feff02dfde0002bee894ff13b7c7028dd1ad7a81ee19ddc2ad19c3d4e50302f8aca48f4da3fcf300039b9f9705fcb3dc02f3a7b8e20786b8b00bcde2fe00018aa9f1cf159e958018a6d2c00bfa80ad0c8cfa11a69ab202fdf7dd01cfe9a00131e9ff0df68cf8001af88cc724c00890de01,
+  0x34aeff02068d87ff0480878a0680f1d40883dfe17bc7b5dc0127b3ef05f1869004b5a906038ba3ef08f6fb22eefe01029bc1df02fcaee5000182d0b58764aa9c8308e0fccd31ac86a519f6ce50bd010d88f9871efbe103a0cd840181ace30926cfd08706e799e50de59d23a68ccc57fde80401af,
+  0x5eaf8970003fff7f706039bff0235f3d3cf0402ddddf597076cebbf208e0963ff020bdf870103a5e48704938b030285aec701f7cac40101effca701a6e3ed0017bde2e7218688ba60fff211abbfd80185f1993f98a4dd4bcba0bc0d8ef51ffffdec7383aaae12969ac902f9f4c7990ce3e79007,
+  0x598c0b602d0b3918c19d0b50006bed7f70013c0871ff9f2cc0206b48d870a9ee48a010cf1c3bf079df4068f97b803f2a9ab02a994ba020dd18abf50a795e00196e0ebbc2ed9f50150da8bdf22addffa0e809cb2109bfbd80a93fa8b0ce3808903cac1d80197abeb14ab94da12cec1061fffff04,
+  0x7c0dc8f0837faf4b722d2de06a0bccd03de9ff103e793b901b3a4bd0bc0a2bc5990eac508b49a9c46cba39b0197c9ea850390f18122e39331de10c6efec0905f687029fcbdd07caec8b003a86d0af2ebbb40ba0a6c00192f7aa010692fdd71e8fa8cb2e87c8ab0e99acb40195d2fca006c4b6c1,
+  0xa48703b0e8cb3985d99e010d99e706f3b0bb02be95b60506bbc4870102998da7040fbfc5c71aaaf2ab47befe1ab3fcd60481bfac03b781806d8ad8db6bd6f1aa2dbabbc4029a808001469287cf0ae783020299d087020986e8a70104b2f70496a59803ad80820ca9a101238f000feaecff23d602,
+  0xf80858e0101d6e6bf3ac6fc0884e8e402de82b0b24bada19e04b3948101e4ec92b50684a1050af0d706c5d1a90486d1dd0201e9]
+def q45 : List Nat := eval% seedRows 256 0 v45 []
+def v46 : ℕ := glue [
+  0x66a6cdb00997ca81028efd0225d1bdd70299a6c6f005e2f8b20027c6f706aad4806ab3f1d604c7fe02fbbcac0103e5f3ef08dfe9fc7caac7846b98eb030682a39f001f91e48701a4e8ae834697d6b90006d7f18f138dded5006bbadf02a5fcd302fff0c603c002a69dbb02f0efae06e4f1bb8fdd,
+  0xdee002a3c3ad09bf99ca9401b5d3d2cc0c03d1ff349b949c0ad5d3eb08a2f4fb78bd83a43eee9bcb0cb1b9c207c0eea104abd4de02049fc3c70a87b9cc32daaff50791902999e5e00222a8a4ff03ae96b30192aee4dd019787808130a7a803f8bbcb1b9ef5a40583e8b5b2028898e9db0596caf8,
+  0xcb8703b199b20201dffce7013ba6ff618a801b83d38c07139cf997021d8f050498f98f1e830aaef5ca40d9aa06c8f690039febf49211c0d9cd029de531a6a848f191e30733a6a70224bfff0405e083a77d8d0842c799bf00108488bf02fcf3e18804c3fdea02a60501d8e7039cf3fe02f7eda81c,
+  0xe50607d5a8f70003dfc78702e09aeacc0307dcddbf6fded0f403f0f39d07a9daa20294e5a9cb7cc500088ff8a72e84e8d4010afcff9f04adee9206bbd1f828dbcfeb1c90e7e656fab2fa06d7d7b30196c801fac8d8a064beaef80384c69e66ecfa42c2ccf30a0eef9701a5aec3e401d8ec800e78,
+  0xaacd02d8ecc00308b5e3e703e0fb0002d3f3fe8f4d8a9ee203afa7a00010afc08707c0b4a803288de0e7003bb6dfc701dec8c1c166fae1e00dade902209ec3bf0192c82fa5dfb201d9dee407c0dc8a268ff3001682a4a7030fdbf74da08406f4c48403e5f08d23bf9554e2908c03c784ee03bdb1,
+  0xf7fb2abff5f307a09378b995fe0693ce0fb68623f4fbc10ae1f8986098c80df1f5960190959416d3b8920fb3b603fecebcce09019087031f87ff1de8841aadd90431c0870007fefdff02c282967fbd8603f087860507cfbba7002f9edf010196ff4fcaab0802c490df0105babbe7061eb9d8c778,
+  0x1999caba1b9a9fe007c595c5023ac99f4dc8c508a991ba06df8e9a07f8bee502ffa0e907f9e4ea2ef78303a2a98ff803a184c215a4c4d110adf9dd09beb30eaae8a407c2cfa31adbc4e521a3c3a5041e80870356c2c4ff02a18a950e8083de03faccd9f004bfd7b00207b1c9af04c1e987e451b4,
+  0xd99c49849307baec840ab9dd01a48186a20ecdabe20194ac15aafa881496aaa315b8bd0310dddf02b7beb010adbc01969e920307a1afbf30f9c5824eebd2060791f58f5783db0601a4e0f701f889b7e50192cbc68d24cb9402ebbfb6d50710d3c70193062ffaff0f9407cb9fec1ea8b503e4d882,
+  0xb28c02edbac59a04c8bafb0297958dc602e9b8e09402a2f2a4b20005e3d7feaf07efbfda0b18dfd7092ba7af1581e30302ccb8df31bfae02dfffa904ffabda2fff860cbfd88605019087fadf0890dc9823d988980120fda0af10b7e20687ddf902b598a514b1893ae2a0a10be4e1a113e895e907,
+  0x20f6bd0005ae9f9f3fc6e48646a6a6b503f3dca224e3]
+def q46 : List Nat := eval% seedRows 256 0 v46 []
+def v47 : ℕ := glue [
+  0xffd2438bf30003f1ba8762ad821cbcb38a3bb1e2e00616e1969706cbc89b2b98a362d7a5a002a8ae840194f69d8a042fa0bf16c1dc002fee91ef40bf810e87bbca12888d11d7c5bd01f3adbbed020aa4f2c70917ba94cf61b59075e9cc9106e6bfc9ca0489fedd2ebdac2ed8e8e908c8b6c8938d,
+  0x91fe8f0824ded0f7019c91b0f008f9c7803be91192f651e39ba0000bdeae9f04019187023caedf08a8b9f62ca1c458f69e50f2a47799e802cbee93000591bfe702019191f70146b5cf14acbf9455fdc426b781ee0108f29fcf15fcd827b4949e0bcac107d1898202a6fc8a039e489a03a5d5ba26,
+  0x6aef5880502b797870a84a7e056aac20ce58d6ac4b9ee050184870226bdef1fee950f98f0ab0408c9aa9748a0e80ab297d80497cdd7a00105d58def0399988c0308fa9bb755a3cc0180e9db49cab3fa2e9ba90899c8891295b55aa8910008aec0a70008a2c4cf0746d7bf198fc510a8f6ae0701,
+  0xe982fb0108828ebf034ded8f035baeff0407d290af065cc481ff19f8b0a202758fc087060895e4f70196c0a2d208d1c5e301a490ca8547b58402cd990102edfeaf0103f7f7ff07018eec8f028fb2830201b6a7970702cdd0ef01fffe07caaa63ffb6d511ced866d29698029383b0a403cf9fe9fb,
+  0x9b0899cdc812e090de01afc0b1ba08dcd1fe07998b0140dee7029ca2d2c30007ffd2d740f3fcad021294a71b9de2fc01cab601c7cea29c0b1bc097042df1ef0236ca8f12adb60884aed20101ffff0796e50001adefc70498a4db32c9890191f2e3dc4da0afb808a5d99e0529cfb3c772bfa1ee1b,
+  0xde0e99ad0207e6a709b1f3fe0547c7f3c70501b3b49dcf0007b1bbaf09c0fd0cc7fb06e3cad301afd1d01f8ec09d0199f7c7a079bac29009d39afb0b96ef0310b5d6df018e91cfeb044cd8acd72892a3e002d3848810fa9e1cb1e6aa0dfca3f40594eee340b884980a9f8eba02dcddeece14f9c6,
+  0x3389d3cb13fdf7d26ccad00509d3f70006b7ff10a8aac50164fa8a9f0d90938d0417c4acd7018dd2e0d433b1afab020298aca08f2be3f3000182fc8730a08b8339b0e1db019dd8e5a00194dbc5ca01d1d69bd62783c0d00280b2dca801be81a4850716b6af08e3ed9212d9ea02018bd4ef0bd1d3,
+  0xbaf48602c894b006a1c58355a0a4b301dea7e2ea60a5c10197958f9e5dc2e2108080a005acd0ad0188af86e215f8fda30391b6c603a1deb3923fb2f7d01ff5a59408d1bab9d20588f29fb4249bd9cc0dd991038fb2e10014fbdff716c3b99b24c3e5c939cc80a308c4adc2378aa9c202f4fdf6f4,
+  0x9a883dfd8606a9a59b010fd7d79f0204a8b38ae70ecf90b14abaad50fff3980308fdbf01aeab05b594dea5029fb8832fb6dc94010ad0fbf774ede4c804b0c9f5010ec8bac0ef06b0def002c780e6d505c6bdeb0289ce8403e8930187ea9dc302d583c4cd02bb90e4cd0aac0031f5d700398eff05,
+  0x5b1a78dcb1cd0c20fb1aee001e5f18cad41f7e20abe89d20aea84941ff7f43885b0000abda6d75ff4f409e0]
+def q47 : List Nat := eval% seedRows 256 0 v47 []
+def v48 : ℕ := glue [
+  0xb7a2038d8b8ab106cae9f259d688c60ceff601a0f6bb6da589b40205aaacd70157d287048a8bd3dc41ffe29105a1eaeb25c4b5b40f8bb5d8029eb688040ed0f98707efa8cd09d9c3c806b2db9a085ab0cf0a9ccf8e018ba4a10308f5b718d5e505aff6ab020fc5970301be83b9970af1e2faac99,
+  0xe0805694c686025af78f178184820cc3fffa0ff0b1e313abc59d040ba1f7000ba1a7ef049df7f12c93990524b0fabf06dae2ea0da4c48c05eba79d0003efc9f28701aad8f38804d99fefbe0bc1cec428dfa3ab45b28b9e7edbdd0bc4a8ac01afdecde90202e2f7fe9f66f9ecb801a3f2cc8b6af9,
+  0x8e87bf02038f87080afee9c721d4fd030186bea78f05eef00c92eca404d0e0a2b3010c80eb8f28dabe0104fae0bf01a593f4e50205e5f0d704a7cfc403efe0b10405b1e2c712d2bde414b5808b0bcebff318acf7a30589a8c8890fa09dcb04e1e109cd99d60fd9d2fd3cc1d507a589958501e694,
+  0xcf020ba3f4bf0009deb4d70ab3a58517e7bbb20762bfc73defe1001d81bf18a3a00ef48af501f398e1030b9290ef02ebcdfbac1f82b4a920fdbfe50103acaf030f9dbbdf09d1b50a019f95ff074dd9d7080af5bab703abd0eab405f8aaecd90603a7bf030afed7d7077f005dfdc7059281c4006f,
+  0xeffca20683ffc32ffac8890caae0b33495b4a202d3c60dbab238b5a79a6bfdb7ae13eec7e4066ea491d701f0acd6fd1eef97d831ea93d202e088f30ab48cb401c7efb91187d706b7d8a50503ba918f05f9f9f602f1f4bd04b9ffb601029ffeff0d91d9ec4ed0df860192b5c1be3ee88888056386,
+  0x4018ea6bc970001afd7bf0009c7a0f703048dcbe4df0bdfc6da6390b4ca0cf0fb25e4fc93011896f1c72b84b5bb05fcdbaea5079584b4ba0ccbbed36d93cc04ddb4f006c58af102b1aa80fd0cbedb8d24b988bd08fbee23e7859a20d2aeda0482e1d31090cd079c8ebb010ed6d7c70c89faed01,
+  0x56489829f0d9496c901afe7c5ba01ccd483ad129fd1a40d91a7ec0402e8b2c0f7059bfbf4c11fa7b2ea219aed01fc8fffbb23f59507198a8f33d38966ae4ad6bd0ab4c2cb0307d0a6f703cdb604db8e8948ff8404ced9c5da12f5b0ca63ddca13ebefa525b0b70704de9ad701cc84f3029fc3ad,
+  0x8e1f8b9ba002b6dd87e80001db97aadf03e5b3f40102a6d79f0adf8cb90fa1e0b10c8cbcf9071bebfa870057f9f58f0b4dacff12d7f7020882fe870804f9a48705c4c18a0502958fa7016ba9fabf01b6d88ef9000480c187970469928705bcf7a906cffeee03fff4dc01eee7b60ae38c08a0d98c,
+  0x9cb701a481cbda0bd08fda14c7df0601c28bbf0bffd4d2069a9b9d02aba4d7e10cf385001299dfdf22f686e103bcb3c0c24890d58001cbf0ae8a0544cedf000ca0b3af3682c50106b2f4ff03cbfd0dbde0b50dcc94d30db1ccca0bd2bab301abcc9910adf8ac238d0041dbff0cbbce860188f3b1,
+  0x10683fd8f548bdac5030c98ff02bbbeb0ab01a0b5a7f645d3c6eb138cdea327b398c305019bbb93af030be2eadf08b5a4d213fbeca30eb3d99e048395a0639bb9cd31f2afd212bebaa602deb4e5c0029ba1a4841286d48404e389f62fc9d2a36d9dd29220f4c18a108d820104e4]
+def q48 : List Nat := eval% seedRows 256 0 v48 []
+def v49 : ℕ := glue [
+  0xa14bf28cac016dabbf02bb808104a3ee84659d86b805d2d5f6a227ebcfba0ad8a8f10aa1cfd226bbbfa41ae2e212ceb8fb06f6d10022fbef2cb28dc206c3efd58924e2edeb03c389d1810169e708d2f5d53dd0bf0303dcd2df01c6a4830183f0e5c20436e70325b8f70bb890ad040db184bfb88f,
+  0xec8c01e3d4f30de788e1bb05adc4f1cd02f7e0d0fa1c9aeae154ddf5982893afea01c9be90bc0195cac2a308afc9ab03afcf980bfff0b904e2cac6029b8287f859f9fdb112b5ff8b01e98ee104a2be97f906fcf7b4d5019087afa301fbfccdb905f7cbdbd324e7a7058be4d3f506989c019bf98b,
+  0x1c6acd8bc0205b687feff0e9ddbf10fadb30186e1e1a20302c9f188ef5997b205b5d08a0cd3d99b031dbcc709a58db42cbda7ab052bf71d9de325cce9c90982c7ca15c5ade4089e9795d124840476e2969f71aac00bd0d5930801f691bf01c9a9a6068b90c8c307b9d08333b20306c0b5af0488,
+  0x1b5a0a8844cdbd1fa07f4f3cb5ecf90c208149cef12a4a49b2dc7b4eb07ffc2821c98a50782848306d3828403c2f901b28b868a0590acdab40ba998d62baceb8a042d929f01fdfff0920eeecabb1ecaad04b1fcadbc0307ade29f4cdea2c60fabdf9408a8e2a415caebf10175e6dcd71ebedeeb,
+  0xd7d3870c2ec08713c7a9030199f7d70452c0870dd3bf8e3bff8c09ccdf057f0191bd8506ccc1960883fdf1027f8487118fbede000da2e28f0001edfcaf080fbf9f0335a1c9d70a8bea9305c6a2d6ec0f96f2c82ea88fb17b829ca4027afc8f0f86ef840e119bede74deda11f9399de04d8adb2bb,
+  0x7a3ff870901a88deaef05d78c9b0ec7e207b0d7dd0506b2d790b70601b984a1c713f4defb0fa8a3e2050eaed2ff018d89e19212b3a48207e4c98c8b0503b98bd4cf00159effbf041ad1a6ff4981a98415d1d4a407ee98e413addac130c5dbfa15a4f9c30cedbcb46b96c48c0586f9c0d20301e8,
+  0x171a7a4ff0302a0d7ff0610abff75839d17e58107108ba48f050695fbdbcf0301ffe1ccc70103d886d9bf1092cc0ff9c3d570d7b0d50efecfe60020b0b48f468b000ff8d79f05f6d0e91090ca0ff0d29c06e6cc99ab7be5ead815e6f7bb062baf011080b7bf22c59cfa0e1fffff0510bffdff05,
+  0xd3f701b2a89515ffac0d8de710bfd6109095820ebfd905f1b3d214c782bc0217d6b8a7000287c2f6df19fddb9a7fe0ad990affffaa0101bce3a7cf4df7820f85b4880799aedc07d1ead202a0e1b8ca2fc5869205a1d58b05d0aa86010adeeaaf2a96e6dc0881befa55c2c90814f984c70058da8f,
+  0xeb099feede01f5dc9a09b9e88d1de1c98d0103acaf0bdff1e10eb3eca003c2d7b5d302b4a9bcfa0db0899a9112f1c9e910dcfcb27786ae9b0005c6ddd6c710ecb5ca01fccddfd075b0c5f604ada1b599030191cffbff02ed8bf5f3079db6d6f9329b9382000fdac2b39710d5fed20384b20103ff,
+  0x59838ac51490a2d017f381a50febe89b02f1ec81001aa7bbf707d28fcb01f5d2a303cef5e402e7890285e9b309eff0f51fa2fe62c2cc830387a3b8a807129ac3c74ecdc0bb0ff08ba303e6f4]
+def q49 : List Nat := eval% seedRows 256 0 v49 []
+def v50 : ℕ := glue [
+  0xe9010cc9f9cf0115c292e714b2c48e070cb3e9ff00028fb8af0449f1e29704858799ac01e781e501049fa2ef030bcaa89710bfdb8a07049a9ba71baab5bc1287ab1291fcbd17ee82a234dcea9a01a8c1f5001fffff025e94d9ff16cbd1d922e4fb07fcefe202d89bd2030cd69ff711c7f6e388ac,
+  0x1fd7e114dbdff90398ffab1293ada323df9e01d4e79cbc0711ebf6f745b0841fc292d90fc7de8b0ae3cac90120a3c4a77f8ea29902eeb6eebc0c98c9049bebcfaa09caf4e10301edccdf0205fe9ea701a697a90291ae9c0790caf92ce8b209fc9f8566ff850193dfa9c210c691ba08bcde01cfac,
+  0xdacde05128dbde75bc09d0207a38bf70501bad1fce704c5d2a0098ff01bdf85eb19d1e6ed0001eee692df03a18ecbc11492dbe201dcacde8301fffbfd0705d5daf7000189acb70b8ab9ae05efe6a407edf4a201a2f3c101ccddb1b1149bbac017cbc50101abd5fa9705f0eac7cc0205d0b5c2ff,
+  0xf27185bfe40c8fab37c084139cbdda099ffdda0199e4d90cb4019ff0d804acebc2a46880fe0f92e081198a9b019489b8ab25bcd9bb0efe9a8824c7bf8502dac791d00502b780971091f3fa0301f2b7d704add20990acac03c0f9cb815280d4f61de1ffa40293c10185f3c3d55f9cf39229d89c99,
+  0xc7019f87869a11d7d6c119c486a105efacde0605e392a708c7cbbb01b4e7eb0601ceb4b1af07e3ccfa50e2b70107ccf39703effd930188d7c7b97ad885ea10fdde9b11b2f911facc854587ebd9448884bd44bb95cc0312cfa6c712eba39905b2b2c3d907fb0999ecca01f2e6c09159d597fa049d,
+  0xb5fffa55d6aa88018ca998e13497aad5046890d0e70183819f911ec2c002acbaf3e219fae0a204f9d8eef505dbdec0a21cbbb8f1060dfee48f07fdfb0510908731d3b501a1f3d8d642b9b39a0892a97da1d4a401a79a9bc808b38db90cb8a213dfeceb038f96c618f8eda913b5fad2030399bfff,
+  0x3978f9e478dd8c806dfc1e4048f93a6c9021182dae719f48303fe869bd301eaef828a0b858fc905a4fe8817cdad9329b5e2aa6ccfd9923fed95821dcba1a317be8b7586ecca06c5b499810232d98bef13ceef9901e1f2c2ac0413a3ffff0ad3fcfe23a5d0f80792e0b5b201a6a694249596f106,
+  0xfd81a215cea3e801e9c6cad802b7ceb2ab05dbdecdca1a9bc7dcdb10c9d0880002d3b8a705f2d3b016b08baa01f38cdbaa0aa2dadde401a0aff60110c5c2df01b7b1afda1eaa8b13f793f30599b0a8b36bd989b1028fe6abc31a8ad5fa02bdc13cdad90ba3b1b005c6cebb19a9aa8fc90a92ada1,
+  0xa111ecb3d208e7ffea0d97d1fd8b168adaa901d6899fbb1d8afced01dbe1c60ae1ecf5e310d28203cbfefb8e2994da0201de80870315a7fabf07f286c303fefc22bff58103cac2c211b2c4a60c9a99099c84b396018dc1c4fe018ef50e8af514cfebb129d68557d0d7f10aabcd96894091c1e009,
+  0x1be85c19b01c9f8c3a60173d8870197b9ed0314dfe8af002bfed70542818f010aa7feff01a3fcf275e7c7f2079df6e980018edc93b00bf4850668b7c78701e690bc011efcdff701e3fc912ff790bd062d82d70181f58a05e6c31fae9de624b393b541abaaba028efbe2]
+def q50 : List Nat := eval% seedRows 256 0 v50 []
+def v51 : ℕ := glue [
+  0xf916adaebc71cbf40985f898ca01819ac0a107bca1c1019dc484a208aeb9a7a27db5c5178cc9fa46cd82900c8cd8e30188ecf7902fbcc00293cf8c79ebafc20984adc40da8b4eb01e4e8d6f90bddf0e306d4d5b49b01cbb6c9820cb580d83fe9858b0c9d96e967abf4a211a2e6c21695af90c989,
+  0xa001a78ff00497bf0022eeaa9f0bceecf341b48b01beae01abf4d4860e9ab0ddc01497c80165b8cf029db7bcc008f4e6c316d8ea9203108ec4b72cf5b5a2004983f712d280b23ef29afd23b1fda9058b8f832086d1eb1fdeb1952ea1f8a801affea429ea87198bad8a45f3a7930db1e0c21adfc3,
+  0xcf1bb4dd0926c1bf0195bec50415e482970101bbfcbf0bdffd8b01dba894b80817bbefff0008f0b2e70602edcd9f093cd7e8d701dcf896d6129ebceb0791a3cfc91884a8fe01e6fa94ca1881d48b0007ea839f38ebeed40296f9ed8809bdde8111d09da017aca7a3409fc9c415d197e80b94b8d1,
+  0xb3e4a0b40302a583cccf7db898990101afebf7000ff3f702c0a09a001685c1f70294a78143e698900131a7a701adfbda32f389dd01eced888d17bfeaab0003e8b0afff15cda31fd99eee609ff4a3052faf1ef2a9e17ec1d50216b5f58f0401ffff00028cdeff0004b0dba58f0e95b0bdc3051ffe,
+  0xefec0390b1b402d1aa8a14aa8dcb20f9f0a612adeef96be3d0cb0181c280a9019585989e01c6a2d9fa1fac9e80389a88a801d7a4b4d920e5f2e00485d6a78b15ea9fe433ccf7da010197ffef04fbc2a004abaec001fcc2990982d8d30203bff1b706ebc2890507eec18f0a01a5faef051a809701,
+  0xe6c907c1a7a6aa6ec3d5e90ebad3010199e6feb72f9e9c9e2ef8b13a80ba60be948301efa2a30ccc8ece8a30caec18f4fd810dfaeddfa30015b596bf0290d0e530e3c190050393bf049fd7d207118490a70387ee8b04a6c7a993019dfef99301afc08116b6a890529880a31eb1c6e350b1e802b6,
+  0x9503cbcf90078cdc80fe5bb7e1d84086d88903bbd2b1ba0cbab5c38102a6aedc14c9cd893db1dcfa03f4b692a50215cde5e7014ba2ff0103f0dad7050ceabea707fea3ed020594cf9fb7048cb69bf81687a2930ed687dc27f4d6f906019eaee4a7018b9fd8e50ab5ace90231dfff0ab89af103a1,
+  0xa07ff8f8de7888830240fdd2ff1de2d6e917eee0e117ded98501fa8a8920ddaa9a018ba9aa0002e4ec9f07b5bfa2e12a9593a903b3bad8fc35dee7ec6ad4a8b92b93c1d82b86dcf94191b0f00521e2a71aa59bdc040dff81f70001d5d392c733c9f0b00ac8e9bdb2040181870715c78eff04a4a1,
+  0xba04dcefee0be5dce2098d8cdc012ab18e971a94f8fa6aa49801ecbbd8931abef08d07ace58a018fc2bb039fb3eec80002aceafaf7011ab5c2ef05909ad0b24fc0b88901ceb3d5fa0393fa87e80ab7b5980dc9b2ad0cab87f317c6930702c6b4d0b702909be38807e387ab8a02d2d5ff9356b5b4,
+  0x101f0ee96e75cacf1011b8ac9b70d899fe902b5f5f6c046b4fe0eb6a18903f6b097c90d85ab37ac940c85feab02a2cef1981a9af3d801eeb59daa23a002bbd1bbcd15e9e4c40007eef7059cccd84fd3d30ce4cf]
+def q51 : List Nat := eval% seedRows 256 0 v51 []
+def v52 : ℕ := glue [
+  0xa3a8b87bbdc8a101cdc8d5920182e8e1d901bff8de01d0cb83c202dff8cdc3098feff4bc07f7d6018ca9fd0299d0800ac48a8a01d3c9dd1286c1eb01998aa2cd25b6d324cacb18ade6e30aa4da931bc8c3a834e5f509ddb10ae9bad7f509eee5fcfd02c38415dfc08d0103a782a71ae6cab1fbbe,
+  0x9a886589d4b90192e2b5d00106b1bfc8ff1cd9aca307c9cfe12c9bfb831ff18afe0ac7e0a906f486bd0001b9ddfed70980f6f203dcf3d0e527f9d29907c9dc8d9101ccb2e07a95b7980196d988020db9f887ff02de9380c00191ee900bb2b10199aeeb000da0c896df55f3ab8101a5e1b9fa0aef,
+  0x29b9e98b0201cfb1f7010db780deaf2988aae302a5ccdea37ffce5509d831cb6c1e23bff8e0d8a809c010183dfff0b18dfb5e70ea485b1b10a06eea707b3adde06e5ea8b02a8a9f908fdd0a502dbb7f0f619bdd8efe106e7abbfb002d9b6a7e004b5a3f301c6aaf7eb02d5e2a8f101e599a7b060,
+  0xfeff0bc584fcd801c1f3acaa0012b7b4ff0bdcc8dc1694ef6dbfd6cb0cdc96c3ba0425e9bf011d89c3ff1c87ce0001b9e5d1872afc93fc02a8cca58a02f9fddfbb0b9cafaa813cd4997e91e907a8b1da8a0007b4ff10e4a6ea04cd81fa0295aaa2059dd3a50fa4a36ce2a99b1cb48aa83fecb2a0,
+  0xc40bf1a9dead0692c20189cca4f901b6a28c8a01fedaab3ce3e4db1fd1c502d3c48c78851e8ce082096de0c89709a891b89403fccddff902f1bca936dbc801c39af801c99192f10a049a9757a5f524fabf0a09a08d8f14cab0fc01b18494000decfbf7529c819401bcfafe37b1842dc3aa8d003f,
+  0x9c693e6ee6ae59e8a209392ee31c2f3a301be8ac1dc59abe0000de0a6bbd702cce9850739efff04189fde8706a89ff819eeaf77fe933c81f30401ff870101f2bb870c95c58373fea210a581f236d6f501a3d6de5ca9991cb482ec01aef59a0341878f1cff8679f9860ca7c88514edb9de0bb4e9,
+  0x970921feff0c7e8087005ffd87000fdfff8f01dbf2bb0202af8080ff1c88cde20a06efe29f09d78c8b000ad3f5ff04e2b6a441ff8fdb0ca3828791011dd9858f0301fdfc87000386e2b3cf048ffc880c949c9901f9b7940c818be411e6edf95890aa029a97c7b401facbd51cd9dbf80fcda0e491,
+  0x3bcbfc10e4b2a14c9bc9b401e2b8d4a010afdba08807aff8a0820c308ec0af0ef6b1019401998fac9901e6c5f33590d6e4031ffffeff01dfd2e323c2a8e21c9dcfd11ec0d1a5000bbdf2bf0504b787f71c9abae90192d3f40d96a797c301ced48588018a95a598076592cfdf0c57fff7081dc080,
+  0xbca5b50715d4870b95ffdc0001fbf98f09d9c2f40aafab860195fcf019f7f7c42bfed2199dd884051ebbd0f704c0c6fcea0aafabc201a5e9d08979bed4aa20ae8cac028695a48a4eda868a01c1ce860045bddf21a693a101d5864defc9b20490f0dbe80169c58ccf05e9e8ad4e83a68a21a4aa92,
+  0xca4816a9afba101d4c3a191030b8ddad6b711aaa2d918f8c1db09899bc149b0c1830381a8bcf801dde1bbfe0399b6cafa39e4aa1180a7d26bc8945acbf8e007c087d8e214cabdb5c326bd92f307dbe3aac917e3a8fcc90b]
+def q52 : List Nat := eval% seedRows 256 0 v52 []
+def v53 : ℕ := glue [
+  0x1be2f90812f2aca703a685a19311a2828603dfdff905dec5a805e1fca301cd9af20df282c903adeb87f004b9dabafa45f0d80201a5d8ef2bfddb1ffffd229397f20201a9bf8dcf1af4a19a04a9f0e102f1c9860f8b98bb4ec2a6f5029096d313cee9ee08b4cbf9c81ea5c0839a0022a68edbf58f,
+  0xba020291dca703a2e088010294b3ff0121aa858f0211c7fe9f098cafc8dc0103ebcbe707f2b49a168dd9d309cfebc104bef6e20ceb8d0003da85bf1db1bff17382eb0210e4eaf723ff948420d2b3aa019dbdcd8c209ca19e01cccec101979f91c52393a6c20aecdc8046c8f00cf2b6c00388ad85,
+  0x9d84ea61fdcb2ee9bf0202d0a7b087017fffff1fadcb0024e6ddff001099ef8702fea2f7d205fce4fea908bab0919115c6e48515a3b384040cc9e58f23b4ac02aa98cb0106e98713ced1e10bb6c8b1029bbba7f622e5c8bc15ffab1c829bb2528ef228e8928c00448f054599df01dfcccd1ced9d,
+  0xdde38f040698dae73ea404129fbd9f0003e780b3df03d49997c60aacaaf6d0029de603b5a7a8010c8080870202aae0ef020fd6f79f03f38fa224d4e302b8a5956f80cf0dd7e2ce03adefd5b121d8e3b913e583990a839cebc90ac9b48fd10583fefc8b19eed9b10cd595060ed5cdaf2397ddcc5a,
+  0x5595a4b22fc7a69414c8830203a3efdaa707b0cbc401ccdaa7e401f096afc032ee5defccf4030bd8d99da700288c95df02c58f869103d39caea204f3c4d20ba48b9d9546dfe09106a0e8b1d5169cecfd108f91b137849e08d397aad81b84cac80fc5f2c004918caaaa076dc0870301fffdd7041d,
+  0x2278fa8af04b68cc08502c1b38fd92eb18ce202d1ebddf20039d7c7218ed9fa368e8ae91a8197ca03accd9dab04d9d4e0930001eed7ef0ceabea301ad99da1da7e3980218dba0cf19c5a9c00070ef97032584bccf77cdc5058ba192bc01a9fdc6a80393df8ea91093ebbb0390f5e8e6338597a0,
+  0xce952c80b1a90285e5a4e206faeab1e00182a293c8028b94ed851eb7dd05adfdbdf0029c86b3a80ee3e988001d99b5ff01bff7e203deac88c20284f8c104ffdea880000acadaec870106e1dc8f0c0481a2d5d70495a983aa1db5da800195dbcb9201e2ba96a901bbe19b8411f9d7010bbfe493e7,
+  0xbff1ab04f4caf3b833c682b830aface002bdecbbcb26bdaff301e6b4838203e4d1e90985ecbb14e8c39012a6b0980d80fbd1fa038e95c492029fb48c228c83f7cc2389a99001b78cd6b21897eca90885b786ea6f9ac8d80dcff2b804f8fdcd89049dd8c08c01bca9f1a420bbcff008dee89c07d6,
+  0xe0f30ee8cecc12a2e1ecf40298bb8e922befa4c115d4d8adf634f4a9d201f9cf80798cc7b316fddeb21ba0aeec9123bcdee1c201e49f94ea089acfe9a108d79ca1289998a9019bd8d918d994ebca01dafcd1041597e89f0024efefe717d7b8f802bbeadfea00029ae3ef45e3de0227eeaadf06bb,
+  0x5c9efd63ad2d3a613a194990ab499d875f842e0b0f803fc2bbe96835e96f7f10489ca48f2fea404d4dcc0d230f7a4d801a7b7fcbb1da1faaad115b5a29c8a05b587f507b6b9ab01e8da36e10590a3ca07988bb1db2ebad5b60fe9b6941dbbc998519b83a93df4fe01c1d6d204e8]
+def q53 : List Nat := eval% seedRows 256 0 v53 []
+def v54 : ℕ := glue [
+  0xe09cf42efb9d8102e5d7c2c20186a0e3c83d929ab001dfb7f18a118ca2adf801fd83a91bd8fc9001e0f9b2b901e6b0a2d80001bbda91870063f7aa8703d081e3ec0116faae9f0e92a183ca03db80ccf91bafd0148eceafd101e7e002fbbac7a846a78de00316c1bcf71498daeca52bd6c8c2adda,
+  0xa0a904f5dacdd82ce280fc0ff3a6dc01a2fab2b315b0aaf38169e4ecba3cc3b9fc1fb880b9ca0634bfde8760e5d12db0c3f00004bdccd09f10a284ba0002f8feef5de28a912ef7c68537a3fe9c5889cae0015ae5974ef997a10841ac839f01c1cf865cb6f5a607c3f33df6a0a602bfd79cd10ff3,
+  0x8a12eeb4890db18bf820ddf98c0192bcd4b0023ffff7df04d7e8052cbc9f9f0281fbf62591ab888b022ce5fac7019e80b803cf84858c01b0c9db063191cc87020fcc9f870002a6e2bf2ca1a5cc178e84de0003c594a1870ef4b7e4e2038295a903f8fded9d038bd795013faaa19f2bd48cda01b8,
+  0x87e8001dcc858f083effef8f4cd6e5fe2ff0e31d8ee18112c0a40ce0888b082080ffff0517ff808706f8a080890402dfebdf1f94a33198dff901cbd8e09502ff83f651b8e2b06ec3dba01dd6ce840626fcafe702c0d20b869f801fd28003f0848c880005cbbfe7cf47a7f0a001ed9bdb932cc194,
+  0x8abbaa0383b0d9e807a88a940199ce89816dacd789019af1caa817c49bb0f803e69296c10349c484ff17f78ea1a90188e59bd80aa9d3ea27d6ecc306a0d1b209f7a2f2c6019295beb901d6f1f7902995a6a94af1a9d802f083c6910be5bcb3fa019fb9a3e805a0eff29969ad9e837ff0d001b0ac,
+  0x94c22b8393b8a91488c3ad69d3f9c008a89c86f129bffaea1bf2c7ee022a8f0213be9ed701e48cf212a18ecab506ce8bbb18b4a4a201c18e9644e89bfb62e4eb02bbbebb021efef8e70113cd9c870003bda0a5e701b3d7f1f079d8b01a93b928f6e0811ca7b7d802ddcc841094bbc5b24ebbd033,
+  0x89c8e5f302aef38bd0019f91abca12c2ed02019ac0870201fffcdf3ed7bb1dcfdb8e031589a1871ac8bab103b789ba0302e591a3874ab79d990101b59edec746fcb7a013e192dc891abc92a2139cfa1a86ada20dd191e007fdf08511c89ffd000fdfd0e701018eeabcef6ac9e103c5dea7f83afc,
+  0xfff8f2059f9cfb1dd0eea004bc8585ba09d18d94b305ccffd001b3d18ba2028580f916dab3d80023fac3f704e3b8b9ca04afd8acda2ab3ffc32ee9bdc80221c1c73692a38a09c6c6c2f311aedaa8e208d7e3b2ea2bc2a6c002bff6a30188c9ba880587b28bba09c3e4abf004b3d1968224ccb304,
+  0x80004bc48f7ffee837fad0ae1a99a784810f93dd868303add82efccfb037a3d78a048fe9a5f21a89a4a23883b8de02b2c6fcc90283ffecd144ec94ca06e4c9fdd905c2fe96900492bffebd05a2f9a8c90639c48c97030d8da2cf1ea580993fa0d098015ceda0870503becac8a7029696e69904e5,
+  0xb80ab2b101e8d8eed016a3ee8f88038af7828001edabc99a01add5f8e44594808803a2f8830011c19f129ffbb90aa4a7b0108788840509a6839f2b8ac7820892c0b5ea000bbbe5bfdf3faf83648cf6e50698d2a9c81d890ed9f3000280df02a4c6e0c901bc8a6b88e007caecc130b1e7d944b7e5,
+  0x1e6b2c2]
+def q54 : List Nat := eval% seedRows 256 0 v54 []
+def v55 : ℕ := glue [
+  0x929e9015f298f805c086c117da9dd902a1d48919909bf80c05dcfaeccf32dbb5acc9138191e2e10c88bfb0b80131dd98c742bf809b41acf9ab0ac7dae9d805dadcf4c021abeb0206afa6e4c7158fe190ca25f1d707af8cdb058798c201c0e2f4991698a7a503abd5c920af8dff8237d5a698caca,
+  0x93fed68801a3f990da0571b5ff03c9b3d0c901c3c991e201d8d180f917a2ddf39606bf8aabf820dbc4b203faefeef00abffed2e427c8ce812cce9df603c2aaa6a106b0c9811bc09df29803b4d9c503a091f88d01a6f0d791028fe2f00555eab6cf03f680d403ec9fc982012484c73bc9e4a418a8,
+  0x8c8aa9ed02399bb5ef2399bdd149f4bca033ffc8eb0384fffc3c87b890023eedc78713d1f2ddf01389ca9105cffc80903effcfb80298a4bbe803b5dcd5d1017ff5ef01bf92829401028f0520fddcd7007c98a71dbf818021b0aafb059f96dd910303e888ff1d95bd810389b68202169bf985ff19,
+  0xbadb01b8d48abe17a9c7a39b06b6f9a8b0040184870076fc870639fff7428081000883bf8f0132bec28705b5f8e125cdcd43f29f1a8883b6018ffcd324e4f2a21f8486063eac868709f99d1efefe01a6aaa407fe878e11a1d8fe2393f3eb33b4e31cc8c4fc0201e792888f15b89de1019dec9b1a,
+  0x858705dde49f0802fbf99f0404f289c9d72df5b89b0217e0b6df44a0d1e20183e3eb199efc9fe90501bebc8f0403ff0341fdb4970103ff218af701fc8506eefe9df204bbb0912487ded69907a7f0d8d906bbcaab890688a08201baadd3eb038dccc8882580e49b098ea720a50202cc988f8f07c6,
+  0xfc9f35f79d0603a4c7bf5e8d9b9b03c9e2cbee2ff7e9ddd30188ed3cdbeeaa47fef11fd085b301abbee8f302bdc8a0f142c989b8018cf8efbb02d1a7ab04d594a6389c8d9b1fdfe8db1a8fb2d5d605b1d1a4f8028996cbb5028e01dd978d073ffcf7033fff970201f70611f9ef0b4e809f011ca4,
+  0xbfdaaa0193e1fca85ed8a9a30507dd85c497020187e2d70203a3a3e2b701c59b8fbb1ad9e6ea0fdfba990bffffd5020187cbff05e2bdaefd3eac8405ffffed3a92a8a203c8a1e13cb0a1c908fbf1f0e8368fe70101c4c087010297a08dd766dfdcb340b7d4f001d1cd99329af81e8095a3070186,
+  0x9cf3b115fde1c0000eb98ebdf740c299a9821a82d2c22892b88119eeff9692019ea8d220a5aae213bdd7b111a4afb807c6dbbfea44ffe7b813dea3ba309ebb529e92f317dbdd08d4b0848a1096cfddc175c38511e1a2bedb10cad49bf016a8a8eecb30a4a2afa815febf822afc93e108beb9b20d,
+  0x1adf8ffa02ffeef0911183c6027bcdbf03bc978ec815e993d816b3cce80ac2a08605018704038fa4c7229a87e918cde186018e86939004cce3d6ce74ebdafb0cce86ca0d97b4b00321d3929711d0e5d6068ca7a0ab46cb8d8c22fcc808f391f4ee02f8bbd40102c59f0380a4fee25d91c9e001a5,
+  0x8eb1be05048ccde8c71dcbacba91080496bfd729bffaec16d8aec801fffafb2aa2df8104d0f8979b46fda9a33ecaf5e33b8fe5f10cdeb5c00001d3f8d702c0a2e844edc7fd168892021382e3ffef0401bff70393d8be7bcceb06c6aec63bd0f0e319cbbbe03b9ba4850b94a0a9159a8c41fde1d0,
+  0x4d7e7d7ad0301d68fd746a19c8c0f9ab701e1]
+def q55 : List Nat := eval% seedRows 256 0 v55 []
+def v56 : ℕ := glue [
+  0x1a284a4a3148ab10f41daf8bf0102ff9ae70302a3ff0004a5c4a708018ffde76691a103dbba9c001fd388970904c7b4cf3bb8efb50105ab908ff70cc5e49c01bd9ac0a107c7b9bed914d695aba8010cd5c2bf0514bfebdf0203ce83cf249c85a841989fe03afab8acd81cc3b39d47bebdd98e99,
+  0x10cfaa2a68705b28f9db803fe2ecf8ac0669596c30708a8d0b8ef08b7fe8bf964acbcc90591a5e7ce4ab2f4b871af899c1ccedeffc001bcc18007b8ffb59d31fc8f9a11b3ceb5fd40cffdb8048bfb81ee01d6a2bcd40cbcfdfdf10801a09a88df118dde87bb04a3909094029ce99ea0608aa1e9,
+  0xe2990cd9c2b8c0168be7f01bbccf9817cfb1a606a9fc91d0028b82a3fa1bc8d4a90cf8c707b29dd58209b5b4d3810dfbe99add06d7ae8dcc17afb2af8002d8908b03c8a7865ec9fabe05bae0ae4694bfb903b7fbd106c2ec98d009988d98a31bafb88326cfe4820163ade3d77ed380a00194b4e1,
+  0xa88db01ab8a4a38104b08a8904f2adc0ba3edcdedeb00ae091bb983ec9ea0ff8badfb205d3870517ccda9d8f01fbcbdcac0ae1a0ffa00fcd91049cbde68216a880b199018b82ece44deaa1f803b1f8812ccee4821ceed9853afce106d0bebbeb4d99a2b361d5a4cb09958f91c007a491f8926fdf,
+  0xa9cdfaf21ef9e6f27dc5ced608c0e785a905b4adc5e91bf384e1f049c3efc5e24d8b92d10685fa808204e3adcee309cbc784f32fcbd09101c1f9f21f95fcdd09bbdbfce127f48e849801f1f7a402c2adc245f6ba960788a39111c6bfa7e90c8ffa83c132e8db90159e6cd1f48a05a5c2e9ba03f6,
+  0xbf01b0828170e1c1e90384cf9b02c58acc2b83face9c09b69be20eb0b7bab005a9ffad04a0c08101f9f3c89902bbf8980250b88f5793ba03b0be9406f8ade0001bedb7cf2d8881840101ffff53fedc02baeff207fabae103efe78024b284d0992b9881b231a4afa0c101f3c681b40182b7d6f807,
+  0xf0e2d205e1c3eaf804ffffaed008e79bc4f21ea4ffa3d804ca85c8c0428ee907e08d80ba0153c48087000185fbef03cbf8ed02ca808423e08fb5017ffc870501affbef0b24969fd1ff48ee9ab9059a93e4c00180beb7a80857988c870b2bd3f3ff039a8dcab344e0c7ef900345d4e2cf0009f69e,
+  0x3b7ecc89605fecfd08b011c8be7cf029ec49ec135dec9d002fafb0001c5cc9cff0185d09ec15afcf88901c494c2f805c8848179ad8cc1063cede1ff05c4f99458aa8ad20bdc88884f88c5bc2185f3a05af09cfd4dd8b11cda98c5920fa6f0c6821df4e4dfb00be293be9078b9c25ba8dbb123e8,
+  0x9f04d5fcbb022fdbf0bf06f2e0e4f4015891acc70127ecf0af0701bbdf57ffd4a401a1e7a3d60691cac09430c4defe2aabfa9a1d95adf5a004a9dfb101b98a18e4c108d099d3d4229c9dd26084d2cb2a9da88909d8d4e3da52e093952deb89f3a80196e5aac80388d38529e5c88fc916b6a2d5c9,
+  0x603fff7f749c3c1db0295f3f5ab01f987f30407fd80bf54fac7e22cacfbca07b0c3c7b90001befa8f5fc5fe0b9f84838a0004e4f2a7f75ec6cd801be2fe9304bbb88b1ffc81598691f104b9b49003a3a1b8a308ed91ca55bcd9850311e7899dc738b693fdd3007a8bff03b48893051f0758edf9,
+  0x3a2fec1845aca848a]
+def q56 : List Nat := eval% seedRows 256 0 v56 []
+def v57 : ℕ := glue [
+  0xb55df1c5d3010183e5c1a7039bdcb7f20fecb192b809c4b4bab812bcd5f3b0059fffee13f2c7a945f3b5e91ebb8491050680aeff0e9ec99a0da681da7a80963e9e838a6f91c50002dff8ff21ffb7fd050ac3d18704e89ed6cb09ced5c109849193cb0219c3bf07fcf482528c88815fdebfbc8288,
+  0xe80cedeea80304bdfb84c704b6d3c4d10a9a92a95796b8ea20daa2c0a90202a989ff61a9b1e01990f905a3fee1910747c6debf0bfcf7e022cdc7a80bffc7fb02a1cad8830499eab4e021f4c5daec46a8f9afd902a9c3a1bd5fe6dc0bdf98bb041a92feacff0bb8babb2ddbc08844fc8f9117d0ef,
+  0xbffb9c73cee99d00effe18902cdd09bb00cdfc501d593c1068587b88008db9dd79009ee8fbcd81da0d6a0b2289fadc2f05df7bda5019f9bc5ed04a5888bca0c9cd6b2ba0264e1ef548ace80048cd0e905f5ffac08cfb4db29c9df9326ca8ee902eae6f3268e8093c201c8a0cb66ff80e962a98e,
+  0xf211e6c39ff0138ec3f8c80383acafcd0381a0e2f220ad8ca50401cbfcef03ccbb930234ddb88739c9ec8c18c8ff0006a792bb8f0368f7a7ff45c2a18a5cfcaae80101f292e59707f1a9d7bd10aec1e18b35ec8eac0eeb8bccba21d2dfab0704dee1c719aebc85020694dc871ce4830af1ecea01,
+  0xab4aa839011eeafb8980104bbb0f70283f9c8f14690f282018b8897c206bbefcce30ec5f6e80da392cf8013f6e1c0f803a5f293b920a4c4e2cd0ce3eec080619ac08520d0ed0502f7f68da722cbccfd44a4af910183f292a867fae08c0134fdabc76df8bfb106b6a6de8401d9ec96ba01e7aaed,
+  0xf0fffccc0051b4ff8700029dff13ccc3f4f2128eb4afd42ab3fd08a9e2ae8214ddcb0bdbdea5238889e001e9cfebe123dedce217ebbc804ef888b905ea93028b87e3b80201d2a08f06fbabebb101dadcb039e590b0021f80c2af04aaa3e801d3fff5f92eeff4f8079ce5028adc91a10a8bb295d1,
+  0x32e6d0a211eb9eb2e044b78903edf6dd812188eab09029e593a92f9ce2c914acf4a903a2dd95ac32e7d7a16692baa92990890198b388aa68bfcdc12bfff836928b8ee41dad85a9f80becae9208a3e6c6a90302acdbc701159f5bc38f8033feb3e502be9efe0234b9b1ef26f5dbe1010e829fc704,
+  0x178c8bf00fe88b1b91b4a1108de02d84cf820aebf890ac01b0d8f888018c8f9ebeb10fcab6f6c80a8dc081e111e2edd82be7e9e3068ae9c6ed0daeb3c0dd0c83dae5a837a6cec0d013eebcf950ccb79278bee0d7b809cacf03ccd985f104bcb89e812f98849091098988beba2af48cf936edd594,
+  0xd790d10d88cebe8068accb9904d3d7e81da59def827dddecbb03aa9acfd104f6eff876d9aae901b4a086c038f1db82dd01ede6099fc5ddf4003e839cb701e7dde264d3d71c97aaa50001e8d4ef0e83a6c27b0182b184d80799c0f8880ce7eaf96de5c88930d1d4d1e2778d0ced849d01429ce38f,
+  0x3b69b96800a8681e4b01b8fee9ed80b9ad9bcc002edd1a90b9ca5dcf90384b7b002b5efd5051a8997df019588b0fe02d0ebc08a3cfea4f80383f8c8039db2cd37bd8ebe3bad91d83c9aaa930ad0f9ef807695e4a438ccac852bd19886ba01ade0f6e031ff9db6c2020af79df709b8d0faed32ce,
+  0x12fa9c0a6c704a4f5ded604c88af86fb28f03aed090e30203ff0207f7e0a778fdf891]
+def q57 : List Nat := eval% seedRows 256 0 v57 []
+def v58 : ℕ := glue [
+  0x940af3f8d0b801b0898db90aeeb8e1dc59e7a595e101afe8bee90305deceb89706fa89fda83fbbb88aa90304e3bfdf0207a0edd76ffd8ab101a8809c06adfbca349486d60287f9ea51faea890170ad91870202cc858712ecc104e9d3fb0ebeb17b80928403b4a2ae8301b9e9db827bee9ea4ba9a,
+  0xafabe9d7118899a79308b4ab8810f99ad1881dc6daffe304bd9b01b9c1c39b0484db06c6979dc6018cf886d501eafceea8028a9cd402b0bff2c13b9dd6d0b40390d708b2df8581030180848f050481efff7e89e6033fa3edbf0909d5c6d0a73fe0d6f516d5d2d902cbda9ed832c182fcb045b9f0,
+  0x9ab1e4e82aeebfd92bf7c1b966f986ec1bc1c2f805d1eeb90201a18d96d7027fe698970219d7ef16bae5da9004bcf8f6a02881a89008bbbac37c89838806dbd7b9d918ffaed7b205f5b9e59d43c29bf50201c5f98f0006898fa717e2d524e7ba01bbf1dbe501dcfbc30507848da7ef2bf3850020,
+  0x90fba10d90e4e202f8b5baf922ebecc8e902a2becc0179f6f9df0185aabe997a8bcde5e0018796d8028eadb142b1c2f133a38ebeca06fef5958579f6fbc907b1d98e8503e4f0bc9e0ff5dfab8813f0db4bde9ce20416e2dae59f09bac29f890297ea8a884d8682f8e1059090c4fa21caf79b9a5c,
+  0xf0c119dba2d97799e918c2bb880001bbdf02cdaff6ba43d2cded05b5a0809404078ccedf07e797c0a144b48efb02cda8e3890003a4aff708a5bb81ea02f3dbffd031b0cbda0fbf9db91cfed7a902dce4d808fe9ce10cd48fce800c91d8fae006c1a98bd10188cedfb007c4d7e904f395849801ad,
+  0x84f80cf2dea8f846edccf7a8018bb1b4990506d2eeaf39b18b53edc3005283989705e4a0e80333cd9ba7005281f6df03e5cef10995bb90a00202a3dfd70182b6f1f808f8f0e107e893fe6ba0cbe002d0aecba42783898152f3a8f63faca4a834fbbefe01d1848904cd9286f613d4f7f5840ce793,
+  0xdff108dea6969208b5cad2a001a5bacd0a11b4b5e75abead0277ddd5870b09ffeeaf02a3f6f345ce86e2000bf8c08c8f1490f2bc0398c2b1920fd4c3b6e928adc6f9d106e592a8029fb936f8aea80309ae86d737f291b1019886abb30ed5eb8ba10a8fe7a4a82f86d3f7ac012d9cd8ccdf02f499,
+  0x9af014b2e399810284fae6e07a9efba30317dba2e714ac80a7a111f1edf7a000670394ea0ff2f09312e2bfeb9e04becda5f00985d3f5f80001e7dcc3f702cab6b89902bce79eb00894b5dfb20181dea5fa0039e6d0d9873f82a497902fb496fba908f5bfcc8a048598ad913da8fee059db8de92c,
+  0x9f9f9905a688ff9801c8abfd992c87869a9422feb8ce9a04438ecdff4df3a19eba02f6d8998a0ffbc7b8f10498e0e9ba001cf4938bef0183dba51db58b84a303f681e032f6bf0fd7a30311cfd4b1870ffcceac8552c7ae87b015ff9dcddb01ebd5a9f80001cde4a0a73bf3ab0141a090970cbcea,
+  0xf90401aab78f3fa5e0b601f3f48c035c848f54d78fb8da0189d185aac827dc9b01cafddf9ada0d9c9f92aa2eca95c0b25089df09a9f50502c5d0af529d939ab901e5e9e8ce0ad9cdacd801a3b994b41abae3a18909d7da820dcceec2c9088ddea89d03fd8f95a506a8a48ecc3e84edafe1019681,
+  0x5df1f3af0ad88b80a802dfffab01adbfeaab50f489ca01fc8082059beabb4eede99cd40789e38ea801fb85b5cb018ffc8ba4ca0185aef7c61386f9fb03e6aaafeb548dfef0d41cf19895e532c7c903048cbd818704f6f4b902a0efb616aab6e00192ba85ab06fd80f20d8187]
+def q58 : List Nat := eval% seedRows 256 0 v58 []
+def v59 : ℕ := glue [
+  0xe001bcfc8801ad85b8fa0902fcafbf028cf8cfca7eadf6b79a72a7c802fb98a11795dafd8006c4cc928007bbdff5830bdd848401b087e7a009dcdadfe0538d89aa8001ba9ca94cacb98a8915fdc495b110b1b1f38301b2aad4c240f4f3e124bae4d799678c89c9b10ab6dde3b801b099aa84aa88,
+  0x93bb5efea2e6f10304b3ffd70205aef8970101b3d983ff5ef7f6ea0de1ec8da40d0bddffff14fec40001aff380ff015dedffe71495bf0301ffda80e70fa4d38cb14ac5dfdde001ecf3dac001b7addfb901b8a0aa0f9789abfa01c6e3c3f003f5e9bef23ac584f841b2f78b0192a9b3a35ba5eba9,
+  0xfcda900105ffef098c81d0c41293fffbd10403fef4873fcc80029aedb3e005ecd2aef208acbcb201abc7948205fbc08005be91858006bfa1e401bfa8eb01b3a6f1b8069ceaf82fbefad98a01fffbf901b884d3fa01fde89b01fdbcc48304cdfbeca801f489dfd90614a29dff35abdddc8301c3dd,
+  0xd80186da9cad01dff18017a9ebbb2cc7bdb1ae01019ff8eeaf04b6edc3b905eefffdd027dfecddf13ff9b6b102fc9e9408abb6ab0df3ecaa8a02fba5dc8925deb8fc990c8093c606a2ad0002d3ade6a732829840bffc82063e8088af0104bff0d7458093950f05f5e5df73c8a9b409fde5f80195,
+  0xf2efc4098fff864ffd88ba0002cec7014bcba08f02adaff10884fdca3cdedfd2c90ca4e1aaa502a4fdb4fa02e4cbf0b4029d9ac4c906bfa3e6f601ddf4a4fb039dcbd4d005d2ffabb80fbc84e001c488c69801fcf2b1a153c6bec5c864edf3fea101bc9c93a06fd7e9abe00389cb8ff801e0abec,
+  0xc8b501cff6ad09f1ecdb59f499dc000dcea4ae9f027391f705ebeb098cc8e401cb8ab59b029ba8b10192c79dd914a7a4a3853ff8ad81e840b69d810634fc9aa714eeb501f0b791c006048f90f9df16eccb10f1b5a6d10fd982a5934ab7dbd8a151fbeca4e0258d9ea0930192ebc801a5fffaeb1f,
+  0xc9eaf0ab40b9b2e7f02ef18fe1ba049b87ee01c2f0f9a9269bc488a005d201d3eb9ac104fea5e5e053d1f0e8a006bd80d3e001c9eceba305f5eec98a02aecfabd0020199f2ccdf0d999601cfcdf7e05b9388eae80d8e84fd048792b68007b6ba89f801ad86eb04d197f7a677cfcd8142daf7a342,
+  0xd3a8a0e80298a893f401d4d5df8301a797d68fd80bb4d7a18c0592efa5e90387fc9c08d681c302b59cb3a302a3f8fcc50bf6f5a7ad3bb1f8eaf81efc84fedd02a1ba91d301ba99b5d81b91cf00019fceefff03f5cfcb8d01eeadd4d802d4f194c20ba1fa949976e9ffe35da1ffcd0180e0cf9a13,
+  0xabd6c118ba8302ab8298c9003cfec3c6ff0196a284a00491a99cd844a2efc2a226b68ab0f801f2ac8191ca0997b3aae109e3cee39b66bfcbb0d505e6aae0a303ca9ed2e4018fdc8047f3fdc976f8a49401d1b997a902a3f6f321dbf2e9fa7febe9014d8fb4ff45dfa2b5ee2989d701c0e1d1980b,
+  0x97e1e6b90d95be80000ce7f38705cdeadcac07b3a58993058e889fd315f9c69d010181c0edff36c3dae90305bca2b724aaff9070f1fdde1686eec873ddf48258b1f6aa0de58fc4860601dbe5b9df61fb9cf3ea0018efc8d18f01ddf4f5b311fad1e0ad76acaceaf93c8a99f8e15db6d79d8a29a6,
+  0x4dd3c6e0d50285c6dbba041aebe18fb70e9a8dd5c94cb9ab4891ee97e802838f9b950e8fd9b2f902e8a7f48128cf8ad1d2013dada88be755e29880c0030180d5cfa747a2e28106fea2d7a407d4e198c25f83d2c80401cff6c5bf02e1f8ffd001c3f38f9a68]
+def q59 : List Nat := eval% seedRows 256 0 v59 []
+def v60 : ℕ := glue [
+  0xc08002d8a4a89a0183dcd8f20204efafff01ffd7ddfb03a08e830109f7c3ef12a086c60209e0f099e702efe4bcfc56cd89d38a01a7c4fbe110ab8f87d904e7e6acd20401ffe680870071bf82d7f70cd4bfa88940a4c7e201a8a1b09802e880807795fc821d8dfc9ba805dac08201f3bff4cae1ca,
+  0xfff7df067fffff7ffc850184f9d70110bfea8f77c3f1fd2df5ab0116b69ccacf01b9e0948101ffcbd1c16580b2848003fbf0941bd7e4a88411cfb3efd401b8b8f2a8a903a692b3b301f99986c10da4fae2bc03ca8ce922ebf9ca05e1fdf7a17fd7c1b2890f9fff8654fd8f011fffff1e80820c81,
+  0x58b94b60ba2cf941faeeb04d5c4acc90b99b5a80c8ef49bb00690c0861e8adad60182ebe0a5893cf084c09412c3890687c0820cecafc201f2adfae80e8bb8f6e929c7a901f7abe2d403f8a6dcb902e3e6fdcc1fb5d18b0401e1cc89ff7ca59b89ca0985ceedc90405ffffa70401ec8081870703,
+  0xc2e3e2028bfeeaf8000ad8abd4cf02e9ccf8820258d7f79da71a93e8a1018ab3af9c22c7b29adc52c69783f803b5c6b3c6f80293969cf90256bfcbdf030287a788d72ea0caf002a09bfdf101f5d3f2ae0225c4eb999f07e68bc5b009dfaddbb31788bad58127ec95ad830bfb85b8ab02ffeef7a9,
+  0xe7f9018390c0b801bbd291a30ef3bceef2010d93c2cf000290b8d1bf0db283f7b01bd8cbdeb402a488b38a27c0e3a20038e48f20b793e87a82b8893fe89888c009e9d68b8006f983bcc401eec1dce201b4e6acc83a83a2e58052f1d70444b8e1df0bcce6b08901efafa6e29d37a9971dc1e504ed,
+  0x1809ddc8931dbf9dda1019ab1ecc0c41fe2d7a5a0021dedc8f2ef06d8c08301a7af9806128bfdff27b08103e5d4d18c010bc1cdd7c77f9eaacc9901afb69bf90182a7e6ea24fd859e0297edfc9915e9e8a88b038fdab0b30102b5fbdfbf028aabe0ae0249efbcbfa75df5ffad02c1d8f101f9f3,
+  0x8f851380efbdb01f93f38af9018bc8cf01dacb82ff9c31af819d0feddce5f50df4febb08dbbfd3c33084ebed8103a5cbd2a23dc2e0f5bc29a4cb06e987b7e123e9b0e8029dc2b7010e83c723c7d4c7ec0403acebebbf2dc9f169b8c0c4fd25afa994aa60edefa178bdcb8b0bd8890a01a3db80ff,
+  0xfdb9cdbd2b91bf6cb6a19fc05ba0d3cfe00e9aa1e102999fdea401b08bd3b90012b3f9976ba19c83629490c007d5e38602b7c6ba8a1a88b0fada6886d10fd3aebdba45cdeec0910c8b89cee8168c9c8ef80d9a90c9019b89e49a01ddeecbe15de7bea8061ac39b998f09b0b9e6b00a91a0e68109,
+  0xbab001addde1b88003d7cef89a2dda973a9c8085e814b6f9ede04a93d89da81fb0fdcb04ec8dce9005baf59861c7ebb922e3ef923695ad860288b5eef9199bcb88b308899cfcd30ca5efee32c6c083d90cc8f6fad8019eecdff902bcfcbe8e32d883fcda019086caa40197e3828224efd89ea226,
+  0xd3e9a805ba80e5b8019ad0ddb801b4a5a39001a9bec7e101a6b8b5ddd2020393dffbe3f702989da9b3e05895f2cf9a1fed9fe3ea01a4a3a3ffd102b69fde80019b97a1b1056ff8c8af14d2c1b9f860f7dbcde101ebe6eef9019dfdbde00113d4f1c7d710dfff8bb9039791bbf6d80691d3d8148e,
+  0xf6c901bbe9b9f101a8c8bbdc804dcdbb03aafc84e32ae3c7a01982d4e9b00007c7fed702c4c081b302f5f4ab0aea808401a7ebf2a822bcbd00019de9febdef0b93e803f2cac8f20a8afffec90202dddfff8732e68082be01f39fa5c38a03cae6e3b801ad8cb49aa13291a8908904c4e1adb002df,
+  0x1a883d2c1a001b4d78793cb05c4d2dd0fbfecb5a220a7e50190cc81f801a78fffe80188ffcb818c17fcf5]
+def q60 : List Nat := eval% seedRows 256 0 v60 []
+def v61 : ℕ := glue [
+  0xec9084860305d9898702f3869bee1edffbdcc001a0b5fce8089bfae8e80283c481802b96d3a00201bcb7f887bf03f3f3e3a81dccd9b805d7e7faf9019a92e9b2b05eccb28a9c24828fc3d00492b9ccc201c0b0a4fa038bd582e21080e3f0ca0bf2f2c9a111fca6fa02e0aca1b802ebd0b280969a,
+  0x30981e9c68f04bde5fef620c394868a05fbe89440f58a91f201a0e799020c9ccdbad703ffb485b502f6bed08901688999f68701c0eca1fa820102f484908708afe7f61cffcc88910517bf08e6c08602ef9ba7c6000bdc8087018290fd8b062dfd829f0022ccc599e70194e08eac800fc0bc8b03,
+  0x208ecd8e70986f7dfe00193e0e0dcbc02a4c7d6ee90159de9b647d98fa699038fe69e8304b0b1add90f9d90f2e265a8fde99373ded1dec20cffe89048dfe4de02a498bfa00102baf98c970103ff36cb8bfbf504edb1c1011b98f78f02dde9858206fd848c000cfc81bfff11e4c2f404e5b8b894,
+  0xc08701ffe69e0cd2d7ec9101a3a99ff48d6ff7bf1eedb3000194b2c7f701ca879b8133f4e18901baf2ceebd00291f3b8c9b80ae6fa051fa9beff02cbfff0b8038ae794a430b2e90195a5f1efe406cad0f9c306bb9abcc818b5aa97d80ad58abdfc0183a3a5f5e821c1b5f81bdb9dd7a432dbdaa8,
+  0xf0b1b4e860f0dcfce811bbc5dec011cba6baf10120eda9b69f000386929be70641d7b2eab7019bc8edd8fa0690d3d3d40187bca509dfdaf5d223ca95fef802b9d2b293b913b3eb830bb4edf4e006b4e3c0a101cb9c9ca08309e4bd948802f8fbbd08f7e98aad0604f3d3c9a71b8cacb6da0109d2,
+  0x94d9d804f6a8e9fc01b699fa8b01c9d3a395c60ea89ceac402a2a5f815c3dec818a9c9a0018fefb5da0ca3acb79803918d81ea01c89883cb15a7e0e107decbc7b801d8a3de9ce978fbf6a6c821c88987bb02dcb0b08001f2ef9b0901ebc1d3c71efafae201aecaa4a8018ea7a69819ffb8c8b10f,
+  0xba6a380d00591a7e1c501e68bfaeae85af8c5f82fa2938b03999fbff922c1d9f5890397d9b1b3a10290b08dc9db001f9ca9a0875fe896cee80104f189a5ef2e90ae87b30390aca90101ac9bf4cadf0af8a3fb9103f4e1d6bd9901b089f282a02fc08125a2c48a800bf3f7a2b802afb8f3aa0191,
+  0x1b8b7e7f6b023f4bfbfb003c89aac822ea5d2f3f903dbc9888d03e4fc8001eddec6d78601a583e1abb002dce3d7d52e82c9e1a62f908aa0fa0393ddd8c16e98b9c8018ba5f3baf845f8b7efa105aaf7afc10aefa24e93f4f5ed1189d9c68003d2e8d58205ecd786a90ae9e990fa01f2b8cee5f1,
+  0xb2e303a0b6a7a00fbdff8002988ea28001dff0df8905d0f0f40411b88bef08f782a417a09e8603b6c0f082011a91d4875098b182038fde8f8809e7d3f504a68b8f020a97c2ef2fefd0ac01f493989d0dda9e80ec0e03f3a7bbff01bda6b2faa122ca9bd5ec12bdd582050ddc86ef97229eddce89,
+  0xc5ffe7a0863fffa8ac8c79e982b3f91ff6f6a0a804a4e3bfbe0289eff3c8aa02128bb0d887020897feff6080850103e6ffe8f70aa7ef0201fffff726ffd39d2f8883a7fc088eaddd990101c8ccaf80e70201ea949bc72f8a83dea018e0d9f9298dfffbf01eeed601fdbeb4868311e9f103a4eae0,
+  0xb947a1ed9fe829d3a28d8e02dcc2dcb10188dbcdb48b05bda2d587be05f898e3ca05d2ab838808cad8a6e1fa0105d8c3d4f7018dec9bb802e08affae0106aff580b7032292f8ff03ea9c8f9273a8d197ee18cb8080f85fffffdf98030ea3fff70483e7fc8e1a8fe3c3c3018ce0a621fdfbe0a301,
+  0x188397f1e117b790b88009f5acf0d10285e5ffe801bcf1f6c90790e58b8206a6cacdf81bb4d4938a23a79de8a920e8999f]
+def q61 : List Nat := eval% seedRows 256 0 v61 []
+def v62 : ℕ := glue [
+  0x2c08091c923d3dccd18edccf903d5b7cda2038b9cd1c2258bf991e90104a080c2c708dbfde103b0ffc5a105b1d7a3ac1fa195da048e87cda30e879f3fa4b6810193c1d103a6dab8db01a99adb810193bba1b18802f3b6bb7cb8c2d50003f7cfb99706e9bdd69301eab4f3fb0004b2f891d7ffcf,
+  0x998dde702a7b5b6a9f801b784e8ced20fd3a08289005daaaed7d707ddd591fb78da959ae80f8db79fae47be9fd881031bdcbeff0004c49cf5e701feb2cfa90501dbf5fbff029c9dc4b3c303ddfbccc001fffffff921de808e408ccde53c989acdc801ed80c59ff101ace5e4ace802dc9c97a9f2,
+  0xb1d9b78a1fffe5a2078ecbd4f303bfd5e68d0269f8f8cf03fcffa6b82e928c0181f8d3d5f32ac6abd801b0cdd8800007faffe6f73fe8930204c4a5f29f0194fccf96c906b0dbe7e106a5a0d7d077f6c0baa61683e4eae806dedcc5b92082d6daf35fd3f301ad91f70124bfff2893ec8325f0a302,
+  0x9cf78df8e806e0c5cea0ec0583b3edea018fc68ecb9a02d6d0dc8aab29b2be96d101c18e999be10283cc92b4029eecfe9cfe1ffde5fa8207bef381b805cbaebb93a2029004b485d5fec30aa4a5a5b204c8d9a5e04fadd693a001a99996808a75b3c6fe01d3effe8d1280a49fb503d4ffc5b40491,
+  0x8a9a7a780038aa981b4c00006bfe9ff1abff48105c08b8102bfabf5820119b9fffaaf02a9cb97c98b01d4f393b912fac9e1a015d610af94db05aa90c3d304c7afa2fab807b6eee5e84ee1fb36f8c4a603cbd489d6c205a0a7bef80bdc919a991bebccaa0295f3e705839ec8bb0684c5b5e6ea01,
+  0x84f0b8018a9e83e917c2c385f92fdacc8001e4a9c3d8a1024fdbfae39f08caee8b800196cb91eac81eb2829aa54d8cc7a7a32feee4898810d9dcbacb0409e7d9bbf76bfbdf0191e682e20395c1ab002db8accf069fb3d6f905d780abeb02d7d39ae0ba038f8797f1c0029ebe93bed02ff983a8f8,
+  0xfd0003b6879705e1fd8df001cffeb0c1880003829efa81bf0007fffdcf0201bbffff02a3ffc90687bf9f8902b9b0adb937918eb4f90686bbfdfc01ece68290070c8cd7870122f7c2bf38bfe3bc2df38de202eedae3c69007f6cdb8980305c2f884bf55968cf1890405c093b0872798d2a802edfe,
+  0xd288d03c88d8d8b90291d586e6f307aff9c0c804ecffe8d805d689fcad308cbb04e0f5c79e029bffcca12db7d9020d8fdf12c0a202899fda8303d3b185fb2a8293abe848a18cf4a00005daecf7ff19f583b7f911f8c08301ffd08b1bec8fc29a0101e3fff8adc7022febd0b707d094808b2ca2a9,
+  0xaa9aa3eef90180bbccebc3098884c4e230a3fca003d0c0a08202fbdce3a0069ee49ccd002a95f9d78f1dd494819a65e89701efb8869bfd1bdff8b08b28b793fffe10b1e5cc88339ae5e1de0485dafcac8202c3e584b5f806d9dfafc9019ea2fa8ae07c888338bf88d0e527c99707ff9394b029b3,
+  0x929ae7b9f814a28cdb8540d4d51c99e79791001083bdcbf70698cca7a201f6f8873fafafca38edf7ab9006d0d7a5b1019688c6dddc01bfe6d8808101e088888901a097c3fe5de8b09402a6e593ee03f688b3883591fe92e201c4c080999102ace2a10496c0c2d794018f92a5d5b103e1f0c19b01,
+  0xe501ebdea9bea027c5d0f5883ec0c1d19808d6a591c12fa7aee306d1e0acec13e2c8c3b801499482a99709b087a7da029c8e8ad102c7daf6d4b80c9ba2c88906d2bdd0890102d0a5a0dfc702f6f1e8e0c313bec08201ffcbfa06b2c0fc8c14bbd9bb810709c189d79759e8cb8bfa0fa5dced8102,
+  0x2c996d3e501f6cda7a807ede7e5a0c1038ceccfcc9a09e092c8b0040287ab8281b774ef93f3bc01979980b202d5f6a3c1eb128fdaa7ed0ac588ec9fd674aaaec1b80c95c0a3f503c59a8cdc9208e08fc2a85ae3c1b905b2aefcc39542ddd5e1b55aeaa18e]
+def q62 : List Nat := eval% seedRows 256 0 v62 []
+def v63 : ℕ := glue [
+  0xf6cdebcc03efa3a2b7d11fefe0bd8009ab95648483c788040bb4f3eff702b2b19ba88804d0b4c08db50063ac9ed8ff08c990d1fddd4ea985b0e301c38e95c10188d9f0e203afc6c98901ae96e900039bff4c8dd5dcf016ace59eb902e8bddbf8e107ba9c00578eb1ef0fea91db07a4c2c1dbe4c8,
+  0x97aa0390e593f89c0262b1949fdf5ae7f990a805cfef9f8d961f838ef6da2797cedbb028e2ba8d910003fc97c5e3df020efdfeff42808007feffbbfe1dffc19a03a3c4a0e8058ef2d2f01efefe06dfcd91a1010fcdc7ff298fd7e925cf97bc09e6bbed7697bca20129e4cda89f03c5d3d685b307,
+  0x98a50409c6ddb7df01d4d99d0018dec0870008a9aec4d701049ebdf3f7e708f4a8dcc431cd96819206dcd5f4b41981eed10483d883d18a019f99df01f48b82aff60362e5e3bbef0888cec3fd03f1a0ded0ba0024b0d1acef0207d6bfe18f0fd1a1e40009edfba703f69fc58651acfcb0cc19b1c7,
+  0x8afeea98763dbc10191c4e0a87be3eaa2dc02b884fcba02f28e98b86ebbd3e5f50cf6d7d6990283bd9db4d90abcdde182ca099fd6df8503b4e3e5e2fd60859eb6c110ad93acd88d07e4e080b20141feffff0cd4e102bde2c08409cbb35d8eb90210f887a731d1ff02dffeb4db08c8a1c38101fc,
+  0x8407bdcb8c8105629e85c704ecf1b6e00107bfc8ffff039dc8f69ee10195e7b999b040adc5db08bea782a102fffa808179f494bac807b1b7b4f4b90138d0870999d7bbfa06fb8ac58907fff388db0104a7b8bef7b70689a5f8f502e3f086e257b8c0dcf0128c80d6bb35a2a98102bbfbe49f800c,
+  0x9085faccac0fbacfdf9dc83a90da92c207a09793b3b0040793c2cbff6ef1e28683058de7d8d9c107dce6aca8910297ae9ab8a902b5adaab2ed0387e8f3e38107b4a592aee801e2d3dfcfb005ffffdc800384aee88a029cbd8fac8023c1a50188e9fdfeab1ffdda0109c8fe870308b6ffe730a8ba,
+  0x68feff2d7886af6c8bb9a1ebffabe0a86e284910020fdbe8f0115d741ffe7a41f93d810bb9705b7eba0900304daf49b8dd738c5bed1b809aaf0c295a805c6add7fbf309edbaece20002819fc9ac9f15fc97f00ac8c1da9801f5f48005b8d69cd11ea98ccad4a10108ee93cb9c9718d686d9ab01,
+  0xfff70c3af5ffef0b89ce80ac0317bf01ffe4c405e3f4d7a9c93ffff3e301b3fcca86bb10e2ac9fc002ccdbb3c305d5dde8ea8c18edf3d68a18a6cd9312b3bf84f220e3f0f1ed47c680f680089fb8a791f00bdec39f8d179bbbd59512f7c3c9a123d0b56aa0e1f59a0bb9a9f5a0e304ebf2a99da2,
+  0xa0b3f7000de1a8d1ceaf30a4b8dcf902b1aad398f403d296829fb103cbb4b0a1e303fffefde007cec0810bc5a1888653edf7c4b90190ccc8bbce0bc1d1808403ffc7d2818206448bfe809718e5bff524d381279ac0890662c29adf0009af90dde4cf012dd8829f0b97a5ce897489eab0c3022391,
+  0xbfafd08c0340ccabdf04b1b3b6fc06cfe2cda96cb290f0eb0101b7a5c298af0481a6b0d5fb07fafb82820c90e3e788069bafcce800048cf2bcd0e707f7fe82ee8c0aabdca10cc0a2d48102a6b7b0a0800719f082d708b3bfac9d27e4c103eac0c7f9a662a79b88f978c58705daaaebab920171c1,
+  0xfbb99b10de9ce0e804bc8685bbe001f7e0a7f3c101d0afaaaba00bc5f18de116afacfcb207ff948fdaed02bed8edb8bc0d9cbdcfe10a9da5ed9005eecc96f1a0010caea6b7ff05bcf6a3f3a103e1a0a975b39e88ed28d5cef90cd69db2894bd1e2eeb922ed9c01aeefd1b027a797a1a31ffce407,
+  0xc19e9ae804e2d301e0cee6b7bc12839fd906d9dfebe5ca03939abf03eff2bd87e41291bad0e30296ebe9a48159f392b48506a99a97a1048eabe4fad816cba0e99a944fded8bea10892fc99e403dac1e3e808d68191a9079cabd0b9e90ae18289c8d5039098d7fc018686dba6e512fbe5addc018d,
+  0xcfc86f4850de6]
+def q63 : List Nat := eval% seedRows 256 0 v63 []
+def v64 : ℕ := glue [
+  0xcd9f3f8ec8af91006edab2c0e747918c80e40201b296f9fba705c7f7e2d2906e8199908a05d0a0c5e6e8019db3cba86ac993c2a802f3c3ee888301a5e0a309db9edfe6b116abdfeb07b3b8bfe49464ebef828d2ec3b8b7e27582a000178f80f08f0189c6859bf9068c9fe7be8b0ec984c7dbebfa,
+  0xa6f9b189ba07e59ba29bf604c7cef9a8a801d9dcfdc4c406efbede97aa0002808187031e8080870101fffcf71dfbff810f91c2fe8b2d8080800781bca5900308c085dbf72ebec0810cb8ad59acb3810ecef3c1880069deaf970006dee6a0e708c1bafbea41a3b183a305bb91c7c2f90408a5deed,
+  0x1ef9ca9c697109bcc8951aa90910fa9eed3e803d89cd0aafd1887feefd50197b4a591e007d9b589012fd3dfcf0cdeb917eac896e808b8938489ae060fe08082a70070ffb8d703c0bc8d0017bdfdff28bff9e83abed107bbe390b907e7fedf84ec1fdff88d01d381a08ed50fa0d7cbfe3ddee101,
+  0xada8d7d1199bb4e1a405cf9fbca401c7efb5d6ee0adab5f6a9001491fbc2e702fcc5f3e9e40299deb6d2e05782a2b913bdcccdeae80b9d89858ae01eb0ed8b81d031bed6f2418fdeca17d7a185e007ccef9cc0d85eb0f4c38118e9dbdde60265a0a3a71591e0c3b102a4fce1e10798bcb3f5e900,
+  0x96a801bce7f4f09807bfe7a3d99c08fccaa3d00eef86a3d2d901d991ec9d8016d1d48afb10f4be838838f5b5ad8808b59fc8d385020183c1ccf708ffeef909f2c1e09206fdc69cf301a09093e5d0559ef1fdd603958d8090d301bb82b293a00edcb8841df78f83e2048ad2afc301dcd7d1fce21d,
+  0x496f1a0beac0196888bd814c1bb03b0d9ca8d0017f29dbfcf31aef9bcc604c590808ff8048fd9e193fc0fdaac84a3e00181f8dc96e903c5da8bddc00212ccf3fff70bffe7dc8004999bbce9b102a5aea7b1830f89f9de00238dfd9f49c4b6ec109ffbd2aa12a1b4dc018ffde123eecaa009d8bd,
+  0xdd950bb8adf3de0afadef1b9368dc9b881a101f38cccf0fa0f8895e0d68810dc8fe4cb0798c901a4fdacc3a108c7cde7f0f1019fe3878b07d0a28be59d1891dc83f6c004cb8ffdd8cc02fbb69ee0ea0787d69498ed0197c1b8eb09e4e79b94d501f28aa716cf9ff5ea11a3c0ed8ccd0ea7ce9ab1,
+  0xc803a087a2d301d5c0eb8bd81f80a0cad3118de929ceaaf79d2bcd959be8f6018cbfafd1e901e5a9a59f90051694cfa7d7026efffc9f209df88109aee6e4894daaf6fb09a3bd9197bc01b0b2ec838003a4a3d7eed81de88fbb97e32c8093d4f814bafb8ba84bf19ef10294b98dc806fbb7b6b61a,
+  0xf8b0fed301b6fbaaacb004808e8294fe10fca199900206b6b1e1aaff70fe83f9fc078a9dc0b912f8fbfddfa201e8c4c0e1ec15fbc280ca08c3ffbbe146b2c08636f0e917d3ba83a40cbb89cdf00b99af94a79302f8dada8bf113a0cdf9fa0a0be2e2ed88ef65e7fcb1b011d1e9cadbc81bcc99a6,
+  0xb8019795cf18e5e2a49a09b5b3169ccab2d5db21b1d8a2dc01a0ec8d0cd6f1ee9edc038eeccad1e80ca18e97dd99199baba4c002f59b8df106d5ceadbdfb2c819e89c80a8ac5cf810017e7c2bfbf65e1fa9ca23184cd9468cea501f1fa8ef49c09a8d480fdf00bf7970030fdc087011781808708,
+  0xe7abef92d8028dafd5c0e109b1c0f5c84aaabca1e00102cecdadb7a71ec2c1a9f005c0d3fbcd20a3dbaabdbd19cbfce2c965f2b2e6a118b9cef5800198bcc8b7a20d85d5e5b5d1498993db9b019af3b3fe0f86ece38408bfed82eb7ca7cf0ce29efefa9b03048ac5f0df1992f49bcd1ce8aacb9b,
+  0xedadcfff118d9bd5e9c807cbdeb9002b919d8db750b5f991002de5c9a38fcf0cde9e848bcb0ae08994a8800192c9d3e79205a28ae7001cb78794fe970eaeaf919cea18d3dfa5edab04c4fd8482d840da91dea015968bc78aa2028ae2f3c8cc01a18b870001c193999715faece4cd2880cecda90a,
+  0x1fbda0fce86dc8e3a4b808eca884d5980687959786b01ea1a1adc88005c0f4e0f7a107bfe9b1c5810adeefa4bc8106afdbc08903018c]
+def q64 : List Nat := eval% seedRows 256 0 v64 []
+def v65 : ℕ := glue [
+  0x48bfe69909f4ed0cf882eae901c7ffa4fa02c5abf3dd8e1aaaa5f5b90cf0a6e0cccc4aabb957a7f0931da2c08ff01db0b69fdac502b6908ea9820299b9f3f2a05dd2c0810ddfe2a3c6a80544988187042fbcc5fcef01dcece9022fbfabfa8f5ff2fb8a408685810eb296aa97e81ee1d993b5e0ba,
+  0xe016f3f485db830162fec08702bda8930116c982988f68d3ffa7ee62f8c08604a095e4b7940bb5fbf585844a9aaee2c802bfd58599b12096cffc880c8fe8e5e3f80bf18fb28da402be92d092f10220a2d5f4d7109cccc1b7ab5980b50065d3cfcbb71db78288a25ffec08601febb86029ebcf485,
+  0xd50ad5aad6decb1dd68ba5cdfe6b9ec08404bf94e1bfbc119ffffffe9873b2a7029bb49c8d02e2808485ab059ac4b3011dbfc5c5af018ae3c08de00204c887af9f0be193a0eae101feb9c8b78c22b8a0f583038cacecedf826b499848d0ac2f9a2a7c927dedd85acb20ce6f7e0b3a22eddd19cdd,
+  0x3f987b0ce8208b5b3bef480168483b4b4c813d28ef3b912ebb6b98abe05e89799d20899eb9fb0b80fb5b5cd95a81395edbbfaf2000680bdadcbef08fad9f58fe804bb80e1a3e148fffffe1fb682a481066dbec0870dc9efc105adbf9eae118e82a2d240ada5029ff9a201d8d88ed807bbc68bc4,
+  0x5e5e49087c62a98cecece0288ff9cfb15dea9cfb015e6efd0c5953a85c3fe4283f9f9bc800fe889808855a9fffe71819fc1f802e9f1abb914fdd38a8a14e1cdd3d0c0609bbfc7b3a961ab94bc908014b684c3a8e114b186caa88603c79d8fd8c308eec326f08587c20fa69dca8080409dfef680,
+  0x1d3fde1f88525edad9f8dbe03d0aaeffea341f5950298efffa30bbe80823dd3d081851cdf9505d595fff90281f1c342f5ecd5c016b2d693aaca3fbffdbbe5018dd6df9c019baced0105d1e19ed98f17ccc2968c8020d7a09eb5fa0004bdcce295ef04dc8fffcde02a8ba48397b22d85f68fc7d8,
+  0x2e291b4db47dceaf7db14bc98f2d518d7fcccf5801efbf5ebd913bdf5c0c8b11ceff9d4c05f8fc4bbdaba0eff88fc07afc1c08b27efc0bc80288d93c3fa11dcc101bbfb8c0a06e8d281c4ff2fa2fb49e1a2df9a24cff501c08cd7f3d60201d580f5be8f000cdfbfc1af9f2fd0fdbc8e06ad87a9,
+  0x82ce80865cb5dd9be217b7f7bacce001ec9791b8ec78a7f6d2cb029ad7c4ce04b2d6faeba801d2ff83b8e51592e8aa8c880566ffffff001f98839c8700019abec08700158dfbe5b703cae1cdfdd005f29fc1fce91085f1d6f49331f2edcc88338a90822180e8a3fc30c6abfbf4a208edf7afdbed,
+  0xe296cb14e0bf8ab5b10381c9ebc1fa049ff488a7b101499087a0971e85fdc3b6ee1ad280d4bcc40fb2f1ebd9b201a0e8c0821dbac9118ce9bdda0498d39f94bb49aba9b3aa0f88bff115d3d2b3f3fc07efb9aededc038786a498c30181d3e488f847ca8fbbc81597ed9f98f50ab2e0d29cea09fa,
+  0x1ee4da8196ba0402a08083e7df01b6f2c08003b1dfbfa005defeaaa8a079dfe1cd1cbce68a980019db828ddf8f3bc1cedb95f866eb830ed5fceddc8423fe9b9de524bbd7da95a80528949b818f0105d0b3da9abf1788f1b8c9da69ae9bafa9ed0bfa8183fdf811daf593fde23edbaa91818a76cc,
+  0xa318ff8cb2860bb4e89f0101bffbc08701fc80850a02bdfac0970405bfbeb8ef97001a9c81d390ef5f9e808d029de083fd1de5f8f3910b82e1cef8f065d38d07bba8bc8233bdaf85b48d20de89a9fefc7ba7cc908006d0a3d184368e82bfe203ffe880a202c9ad96e507a9cba2a11fcfb58cb0d4,
+  0x890113f6e5b19daf3da4e3b494a801a4fea6c1f1a20f93fefda5b01294c69ba7e301c79bb0dbca0186f8b8c6021ffffeff24ffd3e0bda00fe2b0a1c9a405bdb0dfa0c017a4a296b41fcad6d2ffd202a1bbb58089046ef7efff0250fff79f3c91fe8de20002edf9deef50fbd702aefffa9a04f8fb,
+  0x259acc91dac342eb98808d01849de80009c7e097df3bffffa6cb23f5af86c7f80ddfc89893459de692f7f80121f4faa782bf4b84abc5b119c597982afd8a88f806ba87c0a48901efd8930013a5f4f092df399c854c89dd82d80892e1d3aed10007a7b29093ff1080f380d8fb03d988a2cf]
+def q65 : List Nat := eval% seedRows 256 0 v65 []
+def v66 : ℕ := glue [
+  0x6febbfba87cc2c501afe191d42589efe092e001b0b5acb8b39506d5b485d8b904dfc8b2c2f97ef1e0acfeea4afcabcdcf910075e99c82cf13a8f19bfebd18d4bd98bdcc0adfeaf0aa8a31bfe983b18918fe80829ae24d8eb2f1814eeee19ecac102f1ae98f4b141d2e3b3dbd34a99f0fdbf8089,
+  0xa7a9a97fedfa80f20201fffff75cb2a3fc8a01b5c0d7b08dfb06db9a8989e809e68c827be0d8d4a45680add42cdaf6f5d7b00029d7c0d7838737b588d0d9c32ba798dcaad10102859fddf752a9fdc0db0203b9bddea72c9793f8fc2f93b180f4c545aff8a5f4d1013abdfe99e187028181c483fa,
+  0x86aea90002b2c9c0871d8db3aabb26dafae08973e0f484edd452badab6ab04daf9c8f90bcb9e97950101998bbb83b0e74eacab9c8ac330fea9f1c4cd029ff8c08304e1adab930ee6feaacce504d2e7edcca9031c9e99bbfeff4f87f0bbed8407f99ec4908b06a7a5e90401bedfffb75cefffe307,
+  0xe0dbd09b0701dafbb5df23ae84deed02c8b79dd14ba38a8e8b0110fc83dc90ef60d8db91edb227b5f5f0c3f101f1b1eea2a52b8bfbf588a859f19883c811a8fce1ba09cb9dd4d6900cc9a7d1efa055f8c2e4cb28bbe5e4909c5be3bc82b3f934e0d89dfc9504e2a28cabda03a4e7eddbc232f5e4,
+  0xf232919cd9ebf836fbf5f1f698000385ffa7977a87f7eccd3af1e6acfa4be0a1ffa80881f5f6e478ffd1eda10fa183faa121f7d8a0fe42fbd7f8e00180c7f9e8fc800c83c0b1dfea0db1af019db7b0f28ed32aa09efed2d102e3eec0840184b892d3defc01b197e792c2882ea38ac899f201e4fc,
+  0xaed9ea0b93b2808002c3ff9df1eea03e83faebefe607b9d0f686890209d8a7ebd6a74097f5fad2f4018fe594f5a81dc1e382dbf30afbe2f888a50382c5fed344ffe6ea818a0005829880870402a5dfddff59fff1fd78c5fc99fb22c5b10202b884969f000381efebff3ff8fb8c948855f4f0b8dd,
+  0x81ffb8d4ec13abb54cffe3b350d9efdced2ed790cfa30403b6b7db874782c0d6818201cfc2a1ddf0b10aadeac8d1b305d49cf9bf8868ad912682cfdae5b51cbce591ee10ab8396bec201ead4e9afc00c848ddf998320dde5fbb9c1018aa2b9b9802ee6ab28d2b3a2cecb02fef288fff60183ab80,
+  0x6f09fffd302e1f7bfabe1880292f5c392d31098a38c01e0a6a781b3b002daec91b6b3f80303fff73ce9f7a782a802b4929eaacde001afb0b4d3e9c37ba3d58bf18b23a1a4b6d3c806fe9304cffa8ac6d4019eaceda5eda03190faf4d2da4ddb808ffdb606ec8082a603b5ffc9a104ccc7f49801,
+  0xf3ef940ce294f3a0e947bac2808d01e0b79e97ff80000ade808701b9f8c298c425ff9bf80280b7eac4c22793a159ee99935fa9ced5c05d8aab9f89b8158fcdd3fbfd1885a5e39015f28d035e92f6cdb0ff0180beea88fc8002c5cac79c81c445f1b0e4dbf00fa2ac94a6da52e3ed01048ff580af,
+  0xc0a5bcce916392d681f19c68d6e5b5c9cd07e896e38cf07e8397eee00dbdd5b6fde501c28ca8808016ac9b8091c042b6c5d2d4ea01e5dc8fd2d3d04cf4b4bca7ac03e281f39d8322a782c8c804c4969fc00002ecf0cee580ff6eebd292f78001ff8bbf8cc904d991fcf7b91ccd80fcf4840295ab,
+  0xca80a8c2e45a8fdfbebec81090cfa6999822a3f9b3ae93029bc29fb693801295d4eee3935aead102d9ba9482967592baeed3f4000789ec84d48c8747d3df02a0a1d5c9d6e803a488b101dd91db9fce1293d9a292fc6d8fa6c8eada0198f0d49bd338a58de4c001dfed92d495019788e8e7afa02e,
+  0xb00186fcbbce92a153a9c8a6f38001fc87d903b7e6a08f89c8049ae4c0840184d38aabac8001dbcd82e894a8019f8edbd787fd7dc3eef7880015fdb1ecfcd752c7fc91fa66afaec8b6b90280bf9ab8a0ba7fbd86c7bac807cebfe08903fce3f0a0f9028384feddfa0cb7e181a905e7dac0850381,
+  0xcbbfff9cd04d95dbcdbe8202c299cdfab159b99555bbfbd1a901d388f998f084029bbe9dd084900680ebbf001b91a9a3e3ff01bdbaecbcdb75ccd481ed8006e592c08203bfefd294c69a48eedfc8ebf30fbd91bf980303c79eb4c1a73b9fd1aca3c003819edcaca13edb9dafb1c002d4fbdc8caf,
+  0x701bbadfdb0c8870aa38ad2e2878201baa6f8c782019596dc83a98104a6c880bd81b205c195ffd5048ac6f3e8a908f6e19bf490ca0788bbc2bce79b02be929a9e85d001bf]
+def q66 : List Nat := eval% seedRows 256 0 v66 []
+def v67 : ℕ := glue [
+  0xe58302e6a1a1ab8003fee29c8a9ff8268bb6cc82a801dfc88a9fc5e101dda9eba5afc004d2b0dedcbfbb2597b791b58c01a9c4dfd7a2fb0191e1a7c18902c0a4d48ff00ae796cfcad6fa0202899bbbafd59701919dd4f6968002cbe0d7c9dafa0fbd8dfaea0103ffbbe087a702f7b7cfbda48289,
+  0x7f4f2a4aa05a1b4cbfad0802083fdeedc05b7bc8291ae02a29edef6de01fca9a1b0c8c503b695f4e0f101fdf9fae4eff203bdfcafb4f7cd0ba2e9c08317c0cbcaf6b805a983858190e60005a2bffaf1af07aabedf010293bce4d7ff01b4cebc94881ee0a0ffc7f80790cde197dc88098ceccb81,
+  0x99e8bf88fbcf104acd0ecf591018fb9dd9d89e90281affffec8d808dfbcc7e8dfa006eedffdf69ba807c0e5ecc0800394d6ad838111dde501fd98be97fddb17ecb302b8c4ffffecab01a6a2bbb9c8da0293e684b68bb20618809fffff0888deffe403f79fc0a401fff3e7d9c4845eb4979b87e1,
+  0x8ac801fd9fa902fd8e91d4b39d08dcb8cdaec0e505d5fffffdfd02beffac818a10bfcec08423cbb09bd00af7b6f3a5a6b30011b7db9af1df22aebef99defa809ce86f70605b8d6a4f9c2870e8eabf0b2069e9efabd869a02e8fb8f94e5c00defc8e9071ff0a4bfff010dd7fec08703e081c4fff8,
+  0x8ff5a00182a0b085f80607cde3d2adaf069ce7d5efa5a07bfff2fbeba805ada2b8f4e80f97faa1f5b8b40297c9caaabfdb1ddbcfb7c1e003958e9fa1c9c811ec8ec08144b3c5f4f90597bbab97efce0043fcff03dff5cda2b7c802f2d8e781cc8a0002f6d091d9d3ef01d6c7aea2bdd046ace1fd,
+  0x978ef3befa822ef1bcf4810fb891e490f92db3d6b5c90b8fd9fb8aa40592feebffc402fae7cd15ece7e7b1d5b924e7c503b2b0f698d2d204ffccd0d0e0a11cd8b5eefeb8ba07fea382f6a3820484a2aa95f98013f4e0d0b20ce5c493cfd3d213a7fec0830691cfb69082408be49889e202d8bcda,
+  0xce9308a78083ac08fde081a4a1128fb8c89cd9b8098efdbbfdfc18a3d68df28a0be6d78a96a00dbfa102a5f4c8dabac401ecc0d5e9b6891c89abd2a9fc219ef7e7e68a8104f68d8acd929006ced2f0b784a104a8d1affdeeb30005b1ff90bf0bb8cdd1bfe803f4aee0d1c18407e8e1eaa0818104,
+  0xfe938eda36e5ad0bebbbf9baace404c2c786d3f7e505e4a2f9b3afc411b8fbdcefd0dc49defd3796e080b8199f9d89aa0ae6c8d4eca105d38acad8fb05b9c9f6e1ad980ed4ebb6cf9bd801e0f7e782e9a20ffdfdf7a19124bfb6f89ca8b020ab96d1a7c5c00afb98bdc5b2b81289d6e4afbcc816,
+  0x8e9b8093138beee8849be80bbdad8deaa9b90ff8fbdfc0bdeb06d4a3c3c590033b82f8e2c6e59f0ca7ff99b99cd824a982fafa8bec19cde4c4e292800bc3cec4a492f2078cc8fb82e9b21ffdc78ef39e800eb9d58683ced11acbdcf483e7b104b8b1b08f8148ac8bbce3018afac88290e90699a3,
+  0x89fddbc0a943d4e6999cdbe010b18c999cb310e9a2c98ff02dc180bc93ffb805a180c0ea8c983d8d82c0b9b8c1158aacfbebca02bacf8addfc811cfdacc6ad808021e4c5dfb0a94ea2d8f10063ff82808f0be3cde90530c1f7e4f70fabbf8699812ffd9e82891ffefc809207d4ffd8b7d001b4ff,
+  0xd7a8aacdfc9017dea2cceff10cd3d4a3e8e4800133db91bbf7c08723a4cce2c6b3f0128ae092998ad81bf8a8ffbcedf0218dd4fe8ba821d7d58ec8a20bbc80e2d7b08222f8e8cfbc91802fa99c91affaf3019692afb8ee2bdefaabc0cea01ffbfbeec2a31c9ca780b3baf035bfd3fec5dbd22eaf,
+  0x95ecc3c3f1914a9ee1bd82b3f9033ee09287aaf88f025395b5c4ffe797018dc785b8fbebc92dc0f1dfd4d39b119ecfa4a6db8001d8bad321a8f9ee80910bf78aa10460dff2dbd1fcf73798fcc5b0c2d9018fc2ee8aee8bbc4899f985f0f804a3f7c7acba8822c0b9b8b4db800db0c1d282defe33,
+  0xe8a8e6b902bccb9d8f8398e85bffab9ed281800180bee084f1f08201b9f9fec0800186868eacdbc5805ce2b58d01bef98ce4d68c8c03c2a0e78de8ce99789ec3e5f7a8e20be7bedca0c8820399fbf50bd8a1a8dfc0880402c0df90fffff73189abfff9e97f80a8e6b5fc9802cdbdf2cce1ec8270,
+  0xe7a120a5c1cf02f7bfffa4a490cd0dda81feedf5a6da02a5ade491caf7e0000af98cbbecdfe187078bff8df9a089a901a3adbee1b8d804f99fc384f3958303ea9dd136b0f0e50206bd9be288fba9af079481de8296b2a14df5b08ac1c8991de0e3b38895a501e4c39cdbaff0e60ebfc4cb3ff5e8,
+  0xff37bc98c082e1e6e20e8fe9f914889292fcaf9899001df6a9a4e2dd808f0cdaf2e2e6ea9b8503f8b1f5e483d58605ad84e7aa9cf78201838ad4e6c0e8800ab896aeeca7d8e045d2b1d30392fffaabbcef8001dd9395cdd2a0a20106f5d1aa9ff1b88701affd96f7de81830be1ebddef820182ec,
+  0x188286d49398c0840197f581f5bdeddaa302d088b9b5eef9edc0679ebdfff38c98a00ab9889187f0a0832ea8a3dac583c0810b9099c48480908d02dceea9e0d7d0ee2e92cc86c088af990ab7b1aed8de80860023cccee4d3e090]
+def q67 : List Nat := eval% seedRows 256 0 v67 []
+def v68 : ℕ := glue [
+  0x2db388c690a1b8f0801390f7c1e7d6878f82059c80e59faebff3a004c8ad86ffb6baaa9a05cf828eac9b85e2ca10919ffaa49180828a]
+def q68 : List Nat := eval% seedRows 6 0 v68 []
+def ps : Array Nat :=
+    ([q0,q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,q11,q12,q13,q14,q15,q16,q17,q18,q19,q20,q21,q22,q23,q24,q25,q26,q27,q28,q29,q30,q31,q32,q33,q34,q35,q36,q37,q38,q39,q40,q41,q42,q43,q44,q45,q46,q47,q48,q49,q50,q51,q52,q53,q54,q55,q56,q57,q58,q59,q60,q61,q62,q63,q64,q65,q66,q67,q68].flatten.mergeSort
+    (· ≤ ·)).toArray
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j0 : JumpBook.Page := ⟨eval% tree ps 10 0 256,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j1 : JumpBook.Page := ⟨eval% tree ps 10 256 512,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j2 : JumpBook.Page := ⟨eval% tree ps 10 512 768,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j3 : JumpBook.Page := ⟨eval% tree ps 10 768 1024,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j4 : JumpBook.Page := ⟨eval% tree ps 10 1024 1280,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j5 : JumpBook.Page := ⟨eval% tree ps 10 1280 1536,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j6 : JumpBook.Page := ⟨eval% tree ps 10 1536 1792,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j7 : JumpBook.Page := ⟨eval% tree ps 10 1792 2048,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j8 : JumpBook.Page := ⟨eval% tree ps 10 2048 2304,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j9 : JumpBook.Page := ⟨eval% tree ps 10 2304 2560,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j10 : JumpBook.Page := ⟨eval% tree ps 10 2560 2816,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j11 : JumpBook.Page := ⟨eval% tree ps 10 2816 3072,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j12 : JumpBook.Page := ⟨eval% tree ps 10 3072 3328,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j13 : JumpBook.Page := ⟨eval% tree ps 10 3328 3584,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j14 : JumpBook.Page := ⟨eval% tree ps 10 3584 3840,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j15 : JumpBook.Page := ⟨eval% tree ps 10 3840 4096,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j16 : JumpBook.Page := ⟨eval% tree ps 10 4096 4352,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j17 : JumpBook.Page := ⟨eval% tree ps 10 4352 4608,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j18 : JumpBook.Page := ⟨eval% tree ps 10 4608 4864,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j19 : JumpBook.Page := ⟨eval% tree ps 10 4864 5120,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j20 : JumpBook.Page := ⟨eval% tree ps 10 5120 5376,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j21 : JumpBook.Page := ⟨eval% tree ps 10 5376 5632,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j22 : JumpBook.Page := ⟨eval% tree ps 10 5632 5888,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j23 : JumpBook.Page := ⟨eval% tree ps 10 5888 6144,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j24 : JumpBook.Page := ⟨eval% tree ps 10 6144 6400,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j25 : JumpBook.Page := ⟨eval% tree ps 10 6400 6656,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j26 : JumpBook.Page := ⟨eval% tree ps 10 6656 6912,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j27 : JumpBook.Page := ⟨eval% tree ps 10 6912 7168,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j28 : JumpBook.Page := ⟨eval% tree ps 10 7168 7424,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j29 : JumpBook.Page := ⟨eval% tree ps 10 7424 7680,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j30 : JumpBook.Page := ⟨eval% tree ps 10 7680 7936,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 10000000 in
+def j31 : JumpBook.Page := ⟨eval% tree ps 10 7936 8066,by decide +kernel⟩
+def jumps : JumpBook.Index := (.fork 8823180481 (.fork 200555743 (.fork 12177343 (.fork 1002143 (.fork 109303 (.leaf j0) (.leaf j1)) (.fork 4041361 (.leaf j2) (.leaf j3))) (.fork 62439127 (.fork
+    28985503 (.leaf j4) (.leaf j5)) (.fork 112096177 (.leaf j6) (.leaf j7)))) (.fork 1622105077 (.fork 553580543 (.fork 323944447 (.leaf j8) (.leaf j9)) (.fork 950348863 (.leaf j10) (.leaf j11)))
+    (.fork 3817485703 (.fork 2482573237 (.leaf j12) (.leaf j13)) (.fork 6099651967 (.leaf j14) (.leaf j15))))) (.fork 374859267967 (.fork 46866893287 (.fork 19910073971 (.fork 13050944383 (.leaf j16)
+    (.leaf j17)) (.fork 29431419673 (.leaf j18) (.leaf j19))) (.fork 136348565503 (.fork 78834040573 (.leaf j20) (.leaf j21)) (.fork 218800425247 (.leaf j22) (.leaf j23)))) (.fork 4465414479871 (.fork
+    1056563953663 (.fork 607462278271 (.leaf j24) (.leaf j25)) (.fork 2129913577471 (.leaf j26) (.leaf j27))) (.fork 56620553836801 (.fork 12917593868383 (.leaf j28) (.leaf j29)) (.fork
+    934125879133417 (.leaf j30) (.leaf j31))))))
+end Seed
+def jump (p : ℕ) := Seed.jumps.get p
+def hitPrime (z : ℕ) := z/32
+def hitJump (z : ℕ) := z%32+1
+
+def RowData.valid (r : RowData) : Bool :=
+  verifyRow (r.hits.map hitPrime) r.k (2*r.w) r.cert &&
+    r.hits.all (fun z => hitJump z == jump (hitPrime z))
+
+theorem next_dyadic {R : Finset ℕ} {O F : List ℕ} {N t p i d : ℕ}
     (s : Feasible R O N (3*O.prod) (2^t)) (hp : p ∈ R) (least : ∀ q ∈ R, p ≤ q)
     (hf : (d,F) ∈ splits O) (eq : p+1=2^i*d) :
     Feasible (R.erase p) (p::F.reverse) (p+1) (3*(p::F.reverse).prod) (2^(t+((p+1)/d).log2)) := by
@@ -519,7 +1429,7 @@ private theorem next_dyadic {R : Finset ℕ} {O F : List ℕ} {N t p i d : ℕ}
   have scaleA : 3*O.prod*p = d*(3*(p::F.reverse).prod) := by
     rw [←prodEq,(split_resources hf).2,List.prod_cons]; ring
   have scaleB : 2^t*(p+1)=d*2^(t+i) := by rw [eq,pow_add]; ring
-  refine ⟨x.primes,fun q h => x.reserves q (perm.mem_iff.mpr h), 
+  refine ⟨x.primes,fun q h => x.reserves q (perm.mem_iff.mpr h), perm.nodup_iff.mp x.distinct,
     fun q h => x.free q (perm.mem_iff.mpr h),x.absent,x.floor,?_,?_,?_⟩
   · simpa only [←prodEq] using x.ledger
   · have h := x.below
@@ -530,9 +1440,9 @@ private theorem next_dyadic {R : Finset ℕ} {O F : List ℕ} {N t p i d : ℕ}
     apply Nat.le_of_mul_le_mul_left (c:=d) _ dd
     simpa only [mul_assoc,mul_left_comm,mul_comm] using h
 
-private def Dead (N t : ℕ) (O : List ℕ) : Prop := ∀ R : Finset ℕ, ¬ Feasible R O N (3*O.prod) (2^t)
+def Dead (N t : ℕ) (O : List ℕ) : Prop := ∀ R : Finset ℕ, ¬ Feasible R O N (3*O.prod) (2^t)
 
-private theorem shape_no_internal {R : Finset ℕ} {O : List ℕ} {N A B p : ℕ}
+theorem shape_no_internal {R : Finset ℕ} {O : List ℕ} {N A B p : ℕ}
     (s : Feasible R O N A B) (hp : p ∈ R) (no : ∀ q ∈ R, ¬ q ∣ p+1) :
     ∃ i d F, 1 ≤ i ∧ (d,F) ∈ splits O ∧ p+1 = 2^i*d := by
   obtain ⟨i,d,hd,eq⟩ := Nat.exists_eq_pow_mul_and_not_dvd (n:=p+1) (Nat.succ_ne_zero _) 2 (by decide)
@@ -557,41 +1467,17 @@ private theorem shape_no_internal {R : Finset ℕ} {O : List ℕ} {N A B p : ℕ
   obtain ⟨F,hF⟩ := split_of_dvd O s.reserves d (copTwo.dvd_of_dvd_mul_left (cop.dvd_of_dvd_mul_right dd))
   exact ⟨i,d,F,ipos,hF,eq⟩
 
-private theorem weight_one {p : ℕ} (hp : 2 ≤ p) : 1 ≤ weight p := by
+theorem weight_one {p : ℕ} (hp : 2 ≤ p) : 1 ≤ weight p := by
   have hp' : (2:ℚ) ≤ p := by exact_mod_cast hp
   unfold weight
   rw [le_div_iff₀ (by linarith)]
   linarith
 
-private theorem jump_pos (p : ℕ) : 1 ≤ jump p := by
-  unfold jump
-  repeat' split
-  all_goals decide
+theorem jump_pos (p : ℕ) : 1 ≤ jump p := (Seed.jumps.safe p).1
+theorem jump_excludes (p j : ℕ) (hj : 1 ≤ j) (lt : j < jump p) : ¬ (2*j*p-1).Prime :=
+  (Seed.jumps.safe p).2 j hj lt
 
-private theorem jump_excludes (p j : ℕ) (hj : 1 ≤ j) (lt : j < jump p) :
-    ¬ (2*j*p-1).Prime := by
-  intro prime
-  have bad (n : ℕ) (h : knownComposite n = true) : ¬n.Prime := fun hp =>
-    Bool.false_ne_true ((noFactor hp _).symm.trans h)
-  by_cases a : knownComposite (2*p-1) = true
-  · by_cases b : knownComposite (4*p-1) = true
-    · by_cases c : knownComposite (6*p-1) = true
-      · simp [jump,a,b,c] at lt
-        rcases (by omega : j=1 ∨ j=2 ∨ j=3) with rfl|rfl|rfl
-        · exact bad _ a prime
-        · exact bad _ b prime
-        · exact bad _ c prime
-      · simp [jump,a,b,c] at lt
-        rcases (by omega : j=1 ∨ j=2) with rfl|rfl
-        · exact bad _ a prime
-        · exact bad _ b prime
-    · simp [jump,a,b] at lt
-      obtain rfl : j=1 := by omega
-      exact bad _ a prime
-  · simp [jump,a] at lt
-    omega
-
-private theorem edge_floor {r q : ℕ} (hr : r.Prime) (hq : q.Prime) (rgt : 3<r) (qgt : 3<q)
+theorem edge_floor {r q : ℕ} (hr : r.Prime) (hq : q.Prime) (rgt : 3<r) (qgt : 3<q)
     (hd : r ∣ q+1) : 2*jump r*r-1 ≤ q := by
   obtain ⟨m,hm⟩ := hd
   have evenQ : 2 ∣ q+1 := by rcases hq.eq_two_or_odd with h|h <;> omega
@@ -608,13 +1494,13 @@ private theorem edge_floor {r q : ℕ} (hr : r.Prime) (hq : q.Prime) (rgt : 3<r)
   have scaled := Nat.mul_le_mul_right r (Nat.mul_le_mul_left 2 bound)
   omega
 
-private def chainWeight (p : ℕ) : ℚ := (1+1/(p:ℚ))*weight (2*jump p*p-1)
+def chainWeight (p : ℕ) : ℚ := (1+1/(p:ℚ))*weight (2*jump p*p-1)
 
-private theorem jump_floor {p : ℕ} (hp : 2 ≤ p) : 2*p-1 ≤ 2*jump p*p-1 := by
+theorem jump_floor {p : ℕ} (hp : 2 ≤ p) : 2*p-1 ≤ 2*jump p*p-1 := by
   have h := Nat.mul_le_mul_right p (Nat.mul_le_mul_left 2 (jump_pos p))
   omega
 
-private theorem chain_le {p : ℕ} (hp : 2 ≤ p) : chainWeight p ≤ weight p := by
+theorem chain_le {p : ℕ} (hp : 2 ≤ p) : chainWeight p ≤ weight p := by
   have hf := jump_floor hp
   have floor : 2 ≤ 2*p-1 := by omega
   have hw := B_anti floor hf
@@ -634,21 +1520,21 @@ private theorem chain_le {p : ℕ} (hp : 2 ≤ p) : chainWeight p ≤ weight p :
       apply (div_eq_div_iff (mul_ne_zero u (by linarith)) (by linarith)).2
       ring
 
-private theorem chain_base {p : ℕ} (hp : 2 ≤ p) : 1+1/(p:ℚ) ≤ chainWeight p := by
+theorem chain_base {p : ℕ} (hp : 2 ≤ p) : 1+1/(p:ℚ) ≤ chainWeight p := by
   have h := jump_floor hp
   have w := weight_one (show 2 ≤ 2*jump p*p-1 by omega)
   exact le_mul_of_one_le_right (by positivity) w
 
-private theorem chain_one {p : ℕ} (hp : 2 ≤ p) : 1 ≤ chainWeight p :=
+theorem chain_one {p : ℕ} (hp : 2 ≤ p) : 1 ≤ chainWeight p :=
   (le_add_of_nonneg_right (by positivity : (0:ℚ) ≤ 1/(p:ℚ))).trans (chain_base hp)
 
-private theorem chain_step {q p : ℕ} (hq : q.Prime) (hp : p.Prime) (qgt : 3<q)
+theorem chain_step {q p : ℕ} (hq : q.Prime) (hp : p.Prime) (qgt : 3<q)
     (pgt : 3<p) (hd : q ∣ p+1) : (1+1/(q:ℚ))*chainWeight p ≤ chainWeight q := by
   have lo := edge_floor hq hp qgt pgt hd
   have elementary := jump_floor hq.two_le
   exact mul_le_mul_of_nonneg_left ((chain_le hp.two_le).trans (B_anti (by omega) lo)) (by positivity)
 
-private theorem chain_ratio {p : ℕ} (hp : 2 ≤ p) :
+theorem chain_ratio {p : ℕ} (hp : 2 ≤ p) :
     chainWeight p = ((jump p * (p+1) : ℕ) : ℚ) / ((jump p*p-1 : ℕ) : ℚ) := by
   have j := jump_pos p
   have jp : 2 ≤ jump p*p := (Nat.le_mul_of_pos_left p j).trans' hp
@@ -666,7 +1552,7 @@ private theorem chain_ratio {p : ℕ} (hp : 2 ≤ p) :
   apply (div_eq_div_iff (mul_ne_zero u (by linarith)) (by linarith)).2
   ring
 
-private theorem roots_bound {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
+theorem roots_bound {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
     (s : Feasible R O N A B) (high : 5 ≤ H) (C : Finset ℕ)
     (cp : ∀ p ∈ C, 2 ≤ p)
     (cover : ∀ p ∈ R, p < H → (∀ q ∈ R, ¬q ∣ p+1) → p ∈ C) :
@@ -674,9 +1560,14 @@ private theorem roots_bound {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
       (∏ q ∈ C, chainWeight q) * (weight H ^ O.length * (((H:ℚ)+1)/((H:ℚ)-3))) := by
   classical
   let F := O.toFinset
+  have ids : (∏ q ∈ F,q) = O.prod := by rw [List.prod_toFinset _ s.distinct,List.map_id']
   obtain ⟨a,hled⟩ := s.ledger
+  rw [←ids] at hled
   have pr (p : ℕ) (hp : p ∈ R) := (s.primes p hp).1
-  have budget (r : ℕ) (hr : r.Prime) (h2 : r ≠ 2) := factorBudgetL pr s.reserves hled hr h2
+  have ps : ∀ q ∈ R ∪ F, q.Prime := fun q hq =>
+    (Finset.mem_union.mp hq).elim (pr q) (fun h => s.reserves q (List.mem_toFinset.mp h))
+  have sep : Disjoint R F := Finset.disjoint_left.mpr (fun q hR hF => s.free q (List.mem_toFinset.mp hF) hR)
+  have budget (r : ℕ) (hr : r.Prime) (h2 : r ≠ 2) := factorBudget ps sep hled hr h2
   have demand {q r : ℕ} (hd : r ∣ q+1) (hr : r.Prime) : 1 ≤ (q+1).factorization r :=
     hr.factorization_pos_of_dvd (Nat.succ_ne_zero _) hd
   have info {p r : ℕ} (hp : p ∈ R) (hr : r.Prime) (h2 : r ≠ 2) (hd : r ∣ p+1) :
@@ -684,13 +1575,9 @@ private theorem roots_bound {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
     have d := demand hd hr
     have le := Finset.single_le_sum (f := fun q : ℕ => (q+1).factorization r) (fun q _ => Nat.zero_le _) hp
     have b := budget r hr h2
-    refine ⟨?_, two_mul_le hr h2 (pr p hp) (by have := (s.primes p hp).2; omega) hd⟩
-    by_contra h
-    have nR : r ∉ R := fun h' => h (Finset.mem_union_left _ h')
-    have nO : r ∉ O := fun h' => h (Finset.mem_union_right _ (List.mem_toFinset.mpr h'))
-    rw [if_neg nR, List.count_eq_zero_of_not_mem nO] at b
-    omega
-  have unique {p q r : ℕ} (hp : p ∈ R) (hq : q ∈ R) (hr : r.Prime) (h2 : r ≠ 2) (hR : r ∈ R)
+    exact ⟨by by_contra h; rw [if_neg h] at b; omega,
+      two_mul_le hr h2 (pr p hp) (by have := (s.primes p hp).2; omega) hd⟩
+  have unique {p q r : ℕ} (hp : p ∈ R) (hq : q ∈ R) (hr : r.Prime) (h2 : r ≠ 2)
       (hd : r ∣ p+1) (he : r ∣ q+1) : p=q := by
     by_contra ne
     have dp := demand hd hr
@@ -699,7 +1586,7 @@ private theorem roots_bound {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
     have le := Finset.sum_le_sum_of_subset_of_nonneg (f := fun z : ℕ => (z+1).factorization r) pair (fun _ _ _ => Nat.zero_le _)
     rw [Finset.sum_pair ne] at le
     have b := budget r hr h2
-    rw [if_pos hR, List.count_eq_zero_of_not_mem (fun h => s.free _ h hR)] at b
+    rw [if_pos (info hp hr h2 hd).1] at b
     omega
   obtain ⟨g,hg⟩ := exists_child F
   have internal {p : ℕ} (h : g p ∈ R) : g p ≠ 1 := fun eq => (pr _ h).ne_one eq
@@ -710,7 +1597,7 @@ private theorem roots_bound {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
     (fun p hp h => by have := inc hp h; have := (pr _ h).two_le; omega)
     (fun p hp q hq h eq => by
       obtain ⟨hr,h2,_⟩ := (hg p).2.2.1 (internal h)
-      exact unique hp hq hr h2 h (hg p).1 (eq ▸ (hg q).1))
+      exact unique hp hq hr h2 (hg p).1 (eq ▸ (hg q).1))
     (fun p hp => chain_base (pr p hp).two_le)
     (fun p hp h => chain_step (pr _ h) (pr p hp) (s.primes _ h).2 (s.primes p hp).2 (hg p).1)
   let T := R.filter (fun p => g p ∉ R)
@@ -735,11 +1622,16 @@ private theorem roots_bound {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
   obtain ⟨f,hf⟩ := exists_child ∅
   let V := big.filter (fun p => f p ≠ 1)
   let M := big.filter (fun p => ¬f p ≠ 1)
-  have cV' : V.card ≤ O.length := fiber_count f
-    (fun p hp => bigR (Finset.mem_filter.mp hp).1) budget (fun p hp => by
-      obtain ⟨hb,hne⟩ := Finset.mem_filter.mp hp
-      obtain ⟨hr,h2,_⟩ := (hf p).2.2.1 hne
-      exact ⟨hr,h2,(hf p).1,fun hR => term (Finset.mem_filter.mp hb).1 _ hR (hf p).1⟩)
+  have cV : V.card ≤ F.card := Finset.card_le_card_of_injOn f (by
+    intro p hp
+    obtain ⟨hb,hne⟩ := Finset.mem_filter.mp hp
+    obtain ⟨hr,h2,_⟩ := (hf p).2.2.1 hne
+    exact (Finset.mem_union.mp (info (bigR hb) hr h2 (hf p).1).1).resolve_left
+      (fun hR => term (Finset.mem_filter.mp hb).1 _ hR (hf p).1)) (by
+    intro p hp q hq eq
+    obtain ⟨hr,h2,_⟩ := (hf p).2.2.1 (Finset.mem_filter.mp hp).2
+    exact unique (bigR (Finset.mem_filter.mp hp).1) (bigR (Finset.mem_filter.mp hq).1)
+      hr h2 (hf p).1 (eq ▸ (hf q).1))
   have hV : ∏ p ∈ V, weight p ≤ weight H ^ V.card := by
     rw [← Finset.prod_const]
     apply Finset.prod_le_prod
@@ -761,6 +1653,7 @@ private theorem roots_bound {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
   have one := weight_one (show 2 ≤ H by omega)
   have nnM : 0 ≤ ∏ p ∈ M, weight p := Finset.prod_nonneg (fun p hp => B_nonneg (pr _ (bigR (Finset.mem_filter.mp hp).1)).pos)
   have nnB : 0 ≤ ∏ p ∈ big, weight p := Finset.prod_nonneg (fun p hp => B_nonneg (pr _ (bigR hp)).pos)
+  have cV' : V.card ≤ O.length := cV.trans_eq (List.toFinset_card_of_nodup s.distinct)
   have bigBound : ∏ p ∈ big, weight p ≤ weight H^O.length * (((H:ℚ)+1)/((H:ℚ)-3)) := by
     rw [←Finset.prod_filter_mul_prod_filter_not big (fun p => f p ≠ 1) weight]
     exact mul_le_mul (hV.trans (pow_le_pow_right₀ one cV')) hM nnM (pow_nonneg (zero_le_one.trans one) _)
@@ -774,43 +1667,19 @@ private theorem roots_bound {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
     _ ≤ _ := mul_le_mul sml (partialBig.trans bigBound)
       (Finset.prod_nonneg (fun p hp => zero_le_one.trans (chain_one (pr p (bigR hp)).two_le)))
       (Finset.prod_nonneg (fun p hp => zero_le_one.trans (chain_one (cp p hp))))
-private structure Entry where
+structure Entry where
   p : ℕ
   w : ℕ
   kept : List ℕ
   j : ℕ
 
-private def entries (r : RowData) (w L H : ℕ) (kept : List ℕ) : Option (List Entry) :=
+def entries (r : RowData) (w L H : ℕ) (kept : List ℕ) : Option (List Entry) :=
   if r.w == w && decide (H < 2^(r.k+1)*w) then
-    some (((r.hits.filter (fun z => let p := hitPrime r.w z; decide (L ≤ p ∧ p < H) && (decide (547 < p) || decide (p ∉ fixed)))).map
-      (fun z => ⟨hitPrime r.w z,w,kept,hitJump z⟩)))
+    some (((r.hits.filter (fun z => let p := hitPrime z; decide (L ≤ p ∧ p < H) && (decide (547 < p) || decide (p ∉ fixed)))).map
+      (fun z => ⟨hitPrime z,w,kept,hitJump z⟩)))
   else none
 
-private theorem entries_complete {r : RowData} {w L H p i : ℕ} {kept : List ℕ} {xs : List Entry}
-    (ok : r.valid = true) (ip : 1 ≤ i) (eq : p+1=2^i*w) (hp : p.Prime)
-    (lo : L ≤ p) (hi : p < H) (nf : p ∉ fixed) (out : entries r w L H kept = some xs) :
-    (⟨p,w,kept,jump p⟩ : Entry) ∈ xs := by
-  unfold entries at out
-  split at out
-  · rename_i yes
-    cases out
-    simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at yes
-    obtain ⟨tag,cap⟩ := yes
-    obtain ⟨j,rfl⟩ : ∃ j, i=j+1 := ⟨i-1,by omega⟩
-    have small : j < r.k := by
-      by_contra! h
-      have := Nat.mul_le_mul_right w (Nat.pow_le_pow_right (by decide : 0<2) (by omega : r.k+1 ≤ j+1))
-      omega
-    have peq : 2^j*(2*r.w)-1=p := by rw [tag,←mul_assoc,←pow_succ,←eq]; omega
-    simp only [RowData.valid,Bool.and_eq_true,List.all_eq_true,beq_iff_eq] at ok
-    have mem := verifyRow_sound r.k (2*r.w) r.cert j small ok.1 (peq ▸ hp)
-    rw [peq] at mem
-    obtain ⟨z,hz,val⟩ := List.mem_map.mp mem
-    exact List.mem_map.mpr ⟨z,List.mem_filter.mpr ⟨hz,by simp [val,lo,hi,nf]⟩,
-      by simp only [ok.2 z hz,val]⟩
-  · contradiction
-
-private def gather (f : ℕ → List ℕ → Option (List Entry)) (H : ℕ) :
+def gather (f : ℕ → List ℕ → Option (List Entry)) (H : ℕ) :
     List ℕ → ℕ → List ℕ → Option (List Entry)
   | [],d,kept => f d kept
   | c::cs,d,kept => do
@@ -819,101 +1688,10 @@ private def gather (f : ℕ → List ℕ → Option (List Entry)) (H : ℕ) :
     let right ← gather f H cs (c*d) kept
     return left ++ right
 
-private theorem gather_sound {f : ℕ → List ℕ → Option (List Entry)} {H : ℕ} :
-    ∀ {O : List ℕ} {d w : ℕ} {F kept : List ℕ} {xs : List Entry}, (∀ c ∈ O, 0 < c) →
-      (w,F) ∈ splits O → 2*(d*w) ≤ H → gather f H O d kept = some xs →
-      ∃ ys, f (d*w) (F.reverse ++ kept) = some ys ∧ ∀ e ∈ ys, e ∈ xs
-  | [],d,_,_,kept,xs,_,h,_,yes => by
-    simp only [splits,List.mem_singleton,Prod.mk.injEq] at h
-    rcases h with ⟨rfl,rfl⟩
-    exact ⟨xs,by simpa [gather] using yes,fun _ h => h⟩
-  | c::cs,d,_,_,kept,xs,pos,h,le,yes => by
-    have ps : ∀ z ∈ cs, 0 < z := fun z hz => pos z (List.mem_cons_of_mem c hz)
-    cases el : gather f H cs d (c::kept) with
-    | none => simp [gather,el] at yes
-    | some left =>
-      have lsub : ∀ e ∈ left, e ∈ xs := by
-        by_cases cut : H < 2*(c*d)
-        · simp [gather,el,cut] at yes
-          exact fun e he => yes ▸ he
-        · cases er : gather f H cs (c*d) kept with
-          | none => simp [gather,el,cut,er] at yes
-          | some right =>
-            simp [gather,el,cut,er] at yes
-            exact fun e he => yes ▸ List.mem_append_left _ he
-      rcases List.mem_append.mp h with h|h
-      · obtain ⟨⟨v,W⟩,hw,e⟩ := List.mem_map.mp h
-        cases e
-        obtain ⟨ys,ey,sub⟩ := gather_sound ps hw le el
-        exact ⟨ys,by simpa only [List.reverse_cons,List.append_assoc,List.singleton_append] using ey,
-          fun e he => lsub e (sub e he)⟩
-      · obtain ⟨⟨v,W⟩,hw,e⟩ := List.mem_map.mp h
-        cases e
-        have hv : 0 < v := by
-          have rhs : cs.prod = v*W.prod := (split_resources hw).2
-          apply Nat.pos_of_ne_zero
-          intro hz
-          exact (Nat.ne_of_gt (List.prod_pos ps)) (rhs.trans (by rw [hz,zero_mul]))
-        have eq : d*(c*v)=(c*d)*v := by ring
-        rw [eq] at le ⊢
-        have low : 2*(c*d) ≤ H := (Nat.le_mul_of_pos_right _ hv).trans (by simpa only [mul_assoc] using le)
-        cases er : gather f H cs (c*d) kept with
-        | none => simp [gather,el,er,not_lt_of_ge low] at yes
-        | some right =>
-          simp [gather,el,er,not_lt_of_ge low] at yes
-          obtain ⟨ys,ey,sub⟩ := gather_sound ps hw le er
-          exact ⟨ys,ey,fun z hz => yes ▸ List.mem_append_right _ (sub z hz)⟩
-
-private def collect (pool : ℕ → RowData) (L H : ℕ) (O : List ℕ) : Option (List Entry) :=
+def collect (pool : ℕ → RowData) (L H : ℕ) (O : List ℕ) : Option (List Entry) :=
   gather (fun w kept => entries (pool w) w L H kept) H O 1 []
 
-private theorem gather_agree {f : ℕ → List ℕ → Option (List Entry)} (H : ℕ)
-    (leaf : ∀ w kept xs, f w kept = some xs → ∀ e ∈ xs, e.j = jump e.p) :
-    ∀ O d kept xs, gather f H O d kept = some xs → ∀ e ∈ xs, e.j = jump e.p
-  | [],d,kept,xs,yes => leaf d kept xs yes
-  | c::cs,d,kept,xs,yes => by
-    intro e he
-    cases el : gather f H cs d (c::kept) with
-    | none => simp [gather,el] at yes
-    | some l =>
-      by_cases small : H < 2*(c*d)
-      · simp [gather,el,small] at yes
-        exact gather_agree H leaf cs d (c::kept) l el e (yes.symm ▸ he)
-      · cases er : gather f H cs (c*d) kept with
-        | none => simp [gather,el,small,er] at yes
-        | some r =>
-          simp [gather,el,small,er] at yes
-          rw [←yes] at he
-          exact (List.mem_append.mp he).elim (gather_agree H leaf cs d (c::kept) l el e)
-            (gather_agree H leaf cs (c*d) kept r er e)
-
-private theorem collect_agree {pool : ℕ → RowData} (ok : ∀ w, (pool w).valid = true)
-    {L H : ℕ} {O : List ℕ} {xs : List Entry} (yes : collect pool L H O = some xs) :
-    ∀ e ∈ xs, e.j = jump e.p := by
-  apply gather_agree H _ O 1 [] xs yes
-  intro w kept ys out
-  unfold entries at out
-  split at out
-  · cases out
-    intro e he
-    obtain ⟨z,hz,rfl⟩ := List.mem_map.mp he
-    have val := ok w
-    simp only [RowData.valid,Bool.and_eq_true,List.all_eq_true,beq_iff_eq] at val
-    exact val.2 z (List.mem_filter.mp hz).1
-  · contradiction
-
-private theorem collect_complete {pool : ℕ → RowData} (valid : ∀ w, (pool w).valid = true)
-    {O F : List ℕ} {L H p i w : ℕ} {xs : List Entry} (pos : ∀ c ∈ O, 0 < c)
-    (sp : (w,F) ∈ splits O) (ip : 1 ≤ i) (eq : p+1=2^i*w) (hp : p.Prime)
-    (lo : L ≤ p) (hi : p < H) (nf : p ∉ fixed) (yes : collect pool L H O = some xs) :
-    (⟨p,w,F.reverse,jump p⟩ : Entry) ∈ xs := by
-  have b := Nat.mul_le_mul_right w (Nat.pow_le_pow_right (by decide : 0<2) ip)
-  simp only [pow_one] at b
-  have le : 2*(1*w) ≤ H := by simp only [one_mul]; omega
-  obtain ⟨ys,ey,sub⟩ := gather_sound pos sp le yes
-  simp only [one_mul,List.append_nil] at ey
-  exact sub _ (entries_complete (valid w) ip eq hp lo hi nf ey)
-private theorem weight_list (qs : List ℕ) (ok : ∀ q ∈ qs, 2 ≤ q) :
+theorem weight_list (qs : List ℕ) (ok : ∀ q ∈ qs, 2 ≤ q) :
     (∏ q ∈ qs.toFinset, chainWeight q) ≤ (qs.map chainWeight).prod := by
   induction qs with
   | nil => simp
@@ -929,7 +1707,7 @@ private theorem weight_list (qs : List ℕ) (ok : ∀ q ∈ qs, 2 ≤ q) :
     · simp only [List.toFinset_cons, Finset.prod_insert present,List.map_cons,List.prod_cons]
       exact mul_le_mul_of_nonneg_left rest (zero_le_one.trans hq)
 
-private theorem weight_quotient (qs : List ℕ) (ok : ∀ q ∈ qs, 2 ≤ q) :
+theorem weight_quotient (qs : List ℕ) (ok : ∀ q ∈ qs, 2 ≤ q) :
     (qs.map chainWeight).prod =
       (((qs.map (fun q => jump q*(q+1))).prod : ℕ) : ℚ) / (((qs.map (fun q => jump q*q-1)).prod : ℕ) : ℚ) := by
   induction qs with
@@ -940,11 +1718,11 @@ private theorem weight_quotient (qs : List ℕ) (ok : ∀ q ∈ qs, 2 ≤ q) :
     simp only [List.map_cons,List.prod_cons,rest,chain_ratio hp,Nat.cast_mul]
     rw [div_mul_div_comm]
 
-private theorem reach_numbers {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
+theorem reach_numbers {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
     (s : Feasible R O N A B) (high : 5 ≤ H) (qs : List ℕ) (cp : ∀ q ∈ qs, 2 ≤ q)
     (cover : ∀ q ∈ R, q < H → (∀ r ∈ R, ¬r ∣ q+1) → q ∈ qs) :
-    (2^64*A*(H-1)^O.length*(H-3))*(qs.map (fun q => jump q*q-1)).prod ≤
-    ((2^64+1)*B*(H+1)^(O.length+1))*(qs.map (fun q => jump q*(q+1))).prod := by
+    (2^256*A*(H-1)^O.length*(H-3))*(qs.map (fun q => jump q*q-1)).prod ≤
+    ((2^256+1)*B*(H+1)^(O.length+1))*(qs.map (fun q => jump q*(q+1))).prod := by
   classical
   have rtail := roots_bound s high qs.toFinset (fun q hq => cp q (List.mem_toFinset.mp hq))
     (fun q hq hh hn => List.mem_toFinset.mpr (cover q hq hh hn))
@@ -961,7 +1739,7 @@ private theorem reach_numbers {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
   have near := (Nat.cast_le (α:=ℚ)).mpr s.near
   push_cast at near
   rw [←prodR] at near
-  have near' : 2^64*(A:ℚ) ≤ (2^64+1)*(B:ℚ)*∏ q ∈ R,(1+1/(q:ℚ)) := by
+  have near' : 2^256*(A:ℚ) ≤ (2^256+1)*(B:ℚ)*∏ q ∈ R,(1+1/(q:ℚ)) := by
     apply le_of_mul_le_mul_right _ posR
     norm_num [mul_assoc] at near ⊢
     exact near
@@ -976,169 +1754,33 @@ private theorem reach_numbers {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
   have h1 : (0:ℚ) < (H:ℚ)-1 := by linarith
   have h3 : (0:ℚ) < (H:ℚ)-3 := by linarith
   rw [weight_quotient qs cp] at total
-  change 2^64*(A:ℚ) ≤ (2^64+1)*(B:ℚ)*((num:ℚ)/den*(weight H^O.length*(((H:ℚ)+1)/((H:ℚ)-3)))) at total
+  change 2^256*(A:ℚ) ≤ (2^256+1)*(B:ℚ)*((num:ℚ)/den*(weight H^O.length*(((H:ℚ)+1)/((H:ℚ)-3)))) at total
   unfold weight at total
   rw [div_pow] at total
   field_simp [ne_of_gt dpos,ne_of_gt h1,ne_of_gt h3] at total
-  change 2^64*A*(H-1)^O.length*(H-3)*den ≤ (2^64+1)*B*(H+1)^(O.length+1)*num
+  change 2^256*A*(H-1)^O.length*(H-3)*den ≤ (2^256+1)*B*(H+1)^(O.length+1)*num
   apply (Nat.cast_le (α:=ℚ)).mp
   push_cast [Nat.cast_sub (by omega : 1 ≤ H),Nat.cast_sub (by omega : 3 ≤ H)]
   rw [pow_succ ((H:ℚ)+1)]
   linarith only [total]
-private def descending (a b : Entry) : Prop := b.p ≤ a.p
-private instance : DecidableRel descending := fun a b => Nat.decLe b.p a.p
-private instance : Std.Total descending := ⟨fun a b => Nat.le_total b.p a.p⟩
-private instance : IsTrans Entry descending := ⟨fun _ _ _ ab bc => Nat.le_trans bc ab⟩
+def descending (a b : Entry) : Prop := b.p ≤ a.p
+instance : DecidableRel descending := fun a b => Nat.decLe b.p a.p
+instance : Std.Total descending := ⟨fun a b => Nat.le_total b.p a.p⟩
+instance : IsTrans Entry descending := ⟨fun _ _ _ ab bc => Nat.le_trans bc ab⟩
 
-private def sweep (test : Entry → Bool) (U : ℕ) : List Entry → ℕ → ℕ → Bool
-  | [],_,_ => true
-  | e::es,X,Y =>
-    let X' := X*(e.j*e.p-1)
-    let Y' := Y*(e.j*(e.p+1))
-    (decide (U ≤ e.p) || decide (Y' < X') || test e) && sweep test U es X' Y'
-
-private def lowerProd (xs : List Entry) := (xs.map (fun z => z.j*z.p-1)).prod
-private def upperProd (xs : List Entry) := (xs.map (fun z => z.j*(z.p+1))).prod
-
-private theorem sweep_find {test : Entry → Bool} {U : ℕ} {e : Entry} (hi : e.p < U) :
-    ∀ {xs X Y}, e ∈ xs → (∀ a b, xs = a ++ e::b →
-      X*lowerProd (e::a) ≤ Y*upperProd (e::a)) → sweep test U xs X Y = true → test e = true
-  | [],_,_,h,_,_ => by simp at h
-  | z::zs,X,Y,mem,bound,yes => by
-    simp only [sweep,Bool.and_eq_true,Bool.or_eq_true,decide_eq_true_eq] at yes
-    rcases List.mem_cons.mp mem with eq|inTail
-    · subst z
-      have ok := bound [] zs rfl
-      simp only [lowerProd,upperProd,List.map_cons,List.prod_cons,List.map_nil,List.prod_nil,mul_one] at ok
-      exact yes.1.resolve_left (fun bad => bad.elim (not_le_of_gt hi) (not_lt_of_ge ok))
-    · apply sweep_find hi inTail _ yes.2
-      intro a b eq
-      have lend := bound (z::a) b (by simpa only [List.cons_append,List.cons.injEq,true_and] using eq)
-      simpa only [lowerProd,upperProd,List.map_cons,List.prod_cons,Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm] using lend
-
-private theorem sorted_reach {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
-    (s : Feasible R O N A B) (high : 5 ≤ H) (e : Entry) (low : 2 ≤ e.p)
-    (cs : List Entry) (agree : ∀ z ∈ cs, z.j=jump z.p) (cover : ∀ q ∈ R, q < H → (∀ r ∈ R, ¬r ∣ q+1) →
-      e.p ≤ q ∧ ∃ z ∈ cs, z.p=q) :
-    ∀ a b, cs.insertionSort descending = a ++ e::b →
-      (2^64*A*(H-1)^O.length*(H-3))*lowerProd (e::a) ≤
-      ((2^64+1)*B*(H+1)^(O.length+1))*upperProd (e::a) := by
-  intro a b eq
-  have sorted := List.pairwise_insertionSort descending cs
-  rw [eq] at sorted
-  obtain ⟨_,right,cross⟩ := List.pairwise_append.mp sorted
-  have pa : ∀ z ∈ a, e.p ≤ z.p := fun z hz => cross z hz e (by simp)
-  have rightOrder := (List.pairwise_cons.mp right).1
-  let qs := (e::a).map Entry.p
-  have qlow : ∀ q ∈ qs, 2 ≤ q := by
-    intro q hq
-    obtain ⟨z,hz,rfl⟩ := List.mem_map.mp hq
-    rcases List.mem_cons.mp hz with rfl|rest
-    · exact low
-    · exact low.trans (pa _ rest)
-  have qc : ∀ q ∈ R, q < H → (∀ r ∈ R, ¬r ∣ q+1) → q ∈ qs := by
-    intro q hq hh hn
-    obtain ⟨le,z,hz,eqz⟩ := cover q hq hh hn
-    have hz' := (List.perm_insertionSort descending cs).mem_iff.mpr hz
-    rw [eq] at hz'
-    rcases List.mem_append.mp hz' with first|rest
-    · exact List.mem_map.mpr ⟨z,List.mem_cons_of_mem _ first,eqz⟩
-    rcases List.mem_cons.mp rest with he|last
-    · exact List.mem_map.mpr ⟨e,by simp,he ▸ eqz⟩
-    · have zle := rightOrder z last
-      exact List.mem_map.mpr ⟨e,by simp,le_antisymm le (eqz ▸ zle)⟩
-  have correct (z : Entry) (hz : z ∈ e::a) : z.j=jump z.p := by
-    apply agree z
-    apply (List.perm_insertionSort descending cs).mem_iff.mp
-    rw [eq]
-    rcases List.mem_cons.mp hz with hz|hz
-    · exact List.mem_append_right _ (List.mem_cons.mpr (Or.inl hz))
-    · exact List.mem_append_left _ hz
-  have minus : ((e::a).map (fun z => z.j*z.p-1)) = (e::a).map (fun z => jump z.p*z.p-1) :=
-    List.map_congr_left (fun z hz => by rw [correct z hz])
-  have plus : ((e::a).map (fun z => z.j*(z.p+1))) = (e::a).map (fun z => jump z.p*(z.p+1)) :=
-    List.map_congr_left (fun z hz => by rw [correct z hz])
-  have h := reach_numbers s high qs qlow qc
-  simp only [lowerProd,upperProd,minus,plus]
-  simpa only [qs,List.map_map,Function.comp_def] using h
-private def ordered (pool : ℕ → RowData) (cut : ℕ → ℕ → List ℕ → Bool) : ℕ → ℕ → ℕ → List ℕ → Bool
-  | 0,_,_,_ => false
-  | k+1,N,t,O =>
-    if cut N t O then true else
-      let A := 3*O.prod
-      let B := 2^t
-      let U := cutoff A B O.length
-      let L := max N (B/(A-B)+1)
-      let H := 8*U
-      let X := 2^64*A*(H-1)^O.length*(H-3)
-      let Y := (2^64+1)*B*(H+1)^(O.length+1)
-      decide (B*(2^64+1) < A*2^64) && (decide (U ≤ L) ||
-        match collect pool L H O with
-        | none => false
-        | some cs => sweep (fun e => ordered pool cut k (e.p+1) (t+((e.p+1)/e.w).log2) (e.p::e.kept))
-          U (cs.insertionSort descending) X Y)
-
-private theorem ordered_sound (pool : ℕ → RowData) (valid : ∀ w, (pool w).valid = true)
-    (cut : ℕ → ℕ → List ℕ → Bool) (closed : ∀ N t O, cut N t O = true → Dead N t O) :
-    ∀ k N t O, ordered pool cut k N t O = true → Dead N t O
-  | 0,_,_,_,h => by simp [ordered] at h
-  | k+1,N,t,O,h => by
-    intro R s
-    by_cases done : cut N t O = true
-    · exact closed N t O done R s
-    let A := 3*O.prod
-    let B := 2^t
-    let U := cutoff A B O.length
-    let L := max N (B/(A-B)+1)
-    let H := 8*U
-    simp only [ordered,if_neg done,Bool.and_eq_true,Bool.or_eq_true,decide_eq_true_eq] at h
-    obtain ⟨margin,run⟩ := h
-    obtain ⟨z,hz,hzU⟩ := ratio_bound s (cutoff_valid A B O.length margin)
-    let p := R.min' ⟨z,hz⟩
-    have hp : p ∈ R := R.min'_mem _
-    have least : ∀ q ∈ R, p ≤ q := fun q hq => R.min'_le q hq
-    have hi : p < U := (least z hz).trans_lt hzU
-    have lb : ∀ q ∈ R, L ≤ q := fun q hq => max_le (s.floor q hq) (within s hq)
-    have hU : 4 ≤ U := Nat.le_add_right 4 _
-    have high : 5 ≤ H := by dsimp only [H]; omega
-    have uH : U ≤ H := by dsimp only [H]; omega
-    have pass := run.resolve_left (not_le_of_gt ((lb p hp).trans_lt hi))
-    change (match collect pool L H O with
-      | none => false
-      | some cs => sweep (fun e => ordered pool cut k (e.p+1) (t+((e.p+1)/e.w).log2) (e.p::e.kept))
-          U (cs.insertionSort descending) (2^64*A*(H-1)^O.length*(H-3)) ((2^64+1)*B*(H+1)^(O.length+1))) = true at pass
-    cases ec : collect pool L H O with
-    | none => simp [ec] at pass
-    | some cs =>
-      rw [ec] at pass
-      have pos : ∀ c ∈ O, 0<c := fun c h => (s.reserves c h).pos
-      have free : ∀ q ∈ R, q ∉ fixed := fun q h hq => s.absent q hq h
-      have cover : ∀ q ∈ R, q < H → (∀ r ∈ R, ¬r ∣ q+1) → p ≤ q ∧ ∃ z ∈ cs, z.p=q := by
-        intro q hq hh hn
-        obtain ⟨i,w,F,ip,sp,eq⟩ := shape_no_internal s hq hn
-        have he := collect_complete valid pos sp ip eq (s.primes q hq).1 (lb q hq) hh (free q hq) ec
-        exact ⟨least q hq,_,he,rfl⟩
-      obtain ⟨i,w,F,ip,sp,eq⟩ := least_shape s hp least
-      have he := collect_complete valid pos sp ip eq (s.primes p hp).1 (lb p hp) (hi.trans_le uH) (free p hp) ec
-      let e : Entry := ⟨p,w,F.reverse,jump p⟩
-      have reach := sorted_reach s high e (s.primes p hp).1.two_le cs (collect_agree valid ec) cover
-      have recur := sweep_find (e:=e) hi ((List.perm_insertionSort descending cs).mem_iff.mpr he) reach pass
-      exact ordered_sound pool valid cut closed k _ _ _ recur _ (next_dyadic s hp least sp eq)
-
-
-private inductive RowTree where
+inductive RowTree where
   | x
   | n (row : RowData) (left right : RowTree)
 
-private def RowTree.valid : RowTree → Bool
+def RowTree.valid : RowTree → Bool
   | .x => true
   | .n r l h => r.valid && l.valid && h.valid
 
-private def RowTree.seek (w : ℕ) : RowTree → RowData
+def RowTree.seek (w : ℕ) : RowTree → RowData
   | .x => default
   | .n r l h => if w = r.w then r else if w < r.w then l.seek w else h.seek w
 
-private theorem RowTree.seek_valid (w : ℕ) : ∀ t : RowTree, t.valid = true → (t.seek w).valid = true
+theorem RowTree.seek_valid (w : ℕ) : ∀ t : RowTree, t.valid = true → (t.seek w).valid = true
   | .x,_ => rfl
   | .n r l h,yes => by
     simp only [RowTree.valid,Bool.and_eq_true] at yes
@@ -1149,1182 +1791,2170 @@ private theorem RowTree.seek_valid (w : ℕ) : ∀ t : RowTree, t.valid = true �
       · exact l.seek_valid w yes.1.2
       · exact h.seek_valid w yes.2
 
-private structure GoodTree where
+structure GoodTree where
   tree : RowTree
   valid : tree.valid = true
 
-private def GoodTree.join (r : RowData) (l h : GoodTree) (hr : r.valid = true) : GoodTree :=
-  ⟨.n r l.tree h.tree, by simp only [RowTree.valid,hr,l.valid,h.valid,Bool.and_true]⟩
-
-
-/-- Rows are stored flat as `w, k, cert, n, hit₁, …, hitₙ`. -/
-private def decode : ℕ → List ℕ → List RowData
-  | 0, _ => []
-  | f+1, w :: k :: c :: n :: rest => ⟨w,k,rest.take n,c⟩ :: decode f (rest.drop n)
-  | _+1, _ => []
-
-/-- A balanced search tree over a sorted list of rows. -/
-private def build : ℕ → List RowData → RowTree
-  | 0, _ => .x
-  | f+1, rs => match rs.drop (rs.length/2) with
-    | [] => .x
-    | r :: hs => .n r (build f (rs.take (rs.length/2))) (build f hs)
-
-private def rows (xs : List ℕ) : RowTree := build 24 (decode xs.length xs)
-
-
-
-private def keepHit (w L H z : ℕ) : Bool :=
-  Nat.ble L (hitPrime w z) && Nat.blt (hitPrime w z) H &&
-    (Nat.blt 547 (hitPrime w z) || !(Nat.beq (hitPrime w z) 137 || Nat.beq (hitPrime w z) 547))
-
-private noncomputable def hitsF (rw w L H : ℕ) (kept : List ℕ) (hs : List ℕ) : List Entry :=
-  List.rec (motive := fun _ => List Entry) [] (fun z _ ih =>
-       cond (keepHit rw L H z) (⟨hitPrime rw z, w, kept, hitJump z⟩ :: ih) ih) hs
-
-private noncomputable def entF (r : RowData) (w L H : ℕ) (kept : List ℕ) : Option (List Entry) :=
-  cond (Nat.beq r.w w && Nat.blt H (2^(r.k+1)*w)) (some (hitsF r.w w L H kept r.hits)) none
-
-private noncomputable def appF (xs ys : List Entry) : List Entry :=
-  List.rec (motive := fun _ => List Entry) ys (fun x _ ih => x :: ih) xs
-
-private noncomputable def gatherF (f : ℕ → List ℕ → Option (List Entry)) (H : ℕ) (O : List ℕ) : ℕ → List ℕ → Option (List Entry) :=
-  List.rec (motive := fun _ => ℕ → List ℕ → Option (List Entry)) (fun d kept => f d kept)
-    (fun c _ ih d kept => Option.rec none (fun left =>
-        cond (Nat.blt H (2*(c*d))) (some left)
-          (Option.rec none (fun right => some (appF left right)) (ih (c*d) kept))) (ih d (c::kept))) O
-
-private noncomputable def collectF (pool : ℕ → RowData) (L H : ℕ) (O : List ℕ) : Option (List Entry) :=
-  gatherF (fun w kept => entF (pool w) w L H kept) H O 1 []
-
-private noncomputable def insF (e : Entry) (xs : List Entry) : List Entry :=
-  List.rec (motive := fun _ => List Entry) [e] (fun b bs ih => cond (Nat.ble b.p e.p) (e :: b :: bs) (b :: ih)) xs
-
-private noncomputable def sortF (xs : List Entry) : List Entry :=
-  List.rec (motive := fun _ => List Entry) [] (fun a _ ih => insF a ih) xs
-
-private noncomputable def sweepF (test : Entry → Bool) (U : ℕ) (xs : List Entry) : ℕ → ℕ → Bool :=
-  List.rec (motive := fun _ => ℕ → ℕ → Bool) (fun _ _ => true)
-    (fun e _ ih X Y =>
-      (fun X' Y' => (Nat.ble U e.p || Nat.blt Y' X' || test e) && ih X' Y')
-        (X*(e.j*e.p-1)) (Y*(e.j*(e.p+1)))) xs
-
-private noncomputable def prodF (O : List ℕ) : ℕ := List.rec (motive := fun _ => ℕ) 1 (fun a _ ih => a*ih) O
-private noncomputable def lenF (O : List ℕ) : ℕ := List.rec (motive := fun _ => ℕ) 0 (fun _ _ ih => ih+1) O
-
-private noncomputable def orderedF (pool : ℕ → RowData) (cut : ℕ → ℕ → List ℕ → Bool) (k : ℕ) : ℕ → ℕ → List ℕ → Bool :=
-  Nat.rec (motive := fun _ => ℕ → ℕ → List ℕ → Bool) (fun _ _ _ => false)
-    (fun _ ih N t O => cut N t O ||
-      (fun A B e => (fun U L => (fun H =>
-        Nat.blt (B*(2^64+1)) (A*2^64) && (Nat.ble U L ||
-          Option.rec false (fun cs => sweepF (fun e => ih (e.p+1) (t+((e.p+1)/e.w).log2) (e.p::e.kept))
-             U (sortF cs) (2^64*A*(H-1)^e*(H-3)) ((2^64+1)*B*(H+1)^(e+1)))
-           (collectF pool L H O))) (8*U))
-        (cutoff A B e) (max N (B/(A-B)+1)))
-      (3*prodF O) (2^t) (lenF O)) k
-
-
-private theorem blt_dec (a b : ℕ) : Nat.blt a b = decide (a < b) := by
-  rw [Bool.eq_iff_iff]; simp [Nat.blt_eq]
-private theorem ble_dec (a b : ℕ) : Nat.ble a b = decide (a ≤ b) := by
-  rw [Bool.eq_iff_iff]; simp [Nat.ble_eq]
-private theorem beq_dec (a b : ℕ) : Nat.beq a b = decide (a = b) := by
-  rw [Bool.eq_iff_iff]; simp [Nat.beq_eq]
-
-private theorem hitsF_eq (rw w L H : ℕ) (kept hs : List ℕ) :
-    hitsF rw w L H kept hs = (hs.filter (fun z => let p := hitPrime rw z;
-      decide (L ≤ p ∧ p < H) && (decide (547 < p) || decide (p ∉ fixed)))).map
-      (fun z => (⟨hitPrime rw z,w,kept,hitJump z⟩ : Entry)) := by
-  induction hs with
-  | nil => rfl
-  | cons z zs ih =>
-    have key : keepHit rw L H z = (decide (L ≤ hitPrime rw z ∧ hitPrime rw z < H) &&
-        (decide (547 < hitPrime rw z) || decide (hitPrime rw z ∉ fixed))) := by
-      simp only [keepHit, fixed, Finset.mem_insert, Finset.mem_singleton, blt_dec, ble_dec, beq_dec]
-      simp only [Bool.decide_and, Bool.decide_or, Bool.not_or, decide_not]
-    simp only [hitsF] at ih ⊢
-    rw [List.filter_cons]
-    rw [key]
-    split
-    · rename_i hk; simp only [hk, cond_true, List.map_cons, ih]
-    · rename_i hk; simp only [Bool.not_eq_true] at hk; simp only [hk, cond_false, ih]
-
-private theorem entF_eq (r : RowData) (w L H : ℕ) (kept : List ℕ) : entF r w L H kept = entries r w L H kept := by
-  unfold entF entries
-  rw [hitsF_eq]
-  simp only [blt_dec, beq_dec, Bool.cond_eq_ite, beq_iff_eq, Bool.and_eq_true, decide_eq_true_eq]
-
-private theorem appF_eq (xs ys : List Entry) : appF xs ys = xs ++ ys := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => simp only [appF] at ih ⊢; simp [ih]
-
-private theorem gatherF_eq (f : ℕ → List ℕ → Option (List Entry)) (H : ℕ) :
-    ∀ (O : List ℕ) (d : ℕ) (kept : List ℕ), gatherF f H O d kept = gather f H O d kept
-  | [], d, kept => rfl
-  | c::cs, d, kept => by
-    have ih := gatherF_eq f H cs
-    simp only [gatherF] at ih ⊢
-    rw [gather, ih, ih]
-    cases gather f H cs d (c::kept) with
-    | none => rfl
-    | some left =>
-      simp only [blt_dec, Bool.cond_decide]
-      by_cases hc : H < 2*(c*d)
-      · simp [hc]
-      · simp only [hc, if_false]
-        cases gather f H cs (c*d) kept with
-        | none => rfl
-        | some right => simp [appF_eq]
-
-private theorem collectF_eq (pool : ℕ → RowData) (L H : ℕ) (O : List ℕ) :
-    collectF pool L H O = collect pool L H O := by
-  unfold collectF collect
-  rw [gatherF_eq]
-  simp only [entF_eq]
-
-private theorem insF_eq (e : Entry) (xs : List Entry) : insF e xs = xs.orderedInsert descending e := by
-  induction xs with
-  | nil => rfl
-  | cons b bs ih =>
-    simp only [insF] at ih ⊢
-    rw [List.orderedInsert_cons, ← ih]
-    simp only [ble_dec, Bool.cond_decide, descending]
-
-private theorem sortF_eq (xs : List Entry) : sortF xs = xs.insertionSort descending := by
-  induction xs with
-  | nil => rfl
-  | cons a as ih =>
-    simp only [sortF] at ih ⊢
-    rw [List.insertionSort_cons, ← ih, insF_eq]
-
-private theorem sweepF_eq (test : Entry → Bool) (U : ℕ) :
-    ∀ (xs : List Entry) (X Y : ℕ), sweepF test U xs X Y = sweep test U xs X Y
-  | [], X, Y => rfl
-  | e::es, X, Y => by
-    have ih := sweepF_eq test U es
-    simp only [sweepF] at ih ⊢
-    rw [sweep, ih]
-    simp only [ble_dec, blt_dec]
-
-private theorem prodF_eq (O : List ℕ) : prodF O = O.prod := by
-  induction O with
-  | nil => rfl
-  | cons a as ih => simp only [prodF] at ih ⊢; simp [ih]
-
-private theorem lenF_eq (O : List ℕ) : lenF O = O.length := by
-  induction O with
-  | nil => rfl
-  | cons a as ih => simp only [lenF] at ih ⊢; simp [ih]
-
-private theorem orderedF_eq (pool : ℕ → RowData) (cut : ℕ → ℕ → List ℕ → Bool) :
-    ∀ (k N t : ℕ) (O : List ℕ), orderedF pool cut k N t O = ordered pool cut k N t O
-  | 0, N, t, O => rfl
-  | k+1, N, t, O => by
-    have ih := orderedF_eq pool cut k
-    simp only [orderedF] at ih ⊢
-    rw [ordered]
-    simp only [ih]
-    simp only [prodF_eq, lenF_eq, collectF_eq, ble_dec, blt_dec]
-    by_cases hc : cut N t O = true
-    · simp [hc]
-    · simp only [hc, Bool.false_or]
-      congr 1
-      congr 1
-      cases collect pool _ _ O with
-      | none => rfl
-      | some cs => simp only [sortF_eq, sweepF_eq]
-
-
-/-- Row tables: a search tree whose leaves hold a few rows stored flat as `w, k, cert, n, hit₁, …, hitₙ`. -/
-private inductive FTree where
-  | leaf (f : ℕ) (xs : List ℕ)
-  | node (r : RowData) (l h : FTree)
-
-private noncomputable def dropF (n : ℕ) (xs : List ℕ) : List ℕ :=
-  Nat.rec (motive := fun _ => List ℕ → List ℕ) (fun xs => xs) (fun _ ih xs => ih xs.tail) n xs
-
-private noncomputable def scanF (w f : ℕ) : List ℕ → RowData :=
-  Nat.rec (motive := fun _ => List ℕ → RowData) (fun _ => default)
-    (fun _ ih xs => match xs with
-      | a :: k :: c :: n :: rest => cond (Nat.beq w a) ⟨a,k,rest.take n,c⟩ (ih (dropF n rest))
-      | _ => default) f
-
-private noncomputable def validFlat (f : ℕ) : List ℕ → Bool :=
-  Nat.rec (motive := fun _ => List ℕ → Bool) (fun _ => true)
-    (fun _ ih xs => match xs with
-      | a :: k :: c :: n :: rest => RowData.valid ⟨a,k,rest.take n,c⟩ && ih (dropF n rest)
-      | _ => true) f
-
-private theorem default_valid : (default : RowData).valid = true := rfl
-
-private theorem scanF_valid (w : ℕ) : ∀ (f : ℕ) (xs : List ℕ), validFlat f xs = true → (scanF w f xs).valid = true
-  | 0, _, _ => default_valid
-  | f+1, xs, h => by
-    rcases xs with _ | ⟨a, _ | ⟨k, _ | ⟨c, _ | ⟨n, rest⟩⟩⟩⟩
-    · exact default_valid
-    · exact default_valid
-    · exact default_valid
-    · exact default_valid
-    · change (RowData.valid ⟨a,k,rest.take n,c⟩ && validFlat f (dropF n rest)) = true at h
-      change (cond (Nat.beq w a) ⟨a,k,rest.take n,c⟩ (scanF w f (dropF n rest))).valid = true
-      rw [Bool.and_eq_true] at h
-      cases Nat.beq w a
-      · exact scanF_valid w f _ h.2
-      · exact h.1
-
-private noncomputable def seekT (t : FTree) : ℕ → RowData :=
-  FTree.rec (motive := fun _ => ℕ → RowData) (fun f xs w => scanF w f xs)
-    (fun r _ _ il ih w => cond (Nat.beq w r.w) r (cond (Nat.blt w r.w) (il w) (ih w))) t
-
-private noncomputable def validT (t : FTree) : Bool :=
-  FTree.rec (motive := fun _ => Bool) (fun f xs => validFlat f xs) (fun r _ _ il ih => r.valid && il && ih) t
-
-private theorem seekT_valid (w : ℕ) (t : FTree) (ok : validT t = true) : (seekT t w).valid = true := by
-  induction t with
-  | leaf f xs => exact scanF_valid w f xs ok
-  | node r l h il ih =>
-    change (r.valid && validT l && validT h) = true at ok
-    change (cond (Nat.beq w r.w) r (cond (Nat.blt w r.w) (seekT l w) (seekT h w))).valid = true
-    simp only [Bool.and_eq_true] at ok
-    cases Nat.beq w r.w
-    · cases Nat.blt w r.w
-      · exact ih ok.2
-      · exact il ok.1.2
-    · exact ok.1.1
-
-private structure GoodF where
-  t : FTree
-  ok : validT t = true
-
-private def GoodF.join (r : RowData) (l h : GoodF) (hr : r.valid = true) : GoodF :=
-  ⟨.node r l.t h.t, by
-    change (r.valid && validT l.t && validT h.t) = true
-    simp only [hr, l.ok, h.ok, Bool.and_self]⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab6 : GoodF := ⟨(.node ⟨6143,42,[4,30,44,54,151,167],416564384712672647⟩ (.node ⟨1833,6,[5,13],3294597⟩ (.node ⟨563,36,[4,12,53,63,68,78],71857380315691864860526973698435⟩ (.node ⟨183,20,[12,43],237346260425360671885445⟩ (.leaf 18 [1,63,128517769810823680748703591762851704876703452086659,10,0,4,8,16,24,48,67,72,120,243,3,42,388647018281993969148462699784318719444613,10,1,4,9,12,20,25,41,71,135,149,11,50,228341795080994401156383107,3,4,103,199,13,39,13249712013955,3,8,26,91,31,51,37407080493813437286106755,10,2,16,24,40,48,91,131,139,147,186,33,34,66462428872742162591701381761157,6,5,9,21,29,38,87,37,37,3953951999345029,1,0,39,18,599876415773139066387808903,1,9,47,44,7070333442335522003862915,2,12,54,61,49,610940193405496229858277118595,8,8,16,34,48,64,75,99,155,73,46,173147341189,3,24,43,74,93,26,508356144442557317,8,9,12,25,37,59,68,74,93,103,41,102953696674456126443026066260357,4,8,26,41,74,111,8,6797,4,4,9,20,25,127,45,74871247782539,1,99,131,41,6673123550085368259551478403,4,4,52,135,151,141,11,116357,5,0,5,24,37,43,143,34,45900303639053893507,9,4,12,20,30,46,68,103,126,132]) (.leaf 17 [191,39,5926234417409053213571,0,219,33,249616075177151486434461843,1,27,263,41,14730115,3,4,20,103,281,10,811680131,1,4,309,29,997789385605,6,1,12,17,25,28,111,311,27,379326611851,1,102,341,42,14557739535062131289926749827,4,36,52,71,151,381,31,37258392548739243930960523,8,1,4,25,33,41,65,83,107,383,43,10482434140330109362560170305963545291275683203,5,4,28,44,60,148,403,9,1352713605,0,407,33,219457066033758595,1,4,429,13,241875731375,4,0,13,32,49,443,11,241363370883,2,20,37,481,30,1704815124201859,5,9,16,35,50,59,487,42,114516252952721572684185991,2,16,115,517,36,28031912714595058307,4,0,51,66,131,523,38,13298567987589,4,25,59,88,107])) (.node ⟨1133,37,[14,28,55,78,119,124,135,143],18388539945307011⟩ (.leaf 18 [571,35,140273635672307863516738535815,3,8,32,83,611,30,1352713091,4,22,39,70,87,617,35,253859703071753603,4,4,12,28,53,671,27,6341251,3,4,20,69,743,8,3,3,4,12,30,751,39,9806376177216956644972413331,5,8,48,83,123,154,761,10,585461678481,0,793,17,1348551045,3,8,24,59,803,34,12577582727872922468739,2,47,60,823,40,109813366563021203985351045,1,42,857,20,811649923,4,12,36,47,55,887,6,2947,2,4,22,949,29,914463982670161918440997409309063,3,8,16,80,991,33,494029853751705202905617318279,2,8,42,1023,8,77710981,2,5,29,1033,38,411301016108089733,1,9,1051,32,96374670219,1,49,1123,21,866174597,2,27,75]) (.leaf 17 [1147,4,3,1,0,1209,3,2437,1,1,1221,5,3555987,2,0,8,1397,38,421605055371789419429,3,46,71,119,1443,4,118405,1,13,1457,24,14673283,3,4,12,38,1461,19,13976380938832135831,3,4,17,20,1487,32,10899560691801335289044517242947287323367397694921296259,4,44,63,92,127,1523,41,809156995,3,4,55,95,1531,37,7735370911595450389123,6,0,17,24,42,83,96,1551,8,1944144263,1,4,1627,36,464057319813,3,0,33,115,1651,23,268692133382573119363,2,0,75,1663,40,3347725472352622920373,3,40,58,139,1703,32,7715655172483,4,20,36,60,111,1713,13,8774490689397645,2,15,29,1739,29,1516958791025283,3,12,31,61]))) (.node ⟨3967,34,[0,18,32,66],5⟩ (.node ⟨2927,17,[12],52099⟩ (.leaf 18 [1951,33,2250000076412760179119,9,10,24,40,64,83,88,107,115,131,2013,5,10600659,1,8,2101,29,6180356483,6,0,16,24,42,51,64,2111,44,2828117053391235,2,4,118,2251,18,241329947015,1,16,2253,28,34702041662219116933,5,5,25,47,69,78,2257,9,82309,2,1,18,2263,24,22577307276675,0,2287,22,172614566289,0,2379,4,35733699,1,9,2409,13,5718917,5,1,13,31,43,48,2441,4,10536579,0,2467,29,511405092361672109614939816579,2,0,32,2469,17,0,5,2,9,12,25,45,2483,14,841054083,3,4,12,38,2683,16,6373765,1,26,2847,11,61097403,4,1,28,35,39,2867,18,475523,4,4,20,54,70]) (.leaf 17 [2971,8,49549,3,8,16,26,2973,29,15050524833528169861,3,21,29,91,3061,27,928231194679171,1,0,3091,6,808698247,1,17,3099,28,301606757625015092869,5,1,28,43,62,99,3193,24,361390404284760965,2,26,43,3253,36,13976365331990534789,1,123,3301,30,367743120565577985524121991,1,8,3399,16,2889487308931719,3,9,40,59,3419,4,3,0,3421,22,81027,5,0,10,16,34,83,3431,30,3169167889090815836547,1,4,3441,1,7,0,3653,3,2435,0,3811,29,63089000875,3,0,19,107,3847,11,1348542595,0,3937,29,155375945091,2,0,51])) (.node ⟨4937,8,[22],116099⟩ (.leaf 17 [4061,4,4739,0,4091,7,389,2,6,22,4191,21,27350157,5,5,27,37,41,70,4201,27,14895263,2,51,75,4213,27,845202051,3,8,58,75,4371,5,82121,3,1,5,17,4433,2,7,0,4453,23,6340997,1,25,4513,20,17008886310787,0,4567,31,430757167547,2,0,51,4699,25,3790878534844803,3,0,8,56,4817,26,2140579222835843,2,4,63,4841,22,49795,2,22,54,4847,27,43280123345283,6,4,12,30,38,44,71,4873,7,82309,1,26,4881,3,939,1,9,4933,4,2437,0]) (.leaf 17 [4943,28,86100099,2,12,63,4953,2,1413,0,4979,27,1403044483,1,47,4989,5,3850891,1,12,5217,2,7,1,0,5291,7,3,1,5,5357,22,542514398083,3,12,21,63,5693,8,3391879,0,5759,2,643,0,5827,35,46343962216396603819,1,99,5843,18,49539,5,4,12,23,39,46,5853,5,11097221,0,5921,3,1411,0,5969,31,8576472754044772071162243,1,111,6007,40,1352975017,2,51,115,6091,34,6341005,5,16,43,72,91,112,6121,30,402979908816532631,4,0,25,43,72])))) (.node ⟨12241,40,[2,11,16,25,48,67,75,147],44362153318571622787⟩ (.node ⟨8711,1,[],0⟩ (.node ⟨7519,28,[19,24],14730123⟩ (.leaf 18 [6157,20,82567,1,19,6193,26,213381,2,24,42,6197,19,7456391,0,6203,6,127980931,0,6283,10,82565,1,10,6331,27,7989450817931,4,8,19,24,35,6343,26,13299133498245,0,6721,20,7750543335555,1,0,6771,1,11,0,6787,29,3235784075296993,1,66,6789,20,5763461,4,3,9,47,49,6799,6,237,1,0,6841,8,50051,3,0,8,24,6861,4,13,1,1,6863,3,225,0,7067,22,53433387907,2,55,79,7319,4,387,0,7331,3,391,0]) (.leaf 17 [7591,24,171410768273,2,8,17,7621,26,49577,3,0,16,35,7747,33,1559143276129923,2,1,51,7873,20,811647365,2,8,40,7927,25,95349085651155,2,83,99,7933,36,1348518277,2,9,27,7991,33,3050849319681070908035,1,5,8049,3,2437,1,2,8153,1,3,0,8173,4,810926469,0,8191,44,509247641677251459,5,2,16,24,144,163,8261,29,22094660354413,1,38,8263,29,2569721470294999427,3,8,27,91,8371,7,359,2,1,26,8443,39,90746632705537360313663877,0,8447,40,2265492568071800052836977275357581,4,12,47,87,143,8601,3,3457255,1,5])) (.node ⟨9871,34,[24,43,99],820036499⟩ (.leaf 17 [8723,13,241543728003,0,8741,4,643,1,6,8977,25,1345634957,0,9007,26,0,3,1,48,99,9011,27,49799,2,20,71,9053,30,7291267,1,12,9133,38,1048727557326815621,2,9,26,9151,36,4497659181951581666119106963,1,0,9271,31,2001185448922693146263939,4,0,8,58,123,9343,45,1004633680326162640852101,1,59,9397,26,54217752963,2,2,35,9563,17,6341021,0,9579,5,1669,2,1,11,9731,26,10535299,2,7,52,9757,2,13,0,9759,2,669,0,9763,20,23150803,0]) (.leaf 17 [9887,27,6471879,4,38,63,69,79,9893,1,3,0,9931,11,52149,3,0,27,35,10293,5,3196549,0,10397,4,899,1,13,10439,20,4569744005,2,15,47,10901,10,123814275,0,11433,1,5,0,11467,28,14729873,0,11507,2,0,1,4,11531,1,0,0,11651,26,2283223908849074845,0,11811,19,163169026957,2,23,33,11873,1,3,0,11887,4,5,1,0,11901,7,3504521589,1,1,11903,5,431,0]))) (.node ⟨16763,23,[12,22,71],49555⟩ (.node ⟨14523,3,[],61317⟩ (.leaf 18 [12353,3,0,1,7,12361,7,59,1,8,12883,2,3,0,13081,32,147911639559160987033268585034115,2,0,64,13183,39,24501156223296672724959707719,0,13359,13,88862179795,3,1,9,25,13429,19,119675347609370859,3,16,43,56,13441,16,395,2,0,40,13493,6,27316099,0,13577,4,3,0,13597,5,49351,1,19,13663,3,0,1,11,13701,17,4200191085335947,0,13711,28,239555833878559796281745,1,51,13723,34,10566533,0,13943,2,43,0,14097,1,0,0,14171,14,3687043,1,20]) (.leaf 17 [14599,1,7,0,14617,14,6341271,1,16,15241,25,1885553035,1,51,15391,23,3,3,0,8,16,15493,28,1339939673219,1,24,15583,30,64781232966106988933,1,26,15607,32,14987436561411399043,1,16,16027,16,606599,0,16043,2,0,1,4,16071,11,86687955,4,0,5,19,25,16213,17,5,1,26,16357,27,853713795,4,2,50,82,99,16363,10,49359,0,16381,42,5692023370078799118013928559031874900273185159,1,41,16637,28,14145908952707,2,39,71,16741,6,2959139715,0,16753,38,107273944426833047427,1,27])) (.node ⟨18541,34,[24,35,48,58,64,90,107,115],103891288459⟩ (.leaf 17 [16831,30,20203286474408361,1,74,16841,23,10538883,1,22,17141,1,0,0,17453,7,3,0,17481,3,237,1,3,17483,3,3,1,4,17701,1,0,1,0,17907,4,87227,0,18001,34,1885390983,2,18,80,18013,31,173182009987,1,11,18019,24,675741,1,0,18021,29,3383447,8,10,17,20,55,59,67,71,107,18047,5,4739,1,12,18127,34,115077,1,83,18161,5,3,1,6,18293,26,6407143,3,23,36,87,18301,28,27943679107643195793,3,8,51,90]) (.leaf 17 [18793,25,155950596483,1,11,18941,1,0,0,18971,9,389,1,4,18993,7,513531069829,0,19029,1,19,0,19127,4,1411,1,6,19129,10,57345605484739,0,19157,4,403,1,14,19199,1,0,0,19267,25,217129873836130955,0,19351,1,0,0,19387,20,7,3,16,35,67,19673,25,1667,1,5,19751,4,49607,0,19861,9,442555787,1,32,19903,20,82309,2,10,27,20163,2,0,1,7]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab7 : GoodF := ⟨(.node ⟨54307,4,[],3⟩ (.node ⟨32703,2,[6],5⟩ (.node ⟨26717,9,[4],3⟩ (.node ⟨23781,11,[21],115143⟩ (.leaf 18 [20831,1,0,0,21127,14,10568093,0,21151,2,0,0,21163,5,84099,0,21461,25,6595971,3,5,55,86,22557,8,492913093,3,4,21,28,22607,2,3971,0,22703,14,6188745193,1,21,22773,10,2437,0,22829,1,0,0,22889,23,643,0,23281,28,832618725,4,9,26,59,91,23311,26,218322912261889431,1,16,23363,8,49393,1,23,23371,19,77645227,2,19,72,23591,3,49605,0,23619,4,237,1,1,23767,5,5,1,3]) (.leaf 17 [23799,27,511592069,3,11,18,50,23801,7,3,1,4,24257,29,72597033239427,2,12,47,24481,30,196098441559,3,35,51,59,24571,37,1116245632139613,3,19,91,139,24573,26,544096495875581291119075,3,11,61,94,24581,21,1462729237938563,3,4,23,71,24761,8,643,1,20,24783,22,51705275810231273093,3,5,13,23,24789,15,21064409276037,2,14,25,24827,3,0,0,24893,20,57703671683,2,4,13,25363,14,14729931,0,25513,18,423084725,0,26161,39,261609670850954125,2,0,33,26169,1,455,0,26407,27,643,3,1,32,83])) (.node ⟨28351,5,[0],1667⟩ (.leaf 18 [26837,20,35891189686050833987322091,2,4,20,26881,27,6998928726457174211732489125,0,27089,25,33761444020613,1,46,27137,26,2075521936160508291,5,12,20,31,70,95,27159,4,94365,1,11,27191,7,445,1,20,27313,10,82563,1,26,27367,8,387,0,27399,20,55794844325,1,73,27407,15,387,0,27443,2,3971,0,27453,2,5,0,27787,21,647,0,27813,24,20170210297635288412807,1,57,27823,31,1348498309,1,91,27959,22,389,1,30,28029,28,162900771717789,3,17,27,99,28031,31,389,4,21,38,53,119]) (.leaf 17 [28943,1,3,0,28999,24,271029637927186478580155,1,16,29263,3,3,1,8,29289,7,607123,2,13,27,29341,6,49543,1,10,29419,2,17,0,30367,42,43089135118780744323,2,0,115,30451,18,217083423366366083,3,2,16,27,30781,14,869251,2,0,8,31231,32,2435,0,31317,6,140421,2,0,16,31537,15,2947,2,2,50,31963,19,6472067,0,32023,23,49649,2,43,91,32141,11,387,2,7,20,32197,1,0,0,32681,5,61,0]))) (.node ⟨41683,21,[74],447093491331⟩ (.node ⟨38179,23,[40,48,75],7258525⟩ (.leaf 18 [32713,19,1890042509,1,74,33401,1,3,0,33671,19,50051,1,4,33703,26,5,3,9,27,43,33791,27,24790830236035,1,21,34343,1,3,0,34831,20,377233,5,0,16,24,35,51,34879,4,49359,0,34921,2,49619,0,35123,14,9972072845,0,35551,23,10453922219081953,3,8,42,83,35767,4,82311,0,36037,38,392467890919186678403,2,0,19,36311,7,3,0,36607,29,126426891653,0,37271,10,0,2,20,39,37591,33,2606221229441411,5,0,26,51,91,112,37741,20,6406535,1,8]) (.leaf 17 [38221,5,2947,1,2,38543,12,115031,1,36,38681,33,618668909098353283,1,4,38887,6,387,1,0,38923,14,49381,0,39103,23,82311,1,43,39243,21,82565,5,4,29,37,55,78,39449,6,115077,0,39549,26,9327539049093322638617468469232275,1,9,39551,18,2828117594915417,0,39727,6,651,0,39793,1,5,0,40279,10,899,1,0,40287,5,2585870789,0,41099,19,3,1,15,41169,3,180553,0,41551,2,0,1,1])) (.node ⟨48991,39,[32,83,155],114537471739009033905991299⟩ (.leaf 17 [41921,21,3241861,1,7,42289,1,211,0,42317,7,0,0,42943,25,2959589765,2,8,42,43307,14,6341239,1,52,43637,24,447190385037,3,21,39,87,44603,22,3,6,20,28,44,63,68,87,45041,17,6340803,1,39,45811,21,18834819,4,0,26,40,83,46577,17,460737411,2,13,52,46749,14,6864160901,4,1,28,34,49,46751,24,3,3,4,55,87,47213,27,1344628057870315917,1,47,48081,2,0,1,7,48641,1,0,0,48767,16,811647201,1,20,48983,13,213383,2,4,47]) (.leaf 17 [49143,20,339535808645,1,9,49397,3,0,0,49643,3,0,1,4,50161,12,387,3,8,16,42,50203,9,7848325,0,50263,11,0,0,50647,17,643,1,0,51181,2,0,0,51553,14,53690757,0,51571,2,3,1,0,51689,7,643,1,12,52277,1,0,0,52321,28,49741,7,16,24,35,67,75,83,91,52813,24,10570115,2,43,58,53251,15,24963,2,2,8,53869,23,1863369111,1,16,54239,2,0,0])))) (.node ⟨77551,17,[],49579⟩ (.node ⟨66077,32,[],455207063512693925331185⟩ (.node ⟨61087,18,[3,35],82563⟩ (.leaf 18 [54373,18,39910789,1,58,54381,14,3557777,2,1,35,54613,20,1352745703,2,25,58,54727,7,2497,1,3,54769,19,903,3,0,16,75,54823,27,23118467,0,54879,2,681,0,55553,3,0,0,55623,12,256383199109,1,25,56647,5,6341205,0,56701,5,820035927,1,16,57889,8,387,2,0,19,57989,17,816005763,0,58669,5,899,1,10,60079,29,6494712914919811,3,0,48,114,60727,20,49539,1,0,60733,24,50053,1,43,60901,31,219717389173123,2,40,75]) (.leaf 17 [61531,8,180461,0,61561,25,65433460099,4,0,8,48,96,61849,26,3496560007,0,62561,10,82307,1,39,62633,5,118403,0,62983,26,9583447775658373,0,63011,23,49795,3,20,55,70,63073,18,30083,0,63463,38,10535811,0,63487,33,1377223303,0,64097,29,238722881645797468547,6,15,29,36,54,79,103,64111,4,3,1,0,64273,2,5,0,64283,5,49543,0,64383,1,5,0,65441,19,6373779,1,55,65659,17,61,3,0,27,66])) (.node ⟨72031,19,[3],7⟩ (.leaf 17 [66103,22,5,3,10,27,75,66421,21,51016933500374153718448327,3,16,42,75,66943,35,52867,0,67001,22,115331,1,6,67231,23,6472107,4,8,25,48,75,67331,21,11711133,1,55,67573,36,10535301,1,24,68667,1,7,0,69113,1,0,0,69641,15,643,1,6,69661,15,115079,0,69773,18,9292351538610579,2,20,31,69843,2,5509,0,69889,15,811758987,0,71501,15,10567921,2,22,55,71581,20,495,3,19,27,41,71957,22,7,2,22,31]) (.leaf 17 [72073,29,49541,2,26,74,72187,20,82363,1,34,72223,4,0,0,72343,27,23544197,2,42,59,72517,28,3,2,18,34,73063,24,6415491,1,42,74167,35,2581276160737939,2,51,83,74679,2,0,0,75181,27,14795189,3,16,27,72,75409,28,9723283005029442981636051048218819,2,27,48,75883,13,891339141,1,10,75959,14,6343555,0,76469,7,5,0,76477,8,643,1,0,76529,1,3,0,76539,12,1889911411,3,1,30,43,77353,29,38126699496067,3,10,42,56]))) (.node ⟨95377,28,[0],55766403⟩ (.node ⟨85843,15,[25],3⟩ (.leaf 18 [77737,14,82563,1,3,77773,5,645,0,78091,17,431,4,10,27,43,58,78161,13,59,1,4,78359,18,3,1,30,78383,3,3,0,78483,7,201,1,4,78691,27,51331,1,32,79087,20,3943613,1,19,79103,12,20019654476163,3,20,28,36,79859,18,6659625763205,1,15,80557,16,143979022322287343,0,80561,9,82307,1,4,82709,19,10535301,1,47,83501,12,1145,0,83831,18,5,1,5,84619,7,180435,1,24,85711,25,258975231141,0]) (.leaf 17 [86603,11,0,2,15,39,87197,17,505104809,1,60,87263,25,3,6,4,12,28,55,62,76,90101,36,2849473241858815,2,23,71,90227,8,3,2,7,31,91101,13,17,2,3,51,91621,25,1696101529831575,2,10,99,91697,21,161117,1,5,91871,3,3,0,93017,25,5593800586060163,4,6,31,54,87,93391,29,11784819264274869,1,91,93487,14,1696736768770421,0,93497,9,50173,2,7,23,93503,17,3,0,93693,9,1403091589,3,7,11,26,94361,1,0,0,95203,8,82309,1,10])) (.node ⟨101981,23,[7,23],0⟩ (.leaf 17 [96069,16,17,2,30,63,97927,25,3,2,34,83,98047,31,1441363096584541,0,98323,25,297365750661,1,91,98381,26,5,1,71,98747,6,0,2,4,13,99077,19,311683,0,99121,10,6319235,1,0,99131,13,899,1,5,99217,27,49597,0,99247,23,403,1,67,99271,6,279943,0,99571,18,2959458529,4,8,42,51,66,100711,7,0,2,8,26,101293,24,26360145094524654213,2,8,91,101443,11,0,1,27,101503,18,918438277,0]) (.leaf 17 [102073,16,3,1,58,102331,2,49383,0,102349,1,0,0,102773,37,53123,4,13,39,55,79,103129,2,495,0,103367,6,6322307,1,20,103883,6,29,0,104493,4,0,0,104521,24,3,2,42,88,105369,1,211,0,106361,18,387,3,6,37,70,106399,22,21461706261891,1,75,106483,17,130155627141,1,9,106501,5,11,0,106653,6,645,1,7,106867,17,1369522573,0,106871,18,1224622471,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab5 : GoodF := GoodF.join ⟨20821,1,[0],0⟩ tab6 tab7 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab9 : GoodF := ⟨(.node ⟨198143,17,[12,62],13318364382851⟩ (.node ⟨149071,3,[],279129⟩ (.node ⟨123127,23,[19,34,66],391⟩ (.node ⟨111763,18,[],6800003⟩ (.leaf 18 [107393,14,2195,1,12,107419,17,2439,3,19,32,40,107489,4,115075,0,107813,19,17,3,4,31,63,108253,1,5,0,108551,23,82563,3,23,36,71,108581,25,113395,2,5,55,108757,23,927392121723,0,108761,21,391,0,108991,16,6340815,1,0,109061,24,3,1,54,109241,6,387,1,6,109453,8,7,0,109471,22,12548995,3,0,27,35,109537,30,201,0,109759,1,0,1,0,109821,8,23937519,1,9,111179,23,82563,0]) (.leaf 17 [113223,1,0,0,113257,11,643,2,17,35,114367,1,0,1,2,115669,6,114889,0,115777,13,2951,0,115949,18,10536325,0,116043,2,5,1,5,120157,24,143380886918906215,2,35,83,120523,2,5,0,121399,26,261196020432781699,5,0,18,40,51,64,121453,24,22046883031173,1,40,121459,23,3689583563424613,2,75,80,121951,24,137432777335,1,43,122137,5,2269,0,122161,12,929233543,0,122173,4,0,0,123121,35,14468989339328131,3,1,27,58])) (.node ⟨134683,12,[27],218798588495624325⟩ (.leaf 18 [125049,6,82821,1,18,125857,21,866211205,1,66,126101,2,0,1,4,126137,21,10330499,5,6,31,47,71,79,126943,31,1005119294154371,3,27,43,59,128081,16,387,2,20,38,128161,1,0,0,128563,12,1671,0,129821,22,7000567245443,1,4,129921,1,0,1,0,130757,1,0,0,130911,4,1260496519,0,130933,1,5,0,131071,36,5437069,4,19,35,75,91,131191,21,115075,3,11,19,42,131317,22,6936835768967,0,133477,4,0,1,3,134651,25,389,2,38,71]) (.leaf 17 [135151,24,340995218434539849,3,27,56,74,136847,1,0,0,137311,1,0,0,137433,10,331,3,9,21,37,139507,3,7,0,139637,2,3,0,142423,18,391,0,143441,28,115331,1,5,143743,21,643,1,8,143867,1,0,0,143891,26,3715,1,70,144061,23,808501639,0,144103,26,6373765,2,26,41,144167,28,83835011,3,15,20,63,144847,35,4798090777379219,2,35,51,145013,33,3,1,14,146407,26,6341015,0]))) (.node ⟨179117,6,[15],177539⟩ (.node ⟨156971,21,[23],18825091⟩ (.leaf 18 [149327,1,0,0,149347,1,0,1,0,149503,40,6341271,1,91,150071,1,0,0,150343,23,7,1,10,150953,19,6340839,1,36,151941,6,478117,1,23,152891,8,6373979,0,152953,12,49541,0,153161,11,0,1,4,153233,1,0,0,154103,31,37407908307433021979267,2,4,79,154723,29,49541,1,11,155437,18,13305009750629,0,155473,16,1667,1,8,155881,10,387,1,35,156869,21,20429701,1,30,156963,15,11238768263,1,13]) (.leaf 17 [157193,9,0,1,28,157693,3,19,0,157951,25,35196994033063364072521959,2,10,16,159223,22,391,1,26,160787,10,14729587,0,164323,9,3,1,27,164469,9,3719,1,30,166951,9,0,1,19,167023,22,657,0,167581,15,1671,3,0,24,43,167651,6,115077,0,167683,13,415,1,27,168979,12,3,2,0,16,169301,2,3,0,171413,17,6342213,1,55,171677,22,3,1,36,178399,12,57703186819,2,8,34])) (.node ⟨190389,20,[1,41],172242878659⟩ (.leaf 17 [180091,14,114895,2,0,8,180191,36,0,3,7,55,119,180237,10,1918977123,2,7,28,182181,11,35865269,1,7,182199,4,5259,0,182201,14,24852099,1,38,183487,25,1391903363,4,0,35,66,83,185039,5,643,1,12,186217,16,112434659651,0,186247,16,816660867,1,51,186449,16,391,0,186521,16,10666637,0,186721,5,395,1,19,187003,14,1348944261,1,27,188821,14,849,0,188849,17,55171,1,31,190271,21,403,1,23]) (.leaf 17 [190391,13,3,0,190433,2,0,1,4,190753,29,936524525726089605,1,91,191983,4,5,0,194437,4,403,0,194911,33,13260973720521,2,27,96,195071,23,115079,2,23,87,195859,4,6496899,1,3,195931,11,54411,1,0,195967,27,13368897388959,0,196583,17,3686711683,2,12,47,196977,1,7,0,197023,12,5,2,27,43,197303,15,53559214979,0,197447,21,415,3,15,22,60,197513,15,925,2,7,55,198011,21,35355779,1,39])))) (.node ⟨256421,22,[],83179⟩ (.node ⟨219647,4,[],3⟩ (.node ⟨210943,35,[],20731696821350019⟩ (.leaf 18 [198209,10,115075,0,198231,17,37,4,21,39,43,59,198241,14,115785,1,24,198309,17,54469374341,3,19,47,66,198433,10,50053,0,198517,1,0,0,200953,24,6407377,1,43,201409,16,50163,2,0,51,202579,17,201,3,1,11,40,202591,22,2930852231,0,202891,23,12062048467,4,0,19,24,67,203951,21,13246117495429,2,22,71,206723,9,3,2,14,20,208681,5,3393159,0,208923,4,901,0,208983,4,5,1,7,209291,10,1413,0,210397,1,0,0]) (.leaf 17 [211201,24,0,3,10,18,59,212953,22,815922821,1,26,213671,9,3,2,6,23,215741,1,0,0,216281,4,7,0,216403,13,13,1,42,216449,4,5,1,15,216883,1,0,0,217029,23,18627725,1,15,217261,1,0,1,0,217433,22,80259,3,23,68,79,217853,2,162691,0,217981,21,469432844741,0,218471,5,0,0,218933,13,217028855493542087,1,7,218941,17,401,1,0,219189,8,1669,2,2,26])) (.node ⟨242911,27,[67],3⟩ (.leaf 17 [220853,4,1667,1,4,222259,22,904314387940929,2,0,8,222501,10,0,5,1,4,11,19,33,226227,21,266209410028947305,3,1,5,29,226399,1,0,1,2,226477,16,643,3,0,34,50,227809,1,0,0,232039,2,49989,0,232059,1,17,0,233089,8,49741,1,11,234013,15,10663299,2,27,43,234247,18,3,3,0,19,64,234691,2,11,0,240607,23,23,1,16,240973,23,389,0,241033,1,5,0,242797,21,10535811,3,3,35,83]) (.leaf 17 [243871,22,423412703,5,1,27,42,51,73,244309,17,6319235,2,0,51,246241,26,117635,2,59,75,246247,14,50379,0,246271,9,19,1,16,247777,5,597,1,19,248127,2,999,0,249727,24,82323,2,35,50,249733,11,6856116388229,0,251779,5,17,1,11,252031,12,2443,3,0,8,35,253921,20,848583270352259,0,253951,31,30344790989582723237067,6,1,16,27,67,99,107,255581,1,3,0,256091,22,140495,0,256153,16,1318307203,0,256261,3,13,1,0]))) (.node ⟨289591,25,[24,99],4042627⟩ (.node ⟨274863,9,[30],378059⟩ (.leaf 18 [256993,5,50905,0,257133,9,2437,0,259809,1,0,0,261437,2,1777,0,261733,16,180867,2,9,40,261789,17,2354137449,4,2,17,31,41,261811,4,5511,0,261857,1,0,0,262111,33,396282440696008304845,3,3,83,122,266827,4,643,0,268003,19,115335,0,268097,26,30533763,2,6,95,268207,16,50077,0,268927,27,6342019,1,3,269291,20,63605,0,269623,21,104969105027,0,270281,26,490389891,4,6,23,70,102,270303,15,1481687727,3,13,43,55]) (.leaf 17 [276349,2,0,0,278077,24,50061,0,278563,25,731955589,1,26,278587,15,22231566599415,0,278993,10,0,1,12,279217,18,657,0,280643,13,323,1,4,284407,13,6341255,1,19,286131,2,0,1,5,286277,29,115180562221310595,4,4,28,55,71,286639,2,0,1,3,287401,16,0,1,0,287633,13,63363,2,4,31,287687,2,13,0,287771,30,9581183365,1,7,288383,20,5565571,2,4,78,288721,1,0,0])) (.node ⟨306053,20,[63],6019⟩ (.leaf 17 [289633,22,389,0,290047,24,3,2,3,35,290449,9,49495,1,16,290477,6,387,1,15,292351,33,6967646306701,2,19,64,295667,2,3,0,298121,16,19,2,4,55,298643,1,0,0,301927,17,10515331,2,2,67,303067,21,643,1,35,303823,7,222085,0,303879,16,943,2,13,57,305657,17,391,2,12,39,305731,3,53,1,11,305943,4,2437,0,306001,1,13,0,306013,1,0,0]) (.leaf 17 [306219,9,0,2,31,33,307549,15,116827,0,308319,16,719537031,0,308341,13,387,1,35,309823,22,84099,0,310757,29,257976123779,5,22,55,63,100,111,311861,2,0,0,312643,24,7712079005925765,1,10,313309,21,3,5,0,17,27,67,75,313563,9,657,2,5,23,313931,5,3,0,315209,16,6316933,1,63,315283,10,389,2,11,26,315341,1,0,0,316391,15,1421,0,317633,25,899,4,4,28,63,76,318989,18,816130691,1,47]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab10 : GoodF := ⟨(.node ⟨490633,14,[42],645⟩ (.node ⟨400801,15,[51,56],279441⟩ (.node ⟨366787,16,[16],49795⟩ (.node ⟨343423,10,[],103560659151⟩ (.leaf 18 [319423,11,60899717,0,319449,3,7,1,9,321527,2,0,1,6,322179,3,5,1,11,322243,11,5,1,10,322257,4,0,3,2,4,15,332149,8,387,1,9,333391,22,20948977762687,1,35,334037,24,5106825859,1,68,334961,9,643,1,6,335059,3,0,1,8,335161,8,0,2,1,24,335323,10,82307,1,26,337921,9,3293571,3,0,19,35,337957,21,49799,2,32,66,338587,2,0,0,338591,2,757,0,342847,19,3,0]) (.leaf 17 [343541,23,715080327,1,22,343543,24,811681413,0,349051,22,3001074675,2,27,42,349183,26,606597,0,353393,15,235,3,7,15,22,356777,11,49789,1,12,360181,11,395,3,1,8,16,360839,7,82563,1,14,360907,23,3,1,19,361231,10,49577,0,363467,3,387,0,364359,11,2187,1,12,364377,3,82899,0,364403,9,115075,1,22,364589,1,3,0,365737,28,53157072891950231943,0,366427,9,35733899,1,19])) (.node ⟨384977,28,[28,47,60,95],6710147⟩ (.leaf 17 [366973,16,5,1,27,367447,2,17,0,370031,5,5,0,372067,19,213381,1,66,372569,14,61,0,372641,21,857791684199907,1,39,372851,24,4194227587,2,6,55,373381,3,115679,0,373951,9,0,0,373987,8,3,1,16,374723,9,704899,1,20,374771,14,32647063,0,374783,16,65210990979,2,15,21,377317,1,11,0,377571,17,6271621,4,26,33,41,59,380777,16,1427,2,5,22,380829,3,13,0]) (.leaf 17 [388111,23,5390203,5,3,8,32,42,56,388747,12,49607,0,391061,3,0,1,7,391711,24,875461947433105762463157,3,0,42,67,391861,10,3,2,0,16,392773,22,1411,1,59,393143,27,14729607,0,393213,17,240990513291,1,39,393437,1,0,0,393573,17,61829,3,11,26,63,394987,4,17,0,396407,16,17134549718557540739,1,23,396523,9,899,1,27,396527,8,455132023,1,31,396623,12,3986735321,0,396821,20,82563,2,4,23,398287,15,4488929904509571,0]))) (.node ⟨436997,2,[6],0⟩ (.node ⟨425413,2,[],0⟩ (.leaf 18 [401287,13,387,1,0,402817,13,29315,1,3,405157,14,122924614275,0,405511,17,1705,2,27,64,405781,29,383,5,1,42,88,96,107,406003,21,687686021,1,11,407923,21,3817470831641219,1,27,408601,23,5807227305,0,408673,16,0,1,24,408703,16,3,1,41,409981,7,17,0,413131,3,0,1,11,413501,2,0,0,415519,14,49495,4,2,8,24,35,417301,1,23,0,417359,10,51738889859,0,417833,7,11,1,23,425371,7,7,2,10,27]) (.leaf 17 [425443,7,0,0,425491,19,49567,4,27,32,59,67,426539,2,643,0,426611,4,0,0,428821,22,0,0,429727,16,104096385927,0,430097,23,260083,4,15,31,39,71,430133,16,2439,1,31,431251,12,0,3,0,24,35,431673,9,82821,1,5,432703,10,387,0,434191,14,3,5,3,8,27,32,51,434323,19,899,1,40,435039,17,10511501,0,435061,3,0,1,8,435737,14,0,2,6,14,436817,10,3,2,15,23])) (.node ⟨452453,14,[31],927⟩ (.leaf 17 [437881,12,3,3,3,24,35,438139,7,407,0,438377,17,395,0,438511,32,49555,1,99,438527,5,1381,1,12,439121,30,4377978318807417475,2,4,71,439283,11,2947,2,22,37,441659,2,0,0,444517,26,11435088364897,0,444643,23,1851507109,0,445001,7,3,2,4,22,445183,16,870024281467779,0,448439,22,5,2,44,63,448509,22,3973,2,31,35,449461,5,17,1,3,452089,11,23,0,452381,9,0,1,6]) (.leaf 17 [452917,8,6019,1,1,452953,10,49541,0,457357,2,0,1,2,462163,18,895942019,1,58,463039,16,26715,2,0,24,463051,4,391,0,463937,7,0,2,4,23,464839,9,3,1,32,464881,1,7,0,467743,11,82309,3,9,26,43,468481,3,0,1,10,485593,29,3951005,1,59,487741,22,28829059,1,32,487771,18,50051,2,8,43,488569,4,0,0,488617,11,82115,2,1,19,488683,6,5,1,11])))) (.node ⟨603853,18,[],3390867⟩ (.node ⟨549671,8,[],387⟩ (.node ⟨512453,4,[],899⟩ (.leaf 18 [492487,33,1675,1,49,492511,19,162908916119,1,51,495451,10,27312541,1,8,496151,2,0,0,499393,2,5,0,499423,27,5,1,24,499651,21,3587715,2,51,67,499711,24,16119939907788784615861,1,24,501059,4,5,0,501069,2,0,0,503071,10,37,1,35,503809,26,15735421648771,1,16,504061,13,19,1,43,504547,15,3,0,507811,35,22345069069649259,3,18,75,115,507901,30,3149005864243874179,1,72,511837,15,0,0,512347,3,0,1,0]) (.leaf 17 [514261,4,397,1,8,514271,6,0,0,519283,30,82309,1,10,519343,23,389,0,523577,10,0,0,524221,35,92159318674412454313,2,75,107,524287,39,1494813181587589,3,2,16,114,528823,23,27107,0,533527,15,49549,0,536437,6,5,0,536447,14,0,2,15,47,537847,22,643,1,2,537853,28,699810181,0,538901,12,0,2,5,39,540573,10,59,3,11,27,31,546901,6,3,1,19,547597,5,3,0])) (.node ⟨575531,20,[],53137⟩ (.leaf 17 [551771,4,1995,0,557113,9,395,0,557117,4,0,1,12,558211,3,19,0,558259,15,378699,4,24,32,50,59,558403,22,3,1,43,561937,19,179007536578949,2,3,51,569923,12,5,0,569983,15,3,0,573151,3,11,0,573217,10,715211355,0,573241,22,41,2,8,19,573763,16,3,1,26,574729,12,391,1,0,574771,19,114346820749285,1,48,574801,10,1675,1,3,575327,23,899,2,28,79]) (.leaf 17 [576031,24,0,4,27,51,67,72,576571,18,2289582477,1,48,576671,26,1777355599,1,102,576703,15,311685,0,577459,10,0,0,578671,11,7,2,3,26,579109,20,104053360259,3,3,8,35,580009,10,0,0,580093,29,643,1,75,580943,20,615193303683,2,55,78,585727,20,5,1,51,591203,2,0,0,595543,4,6019,0,597943,26,3,0,600181,2,0,1,1,603053,18,0,0,603199,19,43907,1,34]))) (.node ⟨638859,4,[11],7⟩ (.node ⟨621323,11,[15],387⟩ (.leaf 18 [606097,20,387,1,50,607063,9,0,2,11,26,607737,4,903,1,5,607763,4,7,1,12,607773,2,0,0,611759,15,817119619,1,14,611853,3,475353,0,612643,13,8057477,0,615569,2,0,0,616339,28,49539,3,11,51,59,616411,21,1721859198470133,0,616631,18,14445203,0,616703,4,0,0,618073,17,810611077,0,618721,24,95869,5,0,19,48,64,91,618823,23,49347,0,619601,7,3,1,6,620383,19,2181,0]) (.leaf 17 [622747,15,637,0,623711,1,3,0,624727,16,0,1,51,625663,22,643,2,43,59,626617,14,1773,1,51,626999,1,0,0,627373,16,0,0,627761,18,0,2,4,55,630463,11,899,0,630491,3,50647,0,632729,28,3779717,1,45,632829,14,669,2,1,49,636779,4,43,0,636883,14,5,0,636929,19,2947,1,30,637879,14,50055,2,8,43,638291,2,19,0])) (.node ⟨698093,33,[],7387693267⟩ (.leaf 17 [644417,12,0,1,6,657511,11,115569,0,657583,13,199453917587,0,657803,4,387,0,660869,15,5,0,666709,16,1424315054646663,1,3,667997,13,899,1,6,668023,24,447084578437,1,27,668063,19,16038787,1,23,669911,24,437547811459,1,7,670321,7,899,0,670699,12,0,2,17,27,675841,11,887,2,26,43,677137,12,769017333,0,677171,1,3,0,680339,3,0,0,692813,19,391,4,12,22,63,71]) (.leaf 17 [698357,21,0,3,15,47,63,712699,8,0,1,27,720361,26,560676359473514115,3,64,72,99,720583,6,3,1,9,720763,38,0,1,75,720947,8,0,1,12,721751,9,7,0,721821,4,29,0,727901,8,311939,0,728723,8,3,0,728733,8,498484613,2,7,14,732401,18,0,3,6,55,70,732967,19,107469,0,733529,22,2121875843,1,79,734777,3,0,1,7,734857,3,0,0,740029,17,50907,1,16]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab8 : GoodF := GoodF.join ⟨319197,9,[],404637063⟩ tab9 tab10 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab4 : GoodF := GoodF.join ⟨107347,17,[],657⟩ tab5 tab8 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab13 : GoodF := ⟨(.node ⟨1025551,14,[24],51331⟩ (.node ⟨853221,4,[],216971⟩ (.node ⟨792803,18,[],406637025⟩ (.node ⟨783421,24,[10,75],429605789⟩ (.leaf 18 [745231,11,14733955,2,16,35,745597,13,0,1,19,745951,20,62522441929,2,35,43,746701,2,0,0,747233,19,811779459,0,747871,7,53,0,749543,13,0,1,23,755903,7,899,0,761087,21,0,4,6,21,39,79,761567,21,437,1,20,762889,23,0,4,19,27,50,91,768779,11,643,1,28,769907,25,114063434242376067,6,7,31,47,52,60,79,770047,31,56523085,2,67,83,776221,18,425,2,27,35,777367,9,2179,2,2,34,780161,23,145235,2,5,20,780287,23,1897,2,31,71]) (.leaf 17 [783487,25,387,0,783721,14,211418552587961573,0,786271,43,424749694878953859,3,43,67,99,786333,14,378245,1,26,786431,26,10545539,0,786511,10,0,2,0,26,786827,1,0,0,786917,4,6612867,1,12,787019,1,0,0,787391,14,49795,1,7,789301,1,0,0,790051,18,6504851,2,27,51,791057,12,584551646083,0,791527,17,3,1,3,792341,15,2048081736890755,0,792349,5,0,2,3,19,792703,13,10905989,0])) (.node ⟨819949,11,[19],7435907⟩ (.leaf 18 [793343,22,6603139,3,7,63,71,794057,10,2001,0,796567,20,1014055555,1,0,802573,16,1669,0,804037,13,373,1,51,804163,20,0,1,8,805561,1,0,0,805633,13,47,1,26,809881,14,11,1,11,810343,19,5,1,27,810367,12,0,2,3,19,810919,11,3,0,810991,8,0,1,19,811561,19,387,0,815593,13,5,1,27,815837,22,103615578499,2,52,87,816481,12,6406531,0,817099,20,0,2,32,48]) (.leaf 17 [826991,2,3,0,831037,13,645,0,833023,20,899,3,27,59,75,834713,10,0,0,835679,1,0,0,835689,2,2045,0,835761,7,3723,2,3,25,837091,17,3,2,0,43,837103,12,645,1,42,841247,4,3,2,7,12,843673,28,3,2,11,91,846893,6,395,0,850159,8,899,1,11,850883,12,17,2,4,23,851089,10,387,1,0,851863,21,1455714478375555,1,43,851969,13,0,0]))) (.node ⟨906943,6,[],5⟩ (.node ⟨870141,5,[19],278727⟩ (.leaf 18 [854683,8,49815,0,859001,5,387,1,5,859339,7,477255,0,859771,6,0,2,1,10,860147,15,6710147,0,861949,10,913,2,19,32,861983,2,3,1,7,862203,13,5,4,14,31,41,46,862501,8,1021,0,863313,4,0,1,7,864973,1,0,0,865601,12,967045,1,37,868381,14,3371907,0,869629,23,1977851467029133,2,8,24,869749,21,3,2,51,75,869957,14,4578591107,0,870041,13,241330831747,1,6,870133,6,0,1,11]) (.leaf 17 [871427,19,40266115,2,31,71,872297,14,13,1,23,874003,1,0,0,875731,14,0,4,8,24,32,43,875761,15,59,1,35,875921,4,0,0,877053,6,5,3,11,14,23,877567,14,701,1,2,878567,6,3,1,4,883271,7,0,0,890003,10,899,3,14,23,39,891637,2,0,1,2,896927,23,427207555,2,5,79,897509,11,0,1,31,904907,9,213387,0,905797,15,903,1,19,905833,8,3,1,10])) (.node ⟨977233,18,[11,27],49539⟩ (.leaf 17 [924229,1,0,0,924631,2,0,0,926077,19,5,1,0,927721,9,49543,1,35,927967,20,49539,2,3,18,928133,1,3,0,929701,1,1629,0,935441,14,415,0,936949,5,0,2,8,16,938851,13,7,1,16,938899,1,0,1,2,954913,18,49795,2,26,43,962329,22,3,3,11,40,56,962359,28,25352790714496348615,1,16,962431,21,7,1,3,974431,20,87061899,2,0,32,977059,9,140691,1,24]) (.leaf 17 [977353,13,0,1,27,980317,11,389,1,35,981193,2,3,0,992969,2,0,0,999241,16,3,2,16,35,1000173,7,49029,2,7,23,1000903,13,5,1,27,1002111,5,0,0,1002293,20,19,2,30,53,1006729,9,3,3,3,26,32,1007491,22,7,2,27,83,1008163,6,0,0,1008667,7,7,1,0,1014857,18,1671,2,30,44,1015423,31,7728023937923,1,8,1023187,3,7,0,1023703,16,1669,0])))) (.node ⟨1182631,1,[],0⟩ (.node ⟨1116361,9,[26],2919⟩ (.node ⟨1072831,20,[],3479221875⟩ (.leaf 18 [1027301,11,0,0,1028057,11,387,0,1028533,7,8012165,1,11,1028541,8,13,2,6,11,1038437,7,387,1,12,1040257,32,64438915,1,66,1047153,15,66247118727,0,1047233,4,43,0,1048447,30,427189891,3,2,50,67,1048573,43,3,2,43,91,1049147,16,3,0,1049401,16,0,2,0,27,1049527,19,387,1,51,1057663,23,5,1,59,1067041,8,1411,0,1072261,25,14727837,0,1072387,22,5,1,19,1072769,20,82307,2,47,79]) (.leaf 17 [1073021,18,0,2,4,20,1075693,20,0,4,11,27,42,75,1077197,18,0,2,15,63,1077823,22,2372949247,0,1078517,18,2559,5,15,23,31,47,52,1081123,29,389,0,1097211,5,13,2,1,7,1098061,2,0,0,1099281,1,0,0,1099463,15,207,0,1113769,10,0,1,8,1114021,7,23,0,1114223,11,217,2,7,39,1114243,2,0,0,1114591,18,104142521981,3,8,35,59,1115873,7,387,2,14,20,1115959,4,0,0])) (.node ⟨1149781,16,[19,59],11⟩ (.leaf 17 [1116533,9,387,2,7,13,1116737,20,268420510326783875,2,52,70,1122571,10,0,1,0,1122803,1,0,0,1123873,14,5,0,1137559,12,13019930214797,1,35,1139311,16,0,3,10,18,59,1140079,17,17,0,1143773,24,118205921501627783,1,63,1143889,17,13,3,0,43,66,1144397,7,0,1,12,1145107,20,0,2,2,67,1146373,1,0,0,1147337,20,7,1,36,1149457,14,103983139265,0,1149601,13,6321133,2,8,43,1149731,11,387,0]) (.leaf 17 [1149943,9,389,1,10,1150531,10,391,1,16,1150607,11,0,0,1151083,23,643,2,27,91,1153183,23,60651,1,90,1153343,12,50051,1,23,1153531,15,127646867604375,0,1155547,2,3,0,1157341,8,43,0,1158217,20,0,0,1159891,4,0,0,1169023,17,0,2,10,27,1169971,4,0,0,1170751,24,10705289603,2,51,67,1171313,10,5265,1,12,1173183,1,0,0,1182607,4,0,1,3]))) (.node ⟨1260823,21,[],116355⟩ (.node ⟨1223769,2,[],0⟩ (.leaf 18 [1183549,1,0,0,1186561,23,633,3,48,67,88,1191073,13,49541,1,10,1192061,8,387,1,4,1192483,11,389,1,11,1194061,19,3,0,1195813,26,5,2,26,90,1199111,10,0,0,1200053,3,3,0,1202743,22,0,1,10,1214083,2,0,0,1215331,7,2435,0,1215461,5,0,0,1215471,3,0,1,9,1215539,1,3,0,1221877,21,653,0,1222969,16,413,2,8,34,1223699,2,5,0]) (.leaf 17 [1223801,13,643,0,1229393,14,0,1,7,1231007,9,14709379,1,4,1237441,26,3,4,0,27,58,80,1237783,28,5,1,91,1239901,3,0,1,1,1240831,10,0,1,19,1243783,21,389,1,11,1245827,2,7,0,1245899,1,0,0,1247011,9,0,1,35,1248913,20,99039527299,1,26,1253429,20,24176029,1,63,1253617,19,27237,1,3,1254251,5,0,1,4,1255649,9,972341637,0,1260013,22,651,2,58,75])) (.node ⟨1323271,17,[43,67],41921⟩ (.leaf 17 [1263103,27,473907845,1,9,1263487,19,4777132445,1,67,1263607,17,389,1,35,1265657,17,2886815351,1,36,1270531,16,0,4,3,19,32,51,1273547,7,0,1,22,1274611,15,828425971,1,8,1275439,14,27241,3,11,16,43,1277743,11,19,0,1278953,8,899,1,30,1286249,3,0,0,1286463,2,0,1,7,1288703,1,0,0,1314073,13,19,0,1314949,14,1214108291,3,0,11,51,1315533,3,7,0,1321727,17,7,1,55]) (.leaf 17 [1333417,6,0,1,19,1335389,14,3,1,47,1335973,12,5,0,1335983,19,0,1,63,1336049,18,1010582403,1,15,1339021,6,3,2,0,16,1339843,5,0,0,1341461,13,643,0,1343507,1,0,0,1384883,1,0,0,1385647,6,0,0,1386489,1,0,1,1,1396207,22,10666381,0,1396373,22,6606043,3,20,52,79,1413469,5,7,1,17,1413571,17,100640253263,3,10,24,41,1427191,7,0,2,2,24]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab14 : GoodF := ⟨(.node ⟨1948861,14,[0,16],5336205⟩ (.node ⟨1702177,18,[50,67],937⟩ (.node ⟨1584671,18,[],500646531⟩ (.node ⟨1537511,1,[],0⟩ (.leaf 18 [1431197,11,49637,1,7,1440727,16,49539,1,0,1441781,25,0,2,71,86,1452919,10,0,1,35,1452991,12,3,0,1455611,14,812950917,0,1465201,16,387,2,1,8,1467857,19,27287965,2,55,71,1488481,8,763019661,0,1490707,18,454641217,1,18,1491403,18,0,1,11,1491967,15,7,0,1493341,1,29,0,1498831,9,6763,2,19,27,1498953,6,5,1,13,1499133,12,85893,1,39,1521983,4,0,2,7,15,1523107,17,284547,0]) (.leaf 17 [1554607,7,0,1,1,1554733,22,3,1,26,1564481,23,691650947,1,87,1566847,24,25475,0,1568767,31,10568071,2,17,67,1572607,34,403751301,1,50,1572663,14,5,0,1572861,19,19,4,1,35,41,75,1573021,9,0,1,0,1573183,17,395,1,43,1573259,11,3,0,1577851,8,19,1,11,1578233,21,17,3,7,63,71,1579841,6,0,2,7,23,1583053,10,389,1,11,1584041,11,5,1,7,1584211,1,0,0])) (.node ⟨1671317,8,[],3⟩ (.leaf 18 [1585133,15,809094787,3,31,46,52,1585361,16,7414915,1,7,1585837,19,51755141,0,1586111,6,3,0,1586469,17,3493609149,2,2,17,1587283,13,7557,1,10,1593133,16,483967621,1,11,1605049,14,6316275,2,11,24,1605151,22,391,3,3,24,48,1605673,14,12299139,2,11,26,1607521,4,31,0,1620631,13,29571,2,10,48,1620733,25,5,2,11,58,1621951,13,933,1,48,1644367,25,49795,0,1644533,31,1513898883,2,39,71,1653773,5,0,1,15,1670897,9,3,1,23]) (.leaf 17 [1671319,8,3,0,1671339,4,13,0,1671351,2,17,0,1671521,8,3,0,1671827,7,0,1,12,1672007,2,0,1,4,1674181,15,0,1,2,1674241,28,387,3,0,11,75,1674271,23,104637677959,0,1682483,8,77263,1,23,1684771,7,117123,0,1685503,27,643,0,1687243,23,2017570712482435,1,59,1689607,18,0,0,1693739,18,5,2,15,63,1699513,14,3,0,1701953,24,311683,1,12]))) (.node ⟨1751453,10,[23,28],3⟩ (.node ⟨1726593,7,[26],312197⟩ (.leaf 18 [1703923,19,3,3,10,42,59,1705499,1,0,0,1706083,11,0,0,1709769,2,0,0,1709891,2,3,0,1709949,11,311949,2,27,43,1709951,8,5,2,6,22,1717537,8,0,0,1717567,13,49805,1,18,1717879,8,0,2,8,27,1718287,9,391,1,35,1719541,6,3,0,1720529,14,0,1,47,1723807,14,653,1,19,1724403,7,3886727,1,15,1725559,9,672615549,1,11,1726423,12,4138885,0,1726589,7,0,0]) (.leaf 17 [1726681,6,3,1,0,1726691,6,3,1,7,1726973,10,0,2,5,20,1733593,7,7,0,1736013,4,0,2,7,13,1736767,17,7,0,1737327,1,0,0,1737353,25,50051,4,14,47,63,68,1737461,14,47,1,55,1740279,5,901,0,1742821,20,49553,2,0,32,1742947,29,78073,1,83,1743871,13,2943,1,33,1744403,17,49553,1,7,1747813,18,0,1,11,1747831,9,0,1,19,1747841,4,643,1,7])) (.node ⟨1809597,8,[20],82119⟩ (.leaf 17 [1751551,9,341,0,1752607,19,401,0,1755133,9,5,0,1756483,21,5,0,1766777,13,1427,1,15,1778071,23,53,2,19,26,1780003,5,5,0,1780007,8,19,0,1793683,20,7599493,2,11,43,1793829,18,0,3,1,11,63,1793983,15,643,1,11,1794413,13,0,4,15,28,39,47,1794827,10,3,0,1797713,7,3,1,4,1807553,1,0,0,1809159,3,5,2,1,11,1809523,13,5,1,26]) (.leaf 17 [1812667,1,0,0,1827121,11,137072001923,1,8,1852153,17,5,1,59,1852387,29,9903474375436675,3,19,34,115,1855339,15,3850457,0,1855747,5,43,1,3,1855933,20,5,1,11,1855957,7,0,0,1856163,16,13,0,1862449,9,907,0,1864711,5,0,0,1873489,2,3,0,1877641,1,0,0,1909723,11,5,1,11,1909753,20,3,1,10,1924861,21,0,1,17,1943539,13,834534019,1,11])))) (.node ⟨2231801,13,[5,38],30085⟩ (.node ⟨2057033,4,[7],0⟩ (.node ⟨2016221,16,[5],397⟩ (.leaf 18 [1954081,2,41,0,1954459,15,27471,1,11,1954657,16,3,1,34,1962313,13,1683,0,1962389,1,0,0,1970287,1,0,0,1979041,10,103769229793,0,1981001,4,3,0,1982089,3,3,0,1983103,22,5,0,1984501,4,0,1,1,1994623,33,0,2,27,43,1997791,1,0,1,1,2000127,14,7210984843653,1,4,2000711,2,0,1,6,2004211,5,3,2,3,11,2004323,7,13,1,23,2013457,6,0,0]) (.leaf 17 [2016247,7,3,1,2,2017333,7,5,0,2018321,14,3,2,23,54,2018357,11,19,0,2020681,15,19,5,3,17,43,48,58,2029567,24,758825861,1,19,2029583,8,3,0,2031103,33,434160261,1,8,2035429,2,0,0,2045887,17,5,1,19,2048387,2,0,0,2048717,12,42731,3,15,31,47,2049193,5,389,0,2050939,4,3,0,2051731,13,3019,0,2055883,9,645,1,11,2057023,5,5,1,10])) (.node ⟨2144021,19,[54,70],0⟩ (.leaf 17 [2059051,9,54659,1,27,2074741,20,49543,2,16,43,2075233,2,5,0,2075263,12,25595,0,2077031,9,0,1,22,2077339,12,387,3,2,16,40,2078101,3,391,1,11,2080387,25,0,2,16,51,2093863,12,387,0,2094279,8,213661,2,14,27,2094301,6,59,0,2096893,32,91999,0,2098283,10,3,1,15,2098801,14,1337901457,2,0,48,2116927,8,0,0,2125471,17,42611,3,3,27,67,2138097,1,0,0]) (.leaf 17 [2144383,25,785531267,1,10,2145781,8,0,2,17,26,2145911,21,5,0,2146303,27,2181,0,2154233,12,6094723,1,47,2155603,23,2435,0,2155637,18,0,1,55,2162289,22,5,2,30,34,2162413,12,397,0,2162623,19,51665002611587,0,2198177,7,3,1,20,2198901,13,381627,1,19,2210483,7,3,0,2219011,3,0,1,10,2224129,8,1667,0,2228369,4,37,0,2228501,2,7,0]))) (.node ⟨2446909,6,[],0⟩ (.node ⟨2320373,22,[7,14],0⟩ (.leaf 18 [2233027,12,0,0,2233421,6,0,0,2245141,10,49359,1,32,2279863,20,50653,1,10,2287651,20,0,2,10,27,2287777,14,0,2,3,35,2288413,16,3,0,2288667,19,25036709707397,1,34,2290213,21,606437,0,2290591,6,7,0,2298811,10,413,1,8,2299177,7,0,1,18,2300681,7,3,0,2302129,19,0,1,11,2302201,2,0,0,2302577,9,9466771,0,2306671,26,80391456869645861277,0,2320207,22,395,1,66]) (.leaf 17 [2320543,10,4062343,0,2324227,10,6332615,0,2337679,13,0,1,18,2342483,13,403,3,4,30,44,2346293,2,0,1,7,2359541,3,0,0,2373247,23,5,1,3,2385283,12,5,1,27,2385331,11,1771127683,2,11,19,2388049,2,29,0,2397943,4,387,0,2405791,21,52231555,3,0,35,48,2431029,12,5290123,1,15,2431039,9,3,0,2443003,15,0,2,9,43,2444849,14,120709,1,29,2445811,2,0,0])) (.node ⟨2511407,14,[7,36],35222419⟩ (.leaf 17 [2447511,2,0,1,7,2447639,2,0,0,2449443,1,5,0,2451297,3,0,1,2,2460319,20,3,1,72,2462149,13,3,2,19,34,2466743,4,3,1,12,2474881,25,9843351,0,2478403,5,0,0,2479051,3,17,0,2479789,4,3,1,11,2487547,18,96116867,0,2490937,1,0,0,2491247,12,30851,1,23,2501143,20,5,1,27,2507233,8,7,0,2511043,13,1413,1,27]) (.leaf 17 [2517953,26,43754119,1,4,2519203,1,0,0,2522263,8,389,0,2522347,2,0,0,2530783,26,0,1,25,2530813,14,389,1,26,2531019,1,0,0,2531843,13,0,0,2541061,17,20529583,1,51,2542591,4,3,0,2542663,14,0,1,10,2547103,3,389,0,2547401,6,13,0,2547571,18,41,1,67,2547583,12,195,1,43,2550477,6,5,2,12,19,2563979,4,27013,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab12 : GoodF := GoodF.join ⟨1427249,13,[],49795⟩ tab13 tab14 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab16 : GoodF := ⟨(.node ⟨3485849,13,[],0⟩ (.node ⟨3135487,24,[16],6416005⟩ (.node ⟨2911567,6,[],0⟩ (.node ⟨2792767,15,[51],3⟩ (.leaf 18 [2574143,8,0,1,23,2577667,6,0,0,2577943,12,0,1,42,2578017,2,5731,1,2,2629897,7,7,1,16,2646677,16,484618371,4,4,13,47,54,2657191,5,3,0,2670767,9,0,1,4,2672021,21,471778179,1,71,2672311,18,0,2,51,64,2677219,27,17,1,88,2679643,17,387,1,43,2682581,12,0,0,2683129,7,3,0,2687399,4,0,1,14,2703331,7,0,1,24,2720783,2,3,0,2746997,14,44159,1,15]) (.leaf 17 [2793131,6,0,0,2793461,20,0,1,71,2823713,15,48343365,0,2854169,11,82119,0,2854381,11,3,3,10,19,24,2854451,13,0,1,38,2854519,12,1687,1,19,2854591,9,49351,0,2862061,8,45453,0,2862347,21,0,2,38,47,2864739,1,13,0,2881447,11,85719,0,2883221,23,0,0,2886987,13,17,1,15,2887077,19,1207453125604560775,1,35,2889097,1,199,0,2889367,11,0,1,3])) (.node ⟨3017939,3,[],0⟩ (.leaf 18 [2914931,8,0,0,2925409,17,8619198134161,0,2929603,12,1427,0,2930401,19,6760456833411,0,2940367,1,0,0,2956687,6,195,1,1,2960201,11,13,1,39,2960497,18,50051,2,19,66,2976353,15,3,0,2979217,22,23,0,2979967,16,23,1,34,2980927,18,5,1,34,2980937,6,395,1,13,2982761,5,3,0,2983889,27,6787,1,63,2986981,13,0,2,8,35,2988451,8,0,0,2991641,19,14727555,0]) (.leaf 17 [3020187,3,0,1,1,3022473,18,496550211,0,3044347,11,5,2,19,35,3046269,12,0,0,3047423,11,12315267,0,3071109,11,0,3,11,30,35,3071387,9,0,0,3079627,22,255,0,3104887,13,0,1,0,3109087,13,1671,0,3109213,8,1411,0,3120517,20,1085467029451,1,3,3120643,19,3,0,3120771,18,23,4,11,43,51,55,3121087,8,647,0,3128771,18,3,0,3134839,12,0,0]))) (.node ⟨3324151,4,[],42123⟩ (.node ⟨3171307,14,[],3⟩ (.leaf 18 [3137153,16,221805,3,23,39,55,3141661,11,31945,0,3145327,16,1345417619,1,34,3145341,16,789076536701,2,3,26,3145719,21,11427609342341,3,3,41,49,3145721,27,19,1,23,3146041,16,3,2,0,19,3146321,21,86865658245,1,39,3148203,7,0,0,3148581,8,29151,0,3148583,12,7,0,3149047,15,11599235,2,18,51,3154951,12,13,1,32,3159151,10,3,1,26,3159857,5,17,0,3161411,1,0,0,3163963,7,3,2,11,27,3170287,21,49541,2,3,67]) (.leaf 17 [3172213,7,845,0,3172937,8,3324555,0,3172989,18,6112833172371239124869,3,19,31,51,3172991,9,53,1,23,3173371,18,284561,3,35,51,67,3176191,8,1415,0,3185501,16,210238928142719,1,6,3185963,9,0,0,3216793,3,0,0,3240151,6,0,1,3,3241471,14,43,0,3246451,9,0,0,3248023,17,237,2,27,59,3264841,11,0,1,2,3279331,10,49579,2,16,26,3289087,18,3,0,3307567,5,0,0])) (.node ⟨3437407,20,[],0⟩ (.leaf 17 [3333737,6,7,0,3342669,10,508141,0,3344203,9,5990277,0,3348361,20,0,1,24,3348481,28,340344750495,2,35,67,3369439,8,0,2,0,24,3387431,14,5,0,3392789,9,0,0,3400121,3,0,0,3403531,14,0,2,2,26,3405823,25,67102360453,1,91,3407443,18,5,0,3408299,6,3,0,3412677,1,0,0,3412823,1,0,0,3429817,19,199,0,3429997,9,0,0]) (.leaf 17 [3439073,16,29765,1,31,3441629,1,0,0,3446399,17,30900099,0,3446549,13,5,0,3453241,1,19,0,3453361,5,4831,0,3457423,9,0,0,3462257,6,0,0,3467299,12,10150275,1,19,3468113,4,26715,0,3472023,4,0,1,10,3472463,13,217,0,3473527,15,5553541,2,3,50,3480163,13,5,0,3480301,11,311513,1,17,3480473,1,3,0,3485641,19,413,3,35,42,67])))) (.node ⟨4032703,17,[],33383448265093⟩ (.node ⟨3711427,3,[],0⟩ (.node ⟨3578369,27,[],10595669⟩ (.leaf 18 [3495091,14,1411,1,27,3495491,11,5,0,3496051,13,43,2,16,32,3504833,20,3,5,6,14,39,44,62,3505099,8,425,2,0,8,3507069,8,13,1,19,3507653,7,3,1,23,3510271,8,7,1,27,3510593,9,0,1,23,3528949,11,1671,0,3533507,9,37,0,3533521,20,7830155,2,58,67,3559683,18,121234287557,0,3559937,5,0,2,4,12,3559991,4,0,0,3566237,7,29,1,6,3566501,2,3,0,3576343,11,3,0]) (.leaf 17 [3587439,2,41,0,3587657,19,161872920793,2,23,47,3587707,18,3,2,19,67,3587711,21,7,0,3589463,12,387,2,20,36,3594419,2,3,0,3617567,10,0,1,20,3623299,15,3,1,50,3624223,12,3,1,27,3627739,1,0,1,2,3640097,7,0,0,3653639,1,3,0,3682873,9,0,1,27,3696817,5,3191437,0,3697231,5,0,0,3697291,7,48296363,1,24,3704347,2,0,0])) (.node ⟨3932437,16,[35,50],30061⟩ (.leaf 17 [3711811,19,7682520134243,3,3,10,19,3712193,1,0,0,3712323,12,0,4,11,23,27,41,3724867,7,49845,1,19,3741943,8,387,1,27,3743413,7,199,0,3755221,7,7,2,0,19,3819433,15,49797,2,10,59,3855349,2,0,0,3884767,13,241,0,3897721,11,18112663,2,0,25,3897727,11,389,1,19,3901951,20,899,1,16,3902167,19,5,5,3,19,34,51,67,3909187,7,0,0,3924547,4,0,0,3925051,11,0,2,19,43]) (.leaf 17 [3940351,14,3,0,3961991,4,3,0,3963607,10,5483143,0,3966337,10,3,1,34,3989017,19,241544905347,1,65,3995647,20,5335,0,4000251,4,0,0,4000691,5,0,0,4008421,4,0,0,4008433,6,0,0,4009069,5,7,0,4023107,10,0,0,4024081,17,163135403337,2,19,59,4028417,4,0,0,4032311,7,13,1,21,4032493,12,643,1,11,4032667,1,4555,0]))) (.node ⟨4308203,11,[7],63435⟩ (.node ⟨4154263,7,[25],0⟩ (.leaf 18 [4034621,7,6349415,0,4034657,3,0,0,4035257,1,0,0,4036703,9,6324069,2,6,28,4059301,6,3,2,0,19,4063201,18,0,1,0,4066921,13,16346045,3,0,16,40,4070827,1,13,0,4091261,7,3,1,7,4092737,1,0,0,4097911,17,3179236227,0,4098259,10,341,1,11,4098329,12,647,0,4099051,18,217,2,8,43,4101361,14,11905943,1,10,4111741,7,395,0,4114163,7,5727879,0,4148959,20,0,1,43]) (.leaf 17 [4154551,11,3,1,24,4154677,8,7,0,4188547,12,3,1,18,4188621,8,82249,2,3,5,4194271,33,71826243523490935427,2,10,58,4197601,10,41,2,26,32,4198111,20,7063379587203,2,19,24,4233197,2,0,1,7,4234747,21,425,2,18,50,4235263,31,3,2,11,42,4250941,25,11537531267,1,56,4267853,5,27737,0,4283893,26,3521923,2,10,25,4291457,4,0,1,14,4291583,12,14199943,2,23,39,4292083,24,6351237,2,27,75,4302847,19,179709,1,66])) (.node ⟨4457011,10,[19],506806675⟩ (.leaf 17 [4308821,10,3,1,39,4313983,18,0,3,11,27,59,4324573,15,0,1,43,4324583,11,13,0,4324847,11,391,1,14,4325343,10,0,1,31,4371799,13,0,4,3,11,19,43,4389377,8,62973,0,4391861,16,3,0,4408811,12,643,0,4414157,1,0,0,4432499,2,0,0,4447771,11,10167171,2,11,35,4456537,1,0,0,4456727,4,43,0,4456843,7,389,0,4456891,8,0,0]) (.leaf 17 [4458367,7,7,1,19,4460621,6,5,1,22,4461829,5,47,0,4461937,11,229,0,4463591,18,0,1,6,4463887,16,1365333571,0,4465471,7,3,2,0,11,4466033,11,3,2,4,39,4466059,11,383,1,3,4466131,9,373840472413,0,4466279,3,3,0,4467193,12,3,0,4490257,12,389,0,4494611,11,387,1,23,4495403,3,3,0,4495733,10,0,1,4,4550041,11,31,2,8,35]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab17 : GoodF := ⟨(.node ⟨5766463,29,[],396171632478640287048661⟩ (.node ⟨5004701,8,[],3⟩ (.node ⟨4811263,23,[],41⟩ (.node ⟨4677061,18,[58],589⟩ (.leaf 18 [4575553,16,0,2,26,59,4576063,13,0,0,4576339,8,3,4,3,11,18,24,4576699,16,13660875510915,1,19,4585927,12,389,1,3,4586041,1,59,0,4596871,16,29751519079811,3,3,19,51,4597759,18,3,3,1,27,35,4602569,10,5,1,14,4604329,7,849,0,4605247,14,6353111,0,4608209,18,0,2,31,47,4611533,17,123087,0,4613393,19,0,1,12,4632799,20,7971211,0,4632871,21,341,5,3,8,58,74,83,4634551,21,7922307,4,16,35,64,72,4634593,17,0,0]) (.leaf 17 [4679081,3,0,1,7,4679837,10,413,1,31,4679873,1,0,0,4718533,1,0,0,4738997,11,5652355,1,7,4746493,20,341,1,27,4754581,11,14447491,3,2,19,27,4767821,5,7,0,4768231,3,395,0,4768243,11,5,0,4770641,7,49795,0,4770649,8,23,1,8,4777193,12,224623,1,12,4793107,5,0,0,4795621,20,5104331651,1,35,4796413,17,0,1,9,4800151,10,397,2,27,35])) (.node ⟨4894661,21,[],0⟩ (.leaf 17 [4811581,20,3843203,2,3,19,4811647,23,3,0,4823621,18,3664525,0,4825519,13,0,1,27,4830331,18,2449,1,0,4848733,4,0,0,4849627,17,3,1,67,4856503,6,7,0,4861363,5,10511195,0,4861831,5,0,1,0,4862063,8,0,2,7,20,4862939,3,0,0,4886389,12,3,2,11,43,4886839,20,869776263440515,1,16,4889687,9,0,1,23,4890511,8,3,1,0,4891073,10,0,1,20]) (.leaf 17 [4894961,4,3,0,4895011,1,0,0,4897013,2,0,0,4898513,3,0,1,4,4912487,13,237,0,4917571,9,7,0,4924027,13,387,2,2,35,4924421,3,3,0,4930711,21,374237,1,11,4932829,12,3157891,0,4933101,13,693,1,21,4933599,16,74321,3,17,43,59,4943761,6,7,0,4963327,12,5,1,34,4980343,20,949,0,4982087,1,3,0,4982483,6,1671,1,15]))) (.node ⟨5307317,5,[15],41⟩ (.node ⟨5103307,3,[],0⟩ (.leaf 18 [5012893,12,0,0,5022723,18,8584924559689,1,27,5022813,8,0,2,5,10,5023001,3,3,0,5037583,6,0,0,5043737,2,3,0,5053847,20,31222563547166016190589773,0,5054431,20,3719,1,35,5056509,18,475934360259398714757,3,1,13,35,5061729,6,5,2,3,15,5062591,9,7250929959819,0,5067211,11,1675,1,35,5085253,7,643,1,8,5093429,12,3,2,15,46,5093561,1,0,0,5094193,4,0,1,11,5094491,8,0,0,5103031,5,186243,1,3]) (.leaf 17 [5106119,2,0,0,5110859,1,0,0,5111769,1,0,1,2,5125867,10,0,1,0,5144291,2,3,0,5145137,1,3,0,5145173,3,3,0,5145281,5,3,0,5147903,7,3,0,5147999,4,0,0,5148037,4,0,0,5148239,19,0,2,14,62,5219573,8,44679,1,23,5252861,10,3483799,0,5255909,7,389,0,5258263,1,0,0,5260109,5,0,1,15])) (.node ⟨5586911,20,[54],3⟩ (.leaf 17 [5314193,19,0,3,7,39,55,5333599,12,0,1,3,5334853,7,0,1,27,5341523,8,0,2,4,12,5359339,10,11,3,3,27,32,5365151,7,3,1,6,5365481,13,5,0,5365687,12,162369,0,5374787,4,0,0,5407327,12,47,0,5417059,14,1882243463,1,40,5441519,4,0,0,5493653,18,5334915,1,47,5496161,5,0,0,5496821,12,0,1,39,5541899,11,3,1,14,5585921,28,88522913003,1,87]) (.leaf 17 [5586943,18,5,1,43,5587347,5,41,1,15,5646769,11,3,2,1,32,5647379,18,0,3,15,31,46,5654287,10,3,0,5705753,6,3307907,0,5708291,14,389,1,54,5708431,5,0,2,2,19,5708573,7,53891,1,12,5720207,8,0,1,31,5722111,25,60155,2,35,80,5723371,5,733,1,0,5724751,18,78455,1,67,5729169,1,0,0,5731697,12,3720236967936597,1,15,5764631,3,3,0,5766431,22,0,3,6,55,70])))) (.node ⟨6433303,10,[],5⟩ (.node ⟨6152191,40,[8,19,43,67,91,107],5856960915⟩ (.node ⟨5983231,14,[],715⟩ (.leaf 18 [5767157,26,6794373004423,1,31,5774519,5,0,0,5817997,14,3,1,3,5829707,9,17,1,20,5829743,15,215427,0,5830617,1,6387,0,5863807,17,11825027,1,51,5880661,5,0,1,8,5880953,3,387,1,4,5912623,9,49377,0,5913343,4,1413,0,5913373,5,3,1,11,5957683,18,3,0,5961367,7,0,1,0,5965121,6,0,0,5966321,11,3,0,5977481,20,1411,1,23,5980867,9,389,0]) (.leaf 17 [5983869,4,59,0,5996527,12,3,2,19,34,6001241,14,4042627,1,6,6035819,7,11,0,6036181,6,0,0,6039433,4,389,0,6040371,2,0,0,6041741,11,407,0,6042241,12,3,2,0,32,6047231,5,11,0,6087713,4,26443,0,6088701,17,591,5,2,27,37,51,67,6090751,18,114919,0,6101587,6,643,1,3,6141227,9,0,1,7,6142433,11,0,2,7,36,6151441,20,3,1,11])) (.node ⟨6322481,3,[],0⟩ (.leaf 17 [6160337,21,521872003,1,28,6209773,18,52101,1,59,6241033,19,647,0,6241161,9,76157,3,3,11,35,6267367,20,0,1,17,6269153,1,0,0,6269813,5,7,1,7,6273923,29,25705,3,15,47,87,6290679,15,4071565,3,3,35,43,6290681,19,0,0,6291437,20,43,3,22,36,71,6292003,20,5,1,58,6292081,26,3927361308838325,3,35,59,67,6296403,12,31170695,0,6311393,3,3,0,6312931,12,0,1,27,6313357,13,1667,0]) (.leaf 17 [6328597,17,4739,0,6336163,5,0,0,6336341,11,0,0,6340573,17,0,0,6340693,24,29,0,6341443,15,447758573,1,42,6342281,12,13,0,6343381,9,80103,0,6343697,10,0,0,6343733,2,0,0,6345719,13,7,1,12,6345887,6,3,0,6346603,12,3,0,6346751,8,5,0,6352049,3,0,0,6370199,7,0,1,12,6420121,4,0,1,0]))) (.node ⟨6801271,6,[],45407⟩ (.node ⟨6577373,21,[23,31,71,79],92234892931⟩ (.leaf 18 [6479047,13,28121,1,51,6479479,2,3,0,6480301,6,207,0,6487249,6,0,1,2,6492499,17,78171,0,6492511,13,3,0,6495463,1,0,0,6496243,11,0,0,6523921,4,3,0,6526783,12,643,1,11,6528859,16,14295955,0,6529681,20,2645836163,1,19,6536689,25,0,2,19,35,6539161,13,11,2,24,51,6539233,19,206287,0,6539263,12,0,2,11,25,6539923,4,3,1,11,6547231,6,0,3,1,11,19]) (.leaf 17 [6597121,18,353737,3,11,26,58,6648451,2,0,0,6667067,15,403,0,6677257,19,46423,0,6677693,6,0,1,4,6677731,6,0,0,6683101,10,27011,1,1,6688333,9,5,1,27,6693881,12,61,1,38,6697087,20,13,1,19,6738877,10,401,0,6739073,7,7929321258697,1,7,6740423,1,0,0,6741193,24,3,1,42,6749383,28,32199,1,11,6758431,29,90285428947075745399,0,6798803,8,471777505,0])) (.node ⟨6881551,29,[11,16,51],266324516234203551087703⟩ (.leaf 17 [6805931,20,387,0,6807053,16,3,1,15,6807061,20,238305,0,6807809,18,0,1,12,6808609,13,27967817,2,0,19,6814873,18,5,0,6815611,2,0,1,3,6815731,15,25447,2,27,32,6817543,5,3,0,6825281,1,0,0,6825719,3,0,0,6839589,1,0,1,2,6839803,9,0,0,6858883,15,645,1,27,6871997,3,0,1,6,6874699,7,207,0,6881129,19,111103,0]) (.leaf 17 [6882293,12,813692049,1,47,6883067,15,0,3,20,39,44,6892787,9,387,1,15,6894709,11,16673373012649793,2,3,35,6895129,17,672141,1,32,6901103,8,0,0,6901277,5,0,1,4,6905371,11,899,1,16,6906387,7,0,2,5,23,6907891,18,5507,1,16,6924793,11,15970179,0,6935093,8,0,0,6935851,10,0,1,35,6947053,20,33350277,0,6947071,7,387,0,6947263,16,0,0,6948589,15,7,1,11]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab15 : GoodF := GoodF.join ⟨4574341,11,[],49381⟩ tab16 tab17 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab11 : GoodF := GoodF.join ⟨2572169,2,[],0⟩ tab12 tab15 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab3 : GoodF := GoodF.join ⟨744241,11,[0],2179⟩ tab4 tab11 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab21 : GoodF := ⟨(.node ⟨8828233,8,[26],0⟩ (.node ⟨7841503,10,[27],0⟩ (.node ⟨7233413,6,[],0⟩ (.node ⟨7016593,19,[],490612611⟩ (.leaf 18 [6960019,25,41367,1,67,6960621,12,23459830133802906509,1,3,6961119,3,0,0,6961151,5,3,0,6962521,11,0,3,16,27,40,6971791,10,0,1,16,6977611,12,51065,1,19,6989071,10,698171741,1,26,6989611,16,5448664977235197,1,27,6990463,12,387,1,40,6992077,5,0,2,3,19,6992089,10,3697317,1,19,7005713,7,42371,0,7005847,7,49353,0,7006219,13,88323647107,1,48,7009283,10,387,2,15,31,7010197,7,17,0,7013037,10,79857,4,19,31,35,38]) (.leaf 17 [7019687,1,0,0,7026641,19,125822255493,0,7057147,12,5,0,7057861,5,28765,0,7066121,5,0,0,7119741,6,0,1,23,7119743,6,0,1,4,7120031,5,5,0,7157431,18,0,1,24,7157503,15,0,1,11,7177129,8,7371,0,7177579,7,0,1,11,7179881,21,5,0,7181813,7,0,1,15,7188791,3,0,0,7190851,6,397,2,3,19,7232621,8,49555,0])) (.node ⟨7458817,11,[],5⟩ (.leaf 18 [7305539,9,389,0,7307981,10,0,0,7364603,3,3,1,4,7388071,2,0,0,7394389,2,0,1,0,7405339,4,11,0,7408633,11,28537,0,7409719,7,0,1,3,7409779,1,0,1,2,7422029,22,0,2,31,63,7422367,16,3,0,7423519,5,0,0,7423621,15,675234187,0,7423697,11,53,0,7424643,13,0,1,47,7435261,13,7,1,19,7451329,4,3715,0,7452133,10,0,0]) (.leaf 17 [7483481,8,0,0,7488403,7,5,1,26,7510381,23,7,0,7510441,7,60013,2,0,19,7510747,9,3,1,18,7630033,10,3,0,7639201,19,812659075,3,1,10,72,7689289,23,12020813578435,1,50,7698631,23,109391,2,24,33,7699423,33,531808901,1,11,7767127,9,377223,0,7773259,7,0,0,7795441,13,0,2,3,10,7804333,10,371,1,26,7804891,17,11,3,11,35,51,7817863,20,0,0,7818247,13,643,0]))) (.node ⟨8197183,6,[],645⟩ (.node ⟨8064491,18,[7,39],309449⟩ (.leaf 18 [7841587,9,3,0,7850081,9,643,1,4,7850089,7,3,2,8,24,7870349,1,0,0,7879261,16,0,2,16,26,7923971,15,3,0,7939261,3,0,0,7977547,19,49543,0,7990069,2,0,0,7991383,5,5,0,7995331,16,638501040219,1,16,7995391,20,11,4,3,16,42,75,8000507,6,1236943747,0,8006911,5,0,0,8006951,1,0,0,8056411,7,17,2,19,26,8059801,27,3113697639,0,8062849,16,3,2,11,34]) (.leaf 17 [8064883,17,3,1,27,8064979,10,278869,0,8065297,4,3,1,3,8068819,6,0,1,0,8117281,16,90922205575,0,8118601,6,3,1,1,8123383,28,16409784537936904581,0,8125441,18,37,0,8126401,26,227827310904393126363353,2,0,91,8126431,30,9550299,9,3,10,19,58,67,72,96,107,115,8133841,5,0,2,3,11,8140319,11,2007,0,8188591,11,0,1,3,8188633,11,389,2,10,43,8194789,4,387,0,8196151,12,0,1,24,8196697,18,29813,0])) (.node ⟨8501761,26,[3,10,24],3220871⟩ (.leaf 17 [8205461,13,61,1,23,8219563,1,0,0,8308093,10,0,0,8311007,8,3,0,8374337,10,3,2,15,39,8377237,17,643,0,8377241,16,39284099,0,8377247,7,0,1,7,8391779,18,389,0,8395081,5,3,1,11,8404351,16,0,0,8459263,21,15737013581,0,8461183,15,3,0,8461303,21,389,1,8,8464277,1,0,0,8468977,21,206293,2,3,19,8470517,27,0,4,4,15,55,68]) (.leaf 17 [8567263,11,3,2,8,43,8581771,19,241,3,24,32,51,8583157,11,0,1,2,8583167,8,3307907,1,4,8605543,13,0,1,27,8605567,12,49795,1,19,8608741,7,913,0,8609791,19,49539,1,75,8617631,8,5,1,4,8618357,16,6399672707,2,4,31,8648981,23,0,2,22,55,8649343,19,6288261,0,8649663,6,61,0,8650741,22,155855,1,67,8743597,9,7434371,0,8749901,7,25315,0,8827849,9,387,0])))) (.node ⟨9535877,10,[39],3⟩ (.node ⟨9196807,7,[19],391⟩ (.node ⟨8981291,8,[],387⟩ (.leaf 18 [8841829,5,0,1,17,8874521,19,5,1,22,8874587,5,3,1,12,8875903,8,0,0,8897893,21,0,1,43,8910151,8,5730193,1,11,8910217,9,0,2,3,19,8911597,2,0,0,8913773,13,14663043,0,8914037,8,445,1,31,8916727,10,651,0,8920109,4,643,1,15,8920901,5,0,0,8927171,12,0,0,8927203,15,3,0,8930941,16,2195,0,8932117,11,5,1,34,8932409,15,497,2,31,47]) (.leaf 17 [8988089,8,5,0,8991457,17,0,1,19,9101023,7,11,0,9114487,15,5,2,19,35,9119683,10,0,2,11,27,9148661,7,3,1,7,9152191,7,3,3,8,19,27,9152677,12,0,1,35,9153271,10,3,1,19,9160817,22,13,2,12,36,9162367,13,6188421,0,9171853,12,10511981,1,25,9187561,12,6078675,1,11,9192991,25,2595405443,4,26,32,59,67,9193741,11,0,1,35,9195517,17,7555,1,34,9196717,15,5,1,19])) (.node ⟨9281491,19,[],252742592530269059⟩ (.leaf 17 [9198493,8,6201995,0,9199543,14,0,0,9208001,11,49795,0,9208133,5,0,1,7,9208757,1,0,0,9210449,16,5,0,9222503,20,0,1,78,9224191,21,20571011,1,35,9225343,25,3,1,27,9226687,19,114895,1,19,9228287,12,142409,0,9239899,18,3,2,11,59,9258913,8,0,1,26,9265741,21,609048802425,3,10,51,59,9266839,13,0,1,24,9279001,6,0,1,8,9280403,20,0,4,13,20,39,55]) (.leaf 17 [9326351,1,0,0,9352183,17,0,0,9353551,19,5976977,0,9355231,22,23,1,19,9359737,2,0,1,0,9369919,7,0,0,9369931,6,1415,0,9370493,14,6319285,0,9385099,6,3,1,3,9436963,16,31981,1,11,9438103,4,0,1,11,9476933,7,14706507,0,9477731,4,0,0,9492991,19,899,1,59,9509161,11,0,0,9528571,11,0,1,11,9528583,11,0,0]))) (.node ⟨9976051,7,[],3⟩ (.node ⟨9722323,3,[],25477⟩ (.leaf 18 [9539863,11,0,1,10,9568183,25,32485052592271097219,0,9576943,12,0,1,24,9585697,13,3,0,9586141,9,229,1,19,9588773,1,0,0,9600233,4,7589,0,9621943,15,517587411,0,9623161,16,0,3,11,26,48,9623167,15,3715,1,50,9651319,12,2435,1,3,9652351,21,1716856611821,0,9660661,13,685490387,1,27,9698107,18,0,2,2,19,9711133,16,45895,1,10,9712841,7,0,1,22,9714029,1,0,0,9720453,4,61,1,7]) (.leaf 17 [9773389,4,0,0,9783751,15,6418939,3,0,11,51,9788143,11,5,1,43,9798017,6,235,0,9823831,21,294247755345038835331,2,11,58,9848053,6,0,0,9848711,3,0,0,9866023,10,53,0,9866197,19,0,0,9876247,10,0,1,3,9900433,22,3,1,43,9914321,19,6897983843671,0,9917557,10,0,3,2,19,35,9926143,18,0,0,9941167,11,5815683,0,9950263,16,3798663,1,43,9950299,18,7,1,59])) (.node ⟨10107077,11,[],0⟩ (.leaf 17 [9976373,3,3,0,9989641,10,3,1,16,9995647,8,0,0,10008791,5,0,0,10010611,18,0,1,32,10025887,6,3,1,18,10032609,3,53,1,9,10044049,11,29,0,10045443,14,3717,1,46,10045627,8,0,1,19,10046081,4,0,1,7,10046143,13,927,0,10046207,5,0,1,7,10071811,12,29181,2,0,27,10086481,7,0,1,8,10087283,16,8057495,4,7,15,20,30,10104823,35,13878804702865541507,2,75,91]) (.leaf 17 [10108927,21,3695747,2,18,51,10113017,5,0,1,5,10113023,5,53,0,10123457,5,3,1,15,10124287,15,5,2,35,51,10127269,8,0,1,3,10186847,10,0,1,7,10188373,5,3,0,10188403,1,0,0,10196887,16,978338181,1,2,10203511,5,0,0,10204931,4,0,0,10207637,13,41,2,15,47,10213271,6,0,0,10221523,7,0,0,10251733,8,3963269,0,10255813,2,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab22 : GoodF := ⟨(.node ⟨13094461,4,[8],3⟩ (.node ⟨11967051,6,[4,21],3385733⟩ (.node ⟨11411459,10,[],3⟩ (.node ⟨10718677,7,[],0⟩ (.leaf 18 [10289451,7,0,1,21,10289851,7,58719,3,0,9,24,10289991,1,0,1,1,10290227,1,0,0,10295423,17,23,2,4,31,10504043,10,67366841837,0,10516453,10,7824515,0,10519519,14,3,3,11,35,43,10519591,10,0,1,35,10524191,3,0,0,10573831,21,3,1,2,10585619,14,195,0,10585949,17,3390851,0,10586707,19,0,1,1,10586741,10,0,1,20,10667197,8,0,0,10683067,7,5,1,0,10687711,18,5479383615293571,1,27]) (.leaf 17 [10718741,3,0,0,10730803,6,0,0,10731739,12,1411,0,10749563,6,3,1,15,10816987,15,0,2,0,51,10987903,12,387,1,27,11082401,10,2435,0,11085007,13,11,3,3,32,51,11090451,2,0,0,11169653,20,2435,4,7,12,23,79,11173711,21,232081663739,1,48,11180753,1,3,0,11293537,10,3,1,17,11294029,5,0,0,11294779,11,0,1,2,11308529,3,0,0,11308567,9,0,0])) (.node ⟨11635993,7,[26],0⟩ (.leaf 18 [11416817,19,287191,1,68,11418367,18,45989,0,11439797,14,589387,1,31,11442827,17,9937323,1,20,11445991,4,0,0,11451437,10,0,0,11458299,2,0,0,11458829,1,3,0,11525791,8,7,1,11,11532917,25,4510106499,2,4,71,11534303,26,861569104789379,1,4,11549023,22,0,1,27,11558641,9,0,2,11,35,11621821,6,17,0,11623279,15,13252333546235,1,19,11635243,10,0,0,11635867,17,49347,0,11635933,7,3,1,27]) (.leaf 17 [11662733,4,0,0,11702833,20,10512261,0,11719657,19,0,1,66,11720857,3,0,0,11721607,12,41387,0,11737169,10,0,1,14,11737183,11,5,1,43,11737451,3,0,1,7,11760611,5,7,0,11813159,18,5,0,11922247,11,0,0,11922733,15,389,0,11931223,21,11,0,11934287,3,0,1,7,11935697,25,19,0,11953987,10,0,1,35,11961473,9,0,1,23]))) (.node ⟨12622807,5,[],0⟩ (.node ⟨12482321,6,[],0⟩ (.leaf 18 [11967743,8,6356355,1,23,11991563,4,0,1,14,12002351,14,0,0,12069321,1,0,0,12072243,6,0,0,12084481,12,0,3,3,10,43,12090781,1,0,1,0,12177343,9,29,0,12177401,17,3,0,12180017,19,229,2,12,23,12200763,9,7,1,27,12203173,6,449,0,12284107,9,0,0,12302131,20,48493187,0,12319217,22,0,1,31,12436729,10,0,0,12474367,21,0,1,66,12474893,8,3,0]) (.leaf 17 [12484543,15,17,0,12494387,19,30061,2,7,23,12532421,3,47,0,12534271,12,7,0,12535807,21,13,1,35,12540421,15,124967301861,3,11,48,59,12581357,9,0,0,12581503,16,60064576327,0,12582779,8,26585,0,12582813,15,615734337873,2,27,31,12584549,10,0,1,15,12592803,9,0,3,11,15,30,12594333,10,23094419,1,7,12596141,11,18267011,1,7,12596177,16,7348355,1,47,12600559,16,122387722587,4,11,43,51,59,12620707,17,3,0])) (.node ⟨12745063,14,[11],653⟩ (.leaf 17 [12625673,10,14707305,1,31,12636607,14,969,0,12640081,17,31733,3,8,24,35,12655841,6,0,0,12656677,3,653,0,12664423,12,3,1,27,12672281,6,3,0,12680777,28,24825,1,7,12683263,17,0,0,12685013,17,0,0,12685339,1,0,0,12686773,8,0,1,26,12686783,8,23,0,12688841,11,3,0,12698263,10,3,0,12740387,13,5861021,1,47,12742003,4,0,0]) (.leaf 17 [12824809,15,0,2,8,59,12840391,13,899,1,43,12844561,1,0,0,12845383,17,453231,0,12860209,3,23,0,12890881,10,0,2,8,35,12963271,3,0,2,3,8,12965047,11,5,0,12965863,8,0,0,12974497,6,0,1,19,12984703,4,0,0,12990133,1,0,0,13052171,17,5,1,55,13052863,16,3,0,13064353,19,288619,1,27,13069619,8,387,1,15,13075129,16,1882795395,1,59])))) (.node ⟨13920553,15,[59],1352575109⟩ (.node ⟨13617217,8,[3],387⟩ (.node ⟨13393927,28,[19],126145881977⟩ (.leaf 18 [13112671,3,37,0,13117313,6,0,1,7,13153943,17,79162972741763,1,47,13190221,7,0,1,2,13192343,2,3,1,7,13192579,8,25001,0,13230173,1,3,0,13296841,9,12254615,1,11,13296893,2,0,1,7,13326757,16,1981781517179,0,13354631,3,0,0,13355273,4,31,0,13355401,4,323,0,13366201,7,3598211,0,13367129,3,0,0,13370529,1,0,0,13370673,6,5,0,13375199,1,0,0]) (.leaf 17 [13394431,26,8373240516100483,0,13394551,16,5993603,2,3,35,13461811,7,49997,0,13481563,17,82821,0,13500313,20,0,1,42,13512673,5,5,0,13520383,11,389,1,10,13532269,12,81764638323351,0,13549801,18,0,1,40,13571119,5,7,1,1,13593841,10,0,1,32,13596031,4,13,0,13599493,8,3,1,8,13610777,9,0,1,6,13611851,12,30853,0,13613377,15,0,0,13615613,12,81361,3,7,20,47])) (.node ⟨13789417,4,[],0⟩ (.leaf 17 [13618039,16,11,1,18,13621633,20,82563,1,11,13629811,9,3,2,10,35,13631383,22,0,1,27,13631449,18,5615961531,2,19,56,13633069,6,0,0,13651097,13,27855,1,7,13740497,17,3,1,15,13741369,18,51805988821,0,13743031,6,0,2,3,19,13744051,16,9467380043393667,3,8,43,56,13749619,17,15455176750231,0,13765943,9,6505347,0,13783933,2,0,0,13785977,9,0,0,13787717,8,11,0,13787719,17,0,1,18]) (.leaf 17 [13789787,13,0,0,13795247,11,0,0,13802171,8,0,0,13804471,10,60533,1,35,13810861,7,0,1,16,13812139,4,0,1,11,13812647,8,29049,0,13850747,16,0,2,7,31,13851913,4,3,1,10,13869053,8,0,1,20,13872349,2,0,0,13889783,12,2179,2,13,47,13893041,8,5,0,13894133,17,0,3,7,31,62,13898357,15,3,0,13899677,11,0,2,4,15,13915711,15,94541,1,27]))) (.node ⟨14464439,9,[15,31],0⟩ (.node ⟨14228503,20,[],389⟩ (.leaf 18 [13922227,2,391,0,13924291,21,2144800873404662572463,3,19,43,67,13924969,10,0,2,11,35,13955033,9,7,1,4,13978651,4,7,0,13979587,3,3,0,13982503,18,0,1,58,13982623,13,5,0,14011699,14,13247774245089,1,32,14012287,7,0,0,14019331,10,2187,0,14020721,11,5,1,39,14026043,4,0,0,14030041,10,7,1,11,14038517,2,0,0,14040709,5,3,0,14041087,7,0,0,14113543,10,0,1,27]) (.leaf 17 [14229389,21,0,2,31,78,14239479,9,5,0,14240047,9,19,1,34,14240183,4,0,0,14264947,6,0,0,14304133,5,32073,0,14305591,15,58718188671,3,27,51,58,14349463,26,0,0,14350559,5,5,0,14350631,12,0,0,14351863,16,3,0,14359571,15,3,2,23,38,14360107,9,41189,0,14382679,6,0,1,3,14383639,4,7,0,14386807,13,3,1,51,14454803,2,0,0])) (.node ⟨14847463,23,[27,75],472435⟩ (.leaf 17 [14469517,4,0,0,14476557,1,0,0,14493307,3,0,0,14559637,10,5,0,14616967,8,0,1,3,14725523,9,0,3,7,15,31,14728643,3,3,0,14788267,7,0,0,14788729,11,0,2,32,43,14789143,2,0,0,14804509,8,10452369,1,0,14805529,9,939,0,14810617,11,4225190319,0,14817571,8,0,3,2,11,27,14819437,7,0,0,14829637,7,7,0,14842609,18,39891027,2,0,67]) (.leaf 17 [14847619,6,11,1,19,14849201,13,0,1,23,14868571,11,35236231,1,10,14904229,1,0,0,14915381,2,28139,0,15020701,19,3,3,35,56,75,15020881,24,0,4,3,27,43,67,15259243,1,0,0,15277783,12,29693,0,15278023,10,0,0,15278401,22,87779971,1,27,15398809,19,0,5,0,18,43,59,75,15398839,23,47343491,5,2,16,24,75,91,15417673,13,0,0,15537409,10,49347,0,15545569,6,0,0,15548311,17,35677173,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab20 : GoodF := GoodF.join ⟨10288849,4,[8],0⟩ tab21 tab22 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab24 : GoodF := ⟨(.node ⟨18563071,27,[8,27,75],3⟩ (.node ⟨17166333,11,[21],43432837⟩ (.node ⟨16237201,6,[],3⟩ (.node ⟨15990781,21,[],194553⟩ (.leaf 18 [15627211,7,0,0,15635659,5,7,1,16,15635671,11,3,1,27,15635743,14,0,1,10,15636367,14,5,1,35,15637129,14,391,0,15699739,10,0,1,2,15740567,9,0,2,6,12,15759487,20,0,0,15761407,14,0,1,19,15847997,1,0,0,15866377,4,0,0,15872609,8,14120835,0,15886933,17,0,2,27,43,15980641,15,3,3,35,51,56,15982109,6,0,0,15982901,6,5,1,7,15988771,8,94343,0]) (.leaf 17 [16000797,2,13,0,16003091,5,0,0,16010011,3,26821,0,16011721,10,0,0,16013719,5,0,0,16097239,12,339445,0,16121761,15,11,1,35,16121887,21,0,4,0,34,51,82,16123903,18,8265942787205,0,16128851,24,389,0,16129637,14,47,0,16130803,5,3,0,16137637,5,0,1,3,16146427,14,49523,0,16146521,14,811627977,1,38,16146811,8,0,0,16233571,8,43,0])) (.node ⟨16447063,7,[],23⟩ (.leaf 18 [16248703,23,0,1,27,16248823,30,580280041861,0,16249951,17,49393,3,35,42,67,16250851,17,3,1,67,16252801,19,29335,1,64,16252861,24,55456359593095,0,16252897,18,0,1,3,16370801,16,121322372183,0,16377181,7,0,0,16377733,18,3796357,1,43,16396013,7,3,0,16405397,14,59846475983,1,15,16405433,9,41347,0,16408831,11,47971715,1,27,16411601,9,26307,1,22,16411637,11,37,1,31,16413361,11,13291566951147,1,32,16447003,4,0,1,9]) (.leaf 17 [16447169,9,389,0,16456217,8,3,1,31,16619903,5,0,0,16646017,25,3,2,2,35,16746563,16,0,0,16754177,11,3,1,4,16754483,6,7,1,7,16777183,39,296312948869,0,16921573,15,89171075,0,16928507,1,0,0,16937953,13,0,0,17003521,16,0,0,17036287,28,5,0,17137663,24,24323706372739,0,17155063,29,3,1,59,17164177,11,3,0,17166313,14,278723,0]))) (.node ⟨17864527,5,[],3⟩ (.node ⟨17499611,15,[],353507⟩ (.leaf 18 [17170301,11,0,0,17209291,10,3,1,3,17211391,16,0,0,17216431,18,211,1,27,17232811,9,0,0,17235151,13,812728330701,0,17235317,12,0,3,4,13,31,17239423,5,23,0,17256271,10,0,0,17256437,27,25447,0,17291201,20,643,0,17297983,24,1413,1,11,17298677,17,49619,1,44,17299293,3,5468549,0,17299327,20,28407,0,17299389,6,0,0,17301471,15,42263551654462778711,1,55,17487149,11,5,0]) (.leaf 17 [17499709,4,0,1,3,17591363,6,0,0,17591421,3,0,1,3,17655539,10,643,0,17818483,9,0,1,11,17820433,14,0,0,17826941,1,0,0,17827609,7,0,0,17828063,9,0,2,7,15,17832901,10,5527,0,17833411,8,3,1,0,17833471,8,3,0,17841461,9,0,0,17853601,10,7563,1,35,17854363,14,643,1,11,17861887,13,389,0,17864131,21,1437,1,27])) (.node ⟨18395569,6,[11,18],0⟩ (.leaf 17 [17963857,7,7,0,17982883,9,5,1,25,17982931,8,97223,1,0,18217007,3,3,1,7,18228193,10,0,0,18230071,13,6318785,0,18238903,15,3,1,11,18241217,9,3,1,12,18301081,18,6406627,1,64,18301207,18,223573,1,19,18306817,13,0,1,16,18309209,14,3516547,0,18343711,14,63333,1,40,18374131,6,3,1,8,18385231,6,3,0,18387427,14,3,1,35,18390487,16,31,0]) (.leaf 17 [18395863,5,13,0,18410417,5,11,0,18415991,11,23,0,18416651,24,7,1,87,18416981,16,0,0,18417031,13,425,1,35,18417467,1,0,0,18420991,23,555857,2,19,72,18437941,1,0,0,18445183,18,0,1,27,18452821,18,0,0,18454323,3,0,1,11,18456573,5,5,0,18478651,9,0,2,10,35,18538423,15,5,2,27,43,18540533,19,15042616831168791119,0,18559673,13,243809,1,4])))) (.node ⟨20077709,22,[],389⟩ (.node ⟨19448251,13,[35],26975⟩ (.node ⟨19082647,7,[18],0⟩ (.leaf 18 [18593689,6,0,0,18694643,10,0,0,18699169,4,53,0,18719443,4,0,0,18732031,9,13,1,3,18732817,9,165819739261,0,18741007,11,103544635747,0,18743153,12,976365,2,12,39,18770197,5,0,0,18955501,3,0,2,0,10,18955987,11,0,0,18956177,15,0,0,18959113,8,3,0,18986881,22,89613464541,1,10,19069621,14,0,1,40,19071223,3,0,0,19071707,16,6536671,1,47,19082141,15,3,1,54]) (.leaf 17 [19106509,4,0,0,19108741,4,0,0,19134103,19,0,1,27,19152853,5,13,0,19171031,12,845,1,23,19172381,4,0,1,7,19172417,6,17,0,19183441,4,0,0,19183513,3,0,1,11,19204247,4,13,0,19302637,9,0,0,19321313,15,391,0,19396177,17,731817603,1,18,19396213,20,41843,0,19398619,16,577,1,51,19413169,12,17,0,19440903,3,0,2,4,10])) (.node ⟨19730513,15,[],60899⟩ (.leaf 17 [19451447,3,0,0,19544023,9,643,0,19558781,12,3,0,19564219,10,3549059,3,8,19,27,19567501,21,0,2,3,35,19571081,10,0,1,39,19584893,11,11,0,19593983,3,0,0,19597913,5,0,0,19608881,7,0,0,19610067,13,11,2,6,17,19610273,2,3,0,19646911,17,120254861533356423,0,19647559,10,0,0,19649821,5,26611,0,19682479,8,3,2,0,27,19723073,25,11771706435271,4,15,28,79,87]) (.leaf 17 [19733813,10,0,2,12,39,19740499,10,7,2,2,24,19751443,4,0,0,19752493,8,199,1,27,19799071,21,261365,1,67,19829107,11,3,1,34,19831657,2,0,0,19853311,11,17838467,2,0,11,19888447,12,0,1,35,19900339,6,0,0,19900561,16,331,1,24,19911613,4,0,0,20059777,7,0,1,3,20059903,10,0,1,11,20064999,2,0,0,20068031,3,0,0,20075833,20,3973,1,74]))) (.node ⟨21007283,12,[20,47],0⟩ (.node ⟨20393983,15,[43],191859⟩ (.leaf 18 [20091251,9,10527123,0,20091261,7,907,0,20092313,4,3,0,20143621,14,0,3,3,24,51,20147863,14,0,0,20207197,7,0,0,20215807,21,5,1,18,20254537,11,0,0,20268713,7,11,1,12,20268797,5,589,0,20336851,7,194869519823,0,20341303,7,5925507,1,11,20343839,5,13,0,20373683,9,0,0,20376257,7,0,1,15,20380543,16,0,0,20393773,16,0,0,20393971,17,229,1,51]) (.leaf 17 [20403813,3,0,1,11,20406977,8,4029059,0,20408729,8,0,1,14,20413181,2,0,0,20413217,1,0,0,20415263,17,4025987,1,7,20417793,4,23,1,7,20443891,6,3,0,20503277,7,0,0,20511821,1,0,0,20576649,3,0,1,11,20577127,10,0,0,20579689,5,3652739,1,11,20579701,8,0,2,0,24,20580407,4,0,0,20898221,9,651,0,21006953,5,0,0])) (.node ⟨21450367,7,[3],0⟩ (.leaf 17 [21031093,5,5,0,21051281,8,0,1,23,21051959,7,0,0,21147661,17,25707,1,56,21173413,13,3,0,21173431,10,3,3,3,8,35,21173471,7,387,0,21229231,2,0,1,3,21341623,5,0,0,21366091,7,3,1,3,21366133,5,4025989,0,21367441,9,23,0,21376771,11,199,2,10,35,21376783,14,0,0,21378929,9,0,1,14,21437471,4,0,0,21448741,22,180067,1,11]) (.leaf 17 [21460333,5,373,0,21460603,5,255,0,21462367,17,3,0,21463423,10,0,1,27,21463441,5,0,0,21464461,19,6319239,0,21633973,9,5,0,21762833,6,7,0,21940853,18,13,0,21986623,16,0,2,27,43,22170013,10,5,1,11,22339327,21,5,1,2,22342133,19,226403,1,23,22343653,9,3948165,0,22349357,3,0,0,22589557,17,0,0,22617079,6,0,1,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab25 : GoodF := ⟨(.node ⟨26741299,1,[],0⟩ (.node ⟨24567463,7,[],0⟩ (.node ⟨23812351,10,[],25699⟩ (.node ⟨23096543,8,[5,15,30],0⟩ (.leaf 18 [22805617,5,5,1,2,22821349,7,0,1,27,22822871,7,0,0,22822939,14,0,1,16,22834279,14,11,0,22835047,8,0,0,22868701,6,24931,0,22884257,16,333728270808991875,0,22890099,3,5,1,3,22892677,14,537599,1,3,22896451,8,3,0,22898329,19,80205,3,19,43,50,22917603,3,0,0,22925237,2,0,0,23049181,16,52061916807,0,23065723,21,5,0,23065823,20,43,4,4,23,52,68,23095893,5,0,0]) (.leaf 17 [23116531,3,7,1,11,23260739,8,0,1,31,23286197,3,0,1,4,23292641,15,387,0,23317879,1,0,0,23321779,7,0,1,3,23325083,1,0,0,23327131,6,237,1,0,23454481,11,11,0,23472881,11,3,1,39,23483597,3,0,0,23486417,10,3334283,1,7,23523799,2,0,0,23649559,7,17,0,23653369,2,0,1,0,23679023,8,387,1,31,23680927,11,7,0])) (.node ⟨24162997,10,[],113779⟩ (.leaf 17 [23829769,21,42097,1,34,23847391,8,111176949,1,3,23857573,16,6695698835,1,27,23858617,4,0,1,2,23859103,10,387,1,11,23871347,16,45133,1,12,23871457,6,3,0,23895847,8,3,1,0,23932927,8,0,0,23935487,6,0,1,12,23936383,12,5,1,27,23985993,1,0,0,23986111,8,387,1,9,23986173,2,5,1,5,24004213,10,0,0,24004963,9,0,1,11,24137891,1,0,0]) (.leaf 17 [24164417,3,0,0,24168961,15,225,2,11,27,24179403,12,0,2,7,12,24179657,5,0,0,24188897,2,0,0,24349861,9,508578179,0,24351843,4,26829,1,11,24358547,9,0,1,23,24369281,7,53,0,24369727,10,5,0,24370149,10,82251,0,24379361,3,3,0,24379391,9,3,0,24401523,3,0,1,10,24406301,4,0,0,24412447,29,0,1,34,24565899,3,0,0]))) (.node ⟨25377041,9,[23],0⟩ (.node ⟨25079311,16,[48],0⟩ (.leaf 18 [24567631,2,0,0,24568871,6,0,1,22,24569731,5,0,0,24593633,2,32109,0,24593663,9,19,1,20,24638387,25,0,0,24641489,25,17114055299,0,24948263,22,517456127,1,4,24948607,19,212829,1,18,24952831,22,211,0,24966041,2,0,0,24966167,16,0,2,12,39,24988643,11,3,0,25034561,21,0,1,71,25067269,2,0,0,25072651,13,899,2,3,11,25078493,11,0,2,30,39,25078639,13,0,4,0,16,24,43]) (.leaf 17 [25083391,18,7482247,1,19,25100287,25,7,1,3,25161727,28,64931344981147807433157,0,25164161,6,0,0,25165547,4,0,1,15,25175337,9,86010561,2,6,35,25192343,9,29145,1,28,25218943,7,391,0,25235407,13,11,0,25278809,5,3,0,25307491,3,3,0,25310953,11,3,1,43,25328347,4,0,0,25353541,3,0,0,25370047,18,123899,1,34,25373381,17,0,1,7,25374847,5,0,2,3,18])) (.node ⟨26156953,18,[],5⟩ (.leaf 17 [25377789,4,0,1,3,25381843,8,3,0,25383549,7,5,1,11,25383909,15,355,1,31,25396543,9,0,0,25480723,9,5,2,11,27,25490359,8,3601027,0,25703113,6,11,0,25721881,13,1528021581,1,51,25780339,18,48083,1,19,25914529,17,194417,1,66,25925551,8,3,0,25930099,6,3,2,3,11,25931743,13,417363805,0,25954441,2,0,0,25970047,15,0,2,1,19,26105717,18,6316629,1,36]) (.leaf 17 [26158081,6,201,2,2,19,26186833,4,7,0,26223391,2,3,1,0,26225329,3,0,1,11,26238113,7,0,1,6,26238173,9,24933,0,26238641,4,0,0,26354929,3,11,0,26380441,5,3,0,26384579,3,5,0,26596531,11,352611,1,19,26645323,18,389,0,26651887,19,5,0,26668231,8,0,1,24,26710741,4,31053,0,26710771,4,241,0,26740997,1,0,0])))) (.node ⟨28114099,3,[],0⟩ (.node ⟨27529169,13,[],14628741⟩ (.node ⟨27099823,13,[],0⟩ (.leaf 18 [26741319,8,25935,1,11,26773573,3,5,0,26775451,6,0,1,11,26788351,35,0,2,27,32,26789029,10,13,0,26789101,9,3554449,0,26789201,8,0,1,23,26789761,22,28721794837835,0,26922799,3,0,0,26954849,8,643,0,26956291,6,0,1,11,26962219,3,0,0,26997433,21,5,0,27024313,15,9727109,0,27038491,4,7,0,27045031,9,12561442882003,0,27063787,11,331,0,27098837,9,3,0]) (.leaf 17 [27109591,4,0,2,3,10,27218123,9,0,0,27223691,19,37220227,1,71,27231247,15,403,0,27234433,20,901,1,27,27241603,12,901,0,27257983,16,3,2,43,58,27259609,17,861397,1,35,27301051,2,0,1,0,27354779,3,5,0,27359049,2,0,0,27359159,2,0,0,27433969,3,0,0,27486061,10,7,1,19,27491857,3,0,0,27502591,8,0,0,27527167,6,82357,1,19])) (.node ⟨27807743,6,[23],0⟩ (.leaf 17 [27562683,8,7,1,5,27570467,12,7679645,0,27579563,5,0,1,7,27582367,5,0,0,27600127,13,452449,1,35,27603959,4,5,0,27607421,14,0,0,27613991,15,0,0,27621473,7,0,0,27625321,6,17,0,27625477,2,0,0,27625547,5,1038121831,0,27697483,2,5,0,27699481,14,64591,0,27737569,2,0,1,2,27778721,5,0,0,27797647,9,0,0]) (.leaf 17 [27829313,14,0,1,39,27838613,11,0,1,14,27838943,4,3,1,15,27843071,5,0,0,27896843,15,93644931,1,15,27901939,8,0,0,27956113,3,0,0,27963737,9,24903,1,20,28018831,8,11695747,0,28021411,2,0,0,28022839,8,77433,1,19,28023281,8,0,2,6,23,28023413,3,23,0,28040791,6,0,2,3,8,28052117,1,3,0,28056549,10,93912660555,1,1,28103321,16,0,1,39]))) (.node ⟨29635141,4,[10],0⟩ (.node ⟨28928867,3,[],7⟩ (.leaf 18 [28114111,6,449,1,11,28226893,10,3,0,28230841,19,9262599617292188838296483265,1,58,28268431,12,0,1,35,28486559,15,22917765,0,28491739,7,74857,2,0,27,28672429,2,0,0,28703743,10,5,0,28704549,9,17,1,19,28710607,10,3,0,28715513,11,0,1,6,28720177,5,3,1,3,28730829,8,11,1,27,28759351,4,3,0,28762579,2,0,0,28764217,13,0,1,34,28765357,5,0,0,28772083,4,5,0]) (.leaf 17 [28935719,9,0,1,31,28953479,2,0,0,28956023,5,0,0,28957053,15,762141968135381361,3,9,21,45,28967933,8,899,2,7,12,28985503,12,0,0,28986577,5,0,1,19,28989019,14,0,1,43,29231887,10,10398339,2,2,35,29269109,1,0,0,29450999,8,0,1,30,29486531,5,61,0,29552093,3,0,0,29574049,10,0,2,2,27,29576461,5,0,1,0,29609017,6,7,0,29621173,5,0,0])) (.node ⟨29935663,4,[9],0⟩ (.leaf 17 [29638219,14,0,2,8,27,29658451,7,0,1,19,29658787,2,0,0,29685217,6,0,1,3,29692601,9,3,0,29694487,16,3,1,18,29694943,13,0,0,29695201,10,0,2,11,19,29698583,10,63871,0,29749369,8,0,2,19,27,29808421,1,0,0,29827873,10,5,0,29832199,6,0,0,29833129,4,3,0,29835319,2,0,0,29835361,1,0,0,29933501,2,0,1,6]) (.leaf 17 [29953663,4,0,0,30041707,2,0,0,30043171,3,7,0,30043231,10,7,1,3,30555463,14,153894857618051,0,30557089,15,209229,3,2,16,59,30795487,18,0,1,2,30797617,23,7,0,30797677,15,0,1,19,30835219,9,0,0,31060843,9,82145,1,26,31215487,15,0,1,51,31215901,9,0,1,3,31252759,3,31,0,31272607,19,387,0,31273369,7,19,0,31275283,4,5,1,11]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab23 : GoodF := GoodF.join ⟨22617151,9,[],0⟩ tab24 tab25 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab19 : GoodF := GoodF.join ⟨15590881,8,[],0⟩ tab20 tab23 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab28 : GoodF := ⟨(.node ⟨37067647,18,[3,51],291675⟩ (.node ⟨33875897,11,[],23⟩ (.node ⟨32501857,14,[3],653⟩ (.node ⟨32007971,2,[],0⟩ (.leaf 18 [31303933,10,0,0,31370071,6,3,0,31397081,15,80333,0,31398961,10,3,2,10,35,31399477,21,2650908881481605,0,31399709,8,0,1,15,31400501,5,0,0,31485817,17,0,2,34,67,31695917,1,0,0,31756857,3,19,1,7,31959331,13,0,4,3,19,40,51,31965313,1,0,0,31975711,17,687292641,1,27,31977481,12,5984676958371459,2,19,43,31981507,12,5,1,19,31981567,23,5,0,32001521,6,0,1,7,32007937,5,0,0]) (.leaf 17 [32027237,3,0,0,32027453,4,0,2,7,12,32073113,4,0,1,14,32179499,5,0,0,32192161,9,17,0,32225633,4,489,1,4,32243773,24,94303109,2,27,58,32247967,8,0,0,32251777,17,0,1,50,32251903,13,26957,0,32257571,8,0,1,4,32257963,16,0,2,27,58,32258357,2,0,0,32259943,9,0,1,27,32261501,1,0,0,32291071,13,0,0,32493697,18,0,1,35])) (.node ⟨32877869,1,[],0⟩ (.leaf 18 [32505727,26,3881859,0,32505763,14,19,0,32505793,18,196123617611,0,32535337,3,0,0,32562211,3,6320211,0,32565467,13,0,1,47,32739883,3,0,0,32741497,2,0,0,32779321,9,0,0,32779471,8,7,0,32779637,9,17,1,20,32786071,7,0,0,32787553,3,5,0,32790307,2,7,0,32792407,13,647,1,35,32810887,16,0,0,32822779,12,0,2,11,27,32872961,4,0,0]) (.leaf 17 [32895713,5,7,0,33191149,8,0,1,27,33240091,2,28649,0,33243997,3,0,0,33247203,8,164729218775,0,33288097,18,0,0,33292033,25,3,1,91,33493381,16,49672337,1,16,33508463,4,0,0,33508959,5,9906101,0,33508987,6,0,0,33509249,15,0,1,46,33548287,38,8007555,1,147,33554167,32,37697925,1,18,33572527,8,0,0,33856967,1,0,0,33875861,12,0,2,4,39]))) (.node ⟨35656063,21,[],7190498400813445⟩ (.node ⟨34508683,7,[],110981⟩ (.leaf 18 [33882067,20,0,1,3,33882103,23,0,2,27,91,34145239,4,26231,0,34271143,13,31093,1,43,34316383,19,479,1,27,34325687,16,115075,1,7,34327073,10,3,1,30,34328481,3,0,1,6,34332667,11,11,2,19,35,34336541,4,25475,0,34410391,13,0,1,51,34414591,16,0,0,34416481,7,3,1,3,34418581,11,0,0,34470523,10,5,0,34471673,6,0,1,4,34473427,10,5,2,0,34,34490357,17,3,4,5,28,39,47]) (.leaf 17 [34511863,12,0,1,27,34580291,15,643,0,34598751,8,43889,1,17,34598911,23,0,1,67,34602909,10,0,3,17,27,34,34602931,15,17,1,27,34974391,8,0,2,10,19,34999543,3,3,0,35119951,9,6323283,2,0,27,35178883,6,5,1,9,35315779,14,699505,0,35456963,16,26509,1,55,35459429,6,0,1,15,35460559,11,2157,3,1,16,40,35498317,1,453,0,35581681,8,0,1,24,35582167,5,0,0])) (.node ⟨36594643,5,[],0⟩ (.leaf 17 [35656181,9,5,1,4,35666821,10,7,1,3,35705251,5,0,0,35710961,3,0,0,35728253,7,3,1,6,35729347,5,29553,1,3,35729669,5,0,1,13,35730769,6,7,1,19,35952253,4,0,0,35965849,7,0,2,0,27,35965861,7,41065,1,19,36400327,10,31352709,1,1,36457879,13,3,0,36457951,17,27367,4,19,24,51,67,36474523,10,389,0,36478903,13,0,1,43,36482387,9,0,1,23]) (.leaf 17 [36610711,6,507,0,36613147,7,11,0,36768847,8,0,0,36778057,13,48199,1,3,36783391,9,31949,2,0,16,36816991,6,3,2,0,16,36831931,8,64127,1,0,36831971,10,3,1,38,36833291,13,41845,0,36834887,2,0,0,36835969,14,0,3,11,24,50,36873631,1,7,0,36896767,19,0,0,36901001,22,49541,2,7,55,36959743,13,237,0,37062967,21,7,0,37063681,15,0,0])))) (.node ⟨40119553,9,[],0⟩ (.node ⟨38403653,4,[7],0⟩ (.node ⟨37912039,9,[18],61019⟩ (.leaf 18 [37070203,8,0,0,37076773,19,3,0,37125967,15,0,0,37128577,16,6316281,0,37128703,10,0,1,26,37261741,1,0,0,37408297,4,6320115,0,37412863,26,26319,2,27,59,37438649,8,3,0,37463347,1,0,0,37464053,9,0,1,23,37464061,8,3,0,37481873,9,0,2,15,20,37486591,14,305261,2,0,11,37670911,2,0,0,37747513,2,3,0,37900703,2,3,0,37907659,3,255,1,11]) (.leaf 17 [38030317,8,0,0,38064407,1,0,0,38143367,14,13740163,1,22,38165191,5,0,2,3,16,38165443,1,0,0,38213261,1,0,0,38268133,26,516217,0,38272951,27,3,6,19,27,59,80,99,104,38273023,31,46317,2,75,90,38332871,7,0,0,38342051,16,988690472153431,0,38344339,6,3,0,38344729,2,0,0,38371273,8,0,0,38371303,8,387,0,38374607,6,408970229,0,38382023,3,0,0])) (.node ⟨39228607,3,[],0⟩ (.leaf 17 [38489509,3,41,0,38604079,6,19,0,38789341,16,3,1,48,38792539,15,8072579,3,0,32,59,38797201,15,16245768579,2,11,27,38849863,1,0,0,38891333,9,0,0,38896463,15,14673297,0,38901407,8,3,0,39091111,13,12052611,1,10,39135001,18,86324463747,0,39140051,3,0,1,4,39156513,8,79341,2,7,8,39158257,10,395,0,39193059,15,0,4,11,27,34,47,39195041,5,0,0,39220031,5,0,1,4]) (.leaf 17 [39293071,12,0,2,3,35,39339773,3,30567,0,39362059,14,0,1,32,39364957,8,3,1,3,39445687,8,5,0,39464777,11,48089413037261,0,39464821,15,0,1,8,39476797,3,0,0,39480997,8,0,0,39484093,1,0,0,39652631,6,0,0,39662563,5,3,0,39800641,5,0,0,39856289,10,0,0,40035151,4,0,0,40037561,10,5681027,0,40103551,11,5482371,0]))) (.node ⟨41160767,8,[6],3⟩ (.node ⟨40747387,7,[],0⟩ (.leaf 18 [40158463,11,0,0,40181657,8,13,1,31,40181781,14,183160769756037,1,11,40182503,5,899,0,40184831,7,5,1,6,40287241,14,42601,1,24,40289791,14,64727,1,2,40290113,13,30061,0,40319593,3,0,0,40339391,8,7,1,7,40346233,3,0,0,40349131,15,3,0,40353163,13,5,0,40488113,3,0,0,40493729,3,5,0,40500939,2,0,0,40511603,5,37,0,40656991,14,24677,1,40]) (.leaf 17 [40752907,6,0,0,40761331,7,0,1,8,40763081,10,162429,0,40763419,7,58981,0,40782989,1,3,0,40813907,4,30437,1,12,40829921,7,0,1,7,40835553,2,0,0,40854117,10,954753490121189,0,40856183,8,3,1,7,40973537,2,0,0,41014363,3,0,0,41023561,1,0,0,41153237,4,0,1,6,41153683,10,5,0,41159357,1,0,0,41159401,9,91515,1,3])) (.node ⟨42874931,7,[],0⟩ (.leaf 17 [41181691,10,29854055557739,1,16,41245649,2,0,0,41756021,15,43,0,42013763,12,3,1,14,42016069,2,0,0,42050263,14,0,0,42346789,9,0,0,42346831,15,899,2,8,27,42346861,13,0,0,42451469,7,0,0,42669481,2,0,0,42732181,8,0,1,11,42732437,8,0,1,23,42756031,14,43469,0,42758071,9,27885,1,0,42758131,6,74847,1,3,42758143,7,0,0]) (.leaf 17 [42874997,3,0,0,42900733,13,5,0,42920539,13,0,2,11,19,42921461,15,0,1,22,42923837,15,0,2,6,36,42928351,12,0,1,8,43253851,2,7,0,43525619,7,3,0,43951951,9,3,0,43952117,14,0,0,44329477,11,6340991,1,32,44340031,12,0,0,44346241,14,3309187,0,44678527,21,273177226305,1,32,44678611,19,39165481774813,2,35,48,44678653,18,11,0,44684287,12,30331,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab29 : GoodF := ⟨(.node ⟨51901471,5,[11],0⟩ (.node ⟨48740287,11,[3],0⟩ (.node ⟨46972927,4,[],0⟩ (.node ⟨46136981,26,[],1364209797⟩ (.leaf 18 [45166633,14,7,0,45174079,10,3,2,11,32,45229463,6,23,1,14,45230873,1,0,0,45234257,8,0,0,45673399,8,0,0,45736651,9,29905,2,0,27,45742987,1,0,0,45779347,13,3,1,34,45785251,8,0,0,45785317,11,1159781705165,0,45785353,20,6451527,0,45797971,9,23,1,26,45798229,6,0,1,2,45798257,13,47321,1,7,45835189,4,0,0,46121983,6,5,0,46131667,23,180565,0]) (.leaf 17 [46137211,21,1415,2,3,43,46182449,11,0,1,31,46189217,12,172619,1,47,46191791,10,961990943743,0,46448599,7,0,0,46491877,22,3,3,2,34,82,46492459,6,4138641,0,46495433,1,3,0,46495817,7,3,0,46516499,1,0,0,46518797,9,6322419,1,6,46579361,7,43,0,46643557,9,567499,0,46654261,5,31453,0,46964327,2,0,0,46972543,14,0,1,27,46972867,14,311687,1,35])) (.node ⟨47860013,5,[],0⟩ (.leaf 17 [47042441,4,0,0,47252509,4,497,0,47293111,4,0,0,47300233,4,3,0,47321261,3,0,1,7,47352077,8,371445543513,0,47653531,17,3,2,27,56,47660713,17,42097,0,47678737,16,5,1,19,47690449,9,93795,0,47697857,14,0,0,47699563,8,0,0,47702623,13,0,2,11,27,47724881,21,53534853,0,47728957,1,0,1,3,47791693,12,5,0,47814661,12,3434125,2,3,8]) (.leaf 17 [47962531,6,29765,0,47962591,4,0,0,47966313,2,0,1,4,47970751,8,0,0,47972291,2,0,0,48280709,3,0,0,48283147,4,3,0,48283357,10,17,2,2,35,48310471,12,0,3,3,26,40,48319903,1,5,0,48328097,3,0,1,7,48329087,8,3,0,48345343,9,0,0,48358679,5,5,0,48700713,1,0,0,48709567,15,643,1,34,48732419,18,5,1,31]))) (.node ⟨50371121,2,[],41679⟩ (.node ⟨49938431,10,[],653⟩ (.leaf 18 [48758691,5,909,0,48758783,6,47083,0,48892079,6,0,0,49139123,2,47,0,49197361,6,0,0,49203337,19,419349123,0,49209343,28,3,0,49211527,16,7,0,49217527,26,3,1,3,49277009,17,7181220174805381,0,49282931,20,82131,1,70,49747297,12,3240331,0,49882171,8,93921,1,8,49891381,18,0,1,40,49929161,18,19,0,49929287,7,2947,1,23,49930303,18,5,0,49938051,10,7,1,23]) (.leaf 17 [49977547,7,41467,0,50063201,15,0,0,50137111,4,0,1,11,50138623,16,5963375,0,50142241,8,387,0,50145301,8,0,1,8,50157277,8,237,0,50200193,12,0,2,7,30,50200543,17,387,0,50200573,17,3423633,0,50274193,17,24901,1,10,50317313,20,387,0,50317751,6,0,0,50329933,7,5,1,27,50331083,10,45529,0,50331549,18,139463,2,2,63,50336693,9,0,0])) (.node ⟨50741129,20,[15],0⟩ (.leaf 17 [50376311,6,3,0,50377331,8,3,1,23,50377343,8,0,0,50384563,9,0,1,27,50396267,8,0,2,4,28,50402189,16,0,0,50490481,3,0,2,2,11,50557571,9,0,0,50565581,8,0,1,7,50575349,13,5,0,50628259,2,0,1,0,50657681,9,3,1,23,50657717,9,109137,2,4,28,50690299,6,3,0,50717101,7,11,0,50723107,13,0,0,50726863,6,0,0]) (.leaf 17 [50747323,12,0,1,11,50759609,9,0,0,50764719,2,0,0,50767007,10,7,2,5,28,50812837,2,32109,0,50814403,2,0,0,50960789,15,3,1,46,50961581,9,98137,0,50975377,11,5,0,50980061,9,0,1,6,50980523,14,0,2,4,47,51440569,1,0,0,51835009,2,0,0,51850111,3,0,1,11,51857221,2,0,0,51860197,5,0,1,18,51892327,16,3,0])))) (.node ⟨55025297,1,[],0⟩ (.node ⟨53186431,6,[11,16],7⟩ (.node ⟨52314103,19,[75],275666849278945⟩ (.leaf 18 [51902401,13,0,1,0,51905281,9,95581,1,3,51905407,7,0,1,19,51937153,5,0,0,51940093,12,1411,0,51943411,13,39629187,2,0,11,52211423,11,359,1,23,52214143,10,0,0,52214263,15,695385219,0,52249801,23,94692736837,1,35,52250593,9,0,0,52277989,6,12188291,0,52296961,14,0,2,0,24,52300391,5,3,0,52304533,7,0,0,52310143,13,5,0,52313053,8,0,1,27,52313803,10,0,0]) (.leaf 17 [52315411,5,7,0,52315591,6,19,1,3,52316161,6,7,0,52318351,1,0,0,52377817,3,0,0,52444831,10,3,2,0,35,52450673,1,0,0,52477051,3,0,0,52477139,4,0,1,15,52615699,15,59,2,32,43,52625407,23,41,1,51,52751831,17,0,0,52760543,13,331,2,21,44,52760837,2,61,0,52776967,16,0,0,53112707,14,3,2,7,47,53186393,2,0,1,7])) (.node ⟨54436199,13,[],46323⟩ (.leaf 17 [53345897,14,68600607533955,1,36,53421421,7,7,0,53421533,3,0,0,53482693,4,3,1,11,53506591,9,157067,0,53547617,8,0,1,31,53841271,8,27479,1,19,53994763,15,5,0,53995063,16,0,0,54001561,20,3309187,2,3,64,54001663,30,7418309,2,75,107,54037357,5,0,0,54047593,2,5,0,54126823,12,5,0,54199601,9,3,0,54329593,4,5,0,54381371,2,0,0]) (.leaf 17 [54439141,7,3,2,19,24,54441661,8,0,2,3,27,54443107,5,0,0,54456511,8,0,0,54460267,4,0,1,3,54462451,31,126933,1,112,54462847,18,0,1,66,54468769,6,3,1,17,54493183,27,27371,1,91,54525523,14,5,1,10,54548009,7,0,0,54591149,4,0,0,54604387,8,0,0,54861931,13,1821483062403,0,54870313,4,7,0,54962143,9,3,1,26,54998527,13,43,0]))) (.node ⟨55827007,11,[],5⟩ (.node ⟨55475759,2,[],3⟩ (.leaf 18 [55051711,4,7,1,0,55052407,13,177237,0,55058419,11,0,1,27,55122393,1,0,0,55141823,7,476803,0,55142257,3,5,0,55156159,2,3,0,55159021,4,0,1,3,55161823,12,0,0,55180919,1,0,0,55200127,6,23,1,19,55249953,7,0,0,55250943,1,5,0,55251093,4,7,0,55398241,15,454148699,0,55398859,16,25677,2,27,51,55398977,12,948685,1,23,55402987,13,389,1,18]) (.leaf 17 [55476401,6,28791,0,55478009,7,0,0,55559351,7,3,1,7,55576447,9,0,0,55576531,26,265550232485410312893053,2,11,35,55588711,24,14611621,2,27,51,55592317,15,3,0,55598707,6,0,1,2,55598741,10,0,2,23,39,55615487,5,0,1,7,55656247,15,0,1,34,55679019,2,0,0,55689213,2,591,0,55690897,14,59,0,55699417,15,7,1,35,55768367,17,3,3,6,31,52,55820131,7,3,1,0])) (.node ⟨56460931,12,[],7⟩ (.leaf 17 [55839041,14,3,1,6,55904647,2,3,0,55916317,9,0,0,56039401,2,0,0,56045317,12,0,0,56048089,4,0,1,3,56048767,12,28789,1,19,56049151,7,17,0,56073881,13,47,0,56077327,8,31,0,56081581,5,0,0,56113097,11,323,2,23,39,56123401,23,8279443639556331161021263,0,56203211,7,0,0,56213431,16,10397067,2,0,43,56447779,13,960349133,1,0,56453659,7,4121269,0]) (.leaf 17 [56898271,24,14732018633,1,35,56908213,8,23,1,27,56951753,15,0,2,4,15,56960643,2,0,0,56960951,7,3,1,23,56983477,7,31561,0,57259649,23,20754821,0,57260023,12,0,0,57394049,18,207185,1,63,57397783,26,3,1,10,57402309,1,0,0,57409463,15,3,3,4,28,47,57415303,2,0,0,57461531,7,7,0,57508237,15,395,1,35,57515509,10,0,2,0,35,57518317,11,0,1,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab27 : GoodF := GoodF.join ⟨44695211,14,[39],0⟩ tab28 tab29 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab31 : GoodF := ⟨(.node ⟨66498821,7,[],0⟩ (.node ⟨62794303,4,[],0⟩ (.node ⟨59856709,1,[0],0⟩ (.node ⟨59197087,2,[3],0⟩ (.leaf 18 [57519037,9,3,1,0,57520459,1,0,0,57525031,1,0,0,57525121,4,0,0,57781471,5,143089,0,57867319,3,0,2,1,8,57885797,3,0,1,6,57898571,2,0,1,5,57914039,8,0,1,30,57914111,7,0,2,7,20,57973339,4,0,0,58463773,9,0,0,58911163,10,0,0,59096941,15,6316901,0,59121313,3,0,0,59147611,8,311645,0,59150533,2,0,0,59156791,4,255,0]) (.leaf 17 [59268991,13,0,2,3,35,59276383,8,0,0,59316079,6,0,0,59365841,7,3,0,59386813,9,244443,0,59389529,12,0,0,59390137,3,0,1,2,59390587,12,7,1,35,59391209,15,55736195,0,59394337,9,5,0,59397113,3,44885,0,59397213,7,46533,1,13,59409901,6,45009,0,59617051,7,0,0,59648227,10,0,0,59670691,1,0,0,59856277,2,0,1,2])) (.node ⟨62129497,1,[],0⟩ (.leaf 18 [59866693,13,0,0,59868211,8,17,0,59906717,3,0,1,7,59929531,1,7,0,60086461,7,0,0,61010553,1,5,0,61039441,6,47,0,61113607,18,160621,0,61114177,13,0,0,61520383,22,5,1,24,61588129,4,43993,0,61590973,19,0,1,11,61595383,17,0,0,61595551,19,3,4,8,19,59,75,61670311,9,0,0,62061607,2,0,0,62114459,3,0,0,62121169,12,27211,1,19]) (.leaf 17 [62177881,11,156275,2,3,35,62185999,9,3,2,0,24,62363527,9,0,0,62363551,12,63085,2,3,43,62363611,14,7,1,3,62427991,1,0,1,0,62431801,9,176979,0,62439127,8,0,0,62513833,6,0,0,62545849,17,5696231,0,62546419,7,0,2,11,16,62548897,1,0,0,62550553,3,0,1,11,62724433,7,0,1,27,62737189,9,7,0,62790731,7,0,1,23,62791201,9,47567,0]))) (.node ⟨64518941,12,[],3⟩ (.node ⟨63918661,14,[32,48],241⟩ (.leaf 18 [62800711,4,11,0,62922277,3,0,0,62962267,7,107749,0,62972261,12,0,0,62972323,1,0,0,63041023,16,109539,0,63045151,2,0,0,63391813,1,0,0,63426721,4,0,0,63455677,9,0,0,63463297,9,82323,0,63463423,12,5,1,11,63482917,11,0,0,63490333,8,5,1,11,63491677,2,0,0,63502511,9,647,0,63512993,5,0,1,7,63831577,20,27083,1,19]) (.leaf 17 [63926143,26,442199173,1,27,63928363,4,0,0,63928423,1,5,0,63930553,1,0,0,63955267,7,23,0,63962953,26,5,1,8,63963007,19,4300563942043011,2,2,18,64012351,6,0,0,64046693,2,0,1,4,64062391,4,0,0,64142941,2,3,0,64368961,12,0,3,11,35,43,64487743,5,5,0,64491997,3,0,0,64502791,13,0,0,64503427,8,0,1,3,64515797,14,0,1,31])) (.node ⟨65557279,1,[],0⟩ (.leaf 17 [64523227,3,0,0,64523251,6,0,1,0,64661791,7,3,1,27,64930057,10,91515,2,3,18,64946143,22,229361,1,59,64979203,21,3,1,59,64983427,15,28659,1,50,65003683,13,0,1,11,65003713,14,25853,1,27,65011447,29,0,2,19,35,65454281,3,0,0,65462141,9,7712131,0,65464183,6,3,0,65468383,11,0,1,43,65508073,5,7,0,65509063,6,0,0,65534513,12,0,1,15]) (.leaf 17 [65583103,14,0,0,65621729,8,20167043,1,15,65629531,3,0,2,3,8,65635327,12,3,1,3,65745733,13,3,0,65747203,7,3,1,11,65752291,8,0,2,19,27,65754553,4,0,0,65789537,2,0,0,65889601,6,0,0,66391189,13,387,0,66391711,13,112307811238337,0,66464651,4,5,0,66471739,7,195,1,27,66474847,7,0,1,0,66475873,8,0,2,11,27,66494279,2,3,0])))) (.node ⟨71931893,6,[],208847⟩ (.node ⟨69013153,6,[11],0⟩ (.node ⟨67764223,14,[],5⟩ (.leaf 18 [66572383,21,18375045,0,66576067,18,5,1,19,66584449,24,237,1,88,66978319,8,0,1,0,66998261,14,963409,1,55,67010051,15,0,1,7,67016707,9,43355,0,67017981,3,26859,0,67017983,20,387,1,71,67108351,36,10005387,2,9,56,67160521,2,49377,0,67665851,14,0,0,67674101,26,5,1,71,67682233,13,19,0,67690423,16,46725225262469,0,67741591,5,0,1,0,67763707,11,0,1,35,67764133,19,0,1,42]) (.leaf 17 [68014087,24,5,0,68287193,4,0,1,15,68290577,6,11,0,68416851,1,0,1,1,68538103,6,645,0,68550133,13,1534706051,0,68651363,9,7,1,7,68652771,3,47,0,68672951,14,0,1,5,68673343,10,5,0,68681597,15,1687,0,68816581,10,44757,1,24,68832961,7,0,0,68935193,2,0,0,68941037,4,3,1,6,68941267,9,2959126759,0,68946853,7,3220869,0])) (.node ⟨70996603,1,[],0⟩ (.leaf 17 [69023743,13,749389,0,69025087,11,29145,0,69156613,17,3,0,69189377,9,9580419,1,12,69197469,9,8713153889503,1,1,69197491,11,61291,0,69205807,11,41,1,19,69855767,3,0,0,70220753,1,3,0,70239901,8,7,0,70365391,3,0,1,0,70540153,1,0,0,70540489,2,0,0,70912111,5,0,0,70917181,15,0,3,19,32,58,70921087,7,0,0,70921117,6,3,0]) (.leaf 17 [71167561,2,0,1,3,71310403,2,0,0,71312251,7,0,1,8,71333641,8,0,0,71365999,10,3,1,11,71414209,5,0,0,71415811,5,0,1,0,71417489,7,0,0,71417621,4,0,0,71457151,6,0,2,0,19,71458673,2,0,1,4,71468909,12,3,1,30,71903579,21,3600517,0,71909809,7,0,0,71930771,6,0,1,23,71931563,14,47590531,0,71931697,13,0,1,0]))) (.node ⟨73776337,10,[],0⟩ (.node ⟨73530607,5,[17],0⟩ (.leaf 18 [72800653,7,1792262787,1,11,72807961,16,66548956231,0,72808447,16,0,1,19,72944593,9,0,0,72957463,16,0,0,73217041,11,54628740435,0,73217527,4,329,0,73224517,5,0,0,73237217,12,3,1,7,73237341,10,0,0,73241281,7,0,1,27,73286911,16,0,3,3,26,35,73340041,8,86845591338883,1,2,73374811,13,0,2,3,24,73441663,14,3,0,73491217,2,13,0,73499497,2,0,0,73500487,11,0,0]) (.leaf 17 [73543177,13,0,0,73546843,10,11,0,73552147,2,0,0,73556113,14,0,0,73557439,6,0,0,73566781,8,0,1,3,73570657,8,645,0,73633297,8,0,0,73633981,9,0,2,0,27,73634047,8,0,0,73641103,7,0,0,73641809,4,5,0,73663861,12,0,1,3,73667957,16,0,1,6,73671811,17,91630621710111237487,1,27,73731967,19,687857,0,73732049,11,0,0])) (.node ⟨74243213,22,[23,84],482850496355346151⟩ (.leaf 17 [73785343,19,5,4,11,26,59,74,73792973,8,3435651,0,73801051,15,43,1,51,73809101,14,0,0,73813951,12,0,1,16,73814287,17,0,1,3,73919191,11,0,2,11,26,73927453,6,815873763,0,74061961,7,0,2,16,24,74118019,21,26999,1,35,74125879,16,0,2,11,27,74125927,12,5,1,19,74135293,17,5,1,42,74153123,14,0,2,15,46,74161663,19,5,0,74238589,15,3,2,3,34,74238691,12,397,0]) (.leaf 17 [74534497,7,0,0,74730319,8,75095,1,11,74805727,9,124749,1,34,74808403,3,30845,0,74812027,2,0,0,74841541,9,163523,1,8,74877251,8,5,1,5,74955841,9,453,0,74963603,10,0,1,7,74964019,12,0,1,43,74973041,8,0,1,23,74973181,12,1431,2,19,35,75094571,1,0,0,75466631,5,3,0,75495601,1,0,1,3,75495703,8,41329,0,75697819,9,919,1,24]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab32 : GoodF := ⟨(.node ⟨85505849,3,[],0⟩ (.node ⟨79968733,2,[],0⟩ (.node ⟨78270007,13,[],0⟩ (.node ⟨76970827,12,[],255⟩ (.leaf 18 [75938761,17,208461,1,35,76071043,10,0,1,11,76228567,9,5,0,76228753,2,0,0,76318903,13,0,1,27,76330591,7,29,1,24,76419893,8,26380509180481,0,76432189,10,0,0,76435087,8,0,1,2,76528513,20,0,2,8,75,76536631,19,77279,1,32,76545829,24,8519345929347,3,11,56,75,76587731,4,0,1,7,76606273,7,3,0,76614511,5,0,0,76615471,6,0,0,76689331,1,0,0,76689701,1,0,0]) (.leaf 17 [76974319,9,0,1,11,76985287,13,0,0,77182523,13,109555,3,14,31,36,77201209,3,3,0,77209399,15,0,1,27,77285249,14,1011337861183107,1,14,77293051,12,3,4,3,19,26,35,77384987,4,0,1,7,77585041,13,3736588163,1,35,77585077,23,61,0,77647411,6,0,0,77689063,12,0,0,77707253,9,27129991,0,77782003,7,0,1,27,77801327,12,8371866723429,1,12,78190069,21,154855915391,4,0,11,56,82,78190591,7,12320395,0])) (.node ⟨78788767,7,[],0⟩ (.leaf 17 [78275053,18,3,1,26,78284197,11,3,0,78284251,14,3,0,78312137,7,0,1,7,78391073,2,0,0,78391961,1,0,0,78433571,2,0,0,78440267,7,0,0,78465647,3,0,1,7,78577567,14,0,2,19,50,78586141,20,195305794803,1,67,78590521,9,0,2,3,11,78681079,6,7,0,78729913,5,0,0,78731741,1,0,0,78732533,4,1667,0,78788641,11,10082731237,1,2]) (.leaf 17 [78882949,15,88300615375,0,78907277,8,0,0,78920321,26,27739,1,55,78921979,17,9581709,3,3,11,19,78949393,12,389,0,79015231,10,4072875,0,79064787,1,7,0,79190281,21,46925,0,79218641,18,29013703,2,7,22,79314841,14,0,1,19,79314943,6,0,0,79340329,3,23,1,11,79398707,13,11,0,79413211,15,29,3,19,32,58,79636693,3,0,0,79706621,7,3,0,79708357,1,0,0]))) (.node ⟨81671073,3,[],0⟩ (.node ⟨80985913,14,[],0⟩ (.leaf 18 [79978483,14,5,0,80082943,21,0,0,80084381,6,18774403,0,80260121,5,5,0,80260799,8,643,0,80297653,6,0,0,80356583,13,29037,1,28,80365053,8,5,2,23,26,80369283,1,5,0,80369561,5,0,1,6,80579581,13,202551734381896323,0,80692363,3,0,0,80692681,7,0,3,3,8,19,80693143,13,389,0,80699161,12,518775,1,11,80870807,13,213575,2,23,31,80904143,13,6797060500551,0,80983169,16,0,0]) (.leaf 17 [81002393,10,45265,3,4,12,20,81018929,8,3502725,0,81314047,16,0,2,2,19,81375253,4,0,0,81494353,3,0,0,81494863,5,26957,0,81494963,8,0,1,31,81506909,2,0,0,81521801,6,5,0,81526807,1,0,0,81628049,10,0,0,81642319,13,0,2,2,27,81648409,2,3,0,81655591,12,58619,1,19,81659831,7,0,0,81660667,7,0,0,81661051,10,0,2,11,27])) (.node ⟨83513041,4,[1],3⟩ (.leaf 17 [81714329,4,0,0,81852241,3,0,1,3,81946933,5,0,0,82046401,3,467,0,82046987,5,0,1,4,82292773,3,0,1,11,82318291,5,403,1,2,82318807,4,3,0,82319357,3,27773,0,82322897,2,0,1,6,82371823,14,0,0,82372433,3,0,0,82372529,12,0,1,15,82416619,1,48595,0,82491251,2,0,1,7,82494347,4,0,1,5,83495429,11,0,0]) (.leaf 17 [83592811,8,209891,0,84029059,14,606791,1,0,84031211,8,0,1,7,84152401,10,0,1,19,84156151,7,0,0,84170189,6,5,0,84189773,8,46935,1,7,84207763,8,3,0,84582179,11,43083,0,84684941,19,0,1,55,84693653,27,27260807,3,23,39,87,84902747,9,0,2,4,15,85029953,9,92599804513,0,85056007,1,0,0,85125197,1,0,0,85366213,8,0,1,27,85464823,9,389,0])))) (.node ⟨95383543,10,[],41⟩ (.node ⟨91536901,15,[16],415⟩ (.node ⟨88670383,13,[],0⟩ (.leaf 18 [85506943,8,3,0,85516141,4,7,0,85801369,13,25747,3,11,27,51,85822801,11,27999,0,85845853,2,0,0,85847659,3,0,0,85847663,3,0,1,4,85853801,3,0,1,7,85860091,5,3,0,85970617,4,0,0,85996399,5,0,1,2,85996493,11,0,0,87051259,3,0,0,87062189,3,0,0,87947263,18,0,0,87948641,10,0,0,87949301,13,654183555137,1,39,88657811,19,19,2,4,54]) (.leaf 17 [88691339,7,0,0,88722147,2,47,0,89357213,22,0,1,15,89367871,14,43243,3,3,8,24,89379851,13,49649,1,39,89390411,6,0,1,23,89390741,13,0,1,23,89391103,13,3796317,0,90333193,8,0,0,90358063,11,0,0,90358159,14,26715,1,18,90468467,5,0,1,12,91170649,5,0,0,91340191,9,3,1,11,91344607,12,3,1,18,91346333,8,3,0,91485847,11,0,0])) (.node ⟨92896711,7,[],0⟩ (.leaf 17 [91570597,7,0,1,19,91585201,2,0,0,91596457,5,0,0,91596467,1,0,0,91662377,2,0,0,91670309,4,0,1,14,92206519,3,29121,0,92224753,8,5,1,10,92263291,21,0,3,3,43,72,92274421,24,1352633181288818627,0,92374241,2,0,0,92383481,4,0,0,92386171,8,7841411,2,11,19,92386461,9,47,2,7,23,92463871,8,6366815,0,92468377,11,5,0,92469127,12,0,0]) (.leaf 17 [92983753,18,3,1,27,92991251,8,0,1,23,93086809,11,7,1,11,93164261,5,0,0,93275239,3,0,0,93325847,3,0,1,7,93607081,12,65069397,0,93747281,14,6855583621717,0,93751249,6,7,1,18,93820927,13,647,0,93899297,1,0,0,93926197,12,0,2,2,18,93945343,13,0,0,93945667,11,0,1,19,94735777,13,0,0,94735903,6,0,0,95334193,13,25063045,1,11]))) (.node ⟨97634933,4,[4],0⟩ (.node ⟨96620941,13,[35,43],0⟩ (.leaf 18 [95389649,6,0,0,95389793,4,3,0,95433341,13,1353756811,0,95435929,6,0,1,16,95444801,5,0,0,95452087,5,3241091,0,95461841,10,126179,0,95629321,9,0,0,95645441,5,0,0,95726369,5,0,0,95735921,1,0,0,95929027,9,0,2,3,35,96018677,12,0,1,7,96086561,2,0,1,6,96188831,6,0,1,6,96550813,1,0,0,96566713,6,0,0,96576483,1,5,0]) (.leaf 17 [96626501,1,0,0,96658049,9,5,1,15,96675847,9,0,0,96690701,14,5,0,96717611,14,0,0,96719009,4,5,0,96755709,6,98019,0,97391491,4,0,0,97419103,15,810622738925,1,26,97452031,14,0,0,97473157,18,600667,1,3,97480573,10,0,0,97495571,4,5,0,97517351,3,0,0,97517379,6,5,1,15,97606073,1,0,0,97619731,15,0,2,0,40])) (.node ⟨99856417,17,[],7077265240643⟩ (.leaf 17 [97649791,21,0,0,97778189,6,3,0,97795969,12,3,2,0,26,98256499,5,0,2,0,11,98278897,13,0,1,51,98400667,23,3,0,98434321,19,54605594303620213223,1,26,98435053,25,231,0,98553971,15,3,1,55,98554111,13,0,3,3,19,33,99356287,12,0,0,99356671,9,0,1,24,99494467,1,0,0,99502849,6,25973,1,16,99763819,8,387,3,0,16,27,99776671,6,0,1,19,99793051,22,39481739,0]) (.leaf 17 [99864291,5,0,1,9,99876099,14,225,2,43,50,99876737,19,5301097,0,100126211,17,0,2,7,38,100138817,20,602859,2,47,63,100266031,14,73206973100999,0,100268101,8,0,1,26,100278271,27,4998972107,3,32,75,99,100316513,7,0,1,23,100323367,8,146019,0,100335583,17,5,1,43,100382767,12,0,0,100388513,20,26307,2,7,52,100628483,6,3,0,100635271,2,0,0,100644861,8,59,1,23,100646911,24,3272309,1,27]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab30 : GoodF := GoodF.join ⟨75914047,1,[],0⟩ tab31 tab32 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab26 : GoodF := GoodF.join ⟨57518647,5,[],0⟩ tab27 tab30 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab18 : GoodF := GoodF.join ⟨31276543,8,[],31869⟩ tab19 tab26 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab2 : GoodF := GoodF.join ⟨6957031,15,[11,35],391⟩ tab3 tab18 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab37 : GoodF := ⟨(.node ⟨111156223,7,[27],5⟩ (.node ⟨106679177,3,[7],0⟩ (.node ⟨101935229,1,[],0⟩ (.node ⟨101126527,7,[],0⟩ (.leaf 18 [100662501,12,0,2,1,10,100663097,14,0,2,29,44,100673281,3,41,0,100673311,7,0,1,8,100695341,11,82155,0,100701347,8,0,1,23,100742423,7,0,1,23,100754561,15,0,2,22,54,100768987,8,0,0,100769503,7,3285,0,100786037,3,0,0,100804471,6,0,0,100857817,6,0,0,100876157,4,0,1,6,100876241,6,44283,0,101005193,3,7,0,101120647,11,0,2,3,18,101122901,5,389,0]) (.leaf 17 [101131151,7,5,0,101146933,1,0,0,101150687,13,0,2,6,39,101313341,17,77669,1,7,101314939,9,7790949473,1,35,101447533,12,5,0,101466101,13,65069433,0,101478773,13,3534697,0,101493523,14,0,2,11,27,101493557,5,0,0,101498401,1,7,0,101531503,19,810691973,0,101535647,12,3613519,1,14,101594443,3,0,1,11,101638889,3,0,0,101923111,7,0,0,101923151,4,0,0])) (.node ⟨104580739,21,[35],8233144077955⟩ (.leaf 18 [101960503,12,0,2,27,43,101961697,7,3,1,3,102598471,12,5449107,1,43,102729241,23,17842059,0,103121023,7,0,0,103127047,7,3,1,3,103708111,9,505579,2,0,19,103723903,16,1004643803,1,59,103771573,13,41969,1,11,103780687,14,3702403,1,3,103789759,2,0,0,103802911,8,0,3,1,8,26,103804801,5,32755,1,1,103810561,13,0,0,103886821,6,26231,0,104395903,8,0,1,27,104422901,10,7,0,104474089,7,0,1,19]) (.leaf 17 [104588569,18,0,1,43,104593921,14,0,1,0,104600771,6,647,0,104756569,2,0,0,104889661,7,0,1,0,104894647,2,0,0,104938493,8,0,0,104952269,2,0,0,104952451,6,0,0,105239551,25,1057545632369,1,91,105250013,12,0,2,4,15,105441409,6,11,1,19,105521627,5,383,1,12,105538481,3,0,0,105580513,6,0,0,106374727,6,5,0,106626943,12,17,1,8]))) (.node ⟨109929289,3,[],6316613⟩ (.node ⟨108395311,1,[],0⟩ (.leaf 18 [106822463,8,0,1,7,106841251,1,0,0,106841873,1,0,0,106842683,2,0,1,7,107136181,3,0,1,3,107146471,13,0,2,19,51,107153561,11,0,1,23,107871433,16,226383,0,107970193,1,0,0,107981953,20,1894940549,0,107990041,15,0,1,24,108003019,21,89604277165951664719,0,108003121,25,0,1,32,108073891,2,0,0,108101281,2,0,0,108161023,16,0,1,43,108163063,12,0,0,108240133,8,0,1,27]) (.leaf 17 [108780097,8,3,2,3,19,108782221,3,0,1,11,108795943,5,389,0,108872419,11,100381323,0,108883321,12,6323047,0,108888889,7,0,0,108904763,11,0,1,15,108912847,15,26313,0,108913591,2,11,0,108919963,8,3,1,26,108924943,14,32702341,0,108931129,11,49105,0,108939289,12,0,1,34,108973063,18,0,1,27,109038487,7,0,0,109051903,21,92881,1,58,109065521,3,0,1,7])) (.node ⟨110323189,15,[16],3⟩ (.leaf 17 [109934107,4,0,0,109951657,5,389,0,109952407,9,199365786339,0,109970419,5,0,0,109996939,6,0,1,19,110096701,1,17,0,110104831,15,0,1,42,110114047,15,0,0,110116721,14,3,2,39,54,110125061,5,0,0,110250731,7,5,1,6,110284387,6,0,1,19,110284591,6,0,0,110284757,2,0,0,110286329,1,0,0,110294299,4,0,0,110309257,3,0,0]) (.leaf 17 [110411557,7,3,0,110442883,12,0,1,42,110449631,2,0,0,110455861,11,3,1,35,110458123,10,0,0,110484539,2,5,0,110495207,4,3,1,7,110499873,6,0,1,7,110501593,13,389,0,110508277,1,0,0,110796379,5,449,1,18,110797763,4,0,1,14,110953567,5,0,0,110955367,4,0,0,110956543,15,41165,3,27,42,56,110960113,11,0,1,11,111153053,10,0,0])))) (.node ⟨117851809,5,[],0⟩ (.node ⟨113946199,4,[8],3⟩ (.node ⟨112093123,8,[],92397⟩ (.leaf 18 [111177847,3,0,0,111198197,16,52251373539,3,6,39,47,111304069,16,157443717989,2,8,59,111312511,18,207,1,3,111326209,13,0,0,111354161,4,0,0,111355669,1,0,1,2,111356801,26,5,0,111358027,1,0,0,111367157,12,60435101,1,39,111369631,7,25035099484803,0,111375787,12,651,1,16,111399751,9,0,0,111542609,11,0,0,111607807,11,387,2,3,19,111640261,5,64983,1,0,111859453,14,91221,0,111873631,7,75993,1,3]) (.leaf 17 [112093567,9,505463455,0,112148527,7,1735,0,112165757,8,26333,0,112238589,5,0,0,112240327,13,0,1,19,112276753,19,3,0,112306801,5,43509,1,11,112320511,14,76655,1,51,112327847,1,0,0,112405093,11,231,1,11,112426861,18,92147,2,0,19,112889551,10,13,1,19,112895557,9,0,1,3,112907593,9,0,0,113072177,5,3,0,113897363,6,1347,0,113909729,7,3,0])) (.node ⟨115038073,16,[],5⟩ (.leaf 17 [113967103,6,3,0,114519991,11,387,1,11,114800311,25,30894483,3,0,67,74,114804399,1,0,0,114806623,19,884723,1,42,114818303,11,3,2,12,31,114818853,6,0,2,11,23,114819069,13,25699,1,51,114830533,2,0,0,114842359,7,0,1,27,114862051,11,0,2,19,27,114880819,4,0,0,114923189,2,5,0,115023911,1,0,0,115031017,5,0,2,1,18,115036219,8,43,0,115036633,13,49541,0]) (.leaf 17 [115040881,1,0,0,115102111,3,3307651,0,115562869,3,0,0,115680983,6,0,0,115714709,4,0,0,115715501,2,0,1,6,115731353,2,0,0,115736869,11,0,1,11,115764527,4,0,0,115785727,6,5,0,115827967,12,0,0,115871659,6,0,0,115871731,8,0,0,115956223,9,0,0,116888587,4,0,0,117808619,5,0,1,15,117820567,2,0,0]))) (.node ⟨123041719,16,[11],19105111467248874139556888949⟩ (.node ⟨119234077,5,[],0⟩ (.leaf 18 [118175711,1,0,0,118290553,6,0,0,118297657,2,6351991,0,118313299,3,881,0,118313509,4,0,0,118394071,3,0,0,118402423,6,5,0,118444129,2,0,0,118478377,6,23,0,118537981,7,0,0,118540567,6,0,1,19,118739281,6,0,1,0,118758043,2,5,0,118760909,6,3,0,118777849,6,0,0,118777951,8,0,0,118794329,1,0,0,119075587,4,0,0]) (.leaf 17 [119234089,6,0,0,119296351,7,61964648059,0,119322857,6,1411,2,7,15,119735837,11,374137,1,6,119736401,3,3,1,5,119742269,10,0,1,31,119787553,2,5,0,119857399,8,3,0,122006287,2,0,0,122021033,2,0,0,122215783,15,0,0,122219593,13,26343,1,9,122221783,12,0,1,43,122228737,5,0,0,122228863,12,0,0,122989481,4,0,1,7,123040969,20,3,1,27])) (.node ⟨124869343,13,[],57421⟩ (.leaf 17 [123168739,9,0,1,0,123168769,25,1895622327481237795649,2,18,59,123339721,24,0,2,3,43,123341311,9,0,1,8,124228907,1,0,0,124242569,6,0,0,124258921,8,49740189,0,124312063,19,289753,0,124355761,7,477512307,0,124381183,15,0,0,124386379,6,6402275,0,124725247,19,3,1,2,124727263,10,0,0,124839031,4,0,0,124839601,4,0,1,3,124854271,12,276069,1,19,124862431,17,56038730608577,2,3,26]) (.leaf 17 [125026003,11,0,0,125085259,4,11813271,0,125085823,9,45139,0,125085943,11,24655,0,125101093,5,0,0,125101183,7,485,0,125467147,6,60866023,0,125480563,6,0,0,125526049,1,0,0,125579173,2,0,0,125579263,3,0,0,125584987,1,31577,0,125588593,5,8008579,0,125598617,3,0,0,125601631,7,391,1,27,125602037,4,0,0,125837461,3,0,1,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab38 : GoodF := ⟨(.node ⟨145911223,15,[],17⟩ (.node ⟨133996543,14,[],0⟩ (.node ⟨129333167,5,[12],0⟩ (.node ⟨127926013,16,[26],0⟩ (.leaf 18 [125837911,8,65122920945,0,125936383,8,9823109,1,27,125943221,2,0,0,125965807,3,0,0,126028879,5,7,0,126069029,3,0,0,126903163,5,0,1,11,126903229,2,0,1,0,126903607,6,77417,0,126982831,6,0,0,127640353,12,376429,0,127648057,14,7485870143981,0,127836937,2,0,0,127856069,2,0,0,127860223,17,0,1,27,127863223,2,0,0,127910473,18,0,1,27,127924651,3,0,0]) (.leaf 17 [128024689,3,0,0,128030257,16,94186629,1,2,128103509,1,0,0,128109649,12,3,1,3,128115583,9,0,0,128731163,2,0,1,7,128762329,14,397,1,35,128770591,11,0,0,128916227,13,61923,2,7,38,128958721,24,124422028881,3,3,19,51,128958847,15,421175427,1,18,129006853,11,0,0,129030283,11,41197957,0,129039859,6,3849347,1,8,129046501,5,0,1,3,129108859,3,0,1,11,129172543,8,401,0])) (.node ⟨131306401,11,[],0⟩ (.leaf 18 [129860113,11,43,1,42,129891361,11,92868210167,0,129950473,16,3,1,11,130010281,7,0,1,24,130022401,15,0,2,19,26,130141441,2,0,0,130141471,6,0,1,2,130244977,1,0,0,130900571,4,5,0,130924483,8,6403913,0,131132119,18,266222989783,3,11,19,40,131154943,7,201,0,131167681,8,1517961607,0,131243453,18,387,1,15,131270527,7,27295557,0,131270653,9,93767,0,131292667,10,217,0,131293153,2,0,0]) (.leaf 17 [131491783,8,5776884355,0,131493857,6,0,1,23,131567269,8,7,1,3,131576203,6,0,0,131576969,7,0,1,15,131779171,3,0,1,3,132816373,3,0,0,132929291,6,0,0,132949693,7,389,0,132957113,11,0,2,15,39,132980879,2,0,0,132988431,6,46805,0,133152769,22,41,2,19,43,133168771,21,32800651,1,42,133956637,8,10549111,1,3,133980187,10,3,1,35,133989391,7,0,0]))) (.node ⟨137961427,14,[51],643⟩ (.node ⟨137218037,16,[],20588931⟩ (.leaf 18 [134021057,7,11,0,134033503,14,7,1,11,134035833,3,0,0,134323201,11,26215,1,42,134323327,14,0,1,18,134339551,14,30451,0,135323441,11,115663,0,135356203,11,0,1,43,135396343,13,0,1,27,135459733,20,406733459,0,135483109,4,0,1,3,135503443,13,1602175365,0,135511387,14,0,0,135511903,11,64999,1,10,135528271,19,110277,1,11,136030207,14,124405,0,136273667,6,3,0,137084053,16,5,1,27]) (.leaf 17 [137302621,4,0,1,3,137302747,7,0,0,137305531,2,0,0,137305733,7,59,1,23,137329973,2,0,0,137346557,6,0,0,137363063,21,413098883,2,14,63,137665733,9,3,1,23,137688703,6,5,1,10,137755621,7,371433038061,0,137862721,7,139987,0,137870123,1,0,0,137876981,7,0,1,6,137882623,16,427552421,0,137887481,2,0,0,137893877,11,371432926425,0,137944631,4,0,1,7])) (.node ⟨142374937,16,[2,18],0⟩ (.leaf 17 [138051583,14,0,0,138304783,10,0,0,138370307,9,0,2,23,31,138383863,14,5,0,138394937,10,987120007,0,138395001,5,0,2,11,19,138410943,3,207,0,138411633,5,0,0,138412031,10,5,0,139897567,5,0,1,19,140442521,4,0,0,140479421,7,0,1,4,141072899,7,0,1,15,141244301,8,5,0,141825599,5,0,0,141842143,6,3,0,142319539,10,343,1,35]) (.leaf 17 [142545913,2,0,0,142547863,12,11,0,142624351,5,7,0,142713871,5,3357571,2,3,11,142731871,6,0,0,142819657,19,1485681221580469,0,142834903,6,3,0,142913011,6,0,0,142914301,8,64325,0,142960593,14,63227,2,7,30,143801491,11,64892295,0,143809321,8,0,0,143826419,5,3,0,145591969,8,3,1,24,145607479,2,0,0,145711799,3,0,0,145816201,19,134186367707,4,10,35,51,75])))) (.node ⟨151664887,2,[],0⟩ (.node ⟨147604003,16,[],7⟩ (.node ⟨147133561,15,[],717053337477980363⟩ (.leaf 18 [145929689,5,0,0,146378161,12,0,2,11,27,146433451,10,0,0,146454241,11,0,0,146454367,6,0,0,146474561,4,0,0,146573071,20,12426715635843,3,0,40,72,146573821,14,305023,0,146597887,11,387,0,146678131,1,0,0,146680081,6,0,1,8,146749621,7,0,0,146974507,2,0,0,147057367,6,0,0,147078977,13,92371,1,7,147085753,14,8756261927649,0,147093559,9,391,0,147099871,12,0,1,26]) (.leaf 17 [147141283,5,0,0,147171217,6,0,0,147192733,1,0,0,147267961,6,24701,1,19,147283711,20,2098446963,3,27,42,67,147327721,7,0,1,24,147333197,13,0,0,147338623,19,0,3,40,59,75,147338741,17,5,1,55,147367889,9,0,0,147446191,11,0,0,147543667,6,0,1,3,147544483,13,0,0,147568493,13,27337,1,23,147587071,16,13,2,0,51,147593629,7,199,1,17,147597997,22,3,1,19])) (.node ⟨148504567,16,[2],0⟩ (.leaf 17 [147609191,1,0,0,147610011,7,27111,0,147628029,7,60845529,0,147628573,19,7,0,147829207,7,0,1,18,147838939,12,0,0,148157473,8,29,0,148158391,13,0,1,43,148158463,10,0,0,148270519,13,64741,0,148297193,10,329527714939,0,148305631,14,8554777113491,1,43,148477177,11,0,0,148478257,13,643,0,148486447,13,3,0,148503443,9,0,0,148504063,13,391,1,42]) (.leaf 17 [149607673,8,0,0,149633023,14,0,1,27,149634943,13,0,1,43,149665381,14,0,1,11,149837963,13,12876268221127,0,149902531,7,133120946649,0,149903491,2,3,1,0,149921791,14,0,2,16,35,149927921,2,0,0,149945213,8,19,0,149945939,14,0,2,14,47,151258159,2,0,0,151266271,6,0,1,2,151425373,2,0,0,151478059,4,0,1,0,151638173,7,887,0,151645747,1,0,0]))) (.node ⟨155159383,1,[],0⟩ (.node ⟨153174659,3,[],0⟩ (.leaf 18 [151868251,12,0,0,151869331,14,17349532680548628851,0,151887871,15,27093,1,3,151895047,19,983706159312459,0,152136829,1,0,0,152145841,6,0,1,16,152146591,6,0,0,152257141,3,0,0,152569723,1,5,0,152583197,1,0,0,152657081,3,0,0,152823451,4,0,1,11,152851999,4,0,1,11,152852041,2,0,0,153047683,16,0,0,153064063,19,0,4,11,27,43,58,153073189,17,23769318846722273519,1,18,153167201,9,0,1,23]) (.leaf 17 [153204283,1,0,0,153212473,7,5,0,153330493,4,7,0,153447527,4,3,1,15,153506783,6,0,0,153526141,2,3,0,153595133,12,0,0,153614509,5,0,0,153932257,2,0,0,153933463,8,0,0,153970591,18,78037,1,11,153976831,17,14726227,0,154436599,13,0,2,3,27,154575871,12,28411,1,27,154586101,19,109811,2,24,35,154587089,7,0,0,154687271,3,0,0])) (.node ⟨156616709,10,[31],0⟩ (.leaf 17 [155170303,24,0,1,24,155188027,12,0,0,155304319,4,0,0,155379061,2,0,1,3,155414123,13,387,0,155422727,6,0,2,7,23,155550333,1,0,0,156030563,2,0,1,7,156378847,18,438092719,1,51,156380137,18,391,0,156513533,8,0,3,6,15,31,156513751,8,0,1,3,156523279,11,3,1,8,156539959,18,0,2,0,51,156541663,7,0,0,156566537,1,0,0,156615827,6,387,0]) (.leaf 17 [156622429,7,44271,0,156626051,6,387,0,156651503,3,0,0,156680119,6,0,0,156751779,6,5,1,2,156880021,10,7,1,11,156914417,3,0,0,156932341,2,0,0,157149127,23,0,1,3,157155007,11,0,1,2,157181041,5,0,1,17,157198441,16,0,2,40,51,157359019,8,272209,0,157361501,8,19,0,157577281,8,0,0,157815997,8,0,0,157843957,8,5,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab36 : GoodF := GoodF.join ⟨125837767,7,[],3⟩ tab37 tab38 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab40 : GoodF := ⟨(.node ⟨184824539,6,[],0⟩ (.node ⟨164637499,4,[],0⟩ (.node ⟨161696851,4,[],0⟩ (.node ⟨159930367,13,[35],0⟩ (.leaf 18 [157870493,7,28671,0,157870591,5,0,0,157875167,6,13840007,0,157919791,2,0,1,2,158392447,16,3515901,1,33,158418193,20,5,0,158418943,13,23,0,158611951,5,6355039,0,158626849,8,0,0,158826487,12,25541,0,159107393,12,323,0,159205339,2,3,0,159403511,6,0,0,159432703,11,5,0,159439807,9,0,0,159617371,11,190343,1,40,159860863,8,0,0,159927703,6,29,0]) (.leaf 17 [160073681,12,0,0,160149821,4,0,0,160169983,16,0,0,160411753,19,0,0,160414081,3,142061,1,3,160462849,5,3,0,160478089,4,0,1,0,160479223,10,31,0,160519773,7,28885,0,160707023,2,0,1,4,160738439,2,0,0,161280841,7,1867,0,161357437,6,389,0,161357563,6,0,1,10,161385241,3,61261,0,161385361,9,961,0,161396527,8,0,0])) (.node ⟨163052161,12,[19],0⟩ (.leaf 18 [161722487,6,24411011,0,161958947,9,23,0,161978521,14,117391402056323,1,10,161980753,6,92371,0,162004683,5,7,0,162004989,8,129871,2,1,11,162037429,13,124010879,0,162037849,8,6316743,1,27,162119717,2,0,1,4,162149573,2,0,0,162498881,3,0,1,6,162676019,7,5,0,162750449,6,5,0,162993281,2,0,1,4,163010971,1,0,0,163013807,1,0,0,163025473,3,48497,0,163032731,8,3,1,5]) (.leaf 17 [163053257,2,0,0,163053823,8,0,2,11,27,163255769,2,0,0,163268699,6,0,0,163269889,9,110059,1,8,163292183,7,6401243,0,163296461,4,387,1,7,163319683,6,27861,0,163322093,8,42837,0,163322191,16,11510267012987,0,163341211,1,0,0,163424731,10,0,0,163554281,1,3,0,163703731,5,23,0,164092699,1,0,1,2,164585059,2,19,0,164633849,1,0,0]))) (.node ⟨175876481,3,[],28493⟩ (.node ⟨169387229,12,[47],76481⟩ (.leaf 18 [164643067,9,16736645,0,164727151,14,513414346623,0,164734897,4,3,0,164997871,2,0,0,167185549,7,6317031,1,27,168055417,7,3,0,168055613,2,0,0,168058117,8,0,1,3,168058253,6,3,0,168062411,17,5,0,168183343,21,3,1,27,168295459,8,0,0,168370203,16,170433542739,3,13,27,31,168382217,1,0,0,169360561,20,270699,2,35,58,169369801,14,79943,2,3,27,169375111,4,0,0,169386899,16,79494277,1,15]) (.leaf 17 [169387447,8,341,0,170084227,4,0,0,170250011,1,0,0,170295053,5,6318079,0,170696191,8,58861,1,19,170911499,1,0,0,171014167,15,7,1,35,171031421,11,0,0,171589927,9,0,0,171636469,1,0,0,171678097,6,1097,0,173033983,5,5,0,173051257,1,0,1,2,174125659,5,3,0,175068749,2,0,0,175787051,1,0,0,175797247,12,17,0])) (.node ⟨180666313,2,[],0⟩ (.leaf 17 [175898591,15,0,2,37,55,175898623,11,3,0,177318289,12,18087811,1,27,177339371,5,0,1,6,177340757,4,0,0,177362933,1,0,0,177385441,5,0,0,177442833,2,5,1,4,178714447,14,7167904334225,0,178735733,10,0,3,7,15,31,178735741,14,3,0,178737053,20,87432405345,4,7,22,39,79,178749461,6,0,1,23,178759361,3,0,1,6,178780811,6,0,1,22,178781471,12,0,1,39,178781867,13,3,4,4,23,31,47]) (.leaf 17 [180695857,8,0,2,3,17,180917749,3,0,1,11,180937087,6,0,1,3,182340547,5,7,0,182583439,14,83520745699701,1,11,182584049,6,3,0,182693887,6,235,1,19,182999111,7,0,1,7,183106187,9,0,0,183141313,10,28239,1,27,183147121,3,0,0,183192887,1,3,0,183314867,2,0,0,183340721,2,0,0,184526581,18,0,1,43,184549013,24,0,2,6,60,184772919,8,1432381791,0])))) (.node ⟨200253377,15,[],0⟩ (.node ⟨193155401,1,[],0⟩ (.node ⟨189010057,3,[],0⟩ (.leaf 18 [184926991,10,7,1,19,184931497,1,0,0,185944543,7,0,0,185972683,12,261461,0,185973559,2,26999,0,185982119,3,0,0,186075187,12,0,0,186518461,2,0,0,186565081,3,0,1,11,186574219,5,201,1,0,186651503,6,0,0,187483799,4,0,0,187544977,4,0,0,187604617,2,0,0,187794703,7,0,0,187795409,10,0,0,187852393,8,0,0,187857247,4,7,0]) (.leaf 17 [189319789,1,0,0,189408181,7,26977,0,190694671,5,0,1,3,190717201,12,0,1,3,190717921,27,8031299971,2,8,35,190751503,11,0,0,190763257,7,0,0,190970447,2,0,1,6,191164951,1,0,0,191264707,12,25033,0,191279009,12,0,1,47,191289697,2,0,0,191494731,2,52498068453,0,191864947,8,3,0,191888863,9,155859,1,27,191889021,7,0,2,2,25,192039703,13,0,0])) (.node ⟨196557763,6,[],0⟩ (.leaf 17 [193241501,7,3,1,7,193316351,6,0,1,7,193351687,15,31225,0,193384447,20,47183,0,193434589,8,0,0,194838429,13,3495522949,2,34,46,194880271,12,1011,1,3,194902577,6,0,0,194921743,4,5,0,194946313,10,0,0,194961407,15,0,1,20,195001073,7,0,0,195268379,2,0,0,195591937,7,3,1,2,196515713,1,0,0,196524219,2,0,0,196549943,2,0,0]) (.leaf 17 [196561483,5,0,0,196749309,13,383,0,196845361,15,27365,1,35,196870111,32,873459720682359,2,35,56,197096191,15,26201,2,35,59,197108221,14,15907986485975,0,197130737,18,0,0,198689087,12,0,0,198712831,9,0,1,3,198989569,17,45529,2,27,34,199005823,12,0,0,199527637,10,0,1,3,199621133,19,13,4,23,31,47,63,199717149,5,0,1,1,199721089,17,29049,1,18,199753347,12,0,1,6,199753471,9,360043,0]))) (.node ⟨202630901,14,[],47⟩ (.node ⟨201325053,10,[7],485093⟩ (.leaf 18 [200277443,16,3745469827,1,15,200519821,13,0,1,43,200523871,3,0,0,200548351,18,948187,0,200555743,14,37725827,1,11,200581207,11,0,0,200627933,9,7,0,200634307,2,44353,0,200669701,12,30443,0,200776643,14,70662033,1,55,200777791,8,0,1,11,200800771,10,0,2,19,32,200801921,13,0,0,201261061,11,95625397,0,201270253,4,0,0,201311891,7,3,0,201313277,5,0,1,7,201325001,10,41289,1,7]) (.leaf 17 [201326143,12,0,0,201340847,7,0,2,7,15,201342971,7,0,1,7,201343063,11,29795,0,201352783,10,274025,0,201401299,1,0,0,201484847,5,0,0,201508343,1,3,0,201584941,6,0,0,201585067,10,130241,1,3,202013633,5,96026536061,0,202241293,7,0,0,202261697,6,0,0,202262323,9,0,0,202486873,8,5,1,27,202514587,1,0,0,202630867,10,5,1,2])) (.node ⟨203923393,7,[],0⟩ (.leaf 17 [202757201,3,0,0,202763263,9,0,1,27,202897013,6,0,1,23,202981031,10,0,1,7,202982537,15,3,1,47,202988543,10,3,0,203022303,2,0,0,203046699,1,31,0,203068027,13,3,1,19,203071269,12,13803957,2,25,33,203096063,7,3,0,203845783,11,102197125,0,203871991,1,0,1,3,203920243,12,0,1,8,203921407,5,5,1,19,203922091,6,19,1,3,203922653,5,0,0]) (.leaf 17 [205446169,9,0,1,16,205446271,12,0,1,3,205459327,16,42187,1,19,205525321,2,0,0,205526143,7,0,0,206254093,7,0,0,207378247,3,0,0,207416221,7,24643,2,0,10,207535213,11,0,0,207561373,11,0,0,207605821,12,3,0,207609697,4,0,1,3,207755203,4,0,0,208834609,14,5698393,0,208835827,7,78043,0,208855691,15,0,1,36,208949791,15,7,1,51]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab41 : GoodF := ⟨(.node ⟨227898193,14,[],0⟩ (.node ⟨219994111,7,[3,16],7⟩ (.node ⟨213930761,3,[],0⟩ (.node ⟨209904773,2,[],0⟩ (.leaf 18 [209044513,4,0,0,209045401,4,0,0,209174047,21,98352771,1,35,209187841,11,23,1,32,209200813,1,0,0,209203609,11,0,2,11,35,209218837,1,0,1,3,209264107,4,0,1,2,209276503,6,0,0,209277049,5,0,0,209491363,6,5,0,209511361,1,0,0,209765831,8,0,1,22,209779321,10,1294897065711,0,209788777,13,23,0,209789281,1,0,1,2,209877137,1,0,0,209903551,5,0,2,8,19]) (.leaf 17 [209908157,1,0,0,209908543,3,0,1,10,209909117,1,0,0,210475133,5,157639,0,210839401,1,0,1,0,211017851,1,0,0,211042079,7,0,0,211106209,16,43083,2,51,56,212450257,4,0,0,212450827,5,0,0,212729879,1,0,0,212768047,5,7,1,2,213252517,14,0,0,213358343,4,7,0,213384809,6,0,0,213706687,5,0,0,213930551,6,0,0])) (.node ⟨217482841,6,[],1501⟩ (.leaf 17 [213930821,2,0,0,214058881,18,39660679,1,26,214059007,6,0,0,214174861,2,0,1,3,214279861,11,0,1,0,214284751,10,0,1,35,214306783,16,0,1,26,215104853,10,0,3,7,15,30,215364467,7,0,1,7,215697691,3,0,1,3,215717353,17,0,0,215950723,20,0,0,215979979,16,42607,1,19,216116021,10,0,1,22,216398221,5,0,0,216474259,2,28029,0,216479779,13,3301459,2,8,40]) (.leaf 17 [217537591,7,11,0,217744937,5,0,0,217789781,13,0,0,217794673,13,0,1,43,217823897,9,0,1,31,217825297,7,0,1,19,217825871,4,0,0,217851391,9,3,3,3,8,27,217875487,10,0,0,217904119,15,2126264451,1,24,217971073,15,3,1,11,218103379,13,0,1,11,218389793,5,0,1,14,219555601,14,7858113,1,19,219821867,5,0,1,15,219847951,7,0,0,219980449,3,31,0]))) (.node ⟨223073341,11,[2,24],3⟩ (.node ⟨220981967,1,[],0⟩ (.leaf 18 [220182271,6,3,0,220209631,12,23,1,1,220257953,4,0,0,220501461,9,80601,3,6,27,35,220566469,9,0,2,8,19,220569409,3,0,0,220582477,3,0,1,1,220601981,10,0,2,6,39,220615453,6,0,0,220643831,10,3,1,23,220657547,2,3,1,6,220658933,4,0,1,12,220723967,5,0,0,220800893,3,0,1,7,220854799,10,3,3,8,16,34,220871449,18,0,0,220971871,7,11773827,1,3,220978843,14,3,0]) (.leaf 17 [220986629,5,0,1,14,221003871,1,0,0,221052511,10,115265,1,27,221611381,3,0,1,10,221626493,7,39647363,0,221899729,4,3,0,222236527,7,3,0,222237331,5,0,0,222237403,7,387,1,10,222310961,14,0,2,7,23,222354057,12,3795173,0,222373877,6,0,0,222394831,7,349,0,222461879,3,0,0,222625021,17,22378115,1,11,222715767,9,261099,0,222800671,10,0,2,3,10])) (.node ⟨224417181,7,[3,11],0⟩ (.leaf 17 [223073467,11,0,0,223085171,12,0,0,223085311,7,0,0,223213913,4,0,1,14,223280521,5,43603,0,223283393,3,0,0,223283551,14,0,0,223356163,6,25589,0,223666981,11,631125,0,223747261,7,0,0,224185973,2,0,0,224190957,1,0,0,224331503,3,0,0,224331523,3,0,0,224333441,6,0,1,23,224333681,13,0,0,224333813,12,488783,1,44]) (.leaf 17 [224417183,5,3,0,224796463,5,0,0,224812771,7,0,0,224853721,26,81263,2,0,64,225791113,13,0,0,225809137,11,0,0,225815017,3,0,0,226144307,2,0,0,226147409,14,45510787,0,227593087,11,0,0,227603317,6,7,0,227631067,13,0,1,2,227693069,13,0,0,227797741,6,0,2,8,19,227806939,7,0,1,19,227807011,12,55882627,2,0,19,227816283,4,0,1,11])))) (.node ⟨239628929,8,[],9839747⟩ (.node ⟨233869861,10,[],0⟩ (.node ⟨229725631,13,[3],0⟩ (.leaf 18 [227932469,4,0,1,15,228213129,6,0,0,228889093,13,26221,0,228890551,6,0,1,0,229012169,5,0,0,229341253,4,0,0,229566853,15,643,0,229585539,6,0,2,3,19,229600621,22,3,3,3,16,59,229601921,1,0,0,229608871,10,0,1,1,229609893,2,7,0,229610047,11,0,1,35,229636607,12,0,2,22,31,229637487,13,0,0,229637633,6,0,1,4,229637851,7,17,1,2,229723913,4,0,0]) (.leaf 17 [229761601,5,0,0,229818819,1,0,0,229846413,2,27365,0,229846559,3,3,0,229880431,3,0,1,11,230045113,2,0,0,230049067,10,0,0,231125837,1,0,0,231430951,4,0,2,3,10,231431023,5,13,0,231564091,4,0,1,0,231628197,12,47,1,23,231628343,2,0,0,231656083,6,5,0,231656423,5,0,1,7,233378507,6,0,1,23,233810461,1,17,0])) (.node ⟨237530809,11,[27],0⟩ (.leaf 17 [235605971,6,0,0,235608367,6,0,1,19,235628053,8,0,2,11,27,235632127,2,0,0,235641031,6,19,0,235643129,6,0,0,235703491,5,0,2,3,11,235732701,9,0,0,236351231,7,0,0,236627383,3,0,0,236888989,2,0,0,237105679,10,3,0,237105739,7,409006537,1,19,237105751,5,0,2,0,16,237478561,5,0,1,0,237500503,7,13,0,237529867,2,0,0]) (.leaf 17 [237558257,7,879,1,15,237561607,6,0,1,16,237570843,14,26848937,1,10,237587113,13,0,0,237588671,8,3,1,23,237926401,12,0,0,237928351,12,0,1,8,238333393,4,0,1,10,238441537,1,0,0,238452763,1,0,0,238468243,5,0,0,238657561,6,0,2,3,11,238682113,26,0,2,27,42,239391163,3,3,0,239472883,10,0,1,27,239484617,2,0,1,7,239573443,8,0,0]))) (.node ⟨251819447,6,[22],28661⟩ (.node ⟨248735743,16,[58],7383685⟩ (.leaf 18 [239643289,5,391,0,240343903,5,0,0,244012561,1,31359,0,244422223,16,5,1,43,244426003,16,29433,0,244439113,16,0,2,11,27,244444441,6,0,0,244457347,9,0,0,246337477,13,568279,1,2,246679441,6,0,1,16,246720601,6,244825,0,248457763,8,0,0,248485127,14,0,1,12,248485921,6,3,0,248547031,10,62963,2,19,26,248623489,17,14724955,2,11,48,248625079,12,60875331,0,248625151,16,1332754825197,2,19,24]) (.leaf 17 [248736097,8,3,0,248743339,4,613,0,249450493,15,0,1,58,249662821,11,500549,1,26,249723391,12,0,1,3,249724861,11,57815,0,249727171,2,0,0,249755647,18,288843,0,250020409,1,0,0,250376641,11,0,1,11,250922521,6,0,2,3,19,250930711,11,3,0,250934281,4,0,1,3,251052329,6,5,1,15,251177069,8,20079491,1,14,251191687,10,0,0,251688491,2,3,1,7])) (.node ⟨255721471,20,[0],0⟩ (.leaf 17 [251849071,6,0,1,0,251881619,9,0,0,251888933,4,7,0,252119971,9,0,2,11,24,252136351,10,127731,3,0,19,27,253317121,6,0,0,253540991,12,0,0,253790833,10,5749125,0,253805707,3,0,0,253965139,4,0,0,253996861,3,0,0,255265123,14,5,1,24,255295627,12,5,1,3,255311743,19,5873753,1,27,255327769,22,3488979,1,18,255658267,12,0,0,255719521,15,0,1,48]) (.leaf 17 [255813121,11,0,1,19,255850531,7,0,1,27,255850591,10,0,2,0,19,255852511,19,760294896499224543,1,0,255852809,4,0,0,256060067,9,7,0,256060513,10,5,1,11,256063601,2,0,0,256217341,3,0,1,8,256219051,5,17,1,19,256539569,2,0,0,256587007,17,12316105,0,256598441,2,0,0,256626487,5,0,2,3,19,257478097,5,0,0,257755009,16,11,0,257917441,13,30207,1,35]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab39 : GoodF := GoodF.join ⟨209001673,13,[],3992771⟩ tab40 tab41 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab35 : GoodF := GoodF.join ⟨157844093,10,[15,31],0⟩ tab36 tab39 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab44 : GoodF := ⟨(.node ⟨295253983,30,[107],8607259207137⟩ (.node ⟨276052229,4,[],0⟩ (.node ⟨268040203,11,[],199⟩ (.node ⟨262237153,6,[],0⟩ (.leaf 18 [258093043,6,0,0,258201691,7,0,0,258350587,6,29807,0,259752001,5,0,0,259786493,15,0,1,39,259803391,7,172109,0,259827649,6,0,1,8,259979263,22,225493,2,26,75,260045791,21,0,4,16,32,40,67,260046847,17,5,0,260282941,6,0,0,260335301,1,0,0,260490197,7,0,0,261817063,18,5,1,11,262127459,7,387,0,262137301,5,0,2,11,19,262230601,3,57929,0,262236433,11,0,1,11]) (.leaf 17 [262277473,1,0,0,262486351,6,0,0,262582231,8,0,2,11,24,262584817,6,0,0,262586027,3,28411,0,262586321,12,13,0,263152963,6,0,0,263558401,5,0,1,16,265562881,12,0,2,0,19,265858571,6,0,0,265873277,8,14676355,0,265920601,1,0,0,265973433,1,0,0,266305411,22,734291,3,3,64,72,267944017,2,0,1,2,267952183,6,5,0,267976673,11,32203,1,12])) (.node ⟨274430893,18,[58],3⟩ (.leaf 18 [268062091,4,407,0,268064003,2,0,0,268066997,3,0,0,268071639,5,0,1,3,268536917,12,407176769275,0,268679167,16,65101,1,19,268849729,1,0,0,268939217,7,0,1,4,270760663,10,387,1,10,271007263,14,32221,0,271022257,10,0,1,2,271023761,12,0,1,7,271056379,13,0,0,272530697,14,3,1,23,272580481,12,110183,0,273161839,2,0,0,274167583,12,3,0,274202101,11,0,0]) (.leaf 17 [274434677,13,0,0,274481141,11,0,1,7,274594703,5,3,1,7,274605451,11,3,0,274610703,11,7346782795213,0,274661311,7,0,1,19,274691803,14,3,1,27,274692983,12,0,1,47,275378143,6,0,0,275380171,5,0,1,3,275382271,11,0,1,0,275478661,6,0,2,3,19,275708611,2,0,0,275741561,11,3,0,275765071,7,899,0,275799161,1,0,0,275917301,14,0,0]))) (.node ⟨287726623,6,[],42359⟩ (.node ⟨283985327,6,[15],3⟩ (.leaf 18 [276061273,1,5,0,276100351,11,0,1,35,276103157,11,29393,0,276690881,13,0,1,38,276778997,22,68390519848816106080846451,0,276789873,8,43645,0,276823263,6,25793,0,279422581,2,0,0,279795127,9,0,1,19,279853391,9,0,0,280918597,5,0,0,280920067,2,0,1,2,280941607,14,0,0,281063011,5,1227,1,3,281462033,4,0,0,282464383,1,0,0,282940691,2,0,0,283654181,5,0,0]) (.leaf 17 [284749873,17,0,0,285126943,5,0,1,10,285184483,3,0,0,285249007,6,3,0,285249049,10,3,0,285249173,7,28141,0,285334981,4,0,1,3,285640057,9,0,0,285670517,6,0,1,15,285794881,1,0,0,285826099,5,241,1,19,285828607,8,17,1,1,287377609,2,0,0,287655001,1,0,0,287655103,5,0,0,287726221,11,43744387,2,10,43,287726483,6,0,0])) (.node ⟨294282721,5,[16],42075⟩ (.leaf 17 [291663583,11,0,1,27,291680353,10,0,0,291682231,6,0,0,291791233,4,5,0,291859331,6,0,0,291859471,5,3336333,0,291948997,3,3,0,292819327,17,0,0,292851319,10,9500061,0,292943369,3,0,0,292947217,16,292219,1,50,292949373,9,84843,1,10,293146141,19,0,1,3,293487043,4,13,0,293757913,5,0,0,294174961,14,3584859,0,294220489,15,0,1,59]) (.leaf 17 [294288937,11,0,0,294294943,7,0,0,294666289,6,0,0,294671827,7,0,0,294671861,16,3734147,1,37,294687371,10,0,0,294687751,7,0,1,19,294874381,11,89945475,1,11,294928001,10,0,0,295070953,7,0,0,295122943,14,3,0,295136423,4,13806989,0,295169239,8,0,1,27,295173581,11,5,2,7,23,295174141,15,341,3,8,24,59,295179067,4,17,0,295202001,1,0,0])))) (.node ⟨312992767,10,[],0⟩ (.node ⟨303792127,18,[],0⟩ (.node ⟨299854411,8,[],62505724135⟩ (.leaf 18 [295256063,12,3,0,295302963,5,0,0,296503807,10,62577,1,19,296613673,6,0,0,296885233,6,0,0,296938387,15,3,1,35,296971763,8,387,0,297009133,15,27371,0,297701657,6,0,0,299147503,1,5,0,299330191,12,0,0,299367391,18,0,1,24,299367877,16,387,1,35,299509003,12,3,0,299759377,3,0,0,299788681,11,0,3,19,27,35,299847937,9,0,1,34,299854399,8,25012099,0]) (.leaf 17 [299855699,13,0,1,47,299890447,8,17,0,299892727,12,0,0,300157093,1,0,0,301001551,3,0,0,301366537,3,0,0,302515567,4,0,0,302532541,5,0,1,10,302874007,4,0,0,303257587,2,0,0,303275137,1,0,0,303277789,6,0,0,303295771,1,0,0,303327823,2,0,0,303643549,1,59749,0,303720121,14,287863,0,303775741,20,21910496800247,4,10,26,43,67])) (.node ⟨307907881,13,[19,26],11⟩ (.leaf 17 [304236529,5,0,1,11,304908253,5,5,0,305138881,2,3,1,3,305147453,1,0,0,305148017,2,0,0,305316223,7,0,1,10,305701271,6,3,1,6,306151423,23,681,0,306181783,19,208826705219435397,0,306350173,10,0,0,306424873,4,11,0,306462103,5,0,0,306856373,10,124135,2,7,23,306859351,13,0,1,2,306895007,14,43113,1,55,306913423,5,0,0,307848133,7,6190981,0]) (.leaf 17 [307945471,17,0,2,24,64,308837887,7,3,1,16,308873197,16,0,2,17,51,309174199,7,65173709,0,309678871,2,0,1,3,310318693,3,0,0,310339423,13,46293,0,310377607,12,0,0,310614433,2,0,0,310827863,9,3,1,31,311128051,3,0,0,311171709,13,4009,1,25,312054769,4,25943,0,312724189,3,0,0,312728887,10,3,0,312762367,7,43983,0,312992731,1,849,0]))) (.node ⟨320299031,6,[],45531⟩ (.node ⟨315718463,9,[7,31],0⟩ (.leaf 18 [313079917,20,13,0,313248547,6,0,0,313252103,4,3,0,313503557,4,0,1,15,313520777,5,0,0,313544471,12,0,1,38,313672241,9,3,0,313742217,13,752924399,1,47,313831079,3,0,0,314292247,9,5812099,0,314298253,15,0,0,314309887,15,383,0,314310013,10,681,0,314920759,1,0,0,315569167,13,0,0,315600833,11,0,1,23,315686911,20,955556851163,2,40,72,315709313,14,5433715,1,39]) (.leaf 17 [315718653,6,0,2,11,15,315741007,10,0,1,2,315741173,5,0,2,4,14,315835381,11,3286237,0,316836071,6,5284995,0,316874563,14,3188877,1,26,317222239,9,0,0,317247691,9,190205,0,317361811,8,0,1,16,317361823,5,0,0,317578447,4,7,0,318405091,6,0,2,11,17,318405979,4,29,1,8,318879209,8,0,0,319668511,7,141649,1,3,320146303,9,0,1,27,320292673,8,0,0])) (.node ⟨323504149,9,[],0⟩ (.leaf 17 [320339357,6,455763,1,15,320605853,8,3,0,321266189,16,3,1,31,321407903,11,0,1,13,321409441,19,41673,3,11,51,58,321413251,4,97235,0,321413503,7,0,1,27,321426229,7,0,1,27,321454247,10,0,0,321931073,2,0,0,322263413,10,5352339,1,23,322714937,5,109639,0,322733023,4,0,0,323352157,9,0,0,323444357,5,3,0,323485079,16,0,0,323485663,14,0,0]) (.leaf 17 [323919493,13,0,0,323940223,14,8757173264515,0,323944447,15,207559,1,19,323945859,11,86140613727,0,323959039,5,0,1,11,323960989,4,25553,1,10,324009363,5,0,1,15,324009571,7,3617159,0,324009977,7,41169,0,324071063,3,0,0,324351841,1,19,0,325349539,1,0,0,325426033,1,0,0,325460293,1,0,0,325979383,1,0,0,325986551,1,0,0,326020409,5,58733,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab45 : GoodF := ⟨(.node ⟨381620983,13,[],0⟩ (.node ⟨351552641,1,[],0⟩ (.node ⟨329901533,2,[],589⟩ (.node ⟨326666667,1,[],0⟩ (.leaf 18 [326027563,2,0,0,326067017,7,0,1,20,326084083,2,0,0,326106203,3,42191,0,326242961,2,0,0,326263529,3,0,0,326303731,12,26721,2,10,19,326511491,4,95833,0,326521651,12,0,2,19,43,326539561,9,0,2,0,27,326583683,8,23,0,326592359,3,0,0,326618611,5,0,0,326620253,8,0,0,326630413,4,397,0,326639357,12,0,1,15,326644373,8,3,0,326644621,2,0,0]) (.leaf 17 [326793387,1,0,0,326809913,2,0,0,326831903,3,0,0,326857213,11,401,0,327102451,15,70299760173447,0,327788761,6,3,2,8,19,328049567,1,0,0,328055297,2,0,0,328060291,5,0,0,328114889,1,0,0,328154189,1,0,0,328187917,11,0,2,2,19,329134567,2,3,1,3,329297413,1,0,0,329436301,1,30451,0,329467507,5,0,0,329490293,1,0,0])) (.node ⟨338774447,7,[7],58311⟩ (.leaf 17 [329963959,1,0,0,333979033,11,0,1,27,334052599,1,44509,0,336092707,11,0,1,34,336110093,8,0,2,7,23,336116233,11,0,0,336124843,11,0,2,11,26,336127979,5,0,1,15,336183031,1,0,0,336399257,12,3239811,1,12,336402641,3,0,0,336759091,9,28903,0,336830259,11,112511774008221,1,35,337454407,2,0,0,338739601,14,11,1,19,338750357,9,13,0,338773787,5,0,0]) (.leaf 17 [338774647,9,26479,1,2,338775961,9,11,1,19,338776063,12,0,1,11,339610987,10,521749123,1,2,339611561,11,0,0,340168417,3,0,0,341425453,4,0,0,341857447,5,0,1,19,342019201,2,0,0,342062863,5,5,0,343318603,16,28153,0,343364311,7,63861,1,24,343370357,4,41,1,12,343415167,3,7,0,343426807,5,6336223,0,346143547,8,342603,0,351076351,7,240225,0]))) (.node ⟨368823901,5,[],0⟩ (.node ⟨361392631,11,[19],0⟩ (.leaf 18 [351617023,5,0,0,351746113,5,0,0,351752291,1,0,0,351796577,1,0,0,351797237,7,42487,0,354631243,10,5,0,354681409,8,343,1,24,354681503,8,0,3,7,15,30,354769547,10,0,1,20,354770933,1,0,0,357430667,5,0,0,357520427,2,0,0,357562997,6,6076823,0,357563393,11,2205,2,12,31,357563723,8,0,1,31,357782609,10,0,0,358611551,3,5595523,0,361391713,11,3,0]) (.leaf 17 [361393183,7,3,0,361396583,16,0,2,39,63,361835657,1,0,0,364680343,19,0,1,27,365339329,1,26821,0,365832307,4,0,1,1,365941189,4,0,1,11,366169067,9,190843437023,0,366212363,12,3,1,47,366215167,18,1538545069192671,0,366293491,6,0,0,366316021,7,0,0,366385727,1,0,0,366444461,7,1629,0,366647349,6,303985,0,366658779,5,78171,0,366949609,4,0,0])) (.node ⟨375780557,1,[],0⟩ (.leaf 17 [369031157,23,704855008245,2,15,63,369095837,25,1719640783308481251,2,31,60,369125157,12,11,1,39,369506307,11,0,0,369533821,6,0,0,369534233,4,0,0,369545843,10,0,1,20,371526943,6,0,0,372657007,1,0,0,372816931,1,0,0,373082819,7,3,0,373148437,5,7,0,373199797,1,0,0,375012889,13,13258989905023,0,375237901,4,94427,0,375282961,10,0,1,10,375283651,8,7,0]) (.leaf 17 [375783377,7,172529,0,377996831,3,0,0,378360559,15,0,1,0,378549811,4,1755,1,3,378577729,1,0,0,378953903,5,0,0,380972993,10,0,1,12,381222241,20,2119369064004805,0,381366061,14,11580231,0,381366409,15,0,1,11,381389341,4,0,0,381433651,7,0,1,10,381434401,6,0,0,381487423,10,0,0,381526027,11,0,1,2,381558169,6,0,1,3,381584383,9,192595,1,26])))) (.node ⟨402650111,9,[],0⟩ (.node ⟨391183873,10,[],239209⟩ (.node ⟨386303513,11,[4,36],0⟩ (.leaf 18 [381799001,10,5,0,381926911,11,0,0,381940847,5,0,1,7,381941551,14,0,5,3,11,19,43,51,381942257,8,3,0,382074967,1,0,0,382331617,3,5,1,3,382332037,1,0,0,382517287,9,0,2,3,19,382558783,13,0,0,382840351,2,0,0,382889893,5,7,0,382937441,11,32459,0,382991897,1,0,0,383778039,4,58831,1,13,383778041,9,140669,0,384074707,11,405881,0,385219097,6,24931,0]) (.leaf 17 [386632069,4,13,1,0,386699317,12,3,1,34,386705377,11,3,2,3,35,386767373,10,0,1,31,386870447,7,32685699,1,7,386876163,5,31093,0,386876541,6,11,0,389674083,6,0,0,389759057,13,0,1,12,389760541,15,0,0,389853209,26,651999,0,389916671,10,5699473,0,390026593,7,0,0,390053719,3,0,1,0,390424413,5,0,0,390480371,3,0,0,391112629,3,0,0])) (.node ⟨400506563,17,[15,23,44],165074682243⟩ (.leaf 17 [393053393,2,53,0,393104087,5,0,0,393593839,2,0,1,0,393689971,17,51950339429,1,35,393739537,18,7,0,397353917,4,0,1,15,397425151,8,0,2,10,19,397425661,19,304663818717,1,48,398990947,2,0,0,399055273,12,0,0,399057367,5,13,0,399195053,14,3,1,36,399458307,5,0,0,399458671,14,143301,1,0,399506313,11,0,3,10,12,37,399506567,14,0,1,36,400504843,14,0,0]) (.leaf 17 [400870991,2,3,1,7,401023261,11,0,0,401036669,4,0,0,401162407,8,0,1,2,401208331,10,780797,1,19,401267933,1,0,0,401285281,2,0,0,401291941,10,13,0,401554051,13,91941582694511,0,401555201,10,0,2,23,39,401603459,12,26739,0,402126601,7,413,0,402193543,7,31,0,402497551,23,3759915574833009,2,19,40,402603647,7,3,0,402626449,12,0,0,402633373,6,5,1,11]))) (.node ⟨414881791,10,[],199⟩ (.node ⟨405911011,15,[51],6337759⟩ (.leaf 18 [402651967,13,3,1,34,402679583,10,3,1,31,402734581,6,0,0,402969603,7,11,2,15,25,402969857,1,0,0,403018117,6,0,1,19,403018653,11,0,2,23,39,403170133,7,0,0,403431137,7,0,1,22,403856617,4,93387,0,403927603,1,0,0,404457317,5,0,1,6,404602747,7,0,0,404617301,1,3,0,404986901,2,0,0,405261733,10,0,0,405794047,8,0,0,405864437,13,0,2,15,44]) (.leaf 17 [405977087,6,0,0,405978583,11,0,1,11,406116719,12,0,0,406189029,4,96335,0,406557173,1,0,0,407692637,5,0,0,407700491,5,391,0,407772233,4,20701827,0,407844503,5,0,1,7,407846839,1,0,0,410892541,13,1381,2,35,42,411500281,5,0,0,411549793,10,0,0,411551641,10,0,1,10,411551743,12,0,1,27,414634807,4,507,0,414832441,10,3,2,3,35])) (.node ⟨420949463,7,[],13⟩ (.leaf 17 [415062493,12,0,2,11,27,415211737,5,0,0,415547287,12,191445,0,415746943,8,0,1,27,417714049,8,90724924871,0,417714103,8,0,0,418002523,18,647,0,418354687,6,29403,0,418433107,1,0,0,418509703,3,0,0,418524157,4,0,1,3,418527181,4,0,1,11,419531767,12,7,0,419577037,7,0,1,19,419754227,2,0,1,7,419809499,2,0,0,419817101,1,0,0]) (.leaf 17 [420951799,8,0,0,420951871,7,11,0,421000051,23,2079768733137,3,2,27,35,421002461,12,3,2,23,38,421003253,19,25063043,1,46,422014687,2,0,0,422084003,2,0,0,422084333,2,93041,0,422084833,4,0,0,422120677,2,0,1,2,422127887,6,0,1,15,425491013,7,0,0,426373963,13,256747,0,426454597,5,0,0,426769211,8,0,1,6,427289851,7,0,0,427342777,2,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab43 : GoodF := GoodF.join ⟨326022307,1,[],0⟩ tab44 tab45 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab47 : GoodF := ⟨(.node ⟨459451261,6,[10],0⟩ (.node ⟨443193241,5,[3],0⟩ (.node ⟨435890593,14,[],0⟩ (.node ⟨432171109,3,[],3⟩ (.leaf 18 [427375129,4,3,0,427861093,8,0,1,11,427915477,4,0,1,3,428057233,4,64373,0,428057911,3,0,0,428380889,9,0,0,428543341,23,3,0,428559721,10,48961,0,428561311,14,3,1,3,428590207,14,57102846413,2,2,35,428605663,34,0,0,430740827,3,0,0,431299889,8,5,1,31,431433883,15,56797330939,0,431488201,18,3500353,0,431621479,2,3,0,431653021,2,0,0,432009913,17,0,0]) (.leaf 17 [432223781,6,0,0,432539521,12,999,1,43,432665371,13,335983,0,432796429,4,0,1,0,432942511,5,0,1,19,433004821,2,7,0,433565809,10,17,0,433591121,3,0,1,7,433627309,7,3,1,24,434910859,2,0,1,3,435168911,1,0,0,435489827,2,0,0,435586759,1,0,0,435649843,1,0,0,435651967,15,0,1,35,435702781,12,0,2,8,19,435777247,34,48185329,1,99])) (.node ⟨441083593,6,[11],0⟩ (.leaf 18 [436127731,13,24933,0,436178941,2,0,1,3,436204171,12,0,0,436204183,11,5,1,9,436206367,14,0,0,436356113,4,0,0,438889441,9,44799,0,439695857,10,77311885,2,4,20,439696837,5,48263527,0,439880977,1,0,0,439988221,12,7355271,0,440337661,4,0,0,440419261,12,475134595,0,440419327,9,3,0,440466871,11,1331953694309,0,440467339,12,7,1,32,440516287,10,0,1,3,441002923,6,407,0]) (.leaf 17 [441123139,5,0,0,441128917,12,468862448501,0,441137929,1,0,0,441139061,6,3,0,441158833,5,0,1,11,441207007,9,5,0,441240979,5,0,0,441669089,2,0,0,441741581,10,0,1,39,441743093,2,0,1,4,441746203,8,5,1,9,441943741,11,0,0,441955487,9,3,1,15,441998227,4,0,0,441999491,4,0,0,443187701,7,3,0,443191243,9,0,1,10]))) (.node ⟨448954067,1,[],0⟩ (.node ⟨445577311,17,[67],62289⟩ (.leaf 18 [443222191,5,0,0,443223713,2,0,0,443840441,11,0,0,443884793,1,0,0,443927357,2,0,0,444472419,4,0,2,11,13,444475173,10,4322215834403717,0,444475389,5,11,0,444612247,5,0,0,444624823,7,0,0,444710771,3,0,1,7,444792787,13,0,1,34,445300673,1,0,0,445398517,5,7,0,445417807,6,5,0,445431531,4,0,1,10,445466753,6,3,0,445521169,14,61149,1,11]) (.leaf 17 [446146681,6,0,0,446170577,6,30331,1,22,446349487,6,0,1,18,447333391,7,0,0,447371077,4,3,1,2,447371647,13,0,0,447389683,6,815866077,0,447434803,23,85375875,1,42,448374271,7,13,0,448380923,3,0,1,5,448383049,1,0,0,448389631,9,86504137337849,0,448393891,3,0,0,448397609,4,0,0,448397633,4,37483395,0,448834361,8,0,0,448920499,4,0,1,3])) (.node ⟨455638789,10,[],23⟩ (.leaf 17 [448960741,3,0,0,449055193,10,0,0,449109943,18,0,1,27,449257397,1,0,0,449704601,12,3,1,6,449707441,19,3,2,3,16,451612267,10,0,1,3,452288567,3,0,1,7,452288849,4,0,0,455178847,5,63457,0,455262133,11,5923047,0,455570911,1,0,1,3,455595409,4,3,0,455607881,13,534575747,0,455614021,8,27293049,1,27,455630081,2,0,0,455632439,11,3,1,30]) (.leaf 17 [455639297,14,127595,2,31,39,456423251,1,0,0,457722913,2,0,0,457781101,6,14741325,0,457996379,8,0,0,459143049,5,199,0,459171077,5,3,0,459182263,16,47,0,459201241,11,0,0,459217741,10,3,2,8,19,459219567,1,27987,0,459259903,15,36760451,0,459274901,4,42611,0,459275701,12,0,2,10,19,459316219,13,303737044575,1,11,459316231,4,3,0,459369727,5,0,1,3])))) (.node ⟨496970057,12,[15],3⟩ (.node ⟨475118999,8,[31],5⟩ (.node ⟨466966159,1,[],0⟩ (.leaf 18 [459506081,4,0,0,459637419,5,63427,0,460094893,3,20135557,0,460120879,5,0,2,3,19,460151431,10,37,1,8,460199923,1,5,0,460276321,1,0,0,462250237,6,0,0,462870589,10,6316401,0,462924661,1,0,1,3,462925339,9,0,1,11,463237487,1,0,0,463309797,9,325231,0,463312823,1,0,0,463486927,4,13,0,463768027,7,0,0,463824859,11,0,2,2,19,465848857,3,0,0]) (.leaf 17 [467554459,4,0,0,467682997,5,17,1,19,471157123,4,0,0,471238093,7,5,0,471255247,5,0,2,2,19,471281959,1,0,1,0,471465021,5,49103,0,472970431,3,211657,0,473208961,5,0,1,0,473919361,4,63943,0,474211501,5,0,1,0,474547897,1,75081,0,474926681,3,0,1,7,474957121,4,50805,1,11,475032619,1,0,0,475075771,5,47,0,475094467,5,0,0])) (.node ⟨488835103,13,[],97824645⟩ (.leaf 17 [475119569,14,0,0,475177341,4,0,0,475177343,6,64705,0,475279171,12,0,2,3,43,476606707,2,0,0,476666713,3,74823,0,477178297,12,0,1,3,477185713,6,0,1,11,477315121,5,41,0,477364009,6,0,0,478781809,4,91339,0,478943347,12,0,0,479253689,2,0,0,479258623,4,0,0,481589833,9,5,1,11,481659679,1,0,0,487439761,4,0,0]) (.leaf 17 [488887351,6,0,0,488888779,4,225,0,491957863,4,1253,0,492107089,3,0,2,3,11,492167167,13,0,2,2,35,492674953,11,5,0,492704959,7,0,0,492727783,12,41,0,492761887,12,7,0,492762847,19,387,1,3,492764407,10,63264813529,0,493365409,5,0,3,0,11,18,493365463,9,195,0,493509403,4,401,0,496832963,6,7,1,7,496914869,5,0,0,496915453,10,0,0]))) (.node ⟨507863233,12,[],0⟩ (.node ⟨502407389,2,[],0⟩ (.leaf 18 [496971019,8,26109,0,497028457,2,0,0,497441827,2,0,0,497524093,2,0,0,497548363,8,7,0,497549299,9,3601027,2,0,27,498817831,3,11,0,498908671,7,278759,0,499446781,6,3,1,16,499447807,10,3,1,19,499511581,6,0,0,500254171,1,0,0,500371351,5,0,0,501787873,4,0,1,11,501845041,5,43,0,502322417,13,0,0,502353223,16,466730885,1,27,502357861,3,0,1,3]) (.leaf 17 [503313757,5,0,0,503351413,4,0,0,503378089,3,0,0,503572817,5,0,1,12,503638487,1,0,0,503638883,11,1027181431006395,0,503694949,3,31603,0,503698141,9,425,0,503777681,2,0,0,503777819,1,0,0,504043987,7,142199,0,504246151,8,190589,0,504272701,6,10282627,1,3,504276043,12,45153,1,24,506605159,11,0,0,507246997,3,0,1,2,507707383,16,3,1,26])) (.node ⟨511705021,13,[3,35],0⟩ (.leaf 17 [507863263,3,0,1,11,507921377,5,0,1,15,507922663,6,0,0,508006939,5,0,1,3,508081387,4,5,0,508081683,1,0,0,510591253,11,0,0,510593689,13,0,0,510655051,14,0,2,19,35,511378561,11,0,2,0,27,511410647,4,0,0,511442941,24,12189587,0,511453987,3,0,1,2,511595011,6,0,0,511611391,27,277575,1,83,511701181,12,42607,0,511703623,15,389,0]) (.leaf 17 [511706767,4,0,0,512126611,5,0,0,512372971,4,0,0,513196871,1,0,0,513252961,3,0,0,513252973,3,0,0,514951687,12,5,0,515081881,11,0,1,32,515893753,3,0,0,516026527,2,0,1,2,516185981,7,0,0,516431441,2,0,1,7,516657151,11,0,0,516697973,3,0,0,516701537,7,7,0,516702197,1,0,0,519568417,4,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab48 : GoodF := ⟨(.node ⟨590282743,13,[],3⟩ (.node ⟨550764541,10,[2,19,35],124375⟩ (.node ⟨536071961,12,[22],0⟩ (.node ⟨525961271,8,[7,23],0⟩ (.leaf 18 [519958657,15,0,1,3,519962623,28,2154106711990659,2,11,43,520022017,14,0,1,19,520029463,5,0,0,520092673,25,42707,2,10,59,520670291,1,0,0,523585903,2,0,0,524063593,9,0,0,524188841,7,0,1,7,524267843,7,358353,0,524466107,8,0,0,524471551,5,0,0,524585849,8,0,1,31,524676427,3,0,1,2,524676577,10,0,1,3,524973691,14,0,2,16,42,525149503,29,409005484267,1,107,525164417,4,74977,0]) (.leaf 17 [525964333,2,0,0,526034473,3,0,1,10,531058819,5,0,0,531066229,9,0,0,531116927,1,0,0,531125761,20,74097,3,0,19,43,531267553,4,5,1,11,531798773,5,0,0,531805709,6,0,0,531806953,5,0,0,531806983,4,0,0,532610821,20,614873,3,19,51,67,532672417,15,0,0,535871653,4,13,0,536020741,13,3,2,16,42,536029183,5,371077,0,536056609,10,0,1,8])) (.node ⟨542112241,16,[8,26,51],5382531⟩ (.leaf 17 [536090561,5,0,0,536143157,4,0,0,536143871,8,17,0,536866807,26,3,1,67,537358207,13,387,1,3,537670459,5,0,1,19,541236707,14,0,1,23,541293013,10,4094083,0,541302773,19,117062860556773363,2,7,31,541326797,10,17,1,31,541392797,21,1750236420822244032798861,2,12,79,541449673,4,23,0,541520293,11,0,0,541588471,16,30844579259015,0,541808117,5,0,1,4,542044513,13,26449,1,42,542047099,7,3,2,3,27]) (.leaf 17 [544054411,3,0,2,3,11,545094541,17,24947843,2,17,51,548330113,22,0,0,548337781,11,31,1,11,548338303,15,15987331,0,548403679,15,1752580493,0,548805191,6,0,0,549220771,8,39730311,0,549222041,4,0,1,7,549233333,11,0,2,15,28,549255569,1,0,0,549386623,6,0,0,549449501,11,32755,0,550629271,4,3,0,550689121,3,0,0,550695211,9,0,1,11,550756351,6,63427,1,11]))) (.node ⟨571657213,9,[],3⟩ (.node ⟨561835663,6,[],44235⟩ (.leaf 18 [551025637,1,763,0,551482859,5,0,0,551507923,5,0,0,551524853,13,0,1,23,551564651,5,47191,0,552088843,8,25066117,0,552189823,11,64679325,1,43,552202123,9,0,0,552205973,11,0,1,20,552206303,12,273633,1,28,553316321,17,13,1,39,553490443,16,30165,0,553534783,21,5,0,553545983,15,61785,0,553579743,13,60919,1,27,553647039,1,0,0,559706591,11,329,1,23,561769597,5,0,0]) (.leaf 17 [565881697,1,0,1,3,567333511,5,0,0,567337417,11,0,2,2,35,567970607,5,0,0,569314201,4,0,0,570566611,6,0,1,3,570593251,2,0,0,570669091,1,29,0,570670591,11,3483733,0,570815597,4,0,1,15,570926411,1,0,0,570927991,9,0,0,570958091,1,0,0,571125649,3,0,0,571312009,4,91591,0,571341023,7,0,1,4,571377521,5,0,0])) (.node ⟨586295249,10,[],3⟩ (.leaf 17 [571800673,1,0,0,571827409,1,0,0,571842371,11,0,0,574747811,8,0,0,574756523,1,0,0,575266571,4,0,1,7,575455133,15,29091459,0,575455201,1,0,0,583663543,4,0,0,583894933,1,0,0,585638623,10,0,1,27,585670783,15,7337878365019,0,585735841,5,0,1,3,585780553,15,0,0,585818143,14,5,1,24,585900911,3,3,0,586292281,12,0,0]) (.leaf 17 [588247489,1,7,0,588349171,14,903,1,19,588365473,12,0,0,588366811,10,73825,0,588374617,8,0,0,588398737,9,305731,1,3,588450169,9,0,0,588513151,16,3,1,24,588587977,1,0,0,588593311,2,0,0,588774301,1,0,0,589110737,3,17,0,589306789,3,0,0,589377433,11,3,1,43,589399787,9,0,1,20,589471711,16,0,3,8,48,59,590275661,2,0,1,6])))) (.node ⟨615807571,9,[3],0⟩ (.node ⟨598858271,4,[],0⟩ (.node ⟨593227273,4,[],0⟩ (.leaf 18 [590322097,6,0,2,3,19,590346599,11,16675715,1,15,590348287,10,5,0,590349943,3,0,0,590489521,15,0,2,11,27,590512127,11,0,1,15,590536083,3,0,1,11,590609681,12,27885,0,590610431,10,5,1,4,591283717,7,0,1,3,591353527,11,0,1,35,592561513,5,0,1,10,592934809,21,127227264689388974309,5,11,16,24,43,82,593006959,19,60920277449,0,593007031,13,41,1,19,593078401,11,1535641744879,0,593159041,16,0,0,593187949,3,3971,0]) (.leaf 17 [593229463,11,0,1,27,593942393,5,7,0,593945689,9,24913,1,27,593945693,8,0,1,4,593945791,6,0,2,3,8,593986747,10,0,1,19,594017171,13,2147562087203879761,0,594018293,14,0,3,30,36,52,595395053,7,0,1,7,597770209,2,0,0,597842551,5,27881,0,598459033,1,0,0,598601257,3,0,0,598663237,11,139627,0,598732327,9,3531399,0,598735183,14,0,0,598798189,8,969,1,27])) (.node ⟨607501897,14,[],0⟩ (.leaf 17 [599017961,5,0,0,599425013,10,102244810829399,1,13,599447857,2,0,1,3,599675647,6,0,0,599709967,6,0,0,599780753,5,0,0,599783743,9,3,0,602732323,2,0,0,603733001,10,5,0,603926413,1,0,0,605030383,3,0,0,605719637,3,0,1,6,605747491,11,0,1,43,606486961,5,128619,0,606490789,2,0,0,606581501,8,0,0,606652481,1,0,0]) (.leaf 17 [607551103,13,155891,1,27,607551487,18,0,0,607576063,20,0,1,11,608567593,9,0,0,608568343,9,0,1,11,608585617,2,42831,0,610276099,3,0,1,2,610280521,5,1053544211831,0,612228103,15,35124101,0,612366631,18,6055387,0,612599867,11,3,1,31,613452037,2,0,0,613484561,3,211,0,614380471,3,0,0,614531063,2,0,0,615778171,9,6847296345,0,615794551,8,621025,1,16]))) (.node ⟨630275453,9,[],0⟩ (.node ⟨625448449,11,[2,11],188649⟩ (.leaf 18 [617357411,11,3,2,7,23,617526199,6,64463,0,617600329,8,6371543,0,617666359,9,31,0,617666431,10,4093137,0,617675119,15,0,0,617750527,12,0,2,3,35,618347741,6,0,1,7,618748597,2,0,0,620571403,2,0,0,620628553,13,0,0,620677663,12,0,1,11,620755771,11,0,2,19,26,621220603,9,0,2,11,27,621590593,3,0,0,622180169,1,0,0,624108787,4,0,0,625410199,2,0,1,0]) (.leaf 17 [625520551,18,2032299721,1,58,625880981,9,717545,0,625881343,9,59779,1,11,625990343,1,0,0,626054131,9,588495,1,11,626160127,9,0,0,626191981,6,270445,0,626200297,14,0,1,2,626469283,5,0,0,626503827,5,0,2,2,6,626515991,10,0,1,39,627458681,7,0,0,627522141,13,682025430479,1,43,627522143,13,0,3,7,15,31,628724167,10,0,1,18,629792561,9,0,0,629856139,1,0,0])) (.node ⟨637614007,2,[3],0⟩ (.leaf 17 [631334539,9,0,1,32,631369007,2,3,1,6,631375613,11,0,2,30,36,631375831,16,29,2,51,56,631402039,2,0,1,3,631482013,5,0,0,631590943,4,0,1,11,632590607,11,0,2,15,31,632701487,4,0,0,632705117,2,0,0,633598423,2,5,0,633633461,7,0,1,6,633675673,14,0,0,633748681,15,47091,1,27,634514711,2,0,0,636821467,3,0,1,3,637480651,5,1755,0]) (.leaf 17 [637700587,6,31589,1,3,639337021,11,0,2,27,43,639721459,7,95703563347,1,8,639827851,6,0,1,11,640546243,2,0,0,640675001,7,0,0,640678103,5,76401,0,641211323,4,0,0,641912737,8,0,0,641950069,2,0,0,642176643,10,552005,0,642801931,23,635969,1,1,642826399,12,100590006359,1,11,642908543,9,0,0,642957311,9,0,1,23,644557981,3,0,1,11,644809801,1,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab46 : GoodF := GoodF.join ⟨519825433,23,[27,91],0⟩ tab47 tab48 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab42 : GoodF := GoodF.join ⟨427369741,2,[],0⟩ tab43 tab46 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab34 : GoodF := GoodF.join ⟨257950081,16,[],3614189⟩ tab35 tab42 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab52 : GoodF := ⟨(.node ⟨750467611,11,[0,17,35],0⟩ (.node ⟨681134863,9,[],0⟩ (.node ⟨653337707,4,[],0⟩ (.node ⟨652044541,1,[],0⟩ (.leaf 18 [645541447,4,142075,0,645547649,1,0,0,645586111,5,0,1,3,645593287,12,0,2,18,35,645696523,5,5,0,646627837,4,0,1,3,646891799,4,0,0,646905823,13,0,1,43,646966783,13,7,0,646969541,5,0,0,647954431,13,0,0,648022793,4,0,1,7,648076309,6,0,1,11,650512193,3,0,0,650699017,1,0,0,651958693,10,0,0,651958901,2,206195,0,652040213,2,0,0]) (.leaf 17 [652065857,1,0,0,652476869,1,0,0,652602509,6,0,0,652607059,6,0,1,19,652607449,8,0,1,11,652972927,1,59903,0,653024251,2,0,0,653079019,5,0,0,653079121,11,637,0,653091379,4,0,0,653168629,7,29275,0,653181499,11,88990371943,2,3,35,653254943,5,0,1,15,653284819,5,0,0,653288407,17,0,0,653303299,10,0,0,653327327,2,0,0])) (.node ⟨672362777,8,[],0⟩ (.leaf 18 [655095047,4,0,0,655129427,2,0,1,4,655574641,5,25409,0,656375803,6,0,0,656375833,5,0,0,656376361,2,0,0,658467493,3,24671,0,658533623,4,28641,0,658549853,2,0,0,658908557,3,0,0,659874917,4,0,0,659989373,4,156659,0,668022169,3,0,0,668739641,11,0,1,7,668781283,4,42339,0,672220207,5,0,0,672249677,9,3355103,0,672255947,5,0,1,15]) (.leaf 17 [672732989,6,5,0,672985633,2,0,0,673242719,5,0,0,673365943,11,0,0,674899837,1,0,0,674902511,12,504165,1,23,676724213,16,0,1,31,677469419,1,0,0,677500703,14,0,2,30,55,677548843,1,0,0,677549213,11,0,2,7,36,677549293,12,60399,0,677551061,3,0,0,677551423,4,5,0,679221973,9,0,0,680253547,1,0,0,681001193,2,0,0]))) (.node ⟨730334047,5,[3],0⟩ (.node ⟨709781273,3,[],0⟩ (.leaf 18 [682809223,6,0,0,682931863,13,48083075,0,684130291,3,0,1,3,686410951,10,0,0,686628073,1,0,0,686730529,5,0,0,686833627,6,0,0,696409999,3,0,0,700154839,5,0,0,702058801,6,0,0,703187573,22,3,1,23,703449283,6,0,1,10,703592483,6,29,0,703593077,13,0,0,705077101,3,0,1,3,708912709,6,0,1,3,709530701,9,0,1,23,709541761,3,125817,1,0]) (.leaf 17 [714230627,2,61639,0,714619889,1,3,0,714771233,12,3,0,714817697,9,0,1,31,714856447,16,0,0,714857791,14,540393,0,714942931,18,58743,1,24,714942967,16,391,0,714948211,21,0,2,35,72,715037413,1,0,0,715040513,1,0,0,715040843,1,0,0,715125917,9,0,0,715127467,11,0,1,3,722731609,4,0,0,722785681,4,3,0,723745433,4,0,1,15])) (.node ⟨733992103,3,[],5⟩ (.leaf 17 [730721527,9,0,0,730770617,10,13958275,0,730774603,7,0,0,731876287,11,344039,0,731996443,5,0,0,732296213,8,0,2,4,14,732336737,13,478501011163,2,15,39,732340801,21,14537069357906343043,2,0,58,732340927,15,4715660021,1,35,732428939,16,0,1,31,732559657,11,0,0,732565627,10,0,1,3,732746527,16,0,0,732771407,2,0,1,7,733289129,10,355,0,733315091,1,0,0,733317339,3,147173,0]) (.leaf 17 [737652079,2,3,0,737798023,6,0,0,737816621,1,0,0,737951671,5,7,0,738191861,22,423324805,0,738196051,20,96099,1,64,738197503,32,32581,0,738909841,7,0,1,24,739089367,6,0,0,739297633,7,195421,0,744694471,6,0,1,11,744703489,10,0,1,0,745272641,11,0,0,745313897,4,0,0,745489141,9,124513,1,11,746301667,2,13,0,750429991,3,0,0])))) (.node ⟨798355423,18,[11],5⟩ (.node ⟨768599471,1,[],0⟩ (.node ⟨763054489,5,[],0⟩ (.leaf 18 [751090127,4,0,0,751196347,1,0,0,751565879,4,3,0,751566707,6,0,1,23,756625741,4,0,0,756717151,6,0,1,3,756785857,2,0,0,757154971,11,0,2,32,43,757722767,1,0,0,757728689,3,0,0,761902247,12,0,0,762157607,7,3636627,0,762546601,18,8518353907,1,35,762582673,10,0,2,11,27,762673543,9,3,0,762871807,11,10336387,1,35,762977837,3,0,0,763052053,11,474181,0]) (.leaf 17 [763116337,5,0,0,763168577,10,48997,0,763426753,3,28133,0,763689041,10,0,0,763694681,13,0,1,39,763750717,16,0,0,763789997,5,0,0,763881647,4,7,0,763883101,15,0,1,8,763884467,7,0,0,763886159,5,0,0,763989529,1,11,0,765034573,5,0,0,765057541,11,11,1,19,765859609,11,0,1,19,765883073,3,0,0,768158717,10,8354947,1,23])) (.node ⟨779614769,9,[15],3⟩ (.leaf 17 [773016943,3,17,0,773209813,14,0,2,11,27,773211937,9,3,1,3,773264417,3,0,0,773265027,10,60014687355,0,773265407,5,62949,0,773396153,12,714731,0,773406817,3,0,1,3,773525377,11,0,0,773533223,11,0,0,773537761,8,0,0,773752323,5,0,0,779194561,1,0,1,0,779353087,9,5,0,779353121,8,0,0,779353727,12,3,1,47,779521087,14,0,0]) (.leaf 17 [779810849,11,3,0,779996359,1,42215,0,780003769,2,0,0,780140541,4,0,0,780848823,4,5,0,781233007,9,0,1,3,781328257,21,258525,0,782362799,10,0,1,31,786157999,4,0,1,10,786202871,8,0,0,786202913,8,191303,1,15,787343497,18,41337,2,35,67,787383697,19,0,2,3,51,787478323,15,5,1,11,788527601,19,5,1,6,794851327,10,30879621,1,35,798353461,14,206068364993,1,35]))) (.node ⟨805609387,2,[],0⟩ (.node ⟨802532093,4,[14],0⟩ (.leaf 18 [798388583,9,0,1,14,798489101,12,3,1,23,798852227,1,0,0,798916233,4,0,2,7,11,798917341,9,0,1,0,799012499,5,0,0,799013387,4,0,0,799014911,28,0,2,39,87,799640767,9,0,0,801105761,11,0,1,39,802120057,6,5,0,802193407,18,0,0,802224127,18,6318019,0,802285591,11,0,1,35,802321771,8,113861,0,802324813,10,0,0,802516447,9,130445061611,0,802521571,3,0,1,11]) (.leaf 17 [802582351,13,3,1,11,802668511,15,7,1,19,802683397,11,0,0,803102977,6,0,0,803110019,11,0,0,805169153,18,120466946639656429,1,4,805252771,10,7,0,805268011,7,63075,0,805300003,10,0,0,805300007,15,409435,1,38,805300211,10,0,0,805304831,10,0,1,22,805362637,1,0,1,2,805363261,6,0,1,11,805363387,5,5,1,19,805371883,5,0,0,805470161,9,0,1,23])) (.node ⟨811852057,4,[],0⟩ (.leaf 17 [805937021,10,0,1,39,806036471,6,0,1,23,806037501,5,0,1,3,806156021,5,0,0,808055167,6,25583,0,808974947,8,0,2,20,31,809166823,1,0,0,809170801,9,303762055659,1,26,809205511,3,3172483,0,809966267,1,0,0,811044737,2,0,0,811051637,8,0,1,20,811052539,5,0,1,0,811539707,6,0,0,811638773,4,0,0,811722703,4,0,0,811811561,5,0,0]) (.leaf 17 [811858063,14,28659,1,11,811923373,3,5,0,811924123,9,0,0,811948183,12,0,2,11,43,811953461,3,3,0,811957157,8,0,1,22,812217943,6,0,1,11,812285183,8,0,1,23,812383223,6,0,0,812932177,10,46145,0,813029797,4,47183,0,814681571,3,27991,0,815298209,8,0,1,30,815384669,11,5,0,815680903,13,27205,1,26,815685631,5,37,0,820839961,11,7,1,43]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab53 : GoodF := ⟨(.node ⟨891026323,1,[],0⟩ (.node ⟨864463333,8,[11],0⟩ (.node ⟨841902941,10,[],0⟩ (.node ⟨836632729,11,[],0⟩ (.leaf 18 [829165093,4,3,0,829269487,10,3,0,830159503,16,0,1,11,830172583,11,23,0,830304889,12,0,1,24,830423287,5,60138153,0,830438881,1,0,0,830482591,2,0,0,830486401,3,0,1,3,830540449,5,7,0,831039487,19,996670518603503,1,35,831039859,11,0,0,831041503,12,0,1,10,831383353,5,44911,0,831519091,2,0,0,835326371,1,0,0,835693129,2,0,0,836455129,1,0,0]) (.leaf 17 [836708449,10,0,1,19,836781473,2,0,0,836810881,5,0,1,10,836920423,6,0,0,836949121,3,29,0,837012607,9,3617671,0,837019303,2,0,0,837022393,13,5,0,837025663,6,3,0,837834367,6,5,1,19,839061661,5,0,1,9,839119247,2,0,0,839155061,9,0,1,7,839507933,9,0,2,23,30,839508689,4,0,0,839614157,3,3,1,4,841813643,13,32377,2,7,15])) (.node ⟨856725071,3,[],27479⟩ (.leaf 18 [842000101,12,23,0,842004119,11,0,0,844168657,1,0,0,844431487,14,0,2,19,35,851084791,10,13,0,851088979,7,0,1,3,851088991,8,0,1,19,851184931,4,0,1,10,852647083,4,0,0,852907567,13,52561575907,0,853014949,17,29,0,853015543,8,5,0,854579693,3,0,0,854694529,4,0,0,854779783,5,0,0,855814597,7,1356360595,0,855830051,1,0,0,856131511,3,111607,0]) (.leaf 17 [856813337,3,899,0,856814359,3,0,0,857070301,7,0,0,857122621,11,337227,1,40,857171641,12,57823,1,16,857180413,6,3,0,857228441,4,0,0,860419411,8,0,1,27,860962537,1,0,0,861459719,5,140661,0,862598291,4,0,0,862708703,2,0,0,862871881,15,27987,1,59,862975579,15,189173625717,0,863242207,4,0,0,864353237,10,0,1,39,864447551,17,0,0]))) (.node ⟨880928191,1,[3],0⟩ (.node ⟨872413567,12,[19],0⟩ (.leaf 18 [865129753,5,645,0,865440979,4,0,0,865920577,2,0,0,866040433,13,5,0,867252667,4,0,0,869820967,2,0,0,870979279,14,655227,0,871093091,12,0,2,7,39,871153981,13,10238339,1,35,871304089,2,3,0,871305881,1,0,0,871399231,10,8000725101801,2,3,27,871405051,5,68664707,0,871501849,4,0,1,2,871514209,3,0,0,871779523,4,189821,0,871889281,17,3,1,8,872408563,12,933629,1,27]) (.leaf 17 [872464337,1,0,0,872464373,2,0,0,872643973,3,0,0,873187529,3,0,0,873449041,1,31,0,873669721,2,0,0,874080749,1,0,0,874149509,7,7972229,0,875347597,4,0,0,877936273,2,5,0,877937023,10,0,0,879279277,4,0,1,3,879466849,2,0,0,879869029,1,0,0,879975499,2,0,0,880827329,1,0,0,880912373,6,41183,0])) (.node ⟨886373401,5,[],5523⟩ (.leaf 17 [880933729,10,159427,0,880934899,6,0,0,881032573,13,0,0,882005843,12,0,1,47,882263077,12,4179542405,0,882275731,7,0,1,16,882302401,8,0,1,16,882407923,8,130155,1,8,882470803,3,226761,0,882574501,8,517095631,0,883542937,7,0,1,18,883922413,10,0,0,883998867,4,407255,2,2,7,883999409,1,0,0,884006351,12,3,1,6,884065171,1,0,0,886370929,4,114381,0]) (.leaf 17 [886375391,7,0,1,6,887619491,4,173127,0,887624573,8,208763,0,887680903,9,0,0,887690771,7,0,1,23,888950273,4,0,0,889141241,7,3,0,889243843,9,0,0,889493503,9,5,0,889578877,4,0,0,889585663,9,5,0,890432551,12,0,2,0,19,890655699,3,193765,0,890814859,9,0,0,890845043,4,13,0,890861351,8,3,0,890882329,5,0,0])))) (.node ⟨947859931,11,[19],0⟩ (.node ⟨919011971,1,[],3⟩ (.node ⟨899240743,7,[26],0⟩ (.leaf 18 [891107311,7,3,0,891202687,4,0,0,892324351,16,1253271435,1,11,892383407,4,0,0,892745281,1,0,1,3,892748363,3,0,0,892860761,3,0,0,893318651,10,0,1,7,894615553,6,0,0,894669637,15,0,3,2,19,51,894670207,12,0,0,894886411,8,288249,2,3,8,896739811,3,0,1,3,897228097,11,0,1,19,897326131,2,0,1,3,897958597,11,0,2,19,34,898055563,6,0,0,898064521,18,3,1,19]) (.leaf 17 [899302841,4,0,1,7,899414881,10,0,0,903110401,2,0,0,903259993,4,0,0,903260539,7,0,3,3,19,27,910622773,9,0,0,910628791,13,0,0,911228047,9,0,1,35,911376381,3,0,2,1,11,916053121,7,0,0,916159927,14,0,1,35,918396929,19,28133,1,15,918439061,1,0,0,918449719,6,552645,1,2,918454269,8,0,1,19,918545349,9,0,1,25,918631789,6,3,0])) (.node ⟨933710059,5,[],3⟩ (.leaf 17 [919012543,5,0,0,919024577,16,30977627,0,919274619,2,0,0,919386309,1,0,0,920189801,6,0,1,22,920195651,4,0,0,920290621,3,0,0,920489971,3,0,0,924502879,3,0,0,925676411,4,0,0,925696721,18,90439631065,0,925878199,9,0,0,925894951,6,0,0,926278757,1,0,0,926470091,2,0,0,926984431,14,13957711,0,927649717,9,0,0]) (.leaf 17 [933926311,4,308079,0,933930217,2,158431,0,942417793,8,3,0,942423061,4,42819,0,942458173,5,0,0,942467429,5,0,0,942815441,5,0,0,942924797,3,0,0,942930039,5,12380293,1,3,946269763,6,6356603,0,946380499,11,192873069919,1,43,946402339,2,0,0,946507999,2,0,0,946509811,3,0,2,0,10,946878073,1,5,0,946949561,2,0,0,947552929,8,0,0]))) (.node ⟨983907857,2,[],0⟩ (.node ⟨954484417,2,[0],0⟩ (.leaf 18 [948297529,4,3,0,949020283,5,0,0,949069609,4,289245,0,949095307,5,0,1,18,950223583,7,62713,0,950246431,7,0,0,950348761,10,0,2,3,11,950348863,10,0,1,27,950481907,6,0,0,951709597,4,0,0,951821533,5,5,1,10,953697769,13,3,3,0,27,51,953769121,3,0,0,953818387,7,0,0,953864869,2,0,1,3,953872543,9,0,0,954356593,10,0,0,954371323,12,0,0]) (.leaf 17 [954487969,3,0,0,954727987,6,0,0,957885521,2,0,0,957890053,1,0,0,958507331,10,0,1,22,958516637,1,0,0,963175699,3,0,1,3,976539703,9,11,1,27,977726137,16,27885,0,977743561,14,0,0,977756671,21,2607550082180185,3,19,27,75,977756743,13,3,0,977778073,3,0,0,977793463,12,3176657,1,43,977826721,5,0,0,977826847,5,7,0,983859911,15,30401,1,55])) (.node ⟨994500607,12,[],5⟩ (.leaf 17 [984071647,6,42333,0,984205987,5,0,0,984333751,11,0,0,984334333,16,75849,0,985424767,16,59840447734601,1,35,985522849,11,5792915,0,985525663,16,0,0,985525693,13,0,0,986730487,8,11,1,19,993776521,7,0,1,0,993938693,4,0,0,993939749,5,310743,0,993940067,6,0,0,994116847,10,3553005,2,2,19,994191223,6,0,0,994192153,14,3017,1,43,994379209,13,65471098689,1,35]) (.leaf 17 [994821523,4,0,1,10,994867273,10,0,0,994870669,3,204172452957,0,994959961,3,0,0,995048083,3,0,0,995090959,3,0,0,995095777,3,0,0,995098597,8,0,1,3,997619281,13,3,1,3,998892091,3,0,0,998900641,10,0,0,998905021,6,3,1,0,998955007,11,0,0,1000666147,4,0,0,1000784383,8,0,1,11,1000808731,3,0,0,1003566139,4,495,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab51 : GoodF := GoodF.join ⟨824970847,10,[],5⟩ tab52 tab53 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab55 : GoodF := ⟨(.node ⟨1101509503,7,[],25677⟩ (.node ⟨1047396221,4,[],11⟩ (.node ⟨1024240141,9,[],0⟩ (.node ⟨1015414657,4,[],0⟩ (.leaf 18 [1004708237,4,0,0,1004790677,9,0,0,1004809663,1,0,0,1004816383,3,0,1,11,1006344317,3,0,0,1006702303,3,5,0,1007271781,1,0,1,0,1007276567,4,0,0,1007475823,1,5,0,1007726353,9,0,0,1007726383,1,0,0,1008484111,5,5563011,0,1008545371,5,44767,0,1008545401,7,0,1,11,1008545407,9,41589,0,1013148469,7,331,0,1014472283,3,0,1,4,1015407037,3,79443,0]) (.leaf 17 [1015846903,2,3,0,1016154023,4,0,1,12,1021186891,11,3,1,11,1022698591,9,0,1,27,1022755171,8,7,0,1022757121,11,80211,1,40,1022821283,5,0,0,1022854027,2,0,0,1022883937,11,0,0,1023279391,14,0,2,24,51,1023404191,17,24985433961336959633,0,1023408163,7,0,0,1023408223,15,0,1,8,1023410041,16,0,3,19,24,35,1024188427,1,0,0,1024190357,3,0,0,1024192993,2,0,0])) (.node ⟨1034486377,1,[],0⟩ (.leaf 18 [1024252333,3,23,0,1024877089,4,3,0,1024880797,9,0,1,35,1029677891,4,5,0,1031220091,10,11573078093709,1,19,1031669641,19,0,3,3,11,24,1031724523,10,0,1,11,1031921983,3,0,0,1031931007,8,0,0,1032053023,2,0,0,1032056737,10,0,1,2,1032183191,9,0,0,1032305023,9,0,0,1032371743,3,0,0,1032372223,9,0,0,1033188167,3,0,1,4,1033371281,7,0,1,23,1033402337,4,0,1,12]) (.leaf 17 [1038999817,1,0,0,1039010977,8,0,0,1039135843,12,0,0,1039213507,2,0,0,1039587403,9,3,0,1039603783,21,0,0,1039786243,18,59749,0,1039790113,15,0,0,1039794337,10,108279,0,1039917313,17,0,0,1039980547,13,0,1,18,1039996897,12,0,0,1040081257,3,0,0,1040179177,25,3223489,2,51,98,1041340271,6,453697,0,1042093547,6,28129,2,13,23,1042094933,2,0,0]))) (.node ⟨1074326401,9,[],0⟩ (.node ⟨1062266869,9,[2],0⟩ (.leaf 18 [1048144033,11,5,0,1048551457,12,0,1,3,1048552207,8,0,0,1048931959,10,4475308649,1,2,1049056951,12,0,1,35,1049107327,5,32079,0,1049188351,8,0,1,24,1049218973,1,0,0,1049339497,9,5,2,2,35,1049351203,14,222971,1,11,1049353153,7,0,0,1049947663,4,46287,0,1049948369,3,0,0,1049972957,1,3,0,1050165247,5,0,0,1050344077,2,75745,0,1051922531,2,0,0,1062251521,20,69323268224981410070491245,0]) (.leaf 17 [1063434317,5,0,0,1063540799,3,0,0,1063597711,5,0,0,1063830269,4,0,0,1063909099,1,0,0,1071779749,4,0,0,1071788191,17,0,2,3,42,1071972341,9,0,0,1072152883,3,11579525,0,1072179011,9,19,0,1072185343,4,0,0,1072204727,8,0,0,1072268023,11,0,1,43,1072286303,5,0,0,1073602561,22,847613895174641,2,3,83,1073733343,24,5,1,59,1074147701,8,0,0])) (.node ⟨1084095043,8,[],3⟩ (.leaf 17 [1074585481,8,0,0,1074716413,15,32333,0,1075560079,3,0,1,11,1075617547,2,0,0,1075755659,3,0,0,1075756867,6,10518217,0,1082407337,14,211,2,22,31,1082777531,12,731987031,0,1082785583,14,392293,1,7,1082833243,4,0,0,1083039673,8,0,0,1083045751,9,30083,0,1083175909,10,163151,0,1083864799,3,0,0,1084088981,5,0,0,1084093681,6,0,0,1084094197,7,0,0]) (.leaf 17 [1084095221,4,0,1,5,1084095223,11,5,1,43,1084226167,18,0,0,1088225407,15,273127,1,3,1096675039,12,6468587,2,19,43,1097722049,9,0,1,31,1097723561,10,0,0,1097924563,7,3,1,27,1098420587,13,0,3,4,23,31,1098466561,8,0,0,1098644107,15,3,0,1098645311,6,13,0,1098645343,9,3,0,1098645501,3,0,0,1098645503,3,0,0,1101311011,1,0,0,1101388321,2,0,0])))) (.node ⟨1176667483,4,[],0⟩ (.node ⟨1140962933,10,[23],26869⟩ (.node ⟨1107091967,15,[23],3880953⟩ (.leaf 18 [1101526987,10,0,1,3,1101529081,16,42487,1,58,1101917797,6,0,0,1102050223,4,5,0,1102926341,2,0,0,1102949111,4,48619,0,1103060981,13,0,0,1103093273,13,0,1,23,1103151103,9,276453,0,1103691413,10,63073,2,28,39,1104210437,3,0,0,1104273643,9,0,0,1106630531,16,51870339,1,6,1106632453,17,27365,1,11,1106769857,12,4058323,1,31,1106913313,1,0,0,1107021841,1,0,0,1107030031,6,0,1,0]) (.leaf 17 [1107116021,14,0,0,1107156737,23,132945379416809720967642327,0,1107287511,1,0,1,1,1107293087,5,142061,0,1119180497,3,0,0,1119987137,3,0,1,7,1124304949,2,0,1,3,1125848883,2,0,0,1128583181,8,0,2,6,23,1129928113,5,0,0,1130104441,1,0,0,1134415943,3,0,0,1134737887,7,0,1,3,1135941167,4,0,0,1138540729,10,146907,1,16,1138929733,7,0,0,1140503209,5,604971771497,0])) (.node ⟨1171025287,11,[19],321987⟩ (.leaf 17 [1141133221,5,0,1,11,1141587557,5,0,0,1141915039,2,0,0,1142755031,2,0,1,6,1143314419,2,0,0,1143609343,10,11,1,11,1143666723,8,0,0,1143676811,4,0,0,1150388129,9,0,0,1150393801,3,0,0,1150474259,7,5,0,1150533131,10,0,1,23,1150892233,4,0,0,1150904977,6,0,0,1166529607,13,195,2,35,50,1166654431,20,27732603,2,10,43,1167327013,5,0,0]) (.leaf 17 [1171472257,6,0,0,1171545523,8,0,1,26,1171618561,13,0,0,1171620217,7,0,1,18,1171789249,7,0,2,19,24,1171791497,10,0,0,1171795679,1,0,0,1171797503,9,0,1,12,1172568361,6,0,2,3,11,1172584529,8,7,0,1172783057,4,0,0,1173997183,6,3,0,1174873087,6,24943,0,1174925231,1,0,0,1175068481,13,0,0,1175098447,1,0,0,1176624367,8,0,0]))) (.node ⟨1186312123,4,[],0⟩ (.node ⟨1180347673,5,[],0⟩ (.leaf 18 [1176702097,10,0,1,35,1176702847,10,10518247,0,1176749107,5,0,0,1176797473,8,0,2,11,27,1176897751,3,0,0,1177037119,2,0,0,1177044919,10,3172989,0,1177068511,4,27855,1,8,1177173769,8,741630634735,0,1178611181,9,0,0,1178689171,5,0,2,0,10,1178696033,8,912609,0,1178749357,6,0,1,3,1178919377,5,0,0,1178941957,9,0,0,1179701503,13,0,0,1179713489,5,0,0,1180003651,3,0,0]) (.leaf 17 [1180556497,4,0,0,1180627813,8,7,1,27,1180644193,5,0,0,1180694323,8,0,0,1180843903,14,5,1,43,1180874081,4,0,0,1181027857,11,0,1,32,1181080781,10,0,1,23,1181218611,8,0,1,3,1182495247,1,0,1,1,1182567433,6,0,0,1186007299,14,0,0,1186028449,3,0,0,1186155319,10,28791,0,1186155391,8,401,0,1186164079,12,3502587,1,3,1186246423,4,5,1,11])) (.node ⟨1196845003,10,[11],0⟩ (.leaf 17 [1186441777,15,0,1,3,1186449967,7,5,0,1186454473,8,0,1,27,1186458853,15,0,2,11,59,1186461481,4,1445,0,1186463713,10,0,0,1186585763,11,403,1,14,1186586623,24,597,1,11,1187801483,8,74367,2,4,31,1187890451,11,0,2,6,23,1187891581,5,0,0,1187900977,9,5,1,35,1188033209,6,0,1,15,1188034331,21,5,0,1188036607,11,0,0,1188114337,8,7,1,18,1189771253,8,0,2,4,28]) (.leaf 17 [1197060937,5,0,0,1197071443,9,0,0,1197323047,12,25539,0,1197325903,10,243065,0,1197473791,18,27881,1,11,1197716531,6,0,0,1198628869,9,0,2,11,16,1198703693,4,3,0,1199044369,3,371189,0,1199219737,10,92911,1,34,1199422783,9,44235,1,26,1199430721,6,2509,0,1199567473,7,0,0,1199570933,13,193643,1,12,1199876851,3,0,1,11,1200643337,2,0,0,1201497643,3,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab56 : GoodF := ⟨(.node ⟨1306556339,2,[],0⟩ (.node ⟨1260634091,2,[],32199⟩ (.node ⟨1231764607,15,[],0⟩ (.node ⟨1224596353,22,[],3⟩ (.leaf 18 [1205860423,3,114549,0,1207124671,6,3,0,1210128517,3,0,0,1210130041,4,0,0,1211824441,1,0,1,0,1213185247,4,0,0,1214929627,5,0,0,1215159241,12,46411,1,35,1216892053,3,0,0,1216964137,8,0,0,1217170483,3,0,0,1218134179,1,0,0,1220592209,2,0,0,1221289459,3,0,2,2,11,1222499099,3,0,0,1222718453,4,0,1,12,1224512503,16,114960259,0,1224579073,22,3736388483,1,10]) (.leaf 17 [1224734359,18,0,0,1224734431,17,16543741,0,1225133657,6,0,1,4,1225848577,9,63717,0,1225848703,5,5,0,1226894731,9,408985853,1,27,1226903947,6,0,0,1226945983,8,0,0,1226968699,3,0,1,3,1227424669,5,14742265,0,1227425491,7,0,0,1228760873,3,0,0,1228760881,8,0,0,1228915969,9,0,0,1231539961,8,0,0,1231615141,13,25967,1,27,1231674187,9,0,0])) (.node ⟨1244821231,14,[3,10],93883723735⟩ (.leaf 17 [1231764727,10,226897,0,1231764991,12,90934947665,0,1234919617,4,41467,0,1234920367,9,389,0,1235044283,9,50781820611017,1,31,1235343289,9,222441483825269,0,1235501053,10,0,0,1236563983,8,3,0,1236564607,10,31465,0,1236695471,8,0,0,1237497977,1,0,0,1241257033,5,0,0,1241286619,11,130600498787,1,3,1241504179,11,155027831281,0,1243181173,3,0,0,1244442797,2,0,1,7,1244516513,3,0,0]) (.leaf 17 [1248242801,3,0,0,1250896897,5,0,1,19,1251049399,4,0,0,1252186231,11,550351,3,3,11,24,1252319599,8,0,2,2,11,1252400593,12,0,0,1252870993,3,25971,0,1253025283,3,0,0,1253054353,12,0,1,24,1254266087,7,0,1,7,1255040167,7,0,0,1255458241,3,0,0,1257354991,4,0,1,11,1257377521,3,46717,0,1259720321,8,0,0,1260620161,10,0,0,1260620287,4,0,0]))) (.node ⟨1285603861,20,[27,75],26195771481040843395⟩ (.node ⟨1268894857,8,[],0⟩ (.leaf 18 [1262253829,22,32537485,1,43,1262257673,3,0,0,1262715793,3,0,0,1262752759,5,0,0,1262803421,4,82115,0,1262850871,9,29275,2,26,35,1262851841,5,0,0,1262872853,8,0,0,1262873851,11,903,1,19,1263001333,5,31353,0,1264082893,4,0,0,1265402963,5,0,0,1265812753,3,0,0,1267119493,4,0,0,1267134601,13,0,1,35,1267336093,8,0,0,1268684407,2,0,0,1268879351,4,0,0]) (.leaf 17 [1269447283,4,0,0,1270611967,12,0,0,1273339867,10,0,0,1275516799,4,0,0,1275518453,5,211161,1,4,1279208671,3,28151,0,1279655689,12,903,2,19,35,1280588161,3,0,0,1281201623,3,0,0,1281357823,9,0,0,1282422263,2,91969,0,1283312521,16,0,2,0,19,1283598779,4,0,0,1283833729,6,6481605,0,1284171699,1,0,0,1284853813,13,0,1,43,1284859801,14,53512144805748129367,1,51])) (.node ⟨1296032767,7,[],113229⟩ (.leaf 17 [1285784449,2,0,1,0,1285816989,9,61923,0,1289037271,13,0,1,19,1289191807,8,0,0,1290971641,8,0,2,3,26,1291095241,4,0,0,1291182103,11,7,1,43,1291188121,4,0,0,1293253207,7,0,1,2,1293416029,7,0,2,11,19,1293776641,8,0,2,10,19,1293782981,9,0,0,1293801841,5,0,0,1295524147,3,0,0,1295614673,4,0,1,7,1295822849,9,431433347,0,1295898977,6,13,1,22]) (.leaf 17 [1296038287,6,0,1,3,1296039911,7,0,0,1296956723,1,0,0,1297205969,3,0,0,1301843383,2,5,0,1302426653,2,0,1,7,1303917751,3,0,1,0,1304081563,2,0,0,1304195593,8,0,0,1304362579,3,0,1,11,1304430209,10,0,0,1304430583,5,5,0,1305050669,7,0,0,1306159111,10,25073,0,1306333909,3,3,0,1306369999,2,0,0,1306489409,3,0,0])))) (.node ⟨1445332183,10,[],0⟩ (.node ⟨1358443951,5,[19],0⟩ (.node ⟨1344415523,8,[],25191⟩ (.leaf 18 [1306557461,4,0,0,1306578943,6,0,0,1307331741,10,321139,1,3,1308170279,2,0,0,1308373201,9,0,0,1308409843,4,0,0,1309647121,2,0,0,1310046653,7,77638103,0,1311148459,4,0,0,1312458523,6,5,0,1312751761,4,23,1,11,1312752691,2,17,0,1316885057,2,3,0,1317094207,3,0,0,1317164959,2,0,0,1317814111,7,0,1,3,1317960463,5,0,0,1344373613,6,26461,0]) (.leaf 17 [1344440371,8,0,1,24,1344466111,6,0,1,3,1344517493,4,0,1,4,1344732343,5,5,0,1345498981,17,0,1,51,1345961923,3,0,0,1346354329,12,6322291,2,27,40,1346498359,3,0,1,11,1346952281,10,27391577,0,1347055933,2,0,0,1347281233,5,0,0,1353305521,4,0,0,1353450659,13,53,1,15,1353458909,5,0,0,1354856459,8,5,1,30,1355097787,5,0,0,1355104183,5,0,0])) (.node ⟨1407121729,2,[],0⟩ (.leaf 17 [1360447339,3,0,0,1365410899,7,574890227451,0,1367438263,3,0,0,1368027007,15,0,0,1368101953,5,0,0,1368114163,8,257749,0,1368193013,9,17,2,4,31,1371977717,15,76865,1,15,1373457247,9,210649,0,1373486741,9,0,0,1373562773,2,0,0,1373706661,6,0,2,11,19,1373757349,7,0,2,2,11,1392082333,4,0,0,1392996293,7,4585,1,23,1406462453,5,0,0,1407015203,3,206153,0]) (.leaf 17 [1407186143,4,0,1,14,1417823887,8,5,0,1417825417,5,0,1,19,1418545931,12,10042433,0,1418547317,5,0,0,1418726011,7,0,0,1419390943,3,0,0,1428461243,2,0,1,7,1429455203,8,0,0,1429715407,18,440003,0,1429716991,17,11,3,27,43,67,1429896511,15,762471,0,1430246411,11,0,1,39,1430253541,7,0,0,1430254933,15,0,0,1434445381,2,0,0,1445326249,8,710802500439,0]))) (.node ⟨1500935221,7,[2],0⟩ (.node ⟨1466725921,5,[],222303⟩ (.leaf 18 [1445570611,8,0,1,26,1445576989,4,0,0,1445585509,4,0,0,1445729023,12,0,0,1447490819,4,3,0,1447524811,4,0,1,3,1461549193,2,0,0,1463352433,2,0,0,1463594611,1,0,0,1464293399,14,0,1,14,1464680459,12,0,0,1464681601,13,11847405256539,1,3,1464856481,17,3,0,1464933097,3,145753,0,1465131253,9,147155,0,1465782413,9,66721871227,0,1466580053,4,0,0,1466724841,2,0,0]) (.leaf 17 [1467564163,3,0,0,1467947407,2,0,0,1476212671,18,270693,1,32,1476392191,23,6548334509582833,0,1478048801,2,0,0,1478183349,9,57336670567745,0,1478274943,8,0,2,11,27,1487779639,3,0,1,11,1487865761,4,3,0,1489310353,2,0,0,1490057063,6,2559,1,15,1492505407,4,0,0,1492802191,2,0,1,3,1493211833,10,0,0,1497961873,18,0,0,1500110089,7,0,2,11,24,1500843601,9,570881290879,1,11])) (.node ⟨1525996441,8,[11],7⟩ (.leaf 17 [1502088557,4,0,0,1502270533,8,0,0,1502361697,4,0,0,1502991157,9,0,0,1513243549,12,29647,0,1513434301,7,3,0,1514125369,3,48229,0,1515457331,7,0,0,1523990527,9,0,0,1524298577,2,46051,0,1525358353,7,224075,0,1525489633,4,0,0,1525557337,1,0,0,1525719583,11,0,1,27,1525743103,8,0,1,26,1525743337,4,0,0,1525743367,8,0,1,2]) (.leaf 17 [1526234623,9,0,1,11,1527108221,5,0,0,1527119681,1,0,0,1527320797,15,0,1,50,1527707647,8,0,0,1527769169,5,6333815,0,1527770861,1,0,0,1530037921,3,77763,0,1530219529,2,0,0,1530332801,8,0,0,1531966127,4,0,0,1544893213,3,0,0,1545214051,7,1192065318767,0,1546528783,5,0,1,11,1546529927,5,43,0,1546815541,17,111179,0,1547481787,6,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab54 : GoodF := GoodF.join ⟨1205468401,3,[],0⟩ tab55 tab56 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab50 : GoodF := GoodF.join ⟨1003722187,7,[18],0⟩ tab51 tab54 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab59 : GoodF := ⟨(.node ⟨1707076843,7,[],0⟩ (.node ⟨1612870001,2,[],1901⟩ (.node ⟨1603978211,7,[20],0⟩ (.node ⟨1574188907,3,[6],0⟩ (.leaf 18 [1548091361,1,3,0,1558130491,9,466459321959,0,1558453537,2,0,0,1559040689,5,0,0,1559228051,11,0,1,23,1559349373,12,3354215,0,1560263573,2,0,0,1560278019,2,0,1,3,1561697633,1,0,0,1561914173,2,0,1,7,1562370637,12,0,1,35,1562457823,7,207,0,1562466013,8,35186307,0,1564540559,6,0,0,1564725551,9,0,0,1572416317,4,0,0,1572491113,2,0,0,1572566523,3,0,1,5]) (.leaf 17 [1574500777,11,0,0,1574766643,15,0,1,11,1574767393,15,0,2,10,42,1574961151,21,75385,1,27,1576769489,15,0,0,1576865791,15,7236218616669,1,16,1577045849,14,0,0,1577046271,19,130667687798977,3,3,19,24,1591852417,2,0,0,1596228721,2,196423,0,1596516001,16,166578923343,0,1596518101,10,0,1,27,1596784781,3,0,0,1596976679,14,0,0,1597832463,4,0,1,7,1597834681,9,97371,2,3,11,1598017251,3,0,1,10])) (.node ⟨1610407423,10,[27],3⟩ (.leaf 18 [1604142187,8,0,0,1604381431,9,0,1,27,1604440111,7,0,1,0,1604445943,9,3,0,1604452351,19,7175538177229,1,67,1604640481,8,0,0,1604842507,7,0,0,1605023453,5,27861,0,1605023479,7,0,1,27,1605165697,9,0,2,3,35,1605172357,11,0,2,19,34,1605365263,17,300524431325,0,1606107907,10,0,2,19,35,1606222327,7,0,0,1606405793,21,1916597824071,2,29,79,1610147873,10,2229,0,1610159771,6,5,0,1610283007,20,0,0]) (.leaf 17 [1610416127,15,75205,1,6,1610431633,15,0,0,1610458679,6,0,0,1610527579,4,0,0,1610600063,9,0,0,1610600421,11,28795,1,26,1610743721,3,0,0,1610820749,3,0,0,1611119449,3,0,0,1611220171,1,0,1,0,1611579161,11,0,0,1611873553,9,0,0,1612074621,3,0,0,1612303781,12,0,0,1612312031,3,0,0,1612576757,6,0,0,1612679401,3,48095,0]))) (.node ⟨1670333641,5,[],0⟩ (.node ⟨1623710121,1,[],0⟩ (.leaf 18 [1615444489,13,0,1,27,1617485777,9,0,1,31,1617930367,4,7,0,1617943283,8,0,0,1618026233,3,0,0,1618029149,3,0,0,1618098581,9,27737,0,1618410949,4,0,0,1620120821,11,47,0,1621046143,5,43201,0,1621046779,4,0,0,1622057561,2,0,0,1622105729,7,0,0,1622980337,1,0,0,1623253423,3,0,0,1623457781,8,13,0,1623577967,8,0,0,1623644033,8,42459,2,4,20]) (.leaf 17 [1623908319,2,13,0,1623914303,8,0,1,23,1624503031,2,0,0,1624570351,8,0,1,11,1624765413,9,0,0,1624765951,12,0,1,35,1625569217,11,0,0,1625765107,2,3,0,1630975709,3,0,0,1631361941,5,0,1,6,1631361943,8,3516293,0,1631387617,12,17,0,1641574729,14,0,0,1646006023,8,0,0,1659172831,7,0,0,1660754239,1,0,0,1660762009,6,0,0])) (.node ⟨1674048391,5,[],0⟩ (.leaf 17 [1670550761,8,3386615,0,1670562641,8,3,0,1670766581,10,23,1,36,1670845517,4,0,1,15,1671597769,14,328214855163,0,1672057813,1,0,0,1672237183,10,0,0,1673410819,12,0,1,27,1673489569,17,886221759918798244409144195,1,0,1673616409,13,0,3,3,8,43,1673628769,8,0,0,1673628871,8,0,0,1673837653,5,3,0,1674017209,10,0,0,1674017683,2,0,0,1674038503,1,0,0,1674044683,10,0,1,27]) (.leaf 17 [1674051553,3,0,0,1674217189,3,0,1,0,1679243059,1,0,0,1683524513,7,0,1,7,1683704693,10,28139,1,7,1683797779,9,3743983,1,24,1683805079,5,191485,0,1683807487,11,0,0,1683832831,13,501613,0,1684000207,10,0,0,1684001791,12,0,1,24,1688574613,3,27255,0,1701851447,2,0,0,1702177957,7,0,0,1705505611,7,0,2,3,24,1707068297,5,0,0,1707076807,4,0,0])))) (.node ⟨1766407369,2,[],0⟩ (.node ⟨1741993007,1,[],0⟩ (.node ⟨1728049849,17,[48],0⟩ (.leaf 18 [1709555353,8,5,0,1711660421,2,0,0,1712158501,8,3,0,1713520313,4,0,2,7,12,1713523697,11,0,0,1714350901,5,270407,0,1714362367,8,0,1,19,1714422271,17,405577,2,48,59,1714539751,12,75727,0,1714552831,12,44903,1,3,1718598163,2,0,0,1720824727,10,0,0,1722846719,4,0,0,1724895989,9,3,1,30,1725680231,4,0,0,1725742939,9,115029,0,1727834113,14,24805251,1,27,1727908993,22,0,0]) (.leaf 17 [1728568679,2,0,0,1728640397,8,0,0,1728705077,4,0,1,4,1728898879,4,0,0,1729490953,7,0,0,1729947391,11,0,0,1730453521,11,27211,0,1730576383,11,0,0,1730671387,2,0,0,1731194023,3,226289,0,1731838231,8,7,1,16,1737107921,1,0,0,1739573137,8,10648129,1,18,1739825431,1,0,0,1740105721,1,0,0,1741124599,5,390611,0,1741959449,5,0,0])) (.node ⟨1745043119,10,[13,31],0⟩ (.leaf 17 [1742038789,2,0,0,1742312329,8,242157,0,1742316917,10,27288817,0,1742475457,5,0,0,1742476207,9,0,1,34,1742600123,11,238351838149,1,31,1742608331,10,0,1,23,1742608373,2,0,0,1742798461,14,111955,0,1742811127,7,191225,1,18,1743022009,4,0,1,3,1743567361,14,0,2,19,35,1743768583,10,0,0,1743776899,20,6087373,2,19,59,1744615423,10,0,0,1744817023,11,23,0,1744827031,7,3,0]) (.leaf 17 [1747169029,1,0,0,1748274761,2,0,0,1756152457,8,0,1,19,1758783427,8,0,1,3,1758893569,5,1365,0,1761867523,8,0,1,27,1761869777,2,0,0,1761869813,3,0,0,1762040513,11,0,0,1764334153,1,0,0,1764419113,8,0,1,27,1764529283,5,0,0,1764531751,8,0,1,3,1764820709,1,0,0,1764996601,3,59,0,1765179289,2,0,0,1766084753,2,0,0]))) (.node ⟨1789774213,2,[],0⟩ (.node ⟨1781000167,11,[],3813511⟩ (.leaf 18 [1766838391,15,14302859,2,3,11,1766971489,13,29901,0,1767295297,1,1629,0,1767910231,3,0,2,0,8,1768130239,5,0,0,1772764781,10,0,1,6,1772773273,4,0,0,1772890477,4,0,0,1772895583,7,401769,0,1775238971,4,0,0,1775361797,3,0,0,1777837153,2,0,0,1778665361,1,0,0,1778804427,4,17,0,1778991103,7,13,0,1779695543,1,0,0,1780865101,12,0,2,0,26,1780991749,11,237,1,11]) (.leaf 17 [1781245429,14,0,4,0,19,27,34,1781548417,3,0,0,1781763731,3,0,1,4,1781830681,2,0,0,1781835521,8,0,0,1782108631,10,65123056469,0,1782205279,12,0,2,2,19,1782308497,2,0,0,1782405367,8,0,0,1784648191,9,59859,0,1785482371,1,0,0,1786855423,12,27739,1,27,1789339273,9,0,0,1789480471,4,6334169,0,1789558783,5,5,0,1789766611,4,0,0,1789772821,8,864711,0])) (.node ⟨1820523469,7,[],0⟩ (.leaf 17 [1789978111,4,0,2,0,11,1793360041,1,0,0,1793560543,6,0,0,1793592053,2,0,0,1794325597,9,0,1,19,1794358147,3,161891,0,1794670579,2,0,1,3,1795337447,4,178543,0,1797114481,5,6175633,0,1798602251,11,327369,0,1798687333,4,0,1,11,1798818403,5,0,0,1798828697,7,3,0,1798832081,11,0,2,6,23,1802459933,8,19,1,12,1806521077,7,0,0,1806749041,1,124005,0]) (.leaf 17 [1820745691,11,0,0,1821048499,10,0,1,11,1821053473,8,0,0,1821223199,7,0,0,1821248311,8,0,2,19,26,1821556663,8,96213,0,1822381801,1,0,1,3,1822530137,3,0,0,1822530191,5,3,1,7,1822548353,10,118766211,1,7,1823468447,9,5403019,0,1825702779,2,141269,0,1825705029,3,0,0,1831115647,10,0,0,1832320951,17,3,1,3,1836674969,2,0,0,1836684309,3,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab60 : GoodF := ⟨(.node ⟨2048504653,3,[],0⟩ (.node ⟨1973250943,3,[],0⟩ (.node ⟨1898193049,2,[],7⟩ (.node ⟨1853184439,2,[0],0⟩ (.leaf 18 [1836806143,10,5,0,1836899437,5,0,0,1837092847,7,63583,0,1837099893,3,27231,0,1837791113,1,0,0,1838023751,9,0,0,1839037357,2,0,1,2,1839041039,2,3,0,1840261117,1,0,0,1841399533,2,3,0,1841501899,1,0,0,1841620681,14,58349,2,11,24,1850016773,8,131011,1,14,1852072233,3,0,0,1852165663,1,0,0,1852338437,1,0,0,1852800987,3,0,0,1853025357,8,110282584610615237,1,5]) (.leaf 17 [1853251391,10,93325405435,0,1853251581,2,0,2,3,6,1853947639,2,0,0,1855129051,9,0,1,35,1884622643,2,0,0,1884845299,11,0,0,1885011343,11,3,0,1885024321,4,0,1,3,1885024423,5,0,0,1885143509,11,113787,0,1885627801,5,0,1,0,1885848527,5,45903,1,7,1890982703,3,0,0,1892807713,2,0,0,1895610613,9,0,0,1896845899,7,0,1,19,1898190127,2,0,0])) (.node ⟨1909457569,2,[],41337⟩ (.leaf 17 [1899853849,1,94551,0,1899963601,3,0,1,11,1900039423,10,0,0,1900362433,4,0,1,11,1900475263,7,0,0,1900560737,1,0,0,1900566743,9,403323,0,1900618033,11,0,0,1900697521,10,19,0,1901114881,7,0,0,1903222081,4,3,0,1903426807,10,3,1,3,1907395537,5,0,1,0,1907629027,12,29322677,0,1907745073,3,0,0,1908735331,1,0,1,3,1909456873,6,3,0]) (.leaf 17 [1915127189,1,0,0,1926347431,2,222591,0,1934223101,4,0,0,1955512903,16,0,0,1955549623,10,0,0,1955635327,10,0,1,35,1955648743,8,0,2,11,27,1955652553,3,0,0,1955661823,6,0,0,1967703977,2,17,0,1970811937,1,0,0,1970812609,3,106607,0,1970840449,13,0,1,11,1970849791,11,183904782658859079,1,3,1970898049,8,42469,0,1971051391,17,48879,3,3,27,43,1971057631,12,43853,1,43]))) (.node ⟨2015821343,1,[],0⟩ (.node ⟨1998057757,7,[],0⟩ (.leaf 18 [1987553041,6,0,1,3,1987877407,12,5,1,35,1987881031,8,0,1,0,1988113609,1,0,0,1988233693,9,0,1,10,1988381413,3,0,0,1988987911,10,7,2,19,24,1989684001,8,191963,0,1989951457,8,7,0,1990197193,8,0,0,1990197247,8,19,0,1995238561,12,0,1,19,1997653111,8,472350193,0,1997791231,9,28141,0,1997806231,8,42965,2,0,19,1997809939,6,0,1,11,1997810041,6,0,2,0,19,1997909503,7,0,1,27]) (.leaf 17 [1998061531,10,0,2,11,32,2000161609,3,0,0,2001365887,4,0,0,2001379327,4,0,0,2001454849,9,0,1,11,2001698803,6,0,0,2003013127,7,0,0,2007173593,8,0,0,2007689143,1,0,0,2009533457,3,143971,0,2009629337,4,0,0,2009632721,1,0,0,2009632757,3,0,0,2010591469,5,0,0,2015106073,4,0,0,2015341733,2,0,1,7,2015452603,3,46843,0])) (.node ⟨2042610463,11,[43],811746784617⟩ (.leaf 17 [2016943387,9,0,1,35,2016959767,8,28263,0,2016960031,12,108125,0,2017009177,1,0,0,2017313761,2,0,0,2017444351,6,0,1,3,2017640491,8,53,0,2029366679,3,0,0,2030573917,1,17,0,2030814013,4,0,1,10,2030829187,8,0,1,3,2031539849,4,0,0,2031691841,1,0,0,2031733141,2,7,0,2033527423,10,0,0,2042479393,8,0,0,2042609977,4,0,1,3]) (.leaf 17 [2045389973,1,0,0,2045513857,10,0,0,2045520097,8,6367337,0,2045625097,9,0,0,2045699513,2,0,1,7,2045763583,15,0,1,58,2045765923,8,0,0,2046445507,8,0,0,2046682081,5,60279,0,2046804187,24,109661,0,2046816223,21,0,1,43,2046820351,10,6336625,0,2046827057,2,0,0,2048364077,7,3,0,2048367457,2,19,0,2048463899,3,0,0,2048484103,7,0,0])))) (.node ⟨2144478233,4,[],0⟩ (.node ⟨2097102913,13,[],0⟩ (.node ⟨2077761823,5,[],47709⟩ (.leaf 18 [2049757783,6,0,0,2049762149,3,0,0,2049835633,11,0,0,2052686333,2,0,1,7,2060445559,3,0,0,2063339281,18,502879,1,19,2063585281,8,881663,1,3,2063599903,1,0,0,2063600521,8,226379,0,2063858077,10,0,1,19,2064105727,2,0,0,2064113347,10,405827,0,2064113473,8,0,0,2064117919,7,0,0,2064492797,5,0,0,2064744331,8,217,0,2066376323,4,3,0,2066806087,3,0,1,3]) (.leaf 17 [2078020963,6,0,0,2078621191,3,30978691,1,3,2079326563,13,0,0,2079453283,2,0,0,2079584707,8,0,0,2079833983,20,0,1,43,2079846529,14,13,0,2080112641,10,0,1,10,2080358881,5,0,0,2080366303,16,3,1,26,2083921537,2,0,0,2094536503,13,30845,0,2094792311,5,0,0,2096348773,3,0,0,2096542711,14,503639,2,32,42,2096749357,7,3,0,2096755363,4,0,0])) (.node ⟨2124533737,5,[],5⟩ (.leaf 17 [2097840841,3,0,0,2097863917,9,3,0,2097897131,19,0,0,2098094861,2,0,0,2098129399,5,0,0,2098677043,3,0,0,2098678993,8,7923038219867,0,2099890769,2,0,0,2099894717,9,0,0,2099895247,16,0,0,2099896691,7,0,0,2100657847,6,0,1,19,2100688123,2,0,0,2100909721,9,0,1,26,2103820513,7,0,0,2103845083,9,44271,0,2103911777,5,0,0]) (.leaf 17 [2126813501,9,0,1,4,2126868557,8,0,0,2126986273,2,0,0,2127228917,12,26309,0,2127313807,7,0,0,2127686131,2,0,0,2127780479,3,0,0,2130434143,14,0,0,2130702241,15,175443,0,2143557953,15,3,1,4,2143576381,14,53,1,27,2143682981,6,0,1,23,2143855003,2,3,0,2143928347,2,0,0,2144108293,5,0,0,2144220293,7,0,0,2144409443,3,0,0]))) (.node ⟨2202252421,8,[24],13⟩ (.node ⟨2168190431,4,[],5⟩ (.leaf 18 [2144569341,6,2152766563193,0,2144575477,7,0,0,2147074051,17,10219907,1,3,2147205121,14,3,1,26,2147477503,24,0,1,58,2147483647,31,43097,0,2149039771,7,0,0,2151103777,8,3,0,2151511307,2,0,0,2165211091,13,25209,0,2165298971,8,0,1,22,2165571221,22,145263,1,71,2165823193,10,31177,0,2166085303,7,0,0,2166090469,9,0,0,2167730839,1,0,0,2168058101,8,0,0,2168188349,8,0,1,14]) (.leaf 17 [2168438107,14,0,2,3,34,2168448917,8,27391,1,6,2176450813,14,0,0,2176483201,8,418123,0,2180628227,3,0,0,2185118219,2,0,0,2193603733,11,0,0,2195212573,3,0,0,2195832463,10,0,0,2195982527,13,944105,0,2196843841,2,0,0,2196931979,4,0,0,2197014529,2,0,0,2197143173,4,0,0,2197288181,4,0,0,2197809007,14,3,1,51,2197810973,7,3,0])) (.node ⟨2208825343,9,[],91591⟩ (.leaf 17 [2202529687,7,5,1,19,2202533887,9,0,0,2202781057,8,25849,0,2202787147,3,0,0,2203051873,8,5,0,2203053973,8,0,0,2203703167,10,0,0,2205718031,9,0,0,2206031861,3,0,1,7,2206056001,13,3,1,48,2206255543,5,0,1,10,2206299391,8,0,1,11,2207366711,3,0,0,2208543073,3,0,0,2208555701,2,0,0,2208808481,5,0,1,6,2208821131,3,0,0]) (.leaf 17 [2213003173,11,0,1,26,2213271617,16,0,1,47,2213537603,21,142045,0,2213871671,2,0,0,2213908531,10,46317,1,32,2214051617,9,3,1,7,2214575583,4,0,0,2214585823,7,0,1,26,2214587573,4,0,0,2214592509,6,86025313,0,2238454487,8,0,0,2238676177,7,3159149,0,2238826937,4,0,1,7,2243222731,3,0,0,2247289067,6,3,0,2251219591,7,0,1,19,2251249397,2,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab58 : GoodF := GoodF.join ⟨1836806071,12,[],16411549⟩ tab59 tab60 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab62 : GoodF := ⟨(.node ⟨2454466207,4,[],3⟩ (.node ⟨2365267291,2,[],0⟩ (.node ⟨2343602893,4,[],0⟩ (.node ⟨2300950681,3,[],0⟩ (.leaf 18 [2259907859,3,0,0,2259908981,9,141541,0,2277728707,9,0,1,35,2281460281,9,0,2,3,10,2282180137,7,0,0,2282184643,6,3,0,2283832237,1,0,1,2,2285251777,3,0,0,2285364091,5,23144523,0,2285364211,6,0,0,2286608767,10,0,1,35,2286696703,7,0,0,2287327439,2,0,0,2287336657,5,0,0,2287345633,1,0,0,2299018403,3,0,0,2300914517,9,4187243,2,15,23,2300942851,11,66024668489,0]) (.leaf 17 [2301066251,2,0,0,2301239699,3,0,0,2329705249,3,28015,0,2329870303,8,0,0,2333199361,1,31,0,2334650011,4,0,1,0,2334654391,4,48709,0,2334654403,6,0,1,10,2335007473,1,0,0,2335591849,7,0,0,2342538241,2,0,0,2342684671,6,47469,1,10,2342794969,3,0,0,2343085081,2,0,1,2,2343272089,12,0,1,19,2343508267,5,0,1,3,2343594983,6,0,1,15])) (.node ⟨2359426931,10,[6],0⟩ (.leaf 18 [2344894907,6,0,2,15,23,2345136721,5,0,0,2349707021,1,0,0,2352970447,1,0,1,3,2353650163,6,0,0,2353795429,1,0,0,2354052607,16,0,0,2354654083,7,29,1,27,2354750737,3,0,0,2356515281,3,0,1,7,2357078471,6,0,0,2357248183,6,0,1,11,2357374613,7,0,0,2357498713,6,0,0,2357510017,5,0,0,2358995047,7,0,1,16,2359409071,4,0,1,3,2359425521,10,212729,1,38]) (.leaf 17 [2360551243,3,0,0,2360833777,7,0,1,3,2360981923,14,0,0,2360983423,7,0,0,2361374573,14,0,1,14,2361393127,19,27893,0,2361599627,2,0,0,2361610001,3,0,0,2361768349,6,73347723,0,2362046431,14,1502482796011091407,1,3,2362048511,13,92237,0,2362140577,4,0,0,2362434969,3,0,1,3,2362437221,6,3,0,2362441723,10,5,0,2362441727,7,3,0,2364990457,1,0,0]))) (.node ⟨2399135023,6,[],0⟩ (.node ⟨2375782771,6,[],2417⟩ (.leaf 18 [2366107231,1,0,0,2372029663,9,0,1,11,2372039881,7,0,1,19,2372328157,11,0,1,35,2372383903,7,5,0,2372664193,11,0,0,2372738707,1,0,0,2372883553,13,56093081626839,0,2372890111,11,43467,0,2372890883,12,3327962642607937464525,0,2372918071,8,0,0,2372918143,9,29275,0,2372920699,1,0,0,2372922889,4,0,0,2375457953,14,24915,0,2375769469,5,43485,1,18,2375774977,9,0,1,35,2375779769,2,0,0]) (.leaf 17 [2375924017,12,0,1,3,2376073087,14,130043,0,2382153811,2,0,1,3,2393859763,6,0,0,2394117307,3,3,0,2394418729,4,0,0,2394647041,9,457665,1,19,2394928741,11,76371,1,32,2395741403,9,323,0,2396062867,1,0,0,2397681803,9,159693,0,2397798289,2,0,0,2398086451,2,0,0,2398293067,9,290133,0,2398577761,13,59481,0,2398730371,7,0,0,2398845553,7,6351475,0])) (.node ⟨2433778099,1,[],0⟩ (.leaf 17 [2399137169,5,0,0,2399141791,11,0,1,40,2403010303,3,0,0,2411048509,2,0,0,2414247391,1,11,0,2419721719,1,0,0,2422330171,3,0,0,2422735759,2,92385,0,2422803547,3,0,0,2422953877,1,0,1,3,2426225071,3,0,0,2426620633,2,0,0,2430031081,3,15967875,1,0,2430187411,4,3,0,2430205927,11,0,0,2430205951,16,58428783699,1,3,2430318409,13,491101,0]) (.leaf 17 [2434344721,4,0,0,2441184371,1,0,0,2445016813,8,0,0,2445302437,6,0,1,18,2445420571,9,5273967,0,2445810781,3,96713,0,2445894627,3,13,1,5,2448903073,16,0,0,2449008643,18,207451,0,2449024951,17,0,1,0,2449165183,9,0,0,2449454191,13,19,2,3,48,2450393461,6,23,1,3,2451434899,1,0,0,2453806751,2,0,0,2453936881,3,42965,0,2453938421,3,0,1,7])))) (.node ⟨2545410587,8,[],0⟩ (.node ⟨2504830271,9,[],0⟩ (.node ⟨2473393519,8,[],0⟩ (.leaf 18 [2455294201,1,0,0,2455357951,9,0,1,10,2455740647,18,57945,1,36,2457521701,2,0,1,2,2457677251,1,0,0,2457825859,2,0,0,2458285363,3,0,1,10,2462768683,8,0,0,2463057067,6,0,0,2463178171,9,110329,2,10,27,2463217303,8,0,0,2469429643,11,0,0,2470104337,4,0,0,2472937853,2,0,1,4,2473084057,4,0,0,2473377631,8,0,1,11,2473390891,7,97909,1,19,2473390931,2,0,1,7]) (.leaf 17 [2473394129,7,0,0,2482573237,9,0,1,34,2483008987,10,0,0,2484877873,2,0,0,2486627117,8,0,1,15,2486631713,4,0,0,2488788691,1,7,0,2488804337,4,855665469523,0,2489642461,10,0,0,2490478509,5,0,1,2,2496297229,1,0,1,3,2501793439,2,0,0,2503523957,4,0,1,4,2504370941,11,0,1,23,2504372461,14,0,1,11,2504623759,9,0,1,19,2504639197,10,0,0])) (.node ⟨2525235383,10,[15,39],0⟩ (.leaf 17 [2505095959,8,326359,1,3,2505858001,3,217,0,2505870989,5,0,0,2505877121,4,3,0,2506880123,2,0,1,7,2508028433,6,0,0,2508029129,1,0,0,2509929803,1,0,0,2510081881,1,90723,0,2514482017,12,0,1,19,2514482041,12,617537,1,3,2514482143,14,0,1,43,2514696799,8,27473,1,11,2514709231,10,224640658503,1,8,2517780023,3,0,0,2517796061,2,306165,0,2519133859,1,0,0]) (.leaf 17 [2525344957,4,0,1,2,2525440929,1,0,0,2525490479,3,0,0,2525503327,9,221267,0,2525505487,6,0,0,2525606831,17,0,0,2525720503,8,57803,0,2526002677,2,0,0,2530539737,1,0,0,2534517463,14,0,1,11,2534533021,4,0,0,2534533843,5,225,0,2534703103,10,3387013,0,2538074911,8,0,1,27,2538078161,3,0,0,2541073477,1,0,0,2541222751,8,3,1,16]))) (.node ⟨2601731903,8,[7],3859805⟩ (.node ⟨2582153263,2,[],0⟩ (.leaf 18 [2546213497,4,0,0,2547271807,10,0,3,3,19,34,2551033561,1,0,0,2557773073,3,28619,0,2559311443,8,0,0,2562699581,7,0,1,7,2562719743,7,0,1,27,2563756423,1,0,0,2566625041,7,0,1,0,2567407489,7,386169,2,0,11,2569671089,4,111571,0,2569706521,8,3,0,2570141593,9,44755,0,2571275527,7,0,0,2571341951,7,0,1,7,2578383487,6,5,2,2,19,2578559783,2,0,0,2580505801,15,473165,0]) (.leaf 17 [2582344447,9,0,0,2586829591,2,0,0,2587395331,2,0,0,2587865207,12,20069727,0,2587868671,10,0,0,2588011991,10,90979,0,2588358299,3,0,0,2588932607,9,0,0,2591550641,6,0,0,2591558681,2,0,0,2591657881,12,3,0,2591657983,14,3,0,2591692037,2,0,0,2591817727,7,3,0,2592076573,6,0,0,2592605681,5,0,0,2592738401,2,0,0])) (.node ⟨2613279273,3,[],0⟩ (.leaf 17 [2602049503,12,14232405,1,11,2603112361,3,0,0,2608163129,1,0,0,2608163261,2,0,1,6,2608724431,3,0,0,2608859521,9,3,1,8,2610096359,8,0,0,2610424973,6,0,0,2610429847,9,3,1,19,2612096957,1,0,0,2612669417,2,0,0,2612838899,5,0,0,2612959913,15,0,0,2612978911,12,0,0,2613114841,10,190012581757,1,27,2613140827,1,0,1,3,2613157271,8,0,0]) (.leaf 17 [2613458243,6,0,0,2614663481,8,0,0,2617190411,1,0,0,2620375621,3,0,0,2624434927,6,0,1,3,2624478127,1,0,1,3,2624601479,10,30661,1,31,2625113741,2,175443,0,2625233171,1,0,0,2625503243,19,0,1,47,2633368249,3,0,0,2633801939,6,0,0,2634201713,3,0,0,2635307873,4,0,0,2635472407,7,0,1,18,2635628221,7,0,0,2635634033,20,4463604089877379,1,55]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab63 : GoodF := ⟨(.node ⟨3055532407,14,[19],3⟩ (.node ⟨2861093307,9,[13],377739⟩ (.node ⟨2743981531,2,[],0⟩ (.node ⟨2710059007,7,[19],0⟩ (.leaf 18 [2674686011,2,0,0,2674958563,9,0,0,2688644453,10,0,0,2688686033,6,0,1,6,2688830243,6,41,0,2688888851,1,0,0,2688932221,8,3,0,2689023451,3,24683,0,2691203503,7,0,0,2691221081,1,0,0,2692876831,6,0,0,2692997539,4,0,0,2693463991,1,0,1,3,2693773073,4,63831,0,2693923247,7,98021,0,2706918601,7,0,2,3,11,2709909121,11,48407919,0,2710040881,3,30203,0]) (.leaf 17 [2710190383,8,0,1,10,2710195591,3,29,1,3,2710196851,7,130113,0,2710208503,9,0,0,2721097549,4,28009,1,3,2724720811,1,0,0,2731138999,4,11,0,2731435393,2,0,0,2734582321,4,0,0,2734875869,3,0,0,2734876453,2,0,0,2734876661,4,0,0,2736054403,7,649157,0,2736093173,11,0,0,2736097067,1,0,0,2736521143,1,0,0,2743955423,11,26451,0])) (.node ⟨2813944331,2,[],0⟩ (.leaf 17 [2745144361,1,41,0,2746511233,2,0,0,2746973471,8,0,0,2747222347,8,0,0,2747231173,4,0,0,2747312117,3,30567,0,2747412751,1,0,0,2747450437,6,0,0,2747514697,7,0,0,2751426751,3,0,0,2751427243,8,3,1,11,2784163003,4,0,0,2785642577,1,0,0,2808429173,11,3,1,4,2808605459,2,3,0,2812240937,6,0,0,2812936181,3,0,0]) (.leaf 17 [2814287743,11,0,0,2814356501,4,270971,0,2814369871,1,57443,0,2836004497,14,0,1,35,2837091851,6,554717,0,2837094529,10,0,1,32,2837450891,10,0,0,2839084841,6,0,2,7,22,2839141497,2,193147,0,2859076741,6,540229,0,2859771727,10,0,0,2859771893,7,0,1,7,2860157953,9,0,1,11,2860470271,14,28617,0,2860503701,7,0,1,7,2860507051,1,0,0,2860515317,10,107617,2,15,38]))) (.node ⟨3000033961,3,[],27731⟩ (.node ⟨2929720831,15,[27],16204515321439⟩ (.leaf 18 [2868394183,3,0,0,2891458001,8,0,1,23,2894676289,2,0,1,0,2894770789,1,0,0,2894990897,7,0,0,2894993407,7,387,1,18,2917460017,1,0,0,2923102207,6,0,0,2927188471,1,0,0,2927245987,7,6217861,0,2928569491,5,26451,0,2928586181,8,79577,1,23,2928588031,9,0,1,26,2929180831,13,404605,2,3,43,2929184851,6,0,1,0,2929346821,8,0,0,2929359521,10,0,0,2929363201,10,0,1,26]) (.leaf 17 [2930527417,8,0,0,2931043327,9,0,0,2931567799,1,0,0,2933270013,7,0,0,2935879423,3,0,0,2952249343,16,4023399,1,26,2956041113,1,0,0,2959203601,2,0,0,2959203871,5,0,0,2959231967,7,58225,1,7,2975370403,1,0,0,2975558209,3,0,0,2985224911,2,0,0,2985868957,7,0,1,18,2986426913,3,0,0,2995751767,3,25973,0,2996117017,11,0,1,3])) (.node ⟨3048630301,2,[],0⟩ (.leaf 17 [3000084119,6,0,0,3000730897,4,0,1,3,3001870441,9,0,0,3001903147,7,161655,0,3002263687,8,0,0,3002269147,5,0,0,3004177067,9,0,2,7,12,3004528721,7,0,0,3005638303,9,0,0,3005700547,1,0,0,3006261329,12,194757,0,3006261343,9,0,0,3006263443,4,0,0,3026380663,7,0,0,3031631177,1,0,0,3034404203,9,0,2,4,30,3047600797,2,0,0]) (.leaf 17 [3048630367,1,0,0,3050912107,2,0,0,3050961307,3,0,0,3051463951,8,226403,0,3051486643,6,5,0,3051486733,9,0,1,27,3051712679,1,0,0,3051910357,1,0,1,1,3052207729,11,271051,0,3052468721,2,0,0,3053753761,7,0,2,0,11,3053767813,2,0,0,3053769343,14,0,1,26,3054022541,6,0,0,3054635767,4,0,0,3054776449,3,0,0,3055020349,6,60995,0])))) (.node ⟨3220807683,4,[],341109⟩ (.node ⟨3153731551,18,[11,35,48],163523⟩ (.node ⟨3119137057,9,[19],0⟩ (.leaf 18 [3055538009,9,0,0,3060664417,3,0,0,3063561647,6,0,0,3063929819,5,0,0,3074572649,1,0,0,3074604859,2,0,0,3090049451,3,0,0,3092432347,1,0,0,3093369869,2,0,0,3093535469,1,0,0,3093584581,9,26061,1,26,3093624991,9,3957583,1,10,3094955329,3,0,0,3096182657,2,0,0,3117407529,9,139745,1,27,3117409511,6,357095,0,3118079891,1,0,0,3118762209,4,0,0]) (.leaf 17 [3120195991,2,0,1,0,3120556007,5,849895,0,3123395201,2,11,0,3124724893,6,0,1,11,3128902001,7,0,0,3129075149,10,0,0,3129469103,10,430031550657,0,3144432099,9,43515,1,19,3144810661,4,96843,0,3145091281,3,0,1,8,3147980993,2,0,0,3148351733,2,0,0,3148995547,9,0,0,3149392009,14,0,1,0,3149897521,14,0,0,3153539071,11,225485,1,8,3153719551,10,0,0])) (.node ⟨3208504801,9,[],26065⟩ (.leaf 17 [3154092497,17,13,1,31,3154092541,11,48471,2,10,35,3154110403,13,32601,1,26,3179389247,1,3,0,3192456691,16,0,0,3193030111,15,463464333,2,33,43,3193432117,15,0,0,3193438207,16,7779659,1,3,3195458051,9,0,0,3195539329,20,51793411955,0,3195669361,8,0,2,19,24,3196050503,9,0,0,3204439087,11,856286716889,0,3204441953,9,0,0,3204896689,3,13,0,3208160017,1,0,0,3208500751,7,126179,1,26]) (.leaf 17 [3208749151,13,325245,2,3,42,3208756741,7,77055,0,3208880221,9,3,1,0,3209160727,7,0,0,3209166847,12,0,2,3,19,3209681953,7,0,1,11,3210065791,7,245359,1,11,3210135427,7,5,0,3210343183,16,29795,1,27,3210739711,11,0,2,10,19,3212444671,8,0,1,24,3217203643,1,0,0,3217595893,5,0,0,3220289603,12,24901,1,30,3220545541,10,0,1,19,3220676611,15,4187217,2,3,35,3220695041,11,0,0]))) (.node ⟨3288417481,1,[],0⟩ (.node ⟨3236707993,1,[],5⟩ (.leaf 18 [3220827647,9,0,1,12,3221060893,1,0,0,3221200029,9,55471827933,1,15,3221200127,6,0,0,3221219327,9,0,2,4,20,3221832703,7,61663,1,10,3221878783,10,0,0,3222419387,9,393211,0,3222443103,4,10074757,0,3223354333,1,0,0,3223756443,4,5,0,3224607551,2,0,0,3225360961,2,0,0,3230882971,10,0,1,3,3235460453,1,0,0,3235860703,6,489459,0,3236053159,7,0,0,3236425379,1,0,0]) (.leaf 17 [3236822263,2,0,0,3244179089,1,0,0,3244208011,2,0,0,3245251621,2,0,0,3245780483,3,0,0,3246352373,8,0,1,4,3246915551,7,6498157,1,22,3247816693,4,32203,0,3248332593,1,0,0,3249137253,6,31,0,3249529793,3,0,0,3261183493,5,0,0,3261532471,4,0,0,3261538603,10,241263,0,3262416769,2,321497,0,3262750403,3,0,1,7,3288416353,3,0,0])) (.node ⟨3341713397,5,[],0⟩ (.leaf 17 [3292413127,10,0,0,3317058049,3,29547,0,3318344671,3,13,0,3318446599,1,0,0,3318643171,2,0,0,3318659551,4,0,0,3319260997,5,23,0,3320447623,11,0,1,42,3320499943,9,0,2,10,27,3320955823,2,0,0,3321108619,4,0,0,3321933031,10,0,2,11,35,3321946009,4,13,0,3323752171,2,0,0,3325552441,3,0,1,3,3340921331,5,178757,0,3341533151,8,850013,1,7]) (.leaf 17 [3346784767,11,0,0,3346850791,4,0,0,3346979137,12,26721,0,3347232817,8,355,0,3347440543,1,0,0,3347836033,4,16099459,0,3348089881,8,43213,1,8,3348093589,3,7,0,3348096679,4,0,0,3356620243,10,0,1,11,3367254571,8,0,0,3367611691,11,80877,3,10,19,27,3367665653,20,0,1,39,3367999613,9,46577,0,3368016403,10,48833,0,3376864999,3,0,0,3376965313,1,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab61 : GoodF := GoodF.join ⟨2635634369,2,[],0⟩ tab62 tab63 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab57 : GoodF := GoodF.join ⟨2257150801,2,[],0⟩ tab58 tab61 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab49 : GoodF := GoodF.join ⟨1547498243,10,[],0⟩ tab50 tab57 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab33 : GoodF := GoodF.join ⟨645538801,2,[],3⟩ tab34 tab49 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab1 : GoodF := GoodF.join ⟨100650623,11,[15,20],30443⟩ tab2 tab33 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab69 : GoodF := ⟨(.node ⟨3640824679,2,[],0⟩ (.node ⟨3529063501,9,[26,35],0⟩ (.node ⟨3457410143,4,[],6517457⟩ (.node ⟨3429105661,13,[35],3240029⟩ (.leaf 18 [3377724289,13,569467,0,3377759437,1,0,0,3403330253,1,0,0,3403677577,1,0,0,3403702703,7,3,0,3404250943,1,0,0,3410598091,13,23,0,3411007969,13,197277463785,1,24,3411011221,6,0,0,3414153677,5,0,0,3419106493,4,0,0,3422888799,7,0,3,2,18,27,3423265823,1,0,0,3428673991,10,0,0,3428687071,6,0,1,16,3428908927,16,0,2,19,51,3428948431,12,222933,2,19,25,3429079399,7,0,0]) (.leaf 17 [3437100949,1,0,0,3441677647,7,0,0,3444031177,2,0,0,3449818243,6,0,0,3450294283,9,0,0,3450394651,3,0,0,3450426139,2,0,0,3451164387,4,0,1,7,3451885033,13,0,0,3455409313,13,0,1,42,3455457283,10,0,0,3455473561,10,387563,1,16,3456079201,10,0,0,3457137311,7,96371,1,23,3457214717,2,0,0,3457280783,9,0,2,4,15,3457408757,10,26611,1,31])) (.node ⟨3485196781,3,[10],0⟩ (.leaf 18 [3457779631,1,0,0,3458575063,4,81787,0,3458980873,8,5,0,3459683581,1,0,0,3460923547,2,0,0,3461191897,4,3,0,3461339473,4,0,1,11,3461763841,9,3358533,1,8,3463461997,3,0,0,3469016521,2,0,1,3,3478707763,1,0,0,3479286121,3,0,0,3480547801,3,0,1,11,3480579343,4,5,0,3483546893,3,0,0,3483916313,2,0,1,7,3484372363,11,5497475,0,3484618651,12,13755593,1,19]) (.leaf 17 [3485598161,8,3,1,6,3485620193,4,0,0,3485621449,11,124635,0,3485622247,8,359,0,3486007423,9,0,0,3487133059,9,0,0,3489633463,14,3,0,3489634303,7,3342173,0,3489654271,8,295159671767,1,19,3490848521,2,0,0,3512901061,10,0,0,3518215159,1,7,0,3523319551,4,0,0,3523739507,4,0,2,6,15,3526664383,1,0,0,3528023351,1,0,0,3528995299,2,0,0]))) (.node ⟨3563114423,8,[7],0⟩ (.node ⟨3545780383,1,[],0⟩ (.leaf 18 [3529191091,2,0,0,3529893163,6,0,1,10,3530301169,2,0,0,3530306047,6,124755,0,3530342047,8,31,0,3533675261,9,0,1,7,3533676781,15,161649,1,48,3533928079,6,0,1,3,3534322751,5,0,0,3534386081,1,0,0,3534659413,16,0,1,11,3535486933,7,0,0,3535503851,3,17,0,3535685311,1,0,0,3536037509,2,0,0,3545529943,8,0,0,3545534527,8,0,0,3545546561,6,47822979,0]) (.leaf 17 [3545791231,11,0,1,19,3550381633,9,3,0,3550465327,1,0,0,3550670803,2,0,0,3550762981,3,0,1,1,3555368087,1,0,0,3555798391,8,0,2,19,27,3556873727,3,0,0,3557599511,2,0,1,7,3557907671,2,31685,0,3558096833,14,15175974179009802701,0,3558335869,10,23,0,3558342293,3,3,0,3558986747,1,0,0,3561730201,17,0,2,3,67,3561999871,8,375732075105,1,10,3562490857,10,0,1,3])) (.node ⟨3587054279,1,[],0⟩ (.leaf 17 [3563342453,6,3,1,4,3563388917,4,0,0,3563511299,9,0,1,31,3563687833,2,0,0,3564025183,10,5,1,11,3564169351,11,130961008767,0,3564410557,7,0,1,19,3564616243,4,0,0,3570795773,2,0,0,3570993439,2,0,0,3573274603,8,0,0,3578666557,10,7,0,3578668591,20,855483134016963,2,3,74,3578676463,6,0,0,3579519973,10,5667399,0,3586472521,3,176203,0,3586737187,2,0,0]) (.leaf 17 [3588948991,8,0,0,3589304563,7,0,0,3589341041,2,0,1,7,3591630377,9,0,1,15,3591690463,10,5,1,11,3591843601,2,0,0,3592282039,13,6891440847059,2,11,51,3592441471,7,77657,1,8,3592879471,16,0,1,26,3596840111,4,0,0,3596949253,16,896477,0,3597221657,4,305761,0,3597653963,5,0,0,3597659551,13,63193,0,3613042267,3,0,0,3613258513,3,0,0,3613546897,14,912363959549,1,34])))) (.node ⟨3818907619,1,[],0⟩ (.node ⟨3705136229,3,[],3⟩ (.node ⟨3673789059,2,[],0⟩ (.leaf 18 [3641038747,2,47,0,3642069877,2,0,0,3642070813,10,0,0,3642096961,9,0,1,3,3642723583,10,0,0,3644912119,6,0,1,11,3645505463,2,0,1,7,3646788433,11,68824195,0,3652240891,2,0,0,3664614089,1,0,0,3664639639,10,7374196012369,1,0,3664641829,7,86085192799,1,11,3664641901,10,0,2,8,32,3670016089,3,0,0,3673135049,12,0,0,3673438213,18,85374073,0,3673462783,14,0,0,3673741927,8,82161,0]) (.leaf 17 [3674051201,3,0,0,3674203077,9,0,1,31,3674205607,7,3,0,3675585631,8,0,0,3677545731,8,3737314845073337173,0,3678927491,1,0,0,3681158881,5,0,1,0,3681173857,1,0,0,3681211447,8,391,0,3702780877,9,0,2,19,33,3702786811,2,0,0,3702963961,12,7,0,3703402711,9,0,0,3704102417,2,0,0,3704669807,3,0,0,3704676683,9,0,0,3705132849,5,0,1,19])) (.node ⟨3799716259,6,[],0⟩ (.leaf 17 [3706049681,6,0,2,4,23,3707498603,3,127961,0,3707915279,1,0,0,3707935613,1,0,0,3727458577,1,0,0,3735727171,1,0,0,3740237593,4,0,0,3741463939,5,0,1,19,3741681499,1,0,0,3769878583,5,0,0,3771257761,1,0,0,3771720041,3,0,0,3787773763,2,0,0,3788139871,3,391879,0,3791211883,9,3,1,10,3793692031,6,0,0,3796379767,3,0,1,3]) (.leaf 17 [3800241793,3,0,0,3800367001,8,0,1,16,3800803103,11,0,1,31,3800927929,3,0,1,3,3800981917,2,0,0,3806853529,2,0,0,3807067147,3,92401,0,3807292663,2,0,0,3807692107,1,0,0,3814235473,5,61,0,3814270039,1,0,0,3814293289,3,0,0,3815490337,1,0,0,3817485601,1,11,0,3817559143,3,0,0,3817967641,1,0,0,3818512129,1,0,0]))) (.node ⟨3994833751,3,[3],0⟩ (.node ⟨3942102781,12,[],0⟩ (.leaf 18 [3823274317,2,194781,0,3834064013,1,0,0,3837200107,4,0,0,3845502403,8,0,1,27,3852718591,7,0,1,19,3852718663,7,0,0,3911026849,11,0,1,27,3911094163,1,0,0,3911147983,8,0,1,27,3911297359,2,7,0,3911304979,2,0,1,3,3935663261,3,0,0,3941383267,7,257917,0,3941400607,13,0,0,3941617699,9,454903,1,2,3941639599,2,0,0,3941699071,15,28452995,3,8,51,56,3941699581,12,0,1,27]) (.leaf 17 [3942113953,5,5,0,3942121369,13,0,2,11,34,3942121399,14,439465125,1,3,3975318941,4,0,0,3975362413,5,0,0,3975758923,7,13,0,3975762031,7,13,2,8,24,3975762061,6,17,0,3975787831,12,4077563,1,19,3977257657,5,0,1,2,3977492263,1,0,0,3978002359,13,25595,2,32,51,3979361611,1,0,0,3979862617,1,0,0,3979968499,9,0,1,11,3980233057,11,0,1,19,3980363179,5,0,0])) (.node ⟨4026798229,2,[2],0⟩ (.leaf 17 [3994850851,3,0,1,11,3995336671,9,28999354202611,0,3995591227,2,0,0,3995612461,12,583492809699,0,3995620081,5,469944529109,0,3995631517,7,0,0,3996104191,7,0,0,3996111703,1,0,0,3996115477,1,0,0,4000830433,4,0,0,4002025729,1,254535,0,4014633499,2,26999,0,4014892471,2,0,0,4014939361,1,0,0,4018790143,5,0,1,11,4018825711,3,0,1,3,4018826321,2,0,0]) (.leaf 17 [4026813079,4,0,0,4029476231,3,25853,0,4029630937,1,0,0,4030222891,1,0,1,0,4030889071,1,199,0,4030905103,10,353261,0,4033961017,1,0,0,4034157601,6,37,0,4034428927,8,3,0,4034453503,10,3,1,11,4034920411,9,78455,0,4057062911,1,0,0,4057975903,1,0,0,4060915297,10,0,0,4061658373,13,0,1,43,4061659009,10,160455,0,4062906031,1,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab70 : GoodF := ⟨(.node ⟨4417638049,3,[],125511⟩ (.node ⟨4208006161,2,[],42335⟩ (.node ⟨4128235711,4,[],0⟩ (.node ⟨4096761301,9,[],7272735778179⟩ (.leaf 18 [4064569377,2,0,1,5,4064872031,2,0,1,6,4084475713,9,0,0,4084987903,15,47215,1,43,4090766377,14,0,1,18,4090773793,2,0,0,4090777987,3,0,0,4091038243,7,0,1,10,4091308141,3,0,0,4091543551,13,767217,1,16,4093132801,6,128859,0,4093140991,7,0,0,4093393313,1,0,0,4093478401,2,0,1,3,4093584631,6,292579,0,4093609411,6,455397,1,0,4093644871,1,0,0,4096709531,15,3,1,7]) (.leaf 17 [4097012761,2,0,0,4098822289,11,0,2,2,8,4105355833,6,0,0,4105392091,10,991271401981,0,4105575511,1,0,1,0,4119661081,2,0,0,4120596121,3,0,0,4126679071,16,64174733,2,11,19,4126683103,11,0,0,4126699519,6,0,1,16,4127170561,13,1411,0,4127202943,17,33291355007099,0,4127711551,1,31,0,4127735839,1,0,0,4128178687,9,0,0,4128227329,4,0,0,4128231901,5,44661,0])) (.node ⟨4188818141,10,[],25541⟩ (.leaf 18 [4129488859,4,0,0,4132744477,1,0,1,2,4133521361,7,910027,1,7,4133612113,12,0,1,27,4156522561,6,0,1,11,4156854271,7,0,1,3,4158645193,11,970796163,0,4159168771,12,0,2,11,27,4159189249,9,0,0,4159668223,19,0,0,4159689091,11,604905,1,16,4159700983,19,46898096484325,0,4159971331,11,0,2,27,35,4160217091,12,6368453,1,35,4160328001,2,0,0,4160716831,11,0,0,4160741383,15,0,1,43,4168492933,1,0,0]) (.leaf 17 [4189585277,10,0,1,23,4190689441,6,0,1,0,4190702923,2,0,0,4193444651,15,643,1,22,4195026671,3,0,0,4195749121,7,7,1,19,4195770161,2,0,0,4195794193,3,0,0,4196042293,2,0,0,4196227807,7,0,0,4196361653,1,0,0,4196681161,6,7,0,4197428213,2,37,0,4199789011,4,368847,1,11,4201196021,4,146373,0,4201315711,5,0,1,11,4201357061,5,0,0]))) (.node ⟨4336374677,7,[],224117⟩ (.node ⟨4288385299,18,[48],52322981⟩ (.leaf 18 [4208146613,4,0,1,7,4248529309,1,0,0,4249069567,6,41065,0,4253659387,7,0,0,4253692487,3,0,0,4253759147,7,0,0,4254159229,2,0,0,4255641951,2,96583,0,4260632449,14,923353803845,0,4260888607,15,0,0,4261379209,13,987987487047,2,3,43,4261412863,20,3,0,4287349627,9,217,0,4287365951,9,7,0,4287626767,6,7,1,19,4287658433,18,0,2,39,63,4287725623,2,0,0,4288208143,10,0,1,27]) (.leaf 17 [4288452871,7,424037,1,3,4288814941,12,25197,2,0,42,4289150973,4,0,0,4294148101,20,53651798895,2,16,51,4294434817,15,32073,0,4297305361,2,0,0,4298346463,10,0,0,4300870163,1,0,0,4303022509,1,0,0,4329623341,17,60381,1,3,4330589681,5,0,0,4330613713,5,0,1,10,4331134907,9,0,0,4331142331,13,14067701,0,4331638123,2,5,0,4332183481,10,61083805651,1,11,4332681943,12,3,0])) (.node ⟨4394061823,10,[],0⟩ (.leaf 17 [4336897787,9,944195,0,4336897927,11,10512991,0,4336909183,12,17,1,27,4352435161,6,109539,1,10,4361256323,9,123965024837,1,31,4361289727,7,144757,0,4370236391,3,0,0,4370588797,1,0,0,4370653057,2,0,0,4386702247,8,95101,0,4387241983,13,5,0,4391145583,10,0,1,10,4391696957,2,0,0,4392497023,13,0,0,4393682347,6,206709,0,4393866751,17,921717221755,0,4394061697,6,0,0]) (.leaf 17 [4394569443,1,0,0,4394572237,5,0,0,4394825597,8,0,1,28,4395595877,8,0,1,31,4404525847,3,0,0,4405055173,7,0,0,4405293187,5,0,1,3,4405504777,8,0,0,4405553093,2,0,1,7,4405553923,5,0,0,4405572193,2,0,0,4408178821,4,7,0,4411590241,2,0,1,3,4413291641,2,0,0,4414211351,3,3,0,4417094561,9,0,1,23,4417485913,3,0,0])))) (.node ⟨4706996809,14,[],0⟩ (.node ⟨4601539333,6,[],0⟩ (.node ⟨4538489741,6,[],0⟩ (.leaf 18 [4425997903,8,0,1,11,4426522123,17,168793945185,0,4426541123,13,0,0,4426555141,17,0,1,43,4427473061,7,174419,1,23,4428094787,4,0,0,4428627967,16,2627,0,4428638013,3,59203,0,4428640117,1,0,1,3,4428652289,6,0,0,4429020161,2,19,0,4429171637,6,864485,0,4429175167,15,0,1,35,4429176573,9,309869,0,4477351867,1,0,0,4494578087,3,0,0,4495341089,1,0,0,4519817951,6,277083,0]) (.leaf 17 [4544462947,4,0,0,4555179337,10,397,0,4555705633,6,0,0,4555997497,7,0,0,4555997983,13,59723,0,4562722057,3,0,1,3,4562920561,7,0,1,19,4565368261,2,0,0,4566346261,11,3,1,19,4570219873,3,3,1,11,4570253827,6,5,1,18,4571020157,5,0,0,4574154001,8,0,1,8,4574419363,13,6339527,0,4574732969,8,0,0,4598027753,11,3,0,4598054089,7,255577,1,18])) (.node ⟨4686427127,8,[],309727⟩ (.leaf 17 [4601877769,2,0,0,4601896933,2,0,0,4601901259,3,22783111,0,4602481561,3,49141,0,4603369777,11,0,0,4603387903,7,0,0,4603625953,2,0,0,4666109089,10,44117,0,4666608439,11,234786875875,2,0,18,4666617343,11,0,2,11,43,4666617727,9,0,1,3,4669128193,14,0,1,11,4669299511,3,42075,0,4669745489,6,23,0,4669763537,1,0,0,4685886241,6,143859,1,3,4685889409,1,0,0]) (.leaf 17 [4686479407,1,0,1,3,4686482329,4,0,0,4686991963,1,0,0,4687015783,1,0,0,4687184009,3,0,0,4689503537,1,0,0,4690271921,9,0,0,4690273397,17,0,1,47,4690356277,9,5,0,4690362367,8,0,0,4693698241,2,0,0,4699692733,1,5,0,4705931917,6,0,0,4706406409,3,257243,0,4706524399,5,0,1,3,4706792617,4,0,0,4706811391,7,416491159,0]))) (.node ⟨4724883453,9,[9],86745726105451⟩ (.node ⟨4718260111,13,[11,51],0⟩ (.leaf 18 [4707087487,7,0,0,4707591169,8,123625,0,4708104703,13,5,0,4708505491,1,0,0,4708524031,8,0,1,3,4708640329,2,0,0,4713078737,11,26623,0,4713976751,6,0,1,7,4714156931,6,0,1,7,4714174421,5,0,0,4714492277,8,143103,1,31,4714662293,18,75621,2,7,52,4714997809,2,0,0,4715004031,12,0,2,3,42,4715198249,1,0,0,4715772401,3,0,0,4715773687,11,43,0,4717990049,7,3,0]) (.leaf 17 [4718269921,8,0,0,4718845951,14,0,0,4721405443,9,5,1,27,4721658547,1,0,0,4722253009,2,0,0,4722693061,1,0,1,0,4722785791,13,3,2,19,32,4723129897,9,0,1,2,4723135903,10,0,0,4723269631,5,0,2,0,11,4723405627,12,3,1,35,4723755431,5,0,0,4723916167,14,0,1,19,4724091017,11,0,1,36,4724092861,8,0,1,27,4724097023,9,0,0,4724350157,5,3,0])) (.node ⟨4751565631,9,[],0⟩ (.leaf 17 [4730828251,5,0,0,4741068439,6,0,1,11,4743478471,18,0,1,19,4743481819,1,0,0,4743790171,7,91333,0,4744478173,1,5,0,4744985953,3,0,0,4745319043,5,0,0,4745772713,7,27479,0,4745799049,13,0,1,27,4745835631,18,5879397,1,27,4746370211,11,0,0,4751205931,6,720461,1,3,4751259907,8,0,0,4751286097,9,0,0,4751541763,6,0,0,4751561701,12,19,0]) (.leaf 17 [4751848033,14,0,0,4752109043,3,0,0,4752132733,9,46719,0,4759085011,6,0,1,0,4766298853,1,0,0,4769223899,2,0,0,4787566519,8,0,2,0,27,4788313171,13,8137437,1,19,4788832891,11,47,1,35,4788846463,13,4078035,1,9,4789001731,5,0,2,8,19,4796893411,2,0,1,3,4797146371,12,458599,0,4797405041,2,0,0,4797497311,8,43213,1,27,4797689857,5,93259,0,4797750337,11,8300613,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab68 : GoodF := GoodF.join ⟨4063381571,6,[6],123125⟩ tab69 tab70 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab72 : GoodF := ⟨(.node ⟨5223373797,1,[3],0⟩ (.node ⟨5016711549,3,[],0⟩ (.node ⟨4910963983,10,[11],0⟩ (.node ⟨4884408121,7,[0],0⟩ (.leaf 18 [4798245881,2,0,0,4798246013,4,0,0,4798270037,5,0,1,12,4798275583,8,0,0,4829850259,1,0,0,4845982543,1,0,0,4851889597,5,3,0,4852418087,3,0,0,4852732891,2,3,0,4853204197,2,0,0,4859783959,2,75367,0,4859800051,2,226513,0,4860052891,9,209867,0,4860411901,15,0,0,4860608503,19,47321,0,4860664777,12,0,0,4860673921,13,0,2,35,43,4867730401,4,0,0]) (.leaf 17 [4885059523,3,0,0,4890873053,2,0,0,4891292591,6,651481,0,4891733723,4,0,1,14,4897796803,14,7,1,11,4898049901,12,3424107,1,3,4898342047,10,0,0,4898413441,23,123172221531,2,67,83,4898908381,18,17311853477229,1,19,4898909623,19,1048414616685,0,4898937727,21,0,0,4900732859,9,0,0,4901350421,6,0,0,4901614033,1,0,0,4907876347,1,0,0,4908928447,1,0,0,4910909911,3,0,0])) (.node ⟨4966041727,9,[],0⟩ (.leaf 18 [4915354441,1,0,0,4915662743,2,0,1,7,4926104737,3,0,0,4926724939,7,112249,1,18,4927089961,15,240331,2,0,59,4939607123,2,0,0,4940209373,5,0,0,4940793289,7,0,2,16,24,4941400879,7,11,0,4946258897,4,28543,1,15,4946781709,6,0,0,4946781851,1,0,0,4946788279,2,0,0,4949675039,1,0,0,4954437871,8,304089,2,11,19,4965028351,14,0,2,3,32,4965146623,11,0,0,4965421303,15,0,0]) (.leaf 17 [4969764823,9,0,1,24,4972693513,7,0,0,4972723213,2,0,0,4973264179,8,0,1,0,4977518493,3,5,2,5,9,4980957017,4,0,0,4992971191,1,0,0,5004159709,6,0,0,5007050743,7,139599,0,5009279501,3,0,0,5010191917,12,0,0,5011686691,4,0,0,5011754231,5,0,1,7,5012024321,1,0,0,5012026679,4,0,0,5012032267,5,0,0,5012127311,8,0,0]))) (.node ⟨5125432831,11,[],45009⟩ (.node ⟨5067943711,11,[],0⟩ (.leaf 18 [5019098281,4,0,0,5019439157,1,0,0,5021247521,3,44527,0,5028964081,12,0,1,27,5029512337,7,0,1,3,5035592111,1,0,0,5038733239,1,0,0,5048432749,8,0,2,3,11,5049022501,8,0,0,5049049087,9,0,0,5049106687,8,0,1,2,5050824521,2,0,0,5051004893,6,0,0,5051855873,1,0,0,5052005373,7,0,0,5053945111,7,0,1,24,5061366559,4,0,0,5063253193,11,340943,0]) (.leaf 17 [5068562329,11,3685995,1,11,5068562431,10,63831,1,3,5068779193,1,0,0,5069405281,14,44527,0,5069957351,7,0,0,5069993023,9,0,0,5075531927,2,0,1,6,5075581681,8,146025,1,26,5076141893,2,0,0,5081545957,1,0,0,5091442687,7,0,0,5094543613,9,0,0,5100920677,2,0,0,5102073449,6,0,0,5121404983,10,94293,0,5124805633,7,290133,0,5125269313,2,0,0])) (.node ⟨5182973027,4,[],0⟩ (.leaf 17 [5125439441,5,3,1,7,5127512773,2,0,0,5133250081,7,0,1,3,5134814977,7,11,1,19,5142526447,11,37418883,0,5142611191,10,14655875,1,19,5142821209,2,0,0,5143266813,7,0,1,11,5143658493,5,43591,1,14,5156766973,6,0,0,5163437857,1,0,0,5174585491,8,0,1,10,5175236977,1,0,0,5175731647,9,0,0,5177076071,7,32613,1,6,5182473521,7,3,0,5182683239,11,0,0]) (.leaf 17 [5183096339,6,3,0,5183577713,3,0,1,7,5183634943,8,3,0,5183726979,3,352759,0,5184149547,5,39892605,1,6,5185189883,3,0,1,7,5188472859,3,0,0,5189343179,1,0,0,5203146173,1,0,0,5216326511,1,0,0,5217085439,1,0,0,5217669151,10,0,0,5219851339,3,0,1,11,5219885611,2,0,0,5220202663,7,0,0,5220844967,3,0,0,5223254269,3,0,1,11])))) (.node ⟨5640616747,2,[],0⟩ (.node ⟨5413801399,6,[],0⟩ (.node ⟨5268376817,1,[],0⟩ (.leaf 18 [5224616611,2,7,0,5224722589,3,0,1,3,5224730281,4,0,0,5225833481,2,26993,0,5226039137,1,0,0,5226229711,8,0,0,5226308989,1,0,0,5226315259,10,3,0,5226336287,1,0,0,5248869853,5,0,0,5248961267,3,0,0,5249197861,1,0,0,5250177391,2,0,0,5250463831,4,0,0,5251004099,2,0,0,5267670853,11,26491,0,5267872669,6,0,0,5268376781,2,0,0]) (.leaf 17 [5268438277,1,0,0,5271259681,3,3,0,5349944503,9,0,0,5377186133,4,0,0,5377648909,7,3,0,5377760861,1,0,0,5377761427,6,0,1,2,5378042203,2,0,0,5378047537,2,19,0,5381857633,1,0,0,5382388111,13,226041,1,3,5382433591,2,0,0,5382439577,1,0,0,5387837153,8,13,1,15,5387840489,6,0,0,5388136129,1,0,0,5392090631,7,6710911,0])) (.node ⟨5487908863,7,[],238037⟩ (.leaf 17 [5413837201,9,254425,0,5413838837,5,0,1,12,5419754549,2,0,0,5419808899,5,0,0,5420005613,4,13,0,5420380757,1,0,0,5420391317,9,374779,1,23,5420393791,15,0,0,5420416921,3,128719,0,5441733631,9,0,1,27,5469751681,2,0,0,5472373387,4,0,0,5472447361,5,11,1,3,5472772051,5,90437495,0,5472856321,8,19,1,26,5473042213,3,211,0,5482941259,7,0,2,3,9]) (.leaf 17 [5494627391,2,77789,0,5494668979,2,0,0,5494824931,2,0,1,3,5494828357,3,0,0,5568324343,7,0,1,26,5571279919,7,0,0,5571285107,1,0,0,5572021027,2,0,0,5575139371,5,0,0,5601571567,1,0,0,5625872351,3,0,0,5627545121,2,7,0,5627577883,1,0,0,5628712991,7,3,1,22,5628739681,5,3,2,3,19,5628739853,10,7,1,36,5640280381,5,0,0]))) (.node ⟨5859396587,12,[],615252194685⟩ (.node ⟨5736162391,5,[],0⟩ (.leaf 18 [5671301599,1,0,1,0,5672008933,5,0,0,5674172929,2,0,0,5674183597,7,0,1,2,5674188931,7,53,1,11,5674904449,1,0,0,5679496871,5,0,0,5717804431,4,0,1,11,5717812879,1,0,0,5718079763,20,67639637501,1,55,5718867967,13,0,0,5719545227,6,0,2,4,23,5719588853,5,0,0,5719966723,7,0,1,11,5720242187,8,3,0,5721007423,10,77055,0,5721014287,11,0,1,3,5721019403,18,62459587193,2,39,52]) (.leaf 17 [5737108033,3,0,0,5780710303,4,0,1,11,5780890513,2,3,0,5782266673,2,0,0,5782925543,8,278519,1,23,5782960793,1,0,0,5842666961,6,0,0,5845569409,3,0,0,5845915601,1,3,0,5846015809,6,0,0,5846054839,3,0,0,5854376191,3,0,0,5857175447,3,0,1,6,5858361661,10,0,2,11,35,5858369701,6,0,1,3,5858719031,7,96213,0,5858721709,8,0,0])) (.node ⟨5962158017,2,[],0⟩ (.leaf 17 [5859425797,13,24901,1,3,5860520539,2,226379,0,5860521913,8,0,0,5861473141,2,0,0,5862086609,13,0,1,15,5865171023,4,0,0,5866030559,1,0,0,5868847489,3,0,0,5904498511,15,0,1,11,5905534877,19,58589,1,47,5906002439,2,0,0,5912549373,2,0,1,7,5914375049,1,0,0,5914381817,2,0,0,5917423579,1,0,0,5918407729,7,0,0,5954100169,3,0,0]) (.leaf 17 [5963913127,6,0,1,18,5964687899,1,0,0,5970437581,4,0,0,5971160347,2,98007,0,5991137797,6,0,0,5992234033,5,17,0,6003732697,1,0,0,6004538233,2,0,0,6004538641,2,0,0,6008352277,2,0,0,6009430481,9,0,0,6011999029,6,0,0,6012485503,10,387,0,6012522611,5,0,0,6047933713,3,0,0,6051998437,8,0,0,6052910551,10,327151,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab73 : GoodF := ⟨(.node ⟨6495656593,6,[],0⟩ (.node ⟨6386876413,21,[26],47510857⟩ (.node ⟨6185678503,6,[],0⟩ (.node ⟨6108467837,4,[],6339839⟩ (.leaf 18 [6056727133,6,0,0,6061059887,7,0,1,12,6061065809,4,0,0,6095567887,7,0,2,3,19,6096821281,1,0,0,6099645961,12,0,0,6099651967,11,0,0,6100660633,12,0,1,10,6100661383,12,3227081,1,26,6102927151,3,0,1,3,6102949681,6,262259684417,0,6102973441,7,57615147465,0,6104032513,11,0,0,6104189977,4,0,0,6104938009,2,0,0,6105541003,2,0,0,6107507521,6,0,1,3,6107698871,4,0,0]) (.leaf 17 [6108782851,10,464617892461,0,6108790783,8,0,0,6109300669,2,108895,0,6110034871,2,0,0,6111052847,2,0,0,6111064807,13,97907,0,6117335137,2,7,0,6117335557,1,0,0,6120245377,7,42063,0,6120470563,1,0,0,6120585503,1,0,0,6155719447,7,0,0,6179465567,2,7,0,6180677623,4,5,0,6180828809,1,0,0,6183740287,5,0,0,6184117543,2,0,0])) (.node ⟨6258180143,1,[],0⟩ (.leaf 17 [6186115009,1,0,0,6188255123,6,0,0,6189017213,3,0,1,6,6234829823,10,0,1,7,6236144911,6,74203,0,6236880977,2,0,0,6237487843,6,5,0,6237743489,10,145495,0,6237995297,3,7,0,6238757123,9,3712899,0,6240029629,6,0,1,3,6240858941,4,0,0,6248823799,7,0,1,18,6249586561,18,769273,1,48,6249586687,22,0,0,6249863929,8,0,1,18,6250625929,12,75205,2,3,27]) (.leaf 17 [6258932237,4,0,1,4,6289628133,7,190695,1,23,6289833379,12,0,1,35,6290248071,1,438777,0,6290266081,1,0,0,6295961939,3,0,0,6296751661,1,0,0,6298021129,15,7,1,19,6298778011,20,790543511,1,51,6298784017,14,0,2,3,19,6299826583,16,14445699,0,6307454977,10,28789,1,3,6357646291,3,0,1,0,6367605121,3,0,0,6386090677,5,25197,0,6386843383,19,68696179,0,6386858143,12,0,0]))) (.node ⟨6441828709,7,[],0⟩ (.node ⟨6418333183,9,[],0⟩ (.leaf 18 [6387874733,19,899,1,63,6390298751,8,0,1,7,6391074847,9,25841,0,6391330817,3,3,0,6391339007,6,0,0,6392101007,8,3,2,6,15,6392106723,7,113403,1,23,6407722817,10,0,1,31,6408105007,18,0,0,6408845897,11,0,1,39,6416617891,5,0,0,6416739391,4,0,0,6416989261,3,0,0,6417001411,5,0,0,6417498301,7,0,1,16,6417797167,8,86261363,0,6417809407,14,0,0,6418315333,10,0,0]) (.leaf 17 [6418333693,10,0,1,27,6420107329,7,0,2,2,11,6420150199,1,0,1,3,6420658807,11,0,0,6421299361,7,146267,1,3,6421428901,9,684751679937,1,3,6425624671,6,0,1,10,6425661089,17,0,0,6440329381,8,258916509515,0,6440345761,9,156505,1,19,6440609921,12,0,1,22,6441353221,17,0,2,11,35,6441383939,12,0,0,6441615363,5,0,0,6441639871,6,3,1,3,6441656321,11,0,0,6441664507,11,0,1,19])) (.node ⟨6472097791,6,[],0⟩ (.leaf 17 [6441834589,2,207719,0,6442378613,12,32221,1,14,6442431487,9,0,1,2,6442432509,10,0,1,33,6442432511,9,0,1,7,6442450941,10,11,2,19,35,6442950491,1,0,0,6444123383,4,13,1,7,6444495817,7,48367,0,6447496037,7,359155,0,6448291903,8,7,0,6449215091,2,0,1,7,6449247739,1,0,0,6461765941,9,0,0,6471721471,19,0,2,27,58,6472020203,7,0,1,12,6472034921,4,0,0]) (.leaf 17 [6472120787,2,0,0,6472386107,4,5989763,0,6473644661,12,3929987,0,6473872879,3,26739,0,6480483281,10,0,1,6,6484187653,7,0,0,6484188821,11,76867,1,6,6488424401,6,0,0,6493110173,2,0,1,7,6493812589,1,27243,0,6493830991,6,0,0,6493831157,2,0,0,6494305861,5,0,0,6494576131,7,48223,1,26,6494864503,10,0,0,6495384731,2,0,0,6495633397,2,0,0])))) (.node ⟨6857827481,5,[7],0⟩ (.node ⟨6694187611,2,[],0⟩ (.node ⟨6641714047,2,[],0⟩ (.leaf 18 [6496714741,4,81237,0,6497223809,1,0,0,6498279353,5,0,0,6498280703,12,3,1,36,6501506821,3,0,0,6522282899,16,0,1,62,6523076549,7,0,0,6523077341,6,27845,0,6523203889,3,0,0,6524680297,7,0,1,3,6524749451,4,0,0,6525524093,3,0,0,6525550519,6,0,0,6586899133,7,0,0,6587690113,1,0,0,6635825311,1,0,1,3,6638515663,1,0,0,6641276023,13,0,0]) (.leaf 17 [6643891081,1,0,0,6647496151,2,0,1,3,6648332023,8,0,0,6651098539,1,0,0,6682186663,6,26079,0,6682193773,1,0,0,6682317643,8,0,0,6682520867,9,0,1,31,6683062133,7,32723,0,6683066357,11,0,1,15,6683336693,11,353111,2,4,36,6683426689,8,123939893711,0,6686390401,2,0,1,3,6688028023,8,0,1,11,6689452729,9,62157,0,6691622039,5,0,0,6694011007,12,0,2,1,19])) (.node ⟨6745313789,7,[],0⟩ (.leaf 17 [6694243523,3,0,0,6694472413,2,0,0,6695658883,9,10527227,0,6695771179,2,0,1,3,6696064453,7,238717,0,6696179041,11,24901,0,6696435841,1,0,0,6702674809,7,616787,2,11,16,6712523879,9,0,0,6712568887,2,0,1,3,6713240441,1,0,0,6716908609,7,97909,0,6734088709,16,7747151,0,6734509133,11,467697,2,23,36,6735220243,8,0,0,6736032733,15,5034752131,0,6736032941,10,3860055,0]) (.leaf 17 [6752584207,1,0,0,6821192929,4,0,0,6823291393,1,0,0,6824078917,8,0,0,6828313481,7,0,0,6837513289,6,0,2,0,16,6838221029,6,0,0,6845719981,8,3,2,0,27,6845777597,7,0,0,6853361447,2,0,0,6856612381,1,0,1,3,6856955449,2,0,0,6857085871,9,7690027837633,0,6857334901,5,0,0,6857373001,3,0,1,8,6857765791,7,73855,0,6857818111,12,176381,2,19,42]))) (.node ⟨7046324177,9,[],0⟩ (.node ⟨6928232593,1,[],0⟩ (.leaf 18 [6858010039,2,0,0,6858010111,11,0,2,24,43,6858198247,11,0,0,6858211201,18,0,1,11,6874165861,2,0,0,6883355249,1,0,0,6891675901,2,93295,0,6900578359,1,0,0,6902045491,2,472161,0,6902299343,5,0,0,6910805443,12,0,2,11,26,6911359327,11,3,0,6911675521,14,52871086158569912289,0,6912160153,12,241,0,6914555581,10,732139,1,24,6920634241,16,12001735,1,27,6920634367,12,0,2,19,35,6927170281,1,0,0]) (.leaf 17 [6937576819,3,0,0,6957409519,2,0,0,6967968061,1,0,0,6969420193,2,0,0,6969968071,1,0,0,6970399741,1,0,0,6971235491,2,0,0,6972113569,6,0,1,19,6975072673,18,308577156579,0,6975114247,9,173139,0,6979268491,8,0,2,3,16,6989357281,5,0,1,10,7002818971,3,0,0,7022321161,5,0,1,3,7023489433,5,5,0,7024516801,2,359423,0,7025778481,8,909,0])) (.node ⟨7091059697,2,[],0⟩ (.leaf 17 [7046700097,14,29,1,19,7047425011,2,0,0,7053328693,7,0,0,7058035091,2,0,0,7058485139,5,3,1,15,7058633143,6,0,1,10,7059263383,6,5,0,7059310913,2,0,0,7059766297,1,0,0,7060663699,6,0,1,0,7067353567,5,191455,0,7068343369,8,192077,2,3,27,7068643391,6,0,1,7,7070821241,12,533881731,0,7071980801,1,0,0,7091053951,9,190033,0,7091059123,11,0,0]) (.leaf 17 [7091558207,4,0,0,7100955917,1,0,0,7101526157,8,158295,1,31,7101555289,9,64499,2,0,24,7102661753,1,0,0,7111594519,9,0,1,16,7112908771,1,0,0,7113801727,7,5,0,7113998263,2,0,0,7115320481,7,0,0,7115321891,5,0,1,6,7115540461,6,3614423,0,7115964053,2,0,0,7116197887,10,895615,0,7116634613,3,0,0,7116664951,1,0,0,7124981713,16,0,1,43]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab71 : GoodF := GoodF.join ⟨6055199599,5,[],0⟩ tab72 tab73 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab67 : GoodF := GoodF.join ⟨4798116097,8,[],142799⟩ tab68 tab71 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab76 : GoodF := ⟨(.node ⟨8037665849,9,[],0⟩ (.node ⟨7412101427,7,[7],0⟩ (.node ⟨7284194107,9,[],0⟩ (.node ⟨7183356421,9,[24],0⟩ (.leaf 18 [7127671927,7,3319779,1,2,7128434743,7,0,0,7129236241,2,0,0,7137858557,6,11,0,7138592767,11,0,0,7138594807,9,0,0,7138729937,6,0,0,7139067209,2,0,0,7142843513,4,0,0,7145856833,8,0,0,7157044831,2,0,1,3,7159091287,6,0,1,3,7173763969,5,0,0,7173989887,6,0,1,3,7178627599,2,0,0,7178677649,1,0,0,7178681939,2,5,0,7183248691,12,652763,0]) (.leaf 17 [7185705433,6,0,0,7185758869,12,0,2,0,11,7187594131,3,0,1,11,7188499057,5,0,1,19,7193241101,2,0,0,7193884783,5,0,0,7194010961,2,0,0,7194439883,9,6403427,1,14,7194450103,1,0,0,7194549121,9,454771,0,7195328323,9,0,0,7224877201,2,0,0,7226993911,7,424019,0,7226998417,3,0,0,7282758787,1,0,1,3,7283278357,1,0,0,7284193921,9,3500503,0])) (.node ⟨7346129953,9,[],0⟩ (.leaf 18 [7284892723,6,5,0,7289044223,2,0,0,7289518441,7,387,1,27,7289824351,11,58311,2,19,35,7290221441,7,0,1,23,7290955227,8,963545,1,15,7292714353,11,0,1,26,7303546099,6,6463945,0,7303664843,4,336465,1,4,7303730783,8,0,2,20,30,7304463781,7,0,1,27,7304469643,3,3,0,7304826259,4,357083,1,11,7324301473,5,0,0,7324497559,7,0,0,7327941991,5,3864141,0,7328361449,1,0,0,7329279277,8,0,2,3,19]) (.leaf 17 [7346729057,5,0,0,7347219871,8,0,1,3,7347224503,9,0,1,11,7347624833,13,0,1,15,7348362573,2,0,0,7348406081,2,7,0,7352374747,2,0,0,7361254163,2,0,0,7361562211,6,0,2,11,19,7361564591,12,0,1,6,7361989903,4,0,0,7362427339,3,0,0,7366043653,6,0,0,7366530511,6,0,0,7395990547,3,0,0,7400062879,2,0,0,7407025373,5,0,1,4]))) (.node ⟨7798039799,2,[],0⟩ (.node ⟨7600977697,7,[],0⟩ (.leaf 18 [7412102231,2,0,0,7420288987,8,0,0,7471404481,2,0,0,7492483493,5,0,0,7539336253,6,0,0,7539352391,6,5,1,6,7540628041,3,129143,0,7542961607,1,0,0,7543080799,2,0,0,7543446429,4,339023,0,7571034649,1,0,0,7575324829,3,0,0,7575610741,3,0,0,7575990151,2,0,0,7576279639,1,43993,0,7577612503,1,0,0,7582414423,6,769513,0,7592457289,6,0,0]) (.leaf 17 [7601508253,1,0,0,7601512027,6,0,0,7601600063,4,0,0,7601995099,1,0,0,7602790087,7,0,0,7612706401,7,42359,0,7613676673,2,0,0,7614571777,2,0,0,7628407459,1,0,0,7634965537,1,0,0,7634970481,1,0,0,7635923587,1,0,0,7635935179,7,340335,2,11,19,7662897601,5,26747,0,7663132243,2,0,0,7690598911,7,0,0,7736936371,7,60747,1,8])) (.node ⟨7955033599,3,[],0⟩ (.leaf 17 [7808399453,5,0,0,7822053571,11,67513646539,0,7822146463,4,0,0,7822613641,7,3516245,0,7874609023,17,5,1,27,7882436839,1,0,0,7882682569,7,567649,2,3,27,7883235397,12,0,0,7883272993,3,0,0,7884220387,6,0,0,7884227833,12,0,0,7884242797,12,0,0,7950637831,1,0,1,3,7950724003,4,0,0,7951520839,4,0,1,8,7951520911,5,0,2,10,19,7951972417,1,0,0]) (.leaf 17 [7956004831,12,0,1,42,7958956009,6,41213,0,7959524737,10,0,1,2,7960335043,5,28791,0,7960788919,4,11,0,7982354971,9,44427972184677317353,0,7989652261,4,0,1,3,7991259223,1,0,0,7991262931,2,0,1,0,8001659203,9,0,0,8001768961,1,7,0,8004515503,5,0,0,8005819903,6,0,0,8006209921,9,3175139,0,8028719833,3,0,0,8033674517,1,0,0,8037652663,4,0,0])))) (.node ⟨8387015449,1,[],0⟩ (.node ⟨8197644577,5,[],4039649⟩ (.node ⟨8168935843,9,[],42953⟩ (.leaf 18 [8038325431,3,0,1,11,8038476787,5,947403,1,3,8050639157,4,0,1,15,8053616471,1,0,0,8058221897,2,0,0,8059170173,1,0,0,8060211797,12,0,0,8062330459,4,0,1,0,8063272291,1,0,0,8064818897,2,0,0,8066180419,7,0,0,8068825087,5,0,0,8121755953,5,5,0,8123295031,3,0,0,8123301889,1,255359,0,8124943747,1,0,0,8125813303,7,0,1,27,8126813257,5,0,0]) (.leaf 17 [8169495127,10,0,0,8169964321,7,0,1,27,8170488121,7,3945347,1,19,8170488607,13,0,1,51,8181048163,5,0,0,8181517147,13,0,0,8182088191,8,0,0,8182546303,17,0,0,8182547209,9,44491,0,8182797979,1,0,0,8183022721,7,288839,0,8185765891,2,0,0,8185988641,9,446654109,1,19,8187218821,6,92822069349,0,8187265783,6,5,0,8187307889,2,0,0,8193506219,2,0,0])) (.node ⟨8317330051,9,[],0⟩ (.leaf 17 [8197999051,7,3,1,16,8199397303,5,0,1,10,8200380551,3,0,1,6,8210682259,1,0,0,8248160161,10,0,0,8252358781,5,145371,0,8253357127,11,0,0,8253796183,9,255,1,27,8254406143,7,0,1,11,8255471551,5,0,1,0,8256453769,10,0,0,8258374013,9,0,2,7,31,8312038171,5,0,1,11,8313708413,4,0,1,15,8313708541,9,0,1,19,8314484641,4,0,0,8317329793,13,0,1,43]) (.leaf 17 [8318158873,12,0,0,8318329609,10,0,0,8318374531,9,0,3,3,19,35,8319926281,5,308443,0,8319974911,6,0,1,19,8320475263,6,81787,0,8321304577,10,0,0,8321465311,23,141021,3,3,10,59,8329054081,5,0,0,8329054177,3,0,1,2,8335686529,5,0,0,8336922379,6,146245,0,8379146843,12,0,1,44,8379411223,5,0,0,8381363299,2,0,0,8385032353,2,0,0,8385151273,1,0,0]))) (.node ⟨8577278081,6,[],7743619⟩ (.node ⟨8498071669,3,[],0⟩ (.leaf 18 [8388012611,6,0,1,7,8388409403,1,0,0,8391454639,5,7,1,0,8391589877,4,0,1,7,8393421097,8,0,0,8394809623,7,0,0,8394822641,1,0,0,8394854347,6,3746535,0,8394854497,7,0,0,8394856447,9,0,0,8399579009,6,358383,0,8400288241,1,0,0,8401257887,12,8109427,0,8402714111,5,0,0,8403706417,1,126969,0,8420876609,4,0,0,8431681003,3,0,0,8498012191,9,194303255015,0]) (.leaf 17 [8506374823,16,3914983,0,8507246071,5,0,0,8507254003,11,5,1,27,8507357683,9,0,0,8507944733,1,0,0,8508779057,5,7,0,8508915371,2,45789,0,8511283841,4,0,0,8522758417,13,0,0,8522760577,15,532309895,0,8522760703,13,5,0,8574231811,12,0,1,3,8574731957,5,0,1,4,8575762459,2,0,1,3,8576532121,8,29793,0,8576548759,4,3,1,11,8576905741,8,19,0])) (.node ⟨8663317633,5,[],0⟩ (.leaf 17 [8577629881,6,77423,0,8577919339,2,0,0,8588345347,15,4193871,0,8588861443,18,0,0,8588877823,25,161006472951395,0,8594610827,15,747479,2,28,47,8596675657,1,0,0,8596683721,4,0,0,8597725183,8,31435,0,8601739763,1,0,0,8606044891,5,258447292909,1,3,8606056321,4,0,0,8659246681,9,0,0,8660778467,6,0,2,15,23,8661220667,6,0,0,8662261553,7,0,1,15,8662284751,11,7693098250093,0]) (.leaf 17 [8664186313,5,0,0,8664358699,7,159311,1,3,8672749307,8,26814595,0,8673795667,9,0,0,8673803611,10,7,0,8673818623,11,0,0,8705866891,3,0,0,8720982173,5,539003943137,0,8721464777,2,0,0,8721514561,3,697071,0,8740716101,4,0,0,8741185637,4,0,0,8743855277,1,0,0,8745528857,2,0,0,8774285953,18,26451,1,43,8774466709,10,78041,0,8781888071,3,140905,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab77 : GoodF := ⟨(.node ⟨9576510331,10,[],31359⟩ (.node ⟨9412988413,7,[],0⟩ (.node ⟨9131754533,10,[20],358623334524726602365⟩ (.node ⟨8833927033,2,[],0⟩ (.leaf 18 [8783380111,8,7,2,3,8,8783921917,6,0,1,18,8787542493,4,0,0,8791193981,3,0,0,8809047493,6,0,0,8810569993,2,0,0,8812163371,7,6323803,0,8812207301,9,92797,0,8822859883,1,0,0,8824127477,11,0,0,8824274497,8,387,0,8824291327,17,0,1,19,8824745921,3,0,0,8825141501,1,0,0,8828405861,4,0,0,8828454853,6,0,0,8829353621,6,0,0,8829531391,8,0,1,0]) (.leaf 17 [8834171909,1,0,0,8834210209,5,0,1,19,8852038021,5,0,1,0,8853059623,6,0,0,8853101839,16,0,1,24,8854106081,22,0,1,87,8856206467,9,0,1,18,8856231809,9,3,0,8856860683,4,0,0,8857296131,20,0,1,7,8858302321,3,0,1,3,8858353141,7,3227383,1,19,8954676949,5,78319,0,8990115817,1,0,0,9087529289,8,750191,0,9129614881,2,31095,0,9130414081,1,0,0])) (.node ⟨9333796279,1,[],0⟩ (.leaf 18 [9133049449,6,28619,0,9133353779,5,0,0,9141434357,5,0,1,15,9141438449,8,785905,0,9145216883,1,0,0,9147192767,7,0,0,9148019789,3,0,0,9148308017,8,0,1,12,9148667161,6,0,0,9148811233,5,0,0,9148874743,8,0,0,9149303749,4,4181278927,0,9195964153,12,41814465772151,1,27,9202960019,7,643,0,9203792939,1,0,0,9333216877,12,11,0,9333235447,12,0,0,9333235453,12,28629,1,27]) (.leaf 17 [9338598949,9,814311,0,9339503057,1,0,0,9368249617,7,0,0,9369594799,1,0,0,9369786893,13,30709521868663,0,9370738561,10,0,0,9380676607,12,0,1,3,9380724607,11,0,1,34,9387487657,1,0,0,9387523297,1,0,0,9391975807,7,7,0,9397837367,1,0,0,9398811703,1,0,0,9398984513,11,0,1,20,9400253143,1,0,0,9400547657,14,11668087222101,0,9407554081,5,0,0]))) (.node ⟨9446259793,12,[],43213⟩ (.node ⟨9430008061,6,[],169015851223⟩ (.leaf 18 [9413039821,5,0,1,3,9413237521,2,0,0,9413986633,1,0,0,9413995831,4,0,1,11,9414362623,5,0,0,9414391057,2,0,0,9414981481,7,47989,1,8,9415182211,10,0,0,9417048061,7,0,0,9417555937,5,0,1,0,9419004421,1,0,0,9424431587,7,0,0,9426145327,1,0,0,9428300803,7,680142207591,0,9428348831,7,0,0,9428888051,8,0,0,9429482137,1,0,0,9429991807,18,897115,0]) (.leaf 17 [9435963811,5,0,1,0,9436502221,9,28153,0,9436556177,3,0,0,9437636237,5,0,0,9437690287,8,0,0,9437707723,8,0,1,10,9442792873,8,0,0,9443362129,1,60239,0,9443981731,12,228865221333,0,9444383551,7,7371911,0,9444497011,5,0,1,19,9444523903,15,48497,0,9445545583,7,0,0,9445554029,4,3,0,9445694107,1,0,1,3,9445721953,7,0,0,9445938199,4,0,0])) (.node ⟨9491670823,9,[],0⟩ (.leaf 17 [9446447651,12,0,0,9446534491,9,0,0,9446650249,9,0,0,9446680183,9,0,0,9447127453,1,0,0,9448128511,18,155891,0,9448194031,12,28139,0,9461694427,8,25713,1,19,9482069353,5,0,0,9486955447,1,0,0,9487097089,10,0,1,19,9487908889,19,3204231,1,11,9488112511,18,1428834033779,0,9490694113,4,0,1,11,9491496961,9,0,0,9491590691,4,0,0,9491635273,1,0,0]) (.leaf 17 [9492692983,15,0,0,9492731369,6,3176261,0,9500327329,2,0,1,3,9501818629,1,0,0,9502503433,4,0,0,9502554067,10,539739,0,9503118973,8,0,0,9503132671,7,0,0,9503750449,15,415,0,9504265363,6,0,0,9518170021,6,0,2,3,10,9518170111,7,0,1,24,9572644687,3,0,0,9574760023,9,0,1,11,9575133037,7,0,1,2,9575466451,4,0,1,0,9575467393,1,0,0])))) (.node ⟨9893563783,4,[11],0⟩ (.node ⟨9764722441,8,[],3⟩ (.node ⟨9596567539,7,[0],0⟩ (.leaf 18 [9576617209,4,0,1,2,9579771493,5,0,0,9579790327,28,122307119064529,0,9582693791,9,0,1,23,9589030951,7,0,0,9589621441,4,0,1,0,9589627969,5,0,0,9590782091,7,0,0,9590800207,7,3,0,9593237791,7,6660807,0,9593768521,1,0,0,9594338497,12,145771,0,9594976387,1,142801,0,9595097377,10,0,1,19,9595491523,9,43715,0,9596494193,8,43239,2,15,28,9596548663,4,30401,0,9596549237,2,0,0]) (.leaf 17 [9596567551,5,0,1,11,9598900159,2,19,0,9605118737,1,0,0,9611593819,5,0,0,9612100241,6,0,0,9613623013,1,0,0,9646882561,1,157037,0,9646882633,2,5,0,9716649193,1,0,0,9719121151,8,0,1,24,9719581561,10,0,0,9720152137,7,0,0,9720307711,15,17,0,9720805267,7,0,1,19,9721142857,17,3358045,0,9721320283,9,0,0,9764153533,5,0,0])) (.node ⟨9816619453,5,[],0⟩ (.leaf 17 [9768816241,7,0,1,3,9768819583,7,0,0,9779990681,2,0,0,9780553651,4,0,0,9781682273,5,0,0,9781747639,7,199,3,11,18,27,9783458999,5,0,0,9783550479,2,0,1,1,9783625823,1,0,0,9795640321,14,1943714494459,0,9796099801,13,130407,1,11,9796632583,21,27337,0,9796817539,19,27223,1,19,9802180421,1,0,0,9805602871,8,3,1,3,9806787223,8,0,0,9815567861,8,0,0]) (.leaf 17 [9820640177,9,963399,1,12,9823078631,1,0,0,9852256459,4,125037,0,9852925591,5,41413,0,9853014601,8,0,1,0,9853052191,7,0,0,9853440481,3,0,1,3,9854048851,1,0,1,3,9854179921,9,3,1,0,9877712569,8,42991,0,9878611193,1,0,0,9878709731,11,0,1,39,9882596809,1,0,0,9882803071,7,0,0,9883933039,1,0,1,0,9883942303,11,3,0,9891751339,1,0,0]))) (.node ⟨10071184171,1,[],25409⟩ (.node ⟨10022880767,1,[],0⟩ (.leaf 18 [9930056701,9,2158135108171,0,9930138763,3,3,1,11,9945527863,2,0,0,9946528001,6,0,0,9946528357,11,12002283,1,3,9955168991,5,5,0,9958568369,6,0,0,9959251859,8,0,0,10008179329,6,0,2,0,16,10008394507,1,0,0,10009614757,6,74491,0,10016916701,1,0,0,10017489847,18,0,1,51,10018134523,5,0,0,10018556791,7,0,1,10,10019206783,9,5,0,10019311741,9,0,0,10021224179,1,0,0]) (.leaf 17 [10023076033,2,0,0,10023460033,2,0,0,10023508517,1,0,0,10024194331,2,0,0,10033409921,7,0,1,23,10039487201,7,32085,0,10039742129,3,0,0,10040354301,4,0,1,5,10043579501,4,0,0,10057165687,9,178131,0,10057345897,6,3435613,0,10057928473,5,63605,0,10058839177,8,647,0,10059024673,9,31815,1,27,10059217681,9,0,0,10060767407,10,0,1,4,10060773329,1,0,0])) (.node ⟨10135879231,4,[11],0⟩ (.leaf 17 [10077765559,2,0,0,10085072597,2,0,0,10096865497,6,92669,0,10098213373,11,0,1,27,10100166007,6,0,0,10100932189,10,704337,0,10101346481,3,0,0,10101437629,6,29143,1,0,10102021999,1,0,0,10102366219,15,307067,0,10102996959,2,0,0,10104010751,6,0,0,10113942211,4,0,0,10121449711,6,0,0,10122087811,1,0,0,10122171181,5,30025,0,10135268701,3,0,0]) (.leaf 17 [10136939563,9,365,1,27,10137124861,9,0,1,11,10138680553,10,7841611,0,10138715591,1,0,0,10138735063,9,30451,0,10138810459,10,0,0,10151529601,1,0,0,10162493923,5,0,0,10199739211,11,0,0,10202437757,5,0,1,12,10204146887,5,0,0,10231093633,10,229720094975,0,10249326433,2,0,0,10266398773,8,0,1,27,10266404041,11,62791,1,43,10274826161,4,0,0,10278684253,4,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab75 : GoodF := GoodF.join ⟨8781909653,6,[15],0⟩ tab76 tab77 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab79 : GoodF := ⟨(.node ⟨11902927489,5,[],289381⟩ (.node ⟨10840782293,3,[],0⟩ (.node ⟨10452172729,6,[],0⟩ (.node ⟨10367039903,1,[],0⟩ (.leaf 18 [10285210951,7,3,0,10285367803,6,0,0,10285419143,1,0,0,10286523521,2,44791,0,10287316983,5,0,0,10314108061,9,0,2,0,35,10314317633,1,0,0,10328661913,7,32605,0,10328709121,1,0,0,10349220337,14,0,0,10350464083,3,0,0,10351521911,7,3,0,10353350023,5,0,0,10364942099,4,291675,0,10365410593,14,0,0,10366012177,1,0,0,10366624043,1,0,0,10366631833,12,0,0]) (.leaf 17 [10367153903,7,0,1,7,10367241251,7,0,0,10367270911,8,0,0,10367519873,10,0,1,7,10370953477,3,0,1,2,10376942619,3,0,1,1,10399927561,5,57923,0,10406927611,7,0,0,10413623713,1,0,0,10418873917,5,0,0,10426431571,2,0,0,10426459241,4,0,0,10433570563,1,0,0,10441719391,13,0,2,26,43,10448692831,7,43395725,1,19,10450216831,7,0,0,10451008973,6,0,0])) (.node ⟨10687354927,3,[],0⟩ (.leaf 18 [10452459413,1,0,0,10452557057,2,0,0,10453832869,1,0,0,10466985547,3,0,0,10477181273,4,0,0,10489186849,1,0,0,10497922523,2,0,0,10500927631,8,0,1,26,10502007857,1,0,0,10502013343,12,0,2,10,43,10502014057,1,73923,0,10535452987,5,0,0,10535745301,4,0,0,10536560791,1,0,1,3,10543068169,1,0,0,10558114417,8,3,0,10685605753,2,0,0,10686271139,6,0,0]) (.leaf 17 [10754568469,1,31,0,10754987507,12,3260029,0,10755323381,2,0,0,10755324173,10,604267,0,10755719479,6,0,0,10755728093,4,0,0,10757787371,5,0,0,10768850593,2,5,0,10774653781,7,96465,1,8,10775092219,4,0,1,3,10776446713,6,0,0,10778249113,3,0,0,10827671261,3,0,1,7,10827677663,11,0,1,12,10839667231,12,43001,0,10839672437,8,783201,0,10839673753,7,0,0]))) (.node ⟨11439786017,4,[],0⟩ (.node ⟨11203143103,1,[],0⟩ (.leaf 18 [10840782623,7,732519,0,10840796599,5,46707,0,10840833391,3,0,0,10867569761,7,0,1,23,10939506677,1,0,0,10942884763,1,0,0,10943540003,4,0,0,10944290743,4,0,0,10965882517,7,0,0,10973812091,9,0,1,23,10982575129,2,0,1,3,10982575231,6,3,0,10985309131,4,0,0,10988505077,2,0,0,10989337921,4,827477,0,10989766441,5,6617153,1,3,11137051603,4,0,0,11151350779,5,0,1,8]) (.leaf 17 [11231649829,4,59347,0,11233716691,9,174419,1,3,11234226481,7,0,1,24,11248948141,2,0,0,11251723307,6,0,2,15,20,11348366051,15,27721,1,7,11348367193,7,0,0,11348969753,5,223449,0,11349719617,3,3,1,3,11356332161,6,0,0,11435461433,2,0,0,11435641613,8,0,0,11436331537,9,13,0,11437648673,3,0,0,11437691243,4,217,0,11439087487,8,14707945,0,11439090443,7,0,0])) (.node ⟨11710057969,3,[],0⟩ (.leaf 17 [11439965867,9,27237,1,15,11441970947,17,292849,0,11442014803,6,0,1,11,11442039487,7,0,0,11442059263,7,0,1,10,11449042001,1,0,0,11471886271,7,0,1,11,11472315511,1,0,0,11561411263,5,0,0,11562648631,2,0,0,11564505559,2,0,0,11564528089,6,0,0,11564582839,4,0,0,11564606569,1,0,0,11685378713,4,0,0,11690579921,1,0,0,11692408759,1,0,0]) (.leaf 17 [11710787147,1,0,0,11717437957,10,0,1,3,11718851467,17,44271,0,11724173171,7,0,0,11724173311,13,0,0,11726221229,11,0,0,11738360419,8,0,0,11742387007,2,0,0,11742911617,1,0,0,11743579129,3,0,0,11805880201,2,0,0,11809628171,7,0,0,11811066773,16,469299853,0,11824188641,1,0,0,11824201821,6,698589,2,3,19,11835374737,6,3,0,11888861689,3,0,2,3,11])))) (.node ⟨12597568033,26,[27],3⟩ (.node ⟨12209087383,6,[],257731⟩ (.node ⟨12105757639,9,[11],0⟩ (.leaf 18 [11930140759,2,0,1,3,11981700361,7,0,0,11998894469,1,0,0,11999642401,1,0,0,11999651921,9,0,1,23,12002924641,1,0,1,0,12006732427,5,7,1,19,12006748807,6,0,0,12008856091,7,897011,0,12009076531,6,0,1,19,12009076771,12,194583036407379271,0,12016708267,13,29639,0,12018068203,1,0,0,12018123529,7,0,0,12018909137,8,44243,0,12022541749,5,585043,0,12023216687,1,0,0,12023986591,6,404821,0]) (.leaf 17 [12109051153,8,831099,0,12110335711,1,90463,0,12113357387,4,0,1,15,12123653807,3,0,0,12137616811,6,63227,0,12191135773,7,0,1,26,12191831207,1,0,0,12200835721,11,30923,0,12200841727,7,0,0,12202775953,14,206163,0,12202866073,4,0,1,11,12203713201,2,0,0,12205898611,2,0,0,12205925647,9,1320681093,1,0,12207971527,5,0,0,12208049443,4,0,0,12209077921,4,0,1,3])) (.node ⟨12376554413,6,[20],0⟩ (.leaf 17 [12209876983,8,0,0,12216081973,4,0,0,12218595511,7,0,0,12219025361,2,0,0,12222129631,12,0,0,12222152177,7,0,0,12222201809,11,7135333,0,12240423773,2,0,0,12253761049,7,337659,0,12278398981,1,0,0,12289643209,4,0,1,11,12326434111,1,0,0,12371448373,2,0,0,12372226081,1,0,0,12374314657,6,0,2,1,19,12376407937,7,6316281,0,12376508723,1,0,0]) (.leaf 17 [12380032771,3,0,0,12473836303,6,0,0,12475491331,11,0,1,35,12475499263,8,0,0,12475746929,1,0,0,12477530047,9,6681197,0,12480059257,6,0,1,18,12481717319,1,0,0,12495319741,7,0,0,12496884709,1,240365,0,12499172863,21,327513,1,26,12501158767,9,0,0,12501251731,16,60399,0,12501251857,7,5,1,19,12577483913,2,0,1,7,12579255233,2,0,1,7,12596036251,9,0,0]))) (.node ⟨12851245961,7,[],0⟩ (.node ⟨12784238589,10,[29],0⟩ (.leaf 18 [12598133143,10,0,0,12598139143,12,0,0,12599593087,10,0,0,12599664433,15,25941337456349,0,12599687167,18,3679863,0,12614139907,4,0,0,12614156287,10,229,1,18,12614909953,7,0,0,12716028797,3,0,0,12717629759,10,5,0,12769644271,1,0,0,12772175263,4,0,0,12774217327,6,0,1,19,12775752511,12,3894651,1,11,12782157697,17,4187867,1,51,12782677447,7,0,0,12784137627,4,0,1,13,12784213319,6,0,0]) (.leaf 17 [12817695041,10,0,0,12831825677,5,0,1,4,12833219401,10,190589,0,12834039727,15,31477,0,12834043777,6,0,0,12834300547,1,0,0,12835070047,1,0,0,12835082053,9,0,2,8,27,12835389817,1,0,0,12835582093,12,0,0,12838663531,2,0,0,12840214657,10,0,0,12842598721,7,0,0,12842857801,14,0,0,12848993921,6,3,0,12849770497,7,391,0,12851118337,1,0,0])) (.node ⟨12886021111,7,[],0⟩ (.leaf 17 [12870384913,2,0,0,12870385663,18,41169,0,12879905251,13,11706211984515,2,27,43,12879921631,12,0,2,27,35,12880634191,5,3,0,12881213699,9,0,0,12881223937,6,6373231,0,12881278157,4,0,0,12882255877,16,0,0,12882526211,6,0,0,12882796543,11,0,1,42,12882804607,21,0,1,19,12883304451,6,26841,1,5,12883452313,5,0,1,10,12884201833,4,0,1,10,12884877307,6,45931,0,12885876401,2,0,0]) (.leaf 17 [12889677421,5,0,1,3,12894991943,10,5532533,0,12895027169,3,0,0,12927306503,5,0,0,12941825431,4,0,0,12944209601,3,0,0,12944772203,4,0,0,12968361527,1,0,0,12976845449,7,3,0,12983103919,2,0,0,12985409491,10,7371134904425,0,12987275201,2,0,0,12988870023,10,30681,0,12989282933,6,0,1,4,12990876361,7,0,0,12991170943,10,696513,0,12993404721,3,0,1,1]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab80 : GoodF := ⟨(.node ⟨14318082433,8,[],0⟩ (.node ⟨13805441837,2,[4],0⟩ (.node ⟨13425001717,3,[],0⟩ (.node ⟨13274637721,4,[11],0⟩ (.leaf 18 [13004471407,7,29795,0,13008403537,2,157273,0,13008501157,10,191687,0,13008502783,7,0,0,13044762001,9,0,1,3,13044763411,5,0,0,13046154631,2,0,1,3,13047804869,4,0,0,13049360593,9,0,0,13050870541,1,0,0,13051001581,1,0,0,13051047383,1,0,0,13051076291,1,0,0,13051100843,7,3941369,0,13146948313,2,0,0,13149396991,7,0,2,0,26,13152067543,1,0,0,13169602969,1,0,0]) (.leaf 17 [13275429583,6,0,1,11,13276574803,7,0,0,13281753853,9,0,1,10,13281991843,6,0,0,13282748263,5,0,0,13282761241,1,0,0,13283427967,5,144709,0,13286970271,3,0,0,13365422977,13,7943301,0,13366132603,7,18345603,0,13366673407,8,0,1,3,13372682569,2,0,0,13383244031,6,846205,0,13386321409,6,3,0,13387075609,19,0,1,50,13388931271,6,601673,1,0,13392138241,8,837,0])) (.node ⟨13708976591,3,[],0⟩ (.leaf 17 [13425082679,4,391755,0,13433780611,1,0,0,13433944529,3,0,0,13469010097,10,0,0,13469018287,11,0,0,13470369803,18,3305047,2,44,63,13470440413,7,0,0,13470559883,7,205563,1,4,13472077949,10,0,1,30,13472078741,8,0,0,13510899841,7,0,0,13643963563,11,59347,0,13645749763,5,226903,0,13656545969,4,0,0,13675026577,6,0,1,3,13693033541,10,29137,0,13699671991,5,0,0]) (.leaf 17 [13713216571,2,0,0,13713224689,2,24697,0,13713708031,7,0,1,10,13713909631,5,0,1,8,13713953761,4,278389,0,13714145581,2,0,0,13714735207,8,534089,1,19,13715635711,21,0,2,0,72,13715872207,9,24809,0,13716383413,8,0,0,13716396367,9,1165146235611,0,13746496891,1,0,0,13748419567,2,0,0,13783364759,3,0,0,13783597883,8,80353,1,4,13784156591,9,418023,0,13804617999,2,0,0]))) (.node ⟨14121157249,9,[8,35],95437⟩ (.node ⟨13943171329,8,[27],338209829719⟩ (.leaf 18 [13805955073,11,3586933,0,13805963263,8,0,1,27,13807621609,16,588247,2,16,59,13821676801,11,206401,3,3,11,35,13822725247,9,0,1,3,13823337859,19,7762556166353,1,35,13827537847,1,0,0,13828181767,5,0,0,13829123131,12,402643,2,3,24,13835926591,10,25173,0,13839570937,5,0,0,13839579001,11,0,0,13844846809,8,94705,0,13849591681,6,0,0,13922355673,3,0,0,13937483449,8,7,0,13938480611,2,0,0,13942392643,6,0,1,10]) (.leaf 17 [13943965129,4,0,0,13948552063,8,0,0,13956919807,18,95487,0,13958533459,9,0,1,11,13958536981,10,63217,0,13963395233,7,0,0,13986356107,7,0,0,14007947831,1,0,0,14070267377,1,0,0,14092630147,5,0,0,14093358847,8,0,1,18,14094940171,3,0,0,14115939961,3,0,0,14116077617,2,0,0,14116113103,3,0,0,14116437731,3,0,0,14117064631,13,0,0])) (.node ⟨14226259783,3,[],0⟩ (.leaf 17 [14121327397,6,0,1,3,14131157723,2,25713,0,14134701043,7,0,0,14136686737,7,0,0,14136688897,8,0,0,14137277821,7,0,2,3,24,14138428543,5,0,0,14141642471,9,0,1,7,14142313727,6,0,1,23,14142567137,4,0,0,14200688051,1,0,0,14201987047,3,0,0,14202437369,16,0,1,63,14202437503,11,0,1,10,14203084171,1,0,0,14225785277,1,0,0,14225858497,3,0,0]) (.leaf 17 [14227576319,1,0,0,14227901503,8,0,0,14230388701,4,217,0,14230701829,5,0,0,14231080849,2,0,0,14231612791,1,0,0,14247933991,8,208963,0,14247947513,4,0,0,14250490151,1,0,0,14252457691,7,0,0,14253031601,7,387,0,14255343853,12,0,1,10,14256094729,8,0,0,14276701951,7,0,0,14277441427,6,5500273,0,14277459827,6,0,2,7,15,14285799293,4,0,0])))) (.node ⟨15197551379,1,[],0⟩ (.node ⟨14658567809,8,[],0⟩ (.node ⟨14451586537,1,[3],0⟩ (.leaf 18 [14318192173,7,3288797,0,14346948437,1,0,0,14348672621,2,0,0,14355786817,14,389,1,18,14355795967,7,7,1,0,14357124127,5,30679,1,18,14362699557,7,6834347878247,0,14364708409,4,0,0,14371517737,16,365502179033,0,14371518103,13,0,0,14375256817,8,0,1,19,14387838181,13,76925,1,3,14388900133,1,0,0,14389116881,9,58217,0,14389567279,5,0,1,11,14390543801,4,5,0,14390638111,8,3,1,3,14419679273,1,0,0]) (.leaf 17 [14473437137,1,0,0,14564179561,10,0,0,14565517501,1,0,1,0,14572342709,6,0,0,14578250611,10,0,1,3,14578856321,5,0,0,14579639497,1,0,0,14580441121,9,0,1,19,14582021763,5,0,0,14587237201,7,0,2,11,26,14587747529,1,0,0,14605636501,2,0,1,3,14608909561,3,0,1,0,14609652391,5,93943,2,0,10,14648888173,1,0,0,14656990081,9,720095,1,3,14658320641,6,0,1,16])) (.node ⟨14820093563,1,[],0⟩ (.leaf 17 [14692867201,8,0,0,14694350863,17,30927,1,43,14694439741,12,3240679,0,14695043071,10,23,1,35,14696288897,3,0,0,14696808439,1,517493,0,14696822527,10,0,1,2,14704200703,5,0,0,14704749457,3,0,0,14710151809,3,3,0,14715709837,1,0,1,2,14723116489,7,79435,0,14724808201,9,30681,2,19,35,14732965447,9,0,1,16,14732995027,5,194935,0,14816475091,5,0,1,3,14818679191,1,0,0]) (.leaf 17 [14822379867,2,195,1,2,14824204607,8,914777,0,14825474479,6,28323715,0,14831750849,3,0,0,14842395487,8,0,0,14936223697,2,0,1,2,15078359459,6,0,0,15080158897,2,0,0,15127859371,1,0,1,2,15142508419,7,94149,0,15143607379,6,0,0,15151559221,5,0,1,3,15155224933,3,0,0,15164884891,3,123851,0,15172880323,5,0,0,15174723937,7,0,1,3,15197081749,1,0,0]))) (.node ⟨15787632001,5,[],0⟩ (.node ⟨15626298313,4,[],0⟩ (.leaf 18 [15201468313,1,0,0,15202411489,7,0,0,15203024017,6,0,1,19,15203193983,9,59607,1,15,15203212309,2,0,0,15203294839,11,0,1,43,15203798713,4,3,0,15203826161,4,0,0,15205687293,3,0,2,7,9,15227342341,2,637127,0,15227410717,1,0,0,15227414491,6,0,0,15230993971,5,0,0,15269642041,1,0,0,15269705431,6,0,0,15275648257,1,0,0,15293107171,2,31359,0,15596079587,1,0,0]) (.leaf 17 [15642433663,8,47101,0,15642713953,10,0,0,15644395159,2,0,0,15645009481,11,0,1,27,15645189841,4,0,0,15645189943,5,0,0,15747366769,7,0,2,19,27,15747654529,12,0,1,43,15749098147,5,0,1,18,15749244031,14,4029841,1,35,15763911349,7,0,0,15764402779,8,3,3,11,19,27,15765365137,6,0,1,19,15765598489,7,613,1,19,15766538467,5,0,0,15766723591,11,0,0,15782588233,2,5,0])) (.node ⟨15984239521,1,[],0⟩ (.leaf 17 [15898654013,2,0,0,15903019253,5,0,0,15903151543,1,0,0,15906969697,1,0,1,3,15907000687,9,1352234117,0,15911888329,1,0,0,15911911423,7,0,0,15917214697,2,0,0,15918966163,4,3,1,10,15919019107,4,0,0,15919049473,10,0,0,15919752589,3,0,0,15921023329,9,489711,0,15921547603,9,0,0,15962154211,3,0,0,15982391167,8,0,0,15982541209,6,418385,0]) (.leaf 17 [15984366781,5,3256533,0,16009061359,4,0,0,16011638791,7,0,1,19,16061405263,2,0,0,16066215973,10,0,1,10,16075303063,1,0,0,16096615501,1,0,0,16106039701,1,0,0,16107227389,7,0,1,3,16116443783,2,0,1,4,16118237617,7,0,1,19,16118366939,2,0,0,16119810211,6,0,0,16119841783,5,0,0,16123554761,6,0,1,7,16123615777,2,0,1,2,16131455539,7,124405,1,18]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab78 : GoodF := GoodF.join ⟨12998045829,5,[9],41715⟩ tab79 tab80 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab74 : GoodF := GoodF.join ⟨10284862463,3,[],0⟩ tab75 tab78 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab66 : GoodF := GoodF.join ⟨7127498741,6,[],0⟩ tab67 tab74 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab84 : GoodF := ⟨(.node ⟨18296619007,6,[3],7⟩ (.node ⟨17151508561,7,[],0⟩ (.node ⟨16532902727,4,[15],0⟩ (.node ⟨16366174207,11,[3],0⟩ (.leaf 18 [16136833303,4,0,0,16139554327,3,0,0,16232089079,12,4125527,0,16243596673,4,0,0,16244630071,3,0,0,16245541489,4,0,0,16246603651,6,0,0,16251626533,1,0,0,16251810041,5,0,0,16337949601,5,0,0,16337956993,7,0,0,16338015769,6,0,0,16339913059,10,3,0,16340879329,1,0,0,16340961631,8,0,0,16363112329,5,0,1,18,16365078811,9,0,1,35,16366108543,7,0,0]) (.leaf 17 [16371946051,13,0,2,3,51,16372540543,6,0,0,16374007297,1,0,0,16374529663,18,789114321497,0,16374560767,13,5628155,1,35,16374607201,1,23,0,16386838123,6,0,0,16388061479,5,0,0,16418513537,3,0,0,16421568409,4,0,1,3,16421568511,6,3,0,16425330163,3,0,0,16477580603,4,227183,1,7,16481562529,1,0,0,16481569849,1,0,0,16496202847,1,0,0,16517955571,8,373835,1,0])) (.node ⟨16759905817,4,[],0⟩ (.leaf 18 [16534085443,5,7,0,16624183297,7,63985,0,16627409341,1,0,0,16633644163,11,0,0,16634350393,8,0,0,16634652169,7,0,0,16636749061,17,0,2,35,58,16636764673,10,5,0,16636772863,7,0,0,16638545953,11,643,1,27,16638673057,8,43487,0,16640641057,5,0,0,16640704543,11,0,0,16642867327,8,0,0,16642871017,8,718921,0,16642930621,15,26463,0,16756271963,3,0,0,16758307703,5,0,0]) (.leaf 17 [16762524019,1,0,0,16770312121,2,0,0,16776834577,7,310135,0,16782915413,6,207,2,15,23,16783177037,2,0,0,16784910199,6,0,1,0,16785034159,5,26603,0,16800528767,10,485341,1,39,16804784117,5,0,1,12,16996024351,14,0,1,35,17012492899,1,0,0,17014970951,4,0,0,17017560961,1,0,0,17042530303,10,0,0,17043546271,12,28275,0,17148602629,4,0,0,17149447579,1,0,0]))) (.node ⟨17632819333,2,[],0⟩ (.node ⟨17345523701,4,[],0⟩ (.leaf 18 [17152663711,7,0,1,3,17152843103,6,0,1,23,17154895841,8,0,0,17156727041,19,632801,0,17176674313,16,0,1,43,17195335561,4,0,2,3,10,17203386091,6,94935,1,19,17205436147,5,160753,0,17211850507,5,0,1,18,17322441323,6,254797,0,17324572661,9,243427,0,17325577603,5,45183,0,17326626859,6,98207820253,1,19,17328717397,8,0,0,17330731903,7,0,1,26,17330830039,11,175993,2,11,19,17342130909,1,178507,0,17344464379,11,61921,1,18]) (.leaf 17 [17347504339,10,4265687169936259,0,17347508981,5,0,0,17409674731,1,13,0,17411733259,9,0,0,17445109001,6,0,0,17481519877,2,0,0,17546496673,5,0,0,17546758783,11,10267013,1,43,17548829341,3,0,0,17561676011,2,0,1,7,17566743469,3,0,1,11,17566760221,9,25327,0,17574750601,5,0,1,3,17580367873,11,0,0,17620132471,1,0,0,17622288581,2,0,0,17624414411,4,0,0])) (.node ⟨17712455171,9,[],160455⟩ (.leaf 17 [17645564057,2,0,0,17648195741,3,0,1,7,17648841221,1,0,0,17648975861,3,0,0,17649631231,7,0,1,27,17650395127,6,5,0,17651143243,4,25327,0,17656544173,2,0,0,17659017893,1,0,0,17667186977,4,0,0,17667820363,1,0,0,17668428461,1,0,0,17670044761,7,0,0,17670551813,1,0,0,17704067599,8,0,1,18,17709867673,6,0,0,17709875863,6,0,0]) (.leaf 17 [17713113077,16,0,1,39,17716182017,8,0,0,17716604631,5,0,1,5,17980262801,8,0,1,7,17989051189,3,0,0,18057322019,3,0,0,18080135473,7,7,1,27,18081616999,4,0,1,11,18108188941,8,0,1,3,18155995311,6,0,1,3,18216885409,4,0,0,18216891859,11,996419,0,18222884863,15,46037,0,18251682247,7,0,0,18261440497,1,0,1,2,18292839937,1,46937,0,18292920577,4,0,0])))) (.node ⟨19006998923,5,[],0⟩ (.node ⟨18873040397,7,[],24683⟩ (.node ⟨18800955311,5,[],916581⟩ (.leaf 18 [18298821043,1,0,0,18298955901,5,7,0,18408385259,4,0,0,18409780499,2,0,0,18636580771,1,0,0,18638927137,3,0,0,18638962201,7,507095,1,11,18667667383,7,158325,0,18674357833,5,0,0,18678982097,2,2179,0,18736145513,7,0,1,15,18736403857,4,0,0,18738149341,5,0,0,18739576081,5,0,0,18743472331,5,0,1,3,18745702501,5,0,0,18745708381,5,0,0,18748760061,6,12643968467,1,23]) (.leaf 17 [18801095123,5,0,0,18823727621,8,0,0,18826957843,7,0,0,18826968451,9,0,1,16,18827973193,2,0,0,18830355913,2,0,0,18834870409,1,0,0,18852315007,11,0,1,18,18855880843,4,0,0,18855890623,3,0,1,8,18856738639,4,0,0,18858644981,5,0,0,18858649171,7,7485273,0,18860016001,5,0,0,18860080009,7,0,0,18860081141,7,0,0,18860721227,3,0,0])) (.node ⟨18921006757,2,[],0⟩ (.leaf 17 [18875224063,8,519807,1,11,18875362573,2,0,0,18885675811,4,0,0,18886715251,2,0,0,18887685581,11,0,0,18887724313,3,0,0,18887945449,6,0,0,18890290723,3,0,0,18890996021,9,0,1,23,18891126103,3,3,0,18891352177,3,0,0,18891876361,4,0,0,18893730619,5,46191,0,18894236887,3,0,0,18896112857,5,3,0,18896334033,8,0,1,31,18896456977,7,0,1,3]) (.leaf 17 [18962244481,9,25719,2,11,27,18972752677,2,7,0,18973913887,19,0,1,3,18976224991,14,24651981,0,18976237303,8,0,0,18976595329,18,0,1,43,18978359329,11,11,1,35,18978486199,11,29545,1,43,18983090029,8,0,0,18983172329,5,106731,0,18983342743,5,0,0,18983419831,6,0,1,16,18985241137,8,0,0,18985372207,8,0,0,19005198769,10,0,0,19006175243,7,0,2,4,15,19006237843,8,29143,1,27]))) (.node ⟨19560130537,9,[2],3319655⟩ (.node ⟨19190769653,6,[],669519⟩ (.leaf 18 [19007482771,6,310363,0,19007575903,5,0,0,19008548339,13,0,0,19036340213,4,815711,0,19135304507,1,0,0,19149765763,2,0,0,19150266073,5,0,0,19150266337,1,0,0,19150923769,1,0,0,19153026943,11,0,0,19156071877,10,0,1,35,19159429357,9,424055,0,19181454413,1,0,0,19188667843,11,0,1,11,19189711897,7,458613,0,19189934473,8,0,0,19190158147,5,0,1,19,19190764723,5,0,0]) (.leaf 17 [19192574209,9,0,0,19192987253,1,0,0,19193097341,1,0,0,19193135077,7,7,0,19382445643,4,0,0,19383931741,1,0,1,3,19386090313,4,0,0,19409676413,2,0,0,19413033349,2,0,0,19437055741,4,0,1,3,19439136001,7,0,0,19439255827,7,0,0,19439266177,8,5,1,3,19439986537,7,0,1,3,19441591993,10,0,0,19474738993,4,0,1,11,19537632481,8,0,1,27])) (.node ⟨19705991611,2,[],0⟩ (.leaf 17 [19566934819,1,178295,0,19591271299,10,7033283739211,1,27,19592200063,16,0,1,27,19595507713,13,0,0,19603194941,5,0,0,19613448073,4,0,0,19613579191,1,0,0,19631130101,4,0,0,19631135617,4,0,0,19633230973,5,0,0,19642863607,7,5,0,19646118581,5,0,1,7,19666281373,3,958789,0,19703464471,2,0,0,19704503521,1,0,0,19705425367,11,3600577,1,34,19705832389,5,0,1,19]) (.leaf 17 [19706029201,15,230240053445,2,42,51,19708239871,7,26313,1,19,19708359841,11,0,2,3,35,19708472617,6,0,0,19758725887,6,0,0,19767884671,8,0,0,19798684573,2,0,0,19860113569,10,0,0,19860277399,2,0,0,19861779967,7,144979,1,3,19861798783,16,5,0,19864071859,6,29647,0,19864184671,7,899,0,19891054903,5,0,0,19917518897,8,226929,0,19971637201,5,135742421601,0,20013077323,9,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab85 : GoodF := ⟨(.node ⟨23384817053,4,[7],0⟩ (.node ⟨20905319807,6,[],32335⟩ (.node ⟨20501725183,10,[10,26],0⟩ (.node ⟨20205386689,1,[],0⟩ (.leaf 18 [20016791029,7,0,0,20028202601,8,0,0,20034970369,8,0,1,3,20037324421,1,0,0,20046817409,1,0,0,20066846207,9,135651445800643,0,20086370273,2,0,1,7,20114325367,8,0,0,20115840769,9,2195,0,20117673847,9,0,1,3,20118051601,5,0,0,20119110511,3,0,0,20142272117,1,0,0,20153374207,5,0,1,2,20155530881,6,0,0,20196196351,8,0,0,20202266127,9,0,1,7,20204866781,6,225139,0]) (.leaf 17 [20208021317,2,0,1,4,20213729047,5,0,0,20271750271,4,97129,0,20276086783,12,63797558393,0,20276123323,9,0,0,20276139703,7,0,0,20277392501,7,0,0,20277621433,8,29173,0,20279698333,8,0,2,11,27,20279945447,7,0,0,20329631537,3,437239,0,20404875251,15,20815733110857,0,20406419561,3,0,1,7,20431023451,5,47183,0,20458778761,1,0,0,20501194561,2,0,0,20501596037,2,0,0])) (.node ⟨20733173171,4,[],30443⟩ (.leaf 18 [20532420449,2,0,0,20532703561,6,0,0,20536179913,2,0,0,20569635631,4,0,0,20569718783,11,0,0,20571285247,6,19,0,20624553023,6,0,0,20624858431,4,0,0,20628216121,7,702299,0,20628576629,5,0,0,20657015161,7,0,1,27,20658755393,9,0,0,20658985183,7,0,0,20699146267,1,0,0,20702921039,5,0,0,20702926591,5,0,1,19,20704265489,4,0,0,20731678081,11,0,1,27]) (.leaf 17 [20734458079,1,0,0,20735026563,5,0,1,7,20735275903,2,0,0,20740548589,8,74745,1,27,20813830651,4,0,1,11,20816371711,5,0,0,20816396023,6,681961,0,20851724161,1,0,0,20869647373,2,0,0,20870876167,9,30835,0,20870889089,4,237,0,20879402791,1,0,1,3,20883275309,2,0,0,20900433653,5,0,2,4,15,20901919421,5,0,0,20905235339,4,0,1,14,20905260989,4,5,0]))) (.node ⟨21947624171,9,[],3⟩ (.node ⟨21551355949,5,[],113861⟩ (.leaf 18 [20996787043,4,0,0,21000909737,1,0,0,21004025603,1,0,0,21004028083,3,0,0,21085071881,2,92763,0,21087374477,2,17,0,21117150349,1,0,0,21373523293,1,0,0,21383015781,5,0,0,21508791247,6,0,0,21509964727,7,5,1,2,21510641933,3,0,0,21511045853,5,93771,0,21511988597,5,24931,0,21512136173,5,0,0,21527467903,5,0,0,21543974839,1,0,0,21551227153,7,0,0]) (.leaf 17 [21551379977,8,0,0,21551385983,6,0,0,21565350263,1,0,0,21655061041,8,0,0,21655210543,13,44993,0,21677690161,1,0,0,21677694001,3,0,1,0,21679347701,3,0,0,21681565301,5,3,0,21681666709,3,0,0,21853819543,12,180431,0,21853855021,2,0,0,21853896133,7,0,1,24,21888285721,5,48879,0,21889826803,4,0,0,21891571711,5,3274993,0,21929100829,9,274905,0])) (.node ⟨22875405823,13,[],5⟩ (.leaf 17 [21951643471,6,0,0,21977004533,3,0,0,22338121037,5,0,1,12,22386250987,4,26327,0,22467433381,7,0,0,22500652427,1,0,0,22502002687,7,0,0,22503399413,2,0,0,22511622403,5,0,0,22514456641,1,0,0,22514978453,7,191103,0,22515023861,3,0,0,22696732091,6,0,0,22696734769,5,0,1,11,22699438091,2,273091,0,22699439107,4,0,0,22872592193,1,0,0]) (.leaf 17 [22875448831,28,0,2,35,83,22878173813,7,0,1,23,22878175231,5,59511,0,22881239051,1,0,0,22881263623,10,0,0,22884077581,1,0,1,3,22884122593,5,0,0,22943772469,9,41169,0,22944630949,1,0,0,23122813183,8,0,0,23127410737,4,0,0,23129055427,2,0,0,23131552669,11,6337495,1,16,23131664383,10,0,0,23131856849,5,0,0,23368179049,1,0,0,23384017249,1,0,1,3])))) (.node ⟨24939010241,4,[6],0⟩ (.node ⟨24013758961,8,[],107087⟩ (.node ⟨23622320117,19,[44],290919⟩ (.leaf 18 [23419921027,6,26443,1,19,23428694383,12,0,0,23434775573,3,0,0,23434875787,8,0,0,23434875913,6,0,0,23437724651,7,0,0,23439019657,8,5,1,18,23442830737,1,0,0,23448707537,1,0,0,23452386107,4,111085,0,23452431797,5,0,0,23484774001,1,0,0,23485727857,2,0,0,23614453399,3,0,0,23617814561,4,93905795,0,23619256331,11,0,0,23619436543,11,39433723,1,27,23622252533,16,324929,1,31]) (.leaf 17 [23645385859,1,0,0,23648403641,6,0,0,23803841023,8,0,0,23804464141,5,0,0,23804503411,5,0,1,19,23848724321,9,0,0,23850044513,6,0,0,23877089083,1,0,0,23878478923,2,0,0,23879966573,4,0,0,23880315127,3,0,0,23886951619,6,436595,1,3,23891392193,2,0,0,23968935649,6,0,0,23997788891,1,0,0,24000787397,2,130527,0,24001851529,8,0,1,19])) (.node ⟨24441034799,2,[],0⟩ (.leaf 17 [24014963551,7,4074371,1,27,24018156817,8,224335,0,24037818227,5,684381,0,24045072031,5,0,1,19,24049337857,4,0,0,24214758079,4,0,0,24215073523,4,0,0,24389042281,3,30835,0,24405741697,8,860617,0,24411800977,5,0,0,24411850543,3,26049,0,24411851293,7,5,0,24416176801,4,0,0,24416180143,19,4121041,2,10,59,24417509401,5,0,1,11,24421302593,4,0,0,24433868483,2,0,0]) (.leaf 17 [24480847163,2,0,0,24481841311,8,0,1,19,24483746569,5,648031,0,24507507487,8,0,0,24622999357,5,0,1,2,24720179737,2,0,0,24742587073,1,0,0,24744480483,4,0,0,24748629313,5,3,0,24748999927,8,0,0,24753015923,4,0,0,24753107303,7,0,1,15,24753162131,6,0,0,24756060919,1,418391,0,24758177911,1,17,0,24758181751,3,0,0,24760098689,5,0,0]))) (.node ⟨25632420031,8,[],306265⟩ (.node ⟨25229852407,8,[],0⟩ (.leaf 18 [24939298303,6,0,0,24939319291,9,0,1,27,24939331583,8,0,3,15,23,31,24947671121,8,0,0,24947720191,8,27721,0,24949958533,1,0,0,24950015767,1,0,0,24950034209,11,0,0,24954988827,7,35678789,0,24987162243,4,28501,0,25002186463,5,0,0,25002316783,5,0,0,25002504097,10,0,0,25160703227,1,0,0,25194763537,13,24943,0,25194985897,18,0,1,34,25199179417,14,0,1,2,25228312567,5,237637,0]) (.leaf 17 [25229852671,7,0,1,3,25232739929,8,0,1,31,25232740327,12,0,0,25432178879,8,0,0,25435235261,5,0,0,25469640577,5,28903,1,18,25470664831,6,0,0,25547179681,9,61197315783,1,3,25547304661,3,0,0,25551649709,17,0,0,25551699967,22,212703,0,25561186813,3,0,0,25561195003,7,0,0,25565355007,8,0,1,18,25565356031,5,0,0,25568151041,6,0,1,23,25568420161,4,0,0])) (.node ⟨25740766621,6,[],0⟩ (.leaf 17 [25663635769,1,339939,0,25666520707,7,0,1,3,25667031007,8,0,0,25668067213,2,0,0,25670115613,10,0,0,25673132791,4,0,1,11,25682111011,3,0,0,25682774017,8,199,0,25685344417,8,3866463,0,25685590657,2,0,1,3,25685867173,8,0,0,25685917687,7,0,0,25697972227,5,0,0,25699197217,13,16310757,1,3,25702498433,14,26167275059777,2,7,14,25736486389,1,600785,0,25737628621,1,0,0]) (.leaf 17 [25760875267,2,0,0,25761391237,15,7,0,25764487183,15,0,0,25765406753,13,670549,0,25766600711,6,0,0,25769730043,8,0,0,25769730047,10,0,1,4,25769752831,8,3,1,16,25771900241,1,0,0,25771911031,4,0,0,25789984541,13,26443,0,25790050511,6,0,0,25805944831,5,0,0,25847201929,6,0,0,25888065517,3,0,0,25888080739,1,77149,0,25889543677,1,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab83 : GoodF := GoodF.join ⟨20015567137,6,[],0⟩ tab84 tab85 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab87 : GoodF := ⟨(.node ⟨28455993343,5,[],0⟩ (.node ⟨27386615461,4,[3],0⟩ (.node ⟨26733707191,1,[],0⟩ (.node ⟨26095609727,7,[22],0⟩ (.leaf 18 [25894578677,5,0,1,15,25936755283,13,0,1,11,25952894041,1,0,0,25953662939,5,0,0,25953696241,7,0,1,16,25953697409,1,0,0,25967820817,8,0,0,25975120303,2,0,0,25975324397,9,0,2,7,31,25976175637,1,0,0,25977740043,6,27749,0,25986809431,3,0,0,25986858997,3,0,0,25993122431,5,0,1,7,25993125887,6,3301707,0,26005867087,2,0,0,26017000687,1,0,0,26089524001,8,242941,1,11]) (.leaf 17 [26099306123,1,0,0,26293978531,4,0,0,26297109529,6,309601,1,11,26298793981,8,63327,1,3,26339311513,4,3,1,11,26536625179,11,25583,0,26550009523,6,5,0,26563499773,6,0,0,26563999543,9,0,0,26565103969,6,3372999,0,26566855807,1,0,0,26593329151,6,0,0,26732254207,8,0,1,2,26732265197,2,0,1,7,26732265461,7,0,1,7,26733346771,12,17030830908103,2,3,24,26733346813,12,0,2,11,43])) (.node ⟨26940911617,4,[],0⟩ (.leaf 18 [26752213321,5,910685,0,26755781761,6,0,0,26774670367,6,3302081,0,26776030849,17,4810149444657539,0,26777737249,5,229,0,26777864089,3,0,0,26784716473,10,5,0,26784719047,6,25327,0,26784825241,7,0,1,19,26810695777,6,204159873755,0,26815287283,7,0,0,26867889011,4,0,0,26936375827,8,0,0,26937933803,6,0,1,5,26939095073,9,0,1,15,26939237887,7,10857797,0,26939274461,4,48343,0,26940893527,14,0,0]) (.leaf 17 [26943996101,2,0,1,6,26944157503,9,0,0,27008937461,5,0,0,27013147117,2,0,1,3,27016296481,5,0,0,27018393859,3,0,0,27021593089,11,93283,1,24,27021807583,15,0,1,43,27028507843,2,5,0,27226641833,5,0,0,27236169979,4,0,0,27296476741,9,30055,0,27313253887,5,0,0,27313307611,6,0,0,27352937449,5,0,0,27375940897,1,0,0,27386067071,6,0,0]))) (.node ⟨27879692093,3,[],0⟩ (.node ⟨27645450493,8,[10],0⟩ (.leaf 18 [27395706523,1,0,0,27396103831,3,0,0,27399536767,6,0,1,19,27413430181,5,0,1,11,27425741821,8,435313,0,27426424951,6,0,0,27427407871,9,60993,0,27428421967,5,0,0,27429492511,11,275275,1,27,27431220127,9,0,0,27431268223,10,0,0,27431271421,17,41,0,27431272447,7,0,0,27431718253,15,27255,1,27,27610240201,1,0,0,27615079441,12,0,1,24,27643340419,10,0,0,27643353601,14,0,2,11,48]) (.leaf 17 [27648509953,12,0,0,27648641023,14,3321537,1,43,27659303573,4,0,1,4,27659923471,4,0,0,27661801541,2,0,0,27668498503,3,325599,0,27673823113,4,0,0,27682326271,1,0,0,27689667211,3,0,0,27694110727,7,274427,0,27707680393,3,0,0,27749992447,9,47101,0,27750183739,6,261963,0,27829223593,5,0,1,9,27829656097,1,0,0,27871327073,1,0,0,27878474927,10,0,0])) (.node ⟨28189110529,6,[3],0⟩ (.leaf 17 [27881601217,1,0,1,2,27881733223,4,0,0,27884941141,1,0,0,27884970769,5,0,0,27891727231,9,7,2,10,35,27897096193,4,0,0,27900455329,11,0,1,40,27917207539,5,0,0,27917234143,6,0,0,27917287411,8,0,0,27920689903,8,483932803,0,28097060113,5,0,0,28099781917,7,0,0,28103207917,3,0,0,28147816447,5,0,0,28181666677,1,0,0,28183303807,1,0,1,3]) (.leaf 17 [28213258763,4,0,0,28229050141,4,0,0,28232273617,9,0,0,28232875451,3,3,1,6,28238774923,1,0,0,28238965239,5,0,1,13,28269401089,8,0,0,28273377667,4,42611,0,28274555641,6,0,0,28274579897,17,0,0,28283258803,5,0,0,28283260393,8,5432147,1,11,28284902409,2,0,0,28364372297,6,0,0,28401380783,4,0,1,7,28405788917,5,60627,0,28452519493,6,0,1,11])))) (.node ⟨29449578811,3,[11],0⟩ (.node ⟨28743040273,9,[],0⟩ (.node ⟨28554919889,9,[],0⟩ (.leaf 18 [28458549907,5,0,0,28459284257,6,28919,1,15,28461279631,3,7,0,28463238539,3,0,0,28466517277,7,3,1,3,28466659187,7,0,0,28495998463,16,127559,0,28499933569,11,0,0,28499934709,7,201,1,19,28508236691,8,3,0,28508237813,9,813409,0,28509859009,1,0,0,28509994997,3,0,0,28512183451,3,0,0,28512201463,9,0,0,28516947967,10,0,0,28518101503,10,0,2,11,27,28518145759,4,0,0]) (.leaf 17 [28556074961,2,0,0,28579907393,5,7,0,28632940531,1,0,1,3,28635062081,1,0,0,28636362091,4,0,0,28693553281,4,0,1,3,28695351457,3,0,0,28697454731,5,0,0,28711299103,7,0,0,28711591933,7,645,1,11,28725399111,4,0,0,28733523703,12,341333,1,26,28734675103,9,0,1,27,28738064671,14,0,0,28738256311,7,386883,0,28739367883,8,5,1,27,28742986201,4,653183,0])) (.node ⟨29157706499,3,[],0⟩ (.leaf 17 [28772948023,7,0,0,28774720841,5,0,0,28775676361,10,0,2,27,35,28777800703,7,3,0,28781231657,4,0,0,28781276221,13,402529,1,51,28901256841,6,0,0,28903563529,2,0,0,28943070511,7,387137,0,29126581051,4,0,1,3,29130795091,6,3651397,1,3,29131034929,5,128501,1,19,29131914751,9,0,2,11,27,29139779233,7,0,0,29154990331,6,0,2,3,16,29156501221,8,0,0,29157706387,4,0,0]) (.leaf 17 [29159278867,7,0,0,29160482983,4,0,0,29160923133,8,0,3,7,13,23,29170940881,6,0,0,29174446579,8,0,1,27,29211243713,4,179815,0,29297654401,4,0,1,0,29313980161,9,45903,0,29317135207,11,1838970259,1,3,29360128639,1,0,0,29382321223,5,0,0,29386908037,5,0,0,29388898303,9,193501,0,29390452617,5,48646584300641,0,29390471303,7,0,1,7,29444217343,6,0,0,29446258363,7,0,0]))) (.node ⟨31283663893,5,[],0⟩ (.node ⟨30349447873,10,[],3158767⟩ (.leaf 18 [29449740823,8,0,1,10,29452767523,4,0,1,11,29600250367,1,0,0,29600268367,4,0,0,29619982771,11,47,1,19,29619991441,7,113133873012752609,0,29624806609,5,0,1,3,29678442109,1,0,1,3,29681156059,3,42477,0,29819669777,4,0,0,30157214653,3,32601,0,30160390681,1,0,1,2,30171497061,5,0,0,30173563351,4,0,0,30173761217,1,0,0,30252957377,3,29763,0,30329695063,6,0,0,30331457059,4,0,0]) (.leaf 17 [30371049337,3,0,1,3,30371078557,3,0,0,30397663129,6,0,1,16,30402936523,5,0,0,30405162811,10,0,0,30407438801,7,0,0,30411374489,2,0,0,30417868489,3,3,0,30450825787,4,0,0,30513990307,5,0,0,30514346281,2,0,0,30518327617,4,0,0,30523921339,4,0,0,30551295553,5,746971,0,30551296483,1,0,0,30551310463,20,5,1,10,30646549201,5,0,1,3])) (.node ⟨31575183103,4,[11],0⟩ (.leaf 17 [31284857983,6,0,0,31284975703,2,0,0,31286515201,1,0,0,31288206463,7,0,0,31288213399,13,0,2,3,48,31288213471,8,0,1,19,31290589081,3,0,0,31490292667,1,978303,0,31494471427,1,0,1,3,31494673459,1,0,0,31498697929,9,372079,0,31533592567,16,42607,0,31533596569,6,0,0,31533596671,6,96201,0,31536611329,13,60832348779,2,8,35,31536760831,10,8034547802499,0,31536970951,16,0,2,19,26]) (.leaf 17 [31575385033,1,0,0,31575394177,6,239455,1,19,31584572083,6,0,0,31802593591,3,0,0,31806038011,2,0,0,31806303013,3,0,1,11,31811738071,5,0,1,19,31811739031,4,0,0,31813938361,13,0,1,3,31813939291,10,208505,0,31824019327,15,0,2,3,51,31838190049,5,0,0,31838587681,1,0,0,31838830591,9,31607,1,27,31839747991,10,61515,0,31841522371,4,0,1,3,31842016291,22,913905,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab88 : GoodF := ⟨(.node ⟨35244576971,4,[],0⟩ (.node ⟨33285860863,11,[11],5⟩ (.node ⟨32743892101,8,[],0⟩ (.node ⟨32275632007,6,[3],28795⟩ (.leaf 18 [31929602587,5,0,1,3,31929663487,19,3,0,31964539291,4,63289980739,0,31964960569,3,91209,1,11,31966552063,7,0,0,32019236317,2,0,0,32150606053,2,0,0,32150610871,1,0,1,0,32154115747,4,0,0,32199705857,3,0,0,32214454777,7,0,0,32235801587,4,3667707,0,32239191601,1,359,0,32241476597,3,0,0,32247231451,11,0,0,32271368431,5,0,0,32273452081,3,338553,0,32275628023,8,0,0]) (.leaf 17 [32420750521,4,434941,0,32424591361,3,0,0,32426626663,7,424545,0,32485210243,5,0,0,32489260081,11,32623,0,32536438783,7,0,0,32673919363,5,0,0,32673935743,6,901,0,32675883619,8,0,0,32679903103,15,58552805,1,27,32681766937,7,0,0,32726209051,5,0,1,11,32726354431,6,0,1,3,32728344577,6,3,1,19,32731967617,5,0,0,32732284033,5,0,0,32732348413,11,0,0])) (.node ⟨33246337027,8,[],0⟩ (.leaf 17 [32744048257,4,7,0,32747983363,4,0,0,32748875227,5,10823927,1,19,32773671367,3,0,0,32773676057,1,0,0,32790578311,10,15560169,0,32844558527,2,0,1,7,32961247471,4,0,0,32992404703,8,79577,0,32999042911,5,0,0,33013432567,11,0,0,33017366401,2,0,0,33025815457,1,0,0,33025949569,8,0,0,33027716201,2,0,0,33068128321,3,0,0,33100775461,1,0,0]) (.leaf 17 [33246352417,4,30963,0,33250767001,11,0,0,33252179497,1,0,0,33252672379,6,0,0,33268637323,14,0,0,33271498243,9,0,0,33272825881,16,0,1,27,33273151843,5,0,0,33273156673,9,3,0,33273350167,8,0,0,33277345663,13,0,0,33279377503,7,0,1,26,33279899647,7,0,1,19,33281218627,7,0,0,33285408769,8,125037,0,33285611521,12,3829209,1,19,33285733633,5,0,0]))) (.node ⟨34643312099,3,[],0⟩ (.node ⟨34033303457,10,[],26721⟩ (.leaf 18 [33285865471,17,6754645403087,1,40,33513674947,1,0,0,33553573777,8,0,0,33553636861,7,0,1,18,33565512961,3,0,1,0,33566103461,5,0,0,33569820397,5,31225,0,33573385801,7,0,0,33573779803,2,0,0,33579423841,1,0,0,33598253009,3,0,0,33598316177,7,0,1,23,33598341379,7,418899,0,33661490113,7,0,0,33661519813,4,3,1,10,33683801729,4,0,0,33726485887,4,5,0,34029430391,5,0,1,7]) (.leaf 17 [34035661453,1,0,0,34301265353,2,0,0,34303115263,6,0,0,34308605503,8,0,0,34309789571,6,5,1,7,34355150881,11,0,0,34355273761,12,0,0,34372720777,6,0,0,34386727201,7,0,1,19,34390670089,4,0,0,34398185489,6,622195,0,34406762311,6,42459,1,11,34417922011,2,0,0,34419630187,3,0,0,34638951017,2,0,1,4,34639143241,4,0,1,0,34639149247,7,0,0])) (.node ⟨34886008841,5,[],0⟩ (.leaf 17 [34644881917,3,0,1,2,34649045461,6,0,1,3,34652580763,3,485,0,34656943561,3,0,1,3,34657261273,6,0,1,11,34657501183,10,0,0,34661454511,8,0,1,27,34675717799,2,0,0,34688929781,4,0,0,34690915061,4,0,0,34691039233,6,4057703,0,34695017467,6,0,0,34695017951,6,0,1,22,34695214397,14,0,1,7,34695214433,4,3335491,0,34695282641,15,27589,0,34885858981,6,3454677,0]) (.leaf 17 [34962864331,6,6430819,0,35092926403,6,0,0,35093601247,14,25170578269277,0,35097344641,14,3,2,3,26,35097667573,3,0,0,35123331221,3,0,0,35127137923,11,0,0,35127753287,3,0,1,7,35127820277,6,0,0,35129096129,1,0,0,35129164663,11,3504253,0,35139741887,4,3,1,4,35150927873,2,0,0,35150932619,5,0,0,35152313871,1,0,0,35158589443,3,0,1,11,35160550783,8,0,0])))) (.node ⟨37720162303,7,[],272223⟩ (.node ⟨36561780889,6,[],0⟩ (.node ⟨35423185633,7,[],5665871⟩ (.leaf 18 [35244619777,6,293085,0,35248530817,5,0,1,3,35248829957,4,0,1,12,35248861483,5,24655,0,35259249637,4,62171,0,35265429517,4,603509,0,35296240661,3,80965,0,35296324151,2,0,0,35297590591,6,405727,0,35297951743,5,0,1,11,35300767997,2,0,1,7,35300835317,3,0,1,7,35318125567,9,0,0,35318136821,4,0,0,35336840453,3,0,0,35341103243,2,0,0,35341182271,6,61893,0,35416633313,13,108629,0]) (.leaf 17 [35423382209,7,0,0,35426000951,3,0,0,35427442721,2,161397,0,35427645451,7,0,1,3,35429007137,11,135822707073507,1,23,35429184523,18,5,0,35429285887,19,0,0,35433412597,3,0,0,35821221823,8,0,1,11,35973733451,3,0,0,36163233871,5,0,0,36309596671,7,227961,0,36311990621,4,0,0,36433303327,5,161631,0,36503595523,3,0,0,36522876997,5,0,0,36524923853,4,0,0])) (.node ⟨37497520001,3,[],0⟩ (.leaf 17 [36593232007,6,13,1,18,36595100953,7,0,0,36597911807,8,0,1,15,36598046669,6,0,0,36789961009,6,0,0,36814442059,2,0,0,36814632437,5,0,0,36816770507,6,631011,0,37273161469,3,0,1,3,37334935681,3,0,0,37335334693,2,0,0,37347631543,17,0,1,43,37353025543,10,0,0,37472809183,8,0,0,37480613761,6,6438633,0,37489885231,6,3287117,0,37497255841,3,31075,0]) (.leaf 17 [37522612667,8,0,2,7,15,37522704881,5,0,0,37522898431,12,155761,0,37600977313,3,0,0,37602191201,5,0,0,37653928969,2,0,0,37654105873,5,0,1,11,37657561111,4,0,0,37669493467,14,0,0,37700630323,1,0,0,37715557781,3,0,0,37715960629,3,0,1,8,37717998197,8,51800799328097,0,37718273009,4,0,0,37718432741,3,0,0,37720159891,3,0,0,37720162201,3,0,0]))) (.node ⟨37966436353,6,[],0⟩ (.node ⟨37788302063,5,[],387053⟩ (.leaf 18 [37721370497,3,0,0,37725372577,3,0,0,37725420017,2,0,0,37745839919,1,0,0,37746080887,7,0,0,37746170893,2,0,0,37750833151,11,750447,1,3,37770981433,7,0,1,10,37771333609,5,0,1,8,37777798897,1,0,0,37782001613,5,0,1,4,37782290047,9,75755,0,37782884539,10,0,1,27,37785577651,8,0,0,37786936951,4,0,1,0,37787425201,1,28903,0,37787756537,5,73855,0,37788120767,7,304585,1,6]) (.leaf 17 [37792662059,7,0,0,37792909313,10,3,1,4,37792913953,12,258559,0,37799067623,8,7,0,37841941327,1,0,0,37842011563,7,0,0,37842013477,2,0,0,37846705669,1,0,1,0,37928565793,2,0,0,37947827773,16,0,0,37948425727,15,0,2,35,51,37956981961,7,3747781,0,37957271479,15,0,0,37959887593,1,0,0,37961607241,8,93271,0,37965992017,8,7,0,37966361941,4,0,0])) (.node ⟨38319030271,13,[11,19],7⟩ (.leaf 17 [37970735363,2,0,0,37970924653,3,0,1,11,38009502443,3,421243,0,38010030113,4,0,0,38010157567,7,0,0,38010379411,5,0,0,38015074303,12,0,0,38016750337,5,0,0,38016871211,1,0,0,38019720379,9,112097,1,34,38300532643,2,0,0,38305981081,2,0,0,38306277043,2,0,0,38310771703,12,3,0,38318737921,4,0,0,38318868421,6,0,0,38319026047,11,0,1,2]) (.leaf 17 [38374885177,8,845133,1,0,38375238793,3,0,0,38380499329,2,0,0,38381773921,13,43901147,1,19,38385111811,2,0,0,38627987521,4,0,0,38772180553,5,0,0,38825994511,1,0,0,38826066661,2,0,0,38878493113,6,13,0,38878524163,4,0,1,10,38878532353,8,0,0,38879898907,15,0,1,35,38879973073,7,0,0,38880645631,10,35615299,0,38881230721,15,0,1,16,38883294847,9,0,1,19]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab86 : GoodF := GoodF.join ⟨31842904483,1,[],0⟩ tab87 tab88 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab82 : GoodF := GoodF.join ⟨25890151793,1,[],0⟩ tab83 tab86 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab91 : GoodF := ⟨(.node ⟨44937643027,3,[],0⟩ (.node ⟨40559852213,3,[],0⟩ (.node ⟨39723559933,9,[],473419⟩ (.node ⟨39409262371,3,[8],0⟩ (.leaf 18 [38885086441,5,49493,0,38971137577,6,0,0,38975665889,4,0,0,39054572341,5,0,0,39058855889,14,0,0,39120261073,10,864733,0,39133861337,3,0,0,39182374423,14,0,0,39186380833,12,0,1,27,39186755071,13,6978403,0,39187073953,11,0,2,11,27,39191276911,9,1099,0,39205862861,4,0,0,39265890823,7,0,0,39287711863,13,0,0,39292060573,7,0,0,39332563339,3,0,0,39409055233,5,0,0]) (.leaf 17 [39411459001,4,0,1,0,39412171177,9,48595,0,39412200577,6,5,0,39412208767,9,0,0,39416420947,3,0,0,39416496127,8,41921,0,39416719681,10,112509,1,32,39416907643,13,0,1,42,39417020287,19,0,1,3,39521674181,6,0,1,6,39521680657,7,0,0,39535958383,5,0,0,39536032759,10,0,3,11,19,35,39570062209,6,61663,0,39574255061,8,0,1,23,39635502967,5,26201,0,39723294757,4,77805,0])) (.node ⟨40243069501,4,[],0⟩ (.leaf 18 [39728133691,7,0,0,39820147817,3,0,0,39829978751,7,0,1,6,39834277937,2,0,0,39845261559,4,226527,0,40028098249,7,0,0,40033468567,3,65533,0,40067252509,2,0,0,40069959413,4,0,0,40077284209,5,0,0,40092168251,3,3,0,40092237697,7,0,1,19,40093626371,2,0,1,7,40114672763,2,0,0,40154880527,12,78823,0,40161417113,1,0,0,40229401609,4,0,0,40238010079,11,734959,0]) (.leaf 17 [40243069627,5,13,0,40306748033,3,0,0,40387453801,3,0,1,8,40403766127,6,0,0,40404485539,2,0,1,0,40408039159,4,64449,0,40408090613,4,631037,0,40411963231,8,20821222664323,0,40490932441,2,0,0,40506024721,13,0,1,48,40541025661,1,0,1,3,40543543681,13,308941971825,1,19,40548466687,7,577,0,40548498631,10,932205,1,16,40554600253,7,0,0,40555172311,10,0,0,40555248913,4,0,0]))) (.node ⟨41829513987,5,[],41323⟩ (.node ⟨41408530931,7,[],0⟩ (.leaf 18 [40559944063,16,0,1,59,40608810433,1,0,0,40659564031,6,0,2,3,11,40731230747,1,0,0,40793989513,2,0,0,40814451101,1,0,0,40924380433,7,0,0,41002350019,3,0,0,41085026923,1,0,0,41115111073,4,0,0,41140408321,4,0,1,3,41140944769,8,0,1,27,41141124093,4,0,1,9,41249192671,6,0,0,41288105983,10,0,0,41315046889,4,0,0,41389310461,5,0,1,3,41401649041,12,3,1,35]) (.leaf 17 [41459066227,1,0,0,41461459769,9,488525,0,41470013577,6,0,1,19,41470039943,8,3,1,31,41470079491,13,0,1,27,41470524247,2,0,0,41481001547,3,0,1,7,41507779773,4,0,0,41703330713,5,0,1,12,41732208841,3,0,0,41736683129,3,0,0,41766878849,4,0,0,41786030899,3,0,0,41797841497,4,0,0,41808834133,8,48071,0,41810470061,3,0,1,6,41810526161,2,0,0])) (.node ⟨43310709961,4,[],0⟩ (.leaf 17 [42169720559,5,0,0,42749298211,3,0,0,42766031559,5,26975,1,19,42799270331,1,0,0,42799553177,1,0,0,43018285087,3,0,0,43019929327,7,0,0,43019929453,7,0,0,43031434903,4,3172211,0,43054496687,1,0,0,43102771967,4,212703,0,43102930799,3,0,0,43105735033,6,0,0,43114123649,2,0,0,43114506713,3,0,0,43193760703,7,0,1,11,43194155119,2,0,0]) (.leaf 17 [43355406677,5,0,0,43358689781,4,0,0,43358695391,3,0,0,43360033921,3,0,0,43362896641,7,243569,1,0,43363130591,8,43387,0,43363335059,8,0,0,43363335389,5,29385,0,43528554863,6,0,0,43707351553,6,0,0,43778565553,4,256083,0,43779653489,6,0,1,15,43782563627,4,0,0,43954009087,6,0,1,3,43957354459,3,0,0,44934866933,9,0,3,7,23,28,44937163057,6,0,0])))) (.node ⟨48504717697,1,[],0⟩ (.node ⟨46875171299,7,[12],0⟩ (.node ⟨45756580001,2,[],0⟩ (.leaf 18 [44998430147,2,0,0,45004004671,9,0,1,35,45006979061,2,0,0,45028870339,5,451529,0,45030047683,4,0,0,45393464203,6,97907,0,45393469781,4,0,0,45393506563,11,0,0,45435973481,1,0,0,45436278451,6,10287491,0,45443942591,2,0,0,45733558807,10,0,0,45741782269,9,0,0,45745097123,4,0,2,4,14,45745350979,7,3777233,0,45750463621,2,0,1,0,45750856481,6,0,1,7,45756350453,8,0,2,15,20]) (.leaf 17 [45756710813,5,0,1,15,45762388001,5,0,1,6,45767885141,3,0,0,45768155213,3,0,0,45768157921,1,63813,0,45768245071,8,0,1,26,45777492911,5,90463,0,45888680407,6,190433,0,45896746927,2,0,1,2,45896864191,3,44367,1,0,46250433961,1,0,0,46258258801,4,0,0,46767264451,4,0,1,11,46866893287,11,0,1,34,46866956939,10,0,0,46869774677,4,3716581,0,46869811201,11,38949114886013,2,19,35])) (.node ⟨47347260493,3,[],0⟩ (.leaf 17 [46875541493,16,649557798527,1,23,46878894939,3,0,1,9,46883980237,2,0,0,46888106207,6,0,1,22,46895777791,12,0,1,27,46896950977,2,0,1,3,46904862071,2,28407,0,46924540963,5,995149,0,46927300989,4,0,1,2,46961903041,2,0,0,47235629111,5,0,0,47235988087,9,0,0,47238782987,10,0,1,23,47296082231,5,0,0,47296741381,4,0,0,47296794113,7,3,0,47343808273,7,0,0]) (.leaf 17 [47555448217,2,0,0,47611520129,4,0,0,47681309917,1,0,0,47697448451,4,0,0,47751424913,2,0,0,47765950717,1,0,1,2,47773903237,6,0,0,47937514327,10,0,0,48029652241,2,0,0,48035699227,5,26313,0,48036218257,6,0,0,48066833071,5,19,0,48072599287,7,0,0,48075545039,2,0,0,48093961057,4,93259,0,48099996977,6,0,0,48415224607,7,0,0]))) (.node ⟨50004921199,9,[],0⟩ (.node ⟨49498091221,6,[],0⟩ (.leaf 18 [48764542913,8,0,0,48767603879,6,0,0,48774569257,5,0,0,48778086787,3,483409,0,48797161681,14,6042457,0,48799381453,3,0,1,10,48805285063,9,0,0,48805331203,13,0,1,42,48814839427,2,0,0,48815471017,6,0,0,48823795681,4,468943,0,48830365663,3,91851,0,48842428511,3,0,0,48842800961,10,472571,1,7,48879085709,1,3,0,48887973889,7,341499,0,49008645121,1,0,0,49497843361,6,0,0]) (.leaf 17 [49506322739,6,0,0,49511357543,7,40956039,0,49519353881,4,3,0,49859782939,2,0,0,49872549891,4,0,0,49878638591,4,0,0,49889341441,5,0,0,49895046329,1,0,0,49899116473,5,0,0,49901941769,13,0,0,49903956507,1,191845,0,49903972373,2,0,0,49906231813,6,0,0,49909270553,10,43387,0,49995859633,7,0,0,49998459583,9,321485,0,49998626317,7,0,0])) (.node ⟨51094359361,17,[67],61641648973⟩ (.leaf 17 [50306667319,1,0,0,50315694011,4,0,0,50321595601,1,0,0,50322062659,5,25559,0,50322086687,3,0,0,50392596481,11,1437404493314531,1,3,50398358833,18,0,0,50398371601,10,5613191,1,32,50456625151,9,30874857072485,0,50459320367,5,0,0,50459705311,8,6319229,1,3,50459705341,15,29,1,35,50465467121,11,0,0,50465480671,14,0,1,8,50864115061,2,0,0,51088317121,5,3289471,0,51094041101,16,0,0]) (.leaf 17 [51095011327,18,635253,1,50,51102996341,11,0,1,7,51103010047,10,0,0,51103302463,6,0,0,51120301303,6,0,0,51130712063,4,0,0,51136564097,2,0,0,51136799809,1,0,0,51136954367,4,0,0,51327199979,5,0,0,51333041413,13,0,0,51334037533,2,0,0,51341853049,6,3,0,51341952481,3,11,0,51342071311,8,8253409,0,51342344191,8,0,1,16,51342474751,15,56575195481,1,16]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab92 : GoodF := ⟨(.node ⟨56373665791,14,[51],3450847⟩ (.node ⟨53556150169,3,[11],0⟩ (.node ⟨51950643701,9,[],0⟩ (.node ⟨51550698397,4,[],0⟩ (.leaf 18 [51360410123,6,0,1,7,51365515423,8,0,0,51371429677,10,0,0,51371835391,13,42766338122357,1,3,51404767489,2,0,1,3,51481532719,7,0,0,51522757903,7,0,0,51529646153,5,99149055,0,51530825767,9,3,0,51533160467,7,0,0,51533217803,4,1031531,0,51534675617,6,0,0,51535843969,1,0,0,51537796573,7,3471061,0,51539607551,13,0,0,51542981383,6,3221463,0,51543800053,2,0,0,51549256321,5,5549443,1,11]) (.leaf 17 [51576823313,3,0,1,7,51593007367,1,0,0,51719019493,6,0,0,51776839193,14,96837,1,14,51787253521,5,0,0,51789151733,2,0,0,51843854383,1,0,0,51843866107,7,0,0,51873444577,3,0,0,51873499693,3,0,0,51873510557,7,0,1,4,51900861221,3,0,1,6,51907327793,4,0,0,51932471347,4,0,0,51935633443,4,0,0,51936616363,3,0,0,51942948613,6,0,0])) (.node ⟨52198808449,1,[],0⟩ (.leaf 17 [51954428867,4,106845,0,51954494933,6,550977,0,51956603401,4,0,0,51973717983,3,32507,0,51979897103,1,0,0,51986143931,1,0,0,51992490117,3,0,0,51992526847,8,0,0,52011634957,6,6335691,0,52018183279,7,52334853065,0,52027361587,1,17,0,52033911889,1,0,0,52178263181,6,0,0,52181691881,2,0,0,52184171653,2,0,0,52184618743,5,0,0,52191219403,4,0,0]) (.leaf 17 [52671991783,1,0,0,52672009561,3,0,0,53072939809,6,0,0,53095502287,4,0,0,53108178943,10,0,0,53108276761,2,0,0,53127991171,4,848123,0,53151137761,1,0,0,53179962901,3,0,0,53186121451,3,225379,0,53461683073,11,0,0,53466693533,8,0,0,53467413131,8,0,0,53542019599,12,37725037,1,11,53542855339,4,0,0,53545338367,15,5599351,0,53555741671,6,261461,0]))) (.node ⟨55293074593,16,[],0⟩ (.node ⟨54592629709,5,[],0⟩ (.leaf 18 [53566068139,3,0,0,53700051073,2,0,0,53875764833,3,0,0,53876063809,5,3,1,19,53878534147,4,0,0,53878548911,7,0,0,53878550527,5,3,0,53882239531,5,0,1,0,53882547851,11,0,1,22,53888005853,4,142695,0,53888311723,6,0,0,53888314997,7,7582537,0,53888417719,15,5502293,0,54020603813,4,5323501,0,54037018111,3,0,1,3,54387225743,2,0,0,54576176299,12,0,1,40,54583062949,6,242003,0]) (.leaf 17 [54616612853,2,0,0,54699928631,6,0,0,54792103141,3,0,1,11,54799001527,2,0,0,54851467261,13,28133,1,32,54855795487,5,78533,0,54855839617,5,81103,0,54856817773,7,0,1,11,54858914563,5,0,0,54862387933,7,0,1,11,54865258951,2,0,0,54865689607,12,0,0,55134391531,8,124399,0,55230172873,2,0,0,55286443543,9,0,0,55287578623,13,0,1,43,55290480673,3,0,0])) (.node ⟨55762763519,5,[],0⟩ (.leaf 17 [55297281121,10,967559766783991,1,24,55297597951,19,163451,0,55343697313,1,0,0,55343710369,8,0,1,24,55358308321,16,0,0,55364650879,3,0,0,55372653451,2,0,0,55378285849,3,0,1,3,55379492863,9,0,0,55381481083,6,0,0,55496395729,8,0,1,11,55659306187,2,0,0,55675605043,2,0,0,55747380821,7,0,0,55753916437,7,0,0,55754185619,8,0,0,55754186741,6,0,0]) (.leaf 17 [55763466373,2,0,0,55769571281,4,390521,0,55776590179,3,0,0,55783717879,4,0,0,55790786563,6,0,0,55790801281,6,0,0,55794155551,9,7742149,0,55800579721,8,64893,0,55800860767,13,58225,1,19,55907751457,3,3,0,55945568449,1,0,0,56178563281,3,0,0,56196872617,3,0,0,56206415263,8,848709,1,26,56363327639,2,0,0,56366580733,6,7,0,56372870801,3,0,0])))) (.node ⟨60601643719,2,[],0⟩ (.node ⟨57486072703,12,[],142959⟩ (.node ⟨57009515629,7,[],0⟩ (.leaf 18 [56379761141,3,0,0,56379819379,4,895939,1,11,56465750891,3,0,0,56468258551,9,732481,0,56468324503,3,3,0,56485578937,3,0,0,56542847741,3,0,0,56543505541,2,0,0,56567790917,4,0,0,56570293889,7,0,0,56579758337,5,0,0,56728268161,7,175099,0,56911985201,2,3286977,0,56921678201,7,0,0,56933034553,7,0,0,56947836781,3,0,0,56999853727,6,0,0,57001963847,1,0,0]) (.leaf 17 [57019984373,4,0,0,57024396937,3,0,0,57030568927,11,0,1,19,57112075849,14,0,0,57132732761,4,0,0,57142746401,4,0,0,57179264507,4,0,0,57258892741,1,0,0,57263368951,7,0,0,57428775169,4,0,1,3,57428825119,11,11,0,57450798219,3,0,1,2,57472913263,6,0,0,57476075281,9,3961075,0,57479920513,12,0,0,57485917579,7,64611,0,57486070951,11,62706968687,0])) (.node ⟨58315361257,4,[],0⟩ (.leaf 17 [57555216431,3,0,1,7,57556028591,4,0,1,6,57557980933,11,8237183,0,57562514873,6,717431,1,7,57562518257,9,0,1,23,57799011601,3,0,1,3,57806328127,1,0,0,57818290891,4,0,0,58256528749,2,0,0,58261590181,5,30025,0,58263287707,2,0,1,2,58273562587,1,0,0,58279802653,3,0,0,58279945879,8,456401,0,58289704373,4,244089,0,58289814029,3,0,0,58309980661,5,0,0]) (.leaf 17 [58320965893,2,3,0,58341853939,3,0,0,58720741819,3,0,1,11,58773813897,1,0,0,58776057929,5,0,0,58777348169,2,0,0,58777796023,9,0,0,58817584961,5,0,0,58899345577,2,0,0,58899370927,5,0,0,59200788709,2,566113,0,59241094699,6,5564263,1,11,59248101949,2,32635,0,59639339423,4,0,1,14,59771446093,2,0,0,59846973749,4,57443,0,60315127753,6,3,1,11]))) (.node ⟨63648038653,13,[43],0⟩ (.node ⟨62569951333,4,[],0⟩ (.leaf 18 [60602598559,2,0,0,60612256897,4,29823,0,60659418157,2,0,0,60807800107,3,0,0,60810301051,7,0,1,11,60816592009,2,109821,0,60818359919,3,0,0,60822749081,4,649981,0,60901173217,4,0,0,60909413281,1,0,1,3,61006809583,5,0,0,61027860457,3,0,0,61072285327,1,0,0,61087075303,3,0,0,61284079109,3,0,0,61643496961,1,0,0,61643498551,6,0,1,3,62474465581,1,0,0]) (.leaf 17 [62570883841,4,7,0,62573017219,5,3,1,8,62576426797,11,190055,0,62576428441,3,0,0,62580334489,4,0,0,62988822697,5,0,0,62989647313,7,75077,0,62990655487,16,25435,0,62996753059,5,76247,0,62997217267,2,0,0,63059485369,12,0,1,19,63059486521,5,0,1,19,63612180973,2,0,0,63623475109,7,8370633,0,63628204183,3,0,0,63647917513,3,0,0,63648037249,4,3219927,1,11])) (.node ⟨64494269303,2,[],0⟩ (.leaf 17 [63671358439,4,91001,0,63676229011,5,0,0,63676349731,11,0,1,27,63678446611,3,0,1,11,63682984009,4,0,1,2,63685825099,3,0,0,63686190391,3,0,0,63686190451,1,0,0,63859144273,11,0,1,26,63924884311,1,0,0,63929799289,3,0,0,63929862181,4,385877,1,8,63937323937,3,3,0,64301212543,10,0,0,64405204621,5,0,0,64421190247,4,0,0,64482952699,9,0,1,34]) (.leaf 17 [64498630591,5,0,0,64506674083,5,0,0,64546906099,7,139751,0,64550763577,11,0,1,35,64554024961,1,0,0,64845398503,5,4106861,0,64853191477,4,3,0,64986360121,3,0,0,64986545023,12,0,0,65009273057,3,0,0,65015208949,7,143427,1,3,65359324993,5,0,0,65452693507,3,0,1,3,65452707937,2,0,1,3,65452708861,5,0,0,65456193697,5,0,0,65459872033,4,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab90 : GoodF := GoodF.join ⟨51354957163,3,[],0⟩ tab91 tab92 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab94 : GoodF := ⟨(.node ⟨74546643043,2,[],0⟩ (.node ⟨69278232419,4,[],0⟩ (.node ⟨66571722487,11,[35],77455747⟩ (.node ⟨66099749641,6,[3],0⟩ (.leaf 18 [65464179817,3,733899,0,65488065283,4,47,0,65497620481,2,0,0,65497651081,4,0,1,0,65497733923,16,3259225,1,10,65547341107,3,0,0,65550977581,1,0,0,65551489957,4,894961,0,65591711203,3,0,0,65686739683,5,62531,0,65926312447,5,0,0,66001498417,4,0,0,66017829991,7,10349921,0,66026856991,22,0,2,16,40,66034749439,5,0,0,66035253121,10,0,1,10,66051769471,1,0,0,66056245781,1,0,0]) (.leaf 17 [66124031221,2,0,0,66131989319,2,0,0,66504375841,5,0,0,66509667173,4,0,1,7,66537591961,11,0,1,19,66537655423,16,0,0,66538630153,8,0,1,11,66545588299,8,0,0,66554564641,7,0,0,66555084961,10,0,1,19,66559295581,2,0,1,3,66562754689,7,0,1,16,66563350561,6,25173,0,66563350591,13,634079,0,66563596321,5,0,1,19,66570754051,8,0,0,66571091971,12,0,1,27])) (.node ⟨68059073701,4,[],0⟩ (.leaf 18 [66571802593,2,0,0,66571993057,20,0,0,66693986881,11,490705,0,67033174613,3,0,0,67089365719,7,0,0,67096105571,5,0,0,67107266963,4,0,0,67132718353,3,0,0,67142867041,2,0,1,3,67146988409,5,0,0,67158332929,5,0,0,67196611361,5,0,0,67196624129,1,0,0,67210575871,12,0,2,11,27,67221712877,9,0,0,67452971647,13,11,2,18,50,67975461889,4,0,1,3,67985109121,4,3685245,0]) (.leaf 17 [68066604803,13,0,2,12,39,68074634107,3,0,0,68085073753,4,0,0,68182084489,14,31123915351119,0,68611308949,13,65355,0,68615178379,6,3,0,68615238019,4,0,0,68618216201,4,0,0,68706353251,17,3877851,0,68710170691,14,29121,1,51,68718821377,13,0,1,35,68718952447,22,110659,0,68737061789,3,0,0,68745452171,9,0,0,68745453557,14,0,0,68756885219,4,3,0,68821789753,2,0,0]))) (.node ⟨70592481311,2,[],0⟩ (.node ⟨70195871743,11,[],489847⟩ (.leaf 18 [69286558121,5,0,0,69286624187,3,0,0,69289731541,2,0,0,69298090171,8,3257045,2,0,27,69298092413,4,0,1,4,69315067903,8,0,0,69322926583,7,0,0,69377843203,1,0,0,69382004747,6,0,2,7,23,69390366847,6,0,0,69390432977,5,3893829,0,69637924351,9,844661,0,69638898187,1,0,0,69772017551,11,0,0,69780086627,2,0,0,70186187521,13,0,0,70194622339,15,4312515730728257,1,35,70194689281,14,0,1,24]) (.leaf 17 [70255277213,9,0,2,15,23,70255640543,9,42953,1,23,70266622063,16,63569,0,70266972353,2,0,0,70271172767,3,0,1,7,70293286261,5,0,0,70298917567,9,0,0,70301868031,7,0,1,27,70304627361,4,260339,0,70329551717,3,3,0,70480945783,3,0,0,70484950987,3,0,0,70488724897,5,41041,0,70496611363,1,0,0,70496930563,3,0,1,11,70522798081,2,176599,0,70584133301,1,0,0])) (.node ⟨70858047487,5,[],1048543⟩ (.leaf 17 [70595903477,9,0,2,4,28,70597969471,6,10415333,0,70601665013,4,0,0,70601670623,4,44117,0,70668649861,3,0,0,70671154153,2,0,0,70682271979,3,0,1,8,70820433857,8,45147,0,70832846537,10,960355,0,70843623191,5,59713,0,70846709131,3,0,1,3,70846768513,4,0,0,70852542463,5,0,0,70855223329,3,0,0,70855290901,7,863719,0,70855380991,5,0,1,3,70856111363,6,582727,0]) (.leaf 17 [70858207103,9,0,2,12,23,70858219531,3,0,0,70866960351,3,0,0,71921051203,8,0,0,71947376803,4,0,0,72432567169,2,0,0,72623981117,4,370291,0,72700330427,11,0,1,23,72992495713,2,0,0,73054036253,7,0,0,73186462649,1,0,0,73186475281,2,0,0,73195307971,3,0,1,0,73567936147,8,0,1,3,73630352473,4,0,0,73639121893,3,0,0,73649024287,2,0,0])))) (.node ⟨76024700971,5,[3],0⟩ (.node ⟨75440323211,4,[],0⟩ (.node ⟨75302592649,5,[],0⟩ (.leaf 18 [74708293633,3,0,0,74708932993,1,0,0,74944581301,4,58455,0,74952133693,2,0,0,74958293621,2,0,1,7,74958307327,9,0,0,74973911329,6,0,0,74978866723,6,0,0,74979873193,4,0,0,74984706847,7,0,0,74984722303,7,5,0,74986716697,4,0,0,74994649801,1,3586533,0,74995040129,4,0,0,75036252047,4,0,1,7,75045797887,15,0,0,75250939657,1,0,1,3,75299789281,2,3,1,3]) (.leaf 17 [75302720743,7,0,0,75307897603,6,0,0,75308970031,4,0,1,3,75308981521,2,0,0,75310877641,5,0,0,75311883793,4,0,0,75315890179,4,0,0,75329683327,8,96253,1,19,75331198207,2,0,1,3,75339504133,4,0,0,75352033837,6,60641,1,3,75362586241,2,0,0,75409260497,6,0,0,75427944581,5,0,1,7,75434589313,11,0,0,75435999221,3,0,0,75440180717,3,0,0])) (.node ⟨75585830161,6,[10],0⟩ (.leaf 17 [75452167361,2,0,0,75492449369,1,0,0,75501072271,1,0,0,75501535231,10,36741185,1,26,75501666301,8,47365950055029,1,10,75529309507,4,0,0,75541818763,3,0,0,75551329561,6,0,0,75551403523,4,0,0,75564720631,2,0,0,75565733041,5,0,0,75567937561,15,7959249,0,75571737541,1,0,0,75573801829,1,0,0,75576587131,3,0,1,0,75582658687,11,0,1,19,75584883929,9,0,0]) (.leaf 17 [75856916539,5,145907,0,75895655551,12,17,0,75896767369,8,0,1,27,75903271111,16,0,2,19,48,75904950271,7,0,1,19,75913963849,7,0,1,27,75919267933,2,0,0,75925244833,10,0,0,75931839187,10,0,0,75932688493,2,0,0,75932723203,8,0,0,75941399089,3,0,0,75941848483,1,0,0,76018859873,4,0,0,76019281729,6,0,0,76024509217,6,0,1,19,76024692781,3,0,0]))) (.node ⟨77896651153,3,[],0⟩ (.node ⟨76749770353,7,[],5⟩ (.leaf 18 [76024988863,5,0,0,76028430731,2,0,0,76029550417,5,0,0,76030231099,3,0,0,76033369603,10,0,0,76034342809,11,0,0,76039368241,2,0,0,76322400283,3,800969,0,76514514409,5,0,0,76581157423,2,0,0,76598080183,9,0,0,76603730953,2,0,0,76611889099,4,0,0,76621394761,2,0,0,76628412961,3,0,1,0,76628697121,5,0,0,76638052093,15,26463,0,76749623947,5,173911,0]) (.leaf 17 [76759286809,4,0,1,0,76760962051,4,0,0,76771823617,2,0,0,76771953401,2,0,1,6,77149659991,10,124641,1,8,77544361033,5,0,0,77634366349,9,3648453,0,77644964573,1,0,0,77752301833,3,0,0,77752969081,2,0,0,77757089281,3,0,0,77760168649,5,0,0,77765978611,7,60633,1,3,77766541183,9,0,0,77769513691,15,5579651,0,77770562137,6,0,0,77886088729,4,0,0])) (.node ⟨78531718183,1,[],0⟩ (.leaf 17 [78115339009,2,0,0,78117711871,4,0,0,78240537943,8,3816017,0,78253980209,6,0,0,78267714227,1,0,0,78268525291,4,0,0,78268562663,3,0,1,6,78270945071,2,0,0,78368798407,14,0,1,19,78372612163,10,0,0,78372986953,6,0,1,11,78382479361,13,272323,0,78382534039,7,0,1,27,78404391197,2,0,0,78454316929,3,0,2,3,11,78524520437,6,504775,0,78524529253,2,0,0]) (.leaf 17 [78540134989,5,0,0,78583129321,7,0,0,78812957803,2,0,0,78818508361,2,43993,0,78823293907,5,0,0,78823311751,3,0,0,78823360897,1,0,0,78824304763,11,0,0,78832766713,3,0,0,78834040573,13,0,1,27,79015735601,1,0,0,79034902801,6,97393,0,79042759763,1,0,0,79062407041,4,0,0,79140040331,4,0,0,79140143057,4,26061,0,79148084177,2,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab95 : GoodF := ⟨(.node ⟨92500645663,7,[11],0⟩ (.node ⟨82967627689,10,[],125941⟩ (.node ⟨80784169069,11,[0,32],0⟩ (.node ⟨80184702851,2,[],0⟩ (.leaf 18 [79440454711,5,14122125,0,79441109581,1,274905,0,79441109977,5,0,1,2,79441739887,2,0,0,79446589477,3,0,1,2,79456667611,3,1774142191,0,79456894939,5,798571,1,11,79516162003,5,0,0,79516179343,3,0,0,79563189901,3,0,0,79690487441,2,0,1,6,79695311907,3,0,2,2,5,79695312161,4,0,0,80057277847,2,0,1,3,80067154429,3,0,1,11,80076916429,11,0,2,3,27,80112810367,5,0,0,80148494861,6,0,0]) (.leaf 17 [80194117891,6,3240697,0,80203021513,4,0,0,80219857883,1,0,0,80267345283,3,0,0,80317932089,1,0,0,80339007089,2,3,0,80341038613,4,3,0,80345023609,9,210240002908791,0,80345479943,1,0,0,80349101591,3,0,0,80457319489,14,110754595222120427,0,80460347017,14,0,0,80463424543,7,0,1,26,80476810471,3,0,0,80486082487,2,0,0,80569473149,4,0,0,80784028763,1,0,0])) (.node ⟨81848747401,4,[],456787⟩ (.leaf 17 [80794199561,1,0,0,80794351553,3,0,0,80807429483,3,0,0,80809064507,7,62413,0,80819418581,4,0,1,7,80819469533,3,0,0,80823873163,2,0,0,80911536637,3,25853,0,80977210501,5,537193,0,81012048619,3,0,1,0,81096932863,9,953793155,0,81096998911,13,523771,2,19,40,81104333953,14,0,0,81119257501,2,0,0,81314220193,1,0,0,81502899109,3,0,0,81835137409,6,63057,0]) (.leaf 17 [82006275073,3,0,0,82006400081,1,0,0,82075086901,2,0,0,82129680973,12,0,0,82157039521,6,0,0,82230608569,2,0,0,82275526651,3,0,1,0,82278893561,3,0,1,7,82297854677,2,41957,0,82298535833,5,0,0,82778129989,3,0,0,82796634211,1,0,0,82802221057,7,0,1,18,82811655937,2,0,1,2,82812329983,13,63457,0,82930763849,5,0,0,82941048367,2,0,0]))) (.node ⟨87543040801,3,[],294361⟩ (.node ⟨86042589281,4,[],146399⟩ (.leaf 18 [83406670537,2,0,0,83468040283,3,3636811,0,83483552899,4,0,1,11,83517030179,3,0,0,83573979719,3,0,0,83595695761,3,0,0,83608071221,4,0,0,83610844151,1,0,0,83616632297,3,7,0,83739770411,3,0,0,84007182751,4,3798083,1,3,84016106743,10,0,1,10,84292485577,2,0,0,84296022529,5,0,0,84333303059,1,0,0,84334970617,7,0,0,84340288673,3,0,0,86039678611,3,95851,0]) (.leaf 17 [86048501389,2,0,0,86048750051,2,0,0,86048760211,2,0,0,86062435409,3,0,0,86197224241,1,0,0,86204936641,4,0,0,86228545553,1,3,0,86261400301,2,0,0,86610249721,4,0,0,86620699253,5,0,0,86620823479,4,0,0,86716970413,3,0,0,86725643779,10,0,2,2,11,86725793281,7,11,2,19,24,86726300671,7,31591,0,87067738111,5,107731,0,87415586743,5,0,1,10])) (.node ⟨90786939457,7,[19],0⟩ (.leaf 17 [87548516099,1,0,0,87554772107,3,0,0,87557863159,1,0,0,87559253503,8,0,0,87565795327,7,338527,0,87567943681,1,239349,0,87860600929,1,0,1,0,89327223703,4,0,1,11,89710865737,3,0,1,3,89874240403,4,0,0,89996688617,3,602223,0,90008009333,2,0,0,90008019299,3,0,0,90013249931,3,0,0,90046876099,1,0,0,90740825221,2,0,0,90786768769,2,0,0]) (.leaf 17 [90797752237,3,928501,0,90797756809,6,0,0,90871949863,7,0,1,10,91490106661,1,42097,0,91490627723,7,102575269,0,91499747603,7,28507,0,91501625699,3,0,0,91501887487,5,79483,0,91519713283,2,0,0,91519729633,5,0,0,91523866801,4,0,0,91535040511,11,31707,1,19,91535949823,10,0,0,91536118421,3,0,0,91777286647,7,0,0,91777354807,3,0,0,92499745519,4,0,0])))) (.node ⟨97685601731,3,[],0⟩ (.node ⟨95269515241,3,[3],0⟩ (.node ⟨93777146131,2,[],7⟩ (.leaf 18 [92515894969,6,43333,0,92526537379,1,0,0,92628130471,4,0,0,92639708657,2,0,1,7,93524518291,4,0,0,93529138573,3,0,1,10,93538495489,3,0,0,93539268199,2,0,0,93539270609,2,0,0,93680560201,2,0,0,93714816407,3,0,0,93733900291,6,3,0,93750342587,7,41236355,1,23,93750366347,4,0,0,93750898477,3,0,0,93751082881,15,80121,1,27,93767749531,1,0,0,93776212367,6,4155233,0]) (.leaf 17 [93793385743,9,30539399,0,93794328349,5,0,1,19,93849081853,14,783429,0,93855217343,1,0,0,93923908201,1,0,0,94409361289,1,0,0,94471127173,4,0,0,94471798817,3,0,0,94477205503,9,5,0,94477475873,13,0,1,23,94477656053,8,3187331,1,23,94488534271,11,20412909,1,11,94489008127,11,0,1,34,94594883687,7,17,0,94694520973,4,0,0,95206278289,2,0,0,95215333729,4,107345,1,11])) (.node ⟨96200362481,6,[23],0⟩ (.leaf 17 [95275926211,3,0,0,95309386597,4,0,0,95315895163,1,0,0,95422549147,3,0,1,3,95869592353,4,0,0,95875744057,4,0,0,95995710487,2,0,0,96002691761,6,0,0,96007428193,5,7486715,0,96070717657,1,45133,0,96071306833,3,0,0,96072435763,5,0,0,96072630211,3,0,0,96144379559,1,0,0,96150723007,4,0,0,96187738627,1,0,0,96199848769,3,95479,1,3]) (.leaf 17 [96761585369,3,0,0,96844177249,3,0,0,96846061111,7,25191,0,96848094097,2,0,0,96915835801,2,0,1,3,97522929323,3,0,1,7,97523394599,5,163027,0,97535114741,5,0,0,97549137523,2,0,0,97556157059,3,0,0,97592805223,4,224199,0,97605958921,3,5892679,1,3,97606679761,5,0,0,97630936027,3,0,0,97647575551,6,0,0,97664379961,4,0,0,97667046937,4,0,0]))) (.node ⟨100780538281,14,[19],124302698435602901⟩ (.node ⟨98996176351,1,[],0⟩ (.leaf 18 [97718575393,6,0,0,97728348461,3,0,0,97728647593,8,205509,0,97752197201,3,0,0,97760645341,11,27305441,0,97772543521,3,735715,0,97777216241,4,0,0,97926865537,1,0,0,97927281043,9,0,0,97927363717,1,0,0,98311257041,1,0,0,98880718901,1,0,0,98970849973,8,0,0,98970856063,7,325853,0,98971123969,4,0,0,98977214109,4,0,0,98977842049,1,0,0,98995491811,8,276351,1,26]) (.leaf 17 [99745091591,4,0,0,99756434177,1,0,0,99790117937,5,0,1,4,99802358041,4,0,1,3,99811599553,1,0,0,99816571009,2,0,0,99962552101,1,0,0,99962822179,1,0,0,99992624119,5,0,1,2,99996728413,8,0,0,100009318111,4,0,0,100130404721,3,0,0,100143005327,7,7,1,7,100621826177,2,0,0,100631388187,4,0,0,100747223791,7,0,2,10,19,100779040771,18,17,2,59,67])) (.node ⟨102206018573,2,[],0⟩ (.leaf 17 [100784824831,6,0,1,19,100785192961,9,651725665991,0,100797496831,16,0,0,100912480397,1,0,0,100918640687,4,0,0,100919410621,9,0,0,100930830337,13,0,2,3,19,100931442641,6,0,0,100931600383,17,1045969763821159,1,9,100931731409,13,0,1,30,101882464129,4,0,1,11,101882659327,7,0,0,102176439331,8,0,0,102177540097,8,0,1,19,102177548287,12,0,2,2,19,102189303457,10,0,0,102189821653,6,0,0]) (.leaf 17 [102206020087,13,0,0,102256482431,4,0,1,6,102272997377,1,0,0,102273100889,7,0,0,102273189377,4,0,1,12,102529240063,8,0,0,102541560137,4,0,0,102665738827,6,0,0,102671761921,1,0,0,102680656423,7,6271621,0,102692424577,6,3,0,102693137143,3,0,1,11,102693339103,9,0,0,102728884963,1,0,0,102730016707,2,0,0,102741573631,8,0,0,102742885381,3,779585,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab93 : GoodF := GoodF.join ⟨79148510191,7,[],3⟩ tab94 tab95 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab89 : GoodF := GoodF.join ⟨65459987497,6,[],0⟩ tab90 tab93 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab81 : GoodF := GoodF.join ⟨38884793929,9,[],175449⟩ tab82 tab89 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab65 : GoodF := GoodF.join ⟨16136726047,3,[],27585⟩ tab66 tab81 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab100 : GoodF := ⟨(.node ⟨112957529017,1,[],0⟩ (.node ⟨106934523113,2,[],5437525⟩ (.node ⟨103910239421,3,[],0⟩ (.node ⟨103388829643,4,[],0⟩ (.leaf 18 [102743670781,9,12600609963973,1,27,102809436931,3,762437,1,11,102963068053,11,0,0,103057326241,5,0,1,3,103057432741,13,0,0,103058112511,18,0,3,10,42,59,103062235169,13,0,0,103065821283,2,0,1,7,103067655823,10,3453535,0,103072385443,4,275069,0,103073419753,2,0,0,103075694521,2,0,0,103078297601,1,0,0,103078920187,9,3,1,3,103098843079,1,0,0,103105974001,3,309733,0,103117419241,5,24809,0,103118042191,1,0,0]) (.leaf 17 [103406024227,1,47593,0,103431077887,5,0,0,103518895289,2,0,0,103519092689,2,0,0,103548362179,3,0,2,2,11,103564796291,1,0,0,103668747457,3,0,1,3,103746887623,7,0,1,27,103814784953,2,0,0,103814791121,2,0,1,6,103868244407,1,0,0,103871298019,6,0,0,103879177783,1,0,0,103880923073,3,0,0,103898199497,7,0,0,103901297587,6,0,0,103908857723,4,0,0])) (.node ⟨105357045511,2,[],0⟩ (.leaf 18 [103911879401,5,0,0,103913152739,5,0,0,103913482013,1,0,0,103929413621,4,0,0,103972503549,4,0,0,103984260353,1,0,0,103984979201,3,0,0,104067812389,4,851403,0,104356462921,4,0,0,104358067979,4,0,0,104366997779,15,158845,1,15,104369224711,3,0,0,104369237621,14,994167,0,104394811033,1,0,0,104395927729,6,0,0,104407155583,8,5,0,105216532153,2,0,0,105343983463,4,0,0]) (.leaf 17 [105357244513,5,0,1,10,106202456611,3,0,0,106203436651,6,0,0,106254022891,4,57705,0,106254030823,6,0,0,106254260473,3,6223985,0,106258021123,2,0,0,106279025791,7,195104416595,0,106359663691,9,0,1,19,106359722911,4,0,0,106367258113,1,0,0,106373101939,2,0,0,106417671769,2,0,0,106921673507,3,0,1,7,106923384821,2,0,0,106928857937,2,0,0,106929061711,10,41169,0]))) (.node ⟨110573414407,8,[],0⟩ (.node ⟨108038995711,6,[3],0⟩ (.leaf 18 [107007528961,6,0,2,8,19,107053445113,3,0,0,107090558089,14,42333,1,43,107097112063,7,0,0,107111483239,2,0,0,107119175773,5,0,0,107130739873,4,0,0,107138160643,2,0,0,107405688863,1,0,0,107457015413,3,3570525,0,107751735211,4,3,0,107752043531,10,25541,1,23,107756230789,6,0,2,11,19,107762958413,13,76129,1,23,107763574111,6,0,0,107764992929,9,0,0,107765301247,9,0,0,107776629943,10,0,0]) (.leaf 17 [108071180957,3,0,0,108081968191,2,0,0,108083173909,5,3,0,108919108213,2,0,0,109151705251,3,0,0,109185287077,2,0,0,109233225691,1,0,0,109709656057,7,0,0,109711538653,1,0,0,109713784321,6,0,1,3,109725085663,15,0,1,58,109725089791,12,1818060935,0,110133788183,1,0,0,110262126529,1,0,0,110266813799,3,0,0,110434359211,3,0,0,110461400503,1,0,0])) (.node ⟨111526551313,2,[],0⟩ (.leaf 17 [110575153951,6,87432586489,0,110580750403,12,532957,0,110594534329,5,0,1,19,110594672641,13,0,2,27,51,110628822557,1,0,0,110651394491,2,0,0,110674018801,1,0,0,110729938687,2,0,0,110758114297,5,0,1,19,110856329629,1,25553,0,110986419991,5,0,0,111008526721,2,0,0,111506335193,2,0,0,111507796831,8,207,0,111508367497,3,0,0,111508373471,3,0,0,111525526991,3,5613269,0]) (.leaf 17 [111538997809,7,958790657625,0,111551510089,2,0,0,111567118627,2,0,1,3,111601187713,10,16263235,0,111668267671,7,110401,1,11,111668296063,4,0,1,10,111713575199,1,0,0,111891136771,5,0,0,112398701131,1,0,0,112412833381,4,0,0,112555553479,2,0,0,112726686931,15,11838275692115,4,0,10,19,26,112733154767,4,26449,0,112740271129,6,0,0,112745740991,1,0,0,112747347967,5,0,0,112927751641,1,0,1,0])))) (.node ⟨118653135173,2,[],0⟩ (.node ⟨114788623297,7,[],30829⟩ (.node ⟨114024288769,5,[19],0⟩ (.leaf 18 [112969257991,6,0,1,3,113065371047,2,0,0,113065743991,3,0,0,113107361401,1,0,0,113107426681,2,0,0,113451468677,3,0,0,113465319391,9,0,1,16,113619500023,5,0,0,113623043899,8,697425,0,113840835853,1,0,0,113841423707,4,0,0,113845277181,3,0,0,113859166207,6,0,1,19,113866953727,6,0,0,113983142659,4,0,0,113983577993,1,0,0,113997295271,3,0,1,6,114019516523,9,123733,0]) (.leaf 17 [114030472601,3,0,0,114032950163,7,0,0,114039653761,3,0,0,114039980021,4,0,0,114042718603,1,0,0,114042750823,8,0,0,114054194167,5,0,0,114219678569,6,0,0,114219679697,1,0,0,114344678267,3,0,0,114358419953,1,0,0,114510786583,1,0,0,114517102561,4,0,0,114517329253,5,437719,0,114517382671,4,0,0,114780772609,2,0,0,114788334883,2,0,0])) (.node ⟨116626079503,6,[],3⟩ (.leaf 17 [114951111313,1,0,0,114957964939,2,0,0,114972164023,10,12348657,0,115098444431,9,0,0,115111202743,7,0,0,115112935423,9,0,0,115124336641,6,0,2,10,16,115124346977,5,0,0,115786416127,6,0,0,116512795387,6,0,0,116512835239,2,401,0,116513051491,6,0,0,116527504333,1,0,0,116532897553,4,0,0,116545668073,4,5548747,0,116545821373,4,0,0,116548010881,1,0,1,3]) (.leaf 17 [116635543369,4,0,0,116636409983,6,0,0,116641931713,3,32623,0,116643085249,1,43,0,116643660031,7,0,1,19,116643692531,7,0,0,117255995009,5,3,0,117440514097,4,0,0,117549873313,3,96707,0,117550659511,7,3,0,117561885211,6,0,0,117619246061,2,0,0,117727022737,3,0,0,117791762329,2,0,0,117791786041,1,0,0,118521191591,1,0,0,118608098277,3,0,0]))) (.node ⟨124957303133,2,[],0⟩ (.node ⟨121585793827,2,[],31⟩ (.leaf 18 [119542623259,8,20541163,0,119542669927,2,207,0,119543267371,1,0,0,119726846011,1,0,0,120629637433,10,0,0,120630254683,1,0,0,120643640017,3,0,0,120650061001,1,0,1,0,120687333391,1,46799,0,120694305601,1,635513,0,120695142809,1,0,0,121134306841,2,0,1,0,121203555133,3,0,0,121224500611,2,0,0,121474535323,6,0,0,121479257719,3,0,0,121576635979,9,372861,0,121580257049,6,0,0]) (.leaf 17 [121602509953,7,3,0,121615569433,1,0,0,121625693153,4,0,1,12,121629664729,2,17,0,121644710753,4,5451263,0,122073314431,9,0,1,19,122095685491,3,0,0,122150263603,1,0,0,122203256257,2,0,0,122203650307,3,0,0,122323815919,3,0,1,11,122503000843,2,0,0,122606985733,4,0,0,122609301121,4,0,0,122790402937,1,0,0,123247235941,1,0,0,123286997101,5,94677,0])) (.node ⟨126301577089,4,[],127359⟩ (.leaf 17 [125139459961,7,45301,0,125144168833,6,42607,0,125145382591,2,0,0,125148945409,4,0,0,125152825783,7,0,0,125152853887,18,0,0,125162356663,1,0,0,125993385961,2,193363,0,126111274411,3,0,0,126115222231,5,5598447,0,126124248163,19,0,3,11,42,59,126124787809,9,0,0,126131644519,5,90823,1,3,126131890249,7,97123,0,126146793601,3,0,1,8,126147122209,4,0,1,11,126147646393,6,0,0]) (.leaf 17 [126323107033,4,0,0,127224361123,9,0,0,127225210591,10,0,1,8,127246943233,4,0,0,127280417353,1,0,0,127295310739,1,0,1,3,127352336569,4,1008739,0,127355079457,6,0,1,18,127356215401,3,0,1,11,127358628007,3,0,0,127367427457,4,0,0,127367457823,10,0,0,127858394977,3,0,0,127858911643,2,0,0,127859160097,2,0,0,128026532281,2,0,0,128064413803,1,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab101 : GoodF := ⟨(.node ⟨141347475467,3,[],0⟩ (.node ⟨135953080579,2,[],0⟩ (.node ⟨132070889473,5,[],4174277⟩ (.node ⟨130929393631,7,[3],0⟩ (.leaf 18 [128810403151,4,0,1,11,128965904881,3,0,0,128965906421,2,0,0,128988433519,5,3258477,1,3,129085843087,8,0,0,129085958017,7,0,0,129101201407,9,0,1,18,129101356333,12,77121,1,10,129954989467,3,0,0,129973075207,1,0,0,130012397677,4,3552495,0,130018544003,5,0,0,130028208161,8,0,0,130129868203,3,90619,0,130904261953,3,0,0,130904524063,8,0,0,130928392801,6,0,0,130928619649,5,0,0]) (.leaf 17 [130972499971,6,0,0,130979762047,8,5,1,3,130980487171,5,0,1,11,130991277601,5,357713,0,130996127683,18,5569151,0,130996485247,6,0,2,3,18,130996502467,18,0,1,67,131101954591,2,0,0,131102754173,1,0,0,131102978287,2,0,0,131104491641,2,0,0,131371148407,2,0,1,2,131996171131,5,0,1,16,132053714047,17,0,1,3,132069494911,4,0,0,132069498751,6,3,0,132070498303,7,0,0])) (.node ⟨133118591131,3,[],41679⟩ (.leaf 18 [132102755479,4,28661,0,132103798753,4,0,0,132119448317,2,0,1,7,132199358819,3,0,0,132271498753,2,0,0,132271523921,3,0,0,133069136923,6,0,0,133075120459,5,0,0,133086054529,7,0,0,133092508033,6,0,0,133093007521,7,3,2,0,19,133093126273,7,0,1,10,133093392739,11,0,1,43,133094109193,3,0,0,133109002339,6,0,1,3,133109380489,2,0,0,133110050911,7,16316021735009,0,133114292191,1,0,0]) (.leaf 17 [133119066211,3,0,1,11,133125445891,4,0,0,133126439011,11,37,0,133126447171,12,24825,0,133126692991,6,0,0,133127184451,5,3796591,0,133130495041,1,0,0,133143207937,12,0,1,34,133143444991,15,5611233927,2,43,59,134066349427,8,0,0,134066715371,2,0,0,134166373153,5,0,0,134192337289,4,229083,1,11,134209192931,7,0,0,134265182117,3,0,1,7,134316416131,1,0,0,134905943167,7,0,0]))) (.node ⟨138579530573,8,[7],0⟩ (.node ⟨137239164617,18,[68],0⟩ (.leaf 18 [135968128129,3,0,0,135969154549,6,0,1,19,136117100257,6,23,0,136117461227,3,0,1,4,136126795433,2,0,0,136133091361,5,0,0,136134113029,5,0,0,136140487307,2,0,0,136142649869,1,0,0,136347525247,8,0,1,3,136348565503,11,0,0,136364134561,9,585305,1,35,137187799429,2,0,0,137222398843,6,0,0,137224899139,5,195028887251,0,137225346807,1,0,0,137230485761,8,0,1,22,137235561091,4,0,1,3]) (.leaf 17 [137253879937,3,0,0,137412739231,10,11529063494267,2,3,19,137420996737,8,25435,0,137421389857,8,0,1,2,137421905953,20,56290148341,0,137422045183,17,268123237239,1,10,137437511683,16,572237,1,11,137437872127,20,29393,1,51,137490901493,15,13,2,14,31,137513770427,4,0,1,15,137563340443,1,0,0,137643550507,2,0,0,137671687997,1,0,0,138555798061,4,0,1,3,138556398761,5,0,0,138571187203,3,0,0,138573509887,14,0,0])) (.node ⟨140542077437,2,[],0⟩ (.leaf 17 [138595523957,6,0,1,23,138596180341,7,1679208636609,0,138596558837,3,0,0,138610325353,2,0,0,138628947073,3,0,0,138629863129,4,0,0,138646640311,11,52770908541,1,35,138674495887,5,0,0,138675440203,4,0,0,138755719121,2,0,0,138755719157,5,980593,0,138764009483,2,0,0,138780944383,20,751319,1,59,139275840511,3,0,0,140374597633,1,0,0,140493318793,1,0,0,140533277621,5,0,0]) (.leaf 17 [140542321531,5,0,1,3,140559771839,3,0,0,140600679809,3,3,0,140603734667,6,0,0,140659067933,9,0,1,14,140936353687,1,0,1,3,140976213283,2,0,0,140977180867,3,0,0,140977187683,7,0,1,27,140994645451,2,0,0,140994930049,8,211299,0,140995723073,7,0,0,141036986371,3,0,0,141174436997,3,3449295,0,141191403023,5,0,0,141255098521,3,0,0,141342038683,2,0,0])))) (.node ⟨150984061441,6,[],0⟩ (.node ⟨147303032113,2,[],0⟩ (.node ⟨145735067689,3,[],0⟩ (.leaf 18 [141359833801,1,0,0,141649756069,3,0,1,8,141665728961,13,0,1,7,141678957761,5,0,0,141679137941,3,63569,0,141692736389,5,0,0,141693350689,1,0,0,141693463307,1,0,0,141698787457,7,1048543,0,141703872733,5,0,0,141704904703,9,0,0,141710761973,5,0,0,141710850677,15,3,1,55,141716864801,6,3,0,143312441011,2,0,0,143830320133,2,0,0,143850493537,4,0,0,145231719697,4,0,0]) (.leaf 17 [145782564673,1,0,0,145783005253,6,0,0,145791919417,3,0,0,145792156099,3,0,0,146006813473,3,0,0,146059816489,1,0,0,146091783781,3,0,0,146123080351,9,0,0,146325097021,1,0,0,146353148761,2,0,0,146363568733,4,0,0,146368325069,2,0,0,146381401603,4,0,0,146390487641,2,0,1,6,147135872293,11,0,1,11,147247296841,3,0,0,147302981809,2,0,0])) (.node ⟨150390286127,3,[],0⟩ (.leaf 17 [147307814737,9,0,1,18,149331470047,6,25973,0,149340741559,3,24697,0,149905186537,3,0,0,149915470883,7,0,0,149916585719,4,0,0,149957751763,6,0,0,149965661921,4,0,0,149967175681,7,0,1,24,149969444377,2,0,0,149983552063,3,0,0,150072415217,10,75987,0,150090319597,3,0,0,150090450667,6,0,0,150090630817,4,0,0,150091309499,10,0,1,15,150091595729,2,0,0]) (.leaf 17 [150608637089,2,0,0,150615644203,1,0,0,150622926973,2,0,0,150623767513,3,0,0,150626790241,4,0,0,150629798923,1,0,0,150631763977,3,0,0,150640816201,7,352485,0,150862087277,4,0,0,150871992821,16,21940039049977,0,150873092177,2,0,0,150873599893,6,0,0,150880360037,1,0,0,150880649089,1,0,0,150886337281,1,0,0,150903800449,1,0,0,150904766417,3,586463,0]))) (.node ⟨152049977717,4,[7,12],0⟩ (.node ⟨151808784769,9,[18],540263⟩ (.leaf 18 [150984899537,2,0,0,151001792503,7,0,0,151084358041,5,81227,0,151101472771,3,0,0,151120343683,5,0,0,151129145311,10,33416412263385,0,151144552411,2,0,0,151146494089,8,846669,0,151148848993,3,5,0,151148944027,1,0,0,151153894609,3,0,0,151165317343,8,34631635,0,151165485061,4,0,0,151169623691,3,0,0,151171637251,9,0,2,0,10,151782103321,5,0,0,151791311071,10,0,0,151808660407,1,0,0]) (.leaf 17 [151809916927,9,5,0,151811632129,1,0,0,151812753289,10,0,1,27,151827880759,3,5284095,0,151828796617,6,30845,0,151829080063,13,0,1,10,151829082241,8,0,0,151850480323,5,0,0,151850816671,3,0,0,151865505803,3,0,0,151865595893,4,0,0,151883837699,6,0,0,152032454143,7,0,0,152038444811,2,0,0,152040104071,1,0,1,3,152048728387,2,0,0,152048756323,11,0,0])) (.node ⟨153877315747,4,[],0⟩ (.leaf 17 [152050122751,6,0,0,152056716449,12,0,0,152067871489,5,0,0,152068683007,7,5,0,152079171457,6,0,2,3,19,152646648229,2,0,0,153047617903,3,0,0,153198109723,1,0,0,153248039011,3,358995,0,153256533571,8,126963,1,27,153275828737,8,183817356668363,0,153276353023,9,0,1,11,153452675071,10,3694207409514879,1,27,153499979929,3,0,0,153518427211,6,0,0,153526117877,14,198586740735326561,1,7,153539678497,2,0,0]) (.leaf 17 [154586890903,2,0,0,155259670537,2,0,0,155270045807,2,0,0,155287710941,2,0,1,6,155466377329,1,0,0,155513087881,2,0,0,155520263131,7,14622927,0,155521542271,6,0,0,155521692439,4,0,0,155523736831,4,0,0,155524923391,8,0,0,155531957221,10,0,1,16,155533180927,10,27585,0,155539472383,9,0,0,155541263593,1,0,0,155541272737,7,0,0,156235605877,1,0,1,3]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab99 : GoodF := GoodF.join ⟨128612231521,2,[],0⟩ tab100 tab101 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab103 : GoodF := ⟨(.node ⟨182980380559,4,[],0⟩ (.node ⟨165606504577,2,[],0⟩ (.node ⟨160917624457,7,[],31⟩ (.node ⟨158086699133,6,[],0⟩ (.leaf 18 [156736405723,8,0,0,156745971841,12,25553,1,16,156745973833,5,0,0,156749220769,12,947655,0,156764809219,12,0,0,156765068191,8,0,0,156765857719,13,32333,0,156766306231,15,43871,1,0,157043705089,3,0,0,157051855697,1,0,0,157063372903,2,0,0,157066030243,1,0,0,157637098627,1,991711,0,157646512633,1,0,0,157646738047,7,0,1,19,157655188651,2,0,0,157666841161,7,0,0,157672275931,1,58619,0]) (.leaf 17 [158123791489,2,79045,0,158880909349,6,0,0,158883479737,3,601803,0,159128438401,3,0,1,11,159142815409,1,0,0,159298893637,2,0,1,3,159319915003,8,0,0,160104615331,11,189771,0,160153831231,6,719689,0,160153832857,8,5,0,160279753609,1,0,0,160387078273,5,0,0,160390947313,5,0,1,11,160611081529,10,808757315,0,160636015101,5,0,0,160680666761,3,0,1,6,160707426673,1,0,0])) (.node ⟨162237586663,6,[],0⟩ (.leaf 18 [160926094327,4,0,0,161137771969,2,0,0,161226890891,1,0,0,161568338137,5,0,1,2,161568828041,6,0,0,161588245019,11,0,2,15,31,161588707327,8,31,0,161602098479,1,0,0,161615055169,10,0,1,3,161621539211,2,25197,0,161630422439,1,0,0,161631131869,3,0,0,161637859493,5,0,1,4,161638837151,8,0,0,161954281379,4,0,1,14,162178992973,4,0,0,162192629311,3,0,0,162220998553,2,0,0]) (.leaf 17 [162238360279,3,0,0,162238596551,8,0,0,162415722883,3,0,0,162440041243,3,0,0,162608547089,2,0,0,162905345297,6,0,0,162925855259,10,273219,0,163697493139,9,3275223,1,2,163795933171,5,0,2,3,10,163914660541,2,26735,0,163993154593,3,0,0,164008578913,1,0,0,164288192459,3,0,0,164557294207,20,64759,1,66,164560840193,9,0,0,165051292873,1,0,0,165271098241,8,46191,0]))) (.node ⟨172217888701,3,[],0⟩ (.node ⟨167634895259,5,[],190205⟩ (.leaf 18 [165607573393,2,0,0,165858363553,3,7,0,165859149721,3,0,0,165874458199,8,0,2,11,27,165882207097,1,0,0,166031131107,1,0,0,166390782367,1,4093917,0,166530852671,6,0,0,166599150001,1,0,0,166634698273,1,0,0,167066202089,1,0,0,167067038561,1,0,0,167203456129,3,0,0,167226526379,3,0,0,167230551151,6,0,1,10,167235133813,5,0,1,11,167252155249,1,0,0,167350892953,5,26611,0]) (.leaf 17 [167685971393,2,0,0,167966759741,3,0,0,167973902731,1,0,1,3,168032207521,1,0,0,168571925371,3,0,0,168584605957,2,484347,0,168680576963,2,0,0,168680602577,3,0,0,168698990837,1,0,0,170986999783,5,27111,0,170988177001,5,0,0,171196931821,3,0,2,0,11,172069853483,3,3,0,172079447857,1,0,0,172090361749,1,0,0,172095104291,4,0,0,172097089373,2,0,0])) (.node ⟨175131256619,2,[],0⟩ (.leaf 17 [172238063033,4,0,1,14,172404706603,4,5,0,172430066371,1,0,0,172457091857,1,0,0,172786651519,1,0,0,173220499369,7,0,0,173241398527,10,3,0,173241684341,8,0,0,173242842607,8,0,1,3,173408430569,3,0,0,173420847367,2,0,0,173434781593,1,0,0,173440179967,8,0,0,173451287557,12,28493,0,173452184473,2,0,0,175109544203,3,0,0,175110181921,2,0,0]) (.leaf 17 [175135808179,2,0,0,175686637531,2,243521,0,175806302837,3,0,0,175836863941,1,0,0,178186958501,3,0,0,179739467731,7,0,1,26,180015866921,2,0,0,180027916277,3,0,0,180091406561,4,0,0,180092405953,1,0,0,180092428993,1,0,0,180120168437,3,0,1,7,181573856689,7,4139105,0,181596856897,2,0,0,181743899653,4,0,0,182970085793,5,0,0,182977854323,5,0,1,7])))) (.node ⟨195855122371,2,[],28153⟩ (.node ⟨189191032729,1,[],0⟩ (.node ⟨187391395787,3,[],0⟩ (.leaf 18 [182981173859,3,0,0,182981427457,7,0,2,2,19,183024005483,2,0,1,4,183039453841,1,0,0,183039453871,5,0,0,183047749973,5,0,0,183072107521,7,0,0,183072236831,3,0,0,183554499127,4,109167,0,183557187241,3,0,0,183557188993,3,0,1,11,183557196439,3,0,0,183561089473,4,0,0,183563928253,6,0,0,185001141823,3,0,0,186965101459,2,0,1,3,187052886817,4,0,0,187078541239,1,0,0]) (.leaf 17 [187429615507,5,0,1,19,187429632197,3,0,1,7,187467833333,4,0,0,187479009217,2,0,0,187501808257,4,0,0,187501808383,5,0,0,187536806173,1,0,0,187536809947,1,0,0,187542266641,1,0,1,0,187552363927,2,0,0,187583111167,7,0,1,19,187586035187,7,0,1,15,187588285147,3,0,0,188943417443,6,0,0,188955219967,12,8289997,0,188992080311,1,0,0,189191025313,1,0,0])) (.node ⟨193953916337,3,[6],0⟩ (.leaf 17 [190540871053,2,0,0,190540983169,1,0,0,190790022431,2,0,0,191739118993,3,0,0,191751154519,9,0,0,191994431441,5,0,0,192046824721,8,0,1,24,192145235761,8,0,1,10,192266019719,2,0,0,192301527169,1,0,0,192383957461,2,0,0,192398477657,1,0,0,192399514051,2,0,0,193546796929,1,0,0,193663942051,3,0,0,193695998191,1,0,0,193766387041,1,0,0]) (.leaf 17 [193978538321,2,0,0,195045858541,5,0,0,195213463681,3,0,1,11,195245929609,7,500723,1,27,195294389041,7,49105,1,11,195295182097,7,0,1,2,195329441143,16,0,0,195370831967,2,0,0,195371203843,9,0,0,195417380443,1,0,0,195446363681,6,75379,0,195470970593,8,539167337541,0,195520131109,3,0,0,195521675263,10,30165,0,195530203277,3,0,0,195830934163,8,0,0,195854725903,1,0,0]))) (.node ⟨204546183683,3,[],0⟩ (.node ⟨201524560009,8,[],879591⟩ (.leaf 18 [195882646403,14,0,0,196091507929,1,0,0,197879688833,1,0,0,197992383157,3,0,0,198024116723,5,60249,0,198079580033,3,0,0,199514207713,2,0,0,199599643693,4,324423,0,199607980291,5,0,1,3,199631450401,5,0,0,199961598679,2,0,1,3,199962353377,2,0,0,199985242231,3,0,1,11,200018445469,9,1013331,1,32,200020066177,6,0,0,200284822823,6,0,0,200286404561,2,0,0,201286974569,3,0,0]) (.leaf 17 [201536676127,8,10433889,0,201559881169,5,0,2,2,19,201561088543,8,0,0,201569265151,10,0,1,11,201595027327,15,24160731,0,201837789217,5,538463,0,201838436399,1,0,0,201861922687,10,0,1,3,204354039937,4,0,0,204355096573,9,0,0,204378412003,13,0,2,26,43,204378431197,2,0,0,204411985363,11,134186316781,0,204488779871,1,0,0,204505941889,5,29269,0,204512958719,1,0,0,204522848129,2,0,0])) (.node ⟨205621428223,12,[],0⟩ (.leaf 17 [204670553447,4,0,1,7,204707941231,1,0,0,205083068513,8,0,1,14,205343132131,1,0,0,205343261731,3,0,1,3,205349054467,1,0,0,205349064727,3,0,0,205368203137,1,0,1,3,205369497103,14,0,0,205385056207,5,0,0,205418662411,1,0,0,205443005239,1,0,1,3,205485705091,1,553701,0,205487273983,7,0,0,205594067971,6,0,1,11,205619859457,3,0,0,205619987081,4,0,0]) (.leaf 17 [206087127041,2,0,1,7,206099705857,14,0,0,206116487167,16,520653,1,35,206123172097,4,0,0,206123247881,5,3482733,0,206138512681,4,0,0,206138708801,4,0,0,206158430111,5,0,0,206176354303,5,11,0,206178910207,7,0,0,206211939809,16,0,0,206227455619,8,73965,0,206319910781,2,0,0,206320434577,1,0,1,2,206375670097,4,0,0,206728449943,2,0,0,206776894591,7,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab104 : GoodF := ⟨(.node ⟨234511981441,8,[19],42091⟩ (.node ⟨221190815641,10,[10],3318509⟩ (.node ⟨214274263627,3,[],0⟩ (.node ⟨212515822663,5,[],0⟩ (.leaf 18 [207603444367,3,7,0,207796396883,2,0,0,207835658377,2,0,0,207857241427,2,17,0,207969905719,2,0,0,208046539781,2,0,0,208713052757,7,0,0,208716332161,3,0,1,3,208737135121,4,0,0,208742548619,3,0,0,208814266369,1,0,0,210420218923,2,0,0,210458770633,11,3516291,1,27,210713649049,3,0,0,212292916663,1,0,0,212374122241,1,0,0,212431452643,2,0,0,212511988483,2,0,0]) (.leaf 17 [212718921601,1,0,0,212745703147,3,0,0,212746024543,1,0,0,213830496011,3,0,1,7,213831927947,5,522355,0,213846769537,2,0,0,213868227457,2,3814265,0,213868227583,5,5,0,213868725901,2,0,0,213962933449,1,0,1,3,214196373889,9,27639,0,214206651649,9,0,0,214222900249,10,0,0,214224192487,4,0,0,214224597121,4,0,0,214260675583,5,0,0,214261466563,7,32333,0])) (.node ⟨219414174211,8,[27],0⟩ (.leaf 17 [214277729209,4,0,0,215503049989,6,0,0,215503984289,3,0,0,215514200693,10,0,3,7,15,36,215514202039,10,26333,0,215528827057,7,45437,0,215550584843,3,0,1,7,216071499677,4,565995,0,216108542183,2,0,0,216163936279,1,0,0,216174456961,6,0,0,218506031381,2,0,1,7,219061790603,2,0,0,219092707867,3,0,0,219330596633,1,0,0,219331033169,3,0,0,219405918187,9,0,0]) (.leaf 17 [219423383041,7,306785,0,219427568641,7,0,1,24,219434716729,1,0,0,219448374241,3,0,0,219448452991,3,0,0,219462330823,3,0,0,220788331849,2,0,0,220825541681,1,0,0,220920563713,9,0,1,27,220959587239,2,0,0,221146828807,11,0,0,221148627253,3,0,0,221162555521,3,59129,0,221162766463,8,0,0,221173603489,11,0,2,16,27,221189134339,8,17415813523435,0,221190182809,10,45147,0]))) (.node ⟨228032578693,1,[],0⟩ (.node ⟨225494403103,10,[],0⟩ (.leaf 18 [221274248459,3,0,0,221433054847,1,0,0,221706507067,4,5549171,0,221712658771,1,0,0,222002013691,3,106879,0,222641531767,1,0,0,222980951269,3,0,0,223052555303,2,0,0,223053807103,9,274923,0,223053865711,4,0,0,223076681663,1,0,0,223133817847,7,0,0,223659572761,3,0,0,224824910641,3,28387,0,224825275627,2,0,0,225465879437,4,0,1,4,225482373617,1,0,0,225494265839,3,0,0]) (.leaf 17 [225518952401,2,0,0,225541185473,5,0,0,225834624343,3,0,0,226155195529,3,0,1,11,226174047493,9,0,0,226185952123,1,0,0,226187021209,2,0,0,226281200897,4,0,0,226284137717,2,0,0,226930638721,4,0,0,227230552111,3,0,2,3,10,227246087671,1,0,0,227248837013,4,0,1,15,227570749617,3,110417,0,227716595063,3,0,0,227950732927,13,0,0,227999414911,9,0,0])) (.node ⟨230250059419,1,[],0⟩ (.leaf 17 [228048458891,2,0,0,228055328989,11,157276139981,1,24,228056233973,2,0,0,228085492321,14,0,2,3,43,228439359347,2,59,0,228717494081,6,0,0,229088158213,1,0,0,229543543227,2,0,0,229579637837,3,0,0,229678470169,1,0,1,0,229715952097,2,0,0,229876674931,2,0,0,229906049161,7,31703,1,0,229919718673,3,0,0,230196449741,3,0,0,230225431727,4,0,0,230248693907,1,0,0]) (.leaf 17 [230250073169,1,0,0,231267048721,4,0,0,233025146257,3,0,0,233054484379,7,74457,0,233055008629,1,0,1,0,233055318007,8,0,0,233091198103,1,0,0,233116567949,2,0,0,233120544541,3,0,0,233120983093,1,0,0,233120989111,3,0,1,11,233274371017,2,0,0,233274379231,8,965107,2,19,24,233274380161,2,0,0,233396240383,7,5,2,11,27,233689953459,1,0,0,233742435211,6,17514480514501,0])))) (.node ⟨258171563053,2,[],0⟩ (.node ⟨244410483703,9,[],0⟩ (.node ⟨237308014289,1,[],0⟩ (.leaf 18 [235058553403,3,3697483,0,235081141019,3,0,0,235086015361,13,174457,0,235094432897,5,0,1,12,235099824493,1,0,0,235109392603,2,0,0,235109464321,8,0,0,235111180289,4,0,0,235147438083,1,0,0,235238491931,5,0,0,235359406957,1,0,0,235362926657,3,0,0,235569983617,1,0,0,236802146933,1,0,0,237063498683,1,0,0,237065179747,2,0,0,237187178551,1,0,0,237187221123,2,0,0]) (.leaf 17 [237478327771,1,0,0,239085339817,3,472653,0,241257522313,3,0,1,10,241259274043,2,0,0,241270907939,6,0,0,241371976361,2,340033,0,241374627257,3,0,0,241378490191,4,5632471,0,242638149121,2,0,0,242796038497,3,0,0,243223492081,10,5336043,1,10,243241782449,2,0,0,243251103727,5,0,0,243606602881,1,0,0,244315287991,1,0,0,244349550817,4,0,0,244384411879,4,0,0])) (.node ⟨252294003811,1,[],19⟩ (.leaf 17 [245220243973,1,0,0,246100164547,1,0,0,246495909469,2,0,0,249899281391,2,0,1,7,250283563393,20,0,1,11,250296737023,1,0,0,250297923457,2,0,0,250310351671,2,0,0,250313235463,2,0,0,250324713253,1,0,0,251956372201,1,0,0,251987607409,5,0,0,251987755009,9,0,0,252245834017,4,0,1,3,252247890229,5,0,1,11,252263289037,4,0,0,252292890631,13,198015282251,1,0]) (.leaf 17 [252294578047,7,0,0,252381497159,2,0,0,252599674441,6,0,0,252601463161,6,3,2,11,19,254447079359,1,0,0,254450424031,2,0,1,3,254686526887,2,0,0,254709916003,7,0,1,10,254730660643,2,5,0,255435298171,5,0,0,255701046103,1,0,0,255718198243,3,3433843,0,256153923937,1,0,0,257220227779,1,0,0,257715638213,7,0,1,7,257829216227,2,0,0,257931751963,4,0,0]))) (.node ⟨266171969563,4,[],0⟩ (.node ⟨262335967531,1,[],0⟩ (.leaf 18 [258172027627,13,80707,1,35,258257982721,3,0,1,10,259946184643,1,0,0,261437231233,10,42309,0,261438842689,3,0,0,261454135009,3,0,0,261456134143,12,0,1,27,261808024483,3,0,0,261825523969,4,0,1,2,261840986401,2,0,0,261841495081,8,0,0,261856989571,1,0,0,261858787261,13,54465344969,0,261858787327,9,29931,0,261959000131,5,3,1,19,261959524093,9,0,0,262189017521,2,0,1,7,262203908611,2,0,1,3]) (.leaf 17 [262368996121,1,0,0,262746467101,1,341085,0,262756467809,3,0,0,264074473501,1,0,0,264107428093,10,0,1,27,264138915841,1,0,0,264140509183,5,3,0,264167770393,4,0,0,264205510927,1,0,0,264206520481,1,0,0,264221729477,1,0,0,264224974933,2,0,0,264254971663,10,0,0,266006135881,6,20835419,0,266017376257,2,0,0,266138560771,10,0,0,266153537953,5,7566563,0])) (.node ⟨268084361417,1,[],0⟩ (.leaf 17 [266181020473,7,0,0,266185206811,7,96377,0,266185888099,5,0,1,8,266186015041,7,653661,1,3,266218701313,14,0,0,266218828417,7,0,0,266238116041,3,0,0,266238705757,4,0,0,266252370121,7,1507279322215007,1,3,266255212513,2,0,0,266281682977,9,46587,0,266285891587,8,0,1,2,266286161923,2,0,0,266286399487,14,123885861371,1,19,266286886783,10,0,0,266286891007,12,0,1,19,266718352651,1,0,1,0]) (.leaf 17 [268131348497,1,0,0,268133465981,1,0,0,268283644273,4,0,0,268380457663,7,0,0,268384416277,4,0,0,268530364223,2,0,0,268558578679,10,219717383759207,0,268558579711,6,601703,0,268577981573,4,0,1,14,268786437511,1,0,0,268884142081,5,0,1,0,268887321601,3,32601,0,269321212259,2,0,0,269811883129,2,0,1,0,272231860031,2,0,1,6,272234200387,2,0,0,272234922443,2,0,1,4]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab102 : GoodF := GoodF.join ⟨206812046353,1,[],0⟩ tab103 tab104 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab98 : GoodF := GoodF.join ⟨156481075813,7,[],523747⟩ tab99 tab102 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab107 : GoodF := ⟨(.node ⟨304076744609,4,[],0⟩ (.node ⟨286661127791,1,[],0⟩ (.node ⟨280777083553,4,[],0⟩ (.node ⟨274842779647,15,[],29177677⟩ (.leaf 18 [272695050367,6,5319415,0,272695050493,10,0,1,11,272696870911,6,26345,0,272729642881,11,8153967,1,27,272729643007,12,0,0,272730423169,14,97239,0,274424382331,2,0,0,274424922101,4,0,0,274460707373,3,0,0,274473160963,10,24697,0,274497234953,4,0,0,274825478461,12,0,0,274827034723,16,96330847,0,274841862403,9,0,0,274842181897,19,0,2,19,51,274842255427,14,0,2,35,50,274842255487,10,208865,0,274842517603,11,97513,0]) (.leaf 17 [274842779713,8,0,0,274981808557,6,0,0,275343375947,1,0,0,277096278271,7,0,0,277112923669,4,0,0,277142398907,4,0,0,277144844867,7,0,1,15,277146226477,4,0,0,277209495481,1,0,0,277220121883,4,26343,0,277255024201,1,0,0,277421519461,2,0,0,277511430017,4,0,0,277528010797,4,0,1,3,277528305673,2,5,0,277560139219,3,0,1,3,277560143597,7,0,0])) (.node ⟨281989591171,5,[3,19],0⟩ (.leaf 18 [281017087003,7,0,1,27,281066424193,4,0,0,281068146799,14,7731037,2,2,27,281068699637,15,44483,1,15,281084428957,4,0,0,281084634619,1,180063,0,281084643061,4,748739,0,281085493153,2,0,0,281119275581,1,0,0,281173145033,4,0,0,281195670271,6,504909,0,281319552893,9,0,1,7,281320357757,10,11981087453159,1,23,281922182551,1,0,0,281953837513,2,0,0,281955706369,2,128103,0,281986190089,3,0,1,0,281989335811,6,0,0]) (.leaf 17 [281990908481,1,0,0,282376767073,6,0,0,282377322463,10,0,0,282383613907,6,0,1,3,282391869209,2,0,0,282405868531,3,0,0,282509264353,4,0,0,282729087533,10,0,0,282729643649,10,0,0,283248187141,14,4171239,1,43,283297831981,4,179701,0,283375303607,1,3,0,283382380289,3,0,0,283386830381,3,0,0,283409359013,2,0,0,283420887173,3,0,0,286569774583,7,0,1,27]))) (.node ⟨301637042129,7,[],0⟩ (.node ⟨298863711217,3,[],5⟩ (.leaf 18 [287651532719,1,0,0,288158661697,4,0,0,289271545789,1,0,0,290463393683,4,33760198340317,0,291548996419,2,0,0,291584034121,1,0,0,292130104261,3,3652573,0,292173219361,4,7356027,0,292183566991,3,0,0,292219742077,1,0,0,292726579063,3,0,1,10,292735640933,1,0,0,292745855057,2,0,0,292762785193,4,5,0,292763433661,3,0,0,294499347841,3,227153,0,294520394881,2,0,0,294534037201,3,0,0]) (.leaf 17 [299833179053,8,0,1,23,299844704221,1,338813,0,299931330121,2,0,0,299980160897,1,0,0,300181639001,3,0,0,300181649407,9,192591,0,300183191411,5,0,0,300780428813,7,0,0,300780572063,1,0,0,300817579841,5,0,0,301226685259,4,0,0,301235929087,7,3,0,301253571139,11,0,0,301260482767,1,0,0,301267093921,3,0,0,301328352511,4,0,1,11,301547731991,1,0,0])) (.node ⟨302306410361,1,[],0⟩ (.leaf 17 [301711516213,1,0,0,301724417621,7,0,1,22,301742350159,2,64987,0,301743985631,12,0,0,301743985663,13,3,2,27,43,301749499903,7,5,1,27,301761245593,1,0,0,301772686351,1,0,0,302005564897,2,0,0,302006071183,10,0,0,302006140927,7,0,1,3,302207397379,2,43261,0,302221418497,3,438245,0,302256012341,1,0,0,302256099191,5,0,0,302261949313,3,0,0,302292994049,6,0,0]) (.leaf 17 [302337674641,4,0,0,302341108577,7,0,0,302341614843,5,7790829,0,302343268361,7,0,0,302343274501,12,58981,0,303426355201,2,0,0,303587106847,5,0,0,303619801087,10,0,0,303619891459,5,583903,1,16,303621096577,1,0,0,303655991809,6,0,1,11,303657303643,1,0,0,303658171759,8,31095,1,11,303664849951,1,0,1,0,303695847643,2,0,0,303728660371,4,0,0,303765873851,5,0,0])))) (.node ⟨323205533453,1,[],0⟩ (.node ⟨313496591623,11,[],0⟩ (.node ⟨311044868311,1,[],0⟩ (.leaf 18 [304098795697,1,0,0,304098907009,2,0,0,304099955423,4,0,0,304111851697,1,0,0,304133609483,5,0,0,304135452931,2,27855,0,304135798783,16,3,0,304158342913,6,0,0,306121459523,2,0,0,306396505171,13,0,2,16,24,306514528897,7,998007,0,306551365123,5,0,0,306552242167,11,61909,0,306866715361,6,0,0,307039226083,2,0,0,307043116063,6,141269,0,307054182217,7,0,0,311010690271,1,0,0]) (.leaf 17 [311047464319,1,0,0,311063857537,1,0,1,3,311065750003,10,0,0,311076497257,13,26721,0,311083138999,9,0,0,312470492449,1,0,0,312977714423,3,0,0,313015926773,2,3,0,313076913407,2,0,0,313083490693,5,0,0,313441645441,9,0,1,27,313472811373,6,0,0,313475201023,17,0,0,313491794179,9,0,0,313493741641,5,14037345,0,313494331393,16,0,0,313496582281,8,63871,0])) (.node ⟨318288123521,8,[],0⟩ (.leaf 17 [313498161247,9,25553,0,313532612461,23,7169611162729,2,3,67,313617564661,4,0,0,313667938351,2,0,0,313817267191,1,0,0,314020694941,1,0,0,314104118779,5,0,2,3,8,315252170473,4,41447,0,315286801099,1,0,0,315336163327,16,0,2,19,35,316118711381,2,0,1,6,316173443003,2,0,0,316285781839,5,0,0,316560488329,7,0,0,316594370359,1,0,0,317762280949,6,0,2,0,16,317788479451,3,25163,1,3]) (.leaf 17 [318288892681,1,0,0,318288895649,1,0,0,320209227409,1,0,0,320268664759,5,14709593,0,320307670597,1,25085,0,320652282679,7,161143,0,320704893641,3,0,1,7,321271116871,2,0,1,3,321291336189,5,0,0,321829288801,15,41973,0,321882852913,4,211273,0,321907294081,1,0,0,321907294207,7,0,0,321942407167,6,833245,0,322269115309,1,667643,0,323138525293,9,44993,0,323139133189,2,0,0]))) (.node ⟨331773021247,1,[],0⟩ (.node ⟨328537528619,2,[],0⟩ (.leaf 18 [323257625473,9,211149,0,323277875201,3,0,1,7,323292225281,4,0,0,323886390773,3,0,0,323908841993,4,0,0,324346541341,1,0,0,324348343441,2,0,0,324385127551,2,0,0,324387989641,7,26721,0,324437575639,7,0,0,324439444663,7,162407,0,324440854201,4,762751,0,326009205913,1,0,0,326457661003,5,0,0,327394986277,7,0,0,327394994593,6,0,0,328026977281,2,60355,0,328523075233,3,850119,0]) (.leaf 17 [328677522857,3,0,0,328924129333,2,0,0,329102180317,2,0,0,329114564101,7,0,1,3,329128968171,1,0,0,329140550887,1,0,0,329992791031,1,0,0,330051379261,2,0,0,330540089153,3,0,0,331155140977,1,0,1,3,331206346243,4,0,0,331246819919,5,24753027,0,331691672009,4,0,0,331691913569,2,0,0,331707047041,6,0,1,19,331730438401,4,0,1,11,331732215809,2,0,0])) (.node ⟨344433704233,1,[],0⟩ (.leaf 17 [331845908951,5,0,0,332082439069,1,0,1,3,333062340607,6,62187,1,19,333343277053,2,0,0,333626645693,3,0,1,7,333626709601,2,0,1,3,334348789321,1,0,0,334480695763,5,0,0,336064415093,13,373575,1,15,337134203233,3,539509,0,337134459547,3,0,0,337855951361,1,0,0,342023568011,1,3,0,342065323469,1,0,0,342393714139,4,0,0,342396008221,2,0,0,344170347389,2,0,0]) (.leaf 17 [344475754423,1,0,0,344788920919,3,25707,0,344845879513,3,0,0,344845880191,8,0,1,24,344860131991,1,0,0,344872523491,1,0,0,345686194003,2,3,0,346864004173,2,0,0,346867708081,2,0,0,346902724619,1,0,0,346904369141,7,59481,0,346905689509,3,0,1,3,346906680461,5,0,0,349584801043,2,0,0,350220090539,2,0,0,350236433473,8,0,0,350237227901,3,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab108 : GoodF := ⟨(.node ⟨410923927423,14,[11,27],0⟩ (.node ⟨390330072421,3,[],10336369⟩ (.node ⟨370003465681,5,[19],0⟩ (.node ⟨365962502701,3,[],0⟩ (.leaf 18 [350905771549,4,0,0,351226298357,4,0,0,351632072693,3,28671,0,351672488521,2,0,0,356607019777,3,0,0,358479271741,1,0,0,358842265591,2,516729,0,359413112993,2,0,0,359478934133,7,0,0,359495161681,3,0,0,359986738861,3,0,1,3,360055124363,1,0,0,360182813111,5,0,0,363490215367,2,0,0,363512858099,4,0,0,365955010553,2,0,0,365957041369,2,0,0,365961212977,2,0,0]) (.leaf 17 [365962846723,5,45637,0,365962854913,9,0,0,365986480673,5,0,0,366001084691,8,0,0,366004723403,1,0,0,366006494863,5,0,0,366006851837,4,0,0,366007181311,11,0,1,3,366008475397,1,0,0,366139496459,2,0,0,366141726731,2,0,0,366144520181,7,0,0,367109437249,1,0,0,367112861239,1,0,0,367114377913,4,0,0,369976974811,1,0,0,370002134143,5,0,0])) (.node ⟨377909895301,6,[19],0⟩ (.leaf 17 [370005057463,4,0,0,370064177137,2,0,0,370064898097,2,0,0,370070100991,8,0,0,370106624081,11,0,0,374720652853,1,0,0,374935666561,4,0,0,374958554623,21,0,2,27,74,375004266367,16,700383,0,375071630953,1,0,0,375420887801,1,0,0,375459087943,2,0,0,377886670981,19,466166441933,1,16,377887391743,13,0,0,377887915903,9,0,0,377906659691,6,0,0,377908011371,5,0,0]) (.leaf 17 [377910444031,8,0,1,3,377954238463,9,0,0,378474385421,3,9580265,0,378781640989,1,0,0,380814302611,1,0,0,381081742093,2,0,0,381405287983,3,0,0,381740829699,1,0,0,382127507809,1,0,1,0,384531305909,3,0,0,384579182881,2,0,0,384579676241,3,0,1,7,384579718823,1,0,0,384765632989,2,92283,0,385369333781,1,0,0,387376720897,1,0,1,3,388403737793,3,0,1,7]))) (.node ⟨402577023881,7,[],5⟩ (.node ⟨391509572101,4,[],0⟩ (.leaf 18 [390377718019,6,0,0,390395043691,1,0,1,3,390436497433,5,0,0,390442641691,1,0,0,390488951407,3,0,0,390491855251,5,101433075147,0,390523762129,14,0,1,16,390587385697,2,0,0,390590302177,2,0,0,390590364193,6,0,0,390693146687,1,0,0,390740844353,2,0,0,390810903313,2,0,0,390914500271,8,489849,0,390914512397,4,0,1,7,390942687041,1,0,0,391092912913,2,0,0,391107641347,9,108403,0]) (.leaf 17 [391740179209,7,3318253,0,393245027771,2,0,0,396049739693,3,0,0,396051347981,6,0,1,23,396130406239,1,109049,0,399206444489,1,3,0,399249829933,6,0,0,399900294307,5,0,0,399922434469,2,0,0,399972785143,4,0,0,399990726571,3,0,0,400569645599,5,0,0,400569747119,3,0,0,400569753041,4,0,1,7,400572021181,2,0,0,402529376357,1,0,0,402551576491,3,0,0])) (.node ⟨408976779581,4,[],0⟩ (.leaf 17 [402988895117,6,0,0,403073728513,7,0,1,27,403119864457,6,0,1,3,403119870463,15,25073,0,403140763657,9,0,1,2,403186972057,9,0,1,35,403649790517,5,0,0,403674808387,11,0,2,19,35,403677257681,4,0,0,403723845367,15,12391791322961,0,403723845373,13,0,0,403725631489,4,207605,0,403726131583,9,96459,0,407512621363,4,0,0,408707511523,11,0,0,408752324611,6,13,0,408756965941,3,0,1,3]) (.leaf 17 [408979111873,1,0,0,409025798653,2,0,0,409025929597,2,62145,0,409028270207,4,0,0,409042831427,4,0,0,409092403683,1,0,0,409413736159,8,0,0,410168203073,3,0,1,4,410168594431,7,0,0,410169376577,8,0,0,410664581167,2,0,1,2,410687834017,5,0,1,3,410732376217,3,0,0,410736558247,12,0,1,19,410737578403,4,0,0,410883280973,4,0,1,7,410921830531,4,0,2,3,10])))) (.node ⟨432164830493,1,[],0⟩ (.node ⟨422307733159,2,[],0⟩ (.node ⟨412302366493,2,[],5⟩ (.leaf 18 [410971416577,3,0,0,411191087137,5,0,0,411192647713,1,0,0,411235688737,2,0,0,411239870369,3,0,0,411239974927,10,0,1,19,411846122113,4,0,0,411851162929,2,0,0,412174249987,4,270963,0,412179769891,13,648947,0,412197593377,6,0,1,2,412199034943,8,14627269,0,412231663777,3,0,0,412232163493,7,0,0,412239134939,3,0,0,412246600193,3,0,0,412249747423,13,75603,0,412265717859,2,0,0]) (.leaf 17 [412312797191,2,0,0,412315549697,7,0,0,413555318381,1,0,0,414195164603,1,0,0,415258621961,1,0,0,415474482949,3,0,0,415543580461,9,273529,0,415592804321,6,0,0,415605194189,6,0,0,415641354161,2,0,0,415665321907,1,0,1,3,415671320321,4,0,0,415887060803,1,0,0,417426105503,12,0,1,28,417432262573,4,0,0,417432654979,5,0,0,417588644017,6,0,0])) (.node ⟨428122951681,1,[],0⟩ (.leaf 17 [424583428609,5,45265,0,424865407129,1,0,0,425017232281,4,0,0,425023521943,4,0,0,425041665409,1,0,0,425047944313,1,0,0,425085458503,15,0,0,425439872107,2,0,0,425439975049,2,0,0,425491000513,3,0,0,425492217343,10,62157,0,427663855883,3,0,0,427686684757,1,0,0,427687028233,2,0,0,427732733219,3,0,0,427738083181,2,0,0,428035172353,2,0,0]) (.leaf 17 [428336093329,12,0,1,11,428342834779,1,0,1,3,428394383413,1,0,0,428448381007,2,0,0,428449201249,4,0,1,3,431006678737,3,0,0,431008164781,4,241755,0,431025521167,5,0,0,431028391303,2,0,0,431050189163,4,0,1,7,431054305781,2,27255,0,431054708737,4,0,0,431057813483,5,0,0,431059962373,3,0,0,431104046021,2,0,0,431104458751,10,0,1,26,431924799053,3,0,0]))) (.node ⟨442749649879,6,[],139629⟩ (.node ⟨438905399167,6,[],3⟩ (.leaf 18 [432212666303,3,0,1,7,432296136697,1,5793657,0,432296140921,6,0,1,19,432345389089,6,0,0,435046183037,1,0,0,436609020031,7,81783,0,437009470601,3,0,0,437671185439,1,0,0,438255888131,1,3,0,438661193219,1,0,0,438662066291,2,835525,0,438836982751,1,0,1,3,438844846081,2,0,0,438876754741,1,0,0,438883043941,9,29007,0,438888753151,3,0,1,3,438888871039,4,0,1,3,438892101631,10,0,1,35]) (.leaf 17 [438907884463,15,57615199181,0,438925524889,5,0,0,439921195303,4,0,0,439949425393,5,0,1,11,441047553811,4,0,0,441576731137,6,0,0,441703685797,9,0,0,441752429567,1,0,0,441788876833,3,0,0,441843891487,11,93765,1,3,442267067521,8,25401998535540388059,0,442297254403,5,0,1,11,442324900099,10,0,1,18,442326786151,4,0,1,0,442327621633,12,5,1,27,442344583561,6,0,0,442546568677,3,323,0])) (.node ⟨450987456223,1,[],0⟩ (.leaf 17 [444032336617,3,0,0,445226940133,1,0,0,445348226209,4,0,0,445462439791,3,0,0,445893563183,5,0,1,14,445951204123,2,0,0,445978980491,9,0,0,446033484941,5,0,0,446102634199,1,0,0,446138434747,2,0,0,446156570201,6,0,1,23,446353661953,14,5288173,0,446404626433,6,0,0,447262289921,1,0,0,449428929619,6,13,0,449650122433,2,0,0,450547515379,4,0,0]) (.leaf 17 [451878297791,1,0,0,451885924249,1,0,0,452319967537,4,0,0,452392877089,3,0,0,452429646433,3,0,0,452565934973,2,127319,0,452568275353,9,0,0,453766992031,1,0,0,454465515779,1,0,0,455142577079,2,0,0,455282415071,2,474341,0,455306990717,1,0,0,455418139451,2,0,0,455420409781,1,0,0,455436664831,10,0,1,0,455466963467,1,0,0,455467859351,1,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab106 : GoodF := GoodF.join ⟨350262179201,3,[],0⟩ tab107 tab108 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab110 : GoodF := ⟨(.node ⟨532508074243,3,[],0⟩ (.node ⟨503977737313,2,[],0⟩ (.node ⟨468764712961,1,[],0⟩ (.node ⟨459839354761,6,[],0⟩ (.leaf 18 [455936040709,10,355069,0,456076057459,1,387667,0,456117443713,2,0,0,456129942529,1,0,0,456148680601,5,0,1,11,456271166737,2,0,0,456289549897,1,0,0,456295692817,6,3456459,0,456854462417,3,5927933,0,458069976517,5,0,0,459385168993,3,0,0,459385178143,8,0,0,459427862527,8,7749497,0,459755542417,5,0,0,459762891649,9,0,0,459783296761,2,0,0,459810794803,10,0,0,459812098321,8,14708725,1,8]) (.leaf 17 [459887339881,2,0,0,459887340559,9,0,1,24,459888572287,11,139493,0,460444213321,2,128619,0,460450424333,3,0,0,462420196171,1,0,1,3,466053557539,5,0,0,466053737761,1,0,0,466108524241,2,0,0,466188425179,3,5845065,0,466241978149,2,0,0,466268617229,2,0,0,466488151223,5,42085,0,466498820929,2,0,1,3,466523580307,3,0,0,466545490429,2,0,0,466723782619,2,0,0])) (.node ⟨488578219153,7,[],0⟩ (.leaf 18 [469023673249,2,0,0,469023953539,2,0,0,470221027547,1,0,0,470247662307,4,13,0,470276423047,5,42611,0,470298918693,2,0,0,470907651827,3,3629687,0,474074368247,2,43901,0,474374491319,2,0,0,474616028531,3,81094531,0,482701994081,1,0,0,482744250181,3,0,0,482754664163,2,0,0,485592046627,2,0,0,486465896183,1,0,0,486521034529,1,0,0,487273147297,1,0,0,488169890743,6,0,0]) (.leaf 17 [488601188809,4,0,0,488610506623,1,0,0,489288673207,2,0,0,490334328457,1,0,0,499737558613,2,0,0,499830197591,1,0,0,500557877089,5,0,1,11,500581488961,3,0,0,500581554937,1,0,0,500595782017,2,0,1,3,500595846787,5,89365999809,0,500607954943,1,0,0,500642675809,9,0,1,18,500649413863,6,0,0,500649417673,6,0,0,503913457153,5,0,0,503971020547,2,0,0]))) (.node ⟨523588115209,1,[],0⟩ (.node ⟨509370867499,2,[],0⟩ (.leaf 18 [504460872547,1,0,0,504491659843,1,0,0,504496746937,1,0,0,504529230841,1,0,0,504529230871,4,0,0,504536584423,3,0,0,504537480703,8,31053,0,504537537409,9,25589,1,3,504552313033,6,13939671,0,504553262209,4,92159,0,504585781261,8,0,1,0,504588173311,4,42465,0,505206299593,5,0,0,505206307201,7,13,0,509024020951,6,0,0,509118524071,1,0,1,3,509180755969,2,0,0,509183340031,1,0,0]) (.leaf 17 [509406795763,2,0,0,509472716161,4,31,0,510881505697,1,0,0,511438394209,3,0,0,511440834139,1,0,0,511460930857,1,0,0,511495542721,2,0,0,512372473729,1,0,0,515769168277,3,63457,0,516402839791,6,0,0,516408571051,10,0,3,8,27,32,519763610491,3,0,0,519854709331,1,0,1,3,520264735243,1,0,0,522782956321,3,0,1,3,522812629153,6,303743,0,522874584361,5,3714007295,0])) (.node ⟨528282024841,10,[35],0⟩ (.leaf 17 [523619680333,4,0,0,523650798211,1,0,0,523679884369,7,54358733,0,523681473379,1,0,0,523713447937,1,0,0,523890049027,3,0,0,523968202273,8,327245,0,523981871383,13,86577861114971,0,523983462403,1,0,0,524736494497,2,0,0,524737992139,2,0,0,525490187611,2,0,0,525512935607,3,0,0,527310442801,2,0,0,527984684477,1,0,0,528214433917,1,161997,0,528277864321,2,0,0]) (.leaf 17 [528282024967,10,0,0,528507797023,4,14643791,0,528510189437,1,0,0,528797981521,7,0,1,16,531973857313,9,0,0,531979903907,3,0,0,532077330179,3,0,0,532306060483,4,0,0,532370548483,5,949873,0,532372030081,7,26841,0,532373078401,4,78087609052353,0,532373602687,6,0,0,532374438433,12,0,0,532433343553,9,0,2,11,27,532476313987,2,0,0,532477395133,4,0,0,532504740241,8,4156763,0])))) (.node ⟨583169736217,3,[],3403995⟩ (.node ⟨558240676379,1,[],0⟩ (.node ⟨549650809627,17,[],7727993797615⟩ (.leaf 18 [532508762377,6,0,1,18,532567470677,2,0,1,4,532571275273,10,0,0,532571783173,6,0,0,532573779967,12,27515,1,19,536832801097,2,0,0,537299458291,1,0,0,537684606967,11,0,1,19,537776785361,2,0,0,543803628169,2,0,0,544532620991,5,0,0,544624932973,2,0,0,545356808827,1,0,0,545393221759,5,846197,0,548782755851,1,0,0,548956664801,1,0,0,548968549943,2,0,0,549001976083,6,0,0]) (.leaf 17 [549683986633,11,0,0,549684503041,7,0,1,24,549686607871,13,21739742459865,1,51,549687132289,11,13680515,1,3,550250606881,2,209111,0,554225589037,5,0,0,554292446947,1,0,0,554385234301,2,0,0,554386324753,6,5,0,554509519579,1,0,0,554583411631,6,0,0,554586561247,8,0,0,555022860127,7,0,0,555022876661,4,0,0,555120138331,4,0,1,3,555120156673,4,0,1,11,557103386617,4,0,0])) (.node ⟨565438065793,1,[],0⟩ (.leaf 17 [558245085053,1,0,0,559390233697,4,0,0,561562538389,8,6026053,1,27,562034452111,13,61158058942681,0,562132959751,7,64598651499,0,562133110517,3,3662549,0,562136293597,8,0,0,562137104383,10,0,0,562172502907,6,0,1,19,562569625633,6,0,0,564247014157,3,0,0,564697735747,2,0,0,564762784421,1,0,0,564767222261,4,0,1,7,564767227813,6,0,1,11,564788199161,1,0,0,565088587201,1,0,0]) (.leaf 17 [566595807493,1,0,0,566595912703,10,0,0,566662915843,12,0,0,566747380183,10,0,1,11,566750336933,2,0,0,566764761091,1,0,0,566818734301,5,0,0,566841768203,2,0,0,566864240897,2,27331,0,573052091803,1,0,0,575305969921,3,0,0,575649970591,3,0,0,578611743841,1,0,0,580820510903,2,0,0,580967221753,1,0,0,581601881563,2,0,0,583130028673,12,0,0]))) (.node ⟨603455542069,1,[],0⟩ (.node ⟨599960321921,2,[],0⟩ (.leaf 18 [584238101371,1,0,0,584432290111,4,13,0,584492317441,7,0,1,11,584988134593,6,0,0,585052060723,2,0,0,585521254099,6,0,0,588962215589,3,0,0,588997021441,2,0,0,588998128813,2,0,0,588998682499,1,0,0,596445667897,1,0,0,597192049723,1,0,0,597261954049,2,0,0,597325880119,9,0,0,597327069961,7,0,0,599665314851,2,0,0,599862666113,2,0,0,599869550617,3,0,0]) (.leaf 17 [600289136647,1,0,0,600293088001,2,0,0,600364713709,1,0,0,600801613921,2,0,0,601616197561,1,0,0,602465608057,1,0,0,602470319377,4,0,0,602471748007,1,653045,0,602486946961,2,0,0,602495070271,3,16508107,0,602498121583,1,0,0,602520959413,3,0,0,602715847081,1,0,0,603272358371,3,0,0,603274080223,8,63043,0,603448336027,1,0,0,603448835137,2,0,0])) (.node ⟨607128462427,7,[19],0⟩ (.leaf 17 [603484700191,4,3,1,0,603522585677,1,0,0,604008560167,2,0,0,604012281853,12,0,0,604013330407,6,0,0,604230874531,1,0,0,604375744513,6,0,0,604411210171,6,59859,0,604522745443,1,0,0,604585994377,3,0,0,604586000383,8,0,1,27,604598855521,2,0,1,3,604599343771,2,0,0,604612824817,2,0,0,605472214273,2,0,0,606791814049,5,0,1,19,607100693629,7,28386377,1,8]) (.leaf 17 [607161673957,1,0,0,607205137921,7,0,0,607225597729,2,60751,0,607401949321,5,0,1,10,607458181633,1,0,0,607462278271,9,376309,1,27,607466960767,6,0,0,607466967703,2,0,0,607535349973,1,0,0,607536544969,10,172755,1,11,608151776977,1,0,1,3,608153766061,2,0,0,608196765571,8,0,0,608223820523,11,30823,0,608226852613,1,0,0,608269857289,8,1509351811,1,18,608270092331,4,126403,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab111 : GoodF := ⟨(.node ⟨783479874601,2,[],3⟩ (.node ⟨684130573897,1,[3],0⟩ (.node ⟨641236549249,1,[],0⟩ (.node ⟨626950389763,9,[],47225⟩ (.leaf 18 [608346655867,2,0,0,613101738853,2,0,0,613967200387,1,0,0,614162338081,1,0,0,617197279927,9,7,0,620354886049,6,0,2,0,8,621034262059,1,206287,0,622018789267,3,0,0,622098507007,4,0,0,622127810347,2,0,0,622132717567,11,0,0,622161522121,1,0,0,622161531319,3,27727,0,622165091329,1,0,0,624873329461,2,0,0,625924278799,2,0,0,626138460211,3,0,0,626149015169,5,3,0]) (.leaf 17 [626986885339,3,0,0,626988081079,4,0,1,0,626993323393,19,0,0,627056097313,10,12222061,0,627065224921,18,22379213,1,35,627630188833,1,0,0,628216499173,3,6078449,0,628263533983,2,5,0,628295683447,1,0,0,628566840091,2,3,0,629165313181,4,0,0,632346786823,2,0,0,635524561897,5,0,2,3,18,636575842027,1,0,0,640454855179,8,0,0,640522874569,3,0,1,8,641070451381,3,0,1,0])) (.node ⟨648958215623,1,[],0⟩ (.leaf 17 [641409787271,2,0,0,641531276803,8,0,0,642138221761,1,0,0,642439479677,1,0,0,643699080931,7,0,0,643707415783,4,0,0,643707428737,3,0,0,643707428761,8,0,0,644907974273,1,0,0,646273221481,2,0,0,646285653953,11,0,0,646349743913,4,0,2,4,15,646486561793,1,0,0,647855359777,3,5354087,0,648692558461,1,0,0,648726768769,9,17035675383235,0,648834658441,8,0,0]) (.leaf 17 [650434207613,4,0,0,653036355547,2,0,1,3,655974547561,1,0,0,657046513129,6,0,1,18,658229128201,11,33135792863572899683,0,658231184449,1,0,0,660205173961,5,18070373,1,19,662145117763,8,0,0,662426532721,3,0,0,663497945741,2,0,1,6,663694390703,3,0,0,668922202493,3,0,0,668957389627,12,0,0,671305383169,3,0,0,674261868613,5,0,0,674366906347,2,0,0,674722410449,1,0,0]))) (.node ⟨740129772913,4,[],0⟩ (.node ⟨712745514241,1,[],0⟩ (.leaf 18 [684789392311,5,0,1,3,684792896311,2,0,0,688269464663,1,0,0,688952687023,2,0,0,689376459649,5,0,0,689643384361,6,0,0,690187457327,6,0,0,691100171137,2,0,0,691105248961,3,0,0,692880894691,2,0,0,692966587759,5,12004807,0,693684654853,1,0,0,693805150231,9,139605,0,699085254163,1,0,0,699323360101,2,0,1,3,699324693871,13,50775688949671750133,0,702450587003,3,0,0,703337809861,3,0,0]) (.leaf 17 [713123829559,1,30307,0,716959726363,3,5749851,0,726196129901,1,0,0,731878950787,3,0,0,731879327749,11,0,1,24,731880326791,5,0,0,731913511571,7,0,0,731914209653,12,0,0,731921029747,2,0,0,731924687503,3,0,0,732001471289,4,0,0,732013179409,1,0,0,732014362621,7,3,2,11,27,732016946827,2,0,0,732291923627,11,7514057,1,7,734230315363,6,0,0,739874795383,5,271969,0])) (.node ⟨757463908111,1,[],0⟩ (.leaf 17 [740139762863,4,0,1,7,740209685407,7,0,1,2,740214469457,2,0,0,749871310897,3,0,0,750002929379,4,0,0,750271993021,2,0,0,750477815981,2,0,0,755769885761,5,0,0,755772621199,4,64727,0,755773653391,3,0,0,755816071873,3,0,0,755820887551,6,25589,0,755907035147,4,0,0,755908476917,4,0,0,756625747967,1,0,0,756674973289,8,0,0,756764123809,1,62157,0]) (.leaf 17 [764382451771,2,0,0,766829191969,3,0,1,3,766863225241,2,0,1,3,766956723241,3,259545,0,768056359561,4,17,0,769531460917,2,0,0,774655037047,2,76543,0,774655799809,2,0,0,780232689473,1,0,0,780885275449,2,0,0,780977582113,1,0,0,780983730337,5,0,1,3,781315769953,1,0,0,781484818241,4,0,0,781923434881,1,0,0,783420489727,7,0,0,783478321441,1,0,0])))) (.node ⟨828380196937,3,[],0⟩ (.node ⟨817648160767,5,[],0⟩ (.node ⟨805072399991,1,[],0⟩ (.leaf 18 [783480342811,2,0,0,791960137729,5,0,1,11,792101140979,3,0,0,792102698977,17,0,1,35,792193423103,3,0,0,792194197121,1,0,0,797910059081,1,0,0,798320942009,1,0,0,798397657633,4,0,1,10,798431944963,4,11566297,0,798462636449,1,0,0,798725736829,3,0,0,798829953529,1,0,0,799848683383,3,0,0,799849438081,3,0,0,799945570159,2,0,0,800069776063,1,0,0,800080118911,6,0,0]) (.leaf 17 [806098247683,2,0,0,806232309787,12,3421567,0,806239728913,5,0,1,11,806281519123,9,5,0,806373740593,8,0,0,806373826561,5,0,0,806379978751,21,0,0,807303692711,5,0,0,807353467009,4,0,2,3,11,807447679231,9,27887,0,807450492931,10,0,2,3,10,807452803063,11,3,1,10,813827239123,2,0,0,813929856833,4,0,0,817509554881,4,0,0,817520180863,14,0,0,817648147061,2,0,0])) (.node ⟨822484144129,1,[],0⟩ (.leaf 17 [817957459967,1,0,0,818051859067,1,0,0,818090352767,4,45903,0,818091392389,4,0,1,3,818187880451,3,0,0,818188928897,2,0,0,821376053923,3,0,0,821379317761,1,0,0,821473324591,1,0,1,3,821474108233,4,0,0,821477513089,5,91373,0,821845633057,1,0,0,821848760353,1,0,0,821938705057,3,0,0,821943081517,3,0,1,2,822335586313,3,0,0,822483883649,1,0,0]) (.leaf 17 [822486236801,12,0,0,823704681973,2,0,0,824314959877,5,0,1,19,824314984447,11,0,1,2,824393614147,1,0,1,2,824398848001,1,0,0,824459437357,5,0,0,824462541283,23,4963223046988871,0,824464900087,9,0,0,824497406209,14,229497660225,0,824531222657,3,0,0,824531427527,1,0,0,824630312963,1,0,0,824709348751,8,418413,0,824715640831,7,30681,1,26,827248185221,2,0,1,7,827447044871,2,0,0]))) (.node ⟨862120241329,6,[16],0⟩ (.node ⟨855464650601,1,[],0⟩ (.leaf 18 [828384569107,5,0,0,828386126551,5,0,0,828419654051,2,0,0,831087152479,3,833091,1,0,831480892691,1,0,0,831778088321,2,0,1,7,831861945163,9,0,0,834852211061,7,0,1,7,834864441059,4,0,0,834865358083,1,0,0,834935982221,6,0,0,835053602339,1,0,0,835259955233,1,0,0,842755083673,1,0,0,842853765121,3,0,0,849622273993,2,0,0,855229266043,1,0,0,855361855139,2,0,0]) (.leaf 17 [855472760833,1,0,0,855851818351,1,0,0,856068659203,1,0,0,856185003169,4,0,1,3,856620833149,7,0,1,8,856770363919,2,0,0,856957321243,5,0,0,857110927033,3,0,1,11,857935506433,6,0,0,859294830581,1,0,0,862011713107,2,0,0,862015927813,3,0,0,862017162241,2,0,0,862056792067,9,0,1,2,862056802771,8,51680190791,0,862098733793,3,0,0,862103517889,7,0,0])) (.node ⟨883687311361,5,[],388075⟩ (.leaf 17 [862207272971,4,0,0,862207874429,1,0,0,864697842049,4,719636395357,0,870198591001,1,0,0,875193858337,2,3764551,0,876247162309,4,32347,0,877380367001,2,3599563,0,877656736207,14,0,1,34,877782791167,1,3468917,0,877784465407,7,0,0,877810562887,14,0,0,877844339431,2,0,0,882135296801,1,0,0,883498069889,6,0,0,883574907703,2,0,0,883576068163,2,0,0,883682541289,5,0,2,3,8]) (.leaf 17 [883687782973,10,0,1,11,884601241603,8,0,0,884648379193,6,0,0,884653564111,5,0,0,884654415769,6,4471186860976245,0,884689391233,5,5,0,884752107553,2,0,0,885063108361,7,114267341943165,1,0,885063817187,4,0,0,885562128673,1,0,0,885834309601,1,0,0,885841182847,8,0,0,891958087129,1,0,0,892066261493,1,0,0,892066933969,1,0,0,892066988021,7,221929,1,23,892147673483,10,0,1,20]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab109 : GoodF := GoodF.join ⟨608273577461,13,[23],0⟩ tab110 tab111 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab105 : GoodF := GoodF.join ⟨455935179523,2,[],0⟩ tab106 tab109 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab97 : GoodF := GoodF.join ⟨272695042303,4,[11],0⟩ tab98 tab105 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab115 : GoodF := ⟨(.node ⟨1087744958089,2,[3],0⟩ (.node ⟨1008921728713,3,[],0⟩ (.node ⟨932219510377,4,[3],0⟩ (.node ⟨911870350603,3,[],0⟩ (.leaf 18 [892703672353,3,0,0,892706488831,6,0,1,19,892809500041,4,0,0,893244137473,1,0,0,898857102601,1,0,1,3,899191753153,1,0,0,899302817041,3,94571,0,899302817221,3,0,0,901867388621,1,0,0,901969563127,2,0,0,901971771121,7,0,1,3,905118087967,3,0,0,909443147803,2,0,0,910756927013,4,0,1,14,910824431627,3,0,0,910873329661,6,183581133038317,0,910935629813,4,0,0,911691629179,3,0,0]) (.leaf 17 [911995318177,1,0,0,912258312451,6,0,0,912341997313,8,3879375,0,912439618999,1,0,0,912591376363,4,0,0,914669674433,6,0,0,916142292421,1,0,0,916346476543,5,0,0,918655282463,1,0,0,919455826441,6,0,0,919608889753,6,0,0,919771011073,4,0,0,919775557681,4,0,1,0,919777163191,5,0,0,920122600561,2,0,0,920888418451,5,245483,0,932108010121,1,0,0])) (.node ⟨965488499611,3,[],0⟩ (.leaf 18 [932366475493,5,0,0,933148353791,1,3,0,933249416997,1,5843415,0,937929876959,7,0,0,937970310269,9,16772073,0,940233083323,3,59,0,940234279063,4,0,0,940344089473,3,74357,0,940406448133,5,0,0,940444147639,2,0,0,940444736311,1,0,0,940684985743,5,0,1,11,941074182551,4,0,0,947839448671,7,0,1,24,947952625579,6,0,0,948253985389,1,0,0,948608832529,4,0,0,949225081193,2,0,0]) (.leaf 17 [968066990521,1,0,0,972648675841,3,0,0,972926193047,1,0,0,972993052573,1,0,0,973004975647,1,75211,0,977097844477,8,0,1,19,977254615567,2,3701315,0,980026180831,2,0,0,986295974017,3,0,0,990327855001,2,48885,0,998269953271,2,0,0,999475101953,6,58441,1,4,999591448493,4,0,0,1001260554703,8,0,0,1007834720329,3,57853,0,1007949954943,14,0,0,1008875386879,7,0,0]))) (.node ⟨1047778017667,1,[],0⟩ (.node ⟨1018365707353,3,[],0⟩ (.leaf 18 [1008982406473,3,0,0,1008993968923,1,0,0,1009053156049,7,779355,1,27,1009072206517,1,0,0,1009075074817,12,0,1,19,1009103663707,2,63323,0,1009171562521,9,27440717,0,1009183070431,7,0,1,19,1009525988563,4,0,0,1010022641143,4,0,0,1010398992769,5,0,1,3,1010405709793,8,0,0,1010412613537,2,0,0,1017404394607,2,0,0,1017507102293,3,0,0,1017692671561,1,0,0,1017801684727,12,0,1,2,1017851507017,1,0,0]) (.leaf 17 [1018834562881,5,0,1,3,1018871929729,2,0,1,2,1018939389289,11,4188783,0,1024695121273,1,0,0,1028812519153,9,0,1,26,1031538336037,3,0,0,1031727243173,2,0,0,1032674997763,2,0,0,1032810850663,6,0,0,1037652053089,2,10254699,0,1038605264659,2,0,0,1040240676313,1,0,0,1040406591743,12,506447,0,1040543720557,3,109661,0,1045754908801,6,0,1,3,1045821543961,3,0,0,1045824536089,3,7,0])) (.node ⟨1064746845763,4,[],0⟩ (.leaf 17 [1047840497923,3,0,0,1047841972483,1,0,0,1047930189577,1,0,0,1047963893761,3,0,0,1048813499651,2,0,0,1055969368907,1,0,0,1056429842431,8,0,2,19,26,1056563953663,12,0,1,27,1056886810003,3,0,1,10,1057983157897,2,0,0,1058070996481,2,0,0,1058171958793,1,0,0,1063882768483,3,0,0,1064075593729,5,29949,0,1064730364729,10,0,0,1064739933193,7,467543,0,1064745141379,9,158039,0]) (.leaf 17 [1064880898561,4,0,0,1064883451903,12,260603,0,1064952513307,3,0,0,1065133017121,3,0,2,3,11,1065139314721,1,0,0,1065139437601,3,0,0,1065139568671,9,11861327,0,1065147564031,8,0,0,1073429868031,6,263869649608012125,0,1073716270657,2,0,0,1074103186729,2,159339,0,1074121454683,3,0,0,1074123331061,2,0,0,1074537360769,2,108899,0,1075015123523,5,0,0,1075145773843,2,0,0,1075367098751,5,0,0])))) (.node ⟨1204943483773,1,[],0⟩ (.node ⟨1124476053751,2,[],0⟩ (.node ⟨1108585921091,4,[],0⟩ (.leaf 18 [1088927439997,5,0,0,1089065676847,7,158671,0,1090785403261,5,41159,0,1090787483521,5,0,0,1097565683713,1,0,0,1097699686961,2,0,1,7,1097797074097,2,0,0,1099301897731,9,6157675,1,35,1099364566081,6,0,0,1099373216131,9,18151895,1,0,1099373740291,6,0,0,1099374264577,14,3,0,1099376361463,15,0,1,11,1099500093463,13,0,0,1099503239167,13,0,0,1100110163377,3,0,1,3,1108451172067,3,0,0,1108569448481,12,222971,0]) (.leaf 17 [1108772465141,5,0,0,1109036864899,2,0,0,1109166543319,5,5875561,0,1110112067761,2,0,0,1110239133707,1,0,0,1110245869051,3,0,0,1110247604213,3,0,0,1110249045499,3,3318601,0,1114334316031,5,0,0,1123114961569,2,0,1,3,1123130734069,7,63558724291,0,1123133947381,7,0,1,11,1123947069793,1,0,0,1123952941067,1,0,0,1124266220957,3,4157163,0,1124272129921,5,0,0,1124274797069,7,0,0])) (.node ⟨1171051194811,5,[16],485365⟩ (.leaf 17 [1125278211571,5,0,0,1125278760961,4,485459,0,1127952717217,4,0,0,1129500655681,2,0,0,1130154630061,4,0,0,1130677916761,1,0,0,1133197035391,10,0,2,0,26,1133325829577,7,0,1,7,1133476939141,2,0,0,1133501189857,1,0,0,1133639237621,11,0,0,1133684586859,10,0,0,1133731313647,5,224613,0,1133828857097,2,785151,0,1133869924351,6,0,1,11,1163192341991,1,0,0,1168732063333,1,0,0]) (.leaf 17 [1171123756961,5,0,0,1171137469609,2,0,0,1177089151057,10,0,0,1177278734161,3,0,0,1177996138979,8,63457,0,1178136643393,1,0,0,1178462499769,3,2100709042266597,0,1194526318591,7,0,1,19,1195304781313,2,0,0,1195340665399,12,11727319,1,3,1199234694871,1,0,0,1199329485929,1,0,0,1199454535681,3,0,0,1199920641937,5,0,0,1200580024561,1,0,1,0,1204862507521,1,0,0,1204926480643,2,0,0]))) (.node ⟨1240709772097,5,[],7381100553205⟩ (.node ⟨1214632640503,9,[],0⟩ (.leaf 18 [1204943715601,1,0,0,1204943716351,8,0,0,1204964428903,3,0,0,1205117555401,3,0,0,1206975942293,5,0,1,15,1207874588033,1,0,0,1208017426351,8,0,0,1208024322049,10,123213,1,18,1209024388573,3,0,0,1209122766853,4,0,0,1209156414811,1,0,0,1209191516179,1,0,0,1209322538257,2,0,0,1209323855917,2,0,1,2,1209373098007,6,0,0,1214256023899,1,0,0,1214330488831,10,0,1,35,1214470128649,8,0,0]) (.leaf 17 [1214842201603,4,0,0,1216306965253,6,0,0,1216453692043,2,0,0,1216473078577,7,31981,0,1216541399051,3,319577,0,1216633371529,3,0,0,1225172100367,2,0,0,1225944694783,9,0,0,1226199321121,5,12291394283751,0,1226199482401,3,210299,0,1226208968671,14,0,1,51,1226209654213,1,0,0,1226210824183,8,0,0,1226213162437,4,0,0,1228216765471,10,0,0,1228351256693,1,0,0,1230348878023,1,0,0])) (.node ⟨1264558456081,2,[],0⟩ (.leaf 17 [1240709777623,5,0,0,1244046320767,2,0,1,2,1244113551361,2,0,0,1244199383071,18,768073,2,43,67,1244262549889,4,0,0,1244313331561,2,0,0,1246821169651,3,0,0,1252275018529,1,0,0,1253897224849,6,6138353,0,1254122061823,12,0,0,1254128058367,7,0,0,1256508442873,5,0,1,11,1256508500329,9,4620851233553850121111,0,1256527282051,1,7581041,0,1256985015931,2,5858507,0,1261113656617,5,113627,0,1261334691697,3,0,0]) (.leaf 17 [1265143297921,4,0,0,1265150592847,4,144077,0,1266214753291,6,0,0,1266240635953,6,0,0,1271049051721,1,0,0,1280909702167,5,18589903,0,1283000509813,2,0,0,1284276034849,1,601925,0,1284956170721,2,0,0,1285585553069,1,0,0,1287365622223,14,0,0,1287414804889,1,0,0,1287531125521,2,0,0,1287612430231,3,0,0,1287619353001,2,0,0,1289102154631,1,0,0,1289913267553,1,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab116 : GoodF := ⟨(.node ⟨1643895072769,5,[2],0⟩ (.node ⟨1500017328127,10,[],0⟩ (.node ⟨1336540082047,7,[],0⟩ (.node ⟨1319963839613,3,[],0⟩ (.leaf 18 [1295634941203,3,0,0,1295635367399,2,0,0,1297384592701,3,0,0,1297547934847,3,0,0,1297551956191,7,0,1,3,1297603418863,1,0,0,1297659653743,5,0,1,11,1297669303699,8,0,0,1297761626113,3,0,0,1297909081033,5,0,0,1297916528641,2,17,0,1304040555001,1,0,1,0,1311316760041,1,5976447,0,1312110804979,1,0,0,1313932668823,6,0,0,1316407145311,3,762349,1,10,1316486718367,3,0,1,3,1316562242791,5,0,0]) (.leaf 17 [1320130024511,7,0,0,1320213307453,3,0,0,1321056849811,1,0,0,1324449255433,2,0,0,1324455702019,7,0,0,1324997410199,4,0,0,1326689595043,4,0,0,1326828227713,2,0,0,1326856626721,7,258277,0,1326874861573,3,0,0,1326926011763,3,0,0,1326928874521,1,45039,0,1326995665591,5,0,0,1327253988829,1,0,0,1327270442383,4,0,0,1332246821177,1,0,0,1333617809137,1,0,1,2])) (.node ⟨1400772752539,3,[],0⟩ (.leaf 18 [1337524803499,1,6142551,0,1337772066481,3,0,0,1349431057841,1,0,0,1349441602813,1,0,0,1349444820851,1,0,0,1376681389483,1,0,0,1376767286857,1,0,0,1377891356599,2,0,0,1379210930347,9,25163,1,3,1379293757539,1,0,0,1379417386561,2,0,0,1385922603001,2,0,1,0,1387308039991,1,30421,0,1387366729793,13,0,1,23,1387448089709,2,0,0,1387478073343,5,0,0,1387610748973,1,0,0,1398635100193,2,0,0]) (.leaf 17 [1406689812097,3,0,1,3,1425495667961,1,0,0,1452569575423,5,0,0,1452590854517,10,0,0,1463760506153,3,0,0,1463849367073,2,0,0,1463943891589,1,0,0,1464024962611,2,0,0,1464390918881,1,0,0,1464575287307,1,0,0,1464879773111,3,0,1,7,1468244293561,2,0,0,1479860632321,2,0,0,1480101177199,1,0,0,1480419370813,8,0,0,1496425037777,3,0,0,1499833958431,8,0,1,19]))) (.node ⟨1584192886571,1,[],0⟩ (.node ⟨1537158983473,3,[],0⟩ (.leaf 18 [1500694183889,2,0,0,1500955584749,3,0,0,1500955630439,1,0,0,1511547290401,8,5405821,0,1511635288427,1,0,0,1511640965483,5,12221263,0,1511642497013,4,0,0,1511812628513,4,0,0,1511816593397,8,0,2,7,22,1513495711009,1,0,0,1513518138889,2,0,1,0,1513741993633,4,10333563,0,1525054276129,1,0,0,1525152749917,2,0,0,1526761748527,2,0,1,3,1535955445841,5,0,0,1536043067467,1,0,1,3,1536118876297,1,5269477,0]) (.leaf 17 [1537161886087,7,0,0,1549287123961,4,0,0,1551631330649,1,0,0,1560563323937,1,0,0,1561770590563,3,0,0,1561955321233,1,0,0,1561964743279,3,0,0,1562763178903,2,0,0,1563837329833,3,0,0,1564044771841,4,0,2,3,8,1564145632927,3,0,0,1564423741487,3,0,0,1566840772771,1,0,0,1573189057001,5,0,0,1583533690933,1,0,0,1583915274131,2,0,0,1583930792641,1,0,0])) (.node ⟨1612760218897,7,[],158543⟩ (.leaf 17 [1584202376353,1,0,0,1596838680601,10,0,2,3,11,1596861317761,1,0,0,1596997386913,1,0,0,1597548916667,1,0,0,1597633023829,1,145861,0,1599696603877,1,0,0,1599891140191,8,0,0,1599894126463,11,0,1,26,1600152141823,7,77161,0,1600160270209,4,0,0,1610142772481,1,0,0,1612464603193,8,26439,0,1612488708223,14,0,0,1612556935201,4,0,0,1612563079201,8,59111,0,1612755604753,7,0,0]) (.leaf 17 [1612760219647,13,0,1,51,1614706163971,2,0,0,1614710554111,8,0,0,1614900985861,6,0,0,1614905606143,9,0,0,1627847270207,3,0,0,1634831416831,9,3,1,35,1635027757057,2,31845,0,1635295881389,6,0,0,1636116185089,10,46303692286461,0,1640472535613,3,0,0,1640475664193,5,0,0,1642658357251,3,339011,0,1642745831737,1,0,0,1642959192031,7,0,1,3,1643564128417,11,110565,0,1643885748133,5,0,0])))) (.node ⟨1839126207823,1,[],0⟩ (.node ⟨1724429368541,3,[],0⟩ (.node ⟨1689541133179,1,[],0⟩ (.leaf 18 [1644765396991,8,0,1,0,1644769054849,5,0,0,1644952461601,3,7,0,1644966719491,9,81621441,0,1648629968767,6,0,0,1648629968893,9,0,0,1648795091329,9,6266951,0,1648948283753,1,0,0,1648986424831,7,41715,0,1648993239811,1,0,0,1656760377043,3,0,0,1662140260369,1,0,0,1663559859191,4,0,0,1664581765711,3,0,0,1664875569157,2,634575,0,1665085178821,4,0,1,3,1669896632459,2,0,0,1669907764663,7,0,0]) (.leaf 17 [1699456864009,5,0,0,1700064480001,1,0,0,1700069119513,10,27337,0,1700095709539,1,0,0,1701955480651,5,142807,0,1701973050121,1,0,0,1710782816707,1,0,0,1711498512769,5,434521,0,1713137085559,1,0,0,1713570780169,2,0,0,1714012562233,5,0,1,11,1724031648049,5,0,0,1724031846283,2,0,0,1724218867639,1,0,1,2,1724238838291,5,275813,0,1724412901409,1,0,0,1724429324287,13,0,0])) (.node ⟨1785628723201,4,[],0⟩ (.leaf 17 [1742810613259,1,0,0,1755352953727,1,0,0,1755380170657,2,635213,0,1755486106369,2,0,0,1755563908093,8,3940065294085491,0,1766524279423,6,0,0,1767372937219,2,0,0,1767373984969,7,0,0,1767379041481,9,44025,0,1769197454239,3,0,1,11,1769526525127,14,0,1,19,1770126216721,6,24931,0,1770127760767,6,0,1,3,1770784419841,1,0,0,1784422315009,4,0,0,1784852638729,2,0,0,1785618549409,1,0,0]) (.leaf 17 [1800994422737,1,0,0,1803943542241,7,0,1,19,1806676994671,2,0,1,0,1809064692301,1,0,0,1809718851841,3,18316389,0,1810130236277,5,26617,0,1817912016793,1,0,0,1820570308243,3,0,0,1820571205559,1,0,0,1824978205663,14,0,0,1825182752599,8,0,0,1827387553309,9,30845,0,1828567883129,2,0,0,1829739952457,2,59483,0,1836241504483,1,0,0,1837307060093,1,0,0,1839051597961,2,0,0]))) (.node ⟨1999952125183,2,[],0⟩ (.node ⟨1867155649873,5,[],0⟩ (.leaf 18 [1839217738201,2,0,0,1839233970481,3,3517779,0,1839357447073,17,32698203,0,1839540097441,2,0,0,1841571597881,2,0,0,1841779244983,1,0,0,1841792475791,4,0,0,1849910511457,1,0,0,1864424762107,2,0,0,1864944116713,1,0,0,1864955289601,3,0,0,1865060245619,4,0,0,1865270538413,4,0,0,1866094376851,1,0,0,1866169806409,3,0,0,1866182559601,1,0,1,3,1866193847107,1,3156675,0,1866195036161,1,0,0]) (.leaf 17 [1880688191489,7,0,0,1880783718211,4,0,0,1881114186881,5,0,0,1881190293431,1,0,0,1881349385761,3,0,0,1882148364911,1,0,0,1884649497519,1,6266945,0,1896465843191,1,0,0,1930071485341,2,0,0,1930805635841,2,0,1,7,1942362993751,9,0,2,3,11,1942364633569,2,0,0,1945460218573,4,0,0,1945787936647,10,0,0,1952217897313,1,0,0,1954313121121,8,0,0,1972591953559,5,91083,1,0])) (.node ⟨2057523983161,1,[],0⟩ (.leaf 17 [2002268273569,2,0,0,2002482836383,2,0,0,2002507617793,4,158713,0,2002555297471,2,0,1,3,2017996606489,2,0,0,2018114740867,1,0,0,2018341226569,6,26215,0,2019099490397,1,0,0,2035369518361,2,0,0,2036096087863,3,0,0,2036488611841,2,0,0,2036733358753,3,0,1,11,2037879294817,1,0,0,2043124226587,6,0,0,2043124271107,4,0,0,2043482324467,3,0,0,2048175979483,2,0,0]) (.leaf 17 [2057581754987,1,0,0,2057793426811,3,0,0,2060955974041,3,0,0,2064044332481,7,0,1,23,2064227193013,6,0,0,2075302127137,1,0,0,2079565267201,2,28133,0,2091256500481,7,0,1,24,2091258486913,1,0,0,2091507822979,6,0,0,2094614568961,2,0,0,2094853752193,3,0,0,2097263639917,2,0,0,2109638946049,2,0,0,2109640932409,1,0,0,2111938745851,2,0,0,2112859423711,13,42953,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab114 : GoodF := GoodF.join ⟨1294584601957,2,[],0⟩ tab115 tab116 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab118 : GoodF := ⟨(.node ⟨2594781559807,5,[],0⟩ (.node ⟨2408445543319,2,[],0⟩ (.node ⟨2199006445567,10,[],25285⟩ (.node ⟨2130035074081,2,[],0⟩ (.leaf 18 [2115189725497,5,0,0,2127893432449,2,0,0,2128155213823,22,31703,0,2129074937881,5,307275,1,3,2129202942751,6,0,0,2129228041513,7,32459,0,2129233380739,10,6938860858191,0,2129238523903,6,0,0,2129448100321,1,0,1,0,2129490143233,4,0,0,2129503847041,9,731477,0,2129733750913,3,0,0,2129745941569,7,0,1,27,2129750623369,5,0,0,2129759766019,12,0,0,2129762718751,5,0,0,2129880096769,2,0,0,2130026955841,1,0,1,0]) (.leaf 17 [2130253400329,1,0,0,2130278744131,1,0,0,2150738427893,2,0,0,2158495092577,4,3271153,0,2175506354209,4,0,2,3,11,2175506480629,7,0,0,2178265283953,1,0,0,2178278262959,2,0,0,2181437637751,1,0,0,2181560403943,10,0,0,2195022215167,9,0,0,2195566613413,3,0,0,2198724937891,5,0,0,2198745383689,6,0,0,2198746432261,10,681967,1,16,2199001759777,9,0,1,35,2199002152993,6,0,0])) (.node ⟨2266394070781,7,[3],0⟩ (.leaf 18 [2199854423887,8,0,0,2200220371711,10,26821,2,3,11,2218062889993,3,0,0,2218350607351,7,0,1,11,2220493332481,1,0,0,2228668565119,2,0,0,2232963173377,6,0,0,2246250627073,7,0,1,27,2248531262473,4,0,0,2248531838993,7,0,1,23,2250284941441,4,77895,0,2250287611903,5,0,0,2250545086927,5,0,1,19,2250555375619,7,0,1,27,2250562863103,11,65023,0,2255901240163,1,0,0,2257005312997,1,0,0,2258655247363,1,0,0]) (.leaf 17 [2266651087073,3,0,0,2266668990463,11,0,0,2267096764427,9,58367,0,2267281358837,7,60535,1,23,2267355726691,1,0,0,2267737685503,9,76915,1,10,2326109573831,1,0,0,2341469514301,4,0,1,3,2341848226463,1,0,0,2342246786833,3,0,0,2389308274687,7,371529,0,2390681330797,8,0,0,2398483107457,4,0,0,2398665832973,3,0,0,2399323719553,1,0,0,2401460951983,7,47567,0,2406243430313,1,0,0]))) (.node ⟨2484136578199,2,[],0⟩ (.node ⟨2428904675551,7,[],0⟩ (.leaf 18 [2410814922913,2,0,0,2412654469891,3,0,0,2413077351617,1,0,0,2413096313297,1,0,0,2413555916321,3,0,0,2413654949107,2,0,0,2413792206061,1,0,1,3,2414457711361,2,0,0,2416030118401,1,0,0,2417642401849,2,0,0,2417802788857,8,126917,0,2417925688951,4,0,0,2418383644987,4,0,0,2418647687263,8,0,0,2418712930483,6,0,0,2418714451841,4,0,0,2428610524579,1,0,0,2428699238659,2,42831,0]) (.leaf 17 [2428920858649,4,20160977,0,2428954037977,2,927583,0,2429229844609,4,0,0,2429246233399,5,0,0,2429265374071,6,0,0,2429607825313,5,0,0,2429834840137,2,0,0,2429839411201,3,26623,0,2430124626001,11,123601,0,2432613917323,2,0,0,2432821128379,3,0,0,2433067247203,3,0,0,2433080279041,3,0,0,2433098972051,6,0,0,2433266744773,2,0,0,2456635405057,3,0,0,2468231493787,1,0,0])) (.node ⟨2542281034123,3,[],0⟩ (.leaf 17 [2488175801929,1,0,0,2488209408001,6,0,0,2488227094531,7,228344258683,0,2488361312257,2,0,0,2488611903889,1,0,0,2507686305793,4,0,0,2507801608063,13,175041,0,2507934984553,2,0,0,2508239190049,8,0,1,0,2508253724671,11,631105,0,2513051089663,2,0,0,2514064764649,7,0,0,2522165101123,1,0,0,2522683970689,4,28021,0,2528947306357,9,0,1,2,2529997586359,2,0,0,2542094515711,5,5944951,0]) (.leaf 17 [2562106158793,1,0,0,2562110978689,10,5632099,0,2562132031489,4,0,0,2562132180991,10,7072589699654327760483,1,35,2564281068379,4,0,0,2564733383689,2,0,0,2564916936577,1,0,0,2566211764579,1,0,0,2574259849387,7,0,0,2574682035103,1,0,0,2575110230167,2,0,0,2585107678057,2,0,1,2,2585411920303,10,17579475235949,0,2585946168971,8,59,1,23,2586038761867,1,0,0,2586061070081,1,0,0,2594781370813,5,0,0])))) (.node ⟨3146378543027,1,[],0⟩ (.node ⟨2928792324163,2,[],0⟩ (.node ⟨2735685410833,1,[],0⟩ (.leaf 18 [2595048419533,1,0,0,2595103965151,10,0,0,2595338673313,6,0,0,2595816085309,4,0,1,3,2595832861669,3,0,1,11,2631359507143,3,0,0,2631605396339,5,664771,0,2632813504351,6,0,0,2632924587809,6,0,0,2632986140671,7,0,0,2644340736001,3,78915,0,2649666282089,1,0,0,2649972832033,1,0,0,2650662947789,3,0,0,2675762140997,1,0,0,2687580111841,1,0,1,3,2688515320733,5,0,1,4,2688515320801,1,0,1,3]) (.leaf 17 [2736522518089,3,0,0,2737025257079,1,0,0,2739171585463,3,0,0,2758421860693,9,0,0,2758557963169,6,30065,0,2771517417241,2,0,0,2774295349741,2,46457,0,2774896179407,1,0,0,2797288901431,4,0,0,2801809076033,1,0,0,2806922228893,3,0,0,2807259558487,3,0,0,2865278113393,5,0,1,11,2875809543563,1,0,0,2927653982821,3,0,0,2927991225203,4,37090279,0,2928005821693,3,0,0])) (.node ⟨3023284994047,8,[],0⟩ (.leaf 17 [2929144807457,1,0,0,2929150394357,2,0,0,2959991855857,3,0,0,2960020661113,7,10412539,0,2960519188531,2,0,1,3,2999668440961,1,0,0,3000026073077,4,0,0,3000034654859,4,0,0,3000034655551,7,0,0,3001306880359,1,0,0,3001418501077,2,0,0,3021389251831,4,0,1,3,3023097381953,9,0,0,3023264809697,3,0,0,3023267693633,2,0,0,3023270576117,4,0,1,4,3023281586881,2,0,0]) (.leaf 17 [3049747388047,1,0,0,3050305915759,1,0,0,3053523484813,1,0,0,3072749205601,1,0,0,3099529410193,1,0,0,3122591376031,3,0,0,3122972534809,4,0,0,3123391652599,2,0,0,3123415476361,9,53846379,0,3123491916001,3,14416863,0,3124150263901,12,0,2,3,26,3125271046063,4,0,0,3128483244241,1,0,1,3,3133521067301,1,0,0,3133657210297,4,0,0,3135696699649,6,64476780999661,0,3145802423891,1,0,0]))) (.node ⟨3289536540931,2,[],0⟩ (.node ⟨3225513762817,5,[],0⟩ (.leaf 18 [3151728356377,10,0,2,19,34,3167050950433,2,0,0,3167075963041,1,0,0,3168654344543,2,0,0,3168726819289,2,0,0,3193287634919,1,0,0,3193308183089,1,0,0,3193677361201,12,7516763,1,16,3195097330513,1,0,0,3199393201747,3,0,0,3199763840737,11,0,0,3200295785959,1,0,0,3224905223851,1,0,0,3224929288291,4,0,0,3224958909649,5,0,0,3224977224991,9,0,0,3224983568383,15,0,1,43,3225107718211,1,0,0]) (.leaf 17 [3229213722271,2,57829,0,3229378022477,2,0,0,3229784604719,2,0,0,3229785800737,2,0,0,3229786570783,10,0,0,3229790765009,8,0,0,3255711014911,8,718667,2,3,10,3269668808737,2,0,0,3270055721437,1,0,0,3270057515713,8,0,0,3270080724991,6,506457,1,0,3270592512001,4,0,0,3270617594381,10,0,1,7,3285918384061,9,0,1,10,3287787010051,3,0,0,3287788057093,4,0,0,3287797463557,4,0,0])) (.node ⟨3339766204441,1,[3],0⟩ (.leaf 17 [3289919717377,8,0,0,3294768909961,1,0,0,3297588610051,1,0,0,3297833653441,6,65217,0,3297972719617,4,0,1,3,3297972795401,5,0,0,3297972849151,10,6125529,0,3298121745287,2,0,0,3298440993901,7,7351419,0,3298821667831,6,0,0,3299147249933,1,0,0,3299642151199,1,0,0,3318007463419,4,307681,0,3322038552841,2,0,1,3,3324817091101,1,0,0,3325353516201,1,5744983,0,3329144678081,6,16525379,1,7]) (.leaf 17 [3340215909899,2,0,0,3361945044169,1,0,0,3396688022089,3,27999,0,3400124622463,8,0,0,3401224470529,1,0,0,3403509238111,5,0,1,19,3403937742847,7,0,1,3,3405799982593,6,0,0,3421868386687,6,14018647,0,3423426862447,1,0,0,3423858665893,3,0,0,3426688746631,8,0,1,19,3427107538969,6,0,2,2,11,3427306624129,1,0,0,3427550156929,3,0,0,3427575470089,1,0,0,3428183662753,3,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab119 : GoodF := ⟨(.node ⟨4652821147327,5,[],0⟩ (.node ⟨4005141339721,1,[],0⟩ (.node ⟨3620257305733,3,[],0⟩ (.node ⟨3534764808163,2,[],0⟩ (.leaf 18 [3448227130351,2,0,0,3448227211087,7,0,0,3448462507853,2,0,0,3448479773717,4,27719,1,15,3448483062463,6,209601,0,3448858737071,2,0,1,7,3458085932737,2,0,0,3493955893669,5,39641697,0,3507142786249,3,97477,0,3510708985633,3,0,0,3510972212611,1,0,0,3511126767613,7,0,1,10,3511175953921,5,26581,0,3511259936383,7,0,1,11,3511377409921,2,0,1,3,3524249040769,2,0,0,3534319854391,5,0,1,19,3534730168447,5,0,1,2]) (.leaf 17 [3538580540743,1,0,0,3538613764921,5,32962631,1,19,3539029313569,3,0,1,2,3540104880541,8,3,1,27,3541997458561,2,9483477,0,3543357513697,6,0,1,2,3561759397663,1,0,0,3562785809599,2,0,1,3,3568813332029,3,0,0,3569451430177,15,0,0,3570824906881,2,0,0,3571254040579,5,0,0,3571255087489,3,0,0,3571265304961,3,0,0,3596423693713,4,0,0,3618991804801,9,24326620643011388643,0,3619437702019,2,0,0])) (.node ⟨3730523092993,1,[],0⟩ (.leaf 17 [3642249576211,1,0,0,3642398531687,2,0,0,3643027707229,3,0,0,3647937149569,9,63953,0,3649263895279,1,0,0,3649709410441,6,0,0,3649734213217,4,0,0,3650316325009,2,0,0,3654510897847,1,0,0,3657164650841,1,0,0,3672984686881,1,0,0,3678496786567,6,58831,0,3679080194809,6,710714352115,0,3679081126873,1,0,0,3683558489893,6,0,0,3729888233353,6,0,0,3729935826871,4,31851,0]) (.leaf 17 [3732390084481,1,0,0,3760937091973,3,0,0,3761753671681,7,5403233,1,27,3769560510511,1,0,0,3860095005731,7,0,1,23,3861311199517,6,0,1,3,3884257333591,4,0,0,3884336603491,3,0,0,3891704389679,1,0,0,3892179509201,5,0,0,3909851693053,12,0,0,3910506080521,1,0,1,0,3937138139791,3,0,0,3997900407811,5,0,1,3,4004636964511,2,0,1,3,4004766256009,1,0,0,4004938839553,6,0,0]))) (.node ⟨4294693903477,8,[],0⟩ (.node ⟨4191879561217,1,[],32247⟩ (.leaf 18 [4005149638783,4,0,0,4005195310777,8,0,0,4005195341311,5,0,1,11,4029386890519,2,0,0,4030886768869,2,0,0,4035994209409,1,0,0,4035994222591,8,22951657,0,4036220479777,2,0,0,4036292151097,4,0,0,4036394445289,2,0,0,4041650454529,4,0,0,4115277602743,6,0,0,4121944574677,8,0,0,4131268568407,5,386423,1,19,4161700547713,6,0,0,4182261662083,1,0,0,4183027597183,12,0,0,4189740595297,2,617301,0]) (.leaf 17 [4225116940021,2,0,0,4225648886887,5,0,1,3,4256093070611,4,3634507,0,4258897279513,9,30661,0,4258959241633,3,0,0,4258964379931,7,0,0,4258984102921,5,0,0,4259005662979,2,0,0,4259013844993,10,0,0,4259466621481,2,0,0,4259466748423,8,64251,0,4259810102371,1,0,0,4260030058621,1,0,0,4260045785251,3,0,1,11,4260582129697,7,0,0,4260582400033,1,0,0,4260590256127,10,0,2,3,35])) (.node ⟨4457362769407,7,[],826227167⟩ (.leaf 17 [4297429876249,2,0,0,4300059502981,1,0,0,4302141511771,3,0,0,4350451108351,7,0,0,4356545403913,1,0,0,4363147845631,10,0,1,16,4390044425989,5,0,0,4391748129263,3,0,0,4397207525377,5,0,0,4397470847137,7,0,0,4397476016137,8,0,0,4397484213313,6,404433,0,4397999325283,10,0,0,4400440743421,8,0,0,4433811013643,3,0,0,4434352400521,6,25063,0,4440982429699,11,0,2,19,43]) (.leaf 17 [4465389949441,1,110319,0,4491969986593,3,0,0,4491983101429,2,0,0,4492434340993,5,0,1,10,4495763135653,3,0,0,4496360990773,5,0,0,4532766451501,9,0,1,24,4533325008833,8,0,0,4533337978817,8,60022899910211,0,4533979041463,12,33306725,0,4534553798423,2,0,0,4534738341293,4,15626162758393,0,4534747221653,10,12398201,0,4534747260929,4,0,0,4534913863681,5,97134621921,0,4534948462591,9,0,0,4535471046667,3,0,0])))) (.node ⟨5856120791299,1,[],0⟩ (.node ⟨5015895074521,1,[],0⟩ (.node ⟨4859735741551,4,[],17⟩ (.leaf 18 [4675940043533,6,0,1,23,4682385240541,2,0,0,4711697026619,6,0,0,4712317614619,6,0,0,4802292648557,3,311255,0,4812486860257,1,767445,0,4819705946371,2,0,0,4820573477833,2,0,0,4827986729093,6,0,0,4828180773779,1,0,0,4828344372001,3,0,0,4836651102071,5,0,0,4836727405441,2,13876161,0,4837289369761,20,0,1,51,4856729020519,1,0,0,4856805549031,4,13,0,4858493559937,1,0,0,4858521487777,2,0,0]) (.leaf 17 [4865603837963,1,0,0,4865790419171,3,25823,0,4866197946367,6,0,1,2,4903204548331,9,4105453,1,3,4903741366273,4,0,0,4904208550051,2,0,0,4904825995297,3,0,0,4904826227233,9,0,1,11,4968273156271,2,0,0,4976454230017,1,0,0,4976655532033,2,0,0,4977022631071,6,12363005,1,19,4977225068617,2,0,0,4977258809599,4,0,0,4987312266283,1,0,0,5015066460163,2,0,0,5015569551361,10,63575,1,19])) (.node ⟨5300248557377,2,[],0⟩ (.leaf 17 [5015946577801,13,6355163,1,10,5016448629001,2,0,0,5016473960521,5,0,0,5016478380097,11,0,2,3,35,5016483397633,10,0,0,5016483528631,3,0,0,5025665900417,4,5480805,0,5044756862209,1,0,0,5044960477699,3,0,1,3,5045363129731,1,0,0,5057894612713,6,0,0,5060573640559,1,0,0,5124212317513,1,0,0,5150506883497,2,0,1,3,5171267289091,6,0,0,5190014887693,2,0,0,5256372104209,2,0,0]) (.leaf 17 [5307690178561,4,0,1,3,5308170174847,12,0,1,19,5309555125577,1,0,0,5351746825169,1,0,0,5370459338731,1,0,0,5374360410683,3,0,1,7,5377030641487,7,0,0,5507143552493,1,0,0,5516810352503,5,0,0,5518466081441,4,0,0,5550469906421,1,0,0,5594577802789,9,418897,0,5855033901229,2,878557,0,5855399158849,2,28009,0,5855400166081,1,0,0,5856011579923,1,0,0,5856109272583,1,0,0]))) (.node ⟨6450990481417,5,[],6796431765725⟩ (.node ⟨6254114486401,3,[],5484661⟩ (.leaf 18 [5873384322697,8,290557,1,18,5874045690913,3,0,0,5921716937629,4,0,0,6001903912519,1,0,0,6005698441333,1,0,0,6046158905897,11,0,1,4,6046523725357,1,3177303,0,6046523852963,1,0,0,6046552686581,3,0,1,7,6046558455179,6,0,0,6046558455871,9,0,0,6046575747073,9,0,0,6047250382981,2,0,1,3,6047266373587,8,0,0,6054442075961,3,0,0,6107046982171,1,0,0,6148647306691,4,0,0,6246983768539,4,95823,0]) (.leaf 17 [6255385113001,2,0,0,6256943017037,6,0,0,6257730773039,6,0,0,6328560145003,1,0,0,6333361578283,1,0,0,6335561428837,6,0,0,6336796385281,3,0,0,6336809126309,4,0,0,6338477360231,3,0,0,6387180474793,5,0,1,11,6387354912793,4,0,0,6388480216073,1,0,0,6400558017751,4,0,0,6400591571791,4,0,0,6450246197377,2,0,0,6450247245073,5,0,0,6450247245823,11,0,0])) (.node ⟨6596212357337,1,[],0⟩ (.leaf 17 [6451021373443,20,0,2,43,59,6451039797247,10,139361,1,18,6458829579791,4,0,1,7,6459579989969,2,0,0,6459603943447,9,0,1,35,6459622424503,5,13709253,0,6540076244137,8,0,0,6540127895551,14,0,3,3,35,48,6540148451329,2,5550913,0,6540161449981,6,226549381347,1,0,6544731136001,14,174445,0,6579061325857,3,0,0,6579833933857,5,274911,0,6589537752979,7,124239,0,6595165425697,2,0,0,6595939934497,7,0,0,6595943926049,2,0,0]) (.leaf 17 [6603050909569,1,0,0,6627042786577,4,0,0,6650446004213,1,0,0,6658327060733,2,0,0,6678817625113,5,0,0,6682057957303,2,0,0,6800257972609,8,567457902059,1,24,6807875485693,9,0,0,6853378508569,1,0,0,6854215077937,6,0,0,6856887416161,3,16295239,0,6863484642943,2,0,0,6896401835431,9,5760193,1,35,6896829338431,5,0,0,6896965704493,6,0,0,6896979270529,15,278265,2,18,59,6916738310017,1,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab117 : GoodF := GoodF.join ⟨3436804845073,4,[],90865⟩ tab118 tab119 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab113 : GoodF := GoodF.join ⟨2112869113471,3,[],0⟩ tab114 tab117 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab122 : GoodF := ⟨(.node ⟨9655916191757,5,[],653039⟩ (.node ⟨8262494160769,1,[],0⟩ (.node ⟨7317357395273,3,[],0⟩ (.node ⟨7080781573613,1,[],0⟩ (.leaf 18 [6917582734729,2,0,0,6985764303691,5,0,0,7020989365603,9,0,1,27,7021406369533,1,0,0,7022220473311,2,0,0,7022754702367,3,0,0,7022794939777,1,0,0,7057201671901,4,0,0,7069502263783,9,0,0,7076776304641,4,0,0,7077220780459,2,0,0,7077242077183,6,0,0,7077515116681,5,260959,0,7077548983807,11,0,0,7077555311647,7,204883,0,7078051971073,5,0,0,7078052102041,5,31949,0,7080689890241,4,0,0]) (.leaf 17 [7080781716371,5,0,0,7085857753441,2,0,0,7086708268963,2,0,0,7086729591169,3,0,0,7094608190107,6,64053353,0,7138552726729,1,0,0,7141646407939,2,435521,0,7142475988993,10,0,1,27,7192847576617,1,0,0,7193534024653,1,0,0,7194421372357,2,0,0,7215808576723,5,0,0,7284471494701,8,0,0,7285972715449,3,0,0,7286747552113,2,0,0,7300731010777,1,0,0,7309671399377,2,0,0])) (.node ⟨7817610740497,5,[],14412020203910363⟩ (.leaf 18 [7355746833601,1,0,0,7356869976283,1,0,0,7356944406529,5,0,0,7358217268663,5,521981,0,7367213376143,6,0,0,7367423192461,5,0,0,7459833185953,6,0,0,7521864650203,2,0,0,7522446614533,2,0,0,7522695396479,1,0,0,7523242213303,5,0,0,7528593459071,3,0,0,7722622393027,5,47221,0,7757944613401,1,0,0,7758368869633,2,0,0,7764401927041,6,551007,0,7783114721281,2,0,0,7784331833881,4,0,0]) (.leaf 17 [7875173285827,3,0,0,7875182736313,2,0,0,7890256435879,5,320211,0,8008804892161,1,0,0,8009675238529,6,0,1,11,8010267025087,3,355545,0,8062628615809,4,0,0,8071859251711,2,0,0,8073410623489,10,41413,0,8073411102793,1,0,0,8076533468993,3,0,1,7,8083300908931,6,112871,1,11,8146882624519,5,0,0,8146894338049,4,0,2,0,11,8230326777037,2,22405219,0,8255259743693,4,0,0,8262411636247,1,0,0]))) (.node ⟨8794937500003,1,[],0⟩ (.node ⟨8520108609697,1,[],0⟩ (.leaf 18 [8310829605979,2,0,1,2,8318212208221,3,3,1,3,8365989404833,1,0,0,8377946816521,10,0,1,35,8382720507937,5,0,0,8390149875769,9,0,1,19,8394385370653,2,0,0,8397189623323,1,0,0,8465637607363,12,0,0,8512555909153,2,0,0,8516936536201,4,0,0,8517507727363,4,0,0,8517960082459,8,0,1,3,8518015519231,9,0,1,19,8518996410913,1,0,0,8519043254401,2,817261,0,8519067627649,2,0,0,8519638076413,11,24825,0]) (.leaf 17 [8520132202657,1,0,0,8521148022883,5,0,0,8521163735107,2,0,0,8521164783583,9,0,0,8521180512223,11,0,0,8521181560831,8,0,0,8580203143913,3,0,0,8588300449849,1,0,0,8594814516089,6,0,0,8633980375171,1,0,0,8700902208511,7,0,0,8712105919789,6,8240865,1,19,8713129688747,8,63335,0,8727290314879,6,0,0,8727306960769,6,0,0,8794415165467,5,0,0,8794916266537,2,8027857,0])) (.node ⟨8994176515081,10,[11],27737⟩ (.leaf 17 [8794949812513,8,0,0,8794951649443,6,0,0,8795010891703,8,0,1,26,8796067856383,14,0,0,8868555407657,7,0,0,8870154781699,1,835193,0,8870179766261,9,129594697,0,8880340619821,1,0,0,8881955422241,6,0,0,8913645815167,6,0,0,8914674397177,1,0,0,8914717037053,2,0,0,8914725538687,2,0,0,8930779407427,8,0,1,19,8992551232253,2,142711,0,8992704835381,2,0,0,8994123429793,2,0,0]) (.leaf 17 [8995842553793,7,0,0,9002176430113,2,0,0,9067464558647,1,0,0,9069053810927,1,0,0,9069087954113,3,0,0,9069113900957,3,31219,0,9330090356689,1,0,0,9426530533673,1,0,0,9593873096323,1,0,0,9593918718673,2,0,0,9594635885909,1,0,0,9612825816361,1,0,1,3,9638363834977,5,0,1,19,9639715431097,9,3290579,0,9640433926531,2,0,0,9653847006301,7,0,0,9654224098277,5,0,0])))) (.node ⟨11972640227329,4,[],0⟩ (.node ⟨10090757226463,7,[],0⟩ (.node ⟨9825733821793,3,[],0⟩ (.leaf 18 [9657886108417,4,3323877,0,9672696007321,3,0,1,11,9672970023049,4,0,0,9674978631937,4,5879153,0,9674986350593,5,0,0,9687536962153,1,0,0,9714722868349,4,0,0,9720443317297,7,0,1,3,9731189205221,2,0,0,9731657682049,4,141009,0,9732321699973,3,0,1,11,9732326418019,3,0,0,9732395368447,10,6254949,0,9804688165471,7,74097,2,10,19,9806409096661,6,0,0,9808507822081,1,0,0,9809642635363,2,0,0,9811161842113,4,93671,0]) (.leaf 17 [9953445281719,2,0,0,9954047468587,1,0,0,9954123579391,6,0,0,10018459017041,5,0,1,6,10031129963863,1,0,0,10031780331553,1,0,0,10031799134569,2,0,0,10031799724321,2,0,0,10031809298359,5,18473347,0,10032899799553,3,0,0,10032938352859,5,422105,0,10032956760193,8,0,0,10032964665271,7,0,1,26,10052651840983,4,0,0,10088703705859,2,0,0,10089508912771,1,0,0,10090757193343,10,0,0])) (.node ⟨10701517395067,3,[],0⟩ (.leaf 17 [10121204742703,3,0,0,10129925078281,2,41555,0,10196330703121,1,0,0,10264836981121,1,0,1,0,10300250412031,6,0,1,3,10339249051133,3,0,0,10342562000269,7,0,1,27,10344165393791,9,3925089,0,10344392253121,9,109430133006715,0,10344470929463,1,0,0,10380366440449,5,0,1,16,10381326732109,2,0,0,10529738431711,9,0,0,10531256376217,3,32647783,0,10615330786861,6,0,1,19,10615410222407,4,0,0,10676054698081,6,305696437837,0]) (.leaf 17 [10740918677389,5,0,0,10948266208861,1,0,0,11013782334211,9,3747273,0,11013866101733,4,0,0,11087391103489,2,0,1,3,11098462675561,2,473289,0,11099584716539,4,0,0,11228982012349,1,0,0,11245296072667,3,0,0,11710063458307,2,0,0,11710798898737,2,0,0,11711566644391,7,77643617320277,0,11712034012019,7,31065,0,11712178949413,1,0,0,11712218734849,2,0,0,11713591825003,1,0,0,11716544695561,1,0,0]))) (.node ⟨13143569863903,10,[],0⟩ (.node ⟨12774709444807,18,[],0⟩ (.leaf 18 [12000844660183,1,0,0,12012682477111,1,0,0,12092372750629,5,0,0,12092413296643,5,0,0,12093041814661,2,0,0,12093058714501,2,0,0,12093116910347,10,0,1,6,12094604115967,13,5515229,0,12109993694179,1,0,0,12119422160413,2,0,0,12493967854393,7,0,0,12496760388127,6,3223017,1,2,12498840896371,4,0,0,12513169077481,1,0,0,12513387211069,4,0,0,12515239099919,1,0,0,12666759162241,1,0,0,12673591668653,3,0,0]) (.leaf 17 [12774888969481,1,0,0,12776001609733,3,0,0,12801282097537,3,0,0,12897473824357,4,0,0,12898310103073,1,0,0,12899897360521,5,7794921,0,12899934267529,7,289097,0,12900506787841,2,0,0,12901980831763,3,0,0,12917586005069,6,0,0,12917593868383,7,520829,0,13080284428291,1,0,1,0,13080285470773,1,0,0,13080322893877,3,0,0,13080322899961,6,0,1,3,13080798019651,3,29043,1,3,13088380288897,5,47585,0])) (.node ⟨13464824347111,2,[],0⟩ (.leaf 17 [13144708753411,1,0,0,13179075840673,7,0,1,26,13191354314797,1,0,1,3,13191954300929,5,172395,0,13191966363649,9,308577087613,0,13191992043521,8,784215,0,13272029853629,1,0,0,13288267114051,5,440519,0,13288267542539,7,0,0,13288293251503,5,0,0,13295122603319,3,0,0,13296720381221,8,0,0,13297396997893,3,0,0,13300350435383,1,0,0,13357635377141,5,0,0,13357831047601,2,20331363,0,13359523102273,1,0,0]) (.leaf 17 [13491590603809,1,79739,0,13600500877303,5,0,0,13600501536121,6,0,0,13602742180303,7,276947,0,13793638794373,4,619891,0,13795302762763,4,20395471,0,14042822581369,1,0,0,14044510216171,7,0,1,19,14044784180737,11,0,0,14154456313159,4,16541647,0,14155026660769,4,0,0,14156036884993,5,0,0,14156118098047,7,0,0,14161021844453,4,0,2,7,12,14273071518361,2,0,0,14283303819649,3,0,0,14284944640033,1,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab123 : GoodF := ⟨(.node ⟨24189023682923,1,[],0⟩ (.node ⟨17740359532543,10,[],127827⟩ (.node ⟨16460265232417,2,[],0⟩ (.node ⟨14959541805487,2,[3],0⟩ (.leaf 18 [14293500166459,2,0,0,14429015927167,5,0,0,14570774767849,6,0,0,14571144210523,6,0,0,14573192347031,1,0,0,14591962548223,7,41679,0,14595647263871,9,533861,0,14600635586743,1,0,0,14601265522537,1,0,0,14619342798721,2,0,0,14712177357271,1,0,0,14713987530751,6,26183,0,14714862033793,2,0,0,14716335728659,6,0,2,3,18,14716436994871,8,22096711,1,27,14734339806281,5,0,0,14916210886033,3,0,0,14920553111897,1,0,0]) (.leaf 17 [15046459466299,1,0,0,15171320233817,4,124239,0,15294691037939,3,0,0,15538903950007,8,89271015,0,15548740460443,3,0,0,15641087059099,1,172541,0,15750490252813,4,0,0,15994566321389,1,0,0,16143853721599,8,0,1,3,16143895885603,2,0,0,16144881951799,2,0,0,16146790598863,8,127647353,0,16288768702831,1,3293175,0,16293706409473,2,0,0,16303158984703,11,0,0,16303586654209,2,0,1,3,16395852578689,2,0,0])) (.node ⟨17179429773073,1,[],0⟩ (.leaf 17 [16507571087113,2,0,0,16757756284201,2,0,1,3,16767501205513,1,0,0,16819521679573,1,0,0,16895509904251,1,0,0,16902862925833,1,0,0,16904975417251,1,26479,0,16912277679623,4,0,0,17035903914241,1,0,1,3,17035937493409,2,0,0,17035987771651,3,0,0,17037951250819,1,0,0,17039175098437,10,29158633,0,17042360958943,12,0,0,17042396708863,13,0,1,43,17160492726473,1,0,0,17160541823177,2,0,0]) (.leaf 17 [17200241968177,3,0,0,17452599738241,6,25539,1,3,17454563983741,1,0,1,3,17454609760129,4,10120057,0,17565225486611,5,0,0,17566992492481,2,27365,0,17588825891683,7,0,0,17588930746369,4,0,1,11,17589798978907,4,652525,0,17589836988961,2,0,0,17589987184801,6,483407,0,17589988227073,7,0,0,17590038552577,8,60155,0,17592013553929,3,0,0,17598835391093,8,20951527,2,15,23,17598835755649,6,190589,1,0,17738193871211,4,0,0]))) (.node ⟨20063522914231,3,[3],0⟩ (.node ⟨19282293168001,6,[],0⟩ (.leaf 18 [17761709916763,4,0,0,17863790568451,5,0,0,17967931359361,1,0,0,17970090704899,1,0,0,17991543018287,2,0,0,17996522897281,1,0,0,18094633914401,5,0,0,18131152557829,5,156757,0,18131204431621,8,0,0,18138227790847,8,0,0,18139742467841,9,41773139,0,18139794366209,9,0,0,18336551287393,4,0,0,18731845435063,1,0,0,18737971987993,3,0,0,18847959092353,3,24945,0,19189323555341,3,0,0,19279715665663,2,0,0]) (.leaf 17 [19308891792703,1,0,0,19311202989023,4,0,1,14,19328278821569,5,0,0,19429287757849,2,0,0,19429593972223,10,0,0,19438907162551,1,0,1,3,19440886634593,9,87729267,0,19464643189003,4,0,0,19464791776397,6,15954535,1,15,19612968148051,1,0,0,19651566629953,5,0,1,10,19651622853697,5,0,0,19906508240383,8,0,0,19998134215121,4,0,0,20062259927653,6,0,0,20062373534779,1,0,0,20062374714211,3,9465189,0])) (.node ⟨21195202201729,1,[],0⟩ (.leaf 17 [20063882310529,7,1041503667399807,1,16,20063939713921,14,223508248825,1,11,20066048409601,3,0,1,3,20066086682623,7,0,1,10,20104406242423,2,0,0,20181360141937,1,0,0,20232931917803,9,3520969,1,7,20397607354183,3,0,0,20530041246193,1,0,0,20600494671871,1,0,1,0,20600884837171,3,0,1,8,20762712853633,7,0,0,20764030974703,2,0,0,20953279758721,1,0,0,21025583001601,1,0,1,3,21059476847041,4,44533,0,21063787538561,1,0,0]) (.leaf 17 [21197811079537,3,585411,0,21228360881281,4,0,1,0,21403451357569,7,0,0,21578876300953,2,0,0,22414996369561,1,0,0,23241475352323,2,0,0,23419824316691,1,0,0,23421232370261,3,0,0,23421422102467,2,0,0,23429006057473,1,0,0,23429050793983,7,96349,0,23430111989761,1,0,0,23997312935809,1,172377,0,23997343367167,7,0,0,24184635623587,6,0,1,2,24186094363279,1,25559,0,24186233296429,4,0,0])))) (.node ⟨29432672204833,3,[],0⟩ (.node ⟨27370303488011,2,[],0⟩ (.node ⟨25804109578249,4,[],9565525⟩ (.leaf 18 [24189064773631,7,30829,2,3,11,24189070856191,7,0,0,24238844936431,7,374138251519,0,24625789467109,1,0,0,24987323804881,3,0,0,24993520776253,6,0,0,25027865945737,1,0,0,25066359572803,8,0,0,25347092852737,3,0,1,3,25549796315521,1,0,0,25598232788131,9,20671725,1,27,25598307068041,5,0,0,25602568470529,6,0,0,25794947642707,3,24915,0,25799438614531,1,34730435,0,25799818813441,2,3981141,0,25803956297761,6,0,0,25803962318881,3,0,2,0,11]) (.leaf 17 [25835270569937,4,0,0,25835369134591,8,0,0,26160436736383,7,63729,1,27,26174662643839,7,106768233,0,26177859217409,7,0,0,26287347072487,8,0,0,26301641741737,10,29275,0,26314533295133,7,5550069,0,26319483240451,3,6251259,0,26378045167777,18,0,0,26378045937667,6,3259585,0,26380737187969,4,0,0,26383412893697,1,0,0,26383907565571,4,0,0,26383915426081,5,0,1,19,27201001741423,3,0,0,27202939483903,2,0,0])) (.node ⟨28312423890943,15,[],0⟩ (.leaf 17 [27372381724033,2,0,0,27584443952161,1,0,0,27585817688693,6,23,0,27590631090539,4,0,1,14,27590816759809,4,360171,0,27666913688443,6,0,0,28083951221251,3,0,0,28086166240897,5,0,0,28086193021057,3,0,0,28089541573123,2,0,0,28227375671431,4,0,1,3,28277992278049,3,0,0,28307024281483,1,0,0,28308779313109,1,0,0,28310195922049,8,0,1,8,28310276918401,8,0,1,0,28312369889281,8,0,0]) (.leaf 17 [28494075175297,1,0,0,28508234635417,6,174539,1,2,28545995408899,1,0,0,28546143616661,7,58359,0,28554217613543,4,91485,0,28570067435521,5,0,0,28771389548953,1,0,0,28777591733521,3,0,0,28863089794321,7,0,1,10,28952395251883,3,0,0,29134384657351,6,0,0,29139188247353,1,0,0,29147889216599,1,0,0,29174132076391,4,0,0,29241740778301,5,637943,0,29427742644667,5,27861,0,29427750543799,2,0,1,3]))) (.node ⟨34075741980673,3,[],0⟩ (.node ⟨32287707443197,9,[],228187⟩ (.leaf 18 [29468686199471,4,0,0,29469833773669,3,4029129,0,29469918087781,3,0,0,29602182235537,3,0,0,29831023807777,5,0,1,2,30089123202043,7,25583,0,30090781576573,1,0,0,30094030567423,9,0,0,30130531532011,2,227537,0,30156407158057,3,0,0,30334681373653,2,0,0,30342640467623,4,0,0,30881345408713,3,0,0,31033475518081,3,3,0,31136152620607,1,0,1,3,32041197110137,6,3221593,0,32239361952943,3,0,0,32247094150129,1,0,0]) (.leaf 17 [32290402394143,13,0,0,32603645444809,1,0,0,32606060426881,6,0,0,32732089225729,5,14084931,1,0,33243298710719,1,0,0,33464155087009,8,0,0,33466066010599,1,0,0,33466129841689,6,0,0,33515453981473,1,0,0,33515681389321,1,30035,0,33515777278729,1,0,0,33535104647167,12,0,0,33799560762061,3,0,0,34071178172641,6,0,1,19,34071669738793,3,0,0,34071842414593,6,0,0,34072110751753,3,0,0])) (.node ⟨35179765728649,3,[],11598807⟩ (.leaf 17 [34076186722849,5,0,0,34084461872161,1,0,0,34365652902911,5,0,0,34807857871489,6,129783,0,34808358732289,3,14005069,1,3,34903033409821,1,0,0,34905033015169,2,0,0,34905182830591,6,0,2,3,19,34905199476481,6,24915,0,34905232760833,7,0,0,35130450973211,8,0,0,35130452369407,5,26319,0,35177661243391,12,123629317995,0,35177827944451,18,11886803,0,35177828976643,7,0,1,27,35177929621507,10,460646495,0,35179606869571,7,83426147,0]) (.leaf 17 [35179957592419,8,375879,2,3,27,35183993553691,3,0,1,3,35184036020737,10,0,0,35184094183423,12,0,0,35197671511297,6,28111,0,35203519795201,2,44891,0,35474819252213,3,0,0,35476381770433,5,0,0,35523450640081,1,0,1,0,35658901630969,5,0,0,35939646637567,7,0,1,18,35976706013089,1,0,0,35976722790271,10,0,0,35976793538191,7,0,0,35990162557441,3,0,0,36146160369401,4,0,0,36276351030181,1,0,1,3]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab121 : GoodF := GoodF.join ⟨14291782612201,2,[],0⟩ tab122 tab123 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab125 : GoodF := ⟨(.node ⟨71953412120647,10,[18],0⟩ (.node ⟨52765820690437,6,[],0⟩ (.node ⟨44916193094077,3,[],0⟩ (.node ⟨40126931024209,4,[],0⟩ (.leaf 18 [38220030260311,1,0,0,38391211018241,9,0,0,38422957847011,2,0,0,38504650219457,1,0,0,38560457096449,4,256969,0,38623230164863,8,0,0,38693208798547,2,0,0,38698314171817,1,7945285,0,38864067233791,8,31438931,0,38919503088769,2,0,0,38922387238303,1,0,0,38922400628869,2,110943,0,38927436069169,3,0,0,39218752661887,9,374129,0,39238609817863,8,553665,0,39813457860733,1,0,0,39814380379009,4,0,0,40122904495231,1,29527,0]) (.leaf 17 [40127236145281,1,0,0,40127572622407,8,0,0,40127573164033,1,0,0,40132058546179,6,0,1,19,40451670874963,4,0,0,40793095403521,2,0,1,3,41356996195189,4,0,1,11,41381783585281,2,0,1,3,42059231439697,2,0,1,3,42064406370673,2,0,0,42279020526793,3,0,0,42704210244331,2,0,0,42796540966957,4,0,0,43008368623583,5,681575,0,43174321094573,6,0,0,43182227996671,8,436851,0,43826227517923,2,0,0])) (.node ⟨49968253606861,1,[],79845⟩ (.leaf 18 [44956966130203,2,0,0,45014237277481,3,0,1,3,46529645835149,6,0,0,46848135984613,1,0,0,46848228132889,5,16556741,0,46848697091971,1,0,1,3,46865944872961,3,0,0,47368320885793,9,221423,0,47964243559093,2,0,0,47994694991743,7,0,1,11,48369271247173,8,0,0,48372236177507,5,0,0,48372467641387,10,0,0,48377992578113,4,0,0,48378129547261,9,0,0,48750126941521,2,111215,0,49226134638721,5,0,1,19,49584194339041,8,61725586127,0]) (.leaf 17 [49968298697089,5,0,1,18,49976603782153,5,0,1,11,49976608918921,4,112321,0,50034269101763,1,0,0,51593388040321,4,0,0,51599588417539,3,0,1,3,51599589466111,10,0,0,51608169938971,3,123169129,0,51608218632211,4,42191,0,51608318640127,12,12777365661161,0,51676584362497,5,0,0,52355717922721,5,421363,0,52598262710143,11,0,0,52638179825929,2,0,0,52761449214211,1,0,0,52765350249121,6,370291,1,8,52765669726213,4,0,0]))) (.node ⟨62155302746629,4,[],0⟩ (.node ⟨57167297642563,2,[],0⟩ (.leaf 18 [53186615228567,6,0,0,53859605576167,4,0,0,55174634713087,9,472445,0,55175412355811,6,0,0,55175728475137,2,0,0,55181262181067,4,0,0,56175262312573,1,0,0,56175607947391,5,0,0,56178205772929,2,0,0,56180158955983,4,0,0,56180319689167,8,161873,0,56617720610713,2,0,0,56620553836801,8,861161,0,56645960784649,4,0,0,56686915068031,3,0,0,57140080377859,6,0,0,57140081426431,6,3274627,0,57140115736609,1,0,1,3]) (.leaf 17 [57928439670401,3,0,0,58276049840263,6,0,1,11,58281817281817,4,0,0,58367846811649,1,0,0,58389816226561,1,0,0,58472174353861,1,0,0,58473336687091,3,0,0,58479368718949,1,0,0,58849539070831,1,0,0,58865738448823,6,0,1,11,59204364470323,2,0,0,60034951554527,3,224117,0,60180713957369,9,27749,1,15,60185765513659,4,0,1,11,60185937706351,2,0,0,60188310653257,6,0,0,60188425453567,15,257785,1,51])) (.node ⟨68169452484607,8,[3,19],0⟩ (.leaf 17 [62552794086721,3,243963,0,64074810090883,1,0,0,65212449333601,5,0,1,11,65212635908449,5,0,0,65575576892341,3,0,0,66927913244041,4,881007,0,67031227543939,3,0,0,67068061779457,1,0,0,68135567769859,1,0,0,68140061802523,3,0,0,68142339146809,7,0,0,68143363097473,2,0,0,68151483081001,2,0,0,68152020959233,6,0,0,68157104594923,1,0,0,68161056572809,3,0,0,68169248015131,6,41665,0]) (.leaf 17 [68641625151173,2,0,0,69072277779523,1,0,0,69810265800703,3,0,0,70258131620773,1,0,0,70359549280897,1,157527,0,70359751589887,8,0,1,19,70359915184837,10,5416305,0,70368004933123,4,0,0,70368052118593,6,0,0,70368206127103,12,108993,0,70368542818303,8,3368801,0,70961235107873,3,0,0,70961437769717,4,0,0,71055643377917,6,358765,1,23,71309165472889,4,0,0,71318815079203,1,0,0,71870176241023,5,0,0])))) (.node ⟨110362524362123,5,[],0⟩ (.node ⟨88791470706751,11,[27,40],0⟩ (.node ⟨80245885500289,12,[19],0⟩ (.leaf 18 [72017409294601,2,0,0,72550250970881,7,0,0,75333338340553,1,0,0,75334086704329,1,0,0,76462254008323,3,0,0,76487949400063,7,0,0,76837076591057,4,6219371,0,76846355675377,1,27987,0,77127528165409,2,0,0,77230883021633,4,93171,0,77246630967601,2,0,0,77386957267201,3,0,0,77388868186939,7,0,0,77715461709799,6,14183761,0,77764063705033,1,0,0,77853038821877,4,0,0,79635602153473,2,0,0,80245655633953,5,0,0]) (.leaf 17 [80249018189161,4,0,1,0,80254434017539,6,41189,0,80254474386799,4,3369845,0,80263198246921,5,0,1,10,80263506822799,1,111735,0,80263736459191,2,32333,0,80264195735551,7,0,1,0,80931727671211,7,0,0,81353772648961,3,0,0,82713992406953,1,0,0,82753717751933,6,458323,1,23,83056599153391,1,0,0,84115554531601,4,0,0,85622041916993,4,0,0,88240186825729,1,7417195,0,88268965634041,1,0,0,88791470690371,1,0,0])) (.node ⟨103186679758303,2,[],0⟩ (.leaf 17 [88793540445007,1,76129,0,91770844968637,1,0,0,93697560907049,1,0,0,93697569395083,5,0,1,11,93716018840543,4,0,0,93733181898751,4,0,1,0,96756284915713,2,0,0,96756746420213,4,46067,0,96757023199231,9,16849767502672225261,0,96888177071317,3,0,0,97488491438161,1,0,0,100285223575681,5,0,0,101388951564289,1,0,0,102197675558431,13,15549016732695199357,0,102199288947331,2,0,0,102380724920833,6,0,0,103180282598191,1,0,0]) (.leaf 17 [103186726871299,4,5714785,0,103203936012691,3,0,0,103203955932433,1,0,0,103216434257953,5,61681,0,103216439885857,8,0,0,105144292048897,1,0,1,2,105149087457283,6,0,0,105258754298909,2,0,0,105277366473217,5,3795267,0,105523052535937,5,0,0,105563394387823,2,0,0,105580513173761,2,0,0,106532629696481,1,0,0,109666923388927,8,0,0,109667227567087,1,0,0,109669529726209,1,79217,0,109701877194913,5,0,1,10]))) (.node ⟨140516263233103,2,[],0⟩ (.node ⟨120364043443201,1,[],9941983⟩ (.leaf 18 [112335801602047,1,0,0,112906397678233,3,0,0,113098343185609,1,0,0,113111368760521,1,0,0,113227176340609,6,0,0,113235633728089,1,0,0,113302754532341,2,0,0,114201932264743,6,0,0,115053588845389,5,0,0,115453040450833,2,0,0,116750712394489,1,0,0,116765734894973,6,0,1,20,116769512446477,1,0,0,116779772059009,5,0,1,8,117717101783767,3,0,1,3,117873042476341,5,0,0,117873267067951,1,0,0,117887882821927,7,55847025,0]) (.leaf 17 [128145184447873,8,0,0,129151445616637,5,80753,0,129174628665409,7,12249809,0,129330701268133,4,0,0,131766098417413,1,0,0,132060568653001,4,0,0,132199122923503,1,0,0,132973273733057,1,0,0,135223003117567,8,27371,0,136285364772889,5,0,0,136285754689561,6,0,1,0,136286589229123,2,0,0,136303973041153,3,0,0,136338116708383,2,0,0,136338627626017,2,0,0,137433646398323,1,0,0,139636911374209,3,0,0])) (.node ⟨155424771042691,4,[],0⟩ (.leaf 17 [140521803892877,3,0,0,140710607263777,8,0,0,140719031453443,1,0,0,142085818644481,6,0,2,3,11,142111437750367,7,0,0,143972183177867,1,0,0,145111630000139,1,0,0,145111912478731,5,0,0,148889755707709,1,33302489,0,149605509650333,1,0,0,150764913637861,2,0,0,153693794074577,1,0,0,154232492324353,1,0,0,154258345343881,2,0,0,154767274508281,1,0,0,154797824985121,11,28641,1,3,154798863671303,1,0,0]) (.leaf 17 [159271963965001,3,0,0,159272419647049,3,0,0,160282586315753,1,0,0,160295300744063,5,0,0,160528391471101,8,11806161562495,0,162963519242369,1,0,0,164143730444179,1,0,1,0,164776595852929,6,897529,0,164782331545771,2,12155221,0,164803954026487,3,0,0,165466836303799,3,81609,0,167112580526923,1,0,0,168505383665131,1,0,0,169845401441279,1,0,0,177614696587493,4,162915,0,187430926082807,3,0,0,187465994084353,2,0,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab126 : GoodF := ⟨(.node ⟨773907265500709,1,[],0⟩ (.node ⟨386956118743073,2,[],0⟩ (.node ⟨270442044524569,2,[],0⟩ (.node ⟨226496532572449,5,[3],0⟩ (.leaf 18 [192000707361419,1,0,0,192195659911201,3,78167,0,193477084808513,2,0,0,193478613008383,6,0,0,193489587473953,3,0,0,204414155757601,1,0,0,204786065944321,4,0,0,206395469346817,15,5628927,0,206397320273953,2,0,0,206431644229897,9,0,1,3,206432682901603,3,0,0,209282439617473,3,0,0,210529970814593,1,0,0,212808146549029,10,0,1,35,224689544209411,3,0,0,224711038264831,1,0,0,224720820067873,2,0,0,226177132581503,4,0,0]) (.leaf 17 [231602224607503,4,0,0,233503407867647,1,0,0,235423800491959,2,0,1,0,235750984826881,3,0,0,240138442859519,1,0,0,240162485270879,1,0,0,250168456222207,4,0,0,258007694905729,1,0,0,258271852694143,1,0,0,258283973430529,2,0,0,258302460237823,9,123371231,0,258347725145641,8,0,0,264197674555457,7,0,1,15,264399577646863,1,0,0,264400334102287,4,0,0,268231201353217,6,0,0,270412639353853,3,0,0])) (.node ⟨290222983221281,1,[],0⟩ (.leaf 17 [272609477005609,6,0,0,272628954693631,8,684381,0,272675626820137,7,0,0,272677776392191,5,0,1,3,278462331857407,1,0,0,278462862904969,3,0,0,278847965618713,1,0,0,279273818587009,2,0,0,281472023795713,5,0,0,281472287641609,6,1011293,0,281472829095937,5,0,0,281474439839743,14,0,0,283843519275371,3,0,1,7,285271761287809,3,0,1,11,287956451391499,4,3665011,0,290131348060097,4,875066572306887,0,290158505314337,2,0,0]) (.leaf 17 [297771387155339,1,0,0,307387588149107,1,0,0,309598422558857,1,0,0,310830657288643,3,0,0,310868012206183,2,0,0,318490804224001,1,0,0,321022116069379,2,0,0,321054329131009,1,29807,0,321055247677441,9,0,1,11,321057386921983,15,501197033,0,324158025714863,1,0,0,331014870998389,3,0,0,331015818042241,3,0,1,11,337000203252673,14,429795063,1,11,374782959899051,1,0,0,374932727594977,8,0,0,386953730413741,6,5798015,0]))) (.node ⟨545075953281049,2,[],49997773⟩ (.node ⟨441403298846477,5,[15],0⟩ (.leaf 18 [386957225836577,5,0,0,386978633220163,3,60013,0,387025036017653,2,0,1,7,387027354255361,6,0,0,396617519917081,6,0,0,399891233779327,6,33374057,0,400495533359057,1,0,0,402338568349573,1,0,0,405556581876223,8,0,0,408740817263489,3,0,0,412863288181363,1,0,0,412863288459793,8,0,1,26,418562397159427,7,0,0,418566987587233,2,0,0,418568185120417,2,0,0,422048064544723,1,0,0,422303321200651,1,0,0,424704850870273,4,0,0]) (.leaf 17 [441449286477223,1,0,0,442514431533841,1,0,1,3,449358976702393,1,0,0,449424325868899,14,470981311937,1,35,449433066995233,1,0,0,452392078277833,1,0,0,452942624816641,3,0,0,452995346915329,3,0,1,3,452996642949121,4,0,0,467062939566709,3,0,1,2,467064275848321,4,0,0,471498985909153,1,0,0,480280249405441,3,0,1,8,511826104186639,3,140031,0,517320214938391,2,0,0,521051529743723,3,5564357,0,541487481025931,2,0,1,6])) (.node ⟨616926310474753,4,[],0⟩ (.leaf 17 [545120177416201,5,0,0,545146903764361,1,0,1,3,545215720495441,5,0,0,545218767486979,2,0,1,0,545351383925281,2,0,0,545354530427041,2,0,1,3,549951145508833,3,0,0,558547645366273,3,0,0,562071949958209,1,0,1,3,562845750335521,5,0,0,562879086198817,2,0,0,562944038416411,1,0,0,562944400171561,8,0,0,567691505041397,4,0,0,568442427987467,1,0,0,574964151578749,2,0,0,580376688345793,1,0,0]) (.leaf 17 [617167455504703,5,0,0,619199020032001,2,0,1,3,621723693614929,5,0,0,621723693670201,3,0,1,3,621825073709569,2,0,0,622033626095683,3,0,0,622111940812801,5,0,0,642035795094319,1,0,0,642112953515959,2,48255,0,642113510834209,5,3583571,0,661987853531059,1,46409,0,674041174642177,1,0,0,709596432942769,1,45535,0,749723704331197,1,0,0,749861007982561,2,0,0,751793193299209,3,0,1,11,767915119878271,2,506457,0])))) (.node ⟨2248749369990911,1,[],0⟩ (.node ⟨1158051031205387,1,[],0⟩ (.node ⟨994492698066883,5,[],0⟩ (.leaf 18 [773955790758211,4,0,0,774048573304523,2,0,0,774050267398133,4,0,0,774053970313219,1,10075901,0,793235007404569,5,0,1,3,799593904353289,5,0,1,11,804563654766337,6,0,0,817581428774041,5,7791981,1,16,824395661854319,3,0,0,825589297866889,2,0,0,825594152820769,4,0,0,825632296542721,3,0,0,854870078807789,2,0,0,870758575282369,2,0,0,905921950108801,1,0,1,3,913726507055533,3,0,0,926401930869769,3,0,0,954557893467721,2,0,0]) (.leaf 17 [1008030381216601,2,0,0,1025249245780483,1,0,0,1072926851858431,11,25719,0,1072984047237283,1,0,0,1090515818266717,4,0,1,3,1103137459332491,2,0,0,1116963186933793,1,0,0,1124130106059013,2,0,0,1124174431142741,3,0,1,7,1125684824561929,4,0,1,0,1125750658195453,1,0,0,1125752805138433,3,0,1,11,1125756024913987,2,0,0,1125887792669539,2,0,0,1125891048464383,13,466857449,0,1125897758834689,8,2656221425,0,1126187974129163,2,0,0])) (.node ⟨1651178512982281,3,[],0⟩ (.leaf 17 [1160753577895307,2,0,0,1160934661186301,3,0,1,7,1228116707637773,2,0,0,1233897767607187,1,0,0,1283934168144769,1,0,1,2,1284078671654269,2,0,0,1284219405336841,4,0,0,1358615097232513,1,0,0,1409597028926603,3,0,0,1468417947459583,3,0,0,1499447408662363,3,0,0,1499722015965091,4,0,1,10,1547816679901547,1,0,0,1547826755862661,7,0,0,1599857877843937,4,356307,0,1638279086326273,3,0,0,1650889162045441,3,0,1,11]) (.leaf 17 [1651461738987523,1,0,0,1651462897795699,1,0,0,1682183255085103,3,0,0,1702066815721861,2,0,0,1740864112281601,1,0,0,1797722061619201,9,0,1,35,1811634821647489,2,0,0,1811838716516989,2,0,0,1868663840537089,1,0,0,1883374213637599,7,212975,0,1921311219577151,1,0,0,1926017937160321,1,0,0,1926638153635487,1,0,0,2084442639759373,5,0,0,2085618846302209,1,0,1,2,2145130295591011,2,0,0,2233934896177279,1,0,0]))) (.node ⟨8008779479514871,1,[],0⟩ (.node ⟨3377147815657729,3,[],0⟩ (.leaf 18 [2251507154100223,12,469183073,0,2251793370185731,2,28867283,0,2270748086528867,1,0,0,2320783499048393,4,0,1,7,2476424889332539,2,28259,0,2487281326367359,1,0,0,2567868336009247,11,0,0,2568441981419527,8,0,0,2636863902457633,11,0,0,2718492002502047,2,0,0,2841327062616053,2,0,0,2841824976602051,2,0,0,3006851045267743,1,0,0,3208494025318723,3,0,0,3348134740099273,1,0,0,3348556273942531,2,0,0,3351311437266943,12,0,0,3364164215371777,2,54131701,0]) (.leaf 17 [3509351458764313,3,0,0,4004413488627679,2,0,0,4214360938078561,5,3167909197,0,4361747998775809,1,0,0,4361760477872641,1,0,0,4503036987187201,3,25421,0,4604186368753697,1,0,0,4643738644614133,1,0,0,4643751930494977,1,0,0,4952278242259771,1,0,0,5022559531171849,2,511681739,0,5273825634876961,7,0,1,3,5306542776352969,6,0,0,5392213420775887,2,0,0,6399380971126807,2,0,0,7311114620155201,10,2220818361006223589,0,8007376267372513,4,0,0])) (.node ⟨34617022771240417,3,[],0⟩ (.leaf 17 [9007128383586337,2,0,0,10547651269753921,8,0,0,10870201443855161,1,0,0,12798761942253583,3,0,0,13211628510396961,6,153835991303317725647,0,13211729565720577,3,0,0,13405219381575713,4,0,0,14378985792149281,9,241897,0,14622142520638249,3,0,0,15065245326772489,1,2377282003,0,16534384983835681,2,0,0,16678512597307681,1,0,0,17431719356424193,3,0,0,17986302027799201,7,0,0,19775093817687553,6,0,0,23986578007068163,8,0,0,26810279759184137,2,505407993,0]) (.leaf 17 [39627074517082111,8,0,0,41095346580488191,7,745891980407,1,16,47589715525404133,2,0,0,47973293266829311,7,0,1,19,49539217138647553,6,0,0,56057428791802369,2,0,0,57527545702596097,4,0,0,72057024921207049,1,0,0,119354110342831801,1,0,0,140734130419038721,4,0,0,144114086349636097,5,0,0,145329024355532833,3,0,0,246521600732322931,3,3273189,0,328761832046068153,3,0,0,422775343955574817,1,0,0,767432122636202497,3,0,1,3,1585267065948733441,1,123343,0]))))), by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab124 : GoodF := GoodF.join ⟨187466363797493,6,[4],0⟩ tab125 tab126 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab120 : GoodF := GoodF.join ⟨37693576212941,3,[7],0⟩ tab121 tab124 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab112 : GoodF := GoodF.join ⟨6917577312769,2,[],0⟩ tab113 tab120 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab96 : GoodF := GoodF.join ⟨892306333439,1,[],0⟩ tab97 tab112 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab64 : GoodF := GoodF.join ⟨102742950529,8,[11],374089⟩ tab65 tab96 (by decide +kernel)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 40000000 in
-private def tab0 : GoodF := GoodF.join ⟨3377224409,11,[],1411⟩ tab1 tab64 (by decide +kernel)
-
-private noncomputable def pool (w : ℕ) : RowData := seekT tab0.t w
-
-private theorem pool_valid (w : ℕ) : (pool w).valid = true := seekT_valid w tab0.t tab0.ok
-
-private structure Seal where
+end BudgetWalk
+
+
+
+deriving instance Lean.ToExpr for BudgetWalk.RowData
+deriving instance Lean.ToExpr for BudgetWalk.RowTree
+
+namespace BudgetWalk.Literal
+open Seed
+def cells (w : ℕ) : ℕ → ℕ → ℕ → List ℕ → ℕ → ℕ × List ℕ × ℕ
+  | 0, _, src, hs, fs => (src,hs,fs)
+  | n+1, e, src, hs, fs =>
+    let p := (w <<< e)-1
+    let f := findHint p
+    let v := match f with
+      | some d => (d,src)
+      | none => word 12 src
+    let hs := if v.1==0 then (32*p+(jump p-1))::hs else hs
+    cells w n (e+1) v.2 hs (fs+(v.1 <<< (40*(e-1))))
+def rows : ℕ → ℕ → ℕ → List RowData
+  | 0, _, _ => []
+  | n+1, last, src =>
+    let (v,src) := word 32 src
+    let d := v/8
+    let w := if last==0 then d else last+2*d
+    let (k,src) := if v%8==7 then let (u,r) := word 3 src; (u+8,r) else (v%8+1,src)
+    let (src,hs,fs) := cells w k 1 src [] 0
+    ⟨w,k,hs,fs⟩ :: rows n w src
+def balance : ℕ → ℕ → List RowData → RowTree × List RowData
+  | 0,_,xs => (.x,xs)
+  | depth+1,n,xs =>
+    if n=0 then (.x,xs) else
+      let (l,xs) := balance depth (n/2) xs
+      match xs with
+      | [] => (.x,[])
+      | r::tail =>
+        let (h,tail) := balance depth (n-1-n/2) tail
+        (.n r l h,tail)
+
+def page (n data : ℕ) : RowTree := (balance (n.log2+2) n (rows n 0 data)).1
+
+inductive Index where
+  | leaf (t : GoodTree)
+  | fork (bound : ℕ) (l h : Index)
+
+def Index.seek (w : ℕ) : Index → RowData
+  | .leaf t => t.tree.seek w
+  | .fork bound l h => if w < bound then l.seek w else h.seek w
+
+theorem Index.valid (w : ℕ) : ∀ t : Index, (t.seek w).valid = true
+  | .leaf t => t.tree.seek_valid w t.valid
+  | .fork b l h => by
+    simp only [Index.seek]; split <;> first | exact Index.valid w l | exact Index.valid w h
+
+
+
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a0 : GoodTree := ⟨eval% page 256 Seed.v0,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a1 : GoodTree := ⟨eval% page 256 Seed.v1,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a2 : GoodTree := ⟨eval% page 256 Seed.v2,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a3 : GoodTree := ⟨eval% page 256 Seed.v3,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a4 : GoodTree := ⟨eval% page 256 Seed.v4,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a5 : GoodTree := ⟨eval% page 256 Seed.v5,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a6 : GoodTree := ⟨eval% page 256 Seed.v6,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a7 : GoodTree := ⟨eval% page 256 Seed.v7,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a8 : GoodTree := ⟨eval% page 256 Seed.v8,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a9 : GoodTree := ⟨eval% page 256 Seed.v9,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a10 : GoodTree := ⟨eval% page 256 Seed.v10,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a11 : GoodTree := ⟨eval% page 256 Seed.v11,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a12 : GoodTree := ⟨eval% page 256 Seed.v12,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a13 : GoodTree := ⟨eval% page 256 Seed.v13,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a14 : GoodTree := ⟨eval% page 256 Seed.v14,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a15 : GoodTree := ⟨eval% page 256 Seed.v15,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a16 : GoodTree := ⟨eval% page 256 Seed.v16,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a17 : GoodTree := ⟨eval% page 256 Seed.v17,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a18 : GoodTree := ⟨eval% page 256 Seed.v18,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a19 : GoodTree := ⟨eval% page 256 Seed.v19,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a20 : GoodTree := ⟨eval% page 256 Seed.v20,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a21 : GoodTree := ⟨eval% page 256 Seed.v21,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a22 : GoodTree := ⟨eval% page 256 Seed.v22,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a23 : GoodTree := ⟨eval% page 256 Seed.v23,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a24 : GoodTree := ⟨eval% page 256 Seed.v24,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a25 : GoodTree := ⟨eval% page 256 Seed.v25,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a26 : GoodTree := ⟨eval% page 256 Seed.v26,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a27 : GoodTree := ⟨eval% page 256 Seed.v27,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a28 : GoodTree := ⟨eval% page 256 Seed.v28,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a29 : GoodTree := ⟨eval% page 256 Seed.v29,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a30 : GoodTree := ⟨eval% page 256 Seed.v30,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a31 : GoodTree := ⟨eval% page 256 Seed.v31,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a32 : GoodTree := ⟨eval% page 256 Seed.v32,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a33 : GoodTree := ⟨eval% page 256 Seed.v33,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a34 : GoodTree := ⟨eval% page 256 Seed.v34,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a35 : GoodTree := ⟨eval% page 256 Seed.v35,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a36 : GoodTree := ⟨eval% page 256 Seed.v36,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a37 : GoodTree := ⟨eval% page 256 Seed.v37,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a38 : GoodTree := ⟨eval% page 256 Seed.v38,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a39 : GoodTree := ⟨eval% page 256 Seed.v39,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a40 : GoodTree := ⟨eval% page 256 Seed.v40,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a41 : GoodTree := ⟨eval% page 256 Seed.v41,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a42 : GoodTree := ⟨eval% page 256 Seed.v42,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a43 : GoodTree := ⟨eval% page 256 Seed.v43,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a44 : GoodTree := ⟨eval% page 256 Seed.v44,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a45 : GoodTree := ⟨eval% page 256 Seed.v45,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a46 : GoodTree := ⟨eval% page 256 Seed.v46,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a47 : GoodTree := ⟨eval% page 256 Seed.v47,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a48 : GoodTree := ⟨eval% page 256 Seed.v48,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a49 : GoodTree := ⟨eval% page 256 Seed.v49,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a50 : GoodTree := ⟨eval% page 256 Seed.v50,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a51 : GoodTree := ⟨eval% page 256 Seed.v51,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a52 : GoodTree := ⟨eval% page 256 Seed.v52,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a53 : GoodTree := ⟨eval% page 256 Seed.v53,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a54 : GoodTree := ⟨eval% page 256 Seed.v54,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a55 : GoodTree := ⟨eval% page 256 Seed.v55,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a56 : GoodTree := ⟨eval% page 256 Seed.v56,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a57 : GoodTree := ⟨eval% page 256 Seed.v57,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a58 : GoodTree := ⟨eval% page 256 Seed.v58,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a59 : GoodTree := ⟨eval% page 256 Seed.v59,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a60 : GoodTree := ⟨eval% page 256 Seed.v60,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a61 : GoodTree := ⟨eval% page 256 Seed.v61,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a62 : GoodTree := ⟨eval% page 256 Seed.v62,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a63 : GoodTree := ⟨eval% page 256 Seed.v63,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a64 : GoodTree := ⟨eval% page 256 Seed.v64,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a65 : GoodTree := ⟨eval% page 256 Seed.v65,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a66 : GoodTree := ⟨eval% page 256 Seed.v66,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a67 : GoodTree := ⟨eval% page 256 Seed.v67,by decide +kernel⟩
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 9999999 in
+def a68 : GoodTree := ⟨eval% page 6 Seed.v68,by decide +kernel⟩
+def ix : Index := (.fork 3490848521 (.fork 109929289 (.fork 7422367 (.fork 1049527 (.fork 256421 (.fork 87263 (.fork 18013 (.leaf a0) (.leaf a1)) (.leaf a2)) (.fork 569923 (.leaf a3) (.leaf a4)))
+    (.fork 3246451 (.fork 1809523 (.leaf a5) (.leaf a6)) (.fork 5053847 (.leaf a7) (.leaf a8)))) (.fork 39464777 (.fork 21031093 (.fork 15277783 (.fork 10718677 (.leaf a9) (.leaf a10)) (.leaf a11))
+    (.fork 28759351 (.leaf a12) (.leaf a13))) (.fork 67682233 (.fork 53482693 (.leaf a14) (.leaf a15)) (.fork 84207763 (.leaf a16) (.leaf a17))))) (.fork 802285591 (.fork 326067017 (.fork 215979979
+    (.fork 163703731 (.fork 136273667 (.leaf a18) (.leaf a19)) (.leaf a20)) (.fork 263558401 (.leaf a21) (.leaf a22))) (.fork 511442941 (.fork 421002461 (.leaf a23) (.leaf a24)) (.fork 626469283
+    (.leaf a25) (.leaf a26)))) (.fork 1712158501 (.fork 1143666723 (.fork 942924797 (.leaf a27) (.leaf a28)) (.fork 1344732343 (.leaf a29) (.leaf a30))) (.fork 2399135023 (.fork 2045520097 (.leaf a31)
+    (.leaf a32)) (.fork 2929359521 (.leaf a33) (.leaf a34)))))) (.fork 115111202743 (.fork 18978359329 (.fork 8588345347 (.fork 6052910551 (.fork 4867730401 (.fork 4158645193 (.leaf a35) (.leaf a36))
+    (.leaf a37)) (.fork 7091558207 (.leaf a38) (.leaf a39))) (.fork 12833219401 (.fork 10039487201 (.leaf a40) (.leaf a41)) (.fork 15203294839 (.leaf a42) (.leaf a43)))) (.fork 46767264451 (.fork
+    29154990331 (.fork 24483746569 (.leaf a44) (.leaf a45)) (.fork 36789961009 (.leaf a46) (.leaf a47))) (.fork 75427944581 (.fork 57479920513 (.leaf a48) (.leaf a49)) (.fork 95206278289 (.leaf a50)
+    (.leaf a51))))) (.fork 1561770590563 (.fork 411192647713 (.fork 239085339817 (.fork 187588285147 (.fork 147307814737 (.leaf a52) (.leaf a53)) (.leaf a54)) (.fork 307039226083 (.leaf a55) (.leaf
+    a56))) (.fork 756764123809 (.fork 531979903907 (.leaf a57) (.leaf a58)) (.fork 1045821543961 (.leaf a59) (.leaf a60)))) (.fork 16912277679623 (.fork 4005141339721 (.fork 2417802788857 (.leaf a61)
+    (.leaf a62)) (.fork 8010267025087 (.leaf a63) (.leaf a64))) (.fork 206397320273953 (.fork 40793095403521 (.leaf a65) (.leaf a66)) (.fork 145329024355532833 (.leaf a67) (.leaf a68)))))))
+def pool (w : ℕ) := ix.seek w
+
+theorem valid (w : ℕ) : (pool w).valid=true := Index.valid w ix
+
+end BudgetWalk.Literal
+
+/-! Subsets of reserves and their residual lists in the walk. -/
+namespace BudgetWalk.Ambient
+
+theorem picked : ∀ {O F : List ℕ} {w : ℕ}, (w,F) ∈ splits O →
+    ∃ S : List ℕ, S.Sublist O ∧ S.prod = w ∧ S.length + F.length = O.length
+  | [], F, w, sp => by
+    simp only [splits,List.mem_singleton,Prod.mk.injEq] at sp
+    exact ⟨[],List.Sublist.slnil,by simp [sp.1],by simp [sp.2]⟩
+  | c::cs,F,w,sp => by
+    rcases List.mem_append.mp sp with h|h
+    · obtain ⟨⟨v,G⟩,hv,eq⟩ := List.mem_map.mp h
+      cases eq
+      obtain ⟨S,sub,prod,len⟩ := picked hv
+      exact ⟨S,sub.cons c,prod,by simp only [List.length_cons]; omega⟩
+    · obtain ⟨⟨v,G⟩,hv,eq⟩ := List.mem_map.mp h
+      cases eq
+      obtain ⟨S,sub,prod,len⟩ := picked hv
+      exact ⟨c::S,sub.cons_cons c,by simp [prod],by simp only [List.length_cons]; omega⟩
+
+def remains (O : List ℕ) (w : ℕ) := O.filter (fun c => w%c != 0)
+
+theorem rest : ∀ {O F : List ℕ} {w : ℕ},
+    (∀ q ∈ O, Nat.Prime q) → O.Nodup → (w,F) ∈ splits O → remains O w = F
+  | [],F,w,pr,nd,sp => by
+    simp only [splits,List.mem_singleton,Prod.mk.injEq] at sp
+    simpa [remains] using sp.2.symm
+  | c::cs,F,w,pr,nd,sp => by
+    obtain ⟨nc,nd'⟩ := List.nodup_cons.mp nd
+    have pc := pr c List.mem_cons_self
+    have ps : ∀ q ∈ cs, Nat.Prime q := fun q h => pr q (List.mem_cons_of_mem _ h)
+    have ncprod : ¬ c ∣ cs.prod := by
+      intro hd
+      obtain ⟨q,hq,dq⟩ := (_root_.Prime.dvd_prod_iff (Nat.prime_iff.mp pc)).mp hd
+      exact nc ((Nat.prime_dvd_prime_iff_eq pc (ps q hq)).mp dq ▸ hq)
+    rcases List.mem_append.mp sp with h|h
+    · obtain ⟨⟨v,G⟩,hv,eq⟩ := List.mem_map.mp h
+      cases eq
+      have nv : ¬ c ∣ v := fun d => ncprod (d.trans ⟨G.prod,(split_resources hv).2⟩)
+      have m : v%c != 0 := by simpa [Nat.dvd_iff_mod_eq_zero] using nv
+      simpa [remains,List.filter_cons,m] using congrArg (List.cons c) (rest ps nd' hv)
+    · obtain ⟨⟨v,G⟩,hv,eq⟩ := List.mem_map.mp h
+      cases eq
+      have hfilter : remains cs (c*v) = remains cs v := by
+        apply List.filter_congr
+        intro q hq
+        have npc : ¬ q ∣ c := fun h => nc (((Nat.prime_dvd_prime_iff_eq (ps q hq) pc).mp h) ▸ hq)
+        have iff : q ∣ c*v ↔ q ∣ v := by rw [(ps q hq).dvd_mul]; simp [npc]
+        apply Bool.eq_iff_iff.mpr
+        simp only [bne_iff_ne]
+        simpa only [Nat.dvd_iff_mod_eq_zero] using not_congr iff
+      simpa [remains,List.filter_cons,Nat.mul_mod_right] using (hfilter.trans (rest ps nd' hv))
+
+end BudgetWalk.Ambient
+
+
+
+/-! Intersecting freely chosen masks bounds the range required of every subproduct. -/
+namespace BudgetWalk.Mask
+
+def fold (tag : ℕ → ℕ) : ℕ → List ℕ → ℕ
+  | m,[] => m
+  | m,q::qs => fold tag (m &&& tag q) qs
+
+theorem bit (tag : ℕ → ℕ) (i : ℕ) : ∀ m S,
+    (fold tag m S).testBit i = true ↔ m.testBit i = true ∧ ∀ q ∈ S,(tag q).testBit i = true
+  | m,[] => by simp [fold]
+  | m,q::qs => by
+    rw [fold,bit tag i,Nat.testBit_and]
+    simp only [Bool.and_eq_true,List.mem_cons,forall_eq_or_imp]
+    tauto
+
+theorem smaller (tag : ℕ → ℕ) (m : ℕ) {S O : List ℕ} (sub : S ⊆ O) :
+    fold tag m O ≤ fold tag m S := by
+  apply Nat.le_of_testBit
+  intro i b
+  obtain ⟨start,all⟩ := (bit tag i m O).mp b
+  exact (bit tag i m S).mpr ⟨start,fun q h => all q (sub h)⟩
+
+theorem fold_le (tag : ℕ → ℕ) (m : ℕ) (S : List ℕ) : fold tag m S ≤ m :=
+  Nat.le_of_testBit (fun i h => ((bit tag i m S).mp h).1)
+
+namespace BitRank
+def index (w : Nat) : Nat → Nat → Nat
+  | 0,_ => 0
+  | k+1,m =>
+    let t := w*(2^k)
+    if m < (1 <<< t) then index w k m else 2^k+index w k (m >>> t)
+
+theorem bound (w : Nat) : ∀ k m,index w k m<2^k
+  | 0,_ => by simp [index]
+  | k+1,m => by
+    simp only [index]; split
+    · have := bound w k m; rw [Nat.pow_succ]; omega
+    · have := bound w k (m >>> (w*2^k)); rw [Nat.pow_succ]; omega
+
+theorem mono (w : Nat) : ∀ k,Monotone (index w k)
+  | 0 => fun _ _ _ => le_rfl
+  | k+1 => by
+    intro a b le
+    simp only [index]
+    split <;> split
+    · exact mono w k le
+    · have := bound w k a; omega
+    · omega
+    · exact Nat.add_le_add_left (mono w k (by simp only [Nat.shiftRight_eq_div_pow];exact Nat.div_le_div_right le)) _
+end BitRank
+
+structure Levels where
+  width : Nat
+  count : Nat
+  data : Nat
+  deriving Lean.ToExpr
+namespace Levels
+def value (t : Levels) (i : Nat) := (t.data >>> (t.width*i)) % 2^t.width
+def rank (t : Levels) (stride mask : Nat) := min (BitRank.index stride 8 mask) (t.count-1)
+def quick (t : Levels) (stride mask : Nat) := if mask=0 then 0 else t.value (t.rank stride mask)
+def sorted (t : Levels) := (List.range (t.count-1)).all (fun i => t.value i ≤ t.value (i+1))
+
+theorem ascending {t : Levels} (h : t.sorted=true) {i j : Nat} (hij : i≤j) (hj : j≤t.count-1) :
+    t.value i≤t.value j := by
+  induction j with
+  | zero =>
+    obtain rfl : i=0 := by omega
+    exact le_rfl
+  | succ j ih =>
+    by_cases eq : i=j+1
+    · rw [eq]
+    · have next := List.all_eq_true.mp h j (List.mem_range.mpr (by omega))
+      exact (ih (by omega) (by omega)).trans (of_decide_eq_true next)
+
+theorem ordered {t : Levels} (h : t.sorted=true) (stride : Nat) {x y : Nat} (le : x≤y) :
+    quick t stride x ≤ quick t stride y := by
+  by_cases hx : x=0
+  · simp [quick,hx]
+  · have hy : y≠0 := by omega
+    simp only [quick,hx,hy,if_false]
+    apply ascending h _ (min_le_right _ _)
+    have step := BitRank.mono stride 8 le
+    unfold rank
+    omega
+end Levels
+
+def Levels.cap (t : Levels) (m : Nat) := t.quick 80 m
+theorem Levels.monotone (t : Levels) (h : t.sorted=true) : Monotone t.cap := fun _ _ le => Levels.ordered h 80 le
+
+def scan (tag : ℕ → ℕ) (bound : Levels) (test : ℕ → ℕ → ℕ → Bool) :
+    List ℕ → ℕ → ℕ → ℕ → Bool
+  | [],_,_,_ => true
+  | q::qs,d,m,n =>
+    scan tag bound test qs d m n &&
+    (let v := q*d
+     let a := m &&& tag q
+     if 2*v ≤ bound.cap a then test v a (n+1) && scan tag bound test qs v a (n+1) else true)
+
+theorem scan_sound (tag : ℕ → ℕ) (bound : Levels) (test : ℕ → ℕ → ℕ → Bool) (hm : bound.sorted=true) :
+    ∀ {S U : List ℕ}, S.Sublist U → ∀ d m n, (∀ q ∈ S, 0<q) →
+      test d m n = true → 2*(d*S.prod) ≤ bound.cap (fold tag m S) →
+      scan tag bound test U d m n = true →
+      test (d*S.prod) (fold tag m S) (n+S.length) = true := by
+  intro S U sub
+  induction sub with
+  | slnil => intro d m n _ ok _ _; simpa [fold] using ok
+  | cons q _ prev =>
+    intro d m n pos first lim ok
+    simp only [scan,Bool.and_eq_true] at ok
+    exact prev d m n pos first lim ok.1
+  | @cons_cons S U q _ prev =>
+    intro d m n pos first lim ok
+    simp only [fold,List.prod_cons,List.length_cons] at lim ⊢
+    let m' := m &&& tag q
+    have pst : ∀ v ∈ S, 0<v := fun v h => pos v (List.mem_cons_of_mem _ h)
+    have spr : 0 < S.prod := by
+      clear * - pst
+      induction S with
+      | nil => simp
+      | cons z zs ih => exact Nat.mul_pos (pst _ (by simp)) (ih (fun v h => pst v (List.mem_cons_of_mem _ h)))
+    have eq : d*(q*S.prod)=(q*d)*S.prod := by ring
+    rw [eq] at lim ⊢
+    have maxcap := bound.monotone hm (fold_le tag m' S)
+    have le : 2*(q*d) ≤ bound.cap m' := calc
+      _ ≤ 2*((q*d)*S.prod) := Nat.mul_le_mul_left 2 (Nat.le_mul_of_pos_right _ spr)
+      _ ≤ _ := lim.trans maxcap
+    simp only [scan,Bool.and_eq_true] at ok
+    have yes := ok.2
+    change (if 2*(q*d) ≤ bound.cap m' then test (q*d) m' (n+1) && scan tag bound test U (q*d) m' (n+1) else true)=true at yes
+    rw [if_pos le] at yes
+    simp only [Bool.and_eq_true] at yes
+    have got := prev (q*d) m' (n+1) pst yes.1 lim yes.2
+    simpa only [m',Nat.add_right_comm n 1 S.length,Nat.add_assoc] using got
+
+end BudgetWalk.Mask
+
+
+
+/-! Prune a sorted reserve suffix at the first product above the current bound. -/
+namespace BudgetWalk.Mask
+
+def fast (tag : ℕ → ℕ) (bound : Levels) (test : ℕ → ℕ → ℕ → Bool) :
+    List ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+  | [],_,_,_,_ => true
+  | q::qs,d,m,n,cap =>
+    let v := q*d
+    if cap < 2*v then true else
+      fast tag bound test qs d m n cap &&
+      (let a := m &&& tag q
+       let h := bound.cap a
+       if 2*v ≤ h then test v a (n+1) && fast tag bound test qs v a (n+1) h else true)
+
+theorem skip (tag : ℕ → ℕ) (bound : Levels) (test : ℕ → ℕ → ℕ → Bool) (hm : bound.sorted=true)
+    (d m n : ℕ) : ∀ U, (∀ q ∈ U,bound.cap m < 2*(q*d)) → scan tag bound test U d m n = true
+  | [],_ => rfl
+  | q::qs,h => by
+    have sm := bound.monotone hm (Nat.and_le_left (n:=m) (m:=tag q))
+    have fail : ¬ 2*(q*d) ≤ bound.cap (m &&& tag q) := by have := h q (by simp); omega
+    simp only [scan,if_neg fail,Bool.and_true]
+    exact skip tag bound test hm d m n qs (fun v hv => h v (List.mem_cons_of_mem _ hv))
+
+theorem fast_eq (tag : ℕ → ℕ) (bound : Levels) (test : ℕ → ℕ → ℕ → Bool) (hm : bound.sorted=true) :
+    ∀ U d m n, U.Pairwise (· ≤ ·) →
+      fast tag bound test U d m n (bound.cap m) = scan tag bound test U d m n
+  | [],_,_,_,_ => rfl
+  | q::qs,d,m,n,sort => by
+    obtain ⟨first,tail⟩ := List.pairwise_cons.mp sort
+    by_cases high : bound.cap m < 2*(q*d)
+    · rw [skip tag bound test hm d m n (q::qs)]
+      · simp [fast,high]
+      · intro r hr
+        rcases List.mem_cons.mp hr with rfl | h
+        · exact high
+        · exact high.trans_le (Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (first _ h)))
+    · simp only [fast,if_neg high,scan,fast_eq tag bound test hm qs d m n tail]
+      split
+      · rw [fast_eq tag bound test hm qs _ _ _ tail]
+      · rfl
+
+end BudgetWalk.Mask
+
+
+namespace BudgetWalk.Ambient
+open Mask
+structure Key where
   N : ℕ
   t : ℕ
   O : List ℕ
-  dead : Dead N t O
+  deriving Lean.ToExpr
 
-private def cached (cs : List Seal) (N t : ℕ) (O : List ℕ) : Bool :=
+def children (U : ℕ) : List Entry → ℕ → ℕ → List Entry
+  | [],_,_ => []
+  | e::es,X,Y =>
+    let a := X*(e.j*e.p-1)
+    let b := Y*(e.j*(e.p+1))
+    let tail := children U es a b
+    if e.p < U ∧ a ≤ b then e::tail else tail
+
+def highTree (a : Array (ℕ × ℕ)) (_depth _lo _hi : ℕ) : Levels := Id.run do
+  let hs := (a.extract 1 a.size).map Prod.snd
+  let w := (hs.foldl max 0).log2+1
+  return ⟨w,hs.size,hs.foldr (fun v z => v+(z <<< w)) 0⟩
+
+def products (H : ℕ) (O : List ℕ) : List (ℕ × ℕ) := O.foldl (fun ds q =>
+  ds ++ ds.filterMap (fun x => if 2*q*x.1 ≤ H then some (q*x.1,x.2+1) else none)) [(1,0)]
+
+end BudgetWalk.Ambient
+
+
+
+/-! Additive integer upper bounds for the deficit of a product. -/
+namespace BudgetWalk.Loss
+
+def scale : Nat := 2^56
+
+theorem compose {Q a b A B f F : Nat} (lb : b≤a)
+    (x : Q*a ≤ Q*b+a*f) (y : Q*A ≤ Q*B+A*F) :
+    Q*(a*A) ≤ Q*(b*B)+(a*A)*(f+F) := by
+  calc
+    Q*(a*A) = (Q*a)*A := by ring
+    _ ≤ (Q*b+a*f)*A := Nat.mul_le_mul_right _ x
+    _ = b*(Q*A)+a*A*f := by ring
+    _ ≤ b*(Q*B+A*F)+a*A*f := Nat.add_le_add_right (Nat.mul_le_mul_left _ y) _
+    _ = Q*(b*B)+b*(A*F)+a*A*f := by ring
+    _ ≤ Q*(b*B)+a*(A*F)+a*A*f :=
+      Nat.add_le_add_right (Nat.add_le_add_left (Nat.mul_le_mul_right _ lb) _) _
+    _ = Q*(b*B)+(a*A)*(f+F) := by ring
+
+def up (j p : Nat) := j*(p+1)
+def down (j p : Nat) := j*p-1
+def fee (j p : Nat) := scale*(j+1)/up j p+1
+def bigFee (e H : Nat) := scale*(2*e+4)/(H+1)+1
+
+theorem row (j p : Nat) (hj : 1 ≤ j) (hp : 2 ≤ p) :
+    scale*up j p ≤ scale*down j p+up j p*fee j p := by
+  have pos : 0 < up j p := Nat.mul_pos (by omega) (by omega)
+  have cost := Nat.lt_mul_div_succ (scale*(j+1)) pos
+  have posp := Nat.mul_pos (show 0<j by omega) (show 0<p by omega)
+  have split : up j p = down j p+(j+1) := by
+    simp only [up,down,Nat.mul_add,Nat.mul_one]; omega
+  calc
+    scale*up j p = scale*down j p+scale*(j+1) := by rw [split,Nat.mul_add]
+    _ ≤ scale*down j p+up j p*fee j p := Nat.add_le_add_left (Nat.le_of_lt cost) _
+
+theorem combineList (next : Nat → Nat) (fees : Nat → Nat)
+    (h : ∀ p,2≤p → scale * up (next p) p ≤ scale * down (next p) p + up (next p) p * fees p) :
+    ∀ xs : List Nat, (∀q ∈ xs, 2≤q) →
+      scale*(xs.map (fun p => up (next p) p)).prod ≤
+      scale*(xs.map (fun p => down (next p) p)).prod+
+        (xs.map (fun p => up (next p) p)).prod*(xs.map fees).sum
+  | [],_ => by simp
+  | p::ps,pr => by
+    simp only [List.map_cons,List.prod_cons,List.sum_cons]
+    apply compose _ (h p (pr p (by simp))) (combineList next fees h ps (fun q h => pr q (by simp [h])))
+    simp only [up,down,Nat.mul_add,Nat.mul_one]; omega
+
+theorem conclude {Q c b u l f : Nat} (pos : 0<u)
+    (canReach : c*l ≤ b*u) (loss : Q*u ≤ Q*l+u*f) : Q*c ≤ Q*b+c*f := by
+  apply Nat.le_of_mul_le_mul_right (c:=u) _ pos
+  calc
+    Q*c*u = c*(Q*u) := by ring
+    _ ≤ c*(Q*l+u*f) := Nat.mul_le_mul_left _ loss
+    _ = Q*(c*l)+c*u*f := by ring
+    _ ≤ Q*(b*u)+c*u*f := Nat.add_le_add_right (Nat.mul_le_mul_left _ canReach) _
+    _ = (Q*b+c*f)*u := by ring
+
+end BudgetWalk.Loss
+
+
+
+/-! The loss certificate uses only integer products and the checked chain bounds. -/
+namespace BudgetWalk.Loss
+
+theorem big (e H : Nat) (high : 5 ≤ H) :
+    scale*(H+1)^(e+1) ≤ scale*((H-1)^e*(H-3))+(H+1)^(e+1)*bigFee e H := by
+  have a : H-3+4=H+1 := by omega
+  have b : H-3+2=H-1 := by omega
+  have h := tail_loss (H-3) e
+  rw [a,b] at h
+  have f := Nat.le_of_lt (Nat.lt_mul_div_succ (scale*(2*e+4)) (by omega : 0<H+1))
+  calc
+    _ ≤ scale*((H-1)^e*(H-3)+(2*e+4)*(H+1)^e) := Nat.mul_le_mul_left _ h
+    _ = scale*((H-1)^e*(H-3)) + (scale*(2*e+4))*(H+1)^e := by ring
+    _ ≤ scale*((H-1)^e*(H-3)) + ((H+1)*bigFee e H)*(H+1)^e :=
+      Nat.add_le_add_left (Nat.mul_le_mul_right _ f) _
+    _ = _ := by rw [pow_succ]; ring
+
+theorem additive {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ}
+    (s : Feasible R O N A B) (high : 5 ≤ H) (qs : List ℕ) (cp : ∀ q ∈ qs, 2 ≤ q)
+    (cover : ∀ q ∈ R, q < H → (∀ r ∈ R, ¬r ∣ q+1) → q ∈ qs) :
+    scale*(2^256*A) ≤ scale*((2^256+1)*B) +
+      (2^256*A)*(bigFee O.length H+(qs.map (fun p => fee (jump p) p)).sum) := by
+  have reach := reach_numbers s high qs cp cover
+  let U := (qs.map (fun p => up (jump p) p)).prod
+  let D := (qs.map (fun p => down (jump p) p)).prod
+  have all := combineList jump (fun p => fee (jump p) p) (fun p hp => row _ _ (jump_pos p) hp) qs cp
+  have bigU : (H-1)^O.length*(H-3) ≤ (H+1)^(O.length+1) := by
+    rw [pow_succ]; exact Nat.mul_le_mul (Nat.pow_le_pow_left (by omega) _) (by omega)
+  have price := compose bigU (big O.length H high) all
+  have posU : 0<U := List.prod_pos (fun v hv => by
+    obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hv
+    exact Nat.mul_pos (by have := jump_pos p; omega) (by omega))
+  apply conclude (u:=(H+1)^(O.length+1)*U) (l:=(H-1)^O.length*(H-3)*D)
+    (Nat.mul_pos (Nat.pow_pos (by omega)) posU) _ price
+  simpa only [U,D,up,down,Nat.mul_assoc] using reach
+
+end BudgetWalk.Loss
+
+
+
+/-! A packed prefix sum performs independent, carry-free integer sums in many states. -/
+namespace BudgetWalk.Lanes
+
+def base : Nat := 2^80
+def spread : Nat → Nat → Nat
+  | 0,_ => 0
+  | n+1,m => m%2 + base * spread n (m/2)
+
+def packed (n : Nat) (xs : List (Nat × Nat)) := (xs.map (fun x => spread n x.1*x.2)).sum
+def total (xs : List (Nat × Nat)) := (xs.map Prod.snd).sum
+def lane (i : Nat) (xs : List (Nat × Nat)) :=
+  (xs.map (fun x => if x.1.testBit i then x.2 else 0)).sum
+def advance (xs : List (Nat × Nat)) := xs.map (fun x => (x.1/2,x.2))
+def digit (data i : Nat) := (data >>> (80*i))%base
+
+theorem lane_le (i : Nat) : ∀ xs, lane i xs ≤ total xs
+  | [] => by simp [lane,total]
+  | x::xs => by
+    simp only [lane,total,List.map_cons,List.sum_cons]
+    apply Nat.add_le_add _ (lane_le i xs)
+    split <;> omega
+
+theorem step (n : Nat) : ∀ xs, packed (n+1) xs = lane 0 xs + base*packed n (advance xs)
+  | [] => by simp [packed,lane,advance]
+  | (m,v)::xs => by
+    change (m%2+base*spread n (m/2))*v+packed (n+1) xs =
+      ((if m.testBit 0 then v else 0)+lane 0 xs)+base*(spread n (m/2)*v+packed n (advance xs))
+    rw [step n xs]
+    have value : (if m.testBit 0 then v else 0) = (m%2)*v := by
+      cases bit : m.testBit 0 with
+      | false =>
+        have odd := Nat.mod_two_eq_one_iff_testBit_zero (x:=m)
+        simp [bit] at odd
+        simp [odd]
+      | true =>
+        have odd := (Nat.mod_two_eq_one_iff_testBit_zero (x:=m)).mpr bit
+        simp [odd]
+    rw [value]; ring
+
+theorem total_advance (xs) : total (advance xs)=total xs := by
+  simp [total,advance,List.map_map,Function.comp_def]
+
+theorem lane_advance (i : Nat) (xs) : lane i (advance xs)=lane (i+1) xs := by
+  simp only [lane,advance,List.map_map,Function.comp_def]
+  congr 1
+  apply List.map_congr_left
+  intro x _
+  rw [show x.1/2=x.1 >>> 1 by rw [Nat.shiftRight_eq_div_pow]]
+  simp [Nat.testBit_shiftRight,Nat.add_comm]
+
+theorem digit_succ (d i : Nat) : digit d (i+1) = digit (d/base) i := by
+  simp only [digit,Nat.shiftRight_eq_div_pow,base,Nat.div_div_eq_div_mul]
+  rw [Nat.mul_succ,pow_add,Nat.mul_comm (2^(80*i))]
+
+theorem extracted : ∀ n i xs, i<n → total xs < base → digit (packed n xs) i=lane i xs
+  | 0,_,_,lt,_ => by omega
+  | n+1,0,xs,_,small => by
+    rw [step]
+    simp only [digit,Nat.mul_zero,Nat.shiftRight_zero,Nat.add_mul_mod_self_left]
+    exact Nat.mod_eq_of_lt ((lane_le 0 xs).trans_lt small)
+  | n+1,i+1,xs,lt,small => by
+    rw [digit_succ,step,Nat.add_mul_div_left _ _ (by decide : 0<base)]
+    rw [Nat.div_eq_of_lt ((lane_le 0 xs).trans_lt small),Nat.zero_add]
+    rw [extracted n i (advance xs) (by omega) (by rwa [total_advance]),lane_advance]
+
+end BudgetWalk.Lanes
+
+
+
+/-! A sparse state mask is already in the correct base for carry-free fee sums. -/
+namespace BudgetWalk.Lanes
+def basis : Nat → Nat
+  | 0 => 0
+  | n+1 => 1+base*basis n
+
+def compress : Nat → Nat → Nat
+  | 0,_ => 0
+  | n+1,m => m%2+2*compress n (m/base)
+
+theorem sparseDigits {n m : Nat} (h : (m &&& basis (n+1))=m) :
+    m%base=m%2 ∧ ((m/base) &&& basis n)=m/base := by
+  have low := congrArg (fun v : Nat => v%base) h
+  simp only [basis,base,Nat.and_mod_two_pow,Nat.add_mul_mod_self_left] at low
+  have one : 1%2^80=1 := by decide
+  have two : 2 ∣ base := by decide
+  rw [one,Nat.and_one_is_mod] at low
+  have hi := congrArg (fun v : Nat => v >>> 80) h
+  rw [Nat.shiftRight_and_distrib] at hi
+  simp only [Nat.shiftRight_eq_div_pow] at hi
+  change m/base &&& ((1+base*basis n)/base)=m/base at hi
+  have v : 0<base := by decide
+  rw [Nat.add_mul_div_left _ _ v,show 1/base=0 by decide,Nat.zero_add] at hi
+  change m%base%2=m%base at low
+  rw [Nat.mod_mod_of_dvd _ two] at low
+  exact ⟨low.symm,hi⟩
+
+theorem recovers : ∀ n m, (m &&& basis n)=m → spread n (compress n m)=m
+  | 0,m,h => by simpa [basis,spread,compress] using h
+  | n+1,m,h => by
+    obtain ⟨lo,hi⟩ := sparseDigits h
+    have small := Nat.mod_lt m (by decide : 0<2)
+    simp only [compress,spread,Nat.add_mul_mod_self_left,Nat.add_mul_div_left _ _ (by decide : 0<2)]
+    rw [Nat.mod_eq_of_lt small,Nat.div_eq_of_lt small,Nat.zero_add,recovers n _ hi,←lo,Nat.mod_add_div]
+
+theorem compressedBit : ∀ n m i, i<n → (compress n m).testBit i=m.testBit (80*i)
+  | 0,_,_,lt => by omega
+  | n+1,m,0,_ => by
+    rw [Nat.mul_zero,compress]
+    apply Bool.eq_iff_iff.mpr
+    rw [←Nat.mod_two_eq_one_iff_testBit_zero,←Nat.mod_two_eq_one_iff_testBit_zero,Nat.add_mul_mod_self_left,Nat.mod_mod]
+  | n+1,m,i+1,lt => by
+    rw [compress,←Nat.testBit_div_two]
+    have small := Nat.mod_lt m (by decide : 0<2)
+    rw [Nat.add_mul_div_left _ _ (by decide : 0<2),Nat.div_eq_of_lt small,Nat.zero_add]
+    rw [compressedBit n _ i (by omega),show m/base=m >>> 80 by rw [Nat.shiftRight_eq_div_pow]; rfl,Nat.testBit_shiftRight,Nat.mul_succ,Nat.add_comm]
+
+end BudgetWalk.Lanes
+
+
+namespace BudgetWalk.Lanes
+
+structure Charge where
+  p : Nat
+  mask : Nat
+  value : Nat
+  w : Nat := 1
+  j : Nat := 1
+  i : Nat := 0
+  deriving DecidableEq, Lean.ToExpr
+
+def Charge.pair (a : Charge) := (a.mask,a.value)
+end BudgetWalk.Lanes
+
+
+
+/-! Each sparse prefix contains both the number and the cost of the active rows. -/
+namespace BudgetWalk.Prices
+open Lanes Loss
+
+def radix : Nat := 65536
+def token (fee : Nat) := 1+radix*fee
+def stamped (i : Nat) (xs : List Charge) := xs.filter (fun a => a.mask.testBit (80*i))
+def totalValue (xs : List Charge) := (xs.map Charge.value).sum
+
+def compact (n : Nat) (xs : List Charge) :=
+  xs.map (fun x => (compress n x.mask,x.value))
+
+theorem replaceMask (n : Nat) (xs : List Charge) (ok : ∀ a ∈ xs,a.mask &&& basis n=a.mask) :
+    (xs.map (fun x => x.mask*x.value)).sum=packed n (compact n xs) := by
+  simp only [packed,compact,List.map_map,Function.comp_def]
+  congr 1
+  exact List.map_congr_left (fun x hx => by rw [recovers n x.mask (ok x hx)])
+
+theorem activeValue (n i : Nat) (idx : i<n) : ∀ xs, lane i (compact n xs) = totalValue (stamped i xs)
+  | [] => rfl
+  | a::xs => by
+    change (if (compress n a.mask).testBit i then a.value else 0)+lane i (compact n xs)=_
+    rw [compressedBit n _ i idx,activeValue n i idx xs]
+    simp only [stamped,List.filter_cons]
+    split <;> simp_all [totalValue]
+
+theorem exactDigit (n i : Nat) (xs : List Charge) (idx : i<n) (ok : ∀ a ∈ xs,a.mask &&& basis n=a.mask)
+    (small : totalValue xs < base) :
+    digit ((xs.map (fun x => x.mask*x.value)).sum) i=totalValue (stamped i xs) := by
+  rw [replaceMask n xs ok,extracted n i _ idx,activeValue n i idx]
+  simpa [total,compact,totalValue,List.map_map,Function.comp_def] using small
+
+theorem splitToken (xs : List Charge) (fee : Charge → Nat)
+    (correct : ∀ a ∈ xs,a.value=token (fee a)) :
+    totalValue xs=xs.length+radix*(xs.map fee).sum := by
+  induction xs with
+  | nil => simp [totalValue]
+  | cons a xs ih =>
+    change a.value+totalValue xs=_ 
+    rw [correct a (by simp),ih (fun b hb => correct _ (List.mem_cons_of_mem _ hb))]
+    simp only [List.length_cons,List.map_cons,List.sum_cons,token,Nat.mul_add]
+    omega
+
+def before (k : Nat) (xs : List Charge) := xs.filter (fun a => a.p<k)
+def window (l h : Nat) (xs : List Charge) := xs.filter (fun a => decide (l≤a.p ∧ a.p<h))
+
+theorem splitWindow (l h i : Nat) (lh : l≤h) : ∀ xs,
+    totalValue (stamped i (before h xs)) =
+    totalValue (stamped i (before l xs))+totalValue (stamped i (window l h xs))
+  | [] => rfl
+  | a::xs => by
+    have ih := splitWindow l h i lh xs
+    by_cases bit : a.mask.testBit (80*i)
+    all_goals by_cases low : a.p < l
+    all_goals by_cases high : a.p < h
+    all_goals simp_all [before,window,stamped,totalValue,List.filter_cons,Bool.and_eq_true,Nat.not_le,Nat.not_lt]
+    all_goals omega
+
+end BudgetWalk.Prices
+
+
+/-! Certified sparse prefix queries over sorted candidate primes. -/
+namespace BudgetWalk.Book
+open Lanes Prices
+inductive Prefix where
+  | nil
+  | node (a : Charge) (sum : Nat) (left right : Prefix)
+  deriving Lean.ToExpr
+
+def Prefix.items : Prefix → List Charge
+  | .nil => []
+  | .node a _ l r => l.items ++ a :: r.items
+
+def Prefix.ok (n lo hi : Nat) : Prefix → Bool
+  | .nil => true
+  | .node a _ l r => decide (lo ≤ a.p ∧ a.p < hi) && l.ok n lo a.p && r.ok n (a.p+1) hi
+
+def cost (n : Nat) (xs : List Charge) := (xs.map (fun a => a.mask*a.value)).sum
+
+def Prefix.read (n k : Nat) (t : Prefix) := cost n (t.items.filter (fun a => a.p<k))
+
+theorem bounds {n lo hi : Nat} : ∀ t : Prefix, t.ok n lo hi=true →
+    ∀ a ∈ t.items, lo ≤ a.p ∧ a.p < hi
+  | .nil,_,a,h => by simp [Prefix.items] at h
+  | .node x v l r,ok,a,h => by
+    simp only [Prefix.ok,Bool.and_eq_true,decide_eq_true_eq] at ok
+    change a ∈ l.items++x::r.items at h
+    rcases List.mem_append.mp h with left | right
+    · have b := bounds l ok.1.2 a left
+      exact ⟨b.1,b.2.trans ok.1.1.2⟩
+    · rcases List.mem_cons.mp right with rfl | right
+      · exact ok.1.1
+      · have b := bounds r ok.2 a right
+        exact ⟨ok.1.1.1.trans ((Nat.le_succ _).trans b.1),b.2⟩
+
+theorem prefixValue {n lo hi k : Nat} (t : Prefix) (_ : t.ok n lo hi=true) :
+    t.read n k=cost n (t.items.filter (fun a => a.p<k)) := rfl
+
+theorem price_order {n lo hi : Nat} : ∀ t : Prefix,t.ok n lo hi=true → t.items.Pairwise (fun a b => a.p≤b.p)
+  | .nil,_ => by simp [Prefix.items]
+  | .node x _ l r,yes => by
+    simp only [Prefix.ok,Bool.and_eq_true] at yes
+    apply List.pairwise_append.mpr
+    refine ⟨price_order l yes.1.2,List.pairwise_cons.mpr ⟨?_,price_order r yes.2⟩,?_⟩
+    · intro a ha
+      exact (Nat.le_succ _).trans (bounds r yes.2 _ ha).1
+    · intro a ha b hb
+      have left := (bounds l yes.1.2 a ha).2
+      rcases List.mem_cons.mp hb with rfl | rest
+      · exact left.le
+      · have right := (bounds r yes.2 _ rest).1
+        omega
+
+def Prefix.find (p : Nat) : Prefix → Option Charge
+  | .nil => none
+  | .node x _ l r => if p<x.p then l.find p else if x.p<p then r.find p else some x
+
+theorem find_mem {p : Nat} {x : Charge} : ∀ t : Prefix,t.find p=some x → x ∈ t.items
+  | .nil,h => by simp [Prefix.find] at h
+  | .node a v l r,h => by
+    simp only [Prefix.find] at h
+    simp only [Prefix.items,List.mem_append,List.mem_cons]
+    split at h
+    · exact Or.inl (find_mem l h)
+    split at h
+    · exact Or.inr (Or.inr (find_mem r h))
+    · exact Or.inr (Or.inl (Option.some.inj h).symm)
+
+theorem found {n lo hi : Nat} : ∀ t : Prefix,t.ok n lo hi=true → ∀ a ∈ t.items,t.find a.p=some a
+  | .nil,_,a,h => by simp [Prefix.items] at h
+  | .node x v l r,yes,a,h => by
+    simp only [Prefix.ok,Bool.and_eq_true] at yes
+    simp only [Prefix.find]
+    change a ∈ l.items++x::r.items at h
+    rcases List.mem_append.mp h with left | right
+    · exact (if_pos (bounds l yes.1.2 a left).2).trans (found l yes.1.2 a left)
+    rcases List.mem_cons.mp right with rfl | right
+    · simp
+    · have le := (bounds r yes.2 a right).1
+      rw [if_neg (by omega),if_pos (by omega)]
+      exact found r yes.2 a right
+
+theorem total_sub {xs ys : List Charge} (sub : xs.Sublist ys) : totalValue xs ≤ totalValue ys := by
+  induction sub with
+  | slnil => rfl
+  | cons a _ ih => exact ih.trans (Nat.le_add_left _ _)
+  | cons_cons a _ ih => exact Nat.add_le_add_left ih _
+  
+theorem prefixDigit {n lo hi i : Nat} (t : Prefix) (yes : t.ok n lo hi=true)
+    (idx : i<n) (mask : ∀ x ∈ t.items,x.mask &&& basis n=x.mask) (small : totalValue t.items < base) (k : Nat) :
+    digit (t.read n k) i=totalValue (stamped i (before k t.items)) := by
+  rw [prefixValue t yes]
+  apply exactDigit n i _ idx
+  · intro x hx
+    exact mask x (List.mem_filter.mp hx).1
+  · exact (total_sub List.filter_sublist).trans_lt small
+
+theorem windowValue {n lo hi i l h : Nat} (t : Prefix) (yes : t.ok n lo hi=true)
+    (idx : i<n) (mask : ∀ x ∈ t.items,x.mask &&& basis n=x.mask) (small : totalValue t.items < base) (lim : l≤h) :
+    digit (t.read n h) i-digit (t.read n l) i=totalValue (stamped i (window l h t.items)) := by
+  rw [prefixDigit t yes idx mask small,prefixDigit t yes idx mask small,splitWindow l h i lim]
+  omega
+end BudgetWalk.Book
+
+
+
+/-! The two fields of a range certificate give its precise number of entries and its additive cost. -/
+namespace BudgetWalk.Book
+open Lanes Prices Loss
+def active (i l h : Nat) (t : Prefix) := stamped i (window l h t.items)
+def reading (n i l h : Nat) (t : Prefix) := digit (t.read n h) i-digit (t.read n l) i
+def chargeFee (x : Charge) := fee x.j x.p
+
+theorem active_sub (i l h : Nat) (t : Prefix) : (active i l h t).Sublist t.items :=
+  List.filter_sublist.trans List.filter_sublist
+
+theorem membership {i l h : Nat} {t : Prefix} {x : Charge} :
+    x ∈ active i l h t ↔ x ∈ t.items ∧ l≤x.p ∧ x.p<h ∧ x.mask.testBit (80*i)=true := by
+  simp only [active,stamped,window,List.mem_filter,decide_eq_true_eq]; tauto
+
+theorem fields {n lo hi i l h : Nat} {t : Prefix} (ok : t.ok n lo hi=true)
+    (idx : i<n) (mask : ∀ x ∈ t.items,x.mask &&& basis n=x.mask) (small : totalValue t.items < base)
+    (count : t.items.length < radix) (costs : ∀ x ∈ t.items,x.value=token (chargeFee x)) (lim : l≤h) :
+    reading n i l h t % radix=(active i l h t).length ∧
+    reading n i l h t / radix=((active i l h t).map chargeFee).sum := by
+  have size := (active_sub i l h t).length_le.trans_lt count
+  have val := windowValue t ok idx mask small lim
+  change reading n i l h t=totalValue (active i l h t) at val
+  rw [splitToken _ chargeFee (fun x hx => costs x ((active_sub i l h t).subset hx))] at val
+  rw [val,Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt size,Nat.add_mul_div_left _ _ (by decide : 0<radix),Nat.div_eq_of_lt size,Nat.zero_add]
+  exact ⟨rfl,rfl⟩
+
+theorem covers_by_count {picks : List Nat} {xs : List Charge} (distinct : picks.Nodup)
+    (cover : ∀ q ∈ picks,∃ x ∈ xs,x.p=q) (size : xs.length ≤ picks.length) :
+    ∀ x ∈ xs,x.p ∈ picks := by
+  have sub : picks.Subperm (xs.map Charge.p) := distinct.subperm (fun q h => by
+    obtain ⟨x,hx,eq⟩ := cover _ h
+    exact List.mem_map.mpr ⟨x,hx,eq⟩)
+  obtain ⟨cs,perm,rest⟩ := sub
+  have eqLen := perm.length_eq
+  have equal : cs=xs.map Charge.p := rest.eq_of_length_le (by simpa using (show xs.length ≤ cs.length by omega))
+  intro x hx
+  rw [equal] at perm
+  exact perm.mem_iff.mp (List.mem_map_of_mem hx)
+
+end BudgetWalk.Book
+
+
+/-! Every eligible true prime occurs in the certified price book with the required charge and successor. -/
+namespace BudgetWalk.Market
+open Mask Ambient Lanes Prices
+def permits (tree : Book.Prefix) (m p w j i : ℕ) : Bool :=
+  match tree.find p with
+  | none => false
+  | some a => a.p==p && a.w==w && a.i==i && a.j==j && (m &&& a.mask == m)
+
+theorem permits_sound {tree : Book.Prefix} {m p w j i b : ℕ} (ok : permits tree m p w j i=true)
+    (bit : m.testBit b=true) :
+    ∃ x ∈ tree.items,x.p=p ∧ x.w=w ∧ x.i=i ∧ x.j=j ∧ x.mask.testBit b=true := by
+  unfold permits at ok
+  split at ok
+  · contradiction
+  · rename_i x found
+    simp only [Bool.and_eq_true,beq_iff_eq] at ok
+    have eq := congrArg (fun v : Nat => v.testBit b) ok.2
+    simp only [Nat.testBit_and,bit,Bool.true_and] at eq
+    exact ⟨x,Book.find_mem tree found,ok.1.1.1.1,ok.1.1.1.2,ok.1.1.2,ok.1.2,eq⟩
+def allowed (tree : Book.Prefix) (m p w j : ℕ) :=
+  match tree.find p with
+  | none => false
+  | some a => a.p==p && a.w==w && (w <<< a.i)==p+1 && a.j==j && (m &&& a.mask == m)
+
+theorem permits_of {tree : Book.Prefix} {m p w j i : ℕ} (wp : 0<w) (shape : p+1=2^i*w)
+    (yes : allowed tree m p w j=true) : permits tree m p w j i=true := by
+  unfold allowed at yes
+  unfold permits
+  cases result : tree.find p with
+  | none => simp [result] at yes
+  | some a =>
+    simp only [result,Bool.and_eq_true,beq_iff_eq] at yes ⊢
+    obtain ⟨⟨⟨⟨hp,hw⟩,pw⟩,hj⟩,mask⟩ := yes
+    have eq : 2^a.i*w=2^i*w := by simpa [Nat.shiftLeft_eq,Nat.mul_comm] using pw.trans shape
+    have identical := Nat.eq_of_mul_eq_mul_right wp eq
+    have ex := congrArg Nat.log2 identical
+    simp only [Nat.log2_two_pow] at ex
+    exact ⟨⟨⟨⟨hp,hw⟩,ex⟩,hj⟩,mask⟩
+def rowOK (pool : ℕ → RowData) (tree : Book.Prefix) (low : ℕ) (levels : Levels)
+    (w m n : ℕ) : Bool :=
+  let r := pool w
+  let H := levels.cap m
+  (r.w==w) && decide (H < 2^(r.k+1)*w) && r.hits.all fun z =>
+    let p := hitPrime z
+    decide (p<low ∨ H≤p ∨ (p≤547 ∧ p∈fixed)) || allowed tree m p w (hitJump z)
+
+theorem rowOK_sound {pool : ℕ → RowData} (valid : ∀ w,(pool w).valid=true)
+    {tree : Book.Prefix} {low w m n i p : ℕ} {levels : Levels}
+    (ip : 1 ≤ i) (eq : p+1=2^i*w) (pr : Nat.Prime p) (lo : low ≤ p)
+    (hi : p < levels.cap m) (nf : p ∉ fixed) (ok : rowOK pool tree low levels w m n = true) :
+    permits tree m p w (jump p) i = true := by
+  simp only [rowOK,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq,List.all_eq_true] at ok
+  obtain ⟨⟨tag,cap⟩,hits⟩ := ok
+  obtain ⟨j,rfl⟩ : ∃ j,i=j+1 := ⟨i-1,by omega⟩
+  have small : j < (pool w).k := by
+    by_contra! h
+    have v := Nat.mul_le_mul_right w (Nat.pow_le_pow_right (by decide : 0<2)
+      (by omega : (pool w).k+1 ≤ j+1))
+    omega
+  have e : 2^j*(2*(pool w).w)-1=p := by rw [tag,←mul_assoc,←pow_succ,←eq]; omega
+  have val := valid w
+  simp only [RowData.valid,Bool.and_eq_true,List.all_eq_true,beq_iff_eq] at val
+  have mem := verifyRow_sound (pool w).k (2*(pool w).w) (pool w).cert j small val.1 (e ▸ pr)
+  rw [e] at mem
+  obtain ⟨z,hz,hp⟩ := List.mem_map.mp mem
+  have h := hits z hz
+  have wp : 0 < w := by
+    by_contra! h
+    have hw : w=0 := by omega
+    rw [hw,Nat.mul_zero] at eq
+    omega
+  apply permits_of wp eq
+  simpa only [hp,val.2 z hz,not_lt.mpr lo,not_le.mpr hi,nf,and_false,or_self,decide_false,Bool.false_or] using h
+
+
+theorem mask_cover {pool : ℕ → RowData} (valid : ∀ w,(pool w).valid=true)
+    {tree : Book.Prefix} {U O F : List ℕ} {w p i low start H b : ℕ} {levels : Levels} {tag : ℕ → ℕ}
+    (hm : levels.sorted=true)
+    (base : rowOK pool tree low levels 1 start 0 = true)
+    (all : scan tag levels (rowOK pool tree low levels) U 1 start 0 = true)
+    (sub : O ⊆ U) (nd : O.Nodup) (positive : ∀ q ∈ O,0<q) (sp : (w,F) ∈ splits O)
+    (ip : 1 ≤ i) (eq : p+1=2^i*w) (pr : p.Prime) (lo : low≤p) (hi : p<H) (nf : p∉fixed)
+    (limit : H ≤ levels.cap (fold tag start O)) (bitOn : (fold tag start O).testBit b=true) :
+    ∃ x ∈ tree.items, x.p=p ∧ x.w=w ∧ x.i=i ∧ x.j=jump p ∧ x.mask.testBit b=true := by
+  obtain ⟨S,hs,prod,len⟩ := Ambient.picked sp
+  have su : S ⊆ U := fun q h => sub (hs.subset h)
+  obtain ⟨V,perm,subV⟩ := (hs.nodup nd).subperm su
+  have sv : V ⊆ O := fun q h => hs.subset (perm.mem_iff.mp h)
+  have pc := levels.monotone hm (smaller tag start sv)
+  have value : V.prod=w := perm.prod_eq.trans prod
+  have two := Nat.mul_le_mul_right w (Nat.pow_le_pow_right (by decide : 0<2) ip)
+  simp only [pow_one] at two
+  have bound : 2*(1*V.prod) ≤ levels.cap (fold tag start V) := by rw [one_mul,value]; omega
+  have ok := scan_sound tag levels _ hm subV 1 start 0 (fun q h => positive q (sv h)) base bound all
+  have length : V.length=O.length-F.length := by have := perm.length_eq; omega
+  simp only [one_mul,zero_add,value,length] at ok
+  have hit := rowOK_sound valid ip eq pr lo (hi.trans_le (limit.trans pc)) nf ok
+  obtain ⟨b0,bo⟩ := (bit tag b start O).mp bitOn
+  have ba := (bit tag b start V).mpr ⟨b0, fun q h => bo q (sv h)⟩
+  exact permits_sound hit ba
+
+end BudgetWalk.Market
+
+
+
+/-! Joint registration of the price book, the dyadic domain, and the per-state readouts. -/
+namespace BudgetWalk.Mask
+inductive Names where
+  | nil
+  | node (q mask : Nat) (left right : Names)
+  deriving Lean.ToExpr
+
+def Names.get (q : Nat) : Names → Nat
+  | .nil => 0
+  | .node p m l r => if q<p then l.get q else if p<q then r.get q else m
+
+def Names.keys : Names → List Nat
+  | .nil => []
+  | .node p _ l r => l.keys++p::r.keys
+
+theorem Names.present {q i : Nat} : ∀ ns : Names,(ns.get q).testBit i=true → q ∈ ns.keys
+  | .nil,h => by simp [get] at h
+  | .node p m l r,h => by
+    simp only [get] at h
+    simp only [keys,List.mem_append,List.mem_cons]
+    split at h
+    · exact Or.inl (l.present h)
+    split at h
+    · exact Or.inr (Or.inr (r.present h))
+    · exact Or.inr (Or.inl (by omega))
+
+theorem Names.covered (ns : Names) {m i : Nat} {O : List Nat} (h : (fold (fun q => ns.get q) m O).testBit i=true) :
+    O ⊆ ns.keys := fun q hq => ns.present (((bit _ _ _ _).mp h).2 q hq)
+
+end BudgetWalk.Mask
+
+namespace BudgetWalk.Book.Sweep
+open Lanes Prices
+structure Event where
+  stop : Nat
+  lane : Nat
+  amount : Nat
+
+def cash (xs : List Charge) := (xs.map (fun x => x.mask*x.value)).sum
+def price (k : Nat) (xs : List Charge) := cash (xs.filter (fun a => a.p<k))
+def strict {α : Type} (v : Nat) (f : Nat → α) : α :=
+  match v with
+  | 0 => f 0
+  | n+1 => f (n+1)
+theorem strict_eq {α : Type} (v : Nat) (f : Nat → α) : strict v f=f v := by cases v <;> rfl
+
+def test (e : Event) (low acc : Nat) := decide (low≤e.stop) && e.amount==digit acc e.lane
+
+def check (query : Nat → Event) : Nat → List Nat → List Charge → Nat → Nat → Bool
+  | _,[],_,_,_ => true
+  | 0,_::_,_,_,_ => false
+  | k+1,i::is,[],low,acc => test (query i) low acc && check query k is [] low acc
+  | k+1,i::is,a::as,low,acc =>
+    if (query i).stop≤a.p then
+      test (query i) low acc && check query k is (a::as) low acc
+    else strict (acc+a.mask*a.value) (fun cost => check query k (i::is) as (max low (a.p+1)) cost)
+
+theorem correct (query : Nat → Event) : ∀ fuel ids xs low acc,
+    xs.Pairwise (fun a b => a.p≤b.p) → check query fuel ids xs low acc=true →
+    ∀ i∈ids,low≤(query i).stop ∧ (query i).amount=digit (acc+price (query i).stop xs) (query i).lane := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro ids xs low acc _ yes i mem
+    cases ids with
+    | nil => simp at mem
+    | cons j js => simp [check] at yes
+  | succ fuel ih =>
+    intro ids xs low acc order yes i mem
+    cases ids with
+    | nil => simp at mem
+    | cons j js =>
+      cases xs with
+      | nil =>
+        simp only [check,Bool.and_eq_true] at yes
+        rcases List.mem_cons.mp mem with rfl | tail
+        · simpa [test,price,cash] using yes.1
+        · exact ih _ _ low acc (by simp) yes.2 i tail
+      | cons a as =>
+        obtain ⟨first,sorted⟩ := List.pairwise_cons.mp order
+        simp only [check,strict_eq] at yes
+        split at yes
+        · rename_i small
+          simp only [Bool.and_eq_true] at yes
+          obtain ⟨passed,next⟩ := yes
+          rcases List.mem_cons.mp mem with rfl | tail
+          · have empty : ((a::as).filter (fun x => x.p < (query i).stop))=[] := List.filter_eq_nil_iff.mpr (by
+              intro x hx
+              have lb : a.p≤x.p := (List.mem_cons.mp hx).elim (fun eq => eq ▸ le_rfl) (first _)
+              simp [not_lt.mpr (small.trans lb)])
+            simpa [price,empty,cash,test] using passed
+          · exact ih _ _ low acc order next i tail
+        · have h := ih _ _ (max low (a.p+1)) (acc+a.mask*a.value) sorted yes i mem
+          have lt : a.p<(query i).stop := by have := h.1; omega
+          have pl : price (query i).stop (a::as)=a.mask*a.value+price (query i).stop as := by
+            simp [price,cash,List.filter_cons,lt]
+          -- The lower end of the current scan interval is itself checked against the next atom.
+          exact ⟨by omega,by simpa only [pl,Nat.add_assoc] using h.2⟩
+end BudgetWalk.Book.Sweep
+
+namespace BudgetWalk.Book.Sweep
+open Lanes
+structure Packet where
+  cuts : Nat
+  amounts : Nat
+  order : List Nat
+  deriving Lean.ToExpr
+
+def slot (z i : Nat) := (z >>> (96*i)) % (2^96)
+def Packet.query (t : Packet) (i : Nat) : Event := ⟨slot t.cuts i,i/3,slot t.amounts i⟩
+def marks : List Nat → Nat
+  | [] => 0
+  | i::is => (2^i) ||| marks is
+
+theorem marked {i : Nat} : ∀ ids : List Nat,(marks ids).testBit i=true → i∈ids
+  | [],h => by simp [marks] at h
+  | j::js,h => by
+    simp only [marks,Nat.testBit_or,Nat.testBit_two_pow,Bool.or_eq_true,decide_eq_true_eq] at h
+    rcases h with eq | h
+    · simp_all
+    · exact List.mem_cons_of_mem _ (marked js h)
+
+def Packet.ok (p : Packet) (n : Nat) (xs : List Charge) : Bool :=
+  let seen := marks p.order
+  (List.range (3*n)).all (fun i => seen.testBit i) &&
+    check p.query (p.order.length+xs.length+1) p.order xs 0 0
+
+theorem Packet.sound {p : Packet} {n : Nat} {xs : List Charge}
+    (sorted : xs.Pairwise (fun a b => a.p≤b.p)) (ok : p.ok n xs=true) {i : Nat} (hi : i<3*n) :
+    slot p.amounts i = Lanes.digit (price (slot p.cuts i) xs) (i/3) := by
+  simp only [Packet.ok,Bool.and_eq_true,List.all_eq_true] at ok
+  have mem := marked p.order (ok.1 i (List.mem_range.mpr hi))
+  simpa [Packet.query] using (correct _ _ _ _ _ _ sorted ok.2 i mem).2
+end BudgetWalk.Book.Sweep
+
+namespace BudgetWalk.Market.LinearBoard
+
+def rising (a : Nat) : List Nat → Bool
+  | [] => true
+  | b::bs => decide (a≤b) && rising b bs
+theorem ascending (a : Nat) : ∀ xs,rising a xs=true → (a::xs).Pairwise (·≤·)
+  | [],_ => by simp
+  | b::bs,h => by
+    simp only [rising,Bool.and_eq_true,decide_eq_true_eq] at h
+    have tail := ascending b bs h.2
+    apply List.pairwise_cons.mpr
+    refine ⟨?_,tail⟩
+    intro x hx
+    rcases List.mem_cons.mp hx with rfl | rest
+    · exact h.1
+    · exact h.1.trans ((List.pairwise_cons.mp tail).1 x rest)
+def sorted (xs : List Nat) := rising 0 xs
+theorem sound {xs : List Nat} (h : sorted xs=true) : xs.Pairwise (·≤·) := (List.pairwise_cons.mp (ascending 0 xs h)).2
+end BudgetWalk.Market.LinearBoard
+
+namespace BudgetWalk.Market
+open Ambient Mask Lanes Prices Book
+
+structure Board where
+  reserves : List ℕ
+  low : ℕ
+  levels : Levels
+  tags : Names
+  start : ℕ
+  n : ℕ
+  top : ℕ
+  book : Book.Prefix
+  packet : Sweep.Packet
+  deriving Lean.ToExpr
+
+def eligible (mask : ℕ) (x : Charge) := decide (2≤x.p) &&
+  (x.mask &&& mask == x.mask) && (x.value == token (chargeFee x))
+
+def boardOK (pool : ℕ → RowData) (t : Board) : Bool := (t.start==basis t.n) && (
+  t.packet.ok t.n t.book.items && t.levels.sorted && (
+  let test := rowOK pool t.book t.low t.levels
+  (t.tags.keys == t.reserves) && LinearBoard.sorted t.reserves && t.book.ok t.n 0 t.top &&
+    t.book.items.all (eligible t.start) && decide (totalValue t.book.items < base ∧ t.book.items.length < radix) &&
+    test 1 t.start 0 && fast (fun q => t.tags.get q) t.levels test t.reserves 1 t.start 0 (t.levels.cap t.start)))
+
+structure BoardSound (t : Board) : Prop where
+  packet : t.packet.ok t.n t.book.items=true
+  names : t.tags.keys=t.reserves
+  ok : t.book.ok t.n 0 t.top=true
+  costs : ∀ x ∈ t.book.items,2≤x.p ∧ x.mask &&& basis t.n=x.mask ∧ x.value=token (chargeFee x)
+  limits : totalValue t.book.items < base ∧ t.book.items.length < radix
+  cover : ∀ {O F : List ℕ} {w p i b H : ℕ}, O.Nodup → O ⊆ t.reserves → (∀q ∈ O,0<q) →
+    (w,F) ∈ splits O → 1 ≤ i → p+1=2^i*w → p.Prime → t.low≤p → p<H → p∉fixed →
+    H ≤ t.levels.cap (fold (fun q => t.tags.get q) t.start O) →
+    (fold (fun q => t.tags.get q) t.start O).testBit (80*b)=true →
+    ∃ x ∈ t.book.items,x.p=p ∧ x.w=w ∧ x.i=i ∧ x.j=jump p ∧ x.mask.testBit (80*b)=true
+
+theorem audit {pool : ℕ → RowData} (valid : ∀ w,(pool w).valid=true) (t : Board) (ok : boardOK pool t=true) :
+    BoardSound t := by
+  simp only [boardOK,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at ok
+  obtain ⟨initial,ok⟩ := ok
+  obtain ⟨⟨packet,hm⟩,⟨⟨⟨⟨⟨⟨names,sorted⟩,book⟩,items⟩,size⟩,first⟩,all⟩⟩ := ok
+  have sorted := LinearBoard.sound sorted
+  rw [fast_eq _ _ _ hm _ _ _ _ sorted] at all
+  refine ⟨packet,beq_iff_eq.mp names,book,?_,size,?_⟩
+  · intro x hx
+    specialize items x hx
+    simp only [eligible,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at items
+    rw [beq_iff_eq.mp initial] at items
+    exact ⟨items.1.1,items.1.2,items.2⟩
+  · intro O F w p i b H nd sub pos sp ip eq pr lo hi nf lim bit
+    exact mask_cover valid hm first all sub nd pos sp ip eq pr lo hi nf lim bit
+
+def lookupPrice (b : Board) (i kind k : Nat) :=
+  let id := 3*i+kind
+  if Sweep.slot b.packet.cuts id=k then Sweep.slot b.packet.amounts id else digit (b.book.read b.n k) i
+
+theorem lookup_eq {b : Board} (ok : BoardSound b) {i kind k : Nat} (idx : i<b.n) (ty : kind<3) :
+    lookupPrice b i kind k=digit (b.book.read b.n k) i := by
+  simp only [lookupPrice]
+  split
+  · rename_i matchCut
+    have h := Sweep.Packet.sound (price_order _ ok.ok) ok.packet (i:=3*i+kind) (by omega)
+    rw [matchCut,show (3*i+kind)/3=i by omega] at h
+    exact h
+  · rfl
+def rangePrice (b : Board) (i u v l h : Nat) := lookupPrice b i v h-lookupPrice b i u l
+theorem range_eq {b : Board} (ok : BoardSound b) {i u v l h : Nat} (idx : i<b.n) (hu : u<3) (hv : v<3) :
+    rangePrice b i u v l h=reading b.n i l h b.book := by
+  simp only [rangePrice,lookup_eq ok idx hu,lookup_eq ok idx hv,reading]
+
+theorem read_fields {t : Board} (s : BoardSound t) {i l h : ℕ} (idx : i<t.n) (lim : l≤h) :
+    reading t.n i l h t.book % radix=(active i l h t.book).length ∧
+    reading t.n i l h t.book / radix=((active i l h t.book).map chargeFee).sum :=
+  fields s.ok idx (fun _ hx => (s.costs _ hx).2.1) s.limits.1 s.limits.2 (fun _ hx => (s.costs _ hx).2.2) lim
+
+end BudgetWalk.Market
+
+
+
+/-! The least prime lies below the certified cutoff and has an explicitly checked successor. -/
+namespace BudgetWalk.Market
+open Mask Ambient Lanes Prices Book Loss
+
+structure Claim where
+  b : ℕ
+  cutoff : ℕ
+  exactProduct : Bool
+  picks : List ℕ
+  deriving Lean.ToExpr
+
+def fails (board : Board) (c : Claim) (A B H n : ℕ) : Bool :=
+  let V := c.cutoff
+  if c.exactProduct then
+    let xs := active c.b V H board.book
+    xs.all (fun x => x.j==jump x.p) && decide (((2^256+1)*B*(H+1)^(n+1))*(xs.map (fun x => x.j*(x.p+1))).prod <
+      (2^256*A*(H-1)^n*(H-3))*(xs.map (fun x => x.j*x.p-1)).prod)
+  else decide (scale*((2^256+1)*B)+(2^256*A)*(bigFee n H+rangePrice board c.b 1 2 V H / radix)<scale*(2^256*A))
+
+theorem fails_sound {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ} {board : Board} {c : Claim}
+    (s : Feasible R O N A B) (ok : BoardSound board) (high : 5≤H) (idx : c.b<board.n)
+    (low : c.cutoff≤H) (run : fails board c A B H O.length=true)
+    (cover : ∀ q ∈ R,q<H → (∀ r ∈ R, ¬r ∣ q+1) → ∃ x ∈ active c.b c.cutoff H board.book,x.p=q ∧ x.j=jump q) : False := by
+  let xs := active c.b c.cutoff H board.book
+  let qs := xs.map Charge.p
+  have lift : ∀ q ∈ R,q<H → (∀ r ∈ R, ¬r ∣ q+1) → q ∈ qs := fun q h hh hr =>
+    by
+      obtain ⟨x,hx,eq,_⟩ := cover q h hh hr
+      exact List.mem_map.mpr ⟨x,hx,eq⟩
+  have cost (x : Charge) (hx : x ∈ xs) := ok.costs x ((active_sub _ _ _ _).subset hx)
+  have cp : ∀ q ∈ qs,2≤q := by
+    intro q h
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp h
+    exact (cost _ hx).1
+  simp only [fails,range_eq ok idx (by decide : 1<3) (by decide : 2<3)] at run
+  split at run
+  · simp only [Bool.and_eq_true,List.all_eq_true,beq_iff_eq] at run
+    have actual : ∀ x∈xs,x.j=jump x.p := run.1
+    have reach := reach_numbers s high qs cp lift
+    have eq₁ : xs.map (fun x => x.j*x.p-1) = qs.map (fun q => jump q*q-1) := by
+      simp only [qs,List.map_map,Function.comp_def]
+      exact List.map_congr_left (fun x hx => by rw [actual x hx])
+    have eq₂ : xs.map (fun x => x.j*(x.p+1)) = qs.map (fun q => jump q*(q+1)) := by
+      simp only [qs,List.map_map,Function.comp_def]
+      exact List.map_congr_left (fun x hx => by rw [actual x hx])
+    exact (not_lt_of_ge reach) (eq₁ ▸ eq₂ ▸ of_decide_eq_true run.2)
+  · let ys := xs.filter (fun x => x.j=jump x.p)
+    let ps := ys.map Charge.p
+    have reach := additive s high ps (by
+      intro p hp
+      obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hp
+      exact (cost _ (List.mem_filter.mp hx).1).1) (by
+      intro q h hh hr
+      obtain ⟨x,hx,ep,ej⟩ := cover q h hh hr
+      exact List.mem_map.mpr ⟨x,List.mem_filter.mpr ⟨hx,by simpa [ep] using ej⟩,ep⟩)
+    have eqs : ys.map chargeFee = ps.map (fun p => fee (jump p) p) := by
+      simp only [ps,List.map_map,Function.comp_def]
+      exact List.map_congr_left (fun x hx => by simp only [chargeFee,of_decide_eq_true (List.mem_filter.mp hx).2])
+    have sub : (ys.map chargeFee).sum ≤ (xs.map chargeFee).sum :=
+      ((List.filter_sublist (l:=xs)).map chargeFee).sum_le_sum (by simp)
+    have fees := (read_fields ok idx low).2
+    change reading board.n c.b c.cutoff H board.book / radix = (xs.map chargeFee).sum at fees
+    rw [eqs,←fees] at sub
+    exact (not_lt_of_ge (reach.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ (Nat.add_le_add_left sub _)) _))) (of_decide_eq_true run)
+
+
+def pickedOK (board : Board) (c : Claim) (L t : ℕ) (O : List ℕ)
+    (next : ℕ → ℕ → List ℕ → Bool) (p : ℕ) : Bool :=
+  match board.book.find p with
+  | none => false
+  | some x => decide (L≤x.p ∧ x.p<c.cutoff ∧ x.p=p) && x.mask.testBit (80*c.b) &&
+      next (p+1) (t+x.i) (p::(remains O x.w).reverse)
+
+end BudgetWalk.Market
+namespace BudgetWalk.Market
+open Ambient Mask Book Lanes Prices Loss
+structure Trace where
+  key : Key
+  low : Nat
+  high : Nat
+  v : Nat
+  exactFlag : Bool
+  picks : List Nat
+
+def names (a : Array (Nat × Nat)) : Nat → Nat → Nat → Names
+  | 0,_,_ => .nil
+  | k+1,l,h => if h≤l then .nil else
+    let mid := (l+h)/2
+    let (q,m) := a[mid]?.getD (0,0)
+    .node q m (names a k l mid) (names a k (mid+1) h)
+
+def priceTree (a : Array Charge) : Nat → Nat → Nat → Book.Prefix
+  | 0,_,_ => .nil
+  | k+1,l,h => if h≤l then .nil else
+    let mid := (l+h)/2
+    let x := a[mid]?.getD ⟨0,0,0,0,0,0⟩
+    let left := priceTree a k l mid
+    let right := priceTree a k (mid+1) h
+    .node x 0 left right
+
+def packet (states : List Trace) (entries : Array Charge) : Sweep.Packet := Id.run do
+  let cuts := (states.flatMap (fun a => [a.low,a.v,a.high])).toArray
+  let ids := (Array.range cuts.size).qsort (fun i j => cuts[i]!<cuts[j]!)
+  let mut amounts := Array.replicate cuts.size 0
+  let mut pos := 0
+  let mut acc := 0
+  for id in ids do
+    while pos < entries.size do
+      let a := entries[pos]?.getD ⟨0,0,0,0,0,0⟩
+      if cuts[id]!≤a.p then break
+      acc := acc+a.mask*a.value
+      pos := pos+1
+    amounts := amounts.set! id (digit acc (id/3))
+  let pack := fun (a : Array Nat) => a.foldr (fun x z => x+(z <<< 96)) 0
+  return ⟨pack cuts,pack amounts,ids.toList⟩
+
+def make (pool : ℕ → RowData) (states : List Trace) : Board := Id.run do
+  let mut tags : Std.HashMap Nat Nat := {}
+  let mut used : Std.HashMap Nat Nat := {}
+  let mut mark := 1
+  let mut start := 0
+  let mut caps : Array (Nat × Nat) := #[(0,0)]
+  let mut low := (states.head?.map Trace.low).getD 0
+  for a in states do
+    for q in a.key.O do tags := tags.insert q (tags.getD q 0 ||| mark)
+    caps := caps.push (mark,a.high)
+    start := start ||| mark
+    mark := mark <<< 80
+    low := min low a.low
+    if 0<a.high then
+      for (w,_) in products a.high a.key.O do used := used.insert w a.high
+  let qs := (tags.toList.mergeSort (fun a b => a.1≤b.1)).toArray
+  let mut atoms : List Charge := []
+  for (w,H) in used.toList do
+    let m := qs.foldl (fun v qm => if w%qm.1==0 then v &&& qm.2 else v) start
+    for z in (pool w).hits do
+      let p := hitPrime z
+      if low≤p ∧ p<H ∧ (547<p ∨ p∉fixed) then
+        let j := hitJump z
+        atoms := ⟨p,m,token (fee j p),w,j,((p+1)/w).log2⟩::atoms
+  let entries := (atoms.mergeSort (fun a b => a.p≤b.p)).toArray
+  return ⟨qs.toList.map Prod.fst,low,highTree caps (caps.size.log2+3) 0 caps.size,
+    names qs (qs.size.log2+3) 0 qs.size,start,states.length,entries.foldl (fun v x => max v (x.p+1)) 1,
+    priceTree entries (entries.size.log2+3) 0 entries.size,packet states entries⟩
+
+end BudgetWalk.Market
+
+/-! An odd prime can fund the successors of at most one remaining support prime. -/
+namespace BudgetWalk
+theorem oneUse {R : Finset ℕ} {O : List ℕ} {N A B : ℕ} (s : Feasible R O N A B)
+    {p q r : ℕ} (hp : p ∈ R) (hq : q ∈ R) (pr : r.Prime) (odd : r≠2)
+    (dp : r ∣ p+1) (dq : r ∣ q+1) : p=q := by
+  classical
+  let F := O.toFinset
+  have ids : (∏ z ∈ F,z)=O.prod := by rw [List.prod_toFinset _ s.distinct,List.map_id']
+  obtain ⟨a,ledger⟩ := s.ledger
+  rw [←ids] at ledger
+  have ps : ∀ z ∈ R ∪ F,z.Prime := fun z h =>
+    (Finset.mem_union.mp h).elim (fun h => (s.primes z h).1) (fun h => s.reserves z (List.mem_toFinset.mp h))
+  have separate : Disjoint R F := Finset.disjoint_left.mpr (fun z hR hF => s.free z (List.mem_toFinset.mp hF) hR)
+  have budget := factorBudget ps separate ledger pr odd
+  have dp' : 1 ≤ (p+1).factorization r := pr.factorization_pos_of_dvd (Nat.succ_ne_zero _) dp
+  have dq' : 1 ≤ (q+1).factorization r := pr.factorization_pos_of_dvd (Nat.succ_ne_zero _) dq
+  by_contra ne
+  have sub : ({p,q}:Finset ℕ) ⊆ R := Finset.insert_subset_iff.mpr ⟨hp,Finset.singleton_subset_iff.mpr hq⟩
+  have le := Finset.sum_le_sum_of_subset_of_nonneg (f:=fun z : ℕ => (z+1).factorization r) sub
+    (fun _ _ _ => Nat.zero_le _)
+  rw [Finset.sum_pair ne] at le
+  split at budget <;> omega
+end BudgetWalk
+
+
+/-! Distinct proposed rebates each certify a different charge which cannot belong to the actual ledger. -/
+namespace BudgetWalk.Market.Rebate
+open Book Prices Lanes Loss
+structure Pair where
+  reserve : ℕ
+  x : ℕ
+  y : ℕ
+  saving : ℕ
+  deriving Lean.ToExpr
+def ends (d : Pair) := [d.x,d.y]
+def coins (ds : List Pair) := (ds.map Pair.saving).sum
+
+theorem select (xs : List Charge) : ∀ ds : List Pair,(ds.flatMap ends).Nodup →
+    (∀ d∈ds,∃ a∈xs,a.p∈ends d ∧ d.saving≤chargeFee a) →
+    ∃ taken : List Charge,taken.Nodup ∧ taken⊆xs ∧ (∀ a∈taken,a.p∈ds.flatMap ends) ∧
+      coins ds ≤ (taken.map chargeFee).sum
+  | [],_,_ => ⟨[],by simp [coins]⟩
+  | d::ds,nd,h => by
+    simp only [List.flatMap_cons,List.nodup_append] at nd
+    obtain ⟨a,mem,tag,gain⟩ := h d (by simp)
+    obtain ⟨taken,uniq,sub,known,amt⟩ := select xs ds nd.2.1 (fun b hb => h b (List.mem_cons_of_mem _ hb))
+    have fresh : a∉taken := fun ha => nd.2.2 _ tag _ (known _ ha) rfl
+    refine ⟨a::taken,List.nodup_cons.mpr ⟨fresh,uniq⟩,List.cons_subset.mpr ⟨mem,sub⟩,?_,?_⟩
+    · intro b hb
+      simp only [List.flatMap_cons,List.mem_append]
+      exact (List.mem_cons.mp hb).elim (fun eq => Or.inl (eq ▸ tag)) (fun h => Or.inr (known _ h))
+    · exact Nat.add_le_add gain amt
+
+theorem discount (xs : List Charge) (ds : List Pair) (nd : (ds.flatMap ends).Nodup)
+    (given : ∀ d∈ds,∃ a∈xs,a.p∈ends d ∧ d.saving≤chargeFee a) : coins ds ≤ (xs.map chargeFee).sum := by
+  obtain ⟨taken,uniq,sub,_,amt⟩ := select xs ds nd given
+  obtain ⟨zs,perm,sublist⟩ := uniq.subperm sub
+  have le : (zs.map chargeFee).sum ≤ (xs.map chargeFee).sum := (sublist.map _).sum_le_sum (by simp)
+  rw [(perm.map chargeFee).sum_eq] at le
+  exact amt.trans le
+
+def entry (b : Board) (c : Claim) (H p n : ℕ) :=
+  match b.book.find p with
+  | none => false
+  | some x => decide (x.p=p ∧ c.cutoff≤p ∧ p<H ∧ n≤chargeFee x) && x.mask.testBit (80*c.b)
+
+theorem member {b : Board} {c : Claim} {H p n : ℕ} (yes : entry b c H p n=true) :
+    ∃ x∈active c.b c.cutoff H b.book,x.p=p ∧ n≤chargeFee x := by
+  unfold entry at yes
+  split at yes
+  · contradiction
+  · rename_i x e
+    simp only [Bool.and_eq_true,decide_eq_true_eq] at yes
+    obtain ⟨⟨eq,lo,hi,amt⟩,bit⟩ := yes
+    exact ⟨x,membership.mpr ⟨find_mem _ e,eq ▸ lo,eq ▸ hi,bit⟩,eq,amt⟩
+
+def good (b : Board) (c : Claim) (H : ℕ) (O : List ℕ) (d : Pair) :=
+  decide (d.x≠d.y ∧ d.reserve∈O ∧ d.reserve≠2 ∧ d.reserve∣d.x+1 ∧ d.reserve∣d.y+1) &&
+  entry b c H d.x d.saving && entry b c H d.y d.saving
+
+theorem missing {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ} {b : Board} {c : Claim} {d : Pair}
+    (s : Feasible R O N A B) (h : good b c H O d=true) :
+    ∃ a∈active c.b c.cutoff H b.book,a.p∉R ∧ a.p∈ends d ∧ d.saving≤chargeFee a := by
+  simp only [good,Bool.and_eq_true,decide_eq_true_eq] at h
+  obtain ⟨⟨⟨ne,rm,odd,rx,ry⟩,ex⟩,ey⟩ := h
+  by_cases x : d.x∈R
+  · obtain ⟨a,mem,ea,amt⟩ := member ey
+    exact ⟨a,mem,ea ▸ (fun hy => ne (oneUse s x hy (s.reserves _ rm) odd rx ry)),by simp [ends,ea],amt⟩
+  · obtain ⟨a,mem,ea,amt⟩ := member ex
+    exact ⟨a,mem,ea ▸ x,by simp [ends,ea],amt⟩
+end BudgetWalk.Market.Rebate
+
+
+/-! A packed window includes every small actual root. Incompatible pairs lower its available total. -/
+namespace BudgetWalk.Market.Rebate
+open Book Prices Lanes Loss
+
+theorem splitCost (f : Charge → Bool) : ∀ xs : List Charge,
+    ((xs.filter f).map chargeFee).sum + ((xs.filter (fun a => !(f a))).map chargeFee).sum =
+      (xs.map chargeFee).sum
+  | [] => by simp
+  | a::xs => by
+    cases h : f a <;> simp [List.filter_cons,h,←splitCost f xs,Nat.add_left_comm,Nat.add_assoc]
+
+def discounted (b : Board) (c : Claim) (ds : List Pair) (A B H : ℕ) (O : List ℕ) :=
+  if ds.isEmpty then fails b c A B H O.length else
+    decide (scale*((2^256+1)*B)+(2^256*A)*(bigFee O.length H+(rangePrice b c.b 1 2 c.cutoff H/radix-coins ds))
+      < scale*(2^256*A)) &&
+    decide ((ds.flatMap ends).Nodup) && ds.all (good b c H O)
+
+theorem discounted_sound {R : Finset ℕ} {O : List ℕ} {N A B H : ℕ} {b : Board} {c : Claim} {ds : List Pair}
+    (s : Feasible R O N A B) (ok : BoardSound b) (hi : 5≤H) (idx : c.b<b.n) (lo : c.cutoff≤H)
+    (yes : discounted b c ds A B H O=true)
+    (cover : ∀ q∈R,q<H → (∀ r∈R,¬r∣q+1) → ∃ x∈active c.b c.cutoff H b.book,x.p=q ∧ x.j=jump q) : False := by
+  classical
+  simp only [discounted,range_eq ok idx (by decide : 1<3) (by decide : 2<3)] at yes
+  split at yes
+  · exact fails_sound s ok hi idx lo yes cover
+  · simp only [Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at yes
+    obtain ⟨⟨fail,nd⟩,pairs⟩ := yes
+    let xs := active c.b c.cutoff H b.book
+    let f : Charge → Bool := fun x => decide (x.p∈R ∧ x.j=jump x.p)
+    let ys := xs.filter f
+    let ps := ys.map Charge.p
+    have reach := additive s hi ps (by
+      intro q h
+      obtain ⟨x,hx,rfl⟩ := List.mem_map.mp h
+      exact (ok.costs _ ((active_sub _ _ _ _).subset (List.mem_filter.mp hx).1)).1) (by
+      intro q h hh root
+      obtain ⟨x,hx,eq,ej⟩ := cover q h hh root
+      exact List.mem_map.mpr ⟨x,List.mem_filter.mpr ⟨hx,by simp [f,eq,h,ej]⟩,eq⟩)
+    have amounts : (ys.map chargeFee) = ps.map (fun q => fee (jump q) q) := by
+      simp only [ps,List.map_map,Function.comp_def]
+      apply List.map_congr_left
+      intro x hx
+      exact congrArg (fun j => fee j x.p) (of_decide_eq_true (List.mem_filter.mp hx).2 : x.p∈R ∧ x.j=jump x.p).2
+    have back := discount (xs.filter (fun x => !(f x))) ds nd (by
+      intro d hd
+      obtain ⟨a,mem,absent,ends,gain⟩ := missing s (pairs _ hd)
+      exact ⟨a,List.mem_filter.mpr ⟨mem,by simp [f,absent]⟩,ends,gain⟩)
+    have split := splitCost f xs
+    have total := (read_fields ok idx lo).2
+    change reading b.n c.b c.cutoff H b.book/radix=(xs.map chargeFee).sum at total
+    have budget : (ys.map chargeFee).sum ≤ reading b.n c.b c.cutoff H b.book/radix-coins ds := by
+      dsimp only [ys]
+      omega
+    rw [←amounts] at reach
+    exact (not_lt_of_ge (reach.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ (Nat.add_le_add_left budget _)) _))) fail
+end BudgetWalk.Market.Rebate
+
+/-! Least-prime closure using either ordinary range prices or exclusive bills. -/
+namespace BudgetWalk.Market.Rebate
+open Mask Ambient Lanes Prices Book Loss
+def accepts (board : Board) (c : Claim) (bs : List Pair) (next : ℕ → ℕ → List ℕ → Bool) (N t : ℕ) (O : List ℕ) : Bool :=
+  let A := 3*O.prod
+  let B := 2^t
+  let U := BudgetWalk.cutoff A B O.length
+  let L := max N (B/(A-B)+1)
+  let H := 8*U
+  let m := fold (fun q => board.tags.get q) board.start O
+  decide (B*(2^256+1)<A*2^256) && (decide (U≤L) ||
+    (decide (c.b<board.n ∧ board.low≤L ∧ H≤board.levels.cap m ∧ L≤c.cutoff ∧ c.cutoff≤U) &&
+    m.testBit (80*c.b) && (decide (U≤c.cutoff) || discounted board c bs A B H O) &&
+    decide (c.picks.Nodup ∧ rangePrice board c.b 0 1 L c.cutoff % radix ≤ c.picks.length) &&
+    c.picks.all (pickedOK board c L t O next)))
+
+theorem accepts_sound {board : Board} (ok : BoardSound board) (c : Claim) (bs : List Pair) (next : ℕ → ℕ → List ℕ → Bool)
+    (children : ∀ N t O,next N t O=true → Dead N t O) {N t : ℕ} {O : List ℕ}
+    (res : accepts board c bs next N t O=true) : Dead N t O := by
+  intro R s
+  let A := 3*O.prod
+  let B := 2^t
+  let U := BudgetWalk.cutoff A B O.length
+  let L := max N (B/(A-B)+1)
+  let H := 8*U
+  let V := c.cutoff
+  simp only [accepts,Bool.and_eq_true,Bool.or_eq_true,decide_eq_true_eq,List.all_eq_true] at res
+  obtain ⟨margin,run⟩ := res
+  obtain ⟨z,hz,zU⟩ := ratio_bound s (cutoff_valid A B O.length margin)
+  let p := R.min' ⟨z,hz⟩
+  have hp : p ∈ R := R.min'_mem _
+  have least : ∀ q ∈ R,p ≤ q := fun q hq => R.min'_le q hq
+  have hi : p<U := (least z hz).trans_lt zU
+  have lb : ∀ q ∈ R,L ≤ q := fun q hq => max_le (s.floor q hq) (within s hq)
+  obtain ⟨⟨⟨⟨bounds,bit⟩,short⟩,nums⟩,tested⟩ := run.resolve_left (not_le_of_gt ((lb p hp).trans_lt hi))
+  obtain ⟨idx,lo,limit,lv,vu⟩ := bounds
+  rw [range_eq ok idx (by decide : 0<3) (by decide : 1<3)] at nums
+  have u4 : 4≤U := Nat.le_add_right 4 _
+  have uH : U≤H := by dsimp only [H]; omega
+  have high : 5≤H := by dsimp only [H]; omega
+  have sub : O ⊆ board.reserves := ok.names ▸ board.tags.covered bit
+  have lookup {q w i : ℕ} {F : List ℕ} (hq : q ∈ R) (hh : q<H)
+      (sp : (w,F) ∈ splits O) (ip : 1 ≤ i) (eq : q+1=2^i*w) :=
+    ok.cover s.distinct sub (fun q h => (s.reserves q h).pos) sp ip eq (s.primes q hq).1
+      (lo.trans (lb q hq)) hh (fun h => s.absent q h hq) limit bit
+  have pv : p<V := by
+    rcases short with done | fail
+    · exact hi.trans_le done
+    · by_contra! beyond
+      apply discounted_sound s ok high idx (vu.trans uH) fail
+      intro q hq hh root
+      obtain ⟨i,w,F,ip,sp,eq⟩ := shape_no_internal s hq root
+      obtain ⟨x,hx,e,_,_,ej,on⟩ := lookup hq hh sp ip eq
+      exact ⟨x,membership.mpr ⟨hx,e ▸ beyond.trans (least q hq),e ▸ hh,on⟩,e,ej⟩
+  obtain ⟨i,w,F,ip,sp,eq⟩ := least_shape s hp least
+  obtain ⟨x,hx,ep,ew,ei,_,on⟩ := lookup hp (hi.trans_le uH) sp ip eq
+  have hx' : x ∈ active c.b L V board.book := membership.mpr ⟨hx,ep ▸ lb p hp,ep ▸ pv,on⟩
+  have inWindow {q : ℕ} (hq : q ∈ c.picks) : ∃ a ∈ active c.b L V board.book,a.p=q := by
+    have valid := tested q hq
+    simp only [pickedOK] at valid
+    split at valid
+    · contradiction
+    · rename_i a found
+      simp only [Bool.and_eq_true,decide_eq_true_eq] at valid
+      exact ⟨a,membership.mpr ⟨find_mem _ found,valid.1.1.1,valid.1.1.2.1,valid.1.2⟩,valid.1.1.2.2⟩
+  have size := (read_fields ok idx lv).1
+  have mem := covers_by_count nums.1 (fun q hq => inWindow hq) (size ▸ nums.2) x hx'
+  have yes := tested p (ep ▸ mem)
+  have found := Book.found _ ok.ok x hx
+  rw [ep] at found
+  simp only [pickedOK,found,Bool.and_eq_true,ew,ei] at yes
+  have wp : 0<w := by
+    by_contra! fail
+    have zero : w=0 := by omega
+    rw [zero,Nat.mul_zero] at eq
+    omega
+  have log : ((p+1)/w).log2=i := by rw [eq,Nat.mul_div_cancel _ wp,Nat.log2_two_pow]
+  have after := next_dyadic s hp least sp eq
+  rw [log] at after
+  rw [rest s.reserves s.distinct sp] at yes
+  exact children _ _ _ yes.2 _ after
+
+end BudgetWalk.Market.Rebate
+
+
+/-! Check small groups independently and compose their actual closures. -/
+namespace BudgetWalk.Market.Rebate
+open Ambient
+
+inductive Routes where
+  | nil
+  | node (floor : ℕ) (c : Claim) (bs : List Pair) (kids siblings : Routes)
+  deriving Lean.ToExpr
+
+def follow (b : Board) (out : ℕ → ℕ → List ℕ → Bool) : Routes → ℕ → ℕ → List ℕ → Bool
+  | .nil,_,_,_ => false
+  | .node f c bs kids rest,N,t,O =>
+    if f=N then accepts b c bs (fun n u os => follow b out kids n u os || out n u os) N t O
+    else follow b out rest N t O
+
+theorem follow_sound (b : Board) (ok : BoardSound b) (out : ℕ → ℕ → List ℕ → Bool)
+    (closed : ∀ N t O,out N t O=true → Dead N t O) :
+    ∀ ns N t O,follow b out ns N t O=true → Dead N t O
+  | .nil,_,_,_,h => by simp [follow] at h
+  | .node f c bs kids rest,N,t,O,h => by
+    simp only [follow] at h
+    split at h
+    · apply accepts_sound ok c bs _ _ h
+      intro n u os next
+      simp only [Bool.or_eq_true] at next
+      rcases next with inner | outer
+      · exact follow_sound b ok out closed kids n u os inner
+      · exact closed n u os outer
+    · exact follow_sound b ok out closed rest N t O h
+
+inductive Parts where
+  | nil
+  | group (k : Key) (b : Board) (nodes : Routes) (children siblings : Parts)
+  deriving Lean.ToExpr
+
+def hasRoot (N t : ℕ) (O : List ℕ) : Parts → Bool
+  | .nil => false
+  | .group k _ _ _ rest => (k.N==N && k.t==t && k.O==O) || hasRoot N t O rest
+
+def checkPart (pool : ℕ → RowData) (cut : ℕ → ℕ → List ℕ → Bool) (k : Key) (b : Board) (ns : Routes) (kids : Parts) :=
+  boardOK pool b && follow b (fun N t O => hasRoot N t O kids || cut N t O) ns k.N k.t k.O
+
+inductive Checked (pool : ℕ → RowData) (cut : ℕ → ℕ → List ℕ → Bool) : Parts → Prop where
+  | nil : Checked pool cut .nil
+  | group {k b ns kids siblings} : checkPart pool cut k b ns kids = true →
+    Checked pool cut kids → Checked pool cut siblings → Checked pool cut (.group k b ns kids siblings)
+
+theorem close (pool : ℕ → RowData) (valid : ∀ w,(pool w).valid=true)
+    (cut : ℕ → ℕ → List ℕ → Bool) (ext : ∀ N t O,cut N t O=true → Dead N t O)
+    {parts : Parts} (ok : Checked pool cut parts) : ∀ N t O,hasRoot N t O parts=true → Dead N t O := by
+  induction ok with
+  | nil => intro N t O h; simp [hasRoot] at h
+  | @group k b ns kids siblings run _ _ ihc ihs =>
+    intro N t O h
+    simp only [hasRoot,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq] at h
+    simp only [checkPart,Bool.and_eq_true] at run
+    rcases h with ⟨⟨rfl,rfl⟩,rfl⟩ | tail
+    · apply follow_sound b (audit valid b run.1) _ _ ns _ _ _ run.2
+      intro N t O yes
+      rw [Bool.or_eq_true] at yes
+      exact yes.elim (ihc N t O) (ext N t O)
+    · exact ihs _ _ _ tail
+
+end BudgetWalk.Market.Rebate
+
+
+/-! Generate numerical price and adjacency data. The subsequent kernel check verifies both independently. -/
+namespace BudgetWalk.Market.Rebate
+open Ambient Mask Book Lanes Prices Loss
+structure Trace where
+  key : Key
+  low : Nat
+  high : Nat
+  v : Nat
+  exactFlag : Bool
+  bills : List Pair
+  picks : List Nat
+
+inductive TreeTrace where
+  | node (row : Trace) (kids : List TreeTrace)
+
+def options (O : List Nat) (ps : List Entry) : List Pair := Id.run do
+  let mut out := []
+  for x in ps do
+    for y in ps do
+      if x.p < y.p then
+        let g := Nat.gcd x.w y.w
+        if g>1 then
+          if let some r := O.find? (fun q => g%q==0) then
+            out := ⟨r,x.p,y.p,min (fee x.j x.p) (fee y.j y.p)⟩::out
+  return out.mergeSort (fun a b => decide (b.saving<a.saving ∨ (a.saving=b.saving ∧
+    (a.x<b.x ∨ (a.x=b.x ∧ a.y≤b.y)))))
+
+def choose (need : Nat) (ds : List Pair) : Option (List Pair) := Id.run do
+  let mut used : List Nat := []
+  let mut picked := []
+  let mut total := 0
+  for d in ds do
+    if d.x∉used ∧ d.y∉used then
+      picked := d::picked
+      used := d.x::d.y::used
+      total := total+d.saving
+      if total≥need then return some picked
+      if picked.length≥3 then return none
+  return none
+
+def stronger (O : List Nat) (A B H : Nat) (all good : List Entry) : Option (Nat × List Pair) :=
+  good.reverse.findSome? fun x =>
+    let ps := all.filter (fun y => x.p≤y.p)
+    let used := ps.foldl (fun f y => f+fee y.j y.p) (bigFee O.length H)
+    let delta := (2^256*A)-(2^256+1)*B
+    if 2^256*A*used < Loss.scale*delta then some (x.p,[]) else
+      let needed := (2^256*A*used-Loss.scale*delta)/(2^256*A)+1
+      (choose needed (options O ps)).map (fun ds => (x.p,ds))
+
+def explore (pool : ℕ → RowData) (cut : ℕ → ℕ → List ℕ → Bool) : Nat → Nat → Nat → List Nat → TreeTrace
+  | 0,N,t,O => .node ⟨⟨N,t,O⟩,N,0,N,false,[],[]⟩ []
+  | k+1,N,t,O =>
+    let A : Nat := 3*O.prod
+    let B : Nat := 2^t
+    let U : Nat := BudgetWalk.cutoff A B O.length
+    let L : Nat := max N (B/(A-B)+1)
+    let H : Nat := 8*U
+    if U≤L then .node ⟨⟨N,t,O⟩,L,0,L,false,[],[]⟩ [] else
+      let xs := (collect pool L H O).getD []
+      let good := children U (xs.insertionSort BudgetWalk.descending)
+        (2^256*A*(H-1)^O.length*(H-3)) ((2^256+1)*B*(H+1)^(O.length+1))
+      let picks := good.map Entry.p
+      let V : Nat := xs.foldl (fun v x => if x.p<U ∧ x.p∉picks then min v x.p else v) U
+      let cost : Nat := xs.foldl (fun f x => if V≤x.p then f+fee x.j x.p else f) (bigFee O.length H)
+      let exactFlag : Bool := (V < U) && Nat.ble (Loss.scale*(2^256*A)) (Loss.scale*((2^256+1)*B)+(2^256*A)*cost)
+      let selected := stronger O A B H xs good
+      let (v,bs) := selected.getD (V,[])
+      let children := good.filter (fun y => y.p<v)
+      TreeTrace.node ⟨⟨N,t,O⟩,L,H,v,exactFlag,bs,children.map Entry.p⟩ (children.filterMap (fun x =>
+        let T := t+((x.p+1)/x.w).log2
+        let os := x.p::x.kept
+        if cut (x.p+1) T os then none else some (explore pool cut k (x.p+1) T os)))
+
+inductive Draft where
+  | nil
+  | node (row : Trace) (kids siblings : Draft)
+
+def fill (states : List Trace) : Draft → Routes
+  | .nil => .nil
+  | .node r kids siblings =>
+    let b := states.findIdx (fun t => t.key.N == r.key.N && t.key.t == r.key.t && t.key.O == r.key.O)
+    .node r.key.N ⟨b,r.v,r.exactFlag,r.picks⟩ r.bills (fill states kids) (fill states siblings)
+
+structure Bundle where
+  row : Trace
+  all : List Trace
+  count : Nat
+  nodes : Draft
+  below : Parts
+
+def appendParts : Parts → Parts → Parts
+  | .nil,t => t
+  | .group k b n c s,t => .group k b n c (appendParts s t)
+
+def emit (pool : ℕ → RowData) (b : Bundle) (rest : Parts) : Parts :=
+  let states := b.all.mergeSort (fun a b => a.high ≤ b.high)
+  .group b.row.key (Market.make pool (states.map (fun a => ⟨a.key,a.low,a.high,a.v,a.exactFlag,a.picks⟩))) (fill states (.node b.row b.nodes .nil)) b.below rest
+
+def arrange (pool : ℕ → RowData) (cap : Nat) : Nat → TreeTrace → Bundle
+  | 0,.node row _ => ⟨row,[row],1,.nil,.nil⟩
+  | k+1,.node row kids =>
+    kids.foldl (fun acc c =>
+      let child := arrange pool cap k c
+      if acc.count+child.count ≤ cap then
+        ⟨acc.row,child.all++acc.all,acc.count+child.count,.node child.row child.nodes acc.nodes,appendParts child.below acc.below⟩
+      else {acc with below := emit pool child acc.below}) ⟨row,[row],1,.nil,.nil⟩
+
+def certificate (pool : ℕ → RowData) (cut : ℕ → ℕ → List ℕ → Bool) (cap N t : Nat) (O : List Nat) : Parts :=
+  emit pool (arrange pool cap 48 (explore pool cut 48 N t O)) .nil
+
+end BudgetWalk.Market.Rebate
+namespace BudgetWalk.Literal
+open Ambient Market
+def cache (cs : List Key) (N t : ℕ) (O : List ℕ) : Bool :=
   cs.any (fun c => c.N == N && c.t == t && c.O == O)
-
-private theorem cached_sound (cs : List Seal) (N t : ℕ) (O : List ℕ) :
-    cached cs N t O = true → Dead N t O := by
+def Closed (cs : List Key) := ∀ k ∈ cs, Dead k.N k.t k.O
+theorem nilClosed : Closed [] := by simp [Closed]
+theorem pushClosed {k : Key} {ks : List Key} (hk : Dead k.N k.t k.O) (hs : Closed ks) : Closed (k::ks) := by
+  intro a h
+  rcases List.mem_cons.mp h with rfl | tail
+  · exact hk
+  · exact hs _ tail
+theorem cacheClosed (cs : List Key) (c : Closed cs) (N t : ℕ) (O : List ℕ) :
+    cache cs N t O = true → Dead N t O := by
   intro yes
-  obtain ⟨c,_,h⟩ := List.any_eq_true.mp yes
-  simp only [Bool.and_eq_true, beq_iff_eq] at h
-  obtain ⟨⟨hn,ht⟩,ho⟩ := h
-  simpa only [←hn,←ht,←ho] using c.dead
-
-private def pack {N t : ℕ} {O : List ℕ} (h : Dead N t O) : Seal := ⟨N,t,O,h⟩
-
-private theorem replay {N t : ℕ} {O : List ℕ} (cs : List Seal)
-    (yes : orderedF pool (cached cs) 42 N t O = true) : Dead N t O := by
-  have h := orderedF_eq pool (cached cs) 42 N t O
-  rw [yes] at h
-  exact ordered_sound pool pool_valid (cached cs) (cached_sound cs) 42 N t O h.symm
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done0 : Dead 131072 91 [131071,8191,1663,523,127,73,751,126943] := replay [] (by decide +kernel)
-private def seal0 := pack done0
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done1 : Dead 524288 112 [524287,66943,3967,751,73,127,1663,8191,131071] := replay [] (by decide +kernel)
-private def seal1 := pack done1
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done2 : Dead 1664 49 [1663,523,127,31,73,751] := replay [seal0,seal1] (by decide +kernel)
-private def seal2 := pack done2
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done3 : Dead 3968 41 [3967,73,47,103,523] := replay [] (by decide +kernel)
-private def seal3 := pack done3
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done4 : Dead 6092 49 [6091,73,103,1033,3967] := replay [] (by decide +kernel)
-private def seal4 := pack done4
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done5 : Dead 131072 80 [131071,8191,991,3,73,127,1033,13183] := replay [] (by decide +kernel)
-private def seal5 := pack done5
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done6 : Dead 1034 43 [1033,127,73,3,103,991] := replay [seal5] (by decide +kernel)
-private def seal6 := pack done6
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done7 : Dead 2112 46 [2111,127,73,47,31,823] := replay [] (by decide +kernel)
-private def seal7 := pack done7
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done8 : Dead 149504 85 [149503,8191,47,31,11,823,6091,131071] := replay [] (by decide +kernel)
-private def seal8 := pack done8
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done9 : Dead 131072 74 [131071,6091,823,11,31,47,73,8191] := replay [seal8] (by decide +kernel)
-private def seal9 := pack done9
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done10 : Dead 8192 57 [8191,73,47,31,11,823,6091] := replay [seal9] (by decide +kernel)
-private def seal10 := pack done10
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done11 : Dead 824 40 [823,3,11,31,47,73,127] := replay [seal7,seal10] (by decide +kernel)
-private def seal11 := pack done11
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done12 : Dead 6152192 150 [6152191,1048573,786271,16381,11,73,127,13183,1015423,4194271] := replay [] (by decide +kernel)
-private def seal12 := pack done12
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done13 : Dead 786272 124 [786271,131071,16381,751,11,73,127,7933,13183,524287] := replay [seal12] (by decide +kernel)
-private def seal13 := pack done13
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done14 : Dead 13184 80 [13183,7933,127,73,11,751,6143,8191] := replay [seal13] (by decide +kernel)
-private def seal14 := pack done14
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done15 : Dead 524288 121 [524287,63463,8191,6143,751,11,9343,52321,131071] := replay [] (by decide +kernel)
-private def seal15 := pack done15
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done16 : Dead 13184 87 [13183,8191,6143,751,11,127,7933,9343] := replay [] (by decide +kernel)
-private def seal16 := pack done16
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done17 : Dead 8192 73 [8191,6143,751,103,11,73,127,7933] := replay [seal14,seal15,seal16] (by decide +kernel)
-private def seal17 := pack done17
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done18 : Dead 131072 90 [131071,9343,7933,127,11,3,103,6007,16381] := replay [] (by decide +kernel)
-private def seal18 := pack done18
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done19 : Dead 524288 98 [524287,9343,7933,127,11,3,6007,8191,13183] := replay [] (by decide +kernel)
-private def seal19 := pack done19
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done20 : Dead 9344 72 [9343,7933,127,11,3,103,6007,8191] := replay [seal18,seal19] (by decide +kernel)
-private def seal20 := pack done20
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done21 : Dead 8448 73 [8447,7933,127,73,103,6007,8191] := replay [] (by decide +kernel)
-private def seal21 := pack done21
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done22 : Dead 8192 75 [8191,6007,103,11,73,127,3967,6143] := replay [] (by decide +kernel)
-private def seal22 := pack done22
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done23 : Dead 149504 104 [149503,8191,6143,127,11,103,6007,7933,131071] := replay [] (by decide +kernel)
-private def seal23 := pack done23
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done24 : Dead 131072 96 [131071,8191,6143,11,103,6007,7933,74167] := replay [] (by decide +kernel)
-private def seal24 := pack done24
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done25 : Dead 63464 79 [63463,6007,103,11,73,127,6143,8191] := replay [] (by decide +kernel)
-private def seal25 := pack done25
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done26 : Dead 6008 51 [6007,103,3,11,73,127,3967] := replay [seal20,seal21,seal22,seal23,seal24,seal25] (by decide +kernel)
-private def seal26 := pack done26
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done27 : Dead 3968 48 [3967,127,73,11,3,103,751] := replay [seal17,seal26] (by decide +kernel)
-private def seal27 := pack done27
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done28 : Dead 8192 60 [8191,751,103,31,73,127,2111] := replay [] (by decide +kernel)
-private def seal28 := pack done28
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done29 : Dead 8192 63 [8191,2111,127,73,31,103,6007] := replay [] (by decide +kernel)
-private def seal29 := pack done29
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done30 : Dead 3968 54 [3967,751,103,73,127,2111] := replay [] (by decide +kernel)
-private def seal30 := pack done30
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done31 : Dead 524288 106 [524287,131071,751,103,11,73,1523,16381,253951] := replay [] (by decide +kernel)
-private def seal31 := pack done31
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done32 : Dead 131072 74 [131071,751,103,11,31,73,1523,16381] := replay [seal31] (by decide +kernel)
-private def seal32 := pack done32
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done33 : Dead 1524 43 [1523,73,31,11,103,751] := replay [seal32] (by decide +kernel)
-private def seal33 := pack done33
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done34 : Dead 1488 45 [1487,127,73,11,103,751] := replay [] (by decide +kernel)
-private def seal34 := pack done34
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done35 : Dead 131072 77 [131071,8191,47,11,617,7933,18541] := replay [] (by decide +kernel)
-private def seal35 := pack done35
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done36 : Dead 8192 59 [8191,127,73,47,11,617,7933] := replay [seal35] (by decide +kernel)
-private def seal36 := pack done36
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done37 : Dead 2468 40 [2467,127,73,47,31,11] := replay [] (by decide +kernel)
-private def seal37 := pack done37
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done38 : Dead 18014 64 [18013,103,11,31,127,8191,9343] := replay [] (by decide +kernel)
-private def seal38 := pack done38
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done39 : Dead 9008 56 [9007,103,11,31,73,127,8191] := replay [seal38] (by decide +kernel)
-private def seal39 := pack done39
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done40 : Dead 3968 46 [3967,127,73,11,103,563] := replay [] (by decide +kernel)
-private def seal40 := pack done40
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done41 : Dead 128 37 [127,73,47,31,11,3,103] := replay [seal4,seal6,seal11,seal27,seal28,seal29,seal30,seal33,seal34,seal36,seal37,seal39,seal40] (by decide +kernel)
-private def seal41 := pack done41
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done42 : Dead 131072 93 [131071,15583,8191,751,571,12241,37591] := replay [] (by decide +kernel)
-private def seal42 := pack done42
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done43 : Dead 8192 67 [8191,751,487,127,37,571,6121] := replay [seal42] (by decide +kernel)
-private def seal43 := pack done43
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done44 : Dead 1532 52 [1531,571,37,127,487,751] := replay [seal43] (by decide +kernel)
-private def seal44 := pack done44
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done45 : Dead 752 47 [751,191,37,13,11,127,487] := replay [] (by decide +kernel)
-private def seal45 := pack done45
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done46 : Dead 488 43 [487,127,11,13,37,47,191] := replay [seal45] (by decide +kernel)
-private def seal46 := pack done46
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done47 : Dead 15392 58 [15391,751,127,61,131,8191] := replay [] (by decide +kernel)
-private def seal47 := pack done47
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done48 : Dead 752 40 [751,127,13,37,61,131] := replay [seal47] (by decide +kernel)
-private def seal48 := pack done48
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done49 : Dead 128 34 [127,3,11,13,37,47,61] := replay [seal44,seal46,seal48] (by decide +kernel)
-private def seal49 := pack done49
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done50 : Dead 15584 66 [15583,8191,823,47,37,11,12241] := replay [] (by decide +kernel)
-private def seal50 := pack done50
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done51 : Dead 8192 61 [8191,751,37,11,103,487,6121] := replay [] (by decide +kernel)
-private def seal51 := pack done51
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done52 : Dead 752 44 [751,383,37,11,103,487] := replay [seal51] (by decide +kernel)
-private def seal52 := pack done52
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done53 : Dead 384 37 [383,61,47,37,11,103] := replay [seal50,seal52] (by decide +kernel)
-private def seal53 := pack done53
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done54 : Dead 131072 78 [131071,6007,103,11,37,191,1951,8191] := replay [] (by decide +kernel)
-private def seal54 := pack done54
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done55 : Dead 752 40 [751,103,11,37,61,191] := replay [seal54] (by decide +kernel)
-private def seal55 := pack done55
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done56 : Dead 104 30 [103,3,11,37,47,61] := replay [seal53,seal55] (by decide +kernel)
-private def seal56 := pack done56
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done57 : Dead 752 34 [751,73,3,61,571] := replay [] (by decide +kernel)
-private def seal57 := pack done57
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done58 : Dead 1034 32 [1033,73,3,13,487] := replay [] (by decide +kernel)
-private def seal58 := pack done58
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done59 : Dead 488 31 [487,47,13,11,3,73] := replay [seal58] (by decide +kernel)
-private def seal59 := pack done59
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done60 : Dead 262112 85 [262111,15607,383,47,13,11,9343,131071] := replay [] (by decide +kernel)
-private def seal60 := pack done60
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done61 : Dead 131072 80 [131071,9343,11,13,47,383,8191,15607] := replay [seal60] (by decide +kernel)
-private def seal61 := pack done61
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done62 : Dead 9152 59 [9151,1951,73,47,383,8191] := replay [] (by decide +kernel)
-private def seal62 := pack done62
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done63 : Dead 8192 53 [8191,383,47,13,11,73,1951] := replay [seal61,seal62] (by decide +kernel)
-private def seal63 := pack done63
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done64 : Dead 8192 55 [8191,383,61,47,11,73,1663] := replay [] (by decide +kernel)
-private def seal64 := pack done64
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done65 : Dead 131072 76 [131071,8191,47,13,11,73,1531,31231] := replay [] (by decide +kernel)
-private def seal65 := pack done65
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done66 : Dead 8192 50 [8191,61,47,13,11,73,1531] := replay [seal65] (by decide +kernel)
-private def seal66 := pack done66
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done67 : Dead 384 35 [383,61,47,13,11,73] := replay [seal63,seal64,seal66] (by decide +kernel)
-private def seal67 := pack done67
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done68 : Dead 62 27 [61,47,37,13,11,3] := replay [seal49,seal56,seal57,seal59,seal67] (by decide +kernel)
-private def seal68 := pack done68
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 120000000 in
-private theorem done69 : Dead 48 26 [3,11,13,31,37,47] := replay [seal2,seal3,seal41,seal68] (by decide +kernel)
-private def seal69 := pack done69
-
-private theorem no_solution : Dead 48 26 [3,11,13,31,37,47] := seal69.dead
-
-theorem root_implies_leaf (dead : Dead 48 26 [3,11,13,31,37,47]) : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R3_H1_R1_H1_R1_H3_R2.H2 := by
-  intro Q primes ha below near
-  apply dead Q
-  refine ⟨fun q hq => ⟨(primes q hq).1, by have := (primes q hq).2.1; omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro q h
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-    rcases h with rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-  · intro q h hq
-    have := (primes q hq).2.1
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-    omega
-  · intro q h hq
-    have := (primes q hq).2.2
-    simp only [fixed,Finset.mem_insert,Finset.mem_singleton] at h
-    omega
+  obtain ⟨k,mem,eq⟩ := List.any_eq_true.mp yes
+  simp only [Bool.and_eq_true,beq_iff_eq] at eq
+  obtain ⟨⟨rfl,rfl⟩,rfl⟩ := eq
+  exact c _ mem
+def proposeParts (k : Key) (cs : List Key) := Market.Rebate.certificate pool (cache cs) 240 k.N k.t k.O
+theorem stitch (k : Key) (cs : List Key) (p : Market.Rebate.Parts) (c : Closed cs)
+    (h : Market.Rebate.Checked pool (cache cs) p := by
+      repeat' first | apply Market.Rebate.Checked.group | exact Market.Rebate.Checked.nil
+      all_goals decide +kernel)
+    (ok : Market.Rebate.hasRoot k.N k.t k.O p = true := by decide +kernel) : Dead k.N k.t k.O :=
+  Market.Rebate.close pool valid (cache cs) (cacheClosed cs c) h _ _ _ ok
+
+theorem verifyParts (cs : List Key) (p : Market.Rebate.Parts) (h : Market.Rebate.Checked pool (cache cs) p := by
+  repeat' first | apply Market.Rebate.Checked.group | exact Market.Rebate.Checked.nil
+  all_goals decide +kernel) : Market.Rebate.Checked pool (cache cs) p := h
+
+
+def k0 : Key := ⟨8192,69,[8191,1663,523,127,73,751,3967]⟩
+def c0 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p0 : Market.Rebate.Parts := eval% proposeParts k0 c0
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass0 : Market.Rebate.Checked pool (cache c0) p0 := verifyParts _ _
+theorem h0 : Dead k0.N k0.t k0.O := stitch _ c0 p0 nilClosed pass0
+def k1 : Key := ⟨1034,43,[1033,127,73,3,103,991]⟩
+def c1 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p1 : Market.Rebate.Parts := eval% proposeParts k1 c1
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass1 : Market.Rebate.Checked pool (cache c1) p1 := verifyParts _ _
+theorem h1 : Dead k1.N k1.t k1.O := stitch _ c1 p1 nilClosed pass1
+def k2 : Key := ⟨131072,74,[131071,6091,823,11,31,47,73,8191]⟩
+def c2 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p2 : Market.Rebate.Parts := eval% proposeParts k2 c2
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass2 : Market.Rebate.Checked pool (cache c2) p2 := verifyParts _ _
+theorem h2 : Dead k2.N k2.t k2.O := stitch _ c2 p2 nilClosed pass2
+def k3 : Key := ⟨1524,42,[1523,73,47,31,11,823]⟩
+def c3 : List Key := [k2]
+set_option maxRecDepth 131072 in
+noncomputable def p3 : Market.Rebate.Parts := eval% proposeParts k3 c3
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass3 : Market.Rebate.Checked pool (cache c3) p3 := verifyParts _ _
+theorem h3 : Dead k3.N k3.t k3.O := stitch _ c3 p3 (pushClosed h2 nilClosed) pass3
+def k4 : Key := ⟨16382,81,[16381,6143,751,11,73,127,7933,13183]⟩
+def c4 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p4 : Market.Rebate.Parts := eval% proposeParts k4 c4
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass4 : Market.Rebate.Checked pool (cache c4) p4 := verifyParts _ _
+theorem h4 : Dead k4.N k4.t k4.O := stitch _ c4 p4 nilClosed pass4
+def k5 : Key := ⟨9344,80,[9343,7933,127,11,103,751,6143,8191]⟩
+def c5 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p5 : Market.Rebate.Parts := eval% proposeParts k5 c5
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass5 : Market.Rebate.Checked pool (cache c5) p5 := verifyParts _ _
+theorem h5 : Dead k5.N k5.t k5.O := stitch _ c5 p5 nilClosed pass5
+def k6 : Key := ⟨9344,72,[9343,7933,127,11,3,103,6007,8191]⟩
+def c6 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p6 : Market.Rebate.Parts := eval% proposeParts k6 c6
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass6 : Market.Rebate.Checked pool (cache c6) p6 := verifyParts _ _
+theorem h6 : Dead k6.N k6.t k6.O := stitch _ c6 p6 nilClosed pass6
+def k7 : Key := ⟨8192,76,[8191,6143,127,73,11,103,6007,7933]⟩
+def c7 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p7 : Market.Rebate.Parts := eval% proposeParts k7 c7
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass7 : Market.Rebate.Checked pool (cache c7) p7 := verifyParts _ _
+theorem h7 : Dead k7.N k7.t k7.O := stitch _ c7 p7 nilClosed pass7
+def k8 : Key := ⟨6008,51,[6007,103,3,11,73,127,3967]⟩
+def c8 : List Key := [k6,k7]
+set_option maxRecDepth 131072 in
+noncomputable def p8 : Market.Rebate.Parts := eval% proposeParts k8 c8
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass8 : Market.Rebate.Checked pool (cache c8) p8 := verifyParts _ _
+theorem h8 : Dead k8.N k8.t k8.O := stitch _ c8 p8 (pushClosed h6 (pushClosed h7 nilClosed)) pass8
+def k9 : Key := ⟨2112,47,[2111,127,73,31,103,751]⟩
+def c9 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p9 : Market.Rebate.Parts := eval% proposeParts k9 c9
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass9 : Market.Rebate.Checked pool (cache c9) p9 := verifyParts _ _
+theorem h9 : Dead k9.N k9.t k9.O := stitch _ c9 p9 nilClosed pass9
+def k10 : Key := ⟨131072,74,[131071,751,103,11,31,73,1523,16381]⟩
+def c10 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p10 : Market.Rebate.Parts := eval% proposeParts k10 c10
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass10 : Market.Rebate.Checked pool (cache c10) p10 := verifyParts _ _
+theorem h10 : Dead k10.N k10.t k10.O := stitch _ c10 p10 nilClosed pass10
+def k11 : Key := ⟨752,41,[751,103,3,11,31,73,127]⟩
+def c11 : List Key := [k4,k5,k8,k9,k10]
+set_option maxRecDepth 131072 in
+noncomputable def p11 : Market.Rebate.Parts := eval% proposeParts k11 c11
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass11 : Market.Rebate.Checked pool (cache c11) p11 := verifyParts _ _
+theorem h11 : Dead k11.N k11.t k11.O := stitch _ c11 p11 (pushClosed h4 (pushClosed h5 (pushClosed h8 (pushClosed h9 (pushClosed h10 nilClosed))))) pass11
+def k12 : Key := ⟨3968,45,[3967,127,73,47,11,617]⟩
+def c12 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p12 : Market.Rebate.Parts := eval% proposeParts k12 c12
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass12 : Market.Rebate.Checked pool (cache c12) p12 := verifyParts _ _
+theorem h12 : Dead k12.N k12.t k12.O := stitch _ c12 p12 nilClosed pass12
+def k13 : Key := ⟨9008,56,[9007,103,11,31,73,127,8191]⟩
+def c13 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p13 : Market.Rebate.Parts := eval% proposeParts k13 c13
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass13 : Market.Rebate.Checked pool (cache c13) p13 := verifyParts _ _
+theorem h13 : Dead k13.N k13.t k13.O := stitch _ c13 p13 nilClosed pass13
+def k14 : Key := ⟨128,37,[127,73,47,31,11,3,103]⟩
+def c14 : List Key := [k1,k3,k11,k12,k13]
+set_option maxRecDepth 131072 in
+noncomputable def p14 : Market.Rebate.Parts := eval% proposeParts k14 c14
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass14 : Market.Rebate.Checked pool (cache c14) p14 := verifyParts _ _
+theorem h14 : Dead k14.N k14.t k14.O := stitch _ c14 p14 (pushClosed h1 (pushClosed h3 (pushClosed h11 (pushClosed h12 (pushClosed h13 nilClosed))))) pass14
+def k15 : Key := ⟨1532,52,[1531,571,37,127,487,751]⟩
+def c15 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p15 : Market.Rebate.Parts := eval% proposeParts k15 c15
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass15 : Market.Rebate.Checked pool (cache c15) p15 := verifyParts _ _
+theorem h15 : Dead k15.N k15.t k15.O := stitch _ c15 p15 nilClosed pass15
+def k16 : Key := ⟨488,43,[487,127,11,13,37,47,191]⟩
+def c16 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p16 : Market.Rebate.Parts := eval% proposeParts k16 c16
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass16 : Market.Rebate.Checked pool (cache c16) p16 := verifyParts _ _
+theorem h16 : Dead k16.N k16.t k16.O := stitch _ c16 p16 nilClosed pass16
+def k17 : Key := ⟨128,34,[127,3,11,13,37,47,61]⟩
+def c17 : List Key := [k15,k16]
+set_option maxRecDepth 131072 in
+noncomputable def p17 : Market.Rebate.Parts := eval% proposeParts k17 c17
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass17 : Market.Rebate.Checked pool (cache c17) p17 := verifyParts _ _
+theorem h17 : Dead k17.N k17.t k17.O := stitch _ c17 p17 (pushClosed h15 (pushClosed h16 nilClosed)) pass17
+def k18 : Key := ⟨752,44,[751,383,37,11,103,487]⟩
+def c18 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p18 : Market.Rebate.Parts := eval% proposeParts k18 c18
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass18 : Market.Rebate.Checked pool (cache c18) p18 := verifyParts _ _
+theorem h18 : Dead k18.N k18.t k18.O := stitch _ c18 p18 nilClosed pass18
+def k19 : Key := ⟨752,40,[751,103,11,37,61,191]⟩
+def c19 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p19 : Market.Rebate.Parts := eval% proposeParts k19 c19
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass19 : Market.Rebate.Checked pool (cache c19) p19 := verifyParts _ _
+theorem h19 : Dead k19.N k19.t k19.O := stitch _ c19 p19 nilClosed pass19
+def k20 : Key := ⟨104,30,[103,3,11,37,47,61]⟩
+def c20 : List Key := [k18,k19]
+set_option maxRecDepth 131072 in
+noncomputable def p20 : Market.Rebate.Parts := eval% proposeParts k20 c20
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass20 : Market.Rebate.Checked pool (cache c20) p20 := verifyParts _ _
+theorem h20 : Dead k20.N k20.t k20.O := stitch _ c20 p20 (pushClosed h18 (pushClosed h19 nilClosed)) pass20
+def k21 : Key := ⟨488,31,[487,47,13,11,3,73]⟩
+def c21 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p21 : Market.Rebate.Parts := eval% proposeParts k21 c21
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass21 : Market.Rebate.Checked pool (cache c21) p21 := verifyParts _ _
+theorem h21 : Dead k21.N k21.t k21.O := stitch _ c21 p21 nilClosed pass21
+def k22 : Key := ⟨8192,53,[8191,383,47,13,11,73,1951]⟩
+def c22 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p22 : Market.Rebate.Parts := eval% proposeParts k22 c22
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass22 : Market.Rebate.Checked pool (cache c22) p22 := verifyParts _ _
+theorem h22 : Dead k22.N k22.t k22.O := stitch _ c22 p22 nilClosed pass22
+def k23 : Key := ⟨8192,50,[8191,61,47,13,11,73,1531]⟩
+def c23 : List Key := []
+set_option maxRecDepth 131072 in
+noncomputable def p23 : Market.Rebate.Parts := eval% proposeParts k23 c23
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass23 : Market.Rebate.Checked pool (cache c23) p23 := verifyParts _ _
+theorem h23 : Dead k23.N k23.t k23.O := stitch _ c23 p23 nilClosed pass23
+def k24 : Key := ⟨384,35,[383,61,47,13,11,73]⟩
+def c24 : List Key := [k22,k23]
+set_option maxRecDepth 131072 in
+noncomputable def p24 : Market.Rebate.Parts := eval% proposeParts k24 c24
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass24 : Market.Rebate.Checked pool (cache c24) p24 := verifyParts _ _
+theorem h24 : Dead k24.N k24.t k24.O := stitch _ c24 p24 (pushClosed h22 (pushClosed h23 nilClosed)) pass24
+def k25 : Key := ⟨74,28,[73,3,11,13,47,61]⟩
+def c25 : List Key := [k21,k24]
+set_option maxRecDepth 131072 in
+noncomputable def p25 : Market.Rebate.Parts := eval% proposeParts k25 c25
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass25 : Market.Rebate.Checked pool (cache c25) p25 := verifyParts _ _
+theorem h25 : Dead k25.N k25.t k25.O := stitch _ c25 p25 (pushClosed h21 (pushClosed h24 nilClosed)) pass25
+def k26 : Key := ⟨48,26,[3,11,13,31,37,47]⟩
+def c26 : List Key := [k0,k14,k17,k20,k25]
+set_option maxRecDepth 131072 in
+noncomputable def p26 : Market.Rebate.Parts := eval% proposeParts k26 c26
+set_option maxRecDepth 131072 in
+set_option maxHeartbeats 150000000 in
+theorem pass26 : Market.Rebate.Checked pool (cache c26) p26 := verifyParts _ _
+theorem h26 : Dead k26.N k26.t k26.O := stitch _ c26 p26 (pushClosed h0 (pushClosed h14 (pushClosed h17 (pushClosed h20 (pushClosed h25 nilClosed))))) pass26
+theorem root : Dead 48 26 [3,11,13,31,37,47] := h26
+end BudgetWalk.Literal
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R3_H1_R1_H1_R1_H3_R2.H2 := by
+  intro Q hQ ld lo hi
+  have hO : [3,11,13,31,37,47].prod = 23126961 := by decide
+  apply BudgetWalk.Literal.root Q
+  refine ⟨fun q hq => ⟨(hQ q hq).1, by have := (hQ q hq).2.1; omega⟩, ?_, by decide, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro q hq
-    have := (primes q hq).2.1
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+  · intro q hq hR
+    have := (hQ q hR).2.1
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl|rfl|rfl|rfl|rfl|rfl <;> omega
+  · intro q hq hR
+    obtain ⟨_, h47, h137, h547⟩ := hQ q hR
+    simp only [BudgetWalk.fixed, Finset.mem_insert, Finset.mem_singleton] at hq
+    rcases hq with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> omega
+  · intro q hR
+    have := (hQ q hR).2.1
     omega
-  · obtain ⟨a,ha⟩ := ha
-    have e : ([3,11,13,31,37,47] : List ℕ).prod = 23126961 := by decide
-    exact ⟨a, by rw [e]; exact ha⟩
-  · have e : 3*([3,11,13,31,37,47] : List ℕ).prod = 69380883 := by decide
-    rw [e]
-    change 67108864*(∏ q ∈ Q,(q+1)) < 69380883*∏ q ∈ Q,q
-    change 2^26*(∏ q ∈ Q,(q+1)) < 3*23126961*(∏ q ∈ Q,q) at below
-    omega
-  · have e : 3*([3,11,13,31,37,47] : List ℕ).prod = 69380883 := by decide
-    rw [e]
-    change 2^64*69380883*(∏ q ∈ Q,q) ≤ (2^64+1)*67108864*∏ q ∈ Q,(q+1)
-    change 2^256*(3*23126961)*(∏ q ∈ Q,q) ≤ (2^256+1)*(2^26)*(∏ q ∈ Q,(q+1)) at near
-    change 2^26*(∏ q ∈ Q,(q+1)) < 3*23126961*(∏ q ∈ Q,q) at below
-    omega
-
-end Supply47
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R3_H1_R1_H1_R1_H3_R2.H2 :=
-  Supply47.root_implies_leaf Supply47.no_solution
+  · obtain ⟨a, ha⟩ := ld
+    exact ⟨a, by rw [hO]; exact ha⟩
+  · rw [hO]
+    exact lo
+  · rw [hO]
+    exact hi

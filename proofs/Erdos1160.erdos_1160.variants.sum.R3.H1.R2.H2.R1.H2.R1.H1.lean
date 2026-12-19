@@ -124,8 +124,8 @@ lemma sylow_card_of_eq_pow_mul {S : Type*} [Group S] [Finite S]
 /-- Sylow index test: if `|S| = p ^ k * m` with `p ∤ m`, `1 < m`, and `|S| ∤ m!`,
 then `S` cannot be simple. -/
 lemma not_card_eq_pow_mul_of_not_dvd_fact {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
-    (p k m : ℕ) (hp : p.Prime) (hm1 : 1 < m) (hpm : ¬ p ∣ m)
-    (hndvd : ¬ (p ^ k * m ∣ m.factorial)) (hcard : Nat.card S = p ^ k * m) : False := by
+    (p k m : ℕ) (hcard : Nat.card S = p ^ k * m) (hp : p.Prime := by decide) (hm1 : 1 < m := by decide)
+    (hpm : ¬ p ∣ m := by decide) (hndvd : ¬ (p ^ k * m ∣ m.factorial) := by decide) : False := by
   have : Fact p.Prime := ⟨hp⟩
   let P : Sylow p S := Classical.arbitrary (Sylow p S)
   have hP_card : Nat.card P = p ^ k :=
@@ -251,29 +251,29 @@ theorem sixty_le_card_of_simple_noncomm (S : Type*) [Group S] [Finite S] [IsSimp
   · exact not_card_prime_pow hnc 3 1 (by decide) hn_eq -- 3
   · exact not_card_prime_pow hnc 2 2 (by decide) hn_eq -- 4
   · exact not_card_prime_pow hnc 5 1 (by decide) hn_eq -- 5
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 3 1 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 6
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 3 1 2 hn_eq -- 6
   · exact not_card_prime_pow hnc 7 1 (by decide) hn_eq -- 7
   · exact not_card_prime_pow hnc 2 3 (by decide) hn_eq -- 8
   · exact not_card_prime_pow hnc 3 2 (by decide) hn_eq -- 9
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 5 1 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 10
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 5 1 2 hn_eq -- 10
   · exact not_card_prime_pow hnc 11 1 (by decide) hn_eq -- 11
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 2 2 3 (by decide) (by decide) (by decide) (by decide) hn_eq -- 12
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 2 2 3 hn_eq -- 12
   · exact not_card_prime_pow hnc 13 1 (by decide) hn_eq -- 13
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 7 1 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 14
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 5 1 3 (by decide) (by decide) (by decide) (by decide) hn_eq -- 15
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 7 1 2 hn_eq -- 14
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 5 1 3 hn_eq -- 15
   · exact not_card_prime_pow hnc 2 4 (by decide) hn_eq -- 16
   · exact not_card_prime_pow hnc 17 1 (by decide) hn_eq -- 17
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 3 2 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 18
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 3 2 2 hn_eq -- 18
   · exact not_card_prime_pow hnc 19 1 (by decide) hn_eq -- 19
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 5 1 4 (by decide) (by decide) (by decide) (by decide) hn_eq -- 20
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 7 1 3 (by decide) (by decide) (by decide) (by decide) hn_eq -- 21
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 11 1 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 22
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 5 1 4 hn_eq -- 20
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 7 1 3 hn_eq -- 21
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 11 1 2 hn_eq -- 22
   · exact not_card_prime_pow hnc 23 1 (by decide) hn_eq -- 23
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 2 3 3 (by decide) (by decide) (by decide) (by decide) hn_eq -- 24
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 2 3 3 hn_eq -- 24
   · exact not_card_prime_pow hnc 5 2 (by decide) hn_eq -- 25
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 13 1 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 26
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 13 1 2 hn_eq -- 26
   · exact not_card_prime_pow hnc 3 3 (by decide) hn_eq -- 27
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 7 1 4 (by decide) (by decide) (by decide) (by decide) hn_eq -- 28
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 7 1 4 hn_eq -- 28
   · exact not_card_prime_pow hnc 29 1 (by decide) hn_eq -- 29
   · -- 30 = 2 * 3 * 5
     have : Fact (Nat.Prime 5) := ⟨by decide⟩
@@ -331,13 +331,13 @@ theorem sixty_le_card_of_simple_noncomm (S : Type*) [Group S] [Finite S] [IsSimp
     omega
   · exact not_card_prime_pow hnc 31 1 (by decide) hn_eq -- 31
   · exact not_card_prime_pow hnc 2 5 (by decide) hn_eq -- 32
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 11 1 3 (by decide) (by decide) (by decide) (by decide) hn_eq -- 33
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 17 1 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 34
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 7 1 5 (by decide) (by decide) (by decide) (by decide) hn_eq -- 35
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 3 2 4 (by decide) (by decide) (by decide) (by decide) hn_eq -- 36
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 11 1 3 hn_eq -- 33
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 17 1 2 hn_eq -- 34
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 7 1 5 hn_eq -- 35
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 3 2 4 hn_eq -- 36
   · exact not_card_prime_pow hnc 37 1 (by decide) hn_eq -- 37
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 19 1 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 38
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 13 1 3 (by decide) (by decide) (by decide) (by decide) hn_eq -- 39
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 19 1 2 hn_eq -- 38
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 13 1 3 hn_eq -- 39
   · -- 40 = 2^3 * 5
     have : Fact (Nat.Prime 5) := ⟨by decide⟩
     let _ : Finite (Sylow 5 S) := finite_sylow S 5
@@ -355,20 +355,20 @@ theorem sixty_le_card_of_simple_noncomm (S : Type*) [Group S] [Finite S] [IsSimp
     set c5 := Nat.card (Sylow 5 S)
     interval_cases c5 <;> omega
   · exact not_card_prime_pow hnc 41 1 (by decide) hn_eq -- 41
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 7 1 6 (by decide) (by decide) (by decide) (by decide) hn_eq -- 42
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 7 1 6 hn_eq -- 42
   · exact not_card_prime_pow hnc 43 1 (by decide) hn_eq -- 43
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 11 1 4 (by decide) (by decide) (by decide) (by decide) hn_eq -- 44
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 3 2 5 (by decide) (by decide) (by decide) (by decide) hn_eq -- 45
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 23 1 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 46
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 11 1 4 hn_eq -- 44
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 3 2 5 hn_eq -- 45
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 23 1 2 hn_eq -- 46
   · exact not_card_prime_pow hnc 47 1 (by decide) hn_eq -- 47
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 2 4 3 (by decide) (by decide) (by decide) (by decide) hn_eq -- 48
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 2 4 3 hn_eq -- 48
   · exact not_card_prime_pow hnc 7 2 (by decide) hn_eq -- 49
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 5 2 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 50
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 17 1 3 (by decide) (by decide) (by decide) (by decide) hn_eq -- 51
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 13 1 4 (by decide) (by decide) (by decide) (by decide) hn_eq -- 52
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 5 2 2 hn_eq -- 50
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 17 1 3 hn_eq -- 51
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 13 1 4 hn_eq -- 52
   · exact not_card_prime_pow hnc 53 1 (by decide) hn_eq -- 53
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 3 3 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 54
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 11 1 5 (by decide) (by decide) (by decide) (by decide) hn_eq -- 55
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 3 3 2 hn_eq -- 54
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 11 1 5 hn_eq -- 55
   · -- 56 = 2^3 * 7
     have : Fact (Nat.Prime 7) := ⟨by decide⟩
     have : Fact (Nat.Prime 2) := ⟨by decide⟩
@@ -446,8 +446,8 @@ theorem sixty_le_card_of_simple_noncomm (S : Type*) [Group S] [Finite S] [IsSimp
       hn_eq] at hsum
     change 8 * 6 ≤ Nat.card E7 at hc7
     omega
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 19 1 3 (by decide) (by decide) (by decide) (by decide) hn_eq -- 57
-  · exact not_card_eq_pow_mul_of_not_dvd_fact 29 1 2 (by decide) (by decide) (by decide) (by decide) hn_eq -- 58
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 19 1 3 hn_eq -- 57
+  · exact not_card_eq_pow_mul_of_not_dvd_fact 29 1 2 hn_eq -- 58
   · exact not_card_prime_pow hnc 59 1 (by decide) hn_eq -- 59
 
 

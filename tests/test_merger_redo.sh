@@ -7,7 +7,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/tools/merger_order.sh"
 source "$root/tools/merger_pick.sh"
-eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
 eval "$(grep -m1 '^JQ_RUN=' "$root/tools/merger_loop.sh")"
 scratch=$(mktemp -d); trap 'rm -rf "$scratch"' EXIT
 ROOT="$scratch/merger"; ORDER_ROWS="$ROOT/review-rows"; ORDER_DIR="$ROOT/tickets"; ORDER_SEQ=0; SPOOL="$ROOT/spool"

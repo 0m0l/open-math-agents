@@ -1,26 +1,20 @@
 import OMAStatements.S_mo_353150
-import Mathlib
 
-lemma row_t3 : OMA.S_mo_353150.tableaux [3] OMA.S_mo_353150.row = 1 := by decide
-lemma row_t12 : OMA.S_mo_353150.tableaux [1,2] OMA.S_mo_353150.row = 1 := by decide
-lemma row_t111 : OMA.S_mo_353150.tableaux [1,1,1] OMA.S_mo_353150.row = 1 := by decide
-lemma hook_t3 : OMA.S_mo_353150.tableaux [3] OMA.S_mo_353150.hook = 1 := by decide
-lemma hook_t12 : OMA.S_mo_353150.tableaux [1,2] OMA.S_mo_353150.hook = 2 := by decide
-lemma hook_t111 : OMA.S_mo_353150.tableaux [1,1,1] OMA.S_mo_353150.hook = 2 := by decide
-lemma col_t3 : OMA.S_mo_353150.tableaux [3] OMA.S_mo_353150.column = 1 := by decide
-lemma col_t12 : OMA.S_mo_353150.tableaux [1,2] OMA.S_mo_353150.column = 1 := by decide
-lemma col_t111 : OMA.S_mo_353150.tableaux [1,1,1] OMA.S_mo_353150.column = 1 := by decide
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+
+open OMA.S_mo_353150
 
 theorem OMA.solution : type_of% @OMA.S_mo_353150.main := by
+  have h1 : tableaux [3] row = 1 := by decide
+  have h2 : tableaux [1, 2] row = 1 := by decide
+  have h3 : tableaux [1, 1, 1] row = 1 := by decide
+  have h4 : tableaux [3] hook = 1 := by decide
+  have h5 : tableaux [1, 2] hook = 2 := by decide
+  have h6 : tableaux [1, 1, 1] hook = 2 := by decide
+  have h7 : tableaux [3] column = 1 := by decide
+  have h8 : tableaux [1, 2] column = 1 := by decide
+  have h9 : tableaux [1, 1, 1] column = 1 := by decide
   intro x y z
-  constructor
-  · rw [OMA.S_mo_353150.expand, row_t3, row_t12, row_t111]
-    simp [OMA.S_mo_353150.schur3, OMA.S_mo_353150.schur21]
-    ring
-  constructor
-  · rw [OMA.S_mo_353150.expand, hook_t3, hook_t12, hook_t111]
-    simp [OMA.S_mo_353150.schur3, OMA.S_mo_353150.schur21]
-    ring
-  · rw [OMA.S_mo_353150.expand, col_t3, col_t12, col_t111]
-    simp [OMA.S_mo_353150.schur3, OMA.S_mo_353150.schur21]
-    ring
+  refine ⟨?_, ?_, ?_⟩ <;>
+    simp only [expand, h1, h2, h3, h4, h5, h6, h7, h8, h9] <;>
+    simp only [schur3, schur21] <;> ring

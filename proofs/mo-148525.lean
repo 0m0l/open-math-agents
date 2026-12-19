@@ -8,6 +8,10 @@ section TelescopeHelpers
 
 variable {C : Type} [SmallCategory C] (F G : C ⥤ C)
 
+private abbrev Tel := Telescope C F
+private noncomputable abbrev Tinc := Ind.inclusion (Telescope C F)
+private noncomputable abbrev incC := Ind.inclusion C
+
 private lemma iterObj_zero (x : C) : iterObj F 0 x = x := rfl
 
 private lemma iterObj_succ_inner (k : ℕ) (w : C) :
@@ -22,29 +26,6 @@ private def iterMap {C : Type} [Category C] (G : C ⥤ C) :
     ∀ (n : ℕ) {x y : C}, (x ⟶ y) → (iterObj G n x ⟶ iterObj G n y)
   | 0, _, _, f => f
   | n + 1, _, _, f => G.map (iterMap G n f)
-
-private lemma iterMap_eq_shiftBy (n : ℕ) {x y : C} (f : x ⟶ y) :
-    iterMap F n f =
-      eqToHom (congrArg (fun t => iterObj F t x) (Nat.zero_add n).symm) ≫
-        shiftBy F (a := 0) (b := 0) n f ≫
-        eqToHom (congrArg (fun t => iterObj F t y) (Nat.zero_add n)) := by
-  induction n with
-  | zero => dsimp [iterMap, shiftBy]; simp; erw [Category.comp_id]
-  | succ n ih =>
-    dsimp [iterMap, shiftBy]
-    rw [ih, F.map_comp, F.map_comp, eqToHom_map, eqToHom_map]
-    rfl
-
-private lemma iterMap_id (n : ℕ) (x : C) : iterMap G n (𝟙 x) = 𝟙 (iterObj G n x) := by
-  induction n with
-  | zero => rfl
-  | succ n ih => dsimp [iterMap]; rw [ih, G.map_id]; rfl
-
-private lemma iterMap_comp (n : ℕ) {x y z : C} (f : x ⟶ y) (g : y ⟶ z) :
-    iterMap G n (f ≫ g) = iterMap G n f ≫ iterMap G n g := by
-  induction n with
-  | zero => rfl
-  | succ n ih => dsimp [iterMap]; rw [ih, G.map_comp]; rfl
 
 private lemma iterMap_succ_inner (k : ℕ) {x y : C} (f : x ⟶ y) :
     iterMap G k (G.map f) =
@@ -143,7 +124,7 @@ private lemma shiftHom_trans {n m k₁ k₂ k₃ : ℕ} (hn : n ≤ k₁) (hm : 
       shiftBy_cast F (show (k₂ - k₁) + (k₃ - k₂) = k₃ - k₁ by omega)]
   simp only [eqToHom_trans_assoc, Category.assoc, eqToHom_trans]
 
-private def telescopeIn (n : ℕ) : C ⥤ Telescope C F where
+private def telescopeIn (n : ℕ) : C ⥤ Tel F where
   obj x := ⟨n, x⟩
   map f := ⟦⟨n, le_rfl, le_rfl, eqToHom (by rw [Nat.sub_self]; rfl) ≫ f ≫
     eqToHom (by rw [Nat.sub_self]; rfl)⟩⟧
@@ -226,7 +207,7 @@ private def telescopeInIso (n : ℕ) : F ⋙ telescopeIn F (n + 1) ≅ telescope
       erw [eqToHom_trans_assoc, eqToHom_trans])
 
 private def levelIsoBy (n : ℕ) :
-    ∀ (d : ℕ) (x : C), (⟨n + d, iterObj F d x⟩ : Telescope C F) ≅ ⟨n, x⟩
+    ∀ (d : ℕ) (x : C), (⟨n + d, iterObj F d x⟩ : Tel F) ≅ ⟨n, x⟩
   | 0, _ => Iso.refl _
   | d + 1, x =>
     (telescopeInIso F (n + d)).app (iterObj F d x) ≪≫ levelIsoBy n d x
@@ -240,11 +221,11 @@ private lemma levelIsoBy_hom (n d : ℕ) (x : C) :
   | succ d ih =>
     change ((telescopeInIso F (n + d)).app (iterObj F d x) ≪≫ levelIsoBy F n d x).hom = _
     erw [Iso.trans_hom, ih]
-    let m1 : (⟨n + (d + 1), iterObj F (d + 1) x⟩ : Telescope C F) ⟶ ⟨n + d, iterObj F d x⟩ :=
+    let m1 : (⟨n + (d + 1), iterObj F (d + 1) x⟩ : Tel F) ⟶ ⟨n + d, iterObj F d x⟩ :=
       ⟦⟨n + d + 1, by dsimp; omega, by dsimp; omega,
         eqToHom (by dsimp; rw [show n + d + 1 - (n + (d + 1)) = 0 by omega,
           show n + d + 1 - (n + d) = 1 by omega]; rfl)⟩⟧
-    let m2 : (⟨n + d, iterObj F d x⟩ : Telescope C F) ⟶ ⟨n, x⟩ :=
+    let m2 : (⟨n + d, iterObj F d x⟩ : Tel F) ⟶ ⟨n, x⟩ :=
       ⟦⟨n + d, Nat.le_refl (n + d), Nat.le_add_right n d,
         eqToHom (by rw [Nat.sub_self, Nat.add_sub_cancel_left]; rfl)⟩⟧
     change m1 ≫ m2 = _
@@ -287,11 +268,11 @@ private lemma levelIsoBy_hom (n d : ℕ) (x : C) :
       (by omega) (by omega) (by omega) (by omega)
 
 private def levelIso (n k : ℕ) (hn : n ≤ k) (x : C) :
-    (⟨k, iterObj F (k - n) x⟩ : Telescope C F) ≅ ⟨n, x⟩ :=
+    (⟨k, iterObj F (k - n) x⟩ : Tel F) ≅ ⟨n, x⟩ :=
   eqToIso (by congr 1; exact (Nat.add_sub_of_le hn).symm) ≪≫ levelIsoBy F n (k - n) x
 
 private lemma levelIso_hom_aux (n k d : ℕ) (hd : k = n + d) (hn : n ≤ k) (x : C) :
-    (eqToIso (by subst hd; rfl : (⟨k, iterObj F d x⟩ : Telescope C F) = ⟨n + d, iterObj F d x⟩) ≪≫
+    (eqToIso (by subst hd; rfl : (⟨k, iterObj F d x⟩ : Tel F) = ⟨n + d, iterObj F d x⟩) ≪≫
       levelIsoBy F n d x).hom =
       ⟦⟨k, le_rfl, hn, eqToHom (by rw [Nat.sub_self]; subst hd; rw [Nat.add_sub_cancel_left]; rfl)⟩⟧ := by
   subst hd
@@ -319,7 +300,7 @@ private lemma levelIso_inv (n k : ℕ) (hn : n ≤ k) (x : C) :
 
 private lemma telescope_hom_factor {n m k : ℕ} (ha : n ≤ k) (hb : m ≤ k) {x y : C}
     (f : iterObj F (k - n) x ⟶ iterObj F (k - m) y) :
-    (⟦⟨k, ha, hb, f⟩⟧ : (⟨n, x⟩ : Telescope C F) ⟶ ⟨m, y⟩) =
+    (⟦⟨k, ha, hb, f⟩⟧ : (⟨n, x⟩ : Tel F) ⟶ ⟨m, y⟩) =
       (levelIso F n k ha x).inv ≫
         (telescopeIn F k).map f ≫
         (levelIso F m k hb y).hom := by
@@ -393,7 +374,7 @@ private noncomputable def indMapInclusionIso :
       Ind.inclusion C ⋙ (whiskeringLeft Cᵒᵖ Cᵒᵖ Type).obj F.op :=
   isoWhiskerLeft (ObjectProperty.lift (IsIndObject (C := C)) (Ind.inclusion C ⋙ G.op.lan) _)
     (isoWhiskerRight (Ind.equivalence C).counitIso (ObjectProperty.ι _)) ≪≫
-    isoWhiskerLeft (Ind.inclusion C) (lanIsoPrecomp F G adj)
+    isoWhiskerLeft (incC) (lanIsoPrecomp F G adj)
 
 end AdjointPresheaf
 
@@ -548,7 +529,7 @@ private noncomputable def seqCocone (n m : ℕ) (z : C) :
             eqToHom (by congr 1; dsimp; omega) ≫
               (iterAdj F G adj ((max n m - n) + d)).symm u ≫
               eqToHom (by congr 1; dsimp; omega)⟩⟧ :
-            (⟨n, unop x⟩ : Telescope C F) ⟶ ⟨m, z⟩))
+            (⟨n, unop x⟩ : Tel F) ⟶ ⟨m, z⟩))
         naturality := fun x y g => by
           ext u
           let u0 : unop x ⟶ iterObj G ((max n m - n) + d) (iterObj F ((max n m - m) + d) z) := u
@@ -558,21 +539,21 @@ private noncomputable def seqCocone (n m : ℕ) (z : C) :
               (iterAdj F G adj ((max n m - n) + d)).symm (g.unop ≫ u0) ≫
               eqToHom (congrArg (fun k => iterObj F k z)
                 (show (max n m - m) + d = max n m + d - m by omega))⟩⟧ :
-              (⟨n, unop y⟩ : Telescope C F) ⟶ ⟨m, z⟩) =
+              (⟨n, unop y⟩ : Tel F) ⟶ ⟨m, z⟩) =
             ((⟦⟨n, le_rfl, le_rfl,
               eqToHom ((congrArg (fun k => iterObj F k (unop y)) (Nat.sub_self n)).trans
                   (iterObj_zero F (unop y))) ≫
                 g.unop ≫ eqToHom ((iterObj_zero F (unop x)).symm.trans
                   (congrArg (fun k => iterObj F k (unop x)) (Nat.sub_self n).symm))⟩⟧ :
-                (⟨n, unop y⟩ : Telescope C F) ⟶ ⟨n, unop x⟩) ≫
+                (⟨n, unop y⟩ : Tel F) ⟶ ⟨n, unop x⟩) ≫
               (⟦⟨max n m + d, (by omega : n ≤ max n m + d), (by omega : m ≤ max n m + d),
                 eqToHom (congrArg (fun k => iterObj F k (unop x))
                   (show max n m + d - n = (max n m - n) + d by omega)) ≫
                   (iterAdj F G adj ((max n m - n) + d)).symm u0 ≫
                   eqToHom (congrArg (fun k => iterObj F k z)
                     (show (max n m - m) + d = max n m + d - m by omega))⟩⟧ :
-                  (⟨n, unop x⟩ : Telescope C F) ⟶ ⟨m, z⟩) :
-                (⟨n, unop y⟩ : Telescope C F) ⟶ ⟨m, z⟩)
+                  (⟨n, unop x⟩ : Tel F) ⟶ ⟨m, z⟩) :
+                (⟨n, unop y⟩ : Tel F) ⟶ ⟨m, z⟩)
           apply Quotient.sound
           refine ⟨max n m + d, by dsimp only; omega, by dsimp only; omega, ?_⟩
           dsimp only
@@ -832,7 +813,7 @@ private noncomputable def seqCocone_eval_isColimit (n m : ℕ) (z : C) (x : Cᵒ
           eqToHom (by congr 1; dsimp [K, d, telescopeIn]; omega) ≫ f' ≫
             eqToHom (by congr 1; dsimp [K, d, telescopeIn]; omega)
         let u := iterAdj F G adj ((max n m - n) + d) f''
-        have hq : (⟦p⟧ : (⟨n, unop x⟩ : Telescope C F) ⟶ ⟨m, z⟩) = c.ι.app d u := by
+        have hq : (⟦p⟧ : (⟨n, unop x⟩ : Tel F) ⟶ ⟨m, z⟩) = c.ι.app d u := by
           dsimp [c, seqCocone, u, f'', f']
           apply Quotient.sound
           refine ⟨K, hK2, by dsimp [K, d]; omega, ?_⟩
@@ -849,17 +830,17 @@ private noncomputable def seqCoconeIsColimit (n m : ℕ) (z : C) :
   evaluationJointlyReflectsColimits _ (seqCocone_eval_isColimit F G adj n m z)
 
 include G adj in
-private lemma isInd_seqObj_yoneda (n : ℕ) (t : Telescope C F) :
+private lemma isInd_seqObj_yoneda (n : ℕ) (t : Tel F) :
     IsIndObject ((telescopeIn F n).op ⋙ yoneda.obj t) := by
   rcases t with ⟨m, z⟩
   exact IsIndObject.mk (IndObjectPresentation.ofCocone
     (seqCocone F G adj n m z) (seqCoconeIsColimit F G adj n m z))
 
 include G adj in
-private lemma isInd_seqObj (n : ℕ) (X : Ind (Telescope C F)) :
-    IsIndObject ((telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X) := by
+private lemma isInd_seqObj (n : ℕ) (X : Ind (Tel F)) :
+    IsIndObject ((telescopeIn F n).op ⋙ (Tinc F).obj X) := by
   let P := X.isIndObject_inclusion_obj.presentation
-  let W := (whiskeringLeft Cᵒᵖ (Telescope C F)ᵒᵖ Type).obj (telescopeIn F n).op
+  let W := (whiskeringLeft Cᵒᵖ (Tel F)ᵒᵖ Type).obj (telescopeIn F n).op
   have hc : IsColimit (W.mapCocone P.cocone) := isColimitOfPreserves W P.coconeIsColimit
   let D : P.I ⥤ Cᵒᵖ ⥤ Type := (P.F ⋙ yoneda) ⋙ W
   have hD : ∀ i, IsIndObject (D.obj i) := fun i => isInd_seqObj_yoneda F G adj n (P.F.obj i)
@@ -867,14 +848,14 @@ private lemma isInd_seqObj (n : ℕ) (X : Ind (Telescope C F)) :
   let e := (colimit.isColimit D).coconePointUniqueUpToIso hc
   exact @IsIndObject.map _ _ _ _ e.hom e.isIso_hom hcol
 
-private noncomputable def toLimObj (X : Ind (Telescope C F)) (n : ℕ) : Ind C :=
+private noncomputable def toLimObj (X : Ind (Tel F)) (n : ℕ) : Ind C :=
   (Ind.equivalence C).inverse.obj
-    ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+    ⟨(telescopeIn F n).op ⋙ (Tinc F).obj X,
       isInd_seqObj F G adj n X⟩
 
-private noncomputable def toLimInclusionIso (X : Ind (Telescope C F)) (n : ℕ) :
-    (Ind.inclusion C).obj (toLimObj F G adj X n) ≅
-      (telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X :=
+private noncomputable def toLimInclusionIso (X : Ind (Tel F)) (n : ℕ) :
+    (incC).obj (toLimObj F G adj X n) ≅
+      (telescopeIn F n).op ⋙ (Tinc F).obj X :=
   (ObjectProperty.ι _).mapIso ((Ind.equivalence C).counitIso.app _)
 
 private def telescopeInOpIso (n : ℕ) :
@@ -885,7 +866,7 @@ private def telescopeInOpIso (n : ℕ) :
       rw [← op_comp, ← op_comp]
       exact congrArg Quiver.Hom.op ((telescopeInIso F n).inv.naturality f.unop).symm)
 
-private noncomputable def toLim : Ind (Telescope C F) ⥤ LimInd C G where
+private noncomputable def toLim : Ind (Tel F) ⥤ LimInd C G where
   obj X :=
     { obj := toLimObj F G adj X
       iso := fun n =>
@@ -893,19 +874,19 @@ private noncomputable def toLim : Ind (Telescope C F) ⥤ LimInd C G where
           (indMapInclusionIso F G adj).app (toLimObj F G adj X (n + 1)) ≪≫
           isoWhiskerLeft F.op (toLimInclusionIso F G adj X (n + 1)) ≪≫
           (Functor.associator F.op (telescopeIn F (n + 1)).op
-            ((Ind.inclusion (Telescope C F)).obj X)).symm ≪≫
-          isoWhiskerRight (telescopeInOpIso F n) ((Ind.inclusion (Telescope C F)).obj X) ≪≫
+            ((Tinc F).obj X)).symm ≪≫
+          isoWhiskerRight (telescopeInOpIso F n) ((Tinc F).obj X) ≪≫
           (toLimInclusionIso F G adj X n).symm }
   map {X Y} f :=
     { app := fun n => (Ind.equivalence C).inverse.map
         (ObjectProperty.homMk
-          (X := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+          (X := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj X,
             isInd_seqObj F G adj n X⟩)
-          (Y := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+          (Y := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj Y,
             isInd_seqObj F G adj n Y⟩)
-          (whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f)))
+          (whiskerLeft (telescopeIn F n).op ((Tinc F).map f)))
       naturality := fun n => by
-        apply (Ind.inclusion C).map_injective
+        apply (incC).map_injective
         erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
             Functor.FullyFaithful.preimageIso_hom, Functor.FullyFaithful.preimageIso_hom,
             Ind.inclusion.fullyFaithful.map_preimage, Ind.inclusion.fullyFaithful.map_preimage]
@@ -914,73 +895,73 @@ private noncomputable def toLim : Ind (Telescope C F) ⥤ LimInd C G where
             Iso.symm_hom, Iso.symm_hom, Iso.symm_hom, Iso.symm_hom,
             isoWhiskerRight_hom, isoWhiskerRight_hom,
             isoWhiskerLeft_hom, isoWhiskerLeft_hom]
-        have hinc : (Ind.inclusion C).map ((indMap G).map ((Ind.equivalence C).inverse.map
+        have hinc : (incC).map ((indMap G).map ((Ind.equivalence C).inverse.map
               (ObjectProperty.homMk
-                (X := ⟨(telescopeIn F (n + 1)).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+                (X := ⟨(telescopeIn F (n + 1)).op ⋙ (Tinc F).obj X,
                   isInd_seqObj F G adj (n + 1) X⟩)
-                (Y := ⟨(telescopeIn F (n + 1)).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+                (Y := ⟨(telescopeIn F (n + 1)).op ⋙ (Tinc F).obj Y,
                   isInd_seqObj F G adj (n + 1) Y⟩)
-                (whiskerLeft (telescopeIn F (n + 1)).op ((Ind.inclusion (Telescope C F)).map f))))) ≫
+                (whiskerLeft (telescopeIn F (n + 1)).op ((Tinc F).map f))))) ≫
               (indMapInclusionIso F G adj).hom.app (toLimObj F G adj Y (n + 1)) =
             (indMapInclusionIso F G adj).hom.app (toLimObj F G adj X (n + 1)) ≫
-              F.op.whiskerLeft ((Ind.inclusion C).map ((Ind.equivalence C).inverse.map
+              F.op.whiskerLeft ((incC).map ((Ind.equivalence C).inverse.map
                 (ObjectProperty.homMk
-                  (X := ⟨(telescopeIn F (n + 1)).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+                  (X := ⟨(telescopeIn F (n + 1)).op ⋙ (Tinc F).obj X,
                     isInd_seqObj F G adj (n + 1) X⟩)
-                  (Y := ⟨(telescopeIn F (n + 1)).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+                  (Y := ⟨(telescopeIn F (n + 1)).op ⋙ (Tinc F).obj Y,
                     isInd_seqObj F G adj (n + 1) Y⟩)
-                  (whiskerLeft (telescopeIn F (n + 1)).op ((Ind.inclusion (Telescope C F)).map f))))) :=
+                  (whiskerLeft (telescopeIn F (n + 1)).op ((Tinc F).map f))))) :=
           (indMapInclusionIso F G adj).hom.naturality _
         erw [← Category.assoc, hinc, Category.assoc]
         have hnat1 := ((Ind.equivalence C).counitIso.hom).naturality
           (ObjectProperty.homMk
-            (X := ⟨(telescopeIn F (n + 1)).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+            (X := ⟨(telescopeIn F (n + 1)).op ⋙ (Tinc F).obj X,
               isInd_seqObj F G adj (n + 1) X⟩)
-            (Y := ⟨(telescopeIn F (n + 1)).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+            (Y := ⟨(telescopeIn F (n + 1)).op ⋙ (Tinc F).obj Y,
               isInd_seqObj F G adj (n + 1) Y⟩)
-            (whiskerLeft (telescopeIn F (n + 1)).op ((Ind.inclusion (Telescope C F)).map f)))
+            (whiskerLeft (telescopeIn F (n + 1)).op ((Tinc F).map f)))
         have hnat2 := ((Ind.equivalence C).counitIso.hom).naturality
           (ObjectProperty.homMk
-            (X := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+            (X := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj X,
               isInd_seqObj F G adj n X⟩)
-            (Y := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+            (Y := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj Y,
               isInd_seqObj F G adj n Y⟩)
-            (whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f)))
-        have h1 : (Ind.inclusion C).map ((Ind.equivalence C).inverse.map
+            (whiskerLeft (telescopeIn F n).op ((Tinc F).map f)))
+        have h1 : (incC).map ((Ind.equivalence C).inverse.map
             (ObjectProperty.homMk
-              (X := ⟨(telescopeIn F (n + 1)).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+              (X := ⟨(telescopeIn F (n + 1)).op ⋙ (Tinc F).obj X,
                 isInd_seqObj F G adj (n + 1) X⟩)
-              (Y := ⟨(telescopeIn F (n + 1)).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+              (Y := ⟨(telescopeIn F (n + 1)).op ⋙ (Tinc F).obj Y,
                 isInd_seqObj F G adj (n + 1) Y⟩)
-              (whiskerLeft (telescopeIn F (n + 1)).op ((Ind.inclusion (Telescope C F)).map f)))) ≫
+              (whiskerLeft (telescopeIn F (n + 1)).op ((Tinc F).map f)))) ≫
             (toLimInclusionIso F G adj Y (n + 1)).hom =
             (toLimInclusionIso F G adj X (n + 1)).hom ≫
               whiskerLeft (telescopeIn F (n + 1)).op
-                ((Ind.inclusion (Telescope C F)).map f) :=
+                ((Tinc F).map f) :=
           (ObjectProperty.ι _).congr_map hnat1
-        have h2 : (Ind.inclusion C).map ((Ind.equivalence C).inverse.map
+        have h2 : (incC).map ((Ind.equivalence C).inverse.map
             (ObjectProperty.homMk
-              (X := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+              (X := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj X,
                 isInd_seqObj F G adj n X⟩)
-              (Y := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+              (Y := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj Y,
                 isInd_seqObj F G adj n Y⟩)
-              (whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f)))) ≫
+              (whiskerLeft (telescopeIn F n).op ((Tinc F).map f)))) ≫
             (toLimInclusionIso F G adj Y n).hom =
             (toLimInclusionIso F G adj X n).hom ≫
               whiskerLeft (telescopeIn F n).op
-                ((Ind.inclusion (Telescope C F)).map f) :=
+                ((Tinc F).map f) :=
           (ObjectProperty.ι _).congr_map hnat2
-        have h1w : whiskerLeft F.op ((Ind.inclusion C).map ((Ind.equivalence C).inverse.map
+        have h1w : whiskerLeft F.op ((incC).map ((Ind.equivalence C).inverse.map
             (ObjectProperty.homMk
-              (X := ⟨(telescopeIn F (n + 1)).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+              (X := ⟨(telescopeIn F (n + 1)).op ⋙ (Tinc F).obj X,
                 isInd_seqObj F G adj (n + 1) X⟩)
-              (Y := ⟨(telescopeIn F (n + 1)).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+              (Y := ⟨(telescopeIn F (n + 1)).op ⋙ (Tinc F).obj Y,
                 isInd_seqObj F G adj (n + 1) Y⟩)
-              (whiskerLeft (telescopeIn F (n + 1)).op ((Ind.inclusion (Telescope C F)).map f))))) ≫
+              (whiskerLeft (telescopeIn F (n + 1)).op ((Tinc F).map f))))) ≫
             whiskerLeft F.op (toLimInclusionIso F G adj Y (n + 1)).hom =
             whiskerLeft F.op (toLimInclusionIso F G adj X (n + 1)).hom ≫
               whiskerLeft F.op (whiskerLeft (telescopeIn F (n + 1)).op
-                ((Ind.inclusion (Telescope C F)).map f)) := by
+                ((Tinc F).map f)) := by
           erw [← whiskerLeft_comp, ← whiskerLeft_comp, h1]
           rfl
         simp only [Category.assoc]
@@ -991,72 +972,72 @@ private noncomputable def toLim : Ind (Telescope C F) ⥤ LimInd C G where
             h1w, Category.assoc]
         refine congrArg (F.op.whiskerLeft (toLimInclusionIso F G adj X (n + 1)).hom ≫ ·) ?_
         have htel0 : whiskerLeft F.op (whiskerLeft (telescopeIn F (n + 1)).op
-              ((Ind.inclusion (Telescope C F)).map f)) ≫
+              ((Tinc F).map f)) ≫
             (Functor.associator F.op (telescopeIn F (n + 1)).op
-              ((Ind.inclusion (Telescope C F)).obj Y)).inv ≫
-            whiskerRight (telescopeInOpIso F n).hom ((Ind.inclusion (Telescope C F)).obj Y) =
+              ((Tinc F).obj Y)).inv ≫
+            whiskerRight (telescopeInOpIso F n).hom ((Tinc F).obj Y) =
             (Functor.associator F.op (telescopeIn F (n + 1)).op
-              ((Ind.inclusion (Telescope C F)).obj X)).inv ≫
-            whiskerRight (telescopeInOpIso F n).hom ((Ind.inclusion (Telescope C F)).obj X) ≫
-              whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f) := by
+              ((Tinc F).obj X)).inv ≫
+            whiskerRight (telescopeInOpIso F n).hom ((Tinc F).obj X) ≫
+              whiskerLeft (telescopeIn F n).op ((Tinc F).map f) := by
           ext x a
           dsimp [Functor.associator, telescopeInOpIso]
           exact ConcreteCategory.congr_hom
-            (((Ind.inclusion (Telescope C F)).map f).naturality
+            (((Tinc F).map f).naturality
               ((telescopeInIso F n).inv.app (unop x)).op).symm a
         have htel : whiskerLeft F.op (whiskerLeft (telescopeIn F (n + 1)).op
-              ((Ind.inclusion (Telescope C F)).map f)) ≫
+              ((Tinc F).map f)) ≫
             (Functor.associator F.op (telescopeIn F (n + 1)).op
-              ((Ind.inclusion (Telescope C F)).obj Y)).inv ≫
-            whiskerRight (telescopeInOpIso F n).hom ((Ind.inclusion (Telescope C F)).obj Y) ≫
+              ((Tinc F).obj Y)).inv ≫
+            whiskerRight (telescopeInOpIso F n).hom ((Tinc F).obj Y) ≫
             (toLimInclusionIso F G adj Y n).inv =
             (Functor.associator F.op (telescopeIn F (n + 1)).op
-              ((Ind.inclusion (Telescope C F)).obj X)).inv ≫
-            whiskerRight (telescopeInOpIso F n).hom ((Ind.inclusion (Telescope C F)).obj X) ≫
-            whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f) ≫
+              ((Tinc F).obj X)).inv ≫
+            whiskerRight (telescopeInOpIso F n).hom ((Tinc F).obj X) ≫
+            whiskerLeft (telescopeIn F n).op ((Tinc F).map f) ≫
             (toLimInclusionIso F G adj Y n).inv := by
           rw [← Category.assoc _ _ (toLimInclusionIso F G adj Y n).inv,
               ← Category.assoc _ _ (toLimInclusionIso F G adj Y n).inv,
               ← Category.assoc _ _ (toLimInclusionIso F G adj Y n).inv,
               ← Category.assoc _ _ (toLimInclusionIso F G adj Y n).inv, htel0]
         erw [htel]
-        have h2inv : whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f) ≫
+        have h2inv : whiskerLeft (telescopeIn F n).op ((Tinc F).map f) ≫
             (toLimInclusionIso F G adj Y n).inv =
             (toLimInclusionIso F G adj X n).inv ≫
-              (Ind.inclusion C).map ((Ind.equivalence C).inverse.map
+              (incC).map ((Ind.equivalence C).inverse.map
                 (ObjectProperty.homMk
-                  (X := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+                  (X := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj X,
                     isInd_seqObj F G adj n X⟩)
-                  (Y := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+                  (Y := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj Y,
                     isInd_seqObj F G adj n Y⟩)
-                  (whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f)))) := by
-          have hstep1 : whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f) ≫
+                  (whiskerLeft (telescopeIn F n).op ((Tinc F).map f)))) := by
+          have hstep1 : whiskerLeft (telescopeIn F n).op ((Tinc F).map f) ≫
               (toLimInclusionIso F G adj Y n).inv =
               (toLimInclusionIso F G adj X n).inv ≫
                 ((toLimInclusionIso F G adj X n).hom ≫
-                  whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f)) ≫
+                  whiskerLeft (telescopeIn F n).op ((Tinc F).map f)) ≫
                 (toLimInclusionIso F G adj Y n).inv := by
             simp only [← Category.assoc, Iso.inv_hom_id, Category.id_comp]
           have hstep2 := congrArg ((toLimInclusionIso F G adj X n).inv ≫ ·)
             (congrArg (· ≫ (toLimInclusionIso F G adj Y n).inv) h2.symm)
           have hstep3 : (toLimInclusionIso F G adj X n).inv ≫
-              (((Ind.inclusion C).map ((Ind.equivalence C).inverse.map
+              (((incC).map ((Ind.equivalence C).inverse.map
                 (ObjectProperty.homMk
-                  (X := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+                  (X := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj X,
                     isInd_seqObj F G adj n X⟩)
-                  (Y := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+                  (Y := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj Y,
                     isInd_seqObj F G adj n Y⟩)
-                  (whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f)))) ≫
+                  (whiskerLeft (telescopeIn F n).op ((Tinc F).map f)))) ≫
                 (toLimInclusionIso F G adj Y n).hom) ≫
                 (toLimInclusionIso F G adj Y n).inv) =
               (toLimInclusionIso F G adj X n).inv ≫
-                (Ind.inclusion C).map ((Ind.equivalence C).inverse.map
+                (incC).map ((Ind.equivalence C).inverse.map
                   (ObjectProperty.homMk
-                    (X := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+                    (X := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj X,
                       isInd_seqObj F G adj n X⟩)
-                    (Y := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+                    (Y := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj Y,
                       isInd_seqObj F G adj n Y⟩)
-                    (whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f)))) :=
+                    (whiskerLeft (telescopeIn F n).op ((Tinc F).map f)))) :=
             congrArg ((toLimInclusionIso F G adj X n).inv ≫ ·)
               ((Category.assoc _ _ _).trans
                 ((congrArg (_ ≫ ·) (Iso.hom_inv_id (toLimInclusionIso F G adj Y n))).trans
@@ -1072,11 +1053,11 @@ private noncomputable def toLim : Ind (Telescope C F) ⥤ LimInd C G where
     apply hext
     intro n
     have hid : (ObjectProperty.homMk
-        (X := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+        (X := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj X,
           isInd_seqObj F G adj n X⟩)
-        (Y := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+        (Y := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj X,
           isInd_seqObj F G adj n X⟩)
-        (whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map (𝟙 X)))) = 𝟙 _ := by
+        (whiskerLeft (telescopeIn F n).op ((Tinc F).map (𝟙 X)))) = 𝟙 _ := by
       apply ObjectProperty.hom_ext
       ext x a
       dsimp
@@ -1092,23 +1073,23 @@ private noncomputable def toLim : Ind (Telescope C F) ⥤ LimInd C G where
     apply hext
     intro n
     have hcomp : (ObjectProperty.homMk
-        (X := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+        (X := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj X,
           isInd_seqObj F G adj n X⟩)
-        (Y := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj Z,
+        (Y := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj Z,
           isInd_seqObj F G adj n Z⟩)
-        (whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map (f ≫ g)))) =
+        (whiskerLeft (telescopeIn F n).op ((Tinc F).map (f ≫ g)))) =
         ObjectProperty.homMk
-          (X := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+          (X := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj X,
             isInd_seqObj F G adj n X⟩)
-          (Y := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+          (Y := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj Y,
             isInd_seqObj F G adj n Y⟩)
-          (whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map f)) ≫
+          (whiskerLeft (telescopeIn F n).op ((Tinc F).map f)) ≫
         ObjectProperty.homMk
-          (X := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+          (X := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj Y,
             isInd_seqObj F G adj n Y⟩)
-          (Y := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj Z,
+          (Y := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj Z,
             isInd_seqObj F G adj n Z⟩)
-          (whiskerLeft (telescopeIn F n).op ((Ind.inclusion (Telescope C F)).map g)) := by
+          (whiskerLeft (telescopeIn F n).op ((Tinc F).map g)) := by
       apply ObjectProperty.hom_ext
       ext x a
       dsimp
@@ -1124,15 +1105,15 @@ section BackwardAndEquiv
 variable {C : Type} [SmallCategory C] (F G : C ⥤ C) (adj : F ⊣ G)
 
 private noncomputable def limStepIso (Y : LimInd C G) (n : ℕ) :
-    ((whiskeringLeft Cᵒᵖ Cᵒᵖ Type).obj F.op).obj ((Ind.inclusion C).obj (Y.obj (n + 1))) ≅
-      (Ind.inclusion C).obj (Y.obj n) :=
+    ((whiskeringLeft Cᵒᵖ Cᵒᵖ Type).obj F.op).obj ((incC).obj (Y.obj (n + 1))) ≅
+      (incC).obj (Y.obj n) :=
   ((indMapInclusionIso F G adj).app (Y.obj (n + 1))).symm ≪≫
-    (Ind.inclusion C).mapIso (Y.iso n)
+    (incC).mapIso (Y.iso n)
 
 private noncomputable def pullBy (Y : LimInd C G) (n : ℕ) :
     ∀ (d : ℕ) (z : C),
-      ((Ind.inclusion C).obj (Y.obj (n + d))).obj (op (iterObj F d z)) ≃
-        ((Ind.inclusion C).obj (Y.obj n)).obj (op z)
+      ((incC).obj (Y.obj (n + d))).obj (op (iterObj F d z)) ≃
+        ((incC).obj (Y.obj n)).obj (op z)
   | 0, _ => Equiv.refl _
   | d + 1, z =>
     ((limStepIso F G adj Y (n + d)).app (op (iterObj F d z))).toEquiv.trans (pullBy Y n d z)
@@ -1142,10 +1123,10 @@ private lemma pullBy_succ (Y : LimInd C G) (n d : ℕ) (z : C) (a) :
       pullBy F G adj Y n d z (((limStepIso F G adj Y (n + d)).hom.app (op (iterObj F d z))) a) := rfl
 
 private lemma pullBy_natural (Y : LimInd C G) (n d : ℕ) {z₁ z₂ : C} (g : z₁ ⟶ z₂)
-    (a : ((Ind.inclusion C).obj (Y.obj (n + d))).obj (op (iterObj F d z₂))) :
+    (a : ((incC).obj (Y.obj (n + d))).obj (op (iterObj F d z₂))) :
     pullBy F G adj Y n d z₁
-        (((Ind.inclusion C).obj (Y.obj (n + d))).map (iterMap F d g).op a) =
-      ((Ind.inclusion C).obj (Y.obj n)).map g.op (pullBy F G adj Y n d z₂ a) := by
+        (((incC).obj (Y.obj (n + d))).map (iterMap F d g).op a) =
+      ((incC).obj (Y.obj n)).map g.op (pullBy F G adj Y n d z₂ a) := by
   induction d with
   | zero => rfl
   | succ d ih =>
@@ -1157,23 +1138,23 @@ private lemma pullBy_natural (Y : LimInd C G) (n d : ℕ) {z₁ z₂ : C} (g : z
     rfl
 
 private noncomputable def pullIso (Y : LimInd C G) (n k : ℕ) (hn : n ≤ k) (z : C) :
-    ((Ind.inclusion C).obj (Y.obj k)).obj (op (iterObj F (k - n) z)) ≃
-      ((Ind.inclusion C).obj (Y.obj n)).obj (op z) :=
-  (eqToIso (congrArg (fun t => ((Ind.inclusion C).obj (Y.obj t)).obj
+    ((incC).obj (Y.obj k)).obj (op (iterObj F (k - n) z)) ≃
+      ((incC).obj (Y.obj n)).obj (op z) :=
+  (eqToIso (congrArg (fun t => ((incC).obj (Y.obj t)).obj
     (op (iterObj F (k - n) z))) (Nat.add_sub_of_le hn).symm)).toEquiv.trans
     (pullBy F G adj Y n (k - n) z)
 
 private lemma pullIso_eq_pullBy (Y : LimInd C G) (n d : ℕ) (z : C)
-    (a : ((Ind.inclusion C).obj (Y.obj (n + d))).obj (op (iterObj F (n + d - n) z))) :
+    (a : ((incC).obj (Y.obj (n + d))).obj (op (iterObj F (n + d - n) z))) :
     pullIso F G adj Y n (n + d) (Nat.le_add_right n d) z a =
       pullBy F G adj Y n d z
-        (((Ind.inclusion C).obj (Y.obj (n + d))).map
+        (((incC).obj (Y.obj (n + d))).map
           (eqToHom (by rw [Nat.add_sub_cancel_left])).op a) := by
   have he : ∀ (m : ℕ) (hm : m = d) (heq : n + m = n + d)
-      (b : ((Ind.inclusion C).obj (Y.obj (n + d))).obj (op (iterObj F m z))),
-      pullBy F G adj Y n m z ((eqToIso (congrArg (fun t => ((Ind.inclusion C).obj (Y.obj t)).obj
+      (b : ((incC).obj (Y.obj (n + d))).obj (op (iterObj F m z))),
+      pullBy F G adj Y n m z ((eqToIso (congrArg (fun t => ((incC).obj (Y.obj t)).obj
         (op (iterObj F m z))) heq.symm)).toEquiv b) =
-        pullBy F G adj Y n d z (((Ind.inclusion C).obj (Y.obj (n + d))).map
+        pullBy F G adj Y n d z (((incC).obj (Y.obj (n + d))).map
           (eqToHom (by subst hm; rfl)).op b) := by
     intro m hm heq b
     subst hm
@@ -1181,39 +1162,18 @@ private lemma pullIso_eq_pullBy (Y : LimInd C G) (n d : ℕ) (z : C)
     simp
   exact he (n + d - n) (Nat.add_sub_cancel_left n d) (Nat.add_sub_of_le (Nat.le_add_right n d)) a
 
-private lemma pullIso_natural (Y : LimInd C G) (n k : ℕ) (hn : n ≤ k) {z₁ z₂ : C} (g : z₁ ⟶ z₂)
-    (a : ((Ind.inclusion C).obj (Y.obj k)).obj (op (iterObj F (k - n) z₂))) :
-    pullIso F G adj Y n k hn z₁
-        (((Ind.inclusion C).obj (Y.obj k)).map (iterMap F (k - n) g).op a) =
-      ((Ind.inclusion C).obj (Y.obj n)).map g.op (pullIso F G adj Y n k hn z₂ a) := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
-  rw [pullIso_eq_pullBy, pullIso_eq_pullBy]
-  have hn_left : ∀ (d₁ : ℕ) (hd : d₁ = d) (w : ((Ind.inclusion C).obj (Y.obj (n + d))).obj
-      (op (iterObj F d₁ z₂))),
-      pullBy F G adj Y n d z₁ (((Ind.inclusion C).obj (Y.obj (n + d))).map
-        (eqToHom (by subst hd; rfl) : iterObj F d z₁ ⟶ iterObj F d₁ z₁).op
-        (((Ind.inclusion C).obj (Y.obj (n + d))).map (iterMap F d₁ g).op w)) =
-      ((Ind.inclusion C).obj (Y.obj n)).map g.op
-        (pullBy F G adj Y n d z₂ (((Ind.inclusion C).obj (Y.obj (n + d))).map
-          (eqToHom (by subst hd; rfl) : iterObj F d z₂ ⟶ iterObj F d₁ z₂).op w)) := by
-    intro d₁ hd w
-    subst hd
-    simp
-    exact pullBy_natural F G adj Y n d₁ g w
-  exact hn_left (n + d - n) (Nat.add_sub_cancel_left n d) a
-
 private lemma pullIso_refl (Y : LimInd C G) (n : ℕ) (z : C)
-    (a : ((Ind.inclusion C).obj (Y.obj n)).obj (op (iterObj F (n - n) z))) :
+    (a : ((incC).obj (Y.obj n)).obj (op (iterObj F (n - n) z))) :
     pullIso F G adj Y n n le_rfl z a =
-      ((Ind.inclusion C).obj (Y.obj n)).map
+      ((incC).obj (Y.obj n)).map
         (eqToHom ((congrArg (fun t => iterObj F t z) (Nat.sub_self n)).trans
           (iterObj_zero F z)).symm).op a := by
   exact pullIso_eq_pullBy F G adj Y n 0 z a
 
 private lemma pullIso_refl_symm (Y : LimInd C G) (n : ℕ) (z : C)
-    (a : ((Ind.inclusion C).obj (Y.obj n)).obj (op z)) :
+    (a : ((incC).obj (Y.obj n)).obj (op z)) :
     (pullIso F G adj Y n n le_rfl z).symm a =
-      ((Ind.inclusion C).obj (Y.obj n)).map
+      ((incC).obj (Y.obj n)).map
         (eqToHom ((congrArg (fun t => iterObj F t z) (Nat.sub_self n)).trans (iterObj_zero F z))).op a := by
   apply (pullIso F G adj Y n n le_rfl z).injective
   rw [Equiv.apply_symm_apply, pullIso_refl, ← ConcreteCategory.comp_apply,
@@ -1221,11 +1181,11 @@ private lemma pullIso_refl_symm (Y : LimInd C G) (n : ℕ) (z : C)
   simp
 
 private lemma pullIso_succ (Y : LimInd C G) (n k : ℕ) (hn : n ≤ k) (z : C)
-    (a : ((Ind.inclusion C).obj (Y.obj (k + 1))).obj (op (iterObj F (k + 1 - n) z))) :
+    (a : ((incC).obj (Y.obj (k + 1))).obj (op (iterObj F (k + 1 - n) z))) :
     pullIso F G adj Y n (k + 1) (Nat.le_succ_of_le hn) z a =
       pullIso F G adj Y n k hn z
         (((limStepIso F G adj Y k).hom.app (op (iterObj F (k - n) z)))
-          (((Ind.inclusion C).obj (Y.obj (k + 1))).map
+          (((incC).obj (Y.obj (k + 1))).map
             (eqToHom (by congr 1; rw [Nat.succ_sub hn]; rfl)) a)) := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
   change pullIso F G adj Y n (n + (d + 1)) (Nat.le_add_right n (d + 1)) z a = _
@@ -1251,12 +1211,12 @@ private lemma pullIso_succ (Y : LimInd C G) (n k : ℕ) (hn : n ≤ k) (z : C)
   simp [eqToHom_op]
   rfl
 
-private noncomputable def gluePreMap (Y : LimInd C G) {a b : Telescope C F}
+private noncomputable def gluePreMap (Y : LimInd C G) {a b : Tel F}
     (p : TelescopePreHom F b a) :
-    ((Ind.inclusion C).obj (Y.obj a.level)).obj (op a.obj) →
-      ((Ind.inclusion C).obj (Y.obj b.level)).obj (op b.obj) :=
+    ((incC).obj (Y.obj a.level)).obj (op a.obj) →
+      ((incC).obj (Y.obj b.level)).obj (op b.obj) :=
   fun v => pullIso F G adj Y b.level p.k p.ha b.obj
-    (((Ind.inclusion C).obj (Y.obj p.k)).map p.hom.op
+    (((incC).obj (Y.obj p.k)).map p.hom.op
       ((pullIso F G adj Y a.level p.k p.hb a.obj).symm v))
 
 private lemma map_conj_eqToHom {C : Type} [SmallCategory C] (F : C ⥤ C)
@@ -1274,26 +1234,26 @@ private lemma map_conj_eqToHom {C : Type} [SmallCategory C] (F : C ⥤ C)
   erw [← ConcreteCategory.comp_apply, e.inv_hom_id_app]
   simp
 
-private lemma gluePreMap_shift_succ (Y : LimInd C G) {a b : Telescope C F}
-    (p : TelescopePreHom F b a) (v : ((Ind.inclusion C).obj (Y.obj a.level)).obj (op a.obj)) :
+private lemma gluePreMap_shift_succ (Y : LimInd C G) {a b : Tel F}
+    (p : TelescopePreHom F b a) (v : ((incC).obj (Y.obj a.level)).obj (op a.obj)) :
     gluePreMap F G adj Y ⟨p.k + 1, Nat.le_succ_of_le p.ha, Nat.le_succ_of_le p.hb,
       shiftHom F p.ha p.hb (Nat.le_succ p.k) p.hom⟩ v =
       gluePreMap F G adj Y p v := by
   dsimp [gluePreMap]
   rw [pullIso_succ F G adj Y b.level p.k p.ha b.obj]
   have hsymm : (pullIso F G adj Y a.level (p.k + 1) (Nat.le_succ_of_le p.hb) a.obj).symm v =
-      ((Ind.inclusion C).obj (Y.obj (p.k + 1))).map
+      ((incC).obj (Y.obj (p.k + 1))).map
         (eqToHom (by rw [Nat.succ_sub p.hb]; rfl) :
           iterObj F (p.k + 1 - a.level) a.obj ⟶ F.obj (iterObj F (p.k - a.level) a.obj)).op
-        (show ((Ind.inclusion C).obj (Y.obj (p.k + 1))).obj
+        (show ((incC).obj (Y.obj (p.k + 1))).obj
             (op (F.obj (iterObj F (p.k - a.level) a.obj))) from
           ((limStepIso F G adj Y p.k).inv.app (op (iterObj F (p.k - a.level) a.obj)))
             ((pullIso F G adj Y a.level p.k p.hb a.obj).symm v)) := by
     apply (pullIso F G adj Y a.level (p.k + 1) (Nat.le_succ_of_le p.hb) a.obj).injective
     rw [Equiv.apply_symm_apply, pullIso_succ F G adj Y a.level p.k p.hb a.obj]
-    have hc : ∀ w, ((Ind.inclusion C).obj (Y.obj (p.k + 1))).map
+    have hc : ∀ w, ((incC).obj (Y.obj (p.k + 1))).map
         (eqToHom (by congr 1; rw [Nat.succ_sub p.hb]; rfl))
-        (((Ind.inclusion C).obj (Y.obj (p.k + 1))).map
+        (((incC).obj (Y.obj (p.k + 1))).map
           (eqToHom (by rw [Nat.succ_sub p.hb]; rfl) :
             iterObj F (p.k + 1 - a.level) a.obj ⟶
               F.obj (iterObj F (p.k - a.level) a.obj)).op w) = w := by
@@ -1341,9 +1301,9 @@ private lemma gluePreMap_shift_succ (Y : LimInd C G) {a b : Telescope C F}
     (by rw [Nat.succ_sub p.ha]; rfl) (by rw [Nat.succ_sub p.hb]; rfl) p.hom
     ((pullIso F G adj Y a.level p.k p.hb a.obj).symm v)
 
-private lemma gluePreMap_shift (Y : LimInd C G) {a b : Telescope C F}
+private lemma gluePreMap_shift (Y : LimInd C G) {a b : Tel F}
     (p : TelescopePreHom F b a) (k : ℕ) (hk : p.k ≤ k)
-    (v : ((Ind.inclusion C).obj (Y.obj a.level)).obj (op a.obj)) :
+    (v : ((incC).obj (Y.obj a.level)).obj (op a.obj)) :
     gluePreMap F G adj Y ⟨k, p.ha.trans hk, p.hb.trans hk, shiftHom F p.ha p.hb hk p.hom⟩ v =
       gluePreMap F G adj Y p v := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
@@ -1357,8 +1317,8 @@ private lemma gluePreMap_shift (Y : LimInd C G) {a b : Telescope C F}
     exact (gluePreMap_shift_succ F G adj Y
       ⟨p.k + d, p.ha.trans h1, p.hb.trans h1, shiftHom F p.ha p.hb h1 p.hom⟩ v).trans (ih h1)
 
-private noncomputable def gluePresheaf (Y : LimInd C G) : (Telescope C F)ᵒᵖ ⥤ Type where
-  obj a := ((Ind.inclusion C).obj (Y.obj a.unop.level)).obj (op a.unop.obj)
+private noncomputable def gluePresheaf (Y : LimInd C G) : (Tel F)ᵒᵖ ⥤ Type where
+  obj a := ((incC).obj (Y.obj a.unop.level)).obj (op a.unop.obj)
   map {a b} f := TypeCat.ofHom (Quotient.liftOn f.unop (gluePreMap F G adj Y)
     (fun p q ⟨k, hp, hq, hpq⟩ => by
       funext v
@@ -1383,7 +1343,7 @@ private noncomputable def gluePresheaf (Y : LimInd C G) : (Telescope C F)ᵒᵖ 
     dsimp [gluePreMap]
     simp [CategoryTheory.Functor.map_comp]
 
-private lemma gluePresheaf_map_mk (Y : LimInd C G) {a b : Telescope C F}
+private lemma gluePresheaf_map_mk (Y : LimInd C G) {a b : Tel F}
     (p : TelescopePreHom F b a) (v : (gluePresheaf F G adj Y).obj (op a)) :
     ((gluePresheaf F G adj Y).map (op ⟦p⟧)) v = gluePreMap F G adj Y p v := rfl
 
@@ -1392,11 +1352,11 @@ private lemma isFiltered_gluePresheaf (Y : LimInd C G) :
     IsFiltered (CostructuredArrow yoneda (gluePresheaf F G adj Y)) := by
   refine
     { nonempty := by
-        have : IsFiltered (CostructuredArrow yoneda ((Ind.inclusion C).obj (Y.obj 0))) :=
+        have : IsFiltered (CostructuredArrow yoneda ((incC).obj (Y.obj 0))) :=
           ((isIndObject_iff _).1 (Y.obj 0).isIndObject_inclusion_obj).1
-        obtain ⟨X₀⟩ := ‹IsFiltered (CostructuredArrow yoneda ((Ind.inclusion C).obj (Y.obj 0)))›.nonempty
+        obtain ⟨X₀⟩ := ‹IsFiltered (CostructuredArrow yoneda ((incC).obj (Y.obj 0)))›.nonempty
         let x₀ : (gluePresheaf F G adj Y).obj (op ⟨0, X₀.left⟩) :=
-          (yonedaEquiv X₀.hom : ((Ind.inclusion C).obj (Y.obj 0)).obj (op X₀.left))
+          (yonedaEquiv X₀.hom : ((incC).obj (Y.obj 0)).obj (op X₀.left))
         exact ⟨CostructuredArrow.mk (yonedaEquiv.symm x₀)⟩
       cocone_objs := fun A B => by
         let n := A.left.level
@@ -1408,20 +1368,20 @@ private lemma isFiltered_gluePresheaf (Y : LimInd C G) :
         have hm : m ≤ k := le_max_right _ _
         let a0 : (gluePresheaf F G adj Y).obj (op A.left) := yonedaEquiv A.hom
         let b0 : (gluePresheaf F G adj Y).obj (op B.left) := yonedaEquiv B.hom
-        let a : ((Ind.inclusion C).obj (Y.obj n)).obj (op x) := a0
-        let b : ((Ind.inclusion C).obj (Y.obj m)).obj (op y) := b0
+        let a : ((incC).obj (Y.obj n)).obj (op x) := a0
+        let b : ((incC).obj (Y.obj m)).obj (op y) := b0
         let a' := (pullIso F G adj Y n k hn x).symm a
         let b' := (pullIso F G adj Y m k hm y).symm b
-        let A' : CostructuredArrow yoneda ((Ind.inclusion C).obj (Y.obj k)) :=
+        let A' : CostructuredArrow yoneda ((incC).obj (Y.obj k)) :=
           CostructuredArrow.mk (yonedaEquiv.symm a')
-        let B' : CostructuredArrow yoneda ((Ind.inclusion C).obj (Y.obj k)) :=
+        let B' : CostructuredArrow yoneda ((incC).obj (Y.obj k)) :=
           CostructuredArrow.mk (yonedaEquiv.symm b')
-        have instFk : IsFiltered (CostructuredArrow yoneda ((Ind.inclusion C).obj (Y.obj k))) :=
+        have instFk : IsFiltered (CostructuredArrow yoneda ((incC).obj (Y.obj k))) :=
           ((isIndObject_iff _).1 (Y.obj k).isIndObject_inclusion_obj).1
         let Z' := @IsFiltered.max _ _ instFk.toIsFilteredOrEmpty A' B'
         let u' : A' ⟶ Z' := @IsFiltered.leftToMax _ _ instFk.toIsFilteredOrEmpty A' B'
         let v' : B' ⟶ Z' := @IsFiltered.rightToMax _ _ instFk.toIsFilteredOrEmpty A' B'
-        let c : ((Ind.inclusion C).obj (Y.obj k)).obj (op Z'.left) := yonedaEquiv Z'.hom
+        let c : ((incC).obj (Y.obj k)).obj (op Z'.left) := yonedaEquiv Z'.hom
         let c0 : (gluePresheaf F G adj Y).obj (op ⟨k, Z'.left⟩) := c
         let Z : CostructuredArrow yoneda (gluePresheaf F G adj Y) :=
           CostructuredArrow.mk (yonedaEquiv.symm c0)
@@ -1445,13 +1405,13 @@ private lemma isFiltered_gluePresheaf (Y : LimInd C G) :
           rw [← yonedaEquiv_naturality] at hw
           simp only [Equiv.apply_symm_apply] at hw
           rw [pullIso_refl_symm]
-          have hc' : ((Ind.inclusion C).obj (Y.obj k)).map
+          have hc' : ((incC).obj (Y.obj k)).map
               (u'.left ≫ eqToHom ((congrArg (fun t => iterObj F t Z'.left) (Nat.sub_self k)).trans
                 (iterObj_zero F Z'.left)).symm).op
-              (((Ind.inclusion C).obj (Y.obj k)).map
+              (((incC).obj (Y.obj k)).map
                 (eqToHom ((congrArg (fun t => iterObj F t Z'.left) (Nat.sub_self k)).trans
                   (iterObj_zero F Z'.left))).op c) =
-              ((Ind.inclusion C).obj (Y.obj k)).map u'.left.op c := by
+              ((incC).obj (Y.obj k)).map u'.left.op c := by
             rw [← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp,
                 ← op_comp, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
           rw [hc', hw, Equiv.apply_symm_apply]
@@ -1467,13 +1427,13 @@ private lemma isFiltered_gluePresheaf (Y : LimInd C G) :
           rw [← yonedaEquiv_naturality] at hw
           simp only [Equiv.apply_symm_apply] at hw
           rw [pullIso_refl_symm]
-          have hc' : ((Ind.inclusion C).obj (Y.obj k)).map
+          have hc' : ((incC).obj (Y.obj k)).map
               (v'.left ≫ eqToHom ((congrArg (fun t => iterObj F t Z'.left) (Nat.sub_self k)).trans
                 (iterObj_zero F Z'.left)).symm).op
-              (((Ind.inclusion C).obj (Y.obj k)).map
+              (((incC).obj (Y.obj k)).map
                 (eqToHom ((congrArg (fun t => iterObj F t Z'.left) (Nat.sub_self k)).trans
                   (iterObj_zero F Z'.left))).op c) =
-              ((Ind.inclusion C).obj (Y.obj k)).map v'.left.op c := by
+              ((incC).obj (Y.obj k)).map v'.left.op c := by
             rw [← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp,
                 ← op_comp, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
           rw [hc', hw, Equiv.apply_symm_apply]
@@ -1490,13 +1450,13 @@ private lemma isFiltered_gluePresheaf (Y : LimInd C G) :
         have hb : B.left.level ≤ k := pu.hb.trans hku
         let a0 : (gluePresheaf F G adj Y).obj (op A.left) := yonedaEquiv A.hom
         let b0 : (gluePresheaf F G adj Y).obj (op B.left) := yonedaEquiv B.hom
-        let a : ((Ind.inclusion C).obj (Y.obj A.left.level)).obj (op A.left.obj) := a0
-        let b : ((Ind.inclusion C).obj (Y.obj B.left.level)).obj (op B.left.obj) := b0
+        let a : ((incC).obj (Y.obj A.left.level)).obj (op A.left.obj) := a0
+        let b : ((incC).obj (Y.obj B.left.level)).obj (op B.left.obj) := b0
         let a' := (pullIso F G adj Y A.left.level k ha A.left.obj).symm a
         let b' := (pullIso F G adj Y B.left.level k hb B.left.obj).symm b
-        let A' : CostructuredArrow yoneda ((Ind.inclusion C).obj (Y.obj k)) :=
+        let A' : CostructuredArrow yoneda ((incC).obj (Y.obj k)) :=
           CostructuredArrow.mk (yonedaEquiv.symm a')
-        let B' : CostructuredArrow yoneda ((Ind.inclusion C).obj (Y.obj k)) :=
+        let B' : CostructuredArrow yoneda ((incC).obj (Y.obj k)) :=
           CostructuredArrow.mk (yonedaEquiv.symm b')
         have huw : yoneda.map u' ≫ B'.hom = A'.hom := by
           apply yonedaEquiv.injective
@@ -1524,7 +1484,7 @@ private lemma isFiltered_gluePresheaf (Y : LimInd C G) :
           apply (pullIso F G adj Y A.left.level k ha A.left.obj).injective
           rw [Equiv.apply_symm_apply]
           exact hwv
-        have instFk : IsFiltered (CostructuredArrow yoneda ((Ind.inclusion C).obj (Y.obj k))) :=
+        have instFk : IsFiltered (CostructuredArrow yoneda ((incC).obj (Y.obj k))) :=
           ((isIndObject_iff _).1 (Y.obj k).isIndObject_inclusion_obj).1
         let U' : A' ⟶ B' := CostructuredArrow.homMk u' huw
         let V' : A' ⟶ B' := CostructuredArrow.homMk v' hvw
@@ -1533,7 +1493,7 @@ private lemma isFiltered_gluePresheaf (Y : LimInd C G) :
         have heq : u' ≫ w'.left = v' ≫ w'.left :=
           congrArg CommaMorphism.left (@IsFiltered.coeq_condition _ _ instFk.toIsFilteredOrEmpty A' B' U' V')
         let z0 : (gluePresheaf F G adj Y).obj (op ⟨k, Z'.left⟩) :=
-          (yonedaEquiv Z'.hom : ((Ind.inclusion C).obj (Y.obj k)).obj (op Z'.left))
+          (yonedaEquiv Z'.hom : ((incC).obj (Y.obj k)).obj (op Z'.left))
         let Z : CostructuredArrow yoneda (gluePresheaf F G adj Y) :=
           CostructuredArrow.mk (yonedaEquiv.symm z0)
         let w_tel : B.left ⟶ Z.left :=
@@ -1552,13 +1512,13 @@ private lemma isFiltered_gluePresheaf (Y : LimInd C G) :
           rw [← yonedaEquiv_naturality] at hww
           simp only [Equiv.apply_symm_apply] at hww
           rw [pullIso_refl_symm]
-          have hc' : ((Ind.inclusion C).obj (Y.obj k)).map
+          have hc' : ((incC).obj (Y.obj k)).map
               (w'.left ≫ eqToHom ((congrArg (fun t => iterObj F t Z'.left) (Nat.sub_self k)).trans
                 (iterObj_zero F Z'.left)).symm).op
-              (((Ind.inclusion C).obj (Y.obj k)).map
+              (((incC).obj (Y.obj k)).map
                 (eqToHom ((congrArg (fun t => iterObj F t Z'.left) (Nat.sub_self k)).trans
                   (iterObj_zero F Z'.left))).op z0) =
-              ((Ind.inclusion C).obj (Y.obj k)).map w'.left.op z0 := by
+              ((incC).obj (Y.obj k)).map w'.left.op z0 := by
             rw [← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp,
                 ← op_comp, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
           rw [hc', hww, Equiv.apply_symm_apply]
@@ -1622,25 +1582,25 @@ private lemma isInd_gluePresheaf (Y : LimInd C G) :
 
 private noncomputable def glueNatTrans {Y₁ Y₂ : LimInd C G} (f : Y₁ ⟶ Y₂) :
     gluePresheaf F G adj Y₁ ⟶ gluePresheaf F G adj Y₂ where
-  app a := ((Ind.inclusion C).map (f.app a.unop.level)).app (op a.unop.obj)
+  app a := ((incC).map (f.app a.unop.level)).app (op a.unop.obj)
   naturality a b g := by
     rcases g with ⟨g⟩
     refine Quotient.inductionOn g fun p => ?_
     ext v
-    change ((Ind.inclusion C).map (f.app b.unop.level)).app (op b.unop.obj)
+    change ((incC).map (f.app b.unop.level)).app (op b.unop.obj)
         (gluePreMap F G adj Y₁ p v) =
-      gluePreMap F G adj Y₂ p (((Ind.inclusion C).map (f.app a.unop.level)).app (op a.unop.obj) v)
-    have hnat_step : ∀ (n : ℕ) (z : C) (w : ((Ind.inclusion C).obj (Y₁.obj (n + 1))).obj (op (F.obj z))),
-        ((Ind.inclusion C).map (f.app n)).app (op z) ((limStepIso F G adj Y₁ n).hom.app (op z) w) =
+      gluePreMap F G adj Y₂ p (((incC).map (f.app a.unop.level)).app (op a.unop.obj) v)
+    have hnat_step : ∀ (n : ℕ) (z : C) (w : ((incC).obj (Y₁.obj (n + 1))).obj (op (F.obj z))),
+        ((incC).map (f.app n)).app (op z) ((limStepIso F G adj Y₁ n).hom.app (op z) w) =
           (limStepIso F G adj Y₂ n).hom.app (op z)
-            (((Ind.inclusion C).map (f.app (n + 1))).app (op (F.obj z)) w) := by
+            (((incC).map (f.app (n + 1))).app (op (F.obj z)) w) := by
       intro n z w
-      have hfn := (Ind.inclusion C).congr_map (f.naturality n)
+      have hfn := (incC).congr_map (f.naturality n)
       rw [Functor.map_comp, Functor.map_comp] at hfn
       have hinc := (indMapInclusionIso F G adj).inv.naturality (f.app (n + 1))
       dsimp only [Functor.comp_map] at hinc
-      have hcomp : (limStepIso F G adj Y₁ n).hom ≫ (Ind.inclusion C).map (f.app n) =
-          whiskerLeft F.op ((Ind.inclusion C).map (f.app (n + 1))) ≫
+      have hcomp : (limStepIso F G adj Y₁ n).hom ≫ (incC).map (f.app n) =
+          whiskerLeft F.op ((incC).map (f.app (n + 1))) ≫
             (limStepIso F G adj Y₂ n).hom := by
         simp only [limStepIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom]
         rw [Category.assoc, ← hfn, ← Category.assoc]
@@ -1653,17 +1613,17 @@ private noncomputable def glueNatTrans {Y₁ Y₂ : LimInd C G} (f : Y₁ ⟶ Y�
       simp only [ConcreteCategory.comp_apply] at hcomp_w
       exact hcomp_w
     have hnat_pull : ∀ (n k : ℕ) (hn : n ≤ k) (z : C)
-        (w : ((Ind.inclusion C).obj (Y₁.obj k)).obj (op (iterObj F (k - n) z))),
-        ((Ind.inclusion C).map (f.app n)).app (op z) (pullIso F G adj Y₁ n k hn z w) =
+        (w : ((incC).obj (Y₁.obj k)).obj (op (iterObj F (k - n) z))),
+        ((incC).map (f.app n)).app (op z) (pullIso F G adj Y₁ n k hn z w) =
           pullIso F G adj Y₂ n k hn z
-            (((Ind.inclusion C).map (f.app k)).app (op (iterObj F (k - n) z)) w) := by
+            (((incC).map (f.app k)).app (op (iterObj F (k - n) z)) w) := by
       intro n k hn z w
       obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
       rw [pullIso_eq_pullBy, pullIso_eq_pullBy]
-      have hpull : ∀ (m : ℕ) (w' : ((Ind.inclusion C).obj (Y₁.obj (n + m))).obj (op (iterObj F m z))),
-          ((Ind.inclusion C).map (f.app n)).app (op z) (pullBy F G adj Y₁ n m z w') =
+      have hpull : ∀ (m : ℕ) (w' : ((incC).obj (Y₁.obj (n + m))).obj (op (iterObj F m z))),
+          ((incC).map (f.app n)).app (op z) (pullBy F G adj Y₁ n m z w') =
             pullBy F G adj Y₂ n m z
-              (((Ind.inclusion C).map (f.app (n + m))).app (op (iterObj F m z)) w') := by
+              (((incC).map (f.app (n + m))).app (op (iterObj F m z)) w') := by
         intro m
         induction m with
         | zero => intro w'; rfl
@@ -1672,13 +1632,13 @@ private noncomputable def glueNatTrans {Y₁ Y₂ : LimInd C G} (f : Y₁ ⟶ Y�
           have hs := hnat_step (n + m) (iterObj F m z) w'
           rw [pullBy_succ, pullBy_succ, ih, hs]
           rfl
-      have hd : ∀ (m : ℕ) (hm : m = d) (w' : ((Ind.inclusion C).obj (Y₁.obj (n + d))).obj (op (iterObj F m z))),
-          ((Ind.inclusion C).map (f.app n)).app (op z)
-            (pullBy F G adj Y₁ n d z (((Ind.inclusion C).obj (Y₁.obj (n + d))).map
+      have hd : ∀ (m : ℕ) (hm : m = d) (w' : ((incC).obj (Y₁.obj (n + d))).obj (op (iterObj F m z))),
+          ((incC).map (f.app n)).app (op z)
+            (pullBy F G adj Y₁ n d z (((incC).obj (Y₁.obj (n + d))).map
               (eqToHom (by subst hm; rfl)).op w')) =
-            pullBy F G adj Y₂ n d z (((Ind.inclusion C).obj (Y₂.obj (n + d))).map
+            pullBy F G adj Y₂ n d z (((incC).obj (Y₂.obj (n + d))).map
               (eqToHom (by subst hm; rfl)).op
-              (((Ind.inclusion C).map (f.app (n + d))).app (op (iterObj F m z)) w')) := by
+              (((incC).map (f.app (n + d))).app (op (iterObj F m z)) w')) := by
         intro m hm w'; subst hm
         simp only [eqToHom_refl, op_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
         exact hpull m w'
@@ -1686,14 +1646,14 @@ private noncomputable def glueNatTrans {Y₁ Y₂ : LimInd C G} (f : Y₁ ⟶ Y�
     dsimp only [gluePreMap]
     rw [hnat_pull b.unop.level p.k p.ha b.unop.obj]
     congr 1
-    let v0 : ((Ind.inclusion C).obj (Y₁.obj a.unop.level)).obj (op a.unop.obj) := v
-    change ((Ind.inclusion C).map (f.app p.k)).app (op (iterObj F (p.k - b.unop.level) b.unop.obj))
-        (((Ind.inclusion C).obj (Y₁.obj p.k)).map p.hom.op
+    let v0 : ((incC).obj (Y₁.obj a.unop.level)).obj (op a.unop.obj) := v
+    change ((incC).map (f.app p.k)).app (op (iterObj F (p.k - b.unop.level) b.unop.obj))
+        (((incC).obj (Y₁.obj p.k)).map p.hom.op
           ((pullIso F G adj Y₁ a.unop.level p.k p.hb a.unop.obj).symm v0)) =
-      ((Ind.inclusion C).obj (Y₂.obj p.k)).map p.hom.op
+      ((incC).obj (Y₂.obj p.k)).map p.hom.op
         ((pullIso F G adj Y₂ a.unop.level p.k p.hb a.unop.obj).symm
-          (((Ind.inclusion C).map (f.app a.unop.level)).app (op a.unop.obj) v0))
-    have hnat_p := ConcreteCategory.congr_hom (((Ind.inclusion C).map (f.app p.k)).naturality p.hom.op)
+          (((incC).map (f.app a.unop.level)).app (op a.unop.obj) v0))
+    have hnat_p := ConcreteCategory.congr_hom (((incC).map (f.app p.k)).naturality p.hom.op)
       ((pullIso F G adj Y₁ a.unop.level p.k p.hb a.unop.obj).symm v0)
     simp only [ConcreteCategory.comp_apply] at hnat_p
     rw [hnat_p]
@@ -1702,10 +1662,10 @@ private noncomputable def glueNatTrans {Y₁ Y₂ : LimInd C G} (f : Y₁ ⟶ Y�
     rw [Equiv.apply_symm_apply, ← hnat_pull a.unop.level p.k p.hb a.unop.obj,
         Equiv.apply_symm_apply]
 
-private noncomputable def fromLim : LimInd C G ⥤ Ind (Telescope C F) where
-  obj Y := (Ind.equivalence (Telescope C F)).inverse.obj
+private noncomputable def fromLim : LimInd C G ⥤ Ind (Tel F) where
+  obj Y := (Ind.equivalence (Tel F)).inverse.obj
     ⟨gluePresheaf F G adj Y, isInd_gluePresheaf F G adj Y⟩
-  map {Y₁ Y₂} f := (Ind.equivalence (Telescope C F)).inverse.map
+  map {Y₁ Y₂} f := (Ind.equivalence (Tel F)).inverse.map
     (ObjectProperty.homMk
       (X := ⟨gluePresheaf F G adj Y₁, isInd_gluePresheaf F G adj Y₁⟩)
       (Y := ⟨gluePresheaf F G adj Y₂, isInd_gluePresheaf F G adj Y₂⟩)
@@ -1745,17 +1705,17 @@ private noncomputable def fromLim : LimInd C G ⥤ Ind (Telescope C F) where
       rfl
     rw [h, CategoryTheory.Functor.map_comp]
 
-private lemma pullBy_toLim (X : Ind (Telescope C F)) (n d : ℕ) (z : C)
-    (a : ((Ind.inclusion C).obj ((toLim F G adj).obj X |>.obj (n + d))).obj (op (iterObj F d z))) :
+private lemma pullBy_toLim (X : Ind (Tel F)) (n d : ℕ) (z : C)
+    (a : ((incC).obj ((toLim F G adj).obj X |>.obj (n + d))).obj (op (iterObj F d z))) :
     pullBy F G adj ((toLim F G adj).obj X) n d z a =
       ((toLimInclusionIso F G adj X n).inv.app (op z))
-        (((Ind.inclusion (Telescope C F)).obj X).map (levelIsoBy F n d z).inv.op
+        (((Tinc F).obj X).map (levelIsoBy F n d z).inv.op
           (((toLimInclusionIso F G adj X (n + d)).hom.app (op (iterObj F d z))) a)) := by
   induction d with
   | zero =>
     dsimp [pullBy, levelIsoBy, toLim, toLimObj]
     change a = ((toLimInclusionIso F G adj X n).inv.app (op z))
-      (((Ind.inclusion (Telescope C F)).obj X).map (𝟙 _)
+      (((Tinc F).obj X).map (𝟙 _)
         (((toLimInclusionIso F G adj X n).hom.app (op z)) a))
     simp
     exact (ConcreteCategory.congr_hom ((toLimInclusionIso F G adj X n).hom_inv_id_app (op z)) a).symm
@@ -1768,8 +1728,8 @@ private lemma pullBy_toLim (X : Ind (Telescope C F)) (n d : ℕ) (z : C)
         (toLimInclusionIso F G adj X (n + d)).hom =
         whiskerLeft F.op (toLimInclusionIso F G adj X (n + d + 1)).hom ≫
           (Functor.associator F.op (telescopeIn F (n + d + 1)).op
-            ((Ind.inclusion (Telescope C F)).obj X)).inv ≫
-          whiskerRight (telescopeInOpIso F (n + d)).hom ((Ind.inclusion (Telescope C F)).obj X) := by
+            ((Tinc F).obj X)).inv ≫
+          whiskerRight (telescopeInOpIso F (n + d)).hom ((Tinc F).obj X) := by
       dsimp [limStepIso, toLim]
       erw [Functor.FullyFaithful.preimageIso_hom, Ind.inclusion.fullyFaithful.map_preimage]
       rw [Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom]
@@ -1783,22 +1743,22 @@ private lemma pullBy_toLim (X : Ind (Telescope C F)) (n d : ℕ) (z : C)
     erw [Iso.trans_inv, op_comp, CategoryTheory.Functor.map_comp, ConcreteCategory.comp_apply]
     rfl
 
-private lemma pullIso_toLim (X : Ind (Telescope C F)) (n k : ℕ) (hn : n ≤ k) (z : C)
-    (a : ((Ind.inclusion C).obj ((toLim F G adj).obj X |>.obj k)).obj (op (iterObj F (k - n) z))) :
+private lemma pullIso_toLim (X : Ind (Tel F)) (n k : ℕ) (hn : n ≤ k) (z : C)
+    (a : ((incC).obj ((toLim F G adj).obj X |>.obj k)).obj (op (iterObj F (k - n) z))) :
     pullIso F G adj ((toLim F G adj).obj X) n k hn z a =
       ((toLimInclusionIso F G adj X n).inv.app (op z))
-        (((Ind.inclusion (Telescope C F)).obj X).map (levelIso F n k hn z).inv.op
+        (((Tinc F).obj X).map (levelIso F n k hn z).inv.op
           (((toLimInclusionIso F G adj X k).hom.app (op (iterObj F (k - n) z))) a)) := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
   rw [pullIso_eq_pullBy]
-  have hd : ∀ (m : ℕ) (hm : m = d) (a' : ((Ind.inclusion C).obj ((toLim F G adj).obj X |>.obj (n + d))).obj
+  have hd : ∀ (m : ℕ) (hm : m = d) (a' : ((incC).obj ((toLim F G adj).obj X |>.obj (n + d))).obj
       (op (iterObj F m z))) (h1 : n + d = n + m),
       pullBy F G adj ((toLim F G adj).obj X) n d z
-        (((Ind.inclusion C).obj ((toLim F G adj).obj X |>.obj (n + d))).map
+        (((incC).obj ((toLim F G adj).obj X |>.obj (n + d))).map
           (eqToHom (by subst hm; rfl)).op a') =
       ((toLimInclusionIso F G adj X n).inv.app (op z))
-        (((Ind.inclusion (Telescope C F)).obj X).map
-          (eqToIso (congrArg (fun t => (⟨t, iterObj F m z⟩ : Telescope C F)) h1) ≪≫
+        (((Tinc F).obj X).map
+          (eqToIso (congrArg (fun t => (⟨t, iterObj F m z⟩ : Tel F)) h1) ≪≫
             levelIsoBy F n m z).inv.op
           (((toLimInclusionIso F G adj X (n + d)).hom.app (op (iterObj F m z))) a')) := by
     intro m hm a' h1
@@ -1809,8 +1769,8 @@ private lemma pullIso_toLim (X : Ind (Telescope C F)) (n k : ℕ) (hn : n ≤ k)
     exact pullBy_toLim F G adj X n d z a'
   exact hd (n + d - n) (Nat.add_sub_cancel_left n d) a (Nat.add_sub_of_le (Nat.le_add_right n d)).symm
 
-private noncomputable def unitPresheafIso (X : Ind (Telescope C F)) :
-    (Ind.inclusion (Telescope C F)).obj X ≅ gluePresheaf F G adj ((toLim F G adj).obj X) :=
+private noncomputable def unitPresheafIso (X : Ind (Tel F)) :
+    (Tinc F).obj X ≅ gluePresheaf F G adj ((toLim F G adj).obj X) :=
   NatIso.ofComponents
     (fun a => ((toLimInclusionIso F G adj X a.unop.level).app (op a.unop.obj)).symm)
     (fun {a b} g => by
@@ -1818,15 +1778,15 @@ private noncomputable def unitPresheafIso (X : Ind (Telescope C F)) :
       refine Quotient.inductionOn g fun p => ?_
       ext v
       change ((toLimInclusionIso F G adj X b.unop.level).app (op b.unop.obj)).inv
-          (((Ind.inclusion (Telescope C F)).obj X).map (op ⟦p⟧) v) =
+          (((Tinc F).obj X).map (op ⟦p⟧) v) =
         ((gluePresheaf F G adj ((toLim F G adj).obj X)).map (op ⟦p⟧))
           (((toLimInclusionIso F G adj X a.unop.level).app (op a.unop.obj)).inv v)
       erw [gluePresheaf_map_mk]
       dsimp only [gluePreMap]
       change ((toLimInclusionIso F G adj X b.unop.level).app (op b.unop.obj)).inv
-          (((Ind.inclusion (Telescope C F)).obj X).map (op ⟦p⟧) v) =
+          (((Tinc F).obj X).map (op ⟦p⟧) v) =
         pullIso F G adj ((toLim F G adj).obj X) b.unop.level p.k p.ha b.unop.obj
-          (((Ind.inclusion C).obj (((toLim F G adj).obj X).obj p.k)).map p.hom.op
+          (((incC).obj (((toLim F G adj).obj X).obj p.k)).map p.hom.op
             ((pullIso F G adj ((toLim F G adj).obj X) a.unop.level p.k p.hb a.unop.obj).symm
               (((toLimInclusionIso F G adj X a.unop.level).app (op a.unop.obj)).inv v)))
       symm
@@ -1838,20 +1798,20 @@ private noncomputable def unitPresheafIso (X : Ind (Telescope C F)) :
       have hsymm : (pullIso F G adj ((toLim F G adj).obj X) a.unop.level p.k p.hb a.unop.obj).symm
           (((toLimInclusionIso F G adj X a.unop.level).inv.app (op a.unop.obj)) v) =
           ((toLimInclusionIso F G adj X p.k).inv.app (op (iterObj F (p.k - a.unop.level) a.unop.obj)))
-            (((Ind.inclusion (Telescope C F)).obj X).map
+            (((Tinc F).obj X).map
               (levelIso F a.unop.level p.k p.hb a.unop.obj).hom.op v) := by
         apply (pullIso F G adj ((toLim F G adj).obj X) a.unop.level p.k p.hb a.unop.obj).injective
         erw [Equiv.apply_symm_apply, pullIso_toLim]
         have hc1 : ((toLimInclusionIso F G adj X p.k).hom.app _)
             (((toLimInclusionIso F G adj X p.k).inv.app _)
-              (((Ind.inclusion (Telescope C F)).obj X).map
+              (((Tinc F).obj X).map
                 (levelIso F a.unop.level p.k p.hb a.unop.obj).hom.op v)) =
-            ((Ind.inclusion (Telescope C F)).obj X).map
+            ((Tinc F).obj X).map
               (levelIso F a.unop.level p.k p.hb a.unop.obj).hom.op v :=
           ConcreteCategory.congr_hom ((toLimInclusionIso F G adj X p.k).inv_hom_id_app _) _
-        have hc1' : ((Ind.inclusion (Telescope C F)).obj X).map
+        have hc1' : ((Tinc F).obj X).map
             (levelIso F a.unop.level p.k p.hb a.unop.obj).inv.op
-            (((Ind.inclusion (Telescope C F)).obj X).map
+            (((Tinc F).obj X).map
               (levelIso F a.unop.level p.k p.hb a.unop.obj).hom.op v) = v := by
           rw [← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp, ← op_comp,
               Iso.inv_hom_id, op_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
@@ -1861,13 +1821,13 @@ private noncomputable def unitPresheafIso (X : Ind (Telescope C F)) :
       rw [hsymm]
       have hnat_p : ((toLimInclusionIso F G adj X p.k).inv.app
             (op (iterObj F (p.k - (unop b).level) (unop b).obj)))
-          (((telescopeIn F p.k).op ⋙ (Ind.inclusion (Telescope C F)).obj X).map p.hom.op
-            (((Ind.inclusion (Telescope C F)).obj X).map
+          (((telescopeIn F p.k).op ⋙ (Tinc F).obj X).map p.hom.op
+            (((Tinc F).obj X).map
               (levelIso F a.unop.level p.k p.hb a.unop.obj).hom.op v)) =
-          ((Ind.inclusion C).obj (toLimObj F G adj X p.k)).map p.hom.op
+          ((incC).obj (toLimObj F G adj X p.k)).map p.hom.op
             (((toLimInclusionIso F G adj X p.k).inv.app
               (op (iterObj F (p.k - (unop a).level) (unop a).obj)))
-              (((Ind.inclusion (Telescope C F)).obj X).map
+              (((Tinc F).obj X).map
                 (levelIso F a.unop.level p.k p.hb a.unop.obj).hom.op v)) :=
         ConcreteCategory.congr_hom ((toLimInclusionIso F G adj X p.k).inv.naturality p.hom.op) _
       have hc2 : ∀ (c0 : Cᵒᵖ) z, ((toLimInclusionIso F G adj X p.k).hom.app c0)
@@ -1875,21 +1835,21 @@ private noncomputable def unitPresheafIso (X : Ind (Telescope C F)) :
         ConcreteCategory.congr_hom ((toLimInclusionIso F G adj X p.k).inv_hom_id_app c0) z
       have h1_eq : ((toLimInclusionIso F G adj X p.k).hom.app
             (op (iterObj F (p.k - (unop b).level) (unop b).obj)))
-          (((Ind.inclusion C).obj (toLimObj F G adj X p.k)).map p.hom.op
+          (((incC).obj (toLimObj F G adj X p.k)).map p.hom.op
             (((toLimInclusionIso F G adj X p.k).inv.app
               (op (iterObj F (p.k - (unop a).level) (unop a).obj)))
-              (((Ind.inclusion (Telescope C F)).obj X).map
+              (((Tinc F).obj X).map
                 (levelIso F a.unop.level p.k p.hb a.unop.obj).hom.op v))) =
-          (((telescopeIn F p.k).op ⋙ (Ind.inclusion (Telescope C F)).obj X).map p.hom.op)
-            (((Ind.inclusion (Telescope C F)).obj X).map
+          (((telescopeIn F p.k).op ⋙ (Tinc F).obj X).map p.hom.op)
+            (((Tinc F).obj X).map
               (levelIso F a.unop.level p.k p.hb a.unop.obj).hom.op v) := by
         rw [← hnat_p]
         exact hc2 _ _
       erw [h1_eq]
       congr 1
-      have hfac := congrArg (fun (φ : (⟨(unop b).level, (unop b).obj⟩ : Telescope C F) ⟶
+      have hfac := congrArg (fun (φ : (⟨(unop b).level, (unop b).obj⟩ : Tel F) ⟶
           ⟨(unop a).level, (unop a).obj⟩) =>
-          ConcreteCategory.hom (((Ind.inclusion (Telescope C F)).obj X).map φ.op) v)
+          ConcreteCategory.hom (((Tinc F).obj X).map φ.op) v)
         (telescope_hom_factor F p.ha p.hb p.hom)
       dsimp only [telescopeIn] at hfac
       erw [op_comp, op_comp, CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
@@ -1898,20 +1858,20 @@ private noncomputable def unitPresheafIso (X : Ind (Telescope C F)) :
       rfl)
 
 private noncomputable def unitIso :
-    𝟭 (Ind (Telescope C F)) ≅ toLim F G adj ⋙ fromLim F G adj :=
+    𝟭 (Ind (Tel F)) ≅ toLim F G adj ⋙ fromLim F G adj :=
   NatIso.ofComponents
     (fun X => Ind.inclusion.fullyFaithful.preimageIso
       (unitPresheafIso F G adj X ≪≫
-        ((ObjectProperty.ι _).mapIso ((Ind.equivalence (Telescope C F)).counitIso.app
+        ((ObjectProperty.ι _).mapIso ((Ind.equivalence (Tel F)).counitIso.app
           ⟨gluePresheaf F G adj ((toLim F G adj).obj X),
             isInd_gluePresheaf F G adj ((toLim F G adj).obj X)⟩)).symm))
     (fun {X Y} f => by
-      apply (Ind.inclusion (Telescope C F)).map_injective
+      apply (Tinc F).map_injective
       dsimp [fromLim]
       simp only [CategoryTheory.Functor.map_comp, Functor.FullyFaithful.preimageIso_hom,
         Ind.inclusion.fullyFaithful.map_preimage]
       erw [Iso.trans_hom, Iso.symm_hom, Category.assoc]
-      have hnat := ((Ind.equivalence (Telescope C F)).counitIso.inv).naturality
+      have hnat := ((Ind.equivalence (Tel F)).counitIso.inv).naturality
         (ObjectProperty.homMk
           (X := ⟨gluePresheaf F G adj ((toLim F G adj).obj X),
             isInd_gluePresheaf F G adj ((toLim F G adj).obj X)⟩)
@@ -1923,24 +1883,24 @@ private noncomputable def unitIso :
       erw [← Category.assoc, ← hnat', Category.assoc]
       erw [← Category.assoc _ (unitPresheafIso F G adj Y).hom,
           ← Category.assoc (unitPresheafIso F G adj X).hom]
-      refine congrArg (· ≫ ((Ind.equivalence (Telescope C F)).counitIso.inv.app
+      refine congrArg (· ≫ ((Ind.equivalence (Tel F)).counitIso.inv.app
         { obj := gluePresheaf F G adj ((toLim F G adj).obj Y),
           property := isInd_gluePresheaf F G adj ((toLim F G adj).obj Y) }).hom) ?_
       ext a v
       dsimp [unitPresheafIso, glueNatTrans, toLim]
       have ht := ((Ind.equivalence C).counitIso.inv).naturality
         (ObjectProperty.homMk
-          (X := ⟨(telescopeIn F a.unop.level).op ⋙ (Ind.inclusion (Telescope C F)).obj X,
+          (X := ⟨(telescopeIn F a.unop.level).op ⋙ (Tinc F).obj X,
             isInd_seqObj F G adj a.unop.level X⟩)
-          (Y := ⟨(telescopeIn F a.unop.level).op ⋙ (Ind.inclusion (Telescope C F)).obj Y,
+          (Y := ⟨(telescopeIn F a.unop.level).op ⋙ (Tinc F).obj Y,
             isInd_seqObj F G adj a.unop.level Y⟩)
           (whiskerLeft (telescopeIn F a.unop.level).op
-            ((Ind.inclusion (Telescope C F)).map f)))
+            ((Tinc F).map f)))
       have ht' := congrArg (fun φ => φ.hom) ht
       exact ConcreteCategory.congr_hom (congr_app ht' (op a.unop.obj)) v)
 
 private noncomputable def glueLevelIso (Y : LimInd C G) (n : ℕ) :
-    (telescopeIn F n).op ⋙ gluePresheaf F G adj Y ≅ (Ind.inclusion C).obj (Y.obj n) :=
+    (telescopeIn F n).op ⋙ gluePresheaf F G adj Y ≅ (incC).obj (Y.obj n) :=
   NatIso.ofComponents
     (fun _ => Iso.refl _)
     (fun {x y} f => by
@@ -1953,7 +1913,7 @@ private noncomputable def glueLevelIso (Y : LimInd C G) (n : ℕ) :
         eqToHom ((iterObj_zero F (unop x)).symm.trans
           (congrArg (fun t => iterObj F t (unop x)) (Nat.sub_self n).symm))⟩ :
           TelescopePreHom F ⟨n, unop y⟩ ⟨n, unop x⟩)⟧))) v =
-        ((Ind.inclusion C).obj (Y.obj n)).map f v
+        ((incC).obj (Y.obj n)).map f v
       erw [gluePresheaf_map_mk]
       dsimp only [gluePreMap]
       erw [pullIso_refl, pullIso_refl_symm, ← ConcreteCategory.comp_apply,
@@ -1967,7 +1927,7 @@ private noncomputable def counitObjIso (Y : LimInd C G) (n : ℕ) :
   Ind.inclusion.fullyFaithful.preimageIso
     (toLimInclusionIso F G adj ((fromLim F G adj).obj Y) n ≪≫
       isoWhiskerLeft (telescopeIn F n).op
-        ((ObjectProperty.ι _).mapIso ((Ind.equivalence (Telescope C F)).counitIso.app
+        ((ObjectProperty.ι _).mapIso ((Ind.equivalence (Tel F)).counitIso.app
           ⟨gluePresheaf F G adj Y, isInd_gluePresheaf F G adj Y⟩)) ≪≫
       glueLevelIso F G adj Y n)
 
@@ -1981,7 +1941,7 @@ private lemma counitObjIso_naturality (Y : LimInd C G) (n : ℕ) :
     (indMap G).map (counitObjIso F G adj Y (n + 1)).hom ≫ (Y.iso n).hom =
       (((fromLim F G adj ⋙ toLim F G adj).obj Y).iso n).hom ≫
         (counitObjIso F G adj Y n).hom := by
-  apply (Ind.inclusion C).map_injective
+  apply (incC).map_injective
   dsimp [counitObjIso, Functor.comp_obj, toLim]
   simp only [CategoryTheory.Functor.map_comp, Functor.FullyFaithful.preimageIso_hom,
     Ind.inclusion.fullyFaithful.map_preimage]
@@ -1992,17 +1952,17 @@ private lemma counitObjIso_naturality (Y : LimInd C G) (n : ℕ) :
   dsimp [Functor.associator, telescopeInOpIso]
   erw [Category.id_comp]
   have hnat_ind :
-      (Ind.inclusion C).map ((indMap G).map
+      (incC).map ((indMap G).map
         ((Ind.inclusion.fullyFaithful.preimageIso
           (toLimInclusionIso F G adj ((fromLim F G adj).obj Y) (n + 1) ≪≫
             isoWhiskerLeft (telescopeIn F (n + 1)).op
-              ((ObjectProperty.ι _).mapIso ((Ind.equivalence (Telescope C F)).counitIso.app
+              ((ObjectProperty.ι _).mapIso ((Ind.equivalence (Tel F)).counitIso.app
                 ⟨gluePresheaf F G adj Y, isInd_gluePresheaf F G adj Y⟩)) ≪≫
             glueLevelIso F G adj Y (n + 1))).hom)) =
       (indMapInclusionIso F G adj).hom.app _ ≫
         whiskerLeft F.op ((toLimInclusionIso F G adj ((fromLim F G adj).obj Y) (n + 1)).hom ≫
           whiskerLeft (telescopeIn F (n + 1)).op
-            (((Ind.equivalence (Telescope C F)).counitIso.app
+            (((Ind.equivalence (Tel F)).counitIso.app
               ⟨gluePresheaf F G adj Y, isInd_gluePresheaf F G adj Y⟩).hom.hom) ≫
           (glueLevelIso F G adj Y (n + 1)).hom) ≫
         (indMapInclusionIso F G adj).inv.app (Y.obj (n + 1)) := by
@@ -2010,7 +1970,7 @@ private lemma counitObjIso_naturality (Y : LimInd C G) (n : ℕ) :
       ((Ind.inclusion.fullyFaithful.preimageIso
         (toLimInclusionIso F G adj ((fromLim F G adj).obj Y) (n + 1) ≪≫
           isoWhiskerLeft (telescopeIn F (n + 1)).op
-            ((ObjectProperty.ι _).mapIso ((Ind.equivalence (Telescope C F)).counitIso.app
+            ((ObjectProperty.ι _).mapIso ((Ind.equivalence (Tel F)).counitIso.app
               ⟨gluePresheaf F G adj Y, isInd_gluePresheaf F G adj Y⟩)) ≪≫
           glueLevelIso F G adj Y (n + 1))).hom)
     have hn1 := congrArg (· ≫ (indMapInclusionIso F G adj).inv.app (Y.obj (n + 1))) hn0
@@ -2038,23 +1998,23 @@ private lemma counitObjIso_naturality (Y : LimInd C G) (n : ℕ) :
       rw [Nat.sub_self, show n + 1 - n = 1 by omega]; rfl
     change ((gluePresheaf F G adj Y).map (op (⟦⟨n + 1, Nat.le_succ n, Nat.le_refl (n + 1),
         eqToHom h_tel_eq⟩⟧ :
-        (⟨n, unop x⟩ : Telescope C F) ⟶ ⟨n + 1, F.obj (unop x)⟩))) v =
+        (⟨n, unop x⟩ : Tel F) ⟶ ⟨n + 1, F.obj (unop x)⟩))) v =
       (limStepIso F G adj Y n).hom.app x v
     erw [gluePresheaf_map_mk]
     dsimp only [gluePreMap]
     erw [pullIso_refl_symm]
     change pullIso F G adj Y n (n + 1) (Nat.le_succ n) (unop x) _ = _
     erw [pullIso_succ F G adj Y n n le_rfl (unop x), pullIso_refl]
-    rw [whiskerLeft_natTrans_naturality F ((Ind.inclusion C).obj (Y.obj (n + 1)))
-      ((Ind.inclusion C).obj (Y.obj n)) (limStepIso F G adj Y n).hom]
+    rw [whiskerLeft_natTrans_naturality F ((incC).obj (Y.obj (n + 1)))
+      ((incC).obj (Y.obj n)) (limStepIso F G adj Y n).hom]
     congr 1
     have h_inner : ∀ {A B D E : C} (h₁ : B = A) (h₂ : D = F.obj A) (h₃ : D = E)
         (h₄ : E = F.obj B)
-        (w0 : ((Ind.inclusion C).obj (Y.obj (n + 1))).obj (op (F.obj B))),
-        ((Ind.inclusion C).obj (Y.obj (n + 1))).map (F.map (eqToHom h₁)).op
-          (((Ind.inclusion C).obj (Y.obj (n + 1))).map (eqToHom (congrArg op h₂))
-            (((Ind.inclusion C).obj (Y.obj (n + 1))).map (eqToHom h₃).op
-              (((Ind.inclusion C).obj (Y.obj (n + 1))).map (eqToHom h₄).op w0))) = w0 := by
+        (w0 : ((incC).obj (Y.obj (n + 1))).obj (op (F.obj B))),
+        ((incC).obj (Y.obj (n + 1))).map (F.map (eqToHom h₁)).op
+          (((incC).obj (Y.obj (n + 1))).map (eqToHom (congrArg op h₂))
+            (((incC).obj (Y.obj (n + 1))).map (eqToHom h₃).op
+              (((incC).obj (Y.obj (n + 1))).map (eqToHom h₄).op w0))) = w0 := by
       intro A B D E h₁ h₂ h₃ h₄ w0
       subst h₁; subst h₂; subst h₃
       simp only [CategoryTheory.Functor.map_id, eqToHom_refl, op_id, ConcreteCategory.id_apply]
@@ -2068,18 +2028,18 @@ private lemma counitObjIso_naturality (Y : LimInd C G) (n : ℕ) :
         (iterObj_zero F (F.obj (unop x))))
       v
   have hnat := ConcreteCategory.congr_hom
-    (((Ind.equivalence (Telescope C F)).counitIso.app
+    (((Ind.equivalence (Tel F)).counitIso.app
       ⟨gluePresheaf F G adj Y, isInd_gluePresheaf F G adj Y⟩).hom.hom.naturality
       ((telescopeInIso F n).inv.app (unop x)).op) w
   have hlhs : ConcreteCategory.hom
       ((F.op.whiskerLeft ((telescopeIn F (n + 1)).op.whiskerLeft
-          ((Ind.equivalence (Telescope C F)).counitIso.app
+          ((Ind.equivalence (Tel F)).counitIso.app
             ⟨gluePresheaf F G adj Y, isInd_gluePresheaf F G adj Y⟩).hom.hom) ≫
         F.op.whiskerLeft (glueLevelIso F G adj Y (n + 1)).hom ≫
         (indMapInclusionIso F G adj).inv.app (Y.obj (n + 1)) ≫
-        (Ind.inclusion C).map (Y.iso n).hom).app x) w =
+        (incC).map (Y.iso n).hom).app x) w =
       (limStepIso F G adj Y n).hom.app x
-        (((Ind.equivalence (Telescope C F)).counitIso.app
+        (((Ind.equivalence (Tel F)).counitIso.app
           ⟨gluePresheaf F G adj Y, isInd_gluePresheaf F G adj Y⟩).hom.hom.app
           (op ((telescopeIn F (n + 1)).obj (F.obj (unop x)))) w) := by
     dsimp only [limStepIso, glueLevelIso, NatIso.ofComponents_hom_app, Iso.refl_hom,
@@ -2089,17 +2049,17 @@ private lemma counitObjIso_naturality (Y : LimInd C G) (n : ℕ) :
     rfl
   have hrhs : ConcreteCategory.hom
       (((Functor.associator F.op (telescopeIn F (n + 1)).op
-          ((Ind.inclusion (Telescope C F)).obj ((fromLim F G adj).obj Y))).inv ≫
+          ((Tinc F).obj ((fromLim F G adj).obj Y))).inv ≫
         whiskerRight (telescopeInOpIso F n).hom
-          ((Ind.inclusion (Telescope C F)).obj ((fromLim F G adj).obj Y)) ≫
+          ((Tinc F).obj ((fromLim F G adj).obj Y)) ≫
         (telescopeIn F n).op.whiskerLeft
-          ((Ind.equivalence (Telescope C F)).counitIso.app
+          ((Ind.equivalence (Tel F)).counitIso.app
             ⟨gluePresheaf F G adj Y, isInd_gluePresheaf F G adj Y⟩).hom.hom ≫
         (glueLevelIso F G adj Y n).hom).app x) w =
-      ((Ind.equivalence (Telescope C F)).counitIso.app
+      ((Ind.equivalence (Tel F)).counitIso.app
         ⟨gluePresheaf F G adj Y, isInd_gluePresheaf F G adj Y⟩).hom.hom.app
         (op ((telescopeIn F n).obj (unop x)))
-        (((Ind.inclusion (Telescope C F)).obj ((fromLim F G adj).obj Y)).map
+        (((Tinc F).obj ((fromLim F G adj).obj Y)).map
           ((telescopeInIso F n).inv.app (unop x)).op w) := by
     dsimp only [glueLevelIso, NatIso.ofComponents_hom_app, Iso.refl_hom,
       Functor.comp_map, NatTrans.comp_app, whiskerLeft_app, whiskerRight_app,
@@ -2156,7 +2116,7 @@ private noncomputable def counitIso :
         congr 1; exact funext h
       apply hext
       intro n
-      apply (Ind.inclusion C).map_injective
+      apply (incC).map_injective
       have happ : ∀ {A B D : LimInd C G} (g₁ : A ⟶ B) (g₂ : B ⟶ D) (k : ℕ),
           (g₁ ≫ g₂).app k = g₁.app k ≫ g₂.app k := fun _ _ _ => rfl
       rw [happ, happ]
@@ -2167,14 +2127,14 @@ private noncomputable def counitIso :
       have h1 := congrArg (fun φ => φ.hom)
         (((Ind.equivalence C).counitIso.hom).naturality
           (ObjectProperty.homMk
-            (X := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj ((fromLim F G adj).obj Y₁),
+            (X := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj ((fromLim F G adj).obj Y₁),
               isInd_seqObj F G adj n ((fromLim F G adj).obj Y₁)⟩)
-            (Y := ⟨(telescopeIn F n).op ⋙ (Ind.inclusion (Telescope C F)).obj ((fromLim F G adj).obj Y₂),
+            (Y := ⟨(telescopeIn F n).op ⋙ (Tinc F).obj ((fromLim F G adj).obj Y₂),
               isInd_seqObj F G adj n ((fromLim F G adj).obj Y₂)⟩)
             (whiskerLeft (telescopeIn F n).op
-              ((Ind.inclusion (Telescope C F)).map ((fromLim F G adj).map f)))))
+              ((Tinc F).map ((fromLim F G adj).map f)))))
       have h2 := congrArg (fun φ => φ.hom)
-        (((Ind.equivalence (Telescope C F)).counitIso.hom).naturality
+        (((Ind.equivalence (Tel F)).counitIso.hom).naturality
           (ObjectProperty.homMk
             (X := ⟨gluePresheaf F G adj Y₁, isInd_gluePresheaf F G adj Y₁⟩)
             (Y := ⟨gluePresheaf F G adj Y₂, isInd_gluePresheaf F G adj Y₂⟩)
@@ -2185,7 +2145,7 @@ private noncomputable def counitIso :
       erw [← Category.assoc _ (whiskerLeft (telescopeIn F n).op _), ← whiskerLeft_comp, h2,
           whiskerLeft_comp, Category.assoc])
 
-private noncomputable def mainEquiv : Ind (Telescope C F) ≌ LimInd C G :=
+private noncomputable def mainEquiv : Ind (Tel F) ≌ LimInd C G :=
   CategoryTheory.Equivalence.mk (toLim F G adj) (fromLim F G adj)
     (unitIso F G adj) (counitIso F G adj)
 

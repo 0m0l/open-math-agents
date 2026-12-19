@@ -1,0 +1,20 @@
+{
+  "id": "single-far-field-sound-soft-obstacle",
+  "title": "Determine a smooth sound-soft obstacle from one far-field pattern",
+  "statement": "Let $S^2=\\{x\\in\\mathbb R^3:|x|=1\\}$. Fix a wavenumber $k>0$ and an incident direction $d\\in S^2$. For each bounded domain $D\\subset\\mathbb R^3$ with smooth boundary and connected exterior $\\mathbb R^3\\setminus\\overline D$, let $u_D=e^{ikd\\cdot x}+u_D^{\\mathrm{sc}}$ solve $(\\Delta+k^2)u_D=0$ in the exterior, with $u_D=0$ on $\\partial D$. The scattered field satisfies the Sommerfeld radiation condition $\\lim_{r\\to\\infty}r(\\partial_r u_D^{\\mathrm{sc}}(r\\omega)-ik u_D^{\\mathrm{sc}}(r\\omega))=0$ uniformly in $\\omega\\in S^2$. Define its complex far-field pattern $A_D(\\omega;d,k)$ by $u_D^{\\mathrm{sc}}(r\\omega)=\\frac{e^{ikr}}{r}\\bigl(A_D(\\omega;d,k)+O(r^{-1})\\bigr)$ as $r\\to\\infty$.\n\nFor every $k>0$ and every $d\\in S^2$, does $A_{D_1}(\\omega;d,k)=A_{D_2}(\\omega;d,k)$ for all $\\omega\\in S^2$ imply $D_1=D_2$ for all such $D_1,D_2$? Both obstacles are tested with the same fixed incident plane wave. Their sizes are unrestricted relative to the wavelength.",
+  "why_open": "Colton and Kress discuss single-measurement uniqueness as an open problem in their 2018 survey. AIM Open Applied Problems lists the precise three-dimensional smooth-obstacle question as problem 054, and Clopen Solutions lists it as open under OP-00559. Classical uniqueness at fixed wavenumber uses multiple incident directions. A single incident direction suffices for sound-soft polyhedral scatterers and under certain a priori size bounds. A 2024 result shows that a random incident wave almost surely separates each fixed pair of distinct obstacles. The exceptional set may depend on the pair. A 2026 preprint extends single-measurement stability analysis for polytope geometries under generalized impedance conditions. A separate 2026 preprint treats planar boundary measurements with an input chosen for each pair of configurations. The unrestricted smooth-obstacle question with one fixed incident plane wave remains open.",
+  "references": [
+    "https://github.com/MColbrook/AIM/blob/main/problems/054-single-wave-obstacle.md",
+    "https://clopen.solutions/OP-00559/",
+    "https://doi.org/10.1137/17M1144763",
+    "https://arxiv.org/abs/math/0307004",
+    "https://arxiv.org/abs/math/0601406",
+    "https://arxiv.org/abs/2408.10132",
+    "https://arxiv.org/abs/2604.12835",
+    "https://arxiv.org/abs/2610.12206"
+  ],
+  "fields": [
+    "PDEs"
+  ],
+  "proposer": "JYuhao88"
+}
