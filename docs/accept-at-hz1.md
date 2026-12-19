@@ -1,6 +1,6 @@
 # Credit at hz1 acceptance (lib/acceptshadow.ts)
 
-Status: on a branch (`claude/shadow-accept-r1`). Every switch is OFF by default (cloudflare.config.ts declares them
+Status: on a branch (`claude/shadow-accept-r3`). Every switch is OFF by default (cloudflare.config.ts declares them
 `"0"` / `"{}"`). Shadow only records; going live needs both the owner's and Julian's yes.
 
 ## Switches (Worker variables)
@@ -50,15 +50,16 @@ Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
   pending row and its oldest through it, and the lag of the newest 5000 mirrored rows.
 - Migration `0005_sub_accept_fill.sql` (0004 is the hz-accept-lane branch's `0004_sub_lane_rate`).
 
-## PR ledger bridge (`pr_ledger_put`): Julian's r7 contract
+## PR ledger bridge (`pr_ledger_put`): Julian's pr-ingest r8 contract
 
-The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.py` on Julian's `pr-ingest-r7`,
-`.github/workflows/pr-ingest.yml`) pushes per path the earliest OPEN pull request into D1 (`pr_ledger_paths`, state in
-`pr_ledger_state`; migration `0006_pr_ledger_put.sql`, also created on first use). The old `pr_ledger` (0003) is unused.
+The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.py` on Julian's `pr-ingest-r8`,
+`.github/workflows/pr-ingest.yml`; the contract is his `docs/pr-ledger-put.md`) pushes per path the earliest OPEN pull
+request into D1 (`pr_ledger_paths`; state in `pr_ledger_head`, rows of a generation in flight in `pr_ledger_stage`:
+migration `0011_pr_ledger_r8.sql`, also created on first use). `pr_ledger_state` (0006) and `pr_ledger` (0003) are unused.
 
 ```json
 {"action": "pr_ledger_put", "oidc": "<pr-ingest.yml or batch-pr.yml OIDC token on main>",
- "gen": 1766102400000, "part": 0, "parts": 2, "seed": true, "final": false, "through_at": "2026-12-18T21:00:00.000Z",
+ "gen": 1766102400000, "part": 0, "parts": 2, "seed": true, "base_gen": null, "final": false, "through_at": null,
  "rows": [{"path": "proofs/x.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 123},
           {"path": "proofs/y.lean", "filing_at": null, "pr": null}]}
 ```
@@ -66,25 +67,52 @@ The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.p
 - Identity: `pr-ingest.yml@main` (this action ONLY: `verifyWorkflowToken`'s allowed list, lib/ghoidc.ts) or the lanes'
   `batch-pr.yml@main`. Every other action and route refuses a pr-ingest.yml token. 401 without one. 404 while shadow and
   credit are off.
-- Probe: no `gen`/`part`/`parts`/`seed`, `rows: []`, `final: false`. Changes nothing; answers the state.
-- A generation: `gen` integer, strictly increasing; chunks `part` 0..`parts`-1; `final` must equal `part == parts-1`
-  (else 400). `seed: true` (the same on every chunk of a gen) carries every path ever recorded, with nulls.
-  - Chunk 0 needs `gen` > the site's gen, else 409 `stale_gen`.
-  - A later chunk needs the same gen, the next part, the same seed (and the same parts), else 409 `out_of_order`.
-  - A delta (`seed: false`) before the site is seeded: 409 `seed_required`.
-- Rows (at most 2000, each path once; `pr` null exactly when `filing_at` is) are upserted as sent: no through_at rule.
-- The FINAL chunk only: a seed sets `seeded`; then `through_at` = max(old, its through_at). Earlier chunks' through_at
-  is ignored.
-- Answer `{ok, applied, throughAt, seeded, gen, mainSha?}`. `mainSha` is the commit the site's index of main describes
-  (main_state's, no sync pending): the ingester releases a merged PR's paths once its merge is in it, else 45 min after
-  the merge (review P1-2 is held on the ingester's side; the site no longer takes `merged_at`).
-- The accept reads it in its own D1 statement, after the signature: `pr_ledger_unknown` unless seeded, `through_at`
-  set and at most 60 min old, and `received_at` <= `through_at`; else `earlier_pr` when the path's open PR was filed at
-  or before the receipt was received.
-- Turn-on order: this branch (shadow-accept-r2) deployed, then Julian's migration 040 applied (writer Postgres,
-  `supabase/pending-review/`; 039 untouched), then r7 landed on main, then `.github/pr-ingest` = `shadow`.
-- Migration numbers: D1 `migrations/submissions/` 0005 and 0006 here; 0004 and 0009 are claude/hz-accept-lane's;
-  039/040 are Postgres (another directory and database).
+- Probe: `{"probe": true}` and nothing else. Changes nothing; answers the state.
+- 400: any other field than the eight (beside `action` and `oidc`), wrong types, `final` != (`part == parts-1`),
+  `through_at` missing on the final chunk or set on another, more than 5 min ahead, `base_gen` set on a seed or not an
+  integer >= 0 on a delta, bad rows (at most 2000, each path once, exactly `{path, filing_at, pr}`, `pr` null exactly
+  when `filing_at` is).
+- 409 (nothing written), in this order: chunk 0 with `gen` <= the site's gen: `stale_gen`; a later chunk of another
+  gen, part, seed, parts or base_gen than the one in flight: `out_of_order`; a delta before the site is seeded:
+  `seed_required`; **a delta's chunk 0 while a generation is in flight (`gen != doneGen`): `seed_required`** (r2 review
+  P1-c; stricter than r8's section 4, which the r8 sender meets: it seeds after any 409); a delta whose `base_gen` is not
+  `doneGen`: `base_gen`.
+- **Staged (r2 review P1-c):** a chunk's rows go to `pr_ledger_stage`; the final chunk moves the generation's rows into
+  `pr_ledger_paths` in its own transaction, then a seed sets `seeded`, `through_at` = max(old, its through_at),
+  `doneGen` = gen. Chunk 0 of a new generation drops what a generation cut short left staged. One `json_each` insert
+  per chunk.
+- Answer `{ok, applied, throughAt, seeded, gen, doneGen, mainSha}`. `mainSha` is the commit the site's index of main
+  describes, only while usable (no sync pending, a 40-hex commit, observed within the index's max age and not ahead of
+  now), else null: the ingester releases a merged PR's paths once its merge is in it.
+- The accept reads it in its own D1 statement, after the signature: `pr_ledger_unknown` unless seeded, no generation
+  in flight (`gen == doneGen`), `through_at` set and at most 60 min old, and `received_at` <= `through_at`; else
+  `earlier_pr` when the path's open PR was filed at or before the receipt was received.
+- Checked against r8 (fef77c27): r8's own sender tests (`tests/test_pr_ledger.py`) run with every FakeSite post also
+  answered by this receiver (a local bridge, no network): no difference in any answer, 409, state or row.
+- Migration numbers: D1 `migrations/submissions/` 0005, 0006 and 0011 here; claude/hz-accept-lane-r6 has 0004 and
+  0007/0008 (renumbered from hz-accept-lane-r3's 0009/0010, which may already exist somewhere: 0011 is free on every
+  branch); 039/040 are Postgres (another directory and database).
+
+## Round 3 (Julian's review of claude/shadow-accept-r2 @ a29ee11)
+
+- P1-a pre-state: the lane sends `replacesBlob` (null: a new file, absent at its env_commit; else the blob it replaces,
+  `tools/site_batch.sh accept_pre_state`). The accept row's own statement compares it with `main_files` at the loaded
+  generation: `pre_state_changed` (a path an earlier PR merged since, a predecessor replaced since), or
+  `pre_state_unknown` when not sent.
+- P1-b admission at the index's commit: `accept_admit` reads the landing rules (land stop, proof rules, headers, review
+  flags, new vs replacement) at the commit `main_state` answered, sent as `admitAt`; the accept refuses `admit_stale`
+  unless it is `main_sync.commit_sha` in the same statement. No index commit: `admit` is `no_index_commit`.
+- P1-c the ledger: staged rows and the stricter `seed_required` (above).
+- P1-d re-check mismatches: sent BEFORE the accept (their own call, from the runner's recheck outbox
+  `<git dir>/oma-recheck-outbox.jsonl` or `SITE_RECHECK_OUTBOX`, 3 tries, dropped only on HTTP 200, sent again by every
+  later landing step and run); a run that saw a mismatch, or a runner whose outbox holds one (or cannot be read), sends
+  no acceptance. Matches are sent AFTER the accept (their rows exist then).
+- P2: the outcome fill's cursor counts open rows only (`sub_accept_open`); `mirror_pending` reads through
+  `sub_accept_mirror_pending`; `accept_summary {days}` reads a window (default 7, at most 90) through `sub_accept_at`;
+  the desk's taken view answers a receipt credited at acceptance whatever its age, author or cap (passed); the 60 s
+  "none" kept by the holds' check is never kept once `OMA_ACCEPT_CREDIT` has been seen on (D1 `sub_meta
+  'accept_credit_on'`, written by the first accept call with it on), and that call and every one for the next 75 s stay
+  a shadow, so no isolate's "none" outlives the switch.
 
 ## Round 2, live P1s (Julian's review of 08045ec)
 
