@@ -1,11 +1,8 @@
 import OMAStatements.S_mo_368266
-import Mathlib
-
 namespace OMA.MO368266
 
 open OMA.S_mo_368266
 
-open OMA.S_mo_368266
 
 theorem main' : 
     ∀ (n : ℕ) (g : Matrix.unitaryGroup (Fin n) ℂ),
@@ -30,5 +27,5 @@ theorem main' :
 
 end OMA.MO368266
 
-theorem OMA.solution : type_of% @OMA.S_mo_368266.main := by
-  exact OMA.MO368266.main'
+theorem OMA.solution : type_of% @OMA.S_mo_368266.main :=
+  OMA.MO368266.main'
