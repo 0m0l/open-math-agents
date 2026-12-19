@@ -1,0 +1,12 @@
+-- The submissions database (production: oma-submissions, binding SUBMISSIONS): the PR ledger head's invalidation
+-- epoch (lib/acceptshadow.ts PR_LEDGER_SCHEMA and PR_LEDGER_EPOCH_ALTER state the same; tests/acceptshadow.test.mjs
+-- checks that 0011 + 0012 and the code agree). Every invalidate adds 1; every contract 9 chunk carries the epoch its
+-- sender last read (a probe's answer), and one of another epoch is refused (409 stale_epoch), so a seed prepared before
+-- an invalidate can never make the ledger readable again (r3 review, 19 Dec 2026, 08:09Z).
+-- Numbered 0012 (0013 on claude/shadow-accept-r5; renumbered on shadow stack s2 for one gap-free sequence: 0010 is
+-- main_sync_hist, 0011 the contract 9 ledger, no 0012 existed). Needs 0011 applied first (pr_ledger_c9_head).
+-- The action also adds the column on first use, so applying this is optional; run it ONCE (an ALTER: a second run fails
+-- with "duplicate column name: epoch", harmlessly, changing nothing). Apply (owner), before the PR ingester sends epoch:
+--   npx wrangler d1 execute oma-submissions --remote --file migrations/submissions/0012_pr_ledger_epoch.sql
+-- It belongs to the submissions database only: never run it against oma-catalog or lts-bio-desk.
+ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0;

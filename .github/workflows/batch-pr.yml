@@ -44,6 +44,13 @@ permissions:
 # credit in bulk. "0" turns it off (one by one, as before). The merger (backlog.yml) does not read this.
 env:
   OMA_CREDIT_BATCH: "1"
+  # Shadow of credit at the checking server's accept (go-shadow, s2): the repository variable SITE_ACCEPT_SHADOW=1 makes
+  # every site lane, split job and claim report the files it lands to the site's accept action (tools/site_batch.sh
+  # accept_shadow: best effort, one try, records only, credits nothing; default 0: no call). RECHECK_ONE_IN (default 0:
+  # none) re-checks about one checking-server accept in N on the runner (tools/site_batch_remote.sh). Set in the same
+  # change as the Worker's OMA_ACCEPT_SHADOW (cloudflare.config.ts); OMA_ACCEPT_CREDIT stays "0".
+  SITE_ACCEPT_SHADOW: ${{ vars.SITE_ACCEPT_SHADOW || '0' }}
+  RECHECK_ONE_IN: ${{ vars.RECHECK_ONE_IN || '0' }}
 concurrency:
   group: ${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || 'batch-pr' }}
   cancel-in-progress: false
@@ -79,6 +86,11 @@ jobs:
       # the shared open-batch map: each batch head's file list, kept across jobs and runs (tools/batch_lib.sh
       # build_open_paths; restored below, saved after the job's work)
       BATCH_MAP_KEEP: /mnt/oma/open-map
+      # the re-check mismatches the site has not taken yet (tools/site_batch.sh recheck_outbox_*; r3 review P1-d): this
+      # job's outbox, uploaded when the job ends (the artifact oma-recheck-outbox-<shard>, below) and pulled by every
+      # later run of any shard or lane (SITE_RECHECK_ARTIFACTS): a hosted runner's checkout does not outlive its job
+      SITE_RECHECK_OUTBOX: /mnt/oma/oma-recheck-outbox.jsonl
+      SITE_RECHECK_ARTIFACTS: "oma-recheck-outbox-0 oma-recheck-outbox-1 oma-recheck-outbox-2 oma-recheck-outbox-3 oma-recheck-outbox-4 oma-recheck-outbox-5 oma-recheck-outbox-site-0 oma-recheck-outbox-site-1"
       LANES: "3"
       # a site file behind an earlier open pull request or batch from another author is asked about again after 6 hours,
       # not 2 (tools/site_batch.sh; the same rule: that one still goes first, and the week's bound is unchanged). The
@@ -594,6 +606,16 @@ jobs:
             BATCH_LOOP_MINUTES=$(( 200 - ${LOOP_START_DELAY:-0} / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
+      # the re-check mismatches this job could not get to the site (tools/site_batch.sh recheck_outbox_send removes the
+      # file once the site took them all: then nothing is uploaded); deleted by the run that sends them (r3 review P1-d)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        if: ${{ always() && steps.work.outcome != 'skipped' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: oma-recheck-outbox-${{ matrix.shard }}
+          path: /mnt/oma/oma-recheck-outbox.jsonl
+          if-no-files-found: ignore
       - name: Start the next loop
         # After work that really ran (not after a failed setup or a cancellation): unless a loop ended within 30
         # minutes (something is wrong: the schedule starts the next), or another run of this workflow is queued or
