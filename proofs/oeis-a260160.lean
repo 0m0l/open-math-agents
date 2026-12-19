@@ -2304,5 +2304,3 @@ end Proof_oeis_a260160
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a260160.main :=
   Proof_oeis_a260160.main_proved
-
--- checker infrastructure retry marker; removed in the next commit
