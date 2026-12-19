@@ -32,8 +32,11 @@ run under systemd on the checking box as its own Unix user (docs/accept-lane.md)
             does NOT compare snapshot_commit with env_commit, nor judge env_commit or the prerequisites' blobs against
             main: that is the site's rule alone (lib/acceptshadow.ts: env_commit main_state's main, or attested its
             ancestor with envOnMain; every prereq blob equal to main_files; admit "ok" from the caller's landing rules),
-            which the lane cannot see without a clone. It sends neither envOnMain nor admit, so the site credits none of
-            its accepts yet (not_admitted; docs/accept-lane.md). It only holds back a file whose prerequisite is in the
+            which the lane cannot see without a clone. It sends neither envOnMain nor admit: the site decides both for
+            a lane accept from its own data (lib/acceptadmit.ts: env_commit recorded in main_sync_hist, the landing
+            rules from the facts main_sync.py records) and ignores any the lane would send; a file it cannot admit yet
+            is not credited (not_admitted, admit:<code>; docs/accept-lane.md) and goes back below as "defer", no mark.
+            It only holds back a file whose prerequisite is in the
             same claim (not on main yet: the site would refuse it).
   accept    the verified accepts in 'accept' calls of at most ACCEPT_LANE_ACCEPT_CHUNK_BYTES (256 KiB; the site reads
             512 KB at most) and 100 files: a file the site answers credited is done (state 'accepted' there, mirrored

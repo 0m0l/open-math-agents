@@ -1,6 +1,6 @@
 # The accept lane on the checking box (DRAFT, off by default)
 
-Status: branch `claude/hz-accept-lane-r6` (r3: r2 + the review of 53a5922 + Julian's box answers Q3/Q6/Q7/Q8, rebased onto
+Status: branch `claude/hz-accept-lane-r7` (r6 + the site-side admission below; r3: r2 + the review of 53a5922 + Julian's box answers Q3/Q6/Q7/Q8, rebased onto
 `claude/shadow-accept-r2`), for review. Nothing is
 installed, deployed or switched on. Every switch is off: the site refuses every bearer token until the Worker secret
 `OMA_ACCEPT_LANE_KEYS` holds a key, and `tools/accept_lane.py` exits at once unless `ACCEPT_LANE_ENABLED=1`.
@@ -10,9 +10,41 @@ apply to the lane's accepts unchanged: the accept never compares snapshot_commit
 (`main_sync`, what `main_state` answers) or attested by the caller as its ancestor (`envOnMain`); every prereq blob must
 equal `main_files`; a file is credited only with `admit: "ok"` (the caller's landing rules on it now: tools/site_batch.sh
 `accept_admit`), else `not_admitted`; the holds and the r7 PR ledger (`pr_ledger_paths`/`pr_ledger_state`) as there. The
-lane sends neither `envOnMain` nor `admit` (it has no clone): as rebased, the site refuses its accepts `not_admitted`
-(nothing credited, every file given back), and an `env_commit` older than the index's commit is `env_commit_unknown`.
-Crediting through the lane needs the lane (or the site) to supply both first; open, not part of this rebase.
+lane sends neither `envOnMain` nor `admit` (it has no clone).
+
+**Admission (r7, Julian's decision).** For a lane accept (bearer key, not OIDC) the site decides `admit` and
+`envOnMain` itself, from data it trusts, and ignores whatever the lane sends for them: a stolen lane key cannot admit a
+file, and hz1 needs no git. `lib/acceptadmit.ts` (`laneAdmit`, called from `app/api/queue/route.ts` case "accept")
+verifies each receipt, then reads in one D1 batch `main_sync` (the index's commit), `main_sync_hist` (per main commit:
+when the index first and last held it, and the facts below) and `main_files`:
+
+- `envOnMain` is `{env, main}` only when the receipt's signed `env_commit` is the index's commit, or a commit
+  `main_sync_hist` recorded no later than the index's commit and no earlier than `ACCEPT_ENV_WINDOW_MS` (6 h) ago.
+  Otherwise the file is deferred (`admit:env_unknown`, and the accept's own `env_commit_unknown`): no mark, no
+  rejection, retried later.
+- `admit` is the GitHub lanes' `tools/site_batch.sh accept_admit`, evaluated against the index's commit (the claim's
+  START for the GitHub lanes):
+
+| check (site_batch.sh) | lane accept, site side | code when it fails | when the site cannot tell |
+|---|---|---|---|
+| receipt signed and valid | `verifyReceipt`, as the accept | `receipt_refused` (deferred) | — |
+| land audit stop (`land_stop_at`) | `main_sync_hist.land_stop` of the index's commit | `land_stop` | `land_stop_unknown` (deferred) |
+| proof rules unchanged since env (`proof_rules`) | `main_sync_hist.rules` of env and of the index's commit | `proof_rules_changed` | `rules_unknown` (deferred) |
+| statement not flagged in review (`flags_of`) | `main_sync_hist.flagged` of the index's commit | `flagged_in_review` | `flags_unknown` (deferred) |
+| a replacement keeps main's `-- Credit:`/`-- Source:` lines | NOT PORTED: the site has no file contents of main | — | `headers_unverifiable` (deferred: every proof replacing a file on main) |
+
+  Also `index_unknown` (deferred: no commit loaded, a load pending, or the read failed) and `no_env_commit` (the record
+  has none). "Deferred" codes (`ADMIT_DEFERRED`) are the site not knowing yet; the others are a rule failing now. Either
+  way nothing is rejected for admission. Every code but `ok` is logged in the shadow row as `not_admitted` plus `admit:<code>` and counted per
+  code in `accept_summary`'s `notAdmitted` (rows, would credit, would credit but for the ledger); the route logs
+  `queue_lane_admit` with the codes. `tools/accept_lane.py` reports every file not credited `defer` (no mark), so a
+  deferred file is retried; it never sees a rejection for admission.
+- The facts come from the GitHub lanes' `tools/main_sync.py` (OIDC), which adds `facts: {landStop, rules, flagged}` to a
+  sync's last chunk, read from the commit's tree with nothing fetched (flagged only when both review blobs are in the
+  clone). The site stores them in `main_sync_hist` (migration `0009_main_sync_hist.sql`, the newest
+  `MAIN_HIST_KEEP` 500 commits by `first_at`). Until a sync carries them, every lane accept is deferred
+  `land_stop_unknown`: nothing is credited through the lane, as before r7.
+- The GitHub lanes' accepts (OIDC) are unchanged: their `admit` and `envOnMain` are still taken as sent.
 
 ## Modes
 

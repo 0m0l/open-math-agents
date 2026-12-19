@@ -44,6 +44,8 @@ Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
   is an ancestor of exactly that commit (`envOnMain: {env, main}`: tools/site_batch.sh reads `main_state`, read only,
   and runs `git merge-base --is-ancestor`); every prerequisite's blob must equal `main_files` now (`prereq_changed`).
   `prereq_unverifiable` now means only: the index has no commit loaded.
+  A lane accept's `envOnMain` is the site's own: set only when `env_commit` is a commit `main_sync_hist` recorded
+  (lib/acceptadmit.ts), else the file is deferred.
 - **Bounded outcome fill (S1).** Each accept call fills the real outcome of at most 200 open rows, from a cursor
   (`sub_accept_fill`), so rows open for long never stall the rest.
 - **Indexes (P1-8).** `sub_accept_mirror_pending` (rows credited, mirror pending); `accept_summary` counts every
@@ -95,6 +97,8 @@ The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.p
   since its env_commit, main's `-- Credit:`/`-- Source:` lines kept by a replacement, its statement not flagged in
   review, no land audit stop, all against the claim's START). Anything but `"ok"` (or no `admit`, an older lane) is
   refused `not_admitted`.
+  For a lane accept (bearer key) the site computes `admit` and `envOnMain` itself and ignores the lane's
+  (`lib/acceptadmit.ts`; docs/accept-lane.md "Admission (r7)"); the shadow row carries `admit:<code>`.
 - P1-5: a proof whose statement was credited at acceptance waits for it (plan(): kept 15 min) instead of being
   rejected; `site_split.sh split_progress` counts a credited file as progress.
 - P1-6 sampler: the checking server's result is kept aside (`v.<i>.hz.json`); a sampled file accepted here too is
