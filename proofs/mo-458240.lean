@@ -1,53 +1,38 @@
 import OMAStatements.S_mo_458240
 import Mathlib
 
-/-!
-A null-homotopy `H` of the identity of `X` acts coordinatewise on `Fin n → X`; it commutes with
-permutations of the coordinates, so it descends to the quotient. Continuity on `I × quotient`
-follows since `I` is locally compact (`IsQuotientMap.continuous_lift_prod_right`). For the plane,
-the quotient is then contractible, hence simply connected, so its fundamental groups are trivial.
--/
+open OMA.S_mo_458240
+
+private lemma symContr (X : Type*) [TopologicalSpace X] [ContractibleSpace X] (n : ℕ) : ContractibleSpace (Quotient (permutationSetoid X n)) := by
+  obtain ⟨a, ⟨H⟩⟩ := (contractible_iff_id_nullhomotopic X).mp inferInstance
+  let s := permutationSetoid X n
+  let q := @Quotient.mk _ s
+  have hq : Topology.IsQuotientMap q := isQuotientMap_quotient_mk'
+  let F (p : unitInterval × Quotient s) : Quotient s := Quotient.map (fun (v : Fin n → X) i => H (p.1, v i)) (by
+    intro b c h
+    obtain ⟨σ,hσ⟩ := h
+    exact ⟨σ, fun i => congrArg (fun z => H (p.1,z)) (hσ i)⟩) p.2
+  apply (contractible_iff_id_nullhomotopic _).mpr
+  refine ⟨q (fun _ => a), ⟨{ toFun := F, continuous_toFun := ?_, map_zero_left := ?_, map_one_left := ?_ }⟩⟩
+  · let G (v : Quotient s) : C(unitInterval, Quotient s) := ⟨fun t => F (t,v), by
+        induction v using Quotient.inductionOn with
+        | _ b => change Continuous (fun t : unitInterval => q (fun i => H (t,b i))); apply hq.continuous.comp; fun_prop⟩
+    have hg : Continuous G := by
+      apply hq.continuous_iff.mpr
+      let K : C((Fin n → X) × unitInterval, Quotient s) := ⟨fun p => q (fun i => H (p.2,p.1 i)), by apply hq.continuous.comp; fun_prop⟩
+      exact K.curry.continuous
+    change Continuous (fun p : unitInterval × Quotient s => G p.2 p.1)
+    fun_prop
+  · intro v
+    induction v using Quotient.inductionOn with
+    | _ b => change q (fun i => H (0,b i)) = q b; simp
+  · intro v
+    induction v using Quotient.inductionOn with
+    | _ b => change q (fun i => H (1,b i)) = q (fun _ => a); simp
 
 theorem OMA.solution : type_of% @OMA.S_mo_458240.main := by
-  intro n _
-  refine ⟨fun X _ _ => ?_, fun x => ?_⟩
-  · obtain ⟨x0, ⟨H⟩⟩ := id_nullhomotopic X
-    let S := OMA.S_mo_458240.permutationSetoid X n
-    let q : (Fin n → X) → Quotient S := Quotient.mk S
-    have hq : Topology.IsQuotientMap q := isQuotientMap_quotient_mk'
-    let g : unitInterval × Quotient S → Quotient S := fun p =>
-      Quotient.lift (fun v => q (fun i => H (p.1, v i))) (by
-        rintro v w ⟨σ, hσ⟩
-        apply Quotient.sound
-        exact ⟨σ, fun i => congrArg (fun y => H (p.1, y)) (hσ i)⟩) p.2
-    have hc : Continuous g := hq.continuous_lift_prod_right (by
-      show Continuous fun p : unitInterval × (Fin n → X) => q (fun i => H (p.1, p.2 i))
-      exact continuous_quotient_mk'.comp (continuous_pi fun i =>
-        H.continuous.comp (continuous_fst.prodMk ((continuous_apply i).comp continuous_snd))))
-    rw [contractible_iff_id_nullhomotopic]
-    refine ⟨q (fun _ => x0), ⟨⟨⟨g, hc⟩, fun z => ?_, fun z => ?_⟩⟩⟩
-    · refine Quotient.inductionOn z (fun v => ?_)
-      exact congrArg q (funext fun i => H.apply_zero (v i))
-    · refine Quotient.inductionOn z (fun v => ?_)
-      exact congrArg q (funext fun i => H.apply_one (v i))
-  · have : ContractibleSpace (Quotient (OMA.S_mo_458240.permutationSetoid (ℝ × ℝ) n)) := by
-      obtain ⟨x0, ⟨H⟩⟩ := id_nullhomotopic (ℝ × ℝ)
-      let S := OMA.S_mo_458240.permutationSetoid (ℝ × ℝ) n
-      let q : (Fin n → ℝ × ℝ) → Quotient S := Quotient.mk S
-      have hq : Topology.IsQuotientMap q := isQuotientMap_quotient_mk'
-      let g : unitInterval × Quotient S → Quotient S := fun p =>
-        Quotient.lift (fun v => q (fun i => H (p.1, v i))) (by
-          rintro v w ⟨σ, hσ⟩
-          apply Quotient.sound
-          exact ⟨σ, fun i => congrArg (fun y => H (p.1, y)) (hσ i)⟩) p.2
-      have hc : Continuous g := hq.continuous_lift_prod_right (by
-        show Continuous fun p : unitInterval × (Fin n → ℝ × ℝ) => q (fun i => H (p.1, p.2 i))
-        exact continuous_quotient_mk'.comp (continuous_pi fun i =>
-          H.continuous.comp (continuous_fst.prodMk ((continuous_apply i).comp continuous_snd))))
-      rw [contractible_iff_id_nullhomotopic]
-      refine ⟨q (fun _ => x0), ⟨⟨⟨g, hc⟩, fun z => ?_, fun z => ?_⟩⟩⟩
-      · refine Quotient.inductionOn z (fun v => ?_)
-        exact congrArg q (funext fun i => H.apply_zero (v i))
-      · refine Quotient.inductionOn z (fun v => ?_)
-        exact congrArg q (funext fun i => H.apply_one (v i))
-    infer_instance
+  intro n hn
+  refine ⟨fun X _ _ => symContr X n, ?_⟩
+  letI := symContr (ℝ × ℝ) n
+  intro x
+  exact (simply_connected_iff_paths_homotopic.mp inferInstance).2 x x

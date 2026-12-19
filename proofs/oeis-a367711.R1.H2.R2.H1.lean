@@ -278,28 +278,6 @@ theorem factor_sum_lt {n : ℕ} (hn : 8 ≤ n) : sopfr (a n) < n := by
   · exact factor_sum_from_ten large
   · interval_cases n <;> simp only [a_at, row7, row8, List.headD_cons] <;> decide +kernel
 
-/-- From the eighth position onward every prime term lies below its index. -/
-theorem prime_term_lt {n : ℕ} (hn : 8 ≤ n) (hp : (a n).Prime) : a n < n := by
-  simpa only [sum_of_prime _ hp] using factor_sum_lt hn
-
-/-- The greedy sequence has no prime fixed point. -/
-theorem no_prime_fixed {p : ℕ} (hp : p.Prime) : a p ≠ p := by
-  by_cases early : p < 8
-  · exact (initial_seven hp.pos early).ne'
-  · intro hit
-    have := prime_term_lt (by omega : 8 ≤ p) (hit.symm ▸ hp)
-    omega
-
-/-- Thus the fixed-point conjecture is equivalent to its restriction to
-nonprime indices, the first hypothesis in the earlier neighbor reduction. -/
-theorem fixed_iff_nonprime :
-    (∀ n : ℕ, 1 ≤ n → a n = n → n = 9) ↔
-    (∀ n : ℕ, 1 ≤ n → ¬ n.Prime → a n = n → n = 9) := by
-  constructor
-  · exact fun all n pos _ => all n pos
-  · intro nonprime n pos hit
-    exact nonprime n pos (fun hp => no_prime_fixed hp hit) hit
-
 end A367711Position
 
 theorem OMA.solution : OMA.R_oeis_a367711_R1_H2_R2.H1 :=

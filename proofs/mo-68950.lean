@@ -3,4 +3,4 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_68950.main := by
   intro K V _ _ _
-  exact ⟨Module.Basis.ofVectorSpaceIndex K V, ⟨Module.Basis.ofVectorSpace K V⟩⟩
+  exact ⟨_, ⟨Module.Basis.ofVectorSpace K V⟩⟩

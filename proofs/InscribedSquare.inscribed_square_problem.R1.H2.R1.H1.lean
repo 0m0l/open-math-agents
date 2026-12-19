@@ -1,252 +1,181 @@
 import OMAReductions.R_InscribedSquare_inscribed_square_problem_R1_H2_R1
+import Mathlib
 
--- Credit: @Oceanswave
-/-! Proves `InscribedSquare.inscribed_square_problem.R1.H2.R1.H1`: rescales any null-area
-Jordan embedding `γ : Circle → ℝ²` to `γ' t = c⁻¹ • (γ t - γ 1)` (`c = dist (γ 1) (γ (-1)) > 0`),
-verifies `IsEmbedding γ'` and `volume (Set.range γ') = 0` via `Measure.addHaar_smul` and
-`measure_preimage_add_right`, and snaps the rescaled grid square onto a finer lattice `h'`
-using `round` with per-vector error `≤ h'` and total vertex distance `≤ 4 * h'`. -/
+-- Step InscribedSquare.inscribed_square_problem.R1.H2.R1.H1: hypothesis H1 of reduction InscribedSquare.inscribed_square_problem.R1.H2.R1
+-- Credit: @ryanchard
+-- Proof: rescale the curve by the reciprocal of dist (γ 1) (γ (-1)) and translate γ 1 to 0, apply the
+-- normalized hypothesis on a fine enough grid, then map the grid square back and round its corner a and
+-- side vector b to a coarser grid; the rounding error and the scaled error together stay below 4 h.
 
 open Filter MeasureTheory Set Topology
-open scoped ENNReal EuclideanGeometry Pointwise
 
-private lemma dist_add_le_add_dist (x₁ y₁ x₂ y₂ : ℝ²) :
-    dist (x₁ + x₂) (y₁ + y₂) ≤ dist x₁ y₁ + dist x₂ y₂ := by
-  rw [dist_eq_norm, dist_eq_norm, dist_eq_norm]
-  have h : (x₁ + x₂) - (y₁ + y₂) = (x₁ - y₁) + (x₂ - y₂) := by abel
-  rw [h]
-  exact norm_add_le (x₁ - y₁) (x₂ - y₂)
+namespace ISq
 
-private lemma dist_round_grid_le {h : ℝ} (hh : 0 < h) (x y : ℝ) :
-    dist (!₂[((round (x / h) : ℤ) : ℝ) * h, ((round (y / h) : ℤ) : ℝ) * h]) (!₂[x, y]) ≤ h := by
-  have hx : |((round (x / h) : ℤ) : ℝ) * h - x| ≤ h / 2 := by
-    have h1 : |x / h - (round (x / h) : ℤ)| ≤ 1 / 2 := abs_sub_round (x / h)
-    have heq : ((round (x / h) : ℤ) : ℝ) * h - x = -(x / h - (round (x / h) : ℤ)) * h := by
-      field_simp
-      ring
-    rw [heq, abs_mul, abs_neg, abs_of_pos hh]
-    nlinarith
-  have hy : |((round (y / h) : ℤ) : ℝ) * h - y| ≤ h / 2 := by
-    have h1 : |y / h - (round (y / h) : ℤ)| ≤ 1 / 2 := abs_sub_round (y / h)
-    have heq : ((round (y / h) : ℤ) : ℝ) * h - y = -(y / h - (round (y / h) : ℤ)) * h := by
-      field_simp
-      ring
-    rw [heq, abs_mul, abs_neg, abs_of_pos hh]
-    nlinarith
-  apply (sq_le_sq₀ dist_nonneg hh.le).mp
-  rw [EuclideanSpace.dist_sq_eq]
-  simp only [Fin.sum_univ_two, Real.dist_eq, sq_abs]
-  have hsqx : (((round (x / h) : ℤ) : ℝ) * h - x) ^ 2 ≤ (h / 2) ^ 2 := by
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) hx 2
-  have hsqy : (((round (y / h) : ℤ) : ℝ) * h - y) ^ 2 ≤ (h / 2) ^ 2 := by
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) hy 2
-  change (((round (x / h) : ℤ) : ℝ) * h - x) ^ 2 + (((round (y / h) : ℤ) : ℝ) * h - y) ^ 2 ≤ h ^ 2
+def H1 : Prop :=
+  (∀ (γ : Circle → EuclideanSpace ℝ (Fin 2)), IsEmbedding γ → volume (Set.range γ) = 0 →
+    γ 1 = 0 → dist (γ 1) (γ (-1)) = 1 →
+    ∃ K : ℕ, ∀ N : ℕ, ∃ (m : ℕ) (i j u v : ℤ),
+      let h : ℝ := 1 / ((m : ℝ) + 1)
+      let grid (s t : ℤ) : EuclideanSpace ℝ (Fin 2) := !₂[(s : ℝ) * h, (t : ℝ) * h]
+      let a := grid i j
+      let b := grid u v
+      let d := grid (-v) u
+      let z : Fin 4 → EuclideanSpace ℝ (Fin 2) := ![a, a + b, a + b + d, a + d]
+      4 * h ≤ 1 / ((N : ℝ) + 1) ∧ 1 / ((K : ℝ) + 1) ≤ dist (z 0) (z 1) ∧
+        ∀ k, ∃ t, dist (z k) (γ t) ≤ 4 * h) →
+  (∀ (γ : Circle → EuclideanSpace ℝ (Fin 2)), IsEmbedding γ → volume (Set.range γ) = 0 →
+    ∃ ρ : ℝ, 0 < ρ ∧ ∀ ε : ℝ, 0 < ε → ∃ (m : ℕ) (i j u v : ℤ),
+      let h : ℝ := 1 / ((m : ℝ) + 1)
+      let grid (s t : ℤ) : EuclideanSpace ℝ (Fin 2) := !₂[(s : ℝ) * h, (t : ℝ) * h]
+      let a := grid i j
+      let b := grid u v
+      let d := grid (-v) u
+      let z : Fin 4 → EuclideanSpace ℝ (Fin 2) := ![a, a + b, a + b + d, a + d]
+      4 * h ≤ ε ∧ ρ ≤ dist (z 0) (z 1) ∧
+        ∀ k, ∃ t, dist (z k) (γ t) ≤ 4 * h)
+
+lemma dist_le_coords (x y : EuclideanSpace ℝ (Fin 2)) :
+    dist x y ≤ |x 0 - y 0| + |x 1 - y 1| := by
+  rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, Real.dist_eq, Real.dist_eq]
+  calc Real.sqrt (|x 0 - y 0| ^ 2 + |x 1 - y 1| ^ 2)
+      ≤ Real.sqrt ((|x 0 - y 0| + |x 1 - y 1|) ^ 2) := by
+        apply Real.sqrt_le_sqrt
+        nlinarith [abs_nonneg (x 0 - y 0), abs_nonneg (x 1 - y 1)]
+    _ = |x 0 - y 0| + |x 1 - y 1| := Real.sqrt_sq (by positivity)
+
+lemma round_exists (x h' : ℝ) (hh : 0 < h') : ∃ n : ℤ, |(n : ℝ) * h' - x| ≤ h' / 2 := by
+  refine ⟨round (x / h'), ?_⟩
+  have h1 := abs_sub_round (x / h')
+  have e : (round (x / h') : ℝ) * h' - x = -((x / h' - round (x / h')) * h') := by
+    field_simp
+    ring
+  rw [e, abs_neg, abs_mul, abs_of_pos hh]
   nlinarith
 
-private lemma dist_round_rot_le {h : ℝ} (hh : 0 < h) (x y : ℝ) :
-    dist (!₂[((-round (y / h) : ℤ) : ℝ) * h, ((round (x / h) : ℤ) : ℝ) * h]) (!₂[-y, x]) ≤ h := by
-  have hx : |((round (x / h) : ℤ) : ℝ) * h - x| ≤ h / 2 := by
-    have h1 : |x / h - (round (x / h) : ℤ)| ≤ 1 / 2 := abs_sub_round (x / h)
-    have heq : ((round (x / h) : ℤ) : ℝ) * h - x = -(x / h - (round (x / h) : ℤ)) * h := by
-      field_simp
-      ring
-    rw [heq, abs_mul, abs_neg, abs_of_pos hh]
-    nlinarith
-  have hy : |((round (y / h) : ℤ) : ℝ) * h - y| ≤ h / 2 := by
-    have h1 : |y / h - (round (y / h) : ℤ)| ≤ 1 / 2 := abs_sub_round (y / h)
-    have heq : ((round (y / h) : ℤ) : ℝ) * h - y = -(y / h - (round (y / h) : ℤ)) * h := by
-      field_simp
-      ring
-    rw [heq, abs_mul, abs_neg, abs_of_pos hh]
-    nlinarith
-  apply (sq_le_sq₀ dist_nonneg hh.le).mp
-  rw [EuclideanSpace.dist_sq_eq]
-  simp only [Fin.sum_univ_two, Real.dist_eq, sq_abs, Int.cast_neg, neg_mul]
-  have hsqx : (((round (x / h) : ℤ) : ℝ) * h - x) ^ 2 ≤ (h / 2) ^ 2 := by
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) hx 2
-  have hsqy : (((round (y / h) : ℤ) : ℝ) * h - y) ^ 2 ≤ (h / 2) ^ 2 := by
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) hy 2
-  have hneg : (-(((round (y / h) : ℤ) : ℝ) * h) - -y) ^ 2 =
-      (((round (y / h) : ℤ) : ℝ) * h - y) ^ 2 := by ring
-  change (-(((round (y / h) : ℤ) : ℝ) * h) - -y) ^ 2 +
-      (((round (x / h) : ℤ) : ℝ) * h - x) ^ 2 ≤ h ^ 2
-  rw [hneg]
-  nlinarith
+lemma close_of_coords (p q : EuclideanSpace ℝ (Fin 2)) (r : ℝ)
+    (h0 : |p 0 - q 0| ≤ r / 2) (h1 : |p 1 - q 1| ≤ r / 2) : dist p q ≤ r := by
+  have := dist_le_coords p q
+  linarith
 
-theorem OMA.solution : OMA.R_InscribedSquare_inscribed_square_problem_R1_H2_R1.H1 := by
-  intro h2 γ hγ hnull
-  have h1ne : (1 : Circle) ≠ (-1 : Circle) := by
-    intro heq
-    have hc := congrArg (fun z : Circle => (z : ℂ)) heq
-    simp only [Circle.coe_one, Circle.coe_neg] at hc
-    norm_num at hc
-  let p₀ : ℝ² := γ 1
-  let c : ℝ := dist (γ 1) (γ (-1))
-  have hc_pos : 0 < c := dist_pos.mpr (hγ.injective.ne h1ne)
-  let γ' : Circle → ℝ² := fun t => c⁻¹ • (γ t - p₀)
-  have hγ'_emb : IsEmbedding γ' := by
-    have hcomp : γ' =
-        (Homeomorph.smulOfNeZero c⁻¹ (inv_ne_zero hc_pos.ne')) ∘ (Homeomorph.subRight p₀) ∘ γ := by
-      ext t i
-      rfl
-    rw [hcomp]
-    exact ((Homeomorph.smulOfNeZero c⁻¹ (inv_ne_zero hc_pos.ne')).isEmbedding.comp
-      (Homeomorph.subRight p₀).isEmbedding).comp hγ
-  have hγ'_null : volume (Set.range γ') = 0 := by
-    have hrange : Set.range γ' = c⁻¹ • ((fun x : ℝ² => x + p₀) ⁻¹' Set.range γ) := by
-      ext y
-      constructor
-      · rintro ⟨t, rfl⟩
-        refine ⟨γ t - p₀, ?_, rfl⟩
-        show (γ t - p₀) + p₀ ∈ Set.range γ
-        rw [sub_add_cancel]
-        exact ⟨t, rfl⟩
-      · rintro ⟨x, ⟨t, ht⟩, rfl⟩
-        refine ⟨t, ?_⟩
-        dsimp only at ht
-        change c⁻¹ • (γ t - p₀) = c⁻¹ • x
-        rw [ht, add_sub_cancel_right]
-    rw [hrange, MeasureTheory.Measure.addHaar_smul, measure_preimage_add_right volume p₀,
-      hnull, mul_zero]
-  have hγ'_one : γ' 1 = 0 := by
-    change c⁻¹ • (γ 1 - γ 1) = 0
-    rw [sub_self, smul_zero]
-  have hγ'_dist : dist (γ' 1) (γ' (-1)) = 1 := by
-    rw [hγ'_one, dist_eq_norm, zero_sub, norm_neg]
-    change ‖c⁻¹ • (γ (-1) - γ 1)‖ = 1
-    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hc_pos), ← dist_eq_norm, dist_comm,
-      inv_mul_cancel₀ hc_pos.ne']
-  obtain ⟨K, hK⟩ := h2 γ' hγ'_emb hγ'_null hγ'_one hγ'_dist
-  let ρ : ℝ := c / (2 * ((K : ℝ) + 1))
-  have hρ_pos : 0 < ρ := by dsimp only [ρ]; positivity
-  refine ⟨ρ, hρ_pos, fun ε hε => ?_⟩
-  obtain ⟨m', hm'⟩ := exists_nat_ge (max (4 / ε) (1 / ρ))
-  let h' : ℝ := 1 / ((m' : ℝ) + 1)
-  have hh'_pos : 0 < h' := by dsimp only [h']; positivity
-  have h4h'_le : 4 * h' ≤ ε := by
-    have h1 : 4 / ε ≤ (m' : ℝ) := (le_max_left _ _).trans hm'
-    have h2' : 4 ≤ (m' : ℝ) * ε := (div_le_iff₀ hε).mp h1
-    dsimp only [h']
-    rw [mul_one_div, div_le_iff₀ (by positivity)]
-    nlinarith
-  have hh'_le_ρ : h' ≤ ρ := by
-    have h1 : 1 / ρ ≤ (m' : ℝ) := (le_max_right _ _).trans hm'
-    have h2' : 1 ≤ (m' : ℝ) * ρ := (div_le_iff₀ hρ_pos).mp h1
-    dsimp only [h']
-    rw [div_le_iff₀ (by positivity)]
-    nlinarith
-  obtain ⟨N, hN⟩ := exists_nat_ge (c / h')
-  have hcN : c * (1 / ((N : ℝ) + 1)) ≤ h' := by
-    have h1 : c ≤ (N : ℝ) * h' := (div_le_iff₀ hh'_pos).mp hN
-    rw [mul_one_div, div_le_iff₀ (by positivity)]
-    nlinarith
-  obtain ⟨m, i, j, u, v, hmesh, hside, hnear⟩ := hK N
-  let h : ℝ := 1 / ((m : ℝ) + 1)
-  let a : ℝ² := !₂[(i : ℝ) * h, (j : ℝ) * h]
-  let b : ℝ² := !₂[(u : ℝ) * h, (v : ℝ) * h]
-  let d : ℝ² := !₂[((-v : ℤ) : ℝ) * h, (u : ℝ) * h]
-  let z : Fin 4 → ℝ² := ![a, a + b, a + b + d, a + d]
-  let a_tgt : ℝ² := c • a + p₀
-  let b_tgt : ℝ² := c • b
-  let d_tgt : ℝ² := c • d
-  let i' : ℤ := round (a_tgt 0 / h')
-  let j' : ℤ := round (a_tgt 1 / h')
-  let u' : ℤ := round (b_tgt 0 / h')
-  let v' : ℤ := round (b_tgt 1 / h')
-  let a' : ℝ² := !₂[(i' : ℝ) * h', (j' : ℝ) * h']
-  let b' : ℝ² := !₂[(u' : ℝ) * h', (v' : ℝ) * h']
-  let d' : ℝ² := !₂[((-v' : ℤ) : ℝ) * h', (u' : ℝ) * h']
-  let z' : Fin 4 → ℝ² := ![a', a' + b', a' + b' + d', a' + d']
-  have ha_err : dist a' a_tgt ≤ h' := by
-    have ha_eq : a_tgt = !₂[a_tgt 0, a_tgt 1] := by
-      apply PiLp.ext
-      intro idx
-      fin_cases idx
-      · rfl
-      · rfl
-    rw [ha_eq]
-    exact dist_round_grid_le hh'_pos (a_tgt 0) (a_tgt 1)
-  have hb_err : dist b' b_tgt ≤ h' := by
-    have hb_eq : b_tgt = !₂[b_tgt 0, b_tgt 1] := by
-      apply PiLp.ext
-      intro idx
-      fin_cases idx
-      · rfl
-      · rfl
-    rw [hb_eq]
-    exact dist_round_grid_le hh'_pos (b_tgt 0) (b_tgt 1)
-  have hd_err : dist d' d_tgt ≤ h' := by
-    have hd_eq : d_tgt = !₂[-b_tgt 1, b_tgt 0] := by
-      apply PiLp.ext
-      intro idx
-      fin_cases idx
-      · simp only [d_tgt, b_tgt, d, b, PiLp.smul_apply, smul_eq_mul]
-        change c * (((-v : ℤ) : ℝ) * h) = -(c * ((v : ℝ) * h))
-        push_cast
-        ring
-      · simp only [d_tgt, b_tgt, d, b, PiLp.smul_apply, smul_eq_mul]
-        rfl
-    rw [hd_eq]
-    exact dist_round_rot_le hh'_pos (b_tgt 0) (b_tgt 1)
-  refine ⟨m', i', j', u', v', h4h'_le, ?_, ?_⟩
-  · have hside_z : dist (z 0) (z 1) = ‖b‖ := by
-      change dist a (a + b) = ‖b‖
-      rw [dist_eq_norm, show a - (a + b) = -b by abel, norm_neg]
-    have hside_z' : dist (z' 0) (z' 1) = ‖b'‖ := by
-      change dist a' (a' + b') = ‖b'‖
-      rw [dist_eq_norm, show a' - (a' + b') = -b' by abel, norm_neg]
-    have hbtgt_norm : 2 * ρ ≤ ‖b_tgt‖ := by
-      have hnb : ‖b_tgt‖ = c * ‖b‖ := by
-        change ‖c • b‖ = c * ‖b‖
-        rw [norm_smul, Real.norm_eq_abs, abs_of_pos hc_pos]
-      rw [hnb, ← hside_z]
-      have hmul := mul_le_mul_of_nonneg_left hside hc_pos.le
-      have h2ρ : 2 * ρ = c * (1 / ((K : ℝ) + 1)) := by
-        dsimp only [ρ]
-        field_simp
-      linarith
-    have htri : ‖b_tgt‖ - ‖b'‖ ≤ dist b' b_tgt := by
-      rw [dist_comm, dist_eq_norm]
-      exact norm_sub_norm_le b_tgt b'
-    change ρ ≤ dist (z' 0) (z' 1)
-    rw [hside_z']
+lemma side_bound (b b' : EuclideanSpace ℝ (Fin 2)) (c h' κ : ℝ) (hc : 0 < c)
+    (e0 : |b' 0 - c * b 0| ≤ h' / 2) (e1 : |b' 1 - c * b 1| ≤ h' / 2) (hb : κ ≤ ‖b‖)
+    (hh : h' ≤ c * κ / 2) : c * κ / 2 ≤ ‖b'‖ := by
+  have hd : dist b' (c • b) ≤ h' := close_of_coords _ _ _ (by simpa using e0) (by simpa using e1)
+  rw [dist_eq_norm] at hd
+  have h1 := norm_sub_norm_le (c • b) b'
+  rw [norm_smul, Real.norm_eq_abs, abs_of_pos hc] at h1
+  rw [norm_sub_rev] at hd
+  have h2 : c * κ ≤ c * ‖b‖ := mul_le_mul_of_nonneg_left hb hc.le
+  linarith
+
+theorem sol : H1 := by
+  intro P γ hemb hvol
+  have hne : (1 : Circle) ≠ -1 := by
+    intro h
+    have := congrArg (fun z : Circle => (z : ℂ)) h
+    norm_num at this
+  set c := dist (γ 1) (γ (-1)) with hc_def
+  have hc : 0 < c := dist_pos.mpr (fun h => hne (hemb.injective h))
+  set f : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) := fun x => c⁻¹ • (x - γ 1)
+    with hf_def
+  set γ' : Circle → EuclideanSpace ℝ (Fin 2) := f ∘ γ with hγ'_def
+  have hf_emb : IsEmbedding f :=
+    ((Homeomorph.subRight (γ 1)).trans
+      (Homeomorph.smulOfNeZero c⁻¹ (inv_ne_zero hc.ne'))).isEmbedding
+  have h1 : IsEmbedding γ' := hf_emb.comp hemb
+  have h2 : volume (Set.range γ') = 0 := by
+    rw [hγ'_def, Set.range_comp]
+    apply MeasureTheory.addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero _ _ hvol
+    exact (by fun_prop : Differentiable ℝ f).differentiableOn
+  have h3 : γ' 1 = 0 := by simp [γ', f]
+  have h4 : dist (γ' 1) (γ' (-1)) = 1 := by
+    rw [h3, dist_zero_left]
+    simp only [γ', f, Function.comp]
+    rw [norm_smul, ← dist_eq_norm, dist_comm, ← hc_def, Real.norm_eq_abs, abs_inv,
+      abs_of_pos hc]
+    field_simp
+  have hγ : ∀ t, γ t = c • γ' t + γ 1 := by
+    intro t
+    simp only [γ', f, Function.comp, smul_smul, mul_inv_cancel₀ hc.ne', one_smul]
+    abel
+  obtain ⟨K, hK⟩ := P γ' h1 h2 h3 h4
+  have hK1 : (0 : ℝ) < (K : ℝ) + 1 := by positivity
+  refine ⟨c / (2 * ((K : ℝ) + 1)), by positivity, ?_⟩
+  intro ε hε
+  obtain ⟨M, hMge⟩ : ∃ M : ℕ, 4 / ε + 2 * ((K : ℝ) + 1) / c ≤ M := ⟨_, Nat.le_ceil _⟩
+  set h' : ℝ := 1 / ((M : ℝ) + 1) with hh'
+  have hM1 : (0 : ℝ) < (M : ℝ) + 1 := by positivity
+  have hh'pos : 0 < h' := by positivity
+  have hA : 0 ≤ 4 / ε := by positivity
+  have hB : 0 ≤ 2 * ((K : ℝ) + 1) / c := by positivity
+  have hh'eps : 4 * h' ≤ ε := by
+    rw [hh', mul_one_div, div_le_iff₀ hM1]
+    have : 4 / ε ≤ (M : ℝ) + 1 := by linarith
+    rw [div_le_iff₀ hε] at this
     linarith
+  have hh'K : h' ≤ c / (2 * ((K : ℝ) + 1)) := by
+    rw [hh', div_le_div_iff₀ hM1 (by positivity)]
+    have : 2 * ((K : ℝ) + 1) / c ≤ (M : ℝ) + 1 := by linarith
+    rw [div_le_iff₀ hc] at this
+    linarith
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, c * ((M : ℝ) + 1) ≤ N := ⟨_, Nat.le_ceil _⟩
+  obtain ⟨m, i, j, u, v, hP⟩ := hK N
+  dsimp only at hP
+  obtain ⟨hh, hside, hclose⟩ := hP
+  set h : ℝ := 1 / ((m : ℝ) + 1) with hh_def
+  have hhpos : 0 < h := by positivity
+  have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  have key : c * (4 * h) ≤ h' := by
+    calc c * (4 * h) ≤ c * (1 / ((N : ℝ) + 1)) := mul_le_mul_of_nonneg_left hh hc.le
+      _ ≤ h' := by
+        rw [hh', mul_one_div, div_le_div_iff₀ hN1 hM1]
+        linarith
+  have gen : ∀ (w w' : EuclideanSpace ℝ (Fin 2)) (t : Circle),
+      |w' 0 - (c * w 0 + γ 1 0)| ≤ 3 * h' / 2 → |w' 1 - (c * w 1 + γ 1 1)| ≤ 3 * h' / 2 →
+      dist w (γ' t) ≤ 4 * h → dist w' (γ t) ≤ 4 * h' := by
+    intro w w' t e0 e1 hw
+    have E1 : dist w' (c • w + γ 1) ≤ 3 * h' := by
+      apply close_of_coords
+      · simpa using e0
+      · simpa using e1
+    have E2 : dist (c • w + γ 1) (γ t) ≤ h' := by
+      rw [hγ t, dist_add_right, dist_smul₀, Real.norm_eq_abs, abs_of_pos hc]
+      calc c * dist w (γ' t) ≤ c * (4 * h) := mul_le_mul_of_nonneg_left hw hc.le
+        _ ≤ h' := key
+    calc dist w' (γ t) ≤ dist w' (c • w + γ 1) + dist (c • w + γ 1) (γ t) := dist_triangle _ _ _
+      _ ≤ 3 * h' + h' := add_le_add E1 E2
+      _ = 4 * h' := by ring
+  obtain ⟨I, hI⟩ := round_exists (c * ((i : ℝ) * h) + γ 1 0) h' hh'pos
+  obtain ⟨J, hJ⟩ := round_exists (c * ((j : ℝ) * h) + γ 1 1) h' hh'pos
+  obtain ⟨U, hU⟩ := round_exists (c * ((u : ℝ) * h)) h' hh'pos
+  obtain ⟨V, hV⟩ := round_exists (c * ((v : ℝ) * h)) h' hh'pos
+  obtain ⟨hI1, hI2⟩ := abs_le.mp hI
+  obtain ⟨hJ1, hJ2⟩ := abs_le.mp hJ
+  obtain ⟨hU1, hU2⟩ := abs_le.mp hU
+  obtain ⟨hV1, hV2⟩ := abs_le.mp hV
+  have hinv : ((M : ℝ) + 1)⁻¹ = h' := by rw [hh', one_div]
+  refine ⟨M, I, J, U, V, ?_⟩
+  dsimp only
+  refine ⟨hh'eps, ?_, ?_⟩
+  · simp at hside ⊢
+    rw [hinv]
+    have := side_bound (!₂[(u : ℝ) * h, (v : ℝ) * h]) (!₂[(U : ℝ) * h', (V : ℝ) * h']) c h'
+      ((K : ℝ) + 1)⁻¹ hc (by simpa using hU) (by simpa using hV) hside
+      (by rw [div_le_iff₀ (by positivity)] at hh'K ⊢; field_simp at hh'K ⊢; linarith)
+    convert this using 1
+    field_simp
   · intro k
-    obtain ⟨t, ht⟩ := hnear k
+    obtain ⟨t, ht⟩ := hclose k
     refine ⟨t, ?_⟩
-    have hscale : dist (c • z k + p₀) (γ t) ≤ h' := by
-      have hγ_eq : γ t = c • γ' t + p₀ := by
-        change γ t = c • (c⁻¹ • (γ t - p₀)) + p₀
-        rw [smul_smul, mul_inv_cancel₀ hc_pos.ne', one_smul, sub_add_cancel]
-      rw [hγ_eq, dist_eq_norm, add_sub_add_right_eq_sub, ← smul_sub,
-        norm_smul, Real.norm_eq_abs, abs_of_pos hc_pos, ← dist_eq_norm]
-      have hstep : c * dist (z k) (γ' t) ≤ c * (4 * h) :=
-        mul_le_mul_of_nonneg_left ht hc_pos.le
-      have hstep2 : c * (4 * h) ≤ c * (1 / ((N : ℝ) + 1)) :=
-        mul_le_mul_of_nonneg_left hmesh hc_pos.le
-      exact (hstep.trans hstep2).trans hcN
-    have hsnap : dist (z' k) (c • z k + p₀) ≤ 3 * h' := by
-      fin_cases k
-      · change dist a' (c • a + p₀) ≤ 3 * h'
-        linarith
-      · change dist (a' + b') (c • (a + b) + p₀) ≤ 3 * h'
-        rw [smul_add, show c • a + c • b + p₀ = (c • a + p₀) + c • b by abel]
-        have h1 := dist_add_le_add_dist a' a_tgt b' b_tgt
-        linarith
-      · change dist (a' + b' + d') (c • (a + b + d) + p₀) ≤ 3 * h'
-        rw [smul_add, smul_add,
-          show c • a + c • b + c • d + p₀ = ((c • a + p₀) + c • b) + c • d by abel]
-        have h1 := dist_add_le_add_dist (a' + b') (a_tgt + b_tgt) d' d_tgt
-        have h2' := dist_add_le_add_dist a' a_tgt b' b_tgt
-        linarith
-      · change dist (a' + d') (c • (a + d) + p₀) ≤ 3 * h'
-        rw [smul_add, show c • a + c • d + p₀ = (c • a + p₀) + c • d by abel]
-        have h1 := dist_add_le_add_dist a' a_tgt d' d_tgt
-        linarith
-    have hfull := dist_triangle (z' k) (c • z k + p₀) (γ t)
-    change dist (z' k) (γ t) ≤ 4 * h'
-    linarith
+    fin_cases k
+    all_goals
+      refine gen _ _ t ?_ ?_ ht
+      all_goals
+        simp
+        try simp only [hinv]
+        rw [abs_le]
+        constructor <;> linarith
+
+end ISq
+
+theorem OMA.solution : OMA.R_InscribedSquare_inscribed_square_problem_R1_H2_R1.H1 := ISq.sol

@@ -103,26 +103,15 @@ lemma exists_frontier_vertical {C : Set ℂ} (hC : IsOpen C) {R : ℝ} (hR : ∀
     exact (le_abs_self s).trans (h2.trans h1)
   set s₀ := sSup T
   have hs₀cl : s₀ ∈ closure T := csSup_mem_closure ⟨0, h0⟩ hbdd
-  have hgcl : g s₀ ∈ closure C := by
-    have : g '' closure T ⊆ closure (g '' T) := image_closure_subset_closure_image gc
-    exact closure_mono (image_preimage_subset g C) (this ⟨s₀, hs₀cl, rfl⟩)
   have hnot : s₀ ∉ T := by
     intro hs
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hTo s₀ hs
-    have hmem : s₀ + ε / 2 ∈ T := hball (by
-      rw [Metric.mem_ball, Real.dist_eq]
-      rw [show s₀ + ε / 2 - s₀ = ε / 2 by ring, abs_of_pos (by linarith)]
-      linarith)
-    have := le_csSup hbdd hmem
-    linarith
-  have hpos : 0 < s₀ := by
-    have h1 : 0 ≤ s₀ := le_csSup hbdd h0
-    rcases h1.lt_or_eq with h | h
-    · exact h
-    · exact absurd (h ▸ h0) hnot
-  refine ⟨s₀, hpos, ?_⟩
+    have hcl : s₀ ∈ closure (Ioi s₀) := by simp
+    obtain ⟨x, hxT, hxgt⟩ := mem_closure_iff.mp hcl T hTo hs
+    exact (not_lt_of_ge (le_csSup hbdd hxT)) hxgt
+  refine ⟨s₀, lt_of_le_of_ne (le_csSup hbdd h0) (fun he => hnot (he ▸ h0)), ?_⟩
   rw [hC.frontier_eq]
-  exact ⟨hgcl, hnot⟩
+  exact ⟨closure_mono (image_preimage_subset g C)
+    (image_closure_subset_closure_image gc ⟨s₀, hs₀cl, rfl⟩), hnot⟩
 
 /-- A bounded open set containing the real segment `(-1, 1)` has frontier of length at least `4`:
 above and below each point of the segment there is a frontier point, and the real-part
@@ -130,10 +119,7 @@ projection is `1`-Lipschitz. -/
 lemma four_le_frontier_of_segment {C : Set ℂ} (hC : IsOpen C) {R : ℝ}
     (hR : ∀ w ∈ C, ‖w‖ ≤ R) (hseg : ∀ t ∈ Ioo (-1 : ℝ) 1, (t : ℂ) ∈ C) :
     4 ≤ μH[1] (frontier C) := by
-  have hre : LipschitzWith 1 Complex.re := by
-    refine LipschitzWith.of_dist_le_mul fun x y => ?_
-    rw [Real.dist_eq, dist_eq_norm, NNReal.coe_one, one_mul, ← Complex.sub_re]
-    exact abs_re_le_norm _
+  have hre : LipschitzWith 1 Complex.re := RCLike.lipschitzWith_re
   have side : ∀ σ : ℝ, |σ| = 1 →
       2 ≤ μH[1] (frontier C ∩ {w : ℂ | 0 < σ * w.im}) := by
     intro σ hσ
@@ -151,11 +137,9 @@ lemma four_le_frontier_of_segment {C : Set ℂ} (hC : IsOpen C) {R : ℝ}
     rw [ENNReal.coe_one, ENNReal.one_rpow, one_mul] at h1
     have h2 := measure_mono (μ := (μH[1] : Measure ℝ)) hsub
     rw [hausdorffMeasure_real, Real.volume_Ioo] at h2
-    have h3 : ENNReal.ofReal (1 - -1) = 2 := by norm_num
-    rw [h3] at h2
     rw [hausdorffMeasure_real] at h1
-    calc (2 : ENNReal) ≤ _ := h2
-      _ ≤ _ := h1
+    norm_num at h2
+    exact h2.trans h1
   have hA := side 1 (by norm_num)
   have hB := side (-1) (by norm_num)
   have hmeas : MeasurableSet (frontier C ∩ {w : ℂ | 0 < (-1) * w.im}) :=
@@ -273,12 +257,11 @@ lemma lobe_le_four (z : ℂ) (hz : z ∈ {w : ℂ | ‖w ^ 2 - 1‖ < 1}) :
   have hU : IsOpen U := isOpen_lt (by fun_prop) continuous_const
   have hre0 : ∀ w ∈ U, w.re ≠ 0 := by
     intro w hw h0
-    have h1 : (w ^ 2 - 1).re = -(w.im ^ 2) - 1 := by simp [sq, h0]
     have h2 := abs_re_le_norm (w ^ 2 - 1)
-    rw [h1] at h2
-    have : (1 : ℝ) ≤ |-(w.im ^ 2) - 1| := by
-      rw [abs_of_neg (by nlinarith [sq_nonneg w.im])]; nlinarith [sq_nonneg w.im]
-    exact absurd hw (not_lt.2 (this.trans h2))
+    rw [show (w ^ 2 - 1 : ℂ).re = -(w.im ^ 2) - 1 by simp [sq, h0],
+      abs_of_nonpos (by nlinarith [sq_nonneg w.im] : -(w.im ^ 2) - 1 ≤ 0)] at h2
+    change ‖w ^ 2 - 1‖ < 1 at hw
+    nlinarith [sq_nonneg w.im]
   set ε : ℝ := if 0 < z.re then 1 else -1 with hεdef
   have hεε : ε * ε = 1 := by rw [hεdef]; split_ifs <;> norm_num
   have hεz : 0 < ε * z.re := by
@@ -291,19 +274,11 @@ lemma lobe_le_four (z : ℂ) (hz : z ∈ {w : ℂ | ‖w ^ 2 - 1‖ < 1}) :
   have hCU : C ⊆ U := connectedComponentIn_subset U z
   have hCo : IsOpen C := hU.connectedComponentIn
   have hChalf : C ⊆ {w : ℂ | 0 < ε * w.re} := by
-    refine isPreconnected_connectedComponentIn.subset_left_of_subset_union
-      (u := {w : ℂ | 0 < ε * w.re}) (v := {w : ℂ | ε * w.re < 0})
-      (isOpen_lt continuous_const (continuous_const.mul Complex.continuous_re))
-      (isOpen_lt (continuous_const.mul Complex.continuous_re) continuous_const)
-      ?_ ?_ ⟨z, mem_connectedComponentIn hz, hεz⟩
-    · rw [Set.disjoint_left]; intro w h1 h2
-      simp only [mem_ofPred_eq] at h1 h2; linarith
-    · intro w hw
-      have h1 := hre0 w (hCU hw)
-      have hε0 : ε ≠ 0 := by intro h; rw [h] at hεε; norm_num at hεε
-      rcases lt_or_gt_of_ne (mul_ne_zero hε0 h1) with h | h
-      · exact Or.inr h
-      · exact Or.inl h
+    have hε0 : ε ≠ 0 := by intro h; simp [h] at hεε
+    have hcont : ContinuousOn (fun w : ℂ => ε * w.re) C := by fun_prop
+    exact (isPreconnected_connectedComponentIn.mapsTo_Ioi_or_Iio hcont
+      (b := 0) (fun w hw => mul_ne_zero hε0 (hre0 w (hCU hw)))).resolve_right
+      (fun h => hεz.not_gt (h (mem_connectedComponentIn hz)))
   have hfr : ∀ w ∈ frontier C, ‖w ^ 2 - 1‖ = 1 ∧ 0 ≤ ε * w.re := by
     intro w hw
     rw [hCo.frontier_eq] at hw
@@ -351,11 +326,10 @@ lemma lobe_le_four (z : ℂ) (hz : z ∈ {w : ℂ | ‖w ^ 2 - 1‖ < 1}) :
     refine LipschitzWith.of_dist_le_mul fun a b => ?_
     rw [dist_eq_norm, dist_eq_norm, ← mul_sub, norm_mul, hεn]; simp
   have hL1 : LipschitzWith 2 (fun t => (ε : ℂ) * gam t) := by
-    have h := hmulε.comp gam_lipschitz
-    rw [one_mul] at h; exact h
+    simpa only [one_mul, Function.comp_def] using hmulε.comp gam_lipschitz
   have hL2 : LipschitzWith 2 (fun t => (ε : ℂ) * conj (gam t)) := by
-    have h := (hmulε.comp Complex.isometry_conj.lipschitz).comp gam_lipschitz
-    rw [one_mul, one_mul] at h; exact h
+    simpa only [one_mul, Function.comp_def] using
+      (hmulε.comp Complex.isometry_conj.lipschitz).comp gam_lipschitz
   have hpiece : ∀ g : ℝ → ℂ, LipschitzWith 2 g → μH[1] (g '' Icc 0 1) ≤ 2 := by
     intro g hg
     have := hg.hausdorffMeasure_image_le (d := 1) zero_le_one (Icc 0 1)
@@ -429,8 +403,6 @@ lemma degree_two {f : ℂ[X]} (hf : Erdos1044.IsAdmissible f) (hdeg : f.natDegre
   set d := (a - b) / 2 with hd
   have hev : ∀ w, (∏ i, (X - C (z i))).eval w = (w - c) ^ 2 - d ^ 2 := by
     intro w; simp [Fin.prod_univ_two, a, b, hc, hd]; ring
-  have hev' : ∀ w, (∏ i, (X - C (z i))).eval w = (w - a) * (w - b) := by
-    intro w; simp [Fin.prod_univ_two, a, b]
   have hdle : ‖d‖ ≤ 1 := by
     rw [hd, norm_div, Complex.norm_two, div_le_one two_pos]
     exact (norm_sub_le a b).trans (by linarith [hz 0, hz 1])
@@ -464,25 +436,15 @@ lemma degree_two {f : ℂ[X]} (hf : Erdos1044.IsAdmissible f) (hdeg : f.natDegre
         (isPreconnected_Ioo.image _ (by fun_prop : Continuous fun s : ℝ => c + (s : ℂ) * u).continuousOn)
         ⟨0, by norm_num, by simp⟩ ?_
       rintro _ ⟨s, hs, rfl⟩; exact hseg s hs
-    have hbound : ∀ w ∈ connectedComponentIn U c, ‖w‖ ≤ 2 := by
+    have hbound : ∀ w ∈ connectedComponentIn U c, ‖w‖ ≤ 2 + ‖c‖ := by
       intro w hw
-      have hwU : ‖(w - a) * (w - b)‖ < 1 := by
-        have := connectedComponentIn_subset U c hw
-        rw [hU, mem_ofPred_eq, hev'] at this; exact this
-      rw [norm_mul] at hwU
-      by_cases ha : ‖w - a‖ < 1
-      · have : ‖w‖ ≤ ‖w - a‖ + ‖a‖ := by
-          calc ‖w‖ = ‖(w - a) + a‖ := by ring_nf
-            _ ≤ _ := norm_add_le _ _
-        linarith [hz 0]
-      · have hb : ‖w - b‖ < 1 := by
-          by_contra hb
-          have := mul_le_mul (not_lt.1 ha) (not_lt.1 hb) zero_le_one (norm_nonneg _)
-          linarith
-        have : ‖w‖ ≤ ‖w - b‖ + ‖b‖ := by
-          calc ‖w‖ = ‖(w - b) + b‖ := by ring_nf
-            _ ≤ _ := norm_add_le _ _
-        linarith [hz 1]
+      have hwU : ‖(w - c) ^ 2 - d ^ 2‖ < 1 := by
+        simpa only [hU, mem_ofPred_eq, hev] using connectedComponentIn_subset U c hw
+      have hrad := (norm_sub_norm_le ((w - c) ^ 2) (d ^ 2)).trans_lt hwU
+      simp only [norm_pow] at hrad
+      have hle : ‖w - c‖ ≤ 2 := (sq_le_sq₀ (norm_nonneg _) (by norm_num)).mp
+        (by nlinarith [pow_le_pow_left₀ (norm_nonneg d) hdle 2])
+      simpa only [sub_add_cancel] using (norm_add_le (w - c) c).trans (add_le_add_left hle _)
     have h4 := four_le_frontier_of_segment' (hUo.connectedComponentIn) hbound u c hun
       (fun s hs => hsub ⟨s, hs, rfl⟩)
     unfold Erdos1044.maxBoundaryLength

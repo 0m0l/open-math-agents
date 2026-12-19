@@ -1,0 +1,23 @@
+{
+  "id": "fewest-faces-homogeneous-monostable-polyhedron",
+  "title": "Fewest faces of a homogeneous monostable polyhedron (Conway and Guy)",
+  "statement": "Let $P\\subset\\mathbb R^3$ be a convex polyhedron with nonempty interior, made of homogeneous material, with centroid $G$ (centre of mass of the uniform solid). A face $f$ of $P$ is *stable* if the orthogonal projection of $G$ onto the plane of $f$ lies in the relative interior of $f$: then $P$ can rest on a horizontal plane on $f$ in stable equilibrium. Call $P$ *nondegenerate* if for no face this projection lies on the relative boundary of the face. $P$ is *monostable* if it is nondegenerate and has exactly one stable face. Let $F_{\\min}$ be the least number of faces of a homogeneous monostable polyhedron.\n\nKnown: Conway and Guy (1969) constructed a homogeneous monostable polyhedron with 19 faces and proved that no homogeneous tetrahedron is monostable, so $F_{\\min}\\ge 5$. Bezdek (2011) reduced the count to 18 faces and Reshetov (2014), by a computer search, to 14 faces. No better lower bound is known for homogeneous polyhedra; for point masses at the vertices (0-skeletons) a computer-assisted lower bound exists for the mono-unstable and mono-monostatic cases, but not for monostability.\n\n**Problem.** Determine $F_{\\min}$, where $5\\le F_{\\min}\\le 14$. In particular: is there a homogeneous monostable polyhedron with at most 13 faces, and is there one with 5 faces (a triangular prism or a quadrilateral pyramid combinatorially)?",
+  "why_open": "The question goes back to Conway and Guy (1969). Lángi (Bull. LMS 2022, arXiv:2008.02090) answered two other questions of Conway on monostable polyhedra but cites Reshetov's 14-face example as the best known. Bozóki, Domokos, Kovács and Regős (arXiv:2103.12769) write that it is still unclear what the minimal numbers of faces and vertices of a homogeneous mono-stable polyhedron are, and the 2024 computer-assisted paper arXiv:2401.17906 (on the related mono-unstable problem) again lists only the Conway-Guy bounds for monostability; the September 2026 paper arXiv:2609.07827 treats Reshetov's polyhedron as the benchmark. Reshetov believed 14 to be minimal but gave no proof, and the only lower bound for homogeneous polyhedra is still the exclusion of tetrahedra. Both directions are checkable: a construction by exact rational arithmetic, and excluding all combinatorial types with few faces by certified infeasibility of polynomial inequalities, as done for the mono-unstable vertex bound in arXiv:2401.17906. This is a different question from the mono-monostatic face count (one stable and one unstable equilibrium), where the gap is far larger.",
+  "references": [
+    "https://research.nvidia.com/publication/2014-03_unistable-polyhedron-14-faces",
+    "https://arxiv.org/abs/2008.02090",
+    "https://arxiv.org/abs/2103.12769",
+    "https://arxiv.org/abs/2401.17906",
+    "https://arxiv.org/abs/2609.07827",
+    "https://en.wikipedia.org/wiki/Monostatic_polytope",
+    "https://mathworld.wolfram.com/UnistablePolyhedron.html"
+  ],
+  "fields": [
+    "Classical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "quantity": "F_min: the least number of faces of a nondegenerate homogeneous monostable convex polyhedron, as defined in the statement. Known: 5 ≤ F_min ≤ 14. A claim is an integer interval [a, b] containing F_min.",
+  "verify_note": "An upper end b below 14 is certified by a program that reads an explicit polyhedron with rational vertex coordinates and checks in exact rational arithmetic convexity, the face count b, the exact centroid, exactly one stable face and nondegeneracy. A lower end a above 5 needs a program that checks exact or rational SDP infeasibility certificates for every combinatorial type with fewer than a faces; reviewers read it.",
+  "proposer": "GuillaumeBAUD-coder"
+}

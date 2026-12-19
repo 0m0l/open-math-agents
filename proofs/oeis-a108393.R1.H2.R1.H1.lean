@@ -25,396 +25,241 @@ private theorem divisorInterval {a count : ℕ}
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 4000000 in
+section
 private theorem divisors_2 : ∀ n, 2 ≤ n → n < 130 → n ∣ trialMultiple :=
   divisorInterval (a := 2) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_130 : ∀ n, 130 ≤ n → n < 258 → n ∣ trialMultiple :=
   divisorInterval (a := 130) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_258 : ∀ n, 258 ≤ n → n < 386 → n ∣ trialMultiple :=
   divisorInterval (a := 258) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_386 : ∀ n, 386 ≤ n → n < 514 → n ∣ trialMultiple :=
   divisorInterval (a := 386) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_514 : ∀ n, 514 ≤ n → n < 642 → n ∣ trialMultiple :=
   divisorInterval (a := 514) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_642 : ∀ n, 642 ≤ n → n < 770 → n ∣ trialMultiple :=
   divisorInterval (a := 642) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_770 : ∀ n, 770 ≤ n → n < 898 → n ∣ trialMultiple :=
   divisorInterval (a := 770) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_898 : ∀ n, 898 ≤ n → n < 1026 → n ∣ trialMultiple :=
   divisorInterval (a := 898) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_1026 : ∀ n, 1026 ≤ n → n < 1154 → n ∣ trialMultiple :=
   divisorInterval (a := 1026) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_1154 : ∀ n, 1154 ≤ n → n < 1282 → n ∣ trialMultiple :=
   divisorInterval (a := 1154) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_1282 : ∀ n, 1282 ≤ n → n < 1410 → n ∣ trialMultiple :=
   divisorInterval (a := 1282) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_1410 : ∀ n, 1410 ≤ n → n < 1538 → n ∣ trialMultiple :=
   divisorInterval (a := 1410) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_1538 : ∀ n, 1538 ≤ n → n < 1666 → n ∣ trialMultiple :=
   divisorInterval (a := 1538) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_1666 : ∀ n, 1666 ≤ n → n < 1794 → n ∣ trialMultiple :=
   divisorInterval (a := 1666) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_1794 : ∀ n, 1794 ≤ n → n < 1922 → n ∣ trialMultiple :=
   divisorInterval (a := 1794) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_1922 : ∀ n, 1922 ≤ n → n < 2050 → n ∣ trialMultiple :=
   divisorInterval (a := 1922) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_2050 : ∀ n, 2050 ≤ n → n < 2178 → n ∣ trialMultiple :=
   divisorInterval (a := 2050) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_2178 : ∀ n, 2178 ≤ n → n < 2306 → n ∣ trialMultiple :=
   divisorInterval (a := 2178) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_2306 : ∀ n, 2306 ≤ n → n < 2434 → n ∣ trialMultiple :=
   divisorInterval (a := 2306) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_2434 : ∀ n, 2434 ≤ n → n < 2562 → n ∣ trialMultiple :=
   divisorInterval (a := 2434) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_2562 : ∀ n, 2562 ≤ n → n < 2690 → n ∣ trialMultiple :=
   divisorInterval (a := 2562) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_2690 : ∀ n, 2690 ≤ n → n < 2818 → n ∣ trialMultiple :=
   divisorInterval (a := 2690) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_2818 : ∀ n, 2818 ≤ n → n < 2946 → n ∣ trialMultiple :=
   divisorInterval (a := 2818) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_2946 : ∀ n, 2946 ≤ n → n < 3074 → n ∣ trialMultiple :=
   divisorInterval (a := 2946) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_3074 : ∀ n, 3074 ≤ n → n < 3202 → n ∣ trialMultiple :=
   divisorInterval (a := 3074) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_3202 : ∀ n, 3202 ≤ n → n < 3330 → n ∣ trialMultiple :=
   divisorInterval (a := 3202) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_3330 : ∀ n, 3330 ≤ n → n < 3458 → n ∣ trialMultiple :=
   divisorInterval (a := 3330) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_3458 : ∀ n, 3458 ≤ n → n < 3586 → n ∣ trialMultiple :=
   divisorInterval (a := 3458) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_3586 : ∀ n, 3586 ≤ n → n < 3714 → n ∣ trialMultiple :=
   divisorInterval (a := 3586) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_3714 : ∀ n, 3714 ≤ n → n < 3842 → n ∣ trialMultiple :=
   divisorInterval (a := 3714) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_3842 : ∀ n, 3842 ≤ n → n < 3970 → n ∣ trialMultiple :=
   divisorInterval (a := 3842) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_3970 : ∀ n, 3970 ≤ n → n < 4098 → n ∣ trialMultiple :=
   divisorInterval (a := 3970) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_4098 : ∀ n, 4098 ≤ n → n < 4226 → n ∣ trialMultiple :=
   divisorInterval (a := 4098) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_4226 : ∀ n, 4226 ≤ n → n < 4354 → n ∣ trialMultiple :=
   divisorInterval (a := 4226) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_4354 : ∀ n, 4354 ≤ n → n < 4482 → n ∣ trialMultiple :=
   divisorInterval (a := 4354) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_4482 : ∀ n, 4482 ≤ n → n < 4610 → n ∣ trialMultiple :=
   divisorInterval (a := 4482) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_4610 : ∀ n, 4610 ≤ n → n < 4738 → n ∣ trialMultiple :=
   divisorInterval (a := 4610) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_4738 : ∀ n, 4738 ≤ n → n < 4866 → n ∣ trialMultiple :=
   divisorInterval (a := 4738) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_4866 : ∀ n, 4866 ≤ n → n < 4994 → n ∣ trialMultiple :=
   divisorInterval (a := 4866) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_4994 : ∀ n, 4994 ≤ n → n < 5122 → n ∣ trialMultiple :=
   divisorInterval (a := 4994) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_5122 : ∀ n, 5122 ≤ n → n < 5250 → n ∣ trialMultiple :=
   divisorInterval (a := 5122) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_5250 : ∀ n, 5250 ≤ n → n < 5378 → n ∣ trialMultiple :=
   divisorInterval (a := 5250) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_5378 : ∀ n, 5378 ≤ n → n < 5506 → n ∣ trialMultiple :=
   divisorInterval (a := 5378) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_5506 : ∀ n, 5506 ≤ n → n < 5634 → n ∣ trialMultiple :=
   divisorInterval (a := 5506) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_5634 : ∀ n, 5634 ≤ n → n < 5762 → n ∣ trialMultiple :=
   divisorInterval (a := 5634) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_5762 : ∀ n, 5762 ≤ n → n < 5890 → n ∣ trialMultiple :=
   divisorInterval (a := 5762) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_5890 : ∀ n, 5890 ≤ n → n < 6018 → n ∣ trialMultiple :=
   divisorInterval (a := 5890) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_6018 : ∀ n, 6018 ≤ n → n < 6146 → n ∣ trialMultiple :=
   divisorInterval (a := 6018) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_6146 : ∀ n, 6146 ≤ n → n < 6274 → n ∣ trialMultiple :=
   divisorInterval (a := 6146) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_6274 : ∀ n, 6274 ≤ n → n < 6402 → n ∣ trialMultiple :=
   divisorInterval (a := 6274) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_6402 : ∀ n, 6402 ≤ n → n < 6530 → n ∣ trialMultiple :=
   divisorInterval (a := 6402) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_6530 : ∀ n, 6530 ≤ n → n < 6658 → n ∣ trialMultiple :=
   divisorInterval (a := 6530) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_6658 : ∀ n, 6658 ≤ n → n < 6786 → n ∣ trialMultiple :=
   divisorInterval (a := 6658) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_6786 : ∀ n, 6786 ≤ n → n < 6914 → n ∣ trialMultiple :=
   divisorInterval (a := 6786) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_6914 : ∀ n, 6914 ≤ n → n < 7042 → n ∣ trialMultiple :=
   divisorInterval (a := 6914) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_7042 : ∀ n, 7042 ≤ n → n < 7170 → n ∣ trialMultiple :=
   divisorInterval (a := 7042) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_7170 : ∀ n, 7170 ≤ n → n < 7298 → n ∣ trialMultiple :=
   divisorInterval (a := 7170) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_7298 : ∀ n, 7298 ≤ n → n < 7426 → n ∣ trialMultiple :=
   divisorInterval (a := 7298) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_7426 : ∀ n, 7426 ≤ n → n < 7554 → n ∣ trialMultiple :=
   divisorInterval (a := 7426) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_7554 : ∀ n, 7554 ≤ n → n < 7682 → n ∣ trialMultiple :=
   divisorInterval (a := 7554) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_7682 : ∀ n, 7682 ≤ n → n < 7810 → n ∣ trialMultiple :=
   divisorInterval (a := 7682) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_7810 : ∀ n, 7810 ≤ n → n < 7938 → n ∣ trialMultiple :=
   divisorInterval (a := 7810) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_7938 : ∀ n, 7938 ≤ n → n < 8066 → n ∣ trialMultiple :=
   divisorInterval (a := 7938) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_8066 : ∀ n, 8066 ≤ n → n < 8194 → n ∣ trialMultiple :=
   divisorInterval (a := 8066) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_8194 : ∀ n, 8194 ≤ n → n < 8322 → n ∣ trialMultiple :=
   divisorInterval (a := 8194) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_8322 : ∀ n, 8322 ≤ n → n < 8450 → n ∣ trialMultiple :=
   divisorInterval (a := 8322) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_8450 : ∀ n, 8450 ≤ n → n < 8578 → n ∣ trialMultiple :=
   divisorInterval (a := 8450) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_8578 : ∀ n, 8578 ≤ n → n < 8706 → n ∣ trialMultiple :=
   divisorInterval (a := 8578) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_8706 : ∀ n, 8706 ≤ n → n < 8834 → n ∣ trialMultiple :=
   divisorInterval (a := 8706) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_8834 : ∀ n, 8834 ≤ n → n < 8962 → n ∣ trialMultiple :=
   divisorInterval (a := 8834) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_8962 : ∀ n, 8962 ≤ n → n < 9090 → n ∣ trialMultiple :=
   divisorInterval (a := 8962) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_9090 : ∀ n, 9090 ≤ n → n < 9218 → n ∣ trialMultiple :=
   divisorInterval (a := 9090) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_9218 : ∀ n, 9218 ≤ n → n < 9346 → n ∣ trialMultiple :=
   divisorInterval (a := 9218) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_9346 : ∀ n, 9346 ≤ n → n < 9474 → n ∣ trialMultiple :=
   divisorInterval (a := 9346) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_9474 : ∀ n, 9474 ≤ n → n < 9602 → n ∣ trialMultiple :=
   divisorInterval (a := 9474) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_9602 : ∀ n, 9602 ≤ n → n < 9730 → n ∣ trialMultiple :=
   divisorInterval (a := 9602) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_9730 : ∀ n, 9730 ≤ n → n < 9858 → n ∣ trialMultiple :=
   divisorInterval (a := 9730) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_9858 : ∀ n, 9858 ≤ n → n < 9986 → n ∣ trialMultiple :=
   divisorInterval (a := 9858) (count := 128) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem divisors_9986 : ∀ n, 9986 ≤ n → n < 10001 → n ∣ trialMultiple :=
   divisorInterval (a := 9986) (count := 15) (by decide +kernel)
 
@@ -646,8 +491,6 @@ private theorem witnessInterval {a b : ℕ} {entries : List ℕ} (hlo : 501 ≤ 
   intro p ha hb
   exact checkRun_sound checked p ha (by omega) (by omega) (by omega)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_501 : ∀ p, 501 ≤ p → p < 629 → HasWitness p :=
   witnessInterval (entries := [7, 5, 2, 5, 11, 5, 7, 5, 14, 5, 15, 5, 7, 5, 11, 5, 23, 5, 7, 5, 14, 5,
       10, 5, 7, 5, 35, 5, 47, 5, 7, 5, 27, 5, 11, 5, 7, 5, 15, 5, 6, 5, 7, 5,
@@ -657,8 +500,6 @@ private theorem witnesses_501 : ∀ p, 501 ≤ p → p < 629 → HasWitness p :=
       27, 5, 2, 5, 7, 5, 8, 5, 10, 5, 7, 5, 15, 5, 11, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_629 : ∀ p, 629 ≤ p → p < 757 → HasWitness p :=
   witnessInterval (entries := [35, 5, 10, 5, 7, 5, 11, 5, 15, 5, 7, 5, 26, 5, 20, 5, 7, 5, 10, 5, 23, 5,
       7, 5, 12, 5, 11, 5, 7, 5, 4, 5, 6, 5, 7, 5, 11, 5, 47, 5, 7, 5, 23, 5,
@@ -668,8 +509,6 @@ private theorem witnesses_629 : ∀ p, 629 ≤ p → p < 757 → HasWitness p :=
       4, 5, 7, 5, 2, 5, 11, 5, 7, 5, 15, 5, 4, 5, 7, 5, 11, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_757 : ∀ p, 757 ≤ p → p < 885 → HasWitness p :=
   witnessInterval (entries := [38, 5, 7, 5, 20, 5, 15, 5, 7, 5, 27, 5, 4, 5, 7, 5, 8, 5, 11, 5, 7, 5,
       39, 5, 23, 5, 7, 5, 11, 5, 2, 5, 7, 5, 15, 5, 27, 5, 7, 5, 10, 5, 35, 5,
@@ -679,8 +518,6 @@ private theorem witnesses_757 : ∀ p, 757 ≤ p → p < 885 → HasWitness p :=
       7, 5, 23, 5, 27, 5, 7, 5, 11, 5, 12, 5, 7, 5, 4, 5, 2, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_885 : ∀ p, 885 ≤ p → p < 1013 → HasWitness p :=
   witnessInterval (entries := [7, 5, 8, 5, 15, 5, 7, 5, 39, 5, 11, 5, 7, 5, 59, 5, 35, 5, 7, 5, 11, 5,
       8, 5, 7, 5, 14, 5, 23, 5, 7, 5, 15, 5, 14, 5, 7, 5, 27, 5, 11, 5, 7, 5,
@@ -690,8 +527,6 @@ private theorem witnesses_885 : ∀ p, 885 ≤ p → p < 1013 → HasWitness p :
       11, 5, 2, 5, 7, 5, 15, 5, 35, 5, 7, 5, 39, 5, 4, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_1013 : ∀ p, 1013 ≤ p → p < 1141 → HasWitness p :=
   witnessInterval (entries := [12, 5, 11, 5, 7, 5, 16, 5, 26, 5, 7, 5, 11, 5, 27, 5, 7, 5, 4, 5, 20, 5,
       7, 5, 35, 5, 10, 5, 7, 5, 15, 5, 11, 5, 7, 5, 24, 5, 14, 5, 7, 5, 11, 5,
@@ -701,8 +536,6 @@ private theorem witnesses_1013 : ∀ p, 1013 ≤ p → p < 1141 → HasWitness p
       2, 5, 7, 5, 15, 5, 20, 5, 7, 5, 23, 5, 11, 5, 7, 5, 35, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_1141 : ∀ p, 1141 ≤ p → p < 1269 → HasWitness p :=
   witnessInterval (entries := [15, 5, 7, 5, 11, 5, 63, 5, 7, 5, 6, 5, 10, 5, 7, 5, 27, 5, 39, 5, 7, 5,
       10, 5, 11, 5, 7, 5, 15, 5, 20, 5, 7, 5, 11, 5, 23, 5, 7, 5, 4, 5, 15, 5,
@@ -712,8 +545,6 @@ private theorem witnesses_1141 : ∀ p, 1141 ≤ p → p < 1269 → HasWitness p
       7, 5, 15, 5, 11, 5, 7, 5, 20, 5, 27, 5, 7, 5, 11, 5, 15, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_1269 : ∀ p, 1269 ≤ p → p < 1397 → HasWitness p :=
   witnessInterval (entries := [7, 5, 63, 5, 39, 5, 7, 5, 10, 5, 30, 5, 7, 5, 8, 5, 11, 5, 7, 5, 6, 5,
       10, 5, 7, 5, 11, 5, 22, 5, 7, 5, 6, 5, 8, 5, 7, 5, 18, 5, 15, 5, 7, 5,
@@ -723,8 +554,6 @@ private theorem witnesses_1269 : ∀ p, 1269 ≤ p → p < 1397 → HasWitness p
       15, 5, 14, 5, 7, 5, 11, 5, 39, 5, 7, 5, 27, 5, 15, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_1397 : ∀ p, 1397 ≤ p → p < 1525 → HasWitness p :=
   witnessInterval (entries := [23, 5, 10, 5, 7, 5, 47, 5, 11, 5, 7, 5, 6, 5, 35, 5, 7, 5, 11, 5, 27, 5,
       7, 5, 15, 5, 2, 5, 7, 5, 8, 5, 6, 5, 7, 5, 8, 5, 11, 5, 7, 5, 4, 5,
@@ -734,8 +563,6 @@ private theorem witnesses_1397 : ∀ p, 1397 ≤ p → p < 1525 → HasWitness p
       23, 5, 7, 5, 4, 5, 35, 5, 7, 5, 75, 5, 15, 5, 7, 5, 2, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_1525 : ∀ p, 1525 ≤ p → p < 1653 → HasWitness p :=
   witnessInterval (entries := [11, 5, 7, 5, 23, 5, 6, 5, 7, 5, 11, 5, 59, 5, 7, 5, 47, 5, 2, 5, 7, 5,
       15, 5, 14, 5, 7, 5, 20, 5, 11, 5, 7, 5, 10, 5, 15, 5, 7, 5, 11, 5, 8, 5,
@@ -745,8 +572,6 @@ private theorem witnesses_1525 : ∀ p, 1525 ≤ p → p < 1653 → HasWitness p
       7, 5, 2, 5, 23, 5, 7, 5, 63, 5, 11, 5, 7, 5, 35, 5, 27, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_1653 : ∀ p, 1653 ≤ p → p < 1781 → HasWitness p :=
   witnessInterval (entries := [7, 5, 11, 5, 28, 5, 7, 5, 23, 5, 20, 5, 7, 5, 10, 5, 4, 5, 7, 5, 15, 5,
       11, 5, 7, 5, 47, 5, 83, 5, 7, 5, 11, 5, 15, 5, 7, 5, 39, 5, 58, 5, 7, 5,
@@ -756,8 +581,6 @@ private theorem witnesses_1653 : ∀ p, 1653 ≤ p → p < 1781 → HasWitness p
       83, 5, 11, 5, 7, 5, 59, 5, 15, 5, 7, 5, 11, 5, 10, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_1781 : ∀ p, 1781 ≤ p → p < 1909 → HasWitness p :=
   witnessInterval (entries := [27, 5, 18, 5, 7, 5, 10, 5, 6, 5, 7, 5, 23, 5, 11, 5, 7, 5, 15, 5, 6, 5,
       7, 5, 11, 5, 27, 5, 7, 5, 4, 5, 15, 5, 7, 5, 47, 5, 35, 5, 7, 5, 12, 5,
@@ -767,8 +590,6 @@ private theorem witnesses_1781 : ∀ p, 1781 ≤ p → p < 1909 → HasWitness p
       63, 5, 7, 5, 11, 5, 15, 5, 7, 5, 6, 5, 23, 5, 7, 5, 18, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_1909 : ∀ p, 1909 ≤ p → p < 2037 → HasWitness p :=
   witnessInterval (entries := [47, 5, 7, 5, 22, 5, 11, 5, 7, 5, 39, 5, 35, 5, 7, 5, 11, 5, 83, 5, 7, 5,
       10, 5, 10, 5, 7, 5, 27, 5, 15, 5, 7, 5, 59, 5, 11, 5, 7, 5, 6, 5, 6, 5,
@@ -778,8 +599,6 @@ private theorem witnesses_1909 : ∀ p, 1909 ≤ p → p < 2037 → HasWitness p
       7, 5, 87, 5, 15, 5, 7, 5, 12, 5, 4, 5, 7, 5, 39, 5, 11, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_2037 : ∀ p, 2037 ≤ p → p < 2165 → HasWitness p :=
   witnessInterval (entries := [7, 5, 14, 5, 27, 5, 7, 5, 11, 5, 47, 5, 7, 5, 15, 5, 10, 5, 7, 5, 23, 5,
       59, 5, 7, 5, 18, 5, 11, 5, 7, 5, 24, 5, 39, 5, 7, 5, 11, 5, 63, 5, 7, 5,
@@ -789,8 +608,6 @@ private theorem witnesses_2037 : ∀ p, 2037 ≤ p → p < 2165 → HasWitness p
       39, 5, 15, 5, 7, 5, 8, 5, 11, 5, 7, 5, 35, 5, 34, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_2165 : ∀ p, 2165 ≤ p → p < 2293 → HasWitness p :=
   witnessInterval (entries := [11, 5, 23, 5, 7, 5, 27, 5, 83, 5, 7, 5, 15, 5, 6, 5, 7, 5, 75, 5, 11, 5,
       7, 5, 23, 5, 15, 5, 7, 5, 11, 5, 27, 5, 7, 5, 63, 5, 8, 5, 7, 5, 10, 5,
@@ -800,8 +617,6 @@ private theorem witnesses_2165 : ∀ p, 2165 ≤ p → p < 2293 → HasWitness p
       11, 5, 7, 5, 87, 5, 10, 5, 7, 5, 11, 5, 12, 5, 7, 5, 59, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_2293 : ∀ p, 2293 ≤ p → p < 2421 → HasWitness p :=
   witnessInterval (entries := [10, 5, 7, 5, 30, 5, 23, 5, 7, 5, 15, 5, 11, 5, 7, 5, 10, 5, 20, 5, 7, 5,
       11, 5, 15, 5, 7, 5, 23, 5, 47, 5, 7, 5, 27, 5, 35, 5, 7, 5, 2, 5, 11, 5,
@@ -811,8 +626,6 @@ private theorem witnesses_2293 : ∀ p, 2293 ≤ p → p < 2421 → HasWitness p
       7, 5, 11, 5, 59, 5, 7, 5, 6, 5, 39, 5, 7, 5, 10, 5, 83, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_2421 : ∀ p, 2421 ≤ p → p < 2549 → HasWitness p :=
   witnessInterval (entries := [7, 5, 8, 5, 11, 5, 7, 5, 15, 5, 23, 5, 7, 5, 11, 5, 8, 5, 7, 5, 20, 5,
       15, 5, 7, 5, 8, 5, 63, 5, 7, 5, 23, 5, 11, 5, 7, 5, 4, 5, 47, 5, 7, 5,
@@ -822,8 +635,6 @@ private theorem witnesses_2421 : ∀ p, 2421 ≤ p → p < 2549 → HasWitness p
       30, 5, 35, 5, 7, 5, 87, 5, 16, 5, 7, 5, 2, 5, 11, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_2549 : ∀ p, 2549 ≤ p → p < 2677 → HasWitness p :=
   witnessInterval (entries := [26, 5, 10, 5, 7, 5, 11, 5, 8, 5, 7, 5, 27, 5, 23, 5, 7, 5, 35, 5, 15, 5,
       7, 5, 63, 5, 11, 5, 7, 5, 6, 5, 59, 5, 7, 5, 11, 5, 27, 5, 7, 5, 24, 5,
@@ -833,8 +644,6 @@ private theorem witnesses_2549 : ∀ p, 2549 ≤ p → p < 2677 → HasWitness p
       10, 5, 7, 5, 8, 5, 11, 5, 7, 5, 35, 5, 10, 5, 7, 5, 11, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_2677 : ∀ p, 2677 ≤ p → p < 2805 → HasWitness p :=
   witnessInterval (entries := [20, 5, 7, 5, 15, 5, 8, 5, 7, 5, 2, 5, 26, 5, 7, 5, 2, 5, 11, 5, 7, 5,
       4, 5, 75, 5, 7, 5, 11, 5, 10, 5, 7, 5, 10, 5, 10, 5, 7, 5, 23, 5, 24, 5,
@@ -844,8 +653,6 @@ private theorem witnesses_2677 : ∀ p, 2677 ≤ p → p < 2805 → HasWitness p
       7, 5, 6, 5, 30, 5, 7, 5, 11, 5, 20, 5, 7, 5, 10, 5, 10, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_2805 : ∀ p, 2805 ≤ p → p < 2933 → HasWitness p :=
   witnessInterval (entries := [7, 5, 15, 5, 107, 5, 7, 5, 59, 5, 11, 5, 7, 5, 4, 5, 15, 5, 7, 5, 11, 5,
       23, 5, 7, 5, 39, 5, 2, 5, 7, 5, 12, 5, 35, 5, 7, 5, 2, 5, 11, 5, 7, 5,
@@ -855,8 +662,6 @@ private theorem witnesses_2805 : ∀ p, 2805 ≤ p → p < 2933 → HasWitness p
       11, 5, 2, 5, 7, 5, 47, 5, 75, 5, 7, 5, 18, 5, 59, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_2933 : ∀ p, 2933 ≤ p → p < 3061 → HasWitness p :=
   witnessInterval (entries := [15, 5, 11, 5, 7, 5, 10, 5, 35, 5, 7, 5, 11, 5, 15, 5, 7, 5, 27, 5, 18, 5,
       7, 5, 2, 5, 23, 5, 7, 5, 10, 5, 11, 5, 7, 5, 26, 5, 6, 5, 7, 5, 11, 5,
@@ -866,8 +671,6 @@ private theorem witnesses_2933 : ∀ p, 2933 ≤ p → p < 3061 → HasWitness p
       35, 5, 7, 5, 23, 5, 6, 5, 7, 5, 87, 5, 11, 5, 7, 5, 15, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_3061 : ∀ p, 3061 ≤ p → p < 3189 → HasWitness p :=
   witnessInterval (entries := [6, 5, 7, 5, 11, 5, 20, 5, 7, 5, 75, 5, 15, 5, 7, 5, 35, 5, 4, 5, 7, 5,
       12, 5, 11, 5, 7, 5, 4, 5, 23, 5, 7, 5, 11, 5, 39, 5, 7, 5, 15, 5, 59, 5,
@@ -877,8 +680,6 @@ private theorem witnesses_3061 : ∀ p, 3061 ≤ p → p < 3189 → HasWitness p
       7, 5, 39, 5, 11, 5, 7, 5, 23, 5, 24, 5, 7, 5, 11, 5, 8, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_3189 : ∀ p, 3189 ≤ p → p < 3317 → HasWitness p :=
   witnessInterval (entries := [7, 5, 10, 5, 63, 5, 7, 5, 47, 5, 15, 5, 7, 5, 8, 5, 11, 5, 7, 5, 30, 5,
       27, 5, 7, 5, 11, 5, 8, 5, 7, 5, 6, 5, 23, 5, 7, 5, 15, 5, 10, 5, 7, 5,
@@ -888,8 +689,6 @@ private theorem witnesses_3189 : ∀ p, 3189 ≤ p → p < 3317 → HasWitness p
       10, 5, 4, 5, 7, 5, 11, 5, 20, 5, 7, 5, 15, 5, 12, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_3317 : ∀ p, 3317 ≤ p → p < 3445 → HasWitness p :=
   witnessInterval (entries := [63, 5, 4, 5, 7, 5, 8, 5, 11, 5, 7, 5, 4, 5, 16, 5, 7, 5, 11, 5, 95, 5,
       7, 5, 27, 5, 2, 5, 7, 5, 10, 5, 35, 5, 7, 5, 15, 5, 11, 5, 7, 5, 20, 5,
@@ -899,8 +698,6 @@ private theorem witnesses_3317 : ∀ p, 3317 ≤ p → p < 3445 → HasWitness p
       47, 5, 7, 5, 95, 5, 2, 5, 7, 5, 15, 5, 39, 5, 7, 5, 23, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_3445 : ∀ p, 3445 ≤ p → p < 3573 → HasWitness p :=
   witnessInterval (entries := [11, 5, 7, 5, 50, 5, 15, 5, 7, 5, 11, 5, 2, 5, 7, 5, 10, 5, 2, 5, 7, 5,
       22, 5, 6, 5, 7, 5, 47, 5, 11, 5, 7, 5, 15, 5, 119, 5, 7, 5, 11, 5, 23, 5,
@@ -910,8 +707,6 @@ private theorem witnesses_3445 : ∀ p, 3445 ≤ p → p < 3573 → HasWitness p
       7, 5, 2, 5, 6, 5, 7, 5, 15, 5, 11, 5, 7, 5, 87, 5, 50, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_3573 : ∀ p, 3573 ≤ p → p < 3701 → HasWitness p :=
   witnessInterval (entries := [7, 5, 11, 5, 15, 5, 7, 5, 14, 5, 2, 5, 7, 5, 35, 5, 75, 5, 7, 5, 2, 5,
       11, 5, 7, 5, 119, 5, 27, 5, 7, 5, 11, 5, 20, 5, 7, 5, 47, 5, 20, 5, 7, 5,
@@ -921,8 +716,6 @@ private theorem witnesses_3573 : ∀ p, 3573 ≤ p → p < 3701 → HasWitness p
       59, 5, 11, 5, 7, 5, 15, 5, 10, 5, 7, 5, 11, 5, 58, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_3701 : ∀ p, 3701 ≤ p → p < 3829 → HasWitness p :=
   witnessInterval (entries := [36, 5, 15, 5, 7, 5, 23, 5, 4, 5, 7, 5, 95, 5, 11, 5, 7, 5, 6, 5, 123, 5,
       7, 5, 11, 5, 10, 5, 7, 5, 15, 5, 2, 5, 7, 5, 75, 5, 16, 5, 7, 5, 39, 5,
@@ -932,8 +725,6 @@ private theorem witnesses_3701 : ∀ p, 3701 ≤ p → p < 3829 → HasWitness p
       75, 5, 7, 5, 11, 5, 23, 5, 7, 5, 6, 5, 10, 5, 7, 5, 87, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_3829 : ∀ p, 3829 ≤ p → p < 3957 → HasWitness p :=
   witnessInterval (entries := [15, 5, 7, 5, 40, 5, 11, 5, 7, 5, 23, 5, 47, 5, 7, 5, 11, 5, 12, 5, 7, 5,
       16, 5, 2, 5, 7, 5, 15, 5, 35, 5, 7, 5, 2, 5, 11, 5, 7, 5, 107, 5, 15, 5,
@@ -943,8 +734,6 @@ private theorem witnesses_3829 : ∀ p, 3829 ≤ p → p < 3957 → HasWitness p
       7, 5, 15, 5, 18, 5, 7, 5, 10, 5, 23, 5, 7, 5, 119, 5, 11, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_3957 : ∀ p, 3957 ≤ p → p < 4085 → HasWitness p :=
   witnessInterval (entries := [7, 5, 75, 5, 35, 5, 7, 5, 11, 5, 12, 5, 7, 5, 23, 5, 59, 5, 7, 5, 83, 5,
       47, 5, 7, 5, 15, 5, 11, 5, 7, 5, 30, 5, 27, 5, 7, 5, 11, 5, 15, 5, 7, 5,
@@ -954,8 +743,6 @@ private theorem witnesses_3957 : ∀ p, 3957 ≤ p → p < 4085 → HasWitness p
       15, 5, 27, 5, 7, 5, 8, 5, 11, 5, 7, 5, 6, 5, 15, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_4085 : ∀ p, 4085 ≤ p → p < 4213 → HasWitness p :=
   witnessInterval (entries := [11, 5, 123, 5, 7, 5, 4, 5, 2, 5, 7, 5, 35, 5, 24, 5, 7, 5, 23, 5, 11, 5,
       7, 5, 15, 5, 4, 5, 7, 5, 11, 5, 47, 5, 7, 5, 27, 5, 15, 5, 7, 5, 10, 5,
@@ -965,8 +752,6 @@ private theorem witnesses_4085 : ∀ p, 4085 ≤ p → p < 4213 → HasWitness p
       11, 5, 7, 5, 27, 5, 14, 5, 7, 5, 11, 5, 15, 5, 7, 5, 6, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_4213 : ∀ p, 4213 ≤ p → p < 4341 → HasWitness p :=
   witnessInterval (entries := [23, 5, 7, 5, 18, 5, 10, 5, 7, 5, 83, 5, 11, 5, 7, 5, 4, 5, 20, 5, 7, 5,
       11, 5, 39, 5, 7, 5, 6, 5, 18, 5, 7, 5, 63, 5, 15, 5, 7, 5, 20, 5, 11, 5,
@@ -976,8 +761,6 @@ private theorem witnesses_4213 : ∀ p, 4213 ≤ p → p < 4341 → HasWitness p
       7, 5, 11, 5, 18, 5, 7, 5, 123, 5, 15, 5, 7, 5, 10, 5, 4, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_4341 : ∀ p, 4341 ≤ p → p < 4469 → HasWitness p :=
   witnessInterval (entries := [7, 5, 87, 5, 11, 5, 7, 5, 20, 5, 39, 5, 7, 5, 11, 5, 8, 5, 7, 5, 15, 5,
       8, 5, 7, 5, 23, 5, 35, 5, 7, 5, 2, 5, 11, 5, 7, 5, 59, 5, 27, 5, 7, 5,
@@ -987,8 +770,6 @@ private theorem witnesses_4341 : ∀ p, 4341 ≤ p → p < 4469 → HasWitness p
       4, 5, 123, 5, 7, 5, 18, 5, 15, 5, 7, 5, 30, 5, 11, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_4469 : ∀ p, 4469 ≤ p → p < 4597 → HasWitness p :=
   witnessInterval (entries := [83, 5, 35, 5, 7, 5, 11, 5, 23, 5, 7, 5, 4, 5, 2, 5, 7, 5, 15, 5, 135, 5,
       7, 5, 8, 5, 11, 5, 7, 5, 23, 5, 15, 5, 7, 5, 11, 5, 50, 5, 7, 5, 27, 5,
@@ -998,8 +779,6 @@ private theorem witnesses_4469 : ∀ p, 4469 ≤ p → p < 4597 → HasWitness p
       39, 5, 7, 5, 2, 5, 11, 5, 7, 5, 27, 5, 6, 5, 7, 5, 11, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_4597 : ∀ p, 4597 ≤ p → p < 4725 → HasWitness p :=
   witnessInterval (entries := [10, 5, 7, 5, 87, 5, 12, 5, 7, 5, 35, 5, 23, 5, 7, 5, 15, 5, 11, 5, 7, 5,
       63, 5, 16, 5, 7, 5, 11, 5, 15, 5, 7, 5, 23, 5, 83, 5, 7, 5, 10, 5, 20, 5,
@@ -1009,8 +788,6 @@ private theorem witnesses_4597 : ∀ p, 4597 ≤ p → p < 4725 → HasWitness p
       7, 5, 35, 5, 15, 5, 7, 5, 11, 5, 107, 5, 7, 5, 4, 5, 28, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_4725 : ∀ p, 4725 ≤ p → p < 4853 → HasWitness p :=
   witnessInterval (entries := [7, 5, 59, 5, 10, 5, 7, 5, 12, 5, 11, 5, 7, 5, 15, 5, 23, 5, 7, 5, 11, 5,
       95, 5, 7, 5, 6, 5, 15, 5, 7, 5, 135, 5, 16, 5, 7, 5, 23, 5, 11, 5, 7, 5,
@@ -1020,8 +797,6 @@ private theorem witnesses_4725 : ∀ p, 4725 ≤ p → p < 4853 → HasWitness p
       11, 5, 15, 5, 7, 5, 95, 5, 59, 5, 7, 5, 75, 5, 27, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_4853 : ∀ p, 4853 ≤ p → p < 4981 → HasWitness p :=
   witnessInterval (entries := [47, 5, 11, 5, 7, 5, 87, 5, 6, 5, 7, 5, 11, 5, 63, 5, 7, 5, 14, 5, 23, 5,
       7, 5, 22, 5, 15, 5, 7, 5, 39, 5, 11, 5, 7, 5, 16, 5, 135, 5, 7, 5, 11, 5,
@@ -1031,8 +806,6 @@ private theorem witnesses_4853 : ∀ p, 4853 ≤ p → p < 4981 → HasWitness p
       15, 5, 7, 5, 2, 5, 26, 5, 7, 5, 8, 5, 11, 5, 7, 5, 27, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_4981 : ∀ p, 4981 ≤ p → p < 5109 → HasWitness p :=
   witnessInterval (entries := [35, 5, 7, 5, 11, 5, 8, 5, 7, 5, 15, 5, 22, 5, 7, 5, 39, 5, 6, 5, 7, 5,
       2, 5, 11, 5, 7, 5, 4, 5, 24, 5, 7, 5, 11, 5, 59, 5, 7, 5, 14, 5, 52, 5,
@@ -1042,8 +815,6 @@ private theorem witnesses_4981 : ∀ p, 4981 ≤ p → p < 5109 → HasWitness p
       7, 5, 23, 5, 11, 5, 7, 5, 20, 5, 10, 5, 7, 5, 11, 5, 18, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_5109 : ∀ p, 5109 ≤ p → p < 5237 → HasWitness p :=
   witnessInterval (entries := [7, 5, 39, 5, 2, 5, 7, 5, 15, 5, 14, 5, 7, 5, 95, 5, 11, 5, 7, 5, 47, 5,
       15, 5, 7, 5, 11, 5, 23, 5, 7, 5, 107, 5, 75, 5, 7, 5, 2, 5, 39, 5, 7, 5,
@@ -1053,8 +824,6 @@ private theorem witnesses_5109 : ∀ p, 5109 ≤ p → p < 5237 → HasWitness p
       35, 5, 47, 5, 7, 5, 11, 5, 10, 5, 7, 5, 4, 5, 8, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_5237 : ∀ p, 5237 ≤ p → p < 5365 → HasWitness p :=
   witnessInterval (entries := [48, 5, 27, 5, 7, 5, 15, 5, 11, 5, 7, 5, 59, 5, 119, 5, 7, 5, 11, 5, 15, 5,
       7, 5, 26, 5, 39, 5, 7, 5, 47, 5, 23, 5, 7, 5, 10, 5, 11, 5, 7, 5, 4, 5,
@@ -1064,8 +833,6 @@ private theorem witnesses_5237 : ∀ p, 5237 ≤ p → p < 5365 → HasWitness p
       10, 5, 7, 5, 26, 5, 107, 5, 7, 5, 23, 5, 47, 5, 7, 5, 63, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_5365 : ∀ p, 5365 ≤ p → p < 5493 → HasWitness p :=
   witnessInterval (entries := [11, 5, 7, 5, 15, 5, 83, 5, 7, 5, 11, 5, 39, 5, 7, 5, 10, 5, 15, 5, 7, 5,
       22, 5, 35, 5, 7, 5, 8, 5, 11, 5, 7, 5, 14, 5, 23, 5, 7, 5, 11, 5, 10, 5,
@@ -1075,8 +842,6 @@ private theorem witnesses_5365 : ∀ p, 5365 ≤ p → p < 5493 → HasWitness p
       7, 5, 2, 5, 10, 5, 7, 5, 8, 5, 11, 5, 7, 5, 23, 5, 35, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_5493 : ∀ p, 5493 ≤ p → p < 5621 → HasWitness p :=
   witnessInterval (entries := [7, 5, 11, 5, 47, 5, 7, 5, 4, 5, 2, 5, 7, 5, 8, 5, 15, 5, 7, 5, 75, 5,
       11, 5, 7, 5, 6, 5, 4, 5, 7, 5, 11, 5, 12, 5, 7, 5, 6, 5, 23, 5, 7, 5,
@@ -1086,8 +851,6 @@ private theorem witnesses_5493 : ∀ p, 5493 ≤ p → p < 5621 → HasWitness p
       27, 5, 11, 5, 7, 5, 143, 5, 63, 5, 7, 5, 11, 5, 83, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_5621 : ∀ p, 5621 ≤ p → p < 5749 → HasWitness p :=
   witnessInterval (entries := [15, 5, 2, 5, 7, 5, 35, 5, 27, 5, 7, 5, 87, 5, 11, 5, 7, 5, 36, 5, 4, 5,
       7, 5, 11, 5, 32, 5, 7, 5, 24, 5, 8, 5, 7, 5, 2, 5, 14, 5, 7, 5, 15, 5,
@@ -1097,8 +860,6 @@ private theorem witnesses_5621 : ∀ p, 5621 ≤ p → p < 5749 → HasWitness p
       23, 5, 7, 5, 11, 5, 10, 5, 7, 5, 4, 5, 10, 5, 7, 5, 15, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_5749 : ∀ p, 5749 ≤ p → p < 5877 → HasWitness p :=
   witnessInterval (entries := [4, 5, 7, 5, 23, 5, 11, 5, 7, 5, 27, 5, 15, 5, 7, 5, 11, 5, 147, 5, 7, 5,
       59, 5, 47, 5, 7, 5, 107, 5, 6, 5, 7, 5, 50, 5, 11, 5, 7, 5, 15, 5, 6, 5,
@@ -1108,8 +869,6 @@ private theorem witnesses_5749 : ∀ p, 5749 ≤ p → p < 5877 → HasWitness p
       7, 5, 4, 5, 23, 5, 7, 5, 2, 5, 6, 5, 7, 5, 15, 5, 11, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_5877 : ∀ p, 5877 ≤ p → p < 6005 → HasWitness p :=
   witnessInterval (entries := [7, 5, 4, 5, 6, 5, 7, 5, 11, 5, 15, 5, 7, 5, 87, 5, 143, 5, 7, 5, 20, 5,
       35, 5, 7, 5, 2, 5, 11, 5, 7, 5, 39, 5, 47, 5, 7, 5, 11, 5, 123, 5, 7, 5,
@@ -1119,8 +878,6 @@ private theorem witnesses_5877 : ∀ p, 5877 ≤ p → p < 6005 → HasWitness p
       20, 5, 107, 5, 7, 5, 27, 5, 11, 5, 7, 5, 15, 5, 35, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_6005 : ∀ p, 6005 ≤ p → p < 6133 → HasWitness p :=
   witnessInterval (entries := [11, 5, 20, 5, 7, 5, 10, 5, 15, 5, 7, 5, 23, 5, 27, 5, 7, 5, 39, 5, 11, 5,
       7, 5, 6, 5, 75, 5, 7, 5, 11, 5, 18, 5, 7, 5, 15, 5, 8, 5, 7, 5, 2, 5,
@@ -1130,8 +887,6 @@ private theorem witnesses_6005 : ∀ p, 6005 ≤ p → p < 6133 → HasWitness p
       11, 5, 7, 5, 59, 5, 6, 5, 7, 5, 11, 5, 23, 5, 7, 5, 6, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_6133 : ∀ p, 6133 ≤ p → p < 6261 → HasWitness p :=
   witnessInterval (entries := [8, 5, 7, 5, 35, 5, 15, 5, 7, 5, 12, 5, 11, 5, 7, 5, 23, 5, 4, 5, 7, 5,
       11, 5, 95, 5, 7, 5, 123, 5, 38, 5, 7, 5, 15, 5, 63, 5, 7, 5, 28, 5, 11, 5,
@@ -1141,8 +896,6 @@ private theorem witnesses_6133 : ∀ p, 6133 ≤ p → p < 6261 → HasWitness p
       7, 5, 11, 5, 50, 5, 7, 5, 15, 5, 27, 5, 7, 5, 18, 5, 23, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_6261 : ∀ p, 6261 ≤ p → p < 6389 → HasWitness p :=
   witnessInterval (entries := [7, 5, 30, 5, 11, 5, 7, 5, 10, 5, 16, 5, 7, 5, 11, 5, 2, 5, 7, 5, 23, 5,
       123, 5, 7, 5, 2, 5, 39, 5, 7, 5, 15, 5, 11, 5, 7, 5, 10, 5, 34, 5, 7, 5,
@@ -1152,8 +905,6 @@ private theorem witnesses_6261 : ∀ p, 6261 ≤ p → p < 6389 → HasWitness p
       47, 5, 12, 5, 7, 5, 15, 5, 4, 5, 7, 5, 27, 5, 11, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_6389 : ∀ p, 6389 ≤ p → p < 6517 → HasWitness p :=
   witnessInterval (entries := [6, 5, 15, 5, 7, 5, 11, 5, 12, 5, 7, 5, 75, 5, 39, 5, 7, 5, 87, 5, 27, 5,
       7, 5, 23, 5, 11, 5, 7, 5, 15, 5, 6, 5, 7, 5, 11, 5, 10, 5, 7, 5, 119, 5,
@@ -1163,8 +914,6 @@ private theorem witnesses_6389 : ∀ p, 6389 ≤ p → p < 6517 → HasWitness p
       135, 5, 7, 5, 15, 5, 11, 5, 7, 5, 47, 5, 35, 5, 7, 5, 11, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_6517 : ∀ p, 6517 ≤ p → p < 6645 → HasWitness p :=
   witnessInterval (entries := [15, 5, 7, 5, 4, 5, 23, 5, 7, 5, 123, 5, 16, 5, 7, 5, 95, 5, 11, 5, 7, 5,
       27, 5, 63, 5, 7, 5, 11, 5, 2, 5, 7, 5, 4, 5, 20, 5, 7, 5, 159, 5, 15, 5,
@@ -1174,8 +923,6 @@ private theorem witnesses_6517 : ∀ p, 6517 ≤ p → p < 6645 → HasWitness p
       7, 5, 15, 5, 39, 5, 7, 5, 11, 5, 8, 5, 7, 5, 59, 5, 15, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_6645 : ∀ p, 6645 ≤ p → p < 6773 → HasWitness p :=
   witnessInterval (entries := [7, 5, 35, 5, 123, 5, 7, 5, 18, 5, 11, 5, 7, 5, 4, 5, 4, 5, 7, 5, 11, 5,
       119, 5, 7, 5, 15, 5, 12, 5, 7, 5, 23, 5, 16, 5, 7, 5, 83, 5, 11, 5, 7, 5,
@@ -1185,8 +932,6 @@ private theorem witnesses_6645 : ∀ p, 6645 ≤ p → p < 6773 → HasWitness p
       11, 5, 59, 5, 7, 5, 6, 5, 8, 5, 7, 5, 135, 5, 15, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_6773 : ∀ p, 6773 ≤ p → p < 6901 → HasWitness p :=
   witnessInterval (entries := [27, 5, 11, 5, 7, 5, 36, 5, 10, 5, 7, 5, 11, 5, 23, 5, 7, 5, 6, 5, 8, 5,
       7, 5, 15, 5, 27, 5, 7, 5, 2, 5, 11, 5, 7, 5, 23, 5, 15, 5, 7, 5, 11, 5,
@@ -1196,8 +941,6 @@ private theorem witnesses_6773 : ∀ p, 6773 ≤ p → p < 6901 → HasWitness p
       10, 5, 7, 5, 143, 5, 167, 5, 7, 5, 123, 5, 11, 5, 7, 5, 10, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_6901 : ∀ p, 6901 ≤ p → p < 7029 → HasWitness p :=
   witnessInterval (entries := [135, 5, 7, 5, 11, 5, 10, 5, 7, 5, 10, 5, 63, 5, 7, 5, 10, 5, 23, 5, 7, 5,
       15, 5, 11, 5, 7, 5, 27, 5, 59, 5, 7, 5, 11, 5, 15, 5, 7, 5, 23, 5, 107, 5,
@@ -1207,8 +950,6 @@ private theorem witnesses_6901 : ∀ p, 6901 ≤ p → p < 7029 → HasWitness p
       7, 5, 10, 5, 11, 5, 7, 5, 4, 5, 15, 5, 7, 5, 11, 5, 12, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_7029 : ∀ p, 7029 ≤ p → p < 7157 → HasWitness p :=
   witnessInterval (entries := [7, 5, 159, 5, 27, 5, 7, 5, 63, 5, 16, 5, 7, 5, 22, 5, 11, 5, 7, 5, 15, 5,
       23, 5, 7, 5, 11, 5, 18, 5, 7, 5, 47, 5, 15, 5, 7, 5, 75, 5, 6, 5, 7, 5,
@@ -1218,8 +959,6 @@ private theorem witnesses_7029 : ∀ p, 7029 ≤ p → p < 7157 → HasWitness p
       23, 5, 75, 5, 7, 5, 11, 5, 15, 5, 7, 5, 4, 5, 47, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_7157 : ∀ p, 7157 ≤ p → p < 7285 → HasWitness p :=
   witnessInterval (entries := [35, 5, 50, 5, 7, 5, 27, 5, 11, 5, 7, 5, 135, 5, 143, 5, 7, 5, 11, 5, 2, 5,
       7, 5, 87, 5, 23, 5, 7, 5, 8, 5, 15, 5, 7, 5, 22, 5, 11, 5, 7, 5, 47, 5,
@@ -1229,8 +968,6 @@ private theorem witnesses_7157 : ∀ p, 7157 ≤ p → p < 7285 → HasWitness p
       27, 5, 7, 5, 23, 5, 15, 5, 7, 5, 39, 5, 59, 5, 7, 5, 30, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_7285 : ∀ p, 7285 ≤ p → p < 7413 → HasWitness p :=
   witnessInterval (entries := [11, 5, 7, 5, 75, 5, 47, 5, 7, 5, 11, 5, 10, 5, 7, 5, 15, 5, 135, 5, 7, 5,
       28, 5, 14, 5, 7, 5, 143, 5, 11, 5, 7, 5, 27, 5, 4, 5, 7, 5, 11, 5, 35, 5,
@@ -1240,8 +977,6 @@ private theorem witnesses_7285 : ∀ p, 7285 ≤ p → p < 7413 → HasWitness p
       7, 5, 27, 5, 15, 5, 7, 5, 23, 5, 11, 5, 7, 5, 63, 5, 10, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_7413 : ∀ p, 7413 ≤ p → p < 7541 → HasWitness p :=
   witnessInterval (entries := [7, 5, 11, 5, 10, 5, 7, 5, 83, 5, 27, 5, 7, 5, 15, 5, 35, 5, 7, 5, 12, 5,
       11, 5, 7, 5, 87, 5, 15, 5, 7, 5, 11, 5, 23, 5, 7, 5, 4, 5, 59, 5, 7, 5,
@@ -1251,8 +986,6 @@ private theorem witnesses_7413 : ∀ p, 7413 ≤ p → p < 7541 → HasWitness p
       18, 5, 11, 5, 7, 5, 6, 5, 35, 5, 7, 5, 11, 5, 18, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_7541 : ∀ p, 7541 ≤ p → p < 7669 → HasWitness p :=
   witnessInterval (entries := [4, 5, 39, 5, 7, 5, 2, 5, 16, 5, 7, 5, 15, 5, 11, 5, 7, 5, 14, 5, 44, 5,
       7, 5, 11, 5, 15, 5, 7, 5, 135, 5, 12, 5, 7, 5, 2, 5, 23, 5, 7, 5, 2, 5,
@@ -1262,8 +995,6 @@ private theorem witnesses_7541 : ∀ p, 7541 ≤ p → p < 7669 → HasWitness p
       15, 5, 7, 5, 11, 5, 27, 5, 7, 5, 95, 5, 159, 5, 7, 5, 23, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_7669 : ∀ p, 7669 ≤ p → p < 7797 → HasWitness p :=
   witnessInterval (entries := [10, 5, 7, 5, 8, 5, 11, 5, 7, 5, 15, 5, 4, 5, 7, 5, 11, 5, 8, 5, 7, 5,
       10, 5, 15, 5, 7, 5, 87, 5, 14, 5, 7, 5, 2, 5, 11, 5, 7, 5, 27, 5, 23, 5,
@@ -1273,8 +1004,6 @@ private theorem witnesses_7669 : ∀ p, 7669 ≤ p → p < 7797 → HasWitness p
       7, 5, 63, 5, 87, 5, 7, 5, 27, 5, 4, 5, 7, 5, 2, 5, 11, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_7797 : ∀ p, 7797 ≤ p → p < 7925 → HasWitness p :=
   witnessInterval (entries := [7, 5, 23, 5, 59, 5, 7, 5, 11, 5, 75, 5, 7, 5, 147, 5, 27, 5, 7, 5, 2, 5,
       15, 5, 7, 5, 20, 5, 11, 5, 7, 5, 6, 5, 83, 5, 7, 5, 11, 5, 35, 5, 7, 5,
@@ -1284,8 +1013,6 @@ private theorem witnesses_7797 : ∀ p, 7797 ≤ p → p < 7925 → HasWitness p
       10, 5, 23, 5, 7, 5, 83, 5, 11, 5, 7, 5, 14, 5, 179, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_7925 : ∀ p, 7925 ≤ p → p < 8053 → HasWitness p :=
   witnessInterval (entries := [11, 5, 10, 5, 7, 5, 15, 5, 8, 5, 7, 5, 2, 5, 35, 5, 7, 5, 27, 5, 11, 5,
       7, 5, 10, 5, 26, 5, 7, 5, 11, 5, 147, 5, 7, 5, 39, 5, 2, 5, 7, 5, 63, 5,
@@ -1295,8 +1022,6 @@ private theorem witnesses_7925 : ∀ p, 7925 ≤ p → p < 8053 → HasWitness p
       11, 5, 7, 5, 4, 5, 23, 5, 7, 5, 11, 5, 27, 5, 7, 5, 167, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_8053 : ∀ p, 8053 ≤ p → p < 8181 → HasWitness p :=
   witnessInterval (entries := [18, 5, 7, 5, 15, 5, 6, 5, 7, 5, 23, 5, 11, 5, 7, 5, 36, 5, 15, 5, 7, 5,
       11, 5, 83, 5, 7, 5, 30, 5, 119, 5, 7, 5, 2, 5, 6, 5, 7, 5, 2, 5, 11, 5,
@@ -1306,8 +1031,6 @@ private theorem witnesses_8053 : ∀ p, 8053 ≤ p → p < 8181 → HasWitness p
       7, 5, 11, 5, 8, 5, 7, 5, 14, 5, 23, 5, 7, 5, 27, 5, 14, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_8181 : ∀ p, 8181 ≤ p → p < 8309 → HasWitness p :=
   witnessInterval (entries := [7, 5, 15, 5, 11, 5, 7, 5, 39, 5, 16, 5, 7, 5, 11, 5, 15, 5, 7, 5, 119, 5,
       27, 5, 7, 5, 59, 5, 6, 5, 7, 5, 87, 5, 11, 5, 7, 5, 20, 5, 34, 5, 7, 5,
@@ -1317,8 +1040,6 @@ private theorem witnesses_8181 : ∀ p, 8181 ≤ p → p < 8309 → HasWitness p
       4, 5, 32, 5, 7, 5, 10, 5, 87, 5, 7, 5, 39, 5, 11, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_8309 : ∀ p, 8309 ≤ p → p < 8437 → HasWitness p :=
   witnessInterval (entries := [15, 5, 14, 5, 7, 5, 11, 5, 20, 5, 7, 5, 107, 5, 15, 5, 7, 5, 23, 5, 10, 5,
       7, 5, 27, 5, 11, 5, 7, 5, 63, 5, 39, 5, 7, 5, 11, 5, 35, 5, 7, 5, 15, 5,
@@ -1328,8 +1049,6 @@ private theorem witnesses_8309 : ∀ p, 8309 ≤ p → p < 8437 → HasWitness p
       4, 5, 7, 5, 38, 5, 11, 5, 7, 5, 16, 5, 6, 5, 7, 5, 11, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_8437 : ∀ p, 8437 ≤ p → p < 8565 → HasWitness p :=
   witnessInterval (entries := [23, 5, 7, 5, 47, 5, 8, 5, 7, 5, 10, 5, 15, 5, 7, 5, 159, 5, 11, 5, 7, 5,
       23, 5, 6, 5, 7, 5, 11, 5, 18, 5, 7, 5, 87, 5, 75, 5, 7, 5, 15, 5, 123, 5,
@@ -1339,8 +1058,6 @@ private theorem witnesses_8437 : ∀ p, 8437 ≤ p → p < 8565 → HasWitness p
       7, 5, 167, 5, 35, 5, 7, 5, 11, 5, 87, 5, 7, 5, 15, 5, 8, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_8565 : ∀ p, 8565 ≤ p → p < 8693 → HasWitness p :=
   witnessInterval (entries := [7, 5, 27, 5, 23, 5, 7, 5, 2, 5, 11, 5, 7, 5, 47, 5, 46, 5, 7, 5, 11, 5,
       63, 5, 7, 5, 23, 5, 27, 5, 7, 5, 2, 5, 14, 5, 7, 5, 15, 5, 11, 5, 7, 5,
@@ -1350,8 +1067,6 @@ private theorem witnesses_8565 : ∀ p, 8565 ≤ p → p < 8693 → HasWitness p
       11, 5, 8, 5, 7, 5, 6, 5, 39, 5, 7, 5, 15, 5, 4, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_8693 : ∀ p, 8693 ≤ p → p < 8821 → HasWitness p :=
   witnessInterval (entries := [2, 5, 11, 5, 7, 5, 6, 5, 15, 5, 7, 5, 11, 5, 10, 5, 7, 5, 63, 5, 8, 5,
       7, 5, 47, 5, 34, 5, 7, 5, 23, 5, 11, 5, 7, 5, 15, 5, 16, 5, 7, 5, 11, 5,
@@ -1361,8 +1076,6 @@ private theorem witnesses_8693 : ∀ p, 8693 ≤ p → p < 8821 → HasWitness p
       8, 5, 7, 5, 12, 5, 47, 5, 7, 5, 15, 5, 11, 5, 7, 5, 20, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_8821 : ∀ p, 8821 ≤ p → p < 8949 → HasWitness p :=
   witnessInterval (entries := [6, 5, 7, 5, 11, 5, 15, 5, 7, 5, 26, 5, 23, 5, 7, 5, 30, 5, 10, 5, 7, 5,
       75, 5, 11, 5, 7, 5, 50, 5, 107, 5, 7, 5, 11, 5, 35, 5, 7, 5, 6, 5, 8, 5,
@@ -1372,8 +1085,6 @@ private theorem witnesses_8821 : ∀ p, 8821 ≤ p → p < 8949 → HasWitness p
       7, 5, 18, 5, 11, 5, 7, 5, 15, 5, 6, 5, 7, 5, 11, 5, 47, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_8949 : ∀ p, 8949 ≤ p → p < 9077 → HasWitness p :=
   witnessInterval (entries := [7, 5, 10, 5, 15, 5, 7, 5, 27, 5, 35, 5, 7, 5, 12, 5, 11, 5, 7, 5, 10, 5,
       16, 5, 7, 5, 11, 5, 95, 5, 7, 5, 15, 5, 27, 5, 7, 5, 23, 5, 179, 5, 7, 5,
@@ -1383,8 +1094,6 @@ private theorem witnesses_8949 : ∀ p, 8949 ≤ p → p < 9077 → HasWitness p
       34, 5, 27, 5, 7, 5, 11, 5, 20, 5, 7, 5, 95, 5, 87, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_9077 : ∀ p, 9077 ≤ p → p < 9205 → HasWitness p :=
   witnessInterval (entries := [59, 5, 15, 5, 7, 5, 63, 5, 11, 5, 7, 5, 123, 5, 14, 5, 7, 5, 11, 5, 23, 5,
       7, 5, 39, 5, 8, 5, 7, 5, 15, 5, 16, 5, 7, 5, 27, 5, 11, 5, 7, 5, 23, 5,
@@ -1394,8 +1103,6 @@ private theorem witnesses_9077 : ∀ p, 9077 ≤ p → p < 9205 → HasWitness p
       2, 5, 7, 5, 15, 5, 59, 5, 7, 5, 35, 5, 6, 5, 7, 5, 2, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_9205 : ∀ p, 9205 ≤ p → p < 9333 → HasWitness p :=
   witnessInterval (entries := [11, 5, 7, 5, 10, 5, 123, 5, 7, 5, 11, 5, 27, 5, 7, 5, 4, 5, 47, 5, 7, 5,
       22, 5, 23, 5, 7, 5, 15, 5, 11, 5, 7, 5, 16, 5, 30, 5, 7, 5, 11, 5, 15, 5,
@@ -1405,8 +1112,6 @@ private theorem witnesses_9205 : ∀ p, 9205 ≤ p → p < 9333 → HasWitness p
       7, 5, 15, 5, 14, 5, 7, 5, 2, 5, 11, 5, 7, 5, 39, 5, 15, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_9333 : ∀ p, 9333 ≤ p → p < 9461 → HasWitness p :=
   witnessInterval (entries := [7, 5, 11, 5, 8, 5, 7, 5, 10, 5, 8, 5, 7, 5, 27, 5, 14, 5, 7, 5, 95, 5,
       11, 5, 7, 5, 15, 5, 23, 5, 7, 5, 11, 5, 35, 5, 7, 5, 24, 5, 15, 5, 7, 5,
@@ -1416,8 +1121,6 @@ private theorem witnesses_9333 : ∀ p, 9333 ≤ p → p < 9461 → HasWitness p
       15, 5, 11, 5, 7, 5, 23, 5, 27, 5, 7, 5, 11, 5, 15, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_9461 : ∀ p, 9461 ≤ p → p < 9589 → HasWitness p :=
   witnessInterval (entries := [16, 5, 2, 5, 7, 5, 12, 5, 35, 5, 7, 5, 2, 5, 11, 5, 7, 5, 4, 5, 39, 5,
       7, 5, 11, 5, 107, 5, 7, 5, 6, 5, 23, 5, 7, 5, 8, 5, 15, 5, 7, 5, 27, 5,
@@ -1427,8 +1130,6 @@ private theorem witnesses_9461 : ∀ p, 9461 ≤ p → p < 9589 → HasWitness p
       35, 5, 7, 5, 11, 5, 123, 5, 7, 5, 23, 5, 15, 5, 7, 5, 8, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_9589 : ∀ p, 9589 ≤ p → p < 9717 → HasWitness p :=
   witnessInterval (entries := [87, 5, 7, 5, 107, 5, 11, 5, 7, 5, 59, 5, 6, 5, 7, 5, 11, 5, 27, 5, 7, 5,
       15, 5, 12, 5, 7, 5, 119, 5, 14, 5, 7, 5, 8, 5, 11, 5, 7, 5, 14, 5, 4, 5,
@@ -1438,8 +1139,6 @@ private theorem witnesses_9589 : ∀ p, 9589 ≤ p → p < 9717 → HasWitness p
       7, 5, 179, 5, 63, 5, 7, 5, 35, 5, 15, 5, 7, 5, 23, 5, 11, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_9717 : ∀ p, 9717 ≤ p → p < 9845 → HasWitness p :=
   witnessInterval (entries := [7, 5, 4, 5, 10, 5, 7, 5, 11, 5, 143, 5, 7, 5, 75, 5, 10, 5, 7, 5, 15, 5,
       6, 5, 7, 5, 18, 5, 11, 5, 7, 5, 6, 5, 15, 5, 7, 5, 11, 5, 23, 5, 7, 5,
@@ -1449,8 +1148,6 @@ private theorem witnesses_9717 : ∀ p, 9717 ≤ p → p < 9845 → HasWitness p
       63, 5, 6, 5, 7, 5, 2, 5, 11, 5, 7, 5, 4, 5, 27, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_9845 : ∀ p, 9845 ≤ p → p < 9973 → HasWitness p :=
   witnessInterval (entries := [11, 5, 87, 5, 7, 5, 6, 5, 119, 5, 7, 5, 8, 5, 16, 5, 7, 5, 15, 5, 11, 5,
       7, 5, 143, 5, 4, 5, 7, 5, 11, 5, 15, 5, 7, 5, 83, 5, 38, 5, 7, 5, 2, 5,
@@ -1460,13 +1157,12 @@ private theorem witnesses_9845 : ∀ p, 9845 ≤ p → p < 9973 → HasWitness p
       11, 5, 7, 5, 47, 5, 15, 5, 7, 5, 11, 5, 18, 5, 7, 5, 27, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem witnesses_9973 : ∀ p, 9973 ≤ p → p < 10001 → HasWitness p :=
   witnessInterval (entries := [12, 5, 7, 5, 23, 5, 35, 5, 7, 5, 135, 5, 11, 5, 7, 5, 15, 5, 195, 5, 7, 5,
       11, 5, 27, 5, 7, 5])
     (by decide) (by decide) (by decide) (by decide +kernel)
 
+end
 private theorem witnessTable : ∀ p, 501 ≤ p → p < 10001 → HasWitness p :=
   joinIntervals
     (joinIntervals

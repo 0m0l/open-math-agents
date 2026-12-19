@@ -1,485 +1,309 @@
 import OMAStatements.S_mo_449753
 
-/-!
-# Proof of MathOverflow 449753: Compact Embedding of H¹(0, +∞)
+namespace OMA.S_mo_449753
+open Set MeasureTheory Filter Topology
+open scoped BoundedContinuousFunction
 
-We take the weight `w x := 1 / ((x : ℝ) + 1)` on `HalfLine = Set.Ici (0 : ℝ)`, giving
-`J u x := u x / (x + 1)`.
-1. From `SobolevPair u g`, `MemLp.integrable_sq` and Cauchy-Schwarz over `[x, y]` give
-   `|u y - u x| ≤ Real.sqrt (y - x) * G₂`, hence `u` is continuous and bounded on `HalfLine`
-   by `|u x| ≤ U₂ + G₂ = sobolevNorm u g`.
-2. Since `0 < w x ≤ 1`, `J u` is bounded continuous with `‖J u‖ ≤ sobolevNorm u g`, and `J` is
-   injective because `w x > 0` everywhere.
-3. Under the homeomorphic compactification `φ : HalfLine → [0, 1]`, `φ(x) = x / (x + 1)`, each
-   `J u` extends continuously by `0` at `1` to `F u ∈ [0, 1] →ᵇ ℝ`. On the norm-`R` ball,
-   `{F u}` is uniformly bounded by `R` and equicontinuous on `[0, 1]` (using `|F u t| ≤ R(1-t)`
-   near `t = 1` and `√(x₂ - x₁)` away from `1`).
-4. Arzelà-Ascoli on `[0, 1] →ᵇ ℝ` gives compactness of `closure (F '' B_R)`, and pulling back
-   along the continuous map `f ↦ f ∘ φ` embeds `closure (J '' B_R)` as a closed subset of the
-   compact image, hence compact.
--/
+lemma L2 {f : ℝ → ℝ} (hf : MemLp f 2 halfVolume) {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+    ∫⁻ t in Ioc a b, ‖f t‖ₑ ≤ eLpNorm f 2 halfVolume * ENNReal.ofReal (b - a) ^ (1/2 : ℝ) := by
+  have hsub : volume.restrict (Ioc a b) ≤ halfVolume := by
+    unfold halfVolume
+    exact Measure.restrict_mono (fun t ht => lt_of_le_of_lt ha ht.1) le_rfl
+  have hm : AEStronglyMeasurable f (volume.restrict (Ioc a b)) :=
+    hf.aestronglyMeasurable.mono_measure hsub
+  rw [← eLpNorm_one_eq_lintegral_enorm]
+  have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (p := 1) (q := 2) (by norm_num) hm
+  rw [Measure.restrict_apply_univ, Real.volume_Ioc] at h
+  refine h.trans ?_
+  have : (1 / (1:ENNReal).toReal - 1 / (2:ENNReal).toReal) = (1/2 : ℝ) := by norm_num
+  rw [this]
+  exact mul_le_mul_left (eLpNorm_mono_measure _ hsub) _
 
-open Set MeasureTheory Filter
-open scoped Topology BoundedContinuousFunction
+lemma L1 {u : HalfLine → ℝ} {g : ℝ → ℝ} (h : SobolevPair u g) {x y : HalfLine} (hxy : x ≤ y) :
+    ‖u y - u x‖ₑ ≤ ∫⁻ t in Ioc (x:ℝ) y, ‖g t‖ₑ := by
+  rw [h.2.2 x y hxy, intervalIntegral.integral_of_le hxy]
+  exact enorm_integral_le_lintegral_enorm _
 
-namespace MO449753
+lemma L3 {u : HalfLine → ℝ} {g : ℝ → ℝ} (h : SobolevPair u g) (x : HalfLine) :
+    ‖u x‖ₑ ≤ eLpNorm (extendZero u) 2 halfVolume + eLpNorm g 2 halfVolume := by
+  have hx : (0:ℝ) ≤ x := x.2
+  set C := ∫⁻ t in Ioc (x:ℝ) (x+1), ‖g t‖ₑ
+  have hpt : ∀ t ∈ Ioc (x:ℝ) (x+1), ‖u x‖ₑ ≤ ‖extendZero u t‖ₑ + C := by
+    intro t ht
+    have ht0 : 0 ≤ t := hx.trans ht.1.le
+    have hxt : x ≤ (⟨t, ht0⟩ : HalfLine) := ht.1.le
+    have e1 := L1 h hxt
+    have e2 : ∫⁻ s in Ioc (x:ℝ) t, ‖g s‖ₑ ≤ C :=
+      lintegral_mono_set (Ioc_subset_Ioc le_rfl ht.2)
+    have e3 : extendZero u t = u ⟨t, ht0⟩ := by simp [extendZero, ht0]
+    rw [e3]
+    calc ‖u x‖ₑ = ‖u ⟨t, ht0⟩ - (u ⟨t, ht0⟩ - u x)‖ₑ := by ring_nf
+      _ ≤ ‖u ⟨t, ht0⟩‖ₑ + ‖u ⟨t, ht0⟩ - u x‖ₑ := enorm_sub_le
+      _ ≤ _ := by gcongr; exact e1.trans e2
+  have hvol : volume (Ioc (x:ℝ) (x+1)) = 1 := by simp
+  calc ‖u x‖ₑ = ∫⁻ _ in Ioc (x:ℝ) (x+1), ‖u x‖ₑ := by
+        rw [setLIntegral_const, hvol, mul_one]
+    _ ≤ ∫⁻ t in Ioc (x:ℝ) (x+1), (‖extendZero u t‖ₑ + C) :=
+        setLIntegral_mono' measurableSet_Ioc hpt
+    _ = (∫⁻ t in Ioc (x:ℝ) (x+1), ‖extendZero u t‖ₑ) + C := by
+        rw [lintegral_add_right _ measurable_const, setLIntegral_const, hvol, mul_one]
+    _ ≤ _ := by
+        have a1 := L2 h.1 hx (by linarith : (x:ℝ) ≤ x + 1)
+        have a2 := L2 h.2.1 hx (by linarith : (x:ℝ) ≤ x + 1)
+        simp only [add_sub_cancel_left, ENNReal.ofReal_one, ENNReal.one_rpow, mul_one] at a1 a2
+        exact add_le_add a1 a2
 
-private lemma eLpNorm_two_eq_sqrt {f : ℝ → ℝ} {μ : Measure ℝ} (hf : MemLp f 2 μ) :
-    (eLpNorm f 2 μ).toReal = Real.sqrt (∫ t, (f t) ^ 2 ∂μ) := by
-  have hsq_int : Integrable (fun t => (f t) ^ 2) μ := by
-    simpa only [Real.norm_eq_abs, sq_abs] using hf.integrable_sq
-  have hl : eLpNorm f 2 μ = (∫⁻ t, ENNReal.ofReal ((f t) ^ 2) ∂μ) ^ (1 / (2 : ℝ)) := by
-    rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by norm_num)]
-    simp only [ENNReal.toReal_ofNat]
-    congr 1
-    refine lintegral_congr fun t => ?_
-    rw [Real.enorm_eq_ofReal_abs,
-      ENNReal.ofReal_rpow_of_nonneg (x := |f t|) (p := 2) (abs_nonneg _) (by norm_num)]
-    simp only [Real.rpow_two, sq_abs]
-  have hlint : ∫⁻ t, ENNReal.ofReal ((f t) ^ 2) ∂μ = ENNReal.ofReal (∫ t, (f t) ^ 2 ∂μ) := by
-    rw [integral_eq_lintegral_of_nonneg_ae (Eventually.of_forall fun t => sq_nonneg _)
-      hsq_int.aestronglyMeasurable, ENNReal.ofReal_toReal]
-    exact ne_top_of_lt (by
-      simpa only [HasFiniteIntegral, Real.enorm_of_nonneg (sq_nonneg _)] using
-        hsq_int.hasFiniteIntegral)
-  rw [hl, hlint, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (integral_nonneg fun t => sq_nonneg _),
-    ← Real.sqrt_eq_rpow]
+lemma bound {u : HalfLine → ℝ} {g : ℝ → ℝ} (h : SobolevPair u g) (x : HalfLine) :
+    |u x| ≤ sobolevNorm u g := by
+  have := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨h.1.eLpNorm_ne_top, h.2.1.eLpNorm_ne_top⟩)
+    (L3 h x)
+  rw [ENNReal.toReal_add h.1.eLpNorm_ne_top h.2.1.eLpNorm_ne_top, toReal_enorm] at this
+  exact this
 
-private lemma integrableOn_Ioc_of_memLp {f : ℝ → ℝ} (hf : MemLp f 2 OMA.S_mo_449753.halfVolume)
-    {a b : ℝ} (ha : 0 ≤ a) :
-    IntegrableOn f (Ioc a b) volume ∧ IntegrableOn (fun t => (f t) ^ 2) (Ioc a b) volume := by
-  have hsub : Ioc a b ⊆ Ioi (0 : ℝ) := fun t ht => lt_of_le_of_lt ha ht.1
-  have hf_res : MemLp f 2 (volume.restrict (Ioc a b)) :=
-    hf.mono_measure (Measure.restrict_mono hsub le_rfl)
-  have h1 : IntegrableOn f (Ioc a b) volume := by
-    have : IsFiniteMeasure (volume.restrict (Ioc a b)) := ⟨by simp⟩
-    exact hf_res.integrable (by norm_num)
-  have h2 : IntegrableOn (fun t => (f t) ^ 2) (Ioc a b) volume := by
-    have hsq : Integrable (fun t => (f t) ^ 2) (volume.restrict (Ioc a b)) := by
-      simpa only [Real.norm_eq_abs, sq_abs] using hf_res.integrable_sq
-    exact hsq
-  exact ⟨h1, h2⟩
+lemma holder {u : HalfLine → ℝ} {g : ℝ → ℝ} (h : SobolevPair u g) {x y : HalfLine} (hxy : x ≤ y) :
+    |u y - u x| ≤ sobolevNorm u g * Real.sqrt (y - x) := by
+  have e := (L1 h hxy).trans (L2 h.2.1 x.2 hxy)
+  have hne : eLpNorm g 2 halfVolume * ENNReal.ofReal ((y:ℝ) - x) ^ (1/2:ℝ) ≠ ⊤ :=
+    ENNReal.mul_ne_top h.2.1.eLpNorm_ne_top
+      (ENNReal.rpow_ne_top_of_nonneg (by norm_num) ENNReal.ofReal_ne_top)
+  have := ENNReal.toReal_mono hne e
+  rw [toReal_enorm, ENNReal.toReal_mul, ← ENNReal.toReal_rpow,
+    ENNReal.toReal_ofReal (sub_nonneg.2 hxy), ← Real.sqrt_eq_rpow] at this
+  refine this.trans ?_
+  gcongr
+  unfold sobolevNorm
+  have : 0 ≤ (eLpNorm (extendZero u) 2 halfVolume).toReal := ENNReal.toReal_nonneg
+  linarith
 
-private lemma cauchy_schwarz_Ioc {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
-    (h1 : IntegrableOn f (Ioc a b) volume)
-    (h2 : IntegrableOn (fun t => (f t) ^ 2) (Ioc a b) volume) :
-    ∫ t in Ioc a b, |f t| ≤ Real.sqrt (b - a) * Real.sqrt (∫ t in Ioc a b, (f t) ^ 2) := by
-  let L : ℝ := ∫ t in Ioc a b, |f t|
-  let Q : ℝ := ∫ t in Ioc a b, (f t) ^ 2
-  have hL_nn : 0 ≤ L := integral_nonneg fun _ => abs_nonneg _
-  have hQ_nn : 0 ≤ Q := integral_nonneg fun _ => sq_nonneg _
-  have hquad : ∀ s : ℝ, 0 ≤ s → 2 * s * L ≤ s ^ 2 * (b - a) + Q := by
-    intro s hs
-    have hpt : ∀ t, 2 * s * |f t| ≤ s ^ 2 + (f t) ^ 2 := fun t => by
-      nlinarith [sq_nonneg (s - |f t|), sq_abs (f t)]
-    have hint1 : IntegrableOn (fun t => 2 * s * |f t|) (Ioc a b) volume :=
-      (h1.abs).const_mul (2 * s)
-    have hint_c : IntegrableOn (fun _ => s ^ 2) (Ioc a b) volume :=
-      integrableOn_const (hs := by simp)
-    have hint2 : IntegrableOn (fun t => s ^ 2 + (f t) ^ 2) (Ioc a b) volume :=
-      hint_c.add h2
-    have hle := setIntegral_mono hint1 hint2 hpt
-    rw [integral_const_mul, integral_add hint_c h2,
-      setIntegral_const, Real.volume_real_Ioc_of_le hab, smul_eq_mul, mul_comm (b - a)] at hle
-    exact hle
-  by_cases hba : a = b
-  · subst hba; simp
-  · have hlen : 0 < b - a := sub_pos.mpr (lt_of_le_of_ne hab hba)
-    by_cases hQ0 : Q = 0
-    · by_contra hgt
-      push Not at hgt
-      have hL_pos : 0 < L := by
-        have : Real.sqrt (b - a) * Real.sqrt Q = 0 := by rw [hQ0, Real.sqrt_zero, mul_zero]
-        linarith
-      let s := (b - a)⁻¹ * L
-      have hs : 0 ≤ s := mul_nonneg (inv_nonneg.mpr hlen.le) hL_pos.le
-      have hq := hquad s hs
-      rw [hQ0, add_zero] at hq
-      have h_lhs : s ^ 2 * (b - a) = L ^ 2 / (b - a) := by dsimp [s]; field_simp [hlen.ne']
-      have h_rhs : 2 * s * L = 2 * (L ^ 2 / (b - a)) := by dsimp [s]; field_simp [hlen.ne']
-      have hdiv : 0 < L ^ 2 / (b - a) := div_pos (sq_pos_of_pos hL_pos) hlen
-      linarith
-    · have hQ_pos : 0 < Q := lt_of_le_of_ne hQ_nn (Ne.symm hQ0)
-      let s := Real.sqrt (Q / (b - a))
-      have hs : 0 ≤ s := Real.sqrt_nonneg _
-      have hq := hquad s hs
-      have hs2 : s ^ 2 = Q / (b - a) := Real.sq_sqrt (div_nonneg hQ_nn hlen.le)
-      rw [hs2, div_mul_cancel₀ _ hlen.ne'] at hq
-      have h2sL : 2 * s * L ≤ 2 * Q := by linarith
-      have hs_pos : 0 < s := Real.sqrt_pos.mpr (div_pos hQ_pos hlen)
-      have h_le : L ≤ Q / s := (le_div_iff₀' hs_pos).mpr (by linarith)
-      have h_eq : Q / s = Real.sqrt (b - a) * Real.sqrt Q := by
-        rw [div_eq_iff hs_pos.ne', eq_comm]
-        dsimp [s]
-        rw [Real.sqrt_div hQ_nn]
-        have hsb : (Real.sqrt (b - a)) ≠ 0 := (Real.sqrt_pos.mpr hlen).ne'
-        calc Real.sqrt (b - a) * Real.sqrt Q * (Real.sqrt Q / Real.sqrt (b - a))
-            = Real.sqrt Q * Real.sqrt Q := by field_simp [hsb]
-          _ = Q := Real.mul_self_sqrt hQ_nn
-      rwa [h_eq] at h_le
+noncomputable def ext (f : HalfLine →ᵇ ℝ) (p : OnePoint HalfLine) : ℝ := p.elim 0 f
 
-private lemma setIntegral_sq_le {f : ℝ → ℝ} (hf : MemLp f 2 OMA.S_mo_449753.halfVolume)
-    {a b : ℝ} (ha : 0 ≤ a) :
-    ∫ t in Ioc a b, (f t) ^ 2 ≤ (eLpNorm f 2 OMA.S_mo_449753.halfVolume).toReal ^ 2 := by
-  have hsub : Ioc a b ⊆ Ioi (0 : ℝ) := fun t ht => lt_of_le_of_lt ha ht.1
-  have hsq_int : Integrable (fun t => (f t) ^ 2) OMA.S_mo_449753.halfVolume := by
-    simpa only [Real.norm_eq_abs, sq_abs] using hf.integrable_sq
-  have hle : ∫ t in Ioc a b, (f t) ^ 2 ≤ ∫ t, (f t) ^ 2 ∂OMA.S_mo_449753.halfVolume := by
-    change ∫ t in Ioc a b, (f t) ^ 2 ∂volume ≤ ∫ t in Ioi 0, (f t) ^ 2 ∂volume
-    exact setIntegral_mono_set hsq_int (Eventually.of_forall fun _ => sq_nonneg _) hsub.eventuallyLE
-  rw [eLpNorm_two_eq_sqrt hf, Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)]
-  exact hle
+lemma nearInf (S : Set (HalfLine →ᵇ ℝ)) (K : ℝ) (hK : 0 ≤ K)
+    (hdecay : ∀ f ∈ S, ∀ x : HalfLine, |f x| ≤ K / (1 + x)) (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ p in 𝓝 (OnePoint.infty : OnePoint HalfLine), ∀ f ∈ S, |ext f p| < ε := by
+  set s : Set HalfLine := {x | (x:ℝ) ≤ K / ε}
+  have hsc : IsClosed s := isClosed_le continuous_subtype_val continuous_const
+  have hsk : IsCompact s := by
+    have := (isClosed_Ici (a := (0:ℝ))).isClosedEmbedding_subtypeVal.isCompact_preimage
+      (isCompact_Icc (a := (0:ℝ)) (b := K / ε))
+    convert this using 1
+    ext x; simp [s]; intro _; exact x.2
+  filter_upwards [OnePoint.hasBasis_nhds_infty.mem_of_mem ⟨hsc, hsk⟩] with p hp f hf
+  rcases hp with ⟨x, hx, rfl⟩ | hp
+  · simp only [ext, OnePoint.elim_some]
+    have hx' : K / ε < x := lt_of_not_ge hx
+    have hx0 : (0:ℝ) ≤ x := x.2
+    refine (hdecay f hf x).trans_lt ?_
+    rw [div_lt_iff₀ (by linarith)]
+    rw [div_lt_iff₀ hε] at hx'
+    nlinarith
+  · rw [Set.mem_singleton_iff] at hp
+    subst hp
+    simp [ext, OnePoint.elim_infty, hε]
 
-private lemma sobolev_diff_bound {u : OMA.S_mo_449753.HalfLine → ℝ} {g : ℝ → ℝ}
-    (hpair : OMA.S_mo_449753.SobolevPair u g) {x y : OMA.S_mo_449753.HalfLine} (hxy : x ≤ y) :
-    |u y - u x| ≤ Real.sqrt ((y : ℝ) - (x : ℝ)) * (eLpNorm g 2 OMA.S_mo_449753.halfVolume).toReal := by
-  rw [hpair.2.2 x y hxy, intervalIntegral.integral_of_le hxy]
-  obtain ⟨h1, h2⟩ := integrableOn_Ioc_of_memLp hpair.2.1 x.2
-  calc |∫ t in Ioc (x : ℝ) (y : ℝ), g t|
-      ≤ ∫ t in Ioc (x : ℝ) (y : ℝ), |g t| := abs_integral_le_integral_abs
-    _ ≤ Real.sqrt ((y : ℝ) - (x : ℝ)) * Real.sqrt (∫ t in Ioc (x : ℝ) (y : ℝ), (g t) ^ 2) :=
-        cauchy_schwarz_Ioc hxy h1 h2
-    _ ≤ Real.sqrt ((y : ℝ) - (x : ℝ)) * (eLpNorm g 2 OMA.S_mo_449753.halfVolume).toReal := by
-        refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
-        have hsq := setIntegral_sq_le (b := (y : ℝ)) hpair.2.1 x.2
-        calc Real.sqrt (∫ t in Ioc (x : ℝ) (y : ℝ), (g t) ^ 2)
-            ≤ Real.sqrt ((eLpNorm g 2 OMA.S_mo_449753.halfVolume).toReal ^ 2) :=
-              Real.sqrt_le_sqrt hsq
-          _ = (eLpNorm g 2 OMA.S_mo_449753.halfVolume).toReal :=
-              Real.sqrt_sq ENNReal.toReal_nonneg
+lemma ext_cont (S : Set (HalfLine →ᵇ ℝ)) (K : ℝ) (hK : 0 ≤ K)
+    (hdecay : ∀ f ∈ S, ∀ x : HalfLine, |f x| ≤ K / (1 + x)) (f : HalfLine →ᵇ ℝ) (hf : f ∈ S) :
+    Continuous (ext f) := by
+  rw [continuous_iff_continuousAt]
+  intro p
+  induction p using OnePoint.rec with
+  | infty =>
+    unfold ContinuousAt
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    filter_upwards [nearInf S K hK hdecay ε hε] with p hp
+    have : ext f OnePoint.infty = 0 := rfl
+    rw [this, Real.dist_eq, sub_zero]
+    exact hp f hf
+  | coe x =>
+    rw [OnePoint.continuousAt_coe]
+    exact f.continuous.continuousAt
 
-private lemma sobolev_pointwise_bound {u : OMA.S_mo_449753.HalfLine → ℝ} {g : ℝ → ℝ}
-    (hpair : OMA.S_mo_449753.SobolevPair u g) (x : OMA.S_mo_449753.HalfLine) :
-    |u x| ≤ OMA.S_mo_449753.sobolevNorm u g := by
-  let U₂ := (eLpNorm (OMA.S_mo_449753.extendZero u) 2 OMA.S_mo_449753.halfVolume).toReal
-  let G₂ := (eLpNorm g 2 OMA.S_mo_449753.halfVolume).toReal
-  have hG₂_nn : 0 ≤ G₂ := ENNReal.toReal_nonneg
-  have hx0 : (0 : ℝ) ≤ x := x.2
-  have hx1 : (0 : ℝ) ≤ (x : ℝ) + 1 := by linarith
-  have h1 : ∀ y ∈ Ioc (x : ℝ) ((x : ℝ) + 1),
-      |u x| ≤ |OMA.S_mo_449753.extendZero u y| + G₂ := by
-    intro y hy
-    have hy0 : 0 ≤ y := le_trans x.2 hy.1.le
-    let y' : OMA.S_mo_449753.HalfLine := ⟨y, hy0⟩
-    have hxy' : x ≤ y' := hy.1.le
-    have hdiff := sobolev_diff_bound hpair hxy'
-    have hsqrt : Real.sqrt (y - (x : ℝ)) ≤ 1 := by
-      rw [← Real.sqrt_one]
-      exact Real.sqrt_le_sqrt (by linarith [hy.2])
-    have hext : OMA.S_mo_449753.extendZero u y = u y' := by
-      simp [OMA.S_mo_449753.extendZero, hy0, y']
-    rw [hext]
-    have h2 : |u y'| + Real.sqrt (y - (x : ℝ)) * G₂ ≤ |u y'| + 1 * G₂ :=
-      add_le_add le_rfl (mul_le_mul_of_nonneg_right hsqrt hG₂_nn)
-    calc |u x| = |u y' - (u y' - u x)| := by ring_nf
-      _ ≤ |u y'| + |u y' - u x| := abs_sub _ _
-      _ ≤ |u y'| + Real.sqrt (y - (x : ℝ)) * G₂ := add_le_add le_rfl hdiff
-      _ ≤ |u y'| + 1 * G₂ := h2
-      _ = |u y'| + G₂ := by ring
-  obtain ⟨hu1, hu2⟩ := integrableOn_Ioc_of_memLp (b := (x : ℝ) + 1) hpair.1 x.2
-  have hint_const : IntegrableOn (fun _ => |u x|) (Ioc (x : ℝ) ((x : ℝ) + 1)) volume :=
-    integrableOn_const (hs := by simp)
-  have hint_G : IntegrableOn (fun _ => G₂) (Ioc (x : ℝ) ((x : ℝ) + 1)) volume :=
-    integrableOn_const (hs := by simp)
-  have hint_rhs : IntegrableOn (fun y => |OMA.S_mo_449753.extendZero u y| + G₂)
-      (Ioc (x : ℝ) ((x : ℝ) + 1)) volume :=
-    hu1.abs.add hint_G
-  have hmono := setIntegral_mono_on hint_const hint_rhs measurableSet_Ioc h1
-  rw [setIntegral_const, Real.volume_real_Ioc_of_le (by linarith),
-    show (x : ℝ) + 1 - (x : ℝ) = 1 by ring, one_smul] at hmono
-  rw [integral_add hu1.abs hint_G,
-    setIntegral_const, Real.volume_real_Ioc_of_le (by linarith),
-    show (x : ℝ) + 1 - (x : ℝ) = 1 by ring, smul_eq_mul, one_mul] at hmono
-  have hcs := cauchy_schwarz_Ioc (by linarith : (x : ℝ) ≤ (x : ℝ) + 1) hu1 hu2
-  rw [show (x : ℝ) + 1 - (x : ℝ) = 1 by ring, Real.sqrt_one, one_mul] at hcs
-  have hsq_u := setIntegral_sq_le (b := (x : ℝ) + 1) hpair.1 x.2
-  have hU_le : Real.sqrt (∫ t in Ioc (x : ℝ) ((x : ℝ) + 1), (OMA.S_mo_449753.extendZero u t) ^ 2) ≤ U₂ := by
-    calc Real.sqrt _ ≤ Real.sqrt (U₂ ^ 2) := Real.sqrt_le_sqrt hsq_u
-      _ = U₂ := Real.sqrt_sq ENNReal.toReal_nonneg
-  calc |u x| ≤ (∫ y in Ioc (x : ℝ) ((x : ℝ) + 1), |OMA.S_mo_449753.extendZero u y|) + G₂ := hmono
-    _ ≤ U₂ + G₂ := add_le_add (hcs.trans hU_le) le_rfl
+lemma key (S : Set (HalfLine →ᵇ ℝ)) (K : ℝ) (hK : 0 ≤ K)
+    (hdecay : ∀ f ∈ S, ∀ x : HalfLine, |f x| ≤ K / (1 + x))
+    (hequi : Equicontinuous ((↑) : S → HalfLine → ℝ)) : IsCompact (closure S) := by
+  let E : S → (OnePoint HalfLine →ᵇ ℝ) := fun f =>
+    BoundedContinuousFunction.mkOfCompact ⟨ext f.1, ext_cont S K hK hdecay f.1 f.2⟩
+  have hE : ∀ f p, E f p = ext f.1 p := fun f p => rfl
+  let A := range E
+  have hA : IsCompact (closure A) := by
+    refine BoundedContinuousFunction.arzela_ascoli (Icc (-K) K) isCompact_Icc A ?_ ?_
+    · rintro _ p ⟨f, rfl⟩
+      rw [hE, mem_Icc, ← abs_le]
+      induction p using OnePoint.rec with
+      | infty => simpa [ext] using hK
+      | coe x =>
+        simp only [ext, OnePoint.elim_some]
+        refine (hdecay f.1 f.2 x).trans ?_
+        have hx0 : (0:ℝ) ≤ x := x.2
+        exact div_le_self hK (by linarith)
+    · intro p
+      rw [Metric.equicontinuousAt_iff_right]
+      intro ε hε
+      induction p using OnePoint.rec with
+      | infty =>
+        filter_upwards [nearInf S K hK hdecay ε hε] with q hq
+        rintro ⟨_, ⟨f, rfl⟩⟩
+        show dist (E f OnePoint.infty) (E f q) < ε
+        rw [hE, hE, Real.dist_eq]
+        have : ext f.1 OnePoint.infty = 0 := rfl
+        rw [this, zero_sub, abs_neg]
+        exact hq f.1 f.2
+      | coe x =>
+        have h1 := (Metric.equicontinuousAt_iff_right.1 (hequi x)) ε hε
+        rw [← OnePoint.isOpenEmbedding_coe.map_nhds_eq, Filter.eventually_map]
+        filter_upwards [h1] with y hy
+        rintro ⟨_, ⟨f, rfl⟩⟩
+        exact hy f
+  let res : (OnePoint HalfLine →ᵇ ℝ) → (HalfLine →ᵇ ℝ) := fun F =>
+    F.compContinuous ⟨(↑), OnePoint.continuous_coe⟩
+  have hres : Continuous res :=
+    (BoundedContinuousFunction.lipschitz_compContinuous _).continuous
+  have hcK : IsCompact (res '' closure A) := hA.image hres
+  have hsub : closure S ⊆ res '' closure A := by
+    refine closure_minimal ?_ hcK.isClosed
+    intro f hf
+    refine ⟨E ⟨f, hf⟩, subset_closure ⟨⟨f, hf⟩, rfl⟩, ?_⟩
+    ext x; rfl
+  exact hcK.of_isClosed_subset isClosed_closure hsub
 
-private lemma sobolev_continuous {u : OMA.S_mo_449753.HalfLine → ℝ} {g : ℝ → ℝ}
-    (hpair : OMA.S_mo_449753.SobolevPair u g) : Continuous u := by
+lemma sn_nonneg (u : HalfLine → ℝ) (g : ℝ → ℝ) : 0 ≤ sobolevNorm u g := by
+  unfold sobolevNorm; positivity
+
+lemma holder' {u : HalfLine → ℝ} {g : ℝ → ℝ} (h : SobolevPair u g) (x y : HalfLine) :
+    |u y - u x| ≤ sobolevNorm u g * Real.sqrt |(y:ℝ) - x| := by
+  rcases le_total x y with hxy | hxy
+  · have := holder h hxy
+    rwa [abs_of_nonneg (sub_nonneg.2 (show (x:ℝ) ≤ y from hxy))]
+  · have := holder h hxy
+    rwa [abs_sub_comm, abs_sub_comm (y:ℝ), abs_of_nonneg (sub_nonneg.2 (show (y:ℝ) ≤ x from hxy))]
+
+lemma ucont {u : HalfLine → ℝ} {g : ℝ → ℝ} (h : SobolevPair u g) : Continuous u := by
   rw [Metric.continuous_iff]
-  intro x ε hε
-  let G₂ := (eLpNorm g 2 OMA.S_mo_449753.halfVolume).toReal
-  have hG₂ : 0 ≤ G₂ := ENNReal.toReal_nonneg
-  let δ := (ε / (G₂ + 1)) ^ 2
-  refine ⟨δ, sq_pos_of_pos (div_pos hε (by linarith)), fun y hy => ?_⟩
+  intro b ε hε
+  set M := sobolevNorm u g
+  have hM := sn_nonneg u g
+  refine ⟨(ε / (M + 1)) ^ 2, by positivity, fun a hab => ?_⟩
+  rw [Subtype.dist_eq, Real.dist_eq] at hab
   rw [Real.dist_eq]
-  have hxy : |(y : ℝ) - (x : ℝ)| < δ := hy
-  by_cases hle : x ≤ y
-  · have hxy_le : (x : ℝ) ≤ (y : ℝ) := hle
-    have hdiff := sobolev_diff_bound hpair hle
-    have hsqrt : Real.sqrt ((y : ℝ) - (x : ℝ)) < ε / (G₂ + 1) := by
-      rw [← Real.sqrt_sq (div_pos hε (by linarith)).le]
-      exact Real.sqrt_lt_sqrt (sub_nonneg.mpr hxy_le) (by
-        have := hxy; rwa [abs_of_nonneg (sub_nonneg.mpr hxy_le)] at this)
-    calc |u y - u x| ≤ Real.sqrt ((y : ℝ) - (x : ℝ)) * G₂ := hdiff
-      _ ≤ (ε / (G₂ + 1)) * G₂ := mul_le_mul_of_nonneg_right hsqrt.le hG₂
-      _ < (ε / (G₂ + 1)) * (G₂ + 1) := mul_lt_mul_of_pos_left (by linarith) (div_pos hε (by linarith))
-      _ = ε := div_mul_cancel₀ ε (by linarith)
-  · have hyx : y ≤ x := le_of_not_ge hle
-    have hyx_le : (y : ℝ) ≤ (x : ℝ) := hyx
-    have hdiff := sobolev_diff_bound hpair hyx
-    have hsqrt : Real.sqrt ((x : ℝ) - (y : ℝ)) < ε / (G₂ + 1) := by
-      rw [← Real.sqrt_sq (div_pos hε (by linarith)).le]
-      exact Real.sqrt_lt_sqrt (sub_nonneg.mpr hyx_le) (by
-        have := hxy; rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hyx_le)] at this; exact this)
-    rw [abs_sub_comm]
-    calc |u x - u y| ≤ Real.sqrt ((x : ℝ) - (y : ℝ)) * G₂ := hdiff
-      _ ≤ (ε / (G₂ + 1)) * G₂ := mul_le_mul_of_nonneg_right hsqrt.le hG₂
-      _ < (ε / (G₂ + 1)) * (G₂ + 1) := mul_lt_mul_of_pos_left (by linarith) (div_pos hε (by linarith))
-      _ = ε := div_mul_cancel₀ ε (by linarith)
+  have h1 := holder' h b a
+  have h2 : Real.sqrt |(a:ℝ) - b| < ε / (M + 1) := by
+    rw [Real.sqrt_lt' (by positivity)]; exact hab
+  have h3 : M * Real.sqrt |(a:ℝ) - b| ≤ (M + 1) * Real.sqrt |(a:ℝ) - b| := by
+    gcongr; linarith
+  have h4 : (M + 1) * Real.sqrt |(a:ℝ) - b| < ε := by
+    rw [lt_div_iff₀ (by linarith)] at h2; linarith
+  linarith
 
-private noncomputable def weight (x : OMA.S_mo_449753.HalfLine) : ℝ :=
-  1 / ((x : ℝ) + 1)
+noncomputable def W (x : HalfLine) : ℝ := 1 / (1 + (x:ℝ))
 
-private lemma weight_continuous : Continuous weight :=
-  continuous_const.div (continuous_subtype_val.add continuous_const)
-    fun x => by have hx0 : (0 : ℝ) ≤ x := x.2; linarith
+lemma W_pos (x : HalfLine) : 0 < W x := by
+  have : (0:ℝ) ≤ x := x.2
+  unfold W; positivity
 
-private lemma weight_pos (x : OMA.S_mo_449753.HalfLine) : 0 < weight x :=
-  div_pos one_pos (by have hx0 : (0 : ℝ) ≤ x := x.2; linarith)
+lemma W_le (x : HalfLine) : W x ≤ 1 := by
+  have : (0:ℝ) ≤ x := x.2
+  unfold W; rw [div_le_one (by linarith)]; linarith
 
-private lemma weight_le_one (x : OMA.S_mo_449753.HalfLine) : weight x ≤ 1 := by
-  have hx0 : (0 : ℝ) ≤ x := x.2
-  exact (div_le_one (by linarith)).mpr (by linarith)
+lemma W_cont : Continuous W := by
+  unfold W
+  refine continuous_const.div (continuous_const.add continuous_subtype_val) ?_
+  intro x; have : (0:ℝ) ≤ x := x.2; linarith
 
-private noncomputable def compactLift (u : OMA.S_mo_449753.Sobolev) : Set.Icc (0 : ℝ) 1 → ℝ :=
-  fun t => if (t : ℝ) < 1 then
-    u.1 ⟨(t : ℝ) / (1 - (t : ℝ)), div_nonneg t.2.1 (sub_nonneg.mpr t.2.2)⟩ * (1 - (t : ℝ))
-  else 0
+lemma W_lip (x y : HalfLine) : |W x - W y| ≤ |(x:ℝ) - y| := by
+  have hx : (0:ℝ) ≤ x := x.2
+  have hy : (0:ℝ) ≤ y := y.2
+  have : W x - W y = ((y:ℝ) - x) / ((1 + x) * (1 + y)) := by
+    unfold W; field_simp; ring
+  rw [this, abs_div, abs_of_pos (show (0:ℝ) < (1 + x) * (1 + y) by positivity), abs_sub_comm (y:ℝ)]
+  exact div_le_self (abs_nonneg ((x:ℝ) - y)) (by nlinarith)
 
-private lemma compactLift_bound (u : OMA.S_mo_449753.Sobolev) {g : ℝ → ℝ}
-    (hg : OMA.S_mo_449753.SobolevPair u.1 g) (t : Set.Icc (0 : ℝ) 1) :
-    |compactLift u t| ≤ OMA.S_mo_449753.sobolevNorm u.1 g * (1 - (t : ℝ)) := by
-  by_cases ht : (t : ℝ) < 1
-  · simp only [compactLift, ht, ite_true, abs_mul, abs_of_nonneg (sub_nonneg.mpr t.2.2)]
-    exact mul_le_mul_of_nonneg_right (sobolev_pointwise_bound hg _) (sub_nonneg.mpr t.2.2)
-  · have ht1 : (t : ℝ) = 1 := le_antisymm t.2.2 (le_of_not_gt ht)
-    simp [compactLift, ht1]
+lemma Jcont (u : Sobolev) : Continuous fun x => W x * u.1 x :=
+  W_cont.mul (ucont u.2.choose_spec)
 
-private lemma compactLift_equicontinuous (R : ℝ) :
-    Equicontinuous (fun (u : {u : OMA.S_mo_449753.Sobolev //
-        ∃ g, OMA.S_mo_449753.SobolevPair u.1 g ∧ OMA.S_mo_449753.sobolevNorm u.1 g ≤ R}) =>
-      compactLift u.1) := by
-  intro t U hU
-  rcases Metric.mem_uniformity_dist.mp hU with ⟨ε, hε, hεU⟩
-  let R' := max R 0 + 1
-  have hR' : 0 < R' := by positivity
-  let η : ℝ := ε / (4 * R')
-  have hη : 0 < η := div_pos hε (by positivity)
-  let δ : ℝ := min (η / 2) (min (ε / (4 * R')) (η ^ 2 * ε ^ 2 / (32 * R' ^ 2)))
-  have hδ : 0 < δ := lt_min (by positivity) (lt_min (div_pos hε (by positivity)) (by positivity))
-  refine Filter.mem_of_superset (Metric.ball_mem_nhds t hδ) fun s hst ⟨u, g, hg, hnorm⟩ => ?_
-  apply hεU
-  have hnorm' : OMA.S_mo_449753.sobolevNorm u.1 g ≤ R' :=
-    hnorm.trans (le_trans (le_max_left _ _) (lt_add_one _).le)
-  have hG₂ : (eLpNorm g 2 OMA.S_mo_449753.halfVolume).toReal ≤ R' := by
-    have : 0 ≤ (eLpNorm (OMA.S_mo_449753.extendZero u.1) 2 OMA.S_mo_449753.halfVolume).toReal :=
-      ENNReal.toReal_nonneg
-    dsimp [OMA.S_mo_449753.sobolevNorm] at hnorm'
-    linarith
-  have hpt : ∀ a, |compactLift u a| ≤ R' * (1 - (a : ℝ)) := fun a =>
-    (compactLift_bound u hg a).trans (mul_le_mul_of_nonneg_right hnorm' (sub_nonneg.mpr a.2.2))
-  have pair_le : ∀ {a b : Set.Icc (0 : ℝ) 1}, (a : ℝ) ≤ (b : ℝ) → dist a b < δ →
-      |compactLift u b - compactLift u a| < ε := by
-    intro a b hab hdist
-    have hba : (b : ℝ) - (a : ℝ) < δ := by
-      rwa [Subtype.dist_eq, Real.dist_eq, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hab)] at hdist
-    by_cases ha_near : 1 - (a : ℝ) ≤ η
-    · have hb_near : 1 - (b : ℝ) ≤ η := by linarith
-      calc |compactLift u b - compactLift u a|
-          ≤ |compactLift u b| + |compactLift u a| := abs_sub _ _
-        _ ≤ R' * (1 - (b : ℝ)) + R' * (1 - (a : ℝ)) := add_le_add (hpt b) (hpt a)
-        _ ≤ R' * η + R' * η := add_le_add (mul_le_mul_of_nonneg_left hb_near hR'.le)
-            (mul_le_mul_of_nonneg_left ha_near hR'.le)
-        _ = ε / 2 := by dsimp [η]; field_simp [hR'.ne']; ring
-        _ < ε := half_lt_self hε
-    · have ha_far : η < 1 - (a : ℝ) := lt_of_not_ge ha_near
-      have hδ1 : δ ≤ η / 2 := min_le_left _ _
-      have hb_far : η / 2 < 1 - (b : ℝ) := by linarith
-      have ha1 : (a : ℝ) < 1 := by linarith
-      have hb1 : (b : ℝ) < 1 := by linarith
-      let xa : OMA.S_mo_449753.HalfLine :=
-        ⟨(a : ℝ) / (1 - (a : ℝ)), div_nonneg a.2.1 (sub_nonneg.mpr a.2.2)⟩
-      let xb : OMA.S_mo_449753.HalfLine :=
-        ⟨(b : ℝ) / (1 - (b : ℝ)), div_nonneg b.2.1 (sub_nonneg.mpr b.2.2)⟩
-      have hxa_xb : xa ≤ xb := by
-        change (a : ℝ) / (1 - (a : ℝ)) ≤ (b : ℝ) / (1 - (b : ℝ))
-        rw [div_le_div_iff₀ (by linarith) (by linarith)]
-        nlinarith
-      have hdiff_x : (xb : ℝ) - (xa : ℝ) = ((b : ℝ) - (a : ℝ)) / ((1 - (a : ℝ)) * (1 - (b : ℝ))) := by
-        change (b : ℝ) / (1 - (b : ℝ)) - (a : ℝ) / (1 - (a : ℝ)) = _
-        field_simp [(by linarith : 1 - (a : ℝ) ≠ 0), (by linarith : 1 - (b : ℝ) ≠ 0)]
-        ring
-      have hdiff_u := sobolev_diff_bound hg hxa_xb
-      have hua := sobolev_pointwise_bound hg xa
-      have h1a : 1 - (b : ℝ) ≤ 1 := by linarith [b.2.1]
-      have hden : η ^ 2 / 2 < (1 - (a : ℝ)) * (1 - (b : ℝ)) := by nlinarith
-      have hxd : (xb : ℝ) - (xa : ℝ) ≤ 2 * ((b : ℝ) - (a : ℝ)) / η ^ 2 := by
-        rw [hdiff_x, div_le_div_iff₀ (by positivity) (by positivity)]
-        have hba_nn : (0 : ℝ) ≤ (b : ℝ) - (a : ℝ) := sub_nonneg.mpr hab
-        nlinarith
-      have hδ3 : δ ≤ η ^ 2 * ε ^ 2 / (32 * R' ^ 2) :=
-        le_trans (min_le_right _ _) (min_le_right _ _)
-      have hsqrt_le : Real.sqrt ((xb : ℝ) - (xa : ℝ)) < ε / (4 * R') := by
-        rw [← Real.sqrt_sq (div_pos hε (by positivity)).le]
-        apply Real.sqrt_lt_sqrt (sub_nonneg.mpr hxa_xb)
-        calc (xb : ℝ) - (xa : ℝ) ≤ 2 * ((b : ℝ) - (a : ℝ)) / η ^ 2 := hxd
-          _ < 2 * δ / η ^ 2 := div_lt_div_of_pos_right (by linarith) (sq_pos_of_pos hη)
-          _ ≤ 2 * (η ^ 2 * ε ^ 2 / (32 * R' ^ 2)) / η ^ 2 :=
-            div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hδ3 (by norm_num)) (sq_nonneg _)
-          _ = (ε / (4 * R')) ^ 2 := by field_simp [hη.ne', hR'.ne']; ring
-      have hδ2 : δ ≤ ε / (4 * R') := le_trans (min_le_right _ _) (min_le_left _ _)
-      have h_eq : compactLift u b - compactLift u a =
-          (u.1 xb - u.1 xa) * (1 - (b : ℝ)) - u.1 xa * ((b : ℝ) - (a : ℝ)) := by
-        simp only [compactLift, ha1, hb1, ite_true]
-        ring
-      rw [h_eq]
-      calc |(u.1 xb - u.1 xa) * (1 - (b : ℝ)) - u.1 xa * ((b : ℝ) - (a : ℝ))|
-          ≤ |(u.1 xb - u.1 xa) * (1 - (b : ℝ))| + |u.1 xa * ((b : ℝ) - (a : ℝ))| := abs_sub _ _
-        _ = |u.1 xb - u.1 xa| * (1 - (b : ℝ)) + |u.1 xa| * ((b : ℝ) - (a : ℝ)) := by
-            rw [abs_mul, abs_mul, abs_of_nonneg (by linarith [b.2.2] : (0 : ℝ) ≤ 1 - (b : ℝ)),
-              abs_of_nonneg (sub_nonneg.mpr hab)]
-        _ ≤ (Real.sqrt ((xb : ℝ) - (xa : ℝ)) * (eLpNorm g 2 OMA.S_mo_449753.halfVolume).toReal) * 1 +
-            R' * ((b : ℝ) - (a : ℝ)) :=
-            add_le_add (mul_le_mul hdiff_u h1a (by linarith)
-                (mul_nonneg (Real.sqrt_nonneg _) ENNReal.toReal_nonneg))
-              (mul_le_mul_of_nonneg_right (hua.trans hnorm') (sub_nonneg.mpr hab))
-        _ ≤ ((ε / (4 * R')) * R') * 1 + R' * δ :=
-            add_le_add (by nlinarith [hsqrt_le, hG₂, Real.sqrt_nonneg ((xb : ℝ) - (xa : ℝ))])
-              (mul_le_mul_of_nonneg_left hba.le hR'.le)
-        _ ≤ ε / 4 + ε / 4 := by
-            refine add_le_add (by field_simp [hR'.ne']; linarith) ?_
-            calc R' * δ ≤ R' * (ε / (4 * R')) := mul_le_mul_of_nonneg_left hδ2 hR'.le
-              _ = ε / 4 := by field_simp [hR'.ne']
-        _ = ε / 2 := by ring
-        _ < ε := half_lt_self hε
-  rw [Real.dist_eq]
-  rcases le_total (s : ℝ) (t : ℝ) with hst_le | hts_le
-  · exact pair_le hst_le hst
-  · rw [abs_sub_comm]
-    exact pair_le hts_le (by rwa [dist_comm])
+lemma Jbound (u : Sobolev) : ∀ x, ‖W x * u.1 x‖ ≤ sobolevNorm u.1 u.2.choose := by
+  intro x
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos (W_pos x)]
+  have := bound u.2.choose_spec x
+  have := W_le x
+  have := W_pos x
+  nlinarith [abs_nonneg (u.1 x)]
 
-private lemma compactLift_continuous (u : OMA.S_mo_449753.Sobolev) :
-    Continuous (compactLift u) := by
-  rcases u.2 with ⟨g, hg⟩
-  have heq := compactLift_equicontinuous (OMA.S_mo_449753.sobolevNorm u.1 g)
-  exact (heq.continuous ⟨u, g, hg, le_rfl⟩)
+noncomputable def JJ (u : Sobolev) : HalfLine →ᵇ ℝ :=
+  BoundedContinuousFunction.ofNormedAddCommGroup _ (Jcont u) _ (Jbound u)
 
-private noncomputable def compactBCF (u : OMA.S_mo_449753.Sobolev) : Set.Icc (0 : ℝ) 1 →ᵇ ℝ :=
-  BoundedContinuousFunction.mkOfCompact ⟨compactLift u, compactLift_continuous u⟩
+lemma JJ_apply (u : Sobolev) (x : HalfLine) : JJ u x = W x * u.1 x := rfl
 
-private noncomputable def pullbackMap :
-    (Set.Icc (0 : ℝ) 1 →ᵇ ℝ) → (OMA.S_mo_449753.HalfLine →ᵇ ℝ) :=
-  fun f =>
-    BoundedContinuousFunction.compContinuous f
-      ⟨fun x => ⟨(x : ℝ) / ((x : ℝ) + 1),
-        div_nonneg x.2 (by have hx0 : (0 : ℝ) ≤ x := x.2; linarith),
-        (div_le_one (by have hx0 : (0 : ℝ) ≤ x := x.2; linarith)).mpr
-          (by have hx0 : (0 : ℝ) ≤ x := x.2; linarith)⟩,
-        Continuous.subtype_mk (continuous_subtype_val.div
-          (continuous_subtype_val.add continuous_const)
-          fun x => by have hx0 : (0 : ℝ) ≤ x := x.2; change (x : ℝ) + 1 ≠ 0; linarith) _⟩
+end OMA.S_mo_449753
 
-private lemma pullbackMap_continuous : Continuous pullbackMap := by
-  rw [Metric.continuous_iff]
-  intro f ε hε
-  refine ⟨ε, hε, fun g hg => ?_⟩
-  have hle : dist (pullbackMap g) (pullbackMap f) ≤ dist g f := by
-    rw [dist_eq_norm, dist_eq_norm]
-    refine (BoundedContinuousFunction.norm_le (norm_nonneg _)).mpr fun x => ?_
-    exact (g - f).norm_coe_le_norm _
-  exact lt_of_le_of_lt hle hg
-
-private lemma embed_apply_eq (u : OMA.S_mo_449753.Sobolev) (x : OMA.S_mo_449753.HalfLine) :
-    pullbackMap (compactBCF u) x = weight x * u.1 x := by
-  have hx0 : (0 : ℝ) ≤ x := x.2
-  have hlt : (x : ℝ) / ((x : ℝ) + 1) < 1 :=
-    (div_lt_one (by linarith)).mpr (by linarith)
-  have heq1 : 1 - (x : ℝ) / ((x : ℝ) + 1) = weight x := by
-    dsimp [weight]; field_simp [(by linarith : (x : ℝ) + 1 ≠ 0)]; ring
-  have heq2 : ((x : ℝ) / ((x : ℝ) + 1)) / (1 - (x : ℝ) / ((x : ℝ) + 1)) = (x : ℝ) := by
-    field_simp [(by linarith : (x : ℝ) + 1 ≠ 0)]; ring
-  change compactLift u _ = weight x * u.1 x
-  dsimp [compactLift]
-  rw [if_pos hlt]
-  have harg : (⟨((x : ℝ) / ((x : ℝ) + 1)) / (1 - (x : ℝ) / ((x : ℝ) + 1)),
-      div_nonneg (div_nonneg hx0 (by linarith)) (sub_nonneg.mpr hlt.le)⟩ :
-      OMA.S_mo_449753.HalfLine) = x := Subtype.ext heq2
-  rw [harg, heq1, mul_comm]
-
-end MO449753
-
+open OMA.S_mo_449753 in
 theorem OMA.solution : type_of% @OMA.S_mo_449753.main := by
-  let w : OMA.S_mo_449753.HalfLine → ℝ := MO449753.weight
-  let J : OMA.S_mo_449753.Sobolev → OMA.S_mo_449753.HalfLine →ᵇ ℝ := fun u =>
-    let g := Classical.choose u.2
-    let hg := Classical.choose_spec u.2
-    BoundedContinuousFunction.mkOfBound
-      ⟨fun x => w x * u.1 x, MO449753.weight_continuous.mul (MO449753.sobolev_continuous hg)⟩
-      (2 * OMA.S_mo_449753.sobolevNorm u.1 g) fun x y => by
-        rw [Real.dist_eq]
-        have hbd : ∀ z, |w z * u.1 z| ≤ OMA.S_mo_449753.sobolevNorm u.1 g := fun z => by
-          rw [abs_mul, abs_of_pos (MO449753.weight_pos z)]
-          calc w z * |u.1 z| ≤ 1 * |u.1 z| :=
-                mul_le_mul_of_nonneg_right (MO449753.weight_le_one z) (abs_nonneg _)
-            _ = |u.1 z| := one_mul _
-            _ ≤ OMA.S_mo_449753.sobolevNorm u.1 g := MO449753.sobolev_pointwise_bound hg z
-        calc |w x * u.1 x - w y * u.1 y| ≤ |w x * u.1 x| + |w y * u.1 y| := abs_sub _ _
-          _ ≤ OMA.S_mo_449753.sobolevNorm u.1 g + OMA.S_mo_449753.sobolevNorm u.1 g :=
-              add_le_add (hbd x) (hbd y)
-          _ = 2 * OMA.S_mo_449753.sobolevNorm u.1 g := by ring
-  refine ⟨w, J, MO449753.weight_continuous, MO449753.weight_pos, fun _ _ => rfl, ?_, ?_, ?_⟩
-  · intro u₁ u₂ heq
+  refine ⟨W, JJ, W_cont, W_pos, JJ_apply, ?_, ?_, ?_⟩
+  · intro u v huv
     apply Subtype.ext
-    ext x
-    have hx := congrArg (fun f => f x) heq
-    change w x * u₁.1 x = w x * u₂.1 x at hx
-    exact mul_left_cancel₀ (MO449753.weight_pos x).ne' hx
+    funext x
+    have := congrArg (fun f : BoundedContinuousFunction HalfLine ℝ => f x) huv
+    simp only [JJ_apply] at this
+    exact mul_left_cancel₀ (W_pos x).ne' this
   · intro u g hg
-    rw [← dist_zero_right (J u), BoundedContinuousFunction.dist_le (by
-      dsimp [OMA.S_mo_449753.sobolevNorm]
-      exact add_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg)]
-    intro x
-    change dist (w x * u.1 x) 0 ≤ OMA.S_mo_449753.sobolevNorm u.1 g
-    rw [Real.dist_eq, sub_zero, abs_mul, abs_of_pos (MO449753.weight_pos x)]
-    calc w x * |u.1 x| ≤ 1 * |u.1 x| :=
-          mul_le_mul_of_nonneg_right (MO449753.weight_le_one x) (abs_nonneg _)
-      _ = |u.1 x| := one_mul _
-      _ ≤ OMA.S_mo_449753.sobolevNorm u.1 g := MO449753.sobolev_pointwise_bound hg x
+    refine (BoundedContinuousFunction.norm_le (sn_nonneg _ _)).2 fun x => ?_
+    rw [JJ_apply, Real.norm_eq_abs, abs_mul, abs_of_pos (W_pos x)]
+    have := bound hg x
+    have := W_le x
+    have := W_pos x
+    nlinarith [abs_nonneg (u.1 x)]
   · intro R
-    let F_img : Set (Set.Icc (0 : ℝ) 1 →ᵇ ℝ) :=
-      (fun u : {u : OMA.S_mo_449753.Sobolev //
-        ∃ g, OMA.S_mo_449753.SobolevPair u.1 g ∧ OMA.S_mo_449753.sobolevNorm u.1 g ≤ R} =>
-        MO449753.compactBCF u.1) '' Set.univ
-    have hF_cpct : IsCompact (closure F_img) := by
-      refine BoundedContinuousFunction.arzela_ascoli
-        (Set.Icc (-(max R 0)) (max R 0)) isCompact_Icc F_img ?_ ?_
-      · intro f t hf
-        rcases hf with ⟨⟨u, g, hg, hnorm⟩, _, rfl⟩
-        have hb := (MO449753.compactLift_bound u hg t).trans
-          (mul_le_mul_of_nonneg_right (hnorm.trans (le_max_left R 0)) (sub_nonneg.mpr t.2.2))
-        have h1 : 1 - (t : ℝ) ≤ 1 := by linarith [t.2.1]
-        have hle : |MO449753.compactLift u t| ≤ max R 0 :=
-          hb.trans (mul_le_of_le_one_right (le_max_right R 0) h1)
-        exact abs_le.mp hle
-      · intro t U hU
-        exact (MO449753.compactLift_equicontinuous R t U hU).mono fun s hs f => by
-          rcases f.2 with ⟨u, _, hu⟩
-          dsimp
-          rw [← hu]
-          exact hs u
-    have h_img_cpct : IsCompact (MO449753.pullbackMap '' closure F_img) :=
-      hF_cpct.image MO449753.pullbackMap_continuous
-    have h_sub : J '' {u | ∃ g, OMA.S_mo_449753.SobolevPair u.1 g ∧
-        OMA.S_mo_449753.sobolevNorm u.1 g ≤ R} ⊆ MO449753.pullbackMap '' closure F_img := by
-      rintro _ ⟨u, hu, rfl⟩
-      refine ⟨MO449753.compactBCF u, subset_closure ⟨⟨u, hu⟩, Set.mem_univ _, rfl⟩, ?_⟩
-      ext x
-      exact MO449753.embed_apply_eq u x
-    exact h_img_cpct.of_isClosed_subset isClosed_closure
-      (closure_minimal h_sub h_img_cpct.isClosed)
+    apply key _ |R| (abs_nonneg R)
+    · rintro _ ⟨u, ⟨g, hg, hR⟩, rfl⟩ x
+      have hx : (0:ℝ) ≤ x := x.2
+      rw [JJ_apply, abs_mul, abs_of_pos (W_pos x)]
+      have := bound hg x
+      unfold W
+      rw [one_div_mul_eq_div]
+      exact div_le_div_of_nonneg_right (by linarith [le_abs_self R]) (by linarith)
+    · intro x
+      rw [Metric.equicontinuousAt_iff]
+      intro ε hε
+      set R' := |R| + 1
+      have hR' : 0 < R' := by positivity
+      refine ⟨min 1 ((ε / (2 * R')) ^ 2), by positivity, fun y hy => ?_⟩
+      rintro ⟨_, ⟨u, ⟨g, hg, hR⟩, rfl⟩⟩
+      show dist (JJ u x) (JJ u y) < ε
+      rw [Subtype.dist_eq, Real.dist_eq] at hy
+      rw [Real.dist_eq, JJ_apply, JJ_apply]
+      set d := |(y:ℝ) - x|
+      have hd1 : d < 1 := lt_of_lt_of_le hy (min_le_left _ _)
+      have hd2 : Real.sqrt d < ε / (2 * R') := by
+        rw [Real.sqrt_lt' (by positivity)]; exact lt_of_lt_of_le hy (min_le_right _ _)
+      have hd0 : 0 ≤ d := abs_nonneg _
+      have hdd : d ≤ Real.sqrt d := by
+        have := Real.sqrt_nonneg d
+        have h5 : Real.sqrt d ^ 2 = d := Real.sq_sqrt hd0
+        have h6 : Real.sqrt d ≤ 1 := by
+          rw [Real.sqrt_le_one]; exact hd1.le
+        nlinarith
+      set M := sobolevNorm u.1 g
+      have hM := sn_nonneg u.1 g
+      have hMR : M ≤ R' := by linarith [le_abs_self R]
+      have hu := bound hg x
+      have hh := holder' hg x y
+      have hw := W_lip x y
+      have hwy := W_pos y
+      have hwy1 := W_le y
+      have e : W x * u.1 x - W y * u.1 y = (W x - W y) * u.1 x + W y * (u.1 x - u.1 y) := by ring
+      rw [e]
+      have t1 : |(W x - W y) * u.1 x| ≤ d * M := by
+        rw [abs_mul]
+        have : |(W x:ℝ) - W y| ≤ d := hw.trans (le_of_eq (abs_sub_comm _ _))
+        exact mul_le_mul this hu (abs_nonneg _) hd0
+      have t2 : |W y * (u.1 x - u.1 y)| ≤ M * Real.sqrt d := by
+        rw [abs_mul, abs_of_pos hwy, abs_sub_comm]
+        calc W y * |u.1 y - u.1 x| ≤ 1 * |u.1 y - u.1 x| := by
+              gcongr
+          _ ≤ M * Real.sqrt d := by rw [one_mul]; exact hh
+      have t3 : d * M + M * Real.sqrt d ≤ 2 * R' * Real.sqrt d := by
+        have := Real.sqrt_nonneg d
+        nlinarith
+      have t4 : 2 * R' * Real.sqrt d < ε := by
+        rw [lt_div_iff₀ (by positivity)] at hd2; linarith
+      calc _ ≤ |(W x - W y) * u.1 x| + |W y * (u.1 x - u.1 y)| := abs_add_le _ _
+        _ < ε := by linarith

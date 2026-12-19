@@ -7,16 +7,12 @@ validates it with tools/proposal_check.py from main.
 A pull request titled "Problem proposal: ..." that adds exactly one file content/proposals/<id>.json is merged when
   - the file passes tools/proposal_check.py (schema, no HTML, not already listed, proposer = author);
   - at least APPROVALS reviewers approved the current head commit, each one qualified to vote (qualifies(), the same
-    rule for tools/review_vote.py and tools/physics_review_vote.py) and not the author;
+    rule for tools/review_vote.py) and not the author;
   - no reviewer qualified to object (qualifies(login, strict=False)) has a latest review that requests changes (an
     objection blocks until it is withdrawn or answered);
   - the pull request has been open at least MIN_OPEN_HOURS (time for objections);
   - it is not a draft and has no "proposal-hold" label (the maintainer's veto).
 Each run updates one status comment on the pull request with the tally.
-
-Physics proposals ("Physics proposal: ..." adding exactly one file content/physics/problems/<id>.json, checked with
-tools/physics_check.py) go through the same vote, only when PHYSICS_PROPOSALS=1 (off by default, like the site's physics
-section, NEXT_PUBLIC_PHYSICS=1).
 
 Who may approve or confirm (qualifies(login), strict). A user account, not a bot, that is one of
   - listed in .github/trusted-reviewers (one login per line, kept by the maintainers: reviewers such as mathematicians
@@ -37,7 +33,7 @@ to 3 and 30) once the repository has merged for a few months and the regular rev
 the "Not counted" lines of the open tallies first, or list those reviewers in .github/trusted-reviewers.
 
 Env: GH_TOKEN, REPO (owner/name). Optional: DRY_RUN=1 (report only), APPROVALS, MIN_ACCOUNT_DAYS (60),
-MIN_MERGED_DAYS (2), MIN_FIRST_MERGE_DAYS (3), MIN_OPEN_HOURS, PHYSICS_PROPOSALS=1.
+MIN_MERGED_DAYS (2), MIN_FIRST_MERGE_DAYS (3), MIN_OPEN_HOURS.
 """
 import base64
 import datetime as dt
@@ -50,7 +46,6 @@ import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import proposal_check  # noqa: E402
-import physics_check  # noqa: E402
 import writeup_check  # noqa: E402
 
 REPO = os.environ["REPO"]
@@ -62,7 +57,6 @@ MIN_MERGED_DAYS = int(os.environ.get("MIN_MERGED_DAYS", "2"))
 MIN_FIRST_MERGE_DAYS = int(os.environ.get("MIN_FIRST_MERGE_DAYS", "3"))
 TRUSTED_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".github", "trusted-reviewers")
 MIN_OPEN_HOURS = int(os.environ.get("MIN_OPEN_HOURS", "48"))
-PHYSICS = os.environ.get("PHYSICS_PROPOSALS") == "1"
 MARK = "<!-- problem-proposal-tally -->"
 LABEL = "problem-proposal"
 HOLD = "proposal-hold"
@@ -207,15 +201,14 @@ def tally_comment(pr, body):
 
 
 def process(num, kind="proposal"):
-    """kind: 'proposal' (content/proposals/<id>.json), 'physics' (content/physics/problems/<id>.json) or 'writeup'
-    (content/papers/<slug>.md), all with the same vote."""
+    """kind: 'proposal' (content/proposals/<id>.json) or 'writeup' (content/papers/<slug>.md), both with the same vote."""
     pr = api(f"repos/{REPO}/pulls/{num}")
     if pr["state"] != "open":
         return
     author = pr["user"]["login"]
     head = pr["head"]["sha"]
     labels = {l["name"] for l in pr.get("labels", [])}
-    label = {"proposal": LABEL, "physics": "physics-proposal"}.get(kind, "writeup")
+    label = LABEL if kind == "proposal" else "writeup"
     if label not in labels and not DRY:
         try:
             api(f"repos/{REPO}/issues/{num}/labels", "POST", {"labels": [label]})
@@ -239,25 +232,6 @@ def process(num, kind="proposal"):
                 blockers.append(f"the file could not be read ({str(e)[:120]})")
     elif kind == "writeup":
         blockers.append("the pull request must add exactly one new file `content/papers/<slug>.md` and change nothing else")
-    elif kind == "physics":
-        f0 = files[0] if len(files) == 1 else {}
-        if not (f0.get("status") == "added" and f0.get("filename", "").startswith(physics_check.PR_FOLDER)
-                and f0["filename"].count("/") == 3 and f0["filename"].endswith(".json")):
-            blockers.append(f"the pull request must add exactly one new file `{physics_check.PR_FOLDER}<id>.json` and change nothing else")
-        elif f0.get("changes", 0) > 400:
-            blockers.append("the file is too long")
-        else:
-            fname = f0["filename"].split("/")[-1]
-            blob = api(f"repos/{REPO}/git/blobs/{f0['sha']}")
-            if blob.get("size", 0) > physics_check.MAX_BYTES:
-                blockers.append(f"the file is larger than {physics_check.MAX_BYTES // 1000} KB")
-            else:
-                try:
-                    obj = json.loads(base64.b64decode(blob["content"]).decode("utf-8"))
-                    errs = physics_check.check(obj, fname, author, physics_check.known_catalogue(skip_file=fname))
-                    blockers += [f"format: {e}" for e in errs]
-                except Exception as e:
-                    blockers.append(f"the file is not valid JSON ({str(e)[:120]})")
     elif len(files) != 1 or files[0]["status"] != "added" or not files[0]["filename"].startswith("content/proposals/") \
             or files[0]["filename"].count("/") != 2 or not files[0]["filename"].endswith(".json"):
         blockers.append("the pull request must add exactly one new file `content/proposals/<id>.json` and change nothing else")
@@ -311,7 +285,7 @@ def process(num, kind="proposal"):
         blockers.append("on hold by a maintainer")
 
     lines.append(MARK)
-    lines.append("**Community vote on this " + {"proposal": "problem proposal", "physics": "physics problem proposal"}.get(kind, "write-up") + "**\n")
+    lines.append("**Community vote on this " + ("problem proposal" if kind == "proposal" else "write-up") + "**\n")
     lines.append(f"- Approvals on the current version: {len(approvals)}/{APPROVALS}" + (f" ({', '.join(approvals)})" if approvals else ""))
     if objections:
         lines.append("- Changes requested: " + ", ".join(objections))
@@ -321,10 +295,6 @@ def process(num, kind="proposal"):
     lines.append(f"Who can vote: {rule_text()}, other than the author. Approve with GitHub's \"Review changes → Approve\" after checking that "
                  + ("the problem is genuinely open (see the references), stated precisely, and not already listed on lefttosolve.com. "
                     if kind == "proposal" else
-                    "the problem is genuinely open (see the references), stated precisely, not already listed in the physics section, "
-                    "and that its verification contract (`verify`) promises only what its check can establish "
-                    "(https://lefttosolve.com/physics/verify). "
-                    if kind == "physics" else
                     "the text states the result correctly, explains the Lean proof faithfully (every claim matches a lemma), credits "
                     "the solver and prior work, and is honestly labelled (status: ai-draft until a mathematician has checked it). ")
                  + "Request changes to object.")
@@ -340,8 +310,7 @@ def process(num, kind="proposal"):
         print(f"#{num}: would merge")
         return
     api(f"repos/{REPO}/pulls/{num}/merge", "PUT", {"merge_method": "squash", "sha": head,
-        "commit_title": (f"Add community problem {fname[:-5]} (#{num})" if kind == "proposal" else
-                         f"Add physics problem {fname[:-5]} (#{num})" if kind == "physics" else f"Add write-up {fname[:-3]} (#{num})")})
+        "commit_title": (f"Add community problem {fname[:-5]} (#{num})" if kind == "proposal" else f"Add write-up {fname[:-3]} (#{num})")})
     print(f"#{num}: merged")
     return True
 
@@ -375,8 +344,6 @@ def main():
     merged = 0
     todo = []
     kinds = [("problem proposal", "problem proposal", "proposal"), ("write-up", "write-up:", "writeup")]
-    if PHYSICS:
-        kinds.append(("physics proposal", "physics proposal:", "physics"))
     for phrase, prefix, kind in kinds:
         todo += [(it, kind) for it in open_prs(phrase) if it["title"].lower().startswith(prefix)]
     for it, kind in todo:

@@ -187,8 +187,8 @@ lemma mul3_le {a b c A B C : ℚ} (ha : 0≤a) (hb : 0≤b) (hc : 0≤c)
   mul_le_mul (mul_le_mul hA hB hb (ha.trans hA)) hC hc
     (mul_nonneg (ha.trans hA) (hb.trans hB))
 
-lemma validUpper {p q r : ℕ} {A B C : Box} (hp : 2≤p) (hq : 2≤q) (hr : 2≤r)
-    (test : upper p q r A B C < 2) : Valid p q r A B C := by
+lemma validUpper {p q r : ℕ} {A B C : Box} (hp : 2≤p := by decide +kernel) (hq : 2≤q := by decide +kernel) (hr : 2≤r := by decide +kernel)
+    (test : upper p q r A B C < 2 := by decide +kernel) : Valid p q r A B C := by
   intro a b c ha hb hc
   by_contra h
   have H := normalized (by omega : 1≤p) (by omega : 1≤q) (by omega : 1≤r) h
@@ -284,16 +284,16 @@ end A245212Local
 
 namespace A245212Local
 private theorem box7_0 : Valid 3 5 7 ⟨1,1⟩ ⟨1,0⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_1 : Valid 3 5 7 ⟨2,3⟩ ⟨1,1⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_2 : Valid 3 5 7 ⟨2,3⟩ ⟨2,3⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_3 : Valid 3 5 7 ⟨2,3⟩ ⟨4,0⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_4 : Valid 3 5 7 ⟨2,3⟩ ⟨2,0⟩ ⟨1,0⟩ :=
   splitB (k := 3) box7_2 box7_3
@@ -302,46 +302,46 @@ private theorem box7_5 : Valid 3 5 7 ⟨2,3⟩ ⟨1,0⟩ ⟨1,0⟩ :=
   splitB (k := 1) box7_1 box7_4
 
 private theorem box7_6 : Valid 3 5 7 ⟨4,7⟩ ⟨1,1⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_7 : Valid 3 5 7 ⟨8,0⟩ ⟨1,1⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_8 : Valid 3 5 7 ⟨4,0⟩ ⟨1,1⟩ ⟨1,0⟩ :=
   splitA (k := 7) box7_6 box7_7
 
 private theorem box7_9 : Valid 3 5 7 ⟨4,7⟩ ⟨2,3⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_10 : Valid 3 5 7 ⟨4,7⟩ ⟨4,0⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_11 : Valid 3 5 7 ⟨4,7⟩ ⟨4,0⟩ ⟨2,3⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_12 : Valid 3 5 7 ⟨4,7⟩ ⟨4,7⟩ ⟨4,0⟩ :=
   cycle (cycle (validRect (k := 2) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box7_13 : Valid 3 5 7 ⟨4,5⟩ ⟨8,0⟩ ⟨4,7⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_14 : Valid 3 5 7 ⟨4,5⟩ ⟨8,15⟩ ⟨8,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_15 : Valid 3 5 7 ⟨4,4⟩ ⟨16,0⟩ ⟨8,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_16 : Valid 3 5 7 ⟨5,5⟩ ⟨16,0⟩ ⟨8,15⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_17 : Valid 3 5 7 ⟨5,5⟩ ⟨16,31⟩ ⟨16,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_18 : Valid 3 5 7 ⟨5,5⟩ ⟨32,0⟩ ⟨16,31⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_19 : Valid 3 5 7 ⟨5,5⟩ ⟨32,63⟩ ⟨32,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_20 : Valid 3 5 7 ⟨5,5⟩ ⟨64,0⟩ ⟨32,63⟩ :=
   cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
@@ -446,13 +446,13 @@ private theorem box7_53 : Valid 3 5 7 ⟨4,7⟩ ⟨2,0⟩ ⟨1,0⟩ :=
   splitB (k := 3) box7_9 box7_52
 
 private theorem box7_54 : Valid 3 5 7 ⟨8,0⟩ ⟨2,3⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_55 : Valid 3 5 7 ⟨8,15⟩ ⟨2,3⟩ ⟨2,0⟩ :=
   cycle (cycle (validRect (k := 2) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box7_56 : Valid 3 5 7 ⟨16,0⟩ ⟨2,3⟩ ⟨2,3⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_57 : Valid 3 5 7 ⟨16,31⟩ ⟨2,3⟩ ⟨4,0⟩ :=
   cycle (cycle (validRect (k := 2) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
@@ -461,16 +461,16 @@ private theorem box7_58 : Valid 3 5 7 ⟨32,0⟩ ⟨2,3⟩ ⟨4,7⟩ :=
   validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box7_59 : Valid 3 5 7 ⟨32,63⟩ ⟨2,2⟩ ⟨8,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_60 : Valid 3 5 7 ⟨64,0⟩ ⟨2,2⟩ ⟨8,15⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_61 : Valid 3 5 7 ⟨64,127⟩ ⟨2,2⟩ ⟨16,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_62 : Valid 3 5 7 ⟨128,0⟩ ⟨2,2⟩ ⟨16,31⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_63 : Valid 3 5 7 ⟨128,0⟩ ⟨2,2⟩ ⟨32,63⟩ :=
   validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
@@ -539,22 +539,22 @@ private theorem box7_84 : Valid 3 5 7 ⟨8,0⟩ ⟨2,3⟩ ⟨1,0⟩ :=
   splitC (k := 1) box7_54 box7_83
 
 private theorem box7_85 : Valid 3 5 7 ⟨8,15⟩ ⟨4,0⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_86 : Valid 3 5 7 ⟨16,0⟩ ⟨4,7⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_87 : Valid 3 5 7 ⟨16,31⟩ ⟨8,0⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_88 : Valid 3 5 7 ⟨32,0⟩ ⟨8,15⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_89 : Valid 3 5 7 ⟨32,63⟩ ⟨16,0⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_90 : Valid 3 5 7 ⟨64,0⟩ ⟨16,31⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box7_91 : Valid 3 5 7 ⟨64,127⟩ ⟨32,0⟩ ⟨1,1⟩ :=
   cycle (validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
@@ -723,43 +723,43 @@ end A245212Local
 
 namespace A245212Local
 private theorem box11_0 : Valid 3 5 11 ⟨1,1⟩ ⟨1,0⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_1 : Valid 3 5 11 ⟨2,3⟩ ⟨1,0⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_2 : Valid 3 5 11 ⟨4,0⟩ ⟨1,1⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_3 : Valid 3 5 11 ⟨4,7⟩ ⟨2,3⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_4 : Valid 3 5 11 ⟨4,7⟩ ⟨4,0⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_5 : Valid 3 5 11 ⟨4,7⟩ ⟨2,0⟩ ⟨1,0⟩ :=
   splitB (k := 3) box11_3 box11_4
 
 private theorem box11_6 : Valid 3 5 11 ⟨8,0⟩ ⟨2,3⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_7 : Valid 3 5 11 ⟨8,15⟩ ⟨4,7⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_8 : Valid 3 5 11 ⟨8,15⟩ ⟨8,0⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_9 : Valid 3 5 11 ⟨8,15⟩ ⟨8,0⟩ ⟨2,3⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_10 : Valid 3 5 11 ⟨8,11⟩ ⟨8,0⟩ ⟨4,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_11 : Valid 3 5 11 ⟨12,15⟩ ⟨8,15⟩ ⟨4,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_12 : Valid 3 5 11 ⟨12,15⟩ ⟨16,0⟩ ⟨4,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_13 : Valid 3 5 11 ⟨12,15⟩ ⟨8,0⟩ ⟨4,0⟩ :=
   splitB (k := 15) box11_11 box11_12
@@ -777,19 +777,19 @@ private theorem box11_17 : Valid 3 5 11 ⟨8,15⟩ ⟨4,0⟩ ⟨1,0⟩ :=
   splitB (k := 7) box11_7 box11_16
 
 private theorem box11_18 : Valid 3 5 11 ⟨16,0⟩ ⟨4,7⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_19 : Valid 3 5 11 ⟨16,31⟩ ⟨4,7⟩ ⟨2,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_20 : Valid 3 5 11 ⟨32,0⟩ ⟨4,7⟩ ⟨2,3⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_21 : Valid 3 5 11 ⟨32,0⟩ ⟨4,5⟩ ⟨4,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_22 : Valid 3 5 11 ⟨32,0⟩ ⟨6,7⟩ ⟨4,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_23 : Valid 3 5 11 ⟨32,0⟩ ⟨4,7⟩ ⟨4,0⟩ :=
   splitB (k := 5) box11_21 box11_22
@@ -804,10 +804,10 @@ private theorem box11_26 : Valid 3 5 11 ⟨16,0⟩ ⟨4,7⟩ ⟨1,0⟩ :=
   splitC (k := 1) box11_18 box11_25
 
 private theorem box11_27 : Valid 3 5 11 ⟨16,0⟩ ⟨8,0⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_28 : Valid 3 5 11 ⟨16,31⟩ ⟨8,0⟩ ⟨2,3⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_29 : Valid 3 5 11 ⟨16,31⟩ ⟨8,15⟩ ⟨4,0⟩ :=
   cycle (cycle (validRect (k := 2) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
@@ -819,13 +819,13 @@ private theorem box11_31 : Valid 3 5 11 ⟨16,23⟩ ⟨16,31⟩ ⟨8,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box11_32 : Valid 3 5 11 ⟨16,19⟩ ⟨32,0⟩ ⟨8,15⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_33 : Valid 3 5 11 ⟨16,19⟩ ⟨32,63⟩ ⟨16,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box11_34 : Valid 3 5 11 ⟨16,17⟩ ⟨64,0⟩ ⟨16,31⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_35 : Valid 3 5 11 ⟨16,17⟩ ⟨64,127⟩ ⟨32,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
@@ -834,7 +834,7 @@ private theorem box11_36 : Valid 3 5 11 ⟨16,17⟩ ⟨128,0⟩ ⟨32,63⟩ :=
   cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box11_37 : Valid 3 5 11 ⟨16,16⟩ ⟨128,255⟩ ⟨64,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_38 : Valid 3 5 11 ⟨16,16⟩ ⟨256,0⟩ ⟨64,127⟩ :=
   cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
@@ -978,13 +978,13 @@ private theorem box11_84 : Valid 3 5 11 ⟨16,31⟩ ⟨8,0⟩ ⟨2,0⟩ :=
   splitC (k := 3) box11_28 box11_83
 
 private theorem box11_85 : Valid 3 5 11 ⟨32,0⟩ ⟨8,15⟩ ⟨2,3⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_86 : Valid 3 5 11 ⟨32,63⟩ ⟨16,0⟩ ⟨2,3⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_87 : Valid 3 5 11 ⟨64,0⟩ ⟨16,31⟩ ⟨2,3⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_88 : Valid 3 5 11 ⟨64,127⟩ ⟨32,0⟩ ⟨2,3⟩ :=
   cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
@@ -993,7 +993,7 @@ private theorem box11_89 : Valid 3 5 11 ⟨128,0⟩ ⟨32,63⟩ ⟨2,3⟩ :=
   validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box11_90 : Valid 3 5 11 ⟨128,0⟩ ⟨64,0⟩ ⟨2,2⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box11_91 : Valid 3 5 11 ⟨128,255⟩ ⟨64,0⟩ ⟨3,3⟩ :=
   cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
@@ -1228,46 +1228,46 @@ end A245212Local
 
 namespace A245212Local
 private theorem box13_0 : Valid 3 5 13 ⟨1,1⟩ ⟨1,0⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_1 : Valid 3 5 13 ⟨2,3⟩ ⟨1,0⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_2 : Valid 3 5 13 ⟨4,0⟩ ⟨1,1⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_3 : Valid 3 5 13 ⟨4,7⟩ ⟨2,0⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_4 : Valid 3 5 13 ⟨8,0⟩ ⟨2,3⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_5 : Valid 3 5 13 ⟨8,15⟩ ⟨4,0⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_6 : Valid 3 5 13 ⟨16,0⟩ ⟨4,7⟩ ⟨1,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_7 : Valid 3 5 13 ⟨16,0⟩ ⟨8,0⟩ ⟨1,1⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_8 : Valid 3 5 13 ⟨16,31⟩ ⟨8,15⟩ ⟨2,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_9 : Valid 3 5 13 ⟨16,31⟩ ⟨16,0⟩ ⟨2,3⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_10 : Valid 3 5 13 ⟨16,23⟩ ⟨16,0⟩ ⟨4,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_11 : Valid 3 5 13 ⟨24,31⟩ ⟨16,31⟩ ⟨4,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_12 : Valid 3 5 13 ⟨24,31⟩ ⟨32,0⟩ ⟨4,7⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_13 : Valid 3 5 13 ⟨24,31⟩ ⟨32,0⟩ ⟨8,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_14 : Valid 3 5 13 ⟨24,31⟩ ⟨32,0⟩ ⟨4,0⟩ :=
   splitC (k := 7) box13_12 box13_13
@@ -1285,16 +1285,16 @@ private theorem box13_18 : Valid 3 5 13 ⟨16,31⟩ ⟨8,0⟩ ⟨2,0⟩ :=
   splitB (k := 15) box13_8 box13_17
 
 private theorem box13_19 : Valid 3 5 13 ⟨32,0⟩ ⟨8,15⟩ ⟨2,3⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_20 : Valid 3 5 13 ⟨32,63⟩ ⟨8,15⟩ ⟨4,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_21 : Valid 3 5 13 ⟨64,0⟩ ⟨8,15⟩ ⟨4,7⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_22 : Valid 3 5 13 ⟨64,0⟩ ⟨8,15⟩ ⟨8,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_23 : Valid 3 5 13 ⟨64,0⟩ ⟨8,15⟩ ⟨4,0⟩ :=
   splitC (k := 7) box13_21 box13_22
@@ -1306,16 +1306,16 @@ private theorem box13_25 : Valid 3 5 13 ⟨32,0⟩ ⟨8,15⟩ ⟨2,0⟩ :=
   splitC (k := 3) box13_19 box13_24
 
 private theorem box13_26 : Valid 3 5 13 ⟨32,0⟩ ⟨16,0⟩ ⟨2,3⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_27 : Valid 3 5 13 ⟨32,63⟩ ⟨16,31⟩ ⟨4,7⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_28 : Valid 3 5 13 ⟨32,47⟩ ⟨16,31⟩ ⟨8,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_29 : Valid 3 5 13 ⟨48,63⟩ ⟨16,31⟩ ⟨8,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_30 : Valid 3 5 13 ⟨32,63⟩ ⟨16,31⟩ ⟨8,0⟩ :=
   splitA (k := 47) box13_28 box13_29
@@ -1324,13 +1324,13 @@ private theorem box13_31 : Valid 3 5 13 ⟨32,63⟩ ⟨16,31⟩ ⟨4,0⟩ :=
   splitC (k := 7) box13_27 box13_30
 
 private theorem box13_32 : Valid 3 5 13 ⟨32,63⟩ ⟨32,0⟩ ⟨4,7⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_33 : Valid 3 5 13 ⟨32,47⟩ ⟨32,0⟩ ⟨8,15⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_34 : Valid 3 5 13 ⟨32,39⟩ ⟨32,63⟩ ⟨16,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_35 : Valid 3 5 13 ⟨40,47⟩ ⟨32,63⟩ ⟨16,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
@@ -1342,7 +1342,7 @@ private theorem box13_37 : Valid 3 5 13 ⟨32,39⟩ ⟨64,0⟩ ⟨16,31⟩ :=
   cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_38 : Valid 3 5 13 ⟨32,35⟩ ⟨64,127⟩ ⟨32,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_39 : Valid 3 5 13 ⟨36,39⟩ ⟨64,127⟩ ⟨32,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
@@ -1354,7 +1354,7 @@ private theorem box13_41 : Valid 3 5 13 ⟨32,35⟩ ⟨128,0⟩ ⟨32,63⟩ :=
   cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_42 : Valid 3 5 13 ⟨32,33⟩ ⟨128,255⟩ ⟨64,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_43 : Valid 3 5 13 ⟨34,35⟩ ⟨128,255⟩ ⟨64,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
@@ -1366,10 +1366,10 @@ private theorem box13_45 : Valid 3 5 13 ⟨32,33⟩ ⟨256,0⟩ ⟨64,127⟩ :=
   cycle (validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_46 : Valid 3 5 13 ⟨32,33⟩ ⟨256,511⟩ ⟨128,255⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_47 : Valid 3 5 13 ⟨32,32⟩ ⟨256,511⟩ ⟨256,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_48 : Valid 3 5 13 ⟨33,33⟩ ⟨256,511⟩ ⟨256,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
@@ -1384,13 +1384,13 @@ private theorem box13_51 : Valid 3 5 13 ⟨32,33⟩ ⟨512,0⟩ ⟨128,255⟩ :=
   cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_52 : Valid 3 5 13 ⟨32,32⟩ ⟨512,1023⟩ ⟨256,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_53 : Valid 3 5 13 ⟨32,32⟩ ⟨1024,0⟩ ⟨256,511⟩ :=
   cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_54 : Valid 3 5 13 ⟨32,32⟩ ⟨1024,1535⟩ ⟨512,1023⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_55 : Valid 3 5 13 ⟨32,32⟩ ⟨1536,2047⟩ ⟨512,767⟩ :=
   cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
@@ -1678,13 +1678,13 @@ private theorem box13_149 : Valid 3 5 13 ⟨32,63⟩ ⟨16,0⟩ ⟨4,0⟩ :=
   splitB (k := 31) box13_31 box13_148
 
 private theorem box13_150 : Valid 3 5 13 ⟨64,0⟩ ⟨16,31⟩ ⟨4,7⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_151 : Valid 3 5 13 ⟨64,127⟩ ⟨16,31⟩ ⟨8,15⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_152 : Valid 3 5 13 ⟨64,95⟩ ⟨16,23⟩ ⟨16,0⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_153 : Valid 3 5 13 ⟨96,127⟩ ⟨16,23⟩ ⟨16,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
@@ -1711,7 +1711,7 @@ private theorem box13_160 : Valid 3 5 13 ⟨128,0⟩ ⟨16,31⟩ ⟨8,15⟩ :=
   validRect (k := 6) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_161 : Valid 3 5 13 ⟨128,255⟩ ⟨16,19⟩ ⟨16,31⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_162 : Valid 3 5 13 ⟨128,191⟩ ⟨16,19⟩ ⟨32,0⟩ :=
   cycle (cycle (validRect (k := 2) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
@@ -1747,7 +1747,7 @@ private theorem box13_172 : Valid 3 5 13 ⟨256,0⟩ ⟨16,19⟩ ⟨16,31⟩ :=
   validRect (k := 6) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_173 : Valid 3 5 13 ⟨256,511⟩ ⟨16,17⟩ ⟨32,63⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_174 : Valid 3 5 13 ⟨256,383⟩ ⟨16,17⟩ ⟨64,0⟩ :=
   cycle (cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
@@ -1957,13 +1957,13 @@ private theorem box13_242 : Valid 3 5 13 ⟨128,0⟩ ⟨32,63⟩ ⟨4,7⟩ :=
   validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_243 : Valid 3 5 13 ⟨128,255⟩ ⟨64,0⟩ ⟨4,5⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_244 : Valid 3 5 13 ⟨256,0⟩ ⟨64,127⟩ ⟨4,5⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_245 : Valid 3 5 13 ⟨256,0⟩ ⟨128,0⟩ ⟨4,4⟩ :=
-  validUpper (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validUpper
 
 private theorem box13_246 : Valid 3 5 13 ⟨256,511⟩ ⟨128,0⟩ ⟨5,5⟩ :=
   cycle (validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))

@@ -1,62 +1,24 @@
 import OMAReductions.R_oeis_a072217_R1
 
-namespace OMA.F1A072217
+-- Step oeis-a072217.R1.H3: hypothesis H3 of reduction oeis-a072217.R1
+-- Credit: @mkahugu
+-- H3 := OMA.S_oeis_a072217.TakesSteps 5 2 /\   OMA.S_oeis_a072217.TakesSteps 89 24 /\   OMA.S_oeis_a072217.TakesSteps 187 23 /\   OMA.S_oeis_a072217.TakesSteps 1297 21 /\   OMA.S_oeis_a072217.TakesSteps 10911 55
+
+namespace OMA.A072217H3
+
 open OMA.S_oeis_a072217
 
-/-- Decimal digits with explicit fuel (kernel-evaluable). -/
-def dg : ℕ → ℕ → List ℕ
-  | 0, _ => []
-  | f + 1, n => if n = 0 then [] else n % 10 :: dg f (n / 10)
+/-- Bounded form of `TakesSteps`, with the inner quantifier over `j < k` first. -/
+theorem takes_of (N k : ℕ) (h1 : 1 ≤ k) (hp : IsPal (step^[k] N))
+    (hn : ∀ j < k, 1 ≤ j → ¬ IsPal (step^[j] N)) : TakesSteps N k :=
+  ⟨h1, hp, fun j hj hjk => hn j hjk hj⟩
 
-theorem dg_eq : ∀ f n, n < 10 ^ f → dg f n = Nat.digits 10 n
-  | 0, n, h => by
-    have : n = 0 := by simpa using h
-    subst this
-    simp [dg]
-  | f + 1, n, h => by
-    by_cases hn : n = 0
-    · subst hn
-      simp [dg]
-    · have h' : n / 10 < 10 ^ f := by
-        rw [pow_succ] at h
-        omega
-      rw [dg, if_neg hn, dg_eq f (n / 10) h',
-        Nat.digits_def' (by norm_num) (Nat.pos_of_ne_zero hn)]
+end OMA.A072217H3
 
-def st (m : ℕ) : ℕ := m + Nat.ofDigits 10 (dg 32 m).reverse
-
-theorem step_eq (m : ℕ) (h : m < 10 ^ 32) : step m = st m := by
-  unfold step st
-  rw [dg_eq 32 m h]
-
-theorem isPal_iff (m : ℕ) (h : m < 10 ^ 32) : IsPal m ↔ (dg 32 m).reverse = dg 32 m := by
-  unfold IsPal
-  rw [dg_eq 32 m h]
-
-theorem iter_eq (N k : ℕ) (hb : ∀ j ≤ k, st^[j] N < 10 ^ 32) :
-    ∀ j ≤ k, step^[j] N = st^[j] N := by
-  intro j hj
-  induction j with
-  | zero => rfl
-  | succ j ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih (by omega),
-      step_eq _ (hb j (by omega))]
-
-theorem takes (N k : ℕ) (hk : 1 ≤ k) (hb : ∀ j ≤ k, st^[j] N < 10 ^ 32)
-    (hpal : (dg 32 (st^[k] N)).reverse = dg 32 (st^[k] N))
-    (hnot : ∀ j < k, 1 ≤ j → (dg 32 (st^[j] N)).reverse ≠ dg 32 (st^[j] N)) :
-    TakesSteps N k := by
-  have e := iter_eq N k hb
-  refine ⟨hk, ?_, fun j hj1 hjk => ?_⟩
-  · rw [e k le_rfl, isPal_iff _ (hb k le_rfl)]
-    exact hpal
-  · rw [e j hjk.le, isPal_iff _ (hb j hjk.le)]
-    exact hnot j hjk hj1
-
-theorem H3_holds : OMA.R_oeis_a072217_R1.H3 := by
+open OMA.A072217H3 OMA.S_oeis_a072217 in
+-- Each claim is a finite computation: at most 55 Reverse and Add steps (numbers below 10^30), with the
+-- palindrome tests on the iterates decided by `decide +kernel`.
+theorem OMA.solution : OMA.R_oeis_a072217_R1.H3 := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-    exact takes _ _ (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    exact takes_of _ _ (by decide) (by unfold IsPal; decide +kernel) (by unfold IsPal; decide +kernel)
 
-end OMA.F1A072217
-
-theorem OMA.solution : OMA.R_oeis_a072217_R1.H3 := OMA.F1A072217.H3_holds

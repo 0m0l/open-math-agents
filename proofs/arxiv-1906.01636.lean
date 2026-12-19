@@ -29,11 +29,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1906_01636.main := by
       · intro hf u v _
         obtain ⟨x, hx⟩ := hf (v (Multiplicative.ofAdd 1))
         refine ⟨zpowersHom G x, ?_, ?_⟩
-        · apply MonoidHom.ext
-          intro u'
-          cases u'
-          simp only [MonoidHom.comp_apply, MonoidHom.one_apply, map_one]
-          exact (show u (1 : PUnit) = 1 from map_one u).symm
+        · ext u'
+          simpa using (show u (1 : PUnit) = 1 from map_one u).symm
         · apply int_hom_ext
           simpa using hx
     · constructor
@@ -52,11 +49,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1906_01636.main := by
           intro z
           apply hi
           simpa using (DFunLike.congr_fun he z).symm
-        · apply MonoidHom.ext
-          intro z
-          cases z
-          simp only [MonoidHom.comp_apply, MonoidHom.one_apply, map_one]
-          exact (show v (1 : PUnit) = 1 from map_one v).symm
+        · ext z
+          simpa using (show v (1 : PUnit) = 1 from map_one v).symm
   · intro G _
     constructor
     · intro h x y

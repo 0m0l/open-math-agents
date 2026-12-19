@@ -1,216 +1,190 @@
 import OMAStatements.S_mo_172770
 import Mathlib
 
-namespace OMA.Aux_mo_172770
-open OMA.S_mo_172770
-universe u v
+namespace OMA.W217_172770
 
-theorem lemmaK {V : Type u} {G : SimpleGraph V} {s t a : V} (w : G.Walk s t) (hw : w.IsPath)
-    (ha : a ∈ w.support) (has : a ≠ s) (hat : a ≠ t)
-    (hno : ∀ x ∈ w.support, x ≠ s → x ≠ t → ¬ G.Adj x a) :
-    w.length = 2 ∧ w.getVert 1 = a := by
-  obtain ⟨n, hn, hnl⟩ := SimpleGraph.Walk.mem_support_iff_exists_getVert.1 ha
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    rw [SimpleGraph.Walk.getVert_zero] at hn
-    exact has hn.symm
-  have hnL : n ≠ w.length := by
-    rintro rfl
-    rw [SimpleGraph.Walk.getVert_length] at hn
-    exact hat hn.symm
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hadj1 := w.adj_getVert_succ (i := m) (by omega)
-  rw [hn] at hadj1
-  have hxs : w.getVert m ∈ w.support := w.getVert_mem_support m
-  have hxt : w.getVert m ≠ t := fun h => by
-    have := (hw.getVert_eq_end_iff (by omega)).1 h
-    omega
-  have hm : w.getVert m = s := by
-    by_contra h
-    exact hno _ hxs h hxt hadj1
-  have hm0 : m = 0 := (hw.getVert_eq_start_iff (by omega)).1 hm
-  subst hm0
-  have hadj2 := w.adj_getVert_succ (i := 1) (by omega)
-  rw [hn] at hadj2
-  have hys : w.getVert (1 + 1) ∈ w.support := w.getVert_mem_support _
-  have hyS : w.getVert (1 + 1) ≠ s := fun h => by
-    have := (hw.getVert_eq_start_iff (by omega)).1 h
-    omega
-  have hyt : w.getVert (1 + 1) = t := by
-    by_contra h
-    exact hno _ hys hyS h hadj2.symm
-  have := (hw.getVert_eq_end_iff (by omega)).1 hyt
-  exact ⟨by omega, hn⟩
+open OMA.S_mo_172770 SimpleGraph
 
-theorem lemmaD {V : Type u} {G : SimpleGraph V} {s t : V} (p q : G.Path s t) (hpq : p ≠ q)
+lemma key {V : Type*} {G : SimpleGraph V} {s t : V} (p : G.Path s t) {a : V}
+    (ha : a ∈ internalVertices p) (hna : ∀ c ∈ internalVertices p, ¬ G.Adj c a) :
+    ∃ (h1 : G.Adj s a) (h2 : G.Adj a t), p.val = .cons h1 (.cons h2 .nil) := by
+  obtain ⟨hs, has, hat⟩ := ha
+  obtain ⟨i, rfl, hi⟩ := (Walk.mem_support_iff_exists_getVert).1 hs
+  have inj := p.property.getVert_injOn
+  have hi0 : i ≠ 0 := by rintro rfl; simp at has
+  have hiL : i ≠ p.val.length := by rintro rfl; simp at hat
+  have h1 : i = 1 := by
+    by_contra hne
+    apply hna (p.val.getVert (i-1))
+    · refine ⟨p.val.getVert_mem_support _, ?_, ?_⟩
+      · intro h
+        have := inj (show i-1 ∈ {j | j ≤ p.val.length} by simp; omega)
+          (show 0 ∈ {j | j ≤ p.val.length} by simp) (by simpa using h)
+        omega
+      · intro h
+        have := inj (show i-1 ∈ {j | j ≤ p.val.length} by simp; omega)
+          (show p.val.length ∈ {j | j ≤ p.val.length} by simp) (by simpa using h)
+        omega
+    · have := p.val.adj_getVert_succ (i := i-1) (by omega)
+      rwa [show i-1+1 = i by omega] at this
+  have hL : p.val.length = 2 := by
+    by_contra hne
+    apply hna (p.val.getVert (i+1))
+    · refine ⟨p.val.getVert_mem_support _, ?_, ?_⟩
+      · intro h
+        have := inj (show i+1 ∈ {j | j ≤ p.val.length} by simp; omega)
+          (show 0 ∈ {j | j ≤ p.val.length} by simp) (by simpa using h)
+        omega
+      · intro h
+        have := inj (show i+1 ∈ {j | j ≤ p.val.length} by simp; omega)
+          (show p.val.length ∈ {j | j ≤ p.val.length} by simp) (by simpa using h)
+        omega
+    · exact (p.val.adj_getVert_succ (i := i) (by omega)).symm
+  subst h1
+  obtain ⟨w, hw⟩ := p
+  simp only at hL ⊢
+  cases w with
+  | nil => simp at hL
+  | cons h1 w =>
+    cases w with
+    | nil => simp at hL
+    | cons h2 w =>
+      cases w with
+      | nil => exact ⟨h1, h2, rfl⟩
+      | cons h3 w => simp at hL
+
+lemma disj {V : Type*} {G : SimpleGraph V} {s t : V} (p q : G.Path s t) (hpq : p ≠ q)
     (h : NonAdjacent internalVertices p q) :
     Disjoint (internalVertices p) (internalVertices q) := by
   rw [Set.disjoint_left]
   intro a hap haq
-  obtain ⟨hap1, hap2, hap3⟩ := hap
-  obtain ⟨haq1, haq2, haq3⟩ := haq
-  have hKp := lemmaK p.val p.property hap1 hap2 hap3 (fun x hx hxs hxt => h ⟨hx, hxs, hxt⟩ ⟨haq1, haq2, haq3⟩)
-  have hKq := lemmaK q.val q.property haq1 haq2 haq3 (fun y hy hys hyt hadj =>
-    h ⟨hap1, hap2, hap3⟩ ⟨hy, hys, hyt⟩ hadj.symm)
-  apply hpq
-  apply Subtype.ext
-  apply SimpleGraph.Walk.ext_getVert
-  intro k
-  rcases Nat.lt_or_ge k 2 with hk | hk
-  · interval_cases k
-    · simp
-    · rw [hKp.2, hKq.2]
-  · rw [SimpleGraph.Walk.getVert_of_length_le _ (by omega), SimpleGraph.Walk.getVert_of_length_le _ (by omega)]
+  obtain ⟨h1, h2, e1⟩ := key p hap (fun c hc hca => h hc haq hca)
+  obtain ⟨h1', h2', e2⟩ := key q haq (fun c hc hca => h hap hc hca.symm)
+  exact hpq (Subtype.ext (e1.trans e2.symm))
 
-theorem part1 {V : Type u} {G : SimpleGraph V} {s t : V} (ι : Type v) :
+lemma first_step {V : Type*} {G : SimpleGraph V} {s t : V} (p : G.Path s t) (hst : s ≠ t) :
+    ∃ x ∈ p.val.support, G.Adj s x := by
+  obtain ⟨w, hw⟩ := p
+  cases w with
+  | nil => exact absurd rfl hst
+  | cons h w' => exact ⟨_, by simp, h⟩
+
+lemma part1 {V : Type*} (G : SimpleGraph V) (s t : V) (ι : Type*) :
     HasPacking (G := G) (s := s) (t := t) pathVertices ι ↔
       Subsingleton ι ∧ (Nonempty ι → G.Reachable s t) := by
   classical
   constructor
   · rintro ⟨f, hf⟩
-    have hsub : Subsingleton ι := by
-      refine ⟨fun i j => ?_⟩
-      by_contra hij
-      have hne : f i ≠ f j := fun h => hij (f.injective h)
-      have hna := hf hij
-      by_cases hst : s = t
-      · subst hst
-        exact hne ((SimpleGraph.Path.loop_eq _).trans (SimpleGraph.Path.loop_eq _).symm)
-      · have hnn : ¬ (f i).val.Nil := SimpleGraph.Walk.not_nil_of_ne hst
-        have hadj := SimpleGraph.Walk.adj_snd hnn
-        have hc : (f i).val.snd ∈ pathVertices (f i) := SimpleGraph.Walk.getVert_mem_support _ _
-        have hs : s ∈ pathVertices (f j) := SimpleGraph.Walk.start_mem_support _
-        exact hna hc hs hadj.symm
-    exact ⟨hsub, fun ⟨i⟩ => ⟨(f i).val⟩⟩
-  · rintro ⟨hsub, hr⟩
-    rcases isEmpty_or_nonempty ι with hι | ⟨⟨i0⟩⟩
-    · exact ⟨Function.Embedding.ofIsEmpty, fun i => isEmptyElim i⟩
-    · obtain ⟨w⟩ := hr ⟨i0⟩
-      refine ⟨⟨fun _ => w.toPath, Function.injective_of_subsingleton _⟩, fun i j hij => ?_⟩
-      exact absurd (Subsingleton.elim i j) hij
+    refine ⟨⟨fun i j => ?_⟩, fun ⟨i⟩ => ⟨(f i).val⟩⟩
+    by_contra hij
+    by_cases hst : s = t
+    · subst hst
+      exact hij (f.injective ((Path.loop_eq _).trans (Path.loop_eq _).symm))
+    · obtain ⟨x, hx, hsx⟩ := first_step (f i) hst
+      exact hf hij (a := x) (b := s) hx (f j).val.start_mem_support hsx.symm
+  · rintro ⟨hs, hr⟩
+    by_cases hne : Nonempty ι
+    · obtain ⟨w⟩ := hr hne
+      let p : G.Path s t := w.toPath
+      exact ⟨⟨fun _ => p, fun i j _ => Subsingleton.elim i j⟩,
+        fun i j hij => absurd (Subsingleton.elim i j) hij⟩
+    · exact ⟨⟨fun i => (hne ⟨i⟩).elim, fun i => (hne ⟨i⟩).elim⟩, fun i => (hne ⟨i⟩).elim⟩
 
-theorem part2b {V : Type u} {G : SimpleGraph V} {s t : V} (ι : Type v) :
+lemma part2b {V : Type*} (G : SimpleGraph V) (s t : V) (ι : Type*) :
     HasPacking (G := G) (s := s) (t := t) internalVertices ι ↔
       HasIndependentSet (conflictGraph (G := G) (s := s) (t := t) internalVertices) ι := by
   constructor
   · rintro ⟨f, hf⟩
     refine ⟨f, ?_⟩
-    rw [SimpleGraph.isIndepSet_iff]
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne
-    have hij : i ≠ j := fun h => hne (by rw [h])
-    simp only [conflictGraph, SimpleGraph.fromRel_adj]
-    rintro ⟨-, h | h⟩
+    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne hadj
+    have hij : i ≠ j := fun h => hne (h ▸ rfl)
+    simp only [conflictGraph, SimpleGraph.fromRel_adj] at hadj
+    rcases hadj.2 with h | h
     · exact h (hf hij)
     · exact h (hf hij.symm)
   · rintro ⟨f, hf⟩
     refine ⟨f, fun i j hij => ?_⟩
-    rw [SimpleGraph.isIndepSet_iff] at hf
-    have := hf ⟨i, rfl⟩ ⟨j, rfl⟩ (fun h => hij (f.injective h))
-    simp only [conflictGraph, SimpleGraph.fromRel_adj] at this
+    have hne : f i ≠ f j := fun h => hij (f.injective h)
     by_contra hna
-    exact this ⟨fun h => hij (f.injective h), Or.inl hna⟩
+    exact hf ⟨i, rfl⟩ ⟨j, rfl⟩ hne (by
+      simp only [conflictGraph, SimpleGraph.fromRel_adj]
+      exact ⟨hne, Or.inl hna⟩)
 
-theorem adj_ll {V : Type u} {G : SimpleGraph V} {x y : V} :
-    (terminalExtension G).Adj (Sum.inl x) (Sum.inl y) ↔ G.Adj x y := by
+section part3
+variable {V : Type*} (G : SimpleGraph V)
+
+lemma hA (x : V) : (terminalExtension G).Adj (Sum.inr false) (Sum.inl x) := by
+  simp [terminalExtension, SimpleGraph.fromRel_adj]
+
+lemma hB (x : V) : (terminalExtension G).Adj (Sum.inl x) (Sum.inr true) := by
+  simp [terminalExtension, SimpleGraph.fromRel_adj]
+
+lemma hC (x y : V) : (terminalExtension G).Adj (Sum.inl x) (Sum.inl y) ↔ G.Adj x y := by
   simp only [terminalExtension, SimpleGraph.fromRel_adj]
   constructor
   · rintro ⟨_, h | h⟩
     · exact h
     · exact h.symm
   · intro h
-    exact ⟨fun e => G.ne_of_adj h (Sum.inl.inj e), Or.inl h⟩
+    exact ⟨fun e => G.ne_of_adj h (Sum.inl_injective e), Or.inl h⟩
 
-theorem adj_rl {V : Type u} {G : SimpleGraph V} {b : Bool} {x : V} :
-    (terminalExtension G).Adj (Sum.inr b) (Sum.inl x) := by
+lemma hD (b : Bool) : ¬ (terminalExtension G).Adj (Sum.inr false) (Sum.inr b) := by
   simp [terminalExtension, SimpleGraph.fromRel_adj]
 
-theorem adj_lr {V : Type u} {G : SimpleGraph V} {b : Bool} {x : V} :
-    (terminalExtension G).Adj (Sum.inl x) (Sum.inr b) := adj_rl.symm
+def P (x : V) : (terminalExtension G).Path (Sum.inr false) (Sum.inr true) :=
+  ⟨.cons (hA G x) (.cons (hB G x) .nil), by simp [SimpleGraph.Walk.cons_isPath_iff]⟩
 
-theorem not_adj_rr {V : Type u} {G : SimpleGraph V} {b b' : Bool} :
-    ¬ (terminalExtension G).Adj (Sum.inr b) (Sum.inr b') := by
-  simp [terminalExtension, SimpleGraph.fromRel_adj]
+lemma int_P (x : V) (a : V ⊕ Bool) : a ∈ internalVertices (P G x) ↔ a = Sum.inl x := by
+  simp only [internalVertices, P, Set.mem_ofPred_eq, SimpleGraph.Walk.support_cons,
+    SimpleGraph.Walk.support_nil, List.mem_cons, List.not_mem_nil, or_false]
+  constructor
+  · rintro ⟨h | h | h, h1, h2⟩
+    · exact absurd h h1
+    · exact h
+    · exact absurd h h2
+  · rintro rfl
+    simp
 
-theorem part3 {V : Type u} {G : SimpleGraph V} (ι : Type v) :
+lemma part3 (ι : Type*) :
     HasIndependentSet G ι ↔
       HasPacking (G := terminalExtension G) (s := Sum.inr false) (t := Sum.inr true)
         internalVertices ι := by
-  classical
   constructor
+  · rintro ⟨f, hf⟩
+    refine ⟨⟨fun i => P G (f i), fun i j h => f.injective ?_⟩, fun i j hij => ?_⟩
+    · have := congrArg (fun p : (terminalExtension G).Path _ _ => p.val.getVert 1) h
+      simpa [P] using this
+    · intro a b ha hb hab
+      have ha' := (int_P G (f i) a).1 ha
+      have hb' := (int_P G (f j) b).1 hb
+      subst ha' hb'
+      rw [hC] at hab
+      exact hf ⟨i, rfl⟩ ⟨j, rfl⟩ (fun e => hij (f.injective e)) hab
   · rintro ⟨g, hg⟩
-    have key : ∀ x : V, ∃ p : (terminalExtension G).Path (Sum.inr false) (Sum.inr true),
-        p.val.support = [Sum.inr false, Sum.inl x, Sum.inr true] := by
-      intro x
-      have hpath : (SimpleGraph.Walk.cons (adj_rl (G := G) (b := false) (x := x))
-          (SimpleGraph.Walk.cons (adj_lr (G := G) (b := true) (x := x)) SimpleGraph.Walk.nil)).IsPath := by
-        simp [SimpleGraph.Walk.isPath_def]
-      exact ⟨⟨_, hpath⟩, rfl⟩
-    choose P hP using key
-    have hint : ∀ x : V, internalVertices (P x) = {Sum.inl x} := by
-      intro x
-      ext a
-      simp only [internalVertices, Set.mem_ofPred_eq, hP, List.mem_cons, List.not_mem_nil, or_false,
-        Set.mem_singleton_iff]
-      constructor
-      · rintro ⟨h | h | h, h1, h2⟩
-        · exact absurd h h1
-        · exact h
-        · exact absurd h h2
-      · rintro rfl
-        simp
-    have hinj : Function.Injective (fun i => P (g i)) := by
-      intro i j h
-      have h2 := congrArg (fun p => p.val.support) h
-      simp only [hP] at h2
-      have : (Sum.inl (g i) : V ⊕ Bool) = Sum.inl (g j) := by
-        simpa using h2
-      exact g.injective (Sum.inl.inj this)
-    refine ⟨⟨fun i => P (g i), hinj⟩, fun i j hij => ?_⟩
-    intro a b ha hb
-    have ha : a ∈ internalVertices (P (g i)) := ha
-    have hb : b ∈ internalVertices (P (g j)) := hb
-    simp only [hint, Set.mem_singleton_iff] at ha hb
-    subst ha
-    subst hb
-    rw [adj_ll]
-    exact hg ⟨i, rfl⟩ ⟨j, rfl⟩ (fun h => hij (g.injective h))
-  · rintro ⟨F, hF⟩
-    have hnil : ∀ i, ¬ (F i).val.Nil := fun i =>
-      SimpleGraph.Walk.not_nil_of_ne (by simp)
-    have hex : ∀ i, ∃ x : V, (F i).val.snd = Sum.inl x := by
+    have h : ∀ i, ∃ v, Sum.inl v ∈ internalVertices (g i) := by
       intro i
-      have hadj := SimpleGraph.Walk.adj_snd (hnil i)
-      cases h : (F i).val.snd with
-      | inl x => exact ⟨x, rfl⟩
-      | inr b =>
-        rw [h] at hadj
-        exact absurd hadj not_adj_rr
-    choose x hx using hex
-    have hmem : ∀ i, (Sum.inl (x i) : V ⊕ Bool) ∈ internalVertices (F i) := by
-      intro i
-      refine ⟨?_, by simp, by simp⟩
-      rw [← hx i]
-      exact SimpleGraph.Walk.getVert_mem_support _ _
-    have hxinj : Function.Injective x := by
-      intro i j hij
-      by_contra hne
-      have hFne : F i ≠ F j := fun h => hne (F.injective h)
-      have hna := hF hne
-      have hd := lemmaD (F i) (F j) hFne hna
-      refine Set.disjoint_left.1 hd (hmem i) ?_
-      rw [hij]
-      exact hmem j
-    refine ⟨⟨x, hxinj⟩, ?_⟩
-    rw [SimpleGraph.isIndepSet_iff]
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne
-    have hij : i ≠ j := fun h => hne (by rw [h])
-    intro hadj
-    exact hF hij (hmem i) (hmem j) (adj_ll.2 hadj)
+      obtain ⟨x, hx, hsx⟩ := first_step (g i) (by simp)
+      cases x with
+      | inl v => exact ⟨v, hx, by simp, by simp⟩
+      | inr b => exact absurd hsx (hD G b)
+    choose f hfi using h
+    refine ⟨⟨f, fun i j e => ?_⟩, ?_⟩
+    · by_contra hij
+      have hd := disj (g i) (g j) (g.injective.ne hij) (hg hij)
+      have h1 := hfi i
+      have h2 := hfi j
+      rw [e] at h1
+      exact Set.disjoint_left.1 hd h1 h2
+    · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne hadj
+      have hij : i ≠ j := fun e => hne (by simp [e])
+      exact hg hij (hfi i) (hfi j) ((hC G _ _).2 hadj)
 
-theorem assembly : type_of% @OMA.S_mo_172770.main := by
-  refine ⟨fun V G s t ι => part1 ι, fun V G s t => ⟨lemmaD, fun ι => part2b ι⟩,
-    fun V G ι => part3 ι⟩
+end part3
 
-end OMA.Aux_mo_172770
+end OMA.W217_172770
 
-theorem OMA.solution : type_of% @OMA.S_mo_172770.main := OMA.Aux_mo_172770.assembly
+theorem OMA.solution : type_of% @OMA.S_mo_172770.main :=
+  ⟨fun _V G s t ι => OMA.W217_172770.part1 G s t ι,
+   fun _V G s t => ⟨fun p q hpq h => OMA.W217_172770.disj p q hpq h,
+     fun ι => OMA.W217_172770.part2b G s t ι⟩,
+   fun _V G ι => OMA.W217_172770.part3 G ι⟩

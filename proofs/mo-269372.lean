@@ -1,36 +1,41 @@
 import OMAStatements.S_mo_269372
 import Mathlib
 
-open TensorProduct WithConv
+open TensorProduct WithConv OMA.S_mo_269372
 
-theorem OMA.key {k H : Type*} [Field k] [Ring H] [HopfAlgebra k H]
+theorem OMA.aux_conv_mo_269372 (k H : Type*) [Field k] [Ring H] [HopfAlgebra k H]
     (f g : Module.Dual k H) (x : H) :
-    ofConv (toConv f * toConv g) x = g (OMA.S_mo_269372.regularComponent k H f x) := by
-  change LinearMap.mul' k k (TensorProduct.map f g (Coalgebra.comul x)) = _
-  simp only [OMA.S_mo_269372.regularComponent, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe]
+    (toConv f * toConv g) x = g (regularComponent k H f x) := by
+  rw [LinearMap.convMul_apply]
+  simp only [regularComponent, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe]
   induction (Coalgebra.comul (R := k) x) using TensorProduct.induction_on with
   | zero => simp
-  | tmul a b => simp [map_smul, smul_eq_mul]
-  | add a b ha hb => simp_all [map_add]
+  | tmul a b => simp
+  | add a b ha hb => simp only [map_add, ha, hb]
 
 theorem OMA.solution : type_of% @OMA.S_mo_269372.main := by
   intro k H _ _ _ _ f
   constructor
-  · unfold OMA.S_mo_269372.dualCoaction
-    rw [LinearEquiv.symm_apply_eq, LinearMap.ext_iff]
-    simp [dualTensorHom_apply]
+  · unfold dualCoaction
+    rw [LinearEquiv.symm_apply_eq]
+    constructor
+    · intro h x
+      rw [h]
+      rfl
+    · intro h
+      ext x
+      rw [h x]
+      rfl
   · constructor
     · intro h g
       ext x
-      rw [OMA.key, h]
-      simp [map_smul, smul_eq_mul, mul_comm]
+      rw [OMA.aux_conv_mo_269372, h x, map_smul, smul_eq_mul, ofConv_smul,
+        LinearMap.smul_apply, smul_eq_mul, mul_comm]
     · intro h x
-      have hg : ∀ g : Module.Dual k H,
-          g (OMA.S_mo_269372.regularComponent k H f x - f x • (1 : H)) = 0 := by
-        intro g
-        have := congrArg (fun F : WithConv (H →ₗ[k] k) => ofConv F x) (h g)
-        simp only [OMA.key] at this
-        rw [map_sub, this]
-        simp [map_smul, smul_eq_mul, mul_comm]
-      exact sub_eq_zero.mp ((Module.forall_dual_apply_eq_zero_iff k _).mp hg)
+      rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff k]
+      intro g
+      have h1 := OMA.aux_conv_mo_269372 k H f g x
+      rw [h g, ofConv_smul, LinearMap.smul_apply, smul_eq_mul] at h1
+      rw [map_sub, map_smul, smul_eq_mul, ← h1]
+      change g 1 * f x - f x * g 1 = 0
+      ring

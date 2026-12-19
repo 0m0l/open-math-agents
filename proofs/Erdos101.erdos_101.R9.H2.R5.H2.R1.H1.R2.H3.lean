@@ -1,378 +1,351 @@
 import OMAReductions.R_Erdos101_erdos_101_R9_H2_R5_H2_R1_H1_R2
 
 /-!
-# Balanced block decomposition and four-cut pigeonhole for ordered linear hypergraphs
+# Proof of Erdos101.erdos_101.R9.H2.R5.H2.R1.H1.R2.H3
 
-Partition `V` into `K = max 4 (⌈2 / δ⌉₊ + 1)` cumulative-rank blocks `bIdx p = ⌊|q ∈ V | x q < x p| * K / m⌋`
-using `cum (x p) < m`. Within any block `k : Fin K`, consecutive integer bounds on `cum ∘ x` force
-`K * (|blk k| * (|blk k| - 1)) ≤ |blk k| * m`, so at most `m^2 / K ≤ (δ / 2) * m^2` distinct pairs
-in `V` share a block. By linearity of `I`, every edge in `W` whose incident vertices fail to hit `4`
-distinct blocks can be mapped injectively to a repeated-block pair in `V`. Hence at least `(δ / 2) * m^2`
-edges hit `4` distinct blocks; pigeonholing over strictly increasing block quadruples `σ : Fin 4 → Fin K`
-and placing cuts `c : Fin 5 → ℝ` strictly around `[min_{blk (σ i)} x, max_{blk (σ i)} x]` yields `S ⊆ W`
-of size `≥ η * m^2`.
+Ordered linear hypergraph block splitting: partition `V` along `x` into `K`
+balanced consecutive blocks, charge every hyperedge with a repeated block to a
+within-block unordered pair, and pigeonhole the surviving hyperedges by 4
+distinct blocks they meet.
 -/
 
-namespace OrderedHypergraphCuts
-
-open Finset
-open scoped Classical BigOperators
-
-lemma pigeonhole_fin4 {β : Type*} [DecidableEq β] {K : ℕ}
-    (G : Finset (Fin 4 → Fin K)) (c : (Fin 4 → Fin K) → Finset β)
-    (Q : Finset β) (hsub : Q ⊆ G.biUnion c) (hGne : G.Nonempty)
-    (hGcard : G.card ≤ K ^ 4) (t : ℝ) (ht : 0 ≤ t)
-    (hQ : ((K : ℝ) ^ 4) * t ≤ (Q.card : ℝ)) :
-    ∃ σ ∈ G, t ≤ ((c σ).card : ℝ) := by
-  by_contra hno
-  push Not at hno
-  have hsum_lt : (∑ σ ∈ G, ((c σ).card : ℝ)) < (G.card : ℝ) * t := by
-    calc ∑ σ ∈ G, ((c σ).card : ℝ)
-        < ∑ _σ ∈ G, t := Finset.sum_lt_sum_of_nonempty hGne fun σ hσ => hno σ hσ
-      _ = (G.card : ℝ) * t := by rw [Finset.sum_const, nsmul_eq_mul]
-  have hG_R : (G.card : ℝ) ≤ (K : ℝ) ^ 4 := by exact_mod_cast hGcard
-  have hmul_le : (G.card : ℝ) * t ≤ (K : ℝ) ^ 4 * t := mul_le_mul_of_nonneg_right hG_R ht
-  have hQ_le : (Q.card : ℝ) ≤ ∑ σ ∈ G, ((c σ).card : ℝ) := by
-    have hnat : Q.card ≤ ∑ σ ∈ G, (c σ).card := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
-    exact_mod_cast hnat
-  linarith
-
-end OrderedHypergraphCuts
-
-open Finset OrderedHypergraphCuts
-open scoped Classical BigOperators
-
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R5_H2_R1_H1_R2.H3 := by
+  classical
   intro δ hδ
-  let K : ℕ := max 4 (Nat.ceil (2 / δ) + 1)
-  have hK_ge4 : 4 ≤ K := le_max_left _ _
-  have hK_pos : 0 < K := by omega
-  have hK_real_pos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast hK_pos
-  have hK_δ : (2 : ℝ) ≤ (K : ℝ) * δ := by
-    have h1 : 2 / δ ≤ (Nat.ceil (2 / δ) : ℝ) := Nat.le_ceil (2 / δ)
-    have h2 : (Nat.ceil (2 / δ) : ℝ) ≤ (K : ℝ) := by
-      have : Nat.ceil (2 / δ) ≤ K := le_trans (Nat.le_succ _) (le_max_right _ _)
-      exact_mod_cast this
-    exact (div_le_iff₀ hδ).mp (h1.trans h2)
-  have hη_pos : 0 < δ / (2 * (K : ℝ) ^ 4) :=
-    div_pos hδ (mul_pos (by norm_num) (pow_pos hK_real_pos 4))
-  refine ⟨δ / (2 * (K : ℝ) ^ 4), hη_pos, 1, ?_⟩
-  intro α β V W x I hV1 hx_inj hW4 hpair hW_dense
-  set m : ℕ := V.card
-  have hm_pos : 0 < m := by omega
-  let cum : ℝ → ℕ := fun r => (V.filter (fun p => x p < r)).card
-  have hcum_lt : ∀ p ∈ V, cum (x p) < m := by
-    intro p hp
-    refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _, ?_⟩)
-    intro heq
-    have hmem : p ∈ V.filter (fun q => x q < x p) := heq.symm ▸ hp
-    exact lt_irrefl (x p) (Finset.mem_filter.mp hmem).2
-  have hcum_mono : ∀ r₁ r₂ : ℝ, r₁ ≤ r₂ → cum r₁ ≤ cum r₂ := by
-    intro r₁ r₂ hr
-    refine Finset.card_le_card fun p hp => ?_
-    obtain ⟨hpV, hpr⟩ := Finset.mem_filter.mp hp
-    exact Finset.mem_filter.mpr ⟨hpV, lt_of_lt_of_le hpr hr⟩
-  have hcum_strict : ∀ u ∈ V, ∀ v ∈ V, x u < x v → cum (x u) < cum (x v) := by
-    intro u hu v hv huv
-    refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨?_, ?_⟩)
-    · intro p hp
-      obtain ⟨hpV, hpu⟩ := Finset.mem_filter.mp hp
-      exact Finset.mem_filter.mpr ⟨hpV, hpu.trans huv⟩
-    · intro heq
-      have hu2 : u ∈ V.filter (fun p => x p < x v) := Finset.mem_filter.mpr ⟨hu, huv⟩
-      have hu1 : u ∈ V.filter (fun p => x p < x u) := heq ▸ hu2
-      exact lt_irrefl (x u) (Finset.mem_filter.mp hu1).2
-  have hcum_inj : Set.InjOn (fun p => cum (x p)) (V : Set α) := by
-    intro u hu v hv heq
-    by_contra hne
-    rcases lt_trichotomy (x u) (x v) with hlt | heq_x | hgt
-    · exact absurd heq (Nat.ne_of_lt (hcum_strict u hu v hv hlt))
-    · exact hne (hx_inj hu hv heq_x)
-    · exact absurd heq.symm (Nat.ne_of_lt (hcum_strict v hv u hu hgt))
-  let bIdx : α → Fin K := fun p =>
-    if h : p ∈ V then ⟨(cum (x p) * K) / m, Nat.div_lt_of_lt_mul (by
-      have hlt := hcum_lt p h
-      nlinarith)⟩
-    else ⟨0, hK_pos⟩
-  have hbIdx_val : ∀ p ∈ V, (bIdx p).val = (cum (x p) * K) / m := by
-    intro p hp
-    simp [bIdx, hp]
-  have hbIdx_mono : ∀ u ∈ V, ∀ v ∈ V, x u ≤ x v → bIdx u ≤ bIdx v := by
-    intro u hu v hv huv
-    change (bIdx u).val ≤ (bIdx v).val
-    rw [hbIdx_val u hu, hbIdx_val v hv]
-    exact Nat.div_le_div_right (Nat.mul_le_mul_right K (hcum_mono (x u) (x v) huv))
-  have hx_lt_of_bIdx_lt : ∀ u ∈ V, ∀ v ∈ V, bIdx u < bIdx v → x u < x v := by
+  let K : ℕ := max 4 ⌈4 / δ⌉₊
+  have hK4 : 4 ≤ K := le_max_left _ _
+  have hK_pos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (by omega : 0 < K)
+  have hK_ge : 4 / δ ≤ (K : ℝ) :=
+    (Nat.le_ceil (4 / δ)).trans (by exact_mod_cast le_max_right 4 ⌈4 / δ⌉₊)
+  let η : ℝ := δ / (2 * (K : ℝ) ^ 4)
+  have hη : 0 < η := by positivity
+  let N : ℕ := max 4 ⌈4 / δ⌉₊
+  have hN4 : 4 ≤ N := le_max_left _ _
+  have hN_ge : 4 / δ ≤ (N : ℝ) :=
+    (Nat.le_ceil (4 / δ)).trans (by exact_mod_cast le_max_right 4 ⌈4 / δ⌉₊)
+  refine ⟨η, hη, N, ?_⟩
+  intro α β V W x I hNV hx_inj hW4 hlin hWcard
+  have hV_pos : 0 < V.card := by omega
+  have hV_ne : V.Nonempty := Finset.card_pos.mp hV_pos
+  obtain ⟨v₀, _⟩ := hV_ne
+  -- Step 1: Sort V by x via rank(v) = (V.filter (fun u => x u < x v)).card ∈ [0, V.card).
+  let rnk : α → ℕ := fun v => (V.filter (fun u => x u < x v)).card
+  have hrnk_lt : ∀ v ∈ V, rnk v < V.card := by
+    intro v hv
+    apply Finset.card_lt_card
+    rw [Finset.ssubset_iff_of_subset (Finset.filter_subset _ V)]
+    exact ⟨v, hv, by simp⟩
+  have hrnk_mono : ∀ u ∈ V, ∀ v ∈ V, x u < x v → rnk u < rnk v := by
     intro u hu v hv hlt
-    by_contra hle
-    exact not_le.mpr hlt (hbIdx_mono v hv u hu (le_of_not_gt hle))
-  let blk : Fin K → Finset α := fun k => V.filter (fun p => bIdx p = k)
-  have hblk_sub : ∀ k : Fin K, blk k ⊆ V := fun k => Finset.filter_subset _ _
-  have hblk_bound : ∀ k : Fin K, K * ((blk k).card * ((blk k).card - 1)) ≤ (blk k).card * m := by
-    intro k
-    by_cases hk0 : (blk k).card = 0
-    · simp [hk0]
-    · have hk_ne : (blk k).Nonempty := Finset.card_pos.mp (Nat.pos_of_ne_zero hk0)
-      let R : Finset ℕ := (blk k).image (fun p => cum (x p))
-      have hR_card : R.card = (blk k).card :=
-        Finset.card_image_of_injOn (hcum_inj.mono (Finset.coe_subset.mpr (hblk_sub k)))
-      have hR_ne : R.Nonempty := hk_ne.image _
-      let r_min := R.min' hR_ne
-      let r_max := R.max' hR_ne
-      have hr_min_le : r_min ≤ r_max := Finset.min'_le R r_max (Finset.max'_mem R hR_ne)
-      have hR_sub_Icc : R ⊆ Finset.Icc r_min r_max := by
-        intro r hr
-        exact Finset.mem_Icc.mpr ⟨Finset.min'_le R r hr, Finset.le_max' R r hr⟩
-      have hR_le_span : R.card ≤ r_max + 1 - r_min := by
-        have h := Finset.card_le_card hR_sub_Icc
-        rw [Nat.card_Icc] at h
-        exact h
-      obtain ⟨p_min, hp_min, hr_min_eq⟩ := Finset.mem_image.mp (Finset.min'_mem R hR_ne)
-      obtain ⟨p_max, hp_max, hr_max_eq⟩ := Finset.mem_image.mp (Finset.max'_mem R hR_ne)
-      have hmin_div : (r_min * K) / m = k.val := by
-        have h1 : p_min ∈ V := (Finset.mem_filter.mp hp_min).1
-        have h2 : bIdx p_min = k := (Finset.mem_filter.mp hp_min).2
-        dsimp only [r_min]
-        rw [← hr_min_eq, ← hbIdx_val p_min h1, h2]
-      have hmax_div : (r_max * K) / m = k.val := by
-        have h1 : p_max ∈ V := (Finset.mem_filter.mp hp_max).1
-        have h2 : bIdx p_max = k := (Finset.mem_filter.mp hp_max).2
-        dsimp only [r_max]
-        rw [← hr_max_eq, ← hbIdx_val p_max h1, h2]
-      have hlo : k.val * m ≤ r_min * K := by
-        have := Nat.div_mul_le_self (r_min * K) m
-        rw [hmin_div] at this
-        exact this
-      have hhi : r_max * K < (k.val + 1) * m :=
-        (Nat.div_lt_iff_lt_mul hm_pos).mp (by rw [hmax_div]; omega)
-      have hdiff : K * ((blk k).card - 1) ≤ m := by
-        have hsub1 : (blk k).card - 1 ≤ r_max - r_min := by omega
-        have hmul1 : K * ((blk k).card - 1) ≤ K * (r_max - r_min) :=
-          Nat.mul_le_mul_left K hsub1
-        have hmul2 : K * (r_max - r_min) = r_max * K - r_min * K := by
-          rw [mul_comm, Nat.sub_mul]
-        have hmul3 : r_max * K - r_min * K < m := by
-          have : k.val * m + m = (k.val + 1) * m := by ring
-          omega
+    apply Finset.card_lt_card
+    rw [Finset.ssubset_iff_of_subset]
+    · exact ⟨u, Finset.mem_filter.mpr ⟨hu, hlt⟩, by simp⟩
+    · intro z hz
+      exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hz).1, lt_trans (Finset.mem_filter.mp hz).2 hlt⟩
+  have hrnk_inj : Set.InjOn rnk (V : Set α) := by
+    intro u hu v hv hEq
+    have huV := Finset.mem_coe.mp hu
+    have hvV := Finset.mem_coe.mp hv
+    rcases lt_trichotomy (x u) (x v) with hlt | heq | hgt
+    · exact absurd hEq (ne_of_lt (hrnk_mono u huV v hvV hlt))
+    · exact hx_inj hu hv heq
+    · exact absurd hEq.symm (ne_of_lt (hrnk_mono v hvV u huV hgt))
+  -- Step 2: Assign each v ∈ V to block blk(v) = (K * rnk v) / V.card ∈ Fin K.
+  let blk : α → Fin K := fun v =>
+    ⟨min (K - 1) ((K * rnk v) / V.card), by omega⟩
+  have hblk_val : ∀ v ∈ V, (blk v).val = (K * rnk v) / V.card := by
+    intro v hv
+    dsimp only [blk]
+    have hlt : (K * rnk v) / V.card < K := by
+      rw [Nat.div_lt_iff_lt_mul hV_pos]
+      have := hrnk_lt v hv
+      nlinarith
+    exact min_eq_right (by omega)
+  have hblk_mono : ∀ u ∈ V, ∀ v ∈ V, (blk u).val < (blk v).val → x u < x v := by
+    intro u hu v hv hlt
+    by_contra hge
+    push Not at hge
+    rcases lt_or_eq_of_le hge with hgt | heq
+    · have hrlt := hrnk_mono v hv u hu hgt
+      have hdiv : (K * rnk v) / V.card ≤ (K * rnk u) / V.card :=
+        Nat.div_le_div_right (Nat.mul_le_mul_left K hrlt.le)
+      rw [hblk_val u hu, hblk_val v hv] at hlt
+      omega
+    · have huv := hx_inj (Finset.mem_coe.mpr hu) (Finset.mem_coe.mpr hv) heq.symm
+      subst huv; omega
+  let B : Fin K → Finset α := fun i => V.filter (fun v => blk v = i)
+  have hB_card : ∀ i : Fin K, ((B i).card : ℝ) ≤ (V.card : ℝ) / (K : ℝ) + 1 := by
+    intro i
+    -- rnk maps B i injectively into {r | i.val * V.card ≤ K * r ∧ K * r < (i.val + 1) * V.card}.
+    let lo := (i.val * V.card + K - 1) / K
+    let hi := ((i.val + 1) * V.card + K - 1) / K
+    have hsub : (B i).image rnk ⊆ Finset.Ico lo hi := by
+      intro r hr
+      rcases Finset.mem_image.mp hr with ⟨v, hvB, rfl⟩
+      rcases Finset.mem_filter.mp hvB with ⟨hvV, hbv⟩
+      have hdiv : (K * rnk v) / V.card = i.val := by
+        rw [← hblk_val v hvV, hbv]
+      have h1 : i.val * V.card ≤ K * rnk v := by
+        have := Nat.div_mul_le_self (K * rnk v) V.card
+        rw [hdiv] at this; exact this
+      have h2 : K * rnk v < (i.val + 1) * V.card := by
+        have := Nat.lt_mul_div_succ (K * rnk v) hV_pos
+        rw [hdiv] at this; linarith
+      rw [Finset.mem_Ico]
+      constructor
+      · dsimp only [lo]
+        rw [Nat.div_le_iff_le_mul_add_pred (by omega : 0 < K)]
         omega
-      calc K * ((blk k).card * ((blk k).card - 1))
-          = (blk k).card * (K * ((blk k).card - 1)) := by ring
-        _ ≤ (blk k).card * m := Nat.mul_le_mul_left _ hdiff
-  let Within : Finset (α × α) := (V ×ˢ V).filter (fun p => p.1 ≠ p.2 ∧ bIdx p.1 = bIdx p.2)
-  have hWithin_eq : Within = Finset.univ.biUnion (fun k : Fin K => (blk k).offDiag) := by
-    ext ⟨u, v⟩
-    simp only [Within, Finset.mem_filter, Finset.mem_product, Finset.mem_biUnion,
-      Finset.mem_univ, true_and, Finset.mem_offDiag, blk]
-    constructor
-    · rintro ⟨⟨hu, hv⟩, hne, heq⟩
-      exact ⟨bIdx u, ⟨hu, rfl⟩, ⟨hv, heq.symm⟩, hne⟩
-    · rintro ⟨k, ⟨hu, hku⟩, ⟨hv, hkv⟩, hne⟩
-      exact ⟨⟨hu, hv⟩, hne, hku.trans hkv.symm⟩
-  have hWithin_disj : ((Finset.univ : Finset (Fin K)) : Set (Fin K)).PairwiseDisjoint
-      (fun k => (blk k).offDiag) := by
-    intro k1 _ k2 _ hne
-    refine Finset.disjoint_left.mpr fun p hp1 hp2 => ?_
-    obtain ⟨hp1V, _, _⟩ := Finset.mem_offDiag.mp hp1
-    obtain ⟨hp2V, _, _⟩ := Finset.mem_offDiag.mp hp2
-    exact hne ((Finset.mem_filter.mp hp1V).2.symm.trans (Finset.mem_filter.mp hp2V).2)
-  have hWithin_card : Within.card = ∑ k : Fin K, (blk k).card * ((blk k).card - 1) := by
-    rw [hWithin_eq, Finset.card_biUnion hWithin_disj]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Finset.offDiag_card]
-    cases h : (blk k).card with
-    | zero => simp
-    | succ c =>
-      have : (c + 1) * (c + 1) - (c + 1) = (c + 1) * c := by
-        rw [Nat.mul_succ, Nat.add_sub_cancel]
-      simpa using this
-  have hblk_sum_V : ∑ k : Fin K, (blk k).card = m := by
-    have hVeq : V = Finset.univ.biUnion blk := by
-      ext p
-      simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, blk, Finset.mem_filter]
-      exact ⟨fun hp => ⟨bIdx p, hp, rfl⟩, fun ⟨_, hp, _⟩ => hp⟩
-    have hdisjV : ((Finset.univ : Finset (Fin K)) : Set (Fin K)).PairwiseDisjoint blk := by
-      intro k1 _ k2 _ hne
-      refine Finset.disjoint_left.mpr fun p hp1 hp2 => ?_
-      exact hne ((Finset.mem_filter.mp hp1).2.symm.trans (Finset.mem_filter.mp hp2).2)
-    change ∑ k : Fin K, (blk k).card = V.card
-    rw [hVeq, Finset.card_biUnion hdisjV]
-  have hWithin_ub : K * Within.card ≤ m ^ 2 := by
-    rw [hWithin_card, Finset.mul_sum]
-    calc ∑ k : Fin K, K * ((blk k).card * ((blk k).card - 1))
-        ≤ ∑ k : Fin K, (blk k).card * m := Finset.sum_le_sum fun k _ => hblk_bound k
-      _ = (∑ k : Fin K, (blk k).card) * m := (Finset.sum_mul _ _ _).symm
-      _ = m ^ 2 := by rw [hblk_sum_V, pow_two]
-  let W_good : Finset β := W.filter (fun w => 4 ≤ ((V.filter (I w)).image bIdx).card)
-  let W_bad : Finset β := W.filter (fun w => ¬ 4 ≤ ((V.filter (I w)).image bIdx).card)
-  have hbad_pair : ∀ w ∈ W_bad, ∃ p : α × α, p ∈ Within ∧ I w p.1 ∧ I w p.2 := by
-    intro w hw
-    obtain ⟨_, hw_lt⟩ := Finset.mem_filter.mp hw
-    have hw4 := hW4 w (Finset.mem_filter.mp hw).1
-    have hlt : ((V.filter (I w)).image bIdx).card < (V.filter (I w)).card := by omega
-    have hnot_inj : ¬ Set.InjOn bIdx ((V.filter (I w) : Finset α) : Set α) := by
-      intro hinj
-      exact absurd (Finset.card_image_of_injOn hinj) (Nat.ne_of_lt hlt)
-    rw [Set.InjOn] at hnot_inj
-    push Not at hnot_inj
-    obtain ⟨u, hu, v, hv, heq_b, hne⟩ := hnot_inj
-    obtain ⟨huV, hIu⟩ := Finset.mem_filter.mp hu
-    obtain ⟨hvV, hIv⟩ := Finset.mem_filter.mp hv
-    exact ⟨(u, v), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨huV, hvV⟩, hne, heq_b⟩, hIu, hIv⟩
-  have hbad_le_Within : W_bad.card ≤ Within.card := by
-    obtain ⟨v0, _⟩ := Finset.card_pos.mp hm_pos
-    let pick : β → α × α := fun w =>
-      if h : w ∈ W_bad then Classical.choose (hbad_pair w h) else (v0, v0)
-    have hpick_spec : ∀ w ∈ W_bad, (pick w ∈ Within ∧ I w (pick w).1 ∧ I w (pick w).2) := by
+      · dsimp only [hi]
+        rw [Nat.lt_div_iff_mul_lt (by omega : 0 < K), mul_comm]
+        omega
+    have hcard_le : (B i).card ≤ hi - lo := by
+      have hinj := hrnk_inj.mono (Finset.coe_subset.mpr (Finset.filter_subset (fun v => blk v = i) V))
+      rw [← Finset.card_image_of_injOn hinj]
+      exact (Finset.card_le_card hsub).trans (by rw [Nat.card_Ico])
+    have hhi_lo : K * (hi - lo) ≤ V.card + K - 1 := by
+      have hhi_le : K * hi ≤ (i.val + 1) * V.card + K - 1 :=
+        Nat.mul_div_le ((i.val + 1) * V.card + K - 1) K
+      have hlo_ge : i.val * V.card ≤ K * lo := by
+        have hlt := Nat.lt_mul_div_succ (i.val * V.card + K - 1) (by omega : 0 < K)
+        have hmul_add : K * ((i.val * V.card + K - 1) / K + 1) = K * ((i.val * V.card + K - 1) / K) + K := by ring
+        dsimp only [lo]
+        omega
+      have hdiff : K * (hi - lo) = K * hi - K * lo := Nat.mul_sub_left_distrib K hi lo
+      rw [hdiff]
+      have : (i.val + 1) * V.card = i.val * V.card + V.card := by ring
+      omega
+    have hmulR : (K : ℝ) * ((B i).card : ℝ) ≤ (V.card : ℝ) + (K : ℝ) := by
+      have hnat : K * (B i).card ≤ V.card + K := by
+        have := Nat.mul_le_mul_left K hcard_le
+        omega
+      exact_mod_cast hnat
+    have hdivR : ((B i).card : ℝ) ≤ ((V.card : ℝ) + (K : ℝ)) / (K : ℝ) := by
+      rw [le_div_iff₀ hK_pos]; linarith
+    have hsimp : ((V.card : ℝ) + (K : ℝ)) / (K : ℝ) = (V.card : ℝ) / (K : ℝ) + 1 := by
+      rw [add_div, div_self hK_pos.ne']
+    linarith
+  have hB_sum : ∑ i : Fin K, (B i).card = V.card := by
+    rw [← Finset.card_biUnion]
+    · congr 1
+      ext v
+      simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, B, Finset.mem_filter]
+      exact ⟨fun ⟨_, hv, _⟩ => hv, fun hv => ⟨blk v, hv, rfl⟩⟩
+    · intro i _ j _ hij
+      dsimp only [Function.onFun]
+      rw [Finset.disjoint_left]
+      intro v hvi hvj
+      exact hij ((Finset.mem_filter.mp hvi).2.symm.trans (Finset.mem_filter.mp hvj).2)
+  -- Step 3: Split W into Wbad (has two distinct vertices in same block) and Wgood.
+  let Wbad : Finset β :=
+    W.filter (fun w => ∃ i : Fin K, ∃ u ∈ B i, ∃ v ∈ B i, u ≠ v ∧ I w u ∧ I w v)
+  let Wgood : Finset β :=
+    W.filter (fun w => ¬ ∃ i : Fin K, ∃ u ∈ B i, ∃ v ∈ B i, u ≠ v ∧ I w u ∧ I w v)
+  have hW_split : Wbad.card + Wgood.card = W.card :=
+    Finset.card_filter_add_card_filter_not _
+  have hWbad_le : (Wbad.card : ℝ) ≤ (δ / 2) * (V.card : ℝ) ^ 2 := by
+    have hsub : Wbad ⊆ Finset.univ.biUnion (fun i : Fin K =>
+        W.filter (fun w => ∃ u ∈ B i, ∃ v ∈ B i, u ≠ v ∧ I w u ∧ I w v)) := by
       intro w hw
-      dsimp only [pick]
-      rw [dif_pos hw]
-      exact Classical.choose_spec (hbad_pair w hw)
-    refine Finset.card_le_card_of_injOn pick (fun w hw => (hpick_spec w hw).1) ?_
-    intro w1 hw1 w2 hw2 heq
-    by_contra hne
-    have hs1 := hpick_spec w1 hw1
-    have hs2 := hpick_spec w2 hw2
-    have hmemW := hs1.1
-    rw [← heq] at hs2
-    obtain ⟨huvV, huv_ne, _⟩ := Finset.mem_filter.mp hmemW
-    obtain ⟨huV, hvV⟩ := Finset.mem_product.mp huvV
-    exact hpair (pick w1).1 huV (pick w1).2 hvV huv_ne
-      w1 (Finset.mem_filter.mp hw1).1 w2 (Finset.mem_filter.mp hw2).1 hne
-      ⟨hs1.2.1, hs1.2.2, hs2.2.1, hs2.2.2⟩
-  have hbad_ub_R : (W_bad.card : ℝ) ≤ (δ / 2) * (m : ℝ) ^ 2 := by
-    have hKbad : K * W_bad.card ≤ m ^ 2 := (Nat.mul_le_mul_left K hbad_le_Within).trans hWithin_ub
-    have hKbadR : (K : ℝ) * (W_bad.card : ℝ) ≤ (m : ℝ) ^ 2 := by exact_mod_cast hKbad
-    have hm2_nonneg : (0 : ℝ) ≤ (m : ℝ) ^ 2 := sq_nonneg _
-    have hmul : (K : ℝ) * (W_bad.card : ℝ) ≤ (K : ℝ) * ((δ / 2) * (m : ℝ) ^ 2) := by
-      have : (m : ℝ) ^ 2 ≤ (K : ℝ) * ((δ / 2) * (m : ℝ) ^ 2) := by nlinarith
-      exact hKbadR.trans this
-    exact le_of_mul_le_mul_left hmul hK_real_pos
-  have hW_split : W_good.card + W_bad.card = W.card := by
-    simp only [W_good, W_bad, Finset.card_filter, ← Finset.sum_add_distrib]
-    calc ∑ w ∈ W, ((if 4 ≤ ((V.filter (I w)).image bIdx).card then 1 else 0) +
-          if ¬ 4 ≤ ((V.filter (I w)).image bIdx).card then 1 else 0)
-        = ∑ _w ∈ W, 1 := Finset.sum_congr rfl fun _ _ => by split_ifs <;> omega
-      _ = W.card := by simp
-  have hgood_lb : (δ / 2) * (m : ℝ) ^ 2 ≤ (W_good.card : ℝ) := by
-    have hsplitR : (W_good.card : ℝ) + (W_bad.card : ℝ) = (W.card : ℝ) := by
+      rcases Finset.mem_filter.mp hw with ⟨hwW, ⟨i, u, hu, v, hv, huv, hwu, hwv⟩⟩
+      exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _,
+        Finset.mem_filter.mpr ⟨hwW, u, hu, v, hv, huv, hwu, hwv⟩⟩
+    have hbi_le : ∀ i : Fin K,
+        (W.filter (fun w => ∃ u ∈ B i, ∃ v ∈ B i, u ≠ v ∧ I w u ∧ I w v)).card ≤
+          (B i).card * (B i).card := by
+      intro i
+      let Wi := W.filter (fun w => ∃ u ∈ B i, ∃ v ∈ B i, u ≠ v ∧ I w u ∧ I w v)
+      have hex : ∀ w ∈ Wi, ∃ p : α × α, p ∈ B i ×ˢ B i ∧ p.1 ≠ p.2 ∧ I w p.1 ∧ I w p.2 := by
+        intro w hw
+        rcases (Finset.mem_filter.mp hw).2 with ⟨u, hu, v, hv, huv, hwu, hwv⟩
+        exact ⟨(u, v), Finset.mem_product.mpr ⟨hu, hv⟩, huv, hwu, hwv⟩
+      let f : β → α × α := fun w =>
+        if hw : w ∈ Wi then Classical.choose (hex w hw) else (v₀, v₀)
+      rw [← Finset.card_product]
+      apply Finset.card_le_card_of_injOn f
+      · intro w hw
+        have hw' : w ∈ Wi := Finset.mem_coe.mp hw
+        dsimp only [f]
+        rw [dif_pos hw']
+        exact Finset.mem_coe.mpr (Classical.choose_spec (hex w hw')).1
+      · intro a ha b hb hEq
+        have ha' : a ∈ Wi := Finset.mem_coe.mp ha
+        have hb' : b ∈ Wi := Finset.mem_coe.mp hb
+        have hsa := Classical.choose_spec (hex a ha')
+        have hsb := Classical.choose_spec (hex b hb')
+        dsimp only [f] at hEq
+        rw [dif_pos ha', dif_pos hb'] at hEq
+        let p := Classical.choose (hex a ha')
+        have hp1V : p.1 ∈ V := (Finset.mem_filter.mp (Finset.mem_product.mp hsa.1).1).1
+        have hp2V : p.2 ∈ V := (Finset.mem_filter.mp (Finset.mem_product.mp hsa.1).2).1
+        have haW : a ∈ W := (Finset.mem_filter.mp ha').1
+        have hbW : b ∈ W := (Finset.mem_filter.mp hb').1
+        have hbp1 : I b p.1 := by dsimp only [p]; rw [hEq]; exact hsb.2.2.1
+        have hbp2 : I b p.2 := by dsimp only [p]; rw [hEq]; exact hsb.2.2.2
+        by_contra hab
+        exact hlin p.1 hp1V p.2 hp2V hsa.2.1 a haW b hbW hab ⟨hsa.2.2.1, hsa.2.2.2, hbp1, hbp2⟩
+    have hnat : Wbad.card ≤ ∑ i : Fin K, (B i).card * (B i).card :=
+      ((Finset.card_le_card hsub).trans Finset.card_biUnion_le).trans
+        (Finset.sum_le_sum (fun i _ => hbi_le i))
+    have hsumR : (Wbad.card : ℝ) ≤ ∑ i : Fin K, ((B i).card : ℝ) * ((B i).card : ℝ) := by
+      exact_mod_cast hnat
+    have hbound1 : ∑ i : Fin K, ((B i).card : ℝ) * ((B i).card : ℝ) ≤
+        ((V.card : ℝ) / (K : ℝ) + 1) * ∑ i : Fin K, ((B i).card : ℝ) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_le_sum
+      intro i _
+      exact mul_le_mul_of_nonneg_right (hB_card i) (Nat.cast_nonneg _)
+    have hB_sumR : ∑ i : Fin K, ((B i).card : ℝ) = (V.card : ℝ) := by
+      exact_mod_cast hB_sum
+    have hinvK : (V.card : ℝ) / (K : ℝ) ≤ (δ / 4) * (V.card : ℝ) := by
+      rw [div_le_iff₀ hK_pos]
+      have hδK : 4 ≤ δ * (K : ℝ) := by
+        have := (div_le_iff₀ hδ).mp hK_ge
+        linarith
+      nlinarith
+    have h1le : (1 : ℝ) ≤ (δ / 4) * (V.card : ℝ) := by
+      have hNleV : (N : ℝ) ≤ (V.card : ℝ) := by exact_mod_cast hNV
+      have hδN : 4 ≤ δ * (N : ℝ) := by
+        have := (div_le_iff₀ hδ).mp hN_ge
+        linarith
+      nlinarith
+    rw [hB_sumR] at hbound1
+    nlinarith
+  -- Step 4: Every w ∈ Wgood meets ≥ 4 distinct blocks; pigeonhole over tuples in (Fin 4 → Fin K).
+  have hWgood_ge : (δ / 2) * (V.card : ℝ) ^ 2 ≤ (Wgood.card : ℝ) := by
+    have hsplitR : (Wbad.card : ℝ) + (Wgood.card : ℝ) = (W.card : ℝ) := by
       exact_mod_cast hW_split
     linarith
-  let G : Finset (Fin 4 → Fin K) := Finset.univ.filter (fun σ : Fin 4 → Fin K => StrictMono σ)
-  have hG_ne : G.Nonempty := by
-    refine ⟨fun i : Fin 4 => ⟨i.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
-    intro i j hij
-    exact hij
-  have hG_card : G.card ≤ K ^ 4 := by
-    have hsub := Finset.card_le_card (Finset.filter_subset (fun σ : Fin 4 → Fin K => StrictMono σ) Finset.univ)
-    rw [Finset.card_univ, Fintype.card_fun, Fintype.card_fin] at hsub
-    exact hsub
-  let bucket : (Fin 4 → Fin K) → Finset β := fun σ =>
-    W_good.filter (fun w => ∀ i : Fin 4, ∃ v ∈ V, I w v ∧ bIdx v = σ i)
-  have hgood_sub : W_good ⊆ G.biUnion bucket := by
+  let Tuples : Finset (Fin 4 → Fin K) := Finset.univ.filter StrictMono
+  have hWgood_sub : Wgood ⊆ Tuples.biUnion (fun t =>
+      Wgood.filter (fun w => ∀ j : Fin 4, ∃ v ∈ B (t j), I w v)) := by
     intro w hw
-    have hw4 : 4 ≤ ((V.filter (I w)).image bIdx).card := (Finset.mem_filter.mp hw).2
-    set B := (V.filter (I w)).image bIdx
-    have hB4 : 4 ≤ B.card := hw4
-    let σ : Fin 4 → Fin K := fun i => B.orderEmbOfFin rfl ⟨i.val, by omega⟩
-    have hσ_mono : StrictMono σ := by
-      intro i j hij
-      exact (B.orderEmbOfFin rfl).strictMono (show (⟨i.val, by omega⟩ : Fin B.card) < ⟨j.val, by omega⟩ from hij)
-    refine Finset.mem_biUnion.mpr ⟨σ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hσ_mono⟩,
-      Finset.mem_filter.mpr ⟨hw, fun i => ?_⟩⟩
-    have hmemB : σ i ∈ B := B.orderEmbOfFin_mem rfl ⟨i.val, by omega⟩
-    obtain ⟨v, hvF, hbv⟩ := Finset.mem_image.mp hmemB
-    obtain ⟨hvV, hIwv⟩ := Finset.mem_filter.mp hvF
-    exact ⟨v, hvV, hIwv, hbv⟩
-  have hG_bound : ((K : ℝ) ^ 4) * ((δ / (2 * (K : ℝ) ^ 4)) * (m : ℝ) ^ 2) ≤ (W_good.card : ℝ) := by
-    have heq : ((K : ℝ) ^ 4) * ((δ / (2 * (K : ℝ) ^ 4)) * (m : ℝ) ^ 2) = (δ / 2) * (m : ℝ) ^ 2 := by
-      field_simp [hK_real_pos.ne']
+    rcases Finset.mem_filter.mp hw with ⟨hwW, hnorep⟩
+    let Sblk : Finset (Fin K) := (V.filter (I w)).image blk
+    have hblk_inj_w : Set.InjOn blk ((V.filter (I w)) : Set α) := by
+      intro u hu v hv hEq
+      have hu' := Finset.mem_filter.mp (Finset.mem_coe.mp hu)
+      have hv' := Finset.mem_filter.mp (Finset.mem_coe.mp hv)
+      by_contra huv
+      exact hnorep ⟨blk u, u, Finset.mem_filter.mpr ⟨hu'.1, rfl⟩,
+        v, Finset.mem_filter.mpr ⟨hv'.1, hEq.symm⟩, huv, hu'.2, hv'.2⟩
+    have hSblk_card : 4 ≤ Sblk.card := by
+      rw [Finset.card_image_of_injOn hblk_inj_w]
+      exact hW4 w hwW
+    obtain ⟨T4, hT4sub, hT4card⟩ := Finset.exists_subset_card_eq hSblk_card
+    let emb := T4.orderEmbOfFin hT4card
+    let t : Fin 4 → Fin K := fun j => emb j
+    have ht_strict : StrictMono t := emb.strictMono
+    refine Finset.mem_biUnion.mpr ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht_strict⟩,
+      Finset.mem_filter.mpr ⟨hw, ?_⟩⟩
+    intro j
+    have hmem_Sblk : t j ∈ Sblk := hT4sub (Finset.orderEmbOfFin_mem T4 hT4card j)
+    rcases Finset.mem_image.mp hmem_Sblk with ⟨v, hv, hbv⟩
+    rcases Finset.mem_filter.mp hv with ⟨hvV, hwv⟩
+    exact ⟨v, Finset.mem_filter.mpr ⟨hvV, hbv⟩, hwv⟩
+  have hTuples_card : Tuples.card ≤ K ^ 4 := by
+    calc Tuples.card ≤ (Finset.univ : Finset (Fin 4 → Fin K)).card := Finset.card_filter_le _ _
+      _ = K ^ 4 := by simp [Fintype.card_fun]
+  have hex_tuple : ∃ t ∈ Tuples,
+      η * (V.card : ℝ) ^ 2 ≤ ((Wgood.filter (fun w => ∀ j : Fin 4, ∃ v ∈ B (t j), I w v)).card : ℝ) := by
+    by_contra hall
+    push Not at hall
+    have hWgood_pos : 0 < Wgood.card := by
+      have hposR : (0 : ℝ) < (Wgood.card : ℝ) := by
+        have : 0 < (δ / 2) * (V.card : ℝ) ^ 2 := by positivity
+        linarith
+      exact_mod_cast hposR
+    have hTne : Tuples.Nonempty := by
+      by_contra hemp
+      rw [Finset.not_nonempty_iff_eq_empty.mp hemp, Finset.biUnion_empty] at hWgood_sub
+      have hle0 := Finset.card_le_card hWgood_sub
+      rw [Finset.card_empty] at hle0
+      omega
+    have hsum_lt : ∑ t ∈ Tuples,
+        ((Wgood.filter (fun w => ∀ j : Fin 4, ∃ v ∈ B (t j), I w v)).card : ℝ) <
+        ∑ _t ∈ Tuples, (η * (V.card : ℝ) ^ 2) :=
+      Finset.sum_lt_sum_of_nonempty hTne hall
+    have hnat : Wgood.card ≤ ∑ t ∈ Tuples,
+        (Wgood.filter (fun w => ∀ j : Fin 4, ∃ v ∈ B (t j), I w v)).card :=
+      (Finset.card_le_card hWgood_sub).trans Finset.card_biUnion_le
+    have hR : (Wgood.card : ℝ) ≤ ∑ t ∈ Tuples,
+        ((Wgood.filter (fun w => ∀ j : Fin 4, ∃ v ∈ B (t j), I w v)).card : ℝ) := by
+      rw [← Nat.cast_sum]
+      exact Nat.cast_le.mpr hnat
+    rw [Finset.sum_const, nsmul_eq_mul] at hsum_lt
+    have hTR : (Tuples.card : ℝ) ≤ (K : ℝ) ^ 4 := by exact_mod_cast hTuples_card
+    have hK4pos : (0 : ℝ) < (K : ℝ) ^ 4 := by positivity
+    have hK4mul : (K : ℝ) ^ 4 * η = δ / 2 := by
+      dsimp only [η]
+      rw [div_mul_eq_div_div, mul_div_cancel₀ _ hK4pos.ne']
+    have hnn : 0 ≤ η * (V.card : ℝ) ^ 2 := mul_nonneg hη.le (sq_nonneg _)
+    have hbound : (Tuples.card : ℝ) * (η * (V.card : ℝ) ^ 2) ≤ (δ / 2) * (V.card : ℝ) ^ 2 := by
+      calc (Tuples.card : ℝ) * (η * (V.card : ℝ) ^ 2)
+          ≤ (K : ℝ) ^ 4 * (η * (V.card : ℝ) ^ 2) := mul_le_mul_of_nonneg_right hTR hnn
+        _ = ((K : ℝ) ^ 4 * η) * (V.card : ℝ) ^ 2 := (mul_assoc _ _ _).symm
+        _ = (δ / 2) * (V.card : ℝ) ^ 2 := by rw [hK4mul]
     linarith
-  obtain ⟨σ, hσG, hσ_card⟩ := pigeonhole_fin4 G bucket W_good hgood_sub hG_ne hG_card
-    ((δ / (2 * (K : ℝ) ^ 4)) * (m : ℝ) ^ 2)
-    (mul_nonneg hη_pos.le (sq_nonneg _)) hG_bound
-  have hσ_mono : StrictMono σ := (Finset.mem_filter.mp hσG).2
-  have hbucket_ne : (bucket σ).Nonempty := by
-    refine Finset.card_pos.mp ?_
-    refine (Nat.cast_pos (α := ℝ)).mp ?_
-    have hm_real : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm_pos
-    have hpos : 0 < (δ / (2 * (K : ℝ) ^ 4)) * (m : ℝ) ^ 2 := mul_pos hη_pos (pow_pos hm_real 2)
-    linarith
-  obtain ⟨w0, hw0⟩ := hbucket_ne
-  have hw0_spec := (Finset.mem_filter.mp hw0).2
-  have hblk_ne : ∀ i : Fin 4, (blk (σ i)).Nonempty := by
+  obtain ⟨t, htT, hScard⟩ := hex_tuple
+  have ht_strict : StrictMono t := (Finset.mem_filter.mp htT).2
+  let S : Finset β := Wgood.filter (fun w => ∀ j : Fin 4, ∃ v ∈ B (t j), I w v)
+  have hS_ne : S.Nonempty := by
+    have hposR : (0 : ℝ) < (S.card : ℝ) := by
+      have : 0 < η * (V.card : ℝ) ^ 2 := by positivity
+      linarith
+    exact Finset.card_pos.mp (by exact_mod_cast hposR)
+  obtain ⟨w₀, hw₀⟩ := hS_ne
+  have hB_ne : ∀ j : Fin 4, ((B (t j)).image x).Nonempty := by
+    intro j
+    obtain ⟨v, hv, _⟩ := (Finset.mem_filter.mp hw₀).2 j
+    exact ⟨x v, Finset.mem_image_of_mem x hv⟩
+  let mx : Fin 4 → ℝ := fun j => ((B (t j)).image x).max' (hB_ne j)
+  let mn : Fin 4 → ℝ := fun j => ((B (t j)).image x).min' (hB_ne j)
+  have hmn_le_mx : ∀ j : Fin 4, mn j ≤ mx j := fun j =>
+    Finset.min'_le _ _ (Finset.max'_mem _ (hB_ne j))
+  have hmx_lt_mn : ∀ j : Fin 3, mx j.castSucc < mn j.succ := by
+    intro j
+    rcases Finset.mem_image.mp (Finset.max'_mem _ (hB_ne j.castSucc)) with ⟨u, hu, hu_eq⟩
+    rcases Finset.mem_image.mp (Finset.min'_mem _ (hB_ne j.succ)) with ⟨v, hv, hv_eq⟩
+    dsimp only [mx, mn]
+    rw [← hu_eq, ← hv_eq]
+    have hlt_blk : (blk u).val < (blk v).val := by
+      rw [(Finset.mem_filter.mp hu).2, (Finset.mem_filter.mp hv).2]
+      exact ht_strict Fin.castSucc_lt_succ
+    exact hblk_mono u (Finset.mem_filter.mp hu).1 v (Finset.mem_filter.mp hv).1 hlt_blk
+  let c : Fin 5 → ℝ := fun i =>
+    match i with
+    | 0 => mn 0 - 1
+    | 1 => (mx 0 + mn 1) / 2
+    | 2 => (mx 1 + mn 2) / 2
+    | 3 => (mx 2 + mn 3) / 2
+    | 4 => mx 3 + 1
+  have hc_strict : StrictMono c := by
+    refine Fin.strictMono_iff_lt_succ.mpr ?_
     intro i
-    obtain ⟨v, hvV, _, hbv⟩ := hw0_spec i
-    exact ⟨v, Finset.mem_filter.mpr ⟨hvV, hbv⟩⟩
-  let lo : Fin 4 → ℝ := fun i => ((blk (σ i)).image x).min' ((hblk_ne i).image x)
-  let hi : Fin 4 → ℝ := fun i => ((blk (σ i)).image x).max' ((hblk_ne i).image x)
-  have hlo_le_hi : ∀ i : Fin 4, lo i ≤ hi i := by
-    intro i
-    exact Finset.min'_le _ _ (Finset.max'_mem _ ((hblk_ne i).image x))
-  have hhi_lt_lo : ∀ i j : Fin 4, i < j → hi i < lo j := by
-    intro i j hij
-    obtain ⟨u, hu, hu_eq⟩ := Finset.mem_image.mp (Finset.max'_mem ((blk (σ i)).image x) ((hblk_ne i).image x))
-    obtain ⟨v, hv, hv_eq⟩ := Finset.mem_image.mp (Finset.min'_mem ((blk (σ j)).image x) ((hblk_ne j).image x))
-    have huV : u ∈ V := (Finset.mem_filter.mp hu).1
-    have hvV : v ∈ V := (Finset.mem_filter.mp hv).1
-    have hbu : bIdx u = σ i := (Finset.mem_filter.mp hu).2
-    have hbv : bIdx v = σ j := (Finset.mem_filter.mp hv).2
-    have hlt_x : x u < x v := hx_lt_of_bIdx_lt u huV v hvV (by rw [hbu, hbv]; exact hσ_mono hij)
-    dsimp only [hi, lo]
-    linarith
-  let c : Fin 5 → ℝ := fun k => match k with
-    | 0 => lo 0 - 1
-    | 1 => (hi 0 + lo 1) / 2
-    | 2 => (hi 1 + lo 2) / 2
-    | 3 => (hi 2 + lo 3) / 2
-    | 4 => hi 3 + 1
-  have hc_mono : StrictMono c := by
-    have h00 : lo 0 ≤ hi 0 := hlo_le_hi 0
-    have h11 : lo 1 ≤ hi 1 := hlo_le_hi 1
-    have h22 : lo 2 ≤ hi 2 := hlo_le_hi 2
-    have h33 : lo 3 ≤ hi 3 := hlo_le_hi 3
-    have h01 : hi 0 < lo 1 := hhi_lt_lo 0 1 (by decide)
-    have h12 : hi 1 < lo 2 := hhi_lt_lo 1 2 (by decide)
-    have h23 : hi 2 < lo 3 := hhi_lt_lo 2 3 (by decide)
-    have hc01 : c 0 < c 1 := by dsimp [c]; linarith
-    have hc12 : c 1 < c 2 := by dsimp [c]; linarith
-    have hc23 : c 2 < c 3 := by dsimp [c]; linarith
-    have hc34 : c 3 < c 4 := by dsimp [c]; linarith
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> first
-      | exact absurd hij (by decide)
-      | exact hc01
-      | exact hc01.trans hc12
-      | exact (hc01.trans hc12).trans hc23
-      | exact ((hc01.trans hc12).trans hc23).trans hc34
-      | exact hc12
-      | exact hc12.trans hc23
-      | exact (hc12.trans hc23).trans hc34
-      | exact hc23
-      | exact hc23.trans hc34
-      | exact hc34
-  have hS_sub : bucket σ ⊆ W := (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
-  have hco : ∀ i : Fin 4, c i.castSucc < lo i ∧ hi i < c i.succ := by
-    have h00 : lo 0 ≤ hi 0 := hlo_le_hi 0
-    have h11 : lo 1 ≤ hi 1 := hlo_le_hi 1
-    have h22 : lo 2 ≤ hi 2 := hlo_le_hi 2
-    have h33 : lo 3 ≤ hi 3 := hlo_le_hi 3
-    have h01 : hi 0 < lo 1 := hhi_lt_lo 0 1 (by decide)
-    have h12 : hi 1 < lo 2 := hhi_lt_lo 1 2 (by decide)
-    have h23 : hi 2 < lo 3 := hhi_lt_lo 2 3 (by decide)
-    intro i
-    fin_cases i
-    · change c 0 < lo 0 ∧ hi 0 < c 1
-      dsimp only [c]; constructor <;> linarith
-    · change c 1 < lo 1 ∧ hi 1 < c 2
-      dsimp only [c]; constructor <;> linarith
-    · change c 2 < lo 2 ∧ hi 2 < c 3
-      dsimp only [c]; constructor <;> linarith
-    · change c 3 < lo 3 ∧ hi 3 < c 4
-      dsimp only [c]; constructor <;> linarith
-  refine ⟨bucket σ, hS_sub, c, hc_mono, hσ_card, fun w hw i => ?_⟩
-  obtain ⟨v, hvV, hIwv, hbv⟩ := (Finset.mem_filter.mp hw).2 i
-  have hv_blk : v ∈ blk (σ i) := Finset.mem_filter.mpr ⟨hvV, hbv⟩
-  have hxv_mem : x v ∈ (blk (σ i)).image x := Finset.mem_image_of_mem x hv_blk
-  have hlo_v : lo i ≤ x v := Finset.min'_le _ _ hxv_mem
-  have hv_hi : x v ≤ hi i := Finset.le_max' _ _ hxv_mem
-  exact ⟨v, hvV, hIwv, (hco i).1.trans_le hlo_v, hv_hi.trans_lt (hco i).2⟩
+    have h01 : mx 0 < mn 1 := hmx_lt_mn 0
+    have h12 : mx 1 < mn 2 := hmx_lt_mn 1
+    have h23 : mx 2 < mn 3 := hmx_lt_mn 2
+    have hm0 := hmn_le_mx 0
+    have hm1 := hmn_le_mx 1
+    have hm2 := hmn_le_mx 2
+    have hm3 := hmn_le_mx 3
+    match i with
+    | 0 => dsimp [c]; linarith
+    | 1 => dsimp [c]; linarith
+    | 2 => dsimp [c]; linarith
+    | 3 => dsimp [c]; linarith
+  refine ⟨S, (Finset.filter_subset _ Wgood).trans (Finset.filter_subset _ W), c, hc_strict, hScard, ?_⟩
+  intro w hw j
+  obtain ⟨v, hvB, hwv⟩ := (Finset.mem_filter.mp hw).2 j
+  have hvV : v ∈ V := (Finset.mem_filter.mp hvB).1
+  have hv_ge : mn j ≤ x v := Finset.min'_le _ _ (Finset.mem_image_of_mem x hvB)
+  have hv_le : x v ≤ mx j := Finset.le_max' _ _ (Finset.mem_image_of_mem x hvB)
+  have h01 : mx 0 < mn 1 := hmx_lt_mn 0
+  have h12 : mx 1 < mn 2 := hmx_lt_mn 1
+  have h23 : mx 2 < mn 3 := hmx_lt_mn 2
+  refine ⟨v, hvV, hwv, ?_⟩
+  match j with
+  | 0 => dsimp [c] at hv_ge hv_le ⊢; constructor <;> linarith
+  | 1 => dsimp [c] at hv_ge hv_le ⊢; constructor <;> linarith
+  | 2 => dsimp [c] at hv_ge hv_le ⊢; constructor <;> linarith
+  | 3 => dsimp [c] at hv_ge hv_le ⊢; constructor <;> linarith

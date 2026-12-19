@@ -38,15 +38,9 @@ theorem OMA.solution : OMA.R_Erdos448_erdos_448_variants_erdos_tenenbaum_R1_H2_R
     intro _
     obtain ⟨d₁, m₁, hd₁, rfl, hc₁, hs₁, hp₁⟩ := iha (by omega)
     obtain ⟨d₂, m₂, hd₂, rfl, hc₂, hs₂, hp₂⟩ := ihb (by omega)
-    have h12 : Nat.Coprime d₁ m₂ :=
-      (hab.coprime_dvd_right (dvd_mul_left m₂ d₂)).coprime_dvd_left (dvd_mul_right d₁ m₁)
-    have h21 : Nat.Coprime d₂ m₁ :=
-      (hab.symm.coprime_dvd_right (dvd_mul_left m₁ d₁)).coprime_dvd_left (dvd_mul_right d₂ m₂)
-    have hmm : Nat.Coprime m₁ m₂ :=
-      (hab.coprime_dvd_right (dvd_mul_left m₂ d₂)).coprime_dvd_left (dvd_mul_left m₁ d₁)
     refine ⟨d₁ * d₂, m₁ * m₂, Nat.mul_pos hd₁ hd₂, by ring, ?_, ?_, ?_⟩
-    · exact Nat.Coprime.mul (Nat.Coprime.mul_right hc₁ h12) (Nat.Coprime.mul_right h21 hc₂)
-    · exact (Nat.squarefree_mul hmm).mpr ⟨hs₁, hs₂⟩
+    · exact Nat.Coprime.mul (Nat.Coprime.mul_right hc₁ ((hab.coprime_dvd_right (dvd_mul_left m₂ d₂)).coprime_dvd_left (dvd_mul_right d₁ m₁))) (Nat.Coprime.mul_right ((hab.symm.coprime_dvd_right (dvd_mul_left m₁ d₁)).coprime_dvd_left (dvd_mul_right d₂ m₂)) hc₂)
+    · exact (Nat.squarefree_mul ((hab.coprime_dvd_right (dvd_mul_left m₂ d₂)).coprime_dvd_left (dvd_mul_left m₁ d₁))).mpr ⟨hs₁, hs₂⟩
     · intro q hq hqd
       rcases (Nat.Prime.dvd_mul hq).mp hqd with h | h
       · exact Dvd.dvd.mul_right (hp₁ q hq h) d₂

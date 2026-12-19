@@ -18,8 +18,6 @@ reduction was merged, so its Lean was never compiled.
 open EuclideanGeometry
 open scoped Classical
 
-namespace OMAPairCountR2H1
-
 /-- Unpack membership in `linesWithPointsFor 4`. -/
 theorem mem_lines4 {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (h : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
@@ -47,9 +45,7 @@ theorem offDiag_card_eq (s : Finset ℝ²) : s.offDiag.card = s.card * s.card - 
     | exact Finset.card_offDiag
     | simp [Finset.offDiag_card]
 
-theorem pair_count : ∀ (S : Finset ℝ²) (A : Finset (AffineSubspace ℝ ℝ²)),
-    (∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) →
-    12 * A.card ≤ S.card * S.card - S.card := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R2_H2_R1_H2_R2.H1 := by
   intro S A hA
   let pts : AffineSubspace ℝ ℝ² → Finset ℝ² := fun L => S.filter (fun p => p ∈ L)
   have h12 : ∀ L ∈ A, (pts L).offDiag.card = 12 := by
@@ -89,8 +85,3 @@ theorem pair_count : ∀ (S : Finset ℝ²) (A : Finset (AffineSubspace ℝ ℝ�
     _ = (A.biUnion (fun L => (pts L).offDiag)).card := (Finset.card_biUnion hdisj).symm
     _ ≤ S.offDiag.card := Finset.card_le_card hsub
     _ = S.card * S.card - S.card := offDiag_card_eq S
-
-end OMAPairCountR2H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R2_H2_R1_H2_R2.H1 :=
-  OMAPairCountR2H1.pair_count

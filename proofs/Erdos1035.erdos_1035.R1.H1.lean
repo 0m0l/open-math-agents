@@ -43,8 +43,6 @@ theorem bridge
     have key : ((K * (2 ^ n - G.degree v) : ℕ) : ℝ) < ((2 ^ n : ℕ) : ℝ) := by
       push_cast [Nat.cast_sub hle]
       have h1 : (2 : ℝ) ^ n - G.degree v < c * 2 ^ n := by linarith
-      have h2 : (K : ℝ) * ((2 : ℝ) ^ n - G.degree v) ≤ K * (c * 2 ^ n) :=
-        mul_le_mul_of_nonneg_left h1.le (by linarith)
       nlinarith
     exact_mod_cast key
   · exfalso

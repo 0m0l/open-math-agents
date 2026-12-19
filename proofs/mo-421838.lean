@@ -1,47 +1,37 @@
 import OMAStatements.S_mo_421838
 
+/-! The mixed terms of the alternating tensors occur in opposite orders. Both
+surviving contractions are equal, canceling the factor 1/2. -/
 open OMA.S_mo_421838
-
-lemma form_ll_421838 {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (i j : Fin n) :
-    form A (.inl i) (.inl j) = 0 := by
-  simp [form, wedge, dz, dbar]
-
-lemma form_rr_421838 {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (i j : Fin n) :
-    form A (.inr i) (.inr j) = 0 := by
-  simp [form, wedge, dz, dbar]
-
-lemma form_lr_421838 {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (i j : Fin n) :
-    form A (.inl i) (.inr j) = Complex.I * A i j := by
-  simp [form, wedge, dz, dbar, mul_ite, ite_mul]
-
-lemma form_rl_421838 {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (i j : Fin n) :
-    form A (.inr j) (.inl i) = -(Complex.I * A i j) := by
-  simp [form, wedge, dz, dbar, mul_ite, ite_mul, Finset.sum_neg_distrib]
-
-lemma contract_421838 (h g a b : ℂ) :
-    h * g * (Complex.I * a) * (-(Complex.I * b)) = h * g * a * b := by
-  calc
-    _ = -(Complex.I ^ 2) * (h * g * a * b) := by ring
-    _ = _ := by simp [Complex.I_sq]
-
-lemma contract_rev_421838 (h g a b : ℂ) :
-    g * h * (-(Complex.I * a)) * (Complex.I * b) = h * g * a * b := by
-  calc
-    _ = h * g * (Complex.I * a) * (-(Complex.I * b)) := by ring
-    _ = _ := contract_421838 h g a b
+private theorem pairFormula {n : ℕ} (H A B : Matrix (Fin n) (Fin n) ℂ) :
+    exteriorPair H (form A) (form B) = ∑ i, ∑ j, ∑ d, ∑ k, H i d * H k j * A i j * B k d := by
+  have pieces (M : Matrix (Fin n) (Fin n) ℂ) (i j : Fin n) :
+      form M (.inl i) (.inl j) = 0 ∧ form M (.inr i) (.inr j) = 0 ∧
+      form M (.inl i) (.inr j) = Complex.I * M i j ∧
+      form M (.inr j) (.inl i) = -(Complex.I * M i j) := by
+    simp [form, wedge, dz, dbar, mul_ite, Finset.sum_neg_distrib]
+  have p₁ := fun M i j => (pieces M i j).1
+  have p₂ := fun M i j => (pieces M i j).2.1
+  have p₃ := fun M i j => (pieces M i j).2.2.1
+  have p₄ := fun M i j => (pieces M i j).2.2.2
+  rw [exteriorPair]
+  simp only [Fintype.sum_sum_type, cometric, p₁, p₂, p₃, p₄, mul_zero, zero_mul,
+    Finset.sum_const_zero, add_zero, zero_add]
+  let F := fun i j d k => H i d * H k j * A i j * B k d
+  have first (i j d k : Fin n) :
+      H i d * H k j * (Complex.I * A i j) * -(Complex.I * B k d) = F i j d k := by
+    dsimp [F]; linear_combination -(H i d * H k j * A i j * B k d) * Complex.I_sq
+  have second (i j k d : Fin n) :
+      H k j * H i d * -(Complex.I * A i j) * (Complex.I * B k d) = F i j d k := by
+    rw [← first]; ring
+  simp only [first, second]
+  have swap : (∑ j, ∑ i, ∑ k, ∑ d, F i j d k) = ∑ i, ∑ j, ∑ d, ∑ k, F i j d k := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => Finset.sum_comm
+  rw [swap]
+  ring
 
 theorem OMA.solution : type_of% @OMA.S_mo_421838.main := by
   intro n H A B _
-  unfold exteriorPair
-  apply (div_eq_iff (by norm_num : (2 : ℂ) ≠ 0)).2
-  simp only [Fintype.sum_sum_type, form_ll_421838, form_rr_421838, form_lr_421838,
-    form_rl_421838, cometric, zero_mul, mul_zero, Finset.sum_const_zero, zero_add,
-    add_zero, contract_421838, contract_rev_421838]
-  rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
-    (f := fun j i : Fin n => ∑ k : Fin n, ∑ d : Fin n, H i d * H k j * A i j * B k d)]
-  have hs (i j : Fin n) :
-      (∑ k : Fin n, ∑ d : Fin n, H i d * H k j * A i j * B k d) =
-      ∑ d : Fin n, ∑ k : Fin n, H i d * H k j * A i j * B k d :=
-    Finset.sum_comm
-  simp only [hs]
-  ring
+  exact pairFormula H A B
+

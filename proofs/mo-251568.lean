@@ -1,573 +1,282 @@
 import OMAStatements.S_mo_251568
 import Mathlib
 
-noncomputable section
+/-! Both directions via an eigenbasis of `Xᵀ X`: the nuclear norm is attained by the polar
+factor, and a feasible block matrix bounds every pairing with a contraction. -/
 
-namespace OMA.P_mo_251568
+open Matrix Finset
+open OMA.S_mo_251568
 
-open scoped BigOperators Matrix
+namespace Mo251568
 
-private lemma sum_rank1_quad {p q : ℕ} (σ : Fin q → ℝ) (w : Fin q → Fin p → ℝ) (x : Fin p → ℝ) :
-    (∑ i : Fin p, ∑ i' : Fin p, x i * (∑ k : Fin q, σ k * w k i * w k i') * x i') =
-      ∑ k : Fin q, σ k * (∑ i : Fin p, x i * w k i) ^ 2 := by
-  symm
-  calc (∑ k : Fin q, σ k * (∑ i : Fin p, x i * w k i) ^ 2)
-      = ∑ k : Fin q, ∑ i : Fin p, ∑ i' : Fin p, x i * (σ k * w k i * w k i') * x i' := by
-          refine Finset.sum_congr rfl fun k _ => ?_
-          rw [sq]
-          simp_rw [Finset.sum_mul, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun i' _ => by ring
-    _ = ∑ i : Fin p, ∑ k : Fin q, ∑ i' : Fin p, x i * (σ k * w k i * w k i') * x i' :=
-          Finset.sum_comm
-    _ = ∑ i : Fin p, ∑ i' : Fin p, ∑ k : Fin q, x i * (σ k * w k i * w k i') * x i' :=
-          Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-    _ = ∑ i : Fin p, ∑ i' : Fin p, x i * (∑ k : Fin q, σ k * w k i * w k i') * x i' := by
-          refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun i' _ => ?_
-          simp_rw [Finset.mul_sum, Finset.sum_mul]
+variable {n m : ℕ}
 
-private lemma sum_eq_dot {k : ℕ} (u v : Fin k → ℝ) :
-    (∑ i : Fin k, u i * v i) = dotProduct u v := rfl
+lemma transpose_contraction (B : Mat n m) (hB : contraction n m B) (z : Fin n → ℝ) :
+    ∑ j, (∑ i, B i j * z i)^2 ≤ ∑ i, (z i)^2 := by
+  set w : Fin m → ℝ := fun j => ∑ i, B i j * z i with hw
+  change ∑ j, (w j)^2 ≤ _
+  have e : ∑ j, (w j)^2 = ∑ i, z i * ∑ j, B i j * w j := by
+    calc ∑ j, (w j)^2 = ∑ j, ∑ i, (B i j * z i) * w j := by
+          refine sum_congr rfl fun j _ => ?_
+          rw [← sum_mul, sq]
+      _ = ∑ i, ∑ j, (B i j * z i) * w j := sum_comm
+      _ = _ := by
+          refine sum_congr rfl fun i _ => ?_
+          rw [mul_sum]
+          exact sum_congr rfl fun j _ => by ring
+  have cs := sum_mul_sq_le_sq_mul_sq univ z (fun i => ∑ j, B i j * w j)
+  rw [← e] at cs
+  have h2 : (∑ j, (w j)^2)^2 ≤ (∑ i, (z i)^2) * ∑ j, (w j)^2 :=
+    cs.trans (mul_le_mul_of_nonneg_left (hB w) (sum_nonneg fun _ _ => sq_nonneg _))
+  rcases (sum_nonneg fun j (_ : j ∈ univ) => sq_nonneg (w j)).eq_or_lt with h | h
+  · rw [← h]; exact sum_nonneg fun _ _ => sq_nonneg _
+  · rw [sq] at h2
+    exact le_of_mul_le_mul_right h2 h
 
-private lemma orthonormalBasis_coords {k : ℕ}
-    (e : OrthonormalBasis (Fin k) ℝ (EuclideanSpace ℝ (Fin k))) :
-    (∀ r s : Fin k, (∑ i : Fin k, (e r).ofLp i * (e s).ofLp i) = if r = s then 1 else 0) ∧
-    (∀ z : Fin k → ℝ, ∀ i : Fin k,
-      (∑ r : Fin k, (∑ j : Fin k, (e r).ofLp j * z j) * (e r).ofLp i) = z i) := by
-  constructor
-  · intro r s
-    have horth := (orthonormal_iff_ite.mp e.orthonormal) r s
-    have hinner : inner ℝ (e r) (e s) = ∑ i : Fin k, (e r).ofLp i * (e s).ofLp i := by
-      rw [PiLp.inner_apply]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      simp [RCLike.inner_apply, mul_comm]
-    rw [← hinner]
-    exact horth
-  · intro z i
-    let zLp : EuclideanSpace ℝ (Fin k) := (EuclideanSpace.equiv (Fin k) ℝ).symm z
-    have hrepr : (∑ r : Fin k, inner ℝ (e r) zLp • e r) = zLp := e.sum_repr' zLp
-    let φ := EuclideanSpace.equiv (Fin k) ℝ
-    have hcoord := congrArg (fun v : EuclideanSpace ℝ (Fin k) => (φ v) i) hrepr
-    have hinner : ∀ r : Fin k, inner ℝ (e r) zLp = ∑ j : Fin k, (e r).ofLp j * z j := by
-      intro r
-      rw [PiLp.inner_apply]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      have hj : zLp.ofLp j = z j := rfl
-      simp [hj, RCLike.inner_apply, mul_comm]
-    have hsum : (φ (∑ r : Fin k, inner ℝ (e r) zLp • e r)) i =
-        ∑ r : Fin k, (∑ j : Fin k, (e r).ofLp j * z j) * (e r).ofLp i := by
-      simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hinner]
-      rfl
-    have hz : (φ zLp) i = z i := rfl
-    rw [hsum, hz] at hcoord
-    exact hcoord
-
-private lemma symm_quadratic_decomp {k : ℕ} (M : Matrix (Fin k) (Fin k) ℝ)
-    (hM : M.IsHermitian) (z : Fin k → ℝ) :
-    (∑ i : Fin k, ∑ j : Fin k, z i * M i j * z j) =
-      ∑ r : Fin k, hM.eigenvalues r * (∑ i : Fin k, (hM.eigenvectorBasis r).ofLp i * z i) ^ 2 := by
-  let e := hM.eigenvectorBasis
-  let w : Fin k → Fin k → ℝ := fun r i => (e r).ofLp i
-  have hbasis := orthonormalBasis_coords e
-  let d : Fin k → ℝ := fun r => ∑ j : Fin k, w r j * z j
-  have hz : ∀ j : Fin k, z j = ∑ r : Fin k, d r * w r j :=
-    fun j => (hbasis.2 z j).symm
-  have hMz : ∀ i : Fin k, (∑ j : Fin k, M i j * z j) =
-      ∑ r : Fin k, d r * hM.eigenvalues r * w r i := by
-    intro i
-    calc (∑ j : Fin k, M i j * z j)
-        = ∑ j : Fin k, M i j * (∑ r : Fin k, d r * w r j) := by
-            refine Finset.sum_congr rfl fun j _ => ?_; rw [hz j]
-      _ = ∑ r : Fin k, d r * (∑ j : Fin k, M i j * w r j) := by
-            simp_rw [Finset.mul_sum]
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun j _ => by ring
-      _ = ∑ r : Fin k, d r * hM.eigenvalues r * w r i := by
-            refine Finset.sum_congr rfl fun r _ => ?_
-            have heig := congrFun (hM.mulVec_eigenvectorBasis r) i
-            change (∑ j : Fin k, M i j * w r j) = hM.eigenvalues r * w r i at heig
-            rw [heig]
-            ring
-  calc (∑ i : Fin k, ∑ j : Fin k, z i * M i j * z j)
-      = ∑ i : Fin k, z i * (∑ j : Fin k, M i j * z j) := by
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ => by ring
-    _ = ∑ i : Fin k, z i * (∑ r : Fin k, d r * hM.eigenvalues r * w r i) := by
-          refine Finset.sum_congr rfl fun i _ => by rw [hMz i]
-    _ = ∑ r : Fin k, hM.eigenvalues r * d r * (∑ i : Fin k, w r i * z i) := by
-          simp_rw [Finset.mul_sum]
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun i _ => by ring
-    _ = ∑ r : Fin k, hM.eigenvalues r * d r ^ 2 := by
-          refine Finset.sum_congr rfl fun r _ => ?_
-          change hM.eigenvalues r * d r * d r = hM.eigenvalues r * d r ^ 2
-          ring
-
-private lemma contraction_transpose {n m : ℕ} (B : OMA.S_mo_251568.Mat n m)
-    (hB : OMA.S_mo_251568.contraction n m B) (u : Fin n → ℝ) :
-    (∑ j : Fin m, (∑ i : Fin n, u i * B i j) ^ 2) ≤ ∑ i : Fin n, u i ^ 2 := by
-  let z : Fin m → ℝ := fun j => ∑ i : Fin n, u i * B i j
-  have hBz : (∑ i : Fin n, (∑ j : Fin m, B i j * z j) ^ 2) ≤ ∑ j : Fin m, z j ^ 2 := hB z
-  have hcs : (∑ i : Fin n, u i * (∑ j : Fin m, B i j * z j)) ^ 2 ≤
-      (∑ i : Fin n, u i ^ 2) * (∑ i : Fin n, (∑ j : Fin m, B i j * z j) ^ 2) :=
-    Finset.sum_mul_sq_le_sq_mul_sq Finset.univ u (fun i => ∑ j : Fin m, B i j * z j)
-  have hid : (∑ i : Fin n, u i * (∑ j : Fin m, B i j * z j)) = ∑ j : Fin m, z j ^ 2 := by
-    simp_rw [Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    calc (∑ i : Fin n, u i * (B i j * z j))
-        = (∑ i : Fin n, u i * B i j) * z j := by
-            rw [Finset.sum_mul]
-            refine Finset.sum_congr rfl fun i _ => by ring
-      _ = z j ^ 2 := by change z j * z j = z j ^ 2; ring
-  have hS0 : 0 ≤ ∑ j : Fin m, z j ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg (z j)
-  by_cases hzero : (∑ j : Fin m, z j ^ 2) = 0
-  · rw [hzero]
-    exact Finset.sum_nonneg fun i _ => sq_nonneg (u i)
-  · have hpos : 0 < ∑ j : Fin m, z j ^ 2 := lt_of_le_of_ne hS0 (Ne.symm hzero)
-    rw [hid] at hcs
-    have hmul : (∑ j : Fin m, z j ^ 2) ^ 2 ≤ (∑ i : Fin n, u i ^ 2) * (∑ j : Fin m, z j ^ 2) := by
-      refine hcs.trans ?_
-      exact mul_le_mul_of_nonneg_left hBz (Finset.sum_nonneg fun i _ => sq_nonneg (u i))
-    have hsq : (∑ j : Fin m, z j ^ 2) * (∑ j : Fin m, z j ^ 2) ≤
-        (∑ i : Fin n, u i ^ 2) * (∑ j : Fin m, z j ^ 2) := by
-      simpa [sq] using hmul
-    exact le_of_mul_le_mul_right hsq hpos
-
-private lemma psd_symm_decomp {n : ℕ} (U : OMA.S_mo_251568.Mat n n)
-    (hUsymm : ∀ i j, U i j = U j i)
-    (hUpsd : ∀ x : Fin n → ℝ, 0 ≤ ∑ i : Fin n, ∑ j : Fin n, x i * U i j * x j) :
-    ∃ (lam : Fin n → ℝ) (w : Fin n → Fin n → ℝ),
-      (∀ r, 0 ≤ lam r) ∧
-      (∀ r, (∑ i : Fin n, w r i ^ 2) = 1) ∧
-      (∑ i : Fin n, U i i) = (∑ r : Fin n, lam r) ∧
-      (∀ z : Fin n → ℝ, (∑ i : Fin n, ∑ j : Fin n, z i * U i j * z j) =
-        ∑ r : Fin n, lam r * (∑ i : Fin n, w r i * z i) ^ 2) := by
-  let UM : Matrix (Fin n) (Fin n) ℝ := Matrix.of U
-  have hUherm : UM.IsHermitian := by
-    ext i j
-    exact hUsymm j i
-  let e := hUherm.eigenvectorBasis
-  let lam := hUherm.eigenvalues
-  let w : Fin n → Fin n → ℝ := fun r i => (e r).ofLp i
-  have hbasis := orthonormalBasis_coords e
-  refine ⟨lam, w, ?_, ?_, ?_, ?_⟩
-  · intro r
-    have hq := hUpsd (w r)
-    have hdecomp := symm_quadratic_decomp UM hUherm (w r)
-    have hdiag : ∀ s : Fin n, (∑ i : Fin n, (hUherm.eigenvectorBasis s).ofLp i * w r i) =
-        if s = r then 1 else 0 := fun s => hbasis.1 s r
-    have heq : (∑ i : Fin n, ∑ j : Fin n, w r i * UM i j * w r j) = lam r := by
-      rw [hdecomp]
-      simp_rw [hdiag]
-      simp [lam]
-    change 0 ≤ ∑ i : Fin n, ∑ j : Fin n, w r i * UM i j * w r j at hq
-    rw [heq] at hq
-    exact hq
-  · intro r
-    have hb := hbasis.1 r r
-    simp only [if_true] at hb
-    calc (∑ i : Fin n, w r i ^ 2) = ∑ i : Fin n, w r i * w r i := by
-          refine Finset.sum_congr rfl fun i _ => sq (w r i)
-      _ = 1 := hb
-  · have ht := hUherm.trace_eq_sum_eigenvalues
-    simpa [Matrix.trace, UM] using ht
-  · intro z
-    exact symm_quadratic_decomp UM hUherm z
-
-private lemma sdp_to_nuclear {n m : ℕ} (X : OMA.S_mo_251568.Mat n m) (t : ℝ)
-    (U : OMA.S_mo_251568.Mat n n) (V : OMA.S_mo_251568.Mat m m)
-    (hpsd : OMA.S_mo_251568.blockPSD n m X U V)
-    (htr : (∑ i : Fin n, U i i) + (∑ j : Fin m, V j j) ≤ 2 * t) :
-    OMA.S_mo_251568.nuclearLe n m X t := by
-  rcases hpsd with ⟨hUsymm, _, hquad⟩
-  have hUpsd : ∀ x : Fin n → ℝ, 0 ≤ ∑ i : Fin n, ∑ j : Fin n, x i * U i j * x j := by
-    intro x
-    have hq := hquad x 0
-    have hX0 : (∑ i : Fin n, ∑ j : Fin m, x i * X i j * (0 : Fin m → ℝ) j) = 0 := by simp
-    have hV0 : (∑ j : Fin m, ∑ j' : Fin m, (0 : Fin m → ℝ) j * V j j' * (0 : Fin m → ℝ) j') = 0 := by simp
-    rw [hX0, mul_zero, add_zero, hV0, add_zero] at hq
-    exact hq
-  rcases psd_symm_decomp U hUsymm hUpsd with ⟨lam, w, hlam_nonneg, hw_unit, hUtrace, hUdecomp⟩
+lemma backward (X : Mat n m) (U : Mat n n) (V : Mat m m) (t : ℝ) (h : blockPSD n m X U V)
+    (ht : ∑ i, U i i + ∑ j, V j j ≤ 2*t) : nuclearLe n m X t := by
   intro B hB
-  let delta : Fin m → Fin m → ℝ := fun k j => if j = k then 1 else 0
-  have hpoint : ∀ k : Fin m,
-      0 ≤ (∑ i : Fin n, ∑ i' : Fin n, (-B i k) * U i i' * (-B i' k)) +
-          2 * (∑ i : Fin n, ∑ j : Fin m, (-B i k) * X i j * delta k j) +
-          (∑ j : Fin m, ∑ j' : Fin m, delta k j * V j j' * delta k j') :=
-    fun k => hquad (fun i => -B i k) (delta k)
-  have hsum : 0 ≤
-      (∑ k : Fin m, ∑ i : Fin n, ∑ i' : Fin n, (-B i k) * U i i' * (-B i' k)) +
-      (∑ k : Fin m, 2 * ∑ i : Fin n, ∑ j : Fin m, (-B i k) * X i j * delta k j) +
-      (∑ k : Fin m, ∑ j : Fin m, ∑ j' : Fin m, delta k j * V j j' * delta k j') := by
-    have h := Finset.sum_nonneg fun k (_ : k ∈ Finset.univ) => hpoint k
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at h
-    exact h
-  have hU_term : (∑ k : Fin m, ∑ i : Fin n, ∑ i' : Fin n, (-B i k) * U i i' * (-B i' k)) ≤
-      ∑ i : Fin n, U i i := by
-    have hterm_k : ∀ k : Fin m,
-        (∑ i : Fin n, ∑ i' : Fin n, (-B i k) * U i i' * (-B i' k)) =
-          ∑ r : Fin n, lam r * (∑ i : Fin n, w r i * B i k) ^ 2 := by
-      intro k
-      calc (∑ i : Fin n, ∑ i' : Fin n, (-B i k) * U i i' * (-B i' k))
-          = ∑ i : Fin n, ∑ i' : Fin n, B i k * U i i' * B i' k := by
-              refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun i' _ => by ring
-        _ = ∑ r : Fin n, lam r * (∑ i : Fin n, w r i * B i k) ^ 2 :=
-              hUdecomp (fun i => B i k)
-    calc (∑ k : Fin m, ∑ i : Fin n, ∑ i' : Fin n, (-B i k) * U i i' * (-B i' k))
-        = ∑ k : Fin m, ∑ r : Fin n, lam r * (∑ i : Fin n, w r i * B i k) ^ 2 :=
-            Finset.sum_congr rfl fun k _ => hterm_k k
-      _ = ∑ r : Fin n, ∑ k : Fin m, lam r * (∑ i : Fin n, w r i * B i k) ^ 2 :=
-            Finset.sum_comm
-      _ = ∑ r : Fin n, lam r * (∑ k : Fin m, (∑ i : Fin n, w r i * B i k) ^ 2) := by
-            refine Finset.sum_congr rfl fun r _ => (Finset.mul_sum _ _ _).symm
-      _ ≤ ∑ r : Fin n, lam r * (∑ i : Fin n, w r i ^ 2) := by
-            refine Finset.sum_le_sum fun r _ => ?_
-            exact mul_le_mul_of_nonneg_left (contraction_transpose B hB (w r)) (hlam_nonneg r)
-      _ = ∑ r : Fin n, lam r := by
-            refine Finset.sum_congr rfl fun r _ => ?_
-            rw [hw_unit r, mul_one]
-      _ = ∑ i : Fin n, U i i := hUtrace.symm
-  have hX_term : (∑ k : Fin m, 2 * ∑ i : Fin n, ∑ j : Fin m, (-B i k) * X i j * delta k j) =
-      -2 * ∑ i : Fin n, ∑ k : Fin m, X i k * B i k := by
-    have hinner_k : ∀ k : Fin m,
-        (∑ i : Fin n, ∑ j : Fin m, (-B i k) * X i j * delta k j) =
-          -∑ i : Fin n, X i k * B i k := by
-      intro k
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      have hsingle : (∑ j : Fin m, (-B i k) * X i j * delta k j) = (-B i k) * X i k := by
-        rw [Finset.sum_eq_single k]
-        · dsimp [delta]; simp
-        · intro j _ hjk; dsimp [delta]; simp [hjk]
-        · intro hk; exact (hk (Finset.mem_univ k)).elim
-      rw [hsingle]
-      ring
-    calc (∑ k : Fin m, 2 * ∑ i : Fin n, ∑ j : Fin m, (-B i k) * X i j * delta k j)
-        = ∑ k : Fin m, 2 * (-∑ i : Fin n, X i k * B i k) :=
-            Finset.sum_congr rfl fun k _ => by rw [hinner_k k]
-      _ = ∑ k : Fin m, ∑ i : Fin n, (-2) * (X i k * B i k) := by
-            refine Finset.sum_congr rfl fun k _ => ?_
-            rw [mul_neg, Finset.mul_sum, ← Finset.sum_neg_distrib]
-            refine Finset.sum_congr rfl fun i _ => by ring
-      _ = ∑ i : Fin n, ∑ k : Fin m, (-2) * (X i k * B i k) := Finset.sum_comm
-      _ = -2 * ∑ i : Fin n, ∑ k : Fin m, X i k * B i k := by
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun i _ => (Finset.mul_sum _ _ _).symm
-  have hV_term : (∑ k : Fin m, ∑ j : Fin m, ∑ j' : Fin m,
-      delta k j * V j j' * delta k j') = ∑ k : Fin m, V k k := by
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Finset.sum_eq_single k]
-    · rw [Finset.sum_eq_single k]
-      · dsimp [delta]; simp
-      · intro j' _ hj'; dsimp [delta]; simp [hj']
-      · intro hk; exact (hk (Finset.mem_univ k)).elim
-    · intro j _ hj
-      refine Finset.sum_eq_zero fun j' _ => ?_
-      dsimp [delta]; simp [hj]
-    · intro hk; exact (hk (Finset.mem_univ k)).elim
-  rw [hX_term, hV_term] at hsum
-  linarith only [htr, hsum, hU_term]
+  obtain ⟨hU, -, hq⟩ := h
+  have hpsd : (Matrix.of U).PosSemidef := by
+    refine PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x => ?_
+    · ext i j
+      simpa using hU j i
+    · have := hq x 0
+      simp only [Pi.zero_apply, mul_zero, sum_const_zero, add_zero, zero_mul] at this
+      simpa [dotProduct, mulVec, mul_sum, mul_assoc] using this
+  obtain ⟨C, hC⟩ : ∃ C : Matrix (Fin n) (Fin n) ℝ, Matrix.of U = Cᴴ * C := by
+    open scoped MatrixOrder in
+    exact CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hpsd.nonneg
+  have hUC : ∀ i i', U i i' = ∑ k, C k i * C k i' := by
+    intro i i'
+    have := congrFun (congrFun hC i) i'
+    simpa [Matrix.mul_apply] using this
+  have quad : ∀ b : Fin n → ℝ, ∑ i, ∑ i', b i * U i i' * b i' = ∑ k, (∑ i, C k i * b i)^2 := by
+    intro b
+    calc ∑ i, ∑ i', b i * U i i' * b i'
+        = ∑ i, ∑ i', ∑ k, (C k i * b i) * (C k i' * b i') := by
+          refine sum_congr rfl fun i _ => sum_congr rfl fun i' _ => ?_
+          rw [hUC, mul_sum, sum_mul]
+          exact sum_congr rfl fun k _ => by ring
+      _ = ∑ i, ∑ k, ∑ i', (C k i * b i) * (C k i' * b i') :=
+          sum_congr rfl fun i _ => sum_comm
+      _ = ∑ k, ∑ i, ∑ i', (C k i * b i) * (C k i' * b i') := sum_comm
+      _ = _ := sum_congr rfl fun k _ => by rw [sq, sum_mul_sum]
+  have tr : ∑ j, ∑ i, ∑ i', B i j * U i i' * B i' j ≤ ∑ i, U i i := by
+    calc ∑ j, ∑ i, ∑ i', B i j * U i i' * B i' j
+        = ∑ j, ∑ k, (∑ i, C k i * B i j)^2 := sum_congr rfl fun j _ => quad _
+      _ = ∑ k, ∑ j, (∑ i, B i j * C k i)^2 := by
+          rw [sum_comm]
+          refine sum_congr rfl fun k _ => sum_congr rfl fun j _ => ?_
+          congr 1
+          exact sum_congr rfl fun i _ => mul_comm _ _
+      _ ≤ ∑ k, ∑ i, (C k i)^2 := sum_le_sum fun k _ => transpose_contraction B hB (C k)
+      _ = ∑ i, U i i := by
+          rw [sum_comm]
+          refine sum_congr rfl fun i _ => ?_
+          rw [hUC]
+          exact sum_congr rfl fun k _ => sq _
+  have each : ∀ j, 0 ≤ (∑ i, ∑ i', B i j * U i i' * B i' j) - 2 * (∑ i, X i j * B i j)
+      + V j j := by
+    intro j
+    have := hq (fun i => -B i j) (Pi.single j 1)
+    have e1 : ∑ i, ∑ i', -B i j * U i i' * -B i' j = ∑ i, ∑ i', B i j * U i i' * B i' j :=
+      sum_congr rfl fun i _ => sum_congr rfl fun i' _ => by ring
+    have e2 : ∑ i, ∑ j', -B i j * X i j' * (Pi.single j 1 : Fin m → ℝ) j'
+        = -∑ i, X i j * B i j := by
+      rw [← sum_neg_distrib]
+      refine sum_congr rfl fun i _ => ?_
+      rw [sum_eq_single j (fun b _ hb => by simp [hb]) (by simp)]
+      simp [mul_comm]
+    have e3 : ∑ i, ∑ j', (Pi.single j 1 : Fin m → ℝ) i * V i j' * (Pi.single j 1 : Fin m → ℝ) j'
+        = V j j := by
+      rw [sum_eq_single j (fun b _ hb => by simp [hb]) (by simp)]
+      rw [sum_eq_single j (fun b _ hb => by simp [hb]) (by simp)]
+      simp
+    rw [e1, e2, e3] at this
+    linarith
+  have tot := sum_nonneg fun j (_ : j ∈ univ) => each j
+  rw [sum_add_distrib, sum_sub_distrib, ← mul_sum] at tot
+  rw [sum_comm]
+  linarith
 
-private lemma nuclear_to_sdp {n m : ℕ} (X : OMA.S_mo_251568.Mat n m) (t : ℝ)
-    (hX : OMA.S_mo_251568.nuclearLe n m X t) :
-    ∃ (U : OMA.S_mo_251568.Mat n n) (V : OMA.S_mo_251568.Mat m m),
-      OMA.S_mo_251568.blockPSD n m X U V ∧
-      (∑ i : Fin n, U i i) + (∑ j : Fin m, V j j) ≤ 2 * t := by
-  let A : Matrix (Fin m) (Fin m) ℝ := fun j₁ j₂ => ∑ i : Fin n, X i j₁ * X i j₂
-  have hA : A.IsHermitian := by
-    ext j₁ j₂
-    rw [Matrix.conjTranspose_apply, star_trivial]
-    exact Finset.sum_congr rfl fun i _ => mul_comm (X i j₂) (X i j₁)
-  let e := hA.eigenvectorBasis
-  let lam := hA.eigenvalues
-  let v : Fin m → Fin m → ℝ := fun k j => (e k).ofLp j
-  have hbasis := orthonormalBasis_coords e
-  have hXv_norm : ∀ k : Fin m, (∑ i : Fin n, (∑ j : Fin m, X i j * v k j) ^ 2) = lam k := by
+lemma forward (X : Mat n m) (t : ℝ) (h : nuclearLe n m X t) :
+    ∃ (U : Mat n n) (V : Mat m m), blockPSD n m X U V ∧ ∑ i, U i i + ∑ j, V j j ≤ 2*t := by
+  set M : Matrix (Fin n) (Fin m) ℝ := Matrix.of X with hMdef
+  have hH : (Mᴴ * M).IsHermitian := isHermitian_conjTranspose_mul_self M
+  set v : Fin m → Fin m → ℝ := fun k => ⇑(hH.eigenvectorBasis k) with hv
+  set ev : Fin m → ℝ := hH.eigenvalues with hev
+  have orth : ∀ k l, ∑ j, v k j * v l j = if k = l then 1 else 0 := by
+    intro k l
+    have := congrFun (congrFun (Unitary.coe_star_mul_self hH.eigenvectorUnitary) k) l
+    simpa [Matrix.mul_apply, Matrix.one_apply, hv] using this
+  have compl : ∀ j j', ∑ k, v k j * v k j' = if j = j' then 1 else 0 := by
+    intro j j'
+    have := congrFun (congrFun (Unitary.coe_mul_star_self hH.eigenvectorUnitary) j) j'
+    simpa [Matrix.mul_apply, Matrix.one_apply, hv] using this
+  set a : Fin m → Fin n → ℝ := fun k => M *ᵥ v k with ha
+  have gram : ∀ k l, ∑ i, a k i * a l i = ev l * if k = l then 1 else 0 := by
+    intro k l
+    have h1 : a k ⬝ᵥ a l = v k ⬝ᵥ ((Mᴴ * M) *ᵥ v l) := by
+      rw [← mulVec_mulVec, dotProduct_mulVec (v k), conjTranspose_eq_transpose_of_trivial,
+        vecMul_transpose]
+    have h2 : (Mᴴ * M) *ᵥ v l = ev l • v l := hH.mulVec_eigenvectorBasis l
+    rw [h2, dotProduct_smul, smul_eq_mul] at h1
+    rw [← orth k l]
+    exact h1
+  have ev0 : ∀ k, 0 ≤ ev k := by
     intro k
-    have hdecomp := symm_quadratic_decomp A hA (v k)
-    have hdiag : ∀ s : Fin m, (∑ j : Fin m, (hA.eigenvectorBasis s).ofLp j * v k j) =
-        if s = k then 1 else 0 := fun s => hbasis.1 s k
-    have h1 : (∑ j₁ : Fin m, ∑ j₂ : Fin m, v k j₁ * A j₁ j₂ * v k j₂) = lam k := by
-      rw [hdecomp]
-      simp_rw [hdiag]
-      simp [lam]
-    have h2 : (∑ j₁ : Fin m, ∑ j₂ : Fin m, v k j₁ * A j₁ j₂ * v k j₂) =
-        ∑ i : Fin n, (∑ j : Fin m, X i j * v k j) ^ 2 := by
-      symm
-      calc (∑ i : Fin n, (∑ j : Fin m, X i j * v k j) ^ 2)
-          = ∑ i : Fin n, ∑ j₁ : Fin m, ∑ j₂ : Fin m, v k j₁ * (X i j₁ * X i j₂) * v k j₂ := by
-              refine Finset.sum_congr rfl fun i _ => ?_
-              rw [sq]
-              simp_rw [Finset.sum_mul, Finset.mul_sum]
-              refine Finset.sum_congr rfl fun j₁ _ => Finset.sum_congr rfl fun j₂ _ => by ring
-        _ = ∑ j₁ : Fin m, ∑ i : Fin n, ∑ j₂ : Fin m, v k j₁ * (X i j₁ * X i j₂) * v k j₂ :=
-              Finset.sum_comm
-        _ = ∑ j₁ : Fin m, ∑ j₂ : Fin m, ∑ i : Fin n, v k j₁ * (X i j₁ * X i j₂) * v k j₂ :=
-              Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-        _ = ∑ j₁ : Fin m, ∑ j₂ : Fin m, v k j₁ * (∑ i : Fin n, X i j₁ * X i j₂) * v k j₂ := by
-              refine Finset.sum_congr rfl fun j₁ _ => Finset.sum_congr rfl fun j₂ _ => ?_
-              simp_rw [Finset.mul_sum, Finset.sum_mul]
-    change (∑ i : Fin n, (∑ j : Fin m, X i j * v k j) ^ 2) = lam k
-    rw [← h2, h1]
-  have hlam_nonneg : ∀ k : Fin m, 0 ≤ lam k := by
-    intro k
-    rw [← hXv_norm k]
-    exact Finset.sum_nonneg fun i _ => sq_nonneg _
-  let σ : Fin m → ℝ := fun k => Real.sqrt (lam k)
-  have hσ_nonneg : ∀ k : Fin m, 0 ≤ σ k := fun k => Real.sqrt_nonneg _
-  have hσ_sq : ∀ k : Fin m, σ k ^ 2 = lam k := fun k => Real.sq_sqrt (hlam_nonneg k)
-  let u : Fin m → Fin n → ℝ :=
-    fun k i => if σ k = 0 then 0 else (σ k)⁻¹ * (∑ j : Fin m, X i j * v k j)
-  have hXv_eq : ∀ k i, (∑ j : Fin m, X i j * v k j) = σ k * u k i := by
+    have := gram k k
+    rw [if_pos rfl, mul_one] at this
+    rw [← this]
+    exact sum_nonneg fun i _ => mul_self_nonneg _
+  set σ : Fin m → ℝ := fun k => Real.sqrt (ev k) with hσ
+  set u : Fin m → Fin n → ℝ := fun k i => (σ k)⁻¹ * a k i with hu
+  have σ0 : ∀ k, 0 ≤ σ k := fun k => Real.sqrt_nonneg _
+  have σsq : ∀ k, σ k * σ k = ev k := fun k => Real.mul_self_sqrt (ev0 k)
+  have au : ∀ k i, a k i = σ k * u k i := by
     intro k i
-    dsimp [u]
-    split_ifs with hk
-    · have hlam0 : lam k = 0 := by rw [← hσ_sq k, hk]; norm_num
-      have hsum0 : (∑ i' : Fin n, (∑ j : Fin m, X i' j * v k j) ^ 2) = 0 := by
-        rw [hXv_norm k, hlam0]
-      have hterm0 : (∑ j : Fin m, X i j * v k j) ^ 2 = 0 :=
-        Finset.sum_eq_zero_iff_of_nonneg (fun i' _ => sq_nonneg _) |>.mp hsum0 i (Finset.mem_univ i)
-      rw [sq_eq_zero_iff.mp hterm0, hk, zero_mul]
-    · field_simp
-  have hu_ortho : ∀ k l : Fin m, σ k ≠ 0 → σ l ≠ 0 →
-      (∑ i : Fin n, u k i * u l i) = if k = l then 1 else 0 := by
-    intro k l hk hl
-    have hu_eq : ∀ r i, u r i = (if σ r = 0 then 0 else (σ r)⁻¹ * (∑ j : Fin m, X i j * v r j)) :=
-      fun _ _ => rfl
-    have hkl_sum : (∑ i : Fin n, u k i * u l i) =
-        (σ k)⁻¹ * (σ l)⁻¹ * (∑ j₁ : Fin m, v k j₁ * (∑ j₂ : Fin m, A j₁ j₂ * v l j₂)) := by
-      have hk1 : ∀ i, u k i = (σ k)⁻¹ * (∑ j₁ : Fin m, X i j₁ * v k j₁) := fun i => by
-        dsimp [u]; rw [if_neg hk]
-      have hl1 : ∀ i, u l i = (σ l)⁻¹ * (∑ j₂ : Fin m, X i j₂ * v l j₂) := fun i => by
-        dsimp [u]; rw [if_neg hl]
-      simp_rw [hk1, hl1]
-      symm
-      calc (σ k)⁻¹ * (σ l)⁻¹ * (∑ j₁ : Fin m, v k j₁ * (∑ j₂ : Fin m, A j₁ j₂ * v l j₂))
-          = (σ k)⁻¹ * (σ l)⁻¹ * (∑ j₁ : Fin m, ∑ j₂ : Fin m, ∑ i : Fin n,
-              v k j₁ * (X i j₁ * X i j₂) * v l j₂) := by
-              congr 1
-              refine Finset.sum_congr rfl fun j₁ _ => ?_
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun j₂ _ => ?_
-              dsimp [A]
-              rw [Finset.sum_mul, Finset.mul_sum]
-              refine Finset.sum_congr rfl fun i _ => by ring
-        _ = (σ k)⁻¹ * (σ l)⁻¹ * (∑ j₁ : Fin m, ∑ i : Fin n, ∑ j₂ : Fin m,
-              v k j₁ * (X i j₁ * X i j₂) * v l j₂) := by
-              congr 1
-              exact Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-        _ = (σ k)⁻¹ * (σ l)⁻¹ * (∑ i : Fin n, ∑ j₁ : Fin m, ∑ j₂ : Fin m,
-              v k j₁ * (X i j₁ * X i j₂) * v l j₂) := by
-              congr 1
-              exact Finset.sum_comm
-        _ = ∑ i : Fin n, ((σ k)⁻¹ * ∑ j₁ : Fin m, X i j₁ * v k j₁) *
-              ((σ l)⁻¹ * ∑ j₂ : Fin m, X i j₂ * v l j₂) := by
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun i _ => ?_
-              calc (σ k)⁻¹ * (σ l)⁻¹ * ∑ j₁ : Fin m, ∑ j₂ : Fin m, v k j₁ * (X i j₁ * X i j₂) * v l j₂
-                  = (σ k)⁻¹ * (σ l)⁻¹ * ((∑ j₁ : Fin m, X i j₁ * v k j₁) * (∑ j₂ : Fin m, X i j₂ * v l j₂)) := by
-                      congr 1
-                      symm
-                      rw [Finset.sum_mul]
-                      refine Finset.sum_congr rfl fun j₁ _ => ?_
-                      rw [Finset.mul_sum]
-                      refine Finset.sum_congr rfl fun j₂ _ => by ring
-                _ = ((σ k)⁻¹ * ∑ j₁ : Fin m, X i j₁ * v k j₁) *
-                      ((σ l)⁻¹ * ∑ j₂ : Fin m, X i j₂ * v l j₂) := by ring
-    have heig : ∀ j₁, (∑ j₂ : Fin m, A j₁ j₂ * v l j₂) = lam l * v l j₁ := by
-      intro j₁
-      have h := congrFun (hA.mulVec_eigenvectorBasis l) j₁
-      exact h
-    rw [hkl_sum]
-    simp_rw [heig]
-    have hdot : (∑ j₁ : Fin m, v k j₁ * (lam l * v l j₁)) = lam l * (if k = l then 1 else 0) := by
-      calc (∑ j₁ : Fin m, v k j₁ * (lam l * v l j₁))
-          = lam l * (∑ j₁ : Fin m, v k j₁ * v l j₁) := by
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun j₁ _ => by ring
-        _ = lam l * (if k = l then 1 else 0) := by rw [hbasis.1 k l]
-    rw [hdot, ← hσ_sq l]
-    split_ifs with hkl
-    · subst hkl; field_simp
-    · ring
-  let U : OMA.S_mo_251568.Mat n n := fun i₁ i₂ => ∑ k : Fin m, σ k * u k i₁ * u k i₂
-  let V : OMA.S_mo_251568.Mat m m := fun j₁ j₂ => ∑ k : Fin m, σ k * v k j₁ * v k j₂
-  let B : OMA.S_mo_251568.Mat n m := fun i j => ∑ k : Fin m, u k i * v k j
-  refine ⟨U, V, ⟨?_, ?_, ?_⟩, ?_⟩
-  · intro i₁ i₂
-    refine Finset.sum_congr rfl fun k _ => by ring
-  · intro j₁ j₂
-    refine Finset.sum_congr rfl fun k _ => by ring
-  · intro x y
-    let a : Fin m → ℝ := fun k => ∑ i : Fin n, x i * u k i
-    let c : Fin m → ℝ := fun k => ∑ j : Fin m, v k j * y j
-    have hUx : (∑ i : Fin n, ∑ i' : Fin n, x i * U i i' * x i') = ∑ k : Fin m, σ k * a k ^ 2 :=
-      sum_rank1_quad σ u x
-    have hVy : (∑ j : Fin m, ∑ j' : Fin m, y j * V j j' * y j') = ∑ k : Fin m, σ k * c k ^ 2 := by
-      simpa [V, c, mul_comm] using sum_rank1_quad σ v y
-    have hXy : (∑ i : Fin n, ∑ j : Fin m, x i * X i j * y j) = ∑ k : Fin m, σ k * a k * c k := by
-      have hy : ∀ j : Fin m, y j = ∑ k : Fin m, c k * v k j := fun j => (hbasis.2 y j).symm
-      calc (∑ i : Fin n, ∑ j : Fin m, x i * X i j * y j)
-          = ∑ i : Fin n, x i * (∑ j : Fin m, X i j * (∑ k : Fin m, c k * v k j)) := by
-              refine Finset.sum_congr rfl fun i _ => ?_
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun j _ => ?_
-              rw [hy j]; ring
-        _ = ∑ i : Fin n, x i * (∑ k : Fin m, c k * (∑ j : Fin m, X i j * v k j)) := by
-              refine Finset.sum_congr rfl fun i _ => ?_
-              congr 1
-              simp_rw [Finset.mul_sum]
-              rw [Finset.sum_comm]
-              refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun j _ => by ring
-        _ = ∑ i : Fin n, ∑ k : Fin m, x i * (c k * (σ k * u k i)) := by
-              refine Finset.sum_congr rfl fun i _ => ?_
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun k _ => ?_
-              rw [hXv_eq k i]
-        _ = ∑ k : Fin m, σ k * a k * c k := by
-              rw [Finset.sum_comm]
-              refine Finset.sum_congr rfl fun k _ => ?_
-              change ∑ i : Fin n, x i * (c k * (σ k * u k i)) = σ k * a k * c k
-              calc (∑ i : Fin n, x i * (c k * (σ k * u k i)))
-                  = (σ k * c k) * (∑ i : Fin n, x i * u k i) := by
-                      rw [Finset.mul_sum]
-                      refine Finset.sum_congr rfl fun i _ => by ring
-                _ = σ k * a k * c k := by dsimp [a]; ring
-    rw [hUx, hVy, hXy]
-    have hcomb : (∑ k : Fin m, σ k * a k ^ 2) + 2 * (∑ k : Fin m, σ k * a k * c k) +
-        (∑ k : Fin m, σ k * c k ^ 2) = ∑ k : Fin m, σ k * (a k + c k) ^ 2 := by
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun k _ => by ring
-    rw [hcomb]
-    exact Finset.sum_nonneg fun k _ => mul_nonneg (hσ_nonneg k) (sq_nonneg _)
-  · have hB_contr : OMA.S_mo_251568.contraction n m B := by
+    by_cases hk : σ k = 0
+    · have e0 : ev k = 0 := by rw [← σsq, hk, mul_zero]
+      have := gram k k
+      rw [e0, zero_mul] at this
+      have z := (sum_eq_zero_iff_of_nonneg fun i _ => mul_self_nonneg (a k i)).1 this i
+        (mem_univ _)
+      rw [mul_self_eq_zero.1 z, hk, zero_mul]
+    · simp only [hu]
+      rw [mul_inv_cancel_left₀ hk]
+  have uorth : ∀ k l, k ≠ l → ∑ i, u k i * u l i = 0 := by
+    intro k l hkl
+    have : ∑ i, u k i * u l i = (σ k)⁻¹ * (σ l)⁻¹ * ∑ i, a k i * a l i := by
+      rw [mul_sum]
+      exact sum_congr rfl fun i _ => by simp only [hu]; ring
+    rw [this, gram, if_neg hkl, mul_zero, mul_zero]
+  have unorm : ∀ k, ∑ i, u k i * u k i ≤ 1 ∧ σ k * ∑ i, u k i * u k i = σ k := by
+    intro k
+    have : ∑ i, u k i * u k i = (σ k)⁻¹ * (σ k)⁻¹ * (σ k * σ k) := by
+      rw [σsq]
+      have g := gram k k
+      rw [if_pos rfl, mul_one] at g
+      rw [← g, mul_sum]
+      exact sum_congr rfl fun i _ => by simp only [hu]; ring
+    by_cases hk : σ k = 0
+    · rw [this, hk]; simp
+    · have one : ∑ i, u k i * u k i = 1 := by rw [this]; field_simp
+      rw [one]; simp
+  have Xdec : ∀ i j, X i j = ∑ k, σ k * u k i * v k j := by
+    intro i j
+    calc X i j = ∑ j', X i j' * ∑ k, v k j' * v k j := by
+          simp [compl]
+      _ = ∑ k, (∑ j', X i j' * v k j') * v k j := by
+          simp only [mul_sum, sum_mul]
+          rw [sum_comm]
+          exact sum_congr rfl fun k _ => sum_congr rfl fun j' _ => by ring
+      _ = _ := by
+          refine sum_congr rfl fun k _ => ?_
+          rw [← au]
+          rfl
+  have bil : ∀ {p q : ℕ} (f : Fin m → Fin p → ℝ) (g : Fin m → Fin q → ℝ) (c : Fin m → ℝ)
+      (x : Fin p → ℝ) (y : Fin q → ℝ),
+      ∑ i, ∑ j, x i * (∑ k, c k * f k i * g k j) * y j
+        = ∑ k, c k * (∑ i, f k i * x i) * (∑ j, g k j * y j) := by
+    intro p q f g c x y
+    calc ∑ i, ∑ j, x i * (∑ k, c k * f k i * g k j) * y j
+        = ∑ i, ∑ j, ∑ k, c k * (f k i * x i) * (g k j * y j) := by
+          refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+          rw [mul_sum, sum_mul]
+          exact sum_congr rfl fun k _ => by ring
+      _ = ∑ i, ∑ k, ∑ j, c k * (f k i * x i) * (g k j * y j) :=
+          sum_congr rfl fun i _ => sum_comm
+      _ = ∑ k, ∑ i, ∑ j, c k * (f k i * x i) * (g k j * y j) := sum_comm
+      _ = _ := by
+          refine sum_congr rfl fun k _ => ?_
+          rw [mul_assoc, sum_mul_sum, mul_sum]
+          refine sum_congr rfl fun i _ => ?_
+          simp only [mul_sum]
+          exact sum_congr rfl fun j _ => by ring
+  refine ⟨fun i i' => ∑ k, σ k * u k i * u k i', fun j j' => ∑ k, σ k * v k j * v k j',
+    ⟨fun i j => sum_congr rfl fun k _ => by ring, fun i j => sum_congr rfl fun k _ => by ring,
+      fun x y => ?_⟩, ?_⟩
+  · have hx : ∑ i, ∑ j, x i * X i j * y j
+        = ∑ k, σ k * (∑ i, u k i * x i) * (∑ j, v k j * y j) := by
+      simp only [Xdec]
+      exact bil u v σ x y
+    rw [bil u u σ x x, bil v v σ y y, hx, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
+    refine sum_nonneg fun k _ => ?_
+    have := mul_nonneg (σ0 k) (sq_nonneg ((∑ i, u k i * x i) + ∑ j, v k j * y j))
+    linear_combination this
+  · have trV : ∑ j, ∑ k, σ k * v k j * v k j = ∑ k, σ k := by
+      rw [sum_comm]
+      refine sum_congr rfl fun k _ => ?_
+      simp only [mul_assoc, ← mul_sum]
+      rw [orth, if_pos rfl, mul_one]
+    have trU : ∑ i, ∑ k, σ k * u k i * u k i = ∑ k, σ k := by
+      rw [sum_comm]
+      refine sum_congr rfl fun k _ => ?_
+      simp only [mul_assoc, ← mul_sum]
+      exact (unorm k).2
+    set B : Mat n m := fun i j => ∑ k, u k i * v k j with hB
+    have contr : contraction n m B := by
       intro y
-      let c : Fin m → ℝ := fun k => ∑ j : Fin m, v k j * y j
-      have hBy : ∀ i : Fin n, (∑ j : Fin m, B i j * y j) = ∑ k : Fin m, u k i * c k := by
+      set c : Fin m → ℝ := fun k => ∑ j, v k j * y j with hc
+      have e1 : ∀ i, ∑ j, B i j * y j = ∑ k, c k * u k i := by
         intro i
-        dsimp [B]
-        simp_rw [Finset.sum_mul]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        dsimp [c]
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => by ring
-      have hy_norm : (∑ j : Fin m, y j ^ 2) = ∑ k : Fin m, c k ^ 2 := by
-        have hy : ∀ j : Fin m, y j = ∑ k : Fin m, c k * v k j := fun j => (hbasis.2 y j).symm
-        calc (∑ j : Fin m, y j ^ 2)
-            = ∑ j : Fin m, y j * (∑ k : Fin m, c k * v k j) := by
-                refine Finset.sum_congr rfl fun j _ => ?_
-                rw [sq]
-                conv_lhs => rhs; rw [hy j]
-          _ = ∑ k : Fin m, c k * (∑ j : Fin m, v k j * y j) := by
-                simp_rw [Finset.mul_sum]
-                rw [Finset.sum_comm]
-                refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun j _ => by ring
-          _ = ∑ k : Fin m, c k ^ 2 := by
-                refine Finset.sum_congr rfl fun k _ => ?_
-                change c k * c k = c k ^ 2
-                ring
-      simp_rw [hBy, hy_norm]
-      calc (∑ i : Fin n, (∑ k : Fin m, u k i * c k) ^ 2)
-          = ∑ k : Fin m, ∑ l : Fin m, c k * c l * (∑ i : Fin n, u k i * u l i) := by
-              calc (∑ i : Fin n, (∑ k : Fin m, u k i * c k) ^ 2)
-                  = ∑ i : Fin n, ∑ k : Fin m, ∑ l : Fin m, c k * c l * (u k i * u l i) := by
-                      refine Finset.sum_congr rfl fun i _ => ?_
-                      rw [sq, Finset.sum_mul]
-                      refine Finset.sum_congr rfl fun k _ => ?_
-                      rw [Finset.mul_sum]
-                      refine Finset.sum_congr rfl fun l _ => by ring
-                _ = ∑ k : Fin m, ∑ l : Fin m, c k * c l * (∑ i : Fin n, u k i * u l i) := by
-                      rw [Finset.sum_comm]
-                      refine Finset.sum_congr rfl fun k _ => ?_
-                      rw [Finset.sum_comm]
-                      refine Finset.sum_congr rfl fun l _ => (Finset.mul_sum _ _ _).symm
-        _ = ∑ k : Fin m, (if σ k = 0 then 0 else c k ^ 2) := by
-              refine Finset.sum_congr rfl fun k _ => ?_
-              by_cases hk : σ k = 0
-              · rw [if_pos hk]
-                refine Finset.sum_eq_zero fun l _ => ?_
-                have hu0 : ∀ i, u k i = 0 := fun i => by dsimp [u]; rw [if_pos hk]
-                simp [hu0]
-              · rw [if_neg hk]
-                have hinner : ∀ l : Fin m, c k * c l * (∑ i : Fin n, u k i * u l i) =
-                    if l = k then c k ^ 2 else 0 := by
-                  intro l
-                  by_cases hl : σ l = 0
-                  · have hu0 : ∀ i, u l i = 0 := fun i => by dsimp [u]; rw [if_pos hl]
-                    have hne : l ≠ k := fun h => hk (h ▸ hl)
-                    simp [hu0, hne]
-                  · rw [hu_ortho k l hk hl]
-                    by_cases hkl : l = k
-                    · subst hkl; simp; ring
-                    · simp [hkl, Ne.symm hkl]
-                simp_rw [hinner]
-                simp
-        _ ≤ ∑ k : Fin m, c k ^ 2 := by
-              refine Finset.sum_le_sum fun k _ => ?_
-              split_ifs
-              · exact sq_nonneg _
-              · exact le_rfl
-    have hXB : (∑ i : Fin n, ∑ j : Fin m, X i j * B i j) = ∑ k : Fin m, σ k := by
-      dsimp [B]
-      calc (∑ i : Fin n, ∑ j : Fin m, X i j * ∑ k : Fin m, u k i * v k j)
-          = ∑ i : Fin n, ∑ k : Fin m, u k i * (∑ j : Fin m, X i j * v k j) := by
-              refine Finset.sum_congr rfl fun i _ => ?_
-              simp_rw [Finset.mul_sum]
-              rw [Finset.sum_comm]
-              refine Finset.sum_congr rfl fun k _ => ?_
-              refine Finset.sum_congr rfl fun j _ => by ring
-        _ = ∑ k : Fin m, σ k * (∑ i : Fin n, u k i * u k i) := by
-              rw [Finset.sum_comm]
-              refine Finset.sum_congr rfl fun k _ => ?_
-              simp_rw [hXv_eq k]
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun i _ => by ring
-        _ = ∑ k : Fin m, σ k := by
-              refine Finset.sum_congr rfl fun k _ => ?_
-              by_cases hk : σ k = 0
-              · simp [hk]
-              · have hu1 := hu_ortho k k hk hk
-                simp only [if_true] at hu1
-                rw [hu1, mul_one]
-    have htrU : (∑ i : Fin n, U i i) ≤ ∑ k : Fin m, σ k := by
-      dsimp [U]
-      rw [Finset.sum_comm]
-      refine Finset.sum_le_sum fun k _ => ?_
-      have hfactor : (∑ i : Fin n, σ k * u k i * u k i) = σ k * (∑ i : Fin n, u k i * u k i) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => by ring
-      rw [hfactor]
-      by_cases hk : σ k = 0
-      · simp [hk]
-      · have hu1 := hu_ortho k k hk hk
-        simp only [if_true] at hu1
-        rw [hu1, mul_one]
-    have htrV : (∑ j : Fin m, V j j) = ∑ k : Fin m, σ k := by
-      dsimp [V]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      have hfactor : (∑ j : Fin m, σ k * v k j * v k j) = σ k * (∑ j : Fin m, v k j * v k j) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => by ring
-      rw [hfactor]
-      have hv1 := hbasis.1 k k
-      simp only [if_true] at hv1
-      change σ k * (∑ j : Fin m, v k j * v k j) = σ k
-      rw [hv1, mul_one]
-    have hσ_le : (∑ k : Fin m, σ k) ≤ t := by
-      rw [← hXB]
-      exact hX B hB_contr
+        simp only [hB, hc, sum_mul]
+        rw [sum_comm]
+        exact sum_congr rfl fun k _ => sum_congr rfl fun j _ => by ring
+      have e2 : ∑ i, (∑ k, c k * u k i)^2 = ∑ k, (c k)^2 * ∑ i, u k i * u k i := by
+        calc ∑ i, (∑ k, c k * u k i)^2
+            = ∑ i, ∑ k, ∑ l, (c k * c l) * (u k i * u l i) := by
+              refine sum_congr rfl fun i _ => ?_
+              rw [sq, sum_mul_sum]
+              exact sum_congr rfl fun k _ => sum_congr rfl fun l _ => by ring
+          _ = ∑ k, ∑ l, (c k * c l) * ∑ i, u k i * u l i := by
+              rw [sum_comm]
+              refine sum_congr rfl fun k _ => ?_
+              rw [sum_comm]
+              exact sum_congr rfl fun l _ => (mul_sum _ _ _).symm
+          _ = _ := by
+              refine sum_congr rfl fun k _ => ?_
+              rw [sum_eq_single k (fun l _ hl => by rw [uorth k l hl.symm, mul_zero]) (by simp),
+                sq]
+      have par : ∑ k, (c k)^2 = ∑ j, (y j)^2 := by
+        have := bil v v (fun _ => 1) y y
+        simp only [one_mul, compl] at this
+        simp only [mul_ite, mul_one, mul_zero, ite_mul, zero_mul, sum_ite_eq, mem_univ,
+          if_true] at this
+        simp only [sq, hc]
+        exact this.symm
+      simp only [e1]
+      rw [e2, ← par]
+      exact sum_le_sum fun k _ => mul_le_of_le_one_right (sq_nonneg _) (unorm k).1
+    have pair : ∑ i, ∑ j, X i j * B i j = ∑ k, σ k := by
+      have : ∀ i j, X i j * B i j = ∑ k, u k i * (X i j * v k j) := by
+        intro i j
+        simp only [hB, mul_sum]
+        exact sum_congr rfl fun k _ => by ring
+      simp only [this]
+      calc ∑ i, ∑ j, ∑ k, u k i * (X i j * v k j)
+          = ∑ i, ∑ k, ∑ j, u k i * (X i j * v k j) := sum_congr rfl fun i _ => sum_comm
+        _ = ∑ k, ∑ i, ∑ j, u k i * (X i j * v k j) := sum_comm
+        _ = ∑ k, σ k := by
+            refine sum_congr rfl fun k _ => ?_
+            rw [← (unorm k).2, mul_sum]
+            refine sum_congr rfl fun i _ => ?_
+            rw [← mul_sum]
+            change u k i * a k i = _
+            rw [au]; ring
+    have := h B contr
+    rw [pair] at this
+    rw [trU, trV]
     linarith
 
-end OMA.P_mo_251568
+end Mo251568
 
 theorem OMA.solution : type_of% @OMA.S_mo_251568.main := by
-  intro n m s t _hs
+  intro n m s t _
   constructor
-  · rintro ⟨X, hmarg, hnuc⟩
-    rcases OMA.P_mo_251568.nuclear_to_sdp X t hnuc with ⟨U, V, hpsd, htr⟩
-    exact ⟨X, U, V, hmarg, hpsd, htr⟩
-  · rintro ⟨X, U, V, hmarg, hpsd, htr⟩
-    exact ⟨X, hmarg, OMA.P_mo_251568.sdp_to_nuclear X t U V hpsd htr⟩
+  · rintro ⟨X, hm, hn⟩
+    obtain ⟨U, V, h1, h2⟩ := Mo251568.forward X t hn
+    exact ⟨X, U, V, hm, h1, h2⟩
+  · rintro ⟨X, U, V, hm, h1, h2⟩
+    exact ⟨X, hm, Mo251568.backward X U V t h1 h2⟩

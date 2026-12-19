@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_323927
 
+-- Adapted from @Aryan-Poonacha's six-dimensional counterexample in PR #175633.
+
 /-!
 Represent a six-dimensional solvable algebra on four-variable polynomials. Two successive
 commutator calculations prove faithfulness of the representation of its enveloping algebra.
@@ -36,16 +38,22 @@ private def gen (i : Fin 6) : U := UniversalEnvelopingAlgebra.ι ℂ (basisVec i
 private def vi (j : Fin 4) : Fin 6 := ⟨j.val+2,by omega⟩
 private def us (j : Fin 4) := gen (vi j)
 private def weight (j : Fin 4) : ℕ := 20+j.val
-private def nextV : Fin 4 → V := ![X 1,X 2,X 3,0]
-private def shift : Derivation ℂ V V := mkDerivation ℂ nextV
-private def ht : Derivation ℂ V V := mkDerivation ℂ (fun j => (weight j : ℂ) • X j)
+private def term (i j : Fin 4) : Derivation ℂ V V := (X i : V) • (pderiv j : Derivation ℂ V V)
+private def shift := term 1 0 + term 2 1 + term 3 2
+private def ht := (20:ℂ) • term 0 0 + (21:ℂ) • term 1 1 + (22:ℂ) • term 2 2 + (23:ℂ) • term 3 3
+
+@[simp] private theorem ht_X (i : Fin 4) : ht (X i) = (weight i : ℂ) • X i := by
+  fin_cases i <;> norm_num [ht,term,weight,pderiv_X,Pi.single_apply,Fin.ext_iff]
+
+@[simp] private theorem shift_X (i : Fin 4) : shift (X i) = (![X 1,X 2,X 3,0] : Fin 4 → V) i := by
+  fin_cases i <;> norm_num [shift,term,pderiv_X,Pi.single_apply,Fin.ext_iff]
 
 private theorem ht_shift (p : V) : ht (shift p) - shift (ht p) = shift p := by
   have e : ⁅ht,shift⁆ = shift := by
     apply derivation_ext
     intro j
     change ht (shift (X j)) - shift (ht (X j)) = shift (X j)
-    fin_cases j <;> simp [ht,shift,nextV,weight,map_smul] <;> module
+    fin_cases j <;> simp [weight,Derivation.map_smul] <;> module
   exact congrArg (fun d : Derivation ℂ V V => d p) e
 
 private def linpart (x : L) : V := C (x 2)*X 0 + C (x 3)*X 1 + C (x 4)*X 2 + C (x 5)*X 3
@@ -72,8 +80,8 @@ private def rep : L →ₗ⁅ℂ⁆ E where
     change act (br x y) p = act x (act y p) - act y (act x p)
     have hh := ht_shift p
     simp only [act_apply,linpart, map_add, Derivation.leibniz, 
-      smul_eq_mul, mul_zero, add_zero, zero_add]
-    simp [br,ht,shift,nextV,weight,Algebra.smul_def,map_add,map_sub,map_mul] at hh ⊢
+      smul_eq_mul]
+    simp [br,weight,Algebra.smul_def,map_add,map_sub,map_mul] at hh ⊢
     have cc (n : ℕ) : (C (n:ℂ) : V) = n := map_natCast _ _
     simp only [show (C 20 : V) = 20 from cc 20, show (C 21 : V) = 21 from cc 21,
       show (C 22 : V) = 22 from cc 22,show (C 23 : V) = 23 from cc 23] at hh ⊢
@@ -83,16 +91,17 @@ private def rho : U →ₐ[ℂ] E := UniversalEnvelopingAlgebra.lift ℂ rep
 private theorem rho_gen (i : Fin 6) : rho (gen i) = act (basisVec i) :=
   UniversalEnvelopingAlgebra.lift_ι_apply ℂ rep _
 private theorem rho_t : rho (gen 0) = ht.toLinearMap := by
-  rw [rho_gen]; apply LinearMap.ext; intro p; simp [act_apply,linpart,basisVec,Pi.single_apply,Fin.ext_iff]
+  rw [rho_gen]; apply LinearMap.ext; intro p; simp [act_apply,linpart,basisVec,Fin.ext_iff]
 private theorem rho_n : rho (gen 1) = shift.toLinearMap := by
   rw [rho_gen]; apply LinearMap.ext; intro p; simp [act_apply,linpart,basisVec]
 private theorem rho_v (i : Fin 4) : rho (us i) = Algebra.lmul ℂ V (X i) := by
-  rw [us,rho_gen]; apply LinearMap.ext; intro p; fin_cases i <;> simp [vi,act_apply,linpart,basisVec,Pi.single_apply,Fin.ext_iff,Algebra.lmul]
+  rw [us,rho_gen]; apply LinearMap.ext; intro p; fin_cases i <;> simp [vi,act_apply,linpart,basisVec,Fin.ext_iff,Algebra.lmul]
 
 private theorem trace_ad (x : L) : LinearMap.trace ℂ L (LieAlgebra.ad ℂ L x) = 87*x 0 := by
   rw [LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (Fin 6))]
-  simp [Matrix.trace,LinearMap.toMatrix_apply,Fin.sum_univ_succ,LieAlgebra.ad_apply,
-    show (fun y : L => ⁅x,y⁆) = br x from rfl,br,Pi.basisFun_apply] <;> ring
+  simp [Matrix.trace,Fin.sum_univ_succ,LieAlgebra.ad_apply,
+    show (fun y : L => ⁅x,y⁆) = br x from rfl,br]
+  ring
 
 private theorem gen_comm (i j : Fin 6) :
     gen i * gen j - gen j * gen i = UniversalEnvelopingAlgebra.ι ℂ (br (basisVec i) (basisVec j)) :=
@@ -210,54 +219,44 @@ private theorem normal (S : Subalgebra ℂ A) (x : A) (c : ℂ)
   refine ⟨n,f,hf.symm.trans ?_⟩
   exact Finsupp.sum_of_support_subset f hn _ (fun _ _ => by simp [termMap])
 
-private theorem independent (ρ : A →ₐ[ℂ] B) (S : Subalgebra ℂ A) (x : A) (c : ℂ)
-    (y r : B) (hy : ∀ a : S, delta y (ρ a) = 0) (hr : ∀ a : S, ρ a*r = r*ρ a)
-    (hxy : delta y (ρ x) = r) (hxr : ρ x*r = r*ρ x+c • r)
-    (hc : ∀ b, r*b=0 → b=0) (hS : ∀ a : S, ρ a = 0 → a = 0)
-    (N : ℕ) (a : ℕ → S) (h : ∑ k ∈ range N, ρ (a k)*fall (ρ x) c k = 0) :
-    ∀ k < N, a k = 0 := by
-  induction N generalizing a with
-  | zero => simp
-  | succ n ih =>
-    let a' (k : ℕ) : S := (k+1:ℂ) • a (k+1)
-    have hd (k : ℕ) : delta y (ρ (a (k+1))*fall (ρ x) c (k+1)) =
-        r*(ρ (a' k)*fall (ρ x) c k) := by
-      rw [delta_mul,hy,zero_mul,add_zero,delta_fall _ _ _ _ hxy hxr]
-      simp only [a',SetLike.val_smul,map_smul,smul_mul_assoc,mul_smul_comm,← mul_assoc,hr]
-    have he' : ∑ k ∈ range n, r*(ρ (a' k)*fall (ρ x) c k) = 0 := by
-      simp_rw [← hd]
-      have h0 : delta y (ρ (a 0)*fall (ρ x) c 0) = 0 := by simpa [fall] using hy (a 0)
-      have hh := congrArg (delta y) h
-      rw [map_sum,map_zero,Finset.sum_range_succ',h0,add_zero] at hh
-      exact hh
-    rw [← Finset.mul_sum] at he'
-    have htail (k : ℕ) (hk : k < n) : a (k+1)=0 := by
-      have ha := ih a' (hc _ he') k hk
-      exact (smul_eq_zero.mp ha).resolve_left (by exact_mod_cast Nat.succ_ne_zero k)
-    have hzero : a 0 = 0 := by
-      apply hS
-      rw [Finset.sum_range_succ'] at h
-      have hh : ∑ k ∈ range n, ρ (a (k+1))*fall (ρ x) c (k+1) = 0 :=
-        Finset.sum_eq_zero (fun k hk => by simp [htail k (mem_range.mp hk)])
-      rw [hh,zero_add] at h
-      simpa [fall] using h
-    intro k hk
-    cases k with
-    | zero => exact hzero
-    | succ k => exact htail k (by omega)
-
 private theorem tower_faithful (ρ : A →ₐ[ℂ] B) (S : Subalgebra ℂ A) (x : A) (c : ℂ)
     (hx : ∀ a ∈ S, x*a-a*x ∈ S)
     (y r : B) (hy : ∀ a : S, delta y (ρ a) = 0) (hr : ∀ a : S, ρ a*r = r*ρ a)
     (hxy : delta y (ρ x) = r) (hxr : ρ x*r = r*ρ x+c • r)
     (hc : ∀ b, r*b=0 → b=0) (hS : ∀ a ∈ S, ρ a = 0 → a = 0) :
     ∀ z ∈ tower S x, ρ z = 0 → z = 0 := by
+  have independent (N : ℕ) (a : ℕ → S) (h : ∑ k ∈ range N, ρ (a k)*fall (ρ x) c k = 0) :
+      ∀ k < N, a k = 0 := by
+    induction N generalizing a with
+    | zero => simp
+    | succ n ih =>
+      let a' (k : ℕ) : S := (k+1:ℂ) • a (k+1)
+      have hd (k : ℕ) : delta y (ρ (a (k+1))*fall (ρ x) c (k+1)) =
+          r*(ρ (a' k)*fall (ρ x) c k) := by
+        rw [delta_mul,hy,zero_mul,add_zero,delta_fall _ _ _ _ hxy hxr]
+        simp only [a',SetLike.val_smul,map_smul,smul_mul_assoc,mul_smul_comm,← mul_assoc,hr]
+      have hh := congrArg (delta y) h
+      have h0 : delta y (ρ (a 0)*fall (ρ x) c 0) = 0 := by simpa [fall] using hy (a 0)
+      rw [map_sum,map_zero,Finset.sum_range_succ',h0,add_zero] at hh
+      simp_rw [hd,← Finset.mul_sum] at hh
+      have htail (k : ℕ) (hk : k < n) : a (k+1)=0 := by
+        have ha := ih a' (hc _ hh) k hk
+        exact (smul_eq_zero.mp ha).resolve_left (by exact_mod_cast Nat.succ_ne_zero k)
+      have hzero : a 0 = 0 := by
+        apply Subtype.ext
+        apply hS _ (a 0).2
+        rw [Finset.sum_range_succ'] at h
+        rw [Finset.sum_eq_zero (fun k hk => by simp [htail k (mem_range.mp hk)]),zero_add] at h
+        simpa [fall] using h
+      intro k hk
+      cases k with
+      | zero => exact hzero
+      | succ k => exact htail k (by omega)
+
   intro z hz he
   obtain ⟨n,a,rfl⟩ := normal S x c hx hz
   simp only [map_sum,map_mul,map_fall] at he
-  have h := independent ρ S x c y r hy hr hxy hxr hc
-    (fun b hb => Subtype.ext (hS b b.2 hb)) n a he
-  exact Finset.sum_eq_zero (fun k hk => by simp [h k (mem_range.mp hk)])
+  exact Finset.sum_eq_zero (fun k hk => by simp [independent n a he k (mem_range.mp hk)])
 end Tower
 
 
@@ -324,26 +323,22 @@ private theorem normal_t : ∀ a ∈ low, gen 0*a-a*gen 0 ∈ low := by
 
 private theorem all_mem (z : U) : z ∈ allU := by
   have hg (i : Fin 6) : gen i ∈ allU := by
-    fin_cases i
-    · exact mem_tower _ _
-    · exact sub_tower _ _ (mem_tower _ _)
-    · exact sub_tower _ _ (sub_tower _ _ (vmem 0))
-    · exact sub_tower _ _ (sub_tower _ _ (vmem 1))
-    · exact sub_tower _ _ (sub_tower _ _ (vmem 2))
-    · exact sub_tower _ _ (sub_tower _ _ (vmem 3))
+    refine Fin.cases (mem_tower _ _) (fun j => ?_) i
+    exact Fin.cases (sub_tower _ _ (mem_tower _ _))
+      (fun k => sub_tower _ _ (sub_tower _ _ (vmem k))) j
   have hι (x : L) : UniversalEnvelopingAlgebra.ι ℂ x ∈ allU := by
     have he : x = ∑ i : Fin 6, x i • basisVec i := by
       funext j
-      simp [basisVec,Finset.sum_apply,Pi.smul_apply,Pi.single_apply,Finset.sum_ite_eq']
+      simp [basisVec,Finset.sum_apply,Pi.smul_apply,Pi.single_apply]
     rw [he,map_sum]
     exact allU.sum_mem (fun i _ => by rw [map_smul]; exact allU.smul_mem (hg i) _)
-  obtain ⟨w,rfl⟩ : ∃ w, UniversalEnvelopingAlgebra.mkAlgHom ℂ L w = z :=
-    (UniversalEnvelopingAlgebra.ringCon ℂ L).mkₐ_surjective z
-  induction w using TensorAlgebra.induction with
-  | algebraMap r => simpa using allU.algebraMap_mem r
-  | add a b ha hb => simpa using allU.add_mem ha hb
-  | mul a b ha hb => simpa using allU.mul_mem ha hb
-  | ι x => exact hι x
+  let f := UniversalEnvelopingAlgebra.mkAlgHom ℂ L
+  have ht : (⊤ : Subalgebra ℂ (TensorAlgebra ℂ L)).map f ≤ allU := by
+    rw [← TensorAlgebra.adjoin_range_ι (R := ℂ) (M := L), AlgHom.map_adjoin]
+    exact Algebra.adjoin_le (by rintro _ ⟨_,⟨x,rfl⟩,rfl⟩; exact hι x)
+  obtain ⟨w,hw⟩ : ∃ w, f w = z := (UniversalEnvelopingAlgebra.ringCon ℂ L).mkₐ_surjective z
+  exact ht ⟨w,trivial,hw⟩
+
 
 private theorem comm_last {a : U} (ha : a ∈ low) : Commute a (us 3) := by
   induction ha using Algebra.adjoin_induction with
@@ -402,24 +397,6 @@ private theorem m3 (a b c d : ℕ) : mon a b c d 3 = d := rfl
 private theorem exp_eta (m : Exp) : mon (m 0) (m 1) (m 2) (m 3) = m := by
   ext i; fin_cases i <;> rfl
 
-private theorem shift_formula (p : V) :
-    shift p = X 1*pderiv 0 p + X 2*pderiv 1 p + X 3*pderiv 2 p := by
-  have e : shift = (X 1 : V) • (pderiv 0 : Derivation ℂ V V) + (X 2 : V) • (pderiv 1 : Derivation ℂ V V) + (X 3 : V) • (pderiv 2 : Derivation ℂ V V) := by
-    apply derivation_ext
-    intro i
-    fin_cases i <;> simp [shift,nextV,Pi.single_apply,Fin.ext_iff]
-  exact congrArg (fun d : Derivation ℂ V V => d p) e
-
-private theorem weight_formula (p : V) :
-    ht p = (20:ℂ) • (X 0*pderiv 0 p) + (21:ℂ) • (X 1*pderiv 1 p) +
-      (22:ℂ) • (X 2*pderiv 2 p) + (23:ℂ) • (X 3*pderiv 3 p) := by
-  have e : ht = (20:ℂ) • ((X 0 : V) • (pderiv 0 : Derivation ℂ V V)) + (21:ℂ) • ((X 1 : V) • (pderiv 1 : Derivation ℂ V V)) +
-      (22:ℂ) • ((X 2 : V) • (pderiv 2 : Derivation ℂ V V)) + (23:ℂ) • ((X 3 : V) • (pderiv 3 : Derivation ℂ V V)) := by
-    apply derivation_ext
-    intro i
-    fin_cases i <;> norm_num [ht,weight,Pi.single_apply,Fin.ext_iff]
-  exact congrArg (fun d : Derivation ℂ V V => d p) e
-
 private theorem euler_coeff (p : V) (m : Exp) (i : Fin 4) :
     coeff m (X i*pderiv i p) = (m i:ℂ)*coeff m p := by
   classical
@@ -434,8 +411,8 @@ private theorem euler_coeff (p : V) (m : Exp) (i : Fin 4) :
 private theorem possible (p : V) (he : ht p = (87:ℂ) • p) {m : Exp} (hc : coeff m p ≠ 0) :
     m = mon 0 1 3 0 ∨ m = mon 0 2 1 1 ∨ m = mon 1 0 2 1 ∨ m = mon 1 1 0 2 := by
   have hh := congrArg (coeff m) he
-  rw [weight_formula] at hh
-  simp only [coeff_add,coeff_smul,euler_coeff,smul_eq_mul] at hh
+  simp only [ht,term,Derivation.add_apply,Derivation.smul_apply,smul_eq_mul,
+    coeff_add,coeff_smul,euler_coeff] at hh
   have wz : (20*(m 0:ℂ)+21*(m 1:ℂ)+22*(m 2:ℂ)+23*(m 3:ℂ)-87)*coeff m p=0 := by
     linear_combination hh
   have h := (mul_eq_zero.mp wz).resolve_right hc
@@ -446,28 +423,29 @@ private theorem possible (p : V) (he : ht p = (87:ℂ) • p) {m : Exp} (hc : co
       (m 0=1 ∧ m 1=0 ∧ m 2=2 ∧ m 3=1) ∨ (m 0=1 ∧ m 1=1 ∧ m 2=0 ∧ m 3=2) := by omega
   rcases hm with h|h|h|h <;> rw [← exp_eta m,h.1,h.2.1,h.2.2.1,h.2.2.2] <;> tauto
 
+private theorem moveCoeff (i : Fin 3) (a b c d : ℕ) :
+    mon a b c d - Finsupp.single i.succ 1 + Finsupp.single i.castSucc 1 =
+      (![mon (a+1) (b-1) c d,mon a (b+1) (c-1) d,mon a b (c+1) (d-1)] : Fin 3 → Exp) i := by
+  ext j
+  fin_cases i <;> fin_cases j <;>
+    simp only [Finsupp.add_apply,Finsupp.tsub_apply,Finsupp.single_apply] <;> norm_num [Fin.ext_iff] <;> rfl
+
 private theorem tr0 (a b c d : ℕ) :
     mon a b c d - Finsupp.single (1:Fin 4) 1 + Finsupp.single 0 1 =
-      mon (a+1) (b-1) c d := by
-  ext j
-  fin_cases j <;> simp only [Finsupp.add_apply,Finsupp.tsub_apply,Finsupp.single_apply] <;> norm_num [Fin.ext_iff] <;> rfl
+      mon (a+1) (b-1) c d := moveCoeff 0 a b c d
 
 private theorem tr1 (a b c d : ℕ) :
     mon a b c d - Finsupp.single (2:Fin 4) 1 + Finsupp.single 1 1 =
-      mon a (b+1) (c-1) d := by
-  ext j
-  fin_cases j <;> simp only [Finsupp.add_apply,Finsupp.tsub_apply,Finsupp.single_apply] <;> norm_num [Fin.ext_iff] <;> rfl
+      mon a (b+1) (c-1) d := moveCoeff 1 a b c d
 
 private theorem tr2 (a b c d : ℕ) :
     mon a b c d - Finsupp.single (3:Fin 4) 1 + Finsupp.single 2 1 =
-      mon a b (c+1) (d-1) := by
-  ext j
-  fin_cases j <;> simp only [Finsupp.add_apply,Finsupp.tsub_apply,Finsupp.single_apply] <;> norm_num [Fin.ext_iff] <;> rfl
+      mon a b (c+1) (d-1) := moveCoeff 2 a b c d
 
 private theorem no_eigen (p : V) (he : ht p = (87:ℂ) • p) (hd : shift p = 0) : p=0 := by
   classical
   have row (a b c d : ℕ) := congrArg (coeff (mon a b c d)) hd
-  simp only [shift_formula,coeff_add,coeff_X_mul',Finsupp.mem_support_iff,coeff_pderiv,
+  simp only [shift,term,Derivation.add_apply,Derivation.smul_apply,smul_eq_mul,coeff_add,coeff_X_mul',Finsupp.mem_support_iff,coeff_pderiv,
     tr0,tr1,tr2,m0,m1,m2,m3,coeff_zero,Finsupp.tsub_apply,Finsupp.single_apply] at row
   have h1 := row 0 0 4 0
   have h2 := row 0 1 2 1

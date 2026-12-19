@@ -9,22 +9,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_314833.main := by
   · intro B _ _ v
     constructor
     · intro hv
-      have hi : I ≤ RingHom.ker (aeval v : R k →ₐ[k] B) := Ideal.span_le.mpr hv
+      have hi : I ≤ RingHom.ker (aeval v : R k →ₐ[k] B) := Ideal.span_le.2 hv
       let φ := Ideal.Quotient.liftₐ I (aeval v) (fun a ha => hi ha)
-      refine ⟨φ, fun j => aeval_X v j, ?_⟩
-      intro ψ hψ
+      refine ⟨φ, fun j => aeval_X v j, fun ψ hψ => ?_⟩
       apply Ideal.Quotient.algHom_ext
-      apply MvPolynomial.algHom_ext
-      intro j
-      exact (hψ j).trans (aeval_X v j).symm
+      exact MvPolynomial.algHom_ext fun j => (hψ j).trans (aeval_X v j).symm
     · rintro ⟨φ, hφ, _⟩ h hh
-      have he : φ.comp (Ideal.Quotient.mkₐ k I) = aeval v := by
-        apply MvPolynomial.algHom_ext
-        intro j
-        exact (hφ j).trans (aeval_X v j).symm
+      have he : φ.comp (Ideal.Quotient.mkₐ k I) = aeval v :=
+        MvPolynomial.algHom_ext fun j => (hφ j).trans (aeval_X v j).symm
       rw [← he]
-      change φ (Ideal.Quotient.mk I h) = 0
-      rw [Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span hh), map_zero]
+      exact (congrArg φ (Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span hh))).trans (map_zero φ)
   · refine ⟨RingHom.ker (restrictCharts I), ?_, ⟨RingHom.quotientKerEquivRange _⟩⟩
     intro p
     rw [RingHom.mem_ker, funext_iff]
@@ -36,9 +30,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_314833.main := by
     rw [IsLocalization.map_eq_zero_iff (Submonoid.powers m)]
     constructor
     · rintro ⟨⟨x,hx⟩, h⟩
-      obtain ⟨n,rfl⟩ := (Submonoid.mem_powers_iff _ _).mp hx
-      refine ⟨n, Ideal.Quotient.eq_zero_iff_mem.mp ?_⟩
+      obtain ⟨n,rfl⟩ := (Submonoid.mem_powers_iff _ _).1 hx
+      refine ⟨n, Ideal.Quotient.eq_zero_iff_mem.1 ?_⟩
       simpa only [map_mul, map_pow] using h
     · rintro ⟨n,hn⟩
-      refine ⟨⟨m^n, (Submonoid.mem_powers_iff _ _).mpr ⟨n,rfl⟩⟩, ?_⟩
-      simpa only [map_mul, map_pow] using Ideal.Quotient.eq_zero_iff_mem.mpr hn
+      refine ⟨⟨m^n, n, rfl⟩, ?_⟩
+      simpa only [map_mul, map_pow] using Ideal.Quotient.eq_zero_iff_mem.2 hn

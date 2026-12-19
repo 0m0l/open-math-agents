@@ -1,121 +1,84 @@
 import OMAStatements.S_mo_344831
 
-open OMA.S_mo_344831
-open MeasureTheory
+/-! Sharp trace inequality on an interval by completing the square. -/
 
-namespace OMA.Mo344831
+namespace TraceBound
+open MeasureTheory OMA.S_mo_344831 intervalIntegral
 
-lemma tanh_square (x : ℝ) :
-    Real.tanh x ^ 2 + 1 / Real.cosh x ^ 2 = 1 := by
-  rw [Real.tanh_eq_sinh_div_cosh]
-  have hc : Real.cosh x ≠ 0 := (Real.cosh_pos x).ne'
-  field_simp
-  nlinarith [Real.cosh_sq_sub_sinh_sq x]
+private theorem tanhDer (z : ℝ) : HasDerivAt Real.tanh (1 - Real.tanh z ^ 2) z := by
+  rw [show Real.tanh = (fun v : ℝ => Real.sinh v / Real.cosh v) from funext Real.tanh_eq_sinh_div_cosh]
+  apply ((Real.hasDerivAt_sinh z).fun_div (Real.hasDerivAt_cosh z) (Real.cosh_pos z).ne').congr_deriv
+  field_simp [ne_of_gt (Real.cosh_pos z)]
 
-lemma tanh_derivative (x : ℝ) :
-    HasDerivAt Real.tanh (1 - Real.tanh x ^ 2) x := by
-  have h := (Real.hasDerivAt_sinh x).div (Real.hasDerivAt_cosh x)
-    (Real.cosh_pos x).ne'
-  rw [← pow_two (Real.cosh x), ← pow_two (Real.sinh x),
-    Real.cosh_sq_sub_sinh_sq] at h
-  have ht : Real.tanh = Real.sinh / Real.cosh := funext Real.tanh_eq_sinh_div_cosh
-  have hc : 1 - Real.tanh x ^ 2 = 1 / Real.cosh x ^ 2 := by
-    linarith [tanh_square x]
-  rw [hc, ht]
-  exact h
-
-lemma energy_identity (L : ℝ) (u : ℝ → ℝ) (hu : ContDiff ℝ 1 u) :
-    bulk L u = defect L u + alpha L * ends L u := by
-  let t : ℝ → ℝ := fun x => Real.tanh (x - L / 2)
-  let d : ℝ → ℝ := fun x =>
-    (1 - t x ^ 2) * u x ^ 2 + t x * (2 * u x * deriv u x)
-  have htD (x : ℝ) : HasDerivAt t (1 - t x ^ 2) x := by
-    simpa [t, Function.comp_def] using (tanh_derivative (x - L / 2)).comp x
-      ((hasDerivAt_id x).sub_const (L / 2))
-  have huD (x : ℝ) : HasDerivAt u (deriv u x) x :=
-    (hu.differentiable (by norm_num) x).hasDerivAt
-  have ht : Continuous t := continuous_iff_continuousAt.mpr fun x =>
-    (htD x).continuousAt
-  have hv : Continuous (deriv u) := hu.continuous_deriv (by norm_num)
-  have hd : Continuous d := by
-    exact (continuous_const.sub (ht.pow 2)).mul (hu.continuous.pow 2) |>.add
-      (ht.mul ((continuous_const.mul hu.continuous).mul hv))
-  have hs : Continuous (fun x => (deriv u x - t x * u x) ^ 2) :=
-    (hv.sub (ht.mul hu.continuous)).pow 2
-  have hFTC : (∫ x in (0 : ℝ)..L, d x) = t L * u L ^ 2 - t 0 * u 0 ^ 2 := by
-    apply intervalIntegral.integral_eq_sub_of_hasDerivAt
-    · intro x hx
-      simpa only [d, Nat.cast_ofNat, Nat.reduceSub, pow_one] using
-        (htD x).fun_mul ((huD x).fun_pow 2)
-    · exact hd.intervalIntegrable _ _
-  have htL : t L = alpha L := by
-    change Real.tanh (L - L / 2) = Real.tanh (L / 2)
-    rw [show L - L / 2 = L / 2 by ring]
-  have ht0 : t 0 = -alpha L := by
-    simp [t, alpha, Real.tanh_neg]
-  have heq : (fun x => (deriv u x) ^ 2 + u x ^ 2) =
-      fun x => (deriv u x - t x * u x) ^ 2 + d x := by
-    funext x
-    dsimp [d]
+private theorem traceIdentity (L : ℝ) (u : ℝ → ℝ) (hu : ContDiff ℝ 1 u) :
+    bulk L u = alpha L * ends L u + defect L u := by
+  let t := fun x : ℝ => Real.tanh (x-L/2)
+  let B := fun x : ℝ => (deriv u x)^2 + (u x)^2
+  let D := fun x : ℝ => (deriv u x - t x * u x)^2
+  have ut := hu.differentiable (by decide)
+  have tc : Continuous t := by
+    apply continuous_iff_continuousAt.2
+    intro x
+    exact ((tanhDer (x-L/2)).comp x ((hasDerivAt_id x).sub_const (L/2))).continuousAt
+  have ud : Continuous (deriv u) := hu.continuous_deriv le_rfl
+  have cb : Continuous B := (ud.pow 2).add (hu.continuous.pow 2)
+  have cd : Continuous D := (ud.sub (tc.mul hu.continuous)).pow 2
+  have hder (x : ℝ) : HasDerivAt (fun y => t y * u y ^ 2) (B x - D x) x := by
+    have a : HasDerivAt t (1 - t x ^ 2) x := by
+      apply ((tanhDer (x-L/2)).comp x ((hasDerivAt_id x).sub_const (L/2))).congr_deriv
+      simp [t]
+    apply (a.fun_mul ((ut x).hasDerivAt.pow 2)).congr_deriv
+    dsimp [B,D]
     ring
-  unfold bulk
-  rw [heq, intervalIntegral.integral_add (hs.intervalIntegrable _ _)
-    (hd.intervalIntegrable _ _), hFTC, htL, ht0]
-  change defect L u + (alpha L * u L ^ 2 - -alpha L * u 0 ^ 2) =
-    defect L u + alpha L * ends L u
-  unfold ends
-  ring
+  have hi := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := L)
+    (fun x _ => hder x) ((cb.sub cd).intervalIntegrable 0 L)
+  rw [intervalIntegral.integral_sub (cb.intervalIntegrable 0 L) (cd.intervalIntegrable 0 L)] at hi
+  have hT : L - L/2 = L/2 := by ring
+  simp [t, hT, Real.tanh_neg] at hi
+  change (∫ x in (0:ℝ)..L, B x) = Real.tanh (L/2) * ((u 0)^2+(u L)^2) + ∫ x in (0:ℝ)..L, D x
+  linarith
 
-lemma extremal_smooth (L : ℝ) : ContDiff ℝ 1 (extremal L) := by
-  unfold extremal
-  fun_prop
+private theorem mode (L : ℝ) : ContDiff ℝ 1 (extremal L) ∧
+    defect L (extremal L) = 0 ∧ 0 < ends L (extremal L) := by
+  refine ⟨Real.contDiff_cosh.comp (contDiff_id.sub contDiff_const), ?_, ?_⟩
+  · have hz (x : ℝ) : deriv (extremal L) x - Real.tanh (x-L/2) * extremal L x = 0 := by
+      have h : HasDerivAt (extremal L) (Real.sinh (x-L/2)) x := by
+        apply ((Real.hasDerivAt_cosh (x-L/2)).comp x ((hasDerivAt_id x).sub_const (L/2))).congr_deriv
+        simp
+      rw [h.deriv, Real.tanh_eq_sinh_div_cosh]
+      dsimp [extremal]
+      field_simp [(Real.cosh_pos (x-L/2)).ne'] <;> ring
+    simp [defect, hz]
+  · dsimp [ends, extremal]
+    positivity
 
-lemma extremal_defect (L : ℝ) : defect L (extremal L) = 0 := by
-  have h (x : ℝ) : deriv (extremal L) x = Real.sinh (x - L / 2) := by
-    have hc : HasDerivAt (fun y : ℝ => Real.cosh (y - L / 2))
-        (Real.sinh (x - L / 2)) x := by
-      simpa only [Function.comp_def, id_eq, mul_one] using
-        (Real.hasDerivAt_cosh (x - L / 2)).comp x
-          ((hasDerivAt_id x).sub_const (L / 2))
-    exact hc.deriv
-  have heq : (fun x => (deriv (extremal L) x -
-      Real.tanh (x - L / 2) * extremal L x) ^ 2) = fun _ => (0 : ℝ) := by
-    funext x
-    rw [h, Real.tanh_eq_sinh_div_cosh]
-    simp [extremal, (Real.cosh_pos (x - L / 2)).ne']
-  unfold defect
-  rw [heq, intervalIntegral.integral_zero]
-
-end OMA.Mo344831
-
-theorem OMA.solution : type_of% @OMA.S_mo_344831.main := by
+theorem complete : ∀ L : ℝ, 0 < L → IsLeast (normSq L) (1 + (alpha L)⁻¹) := by
   intro L hL
   have ha : 0 < alpha L := by
-    unfold alpha
-    rw [Real.tanh_eq_sinh_div_cosh]
-    exact div_pos (Real.sinh_pos_iff.mpr (by linarith)) (Real.cosh_pos _)
-  have hmul : (alpha L)⁻¹ * alpha L = 1 := inv_mul_cancel₀ ha.ne'
+    rw [alpha, Real.tanh_eq_sinh_div_cosh]
+    exact div_pos (Real.sinh_pos_iff.mpr (by positivity)) (Real.cosh_pos _)
+  have hd (u : ℝ → ℝ) : 0 ≤ defect L u := by
+    exact intervalIntegral.integral_nonneg hL.le fun _ _ => sq_nonneg _
   constructor
   · intro u hu
-    have hd : 0 ≤ defect L u := by
-      exact intervalIntegral.integral_nonneg hL.le (fun x hx => sq_nonneg _)
-    have htrace : alpha L * ends L u ≤ bulk L u := by
-      linarith [OMA.Mo344831.energy_identity L u hu]
-    have htrace' := mul_le_mul_of_nonneg_left htrace (inv_nonneg.mpr ha.le)
-    rw [← mul_assoc, hmul, one_mul] at htrace'
+    have e := traceIdentity L u hu
+    have he : ends L u ≤ (alpha L)⁻¹ * bulk L u := by
+      rw [inv_mul_eq_div]
+      apply (le_div_iff₀ ha).mpr
+      nlinarith [hd u]
     linarith
   · intro K hK
-    have hK' := hK (extremal L) (OMA.Mo344831.extremal_smooth L)
-    have he : bulk L (extremal L) = alpha L * ends L (extremal L) := by
-      rw [OMA.Mo344831.energy_identity L _ (OMA.Mo344831.extremal_smooth L),
-        OMA.Mo344831.extremal_defect, zero_add]
-    have hb : 0 < bulk L (extremal L) := by
-      rw [he]
-      apply mul_pos ha
-      unfold ends extremal
-      exact add_pos_of_pos_of_nonneg (pow_pos (Real.cosh_pos _) _) (sq_nonneg _)
-    have htrace : (alpha L)⁻¹ * bulk L (extremal L) = ends L (extremal L) := by
-      rw [he, ← mul_assoc, hmul, one_mul]
-    apply le_of_mul_le_mul_right _ hb
-    rw [add_mul, one_mul, htrace]
-    exact hK'
+    obtain ⟨hs,hzero,hpos⟩ := mode L
+    have e := traceIdentity L (extremal L) hs
+    rw [hzero, add_zero] at e
+    have b : 0 < bulk L (extremal L) := e.symm ▸ mul_pos ha hpos
+    have he : ends L (extremal L) = (alpha L)⁻¹ * bulk L (extremal L) := by
+      rw [e, ← mul_assoc, inv_mul_cancel₀ ha.ne', one_mul]
+    have h := hK (extremal L) hs
+    rw [he] at h
+    apply le_of_mul_le_mul_right _ b
+    linarith
+
+end TraceBound
+
+theorem OMA.solution : type_of% @OMA.S_mo_344831.main := TraceBound.complete

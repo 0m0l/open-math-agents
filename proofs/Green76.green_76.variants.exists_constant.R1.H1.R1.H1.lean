@@ -1,23 +1,20 @@
 import OMAReductions.R_Green76_green_76_variants_exists_constant_R1_H1_R1
 
--- Credit: @DTitovAI
+-- Step Green76.green_76.variants.exists_constant.R1.H1.R1.H1: hypothesis H1 of reduction Green76.green_76.variants.exists_constant.R1.H1.R1
+-- Credit: @saundersashley201
+-- H1 := (∃ m k : ℕ, ∀ A : Finset (ℝ × ℝ), ∃ A' : Finset (ℝ × ℝ),     (m + 1) * #A' ≤ m * #A ∧ Green76.HitsRichRectangles k A A') →   (∃ c : ℝ, c < 1 ∧ ∃ k : ℕ, ∀ A : Finset (ℝ × ℝ), ∃ A' : Finset (ℝ × ℝ),     (#A' : ℝ) ≤ c * #A ∧ Green76.HitsRichRectangles k A A')
 
-/-!
-The natural cardinality inequality gives a uniform real factor by dividing
-by the positive denominator `m + 1`.
--/
+open scoped Finset
 
 theorem OMA.solution : OMA.R_Green76_green_76_variants_exists_constant_R1_H1_R1.H1 := by
-  intro h
-  obtain ⟨m, k, hm⟩ := h
-  have hden : 0 < (m : ℝ) + 1 := by positivity
-  refine ⟨(m : ℝ) / ((m : ℝ) + 1), (div_lt_one hden).2 (by linarith), k, ?_⟩
-  intro A
-  obtain ⟨A', hcard, hhits⟩ := hm A
-  refine ⟨A', ?_, hhits⟩
-  have hcardReal : ((m : ℝ) + 1) * (A'.card : ℝ) ≤ (m : ℝ) * (A.card : ℝ) := by
-    exact_mod_cast hcard
-  calc
-    (A'.card : ℝ) ≤ ((m : ℝ) * (A.card : ℝ)) / ((m : ℝ) + 1) :=
-      (le_div_iff₀ hden).2 (by simpa only [mul_comm (A'.card : ℝ)] using hcardReal)
-    _ = ((m : ℝ) / ((m : ℝ) + 1)) * (A.card : ℝ) := by ring
+  rintro ⟨m, k, h⟩
+  have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+  refine ⟨(m : ℝ) / ((m : ℝ) + 1), ?_, k, fun A => ?_⟩
+  · rw [div_lt_one hm]
+    linarith
+  · obtain ⟨A', hcard, hhit⟩ := h A
+    refine ⟨A', ?_, hhit⟩
+    have hreal : ((m : ℝ) + 1) * (#A' : ℝ) ≤ (m : ℝ) * (#A : ℝ) := by
+      exact_mod_cast hcard
+    rw [div_mul_eq_mul_div, le_div_iff₀ hm, mul_comm]
+    exact hreal

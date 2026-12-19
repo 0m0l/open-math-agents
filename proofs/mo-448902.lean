@@ -1,85 +1,70 @@
 import OMAStatements.S_mo_448902
 import Mathlib
 
-open OMA.S_mo_448902
-
-theorem OMA.bddK {K : Type*} [NormedField K] {D : Set K} {f : K → K}
-    (hf : krasnerAnalytic D f) : ∃ A : ℝ, 0 ≤ A ∧ ∀ x ∈ D, ‖f x‖ ≤ A := by
-  obtain ⟨p, q, _, ⟨C, hC⟩, h⟩ := hf 1 one_pos
-  refine ⟨max C 0 + 1, by positivity, fun x hx => ?_⟩
-  have h1 : ‖f x‖ ≤ ‖f x - p.eval x / q.eval x‖ + ‖p.eval x / q.eval x‖ := by
-    simpa using norm_add_le (f x - p.eval x / q.eval x) (p.eval x / q.eval x)
-  have h2 := h x hx
-  have h3 := hC x hx
-  have h4 := le_max_left C 0
-  linarith
-
-theorem OMA.mulK {K : Type*} [NormedField K] {D : Set K} {f g : K → K}
-    (hf : krasnerAnalytic D f) (hg : krasnerAnalytic D g) :
-    krasnerAnalytic D (fun x => f x * g x) := by
-  intro ε hε
-  obtain ⟨A, hA0, hA⟩ := OMA.bddK hf
-  obtain ⟨B, hB0, hB⟩ := OMA.bddK hg
-  set δ := min 1 (ε / (A + B + 2)) with hδdef
-  have hδ : 0 < δ := lt_min one_pos (div_pos hε (by positivity))
-  have hδ2 : δ * (A + B + 2) ≤ ε := by
-    have := min_le_right 1 (ε / (A + B + 2))
-    rwa [le_div_iff₀ (by positivity)] at this
-  obtain ⟨p1, q1, hq1, _, h1⟩ := hf δ hδ
-  obtain ⟨p2, q2, hq2, _, h2⟩ := hg δ hδ
-  have e : ∀ x, (p1 * p2).eval x / (q1 * q2).eval x
-      = (p1.eval x / q1.eval x) * (p2.eval x / q2.eval x) := by
-    intro x; simp only [Polynomial.eval_mul]; rw [mul_div_mul_comm]
-  have hs : ∀ x ∈ D, ‖p2.eval x / q2.eval x‖ ≤ B + 1 := by
-    intro x hx
-    have h0 : ‖p2.eval x / q2.eval x‖ ≤ ‖g x‖ + ‖g x - p2.eval x / q2.eval x‖ := by
-      have := norm_sub_le (g x) (g x - p2.eval x / q2.eval x)
-      simpa using this
-    have := h2 x hx; have := hB x hx
-    have : δ ≤ 1 := min_le_left _ _
-    linarith
-  have hr : ∀ x ∈ D, ‖p1.eval x / q1.eval x‖ ≤ A + 1 := by
-    intro x hx
-    have h0 : ‖p1.eval x / q1.eval x‖ ≤ ‖f x‖ + ‖f x - p1.eval x / q1.eval x‖ := by
-      have := norm_sub_le (f x) (f x - p1.eval x / q1.eval x)
-      simpa using this
-    have := h1 x hx; have := hA x hx
-    have : δ ≤ 1 := min_le_left _ _
-    linarith
-  refine ⟨p1 * p2, q1 * q2, ?_, ?_, ?_⟩
-  · intro x hx
-    simp only [Polynomial.eval_mul]
-    exact mul_ne_zero (hq1 x hx) (hq2 x hx)
-  · refine ⟨(A + 1) * (B + 1), fun x hx => ?_⟩
-    show ‖(p1 * p2).eval x / (q1 * q2).eval x‖ ≤ _
-    rw [e, norm_mul]
-    exact mul_le_mul (hr x hx) (hs x hx) (norm_nonneg _) (by linarith)
-  · intro x hx
+theorem Ypow {K : Type*} [NormedField K] (a b : K) (M : ℝ) (hM : 0 ≤ M) (ha : ‖a‖ ≤ M)
+    (hb : ‖b‖ ≤ M) : ∀ n : ℕ, ‖a ^ (n + 1) - b ^ (n + 1)‖ ≤ (n + 1) * M ^ n * ‖a - b‖ := by
+  intro n
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have e : a ^ (n + 1 + 1) - b ^ (n + 1 + 1) = a ^ (n + 1) * (a - b) + (a ^ (n + 1) - b ^ (n + 1)) * b := by
+      ring
     rw [e]
-    have key : f x * g x - (p1.eval x / q1.eval x) * (p2.eval x / q2.eval x)
-        = f x * (g x - p2.eval x / q2.eval x)
-          + (f x - p1.eval x / q1.eval x) * (p2.eval x / q2.eval x) := by ring
-    rw [key]
-    have ha := hA x hx
-    have hb := hs x hx
-    have hh1 := h1 x hx
-    have hh2 := h2 x hx
-    calc _ ≤ ‖f x * (g x - p2.eval x / q2.eval x)‖
-          + ‖(f x - p1.eval x / q1.eval x) * (p2.eval x / q2.eval x)‖ := norm_add_le _ _
-      _ = ‖f x‖ * ‖g x - p2.eval x / q2.eval x‖
-          + ‖f x - p1.eval x / q1.eval x‖ * ‖p2.eval x / q2.eval x‖ := by
-            rw [norm_mul, norm_mul]
-      _ ≤ A * δ + δ * (B + 1) := by
-            gcongr
-      _ < ε := by nlinarith
+    have h1 : ‖a ^ (n + 1)‖ ≤ M ^ (n + 1) := by
+      rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) ha _
+    have hab := norm_nonneg (a - b)
+    calc ‖a ^ (n + 1) * (a - b) + (a ^ (n + 1) - b ^ (n + 1)) * b‖
+        ≤ ‖a ^ (n + 1)‖ * ‖a - b‖ + ‖a ^ (n + 1) - b ^ (n + 1)‖ * ‖b‖ := by
+          refine (norm_add_le _ _).trans ?_; rw [norm_mul, norm_mul]
+      _ ≤ M ^ (n + 1) * ‖a - b‖ + ((n + 1) * M ^ n * ‖a - b‖) * M := by
+          gcongr
+      _ = ((n + 1 : ℕ) + 1) * M ^ (n + 1) * ‖a - b‖ := by push_cast; ring
 
 theorem OMA.solution : type_of% @OMA.S_mo_448902.main := by
   intro K _ _ D f n hn hf
-  induction n with
-  | zero => omega
-  | succ k ih =>
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · simpa using hf
-    · have := OMA.mulK (ih hk) hf
-      simp only [pow_succ]
-      exact this
+  obtain ⟨p1, q1, -, ⟨C1, hC1⟩, h1⟩ := hf 1 one_pos
+  set M : ℝ := |C1| + 2 with hMdef
+  have hM : 0 ≤ M := by positivity
+  have hfM : ∀ x ∈ D, ‖f x‖ ≤ |C1| + 1 := by
+    intro x hx
+    have := norm_sub_norm_le (f x) (p1.eval x / q1.eval x)
+    have := h1 x hx
+    have := hC1 x hx
+    have := le_abs_self C1
+    linarith
+  intro ε hε
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  set δ : ℝ := min 1 (ε / ((k + 1) * M ^ k + 1)) with hδ
+  have hδpos : 0 < δ := lt_min one_pos (by positivity)
+  obtain ⟨p, q, hq, ⟨C, hC⟩, hpq⟩ := hf δ hδpos
+  refine ⟨p ^ (k + 1), q ^ (k + 1), fun x hx => ?_, ⟨M ^ (k + 1), fun x hx => ?_⟩, fun x hx => ?_⟩
+  · rw [Polynomial.eval_pow]; exact pow_ne_zero _ (hq x hx)
+  · have hr : ‖p.eval x / q.eval x‖ ≤ M := by
+      have := norm_le_insert' (p.eval x / q.eval x) (f x)
+      have h2 := hpq x hx
+      rw [norm_sub_rev] at h2
+      have := hfM x hx
+      have : δ ≤ 1 := min_le_left _ _
+      linarith
+    simp only [Polynomial.eval_pow, ← div_pow, norm_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) hr _
+  · have hr : ‖p.eval x / q.eval x‖ ≤ M := by
+      have := norm_le_insert' (p.eval x / q.eval x) (f x)
+      have h2 := hpq x hx
+      rw [norm_sub_rev] at h2
+      have := hfM x hx
+      have : δ ≤ 1 := min_le_left _ _
+      linarith
+    have hfx : ‖f x‖ ≤ M := by have := hfM x hx; linarith
+    simp only [Polynomial.eval_pow, ← div_pow]
+    have key := Ypow (f x) (p.eval x / q.eval x) M hM hfx hr k
+    have hd := hpq x hx
+    have hδle : δ ≤ ε / ((k + 1) * M ^ k + 1) := min_le_right _ _
+    have hA : 0 ≤ (k + 1 : ℝ) * M ^ k := by positivity
+    calc ‖f x ^ (k + 1) - (p.eval x / q.eval x) ^ (k + 1)‖
+        ≤ (k + 1) * M ^ k * ‖f x - p.eval x / q.eval x‖ := key
+      _ ≤ (k + 1) * M ^ k * δ := by gcongr
+      _ ≤ (k + 1) * M ^ k * (ε / ((k + 1) * M ^ k + 1)) := by gcongr
+      _ < ε := by
+          rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+          nlinarith

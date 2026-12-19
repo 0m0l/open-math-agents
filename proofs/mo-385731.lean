@@ -83,19 +83,8 @@ theorem sigma_apply (x : ℕ) : sigma x = f x := rfl
 
 theorem sum_eq (a : ℕ → ℝ) (m : ℕ) :
     ∑ i ∈ Finset.range (m * m), a (sigma i) = ∑ i ∈ Finset.range (m * m), a i := by
-  refine Finset.sum_nbij' f f ?_ ?_ ?_ ?_ ?_
-  · intro x hx
-    rw [Finset.mem_range] at hx ⊢
-    exact f_lt m x hx
-  · intro x hx
-    rw [Finset.mem_range] at hx ⊢
-    exact f_lt m x hx
-  · intro x _
-    exact f_invol x
-  · intro x _
-    exact f_invol x
-  · intro x _
-    rfl
+  exact Finset.sum_nbij' f f (by simpa using f_lt m) (by simpa using f_lt m)
+    (fun x _ => f_invol x) (fun x _ => f_invol x) fun _ _ => rfl
 
 theorem tendsto_sq : Filter.Tendsto (fun m : ℕ => m * m) Filter.atTop Filter.atTop :=
   Filter.tendsto_atTop_mono (fun m => Nat.le_mul_self m) Filter.tendsto_id
@@ -120,11 +109,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_385731.main) := by
     h OMA.Mo385731.sigma (fun k => k * k) OMA.Mo385731.displacement
   apply hne
   have t1 := h1.comp OMA.Mo385731.tendsto_sq
-  have t2 := h2.comp OMA.Mo385731.tendsto_sq
-  have heq : ((fun N => ∑ i ∈ Finset.range N, a (OMA.Mo385731.sigma i)) ∘ fun m : ℕ => m * m)
-      = ((fun N => ∑ i ∈ Finset.range N, a i) ∘ fun m : ℕ => m * m) := by
-    funext m
-    exact OMA.Mo385731.sum_eq a m
-  rw [heq] at t2
+  have t2 := (h2.comp OMA.Mo385731.tendsto_sq).congr (OMA.Mo385731.sum_eq a)
   exact tendsto_nhds_unique t1 t2
 

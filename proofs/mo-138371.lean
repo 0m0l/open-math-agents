@@ -1,455 +1,227 @@
 import OMAStatements.S_mo_138371
-
-/-!
-# Proof of Pair Connectivity Formulas for Random Functional Digraphs
-
-Proves all four conjuncts of `OMA.S_mo_138371.main`:
-1. Recursive component decomposition `allMass` by decomposing the connected component `S` of a base vertex `u`.
-2. Nonnegativity and unit total mass for stochastic transition matrices.
-3. Exact weak-component partition law via Möbius inversion on the partition lattice `Setoid (Vertex n)`.
-4. Pairwise connectivity probability `pairProbability` via the same component decomposition.
--/
-
-namespace OMA.Mo138371
+import Mathlib
 
 open Finset OMA.S_mo_138371
 
-section ComponentDecomp
+section
+variable {V : Type}
 
-open Classical in
-private noncomputable def compU {V : Type} [Fintype V] (u : V) (f : V → V) : Finset V :=
-  Finset.univ.filter fun x => subsetRel f u x
+theorem OMA.mo138371_memS (f : V → V) (S : Finset V) (hp : ∀ i, f i ∈ S ↔ i ∈ S) {x y : V}
+    (h : Relation.EqvGen (fun i j => f i = j) x y) : (x ∈ S ↔ y ∈ S) := by
+  induction h with
+  | rel x y hxy => rw [← hxy, hp]
+  | refl => exact Iff.rfl
+  | symm x y _ ih => exact ih.symm
+  | trans x y z _ _ ih1 ih2 => exact ih1.trans ih2
 
-private lemma subsetRel_refl {V : Type} (f : V → V) (x : V) : subsetRel f x x :=
-  Relation.EqvGen.refl x
+def OMA.mo138371_restr (f : V → V) (S : Finset V) (hp : ∀ i, f i ∈ S ↔ i ∈ S) : S → S :=
+  fun i => ⟨f i, (hp i).2 i.2⟩
 
-private lemma subsetRel_symm {V : Type} {f : V → V} {x y : V}
-    (h : subsetRel f x y) : subsetRel f y x :=
-  Relation.EqvGen.symm x y h
+theorem OMA.mo138371_rel_restr (f : V → V) (S : Finset V) (hp : ∀ i, f i ∈ S ↔ i ∈ S) {x y : V}
+    (h : Relation.EqvGen (fun i j => f i = j) x y) : ∀ (hx : x ∈ S) (hy : y ∈ S),
+    Relation.EqvGen (fun i j => OMA.mo138371_restr f S hp i = j) ⟨x, hx⟩ ⟨y, hy⟩ := by
+  induction h with
+  | rel x y hxy =>
+    intro hx hy
+    exact Relation.EqvGen.rel _ _ (Subtype.ext hxy)
+  | refl x => intro hx hy; exact Relation.EqvGen.refl _
+  | symm x y _ ih => intro hx hy; exact Relation.EqvGen.symm _ _ (ih hy hx)
+  | trans x y z h1 _ ih1 ih2 =>
+    intro hx hz
+    have hy : y ∈ S := (OMA.mo138371_memS f S hp h1).1 hx
+    exact Relation.EqvGen.trans _ _ _ (ih1 hx hy) (ih2 hy hz)
 
-private lemma subsetRel_trans {V : Type} {f : V → V} {x y z : V}
-    (h1 : subsetRel f x y) (h2 : subsetRel f y z) : subsetRel f x z :=
-  Relation.EqvGen.trans x y z h1 h2
+theorem OMA.mo138371_rel_of_restr (f : V → V) (S : Finset V) (hp : ∀ i, f i ∈ S ↔ i ∈ S) {a b : S}
+    (h : Relation.EqvGen (fun i j => OMA.mo138371_restr f S hp i = j) a b) :
+    Relation.EqvGen (fun i j => f i = j) a.1 b.1 := by
+  induction h with
+  | rel x y hxy => exact Relation.EqvGen.rel _ _ (congrArg Subtype.val hxy)
+  | refl => exact Relation.EqvGen.refl _
+  | symm x y _ ih => exact Relation.EqvGen.symm _ _ ih
+  | trans x y z _ _ ih1 ih2 => exact Relation.EqvGen.trans _ _ _ ih1 ih2
 
-private lemma subsetRel_step {V : Type} (f : V → V) (x : V) : subsetRel f x (f x) :=
-  Relation.EqvGen.rel x (f x) rfl
-
-private lemma mem_compU_self {V : Type} [Fintype V] (u : V) (f : V → V) :
-    u ∈ compU u f := by
-  classical
-  simp [compU, subsetRel_refl]
-
-private lemma mem_compU_iff {V : Type} [Fintype V] (u : V) (f : V → V) (x : V) :
-    x ∈ compU u f ↔ subsetRel f u x := by
-  classical
-  simp [compU]
-
-private lemma compU_invariant {V : Type} [Fintype V] (u : V) (f : V → V) (x : V) :
-    f x ∈ compU u f ↔ x ∈ compU u f := by
-  rw [mem_compU_iff, mem_compU_iff]
+theorem OMA.mo138371_char [DecidableEq V] (f : V → V) (S : Finset V) (u : V) (hu : u ∈ S) :
+    (∀ v, subsetRel f u v ↔ v ∈ S) ↔
+      ∃ hp : (∀ i, f i ∈ S ↔ i ∈ S), subsetConnected (OMA.mo138371_restr f S hp) := by
   constructor
   · intro h
-    exact subsetRel_trans h (subsetRel_symm (subsetRel_step f x))
-  · intro h
-    exact subsetRel_trans h (subsetRel_step f x)
-
-private lemma subsetRel_mem_iff_of_invariant {V : Type} (f : V → V) (S : Finset V)
-    (hinv : ∀ z, f z ∈ S ↔ z ∈ S) {x y : V} (h : subsetRel f x y) :
-    x ∈ S ↔ y ∈ S := by
-  induction h with
-  | rel a b hab =>
-    subst hab
-    exact (hinv a).symm
-  | refl => exact Iff.rfl
-  | symm _ _ _ ih => exact ih.symm
-  | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
-
-private lemma restrict_subsetRel {V : Type} (f : V → V) (S : Finset V)
-    (hinv : ∀ z, f z ∈ S ↔ z ∈ S) (g : S → S)
-    (hg : ∀ z : S, (g z).1 = f z.1) {x y : S} (h : subsetRel f x.1 y.1) :
-    subsetRel g x y := by
-  have hrec : ∀ a b : V, subsetRel f a b → ∀ ha : a ∈ S, ∀ hb : b ∈ S,
-      subsetRel g ⟨a, ha⟩ ⟨b, hb⟩ := by
-    intro a b hab
-    induction hab with
-    | rel a b hfab =>
-      intro ha hb
-      refine Relation.EqvGen.rel _ _ ?_
-      apply Subtype.ext
-      rw [hg ⟨a, ha⟩, hfab]
-    | refl a =>
-      intro ha hb
-      exact Relation.EqvGen.refl _
-    | symm a b hab ih =>
-      intro hb ha
-      exact subsetRel_symm (ih ha hb)
-    | trans a b c hab hbc ih1 ih2 =>
-      intro ha hc
-      have hb : b ∈ S := (subsetRel_mem_iff_of_invariant f S hinv hab).mp ha
-      exact subsetRel_trans (ih1 ha hb) (ih2 hb hc)
-  exact hrec x.1 y.1 h x.2 y.2
-
-private lemma lift_subsetRel {V : Type} (f : V → V) (S : Finset V) (g : S → S)
-    (hg : ∀ z : S, (g z).1 = f z.1) {x y : S} (h : subsetRel g x y) :
-    subsetRel f x.1 y.1 := by
-  induction h with
-  | rel a b hab =>
-    refine Relation.EqvGen.rel a.1 b.1 ?_
-    rw [← hg a, hab]
-  | refl a => exact subsetRel_refl f a.1
-  | symm _ _ _ ih => exact subsetRel_symm ih
-  | trans _ _ _ _ _ ih1 ih2 => exact subsetRel_trans ih1 ih2
-
-open Classical in
-private noncomputable def fiberEquiv {V : Type} [Fintype V] [DecidableEq V]
-    (u : V) (S : Finset V) (hu : u ∈ S) :
-    {f : V → V // compU u f = S} ≃
-      ({g : S → S // subsetConnected g} × (↥Sᶜ → ↥Sᶜ)) where
-  toFun := fun ⟨f₀, hf₀⟩ =>
-    let hinv : ∀ z, f₀ z ∈ S ↔ z ∈ S := fun z => by
-      have hz := compU_invariant u f₀ z
-      rwa [hf₀] at hz
-    let g : S → S := fun x => ⟨f₀ x.1, (hinv x.1).mpr x.2⟩
-    let hg : subsetConnected g := fun x y => by
-      have hx : subsetRel f₀ u x.1 := (mem_compU_iff u f₀ x.1).mp (hf₀.symm ▸ x.2)
-      have hy : subsetRel f₀ u y.1 := (mem_compU_iff u f₀ y.1).mp (hf₀.symm ▸ y.2)
-      exact restrict_subsetRel f₀ S hinv g (fun _ => rfl)
-        (subsetRel_trans (subsetRel_symm hx) hy)
-    let h : ↥Sᶜ → ↥Sᶜ := fun x =>
-      ⟨f₀ x.1, by
-        rw [mem_compl]
-        intro hmem
-        exact (mem_compl.mp x.2) ((hinv x.1).mp hmem)⟩
-    (⟨g, hg⟩, h)
-  invFun p :=
-    let f : V → V := fun x =>
-      if hx : x ∈ S then (p.1.1 ⟨x, hx⟩).1
-      else (p.2 ⟨x, mem_compl.mpr hx⟩).1
-    have hinv : ∀ z, f z ∈ S ↔ z ∈ S := fun z => by
-      by_cases hz : z ∈ S
-      · simp [f, hz]
-      · have hnot : (p.2 ⟨z, mem_compl.mpr hz⟩).1 ∉ S :=
-          mem_compl.mp (p.2 ⟨z, mem_compl.mpr hz⟩).2
-        simp [f, hz, hnot]
-    have hcomp : compU u f = S := by
-      ext x
-      rw [mem_compU_iff]
+    have hp : ∀ i, f i ∈ S ↔ i ∈ S := by
+      intro i
+      rw [← h, ← h]
       constructor
-      · intro hx
-        exact (subsetRel_mem_iff_of_invariant f S hinv hx).mp hu
-      · intro hx
-        have hconn : subsetRel p.1.1 ⟨u, hu⟩ ⟨x, hx⟩ := p.1.2 ⟨u, hu⟩ ⟨x, hx⟩
-        exact lift_subsetRel f S p.1.1 (fun z => by simp [f, z.2]) hconn
-    ⟨f, hcomp⟩
-  left_inv f := by
-    apply Subtype.ext
-    funext x
-    by_cases hx : x ∈ S
-    · simp [hx]
-    · simp [hx]
-  right_inv p := by
-    ext
-    · simp
-    · have hnot : ∀ x : ↥Sᶜ, x.1 ∉ S := fun x => mem_compl.mp x.2
-      simp [hnot]
+      · intro h1
+        exact Relation.EqvGen.trans _ _ _ h1 (Relation.EqvGen.symm _ _ (Relation.EqvGen.rel _ _ rfl))
+      · intro h1
+        exact Relation.EqvGen.trans _ _ _ h1 (Relation.EqvGen.rel _ _ rfl)
+    refine ⟨hp, ?_⟩
+    intro a b
+    have ha := (h a.1).2 a.2
+    have hb := (h b.1).2 b.2
+    exact OMA.mo138371_rel_restr f S hp
+      (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.symm _ _ ha) hb) a.2 b.2
+  · rintro ⟨hp, hc⟩ v
+    constructor
+    · intro h
+      exact (OMA.mo138371_memS f S hp h).1 hu
+    · intro hv
+      exact OMA.mo138371_rel_of_restr f S hp (hc ⟨u, hu⟩ ⟨v, hv⟩)
 
-private lemma mapWeight_split {V : Type} [Fintype V] [DecidableEq V]
-    (a : V → V → ℝ) (S : Finset V) (u : V) (hu : u ∈ S)
-    (f : {f : V → V // compU u f = S}) :
-    mapWeight a f.1 =
-      mapWeight (restrictMatrix a S) (fiberEquiv u S hu f).1.1 *
-        mapWeight (restrictMatrix a Sᶜ) (fiberEquiv u S hu f).2 := by
-  classical
-  rw [mapWeight, mapWeight, mapWeight]
-  rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i => i ∈ S)
-    (fun i => a i (f.1 i))]
-  congr 1
-  · have hfilt : Finset.univ.filter (fun i : V => i ∈ S) = S := by ext; simp
-    rw [hfilt, ← Finset.prod_coe_sort S]
-    rfl
-  · have hfilt : Finset.univ.filter (fun i : V => i ∉ S) = Sᶜ := by ext; simp
-    rw [hfilt, ← Finset.prod_coe_sort Sᶜ]
-    rfl
+end
 
-private lemma sum_fiber_compU_eq {V : Type} [Fintype V] [DecidableEq V]
-    (a : V → V → ℝ) (u : V) (S : Finset V) (hu : u ∈ S) :
-    (∑ f : V → V, if compU u f = S then mapWeight a f else 0) =
+open scoped Classical in
+theorem OMA.mo138371_key {V : Type} [Fintype V] [DecidableEq V] (a : V → V → ℝ) (S : Finset V)
+    (u : V) (hu : u ∈ S) :
+    (∑ f : V → V, if (∀ v, subsetRel f u v ↔ v ∈ S) then mapWeight a f else 0) =
       connectedTotal (restrictMatrix a S) * allMass (restrictMatrix a Sᶜ) := by
   classical
-  have h1 : (∑ f : V → V, if compU u f = S then mapWeight a f else 0) =
-      ∑ f : {f : V → V // compU u f = S}, mapWeight a f.1 := by
-    rw [← Finset.sum_filter]
-    exact Finset.sum_subtype (Finset.univ.filter fun f : V → V => compU u f = S)
-      (fun f => by simp) (fun f => mapWeight a f)
-  rw [h1]
-  have h2 : connectedTotal (restrictMatrix a S) * allMass (restrictMatrix a Sᶜ) =
-      ∑ p : ({g : S → S // subsetConnected g} × (↥Sᶜ → ↥Sᶜ)),
-        mapWeight (restrictMatrix a S) p.1.1 * mapWeight (restrictMatrix a Sᶜ) p.2 := by
-    rw [connectedTotal, allMass, Fintype.prod_sum, Finset.sum_mul_sum, Fintype.sum_prod_type]
+  simp_rw [OMA.mo138371_char _ S u hu]
+  rw [← Finset.sum_filter]
+  unfold connectedTotal allMass
+  rw [Fintype.prod_sum, Finset.sum_mul_sum, ← Fintype.sum_prod_type']
+  let glue : (S → S) → (↥Sᶜ → ↥Sᶜ) → V → V := fun g h i =>
+    if hi : i ∈ S then (g ⟨i, hi⟩).1 else (h ⟨i, Finset.mem_compl.mpr hi⟩).1
+  have hglue_p : ∀ g h, ∀ i, glue g h i ∈ S ↔ i ∈ S := by
+    intro g h i
+    by_cases hi : i ∈ S
+    · simp only [glue, dif_pos hi, hi, iff_true]; exact (g ⟨i, hi⟩).2
+    · simp only [glue, dif_neg hi, hi, iff_false]
+      exact Finset.mem_compl.mp (h ⟨i, Finset.mem_compl.mpr hi⟩).2
+  have hglue_r : ∀ g h, OMA.mo138371_restr (glue g h) S (hglue_p g h) = g := by
+    intro g h; funext i
+    apply Subtype.ext
+    simp [OMA.mo138371_restr, glue, i.2]
+  refine Finset.sum_bij' (fun f hf => (⟨OMA.mo138371_restr f S (Finset.mem_filter.mp hf).2.choose,
+        (Finset.mem_filter.mp hf).2.choose_spec⟩,
+        fun x : ↥Sᶜ => (⟨f x, by
+          have hp := (Finset.mem_filter.mp hf).2.choose
+          rw [Finset.mem_compl, hp]; exact Finset.mem_compl.mp x.2⟩ : ↥Sᶜ)))
+    (fun gh _ => glue gh.1.1 gh.2) ?_ ?_ ?_ ?_ ?_
+  · intro f hf; exact Finset.mem_univ _
+  · rintro ⟨⟨g, hg⟩, h⟩ _
+    rw [Finset.mem_filter]
+    refine ⟨Finset.mem_univ _, hglue_p g h, ?_⟩
+    rw [hglue_r]; exact hg
+  · intro f hf
+    funext i
+    by_cases hi : i ∈ S
+    · simp [glue, hi, OMA.mo138371_restr]
+    · simp [glue, hi]
+  · rintro ⟨⟨g, hg⟩, h⟩ _
+    have hp := hglue_p g h
+    ext i
+    · simp [OMA.mo138371_restr, glue, i.2]
+    · have : (i : V) ∉ S := Finset.mem_compl.mp i.2
+      simp [glue, this]
+  · intro f hf
+    unfold mapWeight restrictMatrix
+    rw [← Finset.prod_mul_prod_compl S, ← Finset.prod_coe_sort S, ← Finset.prod_coe_sort Sᶜ]
     rfl
-  rw [h2]
-  exact Fintype.sum_equiv (fiberEquiv u S hu)
-    (fun f => mapWeight a f.1)
-    (fun p => mapWeight (restrictMatrix a S) p.1.1 * mapWeight (restrictMatrix a Sᶜ) p.2)
-    (fun f => mapWeight_split a S u hu f)
 
-private lemma compU_eq_univ_iff {V : Type} [Fintype V] (u : V) (f : V → V) :
-    compU u f = Finset.univ ↔ subsetConnected f := by
-  constructor
-  · intro h x y
-    have hx : subsetRel f u x := (mem_compU_iff u f x).mp (h.symm ▸ Finset.mem_univ x)
-    have hy : subsetRel f u y := (mem_compU_iff u f y).mp (h.symm ▸ Finset.mem_univ y)
-    exact subsetRel_trans (subsetRel_symm hx) hy
-  · intro h
-    ext x
-    simp [mem_compU_iff, h u x]
-
-private lemma part1 (V : Type) [Fintype V] [DecidableEq V] (a : V → V → ℝ) (u : V) :
-    allMass a = connectedTotal a + ∑ S : Finset V, if u ∈ S ∧ S ≠ Finset.univ then
-      connectedTotal (restrictMatrix a S) * allMass (restrictMatrix a Sᶜ) else 0 := by
-  classical
-  have htot : allMass a = ∑ f : V → V, mapWeight a f := by
-    rw [allMass, Fintype.prod_sum]
-    rfl
-  rw [htot, ← Finset.sum_fiberwise Finset.univ (compU u) (mapWeight a)]
-  rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ Finset.univ)]
-  have huniv : (∑ f ∈ Finset.univ.filter (fun f => compU u f = Finset.univ), mapWeight a f) =
-      connectedTotal a := by
-    rw [connectedTotal]
-    have hf : Finset.univ.filter (fun f : V → V => compU u f = Finset.univ) =
-        Finset.univ.filter (fun f : V → V => subsetConnected f) := by
-      ext f
-      simp [compU_eq_univ_iff]
-    rw [hf]
-    exact Finset.sum_subtype (Finset.univ.filter fun f : V → V => subsetConnected f)
-      (fun f => by simp) (fun f => mapWeight a f)
-  rw [huniv]
-  congr 1
-  have hsplit : (∑ S ∈ Finset.univ.erase Finset.univ,
-        ∑ f ∈ Finset.univ.filter (fun f => compU u f = S), mapWeight a f) =
-      ∑ S : Finset V, if S ≠ Finset.univ then
-        ∑ f : V → V, (if compU u f = S then mapWeight a f else 0) else 0 := by
-    rw [← Finset.sum_filter (p := fun S => S ≠ Finset.univ)]
-    have hfilt : Finset.univ.filter (fun S : Finset V => S ≠ Finset.univ) =
-        Finset.univ.erase Finset.univ := by
-      ext S
-      simp [Finset.mem_erase]
-    rw [hfilt]
-    refine Finset.sum_congr rfl fun S _ => ?_
-    rw [Finset.sum_filter]
-  rw [hsplit]
-  refine Finset.sum_congr rfl fun S _ => ?_
-  by_cases hne : S = Finset.univ
-  · simp [hne]
-  · by_cases hu : u ∈ S
-    · simp only [hu, hne, ne_eq, not_false_eq_true, and_self, ↓reduceIte]
-      exact sum_fiber_compU_eq a u S hu
-    · have hzero : ∀ f : V → V, compU u f ≠ S := fun f hf =>
-        hu (hf ▸ mem_compU_self u f)
-      simp [hu, hne, hzero]
-
-end ComponentDecomp
-
-section MainParts
-
-private lemma part2 (n : ℕ) (a : Vertex n → Vertex n → ℝ)
-    (ha_nonneg : ∀ i j, 0 ≤ a i j) (ha_row : ∀ i, ∑ j, a i j = 1) :
-    (∀ f, 0 ≤ mass a f) ∧ (∑ f : Vertex n → Vertex n, mass a f) = 1 := by
-  constructor
-  · intro f
-    exact Finset.prod_nonneg fun i _ => ha_nonneg i (f i)
-  · have h := (Fintype.prod_sum (fun i j => a i j)).symm
-    have hm : (∑ f : Vertex n → Vertex n, mass a f) =
-        ∑ f : Vertex n → Vertex n, ∏ i, a i (f i) := rfl
-    rw [hm, h]
-    exact Finset.prod_eq_one fun i _ => ha_row i
-
-private lemma component_le_iff {n : ℕ} (f : Vertex n → Vertex n) (Q : Setoid (Vertex n)) :
-    component f ≤ Q ↔ ∀ i, Q.r i (f i) := by
-  constructor
-  · intro h i
-    exact (Setoid.le_def.mp h) (Relation.EqvGen.rel i (f i) rfl)
-  · intro h
-    rw [Setoid.le_def]
-    intro x y hxy
-    induction hxy with
-    | rel a b hab =>
-      subst hab
-      exact h a
-    | refl a => exact Q.refl a
-    | symm _ _ _ ih => exact Q.symm ih
-    | trans _ _ _ _ _ ih1 ih2 => exact Q.trans ih1 ih2
-
-open Classical in
-private lemma internalMass_eq_sum {n : ℕ} (a : Vertex n → Vertex n → ℝ)
-    (Q : Setoid (Vertex n)) :
-    internalMass a Q =
-      ∑ R ∈ Finset.Iic Q, ∑ f : Vertex n → Vertex n,
-        if component f = R then mass a f else 0 := by
-  rw [internalMass, Fintype.prod_sum]
-  have hprod : ∀ f : Vertex n → Vertex n,
-      (∏ i : Vertex n, if Q.r i (f i) then a i (f i) else 0) =
-        if component f ≤ Q then mass a f else 0 := by
-    intro f
-    by_cases hle : component f ≤ Q
-    · have hq : ∀ i, Q.r i (f i) := (component_le_iff f Q).mp hle
-      simp [hle, hq, mass]
-    · have hnot : ∃ i, ¬ Q.r i (f i) := by
-        by_contra hall
-        push Not at hall
-        exact hle ((component_le_iff f Q).mpr hall)
-      obtain ⟨i, hi⟩ := hnot
-      rw [if_neg hle]
-      exact Finset.prod_eq_zero (Finset.mem_univ i) (if_neg hi)
-  simp_rw [hprod]
-  have hfilt : Finset.univ.filter (fun R : Setoid (Vertex n) => R ≤ Q) = Finset.Iic Q := by
-    ext R
-    simp
-  have hfib : (∑ R ∈ Finset.Iic Q, ∑ f : Vertex n → Vertex n,
-        if component f = R then mass a f else 0) =
-      ∑ R : Setoid (Vertex n), ∑ f : Vertex n → Vertex n,
-        if R ≤ Q then (if component f = R then mass a f else 0) else 0 := by
-    rw [← hfilt, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun R _ => ?_
-    by_cases hR : R ≤ Q <;> simp [hR]
-  rw [hfib, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun f _ => ?_
-  have hite : ∀ R : Setoid (Vertex n),
-      (if R ≤ Q then (if component f = R then mass a f else 0) else 0) =
-        if R = component f then (if R ≤ Q then mass a f else 0) else 0 := fun R => by
-    by_cases heq : R = component f
-    · subst heq
-      simp
-    · have heq' : component f ≠ R := Ne.symm heq
-      simp [heq, heq']
-  simp_rw [hite]
-  rw [Finset.sum_ite_eq' Finset.univ (component f) (fun R => if R ≤ Q then mass a f else 0)]
+open scoped Classical in
+theorem OMA.mo138371_fib {V : Type} [Fintype V] [DecidableEq V] (u : V) (g : (V → V) → ℝ) :
+    ∑ f : V → V, g f = ∑ S : Finset V, ∑ f : V → V,
+      if (∀ w, subsetRel f u w ↔ w ∈ S) then g f else 0 := by
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro f _
+  have hiff : ∀ S : Finset V, (∀ w, subsetRel f u w ↔ w ∈ S) ↔ (univ.filter (subsetRel f u) = S) := by
+    intro S
+    constructor
+    · intro h; ext w; simp [h w]
+    · intro h w; rw [← h]; simp
+  simp_rw [hiff]
+  rw [Finset.sum_ite_eq]
   simp
 
-open Classical in
-private lemma part3 (n : ℕ) (a : Vertex n → Vertex n → ℝ) (P : Setoid (Vertex n)) :
-    (∑ f : Vertex n → Vertex n, if component f = P then mass a f else 0) =
-      ∑ Q ∈ Finset.Iic P, IncidenceAlgebra.mu ℝ Q P * internalMass a Q := by
-  let g : Setoid (Vertex n) → ℝ :=
-    fun R => ∑ f : Vertex n → Vertex n, if component f = R then mass a f else 0
-  have hrewrite : (∑ Q ∈ Finset.Iic P, IncidenceAlgebra.mu ℝ Q P * internalMass a Q) =
-      ∑ Q ∈ Finset.Iic P, IncidenceAlgebra.mu ℝ Q P * ∑ R ∈ Finset.Iic Q, g R := by
-    refine Finset.sum_congr rfl fun Q _ => ?_
-    rw [internalMass_eq_sum]
-  rw [hrewrite]
-  have hexpand : (∑ Q ∈ Finset.Iic P, IncidenceAlgebra.mu ℝ Q P * ∑ R ∈ Finset.Iic Q, g R) =
-      ∑ Q : Setoid (Vertex n), ∑ R : Setoid (Vertex n),
-        if Q ≤ P ∧ R ≤ Q then IncidenceAlgebra.mu ℝ Q P * g R else 0 := by
-    have hfilt : Finset.univ.filter (fun Q : Setoid (Vertex n) => Q ≤ P) = Finset.Iic P := by
-      ext; simp
-    rw [← hfilt, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun Q _ => ?_
-    by_cases hQP : Q ≤ P
-    · rw [if_pos hQP, Finset.mul_sum]
-      have hfiltQ : Finset.univ.filter (fun R : Setoid (Vertex n) => R ≤ Q) = Finset.Iic Q := by
-        ext; simp
-      rw [← hfiltQ, Finset.sum_filter]
-      refine Finset.sum_congr rfl fun R _ => ?_
-      by_cases hRQ : R ≤ Q
-      · simp [hQP, hRQ]
-      · simp [hQP, hRQ]
-    · simp [hQP]
-  rw [hexpand, Finset.sum_comm]
-  have hgroup : (∑ R : Setoid (Vertex n), ∑ Q : Setoid (Vertex n),
-        if Q ≤ P ∧ R ≤ Q then IncidenceAlgebra.mu ℝ Q P * g R else 0) =
-      ∑ R ∈ Finset.Iic P,
-        (∑ Q ∈ Finset.Icc R P, (IncidenceAlgebra.zeta ℝ) R Q * IncidenceAlgebra.mu ℝ Q P) *
-          g R := by
-    have hfiltP : Finset.univ.filter (fun R : Setoid (Vertex n) => R ≤ P) = Finset.Iic P := by
-      ext; simp
-    rw [← hfiltP, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun R _ => ?_
-    by_cases hRP : R ≤ P
-    · rw [if_pos hRP, Finset.sum_mul]
-      have hfiltIcc : Finset.univ.filter (fun Q : Setoid (Vertex n) => R ≤ Q ∧ Q ≤ P) =
-          Finset.Icc R P := by
-        ext; simp
-      rw [← hfiltIcc, Finset.sum_filter]
-      refine Finset.sum_congr rfl fun Q _ => ?_
-      by_cases hQ : R ≤ Q ∧ Q ≤ P
-      · rw [if_pos hQ, if_pos ⟨hQ.2, hQ.1⟩, IncidenceAlgebra.zeta_apply, if_pos hQ.1, one_mul]
-      · simp [hQ, And.comm]
-    · rw [if_neg hRP]
-      exact Finset.sum_eq_zero fun Q _ => by
-        rw [if_neg (fun h => hRP (le_trans h.2 h.1))]
-  have hinv : ∀ R ∈ Finset.Iic P,
-      (∑ Q ∈ Finset.Icc R P, (IncidenceAlgebra.zeta ℝ) R Q * IncidenceAlgebra.mu ℝ Q P) =
-        if R = P then 1 else 0 := fun R _ => by
-    rw [← IncidenceAlgebra.mul_apply, IncidenceAlgebra.zeta_mul_mu, IncidenceAlgebra.one_apply]
-  have hgroup' :
-      (∑ R ∈ Finset.Iic P,
-        (∑ Q ∈ Finset.Icc R P, (IncidenceAlgebra.zeta ℝ) R Q * IncidenceAlgebra.mu ℝ Q P) *
-          g R) =
-      g P := by
-    have hcongr : (∑ R ∈ Finset.Iic P,
-          (∑ Q ∈ Finset.Icc R P, (IncidenceAlgebra.zeta ℝ) R Q * IncidenceAlgebra.mu ℝ Q P) *
-            g R) =
-        ∑ R ∈ Finset.Iic P, (if R = P then (1 : ℝ) else 0) * g R :=
-      Finset.sum_congr rfl fun R hR => by rw [hinv R hR]
-    rw [hcongr]
-    have hdelta : ∀ R : Setoid (Vertex n),
-        (if R = P then (1 : ℝ) else 0) * g R = if R = P then g R else 0 := fun R => by
-      by_cases h : R = P <;> simp [h]
-    simp_rw [hdelta]
-    rw [Finset.sum_ite_eq' (Finset.Iic P) P g]
-    simp
-  rw [hgroup, hgroup']
+open scoped Classical in
+theorem OMA.mo138371_X0 {V : Type} [Fintype V] [DecidableEq V] (u : V) (S : Finset V) (hu : u ∉ S) (g : (V → V) → ℝ) :
+    (∑ f : V → V, if (∀ w, subsetRel f u w ↔ w ∈ S) then g f else 0) = 0 := by
+  apply Finset.sum_eq_zero
+  intro f _
+  rw [if_neg]
+  intro h
+  exact hu ((h u).1 (Relation.EqvGen.refl u))
 
-private lemma part4 (n : ℕ) (a : Vertex n → Vertex n → ℝ) (u v : Vertex n) :
-    pairProbability a u v = ∑ S : Finset (Vertex n),
-      if v ∈ S ∧ u ∈ S then
-        connectedTotal (restrictMatrix a S) * allMass (restrictMatrix a Sᶜ) else 0 := by
-  classical
-  rw [pairProbability]
-  have hmass : ∀ f : Vertex n → Vertex n,
-      (if (component f).r u v then mass a f else 0) =
-        if v ∈ compU u f then mapWeight a f else 0 := fun f => by
-    have hrel : (component f).r u v ↔ v ∈ compU u f := by
-      change subsetRel f u v ↔ v ∈ compU u f
-      exact (mem_compU_iff u f v).symm
-    by_cases h : (component f).r u v
-    · rw [if_pos h, if_pos (hrel.mp h), mass, mapWeight]
-    · rw [if_neg h, if_neg (fun hv => h (hrel.mpr hv))]
-  simp_rw [hmass]
-  rw [← Finset.sum_fiberwise Finset.univ (compU u)
-    (fun f => if v ∈ compU u f then mapWeight a f else 0)]
-  refine Finset.sum_congr rfl fun S _ => ?_
-  have hcongr : (∑ f ∈ Finset.univ.filter (fun f => compU u f = S),
-        if v ∈ compU u f then mapWeight a f else 0) =
-      if v ∈ S then ∑ f : Vertex n → Vertex n,
-        (if compU u f = S then mapWeight a f else 0) else 0 := by
-    by_cases hv : v ∈ S
-    · rw [if_pos hv, Finset.sum_filter]
-      refine Finset.sum_congr rfl fun f _ => ?_
-      by_cases hf : compU u f = S
-      · simp [hf, hv]
-      · simp [hf]
-    · rw [if_neg hv]
-      exact Finset.sum_eq_zero fun f hf => by
-        have hcomp : compU u f = S := (Finset.mem_filter.mp hf).2
-        simp [hcomp, hv]
-  rw [hcongr]
-  by_cases hv : v ∈ S
-  · by_cases hu : u ∈ S
-    · simp only [hv, hu, and_self, ↓reduceIte]
-      exact sum_fiber_compU_eq a u S hu
-    · have hzero : ∀ f : Vertex n → Vertex n, compU u f ≠ S := fun f hf =>
-        hu (hf ▸ mem_compU_self u f)
-      simp [hv, hu, hzero]
-  · simp [hv]
-
-end MainParts
-
-end OMA.Mo138371
-
+open scoped Classical in
 theorem OMA.solution : type_of% @OMA.S_mo_138371.main := by
-  classical
-  refine ⟨OMA.Mo138371.part1, fun n a ha0 ha1 => ?_⟩
-  refine ⟨OMA.Mo138371.part2 n a ha0 ha1, fun P => ?_, fun u v => ?_⟩
-  · convert OMA.Mo138371.part3 n a P
-  · convert OMA.Mo138371.part4 n a u v
+  refine ⟨?_, ?_⟩
+  · intro V _ _ a u
+    have hall : allMass a = ∑ f : V → V, mapWeight a f := by
+      unfold allMass mapWeight; rw [Fintype.prod_sum]
+    rw [hall, OMA.mo138371_fib u]
+    have hXuniv : (∑ f : V → V, if (∀ w, subsetRel f u w ↔ w ∈ (univ : Finset V)) then mapWeight a f else 0)
+        = connectedTotal a := by
+      unfold connectedTotal
+      rw [← Finset.sum_subtype (univ.filter subsetConnected) (by simp) (fun f => mapWeight a f),
+        Finset.sum_filter]
+      apply Finset.sum_congr rfl
+      intro f _
+      apply if_congr _ rfl rfl
+      simp only [Finset.mem_univ, iff_true]
+      constructor
+      · intro h x y
+        exact Relation.EqvGen.trans _ _ _ (Relation.EqvGen.symm _ _ (h x)) (h y)
+      · intro h w; exact h u w
+    have hsplit : ∀ S : Finset V, (∑ f : V → V, if (∀ w, subsetRel f u w ↔ w ∈ S) then mapWeight a f else 0) =
+        (if S = univ then connectedTotal a else 0) +
+        (if u ∈ S ∧ S ≠ univ then connectedTotal (restrictMatrix a S) * allMass (restrictMatrix a Sᶜ)
+          else 0) := by
+      intro S
+      by_cases hS : S = univ
+      · subst hS; rw [hXuniv]; simp
+      · rw [if_neg hS, zero_add]
+        by_cases hu : u ∈ S
+        · rw [if_pos ⟨hu, hS⟩, OMA.mo138371_key a S u hu]
+        · rw [if_neg (fun h => hu h.1), OMA.mo138371_X0 u S hu]
+    rw [Finset.sum_congr rfl (fun S _ => hsplit S), Finset.sum_add_distrib, Finset.sum_ite_eq']
+    simp
+  · intro n a hnn hrow
+    refine ⟨⟨fun f => Finset.prod_nonneg fun i _ => hnn _ _, ?_⟩, ?_, ?_⟩
+    · unfold mass; rw [← Fintype.prod_sum]; simp [hrow]
+    · intro P
+      let h : Setoid (Vertex n) → ℝ := fun P => ∑ f : Vertex n → Vertex n,
+        if component f = P then mass a f else 0
+      have hg : ∀ Q, internalMass a Q = ∑ P ∈ Iic Q, h P := by
+        intro Q
+        unfold internalMass
+        rw [Fintype.prod_sum]
+        simp only [h]
+        rw [Finset.sum_comm]
+        apply Finset.sum_congr rfl
+        intro f _
+        rw [Finset.sum_ite_eq]
+        by_cases hQ : ∀ i, Q i (f i)
+        · have hle : component f ≤ Q :=
+            Setoid.eqvGen_le (r := fun u v => f u = v) (fun x y (hxy : f x = y) => hxy ▸ hQ x)
+          rw [if_pos (Finset.mem_Iic.mpr hle)]
+          unfold mass
+          exact Finset.prod_congr rfl fun i _ => if_pos (hQ i)
+        · push Not at hQ
+          obtain ⟨i, hi⟩ := hQ
+          have hn : ¬ component f ∈ Iic Q := fun hle =>
+            hi ((Finset.mem_Iic.mp hle : component f ≤ Q) (Relation.EqvGen.rel i (f i) rfl))
+          rw [if_neg hn]
+          exact Finset.prod_eq_zero (Finset.mem_univ i) (if_neg hi)
+      exact IncidenceAlgebra.moebius_inversion_bot h (internalMass a) hg P
+    · intro u v
+      unfold pairProbability
+      rw [OMA.mo138371_fib u]
+      apply Finset.sum_congr rfl
+      intro S _
+      by_cases hu : u ∈ S
+      · rw [← OMA.mo138371_key a S u hu]
+        by_cases hv : v ∈ S
+        · rw [if_pos ⟨hv, hu⟩]
+          apply Finset.sum_congr rfl
+          intro f _
+          by_cases hc : ∀ w, subsetRel f u w ↔ w ∈ S
+          · rw [if_pos hc, if_pos hc, if_pos (show (component f) u v from (hc v).2 hv)]; rfl
+          · rw [if_neg hc, if_neg hc]
+        · rw [if_neg (fun h => hv h.1)]
+          apply Finset.sum_eq_zero
+          intro f _
+          by_cases hc : ∀ w, subsetRel f u w ↔ w ∈ S
+          · rw [if_pos hc, if_neg (show ¬ (component f) u v from fun h => hv ((hc v).1 h))]
+          · rw [if_neg hc]
+      · rw [if_neg (fun h => hu h.2)]
+        exact OMA.mo138371_X0 u S hu _

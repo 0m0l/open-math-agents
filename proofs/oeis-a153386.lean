@@ -31,29 +31,15 @@ private lemma fib_cassini_even (k : ℕ) :
     (Nat.fib (2 * k + 3) : ℝ) * (Nat.fib (2 * k + 4) : ℝ) -
       (Nat.fib (2 * k + 5) : ℝ) * (Nat.fib (2 * k) : ℝ) =
     (Nat.fib (2 * k + 2) : ℝ) * (Nat.fib (2 * k + 4) : ℝ) + 3 := by
-  induction k with
-  | zero =>
-    norm_num [Nat.fib]
-  | succ k ih =>
-    have h2 : (Nat.fib (2 * k + 2) : ℝ) = (Nat.fib (2 * k + 1) : ℝ) + (Nat.fib (2 * k) : ℝ) := by
-      exact_mod_cast fib_add_two (2 * k)
-    have h3 : (Nat.fib (2 * k + 3) : ℝ) = (Nat.fib (2 * k + 2) : ℝ) + (Nat.fib (2 * k + 1) : ℝ) := by
-      exact_mod_cast fib_add_two (2 * k + 1)
-    have h4 : (Nat.fib (2 * k + 4) : ℝ) = (Nat.fib (2 * k + 3) : ℝ) + (Nat.fib (2 * k + 2) : ℝ) := by
-      exact_mod_cast fib_add_two (2 * k + 2)
-    have h5 : (Nat.fib (2 * k + 5) : ℝ) = (Nat.fib (2 * k + 4) : ℝ) + (Nat.fib (2 * k + 3) : ℝ) := by
-      exact_mod_cast fib_add_two (2 * k + 3)
-    have h6 : (Nat.fib (2 * k + 6) : ℝ) = (Nat.fib (2 * k + 5) : ℝ) + (Nat.fib (2 * k + 4) : ℝ) := by
-      exact_mod_cast fib_add_two (2 * k + 4)
-    have h7 : (Nat.fib (2 * k + 7) : ℝ) = (Nat.fib (2 * k + 6) : ℝ) + (Nat.fib (2 * k + 5) : ℝ) := by
-      exact_mod_cast fib_add_two (2 * k + 5)
-    have ha : 2 * (k + 1) + 3 = 2 * k + 5 := by omega
-    have hb : 2 * (k + 1) + 4 = 2 * k + 6 := by omega
-    have hc : 2 * (k + 1) + 5 = 2 * k + 7 := by omega
-    have hd : 2 * (k + 1) = 2 * k + 2 := by omega
-    have he : 2 * (k + 1) + 2 = 2 * k + 4 := by omega
-    rw [ha, hb, hc, he, hd]
-    nlinarith
+  have h := Int.fib_succ_mul_fib_pred_sub_fib_sq ((2*k+1 : ℕ) : ℤ)
+  rw [show ((2*k+1 : ℕ) : ℤ) + 1 = ((2*k+2 : ℕ) : ℤ) by omega,
+    show ((2*k+1 : ℕ) : ℤ) - 1 = ((2*k : ℕ) : ℤ) by omega] at h
+  simp only [Int.fib_natCast, Int.natAbs_natCast, pow_add, pow_mul] at h
+  norm_num at h
+  have hR : (Nat.fib (2*k+2) : ℝ) * Nat.fib (2*k) - (Nat.fib (2*k+1) : ℝ)^2 = -1 := by
+    exact_mod_cast h
+  simp only [Nat.fib_add_two, Nat.cast_add] at hR ⊢
+  nlinarith
 
 /-- Telescoping potential `T(n) = F(2n+5)/(F(2n+2)*F(2n+4)) - 9/(4*F(2n+2)*F(2n+4)*F(2n+6))`. -/
 private noncomputable def teleTerm (n : ℕ) : ℝ :=

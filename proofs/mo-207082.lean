@@ -1,345 +1,195 @@
 import OMAStatements.S_mo_207082
 
-/-!
-# Proof of MathOverflow 207082: Θ(N²) Scaling of Box Exit Time for Simple Random Walk on ℤ^d
+open OMA.S_mo_207082
+open scoped BigOperators
+open Asymptotics Filter
 
-We analyze the stopped transition operator
-`Q h x := if inBox d N x then (1 / (2 * d : ℝ)) * ∑ s : Fin d × Bool, h (x + step s) else h x`:
-1. `Q^k (indBox d N) = surv d N k` for all `k`.
-2. For `f x := ∑ i : Fin d, (x i : ℝ) ^ 2`, symmetry of `±e_i` gives the exact identity
-   `Q f x = f x + indBox d N x` for all `x`. Summing over `k = 0, ..., n` telescopes to
-   `∑ k ∈ Finset.range (n + 1), surv d N k 0 = (Q^[n + 1] f) 0`.
-3. By induction, `(Q^[n] f) x ≤ d * (N + 1) ^ 2` for all `x ∈ inBox d (N + 1)`, proving both
-   `Summable (fun n => surv d N n 0)` and `expectedExitTime d N ≤ d * (N + 1) ^ 2`.
-4. Comparing `f` from below with `h x := (N + 1) ^ 2 * (1 - indBox d N x)` gives
-   `(N + 1) ^ 2 * (1 - surv d N (n + 1) 0) ≤ ∑ k ∈ range (n + 1), surv d N k 0`.
-   Since `surv d N (n + 1) 0 → 0` by summability, taking `n → ∞` yields
-   `(N + 1) ^ 2 ≤ expectedExitTime d N`, establishing `expectedExitTime d N =Θ[atTop] (N^2)`.
--/
+noncomputable def moEnergy {d : ℕ} (x : Fin d → ℤ) : ℝ :=
+  ∑ i, (x i : ℝ) ^ 2
 
-open Filter Asymptotics
-open scoped Topology
+lemma moEnergy_nonneg {d : ℕ} (x : Fin d → ℤ) : 0 ≤ moEnergy x :=
+  Finset.sum_nonneg fun _ _ => sq_nonneg _
 
-namespace MO207082
-
-private noncomputable def Q (d N : ℕ) (h : (Fin d → ℤ) → ℝ) (x : Fin d → ℤ) : ℝ :=
-  if OMA.S_mo_207082.inBox d N x then
-    (1 / (2 * d : ℝ)) * ∑ s : Fin d × Bool, h (x + OMA.S_mo_207082.step s)
-  else h x
-
-private noncomputable def indBox (d N : ℕ) (x : Fin d → ℤ) : ℝ :=
-  if OMA.S_mo_207082.inBox d N x then 1 else 0
-
-private def quadPot (d : ℕ) (x : Fin d → ℤ) : ℝ :=
-  ∑ i : Fin d, (x i : ℝ) ^ 2
-
-private lemma Q_nonneg {d N : ℕ} {h : (Fin d → ℤ) → ℝ} (hh : ∀ x, 0 ≤ h x) (x : Fin d → ℤ) :
-    0 ≤ Q d N h x := by
-  dsimp [Q]
-  split_ifs
-  · exact mul_nonneg (by positivity) (Finset.sum_nonneg fun s _ => hh _)
-  · exact hh x
-
-private lemma Q_mono {d N : ℕ} {h₁ h₂ : (Fin d → ℤ) → ℝ} (hle : ∀ x, h₁ x ≤ h₂ x)
-    (x : Fin d → ℤ) : Q d N h₁ x ≤ Q d N h₂ x := by
-  dsimp [Q]
-  split_ifs
-  · exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun s _ => hle _) (by positivity)
-  · exact hle x
-
-private lemma Q_iter_mono {d N : ℕ} {h₁ h₂ : (Fin d → ℤ) → ℝ} (hle : ∀ x, h₁ x ≤ h₂ x)
-    (k : ℕ) (x : Fin d → ℤ) : ((Q d N)^[k] h₁) x ≤ ((Q d N)^[k] h₂) x := by
-  induction k generalizing x with
-  | zero => exact hle x
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    exact Q_mono ih x
-
-private lemma Q_add {d N : ℕ} (h₁ h₂ : (Fin d → ℤ) → ℝ) (x : Fin d → ℤ) :
-    Q d N (fun y => h₁ y + h₂ y) x = Q d N h₁ x + Q d N h₂ x := by
-  dsimp [Q]
-  split_ifs
-  · rw [Finset.sum_add_distrib, mul_add]
-  · rfl
-
-private lemma Q_sub {d N : ℕ} (h₁ h₂ : (Fin d → ℤ) → ℝ) (x : Fin d → ℤ) :
-    Q d N (fun y => h₁ y - h₂ y) x = Q d N h₁ x - Q d N h₂ x := by
-  dsimp [Q]
-  split_ifs
-  · rw [Finset.sum_sub_distrib, mul_sub]
-  · rfl
-
-private lemma Q_smul {d N : ℕ} (c : ℝ) (h : (Fin d → ℤ) → ℝ) (x : Fin d → ℤ) :
-    Q d N (fun y => c * h y) x = c * Q d N h x := by
-  dsimp [Q]
-  split_ifs
-  · rw [← Finset.mul_sum]; ring
-  · rfl
-
-private lemma Q_const {d : ℕ} (hd : 1 ≤ d) (N : ℕ) (c : ℝ) (x : Fin d → ℤ) :
-    Q d N (fun _ => c) x = c := by
-  dsimp [Q]
-  split_ifs
-  · have hd0 : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool,
-      nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
-    field_simp [hd0]
-  · rfl
-
-private lemma Q_iter_add {d N : ℕ} (h₁ h₂ : (Fin d → ℤ) → ℝ) (k : ℕ) (x : Fin d → ℤ) :
-    ((Q d N)^[k] (fun y => h₁ y + h₂ y)) x = ((Q d N)^[k] h₁) x + ((Q d N)^[k] h₂) x := by
-  induction k generalizing x with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', Function.iterate_succ_apply']
-    have heq : (Q d N)^[k] (fun y => h₁ y + h₂ y) = fun y => ((Q d N)^[k] h₁) y + ((Q d N)^[k] h₂) y := by
-      ext y; exact ih y
-    rw [heq, Q_add]
-
-private lemma Q_iter_sub {d N : ℕ} (h₁ h₂ : (Fin d → ℤ) → ℝ) (k : ℕ) (x : Fin d → ℤ) :
-    ((Q d N)^[k] (fun y => h₁ y - h₂ y)) x = ((Q d N)^[k] h₁) x - ((Q d N)^[k] h₂) x := by
-  induction k generalizing x with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', Function.iterate_succ_apply']
-    have heq : (Q d N)^[k] (fun y => h₁ y - h₂ y) = fun y => ((Q d N)^[k] h₁) y - ((Q d N)^[k] h₂) y := by
-      ext y; exact ih y
-    rw [heq, Q_sub]
-
-private lemma Q_iter_smul {d N : ℕ} (c : ℝ) (h : (Fin d → ℤ) → ℝ) (k : ℕ) (x : Fin d → ℤ) :
-    ((Q d N)^[k] (fun y => c * h y)) x = c * ((Q d N)^[k] h) x := by
-  induction k generalizing x with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    have heq : (Q d N)^[k] (fun y => c * h y) = fun y => c * ((Q d N)^[k] h) y := by
-      ext y; exact ih y
-    rw [heq, Q_smul]
-
-private lemma Q_iter_const {d : ℕ} (hd : 1 ≤ d) (N : ℕ) (c : ℝ) (k : ℕ) (x : Fin d → ℤ) :
-    ((Q d N)^[k] (fun _ => c)) x = c := by
-  induction k generalizing x with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply']
-    have heq : (Q d N)^[k] (fun _ => c) = fun _ => c := by ext y; exact ih y
-    rw [heq, Q_const hd]
-
-private lemma surv_nonneg (d N n : ℕ) (x : Fin d → ℤ) : 0 ≤ OMA.S_mo_207082.surv d N n x := by
-  induction n generalizing x with
-  | zero =>
-    dsimp [OMA.S_mo_207082.surv]
-    split_ifs <;> norm_num
-  | succ n ih =>
-    dsimp [OMA.S_mo_207082.surv]
-    split_ifs
-    · exact mul_nonneg (by positivity) (Finset.sum_nonneg fun s _ => ih _)
-    · rfl
-
-private lemma surv_zero_of_not_inBox (d N n : ℕ) {x : Fin d → ℤ}
-    (hx : ¬ OMA.S_mo_207082.inBox d N x) : OMA.S_mo_207082.surv d N n x = 0 := by
-  cases n with
-  | zero => simp [OMA.S_mo_207082.surv, hx]
-  | succ n => simp [OMA.S_mo_207082.surv, hx]
-
-private lemma Q_iter_indBox_eq_surv (d N k : ℕ) (x : Fin d → ℤ) :
-    ((Q d N)^[k] (indBox d N)) x = OMA.S_mo_207082.surv d N k x := by
-  induction k generalizing x with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply']
-    have heq : (Q d N)^[k] (indBox d N) = OMA.S_mo_207082.surv d N k := by ext y; exact ih y
-    rw [heq]
-    dsimp [Q, OMA.S_mo_207082.surv]
-    split_ifs with hx
-    · rfl
-    · exact surv_zero_of_not_inBox d N k hx
-
-private lemma quadPot_step_sum {d : ℕ} (hd : 1 ≤ d) (x : Fin d → ℤ) :
-    (1 / (2 * d : ℝ)) * ∑ s : Fin d × Bool, quadPot d (x + OMA.S_mo_207082.step s) =
-      quadPot d x + 1 := by
-  have hd0 : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hstep_sq : ∀ (i : Fin d) (b : Bool),
-      quadPot d (x + OMA.S_mo_207082.step (i, b)) =
-        quadPot d x + (if b then 2 * (x i : ℝ) else -2 * (x i : ℝ)) + 1 := by
-    intro i b
-    dsimp [quadPot, OMA.S_mo_207082.step]
-    have hsum_eq : ∑ j : Fin d, ((x j + (Pi.single i (if b then (1 : ℤ) else -1) : Fin d → ℤ) j : ℤ) : ℝ) ^ 2 =
-        ∑ j : Fin d, ((x j : ℝ) ^ 2 +
-          (if j = i then (if b then 2 * (x i : ℝ) else -2 * (x i : ℝ)) + 1 else 0)) := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      by_cases hj : j = i
-      · subst hj
-        rw [Pi.single_eq_same]
-        cases b <;> simp <;> ring
-      · rw [Pi.single_eq_of_ne hj, if_neg hj, add_zero, add_zero]
-    rw [hsum_eq, Finset.sum_add_distrib, Finset.sum_ite_eq']
-    simp only [Finset.mem_univ, if_true]
+lemma moEnergy_pair {d : ℕ} (x : Fin d → ℤ) (i : Fin d) :
+    moEnergy (x + step (i, true)) + moEnergy (x + step (i, false)) =
+      2 * moEnergy x + 2 := by
+  classical
+  unfold moEnergy
+  rw [← Finset.sum_add_distrib, Finset.mul_sum]
+  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i),
+    ← Finset.sum_erase_add (f := fun j : Fin d => 2 * (x j : ℝ) ^ 2) _ (Finset.mem_univ i)]
+  have he : ∀ j ∈ (Finset.univ : Finset (Fin d)).erase i,
+      ((x + step (i, true)) j : ℝ) ^ 2 + ((x + step (i, false)) j : ℝ) ^ 2 =
+        2 * (x j : ℝ) ^ 2 := by
+    intro j hj
+    have hji := (Finset.mem_erase.mp hj).1
+    simp [step, Pi.add_apply, Pi.single_eq_of_ne hji]
     ring
+  rw [Finset.sum_congr rfl he]
+  simp [step, Pi.add_apply, Int.cast_add]
+  ring
+
+lemma moAverage_const {d : ℕ} (hd : 1 ≤ d) (a : ℝ) :
+    (1 / (2 * d : ℝ)) * (∑ _s : Fin d × Bool, a) = a := by
+  have hd' : (d : ℝ) ≠ 0 := by exact_mod_cast (show d ≠ 0 by omega)
+  simp [Fintype.card_prod]
+  field_simp
+
+lemma moEnergy_average {d : ℕ} (hd : 1 ≤ d) (x : Fin d → ℤ) :
+    (1 / (2 * d : ℝ)) * (∑ s : Fin d × Bool, moEnergy (x + step s)) =
+      moEnergy x + 1 := by
+  classical
   rw [Fintype.sum_prod_type]
-  have hpair : ∀ i : Fin d,
-      ∑ b : Bool, quadPot d (x + OMA.S_mo_207082.step (i, b)) = 2 * quadPot d x + 2 := by
-    intro i
-    rw [Fintype.sum_bool, hstep_sq i true, hstep_sq i false]
-    simp; ring
-  simp_rw [hpair, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  field_simp [hd0]
+  simp only [Fintype.sum_bool, moEnergy_pair, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul]
+  have hd' : (d : ℝ) ≠ 0 := by exact_mod_cast (show d ≠ 0 by omega)
+  field_simp
 
-private lemma Q_quadPot {d : ℕ} (hd : 1 ≤ d) (N : ℕ) (x : Fin d → ℤ) :
-    Q d N (quadPot d) x = quadPot d x + indBox d N x := by
-  dsimp [Q, indBox]
-  split_ifs
-  · exact quadPot_step_sum hd x
-  · ring
-
-private lemma sum_surv_eq_Q_iter_quadPot {d : ℕ} (hd : 1 ≤ d) (N n : ℕ) :
-    ∑ k ∈ Finset.range (n + 1), OMA.S_mo_207082.surv d N k 0 =
-      ((Q d N)^[n + 1] (quadPot d)) 0 := by
-  have hzero : quadPot d (0 : Fin d → ℤ) = 0 := by simp [quadPot]
-  have hrec : ∀ k : ℕ, ((Q d N)^[k + 1] (quadPot d)) 0 =
-      ((Q d N)^[k] (quadPot d)) 0 + OMA.S_mo_207082.surv d N k 0 := by
-    intro k
-    rw [Function.iterate_succ_apply]
-    have heq : (Q d N (quadPot d)) = fun x => quadPot d x + indBox d N x := by
-      ext x; exact Q_quadPot hd N x
-    rw [heq, Q_iter_add, Q_iter_indBox_eq_surv]
-  induction n with
-  | zero =>
-    rw [Finset.sum_range_one, zero_add, Function.iterate_one, Q_quadPot hd N 0, hzero, zero_add]
-    rfl
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ih, hrec (n + 1)]
-
-private lemma step_inBox_succ {d N : ℕ} {x : Fin d → ℤ}
-    (hx : OMA.S_mo_207082.inBox d N x) (s : Fin d × Bool) :
-    OMA.S_mo_207082.inBox d (N + 1) (x + OMA.S_mo_207082.step s) := by
+lemma moStep_box {d N : ℕ} {x : Fin d → ℤ} (hx : inBox d N x)
+    (s : Fin d × Bool) : inBox d (N + 1) (x + step s) := by
   intro i
-  have hxi : |x i| ≤ (N : ℤ) := hx i
-  have hsi : |OMA.S_mo_207082.step s i| ≤ 1 := by
-    dsimp [OMA.S_mo_207082.step]
-    by_cases hi : i = s.1
-    · subst hi; rw [Pi.single_eq_same]; cases s.2 <;> norm_num
-    · rw [Pi.single_eq_of_ne hi]; norm_num
-  have htri : |(x + OMA.S_mo_207082.step s) i| ≤ |x i| + |OMA.S_mo_207082.step s i| :=
-    abs_add_le _ _
-  push_cast
-  linarith
+  have hs : |step s i| ≤ (1 : ℤ) := by
+    rcases s with ⟨j, b⟩
+    by_cases h : i = j
+    · subst i
+      cases b <;> simp [step]
+    · simp [step, Pi.single_eq_of_ne h]
+  simpa [Pi.add_apply, Nat.cast_add] using
+    (abs_add_le (x i) (step s i)).trans (add_le_add (hx i) hs)
 
-private lemma quadPot_le_of_inBox_succ (d N : ℕ) {x : Fin d → ℤ}
-    (hx : OMA.S_mo_207082.inBox d (N + 1) x) :
-    quadPot d x ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by
-  have hle : ∀ i : Fin d, (x i : ℝ) ^ 2 ≤ ((N : ℝ) + 1) ^ 2 := fun i => by
-    have h1 : |(x i : ℝ)| ≤ (N : ℝ) + 1 := by
-      have := hx i
-      exact_mod_cast this
-    rw [← sq_abs (x i : ℝ)]
-    exact sq_le_sq' (by linarith [abs_nonneg (x i : ℝ)]) h1
-  calc quadPot d x = ∑ i : Fin d, (x i : ℝ) ^ 2 := rfl
-    _ ≤ ∑ _i : Fin d, ((N : ℝ) + 1) ^ 2 := Finset.sum_le_sum fun i _ => hle i
-    _ = (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by simp
+lemma moEnergy_box {d N : ℕ} {x : Fin d → ℤ} (hx : inBox d N x) :
+    moEnergy x ≤ (d : ℝ) * (N : ℝ) ^ 2 := by
+  calc
+    moEnergy x ≤ ∑ _i : Fin d, (N : ℝ) ^ 2 := by
+      apply Finset.sum_le_sum
+      intro i _
+      have hi : |(x i : ℝ)| ≤ (N : ℝ) := by exact_mod_cast hx i
+      calc
+        (x i : ℝ) ^ 2 = |(x i : ℝ)| ^ 2 := (sq_abs _).symm
+        _ ≤ (N : ℝ) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hi 2
+    _ = _ := by simp
 
-private lemma Q_iter_quadPot_le {d : ℕ} (hd : 1 ≤ d) (N n : ℕ) {x : Fin d → ℤ}
-    (hx : OMA.S_mo_207082.inBox d (N + 1) x) :
-    ((Q d N)^[n] (quadPot d)) x ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by
+lemma moEnergy_outside {d N : ℕ} {x : Fin d → ℤ} (hx : ¬ inBox d N x) :
+    (N : ℝ) ^ 2 ≤ moEnergy x := by
+  classical
+  change ¬ (∀ i : Fin d, |x i| ≤ (N : ℤ)) at hx
+  push Not at hx
+  obtain ⟨i, hi⟩ := hx
+  have hi' : (N : ℝ) ≤ |(x i : ℝ)| := by exact_mod_cast hi.le
+  calc
+    (N : ℝ) ^ 2 ≤ |(x i : ℝ)| ^ 2 := pow_le_pow_left₀ (Nat.cast_nonneg _) hi' 2
+    _ = (x i : ℝ) ^ 2 := sq_abs _
+    _ ≤ moEnergy x := Finset.single_le_sum (fun j _ => sq_nonneg (x j : ℝ)) (Finset.mem_univ i)
+
+noncomputable def moTime (d N n : ℕ) (x : Fin d → ℤ) : ℝ :=
+  ∑ k ∈ Finset.range n, surv d N k x
+
+lemma moTime_outside {d N : ℕ} {x : Fin d → ℤ} (hx : ¬ inBox d N x) (n : ℕ) :
+    moTime d N n x = 0 := by
+  apply Finset.sum_eq_zero
+  intro k _
+  cases k <;> simp [surv, hx]
+
+lemma moTime_succ {d N : ℕ} {x : Fin d → ℤ} (hx : inBox d N x) (n : ℕ) :
+    moTime d N (n + 1) x =
+      1 + (1 / (2 * d : ℝ)) * ∑ s : Fin d × Bool, moTime d N n (x + step s) := by
+  unfold moTime
+  rw [Finset.sum_range_succ']
+  simp only [surv, if_pos hx]
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm, add_comm]
+
+lemma moSurv_nonneg (d N n : ℕ) (x : Fin d → ℤ) :
+    0 ≤ surv d N n x := by
   induction n generalizing x with
-  | zero => exact quadPot_le_of_inBox_succ d N hx
+  | zero =>
+    rw [surv]
+    split <;> norm_num
   | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    dsimp [Q]
-    split_ifs with hxin
-    · have hsum : ∑ s : Fin d × Bool, ((Q d N)^[n] (quadPot d)) (x + OMA.S_mo_207082.step s) ≤
-          ∑ _s : Fin d × Bool, (d : ℝ) * ((N : ℝ) + 1) ^ 2 :=
-        Finset.sum_le_sum fun s _ => ih (step_inBox_succ hxin s)
-      have hd0 : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      calc (1 / (2 * d : ℝ)) * ∑ s : Fin d × Bool, ((Q d N)^[n] (quadPot d)) (x + OMA.S_mo_207082.step s)
-          ≤ (1 / (2 * d : ℝ)) * ∑ _s : Fin d × Bool, (d : ℝ) * ((N : ℝ) + 1) ^ 2 :=
-            mul_le_mul_of_nonneg_left hsum (by positivity)
-        _ = (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by
-            rw [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
-              Fintype.card_bool, nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
-            field_simp [hd0]
-    · exact ih hx
+    rw [surv]
+    split
+    · exact mul_nonneg (by positivity) (Finset.sum_nonneg fun s _ => ih _)
+    · exact le_rfl
 
-private lemma lower_barrier_le_quadPot (d N : ℕ) (x : Fin d → ℤ) :
-    ((N : ℝ) + 1) ^ 2 * (1 - indBox d N x) ≤ quadPot d x := by
-  by_cases hx : OMA.S_mo_207082.inBox d N x
-  · simp only [indBox, if_pos hx, sub_self, mul_zero]
-    exact Finset.sum_nonneg fun i _ => sq_nonneg (x i : ℝ)
-  · simp only [indBox, if_neg hx, sub_zero, mul_one]
-    dsimp [OMA.S_mo_207082.inBox] at hx
-    push Not at hx
-    rcases hx with ⟨i, hi⟩
-    have hge : ((N : ℝ) + 1) ^ 2 ≤ (x i : ℝ) ^ 2 := by
-      have h1 : (N : ℝ) + 1 ≤ |(x i : ℝ)| := by
-        have : (N : ℤ) + 1 ≤ |x i| := by omega
-        exact_mod_cast this
-      rw [← sq_abs (x i : ℝ)]
-      exact sq_le_sq' (by linarith) h1
-    exact le_trans hge (Finset.single_le_sum (fun j _ => sq_nonneg (x j : ℝ)) (Finset.mem_univ i))
+lemma moTime_upper {d : ℕ} (hd : 1 ≤ d) (N n : ℕ) (x : Fin d → ℤ)
+    (hx : inBox d (N + 1) x) :
+    moTime d N n x + moEnergy x ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by
+  induction n generalizing x with
+  | zero =>
+    simpa [moTime] using moEnergy_box hx
+  | succ n ih =>
+    by_cases h : inBox d N x
+    · rw [moTime_succ h]
+      have hav := moEnergy_average hd x
+      have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin d × Bool)))
+        (fun s _ => ih (x + step s) (moStep_box h s))
+      have hh := mul_le_mul_of_nonneg_left hsum
+        (show 0 ≤ (1 / (2 * d : ℝ)) by positivity)
+      rw [Finset.sum_add_distrib, mul_add, hav, moAverage_const hd] at hh
+      linarith
+    · simpa [moTime_outside h, Nat.cast_add] using moEnergy_box hx
 
-private lemma exit_time_bounds {d : ℕ} (hd : 1 ≤ d) (N : ℕ) :
-    Summable (fun n : ℕ => OMA.S_mo_207082.surv d N n 0) ∧
-      ((N : ℝ) + 1) ^ 2 ≤ OMA.S_mo_207082.expectedExitTime d N ∧
-        OMA.S_mo_207082.expectedExitTime d N ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by
-  have h0_in : OMA.S_mo_207082.inBox d (N + 1) 0 := fun i => by simp; omega
-  have h_upper : ∀ n : ℕ, ∑ k ∈ Finset.range n, OMA.S_mo_207082.surv d N k 0 ≤
-      (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by
-    intro n
-    cases n with
-    | zero => simp; positivity
-    | succ n =>
-      rw [sum_surv_eq_Q_iter_quadPot hd N n]
-      exact Q_iter_quadPot_le hd N (n + 1) h0_in
-  have hsum : Summable (fun n : ℕ => OMA.S_mo_207082.surv d N n 0) :=
-    summable_of_sum_range_le (fun n => surv_nonneg d N n 0) h_upper
-  have hE_le : OMA.S_mo_207082.expectedExitTime d N ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 :=
-    hsum.tsum_le_of_sum_range_le h_upper
-  have h_lower_partial : ∀ n : ℕ,
-      ((N : ℝ) + 1) ^ 2 * (1 - OMA.S_mo_207082.surv d N (n + 1) 0) ≤
-        ∑ k ∈ Finset.range (n + 1), OMA.S_mo_207082.surv d N k 0 := by
-    intro n
-    rw [sum_surv_eq_Q_iter_quadPot hd N n]
-    have hmon := Q_iter_mono (d := d) (N := N) (lower_barrier_le_quadPot d N) (n + 1) 0
-    rw [Q_iter_smul, Q_iter_sub, Q_iter_const hd, Q_iter_indBox_eq_surv] at hmon
-    exact hmon
-  have hlim_sum : Tendsto (fun n : ℕ => ∑ k ∈ Finset.range (n + 1), OMA.S_mo_207082.surv d N k 0)
-      atTop (𝓝 (OMA.S_mo_207082.expectedExitTime d N)) :=
-    (hsum.hasSum.tendsto_sum_nat).comp (tendsto_add_atTop_nat 1)
-  have hlim_surv : Tendsto (fun n : ℕ => OMA.S_mo_207082.surv d N (n + 1) 0) atTop (𝓝 0) :=
-    hsum.tendsto_atTop_zero.comp (tendsto_add_atTop_nat 1)
-  have hlim_lhs : Tendsto (fun n : ℕ => ((N : ℝ) + 1) ^ 2 * (1 - OMA.S_mo_207082.surv d N (n + 1) 0))
-      atTop (𝓝 (((N : ℝ) + 1) ^ 2 * (1 - 0))) :=
-    tendsto_const_nhds.mul (tendsto_const_nhds.sub hlim_surv)
-  have hE_ge : ((N : ℝ) + 1) ^ 2 ≤ OMA.S_mo_207082.expectedExitTime d N := by
-    have := le_of_tendsto_of_tendsto' hlim_lhs hlim_sum h_lower_partial
-    simpa using this
-  exact ⟨hsum, hE_ge, hE_le⟩
+lemma moTime_lower {d : ℕ} (hd : 1 ≤ d) (N n : ℕ) (x : Fin d → ℤ) :
+    (N : ℝ) ^ 2 * (1 - surv d N n x) ≤ moTime d N n x + moEnergy x := by
+  induction n generalizing x with
+  | zero =>
+    by_cases h : inBox d N x
+    · rw [surv, if_pos h]
+      simpa [moTime] using moEnergy_nonneg x
+    · rw [surv, if_neg h]
+      simpa [moTime] using moEnergy_outside h
+  | succ n ih =>
+    by_cases h : inBox d N x
+    · rw [moTime_succ h, surv, if_pos h]
+      have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin d × Bool)))
+        (fun s _ => ih (x + step s))
+      have hh := mul_le_mul_of_nonneg_left hsum
+        (show 0 ≤ (1 / (2 * d : ℝ)) by positivity)
+      simp only [mul_sub, mul_one, Finset.sum_sub_distrib, ← Finset.mul_sum,
+        Finset.sum_add_distrib] at hh
+      rw [mul_add, moEnergy_average hd x, moAverage_const hd] at hh
+      nlinarith only [hh]
+    · rw [surv, if_neg h, moTime_outside h]
+      simpa using moEnergy_outside h
 
-end MO207082
+lemma moTime_bounds {d : ℕ} (hd : 1 ≤ d) (N : ℕ) :
+    Summable (fun n => surv d N n 0) ∧
+      (N : ℝ) ^ 2 ≤ expectedExitTime d N ∧
+      expectedExitTime d N ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by
+  have hz : moEnergy (0 : Fin d → ℤ) = 0 := by simp [moEnergy]
+  have hu (n : ℕ) : moTime d N n 0 ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by
+    simpa [hz] using moTime_upper hd N n 0 (by intro i; simp; positivity)
+  have hs : Summable (fun n => surv d N n 0) :=
+    summable_of_sum_range_le (fun n => moSurv_nonneg d N n 0) hu
+  refine ⟨hs, ?_, ?_⟩
+  · have hl (n : ℕ) : (N : ℝ) ^ 2 * (1 - surv d N n 0) ≤ moTime d N n 0 := by
+      simpa [hz] using moTime_lower hd N n 0
+    have ht := hs.tendsto_atTop_zero
+    have ht' : Tendsto (fun n => (N : ℝ) ^ 2 * (1 - surv d N n 0)) atTop
+        (nhds ((N : ℝ) ^ 2)) := by
+      simpa using (tendsto_const_nhds (x := (N : ℝ) ^ 2)).mul
+        ((tendsto_const_nhds (x := (1 : ℝ))).sub ht)
+    exact le_of_tendsto_of_tendsto ht' hs.hasSum.tendsto_sum_nat
+      (Eventually.of_forall hl)
+  · exact le_of_tendsto hs.hasSum.tendsto_sum_nat (Eventually.of_forall hu)
 
-open Filter Asymptotics in
 theorem OMA.solution : type_of% @OMA.S_mo_207082.main := by
   intro d hd
-  refine ⟨fun N => (MO207082.exit_time_bounds hd N).1, ?_⟩
-  constructor
-  · rw [Asymptotics.isBigO_iff]
-    refine ⟨4 * (d : ℝ), eventually_atTop.mpr ⟨1, fun N hN => ?_⟩⟩
-    have hE_nn : 0 ≤ OMA.S_mo_207082.expectedExitTime d N :=
-      tsum_nonneg fun n => MO207082.surv_nonneg d N n 0
-    have hE_le := (MO207082.exit_time_bounds hd N).2.2
-    have hN1 : (N : ℝ) + 1 ≤ 2 * (N : ℝ) := by
-      have : (1 : ℝ) ≤ N := Nat.one_le_cast.mpr hN
-      linarith
-    rw [Real.norm_of_nonneg hE_nn, Real.norm_of_nonneg (sq_nonneg _)]
-    calc OMA.S_mo_207082.expectedExitTime d N ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := hE_le
+  refine ⟨fun N => (moTime_bounds hd N).1, ?_⟩
+  refine ⟨IsBigO.of_bound (4 * (d : ℝ)) ?_, IsBigO.of_bound 1 ?_⟩
+  · filter_upwards [eventually_ge_atTop (1 : ℕ)] with N hN
+    obtain ⟨_, hl, hu⟩ := moTime_bounds hd N
+    have hn : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg ((sq_nonneg _).trans hl),
+      abs_of_nonneg (sq_nonneg _)]
+    calc
+      expectedExitTime d N ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := hu
       _ ≤ (d : ℝ) * (2 * (N : ℝ)) ^ 2 :=
-          mul_le_mul_of_nonneg_left (sq_le_sq' (by linarith) hN1) (Nat.cast_nonneg d)
-      _ = 4 * (d : ℝ) * (N : ℝ) ^ 2 := by ring
-  · rw [Asymptotics.isBigO_iff]
-    refine ⟨1, eventually_atTop.mpr ⟨0, fun N _ => ?_⟩⟩
-    have hE_nn : 0 ≤ OMA.S_mo_207082.expectedExitTime d N :=
-      tsum_nonneg fun n => MO207082.surv_nonneg d N n 0
-    have hE_ge := (MO207082.exit_time_bounds hd N).2.1
-    rw [Real.norm_of_nonneg (sq_nonneg _), Real.norm_of_nonneg hE_nn, one_mul]
-    calc (N : ℝ) ^ 2 ≤ ((N : ℝ) + 1) ^ 2 := sq_le_sq' (by linarith) (by linarith)
-      _ ≤ OMA.S_mo_207082.expectedExitTime d N := hE_ge
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (by linarith) 2)
+          (Nat.cast_nonneg _)
+      _ = _ := by ring
+  · filter_upwards [] with N
+    have hl := (moTime_bounds hd N).2.1
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _),
+      abs_of_nonneg ((sq_nonneg _).trans hl), one_mul]
+    exact hl

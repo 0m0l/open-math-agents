@@ -1,64 +1,56 @@
 import OMAStatements.S_mo_485601
-namespace OMA.Aux_hodge
-theorem kerL {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    [FiniteDimensional ℝ V] (d : V →ₗ[ℝ] V) (h : V)
-    (hL : (d.comp d.adjoint + d.adjoint.comp d) h = 0) :
-    d.adjoint h = 0 ∧ d h = 0 := by
-  have h1 : inner ℝ ((d.comp d.adjoint + d.adjoint.comp d) h) h = 0 := by rw [hL]; simp
-  have h2 : inner ℝ ((d.comp d.adjoint + d.adjoint.comp d) h) h
-      = inner ℝ (d.adjoint h) (d.adjoint h) + inner ℝ (d h) (d h) := by
-    have e1 : inner ℝ (d (d.adjoint h)) h = inner ℝ (d.adjoint h) (d.adjoint h) :=
-      (LinearMap.adjoint_inner_right d (d.adjoint h) h).symm
-    have e2 : inner ℝ (d.adjoint (d h)) h = inner ℝ (d h) (d h) :=
-      LinearMap.adjoint_inner_left d h (d h)
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, inner_add_left]
-    rw [e1, e2]
-  rw [h2] at h1
-  have a := real_inner_self_nonneg (x := d.adjoint h)
-  have b := real_inner_self_nonneg (x := d h)
-  constructor
-  · exact (inner_self_eq_zero (𝕜 := ℝ)).mp (by linarith)
-  · exact (inner_self_eq_zero (𝕜 := ℝ)).mp (by linarith)
-end OMA.Aux_hodge
+import Mathlib
+
+open scoped InnerProductSpace in
 theorem OMA.solution : type_of% @OMA.S_mo_485601.main := by
-  intro V _ _ _ d hd δ L
-  have hc : ∀ x, d (d x) = 0 := fun x => by
-    have := congrArg (fun f => f x) hd; simpa using this
+  intro V _ _ _ d hdd δ L
+  have hdd' : ∀ x, d (d x) = 0 := fun x => by
+    have := congrArg (fun f : V →ₗ[ℝ] V => f x) hdd
+    simpa using this
+  have hδ : ∀ x, δ x = LinearMap.adjoint d x := fun x => rfl
+  have hL : ∀ x, L x = d (δ x) + δ (d x) := fun x => rfl
+  have a1 : ∀ x y, ⟪δ x, y⟫_ℝ = ⟪x, d y⟫_ℝ := fun x y => LinearMap.adjoint_inner_left d y x
+  have a2 : ∀ x y, ⟪x, δ y⟫_ℝ = ⟪d x, y⟫_ℝ := fun x y => LinearMap.adjoint_inner_right d x y
+  have kerL : ∀ h, L h = 0 → d h = 0 ∧ δ h = 0 := by
+    intro h hh
+    have e : ⟪L h, h⟫_ℝ = ⟪δ h, δ h⟫_ℝ + ⟪d h, d h⟫_ℝ := by
+      rw [hL, inner_add_left, real_inner_comm (δ h) (δ h), a2, a1]
+      try rw [real_inner_comm]
+    rw [hh, inner_zero_left] at e
+    have p1 := real_inner_self_nonneg (x := δ h)
+    have p2 := real_inner_self_nonneg (x := d h)
+    have z1 : ⟪δ h, δ h⟫_ℝ = 0 := by linarith
+    have z2 : ⟪d h, d h⟫_ℝ = 0 := by linarith
+    exact ⟨inner_self_eq_zero.1 z2, inner_self_eq_zero.1 z1⟩
   refine ⟨?_, ?_, ?_⟩
-  · ext x
-    simp only [L, δ, LinearMap.comp_apply, LinearMap.add_apply, map_add, hc]
-    simp
+  · apply LinearMap.ext
+    intro x
+    simp only [LinearMap.comp_apply]
+    rw [hL, hL, map_add, hdd', hdd', map_zero, add_zero, zero_add]
   · intro z hz
-    simp [L, δ, hz]
+    rw [hL, hz, map_zero, add_zero]
   · intro z hz
-    have hdd : ∀ y, d (d y) = 0 := hc
-    obtain ⟨p, hp, w, hw, hpw⟩ : ∃ p ∈ LinearMap.range d, ∃ w ∈ (LinearMap.range d)ᗮ, p + w = z := by
-      have h2 : z ∈ LinearMap.range d ⊔ (LinearMap.range d)ᗮ := by
-        rw [Submodule.sup_orthogonal_of_hasOrthogonalProjection]; trivial
-      exact Submodule.mem_sup.mp h2
-    have hdw : ∀ w ∈ (LinearMap.range d)ᗮ, δ w = 0 := by
-      intro w hw
-      apply (inner_self_eq_zero (𝕜 := ℝ)).mp
-      show inner ℝ (d.adjoint w) (d.adjoint w) = 0
-      rw [LinearMap.adjoint_inner_right]
-      exact Submodule.inner_right_of_mem_orthogonal (LinearMap.mem_range_self d _) hw
-    have hdw2 : ∀ w ∈ (LinearMap.range d)ᗮ, δ w = 0 := hdw
-    obtain ⟨y, rfl⟩ := hp
-    refine ⟨w, ⟨?_, y, by rw [add_comm]; exact hpw.symm⟩, ?_⟩
-    · have h0 : d w = 0 := by
-        have : d w = d z - d (d y) := by rw [← hpw]; simp
-        rw [this, hz, hdd]; simp
-      simp [L, h0, hdw2 w hw]
-    · rintro h ⟨hLh, y', hy'⟩
-      obtain ⟨k1, k2⟩ := OMA.Aux_hodge.kerL d h hLh
-      have e : h - w = d (y - y') := by
-        have : h = z - d y' := by rw [hy']; simp
-        rw [map_sub]; rw [this, ← hpw]; abel
-      have k3 : δ (h - w) = 0 := by rw [map_sub, hdw2 w hw]; simpa using k1
-      have : inner ℝ (h - w) (h - w) = 0 := by
-        nth_rewrite 2 [e]
-        rw [← LinearMap.adjoint_inner_left]
-        show inner ℝ (d.adjoint (h - w)) _ = 0
-        rw [show d.adjoint (h - w) = 0 from k3]; simp
-      have := (inner_self_eq_zero (𝕜 := ℝ)).mp this
-      exact sub_eq_zero.mp this
+    obtain ⟨p, hp, h, hh, rfl⟩ :=
+      Submodule.exists_add_mem_mem_orthogonal (K := LinearMap.range d) z
+    obtain ⟨y, rfl⟩ := LinearMap.mem_range.1 hp
+    have hdh : d h = 0 := by
+      rw [map_add, hdd', zero_add] at hz; exact hz
+    have hδh : δ h = 0 := by
+      rw [Submodule.mem_orthogonal] at hh
+      have := hh (d (δ h)) (LinearMap.mem_range_self d (δ h))
+      have h2 : ⟪δ h, δ h⟫_ℝ = 0 := by rw [a2]; exact this
+      exact inner_self_eq_zero.1 h2
+    refine ⟨h, ⟨by rw [hL, hdh, hδh, map_zero, map_zero, add_zero], y, add_comm _ _⟩, ?_⟩
+    rintro h' ⟨hL', y', he⟩
+    obtain ⟨-, hδ'⟩ := kerL h' hL'
+    have hw : h' - h = d (y - y') := by
+      rw [map_sub]
+      have : d y + h = h' + d y' := he
+      rw [sub_eq_sub_iff_add_eq_add]
+      exact this.symm
+    have hδw : δ (h' - h) = 0 := by rw [map_sub, hδ', hδh, sub_zero]
+    have : ⟪h' - h, h' - h⟫_ℝ = 0 := by
+      calc ⟪h' - h, h' - h⟫_ℝ = ⟪d (y - y'), h' - h⟫_ℝ := by rw [← hw]
+        _ = ⟪y - y', δ (h' - h)⟫_ℝ := (a2 _ _).symm
+        _ = 0 := by rw [hδw, inner_zero_right]
+    exact sub_eq_zero.1 (inner_self_eq_zero.1 this)

@@ -49,15 +49,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_168970.main) := by
     intro ω hω
     simp only [Set.mem_setOf_eq, W] at hω ⊢
     by_contra hne
-    apply hω
-    have : ¬ (h.im = ω.im ∧ h.re ∈ A) := fun hh => hne hh.1.symm
-    simp [this]
+    exact hω (by simp [Ne.symm hne])
   have hinner : ∀ v : ℂ, Measurable
       (fun ω : NullMeasurableSpace ℂ (stdGaussian ℂ) => @inner ℝ ℂ _ v ω) :=
     fun v => OMA.mo168970_measurable_null (continuous_const.inner continuous_id).measurable
   have hmeas : ∀ h, Measurable (W h) := by
-    intro h
-    exact (hinner h).congr_ae (Filter.EventuallyEq.symm (hae h))
+    exact fun h => (hinner h).congr_ae (Filter.EventuallyEq.symm (hae h))
   have hlaw : ∀ (n : ℕ) (h : Fin n → ℂ) (a : Fin n → ℝ),
       Measure.map (fun ω => ∑ i, a i * W (h i) ω) (stdGaussian ℂ).completion
         = gaussianReal 0 (‖∑ i, a i • h i‖₊ ^ 2) := by
@@ -70,11 +67,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_168970.main) := by
       have hlin : ∀ z : ℂ, ∑ i, a i * @inner ℝ ℂ _ (h i) z = @inner ℝ ℂ _ v z := by
         intro z
         rw [hv, sum_inner]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [real_inner_smul_left]
+        simp only [real_inner_smul_left]
       filter_upwards [hall] with ω hω
-      simp only [hω]
-      exact hlin ω
+      simpa only [hω] using hlin ω
     rw [Measure.map_congr hcongr]
     have hmap : Measure.map (fun ω : NullMeasurableSpace ℂ (stdGaussian ℂ) => @inner ℝ ℂ _ v ω)
         (stdGaussian ℂ).completion = (stdGaussian ℂ).map (innerSL ℝ v) := by
@@ -90,18 +85,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_168970.main) := by
   obtain ⟨ω, hω⟩ := key.exists
   let g : ℝ → ℂ := fun x => (x : ℂ) + (Complex.im ω : ℂ) * Complex.I
   have hg : Continuous g := by fun_prop
-  have hcomp : Measurable (fun x => W (g x) ω) := hω.comp hg.measurable
-  have hgim : ∀ x, (g x).im = Complex.im ω := by intro x; simp [g]
-  have hgre : ∀ x, (g x).re = x := by intro x; simp [g]
-  have hind : Measurable (fun x : ℝ => W (g x) ω - @inner ℝ ℂ _ (g x) ω) :=
-    hcomp.sub (hg.inner continuous_const).measurable
-  have heq : (fun x : ℝ => W (g x) ω - @inner ℝ ℂ _ (g x) ω)
-      = fun x => if x ∈ A then (1 : ℝ) else 0 := by
-    funext x
-    simp only [W, hgim, hgre, true_and, add_sub_cancel_left]
-  rw [heq] at hind
   apply hA
-  have hpre := hind (measurableSet_singleton (1 : ℝ))
-  convert hpre using 1
+  apply (measurable_indicator_const_iff (1 : ℝ)).mp
+  have hind : Measurable (fun x : ℝ => W (g x) ω - @inner ℝ ℂ _ (g x) ω) :=
+    (hω.comp hg.measurable).sub (hg.inner continuous_const).measurable
+  convert hind using 1
   ext x
-  by_cases hx : x ∈ A <;> simp [hx]
+  simp [W, g, Set.indicator]

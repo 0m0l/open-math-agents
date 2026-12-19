@@ -1,344 +1,119 @@
 import OMAStatements.S_mo_495085
 import Mathlib
-
-namespace OMA.S_mo_495085
-
-open Filter
+open Filter OMA.S_mo_495085
 open scoped Topology
-
-private lemma mass_cons (x : ℝ) (xs : List ℝ) : mass (x :: xs) = x ^ 2 + mass xs := by
-  simp [mass]
-
-private lemma mass_nonneg : ∀ v : List ℝ, 0 ≤ mass v
-  | [] => by simp [mass]
-  | x :: xs => by
-    rw [mass_cons]
-    linarith [sq_nonneg x, mass_nonneg xs]
-
-private lemma mass_append (u w : List ℝ) : mass (u ++ w) = mass u + mass w := by
-  simp [mass, List.map_append, List.sum_append]
-
-private lemma getLastD_sq_le_mass : ∀ v : List ℝ, (v.getLastD 0) ^ 2 ≤ mass v
-  | [] => by simp [mass]
-  | [x] => by simp [mass]
-  | x :: y :: xs => by
-    have ih := getLastD_sq_le_mass (y :: xs)
-    have hlast : (x :: y :: xs).getLastD 0 = (y :: xs).getLastD 0 := rfl
-    rw [hlast, mass_cons]
-    linarith [sq_nonneg x]
-
-private lemma headD_sq_le_mass : ∀ v : List ℝ, (v.headD 0) ^ 2 ≤ mass v
-  | [] => by simp [mass]
-  | x :: xs => by
-    rw [List.headD_cons, mass_cons]
-    linarith [mass_nonneg xs]
-
-private lemma energy_append (c : ℝ) :
-    ∀ (k : ℕ) (u w : List ℝ), u ≠ [] →
-      energy c k (u ++ w) =
-        energy c k u + 2 * u.getLastD 0 * w.headD 0 + energy c (k + u.length) w
-  | _, [], _, hu => absurd rfl hu
-  | k, [x], w, _ => by
-    simp [energy]
-  | k, x :: y :: u, w, _ => by
-    have ih := energy_append c (k + 1) (y :: u) w (List.cons_ne_nil _ _)
-    have hcons : (x :: y :: u) ++ w = x :: ((y :: u) ++ w) := rfl
-    have hhead : ((y :: u) ++ w).headD 0 = y := rfl
-    have hlast : (x :: y :: u).getLastD 0 = (y :: u).getLastD 0 := rfl
-    have hlen : k + (x :: y :: u).length = (k + 1) + (y :: u).length := by
-      simp; omega
-    rw [hcons, energy, hhead, ih, hlast, hlen]
-    simp only [energy, List.headD_cons]
-    ring
-
-private lemma energy_nonneg_c_lower {c : ℝ} (hc : 0 ≤ c) :
-    ∀ (k : ℕ) (v : List ℝ),
-      ((k : ℝ) * c - 2) * mass v + (v.headD 0) ^ 2 ≤ energy c k v
-  | _, [] => by simp [mass, energy]
-  | k, x :: w => by
-    have ih := energy_nonneg_c_lower hc (k + 1) w
-    have hmw : 0 ≤ mass w := mass_nonneg w
-    rw [mass_cons, List.headD_cons, energy]
-    have hsq : 0 ≤ (x + w.headD 0) ^ 2 := sq_nonneg _
-    have hcm : 0 ≤ c * mass w := mul_nonneg hc hmw
-    push_cast at ih
-    linarith
-
-private lemma energy_nonpos_c_lower {c : ℝ} (hc : c ≤ 0) :
-    ∀ (k : ℕ) (v : List ℝ),
-      (((k + v.length : ℕ) : ℝ) * c - 2) * mass v + (v.headD 0) ^ 2 ≤ energy c k v
-  | _, [] => by simp [mass, energy]
-  | k, x :: w => by
-    have ih := energy_nonpos_c_lower hc (k + 1) w
-    have hlen : k + 1 + w.length = k + (x :: w).length := by simp; omega
-    rw [hlen] at ih
-    rw [mass_cons, List.headD_cons, energy]
-    have hsq : 0 ≤ (x + w.headD 0) ^ 2 := sq_nonneg _
-    have hkx : (k : ℝ) ≤ ((k + (x :: w).length : ℕ) : ℝ) := by
-      exact_mod_cast Nat.le_add_right k (x :: w).length
-    have hcx : ((k + (x :: w).length : ℕ) : ℝ) * c * x ^ 2 ≤ (k : ℝ) * c * x ^ 2 := by
-      have : ((k + (x :: w).length : ℕ) : ℝ) * c ≤ (k : ℝ) * c :=
-        mul_le_mul_of_nonpos_right hkx hc
-      exact mul_le_mul_of_nonneg_right this (sq_nonneg x)
-    linarith
-
-private lemma rayleigh_bddBelow_nonneg {c : ℝ} (hc : 0 ≤ c) (n : ℕ) :
-    ∀ q ∈ RayleighValues c n, -2 ≤ q := by
-  rintro q ⟨v, _, hmv, rfl⟩
-  rw [le_div_iff₀ hmv]
-  have h := energy_nonneg_c_lower hc 0 v
-  simp only [Nat.cast_zero, zero_mul, zero_sub] at h
+private lemma mc (x : ℝ) (v : List ℝ) : mass (x::v) = x^2 + mass v := by simp [mass]
+private lemma mn (v : List ℝ) : 0 ≤ mass v := by induction v with | nil => simp [mass] | cons x v ih => rw [mc]; positivity
+private lemma mh (v : List ℝ) : (v.headD 0)^2 ≤ mass v := by cases v with | nil => simp [mass] | cons x v => simp [mc, mn]
+private lemma low (c b : ℝ) (k : ℕ) (v : List ℝ) (h : ∀ i : ℕ, k ≤ i → i < k + v.length → b ≤ i*c) : (b-2)*mass v + (v.headD 0)^2 ≤ energy c k v := by
+  induction v generalizing k with
+  | nil => simp [mass, energy]
+  | cons x v ih =>
+    have h0 := h k le_rfl (by simp)
+    have h1 := ih (k+1) (fun i hi hi' => h i (by omega) (by simp; omega))
+    simp only [energy, mc, List.headD_cons]
+    nlinarith [mul_nonneg (sub_nonneg.mpr h0) (sq_nonneg x), sq_nonneg (x+v.headD 0)]
+private lemma bd (c : ℝ) (n : ℕ) : BddBelow (RayleighValues c n) := by
+  refine ⟨min 0 ((n:ℝ)*c)-2, ?_⟩
+  rintro q ⟨v,hv,hm,rfl⟩
+  apply (le_div_iff₀ hm).mpr
+  have H := low c (min 0 ((n:ℝ)*c)) 0 v (by
+    intro i _ hi
+    have hi' : (i:ℝ) ≤ n := by exact_mod_cast (show i ≤ n by omega)
+    by_cases hc : 0 ≤ c
+    · exact le_trans (min_le_left ..) (by positivity)
+    · exact le_trans (min_le_right ..) (mul_le_mul_of_nonpos_right hi' (by linarith)))
   linarith [sq_nonneg (v.headD 0)]
-
-private lemma rayleigh_bddBelow_nonpos {c : ℝ} (hc : c ≤ 0) (n : ℕ) :
-    ∀ q ∈ RayleighValues c n, ((n + 1 : ℕ) : ℝ) * c - 2 ≤ q := by
-  rintro q ⟨v, hlen, hmv, rfl⟩
-  rw [le_div_iff₀ hmv]
-  have h := energy_nonpos_c_lower hc 0 v
-  rw [zero_add, hlen] at h
-  linarith [sq_nonneg (v.headD 0)]
-
-private lemma energy_replicate_zero (c : ℝ) :
-    ∀ (k m : ℕ), energy c k (List.replicate m 0) = 0
-  | _, 0 => by simp [energy]
-  | k, m + 1 => by
-    simp only [List.replicate_succ, energy, sq, mul_zero, zero_mul, zero_add]
-    exact energy_replicate_zero c (k + 1) m
-
-private lemma mass_replicate_zero : ∀ m : ℕ, mass (List.replicate m 0) = 0
-  | 0 => by simp [mass]
-  | m + 1 => by rw [List.replicate_succ, mass_cons, mass_replicate_zero m]; ring
-
-private lemma headD_replicate_zero : ∀ n : ℕ, (List.replicate n (0 : ℝ)).headD 0 = 0
-  | 0 => rfl
-  | _ + 1 => rfl
-
-private lemma getLastD_replicate_zero : ∀ n : ℕ, (List.replicate n (0 : ℝ)).getLastD 0 = 0
-  | 0 => rfl
-  | 1 => rfl
-  | n + 2 => getLastD_replicate_zero (n + 1)
-
-private lemma zero_mem_rayleigh (c : ℝ) (n : ℕ) : 0 ∈ RayleighValues c n := by
-  refine ⟨1 :: List.replicate n 0, by simp, ?_, ?_⟩
-  · rw [mass_cons, mass_replicate_zero]; norm_num
-  · rw [energy, headD_replicate_zero, energy_replicate_zero, mass_cons, mass_replicate_zero]
-    norm_num
-
-private lemma basis_mem_rayleigh (c : ℝ) (n : ℕ) : (n : ℝ) * c ∈ RayleighValues c n := by
-  refine ⟨List.replicate n 0 ++ [1], by simp, ?_, ?_⟩
-  · rw [mass_append, mass_replicate_zero]; simp [mass]
-  · rw [mass_append, mass_replicate_zero]
-    have hmass1 : mass [1] = 1 := by simp [mass]
-    rw [hmass1, zero_add, div_one]
-    cases n with
-    | zero => simp [energy]
-    | succ m =>
-      rw [energy_append c 0 (List.replicate (m + 1) 0) [1] (by simp),
-        energy_replicate_zero, List.length_replicate, zero_add, getLastD_replicate_zero]
-      simp [energy]
-
-private def altSign (s : ℝ) : ℕ → List ℝ
-  | 0 => [s]
-  | n + 1 => s :: altSign (-s) n
-
-private lemma altSign_length (s : ℝ) : ∀ n : ℕ, (altSign s n).length = n + 1
-  | 0 => rfl
-  | n + 1 => by simp [altSign, altSign_length (-s) n]
-
-private lemma altSign_headD (s : ℝ) : ∀ n : ℕ, (altSign s n).headD 0 = s
-  | 0 => rfl
-  | _ + 1 => rfl
-
-private lemma mass_altSign : ∀ (n : ℕ) (s : ℝ), mass (altSign s n) = ((n + 1 : ℕ) : ℝ) * s ^ 2
-  | 0, s => by simp [altSign, mass]
-  | n + 1, s => by
-    simp only [altSign, mass, List.map_cons, List.sum_cons]
-    have ih := mass_altSign n (-s)
-    unfold mass at ih
-    rw [ih]
-    push_cast
-    ring
-
-private lemma energy_zero_altSign :
-    ∀ (n k : ℕ) (s : ℝ), energy 0 k (altSign s n) = -2 * (n : ℝ) * s ^ 2
-  | 0, k, s => by simp [altSign, energy]
-  | n + 1, k, s => by
-    simp only [altSign, energy, altSign_headD, energy_zero_altSign n (k + 1) (-s)]
-    push_cast
-    ring
-
-private lemma part_neg (c : ℝ) (hc : c < 0) : Tendsto (smallest c) atTop atBot := by
-  rw [tendsto_atTop_atBot]
-  intro M
-  obtain ⟨N, hN⟩ := exists_nat_gt (M / c)
-  refine ⟨N, fun n hn => ?_⟩
-  have hle : smallest c n ≤ (n : ℝ) * c :=
-    csInf_le ⟨((n + 1 : ℕ) : ℝ) * c - 2, rayleigh_bddBelow_nonpos (le_of_lt hc) n⟩
-      (basis_mem_rayleigh c n)
-  have hnc : (n : ℝ) * c ≤ M := by
-    have hgt : M / c < (n : ℝ) := lt_of_lt_of_le hN (Nat.cast_le.mpr hn)
-    have := mul_lt_mul_of_neg_right hgt hc
-    rw [div_mul_cancel₀ _ (ne_of_lt hc)] at this
-    exact le_of_lt this
-  exact le_trans hle hnc
-
-private lemma part_zero : Tendsto (smallest 0) atTop (𝓝 (-2)) := by
-  have hlo : ∀ n : ℕ, -2 ≤ smallest 0 n := fun n =>
-    le_csInf ⟨0, zero_mem_rayleigh 0 n⟩ (rayleigh_bddBelow_nonneg le_rfl n)
-  have hhi : ∀ n : ℕ, smallest 0 n ≤ -2 + 2 / ((n + 1 : ℕ) : ℝ) := by
-    intro n
-    have hmem : -2 * (n : ℝ) / ((n + 1 : ℕ) : ℝ) ∈ RayleighValues 0 n := by
-      refine ⟨altSign 1 n, altSign_length 1 n, ?_, ?_⟩
-      · rw [mass_altSign]; positivity
-      · rw [energy_zero_altSign, mass_altSign]; ring
-    have hle : smallest 0 n ≤ -2 * (n : ℝ) / ((n + 1 : ℕ) : ℝ) :=
-      csInf_le ⟨-2, rayleigh_bddBelow_nonneg le_rfl n⟩ hmem
-    have heq : -2 * (n : ℝ) / ((n + 1 : ℕ) : ℝ) = -2 + 2 / ((n + 1 : ℕ) : ℝ) := by
-      have hpos : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-      push_cast
-      field_simp
-      ring
-    linarith
-  have hlim_hi : Tendsto (fun n : ℕ => (-2 : ℝ) + 2 / ((n + 1 : ℕ) : ℝ)) atTop (𝓝 (-2)) := by
-    have h0 : Tendsto (fun n : ℕ => (2 : ℝ) / ((n + 1 : ℕ) : ℝ)) atTop (𝓝 0) := by
-      simpa using (tendsto_const_nhds (x := (2 : ℝ))).div_atTop
-        (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
-    simpa using tendsto_const_nhds.add h0
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim_hi hlo hhi
-
-private lemma rayleigh_subset_succ (c : ℝ) (n : ℕ) :
-    RayleighValues c n ⊆ RayleighValues c (n + 1) := by
-  rintro q ⟨v, hlen, hmv, rfl⟩
-  refine ⟨v ++ [0], by simp [hlen], ?_, ?_⟩
-  · rw [mass_append]
-    have h0 : mass [0] = 0 := by simp [mass]
-    linarith
-  · have hv_ne : v ≠ [] := by intro h; rw [h] at hlen; simp at hlen
-    rw [energy_append c 0 v [0] hv_ne, mass_append]
-    have h0 : mass [0] = 0 := by simp [mass]
-    rw [h0]
-    simp [energy]
-
-private lemma smallest_antitone {c : ℝ} (hc : 0 ≤ c) : Antitone (smallest c) := by
-  refine antitone_nat_of_succ_le fun n => ?_
-  exact csInf_le_csInf ⟨-2, rayleigh_bddBelow_nonneg hc (n + 1)⟩
-    ⟨0, zero_mem_rayleigh c n⟩ (rayleigh_subset_succ c n)
-
-private lemma smallest_nonpos {c : ℝ} (hc : 0 ≤ c) (n : ℕ) : smallest c n ≤ 0 :=
-  csInf_le ⟨-2, rayleigh_bddBelow_nonneg hc n⟩ (zero_mem_rayleigh c n)
-
-private lemma mass_eq_zero_imp_all_zero :
-    ∀ v : List ℝ, mass v = 0 → ∀ x ∈ v, x = 0
-  | [], _, _, hx => nomatch hx
-  | a :: xs, hm, x, hx => by
-    rw [mass_cons] at hm
-    have ha0 : a = 0 := by
-      have : a ^ 2 = 0 := by linarith [sq_nonneg a, mass_nonneg xs]
-      exact sq_eq_zero_iff.mp this
-    have hxs : mass xs = 0 := by
-      rw [ha0] at hm
-      simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_add] at hm
-      exact hm
-    rcases List.mem_cons.mp hx with rfl | hx'
-    · exact ha0
-    · exact mass_eq_zero_imp_all_zero xs hxs x hx'
-
-private lemma energy_eq_zero_of_all_zero (c : ℝ) :
-    ∀ (k : ℕ) (v : List ℝ), (∀ x ∈ v, x = 0) → energy c k v = 0
-  | _, [], _ => rfl
-  | k, a :: xs, hall => by
-    have ha0 : a = 0 := hall a (List.mem_cons_self ..)
-    have hxs : ∀ x ∈ xs, x = 0 := fun x hx => hall x (List.mem_cons_of_mem _ hx)
-    simp only [energy, ha0, sq, mul_zero, zero_mul, zero_add]
-    exact energy_eq_zero_of_all_zero c (k + 1) xs hxs
-
-private lemma getLastD_eq_zero_of_all_zero :
-    ∀ (v : List ℝ), (∀ x ∈ v, x = 0) → v.getLastD 0 = 0
-  | [], _ => rfl
-  | [a], hall => hall a (List.mem_cons_self ..)
-  | _ :: b :: xs, hall =>
-    getLastD_eq_zero_of_all_zero (b :: xs) (fun x hx => hall x (List.mem_cons_of_mem _ hx))
-
-private lemma smallest_tail_bound {c : ℝ} (hc : 0 < c) {n m : ℕ} (hnm : n ≤ m)
-    (hA : 2 < (n + 1 : ℝ) * c) :
-    smallest c n - ((n + 1 : ℝ) * c - 2)⁻¹ ≤ smallest c m := by
-  set A : ℝ := (n + 1 : ℝ) * c - 2
-  have hApos : 0 < A := by linarith
-  have hlam_le : smallest c n - A⁻¹ ≤ 0 := by
-    have h0 := smallest_nonpos (le_of_lt hc) n
-    have hinv : 0 < A⁻¹ := inv_pos.mpr hApos
-    linarith
-  refine le_csInf ⟨0, zero_mem_rayleigh c m⟩ ?_
-  rintro q ⟨w, hlen, hmw, rfl⟩
-  rw [le_div_iff₀ hmw]
-  let u := w.take (n + 1)
-  let tail := w.drop (n + 1)
-  have hu_len : u.length = n + 1 := by
-    dsimp only [u]
-    rw [List.length_take, hlen]
-    omega
-  have hu_ne : u ≠ [] := by intro h; rw [h] at hu_len; simp at hu_len
-  have hw_eq : w = u ++ tail := (List.take_append_drop (n + 1) w).symm
-  have hmass_split : mass w = mass u + mass tail := by
-    conv_lhs => rw [hw_eq]
-    exact mass_append u tail
-  have henergy_split : energy c 0 w =
-      energy c 0 u + 2 * u.getLastD 0 * tail.headD 0 + energy c (n + 1) tail := by
-    conv_lhs => rw [hw_eq]
-    rw [energy_append c 0 u tail hu_ne, zero_add, hu_len]
-  have htail_en : A * mass tail + (tail.headD 0) ^ 2 ≤ energy c (n + 1) tail := by
-    have h := energy_nonneg_c_lower (le_of_lt hc) (n + 1) tail
-    simpa only [Nat.cast_add, Nat.cast_one] using h
-  have htail_quad : A * (tail.headD 0) ^ 2 ≤ energy c (n + 1) tail := by
-    have h1 : A * (tail.headD 0) ^ 2 ≤ A * mass tail :=
-      mul_le_mul_of_nonneg_left (headD_sq_le_mass tail) (le_of_lt hApos)
-    linarith [sq_nonneg (tail.headD 0)]
-  have hcross : -A⁻¹ * (u.getLastD 0) ^ 2 ≤ 2 * u.getLastD 0 * tail.headD 0 + energy c (n + 1) tail := by
-    have hsq : 0 ≤ A * (tail.headD 0 + u.getLastD 0 / A) ^ 2 :=
-      mul_nonneg (le_of_lt hApos) (sq_nonneg _)
-    have hexp : A * (tail.headD 0 + u.getLastD 0 / A) ^ 2 =
-        A * (tail.headD 0) ^ 2 + 2 * u.getLastD 0 * tail.headD 0 + A⁻¹ * (u.getLastD 0) ^ 2 := by
-      field_simp [ne_of_gt hApos]
-      ring
-    linarith
-  have hcross_mass : -A⁻¹ * mass u ≤ 2 * u.getLastD 0 * tail.headD 0 + energy c (n + 1) tail := by
-    have hle : A⁻¹ * (u.getLastD 0) ^ 2 ≤ A⁻¹ * mass u :=
-      mul_le_mul_of_nonneg_left (getLastD_sq_le_mass u) (le_of_lt (inv_pos.mpr hApos))
-    linarith
-  have hu_en : smallest c n * mass u ≤ energy c 0 u := by
-    rcases eq_or_lt_of_le (mass_nonneg u) with hu0 | hupos
-    · have hall0 := mass_eq_zero_imp_all_zero u hu0.symm
-      rw [← hu0, mul_zero, energy_eq_zero_of_all_zero c 0 u hall0]
-    · have hmem : energy c 0 u / mass u ∈ RayleighValues c n := ⟨u, hu_len, hupos, rfl⟩
-      have hle : smallest c n ≤ energy c 0 u / mass u :=
-        csInf_le ⟨-2, rayleigh_bddBelow_nonneg (le_of_lt hc) n⟩ hmem
-      exact (le_div_iff₀ hupos).mp hle
-  have htail_neg : (smallest c n - A⁻¹) * mass tail ≤ 0 :=
-    mul_nonpos_of_nonpos_of_nonneg hlam_le (mass_nonneg tail)
-  rw [hmass_split, henergy_split]
-  linarith
-
-private lemma part_pos (c : ℝ) (hc : 0 < c) :
-    ∃ L : ℝ, Tendsto (smallest c) atTop (𝓝 L) ∧
-      ∀ n : ℕ, 2 < (n + 1 : ℝ) * c →
-        smallest c n - ((n + 1 : ℝ) * c - 2)⁻¹ ≤ L ∧ L ≤ smallest c n := by
-  let L : ℝ := ⨅ n : ℕ, smallest c n
-  have hbdd : BddBelow (Set.range (smallest c)) := by
-    refine ⟨-2, ?_⟩
-    rintro _ ⟨n, rfl⟩
-    exact le_csInf ⟨0, zero_mem_rayleigh c n⟩ (rayleigh_bddBelow_nonneg (le_of_lt hc) n)
-  have hlim : Tendsto (smallest c) atTop (𝓝 L) :=
-    tendsto_atTop_ciInf (smallest_antitone (le_of_lt hc)) hbdd
-  refine ⟨L, hlim, fun n hn => ⟨?_, ciInf_le hbdd n⟩⟩
-  refine le_ciInf fun m => ?_
-  by_cases hnm : n ≤ m
-  · exact smallest_tail_bound hc hnm hn
-  · push Not at hnm
-    have hanti : smallest c n ≤ smallest c m := smallest_antitone (le_of_lt hc) (le_of_lt hnm)
-    have hinv : 0 ≤ ((n + 1 : ℝ) * c - 2)⁻¹ := le_of_lt (inv_pos.mpr (by linarith))
-    linarith
-
-end OMA.S_mo_495085
-
-theorem OMA.solution : type_of% @OMA.S_mo_495085.main :=
-  ⟨OMA.S_mo_495085.part_neg, OMA.S_mo_495085.part_zero, OMA.S_mo_495085.part_pos⟩
+private lemma pad (c : ℝ) (v : List ℝ) (k : ℕ) : energy c k (v ++ [0]) = energy c k v := by
+  induction v generalizing k with
+  | nil => simp [energy]
+  | cons x v ih => simp only [List.cons_append, energy, ih]; cases v <;> simp
+private lemma monoS (c : ℝ) : Antitone (smallest c) := by
+  apply antitone_nat_of_succ_le
+  intro n
+  apply le_csInf
+  · refine ⟨_, 1 :: List.replicate n 0, by simp, ?_, rfl⟩
+    rw [mc]; linarith [mn (List.replicate n 0)]
+  · rintro q ⟨v,hv,hm,rfl⟩
+    apply csInf_le (bd c _)
+    refine ⟨v ++ [0], by simp [hv], ?_, ?_⟩ <;> simp_all [mass, pad]
+private lemma nonposS (c : ℝ) (n : ℕ) : smallest c n ≤ 0 := by
+  apply le_trans (monoS c (Nat.zero_le n))
+  apply csInf_le (bd c 0)
+  exact ⟨[1], by simp, by norm_num [mass], by norm_num [energy,mass]⟩
+private def spike : ℕ → List ℝ | 0 => [1] | n+1 => 0 :: spike n
+private lemma sp (n : ℕ) : (spike n).length = n+1 ∧ mass (spike n)=1 ∧ ∀ k c, energy c k (spike n)=((k+n:ℕ):ℝ)*c := by
+  induction n with
+  | zero => simp [spike,mass,energy]
+  | succ n ih => simp [spike,mc,energy,ih.1,ih.2.1,ih.2.2,Nat.add_comm,Nat.add_left_comm]
+private def alt (x : ℝ) : ℕ → List ℝ | 0 => [x] | n+1 => x :: alt (-x) n
+private lemma al (n : ℕ) (x : ℝ) : (alt x n).length=n+1 ∧ (alt x n).headD 0=x ∧ mass (alt x n)=(n+1:ℝ)*x^2 ∧ ∀ k, energy 0 k (alt x n) = -2*n*x^2 := by
+  induction n generalizing x with
+  | zero => simp [alt,mass,energy]
+  | succ n ih => obtain ⟨a,b,c,e⟩ := ih (-x); simp only [alt,List.length_cons,a,List.headD_cons,mc,c,energy,b,e,Nat.cast_succ]; constructor <;> intros <;> simp <;> ring_nf <;> simp
+private lemma neV (c : ℝ) (n : ℕ) : (RayleighValues c n).Nonempty := ⟨_,spike n,(sp n).1,by rw [(sp n).2.1]; norm_num,rfl⟩
+private lemma split (c d : ℝ) (hd : 0 < d) (hc : 0 ≤ c) (k t : ℕ) (v : List ℝ) (h : d ≤ ((k+t:ℕ):ℝ)*c-2) : energy c k (v.take t) - d⁻¹ * mass (v.take t) ≤ energy c k v := by
+  induction t generalizing k v with
+  | zero =>
+    have H := low c (k*c) k v (fun i hi _ => mul_le_mul_of_nonneg_right (by exact_mod_cast hi) hc)
+    simp at h
+    simp [energy,mass]; nlinarith [mul_nonneg (show 0 ≤ (k:ℝ)*c-2 by linarith) (mn v), sq_nonneg (v.headD 0)]
+  | succ t ih =>
+    cases v with
+    | nil => simp [energy,mass]
+    | cons x v =>
+      cases t with
+      | zero =>
+        have H := low c (((k+1:ℕ):ℝ)*c) (k+1) v (fun i hi _ => mul_le_mul_of_nonneg_right (by exact_mod_cast hi) hc)
+        simp [energy,mass]
+        have hh : v.head?.getD 0 = v.headD 0 := by cases v <;> rfl
+        rw [hh]
+        have F : 0 ≤ d⁻¹*x^2 + 2*x*v.headD 0 + d*(v.headD 0)^2 := by
+          apply (mul_nonneg_iff_of_pos_left hd).mp
+          calc 0 ≤ (x+d*v.headD 0)^2 := sq_nonneg _
+               _ = d*(d⁻¹*x^2 + 2*x*v.headD 0 + d*(v.headD 0)^2) := by field_simp; ring
+        nlinarith [mul_nonneg (show 0 ≤ ((k+1:ℕ):ℝ)*c-2-d by simpa using sub_nonneg.mpr h) (mn v), mul_nonneg hd.le (sub_nonneg.mpr (mh v)), sq_nonneg (v.headD 0)]
+      | succ t =>
+        have H := ih (k+1) v (by simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using h)
+        simp only [List.take_succ_cons, energy, mc]
+        have hh : (v.take (t+1)).headD 0 = v.headD 0 := by cases v <;> rfl
+        rw [hh]; nlinarith [mul_nonneg (inv_nonneg.mpr hd.le) (sq_nonneg x)]
+theorem OMA.solution : type_of% @OMA.S_mo_495085.main := by
+  refine ⟨?_,?_,?_⟩
+  · intro c hc
+    apply Filter.tendsto_atBot_mono (f := fun n : ℕ => (n:ℝ)*c)
+    · intro n; apply csInf_le (bd c n); exact ⟨spike n,(sp n).1,by rw [(sp n).2.1]; norm_num,by simp [(sp n).2.1,(sp n).2.2]⟩
+    · exact tendsto_natCast_atTop_atTop.atTop_mul_const_of_neg hc
+  · have T : Tendsto (fun n : ℕ => (-2:ℝ)+2*(1/((n:ℝ)+1))) atTop (𝓝 (-2)) := by
+      simpa using (tendsto_const_nhds (x := (-2:ℝ))).add ((tendsto_const_nhds (x := (2:ℝ))).mul tendsto_one_div_add_atTop_nhds_zero_nat)
+    apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds T
+    · intro n; apply le_csInf (neV 0 n); rintro q ⟨v,_,hm,rfl⟩; apply (le_div_iff₀ hm).mpr
+      have H := low 0 0 0 v (by simp); dsimp; linarith [sq_nonneg (v.headD 0)]
+    · intro n; apply csInf_le (bd 0 n); refine ⟨alt 1 n,(al n 1).1, ?_, ?_⟩
+      · rw [(al n 1).2.2.1]; positivity
+      · rw [(al n 1).2.2.1,(al n 1).2.2.2]; dsimp; field_simp; ring
+  · intro c hc
+    let L := ⨅ n, smallest c n
+    have lower (n : ℕ) : -2 ≤ smallest c n := by
+      apply le_csInf (neV c n); rintro q ⟨v,hv,hm,rfl⟩; apply (le_div_iff₀ hm).mpr
+      have H := low c 0 0 v (fun i _ _ => by positivity); linarith [sq_nonneg (v.headD 0)]
+    have B : BddBelow (Set.range (smallest c)) := ⟨-2,by rintro _ ⟨n,rfl⟩; exact lower n⟩
+    refine ⟨L,tendsto_atTop_ciInf (monoS c) B,?_⟩
+    intro n hn; refine ⟨?_,ciInf_le B n⟩; apply le_ciInf; intro m
+    by_cases h : m ≤ n
+    · exact le_trans (sub_le_self _ (inv_nonneg.mpr (by linarith))) (monoS c h)
+    · apply le_csInf (neV c m); rintro q ⟨v,hv,hm,rfl⟩; apply (le_div_iff₀ hm).mpr
+      let w := v.take (n+1)
+      have len : w.length=n+1 := by simp [w,hv]; omega
+      have H := split c ((n+1:ℝ)*c-2) (by linarith) hc.le 0 (n+1) v (by simp)
+      change energy c 0 w - _ * mass w ≤ _ at H
+      have W : smallest c n * mass w ≤ energy c 0 w := by
+        by_cases hp : 0 < mass w
+        · apply (le_div_iff₀ hp).mp; exact csInf_le (bd c n) ⟨w,len,hp,rfl⟩
+        · have hz : mass w=0 := le_antisymm (le_of_not_gt hp) (mn w); have T := low c 0 0 w (fun i _ _ => by positivity); rw [hz] at T ⊢; linarith [sq_nonneg (w.headD 0)]
+      have M : mass w ≤ mass v := by
+        have E : mass w + mass (v.drop (n+1)) = mass v := calc
+          _ = mass (w ++ v.drop (n+1)) := by simp [mass]
+          _ = _ := by dsimp [w]; rw [List.take_append_drop]
+        linarith [mn (v.drop (n+1))]
+      nlinarith [mul_nonpos_of_nonpos_of_nonneg (show smallest c n-((n+1:ℝ)*c-2)⁻¹ ≤ 0 by linarith [nonposS c n, inv_nonneg.mpr (show 0 ≤ (n+1:ℝ)*c-2 by linarith)]) (sub_nonneg.mpr M)]

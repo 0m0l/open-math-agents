@@ -1,52 +1,35 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R4_H2_R3
 
--- Credit: @Oceanswave
-/-! Lower-bound and parity-size dichotomy for repeated odd prime powers (`Erdos1052.erdos_1052.R4.H2.R3.H2`). -/
+/-! The even-power case is an odd square. Its residue modulo four gives the valuation,
+and squares modulo three never have residue two. -/
 
+-- First proof: @futurum-dev (#66101).
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R4_H2_R3.H2 := by
   intro n _ p hp
-  obtain ⟨hpM, hp2, hge2⟩ := Finset.mem_filter.mp hp
-  have hpP : p.Prime := Nat.prime_of_mem_primeFactors hpM
-  have hpOdd : Odd p := hpP.odd_of_ne_two hp2
-  have hp3 : 3 ≤ p := by have := hpP.two_le; omega
-  have hge9 : 9 ≤ p ^ n.factorization p := by
-    calc 9 = 3 ^ 2 := by norm_num
-      _ ≤ p ^ 2 := Nat.pow_le_pow_left hp3 2
-      _ ≤ p ^ n.factorization p := Nat.pow_le_pow_right hpP.pos hge2
-  refine ⟨hge9, ?_⟩
-  rcases Nat.even_or_odd (n.factorization p) with he | ho
+  obtain ⟨hpm, hp2, he⟩ := Finset.mem_filter.mp hp
+  have hpr := Nat.prime_of_mem_primeFactors hpm
+  have hp3 : 3 ≤ p := by have := hpr.two_le; omega
+  set e := n.factorization p
+  have bound (k) (hk : k ≤ e) : 3 ^ k ≤ p ^ e :=
+    (Nat.pow_le_pow_left hp3 k).trans (Nat.pow_le_pow_right hpr.pos hk)
+  refine ⟨bound 2 he, ?_⟩
+  rcases Nat.even_or_odd e with hev | hod
   · left
-    obtain ⟨m, hm⟩ := he
-    have hp4 : p % 4 = 1 ∨ p % 4 = 3 := by have := Nat.odd_iff.mp hpOdd; omega
-    have hsq4 : (p * p) % 4 = 1 := by
-      rw [Nat.mul_mod]; rcases hp4 with h | h <;> rw [h]
-    have hpow4 : ∀ j : ℕ, p ^ (j + j) % 4 = 1 := by
-      intro j
-      induction j with
-      | zero => norm_num
-      | succ j ih =>
-        have hstep : p ^ (j + 1 + (j + 1)) = p ^ (j + j) * (p * p) := by ring
-        rw [hstep, Nat.mul_mod, ih, hsq4]
-    have hm4 : p ^ (m + m) % 4 = 1 := hpow4 m
-    refine ⟨⟨m, hm⟩, ?_, ?_⟩
-    · rw [hm]
-      have hne : 1 + p ^ (m + m) ≠ 0 := by positivity
-      have h2d : 2 ^ 1 ∣ 1 + p ^ (m + m) := by omega
-      have h4nd : ¬ 2 ^ 2 ∣ 1 + p ^ (m + m) := by omega
-      have h1 := (Nat.prime_two.pow_dvd_iff_le_factorization hne).mp h2d
-      have h2 : ¬ 2 ≤ (1 + p ^ (m + m)).factorization 2 :=
-        fun h => h4nd ((Nat.prime_two.pow_dvd_iff_le_factorization hne).mpr h)
+    refine ⟨hev, ?_⟩
+    obtain ⟨k, hk⟩ := hev
+    rw [hk, pow_add, ← sq]
+    constructor
+    · have h4 : (p ^ k) ^ 2 % 4 = 1 := by
+        exact_mod_cast Int.sq_mod_four_eq_one_of_odd
+          ((Int.odd_coe_nat _).2 ((hpr.odd_of_ne_two hp2).pow (n := k)))
+      have hval (j : ℕ) := Nat.prime_two.pow_dvd_iff_le_factorization (n := 1 + (p ^ k) ^ 2)
+        (k := j) (by positivity)
+      have h1 := hval 1
+      have h2 := hval 2
+      norm_num only [pow_one, Nat.reducePow] at h1 h2
       omega
-    · rw [hm, pow_add]
-      have hr : p ^ m % 3 = 0 ∨ p ^ m % 3 = 1 ∨ p ^ m % 3 = 2 := by omega
-      have hmul : (p ^ m * p ^ m) % 3 = (p ^ m % 3 * (p ^ m % 3)) % 3 := Nat.mul_mod _ _ 3
-      intro h3
-      have h0 : (1 + p ^ m * p ^ m) % 3 = 0 := Nat.mod_eq_zero_of_dvd h3
-      rcases hr with h | h | h <;> rw [h] at hmul <;> omega
-  · right
-    have hge3 : 3 ≤ n.factorization p := by obtain ⟨k, hk⟩ := ho; omega
-    have hge27 : 27 ≤ p ^ n.factorization p := by
-      calc 27 = 3 ^ 3 := by norm_num
-        _ ≤ p ^ 3 := Nat.pow_le_pow_left hp3 3
-        _ ≤ p ^ n.factorization p := Nat.pow_le_pow_right hpP.pos hge3
-    exact ⟨ho, hge3, hge27⟩
+    · rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod]
+      have := Nat.mod_lt (p ^ k) (by decide : 0 < 3)
+      interval_cases h : p ^ k % 3 <;> decide
+  · have he3 : 3 ≤ e := by obtain ⟨k, hk⟩ := hod; omega
+    exact Or.inr ⟨hod, he3, bound 3 he3⟩

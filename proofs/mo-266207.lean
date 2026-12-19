@@ -104,36 +104,21 @@ private theorem det_at_one : M.det.eval 1 = 18 := by
   rw [← Polynomial.coe_evalRingHom, RingHom.map_det, h, flat_det]
   norm_num
 
-private theorem square_product (a b : ℤ[X]) :
-    b ^ 18 * a ^ 2 = (a * b ^ 9) ^ 2 := by
-  rw [mul_pow a (b ^ 9) 2, ← pow_mul]
-  exact mul_comm _ _
-
 private theorem det_gram_square {R : Type} [CommRing R] (B : Mat R) :
     B.det ^ 2 = (B * Bᵀ).det := by
   rw [Matrix.det_mul, Matrix.det_transpose, pow_two]
 
-private theorem gram_det_value :
-    (flat (5 * X ^ 2 - 9 * X + 5 : ℤ[X]) (4 * X ^ 2 + 9 * X + 4)).det = (D 5) ^ 2 := by
-  have hq : (5 * X ^ 2 - 9 * X + 5 : ℤ[X]) + 19 * (4 * X ^ 2 + 9 * X + 4) =
-      (9 * (X + 1)) ^ 2 := by ring
-  have hd : D 5 = 9 * (X + 1) * (5 * X ^ 2 - 9 * X + 5) ^ 9 := by norm_num [D]
-  rw [flat_det, hq, hd]
-  exact square_product _ _
+private theorem det_square : M.det ^ 2 = (D 5) ^ 2 := by
+  rw [det_gram_square, gram, flat_det, show (5 * X ^ 2 - 9 * X + 5 : ℤ[X]) + 19 * (4 * X ^ 2 + 9 * X + 4) =
+      (9 * (X + 1)) ^ 2 by ring, show D 5 = 9 * (X + 1) * (5 * X ^ 2 - 9 * X + 5) ^ 9 by norm_num [D]]
+  ring
 
-private theorem det_square : M.det ^ 2 = (D 5) ^ 2 :=
-  (det_gram_square M).trans ((congrArg Matrix.det gram).trans gram_det_value)
-
-private theorem sign_from_one (p q : ℤ[X]) (hs : p ^ 2 = q ^ 2)
-    (hp : p.eval 1 = 18) (hq : q.eval 1 = 18) : p = q := by
-  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hs with h | h
+private theorem determinant : M.det = D 5 := by
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp det_square with h | h
   · exact h
-  · have e := congrArg (Polynomial.eval (1 : ℤ)) h
-    rw [hp, Polynomial.eval_neg, hq] at e
+  · have e := congrArg (eval (1 : ℤ)) h
+    rw [det_at_one, eval_neg, (by norm_num [D] : (D 5).eval 1 = 18)] at e
     norm_num at e
-
-private theorem determinant : M.det = D 5 :=
-  sign_from_one _ _ det_square det_at_one (by norm_num [D])
 
 -- At a vertex v, ask whether every two out-neighbors of v share an
 -- out-neighbor with v. Translation makes this independent of v in a circulant.
@@ -145,9 +130,8 @@ private theorem at_zero : commonProperty 0 := by
   decide
 
 private theorem fails_at_one : ¬ commonProperty 1 := by
-  intro h
-  have h' := h 2 4 (by decide) (by decide)
-  exact (by decide : ¬ ∃ d, edge 1 d ∧ edge 2 d ∧ edge 4 d) h'
+  unfold commonProperty
+  decide
 
 private theorem zero_iff (i j : V) : M i j = 0 ↔ i = j := by
   by_cases hij : i = j <;> cases h : edge i j <;> simp [entries, hij, h]

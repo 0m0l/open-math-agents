@@ -1,100 +1,100 @@
 import OMAStatements.S_mo_405514
 import Mathlib
 
-/-!
-The statement is false. Take K = closedBall 0 2, p = 1, v = 1 and e the squaring map on
-{Re z > 0} (built as log, then multiplication by 2, then exp), with inverse w ↦ exp (log w / 2).
-Near (0,1) we get Φ(t,z)^2 = z^2 + t, and by the identity theorem this holds on the connected set
-ball 0 ε × ball 0 2. At z = 0 this gives Φ(t,0)^2 = t for small t, while Φ(0,0) = 0; the derivative
-at t = 0 of Φ(t,0)^2 is then 0, not 1.
--/
+/-! Counterexample: `e` is the local inverse-function chart of `z ↦ z ^ 2` at `p = 1`, `v = 1`,
+`K` the closed unit disc. Near `(0, 1)` the flow satisfies `Φ (t, z) ^ 2 = z ^ 2 + t`; by the
+identity theorem this holds on `ball 0 ε ×ˢ ball 0 (1 + δ)`, so `φ t = Φ (t, 0)` satisfies
+`φ t ^ 2 = t` with `φ 0 = 0`, whose derivative at `0` would be both `0` and `1`. -/
 
+open Filter Metric Set
+open scoped Topology
+
+namespace OMA.P405514
+
+noncomputable def sqf : ℂ → ℂ := fun z => z ^ 2
+
+lemma sq_analytic (z : ℂ) : AnalyticAt ℂ sqf z := by
+  unfold sqf; fun_prop
+
+lemma sq_deriv : deriv sqf 1 ≠ 0 := by
+  have : deriv sqf 1 = 2 := by
+    unfold sqf
+    rw [deriv_pow_field]
+    norm_num
+  rw [this]; norm_num
+
+noncomputable def e : OpenPartialHomeomorph ℂ ℂ :=
+  ((sq_analytic 1).hasStrictDerivAt.hasStrictFDerivAt_equiv sq_deriv).toOpenPartialHomeomorph sqf
+
+lemma e_coe : (e : ℂ → ℂ) = sqf := rfl
+
+lemma one_mem : (1 : ℂ) ∈ e.source :=
+  HasStrictFDerivAt.mem_toOpenPartialHomeomorph_source _
+
+lemma e_inv_analytic : AnalyticAt ℂ (fun w => e.symm w) (e 1) :=
+  (sq_analytic 1).analyticAt_localInverse sq_deriv
+
+end OMA.P405514
+
+open OMA.P405514 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_405514.main) := by
   intro H
-  obtain ⟨e, he⟩ : ∃ e : OpenPartialHomeomorph ℂ ℂ, e = Complex.expOpenPartialHomeomorph.symm.trans
-      ((Homeomorph.mulLeft₀ (2 : ℂ) two_ne_zero).toOpenPartialHomeomorph.trans
-        Complex.expOpenPartialHomeomorph) := ⟨_, rfl⟩
-  have he_app : ∀ z, e z = Complex.exp (2 * Complex.log z) := by
-    intro z
-    rw [he]
-    rfl
-  have he_symm : ∀ w, e.symm w = Complex.exp (2⁻¹ * Complex.log w) := by
-    intro w
-    rw [he]
-    rfl
-  have h1src : (1 : ℂ) ∈ e.source := by
-    rw [he]
-    simp only [OpenPartialHomeomorph.trans_source, Set.mem_inter_iff, Set.mem_preimage]
-    refine ⟨Complex.one_mem_slitPlane, Set.mem_univ _, ?_⟩
-    show (2 * Complex.log 1).im ∈ Set.Ioo (-Real.pi) Real.pi
-    rw [Complex.log_one, mul_zero, Complex.zero_im]
-    exact ⟨by linarith [Real.pi_pos], Real.pi_pos⟩
-  have he1 : e 1 = 1 := by rw [he_app, Complex.log_one, mul_zero, Complex.exp_zero]
-  have he0 : e 0 = 1 := by rw [he_app, Complex.log_zero, mul_zero, Complex.exp_zero]
-  have hsq : ∀ x ∈ e.source, e x = x ^ 2 := by
-    intro x hx
-    have hx0 : x ≠ 0 := by
-      rintro rfl
-      exact zero_ne_one (e.injOn hx h1src (he0.trans he1.symm))
-    rw [he_app, show (2 : ℂ) * Complex.log x = Complex.log x + Complex.log x by ring,
-      Complex.exp_add, Complex.exp_log hx0, sq]
-  have hF : AnalyticAt ℂ (fun z => e z) 1 := by
-    have h : (fun z => e z) = fun z => Complex.exp (2 * Complex.log z) := funext he_app
-    rw [h]
-    exact (analyticAt_const.mul (analyticAt_clog Complex.one_mem_slitPlane)).cexp'
-  have hI : AnalyticAt ℂ (fun w => e.symm w) (e 1) := by
-    have h : (fun w => e.symm w) = fun w => Complex.exp (2⁻¹ * Complex.log w) := funext he_symm
-    rw [h, he1]
-    exact (analyticAt_const.mul (analyticAt_clog Complex.one_mem_slitPlane)).cexp'
-  obtain ⟨U, ε, Φ, -, hKU, hε, hΦ, hΦ0, hΦe⟩ :=
-    H (Metric.closedBall 0 2) (isCompact_closedBall 0 2) 1
-      (by rw [Metric.mem_closedBall, dist_zero_right, norm_one]; norm_num) e h1src hF hI 1
-  have h0U : (0 : ℂ) ∈ U := hKU (Metric.mem_closedBall_self (by norm_num))
-  have hb2 : Metric.ball (0 : ℂ) 2 ⊆ U := Metric.ball_subset_closedBall.trans hKU
-  have hSsub : Metric.ball (0 : ℂ) ε ×ˢ Metric.ball (0 : ℂ) 2 ⊆ Metric.ball 0 ε ×ˢ U :=
-    Set.prod_mono subset_rfl hb2
-  have hconn : IsPreconnected (Metric.ball (0 : ℂ) ε ×ˢ Metric.ball (0 : ℂ) 2) :=
-    ((convex_ball (0 : ℂ) ε).prod (convex_ball (0 : ℂ) 2)).isPreconnected
-  have h01 : ((0 : ℂ), (1 : ℂ)) ∈ Metric.ball (0 : ℂ) ε ×ˢ Metric.ball (0 : ℂ) 2 := by
-    refine ⟨Metric.mem_ball_self hε, ?_⟩
-    show (1 : ℂ) ∈ Metric.ball 0 2
-    rw [Metric.mem_ball, dist_zero_right, norm_one]
-    norm_num
-  have hFan : AnalyticOnNhd ℂ (fun tz : ℂ × ℂ => Φ tz ^ 2 - (tz.2 ^ 2 + tz.1))
-      (Metric.ball (0 : ℂ) ε ×ˢ Metric.ball (0 : ℂ) 2) :=
-    fun x hx => ((hΦ x (hSsub hx)).pow 2).sub ((analyticAt_snd.pow 2).add analyticAt_fst)
-  have hc : ContinuousAt (fun tz : ℂ × ℂ => e tz.2 + tz.1 * 1) ((0 : ℂ), (1 : ℂ)) :=
-    ((ContinuousAt.comp (g := e) (f := Prod.snd) (x := ((0 : ℂ), (1 : ℂ)))
-      (e.continuousAt h1src) continuousAt_snd)).add (continuousAt_fst.mul continuousAt_const)
-  have hFev : (fun tz : ℂ × ℂ => Φ tz ^ 2 - (tz.2 ^ 2 + tz.1)) =ᶠ[nhds ((0 : ℂ), (1 : ℂ))] 0 := by
-    have hmem : ∀ᶠ tz in nhds ((0 : ℂ), (1 : ℂ)), e tz.2 + tz.1 * 1 ∈ e.target :=
-      hc.preimage_mem_nhds (e.open_target.mem_nhds (by
-        show e 1 + 0 * 1 ∈ e.target
-        rw [zero_mul, add_zero]
-        exact e.map_source h1src))
-    have hz : ∀ᶠ tz in nhds ((0 : ℂ), (1 : ℂ)), tz.2 ∈ e.source :=
-      continuousAt_snd.preimage_mem_nhds (e.open_source.mem_nhds h1src)
-    filter_upwards [hΦe, hmem, hz] with tz h1 h2 h3
-    have h1' : Φ tz = e.symm (e tz.2 + tz.1 * 1) := h1
-    have key : Φ tz ^ 2 = e tz.2 + tz.1 * 1 := by
-      rw [h1', ← hsq _ (e.map_target h2), e.right_inv h2]
-    show Φ tz ^ 2 - (tz.2 ^ 2 + tz.1) = 0
-    rw [key, hsq _ h3]
+  obtain ⟨U, ε, Φ, hU, hKU, hε, hΦ, hΦ0, hloc⟩ := H (closedBall 0 1) (isCompact_closedBall 0 1) 1
+    (by simp) e one_mem (by rw [e_coe]; exact sq_analytic 1) e_inv_analytic 1
+  obtain ⟨δ, hδ, hδU⟩ := (isCompact_closedBall (0:ℂ) 1).exists_cthickening_subset_open hU hKU
+  have hballU : ball (0:ℂ) (1 + δ) ⊆ U := by
+    intro z hz
+    apply hδU
+    rw [cthickening_closedBall hδ.le zero_le_one]
+    exact ball_subset_closedBall (by rw [add_comm]; exact hz)
+  set D := ball (0:ℂ) ε ×ˢ ball (0:ℂ) (1 + δ) with hD
+  have hDsub : D ⊆ ball 0 ε ×ˢ U := prod_mono le_rfl hballU
+  have hDconn : IsPreconnected D := ((convex_ball _ _).prod (convex_ball _ _)).isPreconnected
+  have hG : AnalyticOnNhd ℂ (fun p : ℂ × ℂ => Φ p ^ 2 - (p.2 ^ 2 + p.1)) D := by
+    intro p hp
+    have h1 : AnalyticAt ℂ Φ p := hΦ p (hDsub hp)
+    have h2 : AnalyticAt ℂ (fun p : ℂ × ℂ => p.2 ^ 2 + p.1) p :=
+      (analyticAt_snd.pow 2).add analyticAt_fst
+    exact (h1.pow 2).sub h2
+  have hzero : AnalyticOnNhd ℂ (fun _ : ℂ × ℂ => (0:ℂ)) D := fun _ _ => analyticAt_const
+  have hmem01 : ((0:ℂ), (1:ℂ)) ∈ D := by
+    refine ⟨mem_ball_self hε, ?_⟩
+    rw [mem_ball, dist_zero_right, norm_one]; linarith
+  have hev : (fun p : ℂ × ℂ => Φ p ^ 2 - (p.2 ^ 2 + p.1)) =ᶠ[𝓝 ((0:ℂ), (1:ℂ))] fun _ => 0 := by
+    have htgt : ∀ᶠ p : ℂ × ℂ in 𝓝 ((0:ℂ), (1:ℂ)), e p.2 + p.1 * 1 ∈ e.target := by
+      have hc : ContinuousAt (fun p : ℂ × ℂ => e p.2 + p.1 * 1) ((0:ℂ), (1:ℂ)) := by
+        rw [e_coe]; unfold sqf; fun_prop
+      have h1 : e 1 + 0 * 1 ∈ e.target := by
+        simpa using e.map_source one_mem
+      exact hc.preimage_mem_nhds (e.open_target.mem_nhds h1)
+    filter_upwards [hloc, htgt] with p hp ht
+    rw [hp]
+    have hri := e.right_inv ht
+    rw [e_coe] at hri ⊢
+    unfold sqf at hri ⊢
+    rw [hri]
     ring
-  have hEq := hFan.eqOn_zero_of_preconnected_of_eventuallyEq_zero hconn h01 hFev
-  have h00 : ((0 : ℂ), (0 : ℂ)) ∈ Metric.ball (0 : ℂ) ε ×ˢ U := ⟨Metric.mem_ball_self hε, h0U⟩
-  have hg : AnalyticAt ℂ (fun t : ℂ => Φ (t, 0)) 0 :=
-    AnalyticAt.comp (g := Φ) (f := fun t : ℂ => (t, (0 : ℂ))) (x := (0 : ℂ)) (hΦ _ h00)
-      (analyticAt_id.prod analyticAt_const)
-  have hd := hg.differentiableAt.hasDerivAt
-  have h2 : HasDerivAt (fun t : ℂ => Φ (t, 0) * Φ (t, 0)) 1 0 := by
-    refine (hasDerivAt_id (0 : ℂ)).congr_of_eventuallyEq ?_
-    filter_upwards [Metric.ball_mem_nhds (0 : ℂ) hε] with t ht
-    have hm : ((t, (0 : ℂ)) : ℂ × ℂ) ∈ Metric.ball (0 : ℂ) ε ×ˢ Metric.ball (0 : ℂ) 2 :=
-      ⟨ht, Metric.mem_ball_self (by norm_num)⟩
-    have h' : Φ (t, 0) ^ 2 - ((0 : ℂ) ^ 2 + t) = 0 := hEq hm
-    show Φ (t, 0) * Φ (t, 0) = t
-    linear_combination h'
-  have h3 := (hd.mul hd).unique h2
-  rw [hΦ0 0 h0U, mul_zero, zero_mul, add_zero] at h3
-  exact zero_ne_one h3
+  have heq := hG.eqOn_of_preconnected_of_eventuallyEq hzero hDconn hmem01 hev
+  -- the slice at z = 0
+  set φ : ℂ → ℂ := fun t => Φ (t, 0) with hφ
+  have hφ0 : φ 0 = 0 := hΦ0 0 (hKU (by simp))
+  have hφan : AnalyticAt ℂ φ 0 := by
+    have : AnalyticAt ℂ Φ ((0:ℂ), (0:ℂ)) := hΦ _ ⟨mem_ball_self hε, hKU (by simp)⟩
+    have h2 : AnalyticAt ℂ (fun t : ℂ => (t, (0:ℂ))) 0 := analyticAt_id.prod analyticAt_const
+    show AnalyticAt ℂ (Φ ∘ fun t : ℂ => (t, (0:ℂ))) 0
+    exact AnalyticAt.comp (f := fun t : ℂ => (t, (0:ℂ))) this h2
+  have hsqeq : (fun t => φ t ^ 2) =ᶠ[𝓝 (0:ℂ)] fun t => t := by
+    filter_upwards [ball_mem_nhds (0:ℂ) hε] with t ht
+    have hδ1 : (0:ℝ) < 1 + δ := by linarith
+    have := heq (show (t, (0:ℂ)) ∈ D from ⟨ht, mem_ball_self hδ1⟩)
+    simp only [Pi.zero_apply] at this
+    simp only [hφ]
+    linear_combination this
+  obtain ⟨φ', hφ'⟩ : ∃ φ', HasDerivAt φ φ' 0 := ⟨_, hφan.differentiableAt.hasDerivAt⟩
+  have hd1 : HasDerivAt (fun t => φ t ^ 2) (2 * φ 0 * φ') 0 := by
+    exact (hφ'.pow 2).congr_deriv (by simp)
+  have hd2 : HasDerivAt (fun t => φ t ^ 2) 1 0 :=
+    (hasDerivAt_id (0:ℂ)).congr_of_eventuallyEq hsqeq
+  have := hd1.unique hd2
+  rw [hφ0] at this
+  simp at this

@@ -99,54 +99,24 @@ private theorem recurrence_rat (n : ℕ) (hn : 5 < n) :
       show n - 2 + 1 = (n - 4 + 1) + 2 by omega, pow_add, pow_add]
     ring
 
-private theorem generating_function :
-    A = (1 + X - 101 * X ^ 2 + 1010 * X ^ 3 + 100 * X ^ 4 - 1000 * X ^ 5) *
-      ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X))⁻¹ := by
-  let D : ℚ⟦X⟧ := (1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X)
-  let N : ℚ⟦X⟧ := 1 + X - 101 * X ^ 2 + 1010 * X ^ 3 + 100 * X ^ 4 - 1000 * X ^ 5
-  change A = N * D⁻¹
-  suffices h : A * D = N by
-    rw [← h, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp [D]), mul_one]
-  have hC (k : ℕ) : C (k : ℚ) = (k : ℚ⟦X⟧) := map_natCast C k
-  have h₁₀₀ : C (100 : ℚ) = (100 : ℚ⟦X⟧) := hC 100
-  have h₁₀₁ : C (101 : ℚ) = (101 : ℚ⟦X⟧) := hC 101
-  have h₁₀₀₀ : C (1000 : ℚ) = (1000 : ℚ⟦X⟧) := hC 1000
-  have h₁₀₁₀ : C (1010 : ℚ) = (1010 : ℚ⟦X⟧) := hC 1010
-  have hleft : A * D = A - C 101 * (X ^ 2 * A) + C 100 * (X ^ 4 * A) := by
-    rw [h₁₀₀, h₁₀₁]
-    dsimp [D]
-    ring
-  have hright : N = 1 + X - C 101 * X ^ 2 + C 1010 * X ^ 3 + C 100 * X ^ 4 -
-      C 1000 * X ^ 5 := by
-    rw [h₁₀₀, h₁₀₁, h₁₀₀₀, h₁₀₁₀]
-  rw [hleft, hright]
+end A277927Proof
+
+open OMA.S_oeis_a277927 A277927Proof PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a277927.main := by
+  refine ⟨even_value, odd_value, fun n hn => by exact_mod_cast recurrence_rat n hn, ?_⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) : ℚ⟦X⟧) = 1 - 101 * X ^ 2 + 100 * X ^ 4 by ring]
   ext n
-  by_cases hn : 5 < n
-  · have h₂ : 2 ≤ n := by omega
-    have h₄ : 4 ≤ n := by omega
-    have hn₀ : n ≠ 0 := by omega
-    have hn₁ : n ≠ 1 := by omega
-    have hn₂ : n ≠ 2 := by omega
-    have hn₃ : n ≠ 3 := by omega
-    have hn₄ : n ≠ 4 := by omega
-    have hn₅ : n ≠ 5 := by omega
-    simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', if_pos h₂, if_pos h₄,
-      coeff_X, coeff_one, coeff_X_pow, if_neg hn₀, if_neg hn₁, if_neg hn₂, if_neg hn₃,
-      if_neg hn₄, if_neg hn₅, mul_zero, add_zero, sub_zero, A, coeff_mk]
-    linarith [recurrence_rat n hn]
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_C, coeff_one, A, coeff_mk]
+  rcases Nat.lt_or_ge n 6 with hn | hn
   · have a₀ : a 0 = 1 := by decide
     have a₁ : a 1 = 1 := by decide
     have a₂ := even_value 2 (by decide) (by decide)
     have a₃ := odd_value 3 (by decide) (by decide)
     have a₄ := even_value 4 (by decide) (by decide)
     have a₅ := odd_value 5 (by decide) (by decide)
-    interval_cases n <;> norm_num [coeff_C_mul, coeff_X_pow_mul', coeff_X, coeff_X_pow,
-      coeff_one, A, a₀, a₁, a₂, a₃, a₄, a₅]
-
-end A277927Proof
-
-open OMA.S_oeis_a277927 A277927Proof in
-theorem OMA.solution : type_of% @OMA.S_oeis_a277927.main := by
-  refine ⟨even_value, odd_value, ?_, generating_function⟩
-  intro n hn
-  exact_mod_cast recurrence_rat n hn
+    interval_cases n <;> norm_num [a₀, a₁, a₂, a₃, a₄, a₅]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+    have h := recurrence_rat (m + 6) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    linear_combination h

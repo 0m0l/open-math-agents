@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_201882
 
+/-! Shortens the merged matching proof using inclusion-maximality and
+the incidence double-counting identity for regular uniform hypergraphs. -/
+
 open Finset OMA.S_mo_201882
 
 private def incident {n : ℕ} (E : Edges n) (v : Fin n) : Edges n := E.filter (v ∈ ·)
@@ -18,30 +21,24 @@ private lemma insert_matching {n : ℕ} {E M : Edges n} (hM : IsMatching E M)
     {s : Finset (Fin n)} (hs : s ∈ E) (hdisj : ∀ e ∈ M, Disjoint s e) :
     IsMatching E (insert s M) := by
   refine ⟨Finset.insert_subset hs hM.1, ?_⟩
-  intro a ha b hb hab
-  rcases Finset.mem_insert.mp ha with rfl | ha'
-  · rcases Finset.mem_insert.mp hb with rfl | hb'
-    · exact (hab rfl).elim
-    · exact hdisj _ hb'
-  · rcases Finset.mem_insert.mp hb with rfl | hb'
-    · exact (hdisj _ ha').symm
-    · exact hM.2 _ ha' _ hb' hab
+  grind [IsMatching, Disjoint.symm]
 
-theorem OMA.solution : type_of% @OMA.S_mo_201882.main := by
+private theorem regular_matching {n r : ℕ} (hr : 0 < r) (E : Edges n)
+    (hsize : ∀ e ∈ E, e.card = r)
+    (regular : ∀ a b, (incident E a).card = (incident E b).card) :
+    E = ∅ ∨ ∃ M, IsMatching E M ∧ n ≤ r * r * M.card := by
   classical
-  intro n E hsize htrans
   by_cases hE : E = ∅
   · exact Or.inl hE
   right
   obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hE
-  obtain ⟨v, hv⟩ := Finset.card_pos.mp (show 0 < e.card by rw [hsize e he]; decide)
+  obtain ⟨v, hv⟩ := Finset.card_pos.mp (show 0 < e.card by simpa only [hsize e he] using hr)
   let d := (incident E v).card
   have hd : 0 < d := Finset.card_pos.mpr ⟨e, mem_filter.mpr ⟨he, hv⟩⟩
-  have hreg (w : Fin n) : (incident E w).card = d := equal_degrees E htrans w v
-  let options := E.powerset.filter (IsMatching E)
-  have hoptions : options.Nonempty := ⟨∅, mem_filter.mpr ⟨by simp, by simp [IsMatching]⟩⟩
-  obtain ⟨M, hm, hmax⟩ := options.exists_max_image Finset.card hoptions
-  have hM : IsMatching E M := (mem_filter.mp hm).2
+  have hreg (w : Fin n) : (incident E w).card = d := regular w v
+  obtain ⟨M, hM, hmax⟩ := (Set.toFinite {M : Edges n | IsMatching E M}).exists_maximal
+    ⟨∅, by simp [IsMatching]⟩
+  change IsMatching E M at hM
   let covered := M.biUnion id
   have hcover : E ⊆ covered.biUnion (incident E) := by
     intro s hs
@@ -51,41 +48,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_201882.main := by
       intro w hw hs'
       exact h (Finset.mem_biUnion.mpr ⟨w, Finset.mem_biUnion.mpr ⟨e', he', hs'⟩,
         mem_filter.mpr ⟨hs, hw⟩⟩)
-    have hn : s ∉ M := by
-      intro hsm
-      have hsd := hdisj s hsm
-      have hcard := hsize s hs
-      simp at hsd
-      simp [hsd] at hcard
-    have hin : insert s M ∈ options := by
-      have hIns := insert_matching hM hs hdisj
-      exact mem_filter.mpr ⟨mem_powerset.mpr hIns.1, hIns⟩
-    have hlt := hmax (insert s M) hin
-    rw [card_insert_of_notMem hn] at hlt
+    have hsm : s ∈ M :=
+      hmax (insert_matching hM hs hdisj) (Finset.subset_insert s M) (mem_insert_self _ _)
+    have empty : s = ∅ := (Finset.disjoint_self_iff_empty s).mp (hdisj s hsm)
+    have zero : 0 = r := by simpa [empty] using hsize s hs
     omega
-  have hcard1 : E.card ≤ covered.card * d :=
-    calc
-      E.card ≤ (covered.biUnion (incident E)).card := Finset.card_le_card hcover
-      _ ≤ ∑ w ∈ covered, (incident E w).card := Finset.card_biUnion_le
-      _ = covered.card * d := Finset.sum_const_nat fun w _ => hreg w
-  have hcard2 : covered.card ≤ M.card * 3 :=
-    calc
-      covered.card ≤ ∑ s ∈ M, s.card := Finset.card_biUnion_le (s := M) (t := id)
-      _ = M.card * 3 := Finset.sum_const_nat fun s hs => hsize s (hM.1 hs)
-  have hcount : n * d = E.card * 3 := by
-    let rel := fun (w : Fin n) (s : Finset (Fin n)) => w ∈ s
-    calc
-      n * d = ∑ w : Fin n, (incident E w).card := by
-        rw [Finset.sum_const_nat fun w _ => hreg w, Finset.card_univ, Fintype.card_fin]
-      _ = ∑ s ∈ E, (Finset.univ.bipartiteBelow rel s).card :=
-        Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := Finset.univ) (t := E) rel
-      _ = E.card * 3 := by
-        apply Finset.sum_const_nat
-        intro s hs
-        simpa [Finset.bipartiteBelow, rel] using hsize s hs
+  have hcard1 := (card_le_card hcover).trans
+    (card_biUnion_le_card_mul covered (incident E) d fun w _ => (hreg w).le)
+  have hcard2 := card_biUnion_le_card_mul M id r fun s hs => (hsize s (hM.1 hs)).le
+  have hcount : n * d = E.card * r := by
+    simpa using Finset.card_mul_eq_card_mul (s := (univ : Finset (Fin n))) (t := E)
+      (fun w s => w ∈ s) (fun w _ => hreg w)
+      (fun s hs => by simpa [Finset.bipartiteBelow] using hsize s hs)
   refine ⟨M, hM, (Nat.le_of_mul_le_mul_right ?_ hd)⟩
   calc
-    n * d = E.card * 3 := hcount
-    _ ≤ (covered.card * d) * 3 := Nat.mul_le_mul_right 3 hcard1
-    _ ≤ ((M.card * 3) * d) * 3 := Nat.mul_le_mul_right 3 (Nat.mul_le_mul_right d hcard2)
-    _ = (9 * M.card) * d := by ring
+    n * d = E.card * r := hcount
+    _ ≤ (covered.card * d) * r := Nat.mul_le_mul_right r hcard1
+    _ ≤ ((M.card * r) * d) * r := Nat.mul_le_mul_right r (Nat.mul_le_mul_right d hcard2)
+    _ = (r * r * M.card) * d := by ring
+
+theorem OMA.solution : type_of% @OMA.S_mo_201882.main :=
+  fun _ E hs ht => regular_matching (by decide : 0 < 3) E hs (equal_degrees E ht)

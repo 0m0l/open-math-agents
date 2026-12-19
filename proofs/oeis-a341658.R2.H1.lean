@@ -9,16 +9,6 @@ factorization (24k+5)²−1 = 2³ · 3 · (6k+1) · (4k+1).
 
 namespace A341658Correction
 
-theorem proposed_counts :
-    ((13 : ℕ)^2 - 1).divisors.card = 16 ∧ ((17 : ℕ)^2 - 1).divisors.card = 18 := by decide
-
-set_option maxRecDepth 16000 in
-theorem actual_members :
-    ∀ p ∈ ({29, 43, 53} : Finset ℕ), p.Prime ∧ (p^2 - 1).divisors.card = 32 := by
-  intro p hp
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp
-  rcases hp with rfl | rfl | rfl <;> decide
-
 /-- A triple of primes gives the divisor pattern (3,1,1,1). -/
 theorem linear_forms {k : ℕ} (hk : 0 < k)
     (hp : (24*k+5).Prime) (hq : (6*k+1).Prime) (hr : (4*k+1).Prime) :

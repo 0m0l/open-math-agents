@@ -5,11 +5,6 @@ open OMA.S_mo_407027
 theorem OMA.solution : type_of% @OMA.S_mo_407027.main := by
   intro k x y hy hs
   let i (n : ℕ) : Cosets := ⟨((n : ℤ) + 1, 1), 1, 0, by simp⟩
-  have hi : Function.Injective i := by
-    intro m n h
-    have h' := congrArg (fun p : Cosets => p.val.1) h
-    change (m : ℤ) + 1 = (n : ℤ) + 1 at h'
-    exact_mod_cast (add_right_cancel h')
   let D := (|x| + 1)^2 + y^2
   let E := Real.exp (-4 * Real.pi * |k| * (1 / y))
   let C := (Real.sqrt y / Real.sqrt D) * E
@@ -49,19 +44,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_407027.main := by
       simpa [pow_two] using hlow
     have he : E ≤ Real.exp (-4 * Real.pi * k * (y/d)) := by
       apply Real.exp_le_exp.mpr
-      have h1 := mul_le_mul_of_nonneg_right (le_abs_self k) (show 0 ≤ y/d by positivity)
-      have h2 := mul_le_mul_of_nonneg_left ht (abs_nonneg k)
-      have h3 := mul_le_mul_of_nonneg_left (h1.trans h2) (show 0 ≤ 4 * Real.pi by positivity)
-      linarith only [h3]
+      linarith only [mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_right (le_abs_self k) (show 0 ≤ y/d by positivity)).trans (mul_le_mul_of_nonneg_left ht (abs_nonneg k))) (show 0 ≤ 4 * Real.pi by positivity)]
     rw [Real.sqrt_div hy.le]
     calc
       C / a = (Real.sqrt y / (Real.sqrt D * a)) * E := by
         dsimp [C]; field_simp
       _ ≤ _ := mul_le_mul (div_le_div_of_nonneg_left (by positivity) (Real.sqrt_pos.2 hd) hroot)
         he (by positivity) (by positivity)
-  have hsub := hs.comp_injective hi
-  have hcomp := Summable.of_nonneg_of_le (fun n : ℕ => show 0 ≤ C / ((n : ℝ) + 1) by positivity) hb hsub
-  have hc := hcomp.mul_left C⁻¹
+  have hc := (Summable.of_nonneg_of_le (fun n : ℕ => show 0 ≤ C / ((n : ℝ) + 1) by positivity) hb (hs.comp_injective (i := i) fun m n h => by simpa [i] using congrArg (fun p : Cosets => p.val.1) h)).mul_left C⁻¹
   have heq : (fun n : ℕ => C⁻¹ * (C / ((n : ℝ) + 1))) = (fun n : ℕ => 1 / ((n : ℝ) + 1)) := by
     funext n
     field_simp [hC.ne']

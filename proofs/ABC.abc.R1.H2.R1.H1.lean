@@ -20,28 +20,27 @@ theorem OMA.solution : OMA.R_ABC_abc_R1_H2_R1.H1 := by
     nlinarith
   obtain ⟨B, hB⟩ := h m hm
   refine ⟨B, fun X z Y hz hXz hBr heq hroots => ?_⟩
-  have hb := hB X z Y hz hXz hBr heq hroots
-  set r := ABC.radical z with hr
+  set r := ABC.radical z
   have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast (show 1 ≤ r by omega)
-  have hr0 : (0 : ℝ) < r := by linarith
-  have hR : ((2 * (X : ℝ))) ^ m ≤ (r : ℝ) ^ (2 * m + 2) := by exact_mod_cast hb
+  have hR : ((2 * (X : ℝ))) ^ m ≤ (r : ℝ) ^ (2 * m + 2) := by
+    exact_mod_cast hB X z Y hz hXz hBr heq hroots
   have hY : ((r : ℝ) ^ (2 + 2 / (m : ℝ))) ^ m = (r : ℝ) ^ (2 * m + 2) := by
-    rw [← Real.rpow_natCast ((r : ℝ) ^ (2 + 2 / (m : ℝ))), ← Real.rpow_mul hr0.le,
+    rw [← Real.rpow_natCast ((r : ℝ) ^ (2 + 2 / (m : ℝ))), ← Real.rpow_mul (by linarith),
       ← Real.rpow_natCast (r : ℝ) (2 * m + 2)]
     congr 1
     push_cast
     field_simp
   rw [← hY] at hR
-  have h1 : 2 * (X : ℝ) ≤ (r : ℝ) ^ (2 + 2 / (m : ℝ)) :=
-    (pow_le_pow_iff_left₀ (by positivity) (by positivity) (by omega)).mp hR
-  have h2 : (r : ℝ) ^ (2 + 2 / (m : ℝ)) ≤ (r : ℝ) ^ (2 + 2 * ε) :=
-    Real.rpow_le_rpow_of_exponent_le hr1 (by
-      have : 2 / (m : ℝ) = 2 * (1 / (m : ℝ)) := by ring
-      linarith)
+  have h2 : 2 * (X : ℝ) ≤ (r : ℝ) ^ (2 + 2 * ε) :=
+    ((pow_le_pow_iff_left₀ (by positivity) (by positivity) (by omega)).mp hR).trans
+      (Real.rpow_le_rpow_of_exponent_le hr1 (by
+        have : 2 / (m : ℝ) = 2 * (1 / (m : ℝ)) := by ring
+        linarith))
   have h3 : ((r : ℝ) ^ (1 + ε)) ^ 2 = (r : ℝ) ^ (2 + 2 * ε) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hr0.le]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by linarith)]
     congr 1
     push_cast
     ring
   rw [h3]
   linarith
+

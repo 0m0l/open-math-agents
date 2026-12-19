@@ -3,31 +3,24 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1905_07554.main := by
   intro L _ _ G _ hG h0 n xs hlen hxs y hy
-  have key : ∀ ys : List L, (∀ x ∈ ys, x ∈ G 0) →
-      ys.foldr (fun x z => ⁅x, z⁆) y ∈ G (n - ys.length) ∧
-      (n < ys.length → ys.foldr (fun x z => ⁅x, z⁆) y = 0) := by
+  have Q : ∀ (ys : List L) (k : ℕ) (w : L), ys.length ≤ k → (∀ x ∈ ys, x ∈ G 0) → w ∈ G k →
+      ys.foldr (fun x z => ⁅x, z⁆) w ∈ G (k - ys.length) := by
     intro ys
     induction ys with
-    | nil =>
-      intro _
-      simp only [List.foldr_nil, List.length_nil, Nat.sub_zero]
-      exact ⟨hy, fun h => absurd h (Nat.not_lt_zero _)⟩
+    | nil => intro k w _ _ hw; simpa using hw
     | cons x rest ih =>
-      intro hall
-      have hx : x ∈ G 0 := hall x (List.mem_cons_self ..)
-      have hrest : ∀ x ∈ rest, x ∈ G 0 := fun a ha => hall a (List.mem_cons_of_mem _ ha)
-      obtain ⟨hz, hz0⟩ := ih hrest
-      simp only [List.foldr_cons, List.length_cons]
-      rcases lt_trichotomy n rest.length with hlt | heq | hgt
-      · rw [hz0 hlt, lie_zero]
-        exact ⟨Submodule.zero_mem _, fun _ => rfl⟩
-      · have hz' : rest.foldr (fun x z => ⁅x, z⁆) y ∈ G 0 := by
-          have : n - rest.length = 0 := by omega
-          rw [this] at hz; exact hz
-        rw [h0 x hx _ hz']
-        exact ⟨Submodule.zero_mem _, fun _ => rfl⟩
-      · have hm := hG 0 (n - rest.length) (Or.inr (by omega)) x hx _ hz
-        have e : 0 + (n - rest.length) - 1 = n - (rest.length + 1) := by omega
-        rw [e] at hm
-        exact ⟨hm, fun h => absurd h (by omega)⟩
-  exact (key xs hxs).2 (by omega)
+      intro k w hl hall hw
+      simp only [List.length_cons] at hl ⊢
+      have hin := ih k w (by omega) (fun z hz => hall z (List.mem_cons_of_mem x hz)) hw
+      have := hG 0 (k - rest.length) (Or.inr (by omega)) x (hall x List.mem_cons_self) _ hin
+      simp only [List.foldr_cons]
+      have e : 0 + (k - rest.length) - 1 = k - (rest.length + 1) := by omega
+      rw [e] at this
+      exact this
+  match xs, hlen with
+  | x :: rest, hlen =>
+    simp only [List.length_cons] at hlen
+    have hin := Q rest n y (by omega) (fun z hz => hxs z (List.mem_cons_of_mem x hz)) hy
+    rw [show n - rest.length = 0 by omega] at hin
+    simp only [List.foldr_cons]
+    exact h0 x (hxs x List.mem_cons_self) _ hin

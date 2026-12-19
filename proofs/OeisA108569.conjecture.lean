@@ -16,9 +16,6 @@ theorem OMA.disproof : ¬ (type_of% @OeisA108569.conjecture) := by
     rw [Nat.totient_eq_div_primeFactors_mul]
     decide +kernel
   have hp : 0 < Nat.count A 5095354107 :=
-    lt_of_lt_of_le (show 0 < Nat.count A 2 by decide)
-      (Nat.count_monotone _ (by decide : 2 ≤ 5095354107))
-  have he := h _ hp
-  change Even (Nat.nth A (Nat.count A 5095354107)) at he
-  rw [Nat.nth_count ha] at he
-  exact (by decide : ¬ Even (5095354107 : ℕ)) he
+    Nat.pos_of_ne_zero (Nat.count_ne_iff_exists.mpr ⟨1, by decide, by decide⟩)
+  exact (by decide : ¬ Even (5095354107 : ℕ)) (by
+    simpa only [a, Nat.nth_count ha] using h _ hp)

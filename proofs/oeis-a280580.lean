@@ -29,11 +29,9 @@ lemma Ct_eq : rescale (-1 : ℚ) Bt = Ct := by
 
 lemma inv_expand : (besselJ1Div)⁻¹ = expand 2 (by norm_num) (Bt⁻¹) := by
   rw [bessel_eq]
-  have h1 : (Bt⁻¹ * Bt : PowerSeries ℚ) = 1 :=
-    PowerSeries.inv_mul_cancel _ (by rw [Bt_const]; norm_num)
   symm
   rw [PowerSeries.eq_inv_iff_mul_eq_one]
-  · rw [← map_mul, h1, map_one]
+  · rw [← map_mul, PowerSeries.inv_mul_cancel _ (by rw [Bt_const]; norm_num), map_one]
   · rw [constantCoeff_expand, Bt_const]; norm_num
 
 
@@ -43,22 +41,17 @@ lemma term_eq (n k : ℕ) (hk : k ≤ n) :
   obtain ⟨m, rfl⟩ : ∃ m, n = k + m := ⟨n - k, by omega⟩
   have e1 : 2 * (k + m) - 2 * k = 2 * m := by omega
   have e2 : k + m - k = m := by omega
-  have hA : A238390 k = ((2 * k).factorial : ℚ) * coeff k (Bt⁻¹) := by
+  rw [show A238390 k = ((2 * k).factorial : ℚ) * coeff k (Bt⁻¹) from by
     unfold A238390
     rw [inv_expand]
     have := coeff_expand_mul 2 (by norm_num) (Bt⁻¹) k
-    rw [this]
-  rw [hA]
+    rw [this]]
   unfold T
   rw [e1, e2]
   push_cast
   rw [Nat.cast_choose ℚ (by omega), Nat.cast_choose ℚ (by omega), e1,
     show 2*m-m=m by omega, Nat.factorial_succ]
   push_cast
-  have h1 : ((2 * k).factorial : ℚ) ≠ 0 := by positivity
-  have h2 : ((2 * m).factorial : ℚ) ≠ 0 := by positivity
-  have h3 : ((m).factorial : ℚ) ≠ 0 := by positivity
-  have h4 : ((m : ℚ) + 1) ≠ 0 := by positivity
   have h5 : ((k : ℚ) + m + 1 - k) = m + 1 := by ring
   rw [h5]
   field_simp

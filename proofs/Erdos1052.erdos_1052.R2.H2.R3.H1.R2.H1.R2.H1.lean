@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R2_H1_R2
 
 -- Step Erdos1052.erdos_1052.R2.H2.R3.H1.R2.H1.R2.H1: Mersenne-type seeds are 7 mod 8 and 1 mod 3; quadratic characters of -1 and -2 exclude divisors of 2 ^ a + 1
 
-namespace OMA.P_Erdos1052_mersenneseed
-
 theorem q_facts (q : ℕ) (hq : q.Prime) (h3 : 3 < q) (hc : ordCompl[2] (1 + q) = 1) :
     q % 8 = 7 ∧ q % 3 = 1 := by
   have hm := Nat.ordProj_mul_ordCompl_eq_self (1 + q) 2
@@ -51,10 +49,7 @@ theorem no_dvd (p a : ℕ) (hp : p.Prime) (h8 : 8 ∣ 1 + p) : ¬ p ∣ 2 ^ a + 
   · have h := odd_case p a hp (by omega) hdvd ha
     omega
 
-theorem step : (∀ q : ℕ, q.Prime → 3 < q → ordCompl[2] (1 + q) = 1 → q % 8 = 7 ∧ q % 3 = 1) ∧
-  (∀ p a : ℕ, p.Prime → 8 ∣ 1 + p → ¬ p ∣ 2 ^ a + 1) ∧
-  (∀ p q a : ℕ, p.Prime → q.Prime → 3 < q → ordCompl[2] (1 + q) = 1 →
-    1 + p = 2 * q → p % 8 = 5 ∧ p % 3 = 1 ∧ (p ∣ 2 ^ a + 1 → Even a)) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R2_H1_R2.H1 := by
   refine ⟨q_facts, no_dvd, ?_⟩
   intro p q a hp hq h3 hc hpq
   obtain ⟨h7, h1⟩ := q_facts q hq h3 hc
@@ -63,8 +58,3 @@ theorem step : (∀ q : ℕ, q.Prime → 3 < q → ordCompl[2] (1 + q) = 1 → q
   by_contra ha
   have h := odd_case p a hp (by omega) hdvd ha
   omega
-
-end OMA.P_Erdos1052_mersenneseed
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R2_H1_R2.H1 :=
-  OMA.P_Erdos1052_mersenneseed.step

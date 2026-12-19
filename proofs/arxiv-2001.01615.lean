@@ -1,93 +1,109 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_arxiv_2001_01615
-import Mathlib
 
-namespace OMA.P_arxiv_2001_01615
+-- 当前环境未提供 Lean 执行器，此源码未在本地核验。
 
 open Filter
 open scoped Topology
-open OMA.S_arxiv_2001_01615
 
-lemma g_tendsto : Tendsto (fun θ : ℝ => Real.sinc (θ / 2)) (𝓝[≠] 0) (𝓝 1) := by
-  have h : Tendsto (fun θ : ℝ => Real.sinc (θ / 2)) (𝓝 0) (𝓝 (Real.sinc (0 / 2))) :=
-    ((Real.continuous_sinc.comp (continuous_id.div_const 2)).tendsto 0)
-  simp only [zero_div, Real.sinc_zero] at h
-  exact h.mono_left nhdsWithin_le_nhds
+namespace OMA.Work
 
-lemma g_ne : ∀ᶠ θ : ℝ in 𝓝[≠] 0, Real.sinc (θ / 2) ≠ 0 :=
-  g_tendsto.eventually_ne one_ne_zero
+theorem sine_remainder_limit :
+    Tendsto (fun x : ℝ ↦ (x - Real.sin x) / x ^ 2)
+      (𝓝[≠] 0) (𝓝 0) := by
+  refine squeeze_zero_norm (a := fun x : ℝ ↦ |x| / 6) ?_ ?_
+  · intro x
+    rw [Real.norm_eq_abs, abs_div, abs_pow]
+    by_cases hx : x = 0
+    · simp [hx]
+    · apply (div_le_iff₀ (pow_pos (abs_pos.mpr hx) 2)).2
+      calc
+        |x - Real.sin x| ≤ |x| ^ 3 / 6 := Real.abs_sub_sin_le x
+        _ = |x| / 6 * |x| ^ 2 := by ring
+  · simpa only [abs_zero, zero_div] using
+      ((continuous_abs.tendsto (0 : ℝ)).mono_left
+        nhdsWithin_le_nhds).div_const (6 : ℝ)
 
-lemma ne0 : ∀ᶠ θ : ℝ in 𝓝[≠] 0, θ ≠ 0 := self_mem_nhdsWithin
+theorem half_ratio_limit :
+    Tendsto (fun x : ℝ ↦ (x / 2) / Real.sin (x / 2))
+      (𝓝[≠] 0) (𝓝 1) := by
+  have hsin :
+      Tendsto (fun x : ℝ ↦ Real.sin x / x)
+        (𝓝[≠] 0) (𝓝 1) := by
+    simpa [smul_eq_mul, div_eq_mul_inv, mul_comm] using
+      (Real.hasDerivAt_sin (0 : ℝ)).tendsto_slope_zero
+  have hhalf :
+      Tendsto (fun x : ℝ ↦ x / 2)
+        (𝓝[≠] 0) (𝓝[≠] 0) := by
+    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
+    · have hid :
+          Tendsto (fun x : ℝ ↦ x) (𝓝[≠] 0) (𝓝 0) :=
+        tendsto_id.mono_left nhdsWithin_le_nhds
+      simpa only [zero_div] using hid.div_const (2 : ℝ)
+    · filter_upwards [self_mem_nhdsWithin] with x hx
+      change x ≠ 0 at hx
+      change x / 2 ≠ 0
+      exact div_ne_zero hx (by norm_num)
+  have h := hsin.comp hhalf
+  simpa only [Function.comp_def, inv_div, inv_one] using
+    h.inv₀ (by norm_num : (1 : ℝ) ≠ 0)
 
-lemma sin_half (θ : ℝ) (hθ : θ ≠ 0) : Real.sin (θ / 2) = θ / 2 * Real.sinc (θ / 2) := by
-  have h2 : θ / 2 ≠ 0 := by positivity
-  rw [Real.sinc_of_ne_zero h2]
-  field_simp
+end OMA.Work
 
-lemma cube_bound (θ : ℝ) (hθ : θ ≠ 0) (h1 : |θ| ≤ 1) :
-    |(θ - Real.sin θ) / θ ^ 2| ≤ |θ| := by
-  have hb := Real.sin_bound h1
-  have ha : 0 < |θ| := abs_pos.mpr hθ
-  have key : |θ - Real.sin θ| ≤ |θ| ^ 3 := by
-    have e : θ - Real.sin θ = -(Real.sin θ - (θ - θ ^ 3 / 6)) + θ ^ 3 / 6 := by ring
-    rw [e]
-    calc |-(Real.sin θ - (θ - θ ^ 3 / 6)) + θ ^ 3 / 6|
-        ≤ |-(Real.sin θ - (θ - θ ^ 3 / 6))| + |θ ^ 3 / 6| := abs_add_le _ _
-      _ = |Real.sin θ - (θ - θ ^ 3 / 6)| + |θ| ^ 3 / 6 := by
-          rw [abs_neg, abs_div, abs_pow]; norm_num
-      _ ≤ |θ| ^ 5 / 100 + |θ| ^ 3 / 6 := by linarith
-      _ ≤ |θ| ^ 3 := by
-          have : |θ| ^ 5 ≤ |θ| ^ 3 := pow_le_pow_of_le_one ha.le h1 (by norm_num)
-          have : 0 ≤ |θ| ^ 3 := by positivity
-          linarith
-  rw [abs_div, abs_pow, div_le_iff₀ (by positivity)]
-  calc |θ - Real.sin θ| ≤ |θ| ^ 3 := key
-    _ = |θ| * |θ| ^ 2 := by ring
-
-lemma h_tendsto : Tendsto (fun θ : ℝ => (θ - Real.sin θ) / θ ^ 2) (𝓝[≠] 0) (𝓝 0) := by
-  have habs : Tendsto (fun θ : ℝ => |θ|) (𝓝[≠] 0) (𝓝 0) := by
-    have : Tendsto (fun θ : ℝ => |θ|) (𝓝 0) (𝓝 |(0:ℝ)|) := continuous_abs.tendsto 0
-    rw [abs_zero] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  apply squeeze_zero_norm' _ habs
-  have h1 : ∀ᶠ θ : ℝ in 𝓝[≠] 0, |θ| ≤ 1 := by
-    apply eventually_nhdsWithin_of_eventually_nhds
-    have : ∀ᶠ θ : ℝ in 𝓝 0, |θ| < 1 := by
-      have := (continuous_abs.tendsto (0:ℝ)).eventually (eventually_lt_nhds (show |(0:ℝ)| < 1 by simp))
-      exact this
-    exact this.mono fun x hx => hx.le
-  filter_upwards [h1, ne0] with θ h1 hθ
-  rw [Real.norm_eq_abs]
-  exact cube_bound θ hθ h1
-
-theorem solution_main : type_of% @OMA.S_arxiv_2001_01615.main := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2001_01615.main := by
   intro a ε p q
-  set D := (q - p) ^ 2 + (topEdge a ε p) ^ 2 with hD
-  have hD0 : 0 ≤ D := by positivity
+  let D : ℝ :=
+    (q - p) ^ 2 + (OMA.S_arxiv_2001_01615.topEdge a ε p) ^ 2
+  have hD : 0 ≤ D :=
+    add_nonneg (sq_nonneg _) (sq_nonneg _)
+  change
+    Tendsto
+      (fun θ : ℝ ↦
+        (Real.sqrt D / (2 * Real.sin (θ / 2))) ^ 2 * θ / 2 -
+          D / 4 * Real.cot (θ / 2))
+      (𝓝[≠] 0) (𝓝 0) ∧
+    Tendsto
+      (fun θ : ℝ ↦
+        Real.sqrt D / (2 * Real.sin (θ / 2)) * θ)
+      (𝓝[≠] 0) (𝓝 (Real.sqrt D))
+  have hratio := OMA.Work.half_ratio_limit
+  have hs :
+      ∀ᶠ θ : ℝ in 𝓝[≠] 0, Real.sin (θ / 2) ≠ 0 := by
+    filter_upwards
+      [hratio.eventually
+        (lt_mem_nhds (show (0 : ℝ) < 1 by norm_num))]
+      with θ hθ
+    intro h
+    simpa [h] using hθ
   constructor
-  · have lim : Tendsto (fun θ : ℝ => D / (2 * Real.sinc (θ / 2) ^ 2) * ((θ - Real.sin θ) / θ ^ 2))
-        (𝓝[≠] 0) (𝓝 (D / (2 * 1 ^ 2) * 0)) :=
-      ((tendsto_const_nhds.div ((g_tendsto.pow 2).const_mul 2) (by norm_num)).mul h_tendsto)
-    rw [mul_zero] at lim
-    apply lim.congr'
-    filter_upwards [ne0, g_ne] with θ hθ hg
-    have hs := sin_half θ hθ
-    have hs0 : Real.sin (θ / 2) ≠ 0 := by rw [hs]; positivity
-    have h2 : Real.sin θ = 2 * Real.sin (θ / 2) * Real.cos (θ / 2) := by
-      rw [← Real.sin_two_mul]; ring_nf
-    simp only [radius, ← hD]
-    rw [div_pow, mul_pow, Real.sq_sqrt hD0, Real.cot_eq_cos_div_sin, h2, hs]
-    field_simp
-    ring
-  · have lim : Tendsto (fun θ : ℝ => √D / Real.sinc (θ / 2)) (𝓝[≠] 0) (𝓝 (√D / 1)) :=
-      tendsto_const_nhds.div g_tendsto one_ne_zero
-    rw [div_one] at lim
-    apply lim.congr'
-    filter_upwards [ne0, g_ne] with θ hθ hg
-    simp only [radius, ← hD]
-    rw [sin_half θ hθ]
-    field_simp
-
-end OMA.P_arxiv_2001_01615
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2001_01615.main :=
-  OMA.P_arxiv_2001_01615.solution_main
+  · have hlim :
+        Tendsto
+          (fun θ : ℝ ↦
+            D / 2 * ((θ - Real.sin θ) / θ ^ 2) *
+              ((θ / 2) / Real.sin (θ / 2)) ^ 2)
+          (𝓝[≠] 0) (𝓝 0) := by
+      simpa only [mul_zero, zero_mul, one_pow] using
+        ((OMA.Work.sine_remainder_limit.const_mul (D / 2)).mul
+          (hratio.pow 2))
+    refine hlim.congr' ?_
+    filter_upwards [self_mem_nhdsWithin, hs] with θ hθ hsθ
+    change θ ≠ 0 at hθ
+    have hsin :
+        Real.sin θ =
+          2 * Real.sin (θ / 2) * Real.cos (θ / 2) := by
+      calc
+        Real.sin θ = Real.sin (2 * (θ / 2)) := by
+          congr 1 <;> ring
+        _ = _ := Real.sin_two_mul (θ / 2)
+    simp only [Real.cot_eq_cos_div_sin, div_pow, Real.sq_sqrt hD]
+    rw [hsin]
+    field_simp [hθ, hsθ] <;> ring
+  · have hlim :
+        Tendsto
+          (fun θ : ℝ ↦
+            Real.sqrt D * ((θ / 2) / Real.sin (θ / 2)))
+          (𝓝[≠] 0) (𝓝 (Real.sqrt D)) := by
+      simpa only [mul_one] using hratio.const_mul (Real.sqrt D)
+    refine hlim.congr' ?_
+    filter_upwards [hs] with θ hsθ
+    field_simp [hsθ] <;> ring

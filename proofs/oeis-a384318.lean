@@ -12,17 +12,9 @@ theorem a384318_eq_singleton {T : Finset ℕ} {s : ℕ} (hpos : ∀ x ∈ T, 0 <
   have h := add_sum_erase T id hs
   rw [hsum] at h
   have h0 : (T.erase s).sum id = 0 := by simp only [id] at h ⊢; omega
-  rw [sum_eq_zero_iff] at h0
-  have he : T.erase s = ∅ := by
-    rw [eq_empty_iff_forall_notMem]
-    intro x hx
-    have hx0 := h0 x hx
-    have hxp := hpos x (mem_of_mem_erase hx)
-    simp only [id] at hx0
-    omega
-  rcases erase_eq_empty_iff T s |>.mp he with h1 | h1
-  · rw [h1] at hs; simp at hs
-  · exact h1
+  have he : T.erase s = ∅ := eq_empty_iff_forall_notMem.2 fun x hx =>
+    (hpos x (mem_of_mem_erase hx)).ne' ((sum_eq_zero_iff.1 h0) x hx)
+  simpa [he] using (insert_erase hs).symm
 
 /-- The family of singletons, modified at one part. -/
 def a384318_fam (s : ℕ) (T : Finset ℕ) : ℕ → Finset ℕ := fun t => if t = s then T else {t}
@@ -54,11 +46,9 @@ theorem a384318_forward {y : Finset ℕ} (hy : ∀ t ∈ y, 0 < t) (h : NotMaxim
       · simp only [a384318_fam, h1, h2, if_false, disjoint_singleton]
         exact htu
   · intro t ht
-    simp only [mem_singleton, forall_eq, sum_singleton, id]
-    exact ⟨hy t ht, trivial⟩
+    simpa using hy t ht
   · intro t ht u hu htu
-    simp only [disjoint_singleton]
-    exact htu
+    simpa using htu
   · simp only [a384318_fam, if_true]
     intro he
     have : s ∈ T := by rw [he]; exact mem_singleton_self s

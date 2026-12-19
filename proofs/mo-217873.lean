@@ -1,25 +1,19 @@
 import OMAStatements.S_mo_217873
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_217873.main := by
-  intro X _ _ _ Y hY I r hr hfix hsep hint
-  have hc : Continuous (fun (x : X) (i : I) => r i x) := continuous_pi hr
-  have hinj : Function.Injective (fun (x : X) (i : I) => r i x) :=
-    fun x z h => hsep x z (fun i => congrFun h i)
-  have hclosed : IsClosed (Set.range (fun (x : X) (i : I) => r i x)) :=
-    (isCompact_range hc).isClosed
-  have hsurj : Function.Surjective (fun (x : X) (i : I) => r i x) := by
+  intro X _ _ _ Y _ I r hc _ hsep hfin
+  let F : X → (I → Y) := fun x i => r i x
+  have hF : Continuous F := continuous_pi hc
+  have hinj : Function.Injective F := fun x z h => hsep x z (congrFun h)
+  have hsurj : Function.Surjective F := by
     intro v
-    have hv : v ∈ closure (Set.range (fun (x : X) (i : I) => r i x)) := by
-      rw [mem_closure_iff]
-      intro o ho hvo
-      obtain ⟨s, u, hu, hsub⟩ := isOpen_pi_iff.mp ho v hvo
-      obtain ⟨x, hx⟩ := hint s v
-      refine ⟨fun i => r i x, hsub ?_, ⟨x, rfl⟩⟩
-      intro i hi
-      show r i x ∈ u i
-      rw [hx i hi]
-      exact (hu i hi).2
-    rw [hclosed.closure_eq] at hv
-    exact hv
-  exact ⟨Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective _ ⟨hinj, hsurj⟩) hc⟩
+    let fiber (i : I) : Set X := {x | r i x = v i}
+    have hfiber (i : I) : IsClosed (fiber i) :=
+      isClosed_eq (hc i) continuous_const
+    have hfinite (s : Finset I) : (⋂ i ∈ s, fiber i).Nonempty := by
+      obtain ⟨x, hx⟩ := hfin s v
+      exact ⟨x, Set.mem_iInter.mpr fun i => Set.mem_iInter.mpr (hx i)⟩
+    obtain ⟨x, hx⟩ := CompactSpace.iInter_nonempty hfiber hfinite
+    exact ⟨x, funext (Set.mem_iInter.mp hx)⟩
+  let e := Equiv.ofBijective F ⟨hinj, hsurj⟩
+  exact ⟨e.toHomeomorphOfContinuousClosed hF hF.isClosedMap⟩

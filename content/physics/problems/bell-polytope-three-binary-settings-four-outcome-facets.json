@@ -1,0 +1,25 @@
+{
+  "id": "bell-polytope-three-binary-settings-four-outcome-facets",
+  "title": "Complete list of facet classes of the (3,3,4,2) bipartite Bell polytope",
+  "statement": "In the bipartite Bell scenario $(X,Y,A,B)=(3,3,4,2)$ in the notation of Jesus and Zambrini Cruzeiro (Alice and Bob each have three settings; each of Alice's settings has four outcomes, each of Bob's has two), the local polytope is the convex hull of the $4^3\\cdot2^3=512$ deterministic behaviours $p(a,b|x,y)=[a=f(x)][b=g(y)]$ with $f:\\{1,2,3\\}\\to\\{1,2,3,4\\}$ and $g:\\{1,2,3\\}\\to\\{1,2\\}$. Facets (positivity facets included) are counted up to relabelling of each party's settings and of the outcomes of each setting separately; the parties are not exchanged, since the scenario is asymmetric. Let $N$ be the number of classes of facets. Jesus and Zambrini Cruzeiro list 159 classes (23,973,264 facets) and write that the list may be complete but that they cannot prove it.\n\n**Problem.** Determine $N$ by a complete, checkable enumeration (prove that the 159 listed classes are all of them, or find the missing classes).",
+  "why_open": "Jesus and Zambrini Cruzeiro (Phys. Rev. A 108, 052220, 2023; arXiv 2212.03212, Section IV, Results) find 159 classes for a total of 23,973,264 facets and write: \"It is possible that this list is complete given that no other classes were found after extensive slicing, nevertheless we are not able to prove it.\" Their symmetry convention is the one stated above (party exchange only for completely symmetric scenarios, X=Y and A=B). Staufenbiel (Bell inequalities from polyhedral sampling, arXiv 2604.22859, April 2026, Table 1) recovers exactly the 159 classes with an adjacency-sampling method and finds no further class up to cut-off 140, but the method trades completeness for speed, and the table still marks 159 as not verified complete. Complete lists exist only for smaller scenarios (for example (3,3,3,2), (3,2,3,3), (2,2,3,5) and (4,4,2,2)). Zambrini Cruzeiro and Gisin (arXiv 2611.37893, November 2026) bound the number of Bob settings a tight inequality can need, but that does not settle this scenario. Sibling of the (2,2,4,4) entry; the two could be merged.",
+  "references": [
+    "https://arxiv.org/abs/2212.03212",
+    "https://doi.org/10.1103/PhysRevA.108.052220",
+    "https://arxiv.org/abs/2604.22859",
+    "https://arxiv.org/abs/2611.37893"
+  ],
+  "fields": [
+    "Quantum Information",
+    "Quantum Mechanics"
+  ],
+  "verify": "certified",
+  "quantity": "$N$, the number of classes of facets of the $(3,3,4,2)$ local polytope under the symmetry group stated (an integer). Output an integer interval containing $N$; 159 classes are listed in the source.",
+  "verify_note": "Same certificate format as an adjacency decomposition: one integer facet inequality per class with its tight vertices and its ridge-adjacent facets mapped to listed classes; run.py verifies everything in exact integer arithmetic and prints [N, N]. About 2.4e7 facets: symmetry reduction is required to fit the sandbox.",
+  "authors": [
+    "José Jesus",
+    "Emmanuel Zambrini Cruzeiro"
+  ],
+  "year": 2023,
+  "proposer": "GuillaumeBAUD-coder"
+}

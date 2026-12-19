@@ -68,7 +68,7 @@ private theorem few_bad_vertices_sub {V : Type} [DecidableEq V] (G : SimpleGraph
 private theorem k4_counting {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     {U₀ U₁ U₂ U₃ : Finset V}
-    (_h0 : U₀.Nonempty) (h1 : U₁.Nonempty) (h2 : U₂.Nonempty) (h3 : U₃.Nonempty)
+    (h1 : U₁.Nonempty) (h2 : U₂.Nonempty) (h3 : U₃.Nonempty)
     {d : ℝ} (hd0 : 0 < d) (hd1 : d ≤ 1)
     (hu01 : G.IsUniform (d ^ 2 / 16) U₀ U₁)
     (hu02 : G.IsUniform (d ^ 2 / 16) U₀ U₂)
@@ -91,9 +91,6 @@ private theorem k4_counting {V : Type} [Fintype V] [DecidableEq V]
   have hρd : ρ ≤ d / 16 := by dsimp [ρ]; nlinarith only [hd0, hd1]
   have hρ1 : ρ ≤ 1 := by linarith only [hρd, hd1]
   have hdρ : d / 2 ≤ d - ρ := by linarith only [hρd, hd0]
-  have hd3ρ : d / 2 ≤ d - 3 * ρ := by linarith only [hρd, hd0]
-  have h13ρ : (1 / 2 : ℝ) ≤ 1 - 3 * ρ := by linarith only [hρd, hd1]
-  have hρ_le_dρ : ρ ≤ d - ρ := by linarith only [hρd, hd0]
   have hsqρ : ρ ≤ (d - ρ) ^ 2 := by
     have h1 : (d / 2) ^ 2 ≤ (d - ρ) ^ 2 := by nlinarith only [hd0, hdρ]
     have h2 : ρ ≤ (d / 2) ^ 2 := by dsimp [ρ]; nlinarith only [hd0]
@@ -108,15 +105,8 @@ private theorem k4_counting {V : Type} [Fintype V] [DecidableEq V]
     let B3 := U₀.filter (fun v0 => ((U₃.filter (G.Adj v0)).card : ℝ) < (d - ρ) * U₃.card)
     have hcov : U₀ ⊆ Good0 ∪ B1 ∪ B2 ∪ B3 := by
       intro v0 hv0
-      by_cases h_1 : (d - ρ) * U₁.card ≤ ((U₁.filter (G.Adj v0)).card : ℝ)
-      · by_cases h_2 : (d - ρ) * U₂.card ≤ ((U₂.filter (G.Adj v0)).card : ℝ)
-        · by_cases h_3 : (d - ρ) * U₃.card ≤ ((U₃.filter (G.Adj v0)).card : ℝ)
-          · exact mem_union_left _ (mem_union_left _ (mem_union_left _
-              (mem_filter.2 ⟨hv0, h_1, h_2, h_3⟩)))
-          · exact mem_union_right _ (mem_filter.2 ⟨hv0, lt_of_not_ge h_3⟩)
-        · exact mem_union_left _ (mem_union_right _ (mem_filter.2 ⟨hv0, lt_of_not_ge h_2⟩))
-      · exact mem_union_left _ (mem_union_left _ (mem_union_right _
-          (mem_filter.2 ⟨hv0, lt_of_not_ge h_1⟩)))
+      simp only [Good0, B1, B2, B3, mem_union, mem_filter, lt_iff_not_ge]
+      tauto
     have hnat : U₀.card ≤ Good0.card + B1.card + B2.card + B3.card := by
       calc U₀.card ≤ (Good0 ∪ B1 ∪ B2 ∪ B3).card := card_le_card hcov
         _ ≤ (Good0 ∪ B1 ∪ B2).card + B3.card := card_union_le _ _
@@ -135,7 +125,7 @@ private theorem k4_counting {V : Type} [Fintype V] [DecidableEq V]
       few_bad_vertices_sub G Subset.rfl Subset.rfl h3 hρ0
         (mul_le_of_le_one_right (Nat.cast_nonneg _) hρ1) hu03 hd03
     have hmul0 : (1 / 2 : ℝ) * U₀.card ≤ (1 - 3 * ρ) * U₀.card :=
-      mul_le_mul_of_nonneg_right h13ρ (Nat.cast_nonneg _)
+      mul_le_mul_of_nonneg_right (by linarith only [hρd, hd1]) (Nat.cast_nonneg _)
     linarith only [hreal, hb1, hb2, hb3, hmul0]
   let A1 (v0 : V) := U₁.filter (G.Adj v0)
   let A2 (v0 : V) := U₂.filter (G.Adj v0)
@@ -162,11 +152,8 @@ private theorem k4_counting {V : Type} [Fintype V] [DecidableEq V]
       (((A3 v0).filter (G.Adj v1)).card : ℝ) < (d - ρ) * (A3 v0).card)
     have hcov : A1 v0 ⊆ Good1 v0 ∪ C2 ∪ C3 := by
       intro v1 hv1
-      by_cases h_2 : (d - ρ) * (A2 v0).card ≤ (((A2 v0).filter (G.Adj v1)).card : ℝ)
-      · by_cases h_3 : (d - ρ) * (A3 v0).card ≤ (((A3 v0).filter (G.Adj v1)).card : ℝ)
-        · exact mem_union_left _ (mem_union_left _ (mem_filter.2 ⟨hv1, h_2, h_3⟩))
-        · exact mem_union_right _ (mem_filter.2 ⟨hv1, lt_of_not_ge h_3⟩)
-      · exact mem_union_left _ (mem_union_right _ (mem_filter.2 ⟨hv1, lt_of_not_ge h_2⟩))
+      simp only [Good1, C2, C3, mem_union, mem_filter, lt_iff_not_ge]
+      tauto
     have hnat : (A1 v0).card ≤ (Good1 v0).card + C2.card + C3.card := by
       calc (A1 v0).card ≤ (Good1 v0 ∪ C2 ∪ C3).card := card_le_card hcov
         _ ≤ (Good1 v0 ∪ C2).card + C3.card := card_union_le _ _
@@ -175,18 +162,18 @@ private theorem k4_counting {V : Type} [Fintype V] [DecidableEq V]
       exact_mod_cast hnat
     have hA2sz : (U₂.card : ℝ) * ρ ≤ ((A2 v0).card : ℝ) :=
       calc (U₂.card : ℝ) * ρ = ρ * U₂.card := by ring
-        _ ≤ (d - ρ) * U₂.card := mul_le_mul_of_nonneg_right hρ_le_dρ (Nat.cast_nonneg _)
+        _ ≤ (d - ρ) * U₂.card := mul_le_mul_of_nonneg_right (by linarith only [hρd, hd0]) (Nat.cast_nonneg _)
         _ ≤ _ := hA2
     have hA3sz : (U₃.card : ℝ) * ρ ≤ ((A3 v0).card : ℝ) :=
       calc (U₃.card : ℝ) * ρ = ρ * U₃.card := by ring
-        _ ≤ (d - ρ) * U₃.card := mul_le_mul_of_nonneg_right hρ_le_dρ (Nat.cast_nonneg _)
+        _ ≤ (d - ρ) * U₃.card := mul_le_mul_of_nonneg_right (by linarith only [hρd, hd0]) (Nat.cast_nonneg _)
         _ ≤ _ := hA3
     have hc2 : (C2.card : ℝ) ≤ ρ * U₁.card :=
       few_bad_vertices_sub G (filter_subset _ _) (filter_subset _ _) hA2ne hρ0 hA2sz hu12 hd12
     have hc3 : (C3.card : ℝ) ≤ ρ * U₁.card :=
       few_bad_vertices_sub G (filter_subset _ _) (filter_subset _ _) hA3ne hρ0 hA3sz hu13 hd13
     have hmul1 : (d / 2) * U₁.card ≤ (d - 3 * ρ) * U₁.card :=
-      mul_le_mul_of_nonneg_right hd3ρ (Nat.cast_nonneg _)
+      mul_le_mul_of_nonneg_right (by linarith only [hρd, hd0]) (Nat.cast_nonneg _)
     linarith only [hreal, hA1, hc2, hc3, hmul1]
   have hB23_card : ∀ v0 ∈ Good0, ∀ v1 ∈ Good1 v0,
       (d ^ 5 / 32) * (U₂.card : ℝ) * U₃.card ≤
@@ -503,14 +490,13 @@ theorem k4_removal (γ : ℝ) (hγ : 0 < γ) :
       nlinarith [Nat.cast_nonneg (α := ℝ) U.card]
     exact (div_le_iff₀ (by positivity : (0 : ℝ) < 2 * ((M : ℝ) + 1))).2 (by linarith)
   have hcnt := k4_counting G
-    (P.nonempty_of_mem_parts hU₀) (P.nonempty_of_mem_parts hU₁)
+    (P.nonempty_of_mem_parts hU₁)
     (P.nonempty_of_mem_parts hU₂) (P.nonempty_of_mem_parts hU₃)
     hd0 hd1 hu01 hu02 hu03 hu12 hu13 hu23 hd01 hd02 hd03 hd12 hd13 hd23
   have hb0 := hpart_lb U₀ hU₀
   have hb1 := hpart_lb U₁ hU₁
   have hb2 := hpart_lb U₂ hU₂
   have hb3 := hpart_lb U₃ hU₃
-  have hden_pos : (0 : ℝ) < 2 * ((M : ℝ) + 1) := by positivity
   have hprod : ((n : ℝ) / (2 * ((M : ℝ) + 1))) ^ 4 ≤
       (U₀.card : ℝ) * U₁.card * U₂.card * U₃.card := by
     have h01' : ((n : ℝ) / (2 * ((M : ℝ) + 1))) * ((n : ℝ) / (2 * ((M : ℝ) + 1))) ≤
@@ -563,7 +549,6 @@ theorem dense_quadrangles : ∀ δ : ℝ, 0 < δ → ∃ ε : ℝ, 0 < ε ∧ �
   refine ⟨η/512,by positivity,N,?_⟩
   intro α β _ T A B hNT hAcard hB huniq
   have hN0 : N₀ ≤ T.card := (le_max_left _ _).trans hNT
-  have h32T : ⌈32 / η⌉₊ + 1 ≤ T.card := (le_max_right _ _).trans ((le_max_right _ _).trans hNT)
   have hcard4 (i) (hi : i ∈ A) : (T.filter (fun x => x ∈ B i)).card = 4 := by
     have eq : T.filter (fun x => x ∈ B i) = B i := by
       ext x; simp only [mem_filter, and_iff_right_iff_imp]; exact fun hx => (hB i hi).1 hx
@@ -654,6 +639,9 @@ theorem dense_quadrangles : ∀ δ : ℝ, 0 < δ → ∃ ε : ℝ, 0 < ε ∧ �
             sum_le_sum (fun _ _ => card_image_le)
       _ ≤ ∑ _p ∈ (univ ×ˢ univ : Finset (↥T × ↥T)), 4 := sum_le_sum (fun p _ => hfib_le p)
       _ = 4 * T.card ^ 2 := by simp [sq]; ring
+  have hcalc : ∀ X : Finset (↥T × ↥T × ↥T × ↥T),
+      X.card ≤ Col3.card * T.card → X.card ≤ 4 * T.card ^ 3 :=
+    fun X h => h.trans ((Nat.mul_le_mul_right _ hCol3_card).trans_eq (by ring))
   let Bad1 := K4.filter (fun t => ∃ L ∈ A, t.1.1 ∈ B L ∧ t.2.1.1 ∈ B L ∧ t.2.2.1.1 ∈ B L)
   let Bad2 := K4.filter (fun t => ∃ L ∈ A, t.1.1 ∈ B L ∧ t.2.1.1 ∈ B L ∧ t.2.2.2.1 ∈ B L)
   let Bad3 := K4.filter (fun t => ∃ L ∈ A, t.1.1 ∈ B L ∧ t.2.2.1.1 ∈ B L ∧ t.2.2.2.1 ∈ B L)
@@ -666,14 +654,9 @@ theorem dense_quadrangles : ∀ δ : ℝ, 0 < δ → ∃ ε : ℝ, 0 < ε ∧ �
         have h12 : t.1 ≠ t.2.1 := (mem_filter.1 htK).2.1.1
         exact mem_product.2 ⟨mem_filter.2 ⟨by simp, h12, L, hL, h1, h2, h3⟩, mem_univ _⟩
       · intro a _ b _ h
-        have h1 := congrArg (fun x => x.1.1) h
-        have h2 := congrArg (fun x => x.1.2.1) h
-        have h3 := congrArg (fun x => x.1.2.2) h
-        have h4 := congrArg (fun x => x.2) h
-        exact Prod.ext h1 (Prod.ext h2 (Prod.ext h3 h4))
-    calc Bad1.card ≤ Col3.card * T.card := by simpa [card_product] using hle
-      _ ≤ (4 * T.card ^ 2) * T.card := Nat.mul_le_mul_right _ hCol3_card
-      _ = 4 * T.card ^ 3 := by ring
+        simp only [Prod.mk.injEq] at h
+        exact Prod.ext h.1.1 (Prod.ext h.1.2.1 (Prod.ext h.1.2.2 h.2))
+    exact hcalc _ (by simpa [card_product] using hle)
   have hBad2 : Bad2.card ≤ 4 * T.card ^ 3 := by
     have hle : Bad2.card ≤ (Col3 ×ˢ (univ : Finset ↥T)).card := by
       apply Finset.card_le_card_of_injOn (fun t => ((t.1, t.2.1, t.2.2.2), t.2.2.1))
@@ -682,14 +665,9 @@ theorem dense_quadrangles : ∀ δ : ℝ, 0 < δ → ∃ ε : ℝ, 0 < ε ∧ �
         have h12 : t.1 ≠ t.2.1 := (mem_filter.1 htK).2.1.1
         exact mem_product.2 ⟨mem_filter.2 ⟨by simp, h12, L, hL, h1, h2, h4⟩, mem_univ _⟩
       · intro a _ b _ h
-        have h1 := congrArg (fun x => x.1.1) h
-        have h2 := congrArg (fun x => x.1.2.1) h
-        have h4 := congrArg (fun x => x.1.2.2) h
-        have h3 := congrArg (fun x => x.2) h
-        exact Prod.ext h1 (Prod.ext h2 (Prod.ext h3 h4))
-    calc Bad2.card ≤ Col3.card * T.card := by simpa [card_product] using hle
-      _ ≤ (4 * T.card ^ 2) * T.card := Nat.mul_le_mul_right _ hCol3_card
-      _ = 4 * T.card ^ 3 := by ring
+        simp only [Prod.mk.injEq] at h
+        exact Prod.ext h.1.1 (Prod.ext h.1.2.1 (Prod.ext h.2 h.1.2.2))
+    exact hcalc _ (by simpa [card_product] using hle)
   have hBad3 : Bad3.card ≤ 4 * T.card ^ 3 := by
     have hle : Bad3.card ≤ (Col3 ×ˢ (univ : Finset ↥T)).card := by
       apply Finset.card_le_card_of_injOn (fun t => ((t.1, t.2.2.1, t.2.2.2), t.2.1))
@@ -698,14 +676,9 @@ theorem dense_quadrangles : ∀ δ : ℝ, 0 < δ → ∃ ε : ℝ, 0 < ε ∧ �
         have h13 : t.1 ≠ t.2.2.1 := (mem_filter.1 htK).2.2.1.1
         exact mem_product.2 ⟨mem_filter.2 ⟨by simp, h13, L, hL, h1, h3, h4⟩, mem_univ _⟩
       · intro a _ b _ h
-        have h1 := congrArg (fun x => x.1.1) h
-        have h3 := congrArg (fun x => x.1.2.1) h
-        have h4 := congrArg (fun x => x.1.2.2) h
-        have h2 := congrArg (fun x => x.2) h
-        exact Prod.ext h1 (Prod.ext h2 (Prod.ext h3 h4))
-    calc Bad3.card ≤ Col3.card * T.card := by simpa [card_product] using hle
-      _ ≤ (4 * T.card ^ 2) * T.card := Nat.mul_le_mul_right _ hCol3_card
-      _ = 4 * T.card ^ 3 := by ring
+        simp only [Prod.mk.injEq] at h
+        exact Prod.ext h.1.1 (Prod.ext h.2 (Prod.ext h.1.2.1 h.1.2.2))
+    exact hcalc _ (by simpa [card_product] using hle)
   have hBad4 : Bad4.card ≤ 4 * T.card ^ 3 := by
     have hle : Bad4.card ≤ (Col3 ×ˢ (univ : Finset ↥T)).card := by
       apply Finset.card_le_card_of_injOn (fun t => ((t.2.1, t.2.2.1, t.2.2.2), t.1))
@@ -714,29 +687,15 @@ theorem dense_quadrangles : ∀ δ : ℝ, 0 < δ → ∃ ε : ℝ, 0 < ε ∧ �
         have h23 : t.2.1 ≠ t.2.2.1 := (mem_filter.1 htK).2.2.2.2.1.1
         exact mem_product.2 ⟨mem_filter.2 ⟨by simp, h23, L, hL, h2, h3, h4⟩, mem_univ _⟩
       · intro a _ b _ h
-        have h2 := congrArg (fun x => x.1.1) h
-        have h3 := congrArg (fun x => x.1.2.1) h
-        have h4 := congrArg (fun x => x.1.2.2) h
-        have h1 := congrArg (fun x => x.2) h
-        exact Prod.ext h1 (Prod.ext h2 (Prod.ext h3 h4))
-    calc Bad4.card ≤ Col3.card * T.card := by simpa [card_product] using hle
-      _ ≤ (4 * T.card ^ 2) * T.card := Nat.mul_le_mul_right _ hCol3_card
-      _ = 4 * T.card ^ 3 := by ring
+        simp only [Prod.mk.injEq] at h
+        exact Prod.ext h.2 (Prod.ext h.1.1 (Prod.ext h.1.2.1 h.1.2.2))
+    exact hcalc _ (by simpa [card_product] using hle)
   let GoodK4 := K4 \ (Bad1 ∪ Bad2 ∪ Bad3 ∪ Bad4)
   have hGoodK4_card : (η / 2) * (T.card : ℝ) ^ 4 ≤ (GoodK4.card : ℝ) := by
     have hcov : K4 ⊆ GoodK4 ∪ Bad1 ∪ Bad2 ∪ Bad3 ∪ Bad4 := by
       intro t ht
-      by_cases h1 : t ∈ Bad1
-      · exact mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_right _ h1)))
-      · by_cases h2 : t ∈ Bad2
-        · exact mem_union_left _ (mem_union_left _ (mem_union_right _ h2))
-        · by_cases h3 : t ∈ Bad3
-          · exact mem_union_left _ (mem_union_right _ h3)
-          · by_cases h4 : t ∈ Bad4
-            · exact mem_union_right _ h4
-            · refine mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_left _
-                (mem_sdiff.2 ⟨ht, ?_⟩))))
-              simp [h1, h2, h3, h4]
+      simp only [GoodK4, mem_union, mem_sdiff]
+      tauto
     have hnat : K4.card ≤ GoodK4.card + Bad1.card + Bad2.card + Bad3.card + Bad4.card := by
       calc K4.card ≤ (GoodK4 ∪ Bad1 ∪ Bad2 ∪ Bad3 ∪ Bad4).card := card_le_card hcov
         _ ≤ (GoodK4 ∪ Bad1 ∪ Bad2 ∪ Bad3).card + Bad4.card := card_union_le _ _

@@ -1,4 +1,9 @@
 import OMAStatements.S_oeis_a334811
+set_option maxRecDepth 120000 in
+section
+set_option maxHeartbeats 10000000 in
+section
+
 
 /-!
 # The shortest overlap-free binary words with a prescribed number of periods
@@ -848,20 +853,16 @@ end ShortOverlap.Certificate
 
 namespace ShortOverlap.Certificate
 
-set_option maxRecDepth 4096 in
 private theorem tail_possible (s : S) {n : ℕ} (hn : 5≤n) : possible s n=possible s 8 := by
   simp [possible,min_eq_right hn]
-set_option maxRecDepth 4096 in
 private theorem tail_price (s : S) {n : ℕ} (hn : 5≤n) (u : ℕ) :
     price s (n+u) = (slope s*4^(n-5))*(4:ℤ)^u+offset s := by
   simp [price,show ¬n+u<5 by omega,show n+u-5=(n-5)+u by omega,pow_add,mul_assoc]
-set_option maxRecDepth 4096 in
 private theorem extrapolate {x y v w : ℤ} (h : x≤y) (base : x+v≤y+w) (u : ℕ) :
     x*(4:ℤ)^u+v ≤ y*4^u+w := by
   have p : 1≤(4:ℤ)^u := one_le_pow₀ (by decide)
   nlinarith [mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr p)]
 
-set_option maxRecDepth 4096 in
 theorem edge_valid {s t : S} {a d k b n : ℕ} (tests : edgeTests s t a d k=true)
     (hv : Valid s b n) (hd : d≤b+a) :
     Valid t (b+a-d) (2*n-k) := by
@@ -891,7 +892,6 @@ theorem edge_valid {s t : S} {a d k b n : ℕ} (tests : edgeTests s t a d k=true
   norm_num at ext ⊢
   linarith
 
-set_option maxRecDepth 4096 in
 theorem output_of_test {s : S} {b n : ℕ} (ht : outputTests s=true) (good : bad s=false)
     (hv : Valid s b n) (hb : 3≤b) : 17*4^(b-2)+4≤6*n := by
   obtain ⟨pos,cost⟩:=hv
@@ -915,208 +915,74 @@ theorem output_of_test {s : S} {b n : ℕ} (ht : outputTests s=true) (good : bad
 end ShortOverlap.Certificate
 
 namespace ShortOverlap.Certificate
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 def used (s : S) : Bool := decide ((profileIndex[s.val]?.getD 0)≠0)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 def checkIndex (n : ℕ) : Bool := let s : S := ⟨n%2048, Nat.mod_lt _ (by decide)⟩; !used s || allTests s
 
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk0 : (List.range 32).all (fun j => checkIndex (32*0+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk1 : (List.range 32).all (fun j => checkIndex (32*1+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk2 : (List.range 32).all (fun j => checkIndex (32*2+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk3 : (List.range 32).all (fun j => checkIndex (32*3+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk4 : (List.range 32).all (fun j => checkIndex (32*4+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk5 : (List.range 32).all (fun j => checkIndex (32*5+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk6 : (List.range 32).all (fun j => checkIndex (32*6+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk7 : (List.range 32).all (fun j => checkIndex (32*7+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk8 : (List.range 32).all (fun j => checkIndex (32*8+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk9 : (List.range 32).all (fun j => checkIndex (32*9+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk10 : (List.range 32).all (fun j => checkIndex (32*10+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk11 : (List.range 32).all (fun j => checkIndex (32*11+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk12 : (List.range 32).all (fun j => checkIndex (32*12+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk13 : (List.range 32).all (fun j => checkIndex (32*13+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk14 : (List.range 32).all (fun j => checkIndex (32*14+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk15 : (List.range 32).all (fun j => checkIndex (32*15+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk16 : (List.range 32).all (fun j => checkIndex (32*16+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk17 : (List.range 32).all (fun j => checkIndex (32*17+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk18 : (List.range 32).all (fun j => checkIndex (32*18+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk19 : (List.range 32).all (fun j => checkIndex (32*19+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk20 : (List.range 32).all (fun j => checkIndex (32*20+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk21 : (List.range 32).all (fun j => checkIndex (32*21+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk22 : (List.range 32).all (fun j => checkIndex (32*22+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk23 : (List.range 32).all (fun j => checkIndex (32*23+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk24 : (List.range 32).all (fun j => checkIndex (32*24+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk25 : (List.range 32).all (fun j => checkIndex (32*25+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk26 : (List.range 32).all (fun j => checkIndex (32*26+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk27 : (List.range 32).all (fun j => checkIndex (32*27+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk28 : (List.range 32).all (fun j => checkIndex (32*28+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk29 : (List.range 32).all (fun j => checkIndex (32*29+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk30 : (List.range 32).all (fun j => checkIndex (32*30+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk31 : (List.range 32).all (fun j => checkIndex (32*31+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk32 : (List.range 32).all (fun j => checkIndex (32*32+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk33 : (List.range 32).all (fun j => checkIndex (32*33+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk34 : (List.range 32).all (fun j => checkIndex (32*34+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk35 : (List.range 32).all (fun j => checkIndex (32*35+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk36 : (List.range 32).all (fun j => checkIndex (32*36+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk37 : (List.range 32).all (fun j => checkIndex (32*37+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk38 : (List.range 32).all (fun j => checkIndex (32*38+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk39 : (List.range 32).all (fun j => checkIndex (32*39+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk40 : (List.range 32).all (fun j => checkIndex (32*40+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk41 : (List.range 32).all (fun j => checkIndex (32*41+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk42 : (List.range 32).all (fun j => checkIndex (32*42+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk43 : (List.range 32).all (fun j => checkIndex (32*43+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk44 : (List.range 32).all (fun j => checkIndex (32*44+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk45 : (List.range 32).all (fun j => checkIndex (32*45+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk46 : (List.range 32).all (fun j => checkIndex (32*46+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk47 : (List.range 32).all (fun j => checkIndex (32*47+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk48 : (List.range 32).all (fun j => checkIndex (32*48+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk49 : (List.range 32).all (fun j => checkIndex (32*49+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk50 : (List.range 32).all (fun j => checkIndex (32*50+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk51 : (List.range 32).all (fun j => checkIndex (32*51+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk52 : (List.range 32).all (fun j => checkIndex (32*52+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk53 : (List.range 32).all (fun j => checkIndex (32*53+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk54 : (List.range 32).all (fun j => checkIndex (32*54+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk55 : (List.range 32).all (fun j => checkIndex (32*55+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk56 : (List.range 32).all (fun j => checkIndex (32*56+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk57 : (List.range 32).all (fun j => checkIndex (32*57+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk58 : (List.range 32).all (fun j => checkIndex (32*58+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk59 : (List.range 32).all (fun j => checkIndex (32*59+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk60 : (List.range 32).all (fun j => checkIndex (32*60+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk61 : (List.range 32).all (fun j => checkIndex (32*61+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk62 : (List.range 32).all (fun j => checkIndex (32*62+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem chunk63 : (List.range 32).all (fun j => checkIndex (32*63+j)) = true := by decide +kernel
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 private theorem each (i : Fin 64) : (List.range 32).all (fun j => checkIndex (32*i.val+j)) = true := by
   fin_cases i
   · exact chunk0
@@ -1184,8 +1050,6 @@ private theorem each (i : Fin 64) : (List.range 32).all (fun j => checkIndex (32
   · exact chunk62
   · exact chunk63
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 7000000 in
 theorem passed {s : S} (h : used s=true) : allTests s=true := by
   have a := each ⟨s.val/32, by omega⟩
   have d := List.all_eq_true.mp a (s.val%32) (List.mem_range.mpr (by omega))
@@ -1654,8 +1518,6 @@ private def longTest (s : S) : Bool :=
       decide (price (key (left s) (right s) false) b ≤ 3*(27:ℤ))
   else true
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem longChecks : (List.range 2048).all (fun i => longTest ⟨i%2048,Nat.mod_lt _ (by decide)⟩) = true := by
   decide +kernel
 
@@ -1906,161 +1768,61 @@ end ShortOverlap.Certificate
 namespace ShortOverlap.Certificate
 
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow0 : tree 8 38 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow1 : tree 8 39 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow2 : tree 8 44 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow3 : tree 8 45 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow4 : tree 8 50 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow5 : tree 8 51 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow6 : tree 8 52 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow7 : tree 8 53 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow8 : tree 8 54 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow9 : tree 8 55 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow10 : tree 8 74 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow11 : tree 8 75 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow12 : tree 8 76 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow13 : tree 8 77 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow14 : tree 8 88 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow15 : tree 8 89 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow16 : tree 8 90 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow17 : tree 8 91 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow18 : tree 8 100 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow19 : tree 8 101 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow20 : tree 8 102 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow21 : tree 8 103 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow22 : tree 8 104 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow23 : tree 8 105 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow24 : tree 8 150 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow25 : tree 8 151 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow26 : tree 8 152 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow27 : tree 8 153 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow28 : tree 8 154 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow29 : tree 8 155 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow30 : tree 8 164 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow31 : tree 8 165 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow32 : tree 8 166 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow33 : tree 8 167 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow34 : tree 8 178 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow35 : tree 8 179 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow36 : tree 8 180 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow37 : tree 8 181 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow38 : tree 8 200 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow39 : tree 8 201 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow40 : tree 8 202 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow41 : tree 8 203 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow42 : tree 8 204 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow43 : tree 8 205 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow44 : tree 8 210 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow45 : tree 8 211 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow46 : tree 8 216 18=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seedRow47 : tree 8 217 18=true := by decide +kernel
 end ShortOverlap.Certificate
 
 namespace ShortOverlap.Certificate
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 def cutTree (leaf : ℕ → ℕ → Bool) (n x : ℕ) : ℕ → Bool
   | 0 => leaf n x
   | t+1 => improper n x || (localTest n x && (exceptional n x ||
         (cutTree leaf (n+1) (2*x) t && cutTree leaf (n+1) (2*x+1) t)))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 private theorem narrow {leaf : ℕ → ℕ → Bool} {n x t : ℕ} (h : cutTree leaf n x t=true)
     (check : ∀ z, leaf (n+t) z=true → tree (n+t) z 18=true) : tree n x (t+18)=true := by
   induction t generalizing n x with
@@ -2075,13 +1837,9 @@ private theorem narrow {leaf : ℕ → ℕ → Bool} {n x t : ℕ} (h : cutTree 
     exact ⟨ih u (by simpa only [show n+1+t=n+(t+1) by omega] using check),
       ih v (by simpa only [show n+1+t=n+(t+1) by omega] using check)⟩
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 private def entries : List ℕ := [38, 39, 44, 45, 50, 51, 52, 53, 54, 55, 74, 75, 76, 77, 88, 89, 90, 91, 100, 101, 102, 103, 104, 105, 150, 151, 152, 153, 154, 155, 164, 165, 166, 167, 178, 179, 180, 181, 200, 201, 202, 203, 204, 205, 210, 211, 216, 217]
 
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem seed_checked : tree 0 0 26=true := by
   apply narrow (t:=8) (leaf:=fun _ z => entries.contains z) (by decide +kernel)
   intro z h
@@ -2157,3 +1915,6 @@ end ShortOverlap
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a334811.main :=
   ShortOverlap.shortest_of_lower ShortOverlap.lower
+
+end
+end

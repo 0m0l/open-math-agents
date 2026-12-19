@@ -11,6 +11,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_433840.main := by
   intro b hb h
   rw [← mul_inv, Complex.star_def, Complex.mul_conj] at h
   have h2 : ((Complex.normSq b)⁻¹ : ℝ) = -1 := by exact_mod_cast h
-  have h3 : 0 < Complex.normSq b := Complex.normSq_pos.2 hb
-  have h4 : 0 < (Complex.normSq b)⁻¹ := inv_pos.2 h3
-  linarith
+  linarith [inv_pos.2 (Complex.normSq_pos.2 hb)]

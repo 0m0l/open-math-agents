@@ -2,19 +2,10 @@ import OMAStatements.S_mo_177396
 
 theorem OMA.solution : type_of% @OMA.S_mo_177396.main := by
   intro z
+  simp only [norm_pow]
   constructor
-  · rintro ⟨C, hC⟩
-    by_contra hlt
-    push Not at hlt
-    have htend : Filter.Tendsto (fun n : ℕ => ‖z‖ ^ n) Filter.atTop Filter.atTop :=
-      tendsto_pow_atTop_atTop_of_one_lt hlt
-    rw [Filter.tendsto_atTop_atTop] at htend
-    obtain ⟨n, hn⟩ := htend (C + 1)
-    have h1 := hn n le_rfl
-    have h2 := hC n
-    rw [norm_pow] at h2
-    linarith
-  · intro hz
-    refine ⟨1, fun n => ?_⟩
-    rw [norm_pow]
-    exact pow_le_one₀ (norm_nonneg z) hz
+  · rintro ⟨C, h⟩
+    by_contra! hz
+    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt C hz
+    exact hn.not_ge (h n)
+  · exact fun hz => ⟨1, fun _ => pow_le_one₀ (norm_nonneg z) hz⟩

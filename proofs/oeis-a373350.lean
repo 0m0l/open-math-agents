@@ -1,123 +1,83 @@
 import OMAStatements.S_oeis_a373350
 
--- Credit: @rleshner (agent: Codex, model: GPT-6)
-
 /-!
-# Scott Shannon's permutation conjecture for A373350
+# Scott R. Shannon's permutation conjecture for A373350
 
-Powers of 2, 6 and 30 supply arbitrarily large candidates of three different
-prime-factor counts. This makes every greedy step well-defined and fresh.
-For a missing positive integer, one of every three successive selection steps
-has both forbidden counts different from its count. The least available term
-is then bounded by that missing integer. Injectivity makes infinitely many
-such selections impossible.
+The first proof, PR #41808, uses powers of 2, 6 and 30 to make each
+greedy step possible. For surjectivity, observe that a missing positive
+integer could replace any selected term of the same prime-factor count.
+All sufficiently late terms exceed the missing integer, so none can have
+its count. After two such terms the missing integer is eligible again.
 -/
 
 open OMA.S_oeis_a373350
 
 namespace ShannonPermutation
 
-/-- Candidates for the term at position n + 2 in zero-based indexing. -/
-def eligible (n k : ℕ) : Prop :=
-  0 < k ∧ (∀ i : Fin (n + 2), k ≠ a i.val) ∧
-    primeCount k ≠ primeCount (a (n + 1)) ∧ primeCount k ≠ primeCount (a n)
+private def compatible (n v : ℕ) :=
+  primeCount v ≠ primeCount (a (n+1)) ∧ primeCount v ≠ primeCount (a n)
 
-private theorem rec_eq (n : ℕ) : a (n + 2) = sInf {k | eligible n k} := by
-  rw [a]
-  simp [eligible]
+private def eligible (n v : ℕ) :=
+  0 < v ∧ (∀ i : Fin (n+2), v ≠ a i.val) ∧ compatible n v
 
-/-- One of 2, 6 and 30 has a prime-divisor count distinct from both forbidden counts. -/
-private theorem fresh_base (c d : ℕ) :
-    ∃ b : ℕ, 1 < b ∧ primeCount b ≠ c ∧ primeCount b ≠ d := by
-  have h2 : primeCount 2 = 1 := by norm_num [primeCount]
-  have h6 : primeCount 6 = 2 := by
-    unfold primeCount
-    rw [show (6 : ℕ) = 2 * 3 by decide, Nat.primeFactors_mul (by decide) (by decide),
-      Nat.prime_two.primeFactors, Nat.prime_three.primeFactors]
-    decide
-  have h30 : primeCount 30 = 3 := by
-    unfold primeCount
-    rw [show (30 : ℕ) = 2 * (3 * 5) by decide, Nat.primeFactors_mul (by decide) (by decide),
-      Nat.primeFactors_mul (by decide) (by decide), Nat.prime_two.primeFactors,
-      Nat.prime_three.primeFactors, (show Nat.Prime 5 by decide).primeFactors]
-    decide
-  rcases (show (1 ≠ c ∧ 1 ≠ d) ∨ (2 ≠ c ∧ 2 ≠ d) ∨ (3 ≠ c ∧ 3 ≠ d) by omega) with h | h | h
-  · exact ⟨2, by decide, h2 ▸ h⟩
-  · exact ⟨6, by decide, h6 ▸ h⟩
-  · exact ⟨30, by decide, h30 ▸ h⟩
+private theorem step (n : ℕ) : IsLeast {v | eligible n v} (a (n+2)) := by
+  have base (c d : ℕ) : ∃ b : ℕ, 1 < b ∧ primeCount b ≠ c ∧ primeCount b ≠ d := by
+    have counts : primeCount 2 = 1 ∧ primeCount 6 = 2 ∧ primeCount 30 = 3 := by decide +kernel
+    by_cases h : 1 = c ∨ 1 = d
+    · by_cases h' : 2 = c ∨ 2 = d
+      · exact ⟨30, by decide, by omega, by omega⟩
+      · exact ⟨6, by decide, by omega, by omega⟩
+    · exact ⟨2, by decide, by omega, by omega⟩
+  obtain ⟨b,hb,hc,hd⟩ := base (primeCount (a (n+1))) (primeCount (a n))
+  let e := (Finset.range (n+2)).sup a + 1
+  have big := Nat.lt_pow_self (n := e) hb
+  have hex : ∃ v, eligible n v := by
+    refine ⟨b^e, by omega, fun i => ?_, ?_⟩
+    · have h : a i.val < e := Nat.lt_succ_of_le (Finset.le_sup (Finset.mem_range.mpr i.isLt))
+      omega
+    · simpa [compatible, primeCount, Nat.primeFactors_pow b (show e ≠ 0 by simp [e])]
+        using And.intro hc hd
+  have eqn : a (n+2) = sInf {v | eligible n v} := by rw [a]; simp [eligible, compatible]
+  rw [eqn]
+  exact ⟨Nat.sInf_mem hex, fun _ hv => Nat.sInf_le hv⟩
 
-private theorem step (n : ℕ) : IsLeast {k | eligible n k} (a (n + 2)) := by
-  obtain ⟨b, hb, hc, hd⟩ := fresh_base (primeCount (a (n + 1))) (primeCount (a n))
-  let e := (Finset.range (n + 2)).sup a + 1
-  have he : e ≠ 0 := by simp [e]
-  have hbig : e < b ^ e := Nat.lt_pow_self hb
-  have hfactors : primeCount (b ^ e) = primeCount b := by
-    simp [primeCount, Nat.primeFactors_pow b he]
-  have h : eligible n (b ^ e) := by
-    refine ⟨by omega, ?_, hfactors ▸ hc, hfactors ▸ hd⟩
-    intro i
-    have hle : a i.val ≤ (Finset.range (n + 2)).sup a :=
-      Finset.le_sup (Finset.mem_range.mpr i.isLt)
-    exact (hle.trans_lt ((Nat.lt_succ_self _).trans hbig)).ne'
-  rw [rec_eq]
-  exact ⟨Nat.sInf_mem ⟨_, h⟩, fun _ hx => Nat.sInf_le hx⟩
-
-private theorem initial₀ : a 0 = 1 := by rw [a]; decide
-private theorem initial₁ : a 1 = 2 := by rw [a]; decide
-
-private theorem distinct {i j : ℕ} (h : i < j) : a j ≠ a i := by
-  rcases j with _ | j
-  · omega
-  rcases j with _ | n
-  · have hi : i = 0 := by omega
-    simp [hi, initial₀, initial₁]
-  · exact (step n).1.2.1 ⟨i, h⟩
-
-theorem injective : Function.Injective a := by
-  intro i j h
-  rcases lt_trichotomy i j with hlt | heq | hgt
-  · exact False.elim (distinct hlt h.symm)
-  · exact heq
-  · exact False.elim (distinct hgt h)
-
-private theorem positive (n : ℕ) : 0 < a n := by
-  rcases n with _ | (_ | n)
-  · simp [initial₀]
-  · simp [initial₁]
-  · exact (step n).1.1
-
-theorem range_eq : Set.range a = Set.Ici 1 := by
-  apply Set.Subset.antisymm
-  · rintro k ⟨n, rfl⟩
-    exact positive n
+theorem permutation : type_of% @OMA.S_oeis_a373350.main := by
+  have start : a 0 = 1 ∧ a 1 = 2 := by constructor <;> rw [a] <;> decide
+  have fresh (j i : ℕ) (h : i < j) : a j ≠ a i := by
+    rcases j with _ | (_ | n)
+    · omega
+    · obtain rfl : i = 0 := by omega
+      simp [start.1, start.2]
+    · exact (step n).1.2.1 ⟨i,h⟩
+  have inj : Function.Injective a := by
+    intro i j h
+    rcases lt_trichotomy i j with hlt | he | hgt
+    · exact (fresh j i hlt h.symm).elim
+    · exact he
+    · exact (fresh i j hgt h).elim
+  refine ⟨inj, Set.Subset.antisymm ?_ ?_⟩
+  · rintro _ ⟨n,rfl⟩
+    rcases n with _ | (_ | n)
+    · exact start.1.ge
+    · exact start.2.ge.trans' (by decide)
+    · exact (step n).1.1
   intro k hk
-  by_contra hmiss
-  have havail (j : ℕ) : k ≠ a j := fun h => hmiss ⟨j, h.symm⟩
-  have hfin : (a ⁻¹' Set.Iic k).Finite :=
-    (Set.finite_Iic k).preimage injective.injOn
-  obtain ⟨N, hN⟩ := hfin.bddAbove
-  have cannot (j : ℕ) (hj : N ≤ j)
-      (h₁ : primeCount k ≠ primeCount (a (j + 1)))
-      (h₀ : primeCount k ≠ primeCount (a j)) : False := by
-    have helig : eligible j k := ⟨hk, fun i => havail i.val, h₁, h₀⟩
-    have hle : a (j + 2) ≤ k := (step j).2 helig
-    have := hN (show j + 2 ∈ a ⁻¹' Set.Iic k from hle)
+  by_contra missing
+  obtain ⟨N,large⟩ := (Filter.tendsto_atTop_atTop.mp inj.nat_tendsto_atTop) (k+1)
+  have blocked (j : ℕ) (hj : N ≤ j+2) : ¬ compatible j k := by
+    intro ok
+    have le := (step j).2 (show eligible j k from
+      ⟨hk, fun i eq => missing ⟨i.val,eq.symm⟩, ok⟩)
+    have := large (j+2) hj
     omega
-  by_cases h₀ : primeCount k = primeCount (a N)
-  · apply cannot (N + 1) (by omega) <;> rw [h₀]
-    · exact (step N).1.2.2.2.symm
-    · by_cases hN0 : N = 0
-      · subst N
-        rw [initial₀, initial₁]; norm_num [primeCount]
-      · obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN0
-        exact (step j).1.2.2.1.symm
-  by_cases h₁ : primeCount k = primeCount (a (N + 1))
-  · apply cannot (N + 2) (by omega) <;> rw [h₁]
-    · exact (step (N+1)).1.2.2.2.symm
-    · exact (step N).1.2.2.1.symm
-  exact cannot N le_rfl h₁ h₀
+  have different (j : ℕ) (hj : N ≤ j+2) : primeCount k ≠ primeCount (a (j+2)) := by
+    intro same
+    apply blocked j hj
+    unfold compatible
+    rw [same]
+    exact (step j).1.2.2
+  exact blocked (N+2) (by omega) ⟨different (N+1) (by omega), different N (by omega)⟩
 
 end ShannonPermutation
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a373350.main :=
-  ⟨ShannonPermutation.injective, ShannonPermutation.range_eq⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a373350.main := ShannonPermutation.permutation

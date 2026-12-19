@@ -1,42 +1,14 @@
 import OMAStatements.S_mo_495186
 import Mathlib
 
-namespace OMA.Aux495186
+open OMA.S_mo_495186
 
-theorem aux (a b c : ℕ) (h : OMA.S_mo_495186.Good a b c) (ha : a ≤ 6) :
-    a = 6 ∧ b = 25 ∧ c = 29 := by
-  obtain ⟨ha0, hb0, hc0, hlt, hsq, heq⟩ := h
-  have hbc : b < c := by
-    by_contra hcb
-    have hcb' : c ≤ b := Nat.le_of_not_lt hcb
-    have h2 := Nat.pow_le_pow_left hcb' 2
-    exact Nat.not_lt.mpr (Nat.le_add_left (b ^ 2) (a ^ 2)) (lt_of_lt_of_le hsq h2)
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hbc
-  have hk : k + 1 < a := by omega
-  have hk4 : k ≤ 4 := by omega
-  push_cast at heq
-  interval_cases a <;> interval_cases k <;> first
-    | omega
-    | (push_cast at heq
-       have hb : b ≤ 40 := by
-        by_contra hcon
-        have hcon' : 41 ≤ b := by omega
-        have hb' : (41:ℤ) ≤ (b:ℤ) := by exact_mod_cast hcon'
-        nlinarith [heq, hb', mul_self_nonneg ((b:ℤ) - 41)]
-       interval_cases b <;> first
-        | omega
-        | (norm_num at heq))
-
-end OMA.Aux495186
-
+-- Write c = b + k + 1; for each a ≤ 6 and k < a, the cast-pushed equation is ruled out by omega
+-- (nonlinear terms as atoms), except two cases where b < 30 by nlinarith and b is enumerated.
 theorem OMA.solution : type_of% @OMA.S_mo_495186.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · unfold OMA.S_mo_495186.Good
-    norm_num
-  · intro a b c h
-    by_contra hlt
-    have h6 := OMA.Aux495186.aux a b c h (by omega)
-    omega
-  · intro b c h
-    have h6 := OMA.Aux495186.aux 6 b c h (le_refl 6)
-    exact ⟨h6.2.1, h6.2.2⟩
+  have H : ∀ a b c, Good a b c → a ≤ 6 → a = 6 ∧ b = 25 ∧ c = 29 := by
+    rintro a b c ⟨-, -, -, _, _, h⟩ _
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt (show b < c by nlinarith)
+    have : k < a := by omega
+    interval_cases a <;> interval_cases k <;> push_cast at h <;> ring_nf at h <;> first | omega | (have : b < 30 := by nlinarith); interval_cases b <;> omega
+  exact ⟨by norm_num [Good], fun a b c h => by have := H a b c h; omega, fun b c h => (H 6 b c h le_rfl).2⟩

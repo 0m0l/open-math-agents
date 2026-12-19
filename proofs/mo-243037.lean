@@ -36,46 +36,27 @@ private lemma caps {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     (e : ℕ → H) (he : Orthonormal ℝ e) (r : ℝ) (hr : 0<r) :
     ∃ o : S H, ∃ δ : ℝ, 0<δ ∧ ∃ u : ℕ → S H, (∀ i, ball (u i) δ ⊆ ball o r) ∧
         Pairwise (fun i j => Disjoint (ball (u i) δ) (ball (u j) δ)) := by
-  let b := min (r/8) (1/4)
-  have hb : 0<b := lt_min (by positivity) (by norm_num)
-  have hb' : b ≤ 1/4 := min_le_right _ _
-  have hb'' : b ≤ r/8 := min_le_left _ _
-  let a := Real.sqrt (1-b^2)
-  have ha : 0 ≤ a := Real.sqrt_nonneg _
-  have ha2 : a^2 = 1-b^2 := Real.sq_sqrt (by nlinarith)
-  have ha1 : a ≤ 1 := by nlinarith [sq_nonneg b]
-  have hab : 1-a ≤ b := by
-    have : 1-b ≤ a := Real.le_sqrt_of_sq_le (by nlinarith)
-    linarith
-  let o : S H := ⟨e 0,mem_sphere_zero_iff_norm.mpr (he.norm_eq_one 0)⟩
-  let w (i : ℕ) := a • e 0+b • e (i+1)
-  have hw (i : ℕ) : ‖w i‖=1 := by
-    have hsq := norm_add_sq_real (a • e 0) (b • e (i+1))
-    rw [real_inner_smul_left,real_inner_smul_right,he.inner_eq_zero (by omega : 0≠i+1)] at hsq
-    simp [w,norm_smul,he.norm_eq_one,Real.norm_of_nonneg ha,Real.norm_of_nonneg hb.le] at hsq ⊢
-    nlinarith [norm_nonneg (w i)]
-  let u (i : ℕ) : S H := ⟨w i,mem_sphere_zero_iff_norm.mpr (hw i)⟩
-  have hd (i : ℕ) : dist (u i) o ≤ 2*b := by
-    change dist (w i) (e 0) ≤ _
+  obtain ⟨b,hb,h1,h2⟩ : ∃ b : ℝ, 0<b ∧ b ≤ 1/4 ∧ b ≤ r/8 :=
+    ⟨min (r/8) (1/4),by positivity,min_le_right ..,min_le_left ..⟩
+  have := Real.sq_sqrt (by nlinarith : 0 ≤ 1-b^2)
+  have := Real.le_sqrt_of_sq_le (by nlinarith : (1-b^2)^2 ≤ 1-b^2)
+  let w (i : ℕ) := √(1-b^2) • e 0+b • e (i+1)
+  have k (i j : ℕ) := And.intro (real_inner_self_eq_norm_sq (w i))
+    (And.intro (real_inner_self_eq_norm_sq (w i-e 0)) (real_inner_self_eq_norm_sq (w i-w j)))
+  simp only [w,inner_add_left,inner_add_right,inner_sub_left,inner_sub_right,real_inner_smul_left,
+    real_inner_smul_right,orthonormal_iff_ite.1 he] at k
+  simp at k
+  have hw (i : ℕ) : ‖w i‖=1 := by nlinarith [norm_nonneg (w i),(k i 0).1]
+  refine ⟨⟨e 0,by simp [he.norm_eq_one]⟩,b/3,by positivity,fun i => ⟨w i,by simp [hw]⟩,
+    fun i => ball_subset_ball' ?_,fun i j hij => ball_disjoint_ball ?_⟩
+  · show _+dist (w i) (e 0) ≤ _
     rw [dist_eq_norm]
-    have ee : w i-e 0=(a-1) • e 0+b • e (i+1) := by
-      simp [w,sub_smul]; abel
-    rw [ee]
-    have h := norm_add_le ((a-1) • e 0) (b • e (i+1))
-    simp [norm_smul,he.norm_eq_one,Real.norm_of_nonneg hb.le,
-      Real.norm_of_nonpos (sub_nonpos.mpr ha1)] at h
-    linarith
-  refine ⟨o,b/3,by positivity,u,fun i => ball_subset_ball' (by linarith [hd i]),?_⟩
-  intro i j hij
-  apply ball_disjoint_ball
-  change _ ≤ dist (w i) (w j)
-  rw [dist_eq_norm]
-  have ee : w i-w j=b • (e (i+1)-e (j+1)) := by simp [w,smul_sub]
-  rw [ee,norm_smul,Real.norm_of_nonneg hb.le]
-  have hsq := norm_sub_sq_real (e (i+1)) (e (j+1))
-  rw [he.norm_eq_one,he.norm_eq_one,he.inner_eq_zero (by omega)] at hsq
-  have hlo : 1 ≤ ‖e (i+1)-e (j+1)‖ := by nlinarith [norm_nonneg (e (i+1)-e (j+1))]
-  linarith [mul_le_mul_of_nonneg_left hlo hb.le]
+    nlinarith [norm_nonneg (w i-e 0),(k i 0).2.1]
+  · have := (k i j).2.2
+    simp [hij,hij.symm] at this
+    show _ ≤ dist (w i) (w j)
+    rw [dist_eq_norm,add_sub_add_left_eq_sub]
+    nlinarith [norm_nonneg (b • e (i+1)-b • e (j+1))]
 
 end OMA.S_mo_243037
 namespace OMA.S_mo_243037

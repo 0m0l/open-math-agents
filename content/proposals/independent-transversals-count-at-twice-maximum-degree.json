@@ -1,0 +1,23 @@
+{
+  "id": "independent-transversals-count-at-twice-maximum-degree",
+  "title": "How many independent transversals must exist when parts have size twice the maximum degree?",
+  "statement": "Let $\\Delta\\ge 1$ and $n\\ge 1$ be integers. Let $G$ be a finite simple graph of maximum degree $\\Delta$ whose vertex set is partitioned into $n$ parts $P_1,\\ldots,P_n$, each of size exactly $2\\Delta$. An independent transversal is a set containing exactly one vertex from each part and spanning no edge of $G$.\n\nMust there be at least $2\\Delta^n$ independent transversals?",
+  "why_open": "Pjotr Buys, Ross J. Kang and Kenta Ozeki posed Conjecture 3.1 in their July 2024 paper. It says the count is minimised by a disjoint union of copies of $K_{\\Delta,\\Delta}$, and they note that it suffices to prove the lower bound $2\\Delta^n$. Haxell's theorem guarantees at least one independent transversal. Cames van Batenburg, Haxell, Kang and Wdowinski state the counting form as Conjecture 4 in November 2026. They prove it for $n\\le 3$, give a construction attaining $2\\Delta^n$, and prove the general bound $(2\\Delta)^{(1-1/(2\\Delta-1))n/2}$.",
+  "references": [
+    "https://arxiv.org/html/2407.04367v1#S3.Thmthm1",
+    "https://arxiv.org/abs/2407.04367",
+    "https://arxiv.org/html/2611.21966v1#Thmconj4",
+    "https://github.com/rpinho/solved-one/blob/main/problems/buys-kang-ozeki-independent-transversals/PROBLEM.md"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Pjotr Buys",
+    "Ross J. Kang",
+    "Kenta Ozeki"
+  ],
+  "year": 2024,
+  "proposer": "rpinho"
+}

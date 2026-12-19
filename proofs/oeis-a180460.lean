@@ -7,11 +7,7 @@ def q : Nat := 5444724865071564684659
 def u : Nat := 406297463655737
 def e : Nat := 2*q
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 theorem u_minus_one : u-1 = 2^3*43*269*271*16201831 := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 theorem q_minus_one : q-1 = 2*6700417*u := by decide
 
 def powM (m a : ℕ) : ℕ → ℕ → ℕ
@@ -20,8 +16,6 @@ def powM (m a : ℕ) : ℕ → ℕ → ℕ
     let z := powM m a f (n/2)
     if n%2=0 then (z*z)%m else (z*z*a)%m
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 theorem mod_powM (m a f n : ℕ) (hn : n < 2^f) : a^n ≡ powM m a f n [MOD m] := by
   induction f generalizing n with
   | zero =>
@@ -44,81 +38,59 @@ theorem mod_powM (m a f n : ℕ) (hn : n < 2^f) : a^n ≡ powM m a f n [MOD m] :
       conv_lhs => rw [hn0, pow_succ, pow_add]
       exact ((h.mul h).mul (Nat.ModEq.refl a)).trans (Nat.mod_modEq _ _).symm
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem certPower {m a n r : ℕ} (hn : n < 2^80)
     (hc : powM m a 80 n = r) : (a : ZMod m)^n = (r : ZMod m) := by
   rw [← Nat.cast_pow, ZMod.natCast_eq_natCast_iff, ← hc]
   exact mod_powM m a 80 n hn
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem u_fermat : (3 : ZMod u) ^ (u-1) = 1 := by
   have h := certPower (m := u) (a := 3) (n := (u-1)) (r := 1) (by decide) (by decide +kernel)
   simpa only [Nat.cast_ofNat, Nat.cast_one] using h
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem u_2 : (3 : ZMod u) ^ ((u-1)/2) ≠ 1 := by
   have h := certPower (m := u) (a := 3) (n := ((u-1)/2)) (r := 406297463655736) (by decide) (by decide +kernel)
   rw [show (3 : ZMod u) ^ ((u-1)/2) = 406297463655736 by exact h]
   intro h
   have hh := (ZMod.natCast_eq_natCast_iff 406297463655736 1 u).1 (by exact h)
   exact (by decide : ¬ Nat.ModEq u 406297463655736 1) hh
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem u_43 : (3 : ZMod u) ^ ((u-1)/43) ≠ 1 := by
   have h := certPower (m := u) (a := 3) (n := ((u-1)/43)) (r := 297129383823407) (by decide) (by decide +kernel)
   rw [show (3 : ZMod u) ^ ((u-1)/43) = 297129383823407 by exact h]
   intro h
   have hh := (ZMod.natCast_eq_natCast_iff 297129383823407 1 u).1 (by exact h)
   exact (by decide : ¬ Nat.ModEq u 297129383823407 1) hh
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem u_269 : (3 : ZMod u) ^ ((u-1)/269) ≠ 1 := by
   have h := certPower (m := u) (a := 3) (n := ((u-1)/269)) (r := 325911634228596) (by decide) (by decide +kernel)
   rw [show (3 : ZMod u) ^ ((u-1)/269) = 325911634228596 by exact h]
   intro h
   have hh := (ZMod.natCast_eq_natCast_iff 325911634228596 1 u).1 (by exact h)
   exact (by decide : ¬ Nat.ModEq u 325911634228596 1) hh
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem u_271 : (3 : ZMod u) ^ ((u-1)/271) ≠ 1 := by
   have h := certPower (m := u) (a := 3) (n := ((u-1)/271)) (r := 129978365242780) (by decide) (by decide +kernel)
   rw [show (3 : ZMod u) ^ ((u-1)/271) = 129978365242780 by exact h]
   intro h
   have hh := (ZMod.natCast_eq_natCast_iff 129978365242780 1 u).1 (by exact h)
   exact (by decide : ¬ Nat.ModEq u 129978365242780 1) hh
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem u_16201831 : (3 : ZMod u) ^ ((u-1)/16201831) ≠ 1 := by
   have h := certPower (m := u) (a := 3) (n := ((u-1)/16201831)) (r := 144780828626524) (by decide) (by decide +kernel)
   rw [show (3 : ZMod u) ^ ((u-1)/16201831) = 144780828626524 by exact h]
   intro h
   have hh := (ZMod.natCast_eq_natCast_iff 144780828626524 1 u).1 (by exact h)
   exact (by decide : ¬ Nat.ModEq u 144780828626524 1) hh
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem q_fermat : (2 : ZMod q) ^ (q-1) = 1 := by
   have h := certPower (m := q) (a := 2) (n := (q-1)) (r := 1) (by decide) (by decide +kernel)
   simpa only [Nat.cast_ofNat, Nat.cast_one] using h
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem q_2 : (2 : ZMod q) ^ ((q-1)/2) ≠ 1 := by
   have h := certPower (m := q) (a := 2) (n := ((q-1)/2)) (r := 5444724865071564684658) (by decide) (by decide +kernel)
   rw [show (2 : ZMod q) ^ ((q-1)/2) = 5444724865071564684658 by exact h]
   intro h
   have hh := (ZMod.natCast_eq_natCast_iff 5444724865071564684658 1 q).1 (by exact h)
   exact (by decide : ¬ Nat.ModEq q 5444724865071564684658 1) hh
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem q_6700417 : (2 : ZMod q) ^ ((q-1)/6700417) ≠ 1 := by
   have h := certPower (m := q) (a := 2) (n := ((q-1)/6700417)) (r := 4132685887484445058821) (by decide) (by decide +kernel)
   rw [show (2 : ZMod q) ^ ((q-1)/6700417) = 4132685887484445058821 by exact h]
   intro h
   have hh := (ZMod.natCast_eq_natCast_iff 4132685887484445058821 1 q).1 (by exact h)
   exact (by decide : ¬ Nat.ModEq q 4132685887484445058821 1) hh
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem q_u : (2 : ZMod q) ^ ((q-1)/u) ≠ 1 := by
   have h := certPower (m := q) (a := 2) (n := ((q-1)/u)) (r := 1143168283676884612576) (by decide) (by decide +kernel)
   rw [show (2 : ZMod q) ^ ((q-1)/u) = 1143168283676884612576 by exact h]
@@ -126,15 +98,9 @@ private theorem q_u : (2 : ZMod q) ^ ((q-1)/u) ≠ 1 := by
   have hh := (ZMod.natCast_eq_natCast_iff 1143168283676884612576 1 q).1 (by exact h)
   exact (by decide : ¬ Nat.ModEq q 1143168283676884612576 1) hh
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem p16201831 : Nat.Prime 16201831 := by norm_num
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem p6700417 : Nat.Prime 6700417 := by norm_num
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 theorem u_prime : u.Prime := by
   apply lucas_primality u 3
   · exact u_fermat
@@ -164,8 +130,6 @@ theorem u_prime : u.Prime := by
   subst a
   exact u_2
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 theorem q_prime : q.Prime := by
   apply lucas_primality q 2
   · exact q_fermat
@@ -185,8 +149,6 @@ theorem q_prime : q.Prime := by
     exact q_6700417
 
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem supported {m a b : ℕ} (h : m ∣ 2^a * q^b) :
     ∃ k l : ℕ, m = 2^k * q^l := by
   obtain ⟨v,w,hv,hw,rfl⟩ := exists_dvd_and_dvd_of_dvd_mul h
@@ -194,15 +156,11 @@ private theorem supported {m a b : ℕ} (h : m ∣ 2^a * q^b) :
   obtain ⟨l,_,rfl⟩ := (Nat.dvd_prime_pow q_prime).mp hw
   exact ⟨k,l,rfl⟩
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem supported_qexp (a b : ℕ) : (2^a * q^b).factorization q = b := by
   have hq2 : q ≠ 2 := by decide
   rw [Nat.factorization_mul (by positivity) (pow_ne_zero _ q_prime.ne_zero)]
   simp [Nat.factorization_pow, Nat.prime_two, q_prime, hq2]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 theorem lift_prime_power
     (hlocal : ∀ p k a b : ℕ, p.Prime → 0 < k → sigma 1 (p^k) = 2^a * q^b → Even b)
     (n : ℕ) : ∀ a b : ℕ, sigma 1 n = 2^a * q^b → Even b := by
@@ -235,8 +193,6 @@ theorem lift_prime_power
     rw [← hb]
     exact (ihx _ _ h₁).add (ihy _ _ h₂)
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 theorem refute_from_prime_power
     (hlocal : ∀ p k a b : ℕ, p.Prime → 0 < k → sigma 1 (p^k) = 2^a * q^b → Even b) :
     ¬ (∀ E : ℕ, 0 < E → Even E → (¬ ∃ k : ℕ, E = 2 ^ k) →
@@ -257,8 +213,6 @@ open Finset
 
 private def S {R : Type*} [Semiring R] (x : R) (n : ℕ) := ∑ i ∈ range n, x^i
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem S_add {R : Type*} [Semiring R] (x : R) (a b : ℕ) :
     S x (a+b) = S x a + x^a * S x b := by
   induction b with
@@ -269,8 +223,6 @@ private theorem S_add {R : Type*} [Semiring R] (x : R) (a b : ℕ) :
     rw [ih, pow_add, mul_add]
     ac_rfl
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem S_dvd_S (x a b : ℕ) (h : a ∣ b) : S x a ∣ S x b := by
   obtain ⟨k,rfl⟩ := h
   induction k with
@@ -279,30 +231,20 @@ private theorem S_dvd_S (x a b : ℕ) (h : a ∣ b) : S x a ∣ S x b := by
     rw [Nat.mul_succ, S_add]
     exact dvd_add ih (dvd_mul_left _ _)
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem S_gt_one {x n : ℕ} (hx : 1 < x) (hn : 1 < n) : 1 < S x n := by
   obtain ⟨j,rfl⟩ : ∃ j : ℕ, n = 2+j := ⟨n-2, by omega⟩
   rw [S_add]
   have he : S x 2 = x+1 := geom_sum_two
   omega
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem S_toZ (x n : ℕ) : ((S x n : ℕ) : ℤ) = S (x:ℤ) n := by
   simp [S]
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem S_toZMod (m x n : ℕ) : ((S x n : ℕ) : ZMod m) = S (x:ZMod m) n := by
   simp [S]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem S_one {R : Type*} [Semiring R] (n : ℕ) : S (1:R) n = n := by
   simp [S]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem S_neg_one {R : Type*} [Ring R] (n : ℕ) : S (-1:R) n = if Even n then 0 else 1 := by
   induction n with
   | zero => simp [S]
@@ -328,32 +270,24 @@ private def coverD (r : ℕ) : ℕ :=
   else if r%64=32 then 641
   else 6700417
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem cover_table (r : Fin 64) :
     1 < coverD r ∧ coverD r ≤ 6700417 ∧ coverD r ∣ coverM ∧
       (2^r.val*q) % coverD r = 1 := by
   revert r
   decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem pow2_period (a : ℕ) : (2:ℕ)^a ≡ 2^(a%64) [MOD coverM] := by
   have h : (2:ℕ)^64 ≡ 1 [MOD coverM] := by decide
   have ha : a = 64*(a/64)+a%64 := by omega
   conv_lhs => rw [ha, pow_add, pow_mul]
   simpa using (h.pow (a/64)).mul (Nat.ModEq.refl (2^(a%64)))
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem q_odd_period {b : ℕ} (hb : Odd b) : q^b ≡ q [MOD coverM] := by
   obtain ⟨j,rfl⟩ := hb
   have h : q^2 ≡ 1 [MOD coverM] := by decide
   rw [pow_add, pow_mul, pow_one]
   simpa using (h.pow j).mul (Nat.ModEq.refl q)
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem cover_prime_exclusion (p a b : ℕ) (hp : p.Prime)
     (hb : Odd b) (heq : p+1 = 2^a*q^b) : False := by
   let r : Fin 64 := ⟨a%64, Nat.mod_lt _ (by decide)⟩
@@ -375,13 +309,9 @@ private theorem cover_prime_exclusion (p a b : ℕ) (hp : p.Prime)
     have hqbig : 6700418 < q := by decide
     omega
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem cast_eq_zero_of_dvd {m n : ℕ} (h : m ∣ n) : (n:ZMod m) = 0 :=
   (ZMod.natCast_eq_zero_iff n m).2 h
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem exp_base_two {a b K : ℕ} (hK : 1 < K)
     (he : S (2:ℕ) K = 2^a*q^b) : Even b := by
   have ht : S (2:ℕ) K + 1 = 2^K := by
@@ -411,15 +341,11 @@ private theorem exp_base_two {a b K : ℕ} (hK : 1 < K)
   exact (by decide : ¬ (3:ℕ) ∣ 2)
     ((show Nat.Prime 3 by decide).dvd_of_dvd_pow h3)
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem S_two_mod {p : ℕ} (hp : Odd p) (K : ℕ) : ((S p K : ℕ) : ZMod 2) = (K:ZMod 2) := by
   have hp' : (p:ZMod 2) = 1 :=
     (ZMod.natCast_eq_natCast_iff p 1 2).2 (by obtain ⟨k,h⟩ := hp; unfold Nat.ModEq; omega)
   rw [S_toZMod,hp',S_one]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem q_dvd_odd_factor {d a b : ℕ} (hd : d ∣ 2^a * q^b)
     (hodd : ¬ 2 ∣ d) (hgt : 1 < d) : q ∣ d := by
   obtain ⟨c,e,rfl⟩ := supported hd
@@ -431,12 +357,8 @@ private theorem q_dvd_odd_factor {d a b : ℕ} (hd : d ∣ 2^a * q^b)
   simp only [hc,pow_zero,one_mul]
   simpa using (pow_dvd_pow q (show 1 ≤ e by omega))
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem q_odd : Odd q := by decide
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem p_square_plus_one {p a b K : ℕ} (hp : Odd p) (hp1 : 1 < p)
     (h4 : 4 ∣ K) (he : S p K = 2^a*q^b) : False := by
   have hS4 : S p 4 = (p^2+1)*(p+1) := by
@@ -491,8 +413,6 @@ private theorem p_square_plus_one {p a b K : ℕ} (hp : Odd p) (hp1 : 1 < p)
   rw [horder,hj2] at hq4
   exact (by decide : ¬ 2^2 ∣ q-1) hq4
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem S_gt_index {p t : ℕ} (hp : 1 < p) (ht : 1 < t) : t < S p t := by
   calc
     t = ∑ _ ∈ range t, (1:ℕ) := by simp
@@ -500,8 +420,6 @@ private theorem S_gt_index {p t : ℕ} (hp : 1 < p) (ht : 1 < t) : t < S p t := 
       (fun i _ => by exact Nat.succ_le_of_lt (pow_pos (by omega) i))
       ⟨1, Finset.mem_range.mpr ht, by simpa⟩
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem odd_two_t {p a b t : ℕ} (hp : Odd p) (hp1 : 1 < p)
     (ht : Odd t) (ht1 : 1 < t) (he : S p (2*t) = 2^a*q^b) : False := by
   let P : ℤ := p
@@ -584,8 +502,6 @@ private theorem odd_two_t {p a b t : ℕ} (hp : Odd p) (hp1 : 1 < p)
   have hh : (2:ZMod q) = 0 := by linear_combination hh₁ + hh₂
   exact (by decide : ¬ q ∣ 2) (by exact (ZMod.natCast_eq_zero_iff 2 q).1 hh)
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem prime_div_q_minus_one {l : ℕ} (hl : l.Prime) (hodd : Odd l)
     (hd : l ∣ q-1) : l % 4 = 1 := by
   rw [q_minus_one] at hd
@@ -598,8 +514,6 @@ private theorem prime_div_q_minus_one {l : ℕ} (hl : l.Prime) (hodd : Odd l)
   · obtain rfl := (Nat.prime_dvd_prime_iff_eq hl u_prime).1 h
     decide
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem mod4_one_of_factors (K : ℕ) (hK : K ≠ 0)
     (hf : ∀ l, l.Prime → l ∣ K → l % 4 = 1) : K % 4 = 1 := by
   induction K using Nat.recOnMul with
@@ -610,8 +524,6 @@ private theorem mod4_one_of_factors (K : ℕ) (hK : K ≠ 0)
     rw [Nat.mul_mod, iha (by aesop) (fun l hl hd => hf l hl (dvd_mul_of_dvd_left hd _)),
       ihb (by aesop) (fun l hl hd => hf l hl (dvd_mul_of_dvd_right hd _))]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem cannot_S_at_one {p : ℕ} (hp : 1 < p) (hP : (p:ZMod q) = 1)
     {v : ℕ} (he : S p q = q^v) : False := by
   have hne : (2:ℕ) ≤ v := by
@@ -644,8 +556,6 @@ private theorem cannot_S_at_one {p : ℕ} (hp : 1 < p) (hP : (p:ZMod q) = 1)
     simpa using Nat.pow_lt_pow_right q_prime.one_lt (show 1 < 2 by decide)
   omega
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem odd_K_case {p a b K : ℕ} (hp : Odd p) (hp1 : 1 < p)
     (hK : Odd K) (he : S p K = 2^a*q^b) : Even b := by
   letI : Fact q.Prime := ⟨q_prime⟩
@@ -707,8 +617,6 @@ private theorem odd_K_case {p a b K : ℕ} (hp : Odd p) (hp1 : 1 < p)
   norm_num at hS4'
   exact (by decide : (1:ZMod 4) ≠ -1) hS4'
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 private theorem local_sigma (p k a b : ℕ) (hp : p.Prime) (hk : 0 < k)
     (he : sigma 1 (p^k) = 2^a*q^b) : Even b := by
   have hS : S p (k+1) = 2^a*q^b := by simpa [sigma_apply_prime_pow hp,S] using he
@@ -733,8 +641,6 @@ private theorem local_sigma (p k a b : ℕ) (hp : p.Prime) (hk : 0 < k)
         (by omega) hS)
   · exact odd_K_case hodd hp.one_lt (Nat.not_even_iff_odd.mp hK) hS
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 4096 in
 theorem refutation :
     ¬ (∀ E : ℕ, 0 < E → Even E → (¬ ∃ k : ℕ, E = 2 ^ k) →
       ∃ N : ℕ, 0 < N ∧ ∀ n : ℕ, N ≤ n → ∃ m : ℕ, sigma 1 m = E ^ n) :=

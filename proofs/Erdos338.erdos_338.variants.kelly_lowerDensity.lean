@@ -1,25 +1,24 @@
 import FormalConjectures.ErdosProblems.«338»
 import Mathlib.Combinatorics.Additive.Corner.Roth
 
+/-! Roth's theorem applied to the two halves of an initial segment of `A`, split by whether
+`n - 2 * a ∈ A`. Shortens the previously accepted proof. -/
+
 open Finset Filter Erdos338
 
 theorem OMA.solution : type_of% @Erdos338.erdos_338.variants.kelly_lowerDensity := by
   classical
   intro A hA hd
-  have hdens : ∀ᶠ m in atTop, A.lowerDensity / 2 < A.partialDensity Set.univ m :=
-    eventually_lt_of_lt_liminf (by change A.lowerDensity / 2 < A.lowerDensity; linarith)
-      (isBoundedUnder_of_eventually_ge (Eventually.of_forall fun _ => by positivity))
-  have hroth : ∀ᶠ m in atTop, (rothNumberNat m : ℝ) ≤ A.lowerDensity / 4 * m := by
-    simpa only [Real.norm_natCast] using
-      rothNumberNat_isLittleO_id.def (by positivity : 0 < A.lowerDensity / 4)
-  obtain ⟨m, hm, hdm, hrm⟩ := ((eventually_gt_atTop (0 : ℕ)).and (hdens.and hroth)).exists
+  obtain ⟨m, hm, hdm, hrm⟩ := ((eventually_gt_atTop 0).and ((eventually_lt_of_lt_liminf
+    (show A.lowerDensity / 2 < A.lowerDensity by linarith)
+    (isBoundedUnder_of_eventually_ge (Eventually.of_forall fun _ => by unfold Set.partialDensity; positivity))).and
+    (rothNumberNat_isLittleO_id.def (by positivity : 0 < A.lowerDensity / 4)))).exists
   let S := (range m).filter (· ∈ A)
   have hcard : (A ∩ Set.Iio m).ncard = S.card := by
     rw [← Set.ncard_coe_finset]; congr; ext; simp [S, and_comm]
-  simp only [Set.partialDensity, Set.inter_univ, Set.univ_inter, Nat.ncard_Iio, hcard] at hdm
+  simp [Set.partialDensity, hcard, lt_div_iff₀, hm] at hdm hrm
   have hdense : 2 * rothNumberNat m < S.card := by
-    have := (lt_div_iff₀ (show (0 : ℝ) < m by exact_mod_cast hm)).mp hdm
-    exact_mod_cast (show (2 : ℝ) * rothNumberNat m < S.card by linarith)
+    rify; linarith
   obtain ⟨M, hM⟩ := eventually_atTop.mp hA
   refine eventually_atTop.mpr ⟨3 * m + M + 1, fun n hn => ?_⟩
   by_contra hbad
@@ -28,35 +27,33 @@ theorem OMA.solution : type_of% @Erdos338.erdos_338.variants.kelly_lowerDensity 
     hbad ⟨{a, b, c}, by simp [*], card_le_three, by simp [*]; omega⟩
   let P (a : ℕ) := n - 2 * a ∈ A
   let X := S.filter P
-  let Y := S.filter (fun a => ¬ P a)
+  let Y := S.filter (¬ P ·)
   have hY (a : ℕ) (ha : a ∈ Y) : a < m ∧ a ∈ A ∧ ∃ b ∈ A, b + b = n - a := by
-    obtain ⟨haS, hnP⟩ := mem_filter.mp ha
-    have ⟨ham, haA⟩ : a < m ∧ a ∈ A := by simpa [S] using haS
+    simp only [Y, S, mem_filter, mem_range] at ha
+    obtain ⟨⟨ham, haA⟩, hnP⟩ := ha
     refine ⟨ham, haA, ?_⟩
     obtain ⟨T, hT, hc, hs⟩ := hM (n - a) (by omega)
     rcases (by omega : T.card = 0 ∨ T.card = 1 ∨ T.card = 2) with h0 | h1 | h2
     · simp [Multiset.card_eq_zero.mp h0] at hs; omega
     · obtain ⟨b, rfl⟩ := Multiset.card_eq_one.mp h1; simp at hT hs
-      exact (hbad ⟨{a, b}, by simp [haA, hT], by simp [show a ≠ b by omega],
-        by simp [show a ≠ b by omega]; omega⟩).elim
+      have : a ≠ b := by omega
+      exact (hbad ⟨{a, b}, by simp [haA, hT], by simp [this], by simp [this]; omega⟩).elim
     · obtain ⟨b, c, rfl⟩ := Multiset.card_eq_two.mp h2
-      have hb := hT b (by simp); have hc' := hT c (by simp)
-      have hbc : b + c = n - a := by simpa using hs
+      simp at hT hs
+      obtain ⟨hb, hc'⟩ := hT
       by_cases h : a = b ∨ a = c
-      · exact (hnP (by rcases (by omega : n - 2 * a = c ∨ n - 2 * a = b) with h | h <;> simp only [P, h] <;> assumption)).elim
+      · exact (hnP (by rcases (by omega : n - 2 * a = c ∨ n - 2 * a = b) with h | h <;> simpa only [P, h])).elim
       by_cases hbc' : b = c
       · exact ⟨b, hb, by omega⟩
       · exact (hr haA hb hc' (by omega) (by omega) hbc' (by omega)).elim
   have hXfree : ThreeAPFree (X : Set ℕ) := by
-    intro a ha b hb c hc habc; by_contra hab
-    obtain ⟨haS, _⟩ := mem_filter.mp ha; obtain ⟨hbS, hnb⟩ := mem_filter.mp hb
-    obtain ⟨hcS, _⟩ := mem_filter.mp hc
-    simp only [S, mem_filter, mem_range] at haS hbS hcS
-    exact hr haS.2 hcS.2 hnb (by omega) (by omega) (by omega) (by omega : a + c + (n - 2 * b) = n)
+    intro a ha b hb c hc _; by_contra
+    simp only [X, S, coe_filter, mem_filter, mem_range, Set.mem_setOf_eq] at ha hb hc
+    exact hr ha.1.2 hc.1.2 hb.2 (by omega) (by omega) (by omega) (by omega)
   have hYfree : ThreeAPFree (Y : Set ℕ) := by
-    intro a ha b hb c hc habc; by_contra hab
-    obtain ⟨_, _, x, hxA, hx⟩ := hY a ha; obtain ⟨_, hbA, _⟩ := hY b hb
-    obtain ⟨_, _, y, hyA, hy⟩ := hY c hc
+    intro a ha b hb c hc _; by_contra
+    obtain ⟨_, _, x, hxA, _⟩ := hY a ha; obtain ⟨_, hbA, _⟩ := hY b hb
+    obtain ⟨_, _, y, hyA, _⟩ := hY c hc
     exact hr hbA hxA hyA (by omega) (by omega) (by omega) (by omega)
   have := hXfree.le_rothNumberNat X (fun a ha => mem_range.mp (mem_filter.mp (mem_filter.mp ha).1).1) rfl
   have := hYfree.le_rothNumberNat Y (fun a ha => (hY a ha).1) rfl
