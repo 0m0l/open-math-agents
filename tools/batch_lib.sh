@@ -404,23 +404,41 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
     echo "open batches map: ${#reread[@]} batches new or updated since the shared heads heads/$at (over $max): listed here" >&2
     rm -f "$out.shared"; return 1
   fi
+  # (19 Dec: #160638 has no head on GitHub, refs/pull/160638/head gone; one such ref fails the whole fetch of its 50,
+  # so the shared heads were dropped and every head listed here, the one ls-remote that times out when GitHub is slow:
+  # every batch unread, and #160638, listing no files, held every receipt. Now a chunk that fails is fetched again one
+  # ref at a time; a ref GitHub says it does not have is a batch with no head ("nohead" in the map: it cannot land, as
+  # a listing here finds it); any other failure: listed here, as before)
+  local -A gone=()
+  local fetched=() errf="$out.fetch.err"
   for k in "${reread[@]}"; do specs+=("+refs/pull/$k/head:refs/batch/open/$k"); done
   for (( i = 0; i < ${#specs[@]}; i += 50 )); do
-    timeout -k 5 "${BATCH_MAP_LS_SECONDS:-180}" git -C "$WS" fetch -q --no-tags origin "${specs[@]:i:50}" 2>/dev/null || {
+    timeout -k 5 "${BATCH_MAP_LS_SECONDS:-180}" git -C "$WS" fetch -q --no-tags origin "${specs[@]:i:50}" 2> "$errf" && continue
+    grep -qi "couldn't find remote ref" "$errf" 2>/dev/null || {
       echo "open batches map: the heads of the batches new or updated since heads/$at could not be fetched: listed here" >&2
-      rm -f "$out.shared"; return 1; }
+      rm -f "$out.shared" "$errf"; return 1; }
+    for k in "${reread[@]:i:50}"; do
+      timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/pull/$k/head:refs/batch/open/$k" 2> "$errf" && continue
+      if grep -qi "couldn't find remote ref" "$errf" 2>/dev/null; then gone[$k]=1; continue; fi
+      echo "open batches map: the head of #$k (new or updated since heads/$at) could not be fetched: listed here" >&2
+      rm -f "$out.shared" "$errf"; return 1
+    done
   done
+  rm -f "$errf"
+  for k in "${reread[@]}"; do [[ -n ${gone[$k]:-} ]] || fetched+=("$k"); done
+  (( ${#gone[@]} == 0 )) || echo "open batches map: no head on GitHub (cannot land): #$(printf '%s\n' "${!gone[@]}" | sort -n | paste -sd' ' | sed 's/ / #/g')" >&2
   : > "$out.again" || { rm -f "$out.shared"; return 1; }
-  if (( ${#reread[@]} )); then
-    git -C "$WS" for-each-ref --format='%(objectname)%09refs/pull/%(refname:lstrip=3)/head' "${reread[@]/#/refs/batch/open/}" > "$out.again" &&
-      (( $(grep -cE $'^[0-9a-f]{40}\trefs/pull/[1-9][0-9]*/head$' "$out.again") == ${#reread[@]} )) ||
+  if (( ${#fetched[@]} )); then
+    git -C "$WS" for-each-ref --format='%(objectname)%09refs/pull/%(refname:lstrip=3)/head' "${fetched[@]/#/refs/batch/open/}" > "$out.again" &&
+      (( $(grep -cE $'^[0-9a-f]{40}\trefs/pull/[1-9][0-9]*/head$' "$out.again") == ${#fetched[@]} )) ||
       { echo "open batches map: the heads fetched again could not be read: listed here" >&2; rm -f "$out.shared" "$out.again"; return 1; }
   fi
-  # the shared heads, those read again in their place
-  { awk -F'\t' 'FILENAME == ARGV[1] { again[$2] = 1; next } !($2 in again)' "$out.again" "$out.shared" && cat "$out.again"; } > "$out" &&
-    awk -F'\t' 'FILENAME == ARGV[1] { again[$2] = 1; next }
-      !($2 in again) { k = $2; sub(/^refs\/pull\//, "", k); sub(/\/head$/, "", k); print k "\t" $1 }' \
-      "$out.again" "$out.shared" > "$out.tagged" ||
+  # the shared heads, those read again in their place (a batch with no head now: none, whatever the tag had)
+  { awk -F'\t' 'FILENAME == ARGV[1] { again[$2] = 1; next } FILENAME == ARGV[2] { gone["refs/pull/" $1 "/head"] = 1; next }
+      !($2 in again) && !($2 in gone)' "$out.again" <( (( ${#gone[@]} == 0 )) || printf '%s\n' "${!gone[@]}") "$out.shared" && cat "$out.again"; } > "$out" &&
+    awk -F'\t' 'FILENAME == ARGV[1] { again[$2] = 1; next } FILENAME == ARGV[2] { gone["refs/pull/" $1 "/head"] = 1; next }
+      !($2 in again) && !($2 in gone) { k = $2; sub(/^refs\/pull\//, "", k); sub(/\/head$/, "", k); print k "\t" $1 }' \
+      "$out.again" <( (( ${#gone[@]} == 0 )) || printf '%s\n' "${!gone[@]}") "$out.shared" > "$out.tagged" ||
     { rm -f "$out.shared" "$out.again" "$out.tagged"; return 1; }
   rm -f "$out.shared" "$out.again"
   echo "open batches map: the heads shared at $(date -u -d "@$at" +%H:%M:%S) (heads/$at, $(( now - at )) s old), ${#reread[@]} read again by name (new or updated since)" >&2
