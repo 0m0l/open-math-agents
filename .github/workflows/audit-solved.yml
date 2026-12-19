@@ -21,8 +21,10 @@ jobs:
       shards: ${{ steps.p.outputs.shards }}
     steps:
       - id: p
+        env:
+          SHARDS: ${{ github.event.inputs.shards }}
         run: |
-          N="${{ github.event.inputs.shards }}"; case "$N" in ''|*[!0-9]*) N=6;; esac; [ "$N" -ge 1 ] && [ "$N" -le 20 ] || N=6
+          N="$SHARDS"; case "$N" in ''|*[!0-9]*) N=6;; esac; [ "$N" -ge 1 ] && [ "$N" -le 20 ] || N=6
           echo "shards=$(python3 -c "import json;print(json.dumps(list(range($N))))")" >> "$GITHUB_OUTPUT"
   audit:
     needs: plan
