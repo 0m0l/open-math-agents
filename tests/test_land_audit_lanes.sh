@@ -391,7 +391,7 @@ git -C "$WS" checkout -q "$C0"; rm -f "$BC/land-stop.logged" "$BC/main-refresh-f
 # the worker's box)
 for c in "|0|http://lf" "http://a/, http://b|5|http://b" "http://a http://b|4|http://a" "http://a|7|http://a" \
          "http://a
-http://b|1|http://b" "http://a,,http://b|1|http://b" "http://a,,http://b|2|http://a" ",, ,|3|http://lf"; do
+http://b|1|http://b" "http://a,,http://b|1|http://b" "http://a,,http://b|2|http://a" ",, ,|3|http://lf" "http://a"$'\r\n'"http://b"$'\r\n'"|1|http://b"; do
   IFS='|' read -r -d '' u sh want <<< "$c"; want=${want%$'\n'}
   mkwork "$C0"; : > "$fx/lfcalls"; : > "$fx/lfcalls.url"; cp "$here/tools/leanfast_boxes.sh" "$W/root/tools/"
   LEANFAST_URLS=$u SHARD=$sh remote_check "$W" > /dev/null || fail "19 '$u' shard $sh: the server's accept not kept"

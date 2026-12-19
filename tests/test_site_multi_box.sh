@@ -146,6 +146,10 @@ all_on "2 newline list" "$LFB" "$LFA"
 setup; two; LEANFAST_URLS="$A,,$B" SHARD=site-1 run
 all_on "2 A,,B" "$LFB" "$LFA"
 grep -q "checking server: box 2 of 2 (LEANFAST_URLS, slot 1" "$fx/err" || fail "2 A,,B: $(grep 'checking server' "$fx/err")"
+# (CRLF lines, as pasted into the variable's textarea: every box kept)
+setup; two; LEANFAST_URLS="$A"$'\r\n'"$B"$'\r\n' SHARD=site-1 run
+all_on "2 CRLF list" "$LFB" "$LFA"
+grep -q "checking server: box 2 of 2 (LEANFAST_URLS, slot 1" "$fx/err" || fail "2 CRLF: $(grep 'checking server' "$fx/err")"
 # (no slot at all: box 1)
 setup; two; LEANFAST_URLS="$A,$B" run
 all_on "2 no slot" "$LFA" "$LFB"
@@ -168,6 +172,12 @@ rm -f "$LFB/capdown"; claim <<< "13 statements/n2.lean carol n2"; nb=$(posts "$L
 # (box A, the lane's own, down: site-0 on B)
 setup; two; : > "$LFA/capdown"; LEANFAST_URLS="$A,$B" SHARD=site-0 run
 (( RC == 0 && $(landed) == 1 && $(posts "$LFB") == 1 && $(posts "$LFA") == 0 )) || fail "3 A down: rc $RC, landed $(landed), B $(posts "$LFB") A $(posts "$LFA")"
+# (an auth refusal, 401 (the hosted key not on box B): this claim on A, said loudly, box by number, no URL)
+setup; two; echo 2 > "$LFB/auth401"; LEANFAST_URLS="$A,$B" SHARD=site-1 run   # (2: the client's own retry of a 401 too)
+all_on "3 401" "$LFA" "/nonexistent"
+(( $(posts "$LFB") == 0 )) || fail "3 401: sent to B"
+grep -q 'leanfast box 2 of 2: HTTP 401 to its capacity: key missing on this box?' "$fx/err" && grep -q '^::warning title=leanfast box 2::HTTP 401' "$fx/err" &&
+  ! grep -q "127.0.0.1:$BPORT\|127.0.0.1:$APORT" "$fx/err" || fail "3 401: not logged loudly, or a URL logged: $(grep -i 'leanfast box\|checking server' "$fx/err")"
 # (every box down: the lane's own kept, nothing sent anywhere, nothing landed: as with one server down)
 setup; two; : > "$LFA/capdown"; : > "$LFB/capdown"; LEANFAST_URLS="$A,$B" SHARD=site-1 run
 grep -q 'checking server: no box answered: box 2 (this lane.s own) kept' "$fx/err" || fail "3 all down: not logged: $(grep 'checking server' "$fx/err")"

@@ -19,11 +19,11 @@
 #                   copy of rented-lane.yml without LEANFAST_URLS), LEANFAST_URL is emptied, so nothing is sent (work:
 #                   exit 9, the run fails) and nothing is looked up (land: every file back, keeping its place).
 
-# lf_boxes: LEANFAST_URLS (commas, spaces or newlines between), one URL a line (no trailing /), each once, in order; an
+# lf_boxes: LEANFAST_URLS (commas, spaces or newlines between, CRLF too), one URL a line (no trailing /), each once, in order; an
 # empty entry is skipped, one that is not an http(s) URL left out (logged, to stderr). Also tools/batch_check.sh's
 lf_boxes() {
   local -a a; local u seen=" "
-  IFS=$', \t\n' read -r -d '' -a a <<< "${LEANFAST_URLS:-}" || true   # (-d '': every line, not the first only)
+  IFS=$', \t\r\n' read -r -d '' -a a <<< "${LEANFAST_URLS:-}" || true   # (-d '': every line, not the first only; \r: CRLF lines)
   for u in "${a[@]}"; do
     u=${u%/}; [[ -n $u ]] || continue
     [[ $u =~ ^https?://[A-Za-z0-9.:_-]+(/[A-Za-z0-9._~/-]*)?$ ]] || { log "LEANFAST_URLS: an entry that is not an http(s) URL is left out" >&2; continue; }
@@ -88,7 +88,12 @@ lf_box_pick() {
         (( b == k )) || log "checking server: box $(( k + 1 )) of $n did not answer usably: box $(( b + 1 )) for this claim"
         k=$b; break
       fi
-      log "checking server: box $(( b + 1 )) of $n: HTTP $LF_PROBE_STATUS to its capacity"
+      case $LF_PROBE_STATUS in
+        401|403|404)   # (loud, and an annotation on the run; the box by its number, never its URL)
+          log "leanfast box $(( b + 1 )) of $n: HTTP $LF_PROBE_STATUS to its capacity: key missing on this box? (this claim goes to the next box)"
+          echo "::warning title=leanfast box $(( b + 1 ))::HTTP $LF_PROBE_STATUS to its capacity: key missing on this box?" >&2 ;;
+        *) log "checking server: box $(( b + 1 )) of $n: HTTP $LF_PROBE_STATUS to its capacity" ;;
+      esac
       (( i < n - 1 )) || log "checking server: no box answered: box $(( k + 1 )) (this lane's own) kept"
     done
   fi
