@@ -198,6 +198,20 @@ def restore_writer_turns(source, directory):
     list(saved_writer_turns(directory))
 
 
+CREDIT_INTENT = re.compile(
+    rb"[1-9][0-9]{0,8}\t[0-9a-f]{40}\t(?:proofs|reductions|statements)/[A-Za-z0-9_.'-]+[.]lean\t[0-9a-f]{40}\n"
+)
+
+
+def restore_credit_intents(source, directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    for line in source.read_bytes().splitlines(keepends=True):
+        key, _, evidence = line.partition(b"\t")
+        if not re.fullmatch(rb"[A-Za-z0-9][A-Za-z0-9_.-]*", key) or not CREDIT_INTENT.fullmatch(evidence):
+            raise ValueError("invalid saved merge credit intent")
+        (directory / key.decode("ascii")).write_bytes(evidence)
+
+
 def checkpoint(directory, destination):
     # A worker's run marker is provisional until its attempt returns. Preserve
     # the original row across a crash, along with any terminal PR + head marker.
@@ -205,14 +219,24 @@ def checkpoint(directory, destination):
     queue = destination / "queue.tsv"
     queued = queue.read_bytes().splitlines()
     waiting_keys = set(rows)
+    # A cold runner can checkpoint again before readmitting a saved review.
+    for row in queued:
+        fields = row.split(b'\t', 3)
+        if len(fields) == 4:
+            waiting_keys.add(fields[0] + b'.' + fields[2])
+    intents = directory / '.credit'
+    if intents.is_dir():
+        with (destination / 'credit-intents.tsv').open('wb') as credit:
+            for intent in intents.iterdir():
+                key = intent.name.encode()
+                if key not in waiting_keys:
+                    continue
+                evidence = intent.read_bytes()
+                if not CREDIT_INTENT.fullmatch(evidence):
+                    raise ValueError("invalid merge credit intent")
+                credit.write(key + b'\t' + evidence)
     turns = directory.parent / 'writer-turns'
     if turns.is_dir():
-        # A cold runner can checkpoint again before readmitting the old row.
-        # That saved turn is owned by the queued row until then.
-        for row in queued:
-            fields = row.split(b'\t', 3)
-            if len(fields) == 4:
-                waiting_keys.add(fields[0] + b'.' + fields[2])
         with (destination / 'writer-turns.tsv').open('w') as checkpoint:
             for key, number, path in saved_writer_turns(turns):
                 if key.encode() in waiting_keys:
@@ -356,6 +380,8 @@ if __name__ == "__main__":
         checkpoint(Path(sys.argv[2]), Path(sys.argv[3]))
     elif sys.argv[1] == 'restore-writer':
         restore_writer_turns(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif sys.argv[1] == 'restore-credit':
+        restore_credit_intents(Path(sys.argv[2]), Path(sys.argv[3]))
     elif sys.argv[1] == 'writer':
         directory, number, path = sys.argv[2:]
         sys.exit(any(older < int(number) and file == path

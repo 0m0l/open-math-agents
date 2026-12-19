@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -1286,7 +1286,10 @@ printf '%s\n' "721 statements/e1.lean alice leaseexp-e1" "722 statements/e2.lean
   "724 statements/e4.lean dave leaseexp-e4" "725 statements/e5.lean erin syncbusy-e5" "726 statements/e6.lean frank noserver-e6" \
   "727 statements/e7.lean gina nostart-e7" "728 proofs/s2.lean hal auditmark-s2" "729 statements/e9.lean ivy lockwait-e9" | claim
 runf 721 2; runf 725 2
-SITE_REMOTE_ACCEPT=land run || fail "no Lean: $(tail -5 "$fx/err")"
+# (a sync busy is sent again in the claim, on the same commit, SITE_REMOTE_SYNC_TRIES times: then deferred as before)
+SITE_REMOTE_SYNC_TRIES=1 SITE_REMOTE_SYNC_SECONDS=5 SITE_REMOTE_ACCEPT=land run || fail "no Lean: $(tail -5 "$fx/err")"
+[[ $(jq -sc '[.[] | select(.files[].id == "s725") | .oma_commit] | [length, (unique | length)]' "$MOCK_LF/posts.log") == "[2,1]" ]] ||
+  fail "sync busy: not sent again once on the same commit: $(jq -sc '[.[] | select(.files[].id == "s725") | .oma_commit]' "$MOCK_LF/posts.log")"
 for q in 721 722 723 724; do
   [[ $(reported $q) == "defer the checking server did not run its check (lease expired): tried again" && -z $(flags $q) ]] || fail "lease expired: $q $(reported $q) [$(flags $q)]"
 done
@@ -2105,6 +2108,26 @@ for stop in 0 1; do
 done
 ! git -C "$r97/ws" rev-parse -q --verify refs/batch/audit-main > /dev/null || fail "97: main fetched for the stop with the switch unreadable"
 rm -rf "$r97"; unset -f land_audit_switch land_stop_at
+
+fi
+# 98. (18 Dec: "main checkout is behind oma_commit ... (sync busy)" all day, main moving every few minutes) A file the
+# server did not check because its main checkout did not hold yet the commit it was sent on is sent again in the same
+# claim after SITE_REMOTE_SYNC_SECONDS, on that same commit (not the newer landing tip of a wave made meanwhile), and
+# lands; no runnerFault, no deferral. With SITE_REMOTE_SYNC_TRIES=0: deferred at once, as before.
+if want 98; then
+setup
+printf '%s\n' "981 statements/w981.lean alice syncbusyonce-w981" "982 statements/w982.lean bob w982" | claim
+SITE_REMOTE_SYNC_SECONDS=5 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=1 run || fail "98: $(tail -5 "$fx/err")"
+[[ $(reported 981) == landed* && $(reported 982) == landed* && -z $(flags 981) ]] || fail "98: $(reported 981) [$(flags 981)] / $(reported 982)"
+c981=$(jq -sc '[.[] | select(.files[].id == "s981") | .oma_commit]' "$MOCK_LF/posts.log")
+[[ $c981 == "[\"$main0\",\"$main0\"]" ]] || fail "98: s981 not sent again on the claim's main: $c981 (main0 $main0)"
+[[ $(reported 982 | cut -d' ' -f2) != "$main0" ]] || fail "98: no wave landed w982 before the second send"
+grep -q "w981.lean (receipt 981): not checked yet (server: main checkout is behind oma_commit" "$fx/err" || fail "98: the resend not logged"
+setup
+echo "983 statements/w983.lean alice syncbusyonce-w983" | claim
+SITE_REMOTE_SYNC_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "98 off: $(tail -5 "$fx/err")"
+[[ $(reported 983) == "defer the checking server did not run its check (server: main checkout is behind oma_commit"*"(sync busy)): tried again" && $(posts) == 1 ]] ||
+  fail "98 off: $(reported 983), $(posts) POSTs"
 
 fi
 case_done

@@ -123,11 +123,6 @@ private lemma real_orth_tQ {n : ℕ} {Q : Matrix (Fin n) (Fin n) ℝ}
   have h : Qᴴ * Q = 1 := Matrix.mem_unitaryGroup_iff'.mp hQ
   rwa [real_conjTranspose] at h
 
-private lemma real_orth_Qt {n : ℕ} {Q : Matrix (Fin n) (Fin n) ℝ}
-    (hQ : Q ∈ Matrix.orthogonalGroup (Fin n) ℝ) : Q * Qᵀ = 1 := by
-  have h : Q * Qᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hQ
-  rwa [real_conjTranspose] at h
-
 private lemma map_ofReal_mul {n : ℕ} (X Y : Matrix (Fin n) (Fin n) ℝ) :
     (X * Y).map Complex.ofReal = X.map Complex.ofReal * Y.map Complex.ofReal := by
   ext i j
@@ -189,20 +184,11 @@ private lemma main_proof :
         (K.map Complex.ofReal * U).IsSymm := by
   intro n U hU
   have hU1 : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hU
-  have hU2 : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hU
   let S : Matrix (Fin n) (Fin n) ℂ := Uᵀ * U
-  have hS_symm : Sᵀ = S := by
-    simp [S, Matrix.transpose_mul]
-  have hUT_conj : (Uᵀ)ᴴ = (Uᴴ)ᵀ := by
-    ext i j; simp [Matrix.conjTranspose_apply, Matrix.transpose_apply]
-  have hUHT_UT : (Uᴴ)ᵀ * Uᵀ = 1 := by
-    have h := congrArg Matrix.transpose hU2
-    simpa [Matrix.transpose_mul] using h
-  have hSHS : Sᴴ * S = 1 := by
-    calc Sᴴ * S = (Uᴴ * (Uᵀ)ᴴ) * (Uᵀ * U) := by simp [S, Matrix.conjTranspose_mul]
-      _ = Uᴴ * ((Uᴴ)ᵀ * Uᵀ) * U := by rw [hUT_conj]; simp [Matrix.mul_assoc]
-      _ = Uᴴ * U := by rw [hUHT_UT, Matrix.mul_one]
-      _ = 1 := hU1
+  have hS_symm : Sᵀ = S := by simp [S, Matrix.transpose_mul]
+  have hS_unit : S ∈ Matrix.unitaryGroup (Fin n) ℂ :=
+    mul_mem (Matrix.transpose_mem_unitaryGroup_iff.mpr hU) hU
+  have hSHS : Sᴴ * S = 1 := Matrix.mem_unitaryGroup_iff'.mp hS_unit
   let A : Matrix (Fin n) (Fin n) ℝ := S.map Complex.re
   let B : Matrix (Fin n) (Fin n) ℝ := S.map Complex.im
   have hA_symm : A.IsSymm := by
@@ -234,19 +220,14 @@ private lemma main_proof :
   rcases sim_orth_diag_matrix A B hA_symm hB_symm hAB_comm with ⟨Q, α, β, hQ_orth, hQAQ, hQBQ⟩
   let QC : Matrix (Fin n) (Fin n) ℂ := Q.map Complex.ofReal
   have hQ_tQ : Qᵀ * Q = 1 := real_orth_tQ hQ_orth
-  have hQ_Qt : Q * Qᵀ = 1 := real_orth_Qt hQ_orth
   have hQC_H : QCᴴ = QCᵀ := by
-    ext i j; simp [QC, Matrix.conjTranspose_apply, Matrix.transpose_apply]
-  have hQCT_H : (QCᵀ)ᴴ = QC := by
     ext i j; simp [QC, Matrix.conjTranspose_apply, Matrix.transpose_apply]
   have hQC_tQ : QCᵀ * QC = 1 := by
     have h := congrArg (Matrix.map · Complex.ofReal) hQ_tQ
     rw [map_ofReal_mul, Matrix.transpose_map, map_ofReal_one] at h
     exact h
-  have hQC_Qt : QC * QCᵀ = 1 := by
-    have h := congrArg (Matrix.map · Complex.ofReal) hQ_Qt
-    rw [map_ofReal_mul, Matrix.transpose_map, map_ofReal_one] at h
-    exact h
+  have hQC_unit : QC ∈ Matrix.unitaryGroup (Fin n) ℂ := by
+    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, hQC_H, hQC_tQ]
   let lam : Fin n → ℂ := fun j => (α j : ℂ) + Complex.I * (β j : ℂ)
   have hQSQ : QCᵀ * S * QC = Matrix.diagonal lam := by
     ext i j
@@ -270,14 +251,10 @@ private lemma main_proof :
     · subst hij; simp [lam]
     · simp [hij]
   have hlam_unit : ∀ j : Fin n, star (lam j) * lam j = 1 := by
-    have hDHD : (Matrix.diagonal lam)ᴴ * Matrix.diagonal lam = 1 := by
+    have hdiag : Matrix.diagonal lam ∈ Matrix.unitaryGroup (Fin n) ℂ := by
       rw [← hQSQ]
-      calc (QCᵀ * S * QC)ᴴ * (QCᵀ * S * QC)
-          = QCᴴ * Sᴴ * (QCᵀ)ᴴ * (QCᵀ * S * QC) := by simp [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-        _ = QCᵀ * Sᴴ * (QC * QCᵀ) * S * QC := by rw [hQC_H, hQCT_H]; simp [Matrix.mul_assoc]
-        _ = QCᵀ * (Sᴴ * S) * QC := by rw [hQC_Qt, Matrix.mul_one]; simp [Matrix.mul_assoc]
-        _ = QCᵀ * QC := by rw [hSHS, Matrix.mul_one]
-        _ = 1 := hQC_tQ
+      exact mul_mem (mul_mem (Matrix.transpose_mem_unitaryGroup_iff.mpr hQC_unit) hS_unit) hQC_unit
+    have hDHD := Matrix.mem_unitaryGroup_iff'.mp hdiag
     intro j
     have h := congrFun (congrFun hDHD j) j
     simpa [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.diagonal_apply] using h
@@ -324,23 +301,17 @@ private lemma main_proof :
     · subst hij
       simpa [D, Complex.star_def] using hd_unit i
     · simp [D, hij]
-  have hDDH : D * Dᴴ = 1 := by
-    rw [hDH]
-    ext i j
-    by_cases hij : i = j
-    · subst hij
-      simpa [D, Complex.star_def, mul_comm] using hd_unit i
-    · simp [D, hij]
+  have hD_unit : D ∈ Matrix.unitaryGroup (Fin n) ℂ := Matrix.mem_unitaryGroup_iff'.mpr hDHD
+  have hDDH : D * Dᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hD_unit
+  have hDH_unit : Dᴴ ∈ Matrix.unitaryGroup (Fin n) ℂ := by
+    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_conjTranspose, hDDH]
   have hDHT : (Dᴴ)ᵀ = Dᴴ := by
     rw [hDH]; simp
   let Q1C : Matrix (Fin n) (Fin n) ℂ := U * QC * Dᴴ
   have hQ1C_H : Q1Cᴴ = D * QCᵀ * Uᴴ := by
     simp [Q1C, Matrix.conjTranspose_mul, hQC_H, Matrix.mul_assoc]
-  have hQ1C_HH : Q1C * Q1Cᴴ = 1 := by
-    calc Q1C * Q1Cᴴ = U * QC * (Dᴴ * D) * QCᵀ * Uᴴ := by rw [hQ1C_H]; simp [Q1C, Matrix.mul_assoc]
-      _ = U * (QC * QCᵀ) * Uᴴ := by rw [hDHD, Matrix.mul_one]; simp [Matrix.mul_assoc]
-      _ = U * Uᴴ := by rw [hQC_Qt, Matrix.mul_one]
-      _ = 1 := hU2
+  have hQ1C_HH : Q1C * Q1Cᴴ = 1 :=
+    Matrix.mem_unitaryGroup_iff.mp (mul_mem (mul_mem hU hQC_unit) hDH_unit)
   have hQ1C_TT : Q1Cᵀ * Q1C = 1 := by
     calc Q1Cᵀ * Q1C = (Dᴴ)ᵀ * QCᵀ * Uᵀ * (U * QC * Dᴴ) := by
           simp [Q1C, Matrix.transpose_mul, Matrix.mul_assoc]
@@ -367,14 +338,8 @@ private lemma main_proof :
     change (Q1ᵀ * Q1).map Complex.ofReal = (1 : Matrix (Fin n) (Fin n) ℝ).map Complex.ofReal
     rw [map_ofReal_mul, Matrix.transpose_map, hQ1_map, hQ1C_TT, map_ofReal_one]
   let K : Matrix (Fin n) (Fin n) ℝ := Q * Q1ᵀ
-  have hK_orth : K ∈ Matrix.orthogonalGroup (Fin n) ℝ := by
-    rw [Matrix.mem_unitaryGroup_iff']
-    change Kᴴ * K = 1
-    rw [real_conjTranspose]
-    have hQ1_Qt : Q1 * Q1ᵀ = 1 := real_orth_Qt hQ1_orth
-    calc Kᵀ * K = Q1 * (Qᵀ * Q) * Q1ᵀ := by simp [K, Matrix.transpose_mul, Matrix.mul_assoc]
-      _ = Q1 * Q1ᵀ := by rw [hQ_tQ, Matrix.mul_one]
-      _ = 1 := hQ1_Qt
+  have hK_orth : K ∈ Matrix.orthogonalGroup (Fin n) ℝ :=
+    mul_mem hQ_orth (Matrix.transpose_mem_unitaryGroup_iff.mpr hQ1_orth)
   refine ⟨K, hK_orth, ?_⟩
   have hKC : K.map Complex.ofReal = QC * Q1Cᵀ := by
     rw [show K = Q * Q1ᵀ from rfl, map_ofReal_mul, Matrix.transpose_map, hQ1_map]
