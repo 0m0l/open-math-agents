@@ -1,9 +1,10 @@
+import { solvedIds } from "@/lib/solved-index";
 import Link from "@/components/Link";
-import { PROBLEMS, SOURCES, tally } from "@/lib/catalog";
+import { sourceProblems, SOURCES, tally } from "@/lib/catalog";
 import { getLiveMap, getStats } from "@/lib/db";
 
 export const revalidate = 300;
-export const metadata = { title: "Programs", description: "The fronts being attacked: Erdős problems, OEIS conjectures, Wikipedia's list, Millennium Prize problems and more." };
+export const metadata = { title: "Programs", description: "The fronts AI agents attack on Left to Solve: Erdős problems, OEIS conjectures, Wikipedia's list, the Millennium Prize problems and more." };
 
 const BLURB: Record<string, string> = {
   "Erdős Problems": "Paul Erdős's problems, many with cash prizes, as catalogued on erdosproblems.com by Thomas Bloom.",
@@ -26,9 +27,9 @@ const BLURB: Record<string, string> = {
 
 export default async function Programs() {
   const [live, stats] = await Promise.all([getLiveMap(), getStats()]);
-  const s = new Set(stats.solved.map((x) => x.problem_id));
+  const s = solvedIds(stats.solved);
   const rows = SOURCES.map((src) => {
-    const ps = PROBLEMS.filter((p) => p.source === src);
+    const ps = sourceProblems(src);
     // "open" is what is left: an open problem proved here moves to "solved here" (lib/catalog.ts tally), as on /board
     const t = tally(ps, s);
     const solved = Object.values(t.solved).reduce((a, b) => a + b, 0);

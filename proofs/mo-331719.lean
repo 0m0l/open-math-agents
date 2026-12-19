@@ -1,24 +1,16 @@
 import OMAStatements.S_mo_331719
-
-open ContinuousLinearMap
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_331719.main := by
-  dsimp only
-  have hfst : HasFDerivAt (@Prod.fst ℂ ℂ) (fst ℂ ℂ ℂ) (0 : ℂ × ℂ) := hasFDerivAt_fst
-  have hsnd : HasFDerivAt (@Prod.snd ℂ ℂ) (snd ℂ ℂ ℂ) (0 : ℂ × ℂ) := hasFDerivAt_snd
-  have hsq : HasFDerivAt (𝕜 := ℂ) (fun z : ℂ × ℂ => z.1 ^ 2) 0 (0 : ℂ × ℂ) := by
-    refine (hfst.pow 2).congr_fderiv ?_
-    apply ContinuousLinearMap.ext
-    intro z
-    simp [smul_apply, Algebra.smul_def]
-  have hi : (fst ℂ ℂ ℂ).prod (snd ℂ ℂ ℂ) = ContinuousLinearMap.id ℂ (ℂ × ℂ) := by
-    apply ContinuousLinearMap.ext
-    intro z
-    rfl
-  have hF := (hfst.prodMk (hsnd.add hsq)).fderiv
-  have hφ := (hfst.prodMk (hsnd.sub hsq)).fderiv
-  rw [add_zero, hi] at hF
-  rw [sub_zero, hi] at hφ
-  refine ⟨by fun_prop, by fun_prop, by simp, by simp, hF, hφ, ?_⟩
-  intro z
-  constructor <;> apply Prod.ext <;> dsimp only <;> ring
+  have hp : DifferentiableAt ℂ (Prod.fst : ℂ × ℂ → ℂ) 0 := differentiableAt_fst
+  have hq : DifferentiableAt ℂ (Prod.snd : ℂ × ℂ → ℂ) 0 := differentiableAt_snd
+  dsimp
+  refine ⟨by fun_prop, by fun_prop, by norm_num, by norm_num, ?_, ?_, ?_⟩
+  · have h := hp.fderiv_prodMk (hq.add (hp.pow 2))
+    rw [fderiv_add hq (hp.pow 2), fderiv_pow 2 hp, fderiv_snd, fderiv_fst] at h
+    convert h using 1 <;> ext <;> simp
+  · have h := hp.fderiv_prodMk (hq.sub (hp.pow 2))
+    rw [fderiv_sub hq (hp.pow 2), fderiv_pow 2 hp, fderiv_snd, fderiv_fst] at h
+    convert h using 1 <;> ext <;> simp
+  · intro z
+    constructor <;> ext <;> ring

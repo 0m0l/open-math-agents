@@ -542,75 +542,35 @@ private lemma dp_eq_tbl_0 (s : Fin 20) : dp 0 s = tbl_0 s := by revert s; decide
 private lemma dp_step_ok_1 : ∀ s' : Fin 20,
     (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_0 s else 0) = tbl_1 s' := by decide
 private lemma dp_eq_tbl_1 (s' : Fin 20) : dp 1 s' = tbl_1 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 0 s else 0) =
-      ∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_0 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_0]
-  rw [h1]; exact dp_step_ok_1 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_0]; exact dp_step_ok_1 s'
 private lemma dp_step_ok_2 : ∀ s' : Fin 20,
     (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_1 s else 0) = tbl_2 s' := by decide
 private lemma dp_eq_tbl_2 (s' : Fin 20) : dp 2 s' = tbl_2 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 1 s else 0) =
-      ∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_1 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_1]
-  rw [h1]; exact dp_step_ok_2 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_1]; exact dp_step_ok_2 s'
 private lemma dp_step_ok_3 : ∀ s' : Fin 20,
     (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_2 s else 0) = tbl_3 s' := by decide
 private lemma dp_eq_tbl_3 (s' : Fin 20) : dp 3 s' = tbl_3 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 2 s else 0) =
-      ∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_2 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_2]
-  rw [h1]; exact dp_step_ok_3 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_2]; exact dp_step_ok_3 s'
 private lemma dp_step_ok_4 : ∀ s' : Fin 20,
     (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_3 s else 0) = tbl_4 s' := by decide
 private lemma dp_eq_tbl_4 (s' : Fin 20) : dp 4 s' = tbl_4 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 3 s else 0) =
-      ∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_3 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_3]
-  rw [h1]; exact dp_step_ok_4 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_3]; exact dp_step_ok_4 s'
 private lemma dp_step_ok_5 : ∀ s' : Fin 20,
     (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_4 s else 0) = tbl_5 s' := by decide
 private lemma dp_eq_tbl_5 (s' : Fin 20) : dp 5 s' = tbl_5 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 4 s else 0) =
-      ∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_4 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_4]
-  rw [h1]; exact dp_step_ok_5 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_4]; exact dp_step_ok_5 s'
 private lemma dp_step_ok_6 : ∀ s' : Fin 20,
     (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_5 s else 0) = tbl_6 s' := by decide
 private lemma dp_eq_tbl_6 (s' : Fin 20) : dp 6 s' = tbl_6 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 5 s else 0) =
-      ∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_5 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_5]
-  rw [h1]; exact dp_step_ok_6 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_5]; exact dp_step_ok_6 s'
 private lemma dp_step_ok_7 : ∀ s' : Fin 20,
     (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_6 s else 0) = tbl_7 s' := by decide
 private lemma dp_eq_tbl_7 (s' : Fin 20) : dp 7 s' = tbl_7 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 6 s else 0) =
-      ∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_6 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_6]
-  rw [h1]; exact dp_step_ok_7 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_6]; exact dp_step_ok_7 s'
 private lemma dp_step_ok_8 : ∀ s' : Fin 20,
     (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_7 s else 0) = tbl_8 s' := by decide
 private lemma dp_eq_tbl_8 (s' : Fin 20) : dp 8 s' = tbl_8 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 7 s else 0) =
-      ∑ s : Fin 20, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_7 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_7]
-  rw [h1]; exact dp_step_ok_8 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_7]; exact dp_step_ok_8 s'
 
 private lemma dp_rec_tbl_ok : ∀ s : Fin 20, s.1 ≠ 16 → tbl_8 s + 21 * tbl_6 s + 35 * tbl_4 s + 7 * tbl_2 s = 7 * tbl_7 s + 35 * tbl_5 s + 21 * tbl_3 s + tbl_1 s := by decide
 
@@ -736,60 +696,28 @@ private lemma a_rec_m (m : ℕ) : a (m + 8) + 21 * a (m + 6) + 35 * a (m + 4) + 
 private lemma a_zero : a 0 = 0 := by unfold a; simp
 private lemma a_sum_ok_1 : (∑ s : Fin 20, if s.1 ≠ 16 then tbl_1 s else 0) = 4 := by decide
 private lemma a_val_1 : a 1 = 4 := by
-  rw [a_eq_sum_dp 1 (by omega)]
-  have h : (∑ s : Fin 20, if s.1 ≠ 16 then dp 1 s else 0) =
-      ∑ s : Fin 20, if s.1 ≠ 16 then tbl_1 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; split_ifs <;> simp [dp_eq_tbl_1]
-  rw [h]; exact a_sum_ok_1
+  rw [a_eq_sum_dp 1 (by omega)]; simp only [dp_eq_tbl_1, a_sum_ok_1]
 private lemma a_sum_ok_2 : (∑ s : Fin 20, if s.1 ≠ 16 then tbl_2 s else 0) = 16 := by decide
 private lemma a_val_2 : a 2 = 16 := by
-  rw [a_eq_sum_dp 2 (by omega)]
-  have h : (∑ s : Fin 20, if s.1 ≠ 16 then dp 2 s else 0) =
-      ∑ s : Fin 20, if s.1 ≠ 16 then tbl_2 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; split_ifs <;> simp [dp_eq_tbl_2]
-  rw [h]; exact a_sum_ok_2
+  rw [a_eq_sum_dp 2 (by omega)]; simp only [dp_eq_tbl_2, a_sum_ok_2]
 private lemma a_sum_ok_3 : (∑ s : Fin 20, if s.1 ≠ 16 then tbl_3 s else 0) = 50 := by decide
 private lemma a_val_3 : a 3 = 50 := by
-  rw [a_eq_sum_dp 3 (by omega)]
-  have h : (∑ s : Fin 20, if s.1 ≠ 16 then dp 3 s else 0) =
-      ∑ s : Fin 20, if s.1 ≠ 16 then tbl_3 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; split_ifs <;> simp [dp_eq_tbl_3]
-  rw [h]; exact a_sum_ok_3
+  rw [a_eq_sum_dp 3 (by omega)]; simp only [dp_eq_tbl_3, a_sum_ok_3]
 private lemma a_sum_ok_4 : (∑ s : Fin 20, if s.1 ≠ 16 then tbl_4 s else 0) = 131 := by decide
 private lemma a_val_4 : a 4 = 131 := by
-  rw [a_eq_sum_dp 4 (by omega)]
-  have h : (∑ s : Fin 20, if s.1 ≠ 16 then dp 4 s else 0) =
-      ∑ s : Fin 20, if s.1 ≠ 16 then tbl_4 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; split_ifs <;> simp [dp_eq_tbl_4]
-  rw [h]; exact a_sum_ok_4
+  rw [a_eq_sum_dp 4 (by omega)]; simp only [dp_eq_tbl_4, a_sum_ok_4]
 private lemma a_sum_ok_5 : (∑ s : Fin 20, if s.1 ≠ 16 then tbl_5 s else 0) = 301 := by decide
 private lemma a_val_5 : a 5 = 301 := by
-  rw [a_eq_sum_dp 5 (by omega)]
-  have h : (∑ s : Fin 20, if s.1 ≠ 16 then dp 5 s else 0) =
-      ∑ s : Fin 20, if s.1 ≠ 16 then tbl_5 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; split_ifs <;> simp [dp_eq_tbl_5]
-  rw [h]; exact a_sum_ok_5
+  rw [a_eq_sum_dp 5 (by omega)]; simp only [dp_eq_tbl_5, a_sum_ok_5]
 private lemma a_sum_ok_6 : (∑ s : Fin 20, if s.1 ≠ 16 then tbl_6 s else 0) = 625 := by decide
 private lemma a_val_6 : a 6 = 625 := by
-  rw [a_eq_sum_dp 6 (by omega)]
-  have h : (∑ s : Fin 20, if s.1 ≠ 16 then dp 6 s else 0) =
-      ∑ s : Fin 20, if s.1 ≠ 16 then tbl_6 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; split_ifs <;> simp [dp_eq_tbl_6]
-  rw [h]; exact a_sum_ok_6
+  rw [a_eq_sum_dp 6 (by omega)]; simp only [dp_eq_tbl_6, a_sum_ok_6]
 private lemma a_sum_ok_7 : (∑ s : Fin 20, if s.1 ≠ 16 then tbl_7 s else 0) = 1198 := by decide
 private lemma a_val_7 : a 7 = 1198 := by
-  rw [a_eq_sum_dp 7 (by omega)]
-  have h : (∑ s : Fin 20, if s.1 ≠ 16 then dp 7 s else 0) =
-      ∑ s : Fin 20, if s.1 ≠ 16 then tbl_7 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; split_ifs <;> simp [dp_eq_tbl_7]
-  rw [h]; exact a_sum_ok_7
+  rw [a_eq_sum_dp 7 (by omega)]; simp only [dp_eq_tbl_7, a_sum_ok_7]
 private lemma a_sum_ok_8 : (∑ s : Fin 20, if s.1 ≠ 16 then tbl_8 s else 0) = 2153 := by decide
 private lemma a_val_8 : a 8 = 2153 := by
-  rw [a_eq_sum_dp 8 (by omega)]
-  have h : (∑ s : Fin 20, if s.1 ≠ 16 then dp 8 s else 0) =
-      ∑ s : Fin 20, if s.1 ≠ 16 then tbl_8 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; split_ifs <;> simp [dp_eq_tbl_8]
-  rw [h]; exact a_sum_ok_8
+  rw [a_eq_sum_dp 8 (by omega)]; simp only [dp_eq_tbl_8, a_sum_ok_8]
 
 private lemma coeff_X_pow_mul_eq (f : PowerSeries ℚ) (j n : ℕ) :
     PowerSeries.coeff n (PowerSeries.X ^ j * f) = if j ≤ n then PowerSeries.coeff (n - j) f else 0 := by

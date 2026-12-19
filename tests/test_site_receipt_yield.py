@@ -79,6 +79,9 @@ class SiteReceiptYieldTest(unittest.TestCase):
         self.git("config", "user.name", "t")
         (self.source / "statements").mkdir()
         (self.source / "statements/mo-9.lean").write_text("statement\n")
+        for d in ("reductions", "data"):   # main always has these: lint checks them out from main
+            (self.source / d).mkdir()
+            (self.source / d / ".keep").write_text("")
         self.git("add", ".")
         self.git("commit", "-qm", "main")
         for name, text in (("gh", GH), ("curl", CURL), ("flock", "#!/bin/sh\nexit 0\n")):
@@ -103,7 +106,7 @@ class SiteReceiptYieldTest(unittest.TestCase):
             self.git("checkout", "-q", "main")
             shutil.rmtree(self.slot / "base", ignore_errors=True)
             subprocess.run(["git", "clone", "-q", self.source.as_uri(), "base"], cwd=self.slot, check=True)
-            (self.slot / "base/data").mkdir()
+            (self.slot / "base/data").mkdir(exist_ok=True)
             (self.slot / "base/data/catalog.json").write_text('{"problems": []}')
             (self.slot / "base/tools").mkdir()
             (self.slot / "base/tools/lint.py").write_text(

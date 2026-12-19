@@ -1,5 +1,23 @@
 import OMAReductions.R_DeterminantalConjecture_determinantal_conjecture_R1_H2_R1_H1_R1_H2_R2
 import Mathlib
+open Algebra renaming IsIntegral → 𝓅,smul_def → 𝓏,algebraMap_eq_smul_one → 𝓐,FiniteType → 𝓮,adjoin → 𝔃,self_mem_adjoin_singleton → 𝔑,ofId → 𝕢,adjoin_singleton_eq_range_aeval → ĉ,adjoin_le → Ċ,adjoin_eq_top_of_intermediateField → ċ
+open Algebra.IsIntegral renaming tower_top → 𝕛,isIntegral → 𝕝,finite → 𝕞
+open Complex renaming mul_re → 𝒳,star_def → 𝒹,ofReal_ne_zero → 𝒺,sub_re → 𝒻,real_smul → 𝒾,analyticAt_iff_eventually_differentiableAt → 𝓆,continuous_re → 𝓉,re_sum → 𝓎,I → 𝓙,ext → 𝓡,ofReal_re → 𝓣,norm_exp → 𝓨,differentiable_exp → 𝓯,normSq_eq_norm_sq → 𝓲,exp → 𝓳,ofReal_im → 𝓴,norm_le_of_forall_mem_frontier_norm_le → 𝓵,zero_re → 𝓹,conj_im → 𝓺,one_re → 𝔁,add_re → 𝔂,re → 𝔊,im → 𝔋,reLm → 𝔒,conj_conj → 𝔓,add_conj → 𝔙,two_pi_I_ne_zero → 𝔤,ofReal_natCast → 𝔪,ofReal_pow → 𝔾,nonneg_iff → 𝔿,mul_conj → 𝕇,sub_im → 𝕐,normSq → 𝕑,neg_re → 𝕒,neg_im → 𝕓,div_im → 𝕔,re_ofReal_mul → 𝖍,re_ofNat → 𝖎,re_le_norm → 𝖏,reCLM → 𝖐,rank_real_complex → 𝖑,ofReal_sum → 𝖒,ofReal_prod → 𝖓,ofReal_one → 𝖔,ofReal_mul → 𝖕,ofReal_injective → 𝖖,norm_real → 𝖗,norm_eventually_eq_of_isLocalMax → 𝖘,normSq_nonneg → 𝖙,normSq_apply → 𝖚,mul_im → 𝖛,isCoveringMap_exp → 𝖜,inv_def → 𝖝,im_ofNat → 𝖞,exp_nat_mul → 𝖟,exp_eq_exp_iff_exists_int → Ā,div_ofReal_re → ā,differentiableOn_update_limUnder_of_bddAbove → Ă,conj_re → ă,abs_re_le_norm → Ą,I_re → ą,I_ne_zero → Ć,I_mul_im → ć,I_im → Ĉ
+open Filter renaming eventually_all → 𝒭
+open Filter.Eventually renaming of_forall → 𝒶
+open Finite renaming of_injective → 𝔺
+open Finset renaming univ → 𝒝,mem_univ → 𝒡,sum_congr → 𝒣,mem_filter → 𝒦,mul_sum → 𝒧,mem_image → 𝒩,sum_add_distrib → 𝒬,card_image_of_injective → 𝒱,prod_mul_distrib → 𝒲,sum_sub_distrib → 𝒴,prod_ne_zero_iff → 𝒽,sum_nonneg → 𝓂,mem_erase → 𝓄,sum_mul → 𝓈,sum_comm → 𝓊,sum_eq_zero_iff_of_nonneg → 𝓌,mem_image_of_mem → 𝓑,eq_of_subset_of_card_le → 𝓒,card_le_card → 𝓠,sum_eq_zero → 𝓢,mul_prod_erase → 𝓩,single_le_sum → 𝓪,prod_eq_zero → 𝓬,subset_univ → 𝓰,image_image → 𝓱,card_univ → 𝓷,mem_powersetCard → 𝓸,ne_of_mem_erase → 𝓼,image_singleton → 𝓽,card_filter_add_card_filter_not → 𝔆,prod_ite_mem → 𝔉,prod_insert → 𝔌,mem_product → 𝔍,card_filter → 𝔎,card_eq_one → 𝔏,sum_insert → 𝔔,sum_filter → 𝔕,prod_const → 𝔖,prod_congr → 𝔗,prod_boole → 𝔘,card_map → 𝔛,exists_subset_card_eq → 𝔜,le_sup → 𝔥,mem_of_mem_erase → 𝔩,sum_neg_distrib → 𝔭,sum_const_zero → 𝔳,mem_union_left → 𝔴,sum_eq_single → 𝔵,singleton_inj → 𝔶,mem_singleton → 𝔷,card_eq_zero → 𝔹,sum_ite_eq' → 𝕀,mem_biUnion → 𝕁,card_eq_two → 𝕂,sum_subset → 𝕄,prod_image → 𝕅,mem_insert → 𝕆,mem_range → 𝕌,mem_map → 𝕚,univ_product_univ → Ĩ,univ_inter → ĩ,sup_le → Ī,sum_subtype_eq_sum_filter → ī,sum_smul → Ĭ,sum_range_succ → ĭ,sum_product → Į,sum_le_sum → į,sum_ite_eq → İ,subtype_univ → ı,subset_singleton_iff → Ĳ,subset_iff_eq_of_card_le → ĳ,subset_empty → Ĵ,ssubset_iff_subset_ne → ĵ,range → Ķ,prod_erase_mul → ķ,prod_eq_zero_iff → ĸ,prod_const_one → Ĺ,piecewise → ĺ,pair_comm → Ļ,one_lt_card_iff → ļ,one_lt_card → Ľ,not_nonempty_iff_eq_empty → ľ,min'_mem → Ŀ,min'_le → ŀ,mem_union_right → Ł,mem_singleton_self → ł,mem_compl → Ń,induction_on → ń,image_univ_of_surjective → Ņ,image_subset_iff → ņ,image_sdiff → Ň,image_insert → ň,finite_toSet → ŉ
+open Fintype renaming card → 𝒸,card_fin → 𝓶,equivFinOfCardEq → 𝔣,prod_equiv → 𝔸,card_coe → 𝕃,sum_sum_type → 𝖇,prod_sum_type → 𝖈,equivOfCardEq → 𝖉,card_perm → 𝖊,card_congr → 𝖋,bijective_iff_injective_and_card → 𝖌
+open Function renaming Injective → 𝒞,update → 𝒷,comp_def → 𝓗,comp_apply → 𝓚,update_of_ne → 𝓥,Surjective → 𝓫,Bijective → 𝖆
+open Int renaming mem_zmultiples_iff → 𝔄,cast_natCast → 𝕡,cast_mul → 𝕩
+open Matrix renaming diagonal → 𝒢,star_eq_conjTranspose → 𝒤,mul_assoc → 𝒯,mul_apply → 𝒰,det → 𝒿,mul_diagonal → 𝓃,det_mul → 𝓇,reindexAlgEquiv → 𝓓,smul_apply → 𝓘,diagonal_mul → 𝓜,conjTranspose_permMatrix → 𝓧,updateRow_apply → 𝓻,diagonal_apply → 𝓿,isHermitian_mul_mul_conjTranspose → 𝔀,det_one → 𝔅,mul_nonsing_inv_cancel_left → 𝔐,conjTranspose_apply → 𝔟,exp_add_of_commute → 𝔢,charpoly_diagonal → 𝔦,submatrix_apply → 𝔬,permMatrix_one → 𝔰,permMatrix_mul → 𝔱,diagonalAlgHom → 𝔲,trace_sub → 𝕈,sum_apply → 𝕉,add_apply → 𝕊,reindex → 𝕗,mul_sub → 𝕘,add_mul → 𝕙,trace → 𝕣,zero_mul → Č,trace_mul_cycle' → č,trace_mul_conjTranspose_self_eq_zero_iff → Ď,sub_mul → ď,scalar_apply → Đ,row → đ,one_mul → Ē,one_apply_ne → ē,one_apply_eq → Ĕ,one_apply → ĕ,of → Ė,nonsing_inv_mul_cancel_right → ė,nonsing_inv_mul → Ę,mul_zero → ę,mul_one → Ě,mul_add → ě,mem_unitaryGroup_iff → Ĝ,isHermitian_mul_conjTranspose_self → ĝ,eval_charpoly → Ğ,det_transpose → ğ,det_smul → Ġ,det_reindexAlgEquiv → ġ,det_piecewise_one_eq_submatrix_det → Ģ,det_diagonal → ģ,det_conjTranspose → Ĥ,det_apply' → ĥ,conjTranspose_reindex → Ħ,charpoly_mul_comm → ħ
+open Multiset renaming prod_cons → 𝖀,mem_cons_self → 𝖁,mem_cons_of_mem → 𝖂,map_cons → 𝖃,induction_on → 𝖄,card_cons → 𝖅
+open MvPolynomial renaming aeval → 𝒜,zeroLocus → 𝒠,algHom_ext → 𝓀,X → 𝓔,aeval_X → 𝓖,continuous_eval → 𝓦,zeroLocus_anti_mono → 𝕬,mem_vanishingIdeal_singleton_iff → 𝕭,C_injective → 𝕮,C → 𝕯
+open Nat renaming one_pos → 𝒨,exists_eq_succ_of_ne_zero → 𝔞,sub_add_cancel → 𝕏,add_assoc → 𝕧,zero_le → 𝕫
+open Polynomial renaming evalRingHom → 𝒥,finite_setOfPred_isRoot → 𝒵,eval_map → 𝓁,aeval → 𝓍,map_mul → 𝓛,X → 𝔈,coe_evalRingHom → 𝔚,C → 𝔝,algHom_ext → 𝔡,map_add → 𝔫,eval_X → 𝔮,eval_C → 𝔯,map_injective → 𝕲,map_C → 𝕳,eval_sub → 𝕴,eval_prod → 𝕵,eval → 𝕶,continuous_aeval → 𝕷,cauchyBound → 𝕸,algebraMap_eq → 𝕹,aeval_def → 𝕺,aeval_X → 𝕻,X_ne_C → 𝕼,IsRoot → 𝕽
+open Real renaming exp_le_exp → 𝓭,exp → 𝔇,exp_zero → 𝕤,dist_eq → 𝕦
+open Set renaming range → 𝒪,disjoint_left → 𝒼,piecewise_eq_of_mem → 𝓾,Finite → 𝔧,range_comp → 𝔨,mem_ofPred_eq → 𝕖,finite_range → 𝕠,mem_range → 𝕥,toFinite → 𝕨
+
 
 /-! The seven-contact deformation of an order-four support violation. -/
 
@@ -10,10 +28,10 @@ open scoped BigOperators
 variable {n : Type*} [Fintype n] [DecidableEq n]
 private def entryPairing (E : Matrix n n ℝ) : Matrix n n ℝ →ₗ[ℝ] ℝ where
   toFun M := ∑ i, ∑ j, E i j * M i j
-  map_add' M N := by simp [Matrix.add_apply, mul_add, Finset.sum_add_distrib]
+  map_add' M N := by simp [𝕊            , mul_add, 𝒬                  ]
   map_smul' c M := by
-    simp only [RingHom.id_apply, Matrix.smul_apply, smul_eq_mul]
-    simp_rw [← mul_assoc, mul_comm (E _ _) c, mul_assoc, ← Finset.mul_sum]
+    simp only [RingHom.id_apply, 𝓘             , smul_eq_mul]
+    simp_rw [← mul_assoc, mul_comm (E _ _) c, mul_assoc, ← 𝒧          ]
 omit [Fintype n] in
 private theorem permMatrix_entry (p : Equiv.Perm n) (i j : n) :
     p.permMatrix ℝ i j = if p i = j then 1 else 0 := by
@@ -21,9 +39,9 @@ private theorem permMatrix_entry (p : Equiv.Perm n) (i j : n) :
 private theorem entryPairing_permMatrix (E : Matrix n n ℝ) (p : Equiv.Perm n) :
     entryPairing E (p.permMatrix ℝ) = ∑ i, E i (p i) := by
   change (∑ i, ∑ j, E i j * p.permMatrix ℝ i j) = _
-  apply Finset.sum_congr rfl
+  apply 𝒣             rfl
   intro i _
-  rw [Finset.sum_eq_single (p i)]
+  rw [𝔵                 (p i)]
   · simp
   · intro j _ hj
     simp [Ne.symm hj]
@@ -34,19 +52,19 @@ theorem signed_entry_sum_nonneg (w : Equiv.Perm n → ℝ) (hw : ∑ p, w p = 1)
     0 ≤ ∑ p, w p * ∑ i, E i (p i) := by
   let M : Matrix n n ℝ := ∑ p, w p • p.permMatrix ℝ
   have hM (i j : n) : M i j = ∑ p, w p * p.permMatrix ℝ i j := by
-    simp [M, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
+    simp [M, 𝕉            , 𝓘             , smul_eq_mul]
   have hstoch : M ∈ doublyStochastic ℝ n := by
     rw [mem_doublyStochastic_iff_sum]
     refine ⟨fun i j => by simpa only [hM, permMatrix_entry] using hsingle i j, ?_, ?_⟩
     · intro i
       simp_rw [hM]
-      rw [Finset.sum_comm]
-      simp_rw [← Finset.mul_sum, sum_row_of_mem_doublyStochastic permMatrix_mem_doublyStochastic,
+      rw [𝓊           ]
+      simp_rw [← 𝒧          , sum_row_of_mem_doublyStochastic permMatrix_mem_doublyStochastic,
         mul_one, hw]
     · intro j
       simp_rw [hM]
-      rw [Finset.sum_comm]
-      simp_rw [← Finset.mul_sum, sum_col_of_mem_doublyStochastic permMatrix_mem_doublyStochastic,
+      rw [𝓊           ]
+      simp_rw [← 𝒧          , sum_col_of_mem_doublyStochastic permMatrix_mem_doublyStochastic,
         mul_one, hw]
   obtain ⟨μ, hμ, _, hrep⟩ := exists_eq_sum_perm_of_mem_doublyStochastic hstoch
   have hpair (c : Equiv.Perm n → ℝ) :
@@ -54,7 +72,7 @@ theorem signed_entry_sum_nonneg (w : Equiv.Perm n → ℝ) (hw : ∑ p, w p = 1)
     simp only [map_sum, map_smul, smul_eq_mul, entryPairing_permMatrix]
   rw [← hpair w, ← show (∑ p, μ p • p.permMatrix ℝ) = (∑ p, w p • p.permMatrix ℝ) from hrep,
     hpair μ]
-  exact Finset.sum_nonneg fun p _ => mul_nonneg (hμ p) (hE p)
+  exact 𝓂              fun p _ => mul_nonneg (hμ p) (hE p)
 end DeterminantalSeven
 end
 
@@ -97,14 +115,14 @@ def asPerm (p : Label) : Equiv.Perm Point where
   invFun := permValue (inverseLabel p)
   left_inv := permValue_inverse_left p
   right_inv := permValue_inverse_right p
-theorem asPerm_injective : Function.Injective asPerm := by
+theorem asPerm_injective : 𝒞               asPerm := by
   intro p q h
   have he : permValue p = permValue q := congrArg Equiv.toFun h
   simpa only [lexRank_permValue] using congrArg lexRank he
-theorem asPerm_bijective : Function.Bijective asPerm := by
-  apply (Fintype.bijective_iff_injective_and_card asPerm).mpr
+theorem asPerm_bijective : 𝖆               asPerm := by
+  apply (𝖌                                     asPerm).mpr
   refine ⟨asPerm_injective, ?_⟩
-  simp [Fintype.card_perm, Nat.factorial]
+  simp [𝖊             , Nat.factorial]
 end DeterminantalContacts
 end
 
@@ -373,7 +391,7 @@ theorem lift_project {R : Type*} [CommRing R] (x : Fin 14 → R) :
   fin_cases i <;> simp [lift, project] <;> ring
 theorem project_castReal (x : Fin 14 → ℂ) (p : Label) :
     (project x p).re = project (fun i => (x i).re) p := by
-  fin_cases p <;> simp [project, Complex.add_re, Complex.mul_re]
+  fin_cases p <;> simp [project, 𝔂          , 𝒳          ]
 def marks (a b : Point → ℂ) : Fin 8 → ℂ :=
   ![a 0, a 1, a 2, a 3, -b 0, -b 1, -b 2, -b 3]
 set_option maxHeartbeats 0 in
@@ -408,35 +426,35 @@ private theorem signedExpansion (U : unitary (Matrix n n ℂ)) (a b : n → ℂ)
   let V := U.val
   let W := V.conjTranspose
   have hWV : W * V = 1 := by
-    simpa only [W, V, ← Matrix.star_eq_conjTranspose] using
+    simpa only [W, V, ← 𝒤                        ] using
       Unitary.star_mul_self_of_mem U.prop
   have entries (i j : n) : (M * V) i j = (if i ∈ S then a i + b j else 1) * V i j := by
     have e : (diagonal a + V * diagonal b * W) * V = diagonal a * V + V * diagonal b := by
-      rw [add_mul, Matrix.mul_assoc (V * diagonal b), hWV, mul_one]
+      rw [add_mul, 𝒯             (V * diagonal b), hWV, mul_one]
     by_cases hi : i ∈ S
     · calc
         (M * V) i j = ((diagonal a + V * diagonal b * W) * V) i j := by
-          rw [Matrix.mul_apply, Matrix.mul_apply]
+          rw [𝒰            , 𝒰            ]
           simp only [M, hi, if_true, V, W]
-        _ = _ := by rw [e]; simp [hi, Matrix.diagonal_mul, Matrix.mul_diagonal]; ring
+        _ = _ := by rw [e]; simp [hi, 𝓜               , 𝓃               ]; ring
     · calc
         (M * V) i j = ((1 : Matrix n n ℂ) * V) i j := by
-          rw [Matrix.mul_apply, Matrix.mul_apply]
+          rw [𝒰            , 𝒰            ]
           simp only [M, hi, if_false]
         _ = _ := by simp [hi]
-  have hv := congrArg Matrix.det hWV
+  have hv := congrArg 𝒿       hWV
   simp only [det_mul, det_one] at hv
   calc
     M.det = (M * V).transpose.det * W.det := by
       rw [det_transpose, det_mul]
       linear_combination -M.det * hv
     _ = _ := by
-      rw [det_apply', Finset.sum_mul]
-      apply Finset.sum_congr rfl
+      rw [det_apply', 𝓈          ]
+      apply 𝒣             rfl
       intro σ _
-      simp only [transpose_apply, entries, Finset.prod_mul_distrib]
-      rw [Finset.prod_ite_mem]
-      simp only [signedWeight, V, W, Finset.univ_inter]
+      simp only [transpose_apply, entries, 𝒲                   ]
+      rw [𝔉               ]
+      simp only [signedWeight, V, W, ĩ               ]
       ring
 private def blockMass (U : unitary (Matrix n n ℂ)) (I J : Finset n) : ℂ :=
   ∑ σ : Equiv.Perm n, if I.image σ = J then signedWeight U σ else 0
@@ -447,54 +465,52 @@ private theorem blockMass_eq_minorSquare (U : unitary (Matrix n n ℂ))
   let G := U.val * diagonal b * U.val.conjTranspose
   let M : Matrix n n ℂ := fun i => if i ∈ I then G i else (1 : Matrix n n ℂ) i
   have hcard : I.card = J.card := by
-    simpa only [Fintype.card_coe] using Fintype.card_congr e
+    simpa only [𝕃            ] using 𝖋               e
   have hdet : M.det = blockMass U I J := by
     have hexp := signedExpansion U (fun _ => 0) b I
     dsimp at hexp
     simp only [diagonal_zero, zero_add] at hexp
     change M.det = _ at hexp
     rw [hexp, blockMass]
-    apply Finset.sum_congr rfl
+    apply 𝒣             rfl
     intro σ _
     have hall : (∀ i ∈ I, σ i ∈ J) ↔ I.image σ = J := by
       constructor
       · intro h
-        apply Finset.eq_of_subset_of_card_le
-        · exact Finset.image_subset_iff.mpr h
-        · rw [Finset.card_image_of_injective I σ.injective, hcard]
+        apply 𝓒                          
+        · exact ņ.mpr                      h
+        · rw [𝒱                           I σ.injective, hcard]
       · intro h i hi
         rw [← h]
-        exact Finset.mem_image_of_mem σ hi
-    simp only [b, Finset.prod_boole]
+        exact 𝓑                    σ hi
+    simp only [b, 𝔘             ]
     simp [hall]
   let V : Matrix I I ℂ := U.val.submatrix Subtype.val (fun i => (e i).val)
   have hGram : G.submatrix (fun i : I => i.val) (fun i : I => i.val) =
       V * V.conjTranspose := by
     ext i j
-    simp only [G, Matrix.submatrix_apply]
-    rw [Matrix.mul_apply, Matrix.mul_apply]
-    simp only [V, Matrix.submatrix_apply, Matrix.mul_diagonal,
-      Matrix.conjTranspose_apply, b, mul_ite, mul_one, mul_zero, ite_mul, zero_mul]
-    rw [← Finset.sum_filter, ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
+    simp only [G, 𝔬                  ]
+    rw [𝒰            , 𝒰            ]
+    simp only [V, 𝔬                  , 𝓃               , 𝔟                      , b, mul_ite, mul_one, mul_zero, ite_mul, zero_mul]
+    rw [← 𝔕             , ← ī                              , ı                 ]
     exact (Equiv.sum_comp e (fun k : J => U.val i.val k.val * star (U.val j.val k.val))).symm
   have hcompress : M.det = (V * V.conjTranspose).det := by
     rw [← hGram]
-    have hm : M = Matrix.of (I.piecewise G.row (1 : Matrix n n ℂ).row) := by
+    have hm : M = Ė        (I.piecewise G.row (1 : Matrix n n ℂ).row) := by
       ext i j
-      by_cases hi : i ∈ I <;> simp [M, hi, Finset.piecewise, Matrix.row]
-    rw [hm, Matrix.det_piecewise_one_eq_submatrix_det]
-  rw [← hdet, hcompress, Matrix.det_mul, Matrix.det_conjTranspose, Complex.star_def,
-    Complex.mul_conj, Complex.normSq_eq_norm_sq]
+      by_cases hi : i ∈ I <;> simp [M, hi, ĺ              , đ        ]
+    rw [hm, Ģ                                       ]
+  rw [← hdet, hcompress, 𝓇          , Ĥ                      , 𝒹            , 𝕇            , 𝓲                     ]
   rfl
 private theorem blockMass_eq_zero (U : unitary (Matrix n n ℂ))
     (I J : Finset n) (h : I.card ≠ J.card) : blockMass U I J = 0 := by
   rw [blockMass]
-  apply Finset.sum_eq_zero
+  apply 𝓢              
   intro σ _
   rw [if_neg]
   intro he
   apply h
-  rw [← he, Finset.card_image_of_injective I σ.injective]
+  rw [← he, 𝒱                           I σ.injective]
 theorem signed_block_nonneg (U : unitary (Matrix n n ℂ)) (I J : Finset n) :
     0 ≤ ∑ σ : Equiv.Perm n,
       (((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, U.val i (σ i)) * (star U.val).det).re *
@@ -502,17 +518,16 @@ theorem signed_block_nonneg (U : unitary (Matrix n n ℂ)) (I J : Finset n) :
   classical
   have h : 0 ≤ (blockMass U I J).re := by
     by_cases hc : I.card = J.card
-    · let e : I ≃ J := Fintype.equivOfCardEq (by simpa only [Fintype.card_coe] using hc)
-      rw [blockMass_eq_minorSquare U I J e, Complex.ofReal_re]
+    · let e : I ≃ J := 𝖉                  (by simpa only [𝕃            ] using hc)
+      rw [blockMass_eq_minorSquare U I J e, 𝓣             ]
       exact sq_nonneg _
-    · rw [blockMass_eq_zero U I J hc, Complex.zero_re]
-  rw [blockMass, Complex.re_sum] at h
+    · rw [blockMass_eq_zero U I J hc, 𝓹           ]
+  rw [blockMass, 𝓎          ] at h
   convert h using 1
-  apply Finset.sum_congr rfl
+  apply 𝒣             rfl
   intro σ _
   by_cases hσ : I.image σ = J <;>
-    simp only [hσ, if_true, if_false, mul_one, mul_zero, signedWeight,
-      Matrix.star_eq_conjTranspose, Complex.zero_re]
+    simp only [hσ, if_true, if_false, mul_one, mul_zero, signedWeight, 𝒤                        , 𝓹           ]
 end
 end DeterminantalOrthogonal
 end
@@ -539,7 +554,7 @@ noncomputable def responseWeights (U : unitary (Matrix Point Point ℂ))
   (((Equiv.Perm.sign p : ℤ) : ℂ) * (∏ i, U.val i (p i)) * (star U.val).det).re
 private theorem entry_marginal_nonneg (U : unitary (Matrix Point Point ℂ)) (i j : Point) :
     0 ≤ ∑ p : Equiv.Perm Point, responseWeights U p * (if p i = j then 1 else 0) := by
-  simpa only [responseWeights, Finset.image_singleton, Finset.singleton_inj] using
+  simpa only [responseWeights, 𝓽                  , 𝔶                ] using
     DeterminantalOrthogonal.signed_block_nonneg U {i} {j}
 private theorem project_complex_smul (a : ℂ) (x : Fin 14 → ℂ) (p : Label) :
     project (fun i => a * x i) p = a * project x p := by
@@ -556,8 +571,8 @@ theorem entry_profile_response_nonneg (U : unitary (Matrix Point Point ℂ))
     project_eq_entry_sum y (by simp [y, h₀]) (by simp [y, h₁]) (by simp [y, h₅]) (by simp [y, h₆]) p
   let E : Matrix Point Point ℝ := fun i j => (if i = 0 then project y s else 0) - entryMatrix y i j
   have hE (p : Label) : ∑ i, E i (asPerm p i) = (η * (project x s - project x p)).re := by
-    simp only [E, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true, ← hr p]
-    rw [hy, hy, mul_sub, Complex.sub_re]
+    simp only [E, 𝒴                  , 𝕀              , 𝒡           , if_true, ← hr p]
+    rw [hy, hy, mul_sub, 𝒻          ]
   let e : Label ≃ Equiv.Perm Point := Equiv.ofBijective asPerm asPerm_bijective
   have hnonneg : ∀ p : Equiv.Perm Point, 0 ≤ ∑ i, E i (p i) := by
     intro p
@@ -585,29 +600,29 @@ theorem exists_maximal_normalized_witness {ι P : Type*} [Fintype ι] (g : P →
         (∃ j, g x j ≠ 0 ∧ g y j = 0) → (∑ i, (w i - r) * g y i) ≤ 0 →
         0 ≤ ∑ i, w i * g y i := by
   classical
-  let contact (x : P) := (Finset.univ : Finset ι).filter fun i => g x i = 0
+  let contact (x : P) := (𝒝        : Finset ι).filter fun i => g x i = 0
   let L (x : P) := ∑ i, w i * g x i
   let J (x : P) := ∑ i, (w i - r) * g x i
   let W (x : P) := (∀ i, 0 ≤ g x i) ∧ J x ≤ 0 ∧ L x < 0
-  let N := (Finset.range (Fintype.card ι + 1)).filter fun k => ∃ x, W x ∧ (contact x).card = k
+  let N := (Ķ           (𝒸         ι + 1)).filter fun k => ∃ x, W x ∧ (contact x).card = k
   have hcard (x : P) (hx : W x) : (contact x).card ∈ N := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, ⟨x, hx, rfl⟩⟩
+    refine 𝒦.mpr              ⟨𝕌.mpr             ?_, ⟨x, hx, rfl⟩⟩
     exact Nat.lt_succ_of_le (Finset.card_le_univ _)
   have hN : N.Nonempty := ⟨_, hcard x₀ ⟨h₀, hJ₀, hL₀⟩⟩
   let k := N.max' hN
-  obtain ⟨x, hx, hxcard⟩ := (Finset.mem_filter.mp (N.max'_mem hN)).2
+  obtain ⟨x, hx, hxcard⟩ := (𝒦.mp              (N.max'_mem hN)).2
   refine ⟨x, hx.1, hx.2.1, hx.2.2, ?_⟩
   intro y hy hsame hnew hyJ
   by_contra! hyL
   have hle : (contact y).card ≤ k := N.le_max' _ (hcard y ⟨hy, hyJ, hyL⟩)
   have hsubst : contact x ⊆ contact y := by
     intro i hi
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsame i (Finset.mem_filter.mp hi).2⟩
+    exact 𝒦.mpr              ⟨𝒡            _, hsame i (𝒦.mp              hi).2⟩
   obtain ⟨i, hxi, hyi⟩ := hnew
-  have hi₁ : i ∉ contact x := fun h => hxi (Finset.mem_filter.mp h).2
-  have hi₂ : i ∈ contact y := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hyi⟩
+  have hi₁ : i ∉ contact x := fun h => hxi (𝒦.mp              h).2
+  have hi₂ : i ∈ contact y := 𝒦.mpr              ⟨𝒡            _, hyi⟩
   have hlt : (contact x).card < (contact y).card :=
-    Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hsubst, fun he => hi₁ (he ▸ hi₂)⟩)
+    Finset.card_lt_card (ĵ.mpr                           ⟨hsubst, fun he => hi₁ (he ▸ hi₂)⟩)
   rw [hxcard] at hlt
   exact (not_lt_of_ge hle) hlt
 theorem strict_normalized_of_more_contacts {ι : Type*} [Fintype ι]
@@ -616,7 +631,7 @@ theorem strict_normalized_of_more_contacts {ι : Type*} [Fintype ι]
     0 < ∑ i, (w i - r) * g i := by
   by_contra! hn
   have hh := h hn
-  simp only [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum] at hn
+  simp only [sub_mul, 𝒴                  , ← 𝒧          ] at hn
   exact (not_lt_of_ge hh) ((sub_nonpos.mp hn).trans_lt (mul_neg_of_neg_of_pos hr hs))
 end DeterminantalSeven
 end
@@ -660,7 +675,7 @@ theorem constantHessian_zero_of_dominant_constant {α : Type*} {l : Filter α} [
   have ht := (horder.smul hg).add (hs.smul hH)
   have ht' : Tendsto (fun z => (b z / a z) • grad (a z • y z) +
       (b z * s z) • constantHessian (a z • y z)) l (𝓝 (constantHessian x)) := by
-    simpa only [zero_smul, one_smul, zero_add, Function.comp_apply] using ht
+    simpa only [zero_smul, one_smul, zero_add, 𝓚               ] using ht
   have he : (fun z => (b z / a z) • grad (a z • y z) +
       (b z * s z) • constantHessian (a z • y z)) =ᶠ[l] (fun _ => 0) := hzero
   exact tendsto_nhds_unique ht' (tendsto_const_nhds.congr' he.symm)
@@ -685,22 +700,22 @@ theorem exists_common_laurent_order {ι : Type*} [Fintype ι] (f : ι → ℂ �
     ∀ᶠ z in 𝓝[≠] (0 : ℂ), z ^ m * f i z = g z
   have hex : ∃ m, Good m := by
     choose k hk using hm
-    let m := (Finset.univ : Finset ι).sup k
-    refine ⟨m, fun i => ⟨fun z => z ^ m * f i z, ?_, Filter.Eventually.of_forall (fun _ => rfl)⟩⟩
-    have hki : k i ≤ m := Finset.le_sup (f := k) (Finset.mem_univ i)
+    let m := (𝒝        : Finset ι).sup k
+    refine ⟨m, fun i => ⟨fun z => z ^ m * f i z, ?_, 𝒶                        (fun _ => rfl)⟩⟩
+    have hki : k i ≤ m := 𝔥          (f := k) (𝒡            i)
     have ha : AnalyticAt ℂ (fun z : ℂ => z ^ k i * f i z) 0 := by
       simpa only [sub_zero, smul_eq_mul] using hk i
     have ha' : AnalyticAt ℂ (fun z : ℂ => z ^ (m - k i) * (z ^ k i * f i z)) 0 :=
       ((analyticAt_id (𝕜 := ℂ) (z := (0 : ℂ))).pow (m - k i)).mul ha
     have he : (fun z : ℂ => z ^ (m - k i) * (z ^ k i * f i z)) = fun z => z ^ m * f i z := by
       funext z
-      rw [← mul_assoc, ← pow_add, Nat.sub_add_cancel hki]
+      rw [← mul_assoc, ← pow_add, 𝕏               hki]
     rwa [he] at ha'
   let m := Nat.find hex
   choose g hga hge using (show Good m from Nat.find_spec hex)
   refine ⟨m, g, hga, hge, ?_⟩
   by_contra! h
-  have hsm : ∃ k, m = k + 1 := Nat.exists_eq_succ_of_ne_zero h.1
+  have hsm : ∃ k, m = k + 1 := 𝔞                          h.1
   obtain ⟨k, hk⟩ := hsm
   have hgood : Good k := by
     intro i
@@ -737,7 +752,7 @@ instance {n k : ℕ} {x : Fin n → ℂ} : (prefixIdeal x k).IsPrime :=
   RingHom.ker_isPrime (substitutePrefix x k)
 lemma substitutePrefix_comp {n k l : ℕ} (x : Fin n → ℂ) (h : k ≤ l) :
     (substitutePrefix x l).comp (substitutePrefix x k) = substitutePrefix x l := by
-  apply MvPolynomial.algHom_ext
+  apply 𝓀                   
   intro i
   by_cases hi : i.val < k
   · have hi' := lt_of_lt_of_le hi h
@@ -762,7 +777,7 @@ lemma prefixIdeal_lt {n k : ℕ} (x : Fin n → ℂ) (h : k < n) :
     have hi : ¬ i.val < k := Nat.lt_irrefl k
     simp only [p, substitutePrefix, map_sub, bind₁_X_right, hi, if_false, bind₁_C_right]
     intro hp0
-    have hv := congrArg (MvPolynomial.aeval (R := ℂ) (fun _ : Fin n => x i + 1)) hp0
+    have hv := congrArg (𝒜               (R := ℂ) (fun _ : Fin n => x i + 1)) hp0
     simp at hv
   refine lt_of_le_of_ne (prefixIdeal_mono x (Nat.le_succ k)) ?_
   intro he
@@ -780,14 +795,14 @@ lemma prefixIdeal_height {n : ℕ} (x : Fin n → ℂ) (k : ℕ) (h : k ≤ n) :
     exact h2.trans h1
 lemma prefixIdeal_full {n : ℕ} (x : Fin n → ℂ) :
     prefixIdeal x n = vanishingIdeal ℂ {x} := by
-  have hs : substitutePrefix x n = (Algebra.ofId ℂ (Pol n)).comp (aeval x) := by
-    apply MvPolynomial.algHom_ext
+  have hs : substitutePrefix x n = (𝕢         ℂ (Pol n)).comp (aeval x) := by
+    apply 𝓀                   
     intro i
     simp [substitutePrefix]
   ext p
   change substitutePrefix x n p = 0 ↔ p ∈ vanishingIdeal ℂ {x}
   rw [hs, AlgHom.comp_apply, mem_vanishingIdeal_singleton_iff]
-  exact map_eq_zero_iff _ (MvPolynomial.C_injective (Fin n) ℂ)
+  exact map_eq_zero_iff _ (𝕮                     (Fin n) ℂ)
 theorem exists_fiber_prime {n : ℕ} (x : Fin n → ℂ) (f : Finset (Pol n))
     (hn : f.card < n) (hx : ∀ p ∈ f, aeval x p = 0) :
     ∃ P : Ideal (Pol n), P.IsPrime ∧ Ideal.span (f : Set (Pol n)) ≤ P ∧
@@ -855,7 +870,7 @@ def chartGap (x : Fin 6 → ℂ) (p₀ p : Perm) : ℂ := product x p - product 
   simp [gapPoly, product, chartGap]
 def letter {R : Type*} [CommRing R] (x : Fin 6 → R) (i : Fin 4) := x (colIndex i)
 def Distinct (x : Fin 6 → ℂ) : Prop :=
-  x 0 ≠ 0 ∧ x 1 ≠ 0 ∧ x 1 ≠ 1 ∧ Function.Injective (letter x) ∧
+  x 0 ≠ 0 ∧ x 1 ≠ 0 ∧ x 1 ≠ 1 ∧ 𝒞               (letter x) ∧
     (∀ i, letter x i ≠ 0 ∧ letter x i ≠ 1 ∧ letter x i ≠ x 1)
 private theorem exists_perm_at_two (r i j : Fin 4) (hr : r ≠ 0) (hij : i ≠ j) :
     ∃ p : Perm, p 0 = i ∧ p r = j := by
@@ -1008,14 +1023,14 @@ theorem exists_varying_fiber (x : Fin 6 → ℂ) (hx : Distinct x) (p₀ : Perm)
   have hE : E.card < 6 := Finset.card_image_le.trans_lt hT
   have hEval : ∀ p ∈ E, aeval x p = 0 := by
     intro p hp
-    obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hp
+    obtain ⟨q, _, rfl⟩ := 𝒩.mp             hp
     change aeval x (gapPoly p₀ q - C (chartGap x p₀ q)) = 0
     rw [map_sub, eval_gapPoly, aeval_C]
     simp
   obtain ⟨P, hPrime, hP, hStrict⟩ := exists_fiber_prime x E hE hEval
   have hFixed (y : Fin 6 → ℂ) (hy : y ∈ zeroLocus ℂ P) (p : Perm) (hp : p ∈ T) :
       chartGap y p₀ p = chartGap x p₀ p := by
-    have hm : eqn p ∈ P := hP (Ideal.subset_span (Finset.mem_image_of_mem eqn hp))
+    have hm : eqn p ∈ P := hP (Ideal.subset_span (𝓑                    eqn hp))
     have hzero := hy (eqn p) hm
     change aeval y (gapPoly p₀ p - C (chartGap x p₀ p)) = 0 at hzero
     rw [map_sub, eval_gapPoly, aeval_C] at hzero
@@ -1049,11 +1064,11 @@ theorem exists_varying_contact_fiber (x : Fin 6 → ℂ) (hx : Distinct x) (p₀
   · intro z hz p hp
     by_cases hh : p = p₀
     · subst p; simp [chartGap]
-    · exact hFixed z hz p (Finset.mem_erase.mpr ⟨hh,hp⟩)
+    · exact hFixed z hz p (𝓄.mpr             ⟨hh,hp⟩)
   · intro hh
     by_cases hr : q = p₀
     · subst q; exact hq (by simp [chartGap])
-    · exact hqT (Finset.mem_erase.mpr ⟨hr,hh⟩)
+    · exact hqT (𝓄.mpr             ⟨hr,hh⟩)
 end
 end DeterminantalSpectralChart
 end
@@ -1061,45 +1076,45 @@ end
 section
 namespace DeterminantalCurveFiber
 theorem exists_avoiding_bijection {ι α : Type*} [Fintype ι] [DecidableEq α] (a b : ι → α)
-    (h : ∀ z : α, (Finset.univ.filter fun i => a i = z).card +
-      (Finset.univ.filter fun j => b j = z).card ≤ Fintype.card ι) :
+    (h : ∀ z : α, (𝒝.filter        fun i => a i = z).card +
+      (𝒝.filter        fun j => b j = z).card ≤ 𝒸         ι) :
     ∃ p : Equiv.Perm ι, ∀ i, a i ≠ b (p i) := by
   classical
-  let N (i : ι) : Finset ι := Finset.univ.filter (fun j => a i ≠ b j)
+  let N (i : ι) : Finset ι := 𝒝.filter        (fun j => a i ≠ b j)
   have hHall (S : Finset ι) : S.card ≤ (S.biUnion N).card := by
     by_cases hne : ∃ i ∈ S, ∃ k ∈ S, a i ≠ a k
     · obtain ⟨i,hi,k,hk,hik⟩ := hne
-      have hu : S.biUnion N = Finset.univ := by
+      have hu : S.biUnion N = 𝒝        := by
         ext j
-        simp only [Finset.mem_biUnion, Finset.mem_univ, iff_true]
+        simp only [𝕁              , 𝒡           , iff_true]
         by_cases hji : a i = b j
-        · exact ⟨k,hk,Finset.mem_filter.mpr ⟨Finset.mem_univ _,fun hjk => hik (hji.trans hjk.symm)⟩⟩
-        · exact ⟨i,hi,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hji⟩⟩
+        · exact ⟨k,hk,𝒦.mpr              ⟨𝒡            _,fun hjk => hik (hji.trans hjk.symm)⟩⟩
+        · exact ⟨i,hi,𝒦.mpr              ⟨𝒡            _,hji⟩⟩
       rw [hu]
-      exact Finset.card_le_card (Finset.subset_univ S)
+      exact 𝓠                (𝓰               S)
     · by_cases hs : S.Nonempty
       · obtain ⟨i,hi⟩ := hs
         have hconst (k : ι) (hk : k ∈ S) : a k = a i := by
           by_contra hki
           exact hne ⟨k,hk,i,hi,hki⟩
-        have hs' : S ⊆ Finset.univ.filter (fun k => a k = a i) :=
-          fun k hk ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,hconst k hk⟩
-        have hsum : (Finset.univ.filter fun j => b j = a i).card + (N i).card = Fintype.card ι := by
-          simpa [N, eq_comm] using (Finset.card_filter_add_card_filter_not
-            (s := (Finset.univ : Finset ι)) (p := fun j => b j = a i))
+        have hs' : S ⊆ 𝒝.filter        (fun k => a k = a i) :=
+          fun k hk ↦ 𝒦.mpr              ⟨𝒡            _,hconst k hk⟩
+        have hsum : (𝒝.filter        fun j => b j = a i).card + (N i).card = 𝒸         ι := by
+          simpa [N, eq_comm] using (𝔆                                  
+            (s := (𝒝        : Finset ι)) (p := fun j => b j = a i))
         have hS : S.card ≤ (N i).card := by
-          have hcard := Finset.card_le_card hs'
+          have hcard := 𝓠                hs'
           have hBound := h (a i)
           omega
         apply hS.trans
-        apply Finset.card_le_card
+        apply 𝓠               
         intro j hj
-        exact Finset.mem_biUnion.mpr ⟨i,hi,hj⟩
-      · have : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hs
+        exact 𝕁.mpr               ⟨i,hi,hj⟩
+      · have : S = ∅ := ľ.mp                               hs
         simp [this]
   obtain ⟨f,hf,hfN⟩ := (Finset.all_card_le_biUnion_card_iff_existsInjective' N).mp hHall
   let p := Equiv.ofBijective f hf.bijective_of_finite
-  exact ⟨p,fun i ↦ (Finset.mem_filter.mp (hfN i)).2⟩
+  exact ⟨p,fun i ↦ (𝒦.mp              (hfN i)).2⟩
 end DeterminantalCurveFiber
 end
 
@@ -1108,7 +1123,7 @@ open scoped Topology
 open Filter
 namespace DeterminantalCurveFiber
 theorem exists_max_min_pair {ι : Type*} [Fintype ι] (v : ι → ι → ℤ)
-    (k : ℕ) (hk : 1 < k) (hK : k ≤ Fintype.card ι) :
+    (k : ℕ) (hk : 1 < k) (hK : k ≤ 𝒸         ι) :
     ∃ (S : Finset ι) (d : ℤ), S.card = k ∧
       (∀ i ∈ S, ∀ j ∈ S, i ≠ j → d ≤ v i j) ∧
       ∀ T : Finset ι, T.card = k → ∃ i ∈ T, ∃ j ∈ T, i ≠ j ∧ v i j ≤ d := by
@@ -1116,34 +1131,34 @@ theorem exists_max_min_pair {ι : Type*} [Fintype ι] (v : ι → ι → ℤ)
   let pairs (S : Finset ι) := (S ×ˢ S).filter (fun ij => ij.1 ≠ ij.2)
   let values (S : Finset ι) := (pairs S).image (fun ij => v ij.1 ij.2)
   have hValues (S : Finset ι) (hs : S.card = k) : (values S).Nonempty := by
-    obtain ⟨i,j,hi,hj,hij⟩ := Finset.one_lt_card_iff.mp (show 1 < S.card by simpa [hs] using hk)
-    refine ⟨v i j, Finset.mem_image.mpr ⟨(i,j), ?_, rfl⟩⟩
-    exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hi,hj⟩,hij⟩
+    obtain ⟨i,j,hi,hj,hij⟩ := ļ.mp                     (show 1 < S.card by simpa [hs] using hk)
+    refine ⟨v i j, 𝒩.mpr             ⟨(i,j), ?_, rfl⟩⟩
+    exact 𝒦.mpr              ⟨𝔍.mpr               ⟨hi,hj⟩,hij⟩
   let m (S : Finset ι) := if h : (values S).Nonempty then (values S).min' h else 0
   have hm (S : Finset ι) (hs : S.card = k) : m S = (values S).min' (hValues S hs) :=
     dif_pos (hValues S hs)
-  let A := (Finset.univ : Finset ι).powersetCard k
+  let A := (𝒝        : Finset ι).powersetCard k
   have hA : A.Nonempty := by
-    obtain ⟨T,hTs,hTk⟩ := Finset.exists_subset_card_eq (show k ≤ (Finset.univ : Finset ι).card by simpa using hK)
-    exact ⟨T, Finset.mem_powersetCard.mpr ⟨hTs,hTk⟩⟩
+    obtain ⟨T,hTs,hTk⟩ := 𝔜                         (show k ≤ (𝒝        : Finset ι).card by simpa using hK)
+    exact ⟨T, 𝓸.mpr                    ⟨hTs,hTk⟩⟩
   obtain ⟨S,hS,hmax⟩ := Finset.exists_max_image A m hA
-  have hSk := (Finset.mem_powersetCard.mp hS).2
+  have hSk := (𝓸.mp                    hS).2
   refine ⟨S,m S,hSk,?_,?_⟩
   · intro i hi j hj hij
     rw [hm S hSk]
-    exact Finset.min'_le _ _ (Finset.mem_image.mpr ⟨(i,j),
-      Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hi,hj⟩,hij⟩,rfl⟩)
+    exact ŀ             _ _ (𝒩.mpr             ⟨(i,j),
+      𝒦.mpr              ⟨𝔍.mpr               ⟨hi,hj⟩,hij⟩,rfl⟩)
   · intro T hTk
-    have hTm : m T ≤ m S := hmax T (Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _,hTk⟩)
-    have hT' : m T ∈ values T := hm T hTk ▸ Finset.min'_mem _ (hValues T hTk)
-    obtain ⟨⟨i,j⟩,hij,hEq⟩ := Finset.mem_image.mp hT'
-    obtain ⟨hmem,hne⟩ := Finset.mem_filter.mp hij
-    obtain ⟨hi,hj⟩ := Finset.mem_product.mp hmem
+    have hTm : m T ≤ m S := hmax T (𝓸.mpr                    ⟨𝓰               _,hTk⟩)
+    have hT' : m T ∈ values T := hm T hTk ▸ Ŀ              _ (hValues T hTk)
+    obtain ⟨⟨i,j⟩,hij,hEq⟩ := 𝒩.mp             hT'
+    obtain ⟨hmem,hne⟩ := 𝒦.mp              hij
+    obtain ⟨hi,hj⟩ := 𝔍.mp               hmem
     exact ⟨i,hi,j,hj,hne,hEq ▸ hTm⟩
 theorem exists_balanced_meromorphic_chart {ι : Type*} [Fintype ι]
     (f : ι → ℂ → ℂ) (hf : ∀ i, MeromorphicAt (f i) 0)
     (hn : ∀ i j : ι, i ≠ j → meromorphicOrderAt (fun z => f i z - f j z) 0 ≠ ⊤)
-    (k : ℕ) (hk : 1 < k) (hK : k ≤ Fintype.card ι) :
+    (k : ℕ) (hk : 1 < k) (hK : k ≤ 𝒸         ι) :
     ∃ (S : Finset ι) (d : ℤ) (c : ι), S.card = k ∧ c ∈ S ∧
       let g (i : ι) (z : ℂ) := z^(-d) * (f i z - f c z)
       (∀ i ∈ S, ∃ w : ℂ, Tendsto (g i) (𝓝[≠] 0) (𝓝 w)) ∧
@@ -1227,10 +1242,10 @@ theorem exists_finite_reciprocal_limits {ι : Type*} [Fintype ι]
   have hV (i : ι) (hi : H i) : Tendsto (g i) (𝓝[≠] 0) (𝓝 (V i)) := by
     rw [show V i = (hLim i hi).choose by exact dif_pos hi]
     exact (hLim i hi).choose_spec
-  obtain ⟨t,ht⟩ := Infinite.exists_notMem_finset ((Finset.univ : Finset ι).image V)
+  obtain ⟨t,ht⟩ := Infinite.exists_notMem_finset ((𝒝        : Finset ι).image V)
   have htV (i : ι) : V i - t ≠ 0 := by
     intro h
-    exact ht (Finset.mem_image.mpr ⟨i,Finset.mem_univ _,sub_eq_zero.mp h⟩)
+    exact ht (𝒩.mpr             ⟨i,𝒡            _,sub_eq_zero.mp h⟩)
   let L (i : ι) : ℂ := if H i then (V i-t)⁻¹ else 0
   refine ⟨t,L,?_,?_,?_,?_⟩
   · intro i
@@ -1324,7 +1339,7 @@ theorem product_of_reciprocal_chart (x : Fin 6 → ℂ) (d c t : ℂ) (hd : d �
   have hleft3 : leftMarks L 3 = L (Sum.inl 2) := rfl
   have hProd : (∏ i, w i) = w (Sum.inl 0)*w (Sum.inl 1)*w (Sum.inl 2)*
       (w (Sum.inr (p 0))*w (Sum.inr (p 1))*w (Sum.inr (p 2))*w (Sum.inr (p 3))) := by
-    rw [Fintype.prod_sum_type, ← Equiv.prod_comp p (fun j => w (Sum.inr j)),
+    rw [𝖈                 , ← Equiv.prod_comp p (fun j => w (Sum.inr j)),
       Fin.prod_univ_three, Fin.prod_univ_four]
   rw [hProd, Fin.prod_univ_four, hleft0,hleft1,hleft2,hleft3]
   simp only [rightMarks]
@@ -1339,19 +1354,17 @@ theorem product_of_reciprocal_chart (x : Fin 6 → ℂ) (d c t : ℂ) (hd : d �
   field_simp [hd, hw]
   ring
 private theorem total_multiplicity (L : Mark → ℂ) (v : ℂ) :
-    (Finset.univ.filter (fun i => leftMarks L i = v)).card +
-      (Finset.univ.filter (fun j => rightMarks L j = v)).card =
-      (if v = 0 then 1 else 0) + (Finset.univ.filter (fun i => L i = v)).card := by
-  rw [Finset.card_filter (fun i : Fin 4 => leftMarks L i = v),
-    Finset.card_filter (fun j : Fin 4 => rightMarks L j = v),
-    Finset.card_filter (fun i : Mark => L i = v)]
-  simp only [Fintype.sum_sum_type, Fin.sum_univ_four, Fin.sum_univ_three, leftMarks, rightMarks]
+    (𝒝.filter        (fun i => leftMarks L i = v)).card +
+      (𝒝.filter        (fun j => rightMarks L j = v)).card =
+      (if v = 0 then 1 else 0) + (𝒝.filter        (fun i => L i = v)).card := by
+  rw [𝔎               (fun i : Fin 4 => leftMarks L i = v), 𝔎               (fun j : Fin 4 => rightMarks L j = v), 𝔎               (fun i : Mark => L i = v)]
+  simp only [𝖇                , Fin.sum_univ_four, Fin.sum_univ_three, leftMarks, rightMarks]
   by_cases hv : v = 0
   · subst v
-    simp [Nat.add_assoc] <;> (repeat' apply congrArg₂ Nat.add) <;>
+    simp [𝕧         ] <;> (repeat' apply congrArg₂ Nat.add) <;>
       first | rfl | exact ite_congr rfl (fun _ => rfl) (fun _ => rfl)
   · have hv' : 0 ≠ v := Ne.symm hv
-    simp [hv,hv',Nat.add_assoc] <;> (repeat' apply congrArg₂ Nat.add) <;>
+    simp [hv,hv',𝕧         ] <;> (repeat' apply congrArg₂ Nat.add) <;>
       first | rfl | exact ite_congr rfl (fun _ => rfl) (fun _ => rfl)
 theorem leading_profile_is_spectral (x : ℂ → Fin 6 → ℂ)
     (hm : ∀ i, MeromorphicAt (fun z => finiteMarks (x z) i) 0)
@@ -1368,36 +1381,36 @@ theorem leading_profile_is_spectral (x : ℂ → Fin 6 → ℂ)
     have hz := (MeromorphicAt.id (0 : ℂ)).zpow (-d)
     exact hz.mul ((hm i).sub (hm c))
   obtain ⟨t,L,hL,hInf,hBack,hDen⟩ := exists_finite_reciprocal_limits g gMer
-  have hCount (v : ℂ) : (Finset.univ.filter (fun i => leftMarks L i = v)).card +
-      (Finset.univ.filter (fun j => rightMarks L j = v)).card ≤ Fintype.card (Fin 4) := by
+  have hCount (v : ℂ) : (𝒝.filter        (fun i => leftMarks L i = v)).card +
+      (𝒝.filter        (fun j => rightMarks L j = v)).card ≤ 𝒸         (Fin 4) := by
     rw [total_multiplicity]
-    have hCard4 : Fintype.card (Fin 4) = 4 := by decide
-    have hCard7 : Fintype.card Mark = 7 := by decide
+    have hCard4 : 𝒸         (Fin 4) = 4 := by decide
+    have hCard7 : 𝒸         Mark = 7 := by decide
     rw [hCard4]
     by_cases hv : v = 0
     · subst v
       rw [if_pos rfl]
-      have hSsub : S ⊆ Finset.univ.filter (fun i => ¬ L i = 0) := by
+      have hSsub : S ⊆ 𝒝.filter        (fun i => ¬ L i = 0) := by
         intro i hi
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,fun heq => (hInf i).mp heq (hFin i hi)⟩
-      have hSle := Finset.card_le_card hSsub
-      have hSum := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset Mark))
+        exact 𝒦.mpr              ⟨𝒡            _,fun heq => (hInf i).mp heq (hFin i hi)⟩
+      have hSle := 𝓠                hSsub
+      have hSum := 𝔆                                   (s := (𝒝        : Finset Mark))
         (p := fun i => L i = 0)
-      rw [Finset.card_univ,hCard7] at hSum
+      rw [𝓷            ,hCard7] at hSum
       omega
     · rw [if_neg hv,zero_add]
       by_contra! h
-      obtain ⟨T,hTsub,hT⟩ := Finset.exists_subset_card_eq
-        (s := Finset.univ.filter (fun i : Mark => L i = v)) (show 5 ≤ _ by omega)
+      obtain ⟨T,hTsub,hT⟩ := 𝔜                        
+        (s := 𝒝.filter        (fun i : Mark => L i = v)) (show 5 ≤ _ by omega)
       apply hNo T hT (v⁻¹+t)
       intro i hi
-      exact hBack i v (Finset.mem_filter.mp (hTsub hi)).2 hv
+      exact hBack i v (𝒦.mp              (hTsub hi)).2 hv
   obtain ⟨p₀,hp₀⟩ := exists_avoiding_bijection (leftMarks L) (rightMarks L) hCount
   let R (z : ℂ) (i : Mark) := (g i z-t)⁻¹
   let V (p : Perm) (z : ℂ) := ∏ j, (leftMarks (R z) j - rightMarks (R z) (p j))
   let B (p : Perm) := ∏ j, (leftMarks L j-rightMarks L (p j))
   have hB : B p₀ ≠ 0 := by
-    exact Finset.prod_ne_zero_iff.mpr fun j _ => sub_ne_zero.mpr (hp₀ j)
+    exact 𝒽.mpr                    fun j _ => sub_ne_zero.mpr (hp₀ j)
   have hleft (j : Fin 4) : Tendsto (fun z => leftMarks (R z) j) (𝓝[≠] 0) (𝓝 (leftMarks L j)) := by
     fin_cases j
     · exact tendsto_const_nhds
@@ -1405,11 +1418,11 @@ theorem leading_profile_is_spectral (x : ℂ → Fin 6 → ℂ)
     · exact hL (Sum.inl 1)
     · exact hL (Sum.inl 2)
   have hV (p : Perm) : Tendsto (V p) (𝓝[≠] 0) (𝓝 (B p)) :=
-    tendsto_finsetProd Finset.univ fun j _ => (hleft j).sub (hL (Sum.inr (p j)))
+    tendsto_finsetProd 𝒝        fun j _ => (hleft j).sub (hL (Sum.inr (p j)))
   let C (z : ℂ) := scale z * ((x z) 0 * (∏ i, (g i z-t)) / (z^(-d))^3)
   have hMult (p : Perm) : ∀ᶠ z in 𝓝[≠] (0 : ℂ), scale z*product (x z) p = C z*V p z := by
     have hz0 : ∀ᶠ z in 𝓝[≠] (0 : ℂ), z ≠ 0 := self_mem_nhdsWithin
-    filter_upwards [hz0, Filter.eventually_all.mpr hDen] with z hz hn
+    filter_upwards [hz0, 𝒭.mpr                  hDen] with z hz hn
     have he := product_of_reciprocal_chart (x z) (z^(-d)) (f c z) t (zpow_ne_zero _ hz) hn p
     change product (x z) p = ((x z) 0 * (∏ i, (g i z-t)) / (z^(-d))^3) * V p z at he
     rw [he]
@@ -1428,7 +1441,7 @@ noncomputable section
 set_option maxHeartbeats 3000000 in
 theorem normalize_finite_spectra_with_fourth_mark (a b : Fin 4 → ℂ)
     (w : ℂ) (hw : w ≠ 0)
-    (ha : Function.Injective a) (hb : Function.Injective b)
+    (ha : 𝒞               a) (hb : 𝒞               b)
     (hab : ∀ i j, a i ≠ b j) :
     ∃ x : Fin 6 → ℂ, Distinct x ∧
       x 1 = ((a 3-a 1)*(a 2-a 0))/((a 3-a 0)*(a 2-a 1)) ∧
@@ -1498,7 +1511,7 @@ theorem normalize_finite_spectra_with_fourth_mark (a b : Fin 4 → ℂ)
     ring
 set_option maxHeartbeats 3000000 in
 theorem normalize_finite_spectra (a b : Fin 4 → ℂ) (w : ℂ) (hw : w ≠ 0)
-    (ha : Function.Injective a) (hb : Function.Injective b)
+    (ha : 𝒞               a) (hb : 𝒞               b)
     (hab : ∀ i j, a i ≠ b j) :
     ∃ x : Fin 6 → ℂ, Distinct x ∧ ∀ p : Perm, product x p = w * ∏ i, (a i - b (p i)) := by
   obtain ⟨x,hx,_,hp⟩ := normalize_finite_spectra_with_fourth_mark a b w hw ha hb hab
@@ -1507,12 +1520,12 @@ set_option maxHeartbeats 3000000 in
 theorem realize_chart_spectra (x : Fin 6 → ℂ) :
     ∃ a b : Fin 4 → ℂ, ∀ p : Perm, product x p = ∏ i, (a i - b (p i)) := by
   classical
-  let forbid := (Finset.univ.image (letter x)) ∪ ({0,1,x 1} : Finset ℂ)
+  let forbid := (𝒝.image        (letter x)) ∪ ({0,1,x 1} : Finset ℂ)
   obtain ⟨t,ht⟩ := Infinite.exists_notMem_finset forbid
   have hbt (j : Fin 4) : letter x j-t ≠ 0 := by
     intro h
     apply ht
-    exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨j,Finset.mem_univ _,sub_eq_zero.mp h⟩)
+    exact 𝔴                  _ (𝒩.mpr             ⟨j,𝒡            _,sub_eq_zero.mp h⟩)
   have h0t : 0-t ≠ 0 := by
     intro h
     apply ht
@@ -1530,7 +1543,7 @@ theorem realize_chart_spectra (x : Fin 6 → ℂ) :
     simp [forbid,hh]
   let m : ℂ := (0-t)*(1-t)*(x 1-t)*(∏ j, (letter x j-t))
   have hm : m ≠ 0 := mul_ne_zero (mul_ne_zero (mul_ne_zero h0t h1t) hxt)
-    (Finset.prod_ne_zero_iff.mpr (fun j _ => hbt j))
+    (𝒽.mpr                    (fun j _ => hbt j))
   obtain ⟨d,hd⟩ := IsAlgClosed.exists_pow_nat_eq (x 0*m) (show 0 < (4 : ℕ) by decide)
   let a : Fin 4 → ℂ := ![0,d/(0-t),d/(1-t),d/(x 1-t)]
   let b : Fin 4 → ℂ := fun j => d/(letter x j-t)
@@ -1637,14 +1650,14 @@ theorem classify_matching_gap_limit (x : ℂ → Fin 6 → ℂ) (s : Label) (m :
         (continuousAt_id.pow _).mul hBcont
       apply (hcont.tendsto.mono_left nhdsWithin_le_nhds).congr'
       filter_upwards [he] with z hz
-      rw [← hz, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hM]
+      rw [← hz, ← mul_assoc, ← pow_add, 𝕏               hM]
     let c := (0 : ℂ) ^ (m - M) * B 0
     let e : Label ≃ Equiv.Perm Point := Equiv.ofBijective asPerm asPerm_bijective
     have hLim (p : Label) : Tendsto (fun z => z ^ m * H z p) (𝓝[≠] (0 : ℂ)) (𝓝 (c - d p)) := by
       have h' : Tendsto (fun z => z ^ m * A z + z ^ m * V z p) (𝓝[≠] (0 : ℂ)) (𝓝 (c - d p)) := by
         simpa only [c, sub_eq_add_neg] using hAB.add (hV p)
       apply h'.congr'
-      exact Filter.Eventually.of_forall fun z => by dsimp [V]; ring
+      exact 𝒶                        fun z => by dsimp [V]; ring
     have hCLim (p : Equiv.Perm Point) : Tendsto
         (fun z => z ^ m * DeterminantalSpectralChart.product (x z) p) (𝓝[≠] (0 : ℂ))
         (𝓝 (c - d (e.symm p))) := by
@@ -1659,8 +1672,7 @@ theorem classify_matching_gap_limit (x : ℂ → Fin 6 → ℂ) (s : Label) (m :
     have hp (p : Label) : c - d p = matchingProduct (fun i => u * a i) (fun i => -(u * b i)) p := by
       have ht := hv (e p)
       rw [e.symm_apply_apply] at ht
-      simpa only [e, Equiv.ofBijective_apply, matchingProduct, ← sub_eq_add_neg, ← mul_sub, Finset.prod_mul_distrib,
-        Finset.prod_const, Finset.card_univ, Fintype.card_fin, hu] using ht
+      simpa only [e, Equiv.ofBijective_apply, matchingProduct, ← sub_eq_add_neg, ← mul_sub, 𝒲                   , 𝔖             , 𝓷            , 𝓶            , hu] using ht
     intro p
     rw [← hp s, hs, ← hp p]
     ring
@@ -1678,7 +1690,7 @@ theorem classify_matching_gap_limit (x : ℂ → Fin 6 → ℂ) (s : Label) (m :
       tendsto_pi_nhds.mpr fun p => hV p
     have hy : Tendsto (fun z => a z • Y z) (𝓝[≠] (0 : ℂ)) (𝓝 y) := by
       apply (continuous_lift.continuousAt.tendsto.comp hy₀).congr'
-      exact Filter.Eventually.of_forall fun z => lift_smul _ _
+      exact 𝒶                        fun z => lift_smul _ _
     have hb : Tendsto (fun z => b z * A z) (𝓝[≠] (0 : ℂ)) (𝓝 1) := by
       have h := (hBcont.div_const (B 0)).tendsto.mono_left
         (show 𝓝[≠] (0 : ℂ) ≤ 𝓝 0 from nhdsWithin_le_nhds)
@@ -1702,11 +1714,11 @@ theorem classify_matching_gap_limit (x : ℂ → Fin 6 → ℂ) (s : Label) (m :
       filter_upwards [self_mem_nhdsWithin] with z hz
       exact pow_ne_zero m hz
     refine ⟨y, constantHessian_zero_of_dominant_constant Y A a b y
-      (Filter.Eventually.of_forall hgrad) hy hb hba ha, ?_⟩
+      (𝒶                        hgrad) hy hb hba ha, ?_⟩
     have hyP (p : Label) : project y p = -d p := by
       have ht : Tendsto (fun z => z ^ m * V z p) (𝓝[≠] (0 : ℂ)) (𝓝 (project y p)) := by
         apply ((continuous_project p).continuousAt.tendsto.comp hy).congr'
-        exact Filter.Eventually.of_forall fun z => by
+        exact 𝒶                        fun z => by
           change project (a z • Y z) p = _
           rw [project_smul, hproj]
       exact tendsto_nhds_unique ht (hV p)
@@ -1731,8 +1743,8 @@ theorem extra_contact_along_direction {ι : Type*} [Fintype ι] [DecidableEq ι]
     by_contra! h
     apply hv
     funext i
-    exact (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => h j)).mp hV i (Finset.mem_univ _)
-  let D : Finset ι := Finset.univ.filter fun i => v i < 0
+    exact (𝓌                             (fun j _ => h j)).mp hV i (𝒡            _)
+  let D : Finset ι := 𝒝.filter        fun i => v i < 0
   have hD : D.Nonempty := by
     obtain ⟨i, hi⟩ := hneg
     exact ⟨i, by simpa [D] using hi⟩
@@ -1755,12 +1767,12 @@ theorem extra_contact_along_direction {ι : Type*} [Fintype ι] [DecidableEq ι]
     dsimp [t, ratio]
     field_simp [ne_of_lt hjv]
     ring
-  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
-      ← Finset.mul_sum, hV, mul_zero, add_zero]
+  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, 𝒬                  ,
+      ← 𝒧          , hV, mul_zero, add_zero]
   · rw [map_add, map_smul, smul_eq_mul]
     linarith [mul_nonpos_of_nonneg_of_nonpos ht hJ]
 theorem positive_leading_of_extra_contacts {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (T : Finset ι) (D : ℂ →ₗ[ℝ] (ι → ℝ)) (hD : Function.Injective D)
+    (T : Finset ι) (D : ℂ →ₗ[ℝ] (ι → ℝ)) (hD : 𝒞               D)
     (J : (ι → ℝ) →ₗ[ℝ] ℝ) (hT : ∀ z i, i ∈ T → D z i = 0)
     (hbound : ∀ z, (∀ i, 0 ≤ D z i) → 0 < (∑ i, D z i) →
       (∃ i ∉ T, D z i = 0) → 0 < J (D z))
@@ -1769,28 +1781,27 @@ theorem positive_leading_of_extra_contacts {ι : Type*} [Fintype ι] [DecidableE
   classical
   let p := D z
   have hpSum : 0 < ∑ i, p i := by
-    have h0 : 0 ≤ ∑ i, p i := Finset.sum_nonneg (fun i _ => hp i)
+    have h0 : 0 ≤ ∑ i, p i := 𝓂              (fun i _ => hp i)
     by_contra! h
     have heq : (∑ i, p i) = 0 := le_antisymm h h0
     have hp0 : p = 0 := by
       funext i
-      exact (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => hp j)).mp heq i (Finset.mem_univ _)
+      exact (𝓌                             (fun j _ => hp j)).mp heq i (𝒡            _)
     apply hz
     apply hD
     simpa using hp0
-  let y := Complex.I * z
+  let y := 𝓙      * z
   let c : ℝ := (∑ i, D y i) / (∑ i, p i)
   let v := y - c • z
   have hv : v ≠ 0 := by
     intro h
-    have hy : Complex.I * z = (c : ℂ) * z := by
-      simpa only [v, y, Complex.real_smul] using sub_eq_zero.mp h
-    have hI : Complex.I = (c : ℂ) := mul_right_cancel₀ hz hy
-    have := congrArg Complex.im hI
+    have hy : 𝓙      * z = (c : ℂ) * z := by
+      simpa only [v, y, 𝒾             ] using sub_eq_zero.mp h
+    have hI : 𝓙      = (c : ℂ) := mul_right_cancel₀ hz hy
+    have := congrArg 𝔋       hI
     norm_num at this
   have hsum : ∑ i, D v i = 0 := by
-    simp only [v, map_sub, map_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-      Finset.sum_sub_distrib, ← Finset.mul_sum]
+    simp only [v, map_sub, map_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, 𝒴                  , ← 𝒧          ]
     change (∑ i, D y i) - ((∑ i, D y i) / (∑ i, p i)) * (∑ i, p i) = 0
     rw [div_mul_cancel₀ _ hpSum.ne', sub_self]
   have bridge (u : ℂ) (hu : u ≠ 0) (hs : ∑ i, D u i = 0) (hj : J (D u) ≤ 0) : 0 < J p := by
@@ -1808,7 +1819,7 @@ theorem positive_leading_of_extra_contacts {ι : Type*} [Fintype ι] [DecidableE
   by_cases hj : J (D v) ≤ 0
   · exact bridge v hv hsum hj
   · exact bridge (-v) (neg_ne_zero.mpr hv)
-      (by simp [Finset.sum_neg_distrib, hsum]) (by simpa using (le_of_lt (lt_of_not_ge hj)))
+      (by simp [𝔭                  , hsum]) (by simpa using (le_of_lt (lt_of_not_ge hj)))
 end DeterminantalSeven
 end
 
@@ -1830,47 +1841,46 @@ theorem hasDerivAt_det_of_eq_one {f : ℝ → Matrix n n ℂ} {D : Matrix n n �
     (h : HasDerivAt f D 0) (h0 : f 0 = 1) : HasDerivAt (fun t => (f t).det) D.trace 0 := by
   classical
   let d (σ : Equiv.Perm n) : ℂ :=
-    ∑ i : n, (∏ j ∈ Finset.univ.erase i, f 0 (σ j) j) * D (σ i) i
+    ∑ i : n, (∏ j ∈ 𝒝.erase        i, f 0 (σ j) j) * D (σ i) i
   have hprod (σ : Equiv.Perm n) : HasDerivAt (fun t => ∏ i, f t (σ i) i) (d σ) 0 := by
     simpa only [d, smul_eq_mul] using
-      HasDerivAt.fun_finsetProd (u := (Finset.univ : Finset n)) (fun i _ => hasDerivAt_entry h (σ i) i)
+      HasDerivAt.fun_finsetProd (u := (𝒝        : Finset n)) (fun i _ => hasDerivAt_entry h (σ i) i)
   let c (σ : Equiv.Perm n) : ℂ := ((Equiv.Perm.sign σ : ℤ) : ℂ)
   have hsum : HasDerivAt (fun t => ∑ σ, c σ * ∏ i, f t (σ i) i) (∑ σ, c σ * d σ) 0 :=
     HasDerivAt.fun_sum (fun σ _ => (hprod σ).const_mul (c σ))
   have hvanish (σ : Equiv.Perm n) (hσ : σ ≠ 1) : d σ = 0 := by
     unfold d
-    apply Finset.sum_eq_zero
+    apply 𝓢              
     intro i _
-    obtain ⟨j, hj, k, hk, hjk⟩ := Finset.one_lt_card.mp (Equiv.Perm.one_lt_card_support_of_ne_one hσ)
-    have hex : ∃ l ∈ Finset.univ.erase i, σ l ≠ l := by
+    obtain ⟨j, hj, k, hk, hjk⟩ := Ľ.mp                 (Equiv.Perm.one_lt_card_support_of_ne_one hσ)
+    have hex : ∃ l ∈ 𝒝.erase        i, σ l ≠ l := by
       by_cases hji : j = i
-      · exact ⟨k, Finset.mem_erase.mpr ⟨hji ▸ hjk.symm, Finset.mem_univ k⟩,
+      · exact ⟨k, 𝓄.mpr             ⟨hji ▸ hjk.symm, 𝒡            k⟩,
           Equiv.Perm.mem_support.mp hk⟩
-      · exact ⟨j, Finset.mem_erase.mpr ⟨hji, Finset.mem_univ j⟩,
+      · exact ⟨j, 𝓄.mpr             ⟨hji, 𝒡            j⟩,
           Equiv.Perm.mem_support.mp hj⟩
     obtain ⟨l, hl, hmove⟩ := hex
-    have hp : (∏ j ∈ Finset.univ.erase i, f 0 (σ j) j) = 0 :=
-      Finset.prod_eq_zero hl (by rw [h0, Matrix.one_apply_ne hmove])
+    have hp : (∏ j ∈ 𝒝.erase        i, f 0 (σ j) j) = 0 := 𝓬                hl (by rw [h0, ē                  hmove])
     rw [hp, zero_mul]
   have hEq : (∑ σ, c σ * d σ) = D.trace := by
-    rw [Finset.sum_eq_single (1 : Equiv.Perm n)]
-    · simp [c, d, h0, Matrix.trace, Equiv.Perm.one_apply, Matrix.one_apply]
+    rw [𝔵                 (1 : Equiv.Perm n)]
+    · simp [c, d, h0, 𝕣        , Equiv.Perm.one_apply, ĕ              ]
     · intro σ _ hσ
       rw [hvanish σ hσ, mul_zero]
     · simp
   rw [hEq] at hsum
   convert hsum using 1
   funext t
-  exact Matrix.det_apply' _
+  exact ĥ                _
 theorem hasDerivAt_det_of_det_ne_zero {f : ℝ → Matrix n n ℂ} {D : Matrix n n ℂ}
     (h : HasDerivAt f D 0) (hdet : (f 0).det ≠ 0) :
     HasDerivAt (fun t => (f t).det) ((f 0).det * ((f 0)⁻¹ * D).trace) 0 := by
   let C := f 0
   have hC : IsUnit C.det := isUnit_iff_ne_zero.mpr hdet
-  have hg := hasDerivAt_det_of_eq_one (h.const_mul C⁻¹) (Matrix.nonsing_inv_mul C hC)
+  have hg := hasDerivAt_det_of_eq_one (h.const_mul C⁻¹) (Ę                     C hC)
   have heq : (fun t => C.det * (C⁻¹ * f t).det) = fun t => (f t).det := by
     funext t
-    rw [← Matrix.det_mul, Matrix.mul_nonsing_inv_cancel_left C (f t) hC]
+    rw [← 𝓇          , 𝔐                               C (f t) hC]
   simpa only [heq] using hg.const_mul C.det
 private lemma hasDerivAt_relative_exp (A B K : Matrix n n ℂ) :
     HasDerivAt (fun t : ℝ => A + exp (t • K) * B * exp (t • (-K))) (K * B - B * K) 0 := by
@@ -1892,29 +1902,29 @@ theorem skew_jacobi_trace_zero_of_unitary_max (A B : Matrix n n ℂ)
     (show (F 0).det ≠ 0 by rwa [hF0])
   change HasDerivAt (fun t => (F t).det) ((F 0).det * ((F 0)⁻¹ * (K * B - B * K)).trace) 0 at hd
   rw [hF0] at hd
-  have hr := (Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hd).const_mul s
+  have hr := (𝖐.hasFDerivAt.comp_hasDerivAt          0 hd).const_mul s
   have hlim : IsLocalMax (fun t => s * (F t).det.re) 0 := by
-    apply Filter.Eventually.of_forall
+    apply 𝒶                       
     intro t
     let X := t • K
     have hstarX : star X = -X := by simp [X, star_smul, hK]
     have hstarExp : star (exp X) = exp (-X) := by rw [star_exp, hstarX]
     have hu : exp X ∈ unitary (Matrix n n ℂ) := by
       rw [Unitary.mem_iff, hstarExp,
-        ← Matrix.exp_add_of_commute (-X) X (Commute.refl X).neg_left,
-        ← Matrix.exp_add_of_commute X (-X) (Commute.refl X).neg_right,
+        ← 𝔢                      (-X) X (Commute.refl X).neg_left,
+        ← 𝔢                      X (-X) (Commute.refl X).neg_right,
         neg_add_cancel, add_neg_cancel, exp_zero, and_self_iff]
     let U : unitary (Matrix n n ℂ) := ⟨exp X, hu⟩
     have hstar : star U.val = exp (t • (-K)) := by simpa [X] using hstarExp
     simpa only [F, hF0, hstar] using hmax U
   have him : (A + B).det.im = 0 := by
     have hconj := congrArg (fun M : Matrix n n ℂ => M.det.im) (hA.add hB).eq
-    simp only [det_conjTranspose, Complex.star_def, Complex.conj_im] at hconj
+    simp only [det_conjTranspose, 𝒹            , 𝓺           ] at hconj
     linarith
-  have hre : (A + B).det.re ≠ 0 := fun he => hdet (Complex.ext he him)
+  have hre : (A + B).det.re ≠ 0 := fun he => hdet (𝓡        he him)
   have hderiv : s * (((A + B).det * ((A + B)⁻¹ * (K * B - B * K)).trace).re) = 0 :=
     hr.deriv.symm.trans hlim.deriv_eq_zero
-  rw [Complex.mul_re, him, zero_mul, sub_zero] at hderiv
+  rw [𝒳          , him, zero_mul, sub_zero] at hderiv
   exact (mul_eq_zero.mp ((mul_eq_zero.mp hderiv).resolve_left hs)).resolve_left hre
 end DeterminantalFour
 end
@@ -1937,27 +1947,26 @@ theorem commute_of_skew_jacobi_trace_zero (A B : Matrix n n ℂ)
     simp [D, star_sub, star_mul, hBs, hCs, neg_sub]
   have hK : star (star D) = -(star D) := by rw [star_star, hDs, neg_neg]
   have hcycle (K : Matrix n n ℂ) : (C⁻¹ * (K * B - B * K)).trace = (D * K).trace := by
-    rw [Matrix.mul_sub, Matrix.trace_sub, Matrix.trace_mul_cycle', ← Matrix.mul_assoc B C⁻¹ K, ← Matrix.mul_assoc C⁻¹ B K,
-      ← Matrix.trace_sub, ← Matrix.sub_mul]
+    rw [𝕘          , 𝕈            , č                     , ← 𝒯             B C⁻¹ K, ← 𝒯             C⁻¹ B K,
+      ← 𝕈            , ← ď            ]
   have hre : (D * star D).trace.re = 0 := by
     have hh := htrace (star D) hK
     change (C⁻¹ * (star D * B - B * star D)).trace.re = 0 at hh
     rwa [hcycle] at hh
   have him : (D * star D).trace.im = 0 := by
-    have hh := Matrix.isHermitian_mul_conjTranspose_self D
-    have he := congrArg Matrix.trace hh.eq
-    rw [trace_conjTranspose, Complex.star_def] at he
-    have hi := congrArg Complex.im he
-    simp only [Complex.conj_im] at hi
-    rw [Matrix.star_eq_conjTranspose]
+    have hh := ĝ                                        D
+    have he := congrArg 𝕣         hh.eq
+    rw [trace_conjTranspose, 𝒹            ] at he
+    have hi := congrArg 𝔋       he
+    simp only [𝓺           ] at hi
+    rw [𝒤                        ]
     linarith
-  have hzero : D = 0 := Matrix.trace_mul_conjTranspose_self_eq_zero_iff.mp (Complex.ext hre him)
+  have hzero : D = 0 := Ď.mp                                              (𝓡        hre him)
   have hDC : B * C⁻¹ = C⁻¹ * B := sub_eq_zero.mp hzero
   have hu : IsUnit C.det := isUnit_iff_ne_zero.mpr hdet
   have he := congrArg (fun X : Matrix n n ℂ => C * (X * C)) hDC
   change C * ((B * C⁻¹) * C) = C * ((C⁻¹ * B) * C) at he
-  rw [Matrix.nonsing_inv_mul_cancel_right C B hu, Matrix.mul_assoc C⁻¹ B C,
-    Matrix.mul_nonsing_inv_cancel_left C (B * C) hu] at he
+  rw [ė                                  C B hu, 𝒯             C⁻¹ B C, 𝔐                               C (B * C) hu] at he
   change (A + B) * B = B * (A + B) at he
   rw [add_mul, mul_add] at he
   exact add_right_cancel he
@@ -1984,7 +1993,7 @@ private theorem matching_at (a c : Fin 4 → ℂ) (e f : Equiv.Perm (Fin 4)) :
   rw [← Equiv.prod_comp e (fun i => a i - c ((e.symm.trans f) i))]
   simp [Fin.prod_univ_four]
 theorem mixedCrossRatio_im_eq_zero_of_collinear
-    (a c : Fin 4 → ℂ) (ha : Function.Injective a) (hc : Function.Injective c)
+    (a c : Fin 4 → ℂ) (ha : 𝒞               a) (hc : 𝒞               c)
     (hac : ∀ i j, a i ≠ c j) {η : ℂ} (hη : η ≠ 0) {M : ℝ}
     (hline : ∀ p : Equiv.Perm (Fin 4), (η * ∏ i, (a i - c (p i))).im = M)
     {i j k l : Fin 4} (hij : i ≠ j) (hkl : k ≠ l) :
@@ -1995,7 +2004,7 @@ theorem mixedCrossRatio_im_eq_zero_of_collinear
   let t : Equiv.Perm (Fin 4) := Equiv.swap 2 3
   let P (p : Equiv.Perm (Fin 4)) : ℂ := ∏ r, (a r - c (p r))
   have hz (p q : Equiv.Perm (Fin 4)) : (η * (P p - P q)).im = 0 := by
-    rw [mul_sub, Complex.sub_im, hline p, hline q, sub_self]
+    rw [mul_sub, 𝕐          , hline p, hline q, sub_self]
   let x : ℂ := (a i - c k) * (a j - c l)
   let y : ℂ := (a i - c l) * (a j - c k)
   let r : ℂ := (a (e 2) - c (f 2)) * (a (e 3) - c (f 3))
@@ -2026,10 +2035,10 @@ theorem mixedCrossRatio_im_eq_zero_of_collinear
   change (x / y).im = 0
   have heq : x / y = (η * (x * (r - u))) / (η * (y * (r - u))) := by
     field_simp
-  rw [heq, Complex.div_im, hx, hy]
+  rw [heq, 𝕔          , hx, hy]
   simp
 theorem exists_real_projective_chart_of_mixedCrossRatios
-    (a c : Fin 4 → ℂ) (ha : Function.Injective a) (hc : Function.Injective c)
+    (a c : Fin 4 → ℂ) (ha : 𝒞               a) (hc : 𝒞               c)
     (hac : ∀ i j, a i ≠ c j)
     (hcross : ∀ {i j k l : Fin 4}, i ≠ j → k ≠ l →
       (((a i - c k) * (a j - c l)) / ((a i - c l) * (a j - c k))).im = 0) :
@@ -2073,23 +2082,23 @@ theorem exists_real_projective_chart_of_mixedCrossRatios
         (sub_ne_zero.mpr (fun e => h01 (hc e)))) hzero
     have hqre : q.re ≠ 1 := by
       intro h
-      exact hq (Complex.ext (by simpa using h) (by simpa using hqi))
+      exact hq (𝓡        (by simpa using h) (by simpa using hqi))
     have hh : (T (a i)).im = q.re * (T (a i)).im := by
-      simpa only [Complex.sub_im, Complex.mul_im, hTc, hqi, zero_mul, mul_zero,
-        add_zero, sub_zero] using congrArg Complex.im he
+      simpa only [𝕐          , 𝖛          , hTc, hqi, zero_mul, mul_zero,
+        add_zero, sub_zero] using congrArg 𝔋       he
     have hz : (1 - q.re) * (T (a i)).im = 0 := by
       rw [sub_mul, one_mul, sub_eq_zero]
       exact hh
     exact (mul_eq_zero.mp hz).resolve_left (sub_ne_zero.mpr hqre.symm)
-  let F : Finset ℝ := (Finset.univ.image fun i => (T (a i)).re) ∪
-    (Finset.univ.image fun j => (T (c j)).re)
+  let F : Finset ℝ := (𝒝.image        fun i => (T (a i)).re) ∪
+    (𝒝.image        fun j => (T (c j)).re)
   obtain ⟨ρ, hρ⟩ := Infinite.exists_notMem_finset F
   have hρa (i : Fin 4) : (T (a i)).re ≠ ρ := by
     intro h
-    exact hρ (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, h⟩))
+    exact hρ (𝔴                  _ (𝒩.mpr             ⟨i, 𝒡            _, h⟩))
   have hρc (j : Fin 4) : (T (c j)).re ≠ ρ := by
     intro h
-    exact hρ (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨j, Finset.mem_univ _, h⟩))
+    exact hρ (Ł                     _ (𝒩.mpr             ⟨j, 𝒡            _, h⟩))
   let γ := k - (ρ : ℂ)
   let δ := (ρ : ℂ) * a 0 - k * a 1
   have hdet : γ * a 0 + δ = k * (a 0 - a 1) := by
@@ -2106,7 +2115,7 @@ theorem exists_real_projective_chart_of_mixedCrossRatios
     have hd : T z - (ρ : ℂ) ≠ 0 := by
       intro h
       apply hρz
-      simpa using congrArg Complex.re (sub_eq_zero.mp h)
+      simpa using congrArg 𝔊       (sub_eq_zero.mp h)
     have he : γ * z + δ = (z - a 0) * (T z - (ρ : ℂ)) := by
       dsimp [γ, δ, T]
       field_simp [hza]; ring
@@ -2114,7 +2123,7 @@ theorem exists_real_projective_chart_of_mixedCrossRatios
     rw [he, one_mul, ← sub_eq_add_neg]
     have heq : (z - a 0) / ((z - a 0) * (T z - (ρ : ℂ))) = 1 / (T z - (ρ : ℂ)) := by
       field_simp
-    rw [heq, Complex.div_im]
+    rw [heq, 𝕔          ]
     simp [him]
   refine ⟨1, -a 0, γ, δ, ?_, fun i => (hchart _ (hTa i) (hρa i)).1,
     fun j => (hchart _ (hTc j) (hρc j)).1, fun i => (hchart _ (hTa i) (hρa i)).2,
@@ -2123,11 +2132,11 @@ theorem exists_real_projective_chart_of_mixedCrossRatios
 theorem phase_for_collinear_values {ι : Type*} (z : ι → ℂ) (s : ι) (η : ℂ)
     (hη : η ≠ 0) (h : ∀ i, (η * (z i - z s)).re = 0) :
     ∃ ν : ℂ, ν ≠ 0 ∧ ∃ M : ℝ, ∀ i, (ν * z i).im = M := by
-  refine ⟨Complex.I * η, mul_ne_zero Complex.I_ne_zero hη, (η * z s).re, ?_⟩
+  refine ⟨𝓙      * η, mul_ne_zero Ć                hη, (η * z s).re, ?_⟩
   intro i
   have hi := h i
-  rw [mul_sub, Complex.sub_re] at hi
-  rw [mul_assoc, Complex.I_mul_im]
+  rw [mul_sub, 𝒻          ] at hi
+  rw [mul_assoc, ć              ]
   exact sub_eq_zero.mp hi
 end DeterminantalFour
 end
@@ -2144,31 +2153,30 @@ private theorem image_mass_nonneg {n : Type} [Fintype n] [DecidableEq n]
   classical
   by_cases hcard : I.card = J.card
   · refine (hw I J).trans_eq ?_
-    refine Finset.sum_congr rfl ?_
+    refine 𝒣             rfl ?_
     intro σ _
     have himage : (∀ i ∈ I, σ i ∈ J) ↔ I.image σ = J := by
       constructor
       · intro h
-        apply Finset.eq_of_subset_of_card_le
+        apply 𝓒                          
         · intro x hx
-          obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
+          obtain ⟨i, hi, rfl⟩ := 𝒩.mp             hx
           exact h i hi
-        · rw [Finset.card_image_of_injective I σ.injective, hcard]
+        · rw [𝒱                           I σ.injective, hcard]
       · intro h i hi
         rw [← h]
-        exact Finset.mem_image_of_mem σ hi
+        exact 𝓑                    σ hi
     simp [himage, mul_ite]
   · have hne (σ : Equiv.Perm n) : I.image σ ≠ J := by
       intro h
       apply hcard
-      rw [← h, Finset.card_image_of_injective I σ.injective]
+      rw [← h, 𝒱                           I σ.injective]
     simp [hne]
 open Matrix
 open scoped ComplexConjugate
 private theorem mask_transpose {n : Type} [Fintype n] [DecidableEq n]
     (S : Finset n) (A : Matrix n n ℂ) :
-    Matrix.det (fun i => if i ∈ S then A.transpose i else (1 : Matrix n n ℂ) i) =
-      Matrix.det (fun i => if i ∈ S then A i else (1 : Matrix n n ℂ) i) := by
+    𝒿       (fun i => if i ∈ S then A.transpose i else (1 : Matrix n n ℂ) i) = 𝒿       (fun i => if i ∈ S then A i else (1 : Matrix n n ℂ) i) := by
   let P : Matrix n n ℂ := diagonal (fun i => if i ∈ S then 1 else 0)
   have mask (M : Matrix n n ℂ) :
       ((fun i => if i ∈ S then M i else (1 : Matrix n n ℂ) i) : Matrix n n ℂ) =
@@ -2187,24 +2195,24 @@ private theorem signed_expansion_complex {n : Type} [Fintype n] [DecidableEq n]
   intro M
   have entries (i j : n) : (M * V) i j = (if i ∈ S then a i + b j else 1) * V i j := by
     have e : (diagonal a + V * diagonal b * W) * V = diagonal a * V + V * diagonal b := by
-      rw [add_mul, Matrix.mul_assoc (V * diagonal b), hWV, mul_one]
+      rw [add_mul, 𝒯             (V * diagonal b), hWV, mul_one]
     by_cases hi : i ∈ S
     · calc
-        (M * V) i j = ((diagonal a + V * diagonal b * W) * V) i j := by rw [Matrix.mul_apply, Matrix.mul_apply]; simp only [M, hi, if_true]
-        _ = _ := by rw [e]; simp [hi, Matrix.diagonal_mul, Matrix.mul_diagonal]; ring
+        (M * V) i j = ((diagonal a + V * diagonal b * W) * V) i j := by rw [𝒰            , 𝒰            ]; simp only [M, hi, if_true]
+        _ = _ := by rw [e]; simp [hi, 𝓜               , 𝓃               ]; ring
     · calc
-        (M * V) i j = ((1 : Matrix n n ℂ) * V) i j := by rw [Matrix.mul_apply, Matrix.mul_apply]; simp only [M, hi, if_false]
+        (M * V) i j = ((1 : Matrix n n ℂ) * V) i j := by rw [𝒰            , 𝒰            ]; simp only [M, hi, if_false]
         _ = _ := by simp [hi]
-  have hv := congrArg Matrix.det hWV
+  have hv := congrArg 𝒿       hWV
   simp only [det_mul, det_one] at hv
   calc
     M.det = (M * V).transpose.det * W.det := by rw [det_transpose, det_mul]; linear_combination -M.det * hv
     _ = _ := by
-      rw [det_apply', Finset.sum_mul]
-      apply Finset.sum_congr rfl
+      rw [det_apply', 𝓈          ]
+      apply 𝒣             rfl
       intro σ _
-      simp only [transpose_apply, entries, Finset.prod_mul_distrib]
-      rw [Finset.prod_ite_mem]
+      simp only [transpose_apply, entries, 𝒲                   ]
+      rw [𝔉               ]
       simp
       ring
 private theorem signed_compression {n : Type} [Fintype n] [DecidableEq n]
@@ -2226,7 +2234,7 @@ private theorem signed_compression {n : Type} [Fintype n] [DecidableEq n]
     simpa [h] using e.symm
   change (∑ σ, (h σ).re) = 1 ∧ _
   constructor
-  · simpa only [Complex.re_sum, Complex.one_re] using congrArg Complex.re hs
+  · simpa only [𝓎          , 𝔁          ] using congrArg 𝔊       hs
   intro a b S M
   let Z (σ : Equiv.Perm n) := ∏ i ∈ S, (a i + b (σ i))
   change M.det = ∑ σ, (h σ).re • Z σ
@@ -2235,28 +2243,28 @@ private theorem signed_compression {n : Type} [Fintype n] [DecidableEq n]
     (show V.transpose * W.transpose = 1 by rw [← transpose_mul, hWV, transpose_one]) a b S
   have ht : diagonal a + W.transpose * diagonal b * V.transpose =
       (diagonal a + V * diagonal b * W).transpose := by
-    simp only [transpose_add, transpose_mul, diagonal_transpose, Matrix.mul_assoc]
+    simp only [transpose_add, transpose_mul, diagonal_transpose, 𝒯            ]
   dsimp only at et
   rw [ht, mask_transpose] at et
   have hw (σ : Equiv.Perm n) :
       ((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, W.transpose i (σ i)) * V.transpose.det = conj (h σ) := by
-    simp only [h, V, W, Matrix.star_eq_conjTranspose, transpose_apply, conjTranspose_apply,
-      det_transpose, det_conjTranspose, map_mul, map_prod, map_intCast, Complex.star_def, Complex.conj_conj]
+    simp only [h, V, W, 𝒤                        , transpose_apply, conjTranspose_apply,
+      det_transpose, det_conjTranspose, map_mul, map_prod, map_intCast, 𝒹            , 𝔓             ]
   change M.det = ∑ σ : Equiv.Perm n, _ * Z σ at et
   simp_rw [hw] at et
   apply (mul_right_inj' (show (2 : ℂ) ≠ 0 by norm_num)).mp
   calc
     2 * M.det = (∑ σ, h σ * Z σ) + (∑ σ, conj (h σ) * Z σ) := by rw [← e, ← et]; ring
     _ = _ := by
-      rw [← Finset.sum_add_distrib, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [← 𝒬                  , 𝒧          ]
+      apply 𝒣             rfl
       intro σ _
-      rw [← add_mul, Complex.add_conj]
-      simp [Complex.real_smul, Z, mul_assoc]
+      rw [← add_mul, 𝔙            ]
+      simp [𝒾             , Z, mul_assoc]
 open scoped ComplexOrder NNReal
 private theorem compression_nonneg {n : Type} [Fintype n] [DecidableEq n]
     (S : Finset n) (A : Matrix n n ℂ) (ha : A.PosSemidef) :
-    0 ≤ Matrix.det (fun i => if i ∈ S then A i else (1 : Matrix n n ℂ) i) := by
+    0 ≤ 𝒿       (fun i => if i ∈ S then A i else (1 : Matrix n n ℂ) i) := by
   let P : Matrix n n ℂ := diagonal (fun i => if i ∈ S then 1 else 0)
   let Q : Matrix n n ℂ := diagonal (fun i => if i ∈ S then 0 else 1)
   have hPP : P * P = P := by
@@ -2281,7 +2289,7 @@ private theorem compression_nonneg {n : Type} [Fintype n] [DecidableEq n]
     by_cases hi : i ∈ S <;> simp [P, diagonal_mul, hi]
   rw [m]
   have hswap : det (1 + P * (A - 1)) = det (1 + P * (A - 1) * P) := by
-    rw [det_one_add_mul_comm (P * (A - 1)) P, ← Matrix.mul_assoc P P, hPP]
+    rw [det_one_add_mul_comm (P * (A - 1)) P, ← 𝒯             P P, hPP]
   have he : 1 + P * (A - 1) * P = Q + P * A * P := by
     rw [mul_sub, sub_mul, mul_one, hPP, ← hQP]
     abel
@@ -2299,45 +2307,43 @@ private theorem block_marginals {n : Type} [Fintype n] [DecidableEq n]
   have hd : (diagonal b).PosSemidef := posSemidef_diagonal_iff.mpr (fun i => by simp [b]; split <;> simp)
   have h := compression_nonneg I _ (hd.mul_mul_conjTranspose_same U.val)
   have e := hexp (fun _ => 0) b I
-  simp only [diagonal_zero, zero_add, Matrix.star_eq_conjTranspose] at e
+  simp only [diagonal_zero, zero_add, 𝒤                        ] at e
   rw [e] at h
-  have r := (Complex.nonneg_iff.mp h).1
-  simp only [b, Finset.prod_boole, Complex.re_sum, Complex.real_smul] at r
+  have r := (𝔿.mp               h).1
+  simp only [b, 𝔘             , 𝓎          , 𝒾             ] at r
   convert r using 1
-  apply Finset.sum_congr rfl
+  apply 𝒣             rfl
   intro σ _
   split <;> simp_all
 private theorem weighted_sum_of_fibers {ι κ E : Type} [Fintype ι] [Fintype κ] [DecidableEq κ]
     [AddCommMonoid E] [Module ℝ E] (p : ι → κ) (w : ι → ℝ) (v : κ → E) :
     (∑ i, w i • v (p i)) = ∑ j, (∑ i, if p i = j then w i else 0) • v j := by
-  simp_rw [Finset.sum_smul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun _ _ => ?_)
+  simp_rw [Ĭ             ]
+  rw [𝓊           ]
+  refine 𝒣             rfl (fun _ _ => ?_)
   simp [ite_smul]
 private theorem hull_of_positive_fibers {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq κ]
     (p : ι → κ) (w : ι → ℝ) (v : κ → ℂ) (hw₁ : (∑ i, w i) = 1)
     (hnonneg : ∀ j, 0 ≤ ∑ i, if p i = j then w i else 0) :
-    (∑ i, w i • v (p i)) ∈ convexHull ℝ (Set.range (fun i => v (p i))) := by
+    (∑ i, w i • v (p i)) ∈ convexHull ℝ (𝒪      (fun i => v (p i))) := by
   classical
-  let S := Finset.univ.image p
+  let S := 𝒝.image        p
   let m (j : κ) := ∑ i, if p i = j then w i else 0
   have hmzero (j : κ) (hj : j ∉ S) : m j = 0 := by
-    have hp (i : ι) : p i ≠ j := fun he => hj (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, he⟩)
+    have hp (i : ι) : p i ≠ j := fun he => hj (𝒩.mpr             ⟨i, 𝒡            _, he⟩)
     simp [m, hp]
-  have hs : (∑ j ∈ S, m j) = ∑ j, m j :=
-    Finset.sum_subset (Finset.subset_univ S) (fun j _ hj => hmzero j hj)
+  have hs : (∑ j ∈ S, m j) = ∑ j, m j := 𝕄              (𝓰               S) (fun j _ hj => hmzero j hj)
   have ht : (∑ j, m j) = 1 := by
     have he := weighted_sum_of_fibers p w (fun _ => (1 : ℝ))
     simp only [smul_eq_mul, mul_one] at he
     exact he.symm.trans hw₁
   rw [weighted_sum_of_fibers]
   change (∑ j, m j • v j) ∈ convexHull ℝ _
-  have hsum : (∑ j ∈ S, m j • v j) = ∑ j, m j • v j :=
-    Finset.sum_subset (Finset.subset_univ S) (fun j _ hj => by rw [hmzero j hj, zero_smul])
+  have hsum : (∑ j ∈ S, m j • v j) = ∑ j, m j • v j := 𝕄              (𝓰               S) (fun j _ hj => by rw [hmzero j hj, zero_smul])
   rw [← hsum]
   refine (convex_convexHull ℝ _).sum_mem (fun j _ => hnonneg j) (hs.trans ht) ?_
   intro j hj
-  obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hj
+  obtain ⟨i, _, rfl⟩ := 𝒩.mp             hj
   exact subset_convexHull ℝ _ ⟨i, rfl⟩
 theorem hull_of_two_b_values {n : Type} [Fintype n] [DecidableEq n]
     (U : unitary (Matrix n n ℂ)) (a b : n → ℂ) (T : Finset n)
@@ -2345,26 +2351,26 @@ theorem hull_of_two_b_values {n : Type} [Fintype n] [DecidableEq n]
     let w (σ : Equiv.Perm n) :=
       (((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, U.val i (σ i)) * (star U.val).det).re
     (∑ σ, w σ • (∏ i ∈ T, (a i + b (σ i)))) ∈ convexHull ℝ
-      (Set.range fun (σ : Equiv.Perm n) => ∏ i ∈ T, (a i + b (σ i))) := by
+      (𝒪      fun (σ : Equiv.Perm n) => ∏ i ∈ T, (a i + b (σ i))) := by
   classical
   intro w
   obtain ⟨hw₁, hdet⟩ := signed_compression U
   change (∑ σ, w σ) = 1 at hw₁
-  let J := Finset.univ.filter (fun j => b j = β)
+  let J := 𝒝.filter        (fun j => b j = β)
   let P (σ : Equiv.Perm n) := J.image σ.symm
   let Q (I : Finset n) := ∏ i ∈ T, (a i + if i ∈ I then β else α)
   have hmem (σ : Equiv.Perm n) (i : n) : i ∈ P σ ↔ b (σ i) = β := by
     constructor
     · intro hi
-      obtain ⟨j, hj, heq⟩ := Finset.mem_image.mp hi
+      obtain ⟨j, hj, heq⟩ := 𝒩.mp             hi
       have he : j = σ i := by simpa using congrArg σ heq
       subst j
-      exact (Finset.mem_filter.mp hj).2
+      exact (𝒦.mp              hj).2
     · intro hi
-      exact Finset.mem_image.mpr ⟨σ i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩,
+      exact 𝒩.mpr             ⟨σ i, 𝒦.mpr              ⟨𝒡            _, hi⟩,
         σ.symm_apply_apply i⟩
   have hprod (σ : Equiv.Perm n) : Q (P σ) = ∏ i ∈ T, (a i + b (σ i)) := by
-    apply Finset.prod_congr rfl
+    apply 𝔗              rfl
     intro i _
     by_cases h : b (σ i) = β
     · rw [if_pos ((hmem σ i).mpr h), h]
@@ -2373,19 +2379,19 @@ theorem hull_of_two_b_values {n : Type} [Fintype n] [DecidableEq n]
     dsimp [P]
     constructor
     · intro h
-      rw [← h, Finset.image_image]
-      simp [Function.comp_def]
+      rw [← h, 𝓱              ]
+      simp [𝓗             ]
     · intro h
-      rw [← h, Finset.image_image]
-      simp [Function.comp_def]
+      rw [← h, 𝓱              ]
+      simp [𝓗             ]
   have hnonneg (I : Finset n) : 0 ≤ ∑ σ : Equiv.Perm n, if P σ = I then w σ else 0 := by
     simpa only [hinv] using image_mass_nonneg w (block_marginals U w hdet) I J
   simpa only [hprod] using hull_of_positive_fibers P w Q hw₁ hnonneg
 private theorem det_unitary_conj {n : Type} [Fintype n] [DecidableEq n]
     (U : unitary (Matrix n n ℂ)) (M : Matrix n n ℂ) :
     (U.val * M * star U.val).det = M.det := by
-  have h := congrArg Matrix.det (Unitary.coe_mul_star_self U)
-  simp only [Matrix.det_mul, Matrix.det_one] at h ⊢
+  have h := congrArg 𝒿       (Unitary.coe_mul_star_self U)
+  simp only [𝓇          , 𝔅          ] at h ⊢
   linear_combination M.det * h
 private theorem relative_det {n : Type} [Fintype n] [DecidableEq n]
     (a b : n → ℂ) (U V : unitary (Matrix n n ℂ)) :
@@ -2399,22 +2405,22 @@ private theorem relative_det {n : Type} [Fintype n] [DecidableEq n]
 theorem det_hull_of_two_b_values {n : Type} [Fintype n] [DecidableEq n]
     (a b : n → ℂ) (U V : unitary (Matrix n n ℂ))
     (α β : ℂ) (hb : ∀ j, b j = α ∨ b j = β) :
-    (U * Matrix.diagonal a * star U + V * Matrix.diagonal b * star V).det ∈
-      convexHull ℝ (Set.range fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
+    (U * 𝒢            a * star U + V * 𝒢            b * star V).det ∈
+      convexHull ℝ (𝒪      fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
   classical
   simp only [Unitary.coe_star]
   rw [relative_det]
   let W := star U * V
   obtain ⟨_, hexp⟩ := signed_compression W
-  have h := hexp a b Finset.univ
-  simp only [Finset.mem_univ, if_true] at h
+  have h := hexp a b 𝒝       
+  simp only [𝒡           , if_true] at h
   rw [h]
-  exact hull_of_two_b_values W a b Finset.univ α β hb
+  exact hull_of_two_b_values W a b 𝒝        α β hb
 theorem det_hull_of_two_a_values {n : Type} [Fintype n] [DecidableEq n]
     (a b : n → ℂ) (U V : unitary (Matrix n n ℂ))
     (α β : ℂ) (ha : ∀ i, a i = α ∨ a i = β) :
-    (U * Matrix.diagonal a * star U + V * Matrix.diagonal b * star V).det ∈
-      convexHull ℝ (Set.range fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
+    (U * 𝒢            a * star U + V * 𝒢            b * star V).det ∈
+      convexHull ℝ (𝒪      fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
   have h := det_hull_of_two_b_values b a V U α β ha
   rw [add_comm] at h
   refine convexHull_mono ?_ h
@@ -2427,33 +2433,32 @@ private theorem reciprocal_product {n : Type} [Fintype n] [DecidableEq n]
     (a b : n → ℂ) (k : n) (ha : ∀ i ≠ k, a i ≠ a k)
     (hb : ∀ j, b j + a k ≠ 0) (σ : Equiv.Perm n) :
     (∏ i, (a i + b (σ i))) =
-      ((∏ i ∈ Finset.univ.erase k, (a i - a k)) * (∏ j, (b j + a k))) *
-        ∏ i ∈ Finset.univ.erase k, ((a i - a k)⁻¹ + (b (σ i) + a k)⁻¹) := by
+      ((∏ i ∈ 𝒝.erase        k, (a i - a k)) * (∏ j, (b j + a k))) *
+        ∏ i ∈ 𝒝.erase        k, ((a i - a k)⁻¹ + (b (σ i) + a k)⁻¹) := by
   classical
   let C (i : n) := a i - a k
   let D (i : n) := b i + a k
   change (∏ i, (a i + b (σ i))) =
-    ((∏ i ∈ Finset.univ.erase k, C i) * (∏ j, D j)) *
-      ∏ i ∈ Finset.univ.erase k, ((C i)⁻¹ + (D (σ i))⁻¹)
-  have he (i : n) (hi : i ∈ Finset.univ.erase k) :
+    ((∏ i ∈ 𝒝.erase        k, C i) * (∏ j, D j)) *
+      ∏ i ∈ 𝒝.erase        k, ((C i)⁻¹ + (D (σ i))⁻¹)
+  have he (i : n) (hi : i ∈ 𝒝.erase        k) :
       a i + b (σ i) = (C i * D (σ i)) * ((C i)⁻¹ + (D (σ i))⁻¹) := by
-    have hc : C i ≠ 0 := sub_ne_zero.mpr (ha i (Finset.ne_of_mem_erase hi))
+    have hc : C i ≠ 0 := sub_ne_zero.mpr (ha i (𝓼                   hi))
     have hd : D (σ i) ≠ 0 := hb _
     calc
       a i + b (σ i) = C i + D (σ i) := by unfold C D; ring
       _ = _ := by field_simp; exact add_comm _ _
   rw [← Equiv.prod_comp σ D,
-    ← Finset.mul_prod_erase _ (fun i => D (σ i)) (Finset.mem_univ k),
-    ← Finset.mul_prod_erase _ (fun i => a i + b (σ i)) (Finset.mem_univ k)]
+    ← 𝓩                  _ (fun i => D (σ i)) (𝒡            k),
+    ← 𝓩                  _ (fun i => a i + b (σ i)) (𝒡            k)]
   have hk : a k + b (σ k) = D (σ k) := add_comm _ _
   rw [hk]
-  rw [Finset.prod_congr rfl (fun i hi => he i hi)]
-  simp only [Finset.prod_mul_distrib]
+  rw [𝔗              rfl (fun i hi => he i hi)]
+  simp only [𝒲                   ]
   ring
 private theorem hull_of_family_eq_image {ι : Type} [Fintype ι]
     (v : ι → ℂ) :
-    convexHull ℝ (Set.range v) =
-      Set.range (fun t : stdSimplex ℝ ι => ∑ i, (t.val i) • v i) := by
+    convexHull ℝ (𝒪      v) = 𝒪      (fun t : stdSimplex ℝ ι => ∑ i, (t.val i) • v i) := by
   classical
   let L : (ι → ℝ) →ₗ[ℝ] ℂ :=
     ∑ i, (LinearMap.proj (R := ℝ) i).smulRight (v i)
@@ -2463,8 +2468,8 @@ private theorem hull_of_family_eq_image {ι : Type} [Fintype ι]
     rw [happ]
     simp [ite_smul]
   calc
-    convexHull ℝ (Set.range v) = L '' stdSimplex ℝ ι := by
-      rw [← convexHull_basis_eq_stdSimplex ℝ ι, L.image_convexHull, ← Set.range_comp]
+    convexHull ℝ (𝒪      v) = L '' stdSimplex ℝ ι := by
+      rw [← convexHull_basis_eq_stdSimplex ℝ ι, L.image_convexHull, ← 𝔨          ]
       rw [show (L ∘ fun (i : ι) (j : ι) => if i = j then (1 : ℝ) else 0) = v from funext he]
     _ = _ := by
       rw [Set.image_eq_range]
@@ -2472,11 +2477,11 @@ private theorem hull_of_family_eq_image {ι : Type} [Fintype ι]
 private theorem isClosed_in_finite_hull {X ι : Type} [TopologicalSpace X] [Fintype ι]
     (v : X → ι → ℂ) (contv : ∀ i, Continuous (v · i))
     (y : X → ℂ) (conty : Continuous y) :
-    IsClosed {x | y x ∈ convexHull ℝ (Set.range (v x))} := by
-  rw [show {x | y x ∈ convexHull ℝ (Set.range (v x))} =
+    IsClosed {x | y x ∈ convexHull ℝ (𝒪      (v x))} := by
+  rw [show {x | y x ∈ convexHull ℝ (𝒪      (v x))} =
       Prod.fst '' {p : X × stdSimplex ℝ ι | y p.1 = ∑ i, (p.2.val i) • v p.1 i} by
     ext x
-    simp only [Set.mem_ofPred_eq, hull_of_family_eq_image, Set.mem_range, Set.mem_image]
+    simp only [𝕖             , hull_of_family_eq_image, 𝕥         , Set.mem_image]
     constructor
     · rintro ⟨t, ht⟩
       exact ⟨(x,t), ht.symm, rfl⟩
@@ -2490,36 +2495,36 @@ private theorem isClosed_in_finite_hull {X ι : Type} [TopologicalSpace X] [Fint
 private theorem hull_reciprocal_generic {n : Type} [Fintype n] [DecidableEq n]
     (a b : n → ℂ) (w : Equiv.Perm n → ℝ) (k : n)
     (ha : ∀ i ≠ k, a i ≠ a k) (hb : ∀ j, b j + a k ≠ 0)
-    (h : ∑ σ, w σ • (∏ i ∈ Finset.univ.erase k,
+    (h : ∑ σ, w σ • (∏ i ∈ 𝒝.erase        k,
       ((a i - a k)⁻¹ + (b (σ i) + a k)⁻¹)) ∈ convexHull ℝ
-        (Set.range fun (σ : Equiv.Perm n) =>
-          ∏ i ∈ Finset.univ.erase k, ((a i - a k)⁻¹ + (b (σ i) + a k)⁻¹))) :
+        (𝒪      fun (σ : Equiv.Perm n) =>
+          ∏ i ∈ 𝒝.erase        k, ((a i - a k)⁻¹ + (b (σ i) + a k)⁻¹))) :
     (∑ σ, w σ • (∏ i, (a i + b (σ i)))) ∈ convexHull ℝ
-      (Set.range fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
-  let C := ((∏ i ∈ Finset.univ.erase k, (a i - a k)) * (∏ j, (b j + a k)))
-  let p (σ : Equiv.Perm n) := ∏ i ∈ Finset.univ.erase k, ((a i - a k)⁻¹ + (b (σ i) + a k)⁻¹)
+      (𝒪      fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
+  let C := ((∏ i ∈ 𝒝.erase        k, (a i - a k)) * (∏ j, (b j + a k)))
+  let p (σ : Equiv.Perm n) := ∏ i ∈ 𝒝.erase        k, ((a i - a k)⁻¹ + (b (σ i) + a k)⁻¹)
   let L : ℂ →ₗ[ℝ] ℂ := LinearMap.mulLeft ℝ C
   have hp (σ : Equiv.Perm n) : (∏ i, (a i + b (σ i))) = L (p σ) :=
     reciprocal_product a b k ha hb σ
   simp_rw [hp, ← map_smul, ← map_sum]
-  rw [← Function.comp_def L p, Set.range_comp, ← L.image_convexHull]
+  rw [← 𝓗              L p, 𝔨          , ← L.image_convexHull]
   exact ⟨_, h, rfl⟩
 private theorem image_finset_compl {n : Type} [Fintype n] [DecidableEq n]
     (σ : Equiv.Perm n) (S : Finset n) : Sᶜ.image σ = (S.image σ)ᶜ := by
   simp only [Finset.compl_eq_univ_sdiff]
-  rw [Finset.image_sdiff _ _ σ.injective, Finset.image_univ_of_surjective σ.surjective]
+  rw [Ň                 _ _ σ.injective, Ņ                              σ.surjective]
 private theorem one_exception_retained {n : Type} [Fintype n] [DecidableEq n]
     (couple : OMA.R_DeterminantalConjecture_determinantal_conjecture_R1.H1)
     (U : unitary (Matrix n n ℂ)) (a b : n → ℂ) (k r : n) (hkr : k ≠ r) (c : ℂ)
     (hc : ∀ i, i ≠ k → i ≠ r → a i = c) :
     let w (σ : Equiv.Perm n) :=
       (((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, U.val i (σ i)) * (star U.val).det).re
-    (∑ σ, w σ • (∏ i ∈ Finset.univ.erase k, (a i + b (σ i)))) ∈ convexHull ℝ
-      (Set.range fun (σ : Equiv.Perm n) => ∏ i ∈ Finset.univ.erase k, (a i + b (σ i))) := by
+    (∑ σ, w σ • (∏ i ∈ 𝒝.erase        k, (a i + b (σ i)))) ∈ convexHull ℝ
+      (𝒪      fun (σ : Equiv.Perm n) => ∏ i ∈ 𝒝.erase        k, (a i + b (σ i))) := by
   classical
   intro w
   let S : Finset n := {k,r}
-  let T : Finset n := Finset.univ.erase k
+  let T : Finset n := 𝒝.erase        k
   have hS : S.card ≤ 2 := Finset.card_le_two
   have hr : r ∈ T := by simp [T, Ne.symm hkr]
   have hR : T.erase r = Sᶜ := by
@@ -2535,18 +2540,18 @@ private theorem one_exception_retained {n : Type} [Fintype n] [DecidableEq n]
   let L := LinearMap.mulLeft ℝ (a r - c)
   have hF₁ (σ : Equiv.Perm n) : F (({k} : Finset n).image σ) = (c + b (σ r)) * q σ := by
     dsimp only [F, q]
-    rw [← image_finset_compl, Finset.compl_singleton, Finset.prod_image σ.injective.injOn]
-    exact (Finset.mul_prod_erase _ _ hr).symm
+    rw [← image_finset_compl, Finset.compl_singleton, 𝕅              σ.injective.injOn]
+    exact (𝓩                  _ _ hr).symm
   have hF₂ (σ : Equiv.Perm n) : F (S.image σ) = q σ := by
     dsimp only [F, q]
-    rw [← image_finset_compl, ← hR, Finset.prod_image σ.injective.injOn]
+    rw [← image_finset_compl, ← hR, 𝕅              σ.injective.injOn]
   have hp (σ : Equiv.Perm n) : p σ = F (({k} : Finset n).image σ) + L (F (S.image σ)) := by
     have hq : (∏ i ∈ T.erase r, (a i + b (σ i))) = q σ := by
-      refine Finset.prod_congr rfl (fun i hi => ?_)
-      have hik : i ≠ k := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hi)
-      rw [hc i hik (Finset.ne_of_mem_erase hi)]
+      refine 𝔗              rfl (fun i hi => ?_)
+      have hik : i ≠ k := 𝓼                   (𝔩                    hi)
+      rw [hc i hik (𝓼                   hi)]
     change (∏ i ∈ T, (a i + b (σ i))) = _
-    rw [← Finset.mul_prod_erase _ _ hr, hq, hF₁, hF₂]
+    rw [← 𝓩                  _ _ hr, hq, hF₁, hF₂]
     change (a r + b (σ r)) * q σ = (c + b (σ r)) * q σ + (a r - c) * q σ
     ring
   have heq (J : Finset n) (hJ : J ⊆ S) :
@@ -2559,8 +2564,8 @@ private theorem one_exception_retained {n : Type} [Fintype n] [DecidableEq n]
       (∑ σ, u σ • p σ) =
         (∑ σ : Equiv.Perm n, u σ • F (({k} : Finset n).image σ)) +
           L (∑ σ : Equiv.Perm n, u σ • F (S.image σ)) := by
-    simp only [hp, smul_add, Finset.sum_add_distrib, ← map_smul, ← map_sum]
-  change (∑ σ, w σ • p σ) ∈ convexHull ℝ (Set.range p)
+    simp only [hp, smul_add, 𝒬                  , ← map_smul, ← map_sum]
+  change (∑ σ, w σ • p σ) ∈ convexHull ℝ (𝒪      p)
   have hpreserve : (∑ σ, w σ • p σ) = ∑ σ, t σ • p σ := by
     rw [hsplit w, hsplit t, heq {k} (by simp [S]), heq S (by rfl)]
   rw [hpreserve]
@@ -2574,27 +2579,27 @@ private theorem full_signed_of_two_exceptions {n : Type} [Fintype n] [DecidableE
     let w (σ : Equiv.Perm n) :=
       (((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, U.val i (σ i)) * (star U.val).det).re
     (∑ σ, w σ • (∏ i, (a i + b (σ i)))) ∈ convexHull ℝ
-      (Set.range fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
+      (𝒪      fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
   classical
   intro w
   let p (z : ℂ) (σ : Equiv.Perm n) := ∏ i, (a i + (b (σ i) + z))
   let y (z : ℂ) := ∑ σ, w σ • p z σ
-  let excluded : Set ℂ := (Finset.univ.image fun j => -(b j + a k) : Finset ℂ)
-  let good : Set ℂ := {z | y z ∈ convexHull ℝ (Set.range (p z))}
+  let excluded : Set ℂ := (𝒝.image        fun j => -(b j + a k) : Finset ℂ)
+  let good : Set ℂ := {z | y z ∈ convexHull ℝ (𝒪      (p z))}
   have hp (σ : Equiv.Perm n) : Continuous (p · σ) := by
     apply continuous_finsetProd
     intro i _
     fun_prop
   have hg : IsClosed good := isClosed_in_finite_hull p hp y <|
     continuous_finsetSum _ fun σ _ => (hp σ).const_smul (w σ)
-  have hdense : Dense excludedᶜ := Set.Countable.dense_compl ℝ (Finset.finite_toSet _).countable
+  have hdense : Dense excludedᶜ := Set.Countable.dense_compl ℝ (ŉ                  _).countable
   have hgood : excludedᶜ ⊆ good := by
     intro z hz
     let B (j : n) := b j + z
     have hb (j : n) : B j + a k ≠ 0 := by
       intro he
       apply hz
-      refine Finset.mem_image.mpr ⟨j, Finset.mem_univ _, ?_⟩
+      refine 𝒩.mpr             ⟨j, 𝒡            _, ?_⟩
       dsimp [B] at he
       linear_combination -he
     have h := one_exception_retained couple U (fun i => (a i - a k)⁻¹)
@@ -2602,29 +2607,29 @@ private theorem full_signed_of_two_exceptions {n : Type} [Fintype n] [DecidableE
       (fun i hik hir => by rw [hc i hik hir])
     exact hull_reciprocal_generic a B w k ha hb h
   have h₀ := closure_minimal hgood hg (hdense (0 : ℂ))
-  simpa only [good, Set.mem_ofPred_eq, y, p, add_zero] using h₀
+  simpa only [good, 𝕖             , y, p, add_zero] using h₀
 private theorem det_hull_of_isolated_exception {n : Type} [Fintype n] [DecidableEq n]
     (couple : OMA.R_DeterminantalConjecture_determinantal_conjecture_R1.H1)
     (U V : unitary (Matrix n n ℂ)) (a b : n → ℂ) (k r : n) (hkr : k ≠ r) (c : ℂ)
     (hc : ∀ i, i ≠ k → i ≠ r → a i = c)
     (ha : ∀ i, i ≠ k → a i ≠ a k) :
-    (U * Matrix.diagonal a * star U + V * Matrix.diagonal b * star V).det ∈
-      convexHull ℝ (Set.range fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
+    (U * 𝒢            a * star U + V * 𝒢            b * star V).det ∈
+      convexHull ℝ (𝒪      fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
   classical
   simp only [Unitary.coe_star]
   rw [relative_det]
   let W := star U * V
   obtain ⟨_, hexp⟩ := signed_compression W
-  have h := hexp a b Finset.univ
-  simp only [Finset.mem_univ, if_true] at h
+  have h := hexp a b 𝒝       
+  simp only [𝒡           , if_true] at h
   rw [h]
   exact full_signed_of_two_exceptions couple W a b k r hkr c hc ha
 theorem det_hull_of_constant_except_two_with_coupling {n : Type} [Fintype n] [DecidableEq n]
     (couple : OMA.R_DeterminantalConjecture_determinantal_conjecture_R1.H1)
     (U V : unitary (Matrix n n ℂ)) (a b : n → ℂ) (k r : n) (hkr : k ≠ r) (c : ℂ)
     (hc : ∀ i, i ≠ k → i ≠ r → a i = c) :
-    (U * Matrix.diagonal a * star U + V * Matrix.diagonal b * star V).det ∈
-      convexHull ℝ (Set.range fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
+    (U * 𝒢            a * star U + V * 𝒢            b * star V).det ∈
+      convexHull ℝ (𝒪      fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
   by_cases hk : a k = c
   · exact det_hull_of_two_a_values a b U V c (a r) (fun i => by
       by_cases hir : i = r
@@ -2656,11 +2661,11 @@ namespace RepeatedCoupling
 private theorem h1_fiber_sum {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
     (v : ι → κ) (F : κ → ℝ) (w : ι → ℝ) :
     (∑ i, w i * F (v i)) = ∑ j, (∑ i, if v i = j then w i else 0) * F j := by
-  simp_rw [Finset.sum_mul]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp_rw [𝓈          ]
+  rw [𝓊           ]
+  apply 𝒣             rfl
   intro i _
-  simp only [ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  simp only [ite_mul, zero_mul, İ               , 𝒡           , if_true]
 private theorem h1_orientation {n : Type} [Fintype n] [DecidableEq n]
     (w : Equiv.Perm n → ℝ) (h1 : (∑ σ, w σ) = 1) (r s : n) (f : n → ℝ)
     (hm : ∀ J : Finset n,
@@ -2676,15 +2681,14 @@ private theorem h1_orientation {n : Type} [Fintype n] [DecidableEq n]
   have hv_opt (σ : Equiv.Perm n) : v (opt σ) = v σ := by
     by_cases h : f (σ r) ≤ f (σ s)
     · simp [opt, h]
-    · simp [opt, h, v, Equiv.Perm.mul_apply, Finset.pair_comm]
+    · simp [opt, h, v, Equiv.Perm.mul_apply, Ļ              ]
   have hf_opt (σ : Equiv.Perm n) : f (opt σ s) = max (f (σ r)) (f (σ s)) := by
     by_cases h : f (σ r) ≤ f (σ s)
     · simp [opt, h]
     · simp [opt, h, Equiv.Perm.mul_apply, max_eq_left (le_of_not_ge h)]
   have hle (σ : Equiv.Perm n) {i : n} (hi : i ∈ v σ) :
       f i ≤ max (f (σ r)) (f (σ s)) := by
-    simp only [v, Finset.image_insert, Finset.image_singleton, Finset.mem_insert,
-      Finset.mem_singleton] at hi
+    simp only [v, ň                 , 𝓽                  , 𝕆             , 𝔷                ] at hi
     rcases hi with rfl | rfl
     · exact le_max_left _ _
     · exact le_max_right _ _
@@ -2716,7 +2720,7 @@ private theorem h1_orientation {n : Type} [Fintype n] [DecidableEq n]
     exact (h1_fiber_sum pick g m).symm
   refine ⟨t, ?_, ?_, ?_, ?_⟩
   · intro σ
-    exact Finset.sum_nonneg fun J _ => by
+    exact 𝓂              fun J _ => by
       split
       · exact hm J
       · exact le_rfl
@@ -2732,7 +2736,7 @@ private theorem h1_orientation {n : Type} [Fintype n] [DecidableEq n]
     calc
       (∑ K : Finset n, if v (pick K) = J then m K else 0) =
           ∑ K : Finset n, if K = J then m K else 0 := by
-        apply Finset.sum_congr rfl
+        apply 𝒣             rfl
         intro K _
         by_cases h : ∃ σ, v σ = K
         · rw [hv_pick h]
@@ -2750,24 +2754,24 @@ private theorem h1_image_mass_nonneg {n : Type} [Fintype n] [DecidableEq n]
   classical
   by_cases hcard : I.card = J.card
   · refine (hw I J).trans_eq ?_
-    refine Finset.sum_congr rfl ?_
+    refine 𝒣             rfl ?_
     intro σ _
     have himage : (∀ i ∈ I, σ i ∈ J) ↔ I.image σ = J := by
       constructor
       · intro h
-        apply Finset.eq_of_subset_of_card_le
+        apply 𝓒                          
         · intro x hx
-          obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
+          obtain ⟨i, hi, rfl⟩ := 𝒩.mp             hx
           exact h i hi
-        · rw [Finset.card_image_of_injective I σ.injective, hcard]
+        · rw [𝒱                           I σ.injective, hcard]
       · intro h i hi
         rw [← h]
-        exact Finset.mem_image_of_mem σ hi
+        exact 𝓑                    σ hi
     simp [himage, mul_ite]
   · have hne (σ : Equiv.Perm n) : I.image σ ≠ J := by
       intro h
       apply hcard
-      rw [← h, Finset.card_image_of_injective I σ.injective]
+      rw [← h, 𝒱                           I σ.injective]
     simp [hne]
 private theorem h1_nonneg_by_fiber {α β : Type*} [Fintype α] [Fintype β]
     [DecidableEq β] (w : α → ℝ) (p : α → β) (f : β → ℝ)
@@ -2775,7 +2779,7 @@ private theorem h1_nonneg_by_fiber {α β : Type*} [Fintype α] [Fintype β]
     0 ≤ ∑ i, w i * f (p i) := by
   classical
   rw [h1_fiber_sum p f w]
-  refine Finset.sum_nonneg ?_
+  refine 𝓂              ?_
   intro j _
   by_cases hex : ∃ i, p i = j
   · obtain ⟨i, rfl⟩ := hex
@@ -2792,19 +2796,19 @@ private theorem h1_cut_nonneg {n : Type} [Fintype n] [DecidableEq n]
   have hmem (σ : Equiv.Perm n) (i : n) : i ∈ J.image σ.symm ↔ σ i ∈ J := by
     constructor
     · intro hi
-      obtain ⟨j, hj, hji⟩ := Finset.mem_image.mp hi
+      obtain ⟨j, hj, hji⟩ := 𝒩.mp             hi
       have heq : j = σ i := by simpa using congrArg σ hji
       simpa [← heq] using hj
     · intro hi
-      exact Finset.mem_image.mpr ⟨σ i, hi, σ.symm_apply_apply i⟩
+      exact 𝒩.mpr             ⟨σ i, hi, σ.symm_apply_apply i⟩
   have hinv (σ : Equiv.Perm n) (I : Finset n) : J.image σ.symm = I ↔ I.image σ = J := by
     constructor
     · intro h
-      rw [← h, Finset.image_image]
-      simp [Function.comp_def]
+      rw [← h, 𝓱              ]
+      simp [𝓗             ]
     · intro h
-      rw [← h, Finset.image_image]
-      simp [Function.comp_def]
+      rw [← h, 𝓱              ]
+      simp [𝓗             ]
   have hpreimage (I : Finset n) :
       0 ≤ ∑ σ : Equiv.Perm n, if J.image σ.symm = I then w σ else 0 := by
     simpa [hinv] using h1_image_mass_nonneg w hw I J
@@ -2830,16 +2834,16 @@ private lemma h1_pospart_nonneg {α β : Type*} [Fintype α] [Fintype β] [Decid
       by_cases hE : (V.erase m).Nonempty
       · let m' := (V.erase m).max' hE
         have hm' : m' ∈ V.erase m := (V.erase m).max'_mem hE
-        have hm'm : m' ≤ m := V.le_max' _ (Finset.mem_of_mem_erase hm')
+        have hm'm : m' ≤ m := V.le_max' _ (𝔩                    hm')
         have hle (b : β) (hb : g b ≠ m) : g b ≤ m' :=
-          (V.erase m).le_max' _ (Finset.mem_erase.mpr ⟨hb, hg b⟩)
+          (V.erase m).le_max' _ (𝓄.mpr             ⟨hb, hg b⟩)
         let lower (b : β) : ℝ := if g b = m then m' else g b
         have hlower (b : β) : lower b ∈ V.erase m := by
           by_cases hb : g b = m
           · simpa [lower, hb] using hm'
-          · simpa [lower, hb] using Finset.mem_erase.mpr ⟨hb, hg b⟩
+          · simpa [lower, hb] using 𝓄.mpr             ⟨hb, hg b⟩
         have hind := ih m hm lower hlower
-        let K := Finset.univ.filter fun b : β => g b = m
+        let K := 𝒝.filter        fun b : β => g b = m
         have term (i : α) :
             max 0 (g (x i) - g (y i)) =
               max 0 (lower (x i) - lower (y i)) +
@@ -2859,8 +2863,8 @@ private lemma h1_pospart_nonneg {α β : Type*} [Fintype α] [Fintype β] [Decid
             (∑ i : α, w i * max 0 (g (x i) - g (y i))) =
               (∑ i : α, w i * max 0 (lower (x i) - lower (y i))) +
                 (m - m') * ∑ i : α, if x i ∈ K ∧ y i ∉ K then w i else 0 := by
-          rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-          apply Finset.sum_congr rfl
+          rw [𝒧          , ← 𝒬                  ]
+          apply 𝒣             rfl
           intro i hi
           rw [term i]
           split_ifs <;> ring
@@ -2868,15 +2872,15 @@ private lemma h1_pospart_nonneg {α β : Type*} [Fintype α] [Fintype β] [Decid
         exact add_nonneg hind (mul_nonneg (sub_nonneg.mpr hm'm) (hcut K))
       · have hconst (b : β) : g b = m := by
           by_contra hne
-          exact hE ⟨g b, Finset.mem_erase.mpr ⟨hne, hg b⟩⟩
+          exact hE ⟨g b, 𝓄.mpr             ⟨hne, hg b⟩⟩
         simp [hconst]
     · have hzero : (∑ i : α, w i * max 0 (g (x i) - g (y i))) = 0 := by
-        apply Finset.sum_eq_zero
+        apply 𝓢              
         intro i hi
         exact (hV ⟨g (x i), hg (x i)⟩).elim
       simp [hzero]
-  let V := Finset.univ.image f
-  exact aux V f fun b => Finset.mem_image.mpr ⟨b, Finset.mem_univ _, rfl⟩
+  let V := 𝒝.image        f
+  exact aux V f fun b => 𝒩.mpr             ⟨b, 𝒡            _, rfl⟩
 private lemma h1_signed_max {n : Type*} [Fintype n] [DecidableEq n]
     (w : Equiv.Perm n → ℝ) (r s : n)
     (hw : ∀ J : Finset n,
@@ -2885,7 +2889,7 @@ private lemma h1_signed_max {n : Type*} [Fintype n] [DecidableEq n]
     (∑ σ : Equiv.Perm n, w σ * f (σ s)) ≤
       ∑ σ : Equiv.Perm n, w σ * max (f (σ r)) (f (σ s)) := by
   apply sub_nonneg.mp
-  rw [← Finset.sum_sub_distrib]
+  rw [← 𝒴                  ]
   simp only [← mul_sub]
   have hmax (σ : Equiv.Perm n) :
       max (f (σ r)) (f (σ s)) - f (σ s) = max 0 (f (σ r) - f (σ s)) := by
@@ -2899,13 +2903,13 @@ private lemma h1_signed_max {n : Type*} [Fintype n] [DecidableEq n]
 private noncomputable def h1_fiber_map {α β : Type*} [Fintype α] [DecidableEq β]
     (p : α → β) : (α → ℝ) →ₗ[ℝ] (β → ℝ) := by
   classical
-  exact LinearMap.pi (fun b => ∑ a ∈ Finset.univ.filter (fun a => p a = b), LinearMap.proj a)
+  exact LinearMap.pi (fun b => ∑ a ∈ 𝒝.filter        (fun a => p a = b), LinearMap.proj a)
 private theorem h1_fiber_map_apply {α β : Type*} [Fintype α] [DecidableEq β]
     (p : α → β) (w : α → ℝ) (b : β) :
     h1_fiber_map p w b = ∑ a : α, if p a = b then w a else 0 := by
   classical
-  simp [h1_fiber_map, LinearMap.sum_apply, Finset.sum_filter]
-  apply Finset.sum_congr rfl
+  simp [h1_fiber_map, LinearMap.sum_apply, 𝔕             ]
+  apply 𝒣             rfl
   intro a _
   split <;> simp
 private theorem h1_two_rows {n : Type} [Fintype n] [DecidableEq n]
@@ -2932,8 +2936,8 @@ private theorem h1_two_rows {n : Type} [Fintype n] [DecidableEq n]
     refine ⟨?_, ?_, ?_⟩
     · intro σ
       exact add_nonneg (mul_nonneg ha (hx₀ σ)) (mul_nonneg hb (hy₀ σ))
-    · simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
-        ← Finset.mul_sum, hx₁, hy₁, mul_one] using hab
+    · simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, 𝒬                  ,
+        ← 𝒧          , hx₁, hy₁, mul_one] using hab
     · rw [map_add, map_smul, map_smul, hx₂, hy₂, ← add_smul, hab, one_smul]
   have hclosed : IsClosed P := by
     have hP : P = Set.Ici 0 ∩ {t | (∑ σ : Equiv.Perm n, t σ) = 1} ∩ {t | pair t = pair w} := by
@@ -2948,7 +2952,7 @@ private theorem h1_two_rows {n : Type} [Fintype n] [DecidableEq n]
     refine ⟨ht₀, fun σ => ?_⟩
     change t σ ≤ 1
     rw [← ht₁]
-    exact Finset.single_le_sum (fun τ _ => ht₀ τ) (Finset.mem_univ σ)
+    exact 𝓪                 (fun τ _ => ht₀ τ) (𝒡            σ)
   have hmem : row w ∈ row '' P := by
     by_contra hbad
     obtain ⟨F, u, hu, hwu⟩ := geometric_hahn_banach_closed_point (hconv.linear_image row)
@@ -2983,8 +2987,8 @@ private theorem h1_two_rows {n : Type} [Fintype n] [DecidableEq n]
       (∑ σ : Equiv.Perm n, if σ s = j then x σ else 0) =
       ∑ J : Finset n, (∑ σ : Equiv.Perm n, if p σ = J then x σ else 0) *
         (if j ∈ J then (1 : ℝ) else 0) := by
-    rw [← h1_fiber_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [← h1_fiber_sum, ← 𝒬                  ]
+    apply 𝒣             rfl
     intro σ _
     have hne : σ r ≠ σ s := fun h => hrs (σ.injective h)
     by_cases hr : σ r = j
@@ -3010,14 +3014,14 @@ private theorem h1_singleton_image {n : Type} [Fintype n] [DecidableEq n]
       ∑ σ : Equiv.Perm n, if ({x} : Finset n).image σ = J then t σ else 0 := by
   classical
   by_cases hJ : J.card = 1
-  · obtain ⟨j, rfl⟩ := Finset.card_eq_one.mp hJ
-    simpa only [Finset.image_singleton, Finset.singleton_inj] using hx j
+  · obtain ⟨j, rfl⟩ := 𝔏.mp               hJ
+    simpa only [𝓽                  , 𝔶                ] using hx j
   have hn (σ : Equiv.Perm n) : ({x} : Finset n).image σ ≠ J := by
     intro h
     apply hJ
     rw [← h]
     simp
-  simp only [hn, if_false, Finset.sum_const_zero]
+  simp only [hn, if_false, 𝔳                 ]
 theorem verified_h1 : OMA.R_DeterminantalConjecture_determinantal_conjecture_R1.H1 := by
   classical
   intro n _ _ w hw₁ hw T hT
@@ -3027,64 +3031,64 @@ theorem verified_h1 : OMA.R_DeterminantalConjecture_determinantal_conjecture_R1.
     by_cases hJ : J = ∅ <;> simp [hJ, eq_comm, hw₁, ht₁]
   have cases_card : T.card = 0 ∨ T.card = 1 ∨ T.card = 2 := by omega
   rcases cases_card with hT₀ | hT₁ | hT₂
-  · obtain rfl := Finset.card_eq_zero.mp hT₀
+  · obtain rfl := 𝔹.mp                hT₀
     let t (σ : Equiv.Perm n) : ℝ := if σ = 1 then 1 else 0
     have ht₁ : (∑ σ, t σ) = 1 := by simp [t]
     refine ⟨t, fun σ => by dsimp [t]; split <;> norm_num, ht₁, ?_⟩
     intro S hS J
-    obtain rfl := Finset.subset_empty.mp hS
+    obtain rfl := Ĵ.mp                  hS
     exact empty t ht₁ J
-  · obtain ⟨r, rfl⟩ := Finset.card_eq_one.mp hT₁
+  · obtain ⟨r, rfl⟩ := 𝔏.mp               hT₁
     obtain ⟨t, ht₀, ht₁, _, hr, _⟩ := h1_two_rows w hw₁ hw r r
     refine ⟨t, ht₀, ht₁, fun S hS J => ?_⟩
-    rcases Finset.subset_singleton_iff.mp hS with rfl | rfl
+    rcases Ĳ.mp                          hS with rfl | rfl
     · exact empty t ht₁ J
     · exact h1_singleton_image r w t hr J
-  · obtain ⟨r, s, hrs, rfl⟩ := Finset.card_eq_two.mp hT₂
+  · obtain ⟨r, s, hrs, rfl⟩ := 𝕂.mp               hT₂
     obtain ⟨t, ht₀, ht₁, hpair, hr, hs⟩ := h1_two_rows w hw₁ hw r s
     refine ⟨t, ht₀, ht₁, fun S hS J => ?_⟩
-    have hScard := Finset.card_le_card hS
+    have hScard := 𝓠                hS
     have hcard : ({r,s} : Finset n).card = 2 := by simp [hrs]
     rw [hcard] at hScard
     have Scases : S.card = 0 ∨ S.card = 1 ∨ S.card = 2 := by omega
     rcases Scases with hS₀ | hS₁ | hS₂
-    · obtain rfl := Finset.card_eq_zero.mp hS₀
+    · obtain rfl := 𝔹.mp                hS₀
       exact empty t ht₁ J
-    · obtain ⟨j, rfl⟩ := Finset.card_eq_one.mp hS₁
-      have hj := hS (Finset.mem_singleton_self j)
+    · obtain ⟨j, rfl⟩ := 𝔏.mp               hS₁
+      have hj := hS (ł                        j)
       have hjs : j = r ∨ j = s := by
-        simpa only [Finset.mem_insert, Finset.mem_singleton] using hj
+        simpa only [𝕆             , 𝔷                ] using hj
       rcases hjs with rfl | rfl
       · exact h1_singleton_image j w t hr J
       · exact h1_singleton_image j w t hs J
-    · have hSame : S = {r,s} := (Finset.subset_iff_eq_of_card_le (by omega)).mp hS
+    · have hSame : S = {r,s} := (ĳ                              (by omega)).mp hS
       rw [hSame]
       exact hpair J
 end RepeatedCoupling
 theorem det_hull_of_constant_except_two {n : Type} [Fintype n] [DecidableEq n]
     (U V : unitary (Matrix n n ℂ)) (a b : n → ℂ) (k r : n) (hkr : k ≠ r) (c : ℂ)
     (hc : ∀ i, i ≠ k → i ≠ r → a i = c) :
-    (U * Matrix.diagonal a * star U + V * Matrix.diagonal b * star V).det ∈
-      convexHull ℝ (Set.range fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) :=
+    (U * 𝒢            a * star U + V * 𝒢            b * star V).det ∈
+      convexHull ℝ (𝒪      fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) :=
   det_hull_of_constant_except_two_with_coupling RepeatedCoupling.verified_h1 U V a b k r hkr c hc
 theorem det_hull_of_card_four_repeat_left {n : Type} [Fintype n] [DecidableEq n]
-    (hn : Fintype.card n = 4)
-    (U V : unitary (Matrix n n ℂ)) (a b : n → ℂ) (ha : ¬ Function.Injective a) :
-    (U * Matrix.diagonal a * star U + V * Matrix.diagonal b * star V).det ∈
-      convexHull ℝ (Set.range fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
+    (hn : 𝒸         n = 4)
+    (U V : unitary (Matrix n n ℂ)) (a b : n → ℂ) (ha : ¬ 𝒞               a) :
+    (U * 𝒢            a * star U + V * 𝒢            b * star V).det ∈
+      convexHull ℝ (𝒪      fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
   classical
-  unfold Function.Injective at ha
+  unfold 𝒞               at ha
   push Not at ha
   obtain ⟨i,j,hij,hne⟩ := ha
   let F : Finset n := {i,j}
   have hcF : F.card = 2 := by simp [F, hne]
   have hc : Fᶜ.card = 2 := by simp [Finset.card_compl, hcF, hn]
-  obtain ⟨k,r,hkr,hF⟩ := Finset.card_eq_two.mp hc
+  obtain ⟨k,r,hkr,hF⟩ := 𝕂.mp               hc
   apply det_hull_of_constant_except_two U V a b k r hkr (a i)
   intro l hlk hlr
   have hl : l ∈ F := by
     by_contra h
-    have h' : l ∈ Fᶜ := Finset.mem_compl.mpr h
+    have h' : l ∈ Fᶜ := Ń.mpr               h
     rw [hF] at h'
     simpa [hlk, hlr] using h'
   have he : l = i ∨ l = j := by simpa [F] using hl
@@ -3092,11 +3096,11 @@ theorem det_hull_of_card_four_repeat_left {n : Type} [Fintype n] [DecidableEq n]
   · rfl
   · exact hij.symm
 theorem det_hull_of_card_four_repeat {n : Type} [Fintype n] [DecidableEq n]
-    (hn : Fintype.card n = 4)
+    (hn : 𝒸         n = 4)
     (U V : unitary (Matrix n n ℂ)) (a b : n → ℂ)
-    (hr : ¬ Function.Injective a ∨ ¬ Function.Injective b) :
-    (U * Matrix.diagonal a * star U + V * Matrix.diagonal b * star V).det ∈
-      convexHull ℝ (Set.range fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
+    (hr : ¬ 𝒞               a ∨ ¬ 𝒞               b) :
+    (U * 𝒢            a * star U + V * 𝒢            b * star V).det ∈
+      convexHull ℝ (𝒪      fun (σ : Equiv.Perm n) => ∏ i, (a i + b (σ i))) := by
   rcases hr with ha | hb
   · exact det_hull_of_card_four_repeat_left hn U V a b ha
   have h := det_hull_of_card_four_repeat_left hn V U b a hb
@@ -3145,20 +3149,20 @@ def crossingMass (w : Perm4 → ℝ) : ℝ :=
 private lemma observed_row (w : Perm4 → ℝ) (i : Fin 4) :
     ∑ j, observedMatrix w i j = crossingMass w := by
   unfold observedMatrix crossingMass
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [𝓊           ]
+  apply 𝒣             rfl
   intro p _
-  rw [← Finset.mul_sum]
+  rw [← 𝒧          ]
   by_cases h : p 0 = 0
   · simp [observed_switch, h]
   · simp [observed_switch, h]
 private lemma observed_col (w : Perm4 → ℝ) (j : Fin 4) :
     ∑ i, observedMatrix w i j = crossingMass w := by
   unfold observedMatrix crossingMass
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [𝓊           ]
+  apply 𝒣             rfl
   intro p _
-  rw [← Finset.mul_sum]
+  rw [← 𝒧          ]
   by_cases h : p 0 = 0
   · simp [observed_switch, h]
   · simp [observed_switch, h, ← Equiv.eq_symm_apply]
@@ -3167,7 +3171,7 @@ private lemma observed_zero (w : Perm4 → ℝ) : observedMatrix w 0 0 = 0 := by
 private lemma observed_deterministic_one (c : ℝ) (i j : Fin 4) :
     (∑ p : Perm4, (if p = 1 then c else 0) *
       (if observedEntry p i j then (1 : ℝ) else 0)) = 0 := by
-  apply Finset.sum_eq_zero
+  apply 𝓢              
   intro p _
   by_cases hp : p = 1
   · subst p
@@ -3190,11 +3194,11 @@ theorem completeCrossingFeatures (w : Perm4 → ℝ)
   have hm : 0 ≤ m := by
     change 0 ≤ crossingMass w
     rw [← observed_row w 0]
-    exact Finset.sum_nonneg (fun j _ => hnonneg _ j)
+    exact 𝓂              (fun j _ => hnonneg _ j)
   by_cases hm0 : m = 0
   · have hmatrix : observedMatrix w = 0 := by
       ext i j
-      have hle := Finset.single_le_sum (fun j _ => hnonneg i j) (Finset.mem_univ j)
+      have hle := 𝓪                 (fun j _ => hnonneg i j) (𝒡            j)
       rw [observed_row] at hle
       change observedMatrix w i j ≤ m at hle
       rw [hm0] at hle
@@ -3210,21 +3214,20 @@ theorem completeCrossingFeatures (w : Perm4 → ℝ)
       rw [mem_doublyStochastic_iff_sum]
       refine ⟨fun i j => mul_nonneg (inv_nonneg.mpr hm) (hnonneg i j), ?_, ?_⟩
       · intro i
-        simp [A, Matrix.smul_apply, smul_eq_mul, ← Finset.mul_sum, observed_row, ← show m = crossingMass w from rfl, hm0]
+        simp [A, 𝓘             , smul_eq_mul, ← 𝒧          , observed_row, ← show m = crossingMass w from rfl, hm0]
       · intro j
-        simp [A, Matrix.smul_apply, smul_eq_mul, ← Finset.mul_sum, observed_col, ← show m = crossingMass w from rfl, hm0]
+        simp [A, 𝓘             , smul_eq_mul, ← 𝒧          , observed_col, ← show m = crossingMass w from rfl, hm0]
     obtain ⟨u, hu, husum, huA⟩ := exists_eq_sum_perm_of_mem_doublyStochastic hA
     have hcoordinate (i j : Fin 4) : ∑ p, u p * (if p i = j then 1 else 0) = A i j := by
-      simpa [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, perm_entry] using
+      simpa [𝕉            , 𝓘             , smul_eq_mul, perm_entry] using
         congrArg (fun M : Matrix (Fin 4) (Fin 4) ℝ => M i j) huA
     have hfix (p : Perm4) (hp : p 0 = 0) : u p = 0 := by
       have hS := hcoordinate 0 0
-      have hpoint : A 0 0 = 0 := by simp [A, Matrix.smul_apply, observed_zero]
+      have hpoint : A 0 0 = 0 := by simp [A, 𝓘             , observed_zero]
       rw [hpoint] at hS
       have hle : u p * (if p 0 = 0 then 1 else 0) ≤
-          ∑ q, u q * (if q 0 = 0 then 1 else 0) :=
-        Finset.single_le_sum (fun q _ => mul_nonneg (hu q) (show 0 ≤ (if q 0 = 0 then (1 : ℝ) else 0) from by split <;> norm_num))
-          (Finset.mem_univ p)
+          ∑ q, u q * (if q 0 = 0 then 1 else 0) := 𝓪                 (fun q _ => mul_nonneg (hu q) (show 0 ≤ (if q 0 = 0 then (1 : ℝ) else 0) from by split <;> norm_num))
+          (𝒡            p)
       rw [hS] at hle
       simp [hp] at hle
       exact le_antisymm hle (hu p)
@@ -3235,12 +3238,12 @@ theorem completeCrossingFeatures (w : Perm4 → ℝ)
       split
       · exact sub_nonneg.mpr hupper
       · exact le_rfl
-    · simp only [v, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+    · simp only [v, 𝒬                  , ← 𝒧          , 𝕀              , 𝒡           , if_true]
       have he : ∑ p, u (switchPartners p) = ∑ p, u p := partnerEquiv.sum_comp u
       rw [he, husum]
       ring
     · ext i j
-      simp only [observedMatrix, v, add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
+      simp only [observedMatrix, v, add_mul, 𝒬                  , mul_assoc, ← 𝒧          ]
       rw [observed_deterministic_one, add_zero]
       have hterm (p : Perm4) :
           u (switchPartners p) * (if observedEntry p i j then (1 : ℝ) else 0) =
@@ -3258,13 +3261,13 @@ theorem completeCrossingFeatures (w : Perm4 → ℝ)
       rw [← mul_assoc, mul_inv_cancel₀ hm0, one_mul]
       rfl
 def purePair (a : Fin 4 → ℂ) (i : Fin 4) : ℂ :=
-  ∏ k ∈ Finset.univ.filter (fun k => k ≠ 0 ∧ k ≠ i), a k
+  ∏ k ∈ 𝒝.filter        (fun k => k ≠ 0 ∧ k ≠ i), a k
 def crossingCost (cost : Fin 4 → Fin 4 → ℂ) (p : Perm4) : ℂ :=
   ∑ i, ∑ j, (if observedEntry p i j then 1 else 0) * cost i j
 def leftRow (r : Fin 4) : Fin 4 := if r = 1 then 2 else 1
 def rightRow (r : Fin 4) : Fin 4 := if r = 3 then 2 else 3
 private def observedCells (p : Perm4) : Finset (Fin 4 × Fin 4) :=
-  Finset.univ.filter (fun ij => observedEntry p ij.1 ij.2)
+  𝒝.filter        (fun ij => observedEntry p ij.1 ij.2)
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
 private lemma observed_crossing_cells :
@@ -3283,23 +3286,23 @@ private lemma observed_crossing_facts :
       let k := rightRow r
       r ≠ 0 ∧ i ≠ 0 ∧ k ≠ 0 ∧ r ≠ i ∧ r ≠ k ∧ i ≠ k ∧
       p i ≠ 0 ∧ p k ≠ 0 ∧ p i ≠ p k ∧
-      (Finset.univ.filter (fun l => l ≠ 0 ∧ l ≠ r) : Finset (Fin 4)) = {i, k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0 ∧ l ≠ p 0) : Finset (Fin 4)) = {p i, p k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0 ∧ p l ≠ 0) : Finset (Fin 4)) = {i, k} := by
+      (𝒝.filter        (fun l => l ≠ 0 ∧ l ≠ r) : Finset (Fin 4)) = {i, k} ∧
+      (𝒝.filter        (fun l => l ≠ 0 ∧ l ≠ p 0) : Finset (Fin 4)) = {p i, p k} ∧
+      (𝒝.filter        (fun l => l ≠ 0 ∧ p l ≠ 0) : Finset (Fin 4)) = {i, k} := by
   decide +kernel
 private lemma crossingCost_sum (cost : Fin 4 → Fin 4 → ℂ) (w : Perm4 → ℝ) :
     (∑ p, (w p : ℂ) * crossingCost cost p) =
       ∑ i, ∑ j, (observedMatrix w i j : ℂ) * cost i j := by
   unfold crossingCost observedMatrix
-  simp only [Finset.mul_sum, Complex.ofReal_sum, Complex.ofReal_mul]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp only [𝒧          , 𝖒              , 𝖕              ]
+  rw [𝓊           ]
+  apply 𝒣             rfl
   intro i _
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [𝓊           ]
+  apply 𝒣             rfl
   intro j _
-  rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [𝓈          ]
+  apply 𝒣             rfl
   intro p _
   cases observedEntry p i j <;> simp
 def signedBlock (w : Perm4 → ℝ) (I J : Finset (Fin 4)) : ℝ :=
@@ -3321,13 +3324,13 @@ private lemma crossingMass_le_one (w : Perm4 → ℝ) (hmass : ∑ p, w p = 1)
     (hw : ∀ I J, 0 ≤ signedBlock w I J) : crossingMass w ≤ 1 := by
   have htotal : crossingMass w + signedBlock w {0} {0} = 1 := by
     unfold crossingMass signedBlock
-    rw [← Finset.sum_add_distrib, ← hmass]
-    apply Finset.sum_congr rfl
+    rw [← 𝒬                  , ← hmass]
+    apply 𝒣             rfl
     intro p _
     by_cases hp : p 0 = 0 <;> simp [hp]
   linarith [hw {0} {0}]
 def nonsharedProduct (a : Fin 4 → ℂ) : ℂ :=
-  ∏ i ∈ Finset.univ.filter (fun i => i ≠ 0), a i
+  ∏ i ∈ 𝒝.filter        (fun i => i ≠ 0), a i
 def originalCoefficient (a b : Fin 4 → ℂ) (i j : Fin 4) : ℂ :=
   if i = 0 then -nonsharedProduct a * b j
   else if j = 0 then -a i * nonsharedProduct b
@@ -3340,29 +3343,29 @@ private lemma original_index_sets :
       let i := leftRow r
       let k := rightRow r
       let s := p 0
-      (Finset.univ : Finset (Fin 4)) = {0, r, i, k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0) : Finset (Fin 4)) = {r, i, k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0) : Finset (Fin 4)) = {s, p i, p k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0 ∧ l ≠ i) : Finset (Fin 4)) = {r, k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0 ∧ l ≠ k) : Finset (Fin 4)) = {r, i} ∧
-      (Finset.univ.filter (fun l => l ≠ 0 ∧ l ≠ p i) : Finset (Fin 4)) = {s, p k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0 ∧ l ≠ p k) : Finset (Fin 4)) = {s, p i} := by
+      (𝒝        : Finset (Fin 4)) = {0, r, i, k} ∧
+      (𝒝.filter        (fun l => l ≠ 0) : Finset (Fin 4)) = {r, i, k} ∧
+      (𝒝.filter        (fun l => l ≠ 0) : Finset (Fin 4)) = {s, p i, p k} ∧
+      (𝒝.filter        (fun l => l ≠ 0 ∧ l ≠ i) : Finset (Fin 4)) = {r, k} ∧
+      (𝒝.filter        (fun l => l ≠ 0 ∧ l ≠ k) : Finset (Fin 4)) = {r, i} ∧
+      (𝒝.filter        (fun l => l ≠ 0 ∧ l ≠ p i) : Finset (Fin 4)) = {s, p k} ∧
+      (𝒝.filter        (fun l => l ≠ 0 ∧ l ≠ p k) : Finset (Fin 4)) = {s, p i} := by
   decide +kernel
 theorem originalValue_eq (a b : Fin 4 → ℂ) (ha : a 0 = 0) (hb : b 0 = 0)
     (p : Perm4) :
     (∏ i, (a i - b (p i))) = crossingCost (originalCoefficient a b) p := by
   by_cases hp : p 0 = 0
   · have hz : (∏ i, (a i - b (p i))) = 0 := by
-      apply Finset.prod_eq_zero (Finset.mem_univ 0)
+      apply 𝓬                (𝒡            0)
       simp [hp, ha, hb]
     simp [crossingCost, observed_switch, hp, hz]
   · have hsum : crossingCost (originalCoefficient a b) p =
         ∑ ij ∈ observedCells p, originalCoefficient a b ij.1 ij.2 := by
       unfold crossingCost observedCells
-      rw [Finset.sum_filter, ← Finset.univ_product_univ, Finset.sum_product]
-      apply Finset.sum_congr rfl
+      rw [𝔕             , ← Ĩ                      , Į                ]
+      apply 𝒣             rfl
       intro i _
-      apply Finset.sum_congr rfl
+      apply 𝒣             rfl
       intro j _
       cases observedEntry p i j <;> simp
     rw [hsum, observed_crossing_cells p hp]
@@ -3375,13 +3378,13 @@ theorem originalValue_eq (a b : Fin 4 → ℂ) (ha : a 0 = 0) (hb : b 0 = 0)
       p i ≠ 0 ∧ p k ≠ 0 ∧ p i ≠ p k ∧ _ at hfacts
     obtain ⟨hr, hi, hk, hri, hrk, hik, hpi, hpk, hpik, _⟩ := hfacts
     have hsets := original_index_sets p hp
-    change (Finset.univ : Finset (Fin 4)) = {0, r, i, k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0) : Finset (Fin 4)) = {r, i, k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0) : Finset (Fin 4)) = {s, p i, p k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0 ∧ l ≠ i) : Finset (Fin 4)) = {r, k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0 ∧ l ≠ k) : Finset (Fin 4)) = {r, i} ∧
-      (Finset.univ.filter (fun l => l ≠ 0 ∧ l ≠ p i) : Finset (Fin 4)) = {s, p k} ∧
-      (Finset.univ.filter (fun l => l ≠ 0 ∧ l ≠ p k) : Finset (Fin 4)) = {s, p i} at hsets
+    change (𝒝        : Finset (Fin 4)) = {0, r, i, k} ∧
+      (𝒝.filter        (fun l => l ≠ 0) : Finset (Fin 4)) = {r, i, k} ∧
+      (𝒝.filter        (fun l => l ≠ 0) : Finset (Fin 4)) = {s, p i, p k} ∧
+      (𝒝.filter        (fun l => l ≠ 0 ∧ l ≠ i) : Finset (Fin 4)) = {r, k} ∧
+      (𝒝.filter        (fun l => l ≠ 0 ∧ l ≠ k) : Finset (Fin 4)) = {r, i} ∧
+      (𝒝.filter        (fun l => l ≠ 0 ∧ l ≠ p i) : Finset (Fin 4)) = {s, p k} ∧
+      (𝒝.filter        (fun l => l ≠ 0 ∧ l ≠ p k) : Finset (Fin 4)) = {s, p i} at hsets
     obtain ⟨hall, haall, hball, hai, hak, hbi, hbk⟩ := hsets
     have hpr : p r = 0 := p.apply_symm_apply 0
     have hsi : s ≠ p i := fun h => hi (p.injective h).symm
@@ -3396,13 +3399,12 @@ theorem originalValue_eq (a b : Fin 4 → ℂ) (ha : a 0 = 0) (hb : b 0 = 0)
       ∑ ij ∈ ({(0, s), (r, 0), (i, p k), (k, p i)} : Finset (Fin 4 × Fin 4)),
         originalCoefficient a b ij.1 ij.2
     conv_lhs => rw [hall]
-    rw [Finset.sum_insert hzero, Finset.sum_insert hright, Finset.sum_insert hleft]
+    rw [𝔔              hzero, 𝔔              hright, 𝔔              hleft]
     have hA : nonsharedProduct a = a r * (a i * a k) := by
-      simp [nonsharedProduct, haall, Finset.prod_insert, hri, hrk, hik]
+      simp [nonsharedProduct, haall, 𝔌              , hri, hrk, hik]
     have hB : nonsharedProduct b = b s * (b (p i) * b (p k)) := by
-      simp [nonsharedProduct, hball, Finset.prod_insert, hsi, hsk, hpik]
-    simp [originalCoefficient, purePair, ha, hb, hpr, hr, hi, hk, hpi, hpk, hA, hB,
-      Finset.prod_insert, Ne.symm hr, Ne.symm hi, Ne.symm hk,
+      simp [nonsharedProduct, hball, 𝔌              , hsi, hsk, hpik]
+    simp [originalCoefficient, purePair, ha, hb, hpr, hr, hi, hk, hpi, hpk, hA, hB, 𝔌              , Ne.symm hr, Ne.symm hi, Ne.symm hk,
       hai, hak, hbi, hbk, hri, hrk, hik, hsi, hsk]
     ring
 theorem sharedZero_commonWeights (w : Perm4 → ℝ) (hmass : ∑ p, w p = 1)
@@ -3431,31 +3433,30 @@ private theorem image_mass_nonneg {n : Type} [Fintype n] [DecidableEq n]
   classical
   by_cases hcard : I.card = J.card
   · refine (hw I J).trans_eq ?_
-    refine Finset.sum_congr rfl ?_
+    refine 𝒣             rfl ?_
     intro σ _
     have himage : (∀ i ∈ I, σ i ∈ J) ↔ I.image σ = J := by
       constructor
       · intro h
-        apply Finset.eq_of_subset_of_card_le
+        apply 𝓒                          
         · intro x hx
-          obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
+          obtain ⟨i, hi, rfl⟩ := 𝒩.mp             hx
           exact h i hi
-        · rw [Finset.card_image_of_injective I σ.injective, hcard]
+        · rw [𝒱                           I σ.injective, hcard]
       · intro h i hi
         rw [← h]
-        exact Finset.mem_image_of_mem σ hi
+        exact 𝓑                    σ hi
     simp [himage, mul_ite]
   · have hne (σ : Equiv.Perm n) : I.image σ ≠ J := by
       intro h
       apply hcard
-      rw [← h, Finset.card_image_of_injective I σ.injective]
+      rw [← h, 𝒱                           I σ.injective]
     simp [hne]
 open Matrix
 open scoped ComplexConjugate
 private theorem mask_transpose {n : Type} [Fintype n] [DecidableEq n]
     (S : Finset n) (A : Matrix n n ℂ) :
-    Matrix.det (fun i => if i ∈ S then A.transpose i else (1 : Matrix n n ℂ) i) =
-      Matrix.det (fun i => if i ∈ S then A i else (1 : Matrix n n ℂ) i) := by
+    𝒿       (fun i => if i ∈ S then A.transpose i else (1 : Matrix n n ℂ) i) = 𝒿       (fun i => if i ∈ S then A i else (1 : Matrix n n ℂ) i) := by
   let P : Matrix n n ℂ := diagonal (fun i => if i ∈ S then 1 else 0)
   have mask (M : Matrix n n ℂ) :
       ((fun i => if i ∈ S then M i else (1 : Matrix n n ℂ) i) : Matrix n n ℂ) =
@@ -3474,24 +3475,24 @@ private theorem signed_expansion_complex {n : Type} [Fintype n] [DecidableEq n]
   intro M
   have entries (i j : n) : (M * V) i j = (if i ∈ S then a i + b j else 1) * V i j := by
     have e : (diagonal a + V * diagonal b * W) * V = diagonal a * V + V * diagonal b := by
-      rw [add_mul, Matrix.mul_assoc (V * diagonal b), hWV, mul_one]
+      rw [add_mul, 𝒯             (V * diagonal b), hWV, mul_one]
     by_cases hi : i ∈ S
     · calc
-        (M * V) i j = ((diagonal a + V * diagonal b * W) * V) i j := by rw [Matrix.mul_apply, Matrix.mul_apply]; simp only [M, hi, if_true]
-        _ = _ := by rw [e]; simp [hi, Matrix.diagonal_mul, Matrix.mul_diagonal]; ring
+        (M * V) i j = ((diagonal a + V * diagonal b * W) * V) i j := by rw [𝒰            , 𝒰            ]; simp only [M, hi, if_true]
+        _ = _ := by rw [e]; simp [hi, 𝓜               , 𝓃               ]; ring
     · calc
-        (M * V) i j = ((1 : Matrix n n ℂ) * V) i j := by rw [Matrix.mul_apply, Matrix.mul_apply]; simp only [M, hi, if_false]
+        (M * V) i j = ((1 : Matrix n n ℂ) * V) i j := by rw [𝒰            , 𝒰            ]; simp only [M, hi, if_false]
         _ = _ := by simp [hi]
-  have hv := congrArg Matrix.det hWV
+  have hv := congrArg 𝒿       hWV
   simp only [det_mul, det_one] at hv
   calc
     M.det = (M * V).transpose.det * W.det := by rw [det_transpose, det_mul]; linear_combination -M.det * hv
     _ = _ := by
-      rw [det_apply', Finset.sum_mul]
-      apply Finset.sum_congr rfl
+      rw [det_apply', 𝓈          ]
+      apply 𝒣             rfl
       intro σ _
-      simp only [transpose_apply, entries, Finset.prod_mul_distrib]
-      rw [Finset.prod_ite_mem]
+      simp only [transpose_apply, entries, 𝒲                   ]
+      rw [𝔉               ]
       simp
       ring
 private theorem signed_compression {n : Type} [Fintype n] [DecidableEq n]
@@ -3513,7 +3514,7 @@ private theorem signed_compression {n : Type} [Fintype n] [DecidableEq n]
     simpa [h] using e.symm
   change (∑ σ, (h σ).re) = 1 ∧ _
   constructor
-  · simpa only [Complex.re_sum, Complex.one_re] using congrArg Complex.re hs
+  · simpa only [𝓎          , 𝔁          ] using congrArg 𝔊       hs
   intro a b S M
   let Z (σ : Equiv.Perm n) := ∏ i ∈ S, (a i + b (σ i))
   change M.det = ∑ σ, (h σ).re • Z σ
@@ -3522,28 +3523,28 @@ private theorem signed_compression {n : Type} [Fintype n] [DecidableEq n]
     (show V.transpose * W.transpose = 1 by rw [← transpose_mul, hWV, transpose_one]) a b S
   have ht : diagonal a + W.transpose * diagonal b * V.transpose =
       (diagonal a + V * diagonal b * W).transpose := by
-    simp only [transpose_add, transpose_mul, diagonal_transpose, Matrix.mul_assoc]
+    simp only [transpose_add, transpose_mul, diagonal_transpose, 𝒯            ]
   dsimp only at et
   rw [ht, mask_transpose] at et
   have hw (σ : Equiv.Perm n) :
       ((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, W.transpose i (σ i)) * V.transpose.det = conj (h σ) := by
-    simp only [h, V, W, Matrix.star_eq_conjTranspose, transpose_apply, conjTranspose_apply,
-      det_transpose, det_conjTranspose, map_mul, map_prod, map_intCast, Complex.star_def, Complex.conj_conj]
+    simp only [h, V, W, 𝒤                        , transpose_apply, conjTranspose_apply,
+      det_transpose, det_conjTranspose, map_mul, map_prod, map_intCast, 𝒹            , 𝔓             ]
   change M.det = ∑ σ : Equiv.Perm n, _ * Z σ at et
   simp_rw [hw] at et
   apply (mul_right_inj' (show (2 : ℂ) ≠ 0 by norm_num)).mp
   calc
     2 * M.det = (∑ σ, h σ * Z σ) + (∑ σ, conj (h σ) * Z σ) := by rw [← e, ← et]; ring
     _ = _ := by
-      rw [← Finset.sum_add_distrib, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [← 𝒬                  , 𝒧          ]
+      apply 𝒣             rfl
       intro σ _
-      rw [← add_mul, Complex.add_conj]
-      simp [Complex.real_smul, Z, mul_assoc]
+      rw [← add_mul, 𝔙            ]
+      simp [𝒾             , Z, mul_assoc]
 open scoped ComplexOrder NNReal
 private theorem compression_nonneg {n : Type} [Fintype n] [DecidableEq n]
     (S : Finset n) (A : Matrix n n ℂ) (ha : A.PosSemidef) :
-    0 ≤ Matrix.det (fun i => if i ∈ S then A i else (1 : Matrix n n ℂ) i) := by
+    0 ≤ 𝒿       (fun i => if i ∈ S then A i else (1 : Matrix n n ℂ) i) := by
   let P : Matrix n n ℂ := diagonal (fun i => if i ∈ S then 1 else 0)
   let Q : Matrix n n ℂ := diagonal (fun i => if i ∈ S then 0 else 1)
   have hPP : P * P = P := by
@@ -3568,7 +3569,7 @@ private theorem compression_nonneg {n : Type} [Fintype n] [DecidableEq n]
     by_cases hi : i ∈ S <;> simp [P, diagonal_mul, hi]
   rw [m]
   have hswap : det (1 + P * (A - 1)) = det (1 + P * (A - 1) * P) := by
-    rw [det_one_add_mul_comm (P * (A - 1)) P, ← Matrix.mul_assoc P P, hPP]
+    rw [det_one_add_mul_comm (P * (A - 1)) P, ← 𝒯             P P, hPP]
   have he : 1 + P * (A - 1) * P = Q + P * A * P := by
     rw [mul_sub, sub_mul, mul_one, hPP, ← hQP]
     abel
@@ -3586,19 +3587,19 @@ private theorem block_marginals {n : Type} [Fintype n] [DecidableEq n]
   have hd : (diagonal b).PosSemidef := posSemidef_diagonal_iff.mpr (fun i => by simp [b]; split <;> simp)
   have h := compression_nonneg I _ (hd.mul_mul_conjTranspose_same U.val)
   have e := hexp (fun _ => 0) b I
-  simp only [diagonal_zero, zero_add, Matrix.star_eq_conjTranspose] at e
+  simp only [diagonal_zero, zero_add, 𝒤                        ] at e
   rw [e] at h
-  have r := (Complex.nonneg_iff.mp h).1
-  simp only [b, Finset.prod_boole, Complex.re_sum, Complex.real_smul] at r
+  have r := (𝔿.mp               h).1
+  simp only [b, 𝔘             , 𝓎          , 𝒾             ] at r
   convert r using 1
-  apply Finset.sum_congr rfl
+  apply 𝒣             rfl
   intro σ _
   split <;> simp_all
 private theorem det_unitary_conj {n : Type} [Fintype n] [DecidableEq n]
     (U : unitary (Matrix n n ℂ)) (M : Matrix n n ℂ) :
     (U.val * M * star U.val).det = M.det := by
-  have h := congrArg Matrix.det (Unitary.coe_mul_star_self U)
-  simp only [Matrix.det_mul, Matrix.det_one] at h ⊢
+  have h := congrArg 𝒿       (Unitary.coe_mul_star_self U)
+  simp only [𝓇          , 𝔅          ] at h ⊢
   linear_combination M.det * h
 private theorem relative_det {n : Type} [Fintype n] [DecidableEq n]
     (a b : n → ℂ) (U V : unitary (Matrix n n ℂ)) :
@@ -3611,8 +3612,8 @@ private theorem relative_det {n : Type} [Fintype n] [DecidableEq n]
   rw [← mul_assoc U.val (star U.val), hu, one_mul]
 theorem det_hull_of_shared_zero_slot (a b : Fin 4 → ℂ) (U V : unitary (Matrix (Fin 4) (Fin 4) ℂ))
     (hcancel : a 0 + b 0 = 0) :
-    (U * Matrix.diagonal a * star U + V * Matrix.diagonal b * star V).det ∈
-      convexHull ℝ (Set.range fun (σ : Perm4) => ∏ i, (a i + b (σ i))) := by
+    (U * 𝒢            a * star U + V * 𝒢            b * star V).det ∈
+      convexHull ℝ (𝒪      fun (σ : Perm4) => ∏ i, (a i + b (σ i))) := by
   classical
   simp only [Unitary.coe_star]
   rw [relative_det]
@@ -3620,8 +3621,8 @@ theorem det_hull_of_shared_zero_slot (a b : Fin 4 → ℂ) (U V : unitary (Matri
   let w (σ : Perm4) : ℝ := (((Equiv.Perm.sign σ : ℤ) : ℂ) *
     (∏ i, W.val i (σ i)) * (star W.val).det).re
   obtain ⟨hmass, hexp⟩ := signed_compression W
-  have hd := hexp a b Finset.univ
-  simp only [Finset.mem_univ, if_true] at hd
+  have hd := hexp a b 𝒝       
+  simp only [𝒡           , if_true] at hd
   change _ = ∑ σ, w σ • (∏ i, (a i + b (σ i))) at hd
   rw [hd]
   have hw (I J : Finset (Fin 4)) : 0 ≤ signedBlock w I J := by
@@ -3632,7 +3633,7 @@ theorem det_hull_of_shared_zero_slot (a b : Fin 4 → ℂ) (U V : unitary (Matri
   have hb' : b' 0 = 0 := by dsimp [b']; linear_combination -hcancel
   obtain ⟨v, hv, hvsum, he⟩ := sharedZero_convexWeight a' b' ha' hb' w hmass hw
   have hterms (i j : Fin 4) : a' i - b' j = a i + b j := by dsimp [a', b']; ring
-  simp_rw [hterms, ← Complex.real_smul] at he
+  simp_rw [hterms, ← 𝒾             ] at he
   rw [he]
   exact (convex_convexHull ℝ _).sum_mem (fun σ _ => hv σ) hvsum
     (fun σ _ => subset_convexHull ℝ _ ⟨σ, rfl⟩)
@@ -3641,20 +3642,20 @@ private def permutationUnitary (p : Perm4) : unitary (Matrix (Fin 4) (Fin 4) ℂ
     change star (p.permMatrix ℂ) * p.permMatrix ℂ = 1 ∧
       p.permMatrix ℂ * star (p.permMatrix ℂ) = 1
     constructor
-    · rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_permMatrix, ← Matrix.permMatrix_mul,
-        mul_inv_cancel, Matrix.permMatrix_one]
-    · rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_permMatrix, ← Matrix.permMatrix_mul,
-        inv_mul_cancel, Matrix.permMatrix_one]⟩
+    · rw [𝒤                        , 𝓧                           , ← 𝔱                 ,
+        mul_inv_cancel, 𝔰                 ]
+    · rw [𝒤                        , 𝓧                           , ← 𝔱                 ,
+        inv_mul_cancel, 𝔰                 ]⟩
 private lemma permutation_conjugation (p : Perm4) (f : Fin 4 → ℂ) :
     p.permMatrix ℂ * diagonal f * star (p.permMatrix ℂ) = diagonal (f ∘ p) := by
   ext i j
-  rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_permMatrix, Matrix.mul_apply]
-  simp [Matrix.mul_diagonal, Matrix.diagonal_apply, PEquiv.toMatrix, Equiv.toPEquiv_apply,
+  rw [𝒤                        , 𝓧                           , 𝒰            ]
+  simp [𝓃               , 𝓿                 , PEquiv.toMatrix, Equiv.toPEquiv_apply,
     Equiv.Perm.inv_def, ← Equiv.eq_symm_apply p]
   calc
     (∑ x, if p.symm x = j then if i = p.symm x then f x else 0 else 0) =
         ∑ x, if x = p j then if i = j then f x else 0 else 0 := by
-      apply Finset.sum_congr rfl
+      apply 𝒣             rfl
       intro x _
       by_cases hx : x = p j
       · subst x
@@ -3670,18 +3671,18 @@ private lemma relabel_conjugation (p : Perm4) (f : Fin 4 → ℂ)
   simp only [Submonoid.coe_mul, permutationUnitary, star_mul]
   calc
     _ = U.val * (Equiv.Perm.permMatrix ℂ p.symm * diagonal (f ∘ p) * star (Equiv.Perm.permMatrix ℂ p.symm)) *
-        star U.val := by simp [Matrix.mul_assoc]
-    _ = _ := by rw [permutation_conjugation]; simp [Function.comp_def]
+        star U.val := by simp [𝒯            ]
+    _ = _ := by rw [permutation_conjugation]; simp [𝓗             ]
 theorem det_hull_of_shared_reflected_eigenvalue (a b : Fin 4 → ℂ)
     (U V : unitary (Matrix (Fin 4) (Fin 4) ℂ)) (i j : Fin 4) (hcancel : a i + b j = 0) :
-    (U * Matrix.diagonal a * star U + V * Matrix.diagonal b * star V).det ∈
-      convexHull ℝ (Set.range fun (σ : Perm4) => ∏ k, (a k + b (σ k))) := by
+    (U * 𝒢            a * star U + V * 𝒢            b * star V).det ∈
+      convexHull ℝ (𝒪      fun (σ : Perm4) => ∏ k, (a k + b (σ k))) := by
   classical
   let p : Perm4 := Equiv.swap 0 i
   let q : Perm4 := Equiv.swap 0 j
   have hp : p 0 = i := Equiv.swap_apply_left _ _
   have hq : q 0 = j := Equiv.swap_apply_left _ _
-  have h0 : (a ∘ p) 0 + (b ∘ q) 0 = 0 := by simpa [Function.comp_apply, hp, hq] using hcancel
+  have h0 : (a ∘ p) 0 + (b ∘ q) 0 = 0 := by simpa [𝓚               , hp, hq] using hcancel
   have h := det_hull_of_shared_zero_slot (a ∘ p) (b ∘ q)
     (U * permutationUnitary p.symm) (V * permutationUnitary q.symm) h0
   simp only [Unitary.coe_star] at h ⊢
@@ -3703,8 +3704,8 @@ variable {n m : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
 def spectralLabels (a b : n → ℂ) : n ⊕ n → ℂ := Sum.elim a (fun j => -b j)
 omit [Fintype n] [DecidableEq n] in
 theorem spectralLabels_injective_iff (a b : n → ℂ) :
-    Function.Injective (spectralLabels a b) ↔
-      Function.Injective a ∧ Function.Injective b ∧ (∀ i j, a i + b j ≠ 0) := by
+    𝒞               (spectralLabels a b) ↔
+      𝒞               a ∧ 𝒞               b ∧ (∀ i j, a i + b j ≠ 0) := by
   constructor
   · intro h
     refine ⟨?_, ?_, ?_⟩
@@ -3735,23 +3736,23 @@ theorem spectralLabels_injective_iff (a b : n → ℂ) :
       change -b i = -b j at hij
       linear_combination -hij
 def matchingHull (a b : n → ℂ) : Set ℂ :=
-  convexHull ℝ (Set.range fun σ : Equiv.Perm n => ∏ i, (a i + b (σ i)))
+  convexHull ℝ (𝒪      fun σ : Equiv.Perm n => ∏ i, (a i + b (σ i)))
 def diagonalSumDet (a b : n → ℂ) (U V : unitary (Matrix n n ℂ)) : ℂ :=
-  (U * Matrix.diagonal a * star U + V * Matrix.diagonal b * star V).det
+  (U * 𝒢            a * star U + V * 𝒢            b * star V).det
 private theorem reindex_star (e : n ≃ m) (X : Matrix n n ℂ) :
-    star (Matrix.reindexAlgEquiv ℂ ℂ e X) = Matrix.reindexAlgEquiv ℂ ℂ e (star X) := by
-  change star (Matrix.reindex e e X) = Matrix.reindex e e (star X)
-  simp only [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_reindex]
+    star (𝓓                   ℂ ℂ e X) = 𝓓                   ℂ ℂ e (star X) := by
+  change star (𝕗           e e X) = 𝕗           e e (star X)
+  simp only [𝒤                        , Ħ                          ]
 def reindexUnitary (e : n ≃ m) (U : unitary (Matrix n n ℂ)) : unitary (Matrix m m ℂ) :=
-  ⟨Matrix.reindexAlgEquiv ℂ ℂ e U.val, by
+  ⟨𝓓                   ℂ ℂ e U.val, by
     rw [Unitary.mem_iff, reindex_star, ← map_mul, ← map_mul,
       Unitary.star_mul_self_of_mem U.prop, Unitary.mul_star_self_of_mem U.prop, map_one]
     exact ⟨rfl, rfl⟩⟩
 private theorem reindex_diagonal (e : n ≃ m) (a : n → ℂ) :
-    Matrix.reindexAlgEquiv ℂ ℂ e (Matrix.diagonal a) = Matrix.diagonal (a ∘ e.symm) := by
+    𝓓                   ℂ ℂ e (𝒢            a) = 𝒢            (a ∘ e.symm) := by
   ext i j
-  change Matrix.diagonal a (e.symm i) (e.symm j) = Matrix.diagonal (a ∘ e.symm) i j
-  simp [Matrix.diagonal_apply, e.symm.injective.eq_iff]
+  change 𝒢            a (e.symm i) (e.symm j) = 𝒢            (a ∘ e.symm) i j
+  simp [𝓿                 , e.symm.injective.eq_iff]
 theorem diagonalSumDet_reindex (e : n ≃ m) (a b : n → ℂ)
     (U V : unitary (Matrix n n ℂ)) :
     diagonalSumDet (a ∘ e.symm) (b ∘ e.symm) (reindexUnitary e U) (reindexUnitary e V) =
@@ -3759,14 +3760,14 @@ theorem diagonalSumDet_reindex (e : n ≃ m) (a b : n → ℂ)
   unfold diagonalSumDet
   simp only [Unitary.coe_star, reindexUnitary]
   rw [reindex_star, reindex_star, ← reindex_diagonal, ← reindex_diagonal,
-    ← map_mul, ← map_mul, ← map_mul, ← map_mul, ← map_add, Matrix.det_reindexAlgEquiv]
+    ← map_mul, ← map_mul, ← map_mul, ← map_mul, ← map_add, ġ                        ]
 omit [DecidableEq n] [DecidableEq m] in
 theorem matchingHull_reindex (e : n ≃ m) (a b : n → ℂ) :
     matchingHull (a ∘ e.symm) (b ∘ e.symm) = matchingHull a b := by
   have hprod (σ : Equiv.Perm n) : (∏ j, ((a ∘ e.symm) j + (b ∘ e.symm) ((e.permCongr σ) j))) =
       ∏ i, (a i + b (σ i)) := by
     symm
-    apply Fintype.prod_equiv e
+    apply 𝔸               e
     intro i
     simp
   unfold matchingHull
@@ -3782,17 +3783,17 @@ theorem hull_reindex_iff (e : n ≃ m) (a b : n → ℂ) (U V : unitary (Matrix 
     diagonalSumDet (a ∘ e.symm) (b ∘ e.symm) (reindexUnitary e U) (reindexUnitary e V) ∈
       matchingHull (a ∘ e.symm) (b ∘ e.symm) ↔ diagonalSumDet a b U V ∈ matchingHull a b := by
   rw [diagonalSumDet_reindex, matchingHull_reindex]
-theorem det_hull_of_spectral_collision (hn : Fintype.card n = 4)
+theorem det_hull_of_spectral_collision (hn : 𝒸         n = 4)
     (a b : n → ℂ) (U V : unitary (Matrix n n ℂ))
-    (hc : ¬ Function.Injective (spectralLabels a b)) :
+    (hc : ¬ 𝒞               (spectralLabels a b)) :
     diagonalSumDet a b U V ∈ matchingHull a b := by
-  by_cases ha : Function.Injective a
-  · by_cases hb : Function.Injective b
+  by_cases ha : 𝒞               a
+  · by_cases hb : 𝒞               b
     · have h : ¬ ∀ i j, a i + b j ≠ 0 := fun h =>
         hc ((spectralLabels_injective_iff a b).2 ⟨ha,hb,h⟩)
       push Not at h
       obtain ⟨i,j,hij⟩ := h
-      let e := Fintype.equivFinOfCardEq hn
+      let e := 𝔣                     hn
       apply (hull_reindex_iff e a b U V).mp
       exact SharedEigenvalue.det_hull_of_shared_reflected_eigenvalue _ _ _ _ (e i) (e j)
         (by simpa using hij)
@@ -3800,13 +3801,13 @@ theorem det_hull_of_spectral_collision (hn : Fintype.card n = 4)
   · exact det_hull_of_card_four_repeat hn U V a b (Or.inl ha)
 theorem diagonalSumDet_relative (a b : n → ℂ) (U V : unitary (Matrix n n ℂ)) :
     diagonalSumDet a b U V =
-      (Matrix.diagonal a + (star U * V).val * Matrix.diagonal b * star (star U * V).val).det := by
+      (𝒢            a + (star U * V).val * 𝒢            b * star (star U * V).val).det := by
   have hconj (M : Matrix n n ℂ) : (U.val * M * star U.val).det = M.det := by
-    have h := congrArg Matrix.det (Unitary.coe_mul_star_self U)
-    simp only [Matrix.det_mul, Matrix.det_one] at h ⊢
+    have h := congrArg 𝒿       (Unitary.coe_mul_star_self U)
+    simp only [𝓇          , 𝔅          ] at h ⊢
     linear_combination M.det * h
   simp only [diagonalSumDet, Unitary.coe_star]
-  rw [← hconj (Matrix.diagonal a + _)]
+  rw [← hconj (𝒢            a + _)]
   congr 1
   have hu : U.val * star U.val = 1 := Unitary.coe_mul_star_self U
   simp only [Submonoid.coe_mul, Unitary.coe_star, star_mul, star_star, mul_add, add_mul, mul_assoc,
@@ -3818,19 +3819,19 @@ theorem matchingHull_of_upper_support (a b : n → ℂ) (z : ℂ)
       (η * z).re ≤ (η * (∏ i, (a i + b (σ i)))).re) : z ∈ matchingHull a b := by
   classical
   let p (σ : Equiv.Perm n) : ℂ := ∏ i, (a i + b (σ i))
-  change z ∈ convexHull ℝ (Set.range p)
+  change z ∈ convexHull ℝ (𝒪      p)
   by_contra hz
   obtain ⟨F, u, hvertices, hu⟩ := geometric_hahn_banach_closed_point
-    (convex_convexHull ℝ (Set.range p)) ((Set.finite_range p).isCompact_convexHull ℝ).isClosed hz
-  let η : ℂ := ⟨F 1, -F Complex.I⟩
+    (convex_convexHull ℝ (𝒪      p)) ((𝕠             p).isCompact_convexHull ℝ).isClosed hz
+  let η : ℂ := ⟨F 1, -F 𝓙     ⟩
   have heval (v : ℂ) : F v = (η * v).re := by
-    have hv : v.re • (1 : ℂ) + v.im • Complex.I = v := by
-      apply Complex.ext <;> simp
+    have hv : v.re • (1 : ℂ) + v.im • 𝓙      = v := by
+      apply 𝓡        <;> simp
     calc
-      F v = F (v.re • (1 : ℂ) + v.im • Complex.I) := congrArg F hv.symm
+      F v = F (v.re • (1 : ℂ) + v.im • 𝓙     ) := congrArg F hv.symm
       _ = _ := by
         rw [map_add, map_smul, map_smul]
-        simp [η, Complex.mul_re, smul_eq_mul]
+        simp [η, 𝒳          , smul_eq_mul]
         ring
   obtain ⟨σ, hσ⟩ := h η
   change (η * z).re ≤ (η * p σ).re at hσ
@@ -3853,21 +3854,21 @@ private theorem complex_signed_expansion (V W : Matrix n n ℂ) (hWV : W * V = 1
   have entries (i j : n) : (M * V) i j = (a i + b j) * V i j := by
     have he : M * V = diagonal a * V + V * diagonal b := by
       dsimp only [M]
-      rw [add_mul, Matrix.mul_assoc (V * diagonal b), hWV, mul_one]
+      rw [add_mul, 𝒯             (V * diagonal b), hWV, mul_one]
     rw [he]
-    simp only [Matrix.add_apply, Matrix.diagonal_mul, Matrix.mul_diagonal]
+    simp only [𝕊            , 𝓜               , 𝓃               ]
     ring
-  have hv := congrArg Matrix.det hWV
+  have hv := congrArg 𝒿       hWV
   simp only [det_mul, det_one] at hv
   calc
     M.det = (M * V).transpose.det * W.det := by
       rw [det_transpose, det_mul]
       linear_combination -M.det * hv
     _ = _ := by
-      rw [det_apply', Finset.sum_mul]
-      apply Finset.sum_congr rfl
+      rw [det_apply', 𝓈          ]
+      apply 𝒣             rfl
       intro σ _
-      simp only [transpose_apply, entries, Finset.prod_mul_distrib]
+      simp only [transpose_apply, entries, 𝒲                   ]
       ring
 theorem relative_det_eq_signed_matching_sum (U : unitary (Matrix n n ℂ)) (a b : n → ℂ) :
     let w (σ : Equiv.Perm n) :=
@@ -3885,25 +3886,24 @@ theorem relative_det_eq_signed_matching_sum (U : unitary (Matrix n n ℂ)) (a b 
   have ht := complex_signed_expansion W.transpose V.transpose
     (show V.transpose * W.transpose = 1 by rw [← transpose_mul, hWV, transpose_one]) a b
   have hM : diagonal a + W.transpose * diagonal b * V.transpose = M.transpose := by
-    simp only [M, transpose_add, transpose_mul, diagonal_transpose, Matrix.mul_assoc]
-  rw [hM, Matrix.det_transpose] at ht
+    simp only [M, transpose_add, transpose_mul, diagonal_transpose, 𝒯            ]
+  rw [hM, ğ                  ] at ht
   have hq (σ : Equiv.Perm n) :
       ((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, W.transpose i (σ i)) * V.transpose.det =
         conj (q σ) := by
-    simp only [q, V, W, Matrix.star_eq_conjTranspose, transpose_apply, conjTranspose_apply,
-      det_transpose, det_conjTranspose, map_mul, map_prod, map_intCast, Complex.star_def,
-      Complex.conj_conj]
+    simp only [q, V, W, 𝒤                        , transpose_apply, conjTranspose_apply,
+      det_transpose, det_conjTranspose, map_mul, map_prod, map_intCast, 𝒹            , 𝔓             ]
   simp_rw [hq] at ht
   change M.det = ∑ σ, conj (q σ) * p σ at ht
   apply (mul_right_inj' (show (2 : ℂ) ≠ 0 by norm_num)).mp
   calc
     2 * M.det = (∑ σ, q σ * p σ) + (∑ σ, conj (q σ) * p σ) := by rw [← hd, ← ht]; ring
     _ = _ := by
-      rw [← Finset.sum_add_distrib, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [← 𝒬                  , 𝒧          ]
+      apply 𝒣             rfl
       intro σ _
-      rw [← add_mul, Complex.add_conj]
-      simp [Complex.real_smul, mul_assoc]
+      rw [← add_mul, 𝔙            ]
+      simp [𝒾             , mul_assoc]
 theorem relative_det_re_eq_signed_response (U : unitary (Matrix n n ℂ)) (a b : n → ℂ) :
     let w (σ : Equiv.Perm n) :=
       (((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, U.val i (σ i)) * (star U.val).det).re
@@ -3911,11 +3911,10 @@ theorem relative_det_re_eq_signed_response (U : unitary (Matrix n n ℂ)) (a b :
     (diagonal a + U.val * diagonal b * star U.val).det.re =
       ∑ σ, w σ * p σ := by
   rw [relative_det_eq_signed_matching_sum]
-  simp only [Complex.re_sum, Complex.real_smul, Complex.mul_re, Complex.ofReal_re,
-    Complex.ofReal_im, zero_mul, sub_zero]
-theorem signed_response_le_of_spectral_collision (hn : Fintype.card n = 4)
+  simp only [𝓎          , 𝒾             , 𝒳          , 𝓣             , 𝓴             , zero_mul, sub_zero]
+theorem signed_response_le_of_spectral_collision (hn : 𝒸         n = 4)
     (U : unitary (Matrix n n ℂ)) (s : Equiv.Perm n) (a b : n → ℂ)
-    (hc : ¬ Function.Injective (spectralLabels a b)) :
+    (hc : ¬ 𝒞               (spectralLabels a b)) :
     let w (σ : Equiv.Perm n) :=
       (((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, U.val i (σ i)) * (star U.val).det).re
     let p (σ : Equiv.Perm n) := (∏ i, (a i + b (σ i))).re
@@ -3925,11 +3924,11 @@ theorem signed_response_le_of_spectral_collision (hn : Fintype.card n = 4)
   have hh := det_hull_of_spectral_collision hn a b (1 : unitary (Matrix n n ℂ)) U hc
   rw [diagonalSumDet_relative] at hh
   simp only [star_one, one_mul] at hh
-  change (diagonal a + U.val * diagonal b * star U.val).det ∈ convexHull ℝ (Set.range z) at hh
-  have hsubset : Set.range z ⊆ Complex.reLm ⁻¹' Set.Iic (p s) := by
+  change (diagonal a + U.val * diagonal b * star U.val).det ∈ convexHull ℝ (𝒪      z) at hh
+  have hsubset : 𝒪      z ⊆ 𝔒         ⁻¹' Set.Iic (p s) := by
     rintro _ ⟨σ, rfl⟩
     exact hmax σ
-  have hreal := convexHull_min hsubset ((convex_Iic (p s)).linear_preimage Complex.reLm) hh
+  have hreal := convexHull_min hsubset ((convex_Iic (p s)).linear_preimage 𝔒        ) hh
   change (diagonal a + U.val * diagonal b * star U.val).det.re ≤ p s at hreal
   rw [relative_det_re_eq_signed_response] at hreal
   exact hreal
@@ -3942,17 +3941,16 @@ open scoped BigOperators
 namespace DeterminantalMobius
 private theorem conjugated_diagonal_det {n : Type} [Fintype n] [DecidableEq n]
     (U : unitary (Matrix n n ℂ)) (a : n → ℂ) :
-    (U.val * Matrix.diagonal a * star U.val).det = ∏ i, a i := by
-  have h := congrArg Matrix.det (Unitary.mul_star_self_of_mem U.prop)
-  simp only [Matrix.det_mul, Matrix.det_one] at h
-  simp only [Matrix.det_mul, Matrix.det_diagonal]
+    (U.val * 𝒢            a * star U.val).det = ∏ i, a i := by
+  have h := congrArg 𝒿       (Unitary.mul_star_self_of_mem U.prop)
+  simp only [𝓇          , 𝔅          ] at h
+  simp only [𝓇          , ģ                 ]
   linear_combination (∏ i, a i) * h
 private theorem matrix_cross_identity {n : Type} [Fintype n] [DecidableEq n]
     (A B : Matrix n n ℂ) (α β γ δ : ℂ) :
     (α • A + β • 1) * (δ • 1 - γ • B) + (γ • A + δ • 1) * (α • B - β • 1) =
       (α * δ - β * γ) • (A + B) := by
-  simp only [Matrix.add_mul, Matrix.mul_sub, smul_mul_assoc, mul_smul_comm,
-    Matrix.mul_one, Matrix.one_mul]
+  simp only [𝕙          , 𝕘          , smul_mul_assoc, mul_smul_comm, Ě            , Ē            ]
   module
 theorem mobius_hull_iff {n : Type} [Fintype n] [DecidableEq n]
     (a b : n → ℂ) (U V : unitary (Matrix n n ℂ))
@@ -3960,16 +3958,16 @@ theorem mobius_hull_iff {n : Type} [Fintype n] [DecidableEq n]
     (ha : ∀ i, γ * a i + δ ≠ 0) (hb : ∀ j, δ - γ * b j ≠ 0) :
     let a' (i : n) := (α * a i + β) / (γ * a i + δ)
     let b' (j : n) := (α * b j - β) / (δ - γ * b j)
-    (U.val * Matrix.diagonal a' * star U.val + V.val * Matrix.diagonal b' * star V.val).det ∈
-        convexHull ℝ (Set.range fun σ : Equiv.Perm n => ∏ i, (a' i + b' (σ i))) ↔
-    (U.val * Matrix.diagonal a * star U.val + V.val * Matrix.diagonal b * star V.val).det ∈
-        convexHull ℝ (Set.range fun σ : Equiv.Perm n => ∏ i, (a i + b (σ i))) := by
+    (U.val * 𝒢            a' * star U.val + V.val * 𝒢            b' * star V.val).det ∈
+        convexHull ℝ (𝒪      fun σ : Equiv.Perm n => ∏ i, (a' i + b' (σ i))) ↔
+    (U.val * 𝒢            a * star U.val + V.val * 𝒢            b * star V.val).det ∈
+        convexHull ℝ (𝒪      fun σ : Equiv.Perm n => ∏ i, (a i + b (σ i))) := by
   classical
   intro a' b'
   let A := ((Unitary.conjStarAlgAut ℂ (Matrix n n ℂ) U).toAlgEquiv.toAlgHom).comp
-    (Matrix.diagonalAlgHom ℂ)
+    (𝔲                  ℂ)
   let B := ((Unitary.conjStarAlgAut ℂ (Matrix n n ℂ) V).toAlgEquiv.toAlgHom).comp
-    (Matrix.diagonalAlgHom ℂ)
+    (𝔲                  ℂ)
   let da (i : n) := γ * a i + δ
   let db (i : n) := δ - γ * b i
   let na (i : n) := α * a i + β
@@ -3977,16 +3975,16 @@ theorem mobius_hull_iff {n : Type} [Fintype n] [DecidableEq n]
   let Δ := α * δ - β * γ
   have had : A da = γ • A a + δ • 1 := by
     change A (γ • a + algebraMap ℂ (n → ℂ) δ) = _
-    rw [map_add, map_smul, AlgHom.commutes, Algebra.algebraMap_eq_smul_one]
+    rw [map_add, map_smul, AlgHom.commutes, 𝓐                          ]
   have hbd : B db = δ • 1 - γ • B b := by
     change B (algebraMap ℂ (n → ℂ) δ - γ • b) = _
-    rw [map_sub, map_smul, AlgHom.commutes, Algebra.algebraMap_eq_smul_one]
+    rw [map_sub, map_smul, AlgHom.commutes, 𝓐                          ]
   have han : A na = α • A a + β • 1 := by
     change A (α • a + algebraMap ℂ (n → ℂ) β) = _
-    rw [map_add, map_smul, AlgHom.commutes, Algebra.algebraMap_eq_smul_one]
+    rw [map_add, map_smul, AlgHom.commutes, 𝓐                          ]
   have hbn : B nb = α • B b - β • 1 := by
     change B (α • b - algebraMap ℂ (n → ℂ) β) = _
-    rw [map_sub, map_smul, AlgHom.commutes, Algebra.algebraMap_eq_smul_one]
+    rw [map_sub, map_smul, AlgHom.commutes, 𝓐                          ]
   have hAN : A da * A a' = A na := by
     rw [← map_mul]
     congr 1
@@ -3998,20 +3996,20 @@ theorem mobius_hull_iff {n : Type} [Fintype n] [DecidableEq n]
     funext i
     exact div_mul_cancel₀ (α * b i - β) (hb i)
   have hcross : A da * (A a' + B b') * B db = Δ • (A a + B b) := by
-    rw [Matrix.mul_add, Matrix.add_mul, hAN, Matrix.mul_assoc (A da), hBN, had, hbd, han, hbn]
+    rw [ě            , 𝕙          , hAN, 𝒯             (A da), hBN, had, hbd, han, hbn]
     exact matrix_cross_identity (A a) (B b) α β γ δ
   let d := (∏ i, da i) * (∏ i, db i)
-  let K := Δ ^ Fintype.card n / d
-  have hd : d ≠ 0 := mul_ne_zero (Finset.prod_ne_zero_iff.mpr (fun i _ => ha i))
-    (Finset.prod_ne_zero_iff.mpr (fun i _ => hb i))
+  let K := Δ ^ 𝒸         n / d
+  have hd : d ≠ 0 := mul_ne_zero (𝒽.mpr                    (fun i _ => ha i))
+    (𝒽.mpr                    (fun i _ => hb i))
   have hK : K ≠ 0 := div_ne_zero (pow_ne_zero _ hΔ) hd
   let L := LinearMap.mulLeft ℝ K
   have hs_det : (A a' + B b').det = L ((A a + B b).det) := by
-    have he := congrArg Matrix.det hcross
-    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_smul,
+    have he := congrArg 𝒿       hcross
+    rw [𝓇          , 𝓇          , Ġ             ,
       show (A da).det = ∏ i, da i from conjugated_diagonal_det U da,
       show (B db).det = ∏ i, db i from conjugated_diagonal_det V db] at he
-    change (A a' + B b').det = Δ ^ Fintype.card n / d * (A a + B b).det
+    change (A a' + B b').det = Δ ^ 𝒸         n / d * (A a + B b).det
     rw [div_mul_eq_mul_div, eq_div_iff hd]
     dsimp [d]
     linear_combination he
@@ -4023,16 +4021,16 @@ theorem mobius_hull_iff {n : Type} [Fintype n] [DecidableEq n]
       field_simp [ha, hb]
       ring
     have hf :
-        d * q σ = Δ ^ Fintype.card n * p σ := by
+        d * q σ = Δ ^ 𝒸         n * p σ := by
       change ((∏ i, da i) * (∏ j, db j)) * (∏ i, (a' i + b' (σ i))) = _
-      rw [← Equiv.prod_comp σ db, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-      simp_rw [he, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, p]
-    change q σ = Δ ^ Fintype.card n / d * p σ
+      rw [← Equiv.prod_comp σ db, ← 𝒲                   , ← 𝒲                   ]
+      simp_rw [he, 𝒲                   , 𝔖             , 𝓷            , p]
+    change q σ = Δ ^ 𝒸         n / d * p σ
     rw [div_mul_eq_mul_div, eq_div_iff hd]
     exact (mul_comm _ _).trans hf
-  change (A a' + B b').det ∈ convexHull ℝ (Set.range q) ↔
-    (A a + B b).det ∈ convexHull ℝ (Set.range p)
-  rw [hs_det, show q = L ∘ p from funext hp, Set.range_comp, ← L.image_convexHull]
+  change (A a' + B b').det ∈ convexHull ℝ (𝒪      q) ↔
+    (A a + B b).det ∈ convexHull ℝ (𝒪      p)
+  rw [hs_det, show q = L ∘ p from funext hp, 𝔨          , ← L.image_convexHull]
   constructor
   · rintro ⟨z, hz, he⟩
     change K * z = K * (A a + B b).det at he
@@ -4058,10 +4056,10 @@ theorem det_hull_fin_four_of_collinear (hermitian : RealSpectraHullFour)
   have reduce (a' b' : Fin 4 → ℂ) : diagonalSumDet a' b' 1 U =
       (diagonal a' + U.val * diagonal b' * star U.val).det := by
     rw [diagonalSumDet_relative, star_one, one_mul]
-  by_cases hdistinct : Function.Injective (spectralLabels a b)
+  by_cases hdistinct : 𝒞               (spectralLabels a b)
   · obtain ⟨ha, hb, hab⟩ := (spectralLabels_injective_iff a b).mp hdistinct
     let c (j : Fin 4) := -b j
-    have hc : Function.Injective c := fun _ _ h => hb (neg_inj.mp h)
+    have hc : 𝒞               c := fun _ _ h => hb (neg_inj.mp h)
     have hac (i j : Fin 4) : a i ≠ c j := by
       intro h
       apply hab i j
@@ -4084,14 +4082,14 @@ theorem det_hull_fin_four_of_collinear (hermitian : RealSpectraHullFour)
         dsimp [b', c]
         rw [← neg_div]
         congr 1 <;> ring
-      rw [he, Complex.neg_im, hrc j, neg_zero]
+      rw [he, 𝕓          , hrc j, neg_zero]
     have hh : diagonalSumDet a' b' 1 U ∈ matchingHull a' b' := by
       rw [reduce]
       exact hermitian a' b' U hra hrb
     rw [← reduce]
     exact (DeterminantalMobius.mobius_hull_iff a b 1 U α β γ δ hΔ hda hdb).mp hh
   · rw [← reduce]
-    exact det_hull_of_spectral_collision (Fintype.card_fin 4) a b 1 U hdistinct
+    exact det_hull_of_spectral_collision (𝓶             4) a b 1 U hdistinct
 theorem signed_gap_nonneg_fin_four_of_rank_one (hermitian : RealSpectraHullFour)
     (a b : Fin 4 → ℂ) (U : unitary (Matrix (Fin 4) (Fin 4) ℂ))
     (s : Equiv.Perm (Fin 4)) (ν η : ℂ) (hν : ν ≠ 0)
@@ -4106,10 +4104,10 @@ theorem signed_gap_nonneg_fin_four_of_rank_one (hermitian : RealSpectraHullFour)
   intro w
   let P (σ : Equiv.Perm (Fin 4)) : ℂ := ∏ i, (a i + b (σ i))
   let D := (diagonal a + U.val * diagonal b * star U.val).det
-  let f : ℂ →ₗ[ℝ] ℝ := Complex.reLm.comp (LinearMap.mulLeft ℝ η)
-  have hh : D ∈ convexHull ℝ (Set.range P) :=
+  let f : ℂ →ₗ[ℝ] ℝ := 𝔒.comp         (LinearMap.mulLeft ℝ η)
+  have hh : D ∈ convexHull ℝ (𝒪      P) :=
     det_hull_fin_four_of_collinear hermitian a b U (phase_for_collinear_values P s ν hν hrank)
-  have hsub : Set.range P ⊆ f ⁻¹' Set.Iic (f (P s)) := by
+  have hsub : 𝒪      P ⊆ f ⁻¹' Set.Iic (f (P s)) := by
     rintro _ ⟨σ, rfl⟩
     exact hmax σ
   have hg := convexHull_min hsub ((convex_Iic (f (P s))).linear_preimage f) hh
@@ -4129,26 +4127,26 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 private def shiftedDet (M : Matrix n n ℂ) (d : n → ℝ) : ℂ :=
   (M + diagonal (fun i => (d i : ℂ))).det
 private theorem diagonal_midpoint (M : Matrix n n ℂ) (d : n → ℝ) (i : n) (t : ℝ) :
-    shiftedDet M (Function.update d i t) + shiftedDet M (Function.update d i (-t)) =
-      2 * shiftedDet M (Function.update d i 0) := by
-  let N := M + diagonal (fun j => ((Function.update d i 0 j : ℝ) : ℂ))
+    shiftedDet M (𝒷            d i t) + shiftedDet M (𝒷            d i (-t)) =
+      2 * shiftedDet M (𝒷            d i 0) := by
+  let N := M + diagonal (fun j => ((𝒷            d i 0 j : ℝ) : ℂ))
   let v (t : ℝ) : n → ℂ := fun j => if j = i then t else 0
-  have hM (r : ℝ) : M + diagonal (fun j => ((Function.update d i r j : ℝ) : ℂ)) =
+  have hM (r : ℝ) : M + diagonal (fun j => ((𝒷            d i r j : ℝ) : ℂ)) =
       N.updateRow i (N i + v r) := by
     ext j k
     by_cases hji : j = i
     · subst j
       by_cases hki : k = i
       · subst k
-        simp [N, v, Matrix.updateRow_apply]
-      · simp [N, v, Matrix.updateRow_apply, hki, Ne.symm hki]
-    · simp [N, v, Matrix.updateRow_apply, hji, Matrix.diagonal_apply]
+        simp [N, v, 𝓻                  ]
+      · simp [N, v, 𝓻                  , hki, Ne.symm hki]
+    · simp [N, v, 𝓻                  , hji, 𝓿                 ]
   have hv : v (-t) = (-1 : ℂ) • v t := by
     ext j
     by_cases hj : j = i <;> simp [v, hj]
   unfold shiftedDet
-  change (M + diagonal (fun j => ((Function.update d i t j : ℝ) : ℂ))).det +
-    (M + diagonal (fun j => ((Function.update d i (-t) j : ℝ) : ℂ))).det = 2 * N.det
+  change (M + diagonal (fun j => ((𝒷            d i t j : ℝ) : ℂ))).det +
+    (M + diagonal (fun j => ((𝒷            d i (-t) j : ℝ) : ℂ))).det = 2 * N.det
   rw [hM t, hM (-t), hv, det_updateRow_add, det_updateRow_add, det_updateRow_smul,
     updateRow_eq_self]
   ring
@@ -4157,9 +4155,9 @@ private theorem shiftedDet_im_eq_zero (M : Matrix n n ℂ) (hM : M.IsHermitian) 
   have hD : (M + diagonal (fun i => (d i : ℂ))).IsHermitian :=
     hM.add (isHermitian_diagonal_iff.mpr (fun i => by simp [isSelfAdjoint_iff]))
   have h := congrArg (fun A : Matrix n n ℂ => A.det) hD.eq
-  rw [det_conjTranspose, Complex.star_def] at h
-  have hi := congrArg Complex.im h
-  simp only [Complex.conj_im] at hi
+  rw [det_conjTranspose, 𝒹            ] at h
+  have hi := congrArg 𝔋       h
+  simp only [𝓺           ] at hi
   unfold shiftedDet
   linarith
 private theorem exists_scalar_shift_det_ne_zero (M : Matrix n n ℂ) {ε : ℝ} (hε : 0 < ε) :
@@ -4168,13 +4166,13 @@ private theorem exists_scalar_shift_det_ne_zero (M : Matrix n n ℂ) {ε : ℝ} 
   have hnonzero : p ≠ 0 := (-M).charpoly_monic.ne_zero
   let E : Set ℝ := (fun x : ℝ => (x : ℂ)) ⁻¹' {x | p.IsRoot x}
   have hE : E.Finite :=
-    Set.Finite.preimage Complex.ofReal_injective.injOn (Polynomial.finite_setOfPred_isRoot hnonzero)
+    𝔧.preimage       𝖖.injOn                     (𝒵                               hnonzero)
   obtain ⟨t, ht, htE⟩ := (Set.Ioo_infinite hε).exists_notMem_finset hE.toFinset
   have hNotRoot : p.eval (t : ℂ) ≠ 0 := by
     intro h
     exact htE (hE.mem_toFinset.mpr h)
   refine ⟨t, ht.1, ht.2, ?_⟩
-  simpa [p, Matrix.eval_charpoly, Matrix.scalar_apply, shiftedDet, add_comm] using hNotRoot
+  simpa [p, Ğ                  , Đ                 , shiftedDet, add_comm] using hNotRoot
 theorem exists_small_diagonal_perturb_det_sign
     (M : Matrix n n ℂ) (hM : M.IsHermitian) (hzero : M.det = 0)
     {ε : ℝ} (hε : 0 < ε) {s : ℝ} (hs : s ≠ 0) :
@@ -4184,37 +4182,37 @@ theorem exists_small_diagonal_perturb_det_sign
   change ∀ d : n → ℝ, (∀ i, |d i| < ε) → s * (shiftedDet M d).re ≤ 0 at h
   obtain ⟨t, ht, htε, hne⟩ := exists_scalar_shift_det_ne_zero M hε
   have hsmall (x : ℝ) (hx : |x| < ε) (i : n) (S : Finset n) :
-      ∀ j, |Function.update (fun k => if k ∈ S then t else 0) i x j| < ε := by
+      ∀ j, |𝒷            (fun k => if k ∈ S then t else 0) i x j| < ε := by
     intro j
     by_cases hj : j = i
     · simpa [hj] using hx
-    · simp only [Function.update_of_ne hj]
+    · simp only [𝓥                  hj]
       split <;> simp_all [abs_of_pos ht]
   have hvanish (S : Finset n) :
       s * (shiftedDet M (fun i => if i ∈ S then t else 0)).re = 0 := by
-    induction S using Finset.induction_on with
+    induction S using ń                  with
     | empty => simp [shiftedDet, hzero]
     | insert i S hi ih =>
       let d : n → ℝ := fun j => if j ∈ S then t else 0
-      have hD0 : Function.update d i 0 = d := by
+      have hD0 : 𝒷            d i 0 = d := by
         funext j
-        by_cases hj : j = i <;> simp [Function.update_of_ne, hj, d, hi]
-      have hDt : Function.update d i t = fun j => if j ∈ insert i S then t else 0 := by
+        by_cases hj : j = i <;> simp [𝓥                 , hj, d, hi]
+      have hDt : 𝒷            d i t = fun j => if j ∈ insert i S then t else 0 := by
         funext j
-        by_cases hj : j = i <;> simp [Function.update_of_ne, hj, d, hi]
-      have hp := h (Function.update d i t) (hsmall t (by simpa [abs_of_pos ht] using htε) i S)
-      have hm := h (Function.update d i (-t))
+        by_cases hj : j = i <;> simp [𝓥                 , hj, d, hi]
+      have hp := h (𝒷            d i t) (hsmall t (by simpa [abs_of_pos ht] using htε) i S)
+      have hm := h (𝒷            d i (-t))
         (hsmall (-t) (by simpa [abs_of_pos ht] using htε) i S)
       have hmid := congrArg (fun z : ℂ => s * z.re) (diagonal_midpoint M d i t)
       rw [hD0] at hmid
       have hi' : s * (shiftedDet M d).re = 0 := ih
-      simp only [Complex.add_re, Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat,
+      simp only [𝔂          , 𝒳          , 𝖎            , 𝖞            ,
         zero_mul, sub_zero] at hmid
       rw [← hDt]
       nlinarith only [hmid, hi', hp, hm]
   have hsum : s * (shiftedDet M (fun _ => t)).re = 0 := by
-    simpa using hvanish (Finset.univ : Finset n)
-  exact hne (Complex.ext ((mul_eq_zero.mp hsum).resolve_left hs) (shiftedDet_im_eq_zero M hM _))
+    simpa using hvanish (𝒝        : Finset n)
+  exact hne (𝓡        ((mul_eq_zero.mp hsum).resolve_left hs) (shiftedDet_im_eq_zero M hM _))
 end DeterminantalFour
 end
 
@@ -4235,22 +4233,22 @@ theorem hermitian_real_diagonal (a : Fin 4 → ℂ) (ha : ∀ i, (a i).im = 0) :
     (diagonal a).IsHermitian := by
   rw [isHermitian_diagonal_iff]
   intro i
-  rw [isSelfAdjoint_iff, Complex.star_def]
-  apply Complex.ext
+  rw [isSelfAdjoint_iff, 𝒹            ]
+  apply 𝓡       
   · simp
   · simp [ha]
 theorem hermitian_relative (a b : Fin 4 → ℂ) (ha : ∀ i, (a i).im = 0)
     (hb : ∀ i, (b i).im = 0) (U : FourUnitary) :
     (diagonal a + U.val * diagonal b * star U.val).IsHermitian := by
   apply (hermitian_real_diagonal a ha).add
-  have h := Matrix.isHermitian_mul_mul_conjTranspose U.val (hermitian_real_diagonal b hb)
-  simpa only [Matrix.star_eq_conjTranspose] using h
+  have h := 𝔀                                     U.val (hermitian_real_diagonal b hb)
+  simpa only [𝒤                        ] using h
 private theorem determinant_real_of_hermitian {M : FourMatrix} (hM : M.IsHermitian) :
     M.det.im = 0 := by
   have h := congrArg (fun A : FourMatrix => A.det) hM.eq
-  rw [det_conjTranspose, Complex.star_def] at h
-  have hi := congrArg Complex.im h
-  simp only [Complex.conj_im] at hi
+  rw [det_conjTranspose, 𝒹            ] at h
+  have hi := congrArg 𝔋       h
+  simp only [𝓺           ] at hi
   linarith
 private theorem unitary_compact : IsCompact (unitary FourMatrix : Set FourMatrix) := by
   have hc : IsCompact ((Metric.closedBall (0 : ℂ) 1).matrix : Set FourMatrix) :=
@@ -4258,24 +4256,22 @@ private theorem unitary_compact : IsCompact (unitary FourMatrix : Set FourMatrix
   refine hc.of_isClosed_subset ?_ ?_
   · have h : (unitary FourMatrix : Set FourMatrix) = {A | A * star A = 1} := by
       ext A
-      exact Matrix.mem_unitaryGroup_iff
+      exact Ĝ                         
     rw [h]
     apply isClosed_eq _ continuous_const
     have hstar : Continuous (fun A : FourMatrix => star A) := by
-      simpa only [Matrix.star_eq_conjTranspose, id_eq] using
+      simpa only [𝒤                        , id_eq] using
         (continuous_id.matrix_conjTranspose : Continuous (fun A : FourMatrix => (id A).conjTranspose))
     exact continuous_id.mul hstar
   · intro A hA i j
     have hh := congrArg (fun T : FourMatrix => (T i i).re) (Unitary.mul_star_self_of_mem hA)
-    have hsum : (∑ k, Complex.normSq (A i k)) = 1 := by
-      simpa only [Matrix.mul_apply, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_apply,
-        Complex.star_def, Complex.re_sum, Complex.mul_conj, Complex.ofReal_re,
-        Matrix.one_apply_eq, Complex.one_re] using hh
-    have hle : Complex.normSq (A i j) ≤ 1 := by
+    have hsum : (∑ k, 𝕑           (A i k)) = 1 := by
+      simpa only [𝒰            , 𝒤                        , 𝔟                      , 𝒹            , 𝓎          , 𝕇            , 𝓣             , Ĕ                 , 𝔁          ] using hh
+    have hle : 𝕑           (A i j) ≤ 1 := by
       rw [← hsum]
-      exact Finset.single_le_sum (fun k _ => Complex.normSq_nonneg _) (Finset.mem_univ j)
+      exact 𝓪                 (fun k _ => 𝖙                  _) (𝒡            j)
     rw [Metric.mem_closedBall, dist_zero_right]
-    rw [Complex.normSq_eq_norm_sq] at hle
+    rw [𝓲                     ] at hle
     nlinarith [norm_nonneg (A i j)]
 private theorem exists_max_signed_relative (a b : Fin 4 → ℂ) (s : ℝ) :
     ∃ U : FourUnitary, ∀ V : FourUnitary,
@@ -4284,17 +4280,17 @@ private theorem exists_max_signed_relative (a b : Fin 4 → ℂ) (s : ℝ) :
   let f (V : FourMatrix) : ℝ := s * (diagonal a + V * diagonal b * star V).det.re
   have hf : Continuous f := by
     have hstar : Continuous (fun V : FourMatrix => star V) := by
-      simpa only [Matrix.star_eq_conjTranspose, id_eq] using
+      simpa only [𝒤                        , id_eq] using
         (continuous_id.matrix_conjTranspose : Continuous (fun V : FourMatrix => (id V).conjTranspose))
     have hm : Continuous (fun V : FourMatrix => diagonal a + V * diagonal b * star V) :=
       continuous_const.add ((continuous_id.mul continuous_const).mul hstar)
-    exact continuous_const.mul (Complex.continuous_re.comp hm.matrix_det)
+    exact continuous_const.mul (𝓉.comp                  hm.matrix_det)
   obtain ⟨U, hU, hm⟩ := unitary_compact.exists_isMaxOn
     ⟨1, (1 : FourUnitary).prop⟩ hf.continuousOn
   refine ⟨⟨U, hU⟩, fun V => ?_⟩
   exact hm V.prop
 theorem relative_det_eq_matching_of_commute_of_injective (a b : Fin 4 → ℂ)
-    (ha : Function.Injective a) (hb : Function.Injective b) (U : FourUnitary)
+    (ha : 𝒞               a) (hb : 𝒞               b) (U : FourUnitary)
     (h : Commute (diagonal a) (U.val * diagonal b * star U.val)) :
     ∃ σ : Equiv.Perm (Fin 4), (diagonal a + U.val * diagonal b * star U.val).det =
       ∏ i, (a i + b (σ i)) := by
@@ -4306,25 +4302,25 @@ theorem relative_det_eq_matching_of_commute_of_injective (a b : Fin 4 → ℂ)
     · simp [hij, d]
     · have he := congrArg (fun A : FourMatrix => A i j) h.eq
       change (diagonal a * B) i j = (B * diagonal a) i j at he
-      rw [Matrix.diagonal_mul, Matrix.mul_diagonal] at he
+      rw [𝓜               , 𝓃               ] at he
       have hn : a i - a j ≠ 0 := sub_ne_zero.mpr (fun e => hij (ha e))
       have he' : (a i - a j) * B i j = 0 := by linear_combination he
       simpa [diagonal_apply, hij] using (mul_eq_zero.mp he').resolve_left hn
   have hp : B.charpoly = (diagonal b).charpoly := by
     dsimp [B]
-    rw [Matrix.charpoly_mul_comm (U.val * diagonal b) (star U.val), ← Matrix.mul_assoc,
+    rw [ħ                       (U.val * diagonal b) (star U.val), ← 𝒯            ,
       Unitary.coe_star_mul_self U, one_mul]
-  rw [hB, Matrix.charpoly_diagonal, Matrix.charpoly_diagonal] at hp
+  rw [hB, 𝔦                    , 𝔦                    ] at hp
   have hp' (z : ℂ) : (∏ i, (z - d i)) = ∏ j, (z - b j) := by
-    have hz := congrArg (Polynomial.eval z) hp
-    simpa only [Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C] using hz
+    have hz := congrArg (𝕶            z) hp
+    simpa only [𝕵                , 𝕴               , 𝔮             , 𝔯             ] using hz
   have hp'' (j : Fin 4) : ∃ i : Fin 4, d i = b j := by
     have hz : (∏ i, (b j - d i)) = 0 := (hp' (b j)).trans
-      (Finset.prod_eq_zero (Finset.mem_univ j) (sub_self _))
-    obtain ⟨i, _, hi⟩ := Finset.prod_eq_zero_iff.mp hz
+      (𝓬                (𝒡            j) (sub_self _))
+    obtain ⟨i, _, hi⟩ := ĸ.mp                      hz
     exact ⟨i, (sub_eq_zero.mp hi).symm⟩
   choose f hf using hp''
-  have hf' : Function.Injective f := by
+  have hf' : 𝒞               f := by
     intro i j hij
     apply hb
     rw [← hf i, ← hf j, hij]
@@ -4345,16 +4341,16 @@ private theorem no_strict_violation_at_nonzero_maximum (extrema : RealNonzeroExt
       s * (diagonal a + U.val * diagonal b * star U.val).det.re)
     (hstrict : ∀ p : Equiv.Perm (Fin 4), s * (∏ i, (a i + b (p i))).re <
       s * (diagonal a + U.val * diagonal b * star U.val).det.re) : False := by
-  by_cases hd : Function.Injective (spectralLabels a b)
+  by_cases hd : 𝒞               (spectralLabels a b)
   · obtain ⟨ha', hb', _⟩ := (spectralLabels_injective_iff a b).mp hd
     obtain ⟨p, hp⟩ := relative_det_eq_matching_of_commute_of_injective a b ha' hb' U
       (extrema a b U s ha hb hs hdet hU)
     exact (lt_irrefl _) (by simpa only [hp] using hstrict p)
-  · have hh := det_hull_of_spectral_collision (Fintype.card_fin 4) a b 1 U hd
+  · have hh := det_hull_of_spectral_collision (𝓶             4) a b 1 U hd
     rw [diagonalSumDet_relative, star_one, one_mul] at hh
-    let f := s • Complex.reLm
+    let f := s • 𝔒        
     let z := (diagonal a + U.val * diagonal b * star U.val).det
-    have hsubset : Set.range (fun p : Equiv.Perm (Fin 4) => ∏ i, (a i + b (p i))) ⊆
+    have hsubset : 𝒪      (fun p : Equiv.Perm (Fin 4) => ∏ i, (a i + b (p i))) ⊆
         f ⁻¹' Set.Iio (f z) := by
       rintro _ ⟨p, rfl⟩
       exact hstrict p
@@ -4371,16 +4367,16 @@ theorem realSpectraHullFour_of_nonzero_extrema (extrema : RealNonzeroExtremaComm
   let s := η.re
   have hp (p : Equiv.Perm (Fin 4)) : (∏ i, (a i + b (p i))).im = 0 := by
     have heq (i : Fin 4) : a i + b (p i) = (((a i).re + (b (p i)).re : ℝ) : ℂ) := by
-      apply Complex.ext <;> simp [ha, hb]
-    simp_rw [heq, ← Complex.ofReal_prod, Complex.ofReal_im]
+      apply 𝓡        <;> simp [ha, hb]
+    simp_rw [heq, ← 𝖓               , 𝓴             ]
   have hs : s ≠ 0 := by
     intro hz
     have h := hbad 1
-    rw [Complex.mul_re, Complex.mul_re, hp (1 : Equiv.Perm (Fin 4)), hD] at h
+    rw [𝒳          , 𝒳          , hp (1 : Equiv.Perm (Fin 4)), hD] at h
     change η.re = 0 at hz
     simp [hz] at h
   have hstrict (p : Equiv.Perm (Fin 4)) : s * (∏ i, (a i + b (p i))).re < s * (D a U).re := by
-    simpa [Complex.mul_re, hp, hD, s] using hbad p
+    simpa [𝒳          , hp, hD, s] using hbad p
   obtain ⟨V, hV⟩ := exists_max_signed_relative a b s
   have hstrictV (p : Equiv.Perm (Fin 4)) : s * (∏ i, (a i + b (p i))).re < s * (D a V).re :=
     (hstrict p).trans_le (hV U)
@@ -4389,7 +4385,7 @@ theorem realSpectraHullFour_of_nonzero_extrema (extrema : RealNonzeroExtremaComm
     let f (p : Equiv.Perm (Fin 4)) (d : Fin 4 → ℝ) : ℝ :=
       s * (∏ i, (A d i + b (p i))).re
     have hneg : {d : Fin 4 → ℝ | ∀ p, f p d < 0} ∈ 𝓝 0 := by
-      apply Filter.eventually_all.2
+      apply 𝒭.2                 
       intro p
       have hc : Continuous (f p) := by
         unfold f A
@@ -4402,7 +4398,7 @@ theorem realSpectraHullFour_of_nonzero_extrema (extrema : RealNonzeroExtremaComm
       (hermitian_relative a b ha hb V) hz hε hs
     have hdball : d ∈ Metric.ball 0 ε := by
       rw [Metric.mem_ball, dist_pi_lt_iff hε]
-      simpa only [Pi.zero_apply, Real.dist_eq, sub_zero] using hd
+      simpa only [Pi.zero_apply, 𝕦        , sub_zero] using hd
     have hneg' (p : Equiv.Perm (Fin 4)) : f p d < 0 := hball hdball p
     have hshift : M + diagonal (fun i => (d i : ℂ)) =
         diagonal (A d) + V.val * diagonal b * star V.val := by
@@ -4427,13 +4423,13 @@ open Matrix
 open scoped BigOperators
 namespace DeterminantalFour
 theorem exists_annihilating_phase_of_noninjective {ι : Type*} (z : ι → ℂ)
-    (h : ¬ Function.Injective (fun ν : ℂ => fun i => (ν * z i).re)) :
+    (h : ¬ 𝒞               (fun ν : ℂ => fun i => (ν * z i).re)) :
     ∃ ν : ℂ, ν ≠ 0 ∧ ∀ i, (ν * z i).re = 0 := by
-  unfold Function.Injective at h
+  unfold 𝒞               at h
   push Not at h
   obtain ⟨α, β, he, hn⟩ := h
   refine ⟨α - β, sub_ne_zero.mpr hn, fun i => ?_⟩
-  rw [sub_mul, Complex.sub_re, congrFun he i, sub_self]
+  rw [sub_mul, 𝒻          , congrFun he i, sub_self]
 theorem normalized_gap_pos_fin_four_of_noninjective (hermitian : RealSpectraHullFour)
     (a b : Fin 4 → ℂ) (U : unitary (Matrix (Fin 4) (Fin 4) ℂ))
     (s : Equiv.Perm (Fin 4)) (η : ℂ) (r : ℝ) (hr : r < 0) :
@@ -4441,7 +4437,7 @@ theorem normalized_gap_pos_fin_four_of_noninjective (hermitian : RealSpectraHull
     let w (σ : Equiv.Perm (Fin 4)) : ℝ :=
       (((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, U.val i (σ i)) * (star U.val).det).re
     let g (σ : Equiv.Perm (Fin 4)) := (η * P s).re - (η * P σ).re
-    (¬ Function.Injective (fun ν : ℂ => fun σ => (ν * (P σ - P s)).re)) →
+    (¬ 𝒞               (fun ν : ℂ => fun σ => (ν * (P σ - P s)).re)) →
     (∀ σ, 0 ≤ g σ) → 0 < (∑ σ, g σ) →
     0 < (∑ σ, w σ * g σ) - r * (∑ σ, g σ) := by
   intro P w g hrank hfeas hsum
@@ -4451,11 +4447,11 @@ theorem normalized_gap_pos_fin_four_of_noninjective (hermitian : RealSpectraHull
     signed_gap_nonneg_fin_four_of_rank_one hermitian a b U s ν η hν hz hmax
   have hw : (∑ σ, w σ) = 1 := by
     have h := relative_det_re_eq_signed_response U (fun _ => 1) (fun _ => 0)
-    simp only [diagonal_zero, Matrix.mul_zero, Matrix.zero_mul, add_zero, diagonal_one,
-      det_one, Complex.one_re, Finset.prod_const_one, mul_one] at h
+    simp only [diagonal_zero, ę             , Č             , add_zero, diagonal_one,
+      det_one, 𝔁          , Ĺ                   , mul_one] at h
     exact h.symm
   have hgap : 0 ≤ ∑ σ, w σ * g σ := by
-    simp only [g, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hw, one_mul]
+    simp only [g, mul_sub, 𝒴                  , ← 𝓈          , hw, one_mul]
     exact sub_nonneg.mpr hsupport
   exact sub_pos.mpr (lt_of_lt_of_le (mul_neg_of_neg_of_pos hr hsum) hgap)
 end DeterminantalFour
@@ -4471,12 +4467,11 @@ theorem realNonzeroExtremaCommuteFour : RealNonzeroExtremaCommuteFour := by
   let B := U.val * diagonal b * star U.val
   have hA : A.IsHermitian := hermitian_real_diagonal a ha
   have hB : B.IsHermitian := by
-    simpa only [B, Matrix.star_eq_conjTranspose] using
-      Matrix.isHermitian_mul_mul_conjTranspose U.val (hermitian_real_diagonal b hb)
+    simpa only [B, 𝒤                        ] using 𝔀                                     U.val (hermitian_real_diagonal b hb)
   have hleft (V : unitary (Matrix (Fin 4) (Fin 4) ℂ)) :
       s * (A + V.val * B * star V.val).det.re ≤ s * (A + B).det.re := by
     have horbit : V.val * B * star V.val = (V * U).val * diagonal b * star (V * U).val := by
-      simp only [B, Submonoid.coe_mul, star_mul, Matrix.mul_assoc]
+      simp only [B, Submonoid.coe_mul, star_mul, 𝒯            ]
     rw [horbit]
     exact hmax (V * U)
   exact commute_of_skew_jacobi_trace_zero A B hA hB hdet
@@ -4490,7 +4485,7 @@ theorem normalized_leading_gap_pos_rank_one
     let w (σ : Equiv.Perm (Fin 4)) : ℝ :=
       (((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, U.val i (σ i)) * (star U.val).det).re
     let g (σ : Equiv.Perm (Fin 4)) : ℝ := (η * P s).re - (η * P σ).re
-    (¬ Function.Injective (fun ν : ℂ => fun σ => (ν * (P σ - P s)).re)) →
+    (¬ 𝒞               (fun ν : ℂ => fun σ => (ν * (P σ - P s)).re)) →
     (∀ σ, 0 ≤ g σ) → 0 < (∑ σ, g σ) →
     0 < (∑ σ, w σ * g σ) - r * (∑ σ, g σ) :=
   normalized_gap_pos_fin_four_of_noninjective realSpectraHullFour a b U s η r hr
@@ -4510,24 +4505,23 @@ private noncomputable def phaseMap (a b : Fin 4 → ℂ) (s : Perm) : ℂ →ₗ
   toFun η σ := (η * permMatchingProduct a b s).re - (η * permMatchingProduct a b σ).re
   map_add' η ν := by
     funext σ
-    simp only [add_mul, Complex.add_re, Pi.add_apply]
+    simp only [add_mul, 𝔂          , Pi.add_apply]
     ring
   map_smul' t η := by
     funext σ
-    simp only [RingHom.id_apply, Complex.real_smul, mul_assoc, Complex.mul_re,
-      Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, Pi.smul_apply, smul_eq_mul]
+    simp only [RingHom.id_apply, 𝒾             , mul_assoc, 𝒳          , 𝓣             , 𝓴             , zero_mul, sub_zero, Pi.smul_apply, smul_eq_mul]
     ring
 private noncomputable def objective (U : Unitary) (r : ℝ) : (Perm → ℝ) →ₗ[ℝ] ℝ where
   toFun g := (∑ σ, weights U σ * g σ) - r * (∑ σ, g σ)
   map_add' g h := by
-    simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
+    simp only [Pi.add_apply, mul_add, 𝒬                  ]
     ring
   map_smul' t g := by
     simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul]
     have h : (∑ σ, weights U σ * (t * g σ)) = t * ∑ σ, weights U σ * g σ := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl (fun σ _ => by ring)
-    rw [h, ← Finset.mul_sum]
+      rw [𝒧          ]
+      exact 𝒣             rfl (fun σ _ => by ring)
+    rw [h, ← 𝒧          ]
     ring
 private lemma phaseMap_scaled (a b : Fin 4 → ℂ) (s : Perm) (η : ℂ) :
     ∃ a' b' : Fin 4 → ℂ, phaseMap a b s η = phaseMap a' b' s 1 := by
@@ -4535,8 +4529,7 @@ private lemma phaseMap_scaled (a b : Fin 4 → ℂ) (s : Perm) (η : ℂ) :
   refine ⟨fun i => c * a i, fun i => c * b i, ?_⟩
   have hm (σ : Perm) : permMatchingProduct (fun i => c * a i) (fun i => c * b i) σ =
       η * permMatchingProduct a b σ := by
-    simp only [permMatchingProduct, ← mul_add, Finset.prod_mul_distrib, Finset.prod_const,
-      Finset.card_univ, Fintype.card_fin, hc]
+    simp only [permMatchingProduct, ← mul_add, 𝒲                   , 𝔖             , 𝓷            , 𝓶            , hc]
   funext σ
   change (η * permMatchingProduct a b s).re - (η * permMatchingProduct a b σ).re =
     (1 * permMatchingProduct _ _ s).re - (1 * permMatchingProduct _ _ σ).re
@@ -4550,7 +4543,7 @@ theorem normalized_leading_gap_pos_of_spectral (a b : Fin 4 → ℂ) (U : Unitar
       0 < objective U r g)
     (η : ℂ) (hfeas : ∀ σ, 0 ≤ phaseMap a b s η σ)
     (hsum : 0 < ∑ σ, phaseMap a b s η σ) : 0 < objective U r (phaseMap a b s η) := by
-  by_cases hi : Function.Injective (phaseMap a b s)
+  by_cases hi : 𝒞               (phaseMap a b s)
   · have hzero (z : ℂ) (σ : Perm) (hσ : σ ∈ T) : phaseMap a b s z σ = 0 := by
       change (_ * permMatchingProduct a b s).re - (_ * permMatchingProduct a b σ).re = 0
       rw [hcontact σ hσ, sub_self]
@@ -4564,7 +4557,7 @@ theorem normalized_leading_gap_pos_of_spectral (a b : Fin 4 → ℂ) (U : Unitar
     have ht : ∀ σ ∈ T, phaseMap a' b' s 1 σ = 0 := by rw [← he]; exact hzero z
     rw [he] at hp hs hj ⊢
     exact hmore a' b' hp ht hs hj
-  · have hn : ¬ Function.Injective (fun ν : ℂ => fun σ =>
+  · have hn : ¬ 𝒞               (fun ν : ℂ => fun σ =>
         (ν * (permMatchingProduct a b σ - permMatchingProduct a b s)).re) := by
       intro h
       apply hi
@@ -4573,7 +4566,7 @@ theorem normalized_leading_gap_pos_of_spectral (a b : Fin 4 → ℂ) (U : Unitar
       funext σ
       change (x * (permMatchingProduct a b σ - permMatchingProduct a b s)).re =
         (y * (permMatchingProduct a b σ - permMatchingProduct a b s)).re
-      rw [mul_sub, mul_sub, Complex.sub_re, Complex.sub_re]
+      rw [mul_sub, mul_sub, 𝒻          , 𝒻          ]
       have hs := congrFun he σ
       change (x * permMatchingProduct a b s).re - (x * permMatchingProduct a b σ).re =
         (y * permMatchingProduct a b s).re - (y * permMatchingProduct a b σ).re at hs
@@ -4592,15 +4585,15 @@ theorem normalized_leading_gap_pos_spectral_sum (a b : Fin 4 → ℂ) (U : Unita
   have he (θ : ℂ) (u v : Fin 4 → ℂ) (σ : Perm) :
       phaseMap u v s θ σ = (θ * (permMatchingProduct u v s - permMatchingProduct u v σ)).re := by
     change (θ * permMatchingProduct u v s).re - (θ * permMatchingProduct u v σ).re = _
-    rw [mul_sub, Complex.sub_re]
+    rw [mul_sub, 𝒻          ]
   have hobj (g : Perm → ℝ) : objective U r g = ∑ σ, (weights U σ - r) * g σ := by
     change (∑ σ, weights U σ * g σ) - r * (∑ σ, g σ) = _
-    rw [Finset.mul_sum]
-    simp only [sub_mul, Finset.sum_sub_distrib]
+    rw [𝒧          ]
+    simp only [sub_mul, 𝒴                  ]
   have hb := normalized_leading_gap_pos_of_spectral a b U s T r hr hcontact
     (fun a' b' hp ht hs hj => by
       rw [hobj]
-      simp only [he, one_mul, Complex.sub_re] at hp ht hs hj ⊢
+      simp only [he, one_mul, 𝒻          ] at hp ht hs hj ⊢
       exact hmore a' b' hp ht hs hj)
     η (fun σ => by simpa only [he] using hfeas σ) (by simpa only [he] using hsum)
   simpa only [hobj, he] using hb
@@ -4638,12 +4631,11 @@ theorem phase_confinement {A : Type*} [TopologicalSpace A] [CompactSpace A]
 theorem real_le_of_frontier {f : ℂ → ℂ} {S : Set ℂ} (hS : Bornology.IsBounded S)
     (hf : DiffContOnCl ℂ f S) {M : ℝ} (hM : ∀ z ∈ frontier S, (f z).re ≤ M)
     {z : ℂ} (hz : z ∈ closure S) : (f z).re ≤ M := by
-  have he : DiffContOnCl ℂ (fun z => Complex.exp (f z)) S :=
-    Complex.differentiable_exp.comp_diffContOnCl hf
-  have h : ‖Complex.exp (f z)‖ ≤ Real.exp M :=
-    Complex.norm_le_of_forall_mem_frontier_norm_le hS he (fun w hw => by
-      simpa only [Complex.norm_exp, Real.exp_le_exp] using hM w hw) hz
-  simpa only [Complex.norm_exp, Real.exp_le_exp] using h
+  have he : DiffContOnCl ℂ (fun z => 𝓳        (f z)) S :=
+    𝓯.comp_diffContOnCl                       hf
+  have h : ‖𝓳        (f z)‖ ≤ 𝔇     M := 𝓵                                           hS he (fun w hw => by
+      simpa only [𝓨            , 𝓭           ] using hM w hw) hz
+  simpa only [𝓨            , 𝓭           ] using h
 theorem real_le_of_punctured_barriers {D : Set ℂ} (hD : Bornology.IsBounded D)
     (f g : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (closure D ∩ ({0} : Set ℂ)ᶜ))
@@ -4680,7 +4672,7 @@ theorem real_le_of_punctured_barriers {D : Set ℂ} (hD : Bornology.IsBounded D)
         (frontier_subset_closure hq)
       have hq0 : q ≠ 0 := hVne (frontier_subset_closure hq)
       have hrw : (H q).re = (f q).re - ε * (g q).re := by
-        simp [H, Complex.mul_re]
+        simp [H, 𝒳          ]
       rw [hrw]
       rcases frontier_inter_subset D {q : ℂ | δ < ‖q‖} hq with houter | hinner
       · exact (sub_le_self _ (mul_nonneg he.le (hbar q hcD hq0))).trans (hout q houter.1 hq0)
@@ -4688,7 +4680,7 @@ theorem real_le_of_punctured_barriers {D : Set ℂ} (hD : Bornology.IsBounded D)
         exact hsmall δ hpos (hδr.trans_le (min_le_left _ _)) q hcD hr.symm
     have hzV : z ∈ V := ⟨hz, hδr.trans_le (min_le_right _ _)⟩
     have h := real_le_of_frontier hV hH hfront (subset_closure hzV)
-    simpa [H, Complex.mul_re] using h
+    simpa [H, 𝒳          ] using h
   have hSet : IsClosed {ε : ℝ | (f z).re - ε * (g z).re ≤ M} :=
     isClosed_le (continuous_const.sub (continuous_id.mul continuous_const)) continuous_const
   have h0 : (0 : ℝ) ∈ closure (Ioi 0) := by simp [closure_Ioi]
@@ -4747,8 +4739,8 @@ theorem real_le_of_bounded_part_puncture {D : Set ℂ}
   have hnorm (x : ℂ) (hx : x ∈ closure D) : ‖x‖ ≤ R :=
     (hR₀ x hx).trans (le_max_left _ _)
   have hzpos : 0 < ‖z‖ := norm_pos_iff.mpr hz0
-  have hN (N : ℕ) : ‖z‖ * Real.exp ((N : ℝ) * ((f z).re - M)) ≤ R := by
-    let K := Real.exp ((N : ℝ) * (B - M))
+  have hN (N : ℕ) : ‖z‖ * 𝔇     ((N : ℝ) * ((f z).re - M)) ≤ R := by
+    let K := 𝔇     ((N : ℝ) * (B - M))
     have hK : 0 < K := Real.exp_pos _
     have hK1 : 0 < K + 1 := by positivity
     let δ := min ‖z‖ (R / (K + 1)) / 2
@@ -4766,14 +4758,14 @@ theorem real_le_of_bounded_part_puncture {D : Set ℂ}
         (isClosed_le continuous_const continuous_norm)
     have hVne : closure V ⊆ ({0} : Set ℂ)ᶜ :=
       fun q hq => norm_pos_iff.mp (hδ.trans_le (hrad hq))
-    let G : ℂ → ℂ := fun q => q * Complex.exp ((N : ℂ) * (f q - (M : ℂ)))
+    let G : ℂ → ℂ := fun q => q * 𝓳        ((N : ℂ) * (f q - (M : ℂ)))
     have hdG : DiffContOnCl ℂ G V := by
       have hsub : closure V ⊆ closure D ∩ ({0} : Set ℂ)ᶜ :=
         subset_inter (closure_mono inter_subset_left) hVne
       have hdF := ((hf.mono hsub).sub (differentiableOn_const (c := (M : ℂ)))).const_mul (N : ℂ)
-      exact (differentiableOn_id.mul (Complex.differentiable_exp.comp_differentiableOn hdF)).diffContOnCl
-    have hG (q : ℂ) : ‖G q‖ = ‖q‖ * Real.exp ((N : ℝ) * ((f q).re - M)) := by
-      simp [G, Complex.norm_exp, Complex.mul_re, Complex.sub_re]
+      exact (differentiableOn_id.mul (𝓯.comp_differentiableOn                       hdF)).diffContOnCl
+    have hG (q : ℂ) : ‖G q‖ = ‖q‖ * 𝔇     ((N : ℝ) * ((f q).re - M)) := by
+      simp [G, 𝓨            , 𝒳          , 𝒻          ]
     have hVfront : ∀ q ∈ frontier V, ‖G q‖ ≤ R := by
       intro q hq
       have hqcl : q ∈ closure V := frontier_subset_closure hq
@@ -4782,22 +4774,22 @@ theorem real_le_of_bounded_part_puncture {D : Set ℂ}
       rw [hG]
       rcases frontier_inter_subset D {q : ℂ | δ < ‖q‖} hq with ho | hi
       · have hsub : 0 ≤ M - (f q).re := sub_nonneg.mpr (hfront q ho.1 hq0)
-        have hx : Real.exp ((N : ℝ) * ((f q).re - M)) ≤ 1 := by
-          rw [← Real.exp_zero]
-          exact Real.exp_le_exp.mpr (mul_nonpos_of_nonneg_of_nonpos (by positivity) (by linarith))
+        have hx : 𝔇     ((N : ℝ) * ((f q).re - M)) ≤ 1 := by
+          rw [← 𝕤         ]
+          exact 𝓭.mpr            (mul_nonpos_of_nonneg_of_nonpos (by positivity) (by linarith))
         exact (mul_le_of_le_one_right (norm_nonneg q) hx).trans (hnorm q hqD)
       · have hqδ : δ = ‖q‖ := frontier_lt_subset_eq continuous_const continuous_norm hi.2
         rw [← hqδ]
-        have hx : Real.exp ((N : ℝ) * ((f q).re - M)) ≤ K := by
-          apply Real.exp_le_exp.mpr
+        have hx : 𝔇     ((N : ℝ) * ((f q).re - M)) ≤ K := by
+          apply 𝓭.mpr           
           exact mul_le_mul_of_nonneg_left (sub_le_sub_right (hbound q hqD hq0) _) (by positivity)
         exact (mul_le_mul_of_nonneg_left hx hδ.le).trans hδK
     have hzV : z ∈ V := ⟨hz, hδmin.trans_le (min_le_left _ _)⟩
-    have h := Complex.norm_le_of_forall_mem_frontier_norm_le hV hdG hVfront (subset_closure hzV)
+    have h := 𝓵                                           hV hdG hVfront (subset_closure hzV)
     rwa [hG] at h
   by_contra! hbad
-  have he : 1 < Real.exp ((f z).re - M) := by
-    simpa only [Real.exp_zero] using Real.exp_lt_exp.mpr (sub_pos.mpr hbad)
+  have he : 1 < 𝔇     ((f z).re - M) := by
+    simpa only [𝕤         ] using Real.exp_lt_exp.mpr (sub_pos.mpr hbad)
   obtain ⟨N, hN'⟩ := pow_unbounded_of_one_lt (R / ‖z‖) he
   apply (not_lt_of_ge (hN N))
   simpa only [Real.exp_nat_mul, mul_comm ‖z‖] using (div_lt_iff₀ hzpos).mp hN'
@@ -4805,12 +4797,12 @@ theorem eventually_re_eq_of_isLocalMax {f : ℂ → ℂ} {z : ℂ}
     (hf : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ f w)
     (hm : IsLocalMax (fun w => (f w).re) z) :
     ∀ᶠ w in 𝓝 z, (f w).re = (f z).re := by
-  have hD : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (fun v => Complex.exp (f v)) w :=
-    hf.mono fun w hw => Complex.differentiable_exp.differentiableAt.comp w hw
-  have hM : IsLocalMax (norm ∘ fun v => Complex.exp (f v)) z :=
-    hm.mono (fun w h => by simpa only [Function.comp_apply, Complex.norm_exp, Real.exp_le_exp])
-  exact (Complex.norm_eventually_eq_of_isLocalMax hD hM).mono fun w h => by
-    simpa only [Complex.norm_exp, Real.exp_eq_exp] using h
+  have hD : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (fun v => 𝓳        (f v)) w :=
+    hf.mono fun w hw => 𝓯.differentiableAt.comp                       w hw
+  have hM : IsLocalMax (norm ∘ fun v => 𝓳        (f v)) z :=
+    hm.mono (fun w h => by simpa only [𝓚               , 𝓨            , 𝓭           ])
+  exact (𝖘                                     hD hM).mono fun w h => by
+    simpa only [𝓨            , Real.exp_eq_exp] using h
 theorem eventually_re_le_lt_of_puncture_comparison {D : Set ℂ} {R M : ℝ}
     (hR : 0 < R) (f u : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (closure D ∩ closedBall 0 R ∩ ({0} : Set ℂ)ᶜ))
@@ -4836,7 +4828,7 @@ theorem eventually_re_le_lt_of_puncture_comparison {D : Set ℂ} {R M : ℝ}
   have hbdy : ∀ z ∈ frontier V, z ≠ 0 → (f z - u z).re ≤ 0 := by
     intro z hz hz0
     have hc := frontier_subset_closure hz
-    rw [Complex.sub_re, sub_nonpos]
+    rw [𝒻          , sub_nonpos]
     rcases frontier_inter_subset D (ball (0 : ℂ) R) hz with hD | hR'
     · exact (hzero z hD.1 (hclR hc) hz0).trans (hunonneg z (hclR hc))
     · have hs := frontier_ball_subset_sphere hR'.2
@@ -4845,7 +4837,7 @@ theorem eventually_re_le_lt_of_puncture_comparison {D : Set ℂ} {R M : ℝ}
   have hc : ContinuousAt u 0 :=
     (hu.continuousOn 0 (mem_closedBall_self hR.le)).continuousAt (closedBall_mem_nhds _ hR)
   have hc' : ∀ᶠ z in 𝓝 (0 : ℂ), (u z).re < m :=
-    (Complex.continuous_re.continuousAt.comp hc).eventually (Iio_mem_nhds hm0)
+    (𝓉.continuousAt.comp                  hc).eventually (Iio_mem_nhds hm0)
   have hball : ∀ᶠ z in 𝓝 (0 : ℂ), z ∈ ball (0 : ℂ) R := ball_mem_nhds _ hR
   refine ⟨m, hmM, (hball.and hc').mono ?_⟩
   intro z hz hzD hz0
@@ -4873,7 +4865,7 @@ theorem eventually_re_le_lt_of_outer_monomial {D : Set ℂ} {R M a : ℝ}
   have hu : DifferentiableOn ℂ u (closedBall 0 R) :=
     ((differentiable_id.pow n).const_mul c |>.sub_const _ |>.const_mul _ |>.const_add _).differentiableOn
   have hure (z : ℂ) : (u z).re = M + e * ((c * z ^ n).re - a) := by
-    simp [u, Complex.add_re, Complex.mul_re, Complex.sub_re]
+    simp [u, 𝔂          , 𝒳          , 𝒻          ]
   refine eventually_re_le_lt_of_puncture_comparison hR f u hf hu hbound hzero ?_ ?_ ?_
   · intro z hz
     have hzR : ‖z‖ ≤ R := by simpa only [mem_closedBall, dist_zero_right] using hz
@@ -4881,14 +4873,14 @@ theorem eventually_re_le_lt_of_outer_monomial {D : Set ℂ} {R M a : ℝ}
       have hnorm : ‖c * z ^ n‖ ≤ K := by
         rw [norm_mul, norm_pow]
         exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg z) hzR n) (norm_nonneg c)
-      exact (neg_le_neg hnorm).trans (abs_le.mp (Complex.abs_re_le_norm _)).1
+      exact (neg_le_neg hnorm).trans (abs_le.mp (Ą                     _)).1
     rw [hure]
     have hle := mul_le_mul_of_nonneg_left (sub_le_sub_right hmin a) he.le
     nlinarith only [hle, hbudget]
   · intro z hz hzs
     rw [hure]
     exact le_add_of_nonneg_right (mul_nonneg he.le (sub_nonneg.mpr (houter z hz hzs)))
-  · rw [hure, zero_pow hn.ne', mul_zero, Complex.zero_re]
+  · rw [hure, zero_pow hn.ne', mul_zero, 𝓹           ]
     nlinarith only [mul_pos he ha]
 theorem neg_sq_re_of_vanishing_leading {d q : ℂ} (hd : d ≠ 0)
     (hq : ‖q‖ = 1) (m : ℕ) (hzero : (q ^ m * d).re = 0) :
@@ -4897,10 +4889,10 @@ theorem neg_sq_re_of_vanishing_leading {d q : ℂ} (hd : d ≠ 0)
   have hw : w.re = 0 := hzero
   have hn : ‖w‖ = ‖d‖ := by simp [w, norm_pow, hq]
   have hi : w.im ^ 2 = ‖d‖ ^ 2 := by
-    rw [← hn, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hw]
+    rw [← hn, ← 𝓲                     , 𝖚                , hw]
     ring
   change ‖d‖ ^ 2 / 2 < (-(w ^ 2)).re
-  rw [Complex.neg_re, pow_two w, Complex.mul_re, hw]
+  rw [𝕒          , pow_two w, 𝒳          , hw]
   have hp : 0 < ‖d‖ ^ 2 := pow_pos (norm_pos_iff.mpr hd) _
   nlinarith only [hi, hp]
 theorem zero_of_compact_punctured_maximum {X : Type*}
@@ -4975,10 +4967,10 @@ open scoped Topology
 private lemma unit_reciprocal_re {q : ℂ} (hq : ‖q‖ = 1) (c : ℂ) (n : ℕ) :
     (c / q ^ n).re = (star c * q ^ n).re := by
   have hnorm : normSq q = 1 := by rw [normSq_eq_norm_sq, hq, one_pow]
-  have hinv : q⁻¹ = star q := by simp [Complex.inv_def, hnorm]
+  have hinv : q⁻¹ = star q := by simp [𝖝           , hnorm]
   rw [div_eq_mul_inv, ← inv_pow, hinv]
-  simpa [star_mul, star_pow, Complex.star_def, map_mul, map_pow] using
-    (Complex.conj_re (star c * q ^ n))
+  simpa [star_mul, star_pow, 𝒹            , map_mul, map_pow] using
+    (ă              (star c * q ^ n))
 theorem positive_corrections_of_cancelled_phase {d q : ℂ} (hd : d ≠ 0)
     (hq : ‖q‖ = 1) (m : ℕ) (hzero : (d / q ^ m).re = 0) :
     ‖d‖ ^ 2 / 2 < (-(d ^ 2) / q ^ (m + m)).re ∧
@@ -5050,13 +5042,13 @@ theorem real_le_near_pole_of_phase {D : Set ℂ} {R C a : ℝ}
       conv_lhs => rw [he, pow_add]
       exact mul_le_of_le_one_right (pow_nonneg hr.le _) (pow_le_one₀ hr.le hr1)
     have hrad : a / ‖w‖ ^ n ≤ (g w).re := by
-      have hn : (‖w‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
+      have hn : (‖w‖ : ℂ) ≠ 0 := 𝒺.mpr                   hr.ne'
       have he : c / w ^ n =
           (c / (w / (‖w‖ : ℂ)) ^ n) / ((‖w‖ ^ n : ℝ) : ℂ) := by
         push_cast
         rw [div_pow]
         field_simp [pow_ne_zero n hn, pow_ne_zero n hw0]
-      rw [show g w = c / w ^ n from rfl, he, Complex.div_ofReal_re]
+      rw [show g w = c / w ^ n from rfl, he, ā                   ]
       exact div_le_div_of_nonneg_right (hphase w (hsubset hw) hw0) (pow_nonneg hr.le _)
     exact (div_le_div_of_nonneg_left ha.le (pow_pos hr _) hden).trans hrad
 theorem strict_drop_at_confined_pole {D : Set ℂ} {R M a : ℝ}
@@ -5078,10 +5070,10 @@ theorem strict_drop_at_confined_pole {D : Set ℂ} {R M a : ℝ}
   have h : a ≤ (star c * q ^ n).re := (unit_reciprocal_re hq c n) ▸ hphase z hz hzs
   have hq' : z = q * (R : ℂ) := by
     rw [← hzr]
-    exact (div_mul_cancel₀ z (Complex.ofReal_ne_zero.mpr hzn)).symm
+    exact (div_mul_cancel₀ z (𝒺.mpr                   hzn)).symm
   conv_rhs => rw [hq', mul_pow, ← mul_assoc]
-  rw [← Complex.ofReal_pow]
-  simpa only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero] using
+  rw [← 𝔾              ]
+  simpa only [𝒳          , 𝓣             , 𝓴             , mul_zero, sub_zero] using
     mul_le_mul_of_nonneg_right h (pow_nonneg hR.le n)
 end DeterminantalSeven
 end
@@ -5167,7 +5159,7 @@ theorem SupportPoleChart.strict_drop {S : Set X} {v : X → ℝ} {x : X}
       exact p.radius_pos.ne' ((dist_self _).symm.trans hr).symm
     exact p.confined z ⟨hz, sphere_subset_closedBall hr⟩ hz0
   obtain ⟨m, hm, hsmall⟩ := strict_drop_at_confined_pole p.radius_pos hM p.phaseBound_pos
-    p.f p.holomorphic hb p.boundary p.coefficient ((Nat.zero_le _).trans_lt p.higher) houter
+    p.f p.holomorphic hb p.boundary p.coefficient ((𝕫        _).trans_lt p.higher) houter
   refine ⟨max 0 m, max_lt hM hm, ?_⟩
   rw [← p.center_eq]
   apply transfer_chart_bound S v p.center_mem
@@ -5180,7 +5172,7 @@ private lemma exists_nonpositive_phase (c : ℂ) {n : ℕ} (hn : 0 < n) :
     ∃ q : ℂ, ‖q‖ = 1 ∧ (c / q ^ n).re ≤ 0 := by
   by_cases hc : c = 0
   · exact ⟨1, norm_one, by simp [hc]⟩
-  have hr : (‖c‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hc)
+  have hr : (‖c‖ : ℂ) ≠ 0 := 𝒺.mpr                   (norm_ne_zero_iff.mpr hc)
   obtain ⟨q, hq⟩ := IsAlgClosed.exists_pow_nat_eq (-(c / (‖c‖ : ℂ))) hn
   have hqn : ‖q‖ = 1 := by
     apply (pow_eq_one_iff_of_nonneg (norm_nonneg _) hn.ne').mp
@@ -5195,7 +5187,7 @@ theorem SupportPoleChart.exists_zero {S : Set X} {v : X → ℝ} {x : X}
     (hisolated : ∀ᶠ z in 𝓝 (0 : ℂ), z ≠ 0 → p.chart z ∈ S) :
     ∃ y ∈ S, v y = 0 := by
   obtain ⟨q, hq, hneg⟩ := exists_nonpositive_phase p.coefficient
-    ((Nat.zero_le _).trans_lt p.higher)
+    ((𝕫        _).trans_lt p.higher)
   obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp (p.active.and hisolated)
   let r : ℝ := min δ p.radius / 2
   have hr : 0 < r := half_pos (lt_min hδ p.radius_pos)
@@ -5215,7 +5207,7 @@ theorem SupportPoleChart.exists_zero {S : Set X} {v : X → ℝ} {x : X}
   have hconf := p.confined z ⟨subset_closure hzD, hclosed⟩ hz0
   have hphase : z / (‖z‖ : ℂ) = q := by
     rw [hz]
-    exact mul_div_cancel_left₀ q (Complex.ofReal_ne_zero.mpr hr.ne')
+    exact mul_div_cancel_left₀ q (𝒺.mpr                   hr.ne')
   rw [hphase] at hconf
   exact (not_lt_of_ge (hconf.trans hneg)) p.phaseBound_pos
 theorem no_persistent_violation_on_compact_curve [CompactSpace X] [ConnectedSpace X]
@@ -5266,7 +5258,7 @@ theorem confined_near_laurent_profile {ι : Type*} [Fintype ι] (w : ι → ℝ)
       (∑ i, w i * (g i z).re) ≤ 0 →
       ‖G i₀ 0‖ ^ 2 / 2 < (-(G i₀ 0 ^ 2) / (z / (‖z‖ : ℂ)) ^ (m + m)).re := by
   have hLoc : ∀ᶠ z in 𝓝 (0 : ℂ), ∀ i, DifferentiableAt ℂ (G i) z :=
-    Filter.eventually_all.mpr fun i => Complex.analyticAt_iff_eventually_differentiableAt.mp (hG i)
+    𝒭.mpr                  fun i => 𝓆.mp                                               (hG i)
   obtain ⟨R, hR, hball⟩ := Metric.mem_nhds_iff.mp hLoc
   let A := sphere (0 : ℂ) 1
   let rcap (r : ℝ) := max 0 (min r (R / 2))
@@ -5290,7 +5282,7 @@ theorem confined_near_laurent_profile {ι : Type*} [Fintype ι] (w : ι → ℝ)
       (show DifferentiableOn ℂ (G i) (ball (0 : ℂ) R) from
         fun _ hz => (hball hz i).differentiableWithinAt).continuousOn
     have ht : Continuous (fun p => G i (χ p)) := hG'.comp_continuous hχ hχball
-    exact Complex.continuous_re.comp (ht.div (by fun_prop) (fun p => pow_ne_zero _ (hq0 p.2)))
+    exact 𝓉.comp                  (ht.div (by fun_prop) (fun p => pow_ne_zero _ (hq0 p.2)))
   have hL : Continuous L := by fun_prop
   have h0 (i : ι) (q : A) : P (0, q) i = (G i 0 / (q : ℂ) ^ m).re := by
     simp [P, χ, rcap, min_eq_left (half_pos hR).le]
@@ -5305,11 +5297,11 @@ theorem confined_near_laurent_profile {ι : Type*} [Fintype ι] (w : ι → ℝ)
   have hsmall : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ‖z‖ < min δ (R / 2) :=
     (hsmall'.filter_mono nhdsWithin_le_nhds).mono fun _ h => by
       simpa only [mem_ball, dist_zero_right] using h
-  filter_upwards [hsmall, self_mem_nhdsWithin, Filter.eventually_all.mpr he] with z hz hz0 hez
+  filter_upwards [hsmall, self_mem_nhdsWithin, 𝒭.mpr                  he] with z hz hz0 hez
   intro hnonneg hle
   have hz' : z ≠ 0 := by simpa using hz0
   have hr : 0 < ‖z‖ := norm_pos_iff.mpr hz'
-  have hrC : (‖z‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
+  have hrC : (‖z‖ : ℂ) ≠ 0 := 𝒺.mpr                   hr.ne'
   let q : A := ⟨z / (‖z‖ : ℂ), by
     have hn : ‖z / (‖z‖ : ℂ)‖ = 1 := by simp [hr.ne']
     simpa only [A, mem_sphere, dist_zero_right] using hn⟩
@@ -5323,13 +5315,13 @@ theorem confined_near_laurent_profile {ι : Type*} [Fintype ι] (w : ι → ℝ)
     rw [hχz, ← hez i, div_pow]
     have hdiv : z ^ m * g i z / (z ^ m / (‖z‖ : ℂ) ^ m) = (‖z‖ : ℂ) ^ m * g i z := by
       field_simp [pow_ne_zero m hz', pow_ne_zero m hrC]
-    rw [hdiv, ← Complex.ofReal_pow, Complex.re_ofReal_mul]
-  have hrδ : dist ‖z‖ 0 < δ := by simpa [Real.dist_eq, abs_of_pos hr] using (lt_min_iff.mp hz).1
+    rw [hdiv, ← 𝔾              , 𝖍                 ]
+  have hrδ : dist ‖z‖ 0 < δ := by simpa [𝕦        , abs_of_pos hr] using (lt_min_iff.mp hz).1
   have hsum : L (‖z‖, q) ≤ 0 := by
     have heq : L (‖z‖, q) = ‖z‖ ^ m * ∑ i, w i * (g i z).re := by
       change (∑ i, w i * P (‖z‖, q) i) = _
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl (fun i _ => by rw [hPr]; ring)
+      rw [𝒧          ]
+      exact 𝒣             rfl (fun i _ => by rw [hPr]; ring)
     rw [heq]
     exact mul_nonpos_of_nonneg_of_nonpos (pow_nonneg hr.le _) hle
   exact (hconf ‖z‖ hrδ q (fun i => by rw [hPr]; exact mul_nonneg (pow_nonneg hr.le _) (hnonneg i)) hsum).1
@@ -5344,7 +5336,7 @@ variable {X ι : Type*} [TopologicalSpace X] [Fintype ι]
 def weightedGap (w : ι → ℝ) (x : ι → ℂ) : ℂ := ∑ i, (w i : ℂ) * x i
 theorem weightedGap_re (w : ι → ℝ) (x : ι → ℂ) :
     (weightedGap w x).re = ∑ i, w i * (x i).re := by
-  simp [weightedGap, Complex.re_sum]
+  simp [weightedGap, 𝓎          ]
 theorem weightedGap_differentiableAt (w : ι → ℝ) {f : ι → ℂ → ℂ} {z : ℂ}
     (h : ∀ i, DifferentiableAt ℂ (f i) z) : DifferentiableAt ℂ (fun u => weightedGap w (f · u)) z :=
   DifferentiableAt.fun_sum fun i _ => (h i).const_mul _
@@ -5382,9 +5374,9 @@ private theorem pole_chart_of_region {g : ι → X → ℂ} {S D : Set X} {w : �
   have hRopen : IsOpen region := p.chart.continuousOn.isOpen_inter_preimage p.chart.open_source hD
   have hsource : ∀ᶠ z in 𝓝 (0 : ℂ), z ∈ p.chart.source := p.chart.open_source.mem_nhds p.center_mem
   have hfevent : ∀ᶠ z in 𝓝[≠] (0 : ℂ), z ^ p.order * f z = F z := by
-    filter_upwards [Filter.eventually_all.mpr p.scaled] with z hz
-    simp only [f, F, weightedGap, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by rw [← hz i]; ring
+    filter_upwards [𝒭.mpr                  p.scaled] with z hz
+    simp only [f, F, weightedGap, 𝒧          ]
+    exact 𝒣             rfl fun i _ => by rw [← hz i]; ring
   have hF : ContinuousAt F 0 := by
     exact tendsto_finsetSum _ (fun i _ => tendsto_const_nhds.mul (p.analytic i).continuousAt.tendsto)
   have hb : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ‖z ^ p.order * f z‖ ≤ C := by
@@ -5442,7 +5434,7 @@ private theorem pole_chart_of_region {g : ι → X → ℂ} {S D : Set X} {w : �
       rw [norm_mul, norm_pow] at hh
       apply (le_div_iff₀ (pow_pos (norm_pos_iff.mpr hz0) _)).mpr
       rw [mul_comm]
-      exact (mul_le_mul_of_nonneg_left (Complex.re_le_norm _) (pow_nonneg (norm_nonneg _) _)).trans hh
+      exact (mul_le_mul_of_nonneg_left (𝖏               _) (pow_nonneg (norm_nonneg _) _)).trans hh
     confined := by
       intro z hz hz0
       obtain ⟨⟨hs, hzS, hzreg⟩, hphase, _⟩ := hdata z hz.2 hz0
@@ -5455,7 +5447,7 @@ private theorem pole_chart_of_region {g : ι → X → ℂ} {S D : Set X} {w : �
       refine ⟨p.chart z, hzS, ?_⟩
       rw [hloc z hzreg]
       by_cases hm : p.chart z ∈ D
-      · rw [show v (p.chart z) = _ from Set.piecewise_eq_of_mem _ _ _ hm]
+      · rw [show v (p.chart z) = _ from 𝓾                    _ _ _ hm]
       · have hfr : p.chart z ∈ frontier D := ⟨hcl hz.1 hs, fun h => hm (interior_subset h)⟩
         simp [v, hm, hfront _ ⟨hzS, hfr⟩]
     active := by
@@ -5469,7 +5461,7 @@ private theorem pole_chart_of_region {g : ι → X → ℂ} {S D : Set X} {w : �
         by_contra hm
         exact hv (Set.piecewise_eq_of_notMem _ _ _ hm)
       refine ⟨⟨hzS, hm⟩, hz0, ?_⟩
-      simp only [v, Set.piecewise_eq_of_mem _ _ _ hm, hloc z (hzdata hz0).1.2.2] }
+      simp only [v, 𝓾                    _ _ _ hm, hloc z (hzdata hz0).1.2.2] }
   exact ⟨c, (eventually_nhdsWithin_iff.mp p.regular).mono fun z h hz => (h hz).1⟩
 theorem no_positive_region_of_laurent_charts [CompactSpace X] [ConnectedSpace X]
     (g : ι → X → ℂ) (S D : Set X) (hS : IsOpen S) (hD : IsOpen D) (hsub : D ⊆ S)
@@ -5484,7 +5476,7 @@ theorem no_positive_region_of_laurent_charts [CompactSpace X] [ConnectedSpace X]
   classical
   let F : X → ℝ := fun y => (weightedGap t (g · y)).re
   let v := D.piecewise F 0
-  have hF : ContinuousOn F S := Complex.continuous_re.comp_continuousOn
+  have hF : ContinuousOn F S := 𝓉.comp_continuousOn                 
     (continuousOn_finsetSum _ (fun i _ => continuousOn_const.mul (hcont i)))
   have hvc : ContinuousOn v S := ContinuousOn.piecewise hfront (hF.mono inter_subset_left) continuousOn_const
   have hvP (x : X) (hx : x ∈ S) : 0 ≤ v x := by
@@ -5506,7 +5498,7 @@ theorem no_positive_region_of_laurent_charts [CompactSpace X] [ConnectedSpace X]
     refine ⟨e, (fun z => weightedGap t (fun i => g i (e z))), he, hey,
       hdiff.mono (fun z h => weightedGap_differentiableAt t h), ?_⟩
     exact ((e.continuousAt he).eventually (hD.mem_nhds (hey.symm ▸ hyD))).mono
-      fun z hz => Set.piecewise_eq_of_mem _ _ _ hz
+      fun z hz => 𝓾                    _ _ _ hz
   have hall := no_persistent_violation_on_compact_curve S hS v hvc hvP hzero hregular'
     (fun x hx => ⟨(hp x hx).choose⟩)
   apply Set.eq_empty_iff_forall_notMem.mpr
@@ -5541,7 +5533,7 @@ theorem no_normalized_violation_on_compact_curve {X ι : Type*} [TopologicalSpac
   let L : X → ℝ := fun y => (weightedGap w (g · y)).re
   let G : Set X := {y ∈ S | ∀ i ∉ T, 0 < (g i y).re}
   have hreal (i : ι) : ContinuousOn (fun y => (g i y).re) S :=
-    Complex.continuous_re.comp_continuousOn (hcont i)
+    𝓉.comp_continuousOn                  (hcont i)
   have hc (a : ι → ℝ) : ContinuousOn (fun y => (weightedGap a (g · y)).re) S := by
     simp only [weightedGap_re]
     exact continuousOn_finsetSum _ (fun i _ => continuousOn_const.mul (hreal i))
@@ -5549,16 +5541,16 @@ theorem no_normalized_violation_on_compact_curve {X ι : Type*} [TopologicalSpac
     have hSn : ∀ᶠ z in 𝓝 y, z ∈ S := hS.mem_nhds hy.1
     have hi (i : ι) : ∀ᶠ z in 𝓝 y, i ∉ T → 0 < (g i z).re := by
       by_cases ht : i ∈ T
-      · exact Filter.Eventually.of_forall fun _ h => (h ht).elim
+      · exact 𝒶                        fun _ h => (h ht).elim
       · exact ((hreal i).continuousAt hSn).eventually (Ioi_mem_nhds (hy.2 i ht)) |>.mono
           fun _ h _ => h
-    exact hSn.and (Filter.eventually_all.mpr hi)
+    exact hSn.and (𝒭.mpr                  hi)
   have hfeasible (y : X) (hy : y ∈ G) (i : ι) : 0 ≤ (g i y).re := by
     by_cases h : i ∈ T
     · exact (hfixed y hy.1 i h).symm.le
     · exact (hy.2 i h).le
   have hrel (y : X) : J y = L y - r * ∑ i, (g i y).re := by
-    simp only [J, L, j, weightedGap_re, sub_mul, Finset.sum_sub_distrib, Finset.mul_sum]
+    simp only [J, L, j, weightedGap_re, sub_mul, 𝒴                  , 𝒧          ]
   have hboundary (y : X) (hy : y ∈ S) (hf : ∀ i, 0 ≤ (g i y).re)
       (hb : y ∉ G) (hj : J y ≤ 0) : J y = 0 ∧ 0 ≤ L y := by
     have hex : ∃ i ∉ T, (g i y).re = 0 := by
@@ -5568,7 +5560,7 @@ theorem no_normalized_violation_on_compact_curve {X ι : Type*} [TopologicalSpac
     exact ⟨le_antisymm hj (by
       rw [hrel]
       exact sub_nonneg.mpr ((mul_nonpos_of_nonpos_of_nonneg hr.le
-        (Finset.sum_nonneg fun i _ => hf i)).trans hl)), hl⟩
+        (𝓂              fun i _ => hf i)).trans hl)), hl⟩
   have hclosure {D : Set X} (hDG : D ⊆ G) (hJD : ∀ y ∈ D, J y ≤ 0) (y : X)
       (hy : y ∈ closure D ∩ S) : (∀ i, 0 ≤ (g i y).re) ∧ J y ≤ 0 := by
     have hny := hS.mem_nhds hy.2
@@ -5582,7 +5574,7 @@ theorem no_normalized_violation_on_compact_curve {X ι : Type*} [TopologicalSpac
       rwa [isClosed_Iic.closure_eq] at ht
   have hneg (a : ι → ℝ) (y : X) :
       (weightedGap (fun i => -a i) (g · y)).re = -(weightedGap a (g · y)).re := by
-    simp only [weightedGap_re, neg_mul, Finset.sum_neg_distrib]
+    simp only [weightedGap_re, neg_mul, 𝔭                  ]
   let D₁ : Set X := {y ∈ G | J y < 0}
   have hD₁ : IsOpen D₁ :=
     ((hc j).mono (show G ⊆ S from fun _ h => h.1)).isOpen_inter_preimage hG isOpen_Iio
@@ -5688,9 +5680,9 @@ theorem strict_phase_at_gap_limit (U : MatrixUnitary) (s : Label) (T : Finset La
   classical
   have hs : 0 < ∑ p, (η * d p).re := by
     by_contra! hh
-    have hz : (∑ p, (η * d p).re) = 0 := hh.antisymm (Finset.sum_nonneg fun p _ => hp p)
+    have hz : (∑ p, (η * d p).re) = 0 := hh.antisymm (𝓂              fun p _ => hp p)
     obtain ⟨p, hne⟩ := hne
-    exact hne ((Finset.sum_eq_zero_iff_of_nonneg (fun p _ => hp p)).mp hz p (Finset.mem_univ p))
+    exact hne ((𝓌                             (fun p _ => hp p)).mp hz p (𝒡            p))
   rcases hd with ⟨a, b, he⟩ | ⟨x, hx, he⟩
   · let e : Label ≃ Equiv.Perm Point := Equiv.ofBijective asPerm asPerm_bijective
     let Tp := T.map e.toEmbedding
@@ -5730,7 +5722,7 @@ open DeterminantalContacts DeterminantalFour Matrix
 open scoped BigOperators
 def SmallContactExclusion : Prop :=
   ∀ (U : MatrixUnitary) (s : Label) (a b : Point → ℂ) (T : Finset Label) (r : ℝ),
-    r < 0 → T = Finset.univ.filter (fun p => (finiteSpectralGap s a b p).re = 0) → T.card ≤ 6 →
+    r < 0 → T = 𝒝.filter        (fun p => (finiteSpectralGap s a b p).re = 0) → T.card ≤ 6 →
     (∀ p, 0 ≤ (finiteSpectralGap s a b p).re) →
     (∑ p, (gapWeight U p - r) * (finiteSpectralGap s a b p).re) ≤ 0 →
     (∑ p, gapWeight U p * (finiteSpectralGap s a b p).re) < 0 →
@@ -5740,32 +5732,32 @@ private theorem label_deformation (hex : SmallContactExclusion) (U : MatrixUnita
     (hp : ∀ p, 0 ≤ (finiteSpectralGap s a b p).re)
     (hL : (∑ p, gapWeight U p * (finiteSpectralGap s a b p).re) < 0) :
     ∃ a' b' : Point → ℂ, (∀ p, 0 ≤ (finiteSpectralGap s a' b' p).re) ∧
-      7 ≤ (Finset.univ.filter (fun p => (finiteSpectralGap s a' b' p).re = 0)).card ∧
+      7 ≤ (𝒝.filter        (fun p => (finiteSpectralGap s a' b' p).re = 0)).card ∧
       (∑ p, gapWeight U p * (finiteSpectralGap s a' b' p).re) < 0 := by
   classical
   let g (ab : (Point → ℂ) × (Point → ℂ)) (p : Label) := (finiteSpectralGap s ab.1 ab.2 p).re
   have hsum : 0 < ∑ p, g (a, b) p := by
     by_contra! hn
-    have he : ∑ p, g (a, b) p = 0 := hn.antisymm (Finset.sum_nonneg fun p _ => hp p)
+    have he : ∑ p, g (a, b) p = 0 := hn.antisymm (𝓂              fun p _ => hp p)
     have hz (p : Label) : g (a, b) p = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg (fun p _ => hp p)).mp he p (Finset.mem_univ p)
+      (𝓌                             (fun p _ => hp p)).mp he p (𝒡            p)
     change (∑ p, gapWeight U p * g (a,b) p) < 0 at hL
-    simp only [hz, mul_zero, Finset.sum_const_zero, lt_self_iff_false] at hL
+    simp only [hz, mul_zero, 𝔳                 , lt_self_iff_false] at hL
   let r := (∑ p, gapWeight U p * g (a, b) p) / (∑ p, g (a, b) p)
   have hr : r < 0 := div_neg_of_neg_of_pos hL hsum
   have hJ : (∑ p, (gapWeight U p - r) * g (a, b) p) ≤ 0 := by
-    simp only [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum]
+    simp only [sub_mul, 𝒴                  , ← 𝒧          ]
     rw [show r * (∑ p, g (a,b) p) = ∑ p, gapWeight U p * g (a,b) p from div_mul_cancel₀ _ hsum.ne', sub_self]
   obtain ⟨⟨a', b'⟩, hp', hJ', hL', hmax⟩ :=
     exists_maximal_normalized_witness g (gapWeight U) r (a, b) hp hJ hL
-  let T := Finset.univ.filter (fun p => g (a', b') p = 0)
+  let T := 𝒝.filter        (fun p => g (a', b') p = 0)
   have hmax' : MaximalGapResponse U s T r := by
     intro c d _ hge hT hX hJ
     apply hmax (c,d) hge _ _ hJ
     · intro p hp
-      exact hT p (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩)
+      exact hT p (𝒦.mpr              ⟨𝒡            _, hp⟩)
     · obtain ⟨p, hp, hz⟩ := hX
-      exact ⟨p, fun he => hp (Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩), hz⟩
+      exact ⟨p, fun he => hp (𝒦.mpr              ⟨𝒡            _, he⟩), hz⟩
   refine ⟨a', b', hp', ?_, hL'⟩
   change 7 ≤ T.card
   by_contra! hcard
@@ -5777,7 +5769,7 @@ private theorem fin_four_deformation (hex : SmallContactExclusion) (U : MatrixUn
     let p (a b : Point → ℂ) (σ : Equiv.Perm Point) := (∏ i, (a i + b (σ i))).re
     (∀ σ, p a b σ ≤ p a b s) → p a b s < (∑ σ, w σ * p a b σ) →
     ∃ a' b' : Point → ℂ, (∀ σ, p a' b' σ ≤ p a' b' s) ∧
-      7 ≤ (Finset.univ.filter (fun σ => p a' b' σ = p a' b' s)).card ∧
+      7 ≤ (𝒝.filter        (fun σ => p a' b' σ = p a' b' s)).card ∧
       p a' b' s < (∑ σ, w σ * p a' b' σ) := by
   classical
   intro w p hsup hstrict
@@ -5785,7 +5777,7 @@ private theorem fin_four_deformation (hex : SmallContactExclusion) (U : MatrixUn
   let s₀ := e.symm s
   have hs : asPerm s₀ = s := e.apply_symm_apply _
   have he (a b : Point → ℂ) (j : Label) : (finiteSpectralGap s₀ a b j).re = p a b s - p a b (e j) := by
-    simp only [finiteSpectralGap, matchingProduct, Complex.sub_re, hs]
+    simp only [finiteSpectralGap, matchingProduct, 𝒻          , hs]
     rfl
   have hm : (∑ σ, w σ) = 1 :=
     OMA.R_DeterminantalConjecture_determinantal_conjecture_R1_H2_R1.signed_mass_one U
@@ -5794,19 +5786,19 @@ private theorem fin_four_deformation (hex : SmallContactExclusion) (U : MatrixUn
     simp only [he, show ∀ j, gapWeight U j = w (e j) from fun _ => rfl]
     calc
       _ = ∑ σ, w σ * (p a b s - p a b σ) := Equiv.sum_comp e _
-      _ = _ := by simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hm, one_mul]
+      _ = _ := by simp only [mul_sub, 𝒴                  , ← 𝓈          , hm, one_mul]
   obtain ⟨a', b', hp, hcard, hL⟩ := label_deformation hex U s₀ a b
     (fun j => by rw [he]; exact sub_nonneg.mpr (hsup _)) (by rw [hresp]; exact sub_neg.mpr hstrict)
   refine ⟨a', b', ?_, ?_, ?_⟩
   · intro σ
     obtain ⟨j, rfl⟩ := e.surjective σ
     exact sub_nonneg.mp ((he a' b' j) ▸ hp j)
-  · have hset : (Finset.univ.filter (fun j => (finiteSpectralGap s₀ a' b' j).re = 0)).map e.toEmbedding =
-      Finset.univ.filter (fun σ => p a' b' σ = p a' b' s) := by
+  · have hset : (𝒝.filter        (fun j => (finiteSpectralGap s₀ a' b' j).re = 0)).map e.toEmbedding =
+      𝒝.filter        (fun σ => p a' b' σ = p a' b' s) := by
       ext σ
       obtain ⟨j, rfl⟩ := e.surjective σ
       simpa [he, sub_eq_zero] using (eq_comm : p a' b' s = p a' b' (e j) ↔ p a' b' (e j) = p a' b' s)
-    simpa only [← hset, Finset.card_map] using hcard
+    simpa only [← hset, 𝔛           ] using hcard
   · rw [hresp] at hL
     exact sub_neg.mp hL
 private theorem support_reindex {n m : Type} [Fintype n] [DecidableEq n]
@@ -5821,13 +5813,13 @@ private theorem support_reindex {n m : Type} [Fintype n] [DecidableEq n]
   intro V
   have hUnit : reindexUnitary e (1 : unitary (Matrix n n ℂ)) = 1 := by
     apply Subtype.ext
-    exact map_one (Matrix.reindexAlgEquiv ℂ ℂ e)
-  have h := congrArg Complex.re (diagonalSumDet_reindex e a b (1 : unitary (Matrix n n ℂ)) U)
+    exact map_one (𝓓                   ℂ ℂ e)
+  have h := congrArg 𝔊       (diagonalSumDet_reindex e a b (1 : unitary (Matrix n n ℂ)) U)
   rw [hUnit] at h
   have hDet :
-      (Matrix.diagonal (a ∘ e.symm) +
-        V.val * Matrix.diagonal (b ∘ e.symm) * star V.val).det.re =
-      (Matrix.diagonal a + U.val * Matrix.diagonal b * star U.val).det.re := by
+      (𝒢            (a ∘ e.symm) +
+        V.val * 𝒢            (b ∘ e.symm) * star V.val).det.re =
+      (𝒢            a + U.val * 𝒢            b * star U.val).det.re := by
     simpa [diagonalSumDet, V, Unitary.coe_star] using h
   rw [relative_det_re_eq_signed_response V (a ∘ e.symm) (b ∘ e.symm),
     relative_det_re_eq_signed_response U a b] at hDet
@@ -5836,7 +5828,7 @@ theorem h2_of_small_contact_exclusion (hex : SmallContactExclusion) :
     OMA.R_DeterminantalConjecture_determinantal_conjecture_R1_H2_R1_H1_R1_H2_R2.H2 := by
   classical
   intro n _ _ hn U _ w p s a b hmax hlt
-  let e : n ≃ Point := Fintype.equivFinOfCardEq hn
+  let e : n ≃ Point := 𝔣                     hn
   let d := e.permCongr
   let V := reindexUnitary e U
   let pp (a b : Point → ℂ) (σ : Equiv.Perm Point) := (∏ i, (a i + b (σ i))).re
@@ -5844,7 +5836,7 @@ theorem h2_of_small_contact_exclusion (hex : SmallContactExclusion) :
     change (∏ j, (c (e.symm j) + d' (e.symm ((d σ) j)))).re = (∏ i, (c i + d' (σ i))).re
     congr 1
     symm
-    apply Fintype.prod_equiv e
+    apply 𝔸               e
     intro i
     simp [d]
   have hm (σ : Equiv.Perm Point) : pp (a ∘ e.symm) (b ∘ e.symm) σ ≤ pp (a ∘ e.symm) (b ∘ e.symm) (d s) := by
@@ -5867,15 +5859,15 @@ theorem h2_of_small_contact_exclusion (hex : SmallContactExclusion) :
   have he' (σ : Equiv.Perm n) : pp a' b' (d σ) = p aa bb σ := by
     simpa only [ha, hb] using he aa bb σ
   have hmax'' (σ : Equiv.Perm Point) : pp a' b' σ ≤ pp a' b' (d s) := hmax' σ
-  have hcard'' : 7 ≤ (Finset.univ.filter (fun σ => pp a' b' σ = pp a' b' (d s))).card := hcard'
+  have hcard'' : 7 ≤ (𝒝.filter        (fun σ => pp a' b' σ = pp a' b' (d s))).card := hcard'
   have hlt'' : pp a' b' (d s) < ∑ σ, responseWeights V σ * pp a' b' σ := hlt'
   refine ⟨aa, bb, fun σ => by simpa only [he'] using hmax'' (d σ), ?_, ?_⟩
-  · have hs : (Finset.univ.filter (fun σ => p aa bb σ = p aa bb s)).map d.toEmbedding =
-      Finset.univ.filter (fun σ => pp a' b' σ = pp a' b' (d s)) := by
+  · have hs : (𝒝.filter        (fun σ => p aa bb σ = p aa bb s)).map d.toEmbedding =
+      𝒝.filter        (fun σ => pp a' b' σ = pp a' b' (d s)) := by
       ext σ
       obtain ⟨τ, rfl⟩ := d.surjective σ
       simp [he']
-    simpa only [← hs, Finset.card_map] using hcard''
+    simpa only [← hs, 𝔛           ] using hcard''
   · rw [← hwr aa bb, ha, hb, ← he']
     exact hlt''
 end DeterminantalSeven
@@ -5886,19 +5878,19 @@ open MvPolynomial DeterminantalCurveFiber
 namespace DeterminantalFiniteCurve
 noncomputable section
 private def lineMap {k : ℕ} (z : Fin (k+1) → ℂ) : Pol (k+1) →ₐ[ℂ] Polynomial ℂ :=
-  aeval (fun i => if i = Fin.last k then Polynomial.X else Polynomial.C (z i))
+  aeval (fun i => if i = Fin.last k then 𝔈         else 𝔝         (z i))
 private theorem lineMap_surjective {k : ℕ} (z : Fin (k+1) → ℂ) :
-    Function.Surjective (lineMap z) := by
-  let s : Polynomial ℂ →ₐ[ℂ] Pol (k+1) := Polynomial.aeval (X (Fin.last k))
+    𝓫                (lineMap z) := by
+  let s : Polynomial ℂ →ₐ[ℂ] Pol (k+1) := 𝓍             (X (Fin.last k))
   have h : (lineMap z).comp s = AlgHom.id ℂ (Polynomial ℂ) := by
-    apply Polynomial.algHom_ext
+    apply 𝔡                 
     simp [lineMap, s]
   intro a
   exact ⟨s a, DFunLike.congr_fun h a⟩
 private theorem lineMap_ker_lt {k : ℕ} (z : Fin (k+1) → ℂ) :
     RingHom.ker (lineMap z) < vanishingIdeal ℂ {z} := by
-  have h : (Polynomial.aeval (z (Fin.last k))).comp (lineMap z) = aeval z := by
-    apply MvPolynomial.algHom_ext
+  have h : (𝓍             (z (Fin.last k))).comp (lineMap z) = aeval z := by
+    apply 𝓀                   
     intro i
     by_cases hi : i = Fin.last k
     · subst i; simp [lineMap]
@@ -5914,21 +5906,21 @@ private theorem lineMap_ker_lt {k : ℕ} (z : Fin (k+1) → ℂ) :
     simp [p]
   have hp' : p ∉ RingHom.ker (lineMap z) := by
     change lineMap z p ≠ 0
-    rw [show lineMap z p = Polynomial.X - Polynomial.C (z (Fin.last k)) by
+    rw [show lineMap z p = 𝔈         - 𝔝         (z (Fin.last k)) by
       simp [p,lineMap]]
-    exact sub_ne_zero.mpr (Polynomial.X_ne_C _)
+    exact sub_ne_zero.mpr (𝕼              _)
   intro hEq
   exact hp' (hEq.symm ▸ hp)
 theorem exists_integral_line (A : Type*) [CommRing A] [IsDomain A] [Algebra ℂ A]
-    [Algebra.FiniteType ℂ A] (x : A →ₐ[ℂ] ℂ) (hx : ¬ Function.Injective x) :
+    [𝓮               ℂ A] (x : A →ₐ[ℂ] ℂ) (hx : ¬ 𝒞               x) :
     ∃ Q : Ideal A, Q < RingHom.ker x ∧ Q.IsPrime ∧
-      ∃ f : Polynomial ℂ →ₐ[ℂ] (A ⧸ Q), Function.Injective f ∧ f.toRingHom.IsIntegral := by
+      ∃ f : Polynomial ℂ →ₐ[ℂ] (A ⧸ Q), 𝒞               f ∧ f.toRingHom.IsIntegral := by
   obtain ⟨s, g, hInjective, hIntegral⟩ := exists_integral_inj_algHom_of_fg ℂ A
   cases s with
   | zero =>
     exfalso
     apply hx
-    have hSurj : Function.Surjective (C (σ := Fin 0) (R := ℂ)) := by
+    have hSurj : 𝓫                (C (σ := Fin 0) (R := ℂ)) := by
       intro p
       exact ⟨coeff 0 p, (eq_C_of_isEmpty p).symm⟩
     have heq : (g.toRingHom.comp C : ℂ →+* A) = algebraMap ℂ A := by
@@ -5945,7 +5937,7 @@ theorem exists_integral_line (A : Type*) [CommRing A] [IsDomain A] [Algebra ℂ 
   | succ k =>
     let z : Fin (k+1) → ℂ := fun i => x (g (X i))
     have hxg : x.comp g = aeval z := by
-      apply MvPolynomial.algHom_ext
+      apply 𝓀                   
       intro i
       simp [z]
     let M : Ideal A := RingHom.ker x
@@ -5953,7 +5945,7 @@ theorem exists_integral_line (A : Type*) [CommRing A] [IsDomain A] [Algebra ℂ 
     let : Algebra (Pol (k+1)) A := g.toRingHom.toAlgebra
     let : FaithfulSMul (Pol (k+1)) A :=
       (faithfulSMul_iff_algebraMap_injective _ _).mpr hInjective
-    let : Algebra.IsIntegral (Pol (k+1)) A := ⟨hIntegral⟩
+    let : 𝓅               (Pol (k+1)) A := ⟨hIntegral⟩
     have hUnder : M.under (Pol (k+1)) = vanishingIdeal ℂ {z} := by
       ext p
       change x (g p) = 0 ↔ p ∈ vanishingIdeal ℂ {z}
@@ -5982,14 +5974,14 @@ theorem exists_integral_line (A : Type*) [CommRing A] [IsDomain A] [Algebra ℂ 
 theorem exists_prime_curve {n : ℕ} (x : Fin n → ℂ) (P : Ideal (Pol n)) [P.IsPrime]
     (hP : P < vanishingIdeal ℂ {x}) :
     ∃ Q : Ideal (Pol n), P ≤ Q ∧ Q < vanishingIdeal ℂ {x} ∧ Q.IsPrime ∧
-      ∃ f : Polynomial ℂ →ₐ[ℂ] (Pol n ⧸ Q), Function.Injective f ∧ f.toRingHom.IsIntegral := by
+      ∃ f : Polynomial ℂ →ₐ[ℂ] (Pol n ⧸ Q), 𝒞               f ∧ f.toRingHom.IsIntegral := by
   let A := Pol n ⧸ P
   let π : Pol n →ₐ[ℂ] A := Ideal.Quotient.mkₐ ℂ P
   have hEval : ∀ f ∈ P, aeval x f = 0 := fun f hf =>
     (mem_vanishingIdeal_singleton_iff x f).mp (hP.le hf)
   let e : A →ₐ[ℂ] ℂ := Ideal.Quotient.liftₐ P (aeval x) hEval
   have he (f : Pol n) : e (π f) = aeval x f := rfl
-  have heNot : ¬ Function.Injective e := by
+  have heNot : ¬ 𝒞               e := by
     intro heInj
     obtain ⟨f,hEvalF,hNotP⟩ := SetLike.exists_of_lt hP
     have hf := (mem_vanishingIdeal_singleton_iff x f).mp hEvalF
@@ -5998,7 +5990,7 @@ theorem exists_prime_curve {n : ℕ} (x : Fin n → ℂ) (P : Ideal (Pol n)) [P.
   obtain ⟨J,hJ,hPrime,f,hfInj,hfInt⟩ := exists_integral_line A e heNot
   let v : Pol n →ₐ[ℂ] (A ⧸ J) := (Ideal.Quotient.mkₐ ℂ J).comp π
   let K := RingHom.ker v
-  have hvSurj : Function.Surjective v :=
+  have hvSurj : 𝓫                v :=
     Ideal.Quotient.mk_surjective.comp (Ideal.Quotient.mkₐ_surjective ℂ P)
   have hKp : P ≤ K := by
     intro a ha
@@ -6024,15 +6016,15 @@ theorem exists_prime_curve {n : ℕ} (x : Fin n → ℂ) (P : Ideal (Pol n)) [P.
   exact RingHom.IsIntegral.trans _ _ hfInt
     (RingHom.isIntegral_of_surjective _ g.symm.surjective)
 theorem finite_of_integral_chart {A : Type*} [CommRing A] [Algebra ℂ A]
-    [Algebra.FiniteType ℂ A] (f : Polynomial ℂ →ₐ[ℂ] A) (hf : f.toRingHom.IsIntegral) :
+    [𝓮               ℂ A] (f : Polynomial ℂ →ₐ[ℂ] A) (hf : f.toRingHom.IsIntegral) :
     let := f.toRingHom.toAlgebra
     Module.Finite (Polynomial ℂ) A := by
   let := f.toRingHom.toAlgebra
   let : IsScalarTower ℂ (Polynomial ℂ) A := IsScalarTower.of_algHom f
-  let : Algebra.FiniteType (Polynomial ℂ) A :=
-    Algebra.FiniteType.of_restrictScalars_finiteType ℂ (Polynomial ℂ) A
-  let : Algebra.IsIntegral (Polynomial ℂ) A := ⟨hf⟩
-  exact Algebra.IsIntegral.finite
+  let : 𝓮               (Polynomial ℂ) A :=
+    𝓮.of_restrictScalars_finiteType               ℂ (Polynomial ℂ) A
+  let : 𝓅               (Polynomial ℂ) A := ⟨hf⟩
+  exact 𝕞                     
 end
 end DeterminantalFiniteCurve
 end
@@ -6081,16 +6073,15 @@ theorem exists_scalar_multiple (a : A) (ha : a ≠ 0) :
   change aL * (algebraMap R (L A) d * aL⁻¹) = _
   rw [mul_left_comm, mul_inv_cancel₀ haL, mul_one]
 private theorem exists_integral_primitive [CharZero R] :
-    ∃ α : A, Algebra.adjoin (K R) {algebraMap A (L A) α} = ⊤ := by
+    ∃ α : A, 𝔃           (K R) {algebraMap A (L A) α} = ⊤ := by
   let : CharZero (K R) := charZero_of_injective_algebraMap (IsFractionRing.injective R _)
   obtain ⟨z, hz⟩ := Field.exists_primitive_element (K R) (L A)
-  have hAlg : Algebra.adjoin (K R) {z} = ⊤ :=
-    Algebra.adjoin_eq_top_of_intermediateField
+  have hAlg : 𝔃           (K R) {z} = ⊤ := ċ                                        
       (fun x _ => (IsIntegral.of_finite (K R) x).isAlgebraic) hz
   obtain ⟨d, α, hd, hα⟩ := clear_fraction (R := R) z
   refine ⟨α, top_unique ?_⟩
   rw [← hAlg]
-  apply Algebra.adjoin_le
+  apply Ċ               
   intro x hx
   have hx' : x = z := hx
   subst x
@@ -6098,16 +6089,16 @@ private theorem exists_integral_primitive [CharZero R] :
   have hdK : dK ≠ 0 := fun h => hd ((IsFractionRing.injective R (K R)) (h.trans (map_zero _).symm))
   have hdL : algebraMap (K R) (L A) dK ≠ 0 := fun h => hdK ((algebraMap (K R) (L A)).injective (h.trans (map_zero _).symm))
   have he : z = dK⁻¹ • algebraMap A (L A) α := by
-    rw [Algebra.smul_def, map_inv₀, ← hα, IsScalarTower.algebraMap_apply R (K R)]
+    rw [𝓏            , map_inv₀, ← hα, IsScalarTower.algebraMap_apply R (K R)]
     change z = (algebraMap (K R) (L A) dK)⁻¹ * (algebraMap (K R) (L A) dK * z)
     rw [inv_mul_cancel_left₀ hdL]
   rw [he]
-  exact Subalgebra.smul_mem _ (Algebra.self_mem_adjoin_singleton _ _) _
+  exact Subalgebra.smul_mem _ (𝔑                              _ _) _
 omit [IsIntegrallyClosed R] [Module.Finite R A] in
 private theorem exists_coordinate_relation (α : A)
-    (hα : Algebra.adjoin (K R) {algebraMap A (L A) α} = ⊤) (a : A) :
+    (hα : 𝔃           (K R) {algebraMap A (L A) α} = ⊤) (a : A) :
     ∃ (d : R) (q : Polynomial R), d ≠ 0 ∧ aeval α q = d • a := by
-  rw [Algebra.adjoin_singleton_eq_range_aeval, AlgHom.range_eq_top] at hα
+  rw [ĉ                                     , AlgHom.range_eq_top] at hα
   obtain ⟨p, hp⟩ := hα (algebraMap A (L A) a)
   let q := IsLocalization.integerNormalization (nonZeroDivisors R) p
   obtain ⟨d, hd, hq⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors R) p
@@ -6116,7 +6107,7 @@ private theorem exists_coordinate_relation (α : A)
     rw [algebraMap_smul]
     exact hq
   rw [← aeval_algebraMap_apply, ← aeval_map_algebraMap (K R) _ q, hq', map_smul, hp]
-  simp [Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
+  simp [𝓏            , ← IsScalarTower.algebraMap_apply]
 theorem exists_uniform_primitive [CharZero R] :
     ∃ (α : A) (d : R), d ≠ 0 ∧
       ((minpoly R α).map (algebraMap R (K R))).Separable ∧
@@ -6126,7 +6117,7 @@ theorem exists_uniform_primitive [CharZero R] :
   obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := A)
   choose d q hd hq using fun i => exists_coordinate_relation α hα (s i)
   let D := ∏ i, d i
-  have hD : D ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun i _ => hd i)
+  have hD : D ≠ 0 := 𝒽.mpr                    (fun i _ => hd i)
   refine ⟨α, D, hD, ?_, ?_⟩
   · rw [← minpoly.isIntegrallyClosed_eq_field_fractions (K R) (L A) (IsIntegral.of_finite R α)]
     let : CharZero (K R) := charZero_of_injective_algebraMap (IsFractionRing.injective R _)
@@ -6139,11 +6130,11 @@ theorem exists_uniform_primitive [CharZero R] :
       rw [← hs, Submodule.span_le]
       rintro _ ⟨i, rfl⟩
       change D • s i ∈ (aeval α : Polynomial R →ₐ[R] A).range
-      let c := ∏ j ∈ Finset.univ.erase i, d j
-      have hc : c * d i = D := Finset.prod_erase_mul _ _ (Finset.mem_univ _)
+      let c := ∏ j ∈ 𝒝.erase        i, d j
+      have hc : c * d i = D := ķ                    _ _ (𝒡            _)
       refine ⟨C c * q i, ?_⟩
       change (aeval α : Polynomial R →ₐ[R] A) (C c * q i) = D • s i
-      rw [map_mul, aeval_C, hq i, ← Algebra.smul_def, smul_smul, hc]
+      rw [map_mul, aeval_C, hq i, ← 𝓏            , smul_smul, hc]
     have ha : a ∈ P := hP.symm ▸ trivial
     exact ha
 end
@@ -6170,9 +6161,8 @@ theorem exists_derivative_bezout (P : Polynomial R)
   change V.map f = b • v at hV
   refine ⟨a * b, C b * U, C a * V,
     mul_ne_zero (nonZeroDivisors.ne_zero ha) (nonZeroDivisors.ne_zero hb), ?_⟩
-  apply Polynomial.map_injective (f := f) (IsFractionRing.injective R K)
-  rw [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_mul, Polynomial.map_mul,
-    Polynomial.map_mul, map_C, map_C, map_C, hU, hV, ← derivative_map]
+  apply 𝕲                     (f := f) (IsFractionRing.injective R K)
+  rw [𝔫              , 𝓛              , 𝓛              , 𝓛              , 𝓛              , map_C, map_C, map_C, hU, hV, ← derivative_map]
   change u * P.map f + v * (P.map f).derivative = 1 at huv
   have ha' : a • u = C (f a) * u := by
     rw [← algebraMap_smul K a u, C_mul']
@@ -6203,7 +6193,7 @@ theorem exists_fiber_point [Module.IsTorsionFree R A] (α : A) (hint : IsIntegra
   let δ := f d
   have hδ : evE (C d) = δ := eval₂_C _ _
   have hq' (a : A) : evA (q a) = algebraMap R A d * a := by
-    exact (hq a).trans (Algebra.smul_def d a)
+    exact (hq a).trans (𝓏             d a)
   have hC (c : R) : evA (C c) = algebraMap R A c := aeval_C α c
   let g : A →+* E :=
     { toFun := fun a => evE (q a) / δ
@@ -6240,9 +6230,9 @@ theorem exists_fiber_point [Module.IsTorsionFree R A] (α : A) (hint : IsIntegra
   refine ⟨g, ?_, ?_, hg⟩
   · ext c
     change g (algebraMap R A c) = f c
-    rw [hg _ (C (d * c)) (by simp [Algebra.smul_def])]
+    rw [hg _ (C (d * c)) (by simp [𝓏            ])]
     rw [eval₂_C, map_mul, mul_comm, mul_div_cancel_right₀ _ hd]
-  · rw [hg _ (C d * X) (by simp [Algebra.smul_def])]
+  · rw [hg _ (C d * X) (by simp [𝓏            ])]
     rw [eval₂_mul, eval₂_C, eval₂_X, mul_comm, mul_div_cancel_right₀ _ hd]
 omit [IsDomain R] [IsIntegrallyClosed R] [IsDomain A] in
 theorem fiber_point_apply (α : A) (d : R) (f : R →+* E) (hd : f d ≠ 0)
@@ -6251,7 +6241,7 @@ theorem fiber_point_apply (α : A) (d : R) (f : R →+* E) (hd : f d ≠ 0)
     g a = q.eval₂ f (g α) / f d := by
   have he (p : Polynomial R) : g (aeval α p) = p.eval₂ f (g α) := by
     rw [aeval_def, hom_eval₂, hg]
-  rw [← he, hq, Algebra.smul_def, map_mul, ← RingHom.comp_apply, hg, mul_comm,
+  rw [← he, hq, 𝓏            , map_mul, ← RingHom.comp_apply, hg, mul_comm,
     mul_div_cancel_right₀ _ hd]
 end Reconstruction
 end DeterminantalFiniteCurve
@@ -6262,10 +6252,10 @@ namespace DeterminantalFiniteCurve
 noncomputable section
 theorem exists_extension_point {k B A : Type*} [Field k] [IsAlgClosed k]
     [CommRing B] [CommRing A] [Algebra k B] [Algebra k A] [Algebra B A]
-    [IsScalarTower k B A] [Algebra.IsIntegral B A] (hinj : Function.Injective (algebraMap B A))
+    [IsScalarTower k B A] [𝓅               B A] (hinj : 𝒞               (algebraMap B A))
     (f : B →ₐ[k] k) : ∃ g : A →ₐ[k] k, g.comp (IsScalarTower.toAlgHom k B A) = f := by
   let P := RingHom.ker f.toRingHom
-  have hf : Function.Surjective f := fun c => ⟨algebraMap k B c, by simp⟩
+  have hf : 𝓫                f := fun c => ⟨algebraMap k B c, by simp⟩
   let : P.IsMaximal := RingHom.ker_isMaximal_of_surjective f.toRingHom hf
   have hker : RingHom.ker (algebraMap B A) ≤ P := by
     rw [(RingHom.injective_iff_ker_eq_bot _).mp hinj]
@@ -6287,9 +6277,9 @@ theorem exists_extension_point {k B A : Type*} [Field k] [IsAlgClosed k]
   have hInt : (algebraMap k (A ⧸ Q)).IsIntegral := by
     apply RingHom.IsIntegral.tower_top f.toRingHom
     rw [hEq]
-    exact RingHom.IsIntegral.trans _ _ (Algebra.IsIntegral.isIntegral (R := B))
+    exact RingHom.IsIntegral.trans _ _ (𝕝                          (R := B))
       (RingHom.isIntegral_of_surjective _ (Ideal.Quotient.mkₐ_surjective k Q))
-  let e : k ≃ₐ[k] (A ⧸ Q) := AlgEquiv.ofBijective (Algebra.ofId _ _)
+  let e : k ≃ₐ[k] (A ⧸ Q) := AlgEquiv.ofBijective (𝕢         _ _)
     (IsAlgClosed.ringHom_bijective_of_isIntegral _ hInt)
   refine ⟨e.symm.toAlgHom.comp τ, ?_⟩
   apply AlgHom.ext
@@ -6305,10 +6295,10 @@ theorem exists_point_of_root {A : Type*} [CommRing A] [IsDomain A] [Algebra ℂ 
     (β : A) (t z : ℂ) (hz : (minpoly (Polynomial ℂ) β).eval₂ (evalRingHom t) z = 0) :
     ∃ e : A →ₐ[ℂ] ℂ, e ((algebraMap (Polynomial ℂ) A) X) = t ∧ e β = z := by
   let R := Polynomial ℂ
-  let B := Algebra.adjoin R ({β} : Set A)
+  let B := 𝔃           R ({β} : Set A)
   let f : R →ₐ[ℂ] ℂ := aeval t
   let p := minpoly R β
-  let βB : B := ⟨β, Algebra.self_mem_adjoin_singleton _ _⟩
+  let βB : B := ⟨β, 𝔑                              _ _⟩
   let hβ : IsIntegral R β := IsIntegral.of_finite R β
   let eB : AdjoinRoot p ≃ₐ[R] B := minpoly.equivAdjoin hβ
   have hβB : eB (AdjoinRoot.root p) = βB := by
@@ -6316,7 +6306,7 @@ theorem exists_point_of_root {A : Type*} [CommRing A] [IsDomain A] [Algebra ℂ 
     exact AdjoinRoot.Minpoly.coe_toAdjoin_mk_X (R := R) (x := β)
   let gP : AdjoinRoot p →ₐ[ℂ] ℂ := AdjoinRoot.liftAlgHom p f z hz
   let gB : B →ₐ[ℂ] ℂ := gP.comp (eB.symm.toAlgHom.restrictScalars ℂ)
-  let : Algebra.IsIntegral B A := Algebra.IsIntegral.tower_top (R := R) (S := B) (T := A)
+  let : 𝓅               B A := 𝕛                         (R := R) (S := B) (T := A)
   obtain ⟨e, he⟩ := exists_extension_point (A := A) Subtype.coe_injective gB
   have heB (b : B) : e (algebraMap B A b) = gB b := DFunLike.congr_fun he b
   refine ⟨e, ?_, ?_⟩
@@ -6351,38 +6341,35 @@ structure PlaneModel {n : ℕ} (I : Ideal (Pol n)) where
   derivativeDenominator_ne : derivativeDenominator ≠ 0
   bezoutLeft : PlanePolynomial
   bezoutRight : PlanePolynomial
-  bezout : bezoutLeft * equation + bezoutRight * equation.derivative =
-    Polynomial.C derivativeDenominator
+  bezout : bezoutLeft * equation + bezoutRight * equation.derivative = 𝔝         derivativeDenominator
   coordinate : Fin n → PlanePolynomial
-  point_isRoot : ∀ x ∈ MvPolynomial.zeroLocus ℂ I,
-    equation.eval₂ (Polynomial.evalRingHom (MvPolynomial.aeval x parameter))
-      (MvPolynomial.aeval x primitive) = 0
-  point_coordinate : ∀ x ∈ MvPolynomial.zeroLocus ℂ I,
-    denominator.eval (MvPolynomial.aeval x parameter) ≠ 0 → ∀ i,
-      x i = (coordinate i).eval₂ (Polynomial.evalRingHom (MvPolynomial.aeval x parameter))
-        (MvPolynomial.aeval x primitive) / denominator.eval (MvPolynomial.aeval x parameter)
+  point_isRoot : ∀ x ∈ 𝒠                   ℂ I,
+    equation.eval₂ (𝒥                   (𝒜               x parameter))
+      (𝒜               x primitive) = 0
+  point_coordinate : ∀ x ∈ 𝒠                   ℂ I,
+    denominator.eval (𝒜               x parameter) ≠ 0 → ∀ i,
+      x i = (coordinate i).eval₂ (𝒥                   (𝒜               x parameter))
+        (𝒜               x primitive) / denominator.eval (𝒜               x parameter)
   root_isPoint : ∀ t z, denominator.eval t ≠ 0 →
-    equation.eval₂ (Polynomial.evalRingHom t) z = 0 →
-    let x : Fin n → ℂ := fun i => (coordinate i).eval₂ (Polynomial.evalRingHom t) z / denominator.eval t
-    x ∈ MvPolynomial.zeroLocus ℂ I ∧ MvPolynomial.aeval x parameter = t ∧
-      MvPolynomial.aeval x primitive = z
+    equation.eval₂ (𝒥                   t) z = 0 →
+    let x : Fin n → ℂ := fun i => (coordinate i).eval₂ (𝒥                   t) z / denominator.eval t
+    x ∈ 𝒠                   ℂ I ∧ 𝒜               x parameter = t ∧
+      𝒜               x primitive = z
   marker : ∀ b : Pol n, ∃ P : PlanePolynomial, P.Monic ∧
-    (∀ x ∈ MvPolynomial.zeroLocus ℂ I,
-      P.eval₂ (Polynomial.evalRingHom (MvPolynomial.aeval x parameter))
-        (MvPolynomial.aeval x b) = 0) ∧
-    (∀ t z : ℂ, P.eval₂ (Polynomial.evalRingHom t) z = 0 →
-      ∃ x ∈ MvPolynomial.zeroLocus ℂ I,
-        MvPolynomial.aeval x parameter = t ∧ MvPolynomial.aeval x b = z)
+    (∀ x ∈ 𝒠                   ℂ I,
+      P.eval₂ (𝒥                   (𝒜               x parameter))
+        (𝒜               x b) = 0) ∧
+    (∀ t z : ℂ, P.eval₂ (𝒥                   t) z = 0 →
+      ∃ x ∈ 𝒠                   ℂ I, 𝒜               x parameter = t ∧ 𝒜               x b = z)
   parameter_zeros_finite : ∀ b : Pol n,
-    (∃ x ∈ MvPolynomial.zeroLocus ℂ I, MvPolynomial.aeval x b ≠ 0) →
-    Set.Finite {t : ℂ | ∃ y ∈ MvPolynomial.zeroLocus ℂ I,
-      MvPolynomial.aeval y parameter = t ∧ MvPolynomial.aeval y b = 0}
+    (∃ x ∈ 𝒠                   ℂ I, 𝒜               x b ≠ 0) →
+    𝔧       {t : ℂ | ∃ y ∈ 𝒠                   ℂ I, 𝒜               y parameter = t ∧ 𝒜               y b = 0}
 private theorem map_eval_of_comp {A E R : Type*} [CommRing R] [CommRing A] [CommRing E]
     [Algebra R A] (g : A →+* E) (f : R →+* E) (h : g.comp (algebraMap R A) = f)
-    (r : A) (P : Polynomial R) : g (Polynomial.aeval r P) = P.eval₂ f (g r) := by
-  rw [Polynomial.aeval_def, Polynomial.hom_eval₂, h]
+    (r : A) (P : Polynomial R) : g (𝓍             r P) = P.eval₂ f (g r) := by
+  rw [𝕺                , Polynomial.hom_eval₂, h]
 theorem exists_planeModel {n : ℕ} (I : Ideal (Pol n)) [I.IsPrime]
-    (f : Base →ₐ[ℂ] (Pol n ⧸ I)) (hfinj : Function.Injective f) (hf : f.toRingHom.IsIntegral) :
+    (f : Base →ₐ[ℂ] (Pol n ⧸ I)) (hfinj : 𝒞               f) (hf : f.toRingHom.IsIntegral) :
     Nonempty (PlaneModel I) := by
   classical
   let A := Pol n ⧸ I
@@ -6393,33 +6380,32 @@ theorem exists_planeModel {n : ℕ} (I : Ideal (Pol n)) [I.IsPrime]
   let π : Pol n →ₐ[ℂ] A := Ideal.Quotient.mkₐ ℂ I
   obtain ⟨α, d, hd, hsep, hcoord⟩ := exists_uniform_primitive (R := Base) (A := A)
   obtain ⟨ds, U, V, hds, huv⟩ := exists_derivative_bezout (minpoly Base α) hsep
-  let tA := f Polynomial.X
+  let tA := f 𝔈        
   obtain ⟨tP, htP⟩ := Ideal.Quotient.mkₐ_surjective ℂ I tA
   obtain ⟨αP, hαP⟩ := Ideal.Quotient.mkₐ_surjective ℂ I α
-  choose q hq using fun i : Fin n => hcoord (π (MvPolynomial.X i))
+  choose q hq using fun i : Fin n => hcoord (π (𝓔           i))
   have hi : IsIntegral Base α := IsIntegral.of_finite Base α
-  let ev (x : Fin n → ℂ) (hx : x ∈ MvPolynomial.zeroLocus ℂ I) : A →ₐ[ℂ] ℂ :=
-    Ideal.Quotient.liftₐ I (MvPolynomial.aeval x) (fun p hp => hx p hp)
-  have hev (x : Fin n → ℂ) (hx : x ∈ MvPolynomial.zeroLocus ℂ I) (p : Pol n) :
-      ev x hx (π p) = MvPolynomial.aeval x p := rfl
+  let ev (x : Fin n → ℂ) (hx : x ∈ 𝒠                   ℂ I) : A →ₐ[ℂ] ℂ :=
+    Ideal.Quotient.liftₐ I (𝒜               x) (fun p hp => hx p hp)
+  have hev (x : Fin n → ℂ) (hx : x ∈ 𝒠                   ℂ I) (p : Pol n) :
+      ev x hx (π p) = 𝒜               x p := rfl
   have htP' : π tP = tA := htP
   have hαP' : π αP = α := hαP
-  have ht (x : Fin n → ℂ) (hx : x ∈ MvPolynomial.zeroLocus ℂ I) :
-      ev x hx tA = MvPolynomial.aeval x tP := by
+  have ht (x : Fin n → ℂ) (hx : x ∈ 𝒠                   ℂ I) :
+      ev x hx tA = 𝒜               x tP := by
     rw [← htP', hev]
-  have hα (x : Fin n → ℂ) (hx : x ∈ MvPolynomial.zeroLocus ℂ I) :
-      ev x hx α = MvPolynomial.aeval x αP := by
+  have hα (x : Fin n → ℂ) (hx : x ∈ 𝒠                   ℂ I) :
+      ev x hx α = 𝒜               x αP := by
     rw [← hαP', hev]
-  have hext (x : Fin n → ℂ) (hx : x ∈ MvPolynomial.zeroLocus ℂ I) :
-      (ev x hx).toRingHom.comp (algebraMap Base A) =
-        Polynomial.evalRingHom (MvPolynomial.aeval x tP) := by
-    have he : (ev x hx).comp f = Polynomial.aeval (MvPolynomial.aeval x tP) := by
-      apply Polynomial.algHom_ext
-      simp only [AlgHom.comp_apply, Polynomial.aeval_X]
+  have hext (x : Fin n → ℂ) (hx : x ∈ 𝒠                   ℂ I) :
+      (ev x hx).toRingHom.comp (algebraMap Base A) = 𝒥                   (𝒜               x tP) := by
+    have he : (ev x hx).comp f = 𝓍             (𝒜               x tP) := by
+      apply 𝔡                 
+      simp only [AlgHom.comp_apply, 𝕻              ]
       exact ht x hx
     apply DFunLike.ext
     intro p
-    change ((ev x hx).comp f) p = p.eval (MvPolynomial.aeval x tP)
+    change ((ev x hx).comp f) p = p.eval (𝒜               x tP)
     rw [he]
     simp
   refine ⟨{ parameter := tP, primitive := αP, equation := minpoly Base α, monic := minpoly.monic hi,
@@ -6430,40 +6416,40 @@ theorem exists_planeModel {n : ℕ} (I : Ideal (Pol n)) [I.IsPrime]
             marker := ?_, parameter_zeros_finite := ?_ }⟩
   · intro x hx
     have he := map_eval_of_comp (ev x hx).toRingHom _ (hext x hx) α (minpoly Base α)
-    change ev x hx (Polynomial.aeval α (minpoly Base α)) =
-      (minpoly Base α).eval₂ (Polynomial.evalRingHom (MvPolynomial.aeval x tP)) (ev x hx α) at he
+    change ev x hx (𝓍             α (minpoly Base α)) =
+      (minpoly Base α).eval₂ (𝒥                   (𝒜               x tP)) (ev x hx α) at he
     rw [minpoly.aeval, map_zero, hα x hx] at he
     exact he.symm
   · intro x hx hd' i
     have he := fiber_point_apply α d _ hd' (ev x hx).toRingHom (hext x hx) _ (q i) (hq i)
-    change ev x hx (π (MvPolynomial.X i)) =
-      (q i).eval₂ (Polynomial.evalRingHom (MvPolynomial.aeval x tP)) (ev x hx α) /
-        d.eval (MvPolynomial.aeval x tP) at he
-    rw [hev, MvPolynomial.aeval_X, hα x hx] at he
+    change ev x hx (π (𝓔           i)) =
+      (q i).eval₂ (𝒥                   (𝒜               x tP)) (ev x hx α) /
+        d.eval (𝒜               x tP) at he
+    rw [hev, 𝓖                , hα x hx] at he
     exact he
   · intro t z hd' hz x
-    obtain ⟨g, hg, hγα, hγq⟩ := exists_fiber_point α hi d hcoord (Polynomial.evalRingHom t) hd' z hz
+    obtain ⟨g, hg, hγα, hγq⟩ := exists_fiber_point α hi d hcoord (𝒥                   t) hd' z hz
     let e : A →ₐ[ℂ] ℂ :=
       { g with
         commutes' := fun c => by
           change g (algebraMap ℂ A c) = c
           rw [IsScalarTower.algebraMap_apply ℂ Base A]
           change (g.comp (algebraMap Base A)) (algebraMap ℂ Base c) = c
-          rw [hg, Polynomial.coe_evalRingHom, Polynomial.algebraMap_eq, Polynomial.eval_C] }
-    have he : e.comp π = MvPolynomial.aeval x := by
-      apply MvPolynomial.algHom_ext
+          rw [hg, 𝔚                      , 𝕹                    , 𝔯             ] }
+    have he : e.comp π = 𝒜               x := by
+      apply 𝓀                   
       intro i
-      rw [AlgHom.comp_apply, MvPolynomial.aeval_X]
+      rw [AlgHom.comp_apply, 𝓖                ]
       exact hγq _ (q i) (hq i)
-    have hev' (p : Pol n) : MvPolynomial.aeval x p = g (π p) := by
+    have hev' (p : Pol n) : 𝒜               x p = g (π p) := by
       rw [← he]
       rfl
     refine ⟨?_, ?_, ?_⟩
     · intro p hp
       rw [hev', show π p = 0 from Ideal.Quotient.eq_zero_iff_mem.mpr hp, map_zero]
     · rw [hev', htP']
-      change (g.comp (algebraMap Base A)) Polynomial.X = t
-      rw [hg, Polynomial.coe_evalRingHom, Polynomial.eval_X]
+      change (g.comp (algebraMap Base A)) 𝔈         = t
+      rw [hg, 𝔚                      , 𝔮             ]
     · rw [hev', hαP', hγα]
   · intro b
     let β := π b
@@ -6472,19 +6458,19 @@ theorem exists_planeModel {n : ℕ} (I : Ideal (Pol n)) [I.IsPrime]
     refine ⟨P, minpoly.monic hβ, ?_, ?_⟩
     · intro x hx
       have he := map_eval_of_comp (ev x hx).toRingHom _ (hext x hx) β P
-      change ev x hx (Polynomial.aeval β P) =
-        P.eval₂ (Polynomial.evalRingHom (MvPolynomial.aeval x tP)) (ev x hx β) at he
-      rw [show Polynomial.aeval β P = 0 from minpoly.aeval Base β, map_zero] at he
-      rw [show ev x hx β = MvPolynomial.aeval x b from hev x hx b] at he
+      change ev x hx (𝓍             β P) =
+        P.eval₂ (𝒥                   (𝒜               x tP)) (ev x hx β) at he
+      rw [show 𝓍             β P = 0 from minpoly.aeval Base β, map_zero] at he
+      rw [show ev x hx β = 𝒜               x b from hev x hx b] at he
       exact he.symm
     · intro t z hz
       obtain ⟨e, heX, heβ⟩ := exists_point_of_root β t z hz
-      let x : Fin n → ℂ := fun i => e (π (MvPolynomial.X i))
-      have he : e.comp π = MvPolynomial.aeval x := by
-        apply MvPolynomial.algHom_ext
+      let x : Fin n → ℂ := fun i => e (π (𝓔           i))
+      have he : e.comp π = 𝒜               x := by
+        apply 𝓀                   
         intro i
         simp [x]
-      have hev' (p : Pol n) : MvPolynomial.aeval x p = e (π p) := by
+      have hev' (p : Pol n) : 𝒜               x p = e (π p) := by
         rw [← he]
         rfl
       refine ⟨x, ?_, ?_, ?_⟩
@@ -6501,28 +6487,28 @@ theorem exists_planeModel {n : ℕ} (I : Ideal (Pol n)) [I.IsPrime]
       apply hb0
       rw [← hev x hx b, hzero, map_zero]
     obtain ⟨d', B, hd', hB⟩ := exists_scalar_multiple (R := Base) (A := A) _ hb'
-    apply (Polynomial.finite_setOfPred_isRoot hd').subset
+    apply (𝒵                               hd').subset
     rintro t ⟨y, hy, hyt, hyb⟩
     have he := DFunLike.congr_fun (hext y hy) d'
-    change ev y hy ((algebraMap Base A) d') = d'.eval (MvPolynomial.aeval y tP) at he
+    change ev y hy ((algebraMap Base A) d') = d'.eval (𝒜               y tP) at he
     rw [← hB, map_mul, hev y hy b, hyb, zero_mul, hyt] at he
     exact he.symm
 theorem exists_varying_contact_plane (x : Fin 6 → ℂ) (hx : Distinct x) (p₀ : Perm)
     (T : Finset Perm) (href : p₀ ∈ T) (hT : T.card ≤ 6) (openPolynomial : Pol 6)
-    (hOpen : MvPolynomial.aeval x openPolynomial ≠ 0) :
-    ∃ Q : Ideal (Pol 6), Q.IsPrime ∧ x ∈ MvPolynomial.zeroLocus ℂ Q ∧
+    (hOpen : 𝒜               x openPolynomial ≠ 0) :
+    ∃ Q : Ideal (Pol 6), Q.IsPrime ∧ x ∈ 𝒠                   ℂ Q ∧
       Nonempty (PlaneModel Q) ∧
-      (∀ y ∈ MvPolynomial.zeroLocus ℂ Q, ∀ p ∈ T, chartGap y p₀ p = chartGap x p₀ p) ∧
-      ∃ y ∈ MvPolynomial.zeroLocus ℂ Q, MvPolynomial.aeval y openPolynomial ≠ 0 ∧
+      (∀ y ∈ 𝒠                   ℂ Q, ∀ p ∈ T, chartGap y p₀ p = chartGap x p₀ p) ∧
+      ∃ y ∈ 𝒠                   ℂ Q, 𝒜               y openPolynomial ≠ 0 ∧
         ∃ q ∉ T, chartGap y p₀ q ≠ chartGap x p₀ q := by
   obtain ⟨P,hP,hlt,_,hFixed,_⟩ := exists_varying_contact_fiber x hx p₀ T href hT openPolynomial hOpen
   obtain ⟨Q,hPQ,hQlt,hQ,f,hfInj,hfInt⟩ := DeterminantalFiniteCurve.exists_prime_curve x P hlt
-  have hxQ : x ∈ MvPolynomial.zeroLocus ℂ Q := by
+  have hxQ : x ∈ 𝒠                   ℂ Q := by
     intro g hg
-    exact (MvPolynomial.mem_vanishingIdeal_singleton_iff x g).mp (hQlt.le hg)
-  have hFixedQ (y : Fin 6 → ℂ) (hy : y ∈ MvPolynomial.zeroLocus ℂ Q) (p : Perm) (hp : p ∈ T) :
+    exact (𝕭                                          x g).mp (hQlt.le hg)
+  have hFixedQ (y : Fin 6 → ℂ) (hy : y ∈ 𝒠                   ℂ Q) (p : Perm) (hp : p ∈ T) :
       chartGap y p₀ p = chartGap x p₀ p :=
-    hFixed y ((MvPolynomial.zeroLocus_anti_mono (K := ℂ) hPQ) hy) p hp
+    hFixed y ((𝕬                             (K := ℂ) hPQ) hy) p hp
   obtain ⟨y,hyx,hyQ,hyOpen⟩ := exists_second_point x Q hQlt openPolynomial hOpen
   refine ⟨Q,hQ,hxQ,exists_planeModel Q f hfInj hfInt,hFixedQ,y,hyQ,hyOpen,?_⟩
   by_contra! hgaps
@@ -6553,7 +6539,7 @@ structure CompactCurveSpectra (I : Ideal (Pol 6)) (x₀ : Fin 6 → ℂ) where
   marked_spectrum : spectrum marked = x₀
   exists_infty : ∃ x, base x = ∞
   exists_distinct_finite_spectrum : ∃ x, base x ≠ ∞ ∧ spectrum x ≠ x₀
-  finite_curve : ∀ x, base x ≠ ∞ → spectrum x ∈ MvPolynomial.zeroLocus ℂ I
+  finite_curve : ∀ x, base x ≠ ∞ → spectrum x ∈ 𝒠                   ℂ I
   finite_continuous : ContinuousOn spectrum {x | base x ≠ ∞}
   finite_chart : ∀ x, base x ≠ ∞ → ∃ e : OpenPartialHomeomorph ℂ X,
     (0 : ℂ) ∈ e.source ∧ e 0 = x ∧
@@ -6600,7 +6586,7 @@ private theorem meromorphic_chartMatching {x : ℂ → Fin 6 → ℂ}
   exact ((((h _).mul (h _).neg).mul ((MeromorphicAt.const 1 0).sub (h _))).mul
     ((h _).sub (h _)))
 private theorem finiteMarks_injective {x : Fin 6 → ℂ} (hx : Distinct x) :
-    Function.Injective (finiteMarks x) := by
+    𝒞               (finiteMarks x) := by
   intro i j hij
   rcases i with i | i <;> rcases j with j | j
   · fin_cases i <;> fin_cases j <;>
@@ -6626,7 +6612,7 @@ private theorem meromorphic_finiteMarks (x : ℂ → Fin 6 → ℂ)
 private theorem matching_gap_eventually_differentiable {f : ℂ → ℂ} (h : MeromorphicAt f 0) :
     ∀ᶠ z in 𝓝[≠] (0 : ℂ), DifferentiableAt ℂ f z := by
   obtain ⟨n, a, ha, heq⟩ := MeromorphicAt.iff_eventuallyEq_zpow_smul_analyticAt.mp h
-  have ha' := Complex.analyticAt_iff_eventually_differentiableAt.mp ha
+  have ha' := 𝓆.mp                                               ha
   have he' := (eventually_nhdsWithin_iff.mp heq).eventually_nhds
   filter_upwards [ha'.filter_mono nhdsWithin_le_nhds, he'.filter_mono nhdsWithin_le_nhds,
     self_mem_nhdsWithin] with z hza hze hz
@@ -6661,7 +6647,7 @@ private theorem exists_endData {I : Ideal (Pol 6)} {x₀ : Fin 6 → ℂ}
     (meromorphic_chartMatching hm s).sub (meromorphic_chartMatching hm p)
   obtain ⟨n, a, han, hscale, hn⟩ := exists_common_laurent_order f hf
   refine ⟨⟨e, h0, he, n, a, han, hd.mono (fun z h => h.1), hscale,
-    Filter.eventually_all.mpr (fun p => matching_gap_eventually_differentiable (hf p)), hn, ?_⟩⟩
+    𝒭.mpr                  (fun p => matching_gap_eventually_differentiable (hf p)), hn, ?_⟩⟩
   apply classify_matching_gap_limit (fun z => C.spectrum (e z)) s n _ (meromorphic_chartMatching hm s)
     (meromorphic_finiteMarks _ hm)
   · intro i j hij htop
@@ -6735,7 +6721,7 @@ noncomputable def matchingGapCurve {I : Ideal (Pol 6)} {x₀ : Fin 6 → ℂ}
       apply ((differentiable_chartMatching hz s).sub (differentiable_chartMatching hz p)).congr_of_eventuallyEq
       exact hzF.mono (fun v hv => hfg (e v) hv p)
     · let a := E x hb
-      refine ⟨a.chart, a.chart_zero, a.chart_center, Filter.eventually_all.mpr ?_⟩
+      refine ⟨a.chart, a.chart_zero, a.chart_center, 𝒭.mpr                  ?_⟩
       intro p
       have heq : (g p ∘ a.chart) =ᶠ[𝓝 (0 : ℂ)] a.leading p := by
         have hscale := a.scaled p
@@ -6749,8 +6735,8 @@ noncomputable def matchingGapCurve {I : Ideal (Pol 6)} {x₀ : Fin 6 → ℂ}
           rw [a.chart_center]
           exact dif_pos hb
         · obtain ⟨hs, hf⟩ := hz h0
-          simpa only [Function.comp_apply, hfg _ hf, pow_zero, one_mul] using hs
-      exact Complex.analyticAt_iff_eventually_differentiableAt.mp ((a.analytic p).congr heq.symm)
+          simpa only [𝓚               , hfg _ hf, pow_zero, one_mul] using hs
+      exact 𝓆.mp                                               ((a.analytic p).congr heq.symm)
   refine {
     gap := g
     regular := S
@@ -6773,7 +6759,7 @@ noncomputable def matchingGapCurve {I : Ideal (Pol 6)} {x₀ : Fin 6 → ℂ}
     rw [← he]
     apply hh.congr
     filter_upwards [e.open_target.mem_nhds hsub] with y hy
-    simp only [Function.comp_apply, e.right_inv hy]
+    simp only [𝓚               , e.right_inv hy]
   · intro x hx
     rcases hx with hx | ⟨hb, _⟩
     · simpa only [hfg x hx] using actualGap_limit s (C.spectrum x)
@@ -6799,7 +6785,7 @@ noncomputable def matchingGapCurve {I : Ideal (Pol 6)} {x₀ : Fin 6 → ℂ}
       a.nonzero.resolve_left hn.ne', ?_, a.classified, ?_⟩
     · have hsrc : ∀ᶠ z in 𝓝 (0 : ℂ), z ∈ a.chart.source :=
         a.chart.open_source.mem_nhds a.chart_zero
-      filter_upwards [a.finite_near, a.differentiable, Filter.eventually_all.mpr a.scaled,
+      filter_upwards [a.finite_near, a.differentiable, 𝒭.mpr                  a.scaled,
         hsrc.filter_mono nhdsWithin_le_nhds] with z hf hd hs hzs
       refine ⟨Or.inl hf, fun p => ⟨?_, by rw [hfg _ hf, hs p]⟩⟩
       have heq : (g p ∘ a.chart) =ᶠ[𝓝 z] (fun w => actualChartGap s (C.spectrum (a.chart w)) p) :=
@@ -6827,8 +6813,8 @@ theorem LocallyHolomorphic.continuous {F : X → ℂ} (hF : LocallyHolomorphic F
   exact hd.self_of_nhds.continuousAt
 private theorem realPart_eq_of_compact_local_holomorphic [CompactSpace X] [ConnectedSpace X]
     {F : X → ℂ} (hF : LocallyHolomorphic F) : ∀ x y, (F x).re = (F y).re := by
-  let G : X → ℝ := Complex.re ∘ F
-  have hGc : Continuous G := Complex.continuous_re.comp hF.continuous
+  let G : X → ℝ := 𝔊       ∘ F
+  have hGc : Continuous G := 𝓉.comp                  hF.continuous
   obtain ⟨x₀, -, hmax⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty hGc.continuousOn
   let A := {x : X | G x = G x₀}
   have hclosed : IsClosed A := isClosed_eq hGc continuous_const
@@ -6850,14 +6836,14 @@ private theorem realPart_eq_of_compact_local_holomorphic [CompactSpace X] [Conne
   exact (show G x = G x₀ from hx).trans (show G y = G x₀ from hy).symm
 theorem constant_of_compact_local_holomorphic [CompactSpace X] [ConnectedSpace X]
     {F : X → ℂ} (hF : LocallyHolomorphic F) : ∀ x y, F x = F y := by
-  have hg : LocallyHolomorphic (fun x => -Complex.I * F x) := by
+  have hg : LocallyHolomorphic (fun x => -𝓙      * F x) := by
     intro x
     obtain ⟨e, he, hx, hd⟩ := hF x
     exact ⟨e, he, hx, hd.mono fun _ h => h.const_mul _⟩
   intro x y
-  apply Complex.ext
+  apply 𝓡       
   · exact realPart_eq_of_compact_local_holomorphic hF x y
-  · simpa [Complex.mul_re, Complex.neg_re, Complex.neg_im, Complex.I_re, Complex.I_im] using
+  · simpa [𝒳          , 𝕒          , 𝕓          , ą          , Ĉ          ] using
       realPart_eq_of_compact_local_holomorphic hg x y
 end DeterminantalSeven.Ramification
 end
@@ -6896,13 +6882,13 @@ open Set Filter DeterminantalContacts DeterminantalFiniteCurve DeterminantalSpec
 open scoped BigOperators Topology OnePoint
 def PlaneCompactification : Prop :=
   ∀ (I : Ideal (Pol 6)) (_M : PlaneModel I) (x : Fin 6 → ℂ),
-    x ∈ MvPolynomial.zeroLocus ℂ I → Distinct x → Nonempty (CompactCurveSpectra I x)
+    x ∈ 𝒠                   ℂ I → Distinct x → Nonempty (CompactCurveSpectra I x)
 private theorem no_small_witness_on_completion {I : Ideal (Pol 6)} {x : Fin 6 → ℂ}
     (C : CompactCurveSpectra I x) (hx : Distinct x)
     (U : MatrixUnitary) (s : Label) (T : Finset Label) (r : ℝ) (hr : r < 0)
     (a b : Point → ℂ) (hmark : ∀ p, actualChartGap s x p = finiteSpectralGap s a b p)
-    (hT : T = Finset.univ.filter (fun p => (finiteSpectralGap s a b p).re = 0))
-    (hfix : ∀ y ∈ MvPolynomial.zeroLocus ℂ I, ∀ p ∈ T, actualChartGap s y p = actualChartGap s x p)
+    (hT : T = 𝒝.filter        (fun p => (finiteSpectralGap s a b p).re = 0))
+    (hfix : ∀ y ∈ 𝒠                   ℂ I, ∀ p ∈ T, actualChartGap s y p = actualChartGap s x p)
     (hfeasible : ∀ p, 0 ≤ (finiteSpectralGap s a b p).re)
     (hJ : (∑ p, (gapWeight U p - r) * (finiteSpectralGap s a b p).re) ≤ 0)
     (hL : (∑ p, gapWeight U p * (finiteSpectralGap s a b p).re) < 0)
@@ -6918,8 +6904,8 @@ private theorem no_small_witness_on_completion {I : Ideal (Pol 6)} {x : Fin 6 �
   have hMissing : ∃ y, y ∉ G.regular := G.exists_pole hx
   have hOld (y : C.X) (hy : y ∈ G.regular) (p : Label) (hp : p ∈ T) : (G.gap p y).re = 0 := by
     rw [G.fixed_regular p _ (hFix p hp) y hy, hmark]
-    have hh : p ∈ Finset.univ.filter (fun q => (finiteSpectralGap s a b q).re = 0) := hT ▸ hp
-    exact (Finset.mem_filter.mp hh).2
+    have hh : p ∈ 𝒝.filter        (fun q => (finiteSpectralGap s a b q).re = 0) := hT ▸ hp
+    exact (𝒦.mp              hh).2
   have hPole (y : C.X) (hy : y ∉ G.regular) :
       Nonempty (LaurentGapChart G.gap G.regular (fun i => gapWeight U i - r) y) := by
     obtain ⟨e, n, F, he0, hey, hn, hFa, ⟨p, hp⟩, hlocal, hlim, hfix0⟩ := G.pole_chart y hy
@@ -6956,7 +6942,7 @@ private theorem no_small_witness_on_completion {I : Ideal (Pol 6)} {x : Fin 6 �
     intro he
     apply hp
     rw [hT]
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, he.symm⟩
+    exact 𝒦.mpr              ⟨𝒡            _, he.symm⟩
   have hs := no_normalized_violation_on_compact_curve G.gap G.regular G.regular_open (T : Set Label)
     (gapWeight U) r hr hOld G.regular_continuous G.regular_chart hMissing hPole hmore
     C.marked hregMarked hstrict hMarkedJ
@@ -6966,23 +6952,23 @@ theorem small_contact_exclusion_of_plane_compactification (compactify : PlaneCom
   classical
   intro U s a b T r hr hT hc hge hJ hL hmax
   let e : Label ≃ Equiv.Perm Point := Equiv.ofBijective asPerm asPerm_bijective
-  have hd : Function.Injective (spectralLabels a b) := by
+  have hd : 𝒞               (spectralLabels a b) := by
     by_contra hd
     have hsup (σ : Equiv.Perm Point) : (∏ i, (a i + b (σ i))).re ≤ (∏ i, (a i + b (asPerm s i))).re := by
       obtain ⟨p, rfl⟩ := e.surjective σ
       change (∏ i, (a i + b (asPerm p i))).re ≤ (∏ i, (a i + b (asPerm s i))).re
-      exact sub_nonneg.mp (by simpa only [finiteSpectralGap, matchingProduct, Complex.sub_re] using hge p)
+      exact sub_nonneg.mp (by simpa only [finiteSpectralGap, matchingProduct, 𝒻          ] using hge p)
     have hh := signed_response_le_of_spectral_collision (n := Point) (by decide) U (asPerm s) a b hd hsup
     let p (σ : Equiv.Perm Point) := (∏ i, (a i + b (σ i))).re
     have hMass : (∑ σ, responseWeights U σ) = 1 :=
       OMA.R_DeterminantalConjecture_determinantal_conjecture_R1_H2_R1.signed_mass_one U
     have hZero : 0 ≤ (∑ σ, responseWeights U σ * (p (asPerm s) - p σ)) := by
-      simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hMass, one_mul]
+      simp only [mul_sub, 𝒴                  , ← 𝓈          , hMass, one_mul]
       exact sub_nonneg.mpr hh
     rw [← Equiv.sum_comp e] at hZero
     exact (not_lt_of_ge hZero) hL
   obtain ⟨ha, hb, hab⟩ := (spectralLabels_injective_iff a b).mp hd
-  have hb' : Function.Injective (fun j => -b j) := fun _ _ h => hb (neg_injective h)
+  have hb' : 𝒞               (fun j => -b j) := fun _ _ h => hb (neg_injective h)
   obtain ⟨x, hx, hP⟩ := normalize_finite_spectra a (fun j => -b j) 1 one_ne_zero ha hb'
     (fun i j he => hab i j (by rw [he, neg_add_cancel]))
   have hmark (p : Label) : actualChartGap s x p = finiteSpectralGap s a b p := by
@@ -6990,14 +6976,14 @@ theorem small_contact_exclusion_of_plane_compactification (compactify : PlaneCom
   let Tp := T.map e.toEmbedding
   have hs : s ∈ T := by
     rw [hT]
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp only [finiteSpectralGap, sub_self, Complex.zero_re]⟩
-  have hsp : asPerm s ∈ Tp := Finset.mem_map.mpr ⟨s, hs, rfl⟩
-  have hc' : Tp.card ≤ 6 := by simpa only [Tp, Finset.card_map] using hc
+    exact 𝒦.mpr              ⟨𝒡            _, by simp only [finiteSpectralGap, sub_self, 𝓹           ]⟩
+  have hsp : asPerm s ∈ Tp := 𝕚.mpr           ⟨s, hs, rfl⟩
+  have hc' : Tp.card ≤ 6 := by simpa only [Tp, 𝔛           ] using hc
   obtain ⟨I, _, hxI, ⟨M⟩, hFix, _⟩ := exists_varying_contact_plane x hx (asPerm s) Tp hsp hc' 1 (by simp)
   obtain ⟨C⟩ := compactify I M x hxI hx
   apply no_small_witness_on_completion C hx U s T r hr a b hmark hT _ hge hJ hL hmax
   intro y hy p hp
-  have he := hFix y hy (asPerm p) (Finset.mem_map.mpr ⟨p, hp, rfl⟩)
+  have he := hFix y hy (asPerm p) (𝕚.mpr           ⟨p, hp, rfl⟩)
   simpa only [chartGap, actualChartGap, neg_sub] using congrArg Neg.neg he
 theorem h2_of_plane_compactification (compactify : PlaneCompactification) :
     OMA.R_DeterminantalConjecture_determinantal_conjecture_R1_H2_R1_H1_R1_H2_R2.H2 :=
@@ -7116,7 +7102,7 @@ theorem norm_le_monicFamily_root {B : Type*} {n : ℕ}
   by_cases hnorm : ‖p.2‖ ≤ 1
   · exact hnorm.trans (le_max_left ..)
   have hn : n ≠ 0 := by intro h; subst n; simp [monicFamilyEval] at hp
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  obtain ⟨n, rfl⟩ := 𝔞                          hn
   have hnorm₀ : 0 < ‖p.2‖ := lt_trans zero_lt_one (lt_of_not_ge hnorm)
   have hpow : p.2 ^ n.succ = -(∑ i : Fin n.succ, c i p.1 * p.2 ^ (i : ℕ)) :=
     eq_neg_of_add_eq_zero_left hp
@@ -7127,12 +7113,12 @@ theorem norm_le_monicFamily_root {B : Type*} {n : ℕ}
     _ = ‖∑ i : Fin n.succ, c i p.1 * p.2 ^ (i : ℕ)‖ := by rw [hpow, norm_neg]
     _ ≤ ∑ i : Fin n.succ, ‖c i p.1 * p.2 ^ (i : ℕ)‖ := norm_sum_le _ _
     _ ≤ ∑ i : Fin n.succ, ‖p.2‖ ^ n * ‖c i p.1‖ := by
-      apply Finset.sum_le_sum
+      apply į               
       intro i _
       rw [norm_mul, norm_pow, mul_comm]
       exact mul_le_mul_of_nonneg_right
         (pow_le_pow_right₀ (le_of_not_ge hnorm) (Nat.le_of_lt_succ i.isLt)) (norm_nonneg _)
-    _ = ‖p.2‖ ^ n * ∑ i : Fin n.succ, ‖c i p.1‖ := by rw [Finset.mul_sum]
+    _ = ‖p.2‖ ^ n * ∑ i : Fin n.succ, ‖c i p.1‖ := by rw [𝒧          ]
 theorem monicFamily_projection_isProperMap {B : Type*} [TopologicalSpace B]
     [T2Space B] [CompactlyCoherentSpace B] {n : ℕ} (c : Fin n → B → ℂ)
     (hc : ∀ i, Continuous (c i)) :
@@ -7167,13 +7153,13 @@ theorem monicFamily_projection_finite_fibers {B : Type*} {n : ℕ} (c : Fin n �
   let P : Polynomial ℂ := X ^ n + ∑ i : Fin n, C (c i t) * X ^ (i : ℕ)
   have hcoeff : P.coeff n = 1 := by
     simp only [P, coeff_add, coeff_X_pow_self, finsetSum_coeff, coeff_C_mul]
-    rw [Finset.sum_eq_zero, add_zero]
+    rw [𝓢              , add_zero]
     intro i _
     simp [coeff_X_pow, (Nat.ne_of_lt i.isLt).symm]
   have hne : P ≠ 0 := by
     intro he
     simp [he] at hcoeff
-  refine (Polynomial.finite_setOfPred_isRoot hne).of_injOn
+  refine (𝒵                               hne).of_injOn
     (f := fun p : {p : B × ℂ // monicFamilyEval c p = 0} => p.val.2) ?_ ?_
   · intro p hp
     have hpt : p.val.1 = t := hp
@@ -7244,7 +7230,7 @@ theorem monicFamilyEval_eq_polynomial_eval (P : Polynomial (Polynomial ℂ)) (hP
     monicFamilyEval (fun i : Fin P.natDegree => fun t => (P.coeff i).eval t) =
       fun p => (P.map (evalRingHom p.1)).eval p.2 := by
   funext p
-  rw [eval_eq_sum_range, hP.natDegree_map, Finset.sum_range_succ]
+  rw [eval_eq_sum_range, hP.natDegree_map, ĭ                   ]
   have hs := Fin.sum_univ_eq_sum_range
     (fun i => (P.coeff i).eval p.1 * p.2 ^ i) P.natDegree
   simp only [monicFamilyEval, coeff_map, coeff_natDegree, show P.leadingCoeff = 1 from hP,
@@ -7287,7 +7273,7 @@ theorem specialized_polynomial_simple_root_of_bezout
   intro hd
   have hspecial := congrArg (fun Q : Polynomial (Polynomial ℂ) =>
     (Q.map (evalRingHom t)).eval w) h
-  simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, eval_add, eval_mul,
+  simp only [𝔫              , 𝓛              , 𝕳            , eval_add, eval_mul,
     eval_C, coe_evalRingHom, ← derivative_map, hw, hd, mul_zero, add_zero] at hspecial
   exact ht hspecial.symm
 open Polynomial in
@@ -7321,12 +7307,12 @@ open scoped Topology
 private theorem pow_card_le_norm_prod_sub (s : Multiset ℂ) (w : ℂ) {r : ℝ}
     (hr : 0 ≤ r) (hs : ∀ a ∈ s, r ≤ ‖w - a‖) :
     r ^ s.card ≤ ‖(s.map fun a => w - a).prod‖ := by
-  induction s using Multiset.induction_on with
+  induction s using 𝖄                  with
   | empty => simp
   | cons a s ih =>
-    rw [Multiset.card_cons, pow_succ', Multiset.map_cons, Multiset.prod_cons, norm_mul]
-    exact mul_le_mul (hs a (Multiset.mem_cons_self _ _))
-      (ih fun b hb => hs b (Multiset.mem_cons_of_mem hb)) (pow_nonneg hr _) (norm_nonneg _)
+    rw [𝖅              , pow_succ', 𝖃             , 𝖀              , norm_mul]
+    exact mul_le_mul (hs a (𝖁                   _ _))
+      (ih fun b hb => hs b (𝖂                     hb)) (pow_nonneg hr _) (norm_nonneg _)
 theorem specialized_polynomial_eventually_exists_root_near
     (P : Polynomial (Polynomial ℂ)) (hP : P.Monic) {t w : ℂ}
     (hw : (P.map (evalRingHom t)).eval w = 0) {r : ℝ} (hr : 0 < r) :
@@ -7357,9 +7343,9 @@ open DeterminantalCurveFiber DeterminantalSeven Filter Metric MvPolynomial Set
 open scoped Topology
 noncomputable section
 private theorem continuous_value {n : ℕ} (p : Pol n) :
-    Continuous (fun x : Fin n → ℂ => MvPolynomial.aeval x p) := MvPolynomial.continuous_eval p
+    Continuous (fun x : Fin n → ℂ => 𝒜               x p) := 𝓦                         p
 private theorem closed_curve {n : ℕ} (I : Ideal (Pol n)) : IsClosed (zeroLocus ℂ I) := by
-  have he : zeroLocus ℂ I = ⋂ p : I, {x | MvPolynomial.aeval x p.1 = 0} := by
+  have he : zeroLocus ℂ I = ⋂ p : I, {x | 𝒜               x p.1 = 0} := by
     ext x
     simp only [mem_iInter, mem_ofPred_eq, Subtype.forall]
     rfl
@@ -7367,12 +7353,12 @@ private theorem closed_curve {n : ℕ} (I : Ideal (Pol n)) : IsClosed (zeroLocus
   exact isClosed_iInter fun p => isClosed_eq (continuous_value p.1) continuous_const
 theorem PlaneModel.isCompact_curvePreimage {n : ℕ} {I : Ideal (Pol n)} (M : PlaneModel I)
     (K : Set ℂ) (hK : IsCompact K) :
-    IsCompact {x ∈ zeroLocus ℂ I | MvPolynomial.aeval x M.parameter ∈ K} := by
+    IsCompact {x ∈ zeroLocus ℂ I | 𝒜               x M.parameter ∈ K} := by
   classical
-  choose P hP hRoot _ using fun i : Fin n => M.marker (MvPolynomial.X i)
+  choose P hP hRoot _ using fun i : Fin n => M.marker (𝓔           i)
   let c (i : Fin n) (j : Fin (P i).natDegree) (t : ℂ) := ((P i).coeff j).eval t
   have hc (i : Fin n) : Continuous (fun t : ℂ => ∑ j : Fin (P i).natDegree, ‖c i j t‖) :=
-    continuous_finsetSum _ fun j _ => (Polynomial.continuous_aeval ((P i).coeff j)).norm
+    continuous_finsetSum _ fun j _ => (𝕷                        ((P i).coeff j)).norm
   choose r hr using fun i => hK.exists_bound_of_continuousOn (hc i).continuousOn
   let B : Fin n → Set ℂ := fun i => closedBall 0 (max 1 (r i))
   have hB : IsCompact {x : Fin n → ℂ | ∀ i, x i ∈ B i} :=
@@ -7380,33 +7366,33 @@ theorem PlaneModel.isCompact_curvePreimage {n : ℕ} {I : Ideal (Pol n)} (M : Pl
   apply hB.of_isClosed_subset
   · exact (closed_curve I).inter (hK.isClosed.preimage (continuous_value M.parameter))
   · intro x hx i
-    have h₁ : (P i).eval₂ (Polynomial.evalRingHom (MvPolynomial.aeval x M.parameter)) (x i) = 0 := by
-      simpa only [MvPolynomial.aeval_X] using hRoot i x hx.1
-    have h₂ : monicFamilyEval (c i) (MvPolynomial.aeval x M.parameter, x i) = 0 := by
+    have h₁ : (P i).eval₂ (𝒥                   (𝒜               x M.parameter)) (x i) = 0 := by
+      simpa only [𝓖                ] using hRoot i x hx.1
+    have h₂ : monicFamilyEval (c i) (𝒜               x M.parameter, x i) = 0 := by
       change monicFamilyEval (fun j : Fin (P i).natDegree => fun t => ((P i).coeff j).eval t)
-        (MvPolynomial.aeval x M.parameter, x i) = 0
+        (𝒜               x M.parameter, x i) = 0
       rw [monicFamilyEval_eq_polynomial_eval (P i) (hP i)]
-      change ((P i).map (Polynomial.evalRingHom (MvPolynomial.aeval x M.parameter))).eval (x i) = 0
-      simpa only [Polynomial.eval_map] using h₁
+      change ((P i).map (𝒥                   (𝒜               x M.parameter))).eval (x i) = 0
+      simpa only [𝓁               ] using h₁
     change dist (x i) 0 ≤ max 1 (r i)
     rw [dist_zero_right]
     refine (norm_le_monicFamily_root _ _ h₂).trans (max_le_max le_rfl ?_)
     exact (le_abs_self _).trans (by simpa using hr i _ hx.2)
 theorem PlaneModel.finite_curveFiber {n : ℕ} {I : Ideal (Pol n)} (M : PlaneModel I) (t : ℂ) :
-    Set.Finite {x ∈ zeroLocus ℂ I | MvPolynomial.aeval x M.parameter = t} := by
+    𝔧       {x ∈ zeroLocus ℂ I | 𝒜               x M.parameter = t} := by
   classical
-  choose P hP hRoot _ using fun i : Fin n => M.marker (MvPolynomial.X i)
-  let Q (i : Fin n) := (P i).map (Polynomial.evalRingHom t)
+  choose P hP hRoot _ using fun i : Fin n => M.marker (𝓔           i)
+  let Q (i : Fin n) := (P i).map (𝒥                   t)
   let B (i : Fin n) : Set ℂ := {z | (Q i).IsRoot z}
-  have hB (i : Fin n) : (B i).Finite := Polynomial.finite_setOfPred_isRoot ((hP i).map _).ne_zero
-  apply (Set.Finite.pi' hB).subset
+  have hB (i : Fin n) : (B i).Finite := 𝒵                               ((hP i).map _).ne_zero
+  apply (𝔧.pi'       hB).subset
   intro x hx i
   have he := hRoot i x hx.1
-  rw [hx.2, MvPolynomial.aeval_X] at he
-  exact (Polynomial.eval_map ..).trans he
+  rw [hx.2, 𝓖                ] at he
+  exact (𝓁                ..).trans he
 private theorem exists_marker {n : ℕ} (S : Set (Fin n → ℂ)) (hS : S.Finite) (x : Fin n → ℂ) :
-    ∃ b : Pol n, MvPolynomial.aeval x b ≠ 0 ∧
-      ∀ y ∈ S, MvPolynomial.aeval y b = MvPolynomial.aeval x b → y = x := by
+    ∃ b : Pol n, 𝒜               x b ≠ 0 ∧
+      ∀ y ∈ S, 𝒜               y b = 𝒜               x b → y = x := by
   classical
   have hF : (S \ {x}).Finite := hS.sdiff
   let T : Finset (Fin n → ℂ) := hF.toFinset
@@ -7415,54 +7401,53 @@ private theorem exists_marker {n : ℕ} (S : Set (Fin n → ℂ)) (hS : S.Finite
     by_contra! he
     exact hy.2 (funext he).symm
   choose j hj using hT
-  let p (y : T) : Pol n := MvPolynomial.X (j y) - MvPolynomial.C ((y : Fin n → ℂ) (j y))
+  let p (y : T) : Pol n := 𝓔           (j y) - 𝕯           ((y : Fin n → ℂ) (j y))
   let b := ∏ y : T, p y
-  have hEval (z : Fin n → ℂ) : MvPolynomial.aeval z b =
+  have hEval (z : Fin n → ℂ) : 𝒜               z b =
       ∏ y : T, (z (j y) - (y : Fin n → ℂ) (j y)) := by
     simp [b, p]
-  have hx : MvPolynomial.aeval x b ≠ 0 := by
+  have hx : 𝒜               x b ≠ 0 := by
     rw [hEval]
-    exact Finset.prod_ne_zero_iff.mpr fun y _ => sub_ne_zero.mpr (hj y)
+    exact 𝒽.mpr                    fun y _ => sub_ne_zero.mpr (hj y)
   refine ⟨b, hx, ?_⟩
   intro y hy he
   by_contra hxy
   have hy' : y ∈ T := hF.mem_toFinset.mpr ⟨hy, hxy⟩
   rw [hEval y] at he
-  have hzero : (∏ z : T, (y (j z) - (z : Fin n → ℂ) (j z))) = 0 :=
-    Finset.prod_eq_zero (Finset.mem_univ (⟨y, hy'⟩ : T)) (sub_self _)
+  have hzero : (∏ z : T, (y (j z) - (z : Fin n → ℂ) (j z))) = 0 := 𝓬                (𝒡            (⟨y, hy'⟩ : T)) (sub_self _)
   exact hx (he.symm.trans hzero)
 theorem PlaneModel.eventually_exists_point_near {n : ℕ} {I : Ideal (Pol n)} (M : PlaneModel I)
     {x : Fin n → ℂ} (hx : x ∈ zeroLocus ℂ I) {W : Set (Fin n → ℂ)} (hW : IsOpen W)
-    (hxW : x ∈ W) : ∀ᶠ t in 𝓝 (MvPolynomial.aeval x M.parameter),
-      ∃ y ∈ zeroLocus ℂ I, y ∈ W ∧ MvPolynomial.aeval y M.parameter = t := by
+    (hxW : x ∈ W) : ∀ᶠ t in 𝓝 (𝒜               x M.parameter),
+      ∃ y ∈ zeroLocus ℂ I, y ∈ W ∧ 𝒜               y M.parameter = t := by
   classical
-  let t₀ := MvPolynomial.aeval x M.parameter
-  let S := {y ∈ zeroLocus ℂ I | MvPolynomial.aeval y M.parameter = t₀}
+  let t₀ := 𝒜               x M.parameter
+  let S := {y ∈ zeroLocus ℂ I | 𝒜               y M.parameter = t₀}
   obtain ⟨b, _, hb⟩ := exists_marker S (M.finite_curveFiber t₀) x
-  let w₀ := MvPolynomial.aeval x b
+  let w₀ := 𝒜               x b
   obtain ⟨P, hP, hR, hL⟩ := M.marker b
   let K := closedBall t₀ 1
-  let A := {y ∈ zeroLocus ℂ I | MvPolynomial.aeval y M.parameter ∈ K} ∩ Wᶜ
-  let g (y : Fin n → ℂ) := (MvPolynomial.aeval y M.parameter, MvPolynomial.aeval y b)
+  let A := {y ∈ zeroLocus ℂ I | 𝒜               y M.parameter ∈ K} ∩ Wᶜ
+  let g (y : Fin n → ℂ) := (𝒜               y M.parameter, 𝒜               y b)
   have hA : IsCompact A := (M.isCompact_curvePreimage K (isCompact_closedBall _ _)).inter_right
     hW.isClosed_compl
   have hg : Continuous g := (continuous_value M.parameter).prodMk (continuous_value b)
   have hn : (t₀, w₀) ∉ g '' A := by
     rintro ⟨y, hy, hgy⟩
-    have hyt : MvPolynomial.aeval y M.parameter = t₀ := congrArg Prod.fst hgy
-    have hyw : MvPolynomial.aeval y b = MvPolynomial.aeval x b := congrArg Prod.snd hgy
+    have hyt : 𝒜               y M.parameter = t₀ := congrArg Prod.fst hgy
+    have hyw : 𝒜               y b = 𝒜               x b := congrArg Prod.snd hgy
     have hxy : y = x := hb y ⟨hy.1.1, hyt⟩ hyw
     exact hy.2 (hxy.symm ▸ hxW)
   obtain ⟨U, hU, V, hV, hUV⟩ := mem_nhds_prod_iff.mp
     ((hA.image hg).isClosed.isOpen_compl.mem_nhds hn)
   obtain ⟨r, hr, hrV⟩ := Metric.mem_nhds_iff.mp hV
-  have hRt : (P.map (Polynomial.evalRingHom t₀)).IsRoot w₀ := by
-    rw [Polynomial.IsRoot, Polynomial.eval_map]
+  have hRt : (P.map (𝒥                   t₀)).IsRoot w₀ := by
+    rw [𝕽             , 𝓁               ]
     exact hR x hx
   filter_upwards [hU, closedBall_mem_nhds t₀ zero_lt_one,
     specialized_polynomial_eventually_exists_root_near P hP hRt hr] with t htU htK hr'
   obtain ⟨w, hw, hwr⟩ := hr'
-  rw [Polynomial.eval_map] at hw
+  rw [𝓁               ] at hw
   obtain ⟨y, hy, hyt, hyw⟩ := hL t w hw
   refine ⟨y, hy, ?_, hyt⟩
   by_contra hyW
@@ -7472,8 +7457,8 @@ theorem PlaneModel.eventually_exists_point_near {n : ℕ} {I : Ideal (Pol n)} (M
 theorem PlaneModel.exists_point_avoiding_parameters_near {n : ℕ} {I : Ideal (Pol n)}
     (M : PlaneModel I) {x : Fin n → ℂ} (hx : x ∈ zeroLocus ℂ I) {W : Set (Fin n → ℂ)}
     (hW : IsOpen W) (hxW : x ∈ W) (F : Set ℂ) (hF : F.Finite) :
-    ∃ y ∈ zeroLocus ℂ I, y ∈ W ∧ MvPolynomial.aeval y M.parameter ∉ F := by
-  let t₀ := MvPolynomial.aeval x M.parameter
+    ∃ y ∈ zeroLocus ℂ I, y ∈ W ∧ 𝒜               y M.parameter ∉ F := by
+  let t₀ := 𝒜               x M.parameter
   have hNear := (M.eventually_exists_point_near hx hW hxW).filter_mono
     (nhdsWithin_le_nhds (a := t₀) (s := {t₀}ᶜ))
   have hAvoid : ∀ᶠ t in 𝓝[≠] t₀, t ∉ F := (nhdsNE_le_cofinite t₀) hF.compl_mem_cofinite
@@ -7488,17 +7473,17 @@ namespace DeterminantalFiniteCurve
 open DeterminantalCurveFiber Metric Set
 open scoped OnePoint Topology
 theorem PlaneModel.exists_marked_compact_lift {n : ℕ} {I : Ideal (Pol n)} (M : PlaneModel I)
-    {x : Fin n → ℂ} (hx : x ∈ MvPolynomial.zeroLocus ℂ I)
+    {x : Fin n → ℂ} (hx : x ∈ 𝒠                   ℂ I)
     (F : Set ℂ) (hF : F.Finite) {ι : Type*} [Finite ι] (X : ι → Type*)
     [∀ i, TopologicalSpace (X i)] [∀ i, CompactSpace (X i)]
     (b : ∀ i, X i → OnePoint ℂ) (hb : ∀ i, Continuous (b i))
     (v : ∀ i, X i → (Fin n → ℂ))
     (hv : ∀ i, ContinuousOn (v i) {z | b i z ≠ ∞})
-    (hcover : ∀ y ∈ MvPolynomial.zeroLocus ℂ I, MvPolynomial.aeval y M.parameter ∉ F →
-      ∃ (i : ι) (z : X i), b i z = (MvPolynomial.aeval y M.parameter : ℂ) ∧ v i z = y) :
-    ∃ (i : ι) (z : X i), b i z = (MvPolynomial.aeval x M.parameter : ℂ) ∧ v i z = x := by
+    (hcover : ∀ y ∈ 𝒠                   ℂ I, 𝒜               y M.parameter ∉ F →
+      ∃ (i : ι) (z : X i), b i z = (𝒜               y M.parameter : ℂ) ∧ v i z = y) :
+    ∃ (i : ι) (z : X i), b i z = (𝒜               x M.parameter : ℂ) ∧ v i z = x := by
   classical
-  let t := MvPolynomial.aeval x M.parameter
+  let t := 𝒜               x M.parameter
   let B : Set (OnePoint ℂ) := (↑) '' closedBall t 1
   let K (i : ι) := (b i) ⁻¹' B
   let g (i : ι) (z : X i) : OnePoint ℂ × (Fin n → ℂ) := (b i z, v i z)
@@ -7514,9 +7499,9 @@ theorem PlaneModel.exists_marked_compact_lift {n : ℕ} {I : Ideal (Pol n)} (M :
   have hL : IsClosed L := (isCompact_iUnion (fun i => (hK i).image_of_continuousOn (hg i))).isClosed
   have hmem : ((t : OnePoint ℂ), x) ∈ L := by
     by_contra hn
-    let φ (y : Fin n → ℂ) := MvPolynomial.aeval y M.parameter
+    let φ (y : Fin n → ℂ) := 𝒜               y M.parameter
     let ψ (y : Fin n → ℂ) : OnePoint ℂ × (Fin n → ℂ) := ((φ y : ℂ), y)
-    have hφ : Continuous φ := MvPolynomial.continuous_eval M.parameter
+    have hφ : Continuous φ := 𝓦                         M.parameter
     have hψ : Continuous ψ := (OnePoint.continuous_coe.comp hφ).prodMk continuous_id
     let W := ψ ⁻¹' Lᶜ ∩ φ ⁻¹' ball t 1
     have hW : IsOpen W := (hL.isOpen_compl.preimage hψ).inter (isOpen_ball.preimage hφ)
@@ -7596,12 +7581,11 @@ theorem discParam_eq_iff (n : ℕ) (hn : 0 < n) (z y : ℍ) :
     discParam n hn z = discParam n hn y ↔ ∃ k : ℤ, z = shift ((n : ℤ) * k) y := by
   have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
   rw [Subtype.ext_iff]
-  simp only [coe_discParam, Periodic.qParam, Complex.ofReal_natCast,
-    Complex.exp_eq_exp_iff_exists_int]
-  let b : ℂ := 2 * (Real.pi : ℂ) * Complex.I
+  simp only [coe_discParam, Periodic.qParam, 𝔪                  , Ā                               ]
+  let b : ℂ := 2 * (Real.pi : ℂ) * 𝓙     
   let c : ℂ := b / (n : ℂ)
   change (∃ k : ℤ, b * (z : ℂ) / (n : ℂ) = b * (y : ℂ) / (n : ℂ) + (k : ℂ) * b) ↔ _
-  have hc : c ≠ 0 := div_ne_zero Complex.two_pi_I_ne_zero hn'
+  have hc : c ≠ 0 := div_ne_zero 𝔤                     hn'
   have hx (w : ℂ) : b * w / (n : ℂ) = c * w := by dsimp [c]; rw [div_mul_eq_mul_div]
   have hk (k : ℤ) : (k : ℂ) * b = c * ((n : ℂ) * (k : ℂ)) := by
     dsimp only [c]
@@ -7609,24 +7593,24 @@ theorem discParam_eq_iff (n : ℕ) (hn : 0 < n) (z y : ℍ) :
   simp only [hx, hk, ← mul_add, mul_right_inj' hc]
   constructor
   · rintro ⟨k, hk⟩
-    exact ⟨k, UpperHalfPlane.ext (by simpa only [coe_shift, Int.cast_mul, Int.cast_natCast] using hk)⟩
+    exact ⟨k, UpperHalfPlane.ext (by simpa only [coe_shift, 𝕩        , 𝕡            ] using hk)⟩
   · rintro ⟨k, rfl⟩
-    exact ⟨k, by simp only [coe_shift, Int.cast_mul, Int.cast_natCast]⟩
-theorem discParam_shift (k : ℤ) (z : ℍ) : discParam 1 Nat.one_pos (shift k z) = discParam 1 Nat.one_pos z :=
-  (discParam_eq_iff 1 Nat.one_pos _ _).2 ⟨k, by simp⟩
+    exact ⟨k, by simp only [coe_shift, 𝕩        , 𝕡            ]⟩
+theorem discParam_shift (k : ℤ) (z : ℍ) : discParam 1 𝒨        (shift k z) = discParam 1 𝒨        z :=
+  (discParam_eq_iff 1 𝒨        _ _).2 ⟨k, by simp⟩
 theorem discParam_localHomeomorph (n : ℕ) (hn : 0 < n) : IsLocalHomeomorph (discParam n hn) := by
   have hnn : ((n : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
-  let c : ℂ := (2 * (Real.pi : ℂ) * Complex.I) / ((n : ℝ) : ℂ)
-  have hc : c ≠ 0 := div_ne_zero Complex.two_pi_I_ne_zero hnn
-  have he : IsLocalHomeomorph Complex.exp := by
+  let c : ℂ := (2 * (Real.pi : ℂ) * 𝓙     ) / ((n : ℝ) : ℂ)
+  have hc : c ≠ 0 := div_ne_zero 𝔤                     hnn
+  have he : IsLocalHomeomorph 𝓳        := by
     have hopen : IsOpen {w : ℂ | w ≠ 0} := isClosed_singleton.isOpen_compl
-    exact hopen.isOpenEmbedding_subtypeVal.isLocalHomeomorph.comp Complex.isCoveringMap_exp.isLocalHomeomorph
+    exact hopen.isOpenEmbedding_subtypeVal.isLocalHomeomorph.comp 𝖜.isLocalHomeomorph                     
   have h : IsLocalHomeomorph (fun w : ℍ => Periodic.qParam (n : ℝ) w) := by
     have h' := (he.comp (Homeomorph.mulLeft₀ c hc).isLocalHomeomorph).comp
       UpperHalfPlane.isOpenEmbedding_coe.isLocalHomeomorph
     convert h' using 1
     funext w
-    show exp (2 * (Real.pi : ℂ) * Complex.I * w / (n : ℝ)) = exp (c * w)
+    show exp (2 * (Real.pi : ℂ) * 𝓙      * w / (n : ℝ)) = exp (c * w)
     rw [div_mul_eq_mul_div]
   have hopen : IsOpen {w : ℂ | w ≠ 0 ∧ ‖w‖ < 1} :=
     (isClosed_singleton (x := (0 : ℂ))).isOpen_compl.inter (isOpen_lt continuous_norm continuous_const)
@@ -7643,11 +7627,11 @@ noncomputable def discPower (n : ℕ) (hn : 0 < n) (w : DiscStar) : DiscStar :=
 @[simp] theorem coe_discPower (n : ℕ) (hn : 0 < n) (w : DiscStar) :
     (discPower n hn w : ℂ) = (w : ℂ) ^ n := rfl
 theorem discPower_discParam (n : ℕ) (hn : 0 < n) (z : ℍ) :
-    discPower n hn (discParam n hn z) = discParam 1 Nat.one_pos z := by
+    discPower n hn (discParam n hn z) = discParam 1 𝒨        z := by
   apply Subtype.ext
   have hnn : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
-  simp only [coe_discPower, coe_discParam, Periodic.qParam, Complex.ofReal_natCast,
-    Nat.cast_one, Complex.ofReal_one, div_one, ← Complex.exp_nat_mul]
+  simp only [coe_discPower, coe_discParam, Periodic.qParam, 𝔪                  ,
+    Nat.cast_one, 𝖔              , div_one, ← 𝖟               ]
   congr 1
   rw [mul_comm (n : ℂ), div_mul_cancel₀ _ hnn]
 theorem discPower_covering (n : ℕ) (hn : 0 < n) : IsCoveringMap (discPower n hn) := by
@@ -7762,7 +7746,7 @@ omit [TopologicalSpace E] in
 include hdisj in
 theorem fillDisc_ranges_disjoint : Pairwise fun i j => Disjoint (range (fillDisc f i)) (range (fillDisc f j)) := by
   intro i j hij
-  rw [Set.disjoint_left]
+  rw [𝒼             ]
   rintro _ ⟨x, rfl⟩ ⟨y, he⟩
   by_cases hx : (x : ℂ) = 0 <;> by_cases hy : (y : ℂ) = 0
   · rw [eq_discCenter x hx, eq_discCenter y hy, fillDisc_center, fillDisc_center] at he
@@ -7772,7 +7756,7 @@ theorem fillDisc_ranges_disjoint : Pairwise fun i j => Disjoint (range (fillDisc
   · rw [eq_discCenter y hy, fillDisc_center, fillDisc_eq_regular f i x hx] at he
     exact endPoint_ne_regular f _ _ he
   · rw [fillDisc_eq_regular f i x hx, fillDisc_eq_regular f j y hy, regular_inj] at he
-    exact Set.disjoint_left.mp (hdisj hij) ⟨⟨x, hx, x.2⟩, rfl⟩ ⟨⟨y, hy, y.2⟩, he⟩
+    exact 𝒼.mp              (hdisj hij) ⟨⟨x, hx, x.2⟩, rfl⟩ ⟨⟨y, hy, y.2⟩, he⟩
 include hf hdisj in
 theorem fillDisc_openEmbedding (i : I) : IsOpenEmbedding (fillDisc f i) := by
   apply IsOpenEmbedding.of_continuous_injective_isOpenMap (continuous_fillDisc f i) (fillDisc_injective f hf i)
@@ -7801,7 +7785,7 @@ theorem fillDisc_openEmbedding (i : I) : IsOpenEmbedding (fillDisc f i) := by
     · have hempty : fillDisc f j ⁻¹' (fillDisc f i '' W) = ∅ := by
         apply eq_empty_of_forall_notMem
         rintro z ⟨w, -, hw⟩
-        exact Set.disjoint_left.mp (fillDisc_ranges_disjoint f hdisj hij) ⟨w, hw⟩ ⟨z, rfl⟩
+        exact 𝒼.mp              (fillDisc_ranges_disjoint f hdisj hij) ⟨w, hw⟩ ⟨z, rfl⟩
       rw [hempty]
       exact isOpen_empty
 end
@@ -7901,8 +7885,8 @@ private theorem shift_surjective (k : ℤ) : Surjective (shift k) := by
   intro z
   exact ⟨shift (-k) z, by rw [← shift_add, add_neg_cancel, shift_zero]⟩
 private theorem compose_shift (u : C(ℍ, E))
-    (hu : p ∘ u = discParam 1 Nat.one_pos) (k : ℤ) :
-    p ∘ u.comp (shift k) = discParam 1 Nat.one_pos := by
+    (hu : p ∘ u = discParam 1 𝒨       ) (k : ℤ) :
+    p ∘ u.comp (shift k) = discParam 1 𝒨        := by
   funext z
   exact (congrFun hu (shift k z)).trans (discParam_shift k z)
 private def periods (u : C(ℍ, E)) : AddSubgroup ℤ where
@@ -7913,16 +7897,16 @@ private def periods (u : C(ℍ, E)) : AddSubgroup ℤ where
     have h := hk (shift (-k) z)
     rwa [← shift_add, add_neg_cancel, shift_zero, eq_comm] at h
 private theorem mem_periods_of_eq (hp : IsCoveringMap p) (u : C(ℍ, E))
-    (hu : p ∘ u = discParam 1 Nat.one_pos) (k : ℤ) (z : ℍ)
+    (hu : p ∘ u = discParam 1 𝒨       ) (k : ℤ) (z : ℍ)
     (h : u (shift k z) = u z) : k ∈ periods u := by
   have heq := hp.eq_of_comp_eq (u.comp (shift k)).continuous u.continuous
     ((compose_shift u hu k).trans hu.symm) z h
   exact fun x => congrFun heq x
 private theorem exists_positive_period_generator (hp : IsCoveringMap p) (u : C(ℍ, E))
-    (hu : p ∘ u = discParam 1 Nat.one_pos) (z : ℍ)
-    [Finite (p ⁻¹' {discParam 1 Nat.one_pos z})] :
+    (hu : p ∘ u = discParam 1 𝒨       ) (z : ℍ)
+    [Finite (p ⁻¹' {discParam 1 𝒨        z})] :
     ∃ n : ℕ, 0 < n ∧ periods u = AddSubgroup.zmultiples (n : ℤ) := by
-  let f (k : ℤ) : (p ⁻¹' {discParam 1 Nat.one_pos z}) :=
+  let f (k : ℤ) : (p ⁻¹' {discParam 1 𝒨        z}) :=
     ⟨u (shift k z), (congrFun hu (shift k z)).trans (discParam_shift k z)⟩
   obtain ⟨k, l, hkl, heq⟩ := Finite.exists_ne_map_eq_of_infinite f
   have hmem : k - l ∈ periods u := by
@@ -7933,54 +7917,54 @@ private theorem exists_positive_period_generator (hp : IsCoveringMap p) (u : C(�
   obtain ⟨m, hm⟩ := ((periods u).isAddCyclic_iff_exists_zmultiples_eq_top).mp hcyc
   have hm0 : m ≠ 0 := by
     intro hz
-    rw [← hm, hz, Int.mem_zmultiples_iff, zero_dvd_iff] at hmem
+    rw [← hm, hz, 𝔄                  , zero_dvd_iff] at hmem
     exact hkl (sub_eq_zero.mp hmem)
   exact ⟨m.natAbs, Int.natAbs_pos.mpr hm0, hm.symm.trans (Int.zmultiples_natAbs m).symm⟩
 private theorem lift_fibres (hp : IsCoveringMap p) (u : C(ℍ, E))
-    (hu : p ∘ u = discParam 1 Nat.one_pos)
+    (hu : p ∘ u = discParam 1 𝒨       )
     (n : ℕ) (hn : 0 < n) (hperiod : periods u = AddSubgroup.zmultiples (n : ℤ))
     (z y : ℍ) : u z = u y ↔ discParam n hn z = discParam n hn y := by
   rw [discParam_eq_iff]
   constructor
   · intro h
-    have hq : discParam 1 Nat.one_pos z = discParam 1 Nat.one_pos y := by
+    have hq : discParam 1 𝒨        z = discParam 1 𝒨        y := by
       rw [← congrFun hu z, ← congrFun hu y]
       exact congrArg p h
-    obtain ⟨k, hk⟩ := (discParam_eq_iff 1 Nat.one_pos z y).1 hq
+    obtain ⟨k, hk⟩ := (discParam_eq_iff 1 𝒨        z y).1 hq
     have hk' : z = shift k y := by simpa using hk
     have hper : k ∈ periods u := mem_periods_of_eq hp u hu k y (hk' ▸ h)
-    rw [hperiod, Int.mem_zmultiples_iff] at hper
+    rw [hperiod, 𝔄                  ] at hper
     obtain ⟨m, hm⟩ := hper
     exact ⟨m, by simpa only [hm] using hk'⟩
   · rintro ⟨k, rfl⟩
-    have hm : (n : ℤ) * k ∈ periods u := by rw [hperiod, Int.mem_zmultiples_iff]; exact dvd_mul_right _ _
+    have hm : (n : ℤ) * k ∈ periods u := by rw [hperiod, 𝔄                  ]; exact dvd_mul_right _ _
     exact hm y
 private theorem lift_range_eq_of_inter (hp : IsCoveringMap p) (u v : C(ℍ, E))
-    (hu : p ∘ u = discParam 1 Nat.one_pos) (hv : p ∘ v = discParam 1 Nat.one_pos)
+    (hu : p ∘ u = discParam 1 𝒨       ) (hv : p ∘ v = discParam 1 𝒨       )
     (x y : ℍ) (hx : v x = u y) : range v = range u := by
-  have hq : discParam 1 Nat.one_pos x = discParam 1 Nat.one_pos y := by
+  have hq : discParam 1 𝒨        x = discParam 1 𝒨        y := by
     rw [← congrFun hv x, ← congrFun hu y]
     exact congrArg p hx
-  obtain ⟨k, hk⟩ := (discParam_eq_iff 1 Nat.one_pos x y).1 hq
+  obtain ⟨k, hk⟩ := (discParam_eq_iff 1 𝒨        x y).1 hq
   have hk' : x = shift k y := by simpa using hk
   have hxk : v (shift k y) = u y := hk' ▸ hx
   have heq := hp.eq_of_comp_eq (v.comp (shift k)).continuous u.continuous
     ((compose_shift v hv k).trans hu.symm) y hxk
   rw [← heq, ContinuousMap.coe_comp, range_comp, (shift_surjective k).range_eq, image_univ]
 private theorem isLocalHomeomorph_lift (hp : IsCoveringMap p) (u : C(ℍ, E))
-    (hu : p ∘ u = discParam 1 Nat.one_pos) : IsLocalHomeomorph u := by
-  have h : IsLocalHomeomorph (discParam 1 Nat.one_pos) := discParam_localHomeomorph 1 Nat.one_pos
+    (hu : p ∘ u = discParam 1 𝒨       ) : IsLocalHomeomorph u := by
+  have h : IsLocalHomeomorph (discParam 1 𝒨       ) := discParam_localHomeomorph 1 𝒨       
   rw [← hu] at h
   exact h.of_comp hp.isLocalHomeomorph u.continuous
 private theorem lift_range_component (hp : IsCoveringMap p) (u : C(ℍ, E))
-    (hu : p ∘ u = discParam 1 Nat.one_pos) (z : ℍ) : range u = connectedComponent (u z) := by
+    (hu : p ∘ u = discParam 1 𝒨       ) (z : ℍ) : range u = connectedComponent (u z) := by
   have hpre : IsPreconnected (range u) := isPreconnected_range u.continuous
   have hopen : IsOpen (range u) := (isLocalHomeomorph_lift hp u hu).isOpenMap.isOpen_range
   have hclosed : IsClosed (range u) := by
     rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
     intro e he
-    obtain ⟨x, hx⟩ := discParam_surjective 1 Nat.one_pos (p e)
-    obtain ⟨v, ⟨hvx, hv⟩, -⟩ := hp.existsUnique_continuousMap_lifts (discParam 1 Nat.one_pos) x e hx.symm
+    obtain ⟨x, hx⟩ := discParam_surjective 1 𝒨        (p e)
+    obtain ⟨v, ⟨hvx, hv⟩, -⟩ := hp.existsUnique_continuousMap_lifts (discParam 1 𝒨       ) x e hx.symm
     apply mem_of_superset
       ((isLocalHomeomorph_lift hp v hv).isOpenMap.isOpen_range.mem_nhds ⟨x, hvx⟩)
     rintro _ ⟨a, rfl⟩ ⟨b, hab⟩
@@ -7992,9 +7976,9 @@ theorem exists_ramified_component (hp : IsCoveringMap p) (e : E)
     [Finite (p ⁻¹' {p e})] :
     ∃ (n : ℕ) (hn : 0 < n) (f : C(DiscStar, E)),
       IsOpenEmbedding f ∧ range f = connectedComponent e ∧ p ∘ f = discPower n hn := by
-  obtain ⟨z, hz⟩ := discParam_surjective 1 Nat.one_pos (p e)
-  obtain ⟨u, ⟨huz, hu⟩, -⟩ := hp.existsUnique_continuousMap_lifts (discParam 1 Nat.one_pos) z e hz.symm
-  have : Finite (p ⁻¹' {discParam 1 Nat.one_pos z}) := hz ▸ inferInstanceAs (Finite (p ⁻¹' {p e}))
+  obtain ⟨z, hz⟩ := discParam_surjective 1 𝒨        (p e)
+  obtain ⟨u, ⟨huz, hu⟩, -⟩ := hp.existsUnique_continuousMap_lifts (discParam 1 𝒨       ) z e hz.symm
+  have : Finite (p ⁻¹' {discParam 1 𝒨        z}) := hz ▸ inferInstanceAs (Finite (p ⁻¹' {p e}))
   obtain ⟨n, hn, hgen⟩ := exists_positive_period_generator hp u hu z
   let Q := discParam_quotient n hn
   have hfac : FactorsThrough (u : ℍ → E) (discParam n hn) :=
@@ -8029,7 +8013,7 @@ namespace DeterminantalSeven.Ramification
 variable {E : Type*} [TopologicalSpace E] {p : E → DiscStar}
 theorem discPower_surjective (n : ℕ) (hn : 0 < n) : Surjective (discPower n hn) := by
   intro w
-  obtain ⟨z, rfl⟩ := discParam_surjective 1 Nat.one_pos w
+  obtain ⟨z, rfl⟩ := discParam_surjective 1 𝒨        w
   exact ⟨discParam n hn z, discPower_discParam n hn z⟩
 theorem finite_connectedComponents_of_covering_disc (hp : IsCoveringMap p)
     (hf : ∀ z : DiscStar, (p ⁻¹' {z}).Finite) (w : DiscStar) : Finite (ConnectedComponents E) := by
@@ -8047,8 +8031,8 @@ structure PuncturedDiscCharts (p : E → DiscStar) where
   positive : ∀ c, 0 < degree c
   chart : ConnectedComponents E → C(DiscStar, E)
   isOpenEmbedding : ∀ c, IsOpenEmbedding (chart c)
-  pairwise_disjoint : Pairwise fun c d => Disjoint (Set.range (chart c)) (Set.range (chart d))
-  image_component : ∀ (e : E), Set.range (chart (e : ConnectedComponents E)) = connectedComponent e
+  pairwise_disjoint : Pairwise fun c d => Disjoint (𝒪      (chart c)) (𝒪      (chart d))
+  image_component : ∀ (e : E), 𝒪      (chart (e : ConnectedComponents E)) = connectedComponent e
   projection : ∀ c, p ∘ chart c = discPower (degree c) (positive c)
 noncomputable def puncturedDiscCharts (hp : IsCoveringMap p)
     (hf : ∀ z : DiscStar, (p ⁻¹' {z}).Finite) : PuncturedDiscCharts p := by
@@ -8070,7 +8054,7 @@ noncomputable def puncturedDiscCharts (hp : IsCoveringMap p)
     exact ConnectedComponents.coe_eq_coe.mp (hrep (e : ConnectedComponents E))
 theorem PuncturedDiscCharts.exists_preimage (charts : PuncturedDiscCharts p) (e : E) :
     ∃ z : DiscStar, charts.chart (e : ConnectedComponents E) z = e := by
-  rw [← Set.mem_range, charts.image_component]
+  rw [← 𝕥         , charts.image_component]
   exact mem_connectedComponent
 end DeterminantalSeven.Ramification
 end
@@ -8122,10 +8106,10 @@ theorem diskProjection_finite (hp : ∀ x : X, (p ⁻¹' {x}).Finite) (z : DiscS
     have he : diskProjection p g hg x.1 = z := x.2
     rw [← (diskProjection_map p g hg x.1), he]
   let inj (x : (diskProjection p g hg ⁻¹' {z})) : (p ⁻¹' {g z}) := ⟨x.1.1, sub x⟩
-  have hfin : Finite (diskProjection p g hg ⁻¹' {z}) := Finite.of_injective inj (by
+  have hfin : Finite (diskProjection p g hg ⁻¹' {z}) := 𝔺                inj (by
     intro x y h
     exact Subtype.ext (Subtype.ext (congrArg (fun t : (p ⁻¹' {g z}) => (t : E)) h)))
-  exact Set.toFinite _
+  exact 𝕨         _
 end Restriction
 section Family
 variable (p : E → X) (g : B → DiscStar → X)
@@ -8172,17 +8156,17 @@ theorem gluedEndParam_disjoint (hdisj : Pairwise fun b c => Disjoint (range (g b
     Pairwise fun i j => Disjoint (range (gluedEndParam p g hg hp hfinite i))
       (range (gluedEndParam p g hg hp hfinite j)) := by
   rintro ⟨b, i⟩ ⟨c, j⟩ hij
-  rw [Set.disjoint_left]
+  rw [𝒼             ]
   rintro x ⟨z, hz⟩ ⟨w, hw⟩
   by_cases hbc : b = c
   · subst c
     have hne : i ≠ j := fun h => hij (by cases h; rfl)
     let charts := bCharts p g hg hp hfinite b
     have he : charts.chart i z = charts.chart j w := Subtype.ext (hz.trans hw.symm)
-    exact Set.disjoint_left.mp (charts.pairwise_disjoint hne) ⟨z, rfl⟩ ⟨w, he.symm⟩
+    exact 𝒼.mp              (charts.pairwise_disjoint hne) ⟨z, rfl⟩ ⟨w, he.symm⟩
   · have hb : p x ∈ range (g b) := ⟨_, (gluedEndParam_projection p g hg hp hfinite ⟨b,i⟩ z).symm.trans (congrArg p hz)⟩
     have hc : p x ∈ range (g c) := ⟨_, (gluedEndParam_projection p g hg hp hfinite ⟨c,j⟩ w).symm.trans (congrArg p hw)⟩
-    exact Set.disjoint_left.mp (hdisj hbc) hb hc
+    exact 𝒼.mp              (hdisj hbc) hb hc
 end Family
 end DeterminantalSeven.Ramification
 end
@@ -8202,20 +8186,20 @@ private theorem puncture_isRegular (i : B) (z : DiscStar) : b i (punctureInclusi
   · subst j
     have he := (hb i).injective hj
     exact z.2.1 (congrArg (fun x : Disc => (x : ℂ)) he).symm
-  · exact (Set.disjoint_left.mp (hdisj hji) ⟨discCenter, rfl⟩ ⟨punctureInclusion z, hj.symm⟩)
+  · exact (𝒼.mp              (hdisj hji) ⟨discCenter, rfl⟩ ⟨punctureInclusion z, hj.symm⟩)
 def basePuncture (i : B) (z : DiscStar) : regularBase b :=
   ⟨b i (punctureInclusion z), puncture_isRegular b hb hdisj i z⟩
 theorem basePuncture_openEmbedding [T2Space Y] [Finite B] (i : B) :
     IsOpenEmbedding (basePuncture b hb hdisj i) := by
-  have hopen : IsOpen (regularBase b) := (Set.finite_range _).isClosed.isOpen_compl
+  have hopen : IsOpen (regularBase b) := (𝕠             _).isClosed.isOpen_compl
   exact hopen.isOpenEmbedding_subtypeVal.of_comp (basePuncture b hb hdisj i)
     ((hb i).comp punctureInclusion_openEmbedding)
 theorem basePuncture_disjoint : Pairwise fun i j => Disjoint (range (basePuncture b hb hdisj i))
     (range (basePuncture b hb hdisj j)) := by
   intro i j hij
-  rw [Set.disjoint_left]
+  rw [𝒼             ]
   rintro _ ⟨z, rfl⟩ ⟨w, hw⟩
-  exact Set.disjoint_left.mp (hdisj hij) ⟨punctureInclusion z, rfl⟩
+  exact 𝒼.mp              (hdisj hij) ⟨punctureInclusion z, rfl⟩
     ⟨punctureInclusion w, congrArg Subtype.val hw⟩
 section Base
 variable [T2Space Y] [Finite B]
@@ -8250,7 +8234,7 @@ theorem completedProjection_continuous : Continuous (completedProjection b hb hd
   exact (hb i.1).continuous.comp (fullDiscPower_continuous _ _)
 theorem completedCover_compact [CompactSpace Y] : CompactSpace (CompletedCover b hb hdisj p hp hfinite) := by
   have : Finite (EndIndices p (basePuncture b hb hdisj)) := gluedEndParam_finite p (basePuncture b hb hdisj) (basePuncture_openEmbedding b hb hdisj) hp hfinite
-    (discParam 1 Nat.one_pos UpperHalfPlane.I)
+    (discParam 1 𝒨        UpperHalfPlane.I)
   let S : Set Disc := {z | ‖(z : ℂ)‖ < (1 / 2 : ℝ)}
   let K : Set Y := (⋃ i, b i '' S)ᶜ
   have hKo : IsOpen (⋃ i, b i '' S) := by
@@ -8337,9 +8321,8 @@ theorem componentProjection_finite (hfinite : ∀ x : X, (p ⁻¹' {x}).Finite) 
   have : Finite (p ⁻¹' {x}) := (hfinite x).to_subtype
   let j (a : (((p ∘ Subtype.val) : (connectedComponent e) → X) ⁻¹' {x})) : (p ⁻¹' {x}) :=
     ⟨a.1.1, a.2⟩
-  have hfin : Finite ((((p ∘ Subtype.val) : (connectedComponent e) → X) ⁻¹' {x})) :=
-    Finite.of_injective j (fun _ _ h => Subtype.ext (Subtype.ext (congrArg (fun t : (p ⁻¹' {x}) => (t : E)) h)))
-  exact Set.toFinite _
+  have hfin : Finite ((((p ∘ Subtype.val) : (connectedComponent e) → X) ⁻¹' {x})) := 𝔺                j (fun _ _ h => Subtype.ext (Subtype.ext (congrArg (fun t : (p ⁻¹' {x}) => (t : E)) h)))
+  exact 𝕨         _
 theorem covering_connectedComponent [LocallyConnectedSpace X] [T2Space E]
     (hp : IsCoveringMap p) (hfinite : ∀ x : X, (p ⁻¹' {x}).Finite) (e : E) :
     IsCoveringMap ((p ∘ Subtype.val) : (connectedComponent e) → X) := by
@@ -8481,7 +8464,7 @@ private noncomputable def sphereDiscMap (S : Set ℂ) (i : OnePoint S) (r : ℝ)
     OnePoint ℂ := sphereLocalMap S i ((r : ℂ) * (z : ℂ))
 private theorem sphereDiscMap_isOpenEmbedding (S : Set ℂ) (i : OnePoint S) {r : ℝ} (hr : 0 < r) :
     IsOpenEmbedding (sphereDiscMap S i r) := by
-  have hc : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
+  have hc : (r : ℂ) ≠ 0 := 𝒺.mpr                   hr.ne'
   have hD : IsOpenEmbedding ((↑) : Disc → ℂ) :=
     (isOpen_lt continuous_norm continuous_const).isOpenEmbedding_subtypeVal
   exact (sphereLocalMap_isOpenEmbedding S i).comp
@@ -8506,7 +8489,7 @@ theorem SphereEndCharts.chart_finite {S : Set ℂ} (C : SphereEndCharts S) (t : 
 theorem SphereEndCharts.chart_infty {S : Set ℂ} (C : SphereEndCharts S) (z : Disc)
     (hz : (z : ℂ) ≠ 0) : C.chart ∞ z =
       ((((C.radius ∞ : ℂ) * (z : ℂ))⁻¹ : ℂ) : OnePoint ℂ) := by
-  exact sphereInv_coe _ (mul_ne_zero (Complex.ofReal_ne_zero.mpr (C.radius_pos ∞).ne') hz)
+  exact sphereInv_coe _ (mul_ne_zero (𝒺.mpr                   (C.radius_pos ∞).ne') hz)
 theorem SphereEndCharts.puncture_regular {S : Set ℂ} (C : SphereEndCharts S) (i : OnePoint S)
     (z : DiscStar) : C.chart i (punctureInclusion z) ∈ (sphereBadSet S)ᶜ := by
   rintro ⟨j, hj⟩
@@ -8514,7 +8497,7 @@ theorem SphereEndCharts.puncture_regular {S : Set ℂ} (C : SphereEndCharts S) (
   by_cases hji : j = i
   · subst j
     exact z.property.1 (congrArg Subtype.val ((C.isOpenEmbedding i).injective h)).symm
-  · exact Set.disjoint_left.mp (C.pairwise_disjoint hji) ⟨discCenter, h⟩ ⟨punctureInclusion z, rfl⟩
+  · exact 𝒼.mp              (C.pairwise_disjoint hji) ⟨discCenter, h⟩ ⟨punctureInclusion z, rfl⟩
 noncomputable def sphereEndCharts (S : Set ℂ) (hS : S.Finite) : SphereEndCharts S := by
   classical
   apply Classical.choice
@@ -8530,7 +8513,7 @@ noncomputable def sphereEndCharts (S : Set ℂ) (hS : S.Finite) : SphereEndChart
   have hrange (i : OnePoint S) : range (sphereDiscMap S i (r i)) ⊆ U (i.map Subtype.val) := by
     rintro _ ⟨z, rfl⟩
     apply hsub i
-    rw [Metric.mem_ball, dist_zero_right, norm_mul, Complex.norm_real, Real.norm_of_nonneg (hr i).le]
+    rw [Metric.mem_ball, dist_zero_right, norm_mul, 𝖗             , Real.norm_of_nonneg (hr i).le]
     exact mul_lt_of_lt_one_right (hr i) z.property
   refine ⟨⟨r, hr, fun i j hij => ?_⟩⟩
   exact (hdisj ⟨i, rfl⟩ ⟨j, rfl⟩ ((sphereCenter_injective S).ne hij)).mono
@@ -8559,7 +8542,7 @@ theorem SphereEndCharts.parameter_differentiableAt {S : Set ℂ} (C : SphereEndC
     change DifferentiableAt ℂ (fun w : ℂ => ((C.radius ∞ : ℂ) * w ^ n)⁻¹) z
     have hd : DifferentiableAt ℂ (fun w : ℂ => (C.radius ∞ : ℂ) * w ^ n) z := by fun_prop
     apply hd.inv
-    exact mul_ne_zero (Complex.ofReal_ne_zero.mpr (C.radius_pos ∞).ne') (pow_ne_zero _ hz)
+    exact mul_ne_zero (𝒺.mpr                   (C.radius_pos ∞).ne') (pow_ne_zero _ hz)
   | coe t =>
     change DifferentiableAt ℂ (fun w : ℂ => (t : ℂ) + (C.radius (t : OnePoint S) : ℂ) * w ^ n) z
     fun_prop
@@ -8593,7 +8576,7 @@ noncomputable def sphereChartHomeomorph : (Sᶜ : Set ℂ) ≃ₜ regularBase C.
   (sphereRegularHomeomorph S).trans (Homeomorph.setCongr (regularBase_sphere C).symm)
 theorem regularPlane_pathConnected (hS : S.Finite) : PathConnectedSpace (Sᶜ : Set ℂ) := by
   rw [← isPathConnected_iff_pathConnectedSpace]
-  exact hS.countable.isPathConnected_compl_of_one_lt_rank (by rw [Complex.rank_real_complex]; norm_num)
+  exact hS.countable.isPathConnected_compl_of_one_lt_rank (by rw [𝖑                     ]; norm_num)
 theorem regularPlane_locallyConnected (hS : S.Finite) : LocallyConnectedSpace (Sᶜ : Set ℂ) :=
   hS.isClosed.isOpen_compl.locallyConnectedSpace
 section Completion
@@ -8746,13 +8729,12 @@ theorem exists_analyticAt_zero_of_eventually_bounded (f : ℂ → ℂ)
     refine ⟨C, ?_⟩
     rintro _ ⟨z, hz, rfl⟩
     exact (hz.1 (by simpa using hz.2)).2
-  let g := Function.update f 0 (limUnder (𝓝[≠] (0 : ℂ)) f)
-  have hgd : DifferentiableOn ℂ g S :=
-    Complex.differentiableOn_update_limUnder_of_bddAbove hS hdiff hbounded
+  let g := 𝒷            f 0 (limUnder (𝓝[≠] (0 : ℂ)) f)
+  have hgd : DifferentiableOn ℂ g S := Ă                                                   hS hdiff hbounded
   refine ⟨g, hgd.analyticAt hS, ?_⟩
   filter_upwards [self_mem_nhdsWithin] with z hz
   symm
-  exact Function.update_of_ne (by simpa using hz) _ _
+  exact 𝓥                  (by simpa using hz) _ _
 theorem meromorphicAt_zero_of_power_bound (f : ℂ → ℂ)
     (hd : ∀ᶠ z in 𝓝[≠] (0 : ℂ), DifferentiableAt ℂ f z)
     (k : ℕ) {C : ℝ} (hb : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ‖z ^ k * f z‖ ≤ C) :
@@ -8767,8 +8749,8 @@ theorem meromorphicAt_zero_of_power_bound (f : ℂ → ℂ)
   rw [sub_zero, zpow_neg, zpow_natCast, smul_eq_mul, ← he, inv_mul_cancel_left₀ (pow_ne_zero _ hz0)]
 private theorem Monic.cauchyBound_le_of_bound_coeff {p : Polynomial ℂ} (hp : p.Monic)
     {C : ℝ≥0} (hc : ∀ i < p.natDegree, ‖p.coeff i‖₊ ≤ C) : p.cauchyBound ≤ C + 1 := by
-  rw [Polynomial.cauchyBound, hp.leadingCoeff, nnnorm_one, div_one]
-  exact add_le_add_left (Finset.sup_le fun i hi => hc i (Finset.mem_range.mp hi)) _
+  rw [𝕸                  , hp.leadingCoeff, nnnorm_one, div_one]
+  exact add_le_add_left (Ī            fun i hi => hc i (𝕌.mp             hi)) _
 theorem meromorphicAt_zero_of_monic_equation (f : ℂ → ℂ) (P : ℂ → Polynomial ℂ)
     (n : ℕ)
     (hd : ∀ᶠ z in 𝓝[≠] (0 : ℂ), DifferentiableAt ℂ f z)
@@ -8779,19 +8761,19 @@ theorem meromorphicAt_zero_of_monic_equation (f : ℂ → ℂ) (P : ℂ → Poly
   have hcoeff (i : Fin n) : ContinuousAt (fun z : ℂ => z ^ k i * (P z).coeff i) 0 := by
     simpa only [sub_zero, smul_eq_mul] using (hk i).continuousAt
   let A (i : Fin n) : ℝ≥0 := ‖(0 : ℂ) ^ k i * (P 0).coeff i‖₊ + 1
-  let C := (Finset.univ : Finset (Fin n)).sup A
-  let m := (Finset.univ : Finset (Fin n)).sup k
+  let C := (𝒝        : Finset (Fin n)).sup A
+  let m := (𝒝        : Finset (Fin n)).sup k
   have heC (i : Fin n) : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ‖z ^ k i * (P z).coeff i‖₊ ≤ C := by
     have hci := (continuous_nnnorm.continuousAt.comp (hcoeff i)).eventually
       (Iio_mem_nhds (lt_add_one (‖(0 : ℂ) ^ k i * (P 0).coeff i‖₊)))
     exact (hci.filter_mono nhdsWithin_le_nhds).mono fun _ hy =>
-      hy.le.trans (Finset.le_sup (f := A) (Finset.mem_univ i))
+      hy.le.trans (𝔥          (f := A) (𝒡            i))
   have hn1 : ∀ᶠ z in 𝓝 (0 : ℂ), ‖z‖₊ < 1 :=
     continuous_nnnorm.continuousAt.eventually (Iio_mem_nhds (by simp))
   have hnorm : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ‖z‖₊ ≤ 1 :=
     (hn1.filter_mono nhdsWithin_le_nhds).mono fun _ hz => hz.le
   apply meromorphicAt_zero_of_power_bound f hd m (C := (C : ℝ) + 1)
-  filter_upwards [he, Filter.eventually_all.mpr heC, hnorm] with z hz hcoeffz hz1
+  filter_upwards [he, 𝒭.mpr                  heC, hnorm] with z hz hcoeffz hz1
   let Q := (P z).scaleRoots (z ^ m)
   have hQm : Q.Monic := (monic_scaleRoots_iff _).mpr hz.1
   have hQn : Q.natDegree = n := (natDegree_scaleRoots _ _).trans hz.2.1
@@ -8802,7 +8784,7 @@ theorem meromorphicAt_zero_of_monic_equation (f : ℂ → ℂ) (P : ℂ → Poly
     apply Monic.cauchyBound_le_of_bound_coeff hQm
     intro i hi
     let j : Fin n := ⟨i, hQn ▸ hi⟩
-    have hjm : k j ≤ m := Finset.le_sup (f := k) (Finset.mem_univ j)
+    have hjm : k j ≤ m := 𝔥          (f := k) (𝒡            j)
     have hjn : 1 ≤ (P z).natDegree - i := by omega
     have hp : k j ≤ m * ((P z).natDegree - i) :=
       hjm.trans (Nat.le_mul_of_pos_right _ (by omega))
@@ -8959,7 +8941,7 @@ theorem regularPolynomialBase_finite (hP : P.Monic) (t : (Sᶜ : Set ℂ)) :
     (regularPolynomialBase P S ⁻¹' {t}).Finite := by
   let Q := P.map (evalRingHom (t : ℂ))
   have hQ : Q ≠ 0 := (hP.map _).ne_zero
-  refine (Polynomial.finite_setOfPred_isRoot hQ).of_injOn
+  refine (𝒵                               hQ).of_injOn
     (f := regularPolynomialRoot P S) ?_ ?_
   · intro a ha
     have he : regularPolynomialBase P S a = t := ha
@@ -9045,27 +9027,27 @@ variable {n : ℕ} {I : Ideal (Pol n)} (M : PlaneModel I) (S : Set ℂ)
 namespace PlaneModel
 def affinePoint (a : RegularPolynomialCurve M.equation S) : Fin n → ℂ :=
   fun j => (M.coordinate j).eval₂
-    (Polynomial.evalRingHom (regularPolynomialBase M.equation S a).val)
+    (𝒥                   (regularPolynomialBase M.equation S a).val)
     (regularPolynomialRoot M.equation S a) / M.denominator.eval (regularPolynomialBase M.equation S a).val
 variable (hD : ∀ t : ℂ, M.denominator.eval t = 0 → t ∈ S)
 include hD in
 theorem affinePoint_spec (a : RegularPolynomialCurve M.equation S) :
-    M.affinePoint S a ∈ MvPolynomial.zeroLocus ℂ I ∧
-      MvPolynomial.aeval (M.affinePoint S a) M.parameter = (regularPolynomialBase M.equation S a).val := by
+    M.affinePoint S a ∈ 𝒠                   ℂ I ∧
+      𝒜               (M.affinePoint S a) M.parameter = (regularPolynomialBase M.equation S a).val := by
   let t := (regularPolynomialBase M.equation S a).val
   let z := regularPolynomialRoot M.equation S a
   have ht : M.denominator.eval t ≠ 0 := fun h => (regularPolynomialBase M.equation S a).property (hD _ h)
-  have hz : M.equation.eval₂ (Polynomial.evalRingHom t) z = 0 := by
-    simpa only [Polynomial.eval_map] using regularPolynomial_root M.equation S a
+  have hz : M.equation.eval₂ (𝒥                   t) z = 0 := by
+    simpa only [𝓁               ] using regularPolynomial_root M.equation S a
   exact ⟨(M.root_isPoint t z ht hz).1, (M.root_isPoint t z ht hz).2.1⟩
 include hD in
-theorem exists_affinePoint_preimage {x : Fin n → ℂ} (hx : x ∈ MvPolynomial.zeroLocus ℂ I)
-    (ht : MvPolynomial.aeval x M.parameter ∉ S) : ∃ a : RegularPolynomialCurve M.equation S,
-      (regularPolynomialBase M.equation S a).val = MvPolynomial.aeval x M.parameter ∧ M.affinePoint S a = x := by
-  let t := MvPolynomial.aeval x M.parameter
-  let z := MvPolynomial.aeval x M.primitive
-  have hRoot : (M.equation.map (Polynomial.evalRingHom t)).eval z = 0 := by
-    simpa only [Polynomial.eval_map] using M.point_isRoot x hx
+theorem exists_affinePoint_preimage {x : Fin n → ℂ} (hx : x ∈ 𝒠                   ℂ I)
+    (ht : 𝒜               x M.parameter ∉ S) : ∃ a : RegularPolynomialCurve M.equation S,
+      (regularPolynomialBase M.equation S a).val = 𝒜               x M.parameter ∧ M.affinePoint S a = x := by
+  let t := 𝒜               x M.parameter
+  let z := 𝒜               x M.primitive
+  have hRoot : (M.equation.map (𝒥                   t)).eval z = 0 := by
+    simpa only [𝓁               ] using M.point_isRoot x hx
   let a : RegularPolynomialCurve M.equation S := ⟨⟨(t, z), hRoot⟩, ht⟩
   refine ⟨a, rfl, funext fun j => ?_⟩
   exact (M.point_coordinate x hx (fun hz => ht (hD _ hz)) j).symm
@@ -9081,7 +9063,7 @@ theorem exists_ramified_affine_germ (i : (SphereChartEnd C (regularPolynomialBas
   obtain ⟨u, hu, huEq, huDiff⟩ := completedPolynomialCurve_endRoot M.equation S cert C hS e i
   let f := C.parameter i.1 ((sphereCompletion_endDegree C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) i)
   let v (j : Fin n) (z : ℂ) :=
-    (M.coordinate j).eval₂ (Polynomial.evalRingHom (f z)) (u z) / M.denominator.eval (f z)
+    (M.coordinate j).eval₂ (𝒥                   (f z)) (u z) / M.denominator.eval (f z)
   refine ⟨v, fun j => M.meromorphicAt_coordinate j (C.parameter_meromorphicAt _ _) hu, ?_, ?_⟩
   · intro z j
     have h := sphereCompletion_parameter C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e i z
@@ -9108,21 +9090,20 @@ theorem exists_finite_affine_germ (i : (SphereChartEnd C (regularPolynomialBase 
     simpa only [f, hit] using C.parameter_tendsto_finite t ((sphereCompletion_endDegree C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) i)
       (sphereCompletion_endDegree_pos C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e i)
   have he (j : Fin n) : ∃ v : ℂ → ℂ, AnalyticAt ℂ v 0 ∧ w j =ᶠ[𝓝[≠] (0 : ℂ)] v := by
-    obtain ⟨P, hP, hRoot, _⟩ := M.marker (MvPolynomial.X j)
-    have hz : ∀ᶠ z in 𝓝[≠] (0 : ℂ), (P.map (Polynomial.evalRingHom (f z))).eval (w j z) = 0 := by
+    obtain ⟨P, hP, hRoot, _⟩ := M.marker (𝓔           j)
+    have hz : ∀ᶠ z in 𝓝[≠] (0 : ℂ), (P.map (𝒥                   (f z))).eval (w j z) = 0 := by
       filter_upwards [discStar_eventually_mem] with z hz
       let d : DiscStar := ⟨z, hz⟩
       let a := ((sphereCompletion_endParam C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) i d).val
       have h := hRoot (M.affinePoint S a) (M.affinePoint_spec S hD a).1
-      rw [(M.affinePoint_spec S hD a).2, sphereCompletion_parameter C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e i d,
-        MvPolynomial.aeval_X, ← hw d j] at h
-      exact (Polynomial.eval_map ..).trans h
+      rw [(M.affinePoint_spec S hD a).2, sphereCompletion_parameter C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e i d, 𝓖                , ← hw d j] at h
+      exact (𝓁                ..).trans h
     have hdiff : ∀ᶠ z in 𝓝[≠] (0 : ℂ), DifferentiableAt ℂ (w j) z :=
       discStar_eventually_mem.mono fun z hz => hd ⟨z, hz⟩ j
     obtain ⟨v, hva, hve, _, _⟩ := exists_specialized_polynomial_root_extension P hP hft hz hdiff
     exact ⟨v, hva, hve⟩
   choose v hv heq using he
-  refine ⟨v, hv, (Filter.eventually_all.mpr heq).mono ?_⟩
+  refine ⟨v, hv, (𝒭.mpr                  heq).mono ?_⟩
   intro z hz hzs
   funext j
   exact (hz j).symm.trans (hw ⟨z, hzs⟩ j)
@@ -9138,12 +9119,12 @@ open DeterminantalCurveFiber DeterminantalSpectralChart MvPolynomial
 private noncomputable def distinctPolynomial : Pol 6 :=
   X 0 * X 1 * (X 1 - 1) *
     (∏ i : Fin 4, X (colIndex i) * (X (colIndex i) - 1) * (X (colIndex i) - X 1)) *
-    (∏ i : Fin 4, ∏ j ∈ Finset.univ.erase i, (X (colIndex i) - X (colIndex j)))
+    (∏ i : Fin 4, ∏ j ∈ 𝒝.erase        i, (X (colIndex i) - X (colIndex j)))
 private theorem eval_distinctPolynomial_ne_iff (x : Fin 6 → ℂ) :
     aeval x distinctPolynomial ≠ 0 ↔ Distinct x := by
   classical
   have hInj : (∀ i j : Fin 4, j ≠ i → x (colIndex i) ≠ x (colIndex j)) ↔
-      Function.Injective (letter x) := by
+      𝒞               (letter x) := by
     constructor
     · intro h i j he
       by_contra hne
@@ -9151,8 +9132,7 @@ private theorem eval_distinctPolynomial_ne_iff (x : Fin 6 → ℂ) :
     · intro h i j hne
       exact h.ne (fun e => hne e.symm)
   simp only [distinctPolynomial, map_mul, map_sub, map_one, aeval_X, map_prod,
-    mul_ne_zero_iff, sub_ne_zero, Finset.prod_ne_zero_iff, Finset.mem_univ, true_implies,
-    Finset.mem_erase, and_true, hInj, Distinct, letter]
+    mul_ne_zero_iff, sub_ne_zero, 𝒽                   , 𝒡           , true_implies, 𝓄            , and_true, hInj, Distinct, letter]
   constructor
   · rintro ⟨⟨⟨⟨h0,h1⟩,h2⟩,h4⟩,h3⟩
     exact ⟨h0,h1,h2,h3, fun i => ⟨(h4 i).1.1, (h4 i).1.2, (h4 i).2⟩⟩
@@ -9186,13 +9166,13 @@ variable (S : Set ℂ)
 variable (hD : ∀ t : ℂ, M.denominator.eval t = 0 → t ∈ S)
 variable (cert : RootCoverCertificate M.equation S) (C : SphereEndCharts S) (hS : S.Finite)
 variable [Finite (OnePoint S)] (e : RegularPolynomialCurve M.equation S)
-private theorem affine_curve_closed : IsClosed (MvPolynomial.zeroLocus ℂ I) := by
-  have he : MvPolynomial.zeroLocus ℂ I = ⋂ v : I, {x | MvPolynomial.aeval x v.1 = 0} := by
+private theorem affine_curve_closed : IsClosed (𝒠                   ℂ I) := by
+  have he : 𝒠                   ℂ I = ⋂ v : I, {x | 𝒜               x v.1 = 0} := by
     ext x
     simp only [mem_iInter, mem_ofPred_eq, Subtype.forall]
     rfl
   rw [he]
-  exact isClosed_iInter fun v => isClosed_eq (MvPolynomial.continuous_eval v.1) continuous_const
+  exact isClosed_iInter fun v => isClosed_eq (𝓦                         v.1) continuous_const
 private theorem end_finite (i : (SphereChartEnd C (regularPolynomialBase M.equation S) e)) : (sphereCompletion_projection C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) ((sphereCompletion_endPoint C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) i) ≠ ∞ ↔ i.1 ≠ ∞ := by
   rw [sphereCompletion_projection_endPoint]
   cases h : i.1 using OnePoint.rec with
@@ -9203,11 +9183,10 @@ private theorem localEq_at_zero {f g : ℂ → ℂ} (h : f =ᶠ[𝓝[≠] (0 : �
   rw [← nhdsNE_sup_pure (0 : ℂ)]
   exact eventually_sup.mpr ⟨h, h₀⟩
 include hD in
-private theorem componentSpectrum (hdistinct : ∀ y ∈ MvPolynomial.zeroLocus ℂ I,
-    MvPolynomial.aeval y M.parameter ∉ S → Distinct y) :
+private theorem componentSpectrum (hdistinct : ∀ y ∈ 𝒠                   ℂ I, 𝒜               y M.parameter ∉ S → Distinct y) :
     ∃ σ : (CompletedPolynomialCurve M.equation S cert C hS e) → Fin 6 → ℂ,
       (∀ a, σ ((sphereCompletion_regular C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) a) = M.affinePoint S a.val) ∧
-      (∀ x, (sphereCompletion_projection C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) x ≠ ∞ → σ x ∈ MvPolynomial.zeroLocus ℂ I) ∧
+      (∀ x, (sphereCompletion_projection C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) x ≠ ∞ → σ x ∈ 𝒠                   ℂ I) ∧
       ContinuousOn σ {x | (sphereCompletion_projection C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) x ≠ ∞} ∧
       (∀ x, (sphereCompletion_projection C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) x ≠ ∞ → ∃ E : OpenPartialHomeomorph ℂ (CompletedPolynomialCurve M.equation S cert C hS e), 0 ∈ E.source ∧ E 0 = x ∧
         ∀ᶠ z in 𝓝 (0 : ℂ), ∀ i, DifferentiableAt ℂ (fun w => σ (E w) i) z) ∧
@@ -9242,7 +9221,7 @@ private theorem componentSpectrum (hdistinct : ∀ y ∈ MvPolynomial.zeroLocus 
   have hnear (i : (SphereChartEnd C (regularPolynomialBase M.equation S) e)) (j : Fin 6) : (fun z => σ ((sphereCompletion_endChart C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) i z) j) =ᶠ[𝓝 (0 : ℂ)] v i j := by
     apply localEq_at_zero ((hpeq i).mono fun z h => congr_fun h j)
     rw [sphereCompletion_endChart_zero, hend]
-  have hFcurve (x : (CompletedPolynomialCurve M.equation S cert C hS e)) (hx : (sphereCompletion_projection C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) x ≠ ∞) : σ x ∈ MvPolynomial.zeroLocus ℂ I := by
+  have hFcurve (x : (CompletedPolynomialCurve M.equation S cert C hS e)) (hx : (sphereCompletion_projection C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) x ≠ ∞) : σ x ∈ 𝒠                   ℂ I := by
     rcases sphereCompletion_cases C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e x with ⟨a, rfl⟩ | ⟨i, rfl⟩
     · exact (hreg a).symm ▸ (M.affinePoint_spec S hD a.val).1
     · have hA := hvAn i ((end_finite M S cert C hS e i).mp hx)
@@ -9277,10 +9256,10 @@ private theorem componentSpectrum (hdistinct : ∀ y ∈ MvPolynomial.zeroLocus 
     · have hA := hvAn i ((end_finite M S cert C hS e i).mp hx)
       refine ⟨(sphereCompletion_endChart C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) i, hcenter i, sphereCompletion_endChart_zero .., ?_⟩
       have ha : ∀ᶠ z in 𝓝 (0 : ℂ), ∀ j, AnalyticAt ℂ (v i j) z :=
-        Filter.eventually_all.mpr fun j => (hA j).eventually_analyticAt
+        𝒭.mpr                  fun j => (hA j).eventually_analyticAt
       have hq : ∀ᶠ z in 𝓝 (0 : ℂ), ∀ j,
           (fun w => σ ((sphereCompletion_endChart C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) i w) j) =ᶠ[𝓝 z] v i j :=
-        Filter.eventually_all.mpr fun j => (hnear i j).eventually_nhds
+        𝒭.mpr                  fun j => (hnear i j).eventually_nhds
       exact (ha.and hq).mono fun z hz j => (hz.1 j).differentiableAt.congr_of_eventuallyEq (hz.2 j)
   have hFcont : ContinuousOn σ {x | (sphereCompletion_projection C hS (regularPolynomialBase M.equation S) (cert.covering) (regularPolynomialBase_finite M.equation S cert.monic) e) x ≠ ∞} := by
     intro x hx
@@ -9306,13 +9285,13 @@ private theorem componentSpectrum (hdistinct : ∀ y ∈ MvPolynomial.zeroLocus 
 end Component
 include M in
 theorem PlaneModel.exists_compactCurveSpectra {x : Fin 6 → ℂ}
-    (hxI : x ∈ MvPolynomial.zeroLocus ℂ I) (hx : Distinct x) :
+    (hxI : x ∈ 𝒠                   ℂ I) (hx : Distinct x) :
     Nonempty (CompactCurveSpectra I x) := by
   classical
   obtain ⟨F, hF, hFdistinct⟩ := M.exists_collision_parameters hxI hx
   let D := M.denominator * M.derivativeDenominator
   let B : Set ℂ := F ∪ {t : ℂ | D.IsRoot t}
-  have hB : B.Finite := hF.union (Polynomial.finite_setOfPred_isRoot
+  have hB : B.Finite := hF.union (𝒵                              
     (mul_ne_zero M.denominator_ne M.derivativeDenominator_ne))
   have hden : ∀ t : ℂ, M.denominator.eval t = 0 → t ∈ B := by
     intro t ht
@@ -9343,12 +9322,12 @@ theorem PlaneModel.exists_compactCurveSpectra {x : Fin 6 → ℂ}
   let : ∀ i, CompactSpace (X i) := fun i => sphereCompletion_compact C hB q hq hqfin i.val
   let b (i : J) : X i → OnePoint ℂ := sphereCompletion_projection C hB q hq hqfin i.val
   have hb (i : J) : Continuous (b i) := sphereCompletion_projection_continuous C hB q hq hqfin i.val
-  have hregdist : ∀ z ∈ MvPolynomial.zeroLocus ℂ I, MvPolynomial.aeval z M.parameter ∉ B → Distinct z :=
+  have hregdist : ∀ z ∈ 𝒠                   ℂ I, 𝒜               z M.parameter ∉ B → Distinct z :=
     fun z hz ht => hFdistinct z hz (fun ht' => ht (Or.inl ht'))
   choose σ hσreg hσcurve hσcont hσFinite hσInfinite using
     (fun i : J => componentSpectrum M B hden cert C hB i.val hregdist)
-  have hcov : ∀ z ∈ MvPolynomial.zeroLocus ℂ I, MvPolynomial.aeval z M.parameter ∉ B →
-      ∃ (i : J) (w : X i), b i w = (MvPolynomial.aeval z M.parameter : ℂ) ∧ σ i w = z := by
+  have hcov : ∀ z ∈ 𝒠                   ℂ I, 𝒜               z M.parameter ∉ B →
+      ∃ (i : J) (w : X i), b i w = (𝒜               z M.parameter : ℂ) ∧ σ i w = z := by
     intro z hz hbz
     obtain ⟨r, hrb, hrs⟩ := M.exists_affinePoint_preimage B hden hz hbz
     obtain ⟨i, hi⟩ := covering_connectedComponent_surjective hq hqfin r (q a)
@@ -9372,11 +9351,11 @@ theorem PlaneModel.exists_compactCurveSpectra {x : Fin 6 → ℂ}
       rw [hpreg, hr]
     exact hcl.mem_of_tendsto OnePoint.tendsto_coe_infty hMem
   have hdist : ∃ z : X i, b i z ≠ ∞ ∧ σ i z ≠ x := by
-    have hF' := hB.union (finite_singleton (MvPolynomial.aeval x M.parameter))
+    have hF' := hB.union (finite_singleton (𝒜               x M.parameter))
     obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset hF'.toFinset
-    have hto : t ∉ B ∪ {MvPolynomial.aeval x M.parameter} := by simpa using ht
+    have hto : t ∉ B ∪ {𝒜               x M.parameter} := by simpa using ht
     have htB : t ∉ B := fun h => hto (Or.inl h)
-    have htx : t ≠ MvPolynomial.aeval x M.parameter := fun h => hto (Or.inr h)
+    have htx : t ≠ 𝒜               x M.parameter := fun h => hto (Or.inr h)
     obtain ⟨r, hr⟩ := hBfinite ⟨t, htB⟩
     let v := sphereCompletion_regular C hB q hq hqfin i.val r
     refine ⟨v, OnePoint.coe_ne_infty _, ?_⟩

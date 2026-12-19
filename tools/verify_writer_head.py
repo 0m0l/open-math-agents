@@ -10,7 +10,11 @@ def packet(line):
     return f"{len(line) + 4:04x}".encode("ascii") + line
 
 
-def advertised_refs(origin, repository, refs):
+class NoAdvertisement(ValueError):
+    """curl timed out before it received an HTTP response."""
+
+
+def advertised_refs(origin, repository, refs, *, group_retry=False):
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
         raise ValueError("invalid repository")
     url = f"https://github.com/{repository}"
@@ -22,15 +26,25 @@ def advertised_refs(origin, repository, refs):
     # An ordinary ls-remote filters all advertised pull refs on the client.
     prefixes = b"".join(packet(f"ref-prefix {ref}\n".encode("ascii")) for ref in refs)
     request = packet(b"command=ls-refs\n") + b"0001" + prefixes + b"0000"
+    # An entire publication wave falls back to a refetch if its filtered
+    # advertisement times out. Give grouped main reads a little longer.
+    # Single checks and alternate_refs keep their existing deadlines.
+    seconds = 8 if len(refs) > 1 and "refs/heads/main" in refs else 3
+    if group_retry:
+        if seconds != 8:
+            raise ValueError("not a publication group")
+        seconds = 12  # the writer's existing ls-remote fallback budget
     result = subprocess.run([
         "curl", "--disable", "--silent", "--fail", "--proto", "=https",
-        "--connect-timeout", "2", "--max-time", "3", "--max-filesize", str(1024 * len(refs)),
+        "--connect-timeout", "2", "--max-time", str(seconds), "--max-filesize", str(1024 * len(refs)),
         "-H", "Content-Type: application/x-git-upload-pack-request",
         "-H", "Accept: application/x-git-upload-pack-result",
         "-H", "Git-Protocol: version=2", "--data-binary", "@-",
         "--write-out", "\n%{http_code} %{content_type}", url + ".git/git-upload-pack",
-    ], input=request, stdout=subprocess.PIPE, timeout=4)
+    ], input=request, stdout=subprocess.PIPE, timeout=seconds + 1)
     end = b"0000\n200 application/x-git-upload-pack-result"
+    if result.returncode == 28 and result.stdout in (b"", b"\n000 "):
+        raise NoAdvertisement("no response before timeout")
     if result.returncode or not result.stdout.endswith(end):
         raise ValueError("incomplete advertisement")
     live = {}
@@ -49,12 +63,35 @@ def advertised_refs(origin, repository, refs):
     return live
 
 
-def matches(origin, repository, pr, head):
+def publication_refs(origin, repository, refs):
+    # After an unanswered public request, spend the second read on the
+    # same exact prefixes. An ordinary ls-remote can transfer every pull
+    # ref before filtering locally. Never combine two advertisements.
+    try:
+        return advertised_refs(origin, repository, refs)
+    except NoAdvertisement:
+        if len(refs) < 2 or "refs/heads/main" not in refs:
+            raise
+    try:
+        live = advertised_refs(origin, repository, refs, group_retry=True)
+        if "refs/heads/main" not in live or "0" * 40 in live.values():
+            raise ValueError("invalid second advertisement")
+        return live
+    except (OSError, ValueError, subprocess.SubprocessError):
+        # Both live reads spent. The caller must use an atomic fetch.
+        sys.exit(75)
+
+
+def matches(origin, repository, pr, head, *, classify=False):
     if not re.fullmatch(r"[1-9][0-9]*", pr) or not re.fullmatch(r"[0-9a-f]{40}", head):
         return False
     ref = f"refs/pull/{pr}/head"
     try:
         return advertised_refs(origin, repository, [ref]).get(ref) == head
+    except NoAdvertisement:
+        if classify:
+            raise
+        return False
     except ValueError:
         return False
 
@@ -104,20 +141,77 @@ def alternate_refs(origin, repository, numbers):
     return heads
 
 
+def api_refs(origin, repository, refs, run=None):
+    """16 Dec: the same "<sha>\t<ref>" lines as a Git ref read, from one GraphQL query (the API budget was 97% unused
+    while GitHub refused or timed out the merger's Git reads). Only an open, non-draft pull request into main whose
+    head branch still points at headRefOid is listed; any other answer omits the ref, as an absent Git ref would.
+    A malformed or partial reply lists nothing (exit 1)."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        raise ValueError("invalid repository")
+    url = f"https://github.com/{repository}"
+    if origin not in (url, url + ".git"):
+        raise ValueError("origin does not match the public repository")
+    if not 1 <= len(refs) <= 64 or any(not re.fullmatch(r"refs/heads/main|refs/pull/[1-9][0-9]{0,8}/head", r) for r in refs):
+        raise ValueError("invalid requested ref")
+    numbers = sorted({int(r.split("/")[2]) for r in refs if r.startswith("refs/pull/")})
+    fields = [f"p{n}:pullRequest(number:{n})" + "{number state isDraft baseRefName headRefOid "
+              "headRefName headRef{name target{__typename oid}}}" for n in numbers]
+    owner, name = repository.split("/")
+    query = ("query($owner:String!,$name:String!){repository(owner:$owner,name:$name){nameWithOwner "
+             'main:ref(qualifiedName:"refs/heads/main"){name target{__typename oid}} ' + " ".join(fields) + "}}")
+    body = json.dumps(dict(query=query, variables=dict(owner=owner, name=name)))
+    if run is None:
+        run = lambda data: subprocess.run(["bash", "-c", "gh api graphql --hostname github.com --input -"],
+                                          input=data, capture_output=True, text=True, timeout=8, check=True).stdout
+    answer = json.loads(run(body))
+    if answer.get("errors") or answer["data"]["repository"]["nameWithOwner"] != repository:
+        raise ValueError("incomplete repository response")
+    data = answer["data"]["repository"]
+    live = {}
+    main = data["main"]
+    if not (main and main["name"] == "main" and main["target"]["__typename"] == "Commit"
+            and re.fullmatch(r"[0-9a-f]{40}", main["target"]["oid"])):
+        raise ValueError("main unreadable")
+    if "refs/heads/main" in refs:
+        live["refs/heads/main"] = main["target"]["oid"]
+    for n in numbers:
+        pr = data[f"p{n}"]
+        if not pr:
+            continue
+        head, source = pr["headRefOid"], pr["headRef"]
+        if (type(pr["number"]) is int and pr["number"] == n and pr["state"] == "OPEN" and pr["isDraft"] is False
+                and pr["baseRefName"] == "main" and isinstance(head, str) and re.fullmatch(r"[0-9a-f]{40}", head)
+                and source and pr["headRefName"] and source["name"] == pr["headRefName"]
+                and source["target"]["__typename"] == "Commit" and source["target"]["oid"] == head):
+            live[f"refs/pull/{n}/head"] = head
+    return live
+
+
 if __name__ == "__main__":
     try:
         origin = subprocess.check_output(["git", "-C", "base", "remote", "get-url", "origin"], text=True).strip()
         if sys.argv[1:2] == ["--alternate"]:
             for ref, head in alternate_refs(origin, os.environ["REPO"], sys.argv[2:]).items():
                 print(f"{head}\t{ref}")
-        elif sys.argv[1:2] == ["--group"]:
+        elif sys.argv[1:2] == ["--api-refs"]:
+            for ref, head in api_refs(origin, os.environ["REPO"], sys.argv[2:]).items():
+                print(f"{head}\t{ref}")
+        elif sys.argv[1:2] in (["--group"], ["--paced-group"]):
             refs = sys.argv[2:]
-            live = advertised_refs(origin, os.environ["REPO"], refs)
+            read = publication_refs if sys.argv[1] == "--paced-group" else advertised_refs
+            live = read(origin, os.environ["REPO"], refs)
             if "refs/heads/main" not in live:
                 sys.exit(1)
             for ref, head in live.items():
                 print(f"{head}\t{ref}")
         else:
-            sys.exit(0 if matches(origin, os.environ["REPO"], os.environ["PR"], os.environ["HEAD_SHA"]) else 1)
+            try:
+                current = matches(origin, os.environ["REPO"], os.environ["PR"], os.environ["HEAD_SHA"],
+                                  classify=sys.argv[1:] == ["--classify-head"])
+            except NoAdvertisement:
+                # A first read with no HTTP reply may get an independent
+                # check. A missing, conflicting or malformed reply cannot.
+                sys.exit(75)
+            sys.exit(0 if current else 1)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
         sys.exit(1)

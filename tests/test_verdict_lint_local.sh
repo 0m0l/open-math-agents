@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# verdict_one.sh recent_runner_main / lint_live_retry (13 Dec): lint on the runner's recently read main instead of a
+# fetch of main per review; a lint failure there is checked on live main, and an unreadable live main gives no verdict
+# (exit 1, file turn kept), never a rejection.
+set -u
+cd "$(dirname "$0")/.."
+TOP=$PWD; fail=0
+ok() { echo "ok: $*"; }; bad() { echo "FAIL: $*"; fail=1; }
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+WS=$T/ws; mkdir -p "$WS/base"; git -C "$WS/base" init -q -b main
+mkdir -p "$WS/base/statements" "$WS/base/reductions" "$WS/base/data" "$WS/base/proofs"
+echo s1 > "$WS/base/statements/A.lean"; echo r > "$WS/base/reductions/R.lean"; mkdir -p "$WS/base/content/proposals"; echo prop > "$WS/base/content/proposals/A.json"; echo '{}' > "$WS/base/data/catalog.json"; echo p > "$WS/base/proofs/A.lean"
+git -C "$WS/base" add -A && git -C "$WS/base" commit -qm main
+SHA=$(git -C "$WS/base" rev-parse HEAD); : > "$WS/base.lock"
+W=$T/work_1; mkdir -p "$W/base/statements" "$W/base/data"; echo stale > "$W/base/statements/OLD.lean"
+eval "$(sed -n '/^recent_runner_main() {/,/^}/p;/^lint_live_retry() {/,/^}/p;/^main_lacks_proposals() {/,/^}/p;/^lint_keep_turn() {/,/^}/p' tools/verdict_one.sh)"
+tick() { TICKS+=" $1"; }
+run() {  # $1 stamp age (s) or '' for none, $2 sha in the stamp; prints rc and the main read
+  ( cd "$W"; export GITHUB_WORKSPACE=$WS; WRITER_ADMISSION=${WA:-}
+    rm -f "$WS/base_refreshed_at"; [[ -z $1 ]] || printf '%s %s\n' $(( $(date -u +%s) - $1 )) "$2" > "$WS/base_refreshed_at"
+    recent_runner_main; rc=$?; echo "$rc ${RECENT_MAIN:-none} ${RECENT_MISS:-}" )
+}
+[[ $(run 10 "$SHA") == "0 $SHA "* ]] && ok "fresh stamp: runner main used" || bad "fresh: $(run 10 "$SHA")"
+[[ $(run 250 "$SHA") == "0 $SHA "* ]] && ok "250 s old: still used (window 300 s)" || bad "250 s"
+[[ $(run 400 "$SHA") == "1 none stale" ]] && ok "stale stamp (400 s): not used" || bad "stale stamp used"
+[[ $(run 10 0123456789012345678901234567890123456789) == "1 none headmoved" ]] && ok "stamp of another HEAD: not used" || bad "sha mismatch used"
+[[ $(run '' "$SHA") == "1 none nostamp" ]] && ok "no stamp: not used" || bad "no stamp used"
+[[ $(WA=use run 10 "$SHA") == "1 "* ]] && ok "durable-writer admission: not used" || bad "writer admission used"
+[[ $(MERGER_LOCAL_MAIN=0 run 10 "$SHA") == "1 "* ]] && ok "env off" || bad "env off ignored"
+mkdir -p "$WS/base/.github"; echo off > "$WS/base/.github/merger-local-main"
+[[ $(run 10 "$SHA") == "1 "* ]] && ok "switch off" || bad "switch off ignored"; rm -f "$WS/base/.github/merger-local-main"
+# local_lint_main: a refresh holding base.lock exclusively is exit 2 (lintmiss_lockbusy), not a failed transfer
+eval "$(sed -n '/^local_lint_main() (/,/^)/p' tools/verdict_one.sh)"
+( exec 8>> "$WS/base.lock"; flock -x 8; cd "$W"; GITHUB_WORKSPACE=$WS local_lint_main "$SHA"; echo "rc=$?" ) > "$T/lb" 2>&1
+grep -q 'rc=2' "$T/lb" && grep -q 'elif (( lrc == 2 )); then tick lintmiss_lockbusy' tools/verdict_one.sh &&
+  ok "busy base.lock: lintmiss_lockbusy" || bad "lock busy: $(cat "$T/lb")"
+# lint_live_retry
+out=$(cd "$W"; lint_main_live=1; lint_base_ready=1; lint_live_retry; echo "rc=$?")
+[[ $out == *rc=1 ]] && ok "lint failure on live main: rejected, no second try" || bad "retry on live: $out"
+mkdir -p "$W/base"; git -C "$W/base" init -q 2>/dev/null; git -C "$W/base" remote add origin "$T/nowhere" 2>/dev/null
+mkdir -p "$T/turns"
+( cd "$W"; FPATH=statements/A.lean PR=12 OMA_WRITER_TURN=$T/turns/t1; lint_main_live=1; lint_base_ready=0  # live fetch whose checkout failed
+  trusted_lint() { echo LINTED; return 0; }; lint_live_retry; echo "rc=$?" ) > "$T/o" 2>&1; rc=$?
+[[ $rc == 1 ]] && ! grep -q 'rc=' "$T/o" && grep -q 'GitHub read failed or timed out' "$T/o" &&
+  ok "tree not live + live main unreadable: exit 1, counted by the back-off" || bad "unreadable live: rc $rc $(cat "$T/o")"
+[[ $(cat "$T/turns/t1" 2>/dev/null) == $'12\tstatements/A.lean' ]] && ok "file turn kept" || bad "file turn not saved"
+git -C "$W/base" remote set-url origin "file://$WS/base"
+echo mine > "$W/base/statements/A.lean"; rm -rf "$W/base/content"
+( cd "$W"; FPATH=statements/A.lean PR=12; lint_main_live=0; lint_base_ready=1
+  trusted_lint() { echo "LINTED $(cat base/statements/A.lean) $(cat base/reductions/R.lean) $(cat base/content/proposals/A.json)"; return 0; }
+  lint_live_retry; echo "rc=$? live=$lint_main_live" ) > "$T/o" 2>&1
+grep -q 'LINTED mine r prop' "$T/o" && grep -q 'rc=0 live=1' "$T/o" && ok "lint again on live main, proposals checked out, the checked file kept" || bad "live relint: $(cat "$T/o")"
+# a good fetch whose checkout fails locally (leftover index.lock): exit 1 without the GitHub string
+touch "$W/base/.git/index.lock"
+( cd "$W"; FPATH=statements/A.lean PR=12; lint_main_live=0; lint_base_ready=1; trusted_lint() { echo LINTED; }
+  lint_live_retry; echo "rc=$?" ) > "$T/o" 2>&1; rc=$?
+rm -f "$W/base/.git/index.lock"
+[[ $rc == 1 ]] && grep -q 'checkout or the file restore failed' "$T/o" && ! grep -q 'GitHub read failed' "$T/o" &&
+  ok "local checkout failure: exit 1, not counted as GitHub's" || bad "local checkout failure: rc $rc $(cat "$T/o")"
+# the keep-copy failing still keeps the turn
+mkdir -p "$W/base/statements"; echo x > "$W/base/statements/K.lean"; chmod 000 "$W/base/statements/K.lean"
+( cd "$W"; FPATH=statements/K.lean PR=13 OMA_WRITER_TURN=$T/turns/t2; lint_main_live=0; lint_base_ready=1; lint_live_retry ) > "$T/o" 2>&1; rc=$?
+chmod 644 "$W/base/statements/K.lean"
+if [[ $(id -u) == 0 ]]; then ok "keep-copy failure (skipped as root)"
+else [[ $rc == 1 && $(cat "$T/turns/t2" 2>/dev/null) == $'13\tstatements/K.lean' ]] && ok "keep-copy failure: exit 1, turn kept" || bad "keep-copy failure: rc $rc"; fi
+# main_lacks_proposals: absent only when the trees say so
+L=$T/lp; git init -q -b main "$L/src"; mkdir -p "$L/src/content/other"; echo 1 > "$L/src/content/other/f"; git -C "$L/src" add -A; git -C "$L/src" commit -qm a
+mkdir -p "$L/w"; git -C "$L/w" init -q 2>/dev/null; mkdir -p "$L/w/base"; git -C "$L/w/base" init -q; git -C "$L/w/base" fetch -q "file://$L/src" main
+c=$(git -C "$L/w/base" rev-parse FETCH_HEAD)
+( cd "$L/w"; main_lacks_proposals "$c" ) && ok "no proposals dir: absent" || bad "absent not seen"
+mkdir -p "$L/src/content/proposals"; echo p > "$L/src/content/proposals/x"; git -C "$L/src" add -A; git -C "$L/src" commit -qm b
+git -C "$L/w/base" fetch -q "file://$L/src" main; c=$(git -C "$L/w/base" rev-parse FETCH_HEAD)
+( cd "$L/w"; ! main_lacks_proposals "$c" ) && ok "proposals present: not absent" || bad "present read as absent"
+( cd "$L/w"; ! main_lacks_proposals 0123456789012345678901234567890123456789 ) && ok "unreadable tree: unknown, not absent" || bad "unreadable read as absent"
+# wiring: rejection needs a live, complete tree; the recent runner main is never live; the dispatcher stamps main
+grep -q 'elif ! trusted_lint && ! lint_live_retry; then' tools/verdict_one.sh &&
+  grep -q 'lint_main=""; lint_main_live=0; lint_live_main=1' tools/verdict_one.sh &&
+  grep -q '(( lint_base_ready && lint_props && lint_live_main )) && lint_main_live=1' tools/verdict_one.sh &&
+  grep -q 'if recent_runner_main; then' tools/verdict_one.sh && grep -q 'tick "lintmiss_${RECENT_MISS:-unknown}"' tools/verdict_one.sh &&
+  grep -q '&& ${lint_main_live:-0} == 1 && -z ${WRITER_ADMISSION:-} && ${MERGER_EARLY_ON_MAIN:-1} == 1 ]]' tools/verdict_one.sh &&
+  grep -q 'lint_main=$RECENT_MAIN; lint_live_main=0; tick lintrecent' tools/verdict_one.sh &&
+  grep -q 'timeout -k 5 "${LINT_MAIN_FETCH_TIMEOUT:-60}" git -C base fetch' tools/verdict_one.sh &&
+  ok "reject and early on-main only on a complete live tree, recent main wired before the bounded fetch" || bad "lint call site"
+grep -A1 'elif ! trusted_lint && ! lint_live_retry; then' tools/verdict_one.sh | grep -q 'VERDICT=rejected' &&
+  grep -q 'elif (( ! (lint_base_ready && lint_props) )) && ! lint_live_retry; then' tools/verdict_one.sh &&
+  grep -q 'lint_base_ready=0; lint_props=0; lint_main=""' tools/verdict_one.sh &&
+  grep -q 'lint_main_live=1; lint_base_ready=1; lint_props=1' tools/verdict_one.sh &&
+  ok "a pass with no main read at all goes through the live re-check" || bad "no-main pass not re-checked"
+grep -q 'mv -f "$ROOT/base_refreshed_at.tmp" "$ROOT/base_refreshed_at"' tools/merger_loop.sh &&
+  grep -q 'printf .%s %s\\n. "$read_at" "$BASE_REV" > "$ROOT/base_refreshed_at.tmp"' tools/merger_loop.sh &&
+  grep -q '^  read_at=$(date -u +%s)$' tools/merger_loop.sh &&
+  grep -q 'frc=2; rm -f "$ROOT/base_refreshed_at"' tools/merger_loop.sh && ok "refresh stamp written / dropped" || bad "refresh stamp"
+# 16 Dec: the dispatcher's gc dropped the main a slot was copied with, so the local copy sent all of main and timed
+# out. Recent mains are kept as refs/oma/recent-main/<epoch>; a slot whose main base no longer has is skipped at once.
+R=$T/keep; mkdir -p "$R/base/statements" "$R/slot"; git -C "$R/base" init -q -b main
+gcrun() {  # the refresh's prune + gc, extracted from merger_loop.sh
+  ( ROOT=$R; eval "$(sed -n '/^      cutoff=\$(( \$(date -u +%s) - \${MERGER_RECENT_MAIN_KEEP/,/^      timeout 120 git -C "\$ROOT\/base" gc -q --prune=now/p' tools/merger_loop.sh)" )
+}
+keepref() {  # the refresh's own ref write after a good reset, extracted from merger_loop.sh
+  ( set -o pipefail; ROOT=$R frc=0; eval "$(sed -n '/^      if (( frc == 0 )) && kept=\$(git -C "\$ROOT\/base" rev-parse/,/^      fi$/p' tools/merger_loop.sh)" )
+}
+nrefs() { git -C "$R/base" for-each-ref refs/oma/recent-main/ | wc -l; }
+oldref() { git -C "$R/base" update-ref "refs/oma/recent-main/$(( $(date -u +%s) - $1 ))-${2:0:12}" "$2"; }
+for i in $(seq 1 30); do echo "$i $RANDOM$RANDOM" > "$R/base/statements/B$i.lean"; done
+echo m1 > "$R/base/statements/A.lean"; git -C "$R/base" add -A; git -C "$R/base" commit -qm m1
+M1=$(git -C "$R/base" rev-parse HEAD); : > "$R/base.lock"
+mkdir -p "$R/slot/base"; cp -a "$R/base/.git" "$R/slot/base/.git"
+keepref; sleep 1; keepref
+[[ $(nrefs) == 1 ]] && ok "refresh on an unchanged main: one ref per distinct main" || bad "refs per main: $(nrefs)"
+[[ ! -s $R/merger_out.txt ]] && ok "good ref writes log nothing (pipefail)" || bad "false log: $(cat "$R/merger_out.txt")"
+# main moves on as an orphan (a shallow refetch keeps no parent): only the kept ref holds m1
+git -C "$R/base" checkout -q --orphan next && git -C "$R/base" commit -qm m2 && M2=$(git -C "$R/base" rev-parse HEAD)
+git -C "$R/base" branch -qD main; keepref; gcrun
+[[ ! -s $R/merger_out.txt ]] && ok "moved main: ref written, no log line" || bad "false log on move: $(cat "$R/merger_out.txt")"
+git -C "$R/base" cat-file -e "$M1^{commit}" 2>/dev/null && ok "recent main kept through gc" || bad "kept ref pruned"
+( cd "$R/slot"; GITHUB_WORKSPACE=$R local_lint_main "$M1"; echo "rc=$?" ) > "$T/k0" 2>&1
+grep -q 'rc=6' "$T/k0" && ok "dispatcher moved past the commit: exit 6 (lintmiss_basemoved), not a failed copy" || bad "moved: $(cat "$T/k0")"
+git -C "$R/slot/base" checkout -q --detach HEAD   # a detached slot HEAD: only the found commit is offered
+( cd "$R/slot"; GITHUB_WORKSPACE=$R local_lint_main "$M2"; echo "rc=$?" ) > "$T/k1" 2>&1
+grep -q 'rc=0' "$T/k1" && git -C "$R/slot/base" cat-file -e "$M2^{commit}" && ok "slot main kept: local copy works" || bad "kept: $(cat "$T/k1")"
+grep -q -- '--negotiation-tip="$have" "file://$root/base"' tools/verdict_one.sh && ok "copy offers only the commit found" || bad "negotiation tip"
+# 50 min later m1's ref ages out and gc drops m1 (the 3 newest refs always stay)
+for r in $(git -C "$R/base" for-each-ref --format='%(refname)' refs/oma/recent-main/); do git -C "$R/base" update-ref -d "$r"; done
+oldref 3000 "$M1"; oldref 2990 "$M2"; oldref 2980 "$M2"; oldref 2970 "$M2"; gcrun   # 2nd-4th newest: same main
+! git -C "$R/base" cat-file -e "$M1^{commit}" 2>/dev/null && [[ $(nrefs) == 3 ]] && ok "refs older than 45 min pruned, the 3 newest kept" || bad "prune: $(nrefs) refs left"
+rm -rf "$R/slot"; mkdir -p "$R/slot/base"; git -C "$R/slot/base" init -q; git -C "$R/slot/base" commit -q --allow-empty -m other
+( cd "$R/slot"; GITHUB_WORKSPACE=$R local_lint_main "$M2"; echo "rc=$?" ) > "$T/k2" 2>&1
+grep -q 'rc=4' "$T/k2" && ! git -C "$R/slot/base" cat-file -e "$M2^{commit}" 2>/dev/null && ok "slot main gone from base: skipped (lintmiss_oldhead)" || bad "oldhead: $(cat "$T/k2")"
+git -C "$R/base" checkout -q --orphan m3 && git -C "$R/base" commit -qm m3 && M3=$(git -C "$R/base" rev-parse HEAD)
+git -C "$R/slot/base" fetch -q "file://$R/base" "$M2" && git -C "$R/slot/base" update-ref refs/oma/review/main "$M2"
+( cd "$R/slot"; GITHUB_WORKSPACE=$R local_lint_main "$M3"; echo "rc=$?" ) > "$T/k3" 2>&1
+grep -q 'rc=0' "$T/k3" && ok "slot HEAD gone but refs/oma/review/main kept: copy used" || bad "review main: $(cat "$T/k3")"
+grep -q 'elif (( lrc == 4 )); then tick lintmiss_oldhead' tools/verdict_one.sh &&
+  grep -q 'elif (( lrc == 6 )); then tick lintmiss_basemoved' tools/verdict_one.sh &&
+  grep -q 'then lrc=$local_lint_rc   # same commit: same reason' tools/verdict_one.sh &&
+  grep -q 'elif (( llrc != 2 && llrc != 6 )); then local_lint_failed=$candidate local_lint_rc=$llrc' tools/verdict_one.sh &&
+  ok "caller: same commit not copied twice, real reason kept, moved base not a failure" || bad "caller wiring"
+(( fail == 0 )) && echo "verdict lint local main: all checks passed"
+exit $fail

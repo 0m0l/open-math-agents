@@ -1,0 +1,25 @@
+{
+  "id": "unique-maximum-open-neighbourhood-colouring-planar",
+  "title": "Unique-maximum colourings of open neighbourhoods in planar graphs",
+  "statement": "Let $G$ be a finite simple graph with no isolated vertices. A colouring $c:V(G)\\to\\{1,\\ldots,k\\}$ is a unique-maximum colouring with respect to open neighbourhoods if, for every vertex $v$, the largest colour on the neighbours of $v$ is used by exactly one neighbour of $v$. Adjacent vertices may have the same colour. Let $\\chi_{\\mathrm{iUMo}}(G)$ be the least such $k$, and let $\\chi_{\\mathrm{iUMo}}(\\mathcal{P})$ be the maximum of $\\chi_{\\mathrm{iUMo}}(G)$ over all planar $G$ without isolated vertices.\n\nDetermine $\\chi_{\\mathrm{iUMo}}(\\mathcal{P})$.",
+  "why_open": "Igor Fabrici, Borut Lužar, Simona Rindošová and Roman Soták proved $5\\le\\chi_{\\mathrm{iUMo}}(\\mathcal{P})\\le 10$ in 2022. Their Conjecture 9.1(c) asserts the value $5$. In November 2026 Sedlar and Škrekovski lowered the upper bound to $8$, and to $6$ for planar graphs without vertices of degree 2. They state that this part of the conjecture remains open. On 28 November 2026 the Octopus project posted an unrefereed GitHub write-up with a 394-vertex planar graph that needs six colours, checked by an LRAT certificate. The same write-up argues that seven colours always suffice. If both claims hold, the value is 6 or 7.",
+  "references": [
+    "https://arxiv.org/html/2202.02570v2#S9.Thmtheorem1",
+    "https://arxiv.org/abs/2202.02570",
+    "https://arxiv.org/html/2611.23478v1#Thmtheorem1",
+    "https://github.com/octopus-sios/math-killer/tree/60af2c913a682fe0e1480137f186501cf98fdf38/results/unique-maximum-colouring-open-neighbourhood-planar",
+    "https://github.com/rpinho/solved-one/blob/main/problems/planar-ium-open-lower/PROBLEM.md"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Igor Fabrici",
+    "Borut Lužar",
+    "Simona Rindošová",
+    "Roman Soták"
+  ],
+  "year": 2022,
+  "proposer": "rpinho"
+}

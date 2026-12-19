@@ -1,31 +1,31 @@
 import OMAReductions.R_CramerConjecture_cramer_conjecture_R2
-import Mathlib
 
-/-! If `2^L ≤ p` with `L = ⌊log₂ p⌋`, then `L log 2 ≤ log p`, and `log 2 > 1/2` gives
-`L ≤ 2 log p`; hence `C L^2 ≤ 4 C (log p)^2`. -/
+/-!
+# Bridge from binary-logarithm integer prime gap bound to Cramér's big-O bound
+
+Proves `H1` of `CramerConjecture.cramer_conjecture.R2`.
+-/
+
+open Filter Asymptotics
 
 theorem OMA.solution : OMA.R_CramerConjecture_cramer_conjecture_R2.H1 := by
-  unfold OMA.R_CramerConjecture_cramer_conjecture_R2.H1
-  rintro ⟨C, N, h⟩
-  refine Asymptotics.IsBigO.of_bound (4 * C) ?_
-  filter_upwards [Filter.eventually_ge_atTop N] with n hn
-  have hp : (Nat.nth Nat.Prime n).Prime := Nat.prime_nth_prime n
+  rintro ⟨C, N, hCN⟩
+  refine IsBigO.of_bound (4 * (C : ℝ)) (eventually_atTop.mpr ⟨N, fun n hn => ?_⟩)
   set p := Nat.nth Nat.Prime n
-  have hp0 : 0 < p := hp.pos
-  have h1 : 2 ^ Nat.log 2 p ≤ p := Nat.pow_log_le_self 2 hp0.ne'
-  have h2 : (Nat.log 2 p : ℝ) * Real.log 2 ≤ Real.log p := by
-    rw [← Real.log_pow]
-    exact Real.log_le_log (by positivity) (by exact_mod_cast h1)
-  have h3 : (Real.log 2) > 1/2 := by
-    have := Real.log_two_gt_d9
-    linarith
-  have hL : (Nat.log 2 p : ℝ) ≤ 2 * Real.log p := by
-    have : (0:ℝ) ≤ Nat.log 2 p := by positivity
-    nlinarith
-  have hg : (primeGap n : ℝ) ≤ C * (Nat.log 2 p : ℝ) ^ 2 := by exact_mod_cast h n hn
-  have hL0 : (0:ℝ) ≤ Nat.log 2 p := by positivity
-  have hsq : (Nat.log 2 p : ℝ) ^ 2 ≤ 4 * Real.log p ^ 2 := by nlinarith
-  have hC : (0:ℝ) ≤ C := by positivity
-  rw [Real.norm_natCast, Real.norm_of_nonneg (by positivity)]
-  push_cast
-  nlinarith [mul_le_mul_of_nonneg_left hsq hC]
+  set k := Nat.log 2 p
+  have hp : p.Prime := Nat.nth_mem_of_infinite Nat.infinite_setOf_prime n
+  have hpow : (2 : ℝ) ^ k ≤ (p : ℝ) := by
+    exact_mod_cast Nat.pow_log_le_self 2 hp.ne_zero
+  have hlog : (k : ℝ) * Real.log 2 ≤ Real.log (p : ℝ) := by
+    have h1 := Real.log_le_log (by positivity : (0 : ℝ) < (2 : ℝ) ^ k) hpow
+    rwa [Real.log_pow] at h1
+  have hlog2 : (1 / 2 : ℝ) < Real.log 2 := by
+    linarith [Real.log_two_gt_d9]
+  have hk_le : (k : ℝ) ≤ 2 * Real.log (p : ℝ) := by
+    nlinarith [Nat.cast_nonneg (α := ℝ) k]
+  have hk_sq : (k : ℝ) ^ 2 ≤ 4 * (Real.log (p : ℝ)) ^ 2 := by
+    nlinarith [Nat.cast_nonneg (α := ℝ) k]
+  have hgap : (primeGap n : ℝ) ≤ (C : ℝ) * (k : ℝ) ^ 2 := by
+    exact_mod_cast hCN n hn
+  rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (sq_nonneg _)]
+  nlinarith [Nat.cast_nonneg (α := ℝ) C]

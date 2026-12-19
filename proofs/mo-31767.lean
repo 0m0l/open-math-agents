@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_31767
-import Mathlib
 
-open OMA.S_mo_31767
 
 /-! For each `n ≤ 8` and `k ≤ n` the image of the weight-`k` vectors under `x ↦ lexIdx n x + 1` is
 computed to be exactly `{1, …, C(n, k)}` and the number of such vectors is `C(n, k)`; equal

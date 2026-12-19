@@ -43,7 +43,7 @@ test("a trusted caller with an incomplete payload is refused, never sent to GitH
 
 test("the refusal stays retryable for tools/credit.sh (not one of its final errors)", () => {
   const credit = readFileSync(new URL("../tools/credit.sh", import.meta.url), "utf8");
-  const finals = credit.match(/"error":"\(([^)]+)\)"/)?.[1].split("|") ?? [];
+  const finals = JSON.parse(credit.match(/def final_errors:\s*(\[[^\]]+\])/s)?.[1] ?? "[]");
   assert.ok(finals.includes("bad_request"), "found credit.sh's list of final errors");
   assert.ok(!finals.includes("trusted_caller_required"));
   assert.ok(!finals.includes(creditRefusal({ pr: 1 }, 1, anon).error));
