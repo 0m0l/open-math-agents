@@ -46,6 +46,7 @@ inductive PE where
   | y : PE
   | add : PE → PE → PE
   | mul : PE → PE → PE
+open PE
 
 /-- Evaluation of a polynomial expression. -/
 def PE.ev (X Y : ℚ) : PE → ℚ
@@ -284,151 +285,151 @@ namespace R1
 def T (N k : ℕ) : ℚ :=
   (((-1 : ℚ) / 12) * ((4 : ℚ) + (N : ℚ)) * ((-1 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (N : ℚ))) * ((-3 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (N : ℚ))) * ((-2 : ℚ) + (k : ℚ) + ((-1 : ℚ) * (N : ℚ)))) * (Nat.choose (N + k + 3) (2 * k) : ℚ) * (Nat.factorial (k) : ℚ) * (-1 : ℚ) ^ (N + k)
 
-def tDen : PE := PE.mul (PE.c 3) (PE.mul (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 7) (PE.x)) (PE.y)))))
+def tDen : PE := mul (c 3) (mul (add (add (c 4) (x)) (y)) (mul (add (add (c 5) (x)) (y)) (mul (add (add (c 6) (x)) (y)) (add (add (c 7) (x)) (y)))))
 
-def tNum : PE := PE.mul (PE.add (PE.c 4) (PE.x)) (PE.mul (PE.add (PE.c 5) (PE.x)) (PE.mul (PE.add (PE.c (-1)) (PE.mul PE.y (PE.c 2))) (PE.mul (PE.add (PE.c 7) (PE.mul PE.x (PE.c 2))) (PE.mul (PE.add (PE.c 9) (PE.mul PE.x (PE.c 2))) (PE.mul (PE.add (PE.add (PE.c (-7)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-6)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c 1153800) (PE.mul PE.x (PE.add (PE.c 643409) (PE.mul PE.x (PE.add (PE.c 115441) (PE.mul PE.x (PE.c 6596))))))) (PE.mul PE.y (PE.add (PE.c 278160) (PE.mul PE.x (PE.add (PE.c 82780) (PE.mul PE.x (PE.c 6070))))))))))))))
+def tNum : PE := mul (add (c 4) (x)) (mul (add (c 5) (x)) (mul (add (c (-1)) (mul y (c 2))) (mul (add (c 7) (mul x (c 2))) (mul (add (c 9) (mul x (c 2))) (mul (add (add (c (-7)) (mul x (c (-1)))) (y)) (mul (add (add (c (-6)) (mul x (c (-1)))) (y)) (mul (add (add (c (-5)) (mul x (c (-1)))) (y)) (add (add (c 1153800) (mul x (add (c 643409) (mul x (add (c 115441) (mul x (c 6596))))))) (mul y (add (c 278160) (mul x (add (c 82780) (mul x (c 6070))))))))))))))
 
-def tKn : PE := PE.mul PE.y tNum
+def tKn : PE := mul y tNum
 
-def tOne : PE := PE.c 1
+def tOne : PE := c 1
 
-def tDen1 : PE := PE.mul (PE.c 3) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 7) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 8) (PE.x)) (PE.y)))))
+def tDen1 : PE := mul (c 3) (mul (add (add (c 5) (x)) (y)) (mul (add (add (c 6) (x)) (y)) (mul (add (add (c 7) (x)) (y)) (add (add (c 8) (x)) (y)))))
 
-def tK1 : PE := PE.add (PE.add (PE.c 7) (PE.x)) (PE.y)
+def tK1 : PE := add (add (c 7) (x)) (y)
 
-def tK2 : PE := PE.mul (PE.c (-1)) (PE.add (PE.add (PE.c (-7)) (PE.mul PE.x (PE.c (-1)))) (PE.y))
+def tK2 : PE := mul (c (-1)) (add (add (c (-7)) (mul x (c (-1)))) (y))
 
-def tK3 : PE := PE.mul tK1 tOne
+def tK3 : PE := mul tK1 tOne
 
-def tK4 : PE := PE.mul tK2 tOne
+def tK4 : PE := mul tK2 tOne
 
-def tK5 : PE := PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)
+def tK5 : PE := add (add (c 6) (x)) (y)
 
-def tK6 : PE := PE.mul (PE.c (-1)) (PE.add (PE.add (PE.c (-6)) (PE.mul PE.x (PE.c (-1)))) (PE.y))
+def tK6 : PE := mul (c (-1)) (add (add (c (-6)) (mul x (c (-1)))) (y))
 
-def tK7 : PE := PE.mul tK5 tK3
+def tK7 : PE := mul tK5 tK3
 
-def tK8 : PE := PE.mul tK6 tK4
+def tK8 : PE := mul tK6 tK4
 
-def tK9 : PE := PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)
+def tK9 : PE := add (add (c 5) (x)) (y)
 
-def tK10 : PE := PE.mul (PE.c (-1)) (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y))
+def tK10 : PE := mul (c (-1)) (add (add (c (-5)) (mul x (c (-1)))) (y))
 
-def tK11 : PE := PE.mul tK9 tK7
+def tK11 : PE := mul tK9 tK7
 
-def tK12 : PE := PE.mul tK10 tK8
+def tK12 : PE := mul tK10 tK8
 
-def tK13 : PE := PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)
+def tK13 : PE := add (add (c 4) (x)) (y)
 
-def tK14 : PE := PE.mul (PE.c (-1)) (PE.add (PE.add (PE.c (-4)) (PE.mul PE.x (PE.c (-1)))) (PE.y))
+def tK14 : PE := mul (c (-1)) (add (add (c (-4)) (mul x (c (-1)))) (y))
 
-def tK15 : PE := PE.mul tK13 tK11
+def tK15 : PE := mul tK13 tK11
 
-def tK16 : PE := PE.mul tK14 tK12
+def tK16 : PE := mul tK14 tK12
 
-def tK17 : PE := PE.add (PE.c 1) (PE.mul PE.y (PE.c 2))
+def tK17 : PE := add (c 1) (mul y (c 2))
 
-def tK18 : PE := PE.mul (PE.c (-1)) (PE.add (PE.add (PE.c (-7)) (PE.mul PE.x (PE.c (-1)))) (PE.y))
+def tK18 : PE := mul (c (-1)) (add (add (c (-7)) (mul x (c (-1)))) (y))
 
-def tK19 : PE := PE.mul tK17 tOne
+def tK19 : PE := mul tK17 tOne
 
-def tK20 : PE := PE.mul tK18 tOne
+def tK20 : PE := mul tK18 tOne
 
-def tK21 : PE := PE.mul (PE.c 2) (PE.add (PE.c 1) (PE.y))
+def tK21 : PE := mul (c 2) (add (c 1) (y))
 
-def tK22 : PE := PE.add (PE.add (PE.c 8) (PE.x)) (PE.y)
+def tK22 : PE := add (add (c 8) (x)) (y)
 
-def tK23 : PE := PE.mul tK21 tK19
+def tK23 : PE := mul tK21 tK19
 
-def tK24 : PE := PE.mul tK22 tK20
+def tK24 : PE := mul tK22 tK20
 
-def tK25 : PE := PE.c 1
+def tK25 : PE := c 1
 
-def tK26 : PE := PE.add (PE.c 1) (PE.y)
+def tK26 : PE := add (c 1) (y)
 
-def tK27 : PE := PE.mul tK25 tOne
+def tK27 : PE := mul tK25 tOne
 
-def tK28 : PE := PE.mul tK26 tOne
+def tK28 : PE := mul tK26 tOne
 
-def tK29 : PE := PE.c 12
+def tK29 : PE := c 12
 
-def tK30 : PE := PE.mul (PE.c (-1)) (PE.mul (PE.add (PE.c 4) (PE.x)) (PE.mul (PE.add (PE.add (PE.c (-3)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-2)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c (-1)) (PE.mul PE.x (PE.c (-1)))) (PE.y)))))
+def tK30 : PE := mul (c (-1)) (mul (add (c 4) (x)) (mul (add (add (c (-3)) (mul x (c (-1)))) (y)) (mul (add (add (c (-2)) (mul x (c (-1)))) (y)) (add (add (c (-1)) (mul x (c (-1)))) (y)))))
 
-def tK31 : PE := PE.c 12
+def tK31 : PE := c 12
 
-def tK32 : PE := PE.mul (PE.add (PE.c 5) (PE.x)) (PE.mul (PE.add (PE.add (PE.c (-4)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-3)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c (-2)) (PE.mul PE.x (PE.c (-1)))) (PE.y))))
+def tK32 : PE := mul (add (c 5) (x)) (mul (add (add (c (-4)) (mul x (c (-1)))) (y)) (mul (add (add (c (-3)) (mul x (c (-1)))) (y)) (add (add (c (-2)) (mul x (c (-1)))) (y))))
 
-def tK33 : PE := PE.c 12
+def tK33 : PE := c 12
 
-def tK34 : PE := PE.mul (PE.c (-1)) (PE.mul (PE.add (PE.c 6) (PE.x)) (PE.mul (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-4)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c (-3)) (PE.mul PE.x (PE.c (-1)))) (PE.y)))))
+def tK34 : PE := mul (c (-1)) (mul (add (c 6) (x)) (mul (add (add (c (-5)) (mul x (c (-1)))) (y)) (mul (add (add (c (-4)) (mul x (c (-1)))) (y)) (add (add (c (-3)) (mul x (c (-1)))) (y)))))
 
-def tK35 : PE := PE.c 12
+def tK35 : PE := c 12
 
-def tK36 : PE := PE.mul (PE.add (PE.c 7) (PE.x)) (PE.mul (PE.add (PE.add (PE.c (-6)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c (-4)) (PE.mul PE.x (PE.c (-1)))) (PE.y))))
+def tK36 : PE := mul (add (c 7) (x)) (mul (add (add (c (-6)) (mul x (c (-1)))) (y)) (mul (add (add (c (-5)) (mul x (c (-1)))) (y)) (add (add (c (-4)) (mul x (c (-1)))) (y))))
 
-def tK37 : PE := PE.c 12
+def tK37 : PE := c 12
 
-def tK38 : PE := PE.mul (PE.c (-1)) (PE.mul (PE.add (PE.c 8) (PE.x)) (PE.mul (PE.add (PE.add (PE.c (-7)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-6)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y)))))
+def tK38 : PE := mul (c (-1)) (mul (add (c 8) (x)) (mul (add (add (c (-7)) (mul x (c (-1)))) (y)) (mul (add (add (c (-6)) (mul x (c (-1)))) (y)) (add (add (c (-5)) (mul x (c (-1)))) (y)))))
 
-def tK39 : PE := PE.mul (tK29) (PE.mul (tK15) (tOne))
+def tK39 : PE := mul (tK29) (mul (tK15) (tOne))
 
-def tK40 : PE := PE.mul (tK30) (PE.mul (tK16) (tOne))
+def tK40 : PE := mul (tK30) (mul (tK16) (tOne))
 
-def tK41 : PE := PE.mul (tK31) (PE.mul (tK11) (tOne))
+def tK41 : PE := mul (tK31) (mul (tK11) (tOne))
 
-def tK42 : PE := PE.mul (tK32) (PE.mul (tK12) (tOne))
+def tK42 : PE := mul (tK32) (mul (tK12) (tOne))
 
-def tK43 : PE := PE.mul (tK33) (PE.mul (tK7) (tOne))
+def tK43 : PE := mul (tK33) (mul (tK7) (tOne))
 
-def tK44 : PE := PE.mul (tK34) (PE.mul (tK8) (tOne))
+def tK44 : PE := mul (tK34) (mul (tK8) (tOne))
 
-def tK45 : PE := PE.mul (tK35) (PE.mul (tK3) (tOne))
+def tK45 : PE := mul (tK35) (mul (tK3) (tOne))
 
-def tK46 : PE := PE.mul (tK36) (PE.mul (tK4) (tOne))
+def tK46 : PE := mul (tK36) (mul (tK4) (tOne))
 
-def tK47 : PE := PE.mul (tK37) (PE.mul (tOne) (tOne))
+def tK47 : PE := mul (tK37) (mul (tOne) (tOne))
 
-def tK48 : PE := PE.mul (tK38) (PE.mul (tOne) (tOne))
+def tK48 : PE := mul (tK38) (mul (tOne) (tOne))
 
-def tK49 : PE := PE.mul (tDen) (PE.mul (tOne) (tOne))
+def tK49 : PE := mul (tDen) (mul (tOne) (tOne))
 
-def tK50 : PE := PE.mul (tKn) (PE.mul (tOne) (tOne))
+def tK50 : PE := mul (tKn) (mul (tOne) (tOne))
 
-def tK51 : PE := PE.mul ((PE.shift tDen)) (PE.mul (tK23) (tK27))
+def tK51 : PE := mul ((shift tDen)) (mul (tK23) (tK27))
 
-def tK52 : PE := PE.mul (PE.c (-1)) (PE.mul ((PE.shift tKn)) (PE.mul (tK24) (tK28)))
+def tK52 : PE := mul (c (-1)) (mul ((shift tKn)) (mul (tK24) (tK28)))
 
-def tK53 : PE := PE.mul (PE.add (PE.c 1) (PE.y)) (PE.mul (PE.add (PE.c 1) (PE.mul PE.y (PE.c 2))) (PE.add (PE.add (PE.c 8) (PE.x)) (PE.y)))
+def tK53 : PE := mul (add (c 1) (y)) (mul (add (c 1) (mul y (c 2))) (add (add (c 8) (x)) (y)))
 
-def tK54 : PE := PE.mul (PE.c 6) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 7) (PE.x)) (PE.y))))
+def tK54 : PE := mul (c 6) (mul (add (add (c 5) (x)) (y)) (mul (add (add (c 6) (x)) (y)) (add (add (c 7) (x)) (y))))
 
-def tK55 : PE := PE.mul (PE.add (PE.c 1) (PE.y)) (PE.mul (PE.add (PE.c 4) (PE.x)) (PE.mul (PE.add (PE.c 5) (PE.x)) (PE.mul (PE.add (PE.c 7) (PE.mul PE.x (PE.c 2))) (PE.mul (PE.add (PE.c 9) (PE.mul PE.x (PE.c 2))) (PE.mul (PE.add (PE.add (PE.c (-7)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-6)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-5)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.mul (PE.add (PE.add (PE.c (-4)) (PE.mul PE.x (PE.c (-1)))) (PE.y)) (PE.add (PE.add (PE.c 1431960) (PE.mul PE.x (PE.add (PE.c 726189) (PE.mul PE.x (PE.add (PE.c 121511) (PE.mul PE.x (PE.c 6596))))))) (PE.mul PE.y (PE.add (PE.c 278160) (PE.mul PE.x (PE.add (PE.c 82780) (PE.mul PE.x (PE.c 6070)))))))))))))))
+def tK55 : PE := mul (add (c 1) (y)) (mul (add (c 4) (x)) (mul (add (c 5) (x)) (mul (add (c 7) (mul x (c 2))) (mul (add (c 9) (mul x (c 2))) (mul (add (add (c (-7)) (mul x (c (-1)))) (y)) (mul (add (add (c (-6)) (mul x (c (-1)))) (y)) (mul (add (add (c (-5)) (mul x (c (-1)))) (y)) (mul (add (add (c (-4)) (mul x (c (-1)))) (y)) (add (add (c 1431960) (mul x (add (c 726189) (mul x (add (c 121511) (mul x (c 6596))))))) (mul y (add (c 278160) (mul x (add (c 82780) (mul x (c 6070)))))))))))))))
 
-def tK56 : PE := PE.mul (PE.c 12) (PE.mul (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 7) (PE.x)) (PE.y)))))
+def tK56 : PE := mul (c 12) (mul (add (add (c 4) (x)) (y)) (mul (add (add (c 5) (x)) (y)) (mul (add (add (c 6) (x)) (y)) (add (add (c 7) (x)) (y)))))
 
-def tK57 : PE := PE.c 1
+def tK57 : PE := c 1
 
-def tK58 : PE := PE.mul (PE.add (PE.c 5) (PE.x)) (PE.mul (PE.add (PE.c 2744) (PE.mul PE.x (PE.c 263))) (PE.mul (PE.add (PE.c 9) (PE.mul PE.x (PE.c 2))) (PE.add (PE.c 9) (PE.mul PE.x (PE.c 2)))))
+def tK58 : PE := mul (add (c 5) (x)) (mul (add (c 2744) (mul x (c 263))) (mul (add (c 9) (mul x (c 2))) (add (c 9) (mul x (c 2)))))
 
-def tK59 : PE := PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)
+def tK59 : PE := add (add (c 4) (x)) (y)
 
-def tK60 : PE := PE.add (PE.c (-29922576)) (PE.mul PE.x (PE.add (PE.c (-19371030)) (PE.mul PE.x (PE.add (PE.c (-4389305)) (PE.mul PE.x (PE.add (PE.c (-361649)) (PE.mul PE.x (PE.add (PE.c 1424) (PE.mul PE.x (PE.c 1052))))))))))
+def tK60 : PE := add (c (-29922576)) (mul x (add (c (-19371030)) (mul x (add (c (-4389305)) (mul x (add (c (-361649)) (mul x (add (c 1424) (mul x (c 1052))))))))))
 
-def tK61 : PE := PE.mul (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y))
+def tK61 : PE := mul (add (add (c 4) (x)) (y)) (add (add (c 5) (x)) (y))
 
-def tK62 : PE := PE.mul (PE.c (-2)) (PE.mul (PE.add (PE.c 4) (PE.x)) (PE.add (PE.c 8009880) (PE.mul PE.x (PE.add (PE.c 7193108) (PE.mul PE.x (PE.add (PE.c 2163175) (PE.mul PE.x (PE.add (PE.c 270328) (PE.mul PE.x (PE.c 12140))))))))))
+def tK62 : PE := mul (c (-2)) (mul (add (c 4) (x)) (add (c 8009880) (mul x (add (c 7193108) (mul x (add (c 2163175) (mul x (add (c 270328) (mul x (c 12140))))))))))
 
-def tK63 : PE := PE.mul (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)))
+def tK63 : PE := mul (add (add (c 4) (x)) (y)) (mul (add (add (c 5) (x)) (y)) (add (add (c 6) (x)) (y)))
 
-def tK64 : PE := PE.mul (PE.c (-1)) (PE.mul (PE.add (PE.c 5) (PE.x)) (PE.add (PE.c 6048720) (PE.mul PE.x (PE.add (PE.c 6508782) (PE.mul PE.x (PE.add (PE.c 2572505) (PE.mul PE.x (PE.add (PE.c 433388) (PE.mul PE.x (PE.c 25332))))))))))
+def tK64 : PE := mul (c (-1)) (mul (add (c 5) (x)) (add (c 6048720) (mul x (add (c 6508782) (mul x (add (c 2572505) (mul x (add (c 433388) (mul x (c 25332))))))))))
 
-def tK65 : PE := PE.mul (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 5) (PE.x)) (PE.y)) (PE.mul (PE.add (PE.add (PE.c 6) (PE.x)) (PE.y)) (PE.add (PE.add (PE.c 7) (PE.x)) (PE.y))))
+def tK65 : PE := mul (add (add (c 4) (x)) (y)) (mul (add (add (c 5) (x)) (y)) (mul (add (add (c 6) (x)) (y)) (add (add (c 7) (x)) (y))))
 
-def tK66 : PE := PE.mul (PE.c 3) (PE.mul (PE.add (PE.c 4) (PE.x)) (PE.mul (PE.add (PE.c 8585) (PE.mul PE.x (PE.c 2111))) (PE.mul (PE.add (PE.c 7) (PE.mul PE.x (PE.c 2))) (PE.add (PE.c 7) (PE.mul PE.x (PE.c 2))))))
+def tK66 : PE := mul (c 3) (mul (add (c 4) (x)) (mul (add (c 8585) (mul x (c 2111))) (mul (add (c 7) (mul x (c 2))) (add (c 7) (mul x (c 2))))))
 
-def tK67 : PE := PE.c 4
+def tK67 : PE := c 4
 
-def tK68 : PE := PE.mul (PE.c 2) (PE.add (PE.add (PE.c 4) (PE.x)) (PE.y))
+def tK68 : PE := mul (c 2) (add (add (c 4) (x)) (y))
 
 /-- The telescoping certificate. -/
 def G (m k : ℕ) : ℚ :=

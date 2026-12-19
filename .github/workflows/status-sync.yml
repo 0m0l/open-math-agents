@@ -16,8 +16,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # Sparse checkout: this job only runs scripts/sync_erdos_status.py and updates data/catalog.json,
+      # avoiding checking out and rebasing over 150k+ Lean proof/statement/reduction files daily.
       - uses: actions/checkout@v4
-        with: { ref: main, fetch-depth: 1 }
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: |
+            scripts
+            data
       - name: Refresh the Erdős statuses
         run: python3 -I scripts/sync_erdos_status.py
       - name: Commit if anything changed

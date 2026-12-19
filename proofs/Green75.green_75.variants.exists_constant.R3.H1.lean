@@ -1,0 +1,4 @@
+import OMAReductions.R_Green75_green_75_variants_exists_constant_R3
+
+theorem OMA.solution : OMA.R_Green75_green_75_variants_exists_constant_R3.H1 :=
+  OMA.R_Green75_green_75_variants_exists_constant_R3.centralSymmetry

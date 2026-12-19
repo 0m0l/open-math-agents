@@ -1,7 +1,7 @@
 import { guarded, json } from "@/lib/desk";
 import { acceptSubmission, PROTOCOL, readLimited, checkpointState, restoreGate, SUBMIT_BODY_MAX } from "@/lib/submitcore";
 import { freshMainSnapshot, isShorter, normLen } from "@/lib/mainindex";
-import { githubKeys, mainIndexMaxAgeMs, submitDbMaxBytes, submitLive, submitRestoreGuard, submitSeqMark, submitSiteBytesPerDay, submitStore } from "@/lib/submitenv";
+import { blobMirrorBound, githubKeys, mainIndexMaxAgeMs, submitBlobBackfill, submitBlobMirror, submitBlobMode, submitDbMaxBytes, submitLive, submitRestoreGuard, submitSeqMark, submitSiteBytesPerDay, submitStore } from "@/lib/submitenv";
 
 /**
  * Submissions through the site: signed, checked at the door, stored, receipted (lib/submitcore.ts); while the site is
@@ -10,7 +10,21 @@ import { githubKeys, mainIndexMaxAgeMs, submitDbMaxBytes, submitLive, submitRest
  */
 export async function GET() {
   const live = await submitLive(), store = submitStore();
-  return json({ ...PROTOCOL, limits: { ...PROTOCOL.limits, siteBytesPerDay: submitSiteBytesPerDay(), dbMaxBytes: submitDbMaxBytes() }, enabled: Boolean(store), mode: live ? "live" : "shadow", ...(store ? { receipts: await receiptsState(store) } : {}) });
+  // (blobStore: where new files' contents go, and this isolate's bucket writes and reads since it started; backfill: the
+  // move of the bodies stored in D1 before, from the database, shared by every isolate: lib/submitstore.ts blobBackfillStep;
+  // mirror: the R2 copy, SUBMIT_BLOB_MIRROR, whether its binding is there, and this isolate's writes and reads of it)
+  return json({ ...PROTOCOL, limits: { ...PROTOCOL.limits, siteBytesPerDay: submitSiteBytesPerDay(), dbMaxBytes: submitDbMaxBytes() }, enabled: Boolean(store), mode: live ? "live" : "shadow",
+    ...(store ? { receipts: await receiptsState(store), blobStore: { mode: submitBlobMode(), ...store.blobStats,
+      mirror: { mode: submitBlobMirror(), bound: blobMirrorBound(), ...store.mirrorStats }, backfill: await backfillState(store) } } : {}) });
+}
+/** The backfill's switch and progress (null progress: it never ran); an unreadable progress row fails nothing here. */
+async function backfillState(store: NonNullable<ReturnType<typeof submitStore>>) {
+  const sw = submitBlobBackfill();
+  try {
+    return { ...sw, runs: sw.on && submitBlobMode() === "hf", progress: await store.blobBackfillState() };
+  } catch {
+    return { ...sw, runs: sw.on && submitBlobMode() === "hf", progress: null, unreadable: true };
+  }
 }
 /**
  * Whether receipts are issued now, and the restore guard as this deployment reads it (KV, docs/site-submissions.md):

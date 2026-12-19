@@ -1,74 +1,31 @@
 import OMAStatements.S_mo_34741
 
--- A Kripke countermodel, as the Heyting algebra of lower sets of the poset with a top `r`
--- above two incomparable points `w1, w2`: φ is `{w1}` and ψ is `{w2}`. Then `φ ⊓ ψ = ⊥`, so
--- `¬(φ ∧ ψ) = ⊤`, while `¬φ = {w2}` and `¬ψ = {w1}`, whose join misses `r`.
+abbrev OMA.P34741 := {x : Fin 2 × Fin 2 // x ≠ (0, 0)}
 
-namespace OMA.P_mo_34741
-
-inductive W
-  | r
-  | w1
-  | w2
-  deriving DecidableEq
-
-instance : PartialOrder W where
-  le x y := x = y ∨ y = W.r
-  le_refl x := Or.inl rfl
-  le_trans x y z hxy hyz := by
-    rcases hxy with rfl | rfl <;> rcases hyz with rfl | rfl <;> simp
-  le_antisymm x y hxy hyx := by
-    rcases hxy with h | h
-    · exact h
-    · rcases hyx with h' | h'
-      · exact h'.symm
-      · rw [h, h']
-
-theorem le_iff (x y : W) : x ≤ y ↔ x = y ∨ y = W.r := Iff.rfl
-
-theorem mem_himp (s t : LowerSet W) (x : W) :
-    x ∈ s ⇨ t ↔ ∀ y, y ≤ x → y ∈ s → y ∈ t := by
-  constructor
-  · intro h y hy hs
-    have h1 : LowerSet.Iic x ≤ s ⇨ t := (LowerSet.Iic_le).2 h
-    rw [le_himp_iff] at h1
-    exact h1 ⟨(LowerSet.mem_Iic_iff).2 hy, hs⟩
-  · intro h
-    have h1 : LowerSet.Iic x ⊓ s ≤ t := by
-      intro y hy
-      exact h y hy.1 hy.2
-    rw [← le_himp_iff] at h1
-    exact (LowerSet.Iic_le).1 h1
-
-theorem mem_Iic (x y : W) : y ∈ LowerSet.Iic x ↔ y ≤ x := LowerSet.mem_Iic_iff
-
-end OMA.P_mo_34741
-
-open OMA.P_mo_34741 in
 theorem OMA.solution : type_of% @OMA.S_mo_34741.main := by
   intro h
-  have hk := h (LowerSet W) (LowerSet.Iic W.w1) (LowerSet.Iic W.w2)
-  have hr : W.r ∈ (LowerSet.Iic W.w1 ⊓ LowerSet.Iic W.w2)ᶜ ⇨
-      (LowerSet.Iic W.w1)ᶜ ⊔ (LowerSet.Iic W.w2)ᶜ := by
-    rw [hk]
-    trivial
-  have hn1 : ∀ y, y ∈ (LowerSet.Iic W.w1)ᶜ ↔ y = W.w2 := by
-    intro y
-    rw [← himp_bot, mem_himp]
-    cases y <;> simp [le_iff]
-  have hn2 : ∀ y, y ∈ (LowerSet.Iic W.w2)ᶜ ↔ y = W.w1 := by
-    intro y
-    rw [← himp_bot, mem_himp]
-    cases y <;> simp [le_iff]
-  have hp := (mem_himp _ _ _).1 hr W.r (Or.inl rfl) (by
-    rw [← himp_bot, mem_himp]
-    intro y _ hy
-    have h1 := (mem_Iic _ _).1 hy.1
-    have h2 := (mem_Iic _ _).1 hy.2
-    rw [le_iff] at h1 h2
-    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> simp_all)
-  rcases hp with hp | hp
-  · have := (hn1 _).1 hp
-    simp at this
-  · have := (hn2 _).1 hp
-    simp at this
+  let u : OMA.P34741 := ⟨(1, 0), by decide⟩
+  let v : OMA.P34741 := ⟨(0, 1), by decide⟩
+  let t : OMA.P34741 := ⟨(1, 1), by decide⟩
+  have H := h (LowerSet OMA.P34741) (LowerSet.Iic u) (LowerSet.Iic v)
+  rw [himp_eq_top_iff] at H
+  have hab : LowerSet.Iic u ⊓ LowerSet.Iic v = ⊥ := by
+    ext ⟨⟨a, b⟩, hx⟩
+    simp only [LowerSet.coe_inf, LowerSet.coe_Iic, Set.mem_inter_iff, Set.mem_Iic, LowerSet.coe_bot,
+      Set.mem_empty_iff_false, iff_false, not_and, u, v, ← Subtype.coe_le_coe, Prod.mk_le_mk]
+    revert a b hx; decide
+  rw [hab, compl_bot, top_le_iff] at H
+  have ht : t ∈ (LowerSet.Iic u)ᶜ ⊔ (LowerSet.Iic v)ᶜ := by
+    rw [H]; exact LowerSet.mem_top
+  have key : ∀ w : OMA.P34741, w ≤ t → t ∈ (LowerSet.Iic w)ᶜ → False := by
+    intro w hw hc
+    have h1 : LowerSet.Iic t ≤ (LowerSet.Iic w)ᶜ := LowerSet.Iic_le.2 hc
+    rw [le_compl_iff_disjoint_right, disjoint_iff] at h1
+    have h2 : w ∈ LowerSet.Iic t ⊓ LowerSet.Iic w := by
+      rw [LowerSet.mem_inf_iff]; exact ⟨LowerSet.mem_Iic_iff.2 hw, LowerSet.mem_Iic_iff.2 le_rfl⟩
+    rw [h1] at h2
+    exact LowerSet.notMem_bot h2
+  rw [LowerSet.mem_sup_iff] at ht
+  rcases ht with ht | ht
+  · exact key u (by decide) ht
+  · exact key v (by decide) ht

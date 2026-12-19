@@ -9,10 +9,10 @@ open scoped BigOperators Topology
 
 namespace PrimeProgressionDensity
 
-private theorem prime_nth_pos (n : ℕ) : 0 < Nat.nth Nat.Prime n :=
+private theorem q0 (n : ℕ) : 0 < Nat.nth Nat.Prime n :=
   (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime n).pos
 
-private theorem nth_reciprocals_not_summable :
+private theorem q1 :
     ¬ Summable (fun n : ℕ => (1 : ℝ) / Nat.nth Nat.Prime n) := by
   let E : ℕ ≃ Nat.Primes :=
     (@Nat.Subtype.orderIsoOfNat (Set.ofPred Nat.Prime)
@@ -25,13 +25,13 @@ private theorem nth_reciprocals_not_summable :
     (Nat.nth_apply_eq_orderIsoOfNat Nat.infinite_setOfPred_prime n).symm
   simpa only [he] using h
 
-private theorem progression_reciprocals_not_summable (a d : ℕ) (hd : 0 < d) :
+private theorem q2 (a d : ℕ) (hd : 0 < d) :
     ¬ Summable (fun k : ℕ => (1 : ℝ) / Nat.nth Nat.Prime (a + d * k)) := by
   let : NeZero d := ⟨hd.ne'⟩
   let E := Nat.divModEquiv d
   let f := fun k : ℕ => (1 : ℝ) / Nat.nth Nat.Prime (a + d * k)
   intro h
-  apply nth_reciprocals_not_summable
+  apply q1
   apply (summable_nat_add_iff a).mp
   rw [← E.symm.summable_iff]
   have hs : Summable (fun p : ℕ × Fin d => f p.1) := by
@@ -42,20 +42,20 @@ private theorem progression_reciprocals_not_summable (a d : ℕ) (hd : 0 < d) :
   apply hs.of_nonneg_of_le (fun _ => by positivity)
   intro p
   apply one_div_le_one_div_of_le
-  · exact_mod_cast prime_nth_pos _
+  · exact_mod_cast q0 _
   · exact_mod_cast Nat.nth_monotone Nat.infinite_setOfPred_prime
       (show a + d * p.1 ≤ E.symm p + a by
         change a + d * p.1 ≤ (p.1 * d + p.2.val) + a
         rw [Nat.mul_comm d p.1]
         omega)
 
-noncomputable def avoiders (p : ℕ → ℕ) (M : ℕ) : Finset ℕ := by
+noncomputable def q3 (p : ℕ → ℕ) (M : ℕ) : Finset ℕ := by
   classical
   exact (Finset.Icc 1 M).filter (fun n => ∀ j, ¬ p j ∣ n)
 
-private theorem avoiders_card_le (p : ℕ → ℕ) (hp : ∀ j, Nat.Prime (p j))
+private theorem q4 (p : ℕ → ℕ) (hp : ∀ j, Nat.Prime (p j))
     (hi : Function.Injective p) (k M : ℕ) :
-    (avoiders p M).card ≤
+    (q3 p M).card ≤
       (M / (∏ i : Fin k, p i) + 1) * ∏ i : Fin k, (p i - 1) := by
   classical
   let Q := ∏ i : Fin k, p i
@@ -64,7 +64,7 @@ private theorem avoiders_card_le (p : ℕ → ℕ) (hp : ∀ j, Nat.Prime (p j))
   let F (i : Fin k) := {j : Fin (p i) // j ≠ 0}
   have hc (i : Fin k) : Fintype.card (F i) = p i - 1 := by
     simp [F]
-  let A := avoiders p M
+  let A := q3 p M
   have hm (x : A) : x.val ≤ M :=
     (Finset.mem_Icc.mp (Finset.mem_filter.mp x.prop).1).2
   have hnon (x : A) (i : Fin k) : x.val % p i ≠ 0 := by
@@ -109,8 +109,8 @@ private theorem avoiders_card_le (p : ℕ → ℕ) (hp : ∀ j, Nat.Prime (p j))
   simpa only [A, Fintype.card_coe, Fintype.card_prod, Fintype.card_fin,
     Fintype.card_pi, hc, Q] using hb
 
-theorem tendsto_avoiders (a d D : ℕ) (hd : 0 < d) :
-    Tendsto (fun X : ℕ => ((avoiders (fun j => Nat.nth Nat.Prime (a + d * j))
+theorem q5 (a d D : ℕ) (hd : 0 < d) :
+    Tendsto (fun X : ℕ => ((q3 (fun j => Nat.nth Nat.Prime (a + d * j))
       (D * X)).card : ℝ) / X) atTop (𝓝 0) := by
   classical
   let p := fun j => Nat.nth Nat.Prime (a + d * j)
@@ -124,7 +124,7 @@ theorem tendsto_avoiders (a d D : ℕ) (hd : 0 < d) :
   have hfn (j) : 0 ≤ f j := by dsimp [f]; positivity
   have hsum : Tendsto (fun k => ∑ j ∈ Finset.range k, f j) atTop atTop :=
     (not_summable_iff_tendsto_nat_atTop_of_nonneg hfn).mp
-      (progression_reciprocals_not_summable a d hd)
+      (q2 a d hd)
   have hexp := Real.tendsto_exp_neg_atTop_nhds_zero.comp hsum
   refine tendsto_order.2 ⟨fun c hc => Eventually.of_forall (fun X =>
     hc.trans_le (by positivity)), fun ε hε => ?_⟩
@@ -154,24 +154,24 @@ theorem tendsto_avoiders (a d D : ℕ) (hd : 0 < d) :
   have hX0 : 0 < X := hQ.trans_le hX
   have hXr : 0 < (X : ℝ) := by exact_mod_cast hX0
   have hQr : 0 < (Q : ℝ) := by exact_mod_cast hQ
-  have hb : ((avoiders p (D * X)).card : ℝ) ≤
+  have hb : ((q3 p (D * X)).card : ℝ) ≤
       ((D * X / Q + 1 : ℕ) : ℝ) * L := by
-    exact_mod_cast avoiders_card_le p hp hi k (D * X)
+    exact_mod_cast q4 p hp hi k (D * X)
   have hdiv : (((D * X / Q + 1 : ℕ) : ℝ) * Q) ≤ ((D : ℝ) + 1) * X := by
     have h : (D * X / Q + 1) * Q ≤ (D + 1) * X := by
       rw [Nat.add_mul, Nat.one_mul, Nat.add_mul, Nat.one_mul]
       exact Nat.add_le_add (Nat.div_mul_le_self _ _) hX
     exact_mod_cast h
-  have hcard : ((avoiders p (D * X)).card : ℝ) * Q ≤
+  have hcard : ((q3 p (D * X)).card : ℝ) * Q ≤
       (((D : ℝ) + 1) * X) * L := by
     calc
       _ ≤ (((D * X / Q + 1 : ℕ) : ℝ) * L) * Q :=
         mul_le_mul_of_nonneg_right hb hQr.le
       _ = ((((D * X / Q + 1 : ℕ) : ℝ) * Q) * L) := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_right hdiv (by positivity)
-  change ((avoiders p (D * X)).card : ℝ) / X < ε
+  change ((q3 p (D * X)).card : ℝ) / X < ε
   apply (div_lt_iff₀ hXr).2
-  apply (lt_of_le_of_lt (show ((avoiders p (D * X)).card : ℝ) ≤
+  apply (lt_of_le_of_lt (show ((q3 p (D * X)).card : ℝ) ≤
       (((D : ℝ) + 1) * X) * L / Q from (le_div_iff₀ hQr).2 hcard))
   calc
     _ = (((D : ℝ) + 1) * (L / Q)) * X := by ring
@@ -184,11 +184,11 @@ end PrimeProgressionDensity
 
 namespace OMA.P_mo_127040
 
-private theorem isoRefl (t : Tree) : Iso t t := by
+private theorem q6 (t : Tree) : Iso t t := by
   induction t with
   | node k f ih => exact ⟨Equiv.refl _, ih⟩
 
-private theorem isoSymm {t u : Tree} (h : Iso t u) : Iso u t := by
+private theorem q7 {t u : Tree} (h : Iso t u) : Iso u t := by
   induction t generalizing u with
   | node k f ih =>
     cases u with
@@ -197,7 +197,7 @@ private theorem isoSymm {t u : Tree} (h : Iso t u) : Iso u t := by
       refine ⟨e.symm, fun i => ?_⟩
       exact ih (e.symm i) (by simpa using he (e.symm i))
 
-private theorem isoTrans {t u v : Tree} (h : Iso t u) (j : Iso u v) : Iso t v := by
+private theorem q8 {t u v : Tree} (h : Iso t u) (j : Iso u v) : Iso t v := by
   induction t generalizing u v with
   | node k f ih =>
     cases u with
@@ -208,7 +208,7 @@ private theorem isoTrans {t u v : Tree} (h : Iso t u) (j : Iso u v) : Iso t v :=
         obtain ⟨d, hd⟩ := j
         exact ⟨e.trans d, fun i => ih i (he i) (hd (e i))⟩
 
-private theorem isoNodes {t u : Tree} (h : Iso t u) : nodes t = nodes u := by
+private theorem q9 {t u : Tree} (h : Iso t u) : nodes t = nodes u := by
   induction t generalizing u with
   | node k f ih =>
     cases u with
@@ -221,31 +221,31 @@ private theorem isoNodes {t u : Tree} (h : Iso t u) : nodes t = nodes u := by
           Finset.sum_congr rfl (fun i _ => ih i (he i))
         _ = ∑ j, nodes (g j) := Equiv.sum_comp e (fun j => nodes (g j))
 
-private theorem nodesChild {k : ℕ} (f : Fin k → Tree) (i : Fin k) :
+private theorem q10 {k : ℕ} (f : Fin k → Tree) (i : Fin k) :
     nodes (f i) < nodes (.node k f) := by
   have h : nodes (f i) ≤ ∑ j, nodes (f j) :=
     Finset.single_le_sum (f := fun j => nodes (f j)) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
   simp only [nodes]
   omega
 
-private theorem hasNodes {a t : Tree} (h : Has a t) : nodes a ≤ nodes t := by
+private theorem q11 {a t : Tree} (h : Has a t) : nodes a ≤ nodes t := by
   induction t with
   | node k f ih =>
     rcases h with h | ⟨i, hi⟩
-    · exact (isoNodes h).ge
-    · exact (ih i hi).trans (nodesChild f i).le
+    · exact (q9 h).ge
+    · exact (ih i hi).trans (q10 f i).le
 
-private theorem hasAtRoot {a t : Tree} (h : nodes t ≤ nodes a) :
+private theorem q12 {a t : Tree} (h : nodes t ≤ nodes a) :
     Has a t ↔ Iso t a := by
   cases t with
   | node k f =>
     constructor
     · rintro (hr | ⟨i, hi⟩)
       · exact hr
-      · exact False.elim ((not_le_of_gt ((nodesChild f i).trans_le h)) (hasNodes hi))
+      · exact False.elim ((not_le_of_gt ((q10 f i).trans_le h)) (q11 hi))
     · exact Or.inl
 
-private theorem hasIso {a t u : Tree} (h : Iso t u) : Has a t ↔ Has a u := by
+private theorem q13 {a t u : Tree} (h : Iso t u) : Has a t ↔ Has a u := by
   induction t generalizing u with
   | node k f ih =>
     cases u with
@@ -254,163 +254,163 @@ private theorem hasIso {a t u : Tree} (h : Iso t u) : Has a t ↔ Has a u := by
       have hh : Iso (.node k f) (.node l g) := ⟨e, he⟩
       constructor
       · rintro (ht | ⟨i, hi⟩)
-        · exact Or.inl (isoTrans (isoSymm hh) ht)
+        · exact Or.inl (q8 (q7 hh) ht)
         · exact Or.inr ⟨e i, (ih i (he i)).mp hi⟩
       · rintro (hu | ⟨j, hj⟩)
-        · exact Or.inl (isoTrans hh hu)
+        · exact Or.inl (q8 hh hu)
         · exact Or.inr ⟨e.symm j, (ih (e.symm j) (he (e.symm j))).mpr (by simpa using hj)⟩
 
-private noncomputable def replace (a b : Tree) : Tree → Tree
+private noncomputable def q14 (a b : Tree) : Tree → Tree
   | .node k f =>
     open Classical in
-    if nodes a < nodes (.node k f) then .node k (fun i => replace a b (f i))
+    if nodes a < nodes (.node k f) then .node k (fun i => q14 a b (f i))
     else if Iso (.node k f) a then b
     else if Iso (.node k f) b then a
     else .node k f
 
 open Classical in
-private theorem replaceSmall (a b t : Tree) (h : nodes t ≤ nodes a) :
-    replace a b t = if Iso t a then b else if Iso t b then a else t := by
+private theorem q15 (a b t : Tree) (h : nodes t ≤ nodes a) :
+    q14 a b t = if Iso t a then b else if Iso t b then a else t := by
   cases t
-  rw [replace, if_neg (not_lt_of_ge h)]
+  rw [q14, if_neg (not_lt_of_ge h)]
 
-private theorem replaceLarge (a b : Tree) {k : ℕ} (f : Fin k → Tree)
+private theorem q16 (a b : Tree) {k : ℕ} (f : Fin k → Tree)
     (h : nodes a < nodes (.node k f)) :
-    replace a b (.node k f) = .node k (fun i => replace a b (f i)) := by
-  rw [replace, if_pos h]
+    q14 a b (.node k f) = .node k (fun i => q14 a b (f i)) := by
+  rw [q14, if_pos h]
 
-private theorem replaceNodes {a b : Tree} (hs : nodes a = nodes b) (t : Tree) :
-    nodes (replace a b t) = nodes t := by
+private theorem q17 {a b : Tree} (hs : nodes a = nodes b) (t : Tree) :
+    nodes (q14 a b t) = nodes t := by
   induction t with
   | node k f ih =>
     by_cases h : nodes a < nodes (.node k f)
-    · rw [replaceLarge a b f h]
+    · rw [q16 a b f h]
       simp only [nodes, ih]
-    · rw [replaceSmall a b _ (Nat.le_of_not_gt h)]
+    · rw [q15 a b _ (Nat.le_of_not_gt h)]
       split_ifs with ha hb
-      · exact hs.symm.trans (isoNodes ha).symm
-      · exact hs.trans (isoNodes hb).symm
+      · exact hs.symm.trans (q9 ha).symm
+      · exact hs.trans (q9 hb).symm
       · rfl
 
-private theorem replaceIso {a b t u : Tree} (h : Iso t u) :
-    Iso (replace a b t) (replace a b u) := by
+private theorem q18 {a b t u : Tree} (h : Iso t u) :
+    Iso (q14 a b t) (q14 a b u) := by
   induction t generalizing u with
   | node k f ih =>
     cases u with
     | node l g =>
-      have hsz := isoNodes h
+      have hsz := q9 h
       by_cases hl : nodes a < nodes (.node k f)
-      · rw [replaceLarge a b f hl, replaceLarge a b g (hsz ▸ hl)]
+      · rw [q16 a b f hl, q16 a b g (hsz ▸ hl)]
         obtain ⟨e, he⟩ := h
         exact ⟨e, fun i => ih i (he i)⟩
       · have hla : Iso (.node k f) a ↔ Iso (.node l g) a :=
-          ⟨isoTrans (isoSymm h), isoTrans h⟩
+          ⟨q8 (q7 h), q8 h⟩
         have hlb : Iso (.node k f) b ↔ Iso (.node l g) b :=
-          ⟨isoTrans (isoSymm h), isoTrans h⟩
-        rw [replaceSmall a b _ (Nat.le_of_not_gt hl),
-          replaceSmall a b _ (hsz ▸ Nat.le_of_not_gt hl)]
+          ⟨q8 (q7 h), q8 h⟩
+        rw [q15 a b _ (Nat.le_of_not_gt hl),
+          q15 a b _ (hsz ▸ Nat.le_of_not_gt hl)]
         classical
         rw [hla, hlb]
         split_ifs
-        · exact isoRefl _
-        · exact isoRefl _
+        · exact q6 _
+        · exact q6 _
         · exact h
 
-private theorem replaceTwice {a b : Tree} (hs : nodes a = nodes b) (t : Tree) :
-    Iso (replace a b (replace a b t)) t := by
+private theorem q19 {a b : Tree} (hs : nodes a = nodes b) (t : Tree) :
+    Iso (q14 a b (q14 a b t)) t := by
   induction t with
   | node k f ih =>
     by_cases hl : nodes a < nodes (.node k f)
-    · have hl' : nodes a < nodes (.node k (fun i => replace a b (f i))) := by
-        simp only [nodes, replaceNodes hs]
+    · have hl' : nodes a < nodes (.node k (fun i => q14 a b (f i))) := by
+        simp only [nodes, q17 hs]
         exact hl
-      rw [replaceLarge a b f hl, replaceLarge a b _ hl']
+      rw [q16 a b f hl, q16 a b _ hl']
       exact ⟨Equiv.refl _, ih⟩
-    · rw [replaceSmall a b _ (Nat.le_of_not_gt hl)]
+    · rw [q15 a b _ (Nat.le_of_not_gt hl)]
       split_ifs with ha hb
-      · rw [replaceSmall a b b hs.ge]
+      · rw [q15 a b b hs.ge]
         split_ifs with hba
-        · exact isoTrans hba (isoSymm ha)
-        · exact isoSymm ha
-        · exact (‹¬Iso b b› (isoRefl b)).elim
-      · rw [replaceSmall a b a le_rfl, if_pos (isoRefl a)]
-        exact isoSymm hb
-      · rw [replaceSmall a b _ (Nat.le_of_not_gt hl), if_neg ha, if_neg hb]
-        exact isoRefl _
+        · exact q8 hba (q7 ha)
+        · exact q7 ha
+        · exact (‹¬Iso b b› (q6 b)).elim
+      · rw [q15 a b a le_rfl, if_pos (q6 a)]
+        exact q7 hb
+      · rw [q15 a b _ (Nat.le_of_not_gt hl), if_neg ha, if_neg hb]
+        exact q6 _
 
-private theorem replaceHas {a b : Tree} (hs : nodes a = nodes b) (t : Tree) :
-    Has b (replace a b t) ↔ Has a t := by
+private theorem q20 {a b : Tree} (hs : nodes a = nodes b) (t : Tree) :
+    Has b (q14 a b t) ↔ Has a t := by
   induction t with
   | node k f ih =>
     by_cases hl : nodes a < nodes (.node k f)
-    · have h₁ : ¬ Iso (.node k f) a := fun h => (ne_of_gt hl) (isoNodes h)
-      have h₂ : ¬ Iso (replace a b (.node k f)) b := by
+    · have h₁ : ¬ Iso (.node k f) a := fun h => (ne_of_gt hl) (q9 h)
+      have h₂ : ¬ Iso (q14 a b (.node k f)) b := by
         intro h
-        have he := isoNodes h
-        rw [replaceNodes hs, ← hs] at he
+        have he := q9 h
+        rw [q17 hs, ← hs] at he
         exact (ne_of_gt hl) he
-      rw [replaceLarge a b f hl] at h₂ ⊢
+      rw [q16 a b f hl] at h₂ ⊢
       simp only [Has, h₁, h₂, false_or, ih]
     · have hle : nodes (.node k f) ≤ nodes a := Nat.le_of_not_gt hl
-      rw [hasAtRoot hle, hasAtRoot (by rw [replaceNodes hs, ← hs]; exact hle),
-        replaceSmall a b _ hle]
+      rw [q12 hle, q12 (by rw [q17 hs, ← hs]; exact hle),
+        q15 a b _ hle]
       split_ifs with ha hb
-      · exact iff_of_true (isoRefl _) ha
-      · exact iff_of_false (fun hab => ha (isoTrans hb (isoSymm hab))) ha
+      · exact iff_of_true (q6 _) ha
+      · exact iff_of_false (fun hab => ha (q8 hb (q7 hab))) ha
       · exact iff_of_false hb ha
 
-private noncomputable def replaceQuot (a b : Tree) : UnorderedTree → UnorderedTree :=
-  Quot.lift (fun t => Quot.mk Iso (replace a b t)) (fun _ _ h => Quot.sound (replaceIso h))
+private noncomputable def q21 (a b : Tree) : UnorderedTree → UnorderedTree :=
+  Quot.lift (fun t => Quot.mk Iso (q14 a b t)) (fun _ _ h => Quot.sound (q18 h))
 
-private noncomputable def hostMap {a b : Tree} (hs : nodes a = nodes b) (n : ℕ) :
+private noncomputable def q22 {a b : Tree} (hs : nodes a = nodes b) (n : ℕ) :
     Hosts a n → Hosts b n := fun q =>
-  ⟨replaceQuot a b q.1, by
+  ⟨q21 a b q.1, by
     obtain ⟨t, ht, hn, hp⟩ := q.2
-    exact ⟨replace a b t, congrArg (replaceQuot a b) ht,
-      (replaceNodes hs t).trans hn, (replaceHas hs t).mpr hp⟩⟩
+    exact ⟨q14 a b t, congrArg (q21 a b) ht,
+      (q17 hs t).trans hn, (q20 hs t).mpr hp⟩⟩
 
-private noncomputable def hostMapBack {a b : Tree} (hs : nodes a = nodes b) (n : ℕ) :
+private noncomputable def q23 {a b : Tree} (hs : nodes a = nodes b) (n : ℕ) :
     Hosts b n → Hosts a n := fun q =>
-  ⟨replaceQuot a b q.1, by
+  ⟨q21 a b q.1, by
     obtain ⟨t, ht, hn, hp⟩ := q.2
-    have h := (replaceHas hs (replace a b t)).mp ((hasIso (replaceTwice hs t)).mpr hp)
-    exact ⟨replace a b t, congrArg (replaceQuot a b) ht, (replaceNodes hs t).trans hn, h⟩⟩
+    have h := (q20 hs (q14 a b t)).mp ((q13 (q19 hs t)).mpr hp)
+    exact ⟨q14 a b t, congrArg (q21 a b) ht, (q17 hs t).trans hn, h⟩⟩
 
-private theorem replaceQuotTwice {a b : Tree} (hs : nodes a = nodes b) (q : UnorderedTree) :
-    replaceQuot a b (replaceQuot a b q) = q := by
+private theorem q24 {a b : Tree} (hs : nodes a = nodes b) (q : UnorderedTree) :
+    q21 a b (q21 a b q) = q := by
   induction q using Quot.ind with
-  | mk t => exact Quot.sound (replaceTwice hs t)
+  | mk t => exact Quot.sound (q19 hs t)
 
-private noncomputable def hostsEquiv {a b : Tree} (hs : nodes a = nodes b) (n : ℕ) :
+private noncomputable def q25 {a b : Tree} (hs : nodes a = nodes b) (n : ℕ) :
     Hosts a n ≃ Hosts b n :=
-  ⟨hostMap hs n, hostMapBack hs n,
-    fun q => Subtype.ext (replaceQuotTwice hs q.1),
-    fun q => Subtype.ext (replaceQuotTwice hs q.1)⟩
+  ⟨q22 hs n, q23 hs n,
+    fun q => Subtype.ext (q24 hs q.1),
+    fun q => Subtype.ext (q24 hs q.1)⟩
 
-private theorem nodesPos (t : Tree) : 1 ≤ nodes t := by
+private theorem q26 (t : Tree) : 1 ≤ nodes t := by
   cases t
   simp [nodes]
 
-private theorem arityLtNodes (k : ℕ) (f : Fin k → Tree) : k < nodes (.node k f) := by
+private theorem q27 (k : ℕ) (f : Fin k → Tree) : k < nodes (.node k f) := by
   have h : (∑ _ : Fin k, (1 : ℕ)) ≤ ∑ i, nodes (f i) :=
-    Finset.sum_le_sum (fun i _ => nodesPos (f i))
+    Finset.sum_le_sum (fun i _ => q26 (f i))
   simp at h
   simp only [nodes]
   omega
 
-private theorem finiteBound (n : ℕ) : Finite {t : Tree // nodes t ≤ n} := by
+private theorem q28 (n : ℕ) : Finite {t : Tree // nodes t ≤ n} := by
   induction n with
   | zero =>
     letI : IsEmpty {t : Tree // nodes t ≤ 0} :=
-      ⟨fun t => (Nat.not_succ_le_zero 0) ((nodesPos t.1).trans t.2)⟩
+      ⟨fun t => (Nat.not_succ_le_zero 0) ((q26 t.1).trans t.2)⟩
     infer_instance
   | succ n ih =>
     letI := ih
     let C := Σ k : Fin (n+1), Fin k.val → {t : Tree // nodes t ≤ n}
     let encode : {t : Tree // nodes t ≤ n+1} → C
       | ⟨.node k f, h⟩ =>
-        ⟨⟨k, (arityLtNodes k f).trans_le h⟩,
-          fun i => ⟨f i, by have hi := nodesChild f i; omega⟩⟩
+        ⟨⟨k, (q27 k f).trans_le h⟩,
+          fun i => ⟨f i, by have hi := q10 f i; omega⟩⟩
     let decode : C → Tree := fun p => .node p.1.val (fun i => (p.2 i).1)
     have he (t : {t : Tree // nodes t ≤ n+1}) : decode (encode t) = t.1 := by
       rcases t with ⟨⟨k, f⟩, h⟩
@@ -418,123 +418,123 @@ private theorem finiteBound (n : ℕ) : Finite {t : Tree // nodes t ≤ n} := by
     exact Finite.of_injective encode (fun x y h =>
       Subtype.ext ((he x).symm.trans ((congrArg decode h).trans (he y))))
 
-private theorem finiteHosts (a : Tree) (n : ℕ) : Finite (Hosts a n) := by
-  letI := finiteBound n
+private theorem q29 (a : Tree) (n : ℕ) : Finite (Hosts a n) := by
+  letI := q28 n
   let rawMap : {t : {t : Tree // nodes t ≤ n} // nodes t.1 = n ∧ Has a t.1} →
       Hosts a n := fun t => ⟨Quot.mk Iso t.1.1, t.1.1, rfl, t.2⟩
   apply Finite.of_surjective rawMap
   rintro ⟨q, t, hq, hn, hh⟩
   exact ⟨⟨⟨t, hn.le⟩, hn, hh⟩, Subtype.ext hq⟩
 
-private theorem hasOwn (t : Tree) : Has t t := by
+private theorem q30 (t : Tree) : Has t t := by
   cases t
-  exact Or.inl (isoRefl _)
+  exact Or.inl (q6 _)
 
-private theorem hasTrans {a b t : Tree} (hab : Has a b) (hbt : Has b t) : Has a t := by
+private theorem q31 {a b t : Tree} (hab : Has a b) (hbt : Has b t) : Has a t := by
   induction t with
   | node k f ih =>
     rcases hbt with h | ⟨i, hi⟩
-    · exact (hasIso h).mpr hab
+    · exact (q13 h).mpr hab
     · exact Or.inr ⟨i, ih i hi⟩
 
-private def hasQuot (a : Tree) : UnorderedTree → Prop :=
-  Quot.lift (Has a) (fun _ _ h => propext (hasIso h))
+private def q32 (a : Tree) : UnorderedTree → Prop :=
+  Quot.lift (Has a) (fun _ _ h => propext (q13 h))
 
-private theorem hostsInclusion {a b : Tree} (hab : Has b a) (n : ℕ)
+private theorem q33 {a b : Tree} (hab : Has b a) (n : ℕ)
     (w : Tree) (hn : nodes w = n) (hb : Has b w) (ha : ¬ Has a w) :
     Nat.card (Hosts a n) < Nat.card (Hosts b n) := by
   classical
-  letI := finiteHosts a n
-  letI := finiteHosts b n
+  letI := q29 a n
+  letI := q29 b n
   letI := Fintype.ofFinite (Hosts a n)
   letI := Fintype.ofFinite (Hosts b n)
   let includeHost : Hosts a n → Hosts b n := fun q =>
     ⟨q.1, by
       obtain ⟨t, ht, hs, hh⟩ := q.2
-      exact ⟨t, ht, hs, hasTrans hab hh⟩⟩
+      exact ⟨t, ht, hs, q31 hab hh⟩⟩
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   apply Fintype.card_lt_of_injective_not_surjective includeHost
   · exact fun x y h => Subtype.ext (congrArg (fun q : Hosts b n => q.1) h)
   · intro h
     obtain ⟨⟨q, t, ht, _, hh⟩, he⟩ := h ⟨Quot.mk Iso w, w, rfl, hn, hb⟩
     have hq : q = Quot.mk Iso w := congrArg (fun q : Hosts b n => q.1) he
-    have hh' : hasQuot a (Quot.mk Iso t) := hh
-    exact ha (Eq.mp (congrArg (hasQuot a) (ht.trans hq)) hh')
+    have hh' : q32 a (Quot.mk Iso t) := hh
+    exact ha (Eq.mp (congrArg (q32 a) (ht.trans hq)) hh')
 
-private theorem leafNodes : nodes leaf = 1 := by simp [leaf, nodes]
+private theorem q34 : nodes leaf = 1 := by simp [leaf, nodes]
 
-private theorem unaryNodes (t : Tree) : nodes (unary t) = nodes t + 1 := by
+private theorem q35 (t : Tree) : nodes (unary t) = nodes t + 1 := by
   simp [unary, nodes]
 
-private theorem limb18Nodes : nodes limb18 = 6 := by
+private theorem q36 : nodes limb18 = 6 := by
   rw [limb18, nodes, Fin.sum_univ_three]
   have h₂ : (2 : Fin 3) ≠ 0 := by decide
-  norm_num [h₂, leafNodes, unaryNodes]
+  norm_num [h₂, q34, q35]
 
-private theorem limb19Nodes : nodes limb19 = 5 := by
-  rw [limb19, unaryNodes, nodes]
-  simp [leafNodes]
+private theorem q37 : nodes limb19 = 5 := by
+  rw [limb19, q35, nodes]
+  simp [q34]
 
-private def spread (k : ℕ) : Tree :=
+private def q38 (k : ℕ) : Tree :=
   .node (k+2) (Fin.cases limb19 (fun _ => leaf))
 
-private theorem spreadNodes (k : ℕ) : nodes (spread k) = k+7 := by
-  simp [spread, nodes, Fin.sum_univ_succ, limb19Nodes, leafNodes]
+private theorem q39 (k : ℕ) : nodes (q38 k) = k+7 := by
+  simp [q38, nodes, Fin.sum_univ_succ, q37, q34]
   omega
 
-private theorem spreadHas (k : ℕ) : Has limb19 (spread k) :=
-  Or.inr ⟨0, hasOwn limb19⟩
+private theorem q40 (k : ℕ) : Has limb19 (q38 k) :=
+  Or.inr ⟨0, q30 limb19⟩
 
-private theorem spreadAvoids (k : ℕ) : ¬ Has (unary limb19) (spread k) := by
+private theorem q41 (k : ℕ) : ¬ Has (unary limb19) (q38 k) := by
   rintro (h | ⟨i, hi⟩)
   · obtain ⟨e, _⟩ := h
     have he := Fintype.card_congr e
     simp at he
-  · have h := hasNodes hi
-    rw [unaryNodes, limb19Nodes] at h
+  · have h := q11 hi
+    rw [q35, q37] at h
     change 6 ≤ nodes (Fin.cases limb19 (fun _ => leaf) i) at h
     refine Fin.cases ?_ (fun j => ?_) i h
-    · simp [limb19Nodes]
-    · simp [leafNodes]
+    · simp [q37]
+    · simp [q34]
 
-private theorem strictFrequency (n : ℕ) (hn : 7 ≤ n) :
+private theorem q42 (n : ℕ) (hn : 7 ≤ n) :
     Nat.card (Hosts limb18 n) < Nat.card (Hosts limb19 n) := by
   have he : Hosts limb18 n ≃ Hosts (unary limb19) n :=
-    hostsEquiv (by rw [limb18Nodes, unaryNodes, limb19Nodes]) n
+    q25 (by rw [q36, q35, q37]) n
   rw [Nat.card_congr he]
-  have hm : nodes (spread (n-7)) = n := by rw [spreadNodes]; omega
-  have hh : Has limb19 (unary limb19) := Or.inr ⟨0, hasOwn limb19⟩
-  exact hostsInclusion hh n (spread (n-7)) hm (spreadHas _) (spreadAvoids _)
+  have hm : nodes (q38 (n-7)) = n := by rw [q39]; omega
+  have hh : Has limb19 (unary limb19) := Or.inr ⟨0, q30 limb19⟩
+  exact q33 hh n (q38 (n-7)) hm (q40 _) (q41 _)
 
-private theorem leafCode : matula leaf = 1 := by simp [leaf, matula]
+private theorem q43 : matula leaf = 1 := by simp [leaf, matula]
 
-private theorem unaryCode (t : Tree) :
+private theorem q44 (t : Tree) :
     matula (unary t) = Nat.nth Nat.Prime (matula t - 1) := by
   simp [unary, matula]
 
-private theorem limb18Code : matula limb18 = 18 := by
+private theorem q45 : matula limb18 = 18 := by
   rw [limb18, matula, Fin.prod_univ_three]
   have h₂ : (2 : Fin 3) ≠ 0 := by decide
-  norm_num [h₂, leafCode, unaryCode, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three]
+  norm_num [h₂, q43, q44, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three]
 
-private theorem limb19Code : matula limb19 = 19 := by
+private theorem q46 : matula limb19 = 19 := by
   have h : matula (.node 3 (fun _ => leaf)) = 8 := by
     rw [matula]
-    norm_num [leafCode, Nat.nth_prime_zero_eq_two]
-  rw [limb19, unaryCode, h]
+    norm_num [q43, Nat.nth_prime_zero_eq_two]
+  rw [limb19, q44, h]
   change Nat.nth Nat.Prime 7 = 19
   have hc : Nat.count Nat.Prime 19 = 7 := by decide
   rw [← hc, Nat.nth_count (by decide : Nat.Prime 19)]
 
 
-private theorem matching_filter_erase (S : Finset ℕ) (a y : ℕ) :
+private theorem q47 (S : Finset ℕ) (a y : ℕ) :
     (S.erase a).filter (· ≤ y) = (S.filter (· ≤ y)).erase a := by
   ext p
   simp only [Finset.mem_filter, Finset.mem_erase]
   tauto
 
 /-- Match both smallest remaining elements and repeat on the residual sets. -/
-private theorem matching_of_prefix (C D : Finset ℕ)
+private theorem q48 (C D : Finset ℕ)
     (h : ∀ y : ℕ, (D.filter (· ≤ y)).card ≤ (C.filter (· ≤ y)).card) :
     ∃ m : ℕ → ℕ, Set.InjOn m (↑D : Set ℕ) ∧
       ∀ d ∈ D, m d ∈ C ∧ m d ≤ d := by
@@ -556,7 +556,7 @@ private theorem matching_of_prefix (C D : Finset ℕ)
       by_cases hy : d ≤ y
       · have hd' : d ∈ D.filter (· ≤ y) := Finset.mem_filter.mpr ⟨hd, hy⟩
         have hc' : c ∈ C.filter (· ≤ y) := Finset.mem_filter.mpr ⟨hc, hcd.trans hy⟩
-        rw [matching_filter_erase, matching_filter_erase,
+        rw [q47, q47,
           Finset.card_erase_of_mem hd', Finset.card_erase_of_mem hc']
         exact Nat.sub_le_sub_right (h y) 1
       · have hz : (D.erase d).filter (· ≤ y) = ∅ := by
@@ -565,7 +565,7 @@ private theorem matching_of_prefix (C D : Finset ℕ)
           have hpy := Finset.mem_filter.mp hp
           exact hy ((D.min'_le p (Finset.mem_erase.mp hpy.1).2).trans hpy.2)
         simp [hz]
-    obtain ⟨m, hm, hmc⟩ := matching_of_prefix (C.erase c) (D.erase d) ht
+    obtain ⟨m, hm, hmc⟩ := q48 (C.erase c) (D.erase d) ht
     refine ⟨fun p => if p = d then c else m p, ?_, ?_⟩
     · intro p hp q hq he
       change p ∈ D at hp
@@ -594,7 +594,7 @@ private theorem matching_of_prefix (C D : Finset ℕ)
 termination_by D.card
 decreasing_by exact Finset.card_erase_lt_of_mem hd
 
-private theorem matching_sdiff_prefix (A B : Finset ℕ)
+private theorem q49 (A B : Finset ℕ)
     (h : ∀ y : ℕ, (B.filter (· ≤ y)).card ≤ (A.filter (· ≤ y)).card)
     (y : ℕ) :
     ((B \ A).filter (· ≤ y)).card ≤ ((A \ B).filter (· ≤ y)).card := by
@@ -619,7 +619,7 @@ private theorem matching_sdiff_prefix (A B : Finset ℕ)
   exact Nat.sub_le_sub_right (h y) I.card
 
 /-- Replace the prime factors from `B \\ A` by their matched factors from `A \\ B`. -/
-theorem matching_substitution (A B : Finset ℕ)
+theorem q50 (A B : Finset ℕ)
     (hA : ∀ p ∈ A, p.Prime) (hB : ∀ p ∈ B, p.Prime)
     (hprefix : ∀ y : ℕ, (B.filter (· ≤ y)).card ≤ (A.filter (· ≤ y)).card) :
     ∃ f : ℕ → ℕ,
@@ -629,8 +629,8 @@ theorem matching_substitution (A B : Finset ℕ)
       (∀ c ∈ A, ∀ k : ℕ, 0 < k → ∀ n : ℕ, n ≠ 0 →
         (∀ p ∈ A, ¬ p ∣ n) → f n = c ^ k → ∃ d ∈ B \ A, n = d ^ k) := by
   classical
-  obtain ⟨m, hm, hmc⟩ := matching_of_prefix (A \ B) (B \ A)
-    (matching_sdiff_prefix A B hprefix)
+  obtain ⟨m, hm, hmc⟩ := q48 (A \ B) (B \ A)
+    (q49 A B hprefix)
   let g (p : ℕ) : ℕ := if p ∈ B \ A then m p else p
   have hg (p : ℕ) (hp : p ∉ A) (hprime : p.Prime) :
       (g p).Prime ∧ g p ≤ p ∧ g p ∉ B := by
@@ -718,7 +718,7 @@ theorem matching_substitution (A B : Finset ℕ)
     rw [← Nat.prod_primeFactorsList hn, hl, List.prod_replicate]
 
 
-private theorem powerGap_growth {p q : ℕ} (hpq : p < q) (j : ℕ) :
+private theorem q51 {p q : ℕ} (hpq : p < q) (j : ℕ) :
     (p + j) * p ^ j ≤ q ^ (j + 1) := by
   induction j with
   | zero => simpa using hpq.le
@@ -738,7 +738,7 @@ private theorem powerGap_growth {p q : ℕ} (hpq : p < q) (j : ℕ) :
         _ = q ^ (j + 1 + 1) := (pow_succ q (j + 1)).symm
 
 /-- Eventually there are at least `K` exponents with `p^k ≤ B < q^k`. -/
-theorem eventual_powerGap {p q : ℕ} (hp : 1 < p) (hpq : p < q) (K : ℕ) :
+theorem q52 {p q : ℕ} (hp : 1 < p) (hpq : p < q) (K : ℕ) :
     ∀ᶠ B : ℕ in Filter.atTop,
       K ≤ ((Finset.range (B + 1)).filter (fun k => 0 < k ∧ p ^ k ≤ B ∧ B < q ^ k)).card := by
   have hq : 1 < q := hp.trans hpq
@@ -757,7 +757,7 @@ theorem eventual_powerGap {p q : ℕ} (hp : 1 < p) (hpq : p < q) (K : ℕ) :
     calc
       p ^ (j + (K + 2)) = p ^ (K + 2) * p ^ j := by rw [Nat.add_comm, pow_add]
       _ ≤ (p + j) * p ^ j := Nat.mul_le_mul_right _ (by omega)
-      _ ≤ q ^ (j + 1) := powerGap_growth hpq j
+      _ ≤ q ^ (j + 1) := q51 hpq j
       _ ≤ B := hlow
   rw [← Finset.card_range K]
   apply Finset.card_le_card_of_injOn (fun i : ℕ => j + 2 + i)
@@ -777,51 +777,51 @@ theorem eventual_powerGap {p q : ℕ} (hp : 1 < p) (hpq : p < q) (K : ℕ) :
     omega
 
 
-private theorem rankPrime_mono (b : Bool) : StrictMono (rankPrime b) :=
+private theorem q53 (b : Bool) : StrictMono (rankPrime b) :=
   fun _ _ h => Nat.nth_strictMono Nat.infinite_setOfPred_prime
     (Nat.add_lt_add_right h _)
 
-private theorem rankPrime_prime (b : Bool) (i : ℕ) : (rankPrime b i).Prime :=
+private theorem q54 (b : Bool) (i : ℕ) : (rankPrime b i).Prime :=
   Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime _
 
-private theorem rankPrime_odd (i : ℕ) : Odd (rankPrime true i) := by
-  apply (rankPrime_prime true i).eq_two_or_odd'.resolve_left
+private theorem q55 (i : ℕ) : Odd (rankPrime true i) := by
+  apply (q54 true i).eq_two_or_odd'.resolve_left
   have h : Nat.nth Nat.Prime 0 < rankPrime true i :=
     Nat.nth_strictMono Nat.infinite_setOfPred_prime (by
       change 0 < i + 1
       omega)
   simpa only [Nat.nth_prime_zero_eq_two] using h.ne'
 
-private theorem rawCode_mono (b : Bool) : StrictMono (rawCode b) := by
+private theorem q56 (b : Bool) : StrictMono (rawCode b) := by
   intro i j h
   cases b <;> simp [rawCode] <;> omega
 
-private theorem rawCode_pos (b : Bool) (i : ℕ) : 0 < rawCode b i := by
+private theorem q57 (b : Bool) (i : ℕ) : 0 < rawCode b i := by
   cases b <;> simp [rawCode]
 
-private theorem rawCode_odd (i : ℕ) : Odd (rawCode true i) :=
+private theorem q58 (i : ℕ) : Odd (rawCode true i) :=
   ⟨i, by simp [rawCode, two_mul]⟩
 
-private theorem rankPrime_gt (b : Bool) (i : ℕ) : rawCode b i < rankPrime b i := by
+private theorem q59 (b : Bool) (i : ℕ) : rawCode b i < rankPrime b i := by
   induction i with
   | zero => cases b <;> simp [rawCode, rankPrime, Nat.nth_prime_zero_eq_two,
       Nat.nth_prime_one_eq_three]
   | succ i ih =>
-    have hs : rankPrime b i < rankPrime b i.succ := rankPrime_mono b i.lt_succ_self
+    have hs : rankPrime b i < rankPrime b i.succ := q53 b i.lt_succ_self
     cases b
     · change i + 2 < rankPrime false i.succ
       change i + 1 < rankPrime false i at ih
       omega
-    · obtain ⟨k, hk⟩ := rankPrime_odd i
-      obtain ⟨l, hl⟩ := rankPrime_odd i.succ
+    · obtain ⟨k, hk⟩ := q55 i
+      obtain ⟨l, hl⟩ := q55 i.succ
       change 2 * (i + 1) + 1 < rankPrime true i.succ
       change 2 * i + 1 < rankPrime true i at ih
       omega
 
-private theorem codeRank_rawCode (b : Bool) (i : ℕ) : codeRank b (rawCode b i) = i := by
+private theorem q60 (b : Bool) (i : ℕ) : codeRank b (rawCode b i) = i := by
   cases b <;> simp [rawCode, codeRank] <;> omega
 
-private theorem rawCode_codeRank {b : Bool} {n : ℕ}
+private theorem q61 {b : Bool} {n : ℕ}
     (hn : 0 < n) (ho : b = true → Odd n) : rawCode b (codeRank b n) = n := by
   cases b
   · simp [rawCode, codeRank]
@@ -830,15 +830,15 @@ private theorem rawCode_codeRank {b : Bool} {n : ℕ}
     simp [rawCode, codeRank]
     omega
 
-private theorem reaches_mono {b : Bool} {m n : ℕ} (h : Reaches b m n) : m ≤ n := by
+private theorem q62 {b : Bool} {m n : ℕ} (h : Reaches b m n) : m ≤ n := by
   induction h with
   | seed => exact le_rfl
   | @step i j _ hd ih =>
-    have hd' : rankPrime b i ≤ rawCode b j := Nat.le_of_dvd (rawCode_pos b j) hd
-    have hl := (rankPrime_gt b i).trans_le hd'
-    exact ih.trans ((rawCode_mono b).lt_iff_lt.mp hl).le
+    have hd' : rankPrime b i ≤ rawCode b j := Nat.le_of_dvd (q57 b j) hd
+    have hl := (q59 b i).trans_le hd'
+    exact ih.trans ((q56 b).lt_iff_lt.mp hl).le
 
-private theorem reaches_cases {b : Bool} {m j : ℕ} :
+private theorem q63 {b : Bool} {m j : ℕ} :
     Reaches b m j ↔ j = m ∨ ∃ i, Reaches b m i ∧ rankPrime b i ∣ rawCode b j := by
   constructor
   · intro h
@@ -850,14 +850,14 @@ private theorem reaches_cases {b : Bool} {m j : ℕ} :
     · exact .step hi hd
 
 open Classical in
-private noncomputable def primePrefix (b : Bool) (m B : ℕ) : Finset ℕ :=
+private noncomputable def q64 (b : Bool) (m B : ℕ) : Finset ℕ :=
   (((Finset.range (Nat.count Nat.Prime (B+1) - if b then 1 else 0)).filter
       (Reaches b m)).image (rankPrime b))
 
-private theorem mem_primePrefix {b : Bool} {m B p : ℕ} :
-    p ∈ primePrefix b m B ↔ ∃ i, Reaches b m i ∧ rankPrime b i = p ∧ p ≤ B := by
+private theorem q65 {b : Bool} {m B p : ℕ} :
+    p ∈ q64 b m B ↔ ∃ i, Reaches b m i ∧ rankPrime b i = p ∧ p ≤ B := by
   classical
-  unfold primePrefix
+  unfold q64
   simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_range]
   have hi (i : ℕ) :
       i < Nat.count Nat.Prime (B+1) - (if b then 1 else 0) ↔ rankPrime b i ≤ B := by
@@ -869,212 +869,212 @@ private theorem mem_primePrefix {b : Bool} {m B p : ℕ} :
   simp only [hi]
   grind
 
-private theorem card_primePrefix (b : Bool) (m B : ℕ) :
-    (primePrefix b m B).card = prefixCount b m (Nat.count Nat.Prime (B+1) - if b then 1 else 0) := by
+private theorem q66 (b : Bool) (m B : ℕ) :
+    (q64 b m B).card = prefixCount b m (Nat.count Nat.Prime (B+1) - if b then 1 else 0) := by
   classical
-  unfold primePrefix prefixCount
-  exact Finset.card_image_of_injective _ (rankPrime_mono b).injective
+  unfold q64 prefixCount
+  exact Finset.card_image_of_injective _ (q53 b).injective
 
-private theorem filter_primePrefix (b : Bool) (m B y : ℕ) :
-    (primePrefix b m B).filter (· ≤ y) = primePrefix b m (min B y) := by
+private theorem q67 (b : Bool) (m B y : ℕ) :
+    (q64 b m B).filter (· ≤ y) = q64 b m (min B y) := by
   ext p
-  simp only [Finset.mem_filter, mem_primePrefix, le_min_iff]
+  simp only [Finset.mem_filter, q65, le_min_iff]
   grind
 
-private theorem primeCutoff_lt (b : Bool) {X : ℕ} (hX : 0 < X) {y : ℕ}
+private theorem q68 (b : Bool) {X : ℕ} (hX : 0 < X) {y : ℕ}
     (hy : y ≤ rawCode b (X-1)) :
     Nat.count Nat.Prime (y+1) - (if b then 1 else 0) < X := by
-  have h := rankPrime_gt b (X-1)
+  have h := q59 b (X-1)
   have h' : y+1 ≤ rankPrime b (X-1) := by omega
   have hc := (Nat.count_le_iff_le_nth Nat.infinite_setOfPred_prime).mpr h'
   change Nat.count Nat.Prime (y+1) ≤ X-1 + (if b then 1 else 0) at hc
   omega
 
 open Classical in
-private noncomputable def forbidden (b : Bool) (m B : ℕ) : Finset ℕ :=
-  if b then insert 2 (primePrefix b m B) else primePrefix b m B
+private noncomputable def q69 (b : Bool) (m B : ℕ) : Finset ℕ :=
+  if b then insert 2 (q64 b m B) else q64 b m B
 
-private theorem forbidden_prime {b : Bool} {m B p : ℕ} (hp : p ∈ forbidden b m B) :
+private theorem q70 {b : Bool} {m B p : ℕ} (hp : p ∈ q69 b m B) :
     p.Prime := by
-  cases b <;> simp only [forbidden, Bool.false_eq_true, if_false, if_true, Finset.mem_insert,
-    mem_primePrefix] at hp
+  cases b <;> simp only [q69, Bool.false_eq_true, if_false, if_true, Finset.mem_insert,
+    q65] at hp
   · obtain ⟨i, _, rfl, _⟩ := hp
-    exact rankPrime_prime _ _
+    exact q54 _ _
   · rcases hp with rfl | ⟨i, _, rfl, _⟩
     · exact Nat.prime_two
-    · exact rankPrime_prime _ _
+    · exact q54 _ _
 
-private theorem two_not_primePrefix (m B : ℕ) : 2 ∉ primePrefix true m B := by
+private theorem q71 (m B : ℕ) : 2 ∉ q64 true m B := by
   rintro h
-  obtain ⟨i, _, hi, _⟩ := mem_primePrefix.mp h
-  obtain ⟨k, hk⟩ := rankPrime_odd i
+  obtain ⟨i, _, hi, _⟩ := q65.mp h
+  obtain ⟨k, hk⟩ := q55 i
   omega
 
-private theorem forbidden_domination {b : Bool} {m n B : ℕ}
-    (h : ∀ y ≤ B, (primePrefix b n y).card ≤ (primePrefix b m y).card) :
-    ∀ y, ((forbidden b n B).filter (· ≤ y)).card ≤
-      ((forbidden b m B).filter (· ≤ y)).card := by
+private theorem q72 {b : Bool} {m n B : ℕ}
+    (h : ∀ y ≤ B, (q64 b n y).card ≤ (q64 b m y).card) :
+    ∀ y, ((q69 b n B).filter (· ≤ y)).card ≤
+      ((q69 b m B).filter (· ≤ y)).card := by
   intro y
   have hh := h (min B y) (min_le_left _ _)
   cases b
-  · simpa only [forbidden, Bool.false_eq_true, if_false, filter_primePrefix]
+  · simpa only [q69, Bool.false_eq_true, if_false, q67]
   · classical
-    simp only [forbidden, if_true, Finset.filter_insert, filter_primePrefix]
+    simp only [q69, if_true, Finset.filter_insert, q67]
     split_ifs
-    · simpa only [Finset.card_insert_of_notMem (two_not_primePrefix _ _), add_le_add_iff_right]
+    · simpa only [Finset.card_insert_of_notMem (q71 _ _), add_le_add_iff_right]
     · exact hh
 
 open Classical in
-private noncomputable def avoid (b : Bool) (m X : ℕ) : Finset ℕ :=
+private noncomputable def q73 (b : Bool) (m X : ℕ) : Finset ℕ :=
   (Finset.Icc 1 (rawCode b (X-1))).filter
-    (fun x => ∀ p ∈ forbidden b m (rawCode b (X-1)), ¬p ∣ x)
+    (fun x => ∀ p ∈ q69 b m (rawCode b (X-1)), ¬p ∣ x)
 
-private theorem mem_avoid {b : Bool} {m X x : ℕ} :
-    x ∈ avoid b m X ↔
+private theorem q74 {b : Bool} {m X x : ℕ} :
+    x ∈ q73 b m X ↔
       x ∈ Finset.Icc 1 (rawCode b (X-1)) ∧
-      ∀ p ∈ forbidden b m (rawCode b (X-1)), ¬p ∣ x := by
-  unfold avoid
+      ∀ p ∈ q69 b m (rawCode b (X-1)), ¬p ∣ x := by
+  unfold q73
   exact @Finset.mem_filter ℕ _ (fun _ => Classical.propDecidable _) _ _
 
-private theorem isSeed_not_multiple (b : Bool) (m : ℕ) :
+private theorem q75 (b : Bool) (m : ℕ) :
     ¬∃ i, Reaches b m i ∧ rankPrime b i ∣ rawCode b m := by
   rintro ⟨i, hi, hd⟩
-  have h := reaches_mono hi
-  have hh := (rankPrime_gt b i).trans_le (Nat.le_of_dvd (rawCode_pos b m) hd)
-  exact (not_lt_of_ge ((rawCode_mono b).monotone h)) hh
+  have h := q62 hi
+  have hh := (q59 b i).trans_le (Nat.le_of_dvd (q57 b m) hd)
+  exact (not_lt_of_ge ((q56 b).monotone h)) hh
 
-private theorem rawCode_avoid {b : Bool} {m X i : ℕ} (hX : 0 < X) :
-    rawCode b i ∈ avoid b m X ↔ i < X ∧ (i = m ∨ ¬ Reaches b m i) := by
+private theorem q76 {b : Bool} {m X i : ℕ} (hX : 0 < X) :
+    rawCode b i ∈ q73 b m X ↔ i < X ∧ (i = m ∨ ¬ Reaches b m i) := by
   classical
-  simp only [mem_avoid, Finset.mem_Icc]
-  have h1 : 1 ≤ rawCode b i := rawCode_pos b i
+  simp only [q74, Finset.mem_Icc]
+  have h1 : 1 ≤ rawCode b i := q57 b i
   have h2 : rawCode b i ≤ rawCode b (X-1) ↔ i < X := by
-    rw [(rawCode_mono b).le_iff_le]
+    rw [(q56 b).le_iff_le]
     omega
   simp only [h1, h2, true_and]
   refine and_congr_right fun hi => ?_
-  have hraw := (rawCode_mono b).monotone (show i ≤ X-1 by omega)
-  have hp : (∀ p ∈ primePrefix b m (rawCode b (X-1)), ¬p ∣ rawCode b i) ↔
+  have hraw := (q56 b).monotone (show i ≤ X-1 by omega)
+  have hp : (∀ p ∈ q64 b m (rawCode b (X-1)), ¬p ∣ rawCode b i) ↔
       ¬ (∃ j, Reaches b m j ∧ rankPrime b j ∣ rawCode b i) := by
     constructor
     · rintro h ⟨j, hj, hd⟩
-      exact h _ (mem_primePrefix.mpr ⟨j, hj, rfl,
-        (Nat.le_of_dvd (rawCode_pos b i) hd).trans hraw⟩) hd
+      exact h _ (q65.mpr ⟨j, hj, rfl,
+        (Nat.le_of_dvd (q57 b i) hd).trans hraw⟩) hd
     · rintro h p hp hd
-      obtain ⟨j, hj, rfl, _⟩ := mem_primePrefix.mp hp
+      obtain ⟨j, hj, rfl, _⟩ := q65.mp hp
       exact h ⟨j, hj, hd⟩
   have hf :
-      (∀ p ∈ forbidden b m (rawCode b (X-1)), ¬p ∣ rawCode b i) ↔
-        (∀ p ∈ primePrefix b m (rawCode b (X-1)), ¬p ∣ rawCode b i) := by
+      (∀ p ∈ q69 b m (rawCode b (X-1)), ¬p ∣ rawCode b i) ↔
+        (∀ p ∈ q64 b m (rawCode b (X-1)), ¬p ∣ rawCode b i) := by
     cases b
     · rfl
     · have ho : ¬2 ∣ rawCode true i := by
         simp [rawCode, Nat.dvd_iff_mod_eq_zero]
-      simp only [forbidden, if_true, Finset.mem_insert, or_imp, forall_and]
+      simp only [q69, if_true, Finset.mem_insert, or_imp, forall_and]
       simpa [ho]
-  rw [hf, hp, reaches_cases]
+  rw [hf, hp, q63]
   by_cases hj : i = m
   · subst i
-    exact iff_of_true (isSeed_not_multiple b m) (Or.inl rfl)
+    exact iff_of_true (q75 b m) (Or.inl rfl)
   · simp [hj]
 
-private theorem avoid_odd {m X x : ℕ} (h : x ∈ avoid true m X) : Odd x := by
-  have hh := (mem_avoid.mp h).2 2 (by simp [forbidden])
+private theorem q77 {m X x : ℕ} (h : x ∈ q73 true m X) : Odd x := by
+  have hh := (q74.mp h).2 2 (by simp [q69])
   rw [Nat.odd_iff]
   have hh' := Nat.dvd_iff_mod_eq_zero.not.mp hh
   omega
 
-private theorem card_avoid {b : Bool} {m X : ℕ} (hX : 0 < X) (hm : m < X) :
-    (avoid b m X).card + prefixCount b m X = X + 1 := by
+private theorem q78 {b : Bool} {m X : ℕ} (hX : 0 < X) (hm : m < X) :
+    (q73 b m X).card + prefixCount b m X = X + 1 := by
   classical
   let s := (Finset.range X).filter (fun i => ¬Reaches b m i)
   have hs : m ∉ s := by simp [s, Reaches.seed]
-  have he : (insert m s).image (rawCode b) = avoid b m X := by
+  have he : (insert m s).image (rawCode b) = q73 b m X := by
     ext x
     constructor
     · rintro hx
       obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-      exact (rawCode_avoid hX).mpr (by
+      exact (q76 hX).mpr (by
         simp only [s, Finset.mem_insert, Finset.mem_filter, Finset.mem_range] at hi
         rcases hi with rfl | ⟨h, hh⟩
         · exact ⟨hm, Or.inl rfl⟩
         · exact ⟨h, Or.inr hh⟩)
     · intro hx
-      have hxpos := (Finset.mem_Icc.mp (mem_avoid.mp hx).1).1
-      have heq := rawCode_codeRank (b := b) (n := x) (by omega) (fun hb => by
+      have hxpos := (Finset.mem_Icc.mp (q74.mp hx).1).1
+      have heq := q61 (b := b) (n := x) (by omega) (fun hb => by
         subst b
-        exact avoid_odd hx)
-      have ha : rawCode b (codeRank b x) ∈ avoid b m X := heq.symm ▸ hx
-      have hh := (rawCode_avoid hX).mp ha
+        exact q77 hx)
+      have ha : rawCode b (codeRank b x) ∈ q73 b m X := heq.symm ▸ hx
+      have hh := (q76 hX).mp ha
       exact Finset.mem_image.mpr ⟨codeRank b x, by
         simp only [s, Finset.mem_insert, Finset.mem_filter, Finset.mem_range]
         grind, heq⟩
-  have hc : (avoid b m X).card = s.card + 1 := by
-    rw [← he, Finset.card_image_of_injective _ (rawCode_mono b).injective,
+  have hc : (q73 b m X).card = s.card + 1 := by
+    rw [← he, Finset.card_image_of_injective _ (q56 b).injective,
       Finset.card_insert_of_notMem hs]
   have hp : prefixCount b m X + s.card = X := by
     simpa only [prefixCount, s, Finset.card_range] using
       Finset.card_filter_add_card_filter_not (s := Finset.range X) (p := Reaches b m)
   omega
 
-private theorem mem_forbidden_cases {b : Bool} {n B p : ℕ}
-    (h : p ∈ forbidden b n B) :
+private theorem q79 {b : Bool} {n B p : ℕ}
+    (h : p ∈ q69 b n B) :
     (b = true ∧ p = 2) ∨ ∃ i, Reaches b n i ∧ rankPrime b i = p ∧ p ≤ B := by
-  cases b <;> simpa [forbidden, mem_primePrefix] using h
+  cases b <;> simpa [q69, q65] using h
 
-private theorem generated_mem_forbidden {b : Bool} {m B i : ℕ}
+private theorem q80 {b : Bool} {m B i : ℕ}
     (h : Reaches b m i) (hi : rankPrime b i ≤ B) :
-    rankPrime b i ∈ forbidden b m B := by
-  have hh : rankPrime b i ∈ primePrefix b m B := mem_primePrefix.mpr ⟨i, h, rfl, hi⟩
-  cases b <;> simp [forbidden, hh]
+    rankPrime b i ∈ q69 b m B := by
+  have hh : rankPrime b i ∈ q64 b m B := q65.mpr ⟨i, h, rfl, hi⟩
+  cases b <;> simp [q69, hh]
 
-private theorem bounded_prefix_gap (b : Bool) {m n X : ℕ} (hmn : m < n) (hn : n < X)
+private theorem q81 (b : Bool) {m n X : ℕ} (hmn : m < n) (hn : n < X)
     (hprev : ∀ Y < X, prefixCount b n Y ≤ prefixCount b m Y) :
     prefixCount b n X +
       powerGap (rankPrime b m) (rankPrime b n) (rawCode b (X-1)) ≤ prefixCount b m X := by
   classical
   let B := rawCode b (X-1)
-  let A := forbidden b m B
-  let C := forbidden b n B
+  let A := q69 b m B
+  let C := q69 b n B
   let p := rankPrime b m
   let q := rankPrime b n
   have hX : 0 < X := by omega
-  have hp := rankPrime_prime b m
-  have hpq : p < q := rankPrime_mono b hmn
+  have hp := q54 b m
+  have hpq : p < q := q53 b hmn
   have hdom : ∀ y, (C.filter (· ≤ y)).card ≤ (A.filter (· ≤ y)).card :=
-    forbidden_domination (fun y hy => by
-      rw [card_primePrefix, card_primePrefix]
-      exact hprev _ (primeCutoff_lt b hX hy))
+    q72 (fun y hy => by
+      rw [q66, q66]
+      exact hprev _ (q68 b hX hy))
   obtain ⟨f, hfinj, hf, hpow⟩ :=
-    matching_substitution A C (fun _ => forbidden_prime) (fun _ => forbidden_prime) hdom
-  let F := (avoid b m X).image f
+    q50 A C (fun _ => q70) (fun _ => q70) hdom
+  let F := (q73 b m X).image f
   let E := (Finset.range (B+1)).filter (fun k => 0 < k ∧ p^k ≤ B ∧ B < q^k)
   let W := E.image (fun k => p^k)
-  have hF : F ⊆ avoid b n X := by
+  have hF : F ⊆ q73 b n X := by
     intro t ht
     obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp ht
-    obtain ⟨hzB, hzA⟩ := mem_avoid.mp hz
+    obtain ⟨hzB, hzA⟩ := q74.mp hz
     obtain ⟨hz1, hz2⟩ := Finset.mem_Icc.mp hzB
     obtain ⟨hf0, hfle, hfC⟩ := hf z (by omega) hzA
-    exact mem_avoid.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, hfle.trans hz2⟩, hfC⟩
-  have hWp : ∀ k ∈ E, p^k ∈ avoid b n X := by
+    exact q74.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, hfle.trans hz2⟩, hfC⟩
+  have hWp : ∀ k ∈ E, p^k ∈ q73 b n X := by
     intro k hk
     obtain ⟨_, hk0, hkp, _⟩ := Finset.mem_filter.mp hk
-    refine mem_avoid.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.one_le_iff_ne_zero.mpr
+    refine q74.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.one_le_iff_ne_zero.mpr
       (pow_ne_zero _ hp.ne_zero), hkp⟩, ?_⟩
     intro d hd hdiv
-    have he := (Nat.prime_dvd_prime_iff_eq (forbidden_prime hd) hp).mp
-      ((forbidden_prime hd).dvd_of_dvd_pow hdiv)
-    rcases mem_forbidden_cases hd with ⟨hb, hd2⟩ | ⟨j, hj, hdj, _⟩
+    have he := (Nat.prime_dvd_prime_iff_eq (q70 hd) hp).mp
+      ((q70 hd).dvd_of_dvd_pow hdiv)
+    rcases q79 hd with ⟨hb, hd2⟩ | ⟨j, hj, hdj, _⟩
     · have ho : Odd p := by
         subst b
-        exact rankPrime_odd _
+        exact q55 _
       obtain ⟨ℓ, hℓ⟩ := ho
       omega
-    · have hjn := reaches_mono hj
-      have hl : q ≤ rankPrime b j := (rankPrime_mono b).monotone hjn
+    · have hjn := q62 hj
+      have hl : q ≤ rankPrime b j := (q53 b).monotone hjn
       omega
-  have hW : W ⊆ avoid b n X := by
+  have hW : W ⊆ q73 b n X := by
     intro t ht
     obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp ht
     exact hWp k hk
@@ -1083,59 +1083,59 @@ private theorem bounded_prefix_gap (b : Bool) {m n X : ℕ} (hmn : m < n) (hn : 
     intro t ht hw
     obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hw
     obtain ⟨z, hz, heq⟩ := Finset.mem_image.mp ht
-    obtain ⟨hzB, hzA⟩ := mem_avoid.mp hz
+    obtain ⟨hzB, hzA⟩ := q74.mp hz
     obtain ⟨hz1, hz2⟩ := Finset.mem_Icc.mp hzB
     obtain ⟨_, hk0, hkp, hkq⟩ := Finset.mem_filter.mp hk
     have hpB : p ≤ B := (Nat.le_self_pow (by omega : k ≠ 0) p).trans hkp
-    have hpA : p ∈ A := generated_mem_forbidden Reaches.seed hpB
+    have hpA : p ∈ A := q80 Reaches.seed hpB
     obtain ⟨d, hd, hzd⟩ := hpow p hpA k hk0 z (by omega) hzA heq
     have hdC := (Finset.mem_sdiff.mp hd).1
     have hdq : q ≤ d := by
-      rcases mem_forbidden_cases hdC with ⟨hb, rfl⟩ | ⟨j, hj, rfl, _⟩
+      rcases q79 hdC with ⟨hb, rfl⟩ | ⟨j, hj, rfl, _⟩
       · subst b
-        exact False.elim ((Finset.mem_sdiff.mp hd).2 (by simp [A, forbidden]))
-      · exact (rankPrime_mono b).monotone (reaches_mono hj)
+        exact False.elim ((Finset.mem_sdiff.mp hd).2 (by simp [A, q69]))
+      · exact (q53 b).monotone (q62 hj)
     exact (not_lt_of_ge ((Nat.pow_le_pow_left hdq _).trans (hzd ▸ hz2))) hkq
   have hs := Finset.card_le_card (Finset.union_subset hF hW)
   rw [Finset.card_union_of_disjoint hdisj] at hs
-  have hFc : F.card = (avoid b m X).card := by
+  have hFc : F.card = (q73 b m X).card := by
     apply Finset.card_image_of_injOn
     intro x hx y hy he
-    have hx' := mem_avoid.mp (show x ∈ avoid b m X from hx)
-    have hy' := mem_avoid.mp (show y ∈ avoid b m X from hy)
+    have hx' := q74.mp (show x ∈ q73 b m X from hx)
+    have hy' := q74.mp (show y ∈ q73 b m X from hy)
     have hx0 := (Finset.mem_Icc.mp hx'.1).1
     have hy0 := (Finset.mem_Icc.mp hy'.1).1
     exact hfinj ⟨by omega, hx'.2⟩ ⟨by omega, hy'.2⟩ he
   have hWc : W.card = powerGap p q B :=
     Finset.card_image_of_injective _ (pow_right_strictMono₀ hp.one_lt).injective
   rw [hFc, hWc] at hs
-  have hm := card_avoid (b := b) hX (hmn.trans hn)
-  have hn' := card_avoid (b := b) hX hn
+  have hm := q78 (b := b) hX (hmn.trans hn)
+  have hn' := q78 (b := b) hX hn
   change prefixCount b n X + powerGap p q B ≤ prefixCount b m X
   omega
 
-private theorem compare_prefixes (b : Bool) {m n : ℕ} (hmn : m < n) (X : ℕ) :
+private theorem q82 (b : Bool) {m n : ℕ} (hmn : m < n) (X : ℕ) :
     prefixCount b n X ≤ prefixCount b m X := by
   induction X using Nat.strong_induction_on with
   | h X ih =>
     by_cases hn : n < X
-    · exact (Nat.le_add_right _ _).trans (bounded_prefix_gap b hmn hn ih)
+    · exact (Nat.le_add_right _ _).trans (q81 b hmn hn ih)
     · classical
       have he : (Finset.range X).filter (Reaches b n) = ∅ := by
         apply Finset.eq_empty_iff_forall_notMem.mpr
         intro i hi
         obtain ⟨hi₁, hi₂⟩ := Finset.mem_filter.mp hi
-        have hh := reaches_mono hi₂
+        have hh := q62 hi₂
         have hiX := Finset.mem_range.mp hi₁
         omega
       simp [prefixCount, he]
 
 /-- The multiples of the seed prime include a progression of generator ranks. -/
-private theorem first_generation (b : Bool) (m j : ℕ) :
+private theorem q83 (b : Bool) (m j : ℕ) :
     Reaches b m (codeRank b (rankPrime b m) + rankPrime b m * j) := by
   let q := rankPrime b m
-  have hq := (rankPrime_prime b m).pos
-  have he := rawCode_codeRank (b := b) hq (fun hb => by subst b; exact rankPrime_odd _)
+  have hq := (q54 b m).pos
+  have he := q61 (b := b) hq (fun hb => by subst b; exact q55 _)
   apply Reaches.step Reaches.seed
   show q ∣ rawCode b (codeRank b q + q*j)
   change rawCode b (codeRank b q) = q at he
@@ -1148,21 +1148,21 @@ private theorem first_generation (b : Bool) (m j : ℕ) :
       2 * (codeRank true q + q*j) + 1 = (2 * codeRank true q + 1) + q * (2*j) := by ring
       _ = q * (1+2*j) := by rw [he, Nat.mul_add, Nat.mul_one]
 
-private theorem frequency_one (b : Bool) (m : ℕ) :
+private theorem q84 (b : Bool) (m : ℕ) :
     Filter.Tendsto (frequency b m) Filter.atTop (nhds 1) := by
   classical
   let q := rankPrime b m
   let a := codeRank b q + (if b then 1 else 0)
   let p := fun j => Nat.nth Nat.Prime (a + q*j)
   let missing := fun X => (Finset.range X).filter (fun i => ¬Reaches b m i)
-  have hcard (X : ℕ) : (missing X).card ≤ (PrimeProgressionDensity.avoiders p (2*X)).card := by
+  have hcard (X : ℕ) : (missing X).card ≤ (PrimeProgressionDensity.q3 p (2*X)).card := by
     apply Finset.card_le_card_of_injOn (f := rawCode b)
     · intro i hi
       obtain ⟨hiX, him⟩ := Finset.mem_filter.mp hi
       have hi' := Finset.mem_range.mp hiX
-      have hpos := rawCode_pos b i
-      change rawCode b i ∈ PrimeProgressionDensity.avoiders p (2*X)
-      unfold PrimeProgressionDensity.avoiders
+      have hpos := q57 b i
+      change rawCode b i ∈ PrimeProgressionDensity.q3 p (2*X)
+      unfold PrimeProgressionDensity.q3
       apply Finset.mem_filter.mpr
       constructor
       · apply Finset.mem_Icc.mpr
@@ -1171,7 +1171,7 @@ private theorem frequency_one (b : Bool) (m : ℕ) :
         · cases b <;> simp [rawCode] <;> omega
       · intro j hj
         apply him
-        apply Reaches.step (first_generation b m j)
+        apply Reaches.step (q83 b m j)
         have he : rankPrime b (codeRank b q + q*j) = p j := by
           change Nat.nth Nat.Prime (codeRank b q + q*j + (if b then 1 else 0)) =
             Nat.nth Nat.Prime ((codeRank b q + (if b then 1 else 0)) + q*j)
@@ -1179,11 +1179,11 @@ private theorem frequency_one (b : Bool) (m : ℕ) :
           omega
         change rankPrime b (codeRank b q + q*j) ∣ rawCode b i
         exact he.symm ▸ hj
-    · exact (rawCode_mono b).injective.injOn
+    · exact (q56 b).injective.injOn
   have hupper : Filter.Tendsto
-      (fun X : ℕ => ((PrimeProgressionDensity.avoiders p (2*X)).card : ℝ) / X)
+      (fun X : ℕ => ((PrimeProgressionDensity.q3 p (2*X)).card : ℝ) / X)
       Filter.atTop (nhds 0) :=
-    PrimeProgressionDensity.tendsto_avoiders a q 2 (rankPrime_prime b m).pos
+    PrimeProgressionDensity.q5 a q 2 (q54 b m).pos
   have hzero : Filter.Tendsto (fun X : ℕ => ((missing X).card : ℝ) / X)
       Filter.atTop (nhds 0) := by
     apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hupper
@@ -1207,7 +1207,7 @@ private theorem frequency_one (b : Bool) (m : ℕ) :
   linarith
 
 /-- Equal products of primes give a bijection of child slots. -/
-private theorem prime_product_equiv {k l : ℕ} {f : Fin k → ℕ} {g : Fin l → ℕ}
+private theorem q85 {k l : ℕ} {f : Fin k → ℕ} {g : Fin l → ℕ}
     (hf : ∀ i, (f i).Prime) (hg : ∀ i, (g i).Prime)
     (he : ∏ i, f i = ∏ i, g i) :
     ∃ e : Fin k ≃ Fin l, ∀ i, f i = g (e i) := by
@@ -1232,28 +1232,28 @@ private theorem prime_product_equiv {k l : ℕ} {f : Fin k → ℕ} {g : Fin l �
   have hi := congrArg (fun xs : List ℕ => xs[j.val]?) hE
   simpa [v, w, j, List.getElem?_ofFn, i.isLt] using hi
 
-private theorem treeRaw_pos (b : Bool) (t : Tree) : 0 < treeRaw b t := by
+private theorem q86 (b : Bool) (t : Tree) : 0 < treeRaw b t := by
   cases t with
   | node k f =>
     rw [treeRaw]
-    exact Finset.prod_pos (fun i _ => (rankPrime_prime b _).pos)
+    exact Finset.prod_pos (fun i _ => (q54 b _).pos)
 
-private theorem treeRaw_standard (t : Tree) : treeRaw false t = matula t := by
+private theorem q87 (t : Tree) : treeRaw false t = matula t := by
   induction t with
   | node k f ih => simp [treeRaw, matula, rankPrime, codeRank, ih]
 
-private theorem treeRaw_odd (t : Tree) : Odd (treeRaw true t) := by
+private theorem q88 (t : Tree) : Odd (treeRaw true t) := by
   cases t with
   | node k f =>
     rw [treeRaw]
     exact Finset.prod_induction _ Odd (fun _ _ => Odd.mul) odd_one
-      (fun _ _ => rankPrime_odd _)
+      (fun _ _ => q55 _)
 
-private theorem treeRank_raw (b : Bool) (t : Tree) :
+private theorem q89 (b : Bool) (t : Tree) :
     rawCode b (treeRank b t) = treeRaw b t :=
-  rawCode_codeRank (treeRaw_pos b t) (fun h => by subst b; exact treeRaw_odd t)
+  q61 (q86 b t) (fun h => by subst b; exact q88 t)
 
-private theorem treeRaw_iso (b : Bool) {t u : Tree} : treeRaw b t = treeRaw b u ↔ Iso t u := by
+private theorem q90 (b : Bool) {t u : Tree} : treeRaw b t = treeRaw b u ↔ Iso t u := by
   induction t generalizing u with
   | node k f ih =>
     cases u with
@@ -1261,12 +1261,12 @@ private theorem treeRaw_iso (b : Bool) {t u : Tree} : treeRaw b t = treeRaw b u 
       constructor
       · intro h
         rw [treeRaw, treeRaw] at h
-        obtain ⟨e, he⟩ := prime_product_equiv (fun _ => rankPrime_prime b _)
-          (fun _ => rankPrime_prime b _) h
+        obtain ⟨e, he⟩ := q85 (fun _ => q54 b _)
+          (fun _ => q54 b _) h
         refine ⟨e, fun i => (ih i).mp ?_⟩
-        have hi := (rankPrime_mono b).injective (he i)
-        exact (treeRank_raw b (f i)).symm.trans
-          ((congrArg (rawCode b) hi).trans (treeRank_raw b (g (e i))))
+        have hi := (q53 b).injective (he i)
+        exact (q89 b (f i)).symm.trans
+          ((congrArg (rawCode b) hi).trans (q89 b (g (e i))))
       · rintro ⟨e, he⟩
         simp only [treeRaw]
         calc
@@ -1275,13 +1275,13 @@ private theorem treeRaw_iso (b : Bool) {t u : Tree} : treeRaw b t = treeRaw b u 
             Finset.prod_congr rfl (fun i _ => by rw [(ih i).mpr (he i)])
           _ = _ := Equiv.prod_comp e (fun j => rankPrime b (codeRank b (treeRaw b (g j))))
 
-private theorem treeRank_iso (b : Bool) {t u : Tree} :
+private theorem q91 (b : Bool) {t u : Tree} :
     treeRank b t = treeRank b u ↔ Iso t u := by
-  rw [← treeRaw_iso b, ← treeRank_raw b t, ← treeRank_raw b u]
-  exact (rawCode_mono b).injective.eq_iff.symm
+  rw [← q90 b, ← q89 b t, ← q89 b u]
+  exact (q56 b).injective.eq_iff.symm
 
 /-- Decode each prime factor using a strictly smaller tree rank. -/
-private theorem treeRank_surj (b : Bool) : Function.Surjective (treeRank b) := by
+private theorem q92 (b : Bool) : Function.Surjective (treeRank b) := by
   intro i
   induction i using Nat.strong_induction_on with
   | h i ih =>
@@ -1310,8 +1310,8 @@ private theorem treeRank_surj (b : Bool) : Function.Surjective (treeRank b) := b
         rw [show k + (if b then 1 else 0) = r by dsimp [k]; omega]
         exact hr
       have hlt : rawCode b k < rawCode b i :=
-        (rankPrime_gt b k).trans_le (hk.symm ▸ hle)
-      exact ⟨k, (rawCode_mono b).lt_iff_lt.mp hlt, hk⟩
+        (q59 b k).trans_le (hk.symm ▸ hle)
+      exact ⟨k, (q56 b).lt_iff_lt.mp hlt, hk⟩
     choose ks hks hps using hfactor
     choose child hchild using fun j => ih (ks j) (hks j)
     refine ⟨.node ps.length child, ?_⟩
@@ -1319,49 +1319,49 @@ private theorem treeRank_surj (b : Bool) : Function.Surjective (treeRank b) := b
       rw [treeRaw, ← List.prod_ofFn]
       change (List.ofFn (fun j => rankPrime b (treeRank b (child j)))).prod = n
       simp only [hchild, hps, List.ofFn_get]
-      exact Nat.prod_primeFactorsList (rawCode_pos b i).ne'
+      exact Nat.prod_primeFactorsList (q57 b i).ne'
     unfold treeRank
     rw [he]
-    exact codeRank_rawCode b i
+    exact q60 b i
 
-private theorem child_prime_dvd (b : Bool) (i : ℕ) {k : ℕ} (f : Fin k → Tree) :
+private theorem q93 (b : Bool) (i : ℕ) {k : ℕ} (f : Fin k → Tree) :
     rankPrime b i ∣ treeRaw b (.node k f) ↔ ∃ j, i = treeRank b (f j) := by
   rw [treeRaw, ← List.prod_ofFn]
-  rw [(Nat.prime_iff.mp (rankPrime_prime b i)).dvd_prod_iff]
+  rw [(Nat.prime_iff.mp (q54 b i)).dvd_prod_iff]
   constructor
   · rintro ⟨p, hp, hd⟩
     obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hp
-    exact ⟨j, (rankPrime_mono b).injective
-      ((Nat.prime_dvd_prime_iff_eq (rankPrime_prime b _) (rankPrime_prime b _)).mp hd)⟩
+    exact ⟨j, (q53 b).injective
+      ((Nat.prime_dvd_prime_iff_eq (q54 b _) (q54 b _)).mp hd)⟩
   · rintro ⟨j, rfl⟩
     exact ⟨_, List.mem_ofFn.mpr ⟨j, rfl⟩, dvd_rfl⟩
 
-private theorem reaches_iff_has (b : Bool) (a t : Tree) :
+private theorem q94 (b : Bool) (a t : Tree) :
     Reaches b (treeRank b a) (treeRank b t) ↔ Has a t := by
   induction t with
   | node k f ih =>
-    rw [reaches_cases, treeRank_raw, treeRank_iso]
+    rw [q63, q89, q91]
     change (_ ∨ _) ↔ (_ ∨ ∃ i, Has a (f i))
     constructor
     · rintro (h | ⟨i, hi, hd⟩)
       · exact Or.inl h
-      · obtain ⟨j, rfl⟩ := (child_prime_dvd b i f).mp hd
+      · obtain ⟨j, rfl⟩ := (q93 b i f).mp hd
         exact Or.inr ⟨j, (ih j).mp hi⟩
     · rintro (h | ⟨i, hi⟩)
       · exact Or.inl h
-      · exact Or.inr ⟨_, (ih i).mpr hi, (child_prime_dvd b _ f).mpr ⟨i, rfl⟩⟩
+      · exact Or.inr ⟨_, (ih i).mpr hi, (q93 b _ f).mpr ⟨i, rfl⟩⟩
 
-private theorem rank_reversal :
+private theorem q95 :
     treeRank false cherry < treeRank false chainFour ∧
     treeRank true chainFour < treeRank true cherry := by
   have h11 : Nat.nth Nat.Prime 3 = 7 := Nat.nth_prime_three_eq_seven
   simp [treeRank, treeRaw, codeRank, rankPrime, cherry, chainFour, unary, leaf,
     Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three, Nat.nth_prime_two_eq_five, h11]
 
-private theorem compare_eventually (b : Bool) {m n : ℕ} (hmn : m < n) (K : ℕ) :
+private theorem q96 (b : Bool) {m n : ℕ} (hmn : m < n) (K : ℕ) :
     ∀ᶠ X in Filter.atTop, prefixCount b n X + K ≤ prefixCount b m X := by
   obtain ⟨T, hT⟩ := Filter.eventually_atTop.mp
-    (eventual_powerGap (rankPrime_prime b m).one_lt (rankPrime_mono b hmn) K)
+    (q52 (q54 b m).one_lt (q53 b hmn) K)
   filter_upwards [Filter.eventually_ge_atTop (max T (n+1))] with X hX
   have hn : n < X := lt_of_lt_of_le (Nat.lt_succ_self n) ((le_max_right _ _).trans hX)
   have hx : X ≤ rawCode b (X-1) := by
@@ -1369,14 +1369,14 @@ private theorem compare_eventually (b : Bool) {m n : ℕ} (hmn : m < n) (K : ℕ
   have hg : K ≤ powerGap (rankPrime b m) (rankPrime b n) (rawCode b (X-1)) :=
     hT _ (((le_max_left _ _).trans hX).trans hx)
   exact (Nat.add_le_add_left hg _).trans
-    (bounded_prefix_gap b hmn hn (fun Y _ => compare_prefixes b hmn Y))
+    (q81 b hmn hn (fun Y _ => q82 b hmn Y))
 
 end OMA.P_mo_127040
 
 open OMA.P_mo_127040
 
 theorem OMA.solution : type_of% @OMA.S_mo_127040.main :=
-  ⟨fun _ _ n h => ⟨hostsEquiv h n⟩, limb18Code, limb19Code, strictFrequency,
-    treeRaw_standard, treeRank_surj, fun b _ _ => treeRank_iso b, reaches_iff_has, frequency_one, fun b _ _ h => compare_prefixes b h,
-    fun b _ _ h _ hX => bounded_prefix_gap b h hX (fun Y _ => compare_prefixes b h Y),
-    fun b _ _ h => compare_eventually b h, rank_reversal⟩
+  ⟨fun _ _ n h => ⟨q25 h n⟩, q45, q46, q42,
+    q87, q92, fun b _ _ => q91 b, q94, q84, fun b _ _ h => q82 b h,
+    fun b _ _ h _ hX => q81 b h hX (fun Y _ => q82 b h Y),
+    fun b _ _ h => q96 b h, q95⟩
