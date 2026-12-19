@@ -38,7 +38,7 @@ jobs:
       - name: Merger checkpoint recovery
         run: bash tests/test_merger_checkpoint.sh
       - name: Merger restart drain (bounded, stubborn workers killed, rows kept)
-        run: bash tests/test_merger_restart.sh && bash tests/test_merger_backlog_restart.sh && bash tests/test_merger_restart_owner_save.sh && bash tests/test_merger_late_restart.sh
+        run: bash tests/test_merger_restart.sh && bash tests/test_merger_backlog_restart.sh && bash tests/test_merger_restart_owner_save.sh && bash tests/test_merger_late_restart.sh && bash tests/test_merger_warm_restore.sh
       - name: Group merge survives GitHub's failed ref update (fatal error in commit_refs)
         run: bash tests/test_git_merge_commit_refs.sh && bash tests/test_git_merge_result_wait.sh
       - name: Ordinary group prefetch, live ref checks and push spacing

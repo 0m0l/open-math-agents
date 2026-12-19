@@ -98,7 +98,7 @@ export default defineConfig({
       // (ListObjectsV2, 1,000 keys a request, read-only) and compares keys and sizes with D1's rows marked 'hf', counts
       // logged (event blob_reconcile); "0" (default): nothing. Declared because the hourly deploy (--force) replaces
       // variables set in the dashboard.
-      SUBMIT_BLOB_RECONCILE: bindings.text("0"),
+      SUBMIT_BLOB_RECONCILE: bindings.text("1"),
       // The R2 bucket itself (created 17 Dec 2026, owner's go).
       BLOB_MIRROR: bindings.r2({ name: "lts-proof-bodies" }),
       // Phase C1b merged-source trust (lib/mergedsource.ts, lib/mergedtrust.ts): "1" lets an authenticated credit copy
