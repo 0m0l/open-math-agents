@@ -531,7 +531,7 @@ r_env_ok() {
   r_on_main "$e" || return 3
 }
 # r_on_main <commit>: 0 when main as fetched here (refs/batch/main) holds it
-r_on_main() { GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" refs/batch/main 2>/dev/null; }
+r_on_main() { GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null; }
 # r_fetch_oid <commit>: the commit fetched by its id, with every commit before it not here, under the clone's own filter
 # (blob:none: their commits and trees, as a fetch of main brings them). Never --filter=tree:0 (review of 1b19fb8,
 # reproduced on git 2.54: a later fetch of main then moves refs/batch/main onto commits whose trees never come, so every
@@ -554,7 +554,7 @@ r_fetch_main() {
   local fb
   [[ -z ${RENVF[$1]:-} ]] || return 0
   RENVF[$1]=1; fb=$(r_budget "$r_envfetch")
-  (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null
+  (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
   return 0
 }
 # r_gh_cmp <base> <head>: R_GHS, GitHub's compare status of <head> against <base> (ahead, behind, identical, diverged),
@@ -967,7 +967,7 @@ r_poll() {
 }
 r_wave() {
   log "wave: landing $(r_unlanded) accepted files"
-  land_accepted; report_wave; defer_dependents; r_last_wave=$(date +%s); r_wave_unl=$(r_unlanded)
+  WAVE_SKIPPED=0; land_accepted; report_wave; defer_dependents; r_last_wave=$(date +%s); r_wave_unl=$(r_unlanded)
 }
 # r_nap: nothing in flight and files waiting (for room, a Retry-After): a pause until the next capacity call
 # (SITE_REMOTE_ROOM_SECONDS; a 429's Retry-After instead while one holds, longer or shorter: one pause, r_submit sends
@@ -1096,7 +1096,7 @@ r_presend() {
 }
 
 remote_checks() {
-  local ri todo start now n unl why="" rs infra=() unsent=() cut=() resv=0 due held sb grp rsb rss syncb=()
+  local ri todo start now n unl why="" rs infra=() unsent=() cut=() resv=0 due held sb grp rsb rss syncb=() ovw
   r_presend || return 0
   r_params
   r_round=0; start=$(date +%s); r_silent=0; r_last_wave=$start; r_until=$(( start + r_wait ))
@@ -1155,10 +1155,18 @@ remote_checks() {
     # (resv: no wave within 30 s of the wait's end, and none lands past it (land_until): the time kept for the checks
     # here is never spent on pushes; what was accepted lands after those checks)
     # (SITE_SPLIT=work, the rented runner: no wave, nothing lands there; its accepted files go to the land job, result.json)
-    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) && { (( now - r_last_wave >= r_wave_min )) || (( $(r_depwait) > 0 )); } || (( now - r_last_wave >= r_wave_s )); } &&
+    # (the lane's overlap, tools/site_batch.sh SITE_LAND_AFTER: a wave that landed nothing while the lane's previous claim
+    # landed is due again as soon as that landing is over)
+    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) && { (( now - r_last_wave >= r_wave_min )) || (( $(r_depwait) > 0 )); } || (( now - r_last_wave >= r_wave_s )) || { (( WAVE_SKIPPED )) && ! prev_landing; }; } &&
        { (( ! resv )) || (( now + 30 < r_until )); }; then
       if (( resv )); then land_until=$r_until; fi
       r_wave; land_until=0; continue
+    fi
+    # (the lane's overlap: nothing in flight, but files of this claim wait to be sent for a prerequisite accepted here,
+    # which a wave did not land while the lane's previous claim landed: the loop waits for that landing, a pause at a
+    # time, within its own limits above, instead of ending and giving those files back; the wave above then lands it)
+    if (( n == 0 && rs != 3 && WAVE_SKIPPED )) && (( $(r_depwait) > 0 )); then
+      ovw=$(r_budget 5); (( ovw >= 1 )) && sleep "$ovw"; continue
     fi
     (( n == 0 && rs != 3 )) && break
     (( $(date +%s) >= r_until )) && continue   # (the wait is over: never a poll or a nap past it; the top ends it)
