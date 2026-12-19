@@ -6334,5 +6334,3 @@ theorem OMA.solution : OMA.R_Erdos891_erdos_891_variants_schinzel_R1.H1 := by
   have hxy : a*x^3 < b*y^3 := by omega
   have hbound := hB x y hxy (by omega)
   exact (not_le_of_gt hm) (hx.trans_le (by gcongr))
-
--- checker infrastructure retry marker; removed in the next commit
