@@ -68,7 +68,9 @@ async function setup(rows, { stale = false, ledger = true } = {}) {
 const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill', 'sub_accept_double', 'sub_accept_alert', 'pr_ledger_c9_rows', 'pr_ledger_c9_head', 'pr_ledger_c9_stage') ORDER BY name").all()
   .map(({ name }) => [name, db.prepare(`SELECT * FROM ${name}`).all()]));
 // (the lane's fields: admitted against the index's commit (admitAt), a new file (replacesBlob: null), r2 review P1-a/b)
-const file = (seq, path, o = {}) => ({ seq, path, sha256: sha(seq), gitBlob: blob(seq), envCommit: ENV, verdict: "accepted", prereqs: [{ path: STMT, blob: STMT_BLOB }], admit: "ok", admitAt: ENV, replacesBlob: null, ...o });
+// (shadow stack: envOnMain naming admitAt, as tools/site_batch.sh sends it (merge-base --is-ancestor, true for env_commit
+// itself): no env_commit fallback, the attestation must name the admission's commit)
+const file = (seq, path, o = {}) => ({ seq, path, sha256: sha(seq), gitBlob: blob(seq), envCommit: ENV, verdict: "accepted", prereqs: [{ path: STMT, blob: STMT_BLOB }], admit: "ok", admitAt: ENV, envOnMain: { env: ENV, main: ENV }, replacesBlob: null, ...o });
 async function deps(o = {}) {
   const k = o.key ?? await makeKey();
   const keys = await parseReceiptKeys({ [k.id]: k.pub, ...(o.test ? { [S.key_id]: S.pub_b64 } : {}) }, { allowTest: o.test === true });
@@ -95,16 +97,16 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   // (0002 then 0005: every table and index ACCEPT_SCHEMA creates)
   const MIG5 = readFileSync(new URL("../migrations/submissions/0005_sub_accept_fill.sql", import.meta.url), "utf8");
   const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8")
-    + readFileSync(new URL("../migrations/submissions/0013_pr_ledger_epoch.sql", import.meta.url), "utf8");
+    + readFileSync(new URL("../migrations/submissions/0012_pr_ledger_epoch.sql", import.meta.url), "utf8");
   const objs = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE name LIKE 'sub_accept%' ORDER BY name").all().map((x) => ({ ...x })); };
-  const MIG14 = readFileSync(new URL("../migrations/submissions/0014_sub_accept_alert.sql", import.meta.url), "utf8");
+  const MIG14 = readFileSync(new URL("../migrations/submissions/0013_sub_accept_alert.sql", import.meta.url), "utf8");
   assert.deepEqual(objs([MIG, MIG5, MIG11, MIG14]), objs(ACCEPT_SCHEMA));
   const acols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("PRAGMA table_info(sub_accept_alert)").all().map((x) => ({ ...x })); };
-  assert.deepEqual(acols([MIG14]), acols(ACCEPT_SCHEMA), "0014 and the code: the RED ALERT table");
+  assert.deepEqual(acols([MIG14]), acols(ACCEPT_SCHEMA), "0013 and the code: the RED ALERT table");
   // (contract 9: 0011 creates the ledger's three tables and sub_accept_double; 0006's and 0009's are no longer used)
   const lcols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return ["pr_ledger_c9_rows", "pr_ledger_c9_head", "pr_ledger_c9_stage", "sub_accept_double"].map((n) => db.prepare(`PRAGMA table_info(${n})`).all().map((x) => ({ ...x }))); };
   assert.deepEqual(lcols([MIG11]), lcols([...PR_LEDGER_SCHEMA, ...ACCEPT_SCHEMA]));
-  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 14, 6, 4], "0013 adds the head's epoch");
+  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 14, 6, 4], "0012 adds the head's epoch");
   assert.equal(lcols([MIG11])[1].find((c) => c.name === "next_part").notnull, 0, "next_part NULL: no generation open");
 });
 
@@ -184,7 +186,7 @@ test("each refuse reason, recorded (never acted on)", async () => {
 test("hz1's TEST receipt end to end: would credit only while test keys are allowed", async () => {
   const T = JSON.parse(S.receipts[0].record);
   const rows = [[1, T.path, "claimed", CLAIM, T.sha256, T.git_blob]];
-  const f = { seq: 1, path: T.path, sha256: T.sha256, admit: "ok", admitAt: T.env_commit, replacesBlob: null, receipt: { record: S.receipts[0].record, sig: S.receipts[0].sig, key_id: S.key_id } };
+  const f = { seq: 1, path: T.path, sha256: T.sha256, admit: "ok", admitAt: T.env_commit, envOnMain: { env: T.env_commit, main: T.env_commit }, replacesBlob: null, receipt: { record: S.receipts[0].record, sig: S.receipts[0].sig, key_id: S.key_id } };
   const on = await setup(rows); on.db.prepare("UPDATE main_sync SET commit_sha = ?, obs_commit = ?").run(T.env_commit, T.env_commit);
   on.deps = (await deps({ test: true })).deps;
   assert.deepEqual(await run(on, [f]), [{ seq: 1, wouldCredit: true, wouldCreditSansLedger: true, refuse: [], sigOk: true, credited: false }]);
@@ -199,7 +201,7 @@ test("hz1's TEST receipt end to end: would credit only while test keys are allow
   const R = JSON.parse(S.receipts[1].record);
   const rj = await setup([[2, R.path, "claimed", CLAIM, R.sha256, R.git_blob]]); rj.db.prepare("UPDATE main_sync SET commit_sha = ?, obs_commit = ?").run(R.env_commit, R.env_commit);
   rj.deps = (await deps({ test: true })).deps;
-  assert.deepEqual((await run(rj, [{ seq: 2, path: R.path, sha256: R.sha256, admit: "ok", admitAt: R.env_commit, replacesBlob: null, receipt: { record: S.receipts[1].record, sig: S.receipts[1].sig, key_id: S.key_id } }]))[0].refuse, ["not_accepted"]);
+  assert.deepEqual((await run(rj, [{ seq: 2, path: R.path, sha256: R.sha256, admit: "ok", admitAt: R.env_commit, envOnMain: { env: R.env_commit, main: R.env_commit }, replacesBlob: null, receipt: { record: S.receipts[1].record, sig: S.receipts[1].sig, key_id: S.key_id } }]))[0].refuse, ["not_accepted"]);
 });
 
 test("prerequisites: null (unknown) is never 'none'; [] is none; a blob not main's is refused", async () => {
@@ -281,7 +283,7 @@ test("live: never a test key, unknown prerequisites, an unsigned, unheld or expi
   t.db.prepare("UPDATE sub_queue SET claim_until = ? WHERE seq = 73").run(ISO(-1));
   const sig = async (f, o) => ({ ...f, receipt: await receiptFor(k, f, o) });
   const res = await run(t, [
-    { seq: 1, path: T.path, sha256: T.sha256, admit: "ok", admitAt: T.env_commit, replacesBlob: null, receipt: { record: S.receipts[0].record, sig: S.receipts[0].sig, key_id: S.key_id } },
+    { seq: 1, path: T.path, sha256: T.sha256, admit: "ok", admitAt: T.env_commit, envOnMain: { env: T.env_commit, main: T.env_commit }, replacesBlob: null, receipt: { record: S.receipts[0].record, sig: S.receipts[0].sig, key_id: S.key_id } },
     await sig(file(70, "proofs/p.lean"), { prereqs: null }), file(71, "proofs/u.lean"),
     await sig(file(72, "proofs/o.lean")), await sig(file(73, "proofs/x.lean")),
   ]);
@@ -446,9 +448,10 @@ test("P1-b (r2 review, reproduced first): admission evaluated against the index'
   const go = async (o) => { const f = { ...f0, ...o }; return (await run(t, [{ ...f, receipt: await receiptFor(k, f) }]))[0].refuse; };
   assert.deepEqual(await go({}), [], "admitted against the index's commit");
   // a29ee11: admitted against the job's env commit (main a day ago): a headers rule or a flag added since never seen
-  assert.deepEqual(await go({ admitAt: "d".repeat(40) }), ["admit_stale"]);
-  assert.deepEqual(await go({ admitAt: null }), ["admit_stale"]);
-  assert.deepEqual(await go({ admitAt: undefined }), ["admit_stale"]);
+  // (shadow stack: env_commit_unknown too, the attestation must name the admission's commit: no env_commit fallback)
+  assert.deepEqual(await go({ admitAt: "d".repeat(40) }), ["env_commit_unknown", "admit_stale"]);
+  assert.deepEqual(await go({ admitAt: null }), ["env_commit_unknown", "admit_stale"]);
+  assert.deepEqual(await go({ admitAt: undefined }), ["env_commit_unknown", "admit_stale"]);
   // main moved after the lane read it: the same admitAt is stale now
   t.db.prepare("UPDATE main_sync SET commit_sha = ?").run("a".repeat(40));
   assert.deepEqual((await go({})).includes("admit_stale"), true);
@@ -726,7 +729,7 @@ test("the shadow next to the real outcome: filled by the next accept call, count
   // the view reads the live outcome at once; the columns are filled by the next accept call
   const sum = await acceptSummary(t.dbx, NOW);
   assert.deepEqual({ ...sum, mirror: undefined }, { since: ISO(-7 * 86_400_000), rows: 5, decided: 4, agree: 2, disagree: 2, undecided: 1, byReason: { would_credit: 1, unsigned: 1 },
-    wouldCredit: 3, wouldCreditSansLedger: 3, sansLedger: { agree: 2, disagree: 2, byReason: { would_credit: 1, unsigned: 1 } }, mirror: undefined,
+    wouldCredit: 3, wouldCreditSansLedger: 3, notAdmitted: {}, sansLedger: { agree: 2, disagree: 2, byReason: { would_credit: 1, unsigned: 1 } }, mirror: undefined,
     wouldDoubleCredit: 0, wouldDoubleCreditRows: [], redAlerts: 0, redAlertDrills: 0, redAlertRows: [] });
   await run(t, [await sig(file(104, "proofs/e.lean"))], new Date(NOW.getTime() + 1000));
   assert.deepEqual(t.db.prepare("SELECT seq, outcome, outcome_sha, outcome_reason FROM sub_accept ORDER BY seq").all().map((x) => ({ ...x })), [
@@ -793,7 +796,7 @@ test("no ledger (pr_ledger_unknown on every row): would_credit_sans_ledger and t
     { seq: 110, agree: 0, agree_sans_ledger: 1 }, { seq: 111, agree: 0, agree_sans_ledger: 0 }, { seq: 112, agree: 1, agree_sans_ledger: 0 }, { seq: 113, agree: 1, agree_sans_ledger: 1 }]);
   const sum = await acceptSummary(t.dbx, NOW);
   assert.deepEqual({ ...sum, mirror: undefined }, { since: ISO(-7 * 86_400_000), rows: 4, decided: 4, agree: 2, disagree: 2, undecided: 0, byReason: { pr_ledger_unknown: 2, unsigned: 1 },
-    wouldCredit: 0, wouldCreditSansLedger: 2, sansLedger: { agree: 2, disagree: 2, byReason: { unsigned: 1, would_credit: 1 } }, mirror: undefined,
+    wouldCredit: 0, wouldCreditSansLedger: 2, notAdmitted: {}, sansLedger: { agree: 2, disagree: 2, byReason: { unsigned: 1, would_credit: 1 } }, mirror: undefined,
     wouldDoubleCredit: 0, wouldDoubleCreditRows: [], redAlerts: 0, redAlertDrills: 0, redAlertRows: [] });
 });
 
@@ -905,7 +908,8 @@ test("P1-4 (reproduced first): a file the lane's own landing rules do not admit 
   // (08045ec credited a shorter replacement that dropped main's -- Credit: line: the lane's header rule runs only in plan())
   const res = await run(t, [await sig(file(190, "proofs/a.lean", { admit: "replacement proof for proofs/a.lean must preserve existing -- Credit: and -- Source: header lines" })),
     await sig(file(191, "proofs/b.lean", { admit: undefined })), await sig(file(192, "proofs/c.lean"))]);
-  assert.deepEqual(res.map((r) => [r.seq, r.refuse, r.credited]), [[190, ["not_admitted"], false], [191, ["not_admitted"], false], [192, [], true]]);
+  // (r7: with its reason code: a code the lane did not send as one is "other", none sent "none")
+  assert.deepEqual(res.map((r) => [r.seq, r.refuse, r.credited]), [[190, ["not_admitted", "admit:other"], false], [191, ["not_admitted", "admit:none"], false], [192, [], true]]);
   assert.deepEqual(t.db.prepare("SELECT seq, state FROM sub_queue ORDER BY seq").all().map((x) => [x.seq, x.state]), [[190, "claimed"], [191, "claimed"], [192, "accepted"]]);
 });
 

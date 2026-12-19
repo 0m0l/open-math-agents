@@ -25,7 +25,12 @@
  *                       equal to) the commit of main the site's index describes (main_sync.commit_sha, what the queue's
  *                       main_state answers): equal to it, or the lane's attestation envOnMain {env, main} (git merge-base
  *                       --is-ancestor env main, run by the lane) naming exactly this env_commit and that commit. Julian's
- *                       rule (18 Dec 2026): never equality with snapshot_commit (hz1 reuses a snapshot whose trees match)
+ *                       rule (18 Dec 2026): never equality with snapshot_commit (hz1 reuses a snapshot whose trees match).
+ *                       Every accept (shadow stack, Julian's rule for r3+ and r8): only the commit its admission was
+ *                       evaluated at (admitAt: the GitHub lanes' accept_admit commit, or for the accept lane the index
+ *                       commit lib/acceptadmit.ts laneAdmit read), exactly: envOnMain must name that commit and
+ *                       main_sync must hold it in the row's own statement; never env_commit itself instead (review r7
+ *                       P2: the admission's facts are that commit's; no env_commit fallback)
  *   prereq_changed      a prerequisite's blob (when given) is not the index's blob of that path now (main_files)
  *   prereq_unverifiable prerequisites given, but the index has no commit loaded (nothing to read the blobs from)
  *   prereq_unreadable   the prerequisites given cannot be read as {path: blob}
@@ -55,10 +60,14 @@
  *                       P1-1), or the site's main not usable (not confirmed within 30 min: a merged row could not be
  *                       compared); never credited without it
  * The ledger is read in the same D1 transaction as the row, after the receipt's signature was checked (review P1-1).
- *   not_admitted        the lane did not say its own landing rules admit the file now (admit "ok": a replacement keeps
- *                       main's -- Credit: and -- Source: lines, the proof admission rules are unchanged, a new proof's
- *                       statement is not flagged in review, no land audit stop: tools/site_batch.sh accept_admit, the rules
- *                       plan() applies before a landing; review P1-4)
+ *   not_admitted        the landing rules do not admit the file now (admit "ok": a replacement keeps main's -- Credit:
+ *                       and -- Source: lines, the proof admission rules are unchanged, a new proof's statement is not
+ *                       flagged in review, no land audit stop: tools/site_batch.sh accept_admit, the rules plan() applies
+ *                       before a landing; review P1-4). A GitHub lane (OIDC) sends its own accept_admit; for the accept
+ *                       lane (a lane key) the site decides it and envOnMain itself (lib/acceptadmit.ts laneAdmit) and
+ *                       ignores the lane's. Always recorded with "admit:<code>" (admitCode), the reason
+ *   admit:<code>        the not_admitted reason (lib/acceptadmit.ts codes, accept_admit's, or none); acceptSummary's
+ *                       notAdmitted counts the rows per code and how many would credit were they admitted
  *   prereqs_too_many    more than ACCEPT_MAX_PREREQS prerequisites (never cut: review P1-7)
  *   pre_state_unknown   the lane did not declare the file's expected pre-state (replacesBlob: null for a new file, else
  *                       the blob it replaces; the lane sends the path as it is at env_commit, what hz1 checked against)
@@ -111,7 +120,7 @@ export const ACCEPT_SCHEMA = [
      FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq`,
   // (the would-have-double-credited cases, ACCEPT_DOUBLE_*: also migration 0011)
   `CREATE TABLE IF NOT EXISTS sub_accept_double (seq INTEGER PRIMARY KEY, credit_at TEXT NOT NULL, double_at TEXT, double_why TEXT)`,
-  // (the RED ALERTs, ACCEPT_ALERT_*: also migration 0014)
+  // (the RED ALERTs, ACCEPT_ALERT_*: also migration 0013)
   `CREATE TABLE IF NOT EXISTS sub_accept_alert (seq INTEGER NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, at TEXT NOT NULL,
      detail TEXT, forced INTEGER NOT NULL DEFAULT 0, op TEXT, PRIMARY KEY (seq, kind)) WITHOUT ROWID`,
   `CREATE INDEX IF NOT EXISTS sub_accept_alert_at ON sub_accept_alert (at)`,
@@ -247,10 +256,12 @@ export type AcceptFile = {
   envOnMain: { env: string; main: string } | null;
   /** the lane's own landing rules on the file now: "ok", else why not (null: not said: refused 'not_admitted') */
   admit: string | null;
-  /** the commit of main the lane evaluated `admit` against (the index's commit it read: else refused 'admit_stale') */
+  /** the commit of main the lane evaluated `admit` against (the index's commit it read: else refused 'admit_stale'). For
+   *  the accept lane (a lane key) the site sets it itself (lib/acceptadmit.ts laneAdmit: the exact index commit it read),
+   *  whatever the lane sent */
   admitAt: string | null;
   /** the expected pre-state of the path on main (r2 review P1-a): declared false: not said ('pre_state_unknown');
-   *  blob null: a new file (absent from main), else the exact blob it replaces */
+   *  blob null: a new file (absent from main), else the exact blob it replaces (the accept lane: the site's, laneAdmit) */
   replaces: { declared: boolean; blob: string | null };
 };
 export type AcceptResult = { seq: number; wouldCredit: boolean; wouldCreditSansLedger: boolean; refuse: string[]; sigOk: boolean; credited: boolean };
@@ -259,6 +270,11 @@ export const ACCEPT_LEDGER_REASONS = ["earlier_pr", "pr_ledger_unknown"] as cons
 /** At most this many prerequisites a file (more: prereqs_too_many, never cut). */
 export const ACCEPT_MAX_PREREQS = 100;
 
+/** A not_admitted reason's code for the row: the admit sent when it is a plain code ([a-z0-9_], at most 40), "none" when
+ *  none was sent, else "other" (never free text in refuse_reason). */
+export function admitCode(a: string | null): string {
+  return a === null ? "none" : /^[a-z0-9_]{1,40}$/.test(a) ? a : "other";
+}
 export function acceptShadowOn(v: unknown): boolean { return String(v ?? "").trim() === "1"; }
 /** OMA_ACCEPT_CREDIT, the LIVE switch (default off; the owner's and Julian's go): "1" only. */
 export const acceptCreditOn = acceptShadowOn;
@@ -321,8 +337,10 @@ export function normPrereqs(v: unknown): { path: string; blob: string }[] | null
 // ?17 bytes ?18 job_id ?19 attempt ?20 failed_check ?21 snapshot_commit ?22 checker_sha256 ?23 the oldest through_at of
 // the PR ledger still fresh (now less PR_LEDGER_MAX_LAG_MS) ?24 the main commit the lane attests env_commit (?6)
 // is an ancestor of (NULL: none, or an attestation of another env_commit) ?25 the pre-state declared (1) or not (0)
-// ?26 the blob it replaces (NULL: a new file) ?27 the commit of main the lane's admission was evaluated against
-// ?28 the oldest confirmation of main still usable for the PR ledger (now less PR_LEDGER_MAIN_USABLE_MS)
+// ?26 the blob it replaces (NULL: a new file) ?27 the commit of main the admission was evaluated against (admitAt; the
+// accept lane's: the site's own, laneAdmit) ?28 the oldest confirmation of main still usable for the PR ledger (now less
+// PR_LEDGER_MAIN_USABLE_MS). env_commit_unknown and admit_stale both require main_sync to hold exactly ?27 in this
+// statement: the check and the credit (AcceptDeps.live, same batch) are one transaction
 const reason = (cond: string, name: string) => `CASE WHEN ${cond} THEN '${name},' ELSE '' END`;
 // the PR ledger (contract 9: pr_ledger_c9_head and pr_ledger_c9_rows, below) can be read for this receipt: seeded, no
 // generation in flight (gen = done_gen), through_at fresh (?23) and at or after the receipt was received, and the site's
@@ -345,7 +363,8 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
      ${reason("?5 IS NOT NULL AND (SELECT git_blob FROM sub_receipts WHERE seq = ?1) IS NOT ?5", "blob_mismatch")} ||
      ${reason(`NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND pending IS NULL AND observed_at IS NOT NULL
         AND julianday(observed_at) >= julianday(?16) AND julianday(observed_at) <= julianday(?14) + 60.0 / 86400)`, "index_stale")} ||
-     ${reason("?6 IS NULL OR NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND (commit_sha = ?6 OR commit_sha = ?24))", "env_commit_unknown")} ||
+     ${reason(`?6 IS NULL OR ?27 IS NULL OR ?24 IS NOT ?27
+        OR NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND commit_sha = ?27)`, "env_commit_unknown")} ||
      ${reason(`EXISTS (SELECT 1 FROM json_each(?9) p LEFT JOIN main_files f ON f.path = json_extract(p.value, '$.path')
         AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1) WHERE f.blob IS NOT json_extract(p.value, '$.blob'))`, "prereq_changed")} ||
      ${reason("json_array_length(COALESCE(?9, '[]')) > 0 AND NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '')", "prereq_unverifiable")} ||
@@ -423,7 +442,8 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
     if (unknownPre) js.push("prereqs_unknown");
     else if (tooMany) js.push("prereqs_too_many");
     else if (pre === null) js.push("prereq_unreadable");
-    if (f.admit !== "ok") js.push("not_admitted");
+    // (with its reason, "admit:<code>": the caller's code, or "none" when it sent none; the summary counts them per code)
+    if (f.admit !== "ok") js.push("not_admitted", `admit:${admitCode(f.admit)}`);
     if (!f.replaces.declared) js.push("pre_state_unknown");
     if (rc.ok && verdict === "accepted" && checker === null) js.push("checker_unknown");
     sigOk.set(f.seq, rc.ok);
@@ -440,6 +460,7 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
       snapshot, checker, ledgerFrom,
       // (the lane's attestation counts only for the env_commit evaluated: a good receipt's own, else the lane's)
       envCommit && f.envOnMain && f.envOnMain.env === envCommit ? f.envOnMain.main : null,
+      // (?27: the admission's commit, exactly; for the accept lane the site's own, laneAdmit)
       f.replaces.declared ? 1 : 0, f.replaces.blob, f.admitAt, ledgerMainFrom,
     ));
     // (a would-have-double-credited case: an earlier evaluation would have credited it, this one hits path_on_main)
@@ -561,7 +582,8 @@ export async function acceptRecheck(db: D1Like, items: { seq: number; match: boo
  * (refused but landed: each of its reasons once; would credit but rejected: 'would_credit'), the rows still undecided,
  * and the mirror's lag (accepted_at -> mirror_at: done rows' median and largest, pending rows' count and oldest).
  * sansLedger: the same agreement for would_credit_sans_ledger (the PR ledger's reasons left out, ACCEPT_LEDGER_REASONS;
- * its byReason without them), and wouldCredit / wouldCreditSansLedger: how many rows each would credit.
+ * its byReason without them), and wouldCredit / wouldCreditSansLedger: how many rows each would credit. notAdmitted: per
+ * not_admitted code (admit:<code>), the rows and how many would credit (and would credit sans ledger) were they admitted.
  * wouldDoubleCredit: the rows of the window that would have been credited at acceptance and then hit path_on_main
  * (ACCEPT_DOUBLE_*; the go-live gate requires 0 or each explained), the first 50 in wouldDoubleCreditRows.
  * Only the rows accepted in the last `windowMs` (default ACCEPT_SUMMARY_WINDOW_MS, 7 days; at most 90), read through the
@@ -591,11 +613,23 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
   let rows = 0, decided = 0, agree = 0, undecided = 0, wouldCredit = 0, wouldCreditSansLedger = 0, agreeSans = 0;
   const byReason: Record<string, number> = {}, byReasonSans: Record<string, number> = {};
   const ledgerReason = new Set<string>(ACCEPT_LEDGER_REASONS);
+  // not_admitted per code (admit:<code>; a row of before r7 with no code: "unknown"): rows, and how many would credit
+  // were they admitted (no other reason) and the same with the PR ledger's reasons left out too
+  const notAdmitted: Record<string, { rows: number; wouldCredit: number; wouldCreditSansLedger: number }> = {};
   for (const x of g.results ?? []) {
     const n = Number(x.n), wc = Number(x.would_credit) === 1, ws = Number(x.would_credit_sans_ledger) === 1, oc = x.outcome as string | null;
     rows += n;
     if (wc) wouldCredit += n;
     if (ws) wouldCreditSansLedger += n;
+    const rs = String(x.refuse_reason ?? "").split(",").filter(Boolean);
+    if (rs.includes("not_admitted")) {
+      const code = rs.find((r) => r.startsWith("admit:"))?.slice(6) || "unknown";
+      const rest = rs.filter((r) => r !== "not_admitted" && !r.startsWith("admit:"));
+      const e = (notAdmitted[code] ??= { rows: 0, wouldCredit: 0, wouldCreditSansLedger: 0 });
+      e.rows += n;
+      if (!rest.length) e.wouldCredit += n;
+      if (!rest.some((r) => !ledgerReason.has(r))) e.wouldCreditSansLedger += n;
+    }
     if (oc !== "landed" && oc !== "rejected") { undecided += n; continue; }
     decided += n;
     const all = String(x.refuse_reason ?? "").split(",").filter(Boolean);
@@ -613,7 +647,7 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
   const oldestPendingS = pending && typeof p0.oldest === "string" ? Math.round((now.getTime() - Date.parse(p0.oldest)) / 1000) : null;
   lags.sort((a, b) => a - b);
   return {
-    since, rows, decided, agree, disagree: decided - agree, undecided, byReason, wouldCredit, wouldCreditSansLedger,
+    since, rows, decided, agree, disagree: decided - agree, undecided, byReason, wouldCredit, wouldCreditSansLedger, notAdmitted,
     sansLedger: { agree: agreeSans, disagree: decided - agreeSans, byReason: byReasonSans },
     // (go-live gate: 0, or each one explained; ACCEPT_DOUBLE_*)
     wouldDoubleCredit: Number(dc.results?.[0]?.n ?? 0),
@@ -673,7 +707,7 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  * 'earlier_pr' when the path's row is a filing at or before the receipt was received. A row with filing_at null is no
  * filing; a merged row is none only while the usable main (main_files at main_sync.load_gen) has the path at exactly
  * its blob (blob null: lacks the path); any other row is a filing.
- * Tables (CONTRACT 9, migrations 0011_pr_ledger_c9.sql and 0013_pr_ledger_epoch.sql, also created on first use): pr_ledger_c9_head, pr_ledger_c9_rows,
+ * Tables (CONTRACT 9, migrations 0011_pr_ledger_c9.sql and 0012_pr_ledger_epoch.sql, also created on first use): pr_ledger_c9_head, pr_ledger_c9_rows,
  * pr_ledger_c9_stage. r8's pr_ledger_head and pr_ledger_stage (0009) and pr_ledger_paths (0006) are no longer read or
  * written (no DROP): their rows lack merged and blob, their head cannot say "no generation open", and a head seeded
  * under r8 must never vouch for rows that do not carry contract 9's holds.
@@ -696,13 +730,13 @@ let ledgerSchemaDone: WeakSet<object> = new WeakSet();
 export async function ensurePrLedgerSchema(db: D1Like) {
   if (ledgerSchemaDone.has(db as object)) return;
   await db.batch(PR_LEDGER_SCHEMA.map((s) => db.prepare(s)));
-  // (a head created by 0011 before 0013: its epoch column, added here when missing; a concurrent add is the same column)
+  // (a head created by 0011 before 0012: its epoch column, added here when missing; a concurrent add is the same column)
   try { await db.prepare("SELECT epoch FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
     try { await db.prepare(PR_LEDGER_EPOCH_ALTER).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
   }
   ledgerSchemaDone.add(db as object);
 }
-/** Migration 0013_pr_ledger_epoch.sql's statement (the head's invalidation epoch). */
+/** Migration 0012_pr_ledger_epoch.sql's statement (the head's invalidation epoch). */
 export const PR_LEDGER_EPOCH_ALTER = "ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0";
 export function resetPrLedgerSchema() { ledgerSchemaDone = new WeakSet(); }
 

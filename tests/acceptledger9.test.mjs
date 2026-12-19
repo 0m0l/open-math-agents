@@ -234,7 +234,7 @@ test("r3 review 08:09Z: an invalidate on an empty site opens epoch 1: a seed pre
   assert.equal(await read(t), "filing");
 });
 
-test("r3 review 08:09Z: a head created by 0011 alone (no epoch column) gets it on first use, as migration 0013 adds it", async () => {
+test("r3 review 08:09Z: a head created by 0011 alone (no epoch column) gets it on first use, as migration 0012 adds it", async () => {
   const { readFileSync } = await import("node:fs");
   const t = await site();
   t.db.exec(readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8"));
