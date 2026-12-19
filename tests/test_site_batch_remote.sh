@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99b:25 99c:20 99d:12 99e:2"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99b:25 99c:20 99d:12 99e:2 99f:40"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -2152,7 +2152,8 @@ cl=$(grep -oE 'claim c[0-9]+' "$fx/err" | head -1 | cut -d' ' -f2)
 jq -e --arg c "$cl" --arg m "$main0" --arg h "$(printf '%s' p-s2 | sha256sum | cut -d' ' -f1)" --arg b "$(printf '%s' p-s2 | git hash-object --stdin)" '
   .claim == $c and ([.files[].seq] == [991, 992, 993]) and (.files[0] | .path == "proofs/s2.lean" and .sha256 == $h and .gitBlob == $b
   and .envCommit == $m and .verdict == "accepted") and ([.files[].envOnMain] | all(. == {env: $m, main: $m}))
-  and ([.files[].admit] | all(. == "ok"))' "$MOCK_SITE/accepts.log" > /dev/null || fail "99 on: the call: $(cat "$MOCK_SITE/accepts.log")"
+  and ([.files[].admit] | all(. == "ok"))
+  and ([.files[].admitAt] | all(. == $m)) and ([.files[] | has("replacesBlob") and .replacesBlob == null] | all)' "$MOCK_SITE/accepts.log" > /dev/null || fail "99 on: the call: $(cat "$MOCK_SITE/accepts.log")"
 # (before the landing: the call comes before the first report)
 awk '/"action": "accept"/ { a = NR } /"action": "report"/ && !r { r = NR } END { exit !(a && r && a < r) }' "$MOCK_SITE/requests.log" || fail "99 on: not before the report"
 grep -q "accept shadow: 3 of 3 files would be credited now" "$fx/err" || fail "99 on: not logged"
@@ -2164,6 +2165,8 @@ for mode in accept_fail accept_off accept_slow; do
   [[ $(reported 991) == landed* && $(reported 992) == landed* && $(reported 993) == landed* ]] || fail "99 $mode: $(cat "$MOCK_SITE/reports.log")"
   (( $(acc_calls) == 1 )) || fail "99 $mode: $(acc_calls) accept calls (want 1: no retry)"
   jq -e '[.files[].envOnMain] | all(. == null)' "$MOCK_SITE/accepts.log" > /dev/null || fail "99 $mode: an attestation with no index: $(cat "$MOCK_SITE/accepts.log")"
+  # (no index commit: never admitted, nothing bound: r2 review P1-b)
+  jq -e '([.files[].admit] | all(. == "no_index_commit")) and ([.files[].admitAt] | all(. == null))' "$MOCK_SITE/accepts.log" > /dev/null || fail "99 $mode: admitted with no index: $(cat "$MOCK_SITE/accepts.log")"
   (( $(site_commits) == 1 )) || fail "99 $mode: $(site_commits) landing commits"
   grep -q "accept shadow: the site answered HTTP" "$fx/err" || fail "99 $mode: the failure not logged"
 done
@@ -2200,8 +2203,10 @@ fi
 # here as well (r_local), its result kept aside (v.<i>.hz.json), and weighed by recheck_settle (review P1-6): accepted
 # here too: lands, a match, and its checking server's accept goes to the accept shadow as any other; the checker here
 # rejects it ("sorry"): a mismatch, logged, the file keeps its place (never rejected for it, never landed); the check here
-# undecided (a timeout): the checking server's accept stands (lands, sent to the accept shadow), nothing sent to
-# 'recheck'. The recheck call refused (503): logged, nothing marked sent. Unset: no sampling, no recheck call.
+# undecided (a timeout): the checking server's accept stands (lands), nothing sent to 'recheck'. r2 review: the mismatch
+# is sent first (its own call, from the recheck outbox), the match after the accept shadow (its row exists then), and a
+# run that saw a mismatch sends no acceptance at all (P1-d). The recheck call refused (503): logged, nothing marked sent.
+# Unset: no sampling, no recheck call.
 if want 99c; then
 setup
 printf '%s\n' "996 proofs/s2.lean alice p-s2" "997 proofs/s3.lean bob sorry-s3" "998 proofs/s4.lean carol localtimeout-s4" | claim
@@ -2209,10 +2214,15 @@ RECHECK_ONE_IN=1 SITE_ACCEPT_SHADOW=1 SITE_REMOTE_ACCEPT=land run || fail "99c: 
 [[ $(reported 996) == landed* && $(reported 997) == defer*"kept for review"* && $(reported 998) == landed* ]] || fail "99c: 996 [$(reported 996)] / 997 [$(reported 997)] / 998 [$(reported 998)]"
 jq -se 'length == 2 and (map({(.seq | tostring): .match}) | add) == {"996": true, "997": false}' "$MOCK_SITE/rechecks.log" > /dev/null \
   || fail "99c: rechecks $(cat "$MOCK_SITE/rechecks.log" 2>/dev/null)"
-(( $(jq -c 'select(.action == "recheck")' "$MOCK_SITE/requests.log" | grep -c .) == 1 )) || fail "99c: not one recheck call"
-jq -se --arg m "$main0" 'length == 1 and ([.[0].files[].seq] | sort) == [996, 998] and (.[0].files | all(.envCommit == $m and .verdict == "accepted"))' "$MOCK_SITE/accepts.log" > /dev/null \
-  || fail "99c: the accept shadow (want 996 and 998, the checking server's results): $(cat "$MOCK_SITE/accepts.log" 2>/dev/null)"
-grep -q "proofs/s3.lean (receipt 997): RECHECK MISMATCH" "$fx/err" && grep -q "recheck: 2 sampled accepts sent to the site (HTTP 200)" "$fx/err" || fail "99c: not logged"
+(( $(jq -c 'select(.action == "recheck")' "$MOCK_SITE/requests.log" | grep -c .) == 2 )) || fail "99c: not two recheck calls"
+# (the mismatch first, alone; then the match)
+jq -se 'map(.results) == [[[997, false]], [[996, true]]]' "$MOCK_SITE/recheck_calls.log" > /dev/null \
+  || fail "99c: the recheck calls (want 997's mismatch, then 996's match): $(cat "$MOCK_SITE/recheck_calls.log" 2>/dev/null)"
+[[ ! -s $MOCK_SITE/accepts.log ]] && ! jq -e 'select(.action == "accept")' "$MOCK_SITE/requests.log" > /dev/null \
+  || fail "99c: an acceptance sent by a run that saw a mismatch: $(cat "$MOCK_SITE/accepts.log" 2>/dev/null)"
+grep -q "accept shadow: not sent: a re-check here disagreed" "$fx/err" || fail "99c: the refused accept shadow not logged"
+grep -q "proofs/s3.lean (receipt 997): RECHECK MISMATCH" "$fx/err" && grep -q "recheck: 1 re-check mismatch(es) sent to the site (HTTP 200)" "$fx/err" \
+  && grep -q "recheck: 1 sampled accepts sent to the site (HTTP 200)" "$fx/err" || fail "99c: not logged"
 grep -q "proofs/s4.lean (receipt 998): the sampled re-check here did not decide" "$fx/err" || fail "99c: the undecided re-check not logged"
 setup
 printf '%s\n' "996 proofs/s2.lean alice p-s2" | claim
@@ -2223,6 +2233,42 @@ setup
 printf '%s\n' "996 proofs/s2.lean alice p-s2" | claim
 SITE_REMOTE_ACCEPT=land run || fail "99c off: $(tail -5 "$fx/err")"
 [[ $(reported 996) == landed* && ! -s $MOCK_SITE/rechecks.log ]] && ! jq -e 'select(.action == "recheck")' "$MOCK_SITE/requests.log" > /dev/null || fail "99c off: a recheck"
+
+fi
+# 99f. (r2 review P1-d, reproduced first) A re-check mismatch is durable: the site refusing it (503 on its 3 tries) leaves
+# it in the runner's recheck outbox and no acceptance is sent (a29ee11: one try, then the accept shadow went on, and the
+# mismatch was lost with the run); the next run (or landing step) of this runner sends the outbox first, and only once
+# the site took it are acceptances sent again
+if want 99f; then
+setup
+export SITE_RECHECK_OUTBOX=$fx/recheck-outbox.jsonl; rm -f "$SITE_RECHECK_OUTBOX"
+printf '%s\n' "996 proofs/s2.lean alice p-s2" "997 proofs/s3.lean bob sorry-s3" | claim
+jq -n --arg c "$main0" '{commit: $c, observedAt: "2026-12-18T00:00:00Z"}' > "$MOCK_SITE/main.json"
+: > "$MOCK_SITE/recheck_fail"
+RECHECK_ONE_IN=1 SITE_ACCEPT_SHADOW=1 SITE_REMOTE_ACCEPT=land run || fail "99f: $(tail -5 "$fx/err")"
+[[ $(reported 996) == landed* && $(reported 997) == defer*"kept for review"* ]] || fail "99f: 996 [$(reported 996)] / 997 [$(reported 997)]"
+jq -se 'length == 1 and .[0].seq == 997 and .[0].match == false' "$SITE_RECHECK_OUTBOX" > /dev/null || fail "99f: the outbox: $(cat "$SITE_RECHECK_OUTBOX" 2>/dev/null)"
+# (the mismatch alone, 3 tries; then the match, once: refused too)
+jq -se 'map(.results) == [[[997, false]], [[997, false]], [[997, false]], [[996, true]]]' "$MOCK_SITE/recheck_calls.log" > /dev/null || fail "99f: not 3 tries of the mismatch alone: $(cat "$MOCK_SITE/recheck_calls.log" 2>/dev/null)"
+! jq -e 'select(.action == "accept")' "$MOCK_SITE/requests.log" > /dev/null || fail "99f: an acceptance sent"
+grep -q "recheck: 1 re-check mismatch(es) sent to the site (HTTP 503): kept in the recheck outbox" "$fx/err" || fail "99f: not logged: $(grep recheck: "$fx/err")"
+# the next run of this runner, the site taking it again: the outbox first (before the claim), then acceptances again
+rm -f "$MOCK_SITE/recheck_fail" "$MOCK_SITE/requests.log" "$MOCK_SITE/accepts.log"
+printf '%s\n' "999 proofs/s4.lean carol p-s4" | claim
+SITE_ACCEPT_SHADOW=1 SITE_REMOTE_ACCEPT=land run || fail "99f next: $(tail -5 "$fx/err")"
+[[ ! -s $SITE_RECHECK_OUTBOX ]] || fail "99f next: the outbox kept: $(cat "$SITE_RECHECK_OUTBOX")"
+awk '/"action": "recheck"/ && !r { r = NR } /"action": "claim"/ && !c { c = NR } /"action": "accept"/ && !a { a = NR } END { exit !(r && c && a && r < c && c < a) }' "$MOCK_SITE/requests.log" \
+  || fail "99f next: want the outbox sent, then the claim, then the accept: $(jq -c '.action' "$MOCK_SITE/requests.log" | tr '\n' ' ')"
+jq -se '[.[].files[].seq] == [999]' "$MOCK_SITE/accepts.log" > /dev/null || fail "99f next: the accept: $(cat "$MOCK_SITE/accepts.log" 2>/dev/null)"
+[[ $(reported 999) == landed* ]] || fail "99f next: 999 [$(reported 999)]"
+# the outbox unreadable or a mismatch left in it: no acceptance (fail closed), the files land as without the call
+echo '{"seq": 5, "match": false, "detail": "x"}' > "$SITE_RECHECK_OUTBOX"; : > "$MOCK_SITE/recheck_fail"
+rm -f "$MOCK_SITE/requests.log" "$MOCK_SITE/accepts.log"
+printf '%s\n' "1000 proofs/s5.lean dave p-s5" | claim
+SITE_ACCEPT_SHADOW=1 SITE_REMOTE_ACCEPT=land run || fail "99f held: $(tail -5 "$fx/err")"
+[[ $(reported 1000) == landed* ]] && ! jq -e 'select(.action == "accept")' "$MOCK_SITE/requests.log" > /dev/null || fail "99f held: $(reported 1000), $(jq -c '.action' "$MOCK_SITE/requests.log" | tr '\n' ' ')"
+grep -q "accept shadow: not sent: a re-check mismatch of this runner has not reached the site yet" "$fx/err" || fail "99f held: not logged"
+rm -f "$MOCK_SITE/recheck_fail"; unset SITE_RECHECK_OUTBOX
 
 fi
 # 99d. (review P1-5) A statement credited at the checking server's accept (final on the site, on main only once
@@ -2236,51 +2282,88 @@ SITE_ACCEPT_SHADOW=1 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=1 run || fail "9
 grep -q "statements/n96.lean (receipt 961): credited at the checking server's accept" "$fx/err" || fail "99d: not credited: $(grep -E 'accept' "$fx/err" | tail -3)"
 
 fi
-# 99e. The lane's functions alone (each reproduced against the 08045ec code first):
+# 99e. The lane's functions alone (each reproduced against the 08045ec code first; the r2 review's against a29ee11):
 # - (P1-5) plan(): a proof whose statement in the claim was credited at the checking server's accept waits for it
 #   (plan_block), never "its prerequisite ... was not merged" (a permanent rejection of a valid proof)
 # - (P1-4) accept_admit: the lane's own landing rules sent with each file to the site's accept ("ok", else why not),
 #   so a file the site credits there passed them: a replacement that drops main's header lines, a proof of a statement
 #   flagged in review, the proof rules changed since its env_commit, the land audit's stop, nothing to check it against
-# - (P1-6) recheck_report: a sampled file is marked sent only once the site took it (HTTP 200); only what
-#   recheck_settle compared (RMATCH, RMIS) is sent
+# - (r2 P1-b) accept_admit reads them at the index's commit of main (bound in the call as admitAt), not START: a flag,
+#   a rule change or a land stop that reached main during the claim is seen; new vs replacement read there too
+# - (r2 P1-a) accept_pre_state: the file's pre-state at its env_commit (replacesBlob: null when new, else the blob)
+# - (P1-6, r2 P1-d/P2) recheck_report: a sampled file is marked sent only once the site took it (HTTP 200); only what
+#   recheck_settle compared (RMATCH, RMIS) is sent; a mismatch goes to the recheck outbox first, is tried 3 times and
+#   kept until taken; mismatches and matches are sent by separate calls (mismatch | match)
 if want 99e; then
 (
   FAILS=0
-  r=$fx/u99e; rm -rf "$r"; git init -q -b main "$r"; mkdir -p "$r/tools" "$r/statements"; echo a > "$r/tools/lint.py"; echo s > "$r/statements/s2.lean"
+  r=$fx/u99e; rm -rf "$r"; git init -q -b main "$r"; mkdir -p "$r/tools" "$r/statements" "$r/proofs"; echo a > "$r/tools/lint.py"; echo s > "$r/statements/s2.lean"
   git -C "$r" add -A; git -C "$r" -c user.name=t -c user.email=t@t commit -qm a; c0=$(git -C "$r" rev-parse HEAD)
   echo b > "$r/tools/lint.py"; git -C "$r" -c user.name=t -c user.email=t@t commit -qam b; c1=$(git -C "$r" rev-parse HEAD)
-  eval "$(sed -n '/^plan() {/,/^}/p; /^accept_admit() {/,/^}/p; /^recheck_report() {/,/^}/p; /^index_of() {/p; /^on_tree() {/p' "$here/tools/site_batch.sh")"
+  echo p > "$r/proofs/s2.lean"; git -C "$r" add -A; git -C "$r" -c user.name=t -c user.email=t@t commit -qm c; c2=$(git -C "$r" rev-parse HEAD)
+  pblob=$(git -C "$r" rev-parse "$c2:proofs/s2.lean")
+  eval "$(sed -n '/^plan() {/,/^}/p; /^accept_admit() {/,/^}/p; /^accept_pre_state() {/,/^}/p; /^recheck_report() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^index_of() {/p; /^on_tree() {/p' "$here/tools/site_batch.sh")"
   eval "$(sed -n '/^prerequisite_of() {/,/^}/p' "$here/tools/batch_lib.sh")"
-  for f in plan accept_admit recheck_report index_of on_tree prerequisite_of; do declare -F "$f" > /dev/null || { echo "$f not found"; exit 1; }; done
+  for f in plan accept_admit accept_pre_state recheck_report recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_pending recheck_outbox_send index_of on_tree prerequisite_of; do
+    declare -F "$f" > /dev/null || { echo "$f not found"; exit 1; }
+  done
   G=(git -C "$r"); BC=$r/.bc; mkdir -p "$BC"; : > "$BC/own-landed"; proof_rules=(tools/lint.py tools/large_proofs.txt)
-  log() { :; }; keep_place() { VERDICT[$1]=defer; REASON[$1]=$2; }; plan_block() { VERDICT[$1]=defer; REASON[$1]=$2; }; block() { plan_block "$@"; }
-  land_stop_at() { [[ -n ${STOP:-} ]]; }; flagged_on() { return "${FLAG:-1}"; }; headers_kept() { return "${HK:-0}"; }; r_ctx_same() { return 0; }
+  log() { printf '%s\n' "$*" >> "$BC/log"; }; keep_place() { VERDICT[$1]=defer; REASON[$1]=$2; }; plan_block() { VERDICT[$1]=defer; REASON[$1]=$2; }; block() { plan_block "$@"; }
+  # (the stubs answer per commit: FLAGAT / STOPAT name the commit of main a flag or a land stop reached)
+  land_stop_at() { [[ -n ${STOP:-} || $1 == "${STOPAT:-none}" ]]; }
+  flagged_on() { [[ $1 == "${FLAGAT:-none}" ]] && return 0; return "${FLAG:-1}"; }
+  headers_kept() { return "${HK:-0}"; }; r_ctx_same() { return 0; }
   declare -A LANDED_AT=() ENVC=() ONLY=() LAND=() UNK=() PENDING=() STATUS=()
   # plan(): the statement credited, its proof accepted (one landing)
   START=$c1; N=2; PATHS=(statements/n9.lean proofs/n9.lean); KIND=(statements proofs); SEQ=(1 2); BLOB=(x y); STATUS=([0]=A [1]=A)
   VERDICT=(credited accepted); REASON=("" "")
   plan "$c1"
   [[ ${VERDICT[1]} == defer && ${REASON[1]} == *"credited at the checking server's accept"* && ${#LANDED[@]} == 0 ]] || { echo "plan: proof ${VERDICT[1]}: ${REASON[1]}"; FAILS=1; }
-  # accept_admit
-  N=1; PATHS=(proofs/s2.lean); KIND=(proofs); STATUS=([0]=A); ENVC=([0]=$c1)
-  [[ $(accept_admit 0) == ok ]] || { echo "admit ok: $(accept_admit 0)"; FAILS=1; }
-  [[ $(accept_admit 0 "$c0") == proof_rules_changed ]] || { echo "admit rules: $(accept_admit 0 "$c0")"; FAILS=1; }
-  [[ $(FLAG=0 accept_admit 0) == flagged_in_review && $(FLAG=2 accept_admit 0) == flags_unknown ]] || { echo "admit flags"; FAILS=1; }
-  [[ $(STOP=1 accept_admit 0) == land_stop ]] || { echo "admit stop"; FAILS=1; }
-  STATUS=([0]=M)
-  [[ $(HK=1 accept_admit 0) == headers_removed && $(HK=2 accept_admit 0) == headers_unknown && $(FLAG=0 accept_admit 0) == ok ]] || { echo "admit headers"; FAILS=1; }
-  ENVC=(); [[ $(accept_admit 0) == no_env_commit ]] || { echo "admit no env"; FAILS=1; }
+  # accept_admit <i> <env_commit> <index commit>: proofs/n8.lean is new on c1 and c2
+  N=1; PATHS=(proofs/n8.lean); KIND=(proofs); STATUS=([0]=A)
+  [[ $(accept_admit 0 "$c1" "$c1") == ok ]] || { echo "admit ok: $(accept_admit 0 "$c1" "$c1")"; FAILS=1; }
+  [[ $(accept_admit 0 "$c0" "$c1") == proof_rules_changed ]] || { echo "admit rules: $(accept_admit 0 "$c0" "$c1")"; FAILS=1; }
+  [[ $(FLAG=0 accept_admit 0 "$c1" "$c1") == flagged_in_review && $(FLAG=2 accept_admit 0 "$c1" "$c1") == flags_unknown ]] || { echo "admit flags"; FAILS=1; }
+  [[ $(STOP=1 accept_admit 0 "$c1" "$c1") == land_stop ]] || { echo "admit stop"; FAILS=1; }
+  [[ $(accept_admit 0 "" "$c1") == no_env_commit ]] || { echo "admit no env"; FAILS=1; }
+  # (r2 P1-b) the index's commit, not START: a flag or a stop that reached main (c2) during the claim (START c1) is
+  # seen; a29ee11 read START and answered ok; no index commit: never ok
+  [[ $(FLAGAT=$c2 accept_admit 0 "$c1" "$c2") == flagged_in_review ]] || { echo "admit flag at the index's commit: $(FLAGAT=$c2 accept_admit 0 "$c1" "$c2")"; FAILS=1; }
+  [[ $(STOPAT=$c2 accept_admit 0 "$c1" "$c2") == land_stop ]] || { echo "admit stop at the index's commit"; FAILS=1; }
+  [[ $(accept_admit 0 "$c1" "") == no_index_commit && $(accept_admit 0 "$c1" "x") == no_index_commit ]] || { echo "admit no index commit: $(accept_admit 0 "$c1" "")"; FAILS=1; }
+  # (r2 P1-b) new vs replacement read at the index's commit: proofs/s2.lean is new at c1 (STATUS A) but on main at c2:
+  # the replacement's rules apply (headers), the new file's flag check does not
+  PATHS=(proofs/s2.lean); STATUS=([0]=A)
+  [[ $(HK=1 accept_admit 0 "$c1" "$c2") == headers_removed && $(HK=2 accept_admit 0 "$c1" "$c2") == headers_unknown && $(FLAG=0 accept_admit 0 "$c1" "$c2") == ok ]] || { echo "admit headers at the index's commit"; FAILS=1; }
+  [[ $(HK=1 accept_admit 0 "$c1" "$c1") == ok && $(FLAG=0 accept_admit 0 "$c1" "$c1") == flagged_in_review ]] || { echo "admit new at c1"; FAILS=1; }
+  [[ $(accept_admit 0 "$c1" "$(printf 'f%.0s' {1..40})") == tree_unknown ]] || { echo "admit tree unknown: $(accept_admit 0 "$c1" "$(printf 'f%.0s' {1..40})")"; FAILS=1; }
+  # (r2 P1-a) accept_pre_state <env_commit> <path>
+  [[ $(accept_pre_state "$c1" proofs/s2.lean) == null && $(accept_pre_state "$c2" proofs/s2.lean) == "$pblob" ]] || { echo "pre-state: $(accept_pre_state "$c1" proofs/s2.lean) / $(accept_pre_state "$c2" proofs/s2.lean)"; FAILS=1; }
+  ! accept_pre_state "$(printf 'f%.0s' {1..40})" proofs/s2.lean > /dev/null && ! accept_pre_state "" proofs/s2.lean > /dev/null || { echo "pre-state of an unreadable tree"; FAILS=1; }
   # recheck_report
-  time_left() { return 0; }; token() { echo t; }; SITE=http://127.0.0.1:9
-  N=3; SEQ=(1 2 3); declare -A RSAMPLE=([0]=1 [1]=1 [2]=1) RSENT=() RMATCH=([0]=1) RMIS=([1]="uses sorry")
-  curl() { cat > "$BC/rbody"; printf '%s' "${CODE:-200}"; }
+  time_left() { return 0; }; token() { echo t; }; sleep() { :; }; SITE=http://127.0.0.1:9; export SITE_RECHECK_OUTBOX=$BC/rbox.jsonl
+  N=3; SEQ=(1 2 3); declare -A RSAMPLE=([0]=1 [1]=1 [2]=1) RSENT=() RMATCH=([0]=1) RMIS=([1]="uses sorry") RQUEUED=()
+  curl() { cat >> "$BC/rbody"; printf '%s' "${CODE:-200}"; }
+  ! recheck_outbox_pending || { echo "recheck: an outbox pending with no file"; FAILS=1; }
   CODE=503 recheck_report
   [[ ${#RSENT[@]} == 0 ]] || { echo "recheck: marked sent on a 503"; FAILS=1; }
-  jq -e '[.results[].seq] == [1, 2] and .results[0].match == true and .results[1].match == false' "$BC/rbody" > /dev/null || { echo "recheck body: $(cat "$BC/rbody")"; FAILS=1; }
-  recheck_report
+  # (the mismatch alone, 3 tries, first; then the match alone, once)
+  jq -se 'map([.results[] | [.seq, .match]]) == [[[2, false]], [[2, false]], [[2, false]], [[1, true]]]' "$BC/rbody" > /dev/null || { echo "recheck bodies: $(cat "$BC/rbody")"; FAILS=1; }
+  jq -se 'length == 1 and .[0].seq == 2 and .[0].match == false' "$SITE_RECHECK_OUTBOX" > /dev/null && recheck_outbox_pending || { echo "recheck: the outbox: $(cat "$SITE_RECHECK_OUTBOX")"; FAILS=1; }
+  rm -f "$BC/rbody"; CODE=503 recheck_report mismatch
+  [[ $(jq -s 'length' "$SITE_RECHECK_OUTBOX") == 1 ]] || { echo "recheck: the outbox holds a seq twice"; FAILS=1; }
+  rm -f "$BC/rbody"; recheck_report mismatch
+  [[ -z ${RSENT[0]:-} && ${RSENT[1]:-} == 1 && ! -s $SITE_RECHECK_OUTBOX ]] && ! recheck_outbox_pending || { echo "recheck mismatch: not marked sent / the outbox kept after 200: $(cat "$SITE_RECHECK_OUTBOX")"; FAILS=1; }
+  jq -se 'map([.results[] | .seq]) == [[2]]' "$BC/rbody" > /dev/null || { echo "recheck mismatch body: $(cat "$BC/rbody")"; FAILS=1; }
+  rm -f "$BC/rbody"; recheck_report match
   [[ ${RSENT[0]:-} == 1 && ${RSENT[1]:-} == 1 && -z ${RSENT[2]:-} ]] || { echo "recheck: not marked sent after 200"; FAILS=1; }
+  jq -se 'map([.results[] | .seq]) == [[1]]' "$BC/rbody" > /dev/null || { echo "recheck match body: $(cat "$BC/rbody")"; FAILS=1; }
   rm -f "$BC/rbody"; recheck_report; [[ ! -e $BC/rbody ]] || { echo "recheck: sent twice"; FAILS=1; }
+  # (an outbox left by an earlier run: sent by recheck_outbox_send alone, kept on a refusal)
+  echo '{"seq": 7, "match": false, "detail": "x"}' > "$SITE_RECHECK_OUTBOX"
+  CODE=000 recheck_outbox_send 1 && { echo "recheck_outbox_send: 0 on a failure"; FAILS=1; }
+  recheck_outbox_pending || { echo "recheck_outbox_send: dropped on a failure"; FAILS=1; }
+  recheck_outbox_send 1 && ! recheck_outbox_pending || { echo "recheck_outbox_send: kept after 200"; FAILS=1; }
   rm -rf "$r"; exit "$FAILS"
 ) || fail "99e: the lane's functions (above)"
 

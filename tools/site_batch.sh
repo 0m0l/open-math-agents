@@ -159,31 +159,114 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
 # Best effort, never in the lane's way: one try, cut at SITE_ACCEPT_SHADOW_TIMEOUT (10 s, 1..30), its token at 5 s, no
 # retry, no pause, never past land_until or the run's deadline; any failure is logged and the landing goes on. Not with
 # SITE_SPLIT=work (no call to the site there).
-# recheck_report: the accepts of the checking server sampled for a check here as well (RSAMPLE: tools/site_batch_remote.sh
-# r_verdict, RECHECK_ONE_IN, default 0: none) whose check here has decided (accepted or rejected; a fault or a deferral
-# decides nothing), in ONE call of the queue's 'recheck' action (match: accepted here too). A mismatch sets the site's
-# kill switch of credit at acceptance and raises its ALERT (lib/acceptshadow.ts acceptRecheck); logged here too. Sent
-# once, no retry, short timeout; never changes a verdict here (the check here is the official one, as without it).
+# recheck_report [mismatch | match]: the accepts of the checking server sampled for a check here as well (RSAMPLE:
+# tools/site_batch_remote.sh r_verdict, RECHECK_ONE_IN, default 0: none) whose check here has decided (accepted or
+# rejected; a fault or a deferral decides nothing), in ONE call of the queue's 'recheck' action (match: accepted here
+# too). A mismatch sets the site's kill switch of credit at acceptance and raises its ALERT (lib/acceptshadow.ts
+# acceptRecheck); logged here too. Never changes a verdict here (the check here is the official one, as without it).
+# r2 review: the mismatches are sent BEFORE accept_shadow (recheck_report mismatch: the switch is set before any new
+# acceptance) and the matches AFTER it (recheck_report match: before, the row did not exist yet and 'ok' updated none,
+# P2). A mismatch is durable (P1-d): written to the runner's recheck outbox before it is sent, sent with up to 3 tries,
+# and dropped from it only once the site took it (HTTP 200); what is left is sent again by every later landing step and
+# every later run of this runner (recheck_outbox_send), and while anything is left, or once this run saw a mismatch,
+# this runner sends no acceptance (accept_shadow). A match is sent once (a lost answer: the next landing step of the run).
 recheck_report() {
-  local k res=() ks=() oidc code m=${SITE_ACCEPT_SHADOW_TIMEOUT:-10}
+  local mode=${1:-all} k res=() ks=() code m=${SITE_ACCEPT_SHADOW_TIMEOUT:-10} line
+  if [[ $mode == all ]]; then recheck_report mismatch; recheck_report match; return 0; fi
   [[ $m =~ ^[0-9]{1,2}$ ]] && (( 10#$m >= 1 && 10#$m <= 30 )) || m=10; m=$(( 10#$m ))
-  for (( k = 0; k < N; k++ )); do
+  for (( k = 0; k < ${N:-0}; k++ )); do
     # (only what recheck_settle compared: the checker here accepted it too (RMATCH) or rejected it (RMIS); a timeout,
     # a fault, a rule of the landing (already on main, headers, not shorter) compares nothing, review P1-6)
     [[ -n ${RSAMPLE[$k]:-} && -z ${RSENT[$k]:-} && ( -n ${RMATCH[$k]:-} || -n ${RMIS[$k]:-} ) ]] || continue
-    ks+=("$k")
-    res+=("$(jq -nc --argjson s "${SEQ[$k]}" --arg m "${RMATCH[$k]:-}" --arg r "${RMIS[$k]:-}" \
-      '{seq: $s, match: ($m != ""), detail: ("here: " + (if $m != "" then "accepted" else "rejected: " + $r end))[0:300]}')")
+    line=$(jq -nc --argjson s "${SEQ[$k]}" --arg m "${RMATCH[$k]:-}" --arg r "${RMIS[$k]:-}" \
+      '{seq: $s, match: ($m != ""), detail: ("here: " + (if $m != "" then "accepted" else "rejected: " + $r end))[0:300]}')
+    if [[ -n ${RMIS[$k]:-} ]]; then
+      [[ $mode == match ]] && continue
+      # (durable first: in the outbox before any send; a write that fails is ALERTed, and this run sends no acceptance
+      # anyway: RMIS)
+      if [[ -z ${RQUEUED[$k]:-} ]]; then
+        if recheck_outbox_add "$line"; then RQUEUED[$k]=1
+        else log "ALERT recheck: the mismatch of receipt ${SEQ[$k]} could not be written to the recheck outbox ($(recheck_outbox_file 2>/dev/null || echo '?'))"; fi
+      fi
+      [[ -n ${RQUEUED[$k]:-} ]] && { ks+=("$k"); continue; }   # (sent from the outbox below)
+    else
+      [[ $mode == mismatch ]] && continue
+    fi
+    ks+=("$k"); res+=("$line")
   done
+  if [[ $mode != match ]]; then
+    recheck_outbox_send "$m" "${res[@]}" && { for k in "${ks[@]}"; do RSENT[$k]=1; done; }
+    return 0
+  fi
   (( ${#res[@]} )) || return 0
   if ! time_left "$(( m + 5 ))"; then log "recheck: ${#res[@]} sampled accepts not sent (no time for it)"; return 0; fi
-  oidc=$(token 5 2>/dev/null) || oidc=""
-  # (the body, its OIDC token in it, reaches curl on its stdin: never in a command's arguments, review P2)
-  code=$(printf '%s\n' "${res[@]}" | OIDC="$oidc" jq -sc '{action: "recheck", results: ., oidc: env.OIDC}' 2>/dev/null |
-    curl -sS -m "$m" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
+  code=$(recheck_post "$m" 1 "${res[@]}")
   # (sent only once the site took it: a lost answer leaves them to the next landing step of this run, review P1-6)
   if [[ $code == 200 ]]; then for k in "${ks[@]}"; do RSENT[$k]=1; done; fi
   log "recheck: ${#res[@]} sampled accepts sent to the site (HTTP $code)"
+  return 0
+}
+# recheck_post <timeout> <tries> <result JSON>...: ONE 'recheck' call of these results, tried up to <tries> times (2 s,
+# then 5 s apart); prints the last HTTP code (000: none). The body, its OIDC token in it, reaches curl on its stdin:
+# never in a command's arguments (review P2)
+recheck_post() {
+  local m=$1 tries=$2 t code=000 oidc; shift 2
+  for (( t = 1; t <= tries; t++ )); do
+    oidc=$(token 5 2>/dev/null) || oidc=""
+    code=$(printf '%s\n' "$@" | OIDC="$oidc" jq -sc '{action: "recheck", results: ., oidc: env.OIDC}' 2>/dev/null |
+      curl -sS -m "$m" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
+    [[ $code == 200 ]] && break
+    (( t < tries )) && sleep $(( t == 1 ? 2 : 5 ))
+  done
+  printf '%s' "$code"
+}
+# The recheck outbox (r2 review P1-d): SITE_RECHECK_OUTBOX, the file (default <the checkout's git dir>/
+# oma-recheck-outbox.jsonl: kept across runs of a runner that keeps its checkout, as the lanes' outbox, tools/batch_lib.sh
+# outbox_file); one mismatch a line ({seq, match: false, detail}), each seq once; written under its lock (flock)
+recheck_outbox_file() {
+  local g
+  if [[ -n ${SITE_RECHECK_OUTBOX:-} ]]; then printf '%s\n' "$SITE_RECHECK_OUTBOX"; return 0; fi
+  g=$("${G[@]}" rev-parse --absolute-git-dir 2>/dev/null) || return 1
+  printf '%s\n' "$g/oma-recheck-outbox.jsonl"
+}
+recheck_outbox_add() {  # <result JSON>: 0 once it is in the outbox (a seq already there: kept as it is)
+  local f s; f=$(recheck_outbox_file) || return 1
+  s=$(jq -r '.seq' <<< "$1" 2>/dev/null) && [[ $s =~ ^[0-9]+$ ]] || return 1
+  {
+    flock -x 9 || return 1
+    if [[ -s $f ]] && jq -e --argjson s "$s" 'select(.seq == $s)' "$f" > /dev/null 2>&1; then return 0; fi
+    printf '%s\n' "$1" >> "$f" || return 1
+  } 9>> "$f.lock"
+}
+# recheck_outbox_pending: 0 when a mismatch waits in the outbox, or the outbox cannot be read (fail closed: no
+# acceptance), 1 when none
+recheck_outbox_pending() {
+  local f; f=$(recheck_outbox_file) || return 0
+  [[ -e $f ]] || return 1
+  [[ -r $f ]] || return 0
+  [[ -s $f ]]
+}
+# recheck_outbox_send [<timeout> [<more result JSON>...]]: the outbox's mismatches (and any given that it could not hold),
+# in ONE 'recheck' call, up to 3 tries; the ones sent are dropped from it once the site took them (HTTP 200). 0 when all
+# reached the site (or there was nothing), 1 when not (they stay for the next landing step or run). Never waits past
+# its tries: three cuts of <timeout> (default 10 s) and 7 s of pauses
+recheck_outbox_send() {
+  local m=${1:-10} f all=() code n; shift || true
+  f=$(recheck_outbox_file) || f=""
+  if [[ -n $f && -s $f ]]; then mapfile -t all < <(jq -c 'select(type == "object" and (.seq | type) == "number")' "$f" 2>/dev/null); fi
+  all+=("$@")
+  n=${#all[@]}
+  (( n )) || return 0
+  code=$(recheck_post "$m" 3 "${all[@]}")
+  log "recheck: $n re-check mismatch(es) sent to the site (HTTP $code)$([[ $code == 200 ]] || echo ': kept in the recheck outbox, sent again by the next landing step or run; no acceptance from this runner until then')"
+  [[ $code == 200 ]] || return 1
+  if [[ -n $f && -e $f ]]; then
+    {
+      flock -x 9 || return 1
+      jq -c --slurpfile sent <(printf '%s\n' "${all[@]}") 'select(.seq as $s | [$sent[] | .seq] | index($s) | not)' "$f" > "$f.tmp" 2>/dev/null &&
+        mv -f "$f.tmp" "$f" || { rm -f "$f.tmp"; return 1; }
+    } 9>> "$f.lock"
+  fi
   return 0
 }
 # recheck_settle <index>: a file sampled for a re-check (RSAMPLE), once the check here gave its verdict: 0 when this
@@ -233,27 +316,46 @@ accept_index_commit() {
   [[ -n $c ]] && GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null || return 1
   printf '%s' "$c"
 }
-# accept_admit <index>: the lane's own landing rules on the file, as plan() applies them before a landing, against
-# START (main as this claim began; plan() checks main as it is at the push again for what still lands here): "ok", else
-# why not. The site credits a file at acceptance only on "ok" (lib/acceptshadow.ts not_admitted), so a file the site
-# makes final there passed them too: review P1-4 (accept_shadow ran before plan(): a shorter replacement that dropped
-# main's -- Credit: or -- Source: lines, or a proof of a statement flagged in review, could be credited and made final)
-accept_admit() {  # <index> [the env_commit it was checked at: else ENVC]
-  local i=$1 c=${2:-${ENVC[$1]:-}} fr
+# accept_admit <index> <env_commit> <main>: the lane's own landing rules on the file, as plan() applies them before a
+# landing, against <main>: the commit of main the site's index describes (accept_index_commit), the one the accept call
+# binds (admitAt) and the site checks in the row's own transaction (lib/acceptshadow.ts admit_stale). "ok", else why
+# not. The site credits a file at acceptance only on "ok" (lib/acceptshadow.ts not_admitted), so a file the site makes
+# final there passed them too: review P1-4 (accept_shadow ran before plan(): a shorter replacement that dropped main's
+# -- Credit: or -- Source: lines, or a proof of a statement flagged in review, could be credited and made final). r2
+# review P1-b: they were read at START (main as the claim began), so a flag, a rule change or a land stop that reached
+# main while the claim was checked was bypassed; no <main>: 'no_index_commit' (never "ok"). Whether the file is new or a
+# replacement is read on <main> too (not STATUS, START's).
+accept_admit() {  # <index> <the env_commit it was checked at> <the index's commit of main>
+  local i=$1 c=${2:-} at=${3:-} fr st
   [[ -n $c ]] || { printf 'no_env_commit'; return 0; }
-  land_stop_at "$START" && { printf 'land_stop'; return 0; }
+  [[ $at =~ ^[0-9a-f]{40}$ ]] || { printf 'no_index_commit'; return 0; }
+  land_stop_at "$at" && { printf 'land_stop'; return 0; }
+  on_tree "$at" "${PATHS[$i]}"; case $? in 0) st=M ;; 1) st=A ;; *) printf 'tree_unknown'; return 0 ;; esac
   if [[ ${KIND[$i]} == proofs ]]; then
-    GIT_NO_LAZY_FETCH=1 "${G[@]}" diff-tree -r --no-renames --quiet "$c" "$START" -- "${proof_rules[@]}" 2>/dev/null < /dev/null ||
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" diff-tree -r --no-renames --quiet "$c" "$at" -- "${proof_rules[@]}" 2>/dev/null < /dev/null ||
       { printf 'proof_rules_changed'; return 0; }
-    if [[ ${STATUS[$i]} == M ]]; then
-      headers_kept "$i" "$START"; case $? in 0) ;; 1) printf 'headers_removed'; return 0 ;; *) printf 'headers_unknown'; return 0 ;; esac
+    if [[ $st == M ]]; then
+      headers_kept "$i" "$at"; case $? in 0) ;; 1) printf 'headers_removed'; return 0 ;; *) printf 'headers_unknown'; return 0 ;; esac
     fi
   fi
-  if [[ ${PATHS[$i]} == proofs/* && ${STATUS[$i]} == A ]]; then
-    flagged_on "$START" "$(basename "${PATHS[$i]}" .lean)"; fr=$?
+  if [[ ${PATHS[$i]} == proofs/* && $st == A ]]; then
+    flagged_on "$at" "$(basename "${PATHS[$i]}" .lean)"; fr=$?
     case $fr in 1) ;; 0) printf 'flagged_in_review'; return 0 ;; *) printf 'flags_unknown'; return 0 ;; esac
   fi
   printf 'ok'
+}
+# accept_pre_state <env_commit> <path>: the file's pre-state where the checking server checked it (r2 review P1-a), sent
+# as replacesBlob: "null" when the path is not in <env_commit>'s tree (a new file), else the blob it replaces; fails when
+# the tree cannot be read here (nothing sent: the site refuses 'pre_state_unknown'). The site credits the file only
+# while its index of main still holds exactly that (a path an earlier PR merged since is no longer new)
+accept_pre_state() {
+  local o
+  [[ $1 =~ ^[0-9a-f]{40}$ ]] || return 1
+  o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$1" -- "$2" 2>/dev/null < /dev/null) || return 1
+  if [[ -z $o ]]; then printf 'null'; return 0; fi
+  o=${o#* blob }; o=${o%%$'\t'*}
+  [[ $o =~ ^[0-9a-f]{40}$ ]] || return 1
+  printf '%s' "$o"
 }
 accept_shadow() {
   [[ ${SITE_ACCEPT_SHADOW:-0} == 1 && $SPLIT != work ]] || return 0
@@ -263,21 +365,32 @@ accept_shadow() {
     [[ -n ${HZACC[$k]:-} && -z ${ASHADOW[$k]:-} && ${VERDICT[$k]} == accepted && -z ${LANDED_AT[$k]:-} && -s $BC/v.$k.json ]] && ks+=("$k")
   done
   (( ${#ks[@]} )) || return 0
+  # (r2 review P1-d: a runner that saw a re-check mismatch makes no new acceptance: none from this run once it saw one,
+  # none from any run of this runner while a mismatch it recorded has not reached the site (recheck_outbox); the files
+  # land as without the call)
+  if (( ${#RMIS[@]} )); then log "accept shadow: not sent: a re-check here disagreed with the checking server in this run (no acceptance from this runner)"; return 0; fi
+  if recheck_outbox_pending; then log "accept shadow: not sent: a re-check mismatch of this runner has not reached the site yet (no acceptance until it has)"; return 0; fi
   for k in "${ks[@]}"; do ASHADOW[$k]=1; done   # (sent once, whatever comes of it: no retry)
   # (two calls at most: main_state, then the accept)
   if ! time_left "$(( 2 * m + 10 ))" || (( lu > 0 && $(date +%s) + 2 * m + 10 >= lu )); then log "accept shadow: not sent (no time for it)"; return 0; fi
   # (the main the site's index describes, its queue's main_state (read only), so each file's env_commit can be attested
   # an ancestor of it here: the site never compares snapshot_commit, Julian's rule S2; no answer: no attestation)
-  local ixc="" ec anc ad vf
+  local ixc="" ec anc ad vf pre
   ixc=$(accept_index_commit "$m") || ixc=""
   files=$(for k in "${ks[@]}"; do
     vf="$BC/v.$k.json"; [[ -s $BC/v.$k.hz.json ]] && vf="$BC/v.$k.hz.json"   # (a sampled file: the checking server's result)
     ec=$(jq -r '.env_commit // "" | strings' "$vf" 2>/dev/null) || ec=""
     anc=""; [[ $ec =~ ^[0-9a-f]{40}$ && -n $ixc ]] && GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$ec" "$ixc" 2>/dev/null < /dev/null && anc=$ixc
-    ad=$(accept_admit "$k" "$ec") || ad=""
-    jq -c --argjson s "${SEQ[$k]}" --arg p "${PATHS[$k]}" --arg b "${BLOB[$k]}" --arg anc "$anc" --arg ad "$ad" '
+    # (the landing rules against the index's commit, bound in the call as admitAt: r2 review P1-b; the file's pre-state
+    # at its env_commit, replacesBlob: P1-a; unreadable: not sent, the site refuses it)
+    ad=$(accept_admit "$k" "$ec" "$ixc") || ad=""
+    pre=$(accept_pre_state "$ec" "${PATHS[$k]}") || pre=""
+    jq -c --argjson s "${SEQ[$k]}" --arg p "${PATHS[$k]}" --arg b "${BLOB[$k]}" --arg anc "$anc" --arg ad "$ad" --arg ixc "$ixc" --arg pre "$pre" '
       {seq: $s, path: $p, gitBlob: $b, sha256: (.content_sha256 // null), envCommit: (.env_commit // null), snapshotCommit: (.snapshot_commit // null),
        envOnMain: (if $anc == "" then null else {env: .env_commit, main: $anc} end), admit: (if $ad == "" then null else $ad end),
+       admitAt: (if $ixc == "" then null else $ixc end)}
+      + (if $pre == "" then {} elif $pre == "null" then {replacesBlob: null} else {replacesBlob: $pre} end)
+      + {
        ltsCheckCommit: (.lts_check_commit // null), toolchain: (.toolchain // null), prereqs: (.prereqs // null),
        verdict: (.verdict // null), bytes: (.content_bytes // .bytes // null), jobId: (.job_id // null),
        attempt: (.attempt // null), failedCheck: (.failed_check // null), receipt: (.receipt // null)}
@@ -1060,6 +1173,8 @@ credit_json() {  # stdin: "<seq> <state> [<due epoch>]" lines -> the credit acti
 # The outbox of the publisher's lane (tools/batch_lib.sh outbox_replay): landings an earlier run here could not report
 # reported now, before the sweep and before a claim. Nothing to do (no file) unless the lanes were ever used here.
 [[ $SPLIT == work || ${1:-} == --release || ${1:-} == --main-sync ]] || outbox_replay 1 || true
+# (the re-check mismatches an earlier run here could not report: reported now, before anything else; r2 review P1-d)
+[[ $SPLIT == work || ${1:-} == --release || ${1:-} == --main-sync ]] || recheck_outbox_send || true
 if [[ ${1:-} == --sweep ]]; then
   ans=$(queue_api '{"action": "owed", "limit": 200}') || die "cannot read the credit still owed"
   : > "$BC/credits"; rm -f "$BC/settle"
@@ -1459,7 +1574,7 @@ fi
 # built) reads it set: next_local)
 second_try_ok=0
 declare -A HZACC=() ASHADOW=()   # (accept_shadow: accepted by the checking server; sent to the site's shadow)
-declare -A RSAMPLE=() RSENT=() RMATCH=() RMIS=()   # (recheck_report: accepts the checking server gave, sampled for a check here; sent)
+declare -A RSAMPLE=() RSENT=() RMATCH=() RMIS=() RQUEUED=()   # (recheck_report: accepts the checking server gave, sampled for a check here; sent; in the recheck outbox)
 declare -A SLOWREP=() RUNREP=() PASSED=() REPORTED=() ENVC=() NEEDLOC=() CHECKED=(); declare -a NLIN=() AT_MS=() SLOW=() ATTEMPTS=() RUNF=() SEQ=() ENTRY=() PATHS=() BLOB=() HANDLE=() AT=() AT_ISO=() AGENT=() MODEL=() KIND=() STATUS=() VERDICT=() REASON=() WAIT=() RETRY=() KEEP=() SUBM=() GROUP=() REFUSED=() CLAIMS=()
 # a blocker that may clear (an earlier pull request or batch, a review flag): the file waits and is tried again, for a
 # week from its first try; after that it is rejected (and can be sent again)
@@ -2940,9 +3055,12 @@ lane_land_site() {
 }
 land_accepted() {
 [[ $SPLIT != work ]] || split_forbidden "a landing was about to start"
-recheck_report   # (RECHECK_ONE_IN > 0 only: the sampled accepts' verdicts here, to the site; never fails or waits long)
+recheck_report mismatch   # (RECHECK_ONE_IN > 0 only: a mismatch here, and any the recheck outbox holds, to the site
+# BEFORE any acceptance: the kill switch; never fails, waits at most its 3 tries)
 accept_shadow   # (SITE_ACCEPT_SHADOW=1 only: the site's record of the checking server's accepts, and with the site's
-# OMA_ACCEPT_CREDIT the files it credited then, taken out of this landing; never fails, never waits past its cut)
+# OMA_ACCEPT_CREDIT the files it credited then, taken out of this landing; never fails, never waits past its cut; none
+# from a runner that saw a mismatch)
+recheck_report match   # (the matches AFTER the accept: their rows exist then; r2 review P2)
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
 if (( has_accepted )); then
   lane_restore_pending
