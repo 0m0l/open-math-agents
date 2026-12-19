@@ -4,6 +4,31 @@ namespace OMA.S_oeis_a348339
 
 open Finset
 
+private lemma spow {j t : ℕ} (h : j ≤ t) :
+    2 ^ t - 2 ^ j = 2 ^ j * (2 ^ (t - j) - 1) := by
+  have h1 : 2 ^ t = 2 ^ j * 2 ^ (t - j) := by rw [← pow_add, show j + (t - j) = t by omega]
+  rw [h1, Nat.mul_sub_left_distrib, mul_one]
+
+private lemma facgen (a k q : ℕ) :
+    (2 ^ a * 5 ^ k).factorization q =
+      (if q = 2 then a else 0) + (if q = 5 then k else 0) := by
+  rw [Nat.factorization_mul (by positivity) (by positivity), Finsupp.add_apply,
+      Nat.Prime.factorization_pow Nat.prime_two,
+      Nat.Prime.factorization_pow Nat.prime_five]
+  simp [Finsupp.single_apply, eq_comm]
+
+private lemma fac4 (k q : ℕ) :
+    (4 * 5 ^ k).factorization q =
+      (if q = 2 then 2 else 0) + (if q = 5 then k else 0) := by
+  rw [show (4 : ℕ) = 2 ^ 2 by rfl]
+  exact facgen 2 k q
+
+private lemma fac2 (k q : ℕ) :
+    (2 * 5 ^ k).factorization q =
+      (if q = 2 then 1 else 0) + (if q = 5 then k else 0) := by
+  rw [show (2 : ℕ) = 2 ^ 1 by rfl]
+  exact facgen 1 k q
+
 /-! ## Step 1: Iteration of `step` and CRT decomposition -/
 
 private lemma step_iterate (n x t : ℕ) (hx : x < 10 ^ n) :
@@ -136,9 +161,7 @@ private lemma mod2_iff_ok2 {n x j t : ℕ} (hjt : j < t) :
       apply Nat.Coprime.pow_right
       exact Nat.prime_two.coprime_iff_not_dvd.mpr hev
     rw [hcopx.dvd_mul_left]
-    have hsub : 2 ^ t - 2 ^ j = 2 ^ j * (2 ^ (t - j) - 1) := by
-      have h1 : 2 ^ t = 2 ^ j * 2 ^ (t - j) := by rw [← pow_add, show j + (t - j) = t by omega]
-      rw [h1, Nat.mul_sub_left_distrib, mul_one]
+    have hsub := spow (le_of_lt hjt)
     rw [hsub, pow_mul]
     have hm_odd : Odd (2 ^ (t - j) - 1) := by
       have h2 : 2 ∣ 2 ^ (t - j) := dvd_pow_self 2 (by omega)
@@ -388,22 +411,16 @@ private lemma two_pow_dvd_iff_lam (s d : ℕ) :
       have hfac_le := (Nat.factorization_le_iff_dvd (by omega) (by positivity)).mpr hdvd
       have hv2_le : ord.factorization 2 ≤ 2 := by
         have h1 := hfac_le 2
-        rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
-            show (4 : ℕ) = 2 ^ 2 by rfl, Nat.Prime.factorization_pow Nat.prime_two,
-            Nat.Prime.factorization_pow (by decide : Nat.Prime 5)] at h1
+        rw [fac4] at h1
         simp at h1; exact h1
       have hv5_le : ord.factorization 5 ≤ s' := by
         have h1 := hfac_le 5
-        rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
-            show (4 : ℕ) = 2 ^ 2 by rfl, Nat.Prime.factorization_pow Nat.prime_two,
-            Nat.Prime.factorization_pow (by decide : Nat.Prime 5)] at h1
+        rw [fac4] at h1
         simp at h1; exact h1
       have hv_other : ∀ q, q ≠ 2 → q ≠ 5 → ord.factorization q = 0 := by
         intro q hq2 hq5
         have h1 := hfac_le q
-        rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
-            show (4 : ℕ) = 2 ^ 2 by rfl, Nat.Prime.factorization_pow Nat.prime_two,
-            Nat.Prime.factorization_pow (by decide : Nat.Prime 5)] at h1
+        rw [fac4] at h1
         simp [hq2, hq5] at h1
         exact h1
       have hv2_eq : ord.factorization 2 = 2 := by
@@ -412,9 +429,7 @@ private lemma two_pow_dvd_iff_lam (s d : ℕ) :
         apply hnot2
         rw [← Nat.factorization_le_iff_dvd (by omega) (by positivity)]
         intro q
-        rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
-            show (2 : ℕ) = 2 ^ 1 by rfl, Nat.Prime.factorization_pow Nat.prime_two,
-            Nat.Prime.factorization_pow (by decide : Nat.Prime 5)]
+        rw [fac2]
         by_cases hq2 : q = 2
         · subst hq2; simp; omega
         · by_cases hq5 : q = 5
@@ -427,9 +442,7 @@ private lemma two_pow_dvd_iff_lam (s d : ℕ) :
         apply hnot5 k hk
         rw [← Nat.factorization_le_iff_dvd (by omega) (by positivity)]
         intro q
-        rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
-            show (4 : ℕ) = 2 ^ 2 by rfl, Nat.Prime.factorization_pow Nat.prime_two,
-            Nat.Prime.factorization_pow (by decide : Nat.Prime 5)]
+        rw [fac4]
         by_cases hq2 : q = 2
         · subst hq2; simp; exact hv2_le
         · by_cases hq5 : q = 5
@@ -437,9 +450,7 @@ private lemma two_pow_dvd_iff_lam (s d : ℕ) :
           · rw [hv_other q hq2 hq5]; omega
       apply Nat.eq_of_factorization_eq (by omega) (by positivity)
       intro q
-      rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
-          show (4 : ℕ) = 2 ^ 2 by rfl, Nat.Prime.factorization_pow Nat.prime_two,
-          Nat.Prime.factorization_pow (by decide : Nat.Prime 5)]
+      rw [fac4]
       by_cases hq2 : q = 2
       · subst hq2; simp [hv2_eq]
       · by_cases hq5 : q = 5
@@ -458,7 +469,7 @@ private lemma mod5_coprime_params {n x : ℕ} (hn : 1 ≤ n) (hx : ¬ 5 ∣ x) :
     ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr hx).symm.pow_right n
   have hunit : IsUnit u := (ZMod.isUnit_iff_coprime x (5 ^ n)).mpr hcop
   have hphi : (5 ^ n).totient = 4 * 5 ^ (n - 1) := by
-    rw [Nat.totient_prime_pow (by decide : Nat.Prime 5) hn]; ring
+    rw [Nat.totient_prime_pow Nat.prime_five hn]; ring
   have hpow_phi : u ^ (4 * 5 ^ (n - 1)) = 1 := by
     rw [← hphi]
     rcases hunit with ⟨u', hu'⟩
@@ -472,31 +483,23 @@ private lemma mod5_coprime_params {n x : ℕ} (hn : 1 ≤ n) (hx : ¬ 5 ∣ x) :
   have hfac_le := (Nat.factorization_le_iff_dvd (by omega) (by positivity)).mpr hdvd
   have he : e ≤ 2 := by
     have h1 := hfac_le 2
-    rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
-        show (4 : ℕ) = 2 ^ 2 by rfl, Nat.Prime.factorization_pow Nat.prime_two,
-        Nat.Prime.factorization_pow (by decide : Nat.Prime 5)] at h1
+    rw [fac4] at h1
     simp at h1; exact h1
   have hs : s ≤ n - 1 := by
     have h1 := hfac_le 5
-    rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
-        show (4 : ℕ) = 2 ^ 2 by rfl, Nat.Prime.factorization_pow Nat.prime_two,
-        Nat.Prime.factorization_pow (by decide : Nat.Prime 5)] at h1
+    rw [fac4] at h1
     simp at h1; exact h1
   have hord_eq : ord = 2 ^ e * 5 ^ s := by
     apply Nat.eq_of_factorization_eq (by omega) (by positivity)
     intro q
-    rw [Nat.factorization_mul (by positivity) (by positivity), Finsupp.add_apply,
-        Nat.Prime.factorization_pow Nat.prime_two,
-        Nat.Prime.factorization_pow (by decide : Nat.Prime 5)]
+    rw [facgen]
     by_cases hq2 : q = 2
     · subst hq2; simp [e]
     · by_cases hq5 : q = 5
       · subst hq5; simp [s]
       · simp [hq2, hq5]
         have h1 := hfac_le q
-        rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
-            show (4 : ℕ) = 2 ^ 2 by rfl, Nat.Prime.factorization_pow Nat.prime_two,
-            Nat.Prime.factorization_pow (by decide : Nat.Prime 5)] at h1
+        rw [fac4] at h1
         simp [hq2, hq5] at h1
         exact h1
   refine ⟨e, s, he, hs, fun j t hjt => ?_⟩
@@ -519,9 +522,7 @@ private lemma mod5_coprime_params {n x : ℕ} (hn : 1 ≤ n) (hx : ¬ 5 ∣ x) :
   rw [hcancel, ← orderOf_dvd_iff_pow_eq_one]
   change ord ∣ 2 ^ t - 2 ^ j ↔ _
   rw [hord_eq]
-  have hsub : 2 ^ t - 2 ^ j = 2 ^ j * (2 ^ (t - j) - 1) := by
-    have h1 : 2 ^ t = 2 ^ j * 2 ^ (t - j) := by rw [← pow_add, show j + (t - j) = t by omega]
-    rw [h1, Nat.mul_sub_left_distrib, mul_one]
+  have hsub := spow (le_of_lt hjt)
   rw [hsub]
   have hcop_es : Nat.Coprime (2 ^ e) (5 ^ s) := (by decide : Nat.Coprime 2 5).pow e s
   have hsplit : 2 ^ e * 5 ^ s ∣ 2 ^ j * (2 ^ (t - j) - 1) ↔
@@ -629,7 +630,7 @@ private lemma exists_x5_exact {n s : ℕ} (hn : 1 ≤ n) (hs : s ≤ n - 1) :
       exact hu' h5u
     have hord : orderOf u = 5 ^ s := by
       have hdvd : orderOf u ∣ 5 ^ s := orderOf_dvd_of_pow_eq_one hpow_s
-      rcases (Nat.dvd_prime_pow (by decide : Nat.Prime 5)).mp hdvd with ⟨k, hks, hkeq⟩
+      rcases (Nat.dvd_prime_pow Nat.prime_five).mp hdvd with ⟨k, hks, hkeq⟩
       by_cases hlt : k < s
       · exfalso
         apply hnot_prev
@@ -652,9 +653,7 @@ private lemma exists_x5_exact {n s : ℕ} (hn : 1 ≤ n) (hs : s ≤ n - 1) :
         exact ((Units.mul_right_inj v).mp h1).symm
       · intro h; rw [h, mul_one]
     rw [hcancel, ← orderOf_dvd_iff_pow_eq_one, hord]
-    have hsub : 2 ^ t - 2 ^ j = 2 ^ j * (2 ^ (t - j) - 1) := by
-      have h1 : 2 ^ t = 2 ^ j * 2 ^ (t - j) := by rw [← pow_add, show j + (t - j) = t by omega]
-      rw [h1, Nat.mul_sub_left_distrib, mul_one]
+    have hsub := spow (le_of_lt hjt)
     rw [hsub]
     have hcop5 : Nat.Coprime (5 ^ s) (2 ^ j) := (by decide : Nat.Coprime 5 2).pow s j
     rw [hcop5.dvd_mul_left, two_pow_dvd_iff_lam]
@@ -699,7 +698,7 @@ private lemma image_repeatTime_eq_targetSet {n : ℕ} (hn : 4 ≤ n) :
         simp
       rw [hrt]
       unfold targetSet
-      exact Finset.mem_union_left _ (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
+      exact Finset.mem_union_left _ (mem_Icc.mpr ⟨by omega, by omega⟩)
     · rcases mod5_coprime_params (n := n) (by omega) h5 with ⟨e, s, he, hs, h5_iff⟩
       have hrt : repeatTime n x = max μ₂ e + lam s := by
         apply repeatTime_eq_of_params (lam_pos s)
@@ -714,13 +713,13 @@ private lemma image_repeatTime_eq_targetSet {n : ℕ} (hn : 4 ≤ n) :
       cases s with
       | zero =>
         simp only [lam]
-        exact Finset.mem_union_left _ (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
+        exact Finset.mem_union_left _ (mem_Icc.mpr ⟨by omega, by omega⟩)
       | succ s' =>
         apply Finset.mem_union_right
         rw [Finset.mem_biUnion]
-        refine ⟨s' + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
+        refine ⟨s' + 1, mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
         simp only [lam, Nat.add_sub_cancel]
-        exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+        exact mem_Icc.mpr ⟨by omega, by omega⟩
   · -- Converse: every `t ∈ targetSet n` is realized via CRT!
     intro ht
     have hreal : ∀ (μ s : ℕ), μ ≤ n - 2 → s ≤ n - 1 →
@@ -758,12 +757,12 @@ private lemma image_repeatTime_eq_targetSet {n : ℕ} (hn : 4 ≤ n) :
       rw [h2eq, h5eq, mod2_iff_ok2 hjt', hx₂, hx₅ j t' hjt']
     unfold targetSet at ht
     rcases Finset.mem_union.mp ht with h1 | h2
-    · rcases Finset.mem_Icc.mp h1 with ⟨ht1, htn⟩
+    · rcases mem_Icc.mp h1 with ⟨ht1, htn⟩
       rcases hreal (t - 1) 0 (by omega) (Nat.zero_le _) with ⟨x, hx, hrt⟩
       exact ⟨x, hx, by rw [hrt, lam]; omega⟩
     · rcases Finset.mem_biUnion.mp h2 with ⟨s, hs, hts⟩
-      rcases Finset.mem_Icc.mp hs with ⟨hs1, hsn⟩
-      rcases Finset.mem_Icc.mp hts with ⟨ht1, ht2⟩
+      rcases mem_Icc.mp hs with ⟨hs1, hsn⟩
+      rcases mem_Icc.mp hts with ⟨ht1, ht2⟩
       rcases hreal (t - 4 * 5 ^ (s - 1)) s (by omega) hsn with ⟨x, hx, hrt⟩
       have hlam : lam s = 4 * 5 ^ (s - 1) := by
         cases s with | zero => omega | succ s' => rfl
@@ -783,19 +782,19 @@ private lemma targetSet_greatest {n : ℕ} (hn : 4 ≤ n) :
     unfold targetSet
     apply Finset.mem_union_right
     rw [Finset.mem_biUnion]
-    refine ⟨n - 1, Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩, ?_⟩
+    refine ⟨n - 1, mem_Icc.mpr ⟨by omega, le_rfl⟩, ?_⟩
     rw [show n - 1 - 1 = n - 2 by omega]
-    exact Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩
+    exact mem_Icc.mpr ⟨by omega, le_rfl⟩
   · intro t ht
     rw [Finset.mem_coe] at ht
     unfold targetSet at ht
     rcases Finset.mem_union.mp ht with h1 | h2
-    · rcases Finset.mem_Icc.mp h1 with ⟨_, htn⟩
+    · rcases mem_Icc.mp h1 with ⟨_, htn⟩
       have : 1 ≤ 5 ^ (n - 2) := Nat.one_le_pow _ _ (by decide)
       omega
     · rcases Finset.mem_biUnion.mp h2 with ⟨s, hs, hts⟩
-      rcases Finset.mem_Icc.mp hs with ⟨hs1, hsn⟩
-      rcases Finset.mem_Icc.mp hts with ⟨_, ht2⟩
+      rcases mem_Icc.mp hs with ⟨hs1, hsn⟩
+      rcases mem_Icc.mp hts with ⟨_, ht2⟩
       have : 5 ^ (s - 1) ≤ 5 ^ (n - 2) := Nat.pow_le_pow_right (by decide) (by omega)
       omega
 
@@ -810,14 +809,14 @@ private lemma targetSet_subset_pred {n : ℕ} (hn : 5 ≤ n) :
   intro t ht
   unfold targetSet at ht ⊢
   rcases Finset.mem_union.mp ht with h1 | h2
-  · rcases Finset.mem_Icc.mp h1 with ⟨a, b⟩
-    exact Finset.mem_union_left _ (Finset.mem_Icc.mpr ⟨a, by omega⟩)
+  · rcases mem_Icc.mp h1 with ⟨a, b⟩
+    exact Finset.mem_union_left _ (mem_Icc.mpr ⟨a, by omega⟩)
   · rcases Finset.mem_biUnion.mp h2 with ⟨s, hs, hts⟩
-    rcases Finset.mem_Icc.mp hs with ⟨hs1, hsn⟩
-    rcases Finset.mem_Icc.mp hts with ⟨a, b⟩
+    rcases mem_Icc.mp hs with ⟨hs1, hsn⟩
+    rcases mem_Icc.mp hts with ⟨a, b⟩
     apply Finset.mem_union_right
     rw [Finset.mem_biUnion]
-    exact ⟨s, Finset.mem_Icc.mpr ⟨hs1, by omega⟩, Finset.mem_Icc.mpr ⟨a, by omega⟩⟩
+    exact ⟨s, mem_Icc.mpr ⟨hs1, by omega⟩, mem_Icc.mpr ⟨a, by omega⟩⟩
 
 private lemma targetSet_card_diff {n : ℕ} (hn : 5 ≤ n) :
     (targetSet n).card = (targetSet (n - 1)).card + (n - 1) +
@@ -828,26 +827,26 @@ private lemma targetSet_card_diff {n : ℕ} (hn : 5 ≤ n) :
   have hdiff : targetSet n \ targetSet (n - 1) = T1 ∪ T2 := by
     ext t
     simp only [Finset.mem_sdiff, Finset.mem_union, T1, T2, S_surv, Finset.mem_image,
-        Finset.mem_filter, Finset.mem_Icc]
+        Finset.mem_filter, mem_Icc]
     constructor
     · rintro ⟨htn, htnot⟩
       unfold targetSet at htn
       rcases Finset.mem_union.mp htn with h1 | h2
       · -- `t ∈ Icc 1 (n - 1)`: must be `t = n - 1`, which is ALREADY in `I_1` of `targetSet (n - 1)`!
         exfalso
-        rcases Finset.mem_Icc.mp h1 with ⟨ht1, htle⟩
+        rcases mem_Icc.mp h1 with ⟨ht1, htle⟩
         apply htnot
         by_cases hlt : t ≤ n - 2
-        · exact Finset.mem_union_left _ (Finset.mem_Icc.mpr ⟨ht1, by omega⟩)
+        · exact Finset.mem_union_left _ (mem_Icc.mpr ⟨ht1, by omega⟩)
         · have hteq : t = n - 1 := by omega
           subst hteq
           apply Finset.mem_union_right
           rw [Finset.mem_biUnion]
-          exact ⟨1, Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩,
-            Finset.mem_Icc.mpr ⟨by simp; omega, by simp; omega⟩⟩
+          exact ⟨1, mem_Icc.mpr ⟨le_rfl, by omega⟩,
+            mem_Icc.mpr ⟨by simp; omega, by simp; omega⟩⟩
       · rcases Finset.mem_biUnion.mp h2 with ⟨s, hs, hts⟩
-        rcases Finset.mem_Icc.mp hs with ⟨hs1, hsn⟩
-        rcases Finset.mem_Icc.mp hts with ⟨ht1, ht2⟩
+        rcases mem_Icc.mp hs with ⟨hs1, hsn⟩
+        rcases mem_Icc.mp hts with ⟨ht1, ht2⟩
         by_cases hstop : s = n - 1
         · subst hstop
           left
@@ -859,8 +858,8 @@ private lemma targetSet_card_diff {n : ℕ} (hn : 5 ≤ n) :
             apply htnot
             apply Finset.mem_union_right
             rw [Finset.mem_biUnion]
-            exact ⟨s, Finset.mem_Icc.mpr ⟨hs1, by omega⟩,
-              Finset.mem_Icc.mpr ⟨ht1, by omega⟩⟩
+            exact ⟨s, mem_Icc.mpr ⟨hs1, by omega⟩,
+              mem_Icc.mpr ⟨ht1, by omega⟩⟩
           right
           refine ⟨s, ⟨⟨hs1, by omega⟩, ?_⟩, hteq.symm⟩
           by_contra hle16
@@ -880,15 +879,15 @@ private lemma targetSet_card_diff {n : ℕ} (hn : 5 ≤ n) :
             calc 4 * 5 ^ s = 4 * 5 ^ ((s - 1) + 1) := by congr 2; omega
               _ = 20 * 5 ^ (s - 1) := by rw [pow_succ]; ring
           have hpos : 1 ≤ 5 ^ (s - 1) := Nat.one_le_pow _ _ (by decide)
-          refine ⟨s + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Finset.mem_Icc.mpr ⟨?_, ?_⟩⟩
+          refine ⟨s + 1, mem_Icc.mpr ⟨by omega, by omega⟩, mem_Icc.mpr ⟨?_, ?_⟩⟩
           · rw [hteq, Nat.add_sub_cancel]; omega
           · rw [hteq, Nat.add_sub_cancel]; omega
     · rintro (⟨ht1, ht2⟩ | ⟨s, ⟨⟨hs1, hsn⟩, hlt16⟩, rfl⟩)
       · refine ⟨?_, ?_⟩
         · apply Finset.mem_union_right
           rw [Finset.mem_biUnion]
-          exact ⟨n - 1, Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩,
-            Finset.mem_Icc.mpr ⟨by rwa [show n - 1 - 1 = n - 2 by omega],
+          exact ⟨n - 1, mem_Icc.mpr ⟨by omega, le_rfl⟩,
+            mem_Icc.mpr ⟨by rwa [show n - 1 - 1 = n - 2 by omega],
               by rwa [show n - 1 - 1 = n - 2 by omega]⟩⟩
         · intro hmem
           have hmax : t ≤ 4 * 5 ^ (n - 1 - 2) + (n - 1 - 2) := by
@@ -908,16 +907,16 @@ private lemma targetSet_card_diff {n : ℕ} (hn : 5 ≤ n) :
       · refine ⟨?_, ?_⟩
         · apply Finset.mem_union_right
           rw [Finset.mem_biUnion]
-          exact ⟨s, Finset.mem_Icc.mpr ⟨hs1, by omega⟩, Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩⟩
+          exact ⟨s, mem_Icc.mpr ⟨hs1, by omega⟩, mem_Icc.mpr ⟨by omega, le_rfl⟩⟩
         · intro hmem
           unfold targetSet at hmem
           rcases Finset.mem_union.mp hmem with h1 | h2
-          · rcases Finset.mem_Icc.mp h1 with ⟨_, hle⟩
+          · rcases mem_Icc.mp h1 with ⟨_, hle⟩
             have : 1 ≤ 5 ^ (s - 1) := Nat.one_le_pow _ _ (by decide)
             omega
           · rcases Finset.mem_biUnion.mp h2 with ⟨r, hr, htr⟩
-            rcases Finset.mem_Icc.mp hr with ⟨hr1, hrn⟩
-            rcases Finset.mem_Icc.mp htr with ⟨ha, hb⟩
+            rcases mem_Icc.mp hr with ⟨hr1, hrn⟩
+            rcases mem_Icc.mp htr with ⟨ha, hb⟩
             by_cases hrs : r ≤ s
             · have : 5 ^ (r - 1) ≤ 5 ^ (s - 1) := Nat.pow_le_pow_right (by decide) (by omega)
               omega
@@ -930,7 +929,7 @@ private lemma targetSet_card_diff {n : ℕ} (hn : 5 ≤ n) :
   have hdisj : Disjoint T1 T2 := by
     rw [Finset.disjoint_left]
     intro t ht1 ht2
-    simp only [T1, T2, S_surv, Finset.mem_Icc, Finset.mem_image, Finset.mem_filter] at ht1 ht2
+    simp only [T1, T2, S_surv, mem_Icc, Finset.mem_image, Finset.mem_filter] at ht1 ht2
     rcases ht2 with ⟨s, ⟨⟨hs1, hsn⟩, hlt16⟩, rfl⟩
     have h5 : 5 ^ s ≤ 5 ^ (n - 2) := Nat.pow_le_pow_right (by decide) (by omega)
     have hpow : 4 * 5 ^ s = 20 * 5 ^ (s - 1) := by
@@ -943,7 +942,7 @@ private lemma targetSet_card_diff {n : ℕ} (hn : 5 ≤ n) :
     apply Finset.card_image_of_injOn
     intro s₁ hs₁ s₂ hs₂ heq
     dsimp only at heq
-    simp only [Finset.mem_coe, S_surv, Finset.mem_filter, Finset.mem_Icc] at hs₁ hs₂
+    simp only [Finset.mem_coe, S_surv, Finset.mem_filter, mem_Icc] at hs₁ hs₂
     have hpow_eq : 5 ^ (s₁ - 1) = 5 ^ (s₂ - 1) := by omega
     have hsub_eq := Nat.pow_right_injective (by decide : 1 < 5) hpow_eq
     omega
@@ -959,7 +958,7 @@ private lemma ceil_logb_five_eq {n : ℕ} (hn : 5 ≤ n) :
   -- First show `F = Finset.Icc 1 c`!
   have hF_down : ∀ a b, 1 ≤ a → a ≤ b → b ∈ F → a ∈ F := by
     intro a b ha hab hb
-    simp only [F, Finset.mem_filter, Finset.mem_Icc] at hb ⊢
+    simp only [F, Finset.mem_filter, mem_Icc] at hb ⊢
     have h5 : 5 ^ (a - 1) ≤ 5 ^ (b - 1) := Nat.pow_le_pow_right (by decide) (by omega)
     exact ⟨⟨ha, by omega⟩, by omega⟩
   have hF_eq : F = Finset.Icc 1 c := by
@@ -971,17 +970,17 @@ private lemma ceil_logb_five_eq {n : ℕ} (hn : 5 ≤ n) :
       have hm_mem : m ∈ F := Finset.max'_mem F hne
       have hsub : F = Finset.Icc 1 m := by
         ext x
-        simp only [Finset.mem_Icc]
+        simp only [mem_Icc]
         constructor
         · intro hx
-          have hx1 : 1 ≤ x := (Finset.mem_Icc.mp (Finset.mem_filter.mp hx).1).1
+          have hx1 : 1 ≤ x := (mem_Icc.mp (Finset.mem_filter.mp hx).1).1
           exact ⟨hx1, Finset.le_max' F x hx⟩
         · rintro ⟨hx1, hxm⟩
           exact hF_down x m hx1 hxm hm_mem
       have hmc : m = c := by
         have := congrArg Finset.card hsub
         rw [Nat.card_Icc] at this
-        have hm1 : 1 ≤ m := (Finset.mem_Icc.mp (Finset.mem_filter.mp hm_mem).1).1
+        have hm1 : 1 ≤ m := (mem_Icc.mp (Finset.mem_filter.mp hm_mem).1).1
         omega
       rwa [hmc] at hsub
   have hc_le : c ≤ n - 2 := by
@@ -998,9 +997,9 @@ private lemma ceil_logb_five_eq {n : ℕ} (hn : 5 ≤ n) :
       have hbig := sixteen_mul_five_pow_gt (n - 2)
       rw [hceq] at hgt; omega
     have hc1_mem : c + 1 ∈ F := by
-      simp only [F, Finset.mem_filter, Finset.mem_Icc]
+      simp only [F, Finset.mem_filter, mem_Icc]
       exact ⟨⟨by omega, by omega⟩, by rw [Nat.add_sub_cancel]; omega⟩
-    rw [hF_eq, Finset.mem_Icc] at hc1_mem
+    rw [hF_eq, mem_Icc] at hc1_mem
     omega
   -- Prove lower bound in ℝ: `(c : ℝ) - 1 < Real.logb 5 (((n : ℝ) - 1) / 16) ≤ (c : ℝ)`
   have hpos_arg : (0 : ℝ) < ((n : ℝ) - 1) / 16 := by
@@ -1024,7 +1023,7 @@ private lemma ceil_logb_five_eq {n : ℕ} (hn : 5 ≤ n) :
       rw [show (-1 : ℝ) = -(1 : ℝ) by ring, Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 5), Real.rpow_one]
       have : (5 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
       linarith
-    · have hc_mem : c ∈ F := by rw [hF_eq]; exact Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩
+    · have hc_mem : c ∈ F := by rw [hF_eq]; exact mem_Icc.mpr ⟨by omega, le_rfl⟩
       have hlo : 16 * 5 ^ (c - 1) ≤ n - 2 := (Finset.mem_filter.mp hc_mem).2
       have hloR : 16 * (5 : ℝ) ^ (c - 1) < (n : ℝ) - 1 := by
         have h1 : 16 * 5 ^ (c - 1) < n - 1 := by omega

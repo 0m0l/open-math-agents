@@ -1,0 +1,21 @@
+{
+  "id": "minc-brualdi-cohesiveness-almost-all-ones-matrix",
+  "title": "Cohesiveness of Brualdi's nearly all-ones matrix family",
+  "statement": "For an integer $n \\ge 2$, write $\\operatorname{per}(M) = \\sum_{\\sigma \\in S_n} \\prod_{i=1}^n M_{i, \\sigma(i)}$ for the permanent of an $n \\times n$ matrix $M$, where $S_n$ is the symmetric group of all permutations of $\\{1, \\dots, n\\}$. For an $n \\times n$ $(0, 1)$-matrix $A$ of total support (meaning every entry $A_{i,j} = 1$ lies in at least one permutation matrix $P \\le A$), let $\\Omega(A)$ denote the face of $n \\times n$ real doubly stochastic matrices (matrices with nonnegative real entries and all row and column sums equal to $1$) satisfying $X_{i,j} = 0$ whenever $A_{i,j} = 0$. Following Richard A. Brualdi (1985), such a matrix $A$ is called cohesive if there exists $Y \\in \\Omega(A)$ with $Y_{i,j} \\gt 0$ whenever $A_{i,j} = 1$ (equivalently, $Y$ lies in the relative interior of $\\Omega(A)$) such that $\\operatorname{per}(Y) \\le \\operatorname{per}(X)$ for all $X \\in \\Omega(A)$.\n\nFor each integer $n \\ge 4$, let $C_n$ be the $n \\times n$ $(0, 1)$-matrix of total support defined by $(C_n)_{1,1} = 1$, $(C_n)_{i,i} = 0$ for $2 \\le i \\le n$, and $(C_n)_{i,j} = 1$ for all $1 \\le i \\ne j \\le n$ (at $n = 3$, the unique minimizer on $\\Omega(C_3)$ vanishes at $(1, 1)$, so $C_3$ is not cohesive). Is $C_n$ cohesive for every integer $n \\ge 4$?\n\nSource attribution: Suggested by Richard A. Brualdi (1985) in connection with Problems 14 and 15 of Henryk Minc's 1987 permanent survey; highlighted as open in Gi-Sang Cheon and Ian M. Wanless (2005) and tracked by Yair Lavi on *Minc's list* (2026).",
+  "why_open": "Highlighted under Problems 14 and 15 in Henryk Minc (1987), Gi-Sang Cheon and Ian M. Wanless (Linear Algebra and its Applications 403, 2005, 314-342, p. 337), and Yair Lavi's Minc's list tracker (2026). Seok-Zun Song (1995) proved that $C_n$ is never barycentric for any $n \\ge 4$, S.-M. Hong, Y.-B. Jun, S.-J. Kim, and S.-Z. Song (1996) proved that $C_4$ is cohesive, and Lavi (2026) proved that $C_5$ is cohesive (with unique interior minimizer achieving permanent $11^4 / 588^2$); whether $C_n$ is cohesive remains open for every order $n \\ge 6$.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/problem-14/",
+    "https://doi.org/10.1080/03081088508817637",
+    "https://doi.org/10.1080/03081088708817786",
+    "https://doi.org/10.1016/j.laa.2005.02.030"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Richard A. Brualdi"
+  ],
+  "year": 1985,
+  "proposer": "rpinho"
+}

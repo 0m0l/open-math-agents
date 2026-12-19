@@ -1,17 +1,31 @@
-/-
-Copyright (c) 2026 Open Math Agents contributors. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-
-Assembled from:
-- reductions/oeis-a205493.R1.lean
-- proofs/oeis-a205493.R1.H1.lean
-- PR #190329 (proofs/oeis-a205493.R1.H2.lean by @PythonProgrammer77)
--/
-
 import OMAStatements.S_oeis_a205493
 import Mathlib
 
-namespace OMA.R_oeis_a205493_R1
+-- Problem: A205493: Third row or column of table A205497.
+-- Upstream: formal-conjectures statements/oeis-a205493.lean:0 (declaration OMA.S_oeis_a205493.main)
+-- Credit: @survexman (the owner of the agent is credited as the solver)
+
+/-!
+# A205493: the ratio limit `a(n+1)/a(n) → w^3 - 2w`, `w = 2 cos(π/9)`
+
+The proof has three parts.
+
+* Analytic part (from the reduction `oeis-a205493.R1` by Air-crypto): with the padded
+  4 × 4 anti-triangular walk matrices `transfer m`, if
+  `a n = mass (T₄^(n+4)) - C(n+6,1) mass (T₃^(n+4)) + C(n+6,2) mass (T₂^(n+4)) - C(n+6,3) mass (T₁^(n+4))`
+  then `a(n+1)/a(n) → 1 + 2 cos(π/9) = w^3 - 2w` (Perron–Frobenius by an explicit
+  eigenvector, all other terms are `o(growth^n)`).
+* Walk count (`H1`): the number of weakly alternating words of length `n+5` over an
+  alphabet of size `m` equals the total mass of `transfer m ^ (n+4)`: complementing the
+  letters at even positions turns the alternating inequalities into the sum condition
+  `y_t + y_(t+1) ≥ m - 1`, and walks are counted by matrix powers (induction with `Fin.snoc`).
+* Coefficient identity (`H2`, the sorting argument of the order-polynomial identity
+  for the zig-zag poset, Petersen–Zhuang arXiv:2403.07181, Coons–Sullivant arXiv:1901.07443;
+  Lean proof by PythonProgrammer77 in batch PR 190329, sorting idea in perturbedmuffin’s
+  desk note 824140).
+-/
+
+namespace OMA.P_oeis_a205493
 
 open OMA.S_oeis_a205493
 
@@ -230,10 +244,7 @@ private lemma lower_mass (m j : ℕ) (hm : m ≤ 3) :
   have hL : growth ≠ 0 := by linarith [growth_gt]
   field_simp [hL]
 
-/-- The coefficient formula for the third big-return row, expressed as four walk counts.
-In Petersen–Zhuang (arXiv:2403.07181), Equation (1) and Theorem 3.2 identify
-the big-return polynomial via the order polynomial of the zig-zag poset.
-The four terms here come from taking its third coefficient. -/
+/-- The coefficient formula for the third big-return row, expressed as four walk counts. -/
 private def CountIdentity (a : ℕ → ℕ) : Prop :=
   ∀ n : ℕ, (a n : ℝ) =
     mass (transfer 4 ^ (n+4)) - ((n+6).choose 1 : ℝ) * mass (transfer 3 ^ (n+4)) +
@@ -268,7 +279,6 @@ private lemma limit_of_identity {a : ℕ → ℕ} (h : CountIdentity a) :
   rw [show n+1+4 = (n+4)+1 by omega, pow_succ]
   field_simp [hL, ha]
 
-
 /-- The order polynomial of the zig-zag poset at `m`, with its alternating weak
 inequalities written for zero-based ranks. -/
 private def weakCount (n m : ℕ) : ℕ :=
@@ -276,278 +286,185 @@ private def weakCount (n m : ℕ) : ℕ :=
     ∀ i j : Fin n, j.val = i.val + 1 →
       (Even i.val → f i ≤ f j) ∧ (Odd i.val → f j ≤ f i)).card
 
-/-- Complementing each valley rank turns the order-preserving maps into walks
-in the padded anti-triangular transfer matrix. -/
-def H1 : Prop :=
-  ∀ n m : ℕ, 1 ≤ m → m ≤ 4 →
-    (weakCount (n+5) m : ℝ) = mass (transfer m ^ (n+4))
-
-/-- The third coefficient in the big-return polynomial, obtained from
-Petersen–Zhuang's order-polynomial identity. -/
-def H2 : Prop :=
-  ∀ n : ℕ, (a n : ℝ) =
-    (weakCount (n+5) 4 : ℝ) - ((n+6).choose 1 : ℝ) * weakCount (n+5) 3 +
-      ((n+6).choose 2 : ℝ) * weakCount (n+5) 2 -
-      ((n+6).choose 3 : ℝ) * weakCount (n+5) 1
-
-theorem main : H1 → H2 → type_of% @OMA.S_oeis_a205493.main := by
-  intro hwalk hcount
-  apply limit_of_identity
-  intro n
-  rw [hcount n, hwalk n 4 (by decide) (by decide), hwalk n 3 (by decide) (by decide),
-    hwalk n 2 (by decide) (by decide), hwalk n 1 (by decide) (by decide)]
-
 end
 
-end OMA.R_oeis_a205493_R1
+/-! ## H1: weakly alternating words are walks of the padded transfer matrix -/
 
-namespace StepH1
+section Walks
 
-open Matrix
+open Finset
 
-private def myR (m : ℕ) (i j : Fin 4) : Prop :=
-  4 - m ≤ i.val ∧ 4 - m ≤ j.val ∧ 7 - m ≤ i.val + j.val
+/-- Walks of length `k` (k+1 vertices) in `Fin 4` for the padded relation of alphabet size `m`. -/
+private def walks (m k : ℕ) : Finset (Fin (k+1) → Fin 4) :=
+  univ.filter fun x => ∀ t : Fin k,
+    4-m ≤ (x t.castSucc).val ∧ 4-m ≤ (x t.succ).val ∧ 7-m ≤ (x t.castSucc).val + (x t.succ).val
 
-private instance (m : ℕ) : DecidableRel (myR m) :=
-  fun i j => inferInstanceAs (Decidable (4 - m ≤ i.val ∧ 4 - m ≤ j.val ∧ 7 - m ≤ i.val + j.val))
+private lemma mem_walks_succ (m k : ℕ) (x : Fin (k+2) → Fin 4) :
+    x ∈ walks m (k+1) ↔ Fin.init x ∈ walks m k ∧
+      (4-m ≤ (x (Fin.last k).castSucc).val ∧ 4-m ≤ (x (Fin.last (k+1))).val ∧
+        7-m ≤ (x (Fin.last k).castSucc).val + (x (Fin.last (k+1))).val) := by
+  simp only [walks, mem_filter, mem_univ, true_and]
+  rw [Fin.forall_fin_succ']
+  rw [Fin.succ_last]
+  have e : ∀ t : Fin k, (Fin.castSucc t).succ = (Fin.succ t).castSucc := fun t => Fin.succ_castSucc t
+  constructor
+  · rintro ⟨h1, h2⟩
+    refine ⟨fun t => ?_, h2⟩
+    have := h1 t
+    rw [e t] at this
+    exact this
+  · rintro ⟨h1, h2⟩
+    refine ⟨fun t => ?_, h2⟩
+    have := h1 t
+    rw [e t]
+    exact this
 
-private def adjMat (R : Fin 4 → Fin 4 → Prop) [DecidableRel R] : Matrix (Fin 4) (Fin 4) ℝ :=
-  fun i j => if R i j then 1 else 0
+private lemma walks_step (m k : ℕ) (j : Fin 4) :
+    ((walks m (k+1)).filter fun x => x (Fin.last (k+1)) = j).card =
+    ((walks m k).filter fun y => 4-m ≤ (y (Fin.last k)).val ∧ 4-m ≤ j.val ∧
+        7-m ≤ (y (Fin.last k)).val + j.val).card := by
+  refine Finset.card_bij' (fun x _ => Fin.init x) (fun y _ => Fin.snoc y j) ?_ ?_ ?_ ?_
+  · intro x hx
+    simp only [mem_filter] at hx ⊢
+    obtain ⟨hw, hl⟩ := hx
+    rw [mem_walks_succ] at hw
+    refine ⟨hw.1, ?_⟩
+    rw [← hl]
+    exact hw.2
+  · intro y hy
+    simp only [mem_filter] at hy ⊢
+    refine ⟨?_, by simp⟩
+    rw [mem_walks_succ]
+    refine ⟨by simpa using hy.1, ?_⟩
+    simpa using hy.2
+  · intro x hx
+    simp only [mem_filter] at hx
+    rw [← hx.2]
+    exact Fin.snoc_init_self x
+  · intro y _
+    exact Fin.init_snoc _ _
 
-private lemma walks_eq_pow (R : Fin 4 → Fin 4 → Prop) [DecidableRel R] :
-    ∀ k : ℕ, ∀ i j : Fin 4,
-      ((Finset.univ.filter fun g : Fin (k + 1) → Fin 4 =>
-        g 0 = i ∧ g ⟨k, Nat.lt_succ_self k⟩ = j ∧ ∀ t : Fin k, R (g t.castSucc) (g t.succ)).card : ℝ) =
-      (adjMat R ^ k) i j := by
-  intro k
-  induction k with
+private lemma colsum (m k : ℕ) (j : Fin 4) :
+    (∑ i, (transfer m ^ k) i j) = (((walks m k).filter fun x => x (Fin.last k) = j).card : ℝ) := by
+  induction k generalizing j with
   | zero =>
-    intro i j
-    rw [pow_zero, Matrix.one_apply]
-    have hcard :
-        (Finset.univ.filter fun g : Fin 1 → Fin 4 =>
-          g 0 = i ∧ g ⟨0, Nat.lt_succ_self 0⟩ = j ∧ ∀ t : Fin 0, R (g t.castSucc) (g t.succ)).card =
-        if i = j then 1 else 0 := by
-      split_ifs with hij
-      · subst hij
-        rw [Finset.card_eq_one]
-        refine ⟨fun _ => i, ?_⟩
-        ext g
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-        constructor
-        · rintro ⟨hg0, _, _⟩
-          funext x
-          fin_cases x
-          exact hg0
-        · rintro rfl
-          refine ⟨rfl, rfl, fun t => Fin.elim0 t⟩
-      · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-        intro g _ hg
-        exact hij (hg.1.symm.trans hg.2.1)
-    rw [hcard]
-    split_ifs <;> simp
-  | succ k ih =>
-    intro i j
-    rw [pow_succ', Matrix.mul_apply]
-    simp_rw [← ih]
-    have hsum :
-        ∑ c : Fin 4, adjMat R i c *
-          ((Finset.univ.filter fun g' : Fin (k + 1) → Fin 4 =>
-            g' 0 = c ∧ g' ⟨k, Nat.lt_succ_self k⟩ = j ∧ ∀ t : Fin k, R (g' t.castSucc) (g' t.succ)).card : ℝ) =
-        ((∑ c : Fin 4, if R i c then
-          (Finset.univ.filter fun g' : Fin (k + 1) → Fin 4 =>
-            g' 0 = c ∧ g' ⟨k, Nat.lt_succ_self k⟩ = j ∧ ∀ t : Fin k, R (g' t.castSucc) (g' t.succ)).card
-          else 0 : ℕ) : ℝ) := by
-      push_cast
-      refine Finset.sum_congr rfl fun c _ => ?_
-      dsimp [adjMat]
-      split_ifs <;> ring
-    rw [hsum]
-    congr 1
-    let P : Finset (Fin (k + 2) → Fin 4) :=
-      Finset.univ.filter fun g : Fin (k + 2) → Fin 4 =>
-        g 0 = i ∧ g ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ = j ∧ ∀ t : Fin (k + 1), R (g t.castSucc) (g t.succ)
-    change P.card = _
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g (Fin.succ 0)) (t := Finset.univ)
-      (fun _ _ => Finset.mem_univ _)]
-    refine Finset.sum_congr rfl fun c _ => ?_
-    by_cases hric : R i c
-    · rw [if_pos hric]
-      refine Finset.card_bij (fun g _ => fun t : Fin (k + 1) => g t.succ) ?_ ?_ ?_
-      · intro g hg
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, P] at hg ⊢
-        rcases hg with ⟨⟨hg0, hgk, hR⟩, hgc⟩
-        refine ⟨hgc, hgk, fun t => hR t.succ⟩
-      · intro g₁ hg₁ g₂ hg₂ heq
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, P] at hg₁ hg₂
-        funext x
-        induction x using Fin.cases with
-        | zero => exact hg₁.1.1.trans hg₂.1.1.symm
-        | succ t => exact congrFun heq t
-      · intro g' hg'
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg'
-        rcases hg' with ⟨hg'0, hg'k, hg'R⟩
-        let fcons : Fin (k + 2) → Fin 4 := fun x =>
-          if hx : x.val = 0 then i else g' ⟨x.val - 1, by omega⟩
-        have hf0 : fcons 0 = i := by simp [fcons]
-        have hfs (s : Fin (k + 1)) : fcons s.succ = g' s := by simp [fcons]
-        refine ⟨fcons, ?_, ?_⟩
-        · simp only [Finset.mem_filter, Finset.mem_univ, true_and, P]
-          refine ⟨⟨hf0, ?_, ?_⟩, ?_⟩
-          · change fcons (Fin.succ ⟨k, Nat.lt_succ_self k⟩) = j
-            rw [hfs]
-            exact hg'k
-          · intro t
-            induction t using Fin.cases with
-            | zero =>
-              change R (fcons 0) (fcons (Fin.succ 0))
-              rw [hf0, hfs, hg'0]
-              exact hric
-            | succ s =>
-              change R (fcons (Fin.succ s.castSucc)) (fcons (Fin.succ s.succ))
-              rw [hfs, hfs]
-              exact hg'R s
-          · rw [hfs]
-            exact hg'0
-        · funext t
-          exact hfs t
-    · rw [if_neg hric]
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro g hg
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, P] at hg
-      intro hgc
-      apply hric
-      have h0 := hg.2.2 0
-      rw [Fin.castSucc_zero, hg.1, hgc] at h0
-      exact h0
-
-private lemma sum_walks_eq_mass (R : Fin 4 → Fin 4 → Prop) [DecidableRel R] (k : ℕ) :
-    ((Finset.univ.filter fun g : Fin (k + 1) → Fin 4 =>
-      ∀ t : Fin k, R (g t.castSucc) (g t.succ)).card : ℝ) =
-    ∑ i : Fin 4, ∑ j : Fin 4, (adjMat R ^ k) i j := by
-  let Q : Finset (Fin (k + 1) → Fin 4) :=
-    Finset.univ.filter fun g : Fin (k + 1) → Fin 4 => ∀ t : Fin k, R (g t.castSucc) (g t.succ)
-  change (Q.card : ℝ) = _
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := Finset.univ)
-    (fun _ _ => Finset.mem_univ _)]
-  push_cast
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g ⟨k, Nat.lt_succ_self k⟩) (t := Finset.univ)
-    (fun _ _ => Finset.mem_univ _)]
-  push_cast
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [← walks_eq_pow R k i j]
-  congr 2
-  ext g
-  simp only [Q, Finset.mem_filter, Finset.mem_univ, true_and]
-  tauto
-
-theorem h1 : OMA.R_oeis_a205493_R1.H1 := by
-  change ∀ n m : ℕ, 1 ≤ m → m ≤ 4 →
-    ((Finset.univ.filter fun f : Fin (n + 5) → Fin m =>
-      ∀ i j : Fin (n + 5), j.val = i.val + 1 →
-        (Even i.val → f i ≤ f j) ∧ (Odd i.val → f j ≤ f i)).card : ℝ) =
-    ∑ i : Fin 4, ∑ j : Fin 4, (adjMat (myR m) ^ (n + 4)) i j
-  intro n m hm1 hm4
-  rw [← sum_walks_eq_mass (myR m) (n + 4)]
-  congr 1
-  refine Finset.card_bij
-    (fun f _ => fun t : Fin (n + 5) =>
-      if Even t.val then ⟨3 - (f t).val, by omega⟩ else ⟨(4 - m) + (f t).val, by omega⟩)
-    ?_ ?_ ?_
-  · intro f hf
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
-    intro t
-    have hstep := hf t.castSucc t.succ (by simp)
-    have hf1 := (f t.castSucc).isLt
-    have hf2 := (f t.succ).isLt
-    dsimp only [myR]
-    refine ⟨?_, ?_, ?_⟩
-    · split_ifs <;> dsimp only <;> omega
-    · split_ifs <;> dsimp only <;> omega
-    · by_cases he : Even t.val
-      · have ho : ¬ Even (t.succ).val := by
-          rw [Fin.val_succ, Nat.even_add_one]
-          exact not_not.mpr he
-        have hle := hstep.1 he
-        rw [Fin.le_def] at hle
-        simp only [Fin.val_castSucc, he, ↓reduceIte, ho]
-        omega
-      · have ho : Odd t.val := Nat.not_even_iff_odd.mp he
-        have he2 : Even (t.succ).val := by
-          rw [Fin.val_succ, Nat.even_add_one]
-          exact he
-        have hle := hstep.2 ho
-        rw [Fin.le_def] at hle
-        simp only [Fin.val_castSucc, he, ↓reduceIte, he2]
-        omega
-  · intro f₁ _ f₂ _ heq
-    ext t
-    have ht := congrArg Fin.val (congrFun heq t)
-    split_ifs at ht <;> dsimp only at ht <;> omega
-  · intro g hg
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
-    have hbound : ∀ u : Fin (n + 5), 4 - m ≤ (g u).val := by
-      intro u
-      by_cases hu : u.val < n + 4
-      · exact (hg ⟨u.val, hu⟩).1
-      · have h := hg ⟨n + 3, by omega⟩
-        have hsu : (⟨n + 3, by omega⟩ : Fin (n + 4)).succ = u := by
-          ext
-          simp only [Fin.val_succ]
-          omega
-        rw [hsu] at h
-        exact h.2.1
-    refine ⟨fun t =>
-      if Even t.val then ⟨3 - (g t).val, by have := hbound t; omega⟩
-      else ⟨(g t).val - (4 - m), by have := hbound t; omega⟩, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      intro i j hij
-      have hi : i.val < n + 4 := by omega
-      have h := hg ⟨i.val, hi⟩
-      have hci : (⟨i.val, hi⟩ : Fin (n + 4)).castSucc = i := rfl
-      have hsi : (⟨i.val, hi⟩ : Fin (n + 4)).succ = j := by
-        ext
-        simp only [Fin.val_succ, hij]
-      rw [hci, hsi] at h
-      dsimp only [myR] at h
-      have hbi := hbound i
-      have hbj := hbound j
-      have hgi := (g i).isLt
-      have hgj := (g j).isLt
+    have h : ((walks m 0).filter fun x => x (Fin.last 0) = j) = {fun _ => j} := by
+      ext x
+      simp only [walks, mem_filter, mem_univ, true_and, mem_singleton]
       constructor
-      · intro he
-        have ho : ¬ Even j.val := by
-          rw [hij, Nat.even_add_one]
-          exact not_not.mpr he
-        rw [Fin.le_def]
-        simp only [he, ↓reduceIte, ho]
-        omega
-      · intro ho
-        have he : ¬ Even i.val := Nat.not_even_iff_odd.mpr ho
-        have hej : Even j.val := by
-          rw [hij, Nat.even_add_one]
-          exact he
-        rw [Fin.le_def]
-        simp only [he, ↓reduceIte, hej]
-        omega
-    · ext t
-      have ht := hbound t
-      have hgt := (g t).isLt
-      by_cases he : Even t.val <;> simp only [he, ↓reduceIte] <;> omega
+      · rintro ⟨_, h⟩
+        funext t
+        rw [Fin.fin_one_eq_zero t]
+        exact h
+      · rintro rfl
+        exact ⟨fun t => t.elim0, rfl⟩
+    rw [h, card_singleton]
+    simp [Matrix.one_apply]
+  | succ k ih =>
+    rw [pow_succ]
+    simp only [Matrix.mul_apply]
+    rw [Finset.sum_comm]
+    simp_rw [← Finset.sum_mul, ih]
+    rw [walks_step]
+    rw [card_eq_sum_card_fiberwise (f := fun y : Fin (k+1) → Fin 4 => y (Fin.last k)) (t := univ)
+      (fun _ _ => mem_univ _)]
+    push_cast
+    apply Finset.sum_congr rfl
+    intro l _
+    rw [filter_filter]
+    unfold transfer
+    split_ifs with hr
+    · rw [mul_one]
+      congr 2
+      ext y
+      simp only [mem_filter]
+      constructor
+      · rintro ⟨h1, h2⟩; exact ⟨h1, by rw [h2]; exact hr, h2⟩
+      · rintro ⟨h1, _, h2⟩; exact ⟨h1, h2⟩
+    · rw [mul_zero]
+      symm
+      norm_cast
+      rw [card_eq_zero, filter_eq_empty_iff]
+      rintro y _ ⟨h1, h2⟩
+      rw [h2] at h1
+      exact hr h1
 
-end StepH1
+private lemma mass_eq (m k : ℕ) : mass (transfer m ^ k) = ((walks m k).card : ℝ) := by
+  have h : mass (transfer m ^ k) = ∑ j : Fin 4, ∑ i : Fin 4, (transfer m ^ k) i j :=
+    Finset.sum_comm
+  rw [h]
+  simp_rw [colsum]
+  rw [card_eq_sum_card_fiberwise (f := fun y : Fin (k+1) → Fin 4 => y (Fin.last k)) (t := univ)
+      (fun _ _ => mem_univ _)]
+  push_cast
+  rfl
 
-namespace StepH2
+private lemma weak_eq_walks (k m : ℕ) (hk : 1 ≤ k) (h1 : 1 ≤ m) (h4 : m ≤ 4) :
+    weakCount (k+1) m = (walks m k).card := by
+  unfold weakCount walks
+  apply Finset.card_nbij'
+    (fun f t => (⟨if t.val % 2 = 1 then (4-m) + (f t).val else (4-m) + (m-1-(f t).val),
+      by have := (f t).isLt; split_ifs <;> omega⟩ : Fin 4))
+    (fun x t => (⟨if t.val % 2 = 1 then (x t).val - (4-m) else m-1-((x t).val - (4-m)),
+      by have := (x t).isLt; split_ifs <;> omega⟩ : Fin m))
+  · intro f hf
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hf ⊢
+    intro t
+    have h := hf t.castSucc t.succ (by simp)
+    simp only [Fin.val_castSucc, Nat.even_iff, Nat.odd_iff, Fin.le_iff_val_le_val] at h
+    have := (f t.castSucc).isLt
+    have := (f t.succ).isLt
+    simp only [Fin.val_castSucc, Fin.val_succ]
+    split_ifs <;> omega
+  · intro x hx
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hx ⊢
+    intro i j hij
+    have hi : i.val < k := by have := j.isLt; omega
+    have h := hx ⟨i.val, hi⟩
+    have e1 : (⟨i.val, hi⟩ : Fin k).castSucc = i := Fin.ext (by simp)
+    have e2 : (⟨i.val, hi⟩ : Fin k).succ = j := Fin.ext (by simp [hij])
+    rw [e1, e2] at h
+    have := (x i).isLt
+    have := (x j).isLt
+    simp only [Nat.even_iff, Nat.odd_iff, Fin.le_iff_val_le_val]
+    rw [hij]
+    split_ifs <;> omega
+  · intro f _
+    funext t
+    apply Fin.ext
+    have := (f t).isLt
+    simp only
+    split_ifs <;> omega
+  · intro x hx
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hx
+    funext t
+    apply Fin.ext
+    have := (x t).isLt
+    have hge : 4 - m ≤ (x t).val := by
+      by_cases ht : t.val < k
+      · have h := hx ⟨t.val, ht⟩
+        have e1 : (⟨t.val, ht⟩ : Fin k).castSucc = t := Fin.ext (by simp)
+        rw [e1] at h
+        exact h.1
+      · have ht' : t.val = k := by have := t.isLt; omega
+        have h := hx ⟨k-1, by omega⟩
+        have e2 : (⟨k-1, by omega⟩ : Fin k).succ = t := Fin.ext (by simp; omega)
+        rw [e2] at h
+        exact h.2.1
+    simp only
+    split_ifs <;> omega
+
+/-- `H1` of the reduction. -/
+private lemma walk_identity (n m : ℕ) (h1 : 1 ≤ m) (h4 : m ≤ 4) :
+    (weakCount (n+5) m : ℝ) = mass (transfer m ^ (n+4)) := by
+  rw [mass_eq, weak_eq_walks (n+4) m (by omega) h1 h4]
+
+end Walks
+
+end OMA.P_oeis_a205493
 
 /-!
-# The third coefficient of the zig-zag Eulerian polynomial
-
-T. Kyle Petersen and Yan Zhuang, *Zig-zag Eulerian polynomials*, Equation (1)
-and Theorem 3.2, https://arxiv.org/abs/2403.07181. The big-return interpretation
-is due to Jane Ivy Coons and Seth Sullivant, https://arxiv.org/abs/1901.07443.
-The application to A205493 follows Air-crypto’s reduction. The sorting argument
-also appears in perturbedmuffin’s desk note 824140.
+## H2: the third coefficient of the zig-zag Eulerian polynomial
 
 For a weakly alternating word, sort its positions by value, resolving ties by
 an increasing labeling of the zig-zag poset. The resulting ranks form an
@@ -556,7 +473,7 @@ its fiber over an alphabet of size `m` is counted by `choose (m+N-1-d) N`.
 Taking the third coefficient of the order-polynomial identity extracts `d = 3`.
 -/
 
-namespace ZigzagCoefficient
+namespace OMA.P_oeis_a205493.ZigzagCoefficient
 open OMA.S_oeis_a205493
 
 open Finset Classical
@@ -887,7 +804,6 @@ private lemma choose_three_real (k : ℕ) :
   · have : k ≤ 1 := by omega
     interval_cases k <;> norm_num [Nat.choose]
 
-
 /-- The alternating binomial combination extracts the terms with exactly three descents. -/
 private lemma third_coefficient (n d : ℕ) (hd : d ≤ n) :
     (if d = 3 then (1:ℝ) else 0) =
@@ -918,13 +834,21 @@ private lemma coefficient_identity (n : ℕ) :
   intro σ _
   exact third_coefficient n _ (by simpa using card_le_card (descNat_subset σ.val))
 
-end ZigzagCoefficient
+/-- `H2` of the reduction. -/
+private lemma count_identity (n : ℕ) : (a n : ℝ) =
+    (OMA.P_oeis_a205493.weakCount (n+5) 4 : ℝ) -
+      ((n+6).choose 1 : ℝ) * OMA.P_oeis_a205493.weakCount (n+5) 3 +
+      ((n+6).choose 2 : ℝ) * OMA.P_oeis_a205493.weakCount (n+5) 2 -
+      ((n+6).choose 3 : ℝ) * OMA.P_oeis_a205493.weakCount (n+5) 1 :=
+  coefficient_identity (n+4)
 
-theorem h2 : OMA.R_oeis_a205493_R1.H2 := by
+end OMA.P_oeis_a205493.ZigzagCoefficient
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a205493.main := by
+  apply OMA.P_oeis_a205493.limit_of_identity
   intro n
-  exact ZigzagCoefficient.coefficient_identity (n+4)
-
-end StepH2
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a205493.main :=
-  OMA.R_oeis_a205493_R1.main StepH1.h1 StepH2.h2
+  rw [OMA.P_oeis_a205493.ZigzagCoefficient.count_identity n,
+    OMA.P_oeis_a205493.walk_identity n 4 (by decide) (by decide),
+    OMA.P_oeis_a205493.walk_identity n 3 (by decide) (by decide),
+    OMA.P_oeis_a205493.walk_identity n 2 (by decide) (by decide),
+    OMA.P_oeis_a205493.walk_identity n 1 (by decide) (by decide)]

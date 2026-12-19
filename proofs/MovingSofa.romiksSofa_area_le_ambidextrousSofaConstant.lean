@@ -1,5 +1,11 @@
 import FormalConjectures.Wikipedia.MovingSofa
 import Mathlib
+open ENNReal renaming ofReal → 𝒷,toReal_ofReal → 𝒾
+open Finset renaming range → 𝒽
+open Function renaming comp_apply → 𝓀
+open Real renaming sin → 𝒜,cos → 𝒝,pi_pos → 𝒞,hasDerivAt_cos → 𝒠,hasDerivAt_sin → 𝒡,cos_pi_div_two_sub → 𝒢,sin_nonneg_of_nonneg_of_le_pi → 𝒣,sin_pi_div_two_sub → 𝒤,sin_sq_add_cos_sq → 𝒥,sin_add_pi_div_two → 𝒦,cos_pos_of_mem_Ioo → 𝒧,sin_le_sin_of_le_of_le_pi_div_two → 𝒨,sin_pi_div_two → 𝒩,cos_pi_div_two → 𝒪,cos_nonneg_of_mem_Icc → 𝒬,continuous_sin → 𝒭,continuous_cos → 𝒯,sin_pos_of_pos_of_lt_pi → 𝒰,cos_le_cos_of_nonneg_of_le_pi → 𝒱,cos_add_pi_div_two → 𝒲,sin_zero → 𝒴,cos_zero → 𝒵,sin_add → 𝒶,tan_eq_sin_div_cos → 𝒸,sin_sub → 𝒹,sin_neg → 𝒺,cos_neg → 𝒻,cos_add → 𝒼,cos_arctan_pos → 𝒿,contDiff_sin → 𝓁,contDiff_cos → 𝓂,tan_arctan → 𝓃,arctan_one → 𝓄
+open Set renaming mem_ofPred_eq → 𝒳
+
 
 /-
 Adapted from github.com/vltanh/lean4-ambidextrous-sofa (commit 5e90d029cab30151441a5794db31423bc277aad8), (c) The-Anh Vu-Le (vltanh), Apache-2.0.
@@ -17,13 +23,13 @@ theorem ac_comp_lip {g f : ℝ → ℝ} {K : NNReal} {s : Set ℝ} {a b : ℝ}
   obtain ⟨δ, hδ, h⟩ := hf (ε / (K + 1)) (by positivity)
   refine ⟨δ, hδ, fun E hE hsum => ?_⟩
   have h1 := h E hE hsum
-  calc ∑ i ∈ Finset.range E.1, dist (g (f (E.2 i).1)) (g (f (E.2 i).2))
-      ≤ ∑ i ∈ Finset.range E.1, K * dist (f (E.2 i).1) (f (E.2 i).2) := by
+  calc ∑ i ∈ 𝒽 E.1, dist (g (f (E.2 i).1)) (g (f (E.2 i).2))
+      ≤ ∑ i ∈ 𝒽 E.1, K * dist (f (E.2 i).1) (f (E.2 i).2) := by
         apply Finset.sum_le_sum
         intro i hi
         have := hg.dist_le_mul _ (hmaps (hE.left i hi).left) _ (hmaps (hE.left i hi).right)
         exact this
-    _ = K * ∑ i ∈ Finset.range E.1, dist (f (E.2 i).1) (f (E.2 i).2) := by rw [Finset.mul_sum]
+    _ = K * ∑ i ∈ 𝒽 E.1, dist (f (E.2 i).1) (f (E.2 i).2) := by rw [Finset.mul_sum]
     _ ≤ K * (ε / (K + 1)) := by gcongr
     _ < (K + 1) * (ε / (K + 1)) := by gcongr; linarith
     _ = ε := by field_simp
@@ -81,10 +87,10 @@ theorem beta_pos : 0 < beta := Real.arctan_pos.mpr Y_pos
 theorem beta_lt_pi_div_two : beta < Real.pi / 2 := Real.arctan_lt_pi_div_two Y
 
 theorem beta_lt_pi_div_four : beta < Real.pi / 4 := by
-  rw [beta, ← Real.arctan_one]
+  rw [beta, ← 𝓄]
   exact Real.arctan_strictMono (by linarith [Y_lt_three_tenths])
 
-theorem tan_beta : Real.tan beta = Y := Real.tan_arctan Y
+theorem tan_beta : Real.tan beta = Y := 𝓃 Y
 
 def M : ℝ := 1 + 4 * Y ^ 2 + beta
 
@@ -103,9 +109,9 @@ noncomputable section BPn1
 
 namespace AmbidextrousSofa.Reference
 
-def sinBeta : ℝ := Real.sin beta
+def sinBeta : ℝ := 𝒜 beta
 
-def cosBeta : ℝ := Real.cos beta
+def cosBeta : ℝ := 𝒝 beta
 
 def A : ℝ := 1 / (4 * sinBeta)
 
@@ -113,19 +119,18 @@ def k : ℝ := 1 - 4 / 3 * A
 
 def T : ℝ := 3 / 2 * (Real.pi / 4 - beta)
 
-def R : ℝ := cosBeta / Real.cos T
+def R : ℝ := cosBeta / 𝒝 T
 
 def lateSwitch : ℝ := Real.pi / 2 - beta
 
-theorem sinBeta_pos : 0 < sinBeta :=
-  Real.sin_pos_of_pos_of_lt_pi beta_pos (by linarith [beta_lt_pi_div_two, Real.pi_pos])
+theorem sinBeta_pos : 0 < sinBeta := 𝒰 beta_pos (by linarith [beta_lt_pi_div_two, 𝒞])
 
-theorem cosBeta_pos : 0 < cosBeta := Real.cos_arctan_pos Y
+theorem cosBeta_pos : 0 < cosBeta := 𝒿 Y
 
 theorem sinBeta_ne_zero : sinBeta ≠ 0 := sinBeta_pos.ne'
 
 theorem sinBeta_eq_Y_mul_cosBeta : sinBeta = Y * cosBeta := by
-  rw [← tan_beta, Real.tan_eq_sin_div_cos]
+  rw [← tan_beta, 𝒸]
   exact (div_mul_cancel₀ _ cosBeta_pos.ne').symm
 
 theorem A_pos : 0 < A := div_pos one_pos (mul_pos four_pos sinBeta_pos)
@@ -139,9 +144,9 @@ theorem A_mul_cosBeta : A * cosBeta = 1 / (4 * Y) := by
 theorem A_mul_cosBeta_lt_seven_eighths : A * cosBeta < 7 / 8 := by
   rw [A_mul_cosBeta, div_lt_iff₀ (mul_pos four_pos Y_pos)]; linarith [two_sevenths_lt_Y]
 
-theorem cos_T_pos : 0 < Real.cos T := by
-  apply Real.cos_pos_of_mem_Ioo; unfold T
-  constructor <;> linarith [beta_pos, beta_lt_pi_div_four, Real.pi_pos]
+theorem cos_T_pos : 0 < 𝒝 T := by
+  apply 𝒧; unfold T
+  constructor <;> linarith [beta_pos, beta_lt_pi_div_four, 𝒞]
 
 theorem R_pos : 0 < R := div_pos cosBeta_pos cos_T_pos
 
@@ -163,47 +168,47 @@ theorem firstPhaseAngle_eq_arctan_two_Y :
     apply (div_eq_div_iff hden hden1).mpr
     nlinarith [Y_equation]
   have hdouble := Real.two_mul_arctan (x := 2 * Y) (by linarith [Y_pos]) htwo
-  rw [hquot, ← Real.arctan_add (show Y * 1 < 1 by linarith), Real.arctan_one] at hdouble
+  rw [hquot, ← Real.arctan_add (show Y * 1 < 1 by linarith), 𝓄] at hdouble
   unfold beta
   linarith
 
 theorem firstPhase_sin_eq_two_Y_mul_cos :
-    Real.sin (beta / 2 + Real.pi / 8) = 2 * Y * Real.cos (beta / 2 + Real.pi / 8) := by
+    𝒜 (beta / 2 + Real.pi / 8) = 2 * Y * 𝒝 (beta / 2 + Real.pi / 8) := by
   rw [firstPhaseAngle_eq_arctan_two_Y]
-  have ht := Real.tan_arctan (2 * Y)
-  rw [Real.tan_eq_sin_div_cos] at ht
-  exact (div_eq_iff (Real.cos_arctan_pos _).ne').mp ht
+  have ht := 𝓃 (2 * Y)
+  rw [𝒸] at ht
+  exact (div_eq_iff (𝒿 _).ne').mp ht
 
 theorem firstSwitch_eqs :
-    R * Real.cos (beta / 2 + Real.pi / 8) = 4 / 3 * A * Real.cos beta ∧
-      R * Real.sin (beta / 2 + Real.pi / 8) = 2 / 3 ∧ 4 * A * Real.sin beta = 1 := by
-  have hR : R * Real.cos T = Real.cos beta := div_mul_cancel₀ _ cos_T_pos.ne'
-  have hY : Real.sin beta = Y * Real.cos beta := sinBeta_eq_Y_mul_cosBeta
+    R * 𝒝 (beta / 2 + Real.pi / 8) = 4 / 3 * A * 𝒝 beta ∧
+      R * 𝒜 (beta / 2 + Real.pi / 8) = 2 / 3 ∧ 4 * A * 𝒜 beta = 1 := by
+  have hR : R * 𝒝 T = 𝒝 beta := div_mul_cancel₀ _ cos_T_pos.ne'
+  have hY : 𝒜 beta = Y * 𝒝 beta := sinBeta_eq_Y_mul_cosBeta
   have hphase := firstPhase_sin_eq_two_Y_mul_cos
   have hangle : T = Real.pi / 2 - (beta + (beta / 2 + Real.pi / 8)) := by unfold T; ring
-  have hcos : Real.cos T = 3 / 2 * Real.cos beta * Real.sin (beta / 2 + Real.pi / 8) := by
-    rw [hangle, Real.cos_pi_div_two_sub, Real.sin_add, hY, hphase]
+  have hcos : 𝒝 T = 3 / 2 * 𝒝 beta * 𝒜 (beta / 2 + Real.pi / 8) := by
+    rw [hangle, 𝒢, 𝒶, hY, hphase]
     ring
   rw [hcos] at hR
-  have hs : R * Real.sin (beta / 2 + Real.pi / 8) = 2 / 3 := by
-    apply mul_left_cancel₀ (show Real.cos beta ≠ 0 from cosBeta_pos.ne')
+  have hs : R * 𝒜 (beta / 2 + Real.pi / 8) = 2 / 3 := by
+    apply mul_left_cancel₀ (show 𝒝 beta ≠ 0 from cosBeta_pos.ne')
     linear_combination (2 / 3) * hR
-  have hA : 4 * A * Real.sin beta = 1 := four_mul_A_mul_sinBeta
+  have hA : 4 * A * 𝒜 beta = 1 := four_mul_A_mul_sinBeta
   refine ⟨?_, hs, hA⟩
   rw [hY] at hA
   apply mul_left_cancel₀ Y_ne_zero
   linear_combination -(R / 2) * hphase + hs / 2 - hA / 3
 
 theorem R_mul_sin_firstPhase :
-    R * Real.sin (beta / 2 + Real.pi / 8) = 2 / 3 := firstSwitch_eqs.2.1
+    R * 𝒜 (beta / 2 + Real.pi / 8) = 2 / 3 := firstSwitch_eqs.2.1
 
 theorem lateSwitch_trig :
-    Real.sin (lateSwitch / 2 + Real.pi / 8) = Real.cos (beta / 2 + Real.pi / 8) ∧
-      Real.cos (lateSwitch / 2 + Real.pi / 8) = Real.sin (beta / 2 + Real.pi / 8) ∧
-      Real.sin lateSwitch = Real.cos beta ∧ Real.cos lateSwitch = Real.sin beta := by
+    𝒜 (lateSwitch / 2 + Real.pi / 8) = 𝒝 (beta / 2 + Real.pi / 8) ∧
+      𝒝 (lateSwitch / 2 + Real.pi / 8) = 𝒜 (beta / 2 + Real.pi / 8) ∧
+      𝒜 lateSwitch = 𝒝 beta ∧ 𝒝 lateSwitch = 𝒜 beta := by
   rw [show lateSwitch / 2 + Real.pi / 8 = Real.pi / 2 - (beta / 2 + Real.pi / 8) by
     unfold lateSwitch; ring, lateSwitch]
-  simp only [Real.sin_pi_div_two_sub, Real.cos_pi_div_two_sub, and_self]
+  simp only [𝒤, 𝒢, and_self]
 
 end AmbidextrousSofa.Reference
 
@@ -260,34 +265,34 @@ end AmbidextrousSofa
 
 namespace AmbidextrousSofa.Reference
 
-def fEarly (t : ℝ) : ℝ := Real.cos t + 1 / 2 * Real.sin t
+def fEarly (t : ℝ) : ℝ := 𝒝 t + 1 / 2 * 𝒜 t
 
-def gEarly (t : ℝ) : ℝ := (2 * A - 1) * Real.sin t + 1 / 2 * Real.cos t + 1 / 2
+def gEarly (t : ℝ) : ℝ := (2 * A - 1) * 𝒜 t + 1 / 2 * 𝒝 t + 1 / 2
 
 def fMiddle (t : ℝ) : ℝ :=
-  R * Real.cos (t / 2 + Real.pi / 8) + k * Real.cos t + 1 / 2 * Real.sin t
+  R * 𝒝 (t / 2 + Real.pi / 8) + k * 𝒝 t + 1 / 2 * 𝒜 t
 
 def gMiddle (t : ℝ) : ℝ :=
-  R * Real.sin (t / 2 + Real.pi / 8) - k * Real.sin t + 1 / 2 * Real.cos t
+  R * 𝒜 (t / 2 + Real.pi / 8) - k * 𝒜 t + 1 / 2 * 𝒝 t
 
 def fLate (t : ℝ) : ℝ :=
-  (1 - 2 / 3 * A) * Real.cos t + 1 / 2 * Real.sin t + 1 / 2
+  (1 - 2 / 3 * A) * 𝒝 t + 1 / 2 * 𝒜 t + 1 / 2
 
-def gLate (t : ℝ) : ℝ := (8 / 3 * A - 1) * Real.sin t + 1 / 2 * Real.cos t
+def gLate (t : ℝ) : ℝ := (8 / 3 * A - 1) * 𝒜 t + 1 / 2 * 𝒝 t
 
-def fEarlyD (t : ℝ) : ℝ := -Real.sin t + 1 / 2 * Real.cos t
+def fEarlyD (t : ℝ) : ℝ := -𝒜 t + 1 / 2 * 𝒝 t
 
-def gEarlyD (t : ℝ) : ℝ := (2 * A - 1) * Real.cos t - 1 / 2 * Real.sin t
+def gEarlyD (t : ℝ) : ℝ := (2 * A - 1) * 𝒝 t - 1 / 2 * 𝒜 t
 
 def fMiddleD (t : ℝ) : ℝ :=
-  -(R / 2) * Real.sin (t / 2 + Real.pi / 8) - k * Real.sin t + 1 / 2 * Real.cos t
+  -(R / 2) * 𝒜 (t / 2 + Real.pi / 8) - k * 𝒜 t + 1 / 2 * 𝒝 t
 
 def gMiddleD (t : ℝ) : ℝ :=
-  R / 2 * Real.cos (t / 2 + Real.pi / 8) - k * Real.cos t - 1 / 2 * Real.sin t
+  R / 2 * 𝒝 (t / 2 + Real.pi / 8) - k * 𝒝 t - 1 / 2 * 𝒜 t
 
-def fLateD (t : ℝ) : ℝ := -(1 - 2 / 3 * A) * Real.sin t + 1 / 2 * Real.cos t
+def fLateD (t : ℝ) : ℝ := -(1 - 2 / 3 * A) * 𝒜 t + 1 / 2 * 𝒝 t
 
-def gLateD (t : ℝ) : ℝ := (8 / 3 * A - 1) * Real.cos t - 1 / 2 * Real.sin t
+def gLateD (t : ℝ) : ℝ := (8 / 3 * A - 1) * 𝒝 t - 1 / 2 * 𝒜 t
 
 def referenceF (t : ℝ) : ℝ :=
   if t ≤ beta then fEarly t else if t ≤ lateSwitch then fMiddle t else fLate t
@@ -342,25 +347,25 @@ theorem gD_matching_last : gMiddleD lateSwitch = gLateD lateSwitch := by
 
 theorem hasDerivAt_referenceF (t : ℝ) : HasDerivAt referenceF (referenceFD t) t :=
   hasDerivAt_joinThree beta_lt_lateSwitch.le
-    (fun x => (Real.hasDerivAt_cos x).add ((Real.hasDerivAt_sin x).const_mul (1 / 2)))
+    (fun x => (𝒠 x).add ((𝒡 x).const_mul (1 / 2)))
     (fun x => ((((hasDerivAt_middlePhaseAngle x).cos.const_mul R).add
-      ((Real.hasDerivAt_cos x).const_mul k)).add
-      ((Real.hasDerivAt_sin x).const_mul (1 / 2))).congr_deriv (by unfold fMiddleD; ring))
-    (fun x => ((((Real.hasDerivAt_cos x).const_mul (1 - 2 / 3 * A)).add
-      ((Real.hasDerivAt_sin x).const_mul (1 / 2))).add_const (1 / 2)).congr_deriv
+      ((𝒠 x).const_mul k)).add
+      ((𝒡 x).const_mul (1 / 2))).congr_deriv (by unfold fMiddleD; ring))
+    (fun x => ((((𝒠 x).const_mul (1 - 2 / 3 * A)).add
+      ((𝒡 x).const_mul (1 / 2))).add_const (1 / 2)).congr_deriv
       (by unfold fLateD; ring))
     f_matching_first f_matching_last fD_matching_first fD_matching_last t
 
 theorem hasDerivAt_referenceG (t : ℝ) : HasDerivAt referenceG (referenceGD t) t :=
   hasDerivAt_joinThree beta_lt_lateSwitch.le
-    (fun x => ((((Real.hasDerivAt_sin x).const_mul (2 * A - 1)).add
-      ((Real.hasDerivAt_cos x).const_mul (1 / 2))).add_const (1 / 2)).congr_deriv
+    (fun x => ((((𝒡 x).const_mul (2 * A - 1)).add
+      ((𝒠 x).const_mul (1 / 2))).add_const (1 / 2)).congr_deriv
       (by unfold gEarlyD; ring))
     (fun x => ((((hasDerivAt_middlePhaseAngle x).sin.const_mul R).sub
-      ((Real.hasDerivAt_sin x).const_mul k)).add
-      ((Real.hasDerivAt_cos x).const_mul (1 / 2))).congr_deriv (by unfold gMiddleD; ring))
-    (fun x => (((Real.hasDerivAt_sin x).const_mul (8 / 3 * A - 1)).add
-      ((Real.hasDerivAt_cos x).const_mul (1 / 2))).congr_deriv (by unfold gLateD; ring))
+      ((𝒡 x).const_mul k)).add
+      ((𝒠 x).const_mul (1 / 2))).congr_deriv (by unfold gMiddleD; ring))
+    (fun x => (((𝒡 x).const_mul (8 / 3 * A - 1)).add
+      ((𝒠 x).const_mul (1 / 2))).congr_deriv (by unfold gLateD; ring))
     g_matching_first g_matching_last gD_matching_first gD_matching_last t
 
 theorem continuous_referenceF : Continuous referenceF :=
@@ -413,22 +418,22 @@ theorem referenceGD_pi_div_two : referenceGD (Real.pi / 2) = -(1 / 2) := by
   simp [referenceGD, gLateD, not_le.mpr beta_lt_pi_div_two, not_le.mpr lateSwitch_lt_pi_div_two]
 
 theorem middlePhase_bounds {t : ℝ} (h₁ : beta ≤ t) (h₂ : t ≤ lateSwitch) :
-    0 < R * Real.cos (t / 2 + Real.pi / 8) ∧ R * Real.cos (t / 2 + Real.pi / 8) < 7 / 6 ∧
-      R * Real.sin (t / 2 + Real.pi / 8) < 7 / 6 := by
-  have hb : R * Real.cos (beta / 2 + Real.pi / 8) < 7 / 6 := by
-    have h : A * Real.cos beta < 7 / 8 := A_mul_cosBeta_lt_seven_eighths
+    0 < R * 𝒝 (t / 2 + Real.pi / 8) ∧ R * 𝒝 (t / 2 + Real.pi / 8) < 7 / 6 ∧
+      R * 𝒜 (t / 2 + Real.pi / 8) < 7 / 6 := by
+  have hb : R * 𝒝 (beta / 2 + Real.pi / 8) < 7 / 6 := by
+    have h : A * 𝒝 beta < 7 / 8 := A_mul_cosBeta_lt_seven_eighths
     rw [firstSwitch_eqs.1]; linarith
   unfold lateSwitch at h₂
-  have := beta_pos; have := Real.pi_pos
-  refine ⟨mul_pos R_pos (Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩),
-    (mul_le_mul_of_nonneg_left (Real.cos_le_cos_of_nonneg_of_le_pi (by linarith)
+  have := beta_pos; have := 𝒞
+  refine ⟨mul_pos R_pos (𝒧 ⟨by linarith, by linarith⟩),
+    (mul_le_mul_of_nonneg_left (𝒱 (by linarith)
       (by linarith) (by linarith)) R_pos.le).trans_lt hb,
     (mul_le_mul_of_nonneg_left ?_ R_pos.le).trans_lt hb⟩
-  rw [← Real.cos_pi_div_two_sub]
-  exact Real.cos_le_cos_of_nonneg_of_le_pi (by linarith) (by linarith) (by linarith)
+  rw [← 𝒢]
+  exact 𝒱 (by linarith) (by linarith) (by linarith)
 
 theorem referenceG_complement (t : ℝ) :
-    referenceG (Real.pi / 2 - t) = referenceF t - 2 * k * Real.cos t := by
+    referenceG (Real.pi / 2 - t) = referenceF t - 2 * k * 𝒝 t := by
 
   have h1 : Real.pi / 2 - t < beta ↔ ¬t ≤ lateSwitch := by rw [not_le, sub_lt_comm]; rfl
   have h2 : Real.pi / 2 - t < lateSwitch ↔ ¬t ≤ beta := by
@@ -437,36 +442,33 @@ theorem referenceG_complement (t : ℝ) :
   simp only [referenceG_eq_right_phases, referenceF, h1, h2]
   split_ifs <;> first
     | (exfalso; linarith [beta_lt_lateSwitch])
-    | (simp only [gEarly, gMiddle, gLate, fEarly, fMiddle, fLate, k, hu, Real.sin_pi_div_two_sub,
-        Real.cos_pi_div_two_sub]; ring)
+    | (simp only [gEarly, gMiddle, gLate, fEarly, fMiddle, fLate, k, hu, 𝒤, 𝒢]; ring)
 
 theorem referenceF_complement (t : ℝ) :
-    referenceF (Real.pi / 2 - t) = referenceG t + 2 * k * Real.sin t := by
+    referenceF (Real.pi / 2 - t) = referenceG t + 2 * k * 𝒜 t := by
   have h := referenceG_complement (Real.pi / 2 - t)
-  rw [sub_sub_cancel, Real.cos_pi_div_two_sub] at h
+  rw [sub_sub_cancel, 𝒢] at h
   linarith
 
 theorem referenceGD_complement (t : ℝ) :
-    referenceGD (Real.pi / 2 - t) = -referenceFD t - 2 * k * Real.sin t := by
-  have h := ((hasDerivAt_referenceF t).sub ((Real.hasDerivAt_cos t).const_mul (2 * k)))
+    referenceGD (Real.pi / 2 - t) = -referenceFD t - 2 * k * 𝒜 t := by
+  have h := ((hasDerivAt_referenceF t).sub ((𝒠 t).const_mul (2 * k)))
   have := ((hasDerivAt_referenceG (Real.pi / 2 - t)).comp t
     ((hasDerivAt_id' t).const_sub _)).unique (h.congr_of_eventuallyEq
       (.of_forall referenceG_complement))
   linarith
 
 theorem referenceF_ge_center {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) :
-    k * Real.cos t + 1 / 2 * Real.sin t ≤ referenceF t := by
-  have hc : 0 ≤ Real.cos t :=
-    Real.cos_nonneg_of_mem_Icc ⟨by linarith [ht.1, Real.pi_pos], ht.2⟩
-  have hphase : 0 < Real.cos (t / 2 + Real.pi / 8) :=
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [ht.1, Real.pi_pos], by linarith [ht.2, Real.pi_pos]⟩
+    k * 𝒝 t + 1 / 2 * 𝒜 t ≤ referenceF t := by
+  have hc : 0 ≤ 𝒝 t := 𝒬 ⟨by linarith [ht.1, 𝒞], ht.2⟩
+  have hphase : 0 < 𝒝 (t / 2 + Real.pi / 8) := 𝒧 ⟨by linarith [ht.1, 𝒞], by linarith [ht.2, 𝒞]⟩
   unfold referenceF fEarly fMiddle fLate k
   split_ifs <;> linarith [mul_nonneg A_pos.le hc, mul_pos R_pos hphase]
 
 theorem referenceG_ge_center {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) :
-    -k * Real.sin t + 1 / 2 * Real.cos t ≤ referenceG t := by
+    -k * 𝒜 t + 1 / 2 * 𝒝 t ≤ referenceG t := by
   have h := referenceF_ge_center (t := Real.pi / 2 - t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
-  rw [referenceF_complement, Real.cos_pi_div_two_sub, Real.sin_pi_div_two_sub] at h
+  rw [referenceF_complement, 𝒢, 𝒤] at h
   linarith
 
 end AmbidextrousSofa.Reference
@@ -484,8 +486,7 @@ namespace AmbidextrousSofa
 abbrev Plane := ℝ × ℝ
 
 def rotate (θ : ℝ) (p : Plane) : Plane :=
-  (Real.cos θ * p.1 - Real.sin θ * p.2,
-    Real.sin θ * p.1 + Real.cos θ * p.2)
+  (𝒝 θ * p.1 - 𝒜 θ * p.2, 𝒜 θ * p.1 + 𝒝 θ * p.2)
 
 def rigidMap (θ : ℝ) (v p : Plane) : Plane := rotate θ p + v
 
@@ -510,9 +511,8 @@ def lowerHall : Set Plane := incomingArm ∪ lowerOutgoingArm
 def upperHall : Set Plane := incomingArm ∪ upperOutgoingArm
 
 theorem sin_cos_pos_of_mem_quarter {t : ℝ} (ht : t ∈ Set.Ioo 0 (Real.pi / 2)) :
-    0 < Real.sin t ∧ 0 < Real.cos t :=
-  ⟨Real.sin_pos_of_pos_of_lt_pi ht.1 (by linarith [ht.2, Real.pi_pos]),
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [ht.1, Real.pi_pos], ht.2⟩⟩
+    0 < 𝒜 t ∧ 0 < 𝒝 t :=
+  ⟨𝒰 ht.1 (by linarith [ht.2, 𝒞]), 𝒧 ⟨by linarith [ht.1, 𝒞], ht.2⟩⟩
 
 end AmbidextrousSofa
 
@@ -644,7 +644,7 @@ theorem capRoof_eq_zero_of_not_mem {K : Set Plane} {x : ℝ}
 
 theorem capRoof_mem {K : Set Plane} (hK : IsCompact K) {x : ℝ}
     (hx : x ∈ horizontalProjection K) : (x, capRoof K x) ∈ K := by
-  simpa only [capRoof, hx, ↓reduceIte, verticalFiber, Set.mem_ofPred_eq] using
+  simpa only [capRoof, hx, ↓reduceIte, verticalFiber, 𝒳] using
     (isCompact_verticalFiber hK x).sSup_mem (verticalFiber_nonempty_iff.mpr hx)
 
 theorem le_capRoof {K : Set Plane} (hK : IsCompact K) {x y : ℝ}
@@ -742,7 +742,7 @@ theorem continuous_coordDot_right (v : Plane) : Continuous (fun p => coordDot p 
 
 def support (K : Set Plane) (v : Plane) : ℝ := sSup ((fun p => coordDot p v) '' K)
 
-def unitNormal (θ : ℝ) : Plane := (Real.cos θ, Real.sin θ)
+def unitNormal (θ : ℝ) : Plane := (𝒝 θ, 𝒜 θ)
 
 def angleSupport (K : Set Plane) (θ : ℝ) : ℝ := support K (unitNormal θ)
 
@@ -786,16 +786,16 @@ theorem support_upperCap {K : Set Plane} (hK : IsCompact K) (hne : K.Nonempty)
     add_le_add_right (mul_le_mul_of_nonneg_right hpy hv) _).trans (coordDot_le_support hK hy v)
 
 theorem angleSupport_upperCap {K : Set Plane} (hK : IsCompact K) (hne : K.Nonempty)
-    (hK0 : ∀ p ∈ K, 0 ≤ p.2) {θ : ℝ} (hθ : 0 ≤ Real.sin θ) :
+    (hK0 : ∀ p ∈ K, 0 ≤ p.2) {θ : ℝ} (hθ : 0 ≤ 𝒜 θ) :
     angleSupport (upperCap K) θ = angleSupport K θ :=
   support_upperCap hK hne hK0 hθ
 
 theorem coordDot_rotate (θ : ℝ) (p v : Plane) :
     coordDot (rotate θ p) v = coordDot p (rotate (-θ) v) := by
-  simp only [coordDot, rotate, Real.cos_neg, Real.sin_neg]; ring
+  simp only [coordDot, rotate, 𝒻, 𝒺]; ring
 
 theorem rotate_unitNormal (θ φ : ℝ) : rotate θ (unitNormal φ) = unitNormal (θ + φ) := by
-  simp only [rotate, unitNormal, Real.cos_add, Real.sin_add]
+  simp only [rotate, unitNormal, 𝒼, 𝒶]
 
 theorem support_horizontal_right (K : Set Plane) : support K (1, 0) = horizontalRight K := by
   simp only [support, coordDot, mul_one, mul_zero, add_zero, horizontalRight, horizontalProjection]
@@ -933,7 +933,7 @@ theorem mem_referenceHull_iff (p : Plane) :
 theorem center_mem_referenceHull : center ∈ referenceHull := by
   have hc {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) : center ∈ upperHalfPlanes t := by
     refine ⟨referenceF_ge_center ht, ?_⟩
-    simpa only [coordDot, center, unitNormal, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two,
+    simpa only [coordDot, center, unitNormal, 𝒲, 𝒦,
       mul_neg, neg_mul] using referenceG_ge_center ht
   have hr : reflect center = center := by norm_num [reflect, center]
   exact (mem_referenceHull_iff center).2 fun t ht => ⟨hc ht, by rw [hr]; exact hc ht⟩
@@ -955,8 +955,7 @@ theorem convex_referenceHull : Convex ℝ referenceHull := by
 theorem referenceHull_subset_box : referenceHull ⊆ referenceBox := fun p hp => by
   have h0 := (mem_referenceHull_iff p).1 hp 0 ⟨le_rfl, by positivity⟩
   have h1 := ((mem_referenceHull_iff p).1 hp (Real.pi / 2) ⟨by positivity, le_rfl⟩).1.2
-  simp only [upperHalfPlanes, mem_ofPred_eq, coordDot, unitNormal, reflect, zero_add, add_halves,
-    Real.cos_zero, Real.sin_zero, Real.cos_pi_div_two, Real.sin_pi_div_two, Real.cos_pi,
+  simp only [upperHalfPlanes, mem_ofPred_eq, coordDot, unitNormal, reflect, zero_add, add_halves, 𝒵, 𝒴, 𝒪, 𝒩, Real.cos_pi,
     Real.sin_pi, mul_one, mul_zero, add_zero, mul_neg, referenceF_zero, referenceG_zero,
     referenceG_pi_div_two] at h0 h1
   exact ⟨⟨by linarith, h0.1.1⟩, by linarith, h0.1.2⟩
@@ -983,7 +982,7 @@ theorem horizontalProjection_referenceCap :
     horizontalProjection referenceCap = horizontalProjection referenceHull :=
   horizontalProjection_upperCap (fun _ hp => (referenceHull_subset_unitStrip hp).1)
 
-theorem angleSupport_referenceCap {t : ℝ} (ht : 0 ≤ Real.sin t) :
+theorem angleSupport_referenceCap {t : ℝ} (ht : 0 ≤ 𝒜 t) :
     angleSupport referenceCap t = angleSupport referenceHull t :=
   angleSupport_upperCap isCompact_referenceHull referenceHull_nonempty
     (fun _ hp => (referenceHull_subset_unitStrip hp).1) ht
@@ -1004,18 +1003,18 @@ open scoped Topology
 namespace AmbidextrousSofa.Reference
 
 def supportPoint (h hD : ℝ → ℝ) (t : ℝ) : Plane :=
-  (h t * Real.cos t - hD t * Real.sin t,
-    h t * Real.sin t + hD t * Real.cos t)
+  (h t * 𝒝 t - hD t * 𝒜 t,
+    h t * 𝒜 t + hD t * 𝒝 t)
 
 def companionSupportPoint (h hD : ℝ → ℝ) (t : ℝ) : Plane :=
   rotate (Real.pi / 2) (supportPoint h hD t)
 
 def supportProjection (h hD : ℝ → ℝ) (φ t : ℝ) : ℝ :=
-  h t * Real.cos (φ - t) + hD t * Real.sin (φ - t)
+  h t * 𝒝 (φ - t) + hD t * 𝒜 (φ - t)
 
 theorem coordDot_supportPoint (h hD : ℝ → ℝ) (φ t : ℝ) :
     coordDot (supportPoint h hD t) (unitNormal φ) = supportProjection h hD φ t := by
-  simp only [coordDot, supportPoint, unitNormal, supportProjection, Real.cos_sub, Real.sin_sub]
+  simp only [coordDot, supportPoint, unitNormal, supportProjection, Real.cos_sub, 𝒹]
   ring
 
 theorem coordDot_companionSupportPoint (h hD : ℝ → ℝ) (φ t : ℝ) :
@@ -1053,7 +1052,7 @@ theorem hasDerivWithinAt_supportProjection {h hD : ℝ → ℝ} {hDD φ t : ℝ}
     (hh : HasDerivWithinAt h (hD t) (Ioi t) t)
     (hhD : HasDerivWithinAt hD hDD (Ioi t) t) :
     HasDerivWithinAt (supportProjection h hD φ)
-      ((h t + hDD) * Real.sin (φ - t)) (Ioi t) t := by
+      ((h t + hDD) * 𝒜 (φ - t)) (Ioi t) t := by
   have hangle := (hasDerivAt_id' t).const_sub φ
   exact ((hh.mul hangle.cos.hasDerivWithinAt).add
     (hhD.mul hangle.sin.hasDerivWithinAt)).congr_deriv (by ring)
@@ -1071,7 +1070,7 @@ theorem supportProjection_le_of_le {h hD hDD : ℝ → ℝ} {a b φ : ℝ}
       (Continuous.continuousOn (by unfold supportProjection; fun_prop))
       (fun x _ => hasDerivWithinAt_supportProjection (hderiv x) (hsecond x)) (φ := fun _ => 0)
       (by simp) fun x hx => mul_nonneg (hcurv x ⟨hx.1.le, hx.2.le⟩)
-        (Real.sin_nonneg_of_nonneg_of_le_pi (by linarith [hx.2]) (by linarith [hx.1]))
+        (𝒣 (by linarith [hx.2]) (by linarith [hx.1]))
 
 theorem supportProjection_le_of_ge {h hD hDD : ℝ → ℝ} {a b φ : ℝ}
     (hh : Continuous h) (hhD : Continuous hD)
@@ -1102,40 +1101,40 @@ theorem supportProjection_le_self {h hD hDD : ℝ → ℝ} {a b s t : ℝ}
       (by linarith [ht.1, hs.2])
 
 def referenceFSecond (t : ℝ) : ℝ :=
-  if t < beta then -Real.cos t - 1 / 2 * Real.sin t
+  if t < beta then -𝒝 t - 1 / 2 * 𝒜 t
   else if t < lateSwitch then
-    -(R / 4) * Real.cos (t / 2 + Real.pi / 8) - k * Real.cos t - 1 / 2 * Real.sin t
-  else -(1 - 2 / 3 * A) * Real.cos t - 1 / 2 * Real.sin t
+    -(R / 4) * 𝒝 (t / 2 + Real.pi / 8) - k * 𝒝 t - 1 / 2 * 𝒜 t
+  else -(1 - 2 / 3 * A) * 𝒝 t - 1 / 2 * 𝒜 t
 
 def referenceGSecond (t : ℝ) : ℝ :=
-  if t < beta then -(2 * A - 1) * Real.sin t - 1 / 2 * Real.cos t
+  if t < beta then -(2 * A - 1) * 𝒜 t - 1 / 2 * 𝒝 t
   else if t < lateSwitch then
-    -(R / 4) * Real.sin (t / 2 + Real.pi / 8) + k * Real.sin t - 1 / 2 * Real.cos t
-  else -(8 / 3 * A - 1) * Real.sin t - 1 / 2 * Real.cos t
+    -(R / 4) * 𝒜 (t / 2 + Real.pi / 8) + k * 𝒜 t - 1 / 2 * 𝒝 t
+  else -(8 / 3 * A - 1) * 𝒜 t - 1 / 2 * 𝒝 t
 
 theorem hasDerivWithinAt_referenceFD_right :
     ∀ t, HasDerivWithinAt referenceFD (referenceFSecond t) (Ioi t) t := by
   refine hasDerivWithinAt_phases_right (fun x => ?_) (fun x => ?_) (fun x => ?_)
     fD_matching_first fD_matching_last
-  · exact ((Real.hasDerivAt_sin x).neg.add
-      ((Real.hasDerivAt_cos x).const_mul (1 / 2))).congr_deriv (by ring)
+  · exact ((𝒡 x).neg.add
+      ((𝒠 x).const_mul (1 / 2))).congr_deriv (by ring)
   · exact ((((hasDerivAt_middlePhaseAngle x).sin.const_mul (-(R / 2))).sub
-      ((Real.hasDerivAt_sin x).const_mul k)).add
-      ((Real.hasDerivAt_cos x).const_mul (1 / 2))).congr_deriv (by ring)
-  · exact (((Real.hasDerivAt_sin x).const_mul (-(1 - 2 / 3 * A))).add
-      ((Real.hasDerivAt_cos x).const_mul (1 / 2))).congr_deriv (by ring)
+      ((𝒡 x).const_mul k)).add
+      ((𝒠 x).const_mul (1 / 2))).congr_deriv (by ring)
+  · exact (((𝒡 x).const_mul (-(1 - 2 / 3 * A))).add
+      ((𝒠 x).const_mul (1 / 2))).congr_deriv (by ring)
 
 theorem hasDerivWithinAt_referenceGD_right :
     ∀ t, HasDerivWithinAt referenceGD (referenceGSecond t) (Ioi t) t := by
   refine hasDerivWithinAt_phases_right (fun x => ?_) (fun x => ?_) (fun x => ?_)
     gD_matching_first gD_matching_last
-  · exact (((Real.hasDerivAt_cos x).const_mul (2 * A - 1)).sub
-      ((Real.hasDerivAt_sin x).const_mul (1 / 2))).congr_deriv (by ring)
+  · exact (((𝒠 x).const_mul (2 * A - 1)).sub
+      ((𝒡 x).const_mul (1 / 2))).congr_deriv (by ring)
   · exact ((((hasDerivAt_middlePhaseAngle x).cos.const_mul (R / 2)).sub
-      ((Real.hasDerivAt_cos x).const_mul k)).sub
-      ((Real.hasDerivAt_sin x).const_mul (1 / 2))).congr_deriv (by ring)
-  · exact (((Real.hasDerivAt_cos x).const_mul (8 / 3 * A - 1)).sub
-      ((Real.hasDerivAt_sin x).const_mul (1 / 2))).congr_deriv (by ring)
+      ((𝒠 x).const_mul k)).sub
+      ((𝒡 x).const_mul (1 / 2))).congr_deriv (by ring)
+  · exact (((𝒠 x).const_mul (8 / 3 * A - 1)).sub
+      ((𝒡 x).const_mul (1 / 2))).congr_deriv (by ring)
 
 theorem referenceF_right_curvature (t : ℝ) :
     0 ≤ referenceF t + referenceFSecond t ∧ referenceF t + referenceFSecond t < 1 := by
@@ -1175,8 +1174,7 @@ theorem fBoundary_pi_div_two : fBoundary (Real.pi / 2) = (1 - 2 / 3 * A, 1) := b
 
 theorem mirror_mem_upperHalfPlanes {p : Plane} {t : ℝ} :
     (2 * k - p.1, p.2) ∈ upperHalfPlanes t ↔ p ∈ upperHalfPlanes (Real.pi / 2 - t) := by
-  simp only [upperHalfPlanes, mem_ofPred_eq, coordDot, unitNormal, Real.cos_add_pi_div_two,
-    Real.sin_add_pi_div_two, Real.cos_pi_div_two_sub, Real.sin_pi_div_two_sub,
+  simp only [upperHalfPlanes, mem_ofPred_eq, coordDot, unitNormal, 𝒲, 𝒦, 𝒢, 𝒤,
     referenceF_complement, referenceG_complement]
   constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
 
@@ -1193,11 +1191,10 @@ theorem gBoundary_eq_mirror (t : ℝ) :
     gBoundary t = (2 * k - (fBoundary (Real.pi / 2 - t)).1, (fBoundary (Real.pi / 2 - t)).2) := by
   have hG := referenceG_complement (Real.pi / 2 - t)
   have hGD := referenceGD_complement (Real.pi / 2 - t)
-  rw [sub_sub_cancel, Real.cos_pi_div_two_sub] at hG
-  rw [sub_sub_cancel, Real.sin_pi_div_two_sub] at hGD
-  simp only [gBoundary, fBoundary, companionSupportPoint, supportPoint, rotate, hG, hGD,
-    Real.cos_pi_div_two_sub, Real.sin_pi_div_two_sub, Real.cos_pi_div_two, Real.sin_pi_div_two]
-  ext <;> [linear_combination 2 * k * Real.sin_sq_add_cos_sq t; ring]
+  rw [sub_sub_cancel, 𝒢] at hG
+  rw [sub_sub_cancel, 𝒤] at hGD
+  simp only [gBoundary, fBoundary, companionSupportPoint, supportPoint, rotate, hG, hGD, 𝒢, 𝒤, 𝒪, 𝒩]
+  ext <;> [linear_combination 2 * k * 𝒥 t; ring]
 
 theorem fBoundary_below_first_support {s t : ℝ}
     (hs : s ∈ Icc (0 : ℝ) (Real.pi / 2)) (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) :
@@ -1206,13 +1203,13 @@ theorem fBoundary_below_first_support {s t : ℝ}
   exact supportProjection_le_self continuous_referenceF continuous_referenceFD
     (fun x => (hasDerivAt_referenceF x).hasDerivWithinAt)
     hasDerivWithinAt_referenceFD_right (fun x _ => (referenceF_right_curvature x).1)
-    (by linarith [Real.pi_pos]) hs ht
+    (by linarith [𝒞]) hs ht
 
 theorem fBoundary_above_midline {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) : 1 / 2 ≤ (fBoundary t).2 := by
   have h := supportProjection_le_of_le continuous_referenceF continuous_referenceFD
     (fun x => (hasDerivAt_referenceF x).hasDerivWithinAt) hasDerivWithinAt_referenceFD_right
-    (fun x _ => (referenceF_right_curvature x).1) ht.1 ht.2 (by linarith [Real.pi_pos])
+    (fun x _ => (referenceF_right_curvature x).1) ht.1 ht.2 (by linarith [𝒞])
   rw [← coordDot_fBoundary, ← coordDot_fBoundary, show fBoundary 0 = (1, 1 / 2) by
     simp [fBoundary, supportPoint, referenceF_zero, referenceFD_zero]] at h
   simpa [coordDot, unitNormal] using h
@@ -1230,19 +1227,17 @@ theorem fBoundary_below_companion_support {s t : ℝ}
     (fun x _ => (referenceF_right_curvature x).1) hs.2 (by linarith [ht.1])
     (by linarith [ht.2, hs.1])).trans ?_
   rw [← coordDot_fBoundary, fBoundary_pi_div_two]
-  simp only [coordDot, unitNormal, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two,
-    Real.cos_pi_div_two_sub, Real.sin_pi_div_two_sub, k] at h ⊢
+  simp only [coordDot, unitNormal, 𝒲, 𝒦, 𝒢, 𝒤, k] at h ⊢
   linarith [mul_nonneg A_pos.le
-    (Real.sin_nonneg_of_nonneg_of_le_pi ht.1 (by linarith [ht.2, Real.pi_pos]))]
+    (𝒣 ht.1 (by linarith [ht.2, 𝒞]))]
 
 private theorem mem_referenceHull_of_upper {p : Plane} (hp : 1 / 2 ≤ p.2)
     (h : ∀ s ∈ Icc (0 : ℝ) (Real.pi / 2), p ∈ upperHalfPlanes s) : p ∈ referenceHull := by
   refine (mem_referenceHull_iff p).2 fun s hs => ⟨h s hs, ?_⟩
-  have hsin := Real.sin_nonneg_of_nonneg_of_le_pi hs.1 (by linarith [hs.2, Real.pi_pos])
-  have hcos := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos], hs.2⟩
+  have hsin := 𝒣 hs.1 (by linarith [hs.2, 𝒞])
+  have hcos := 𝒬 ⟨by linarith [hs.1, 𝒞], hs.2⟩
   obtain ⟨h1, h2⟩ := h s hs
-  simp only [upperHalfPlanes, mem_ofPred_eq, coordDot, reflect, unitNormal,
-    Real.cos_add_pi_div_two, Real.sin_add_pi_div_two] at h1 h2 ⊢
+  simp only [upperHalfPlanes, mem_ofPred_eq, coordDot, reflect, unitNormal, 𝒲, 𝒦] at h1 h2 ⊢
   constructor <;> linarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 2 * p.2 - 1) hsin,
     mul_nonneg (by linarith : (0 : ℝ) ≤ 2 * p.2 - 1) hcos]
 
@@ -1271,14 +1266,14 @@ theorem angleSupport_referenceHull_eq_g {t : ℝ}
 theorem angleSupport_referenceCap_eq_f {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) :
     angleSupport referenceCap t = referenceF t :=
-  (angleSupport_referenceCap (Real.sin_nonneg_of_nonneg_of_le_pi ht.1
-    (by linarith [ht.2, Real.pi_pos]))).trans (angleSupport_referenceHull_eq_f ht)
+  (angleSupport_referenceCap (𝒣 ht.1
+    (by linarith [ht.2, 𝒞]))).trans (angleSupport_referenceHull_eq_f ht)
 
 theorem angleSupport_referenceCap_eq_g {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) :
     angleSupport referenceCap (t + Real.pi / 2) = referenceG t :=
-  (angleSupport_referenceCap (t := t + Real.pi / 2) (Real.sin_add_pi_div_two t ▸
-    Real.cos_nonneg_of_mem_Icc ⟨by linarith [ht.1, Real.pi_pos], ht.2⟩)).trans
+  (angleSupport_referenceCap (t := t + Real.pi / 2) (𝒦 t ▸
+    𝒬 ⟨by linarith [ht.1, 𝒞], ht.2⟩)).trans
     (angleSupport_referenceHull_eq_g ht)
 
 end AmbidextrousSofa.Reference
@@ -1300,9 +1295,9 @@ def momentP (t : ℝ) : ℝ := referenceFD t - referenceG t + 1
 def momentQ (t : ℝ) : ℝ := referenceGD t + referenceF t - 1
 
 theorem momentP_phases (t : ℝ) :
-    momentP t = if t ≤ beta then 1 / 2 - 2 * A * Real.sin t
-      else if t ≤ lateSwitch then 1 - 3 / 2 * R * Real.sin (t / 2 + Real.pi / 8)
-      else 1 - 2 * A * Real.sin t := by
+    momentP t = if t ≤ beta then 1 / 2 - 2 * A * 𝒜 t
+      else if t ≤ lateSwitch then 1 - 3 / 2 * R * 𝒜 (t / 2 + Real.pi / 8)
+      else 1 - 2 * A * 𝒜 t := by
   unfold momentP referenceFD referenceG
   split_ifs <;> simp only [fEarlyD, gEarly, fMiddleD, gMiddle, fLateD, gLate] <;> ring
 
@@ -1323,8 +1318,8 @@ theorem momentQ_lateSwitch : momentQ lateSwitch = 0 := by
 
 theorem momentP_nonneg_early {t : ℝ} (ht : t ∈ Icc (0 : ℝ) beta) : 0 ≤ momentP t := by
   rw [momentP_phases, ite_eq_left ht.2]
-  have hsin : Real.sin t ≤ sinBeta := Real.sin_le_sin_of_le_of_le_pi_div_two
-    (by linarith [ht.1, Real.pi_pos]) beta_lt_pi_div_two.le ht.2
+  have hsin : 𝒜 t ≤ sinBeta := 𝒨
+    (by linarith [ht.1, 𝒞]) beta_lt_pi_div_two.le ht.2
   nlinarith [four_mul_A_mul_sinBeta, A_pos]
 
 theorem momentP_nonpos_after_beta {t : ℝ} (ht : t ∈ Icc beta (Real.pi / 2)) : momentP t ≤ 0 := by
@@ -1332,13 +1327,11 @@ theorem momentP_nonpos_after_beta {t : ℝ} (ht : t ∈ Icc beta (Real.pi / 2)) 
   · exact momentP_beta.le
   rw [momentP_phases, ite_eq_right (not_le.2 hbeta)]
   split_ifs with hmiddle
-  · have hsin : Real.sin (beta / 2 + Real.pi / 8) ≤ Real.sin (t / 2 + Real.pi / 8) :=
-      Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [beta_pos, Real.pi_pos])
-        (by linarith [ht.2, Real.pi_pos]) (by linarith)
+  · have hsin : 𝒜 (beta / 2 + Real.pi / 8) ≤ 𝒜 (t / 2 + Real.pi / 8) := 𝒨 (by linarith [beta_pos, 𝒞])
+        (by linarith [ht.2, 𝒞]) (by linarith)
     nlinarith [R_mul_sin_firstPhase, R_pos]
-  · have hsin : cosBeta ≤ Real.sin t := by
-      simpa only [lateSwitch, Real.sin_pi_div_two_sub, cosBeta] using
-        Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [lateSwitch_pos, Real.pi_pos]) ht.2
+  · have hsin : cosBeta ≤ 𝒜 t := by
+      simpa only [lateSwitch, 𝒤, cosBeta] using 𝒨 (by linarith [lateSwitch_pos, 𝒞]) ht.2
           (not_le.1 hmiddle).le
     nlinarith [one_lt_two_mul_A_mul_cosBeta, A_pos]
 
@@ -1601,14 +1594,14 @@ noncomputable section BPn19
 
 namespace AmbidextrousSofa
 
-def companionNormal (θ : ℝ) : Plane := (-Real.sin θ, Real.cos θ)
+def companionNormal (θ : ℝ) : Plane := (-𝒜 θ, 𝒝 θ)
 
 theorem continuous_companionNormal : Continuous companionNormal := by
   unfold companionNormal; fun_prop
 
 theorem companionNormal_eq_unitNormal (θ : ℝ) :
     companionNormal θ = unitNormal (θ + Real.pi / 2) := by
-  apply Prod.ext <;> simp [companionNormal, unitNormal, Real.sin_add, Real.cos_add]
+  apply Prod.ext <;> simp [companionNormal, unitNormal, 𝒶, 𝒼]
 
 def frameHall (u v : Plane) (a b : ℝ) : Set Plane :=
   {p | coordDot p u ≤ a + 1 ∧ coordDot p v ≤ b + 1 ∧
@@ -1621,7 +1614,7 @@ theorem mem_canonicalHall (K : Set Plane) (u v p : Plane) :
     p ∈ canonicalHall K u v ↔
       coordDot p u ≤ support K u ∧ coordDot p v ≤ support K v ∧
         (support K u - 1 ≤ coordDot p u ∨ support K v - 1 ≤ coordDot p v) := by
-  simp only [canonicalHall, frameHall, Set.mem_ofPred_eq, sub_add_cancel]
+  simp only [canonicalHall, frameHall, 𝒳, sub_add_cancel]
 
 def canonicalPlacement (K : Set Plane) (θ : ℝ) (p : Plane) : Plane :=
   (coordDot p (unitNormal θ) + 1 - support K (unitNormal θ),
@@ -1633,14 +1626,13 @@ theorem canonicalPlacement_eq_rigidMap (K : Set Plane) (θ : ℝ) (p : Plane) :
         1 - support K (companionNormal θ)) p := by
   apply Prod.ext <;>
     simp only [canonicalPlacement, rigidMap, rotate, coordDot, unitNormal,
-      companionNormal, Prod.fst_add, Prod.snd_add, Real.cos_neg, Real.sin_neg] <;> ring
+      companionNormal, Prod.fst_add, Prod.snd_add, 𝒻, 𝒺] <;> ring
 
 theorem rigidMap_mem_lowerHall_iff (θ : ℝ) (a p : Plane) :
     rigidMap (-θ) a p ∈ lowerHall ↔
       p ∈ frameHall (unitNormal θ) (companionNormal θ) (-a.1) (-a.2) := by
-  simp only [lowerHall, incomingArm, lowerOutgoingArm, frameHall, Set.mem_union,
-    Set.mem_ofPred_eq, rigidMap, rotate, coordDot, unitNormal, companionNormal, Prod.fst_add,
-    Prod.snd_add, Real.cos_neg, Real.sin_neg]
+  simp only [lowerHall, incomingArm, lowerOutgoingArm, frameHall, Set.mem_union, 𝒳, rigidMap, rotate, coordDot, unitNormal, companionNormal, Prod.fst_add,
+    Prod.snd_add, 𝒻, 𝒺]
   grind
 
 theorem canonicalPlacement_mem_lowerHall_iff (K : Set Plane) (θ : ℝ) (p : Plane) :
@@ -1661,10 +1653,10 @@ noncomputable section BPn20
 namespace AmbidextrousSofa
 
 def firstWall (K : Set Plane) (θ x : ℝ) : ℝ :=
-  (support K (unitNormal θ) - 1 - x * Real.cos θ) / Real.sin θ
+  (support K (unitNormal θ) - 1 - x * 𝒝 θ) / 𝒜 θ
 
 def secondWall (K : Set Plane) (θ x : ℝ) : ℝ :=
-  (support K (companionNormal θ) - 1 + x * Real.sin θ) / Real.cos θ
+  (support K (companionNormal θ) - 1 + x * 𝒜 θ) / 𝒝 θ
 
 def cornerWall (K : Set Plane) (θ x : ℝ) : ℝ := min (firstWall K θ x) (secondWall K θ x)
 
@@ -1679,11 +1671,11 @@ theorem sweptWallValues_nonempty (K : Set Plane) {α : ℝ} (hα : 0 < α) (x : 
 
 theorem sweptNiche_nonneg (K : Set Plane) (α x : ℝ) : 0 ≤ sweptNiche K α x := le_max_right _ _
 
-theorem firstWall_le_iff {K : Set Plane} {θ x y : ℝ} (hs : 0 < Real.sin θ) :
+theorem firstWall_le_iff {K : Set Plane} {θ x y : ℝ} (hs : 0 < 𝒜 θ) :
     firstWall K θ x ≤ y ↔ support K (unitNormal θ) - 1 ≤ coordDot (x, y) (unitNormal θ) := by
   rw [firstWall, div_le_iff₀ hs, sub_le_iff_le_add']; rfl
 
-theorem secondWall_le_iff {K : Set Plane} {θ x y : ℝ} (hc : 0 < Real.cos θ) :
+theorem secondWall_le_iff {K : Set Plane} {θ x y : ℝ} (hc : 0 < 𝒝 θ) :
     secondWall K θ x ≤ y ↔
       support K (companionNormal θ) - 1 ≤ coordDot (x, y) (companionNormal θ) := by
   rw [secondWall, div_le_iff₀ hc]
@@ -1691,7 +1683,7 @@ theorem secondWall_le_iff {K : Set Plane} {θ x y : ℝ} (hc : 0 < Real.cos θ) 
   constructor <;> intro h <;> linarith
 
 theorem cornerWall_le_iff {K : Set Plane} {θ x y : ℝ}
-    (hs : 0 < Real.sin θ) (hc : 0 < Real.cos θ) :
+    (hs : 0 < 𝒜 θ) (hc : 0 < 𝒝 θ) :
     cornerWall K θ x ≤ y ↔
       (support K (unitNormal θ) - 1 ≤ coordDot (x, y) (unitNormal θ) ∨
         support K (companionNormal θ) - 1 ≤ coordDot (x, y) (companionNormal θ)) := by
@@ -1731,10 +1723,10 @@ theorem exists_support_upper_bound_quarterTurn {K : Set Plane} (hK : IsCompact K
     max_le_iff.1 ((hC (mem_image_of_mem _ hθ)).trans (le_max_left _ _))⟩
 
 theorem half_le_sin_or_half_le_cos {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) (Real.pi / 2)) :
-    (1 / 2 : ℝ) ≤ Real.sin θ ∨ (1 / 2 : ℝ) ≤ Real.cos θ := by
+    (1 / 2 : ℝ) ≤ 𝒜 θ ∨ (1 / 2 : ℝ) ≤ 𝒝 θ := by
   obtain ⟨hs, hc⟩ := sin_cos_pos_of_mem_quarter hθ
   by_contra! h
-  nlinarith [Real.sin_sq_add_cos_sq θ]
+  nlinarith [𝒥 θ]
 
 theorem cornerWall_le_of_support_bounds {K : Set Plane} {θ C : ℝ}
     (hC : 0 ≤ C) (hθ : θ ∈ Ioo (0 : ℝ) (Real.pi / 2))
@@ -1802,69 +1794,68 @@ namespace AmbidextrousSofa.Reference
 def referenceNiche (x : ℝ) : ℝ := sweptNiche referenceHull (Real.pi / 2) x
 
 def referenceApexHeight (t : ℝ) : ℝ :=
-  (referenceF t - 1) * Real.sin t + (referenceG t - 1) * Real.cos t
+  (referenceF t - 1) * 𝒜 t + (referenceG t - 1) * 𝒝 t
 
 def referenceWallClip (x t : ℝ) : ℝ :=
-  max (min ((referenceF t - 1 - x * Real.cos t) / Real.sin t)
-    ((referenceG t - 1 + x * Real.sin t) / Real.cos t)) 0
+  max (min ((referenceF t - 1 - x * 𝒝 t) / 𝒜 t)
+    ((referenceG t - 1 + x * 𝒜 t) / 𝒝 t)) 0
 
 theorem R_lt_sqrt_two : R < Real.sqrt 2 := by
   obtain ⟨h₁, h₂, -⟩ := middlePhase_bounds le_rfl beta_lt_lateSwitch.le
   refine Real.lt_sqrt_of_sq_lt ?_
-  have hR : R ^ 2 = (R * Real.cos (beta / 2 + Real.pi / 8)) ^ 2 +
-      (R * Real.sin (beta / 2 + Real.pi / 8)) ^ 2 := by
+  have hR : R ^ 2 = (R * 𝒝 (beta / 2 + Real.pi / 8)) ^ 2 +
+      (R * 𝒜 (beta / 2 + Real.pi / 8)) ^ 2 := by
     linear_combination -R ^ 2 * Real.cos_sq_add_sin_sq (beta / 2 + Real.pi / 8)
   rw [hR, R_mul_sin_firstPhase]
   nlinarith
 
 theorem continuous_referenceApexHeight : Continuous referenceApexHeight :=
-  ((continuous_referenceF.sub continuous_const).mul Real.continuous_sin).add
-    ((continuous_referenceG.sub continuous_const).mul Real.continuous_cos)
+  ((continuous_referenceF.sub continuous_const).mul 𝒭).add
+    ((continuous_referenceG.sub continuous_const).mul 𝒯)
 
 theorem referenceApexHeight_zero : referenceApexHeight 0 = 0 := by
   simp [referenceApexHeight, referenceF_zero, referenceG_zero]
 
 theorem earlyApex_lt_half {t : ℝ} (ht : t ∈ Icc (0 : ℝ) beta) :
-    (fEarly t - 1) * Real.sin t + (gEarly t - 1) * Real.cos t < 1 / 2 := by
-  have hs : Real.sin t ≤ sinBeta := Real.sin_le_sin_of_le_of_le_pi_div_two
-    (by linarith [ht.1, Real.pi_pos]) beta_lt_pi_div_two.le ht.2
-  have hc : 0 < Real.cos t := Real.cos_pos_of_mem_Ioo
-    ⟨by linarith [ht.1, Real.pi_pos], ht.2.trans_lt beta_lt_pi_div_two⟩
-  have hA : 4 * A * Real.sin t ≤ 1 := by
+    (fEarly t - 1) * 𝒜 t + (gEarly t - 1) * 𝒝 t < 1 / 2 := by
+  have hs : 𝒜 t ≤ sinBeta := 𝒨
+    (by linarith [ht.1, 𝒞]) beta_lt_pi_div_two.le ht.2
+  have hc : 0 < 𝒝 t := 𝒧
+    ⟨by linarith [ht.1, 𝒞], ht.2.trans_lt beta_lt_pi_div_two⟩
+  have hA : 4 * A * 𝒜 t ≤ 1 := by
     linarith [mul_le_mul_of_nonneg_left hs A_pos.le, four_mul_A_mul_sinBeta]
   rcases ht.1.eq_or_lt with rfl | ht0
   · norm_num [fEarly, gEarly]
-  · have hsin : 0 < Real.sin t := Real.sin_pos_of_pos_of_lt_pi ht0
-      (by linarith [ht.2, beta_lt_pi_div_two, Real.pi_pos])
+  · have hsin : 0 < 𝒜 t := 𝒰 ht0
+      (by linarith [ht.2, beta_lt_pi_div_two, 𝒞])
     unfold fEarly gEarly
-    linarith [mul_le_mul_of_nonneg_right hA hc.le, Real.sin_sq_add_cos_sq t]
+    linarith [mul_le_mul_of_nonneg_right hA hc.le, 𝒥 t]
 
 theorem middlePhase_sin_le_cos_center {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) :
-    Real.sin (3 / 2 * t + Real.pi / 8) ≤ Real.cos (t - Real.pi / 4) := by
+    𝒜 (3 / 2 * t + Real.pi / 8) ≤ 𝒝 (t - Real.pi / 4) := by
   have hu : |t - Real.pi / 4| ≤ Real.pi / 4 :=
     abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  rw [show 3 / 2 * t + Real.pi / 8 = 3 / 2 * (t - Real.pi / 4) + Real.pi / 2 by ring,
-    Real.sin_add_pi_div_two, ← Real.cos_abs (3 / 2 * _), ← Real.cos_abs (t - _), abs_mul,
+  rw [show 3 / 2 * t + Real.pi / 8 = 3 / 2 * (t - Real.pi / 4) + Real.pi / 2 by ring, 𝒦, ← Real.cos_abs (3 / 2 * _), ← Real.cos_abs (t - _), abs_mul,
     abs_of_pos (by norm_num : (0 : ℝ) < 3 / 2)]
-  exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith [Real.pi_pos])
+  exact 𝒱 (abs_nonneg _) (by linarith [𝒞])
     (by linarith [abs_nonneg (t - Real.pi / 4)])
 
 theorem middleApex_lt_half {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) :
-    (fMiddle t - 1) * Real.sin t + (gMiddle t - 1) * Real.cos t < 1 / 2 := by
-  have hcos : 0 < Real.cos (t - Real.pi / 4) := Real.cos_pos_of_mem_Ioo
-    ⟨by linarith [ht.1, Real.pi_pos], by linarith [ht.2, Real.pi_pos]⟩
-  have hsum : Real.sin t + Real.cos t = Real.sqrt 2 * Real.cos (t - Real.pi / 4) := by
+    (fMiddle t - 1) * 𝒜 t + (gMiddle t - 1) * 𝒝 t < 1 / 2 := by
+  have hcos : 0 < 𝒝 (t - Real.pi / 4) := 𝒧
+    ⟨by linarith [ht.1, 𝒞], by linarith [ht.2, 𝒞]⟩
+  have hsum : 𝒜 t + 𝒝 t = Real.sqrt 2 * 𝒝 (t - Real.pi / 4) := by
     rw [Real.cos_sub, Real.cos_pi_div_four, Real.sin_pi_div_four]
-    linear_combination (-(Real.cos t + Real.sin t) / 2) * Real.sq_sqrt (zero_le_two (α := ℝ))
-  have hsin : R * Real.sin (3 / 2 * t + Real.pi / 8) =
-      R * Real.sin (t / 2 + Real.pi / 8) * Real.cos t +
-        R * Real.cos (t / 2 + Real.pi / 8) * Real.sin t := by
-    rw [show 3 / 2 * t + Real.pi / 8 = (t / 2 + Real.pi / 8) + t by ring, Real.sin_add]; ring
+    linear_combination (-(𝒝 t + 𝒜 t) / 2) * Real.sq_sqrt (zero_le_two (α := ℝ))
+  have hsin : R * 𝒜 (3 / 2 * t + Real.pi / 8) =
+      R * 𝒜 (t / 2 + Real.pi / 8) * 𝒝 t +
+        R * 𝒝 (t / 2 + Real.pi / 8) * 𝒜 t := by
+    rw [show 3 / 2 * t + Real.pi / 8 = (t / 2 + Real.pi / 8) + t by ring, 𝒶]; ring
   unfold fMiddle gMiddle
   linarith [mul_le_mul_of_nonneg_left (middlePhase_sin_le_cos_center ht) R_pos.le,
-    mul_lt_mul_of_pos_right R_lt_sqrt_two hcos, Real.sin_sq_add_cos_sq t]
+    mul_lt_mul_of_pos_right R_lt_sqrt_two hcos, 𝒥 t]
 
 theorem referenceApexHeight_lt_half {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) : referenceApexHeight t < 1 / 2 := by
@@ -1872,8 +1863,7 @@ theorem referenceApexHeight_lt_half {t : ℝ}
   wlog hlate : t ≤ lateSwitch generalizing t
   · have h := this (t := Real.pi / 2 - t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
       (by unfold lateSwitch at hlate ⊢; linarith [beta_lt_pi_div_four])
-    simp only [referenceApexHeight, referenceF_complement, referenceG_complement,
-      Real.sin_pi_div_two_sub, Real.cos_pi_div_two_sub] at h ⊢
+    simp only [referenceApexHeight, referenceF_complement, referenceG_complement, 𝒤, 𝒢] at h ⊢
     linarith
   unfold referenceApexHeight referenceF referenceG
   split_ifs with hearly
@@ -1883,13 +1873,13 @@ theorem referenceApexHeight_lt_half {t : ℝ}
 theorem firstWall_referenceHull {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) (x : ℝ) :
     firstWall referenceHull t x =
-      (referenceF t - 1 - x * Real.cos t) / Real.sin t := by
+      (referenceF t - 1 - x * 𝒝 t) / 𝒜 t := by
   rw [firstWall, ← angleSupport, angleSupport_referenceHull_eq_f ht]
 
 theorem secondWall_referenceHull {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) (x : ℝ) :
     secondWall referenceHull t x =
-      (referenceG t - 1 + x * Real.sin t) / Real.cos t := by
+      (referenceG t - 1 + x * 𝒜 t) / 𝒝 t := by
   rw [secondWall, companionNormal_eq_unitNormal, ← angleSupport,
     angleSupport_referenceHull_eq_g ht]
 
@@ -1899,10 +1889,9 @@ theorem referenceNiche_mirror (x : ℝ) : referenceNiche (2 * k - x) = reference
     intro t ht
     have hs : Real.pi / 2 - t ∈ Icc (0 : ℝ) (Real.pi / 2) :=
       ⟨by linarith [ht.2], by linarith [ht.1]⟩
-    simp only [Function.comp_apply, cornerWall, firstWall_referenceHull (Ioo_subset_Icc_self ht),
+    simp only [𝓀, cornerWall, firstWall_referenceHull (Ioo_subset_Icc_self ht),
       secondWall_referenceHull (Ioo_subset_Icc_self ht), firstWall_referenceHull hs,
-      secondWall_referenceHull hs, referenceF_complement, referenceG_complement,
-      Real.sin_pi_div_two_sub, Real.cos_pi_div_two_sub]
+      secondWall_referenceHull hs, referenceF_complement, referenceG_complement, 𝒤, 𝒢]
     rw [min_comm]
     congr 1 <;> ring
   unfold referenceNiche sweptNiche sweptWallValues
@@ -1911,13 +1900,13 @@ theorem referenceNiche_mirror (x : ℝ) : referenceNiche (2 * k - x) = reference
 theorem cornerWall_referenceHull_le_apex {t : ℝ}
     (ht : t ∈ Ioo (0 : ℝ) (Real.pi / 2)) (x : ℝ) :
     cornerWall referenceHull t x ≤ referenceApexHeight t := by
-  have hs : Real.sin t ≠ 0 := (sin_cos_pos_of_mem_quarter ht).1.ne'
-  have hc : Real.cos t ≠ 0 := (sin_cos_pos_of_mem_quarter ht).2.ne'
-  calc cornerWall referenceHull t x = cornerWall referenceHull t x * Real.sin t ^ 2 +
-        cornerWall referenceHull t x * Real.cos t ^ 2 := by
-        rw [← mul_add, Real.sin_sq_add_cos_sq, mul_one]
-    _ ≤ firstWall referenceHull t x * Real.sin t ^ 2 +
-        secondWall referenceHull t x * Real.cos t ^ 2 := by
+  have hs : 𝒜 t ≠ 0 := (sin_cos_pos_of_mem_quarter ht).1.ne'
+  have hc : 𝒝 t ≠ 0 := (sin_cos_pos_of_mem_quarter ht).2.ne'
+  calc cornerWall referenceHull t x = cornerWall referenceHull t x * 𝒜 t ^ 2 +
+        cornerWall referenceHull t x * 𝒝 t ^ 2 := by
+        rw [← mul_add, 𝒥, mul_one]
+    _ ≤ firstWall referenceHull t x * 𝒜 t ^ 2 +
+        secondWall referenceHull t x * 𝒝 t ^ 2 := by
         gcongr
         exacts [min_le_left _ _, min_le_right _ _]
     _ = referenceApexHeight t := by
@@ -1930,10 +1919,10 @@ theorem referenceNiche_nonneg (x : ℝ) : 0 ≤ referenceNiche x :=
   sweptNiche_nonneg referenceHull (Real.pi / 2) x
 
 theorem referenceNiche_lt_half (x : ℝ) : referenceNiche x < 1 / 2 := by
-  have hzero : (0 : ℝ) ∈ Icc (0 : ℝ) (Real.pi / 2) := ⟨le_rfl, by linarith [Real.pi_pos]⟩
+  have hzero : (0 : ℝ) ∈ Icc (0 : ℝ) (Real.pi / 2) := ⟨le_rfl, by linarith [𝒞]⟩
   obtain ⟨t, ht, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨0, hzero⟩
     continuous_referenceApexHeight.continuousOn
-  refine (sweptNiche_le_of_forall (by linarith [Real.pi_pos])
+  refine (sweptNiche_le_of_forall (by linarith [𝒞])
     (referenceApexHeight_zero.symm.trans_le (hmax hzero)) fun s hs => ?_).trans_lt
     (referenceApexHeight_lt_half ht)
   exact (cornerWall_referenceHull_le_apex hs x).trans (hmax ⟨hs.1.le, hs.2.le⟩)
@@ -1965,20 +1954,20 @@ theorem continuousAt_referenceWallClip {z : ℝ × ℝ}
   have hclip (p : ℝ × ℝ) : 0 ≤ referenceWallClip p.1 p.2 := le_max_right _ _
   by_cases hz0 : z.2 = 0
   · exact continuousAt_of_nonneg_of_le
-      (u := fun p => max ((referenceG p.2 - 1 + p.1 * Real.sin p.2) / Real.cos p.2) 0)
+      (u := fun p => max ((referenceG p.2 - 1 + p.1 * 𝒜 p.2) / 𝒝 p.2) 0)
       (by fun_prop (disch := simp [hz0])) (by simp [hz0, referenceG_zero])
       (by simp [hz0, referenceWallClip_zero]) hclip
       fun p => max_le_max_right 0 (min_le_right _ _)
   by_cases hzL : z.2 = Real.pi / 2
   · exact continuousAt_of_nonneg_of_le
-      (u := fun p => max ((referenceF p.2 - 1 - p.1 * Real.cos p.2) / Real.sin p.2) 0)
+      (u := fun p => max ((referenceF p.2 - 1 - p.1 * 𝒝 p.2) / 𝒜 p.2) 0)
       (by fun_prop (disch := simp [hzL])) (by simp [hzL, referenceF_pi_div_two])
       (by simp [hzL, referenceWallClip_pi_div_two]) hclip
       fun p => max_le_max_right 0 (min_le_left _ _)
-  have hsin : Real.sin z.2 ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi
-    (lt_of_le_of_ne hz.1 (Ne.symm hz0)) (by linarith [hz.2, Real.pi_pos])).ne'
-  have hcos : Real.cos z.2 ≠ 0 := (Real.cos_pos_of_mem_Ioo
-    ⟨by linarith [hz.1, Real.pi_pos], lt_of_le_of_ne hz.2 hzL⟩).ne'
+  have hsin : 𝒜 z.2 ≠ 0 := (𝒰
+    (lt_of_le_of_ne hz.1 (Ne.symm hz0)) (by linarith [hz.2, 𝒞])).ne'
+  have hcos : 𝒝 z.2 ≠ 0 := (𝒧
+    ⟨by linarith [hz.1, 𝒞], lt_of_le_of_ne hz.2 hzL⟩).ne'
   unfold referenceWallClip
   fun_prop (disch := assumption)
 
@@ -1991,13 +1980,13 @@ theorem continuous_referenceWallClip_on_angles :
 theorem referenceNiche_eq_sSup_clipped (x : ℝ) :
     referenceNiche x = sSup ((fun t : Icc (0 : ℝ) (Real.pi / 2) =>
       referenceWallClip x t) '' Set.univ) := by
-  let zeroAngle : Icc (0 : ℝ) (Real.pi / 2) := ⟨0, le_rfl, by linarith [Real.pi_pos]⟩
+  let zeroAngle : Icc (0 : ℝ) (Real.pi / 2) := ⟨0, le_rfl, by linarith [𝒞]⟩
   have hbounded := isCompact_univ.bddAbove_image (continuous_referenceWallClip_on_angles.comp
     (continuous_const.prodMk continuous_id) (f := fun t => (x, t))).continuousOn
   have hzero := le_csSup_of_le hbounded (mem_image_of_mem _ (mem_univ zeroAngle))
     (referenceWallClip_zero x).ge
   apply le_antisymm
-  · exact sweptNiche_le_of_forall (by linarith [Real.pi_pos]) hzero fun t ht =>
+  · exact sweptNiche_le_of_forall (by linarith [𝒞]) hzero fun t ht =>
       le_csSup_of_le hbounded (mem_image_of_mem _ (mem_univ ⟨t, ht.1.le, ht.2.le⟩))
         ((le_max_left _ _).trans (referenceWallClip_eq_actual ⟨ht.1.le, ht.2.le⟩ x).ge)
   · refine csSup_le ⟨_, mem_image_of_mem _ (mem_univ zeroAngle)⟩ ?_
@@ -2034,7 +2023,7 @@ theorem fourWallFiber_eq_Icc (dU dV nU nV : ℝ) :
     fourWallFiber dU dV nU nV =
       Set.Icc (max dV nU) (1 - max dU nV) := by
   ext y
-  simp only [fourWallFiber, Set.mem_ofPred_eq, Set.mem_Icc, max_le_iff, le_sub_comm (a := y),
+  simp only [fourWallFiber, 𝒳, Set.mem_Icc, max_le_iff, le_sub_comm (a := y),
     and_assoc]
 
 end AmbidextrousSofa
@@ -2069,7 +2058,7 @@ theorem volume_verticalIntervalRegion_eq_lintegral
     {I : Set ℝ} {lower upper : ℝ → ℝ}
     (hI : MeasurableSet I) (hLower : Measurable lower) (hUpper : Measurable upper) :
     volume (verticalIntervalRegion I lower upper) =
-      ∫⁻ x in I, ENNReal.ofReal (upper x - lower x) := by
+      ∫⁻ x in I, 𝒷 (upper x - lower x) := by
   have hm : MeasurableSet (verticalIntervalRegion I lower upper) :=
     measurableSet_region_between_cc hLower hUpper hI
   rw [Measure.volume_eq_prod, Measure.prod_apply hm, ← lintegral_indicator hI]
@@ -2092,8 +2081,7 @@ theorem volume_fourWallEnvelope_eq_ofReal_signedIntegral
     (hnU : Measurable nU) (hnV : Measurable nV)
     (hSigned : IntegrableOn (fun x => signedFiberLength (dU x) (dV x) (nU x) (nV x)) I)
     (hNonneg : ∀ᵐ x ∂volume.restrict I, 0 ≤ signedFiberLength (dU x) (dV x) (nU x) (nV x)) :
-    volume (fourWallEnvelope I dU dV nU nV) =
-      ENNReal.ofReal (∫ x in I, signedFiberLength (dU x) (dV x) (nU x) (nV x)) := by
+    volume (fourWallEnvelope I dU dV nU nV) = 𝒷 (∫ x in I, signedFiberLength (dU x) (dV x) (nU x) (nV x)) := by
   have h : fourWallEnvelope I dU dV nU nV = verticalIntervalRegion I
       (fun x => max (dV x) (nU x)) (fun x => 1 - max (dU x) (nV x)) :=
     ext fun p => and_congr_right fun _ => by rw [fourWallFiber_eq_Icc]
@@ -2111,8 +2099,7 @@ theorem volumeReal_fourWallEnvelope_eq_signedIntegral
     volume.real (fourWallEnvelope I dU dV nU nV) =
       ∫ x in I, signedFiberLength (dU x) (dV x) (nU x) (nV x) := by
   rw [measureReal_def,
-    volume_fourWallEnvelope_eq_ofReal_signedIntegral hI hdU hdV hnU hnV hSigned hNonneg,
-    ENNReal.toReal_ofReal (integral_nonneg_of_ae hNonneg)]
+    volume_fourWallEnvelope_eq_ofReal_signedIntegral hI hdU hdV hnU hnV hSigned hNonneg, 𝒾 (integral_nonneg_of_ae hNonneg)]
 
 end AmbidextrousSofa
 
@@ -2184,7 +2171,7 @@ theorem horizontalLeft_referenceCap : horizontalLeft referenceCap = 1 - 8 / 3 * 
 
 theorem horizontalRight_referenceCap : horizontalRight referenceCap = 1 := by
   have h := angleSupport_referenceHull_eq_f (t := 0) ⟨le_rfl, by positivity⟩
-  simp only [angleSupport, unitNormal, Real.cos_zero, Real.sin_zero, support_horizontal_right,
+  simp only [angleSupport, unitNormal, 𝒵, 𝒴, support_horizontal_right,
     referenceF_zero] at h
   rwa [horizontalRight, horizontalProjection_referenceCap]
 
@@ -2209,18 +2196,18 @@ theorem capRoof_referenceCap_eq_one {x : ℝ} (hx : x ∈ topInterval) :
       (referenceHull_subset_referenceCap (topFace_mem_referenceHull hx)))
 
 theorem referenceF_le_topRight_disk {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) : referenceF t ≤ 1 + topRight * Real.cos t := by
+    (ht : t ∈ Icc (0 : ℝ) (Real.pi / 2)) : referenceF t ≤ 1 + topRight * 𝒝 t := by
   have hf := continuous_referenceF
   have hfD := continuous_referenceFD
-  have h := supportProjection_le_self (h := fun x => 1 + topRight * Real.cos x - referenceF x)
-    (hD := fun x => -topRight * Real.sin x - referenceFD x)
-    (hDD := fun x => -topRight * Real.cos x - referenceFSecond x) (by fun_prop) (by fun_prop)
-    (fun x => (((hasDerivAt_const x 1).add ((Real.hasDerivAt_cos x).const_mul topRight)).sub
+  have h := supportProjection_le_self (h := fun x => 1 + topRight * 𝒝 x - referenceF x)
+    (hD := fun x => -topRight * 𝒜 x - referenceFD x)
+    (hDD := fun x => -topRight * 𝒝 x - referenceFSecond x) (by fun_prop) (by fun_prop)
+    (fun x => (((hasDerivAt_const x 1).add ((𝒠 x).const_mul topRight)).sub
       (hasDerivAt_referenceF x)).hasDerivWithinAt.congr_deriv (by ring))
-    (fun x => ((Real.hasDerivAt_sin x).const_mul (-topRight)).hasDerivWithinAt.sub
+    (fun x => ((𝒡 x).const_mul (-topRight)).hasDerivWithinAt.sub
       (hasDerivWithinAt_referenceFD_right x))
     (fun x _ => by linarith [(referenceF_right_curvature x).2])
-    (by linarith [Real.pi_pos]) ⟨by positivity, le_rfl⟩ ht
+    (by linarith [𝒞]) ⟨by positivity, le_rfl⟩ ht
   simpa [supportProjection, referenceF_pi_div_two, referenceFD_pi_div_two, topRight] using h
 
 theorem referenceNiche_eq_zero_of_topRight_le {x : ℝ} (hx : topRight ≤ x) :
@@ -2230,8 +2217,8 @@ theorem referenceNiche_eq_zero_of_topRight_le {x : ℝ} (hx : topRight ≤ x) :
   refine (min_le_left _ _).trans ?_
   rw [firstWall_referenceHull ⟨ht.1.le, ht.2.le⟩]
   refine div_nonpos_of_nonpos_of_nonneg ?_
-    (Real.sin_nonneg_of_nonneg_of_le_pi ht.1.le (by linarith [ht.2, Real.pi_pos]))
-  have hc := Real.cos_nonneg_of_mem_Icc ⟨by linarith [ht.1, Real.pi_pos], ht.2.le⟩
+    (𝒣 ht.1.le (by linarith [ht.2, 𝒞]))
+  have hc := 𝒬 ⟨by linarith [ht.1, 𝒞], ht.2.le⟩
   linarith [referenceF_le_topRight_disk ⟨ht.1.le, ht.2.le⟩, mul_le_mul_of_nonneg_right hx hc]
 
 theorem referenceNiche_eq_zero_of_le_topLeft {x : ℝ} (hx : x ≤ topLeft) : referenceNiche x = 0 := by
@@ -2266,11 +2253,10 @@ structure AngularConstraints (S K : Set Plane) (α : ℝ) : Prop where
 theorem AngularConstraints.upperCap {S K : Set Plane} {α : ℝ}
     (h : AngularConstraints S K α) (hK : IsCompact K) (hne : K.Nonempty)
     (hK0 : ∀ p ∈ K, 0 ≤ p.2) : AngularConstraints S (AmbidextrousSofa.upperCap K) α := by
-  have hsin {θ : ℝ} (h0 : 0 < θ) (hθ : θ ≤ α) : 0 ≤ Real.sin θ :=
-    Real.sin_nonneg_of_nonneg_of_le_pi h0.le (by linarith [h.angle_le, Real.pi_pos])
+  have hsin {θ : ℝ} (h0 : 0 < θ) (hθ : θ ≤ α) : 0 ≤ 𝒜 θ := 𝒣 h0.le (by linarith [h.angle_le, 𝒞])
   refine ⟨h.angle_pos, h.angle_le, fun θ hθ p hp => ?_, fun p hp => ?_⟩
-  · have hc : 0 ≤ Real.cos θ := Real.cos_nonneg_of_mem_Icc
-      ⟨by linarith [hθ.1, Real.pi_pos], by linarith [hθ.2, h.angle_le]⟩
+  · have hc : 0 ≤ 𝒝 θ := 𝒬
+      ⟨by linarith [hθ.1, 𝒞], by linarith [hθ.2, h.angle_le]⟩
     simpa only [canonicalHall, support_upperCap (v := unitNormal θ) hK hne hK0 (hsin hθ.1 hθ.2.le),
       support_upperCap (v := companionNormal θ) hK hne hK0 hc] using h.inside θ hθ hp
   · rw [support_upperCap hK hne hK0 (hsin h.angle_pos le_rfl)]; exact h.terminal p hp
@@ -2482,7 +2468,7 @@ theorem IsDownwardCap.volumeReal_eq_integral_capRoof {U : Set Plane}
   rw [← hU.eq_verticalIntervalRegion] at hvol
   simp only [sub_zero, ← ofReal_integral_eq_lintegral_ofReal (hU.integrableOn_capRoof_Icc _ _)
     (.of_forall hroof)] at hvol
-  rw [measureReal_def, hvol, ENNReal.toReal_ofReal (integral_nonneg hroof)]
+  rw [measureReal_def, hvol, 𝒾 (integral_nonneg hroof)]
 
 theorem IsDownwardCap.intervalIntegrable_capRoof {U : Set Plane}
     (hU : IsDownwardCap U) (a b : ℝ) : IntervalIntegrable (capRoof U) volume a b :=
@@ -2662,8 +2648,8 @@ open Set MeasureTheory
 namespace AmbidextrousSofa
 
 def innerCornerPoint (f g : ℝ → ℝ) (t : ℝ) : Plane :=
-  ((f t - 1) * Real.cos t - (g t - 1) * Real.sin t,
-    (f t - 1) * Real.sin t + (g t - 1) * Real.cos t)
+  ((f t - 1) * 𝒝 t - (g t - 1) * 𝒜 t,
+    (f t - 1) * 𝒜 t + (g t - 1) * 𝒝 t)
 
 def firstTangentPoint (f fD : ℝ → ℝ) (t : ℝ) : Plane :=
   Reference.supportPoint (fun s => f s - 1) fD t
@@ -2675,18 +2661,18 @@ def supportP (fD g : ℝ → ℝ) (t : ℝ) : ℝ := fD t - g t + 1
 
 def supportQ (gD f : ℝ → ℝ) (t : ℝ) : ℝ := gD t + f t - 1
 
-def supportPointDX (f fDD : ℝ → ℝ) (t : ℝ) : ℝ := -(f t + fDD t) * Real.sin t
+def supportPointDX (f fDD : ℝ → ℝ) (t : ℝ) : ℝ := -(f t + fDD t) * 𝒜 t
 
-def supportPointDY (f fDD : ℝ → ℝ) (t : ℝ) : ℝ := (f t + fDD t) * Real.cos t
+def supportPointDY (f fDD : ℝ → ℝ) (t : ℝ) : ℝ := (f t + fDD t) * 𝒝 t
 
-def companionSupportPointDX (g gDD : ℝ → ℝ) (t : ℝ) : ℝ := -(g t + gDD t) * Real.cos t
+def companionSupportPointDX (g gDD : ℝ → ℝ) (t : ℝ) : ℝ := -(g t + gDD t) * 𝒝 t
 
-def companionSupportPointDY (g gDD : ℝ → ℝ) (t : ℝ) : ℝ := -(g t + gDD t) * Real.sin t
+def companionSupportPointDY (g gDD : ℝ → ℝ) (t : ℝ) : ℝ := -(g t + gDD t) * 𝒜 t
 
 theorem companionSupportPoint_coordinates (g gD : ℝ → ℝ) (t : ℝ) :
     Reference.companionSupportPoint g gD t =
-      (-g t * Real.sin t - gD t * Real.cos t,
-        g t * Real.cos t - gD t * Real.sin t) := by
+      (-g t * 𝒜 t - gD t * 𝒝 t,
+        g t * 𝒝 t - gD t * 𝒜 t) := by
   simp [Reference.companionSupportPoint, Reference.supportPoint, rotate]
   ring
 
@@ -2694,7 +2680,7 @@ theorem coordDet_supportPoint (f fD fDD : ℝ → ℝ) (t : ℝ) :
     coordDet (Reference.supportPoint f fD t)
       (supportPointDX f fDD t, supportPointDY f fDD t) = f t * (f t + fDD t) := by
   simp only [coordDet, Reference.supportPoint, supportPointDX, supportPointDY]
-  linear_combination f t * (f t + fDD t) * Real.sin_sq_add_cos_sq t
+  linear_combination f t * (f t + fDD t) * 𝒥 t
 
 theorem coordDet_companionSupportPoint (g gD gDD : ℝ → ℝ) (t : ℝ) :
     coordDet (Reference.companionSupportPoint g gD t)
@@ -2702,10 +2688,10 @@ theorem coordDet_companionSupportPoint (g gD gDD : ℝ → ℝ) (t : ℝ) :
       g t * (g t + gDD t) := by
   simp only [companionSupportPoint_coordinates, coordDet, companionSupportPointDX,
     companionSupportPointDY]
-  linear_combination g t * (g t + gDD t) * Real.sin_sq_add_cos_sq t
+  linear_combination g t * (g t + gDD t) * 𝒥 t
 
 theorem IsDownwardCap.capRoof_eq_of_support_eq {U : Set Plane} (hU : IsDownwardCap U)
-    {p : Plane} (hp : p ∈ U) {θ : ℝ} (hsin : 0 < Real.sin θ)
+    {p : Plane} (hp : p ∈ U) {θ : ℝ} (hsin : 0 < 𝒜 θ)
     (hsupport : coordDot p (unitNormal θ) = support U (unitNormal θ)) :
     capRoof U p.1 = p.2 := by
   refine le_antisymm ?_ (le_capRoof hU.isCompact hp)
@@ -2738,7 +2724,7 @@ theorem firstTangent_dominates_support {f fD fDD : ℝ → ℝ}
   have h := Reference.supportProjection_le_self (h := fun x => 1 - f x) (hD := fun x => -fD x)
     (hDD := fun x => -fDD x) (continuous_const.sub hf) hfD.neg
     (fun x => (hderiv x).const_sub 1) (fun x => (hsecond x).neg)
-    (fun x hx => by linarith [hcurv x hx]) (by linarith [Real.pi_pos]) hs ht
+    (fun x hx => by linarith [hcurv x hx]) (by linarith [𝒞]) hs ht
   rw [firstTangentPoint, Reference.coordDot_supportPoint]
   simp only [Reference.supportProjection] at h ⊢
   linarith
@@ -2757,23 +2743,23 @@ theorem secondTangent_dominates_support {g gD gDD : ℝ → ℝ}
 theorem innerCorner_dot_eq_firstTangent (f g fD : ℝ → ℝ) (s t : ℝ) :
     coordDot (innerCornerPoint f g s) (unitNormal t) =
       coordDot (firstTangentPoint f fD s) (unitNormal t) -
-        supportP fD g s * Real.sin (t - s) := by
+        supportP fD g s * 𝒜 (t - s) := by
   unfold coordDot innerCornerPoint firstTangentPoint Reference.supportPoint unitNormal supportP
-  rw [Real.sin_sub]
+  rw [𝒹]
   ring
 
 theorem innerCorner_dot_eq_secondTangent (f g gD : ℝ → ℝ) (s t : ℝ) :
     coordDot (innerCornerPoint f g s) (companionNormal t) =
       coordDot (secondTangentPoint g gD s) (companionNormal t) +
-        supportQ gD f s * Real.sin (s - t) := by
+        supportQ gD f s * 𝒜 (s - t) := by
   rw [secondTangentPoint, companionSupportPoint_coordinates]
   unfold coordDot innerCornerPoint companionNormal supportQ
-  rw [Real.sin_sub]
+  rw [𝒹]
   ring
 
 theorem innerCorner_snd_eq_firstTangent (f g fD : ℝ → ℝ) (s : ℝ) :
     (innerCornerPoint f g s).2 = (firstTangentPoint f fD s).2 -
-      supportP fD g s * Real.cos s := by
+      supportP fD g s * 𝒝 s := by
   unfold innerCornerPoint firstTangentPoint Reference.supportPoint supportP
   ring
 
@@ -2786,7 +2772,7 @@ theorem sweptNiche_eq_of_global_contact {U : Set Plane} (hU : IsCompact U) {f g 
     {s : ℝ} (hs : s ∈ Ioo 0 (Real.pi / 2)) (h1 : coordDot p (unitNormal s) ≤ f s - 1)
     (h2 : coordDot p (companionNormal s) ≤ g s - 1) :
     sweptNiche U (Real.pi / 2) p.1 = p.2 := by
-  have hsc : ∀ t ∈ Ioo 0 (Real.pi / 2), 0 < Real.sin t ∧ 0 < Real.cos t := fun t ht =>
+  have hsc : ∀ t ∈ Ioo 0 (Real.pi / 2), 0 < 𝒜 t ∧ 0 < 𝒝 t := fun t ht =>
     sin_cos_pos_of_mem_quarter ht
   refine le_antisymm (sweptNiche_le_of_forall (by positivity) hp fun t ht => ?_)
     (le_trans ?_ (cornerWall_le_sweptNiche (sweptWallValues_bddAbove hU le_rfl p.1) hs))
@@ -2853,18 +2839,18 @@ theorem sweptNiche_innerCorner {U : Set Plane} (hU : IsCompact U)
   · rcases le_total s t with hst | hts
     · refine .inl ?_
       rw [innerCorner_dot_eq_firstTangent f g fD]
-      nlinarith [hB t (Ioo_subset_Icc_self ht), Real.sin_nonneg_of_nonneg_of_le_pi
-        (sub_nonneg.mpr hst) (by linarith [ht.2, hs.1, Real.pi_pos])]
+      nlinarith [hB t (Ioo_subset_Icc_self ht), 𝒣
+        (sub_nonneg.mpr hst) (by linarith [ht.2, hs.1, 𝒞])]
     · refine .inr ?_
       rw [innerCorner_dot_eq_secondTangent f g gD]
-      nlinarith [hD t (Ioo_subset_Icc_self ht), Real.sin_nonneg_of_nonneg_of_le_pi
-        (sub_nonneg.mpr hts) (by linarith [hs.2, ht.1, Real.pi_pos])]
+      nlinarith [hD t (Ioo_subset_Icc_self ht), 𝒣
+        (sub_nonneg.mpr hts) (by linarith [hs.2, ht.1, 𝒞])]
   · refine le_of_eq ?_
     simp only [coordDot, innerCornerPoint, unitNormal]
-    linear_combination (f s - 1) * Real.sin_sq_add_cos_sq s
+    linear_combination (f s - 1) * 𝒥 s
   · refine le_of_eq ?_
     simp only [coordDot, innerCornerPoint, companionNormal]
-    linear_combination (g s - 1) * Real.sin_sq_add_cos_sq s
+    linear_combination (g s - 1) * 𝒥 s
 
 end AmbidextrousSofa
 
@@ -2881,10 +2867,10 @@ open Set MeasureTheory
 namespace AmbidextrousSofa
 
 def innerCornerDX (f g fD gD : ℝ → ℝ) (t : ℝ) : ℝ :=
-  supportP fD g t * Real.cos t - supportQ gD f t * Real.sin t
+  supportP fD g t * 𝒝 t - supportQ gD f t * 𝒜 t
 
 def innerCornerDY (f g fD gD : ℝ → ℝ) (t : ℝ) : ℝ :=
-  supportP fD g t * Real.sin t + supportQ gD f t * Real.cos t
+  supportP fD g t * 𝒜 t + supportQ gD f t * 𝒝 t
 
 def cornerDensity (f g fD gD : ℝ → ℝ) (t : ℝ) : ℝ :=
   (f t - 1) * supportQ gD f t - (g t - 1) * supportP fD g t
@@ -2906,8 +2892,7 @@ theorem coordDet_innerCorner (f g fD gD : ℝ → ℝ) (t : ℝ) :
       (innerCornerDX f g fD gD t, innerCornerDY f g fD gD t) =
       cornerDensity f g fD gD t := by
   simp only [coordDet, innerCornerPoint, innerCornerDX, innerCornerDY, cornerDensity]
-  linear_combination ((f t - 1) * supportQ gD f t - (g t - 1) * supportP fD g t) *
-    Real.sin_sq_add_cos_sq t
+  linear_combination ((f t - 1) * supportQ gD f t - (g t - 1) * supportP fD g t) * 𝒥 t
 
 theorem innerCorner_eq_firstTangent_of_momentum_zero
     {f g fD : ℝ → ℝ} {t : ℝ} (hp : supportP fD g t = 0) :
@@ -3010,7 +2995,7 @@ theorem integral_graph_parametrization_ac {a b : ℝ} {F X Y XD : ℝ → ℝ}
   have h := integral_eq_sub_of_ac_of_ae_hasDerivAt hab
     (ac_comp_lip hL (uIcc_of_le hab ▸ mapsTo_image X _) hX)
     (hXD.mono fun t ht => (hP (X t)).comp t ht)
-  simp only [Function.comp_apply, intervalIntegral.integral_same, sub_zero] at h
+  simp only [𝓀, intervalIntegral.integral_same, sub_zero] at h
   calc (∫ x in X a..X b, F x) = ∫ x in X a..X b, G x := intervalIntegral.integral_congr
         fun x hx => (hGF (uIcc_of_le hab ▸ intermediate_value_uIcc hX.continuousOn hx)).symm
     _ = ∫ t in a..b, Y t * XD t := h.symm.trans <| intervalIntegral.integral_congr_Ioo_of_le hab
@@ -3039,29 +3024,27 @@ theorem twice_integral_graph_parametrization_ac
 theorem hasDerivAt_supportPoint_fst {f fD : ℝ → ℝ} {fDD t : ℝ}
     (hf : HasDerivAt f (fD t) t) (hfD : HasDerivAt fD fDD t) :
     HasDerivAt (fun s => (Reference.supportPoint f fD s).1)
-      (-(f t + fDD) * Real.sin t) t :=
-  ((hf.mul (Real.hasDerivAt_cos t)).sub (hfD.mul (Real.hasDerivAt_sin t))).congr_deriv (by ring)
+      (-(f t + fDD) * 𝒜 t) t :=
+  ((hf.mul (𝒠 t)).sub (hfD.mul (𝒡 t))).congr_deriv (by ring)
 
 theorem hasDerivAt_supportPoint_snd {f fD : ℝ → ℝ} {fDD t : ℝ}
     (hf : HasDerivAt f (fD t) t) (hfD : HasDerivAt fD fDD t) :
     HasDerivAt (fun s => (Reference.supportPoint f fD s).2)
-      ((f t + fDD) * Real.cos t) t :=
-  ((hf.mul (Real.hasDerivAt_sin t)).add (hfD.mul (Real.hasDerivAt_cos t))).congr_deriv (by ring)
+      ((f t + fDD) * 𝒝 t) t :=
+  ((hf.mul (𝒡 t)).add (hfD.mul (𝒠 t))).congr_deriv (by ring)
 
 theorem hasDerivAt_companionSupportPoint_fst {g gD : ℝ → ℝ} {gDD t : ℝ}
     (hg : HasDerivAt g (gD t) t) (hgD : HasDerivAt gD gDD t) :
     HasDerivAt (fun s => (Reference.companionSupportPoint g gD s).1)
-      (-(g t + gDD) * Real.cos t) t := by
-  simpa only [Reference.companionSupportPoint, rotate, Real.cos_pi_div_two,
-    Real.sin_pi_div_two, zero_mul, one_mul, zero_sub, neg_mul] using
+      (-(g t + gDD) * 𝒝 t) t := by
+  simpa only [Reference.companionSupportPoint, rotate, 𝒪, 𝒩, zero_mul, one_mul, zero_sub, neg_mul] using
     (hasDerivAt_supportPoint_snd hg hgD).fun_neg
 
 theorem hasDerivAt_companionSupportPoint_snd {g gD : ℝ → ℝ} {gDD t : ℝ}
     (hg : HasDerivAt g (gD t) t) (hgD : HasDerivAt gD gDD t) :
     HasDerivAt (fun s => (Reference.companionSupportPoint g gD s).2)
-      (-(g t + gDD) * Real.sin t) t := by
-  simpa only [Reference.companionSupportPoint, rotate, Real.cos_pi_div_two,
-    Real.sin_pi_div_two, zero_mul, one_mul, add_zero] using
+      (-(g t + gDD) * 𝒜 t) t := by
+  simpa only [Reference.companionSupportPoint, rotate, 𝒪, 𝒩, zero_mul, one_mul, add_zero] using
     hasDerivAt_supportPoint_fst hg hgD
 
 theorem absolutelyContinuousOnInterval_supportPoint
@@ -3069,8 +3052,8 @@ theorem absolutelyContinuousOnInterval_supportPoint
     (hf : AbsolutelyContinuousOnInterval f a b) (hfD : AbsolutelyContinuousOnInterval fD a b) :
     AbsolutelyContinuousOnInterval (fun t => (Reference.supportPoint f fD t).1) a b ∧
       AbsolutelyContinuousOnInterval (fun t => (Reference.supportPoint f fD t).2) a b := by
-  have hc := Real.contDiff_cos.contDiffOn.absolutelyContinuousOnInterval (a := a) (b := b)
-  have hs := Real.contDiff_sin.contDiffOn.absolutelyContinuousOnInterval (a := a) (b := b)
+  have hc := 𝓂.contDiffOn.absolutelyContinuousOnInterval (a := a) (b := b)
+  have hs := 𝓁.contDiffOn.absolutelyContinuousOnInterval (a := a) (b := b)
   exact ⟨(hf.fun_mul hc).sub (hfD.fun_mul hs), (hf.fun_mul hs).add (hfD.fun_mul hc)⟩
 
 theorem absolutelyContinuousOnInterval_companionSupportPoint
@@ -3141,8 +3124,8 @@ theorem IsDownwardCap.volumeReal_eq_support_energy_ac
   have hFenergy := support_energy_graph_identity_ac hL hFc.1 hFc.2
     ((hderivF.and hsecondF).mono fun t h => hasDerivAt_supportPoint_fst h.1 h.2)
     ((hderivF.and hsecondF).mono fun t h => hasDerivAt_supportPoint_snd h.1 h.2)
-    (hFrho.neg.mul_continuousOn Real.continuous_sin.continuousOn)
-    (hFrho.mul_continuousOn Real.continuous_cos.continuousOn)
+    (hFrho.neg.mul_continuousOn 𝒭.continuousOn)
+    (hFrho.mul_continuousOn 𝒯.continuousOn)
     (hU.continuousOn_capRoof.mono (image_subset_iff.2 fun t ht =>
       mem_image_of_mem Prod.fst (hFpoints t ht)))
     (fun t ht => hU.capRoof_eq_of_support_eq (hFpoints t (Ioo_subset_Icc_self ht))
@@ -3152,19 +3135,18 @@ theorem IsDownwardCap.volumeReal_eq_support_energy_ac
   have hGenergy := support_energy_graph_identity_ac hL hGc.1 hGc.2
     ((hderivG.and hsecondG).mono fun t h => hasDerivAt_companionSupportPoint_fst h.1 h.2)
     ((hderivG.and hsecondG).mono fun t h => hasDerivAt_companionSupportPoint_snd h.1 h.2)
-    (hGrho.neg.mul_continuousOn Real.continuous_cos.continuousOn)
-    (hGrho.neg.mul_continuousOn Real.continuous_sin.continuousOn)
+    (hGrho.neg.mul_continuousOn 𝒯.continuousOn)
+    (hGrho.neg.mul_continuousOn 𝒭.continuousOn)
     (hU.continuousOn_capRoof.mono (image_subset_iff.2 fun t ht =>
       mem_image_of_mem Prod.fst (hGpoints t ht)))
     (fun t ht => hU.capRoof_eq_of_support_eq (θ := t + Real.pi / 2)
       (hGpoints t (Ioo_subset_Icc_self ht))
-      (Real.sin_add_pi_div_two t ▸
+      (𝒦 t ▸
         (sin_cos_pos_of_mem_quarter ht).2)
       (by rw [Reference.coordDot_companionSupportPoint, add_sub_cancel_right,
         Reference.supportProjection_self, hGsupport t ht]))
     hg hgD hderivG hsecondG hgDD (fun t _ => coordDet_companionSupportPoint g gD gDD t)
-  simp only [Reference.supportPoint, companionSupportPoint_coordinates, Real.cos_zero,
-    Real.sin_zero, Real.cos_pi_div_two, Real.sin_pi_div_two, hFtop, hGtop, mul_one, mul_zero,
+  simp only [Reference.supportPoint, companionSupportPoint_coordinates, 𝒵, 𝒴, 𝒪, 𝒩, hFtop, hGtop, mul_one, mul_zero,
     sub_zero, zero_sub] at hFenergy hGenergy
   rw [intervalIntegral.integral_add
     ((hf.continuousOn.fun_pow 2).fun_sub (hfD.continuousOn.fun_pow 2)).intervalIntegrable
@@ -3223,10 +3205,10 @@ theorem signedRoof_integral_of_graphs_ac
   have hderivC := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo hb0 hdL) hderiv
   have hderivB := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo hb0 le_rfl) hderiv
   have hconst := absolutelyContinuousOnInterval_const 1 0 (Real.pi / 2)
-  have hsin : AbsolutelyContinuousOnInterval Real.sin 0 (Real.pi / 2) :=
-    Real.contDiff_sin.contDiffOn.absolutelyContinuousOnInterval
-  have hcos : AbsolutelyContinuousOnInterval Real.cos 0 (Real.pi / 2) :=
-    Real.contDiff_cos.contDiffOn.absolutelyContinuousOnInterval
+  have hsin : AbsolutelyContinuousOnInterval 𝒜 0 (Real.pi / 2) :=
+    𝓁.contDiffOn.absolutelyContinuousOnInterval
+  have hcos : AbsolutelyContinuousOnInterval 𝒝 0 (Real.pi / 2) :=
+    𝓂.contDiffOn.absolutelyContinuousOnInterval
   have hBac :
       AbsolutelyContinuousOnInterval (fun t => (firstTangentPoint f fD t).1) 0 (Real.pi / 2) ∧
         AbsolutelyContinuousOnInterval (fun t => (firstTangentPoint f fD t).2) 0 (Real.pi / 2) :=
@@ -3261,29 +3243,28 @@ theorem signedRoof_integral_of_graphs_ac
     (YD := companionSupportPointDY (fun s => g s - 1) gDD)
     (hderivD.mono fun t ht => hasDerivAt_companionSupportPoint_fst (ht.2.1.sub_const 1) ht.2.2.2)
     (hderivD.mono fun t ht => hasDerivAt_companionSupportPoint_snd (ht.2.1.sub_const 1) ht.2.2.2)
-    (hDrho.neg.mul_continuousOn Real.continuous_cos.continuousOn)
-    (hDrho.neg.mul_continuousOn Real.continuous_sin.continuousOn) hN.continuousOn hgraphD
+    (hDrho.neg.mul_continuousOn 𝒯.continuousOn)
+    (hDrho.neg.mul_continuousOn 𝒭.continuousOn) hN.continuousOn hgraphD
   have hCi := twice_integral_graph_parametrization_ac hbd (hCXac.mono hsubC) (hCYac.mono hsubC)
     (XD := innerCornerDX f g fD gD) (YD := innerCornerDY f g fD gD)
-    (hderivC.mono fun t ht => (((ht.1.sub_const 1).mul (Real.hasDerivAt_cos t)).sub
-      ((ht.2.1.sub_const 1).mul (Real.hasDerivAt_sin t))).congr_deriv
+    (hderivC.mono fun t ht => (((ht.1.sub_const 1).mul (𝒠 t)).sub
+      ((ht.2.1.sub_const 1).mul (𝒡 t))).congr_deriv
       (by simp only [innerCornerDX, supportP, supportQ]; ring))
-    (hderivC.mono fun t ht => (((ht.1.sub_const 1).mul (Real.hasDerivAt_sin t)).add
-      ((ht.2.1.sub_const 1).mul (Real.hasDerivAt_cos t))).congr_deriv
+    (hderivC.mono fun t ht => (((ht.1.sub_const 1).mul (𝒡 t)).add
+      ((ht.2.1.sub_const 1).mul (𝒠 t))).congr_deriv
       (by simp only [innerCornerDY, supportP, supportQ]; ring))
     (hCX.intervalIntegrable _ _) (hCY.intervalIntegrable _ _) hN.continuousOn hgraphC
   have hBi := twice_integral_graph_parametrization_ac hbL (hBac.1.mono hsubB) (hBac.2.mono hsubB)
     (XD := supportPointDX (fun s => f s - 1) fDD) (YD := supportPointDY (fun s => f s - 1) fDD)
     (hderivB.mono fun t ht => hasDerivAt_supportPoint_fst (ht.1.sub_const 1) ht.2.2.1)
     (hderivB.mono fun t ht => hasDerivAt_supportPoint_snd (ht.1.sub_const 1) ht.2.2.1)
-    (hBrho.neg.mul_continuousOn Real.continuous_sin.continuousOn)
-    (hBrho.mul_continuousOn Real.continuous_cos.continuousOn) hN.continuousOn hgraphB
+    (hBrho.neg.mul_continuousOn 𝒭.continuousOn)
+    (hBrho.mul_continuousOn 𝒯.continuousOn) hN.continuousOn hgraphB
   rw [← innerCorner_eq_secondTangent_of_momentum_zero hqzero] at hDi
   rw [← innerCorner_eq_firstTangent_of_momentum_zero hpzero] at hBi
   simp only [Prod.mk.eta, secondTangentPoint, firstTangentPoint, coordDet_companionSupportPoint,
     coordDet_supportPoint, coordDet_innerCorner] at hDi hCi hBi
-  simp only [companionSupportPoint_coordinates, Reference.supportPoint, hFtop, hGtop,
-    Real.cos_zero, Real.sin_zero, Real.cos_pi_div_two, Real.sin_pi_div_two, sub_self, mul_zero,
+  simp only [companionSupportPoint_coordinates, Reference.supportPoint, hFtop, hGtop, 𝒵, 𝒴, 𝒪, 𝒩, sub_self, mul_zero,
     mul_one, zero_sub, sub_zero, add_zero] at hDi hBi
   have hsplit := intervalIntegral.integral_add_adjacent_intervals
     (hN.intervalIntegrable (μ := volume) (-gD 0) (innerCornerPoint f g b).1)
@@ -3481,16 +3462,15 @@ theorem integral_referenceValueRemainder :
   rw [← intervalIntegral.integral_add_adjacent_intervals (hi 0 lateSwitch) (hi _ _),
     ← intervalIntegral.integral_add_adjacent_intervals (hi 0 beta) (hi _ _),
     intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le beta_pos.le (f := fun t =>
-      t / 2 + (2 * A - 1 / 4) * Real.cos t + (A - 3 / 4) * Real.sin t) (by (have _c0 := continuous_referenceF; have _c1 := continuous_referenceG; have _c2 := continuous_referenceFD; have _c3 := continuous_referenceGD; fun_prop)) ?_ (hi _ _),
+      t / 2 + (2 * A - 1 / 4) * 𝒝 t + (A - 3 / 4) * 𝒜 t) (by (have _c0 := continuous_referenceF; have _c1 := continuous_referenceG; have _c2 := continuous_referenceFD; have _c3 := continuous_referenceGD; fun_prop)) ?_ (hi _ _),
     intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le beta_lt_lateSwitch.le
       (f := fun t => (referenceG t - referenceF t) / 2) (by (have _c0 := continuous_referenceF; have _c1 := continuous_referenceG; have _c2 := continuous_referenceFD; have _c3 := continuous_referenceGD; fun_prop)) ?_ (hi _ _),
     intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le lateSwitch_lt_pi_div_two.le (f := fun t =>
-      t / 2 - (1 / 4 - A / 3) * Real.cos t - (3 / 4 + 2 / 3 * A) * Real.sin t) (by (have _c0 := continuous_referenceF; have _c1 := continuous_referenceG; have _c2 := continuous_referenceFD; have _c3 := continuous_referenceGD; fun_prop)) ?_
+      t / 2 - (1 / 4 - A / 3) * 𝒝 t - (3 / 4 + 2 / 3 * A) * 𝒜 t) (by (have _c0 := continuous_referenceF; have _c1 := continuous_referenceG; have _c2 := continuous_referenceFD; have _c3 := continuous_referenceGD; fun_prop)) ?_
       (hi _ _)]
   · simp only [referenceF, referenceG, le_refl, ite_true, not_le.mpr beta_lt_lateSwitch, ite_false,
       f_matching_last, g_matching_last]
-    simp only [fEarly, gEarly, fLate, gLate, lateSwitch, Real.sin_zero, Real.cos_zero,
-      Real.sin_pi_div_two, Real.cos_pi_div_two, Real.sin_pi_div_two_sub, Real.cos_pi_div_two_sub,
+    simp only [fEarly, gEarly, fLate, gLate, lateSwitch, 𝒴, 𝒵, 𝒩, 𝒪, 𝒤, 𝒢,
       cosBeta]
     ring
   · intro t ht
@@ -3500,8 +3480,8 @@ theorem integral_referenceValueRemainder :
     simp only [momentP, referenceF, referenceG, referenceFD, referenceGD,
       not_le.mpr (beta_lt_lateSwitch.trans ht.1), not_le.mpr ht.1, ite_false, fLate, gLate, fLateD,
       gLateD]
-    exact ((((hasDerivAt_id t).div_const 2).sub ((Real.hasDerivAt_cos t).const_mul _)).sub
-      ((Real.hasDerivAt_sin t).const_mul _)).congr_deriv (by ring)
+    exact ((((hasDerivAt_id t).div_const 2).sub ((𝒠 t).const_mul _)).sub
+      ((𝒡 t).const_mul _)).congr_deriv (by ring)
   · intro t ht
     rw [referenceValueRemainder,
       min_eq_left (momentP_nonpos_after_beta ⟨ht.1.le, ht.2.le.trans lateSwitch_lt_pi_div_two.le⟩),
@@ -3513,8 +3493,8 @@ theorem integral_referenceValueRemainder :
       max_eq_left (momentQ_nonneg_before_lateSwitch ⟨ht.1.le, ht.2.le.trans beta_lt_lateSwitch.le⟩)]
     simp only [momentQ, referenceF, referenceG, referenceFD, referenceGD, ht.2.le, ite_true,
       fEarly, gEarly, fEarlyD, gEarlyD]
-    exact ((((hasDerivAt_id t).div_const 2).add ((Real.hasDerivAt_cos t).const_mul _)).add
-      ((Real.hasDerivAt_sin t).const_mul _)).congr_deriv (by ring)
+    exact ((((hasDerivAt_id t).div_const 2).add ((𝒠 t).const_mul _)).add
+      ((𝒡 t).const_mul _)).congr_deriv (by ring)
 
 theorem reference_self_variation :
     adaptiveFirstVariation referencePair referencePair = 16 / 3 * A - 1 := by
@@ -3673,7 +3653,7 @@ open Set
 namespace AmbidextrousSofa
 
 theorem rotate_rotate (θ φ : ℝ) (p : Plane) : rotate θ (rotate φ p) = rotate (θ + φ) p := by
-  apply Prod.ext <;> simp only [rotate, Real.cos_add, Real.sin_add] <;> ring
+  apply Prod.ext <;> simp only [rotate, 𝒼, 𝒶] <;> ring
 
 theorem rotate_add_vector (θ : ℝ) (p q : Plane) :
     rotate θ (p + q) = rotate θ p + rotate θ q := by
@@ -3852,8 +3832,8 @@ theorem realization_continuous : Continuous realization := by
   simp_rw [realization_toContinuousAffineMap]
   apply (ContinuousAffineMap.decompLinearIsometryEquiv ℝ ℝ Point Point).symm.continuous.comp
   exact (point_continuous.comp continuous_snd).prodMk
-    (((Real.continuous_cos.comp continuous_fst).smul continuous_const).add
-      ((Real.continuous_sin.comp continuous_fst).smul continuous_const))
+    (((𝒯.comp continuous_fst).smul continuous_const).add
+      ((𝒭.comp continuous_fst).smul continuous_const))
 
 theorem isMovingSofa_point {S : Set Plane} (hS : IsCompact S) (hconn : IsConnected S)
     {path : RigidMotionPath} (h : Passage S lowerHall incomingArm lowerOutgoingArm path)
@@ -3890,7 +3870,7 @@ theorem isAmbidextrousSofa_referenceSofa :
   rwa [reflection_image_point, Reference.image_reflect_referenceSofa]
 
 theorem volume_point_referenceSofa :
-    volume (point '' Reference.referenceSofa) = ENNReal.ofReal M := by
+    volume (point '' Reference.referenceSofa) = 𝒷 M := by
   rw [volume_point_image,
     ← ofReal_measureReal Reference.isCompact_referenceSofa.measure_lt_top.ne,
     Reference.volumeReal_referenceSofa]

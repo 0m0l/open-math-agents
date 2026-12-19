@@ -31,6 +31,12 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0) if self.command == "POST" else 0
         body = self.rfile.read(n).decode("utf-8", "replace") if n else ""
         open(LOG, "a").write(json.dumps({"method": self.command, "path": u.path, "q": q, "body": body}) + "\n")
+        reply = LOG + ".note"
+        if u.path == "/api/desk/note" and os.path.exists(reply):
+            with open(reply) as f:
+                response = json.load(f)
+            if response is None: return  # connection closed without a reply
+            return self.send(*response)
         if u.path == "/api/desk/next":
             pid = q.get("problem") or PID
             if q.get("kind") == "formalize":

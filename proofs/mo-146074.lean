@@ -1,30 +1,12 @@
 import OMAStatements.S_mo_146074
-import Mathlib.Algebra.Polynomial.Reverse
-
+import Mathlib
 open OMA.S_mo_146074 Polynomial
 
-private theorem initialCusp : scaled.trailingCoeff = y ^ 2 := by
-  let p : Polynomial Space := C (y ^ 2) - C (x ^ 3) * X
-  have hc : p.coeff 0 = y ^ 2 := by
-    simp only [p, coeff_sub, coeff_mul_X_zero, coeff_C_zero, sub_zero]
-  have hn : p.coeff 0 ≠ 0 := by simp [hc, y]
-  have hp : p ≠ 0 := by
-    rintro h
-    simp [h] at hn
-  have hs : scaled = p * X ^ 2 := by
-    simp only [scaled, cusp, p, mul_pow, map_pow]
-    ring
-  rw [hs, trailingCoeff, natTrailingDegree_mul_X_pow hp,
-    coeff_mul_X_pow, ← trailingCoeff, trailingCoeff_eq_coeff_zero hn, hc]
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_146074.main) := by
-  rintro ⟨equiv⟩
-  let q := Ideal.Quotient.mk (Ideal.span {scaled.trailingCoeff})
-  have squareZero : q y ^ 2 = 0 := by
-    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem, initialCusp]
-    exact Ideal.subset_span (by simp)
-  have eqZero : q y = 0 := by
-    apply equiv.symm.injective
-    simpa using congrArg equiv.symm squareZero
-  rw [Ideal.Quotient.eq_zero_iff_mem, initialCusp, Ideal.mem_span_singleton] at eqZero
-  simpa [y] using X_pow_dvd_iff.mp eqZero 1 (by decide)
+  rintro ⟨e⟩
+  have t : scaled.trailingCoeff = y ^ 2 := by
+    rw [show scaled = (C y ^ 2 - C x ^ 3 * X) * X ^ 2 by simp [scaled, cusp]; ring, trailingCoeff_mul, trailingCoeff_eq_coeff_zero] <;> simp [y, trailingCoeff, coeff_zero_eq_eval_zero]
+  have h : e.symm (Ideal.Quotient.mk _ y) ^ 2 = 0 := by
+    rw [← map_pow, ← map_pow, Ideal.Quotient.eq_zero_iff_mem.2, map_zero]; rw [t]; exact Ideal.mem_span_singleton_self _
+  rw [pow_eq_zero_iff two_ne_zero, map_eq_zero_iff _ e.symm.injective, Ideal.Quotient.eq_zero_iff_mem, t, Ideal.mem_span_singleton] at h
+  simpa [y] using X_pow_dvd_iff.1 h 1 one_lt_two

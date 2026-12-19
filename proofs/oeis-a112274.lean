@@ -21,6 +21,10 @@ namespace OMA.A112274Lead
 
 open Polynomial Finset
 
+noncomputable abbrev Q (n : ℕ) :
+    PowerSeries ℤ →+* (PowerSeries ℤ ⧸ Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)}) :=
+  Ideal.Quotient.mk _
+
 /-! ## Shared definitions -/
 
 /-- The tenth root of unity exp(3 pi i / 5). -/
@@ -63,8 +67,8 @@ noncomputable def majP (K L : ℕ) : ℤ[X] := X * ∏ k ∈ Icc 1 K, (majNumP k
 /-! ## Part 1: the formal-to-analytic bridge -/
 
 theorem p1a_mk_eq_iff (n : ℕ) (f g : PowerSeries ℤ) :
-    Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)}) f =
-      Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)}) g ↔
+    Q n f =
+      Q n g ↔
     ∀ m ≤ n, PowerSeries.coeff m f = PowerSeries.coeff m g := by
   rw [Ideal.Quotient.eq, Ideal.mem_span_singleton, PowerSeries.X_pow_dvd_iff]
   constructor
@@ -77,14 +81,14 @@ theorem p1a_mk_eq_iff (n : ℕ) (f g : PowerSeries ℤ) :
     exact h m (Nat.le_of_lt_succ hm)
 
 theorem p1a_coeff_tgeo (e L m : ℕ) (he : 1 ≤ e) (hm : m ≤ L) :
-    PowerSeries.coeff m ((tgeo e L : ℤ[X]) : PowerSeries ℤ) = if e ∣ m then 1 else 0 := by
-  rw [Polynomial.coeff_coe, tgeo, Polynomial.finsetSum_coeff]
-  simp_rw [Polynomial.coeff_X_pow]
+    PowerSeries.coeff m ((tgeo e L) : PowerSeries ℤ) = if e ∣ m then 1 else 0 := by
+  rw [coeff_coe, tgeo, finsetSum_coeff]
+  simp_rw [coeff_X_pow]
   split_ifs with hd
   · obtain ⟨q, rfl⟩ := hd
     have hq : q ∈ range (L + 1) := by
       rw [mem_range]; nlinarith
-    rw [Finset.sum_eq_single q]
+    rw [sum_eq_single q]
     · simp
     · intro b _ hb
       rw [if_neg]
@@ -92,75 +96,58 @@ theorem p1a_coeff_tgeo (e L m : ℕ) (he : 1 ≤ e) (hm : m ≤ L) :
       exact hb ((Nat.eq_of_mul_eq_mul_left he h).symm)
     · intro h
       exact absurd hq h
-  · apply Finset.sum_eq_zero
+  · apply sum_eq_zero
     intro i _
     rw [if_neg]
     rintro rfl
     exact hd (dvd_mul_right e i)
 
 theorem p1a_mk_tgeo (n e L : ℕ) (he : 1 ≤ e) (hL : n ≤ L) :
-    Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)})
-      ((tgeo e L : ℤ[X]) : PowerSeries ℤ) =
-    Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)})
+    Q n
+      ((tgeo e L) : PowerSeries ℤ) =
+    Q n
       (OMA.S_oeis_a112274.geo e) := by
   rw [p1a_mk_eq_iff]
   intro m hm
   rw [p1a_coeff_tgeo e L m he (hm.trans hL), OMA.S_oeis_a112274.geo, PowerSeries.coeff_mk]
 
-theorem p1a_mk_geo_big (n e : ℕ) (he : n < e) :
-    Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)})
-      (OMA.S_oeis_a112274.geo e) = 1 := by
-  have h : Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)})
-      (OMA.S_oeis_a112274.geo e) =
-      Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)}) 1 := by
-    rw [p1a_mk_eq_iff]
-    intro m hm
-    rw [OMA.S_oeis_a112274.geo, PowerSeries.coeff_mk, PowerSeries.coeff_one]
-    by_cases h0 : m = 0
-    · simp [h0]
-    · rw [if_neg h0, if_neg]
-      intro hd
-      exact h0 (Nat.eq_zero_of_dvd_of_lt hd (by omega))
-  rw [h, map_one]
-
-theorem p1a_mk_one_sub_big (n e : ℕ) (he : n < e) :
-    Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)})
-      (1 - PowerSeries.X ^ e) = 1 := by
-  have h : Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)})
-      (1 - PowerSeries.X ^ e) =
-      Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)}) 1 := by
-    rw [p1a_mk_eq_iff]
-    intro m hm
-    rw [map_sub, PowerSeries.coeff_X_pow, if_neg (by omega), sub_zero]
-  rw [h, map_one]
+theorem p1a_mk_big (n e : ℕ) (he : n < e) :
+    Q n (OMA.S_oeis_a112274.geo e) = 1 ∧ Q n (1 - PowerSeries.X ^ e) = 1 := by
+  constructor
+  · have h : Q n (OMA.S_oeis_a112274.geo e) = Q n 1 := by
+      rw [p1a_mk_eq_iff]
+      intro m hm
+      rw [OMA.S_oeis_a112274.geo, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+      by_cases h0 : m = 0
+      · simp [h0]
+      · rw [if_neg h0, if_neg]
+        intro hd
+        exact h0 (Nat.eq_zero_of_dvd_of_lt hd (by omega))
+    rw [h, map_one]
+  · have h : Q n (1 - PowerSeries.X ^ e) = Q n 1 := by
+      rw [p1a_mk_eq_iff]
+      intro m hm
+      rw [map_sub, PowerSeries.coeff_X_pow, if_neg (by omega), sub_zero]
+    rw [h, map_one]
 
 theorem p1a_mk_factor_big (n k : ℕ) (hk : n < k) :
-    Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)})
+    Q n
       (OMA.S_oeis_a112274.factor k) = 1 := by
   simp only [OMA.S_oeis_a112274.factor, map_mul]
-  rw [p1a_mk_one_sub_big n (10 * k - 1) (by omega), p1a_mk_one_sub_big n (10 * k - 2) (by omega),
-    p1a_mk_one_sub_big n (10 * k - 8) (by omega), p1a_mk_one_sub_big n (10 * k - 9) (by omega),
-    p1a_mk_geo_big n (10 * k - 3) (by omega), p1a_mk_geo_big n (10 * k - 4) (by omega),
-    p1a_mk_geo_big n (10 * k - 6) (by omega), p1a_mk_geo_big n (10 * k - 7) (by omega)]
+  rw [(p1a_mk_big n (10 * k - 1) (by omega)).2, (p1a_mk_big n (10 * k - 2) (by omega)).2,
+    (p1a_mk_big n (10 * k - 8) (by omega)).2, (p1a_mk_big n (10 * k - 9) (by omega)).2,
+    (p1a_mk_big n (10 * k - 3) (by omega)).1, (p1a_mk_big n (10 * k - 4) (by omega)).1,
+    (p1a_mk_big n (10 * k - 6) (by omega)).1, (p1a_mk_big n (10 * k - 7) (by omega)).1]
   simp
 
-theorem p1a_coe_block (k L : ℕ) :
-    ((numP k * denP k L : ℤ[X]) : PowerSeries ℤ) =
-      (1 - PowerSeries.X ^ (10 * k - 1)) * (1 - PowerSeries.X ^ (10 * k - 2)) *
-        (1 - PowerSeries.X ^ (10 * k - 8)) * (1 - PowerSeries.X ^ (10 * k - 9)) *
-      (((tgeo (10 * k - 3) L : ℤ[X]) : PowerSeries ℤ) * ((tgeo (10 * k - 4) L : ℤ[X]) : PowerSeries ℤ) *
-        ((tgeo (10 * k - 6) L : ℤ[X]) : PowerSeries ℤ) *
-        ((tgeo (10 * k - 7) L : ℤ[X]) : PowerSeries ℤ)) := by
-  simp only [numP, denP, Polynomial.coe_mul, Polynomial.coe_sub, Polynomial.coe_one,
-    Polynomial.coe_pow, Polynomial.coe_X]
-
 theorem p1a_mk_block (n k L : ℕ) (hk : 1 ≤ k) (hL : n ≤ L) :
-    Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)})
+    Q n
       ((numP k * denP k L : ℤ[X]) : PowerSeries ℤ) =
-    Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)})
+    Q n
       (OMA.S_oeis_a112274.factor k) := by
-  rw [p1a_coe_block, OMA.S_oeis_a112274.factor]
-  simp only [map_mul]
+  rw [OMA.S_oeis_a112274.factor]
+  simp only [numP, denP, map_mul, Polynomial.coe_mul, Polynomial.coe_sub, Polynomial.coe_one,
+    Polynomial.coe_pow, coe_X]
   rw [p1a_mk_tgeo n (10 * k - 3) L (by omega) hL, p1a_mk_tgeo n (10 * k - 4) L (by omega) hL,
     p1a_mk_tgeo n (10 * k - 6) L (by omega) hL, p1a_mk_tgeo n (10 * k - 7) L (by omega) hL]
 
@@ -174,17 +161,17 @@ theorem coeff_P (K L n : ℕ) (hK : n ≤ K) (hL : n ≤ L) :
     (P K L).coeff n = OMA.S_oeis_a112274.a n := by
   have hc : ((∏ k ∈ Icc 1 K, (numP k * denP k L) : ℤ[X]) : PowerSeries ℤ) =
       ∏ k ∈ Icc 1 K, ((numP k * denP k L : ℤ[X]) : PowerSeries ℤ) := by
-    have h0 := map_prod Polynomial.coeToPowerSeries.ringHom (fun k => numP k * denP k L) (Icc 1 K)
-    simpa only [Polynomial.coeToPowerSeries.ringHom_apply] using h0
-  have key : Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)})
-      ((P K L : ℤ[X]) : PowerSeries ℤ) =
-      Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℤ) ^ (n + 1)})
+    have h0 := map_prod coeToPowerSeries.ringHom (fun k => numP k * denP k L) (Icc 1 K)
+    simpa only [coeToPowerSeries.ringHom_apply] using h0
+  have key : Q n
+      ((P K L) : PowerSeries ℤ) =
+      Q n
       (PowerSeries.X * ∏ k ∈ Icc 1 n, OMA.S_oeis_a112274.factor k) := by
-    rw [P, Polynomial.coe_mul, Polynomial.coe_X, map_mul, map_mul, hc, map_prod, map_prod]
+    rw [P, Polynomial.coe_mul, coe_X, map_mul, map_mul, hc, map_prod, map_prod]
     congr 1
-    rw [Finset.prod_congr rfl (fun k hk => p1a_mk_block n k L (mem_Icc.1 hk).1 hL)]
+    rw [prod_congr rfl (fun k hk => p1a_mk_block n k L (mem_Icc.1 hk).1 hL)]
     symm
-    apply Finset.prod_subset
+    apply prod_subset
     · intro k hk
       simp only [mem_Icc] at hk ⊢
       omega
@@ -192,7 +179,7 @@ theorem coeff_P (K L n : ℕ) (hK : n ≤ K) (hL : n ≤ L) :
       simp only [mem_Icc] at hk hk'
       exact p1a_mk_factor_big n k (by omega)
   have h := (p1a_mk_eq_iff n _ _).1 key n le_rfl
-  rw [Polynomial.coeff_coe] at h
+  rw [coeff_coe] at h
   rw [h, OMA.S_oeis_a112274.a]
 
 theorem p1b_aeval_tgeo {R : Type*} [CommRing R] (e L : ℕ) (z : R) :
@@ -212,7 +199,7 @@ theorem p1b_block_mul (k L : ℕ) (z : ℂ) :
 
 /-- Evaluation identity, a pure ring computation.
 Paper proof: `aeval` is a ring hom; `(1 - z^e) * sum_{i ≤ L} (z^e)^i = 1 - z^(e(L+1))`
-(`mul_neg_geom_sum`, after `pow_mul`); regroup with `Finset.prod_mul_distrib`. -/
+(`mul_neg_geom_sum`, after `pow_mul`); regroup with `prod_mul_distrib`. -/
 theorem aeval_P_mul_den (K L : ℕ) (z : ℂ) :
     aeval z (P K L) * ∏ k ∈ Icc 1 K, denC k z = z * ∏ k ∈ Icc 1 K, (numC k z * corrC k L z) := by
   rw [P, map_mul, aeval_X, map_prod, mul_assoc, ← prod_mul_distrib]
@@ -265,7 +252,7 @@ theorem p1b_dom_numP (k : ℕ) : ∀ n, |(numP k).coeff n| ≤ (majNumP k).coeff
 Paper proof: if `|p.coeff n| ≤ p'.coeff n` and `|q.coeff n| ≤ q'.coeff n` for all `n` (so p', q'
 have nonnegative coefficients) then the same holds for `p * q` and `p' * q'` by `coeff_mul` and
 the triangle inequality. Base cases: `1 - X^e` versus `1 + X^e` (true also for e = 0), `X`, and
-`tgeo` against itself. Induct over `Finset.prod`. -/
+`tgeo` against itself. Induct over `prod`. -/
 theorem abs_coeff_P_le (K L n : ℕ) : |(P K L).coeff n| ≤ (majP K L).coeff n := by
   rw [P, majP]
   exact p1b_dom_mul (p1b_dom_self X (fun m => by rw [coeff_X]; split_ifs <;> norm_num))
@@ -623,7 +610,7 @@ theorem p3_closed {x : ℝ} (L : ℕ) :
   induction L with
   | zero => simp; ring
   | succ k ih =>
-    rw [Finset.sum_range_succ, add_mul, ih]
+    rw [sum_range_succ, add_mul, ih]
     push_cast
     ring
 
@@ -692,10 +679,10 @@ theorem exists_large_L {x y : ℝ} (hx0 : 0 ≤ x) (hxy : x < y) (hx1 : x < 1) (
 /-- Cesaro hypothesis gives a linear coefficient bound. -/
 theorem cesaro_bound
     (h : Filter.Tendsto
-      (fun n : ℕ => ((∑ i ∈ Finset.Icc 1 n, OMA.S_oeis_a112274.a i : ℤ) : ℝ) / (n : ℝ))
+      (fun n : ℕ => ((∑ i ∈ Icc 1 n, OMA.S_oeis_a112274.a i : ℤ) : ℝ) / (n : ℝ))
       Filter.atTop (nhds 0)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℕ, |(OMA.S_oeis_a112274.a n : ℝ)| ≤ C * ((n : ℝ) + 1) := by
-  set S : ℕ → ℝ := fun n => ((∑ i ∈ Finset.Icc 1 n, OMA.S_oeis_a112274.a i : ℤ) : ℝ) with hS
+  set S : ℕ → ℝ := fun n => ((∑ i ∈ Icc 1 n, OMA.S_oeis_a112274.a i : ℤ) : ℝ) with hS
   have h1 : ∀ᶠ n : ℕ in Filter.atTop, |S n / n| < 1 := by
     have := h.eventually (Metric.ball_mem_nhds (0 : ℝ) one_pos)
     filter_upwards [this] with n hn
@@ -708,7 +695,7 @@ theorem cesaro_bound
     intro n
     have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
     by_cases hn : n < N0
-    · have := Finset.single_le_sum (f := fun n => |S n|) (fun i _ => abs_nonneg _)
+    · have := single_le_sum (f := fun n => |S n|) (fun i _ => abs_nonneg _)
         (mem_range.2 hn)
       linarith
     · have h2 := hN0 n (not_lt.1 hn)
@@ -725,7 +712,7 @@ theorem cesaro_bound
   | succ m =>
     have hdiff : (OMA.S_oeis_a112274.a (m + 1) : ℝ) = S (m + 1) - S m := by
       simp only [S]
-      rw [Finset.sum_Icc_succ_top (by omega)]
+      rw [sum_Icc_succ_top (by omega)]
       push_cast
       ring
     have hA := abs_le.1 (hSb (m + 1))
@@ -888,7 +875,7 @@ theorem contra_at (C : ℝ) (hC0 : 0 ≤ C)
 /-- The Cesaro hypothesis is contradictory. -/
 theorem not_tendsto
     (h : Filter.Tendsto
-      (fun n : ℕ => ((∑ i ∈ Finset.Icc 1 n, OMA.S_oeis_a112274.a i : ℤ) : ℝ) / (n : ℝ))
+      (fun n : ℕ => ((∑ i ∈ Icc 1 n, OMA.S_oeis_a112274.a i : ℤ) : ℝ) / (n : ℝ))
       Filter.atTop (nhds 0)) : False := by
   obtain ⟨C, hC0, hC⟩ := cesaro_bound h
   obtain ⟨N, hN1, hbig⟩ := exp_beats_poly C hC0

@@ -1,170 +1,158 @@
 import OMAStatements.S_mo_460148
-import Mathlib
 
-namespace OMA.Aux460148
 open OMA.S_mo_460148
 
-noncomputable section
-
-section Aux
+namespace OMA.P_mo_460148
 open Matrix
+abbrev E (i j : Fin 2) : Mat := Matrix.single i j 1
 
-def E (i j : Fin 2) : Mat := Matrix.single i j (1:ℚ)
+lemma comm_mem (a b : Mat) : a*b-b*a ∈ Commutators Mat :=
+  Submodule.subset_span ⟨a,b,rfl⟩
 
-lemma E_mul (i j k l : Fin 2) : E i j * E k l = if j = k then E i l else 0 := by
-  unfold E
-  by_cases h : j = k
-  · subst h; simp
-  · simp [h, Matrix.single_mul_single_of_ne]
+lemma one_units : E 0 0 + E 1 1 = (1 : Mat) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> norm_num [E, Matrix.single, Matrix.one_apply]
 
-lemma inner_der (d : Module.End ℚ Mat) (hd : ∀ x y : Mat, d (x * y) = d x * y + x * d y) :
-    ∃ a : Mat, ∀ x, d x = a * x - x * a := by
-  have h : ∀ i j k l, d (E i j * E k l) = d (E i j) * E k l + E i j * d (E k l) :=
-    fun _ _ _ _ => hd _ _
-  have hE : ∀ i j, d (E i j) = (d (E 0 0) * E 0 0 + d (E 1 0) * E 0 1) * E i j
-      - E i j * (d (E 0 0) * E 0 0 + d (E 1 0) * E 0 1) := by
-    have h' : ∀ i j k l p q, d (E i j * E k l) p q = (d (E i j) * E k l + E i j * d (E k l)) p q :=
-      fun i j k l p q => by rw [h]
-    have P : ∀ i j k l p q, d (E i j * E k l) p q = (d (E i j) * E k l + E i j * d (E k l)) p q := h'
-    simp only [Fin.forall_fin_two, E_mul, Matrix.add_apply, Matrix.mul_apply, Fin.sum_univ_two] at P
-    simp only [E, Matrix.single_apply] at P
-    simp at P
-    casesm* _ ∧ _
-    intro i j
-    ext p q
-    fin_cases i <;> fin_cases j <;> fin_cases p <;> fin_cases q <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two, E, Matrix.single_apply] <;> linarith
-  generalize d (E 0 0) * E 0 0 + d (E 1 0) * E 0 1 = a at hE
-  refine ⟨a, fun x => ?_⟩
-  have hx : x = x 0 0 • E 0 0 + x 0 1 • E 0 1 + x 1 0 • E 1 0 + x 1 1 • E 1 1 := by
-    ext p q
-    fin_cases p <;> fin_cases q <;> simp [E, Matrix.single_apply]
-  rw [hx]
-  simp only [map_add, map_smul, hE, mul_add, add_mul, mul_smul_comm, smul_mul_assoc, smul_sub]
-  abel
-end Aux
+lemma scalar_decomp (x : Mat) :
+    x - ((x 0 0 + x 1 1)/2) • (1 : Mat) ∈ Commutators Mat := by
+  have h01 : E 0 1 ∈ Commutators Mat := by
+    simpa [E] using comm_mem (E 0 0) (E 0 1)
+  have h10 : E 1 0 ∈ Commutators Mat := by
+    simpa [E] using comm_mem (E 1 1) (E 1 0)
+  have hdiag : E 0 0 - E 1 1 ∈ Commutators Mat := by
+    simpa [E] using comm_mem (E 0 1) (E 1 0)
+  convert Submodule.add_mem _ (Submodule.add_mem _ (Submodule.smul_mem _ (x 0 1) h01)
+    (Submodule.smul_mem _ (x 1 0) h10)) (Submodule.smul_mem _ ((x 0 0 - x 1 1)/2) hdiag) using 1
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    norm_num [E, Matrix.single, Matrix.one_apply, Matrix.smul_apply] <;> ring
 
-section Aux2
-open Matrix
-
-lemma comm_mem (x y : Mat) : x * y - y * x ∈ Commutators Mat :=
-  Submodule.subset_span ⟨x, y, rfl⟩
-
-lemma comm_le_ker : Commutators Mat ≤ LinearMap.ker (Matrix.traceLinearMap (Fin 2) ℚ ℚ) := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨x, y, rfl⟩
-  show Matrix.trace (x * y - y * x) = 0
-  rw [Matrix.trace_sub, Matrix.trace_mul_comm x y, sub_self]
-
-lemma trace0_comm (x : Mat) (hx : Matrix.trace x = 0) : x ∈ Commutators Mat := by
-  have h : x = x 0 1 • (E 0 0 * E 0 1 - E 0 1 * E 0 0) + x 1 0 • (E 1 0 * E 0 0 - E 0 0 * E 1 0)
-      + x 0 0 • (E 0 1 * E 1 0 - E 1 0 * E 0 1) := by
-    rw [Matrix.trace_fin_two] at hx
-    have h11 : x 1 1 = - x 0 0 := by linarith
-    ext p q
-    fin_cases p <;> fin_cases q <;>
-      simp [E, Matrix.mul_apply, Fin.sum_univ_two, Matrix.single_apply, h11]
-  rw [h]
-  exact Submodule.add_mem _ (Submodule.add_mem _ (Submodule.smul_mem _ _ (comm_mem _ _))
-    (Submodule.smul_mem _ _ (comm_mem _ _))) (Submodule.smul_mem _ _ (comm_mem _ _))
-
-lemma comm_eq : Commutators Mat = LinearMap.ker (Matrix.traceLinearMap (Fin 2) ℚ ℚ) :=
-  le_antisymm comm_le_ker (fun x hx => trace0_comm x (by simpa using hx))
-
-lemma decomp (x : Mat) : ∃ z ∈ Commutators Mat, x = (Matrix.trace x / 2) • (1 : Mat) + z := by
-  refine ⟨x - (Matrix.trace x / 2) • (1 : Mat), trace0_comm _ ?_, by abel⟩
-  simp [Matrix.trace_sub, Matrix.trace_smul]
-
-lemma karoubiD_zero (q : HH0 Mat) : karoubiD Mat q = 0 := by
-  induction q using Submodule.Quotient.induction_on with
-  | H x =>
-    obtain ⟨z, hz, hx⟩ := decomp x
-    have h1 : karoubiD Mat (Submodule.Quotient.mk (1 : Mat)) = 0 := by
-      simp [karoubiD, universalD]
-    have h2 : (Submodule.Quotient.mk z : HH0 Mat) = 0 := (Submodule.Quotient.mk_eq_zero _).mpr hz
-    rw [hx, Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul, h2, add_zero, map_smul, h1,
-      smul_zero]
-
-lemma part1 : Nonempty (KaroubiH0 Mat ≃ₗ[ℚ] ℚ) := by
-  have htop : LinearMap.ker (karoubiD Mat) = ⊤ := LinearMap.ker_eq_top.mpr (LinearMap.ext karoubiD_zero)
-  have hs : Function.Surjective (Matrix.traceLinearMap (Fin 2) ℚ ℚ) := fun r =>
-    ⟨Matrix.of ![![r, 0], ![0, 0]], by simp [Matrix.trace_fin_two]⟩
-  exact ⟨(LinearEquiv.ofTop _ htop).trans
-    ((Submodule.quotEquivOfEq _ _ comm_eq).trans (LinearMap.quotKerEquivOfSurjective _ hs))⟩
-
-lemma part2 : ActsTrivially Mat := by
-  intro d x
-  obtain ⟨a, ha⟩ := inner_der d.val d.property
-  rw [ha]
-  exact comm_mem a x
-
-def adEnd (b : Mat) : Module.End ℚ Mat := LinearMap.mulLeft ℚ b - LinearMap.mulRight ℚ b
-
-lemma adEnd_mem (b : Mat) : adEnd b ∈ Der Mat := by
-  intro x y
-  simp [adEnd]
-  noncomm_ring
-
-def adD : Mat →ₗ[ℚ] Der Mat where
-  toFun b := ⟨adEnd b, adEnd_mem b⟩
-  map_add' b c := by
-    apply Subtype.ext
-    apply LinearMap.ext
-    intro x
-    simp [adEnd, add_mul, mul_add]
-    abel
-  map_smul' r b := by
-    apply Subtype.ext
-    apply LinearMap.ext
-    intro x
-    simp [adEnd, smul_sub]
-
-lemma adD_one : adD (1 : Mat) = 0 := by
-  apply Subtype.ext
-  apply LinearMap.ext
-  intro x
-  simp [adD, adEnd]
-
-lemma adD_comm (x y : Mat) : adD (x * y - y * x) = bracket (adD x) (adD y) := by
-  apply Subtype.ext
-  apply LinearMap.ext
-  intro a
-  simp [adD, adEnd, bracket]
-  noncomm_ring
-
-lemma H1_zero (f : Der Mat →ₗ[ℚ] HH0 Mat) (hf : f ∈ trivialH1 Mat) (d : Der Mat) : f d = 0 := by
-  obtain ⟨a, ha⟩ := inner_der d.val d.property
-  have hd : d = adD a := by
-    apply Subtype.ext
-    apply LinearMap.ext
-    intro x
-    simp [adD, adEnd, ha x]
-  obtain ⟨z, hz, hx⟩ := decomp a
-  have hle : Commutators Mat ≤ LinearMap.ker (f.comp adD) := by
+lemma trace_zero_of_mem (x : Mat) (hx : x ∈ Commutators Mat) : Matrix.trace x = 0 := by
+  have h : Commutators Mat ≤ LinearMap.ker (Matrix.traceLinearMap (Fin 2) ℚ ℚ) := by
     refine Submodule.span_le.mpr ?_
-    rintro _ ⟨x, y, rfl⟩
-    simp only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply]
-    rw [adD_comm]
-    exact hf (adD x) (adD y)
-  have hz' : f (adD z) = 0 := hle hz
-  have h3 : f d = f (adD ((Matrix.trace a / 2) • (1 : Mat) + z)) := by rw [← hx, hd]
-  rw [h3, map_add, map_add, map_smul, adD_one, smul_zero, map_zero, zero_add]
-  exact hz'
+    rintro _ ⟨a,b,rfl⟩
+    simp [Matrix.trace_mul_comm a b]
+  exact h hx
 
-lemma part3 : ∀ (V : Type) [AddCommGroup V] [Module ℚ V],
-      IsEmpty ((trivialH1 Mat) ≃ₗ[ℚ] (V × ℚ)) := by
-  intro V _ _
-  refine ⟨fun e => ?_⟩
-  have hs : ∀ g : ↥(trivialH1 Mat), g = 0 := fun g =>
-    Subtype.ext (LinearMap.ext fun d => H1_zero g.val g.property d)
-  have h : e.symm ((0 : V), (1 : ℚ)) = e.symm 0 := by rw [hs (e.symm _), hs (e.symm 0)]
-  have := e.symm.injective h
-  simpa using congrArg Prod.snd this
-end Aux2
+def inner (a : Mat) : Der Mat :=
+  ⟨LinearMap.mulLeft ℚ a - LinearMap.mulRight ℚ a, by
+    intro x y
+    change a*(x*y)-(x*y)*a = (a*x-x*a)*y + x*(a*y-y*a)
+    noncomm_ring⟩
 
-end
+lemma inner_apply (a x : Mat) : (inner a).val x = a*x-x*a := rfl
 
-end OMA.Aux460148
+def innerLin : Mat →ₗ[ℚ] Der Mat where
+  toFun := inner
+  map_add' a b := by
+    apply Subtype.ext
+    ext x : 1
+    simp [inner_apply, add_mul, mul_add]
+    abel
+  map_smul' r a := by
+    apply Subtype.ext
+    ext x : 1
+    simp [inner_apply, smul_sub]
 
-theorem OMA.solution : type_of% @OMA.S_mo_460148.main :=
-  ⟨OMA.Aux460148.part1, OMA.Aux460148.part2, OMA.Aux460148.part3⟩
+lemma inner_bracket (a b : Mat) : inner (a*b-b*a) = bracket (inner a) (inner b) := by
+  apply Subtype.ext
+  ext x : 1
+  change (a*b-b*a)*x-x*(a*b-b*a) =
+    a*(b*x-x*b)-(b*x-x*b)*a - (b*(a*x-x*a)-(a*x-x*a)*b)
+  noncomm_ring
+
+lemma inner_one : inner (1 : Mat) = 0 := by
+  apply Subtype.ext
+  ext x : 1
+  simp [inner_apply]
+
+lemma inner_surj (d : Der Mat) : ∃ a : Mat, inner a = d := by
+  let a := d.val (E 0 0)*E 0 0 + d.val (E 1 0)*E 0 1
+  have hunit (i j : Fin 2) : d.val (E i j) = a*(E i j)-(E i j)*a := by
+    let x := E i j
+    have h0 := d.property x (E 0 0)
+    have h1 := d.property x (E 1 0)
+    change d.val (x*E 0 0) = d.val x * E 0 0 + x*d.val (E 0 0) at h0
+    change d.val (x*E 1 0) = d.val x * E 1 0 + x*d.val (E 1 0) at h1
+    have hsum : d.val (x*E 0 0)*E 0 0 + d.val (x*E 1 0)*E 0 1 = d.val x + x*a := by
+      rw [h0,h1]
+      calc
+        _ = d.val x*(E 0 0*E 0 0 + E 1 0*E 0 1) + x*a := by dsimp [a]; noncomm_ring
+        _ = _ := by
+          rw [show E 0 0*E 0 0 = E 0 0 by simp [E],
+              show E 1 0*E 0 1 = E 1 1 by simp [E], one_units, mul_one]
+    have ha : a*x = d.val (x*E 0 0)*E 0 0 + d.val (x*E 1 0)*E 0 1 := by
+      fin_cases i <;> fin_cases j <;> simp [a, x, add_mul, mul_assoc, E]
+    change d.val x = a*x-x*a
+    rw [ha, hsum, add_sub_cancel_right]
+  refine ⟨a, Subtype.ext ?_⟩
+  ext x : 1
+  have hx : x = ∑ i : Fin 2, ∑ j : Fin 2, x i j • E i j := by
+    conv_lhs => rw [Matrix.matrix_eq_sum_single x]
+    simp [E, Matrix.smul_single]
+  rw [hx]
+  simp only [map_sum, map_smul, inner_apply, ← hunit]
+
+lemma qscalar_bij : Function.Bijective (LinearMap.toSpanSingleton ℚ (HH0 Mat)
+    ((Commutators Mat).mkQ (1 : Mat))) := by
+  constructor
+  · apply (LinearMap.ker_eq_bot).mp
+    rw [Submodule.eq_bot_iff]
+    intro r hr
+    change r • (Commutators Mat).mkQ (1 : Mat) = 0 at hr
+    rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hr
+    have h := trace_zero_of_mem _ hr
+    simpa [Matrix.trace_smul, Matrix.trace_one] using h
+  · intro z
+    obtain ⟨x,rfl⟩ := (Commutators Mat).mkQ_surjective z
+    refine ⟨(x 0 0 + x 1 1)/2, ?_⟩
+    have h := scalar_decomp x
+    have hq : (Commutators Mat).mkQ (x - ((x 0 0+x 1 1)/2) • (1 : Mat)) = 0 :=
+      by rwa [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    rw [map_sub, map_smul, sub_eq_zero] at hq
+    exact hq.symm
+
+lemma d_zero (z : HH0 Mat) : karoubiD Mat z = 0 := by
+  obtain ⟨r,rfl⟩ := qscalar_bij.2 z
+  change karoubiD Mat (r • (Commutators Mat).mkQ (1 : Mat)) = 0
+  rw [map_smul]
+  simp [karoubiD, Submodule.mkQ_apply, universalD]
+
+lemma f_zero (f : trivialH1 Mat) (d : Der Mat) : f.val d = 0 := by
+  obtain ⟨a,rfl⟩ := inner_surj d
+  let g := f.val.comp innerLin
+  have h : Commutators Mat ≤ LinearMap.ker g := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨a,b,rfl⟩
+    change f.val (inner (a*b-b*a)) = 0
+    rw [inner_bracket]
+    exact f.property (inner a) (inner b)
+  have hz := h (scalar_decomp a)
+  change g (a - ((a 0 0+a 1 1)/2) • (1 : Mat)) = 0 at hz
+  rw [map_sub, map_smul] at hz
+  have h1 : g 1 = 0 := by change f.val (inner 1) = 0; rw [inner_one, map_zero]
+  rw [h1, smul_zero, sub_zero] at hz
+  exact hz
+
+end OMA.P_mo_460148
+
+open OMA.P_mo_460148
+
+theorem OMA.solution : type_of% @OMA.S_mo_460148.main := by
+  refine ⟨?_, ?_, ?_⟩
+  · let e := LinearEquiv.ofBijective _ qscalar_bij
+    have h : KaroubiH0 Mat = ⊤ := by
+      ext z
+      simp [LinearMap.mem_ker, d_zero]
+    exact ⟨(LinearEquiv.ofEq _ _ h).trans ((Submodule.topEquiv).trans e.symm)⟩
+  · intro d x
+    obtain ⟨a,rfl⟩ := inner_surj d
+    exact comm_mem a x
+  · intro V _ _
+    refine ⟨fun e => ?_⟩
+    have hz : e.symm (0,1) = 0 := by
+      apply Subtype.ext
+      ext d
+      exact f_zero _ _
+    have he := congrArg e hz
+    simp at he

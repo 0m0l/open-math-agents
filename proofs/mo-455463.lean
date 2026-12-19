@@ -1,34 +1,57 @@
 import OMAStatements.S_mo_455463
 import Mathlib
 
-namespace OMA.Aux455463
-open OMA.S_mo_455463 MeasureTheory Set Filter
-theorem testZero (f : Space → ℝ) (hf : ContDiff ℝ ⊤ f) (hc : HasCompactSupport f) : f=0 := by
-  have hn : (tsupport f)ᶜ.Nonempty := by
-    apply Set.nonempty_compl.mpr
-    intro hh
-    have h : IsCompact (Set.univ : Set Space) := hh ▸ hc
-    exact noncompact_univ Space h
-  obtain ⟨z,hz⟩ := hn
+/-!
+# MathOverflow 455463: the formal statement is false
+
+Credit: @minilozio
+
+The formal statement quantifies over test functions `φ` with `ContDiff ℝ ⊤ φ` and compact support.
+In this Mathlib the smoothness exponent lives in `WithTop ℕ∞`, whose top element means real-analytic.
+A real-analytic function on the connected, noncompact space `EuclideanSpace ℝ (Fin 3)` with compact
+support vanishes on a nonempty open set, hence everywhere (identity principle). So the only admissible
+test function is `0`, both integral identities read `0 = -0` with the weak gradient `g = 0`, and
+every function in `L^6` is a weak solution for every forcing term.
+
+Counterexample to uniqueness: `f = 0`, `u = 0`, and `v` the indicator of the unit ball. Both are in
+`L^6`, and they differ exactly on the unit ball, which has positive volume.
+
+This refutes the formalization only (the test functions should be smooth, not analytic); it says
+nothing about the uniqueness question asked in the source.
+-/
+
+open MeasureTheory OMA.S_mo_455463
+
+/-- A real-analytic function on the space with compact support is identically zero. -/
+lemma M455463_zero (φ : Space → ℝ) (h : ContDiff ℝ ⊤ φ) (hc : HasCompactSupport φ) : φ = 0 := by
+  have hne : tsupport φ ≠ Set.univ := IsCompact.ne_univ hc
+  obtain ⟨z, hz⟩ := (Set.ne_univ_iff_exists_notMem _).mp hne
+  rw [notMem_tsupport_iff_eventuallyEq] at hz
+  have han : AnalyticOnNhd ℝ φ Set.univ := h.analyticOnNhd
+  have key := han.eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_univ
+    (Set.mem_univ z) hz
   funext x
-  exact (hf.analyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_univ
-    (Set.mem_univ z) (notMem_tsupport_iff_eventuallyEq.mp hz)) (Set.mem_univ x)
-theorem sol (u : Space → ℝ) (hu : MemLp u 6 volume) : IsWeakSolution 0 u := by
-  refine ⟨hu,fun _=>0,fun _=>MemLp.zero,?_⟩
+  exact key (Set.mem_univ x)
+
+/-- Since the only admissible test function is zero, every function in `L^6` is a weak solution. -/
+lemma M455463_weak (f u : Space → ℝ) (hu : MemLp u 6 volume) : IsWeakSolution f u := by
+  refine ⟨hu, fun _ => 0, fun _ => MemLp.zero, ?_⟩
   intro φ hφ hc
-  obtain rfl := testZero φ hφ hc
-  change (∀ i : Fin 3, (∫ x, u x * fderiv ℝ (0 : Space→ℝ) x (EuclideanSpace.basisFun (Fin 3) ℝ i)) =
-    -(∫ x : Space, (0:ℝ)*0)) ∧ (∫ x : Space, ∑ i : Fin 3, (0:ℝ) * fderiv ℝ (0 : Space→ℝ) x (EuclideanSpace.basisFun (Fin 3) ℝ i)) =
-    -(∫ x, (u x^2+0)*fderiv ℝ (0 : Space→ℝ) x (EuclideanSpace.basisFun (Fin 3) ℝ 0))
-  simp
-end OMA.Aux455463
-open OMA.S_mo_455463 OMA.Aux455463 MeasureTheory
+  obtain rfl := M455463_zero φ hφ hc
+  simp [partialDeriv]
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_455463.main) := by
   intro h
-  let b : ContDiffBump (0:Space) := ⟨1,2,by norm_num,by norm_num⟩
-  have hb : MemLp (fun x=>b x) 6 volume := b.continuous.memLp_of_hasCompactSupport b.hasCompactSupport
-  have he := h 0 (fun x=>b x) 0 MemLp.zero (sol _ hb) (sol _ MemLp.zero)
-  have hz := congrFun (Measure.eq_of_ae_eq he b.continuous continuous_zero) (0:Space)
-  have one := b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le)
-  exact one_ne_zero (one.symm.trans hz)
-
+  have hv : MemLp (Set.indicator (Metric.ball (0 : Space) 1) (fun _ => (1 : ℝ))) 6 volume :=
+    memLp_indicator_const 6 Metric.isOpen_ball.measurableSet 1
+      (Or.inr measure_ball_lt_top.ne)
+  have h0 := h 0 0 _ MemLp.zero (M455463_weak 0 0 MemLp.zero) (M455463_weak 0 _ hv)
+  have hpos : 0 < volume (Metric.ball (0 : Space) 1) :=
+    Metric.measure_ball_pos volume 0 one_pos
+  rw [Filter.EventuallyEq, ae_iff] at h0
+  have hset : {a | ¬ (0 : Space → ℝ) a
+      = Set.indicator (Metric.ball (0 : Space) 1) (fun _ => (1 : ℝ)) a} = Metric.ball 0 1 := by
+    ext x
+    by_cases hx : x ∈ Metric.ball (0 : Space) 1 <;> simp [hx]
+  rw [hset] at h0
+  exact hpos.ne' h0
