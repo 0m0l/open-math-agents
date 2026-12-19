@@ -1,42 +1,36 @@
 import OMAStatements.S_mo_413049
-import Mathlib
+/- References:
+Daniele Tampieri, MathOverflow question 413049, 2022, https://mathoverflow.net/questions/413049
+-/
+
+open Set OMA.S_mo_413049
+
 theorem OMA.solution : type_of% @OMA.S_mo_413049.main := by
-  intro G D f g hG hD hcpt hsub hf hg hfr
-  set φ := OMA.S_mo_413049.modulusGap f g with hφ
-  have hcont : ContinuousOn φ (closure D) :=
-    ((hf.continuousOn.norm).sub (hg.continuousOn.norm)).mono hsub
-  have hpos : ∀ w ∈ frontier D, 0 < φ w := fun w hw => sub_pos.mpr (hfr w hw)
-  set m := sInf (φ '' frontier D) with hm
-  have hfrc : IsCompact (frontier D) :=
-    hcpt.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  have hm0 : ∀ z ∈ frontier D, m / 2 < φ z := by
-    intro z hz
-    obtain ⟨w, hw, hmin⟩ := hfrc.exists_isMinOn (⟨z, hz⟩ : (frontier D).Nonempty) (hcont.mono frontier_subset_closure)
-    have hmw : m = φ w := by
-      apply le_antisymm
-      · exact csInf_le (hfrc.image_of_continuousOn
-          (hcont.mono frontier_subset_closure)).bddBelow ⟨w, hw, rfl⟩
-      · apply le_csInf (⟨φ z, z, hz, rfl⟩ : (φ '' frontier D).Nonempty)
-        rintro _ ⟨y, hy, rfl⟩; exact hmin hy
-    have h1 := hpos w hw
-    have h2 : φ w ≤ φ z := hmin hz
+  intro G D f g _ hD hc hG hf hg hboundary
+  let B := modulusGap f g '' frontier D
+  have hpos : ∀ b ∈ B, 0 < b := by
+    rintro _ ⟨z, hz, rfl⟩
+    exact sub_pos.mpr (hboundary z hz)
+  have hlower : 0 ∈ lowerBounds B := fun b hb => (hpos b hb).le
+  have hnonneg : 0 ≤ sInf B := by
+    rcases B.eq_empty_or_nonempty with he | hn
+    · simp [he, Real.sInf_empty]
+    · exact le_csInf hn hlower
+  have hcont : ContinuousOn (modulusGap f g) (closure D) :=
+    ((hf.continuousOn.mono hG).norm).sub ((hg.continuousOn.mono hG).norm)
+  refine ⟨hc.of_isClosed_subset (isClosed_closure.isClosed_le hcont
+    (continuousOn_const (c := sInf B / 2))) (fun z hz => hz.1), ?_, ?_⟩
+  · intro z hz
+    by_contra hout
+    have hfront : z ∈ frontier D := ⟨hz.1, fun hi => hout (interior_subset hi)⟩
+    have hm : modulusGap f g z ∈ B := ⟨z, hfront, rfl⟩
+    have hle := csInf_le (show BddBelow B from ⟨0, hlower⟩) hm
+    have hp := hpos _ hm
+    have hhalf : modulusGap f g z ≤ sInf B / 2 := hz.2
     linarith
-  have hmnn : 0 ≤ m := by
-    apply Real.sInf_nonneg
-    rintro _ ⟨w, hw, rfl⟩; exact (hpos w hw).le
-  refine ⟨?_, ?_, ?_⟩
-  · apply hcpt.of_isClosed_subset _ (fun z hz => hz.1)
-    show IsClosed (closure D ∩ φ ⁻¹' Set.Iic (m / 2))
-    exact hcont.preimage_isClosed_of_isClosed isClosed_closure isClosed_Iic
-  · rintro z ⟨hz1, hz2⟩
-    by_contra hzD
-    have hfz : z ∈ frontier D := ⟨hz1, by rwa [hD.interior_eq]⟩
-    have := hm0 z hfz
-    linarith
-  · intro z hz hfg
+  · intro z hz hzero
     refine ⟨subset_closure hz, ?_⟩
-    have h0 : φ z = 0 := by
-      show ‖f z‖ - ‖g z‖ = 0
-      rw [eq_neg_of_add_eq_zero_left hfg, norm_neg, sub_self]
-    show φ z ≤ m / 2
-    rw [h0]; linarith
+    have heq : f z = -g z := eq_neg_of_add_eq_zero_left hzero
+    change ‖f z‖ - ‖g z‖ ≤ sInf B / 2
+    rw [heq, norm_neg, sub_self]
+    exact div_nonneg hnonneg (by norm_num)
