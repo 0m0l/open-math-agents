@@ -1,4 +1,16 @@
 import OMAReductions.R_Erdos944_erdos_944_R1
+open Finite renaming surjective_of_injective → 𝔊
+open Finset renaming univ → 𝒞,mem_filter → 𝒠,mem_image → 𝒩,mem_univ → 𝒬,card_le_card → 𝒼,card_image_le → 𝓌,card_image_of_injOn → 𝓍,card_univ → 𝓏,prod_pos → 𝓑,range → 𝓗,mem_insert → 𝓙,mem_union_right → 𝓛,sum_boole → 𝓡,card_image_of_injective → 𝓢,card_union_le → 𝓦,sum_le_sum → 𝓮,sum_const → 𝓴,mem_erase → 𝓵,two_lt_card_iff → 𝓸,mem_union_left → 𝓺,single_le_sum → 𝓿,sum_congr → 𝔈,mem_range → 𝔉,sum_sub_distrib → 𝔝,dvd_prod_of_mem → 𝔞,sum_erase_add → 𝔥,range_add_one → 𝔦,mem_singleton → 𝔧,filter_insert → 𝔨,one_lt_card → 𝔬,sum_lt_sum → 𝔮,mem_union → 𝔲
+open Fintype renaming card_fin → 𝓁,card → 𝓃,card_le_of_injective → 𝓈,ofFinite → 𝓠,sum_bijective → 𝓹,sum_prod_type → 𝔣
+open Function renaming Periodic → 𝒢,Injective → 𝒥,update → 𝒪,update_self → 𝓾
+open Int renaming ModEq → 𝒝,mod_modEq → 𝒴,natCast_modEq_iff → 𝒽,modEq_of_dvd → 𝒿,natCast_sub → 𝓇,emod_eq_of_lt → 𝓉,emod_add_mul_ediv → 𝓜,natCast_mul → 𝓨,emod_nonneg → 𝓩,toNat_of_nonneg → 𝓪,natCast_nonneg → 𝔂,emod_lt_of_pos → 𝔃,mul_emod_mul_of_pos → 𝔗,emod_eq_zero_of_dvd → 𝔘,add_emod → 𝔜,ediv_mul_add_emod → 𝔢,add_mul → 𝔤,add_emod_right → 𝔫,toNat_natCast → 𝔭,natCast_emod → 𝔰,cast_natCast → 𝔱,natCast_add → 𝔳,natAbs_pos → 𝔴
+open Int.ModEq renaming refl → 𝓼,cancel_left_div_gcd → 𝔎,mul_left_cancel' → 𝔒
+open Nat renaming mod_eq_of_lt → 𝒜,ModEq → 𝒡,mul_le_mul_right → 𝒣,mul_le_mul_left → 𝒤,modEq_and_modEq_iff_modEq_mul → 𝒦,cast_add → 𝒧,mod_lt → 𝒭,zero_le → 𝒯,add_mod → 𝒱,cast_one → 𝒳,mul_mod → 𝒵,cast_zero → 𝒶,mod_add_div → 𝒷,dist → 𝒹,le_mul_of_pos_left → 𝒻,cast_mul → 𝒾,le_of_lt → 𝓀,mul_pos → 𝓂,sub_add_cancel → 𝓄,mod_eq_zero_of_dvd → 𝓅,dvd_of_mod_eq_zero → 𝓆,cast_ofNat → 𝓋,add_comm → 𝓎,add_assoc → 𝓐,le_mul_of_pos_right → 𝓔,ne_of_gt → 𝓖,mod_modEq → 𝓣,mod_mod_of_dvd → 𝓬,mod_eq_sub_mod → 𝓭,le_of_dvd → 𝓰,strong_induction_on → 𝓶,mul_comm → 𝓷,add_mul → 𝓻,chineseRemainder → 𝓽,mul_assoc → 𝔀,add_sub_cancel → 𝔁,add_zero → 𝔅,succ_le_of_lt → 𝔆,mul_one → 𝔋,mod_mod → 𝔌,gcd_rec → 𝔍,le_self_pow → 𝔏,mul_add_mod_self_right → 𝔑,add_sub_cancel_left → 𝔖,sub_zero → 𝔙,mod_self → 𝔚,cast_sub → 𝔛,le_div_iff_mul_le → 𝔟,div_lt_iff_lt_mul → 𝔡,mul_div_cancel' → 𝔩,le_of_not_gt → 𝔯
+open Nat.Coprime renaming prod_right → 𝓚,coprime_dvd_right → 𝓧
+open Nat.ModEq renaming cancel_left_of_coprime → 𝔇,add_right_cancel' → 𝔐
+open Set renaming ncard_eq_toFinset_card' → 𝓊,fintypeCard_eq_ncard → 𝓱,mem_toFinset → 𝓳,InjOn → 𝔔
+open ZMod renaming val_natCast → 𝒨,val_lt → 𝒰,val_neg_of_ne_zero → 𝒲,natCast_zmod_val → 𝒸,castHom → 𝒺,val_injective → 𝓒,val_one_eq_one_mod → 𝓓,natCast_self → 𝓘,natCast_eq_natCast_iff → 𝓫,val_zero → 𝓯,val → 𝓲,val_pos → 𝔄,natCast_eq_zero_iff → 𝔓,coe_mul_inv_eq_one → 𝔕,unitOfCoprime → 𝔪
+
 
 -- Credit: @MrSeizy
 /-!
@@ -115,7 +127,7 @@ theorem prefix_const (a : Int) (n : Nat) :
     partialSum (fun _ => a) n = (n : Int) * a := by
   induction n with
   | zero => simp [partialSum]
-  | succ n ih => simp [partialSum, ih, Int.add_mul]
+  | succ n ih => simp [partialSum, ih, 𝔤]
 
 theorem prefix_mod_three (c : Nat → Fin 3) (f : Nat → Int)
     (hf : ∀ j, f j % 3 = ((c (j + 1)).val - (c j).val : Int) % 3) (n : Nat) :
@@ -177,9 +189,9 @@ theorem windowSum_flux (f : Nat → Int) {n : Nat}
     rw [heq, prefix_add, ih]
     have hs : partialSum (fun v => f (v + s)) n = partialSum f n := by
       have hp := windowSum_period f hf s
-      simpa only [windowSum, Nat.add_comm] using hp
+      simpa only [windowSum, 𝓎] using hp
     rw [hs]
-    simp [Int.add_mul]
+    simp [𝔤]
 
 theorem flat_offset_constant (f e : Nat → Int) {s : Nat}
     (hflat : ∀ v, e (v + 1) - e v = f (v + s) - f v) (v : Nat) :
@@ -247,7 +259,7 @@ theorem partialSum_le (f : Nat → Int) (bound : Int) (n : Nat)
   | succ n ih =>
     have hp := ih (fun j hj => hf j (by omega))
     have hn := hf n (by omega)
-    simp only [partialSum, Int.natCast_succ, Int.add_mul, Int.one_mul]
+    simp only [partialSum, Int.natCast_succ, 𝔤, Int.one_mul]
     omega
 
 theorem proper_cycle_winding (c : Nat → Fin 3) (t : Nat)
@@ -299,9 +311,9 @@ theorem characterDeficit_le_of_flux {n : Nat} (hn : 0 < n) {x z W β : Int}
   let m : Int := x % n
   let q : Int := x / n + z
   have hn' : 0 < (n : Int) := by omega
-  have hm₀ : 0 ≤ m := Int.emod_nonneg _ (by omega)
-  have hm₁ : m < n := Int.emod_lt_of_pos _ hn'
-  have he := Int.emod_add_mul_ediv x n
+  have hm₀ : 0 ≤ m := 𝓩 _ (by omega)
+  have hm₁ : m < n := 𝔃 _ hn'
+  have he := 𝓜 x n
   have hW' : W = 3 * (n : Int) + 6 * m + 6 * n * q := by
     dsimp [m, q]
     grind
@@ -433,7 +445,7 @@ theorem sum_bad_connections_le {A : Type*} [AddCommGroup A] [Fintype A]
   let f : D → badEdges G c := fun p =>
     ⟨s(p.2.val, p.2.val + p.1.val), p.2.val, p.2.val + p.1.val, rfl,
       hadj p.1.val p.1.property p.2.val, p.2.property⟩
-  have hf : Function.Injective f := by
+  have hf : 𝒥 f := by
     rintro ⟨a, v⟩ ⟨b, w⟩ h
     have he := congrArg Subtype.val h
     have he' : s(v.val, v.val + a.val) = s(w.val, w.val + b.val) := he
@@ -443,7 +455,7 @@ theorem sum_bad_connections_le {A : Type*} [AddCommGroup A] [Fintype A]
     have hvw : v = w := Subtype.ext hp.2
     subst w
     rfl
-  have hcard := Fintype.card_le_of_injective f hf
+  have hcard := 𝓈 f hf
   simp only [D, Fintype.card_sigma] at hcard
   simp only [← Nat.card_eq_fintype_card] at hcard
   change (∑ a : J, {v | c v = c (v + a.val)}.ncard) ≤ (badEdges G c).ncard at hcard
@@ -451,7 +463,7 @@ theorem sum_bad_connections_le {A : Type*} [AddCommGroup A] [Fintype A]
   exact hcard
 
 theorem bad_within_three_of_forward_steps (B : Int → Prop) {n : Nat} (hn : 0 < n)
-    (hperiod : Function.Periodic B (n : Int)) (hne : ∃ z, B z)
+    (hperiod : 𝒢 B (n : Int)) (hne : ∃ z, B z)
     (hnext : ∀ z, B z → B (z + 1) ∨ B (z + 2) ∨ B (z + 3)) (v : Int) :
     B v ∨ B (v + 1) ∨ B (v + 2) := by
   by_contra h
@@ -461,7 +473,7 @@ theorem bad_within_three_of_forward_steps (B : Int → Prop) {n : Nat} (hn : 0 <
   have hall : ∀ m : Nat, ¬ B (v - m) ∧ ¬ B (v - m + 1) ∧ ¬ B (v - m + 2) := by
     intro m
     induction m with
-    | zero => simpa only [Nat.cast_zero, sub_zero] using And.intro h₀ (And.intro h₁ h₂)
+    | zero => simpa only [𝒶, sub_zero] using And.intro h₀ (And.intro h₁ h₂)
     | succ m ih =>
       have hi₁ : v - (↑(m + 1) : Int) + 1 = v - m := by omega
       have hi₂ : v - (↑(m + 1) : Int) + 2 = v - m + 1 := by omega
@@ -479,8 +491,8 @@ theorem bad_within_three_of_forward_steps (B : Int → Prop) {n : Nat} (hn : 0 <
   obtain ⟨z, hz⟩ := hne
   let m : Nat := ((v - z) % n).toNat
   have hn' : (n : Int) ≠ 0 := by omega
-  have hm : (m : Int) = (v - z) % n := Int.toNat_of_nonneg (Int.emod_nonneg _ hn')
-  have hdiv := Int.ediv_mul_add_emod (v - z) n
+  have hm : (m : Int) = (v - z) % n := 𝓪 (𝓩 _ hn')
+  have hdiv := 𝔢 (v - z) n
   have he : v - (m : Int) = z + ((v - z) / n) * n := by omega
   have hp : B (v - m) = B z := by
     rw [he]
@@ -490,7 +502,7 @@ theorem bad_within_three_of_forward_steps (B : Int → Prop) {n : Nat} (hn : 0 <
 /-- If fewer than a third of the edges of a cycle are bad and some edge is bad,
 then a bad edge is followed by three proper edges. -/
 theorem exists_bad_followed_three_good (B : Int → Prop) [DecidablePred B]
-    {n : Nat} (hn : 0 < n) (hperiod : Function.Periodic B (n : Int))
+    {n : Nat} (hn : 0 < n) (hperiod : 𝒢 B (n : Int))
     (hne : ∃ z, B z)
     (hcount : 3 * partialSum (fun v : Nat => if B v then 1 else 0) n < (n : Int)) :
     ∃ v : Int, B v ∧ ¬ B (v + 1) ∧ ¬ B (v + 2) ∧ ¬ B (v + 3) := by
@@ -504,7 +516,7 @@ theorem exists_bad_followed_three_good (B : Int → Prop) [DecidablePred B]
   let f : Nat → Int := fun v => if B v then 1 else 0
   have hf : ∀ v, f (v + n) = f v := by
     intro v
-    simp only [f, Nat.cast_add, hperiod v]
+    simp only [f, 𝒧, hperiod v]
   have hbound : ∀ v < n, 1 ≤ f v + f (v + 1) + f (v + 2) := by
     intro v _
     have hv := bad_within_three_of_forward_steps B hn hperiod hne hnext v
@@ -514,7 +526,7 @@ theorem exists_bad_followed_three_good (B : Int → Prop) [DecidablePred B]
     all_goals split_ifs <;> first | contradiction | omega
   have hsum := partialSum_mono (fun _ => 1) (fun v => f v + f (v + 1) + f (v + 2)) n hbound
   have hshift (a : Nat) : partialSum (fun v => f (v + a)) n = partialSum f n := by
-    simpa only [windowSum, Nat.add_comm] using windowSum_period f hf a
+    simpa only [windowSum, 𝓎] using windowSum_period f hf a
   simp only [prefix_const, Int.mul_one, prefix_add, hshift] at hsum
   change 3 * partialSum f n < (n : Int) at hcount
   omega
@@ -524,11 +536,11 @@ def normalizedCoordinate {n : Nat} (a : (ZMod n)ˣ) (v u : ZMod n) : Nat :=
   ((↑a⁻¹ : ZMod n) * (u - v)).val
 
 def puncturedColor {n : Nat} (a : (ZMod n)ˣ) (v u : ZMod n) : Fin 3 :=
-  ⟨normalizedCoordinate a v u % 3, Nat.mod_lt _ (by omega)⟩
+  ⟨normalizedCoordinate a v u % 3, 𝒭 _ (by omega)⟩
 
 theorem normalizedCoordinate_pos {n : Nat} (a : (ZMod n)ˣ) {v u : ZMod n} (hu : u ≠ v) :
     0 < normalizedCoordinate a v u := by
-  apply ZMod.val_pos.mpr
+  apply 𝔄.mpr
   intro h
   exact hu (sub_eq_zero.mp ((Units.mul_right_eq_zero a⁻¹).mp h))
 
@@ -548,8 +560,8 @@ theorem puncturedColor_ne_of_normalDifference {n : Nat} [NeZero n]
     · right
       rw [hY]
       exact (ZMod.val_add_val_of_le (a := X) (b := S) (by omega)).symm
-  have hne := normalDifference_ne_color hn (normalizedCoordinate_pos a hu) (ZMod.val_lt X)
-    (normalizedCoordinate_pos a hw) (ZMod.val_lt Y) hnormal hwrap
+  have hne := normalDifference_ne_color hn (normalizedCoordinate_pos a hu) (𝒰 X)
+    (normalizedCoordinate_pos a hw) (𝒰 Y) hnormal hwrap
   exact fun h => hne (congrArg Fin.val h)
 
 theorem puncturedColor_ne_of_unwrapped {n : Nat} (a : (ZMod n)ˣ) {v u w : ZMod n}
@@ -597,7 +609,7 @@ theorem skipThree_flux (c : Nat → Fin 3) (q : Nat) :
     unfold windowSum
     congr 1
     funext j
-    simp only [g, f, Nat.add_comm 1 j, skipThree]
+    simp only [g, f, 𝓎 1 j, skipThree]
     apply congrArg₂ maxStep
     · apply congrArg c; omega
     · apply congrArg c; omega
@@ -605,7 +617,7 @@ theorem skipThree_flux (c : Nat → Fin 3) (q : Nat) :
   have h₂ := partialSum_split g 1 q
   have hstart : partialSum g 1 = maxStep (c 0) (c 4) := by simp [g, partialSum, skipThree]
   rw [hshift, hstart] at h₂
-  simp only [Nat.add_comm 4 q, Nat.add_comm 1 q] at h₁ h₂
+  simp only [𝓎 4 q, 𝓎 1 q] at h₁ h₂
   change partialSum g (q + 1) = partialSum f (q + 4) - partialSum f 4 + maxStep (c 0) (c 4)
   omega
 
@@ -623,7 +635,7 @@ theorem skipThree_flux_bound (c : Nat → Fin 3) (q : Nat)
 
 /-- Monochromatic edges of the Andrásfai graph in its linear index order. -/
 def badIndexPairs (c : Nat → Fin 3) (n : Nat) : Finset (Nat × Nat) :=
-  ((Finset.range n).product (Finset.range n)).filter
+  ((𝓗 n).product (𝓗 n)).filter
     (fun p => p.1 < p.2 ∧ (p.2 - p.1) % 3 = 1 ∧ c p.1 = c p.2)
 
 theorem mem_badIndexPairs (c : Nat → Fin 3) (n i j : Nat) :
@@ -634,27 +646,27 @@ theorem skipThree_badPairs_card (c : Nat → Fin 3) (q : Nat) (hbad : c 0 = c 1)
     (badIndexPairs (fun j => c (skipThree j)) (q + 1)).card + 1 ≤
       (badIndexPairs c (q + 4)).card := by
   let f : Nat × Nat → Nat × Nat := fun p => (skipThree p.1, skipThree p.2)
-  have hf : Function.Injective f := by
+  have hf : 𝒥 f := by
     intro p p' h
     exact Prod.ext (skipThree_strictMono.injective (congrArg Prod.fst h))
       (skipThree_strictMono.injective (congrArg Prod.snd h))
   let small := badIndexPairs (fun j => c (skipThree j)) (q + 1)
   have hnot : (0, 1) ∉ small.image f := by
     intro h
-    obtain ⟨p, _, hp⟩ := Finset.mem_image.mp h
+    obtain ⟨p, _, hp⟩ := 𝒩.mp h
     exact skipThree_ne_one p.2 (congrArg Prod.snd hp)
   have hsub : insert (0, 1) (small.image f) ⊆ badIndexPairs c (q + 4) := by
     intro e he
-    rcases Finset.mem_insert.mp he with rfl | he
+    rcases 𝓙.mp he with rfl | he
     · exact (mem_badIndexPairs c (q + 4) 0 1).mpr ⟨by omega, by omega, by omega, by decide, hbad⟩
-    · obtain ⟨⟨i, j⟩, hij, rfl⟩ := Finset.mem_image.mp he
+    · obtain ⟨⟨i, j⟩, hij, rfl⟩ := 𝒩.mp he
       obtain ⟨hi, hj, hij, hmod, hc⟩ := (mem_badIndexPairs _ _ i j).mp hij
       have hbound (a : Nat) (ha : a < q + 1) : skipThree a < q + 4 := by
         cases a <;> simp only [skipThree] <;> omega
       exact (mem_badIndexPairs _ _ _ _).mpr ⟨hbound i hi, hbound j hj,
         skipThree_strictMono hij, (skipThree_difference_mod_three hij).trans hmod, hc⟩
-  have hcard := Finset.card_le_card hsub
-  rw [Finset.card_insert_of_notMem hnot, Finset.card_image_of_injective _ hf] at hcard
+  have hcard := 𝒼 hsub
+  rw [Finset.card_insert_of_notMem hnot, 𝓢 _ hf] at hcard
   exact hcard
 
 def cyclicIndex (n v i : Nat) : Nat := (i + v) % n
@@ -662,17 +674,17 @@ def cyclicIndex (n v i : Nat) : Nat := (i + v) % n
 theorem cyclicIndex_cases {n v i : Nat} (hv : v < n) (hi : i < n) :
     cyclicIndex n v i = i + v ∨ cyclicIndex n v i + n = i + v := by
   by_cases h : i + v < n
-  · exact Or.inl (Nat.mod_eq_of_lt h)
+  · exact Or.inl (𝒜 h)
   · right
     have hge : n ≤ i + v := by omega
     have hlt : i + v - n < n := by omega
     unfold cyclicIndex
-    rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt hlt]
+    rw [𝓭 hge, 𝒜 hlt]
     omega
 
 theorem cyclicIndex_injective {n v i j : Nat} (hi : i < n) (hj : j < n)
     (h : cyclicIndex n v i = cyclicIndex n v j) : i = j :=
-  (Nat.ModEq.add_right_cancel' v h).eq_of_lt_of_lt hi hj
+  (𝔐 v h).eq_of_lt_of_lt hi hj
 
 theorem cyclicIndex_preserves_edges {n v i j : Nat} (hn : n % 3 = 2)
     (hv : v < n) (hi : i < n) (hj : j < n) (hij : i < j) (hd : (j - i) % 3 = 1) :
@@ -682,8 +694,8 @@ theorem cyclicIndex_preserves_edges {n v i j : Nat} (hn : n % 3 = 2)
       (cyclicIndex n v i - cyclicIndex n v j) % 3 = 1) := by
   have h₁ := cyclicIndex_cases hv hi
   have h₂ := cyclicIndex_cases hv hj
-  have hi' : cyclicIndex n v i < n := Nat.mod_lt _ (by omega)
-  have hj' : cyclicIndex n v j < n := Nat.mod_lt _ (by omega)
+  have hi' : cyclicIndex n v i < n := 𝒭 _ (by omega)
+  have hj' : cyclicIndex n v j < n := 𝒭 _ (by omega)
   have hne : cyclicIndex n v i ≠ cyclicIndex n v j := by
     intro he
     have := cyclicIndex_injective hi hj he
@@ -701,7 +713,7 @@ def badIndexEdges (c : Nat → Fin 3) (n : Nat) : Finset (Sym2 Nat) :=
 
 theorem card_badIndexEdges (c : Nat → Fin 3) (n : Nat) :
     (badIndexEdges c n).card = (badIndexPairs c n).card := by
-  apply Finset.card_image_of_injOn
+  apply 𝓍
   rintro ⟨i, j⟩ hp ⟨i', j'⟩ hp' he
   have hlt := ((mem_badIndexPairs c n i j).mp hp).2.2.1
   have hlt' := ((mem_badIndexPairs c n i' j').mp hp').2.2.1
@@ -715,10 +727,10 @@ theorem rotate_badIndexPairs_le (c : Nat → Fin 3) {n v : Nat}
     (badIndexPairs (fun i => c (cyclicIndex n v i)) n).card ≤ (badIndexPairs c n).card := by
   let rot := cyclicIndex n v
   let small := badIndexEdges (fun i => c (rot i)) n
-  have hinj : Set.InjOn (Sym2.map rot) small := by
+  have hinj : 𝔔 (Sym2.map rot) small := by
     intro e he e' he' h
-    obtain ⟨⟨i, j⟩, hp, rfl⟩ := Finset.mem_image.mp he
-    obtain ⟨⟨i', j'⟩, hp', rfl⟩ := Finset.mem_image.mp he'
+    obtain ⟨⟨i, j⟩, hp, rfl⟩ := 𝒩.mp he
+    obtain ⟨⟨i', j'⟩, hp', rfl⟩ := 𝒩.mp he'
     obtain ⟨hi, hj, _, _, _⟩ := (mem_badIndexPairs _ _ _ _).mp hp
     obtain ⟨hi', hj', _, _, _⟩ := (mem_badIndexPairs _ _ _ _).mp hp'
     apply Sym2.eq_iff.mpr
@@ -727,18 +739,18 @@ theorem rotate_badIndexPairs_le (c : Nat → Fin 3) {n v : Nat}
     · exact Or.inr ⟨cyclicIndex_injective hi hj' h₁, cyclicIndex_injective hj hi' h₂⟩
   have hsub : small.image (Sym2.map rot) ⊆ badIndexEdges c n := by
     intro e he
-    obtain ⟨e', he', rfl⟩ := Finset.mem_image.mp he
-    obtain ⟨⟨i, j⟩, hp, rfl⟩ := Finset.mem_image.mp he'
+    obtain ⟨e', he', rfl⟩ := 𝒩.mp he
+    obtain ⟨⟨i, j⟩, hp, rfl⟩ := 𝒩.mp he'
     obtain ⟨hi, hj, hij, hd, hc⟩ := (mem_badIndexPairs _ _ _ _).mp hp
-    have hi' : rot i < n := Nat.mod_lt _ (by omega)
-    have hj' : rot j < n := Nat.mod_lt _ (by omega)
+    have hi' : rot i < n := 𝒭 _ (by omega)
+    have hj' : rot j < n := 𝒭 _ (by omega)
     rcases cyclicIndex_preserves_edges hn hv hi hj hij hd with ⟨hlt, hmod⟩ | ⟨hlt, hmod⟩
-    · exact Finset.mem_image.mpr ⟨(rot i, rot j),
+    · exact 𝒩.mpr ⟨(rot i, rot j),
         (mem_badIndexPairs _ _ _ _).mpr ⟨hi', hj', hlt, hmod, hc⟩, rfl⟩
-    · exact Finset.mem_image.mpr ⟨(rot j, rot i),
+    · exact 𝒩.mpr ⟨(rot j, rot i),
         (mem_badIndexPairs _ _ _ _).mpr ⟨hj', hi', hlt, hmod, hc.symm⟩, Sym2.eq_swap⟩
-  have hcard := Finset.card_le_card hsub
-  rw [Finset.card_image_of_injOn hinj] at hcard
+  have hcard := 𝒼 hsub
+  rw [𝓍 hinj] at hcard
   simpa only [small, card_badIndexEdges] using hcard
 
 theorem partialSum_congr (f g : Nat → Int) (n : Nat)
@@ -749,17 +761,17 @@ theorem partialSum_congr (f g : Nat → Int) (n : Nat)
 def periodicColor (c : Nat → Fin 3) (n j : Nat) : Fin 3 := c (j % n)
 
 theorem periodicColor_periodic (c : Nat → Fin 3) (n : Nat) :
-    Function.Periodic (periodicColor c n) n := by
+    𝒢 (periodicColor c n) n := by
   intro j
   simp only [periodicColor, Nat.add_mod_right]
 
 theorem periodicColor_eq {c : Nat → Fin 3} {n j : Nat} (hc : c n = c 0) (hj : j ≤ n) :
     periodicColor c n j = c j := by
   by_cases hlt : j < n
-  · simp only [periodicColor, Nat.mod_eq_of_lt hlt]
+  · simp only [periodicColor, 𝒜 hlt]
   · have he : j = n := by omega
     subst j
-    simpa only [periodicColor, Nat.mod_self] using hc.symm
+    simpa only [periodicColor, 𝔚] using hc.symm
 
 theorem periodicColor_flux {c : Nat → Fin 3} {n : Nat} (hc : c n = c 0) :
     partialSum (directionStep (periodicColor c n) 1) n = partialSum (directionStep c 1) n := by
@@ -778,32 +790,31 @@ theorem rotate_cycle_flux {c : Nat → Fin 3} {n : Nat} (hc : c n = c 0) (v : Na
         windowSum (directionStep p 1) v n := by
       apply partialSum_congr
       intro j _
-      simp only [directionStep, p, periodicColor, cyclicIndex, Nat.add_assoc,
-        Nat.add_comm]
+      simp only [directionStep, p, periodicColor, cyclicIndex, 𝓐, 𝓎]
     _ = partialSum (directionStep p 1) n :=
       windowSum_period _ (directionStep_period p hp 1) v
     _ = partialSum (directionStep c 1) n := periodicColor_flux hc
 
 theorem partialSum_indicator (P : Nat → Prop) [DecidablePred P] (n : Nat) :
     partialSum (fun j => if P j then 1 else 0) n =
-      (((Finset.range n).filter P).card : Int) := by
+      (((𝓗 n).filter P).card : Int) := by
   induction n with
   | zero => simp [partialSum]
   | succ n ih =>
-    have hn : n ∉ (Finset.range n).filter P := by simp
+    have hn : n ∉ (𝓗 n).filter P := by simp
     by_cases hp : P n
-    · simp [partialSum, ih, Finset.range_add_one, Finset.filter_insert, hp, hn]
-    · simp [partialSum, ih, Finset.range_add_one, Finset.filter_insert, hp]
+    · simp [partialSum, ih, 𝔦, 𝔨, hp, hn]
+    · simp [partialSum, ih, 𝔦, 𝔨, hp]
 
 theorem badCycleIndices_le_badIndexPairs (c : Nat → Fin 3) {n : Nat}
     (hn : 3 ≤ n) (hmod : n % 3 = 2) (hc : c n = c 0) :
-    ((Finset.range n).filter (fun j => c j = c (j + 1))).card ≤ (badIndexPairs c n).card := by
-  let s := (Finset.range n).filter (fun j => c j = c (j + 1))
+    ((𝓗 n).filter (fun j => c j = c (j + 1))).card ≤ (badIndexPairs c n).card := by
+  let s := (𝓗 n).filter (fun j => c j = c (j + 1))
   let f : Nat → Nat × Nat := fun j => if j + 1 = n then (0, j) else (j, j + 1)
-  have hinj : Set.InjOn f s := by
+  have hinj : 𝔔 f s := by
     intro i hi j hj he
-    have hi' : i < n := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
-    have hj' : j < n := Finset.mem_range.mp (Finset.mem_filter.mp hj).1
+    have hi' : i < n := 𝔉.mp (𝒠.mp hi).1
+    have hj' : j < n := 𝔉.mp (𝒠.mp hj).1
     dsimp [f] at he
     split_ifs at he
     all_goals
@@ -813,9 +824,9 @@ theorem badCycleIndices_le_badIndexPairs (c : Nat → Fin 3) {n : Nat}
       omega
   have hsub : s.image f ⊆ badIndexPairs c n := by
     intro e he
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp he
-    obtain ⟨hi, hci⟩ := Finset.mem_filter.mp hi
-    have hi' : i < n := Finset.mem_range.mp hi
+    obtain ⟨i, hi, rfl⟩ := 𝒩.mp he
+    obtain ⟨hi, hci⟩ := 𝒠.mp hi
+    have hi' : i < n := 𝔉.mp hi
     by_cases hlast : i + 1 = n
     · have hcol : c 0 = c i := by simpa only [hlast, hc] using hci.symm
       simp only [f, if_pos hlast]
@@ -823,8 +834,8 @@ theorem badCycleIndices_le_badIndexPairs (c : Nat → Fin 3) {n : Nat}
     · simp only [f, if_neg hlast]
       exact (mem_badIndexPairs c n i (i + 1)).mpr
         ⟨hi', by omega, by omega, by omega, hci⟩
-  have hcard := Finset.card_le_card hsub
-  rw [Finset.card_image_of_injOn hinj] at hcard
+  have hcard := 𝒼 hsub
+  rw [𝓍 hinj] at hcard
   exact hcard
 
 theorem badCount_le_badIndexPairs (c : Nat → Fin 3) {n : Nat}
@@ -835,33 +846,33 @@ theorem badCount_le_badIndexPairs (c : Nat → Fin 3) {n : Nat}
 
 def intColor (c : Nat → Fin 3) (n : Nat) (z : Int) : Fin 3 := c ((z % n).toNat)
 
-theorem intColor_nat (c : Nat → Fin 3) {n : Nat} (hc : Function.Periodic c n) (j : Nat) :
+theorem intColor_nat (c : Nat → Fin 3) {n : Nat} (hc : 𝒢 c n) (j : Nat) :
     intColor c n j = c j := by
   unfold intColor
-  rw [← Int.natCast_emod, Int.toNat_natCast]
+  rw [← 𝔰, 𝔭]
   exact hc.map_mod_nat j
 
 theorem intColor_periodic (c : Nat → Fin 3) (n : Nat) :
-    Function.Periodic (intColor c n) (n : Int) := by
+    𝒢 (intColor c n) (n : Int) := by
   intro z
-  simp only [intColor, Int.add_emod_right]
+  simp only [intColor, 𝔫]
 
 theorem int_periodic_emod {α : Type*} {f : Int → α} {n : Int}
-    (hf : Function.Periodic f n) (x : Int) : f (x % n) = f x := by
+    (hf : 𝒢 f n) (x : Int) : f (x % n) = f x := by
   calc
     f (x % n) = f (x % n + (x / n) * n) := (hf.int_mul (x / n) (x % n)).symm
-    _ = f x := congrArg f (by have h := Int.ediv_mul_add_emod x n; omega)
+    _ = f x := congrArg f (by have h := 𝔢 x n; omega)
 
 theorem exists_cycle_shortcut_window (c : Nat → Fin 3) {n : Nat} (hn : 0 < n)
-    (hc : Function.Periodic c n) (hne : ∃ j < n, c j = c (j + 1))
+    (hc : 𝒢 c n) (hne : ∃ j < n, c j = c (j + 1))
     (hcount : 3 * badCount c 1 n < (n : Int)) :
     ∃ v < n, c v = c (v + 1) ∧ c (v + 1) ≠ c (v + 2) ∧
       c (v + 2) ≠ c (v + 3) ∧ c (v + 3) ≠ c (v + 4) := by
   classical
   let C := intColor c n
   let B : Int → Prop := fun z => C z = C (z + 1)
-  have hpC : Function.Periodic C (n : Int) := intColor_periodic c n
-  have hpB : Function.Periodic B (n : Int) := by
+  have hpC : 𝒢 C (n : Int) := intColor_periodic c n
+  have hpB : 𝒢 B (n : Int) := by
     intro z
     change (C (z + n) = C (z + n + 1)) = (C z = C (z + 1))
     have hi : z + (n : Int) + 1 = z + 1 + n := by omega
@@ -881,8 +892,8 @@ theorem exists_cycle_shortcut_window (c : Nat → Fin 3) {n : Nat} (hn : 0 < n)
   obtain ⟨z, hz, hz₁, hz₂, hz₃⟩ := exists_bad_followed_three_good B hn hpB hex (by rwa [hsum])
   let v : Nat := (z % n).toNat
   have hn' : (n : Int) ≠ 0 := by omega
-  have hv : (v : Int) = z % n := Int.toNat_of_nonneg (Int.emod_nonneg _ hn')
-  have hvlt : v < n := by have h := Int.emod_lt_of_pos z (show 0 < (n : Int) by omega); omega
+  have hv : (v : Int) = z % n := 𝓪 (𝓩 _ hn')
+  have hvlt : v < n := by have h := 𝔃 z (show 0 < (n : Int) by omega); omega
   have htrans (j : Int) : B ((v : Int) + j) = B (z + j) := by
     calc
       B ((v : Int) + j) = B (((v : Int) + j) % n) := (int_periodic_emod hpB _).symm
@@ -891,12 +902,12 @@ theorem exists_cycle_shortcut_window (c : Nat → Fin 3) {n : Nat} (hn : 0 < n)
   have hP (j : Nat) : (c (v + j) = c (v + j + 1)) ↔ B (z + j) := by
     rw [← hBNat (v + j)]
     apply Iff.of_eq
-    simpa only [Nat.cast_add] using htrans j
+    simpa only [𝒧] using htrans j
   refine ⟨v, hvlt, ?_, ?_, ?_, ?_⟩
   · simpa using (hP 0).mpr (by simpa using hz)
-  · simpa [Nat.add_assoc] using mt (hP 1).mp hz₁
-  · simpa [Nat.add_assoc] using mt (hP 2).mp hz₂
-  · simpa [Nat.add_assoc] using mt (hP 3).mp hz₃
+  · simpa [𝓐] using mt (hP 1).mp hz₁
+  · simpa [𝓐] using mt (hP 2).mp hz₂
+  · simpa [𝓐] using mt (hP 3).mp hz₃
 
 theorem badIndexPairs_periodicColor (c : Nat → Fin 3) (n : Nat) :
     badIndexPairs (periodicColor c n) n = badIndexPairs c n := by
@@ -905,7 +916,7 @@ theorem badIndexPairs_periodicColor (c : Nat → Fin 3) (n : Nat) :
   constructor <;> rintro ⟨hi, hj, hij, hd, hcol⟩
   all_goals
     refine ⟨hi, hj, hij, hd, ?_⟩
-    simpa only [periodicColor, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] using hcol
+    simpa only [periodicColor, 𝒜 hi, 𝒜 hj] using hcol
 
 /-- The full cyclic winding bound for an Andrásfai graph with at most `t` bad edges. -/
 theorem andrasfai_cycle_flux_le (t : Nat) (c : Nat → Fin 3)
@@ -931,7 +942,7 @@ theorem andrasfai_cycle_flux_le (t : Nat) (c : Nat → Fin 3)
     let p := periodicColor c n
     have hn : 3 ≤ n := by dsimp [n]; omega
     have hnmod : n % 3 = 2 := by dsimp [n]; omega
-    have hp : Function.Periodic p n := periodicColor_periodic c n
+    have hp : 𝒢 p n := periodicColor_periodic c n
     have hpb : (badIndexPairs p n).card ≤ t + 1 := by
       dsimp [p]
       rw [badIndexPairs_periodicColor]
@@ -951,10 +962,10 @@ theorem andrasfai_cycle_flux_le (t : Nat) (c : Nat → Fin 3)
       obtain ⟨v, hv, hv₀, hv₁, hv₂, hv₃⟩ :=
         exists_cycle_shortcut_window p (by omega) hp hproper hcount
       let d : Nat → Fin 3 := fun j => p (v + j)
-      have hd : Function.Periodic d n := hp.const_add v
+      have hd : 𝒢 d n := hp.const_add v
       have hrot : (fun j => p (cyclicIndex n v j)) = d := by
         funext j
-        simpa only [cyclicIndex, d, Nat.add_comm] using hp.map_mod_nat (j + v)
+        simpa only [cyclicIndex, d, 𝓎] using hp.map_mod_nat (j + v)
       have hdb : (badIndexPairs d n).card ≤ t + 1 := by
         have h := rotate_badIndexPairs_le p hnmod hv
         rw [hrot] at h
@@ -963,7 +974,7 @@ theorem andrasfai_cycle_flux_le (t : Nat) (c : Nat → Fin 3)
         have h := rotate_cycle_flux hp.eq v
         rw [hrot] at h
         exact h
-      have hd₀ : d 0 = d 1 := by simpa only [d, Nat.add_zero] using hv₀
+      have hd₀ : d 0 = d 1 := by simpa only [d, 𝔅] using hv₀
       have hd₁ : d 1 ≠ d 2 := hv₁
       have hd₂ : d 2 ≠ d 3 := hv₂
       have hd₃ : d 3 ≠ d 4 := hv₃
@@ -1018,12 +1029,12 @@ theorem badIndexPairs_le_of_embedding {V : Type*} [Finite V] (G : SimpleGraph V)
     (hadj : ∀ i < n, ∀ j < n, i < j → (j - i) % 3 = 1 → G.Adj (f i) (f j)) :
     (badIndexPairs (fun j => c (f j)) n).card ≤ (badEdges G c).ncard := by
   classical
-  let : Fintype V := Fintype.ofFinite V
+  let : Fintype V := 𝓠 V
   let S := badIndexPairs (fun j => c (f j)) n
   let edge : S → badEdges G c := fun p => ⟨s(f p.val.1, f p.val.2), by
     obtain ⟨hi, hj, hij, hd, hc⟩ := (mem_badIndexPairs _ _ _ _).mp p.property
     exact ⟨f p.val.1, f p.val.2, rfl, hadj _ hi _ hj hij hd, hc⟩⟩
-  have hedge : Function.Injective edge := by
+  have hedge : 𝒥 edge := by
     rintro ⟨⟨i, j⟩, hp⟩ ⟨⟨i', j'⟩, hp'⟩ he
     obtain ⟨hi, hj, hij, _, _⟩ := (mem_badIndexPairs _ _ _ _).mp hp
     obtain ⟨hi', hj', hij', _, _⟩ := (mem_badIndexPairs _ _ _ _).mp hp'
@@ -1034,8 +1045,8 @@ theorem badIndexPairs_le_of_embedding {V : Type*} [Finite V] (G : SimpleGraph V)
     · have hx := hinj i hi j' hj' h₁
       have hy := hinj j hj i' hi' h₂
       omega
-  have hcard := Fintype.card_le_of_injective edge hedge
-  simpa only [S, Fintype.card_coe, Set.fintypeCard_eq_ncard] using hcard
+  have hcard := 𝓈 edge hedge
+  simpa only [S, Fintype.card_coe, 𝓱] using hcard
 
 /-- The graph-theoretic form of the winding bound, for an embedded gap. -/
 theorem path_gain_le_of_badEdges_bound {V : Type*} [Finite V] (G : SimpleGraph V)
@@ -1055,8 +1066,7 @@ theorem path_gain_le_of_badEdges_bound {V : Type*} [Finite V] (G : SimpleGraph V
     exact (badIndexPairs_le_of_embedding G c f _ hinj hadj).trans hbad
   have hstep' : ∀ j < 3 * t + 1, δ j ≤ directionStep p 1 j := by
     intro j hj
-    simpa only [directionStep, p, periodicColor, Nat.mod_eq_of_lt (by omega : j < 3 * t + 2),
-      Nat.mod_eq_of_lt (by omega : j + 1 < 3 * t + 2)] using hstep j hj
+    simpa only [directionStep, p, periodicColor, 𝒜 (by omega : j < 3 * t + 2), 𝒜 (by omega : j + 1 < 3 * t + 2)] using hstep j hj
   by_contra hg
   have h := winding_forces_bad_edges t p δ hp hstep' (by omega)
   omega
@@ -1075,9 +1085,9 @@ theorem card_bad_direction_family_le {A I : Type*} [AddCommGroup A] [Finite A] [
     (G : SimpleGraph A) (c : A → Fin 3) (s : I → A)
     (hsep : ∀ i j, i ≠ j → SignedDistinct (s i) (s j))
     (hadj : ∀ i v, G.Adj v (v + s i)) (hbad : ∀ i, ¬ GoodDirection c (s i)) :
-    Fintype.card I ≤ (badEdges G c).ncard := by
+    𝓃 I ≤ (badEdges G c).ncard := by
   classical
-  let : Fintype A := Fintype.ofFinite A
+  let : Fintype A := 𝓠 A
   have hex : ∀ i, ∃ v, c v = c (v + s i) := by
     intro i
     have hi := hbad i
@@ -1088,20 +1098,20 @@ theorem card_bad_direction_family_le {A I : Type*} [AddCommGroup A] [Finite A] [
   have hv (i : I) : c (v i) = c (v i + s i) := (hex i).choose_spec
   let edge : I → badEdges G c := fun i =>
     ⟨s(v i, v i + s i), v i, v i + s i, rfl, hadj i (v i), hv i⟩
-  have hinj : Function.Injective edge := by
+  have hinj : 𝒥 edge := by
     intro i j he
     by_contra hij
     have hsym : s(v i, v i + s i) = s(v j, v j + s j) := congrArg Subtype.val he
     have hdir := connection_edge_injective (hsep i j hij).2 hsym
     exact (hsep i j hij).1 hdir.1
-  have hcard := Fintype.card_le_of_injective edge hinj
-  simpa only [Set.fintypeCard_eq_ncard] using hcard
+  have hcard := 𝓈 edge hinj
+  simpa only [𝓱] using hcard
 
 theorem exists_good_direction {A I : Type*} [AddCommGroup A] [Finite A] [Fintype I]
     (G : SimpleGraph A) (c : A → Fin 3) (s : I → A)
     (hsep : ∀ i j, i ≠ j → SignedDistinct (s i) (s j))
     (hadj : ∀ i v, G.Adj v (v + s i))
-    (hsize : (badEdges G c).ncard < Fintype.card I) : ∃ i, GoodDirection c (s i) := by
+    (hsize : (badEdges G c).ncard < 𝓃 I) : ∃ i, GoodDirection c (s i) := by
   by_contra hnone
   have hbad : ∀ i, ¬ GoodDirection c (s i) := fun i hi => hnone ⟨i, hi⟩
   exact (card_bad_direction_family_le G c s hsep hadj hbad).not_gt hsize
@@ -1148,7 +1158,7 @@ theorem exists_good_word {A : Type*} [AddCommGroup A] [Finite A]
       | none => exact (havoid i (p i)).symm
       | some j => exact hdisjoint i j (fun he => hij (congrArg some he)) (p i) (p j)
   have hcard := card_bad_direction_family_le G c s hssep hsadj hsbad
-  simp only [Fintype.card_option, Fintype.card_fin] at hcard
+  simp only [Fintype.card_option, 𝓁] at hcard
   omega
 
 theorem GoodDirection.neg {A : Type*} [AddCommGroup A] {c : A → Fin 3} {s : A}
@@ -1190,7 +1200,7 @@ theorem flux_exceeds_period_of_positive_deficit {n : Nat} (hn : 0 < n) {x z W : 
   omega
 
 theorem partialSum_eq_sum_range (f : Nat → Int) (n : Nat) :
-    partialSum f n = ∑ j ∈ Finset.range n, f j := by
+    partialSum f n = ∑ j ∈ 𝓗 n, f j := by
   induction n with
   | zero => simp [partialSum]
   | succ n ih => simp only [partialSum, ih, Finset.sum_range_succ]
@@ -1198,10 +1208,10 @@ theorem partialSum_eq_sum_range (f : Nat → Int) (n : Nat) :
 theorem partialSum_zmod_eq_sum {n : Nat} [NeZero n] (f : ZMod n → Int) :
     partialSum (fun j => f (j : ZMod n)) n = ∑ v : ZMod n, f v := by
   rw [partialSum_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
-  apply Fintype.sum_bijective (fun j : Fin n => (j.val : ZMod n)) _ _ _ (fun _ => rfl)
-  refine ⟨?_, fun v => ⟨⟨v.val, ZMod.val_lt v⟩, ZMod.natCast_zmod_val v⟩⟩
+  apply 𝓹 (fun j : Fin n => (j.val : ZMod n)) _ _ _ (fun _ => rfl)
+  refine ⟨?_, fun v => ⟨⟨v.val, 𝒰 v⟩, 𝒸 v⟩⟩
   intro i j h
-  exact Fin.ext (((ZMod.natCast_eq_natCast_iff i.val j.val n).mp h).eq_of_lt_of_lt
+  exact Fin.ext (((𝓫 i.val j.val n).mp h).eq_of_lt_of_lt
     i.isLt j.isLt)
 
 def groupWordStep {A : Type*} [Add A] (c : A → Fin 3) (a b d v : A) : Int :=
@@ -1290,7 +1300,7 @@ theorem IsColorLift.max_bounds {A : Type*} [Add A] {c : A → Fin 3} {u s : A}
 
 theorem sum_mul_unit {n : Nat} [NeZero n] (f : ZMod n → Int) (u : (ZMod n)ˣ) :
     (∑ v : ZMod n, f (v * (u : ZMod n))) = ∑ v : ZMod n, f v := by
-  apply Fintype.sum_bijective (fun v : ZMod n => v * (u : ZMod n)) _ _ _ (fun _ => rfl)
+  apply 𝓹 (fun v : ZMod n => v * (u : ZMod n)) _ _ _ (fun _ => rfl)
   refine ⟨u.isUnit.mul_left_injective, ?_⟩
   intro v
   refine ⟨v * (↑u⁻¹ : ZMod n), ?_⟩
@@ -1302,9 +1312,9 @@ theorem exists_group_flux_character {n : Nat} [NeZero n] (c : ZMod n → Fin 3)
     ∃ K : Int, ∀ (s : ZMod n) (e : ZMod n → Int), IsColorLift c u s e →
       ∃ z : Int, (∑ v : ZMod n, e v) = 3 * (n : Int) + 6 * K * s.val + 6 * n * z := by
   let C : Nat → Fin 3 := fun j => c ((j : ZMod n) * (u : ZMod n))
-  have hc : Function.Periodic C n := by
+  have hc : 𝒢 C n := by
     intro j
-    simp only [C, Nat.cast_add, ZMod.natCast_self, add_zero]
+    simp only [C, 𝒧, 𝓘, add_zero]
   obtain ⟨K, hK⟩ := exists_flux_character C (directionStep C 1)
     (by simpa using hc 0) (directionStep_period C hc 1)
     (fun _ => maxStep_mod_three _ _) (fun _ => maxStep_mod_two _ _)
@@ -1313,22 +1323,22 @@ theorem exists_group_flux_character {n : Nat} [NeZero n] (c : ZMod n → Fin 3)
   let a := (s * (↑u⁻¹ : ZMod n)).val
   let E : Nat → Int := fun j => e ((j : ZMod n) * (u : ZMod n))
   have ha : (a : ZMod n) * (u : ZMod n) = s := by
-    simp only [a, ZMod.natCast_zmod_val, mul_assoc, Units.inv_mul, mul_one]
+    simp only [a, 𝒸, mul_assoc, Units.inv_mul, mul_one]
   have hflat : ∀ v, E (v + 1) - E v = directionStep C 1 (v + a) - directionStep C 1 v := by
     intro v
-    simpa only [E, C, directionStep, Nat.cast_add, Nat.cast_one, add_mul, one_mul, ha,
+    simpa only [E, C, directionStep, 𝒧, 𝒳, add_mul, one_mul, ha,
       add_assoc] using he.flat ((v : ZMod n) * (u : ZMod n))
   obtain ⟨z, hz⟩ := hK a E hflat
-    (by simpa only [E, C, Nat.cast_zero, zero_mul, ha, zero_add] using he.mod_three 0)
-    (by simpa only [E, Nat.cast_zero, zero_mul] using he.odd 0)
+    (by simpa only [E, C, 𝒶, zero_mul, ha, zero_add] using he.mod_three 0)
+    (by simpa only [E, 𝒶, zero_mul] using he.odd 0)
   have hsum : partialSum E n = ∑ v : ZMod n, e v := by
     exact (partialSum_zmod_eq_sum (fun v => e (v * (u : ZMod n)))).trans (sum_mul_unit e u)
   rw [hsum] at hz
   have hcongr : (a : ZMod n) =
       (((s.val : Int) * ((↑u⁻¹ : ZMod n).val : Int) : Int) : ZMod n) := by
-    simp only [a, Int.cast_mul, Int.cast_natCast, ZMod.natCast_zmod_val]
+    simp only [a, Int.cast_mul, 𝔱, 𝒸]
   have hdiv : (n : Int) ∣ (s.val : Int) * ((↑u⁻¹ : ZMod n).val : Int) - (a : Int) :=
-    (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ n).mp (by simpa only [Int.cast_natCast] using hcongr)
+    (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ n).mp (by simpa only [𝔱] using hcongr)
   obtain ⟨w, hw⟩ := hdiv
   refine ⟨z - K * w, ?_⟩
   have ha' : (a : Int) = (s.val : Int) * ((↑u⁻¹ : ZMod n).val : Int) - (n : Int) * w := by
@@ -1357,15 +1367,14 @@ theorem IsColorLift.flux_bounds {n : Nat} [NeZero n] {c : ZMod n → Fin 3}
   classical
   have hcount : (∑ v : ZMod n, if c v = c (v + s) then (1 : Int) else 0) =
       ({v : ZMod n | c v = c (v + s)}.ncard : Int) := by
-    have hset : Finset.univ.filter (fun v : ZMod n => c v = c (v + s)) =
+    have hset : 𝒞.filter (fun v : ZMod n => c v = c (v + s)) =
         {v : ZMod n | c v = c (v + s)}.toFinset := by
       ext v
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_toFinset, Set.mem_ofPred_eq]
-    rw [Finset.sum_boole, hset, Set.ncard_eq_toFinset_card']
-  have hlo := Finset.sum_le_sum (fun (v : ZMod n) (_ : v ∈ Finset.univ) => (he.bad_bounds v).1)
-  have hhi := Finset.sum_le_sum (fun (v : ZMod n) (_ : v ∈ Finset.univ) => (he.bad_bounds v).2)
-  simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
-    Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul, mul_neg, mul_one, hcount] at hlo hhi
+      simp only [𝒠, 𝒬, true_and, 𝓳, Set.mem_ofPred_eq]
+    rw [𝓡, hset, 𝓊]
+  have hlo := 𝓮 (fun (v : ZMod n) (_ : v ∈ 𝒞) => (he.bad_bounds v).1)
+  have hhi := 𝓮 (fun (v : ZMod n) (_ : v ∈ 𝒞) => (he.bad_bounds v).2)
+  simp only [𝔝, Finset.sum_add_distrib, ← Finset.mul_sum, 𝓴, 𝓏, ZMod.card, nsmul_eq_mul, mul_neg, mul_one, hcount] at hlo hhi
   exact ⟨hlo, hhi⟩
 
 theorem IsColorLift.deficit_le {n : Nat} [NeZero n] {c : ZMod n → Fin 3}
@@ -1373,7 +1382,7 @@ theorem IsColorLift.deficit_le {n : Nat} [NeZero n] {c : ZMod n → Fin 3}
     (hflux : (∑ v : ZMod n, e v) = 3 * (n : Int) + 6 * K * s.val + 6 * n * z) :
     characterDeficit n (K * (s.val : Int)) ≤ {v : ZMod n | c v = c (v + s)}.ncard := by
   have hb := he.flux_bounds
-  exact characterDeficit_le_of_flux (NeZero.pos n) (Int.natCast_nonneg _)
+  exact characterDeficit_le_of_flux (NeZero.pos n) (𝔂 _)
     (by simpa only [Int.mul_assoc] using hflux) hb.1 hb.2
 
 /-- Both the total deficit estimate and all compatible flux witnesses use the same character. -/
@@ -1395,7 +1404,7 @@ theorem exists_character_with_lifts {n : Nat} [NeZero n]
       obtain ⟨e, he⟩ := exists_colorLift c hu (hwalk s hs)
       obtain ⟨z, hz⟩ := hK s e he
       exact he.deficit_le hz
-    have hsum := Finset.sum_le_sum hb
+    have hsum := 𝓮 hb
     have hcard := sum_bad_connections_le G c J hJ hadj
     have hcard' : (∑ s ∈ J, ({v : ZMod n | c v = c (v + s)}.ncard : Int)) ≤
         (badEdges G c).ncard := by exact_mod_cast hcard
@@ -1474,7 +1483,7 @@ theorem sum_affine_unit {n : Nat} [NeZero n] (f : ZMod n → Int)
     (x : ZMod n) (u : (ZMod n)ˣ) :
     partialSum (fun j => f (x + (j : ZMod n) * (u : ZMod n))) n = ∑ v : ZMod n, f v := by
   rw [partialSum_zmod_eq_sum (fun v => f (x + v * (u : ZMod n)))]
-  apply Fintype.sum_bijective (fun v : ZMod n => x + v * (u : ZMod n)) _ _ _ (fun _ => rfl)
+  apply 𝓹 (fun v : ZMod n => x + v * (u : ZMod n)) _ _ _ (fun _ => rfl)
   refine ⟨fun v w he => u.isUnit.mul_left_injective (add_left_cancel he), ?_⟩
   intro v
   refine ⟨(v - x) * (↑u⁻¹ : ZMod n), ?_⟩
@@ -1486,9 +1495,9 @@ theorem affine_unit_injective_on_interval {n : Nat} [NeZero n]
     (he : x + ((b + i : Nat) : ZMod n) * (u : ZMod n) =
       x + ((b + j : Nat) : ZMod n) * (u : ZMod n)) : i = j := by
   have hc := u.isUnit.mul_left_injective (add_left_cancel he)
-  simp only [Nat.cast_add] at hc
+  simp only [𝒧] at hc
   have hc' : (i : ZMod n) = (j : ZMod n) := add_left_cancel hc
-  exact ((ZMod.natCast_eq_natCast_iff i j n).mp hc').eq_of_lt_of_lt hi hj
+  exact ((𝓫 i j n).mp hc').eq_of_lt_of_lt hi hj
 
 /-- Consecutive gaps in a unit Hamiltonian order contain their full Andrásfai graphs. -/
 def HasAndrasfaiGaps {n : Nat} (G : SimpleGraph (ZMod n)) (a : (ZMod n)ˣ) (t : Nat) : Prop :=
@@ -1520,7 +1529,7 @@ theorem flux_bounds_of_andrasfai_gaps {n : Nat} [NeZero n]
     · intro j _
       have hnext : f (j + 1) = f j + (a : ZMod n) := by
         dsimp [f]
-        simp only [Nat.cast_add, Nat.cast_one, add_mul, one_mul]
+        simp only [𝒧, 𝒳, add_mul, one_mul]
         abel
       change e (f j) ≤ maxStep (c (f j)) (c (f (j + 1))) ∧
         -e (f j) ≤ maxStep (c (f (j + 1))) (c (f j))
@@ -1540,7 +1549,7 @@ theorem flux_bounds_of_andrasfai_gaps {n : Nat} [NeZero n]
 /-- A finite construction criterion for the full robustness and vertex criticality at four colors. -/
 theorem erdos944_four_of_filled_gaps {n : Nat} [NeZero n] {I : Type*} [Fintype I]
     (G : SimpleGraph (ZMod n)) (J : Finset (ZMod n)) (a : I → (ZMod n)ˣ) {r t : Nat}
-    (hrt : r ≤ t) (htn : 3 * t + 1 < n) (hsize : r < Fintype.card I)
+    (hrt : r ≤ t) (htn : 3 * t + 1 < n) (hsize : r < 𝓃 I)
     (hholes : ∀ v, ∃ c : ZMod n → Fin 3,
       ∀ u w, u ≠ v → w ≠ v → G.Adj u w → c u ≠ c w)
     (hJ : ∀ s ∈ J, ∀ s' ∈ J, s ≠ -s')
@@ -1582,14 +1591,14 @@ theorem erdos944_four_of_filled_gaps {n : Nat} [NeZero n] {I : Type*} [Fintype I
 
 theorem normalizedCoordinate_dvd_of_same_residue {n q : Nat} [NeZero n]
     (hq : q ∣ n) (a : (ZMod n)ˣ) {v x : ZMod n}
-    (hx : ZMod.castHom hq (ZMod q) x = ZMod.castHom hq (ZMod q) v) :
+    (hx : 𝒺 hq (ZMod q) x = 𝒺 hq (ZMod q) v) :
     q ∣ normalizedCoordinate a v x := by
-  let π := ZMod.castHom hq (ZMod q)
+  let π := 𝒺 hq (ZMod q)
   have hcast : ((normalizedCoordinate a v x : Nat) : ZMod q) = 0 := by
     have h : π ((↑a⁻¹ : ZMod n) * (x - v)) = 0 := by
       rw [map_mul, map_sub, hx, sub_self, mul_zero]
     simpa only [π, ZMod.castHom_apply, ZMod.cast_eq_val, normalizedCoordinate] using h
-  exact (ZMod.natCast_eq_zero_iff _ _).mp hcast
+  exact (𝔓 _ _).mp hcast
 
 theorem normalizedCoordinate_add_unit {n : Nat} [NeZero n] (a : (ZMod n)ˣ)
     (v x : ZMod n) (j : Nat) :
@@ -1600,20 +1609,20 @@ theorem normalizedCoordinate_add_unit {n : Nat} [NeZero n] (a : (ZMod n)ˣ)
     calc
       _ = (↑a⁻¹ : ZMod n) * (x - v) + (j : ZMod n) * ((↑a⁻¹ : ZMod n) * (a : ZMod n)) := by ring
       _ = _ := by rw [Units.inv_mul, mul_one]
-  simp only [normalizedCoordinate, he, ZMod.val_add, ZMod.val_natCast, Nat.add_mod_mod]
+  simp only [normalizedCoordinate, he, ZMod.val_add, 𝒨, Nat.add_mod_mod]
 
 /-- A puncture in the same residue class as the gap start cannot lie inside that gap. -/
 theorem normalizedCoordinate_unwrapped_in_gap {n q : Nat} [NeZero n]
     (hq : q ∣ n) (a : (ZMod n)ˣ) {v x : ZMod n}
-    (hx : ZMod.castHom hq (ZMod q) x = ZMod.castHom hq (ZMod q) v)
+    (hx : 𝒺 hq (ZMod q) x = 𝒺 hq (ZMod q) v)
     {j : Nat} (hj : j ≤ q) (hu : x + (j : ZMod n) * (a : ZMod n) ≠ v) :
     normalizedCoordinate a v (x + (j : ZMod n) * (a : ZMod n)) =
       normalizedCoordinate a v x + j := by
   let b := normalizedCoordinate a v x
-  have hb : b < n := ZMod.val_lt _
+  have hb : b < n := 𝒰 _
   have hbd : q ∣ b := normalizedCoordinate_dvd_of_same_residue hq a hx
   have hd : q ∣ n - b := Nat.dvd_sub hq hbd
-  have hqle : q ≤ n - b := Nat.le_of_dvd (by omega) hd
+  have hqle : q ≤ n - b := 𝓰 (by omega) hd
   have hle : b + j ≤ n := by omega
   have hcoord := normalizedCoordinate_add_unit a v x j
   have hpos := normalizedCoordinate_pos a hu
@@ -1621,13 +1630,13 @@ theorem normalizedCoordinate_unwrapped_in_gap {n q : Nat} [NeZero n]
     by_contra h
     have he : b + j = n := by omega
     change normalizedCoordinate a v (x + (j : ZMod n) * (a : ZMod n)) = (b + j) % n at hcoord
-    rw [he, Nat.mod_self] at hcoord
+    rw [he, 𝔚] at hcoord
     omega
-  exact hcoord.trans (Nat.mod_eq_of_lt hlt)
+  exact hcoord.trans (𝒜 hlt)
 
 theorem puncturedColor_ne_in_same_gap {n q : Nat} [NeZero n]
     (hq : q ∣ n) (a : (ZMod n)ˣ) {v x : ZMod n}
-    (hx : ZMod.castHom hq (ZMod q) x = ZMod.castHom hq (ZMod q) v)
+    (hx : 𝒺 hq (ZMod q) x = 𝒺 hq (ZMod q) v)
     {i j : Nat} (hij : i < j) (hj : j ≤ q) (hd : (j - i) % 3 = 1)
     (hi' : x + (i : ZMod n) * (a : ZMod n) ≠ v)
     (hj' : x + (j : ZMod n) * (a : ZMod n) ≠ v) :
@@ -1640,8 +1649,7 @@ theorem puncturedColor_ne_in_same_gap {n q : Nat} [NeZero n]
 
 def FilledGapEdge {n q : Nat} (hq : q ∣ n) (a : ZMod q → (ZMod n)ˣ)
     (u w : ZMod n) : Prop :=
-  ∃ (i : ZMod q) (x : ZMod n) (j k : Nat),
-    ZMod.castHom hq (ZMod q) x = i ∧ j < k ∧ k ≤ q ∧ (k - j) % 3 = 1 ∧
+  ∃ (i : ZMod q) (x : ZMod n) (j k : Nat), 𝒺 hq (ZMod q) x = i ∧ j < k ∧ k ≤ q ∧ (k - j) % 3 = 1 ∧
       u = x + (j : ZMod n) * (a i : ZMod n) ∧ w = x + (k : ZMod n) * (a i : ZMod n)
 
 /-- The cyclic connection graph with an Andrásfai graph inserted into every designated gap. -/
@@ -1670,10 +1678,10 @@ theorem filledGapEdge_puncturedColor {n q : Nat} [NeZero n]
     (hoff : ∀ i j : ZMod q, i ≠ j → ∀ ℓ : Nat, ℓ ≤ q → ℓ % 3 = 1 →
       NormalDifference n (((↑(a i)⁻¹ : ZMod n) * (ℓ : ZMod n) * (a j : ZMod n)).val))
     {v u w : ZMod n} (hu : u ≠ v) (hw : w ≠ v) (hgap : FilledGapEdge hq a u w) :
-    puncturedColor (a (ZMod.castHom hq (ZMod q) v)) v u ≠
-      puncturedColor (a (ZMod.castHom hq (ZMod q) v)) v w := by
+    puncturedColor (a (𝒺 hq (ZMod q) v)) v u ≠
+      puncturedColor (a (𝒺 hq (ZMod q) v)) v w := by
   obtain ⟨i, x, j, k, hx, hjk, hk, hd, rfl, rfl⟩ := hgap
-  let p := ZMod.castHom hq (ZMod q) v
+  let p := 𝒺 hq (ZMod q) v
   by_cases hip : i = p
   · simp only [hip] at hx hu hw ⊢
     exact puncturedColor_ne_in_same_gap hq (a p) hx hjk hk hd hu hw
@@ -1683,7 +1691,7 @@ theorem filledGapEdge_puncturedColor {n q : Nat} [NeZero n]
         (((↑(a p)⁻¹ : ZMod n) * ((k - j : Nat) : ZMod n) * (a i : ZMod n)).val) := by
       unfold normalizedCoordinate
       congr 1
-      rw [Nat.cast_sub (by omega : j ≤ k)]
+      rw [𝔛 (by omega : j ≤ k)]
       ring
     rw [he]
     exact hoff p i (Ne.symm hip) (k - j) (by omega) hd
@@ -1695,7 +1703,7 @@ theorem augmentedGraph_punctured {n q : Nat} [NeZero n]
       NormalDifference n (((↑(a i)⁻¹ : ZMod n) * (ℓ : ZMod n) * (a j : ZMod n)).val))
     (v : ZMod n) : ∃ c : ZMod n → Fin 3,
       ∀ u w, u ≠ v → w ≠ v → (augmentedGraph hq a J).Adj u w → c u ≠ c w := by
-  let p := ZMod.castHom hq (ZMod q) v
+  let p := 𝒺 hq (ZMod q) v
   refine ⟨puncturedColor (a p) v, ?_⟩
   intro u w hu hw hedge
   rcases hedge.2 with hs | hs | hg | hg
@@ -1711,8 +1719,8 @@ theorem augmentedGraph_filled_gaps {n t : Nat} [NeZero n]
   let q := 3 * t + 1
   let : NeZero q := ⟨by dsimp [q]; omega⟩
   let x : ZMod n := (i.val : ZMod n)
-  have hx : ZMod.castHom hq (ZMod q) x = i := by
-    simp only [x, map_natCast, ZMod.natCast_zmod_val]
+  have hx : 𝒺 hq (ZMod q) x = i := by
+    simp only [x, map_natCast, 𝒸]
   refine ⟨n / q, x, (Nat.div_mul_cancel hq).symm, ?_⟩
   intro b _ j hj k hk hjk hd
   refine ⟨?_, Or.inr (Or.inr (Or.inl ?_))⟩
@@ -1721,10 +1729,10 @@ theorem augmentedGraph_filled_gaps {n t : Nat} [NeZero n]
     omega
   · refine ⟨i, x + ((b * q : Nat) : ZMod n) * (a i : ZMod n), j, k, ?_, hjk, by omega, hd, ?_, ?_⟩
     · have hzero : ((b * q : Nat) : ZMod q) = 0 := by
-        simp only [Nat.cast_mul, ZMod.natCast_self, mul_zero]
+        simp only [𝒾, 𝓘, mul_zero]
       simpa only [map_add, map_mul, map_natCast, hzero, zero_mul, add_zero] using hx
-    · simp only [q, Nat.cast_add, add_mul, add_assoc]
-    · simp only [q, Nat.cast_add, add_mul, add_assoc]
+    · simp only [q, 𝒧, add_mul, add_assoc]
+    · simp only [q, 𝒧, add_mul, add_assoc]
 
 /-- An arithmetic version of the robust-word requirement, before a graph is assembled. -/
 def HasSignedWords {A : Type*} [AddCommGroup A] (J : Finset A) (r : Nat) (s : A) : Prop :=
@@ -1778,21 +1786,21 @@ theorem normalDifference_pos {n s : Nat} (hn : 1 < n) (hs : NormalDifference n s
 theorem normalDifference_zmod_neg {n : Nat} [NeZero n] (hn : n % 3 = 1) (hn' : 1 < n)
     {s : ZMod n} (hs : NormalDifference n s.val) : NormalDifference n (-s).val := by
   have hspos := normalDifference_pos hn' hs
-  let : NeZero s := ⟨fun hz => by simp only [hz, ZMod.val_zero] at hspos; omega⟩
-  rw [ZMod.val_neg_of_ne_zero]
-  exact normalDifference_neg hn hspos (ZMod.val_lt s) hs
+  let : NeZero s := ⟨fun hz => by simp only [hz, 𝓯] at hspos; omega⟩
+  rw [𝒲]
+  exact normalDifference_neg hn hspos (𝒰 s) hs
 
 noncomputable def canonicalConnections {n : Nat} [NeZero n] {I : Type*}
     (a : I → (ZMod n)ˣ) : Finset (ZMod n) := by
   classical
-  exact Finset.univ.filter (fun s => 0 < s.val ∧ 2 * s.val < n ∧
+  exact 𝒞.filter (fun s => 0 < s.val ∧ 2 * s.val < n ∧
     ∀ i, NormalDifference n (((↑(a i)⁻¹ : ZMod n) * s).val))
 
 theorem mem_canonicalConnections {n : Nat} [NeZero n] {I : Type*} (a : I → (ZMod n)ˣ)
     (s : ZMod n) : s ∈ canonicalConnections a ↔ 0 < s.val ∧ 2 * s.val < n ∧
       ∀ i, NormalDifference n (((↑(a i)⁻¹ : ZMod n) * s).val) := by
   classical
-  simp only [canonicalConnections, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [canonicalConnections, 𝒠, 𝒬, true_and]
 
 theorem canonicalConnections_no_inverse_pairs {n : Nat} [NeZero n] {I : Type*}
     (a : I → (ZMod n)ˣ) :
@@ -1800,9 +1808,9 @@ theorem canonicalConnections_no_inverse_pairs {n : Nat} [NeZero n] {I : Type*}
   intro s hs s' hs' he
   obtain ⟨_, hslt, _⟩ := (mem_canonicalConnections a s).mp hs
   obtain ⟨hspos', hslt', _⟩ := (mem_canonicalConnections a s').mp hs'
-  let : NeZero s' := ⟨fun hz => by simp only [hz, ZMod.val_zero] at hspos'; omega⟩
-  rw [he, ZMod.val_neg_of_ne_zero] at hslt
-  have hsn := ZMod.val_lt s'
+  let : NeZero s' := ⟨fun hz => by simp only [hz, 𝓯] at hspos'; omega⟩
+  rw [he, 𝒲] at hslt
+  have hsn := 𝒰 s'
   omega
 
 theorem canonicalConnections_normal {n : Nat} [NeZero n] {I : Type*}
@@ -1816,8 +1824,8 @@ theorem canonicalConnections_rep {n : Nat} [NeZero n] {I : Type*}
     (hnormal : ∀ i, NormalDifference n (((↑(a i)⁻¹ : ZMod n) * s).val)) :
     s ∈ canonicalConnections a ∨ -s ∈ canonicalConnections a := by
   let : NeZero s := ⟨hs⟩
-  have hspos : 0 < s.val := ZMod.val_pos.mpr hs
-  have hsn := ZMod.val_lt s
+  have hspos : 0 < s.val := 𝔄.mpr hs
+  have hsn := 𝒰 s
   by_cases hhalf : 2 * s.val < n
   · exact Or.inl ((mem_canonicalConnections a s).mpr ⟨hspos, hhalf, hnormal⟩)
   · apply Or.inr
@@ -1825,13 +1833,13 @@ theorem canonicalConnections_rep {n : Nat} [NeZero n] {I : Type*}
     have hneq : 2 * s.val ≠ n := by
       intro he
       apply hinv
-      apply ZMod.val_injective n
-      rw [ZMod.val_neg_of_ne_zero]
+      apply 𝓒 n
+      rw [𝒲]
       omega
     refine ⟨?_, ?_, ?_⟩
-    · rw [ZMod.val_neg_of_ne_zero]
+    · rw [𝒲]
       omega
-    · rw [ZMod.val_neg_of_ne_zero]
+    · rw [𝒲]
       omega
     · intro i
       rw [mul_neg]
@@ -1846,8 +1854,8 @@ theorem unit_ne_neg {n : Nat} [NeZero n] (hn : 2 < n) (a : (ZMod n)ˣ) :
     calc
       (2 : ZMod n) = 1 - -1 := by ring
       _ = 0 := by rw [← h, sub_self]
-  have hd : n ∣ 2 := (ZMod.natCast_eq_zero_iff 2 n).mp htwo
-  have hle := Nat.le_of_dvd (by omega : 0 < 2) hd
+  have hd : n ∣ 2 := (𝔓 2 n).mp htwo
+  have hle := 𝓰 (by omega : 0 < 2) hd
   omega
 
 theorem unit_ne_zero_of_two_lt {n : Nat} [NeZero n] (hn : 2 < n) (a : (ZMod n)ˣ) :
@@ -1865,7 +1873,7 @@ theorem ShortCompatible.normal {n : Nat} [NeZero n] {I : Type*} {q : Nat}
     NormalDifference n (((↑(a i)⁻¹ : ZMod n) * (a j : ZMod n)).val) := by
   by_cases hij : i = j
   · subst j
-    rw [Units.inv_mul, ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt hn]
+    rw [Units.inv_mul, 𝓓, 𝒜 hn]
     exact Or.inl rfl
   · exact Or.inr (Or.inr (ha i j hij).2)
 
@@ -1874,10 +1882,10 @@ theorem ShortCompatible.signedDistinct {n : Nat} [NeZero n] {I : Type*} {q : Nat
     {i j : I} (hij : i ≠ j) : SignedDistinct (a i : ZMod n) (a j : ZMod n) := by
   have hm := (ha i j hij).2
   have hval : (1 : ZMod n).val = 1 := by
-    rw [ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by omega : 1 < n)]
+    rw [𝓓, 𝒜 (by omega : 1 < n)]
   have hneone : (1 : ZMod n) ≠ 0 := by
     intro he
-    simp only [he, ZMod.val_zero] at hval
+    simp only [he, 𝓯] at hval
     omega
   let : NeZero (1 : ZMod n) := ⟨hneone⟩
   refine ⟨?_, ?_⟩
@@ -1889,7 +1897,7 @@ theorem ShortCompatible.signedDistinct {n : Nat} [NeZero n] {I : Type*} {q : Nat
       simpa only [mul_neg, Units.inv_mul] using congrArg (fun x => (↑(a i)⁻¹ : ZMod n) * x) he
     have hr : (↑(a i)⁻¹ : ZMod n) * (a j : ZMod n) = -1 := by
       simpa only [neg_neg] using (congrArg Neg.neg he').symm
-    rw [hr, ZMod.val_neg_of_ne_zero, hval] at hm
+    rw [hr, 𝒲, hval] at hm
     omega
 
 theorem ShortCompatible.off_lengths {n : Nat} [NeZero n] {I : Type*} {q : Nat}
@@ -1899,10 +1907,9 @@ theorem ShortCompatible.off_lengths {n : Nat} [NeZero n] {I : Type*} {q : Nat}
   obtain ⟨hsmall, hm⟩ := ha i j hij
   have he : (↑(a i)⁻¹ : ZMod n) * (ℓ : ZMod n) * (a j : ZMod n) =
       (ℓ : ZMod n) * ((↑(a i)⁻¹ : ZMod n) * (a j : ZMod n)) := by ring
-  rw [he, ZMod.val_mul, ZMod.val_natCast, Nat.mod_eq_of_lt (hℓ.trans_lt hq),
-    Nat.mod_eq_of_lt (lt_of_le_of_lt (Nat.mul_le_mul_right _ hℓ) hsmall)]
+  rw [he, ZMod.val_mul, 𝒨, 𝒜 (hℓ.trans_lt hq), 𝒜 (lt_of_le_of_lt (𝒣 _ hℓ) hsmall)]
   apply Or.inr ∘ Or.inr
-  rw [Nat.mul_mod, hmod, hm]
+  rw [𝒵, hmod, hm]
 
 theorem ShortCompatible.rep {n : Nat} [NeZero n] {I : Type*} {q : Nat}
     (hn : n % 3 = 1) (hn' : 2 < n) {a : I → (ZMod n)ˣ} (ha : ShortCompatible q a) (i : I) :
@@ -1943,36 +1950,36 @@ theorem disjoint_words_of_avoidance {A : Type*} [AddCommGroup A] (J : Finset A)
   | succ r ih =>
     intro F hF
     obtain ⟨w, hw, hwmem, hwavoid⟩ := hex F (by omega)
-    let S : Finset A := Finset.univ.image w ∪ Finset.univ.image (fun p => -w p)
+    let S : Finset A := 𝒞.image w ∪ 𝒞.image (fun p => -w p)
     let F' := F ∪ S
     have hS : S.card ≤ 6 := by
-      have h₁ := Finset.card_image_le (s := (Finset.univ : Finset (Fin 3))) (f := w)
-      have h₂ := Finset.card_image_le (s := (Finset.univ : Finset (Fin 3))) (f := fun p => -w p)
-      have h₃ := Finset.card_union_le (Finset.univ.image w) (Finset.univ.image (fun p => -w p))
-      simp only [Finset.card_univ, Fintype.card_fin] at h₁ h₂
+      have h₁ := 𝓌 (s := (𝒞 : Finset (Fin 3))) (f := w)
+      have h₂ := 𝓌 (s := (𝒞 : Finset (Fin 3))) (f := fun p => -w p)
+      have h₃ := 𝓦 (𝒞.image w) (𝒞.image (fun p => -w p))
+      simp only [𝓏, 𝓁] at h₁ h₂
       dsimp [S]
       omega
     have hF' : F'.card + 6 * r ≤ B := by
-      have h := Finset.card_union_le F S
+      have h := 𝓦 F S
       dsimp [F']
       omega
     obtain ⟨T, hTsum, hTmem, hTavoid, hTsep⟩ := ih F' hF'
     have hTF : ∀ i p, T i p ∉ F := by
       intro i p h
-      exact hTavoid i p (Finset.mem_union_left S h)
+      exact hTavoid i p (𝓺 S h)
     have hTw : ∀ i p q, SignedDistinct (T i p) (w q) := by
       intro i p q
       constructor
       · intro he
         apply hTavoid i p
-        apply Finset.mem_union_right
-        apply Finset.mem_union_left
-        exact Finset.mem_image.mpr ⟨q, Finset.mem_univ _, he.symm⟩
+        apply 𝓛
+        apply 𝓺
+        exact 𝒩.mpr ⟨q, 𝒬 _, he.symm⟩
       · intro he
         apply hTavoid i p
-        apply Finset.mem_union_right
-        apply Finset.mem_union_right
-        exact Finset.mem_image.mpr ⟨q, Finset.mem_univ _, he.symm⟩
+        apply 𝓛
+        apply 𝓛
+        exact 𝒩.mpr ⟨q, 𝒬 _, he.symm⟩
     let W : Fin (r + 1) → Fin 3 → A := Fin.cases w T
     refine ⟨W, ?_, ?_, ?_, ?_⟩
     · intro i
@@ -2007,11 +2014,11 @@ theorem hasSignedWords_of_avoidance {A : Type*} [AddCommGroup A]
   refine ⟨W, hsum, hmem, ?_, hsep⟩
   intro i p
   have hw : W i p ≠ s ∧ W i p ≠ -s := by
-    simpa only [F, Finset.mem_insert, Finset.mem_singleton, not_or] using havoid i p
+    simpa only [F, 𝓙, 𝔧, not_or] using havoid i p
   exact (show SignedDistinct (W i p) s from hw).symm
 
 theorem badEdges_le_of_injective_map {V W : Type*} [Finite W]
-    (G : SimpleGraph V) (H : SimpleGraph W) (f : V → W) (hf : Function.Injective f)
+    (G : SimpleGraph V) (H : SimpleGraph W) (f : V → W) (hf : 𝒥 f)
     (hadj : ∀ v w, G.Adj v w → H.Adj (f v) (f w)) {k : Nat} (c : W → Fin k) :
     (badEdges G (fun v => c (f v))).ncard ≤ (badEdges H c).ncard := by
   apply Set.ncard_le_ncard_of_injOn (Sym2.map f)
@@ -2026,8 +2033,7 @@ theorem punctured_coloring_of_critical {V : Type*} (G : SimpleGraph V) {k : Nat}
   have hlt := hG.2 v
   change ((⊤ : G.Subgraph).deleteVerts {v}).coe.chromaticNumber <
     (⊤ : G.Subgraph).coe.chromaticNumber at hlt
-  rw [SimpleGraph.chromaticNumber_congr SimpleGraph.Subgraph.topIso, hG.1, Nat.cast_add,
-    Nat.cast_one] at hlt
+  rw [SimpleGraph.chromaticNumber_congr SimpleGraph.Subgraph.topIso, hG.1, 𝒧, 𝒳] at hlt
   obtain ⟨C⟩ := SimpleGraph.chromaticNumber_le_iff_colorable.mp (ENat.lt_natCast_add_one_iff.mp hlt)
   let c : V → Fin k := fun w => if h : w = v then ⟨0, hk⟩ else C ⟨w, by simpa using h⟩
   refine ⟨c, ?_⟩
@@ -2047,7 +2053,7 @@ theorem badEdges_bound_of_erdos944 {V : Type*} (G : SimpleGraph V) {k r : Nat}
     have h := SimpleGraph.deleteEdges_adj.mp hadj
     exact h.2 ⟨v, w, rfl, h.1, heq⟩
   change (G.deleteEdges (badEdges G c)).chromaticNumber < G.chromaticNumber
-  rw [hG.1.1, Nat.cast_add, Nat.cast_one]
+  rw [hG.1.1, 𝒧, 𝒳]
   exact lt_of_le_of_lt hcol.chromaticNumber_le (ENat.lt_natCast_add_one_iff.mpr le_rfl)
 
 theorem erdos944_of_equiv {V W : Type*} [Finite V] [Nonempty V]
@@ -2072,24 +2078,24 @@ theorem exists_large_crt {I : Type*} [Fintype I] (m a : I → Nat)
     (hm : ∀ i, 0 < m i) (hcop : Pairwise (fun i j => (m i).Coprime (m j))) (B : Nat) :
     ∃ x : Nat, B < x ∧ ∀ i, x % m i = a i % m i := by
   classical
-  obtain ⟨x, hx⟩ := Nat.chineseRemainderOfFinset a m Finset.univ
-    (fun i _ => Nat.ne_of_gt (hm i)) (fun i _ j _ hij => hcop hij)
+  obtain ⟨x, hx⟩ := Nat.chineseRemainderOfFinset a m 𝒞
+    (fun i _ => 𝓖 (hm i)) (fun i _ j _ hij => hcop hij)
   let P := ∏ i : I, m i
-  have hP : 0 < P := Finset.prod_pos (fun i _ => hm i)
+  have hP : 0 < P := 𝓑 (fun i _ => hm i)
   refine ⟨x + (B + 1) * P, ?_, ?_⟩
   · nlinarith
   · intro i
-    have hi : m i ∣ P := Finset.dvd_prod_of_mem m (Finset.mem_univ i)
+    have hi : m i ∣ P := 𝔞 m (𝒬 i)
     change (x + (B + 1) * P) % m i = a i % m i
-    rw [Nat.add_mod, Nat.mul_mod, Nat.mod_eq_zero_of_dvd hi, Nat.mul_zero,
-      Nat.zero_mod, Nat.add_zero, Nat.mod_mod]
-    exact hx i (Finset.mem_univ i)
+    rw [𝒱, 𝒵, 𝓅 hi, Nat.mul_zero,
+      Nat.zero_mod, 𝔅, 𝔌]
+    exact hx i (𝒬 i)
 
 theorem coprime_fifteen_of_remainders {q : Nat} (hq₃ : q % 3 = 1) (hq₅ : q % 5 ≠ 0) :
     q.Coprime 15 := by
   have hcases : q % 15 = 1 ∨ q % 15 = 4 ∨ q % 15 = 7 ∨ q % 15 = 13 := by omega
   change Nat.gcd q 15 = 1
-  rw [Nat.gcd_comm, Nat.gcd_rec]
+  rw [Nat.gcd_comm, 𝔍]
   rcases hcases with h | h | h | h <;> rw [h] <;> decide
 
 theorem exists_gap_parameter (r : Nat) :
@@ -2100,7 +2106,7 @@ theorem exists_gap_parameter (r : Nat) :
 
 theorem canonical_deficit_one (m : Nat) : characterDeficit (3 * m + 1) (m : Int) = 1 := by
   unfold characterDeficit
-  rw [Int.emod_eq_of_lt (Int.natCast_nonneg _) (by omega), min_eq_left (by omega)]
+  rw [𝓉 (𝔂 _) (by omega), min_eq_left (by omega)]
   have he : ((3 * m + 1 : Nat) : Int) - 3 * (m : Int) = 1 := by omega
   rw [he]
   decide
@@ -2120,18 +2126,18 @@ structure ParameterFamily (q N : Nat) where
 
 theorem coprime_of_remainder_one {a m : Nat} (h : a % m = 1) : a.Coprime m := by
   change Nat.gcd a m = 1
-  rw [Nat.gcd_comm, Nat.gcd_rec, h, Nat.gcd_one_left]
+  rw [Nat.gcd_comm, 𝔍, h, Nat.gcd_one_left]
 
 theorem crtFactor_pos (q κ : Nat) : 0 < crtFactor q κ := by
   unfold crtFactor
   omega
 
 theorem crtFactor_mod_fifteen (q κ : Nat) : crtFactor q κ % 15 = 1 := by
-  norm_num [crtFactor, Nat.add_mod, Nat.mul_mod]
+  norm_num [crtFactor, 𝒱, 𝒵]
 
 theorem crtFactor_mod_base {q κ : Nat} (hq : 0 < q) : crtFactor q κ % (30 * q) = 1 := by
   have hD : 1 < 30 * q := by omega
-  simp [crtFactor, Nat.add_mod, Nat.mod_eq_of_lt hD]
+  simp [crtFactor, 𝒱, 𝒜 hD]
 
 theorem crtFactor_add {q κ : Nat} (hq : 0 < q) (hk : 1 ≤ κ) :
     crtFactor q κ + (30 * q - 1) = 30 * q * κ := by
@@ -2148,7 +2154,7 @@ theorem kappa_coprime_crtFactor {q κ : Nat} (hq : 0 < q) (hk : 1 ≤ κ)
   have hgd := Nat.gcd_dvd_right κ (crtFactor q κ)
   have hgD : Nat.gcd κ (crtFactor q κ) ∣ 30 * q - 1 := by
     have h := Nat.dvd_sub (dvd_mul_of_dvd_right hgκ (30 * q)) hgd
-    rwa [← crtFactor_add hq hk, Nat.add_sub_cancel_left] at h
+    rwa [← crtFactor_add hq hk, 𝔖] at h
   have h := Nat.dvd_gcd hgκ hgD
   rw [hc.gcd_eq_one] at h
   exact Nat.eq_one_of_dvd_one h
@@ -2157,15 +2163,15 @@ theorem crtFactor_mod_aux {q κ : Nat} (hq : 0 < q) (hk : 1 ≤ κ)
     (hκ : κ % (5 * (30 * q - 1)) = 1) :
     crtFactor q κ % (5 * (30 * q - 1)) = 1 := by
   have hA : 1 < 5 * (30 * q - 1) := by omega
-  have he : Nat.ModEq (5 * (30 * q - 1)) 1 κ := by
-    simpa only [Nat.ModEq, Nat.mod_eq_of_lt hA] using hκ.symm
+  have he : 𝒡 (5 * (30 * q - 1)) 1 κ := by
+    simpa only [𝒡, 𝒜 hA] using hκ.symm
   have hd : 5 * (30 * q - 1) ∣ κ - 1 := (Nat.modEq_iff_dvd' hk).mp he
-  simp [crtFactor, Nat.add_mod, Nat.mul_mod, Nat.mod_eq_zero_of_dvd hd, Nat.mod_eq_of_lt hA]
+  simp [crtFactor, 𝒱, 𝒵, 𝓅 hd, 𝒜 hA]
 
 theorem kappa_mod_fifteen {q κ : Nat} (h₃ : κ % 3 = 0)
     (hκ : κ % (5 * (30 * q - 1)) = 1) : κ % 15 = 6 := by
   have h₅ : κ % 5 = 1 := by
-    have h := Nat.mod_mod_of_dvd κ (dvd_mul_right 5 (30 * q - 1))
+    have h := 𝓬 κ (dvd_mul_right 5 (30 * q - 1))
     rw [hκ] at h
     exact h.symm
   omega
@@ -2174,7 +2180,7 @@ theorem crtFactor_coprime_aux {q κ : Nat} (hq : 0 < q) (hk : 1 ≤ κ)
     (hκ : κ % (5 * (30 * q - 1)) = 1) :
     (crtFactor q κ).Coprime (3 * (5 * (30 * q - 1))) := by
   have h₃ : crtFactor q κ % 3 = 1 := by
-    have h := Nat.mod_mod_of_dvd (crtFactor q κ) (by decide : 3 ∣ 15)
+    have h := 𝓬 (crtFactor q κ) (by decide : 3 ∣ 15)
     rw [crtFactor_mod_fifteen] at h
     exact h.symm
   exact (coprime_of_remainder_one h₃).mul_right
@@ -2211,17 +2217,17 @@ theorem exists_inverse_residue {a m : Nat} (hm : 1 < m) (ha : a.Coprime m) :
   let : NeZero m := ⟨by omega⟩
   let b := ((a : ZMod m)⁻¹).val
   have he : (a : ZMod m) * (b : ZMod m) = 1 := by
-    simpa only [b, ZMod.natCast_zmod_val] using ZMod.coe_mul_inv_eq_one a ha
-  have hr : Nat.ModEq m (a * b) 1 :=
-    (ZMod.natCast_eq_natCast_iff _ _ _).mp (by simpa only [Nat.cast_mul, Nat.cast_one] using he)
-  exact ⟨b, Eq.trans hr (Nat.mod_eq_of_lt hm)⟩
+    simpa only [b, 𝒸] using 𝔕 a ha
+  have hr : 𝒡 m (a * b) 1 :=
+    (𝓫 _ _ _).mp (by simpa only [𝒾, 𝒳] using he)
+  exact ⟨b, Eq.trans hr (𝒜 hm)⟩
 
 theorem crtFactor_ge_kappa {q κ : Nat} (hq : 0 < q) (hk : 1 ≤ κ) :
     κ ≤ crtFactor q κ := by
   unfold crtFactor
   have hD : 1 ≤ 30 * q := by omega
   have hκ : κ - 1 + 1 = κ := by omega
-  nlinarith [Nat.mul_le_mul_right (κ - 1) hD]
+  nlinarith [𝒣 (κ - 1) hD]
 
 theorem exists_parameter_extension {q N : Nat} (hq : 0 < q)
     (p : ParameterFamily q N) (B : Nat) :
@@ -2235,13 +2241,13 @@ theorem exists_parameter_extension {q N : Nat} (hq : 0 < q)
   have hA : 1 < A := by dsimp [A]; omega
   have hA₃ : A % 3 = 1 := by dsimp [A]; omega
   have hbase : (3 : Nat).Coprime A := (coprime_of_remainder_one hA₃).symm
-  let c := Nat.chineseRemainder hbase 0 1
+  let c := 𝓽 hbase 0 1
   have hd : ∀ i, 1 < d i := by
     intro i
     have hi := p.large i
     dsimp [d, crtFactor]
     have hki : 0 < p.kappa i - 1 := by omega
-    have hprod := Nat.mul_pos (show 0 < 30 * q by omega) hki
+    have hprod := 𝓂 (show 0 < 30 * q by omega) hki
     omega
   have hi : ∀ i, (D * p.kappa i).Coprime (d i) := by
     intro i
@@ -2250,23 +2256,23 @@ theorem exists_parameter_extension {q N : Nat} (hq : 0 < q)
   choose v hv using fun i => exists_inverse_residue (hd i) (hi i)
   let a := fun i => v i * (1 + p.kappa i * (D - 1))
   obtain ⟨κ, hκ, hκbase, hκmods⟩ := exists_large_crt_with_base (3 * A) c.val
-    (Nat.mul_pos (by decide) (by omega)) d a (fun i => by have h := hd i; omega)
+    (𝓂 (by decide) (by omega)) d a (fun i => by have h := hd i; omega)
     p.coprime (fun i => crtFactor_coprime_aux hq (by have h := p.large i; omega) (p.mod_aux i))
     (B + 6)
   have hlarge : 6 ≤ κ := by omega
   have hκge : 1 ≤ κ := by omega
-  have hmod : Nat.ModEq (3 * A) κ c.val := hκbase
+  have hmod : 𝒡 (3 * A) κ c.val := hκbase
   have hthree : κ % 3 = 0 := (hmod.of_dvd (dvd_mul_right 3 A)).trans c.property.1
   have haux : κ % A = 1 := by
     have h := (hmod.of_dvd (dvd_mul_left A 3)).trans c.property.2
-    exact Eq.trans h (Nat.mod_eq_of_lt hA)
+    exact Eq.trans h (𝒜 hA)
   refine ⟨κ, hlarge, lt_of_lt_of_le (by omega : B < κ) (crtFactor_ge_kappa hq hκge),
     hthree, haux, ?_⟩
   intro i
-  have hki : Nat.ModEq (d i) κ (a i) := hκmods i
-  have hvi : Nat.ModEq (d i) (D * p.kappa i * v i) 1 := by
-    simpa only [Nat.ModEq, Nat.mod_eq_of_lt (hd i)] using hv i
-  have hlin : Nat.ModEq (d i) (D * p.kappa i * κ) (1 + p.kappa i * (D - 1)) := by
+  have hki : 𝒡 (d i) κ (a i) := hκmods i
+  have hvi : 𝒡 (d i) (D * p.kappa i * v i) 1 := by
+    simpa only [𝒡, 𝒜 (hd i)] using hv i
+  have hlin : 𝒡 (d i) (D * p.kappa i * κ) (1 + p.kappa i * (D - 1)) := by
     calc
       D * p.kappa i * κ ≡ D * p.kappa i * a i [MOD d i] := hki.mul_left _
       _ = (D * p.kappa i * v i) * (1 + p.kappa i * (D - 1)) := by dsimp [a]; ring
@@ -2277,7 +2283,7 @@ theorem exists_parameter_extension {q N : Nat} (hq : 0 < q)
     dsimp [D]
     nlinarith [congrArg (fun x => p.kappa i * x) h]
   rw [he] at hlin
-  exact Eq.trans (hlin.add_right_cancel' _) (Nat.mod_eq_of_lt (hd i))
+  exact Eq.trans (hlin.add_right_cancel' _) (𝒜 (hd i))
 
 theorem parameterFamily_extend {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N) :
     Nonempty (ParameterFamily q (N + 1)) := by
@@ -2290,10 +2296,9 @@ theorem parameterFamily_extend {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N
   have hsep : ∀ i, 10 * q * (5 * crtFactor q (p.kappa i)) < 5 * crtFactor q κ := by
     intro i
     have hi : 10 * q * (5 * crtFactor q (p.kappa i)) ≤
-        ∑ j : Fin N, 10 * q * (5 * crtFactor q (p.kappa j)) :=
-      Finset.single_le_sum
+        ∑ j : Fin N, 10 * q * (5 * crtFactor q (p.kappa j)) := 𝓿
         (f := fun j : Fin N => 10 * q * (5 * crtFactor q (p.kappa j)))
-        (fun j _ => Nat.zero_le _) (Finset.mem_univ i)
+        (fun j _ => 𝒯 _) (𝒬 i)
     dsimp [B] at hB
     omega
   have hcop : ∀ i, (crtFactor q κ).Coprime (crtFactor q (p.kappa i)) := by
@@ -2303,7 +2308,7 @@ theorem parameterFamily_extend {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N
       have hlargei := p.large i
       omega
     apply Nat.coprime_of_mul_modEq_one (p.kappa i)
-    simpa only [Nat.ModEq, Nat.mod_eq_of_lt hi, Nat.mul_comm] using hcross i
+    simpa only [𝒡, 𝒜 hi, 𝓷] using hcross i
   refine ⟨{
     kappa := Fin.snoc p.kappa κ
     large := ?_
@@ -2386,21 +2391,21 @@ theorem exists_parameter_family (q : Nat) (hq : 0 < q) (N : Nat) :
 theorem exists_negative_inverse_residue {a m : Nat} (hm : 1 < m) (ha : a.Coprime m) :
     ∃ b : Nat, (a * b + 1) % m = 0 := by
   obtain ⟨v, hv⟩ := exists_inverse_residue hm ha
-  have hv' : Nat.ModEq m (a * v) 1 := by
-    simpa only [Nat.ModEq, Nat.mod_eq_of_lt hm] using hv
+  have hv' : 𝒡 m (a * v) 1 := by
+    simpa only [𝒡, 𝒜 hm] using hv
   refine ⟨(m - 1) * v, ?_⟩
-  have he : Nat.ModEq m (a * ((m - 1) * v) + 1) m := by
+  have he : 𝒡 m (a * ((m - 1) * v) + 1) m := by
     calc
       a * ((m - 1) * v) + 1 = (a * v) * (m - 1) + 1 := by ring
       _ ≡ 1 * (m - 1) + 1 [MOD m] := (hv'.mul_right _).add_right 1
       _ = m := by omega
-  exact Eq.trans he (Nat.mod_self m)
+  exact Eq.trans he (𝔚 m)
 
 theorem coprime_of_dvd_mul_add_one {a κ n : Nat} (h : a ∣ κ * n + 1) :
     a.Coprime n := by
   have hc : n.Coprime (κ * n + 1) :=
     (Nat.coprime_mul_right_add_right n 1 κ).mpr (Nat.coprime_one_right n)
-  exact (Nat.Coprime.coprime_dvd_right h hc).symm
+  exact (𝓧 h hc).symm
 
 theorem exists_graph_order {q N : Nat} (hq : 0 < q) (hq15 : q.Coprime 15)
     (p : ParameterFamily q N) (B : Nat) :
@@ -2417,17 +2422,17 @@ theorem exists_graph_order {q N : Nat} (hq : 0 < q) (hq15 : q.Coprime 15)
   have hk : ∀ i, (p.kappa i).Coprime (d i) := fun i =>
     kappa_coprime_crtFactor hq (by have h := p.large i; omega) (p.mod_aux i)
   choose a ha using fun i => exists_negative_inverse_residue (hd i) (hk i)
-  let c := Nat.chineseRemainder hq15 0 4
+  let c := 𝓽 hq15 0 4
   have hbase : ∀ i, (d i).Coprime (q * 15) := by
     intro i
     have hi : (d i).Coprime q :=
       (coprime_of_remainder_one (crtFactor_mod_base hq)).coprime_mul_left_right
     exact hi.mul_right (coprime_of_remainder_one (crtFactor_mod_fifteen q (p.kappa i)))
   obtain ⟨n, hn, hnbase, hnmods⟩ := exists_large_crt_with_base (q * 15) c.val
-    (Nat.mul_pos hq (by decide)) d a (fun i => by have h := hd i; omega)
+    (𝓂 hq (by decide)) d a (fun i => by have h := hd i; omega)
     p.coprime hbase B
-  have hbase' : Nat.ModEq (q * 15) n c.val := hnbase
-  have hnq : q ∣ n := Nat.dvd_of_mod_eq_zero
+  have hbase' : 𝒡 (q * 15) n c.val := hnbase
+  have hnq : q ∣ n := 𝓆
     ((hbase'.of_dvd (dvd_mul_right q 15)).trans c.property.1)
   have hn15 : n % 15 = 4 := Eq.trans
     ((hbase'.of_dvd (dvd_mul_left 15 q)).trans c.property.2) (by decide : 4 % 15 = 4)
@@ -2439,13 +2444,13 @@ theorem exists_graph_order {q N : Nat} (hq : 0 < q) (hq15 : q.Coprime 15)
     have h := kappa_mod_fifteen (p.mod_three i) (p.mod_aux i)
     omega
   have hfive : 5 ∣ p.kappa i * n + 1 := by
-    apply Nat.dvd_of_mod_eq_zero
-    simp [Nat.add_mod, Nat.mul_mod, hκ5, hn5]
+    apply 𝓆
+    simp [𝒱, 𝒵, hκ5, hn5]
   have hdi : d i ∣ p.kappa i * n + 1 := by
-    have h : Nat.ModEq (d i) n (a i) := hnmods i
-    exact Nat.dvd_of_mod_eq_zero (Eq.trans ((h.mul_left (p.kappa i)).add_right 1) (ha i))
+    have h : 𝒡 (d i) n (a i) := hnmods i
+    exact 𝓆 (Eq.trans ((h.mul_left (p.kappa i)).add_right 1) (ha i))
   have hcop : (5 : Nat).Coprime (d i) :=
-    (Nat.Coprime.coprime_dvd_right (by decide : 5 ∣ 15)
+    (𝓧 (by decide : 5 ∣ 15)
       (coprime_of_remainder_one (crtFactor_mod_fifteen q (p.kappa i)))).symm
   exact hcop.mul_dvd_of_dvd_of_dvd hfive hdi
 
@@ -2464,20 +2469,20 @@ def ParameterFamily.orientation {q N : Nat} (p : ParameterFamily q N) : Fin (N +
   Fin.cons 1 (fun i => 5 * crtFactor q (p.kappa i))
 
 theorem parameter_period_pos {q N : Nat} (p : ParameterFamily q N) : 0 < p.period := by
-  exact Nat.mul_pos (by decide) (Finset.prod_pos (fun i _ => crtFactor_pos q (p.kappa i)))
+  exact 𝓂 (by decide) (𝓑 (fun i _ => crtFactor_pos q (p.kappa i)))
 
 theorem orientation_pos {q N : Nat} (p : ParameterFamily q N) (i : Fin (N + 1)) :
     0 < p.orientation i := by
   refine Fin.cases ?_ (fun j => ?_) i
   · exact Nat.zero_lt_one
-  · exact Nat.mul_pos (by decide) (crtFactor_pos q (p.kappa j))
+  · exact 𝓂 (by decide) (crtFactor_pos q (p.kappa j))
 
 theorem orientation_dvd_period {q N : Nat} (p : ParameterFamily q N) (i : Fin (N + 1)) :
     p.orientation i ∣ p.period := by
   refine Fin.cases ?_ (fun j => ?_) i
   · exact one_dvd _
-  · obtain ⟨v, hv⟩ := Finset.dvd_prod_of_mem (fun j : Fin N => crtFactor q (p.kappa j))
-      (Finset.mem_univ j)
+  · obtain ⟨v, hv⟩ := 𝔞 (fun j : Fin N => crtFactor q (p.kappa j))
+      (𝒬 j)
     refine ⟨3 * v, ?_⟩
     change 15 * (∏ j : Fin N, crtFactor q (p.kappa j)) = (5 * crtFactor q (p.kappa j)) * (3 * v)
     rw [hv]
@@ -2489,7 +2494,7 @@ theorem orientation_mod_three {q N : Nat} (p : ParameterFamily q N) (i : Fin N) 
     have h := crtFactor_mod_fifteen q (p.kappa i)
     omega
   change (5 * crtFactor q (p.kappa i)) % 3 = 2
-  simp [Nat.mul_mod, h]
+  simp [𝒵, h]
 
 structure CyclicIntegerData (r : Nat) where
   t : Nat
@@ -2526,17 +2531,16 @@ theorem exists_cyclic_integer_data (r : Nat) : Nonempty (CyclicIntegerData r) :=
   }⟩
 
 theorem cyclic_data_period_lt_order {r : Nat} (p : CyclicIntegerData r) : p.family.period < p.n := by
-  have hP : p.family.period ≤ p.family.period ^ 2 := Nat.le_self_pow (by decide) _
-  have hC : 0 < 1000 * (r + 1) * (3 * p.t + 1) :=
-    Nat.mul_pos (Nat.mul_pos (by decide) (by omega)) (by omega)
-  exact lt_of_le_of_lt (hP.trans (Nat.le_mul_of_pos_left _ hC)) p.large_order
+  have hP : p.family.period ≤ p.family.period ^ 2 := 𝔏 (by decide) _
+  have hC : 0 < 1000 * (r + 1) * (3 * p.t + 1) := 𝓂 (𝓂 (by decide) (by omega)) (by omega)
+  exact lt_of_le_of_lt (hP.trans (𝒻 _ hC)) p.large_order
 
 theorem cyclic_data_order_pos {r : Nat} (p : CyclicIntegerData r) : 0 < p.n :=
   (parameter_period_pos p.family).trans (cyclic_data_period_lt_order p)
 
 theorem cyclic_data_orientation_lt_order {r : Nat} (p : CyclicIntegerData r)
     (i : Fin (3 * p.t + 1)) : p.family.orientation i < p.n :=
-  lt_of_le_of_lt (Nat.le_of_dvd (parameter_period_pos p.family) (orientation_dvd_period p.family i))
+  lt_of_le_of_lt (𝓰 (parameter_period_pos p.family) (orientation_dvd_period p.family i))
     (cyclic_data_period_lt_order p)
 
 theorem cyclic_data_orientation_coprime {r : Nat} (p : CyclicIntegerData r)
@@ -2546,70 +2550,67 @@ theorem cyclic_data_orientation_coprime {r : Nat} (p : CyclicIntegerData r)
   · exact p.direction_coprime j
 
 def CyclicIntegerData.unitDirection {r : Nat} (p : CyclicIntegerData r)
-    (i : ZMod (3 * p.t + 1)) : (ZMod p.n)ˣ :=
-  ZMod.unitOfCoprime (p.family.orientation ⟨i.val, ZMod.val_lt i⟩)
+    (i : ZMod (3 * p.t + 1)) : (ZMod p.n)ˣ := 𝔪 (p.family.orientation ⟨i.val, 𝒰 i⟩)
     (cyclic_data_orientation_coprime p _)
 
 theorem cyclic_data_unitDirection_val {r : Nat} (p : CyclicIntegerData r)
     (i : ZMod (3 * p.t + 1)) :
     ((p.unitDirection i : (ZMod p.n)ˣ) : ZMod p.n).val =
-      p.family.orientation ⟨i.val, ZMod.val_lt i⟩ := by
-  let : NeZero p.n := ⟨Nat.ne_of_gt (cyclic_data_order_pos p)⟩
-  change (p.family.orientation ⟨i.val, ZMod.val_lt i⟩ : ZMod p.n).val = _
-  rw [ZMod.val_natCast, Nat.mod_eq_of_lt (cyclic_data_orientation_lt_order p _)]
+      p.family.orientation ⟨i.val, 𝒰 i⟩ := by
+  let : NeZero p.n := ⟨𝓖 (cyclic_data_order_pos p)⟩
+  change (p.family.orientation ⟨i.val, 𝒰 i⟩ : ZMod p.n).val = _
+  rw [𝒨, 𝒜 (cyclic_data_orientation_lt_order p _)]
 
 theorem coordinate_numerator_dvd {a κ n s : Nat} (h : a ∣ κ * n + 1) :
     a ∣ s + (κ * s % a) * n := by
-  have he : Nat.ModEq a (κ * s % a) (κ * s) := Nat.mod_modEq _ _
+  have he : 𝒡 a (κ * s % a) (κ * s) := 𝓣 _ _
   have he' := (he.mul_right n).add_left s
   have hid : s + (κ * s) * n = s * (κ * n + 1) := by ring
   rw [hid] at he'
-  exact Nat.dvd_of_mod_eq_zero
-    (Eq.trans he' (Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_right h s)))
+  exact 𝓆
+    (Eq.trans he' (𝓅 (dvd_mul_of_dvd_right h s)))
 
 theorem normalized_coordinate_formula {a κ n s : Nat} (hn : 0 < n) (ha : 0 < a)
     (hs : s < n) (h : a ∣ κ * n + 1) :
     ((a : ZMod n)⁻¹ * (s : ZMod n)).val = (s + (κ * s % a) * n) / a := by
-  let : NeZero n := ⟨Nat.ne_of_gt hn⟩
+  let : NeZero n := ⟨𝓖 hn⟩
   let e := κ * s % a
   let R := (s + e * n) / a
-  have hR : a * R = s + e * n := Nat.mul_div_cancel' (coordinate_numerator_dvd h)
-  have he : e < a := Nat.mod_lt _ ha
+  have hR : a * R = s + e * n := 𝔩 (coordinate_numerator_dvd h)
+  have he : e < a := 𝒭 _ ha
   have hRlt : R < n := by
     have hsize : s + e * n < a * n := by nlinarith
     nlinarith
   have hc : a.Coprime n := coprime_of_dvd_mul_add_one h
   have hz : (a : ZMod n) * (R : ZMod n) = (s : ZMod n) := by
-    rw [← Nat.cast_mul, hR]
-    simp only [Nat.cast_add, Nat.cast_mul, ZMod.natCast_self, mul_zero, add_zero]
+    rw [← 𝒾, hR]
+    simp only [𝒧, 𝒾, 𝓘, mul_zero, add_zero]
   have hinv : (a : ZMod n)⁻¹ * (a : ZMod n) = 1 := by
     rw [mul_comm]
-    exact ZMod.coe_mul_inv_eq_one a hc
+    exact 𝔕 a hc
   have hval : (a : ZMod n)⁻¹ * (s : ZMod n) = (R : ZMod n) := by
     rw [← hz, ← mul_assoc, hinv, one_mul]
-  rw [hval, ZMod.val_natCast, Nat.mod_eq_of_lt hRlt]
+  rw [hval, 𝒨, 𝒜 hRlt]
 
 theorem normalized_coordinate_mul {a κ n s : Nat} (hn : 0 < n) (ha : 0 < a)
     (hs : s < n) (h : a ∣ κ * n + 1) :
     a * ((a : ZMod n)⁻¹ * (s : ZMod n)).val = s + (κ * s % a) * n := by
   rw [normalized_coordinate_formula hn ha hs h]
-  exact Nat.mul_div_cancel' (coordinate_numerator_dvd h)
+  exact 𝔩 (coordinate_numerator_dvd h)
 
 theorem normalized_coordinate_mod_three {a κ n s : Nat} (hn : 0 < n) (ha : 0 < a)
     (hs : s < n) (h : a ∣ κ * n + 1) (ha3 : a % 3 = 2) (hn3 : n % 3 = 1)
     (hs3 : s % 3 = 2) (he3 : (κ * s % a) % 3 = 2) :
     ((a : ZMod n)⁻¹ * (s : ZMod n)).val % 3 = 2 := by
   have he := congrArg (fun x : Nat => x % 3) (normalized_coordinate_mul hn ha hs h)
-  rw [Nat.mul_mod a _ 3, ha3, Nat.add_mod s _ 3, hs3,
-    Nat.mul_mod (κ * s % a) n 3, he3, hn3] at he
+  rw [𝒵 a _ 3, ha3, 𝒱 s _ 3, hs3, 𝒵 (κ * s % a) n 3, he3, hn3] at he
   omega
 
 theorem crtFactor_sub_kappa {q κ : Nat} (hq : 0 < q) (hk : 1 ≤ κ) :
     crtFactor q κ - κ = (30 * q - 1) * (κ - 1) := by
   have hD : 30 * q = (30 * q - 1) + 1 := by omega
   unfold crtFactor
-  rw [hD, Nat.add_mul, Nat.one_mul, Nat.add_assoc, Nat.sub_add_cancel hk,
-    Nat.add_sub_cancel, Nat.add_sub_cancel]
+  rw [hD, 𝓻, Nat.one_mul, 𝓐, 𝓄 hk, 𝔁, 𝔁]
 
 theorem orientation_cross_identity {q κ μ : Nat} (hq : 0 < q) (hk : 1 ≤ κ) (hm : 1 ≤ μ) :
     (5 * crtFactor q κ) * μ = (5 * crtFactor q μ) * (κ - 1) +
@@ -2626,7 +2627,7 @@ theorem kappa_short_bound {q κ : Nat} (hq : 0 < q) (hk : 6 ≤ κ) :
     40 * q * κ < 5 * crtFactor q κ := by
   have he := crtFactor_add (κ := κ) hq (by omega)
   have hD : (30 * q - 1) + 1 = 30 * q := by omega
-  have hκq := Nat.mul_le_mul_left q hk
+  have hκq := 𝒤 q hk
   nlinarith
 
 theorem forward_residual {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N)
@@ -2639,28 +2640,28 @@ theorem forward_residual {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N)
   have hE : E ≤ 5 * p.kappa j + p.orientation i.succ := by
     change 5 * p.kappa j + 5 * (crtFactor q (p.kappa i) - p.kappa i) ≤
       5 * p.kappa j + 5 * crtFactor q (p.kappa i)
-    exact Nat.add_le_add_left (Nat.mul_le_mul_left 5 (Nat.sub_le _ _)) _
+    exact Nat.add_le_add_left (𝒤 5 (Nat.sub_le _ _)) _
   have hκ : 40 * q * p.kappa j < p.orientation j.succ := kappa_short_bound hq (p.large j)
   have hsep : 10 * q * p.orientation i.succ < p.orientation j.succ := p.separated i j hij
   have hsmall : 4 * q * E < p.orientation j.succ := by
-    nlinarith [Nat.mul_le_mul_left (8 * q) hE]
+    nlinarith [𝒤 (8 * q) hE]
   have hElt : E < p.orientation j.succ :=
-    lt_of_le_of_lt (Nat.le_mul_of_pos_left _ (by omega : 0 < 4 * q)) hsmall
+    lt_of_le_of_lt (𝒻 _ (by omega : 0 < 4 * q)) hsmall
   have he : p.orientation i.succ * p.kappa j =
       p.orientation j.succ * (p.kappa i - 1) + E :=
     orientation_cross_identity (κ := p.kappa i) (μ := p.kappa j) hq
       (by have h := p.large i; omega) (by have h := p.large j; omega)
   have hmod : (p.orientation i.succ * p.kappa j) % p.orientation j.succ = E := by
     rw [he]
-    simp [Nat.mod_eq_of_lt hElt]
+    simp [𝒜 hElt]
   exact ⟨hmod, by rw [hmod]; exact hsmall⟩
 
 theorem reverse_residual {q N : Nat} (p : ParameterFamily q N)
     {i j : Fin N} (hji : j < i) :
     (p.orientation i.succ * p.kappa j) % p.orientation j.succ = 5 := by
   change ((5 * crtFactor q (p.kappa i)) * p.kappa j) % (5 * crtFactor q (p.kappa j)) = 5
-  rw [Nat.mul_assoc, Nat.mul_mod_mul_left, Nat.mul_comm (crtFactor q (p.kappa i)) (p.kappa j),
-    p.cross j i hji, Nat.mul_one]
+  rw [𝔀, Nat.mul_mod_mul_left, 𝓷 (crtFactor q (p.kappa i)) (p.kappa j),
+    p.cross j i hji, 𝔋]
 
 theorem positive_residual_mod_three {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N)
     {i j : Fin N} (hij : i ≠ j) :
@@ -2674,7 +2675,7 @@ theorem positive_residual_mod_three {q N : Nat} (hq : 0 < q) (p : ParameterFamil
     have hkj := p.mod_three j
     have hle := crtFactor_ge_kappa (κ := p.kappa i) hq (by have h := p.large i; omega)
     have hsub : (crtFactor q (p.kappa i) - p.kappa i) % 3 = 1 := by omega
-    simp [Nat.add_mod, Nat.mul_mod, hkj, hsub]
+    simp [𝒱, 𝒵, hkj, hsub]
   · rw [reverse_residual p hgt]
 
 theorem positive_residual_short {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N)
@@ -2692,10 +2693,10 @@ theorem normalized_coordinate_short {a κ n s q : Nat} (hn : 0 < n) (ha : 0 < a)
     (he : q * (κ * s % a) < a) :
     q * ((a : ZMod n)⁻¹ * (s : ZMod n)).val < n := by
   have hR := congrArg (fun x => q * x) (normalized_coordinate_mul hn ha hs h)
-  have he' := Nat.mul_le_mul_right n (Nat.succ_le_of_lt he)
+  have he' := 𝒣 n (𝔆 he)
   apply lt_of_not_ge
   intro hle
-  have hm := Nat.mul_le_mul_left a hle
+  have hm := 𝒤 a hle
   nlinarith only [hqs, hR, he', hm]
 
 theorem normalized_coordinate_mod_three_of_phase {a κ n s : Nat} (hn : 0 < n) (ha : 0 < a)
@@ -2703,33 +2704,30 @@ theorem normalized_coordinate_mod_three_of_phase {a κ n s : Nat} (hn : 0 < n) (
     (hphase : (s + (κ * s % a)) % 3 = 1) :
     ((a : ZMod n)⁻¹ * (s : ZMod n)).val % 3 = 2 := by
   have he := congrArg (fun x : Nat => x % 3) (normalized_coordinate_mul hn ha hs h)
-  rw [Nat.mul_mod a _ 3, ha3, Nat.add_mod s _ 3,
-    Nat.mul_mod (κ * s % a) n 3, hn3, Nat.mul_one] at he
-  simp only [Nat.mod_mod] at he
-  rw [Nat.add_mod] at hphase
+  rw [𝒵 a _ 3, ha3, 𝒱 s _ 3, 𝒵 (κ * s % a) n 3, hn3, 𝔋] at he
+  simp only [𝔌] at he
+  rw [𝒱] at hphase
   rw [hphase] at he
   omega
 
 theorem cyclic_data_gap_period_lt_order {r : Nat} (p : CyclicIntegerData r) :
     (3 * p.t + 1) * p.family.period < p.n := by
-  have hP : p.family.period ≤ p.family.period ^ 2 := Nat.le_self_pow (by decide) _
+  have hP : p.family.period ≤ p.family.period ^ 2 := 𝔏 (by decide) _
   have hC : 0 < 1000 * (r + 1) := by omega
   apply lt_of_le_of_lt ?_ p.large_order
   calc
-    (3 * p.t + 1) * p.family.period ≤ (3 * p.t + 1) * p.family.period ^ 2 :=
-      Nat.mul_le_mul_left _ hP
-    _ ≤ (1000 * (r + 1)) * ((3 * p.t + 1) * p.family.period ^ 2) :=
-      Nat.le_mul_of_pos_left _ hC
+    (3 * p.t + 1) * p.family.period ≤ (3 * p.t + 1) * p.family.period ^ 2 := 𝒤 _ hP
+    _ ≤ (1000 * (r + 1)) * ((3 * p.t + 1) * p.family.period ^ 2) := 𝒻 _ hC
     _ = 1000 * (r + 1) * (3 * p.t + 1) * p.family.period ^ 2 := by ring
 
 theorem cyclic_data_gap_lt_order {r : Nat} (p : CyclicIntegerData r) : 3 * p.t + 1 < p.n :=
-  lt_of_le_of_lt (Nat.le_mul_of_pos_right _ (parameter_period_pos p.family))
+  lt_of_le_of_lt (𝓔 _ (parameter_period_pos p.family))
     (cyclic_data_gap_period_lt_order p)
 
 theorem cyclic_data_orientation_short {r : Nat} (p : CyclicIntegerData r)
     (i : Fin (3 * p.t + 1)) : (3 * p.t + 1) * p.family.orientation i < p.n := by
-  have hi := Nat.le_of_dvd (parameter_period_pos p.family) (orientation_dvd_period p.family i)
-  exact lt_of_le_of_lt (Nat.mul_le_mul_left _ hi) (cyclic_data_gap_period_lt_order p)
+  have hi := 𝓰 (parameter_period_pos p.family) (orientation_dvd_period p.family i)
+  exact lt_of_le_of_lt (𝒤 _ hi) (cyclic_data_gap_period_lt_order p)
 
 theorem cyclic_data_natural_ratios {r : Nat} (p : CyclicIntegerData r)
     (i j : Fin (3 * p.t + 1)) (hij : i ≠ j) :
@@ -2737,7 +2735,7 @@ theorem cyclic_data_natural_ratios {r : Nat} (p : CyclicIntegerData r)
       ((p.family.orientation j : Nat) : ZMod p.n)).val < p.n ∧
     ((((p.family.orientation i : Nat) : ZMod p.n)⁻¹ *
       ((p.family.orientation j : Nat) : ZMod p.n)).val) % 3 = 2 := by
-  let : NeZero p.n := ⟨Nat.ne_of_gt (cyclic_data_order_pos p)⟩
+  let : NeZero p.n := ⟨𝓖 (cyclic_data_order_pos p)⟩
   have hn := cyclic_data_order_pos p
   have hq : 0 < 3 * p.t + 1 := by omega
   have hz : p.family.orientation (0 : Fin (3 * p.t + 1)) = 1 := by
@@ -2750,8 +2748,7 @@ theorem cyclic_data_natural_ratios {r : Nat} (p : CyclicIntegerData r)
     · intro _
       have hv : (((p.family.orientation 0 : Nat) : ZMod p.n)⁻¹ *
           ((p.family.orientation j'.succ : Nat) : ZMod p.n)).val = p.family.orientation j'.succ := by
-        rw [hz, Nat.cast_one, ZMod.inv_one, one_mul, ZMod.val_natCast,
-          Nat.mod_eq_of_lt (cyclic_data_orientation_lt_order p _)]
+        rw [hz, 𝒳, ZMod.inv_one, one_mul, 𝒨, 𝒜 (cyclic_data_orientation_lt_order p _)]
       rw [hv]
       exact ⟨cyclic_data_orientation_short p _, orientation_mod_three p.family j'⟩
   · refine Fin.cases ?_ (fun j' => ?_) j
@@ -2762,13 +2759,13 @@ theorem cyclic_data_natural_ratios {r : Nat} (p : CyclicIntegerData r)
         change 40 * (3 * p.t + 1) * p.family.kappa i' < p.family.orientation i'.succ at h
         nlinarith
       have hκlt : p.family.kappa i' < p.family.orientation i'.succ :=
-        lt_of_le_of_lt (Nat.le_mul_of_pos_left _ hq) hκ
+        lt_of_le_of_lt (𝒻 _ hq) hκ
       have he : (p.family.kappa i' * 1) % p.family.orientation i'.succ = p.family.kappa i' := by
-        rw [Nat.mul_one, Nat.mod_eq_of_lt hκlt]
+        rw [𝔋, 𝒜 hκlt]
       have hs : 1 < p.n := by have h := cyclic_data_gap_lt_order p; omega
-      have hqs : (3 * p.t + 1) * 1 < p.n := by simpa only [Nat.mul_one] using cyclic_data_gap_lt_order p
+      have hqs : (3 * p.t + 1) * 1 < p.n := by simpa only [𝔋] using cyclic_data_gap_lt_order p
       have hphase : (1 + (p.family.kappa i' * 1 % p.family.orientation i'.succ)) % 3 = 1 := by
-        rw [he, Nat.add_mod, p.family.mod_three i']
+        rw [he, 𝒱, p.family.mod_three i']
       exact ⟨normalized_coordinate_short hn (orientation_pos p.family i'.succ) hs
           (p.inverse_congruence i') hqs (by rw [he]; exact hκ),
         normalized_coordinate_mod_three_of_phase hn (orientation_pos p.family i'.succ) hs
@@ -2779,11 +2776,11 @@ theorem cyclic_data_natural_ratios {r : Nat} (p : CyclicIntegerData r)
         exact h (congrArg Fin.succ he.symm)
       have heShort : (3 * p.t + 1) * (p.family.kappa i' * p.family.orientation j'.succ %
           p.family.orientation i'.succ) < p.family.orientation i'.succ := by
-        rw [Nat.mul_comm (p.family.kappa i') (p.family.orientation j'.succ)]
+        rw [𝓷 (p.family.kappa i') (p.family.orientation j'.succ)]
         exact positive_residual_short hq p.family hne
       have heThree : (p.family.kappa i' * p.family.orientation j'.succ %
           p.family.orientation i'.succ) % 3 = 2 := by
-        rw [Nat.mul_comm (p.family.kappa i') (p.family.orientation j'.succ)]
+        rw [𝓷 (p.family.kappa i') (p.family.orientation j'.succ)]
         exact positive_residual_mod_three hq p.family hne
       exact ⟨normalized_coordinate_short hn (orientation_pos p.family i'.succ)
           (cyclic_data_orientation_lt_order p j'.succ) (p.inverse_congruence i')
@@ -2796,9 +2793,9 @@ theorem cyclic_data_natural_ratios {r : Nat} (p : CyclicIntegerData r)
 theorem cyclic_data_shortCompatible {r : Nat} (p : CyclicIntegerData r) :
     ShortCompatible (3 * p.t + 1) p.unitDirection := by
   intro i j hij
-  have hidx : (⟨i.val, ZMod.val_lt i⟩ : Fin (3 * p.t + 1)) ≠ ⟨j.val, ZMod.val_lt j⟩ := by
+  have hidx : (⟨i.val, 𝒰 i⟩ : Fin (3 * p.t + 1)) ≠ ⟨j.val, 𝒰 j⟩ := by
     intro he
-    exact hij (ZMod.val_injective _ (congrArg Fin.val he))
+    exact hij (𝓒 _ (congrArg Fin.val he))
   exact cyclic_data_natural_ratios p _ _ hidx
 
 def ParameterFamily.GenericResidue {q N : Nat} (p : ParameterFamily q N) (s : Nat) : Prop :=
@@ -2815,7 +2812,7 @@ theorem five_dvd_parameter_period {q N : Nat} (p : ParameterFamily q N) : 5 ∣ 
   ring
 
 theorem genericResidue_modEq {q N : Nat} (p : ParameterFamily q N) {s z : Nat}
-    (he : Nat.ModEq p.period s z) : p.GenericResidue s ↔ p.GenericResidue z := by
+    (he : 𝒡 p.period s z) : p.GenericResidue s ↔ p.GenericResidue z := by
   have h₃ : s % 3 = z % 3 := he.of_dvd (three_dvd_parameter_period p)
   have hc : ∀ i, p.kappa i * s % p.orientation i.succ =
       p.kappa i * z % p.orientation i.succ := fun i =>
@@ -2828,17 +2825,17 @@ theorem genericResidue_modEq {q N : Nat} (p : ParameterFamily q N) {s z : Nat}
 
 theorem genericResidue_mod_period {q N : Nat} (p : ParameterFamily q N) (s : Nat) :
     p.GenericResidue (s % p.period) ↔ p.GenericResidue s :=
-  genericResidue_modEq p (Nat.mod_modEq _ _)
+  genericResidue_modEq p (𝓣 _ _)
 
 theorem cyclic_data_generic_coordinates {r : Nat} (p : CyclicIntegerData r)
     {s : Nat} (hs : s < p.n) (hgen : p.family.GenericResidue s)
     (i : Fin (3 * p.t + 1)) :
     (((p.family.orientation i : Nat) : ZMod p.n)⁻¹ * (s : ZMod p.n)).val % 3 = 2 := by
-  let : NeZero p.n := ⟨Nat.ne_of_gt (cyclic_data_order_pos p)⟩
+  let : NeZero p.n := ⟨𝓖 (cyclic_data_order_pos p)⟩
   refine Fin.cases ?_ (fun j => ?_) i
   · have hz : p.family.orientation (0 : Fin (3 * p.t + 1)) = 1 := by
       simp [ParameterFamily.orientation]
-    rw [hz, Nat.cast_one, ZMod.inv_one, one_mul, ZMod.val_natCast, Nat.mod_eq_of_lt hs]
+    rw [hz, 𝒳, ZMod.inv_one, one_mul, 𝒨, 𝒜 hs]
     exact hgen.1
   · exact normalized_coordinate_mod_three (cyclic_data_order_pos p)
       (orientation_pos p.family j.succ) hs (p.inverse_congruence j)
@@ -2848,7 +2845,7 @@ theorem cyclic_data_generic_unit_coordinates {r : Nat} (p : CyclicIntegerData r)
     {s : Nat} (hs : s < p.n) (hgen : p.family.GenericResidue s)
     (i : ZMod (3 * p.t + 1)) :
     ((↑(p.unitDirection i)⁻¹ : ZMod p.n) * (s : ZMod p.n)).val % 3 = 2 :=
-  cyclic_data_generic_coordinates p hs hgen ⟨i.val, ZMod.val_lt i⟩
+  cyclic_data_generic_coordinates p hs hgen ⟨i.val, 𝒰 i⟩
 
 theorem exists_prescribed_coordinates {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N)
     (E : Fin N → Nat) (z : Nat) (hE : ∀ i, E i < p.orientation i.succ)
@@ -2867,19 +2864,19 @@ theorem exists_prescribed_coordinates {q N : Nat} (hq : 0 < q) (p : ParameterFam
     kappa_coprime_crtFactor hq (by have h := p.large i; omega) (p.mod_aux i)
   choose v hv using fun i => exists_inverse_residue (hd i) (hk i)
   let a := fun i => v i * E i
-  let c := Nat.chineseRemainder (by decide : (3 : Nat).Coprime 5) 2 z
+  let c := 𝓽 (by decide : (3 : Nat).Coprime 5) 2 z
   obtain ⟨s, hs, hsbase, hsmods⟩ := exists_large_crt_with_base 15 c.val (by decide) d a
     (fun i => by have h := hd i; omega) p.coprime
     (fun i => coprime_of_remainder_one (crtFactor_mod_fifteen q (p.kappa i))) B
-  have hbase : Nat.ModEq 15 s c.val := hsbase
+  have hbase : 𝒡 15 s c.val := hsbase
   have hs3 : s % 3 = 2 := (hbase.of_dvd (by decide : 3 ∣ 15)).trans c.property.1
   have hs5 : s % 5 = z % 5 := (hbase.of_dvd (by decide : 5 ∣ 15)).trans c.property.2
   refine ⟨s, hs, hs3, hs5, ?_⟩
   intro i
-  have hv' : Nat.ModEq (d i) (p.kappa i * v i) 1 := by
-    simpa only [Nat.ModEq, Nat.mod_eq_of_lt (hd i)] using hv i
-  have hm : Nat.ModEq (d i) s (a i) := hsmods i
-  have hdi : Nat.ModEq (d i) (p.kappa i * s) (E i) := by
+  have hv' : 𝒡 (d i) (p.kappa i * v i) 1 := by
+    simpa only [𝒡, 𝒜 (hd i)] using hv i
+  have hm : 𝒡 (d i) s (a i) := hsmods i
+  have hdi : 𝒡 (d i) (p.kappa i * s) (E i) := by
     calc
       p.kappa i * s ≡ p.kappa i * a i [MOD d i] := hm.mul_left _
       _ = (p.kappa i * v i) * E i := by dsimp [a]; ring
@@ -2888,14 +2885,14 @@ theorem exists_prescribed_coordinates {q N : Nat} (hq : 0 < q) (p : ParameterFam
   have hκ5 : p.kappa i % 5 = 1 := by
     have h := kappa_mod_fifteen (p.mod_three i) (p.mod_aux i)
     omega
-  have h5 : Nat.ModEq 5 (p.kappa i * s) (E i) := by
-    simp [Nat.ModEq, Nat.mul_mod, hκ5, hs5, hE5 i]
+  have h5 : 𝒡 5 (p.kappa i * s) (E i) := by
+    simp [𝒡, 𝒵, hκ5, hs5, hE5 i]
   have hcop : (5 : Nat).Coprime (d i) :=
-    (Nat.Coprime.coprime_dvd_right (by decide : 5 ∣ 15)
+    (𝓧 (by decide : 5 ∣ 15)
       (coprime_of_remainder_one (crtFactor_mod_fifteen q (p.kappa i)))).symm
-  have he : Nat.ModEq (5 * d i) (p.kappa i * s) (E i) :=
-    (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp ⟨h5, hdi⟩
-  exact Eq.trans he (Nat.mod_eq_of_lt (hE i))
+  have he : 𝒡 (5 * d i) (p.kappa i * s) (E i) :=
+    (𝒦 hcop).mp ⟨h5, hdi⟩
+  exact Eq.trans he (𝒜 (hE i))
 
 theorem exists_generic_with_coordinates {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N)
     (E : Fin N → Nat) (z : Nat) (hE : ∀ i, E i < p.orientation i.succ)
@@ -2909,7 +2906,7 @@ theorem orientation_gt_hundred {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N
     (i : Fin N) : 100 < p.orientation i.succ := by
   have h := kappa_short_bound hq (p.large i)
   change 40 * q * p.kappa i < p.orientation i.succ at h
-  have hκq := Nat.mul_le_mul_left (p.kappa i) (show 1 ≤ q by omega)
+  have hκq := 𝒤 (p.kappa i) (show 1 ≤ q by omega)
   have hk := p.large i
   nlinarith
 
@@ -2924,9 +2921,9 @@ theorem generic_residue_in_each_block {q N : Nat} (hq : 0 < q) (p : ParameterFam
     omega
   obtain ⟨s, _, hs, hs5, _⟩ := exists_generic_with_coordinates hq p E (2 + 3 * h.val) hE
     (fun _ => rfl) (fun _ => by dsimp [E]; omega) 0
-  refine ⟨s % p.period, Nat.mod_lt _ (parameter_period_pos p),
+  refine ⟨s % p.period, 𝒭 _ (parameter_period_pos p),
     (genericResidue_mod_period p s).mpr hs, ?_⟩
-  rw [Nat.mod_mod_of_dvd s (five_dvd_parameter_period p)]
+  rw [𝓬 s (five_dvd_parameter_period p)]
   exact hs5
 
 def gridBound (d : Nat) (h : Fin 5) : Nat :=
@@ -2952,12 +2949,12 @@ theorem exists_generic_grid_class {q N : Nat} (hq : 0 < q) (p : ParameterFamily 
     exact (grid_coordinate_range hd (crtFactor_mod_fifteen q (p.kappa i)) h).mpr (hy i)
   obtain ⟨s, _, hs, hs5, hc⟩ := exists_generic_with_coordinates hq p E (2 + 3 * h.val) hE
     (fun i => by dsimp [E]; omega) (fun i => by dsimp [E]; omega) 0
-  refine ⟨s % p.period, Nat.mod_lt _ (parameter_period_pos p),
+  refine ⟨s % p.period, 𝒭 _ (parameter_period_pos p),
     (genericResidue_mod_period p s).mpr hs, ?_, ?_⟩
-  · rw [Nat.mod_mod_of_dvd s (five_dvd_parameter_period p)]
+  · rw [𝓬 s (five_dvd_parameter_period p)]
     exact hs5
   · intro i
-    have hm := (Nat.mod_modEq s p.period).of_dvd (orientation_dvd_period p i.succ)
+    have hm := (𝓣 s p.period).of_dvd (orientation_dvd_period p i.succ)
     exact Eq.trans (hm.mul_left (p.kappa i)) (hc i)
 
 theorem generic_residue_avoids_class {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N) (x : Nat) :
@@ -2973,35 +2970,35 @@ theorem generic_residue_avoids_class {q N : Nat} (hq : 0 < q) (p : ParameterFami
 
 theorem modEq_finset_product {I : Type*} (F : Finset I) (m : I → Nat)
     (hcop : Pairwise (fun i j => (m i).Coprime (m j))) {s z : Nat}
-    (hmods : ∀ i ∈ F, Nat.ModEq (m i) s z) : Nat.ModEq (∏ i ∈ F, m i) s z := by
+    (hmods : ∀ i ∈ F, 𝒡 (m i) s z) : 𝒡 (∏ i ∈ F, m i) s z := by
   classical
   induction F using Finset.induction_on with
-  | empty => simp [Nat.ModEq, Nat.mod_one]
+  | empty => simp [𝒡, Nat.mod_one]
   | @insert i F hi ih =>
     rw [Finset.prod_insert hi]
-    have hc : (m i).Coprime (∏ j ∈ F, m j) := Nat.Coprime.prod_right (fun j hj =>
+    have hc : (m i).Coprime (∏ j ∈ F, m j) := 𝓚 (fun j hj =>
       hcop (fun he => hi (he ▸ hj)))
-    exact (Nat.modEq_and_modEq_iff_modEq_mul hc).mp
+    exact (𝒦 hc).mp
       ⟨hmods i (Finset.mem_insert_self _ _), ih (fun j hj => hmods j (Finset.mem_insert_of_mem hj))⟩
 
 theorem parameter_coordinates_determine_class {q N : Nat} (hq : 0 < q)
-    (p : ParameterFamily q N) {s z : Nat} (h3 : Nat.ModEq 3 s z) (h5 : Nat.ModEq 5 s z)
+    (p : ParameterFamily q N) {s z : Nat} (h3 : 𝒡 3 s z) (h5 : 𝒡 5 s z)
     (hc : ∀ i, p.kappa i * s % p.orientation i.succ = p.kappa i * z % p.orientation i.succ) :
-    Nat.ModEq p.period s z := by
+    𝒡 p.period s z := by
   let d := fun i => crtFactor q (p.kappa i)
-  have hd : ∀ i, Nat.ModEq (d i) s z := by
+  have hd : ∀ i, 𝒡 (d i) s z := by
     intro i
     have hκ := kappa_coprime_crtFactor (κ := p.kappa i) hq (by have h := p.large i; omega)
       (p.mod_aux i)
-    have he : Nat.ModEq (5 * d i) (p.kappa i * s) (p.kappa i * z) := hc i
-    exact Nat.ModEq.cancel_left_of_coprime hκ.symm (he.of_dvd (dvd_mul_left (d i) 5))
-  have hprod : Nat.ModEq (∏ i : Fin N, d i) s z :=
-    modEq_finset_product Finset.univ d p.coprime (fun i _ => hd i)
-  have h15 : Nat.ModEq 15 s z :=
-    (Nat.modEq_and_modEq_iff_modEq_mul (by decide : (3 : Nat).Coprime 5)).mp ⟨h3, h5⟩
-  have hcop : (15 : Nat).Coprime (∏ i : Fin N, d i) := Nat.Coprime.prod_right (fun i _ =>
+    have he : 𝒡 (5 * d i) (p.kappa i * s) (p.kappa i * z) := hc i
+    exact 𝔇 hκ.symm (he.of_dvd (dvd_mul_left (d i) 5))
+  have hprod : 𝒡 (∏ i : Fin N, d i) s z :=
+    modEq_finset_product 𝒞 d p.coprime (fun i _ => hd i)
+  have h15 : 𝒡 15 s z :=
+    (𝒦 (by decide : (3 : Nat).Coprime 5)).mp ⟨h3, h5⟩
+  have hcop : (15 : Nat).Coprime (∏ i : Fin N, d i) := 𝓚 (fun i _ =>
     (coprime_of_remainder_one (crtFactor_mod_fifteen q (p.kappa i))).symm)
-  exact (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp ⟨h15, hprod⟩
+  exact (𝒦 hcop).mp ⟨h15, hprod⟩
 
 /-- A finite witness in the representation required by the parent reduction. -/
 def Witness (s r : ℕ) : Prop :=
@@ -3015,7 +3012,7 @@ theorem witness_of_finite {V : Type} [Fintype V] [Nonempty V] (G : SimpleGraph V
     {s r : ℕ} (hs : 0 < s) (hG : Erdos944.SimpleGraph.IsErdos944 G (s + 1) r) :
     Witness s r := by
   classical
-  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt (Fintype.card_pos (α := V)))
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (𝓖 (Fintype.card_pos (α := V)))
   let e := (Fintype.equivFinOfCardEq hn).symm
   let H := G.comap e
   have hH : Erdos944.SimpleGraph.IsErdos944 H (s + 1) r := erdos944_of_equiv G e hs hG
@@ -3025,7 +3022,7 @@ theorem witness_of_finite {V : Type} [Fintype V] [Nonempty V] (G : SimpleGraph V
     exact ⟨fun x => c x.val, fun x y => hc x.val y.val x.property y.property⟩
   · intro D hD hc
     have hdrop : (H.deleteEdges (D : Set _)).chromaticNumber < H.chromaticNumber := by
-      rw [hH.1.1, Nat.cast_add, Nat.cast_one]
+      rw [hH.1.1, 𝒧, 𝒳]
       exact lt_of_le_of_lt hc.chromaticNumber_le (ENat.lt_natCast_add_one_iff.mpr le_rfl)
     change H.IsCriticalEdges (D : Set (Sym2 (Fin (n+1)))) at hdrop
     have hbound : r < (D : Set (Sym2 (Fin (n+1)))).ncard := hH.2 D hdrop
@@ -3050,17 +3047,17 @@ theorem erdos944_four_from_arithmetic_conditions {n r t : Nat} [NeZero n]
   exact witness_of_finite G (by decide : 0 < 3) hG
 
 theorem exists_fin_value_outside {A : Type*} [DecidableEq A] {M : Nat}
-    (f : Fin (M + 1) → A) (hf : Function.Injective f) (F : Finset A) (hF : F.card ≤ M) :
+    (f : Fin (M + 1) → A) (hf : 𝒥 f) (F : Finset A) (hF : F.card ≤ M) :
     ∃ i, f i ∉ F := by
   classical
   by_contra h
-  have hsub : Finset.univ.image f ⊆ F := by
+  have hsub : 𝒞.image f ⊆ F := by
     intro x hx
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨i, _, rfl⟩ := 𝒩.mp hx
     by_contra hi
     exact h ⟨i, hi⟩
-  have hc := Finset.card_le_card hsub
-  rw [Finset.card_image_of_injective _ hf, Finset.card_univ, Fintype.card_fin] at hc
+  have hc := 𝒼 hsub
+  rw [𝓢 _ hf, 𝓏, 𝓁] at hc
   omega
 
 theorem exists_progression_point_avoiding {L : Nat} (hL : 0 < L) (ρ A M : Nat)
@@ -3068,45 +3065,43 @@ theorem exists_progression_point_avoiding {L : Nat} (hL : 0 < L) (ρ A M : Nat)
     ∃ s : Nat, A < s ∧ s < A + (M + 2) * L ∧ s % L = ρ % L ∧ s ∉ F := by
   let b := ρ % L + L * (A / L + 1)
   let f : Fin (M + 1) → Nat := fun i => b + i.val * L
-  have hf : Function.Injective f := by
+  have hf : 𝒥 f := by
     intro i j hij
     apply Fin.ext
     dsimp [f] at hij
     nlinarith
   obtain ⟨i, hi⟩ := exists_fin_value_outside f hf F hF
-  have hA := Nat.mod_add_div A L
-  have hAm := Nat.mod_lt A hL
-  have hρ := Nat.mod_lt ρ hL
+  have hA := 𝒷 A L
+  have hAm := 𝒭 A hL
+  have hρ := 𝒭 ρ hL
   have hii := i.isLt
-  have himul := Nat.mul_le_mul_right L (show i.val ≤ M by omega)
+  have himul := 𝒣 L (show i.val ≤ M by omega)
   refine ⟨f i, ?_, ?_, ?_, hi⟩
   · dsimp [f, b]
-    nlinarith only [hA, hAm, Nat.zero_le (ρ % L), Nat.zero_le (i.val * L)]
+    nlinarith only [hA, hAm, 𝒯 (ρ % L), 𝒯 (i.val * L)]
   · dsimp [f, b]
-    nlinarith only [hA, hρ, himul, Nat.zero_le (A % L)]
-  · simp [f, b, Nat.add_mod]
+    nlinarith only [hA, hρ, himul, 𝒯 (A % L)]
+  · simp [f, b, 𝒱]
 
 theorem split_three_residue_coordinates {a M : Nat} (ha : 100 < a)
     (hlo : a < M) (hhi : M < 2 * a) (hM : M % 3 = 0) :
     ∃ E T : Nat, E % 15 = 2 ∧ 0 < E ∧ E < a ∧ 0 < T ∧ T < a ∧ T % 3 = 2 ∧
       E + E + T = M := by
   let E := 2 + 15 * ((M / 3 - 2) / 15)
-  have hQ := Nat.mod_add_div M 3
+  have hQ := 𝒷 M 3
   rw [hM, Nat.zero_add] at hQ
-  have hdiv := Nat.mod_add_div (M / 3 - 2) 15
-  have hmod := Nat.mod_lt (M / 3 - 2) (by decide : 0 < 15)
+  have hdiv := 𝒷 (M / 3 - 2) 15
+  have hmod := 𝒭 (M / 3 - 2) (by decide : 0 < 15)
   refine ⟨E, M - 2 * E, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> dsimp [E] <;> omega
 
-theorem fifteen_le_parameter_period {q N : Nat} (p : ParameterFamily q N) : 15 ≤ p.period :=
-  Nat.le_mul_of_pos_right _ (Finset.prod_pos (fun i _ => crtFactor_pos q (p.kappa i)))
+theorem fifteen_le_parameter_period {q N : Nat} (p : ParameterFamily q N) : 15 ≤ p.period := 𝓔 _ (𝓑 (fun i _ => crtFactor_pos q (p.kappa i)))
 
 theorem cyclic_data_twice_period_lt_order {r : Nat} (p : CyclicIntegerData r) :
     2 * p.family.period < p.n := by
   have hp := fifteen_le_parameter_period p.family
   have hP : 2 * p.family.period ≤ p.family.period ^ 2 := by nlinarith
-  have hC : 0 < 1000 * (r + 1) * (3 * p.t + 1) :=
-    Nat.mul_pos (Nat.mul_pos (by decide) (by omega)) (by omega)
-  exact lt_of_le_of_lt (hP.trans (Nat.le_mul_of_pos_left _ hC)) p.large_order
+  have hC : 0 < 1000 * (r + 1) * (3 * p.t + 1) := 𝓂 (𝓂 (by decide) (by omega)) (by omega)
+  exact lt_of_le_of_lt (hP.trans (𝒻 _ hC)) p.large_order
 
 theorem cyclic_data_order_gt_two {r : Nat} (p : CyclicIntegerData r) : 2 < p.n := by
   have h := cyclic_data_twice_period_lt_order p
@@ -3115,19 +3110,18 @@ theorem cyclic_data_order_gt_two {r : Nat} (p : CyclicIntegerData r) : 2 < p.n :
 
 theorem cyclic_data_orientation_half {r : Nat} (p : CyclicIntegerData r)
     (i : Fin (3 * p.t + 1)) : 2 * p.family.orientation i < p.n :=
-  lt_of_le_of_lt (Nat.mul_le_mul_left 2
-    (Nat.le_of_dvd (parameter_period_pos p.family) (orientation_dvd_period p.family i)))
+  lt_of_le_of_lt (𝒤 2
+    (𝓰 (parameter_period_pos p.family) (orientation_dvd_period p.family i)))
     (cyclic_data_twice_period_lt_order p)
 
 theorem cyclic_data_unitDirection_of_fin {r : Nat} (p : CyclicIntegerData r)
     (i : Fin (3 * p.t + 1)) :
-    p.unitDirection (i.val : ZMod (3 * p.t + 1)) =
-      ZMod.unitOfCoprime (p.family.orientation i) (cyclic_data_orientation_coprime p i) := by
+    p.unitDirection (i.val : ZMod (3 * p.t + 1)) = 𝔪 (p.family.orientation i) (cyclic_data_orientation_coprime p i) := by
   unfold CyclicIntegerData.unitDirection
-  have he : (⟨(i.val : ZMod (3 * p.t + 1)).val, ZMod.val_lt _⟩ : Fin (3 * p.t + 1)) = i := by
+  have he : (⟨(i.val : ZMod (3 * p.t + 1)).val, 𝒰 _⟩ : Fin (3 * p.t + 1)) = i := by
     apply Fin.ext
     change (i.val : ZMod (3 * p.t + 1)).val = i.val
-    rw [ZMod.val_natCast, Nat.mod_eq_of_lt i.isLt]
+    rw [𝒨, 𝒜 i.isLt]
   simp only [he]
 
 theorem cyclic_data_generic_signed_mem {r : Nat} (p : CyclicIntegerData r) [NeZero p.n]
@@ -3135,18 +3129,18 @@ theorem cyclic_data_generic_signed_mem {r : Nat} (p : CyclicIntegerData r) [NeZe
     (hgen : p.family.GenericResidue s) :
     (s : ZMod p.n) ∈ canonicalConnections p.unitDirection ∨
       -(s : ZMod p.n) ∈ canonicalConnections p.unitDirection := by
-  have hval : (s : ZMod p.n).val = s := by rw [ZMod.val_natCast, Nat.mod_eq_of_lt hsn]
+  have hval : (s : ZMod p.n).val = s := by rw [𝒨, 𝒜 hsn]
   have hzero : (s : ZMod p.n) ≠ 0 := by
     intro he
-    have h := congrArg ZMod.val he
-    rw [hval, ZMod.val_zero] at h
+    have h := congrArg 𝓲 he
+    rw [hval, 𝓯] at h
     omega
   let : NeZero (s : ZMod p.n) := ⟨hzero⟩
   apply canonicalConnections_rep p.order_three (by have h := cyclic_data_order_gt_two p; omega)
     p.unitDirection hzero
   · intro he
-    have hv := congrArg ZMod.val he
-    rw [ZMod.val_neg_of_ne_zero, hval] at hv
+    have hv := congrArg 𝓲 he
+    rw [𝒲, hval] at hv
     omega
   · intro i
     exact Or.inr (Or.inr (cyclic_data_generic_unit_coordinates p hsn hgen i))
@@ -3154,20 +3148,20 @@ theorem cyclic_data_generic_signed_mem {r : Nat} (p : CyclicIntegerData r) [NeZe
 theorem zmod_val_neg_one_of_pos {n : Nat} (hn : 0 < n) : (-1 : ZMod n).val = n - 1 := by
   cases n with
   | zero => omega
-  | succ n => simpa only [Nat.add_sub_cancel] using ZMod.val_neg_one n
+  | succ n => simpa only [𝔁] using ZMod.val_neg_one n
 
 theorem normalized_val_one_iff {n : Nat} [NeZero n] (hn : 1 < n)
     (a : (ZMod n)ˣ) (s : ZMod n) : ((↑a⁻¹ : ZMod n) * s).val = 1 ↔ s = (a : ZMod n) := by
   constructor
   · intro h
     have he : (↑a⁻¹ : ZMod n) * s = 1 := by
-      apply ZMod.val_injective n
-      rw [h, ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt hn]
+      apply 𝓒 n
+      rw [h, 𝓓, 𝒜 hn]
     calc
       s = (a : ZMod n) * ((↑a⁻¹ : ZMod n) * s) := by rw [← mul_assoc, Units.mul_inv, one_mul]
       _ = (a : ZMod n) := by rw [he, mul_one]
   · intro h
-    rw [h, Units.inv_mul, ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt hn]
+    rw [h, Units.inv_mul, 𝓓, 𝒜 hn]
 
 theorem normalized_val_neg_one_iff {n : Nat} [NeZero n] (hn : 1 < n)
     (a : (ZMod n)ˣ) (s : ZMod n) :
@@ -3175,7 +3169,7 @@ theorem normalized_val_neg_one_iff {n : Nat} [NeZero n] (hn : 1 < n)
   constructor
   · intro h
     have he : (↑a⁻¹ : ZMod n) * s = -1 := by
-      apply ZMod.val_injective n
+      apply 𝓒 n
       rw [h, zmod_val_neg_one_of_pos (by omega : 0 < n)]
     calc
       s = (a : ZMod n) * ((↑a⁻¹ : ZMod n) * s) := by rw [← mul_assoc, Units.mul_inv, one_mul]
@@ -3193,8 +3187,8 @@ theorem cyclic_data_canonical_ne_neg_unit {r : Nat} (p : CyclicIntegerData r) [N
   let : NeZero (p.unitDirection i : ZMod p.n) :=
     ⟨unit_ne_zero_of_two_lt (cyclic_data_order_gt_two p) (p.unitDirection i)⟩
   intro he
-  rw [he, ZMod.val_neg_of_ne_zero] at hS
-  have hv := ZMod.val_lt (p.unitDirection i : ZMod p.n)
+  rw [he, 𝒲] at hS
+  have hv := 𝒰 (p.unitDirection i : ZMod p.n)
   omega
 
 theorem erdos944_four_of_integer_data {r : Nat} (p : CyclicIntegerData r) [NeZero p.n]
@@ -3212,7 +3206,7 @@ theorem erdos944_four_of_integer_data {r : Nat} (p : CyclicIntegerData r) [NeZer
 theorem cyclic_data_unitDirection_zero {r : Nat} (p : CyclicIntegerData r) :
     p.unitDirection 0 = 1 := by
   have h := cyclic_data_unitDirection_of_fin p 0
-  simp only [Fin.val_zero, Nat.cast_zero] at h
+  simp only [Fin.val_zero, 𝒶] at h
   rw [h]
   apply Units.ext
   change (p.family.orientation (0 : Fin (3 * p.t + 1)) : ZMod p.n) = 1
@@ -3242,19 +3236,18 @@ theorem cyclic_data_canonical_residual {r : Nat} (p : CyclicIntegerData r) [NeZe
     have hv : s.val = p.family.orientation i.succ := by
       rw [heq, cyclic_data_unitDirection_of_fin]
       change (p.family.orientation i.succ : ZMod p.n).val = _
-      rw [ZMod.val_natCast, Nat.mod_eq_of_lt (cyclic_data_orientation_lt_order p i.succ)]
+      rw [𝒨, 𝒜 (cyclic_data_orientation_lt_order p i.succ)]
     exact Or.inl (by rw [hv]; simp)
   · exact False.elim (cyclic_data_canonical_ne_neg_unit p hs _
       ((normalized_val_neg_one_iff hn _ s).mp hneg))
   · rw [cyclic_data_unitDirection_of_fin] at h₃
     have hR : (((p.family.orientation i.succ : Nat) : ZMod p.n)⁻¹ * s).val % 3 = 2 := h₃
     have he := normalized_coordinate_mul (cyclic_data_order_pos p) (orientation_pos p.family i.succ)
-      (ZMod.val_lt s) (p.inverse_congruence i)
-    rw [ZMod.natCast_zmod_val] at he
+      (𝒰 s) (p.inverse_congruence i)
+    rw [𝒸] at he
     have hm := congrArg (fun x : Nat => x % 3) he
-    rw [Nat.mul_mod (p.family.orientation i.succ) _ 3, orientation_mod_three p.family i,
-      hR, Nat.add_mod s.val _ 3, hs₃,
-      Nat.mul_mod (p.family.kappa i * s.val % p.family.orientation i.succ) p.n 3, p.order_three] at hm
+    rw [𝒵 (p.family.orientation i.succ) _ 3, orientation_mod_three p.family i,
+      hR, 𝒱 s.val _ 3, hs₃, 𝒵 (p.family.kappa i * s.val % p.family.orientation i.succ) p.n 3, p.order_three] at hm
     exact Or.inr (by omega)
 
 theorem exists_three_progression_avoiding {n L W B : Nat} (hL : 0 < L)
@@ -3269,20 +3262,20 @@ theorem exists_three_progression_avoiding {n L W B : Nat} (hL : 0 < L)
   have hW : 3 * C = W := by dsimp [C]; omega
   have hb : (2 * B + 2) * L ≤ b := by
     dsimp [b]
-    apply (Nat.le_div_iff_mul_le (by decide : 0 < 24)).2
+    apply (𝔟 (by decide : 0 < 24)).2
     nlinarith only [hn]
   have hbn : 24 * b ≤ n := by dsimp [b]; omega
-  have hn48 : 48 ≤ n := by nlinarith only [hn, hL, Nat.zero_le (B * L)]
+  have hn48 : 48 ≤ n := by nlinarith only [hn, hL, 𝒯 (B * L)]
   have hbC : b ≤ C := by omega
-  have hAb : A + b = C := Nat.sub_add_cancel hbC
+  have hAb : A + b = C := 𝓄 hbC
   have hCn : C + 2 * b < n := by omega
   obtain ⟨s₁, h₁A, h₁hi, h₁mod, h₁F⟩ := exists_progression_point_avoiding hL ρ A (2 * B) F
     (by omega)
   have h₁C : s₁ < C := by omega
   let F₂ := F ∪ F.image (fun x => W - s₁ - x)
   have hF₂ : F₂.card ≤ 2 * B := by
-    have hc := Finset.card_union_le F (F.image (fun x => W - s₁ - x))
-    have hi := Finset.card_image_le (s := F) (f := fun x => W - s₁ - x)
+    have hc := 𝓦 F (F.image (fun x => W - s₁ - x))
+    have hi := 𝓌 (s := F) (f := fun x => W - s₁ - x)
     dsimp [F₂]
     omega
   obtain ⟨s₂, h₂A, h₂hi, h₂mod, h₂F⟩ := exists_progression_point_avoiding hL ρ A (2 * B) F₂ hF₂
@@ -3291,12 +3284,12 @@ theorem exists_three_progression_avoiding {n L W B : Nat} (hL : 0 < L)
   have hsum : s₁ + s₂ + s₃ = W := by dsimp [s₃]; omega
   have h₃pos : 0 < s₃ := by omega
   have h₃hi : s₃ < n := by omega
-  have h₂not : s₂ ∉ F := fun h => h₂F (Finset.mem_union_left _ h)
+  have h₂not : s₂ ∉ F := fun h => h₂F (𝓺 _ h)
   have h₃not : s₃ ∉ F := by
     intro h
     apply h₂F
-    apply Finset.mem_union_right
-    exact Finset.mem_image.mpr ⟨s₃, h, by omega⟩
+    apply 𝓛
+    exact 𝒩.mpr ⟨s₃, h, by omega⟩
   exact ⟨s₁, s₂, s₃, hsum, by omega, by omega, by omega, by omega,
     h₃pos, h₃hi, h₁mod, h₂mod, h₁F, h₂not, h₃not⟩
 
@@ -3307,19 +3300,19 @@ theorem cyclic_data_word_window_bound {r : Nat} (p : CyclicIntegerData r) :
   have hcoeff : 24 * (2 * (6 * r + 3) + 2) ≤ 1000 * (r + 1) := by omega
   have hsq : p.family.period ≤ p.family.period ^ 2 := by nlinarith
   have hbase : p.family.period ≤ (3 * p.t + 1) * p.family.period ^ 2 :=
-    hsq.trans (Nat.le_mul_of_pos_left _ hq)
-  exact (Nat.mul_le_mul hcoeff hbase).trans (Nat.le_of_lt (by
-    simpa only [Nat.mul_assoc] using p.large_order))
+    hsq.trans (𝒻 _ hq)
+  exact (Nat.mul_le_mul hcoeff hbase).trans (𝓀 (by
+    simpa only [𝔀] using p.large_order))
 
 theorem exists_split_word_coordinate {a κ n z : Nat} (ha : 100 < a)
     (hκ : 6 ≤ κ) (hκa : κ < a) (hκ₃ : κ % 3 = 0) (ha₃ : a % 3 = 2)
     (hinv : a ∣ κ * n + 1)
     (hres : z ≠ 1 → κ * z % a = 0 ∨ (κ * z % a) % 3 = 2) :
     ∃ E T : Nat, E % 15 = 2 ∧ 0 < E ∧ E < a ∧ 0 < T ∧ T < a ∧ T % 3 = 2 ∧
-      Nat.ModEq a (E + E + T) (κ * (z + (if z = 1 then 2 else 1) * n)) := by
+      𝒡 a (E + E + T) (κ * (z + (if z = 1 then 2 else 1) * n)) := by
   let c := if z = 1 then 2 else 1
   let M := if z = 1 then a + κ - 2 else if κ * z % a = 0 then 2 * a - 1 else a + κ * z % a - 1
-  have he_lt : κ * z % a < a := Nat.mod_lt _ (by omega)
+  have he_lt : κ * z % a < a := 𝒭 _ (by omega)
   have hM : a < M ∧ M < 2 * a ∧ M % 3 = 0 := by
     by_cases hz : z = 1
     · simp only [M, if_pos hz]
@@ -3330,7 +3323,7 @@ theorem exists_split_word_coordinate {a κ n z : Nat} (ha : 100 < a)
       · have he0 : κ * z % a ≠ 0 := by omega
         simp only [M, if_neg hz, if_neg he0]
         omega
-  have hMc : Nat.ModEq a (M + c) (κ * z) := by
+  have hMc : 𝒡 a (M + c) (κ * z) := by
     by_cases hz : z = 1
     · have hsum : M + c = a + κ := by simp only [M, c, if_pos hz]; omega
       change (M + c) % a = κ * z % a
@@ -3347,15 +3340,14 @@ theorem exists_split_word_coordinate {a κ n z : Nat} (ha : 100 < a)
         change (M + c) % a = κ * z % a
         rw [hsum]
         simp
-  have hi : Nat.ModEq a (κ * n + 1) 0 := by
-    exact (Nat.mod_eq_zero_of_dvd hinv).trans (Nat.zero_mod a).symm
-  have hkc : Nat.ModEq a (κ * (z + c * n) + c) (κ * z) := by
+  have hi : 𝒡 a (κ * n + 1) 0 := by
+    exact (𝓅 hinv).trans (Nat.zero_mod a).symm
+  have hkc : 𝒡 a (κ * (z + c * n) + c) (κ * z) := by
     calc
       κ * (z + c * n) + c = κ * z + c * (κ * n + 1) := by ring
       _ ≡ κ * z + c * 0 [MOD a] := (hi.mul_left c).add_left (κ * z)
       _ = κ * z := by simp
-  have hmod : Nat.ModEq a M (κ * (z + c * n)) :=
-    Nat.ModEq.add_right_cancel' c (hMc.trans hkc.symm)
+  have hmod : 𝒡 a M (κ * (z + c * n)) := 𝔐 c (hMc.trans hkc.symm)
   obtain ⟨E, T, hE15, hEpos, hEa, hTpos, hTa, hT3, hsum⟩ :=
     split_three_residue_coordinates ha hM.1 hM.2.1 hM.2.2
   exact ⟨E, T, hE15, hEpos, hEa, hTpos, hTa, hT3, by rw [hsum]; exact hmod⟩
@@ -3381,12 +3373,12 @@ theorem cyclic_data_generic_word {r : Nat} (p : CyclicIntegerData r) (z : Nat)
   have hsplit : ∀ i : Fin (3 * p.t), ∃ E T : Nat,
       E % 15 = 2 ∧ 0 < E ∧ E < p.family.orientation i.succ ∧
       0 < T ∧ T < p.family.orientation i.succ ∧ T % 3 = 2 ∧
-      Nat.ModEq (p.family.orientation i.succ) (E + E + T) (p.family.kappa i * W) := by
+      𝒡 (p.family.orientation i.succ) (E + E + T) (p.family.kappa i * W) := by
     intro i
     have hshort : 40 * (3 * p.t + 1) * p.family.kappa i < p.family.orientation i.succ :=
       kappa_short_bound hq (p.family.large i)
     have hκa : p.family.kappa i < p.family.orientation i.succ :=
-      lt_of_le_of_lt (Nat.le_mul_of_pos_left _ (by omega : 0 < 40 * (3 * p.t + 1))) hshort
+      lt_of_le_of_lt (𝒻 _ (by omega : 0 < 40 * (3 * p.t + 1))) hshort
     exact exists_split_word_coordinate (orientation_gt_hundred hq p.family i)
       (p.family.large i) hκa (p.family.mod_three i) (orientation_mod_three p.family i)
       (p.inverse_congruence i) (fun h => hres h i)
@@ -3402,24 +3394,24 @@ theorem cyclic_data_generic_word {r : Nat} (p : CyclicIntegerData r) (z : Nat)
     (genericResidue_modEq p.family h₂mod).mpr hρgen
   have h₁coords : ∀ i, p.family.kappa i * s₁ % p.family.orientation i.succ = E i := by
     intro i
-    have h : Nat.ModEq p.family.period s₁ ρ := h₁mod
+    have h : 𝒡 p.family.period s₁ ρ := h₁mod
     exact Eq.trans ((h.of_dvd (orientation_dvd_period p.family i.succ)).mul_left _) (hρcoords i)
   have h₂coords : ∀ i, p.family.kappa i * s₂ % p.family.orientation i.succ = E i := by
     intro i
-    have h : Nat.ModEq p.family.period s₂ ρ := h₂mod
+    have h : 𝒡 p.family.period s₂ ρ := h₂mod
     exact Eq.trans ((h.of_dvd (orientation_dvd_period p.family i.succ)).mul_left _) (hρcoords i)
   have h₃gen : p.family.GenericResidue s₃ := by
     refine ⟨?_, fun i => ?_⟩
     · have h₁ := h₁gen.1
       have h₂ := h₂gen.1
       omega
-    · have h₁ : Nat.ModEq (p.family.orientation i.succ) (p.family.kappa i * s₁) (E i) := by
+    · have h₁ : 𝒡 (p.family.orientation i.succ) (p.family.kappa i * s₁) (E i) := by
         change _ % _ = _ % _
-        rw [h₁coords i, Nat.mod_eq_of_lt (hEa i)]
-      have h₂ : Nat.ModEq (p.family.orientation i.succ) (p.family.kappa i * s₂) (E i) := by
+        rw [h₁coords i, 𝒜 (hEa i)]
+      have h₂ : 𝒡 (p.family.orientation i.succ) (p.family.kappa i * s₂) (E i) := by
         change _ % _ = _ % _
-        rw [h₂coords i, Nat.mod_eq_of_lt (hEa i)]
-      have hall : Nat.ModEq (p.family.orientation i.succ)
+        rw [h₂coords i, 𝒜 (hEa i)]
+      have hall : 𝒡 (p.family.orientation i.succ)
           (p.family.kappa i * s₁ + p.family.kappa i * s₂ + p.family.kappa i * s₃)
           (E i + E i + T i) := by
         calc
@@ -3428,7 +3420,7 @@ theorem cyclic_data_generic_word {r : Nat} (p : CyclicIntegerData r) (z : Nat)
           _ = p.family.kappa i * W := by rw [hsum]
           _ ≡ E i + E i + T i [MOD p.family.orientation i.succ] := (hmod i).symm
       have h₃ := (h₁.add h₂).add_left_cancel hall
-      have heq := Eq.trans h₃ (Nat.mod_eq_of_lt (hTa i))
+      have heq := Eq.trans h₃ (𝒜 (hTa i))
       rw [heq]
       exact hT₃ i
   exact ⟨s₁, s₂, s₃, hsum, h₁pos, h₁n, h₂pos, h₂n, h₃pos, h₃n,
@@ -3441,10 +3433,10 @@ theorem cyclic_data_word_avoidance {r : Nat} (p : CyclicIntegerData r) [NeZero p
       (∀ j, w j ∈ canonicalConnections p.unitDirection ∨
         -w j ∈ canonicalConnections p.unitDirection) ∧ (∀ j, w j ∉ F) := by
   classical
-  let FNat := insert (p.n / 2) (F.image ZMod.val)
+  let FNat := insert (p.n / 2) (F.image 𝓲)
   have hFNat : FNat.card ≤ 6 * r + 3 := by
-    have hi := Finset.card_image_le (s := F) (f := ZMod.val)
-    have h := Finset.card_insert_le (p.n / 2) (F.image ZMod.val)
+    have hi := 𝓌 (s := F) (f := 𝓲)
+    have h := Finset.card_insert_le (p.n / 2) (F.image 𝓲)
     dsimp [FNat]
     omega
   obtain ⟨hspos, hshalf, _⟩ := (mem_canonicalConnections p.unitDirection s).mp hs
@@ -3459,20 +3451,19 @@ theorem cyclic_data_word_avoidance {r : Nat} (p : CyclicIntegerData r) [NeZero p
     apply cyclic_data_generic_signed_mem p hvpos hvn _ hvgen
     intro he
     apply hvF
-    simp only [FNat, Finset.mem_insert]
+    simp only [FNat, 𝓙]
     exact Or.inl (by omega)
   have havoid : ∀ v : Nat, v < p.n → v ∉ FNat → (v : ZMod p.n) ∉ F := by
     intro v hvn hvF hv
     apply hvF
-    simp only [FNat, Finset.mem_insert]
+    simp only [FNat, 𝓙]
     right
-    exact Finset.mem_image.mpr ⟨(v : ZMod p.n), hv, by
-      rw [ZMod.val_natCast, Nat.mod_eq_of_lt hvn]⟩
+    exact 𝒩.mpr ⟨(v : ZMod p.n), hv, by
+      rw [𝒨, 𝒜 hvn]⟩
   refine ⟨![(s₁ : ZMod p.n), (s₂ : ZMod p.n), (s₃ : ZMod p.n)], ?_, ?_, ?_⟩
   · change (s₁ : ZMod p.n) + (s₂ : ZMod p.n) + (s₃ : ZMod p.n) = s
     have h := congrArg (fun x : Nat => (x : ZMod p.n)) hsum
-    simpa only [Nat.cast_add, Nat.cast_mul, ZMod.natCast_self, mul_zero, add_zero,
-      ZMod.natCast_zmod_val] using h
+    simpa only [𝒧, 𝒾, 𝓘, mul_zero, add_zero, 𝒸] using h
   · intro j
     fin_cases j
     · exact hmem s₁ h₁pos h₁n h₁gen h₁F
@@ -3485,28 +3476,27 @@ theorem cyclic_data_word_avoidance {r : Nat} (p : CyclicIntegerData r) [NeZero p
     · exact havoid s₃ h₃n h₃F
 
 theorem int_modEq_eq_in_short_interval {n A B x y : Int} (hwidth : B - A < n)
-    (hx : A ≤ x ∧ x ≤ B) (hy : A ≤ y ∧ y ≤ B) (he : Int.ModEq n x y) : x = y := by
-  have h : Int.ModEq n (x - A) (y - A) := he.sub (Int.ModEq.refl A)
+    (hx : A ≤ x ∧ x ≤ B) (hy : A ≤ y ∧ y ≤ B) (he : 𝒝 n x y) : x = y := by
+  have h : 𝒝 n (x - A) (y - A) := he.sub (𝓼 A)
   change (x - A) % n = (y - A) % n at h
-  rw [Int.emod_eq_of_lt (by omega : 0 ≤ x - A) (by omega : x - A < n),
-    Int.emod_eq_of_lt (by omega : 0 ≤ y - A) (by omega : y - A < n)] at h
+  rw [𝓉 (by omega : 0 ≤ x - A) (by omega : x - A < n), 𝓉 (by omega : 0 ≤ y - A) (by omega : y - A < n)] at h
   omega
 
 theorem int_modular_steps_eq_in_short_arc {n A B x y x' y' : Int}
     (hwidth : 2 * (B - A) < n) (hx : A ≤ x ∧ x ≤ B) (hy : A ≤ y ∧ y ≤ B)
     (hx' : A ≤ x' ∧ x' ≤ B) (hy' : A ≤ y' ∧ y' ≤ B)
-    (he : Int.ModEq n (y - x) (y' - x')) : y - x = y' - x' :=
+    (he : 𝒝 n (y - x) (y' - x')) : y - x = y' - x' :=
   int_modEq_eq_in_short_interval (A := A - B) (B := B - A) (by omega)
     (by omega) (by omega) he
 
 theorem integer_progression_affine_in_short_arc {n A B d : Int} {M : Nat} (hM : 0 < M)
     (hwidth : 2 * (B - A) < n) (f : Nat → Int)
     (hf : ∀ i, i ≤ M → A ≤ f i ∧ f i ≤ B)
-    (hstep : ∀ i, i < M → Int.ModEq n (f (i + 1) - f i) d) :
-    ∃ δ : Int, Int.ModEq n δ d ∧ (∀ i, i ≤ M → f i = f 0 + (i : Int) * δ) ∧
+    (hstep : ∀ i, i < M → 𝒝 n (f (i + 1) - f i) d) :
+    ∃ δ : Int, 𝒝 n δ d ∧ (∀ i, i ≤ M → f i = f 0 + (i : Int) * δ) ∧
       -(B - A) ≤ (M : Int) * δ ∧ (M : Int) * δ ≤ B - A := by
   let δ := f 1 - f 0
-  have hfirst : Int.ModEq n δ d := hstep 0 hM
+  have hfirst : 𝒝 n δ d := hstep 0 hM
   have hconst : ∀ i, i < M → f (i + 1) - f i = δ := by
     intro i hi
     exact int_modular_steps_eq_in_short_arc hwidth (hf i (by omega)) (hf (i + 1) (by omega))
@@ -3522,7 +3512,7 @@ theorem integer_progression_affine_in_short_arc {n A B d : Int} {M : Nat} (hM : 
         calc
           f (i + 1) = f i + δ := by omega
           _ = f 0 + (i : Int) * δ + δ := by rw [hp]
-          _ = f 0 + ((i + 1 : Nat) : Int) * δ := by rw [Nat.cast_add, Nat.cast_one]; ring
+          _ = f 0 + ((i + 1 : Nat) : Int) * δ := by rw [𝒧, 𝒳]; ring
   have h0 := hf 0 (by omega)
   have hN := hf M le_rfl
   have hv := hval M le_rfl
@@ -3541,13 +3531,13 @@ theorem affine_integer_box_width {I : Type*} [Fintype I] (m : I → Nat) (δ : I
   calc
     ∑ i, (m i : Int) * |δ i| =
         ∑ i, ((vhi i : Int) * δ i - (vlo i : Int) * δ i) := by
-      apply Finset.sum_congr rfl
+      apply 𝔈 rfl
       intro i _
       by_cases h : 0 ≤ δ i
       · simp [vhi, vlo, h, abs_of_nonneg h]
       · simp [vhi, vlo, h, abs_of_neg (by omega : δ i < 0)]
     _ = (c + ∑ i, (vhi i : Int) * δ i) - (c + ∑ i, (vlo i : Int) * δ i) := by
-      rw [Finset.sum_sub_distrib]
+      rw [𝔝]
       ring
     _ ≤ B - A := sub_le_sub hhi.2 hlo.1
 
@@ -3558,25 +3548,25 @@ theorem sparse_integer_coefficients_of_weighted_bound {I : Type*} [Fintype I]
   classical
   have hsingle : ∀ i, w i * (z i).natAbs ≤ ∑ j, w j * (z j).natAbs := by
     intro i
-    exact Finset.single_le_sum (fun j _ => Nat.zero_le (w j * (z j).natAbs)) (Finset.mem_univ i)
+    exact 𝓿 (fun j _ => 𝒯 (w j * (z j).natAbs)) (𝒬 i)
   have habs : ∀ i, (z i).natAbs ≤ 1 := by
     intro i
     by_contra h
-    have htwo := Nat.mul_le_mul_left (w i) (show 2 ≤ (z i).natAbs by omega)
+    have htwo := 𝒤 (w i) (show 2 ≤ (z i).natAbs by omega)
     have hi := hsingle i
     have hw' := hw i
     omega
   refine ⟨habs, ?_⟩
   intro i j hi hj
   by_contra hij
-  have hi' : 1 ≤ (z i).natAbs := Int.natAbs_pos.mpr hi
-  have hj' : 1 ≤ (z j).natAbs := Int.natAbs_pos.mpr hj
+  have hi' : 1 ≤ (z i).natAbs := 𝔴.mpr hi
+  have hj' : 1 ≤ (z j).natAbs := 𝔴.mpr hj
   have hpair : w i * (z i).natAbs + w j * (z j).natAbs ≤ ∑ k, w k * (z k).natAbs := by
     have h := Finset.sum_le_sum_of_subset (f := fun k => w k * (z k).natAbs)
       (Finset.subset_univ ({i, j} : Finset I))
     simpa only [Finset.sum_pair hij] using h
-  have hwi := Nat.mul_le_mul_left (w i) hi'
-  have hwj := Nat.mul_le_mul_left (w j) hj'
+  have hwi := 𝒤 (w i) hi'
+  have hwj := 𝒤 (w j) hj'
   have hiw := hw i
   have hjw := hw j
   omega
@@ -3600,14 +3590,14 @@ theorem erdos944_four_of_character_condition {r : Nat} (p : CyclicIntegerData r)
 theorem characterDeficit_nonneg (n : Nat) (x : Int) : 0 ≤ characterDeficit n x :=
   le_max_left _ _
 
-theorem characterDeficit_congr {n : Nat} {x y : Int} (h : Int.ModEq n x y) :
+theorem characterDeficit_congr {n : Nat} {x y : Int} (h : 𝒝 n x y) :
     characterDeficit n x = characterDeficit n y := by
   change x % n = y % n at h
   simp only [characterDeficit, h]
 
 theorem characterDeficit_neg (n : Nat) (x : Int) : characterDeficit n (-x) = characterDeficit n x := by
   by_cases h : (n : Int) ∣ x
-  · simp [characterDeficit, Int.neg_emod, h, Int.emod_eq_zero_of_dvd h]
+  · simp [characterDeficit, Int.neg_emod, h, 𝔘 h]
   · simp [characterDeficit, Int.neg_emod, h, min_comm]
 
 theorem characterDeficit_le_iff_interval {n : Nat} {x R : Int} (hR : 0 ≤ R) :
@@ -3622,24 +3612,23 @@ theorem characterDeficit_zmod_neg {n : Nat} [NeZero n] (K : Int) (s : ZMod n) :
   by_cases hs : s = 0
   · simp [hs]
   · let : NeZero s := ⟨hs⟩
-    have he : Int.ModEq n (K * ((-s).val : Int)) (-(K * (s.val : Int))) := by
-      rw [ZMod.val_neg_of_ne_zero, Int.natCast_sub (Nat.le_of_lt (ZMod.val_lt s))]
-      have hbase : Int.ModEq n (n : Int) 0 := by simp [Int.ModEq]
-      simpa only [zero_sub, mul_neg] using (hbase.sub (Int.ModEq.refl (s.val : Int))).mul_left K
+    have he : 𝒝 n (K * ((-s).val : Int)) (-(K * (s.val : Int))) := by
+      rw [𝒲, 𝓇 (𝓀 (𝒰 s))]
+      have hbase : 𝒝 n (n : Int) 0 := by simp [𝒝]
+      simpa only [zero_sub, mul_neg] using (hbase.sub (𝓼 (s.val : Int))).mul_left K
     exact (characterDeficit_congr he).trans (characterDeficit_neg n _)
 
 theorem characterDeficit_le_connection_sum {n : Nat} [NeZero n] {I : Type*}
     (a : I → (ZMod n)ˣ) (K : Int) {s : ZMod n} (hs : s ∈ canonicalConnections a) :
     characterDeficit n (K * (s.val : Int)) ≤
-      ∑ z ∈ canonicalConnections a, characterDeficit n (K * (z.val : Int)) :=
-  Finset.single_le_sum (fun z _ => characterDeficit_nonneg n (K * (z.val : Int))) hs
+      ∑ z ∈ canonicalConnections a, characterDeficit n (K * (z.val : Int)) := 𝓿 (fun z _ => characterDeficit_nonneg n (K * (z.val : Int))) hs
 
 theorem cyclic_data_generic_deficit_le {r : Nat} (p : CyclicIntegerData r) [NeZero p.n]
     (K : Int) (hK : (∑ s ∈ canonicalConnections p.unitDirection,
       characterDeficit p.n (K * (s.val : Int))) ≤ (r : Int))
     {s : Nat} (hs : 0 < s) (hsn : s < p.n) (hinv : 2 * s ≠ p.n)
     (hgen : p.family.GenericResidue s) : characterDeficit p.n (K * (s : Int)) ≤ (r : Int) := by
-  have hv : (s : ZMod p.n).val = s := by rw [ZMod.val_natCast, Nat.mod_eq_of_lt hsn]
+  have hv : (s : ZMod p.n).val = s := by rw [𝒨, 𝒜 hsn]
   rcases cyclic_data_generic_signed_mem p hs hsn hinv hgen with h | h
   · have hb := (characterDeficit_le_connection_sum p.unitDirection K h).trans hK
     rwa [hv] at hb
@@ -3661,12 +3650,12 @@ theorem full_residue_progression {n L ρ : Nat} (hL : 0 < L) (hρ : 0 < ρ) (hρ
     ∃ M : Nat, 0 < M ∧ (∀ i, i ≤ M → 0 < ρ + i * L ∧ ρ + i * L < n ∧
       (ρ + i * L) % L = ρ) ∧ n < M * L + 2 * L ∧ n ≤ ρ + M * L + L := by
   let M := (n - 1 - ρ) / L
-  have he := Nat.mod_add_div (n - 1 - ρ) L
-  have hr := Nat.mod_lt (n - 1 - ρ) hL
+  have he := 𝒷 (n - 1 - ρ) L
+  have hr := 𝒭 (n - 1 - ρ) hL
   have hsub : n - 1 - ρ + ρ + 1 = n := by omega
   have hlast : ρ + M * L < n := by
     dsimp [M]
-    nlinarith only [he, hsub, Nat.zero_le ((n - 1 - ρ) % L)]
+    nlinarith only [he, hsub, 𝒯 ((n - 1 - ρ) % L)]
   have hnext : n ≤ ρ + M * L + L := by dsimp [M]; nlinarith only [he, hr, hsub]
   have hM : 0 < M := by
     by_contra h
@@ -3675,9 +3664,9 @@ theorem full_residue_progression {n L ρ : Nat} (hL : 0 < L) (hρ : 0 < ρ) (hρ
     omega
   refine ⟨M, hM, ?_, by omega, hnext⟩
   intro i hi
-  have hmul := Nat.mul_le_mul_right L hi
+  have hmul := 𝒣 L hi
   refine ⟨by omega, by omega, ?_⟩
-  simp [Nat.add_mod, Nat.mod_eq_of_lt hρL]
+  simp [𝒱, 𝒜 hρL]
 
 theorem middle_third_rounding {n L R f T E : Int} (hn : 0 < n) (hL : 0 < L)
     (hL₃ : L % 3 = 0) (herr : R * L + 3 * E < 3 * n)
@@ -3700,8 +3689,8 @@ theorem cyclic_data_phase_largeness {r : Nat} (p : CyclicIntegerData r) :
     6 * p.family.period + 4 * r < p.n := by
   have hw := cyclic_data_word_window_bound p
   have hL := parameter_period_pos p.family
-  have hR : r ≤ r * p.family.period := Nat.le_mul_of_pos_right r hL
-  nlinarith only [hw, hL, hR, Nat.zero_le (r * p.family.period)]
+  have hR : r ≤ r * p.family.period := 𝓔 r hL
+  nlinarith only [hw, hL, hR, 𝒯 (r * p.family.period)]
 
 theorem cyclic_data_small_character_slope {r : Nat} (p : CyclicIntegerData r) [NeZero p.n]
     (K : Int) (hK : (∑ s ∈ canonicalConnections p.unitDirection,
@@ -3720,8 +3709,8 @@ theorem cyclic_data_small_character_slope {r : Nat} (p : CyclicIntegerData r) [N
     intro i hi
     obtain ⟨hpos, hlt, hmod⟩ := hs i hi
     have hgen : p.family.GenericResidue (ρ + i * p.family.period) := by
-      apply (genericResidue_modEq p.family (show Nat.ModEq p.family.period
-        (ρ + i * p.family.period) ρ from hmod.trans (Nat.mod_eq_of_lt hρL).symm)).mpr hρgen
+      apply (genericResidue_modEq p.family (show 𝒡 p.family.period
+        (ρ + i * p.family.period) ρ from hmod.trans (𝒜 hρL).symm)).mpr hρgen
     have hinv : 2 * (ρ + i * p.family.period) ≠ p.n := by
       intro h
       have he : ρ + i * p.family.period = p.n / 2 := by omega
@@ -3736,12 +3725,10 @@ theorem cyclic_data_small_character_slope {r : Nat} (p : CyclicIntegerData r) [N
     dsimp [A, B]
     omega
   have hwidth : 2 * (B - A) < (p.n : Int) := by dsimp [A, B]; omega
-  have hstep : ∀ i, i < M → Int.ModEq p.n (f (i + 1) - f i) (K * p.family.period) := by
+  have hstep : ∀ i, i < M → 𝒝 p.n (f (i + 1) - f i) (K * p.family.period) := by
     intro i _
-    have h₁ : Int.ModEq p.n (f (i + 1)) (K * ((ρ + (i + 1) * p.family.period : Nat) : Int)) :=
-      Int.mod_modEq _ _
-    have h₀ : Int.ModEq p.n (f i) (K * ((ρ + i * p.family.period : Nat) : Int)) :=
-      Int.mod_modEq _ _
+    have h₁ : 𝒝 p.n (f (i + 1)) (K * ((ρ + (i + 1) * p.family.period : Nat) : Int)) := 𝒴 _ _
+    have h₀ : 𝒝 p.n (f i) (K * ((ρ + i * p.family.period : Nat) : Int)) := 𝒴 _ _
     convert h₁.sub h₀ using 1
     push_cast
     ring
@@ -3767,14 +3754,14 @@ theorem cyclic_data_small_character_slope {r : Nat} (p : CyclicIntegerData r) [N
 
 theorem cyclic_data_rounding_margin {r : Nat} (p : CyclicIntegerData r) :
     (2 * r + 3 * p.family.period) * p.family.period < p.n := by
-  have hsq : p.family.period ≤ p.family.period ^ 2 := Nat.le_self_pow (by decide) _
-  have hr := Nat.mul_le_mul_left r hsq
+  have hsq : p.family.period ≤ p.family.period ^ 2 := 𝔏 (by decide) _
+  have hr := 𝒤 r hsq
   have hsmall : (2 * r + 3 * p.family.period) * p.family.period ≤
       (2 * r + 3) * p.family.period ^ 2 := by nlinarith only [hr]
   have hc : 2 * r + 3 ≤ 1000 * (r + 1) * (3 * p.t + 1) :=
     (show 2 * r + 3 ≤ 1000 * (r + 1) by omega).trans
-      (Nat.le_mul_of_pos_right _ (by omega : 0 < 3 * p.t + 1))
-  exact lt_of_le_of_lt (hsmall.trans (Nat.mul_le_mul_right (p.family.period ^ 2) hc)) p.large_order
+      (𝓔 _ (by omega : 0 < 3 * p.t + 1))
+  exact lt_of_le_of_lt (hsmall.trans (𝒣 (p.family.period ^ 2) hc)) p.large_order
 
 theorem cyclic_data_endpoint_phase {r : Nat} (p : CyclicIntegerData r) [NeZero p.n]
     (K P b : Int) (hK : (∑ s ∈ canonicalConnections p.unitDirection,
@@ -3793,7 +3780,7 @@ theorem cyclic_data_endpoint_phase {r : Nat} (p : CyclicIntegerData r) [NeZero p
   have hN : 0 < N := by dsimp [N]; exact_mod_cast cyclic_data_order_pos p
   have hL₃ : L % 3 = 0 := by
     dsimp [L]
-    exact_mod_cast Nat.mod_eq_zero_of_dvd (three_dvd_parameter_period p.family)
+    exact_mod_cast 𝓅 (three_dvd_parameter_period p.family)
   have hmargin : ((2 * r : Int) + 3 * L) * L < N := by
     dsimp [L, N]
     exact_mod_cast cyclic_data_rounding_margin p
@@ -3802,7 +3789,7 @@ theorem cyclic_data_endpoint_phase {r : Nat} (p : CyclicIntegerData r) [NeZero p
     change 2 * |b| * L < L * L at hm
     nlinarith only [hm, hmargin, hN]
   have hxhe := congrArg (fun z : Int => z * (x : Int)) he
-  have hdiv := congrArg (fun z : Int => L * z) (Int.emod_add_mul_ediv (K * (x : Int)) N)
+  have hdiv := congrArg (fun z : Int => L * z) (𝓜 (K * (x : Int)) N)
   have hidentity : L * ((K * (x : Int)) % N) - N * T = b * ((x : Int) - a * N) := by
     dsimp [T, L, N] at *
     nlinarith only [hxhe, hdiv]
@@ -3811,11 +3798,11 @@ theorem cyclic_data_endpoint_phase {r : Nat} (p : CyclicIntegerData r) [NeZero p
     exact mul_le_mul_of_nonneg_left (abs_le.mpr hnear) (abs_nonneg b)
   have hT := middle_third_rounding hN hL hL₃ hbe
     (cyclic_data_generic_phase_bounds p K hK hx hxn hinv hgen) (abs_le.mp habs)
-  have htmod : T % L = T := Int.emod_eq_of_lt (by omega) (by omega)
-  have hemod : Int.ModEq L T (P * (x : Int) + a * b) := by
-    have hm : Int.ModEq L (L * ((K * (x : Int)) / N)) 0 := by simp [Int.ModEq]
+  have htmod : T % L = T := 𝓉 (by omega) (by omega)
+  have hemod : 𝒝 L T (P * (x : Int) + a * b) := by
+    have hm : 𝒝 L (L * ((K * (x : Int)) / N)) 0 := by simp [𝒝]
     simpa only [T, sub_zero] using
-      ((Int.ModEq.refl (P * (x : Int))).sub hm).add_right (a * b)
+      ((𝓼 (P * (x : Int))).sub hm).add_right (a * b)
   have ht : T = (P * (x : Int) + a * b) % L := htmod.symm.trans hemod
   rwa [ht] at hT
 
@@ -3837,8 +3824,8 @@ theorem cyclic_data_rounded_endpoints {r : Nat} (p : CyclicIntegerData r) [NeZer
   obtain ⟨M, _, hs, _, hlast⟩ := full_residue_progression hL hρ hρL hn
   obtain ⟨hx, hxn, hxmod⟩ := hs M le_rfl
   have hxgen : p.family.GenericResidue (ρ + M * p.family.period) :=
-    (genericResidue_modEq p.family (show Nat.ModEq p.family.period
-      (ρ + M * p.family.period) ρ from hxmod.trans (Nat.mod_eq_of_lt hρL).symm)).mpr hρgen
+    (genericResidue_modEq p.family (show 𝒡 p.family.period
+      (ρ + M * p.family.period) ρ from hxmod.trans (𝒜 hρL).symm)).mpr hρgen
   have hnear : -(p.family.period : Int) ≤ ((ρ + M * p.family.period : Nat) : Int) - 1 * p.n ∧
       ((ρ + M * p.family.period : Nat) : Int) - 1 * p.n ≤ p.family.period := by
     have hlast' : (p.n : Int) ≤ ((ρ + M * p.family.period : Nat) : Int) + p.family.period := by
@@ -3846,9 +3833,9 @@ theorem cyclic_data_rounded_endpoints {r : Nat} (p : CyclicIntegerData r) [NeZer
     omega
   have hend := cyclic_data_endpoint_phase p K P b hK he hb hx hxn (by omega) hxgen 1 hnear
   simp only [one_mul] at hend
-  have hxm : Int.ModEq p.family.period ((ρ + M * p.family.period : Nat) : Int) (ρ : Int) := by
-    have hm : Int.ModEq p.family.period ((M : Int) * p.family.period) 0 := by simp [Int.ModEq]
-    simpa only [Nat.cast_add, Nat.cast_mul, add_zero] using hm.add_left (ρ : Int)
+  have hxm : 𝒝 p.family.period ((ρ + M * p.family.period : Nat) : Int) (ρ : Int) := by
+    have hm : 𝒝 p.family.period ((M : Int) * p.family.period) 0 := by simp [𝒝]
+    simpa only [𝒧, 𝒾, add_zero] using hm.add_left (ρ : Int)
   have hphase : (P * ((ρ + M * p.family.period : Nat) : Int) + b) % p.family.period =
       (P * (ρ : Int) + b) % p.family.period := (hxm.mul_left P).add_right b
   rw [hphase] at hend
@@ -3874,7 +3861,7 @@ def ParameterFamily.MiddleThirdCharacter {q N : Nat} (p : ParameterFamily q N) (
       3 * ((P * (ρ : Int) + b) % p.period) ≤ 2 * (p.period : Int))
 
 theorem int_modEq_eq_of_twice_abs_lt {n x y : Int} (hx : 2 * |x| < n) (hy : 2 * |y| < n)
-    (he : Int.ModEq n x y) : x = y := by
+    (he : 𝒝 n x y) : x = y := by
   have hx0 := neg_abs_le x
   have hx1 := le_abs_self x
   have hy0 := neg_abs_le y
@@ -3892,8 +3879,8 @@ theorem middle_third_phase_shift {L X b : Int} (hL : 0 < L) (hb : 2 * |b| < L)
       omega
     · rw [abs_of_neg (by omega : (X + b) % L - X % L < 0)]
       omega
-  have hmod : Int.ModEq L ((X + b) % L - X % L) b := by
-    have h := (Int.mod_modEq (X + b) L).sub (Int.mod_modEq X L)
+  have hmod : 𝒝 L ((X + b) % L - X % L) b := by
+    have h := (𝒴 (X + b) L).sub (𝒴 X L)
     simpa only [add_sub_cancel_left] using h
   have he := int_modEq_eq_of_twice_abs_lt hdiff hb hmod
   omega
@@ -3911,14 +3898,14 @@ theorem erdos944_four_of_periodic_rigidity {r : Nat} (p : CyclicIntegerData r) [
 theorem integer_box_affine_of_constant_steps {I : Type*} [Fintype I] [DecidableEq I]
     (m : I → Nat) (f : (I → Nat) → Int) (δ : I → Int)
     (hstep : ∀ v : I → Nat, (∀ i, v i ≤ m i) → ∀ i, v i < m i →
-      f (Function.update v i (v i + 1)) - f v = δ i) :
+      f (𝒪 v i (v i + 1)) - f v = δ i) :
     ∀ v : I → Nat, (∀ i, v i ≤ m i) →
       f v = f (fun _ => 0) + ∑ i, (v i : Int) * δ i := by
   classical
   have hmain : ∀ n : Nat, ∀ v : I → Nat, (∑ i, v i) = n → (∀ i, v i ≤ m i) →
       f v = f (fun _ => 0) + ∑ i, (v i : Int) * δ i := by
     intro n
-    induction n using Nat.strong_induction_on with
+    induction n using 𝓶 with
     | h n ih =>
       intro v hvn hv
       by_cases hz : ∀ i, v i = 0
@@ -3926,7 +3913,7 @@ theorem integer_box_affine_of_constant_steps {I : Type*} [Fintype I] [DecidableE
         simp [he]
       · obtain ⟨i, hi⟩ := not_forall.mp hz
         have hipos : 0 < v i := Nat.pos_of_ne_zero hi
-        let w : I → Nat := Function.update v i (v i - 1)
+        let w : I → Nat := 𝒪 v i (v i - 1)
         have hwi : w i = v i - 1 := by simp [w]
         have hwle : ∀ j, w j ≤ v j := by
           intro j
@@ -3936,25 +3923,25 @@ theorem integer_box_affine_of_constant_steps {I : Type*} [Fintype I] [DecidableE
         have hwm : ∀ j, w j ≤ m j := fun j => (hwle j).trans (hv j)
         have hsumlt : (∑ j, w j) < n := by
           rw [← hvn]
-          apply Finset.sum_lt_sum (fun j _ => hwle j)
-          exact ⟨i, Finset.mem_univ i, by omega⟩
+          apply 𝔮 (fun j _ => hwle j)
+          exact ⟨i, 𝒬 i, by omega⟩
         have hw := ih _ hsumlt w rfl hwm
-        have hup : Function.update w i (w i + 1) = v := by
+        have hup : 𝒪 w i (w i + 1) = v := by
           ext j
           by_cases hj : j = i
-          · subst j; simp [w, Nat.sub_add_cancel hipos]
+          · subst j; simp [w, 𝓄 hipos]
           · simp [w, hj]
         have hs := hstep w hwm i (by have h := hv i; omega)
         rw [hup] at hs
         have hsum : (∑ j, (v j : Int) * δ j) =
             (∑ j, (w j : Int) * δ j) + δ i := by
-          rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i),
-            ← Finset.sum_erase_add _ _ (Finset.mem_univ i)]
-          have he : (∑ j ∈ Finset.univ.erase i, (v j : Int) * δ j) =
-              ∑ j ∈ Finset.univ.erase i, (w j : Int) * δ j := by
-            apply Finset.sum_congr rfl
+          rw [← 𝔥 _ _ (𝒬 i),
+            ← 𝔥 _ _ (𝒬 i)]
+          have he : (∑ j ∈ 𝒞.erase i, (v j : Int) * δ j) =
+              ∑ j ∈ 𝒞.erase i, (w j : Int) * δ j := by
+            apply 𝔈 rfl
             intro j hj
-            simp [w, (Finset.mem_erase.mp hj).1]
+            simp [w, (𝓵.mp hj).1]
           rw [he, hwi]
           have hc : (v i : Int) = ((v i - 1 : Nat) : Int) + 1 := by omega
           rw [hc]
@@ -3969,25 +3956,25 @@ theorem integer_box_affine_in_short_arc {I : Type*} [Fintype I] [DecidableEq I]
     (n A B : Int) (hwidth : 2 * (B - A) < n)
     (hf : ∀ v : I → Nat, (∀ i, v i ≤ m i) → A ≤ f v ∧ f v ≤ B)
     (hstep : ∀ v : I → Nat, (∀ i, v i ≤ m i) → ∀ i, v i < m i →
-      Int.ModEq n (f (Function.update v i (v i + 1)) - f v)
-        (f (Function.update (fun _ => 0) i 1) - f (fun _ => 0))) :
+      𝒝 n (f (𝒪 v i (v i + 1)) - f v)
+        (f (𝒪 (fun _ => 0) i 1) - f (fun _ => 0))) :
     ∃ δ : I → Int,
-      (∀ i, δ i = f (Function.update (fun _ => 0) i 1) - f (fun _ => 0)) ∧
+      (∀ i, δ i = f (𝒪 (fun _ => 0) i 1) - f (fun _ => 0)) ∧
       (∀ v : I → Nat, (∀ i, v i ≤ m i) →
         f v = f (fun _ => 0) + ∑ i, (v i : Int) * δ i) ∧
       ∑ i, (m i : Int) * |δ i| ≤ B - A := by
   classical
-  let δ : I → Int := fun i => f (Function.update (fun _ => 0) i 1) - f (fun _ => 0)
-  have hzero : ∀ i, (0 : Nat) ≤ m i := fun _ => Nat.zero_le _
-  have hunit : ∀ i j, Function.update (fun _ : I => 0) i 1 j ≤ m j := by
+  let δ : I → Int := fun i => f (𝒪 (fun _ => 0) i 1) - f (fun _ => 0)
+  have hzero : ∀ i, (0 : Nat) ≤ m i := fun _ => 𝒯 _
+  have hunit : ∀ i j, 𝒪 (fun _ : I => 0) i 1 j ≤ m j := by
     intro i j
     by_cases hj : j = i
-    · subst j; simpa using Nat.succ_le_of_lt (hm i)
+    · subst j; simpa using 𝔆 (hm i)
     · simp [hj]
   have hconst : ∀ v : I → Nat, (∀ i, v i ≤ m i) → ∀ i, v i < m i →
-      f (Function.update v i (v i + 1)) - f v = δ i := by
+      f (𝒪 v i (v i + 1)) - f v = δ i := by
     intro v hv i hi
-    have hup : ∀ j, Function.update v i (v i + 1) j ≤ m j := by
+    have hup : ∀ j, 𝒪 v i (v i + 1) j ≤ m j := by
       intro j
       by_cases hj : j = i
       · subst j; simpa using hi
@@ -4026,21 +4013,20 @@ theorem parameter_grid_parallelogram {q N : Nat} (hq : 0 < q) (p : ParameterFami
     (h₃ : ∀ i, v₃ i ≤ gridBound (crtFactor q (p.kappa i)) h)
     (h₄ : ∀ i, v₄ i ≤ gridBound (crtFactor q (p.kappa i)) h)
     (hadd : ∀ i, v₁ i + v₂ i = v₃ i + v₄ i) :
-    Nat.ModEq p.period (ρ v₁ + ρ v₂) (ρ v₃ + ρ v₄) := by
+    𝒡 p.period (ρ v₁ + ρ v₂) (ρ v₃ + ρ v₄) := by
   obtain ⟨_, hg₁, hb₁, hc₁⟩ := hρ v₁ h₁
   obtain ⟨_, hg₂, hb₂, hc₂⟩ := hρ v₂ h₂
   obtain ⟨_, hg₃, hb₃, hc₃⟩ := hρ v₃ h₃
   obtain ⟨_, hg₄, hb₄, hc₄⟩ := hρ v₄ h₄
   apply parameter_coordinates_determine_class hq p
   · change (ρ v₁ + ρ v₂) % 3 = (ρ v₃ + ρ v₄) % 3
-    rw [Nat.add_mod (ρ v₁) (ρ v₂), Nat.add_mod (ρ v₃) (ρ v₄),
+    rw [𝒱 (ρ v₁) (ρ v₂), 𝒱 (ρ v₃) (ρ v₄),
       hg₁.1, hg₂.1, hg₃.1, hg₄.1]
   · change (ρ v₁ + ρ v₂) % 5 = (ρ v₃ + ρ v₄) % 5
-    rw [Nat.add_mod (ρ v₁) (ρ v₂), Nat.add_mod (ρ v₃) (ρ v₄), hb₁, hb₂, hb₃, hb₄]
+    rw [𝒱 (ρ v₁) (ρ v₂), 𝒱 (ρ v₃) (ρ v₄), hb₁, hb₂, hb₃, hb₄]
   · intro i
     simp only [Nat.mul_add]
-    rw [Nat.add_mod (p.kappa i * ρ v₁) (p.kappa i * ρ v₂),
-      Nat.add_mod (p.kappa i * ρ v₃) (p.kappa i * ρ v₄), hc₁ i, hc₂ i, hc₃ i, hc₄ i]
+    rw [𝒱 (p.kappa i * ρ v₁) (p.kappa i * ρ v₂), 𝒱 (p.kappa i * ρ v₃) (p.kappa i * ρ v₄), hc₁ i, hc₂ i, hc₃ i, hc₄ i]
     congr 1
     have he := hadd i
     omega
@@ -4049,16 +4035,16 @@ theorem parameter_grid_step_congr {q N : Nat} (hq : 0 < q) (p : ParameterFamily 
     {h : Fin 5} {ρ : (Fin N → Nat) → Nat} (hρ : p.IsGridMap h ρ)
     {v : Fin N → Nat} (hv : ∀ i, v i ≤ gridBound (crtFactor q (p.kappa i)) h)
     (i : Fin N) (hi : v i < gridBound (crtFactor q (p.kappa i)) h) :
-    Nat.ModEq p.period
-      (ρ (Function.update v i (v i + 1)) + ρ (fun _ => 0))
-      (ρ v + ρ (Function.update (fun _ => 0) i 1)) := by
+    𝒡 p.period
+      (ρ (𝒪 v i (v i + 1)) + ρ (fun _ => 0))
+      (ρ v + ρ (𝒪 (fun _ => 0) i 1)) := by
   classical
   apply parameter_grid_parallelogram hq p hρ
   · intro j
     by_cases hj : j = i
     · subst j; simpa using hi
     · simpa [hj] using hv j
-  · exact fun _ => Nat.zero_le _
+  · exact fun _ => 𝒯 _
   · exact hv
   · intro j
     by_cases hj : j = i
@@ -4070,14 +4056,14 @@ theorem parameter_grid_step_congr {q N : Nat} (hq : 0 < q) (p : ParameterFamily 
     · simp [hj]
 
 theorem int_residue_step_congr {n x y z w P : Int}
-    (he : Int.ModEq n (y + z) (x + w)) :
-    Int.ModEq n ((P * y) % n - (P * x) % n)
+    (he : 𝒝 n (y + z) (x + w)) :
+    𝒝 n ((P * y) % n - (P * x) % n)
       ((P * w) % n - (P * z) % n) := by
-  have hm := (he.mul_left P).sub (Int.ModEq.refl (P * x + P * z))
-  have hs : Int.ModEq n (P * y - P * x) (P * w - P * z) := by
+  have hm := (he.mul_left P).sub (𝓼 (P * x + P * z))
+  have hs : 𝒝 n (P * y - P * x) (P * w - P * z) := by
     convert hm using 1 <;> ring
-  exact ((Int.mod_modEq _ _).sub (Int.mod_modEq _ _)).trans
-    (hs.trans ((Int.mod_modEq _ _).sub (Int.mod_modEq _ _)).symm)
+  exact ((𝒴 _ _).sub (𝒴 _ _)).trans
+    (hs.trans ((𝒴 _ _).sub (𝒴 _ _)).symm)
 
 theorem parameter_grid_bounds_pos {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N)
     (h : Fin 5) (i : Fin N) : 0 < gridBound (crtFactor q (p.kappa i)) h := by
@@ -4091,7 +4077,7 @@ theorem middleThirdCharacter_grid_affine {q N : Nat} (hq : 0 < q) (p : Parameter
     {P b : Int} (hc : p.MiddleThirdCharacter P b) (h : Fin 5)
     {ρ : (Fin N → Nat) → Nat} (hρ : p.IsGridMap h ρ) :
     ∃ δ : Fin N → Int,
-      (∀ i, δ i = (P * (ρ (Function.update (fun _ => 0) i 1) : Int)) % p.period -
+      (∀ i, δ i = (P * (ρ (𝒪 (fun _ => 0) i 1) : Int)) % p.period -
         (P * (ρ (fun _ => 0) : Int)) % p.period) ∧
       (∀ v : Fin N → Nat, (∀ i, v i ≤ gridBound (crtFactor q (p.kappa i)) h) →
         (P * (ρ v : Int)) % p.period = (P * (ρ (fun _ => 0) : Int)) % p.period +
@@ -4104,7 +4090,7 @@ theorem middleThirdCharacter_grid_affine {q N : Nat} (hq : 0 < q) (p : Parameter
   let f : (Fin N → Nat) → Int := fun v => (P * (ρ v : Int)) % L
   have hL : 0 < L := by dsimp [L]; exact_mod_cast parameter_period_pos p
   have hdiv : L % 3 = 0 := by
-    exact Int.emod_eq_zero_of_dvd (by dsimp [L]; exact_mod_cast three_dvd_parameter_period p)
+    exact 𝔘 (by dsimp [L]; exact_mod_cast three_dvd_parameter_period p)
   have hA : 3 * A = L := by dsimp [A]; omega
   have hB : 3 * B = 2 * L := by dsimp [B]; omega
   have hf : ∀ v : Fin N → Nat,
@@ -4119,57 +4105,54 @@ theorem middleThirdCharacter_grid_affine {q N : Nat} (hq : 0 < q) (p : Parameter
     f L A B (by omega) hf (by
       intro v hv i hi
       apply int_residue_step_congr
-      simpa only [Nat.cast_add] using
-        (Int.natCast_modEq_iff.mpr (parameter_grid_step_congr hq p hρ hv i hi)))
+      simpa only [𝒧] using
+        (𝒽.mpr (parameter_grid_step_congr hq p hρ hv i hi)))
   exact ⟨δ, hδ, ha, by change 3 * _ ≤ L; omega⟩
 
 def ParameterFamily.complementFactor {q N : Nat} (p : ParameterFamily q N) (i : Fin N) : Nat :=
-  ∏ j ∈ Finset.univ.erase i, crtFactor q (p.kappa j)
+  ∏ j ∈ 𝒞.erase i, crtFactor q (p.kappa j)
 
 theorem parameter_complement_pos {q N : Nat} (p : ParameterFamily q N) (i : Fin N) :
-    0 < p.complementFactor i :=
-  Finset.prod_pos (fun j _ => crtFactor_pos q (p.kappa j))
+    0 < p.complementFactor i := 𝓑 (fun j _ => crtFactor_pos q (p.kappa j))
 
 theorem parameter_period_complement {q N : Nat} (p : ParameterFamily q N) (i : Fin N) :
     p.period = 15 * p.complementFactor i * crtFactor q (p.kappa i) := by
   unfold ParameterFamily.period ParameterFamily.complementFactor
-  rw [← Finset.prod_erase_mul _ _ (Finset.mem_univ i)]
+  rw [← Finset.prod_erase_mul _ _ (𝒬 i)]
   ring
 
 theorem parameter_complement_coprime {q N : Nat} (p : ParameterFamily q N) (i : Fin N) :
-    (crtFactor q (p.kappa i)).Coprime (p.complementFactor i) :=
-  Nat.Coprime.prod_right (fun _ hj => p.coprime (Finset.mem_erase.mp hj).1.symm)
+    (crtFactor q (p.kappa i)).Coprime (p.complementFactor i) := 𝓚 (fun _ hj => p.coprime (𝓵.mp hj).1.symm)
 
 theorem parameter_step_divisible {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N)
-    (i : Fin N) {s₀ s₁ : Nat} (h15 : Nat.ModEq 15 s₀ s₁)
+    (i : Fin N) {s₀ s₁ : Nat} (h15 : 𝒡 15 s₀ s₁)
     (hoff : ∀ j, j ≠ i →
       p.kappa j * s₀ % p.orientation j.succ = p.kappa j * s₁ % p.orientation j.succ) :
     ((15 * p.complementFactor i : Nat) : Int) ∣ ((s₁ : Int) - (s₀ : Int)) := by
-  have hd : ∀ j ∈ Finset.univ.erase i, Nat.ModEq (crtFactor q (p.kappa j)) s₀ s₁ := by
+  have hd : ∀ j ∈ 𝒞.erase i, 𝒡 (crtFactor q (p.kappa j)) s₀ s₁ := by
     intro j hj
     have hκ := kappa_coprime_crtFactor (κ := p.kappa j) hq
       (by have h := p.large j; omega) (p.mod_aux j)
-    have he : Nat.ModEq (5 * crtFactor q (p.kappa j)) (p.kappa j * s₀) (p.kappa j * s₁) :=
-      hoff j (Finset.mem_erase.mp hj).1
-    exact Nat.ModEq.cancel_left_of_coprime hκ.symm
+    have he : 𝒡 (5 * crtFactor q (p.kappa j)) (p.kappa j * s₀) (p.kappa j * s₁) :=
+      hoff j (𝓵.mp hj).1
+    exact 𝔇 hκ.symm
       (he.of_dvd (dvd_mul_left (crtFactor q (p.kappa j)) 5))
-  have hprod : Nat.ModEq (p.complementFactor i) s₀ s₁ :=
-    modEq_finset_product (Finset.univ.erase i) (fun j => crtFactor q (p.kappa j)) p.coprime hd
-  have hcop : (15 : Nat).Coprime (p.complementFactor i) :=
-    Nat.Coprime.prod_right (fun j _ =>
+  have hprod : 𝒡 (p.complementFactor i) s₀ s₁ :=
+    modEq_finset_product (𝒞.erase i) (fun j => crtFactor q (p.kappa j)) p.coprime hd
+  have hcop : (15 : Nat).Coprime (p.complementFactor i) := 𝓚 (fun j _ =>
       (coprime_of_remainder_one (crtFactor_mod_fifteen q (p.kappa j))).symm)
-  exact (Int.natCast_modEq_iff.mpr ((Nat.modEq_and_modEq_iff_modEq_mul hcop).mp
+  exact (𝒽.mpr ((𝒦 hcop).mp
     ⟨h15, hprod⟩)).dvd
 
 theorem parameter_step_inverse {q N : Nat} (p : ParameterFamily q N) (i : Fin N)
     {η τ : Int} (hη : η = (15 * p.complementFactor i : Nat) * τ)
-    (hstep : Int.ModEq (5 * crtFactor q (p.kappa i)) ((p.kappa i : Int) * η) 15) :
-    Int.ModEq (crtFactor q (p.kappa i))
+    (hstep : 𝒝 (5 * crtFactor q (p.kappa i)) ((p.kappa i : Int) * η) 15) :
+    𝒝 (crtFactor q (p.kappa i))
       ((p.kappa i : Int) * p.complementFactor i * τ) 1 := by
   let d := crtFactor q (p.kappa i)
   let Q := p.complementFactor i
-  have hcancel : Int.ModEq (d : Int) (3 * ((p.kappa i : Int) * Q * τ)) 3 := by
-    apply Int.ModEq.mul_left_cancel' (by norm_num : (5 : Int) ≠ 0)
+  have hcancel : 𝒝 (d : Int) (3 * ((p.kappa i : Int) * Q * τ)) 3 := by
+    apply 𝔒 (by norm_num : (5 : Int) ≠ 0)
     rw [hη] at hstep
     convert hstep using 1 <;> push_cast
     ring
@@ -4177,22 +4160,22 @@ theorem parameter_step_inverse {q N : Nat} (p : ParameterFamily q N) (i : Fin N)
     have hd3 : d % 3 = 1 := by have h := crtFactor_mod_fifteen q (p.kappa i); dsimp [d]; omega
     have hc : d.Coprime 3 := coprime_of_remainder_one hd3
     exact_mod_cast hc
-  change Int.ModEq (d : Int) (3 * ((p.kappa i : Int) * Q * τ)) (3 * 1) at hcancel
-  have h := Int.ModEq.cancel_left_div_gcd
+  change 𝒝 (d : Int) (3 * ((p.kappa i : Int) * Q * τ)) (3 * 1) at hcancel
+  have h := 𝔎
     (show (0 : Int) < d by exact_mod_cast crtFactor_pos q (p.kappa i)) hcancel
-  simpa only [hcop, Nat.cast_one, Int.ediv_one] using h
+  simpa only [hcop, 𝒳, Int.ediv_one] using h
 
 theorem parameter_phase_difference_coefficient {q N : Nat} (hq : 0 < q)
     (p : ParameterFamily q N) (i : Fin N) {s₀ s₁ : Nat} (P : Int)
-    (h15 : Nat.ModEq 15 s₀ s₁)
+    (h15 : 𝒡 15 s₀ s₁)
     (hoff : ∀ j, j ≠ i →
       p.kappa j * s₀ % p.orientation j.succ = p.kappa j * s₁ % p.orientation j.succ)
-    (hstep : Int.ModEq (5 * crtFactor q (p.kappa i))
+    (hstep : 𝒝 (5 * crtFactor q (p.kappa i))
       ((p.kappa i : Int) * ((s₁ : Int) - s₀)) 15) :
     ∃ z : Int,
       (P * (s₁ : Int)) % p.period - (P * (s₀ : Int)) % p.period =
         ((15 * p.complementFactor i : Nat) : Int) * z ∧
-      Int.ModEq (crtFactor q (p.kappa i)) P
+      𝒝 (crtFactor q (p.kappa i)) P
         (z * (p.kappa i : Int) * p.complementFactor i) := by
   let c : Int := (15 * p.complementFactor i : Nat)
   let d : Int := crtFactor q (p.kappa i)
@@ -4206,9 +4189,9 @@ theorem parameter_phase_difference_coefficient {q N : Nat} (hq : 0 < q)
     dsimp [c]
     have h := parameter_complement_pos p i
     positivity
-  have he : Int.ModEq (p.period : Int) δ (c * (P * τ)) := by
-    have h := (Int.mod_modEq (P * (s₁ : Int)) p.period).sub
-      (Int.mod_modEq (P * (s₀ : Int)) p.period)
+  have he : 𝒝 (p.period : Int) δ (c * (P * τ)) := by
+    have h := (𝒴 (P * (s₁ : Int)) p.period).sub
+      (𝒴 (P * (s₀ : Int)) p.period)
     convert h using 1
     rw [← mul_sub, hτ]
     dsimp [c]
@@ -4217,13 +4200,13 @@ theorem parameter_phase_difference_coefficient {q N : Nat} (hq : 0 < q)
     apply ((he.of_dvd (by rw [hL]; exact dvd_mul_right c d)).dvd_iff).mpr
     exact dvd_mul_right c (P * τ)
   obtain ⟨z, hz⟩ := hdvd
-  have hzmod : Int.ModEq d z (P * τ) := by
-    apply Int.ModEq.mul_left_cancel' hc
+  have hzmod : 𝒝 d z (P * τ) := by
+    apply 𝔒 hc
     rwa [← hL, ← hz]
-  have hP : Int.ModEq d P (z * (p.kappa i : Int) * p.complementFactor i) := by
+  have hP : 𝒝 d P (z * (p.kappa i : Int) * p.complementFactor i) := by
     have h₁ := hzmod.mul_right ((p.kappa i : Int) * p.complementFactor i)
     have h₂ := hinv.mul_left P
-    have h₃ : Int.ModEq d (z * (p.kappa i : Int) * p.complementFactor i) P := by
+    have h₃ : 𝒝 d (z * (p.kappa i : Int) * p.complementFactor i) P := by
       convert h₁.trans (by convert h₂ using 1; ring) using 1 <;> ring
     exact h₃.symm
   exact ⟨z, hz, hP⟩
@@ -4232,35 +4215,35 @@ theorem parameter_grid_unit_coefficient {q N : Nat} (hq : 0 < q)
     (p : ParameterFamily q N) {h : Fin 5} {ρ : (Fin N → Nat) → Nat}
     (hρ : p.IsGridMap h ρ) (P : Int) (i : Fin N) :
     ∃ z : Int,
-      (P * (ρ (Function.update (fun _ => 0) i 1) : Int)) % p.period -
+      (P * (ρ (𝒪 (fun _ => 0) i 1) : Int)) % p.period -
         (P * (ρ (fun _ => 0) : Int)) % p.period =
         ((15 * p.complementFactor i : Nat) : Int) * z ∧
-      Int.ModEq (crtFactor q (p.kappa i)) P
+      𝒝 (crtFactor q (p.kappa i)) P
         (z * (p.kappa i : Int) * p.complementFactor i) := by
   classical
-  have hzero := hρ (fun _ => 0) (fun _ => Nat.zero_le _)
-  have hunit := hρ (Function.update (fun _ => 0) i 1) (by
+  have hzero := hρ (fun _ => 0) (fun _ => 𝒯 _)
+  have hunit := hρ (𝒪 (fun _ => 0) i 1) (by
     intro j
     by_cases hj : j = i
     · subst j
-      simpa using Nat.succ_le_of_lt (parameter_grid_bounds_pos hq p h i)
+      simpa using 𝔆 (parameter_grid_bounds_pos hq p h i)
     · simp [hj])
   apply parameter_phase_difference_coefficient hq p i P
-  · apply (Nat.modEq_and_modEq_iff_modEq_mul (by decide : (3 : Nat).Coprime 5)).mp
+  · apply (𝒦 (by decide : (3 : Nat).Coprime 5)).mp
     exact ⟨hzero.2.1.1.trans hunit.2.1.1.symm, hzero.2.2.1.trans hunit.2.2.1.symm⟩
   · intro j hj
     rw [hzero.2.2.2 j, hunit.2.2.2 j]
     simp [hj]
-  · have h₀ := (Int.natCast_modEq_iff.mpr
-        (Nat.mod_modEq (p.kappa i * ρ (fun _ => 0)) (p.orientation i.succ))).symm
-    have h₁ := (Int.natCast_modEq_iff.mpr
-        (Nat.mod_modEq (p.kappa i * ρ (Function.update (fun _ => 0) i 1))
+  · have h₀ := (𝒽.mpr
+        (𝓣 (p.kappa i * ρ (fun _ => 0)) (p.orientation i.succ))).symm
+    have h₁ := (𝒽.mpr
+        (𝓣 (p.kappa i * ρ (𝒪 (fun _ => 0) i 1))
           (p.orientation i.succ))).symm
     rw [hzero.2.2.2 i] at h₀
     rw [hunit.2.2.2 i] at h₁
-    simp only [Function.update_self] at h₁
+    simp only [𝓾] at h₁
     have he := h₁.sub h₀
-    change Int.ModEq ((5 * crtFactor q (p.kappa i) : Nat) : Int) _ _ at he
+    change 𝒝 ((5 * crtFactor q (p.kappa i) : Nat) : Int) _ _ at he
     convert he using 1 <;> push_cast <;> ring
 
 theorem parameter_grid_weight_large {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N)
@@ -4278,7 +4261,7 @@ theorem parameter_grid_weight_large {q N : Nat} (hq : 0 < q) (p : ParameterFamil
     dsimp [gridBound, d]
     omega
   have he : p.period = c * d := parameter_period_complement p i
-  have hc : 0 < c := Nat.mul_pos (by decide) (parameter_complement_pos p i)
+  have hc : 0 < c := 𝓂 (by decide) (parameter_complement_pos p i)
   change p.period < 6 * (gridBound d 0 * c)
   nlinarith only [hm, he, hc, hd]
 
@@ -4287,7 +4270,7 @@ theorem middleThirdCharacter_sparse_coefficients {q N : Nat} (hq : 0 < q)
     ∃ z : Fin N → Int,
       (∀ i, z i = 0 ∨ z i = 1 ∨ z i = -1) ∧
       (∀ i j, z i ≠ 0 → z j ≠ 0 → i = j) ∧
-      (∀ i, Int.ModEq (crtFactor q (p.kappa i)) P
+      (∀ i, 𝒝 (crtFactor q (p.kappa i)) P
         (z i * (p.kappa i : Int) * p.complementFactor i)) ∧
       (∀ i, z i = 0 → (crtFactor q (p.kappa i) : Int) ∣ P) := by
   classical
@@ -4302,10 +4285,10 @@ theorem middleThirdCharacter_sparse_coefficients {q N : Nat} (hq : 0 < q)
   have hsum : (∑ i, (gridBound (crtFactor q (p.kappa i)) 0 : Int) * |δ i|) =
       ((∑ i, w i * (z i).natAbs : Nat) : Int) := by
     push_cast
-    apply Finset.sum_congr rfl
+    apply 𝔈 rfl
     intro i _
     rw [hd i, abs_mul]
-    simp only [abs_of_nonneg (Int.natCast_nonneg _)]
+    simp only [abs_of_nonneg (𝔂 _)]
     dsimp [w]
     ring
   rw [hsum] at hwidth
@@ -4322,9 +4305,9 @@ theorem middleThirdCharacter_coefficient_cases {q N : Nat} (hq : 0 < q)
     (p : ParameterFamily q N) {P b : Int} (hchar : p.MiddleThirdCharacter P b) :
     (∀ i, (crtFactor q (p.kappa i) : Int) ∣ P) ∨
       ∃ i, (∀ j, j ≠ i → (crtFactor q (p.kappa j) : Int) ∣ P) ∧
-        (Int.ModEq (crtFactor q (p.kappa i)) P
+        (𝒝 (crtFactor q (p.kappa i)) P
           ((p.kappa i : Int) * p.complementFactor i) ∨
-         Int.ModEq (crtFactor q (p.kappa i)) P
+         𝒝 (crtFactor q (p.kappa i)) P
           (-((p.kappa i : Int) * p.complementFactor i))) := by
   classical
   obtain ⟨z, hz, hone, hmod, hdiv⟩ := middleThirdCharacter_sparse_coefficients hq p hchar
@@ -4351,10 +4334,8 @@ theorem first_phase_coefficient_fifteen {d t : Int} (hd : 8 < d)
   let c := (10 * d + 5 * t * d + 5) % (15 * d)
   let qa := (10 * d + 2 * t * d + 2) / (15 * d)
   let qc := (10 * d + 5 * t * d + 5) / (15 * d)
-  have ha : a + 15 * d * qa = 10 * d + 2 * t * d + 2 :=
-    Int.emod_add_mul_ediv _ _
-  have hc : c + 15 * d * qc = 10 * d + 5 * t * d + 5 :=
-    Int.emod_add_mul_ediv _ _
+  have ha : a + 15 * d * qa = 10 * d + 2 * t * d + 2 := 𝓜 _ _
+  have hc : c + 15 * d * qc = 10 * d + 5 * t * d + 5 := 𝓜 _ _
   change 5 * d ≤ a ∧ a ≤ 5 * d + 20 at hzero
   change 5 * d ≤ c ∧ c ≤ 5 * d + 20 at hone
   let u := qc - qa
@@ -4388,8 +4369,8 @@ theorem middle_third_progression_first_bound {d A : Int} (hd : 8 < d) {M : Nat}
   obtain ⟨δ, hδ, ha, _⟩ := integer_progression_affine_in_short_arc hM
     (n := 15 * d) (A := 5 * d) (B := 10 * d) (d := 15) (by omega) f hf (by
       intro y _
-      have he := (Int.mod_modEq (A + 15 * ((y + 1 : Nat) : Int)) (15 * d)).sub
-        (Int.mod_modEq (A + 15 * (y : Int)) (15 * d))
+      have he := (𝒴 (A + 15 * ((y + 1 : Nat) : Int)) (15 * d)).sub
+        (𝒴 (A + 15 * (y : Int)) (15 * d))
       convert he using 1
       push_cast
       ring)
@@ -4420,7 +4401,7 @@ theorem middle_third_grid_first_bound {d : Nat} (hd : 8 < d) (hd15 : d % 15 = 1)
     unfold gridBound
     split_ifs <;> omega
   have he := middle_third_progression_first_bound (by exact_mod_cast hd) hM hf
-  have hzero := hf 0 (Nat.zero_le _)
+  have hzero := hf 0 (𝒯 _)
   norm_num at hzero
   exact ⟨hzero.1, by omega⟩
 
@@ -4452,20 +4433,20 @@ theorem parameter_product_dvd_integer {q N : Nat} (p : ParameterFamily q N)
 theorem middleThirdCharacter_inactive_frequency {q N : Nat} (hq : 0 < q)
     (p : ParameterFamily q N) {P b : Int} (hchar : p.MiddleThirdCharacter P b)
     (hdiv : ∀ i, (crtFactor q (p.kappa i) : Int) ∣ P) :
-    Int.ModEq p.period P ((5 * ∏ i : Fin N, crtFactor q (p.kappa i) : Nat) : Int) ∨
-      Int.ModEq p.period P ((10 * ∏ i : Fin N, crtFactor q (p.kappa i) : Nat) : Int) := by
+    𝒝 p.period P ((5 * ∏ i : Fin N, crtFactor q (p.kappa i) : Nat) : Int) ∨
+      𝒝 p.period P ((10 * ∏ i : Fin N, crtFactor q (p.kappa i) : Nat) : Int) := by
   let D := ∏ i : Fin N, crtFactor q (p.kappa i)
   have hD : (0 : Int) < D := by
-    exact_mod_cast (Finset.prod_pos (fun i (_ : i ∈ (Finset.univ : Finset (Fin N))) =>
+    exact_mod_cast (𝓑 (fun i (_ : i ∈ (𝒞 : Finset (Fin N))) =>
       crtFactor_pos q (p.kappa i)))
-  obtain ⟨T, hP⟩ := parameter_product_dvd_integer p Finset.univ (fun i _ => hdiv i)
+  obtain ⟨T, hP⟩ := parameter_product_dvd_integer p 𝒞 (fun i _ => hdiv i)
   change P = (D : Int) * T at hP
   have hphase : ∀ h : Fin 5, 5 ≤ (T * (2 + 3 * (h.val : Int))) % 15 ∧
       (T * (2 + 3 * (h.val : Int))) % 15 ≤ 10 := by
     intro h
     obtain ⟨ρ, hρ, hgen, hρ5⟩ := generic_residue_in_each_block hq p h
-    have hρ15 : Nat.ModEq 15 ρ (2 + 3 * h.val) := by
-      apply (Nat.modEq_and_modEq_iff_modEq_mul (by decide : (3 : Nat).Coprime 5)).mp
+    have hρ15 : 𝒡 15 ρ (2 + 3 * h.val) := by
+      apply (𝒦 (by decide : (3 : Nat).Coprime 5)).mp
       refine ⟨?_, hρ5⟩
       change ρ % 3 = (2 + 3 * h.val) % 3
       rw [hgen.1]
@@ -4473,11 +4454,11 @@ theorem middleThirdCharacter_inactive_frequency {q N : Nat} (hq : 0 < q)
     have he : (P * (ρ : Int)) % p.period = (D : Int) * ((T * (ρ : Int)) % 15) := by
       rw [hP]
       change ((D : Int) * T * (ρ : Int)) % ((15 * D : Nat) : Int) = _
-      rw [Nat.cast_mul, Nat.cast_ofNat, mul_assoc, mul_comm (15 : Int) (D : Int)]
-      exact Int.mul_emod_mul_of_pos _ _ hD
+      rw [𝒾, 𝓋, mul_assoc, mul_comm (15 : Int) (D : Int)]
+      exact 𝔗 _ _ hD
     have hm : (T * (ρ : Int)) % 15 = (T * (2 + 3 * (h.val : Int))) % 15 := by
-      have hm := (Int.natCast_modEq_iff.mpr hρ15).mul_left T
-      simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] using hm.eq
+      have hm := (𝒽.mpr hρ15).mul_left T
+      simpa only [𝒧, 𝒾, 𝓋] using hm.eq
     have hb := (hchar ρ hρ hgen).1
     rw [he, hm] at hb
     change (15 * D : Nat) ≤ 3 * ((D : Int) * _) ∧
@@ -4489,44 +4470,44 @@ theorem middleThirdCharacter_inactive_frequency {q N : Nat} (hq : 0 < q)
   have h₂ := hphase 2
   norm_num at h₀ h₁ h₂
   have hT : T % 15 = 5 ∨ T % 15 = 10 := by
-    rw [((Int.mod_modEq T 15).mul_right 2).symm.eq] at h₀
-    rw [((Int.mod_modEq T 15).mul_right 5).symm.eq] at h₁
-    rw [((Int.mod_modEq T 15).mul_right 8).symm.eq] at h₂
-    have hlo := Int.emod_nonneg T (by decide : (15 : Int) ≠ 0)
-    have hhi := Int.emod_lt_of_pos T (by decide : (0 : Int) < 15)
+    rw [((𝒴 T 15).mul_right 2).symm.eq] at h₀
+    rw [((𝒴 T 15).mul_right 5).symm.eq] at h₁
+    rw [((𝒴 T 15).mul_right 8).symm.eq] at h₂
+    have hlo := 𝓩 T (by decide : (15 : Int) ≠ 0)
+    have hhi := 𝔃 T (by decide : (0 : Int) < 15)
     interval_cases hr : T % 15 <;> omega
   rcases hT with hT | hT
   · left
-    have hm : Int.ModEq 15 T 5 := by simpa [Int.ModEq] using hT
+    have hm : 𝒝 15 T 5 := by simpa [𝒝] using hT
     have he := hm.mul_left' (c := (D : Int))
     rw [hP]
     convert he using 1 <;> dsimp [ParameterFamily.period, D] <;> push_cast <;> ring
   · right
-    have hm : Int.ModEq 15 T 10 := by simpa [Int.ModEq] using hT
+    have hm : 𝒝 15 T 10 := by simpa [𝒝] using hT
     have he := hm.mul_left' (c := (D : Int))
     rw [hP]
     convert he using 1 <;> dsimp [ParameterFamily.period, D] <;> push_cast <;> ring
 
 theorem characterDeficit_three_mul_neg_one {n : Nat} (hn : n % 3 = 1) {K : Int}
-    (hK : Int.ModEq n (3 * K) (-1)) : characterDeficit n K = 1 := by
+    (hK : 𝒝 n (3 * K) (-1)) : characterDeficit n K = 1 := by
   have hn' : (n : Int) = 3 * ((n / 3 : Nat) : Int) + 1 := by omega
-  have hcanon : Int.ModEq n (3 * ((n / 3 : Nat) : Int)) (-1) := by
-    apply Int.modEq_of_dvd
+  have hcanon : 𝒝 n (3 * ((n / 3 : Nat) : Int)) (-1) := by
+    apply 𝒿
     refine ⟨-1, ?_⟩
     nlinarith only [hn']
   have hcop : (n : Int).gcd 3 = 1 := by exact_mod_cast coprime_of_remainder_one hn
-  have hmod : Int.ModEq n K ((n / 3 : Nat) : Int) := by
-    have he := Int.ModEq.cancel_left_div_gcd (show (0 : Int) < n by omega)
+  have hmod : 𝒝 n K ((n / 3 : Nat) : Int) := by
+    have he := 𝔎 (show (0 : Int) < n by omega)
       (hK.trans hcanon.symm)
-    simpa only [hcop, Nat.cast_one, Int.ediv_one] using he
+    simpa only [hcop, 𝒳, Int.ediv_one] using he
   rw [characterDeficit_congr hmod]
   convert canonical_deficit_one (n / 3) using 1
   congr 1
   omega
 
 theorem constant_frequency_three_mul {n C K P b : Int} (hC : 0 < C) (hn : n % 3 = 1)
-    (hfreq : Int.ModEq (3 * C) P C) (hidentity : K * (3 * C) = P * n + b)
-    (hb : 2 * |b| < 3 * C) : Int.ModEq n (3 * K) (-1) := by
+    (hfreq : 𝒝 (3 * C) P C) (hidentity : K * (3 * C) = P * n + b)
+    (hb : 2 * |b| < 3 * C) : 𝒝 n (3 * K) (-1) := by
   obtain ⟨a, ha⟩ := hfreq.dvd
   have hP : P = C - 3 * C * a := by omega
   let z := 3 * (K + a * n) - n
@@ -4542,7 +4523,7 @@ theorem constant_frequency_three_mul {n C K P b : Int} (hC : 0 < C) (hn : n % 3 
     have hlo := neg_le_abs z
     have hhi := le_abs_self z
     omega
-  apply Int.modEq_of_dvd
+  apply 𝒿
   refine ⟨3 * a - 1, ?_⟩
   dsimp [z] at hz
   nlinarith only [hz]
@@ -4550,15 +4531,15 @@ theorem constant_frequency_three_mul {n C K P b : Int} (hC : 0 < C) (hn : n % 3 
 theorem constant_frequency_deficit {n : Nat} (hn : n % 3 = 1) {C K P b : Int}
     (hC : 0 < C) (hidentity : K * (3 * C) = P * (n : Int) + b)
     (hb : 2 * |b| < 3 * C)
-    (hfreq : Int.ModEq (3 * C) P C ∨ Int.ModEq (3 * C) P (2 * C)) :
+    (hfreq : 𝒝 (3 * C) P C ∨ 𝒝 (3 * C) P (2 * C)) :
     characterDeficit n K = 1 := by
   have hn' : (n : Int) % 3 = 1 := by exact_mod_cast hn
   rcases hfreq with hf | hf
   · exact characterDeficit_three_mul_neg_one hn
       (constant_frequency_three_mul hC hn' hf hidentity hb)
-  · have hf' : Int.ModEq (3 * C) (-P) C := by
-      have he : Int.ModEq (3 * C) (-(2 * C)) C := by
-        apply Int.modEq_of_dvd
+  · have hf' : 𝒝 (3 * C) (-P) C := by
+      have he : 𝒝 (3 * C) (-(2 * C)) C := by
+        apply 𝒿
         refine ⟨1, ?_⟩
         ring
       exact hf.neg.trans he
@@ -4576,8 +4557,7 @@ theorem cyclic_data_inactive_character {r : Nat} (p : CyclicIntegerData r) {K P 
   let C : Int := (5 * ∏ i, crtFactor (3 * p.t + 1) (p.family.kappa i) : Nat)
   have hC : 0 < C := by
     dsimp [C]
-    have hprod : 0 < ∏ i, crtFactor (3 * p.t + 1) (p.family.kappa i) :=
-      Finset.prod_pos (fun i _ => crtFactor_pos _ (p.family.kappa i))
+    have hprod : 0 < ∏ i, crtFactor (3 * p.t + 1) (p.family.kappa i) := 𝓑 (fun i _ => crtFactor_pos _ (p.family.kappa i))
     positivity
   have hL : (p.family.period : Int) = 3 * C := by
     dsimp [C, ParameterFamily.period]
@@ -4585,7 +4565,7 @@ theorem cyclic_data_inactive_character {r : Nat} (p : CyclicIntegerData r) {K P 
     ring
   have hf := middleThirdCharacter_inactive_frequency (by omega : 0 < 3 * p.t + 1)
     p.family hchar hdiv
-  have hf' : Int.ModEq (3 * C) P C ∨ Int.ModEq (3 * C) P (2 * C) := by
+  have hf' : 𝒝 (3 * C) P C ∨ 𝒝 (3 * C) P (2 * C) := by
     rw [hL] at hf
     have he : ((10 * ∏ i, crtFactor (3 * p.t + 1) (p.family.kappa i) : Nat) : Int) = 2 * C := by
       dsimp [C]
@@ -4596,23 +4576,23 @@ theorem cyclic_data_inactive_character {r : Nat} (p : CyclicIntegerData r) {K P 
   have hd := constant_frequency_deficit p.order_three hC (by rwa [← hL]) (by rwa [← hL]) hf'
   refine ⟨0, ?_⟩
   rw [cyclic_data_unitDirection_val]
-  have hz : p.family.orientation ⟨(0 : ZMod (3 * p.t + 1)).val, ZMod.val_lt 0⟩ = 1 := by
+  have hz : p.family.orientation ⟨(0 : ZMod (3 * p.t + 1)).val, 𝒰 0⟩ = 1 := by
     simp [ParameterFamily.orientation]
-  rw [hz, Nat.cast_one, mul_one, hd]
+  rw [hz, 𝒳, mul_one, hd]
   decide
 
 theorem active_frequency_parameter_form {q N : Nat} (p : ParameterFamily q N)
     (i : Fin N) {P : Int}
     (hoff : ∀ j, j ≠ i → (crtFactor q (p.kappa j) : Int) ∣ P)
-    (hmod : Int.ModEq (crtFactor q (p.kappa i)) P
+    (hmod : 𝒝 (crtFactor q (p.kappa i)) P
       ((p.kappa i : Int) * p.complementFactor i)) :
     ∃ t : Int, P = (p.complementFactor i : Int) *
       ((p.kappa i : Int) + (crtFactor q (p.kappa i) : Int) * t) := by
-  obtain ⟨v, hv⟩ := parameter_product_dvd_integer p (Finset.univ.erase i)
-    (fun j hj => hoff j (Finset.mem_erase.mp hj).1)
+  obtain ⟨v, hv⟩ := parameter_product_dvd_integer p (𝒞.erase i)
+    (fun j hj => hoff j (𝓵.mp hj).1)
   change P = (p.complementFactor i : Int) * v at hv
-  have hcancel : Int.ModEq (crtFactor q (p.kappa i)) v (p.kappa i) := by
-    apply Int.modEq_of_dvd
+  have hcancel : 𝒝 (crtFactor q (p.kappa i)) v (p.kappa i) := by
+    apply 𝒿
     apply (parameter_complement_coprime p i).isCoprime.dvd_of_dvd_mul_left
     have he := hmod.dvd
     rw [hv] at he
@@ -4627,31 +4607,31 @@ theorem active_frequency_parameter_form {q N : Nat} (p : ParameterFamily q N)
 
 theorem parameter_coordinate_phase_modEq {q N : Nat} (p : ParameterFamily q N)
     {s : Nat} (hgen : p.GenericResidue s) (i : Fin N) :
-    Int.ModEq (15 * crtFactor q (p.kappa i)) ((p.kappa i : Int) * (s : Int))
+    𝒝 (15 * crtFactor q (p.kappa i)) ((p.kappa i : Int) * (s : Int))
       (10 * (crtFactor q (p.kappa i) : Int) +
         ((p.kappa i * s % p.orientation i.succ : Nat) : Int)) := by
   let d := crtFactor q (p.kappa i)
   let e := p.kappa i * s % p.orientation i.succ
   have hd3 : d % 3 = 1 := by have he := crtFactor_mod_fifteen q (p.kappa i); dsimp [d]; omega
   have he3 : e % 3 = 2 := hgen.2 i
-  have h3 : Nat.ModEq 3 (p.kappa i * s) (10 * d + e) := by
+  have h3 : 𝒡 3 (p.kappa i * s) (10 * d + e) := by
     change (p.kappa i * s) % 3 = (10 * d + e) % 3
-    rw [Nat.mul_mod (p.kappa i) s 3, p.mod_three i]
+    rw [𝒵 (p.kappa i) s 3, p.mod_three i]
     omega
-  have he : Nat.ModEq (5 * d) (p.kappa i * s) e :=
-    (Nat.mod_modEq _ _).symm
-  have h5d : Nat.ModEq (5 * d) (p.kappa i * s) (10 * d + e) := by
+  have he : 𝒡 (5 * d) (p.kappa i * s) e :=
+    (𝓣 _ _).symm
+  have h5d : 𝒡 (5 * d) (p.kappa i * s) (10 * d + e) := by
     apply he.trans
-    convert (Nat.ModEq.modulus_mul_add (m := 5 * d) (a := 2) (b := e)).symm using 1
+    convert (𝒡.modulus_mul_add (m := 5 * d) (a := 2) (b := e)).symm using 1
     ring
   have hcop : (3 : Nat).Coprime (5 * d) := by
     change Nat.gcd 3 (5 * d) = 1
-    rw [Nat.gcd_rec]
+    rw [𝔍]
     have ha3 : (5 * d) % 3 = 2 := by omega
     rw [ha3]
     decide
-  have hall := (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp ⟨h3, h5d⟩
-  have hc := Int.natCast_modEq_iff.mpr hall
+  have hall := (𝒦 hcop).mp ⟨h3, h5d⟩
+  have hc := 𝒽.mpr hall
   push_cast at hc
   convert hc using 1
   dsimp [d, e]
@@ -4671,19 +4651,19 @@ theorem parameter_active_phase_formula {q N : Nat} (p : ParameterFamily q N)
   let d : Int := crtFactor q (p.kappa i)
   let Q : Int := p.complementFactor i
   have hQ : 0 < Q := by dsimp [Q]; exact_mod_cast parameter_complement_pos p i
-  have hs15 : Nat.ModEq 15 s (2 + 3 * h.val) := by
-    apply (Nat.modEq_and_modEq_iff_modEq_mul (by decide : (3 : Nat).Coprime 5)).mp
+  have hs15 : 𝒡 15 s (2 + 3 * h.val) := by
+    apply (𝒦 (by decide : (3 : Nat).Coprime 5)).mp
     refine ⟨?_, hs5⟩
     change s % 3 = (2 + 3 * h.val) % 3
     rw [hgen.1]
     omega
-  have ht := ((Int.natCast_modEq_iff.mpr hs15).mul_left' (c := d)).mul_left t
+  have ht := ((𝒽.mpr hs15).mul_left' (c := d)).mul_left t
   have hk := parameter_coordinate_phase_modEq p hgen i
   rw [hcoord] at hk
-  have ht' : Int.ModEq (15 * d) (t * d * (s : Int))
+  have ht' : 𝒝 (15 * d) (t * d * (s : Int))
       (t * (2 + 3 * (h.val : Int)) * d) := by
     convert ht using 1 <;> push_cast <;> ring
-  have he : Int.ModEq (15 * d) (((p.kappa i : Int) + d * t) * (s : Int))
+  have he : 𝒝 (15 * d) (((p.kappa i : Int) + d * t) * (s : Int))
       (10 * d + t * (2 + 3 * (h.val : Int)) * d +
         (2 + 3 * (h.val : Int)) + 15 * (y : Int)) := by
     convert hk.add ht' using 1 <;> push_cast <;> ring
@@ -4691,14 +4671,14 @@ theorem parameter_active_phase_formula {q N : Nat} (p : ParameterFamily q N)
     rw [parameter_period_complement p i]
     dsimp [Q, d]
     ring
-  rw [hP, hL, mul_assoc, Int.mul_emod_mul_of_pos _ _ hQ, he.eq]
+  rw [hP, hL, mul_assoc, 𝔗 _ _ hQ, he.eq]
 
 theorem middleThirdCharacter_active_frequency {q N : Nat} (hq : 0 < q)
     (p : ParameterFamily q N) {P b : Int} (hchar : p.MiddleThirdCharacter P b)
     (i : Fin N) (hoff : ∀ j, j ≠ i → (crtFactor q (p.kappa j) : Int) ∣ P)
-    (hmod : Int.ModEq (crtFactor q (p.kappa i)) P
+    (hmod : 𝒝 (crtFactor q (p.kappa i)) P
       ((p.kappa i : Int) * p.complementFactor i)) :
-    Int.ModEq p.period P ((p.complementFactor i : Int) *
+    𝒝 p.period P ((p.complementFactor i : Int) *
       (5 * (crtFactor q (p.kappa i) : Int) + (p.kappa i : Int))) := by
   classical
   let d := crtFactor q (p.kappa i)
@@ -4716,13 +4696,13 @@ theorem middleThirdCharacter_active_frequency {q N : Nat} (hq : 0 < q)
         (2 + 3 * (h.val : Int)) + 15 * (y : Int)) % (15 * (d : Int)) ≤ 10 * (d : Int) := by
     intro h y hy
     obtain ⟨s, hs, hgen, hs5, hcoord⟩ := exists_generic_grid_class hq p h
-      (Function.update (fun _ => 0) i y) (by
+      (𝒪 (fun _ => 0) i y) (by
         intro j
         by_cases hj : j = i
         · subst j; simpa using hy
         · simp [hj])
     have hc : p.kappa i * s % p.orientation i.succ = 2 + 3 * h.val + 15 * y := by
-      simpa only [Function.update_self] using hcoord i
+      simpa only [𝓾] using hcoord i
     have he := parameter_active_phase_formula p i ht hgen hs5 hc
     have hb := (hchar s hs hgen).1
     rw [he, parameter_period_complement p i] at hb
@@ -4731,8 +4711,8 @@ theorem middleThirdCharacter_active_frequency {q N : Nat} (hq : 0 < q)
     push_cast at hb
     constructor <;> nlinarith
   have ht15 := one_coordinate_frequency_parameter hd (crtFactor_mod_fifteen q (p.kappa i)) t hphases
-  have hm : Int.ModEq 15 t 5 := by simpa [Int.ModEq] using ht15
-  have he : Int.ModEq (15 * (d : Int)) ((p.kappa i : Int) + (d : Int) * t)
+  have hm : 𝒝 15 t 5 := by simpa [𝒝] using ht15
+  have he : 𝒝 (15 * (d : Int)) ((p.kappa i : Int) + (d : Int) * t)
       (5 * (d : Int) + (p.kappa i : Int)) := by
     have he := (hm.mul_left' (c := (d : Int))).add_left (p.kappa i)
     convert he using 1 <;> ring
@@ -4744,7 +4724,7 @@ theorem middleThirdCharacter_active_frequency {q N : Nat} (hq : 0 < q)
 
 theorem active_grid_extreme_phases {q N : Nat} (hq : 0 < q) (p : ParameterFamily q N)
     (i : Fin N) {P : Int}
-    (hfreq : Int.ModEq p.period P ((p.complementFactor i : Int) *
+    (hfreq : 𝒝 p.period P ((p.complementFactor i : Int) *
       (5 * (crtFactor q (p.kappa i) : Int) + (p.kappa i : Int)))) :
     ∃ s₀ s₁ : Nat, s₀ < p.period ∧ p.GenericResidue s₀ ∧
       s₁ < p.period ∧ p.GenericResidue s₁ ∧
@@ -4768,9 +4748,9 @@ theorem active_grid_extreme_phases {q N : Nat} (hq : 0 < q) (p : ParameterFamily
     dsimp [P₀]
     ring
   obtain ⟨s₀, hs₀, hg₀, hb₀, hc₀⟩ := exists_generic_grid_class hq p 0
-    (fun _ => 0) (fun _ => Nat.zero_le _)
+    (fun _ => 0) (fun _ => 𝒯 _)
   obtain ⟨s₁, hs₁, hg₁, hb₁, hc₁⟩ := exists_generic_grid_class hq p 0
-    (Function.update (fun _ => 0) i m) (by
+    (𝒪 (fun _ => 0) i m) (by
       intro j
       by_cases hj : j = i
       · subst j; simp [m, d]
@@ -4778,25 +4758,25 @@ theorem active_grid_extreme_phases {q N : Nat} (hq : 0 < q) (p : ParameterFamily
   have he₀ : p.kappa i * s₀ % p.orientation i.succ = 2 + 3 * (0 : Fin 5).val + 15 * 0 :=
     hc₀ i
   have he₁ : p.kappa i * s₁ % p.orientation i.succ = 2 + 3 * (0 : Fin 5).val + 15 * m := by
-    simpa only [Function.update_self] using hc₁ i
+    simpa only [𝓾] using hc₁ i
   have hf₀ := parameter_active_phase_formula p i hP₀ hg₀ hb₀ he₀
   have hf₁ := parameter_active_phase_formula p i hP₀ hg₁ hb₁ he₁
-  norm_num only [Fin.val_zero, Nat.cast_zero, mul_zero, add_zero] at hf₀ hf₁
+  norm_num only [Fin.val_zero, 𝒶, mul_zero, add_zero] at hf₀ hf₁
   have hz₀ : (10 * (d : Int) + 10 * d + 2) % (15 * (d : Int)) = 5 * (d : Int) + 2 := by
-    have he : Int.ModEq (15 * (d : Int)) (10 * (d : Int) + 10 * d + 2) (5 * (d : Int) + 2) := by
-      apply Int.modEq_of_dvd
+    have he : 𝒝 (15 * (d : Int)) (10 * (d : Int) + 10 * d + 2) (5 * (d : Int) + 2) := by
+      apply 𝒿
       refine ⟨-1, ?_⟩
       ring
-    exact he.eq.trans (Int.emod_eq_of_lt (by omega) (by omega))
+    exact he.eq.trans (𝓉 (by omega) (by omega))
   have hz₁ : (10 * (d : Int) + 10 * d + 2 + 15 * (m : Int)) % (15 * (d : Int)) =
       10 * (d : Int) - 3 := by
     have hm' : 3 * (m : Int) + 1 = d := by exact_mod_cast hm
-    have he : Int.ModEq (15 * (d : Int))
+    have he : 𝒝 (15 * (d : Int))
         (10 * (d : Int) + 10 * d + 2 + 15 * (m : Int)) (10 * (d : Int) - 3) := by
-      apply Int.modEq_of_dvd
+      apply 𝒿
       refine ⟨-1, ?_⟩
       nlinarith only [hm']
-    exact he.eq.trans (Int.emod_eq_of_lt (by omega) (by omega))
+    exact he.eq.trans (𝓉 (by omega) (by omega))
   refine ⟨s₀, s₁, hs₀, hg₀, hs₁, hg₁, ?_, ?_⟩
   · rw [(hfreq.mul_right (s₀ : Int)).eq]
     change (P₀ * (s₀ : Int)) % p.period = _
@@ -4808,7 +4788,7 @@ theorem active_grid_extreme_phases {q N : Nat} (hq : 0 < q) (p : ParameterFamily
 theorem middleThirdCharacter_active_shift_bounds {q N : Nat} (hq : 0 < q)
     (p : ParameterFamily q N) {P b : Int} (hb : 2 * |b| < (p.period : Int))
     (hchar : p.MiddleThirdCharacter P b) (i : Fin N)
-    (hfreq : Int.ModEq p.period P ((p.complementFactor i : Int) *
+    (hfreq : 𝒝 p.period P ((p.complementFactor i : Int) *
       (5 * (crtFactor q (p.kappa i) : Int) + (p.kappa i : Int)))) :
     -2 * (p.complementFactor i : Int) ≤ b ∧ b ≤ 3 * (p.complementFactor i : Int) := by
   obtain ⟨s₀, s₁, hs₀, hg₀, hs₁, hg₁, he₀, he₁⟩ := active_grid_extreme_phases hq p i hfreq
@@ -4831,11 +4811,11 @@ theorem cyclic_data_active_inverse_congruence {r : Nat} (p : CyclicIntegerData r
   have ha3 : a % 3 = 2 := orientation_mod_three p.family i
   have hcop : (3 : Nat).Coprime a := by
     change Nat.gcd 3 a = 1
-    rw [Nat.gcd_rec, ha3]
+    rw [𝔍, ha3]
     decide
   have hthree : 3 ∣ (a + p.family.kappa i) * p.n + 1 := by
-    apply Nat.dvd_of_mod_eq_zero
-    simp [Nat.add_mod, Nat.mul_mod, ha3, p.family.mod_three i, p.order_three]
+    apply 𝓆
+    simp [𝒱, 𝒵, ha3, p.family.mod_three i, p.order_three]
   have ha : a ∣ (a + p.family.kappa i) * p.n + 1 := by
     have he := dvd_add (dvd_mul_right a p.n) (p.inverse_congruence i)
     rw [show (a + p.family.kappa i) * p.n + 1 = a * p.n + (p.family.kappa i * p.n + 1) by ring]
@@ -4846,7 +4826,7 @@ theorem cyclic_data_active_shift {r : Nat} (p : CyclicIntegerData r) {K P b : In
     (hidentity : K * p.family.period = P * p.n + b)
     (hb : 2 * |b| < (p.family.period : Int)) (hchar : p.family.MiddleThirdCharacter P b)
     (i : Fin (3 * p.t))
-    (hfreq : Int.ModEq p.family.period P ((p.family.complementFactor i : Int) *
+    (hfreq : 𝒝 p.family.period P ((p.family.complementFactor i : Int) *
       (5 * (crtFactor (3 * p.t + 1) (p.family.kappa i) : Int) + (p.family.kappa i : Int)))) :
     b = (p.family.complementFactor i : Int) := by
   let Q : Int := p.family.complementFactor i
@@ -4864,16 +4844,16 @@ theorem cyclic_data_active_shift {r : Nat} (p : CyclicIntegerData r) {K P b : In
   have hinv : 3 * a ∣ (a + (p.family.kappa i : Int)) * (p.n : Int) + 1 := by
     dsimp [a]
     exact_mod_cast cyclic_data_active_inverse_congruence p i
-  have href : Int.ModEq p.family.period
+  have href : 𝒝 p.family.period
       (Q * (a + (p.family.kappa i : Int)) * (p.n : Int)) (-Q) := by
-    apply Int.modEq_of_dvd
+    apply 𝒿
     obtain ⟨v, hv⟩ := hinv
     refine ⟨-v, ?_⟩
     rw [hL]
     nlinarith only [congrArg (fun x : Int => Q * x) hv]
   have hPn := (hfreq.mul_right (p.n : Int)).trans href
-  have hKL : Int.ModEq p.family.period (K * p.family.period) 0 := by simp [Int.ModEq]
-  have hbmod : Int.ModEq p.family.period b Q := by
+  have hKL : 𝒝 p.family.period (K * p.family.period) 0 := by simp [𝒝]
+  have hbmod : 𝒝 p.family.period b Q := by
     have he := hKL.sub hPn
     convert he using 1 <;> omega
   have hbounds := middleThirdCharacter_active_shift_bounds (by omega : 0 < 3 * p.t + 1)
@@ -4886,7 +4866,7 @@ theorem cyclic_data_active_character {r : Nat} (p : CyclicIntegerData r) {K P b 
     (hidentity : K * p.family.period = P * p.n + b)
     (hb : 2 * |b| < (p.family.period : Int)) (hchar : p.family.MiddleThirdCharacter P b)
     (i : Fin (3 * p.t))
-    (hfreq : Int.ModEq p.family.period P ((p.family.complementFactor i : Int) *
+    (hfreq : 𝒝 p.family.period P ((p.family.complementFactor i : Int) *
       (5 * (crtFactor (3 * p.t + 1) (p.family.kappa i) : Int) + (p.family.kappa i : Int)))) :
     ∃ j, 0 < characterDeficit p.n (K * ((p.unitDirection j : ZMod p.n).val : Int)) := by
   let Q : Int := p.family.complementFactor i
@@ -4904,18 +4884,18 @@ theorem cyclic_data_active_character {r : Nat} (p : CyclicIntegerData r) {K P b 
   have he : 3 * (K * a) = v * (p.n : Int) + 1 := by
     rw [hL, hbQ, hv] at hidentity
     nlinarith only [hQ, hidentity]
-  have hneg : Int.ModEq p.n (3 * (-(K * a))) (-1) := by
-    apply Int.modEq_of_dvd
+  have hneg : 𝒝 p.n (3 * (-(K * a))) (-1) := by
+    apply 𝒿
     refine ⟨v, ?_⟩
     nlinarith only [he]
   have hd := characterDeficit_three_mul_neg_one p.order_three hneg
   rw [characterDeficit_neg] at hd
   refine ⟨(i.succ.val : ZMod (3 * p.t + 1)), ?_⟩
   rw [cyclic_data_unitDirection_val]
-  have hindex : (⟨(i.succ.val : ZMod (3 * p.t + 1)).val, ZMod.val_lt _⟩ : Fin (3 * p.t + 1)) = i.succ := by
+  have hindex : (⟨(i.succ.val : ZMod (3 * p.t + 1)).val, 𝒰 _⟩ : Fin (3 * p.t + 1)) = i.succ := by
     apply Fin.ext
     change (i.succ.val : ZMod (3 * p.t + 1)).val = i.succ.val
-    rw [ZMod.val_natCast, Nat.mod_eq_of_lt i.succ.isLt]
+    rw [𝒨, 𝒜 i.succ.isLt]
   rw [hindex]
   change 0 < characterDeficit p.n (K * a)
   rw [hd]
@@ -4952,7 +4932,7 @@ theorem cyclic_data_periodic_rigidity {r : Nat} (p : CyclicIntegerData r) {K P b
     · have hchar' := middleThirdCharacter_neg p.family hchar
       have hoff' : ∀ j, j ≠ i → (crtFactor (3 * p.t + 1) (p.family.kappa j) : Int) ∣ -P :=
         fun j hj => dvd_neg.mpr (hoff j hj)
-      have hmod : Int.ModEq (crtFactor (3 * p.t + 1) (p.family.kappa i)) (-P)
+      have hmod : 𝒝 (crtFactor (3 * p.t + 1) (p.family.kappa i)) (-P)
           ((p.family.kappa i : Int) * p.family.complementFactor i) := by
         simpa only [neg_neg] using hneg.neg
       have hf' := middleThirdCharacter_active_frequency hq p.family hchar' i hoff' hmod
@@ -4964,7 +4944,7 @@ theorem cyclic_data_periodic_rigidity {r : Nat} (p : CyclicIntegerData r) {K P b
 theorem erdos944_four (r : Nat) :
     Witness 3 r := by
   obtain ⟨p⟩ := exists_cyclic_integer_data r
-  let : NeZero p.n := ⟨Nat.ne_of_gt (cyclic_data_order_pos p)⟩
+  let : NeZero p.n := ⟨𝓖 (cyclic_data_order_pos p)⟩
   apply erdos944_four_of_periodic_rigidity p
   intro K P b hidentity hb hchar
   exact cyclic_data_periodic_rigidity p hidentity hb hchar
@@ -5026,8 +5006,8 @@ theorem higherPeriod_even {k m : Nat} (hk : 5 ≤ k) : higherPeriod k m % 2 = 0 
   unfold higherPeriod
   split
   · have h : (k - 1) % 2 = 0 := by omega
-    simp [Nat.mul_mod, h]
-  · simp [Nat.mul_mod]
+    simp [𝒵, h]
+  · simp [𝒵]
 
 theorem higherPeriod_lower {k m : Nat} (hk : 5 ≤ k) :
     4 * m ≤ higherPeriod k m := by
@@ -5046,7 +5026,7 @@ def higherColorValue (k m x : Nat) : Nat :=
 /-- The coloring as an assignment to the `k-1` available colors. -/
 def higherColor (k m q : Nat) (hk : 5 ≤ k)
     (v : ZMod (q * higherPeriod k m + 1)) : Fin (k - 1) :=
-  ⟨higherColorValue k m v.val, Nat.mod_lt _ (by omega)⟩
+  ⟨higherColorValue k m v.val, 𝒭 _ (by omega)⟩
 
 theorem higher_row_decomposition {m x : Nat} (hm : 0 < m) :
     ∃ t s b : Nat, s < m ∧ b < 2 ∧
@@ -5054,10 +5034,10 @@ theorem higher_row_decomposition {m x : Nat} (hm : 0 < m) :
   let t := x / (2 * m)
   let s := (x % (2 * m)) / 2
   let b := (x % (2 * m)) % 2
-  have hx := Nat.mod_add_div x (2 * m)
-  have hy := Nat.mod_add_div (x % (2 * m)) 2
-  have hz := Nat.mod_lt x (show 0 < 2 * m by omega)
-  refine ⟨t, s, b, ?_, Nat.mod_lt _ (by omega), ?_, rfl⟩
+  have hx := 𝒷 x (2 * m)
+  have hy := 𝒷 (x % (2 * m)) 2
+  have hz := 𝒭 x (show 0 < 2 * m by omega)
+  refine ⟨t, s, b, ?_, 𝒭 _ (by omega), ?_, rfl⟩
   · dsimp [s]
     omega
   · dsimp [t, s, b]
@@ -5086,14 +5066,14 @@ theorem higher_index_decomposition {k m q x : Nat} (hk : 5 ≤ k) (hm : 0 < m)
   let a := (x - 1) / higherPeriod k m
   let z := (x - 1) % higherPeriod k m
   obtain ⟨t, s, b, hs, hb, hz, hc⟩ := higher_row_decomposition (x := z) hm
-  have hzlt : z < higherPeriod k m := Nat.mod_lt _ hL
+  have hzlt : z < higherPeriod k m := 𝒭 _ hL
   have hcode := higher_rowCode_bound hk hm hzlt
   rw [hc] at hcode
   refine ⟨a, t, s, b, ?_, hs, hb, ?_, hcode, ?_⟩
   · dsimp [a]
-    apply (Nat.div_lt_iff_lt_mul hL).mpr
+    apply (𝔡 hL).mpr
     omega
-  · have hdiv := Nat.mod_add_div (x - 1) (higherPeriod k m)
+  · have hdiv := 𝒷 (x - 1) (higherPeriod k m)
     change z + higherPeriod k m * a = x - 1 at hdiv
     have hx' : x - 1 + 1 = x := by omega
     nlinarith
@@ -5123,7 +5103,7 @@ theorem higher_odd_same_color_difference {k m q i j : Nat}
   obtain ⟨b, tj, t, bj, hbq, htm, hbj, hej, hcj, hvj⟩ :=
     higher_index_decomposition hk hm hj hjn
   simp only [hodd, if_true] at hci hcj
-  rw [hvi, hvj, Nat.mod_eq_of_lt hci, Nat.mod_eq_of_lt hcj] at hc
+  rw [hvi, hvj, 𝒜 hci, 𝒜 hcj] at hc
   have hti : ti = tj := by omega
   have hbij : bi = bj := by omega
   refine ⟨a, b, s, t, haq, hbq, hsm, htm, ?_⟩
@@ -5141,7 +5121,7 @@ theorem higher_odd_long_distance_impossible {k m q d : Nat} {A x : Int}
   rintro ⟨a, _, hlo, hhi⟩
   have hL : (higherPeriod k m : Int) = ((k : Int) - 1) * m := by
     simp only [higherPeriod, hodd, if_true]
-    rw [Int.natCast_mul, Int.natCast_sub (by omega)]
+    rw [𝓨, 𝓇 (by omega)]
     norm_num
   have hlo' : (a : Int) * higherPeriod k m + 2 * m ≤ d := by exact_mod_cast hlo
   have hhi' : (d : Int) ≤ a * higherPeriod k m + ((k : Int) - 3) * m + 1 := by
@@ -5166,15 +5146,15 @@ theorem higher_odd_gap_not_distance {k m q i j : Nat}
     higher_odd_same_color_difference hk hm hodd hi hin hj hjn hc
   have hLpos : (0 : Int) < higherPeriod k m := by exact_mod_cast higherPeriod_pos hk hm
   have hLlow : 4 * (m : Int) ≤ higherPeriod k m := by exact_mod_cast higherPeriod_lower hk
-  have hs : (0 : Int) ≤ s ∧ (s : Int) < m := by exact_mod_cast (And.intro (Nat.zero_le s) hsm)
-  have ht : (0 : Int) ≤ t ∧ (t : Int) < m := by exact_mod_cast (And.intro (Nat.zero_le t) htm)
+  have hs : (0 : Int) ≤ s ∧ (s : Int) < m := by exact_mod_cast (And.intro (𝒯 s) hsm)
+  have ht : (0 : Int) ≤ t ∧ (t : Int) < m := by exact_mod_cast (And.intro (𝒯 t) htm)
   have hfwd : ((j - i : Nat) : Int) =
       ((b : Int) - a) * higherPeriod k m + 2 * ((t : Int) - s) := by
-    rw [Int.natCast_sub (Nat.le_of_lt hij)]
+    rw [𝓇 (𝓀 hij)]
     exact he
   have hwrap : ((q * higherPeriod k m + 1 - (j - i) : Nat) : Int) =
       ((q : Int) - b + a) * higherPeriod k m + (1 - 2 * ((t : Int) - s)) := by
-    rw [Int.natCast_sub (by omega), Int.natCast_add, Int.natCast_mul, hfwd]
+    rw [𝓇 (by omega), 𝔳, 𝓨, hfwd]
     norm_num
     ring
   have hfwdlong := higher_odd_long_distance_impossible (q := q) hk hm hodd
@@ -5189,10 +5169,10 @@ theorem higher_odd_gap_not_distance {k m q i j : Nat}
     · have hLtwo : (higherPeriod k m : Int) % 2 = 0 := by
         exact_mod_cast higherPeriod_even (m := m) hk
       have hemod := congrArg (fun z : Int => z % 2) hfwd
-      simp [Int.add_emod, Int.mul_emod, hLtwo] at hemod
+      simp [𝔜, Int.mul_emod, hLtwo] at hemod
       have hdmod : ((j - i : Nat) : Int) % 2 = 1 := by exact_mod_cast hd.2.2
       omega
-    · exact hfwdlong (by simpa only [hodd, if_true, Nat.add_assoc] using hd)
+    · exact hfwdlong (by simpa only [hodd, if_true, 𝓐] using hd)
     · exact hd.1 hodd
   · intro hd
     rcases hd with hd | hd | hd
@@ -5201,7 +5181,7 @@ theorem higher_odd_gap_not_distance {k m q i j : Nat}
       have hshort : ((q * higherPeriod k m + 1 - (j - i) : Nat) : Int) < 2 * m := by
         exact_mod_cast hd.2.1
       nlinarith
-    · exact hwraplong (by simpa only [hodd, if_true, Nat.add_assoc] using hd)
+    · exact hwraplong (by simpa only [hodd, if_true, 𝓐] using hd)
     · exact hd.1 hodd
 
 /-- A single arithmetic gap check supplies colorings after deleting every vertex. -/
@@ -5220,10 +5200,10 @@ theorem higher_punctured_of_gap_avoidance {k m q : Nat} (hk : 5 ≤ k)
     intro u w hu hw huw hadj hc
     have hval := congrArg Fin.val hc
     change higherColorValue k m u.val = higherColorValue k m w.val at hval
-    have hnot := hgap u.val w.val (ZMod.val_pos.mpr hu)
-      (by have h := ZMod.val_lt u; omega) (ZMod.val_pos.mpr hw)
-      (by have h := ZMod.val_lt w; omega) huw hval
-    have hfwd : (w - u).val = w.val - u.val := ZMod.val_sub (Nat.le_of_lt huw)
+    have hnot := hgap u.val w.val (𝔄.mpr hu)
+      (by have h := 𝒰 u; omega) (𝔄.mpr hw)
+      (by have h := 𝒰 w; omega) huw hval
+    have hfwd : (w - u).val = w.val - u.val := ZMod.val_sub (𝓀 huw)
     have hrev : (u - w).val = q * higherPeriod k m + 1 - (w.val - u.val) := by
       rw [show u - w = -(w - u) by abel, ZMod.neg_val,
         if_neg (sub_ne_zero.mpr hadj.1.symm), hfwd]
@@ -5234,7 +5214,7 @@ theorem higher_punctured_of_gap_avoidance {k m q : Nat} (hk : 5 ≤ k)
       u ≠ 0 → w ≠ 0 → (higherGraph k m q).Adj u w →
       higherColor k m q hk u ≠ higherColor k m q hk w := by
     intro u w hu hw hadj
-    have hne : u.val ≠ w.val := fun h => hadj.1 (ZMod.val_injective _ h)
+    have hne : u.val ≠ w.val := fun h => hadj.1 (𝓒 _ h)
     rcases lt_or_gt_of_ne hne with h | h
     · exact hordered u w hu hw h hadj
     · exact (hordered w u hw hu h hadj.symm).symm
@@ -5257,9 +5237,9 @@ theorem mod_eq_cases_below_twice {c x y : Nat} (hx : x < 2 * c) (hy : y < 2 * c)
     (hxy : x % c = y % c) : x = y ∨ x + c = y ∨ y + c = x := by
   have hmod (z : Nat) (hz : z < 2 * c) : z % c = z ∨ z % c + c = z := by
     by_cases hzc : z < c
-    · exact Or.inl (Nat.mod_eq_of_lt hzc)
+    · exact Or.inl (𝒜 hzc)
     · right
-      rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+      rw [𝓭 (by omega), 𝒜 (by omega)]
       omega
   have hx' := hmod x hx
   have hy' := hmod y hy
@@ -5332,7 +5312,7 @@ theorem higher_even_same_color_difference {k m q i j : Nat}
 theorem higher_even_period_int {k m : Nat} (hk : 5 ≤ k) (heven : k % 2 ≠ 1) :
     (higherPeriod k m : Int) = 2 * ((k : Int) - 1) * m := by
   simp only [higherPeriod, heven, if_false]
-  rw [Int.natCast_mul, Int.natCast_mul, Int.natCast_sub (by omega)]
+  rw [𝓨, 𝓨, 𝓇 (by omega)]
   norm_num
 
 theorem higher_even_normalize_start {k m : Nat} {a δ : Int}
@@ -5451,17 +5431,17 @@ theorem higher_even_gap_not_distance {k m q i j : Nat}
   have hm' : (1 : Int) ≤ m := by omega
   have hkm : 6 * (m : Int) ≤ (k : Int) * m :=
     mul_le_mul_of_nonneg_right hk' (by omega)
-  have hs : (0 : Int) ≤ s ∧ (s : Int) < m := by exact_mod_cast (And.intro (Nat.zero_le s) hsm)
-  have ht : (0 : Int) ≤ t ∧ (t : Int) < m := by exact_mod_cast (And.intro (Nat.zero_le t) htm)
+  have hs : (0 : Int) ≤ s ∧ (s : Int) < m := by exact_mod_cast (And.intro (𝒯 s) hsm)
+  have ht : (0 : Int) ≤ t ∧ (t : Int) < m := by exact_mod_cast (And.intro (𝒯 t) htm)
   have hL := higher_even_period_int (m := m) hk heven
   have hLpos : (0 : Int) < higherPeriod k m := by exact_mod_cast higherPeriod_pos hk hm
   have hfwd : ((j - i : Nat) : Int) =
       ((b : Int) - a) * higherPeriod k m + δ + 2 * ((t : Int) - s) := by
-    rw [Int.natCast_sub (Nat.le_of_lt hij)]
+    rw [𝓇 (𝓀 hij)]
     exact he
   have hwrap : ((q * higherPeriod k m + 1 - (j - i) : Nat) : Int) =
       ((q : Int) - b + a) * higherPeriod k m - δ + (1 - 2 * ((t : Int) - s)) := by
-    rw [Int.natCast_sub (by omega), Int.natCast_add, Int.natCast_mul, hfwd]
+    rw [𝓇 (by omega), 𝔳, 𝓨, hfwd]
     norm_num
     ring
   obtain ⟨af, zf, hzf, hef⟩ := higher_even_normalize_start (a := (b : Int) - a) hk heven hδ
@@ -5486,7 +5466,7 @@ theorem higher_even_gap_not_distance {k m q i j : Nat}
       · have hLtwo : (higherPeriod k m : Int) % 2 = 0 := by
           exact_mod_cast higherPeriod_even (m := m) hk
         have hemod := congrArg (fun z : Int => z % 2) hfwd
-        simp [Int.add_emod, Int.mul_emod, hLtwo, hz0] at hemod
+        simp [𝔜, Int.mul_emod, hLtwo, hz0] at hemod
         omega
       · have hmid : ((k : Int) - 4) * m + 3 ≤ zf + 2 * ((t : Int) - s) ∧
             zf + 2 * ((t : Int) - s) ≤ ((k : Int) + 2) * m - 2 := by
@@ -5541,7 +5521,7 @@ theorem higher_erdos944_of_badEdges {k m q r : Nat} (hk : 5 ≤ k) (hm : 0 < m)
       r < (badEdges (higherGraph k m q) c).ncard) :
     Erdos944.SimpleGraph.IsErdos944 (higherGraph k m q) k r := by
   have hG := critical_robust_of_punctured (higherGraph k m q) (higher_punctured hk hm) hbad
-  simpa only [Nat.sub_add_cancel (by omega : 1 ≤ k)] using hG
+  simpa only [𝓄 (by omega : 1 ≤ k)] using hG
 
 theorem equal_window_color_counts_force_period {α : Type*} [DecidableEq α]
     (c : Nat → α) {i L : Nat}
@@ -5563,10 +5543,10 @@ theorem cyclic_period_dividing_order_pred_is_constant {α : Type*} (q L : Nat)
     | zero => intro v; simp
     | succ t ih =>
       intro v
-      rw [Nat.succ_mul, Nat.cast_add, ← add_assoc, hperiod, ih]
+      rw [Nat.succ_mul, 𝒧, ← add_assoc, hperiod, ih]
   have hneg : ((q * L : Nat) : ZMod (q * L + 1)) = -1 := by
-    have hz := ZMod.natCast_self (q * L + 1)
-    rw [Nat.cast_add, Nat.cast_one] at hz
+    have hz := 𝓘 (q * L + 1)
+    rw [𝒧, 𝒳] at hz
     exact eq_neg_iff_add_eq_zero.mpr hz
   have hone : ∀ v : ZMod (q * L + 1), c (v + 1) = c v := by
     intro v
@@ -5579,11 +5559,11 @@ theorem cyclic_period_dividing_order_pred_is_constant {α : Type*} (q L : Nat)
     intro t
     induction t with
     | zero => rfl
-    | succ t ih => simpa only [Nat.cast_add, Nat.cast_one, hone] using ih
+    | succ t ih => simpa only [𝒧, 𝒳, hone] using ih
   intro v w
   have hv := hnat v.val
   have hw := hnat w.val
-  simpa only [ZMod.natCast_zmod_val] using hv.trans hw.symm
+  simpa only [𝒸] using hv.trans hw.symm
 
 theorem higher_cycle_adj {k m q : Nat} (hk : 5 ≤ k) (hm : 0 < m) (hq : 0 < q)
     (v : ZMod (q * higherPeriod k m + 1)) : (higherGraph k m q).Adj v (v + 1) := by
@@ -5614,21 +5594,21 @@ def badVertices {V : Type*} (G : SimpleGraph V) {k : Nat} (c : V → Fin k) : Se
 theorem badVertices_ncard_le {V : Type*} [Finite V] (G : SimpleGraph V)
     {k : Nat} (c : V → Fin k) : (badVertices G c).ncard ≤ 2 * (badEdges G c).ncard := by
   classical
-  let : Fintype V := Fintype.ofFinite V
+  let : Fintype V := 𝓠 V
   let E := (badEdges G c).toFinset
   have hsub : (badVertices G c).toFinset ⊆ E.biUnion Sym2.toFinset := by
     intro v hv
-    obtain ⟨w, hadj, heq⟩ := Set.mem_toFinset.mp hv
+    obtain ⟨w, hadj, heq⟩ := 𝓳.mp hv
     apply Finset.mem_biUnion.mpr
-    refine ⟨s(v, w), Set.mem_toFinset.mpr ⟨v, w, rfl, hadj, heq⟩, ?_⟩
+    refine ⟨s(v, w), 𝓳.mpr ⟨v, w, rfl, hadj, heq⟩, ?_⟩
     simp [Sym2.toFinset_mk_eq]
   have hcard : (E.biUnion Sym2.toFinset).card ≤ E.card * 2 := by
     apply Finset.card_biUnion_le_card_mul
     intro e _
     rw [Sym2.card_toFinset]
     split <;> omega
-  rw [Set.ncard_eq_toFinset_card', Set.ncard_eq_toFinset_card']
-  simpa only [E, Nat.mul_comm] using (Finset.card_le_card hsub).trans hcard
+  rw [𝓊, 𝓊]
+  simpa only [E, 𝓷] using (𝒼 hsub).trans hcard
 
 theorem edge_proper_at_unaffected_vertex {V : Type*} (G : SimpleGraph V) {k : Nat}
     (c : V → Fin k) {v w : V} (hv : v ∉ badVertices G c) (hvw : G.Adj v w) :
@@ -5636,27 +5616,27 @@ theorem edge_proper_at_unaffected_vertex {V : Type*} (G : SimpleGraph V) {k : Na
   exact fun heq => hv ⟨w, hvw, heq⟩
 
 theorem exists_clean_finite_block {V I J : Type*} [Finite V] [Fintype I]
-    (B : Set V) (f : I × J → V) (hf : Function.Injective f)
-    (hcard : B.ncard < Fintype.card I) : ∃ i : I, ∀ j : J, f (i, j) ∉ B := by
+    (B : Set V) (f : I × J → V) (hf : 𝒥 f)
+    (hcard : B.ncard < 𝓃 I) : ∃ i : I, ∀ j : J, f (i, j) ∉ B := by
   classical
-  let : Fintype B := Fintype.ofFinite B
+  let : Fintype B := 𝓠 B
   by_contra hnone
   have hhit : ∀ i : I, ∃ j : J, f (i, j) ∈ B := by
     simpa only [not_exists, not_forall, not_not] using hnone
   choose j hj using hhit
   let g : I → B := fun i => ⟨f (i, j i), hj i⟩
-  have hg : Function.Injective g := by
+  have hg : 𝒥 g := by
     intro i i' he
     have hpair := hf (congrArg Subtype.val he)
     exact congrArg Prod.fst hpair
-  have hle := Fintype.card_le_of_injective g hg
-  rw [Set.fintypeCard_eq_ncard] at hle
+  have hle := 𝓈 g hg
+  rw [𝓱] at hle
   omega
 
 theorem exists_unaffected_finite_block {V I J : Type*} [Finite V] [Fintype I]
     (G : SimpleGraph V) {k r : Nat} (c : V → Fin k)
-    (f : I × J → V) (hf : Function.Injective f)
-    (hbad : (badEdges G c).ncard ≤ r) (hsize : 2 * r < Fintype.card I) :
+    (f : I × J → V) (hf : 𝒥 f)
+    (hbad : (badEdges G c).ncard ≤ r) (hsize : 2 * r < 𝓃 I) :
     ∃ i : I, ∀ j : J, f (i, j) ∉ badVertices G c := by
   apply exists_clean_finite_block (badVertices G c) f hf
   have hbound := badVertices_ncard_le G c
@@ -5664,16 +5644,14 @@ theorem exists_unaffected_finite_block {V I J : Type*} [Finite V] [Fintype I]
 
 theorem cyclic_block_index_injective {n C B : Nat} [NeZero n] (hsize : C * B ≤ n)
     (v : ZMod n) :
-    Function.Injective (fun p : Fin C × Fin B => v + ((p.2.val + B * p.1.val : Nat) : ZMod n)) := by
+    𝒥 (fun p : Fin C × Fin B => v + ((p.2.val + B * p.1.val : Nat) : ZMod n)) := by
   intro p p' hp
   have hz : (((finProdFinEquiv p).val : Nat) : ZMod n) =
       (((finProdFinEquiv p').val : Nat) : ZMod n) := by
     have he := congrArg (fun z : ZMod n => z - v) hp
     simpa [finProdFinEquiv] using he
-  have hv := congrArg ZMod.val hz
-  rw [ZMod.val_natCast, ZMod.val_natCast,
-    Nat.mod_eq_of_lt ((finProdFinEquiv p).isLt.trans_le hsize),
-    Nat.mod_eq_of_lt ((finProdFinEquiv p').isLt.trans_le hsize)] at hv
+  have hv := congrArg 𝓲 hz
+  rw [𝒨, 𝒨, 𝒜 ((finProdFinEquiv p).isLt.trans_le hsize), 𝒜 ((finProdFinEquiv p').isLt.trans_le hsize)] at hv
   exact finProdFinEquiv.injective (Fin.ext hv)
 
 theorem exists_unaffected_cyclic_block {n B p r : Nat} [NeZero n]
@@ -5682,7 +5660,7 @@ theorem exists_unaffected_cyclic_block {n B p r : Nat} [NeZero n]
     ∃ a : Fin (2 * r + 1), ∀ j : Fin B,
       v + ((j.val + B * a.val : Nat) : ZMod n) ∉ badVertices G c := by
   apply exists_unaffected_finite_block G c _ (cyclic_block_index_injective hfit v) hbad
-  simp only [Fintype.card_fin]
+  simp only [𝓁]
   omega
 
 theorem higher_exists_unaffected_block {k m p r : Nat}
@@ -5698,10 +5676,10 @@ theorem higher_exists_unaffected_block {k m p r : Nat}
   obtain ⟨a, ha⟩ := exists_unaffected_cyclic_block
     (higherGraph k m (24 * r + 12)) c hbad hfit v
   refine ⟨3 * higherPeriod k m * a.val, ?_, ?_⟩
-  · have hle := Nat.mul_le_mul_left (3 * higherPeriod k m) a.isLt
+  · have hle := 𝒤 (3 * higherPeriod k m) a.isLt
     nlinarith
   · intro j hj
-    simpa only [Nat.add_comm] using ha ⟨j, hj⟩
+    simpa only [𝓎] using ha ⟨j, hj⟩
 
 /-- A local color constraint sufficient for the robustness proof.
 The window has `(6*r+3)*L` vertices and contains a clean block of length `3*L`.
@@ -5731,7 +5709,7 @@ theorem higher_badEdges_bound_of_local_propagation {k m r : Nat}
   obtain ⟨a, _, hclean⟩ := higher_exists_unaffected_block c hbad 0
   have hL := higherPeriod_pos hk hm
   have ha := hclean 0 (by omega)
-  simp only [Nat.add_zero, zero_add] at ha
+  simp only [𝔅, zero_add] at ha
   obtain ⟨hadj, heq⟩ := higher_periodic_coloring_has_bad_cycle_edge hk hm
     (by omega : 0 < 24 * r + 12) c hperiod (a : ZMod ((24 * r + 12) * higherPeriod k m + 1))
   exact ha ⟨_, hadj, heq⟩
@@ -5746,13 +5724,13 @@ theorem higher_distance_adj {k m q d : Nat} (hdpos : 0 < d)
     (v : ZMod (q * higherPeriod k m + 1)) :
     (higherGraph k m q).Adj v (v + (d : ZMod (q * higherPeriod k m + 1))) := by
   have hval : (d : ZMod (q * higherPeriod k m + 1)).val = d := by
-    rw [ZMod.val_natCast, Nat.mod_eq_of_lt hdlt]
+    rw [𝒨, 𝒜 hdlt]
   refine ⟨?_, Or.inl ?_⟩
   · intro he
     have hz : (d : ZMod (q * higherPeriod k m + 1)) = 0 := by
       simpa only [add_eq_left] using he.symm
-    have hv := congrArg ZMod.val hz
-    rw [hval, ZMod.val_zero] at hv
+    have hv := congrArg 𝓲 hz
+    rw [hval, 𝓯] at hv
     omega
   · simpa only [add_sub_cancel_left, hval] using hd
 
@@ -5763,7 +5741,7 @@ theorem higher_adj_nat_indices {k m q i j : Nat} (hij : i < j)
       (v + (j : ZMod (q * higherPeriod k m + 1))) := by
   have he : v + (j : ZMod (q * higherPeriod k m + 1)) =
       (v + (i : ZMod (q * higherPeriod k m + 1))) + (j - i : Nat) := by
-    rw [Nat.cast_sub (Nat.le_of_lt hij)]
+    rw [𝔛 (𝓀 hij)]
     abel
   rw [he]
   exact higher_distance_adj (by omega) (by omega) hd _
@@ -5796,19 +5774,19 @@ def higherPairedIndex (m s a : Nat) : Nat :=
 theorem higherPairedIndex_strictMono {m s : Nat} (hm : 0 < m) :
     StrictMono (higherPairedIndex m s) := by
   intro a b hab
-  have ha := Nat.mod_add_div a 2
-  have hb := Nat.mod_add_div b 2
-  have harem := Nat.mod_lt a (by omega : 0 < 2)
-  have hbrem := Nat.mod_lt b (by omega : 0 < 2)
+  have ha := 𝒷 a 2
+  have hb := 𝒷 b 2
+  have harem := 𝒭 a (by omega : 0 < 2)
+  have hbrem := 𝒭 b (by omega : 0 < 2)
   by_cases hdiv : a / 2 = b / 2
   · have hbits : a % 2 < b % 2 := by omega
     unfold higherPairedIndex
     rw [hdiv]
     omega
   · have hrows : a / 2 + 1 ≤ b / 2 := by omega
-    have hmul := Nat.mul_le_mul_left (2 * m) hrows
+    have hmul := 𝒤 (2 * m) hrows
     unfold higherPairedIndex
-    nlinarith only [hm, hmul, harem, hbrem, Nat.zero_le (a % 2), Nat.zero_le (b % 2)]
+    nlinarith only [hm, hmul, harem, hbrem, 𝒯 (a % 2), 𝒯 (b % 2)]
 
 theorem higherPairedIndex_rowCode {m s a : Nat} (hm : 0 < m) (hs : s < m) :
     higherRowCode m (higherPairedIndex m s a) = a := by
@@ -5819,7 +5797,7 @@ theorem higherPairedIndex_rowCode {m s a : Nat} (hm : 0 < m) (hs : s < m) :
   have hdiv : higherPairedIndex m s a / (2 * m) = a / 2 := by
     rw [hform, Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hrem, zero_add]
   have hmod : higherPairedIndex m s a % (2 * m) = 2 * s + a % 2 := by
-    have he := Nat.mod_add_div (higherPairedIndex m s a) (2 * m)
+    have he := 𝒷 (higherPairedIndex m s a) (2 * m)
     rw [hdiv] at he
     nlinarith only [he, hform]
   unfold higherRowCode
@@ -5831,14 +5809,14 @@ theorem higherPairedIndex_lt_period {k m s a : Nat} (hk : 5 ≤ k) (_hm : 0 < m)
     higherPairedIndex m s a < higherPeriod k m := by
   have hc : (k - 1) % 2 = 0 := by omega
   have hrows : 2 * (a / 2) + 2 ≤ k - 1 := by omega
-  have hmul := Nat.mul_le_mul_right m hrows
+  have hmul := 𝒣 m hrows
   have hrem : 2 * s + a % 2 < 2 * m := by omega
   simp only [higherPeriod, hodd, if_true]
   unfold higherPairedIndex
   nlinarith only [hmul, hrem]
 
 theorem higherPairedIndex_injective {m c : Nat} (hm : 0 < m) :
-    Function.Injective (fun p : Fin m × Fin c => higherPairedIndex m p.1.val p.2.val) := by
+    𝒥 (fun p : Fin m × Fin c => higherPairedIndex m p.1.val p.2.val) := by
   intro p p' he
   have hc := congrArg (higherRowCode m) he
   rw [higherPairedIndex_rowCode hm p.1.isLt,
@@ -5881,9 +5859,9 @@ theorem higher_odd_clique_distance {k m q s a b : Nat}
     HigherDistance k m q (higherPairedIndex m s b - higherPairedIndex m s a) := by
   have hi := higherPairedIndex_strictMono (s := s) hm hab
   have hsub : higherPairedIndex m s b - higherPairedIndex m s a + higherPairedIndex m s a =
-      higherPairedIndex m s b := Nat.sub_add_cancel (Nat.le_of_lt hi)
-  have hba : a % 2 < 2 := Nat.mod_lt _ (by omega)
-  have hbb : b % 2 < 2 := Nat.mod_lt _ (by omega)
+      higherPairedIndex m s b := 𝓄 (𝓀 hi)
+  have hba : a % 2 < 2 := 𝒭 _ (by omega)
+  have hbb : b % 2 < 2 := 𝒭 _ (by omega)
   have hrows : a / 2 ≤ b / 2 := by omega
   have he : higherPairedIndex m s b + 2 * m * (a / 2) + a % 2 =
       higherPairedIndex m s a + 2 * m * (b / 2) + b % 2 := by
@@ -5897,24 +5875,24 @@ theorem higher_odd_clique_distance {k m q s a b : Nat}
     rw [hd]
     exact Or.inl ⟨by omega, by omega, by omega⟩
   · have hrows' : a / 2 + 1 ≤ b / 2 := by omega
-    have hstep := Nat.mul_le_mul_left (2 * m) hrows'
+    have hstep := 𝒤 (2 * m) hrows'
     have hlow : 2 * m ≤ higherPairedIndex m s b - higherPairedIndex m s a + 1 := by
-      nlinarith only [hsub, he, hstep, hba, Nat.zero_le (b % 2)]
+      nlinarith only [hsub, he, hstep, hba, 𝒯 (b % 2)]
     have hdiff : 2 * m - 1 ≤ higherPairedIndex m s b - higherPairedIndex m s a := by omega
     by_cases hshort : higherPairedIndex m s b - higherPairedIndex m s a < 2 * m
     · exact Or.inl ⟨by omega, hshort, by omega⟩
     · right; left
-      refine ⟨0, by omega, by simpa using Nat.le_of_not_gt hshort, ?_⟩
+      refine ⟨0, by omega, by simpa using 𝔯 hshort, ?_⟩
       simp only [zero_mul, zero_add, hodd, if_true]
       have hbrows : 2 * (b / 2) ≤ k - 3 := by omega
-      have hmax := Nat.mul_le_mul_right m hbrows
-      have hamin : 0 ≤ 2 * m * (a / 2) := Nat.zero_le _
-      nlinarith only [hsub, he, hmax, hamin, hbb, Nat.zero_le (a % 2)]
+      have hmax := 𝒣 m hbrows
+      have hamin : 0 ≤ 2 * m * (a / 2) := 𝒯 _
+      nlinarith only [hsub, he, hmax, hamin, hbb, 𝒯 (a % 2)]
 
 theorem higher_odd_clique_coloring_injective {k m q : Nat} (hk : 5 ≤ k) (hm : 0 < m)
     (hq : 2 ≤ q) (hodd : k % 2 = 1) {c : Nat → Fin (k - 1)}
     (hc : HigherProperOn k m q c (higherPeriod k m)) (s : Fin m) :
-    Function.Injective (fun a : Fin (k - 1) => c (higherPairedIndex m s.val a.val)) := by
+    𝒥 (fun a : Fin (k - 1) => c (higherPairedIndex m s.val a.val)) := by
   intro a b he
   by_contra hab
   have hval : a.val ≠ b.val := fun h => hab (Fin.ext h)
@@ -5927,9 +5905,9 @@ theorem higher_odd_clique_coloring_injective {k m q : Nat} (hk : 5 ≤ k) (hm : 
       (higher_odd_clique_distance hk hm hq hodd h a.isLt) he.symm
 
 theorem finite_injective_indicator_sum {α : Type*} [Fintype α] [DecidableEq α]
-    (f : α → α) (hf : Function.Injective f) (a : α) :
+    (f : α → α) (hf : 𝒥 f) (a : α) :
     (∑ b : α, if f b = a then (1 : Int) else 0) = 1 := by
-  have hbij : Function.Bijective f := ⟨hf, Finite.surjective_of_injective hf⟩
+  have hbij : Function.Bijective f := ⟨hf, 𝔊 hf⟩
   rw [hbij.sum_comp (fun b => if b = a then (1 : Int) else 0)]
   simp
 
@@ -5939,13 +5917,13 @@ theorem higher_odd_period_color_sum {k m q : Nat} (hk : 5 ≤ k) (hm : 0 < m)
     (∑ j : Fin (higherPeriod k m), if c j.val = a then (1 : Int) else 0) = m := by
   have he := (higherOddPeriodEquiv hk hm hodd).sum_comp
     (fun j => if c j.val = a then (1 : Int) else 0)
-  rw [← he, Fintype.sum_prod_type]
+  rw [← he, 𝔣]
   change (∑ s : Fin m, ∑ b : Fin (k - 1),
     if c (higherPairedIndex m s.val b.val) = a then (1 : Int) else 0) = m
   have hsum (s : Fin m) : (∑ b : Fin (k - 1),
       if c (higherPairedIndex m s.val b.val) = a then (1 : Int) else 0) = 1 :=
     finite_injective_indicator_sum _ (higher_odd_clique_coloring_injective hk hm hq hodd hc s) a
-  simp only [hsum, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
+  simp only [hsum, 𝓴, 𝓏, 𝓁, nsmul_eq_mul, mul_one]
 
 theorem higher_odd_window_color_count {k m q len : Nat} (hk : 5 ≤ k) (hm : 0 < m)
     (hq : 2 ≤ q) (hodd : k % 2 = 1) {c : Nat → Fin (k - 1)}
@@ -5969,7 +5947,7 @@ theorem higher_odd_local_periodicity {k m q : Nat} (hk : 5 ≤ k) (hm : 0 < m)
 
 /-- Replace every vertex of a five-cycle by an adjacent pair. -/
 def FivePairAdjacent (a b : Fin 5 × Fin 2) : Prop :=
-  a ≠ b ∧ (a.1 = b.1 ∨ Nat.dist a.1.val b.1.val = 1 ∨ Nat.dist a.1.val b.1.val = 4)
+  a ≠ b ∧ (a.1 = b.1 ∨ 𝒹 a.1.val b.1.val = 1 ∨ 𝒹 a.1.val b.1.val = 4)
 
 theorem five_pairs_three_have_edge : ∀ a b c : Fin 5 × Fin 2,
     a ≠ b → a ≠ c → b ≠ c →
@@ -5980,13 +5958,13 @@ theorem five_pairs_three_have_edge : ∀ a b c : Fin 5 × Fin 2,
 theorem five_pair_color_class_card_le_two {α : Type*} [DecidableEq α]
     (φ : Fin 5 × Fin 2 → α)
     (hφ : ∀ a b, FivePairAdjacent a b → φ a ≠ φ b) (color : α) :
-    (Finset.univ.filter (fun a => φ a = color)).card ≤ 2 := by
+    (𝒞.filter (fun a => φ a = color)).card ≤ 2 := by
   by_contra hnone
   obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ :=
-    Finset.two_lt_card_iff.mp (show 2 < (Finset.univ.filter (fun a => φ a = color)).card by omega)
-  have ha' := (Finset.mem_filter.mp ha).2
-  have hb' := (Finset.mem_filter.mp hb).2
-  have hc' := (Finset.mem_filter.mp hc).2
+    𝓸.mp (show 2 < (𝒞.filter (fun a => φ a = color)).card by omega)
+  have ha' := (𝒠.mp ha).2
+  have hb' := (𝒠.mp hb).2
+  have hc' := (𝒠.mp hc).2
   rcases five_pairs_three_have_edge a b c hab hac hbc with h | h | h
   · exact hφ a b h (ha'.trans hb'.symm)
   · exact hφ a c h (ha'.trans hc'.symm)
@@ -5996,7 +5974,7 @@ theorem five_pair_color_indicator_sum_le_two {α : Type*} [DecidableEq α]
     (φ : Fin 5 × Fin 2 → α)
     (hφ : ∀ a b, FivePairAdjacent a b → φ a ≠ φ b) (color : α) :
     (∑ a : Fin 5 × Fin 2, if φ a = color then (1 : Int) else 0) ≤ 2 := by
-  rw [Finset.sum_boole]
+  rw [𝓡]
   exact_mod_cast five_pair_color_class_card_le_two φ hφ color
 
 /-- The five pair offsets, with `T=(k-4)*m` in the circulant application. -/
@@ -6013,15 +5991,15 @@ def fivePairIndex (m T s : Nat) (a : Fin 5 × Fin 2) : Nat :=
 
 theorem fivePairIndex_gap_cases (m T s : Nat) (a b : Fin 5 × Fin 2)
     (hab : FivePairAdjacent a b) :
-    let d := Nat.dist (fivePairIndex m T s a) (fivePairIndex m T s b)
+    let d := 𝒹 (fivePairIndex m T s a) (fivePairIndex m T s b)
     d = 1 ∨ (2 * m - 1 ≤ d ∧ d ≤ 2 * m + 1) ∨
       (T - 1 ≤ d ∧ d ≤ T + 1) ∨ (2 * T + 4 * m - 1 ≤ d ∧ d ≤ 2 * T + 4 * m + 1) := by
   rcases a with ⟨a, u⟩
   rcases b with ⟨b, v⟩
   fin_cases a <;> fin_cases b <;> fin_cases u <;> fin_cases v <;>
-    norm_num [FivePairAdjacent, Nat.dist] at hab
+    norm_num [FivePairAdjacent, 𝒹] at hab
   all_goals
-    simp only [fivePairIndex, fivePairBase, Nat.dist]
+    simp only [fivePairIndex, fivePairBase, 𝒹]
     omega
 
 theorem fivePairIndex_lt {m s : Nat} (_hm : 0 < m) (hs : s < m) (T : Nat)
@@ -6032,7 +6010,7 @@ theorem fivePairIndex_lt {m s : Nat} (_hm : 0 < m) (hs : s < m) (T : Nat)
 
 theorem fivePairIndex_dist_pos {m T s : Nat} (hm : 0 < m) (hT : 2 * m ≤ T)
     {a b : Fin 5 × Fin 2} (hab : FivePairAdjacent a b) :
-    0 < Nat.dist (fivePairIndex m T s a) (fivePairIndex m T s b) := by
+    0 < 𝒹 (fivePairIndex m T s a) (fivePairIndex m T s b) := by
   rcases fivePairIndex_gap_cases m T s a b hab with h | h | h | h <;> omega
 
 theorem higher_even_width_identity {k m : Nat} (hk : 5 ≤ k) (heven : k % 2 ≠ 1) :
@@ -6046,21 +6024,21 @@ theorem higher_even_width_identity {k m : Nat} (hk : 5 ≤ k) (heven : k % 2 ≠
 theorem higher_even_width_lower {k m : Nat} (hk : 5 ≤ k) (heven : k % 2 ≠ 1) :
     2 * m ≤ (k - 4) * m := by
   have hK : 2 ≤ k - 4 := by omega
-  exact Nat.mul_le_mul_right m hK
+  exact 𝒣 m hK
 
 theorem higher_even_first_distance_band {k m q d : Nat} (hm : 0 < m) (hq : 2 ≤ q)
     (heven : k % 2 ≠ 1) (hlo : 2 * m - 1 ≤ d) (hhi : d ≤ (k - 4) * m + 1) :
     HigherDistance k m q d := by
   by_cases hshort : d < 2 * m
   · exact Or.inl ⟨by omega, hshort, by omega⟩
-  · refine Or.inr (Or.inl ⟨0, by omega, by simpa using Nat.le_of_not_gt hshort, ?_⟩)
+  · refine Or.inr (Or.inl ⟨0, by omega, by simpa using 𝔯 hshort, ?_⟩)
     simp only [zero_mul, zero_add, heven, if_false]
     omega
 
 theorem higher_even_aux_distance {k m q s : Nat} (hk : 5 ≤ k) (hm : 0 < m)
     (hq : 2 ≤ q) (heven : k % 2 ≠ 1) {a b : Fin 5 × Fin 2}
     (hab : FivePairAdjacent a b) :
-    HigherDistance k m q (Nat.dist (fivePairIndex m ((k - 4) * m) s a)
+    HigherDistance k m q (𝒹 (fivePairIndex m ((k - 4) * m) s a)
       (fivePairIndex m ((k - 4) * m) s b)) := by
   have hT := higher_even_width_lower (m := m) hk heven
   rcases fivePairIndex_gap_cases m ((k - 4) * m) s a b hab with h | h | h | h
@@ -6071,11 +6049,11 @@ theorem higher_even_aux_distance {k m q s : Nat} (hk : 5 ≤ k) (hm : 0 < m)
   · refine Or.inr (Or.inr ⟨heven, 0, by omega, ?_, ?_⟩)
     · simp only [zero_mul, zero_add]
       have hK : k + 2 = (k - 4) + 6 := by omega
-      rw [hK, Nat.add_mul]
+      rw [hK, 𝓻]
       omega
     · simp only [zero_mul, zero_add]
       have hK : 2 * k - 4 = 2 * (k - 4) + 4 := by omega
-      rw [hK, Nat.add_mul, Nat.mul_assoc]
+      rw [hK, 𝓻, 𝔀]
       exact h.2
 
 theorem higher_even_aux_color_proper {α : Type*} {k m q s : Nat}
@@ -6091,11 +6069,11 @@ theorem higher_even_aux_color_proper {α : Type*} {k m q s : Nat}
   rw [higher_even_width_identity hk heven] at ha hb
   rcases lt_trichotomy (fivePairIndex m ((k - 4) * m) s a)
       (fivePairIndex m ((k - 4) * m) s b) with h | h | h
-  · rw [Nat.dist_eq_sub_of_le (Nat.le_of_lt h)] at hdist
+  · rw [Nat.dist_eq_sub_of_le (𝓀 h)] at hdist
     exact hc _ _ h hb hdist
   · rw [h, Nat.dist_self] at hpos
     omega
-  · rw [Nat.dist_eq_sub_of_le_right (Nat.le_of_lt h)] at hdist
+  · rw [Nat.dist_eq_sub_of_le_right (𝓀 h)] at hdist
     exact (hc _ _ h ha hdist).symm
 
 theorem higher_even_aux_color_sum_le_two {α : Type*} [DecidableEq α] {k m q s : Nat}
@@ -6108,7 +6086,7 @@ theorem higher_even_aux_color_sum_le_two {α : Type*} [DecidableEq α] {k m q s 
 theorem two_stride_interval_decomposition {m base j : Nat} (hlo : base ≤ j)
     (hhi : j < base + 2 * m) :
     ∃ s : Fin m, ∃ b : Fin 2, base + 2 * s.val + b.val = j := by
-  refine ⟨⟨(j - base) / 2, by omega⟩, ⟨(j - base) % 2, Nat.mod_lt _ (by omega)⟩, ?_⟩
+  refine ⟨⟨(j - base) / 2, by omega⟩, ⟨(j - base) % 2, 𝒭 _ (by omega)⟩, ?_⟩
   dsimp only
   omega
 
@@ -6153,7 +6131,7 @@ theorem higher_even_anchored_color_cover {α : Type*} {k m q : Nat}
   · exact Or.inl hsmall
   have hnot : ¬ HigherDistance k m q j := by
     intro hd
-    exact hc 0 j (by omega) hj (by simpa only [Nat.sub_zero] using hd) hcolor.symm
+    exact hc 0 j (by omega) hj (by simpa only [𝔙] using hd) hcolor.symm
   by_cases hlo : T ≤ j
   · by_cases hhi : j < T + 6 * m
     · exact Or.inr (Or.inl ⟨hlo, hhi⟩)
@@ -6164,12 +6142,12 @@ theorem higher_even_anchored_color_cover {α : Type*} {k m q : Nat}
         refine Or.inr (Or.inr ⟨heven, 0, by omega, ?_, ?_⟩)
         · simp only [zero_mul, zero_add]
           have hK : k + 2 = (k - 4) + 6 := by omega
-          rw [hK, Nat.add_mul]
+          rw [hK, 𝓻]
           change T + 6 * m - 1 ≤ j
           omega
         · simp only [zero_mul, zero_add]
           have hK : 2 * k - 4 = 2 * (k - 4) + 4 := by omega
-          rw [hK, Nat.add_mul, Nat.mul_assoc]
+          rw [hK, 𝓻, 𝔀]
           change j ≤ 2 * T + 4 * m + 1
           omega
   · exact False.elim (hnot (higher_even_first_distance_band hm hq heven (by omega) (by omega)))
@@ -6177,10 +6155,10 @@ theorem higher_even_anchored_color_cover {α : Type*} {k m q : Nat}
 theorem higher_even_anchored_color_card_le {α : Type*} [DecidableEq α] {k m q : Nat}
     (hk : 5 ≤ k) (hm : 0 < m) (hq : 2 ≤ q) (heven : k % 2 ≠ 1)
     {c : Nat → α} (hc : HigherProperOn k m q c (higherPeriod k m)) :
-    (Finset.univ.filter (fun j : Fin (higherPeriod k m) => c j.val = c 0)).card ≤ 2 * m := by
+    (𝒞.filter (fun j : Fin (higherPeriod k m) => c j.val = c 0)).card ≤ 2 * m := by
   classical
-  let A := Finset.univ.filter (fun j : Fin (higherPeriod k m) => c j.val = c 0)
-  let B := Finset.univ.filter (fun p : Fin m × (Fin 5 × Fin 2) =>
+  let A := 𝒞.filter (fun j : Fin (higherPeriod k m) => c j.val = c 0)
+  let B := 𝒞.filter (fun p : Fin m × (Fin 5 × Fin 2) =>
     c (fivePairIndex m ((k - 4) * m) p.1.val p.2) = c 0)
   let f : Fin m × (Fin 5 × Fin 2) → Fin (higherPeriod k m) := fun p =>
     ⟨fivePairIndex m ((k - 4) * m) p.1.val p.2,
@@ -6188,22 +6166,22 @@ theorem higher_even_anchored_color_card_le {α : Type*} [DecidableEq α] {k m q 
         fivePairIndex_lt hm p.1.isLt ((k - 4) * m) p.2⟩
   have hAB : A ⊆ B.image f := by
     intro j hj
-    have hcolor := (Finset.mem_filter.mp hj).2
+    have hcolor := (𝒠.mp hj).2
     obtain ⟨p, hp⟩ := higher_even_anchored_color_cover hk hm hq heven hc j.isLt hcolor
-    apply Finset.mem_image.mpr
-    refine ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, Fin.ext hp⟩
+    apply 𝒩.mpr
+    refine ⟨p, 𝒠.mpr ⟨𝒬 _, ?_⟩, Fin.ext hp⟩
     rw [hp]
     exact hcolor
   have hsum : (∑ p : Fin m × (Fin 5 × Fin 2),
       if c (fivePairIndex m ((k - 4) * m) p.1.val p.2) = c 0 then (1 : Int) else 0) ≤ 2 * m := by
-    rw [Fintype.sum_prod_type]
-    have hle := Finset.sum_le_sum (s := Finset.univ) (fun s (_ : s ∈ (Finset.univ : Finset (Fin m))) =>
+    rw [𝔣]
+    have hle := 𝓮 (s := 𝒞) (fun s (_ : s ∈ (𝒞 : Finset (Fin m))) =>
       higher_even_aux_color_sum_le_two hk hm hq heven hc s.isLt (c 0))
-    simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_comm] using hle
+    simpa only [𝓴, 𝓏, 𝓁, nsmul_eq_mul, mul_comm] using hle
   have hcard : B.card ≤ 2 * m := by
-    rw [Finset.sum_boole] at hsum
+    rw [𝓡] at hsum
     exact_mod_cast hsum
-  exact (Finset.card_le_card hAB).trans ((Finset.card_image_le).trans hcard)
+  exact (𝒼 hAB).trans ((𝓌).trans hcard)
 
 theorem higherProperOn_reverse {α : Type*} {k m q last len span : Nat} {c : Nat → α}
     (hc : HigherProperOn k m q c len) (hlast : last < len) (hspan : span ≤ last + 1) :
@@ -6215,43 +6193,43 @@ theorem higherProperOn_reverse {α : Type*} {k m q last len span : Nat} {c : Nat
 theorem finite_fiber_card_le_of_injOn {α β γ : Type*} [Fintype α] [Fintype β]
     [DecidableEq β] [DecidableEq γ] (c : α → γ) (d : β → γ) (color : γ)
     (f : α → β) (B : Nat)
-    (hbound : (Finset.univ.filter (fun b => d b = color)).card ≤ B)
+    (hbound : (𝒞.filter (fun b => d b = color)).card ≤ B)
     (hmap : ∀ a, c a = color → d (f a) = color)
-    (hinj : Set.InjOn f {a | c a = color}) :
-    (Finset.univ.filter (fun a => c a = color)).card ≤ B := by
-  let A := Finset.univ.filter (fun a => c a = color)
-  have hf : Set.InjOn f A := by
+    (hinj : 𝔔 f {a | c a = color}) :
+    (𝒞.filter (fun a => c a = color)).card ≤ B := by
+  let A := 𝒞.filter (fun a => c a = color)
+  have hf : 𝔔 f A := by
     intro a ha b hb he
-    exact hinj (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hb).2 he
-  have hsub : A.image f ⊆ Finset.univ.filter (fun b => d b = color) := by
+    exact hinj (𝒠.mp ha).2 (𝒠.mp hb).2 he
+  have hsub : A.image f ⊆ 𝒞.filter (fun b => d b = color) := by
     intro b hb
-    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hb
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmap a (Finset.mem_filter.mp ha).2⟩
+    obtain ⟨a, ha, rfl⟩ := 𝒩.mp hb
+    exact 𝒠.mpr ⟨𝒬 _, hmap a (𝒠.mp ha).2⟩
   calc
-    A.card = (A.image f).card := (Finset.card_image_of_injOn hf).symm
-    _ ≤ (Finset.univ.filter (fun b => d b = color)).card := Finset.card_le_card hsub
+    A.card = (A.image f).card := (𝓍 hf).symm
+    _ ≤ (𝒞.filter (fun b => d b = color)).card := 𝒼 hsub
     _ ≤ B := hbound
 
 theorem interval_fiber_card_le_of_anchored {α : Type*} [DecidableEq α]
     (c : Nat → α) (L B : Nat)
     (hforward : ∀ a, a + L ≤ 3 * L →
-      (Finset.univ.filter (fun j : Fin L => c (a + j.val) = c a)).card ≤ B)
+      (𝒞.filter (fun j : Fin L => c (a + j.val) = c a)).card ≤ B)
     (hbackward : ∀ a, L ≤ a + 1 → a < 3 * L →
-      (Finset.univ.filter (fun j : Fin L => c (a - j.val) = c a)).card ≤ B)
+      (𝒞.filter (fun j : Fin L => c (a - j.val) = c a)).card ≤ B)
     {i : Nat} (hi : i + L ≤ 3 * L) (color : α) :
-    (Finset.univ.filter (fun j : Fin L => c (i + j.val) = color)).card ≤ B := by
-  let A := Finset.univ.filter (fun j : Fin L => c (i + j.val) = color)
+    (𝒞.filter (fun j : Fin L => c (i + j.val) = color)).card ≤ B := by
+  let A := 𝒞.filter (fun j : Fin L => c (i + j.val) = color)
   by_cases hA : A.Nonempty
   · let lo : Fin L := A.min' hA
     let up : Fin L := A.max' hA
-    have hlocolor : c (i + lo.val) = color := (Finset.mem_filter.mp (A.min'_mem hA)).2
-    have hupcolor : c (i + up.val) = color := (Finset.mem_filter.mp (A.max'_mem hA)).2
+    have hlocolor : c (i + lo.val) = color := (𝒠.mp (A.min'_mem hA)).2
+    have hupcolor : c (i + up.val) = color := (𝒠.mp (A.max'_mem hA)).2
     have hlo : ∀ j : Fin L, c (i + j.val) = color → lo.val ≤ j.val := by
       intro j hj
-      exact A.min'_le j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
+      exact A.min'_le j (𝒠.mpr ⟨𝒬 _, hj⟩)
     have hup : ∀ j : Fin L, c (i + j.val) = color → j.val ≤ up.val := by
       intro j hj
-      exact A.le_max' j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
+      exact A.le_max' j (𝒠.mpr ⟨𝒬 _, hj⟩)
     by_cases hfit : i + lo.val + L ≤ 3 * L
     · let f : Fin L → Fin L := fun j => ⟨j.val - lo.val, by have := j.isLt; omega⟩
       apply finite_fiber_card_le_of_injOn (fun j : Fin L => c (i + j.val))
@@ -6292,46 +6270,46 @@ theorem interval_fiber_card_le_of_anchored {α : Type*} [DecidableEq α]
   · have he : A = ∅ := Finset.not_nonempty_iff_eq_empty.mp hA
     change A.card ≤ B
     rw [he, Finset.card_empty]
-    exact Nat.zero_le _
+    exact 𝒯 _
 
 theorem finite_fibers_eq_of_le {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
-    (f : α → β) (M : Nat) (hcard : Fintype.card α = Fintype.card β * M)
-    (hupper : ∀ b, (Finset.univ.filter (fun a => f a = b)).card ≤ M) :
-    ∀ b, (Finset.univ.filter (fun a => f a = b)).card = M := by
-  have hsum : (∑ b : β, (Finset.univ.filter (fun a => f a = b)).card) = Fintype.card α := by
+    (f : α → β) (M : Nat) (hcard : 𝓃 α = 𝓃 β * M)
+    (hupper : ∀ b, (𝒞.filter (fun a => f a = b)).card ≤ M) :
+    ∀ b, (𝒞.filter (fun a => f a = b)).card = M := by
+  have hsum : (∑ b : β, (𝒞.filter (fun a => f a = b)).card) = 𝓃 α := by
     calc
       _ = ∑ b : β, ∑ a : α, if f a = b then (1 : Nat) else 0 := by
-        simp only [Finset.sum_boole, Nat.cast_id]
+        simp only [𝓡, Nat.cast_id]
       _ = ∑ a : α, ∑ b : β, if f a = b then (1 : Nat) else 0 := Finset.sum_comm
-      _ = Fintype.card α := by simp
+      _ = 𝓃 α := by simp
   intro b
   by_contra hne
-  have hlt : (Finset.univ.filter (fun a => f a = b)).card < M := lt_of_le_of_ne (hupper b) hne
-  have hstrict := Finset.sum_lt_sum (fun b (_ : b ∈ (Finset.univ : Finset β)) => hupper b)
-    ⟨b, Finset.mem_univ _, hlt⟩
-  simp only [hsum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Nat.cast_id] at hstrict
+  have hlt : (𝒞.filter (fun a => f a = b)).card < M := lt_of_le_of_ne (hupper b) hne
+  have hstrict := 𝔮 (fun b (_ : b ∈ (𝒞 : Finset β)) => hupper b)
+    ⟨b, 𝒬 _, hlt⟩
+  simp only [hsum, 𝓴, 𝓏, nsmul_eq_mul, Nat.cast_id] at hstrict
   omega
 
 theorem higher_even_window_color_card_le {α : Type*} [DecidableEq α] {k m q : Nat}
     (hk : 5 ≤ k) (hm : 0 < m) (hq : 2 ≤ q) (heven : k % 2 ≠ 1)
     {c : Nat → α} (hc : HigherProperOn k m q c (3 * higherPeriod k m))
     {i : Nat} (hi : i + higherPeriod k m ≤ 3 * higherPeriod k m) (color : α) :
-    (Finset.univ.filter (fun j : Fin (higherPeriod k m) => c (i + j.val) = color)).card ≤ 2 * m := by
+    (𝒞.filter (fun j : Fin (higherPeriod k m) => c (i + j.val) = color)).card ≤ 2 * m := by
   apply interval_fiber_card_le_of_anchored c (higherPeriod k m) (2 * m) ?_ ?_ hi color
   · intro a ha
-    simpa only [Nat.add_zero] using
+    simpa only [𝔅] using
       higher_even_anchored_color_card_le hk hm hq heven (higherProperOn_shift hc ha)
   · intro a ha hb
-    simpa only [Nat.sub_zero] using
+    simpa only [𝔙] using
       higher_even_anchored_color_card_le hk hm hq heven (higherProperOn_reverse hc hb ha)
 
 theorem higher_even_window_color_card {k m q : Nat}
     (hk : 5 ≤ k) (hm : 0 < m) (hq : 2 ≤ q) (heven : k % 2 ≠ 1)
     {c : Nat → Fin (k - 1)} (hc : HigherProperOn k m q c (3 * higherPeriod k m))
     {i : Nat} (hi : i + higherPeriod k m ≤ 3 * higherPeriod k m) (color : Fin (k - 1)) :
-    (Finset.univ.filter (fun j : Fin (higherPeriod k m) => c (i + j.val) = color)).card = 2 * m := by
+    (𝒞.filter (fun j : Fin (higherPeriod k m) => c (i + j.val) = color)).card = 2 * m := by
   apply finite_fibers_eq_of_le (fun j : Fin (higherPeriod k m) => c (i + j.val)) (2 * m)
-  · simp only [Fintype.card_fin, higherPeriod, heven, if_false]
+  · simp only [𝓁, higherPeriod, heven, if_false]
     ring
   · exact fun a => higher_even_window_color_card_le hk hm hq heven hc hi a
 
@@ -6341,7 +6319,7 @@ theorem higher_even_window_color_count {k m q : Nat}
     {i : Nat} (hi : i + higherPeriod k m ≤ 3 * higherPeriod k m) (color : Fin (k - 1)) :
     windowSum (fun j => if c j = color then (1 : Int) else 0) i (higherPeriod k m) = 2 * m := by
   unfold windowSum
-  rw [partialSum_eq_sum_range, ← Fin.sum_univ_eq_sum_range, Finset.sum_boole]
+  rw [partialSum_eq_sum_range, ← Fin.sum_univ_eq_sum_range, 𝓡]
   exact_mod_cast higher_even_window_color_card hk hm hq heven hc hi color
 
 theorem higher_even_local_periodicity {k m q : Nat} (hk : 5 ≤ k) (hm : 0 < m)
@@ -6365,28 +6343,28 @@ theorem exists_unaffected_of_large_finset {V : Type*} [Finite V] [DecidableEq V]
     (hbad : (badEdges G c).ncard ≤ r) (S : Finset V) (hS : 2 * r < S.card) :
     ∃ v ∈ S, v ∉ badVertices G c := by
   classical
-  let : Fintype V := Fintype.ofFinite V
+  let : Fintype V := 𝓠 V
   have hb : (badVertices G c).toFinset.card ≤ 2 * r := by
-    rw [← Set.ncard_eq_toFinset_card']
-    exact (badVertices_ncard_le G c).trans (Nat.mul_le_mul_left 2 hbad)
+    rw [← 𝓊]
+    exact (badVertices_ncard_le G c).trans (𝒤 2 hbad)
   obtain ⟨v, hv, hnot⟩ := Finset.exists_mem_notMem_of_card_lt_card (hb.trans_lt hS)
-  exact ⟨v, hv, by simpa only [Set.mem_toFinset] using hnot⟩
+  exact ⟨v, hv, by simpa only [𝓳] using hnot⟩
 
 theorem color_class_single_parity_of_many {V : Type*} [Finite V]
     (G : SimpleGraph V) {p r len : Nat} (c : V → Fin p)
-    (f : Fin len → V) (hf : Function.Injective f)
+    (f : Fin len → V) (hf : 𝒥 f)
     (hadj : ∀ a b : Fin len, a.val % 2 ≠ b.val % 2 → G.Adj (f a) (f b))
     (hbad : (badEdges G c).ncard ≤ r) (color : Fin p)
-    (hcount : 2 * r < (Finset.univ.filter (fun j : Fin len => c (f j) = color)).card) :
+    (hcount : 2 * r < (𝒞.filter (fun j : Fin len => c (f j) = color)).card) :
     ∀ a b : Fin len, c (f a) = color → c (f b) = color → a.val % 2 = b.val % 2 := by
   classical
-  let A := Finset.univ.filter (fun j : Fin len => c (f j) = color)
+  let A := 𝒞.filter (fun j : Fin len => c (f j) = color)
   have hA : 2 * r < (A.image f).card := by
-    rw [Finset.card_image_of_injective A hf]
+    rw [𝓢 A hf]
     exact hcount
   obtain ⟨v, hv, hclean⟩ := exists_unaffected_of_large_finset G c hbad (A.image f) hA
-  obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hv
-  have hcolor := (Finset.mem_filter.mp hj).2
+  obtain ⟨j, hj, rfl⟩ := 𝒩.mp hv
+  have hcolor := (𝒠.mp hj).2
   have hall : ∀ b : Fin len, c (f b) = color → j.val % 2 = b.val % 2 := by
     intro b hb
     by_contra he
@@ -6395,12 +6373,11 @@ theorem color_class_single_parity_of_many {V : Type*} [Finite V]
   exact (hall a ha).symm.trans (hall b hb)
 
 theorem cyclic_interval_index_injective {n len : Nat} [NeZero n] (hfit : len ≤ n)
-    (v : ZMod n) : Function.Injective (fun j : Fin len => v + (j.val : ZMod n)) := by
+    (v : ZMod n) : 𝒥 (fun j : Fin len => v + (j.val : ZMod n)) := by
   intro a b he
   have hz : (a.val : ZMod n) = (b.val : ZMod n) := add_left_cancel he
-  have hv := congrArg ZMod.val hz
-  rw [ZMod.val_natCast, ZMod.val_natCast,
-    Nat.mod_eq_of_lt (a.isLt.trans_le hfit), Nat.mod_eq_of_lt (b.isLt.trans_le hfit)] at hv
+  have hv := congrArg 𝓲 hz
+  rw [𝒨, 𝒨, 𝒜 (a.isLt.trans_le hfit), 𝒜 (b.isLt.trans_le hfit)] at hv
   exact Fin.ext hv
 
 theorem higher_short_opposite_parity_adj {k m q : Nat}
@@ -6424,7 +6401,7 @@ theorem higher_short_color_class_single_parity {k m q p r : Nat}
     (c : ZMod (q * higherPeriod k m + 1) → Fin p)
     (hbad : (badEdges (higherGraph k m q) c).ncard ≤ r)
     (v : ZMod (q * higherPeriod k m + 1)) (color : Fin p)
-    (hcount : 2 * r < (Finset.univ.filter (fun j : Fin (2 * m) =>
+    (hcount : 2 * r < (𝒞.filter (fun j : Fin (2 * m) =>
       c (v + (j.val : ZMod (q * higherPeriod k m + 1))) = color)).card) :
     ∀ a b : Fin (2 * m),
       c (v + (a.val : ZMod (q * higherPeriod k m + 1))) = color →
@@ -6436,16 +6413,16 @@ theorem higher_short_color_class_single_parity {k m q p r : Nat}
 theorem local_period_eq_mod {α : Type*} {L len : Nat} (hL : 0 < L) (c : Nat → α)
     (hc : ∀ j, j + L < len → c (j + L) = c j) {i : Nat} (hi : i < len) :
     c i = c (i % L) := by
-  induction i using Nat.strong_induction_on with
+  induction i using 𝓶 with
   | h i ih =>
     by_cases hsmall : i < L
-    · rw [Nat.mod_eq_of_lt hsmall]
+    · rw [𝒜 hsmall]
     · have hle : L ≤ i := by omega
       have hsub : i - L + L = i := by omega
       have hstep : c i = c (i - L) := by
         have hs := hc (i - L) (by omega)
         rwa [hsub] at hs
-      rw [Nat.mod_eq_sub_mod hle]
+      rw [𝓭 hle]
       exact hstep.trans (ih (i - L) (by omega) (by omega))
 
 def higherExpectedColor {α : Type*} (k m : Nat) (c : Nat → α) (i : Int) : α :=
@@ -6453,11 +6430,11 @@ def higherExpectedColor {α : Type*} (k m : Nat) (c : Nat → α) (i : Int) : α
 
 theorem higherExpectedColor_periodic {α : Type*} (k m : Nat) (c : Nat → α) (i : Int) :
     higherExpectedColor k m c (i + higherPeriod k m) = higherExpectedColor k m c i := by
-  simp only [higherExpectedColor, Int.add_emod_right]
+  simp only [higherExpectedColor, 𝔫]
 
 theorem higherExpectedColor_of_nat {α : Type*} (k m : Nat) (c : Nat → α) (i : Nat) :
     higherExpectedColor k m c i = c (i % higherPeriod k m) := by
-  simp only [higherExpectedColor, ← Int.natCast_emod, Int.toNat_natCast]
+  simp only [higherExpectedColor, ← 𝔰, 𝔭]
 
 theorem higherExpectedColor_eq_of_mod_eq {α : Type*} (k m : Nat) (c : Nat → α)
     {i j : Int} (hij : i % (higherPeriod k m : Int) = j % (higherPeriod k m : Int)) :
@@ -6479,14 +6456,14 @@ theorem higherExpectedColor_nat_distance {k m q d : Nat} (hk : 5 ≤ k) (hm : 0 
     (hdpos : 0 < d) (hdle : d ≤ 2 * higherPeriod k m) (hd : HigherDistance k m q d) (i : Nat) :
     higherExpectedColor k m c i ≠ higherExpectedColor k m c (i + d : Nat) := by
   let a := i % higherPeriod k m
-  have ha : a < higherPeriod k m := Nat.mod_lt _ (higherPeriod_pos hk hm)
+  have ha : a < higherPeriod k m := 𝒭 _ (higherPeriod_pos hk hm)
   have he : higherExpectedColor k m c i = higherExpectedColor k m c a := by
-    simp only [higherExpectedColor_of_nat, a, Nat.mod_mod]
+    simp only [higherExpectedColor_of_nat, a, 𝔌]
   have he' : higherExpectedColor k m c (i + d : Nat) = higherExpectedColor k m c (a + d : Nat) := by
-    simp only [higherExpectedColor_of_nat, a, Nat.add_mod, Nat.mod_mod]
+    simp only [higherExpectedColor_of_nat, a, 𝒱, 𝔌]
   rw [he, he', higherExpectedColor_agrees hk hm hq hc (by omega : a < 3 * higherPeriod k m),
     higherExpectedColor_agrees hk hm hq hc (by omega : a + d < 3 * higherPeriod k m)]
-  exact hc a (a + d) (by omega) (by omega) (by simpa only [Nat.add_sub_cancel_left] using hd)
+  exact hc a (a + d) (by omega) (by omega) (by simpa only [𝔖] using hd)
 
 theorem higherExpectedColor_int_distance {k m q d : Nat} (hk : 5 ≤ k) (hm : 0 < m)
     (hq : 2 ≤ q) {c : Nat → Fin (k - 1)}
@@ -6495,14 +6472,13 @@ theorem higherExpectedColor_int_distance {k m q d : Nat} (hk : 5 ≤ k) (hm : 0 
     higherExpectedColor k m c i ≠ higherExpectedColor k m c (i + d) := by
   let a := (i % (higherPeriod k m : Int)).toNat
   have hL : (0 : Int) < higherPeriod k m := by exact_mod_cast higherPeriod_pos hk hm
-  have ha : (a : Int) = i % (higherPeriod k m : Int) :=
-    Int.toNat_of_nonneg (Int.emod_nonneg i (ne_of_gt hL))
+  have ha : (a : Int) = i % (higherPeriod k m : Int) := 𝓪 (𝓩 i (ne_of_gt hL))
   have he : higherExpectedColor k m c i = higherExpectedColor k m c a := by
     apply higherExpectedColor_eq_of_mod_eq
     rw [ha, Int.emod_emod]
   have he' : higherExpectedColor k m c (i + d) = higherExpectedColor k m c (a + d : Nat) := by
     apply higherExpectedColor_eq_of_mod_eq
-    simp only [Nat.cast_add, ha, Int.add_emod, Int.emod_emod]
+    simp only [𝒧, ha, 𝔜, Int.emod_emod]
   rw [he, he']
   exact higherExpectedColor_nat_distance hk hm hq hc hdpos hdle hd a
 
@@ -6531,7 +6507,7 @@ theorem color_change_exists {α : Type*} (f : Int → α) (m : Nat) (x : Int)
   have hflat : ∀ n : Nat, n ≤ m → f (x + 2 * n) = f x := by
     intro n
     induction n with
-    | zero => intro _; simp only [Nat.cast_zero, mul_zero, add_zero]
+    | zero => intro _; simp only [𝒶, mul_zero, add_zero]
     | succ n ih =>
       intro hn
       have hs := hnot n (by omega)
@@ -6577,9 +6553,9 @@ theorem higher_distance_two_m {k m q : Nat} (hk : 5 ≤ k) (hq : 2 ≤ q) :
   apply higher_first_band_distance hq (Nat.le_refl _)
   unfold higherFirstBandUpper
   split
-  · have h := Nat.mul_le_mul_right m (by omega : 2 ≤ k - 3)
+  · have h := 𝒣 m (by omega : 2 ≤ k - 3)
     omega
-  · have h := Nat.mul_le_mul_right m (by omega : 2 ≤ k - 4)
+  · have h := 𝒣 m (by omega : 2 ≤ k - 4)
     omega
 
 theorem higherExpectedColor_ne_two_m {k m q : Nat} (hk : 5 ≤ k) (hm : 0 < m) (hq : 2 ≤ q)
@@ -6588,7 +6564,7 @@ theorem higherExpectedColor_ne_two_m {k m q : Nat} (hk : 5 ≤ k) (hm : 0 < m) (
   have hL := higherPeriod_lower (m := m) hk
   have hne := higherExpectedColor_int_distance hk hm hq hc (by omega : 0 < 2 * m)
     (by omega : 2 * m ≤ 2 * higherPeriod k m) (higher_distance_two_m hk hq) i
-  simpa only [Nat.cast_mul, Nat.cast_ofNat] using hne.symm
+  simpa only [𝒾, 𝓋] using hne.symm
 
 theorem even_run_change_exists_parity {α : Type*} {m : Nat} {f : Int → α}
     (havoid : ∀ i : Int, f (i + 2 * m) ≠ f i) {b : Nat} (hb : b < 2) :
@@ -6599,7 +6575,7 @@ theorem even_run_change_exists_parity {α : Type*} {m : Nat} {f : Int → α}
   rwa [he] at ht
 
 abbrev SmallRingAdjacent (n : Nat) (a b : Fin n × Fin 3) : Prop :=
-  (a.1 = b.1 ∧ Nat.dist a.2.val b.2.val = 1) ∨
+  (a.1 = b.1 ∧ 𝒹 a.2.val b.2.val = 1) ∨
   ((b.1.val + n - a.1.val) % n = 1 ∧ a.2.val ≤ b.2.val + 1) ∨
   ((a.1.val + n - b.1.val) % n = 1 ∧ b.2.val ≤ a.2.val + 1) ∨
   (n = 7 ∧ ((b.1.val + n - a.1.val) % n = 2 ∨
@@ -6650,13 +6626,13 @@ theorem small_ring_two_options_certificate {n : Nat} (hn : n = 5 ∨ n = 7)
 theorem small_ring_color_class_card_le_two {n : Nat} (hn : n = 5 ∨ n = 7)
     {α : Type*} [DecidableEq α] (f : Fin n × Fin 2 → α)
     (hf : ∀ a b, SmallRingAdjacent n (smallRingLift a) (smallRingLift b) → f a ≠ f b)
-    (color : α) : (Finset.univ.filter (fun a => f a = color)).card ≤ 2 := by
+    (color : α) : (𝒞.filter (fun a => f a = color)).card ≤ 2 := by
   by_contra hnone
   obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ :=
-    Finset.two_lt_card_iff.mp (show 2 < (Finset.univ.filter (fun a => f a = color)).card by omega)
-  have ha' := (Finset.mem_filter.mp ha).2
-  have hb' := (Finset.mem_filter.mp hb).2
-  have hc' := (Finset.mem_filter.mp hc).2
+    𝓸.mp (show 2 < (𝒞.filter (fun a => f a = color)).card by omega)
+  have ha' := (𝒠.mp ha).2
+  have hb' := (𝒠.mp hb).2
+  have hc' := (𝒠.mp hc).2
   rcases small_rings_three_have_edge hn a b c hab hac hbc with h | h | h
   · exact hf a b h (ha'.trans hb'.symm)
   · exact hf a c h (ha'.trans hc'.symm)
@@ -6665,7 +6641,7 @@ theorem small_ring_color_class_card_le_two {n : Nat} (hn : n = 5 ∨ n = 7)
 theorem small_ring_color_class_card {n : Nat} (hn : n = 5 ∨ n = 7)
     (f : Fin n × Fin 2 → Fin n)
     (hf : ∀ a b, SmallRingAdjacent n (smallRingLift a) (smallRingLift b) → f a ≠ f b)
-    (color : Fin n) : (Finset.univ.filter (fun a => f a = color)).card = 2 := by
+    (color : Fin n) : (𝒞.filter (fun a => f a = color)).card = 2 := by
   apply finite_fibers_eq_of_le f 2 (by simp)
   exact small_ring_color_class_card_le_two hn f hf
 
@@ -6675,11 +6651,11 @@ theorem small_ring_coloring_two_options {n : Nat} (hn : n = 5 ∨ n = 7) (hnpos 
     ∃ a : Fin n × Fin 2, SmallRingBaseOption a ∧ f (smallRingLift a) = f (⟨0, hnpos⟩, 2) := by
   have hcard := small_ring_color_class_card hn (fun a => f (smallRingLift a))
     (fun a b => hf _ _) (f (⟨0, hnpos⟩, 2))
-  obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp (show 1 <
-      (Finset.univ.filter (fun a : Fin n × Fin 2 =>
+  obtain ⟨a, ha, b, hb, hab⟩ := 𝔬.mp (show 1 <
+      (𝒞.filter (fun a : Fin n × Fin 2 =>
         f (smallRingLift a) = f (⟨0, hnpos⟩, 2))).card by omega)
-  have ha' := (Finset.mem_filter.mp ha).2
-  have hb' := (Finset.mem_filter.mp hb).2
+  have ha' := (𝒠.mp ha).2
+  have hb' := (𝒠.mp hb).2
   have hop := small_ring_two_options_certificate hn hnpos a b hab
     (fun h => hf _ _ h (ha'.trans hb'.symm))
     (fun h => hf _ _ h ha'.symm) (fun h => hf _ _ h hb'.symm)
@@ -6726,7 +6702,7 @@ theorem higherExpectedColor_small_ring_step {k m q : Nat} (hk : 6 ≤ k) (hm : 0
   by_cases hs : d.toNat < 2 * m
   · exact Or.inl ⟨by omega, hs, by omega⟩
   · apply higher_first_band_distance hq (by omega)
-    have hmul := Nat.mul_le_mul_right m (by omega : 2 ≤ k - 4)
+    have hmul := 𝒣 m (by omega : 2 ≤ k - 4)
     simp only [higherFirstBandUpper, heven, if_false]
     omega
 
@@ -6744,29 +6720,29 @@ theorem higherExpectedColor_second_ring_step {m q : Nat} (hm : 0 < m) (hq : 2 �
 
 theorem higherExpectedColor_ring_shift {α : Type*} {k m a b r : Nat}
     (heven : k % 2 ≠ 1) (c : Nat → α) (x : Int) (s : Nat)
-    (hrow : Int.ModEq (k - 1 : Nat) (b : Int) ((a + r : Nat) : Int)) :
+    (hrow : 𝒝 (k - 1 : Nat) (b : Int) ((a + r : Nat) : Int)) :
     higherExpectedColor k m c (x + 2 * m * b + s) =
       higherExpectedColor k m c (x + 2 * m * a + 2 * m * r + s) := by
   have hL : (higherPeriod k m : Int) = 2 * m * (k - 1 : Nat) := by
-    simp only [higherPeriod, heven, if_false, Nat.cast_mul, Nat.cast_ofNat]
+    simp only [higherPeriod, heven, if_false, 𝒾, 𝓋]
     ring
   apply higherExpectedColor_eq_of_mod_eq
   rw [hL]
-  change Int.ModEq (2 * (m : Int) * (k - 1 : Nat))
+  change 𝒝 (2 * (m : Int) * (k - 1 : Nat))
     (x + 2 * m * b + s) (x + 2 * m * a + 2 * m * r + s)
   have h := (hrow.mul_left' (c := 2 * (m : Int))).add_left (x + s)
   convert h using 1 <;> push_cast <;> ring
 
 theorem small_ring_rows_consecutive {n : Nat} (hn : n = 5 ∨ n = 7)
     (a b : Fin n) (hr : (b.val + n - a.val) % n = 1) :
-    Int.ModEq (n : Int) (b : Int) ((a.val + 1 : Nat) : Int) := by
+    𝒝 (n : Int) (b : Int) ((a.val + 1 : Nat) : Int) := by
   have ha := a.isLt
   have hb := b.isLt
   change (b.val : Int) % n = ((a.val + 1 : Nat) : Int) % n
   rcases hn with rfl | rfl <;> omega
 
 theorem small_ring_rows_second (a b : Fin 7) (hr : (b.val + 7 - a.val) % 7 = 2) :
-    Int.ModEq (7 : Int) (b : Int) ((a.val + 2 : Nat) : Int) := by
+    𝒝 (7 : Int) (b : Int) ((a.val + 2 : Nat) : Int) := by
   have ha := a.isLt
   have hb := b.isLt
   change (b.val : Int) % 7 = ((a.val + 2 : Nat) : Int) % 7
@@ -6790,14 +6766,14 @@ theorem small_ring_expected_adjacent {k m q : Nat} (hk : k = 6 ∨ k = 8) (hm : 
     have he := higherExpectedColor_ring_shift (m := m) heven c i v.2.val hrow
     have hne := higherExpectedColor_small_ring_step hk6 hm hq heven hc
       (i + 2 * m * u.1.val) u.2 v.2 hb
-    simp only [Nat.cast_one, mul_one] at he
+    simp only [𝒳, mul_one] at he
     simp only [smallRingIndex, ← add_assoc]
     rw [he]
     exact hne
   rcases hab with ⟨hr, hb⟩ | ⟨hr, hb⟩ | ⟨hr, hb⟩ | ⟨hn7, hr⟩
   · have hrow : a.1.val = b.1.val := congrArg Fin.val hr
     have hd : a.2.val + 1 = b.2.val ∨ b.2.val + 1 = a.2.val := by
-      simp only [Nat.dist] at hb
+      simp only [𝒹] at hb
       omega
     rcases hd with hd | hd
     · have he : i + smallRingIndex m b = i + smallRingIndex m a + 1 := by
@@ -6823,7 +6799,7 @@ theorem small_ring_expected_adjacent {k m q : Nat} (hk : k = 6 ∨ k = 8) (hm : 
       have hne := higherExpectedColor_second_ring_step hm hq hc
         (i + 2 * m * u.1.val) u.2 v.2
       have hmul : 2 * (m : Int) * 2 = 4 * m := by ring
-      simp only [Nat.cast_ofNat] at he
+      simp only [𝓋] at he
       rw [hmul] at he
       simp only [smallRingIndex, ← add_assoc]
       rw [he]
@@ -6847,7 +6823,7 @@ theorem color_change_iterate {α : Type*} {p : Int} {f : Int → α}
     (hforward : ∀ i, ColorChange f i → ColorChange f (i + p))
     (i : Int) (n : Nat) (hi : ColorChange f i) : ColorChange f (i + n * p) := by
   induction n with
-  | zero => simpa only [Nat.cast_zero, zero_mul, add_zero] using hi
+  | zero => simpa only [𝒶, zero_mul, add_zero] using hi
   | succ n ih =>
     have h := hforward (i + n * p) ih
     convert h using 1
@@ -6855,16 +6831,16 @@ theorem color_change_iterate {α : Type*} {p : Int} {f : Int → α}
     ring
 
 theorem color_change_periodic_of_periodic {α : Type*} {p : Int} {f : Int → α}
-    (hp : Function.Periodic f p) : Function.Periodic (ColorChange f) p := by
+    (hp : 𝒢 f p) : 𝒢 (ColorChange f) p := by
   intro i
   apply propext
   have he : i + p - 2 = (i - 2) + p := by ring
   simp only [ColorChange, he, hp i, hp (i - 2)]
 
 theorem color_change_periodic_of_forward {α : Type*} {p : Int} {n : Nat} {f : Int → α}
-    (hn : 0 < n) (hp : Function.Periodic f (n * p))
+    (hn : 0 < n) (hp : 𝒢 f (n * p))
     (hforward : ∀ i, ColorChange f i → ColorChange f (i + p)) :
-    Function.Periodic (ColorChange f) p := by
+    𝒢 (ColorChange f) p := by
   have hlong := color_change_periodic_of_periodic hp
   intro i
   apply propext
@@ -6878,9 +6854,9 @@ theorem color_change_periodic_of_forward {α : Type*} {p : Int} {n : Nat} {f : I
   · exact hforward i
 
 theorem color_change_periodic_of_two_options {α : Type*} {m n : Nat} {f : Int → α}
-    (hn : 0 < n) (hp : Function.Periodic f (n * (2 * m : Int)))
+    (hn : 0 < n) (hp : 𝒢 f (n * (2 * m : Int)))
     (hop : IntColorTwoOptions m f) (hne : ∀ i : Int, f (i + 2 * m) ≠ f i) :
-    Function.Periodic (ColorChange f) (2 * m : Int) := by
+    𝒢 (ColorChange f) (2 * m : Int) := by
   apply color_change_periodic_of_forward hn hp
   intro i hi
   exact color_change_forward_of_two_options hop hne hi
@@ -6904,20 +6880,20 @@ theorem higher_small_expected_two_options {k m q : Nat} (hk : k = 6 ∨ k = 8)
   dsimp only [f, smallRingIndex, smallRingLift] at he
   rcases hrow with hr | hr
   · left
-    simpa only [hr, hzero, Nat.cast_zero, mul_zero, add_zero] using he.symm
+    simpa only [hr, hzero, 𝒶, mul_zero, add_zero] using he.symm
   · right
     have hx : (i - 2) + (2 * (m : Int) * 1 + 0) = i + 2 * m - 2 := by ring
-    simpa only [hr, hzero, Nat.cast_one, Nat.cast_zero, hx] using he.symm
+    simpa only [hr, hzero, 𝒳, 𝒶, hx] using he.symm
 
 theorem higher_small_color_changes_periodic {k m q : Nat} (hk : k = 6 ∨ k = 8)
     (hm : 0 < m) (hq : 2 ≤ q) {c : Nat → Fin (k - 1)}
     (hc : HigherProperOn k m q c (3 * higherPeriod k m)) :
-    Function.Periodic (ColorChange (higherExpectedColor k m c)) (2 * m : Int) := by
+    𝒢 (ColorChange (higherExpectedColor k m c)) (2 * m : Int) := by
   have heven : k % 2 ≠ 1 := by omega
   have hL : (higherPeriod k m : Int) = (k - 1 : Nat) * (2 * m : Int) := by
-    simp only [higherPeriod, heven, if_false, Nat.cast_mul, Nat.cast_ofNat]
+    simp only [higherPeriod, heven, if_false, 𝒾, 𝓋]
     ring
-  have hp : Function.Periodic (higherExpectedColor k m c) ((k - 1 : Nat) * (2 * m : Int)) := by
+  have hp : 𝒢 (higherExpectedColor k m c) ((k - 1 : Nat) * (2 * m : Int)) := by
     rw [← hL]
     exact higherExpectedColor_periodic k m c
   exact color_change_periodic_of_two_options (by omega : 0 < k - 1) hp
@@ -6925,21 +6901,21 @@ theorem higher_small_color_changes_periodic {k m q : Nat} (hk : k = 6 ∨ k = 8)
     (higherExpectedColor_ne_two_m (by omega) hm hq hc)
 
 theorem periodic_color_change_multiple {α : Type*} {p A : Int} {f : Int → α}
-    (hp : Function.Periodic (ColorChange f) p) (hA : ∃ t : Int, A = t * p) (i : Int) :
+    (hp : 𝒢 (ColorChange f) p) (hA : ∃ t : Int, A = t * p) (i : Int) :
     ColorChange f (i + A) = ColorChange f i := by
   obtain ⟨t, rfl⟩ := hA
   simpa only [Int.cast_id] using hp.int_mul t i
 
 theorem ring_duplicate_freezes {α : Type*} {m : Nat} {A : Int} {f : Int → α}
     (hop : IntColorTwoOptions m f)
-    (hp : Function.Periodic (ColorChange f) (2 * m : Int))
+    (hp : 𝒢 (ColorChange f) (2 * m : Int))
     (hA : ∃ t : Int, A = t * (2 * m))
     (hcross : ∀ i : Int, f (i + A + 2 - 2 * m) ≠ f i)
     (i : Int) (hi : f (i + A) = f i) (s : Nat) :
     f (i + 2 * s) = f i ∧ f (i + A + 2 * s) = f i := by
   induction s with
   | zero =>
-    simpa only [Nat.cast_zero, mul_zero, add_zero] using And.intro (rfl : f i = f i) hi
+    simpa only [𝒶, mul_zero, add_zero] using And.intro (rfl : f i = f i) hi
   | succ s ih =>
     let y : Int := i + A + 2 * (s + 1 : Nat) - 2 * m
     have hy : y + 2 * m - 2 = i + A + 2 * s := by dsimp only [y]; push_cast; ring
@@ -6969,7 +6945,7 @@ theorem ring_duplicate_freezes {α : Type*} {m : Nat} {A : Int} {f : Int → α}
 
 theorem ring_gap_color_ne {α : Type*} {m : Nat} {A : Int} {f : Int → α}
     (hop : IntColorTwoOptions m f)
-    (hp : Function.Periodic (ColorChange f) (2 * m : Int))
+    (hp : 𝒢 (ColorChange f) (2 * m : Int))
     (hA : ∃ t : Int, A = t * (2 * m))
     (hcross : ∀ i : Int, f (i + A + 2 - 2 * m) ≠ f i)
     (hne : ∀ i : Int, f (i + 2 * m) ≠ f i) (i : Int) : f (i + A) ≠ f i := by
@@ -6984,7 +6960,7 @@ theorem small_ring_distinct_rows {n : Nat} (hn : n = 5 ∨ n = 7) :
 
 theorem small_ring_rows_mod {n r : Nat} (hn : n = 5 ∨ n = 7)
     (a b : Fin n) (hr : (b.val + n - a.val) % n = r) :
-    Int.ModEq (n : Int) (b : Int) ((a.val + r : Nat) : Int) := by
+    𝒝 (n : Int) (b : Int) ((a.val + r : Nat) : Int) := by
   have ha := a.isLt
   have hb := b.isLt
   change (b.val : Int) % n = ((a.val + r : Nat) : Int) % n
@@ -7006,7 +6982,7 @@ theorem higher_small_half_ring_ne {k m q : Nat} (hk : k = 6 ∨ k = 8)
     let d := (k - 4) * m + 2
     have hd : HigherDistance k m q d := by
       apply higher_first_band_distance hq
-      · have hmul := Nat.mul_le_mul_right m (by omega : 2 ≤ k - 4)
+      · have hmul := 𝒣 m (by omega : 2 ≤ k - 4)
         dsimp only [d]
         omega
       · simp only [higherFirstBandUpper, heven, if_false, d, le_refl]
@@ -7021,7 +6997,7 @@ theorem higher_small_half_ring_ne {k m q : Nat} (hk : k = 6 ∨ k = 8)
 theorem higher_small_ring_color_injective {k m q : Nat} (hk : k = 6 ∨ k = 8)
     (hm : 0 < m) (hq : 2 ≤ q) {c : Nat → Fin (k - 1)}
     (hc : HigherProperOn k m q c (3 * higherPeriod k m)) (i : Int) :
-    Function.Injective (fun a : Fin (k - 1) => higherExpectedColor k m c (i + 2 * m * a.val)) := by
+    𝒥 (fun a : Fin (k - 1) => higherExpectedColor k m c (i + 2 * m * a.val)) := by
   have hn : k - 1 = 5 ∨ k - 1 = 7 := by omega
   have heven : k % 2 ≠ 1 := by omega
   have hhalf : ∀ a b : Fin (k - 1),
@@ -7031,7 +7007,7 @@ theorem higher_small_ring_color_injective {k m q : Nat} (hk : k = 6 ∨ k = 8)
     intro a b hr
     have hrow := small_ring_rows_mod hn a b hr
     have he := higherExpectedColor_ring_shift (m := m) heven c i 0 hrow
-    simp only [Nat.cast_zero, add_zero] at he
+    simp only [𝒶, add_zero] at he
     have hmul : 2 * (m : Int) * (((k - 1) - 1) / 2 : Nat) = (k - 2 : Nat) * m := by
       rcases hk with rfl | rfl <;> norm_num <;> ring
     rw [hmul] at he
@@ -7041,7 +7017,7 @@ theorem higher_small_ring_color_injective {k m q : Nat} (hk : k = 6 ∨ k = 8)
   by_contra hab
   rcases small_ring_distinct_rows hn a b hab with hd | hd | hd
   · have hne := small_ring_expected_adjacent hk hm hq hc i (a, 0) (b, 0) hd
-    simp only [smallRingIndex, Fin.val_zero, Nat.cast_zero, add_zero] at hne
+    simp only [smallRingIndex, Fin.val_zero, 𝒶, add_zero] at hne
     exact hne he
   · exact hhalf a b hd he.symm
   · exact hhalf b a hd he
@@ -7077,11 +7053,11 @@ theorem parityChangeCount_hits {α : Type*} [DecidableEq α] (f : Int → α) (x
 
 theorem parity_color_from_count {α : Type*} [DecidableEq α] {m : Nat} {f : Int → α}
     (hop : IntColorTwoOptions m f)
-    (hp : Function.Periodic (ColorChange f) (2 * m : Int)) (x : Int) (s : Nat) :
+    (hp : 𝒢 (ColorChange f) (2 * m : Int)) (x : Int) (s : Nat) :
     ∀ j : Int, f (x + 2 * s + 2 * m * j) =
       f (x + 2 * m * (j + parityChangeCount f x s)) := by
   induction s with
-  | zero => intro j; simp only [parityChangeCount, Nat.cast_zero, mul_zero, add_zero]
+  | zero => intro j; simp only [parityChangeCount, 𝒶, mul_zero, add_zero]
   | succ s ih =>
     intro j
     let y : Int := x + 2 * (s + 1 : Nat)
@@ -7115,33 +7091,33 @@ theorem parity_color_from_count {α : Type*} [DecidableEq α] {m : Nat} {f : Int
         if_neg (show ¬ ColorChange f (x + 2 * (s + 1 : Nat)) from hchange), add_zero]
 
 theorem int_periodic_mul_nat_mod {α : Type*} {p : Int} {n : Nat} {f : Int → α}
-    (hp : Function.Periodic f (n * p)) (x : Int) (a : Nat) :
+    (hp : 𝒢 f (n * p)) (x : Int) (a : Nat) :
     f (x + p * a) = f (x + p * (a % n : Nat)) := by
   have h := hp.int_mul (a / n : Nat) (x + p * (a % n : Nat))
   simp only [Int.cast_id] at h
   have ha : (a % n : Nat) + (n : Int) * (a / n : Nat) = a := by
-    exact_mod_cast Nat.mod_add_div a n
+    exact_mod_cast 𝒷 a n
   have he : x + p * (a % n : Nat) + (a / n : Nat) * (n * p) = x + p * a := by
     rw [← ha]
     ring
   rwa [he] at h
 
 theorem ring_color_equality_mod {n : Nat} {p : Int} {f : Int → Fin n}
-    (hn : 0 < n) (hp : Function.Periodic f (n * p)) (x : Int)
-    (hinj : Function.Injective (fun a : Fin n => f (x + p * a.val)))
+    (hn : 0 < n) (hp : 𝒢 f (n * p)) (x : Int)
+    (hinj : 𝒥 (fun a : Fin n => f (x + p * a.val)))
     {a b : Nat} (he : f (x + p * a) = f (x + p * b)) : a % n = b % n := by
   rw [int_periodic_mul_nat_mod hp x a, int_periodic_mul_nat_mod hp x b] at he
-  have h := hinj (a₁ := ⟨a % n, Nat.mod_lt _ hn⟩) (a₂ := ⟨b % n, Nat.mod_lt _ hn⟩) he
+  have h := hinj (a₁ := ⟨a % n, 𝒭 _ hn⟩) (a₂ := ⟨b % n, 𝒭 _ hn⟩) he
   exact congrArg Fin.val h
 
 theorem parityChangeCount_eq_one {m n : Nat} (hn : 2 ≤ n) {f : Int → Fin n}
     (hop : IntColorTwoOptions m f)
-    (hp : Function.Periodic (ColorChange f) (2 * m : Int))
-    (hlong : Function.Periodic f (n * (2 * m : Int))) (x : Int)
-    (hinj : Function.Injective (fun a : Fin n => f (x + 2 * m * a.val)))
+    (hp : 𝒢 (ColorChange f) (2 * m : Int))
+    (hlong : 𝒢 f (n * (2 * m : Int))) (x : Int)
+    (hinj : 𝒥 (fun a : Fin n => f (x + 2 * m * a.val)))
     (havoid : ∀ s : Nat, s ≤ m → f (x + 2 * s) ≠ f (x + 1)) :
     parityChangeCount f x m = 1 := by
-  obtain ⟨a, ha⟩ := Finite.surjective_of_injective hinj (f (x + 1))
+  obtain ⟨a, ha⟩ := 𝔊 hinj (f (x + 1))
   have hbound : parityChangeCount f x m < a.val := by
     by_contra hnot
     obtain ⟨s, hs, he⟩ := parityChangeCount_hits f x m a.val (by omega)
@@ -7151,15 +7127,15 @@ theorem parityChangeCount_eq_one {m n : Nat} (hn : 2 ≤ n) {f : Int → Fin n}
   have hcolor := parity_color_from_count hop hp x m 0
   simp only [mul_zero, add_zero, zero_add] at hcolor
   have he : f (x + 2 * m * (1 : Nat)) = f (x + 2 * m * parityChangeCount f x m) := by
-    simpa only [Nat.cast_one, mul_one] using hcolor
+    simpa only [𝒳, mul_one] using hcolor
   have hmod := ring_color_equality_mod (by omega : 0 < n) hlong x hinj he
   have halt := a.isLt
-  rw [Nat.mod_eq_of_lt (by omega : 1 < n), Nat.mod_eq_of_lt (by omega)] at hmod
+  rw [𝒜 (by omega : 1 < n), 𝒜 (by omega)] at hmod
   omega
 
 theorem evenRunProperty_of_unit_change_counts {α : Type*} [DecidableEq α] {m : Nat}
     {f : Int → α} (hop : IntColorTwoOptions m f)
-    (hp : Function.Periodic (ColorChange f) (2 * m : Int))
+    (hp : 𝒢 (ColorChange f) (2 * m : Int))
     (hcount : ∀ x : Int, parityChangeCount f x m = 1) : EvenRunProperty m f := by
   intro i hi s hs
   let x : Int := i - 2
@@ -7185,7 +7161,7 @@ theorem higherExpectedColor_avoids_intermediate_parity {k m q : Nat} (hk : 5 ≤
     higherExpectedColor k m c (x + 2 * s) ≠ higherExpectedColor k m c (x + 1) := by
   by_cases hs0 : s = 0
   · subst s
-    simpa only [Nat.cast_zero, mul_zero, add_zero] using higherExpectedColor_ne_one hk hm hq hc x
+    simpa only [𝒶, mul_zero, add_zero] using higherExpectedColor_ne_one hk hm hq hc x
   · have hd : HigherDistance k m q (2 * s - 1) := Or.inl ⟨by omega, by omega, by omega⟩
     have hL := higherPeriod_lower (m := m) hk
     have hne := (higherExpectedColor_int_distance hk hm hq hc (by omega) (by omega) hd (x + 1)).symm
@@ -7198,9 +7174,9 @@ theorem higher_small_parityChangeCount_one {k m q : Nat} (hk : k = 6 ∨ k = 8)
     parityChangeCount (higherExpectedColor k m c) x m = 1 := by
   have heven : k % 2 ≠ 1 := by omega
   have hL : (higherPeriod k m : Int) = (k - 1 : Nat) * (2 * m : Int) := by
-    simp only [higherPeriod, heven, if_false, Nat.cast_mul, Nat.cast_ofNat]
+    simp only [higherPeriod, heven, if_false, 𝒾, 𝓋]
     ring
-  have hlong : Function.Periodic (higherExpectedColor k m c)
+  have hlong : 𝒢 (higherExpectedColor k m c)
       ((k - 1 : Nat) * (2 * m : Int)) := by
     rw [← hL]
     exact higherExpectedColor_periodic k m c
@@ -7220,13 +7196,13 @@ theorem higher_small_expected_even_runs {k m q : Nat} (hk : k = 6 ∨ k = 8)
 
 def ShortColorParity {α : Type*} [DecidableEq α] (m r : Nat) (c : Nat → α) : Prop :=
   ∀ color : α,
-    2 * r < (Finset.univ.filter (fun j : Fin (2 * m) => c j.val = color)).card →
+    2 * r < (𝒞.filter (fun j : Fin (2 * m) => c j.val = color)).card →
     ∀ a b : Fin (2 * m), c a.val = color → c b.val = color → a.val % 2 = b.val % 2
 
 theorem finite_window_color_card_le {α : Type*} [DecidableEq α]
     {start len span : Nat} (hfit : start + len ≤ span) (c : Nat → α) (color : α) :
-    (Finset.univ.filter (fun j : Fin len => c (start + j.val) = color)).card ≤
-      (Finset.univ.filter (fun j : Fin span => c j.val = color)).card := by
+    (𝒞.filter (fun j : Fin len => c (start + j.val) = color)).card ≤
+      (𝒞.filter (fun j : Fin span => c j.val = color)).card := by
   let f : Fin len → Fin span := fun j => ⟨start + j.val, by have := j.isLt; omega⟩
   apply finite_fiber_card_le_of_injOn (fun j : Fin len => c (start + j.val))
     (fun j : Fin span => c j.val) color f _ (le_refl _)
@@ -7241,7 +7217,7 @@ theorem finite_window_color_card_le_half {α : Type*} [DecidableEq α]
     (c : Nat → α) (start len : Nat) (color : α)
     (hpar : ∀ a b : Fin len, c (start + a.val) = color → c (start + b.val) = color →
       (start + a.val) % 2 = (start + b.val) % 2) :
-    (Finset.univ.filter (fun j : Fin len => c (start + j.val) = color)).card ≤ (len + 1) / 2 := by
+    (𝒞.filter (fun j : Fin len => c (start + j.val) = color)).card ≤ (len + 1) / 2 := by
   let f : Fin len → Fin ((len + 1) / 2) := fun j => ⟨j.val / 2, by have := j.isLt; omega⟩
   apply finite_fiber_card_le_of_injOn (fun j : Fin len => c (start + j.val))
     (fun _ : Fin ((len + 1) / 2) => color) color f ((len + 1) / 2)
@@ -7256,26 +7232,26 @@ theorem finite_window_color_card_le_half {α : Type*} [DecidableEq α]
 
 theorem two_color_fibers_cover {α : Type*} [DecidableEq α] {n : Nat}
     (f : Fin n → α) (color other : α) (hcolors : ∀ j, f j = color ∨ f j = other) :
-    n ≤ (Finset.univ.filter (fun j => f j = color)).card +
-      (Finset.univ.filter (fun j => f j = other)).card := by
-  let A := Finset.univ.filter (fun j => f j = color)
-  let B := Finset.univ.filter (fun j => f j = other)
-  have hcover : Finset.univ ⊆ A ∪ B := by
+    n ≤ (𝒞.filter (fun j => f j = color)).card +
+      (𝒞.filter (fun j => f j = other)).card := by
+  let A := 𝒞.filter (fun j => f j = color)
+  let B := 𝒞.filter (fun j => f j = other)
+  have hcover : 𝒞 ⊆ A ∪ B := by
     intro j hj
     rcases hcolors j with h | h
-    · exact Finset.mem_union.mpr (Or.inl (Finset.mem_filter.mpr ⟨hj, h⟩))
-    · exact Finset.mem_union.mpr (Or.inr (Finset.mem_filter.mpr ⟨hj, h⟩))
+    · exact 𝔲.mpr (Or.inl (𝒠.mpr ⟨hj, h⟩))
+    · exact 𝔲.mpr (Or.inr (𝒠.mpr ⟨hj, h⟩))
   calc
-    n = (Finset.univ : Finset (Fin n)).card := by simp
-    _ ≤ (A ∪ B).card := Finset.card_le_card hcover
-    _ ≤ A.card + B.card := Finset.card_union_le A B
+    n = (𝒞 : Finset (Fin n)).card := by simp
+    _ ≤ (A ∪ B).card := 𝒼 hcover
+    _ ≤ A.card + B.card := 𝓦 A B
 
 theorem short_bicolor_obstruction {α : Type*} [DecidableEq α] {m r a start : Nat}
     (hm : 4 * r + 3 ≤ m) {c : Nat → α} (hpar : ShortColorParity m r c)
     (ha : a + 1 < 2 * m) (color other : α) (hca : c a = color) (hcb : c (a + 1) = color)
     (hfit : start + m ≤ 2 * m)
     (hcolors : ∀ j : Nat, j < m → c (start + j) = color ∨ c (start + j) = other) : False := by
-  have hfull : (Finset.univ.filter (fun j : Fin (2 * m) => c j.val = color)).card ≤ 2 * r := by
+  have hfull : (𝒞.filter (fun j : Fin (2 * m) => c j.val = color)).card ≤ 2 * r := by
     by_contra hnot
     have h := hpar color (by omega) ⟨a, by omega⟩ ⟨a + 1, ha⟩ hca hcb
     dsimp only at h
@@ -7284,7 +7260,7 @@ theorem short_bicolor_obstruction {α : Type*} [DecidableEq α] {m r a start : N
   have hsecond := finite_window_color_card_le hfit c other
   have hcover := two_color_fibers_cover (fun j : Fin m => c (start + j.val)) color other
     (fun j => hcolors j.val j.isLt)
-  have hlarge : 2 * r < (Finset.univ.filter (fun j : Fin (2 * m) => c j.val = other)).card := by
+  have hlarge : 2 * r < (𝒞.filter (fun j : Fin (2 * m) => c j.val = other)).card := by
     omega
   have hsmall := finite_window_color_card_le_half c start m other (by
     intro x y hx hy
@@ -7393,7 +7369,7 @@ theorem expected_agreement_of_two_options {α : Type*} [DecidableEq α]
       ShortColorParity m r (fun j => c (start + j))) :
     ∀ i : Nat, i < len → c i = f i := by
   intro i
-  induction i using Nat.strong_induction_on with
+  induction i using 𝓶 with
   | h i ih =>
     intro hi
     by_cases hic : i < initial
@@ -7407,7 +7383,7 @@ theorem expected_agreement_of_two_options {α : Type*} [DecidableEq α]
     obtain ⟨t, htlo, hthi, htpar, htchange, htcolor⟩ := even_run_start_before hrun hne ((i : Int) - 1)
     have ht0 : 0 ≤ t := by omega
     let start := t.toNat
-    have hstart : (start : Int) = t := Int.toNat_of_nonneg ht0
+    have hstart : (start : Int) = t := 𝓪 ht0
     have hstartle : start ≤ i - 1 := by omega
     have hfit : start + 2 * m ≤ span := by omega
     let a := i - 1 - start
@@ -7424,7 +7400,7 @@ theorem expected_agreement_of_two_options {α : Type*} [DecidableEq α]
         c (start + j) = f (t + j) ∨ c (start + j) = f (t + ((j : Int) - 1)) := by
       intro j hj
       have h := hop (start + j) (by omega)
-      simpa only [Nat.cast_add, hstart, add_sub_assoc] using h
+      simpa only [𝒧, hstart, add_sub_assoc] using h
     have hca : c (start + a) = f (t + 0) := by
       rw [hapos, add_zero]
       exact hprev.trans htcolor
@@ -7474,11 +7450,11 @@ theorem higher_clean_prefix_agreement_of_two_options {k m r : Nat}
   have hq : 3 ≤ q := by dsimp only [q]; omega
   have hLpos : 0 < L := higherPeriod_pos (by omega) hmpos
   have hLlower : 4 * m ≤ L := higherPeriod_lower (by omega)
-  have hQL : 3 * L ≤ q * L := Nat.mul_le_mul_right L hq
+  have hQL : 3 * L ≤ q * L := 𝒣 L hq
   have hlen : 3 * L ≤ q * L + 1 := by omega
   have hproper : HigherProperOn k m q d (3 * L) := higherProperOn_of_clean c v hlen hclean
   have hLB : L ≤ B := by
-    have h := Nat.mul_le_mul_right L (by omega : 1 ≤ 6 * r + 3)
+    have h := 𝒣 L (by omega : 1 ≤ 6 * r + 3)
     simpa only [one_mul] using h
   have hhalf : (q / 2) * L = 2 * B := by
     have hdiv : q / 2 = 12 * r + 6 := by dsimp only [q]; omega
@@ -7502,7 +7478,7 @@ theorem higher_clean_prefix_agreement_of_two_options {k m r : Nat}
   · intro start _hfit
     have h := higher_shortColorParity (by omega : 2 * m ≤ q * L + 1) c hbad
       (v + (start : ZMod (q * L + 1)))
-    simpa only [ShortColorParity, d, Nat.cast_add, add_assoc] using h
+    simpa only [ShortColorParity, d, 𝒧, add_assoc] using h
 
 theorem higherGraph_neg (k m q : Nat) (u v : ZMod (q * higherPeriod k m + 1)) :
     (higherGraph k m q).Adj (-u) (-v) ↔ (higherGraph k m q).Adj u v := by
@@ -7550,7 +7526,7 @@ theorem higher_local_propagation_of_prefix {k m r : Nat} (hk : 5 ≤ k) (hm : 0 
     have hbj : b = j + (a + (3 * L - 1 - j)) := by dsimp only [b]; omega
     have he : -(-z + (j : ZMod N)) = v + ((a + (3 * L - 1 - j) : Nat) : ZMod N) := by
       dsimp only [z]
-      rw [hbj, Nat.cast_add]
+      rw [hbj, 𝒧]
       ring
     rw [he]
     exact hclean (3 * L - 1 - j) (by omega)
@@ -7563,7 +7539,7 @@ theorem higher_local_propagation_of_prefix {k m r : Nat} (hk : 5 ≤ k) (hm : 0 
     ring
   have heleft : d (-z + ((b - L : Nat) : ZMod N)) = c (v + (L : ZMod N)) := by
     dsimp only [d, z]
-    rw [Nat.cast_sub hbL]
+    rw [𝔛 hbL]
     congr 1
     ring
   rw [heright] at hright
@@ -7571,41 +7547,41 @@ theorem higher_local_propagation_of_prefix {k m r : Nat} (hk : 5 ≤ k) (hm : 0 
   have hperiod : higherExpectedColor k m (fun j => d (-z + (j : ZMod N))) (b - L : Nat) =
       higherExpectedColor k m (fun j => d (-z + (j : ZMod N))) b := by
     simp only [higherExpectedColor_of_nat]
-    exact congrArg (fun j : Nat => d (-z + (j : ZMod N))) (Nat.mod_eq_sub_mod hbL).symm
+    exact congrArg (fun j : Nat => d (-z + (j : ZMod N))) (𝓭 hbL).symm
   exact hleft.trans (hperiod.trans hright.symm)
 
 def PairedRingAdjacent (n : Nat) (a b : Fin n × Fin 2) : Prop :=
-  a ≠ b ∧ Nat.dist a.1.val b.1.val ≠ n / 2 ∧ Nat.dist a.1.val b.1.val ≠ n / 2 + 1
+  a ≠ b ∧ 𝒹 a.1.val b.1.val ≠ n / 2 ∧ 𝒹 a.1.val b.1.val ≠ n / 2 + 1
 
 theorem paired_ring_three_have_edge {n : Nat} (hn : 5 ≤ n) (a b c : Fin n × Fin 2)
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     PairedRingAdjacent n a b ∨ PairedRingAdjacent n a c ∨ PairedRingAdjacent n b c := by
   by_contra hnot
-  have h₁ : Nat.dist a.1.val b.1.val = n / 2 ∨ Nat.dist a.1.val b.1.val = n / 2 + 1 := by
+  have h₁ : 𝒹 a.1.val b.1.val = n / 2 ∨ 𝒹 a.1.val b.1.val = n / 2 + 1 := by
     by_contra h
     push Not at h
     exact hnot (Or.inl ⟨hab, h.1, h.2⟩)
-  have h₂ : Nat.dist a.1.val c.1.val = n / 2 ∨ Nat.dist a.1.val c.1.val = n / 2 + 1 := by
+  have h₂ : 𝒹 a.1.val c.1.val = n / 2 ∨ 𝒹 a.1.val c.1.val = n / 2 + 1 := by
     by_contra h
     push Not at h
     exact hnot (Or.inr (Or.inl ⟨hac, h.1, h.2⟩))
-  have h₃ : Nat.dist b.1.val c.1.val = n / 2 ∨ Nat.dist b.1.val c.1.val = n / 2 + 1 := by
+  have h₃ : 𝒹 b.1.val c.1.val = n / 2 ∨ 𝒹 b.1.val c.1.val = n / 2 + 1 := by
     by_contra h
     push Not at h
     exact hnot (Or.inr (Or.inr ⟨hbc, h.1, h.2⟩))
-  simp only [Nat.dist] at h₁ h₂ h₃
+  simp only [𝒹] at h₁ h₂ h₃
   omega
 
 theorem paired_ring_color_class_card_le_two {n : Nat} (hn : 5 ≤ n)
     {α : Type*} [DecidableEq α] (f : Fin n × Fin 2 → α)
     (hf : ∀ a b, PairedRingAdjacent n a b → f a ≠ f b) (color : α) :
-    (Finset.univ.filter (fun a => f a = color)).card ≤ 2 := by
+    (𝒞.filter (fun a => f a = color)).card ≤ 2 := by
   by_contra hnot
-  obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ := Finset.two_lt_card_iff.mp
-    (show 2 < (Finset.univ.filter (fun a => f a = color)).card by omega)
-  have ha' := (Finset.mem_filter.mp ha).2
-  have hb' := (Finset.mem_filter.mp hb).2
-  have hc' := (Finset.mem_filter.mp hc).2
+  obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ := 𝓸.mp
+    (show 2 < (𝒞.filter (fun a => f a = color)).card by omega)
+  have ha' := (𝒠.mp ha).2
+  have hb' := (𝒠.mp hb).2
+  have hc' := (𝒠.mp hc).2
   rcases paired_ring_three_have_edge hn a b c hab hac hbc with h | h | h
   · exact hf a b h (ha'.trans hb'.symm)
   · exact hf a c h (ha'.trans hc'.symm)
@@ -7614,14 +7590,14 @@ theorem paired_ring_color_class_card_le_two {n : Nat} (hn : 5 ≤ n)
 theorem paired_ring_color_class_card {n : Nat} (hn : 5 ≤ n)
     (f : Fin n × Fin 2 → Fin n)
     (hf : ∀ a b, PairedRingAdjacent n a b → f a ≠ f b) (color : Fin n) :
-    (Finset.univ.filter (fun a => f a = color)).card = 2 := by
+    (𝒞.filter (fun a => f a = color)).card = 2 := by
   apply finite_fibers_eq_of_le f 2 (by simp)
   exact paired_ring_color_class_card_le_two hn f hf
 
 theorem paired_ring_middle_adjacent {n : Nat} (hn : 5 ≤ n) {a b : Fin n × Fin 2}
     (hab : a ≠ b) (ha : a.1.val = n / 2 ∨ a.1.val = n / 2 + 1)
     (hb : b.1.val = n / 2 ∨ b.1.val = n / 2 + 1) : PairedRingAdjacent n a b := by
-  refine ⟨hab, ?_, ?_⟩ <;> simp only [Nat.dist] <;> omega
+  refine ⟨hab, ?_, ?_⟩ <;> simp only [𝒹] <;> omega
 
 theorem paired_ring_color_at_base {n : Nat} (hn : 5 ≤ n)
     (f : Fin n × Fin 2 → Fin n)
@@ -7630,10 +7606,10 @@ theorem paired_ring_color_at_base {n : Nat} (hn : 5 ≤ n)
       a.1.val ≠ n / 2 + 1 → f a ≠ color) :
     ∃ a : Fin n × Fin 2, a.1.val = 0 ∧ f a = color := by
   have hcard := paired_ring_color_class_card hn f hf color
-  obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp
-    (show 1 < (Finset.univ.filter (fun a => f a = color)).card by omega)
-  have ha' := (Finset.mem_filter.mp ha).2
-  have hb' := (Finset.mem_filter.mp hb).2
+  obtain ⟨a, ha, b, hb, hab⟩ := 𝔬.mp
+    (show 1 < (𝒞.filter (fun a => f a = color)).card by omega)
+  have ha' := (𝒠.mp ha).2
+  have hb' := (𝒠.mp hb).2
   by_cases ha0 : a.1.val = 0
   · exact ⟨a, ha0, ha'⟩
   by_cases hb0 : b.1.val = 0
@@ -7652,14 +7628,14 @@ def higherRingIndex {n : Nat} (m : Nat) (a : Fin n × Fin 2) : Nat := 2 * m * a.
 
 theorem higherRingIndex_row_mono {n m : Nat} (hm : 0 < m) {a b : Fin n × Fin 2}
     (hab : a.1.val < b.1.val) : higherRingIndex m a < higherRingIndex m b := by
-  have hmul := Nat.mul_le_mul_left (2 * m) (by omega : a.1.val + 1 ≤ b.1.val)
+  have hmul := 𝒤 (2 * m) (by omega : a.1.val + 1 ≤ b.1.val)
   have ha := a.2.isLt
   have hb := b.2.isLt
   dsimp only [higherRingIndex]
   nlinarith
 
 theorem higherRingIndex_injective {n m : Nat} (hm : 0 < m) :
-    Function.Injective (higherRingIndex (n := n) m) := by
+    𝒥 (higherRingIndex (n := n) m) := by
   intro a b he
   have hr : a.1.val = b.1.val := by
     rcases lt_trichotomy a.1.val b.1.val with h | h | h
@@ -7678,7 +7654,7 @@ theorem higherRingIndex_lt_period {k m : Nat} (hk : 6 ≤ k) (hm : 0 < m)
     (heven : k % 2 ≠ 1) (a : Fin (k - 1) × Fin 2) : higherRingIndex m a < higherPeriod k m := by
   have ha := a.1.isLt
   have hb := a.2.isLt
-  have hmul := Nat.mul_le_mul_left (2 * m) (by omega : a.1.val ≤ k - 2)
+  have hmul := 𝒤 (2 * m) (by omega : a.1.val ≤ k - 2)
   have hperiod : higherPeriod k m = 2 * m * (k - 2) + 2 * m := by
     simp only [higherPeriod, heven, if_false]
     have hpred : k - 1 = (k - 2) + 1 := by omega
@@ -7693,18 +7669,18 @@ theorem higher_even_row_gap_distance {k m q a d : Nat} (hk : 6 ≤ k) (_hm : 0 <
     (ha₀ : a ≠ (k - 1) / 2) (ha₁ : a ≠ (k - 1) / 2 + 1)
     (hdlo : 2 * m * a ≤ d + 1) (hdhi : d ≤ 2 * m * a + 1) : HigherDistance k m q d := by
   by_cases hlow : a < (k - 1) / 2
-  · have hmullo := Nat.mul_le_mul_left (2 * m) ha
+  · have hmullo := 𝒤 (2 * m) ha
     have hlo : 2 * m ≤ d + 1 := by nlinarith
-    have hmulhi := Nat.mul_le_mul_right m (by omega : 2 * a ≤ k - 4)
+    have hmulhi := 𝒣 m (by omega : 2 * a ≤ k - 4)
     have hhi : d ≤ (k - 4) * m + 2 := by nlinarith
     by_cases hs : d < 2 * m
     · exact Or.inl ⟨by omega, hs, by omega⟩
     · apply higher_first_band_distance hq (by omega)
       simpa only [higherFirstBandUpper, heven, if_false] using hhi
-  · have hmullo := Nat.mul_le_mul_right m (by omega : k + 2 ≤ 2 * a)
+  · have hmullo := 𝒣 m (by omega : k + 2 ≤ 2 * a)
     have hlo' : (k + 2) * m ≤ d + 1 := by nlinarith
     have hlo : (k + 2) * m - 1 ≤ d := by omega
-    have hmulhi := Nat.mul_le_mul_right m (by omega : 2 * a ≤ 2 * k - 4)
+    have hmulhi := 𝒣 m (by omega : 2 * a ≤ 2 * k - 4)
     have hhi : d ≤ (2 * k - 4) * m + 1 := by nlinarith
     refine Or.inr (Or.inr ⟨heven, 0, by omega, ?_, ?_⟩)
     · simpa only [zero_mul, zero_add] using hlo
@@ -7731,11 +7707,11 @@ theorem higher_ring_pair_distance {k m q : Nat} (hk : 6 ≤ k) (hm : 0 < m)
     let t := b.1.val - a.1.val
     have hrows : a.1.val + t = b.1.val := by dsimp only [t]; omega
     have hrowmul := congrArg (fun x : Nat => 2 * m * x) hrows
-    have hdiff : d + higherRingIndex m a = higherRingIndex m b := Nat.sub_add_cancel (Nat.le_of_lt hlt)
+    have hdiff : d + higherRingIndex m a = higherRingIndex m b := 𝓄 (𝓀 hlt)
     have hd : d + a.2.val = 2 * m * t + b.2.val := by
       dsimp only [higherRingIndex] at hdiff
       nlinarith only [hdiff, hrowmul]
-    have hdist : Nat.dist a.1.val b.1.val = t := by simp only [Nat.dist]; dsimp only [t]; omega
+    have hdist : 𝒹 a.1.val b.1.val = t := by simp only [𝒹]; dsimp only [t]; omega
     apply higher_even_row_gap_distance (a := t) (d := d) hk hm hq heven (by omega)
       (by have := b.1.isLt; omega)
       (by simpa only [hdist] using hab.2.1) (by simpa only [hdist] using hab.2.2)
@@ -7763,7 +7739,7 @@ theorem higherDistance_add_period_of_lt {k m q d b : Nat} (_hk : 5 ≤ k) (hm : 
   · omega
   · have ha0 : a = 0 := by
       by_contra h
-      have hmul := Nat.mul_le_mul_right (higherPeriod k m) (by omega : 1 ≤ a)
+      have hmul := 𝒣 (higherPeriod k m) (by omega : 1 ≤ a)
       omega
     subst a
     simp only [zero_mul, zero_add] at hlo hhi
@@ -7771,7 +7747,7 @@ theorem higherDistance_add_period_of_lt {k m q d b : Nat} (_hk : 5 ≤ k) (hm : 
   · have hpos : 1 ≤ (k + 2) * m := by nlinarith
     have ha0 : a = 0 := by
       by_contra h
-      have hmul := Nat.mul_le_mul_right (higherPeriod k m) (by omega : 1 ≤ a)
+      have hmul := 𝒣 (higherPeriod k m) (by omega : 1 ≤ a)
       omega
     subst a
     simp only [zero_mul, zero_add] at hlo hhi
@@ -7790,17 +7766,17 @@ theorem higher_even_two_options_sequence {k m q : Nat} (hk : 6 ≤ k) (hm : 0 < 
   · exact Or.inl (higherExpectedColor_agrees (by omega) hm hq hc hclean).symm
   let i₀ := L + i % L
   let b := i / L - 1
-  have hmod : i % L < L := Nat.mod_lt _ hL
+  have hmod : i % L < L := 𝒭 _ hL
   have hi₀lo : L ≤ i₀ := by omega
   have hi₀hi : i₀ < 2 * L := by omega
-  have hdiv : 1 ≤ i / L := (Nat.le_div_iff_mul_le hL).mpr (by omega)
+  have hdiv : 1 ≤ i / L := (𝔟 hL).mpr (by omega)
   have hsum : b * L + i₀ = i := by
-    have hd := Nat.mod_add_div i L
+    have hd := 𝒷 i L
     have hb : b + 1 = i / L := by omega
     dsimp only [i₀]
     nlinarith only [hd, hb]
   have hbq : b < q / 2 := by
-    have hd : i / L < q / 2 := (Nat.div_lt_iff_lt_mul hL).mpr hi
+    have hd : i / L < q / 2 := (𝔡 hL).mpr hi
     omega
   have hr : HigherProperOn k m q (fun j => c (i₀ - j)) L :=
     higherProperOn_reverse hc (by omega) (by omega)
@@ -7812,7 +7788,7 @@ theorem higher_even_two_options_sequence {k m q : Nat} (hk : 6 ≤ k) (hm : 0 < 
     intro a ha0 ha₀ ha₁
     have ha := a.2.isLt
     have hindex : 2 * m ≤ higherRingIndex m a := by
-      have hmul := Nat.mul_le_mul_left (2 * m) (by omega : 1 ≤ a.1.val)
+      have hmul := 𝒤 (2 * m) (by omega : 1 ≤ a.1.val)
       dsimp only [higherRingIndex]
       nlinarith
     have hindexlt : higherRingIndex m a < L := higherRingIndex_lt_period hk hm heven a
@@ -7830,16 +7806,16 @@ theorem higher_even_two_options_sequence {k m q : Nat} (hk : 6 ≤ k) (hm : 0 < 
   have he₀ : higherExpectedColor k m c i = higherExpectedColor k m c i₀ := by
     simp only [higherExpectedColor_of_nat]
     change c (i % L) = c (i₀ % L)
-    rw [← hsum, Nat.mul_add_mod_self_right]
+    rw [← hsum, 𝔑]
   have he₁ : higherExpectedColor k m c (i - 1 : Nat) =
       higherExpectedColor k m c (i₀ - 1 : Nat) := by
     simp only [higherExpectedColor_of_nat]
     change c ((i - 1) % L) = c ((i₀ - 1) % L)
-    rw [← hsum, Nat.add_sub_assoc (by omega : 1 ≤ i₀), Nat.mul_add_mod_self_right]
+    rw [← hsum, Nat.add_sub_assoc (by omega : 1 ≤ i₀), 𝔑]
   have hab : a.2.val = 0 ∨ a.2.val = 1 := by have := a.2.isLt; omega
   rcases hab with hab | hab
   · left
-    rw [hab, Nat.sub_zero] at ha
+    rw [hab, 𝔙] at ha
     rw [he₀, higherExpectedColor_agrees (by omega) hm hq hc (by omega)]
     exact ha.symm
   · right
@@ -7859,12 +7835,11 @@ theorem higher_even_clean_prefix_two_options {k m q : Nat} (hk : 6 ≤ k) (hm : 
     c (v + (i : ZMod (q * higherPeriod k m + 1))) =
       higherExpectedColor k m (fun j => c (v + (j : ZMod (q * higherPeriod k m + 1)))) (i - 1 : Nat) := by
   have hlen : 3 * higherPeriod k m ≤ q * higherPeriod k m + 1 :=
-    (Nat.mul_le_mul_right (higherPeriod k m) hq).trans (Nat.le_succ _)
+    (𝒣 (higherPeriod k m) hq).trans (Nat.le_succ _)
   apply higher_even_two_options_sequence hk hm (by omega) heven
     (higherProperOn_of_clean c v hlen hclean) ?_ hi
   intro j i hj hi hji hd
-  have hhalf : (q / 2) * higherPeriod k m ≤ q * higherPeriod k m :=
-    Nat.mul_le_mul_right (higherPeriod k m) (Nat.div_le_self q 2)
+  have hhalf : (q / 2) * higherPeriod k m ≤ q * higherPeriod k m := 𝒣 (higherPeriod k m) (Nat.div_le_self q 2)
   exact edge_proper_at_unaffected_vertex (higherGraph k m q) c (hclean j hj)
     (higher_adj_nat_indices hji (by omega) hd v)
 
@@ -7885,7 +7860,7 @@ end Erdos944Proof
 
 theorem OMA.solution : OMA.R_Erdos944_erdos_944_R1.H1 := by
   intro s hs r _
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hs
+  simp only [𝓙, 𝔧] at hs
   rcases hs with rfl | rfl | rfl
   · exact Erdos944Proof.erdos944_four r
   · exact Erdos944Proof.witness_of_finite _ (by decide : 0 < 5)
