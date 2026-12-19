@@ -2,10 +2,10 @@ import OMAStatements.S_mo_293377
 
 open Finset OMA.S_mo_293377
 
-def p₀ (n : ℕ) : ℝ := (2 / 3 : ℝ) * (1 / 3 : ℝ) ^ n
-def Y₀ (n : ℕ) : ℝ × ℝ := ((2 : ℝ) ^ n, -(2 : ℝ) ^ n)
+noncomputable def p₀ (n : ℕ) := (2 / 3 : ℝ) * (1 / 3 : ℝ) ^ n
+def Y₀ (n : ℕ) := ((2 : ℝ) ^ n, -(2 : ℝ) ^ n)
 
-lemma p₀_pos (n : ℕ) : 0 < p₀ n := by
+lemma p₀_pos n : 0 < p₀ n := by
   unfold p₀
   positivity
 
@@ -16,7 +16,7 @@ lemma hasSum_p₀ : HasSum p₀ 1 := by
   have h3 : (2 / 3 : ℝ) * (1 - 1 / 3)⁻¹ = 1 := by norm_num
   rwa [h3] at h2
 
-lemma hasSum_p₀_mul_pow : HasSum (fun n : ℕ => p₀ n * (2 : ℝ) ^ n) 2 := by
+lemma hasSum_p₀_mul_pow : HasSum (fun n => p₀ n * (2 : ℝ) ^ n) 2 := by
   have h : HasSum (fun n : ℕ => (2 / 3 : ℝ) ^ n) (1 - 2 / 3)⁻¹ :=
     hasSum_geometric_of_lt_one (by norm_num) (by norm_num)
   have h2 := h.mul_left (2 / 3 : ℝ)
