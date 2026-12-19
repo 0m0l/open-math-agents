@@ -3871,3 +3871,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a325434.main := by
     refine a_upper e δ K h3 h2 d1 d2 r ?_
     have := (abs_lt.1 d3).2
     linarith
+
+-- checker infrastructure retry marker; removed in the next commit
