@@ -15,7 +15,7 @@ def LexOK {α : Type} (x y : α → Fin q) : List α → Prop
   | [] => True
   | c :: t => x c < y c ∨ (x c = y c ∧ LexOK x y t)
 
-theorem cons_lt_cons' {α : Type} [LinearOrder α] (a b : α) (l m : List α) :
+theorem qd7 {α : Type} [LinearOrder α] (a b : α) (l m : List α) :
     a :: l < b :: m ↔ a < b ∨ (a = b ∧ l < m) := by
   show List.Lex (· < ·) (a :: l) (b :: m) ↔ _
   constructor
@@ -27,9 +27,9 @@ theorem cons_lt_cons' {α : Type} [LinearOrder α] (a b : α) (l m : List α) :
     · exact .rel h
     · exact .cons h
 
-theorem cons_le_cons' {α : Type} [LinearOrder α] (a b : α) (l m : List α) :
+theorem qd8 {α : Type} [LinearOrder α] (a b : α) (l m : List α) :
     a :: l ≤ b :: m ↔ a < b ∨ (a = b ∧ l ≤ m) := by
-  rw [le_iff_lt_or_eq, le_iff_lt_or_eq (a := l), cons_lt_cons']
+  rw [le_iff_lt_or_eq, le_iff_lt_or_eq (a := l), qd7]
   simp only [List.cons.injEq]
   constructor
   · rintro ((h | ⟨h1, h2⟩) | ⟨h1, h2⟩)
@@ -41,18 +41,18 @@ theorem cons_le_cons' {α : Type} [LinearOrder α] (a b : α) (l m : List α) :
     · exact Or.inl (Or.inr ⟨h1, h2⟩)
     · exact Or.inr ⟨h1, h2⟩
 
-theorem lexok_iff {α : Type} (x y : α → Fin q) (l : List α) :
+theorem qe2 {α : Type} (x y : α → Fin q) (l : List α) :
     (l.map x ≤ l.map y) ↔ LexOK x y l := by
   induction l with
   | nil => simp [LexOK]
   | cons c t ih =>
     simp only [List.map_cons, LexOK]
-    rw [cons_le_cons', ih]
+    rw [qd8, ih]
 
 def lo (rd : Bool) (i : Fin Rp) : Fin (Rp + 1) := if rd then i.castSucc else i.succ
 def hi (rd : Bool) (i : Fin Rp) : Fin (Rp + 1) := if rd then i.succ else i.castSucc
 
-theorem rows_iff (rd : Bool) {L : ℕ} (B : Fin (Rp + 1) → Fin L → Fin q) :
+theorem qe5 (rd : Bool) {L : ℕ} (B : Fin (Rp + 1) → Fin L → Fin q) :
     (if rd then Monotone (fun i => List.ofFn (B i)) else Antitone (fun i => List.ofFn (B i))) ↔
     ∀ i : Fin Rp, List.ofFn (B (lo rd i)) ≤ List.ofFn (B (hi rd i)) := by
   cases rd
@@ -61,7 +61,7 @@ theorem rows_iff (rd : Bool) {L : ℕ} (B : Fin (Rp + 1) → Fin L → Fin q) :
   · simp only [if_true, lo, hi]
     rw [Fin.monotone_iff_le_succ]
 
-theorem ofFn_col {L : ℕ} (s : Fin L → CD q Rp) (B : Fin (Rp + 1) → Fin L → Fin q)
+theorem qc5 {L : ℕ} (s : Fin L → CD q Rp) (B : Fin (Rp + 1) → Fin L → Fin q)
     (hB : ∀ i j, B i j = col (s j) i) (x : Fin (Rp + 1)) :
     List.ofFn (B x) = (List.ofFn s).map (fun c => col c x) := by
   rw [List.map_ofFn]
@@ -72,7 +72,7 @@ theorem ofFn_col {L : ℕ} (s : Fin L → CD q Rp) (B : Fin (Rp + 1) → Fin L �
 def colrel (cd : Bool) (c c' : CD q Rp) : Prop :=
   if cd then List.ofFn (col c) ≤ List.ofFn (col c') else List.ofFn (col c') ≤ List.ofFn (col c)
 
-theorem cols_iff (cd : Bool) {L : ℕ} (s : Fin L → CD q Rp) (B : Fin (Rp + 1) → Fin L → Fin q)
+theorem qf0 (cd : Bool) {L : ℕ} (s : Fin L → CD q Rp) (B : Fin (Rp + 1) → Fin L → Fin q)
     (hB : ∀ i j, B i j = col (s j) i) :
     (if cd then Monotone (fun j => List.ofFn (fun i => B i j))
       else Antitone (fun j => List.ofFn (fun i => B i j))) ↔
@@ -93,53 +93,53 @@ theorem cols_iff (cd : Bool) {L : ℕ} (s : Fin L → CD q Rp) (B : Fin (Rp + 1)
     rfl
 
 -- masks
-def bitsOfList (l : List ℕ) : ℕ := l.foldr (fun k a => 2 ^ k ||| a) 0
+def qa0 (l : List ℕ) : ℕ := l.foldr (fun k a => 2 ^ k ||| a) 0
 
-theorem testBit_bitsOfList (l : List ℕ) (j : ℕ) : (bitsOfList l).testBit j = true ↔ j ∈ l := by
+theorem qa3 (l : List ℕ) (j : ℕ) : (qa0 l).testBit j = true ↔ j ∈ l := by
   induction l with
-  | nil => simp [bitsOfList]
+  | nil => simp [qa0]
   | cons k l ih =>
-    simp only [bitsOfList, List.foldr_cons] at ih ⊢
+    simp only [qa0, List.foldr_cons] at ih ⊢
     rw [Nat.testBit_or, Bool.or_eq_true, ih, Nat.testBit_two_pow]
     simp [eq_comm]
 
 def eqmask (rd : Bool) (c : CD q Rp) : ℕ :=
-  bitsOfList (((List.finRange Rp).filter (fun i => col c (lo rd i) = col c (hi rd i))).map Fin.val)
+  qa0 (((List.finRange Rp).filter (fun i => col c (lo rd i) = col c (hi rd i))).map Fin.val)
 
-def badmask (rd : Bool) (c : CD q Rp) : ℕ :=
-  bitsOfList (((List.finRange Rp).filter (fun i => col c (hi rd i) < col c (lo rd i))).map Fin.val)
+def qa8 (rd : Bool) (c : CD q Rp) : ℕ :=
+  qa0 (((List.finRange Rp).filter (fun i => col c (hi rd i) < col c (lo rd i))).map Fin.val)
 
-theorem testBit_eqmask (rd : Bool) (c : CD q Rp) (j : ℕ) :
+theorem qd2 (rd : Bool) (c : CD q Rp) (j : ℕ) :
     (eqmask rd c).testBit j = true ↔ ∃ i : Fin Rp, i.val = j ∧ col c (lo rd i) = col c (hi rd i) := by
   unfold eqmask
-  rw [testBit_bitsOfList]
+  rw [qa3]
   simp only [List.mem_map, List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq]
   constructor
   · rintro ⟨a, h1, h2⟩; exact ⟨a, h2, h1⟩
   · rintro ⟨a, h1, h2⟩; exact ⟨a, h2, h1⟩
 
-theorem testBit_badmask (rd : Bool) (c : CD q Rp) (j : ℕ) :
-    (badmask rd c).testBit j = true ↔ ∃ i : Fin Rp, i.val = j ∧ col c (hi rd i) < col c (lo rd i) := by
-  unfold badmask
-  rw [testBit_bitsOfList]
+theorem qb2 (rd : Bool) (c : CD q Rp) (j : ℕ) :
+    (qa8 rd c).testBit j = true ↔ ∃ i : Fin Rp, i.val = j ∧ col c (hi rd i) < col c (lo rd i) := by
+  unfold qa8
+  rw [qa3]
   simp only [List.mem_map, List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq]
   constructor
   · rintro ⟨a, h1, h2⟩; exact ⟨a, h2, h1⟩
   · rintro ⟨a, h1, h2⟩; exact ⟨a, h2, h1⟩
 
-def okfl (rd : Bool) (fl : ℕ) (c : CD q Rp) : Prop := (fl &&& badmask rd c) = 0
+def okfl (rd : Bool) (fl : ℕ) (c : CD q Rp) : Prop := (fl &&& qa8 rd c) = 0
 instance (rd : Bool) (fl : ℕ) (c : CD q Rp) : Decidable (okfl rd fl c) := by unfold okfl; infer_instance
 
 def flnext (rd : Bool) (fl : ℕ) (c : CD q Rp) : ℕ := fl &&& eqmask rd c
 
-theorem okfl_iff (rd : Bool) (fl : ℕ) (c : CD q Rp) :
+theorem qe6 (rd : Bool) (fl : ℕ) (c : CD q Rp) :
     okfl rd fl c ↔ ∀ i : Fin Rp, fl.testBit i.val = true → ¬ (col c (hi rd i) < col c (lo rd i)) := by
   unfold okfl
   constructor
   · intro h i hf hlt
-    have : (fl &&& badmask rd c).testBit i.val = true := by
+    have : (fl &&& qa8 rd c).testBit i.val = true := by
       rw [Nat.testBit_and, Bool.and_eq_true]
-      exact ⟨hf, (testBit_badmask rd c i.val).2 ⟨i, rfl, hlt⟩⟩
+      exact ⟨hf, (qb2 rd c i.val).2 ⟨i, rfl, hlt⟩⟩
     rw [h] at this
     simp at this
   · intro h
@@ -149,22 +149,22 @@ theorem okfl_iff (rd : Bool) (fl : ℕ) (c : CD q Rp) :
     by_contra hne
     simp only [Bool.and_eq_true, ne_eq, Bool.not_eq_false] at hne
     obtain ⟨hj1, hj2⟩ := hne
-    obtain ⟨i, rfl, hlt⟩ := (testBit_badmask rd c j).1 hj2
+    obtain ⟨i, rfl, hlt⟩ := (qb2 rd c j).1 hj2
     exact h i hj1 hlt
 
-theorem testBit_flnext (rd : Bool) (fl : ℕ) (c : CD q Rp) (j : ℕ) :
+theorem qb3 (rd : Bool) (fl : ℕ) (c : CD q Rp) (j : ℕ) :
     (flnext rd fl c).testBit j = true ↔
       (fl.testBit j = true ∧ ∃ i : Fin Rp, i.val = j ∧ col c (lo rd i) = col c (hi rd i)) := by
   unfold flnext
-  rw [Nat.testBit_and, Bool.and_eq_true, testBit_eqmask]
+  rw [Nat.testBit_and, Bool.and_eq_true, qd2]
 
-def LexRest (rd : Bool) (fl : ℕ) (u : List (CD q Rp)) : Prop :=
+def qa2 (rd : Bool) (fl : ℕ) (u : List (CD q Rp)) : Prop :=
   ∀ i : Fin Rp, fl.testBit i.val = true → LexOK (fun c => col c (lo rd i)) (fun c => col c (hi rd i)) u
 
-theorem lexrest_cons (rd : Bool) (fl : ℕ) (c : CD q Rp) (u : List (CD q Rp)) :
-    LexRest rd fl (c :: u) ↔ okfl rd fl c ∧ LexRest rd (flnext rd fl c) u := by
-  rw [okfl_iff]
-  unfold LexRest
+theorem qb0 (rd : Bool) (fl : ℕ) (c : CD q Rp) (u : List (CD q Rp)) :
+    qa2 rd fl (c :: u) ↔ okfl rd fl c ∧ qa2 rd (flnext rd fl c) u := by
+  rw [qe6]
+  unfold qa2
   constructor
   · intro h
     refine ⟨fun i hf hlt => ?_, fun i hf => ?_⟩
@@ -173,7 +173,7 @@ theorem lexrest_cons (rd : Bool) (fl : ℕ) (c : CD q Rp) (u : List (CD q Rp)) :
       rcases this with h1 | ⟨h1, _⟩
       · exact absurd h1 (not_lt.2 hlt.le)
       · rw [h1] at hlt; exact lt_irrefl _ hlt
-    · rw [testBit_flnext] at hf
+    · rw [qb3] at hf
       obtain ⟨h1, i', hi', h2⟩ := hf
       have hii : i' = i := Fin.ext hi'
       subst hii
@@ -189,7 +189,7 @@ theorem lexrest_cons (rd : Bool) (fl : ℕ) (c : CD q Rp) (u : List (CD q Rp)) :
     · have hle := h1 i hf
       have heq : col c (lo rd i) = col c (hi rd i) := le_antisymm (not_lt.1 hle) (not_lt.1 hlt)
       refine Or.inr ⟨heq, h2 i ?_⟩
-      rw [testBit_flnext]
+      rw [qb3]
       exact ⟨hf, i, rfl, heq⟩
 
 -- windows
@@ -227,13 +227,13 @@ def ContU (rd cd : Bool) (offs : List (ℤ × ℤ)) : ST q Rp → List (CD q Rp)
       (colrel cd t.2.1 c' ∧ okfl rd t.2.2 c' ∧ wm offs t.1 t.2.1 (some c') = g) ∧
         ContU rd cd offs (nxt rd t c') u m'
 
-theorem contU_iff (rd cd : Bool) (offs : List (ℤ × ℤ)) (u : List (CD q Rp)) :
+theorem qc2 (rd cd : Bool) (offs : List (ℤ × ℤ)) (u : List (CD q Rp)) :
     ∀ (t : ST q Rp) (m : List (CD q Rp)), ContU rd cd offs t u m ↔
-      (List.IsChain (colrel cd) (t.2.1 :: u) ∧ LexRest rd t.2.2 u ∧ outAux offs t.1 (t.2.1 :: u) = m) := by
+      (List.IsChain (colrel cd) (t.2.1 :: u) ∧ qa2 rd t.2.2 u ∧ outAux offs t.1 (t.2.1 :: u) = m) := by
   induction u with
   | nil =>
     intro t m
-    have h0 : LexRest rd t.2.2 ([] : List (CD q Rp)) := fun i _ => trivial
+    have h0 : qa2 rd t.2.2 ([] : List (CD q Rp)) := fun i _ => trivial
     simp only [ContU, outAux, List.head?_nil, List.isChain_singleton, true_and, h0]
     exact ⟨fun h => h.symm, fun h => h.symm⟩
   | cons c' u ih =>
@@ -241,7 +241,7 @@ theorem contU_iff (rd cd : Bool) (offs : List (ℤ × ℤ)) (u : List (CD q Rp))
     cases m with
     | nil => simp [ContU, outAux]
     | cons g m' =>
-      simp only [ContU, ih, nxt, List.isChain_cons_cons, lexrest_cons, outAux, List.cons.injEq, List.head?_cons]
+      simp only [ContU, ih, nxt, List.isChain_cons_cons, qb0, outAux, List.cons.injEq, List.head?_cons]
       tauto
 
 def E {n : ℕ} : (Fin (Rp + 1) → Fin n → Fin q) ≃ (Fin n → CD q Rp) :=
@@ -251,7 +251,7 @@ theorem col_E {n : ℕ} (B : Fin (Rp + 1) → Fin n → Fin q) (i : Fin (Rp + 1)
     col (E B j) i = B i j := by
   simp [E, col, Equiv.piCongrRight, Equiv.piComm]
 
-def SortedG (rd cd : Bool) {n : ℕ} (B : Fin (Rp + 1) → Fin n → Fin q) : Prop :=
+def qa9 (rd cd : Bool) {n : ℕ} (B : Fin (Rp + 1) → Fin n → Fin q) : Prop :=
   (if rd then Monotone (fun i => List.ofFn (B i)) else Antitone (fun i => List.ofFn (B i))) ∧
   (if cd then Monotone (fun j => List.ofFn (fun i => B i j))
       else Antitone (fun j => List.ofFn (fun i => B i j)))
@@ -260,20 +260,20 @@ def GoodL (rd cd : Bool) (l : List (CD q Rp)) : Prop :=
   (∀ i : Fin Rp, LexOK (fun c => col c (lo rd i)) (fun c => col c (hi rd i)) l) ∧
     List.IsChain (colrel cd) l
 
-theorem sorted_iff (rd cd : Bool) {n : ℕ} (B : Fin (Rp + 1) → Fin n → Fin q) :
-    SortedG rd cd B ↔ GoodL rd cd (List.ofFn (E B)) := by
+theorem qb8 (rd cd : Bool) {n : ℕ} (B : Fin (Rp + 1) → Fin n → Fin q) :
+    qa9 rd cd B ↔ GoodL rd cd (List.ofFn (E B)) := by
   have hB : ∀ i j, B i j = col (E B j) i := fun i j => (col_E B i j).symm
-  unfold SortedG GoodL
-  rw [rows_iff, cols_iff cd (E B) B hB]
+  unfold qa9 GoodL
+  rw [qe5, qf0 cd (E B) B hB]
   apply and_congr_left'
   apply forall_congr'
   intro i
-  rw [ofFn_col (E B) B hB, ofFn_col (E B) B hB, lexok_iff]
+  rw [qc5 (E B) B hB, qc5 (E B) B hB, qe2]
 
 def colAt {n : ℕ} (s : Fin n → CD q Rp) (k : ℤ) : Option (CD q Rp) :=
   if h : 0 ≤ k ∧ k.toNat < n then some (s ⟨k.toNat, h.2⟩) else none
 
-theorem colAt_eq_some {n : ℕ} (s : Fin n → CD q Rp) (k : ℤ) (c' : CD q Rp) :
+theorem qb4 {n : ℕ} (s : Fin n → CD q Rp) (k : ℤ) (c' : CD q Rp) :
     colAt s k = some c' ↔ ∃ j' : Fin n, (j' : ℤ) = k ∧ s j' = c' := by
   unfold colAt
   split_ifs with h
@@ -288,7 +288,7 @@ theorem colAt_eq_some {n : ℕ} (s : Fin n → CD q Rp) (k : ℤ) (c' : CD q Rp)
     exfalso; apply h; refine ⟨by omega, ?_⟩
     have := j'.2; omega
 
-theorem nbv_some (p c n : Option (CD q Rp)) (i : Fin (Rp + 1)) (d : ℤ × ℤ) (x : Fin q) :
+theorem qc6 (p c n : Option (CD q Rp)) (i : Fin (Rp + 1)) (d : ℤ × ℤ) (x : Fin q) :
     nbv p c n i d = some x ↔
       ∃ c' : CD q Rp, Wn p c n d.2 = some c' ∧ ∃ i' : Fin (Rp + 1), (i' : ℤ) = i + d.1 ∧ x = col c' i' := by
   unfold nbv
@@ -310,22 +310,22 @@ theorem nbv_some (p c n : Option (CD q Rp)) (i : Fin (Rp + 1)) (d : ℤ × ℤ) 
       exfalso; apply h; refine ⟨by omega, ?_⟩
       have := i'.2; omega
 
-theorem foldl_min_le_init {α : Type} [LinearOrder α] (l : List α) (a : α) : l.foldl min a ≤ a := by
+theorem qb1 {α : Type} [LinearOrder α] (l : List α) (a : α) : l.foldl min a ≤ a := by
   induction l generalizing a with
   | nil => exact le_rfl
   | cons x l ih => exact le_trans (ih _) (min_le_left _ _)
 
-theorem foldl_min_le_mem {α : Type} [LinearOrder α] (l : List α) (a x : α) (h : x ∈ l) :
+theorem qc9 {α : Type} [LinearOrder α] (l : List α) (a x : α) (h : x ∈ l) :
     l.foldl min a ≤ x := by
   induction l generalizing a with
   | nil => simp at h
   | cons y l ih =>
     simp only [List.foldl_cons]
     rcases List.mem_cons.1 h with rfl | h
-    · exact le_trans (foldl_min_le_init _ _) (min_le_right _ _)
+    · exact le_trans (qb1 _ _) (min_le_right _ _)
     · exact ih _ h
 
-theorem le_foldl_min {α : Type} [LinearOrder α] (l : List α) (a b : α) (ha : b ≤ a)
+theorem qd9 {α : Type} [LinearOrder α] (l : List α) (a b : α) (ha : b ≤ a)
     (h : ∀ x ∈ l, b ≤ x) : b ≤ l.foldl min a := by
   induction l generalizing a with
   | nil => exact ha
@@ -349,7 +349,7 @@ theorem Wn_eq {n : ℕ} (s : Fin n → CD q Rp) (j : Fin n) (d : ℤ × ℤ)
     congr 2
   · rw [if_neg (by omega), if_neg (by omega), if_pos h, h]
 
-theorem minNb_eq (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ → ℕ → Prop)
+theorem qe7 (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ → ℕ → Prop)
     [∀ i j i' j', Decidable (nb i j i' j')]
     (hnb : ∀ i j i' j' : ℕ, nb i j i' j' ↔
       ((i' = i ∧ j' = j) ∨ ∃ d ∈ offs, (i' : ℤ) = i + d.1 ∧ (j' : ℤ) = j + d.2))
@@ -359,16 +359,16 @@ theorem minNb_eq (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ → ℕ �
   unfold minNbG rowmin
   rw [col_E]
   apply le_antisymm
-  · apply le_foldl_min
+  · apply qd9
     · have hm : (i, j) ∈ (Finset.univ : Finset (Fin (Rp + 1) × Fin n)).filter
           (fun p => nb (i : ℕ) (j : ℕ) p.1 p.2) :=
         Finset.mem_filter.2 ⟨Finset.mem_univ _, (hnb _ _ _ _).2 (Or.inl ⟨rfl, rfl⟩)⟩
       exact Finset.inf_le (f := fun p : Fin (Rp + 1) × Fin n => B p.1 p.2) hm
     · intro x hx
       obtain ⟨d, hd, hx⟩ := List.mem_filterMap.1 hx
-      obtain ⟨c', hc', i', hi', rfl⟩ := (nbv_some _ _ _ _ _ _).1 hx
+      obtain ⟨c', hc', i', hi', rfl⟩ := (qc6 _ _ _ _ _ _).1 hx
       rw [Wn_eq _ _ _ (hoffs d hd)] at hc'
-      obtain ⟨j', hj', rfl⟩ := (colAt_eq_some _ _ _).1 hc'
+      obtain ⟨j', hj', rfl⟩ := (qb4 _ _ _).1 hc'
       rw [col_E]
       have hm : (i', j') ∈ (Finset.univ : Finset (Fin (Rp + 1) × Fin n)).filter
           (fun p => nb (i : ℕ) (j : ℕ) p.1 p.2) :=
@@ -381,24 +381,24 @@ theorem minNb_eq (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ → ℕ �
     · have e1 : p.1 = i := Fin.ext h1
       have e2 : p.2 = j := Fin.ext h2
       rw [e1, e2]
-      exact foldl_min_le_init _ _
-    · apply foldl_min_le_mem
+      exact qb1 _ _
+    · apply qc9
       apply List.mem_filterMap.2
-      refine ⟨d, hd, (nbv_some _ _ _ _ _ _).2 ⟨E B p.2, ?_, p.1, by simpa using h1, (col_E B _ _).symm⟩⟩
+      refine ⟨d, hd, (qc6 _ _ _ _ _ _).2 ⟨E B p.2, ?_, p.1, by simpa using h1, (col_E B _ _).symm⟩⟩
       rw [Wn_eq _ _ _ (hoffs d hd)]
-      exact (colAt_eq_some _ _ _).2 ⟨p.2, by simpa using h2, rfl⟩
+      exact (qb4 _ _ _).2 ⟨p.2, by simpa using h2, rfl⟩
 
 -- list-level outputs
-theorem outAux_length (offs : List (ℤ × ℤ)) (p : Option (CD q Rp)) (l : List (CD q Rp)) :
+theorem qa4 (offs : List (ℤ × ℤ)) (p : Option (CD q Rp)) (l : List (CD q Rp)) :
     (outAux offs p l).length = l.length := by
   induction l generalizing p with
   | nil => rfl
   | cons c u ih => simp [outAux, ih]
 
-theorem outAux_getElem (offs : List (ℤ × ℤ)) (l : List (CD q Rp)) :
+theorem qd3 (offs : List (ℤ × ℤ)) (l : List (CD q Rp)) :
     ∀ (p : Option (CD q Rp)) (j : ℕ) (hj : j < (outAux offs p l).length),
       (outAux offs p l)[j] = wm offs (if j = 0 then p else l[j - 1]?)
-        (l[j]'(by rwa [outAux_length] at hj)) l[j + 1]? := by
+        (l[j]'(by rwa [qa4] at hj)) l[j + 1]? := by
   induction l with
   | nil => intro p j hj; simp [outAux] at hj
   | cons c u ih =>
@@ -416,7 +416,7 @@ theorem col_wm (offs : List (ℤ × ℤ)) (p : Option (CD q Rp)) (c : CD q Rp) (
     (i : Fin (Rp + 1)) : col (wm offs p c n) i = rowmin offs p c n i := by
   simp [col, wm]
 
-theorem ofFn_getElem?_colAt {n : ℕ} (s : Fin n → CD q Rp) (k : ℕ) :
+theorem qb6?_colAt {n : ℕ} (s : Fin n → CD q Rp) (k : ℕ) :
     (List.ofFn s)[k]? = colAt s (k : ℤ) := by
   unfold colAt
   by_cases h : k < n
@@ -425,21 +425,21 @@ theorem ofFn_getElem?_colAt {n : ℕ} (s : Fin n → CD q Rp) (k : ℕ) :
   · rw [dif_neg (by simp; omega)]
     simp [h]
 
-theorem outAux_ofFn_col (offs : List (ℤ × ℤ)) {n : ℕ} (s : Fin n → CD q Rp) (j : Fin n)
+theorem qd0 (offs : List (ℤ × ℤ)) {n : ℕ} (s : Fin n → CD q Rp) (j : Fin n)
     (hj : (j : ℕ) < (outAux offs none (List.ofFn s)).length) (i : Fin (Rp + 1)) :
     col ((outAux offs none (List.ofFn s))[(j : ℕ)]) i =
       rowmin offs (colAt s ((j : ℤ) - 1)) (s j) (colAt s ((j : ℤ) + 1)) i := by
-  rw [outAux_getElem offs _ none j hj, col_wm]
+  rw [qd3 offs _ none j hj, col_wm]
   have e1 : (if (j : ℕ) = 0 then none else (List.ofFn s)[(j : ℕ) - 1]?) = colAt s ((j : ℤ) - 1) := by
     by_cases h0 : (j : ℕ) = 0
     · rw [if_pos h0]
       unfold colAt
       rw [dif_neg (by omega)]
-    · rw [if_neg h0, ofFn_getElem?_colAt]
+    · rw [if_neg h0, qb6?_colAt]
       congr 1
       omega
   have e2 : (List.ofFn s)[(j : ℕ) + 1]? = colAt s ((j : ℤ) + 1) := by
-    rw [ofFn_getElem?_colAt]
+    rw [qb6?_colAt]
     congr 1
   have e3 : (List.ofFn s)[(j : ℕ)]'(by simpa using j.2) = s j := by simp
   rw [e1, e2, e3]
@@ -447,7 +447,7 @@ theorem outAux_ofFn_col (offs : List (ℤ × ℤ)) {n : ℕ} (s : Fin n → CD q
 def Dec {n : ℕ} (m : List (CD q Rp)) : Fin (Rp + 1) → Fin n → Fin q :=
   fun i j => col (m.getD j 0) i
 
-theorem minNbG_eq_Dec (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ → ℕ → Prop)
+theorem qd6 (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ → ℕ → Prop)
     [∀ i j i' j', Decidable (nb i j i' j')]
     (hnb : ∀ i j i' j' : ℕ, nb i j i' j' ↔
       ((i' = i ∧ j' = j) ∨ ∃ d ∈ offs, (i' : ℤ) = i + d.1 ∧ (j' : ℤ) = j + d.2))
@@ -456,12 +456,12 @@ theorem minNbG_eq_Dec (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ → �
     minNbG nb B = Dec (outAux offs none (List.ofFn (E B))) := by
   funext i j
   have hj : (j : ℕ) < (outAux offs none (List.ofFn (E B))).length := by
-    rw [outAux_length]; simp
-  rw [minNb_eq offs nb hnb hoffs B i j]
+    rw [qa4]; simp
+  rw [qe7 offs nb hnb hoffs B i j]
   unfold Dec
-  rw [List.getD_eq_getElem _ _ hj, outAux_ofFn_col offs (E B) j hj]
+  rw [List.getD_eq_getElem _ _ hj, qd0 offs (E B) j hj]
 
-theorem Dec_inj {n : ℕ} (m m' : List (CD q Rp)) (h1 : m.length = n) (h2 : m'.length = n)
+theorem qf4 {n : ℕ} (m m' : List (CD q Rp)) (h1 : m.length = n) (h2 : m'.length = n)
     (h : (Dec m : Fin (Rp + 1) → Fin n → Fin q) = Dec m') : m = m' := by
   apply List.ext_getElem (by rw [h1, h2])
   intro j hj hj'
@@ -474,13 +474,13 @@ theorem Dec_inj {n : ℕ} (m m' : List (CD q Rp)) (h1 : m.length = n) (h2 : m'.l
   have : col (m[j]) = col (m'[j]) := funext e
   exact finFunctionFinEquiv.symm.injective this
 
-theorem card_eq (rd cd : Bool) (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ → ℕ → Prop)
+theorem qf1 (rd cd : Bool) (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ → ℕ → Prop)
     [∀ i j i' j', Decidable (nb i j i' j')]
     (hnb : ∀ i j i' j' : ℕ, nb i j i' j' ↔
       ((i' = i ∧ j' = j) ∨ ∃ d ∈ offs, (i' : ℤ) = i + d.1 ∧ (j' : ℤ) = j + d.2))
     (hoffs : ∀ d ∈ offs, d.2 = -1 ∨ d.2 = 0 ∨ d.2 = 1) (n : ℕ)
     (P : (Fin (Rp + 1) → Fin n → Fin q) → Prop) [DecidablePred P]
-    (hP : ∀ B, P B ↔ SortedG rd cd B) :
+    (hP : ∀ B, P B ↔ qa9 rd cd B) :
     (((Finset.univ : Finset (Fin (Rp + 1) → Fin n → Fin q)).filter P).image (minNbG nb)).card =
       Nat.card {m : List (CD q Rp) // m.length = n ∧
         ∃ l : List (CD q Rp), l.length = n ∧ GoodL rd cd l ∧ outAux offs none l = m} := by
@@ -490,7 +490,7 @@ theorem card_eq (rd cd : Bool) (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → 
     rw [Finset.image_image]
     apply Finset.image_congr
     intro B _
-    exact minNbG_eq_Dec offs nb hnb hoffs B
+    exact qd6 offs nb hnb hoffs B
   rw [h1, Finset.card_image_of_injOn]
   · have : ∀ m : List (CD q Rp), (m.length = n ∧
         ∃ l : List (CD q Rp), l.length = n ∧ GoodL rd cd l ∧ outAux offs none l = m) ↔ m ∈ S.image g := by
@@ -502,34 +502,34 @@ theorem card_eq (rd cd : Bool) (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → 
         refine ⟨E.symm (fun j => l.get j), ?_, ?_⟩
         · rw [hS, Finset.mem_filter]
           refine ⟨Finset.mem_univ _, (hP _).2 ?_⟩
-          rw [sorted_iff]
+          rw [qb8]
           simpa using hgood
         · simp [hg]
       · rintro ⟨B, hB, rfl⟩
-        refine ⟨by simp [hg, outAux_length], List.ofFn (E B), by simp, ?_, rfl⟩
+        refine ⟨by simp [hg, qa4], List.ofFn (E B), by simp, ?_, rfl⟩
         have := (hP B).1 (Finset.mem_filter.1 hB).2
-        rwa [sorted_iff] at this
+        rwa [qb8] at this
     rw [Nat.card_congr (Equiv.subtypeEquivRight this)]
     rw [Nat.card_eq_fintype_card, Fintype.card_coe]
   · intro m hm m' hm' h
     have l1 : ∀ x ∈ S.image g, x.length = n := by
       intro x hx
       obtain ⟨B, _, rfl⟩ := Finset.mem_image.1 hx
-      simp [hg, outAux_length]
-    exact Dec_inj m m' (l1 m hm) (l1 m' hm') h
+      simp [hg, qa4]
+    exact qf4 m m' (l1 m hm) (l1 m' hm') h
 
 instance (cd : Bool) (c c' : CD q Rp) : Decidable (colrel cd c c') := by unfold colrel; infer_instance
 
 def Lang (rd cd : Bool) (offs : List (ℤ × ℤ)) (t : ST q Rp) (m : List (CD q Rp)) : Prop :=
   ∃ u, ContU rd cd offs t u m
 
-theorem lang_nil (rd cd : Bool) (offs : List (ℤ × ℤ)) (t : ST q Rp) : ¬ Lang rd cd offs t [] := by
+theorem qe8 (rd cd : Bool) (offs : List (ℤ × ℤ)) (t : ST q Rp) : ¬ Lang rd cd offs t [] := by
   rintro ⟨u, h⟩
   cases u with
   | nil => simp [ContU] at h
   | cons c' u => simp [ContU] at h
 
-theorem lang_single (rd cd : Bool) (offs : List (ℤ × ℤ)) (t : ST q Rp) (g : CD q Rp) :
+theorem qb7 (rd cd : Bool) (offs : List (ℤ × ℤ)) (t : ST q Rp) (g : CD q Rp) :
     Lang rd cd offs t [g] ↔ wm offs t.1 t.2.1 none = g := by
   constructor
   · rintro ⟨u, h⟩
@@ -537,11 +537,11 @@ theorem lang_single (rd cd : Bool) (offs : List (ℤ × ℤ)) (t : ST q Rp) (g :
     | nil => simp only [ContU, List.cons.injEq, and_true] at h; exact h.symm
     | cons c' u =>
       simp only [ContU] at h
-      exact absurd ⟨u, h.2⟩ (lang_nil _ _ _ _)
+      exact absurd ⟨u, h.2⟩ (qe8 _ _ _ _)
   · intro h
     exact ⟨[], by simp [ContU, h]⟩
 
-theorem lang_cons (rd cd : Bool) (offs : List (ℤ × ℤ)) (t : ST q Rp) (g h : CD q Rp) (m : List (CD q Rp)) :
+theorem qc1 (rd cd : Bool) (offs : List (ℤ × ℤ)) (t : ST q Rp) (g h : CD q Rp) (m : List (CD q Rp)) :
     Lang rd cd offs t (g :: h :: m) ↔ ∃ c', colrel cd t.2.1 c' ∧ okfl rd t.2.2 c' ∧
       wm offs t.1 t.2.1 (some c') = g ∧ Lang rd cd offs (nxt rd t c') (h :: m) := by
   constructor
@@ -556,7 +556,7 @@ theorem lang_cons (rd cd : Bool) (offs : List (ℤ × ℤ)) (t : ST q Rp) (g h :
 
 def init (rd : Bool) (c0 : CD q Rp) : ST q Rp := (none, c0, flnext rd (2 ^ Rp - 1) c0)
 
-theorem lang0_iff (rd cd : Bool) (offs : List (ℤ × ℤ)) (n : ℕ) (m : List (CD q Rp)) :
+theorem qe3 (rd cd : Bool) (offs : List (ℤ × ℤ)) (n : ℕ) (m : List (CD q Rp)) :
     (m.length = n + 1 ∧ ∃ l : List (CD q Rp), l.length = n + 1 ∧ GoodL rd cd l ∧ outAux offs none l = m) ↔
     (m.length = n + 1 ∧ ∃ c0, okfl rd (2 ^ Rp - 1) c0 ∧ Lang rd cd offs (init rd c0) m) := by
   apply and_congr_right
@@ -566,21 +566,21 @@ theorem lang0_iff (rd cd : Bool) (offs : List (ℤ × ℤ)) (n : ℕ) (m : List 
     cases l with
     | nil => simp at hl
     | cons c0 u =>
-      have hlr : LexRest rd (2 ^ Rp - 1) (c0 :: u) := by
+      have hlr : qa2 rd (2 ^ Rp - 1) (c0 :: u) := by
         intro i _
         exact hlex i
-      rw [lexrest_cons] at hlr
+      rw [qb0] at hlr
       refine ⟨c0, hlr.1, u, ?_⟩
-      rw [contU_iff]
+      rw [qc2]
       exact ⟨hch, hlr.2, hout⟩
   · rintro ⟨c0, hok, u, hu⟩
-    rw [contU_iff] at hu
+    rw [qc2] at hu
     obtain ⟨hch, hlr, hout⟩ := hu
     refine ⟨c0 :: u, ?_, ⟨?_, hch⟩, hout⟩
     · rw [← hout] at hm
-      simpa [outAux_length] using hm
-    · have : LexRest rd (2 ^ Rp - 1) (c0 :: u) := by
-        rw [lexrest_cons]; exact ⟨hok, hlr⟩
+      simpa [qa4] using hm
+    · have : qa2 rd (2 ^ Rp - 1) (c0 :: u) := by
+        rw [qb0]; exact ⟨hok, hlr⟩
       intro i
       refine this i ?_
       rw [Nat.testBit_two_pow_sub_one]
@@ -590,7 +590,7 @@ def pidx (p : Option (CD q Rp)) : ℕ := p.elim (q ^ (Rp + 1)) Fin.val
 
 def idx (t : ST q Rp) : ℕ := t.2.2 + 2 ^ Rp * (t.2.1.val + q ^ (Rp + 1) * pidx t.1)
 
-theorem idx_inj (t t' : ST q Rp) (h1 : t.2.2 < 2 ^ Rp) (h2 : t'.2.2 < 2 ^ Rp)
+theorem qc8 (t t' : ST q Rp) (h1 : t.2.2 < 2 ^ Rp) (h2 : t'.2.2 < 2 ^ Rp)
     (h : idx t = idx t') : t = t' := by
   obtain ⟨p, c, fl⟩ := t
   obtain ⟨p', c', fl'⟩ := t'
@@ -630,7 +630,7 @@ def allST (q Rp : ℕ) : List (ST q Rp) :=
   (none :: (List.finRange (q ^ (Rp + 1))).map some).flatMap (fun p =>
     (List.finRange (q ^ (Rp + 1))).flatMap (fun c => (List.range (2 ^ Rp)).map (fun fl => (p, c, fl))))
 
-theorem mem_allST (t : ST q Rp) (h : t.2.2 < 2 ^ Rp) : t ∈ allST q Rp := by
+theorem qc0 (t : ST q Rp) (h : t.2.2 < 2 ^ Rp) : t ∈ allST q Rp := by
   obtain ⟨p, c, fl⟩ := t
   simp only [allST, List.mem_flatMap, List.mem_cons, List.mem_map, List.mem_finRange, List.mem_range,
     Prod.mk.injEq]
@@ -639,13 +639,13 @@ theorem mem_allST (t : ST q Rp) (h : t.2.2 < 2 ^ Rp) : t ∈ allST q Rp := by
   | none => exact Or.inl rfl
   | some x => exact Or.inr ⟨x, trivial, rfl⟩
 
-theorem allST_fl (t : ST q Rp) (h : t ∈ allST q Rp) : t.2.2 < 2 ^ Rp := by
+theorem qc7 (t : ST q Rp) (h : t ∈ allST q Rp) : t.2.2 < 2 ^ Rp := by
   obtain ⟨p, c, fl⟩ := t
   simp only [allST, List.mem_flatMap, List.mem_map, List.mem_range, Prod.mk.injEq] at h
   obtain ⟨_, _, _, _, fl', hfl, _, _, rfl⟩ := h
   exact hfl
 
-theorem flnext_lt (rd : Bool) (fl : ℕ) (c : CD q Rp) (h : fl < 2 ^ Rp) : flnext rd fl c < 2 ^ Rp :=
+theorem qa6 (rd : Bool) (fl : ℕ) (c : CD q Rp) (h : fl < 2 ^ Rp) : flnext rd fl c < 2 ^ Rp :=
   lt_of_le_of_lt Nat.and_le_left h
 
 def pairs (q Rp : ℕ) [NeZero q] (rd cd : Bool) (offs : List (ℤ × ℤ)) (X : ℕ) : List (ℕ × ℕ) :=
@@ -654,7 +654,7 @@ def pairs (q Rp : ℕ) [NeZero q] (rd cd : Bool) (offs : List (ℤ × ℤ)) (X :
       if colrel cd t.2.1 c' ∧ okfl rd t.2.2 c' then
         some ((wm offs t.1 t.2.1 (some c')).val, idx (nxt rd t c')) else none) else [])
 
-theorem mem_pairs (rd cd : Bool) (offs : List (ℤ × ℤ)) (X g k : ℕ) :
+theorem qe1 (rd cd : Bool) (offs : List (ℤ × ℤ)) (X g k : ℕ) :
     (g, k) ∈ pairs q Rp rd cd offs X ↔ ∃ t : ST q Rp, t.2.2 < 2 ^ Rp ∧ X.testBit (idx t) = true ∧
       ∃ c', colrel cd t.2.1 c' ∧ okfl rd t.2.2 c' ∧ (wm offs t.1 t.2.1 (some c')).val = g ∧
         idx (nxt rd t c') = k := by
@@ -667,20 +667,20 @@ theorem mem_pairs (rd cd : Bool) (offs : List (ℤ × ℤ)) (X g k : ℕ) :
       obtain ⟨c', _, h⟩ := h
       split_ifs at h with hc
       · simp only [Option.some.injEq, Prod.mk.injEq] at h
-        exact ⟨t, allST_fl t ht, hb, c', hc.1, hc.2, h.1, h.2⟩
+        exact ⟨t, qc7 t ht, hb, c', hc.1, hc.2, h.1, h.2⟩
     · simp at h
   · rintro ⟨t, hfl, hb, c', h1, h2, h3, h4⟩
-    refine ⟨t, mem_allST t hfl, ?_⟩
+    refine ⟨t, qc0 t hfl, ?_⟩
     rw [if_pos hb, List.mem_filterMap]
     exact ⟨c', List.mem_finRange _, by rw [if_pos ⟨h1, h2⟩, h3, h4]⟩
 
 def maskOf (ps : List (ℕ × ℕ)) (g : ℕ) : ℕ :=
-  bitsOfList (ps.filterMap (fun x => if x.1 = g then some x.2 else none))
+  qa0 (ps.filterMap (fun x => if x.1 = g then some x.2 else none))
 
-theorem testBit_maskOf (ps : List (ℕ × ℕ)) (g k : ℕ) :
+theorem qd1 (ps : List (ℕ × ℕ)) (g k : ℕ) :
     (maskOf ps g).testBit k = true ↔ (g, k) ∈ ps := by
   unfold maskOf
-  rw [testBit_bitsOfList, List.mem_filterMap]
+  rw [qa3, List.mem_filterMap]
   constructor
   · rintro ⟨x, hx, h⟩
     split_ifs at h with hg
@@ -692,72 +692,72 @@ theorem testBit_maskOf (ps : List (ℕ × ℕ)) (g k : ℕ) :
   · intro h
     exact ⟨(g, k), h, by simp⟩
 
-def nextMasks (q Rp : ℕ) [NeZero q] (rd cd : Bool) (offs : List (ℤ × ℤ)) (X : ℕ) : List ℕ :=
+def qa1 (q Rp : ℕ) [NeZero q] (rd cd : Bool) (offs : List (ℤ × ℤ)) (X : ℕ) : List ℕ :=
   let ps := pairs q Rp rd cd offs X
   (List.range (q ^ (Rp + 1))).map (maskOf ps)
 
-theorem nextMasks_getD (rd cd : Bool) (offs : List (ℤ × ℤ)) (X : ℕ) (g : CD q Rp) :
-    (nextMasks q Rp rd cd offs X).getD g.val 0 = maskOf (pairs q Rp rd cd offs X) g.val := by
-  unfold nextMasks
+theorem qd4 (rd cd : Bool) (offs : List (ℤ × ℤ)) (X : ℕ) (g : CD q Rp) :
+    (qa1 q Rp rd cd offs X).getD g.val 0 = maskOf (pairs q Rp rd cd offs X) g.val := by
+  unfold qa1
   simp [List.getD_eq_getElem?_getD, List.getElem?_range, g.2]
 
-theorem sem_step (rd cd : Bool) (offs : List (ℤ × ℤ)) (X Y : ℕ) (g : CD q Rp)
-    (hY : (nextMasks q Rp rd cd offs X).getD g.val 0 = Y) (t' : ST q Rp) (ht' : t'.2.2 < 2 ^ Rp) :
+theorem qc4 (rd cd : Bool) (offs : List (ℤ × ℤ)) (X Y : ℕ) (g : CD q Rp)
+    (hY : (qa1 q Rp rd cd offs X).getD g.val 0 = Y) (t' : ST q Rp) (ht' : t'.2.2 < 2 ^ Rp) :
     Y.testBit (idx t') = true ↔ ∃ t : ST q Rp, t.2.2 < 2 ^ Rp ∧ X.testBit (idx t) = true ∧
       ∃ c', colrel cd t.2.1 c' ∧ okfl rd t.2.2 c' ∧ wm offs t.1 t.2.1 (some c') = g ∧ t' = nxt rd t c' := by
-  rw [← hY, nextMasks_getD, testBit_maskOf, mem_pairs]
+  rw [← hY, qd4, qd1, qe1]
   constructor
   · rintro ⟨t, h1, h2, c', h3, h4, h5, h6⟩
     refine ⟨t, h1, h2, c', h3, h4, Fin.ext h5, ?_⟩
-    exact (idx_inj _ _ (flnext_lt _ _ _ h1) ht' h6).symm
+    exact (qc8 _ _ (qa6 _ _ _ h1) ht' h6).symm
   · rintro ⟨t, h1, h2, c', h3, h4, h5, h6⟩
     exact ⟨t, h1, h2, c', h3, h4, by rw [h5], by rw [h6]⟩
 
-def finLetters (q Rp : ℕ) [NeZero q] (offs : List (ℤ × ℤ)) (X : ℕ) : List ℕ :=
+def qa5 (q Rp : ℕ) [NeZero q] (offs : List (ℤ × ℤ)) (X : ℕ) : List ℕ :=
   ((allST q Rp).filter (fun t => X.testBit (idx t))).map (fun t => (wm offs t.1 t.2.1 none).val)
 
-theorem mem_finLetters (offs : List (ℤ × ℤ)) (X : ℕ) (g : CD q Rp) :
-    g.val ∈ finLetters q Rp offs X ↔ ∃ t : ST q Rp, t.2.2 < 2 ^ Rp ∧ X.testBit (idx t) = true ∧
+theorem qd5 (offs : List (ℤ × ℤ)) (X : ℕ) (g : CD q Rp) :
+    g.val ∈ qa5 q Rp offs X ↔ ∃ t : ST q Rp, t.2.2 < 2 ^ Rp ∧ X.testBit (idx t) = true ∧
       wm offs t.1 t.2.1 none = g := by
-  unfold finLetters
+  unfold qa5
   simp only [List.mem_map, List.mem_filter, decide_eq_true_eq]
   constructor
   · rintro ⟨t, ⟨ht, hb⟩, h⟩
-    exact ⟨t, allST_fl t ht, hb, Fin.ext h⟩
+    exact ⟨t, qc7 t ht, hb, Fin.ext h⟩
   · rintro ⟨t, h1, h2, h3⟩
-    exact ⟨t, ⟨mem_allST t h1, h2⟩, by rw [h3]⟩
+    exact ⟨t, ⟨qc0 t h1, h2⟩, by rw [h3]⟩
 
 def accCnt (q Rp : ℕ) [NeZero q] (offs : List (ℤ × ℤ)) (X : ℕ) : ℕ :=
-  (Finset.univ.filter (fun g : CD q Rp => g.val ∈ finLetters q Rp offs X)).card
+  (Finset.univ.filter (fun g : CD q Rp => g.val ∈ qa5 q Rp offs X)).card
 
 def PK (q Rp : ℕ) [NeZero q] (rd cd : Bool) (offs : List (ℤ × ℤ)) (X : ℕ) (m : List (CD q Rp)) : Prop :=
   ∃ t : ST q Rp, t.2.2 < 2 ^ Rp ∧ X.testBit (idx t) = true ∧ Lang rd cd offs t m
 
-theorem PK_cons (rd cd : Bool) (offs : List (ℤ × ℤ)) (X Y : ℕ) (g h : CD q Rp) (m : List (CD q Rp))
-    (hY : (nextMasks q Rp rd cd offs X).getD g.val 0 = Y) :
+theorem qf3 (rd cd : Bool) (offs : List (ℤ × ℤ)) (X Y : ℕ) (g h : CD q Rp) (m : List (CD q Rp))
+    (hY : (qa1 q Rp rd cd offs X).getD g.val 0 = Y) :
     PK q Rp rd cd offs X (g :: h :: m) ↔ PK q Rp rd cd offs Y (h :: m) := by
   constructor
   · rintro ⟨t, h1, h2, hl⟩
-    rw [lang_cons] at hl
+    rw [qc1] at hl
     obtain ⟨c', c1, c2, c3, hl⟩ := hl
-    refine ⟨nxt rd t c', flnext_lt _ _ _ h1, ?_, hl⟩
-    rw [sem_step rd cd offs X Y g hY _ (flnext_lt _ _ _ h1)]
+    refine ⟨nxt rd t c', qa6 _ _ _ h1, ?_, hl⟩
+    rw [qc4 rd cd offs X Y g hY _ (qa6 _ _ _ h1)]
     exact ⟨t, h1, h2, c', c1, c2, c3, rfl⟩
   · rintro ⟨t', h1, h2, hl⟩
-    rw [sem_step rd cd offs X Y g hY _ h1] at h2
+    rw [qc4 rd cd offs X Y g hY _ h1] at h2
     obtain ⟨t, t1, t2, c', c1, c2, c3, rfl⟩ := h2
     refine ⟨t, t1, t2, ?_⟩
-    rw [lang_cons]
+    rw [qc1]
     exact ⟨c', c1, c2, c3, hl⟩
 
-theorem PK_single (rd cd : Bool) (offs : List (ℤ × ℤ)) (X : ℕ) (g : CD q Rp) :
-    PK q Rp rd cd offs X [g] ↔ g.val ∈ finLetters q Rp offs X := by
-  rw [mem_finLetters]
+theorem qc3 (rd cd : Bool) (offs : List (ℤ × ℤ)) (X : ℕ) (g : CD q Rp) :
+    PK q Rp rd cd offs X [g] ↔ g.val ∈ qa5 q Rp offs X := by
+  rw [qd5]
   constructor
   · rintro ⟨t, h1, h2, hl⟩
-    exact ⟨t, h1, h2, (lang_single _ _ _ _ _).1 hl⟩
+    exact ⟨t, h1, h2, (qb7 _ _ _ _ _).1 hl⟩
   · rintro ⟨t, h1, h2, h3⟩
-    exact ⟨t, h1, h2, (lang_single _ _ _ _ _).2 h3⟩
+    exact ⟨t, h1, h2, (qb7 _ _ _ _ _).2 h3⟩
 
 instance finLen (C : Type) [Fintype C] (n : ℕ) (P : List C → Prop) :
     Finite {l : List C // l.length = n ∧ P l} := by
@@ -767,7 +767,7 @@ instance finLen (C : Type) [Fintype C] (n : ℕ) (P : List C → Prop) :
     simp only [Subtype.mk.injEq] at h
     exact Subtype.ext h)
 
-theorem card_succ {C : Type} [Fintype C] (n : ℕ) (P : List C → Prop) (Q : C → List C → Prop)
+theorem qe4 {C : Type} [Fintype C] (n : ℕ) (P : List C → Prop) (Q : C → List C → Prop)
     (h : ∀ g m', m'.length = n + 1 → (P (g :: m') ↔ Q g m')) :
     Nat.card {m : List C // m.length = n + 2 ∧ P m} =
       ∑ g : C, Nat.card {m : List C // m.length = n + 1 ∧ Q g m} := by
@@ -793,7 +793,7 @@ def iterV (NX : List (List ℕ)) (ac : List ℕ) : ℕ → List ℕ
   | 0 => ac
   | n + 1 => stepV NX (iterV NX ac n)
 
-theorem sum_map_getD (f : ℕ → ℕ) (row : List ℕ) :
+theorem qb5 (f : ℕ → ℕ) (row : List ℕ) :
     (row.map f).sum = ∑ i ∈ Finset.range row.length, f (row.getD i 0) := by
   induction row with
   | nil => simp
@@ -802,14 +802,14 @@ theorem sum_map_getD (f : ℕ → ℕ) (row : List ℕ) :
     rw [Finset.sum_range_succ', ih]
     simp [add_comm]
 
-theorem iterV_succ (NX : List (List ℕ)) (ac : List ℕ) (n k : ℕ) (hk : k < NX.length) :
+theorem qb9 (NX : List (List ℕ)) (ac : List ℕ) (n k : ℕ) (hk : k < NX.length) :
     (iterV NX ac (n + 1)).getD k 0 = ((NX.getD k []).map (fun j => (iterV NX ac n).getD j 0)).sum := by
   simp [iterV, stepV, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hk]
 
-theorem count_PK (rd cd : Bool) (offs : List (ℤ × ℤ)) (Ms : List ℕ) (NX : List (List ℕ)) (ac : List ℕ)
+theorem qe9 (rd cd : Bool) (offs : List (ℤ × ℤ)) (Ms : List ℕ) (NX : List (List ℕ)) (ac : List ℕ)
     (hN : NX.length = Ms.length)
     (hrow : ∀ k < Ms.length, (NX.getD k []).length = q ^ (Rp + 1) ∧ ∀ j ∈ NX.getD k [], j < Ms.length)
-    (hstep : ∀ k < Ms.length, nextMasks q Rp rd cd offs (Ms.getD k 0) =
+    (hstep : ∀ k < Ms.length, qa1 q Rp rd cd offs (Ms.getD k 0) =
       (NX.getD k []).map (fun j => Ms.getD j 0))
     (hacc : ∀ k < Ms.length, ac.getD k 0 = accCnt q Rp offs (Ms.getD k 0)) :
     ∀ (n k : ℕ), k < Ms.length →
@@ -822,12 +822,12 @@ theorem count_PK (rd cd : Bool) (offs : List (ℤ × ℤ)) (Ms : List ℕ) (NX :
     simp only [iterV]
     rw [hacc k hk]
     have e : {m : List (CD q Rp) // m.length = 0 + 1 ∧ PK q Rp rd cd offs (Ms.getD k 0) m} ≃
-        {g : CD q Rp // g.val ∈ finLetters q Rp offs (Ms.getD k 0)} :=
+        {g : CD q Rp // g.val ∈ qa5 q Rp offs (Ms.getD k 0)} :=
       { toFun := fun x => match x with
           | ⟨[], hl, _⟩ => absurd hl (by simp)
-          | ⟨[g], _, hp⟩ => ⟨g, (PK_single _ _ _ _ _).1 hp⟩
+          | ⟨[g], _, hp⟩ => ⟨g, (qc3 _ _ _ _ _).1 hp⟩
           | ⟨_ :: _ :: _, hl, _⟩ => absurd hl (by simp)
-        invFun := fun g => ⟨[g.1], by simp, (PK_single _ _ _ _ _).2 g.2⟩
+        invFun := fun g => ⟨[g.1], by simp, (qc3 _ _ _ _ _).2 g.2⟩
         left_inv := by
           rintro ⟨l, hl, hp⟩
           match l, hl, hp with
@@ -843,9 +843,9 @@ theorem count_PK (rd cd : Bool) (offs : List (ℤ × ℤ)) (Ms : List ℕ) (NX :
     intro k hk
     have hk' : k < NX.length := by rw [hN]; exact hk
     obtain ⟨hlen, hlt⟩ := hrow k hk
-    rw [card_succ n (PK q Rp rd cd offs (Ms.getD k 0))
+    rw [qe4 n (PK q Rp rd cd offs (Ms.getD k 0))
       (fun g m' => PK q Rp rd cd offs (Ms.getD ((NX.getD k []).getD g.val 0) 0) m')]
-    · rw [iterV_succ NX ac n k hk', sum_map_getD, hlen]
+    · rw [qb9 NX ac n k hk', qb5, hlen]
       rw [← Fin.sum_univ_eq_sum_range (fun i => (iterV NX ac n).getD ((NX.getD k []).getD i 0) 0)]
       apply Finset.sum_congr rfl
       intro g _
@@ -859,33 +859,33 @@ theorem count_PK (rd cd : Bool) (offs : List (ℤ × ℤ)) (Ms : List ℕ) (NX :
       cases m' with
       | nil => simp at hm'
       | cons h m =>
-        apply PK_cons rd cd offs _ _ g h m
+        apply qf3 rd cd offs _ _ g h m
         have hg : g.val < (NX.getD k []).length := by rw [hlen]; exact g.2
         rw [hstep k hk, List.getD_eq_getElem _ _ (by simpa using hg), List.getElem_map,
           List.getD_eq_getElem _ _ hg]
 
-def initMask (q Rp : ℕ) [NeZero q] (rd : Bool) : ℕ :=
-  bitsOfList (((List.finRange (q ^ (Rp + 1))).filter (fun c0 => decide (okfl rd (2 ^ Rp - 1) c0))).map
+def qa7 (q Rp : ℕ) [NeZero q] (rd : Bool) : ℕ :=
+  qa0 (((List.finRange (q ^ (Rp + 1))).filter (fun c0 => decide (okfl rd (2 ^ Rp - 1) c0))).map
     (fun c0 => idx (init rd c0)))
 
-theorem PK_init (rd cd : Bool) (offs : List (ℤ × ℤ)) (m : List (CD q Rp)) :
-    PK q Rp rd cd offs (initMask q Rp rd) m ↔ ∃ c0, okfl rd (2 ^ Rp - 1) c0 ∧ Lang rd cd offs (init rd c0) m := by
+theorem qf2 (rd cd : Bool) (offs : List (ℤ × ℤ)) (m : List (CD q Rp)) :
+    PK q Rp rd cd offs (qa7 q Rp rd) m ↔ ∃ c0, okfl rd (2 ^ Rp - 1) c0 ∧ Lang rd cd offs (init rd c0) m := by
   constructor
   · rintro ⟨t, h1, h2, hl⟩
-    unfold initMask at h2
-    rw [testBit_bitsOfList, List.mem_map] at h2
+    unfold qa7 at h2
+    rw [qa3, List.mem_map] at h2
     obtain ⟨c0, hc0, he⟩ := h2
     rw [List.mem_filter] at hc0
-    have := idx_inj _ _ (flnext_lt _ _ _ (by
+    have := qc8 _ _ (qa6 _ _ _ (by
       have : 2 ^ Rp - 1 < 2 ^ Rp := Nat.sub_lt (by positivity) one_pos
       exact this)) h1 he
     subst this
     exact ⟨c0, by simpa using hc0.2, hl⟩
   · rintro ⟨c0, hok, hl⟩
     have hlt : 2 ^ Rp - 1 < 2 ^ Rp := Nat.sub_lt (by positivity) one_pos
-    refine ⟨init rd c0, flnext_lt _ _ _ hlt, ?_, hl⟩
-    unfold initMask
-    rw [testBit_bitsOfList, List.mem_map]
+    refine ⟨init rd c0, qa6 _ _ _ hlt, ?_, hl⟩
+    unfold qa7
+    rw [qa3, List.mem_map]
     exact ⟨c0, List.mem_filter.2 ⟨List.mem_finRange _, by simpa using hok⟩, rfl⟩
 
 theorem a_eq (rd cd : Bool) (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ → ℕ → Prop)
@@ -894,66 +894,23 @@ theorem a_eq (rd cd : Bool) (offs : List (ℤ × ℤ)) (nb : ℕ → ℕ → ℕ
       ((i' = i ∧ j' = j) ∨ ∃ d ∈ offs, (i' : ℤ) = i + d.1 ∧ (j' : ℤ) = j + d.2))
     (hoffs : ∀ d ∈ offs, d.2 = -1 ∨ d.2 = 0 ∨ d.2 = 1) (n : ℕ)
     (P : (Fin (Rp + 1) → Fin (n + 1) → Fin q) → Prop) [DecidablePred P]
-    (hP : ∀ B, P B ↔ SortedG rd cd B)
+    (hP : ∀ B, P B ↔ qa9 rd cd B)
     (Ms : List ℕ) (NX : List (List ℕ)) (ac : List ℕ)
     (hN : NX.length = Ms.length)
     (hrow : ∀ k < Ms.length, (NX.getD k []).length = q ^ (Rp + 1) ∧ ∀ j ∈ NX.getD k [], j < Ms.length)
-    (hstep : ∀ k < Ms.length, nextMasks q Rp rd cd offs (Ms.getD k 0) =
+    (hstep : ∀ k < Ms.length, qa1 q Rp rd cd offs (Ms.getD k 0) =
       (NX.getD k []).map (fun j => Ms.getD j 0))
     (hacc : ∀ k < Ms.length, ac.getD k 0 = accCnt q Rp offs (Ms.getD k 0))
-    (k0 : ℕ) (hk0 : k0 < Ms.length) (hinit : Ms.getD k0 0 = initMask q Rp rd) :
+    (k0 : ℕ) (hk0 : k0 < Ms.length) (hinit : Ms.getD k0 0 = qa7 q Rp rd) :
     (((Finset.univ : Finset (Fin (Rp + 1) → Fin (n + 1) → Fin q)).filter P).image (minNbG nb)).card =
       (iterV NX ac n).getD k0 0 := by
-  rw [card_eq rd cd offs nb hnb hoffs (n + 1) P hP, ← count_PK rd cd offs Ms NX ac hN hrow hstep hacc n k0 hk0]
+  rw [qf1 rd cd offs nb hnb hoffs (n + 1) P hP, ← qe9 rd cd offs Ms NX ac hN hrow hstep hacc n k0 hk0]
   apply Nat.card_congr
   apply Equiv.subtypeEquivRight
   intro m
-  rw [lang0_iff, hinit, PK_init]
+  rw [qe3, hinit, qf2]
 
-theorem minNbG_transpose (nb : ℕ → ℕ → ℕ → ℕ → Prop) [∀ i j i' j', Decidable (nb i j i' j')]
-    {n k : ℕ} (A : Fin n → Fin k → Fin q) (i : Fin n) (j : Fin k) :
-    minNbG nb A i j =
-      minNbG (fun x y x' y' => nb y x y' x') (fun a b => A b a) j i := by
-  unfold minNbG
-  apply le_antisymm
-  · apply Finset.le_inf
-    intro p hp
-    have hp' := (Finset.mem_filter.1 hp).2
-    exact Finset.inf_le (f := fun p : Fin n × Fin k => A p.1 p.2)
-      (Finset.mem_filter.2 ⟨Finset.mem_univ _, hp'⟩ : (p.2, p.1) ∈ _) |> fun h => by simpa using h
-  · apply Finset.le_inf
-    intro p hp
-    have hp' := (Finset.mem_filter.1 hp).2
-    exact Finset.inf_le (f := fun p : Fin k × Fin n => A p.2 p.1)
-      (Finset.mem_filter.2 ⟨Finset.mem_univ _, hp'⟩ : (p.2, p.1) ∈ _) |> fun h => by simpa using h
-
-theorem card_transpose (n k : ℕ) (PA : (Fin n → Fin k → Fin q) → Prop) [DecidablePred PA]
-    (PB : (Fin k → Fin n → Fin q) → Prop) [DecidablePred PB]
-    (hP : ∀ A, PA A ↔ PB ((Equiv.piComm (fun _ _ => Fin q)) A))
-    (f : (Fin n → Fin k → Fin q) → (Fin n → Fin k → Fin q))
-    (g : (Fin k → Fin n → Fin q) → (Fin k → Fin n → Fin q))
-    (hf : ∀ A, f A = (Equiv.piComm (fun _ _ => Fin q)).symm (g ((Equiv.piComm (fun _ _ => Fin q)) A))) :
-    (((Finset.univ : Finset (Fin n → Fin k → Fin q)).filter PA).image f).card =
-      (((Finset.univ : Finset (Fin k → Fin n → Fin q)).filter PB).image g).card := by
-  set T := Equiv.piComm (fun (_ : Fin n) (_ : Fin k) => Fin q) with hT
-  have h1 : ((Finset.univ : Finset (Fin n → Fin k → Fin q)).filter PA).image T =
-      (Finset.univ : Finset (Fin k → Fin n → Fin q)).filter PB := by
-    ext B
-    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨A, hA, rfl⟩
-      exact (hP A).1 hA
-    · intro hB
-      exact ⟨T.symm B, (hP _).2 (by simpa using hB), by simp⟩
-  have h2 : ((Finset.univ : Finset (Fin n → Fin k → Fin q)).filter PA).image f =
-      ((((Finset.univ : Finset (Fin n → Fin k → Fin q)).filter PA).image T).image g).image T.symm := by
-    rw [Finset.image_image, Finset.image_image]
-    apply Finset.image_congr
-    intro A _
-    exact hf A
-  rw [h2, Finset.card_image_of_injective _ T.symm.injective, h1]
-
-theorem rec_iterV (Ms : List ℕ) (NX : List (List ℕ)) (ac : List ℕ) (M : ℕ)
+theorem qe0 (Ms : List ℕ) (NX : List (List ℕ)) (ac : List ℕ) (M : ℕ)
     (hN : NX.length = Ms.length)
     (hrow : ∀ k < Ms.length, (NX.getD k []).length = M ∧ ∀ j ∈ NX.getD k [], j < Ms.length)
     (m n0 : ℕ) (c : ℕ → ℤ)
@@ -969,7 +926,7 @@ theorem rec_iterV (Ms : List ℕ) (NX : List (List ℕ)) (ac : List ℕ) (M : �
         ∑ i ∈ Finset.range (NX.getD k []).length,
           ((iterV NX ac (n0 + n + j)).getD ((NX.getD k []).getD i 0) 0 : ℤ) := by
       intro j
-      rw [show n0 + (n + 1) + j = (n0 + n + j) + 1 by omega, iterV_succ NX ac _ k hk', sum_map_getD]
+      rw [show n0 + (n + 1) + j = (n0 + n + j) + 1 by omega, qb9 NX ac _ k hk', qb5]
       push_cast
       rfl
     simp only [e, Finset.mul_sum]
@@ -993,9 +950,9 @@ def ac : List ℕ := [4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1
 
 theorem hN : NX.length = Ms.length := by decide +kernel
 theorem hrow : ∀ k < Ms.length, (NX.getD k []).length = 4 ^ (1 + 1) ∧ ∀ j ∈ NX.getD k [], j < Ms.length := by decide +kernel
-theorem hstep : ∀ k < Ms.length, nextMasks 4 1 true false offs (Ms.getD k 0) = (NX.getD k []).map (fun j => Ms.getD j 0) := by decide +kernel
+theorem hstep : ∀ k < Ms.length, qa1 4 1 true false offs (Ms.getD k 0) = (NX.getD k []).map (fun j => Ms.getD j 0) := by decide +kernel
 theorem hacc : ∀ k < Ms.length, ac.getD k 0 = accCnt 4 1 offs (Ms.getD k 0) := by decide +kernel
-theorem hinit : Ms.getD 0 0 = initMask 4 1 true := by decide +kernel
+theorem hinit : Ms.getD 0 0 = qa7 4 1 true := by decide +kernel
 
 def cc : ℕ → ℤ := fun j => ([1, -6, 15, -20, 15, -6, 1] : List ℤ).getD j 0
 def cr : ℕ → ℤ := fun j => cc (6 - j)
@@ -1015,7 +972,7 @@ theorem hrecI : ∀ b, 1 ≤ b → ∑ j ∈ Finset.range (6 + 1), cr j * ((iter
   intro b hb
   by_cases h : 1 ≤ b
   · obtain ⟨n, rfl⟩ : ∃ n, b = 1 + n := ⟨b - 1, by omega⟩
-    exact rec_iterV Ms NX ac (4 ^ (1 + 1)) hN hrow 6 1 cr h0all n 0 (by decide)
+    exact qe0 Ms NX ac (4 ^ (1 + 1)) hN hrow 6 1 cr h0all n 0 (by decide)
   · have := hinitx (b - 1) (by omega)
     rwa [show 1 + (b - 1) = b by omega] at this
 theorem hrecA (m : ℕ) (hm : 1 ≤ m) : ∑ j ∈ Finset.range (6 + 1), cr j * (a (m + j + 1) : ℤ) = 0 := by

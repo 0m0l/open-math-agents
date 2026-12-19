@@ -1,45 +1,19 @@
 import OMAStatements.S_mo_230766
 
 /-!
-MathOverflow 230766. Credit: @koolkao.
-
-In `ℝ^(k+3)` take `u = e₀`, `v = -e₀`, `w = e₁`, `x = -e₁` and
-`y = (-1/9, -8/9, 4/9, 0, …)`. Then `u + v + x = x`, `u + v + y = y`, `u + w + x = e₀` and
-`u + w + y = (8/9, 1/9, 4/9, 0, …)`, all unit vectors. (A rational variant of the example in the
-answer by Steffen Kionke.)
+Koolkao's formalization of Slava's question uses the antipodal construction
+in Steffen Kionke's MathOverflow answer. Here all five vectors and the four
+triple sums are signed permutations of (3/5, 4/5, 0), padded with zeros.
 -/
 
 open OMA.S_mo_230766
 
-private noncomputable def pt (k : ℕ) (a b c : ℝ) : EuclideanSpace ℝ (Fin (k + 3)) :=
-  WithLp.toLp 2 (fun i => if i.val = 0 then a else if i.val = 1 then b else
-    if i.val = 2 then c else 0)
-
-private lemma add_pt (k : ℕ) (a b c x y z : ℝ) :
-    pt k a b c + pt k x y z = pt k (a+x) (b+y) (c+z) := by
-  ext i
-  simp only [pt, PiLp.add_apply]
-  split_ifs <;> ring
-
-private lemma norm_pt (k : ℕ) (a b c : ℝ) :
-    ‖pt k a b c‖ = Real.sqrt (a^2 + b^2 + c^2) := by
-  rw [EuclideanSpace.norm_eq]
-  congr 1
-  simp [pt, Fin.sum_univ_succ, Real.norm_eq_abs, sq_abs]
-  ring
-
-private lemma admits (k : ℕ) : Admits (k + 3) := by
-  refine ⟨pt k 1 0 0, pt k (-1) 0 0, pt k 0 1 0, pt k 0 (-1) 0,
-    pt k (-1/9) (-8/9) (4/9), ?_, ?_⟩
-  · simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-      not_or, List.nodup_nil, and_true, not_false_eq_true]
-    repeat' constructor
-    all_goals
-      intro h
-      have h₀ := congrArg (· ⟨0, by omega⟩) h
-      have h₁ := congrArg (· ⟨1, by omega⟩) h
-      norm_num [pt] at h₀ <;> norm_num [pt] at h₁
-  · norm_num [add_pt, norm_pt]
+private theorem admits (k : ℕ) : Admits (k + 3) := by
+  let p (x y z : ℝ) : EuclideanSpace ℝ (Fin (k + 3)) :=
+    WithLp.toLp 2 (Fin.cons (x / 5) (Fin.cons (y / 5) (Fin.cons (z / 5) fun _ => 0)))
+  refine ⟨p 3 0 4, p (-3) 0 (-4), p 3 0 (-4), p (-3) 4 0, p (-3) (-4) 0, ?_, ?_⟩
+  · norm_num [p, List.nodup_cons, (WithLp.toLp_injective 2).eq_iff, funext_iff, Fin.forall_fin_succ]
+  · norm_num [p, EuclideanSpace.norm_eq, PiLp.add_apply, Fin.sum_univ_succ, Real.norm_eq_abs]
 
 theorem OMA.solution : type_of% @OMA.S_mo_230766.main := by
   refine ⟨admits 0, fun d hd => ?_⟩

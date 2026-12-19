@@ -1,6 +1,6 @@
 import OMAStatements.S_mo_466452
 
-open CategoryTheory CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits Multiplicative
 
 theorem OMA.solution : type_of% @OMA.S_mo_466452.main := by
   constructor
@@ -12,7 +12,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_466452.main := by
       NatIso.ofComponents (fun _ => { hom := (), inv := () })
     refine ⟨Pt, Pt, I, F, G, Pt, 𝟙 Pt, 𝟙 Pt, comm, fun cone _ hfac => ?_⟩
     rcases hfac with ⟨lift, _, _, _⟩
-    let x : cone.pt := lift.toFunctor.obj ⟨()⟩
+    let x := lift.toFunctor.obj ⟨()⟩
     have hcond : (cone.fst ≫ F).toFunctor.obj x = (cone.snd ≫ G).toFunctor.obj x :=
       congrArg (fun k : cone.pt ⟶ I => k.toFunctor.obj x) cone.condition
     change WalkingIso.zero = WalkingIso.one at hcond
@@ -24,20 +24,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_466452.main := by
     let comm : (𝟙 Pt ≫ q).toFunctor ≅ (𝟙 Pt ≫ q).toFunctor :=
       NatIso.ofComponents
         (fun _ =>
-          { hom := Multiplicative.ofAdd (1 : ℤ)
-            inv := Multiplicative.ofAdd (-1 : ℤ)
+          { hom := ofAdd (1 : ℤ)
+            inv := ofAdd (-1 : ℤ)
             hom_inv_id := by
-              change Multiplicative.ofAdd (-1 : ℤ) * Multiplicative.ofAdd (1 : ℤ) = 1
+              change ofAdd (-1 : ℤ) * ofAdd (1 : ℤ) = 1
               rw [← ofAdd_add]
               simp
             inv_hom_id := by
-              change Multiplicative.ofAdd (1 : ℤ) * Multiplicative.ofAdd (-1 : ℤ) = 1
+              change ofAdd (1 : ℤ) * ofAdd (-1 : ℤ) = 1
               rw [← ofAdd_add]
               simp })
         (fun {x y} u => by
           rcases x with ⟨⟨⟩⟩
           rcases y with ⟨⟨⟩⟩
-          change Multiplicative.ofAdd (1 : ℤ) * 1 = 1 * Multiplicative.ofAdd (1 : ℤ)
+          change ofAdd (1 : ℤ) * 1 = 1 * ofAdd (1 : ℤ)
           simp)
     refine ⟨Pt, Pt, 𝟙 Pt, 𝟙 Pt, W, q, comm, fun cocone _ hfac => ?_⟩
     rcases hfac with ⟨desc, iso, hcoh⟩
@@ -50,6 +50,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_466452.main := by
       change iso.inv.app ⟨()⟩ ≫ 𝟙 _ ≫ iso.hom.app ⟨()⟩ = 𝟙 _
       rw [Category.id_comp]
       exact iso.inv_hom_id_app ⟨()⟩
-    have h1 : (1 : Multiplicative ℤ) = Multiplicative.ofAdd (1 : ℤ) := hlhs.symm.trans h0
-    have h01 : (0 : ℤ) = 1 := Multiplicative.ofAdd.injective (by simpa using h1)
+    have h1 : (1 : Multiplicative ℤ) = ofAdd (1 : ℤ) := hlhs.symm.trans h0
+    have h01 : (0 : ℤ) = 1 := ofAdd.injective (by simpa using h1)
     omega
+

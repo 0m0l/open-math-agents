@@ -14,6 +14,5 @@ lemma L c : ∀ n, seq c n = (n+c)*n !
 
 theorem OMA.solution : type_of% @OMA.S_mo_476452.main := fun c hc =>
   have R k : ratio c k = formula c k := by
-    have : (k:ℚ)+c ≠ 0 := by positivity
     simp [ratio, formula, L, factorial]; field_simp; ring
   ⟨L _, fun _ _ => R _, fun _ => R _⟩
