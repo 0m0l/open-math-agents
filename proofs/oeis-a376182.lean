@@ -95,3 +95,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a376182.main := by
     have b := bd lo' hi' eq
     split_ifs at a b <;> obtain rfl : n = m := (by have := mo.reflect_lt (a.1.trans_le b.2.1); have := mo.reflect_lt (b.1.trans_le a.2.1); omega) <;>
       obtain rfl : k = j := (by omega) <;> rfl
+ 
