@@ -29,6 +29,18 @@ This is a public key only. `tests/hz1_prod_receipt.json` holds it with a real ac
 Because the hourly deploy (`--force`) replaces dashboard variables, the value must be changed in cloudflare.config.ts
 when the owner decides to trust the key.
 
+### The receipt's seq is hz1's own (fix of 19 Dec 2026)
+
+hz1's signed record carries hz1's OWN result counter as `seq` (its events cursor), never the site's receipt number: the
+first shadow claim (c20261219161352381816038, 55 files) read `receipt_mismatch` on every row (record seq 1712..1719,
+site receipts 88023..95018), and the POST body has no field hz1 signs back. `verifyReceipt` now takes a record whose seq
+differs only with the claim making the call: its `client_batch_id` must be `<claim>-r<round>-p<part>` (the site lanes)
+or `<claim>-p<part>` (the accept lane) for exactly that claim (no `-` in the claim id, so the prefix names one claim),
+and its path, sha256 and (when the caller has one) git_blob must be the receipt's. Every other check is unchanged
+(signature, key, version, alg, expiry; in SQL not_held, path/sha/blob against `sub_receipts`). Replay: a receipt made
+for another claim never binds; within one claim it binds only to a receipt of the same path and bytes, and two such
+receipts in one claim are held apart by `earlier_outstanding`/`path_landed` (the credit is per path).
+
 ## Shadow numbers
 
 `sub_accept` per receipt: `would_credit`, `would_credit_sans_ledger` (the same with the PR ledger's reasons,
