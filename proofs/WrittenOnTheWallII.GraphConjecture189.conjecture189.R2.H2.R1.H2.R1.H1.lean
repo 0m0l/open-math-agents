@@ -1,4 +1,11 @@
 import OMAReductions.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2_H2_R1_H2_R1
+open Finset renaming mem_insert_of_mem → 𝒱,card_insert_of_notMem → 𝒼,range → 𝒽,mem_image → 𝓂,exists_mem_notMem_of_card_lt_card → 𝓅,card_le_card → 𝓈,one_lt_card → 𝓉,mem_filter → 𝓌,mem_range → 𝓏,mem_inter → 𝓐,mem_insert_self → 𝓖,card_image_le → 𝓛,mem_insert → 𝓡,card_univ → 𝓦,card_pos → 𝓪,univ → 𝓮,nonempty_iff_ne_empty → 𝓳,exists_mem_ne → 𝓴,eq_of_subset_of_card_le → 𝓵,card_image_of_injective → 𝓶,card_eq_one → 𝓷,card → 𝓸
+open Fintype renaming card → 𝓃,card_coe → 𝓠,card_fin → 𝓲
+open Function renaming Injective → 𝓚
+open List renaming mem_reverse → 𝒜,getD_eq_getElem → 𝒝,mem_of_mem_tail → 𝒞,mem_toFinset → 𝒡,mem_of_mem_head? → 𝒢,mem_append → 𝒣,getLast?_eq_some_getLast → 𝒤,mem_of_getLast? → 𝒥,mem_append_right → 𝒦,isChain_append → 𝒧,isChain_reverse → 𝒩,nodup_cons → 𝒪,append_of_mem → 𝒬,mem_append_left → 𝒭,getLast?_reverse → 𝒯,nodup_reverse → 𝒰,getElem?_eq_getElem → 𝒲,mem_cons → 𝒳,head?_eq_some_head → 𝒴,getLast?_append_of_ne_nil → 𝒵,head?_reverse → 𝒶,nodup_append → 𝒷,getLast?_append → 𝒸,isChain_singleton → 𝒹,isChain_cons_cons → 𝒺,getElem_of_mem → 𝒾,head?_append_of_ne_nil → 𝒿,getLast?_cons → 𝓀,head?_append → 𝓁,getLast_eq_getElem → 𝓄,nodup_singleton → 𝓆,mem_cons_of_mem → 𝓇,isChain_split → 𝓊,getLast?_take → 𝓋,reverse_perm → 𝓍,isChain_cons → 𝓎,head?_take → 𝓑,head?_drop → 𝓒,toFinset_card_of_nodup → 𝓓,dropLast_append_cons → 𝓔,length_pos_of_mem → 𝓘,head?_eq_some_iff → 𝓙,dropLast_concat → 𝓜,mem_singleton → 𝓢,mem_cons_self → 𝓣,getLast?_drop → 𝓥,take_sublist → 𝓧,getElem_drop → 𝓨,drop_sublist → 𝓩,isChain_nil → 𝓫,cons_ne_nil → 𝓬,mem_map → 𝓯,take_append_drop → 𝓹,sublist_append_right → 𝓺,reverse_reverse → 𝓻,reverse_prefix → 𝓼,prefix_refl → 𝓽,perm_append_comm → 𝓾,nodup_nil → 𝓿,ne_nil_of_mem → 𝔀,mem_take_iff_getElem → 𝔁,mem_of_head? → 𝔂,map_cons → 𝔃,length_take_of_le → 𝔄,length_drop → 𝔅,length_cons → 𝔆,isChain_map → 𝔇,head_mem → 𝔈,head?_cons → 𝔉,getLast?_map → 𝔊,getLast?_eq_some_iff → 𝔋,getLast?_eq_none_iff → 𝔌,getLast?_append_cons → 𝔍,getElem?_drop → 𝔎,drop_sublist_drop_left → 𝔏
+open List.IsChain renaming cons_of_ne_nil → 𝒻
+open Option.some renaming inj → 𝒠
+
 -- Written on the Wall II, Graph 189. Integration by @ali-hamdan-007.
 -- R2 by @carl2sheriff, with R1 path and metric arguments by
 -- @computerfreak97 (PR 2971) and philipsaint's Dirac formalization.
@@ -15,17 +22,17 @@ private def Cyc (G : SimpleGraph V) (c : List V) : Prop :=
   c.IsChain G.Adj ∧ ∀ a ∈ c.getLast?, ∀ b ∈ c.head?, G.Adj a b
 private lemma rot {c : List V} (hc : Cyc G c) {q : V} (hq : q ∈ c) :
     ∃ c' : List V, c'.Perm c ∧ c'.IsChain G.Adj ∧ c'.head? = some q := by
-  obtain ⟨A, B, rfl⟩ := List.append_of_mem hq
-  refine ⟨(q :: B) ++ A, List.perm_append_comm, ?_, by simp⟩
+  obtain ⟨A, B, rfl⟩ := 𝒬 hq
+  refine ⟨(q :: B) ++ A, 𝓾, ?_, by simp⟩
   obtain ⟨hch, hcl⟩ := hc
-  rw [List.isChain_append] at hch
-  refine List.isChain_append.2 ⟨hch.2.1, hch.1, ?_⟩
+  rw [𝒧] at hch
+  refine 𝒧.2 ⟨hch.2.1, hch.1, ?_⟩
   intro x hx y hy
   apply hcl
-  · rw [List.getLast?_append]
+  · rw [𝒸]
     have : (q :: B).getLast? = some x := hx
     simp [this]
-  · rw [List.head?_append, hy]
+  · rw [𝓁, hy]
     rfl
 private lemma edge_not_mem {u v : V} (p : G.Walk u v) (hp : p.IsPath) (hlen : 2 ≤ p.length) :
     s(u, v) ∉ p.edges := by
@@ -33,9 +40,9 @@ private lemma edge_not_mem {u v : V} (p : G.Walk u v) (hp : p.IsPath) (hlen : 2 
   | nil => simp at hlen
   | @cons _ w _ hadj p' =>
     intro hmem
-    rw [Walk.edges_cons, List.mem_cons] at hmem
+    rw [Walk.edges_cons, 𝒳] at hmem
     have hnd := hp.support_nodup
-    rw [Walk.support_cons, List.nodup_cons] at hnd
+    rw [Walk.support_cons, 𝒪] at hnd
     rcases hmem with h | h
     · rcases Sym2.eq_iff.mp h with ⟨-, h2⟩ | ⟨h1, -⟩
       · subst h2
@@ -62,12 +69,12 @@ private lemma cycle_of_list (c : List V) (hnd : c.Nodup) (hc : Cyc G c) (h3 : 3 
   have hadj : G.Adj (c.head hne) (c.getLast hne) := by
     refine (?_ : G.Adj (c.getLast hne) (c.head hne)).symm
     apply hc.2
-    · exact List.getLast?_eq_some_getLast hne
-    · exact List.head?_eq_some_head hne
+    · exact 𝒤 hne
+    · exact 𝒴 hne
   refine ⟨c.head hne, Walk.cons hadj W.reverse, ?_, ?_⟩
   · rw [Walk.cons_isCycle_iff]
     refine ⟨hpath.reverse, ?_⟩
-    rw [Walk.edges_reverse, List.mem_reverse]
+    rw [Walk.edges_reverse, 𝒜]
     exact edge_not_mem W hpath (by omega)
   · rw [Walk.length_cons, Walk.length_reverse, hWl]
     omega
@@ -76,7 +83,7 @@ private lemma getD_zero (l : List V) (hl : l ≠ []) (d : V) : l.getD 0 d = l.he
   | nil => exact absurd rfl hl
   | cons a t => rfl
 private lemma getD_last (l : List V) (hl : l ≠ []) (d : V) : l.getD (l.length - 1) d = l.getLast hl := by
-  rw [List.getLast_eq_getElem, List.getD_eq_getElem]
+  rw [𝓄, 𝒝]
 private theorem rotate_low {low : V} {first : V} {T : List V}
     (nd : (low :: first :: T).Nodup) (ch : (low :: first :: T).IsChain G.Adj)
     (maximal : ∀ L : List V, L.Nodup → L.IsChain G.Adj → L.length ≤ (low :: first :: T).length)
@@ -88,14 +95,14 @@ private theorem rotate_low {low : V} {first : V} {T : List V}
     by_contra h
     have outside : w ∉ low :: first :: T := by simp [ew.ne.symm,diff,h]
     have ext := maximal (w :: low :: first :: T) (nd.cons outside)
-      (List.IsChain.cons_of_ne_nil (by simp) ch ew.symm)
+      (𝒻 (by simp) ch ew.symm)
     simp at ext
-  obtain ⟨A,B,rfl⟩ := List.append_of_mem mem
+  obtain ⟨A,B,rfl⟩ := 𝒬 mem
   let S := low :: first :: A
   let R := w :: B
   change (S ++ R).Nodup at nd
   change (S ++ R).IsChain _ at ch
-  have rev : S.reverse.IsChain G.Adj := List.isChain_reverse.mpr
+  have rev : S.reverse.IsChain G.Adj := 𝒩.mpr
     (ch.left_of_append.imp fun _ _ e => e.symm)
   have chain : (S.reverse ++ R).IsChain G.Adj := by
     apply rev.append ch.right_of_append
@@ -103,17 +110,17 @@ private theorem rotate_low {low : V} {first : V} {T : List V}
     have av : low = a := by simpa [S] using ha
     have bv : w = b := by simpa [R] using hb
     exact av ▸ bv ▸ ew
-  have outside : low ∉ (first :: A) ++ R := (List.nodup_cons.mp nd).1
+  have outside : low ∉ (first :: A) ++ R := (𝒪.mp nd).1
   have head : (S.reverse ++ R).head? ≠ some low := by
     intro h
-    rw [List.head?_append_of_ne_nil _ (by simp [S]),List.head?_reverse] at h
+    rw [𝒿 _ (by simp [S]),𝒶] at h
     have last : (first :: A).getLast? = some low := by simpa [S] using h
-    exact outside (List.mem_append_left _ (List.mem_of_getLast? last))
+    exact outside (𝒭 _ (𝒥 last))
   have last : (S.reverse ++ R).getLast? ≠ some low := by
     intro h
-    have lastR : R.getLast? = some low := by simpa [R,List.getLast?_append] using h
-    exact outside (List.mem_append_right _ (List.mem_of_getLast? lastR))
-  exact ⟨_,(List.reverse_perm S).append_right R,chain,head,last⟩
+    have lastR : R.getLast? = some low := by simpa [R,𝒸] using h
+    exact outside (𝒦 _ (𝒥 lastR))
+  exact ⟨_,(𝓍 S).append_right R,chain,head,last⟩
 variable [Fintype V] [DecidableEq V]
 theorem longest_high_ends [DecidableRel G.Adj] (low : V) (atLeastTwo : 2 ≤ G.degree low) :
     ∃ l : List V, l.Nodup ∧ l.IsChain G.Adj ∧ 3 ≤ l.length ∧
@@ -121,7 +128,7 @@ theorem longest_high_ends [DecidableRel G.Adj] (low : V) (atLeastTwo : 2 ≤ G.d
       ∀ t : List V, t.Nodup → t.IsChain G.Adj → t.length ≤ l.length := by
   classical
   have count : 1 < (G.neighborFinset low).card := by rw [G.card_neighborFinset_eq_degree]; omega
-  obtain ⟨u,hu,v,hv,uv⟩ := Finset.one_lt_card.mp count
+  obtain ⟨u,hu,v,hv,uv⟩ := 𝓉.mp count
   have ea := (G.mem_neighborFinset _ _).mp hu
   have eb := (G.mem_neighborFinset _ _).mp hv
   let Good := fun n => ∃ L : List V, L.Nodup ∧ L.IsChain G.Adj ∧ L.length = n
@@ -156,14 +163,14 @@ theorem longest_high_ends [DecidableRel G.Adj] (low : V) (atLeastTwo : 2 ≤ G.d
     by_cases h0 : L.head? = some low
     · exact orient L (.refl _) ch h0
     by_cases h1 : L.getLast? = some low
-    · exact orient L.reverse (List.reverse_perm _) (List.isChain_reverse.mpr (ch.imp fun _ _ e => e.symm)) (by simpa using h1)
+    · exact orient L.reverse (𝓍 _) (𝒩.mpr (ch.imp fun _ _ e => e.symm)) (by simpa using h1)
     exact ⟨L,.refl _,ch,h0,h1⟩
   exact ⟨l,perm.nodup_iff.mpr nd,chain,three.trans_eq perm.length_eq.symm,h0,h1,
     fun t tn tc => (maximal t tn tc).trans_eq perm.length_eq.symm⟩
 def leftMarks [DecidableRel G.Adj] (l : List V) (x : V) : Finset ℕ :=
-  (Finset.range (l.length-1)).filter (fun j => G.Adj x (l.getD (j+1) x))
+  (𝒽 (l.length-1)).filter (fun j => G.Adj x (l.getD (j+1) x))
 def rightMarks [DecidableRel G.Adj] (l : List V) (x y : V) : Finset ℕ :=
-  (Finset.range (l.length-1)).filter (fun j => G.Adj (l.getD j x) y)
+  (𝒽 (l.length-1)).filter (fun j => G.Adj (l.getD j x) y)
 theorem endpoint_marks [DecidableRel G.Adj] {l : List V} (hl_ne : l ≠ [])
     (hlnd : l.Nodup) (hlch : l.IsChain G.Adj)
     (hmax : ∀ Q : List V, Q.Nodup → Q.IsChain G.Adj → Q.length ≤ l.length) :
@@ -175,22 +182,22 @@ theorem endpoint_marks [DecidableRel G.Adj] {l : List V} (hl_ne : l ≠ [])
   have ext_head : ∀ y, G.Adj q0 y → y ∈ l := by
     intro y hy
     by_contra hyl
-    have := hmax (y :: l) (List.nodup_cons.2 ⟨hyl, hlnd⟩)
-      (List.IsChain.cons_of_ne_nil hl_ne hlch ((hy).symm))
+    have := hmax (y :: l) (𝒪.2 ⟨hyl, hlnd⟩)
+      (𝒻 hl_ne hlch ((hy).symm))
     simp at this
   have ext_last : ∀ y, G.Adj z y → y ∈ l := by
     intro y hy
     by_contra hyl
     have hch : (l ++ [y]).IsChain G.Adj := by
-      refine List.isChain_append.2 ⟨hlch, List.isChain_singleton _, ?_⟩
+      refine 𝒧.2 ⟨hlch, 𝒹 _, ?_⟩
       intro x hx y' hy'
-      rw [List.getLast?_eq_some_getLast hl_ne] at hx
+      rw [𝒤 hl_ne] at hx
       simp at hx hy'
       subst hx hy'
       exact hy
     have hnd : (l ++ [y]).Nodup := by
-      rw [List.nodup_append]
-      refine ⟨hlnd, List.nodup_singleton _, ?_⟩
+      rw [𝒷]
+      refine ⟨hlnd, 𝓆 _, ?_⟩
       intro a ha b hb
       simp at hb
       subst hb
@@ -201,42 +208,42 @@ theorem endpoint_marks [DecidableRel G.Adj] {l : List V} (hl_ne : l ≠ [])
   set m := l.length with hm
   have hq0 : l.getD 0 q0 = q0 := getD_zero l hl_ne q0
   have hz : l.getD (m - 1) q0 = z := getD_last l hl_ne q0
-  let S := (Finset.range (m - 1)).filter (fun j => G.Adj q0 (l.getD (j + 1) q0))
-  let T := (Finset.range (m - 1)).filter (fun j => G.Adj (l.getD j q0) z)
+  let S := (𝒽 (m - 1)).filter (fun j => G.Adj q0 (l.getD (j + 1) q0))
+  let T := (𝒽 (m - 1)).filter (fun j => G.Adj (l.getD j q0) z)
   have hS : G.degree q0 ≤ S.card := by
     rw [← card_neighborFinset_eq_degree]
-    refine le_trans (Finset.card_le_card ?_) (Finset.card_image_le (s := S)
+    refine le_trans (𝓈 ?_) (𝓛 (s := S)
       (f := fun j => l.getD (j + 1) q0))
     intro y hy
     rw [mem_neighborFinset] at hy
-    obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem (ext_head y hy)
+    obtain ⟨k, hk, rfl⟩ := 𝒾 (ext_head y hy)
     have hk0 : k ≠ 0 := by
       rintro rfl
       apply hy.ne
-      rw [← List.getD_eq_getElem (d := q0), hq0]
-    rw [Finset.mem_image]
+      rw [← 𝒝 (d := q0), hq0]
+    rw [𝓂]
     refine ⟨k - 1, ?_, ?_⟩
-    · rw [Finset.mem_filter, Finset.mem_range]
+    · rw [𝓌, 𝓏]
       refine ⟨by omega, ?_⟩
-      rw [show k - 1 + 1 = k by omega, List.getD_eq_getElem _ _ hk]
+      rw [show k - 1 + 1 = k by omega, 𝒝 _ _ hk]
       exact hy
-    · rw [show k - 1 + 1 = k by omega, List.getD_eq_getElem _ _ hk]
+    · rw [show k - 1 + 1 = k by omega, 𝒝 _ _ hk]
   have hT : G.degree z ≤ T.card := by
     rw [← card_neighborFinset_eq_degree]
-    refine le_trans (Finset.card_le_card ?_) (Finset.card_image_le (s := T)
+    refine le_trans (𝓈 ?_) (𝓛 (s := T)
       (f := fun j => l.getD j q0))
     intro y hy
     rw [mem_neighborFinset] at hy
-    obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem (ext_last y hy)
+    obtain ⟨k, hk, rfl⟩ := 𝒾 (ext_last y hy)
     have hkm : k ≠ m - 1 := by
       rintro rfl
       apply hy.ne
-      rw [← List.getD_eq_getElem (d := q0), hz]
-    rw [Finset.mem_image]
-    refine ⟨k, ?_, List.getD_eq_getElem _ _ hk⟩
-    rw [Finset.mem_filter, Finset.mem_range]
+      rw [← 𝒝 (d := q0), hz]
+    rw [𝓂]
+    refine ⟨k, ?_, 𝒝 _ _ hk⟩
+    rw [𝓌, 𝓏]
     refine ⟨by omega, ?_⟩
-    rw [List.getD_eq_getElem _ _ hk]
+    rw [𝒝 _ _ hk]
     exact (hy).symm
   exact ⟨hS,hT⟩
 theorem spanning_of_common_mark [DecidableRel G.Adj] {l : List V} (hl_ne : l ≠ [])
@@ -246,38 +253,37 @@ theorem spanning_of_common_mark [DecidableRel G.Adj] {l : List V} (hl_ne : l ≠
     (hjT : j ∈ rightMarks (G:=G) l (l.head hl_ne) (l.getLast hl_ne)) :
     ∃ a, ∃ Q : G.Walk a a, Q.IsHamiltonianCycle := by
   classical
-  let n := Fintype.card V
+  let n := 𝓃 V
   let q0 := l.head hl_ne
   let z := l.getLast hl_ne
   let m := l.length
-  change j ∈ (Finset.range (m-1)).filter (fun j => G.Adj q0 (l.getD (j+1) q0)) at hjS
-  change j ∈ (Finset.range (m-1)).filter (fun j => G.Adj (l.getD j q0) z) at hjT
-  rw [Finset.mem_filter, Finset.mem_range] at hjS hjT
+  change j ∈ (𝒽 (m-1)).filter (fun j => G.Adj q0 (l.getD (j+1) q0)) at hjS
+  change j ∈ (𝒽 (m-1)).filter (fun j => G.Adj (l.getD j q0) z) at hjT
+  rw [𝓌, 𝓏] at hjS hjT
   obtain ⟨hjm, hA⟩ := hjS
   obtain ⟨-, hB⟩ := hjT
   set c := l.take (j + 1) ++ (l.drop (j + 1)).reverse with hcdef
   have hperm : c.Perm l := by
-    have := (List.Perm.append_left (l.take (j + 1)) (List.reverse_perm (l.drop (j + 1))))
-    rw [List.take_append_drop] at this
+    have := (List.Perm.append_left (l.take (j + 1)) (𝓍 (l.drop (j + 1))))
+    rw [𝓹] at this
     exact this
   have hcnd : c.Nodup := hperm.nodup_iff.mpr hlnd
   have hj1 : j < m := by omega
   have hj2 : j + 1 < m := by omega
   have e1 : (l.take (j + 1)).getLast? = some (l.getD j q0) := by
-    rw [List.getLast?_take, List.getD_eq_getElem _ _ hj1]
-    simp [List.getElem?_eq_getElem hj1]
+    rw [𝓋, 𝒝 _ _ hj1]
+    simp [𝒲 hj1]
   have e2 : (l.drop (j + 1)).reverse.head? = some z := by
-    rw [List.head?_reverse, List.getLast?_drop, if_neg (by omega), List.getLast?_eq_some_getLast hl_ne]
+    rw [𝒶, 𝓥, if_neg (by omega), 𝒤 hl_ne]
   have e3 : c.getLast? = some (l.getD (j + 1) q0) := by
-    rw [hcdef, List.getLast?_append, List.getLast?_reverse, List.head?_drop,
-      List.getElem?_eq_getElem hj2, List.getD_eq_getElem _ _ hj2]
+    rw [hcdef, 𝒸, 𝒯, 𝓒, 𝒲 hj2, 𝒝 _ _ hj2]
     rfl
   have e4 : c.head? = some q0 := by
-    rw [hcdef, List.head?_append, List.head?_take]
-    simp [List.head?_eq_some_head hl_ne, q0]
+    rw [hcdef, 𝓁, 𝓑]
+    simp [𝒴 hl_ne, q0]
   have hcyc : Cyc G c := by
-    refine ⟨List.isChain_append.2 ⟨hlch.take _, ?_, ?_⟩, ?_⟩
-    · rw [List.isChain_reverse]
+    refine ⟨𝒧.2 ⟨hlch.take _, ?_, ?_⟩, ?_⟩
+    · rw [𝒩]
       exact (hlch.drop _).imp (fun a b h => h.symm)
     · intro x hx y hy
       rw [e1] at hx
@@ -295,29 +301,29 @@ theorem spanning_of_common_mark [DecidableRel G.Adj] {l : List V} (hl_ne : l ≠
     intro w
     by_contra hw
     obtain ⟨p⟩ := conn q0 w
-    obtain ⟨d, -, hd1, hd2⟩ := p.exists_boundary_dart {x | x ∈ l} (List.head_mem hl_ne) hw
+    obtain ⟨d, -, hd1, hd2⟩ := p.exists_boundary_dart {x | x ∈ l} (𝔈 hl_ne) hw
     have hqc : d.fst ∈ c := hperm.mem_iff.mpr hd1
     obtain ⟨c', hc'p, hc'ch, hc'h⟩ := rot hcyc hqc
     have hnd' : (d.snd :: c').Nodup := by
-      refine List.nodup_cons.2 ⟨?_, (hc'p.trans hperm).nodup_iff.mpr hlnd⟩
+      refine 𝒪.2 ⟨?_, (hc'p.trans hperm).nodup_iff.mpr hlnd⟩
       intro hmem
       exact hd2 ((hc'p.trans hperm).mem_iff.mp hmem)
     have hch' : (d.snd :: c').IsChain G.Adj := by
-      refine List.isChain_cons.2 ⟨?_, hc'ch⟩
+      refine 𝓎.2 ⟨?_, hc'ch⟩
       intro y hy
       rw [hc'h] at hy
       simp at hy
       subst hy
       exact (d.adj).symm
     have := hmax _ hnd' hch'
-    rw [List.length_cons, (hc'p.trans hperm).length_eq] at this
+    rw [𝔆, (hc'p.trans hperm).length_eq] at this
     omega
   have hmn' : m = n := by
-    have h1 : l.toFinset = Finset.univ := by
+    have h1 : l.toFinset = 𝓮 := by
       ext w
       simp [hall w]
-    have h2 := List.toFinset_card_of_nodup hlnd
-    rw [h1, Finset.card_univ] at h2
+    have h2 := 𝓓 hlnd
+    rw [h1, 𝓦] at h2
     dsimp [m,n]
     omega
   obtain ⟨a,Q,hQ,size⟩ := cycle_of_list c hcnd hcyc (by rw [hperm.length_eq]; exact h3)
@@ -336,7 +342,7 @@ theorem internal_degree [DecidableRel G.Adj] (S : Finset V) (v : S) :
     · intro ht
       obtain ⟨adj,inside⟩ := mem_inter.mp ht
       exact mem_map.mpr ⟨⟨t,inside⟩,(H.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset _ _).mp adj),rfl⟩
-  have h := congrArg Finset.card eq
+  have h := congrArg 𝓸 eq
   rwa [card_map,H.card_neighborFinset_eq_degree] at h
 end Graph189FanCycle
 end
@@ -348,47 +354,47 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 lemma chain_sub {R : V → V → Prop} {l l₁ : List V} (h : l.IsChain R) (hs : l₁ <:+: l) :
     l₁.IsChain R := by
   obtain ⟨s, t, rfl⟩ := hs
-  exact (List.isChain_append.mp (List.isChain_append.mp h).1).2.1
+  exact (𝒧.mp (𝒧.mp h).1).2.1
 lemma chain_pre {R : V → V → Prop} {l l₁ : List V} (h : l.IsChain R) (hs : l₁ <+: l) :
     l₁.IsChain R := by
   obtain ⟨t, rfl⟩ := hs
-  exact (List.isChain_append.mp h).1
+  exact (𝒧.mp h).1
 def ABP (G : SimpleGraph V) (A B : Finset V) (l : List V) : Prop :=
   l.Nodup ∧ l.IsChain G.Adj ∧ (∃ a ∈ A, l.head? = some a) ∧ (∃ b ∈ B, l.getLast? = some b)
 def Sep (G : SimpleGraph V) (A B S : Finset V) : Prop :=
   ∀ l, ABP G A B l → ∃ x ∈ l, x ∈ S
 lemma getLast?_app_cons (p q : List V) (y : V) :
     (p ++ y :: q).getLast? = (y :: q).getLast? := by
-  rw [List.getLast?_append, List.getLast?_cons]; rfl
+  rw [𝒸, 𝓀]; rfl
 lemma erase_loops {R : V → V → Prop} : ∀ l : List V, l.IsChain R →
     ∃ l' : List V, l'.Nodup ∧ l'.IsChain R ∧ l'.head? = l.head? ∧
       l'.getLast? = l.getLast? ∧ ∀ z ∈ l', z ∈ l
-  | [], _ => ⟨[], List.nodup_nil, List.isChain_nil, rfl, rfl, fun _ h => h⟩
+  | [], _ => ⟨[], 𝓿, 𝓫, rfl, rfl, fun _ h => h⟩
   | z :: t, h => by
-    obtain ⟨t', hnd, hch, hhd, hlast, hsub⟩ := erase_loops t (List.isChain_cons.mp h).2
+    obtain ⟨t', hnd, hch, hhd, hlast, hsub⟩ := erase_loops t (𝓎.mp h).2
     by_cases hz : z ∈ t'
-    · obtain ⟨u, w, rfl⟩ := List.append_of_mem hz
+    · obtain ⟨u, w, rfl⟩ := 𝒬 hz
       have ht : t ≠ [] := by
         rintro rfl; exact absurd (hsub z (by simp)) (by simp)
       obtain ⟨c, hc⟩ : ∃ c, t.getLast? = some c := by
         cases h' : t.getLast? with
-        | none => exact absurd (List.getLast?_eq_none_iff.mp h') ht
+        | none => exact absurd (𝔌.mp h') ht
         | some c => exact ⟨c, rfl⟩
-      refine ⟨z :: w, hnd.sublist (List.sublist_append_right u _), hch.right_of_append, rfl,
+      refine ⟨z :: w, hnd.sublist (𝓺 u _), hch.right_of_append, rfl,
         ?_, ?_⟩
       · rw [getLast?_app_cons] at hlast
-        rw [hlast, hc, List.getLast?_cons, hc]; rfl
+        rw [hlast, hc, 𝓀, hc]; rfl
       · intro a ha
-        rcases List.mem_cons.mp ha with rfl | ha
-        · exact List.mem_cons_self
-        · exact List.mem_cons_of_mem _ (hsub a (by simp [ha]))
-    · refine ⟨z :: t', List.nodup_cons.mpr ⟨hz, hnd⟩,
-        hch.cons (fun y hy => (List.isChain_cons.mp h).1 y (by rw [← hhd]; exact hy)), rfl,
-        by rw [List.getLast?_cons, List.getLast?_cons, hlast], ?_⟩
+        rcases 𝒳.mp ha with rfl | ha
+        · exact 𝓣
+        · exact 𝓇 _ (hsub a (by simp [ha]))
+    · refine ⟨z :: t', 𝒪.mpr ⟨hz, hnd⟩,
+        hch.cons (fun y hy => (𝓎.mp h).1 y (by rw [← hhd]; exact hy)), rfl,
+        by rw [𝓀, 𝓀, hlast], ?_⟩
       intro a ha
-      rcases List.mem_cons.mp ha with rfl | ha
-      · exact List.mem_cons_self
-      · exact List.mem_cons_of_mem _ (hsub a ha)
+      rcases 𝒳.mp ha with rfl | ha
+      · exact 𝓣
+      · exact 𝓇 _ (hsub a ha)
 lemma sep_chain {A B S : Finset V} (hS : Sep G A B S) {l : List V}
     (hch : l.IsChain G.Adj) (hA : ∃ a ∈ A, l.head? = some a)
     (hB : ∃ b ∈ B, l.getLast? = some b) : ∃ z ∈ l, z ∈ S := by
@@ -400,19 +406,19 @@ lemma abp_mono {H : SimpleGraph V} (hle : H ≤ G) {A B : Finset V} {l : List V}
   ⟨h.1, h.2.1.imp (fun _ _ h => hle h), h.2.2⟩
 lemma abp_reverse {A B : Finset V} {l : List V} (h : ABP G A B l) : ABP G B A l.reverse := by
   obtain ⟨hnd, hch, ⟨a, ha, hha⟩, ⟨b, hb, hlb⟩⟩ := h
-  exact ⟨List.nodup_reverse.mpr hnd, List.isChain_reverse.mpr (hch.imp fun _ _ h => h.symm),
+  exact ⟨𝒰.mpr hnd, 𝒩.mpr (hch.imp fun _ _ h => h.symm),
     ⟨b, hb, by simpa using hlb⟩, ⟨a, ha, by simpa using hha⟩⟩
 lemma sep_reverse {A B S : Finset V} (h : Sep G A B S) : Sep G B A S := fun l hl => by
   obtain ⟨z, hz, hzS⟩ := h l.reverse (abp_reverse hl)
-  exact ⟨z, List.mem_reverse.mp hz, hzS⟩
+  exact ⟨z, 𝒜.mp hz, hzS⟩
 lemma exists_bad {R R' : V → V → Prop} : ∀ l : List V, l.IsChain R → ¬ l.IsChain R' →
     ∃ p u v q, l = p ++ u :: v :: q ∧ R u v ∧ ¬ R' u v
-  | [], _, h' => absurd List.isChain_nil h'
-  | [a], _, h' => absurd (List.isChain_singleton a) h'
+  | [], _, h' => absurd 𝓫 h'
+  | [a], _, h' => absurd (𝒹 a) h'
   | a :: b :: t, h, h' => by
-    rw [List.isChain_cons_cons] at h
+    rw [𝒺] at h
     by_cases hab : R' a b
-    · have : ¬ (b :: t).IsChain R' := fun hc => h' (List.isChain_cons_cons.mpr ⟨hab, hc⟩)
+    · have : ¬ (b :: t).IsChain R' := fun hc => h' (𝒺.mpr ⟨hab, hc⟩)
       obtain ⟨p, u, v, q, hl, h1, h2⟩ := exists_bad (b :: t) h.2 this
       exact ⟨a :: p, u, v, q, by rw [hl]; rfl, h1, h2⟩
     · exact ⟨[], a, b, t, rfl, h.1, hab⟩
@@ -423,13 +429,13 @@ lemma chain_del {H : SimpleGraph V} {x y : V}
     rcases Sym2.eq_iff.mp he with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> subst h1 h2 <;> tauto⟩
 lemma nodup_aux {p q : List V} {a b : V} (h : (p ++ a :: b :: q).Nodup) : b ∉ p ++ [a] := by
   intro hb
-  rw [List.nodup_append] at h
-  rcases List.mem_append.mp hb with hb | hb
+  rw [𝒷] at h
+  rcases 𝒣.mp hb with hb | hb
   · exact h.2.2 b hb b (by simp) rfl
-  · have := List.nodup_cons.mp h.2.1
+  · have := 𝒪.mp h.2.1
     simp at hb; subst hb; exact this.1 (by simp)
 lemma nodup_aux2 {p q : List V} {a b : V} (h : (p ++ a :: b :: q).Nodup) : a ∉ b :: q :=
-  (List.nodup_cons.mp (List.nodup_append.mp h).2.1).1
+  (𝒪.mp (𝒷.mp h).2.1).1
 lemma abp_of_prefix {A B : Finset V} {m l : List V} (hp : m <+: l) (hnd : l.Nodup)
     (hA : ∃ a ∈ A, l.head? = some a) (hch : m.IsChain G.Adj)
     (hB : ∃ b ∈ B, m.getLast? = some b) : ABP G A B m := by
@@ -442,7 +448,7 @@ lemma abp_of_prefix {A B : Finset V} {m l : List V} (hp : m <+: l) (hnd : l.Nodu
   | cons c m => exact ⟨a, ha, by simpa using hha⟩
 lemma sep_last {A X : Finset V} : Sep G A X X := fun l hl => by
   obtain ⟨b, hb, hlb⟩ := hl.2.2.2
-  exact ⟨b, List.mem_of_getLast? hlb, hb⟩
+  exact ⟨b, 𝒥 hlb, hb⟩
 lemma sep_of_pre {H : SimpleGraph V} {A B X T : Finset V}
     (hpre : ∀ l, ABP G A B l → ∃ m, m <+: l ∧ ABP H A X m) (hT : Sep H A X T) :
     Sep G A B T := fun l hl => by
@@ -463,7 +469,7 @@ lemma exists_first (P : V → Prop) : ∀ l : List V, (∃ z ∈ l, P z) →
     · exact ⟨[], a, t, rfl, ha, by simp⟩
     · obtain ⟨z, hz, hPz⟩ := h
       have : ∃ z ∈ t, P z := by
-        rcases List.mem_cons.mp hz with rfl | hz
+        rcases 𝒳.mp hz with rfl | hz
         · exact absurd hPz ha
         · exact ⟨z, hz, hPz⟩
       obtain ⟨l1, z', l2, rfl, h1, h2⟩ := exists_first P t this
@@ -472,13 +478,13 @@ lemma exists_last (P : V → Prop) (l : List V) (h : ∃ z ∈ l, P z) :
     ∃ l1 z l2, l = l1 ++ z :: l2 ∧ P z ∧ ∀ w ∈ l2, ¬ P w := by
   obtain ⟨l1, z, l2, hl, h1, h2⟩ := exists_first P l.reverse (by simpa using h)
   refine ⟨l2.reverse, z, l1.reverse, ?_, h1, by simpa using h2⟩
-  rw [← List.reverse_reverse l, hl]; simp
+  rw [← 𝓻 l, hl]; simp
 lemma trim {A B : Finset V} {l : List V} (hl : ABP G A B l) :
     ∃ l', ABP G A B l' ∧ (∀ x ∈ l'.tail, x ∉ A) ∧ (∀ x ∈ l'.dropLast, x ∉ B) ∧
       ∀ x ∈ l', x ∈ l := by
   obtain ⟨hnd, hch, ⟨a, ha, hha⟩, ⟨b, hb, hlb⟩⟩ := hl
   obtain ⟨l1, b', l2, rfl, hb', hl1⟩ :=
-    exists_first (· ∈ B) l ⟨b, List.mem_of_getLast? hlb, hb⟩
+    exists_first (· ∈ B) l ⟨b, 𝒥 hlb, hb⟩
   have hmA : ∃ z ∈ l1 ++ [b'], z ∈ A := by
     refine ⟨a, ?_, ha⟩
     rcases l1 with _ | ⟨c, l1'⟩
@@ -492,9 +498,9 @@ lemma trim {A B : Finset V} {l : List V} (hl : ABP G A B l) :
     ⟨b', hb', ?_⟩⟩, hm2, ?_, fun z hz => hinf.subset hz⟩
   · rw [← getLast?_app_cons m1, ← hm]; simp
   · have : l1 = m1 ++ (a' :: m2).dropLast := by
-      rw [← List.dropLast_append_cons, ← hm, List.dropLast_concat]
+      rw [← 𝓔, ← hm, 𝓜]
     intro z hz
-    exact hl1 z (by rw [this]; exact List.mem_append_right _ hz)
+    exact hl1 z (by rw [this]; exact 𝒦 _ hz)
 lemma trim_family {A B : Finset V} {k : ℕ} {P : Fin k → List V} (hP : ∀ i, ABP G A B (P i))
     (hd : ∀ i j, i ≠ j → ∀ x ∈ P i, x ∉ P j) :
     ∃ P' : Fin k → List V, (∀ i, ABP G A B (P' i) ∧ (∀ x ∈ (P' i).tail, x ∉ A) ∧
@@ -507,18 +513,17 @@ lemma base {A B : Finset V} {k : ℕ} (hE : ∀ u v, ¬ G.Adj u v)
     ∃ P : Fin k → List V, (∀ i, ABP G A B (P i)) ∧ ∀ i j, i ≠ j → ∀ x ∈ P i, x ∉ P j := by
   have hk : k ≤ (A ∩ B).card := hsep _ (fun l hl => by
     obtain ⟨hnd, hch, ⟨a, ha, hha⟩, ⟨b, hb, hlb⟩⟩ := hl
-    obtain ⟨t, rfl⟩ := List.head?_eq_some_iff.mp hha
+    obtain ⟨t, rfl⟩ := 𝓙.mp hha
     cases t with
     | nil =>
       simp at hlb
-      exact ⟨a, by simp, Finset.mem_inter.mpr ⟨ha, by rw [hlb]; exact hb⟩⟩
-    | cons c t => exact absurd (List.isChain_cons_cons.mp hch).1 (hE a c))
+      exact ⟨a, by simp, 𝓐.mpr ⟨ha, by rw [hlb]; exact hb⟩⟩
+    | cons c t => exact absurd (𝒺.mp hch).1 (hE a c))
   let e := (A ∩ B).equivFin.symm
-  refine ⟨fun i => [(e (Fin.castLE hk i)).1], fun i => ⟨List.nodup_singleton _,
-    List.isChain_singleton _, ⟨_, (Finset.mem_inter.mp (e _).2).1, rfl⟩,
-    ⟨_, (Finset.mem_inter.mp (e _).2).2, rfl⟩⟩, ?_⟩
+  refine ⟨fun i => [(e (Fin.castLE hk i)).1], fun i => ⟨𝓆 _, 𝒹 _, ⟨_, (𝓐.mp (e _).2).1, rfl⟩,
+    ⟨_, (𝓐.mp (e _).2).2, rfl⟩⟩, ?_⟩
   intro i j hij x hx hx'
-  simp only [List.mem_singleton] at hx hx'
+  simp only [𝓢] at hx hx'
   exact hij (Fin.castLE_injective hk (e.injective (Subtype.ext (hx.symm.trans hx'))))
 lemma pre {H : SimpleGraph V} {x y : V}
     (hH : ∀ u v, H.Adj u v ↔ G.Adj u v ∧ s(u, v) ≠ s(x, y))
@@ -529,12 +534,12 @@ lemma pre {H : SimpleGraph V} {x y : V}
   have key : ∀ l1, l1 <+: l → l1.IsChain H.Adj → (∃ z ∈ l1, z ∈ S) →
       ∃ m, m <+: l ∧ ABP H A (insert x S) m := by
     rintro l1 hp hc ⟨z, hz, hzS⟩
-    obtain ⟨s, t, rfl⟩ := List.append_of_mem hz
+    obtain ⟨s, t, rfl⟩ := 𝒬 hz
     have hp' : s ++ [z] <+: s ++ z :: t := ⟨t, by simp⟩
     exact ⟨s ++ [z], hp'.trans hp, abp_of_prefix (hp'.trans hp) hnd hA (chain_pre hc hp')
-      ⟨z, Finset.mem_insert_of_mem hzS, by simp⟩⟩
+      ⟨z, 𝒱 hzS, by simp⟩⟩
   by_cases hl : l.IsChain H.Adj
-  · exact key l (List.prefix_refl l) hl (sep_chain hSH hl hA hB)
+  · exact key l (𝓽 l) hl (sep_chain hSH hl hA hB)
   · obtain ⟨p, u, v, q', rfl, huv, hnuv⟩ := exists_bad l hch hl
     have he : s(u, v) = s(x, y) := by
       by_contra hne; exact hnuv ((hH u v).mpr ⟨huv, hne⟩)
@@ -543,7 +548,7 @@ lemma pre {H : SimpleGraph V} {x y : V}
     · subst h1 h2
       exact ⟨p ++ [u], hp, abp_of_prefix hp hnd hA
         (chain_del hH (chain_pre hch hp) (Or.inl (nodup_aux hnd)))
-        ⟨u, Finset.mem_insert_self _ _, by simp⟩⟩
+        ⟨u, 𝓖 _ _, by simp⟩⟩
     · subst h1 h2
       have hc : (p ++ [u]).IsChain H.Adj :=
         chain_del hH (chain_pre hch hp) (Or.inr (nodup_aux hnd))
@@ -552,10 +557,10 @@ lemma pre {H : SimpleGraph V} {x y : V}
       · exfalso
         push_neg at hm
         obtain ⟨z, hz, hzS⟩ := sep_chain hSH (l := p ++ u :: q)
-          (List.isChain_split.mpr ⟨hc, hq⟩) (by simpa using hA)
+          (𝓊.mpr ⟨hc, hq⟩) (by simpa using hA)
           (by rw [getLast?_app_cons]; exact hqB)
-        rcases List.mem_append.mp hz with hz | hz
-        · exact hm z (List.mem_append_left _ hz) hzS
+        rcases 𝒣.mp hz with hz | hz
+        · exact hm z (𝒭 _ hz) hzS
         · exact hqS z hz hzS
 lemma suf {H : SimpleGraph V} {x y : V}
     (hH : ∀ u v, H.Adj u v ↔ G.Adj u v ∧ s(u, v) ≠ s(x, y))
@@ -566,10 +571,10 @@ lemma suf {H : SimpleGraph V} {x y : V}
     intro u v; rw [Sym2.eq_swap (a := y)]; exact hH u v
   have e : x :: p.reverse = (p ++ [x]).reverse := by simp
   obtain ⟨m, hm, hmA⟩ := pre (x := y) (y := x) (q := p.reverse) hH' (sep_reverse hSH)
-    (by rw [e]; exact List.isChain_reverse.mpr (hp.imp fun _ _ h => h.symm))
-    (by rw [e, List.getLast?_reverse]; exact hpA)
+    (by rw [e]; exact 𝒩.mpr (hp.imp fun _ _ h => h.symm))
+    (by rw [e, 𝒯]; exact hpA)
     (fun z hz => hpS z (by rw [e] at hz; simp at hz ⊢; tauto)) (abp_reverse hl)
-  exact ⟨m.reverse, List.reverse_prefix.mp (by simpa using hm), by simpa using abp_reverse hmA⟩
+  exact ⟨m.reverse, 𝓼.mp (by simpa using hm), by simpa using abp_reverse hmA⟩
 lemma mem_tail_of {c d : List V} {v z : V} (hz : z ∈ d) : z ∈ (c ++ v :: d).tail := by
   cases c <;> simp [hz]
 lemma glue {H : SimpleGraph V} (hle : H ≤ G) {x y : V} (hxy : G.Adj x y) {A B S : Finset V}
@@ -583,71 +588,71 @@ lemma glue {H : SimpleGraph V} (hle : H ≤ G) {x y : V} (hxy : G.Adj x y) {A B 
   have hxy' : x ≠ y := G.ne_of_adj hxy
   choose lt hltX hlt using fun i => (hP i).1.2.2.2
   choose hd hhdY hhd using fun j => (hQ j).1.2.2.1
-  have hPdec : ∀ i, ∃ a, P i = a ++ [lt i] := fun i => List.getLast?_eq_some_iff.mp (hlt i)
-  have hQdec : ∀ j, ∃ d, Q j = hd j :: d := fun j => List.head?_eq_some_iff.mp (hhd j)
-  have hltmem : ∀ i, lt i ∈ P i := fun i => List.mem_of_getLast? (hlt i)
-  have hhdmem : ∀ j, hd j ∈ Q j := fun j => List.mem_of_head? (hhd j)
+  have hPdec : ∀ i, ∃ a, P i = a ++ [lt i] := fun i => 𝔋.mp (hlt i)
+  have hQdec : ∀ j, ∃ d, Q j = hd j :: d := fun j => 𝓙.mp (hhd j)
+  have hltmem : ∀ i, lt i ∈ P i := fun i => 𝒥 (hlt i)
+  have hhdmem : ∀ j, hd j ∈ Q j := fun j => 𝔂 (hhd j)
   have hPS : ∀ i, ∀ z ∈ P i, z ∈ S → z = lt i := by
     intro i z hz hzS
     obtain ⟨a, ha⟩ := hPdec i
     rw [ha] at hz
-    rcases List.mem_append.mp hz with h | h
-    · exact absurd (Finset.mem_insert_of_mem hzS)
-        ((hP i).2 z (by rw [ha, List.dropLast_concat]; exact h))
+    rcases 𝒣.mp hz with h | h
+    · exact absurd (𝒱 hzS)
+        ((hP i).2 z (by rw [ha, 𝓜]; exact h))
     · simpa using h
   have hQS : ∀ j, ∀ z ∈ Q j, z ∈ S → z = hd j := by
     intro j z hz hzS
     obtain ⟨d, hd'⟩ := hQdec j
     rw [hd'] at hz
-    rcases List.mem_cons.mp hz with h | h
+    rcases 𝒳.mp hz with h | h
     · exact h
-    · exact absurd (Finset.mem_insert_of_mem hzS) ((hQ j).2 z (by rw [hd']; exact h))
+    · exact absurd (𝒱 hzS) ((hQ j).2 z (by rw [hd']; exact h))
   have meet : ∀ i j, ∀ v ∈ P i, v ∈ Q j → v ∈ S := by
     intro i j v hvP hvQ
     by_contra hvS
-    obtain ⟨a, b, hab⟩ := List.append_of_mem hvP
-    obtain ⟨c, d, hcd⟩ := List.append_of_mem hvQ
+    obtain ⟨a, b, hab⟩ := 𝒬 hvP
+    obtain ⟨c, d, hcd⟩ := 𝒬 hvQ
     have h1 : (a ++ [v]).IsChain H.Adj := chain_pre (hP i).1.2.1 ⟨b, by rw [hab]; simp⟩
     have h2 : (v :: d).IsChain H.Adj := (hQ j).1.2.1.suffix ⟨c, hcd.symm⟩
     obtain ⟨a0, ha0, hha0⟩ := (hP i).1.2.2.1
     obtain ⟨b0, hb0, hlb0⟩ := (hQ j).1.2.2.2
-    obtain ⟨z, hz, hzS⟩ := sep_chain hSH (List.isChain_split.mpr ⟨h1, h2⟩)
+    obtain ⟨z, hz, hzS⟩ := sep_chain hSH (𝓊.mpr ⟨h1, h2⟩)
       ⟨a0, ha0, by rw [hab] at hha0; simpa using hha0⟩
       ⟨b0, hb0, by rw [hcd, getLast?_app_cons] at hlb0; rw [getLast?_app_cons]; exact hlb0⟩
-    rcases List.mem_append.mp hz with hz | hz
-    · exact (hP i).2 z (by rw [hab, List.dropLast_append_cons]; exact List.mem_append_left _ hz)
-        (Finset.mem_insert_of_mem hzS)
-    · rcases List.mem_cons.mp hz with rfl | hz
+    rcases 𝒣.mp hz with hz | hz
+    · exact (hP i).2 z (by rw [hab, 𝓔]; exact 𝒭 _ hz)
+        (𝒱 hzS)
+    · rcases 𝒳.mp hz with rfl | hz
       · exact hvS hzS
-      · exact (hQ j).2 z (by rw [hcd]; exact mem_tail_of hz) (Finset.mem_insert_of_mem hzS)
-  have hdinj : Function.Injective hd := by
+      · exact (hQ j).2 z (by rw [hcd]; exact mem_tail_of hz) (𝒱 hzS)
+  have hdinj : 𝓚 hd := by
     intro j j' h
     by_contra hne
     exact hQd j j' hne (hd j) (hhdmem j) (h ▸ hhdmem j')
-  have hY : (insert y S).card = k := by rw [Finset.card_insert_of_notMem hy, hk]
+  have hY : (insert y S).card = k := by rw [𝒼 hy, hk]
   have hsurj : ∀ w ∈ insert y S, ∃ j, hd j = w := by
-    have himg : Finset.univ.image hd = insert y S := by
-      apply Finset.eq_of_subset_of_card_le
+    have himg : 𝓮.image hd = insert y S := by
+      apply 𝓵
       · intro w hw
-        obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hw
+        obtain ⟨j, -, rfl⟩ := 𝓂.mp hw
         exact hhdY j
-      · rw [Finset.card_image_of_injective _ hdinj, Finset.card_univ, Fintype.card_fin, hY]
+      · rw [𝓶 _ hdinj, 𝓦, 𝓲, hY]
     intro w hw
     rw [← himg] at hw
-    obtain ⟨j, -, hj⟩ := Finset.mem_image.mp hw
+    obtain ⟨j, -, hj⟩ := 𝓂.mp hw
     exact ⟨j, hj⟩
   obtain ⟨f, hf⟩ : ∃ f : V → V, f = fun v => if v = x then y else v := ⟨_, rfl⟩
   have hfx : f x = y := by simp [hf]
   have hfS : ∀ v, v ≠ x → f v = v := by intro v hv; simp [hf, hv]
   have hltS : ∀ i, lt i ≠ x → lt i ∈ S := fun i h =>
-    (Finset.mem_insert.mp (hltX i)).resolve_left h
+    (𝓡.mp (hltX i)).resolve_left h
   have hfY : ∀ i, f (lt i) ∈ insert y S := by
     intro i
     by_cases h : lt i = x
-    · rw [h, hfx]; exact Finset.mem_insert_self _ _
-    · rw [hfS _ h]; exact Finset.mem_insert_of_mem (hltS i h)
+    · rw [h, hfx]; exact 𝓖 _ _
+    · rw [hfS _ h]; exact 𝒱 (hltS i h)
   choose σ hσ using fun i => hsurj _ (hfY i)
-  have hσinj : Function.Injective σ := by
+  have hσinj : 𝓚 σ := by
     intro i i' h
     have h1 : f (lt i) = f (lt i') := by rw [← hσ i, ← hσ i', h]
     have h2 : lt i = lt i' := by
@@ -665,10 +670,10 @@ lemma glue {H : SimpleGraph V} (hle : H ≤ G) {x y : V} (hxy : G.Adj x y) {A B 
     rw [hR] at hz
     simp only at hz
     split_ifs at hz
-    · exact List.mem_append.mp hz
-    · rcases List.mem_append.mp hz with h | h
+    · exact 𝒣.mp hz
+    · rcases 𝒣.mp hz with h | h
       · exact Or.inl h
-      · exact Or.inr (List.mem_of_mem_tail h)
+      · exact Or.inr (𝒞 h)
   have hRabp : ∀ i, ABP G A B (R i) := by
     intro i
     obtain ⟨a, ha⟩ := hPdec i
@@ -688,7 +693,7 @@ lemma glue {H : SimpleGraph V} (hle : H ≤ G) {x y : V} (hxy : G.Adj x y) {A B 
       rw [hRi]
       refine ⟨?_, ?_, ⟨a0, ha0, by simpa using hha0⟩,
         ⟨b0, hb0, by rw [getLast?_app_cons]; exact hlb0⟩⟩
-      · rw [List.nodup_append]
+      · rw [𝒷]
         refine ⟨hPnd, hQnd, ?_⟩
         rintro z hz z' hz' rfl
         have hzS := meet i (σ i) z (by rw [ha]; exact hz) (by rw [hd']; exact hz')
@@ -703,17 +708,17 @@ lemma glue {H : SimpleGraph V} (hle : H ≤ G) {x y : V} (hxy : G.Adj x y) {A B 
         rw [hR]; simp only [if_neg hx']; rw [ha, hd', hdl]; simp
       rw [hdl] at hQch hQnd hlb0
       rw [hRi]
-      refine ⟨?_, List.isChain_split.mpr ⟨hPch, hQch⟩, ⟨a0, ha0, by simpa using hha0⟩,
+      refine ⟨?_, 𝓊.mpr ⟨hPch, hQch⟩, ⟨a0, ha0, by simpa using hha0⟩,
         ⟨b0, hb0, by rw [getLast?_app_cons]; exact hlb0⟩⟩
       have e : a ++ lt i :: d = (a ++ [lt i]) ++ d := by simp
-      rw [e, List.nodup_append]
-      refine ⟨hPnd, (List.nodup_cons.mp hQnd).2, ?_⟩
+      rw [e, 𝒷]
+      refine ⟨hPnd, (𝒪.mp hQnd).2, ?_⟩
       rintro z hz z' hz' rfl
-      have hzQ : z ∈ Q (σ i) := by rw [hd', hdl]; exact List.mem_cons_of_mem _ hz'
+      have hzQ : z ∈ Q (σ i) := by rw [hd', hdl]; exact 𝓇 _ hz'
       have hzS := meet i (σ i) z (by rw [ha]; exact hz) hzQ
       have := hQS (σ i) z hzQ hzS
       rw [hdl] at this
-      exact (List.nodup_cons.mp hQnd).1 (this ▸ hz')
+      exact (𝒪.mp hQnd).1 (this ▸ hz')
   refine ⟨R, hRabp, ?_⟩
   have cross : ∀ i i', i ≠ i' → ∀ z ∈ P i, z ∉ Q (σ i') := by
     intro i i' hii' z h1 h2
@@ -752,7 +757,7 @@ lemma step {H : SimpleGraph V} {x y : V} (hle : H ≤ G) (hxy : G.Adj x y)
   have hsuf : ∀ l, ABP G A B l → ∃ m, m <:+ l ∧ ABP H (insert y S) B m := fun l hl =>
     suf hH hSH hpch (by simpa using hA) (fun z hz => hav z (by simp at hz ⊢; tauto)) hl
   have hXk : k ≤ (insert x S).card := hsep _ (sep_of_pre hpre sep_last)
-  have hk : S.card + 1 = k := by rw [Finset.card_insert_of_notMem hx] at hXk; omega
+  have hk : S.card + 1 = k := by rw [𝒼 hx] at hXk; omega
   obtain ⟨P, hP, hPd⟩ := ih A (insert x S) k (fun T hT => hsep T (sep_of_pre hpre hT))
   obtain ⟨Q, hQ, hQd⟩ := ih (insert y S) B k (fun T hT => hsep T (sep_of_suf hsuf hT))
   obtain ⟨P', hP', hP'd⟩ := trim_family hP hPd
@@ -805,7 +810,7 @@ theorem menger_trim [DecidableRel G.Adj] (A B : Finset V) (k : ℕ)
   exact trim_family hP hPd
 section Helpers
 theorem chain_rev {l : List V} (h : l.IsChain G.Adj) : l.reverse.IsChain G.Adj :=
-  List.isChain_reverse.2 (h.imp fun _ _ hab => hab.symm)
+  𝒩.2 (h.imp fun _ _ hab => hab.symm)
 variable {H : Finset V} {Q : List V}
 variable {d : V} {T : ℕ → List V}
 variable [DecidableRel G.Adj]
@@ -816,7 +821,7 @@ lemma walk_of_chain : ∀ (l : List V) (x : V), (x :: l).IsChain G.Adj →
     ∃ y, ∃ p : G.Walk x y, p.support = x :: l ∧ (x :: l).getLast? = some y
   | [], x, _ => ⟨x, Walk.nil, rfl, rfl⟩
   | z :: l, x, h => by
-    rw [List.isChain_cons_cons] at h
+    rw [𝒺] at h
     obtain ⟨y, p, hp, hl⟩ := walk_of_chain l z h.2
     exact ⟨y, Walk.cons h.1 p, by simp [hp], by simpa using hl⟩
 lemma start_edge {u v w : V} (p : G.Walk u v) (hp : p.IsPath) (h : s(u, w) ∈ p.edges) :
@@ -824,7 +829,7 @@ lemma start_edge {u v w : V} (p : G.Walk u v) (hp : p.IsPath) (h : s(u, w) ∈ p
   cases p with
   | nil => simp at h
   | @cons _ x _ hadj q =>
-    rw [Walk.edges_cons, List.mem_cons] at h
+    rw [Walk.edges_cons, 𝒳] at h
     rw [Walk.cons_isPath_iff] at hp
     rcases h with h | h
     · rcases Sym2.eq_iff.mp h with ⟨-, h2⟩ | ⟨h1, -⟩
@@ -892,29 +897,28 @@ theorem crossing_cycle {l : List V} (hl : l ≠ []) (nd : l.Nodup) (ch : l.IsCha
   let A := l.take (i+1)
   let B := l.drop (j+1)
   let c := A ++ B.reverse
-  have len : c.length = i+1+(l.length-(j+1)) := by simp [c,A,B,List.length_take_of_le (by omega : i+1 ≤ l.length)]
+  have len : c.length = i+1+(l.length-(j+1)) := by simp [c,A,B,𝔄 (by omega : i+1 ≤ l.length)]
   have dis : A.Disjoint B.reverse := by
     have nd' : (A ++ l.drop (i+1)).Nodup := by simpa [A] using nd
     intro a ha hb
-    exact nd'.disjoint ha ((List.drop_sublist_drop_left l (by omega : i+1 ≤ j+1)).subset (List.mem_reverse.mp hb))
-  have ndc : c.Nodup := (nd.sublist (List.take_sublist _ _)).append
-    (List.nodup_reverse.mpr (nd.sublist (List.drop_sublist _ _))) dis
+    exact nd'.disjoint ha ((𝔏 l (by omega : i+1 ≤ j+1)).subset (𝒜.mp hb))
+  have ndc : c.Nodup := (nd.sublist (𝓧 _ _)).append
+    (𝒰.mpr (nd.sublist (𝓩 _ _))) dis
   have e1 : A.getLast? = some (l.getD i (l.head hl)) := by
-    rw [show A = l.take (i+1) from rfl,List.getLast?_take,List.getD_eq_getElem _ _ (by omega)]
-    simp [List.getElem?_eq_getElem (by omega : i < l.length)]
+    rw [show A = l.take (i+1) from rfl,𝓋,𝒝 _ _ (by omega)]
+    simp [𝒲 (by omega : i < l.length)]
   have e2 : B.reverse.head? = some (l.getLast hl) := by
-    rw [List.head?_reverse,show B = l.drop (j+1) from rfl,List.getLast?_drop,if_neg (by omega),List.getLast?_eq_some_getLast hl]
+    rw [𝒶,show B = l.drop (j+1) from rfl,𝓥,if_neg (by omega),𝒤 hl]
   have e3 : c.getLast? = some (l.getD (j+1) (l.head hl)) := by
-    rw [show c = A ++ B.reverse from rfl,List.getLast?_append,List.getLast?_reverse,show B = l.drop (j+1) from rfl,List.head?_drop,
-      List.getElem?_eq_getElem jl,List.getD_eq_getElem _ _ jl]
+    rw [show c = A ++ B.reverse from rfl,𝒸,𝒯,show B = l.drop (j+1) from rfl,𝓒, 𝒲 jl,𝒝 _ _ jl]
     rfl
-  have e4 : c.head? = some (l.head hl) := by simp [c,A,List.head?_append,List.head?_take,List.head?_eq_some_head hl]
+  have e4 : c.head? = some (l.head hl) := by simp [c,A,𝓁,𝓑,𝒴 hl]
   have cyc : OMA.BondyK.CL G c := by
-    refine ⟨List.isChain_append.mpr ⟨ch.take _,List.isChain_reverse.mpr ((ch.drop _).imp fun _ _ h => h.symm),?_⟩,?_⟩
+    refine ⟨𝒧.mpr ⟨ch.take _,𝒩.mpr ((ch.drop _).imp fun _ _ h => h.symm),?_⟩,?_⟩
     · intro a ha b hb
-      exact (Option.some.inj (e1.symm.trans ha)) ▸ (Option.some.inj (e2.symm.trans hb)) ▸ iy
+      exact (𝒠 (e1.symm.trans ha)) ▸ (𝒠 (e2.symm.trans hb)) ▸ iy
     · intro a ha b hb
-      exact (Option.some.inj (e3.symm.trans ha)) ▸ (Option.some.inj (e4.symm.trans hb)) ▸ xj.symm
+      exact (𝒠 (e3.symm.trans ha)) ▸ (𝒠 (e4.symm.trans hb)) ▸ xj.symm
   have bound : S.card+T.card ≤ c.length := by omega
   obtain ⟨a,Q,hQ,eq⟩ := OMA.BondyK.cycle_of_CL c ndc cyc (size.trans bound)
   exact ⟨a,Q,hQ,bound.trans_eq eq.symm⟩
@@ -933,45 +937,45 @@ structure Link (G : SimpleGraph V) (A B : Set V) (L : List V) : Prop where
   onlyA : ∀ x ∈ L, x ∈ A → L.head? = some x
   onlyB : ∀ x ∈ L, x ∈ B → L.getLast? = some x
 private theorem Link.reverse {L : List V} (h : Link G A B L) : Link G B A L.reverse := by
-  refine ⟨List.nodup_reverse.mpr h.nodup,List.isChain_reverse.mpr (h.chain.imp fun _ _ e => e.symm),?_,?_,?_,?_⟩
+  refine ⟨𝒰.mpr h.nodup,𝒩.mpr (h.chain.imp fun _ _ e => e.symm),?_,?_,?_,?_⟩
   · simpa using h.toB
   · simpa using h.fromA
   · intro x hx b
-    simpa using h.onlyB x (List.mem_reverse.mp hx) b
+    simpa using h.onlyB x (𝒜.mp hx) b
   · intro x hx a
-    simpa using h.onlyA x (List.mem_reverse.mp hx) a
+    simpa using h.onlyA x (𝒜.mp hx) a
 private theorem splice {I J U T : List V} {z : V}
     (hm : Link G A B (I ++ z :: J)) (hp : Link G A B (U ++ z :: T))
     (fresh : I.Disjoint (U ++ z :: T)) :
     Link G A B (I ++ z :: T) ∧ (I ++ z :: T).head? = (I ++ z :: J).head? ∧
       (I ++ z :: T).getLast? = (U ++ z :: T).getLast? := by
-  have head : (I ++ z :: T).head? = (I ++ z :: J).head? := by simp [List.head?_append]
-  have last : (I ++ z :: T).getLast? = (U ++ z :: T).getLast? := by simp only [List.getLast?_append_of_ne_nil _ (List.cons_ne_nil z T)]
-  refine ⟨⟨hm.nodup.of_append_left.append hp.nodup.of_append_right (fun a ha h => fresh ha (List.mem_append_right _ h)),
-    List.isChain_append.mpr ⟨hm.chain.left_of_append,hp.chain.right_of_append,
-      (List.isChain_append.mp hm.chain).2.2⟩,?_,?_,?_,?_⟩,head,last⟩
+  have head : (I ++ z :: T).head? = (I ++ z :: J).head? := by simp [𝓁]
+  have last : (I ++ z :: T).getLast? = (U ++ z :: T).getLast? := by simp only [𝒵 _ (𝓬 z T)]
+  refine ⟨⟨hm.nodup.of_append_left.append hp.nodup.of_append_right (fun a ha h => fresh ha (𝒦 _ h)),
+    𝒧.mpr ⟨hm.chain.left_of_append,hp.chain.right_of_append,
+      (𝒧.mp hm.chain).2.2⟩,?_,?_,?_,?_⟩,head,last⟩
   · rw [head]; exact hm.fromA
   · rw [last]; exact hp.toB
   · intro v hv a
     rw [head]
-    rcases List.mem_append.mp hv with hi|hz
-    · exact hm.onlyA v (List.mem_append_left _ hi) a
-    rcases List.mem_cons.mp hz with rfl|ht
+    rcases 𝒣.mp hv with hi|hz
+    · exact hm.onlyA v (𝒭 _ hi) a
+    rcases 𝒳.mp hz with rfl|ht
     · exact hm.onlyA v (by simp) a
     have he := hp.onlyA v (by simp [ht]) a
     let W := U ++ [z]
     have eq : W ++ T = U ++ z :: T := by simp [W]
     have wn : W ≠ [] := by simp [W]
-    rw [←eq,List.head?_append_of_ne_nil _ wn] at he
+    rw [←eq,𝒿 _ wn] at he
     have nd : (W ++ T).Nodup := eq ▸ hp.nodup
-    exact (nd.disjoint (List.mem_of_mem_head? he) ht).elim
+    exact (nd.disjoint (𝒢 he) ht).elim
   · intro v hv b
     rw [last]
-    rcases List.mem_append.mp hv with hi|ht
-    · have he := hm.onlyB v (List.mem_append_left _ hi) b
-      have vj : v ∈ z :: J := List.mem_of_getLast? (by simpa only [List.getLast?_append_of_ne_nil _ (List.cons_ne_nil z J)] using he)
+    rcases 𝒣.mp hv with hi|ht
+    · have he := hm.onlyB v (𝒭 _ hi) b
+      have vj : v ∈ z :: J := 𝒥 (by simpa only [𝒵 _ (𝓬 z J)] using he)
       exact (hm.nodup.disjoint hi vj).elim
-    exact hp.onlyB v (List.mem_append_right _ ht) b
+    exact hp.onlyB v (𝒦 _ ht) b
 private theorem force_hit [Fintype V] [DecidableEq V] {M P Q : List V} (hm : Link G A B M) (hp : Link G A B P)
     (hq : Link G A B Q) (dis : P.Disjoint Q) (hit : ∃ z ∈ M, z ∈ P ∨ z ∈ Q) :
     ∃ U W : List V, Link G A B U ∧ Link G A B W ∧ U.Disjoint W ∧
@@ -980,16 +984,16 @@ private theorem force_hit [Fintype V] [DecidableEq V] {M P Q : List V} (hm : Lin
   have freshP : I.Disjoint P := fun a ai ap => first a ai (Or.inl ap)
   have freshQ : I.Disjoint Q := fun a ai aq => first a ai (Or.inr aq)
   rcases meets with zp|zq
-  · obtain ⟨U,T,rfl⟩ := List.append_of_mem zp
+  · obtain ⟨U,T,rfl⟩ := 𝒬 zp
     obtain ⟨path,head,last⟩ := splice hm hp freshP
     refine ⟨_,_,path,hq,?_,Or.inl head,last,rfl⟩
     intro a ha aq
-    exact (List.mem_append.mp ha).elim (fun ai => freshQ ai aq) (fun at_ => dis (List.mem_append_right _ at_) aq)
-  · obtain ⟨U,T,rfl⟩ := List.append_of_mem zq
+    exact (𝒣.mp ha).elim (fun ai => freshQ ai aq) (fun at_ => dis (𝒦 _ at_) aq)
+  · obtain ⟨U,T,rfl⟩ := 𝒬 zq
     obtain ⟨path,head,last⟩ := splice hm hq freshQ
     refine ⟨_,_,hp,path,?_,Or.inr head,rfl,last⟩
     intro a ap ha
-    exact (List.mem_append.mp ha).elim (fun ai => freshP ai ap) (fun at_ => dis ap (List.mem_append_right _ at_))
+    exact (𝒣.mp ha).elim (fun ai => freshP ai ap) (fun at_ => dis ap (𝒦 _ at_))
 theorem force_ends [Fintype V] [DecidableEq V] {M P Q : List V} (hm : Link G A B M) (hp : Link G A B P)
     (hq : Link G A B Q) (dis : P.Disjoint Q) :
     ∃ U W : List V, Link G A B U ∧ Link G A B W ∧ U.Disjoint W ∧
@@ -999,13 +1003,13 @@ theorem force_ends [Fintype V] [DecidableEq V] {M P Q : List V} (hm : Link G A B
   · obtain ⟨U,W,hu,hw,uw,heads,_,_⟩ := force_hit hm hp hq dis hit
     obtain ⟨a,_,ma⟩ := hm.fromA
     have again : ∃ z ∈ M.reverse, z ∈ U.reverse ∨ z ∈ W.reverse := by
-      refine ⟨a,List.mem_reverse.mpr (List.mem_of_mem_head? ma),?_⟩
-      exact heads.imp (fun e => List.mem_reverse.mpr (List.mem_of_mem_head? (e.trans ma)))
-        (fun e => List.mem_reverse.mpr (List.mem_of_mem_head? (e.trans ma)))
-    have revDis : U.reverse.Disjoint W.reverse := fun a hu hw => uw (List.mem_reverse.mp hu) (List.mem_reverse.mp hw)
+      refine ⟨a,𝒜.mpr (𝒢 ma),?_⟩
+      exact heads.imp (fun e => 𝒜.mpr (𝒢 (e.trans ma)))
+        (fun e => 𝒜.mpr (𝒢 (e.trans ma)))
+    have revDis : U.reverse.Disjoint W.reverse := fun a hu hw => uw (𝒜.mp hu) (𝒜.mp hw)
     obtain ⟨X,Y,hx,hy,xy,starts,lastX,lastY⟩ := force_hit hm.reverse hu.reverse hw.reverse revDis again
-    refine ⟨X.reverse,Y.reverse,hx.reverse,hy.reverse,fun _ h k => xy (List.mem_reverse.mp h) (List.mem_reverse.mp k),?_,?_⟩
-    · simpa only [List.head?_reverse,lastX,lastY,List.getLast?_reverse] using heads
+    refine ⟨X.reverse,Y.reverse,hx.reverse,hy.reverse,fun _ h k => xy (𝒜.mp h) (𝒜.mp k),?_,?_⟩
+    · simpa only [𝒶,lastX,lastY,𝒯] using heads
     · simpa using starts
   · exact ⟨M,Q,hm,hq,fun z hz hq => hit ⟨z,hz,Or.inr hq⟩,Or.inl rfl,Or.inl rfl⟩
 private theorem of_trimmed [DecidableEq V] {A B : Finset V} {L : List V}
@@ -1017,18 +1021,18 @@ private theorem of_trimmed [DecidableEq V] {A B : Finset V} {L : List V}
     cases L with
     | nil => simp at hx
     | cons a T =>
-      rcases List.mem_cons.mp hx with rfl|h
+      rcases 𝒳.mp hx with rfl|h
       · rfl
       exact (apartA x h xa).elim
   · intro x hx xb
     obtain ⟨z,_,ze⟩ := stop
-    have nn : L ≠ [] := List.ne_nil_of_mem hx
-    have last : L.getLast nn = z := Option.some.inj ((List.getLast?_eq_some_getLast nn).symm.trans ze)
+    have nn : L ≠ [] := 𝔀 hx
+    have last : L.getLast nn = z := 𝒠 ((𝒤 nn).symm.trans ze)
     have all := L.dropLast_append_getLast nn
     have pos : x ∈ L.dropLast ++ [L.getLast nn] := by rw [all]; exact hx
-    rcases List.mem_append.mp pos with hd|hl
+    rcases 𝒣.mp pos with hd|hl
     · exact (apartB x hd xb).elim
-    have xz : x = z := (List.mem_singleton.mp hl).trans last
+    have xz : x = z := (𝓢.mp hl).trans last
     exact xz ▸ ze
 theorem two_anchored_links [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
     (two : G.IsKConnected 2) (A B : Finset V) (wideA : 2 ≤ A.card) (wideB : 2 ≤ B.card)
@@ -1039,14 +1043,14 @@ theorem two_anchored_links [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
   obtain ⟨P,links,apart⟩ := OMA.BondyK.menger_trim (G:=G) A B 2 (by
     intro S barrier
     by_contra! small
-    obtain ⟨a,aA,offA⟩ := Finset.exists_mem_notMem_of_card_lt_card (small.trans_le wideA)
-    obtain ⟨b,bB,offB⟩ := Finset.exists_mem_notMem_of_card_lt_card (small.trans_le wideB)
+    obtain ⟨a,aA,offA⟩ := 𝓅 (small.trans_le wideA)
+    obtain ⟨b,bB,offB⟩ := 𝓅 (small.trans_le wideB)
     obtain ⟨q,hq⟩ := (two.2 S small).exists_isPath (⟨a,offA⟩ : {v : V | v ∉ S}) ⟨b,offB⟩
     obtain ⟨z,hz,zS⟩ := barrier (q.support.map Subtype.val) ⟨hq.support_nodup.map Subtype.val_injective,
-      (List.isChain_map Subtype.val).mpr q.isChain_adj_support,
-      ⟨a,aA,by rw [←q.cons_tail_support,List.map_cons,List.head?_cons]⟩,
-      ⟨b,bB,by rw [List.getLast?_map,List.getLast?_eq_some_getLast q.support_ne_nil,q.getLast_support]; rfl⟩⟩
-    obtain ⟨v,_,rfl⟩ := List.mem_map.mp hz
+      (𝔇 Subtype.val).mpr q.isChain_adj_support,
+      ⟨a,aA,by rw [←q.cons_tail_support,𝔃,𝔉]⟩,
+      ⟨b,bB,by rw [𝔊,𝒤 q.support_ne_nil,q.getLast_support]; rfl⟩⟩
+    obtain ⟨v,_,rfl⟩ := 𝓯.mp hz
     exact v.property zS)
   have link (i : Fin 2) := of_trimmed (links i).1 (links i).2.1 (links i).2.2
   exact force_ends middle (link 0) (link 1) (fun v hv other => apart 0 1 (by decide) v hv other)
@@ -1084,27 +1088,26 @@ omit [Fintype V] [DecidableEq V] in
 private theorem mem_seg {l : List V} (x : V) {i j : ℕ} (ij : i ≤ j) (jl : j < l.length) {v : V} :
     v ∈ seg l i j ↔ ∃ t, i ≤ t ∧ t ≤ j ∧ l.getD t x = v := by
   unfold seg
-  rw [List.mem_take_iff_getElem]
+  rw [𝔁]
   constructor
   · rintro ⟨u,ub,eq⟩
     have top := lt_of_lt_of_le ub (min_le_left _ _)
     refine ⟨i+u,by omega,by omega,?_⟩
-    rw [List.getD_eq_getElem _ _ (by omega)]
-    simpa only [List.getElem_drop] using eq
+    rw [𝒝 _ _ (by omega)]
+    simpa only [𝓨] using eq
   · rintro ⟨t,ti,tj,eq⟩
-    have pos : t-i < min (j+1-i) (l.drop i).length := by rw [List.length_drop]; omega
+    have pos : t-i < min (j+1-i) (l.drop i).length := by rw [𝔅]; omega
     refine ⟨t-i,pos,?_⟩
-    rw [List.getElem_drop]
-    simpa only [show i+(t-i)=t by omega,List.getD_eq_getElem _ _ (by omega : t < l.length)] using eq
+    rw [𝓨]
+    simpa only [show i+(t-i)=t by omega,𝒝 _ _ (by omega : t < l.length)] using eq
 omit [Fintype V] [DecidableEq V] in
 private theorem seg_ends {l : List V} (x : V) {i j : ℕ} (ij : i ≤ j) (jl : j < l.length) :
     (seg l i j).head? = some (l.getD i x) ∧ (seg l i j).getLast? = some (l.getD j x) := by
   constructor
-  · simp only [seg,List.head?_take,if_neg (by omega : j+1-i ≠ 0),List.head?_drop,
-      List.getElem?_eq_getElem (by omega : i < l.length),List.getD_eq_getElem _ _ (by omega : i < l.length)]
-  · rw [seg,List.getLast?_take,if_neg (by omega),List.getElem?_drop]
+  · simp only [seg,𝓑,if_neg (by omega : j+1-i ≠ 0),𝓒, 𝒲 (by omega : i < l.length),𝒝 _ _ (by omega : i < l.length)]
+  · rw [seg,𝓋,if_neg (by omega),𝔎]
     have sum : i+(j+1-i-1)=j := by omega
-    rw [sum,List.getElem?_eq_getElem jl,List.getD_eq_getElem _ _ jl]
+    rw [sum,𝒲 jl,𝒝 _ _ jl]
     rfl
 theorem regions_of_indices {l : List V} (nd : l.Nodup) (ch : l.IsChain G.Adj) (hn : l ≠ [])
     {x y : V} (start : l.head hn=x) (stop : l.getLast hn=y)
@@ -1124,38 +1127,38 @@ theorem regions_of_indices {l : List V} (nd : l.Nodup) (ch : l.IsChain G.Adj) (h
   have by' := seg_ends x slast last_lt
   have mids := seg_ends x rs sl
   have first : l.getD 0 x=x := by cases l with | nil => contradiction | cons a t => exact start
-  have final : l.getD last x=y := by rw [List.getD_eq_getElem _ _ last_lt,←List.getLast_eq_getElem]; exact stop
+  have final : l.getD last x=y := by rw [𝒝 _ _ last_lt,←𝓄]; exact stop
   have inj (i j : ℕ) (hi : i < l.length) (hj : j < l.length) (eq : l.getD i x=l.getD j x) : i=j := by
-    simp only [List.getD_eq_getElem _ _ hi,List.getD_eq_getElem _ _ hj] at eq
+    simp only [𝒝 _ _ hi,𝒝 _ _ hj] at eq
     exact nd.getElem_inj_iff.mp eq
-  have sub (i j : ℕ) : (seg l i j).Sublist l := (List.take_sublist _ _).trans (List.drop_sublist _ _)
+  have sub (i j : ℕ) : (seg l i j).Sublist l := (𝓧 _ _).trans (𝓩 _ _)
   have chain (i j : ℕ) : (seg l i j).IsChain G.Adj := (ch.drop _).take _
   have am {v : V} : v∈A ↔ ∃ (t : ℕ), (0 ≤ t) ∧ (t ≤ r) ∧ l.getD t x = v := mem_seg x (Nat.zero_le _) (rs.trans_lt sl)
   have bm {v : V} : v∈B ↔ ∃ (t : ℕ), (s ≤ t) ∧ (t ≤ last) ∧ l.getD t x = v := by
-    rw [show B=(seg l s last).reverse from rfl,List.mem_reverse,mem_seg x slast last_lt]
+    rw [show B=(seg l s last).reverse from rfl,𝒜,mem_seg x slast last_lt]
   have mm {v : V} : v∈M ↔ ∃ (t : ℕ), (r ≤ t) ∧ (t ≤ s) ∧ l.getD t x = v := mem_seg x rs sl
   have ra : l.getD r x ∈ A := am.mpr ⟨r,by omega,by omega,rfl⟩
   have sb : l.getD s x ∈ B := bm.mpr ⟨s,by omega,slast,rfl⟩
   have middle : Graph189FanLinkage.Link G (A.toFinset : Set V) B.toFinset M := by
-    refine ⟨nd.sublist (sub _ _),chain _ _,⟨_,List.mem_toFinset.mpr ra,mids.1⟩,⟨_,List.mem_toFinset.mpr sb,mids.2⟩,?_,?_⟩
+    refine ⟨nd.sublist (sub _ _),chain _ _,⟨_,𝒡.mpr ra,mids.1⟩,⟨_,𝒡.mpr sb,mids.2⟩,?_,?_⟩
     · intro v vm va
       obtain ⟨i,ri,is,iv⟩ := mm.mp vm
-      obtain ⟨j,_,jr,jv⟩ := am.mp (List.mem_toFinset.mp va)
+      obtain ⟨j,_,jr,jv⟩ := am.mp (𝒡.mp va)
       have eq := inj i j (by omega) (by omega) (iv.trans jv.symm)
       exact mids.1.trans (congrArg some ((show r=i by omega) ▸ iv))
     · intro v vm vb
       obtain ⟨i,ri,is,iv⟩ := mm.mp vm
-      obtain ⟨j,sj,jl,jv⟩ := bm.mp (List.mem_toFinset.mp vb)
+      obtain ⟨j,sj,jl,jv⟩ := bm.mp (𝒡.mp vb)
       have eq := inj i j (by omega) (by omega) (iv.trans jv.symm)
       exact mids.2.trans (congrArg some ((show s=i by omega) ▸ iv))
   refine ⟨⟨_,_,A,B,M,nd.sublist (sub _ _),chain _ _,ax.1.trans (congrArg some first),ax.2,left,?_,
-    List.nodup_reverse.mpr (nd.sublist (sub _ _)),OMA.BondyK.chain_rev (chain _ _),?_,?_,right,?_,
+    𝒰.mpr (nd.sublist (sub _ _)),OMA.BondyK.chain_rev (chain _ _),?_,?_,right,?_,
     middle,mids.1,mids.2,?_⟩⟩
   · intro v e
     obtain ⟨i,ir,iv⟩ := before v e
     exact am.mpr ⟨i,by omega,ir,iv⟩
-  · exact List.head?_reverse.trans (by'.2.trans (congrArg some final))
-  · exact List.getLast?_reverse.trans by'.1
+  · exact 𝒶.trans (by'.2.trans (congrArg some final))
+  · exact 𝒯.trans by'.1
   · intro v e
     obtain ⟨i,si,il,iv⟩ := after v e
     exact bm.mpr ⟨i,si,by dsimp [last]; omega,iv⟩
@@ -1173,15 +1176,15 @@ namespace Graph189FanCycle
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 theorem cycle_or_regions (low : V) {q : ℕ} (dq : 2 ≤ q) (dz : 2 ≤ G.degree low)
     (conn : G.Preconnected) (high : ∀ u, u≠low → q ≤ G.degree u) :
-    (∃ a, ∃ C : G.Walk a a, C.IsCycle ∧ min (Fintype.card V) (2*q) ≤ C.length) ∨
+    (∃ a, ∃ C : G.Walk a a, C.IsCycle ∧ min (𝓃 V) (2*q) ≤ C.length) ∨
     ∃ x y, q ≤ G.degree x ∧ q ≤ G.degree y ∧ Nonempty (Regions G x y) := by
   classical
   obtain ⟨l,nd,ch,three,h0,h1,mx⟩ := longest_high_ends low dz
   have ne : l≠[] := by rintro rfl; simp at three
   let x := l.head ne
   let y := l.getLast ne
-  have lh : l.head?=some x := List.head?_eq_some_head ne
-  have lt : l.getLast?=some y := List.getLast?_eq_some_getLast ne
+  have lh : l.head?=some x := 𝒴 ne
+  have lt : l.getLast?=some y := 𝒤 ne
   have dx := high x (fun e => h0 (lh.trans (congrArg some e)))
   have dy := high y (fun e => h1 (lt.trans (congrArg some e)))
   let S := leftMarks (G:=G) l x
@@ -1219,22 +1222,22 @@ theorem cycle_or_regions (low : V) {q : ℕ} (dq : 2 ≤ q) (dz : 2 ≤ G.degree
     · exact meet ⟨_,rm,eq ▸ sm'⟩
     exact cross ⟨_,sm',_,rm,strict⟩
   have first : l.getD 0 x=x := by cases l with | nil => contradiction | cons a b => rfl
-  have last : l.getD (l.length-1) x=y := by rw [List.getD_eq_getElem _ _ (by omega),←List.getLast_eq_getElem]
+  have last : l.getD (l.length-1) x=y := by rw [𝒝 _ _ (by omega),←𝓄]
   have startOn (v : V) (e : G.Adj x v) : v∈l := by
     by_contra outside
-    have ext := mx (v::l) (List.nodup_cons.mpr ⟨outside,nd⟩) (List.IsChain.cons_of_ne_nil ne ch e.symm)
+    have ext := mx (v::l) (𝒪.mpr ⟨outside,nd⟩) (𝒻 ne ch e.symm)
     simp at ext
   have stopOn (v : V) (e : G.Adj y v) : v∈l := by
     by_contra outside
     have nd' : (l++[v]).Nodup := by
-      refine List.nodup_append.mpr ⟨nd,List.nodup_singleton _,?_⟩
+      refine 𝒷.mpr ⟨nd,𝓆 _,?_⟩
       intro a ha b hb
       simp at hb
       subst b
       rintro rfl
       exact outside ha
     have ch' : (l++[v]).IsChain G.Adj := by
-      refine List.isChain_append.mpr ⟨ch,List.isChain_singleton _,?_⟩
+      refine 𝒧.mpr ⟨ch,𝒹 _,?_⟩
       intro a ha b hb
       rw [lt] at ha
       simp at ha hb
@@ -1245,8 +1248,8 @@ theorem cycle_or_regions (low : V) {q : ℕ} (dq : 2 ≤ q) (dz : 2 ≤ G.degree
   refine ⟨x,y,dx,dy,regions_of_indices nd ch ne rfl rfl rs (by have := (tm _ sm').1; omega)
     (sm _ rm).2 (tm _ sm').2.symm ?_ ?_⟩
   · intro v e
-    obtain ⟨i,il,iv⟩ := List.getElem_of_mem (startOn v e)
-    have val : l.getD i x=v := (List.getD_eq_getElem _ _ il).trans iv
+    obtain ⟨i,il,iv⟩ := 𝒾 (startOn v e)
+    have val : l.getD i x=v := (𝒝 _ _ il).trans iv
     have pos : i≠0 := by rintro rfl; exact e.ne (first.symm.trans val)
     have mark : i-1∈S := by
       apply mem_filter.mpr
@@ -1254,8 +1257,8 @@ theorem cycle_or_regions (low : V) {q : ℕ} (dq : 2 ≤ q) (dz : 2 ≤ G.degree
     have bound := le_max' S _ mark
     exact ⟨i,by dsimp [r]; omega,val⟩
   · intro v e
-    obtain ⟨i,il,iv⟩ := List.getElem_of_mem (stopOn v e)
-    have val : l.getD i x=v := (List.getD_eq_getElem _ _ il).trans iv
+    obtain ⟨i,il,iv⟩ := 𝒾 (stopOn v e)
+    have val : l.getD i x=v := (𝒝 _ _ il).trans iv
     have room : i≠l.length-1 := by rintro rfl; exact e.ne (last.symm.trans val)
     have mark : i∈T := mem_filter.mpr ⟨mem_range.mpr (by omega),by rw [val]; exact e.symm⟩
     exact ⟨i,min'_le T _ mark,il,val⟩
@@ -1273,7 +1276,7 @@ theorem induced_two_connected (S : Finset V) (three : 3 ≤ S.card)
   classical
   let H := G.induce (S : Set V)
   have conn : H.Connected := by
-    have pos : S.Nonempty := Finset.card_pos.mp (by omega)
+    have pos : S.Nonempty := 𝓪.mp (by omega)
     refine { preconnected := ?_, nonempty := ⟨⟨pos.choose,pos.choose_spec⟩⟩ }
     intro a b
     have few : ({a.val,b.val} : Finset V).card < S.card := (card_insert_le _ _).trans_lt (by simp; omega)
@@ -1282,15 +1285,15 @@ theorem induced_two_connected (S : Finset V) (three : 3 ≤ S.card)
     have be : b.val ∈ S.erase x := mem_erase.mpr ⟨fun eq => sep (by simp [eq]),b.property⟩
     let f := (G.induceHomOfLE (show (S.erase x : Set V) ⊆ S from fun _ h => (mem_erase.mp h).2)).toHom
     exact ((noncut x xS) ⟨_,ae⟩ ⟨_,be⟩).map f
-  refine ⟨by change 2 < Fintype.card S; rw [Fintype.card_coe]; omega,?_⟩
+  refine ⟨by change 2 < 𝓃 S; rw [𝓠]; omega,?_⟩
   intro D small
   by_cases empty : D=∅
   · subst D
     change (H.induce ((↑(∅ : Finset S) : Set S)ᶜ)).Connected
     rw [coe_empty,Set.compl_empty]
     exact H.induceUnivIso.connected_iff.mpr conn
-  obtain ⟨z,rfl⟩ := Finset.card_eq_one.mp (show D.card=1 from by
-    have e := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr empty); omega)
+  obtain ⟨z,rfl⟩ := 𝓷.mp (show D.card=1 from by
+    have e := 𝓪.mpr (𝓳.mpr empty); omega)
   let A := S.erase z.val
   let T : Set S := (({z} : Finset S) : Set S)ᶜ
   let f : (G.induce (A:Set V)) →g H.induce T := {
@@ -1302,7 +1305,7 @@ theorem induced_two_connected (S : Finset V) (three : 3 ≤ S.card)
     map_rel' := fun e => e }
   have up (v : T) : v.val.val ∈ A := mem_erase.mpr ⟨fun eq => v.property
     (show v.val∈({z}:Finset S) from mem_singleton.mpr (Subtype.ext eq)),v.val.property⟩
-  obtain ⟨u,uS,uz⟩ := Finset.exists_mem_ne (show 1 < S.card by omega) z.val
+  obtain ⟨u,uS,uz⟩ := 𝓴 (show 1 < S.card by omega) z.val
   refine { preconnected := ?_, nonempty := ⟨f ⟨u,mem_erase.mpr ⟨uz,uS⟩⟩⟩ }
   intro a b
   exact ((noncut z.val z.property) ⟨_,up a⟩ ⟨_,up b⟩).map f
@@ -1336,8 +1339,8 @@ private theorem walk_of_chain {S : List V} {x y : V} (chain : S.IsChain G.Adj)
   have ne : S ≠ [] := by
     intro e
     simp [e] at first
-  have hx : S.head ne = x := Option.some.inj ((List.head?_eq_some_head ne).symm.trans first)
-  have hy : S.getLast ne = y := Option.some.inj ((List.getLast?_eq_some_getLast ne).symm.trans last)
+  have hx : S.head ne = x := 𝒠 ((𝒴 ne).symm.trans first)
+  have hy : S.getLast ne = y := 𝒠 ((𝒤 ne).symm.trans last)
   exact ⟨(Walk.ofSupport S ne chain).copy hx hy, by
     rw [Walk.support_copy, Walk.support_ofSupport]⟩
 private theorem head_not_mem_tail {S : List V} {a : V} (nd : S.Nodup)
@@ -1345,9 +1348,9 @@ private theorem head_not_mem_tail {S : List V} {a : V} (nd : S.Nodup)
   cases S with
   | nil => simp
   | cons x T =>
-    have xa : x = a := Option.some.inj head
+    have xa : x = a := 𝒠 head
     subst x
-    exact (List.nodup_cons.mp nd).1
+    exact (𝒪.mp nd).1
 theorem join_routes {a b c d : V} (L R U W : List V)
     (left : L.Nodup) (leftChain : L.IsChain G.Adj)
     (leftStart : L.head? = some a) (leftEnd : L.getLast? = some c)
@@ -1380,41 +1383,41 @@ theorem join_routes {a b c d : V} (L R U W : List V)
   rw [hu] at lu
   rw [hw] at lw
   have enough : 3 ≤ cycle.length := by omega
-  have revRight := List.nodup_reverse.mpr right
-  have revFirst := List.nodup_reverse.mpr first.nodup
+  have revRight := 𝒰.mpr right
+  have revFirst := 𝒰.mpr first.nodup
   have dOff : d ∉ R.reverse.tail := head_not_mem_tail revRight (by simpa using rightEnd)
   have bOff : b ∉ U.reverse.tail := head_not_mem_tail revFirst (by simpa using firstEnd)
   have aOff : a ∉ L.tail := head_not_mem_tail left leftStart
   have cOff : c ∉ W.tail := head_not_mem_tail second.nodup secondStart
   have lwDis : L.tail.Disjoint W.tail := by
     intro x xl xw
-    have only := second.onlyA x (List.mem_of_mem_tail xw) (leftIn x (List.mem_of_mem_tail xl))
-    have eq : x = c := Option.some.inj (only.symm.trans secondStart)
+    have only := second.onlyA x (𝒞 xw) (leftIn x (𝒞 xl))
+    have eq : x = c := 𝒠 (only.symm.trans secondStart)
     exact cOff (eq ▸ xw)
   have lrDis : L.tail.Disjoint R.reverse.tail := by
     intro x xl xr
-    have eq := meet x (List.mem_of_mem_tail xl) (List.mem_reverse.mp (List.mem_of_mem_tail xr))
+    have eq := meet x (𝒞 xl) (𝒜.mp (𝒞 xr))
     exact dOff (eq ▸ xr)
   have luDis : L.tail.Disjoint U.reverse.tail := by
     intro x xl xu
-    have only := first.onlyA x (List.mem_reverse.mp (List.mem_of_mem_tail xu))
-      (leftIn x (List.mem_of_mem_tail xl))
-    have eq : x = a := Option.some.inj (only.symm.trans firstStart)
+    have only := first.onlyA x (𝒜.mp (𝒞 xu))
+      (leftIn x (𝒞 xl))
+    have eq : x = a := 𝒠 (only.symm.trans firstStart)
     exact aOff (eq ▸ xl)
   have wrDis : W.tail.Disjoint R.reverse.tail := by
     intro x xw xr
-    have only := second.onlyB x (List.mem_of_mem_tail xw)
-      (rightIn x (List.mem_reverse.mp (List.mem_of_mem_tail xr)))
-    have eq : x = d := Option.some.inj (only.symm.trans secondEnd)
+    have only := second.onlyB x (𝒞 xw)
+      (rightIn x (𝒜.mp (𝒞 xr)))
+    have eq : x = d := 𝒠 (only.symm.trans secondEnd)
     exact dOff (eq ▸ xr)
   have wuDis : W.tail.Disjoint U.reverse.tail := by
     intro x xw xu
-    exact apart (List.mem_reverse.mp (List.mem_of_mem_tail xu)) (List.mem_of_mem_tail xw)
+    exact apart (𝒜.mp (𝒞 xu)) (𝒞 xw)
   have ruDis : R.reverse.tail.Disjoint U.reverse.tail := by
     intro x xr xu
-    have only := first.onlyB x (List.mem_reverse.mp (List.mem_of_mem_tail xu))
-      (rightIn x (List.mem_reverse.mp (List.mem_of_mem_tail xr)))
-    have eq : x = b := Option.some.inj (only.symm.trans firstEnd)
+    have only := first.onlyB x (𝒜.mp (𝒞 xu))
+      (rightIn x (𝒜.mp (𝒞 xr)))
+    have eq : x = b := 𝒠 (only.symm.trans firstEnd)
     exact bOff (eq ▸ xu)
   have isCycle : cycle.IsCycle := by
     apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
@@ -1423,15 +1426,15 @@ theorem join_routes {a b c d : V} (L R U W : List V)
     simp only [cycle, Walk.tail_support_append, Walk.support_reverse, hl, hr, hu, hw]
     refine left.tail.append (second.nodup.tail.append (revRight.tail.append revFirst.tail ruDis) ?_) ?_
     · intro x inW inRest
-      exact (List.mem_append.mp inRest).elim (wrDis inW) (wuDis inW)
+      exact (𝒣.mp inRest).elim (wrDis inW) (wuDis inW)
     · intro x inL inRest
-      rcases List.mem_append.mp inRest with inW | inRest
+      rcases 𝒣.mp inRest with inW | inRest
       · exact lwDis inL inW
-      exact (List.mem_append.mp inRest).elim (lrDis inL) (luDis inL)
+      exact (𝒣.mp inRest).elim (lrDis inL) (luDis inL)
   refine ⟨cycle, isCycle, ?_, by omega⟩
   intro x hx
   rw [show cycle = l.append (w.append (r.reverse.append u.reverse)) from rfl]
-  simp only [Walk.mem_support_append_iff, Walk.support_reverse, List.mem_reverse, hl, hr]
+  simp only [Walk.mem_support_append_iff, Walk.support_reverse, 𝒜, hl, hr]
   exact hx.elim Or.inl (fun h => Or.inr (Or.inr (Or.inl h)))
 end Graph189FanLinkage
 end
@@ -1446,46 +1449,46 @@ theorem prefix_route {L : List V} {x r a : V} (nd : L.Nodup) (ch : L.IsChain G.A
     ∃ W : List V, W.Nodup ∧ W.IsChain G.Adj ∧ W.head? = some a ∧ W.getLast? = some r ∧
       (∀ v ∈ W, v ∈ L) ∧ x ∈ W ∧ ∀ v ∈ L, G.Adj x v → v ∈ W := by
   classical
-  obtain ⟨I,T,rfl⟩ := List.append_of_mem on
+  obtain ⟨I,T,rfl⟩ := 𝒬 on
   let P := I ++ [a]
   have split : P ++ T = I ++ a :: T := by simp [P]
   have pn : P ≠ [] := by simp [P]
   have tn : T ≠ [] := by
     rintro rfl
     exact distinct (by simpa using stop)
-  have last : T.getLast? = some r := by simpa only [←split,List.getLast?_append_of_ne_nil P tn] using stop
-  have first : P.head? = some x := by simpa only [←split,List.head?_append_of_ne_nil _ pn] using start
-  obtain ⟨A,b,B,eq,xb,no⟩ := OMA.BondyK.exists_first (G.Adj x) T ⟨r,List.mem_of_getLast? last,edge⟩
+  have last : T.getLast? = some r := by simpa only [←split,𝒵 P tn] using stop
+  have first : P.head? = some x := by simpa only [←split,𝒿 _ pn] using start
+  obtain ⟨A,b,B,eq,xb,no⟩ := OMA.BondyK.exists_first (G.Adj x) T ⟨r,𝒥 last,edge⟩
   subst T
   let Q := b :: B
-  have newLast : Q.getLast? = some r := by simpa only [List.getLast?_append_cons] using last
+  have newLast : Q.getLast? = some r := by simpa only [𝔍] using last
   have nd' : (P ++ (A ++ Q)).Nodup := split ▸ nd
   have ch' : (P ++ (A ++ Q)).IsChain G.Adj := split ▸ ch
-  have dis : P.reverse.Disjoint Q := fun _ vp vq => nd'.disjoint (List.mem_reverse.mp vp) (List.mem_append_right _ vq)
+  have dis : P.reverse.Disjoint Q := fun _ vp vq => nd'.disjoint (𝒜.mp vp) (𝒦 _ vq)
   have newChain : (P.reverse ++ Q).IsChain G.Adj := by
     apply (OMA.BondyK.chain_rev ch'.left_of_append).append ch'.right_of_append.right_of_append
     intro v hv u hu
-    have ev : x = v := Option.some.inj (first.symm.trans (by simpa only [List.getLast?_reverse] using (show P.reverse.getLast? = some v from hv)))
-    have eu : b = u := Option.some.inj hu
+    have ev : x = v := 𝒠 (first.symm.trans (by simpa only [𝒯] using (show P.reverse.getLast? = some v from hv)))
+    have eu : b = u := 𝒠 hu
     exact ev ▸ eu ▸ xb
-  refine ⟨P.reverse ++ Q,(List.nodup_reverse.mpr nd'.of_append_left).append nd'.of_append_right.of_append_right dis,
+  refine ⟨P.reverse ++ Q,(𝒰.mpr nd'.of_append_left).append nd'.of_append_right.of_append_right dis,
     newChain,?_,?_,?_,?_,?_⟩
   · simp [P]
-  · rw [List.getLast?_append_of_ne_nil _ (show Q ≠ [] by simp [Q])]
+  · rw [𝒵 _ (show Q ≠ [] by simp [Q])]
     exact newLast
   · intro v hv
     rw [←split]
-    rcases List.mem_append.mp hv with hp|hq
-    · exact List.mem_append_left _ (List.mem_reverse.mp hp)
-    exact List.mem_append_right _ (List.mem_append_right _ hq)
-  · exact List.mem_append_left _ (List.mem_reverse.mpr (List.mem_of_mem_head? first))
+    rcases 𝒣.mp hv with hp|hq
+    · exact 𝒭 _ (𝒜.mp hp)
+    exact 𝒦 _ (𝒦 _ hq)
+  · exact 𝒭 _ (𝒜.mpr (𝒢 first))
   · intro v hv e
     rw [←split] at hv
-    rcases List.mem_append.mp hv with hp|h
-    · exact List.mem_append_left _ (List.mem_reverse.mpr hp)
-    rcases List.mem_append.mp h with ha|hq
+    rcases 𝒣.mp hv with hp|h
+    · exact 𝒭 _ (𝒜.mpr hp)
+    rcases 𝒣.mp h with ha|hq
     · exact (no v ha e).elim
-    exact List.mem_append_right _ hq
+    exact 𝒦 _ hq
 end Graph189FanCycle
 end
 -- Source module Graph189FanSeparated
@@ -1497,12 +1500,11 @@ private theorem neighbor_route_length {x : V} {T : List V} (nd : T.Nodup)
     (root : x ∈ T) (neighbors : ∀ v, G.Adj x v → v ∈ T) : G.degree x + 1 ≤ T.length := by
   have contained : insert x (G.neighborFinset x) ⊆ T.toFinset := by
     intro v hv
-    rcases Finset.mem_insert.mp hv with rfl | h
-    · exact List.mem_toFinset.mpr root
-    exact List.mem_toFinset.mpr (neighbors v ((G.mem_neighborFinset _ _).mp h))
-  have count := Finset.card_le_card contained
-  rw [Finset.card_insert_of_notMem (by simp), G.card_neighborFinset_eq_degree,
-    List.toFinset_card_of_nodup nd] at count
+    rcases 𝓡.mp hv with rfl | h
+    · exact 𝒡.mpr root
+    exact 𝒡.mpr (neighbors v ((G.mem_neighborFinset _ _).mp h))
+  have count := 𝓈 contained
+  rw [𝒼 (by simp), G.card_neighborFinset_eq_degree, 𝓓 nd] at count
   exact count
 theorem separated_routes (two : G.IsKConnected 2) {x y r s : V} (L R M : List V)
     (left : L.Nodup) (leftChain : L.IsChain G.Adj)
@@ -1518,12 +1520,12 @@ theorem separated_routes (two : G.IsKConnected 2) {x y r s : V} (L R M : List V)
   classical
   let A := L.toFinset
   let B := R.toFinset
-  have wideA : 2 ≤ A.card := Finset.one_lt_card.mpr
-    ⟨x,List.mem_toFinset.mpr (List.mem_of_mem_head? leftStart),
-      r,List.mem_toFinset.mpr (List.mem_of_getLast? leftEnd),leftChord.ne⟩
-  have wideB : 2 ≤ B.card := Finset.one_lt_card.mpr
-    ⟨y,List.mem_toFinset.mpr (List.mem_of_mem_head? rightStart),
-      s,List.mem_toFinset.mpr (List.mem_of_getLast? rightEnd),rightChord.ne⟩
+  have wideA : 2 ≤ A.card := 𝓉.mpr
+    ⟨x,𝒡.mpr (𝒢 leftStart),
+      r,𝒡.mpr (𝒥 leftEnd),leftChord.ne⟩
+  have wideB : 2 ≤ B.card := 𝓉.mpr
+    ⟨y,𝒡.mpr (𝒢 rightStart),
+      s,𝒡.mpr (𝒥 rightEnd),rightChord.ne⟩
   obtain ⟨P,Q,pLink,qLink,pq,starts,ends⟩ := Graph189FanLinkage.two_anchored_links two A B wideA wideB middle
   have assemble {U W : List V} (first : Graph189FanLinkage.Link G (A : Set V) (B : Set V) U)
       (second : Graph189FanLinkage.Link G (A : Set V) (B : Set V) W)
@@ -1536,44 +1538,44 @@ theorem separated_routes (two : G.IsKConnected 2) {x y r s : V} (L R M : List V)
     have ar : a ≠ r := by
       intro eq
       subst a
-      exact apart (List.mem_of_mem_head? firstStart) (List.mem_of_mem_head? secondStart)
+      exact apart (𝒢 firstStart) (𝒢 secondStart)
     have bd : b ≠ d := by
       intro eq
       subst b
-      exact apart (List.mem_of_getLast? firstEnd) (List.mem_of_getLast? secondEnd)
+      exact apart (𝒥 firstEnd) (𝒥 secondEnd)
     obtain ⟨I,iNd,iCh,iStart,iEnd,iMem,xi,iNeighbors⟩ :=
-      prefix_route left leftChain leftStart leftEnd leftChord (List.mem_toFinset.mp aA) ar
+      prefix_route left leftChain leftStart leftEnd leftChord (𝒡.mp aA) ar
     obtain ⟨J,jNd,jCh,jStart,jEnd,jMem,yj,jNeighbors⟩ : ∃ J : List V,
         J.Nodup ∧ J.IsChain G.Adj ∧ J.head? = some b ∧ J.getLast? = some d ∧
         (∀ v ∈ J, v ∈ R) ∧ y ∈ J ∧ (∀ v, G.Adj y v → v ∈ J) := by
       rcases finish with bs | ds
-      · have e : b = s := Option.some.inj (firstEnd.symm.trans bs)
+      · have e : b = s := 𝒠 (firstEnd.symm.trans bs)
         have ds : d ≠ s := fun h => bd (e.trans h.symm)
         obtain ⟨K,kNd,kCh,kStart,kEnd,kMem,yk,kNeighbors⟩ :=
-          prefix_route right rightChain rightStart rightEnd rightChord (List.mem_toFinset.mp dB) ds
-        refine ⟨K.reverse,List.nodup_reverse.mpr kNd,
-          List.isChain_reverse.mpr (kCh.imp fun _ _ edge => edge.symm),?_,?_,?_,
-          List.mem_reverse.mpr yk,?_⟩
-        · simpa only [List.head?_reverse,← e] using kEnd
-        · simpa only [List.getLast?_reverse] using kStart
-        · exact fun v h => kMem v (List.mem_reverse.mp h)
-        · exact fun v h => List.mem_reverse.mpr (kNeighbors v (rightNeighbors v h) h)
-      · have e : d = s := Option.some.inj (secondEnd.symm.trans ds)
+          prefix_route right rightChain rightStart rightEnd rightChord (𝒡.mp dB) ds
+        refine ⟨K.reverse,𝒰.mpr kNd,
+          𝒩.mpr (kCh.imp fun _ _ edge => edge.symm),?_,?_,?_,
+          𝒜.mpr yk,?_⟩
+        · simpa only [𝒶,← e] using kEnd
+        · simpa only [𝒯] using kStart
+        · exact fun v h => kMem v (𝒜.mp h)
+        · exact fun v h => 𝒜.mpr (kNeighbors v (rightNeighbors v h) h)
+      · have e : d = s := 𝒠 (secondEnd.symm.trans ds)
         have bs : b ≠ s := fun h => bd (h.trans e.symm)
         obtain ⟨K,kNd,kCh,kStart,kEnd,kMem,yk,kNeighbors⟩ :=
-          prefix_route right rightChain rightStart rightEnd rightChord (List.mem_toFinset.mp bB) bs
+          prefix_route right rightChain rightStart rightEnd rightChord (𝒡.mp bB) bs
         exact ⟨K,kNd,kCh,kStart,e.symm ▸ kEnd,kMem,yk,fun v h => kNeighbors v (rightNeighbors v h) h⟩
-    have iIn : ∀ v ∈ I, v ∈ (A : Set V) := fun v h => List.mem_toFinset.mpr (iMem v h)
-    have jIn : ∀ v ∈ J, v ∈ (B : Set V) := fun v h => List.mem_toFinset.mpr (jMem v h)
+    have iIn : ∀ v ∈ I, v ∈ (A : Set V) := fun v h => 𝒡.mpr (iMem v h)
+    have jIn : ∀ v ∈ J, v ∈ (B : Set V) := fun v h => 𝒡.mpr (jMem v h)
     have inter : ∀ v ∈ I, v ∈ J → v = d := by
       intro v vi vj
       have vr := meet v (iMem v vi) (jMem v vj)
-      have vw : v ∈ W := vr.symm ▸ List.mem_of_mem_head? secondStart
-      exact Option.some.inj ((second.onlyB v vw (jIn v vj)).symm.trans secondEnd)
+      have vw : v ∈ W := vr.symm ▸ 𝒢 secondStart
+      exact 𝒠 ((second.onlyB v vw (jIn v vj)).symm.trans secondEnd)
     have iLen := neighbor_route_length iNd xi (fun v h => iNeighbors v (leftNeighbors v h) h)
     have jLen := neighbor_route_length jNd yj jNeighbors
-    have uLen := List.length_pos_of_mem (List.mem_of_mem_head? firstStart)
-    have wLen := List.length_pos_of_mem (List.mem_of_mem_head? secondStart)
+    have uLen := 𝓘 (𝒢 firstStart)
+    have wLen := 𝓘 (𝒢 secondStart)
     have long : 3 ≤ (I.length - 1) + (J.length - 1) + (U.length - 1) + (W.length - 1) := by omega
     obtain ⟨C,hC,_,len⟩ := Graph189FanLinkage.join_routes I J U W
       iNd iCh iStart iEnd iIn jNd jCh jStart jEnd jIn inter
@@ -1593,7 +1595,7 @@ namespace Graph189FanCycle
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 theorem one_exception_cycle (two : G.IsKConnected 2) (z : V) (q : ℕ)
     (degree : ∀ v, v≠z → q ≤ G.degree v) :
-    ∃ a, ∃ C : G.Walk a a, C.IsCycle ∧ min (Fintype.card V) (2*q) ≤ C.length := by
+    ∃ a, ∃ C : G.Walk a a, C.IsCycle ∧ min (𝓃 V) (2*q) ≤ C.length := by
   classical
   let d := max 2 q
   have dq : q ≤ d := le_max_right _ _
@@ -1622,13 +1624,13 @@ theorem induced_long_cycles (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset
   have high (v : S) (vz : v≠Z) : q ≤ H.degree v := by
     rw [internal_degree S v]; exact deg v.val v.property (fun eq => vz (Subtype.ext eq))
   obtain ⟨a,C,hC,len⟩ := one_exception_cycle (induced_two_connected S three noncut) Z q high
-  change min (Fintype.card S) (2*q) ≤ C.length at len
-  rw [Fintype.card_coe,min_eq_right large.le] at len
+  change min (𝓃 S) (2*q) ≤ C.length at len
+  rw [𝓠,min_eq_right large.le] at len
   let f := (Embedding.induce (G:=G) (S:Set V)).toHom
   refine ⟨f a,C.map f,hC.map Subtype.val_injective,?_,len.trans_eq (Walk.length_map f C).symm⟩
   intro v hv
   rw [Walk.support_map f C] at hv
-  obtain ⟨u,_,rfl⟩ := List.mem_map.mp hv
+  obtain ⟨u,_,rfl⟩ := 𝓯.mp hv
   exact u.property
 end Graph189FanCycle
 end

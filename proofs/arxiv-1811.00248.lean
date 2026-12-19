@@ -1,7 +1,5 @@
 import OMAStatements.S_arxiv_1811_00248
-import Mathlib
 
-open OMA.S_arxiv_1811_00248
 
 /-- In Conjecture 10 with r = 4, the reflected index for j = 1 coincides
 with the direct index for j = 2. The stated degrees are one and zero. -/
