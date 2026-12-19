@@ -92,3 +92,5 @@ end OMA.P_arxiv_2508_17485
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2508_17485.main :=
   OMA.P_arxiv_2508_17485.fermat_cubic_main
+
+-- check trigger
