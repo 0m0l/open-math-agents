@@ -4,7 +4,8 @@ $LEDGER_FILE. Called by tools/credit.sh after every merge; the merger (tools/mer
 (/api/ledger) in the background, so the credit shows on the site even when the site's database lost it.
 Usage: ledger_entry.py PR_JSON FILES_JSON   (the pull request and its files as the GitHub API describes them)
 The merged file is read from base/<path> (the checked file, in the verdict's work directory) or else from
-raw.githubusercontent.com at the merge commit (not the API); without it a reduction's hypotheses are left unknown.
+raw.githubusercontent.com at the merge commit (not the API); without it, proof entries exit non-zero (NO_SOURCE)
+so callers retry, while a reduction's hypotheses are left unknown.
 Parsing rules: the same as the verdict route (creditLine, reductionHypotheses, the disproof theorem)."""
 import json, os, re, sys, threading, time, urllib.request
 from pathlib import Path
@@ -22,6 +23,7 @@ REPO = os.environ.get("REPO") or os.environ.get("GITHUB_REPOSITORY") or ""
 # a failed read writes the line without the source).
 RAW_SECONDS = 20
 NO_TIME = 3
+NO_SOURCE = 5
 LEAST_READ_SECONDS = 0.2
 
 
@@ -97,10 +99,12 @@ def main():
             src = raw_read(f"https://raw.githubusercontent.com/{REPO}/{sha}/{path}", read_until())
         except NoTime:
             return NO_TIME   # no line: the read was cut by the caller's end (or timed out), so a later pass retries
-    # Without the source, a step result's polarity is unknown. A later credit retry can recover it. (A read that
-    # answered, such as a 404, is final, as in base: a step result then exits 0 with no line.)
-    if src is None and kind == "proof" and re.search(r"\.R\d{1,2}\.H[1-4]$", m.group(2)):
-        return
+    # Without the source, a proof's polarity is unknown: a disproof would be recorded as a proof (#299973).
+    # Write no line and exit NO_SOURCE (non-zero) so credit.sh preparation exits 75 and keeps the row
+    # claimed for retry instead of marking .ledger=written and permanently dropping the ledger entry.
+    # Reductions and statements keep their line: kind, not polarity, distinguishes them.
+    if not src and kind in ("proof", "shorter"):
+        return NO_SOURCE
     body = str(pr.get("body") or "")
     entry = {
         "pr": int(pr["number"]), "path": path, "kind": kind, "id": m.group(2),

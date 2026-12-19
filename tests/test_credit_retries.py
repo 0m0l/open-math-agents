@@ -19,6 +19,93 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 
+class LedgerRetry(unittest.TestCase):
+    def test_missing_source_returns_nonzero_and_waits_for_retry_before_recording_polarity(self):
+        # #299973: with no readable source, a disproof was recorded with the default polarity "proof",
+        # and exiting 0 let credit.sh/writer_credit.py mark .ledger=written and permanently drop the row.
+        # Both a new proof and a shorter proof must write no line and exit non-zero (NO_SOURCE=5) until
+        # the source appears, then exit 0 and record the disproof under the original kind.
+        for status, kind in (("added", "proof"), ("modified", "shorter")):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                ledger = root / "ledger.jsonl"
+                path = "proofs/example.lean"
+                (root / "pr.json").write_text(json.dumps({"number": 42}))
+                (root / "files.json").write_text(json.dumps([{"filename": path, "status": status}]))
+                env = {k: v for k, v in os.environ.items()
+                       if k not in ("LEDGER_SOURCE", "LEDGER_READ_UNTIL_US", "REPO", "GITHUB_REPOSITORY")}
+                env["LEDGER_FILE"] = str(ledger)
+
+                def record():
+                    return subprocess.run(
+                        [sys.executable, "-I", HELPER.with_name("ledger_entry.py"), "pr.json", "files.json"],
+                        cwd=root, env=env, capture_output=True, text=True,
+                    )
+
+                missing = record()
+                self.assertEqual(missing.returncode, 5, missing.stderr)
+                self.assertFalse(ledger.exists())
+
+                source = root / "base" / path
+                source.parent.mkdir(parents=True)
+                source.write_text("")
+                empty = record()
+                self.assertEqual(empty.returncode, 5, empty.stderr)
+                self.assertFalse(ledger.exists())
+
+                source.write_text("theorem OMA.disproof : \u00ac False := id")
+                ok = record()
+                self.assertEqual(ok.returncode, 0, ok.stderr)
+                entry = json.loads(ledger.read_text())
+                self.assertEqual((entry["kind"], entry["polarity"]), (kind, "disproof"))
+
+    def test_credit_prepare_retries_instead_of_marking_ledger_written_without_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pr_file = root / "pr.json"
+            pr_file.write_text(json.dumps({
+                "number": 42, "merged": True, "base": {"ref": "main"},
+                "user": {"login": "alice"}, "body": "",
+                "merge_commit_sha": "a" * 40, "html_url": "https://example.invalid/42",
+                "merged_at": "2026-12-19T00:00:00Z",
+            }))
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            gh = bin_dir / "gh"
+            gh.write_text(
+                '#!/usr/bin/env bash\n'
+                'if [[ "$*" == *"/pulls/42/files"* ]]; then\n'
+                '  printf \'[{"filename":"proofs/example.lean","status":"added"}]\\n\'\n'
+                '  exit 0\n'
+                'fi\n'
+                'exit 1\n'
+            )
+            gh.chmod(0o755)
+            prepare = root / "item.json"
+            ledger = root / "ledger.jsonl"
+            env = {k: v for k, v in os.environ.items()
+                   if k not in ("LEDGER_SOURCE", "LEDGER_READ_UNTIL_US", "GITHUB_REPOSITORY", "CREDIT_SOURCE_BLOB")}
+            env.update({
+                "PATH": f"{bin_dir}:{os.environ['PATH']}",
+                "REPO": "",
+                "OMA_CREDIT_BATCH": "1",
+                "CREDIT_PR": str(pr_file),
+                "MERGE_SHA": "a" * 40,
+                "CREDIT_PREPARE": str(prepare),
+                "LEDGER_FILE": str(ledger),
+            })
+            res = subprocess.run(
+                ["bash", str(HELPER.with_name("credit.sh")), "42"],
+                cwd=root, env=env, capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 75, res.stderr)
+            self.assertIn('"prepared":false', res.stdout)
+            self.assertIn('"ledger":"failed"', res.stdout)
+            self.assertFalse(prepare.exists())
+            self.assertFalse(Path(f"{prepare}.ledger").exists())
+            self.assertFalse(ledger.exists())
+
+
 class RetryRecovery(unittest.TestCase):
     def test_interrupted_batch_and_handoff(self):
         with tempfile.TemporaryDirectory() as tmp:
