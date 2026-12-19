@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a264155
 
-open OMA.S_oeis_a264155
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a264155.main) := by
   intro h
