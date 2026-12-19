@@ -2,6 +2,8 @@ import OMAStatements.S_oeis_a394676
 
 namespace OMA.S_oeis_a394676
 
+open Nat
+
 noncomputable def term (i : ℕ) := a (i + 1)
 noncomputable def sumFour (i : ℕ) :=
   term i + term (i + 1) + term (i + 2) + term (i + 3)
@@ -10,7 +12,7 @@ theorem term_succ (i : ℕ) : term (i + 1) = next (terms (i + 1)) := by
   simp only [term, a, terms, List.getLastD_concat]
 
 -- Express the finite history in sequence indices, so subsequent steps can use the greedy rule directly.
-theorem history (n) : terms n = List.ofFn (fun i : Fin n => term i.val) := by
+theorem history n : terms n = List.ofFn (fun i : Fin n => term i.val) := by
   induction n with
   | zero => rfl
   | succ n ih =>
@@ -18,13 +20,13 @@ theorem history (n) : terms n = List.ofFn (fun i : Fin n => term i.val) := by
       cases n with
       | zero => rfl
       | succ n => simp only [term_succ]; rfl
-    rw [append, ofFn_succ', concat_eq_append, ih]
+    rw [append, List.ofFn_succ', List.concat_eq_append, ih]
     rfl
 
-def eligible (n) : Set ℕ :=
+def eligible n :=
   {m | term n < m ∧ ∀ k, k + 3 ≤ n → sumFour k ≠ m}
 
-theorem greedy (n) : term (n + 1) = sInf (eligible n) := by
+theorem greedy n : term (n + 1) = sInf (eligible n) := by
   rw [term_succ, next]
   congr 1
   ext m
@@ -33,16 +35,16 @@ theorem greedy (n) : term (n + 1) = sInf (eligible n) := by
   intro _
   apply forall_congr'
   intro k
-  rw [history, length_ofFn, Nat.lt_succ_iff]
+  rw [history, List.length_ofFn, Nat.lt_succ_iff]
   apply forall_congr'
   intro hk
   unfold sumFour
-  have get (i : ℕ) (hi : i < n + 1) :
+  have get i (hi : i < n + 1) :
       (List.ofFn (fun j : Fin (n + 1) => term j.val)).getD i 0 = term i := by
-    rw [getD_eq_getElem _ _ (by simpa using hi), List.getElem_ofFn]
+    rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_ofFn]
   rw [get k (by omega), get (k + 1) (by omega), get (k + 2) (by omega), get (k + 3) (by omega)]
 
-theorem chosen (n) : term (n + 1) ∈ eligible n := by
+theorem chosen n : term (n + 1) ∈ eligible n := by
   rw [greedy]
   apply Nat.sInf_mem
   let M := (Finset.range (n + 1)).sup sumFour
@@ -53,13 +55,13 @@ theorem chosen (n) : term (n + 1) ∈ eligible n := by
 theorem term_mono : StrictMono term :=
   strictMono_nat_of_lt_succ fun i => (chosen i).1
 
-theorem index_le_term (i) : i + 1 ≤ term i := by
+theorem index_le_term i : i + 1 ≤ term i := by
   induction i with
   | zero => change 1 ≤ 1; exact le_rfl
   | succ i ih =>
     exact (succ_le_succ ih).trans (term_mono (lt_succ_self i))
 
-theorem term_pos (i) : 0 < term i :=
+theorem term_pos i : 0 < term i :=
   (succ_pos i).trans_le (index_le_term i)
 
 theorem sum_mono : StrictMono sumFour := by
@@ -89,7 +91,7 @@ theorem skipped (n m) (hm : 0 < m) (hn : m ≤ term n)
   | succ n ih =>
     by_cases h : m ≤ term n
     · obtain ⟨k, hk, he⟩ := ih h (fun i hi => hne i (by omega))
-      ⟨k, by omega, he⟩
+      exact ⟨k, by omega, he⟩
     · by_contra! hall
       have hel : m ∈ eligible n := ⟨by omega, fun k hk => hall k (by omega)⟩
       have hmin := Nat.sInf_le hel
@@ -98,27 +100,27 @@ theorem skipped (n m) (hm : 0 < m) (hn : m ≤ term n)
 
 open Finset
 
-noncomputable def used (n) := (range (n + 1)).image term
-noncomputable def missing (n x) := Icc 1 x \ used n
+noncomputable def used n := (range (n + 1)).image term
+noncomputable def missing n x := Icc 1 x \ used n
 
-theorem card_missing (n x) (hx : term n ≤ x) :
+theorem card_missing n x (hx : term n ≤ x) :
     (missing n x).card = x - (n + 1) := by
   have hsub : used n ⊆ Icc 1 x := by
     intro m hm
     obtain ⟨i, hi, rfl⟩ := mem_image.mp hm
     have hi' : i ≤ n := by simpa using mem_range.mp hi
     exact mem_Icc.mpr ⟨term_pos i, (term_mono.monotone hi').trans hx⟩
-  rw [missing, card_sdiff_of_subset hsub, Nat.card_Icc, used,
+  rw [missing, card_sdiff_of_subset hsub, card_Icc, used,
     card_image_of_injective _ term_mono.injective, card_range]
   omega
 
 -- Induct on both bounds. The lower bound counts early forbidden sums, and the
 -- upper bound uses the lower bound on the summands of each skipped value.
-theorem bounds (n) :
+theorem bounds n :
     n + 1 + (n - 5) / 4 ≤ term n ∧ term n ≤ n + 1 + n / 4 := by
   induction n using strong_induction_on with
   | h n ih =>
-    have bracket (k) (hk : k + 3 < n) :
+    have bracket k (hk : k + 3 < n) :
         5 * (k + 1) ≤ sumFour k ∧ sumFour k ≤ 5 * k + 10 := by
       have h₀ := ih k (by omega)
       have h₁ := ih (k + 1) (by omega)
@@ -147,7 +149,7 @@ theorem bounds (n) :
           exact sum_ne_term k i he.symm
       have hc := card_le_card hsub
       rw [card_image_of_injective _ sum_mono.injective, card_range, card_missing n _ hx] at hc
-      have hcard := (index_le_term n).trans hx
+      have := (index_le_term n).trans hx
       omega
     · have hsub : missing n (term n) ⊆ (range ((term n - 1) / 5)).image sumFour := by
         intro m hm
@@ -159,7 +161,7 @@ theorem bounds (n) :
         obtain ⟨k, hk, rfl⟩ := skipped n m hpos hle hne
         have hb := (bracket k hk).1
         have ht := hne n le_rfl
-        mem_image.mpr ⟨k, mem_range.mpr (by omega), rfl⟩
+        exact mem_image.mpr ⟨k, mem_range.mpr (by omega), rfl⟩
       have hc := card_le_card hsub
       rw [card_missing n _ le_rfl, card_image_of_injective _ sum_mono.injective, card_range] at hc
       omega
