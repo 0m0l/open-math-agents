@@ -18,7 +18,7 @@
  * claim, main_state and accept answer 503 accept_killed (the lane stops); renew and report stay open for the give-back,
  * and no rejection is taken.
  *
- * The lane's skip mark (LANE_SKIP_TABLE, sub_lane_skip, migration 0009): a defer row with laneSkip: true (the lane is done
+ * The lane's skip mark (LANE_SKIP_TABLE, sub_lane_skip2, migration 0010): a defer row with laneSkip: true (the lane is done
  * with that receipt: checked as often as it may, or the shadow sample's one check) marks the receipt, if the claim
  * holds it, and is the one defer that may be released at once in live. Every lane claim (laneSkip, lib/submitstore.ts
  * claim) then leaves out a submission with a marked receipt still queued or claimed, so the GitHub lanes take it at
@@ -75,7 +75,7 @@ export const LANE_IMMEDIATE_S = 60;
 export const LANE_DEFER_MAX_S = 6 * 3600;
 /** The delay of a rejection the site refuses (turned into a defer). */
 export const LANE_REJECT_DEFER_S = 900;
-export const LANE_SKIP_TABLE = "CREATE TABLE IF NOT EXISTS sub_lane_skip (seq INTEGER NOT NULL, mode TEXT NOT NULL CHECK (mode IN ('live', 'shadow')), at TEXT NOT NULL, claim TEXT NOT NULL, PRIMARY KEY (seq, mode))";
+export const LANE_SKIP_TABLE = "CREATE TABLE IF NOT EXISTS sub_lane_skip2 (seq INTEGER NOT NULL, mode TEXT NOT NULL CHECK (mode IN ('live', 'shadow')), at TEXT NOT NULL, claim TEXT NOT NULL, PRIMARY KEY (seq, mode))";
 const NAME_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 // (a bearer token: 32-256 URL-safe or base64 characters; shorter tokens are never taken, whatever the map says)
@@ -214,7 +214,7 @@ export async function laneSkipMarks(db: LaneDb, claim: string, results: unknown,
   const seqs = Array.isArray(results) ? results.filter((r) => r && typeof r === "object" && (r as Record<string, unknown>).outcome === "defer"
     && (r as Record<string, unknown>).laneSkip === true && Number.isSafeInteger((r as Record<string, unknown>).seq)).map((r) => (r as { seq: number }).seq) : [];
   if (!seqs.length) return 0;
-  const sql = `INSERT OR IGNORE INTO sub_lane_skip (seq, mode, at, claim) SELECT seq, ?4, ?1, ?2 FROM sub_queue
+  const sql = `INSERT OR IGNORE INTO sub_lane_skip2 (seq, mode, at, claim) SELECT seq, ?4, ?1, ?2 FROM sub_queue
     WHERE seq IN (SELECT value FROM json_each(?3)) AND claim = ?2 AND state = 'claimed'`;
   const run = () => db.prepare(sql).bind(now.toISOString(), claim, JSON.stringify(seqs), mode === "live" ? "live" : "shadow").run();
   try { await run(); }

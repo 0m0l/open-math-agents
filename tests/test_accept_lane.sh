@@ -37,6 +37,8 @@
 #  17 review of af4eeec: a rejection quoting the sync message stays a rejection; sync faults back the lane off (60 s
 #     doubling to 15 min) and are capped per receipt (then laneSkip); rejections chunked by bytes under the body cap;
 #     skip rows carry no slow/runnerFault. Case 10: shadow marks never carry into live
+#  18 review of ef82d93: the sync back-off per slot (slot 2's clean batch never resets slot 1's: 8 s then 16 s); the
+#     box's check and sync counts per mode (a shadow sample's never count in live; case 10 too)
 # Logs never carry the site token, the gateway secret or a file's text. Run: bash tests/test_accept_lane.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -295,25 +297,27 @@ for q in 1001 1002 1003; do r=$(reports $q)
 done
 grep -q "accept in 1 call(s) (HTTP 200): 0 of 1 credited, 1 would credit (shadow)" "$fx/out" || fail "10: would-credit not logged: $(grep accept "$fx/out")"
 grep -q "released at once" "$fx/out" || fail "10: summary"
-[[ $(jq -r 'keys | sort | join(",")' "$fx/state/checks.json") == "1001,1002,1003" ]] || fail "10: checks state $(cat "$fx/state/checks.json")"
+[[ $(jq -r 'keys | sort | join(",")' "$fx/state/checks.json") == "shadow:1001,shadow:1002,shadow:1003" ]] || fail "10: checks state $(cat "$fx/state/checks.json")"
 ! grep -q "proofs/" "$fx/state/checks.json" || fail "10: a path in the state file"
-# every sampled file is released with laneSkip, so the site marks it (sub_lane_skip) ...
+# every sampled file is released with laneSkip, so the site marks it (sub_lane_skip2) ...
 [[ $(jq -r .laneSkip "$MOCK_SITE/reports.log" | sort -u) == true ]] || fail "10: laneSkip $(jq -c . "$MOCK_SITE/reports.log")"
 [[ $(jq -c . "$MOCK_SITE/lane_skip_shadow.json") == "[1001,1002,1003]" && ! -e $MOCK_SITE/lane_skip.json ]] || fail "10: shadow marks $(cat "$MOCK_SITE/lane_skip_shadow.json" "$MOCK_SITE/lane_skip.json" 2> /dev/null)"
 # ... and the same receipts offered again are left out of the lane's claim: not re-sampled, not sent to hz1 again
 rm -f "$MOCK_SITE/reports.log" "$MOCK_LF/posts.log" "$MOCK_SITE/claimid"; cp "$fx/claim10.json" "$MOCK_SITE/claim.json"
 lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
 [[ $st == 0 && ! -e $MOCK_LF/posts.log && ! -s $MOCK_SITE/reports.log ]] || fail "10: marked files sampled again ($st): $(cat "$MOCK_SITE/reports.log" 2> /dev/null)"
-# ... but the shadow marks never carry into live: the site switched to live, the same files are claimed and checked
-rm -f "$MOCK_SITE/reports.log" "$MOCK_LF/posts.log" "$MOCK_SITE/claimid" "$fx/state/"*; cp "$fx/claim10.json" "$MOCK_SITE/claim.json"; echo live > "$MOCK_SITE/accept_mode"
-lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
-[[ $st == 0 && $(jq -c '[.files[].id]' "$MOCK_LF/posts.log") == '["s1001","s1002","s1003"]' ]] || fail "10: live did not take the shadow-marked files ($st): $(cat "$MOCK_LF/posts.log" 2> /dev/null)"
+# ... but the shadow marks never carry into live: the site switched to live, the same files are claimed and checked;
+# nor do the shadow checks counted on the box (the state kept, live's bound 1: a shadow check would have used it up)
+rm -f "$MOCK_SITE/reports.log" "$MOCK_LF/posts.log" "$MOCK_SITE/claimid"; cp "$fx/claim10.json" "$MOCK_SITE/claim.json"; echo live > "$MOCK_SITE/accept_mode"
+lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_MAX_CHECKS=1; st=$?
+[[ $st == 0 && $(jq -c '[.files[].id]' "$MOCK_LF/posts.log" 2> /dev/null) == '["s1001","s1002","s1003"]' ]] || fail "10: live did not take the shadow-checked files ($st): $(cat "$MOCK_LF/posts.log" 2> /dev/null)"
+[[ $(jq -r 'to_entries | map("\(.key)=\(.value[0])") | sort | join(",")' "$fx/state/checks.json") == "live:1001=1,live:1002=1,live:1003=1,shadow:1001=1,shadow:1002=1,shadow:1003=1" ]] || fail "10: checks per mode $(cat "$fx/state/checks.json")"
 # a shadow claim of n=10 never returns more than 10 files, even from one submission
 reset; echo shadow > "$MOCK_SITE/accept_mode"; rm -f "$fx/state/"*
 f10=(); for i in $(seq 1 14); do f10+=("$((1010 + i)):proofs/t-$i.lean:theorem t$i"); done; claim "${f10[@]}"
 lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
 [[ $st == 0 && $(jq -s 'length' "$MOCK_SITE/reports.log") == 10 ]] || fail "10: claim of n=10 gave $(jq -s 'length' "$MOCK_SITE/reports.log" 2> /dev/null) ($st)"
-(( FAILS == f0 )) && ok "10 shadow: a sample of 10 (never more), released at once with laneSkip, would-credit logged; marked files never sampled again in shadow, but live takes them (marks per mode)"
+(( FAILS == f0 )) && ok "10 shadow: a sample of 10 (never more), released at once with laneSkip, would-credit logged; marked files never sampled again in shadow, but live takes them (marks and check counts per mode)"
 
 # --- 11 accept in chunks under the site's body cap ------------------------------------------------------------
 reset; f0=$FAILS
@@ -401,7 +405,7 @@ lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
 r=$(reports 1601)
 [[ $(jq -r '.outcome + " " + (.slow // false | tostring) + " " + (.runnerFault // false | tostring) + " " + (.laneSkip // false | tostring)' <<< "$r") == "defer false false false" ]] \
   && jq -r .reason <<< "$r" | grep -q "could not sync main (GitHub compare unavailable)" && at_most "$(jq -r .retryAt <<< "$r")" 700 && ! at_most "$(jq -r .retryAt <<< "$r")" 500 || fail "16: sync fault: $r"
-[[ $(jq -r '.["1601"] // "none"' "$fx/state/checks.json") == none && $(jq -r '.["1602"][0]' "$fx/state/checks.json") == 1 ]] || fail "16: checks $(cat "$fx/state/checks.json")"
+[[ $(jq -r '.["live:1601"] // "none"' "$fx/state/checks.json") == none && $(jq -r '.["live:1602"][0]' "$fx/state/checks.json") == 1 ]] || fail "16: checks $(cat "$fx/state/checks.json")"
 grep -q "could not sync main" "$fx/out" || fail "16: the sync fault not logged"
 # Q7: every gateway call made with the lane's own key name; neither it nor the secret in the log
 [[ $(jq -r 'select(.path | startswith("/v1/")) | .key' "$MOCK_LF/calls.log" | sort -u) == lts-hzlane-1 ]] || fail "16: keys $(jq -r .key "$MOCK_LF/calls.log" | sort -u | tr '\n' ' ')"
@@ -423,7 +427,7 @@ mkdir -p "$fx/state"; rm -f "$fx/state/"*
 # (a) only verdict "fault" is a sync fault: a rejection quoting the message is still a rejection, and a check
 claim "1701:proofs/r-1.lean:theorem r rejectgithub"
 lane ACCEPT_LANE_STATE_DIR="$fx/state"
-[[ $(jq -r .outcome <<< "$(reports 1701)") == rejected && $(jq -r '.["1701"][0]' "$fx/state/checks.json") == 1 ]] || fail "17a: $(reports 1701) $(cat "$fx/state/checks.json")"
+[[ $(jq -r .outcome <<< "$(reports 1701)") == rejected && $(jq -r '.["live:1701"][0]' "$fx/state/checks.json") == 1 ]] || fail "17a: $(reports 1701) $(cat "$fx/state/checks.json")"
 # (b) a batch with sync faults backs the lane off (60 s, not 0 s: no sweep of the queue); one claim in 6 s
 reset; rm -f "$fx/state/"*
 claim "1711:proofs/s-1.lean:theorem s githubdown"
@@ -445,7 +449,7 @@ again17() { rm -f "$MOCK_SITE/reports.log" "$MOCK_SITE/claimid" "$MOCK_LF/posts.
 again17; r1=$(reports 1721); again17; r2=$(reports 1721); again17
 [[ $(jq -r '.laneSkip // false' <<< "$r1") == false && $(jq -r '.laneSkip' <<< "$r2") == true ]] || fail "17c: $r1 / $r2"
 [[ $(jq -c . "$MOCK_SITE/lane_skip.json") == "[1721]" && ! -e $MOCK_LF/posts.log ]] || fail "17c: not marked or claimed again: $(cat "$MOCK_SITE/lane_skip.json" 2> /dev/null)"
-[[ $(jq -r '.["1721"] // "none"' "$fx/state/checks.json" 2> /dev/null || echo none) == none ]] || fail "17c: counted as a check"
+[[ $(jq -r '.["live:1721"] // "none"' "$fx/state/checks.json" 2> /dev/null || echo none) == none && $(jq -r '.["live:1721"][0]' "$fx/state/syncs.json") == 2 ]] || fail "17c: counted as a check"
 # (d) rejections chunked by bytes: 12 signed rejections under a 6000-byte body cap, no 413, all reported
 reset; rm -f "$fx/state/"*
 args=(); for q in $(seq 1731 1742); do args+=("$q:proofs/j-$q.lean:theorem j$q rejectme"); done
@@ -459,6 +463,39 @@ claim "1751:proofs/k-1.lean:theorem k slowpoke"
 lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_MAX_CHECKS=1; r=$(reports 1751)
 [[ $(jq -r '[.laneSkip, (.slow // false), (.runnerFault // false)] | map(tostring) | join(" ")' <<< "$r") == "true false false" ]] || fail "17e: $r"
 (( FAILS == f0 )) && ok "17 sync fault: verdict fault only, the lane backs off (60 s doubling to 15 min), capped per receipt then laneSkip; rejections chunked under the body cap; skip rows unmarked"
+
+# --- 18 review of ef82d93: the sync back-off per slot; the box's check and sync counts per mode ----------------------
+reset; f0=$FAILS
+mkdir -p "$fx/state" "$MOCK_SITE/claimq"; rm -f "$fx/state/"*
+# (a) two slots: slot 1 meets a sync fault (back-off 8 s); slot 2's clean batch meanwhile never resets slot 1's back-off,
+# so slot 1's next sync fault doubles it (16 s), not 8 s again (r3: one shared count, reset by any clean batch)
+q18() { claim "$2"; mv "$MOCK_SITE/claim.json" "$MOCK_SITE/claimq/$1.json"; }
+q18 1 "1801:proofs/u-1.lean:theorem u githubdown"; q18 2 "1802:proofs/u-2.lean:theorem u"; echo '[]' > "$MOCK_SITE/claimq/3.json"
+q18 4 "1803:proofs/u-3.lean:theorem u githubdown"
+env -u LEANFAST_SECRET "${lane_env[@]}" ACCEPT_LANE_ONCE=0 ACCEPT_LANE_INFLIGHT=2 ACCEPT_LANE_SYNC_BACKOFF=8 ACCEPT_LANE_IDLE_SECONDS=120 \
+  ACCEPT_LANE_STATE_DIR="$fx/state" python3 -I "$here/tools/accept_lane.py" > "$fx/out" 2>&1 & lp=$!
+for _ in $(seq 1 120); do (( $(grep -c "slot 1: the checking server could not sync main: backing off" "$fx/out") >= 2 )) && break; sleep 0.25; done
+kill -TERM "$lp"; wait "$lp"
+[[ $(grep "slot 1: the checking server could not sync main: backing off" "$fx/out" | sed 's/.*backing off //' | tr '\n' ' ') == "8 s 16 s " ]] \
+  || fail "18a: slot 1's back-off: $(grep "backing off" "$fx/out" | tr '\n' ' ')"
+jq -r '.files[]?.seq' "$MOCK_SITE/accepts.log" 2> /dev/null | grep -qx 1802 || fail "18a: slot 2's clean batch not accepted: $(grep "slot 2" "$fx/out" | tail -3)"
+# the same as a sequence: slot 2's clean batches reset slot 2 only
+[[ $(python3 -I -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("al", sys.argv[1]); al = importlib.util.module_from_spec(spec); spec.loader.exec_module(al)
+c = al.Cfg(); c.sync_backoff, c.sync_backoff_max = 60, 900
+print([al.sync_backoff(c, True, 1), al.sync_backoff(c, False, 2), al.sync_backoff(c, True, 1), al.sync_backoff(c, True, 2),
+       al.sync_backoff(c, False, 2), al.sync_backoff(c, True, 1), al.sync_backoff(c, False, 1), al.sync_backoff(c, True, 1)])' "$here/tools/accept_lane.py" 2>&1) == "[60, 0, 120, 60, 0, 240, 0, 60]" ]] || fail "18a: back-off sequence per slot"
+# (b) sync faults counted per mode: a shadow sample's sync fault (ACCEPT_LANE_MAX_SYNC_FAULTS=1: then laneSkip) never
+# counts in live: the same receipt in live is sent to hz1
+reset; rm -f "$fx/state/"*; echo shadow > "$MOCK_SITE/accept_mode"
+claim "1811:proofs/v-1.lean:theorem v githubdown"; cp "$MOCK_SITE/claim.json" "$fx/claim18.json"
+lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_MAX_SYNC_FAULTS=1
+[[ $(jq -r '.laneSkip' <<< "$(reports 1811)") == true && $(jq -r '.["shadow:1811"][0]' "$fx/state/syncs.json") == 1 ]] || fail "18b: shadow: $(reports 1811) $(cat "$fx/state/syncs.json" 2> /dev/null)"
+rm -f "$MOCK_SITE/reports.log" "$MOCK_SITE/claimid" "$MOCK_LF/posts.log"; cp "$fx/claim18.json" "$MOCK_SITE/claim.json"; echo live > "$MOCK_SITE/accept_mode"
+lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_MAX_SYNC_FAULTS=1
+[[ $(jq -c '[.files[].id]' "$MOCK_LF/posts.log" 2> /dev/null) == '["s1811"]' ]] || fail "18b: live never sent the shadow's sync-faulted file: $(reports 1811)"
+(( FAILS == f0 )) && ok "18 the sync back-off per slot (another slot's clean batch never resets it); check and sync counts on the box per mode"
 
 if (( FAILS )); then echo "accept lane: $FAILS FAILED"; exit 1; fi
 echo "accept lane: all cases passed"

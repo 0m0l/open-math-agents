@@ -425,7 +425,9 @@ class Site:
 
 class Checks:
     """How many times the lane sent each receipt to hz1 (receipt numbers and times only; no path, no text): the bound
-    on re-checks. Kept in <state dir>/checks.json (0600) when there is one, entries older than 7 days dropped."""
+    on re-checks. Kept in <state dir>/checks.json (0600) when there is one, entries older than 7 days dropped. Counted
+    per mode (key "<mode>:<seq>"): a shadow sample's checks never count against live's bound (as the site's skip marks,
+    sub_lane_skip2); an entry of an older state file (no mode) is read as shadow's (the lane never ran live before)."""
     def __init__(self, state_dir: str, name: str = "checks.json"):
         self.path = os.path.join(state_dir, name) if state_dir else ""
         self.lock = threading.Lock()
@@ -434,23 +436,28 @@ class Checks:
             try:
                 with open(self.path, encoding="utf-8") as f:
                     raw = json.load(f)
-                self.d = {str(k): [int(v[0]), int(v[1])] for k, v in raw.items()} if isinstance(raw, dict) else {}
+                self.d = {(str(k) if ":" in str(k) else "shadow:" + str(k)): [int(v[0]), int(v[1])] for k, v in raw.items()} if isinstance(raw, dict) else {}
             except (OSError, ValueError, TypeError, IndexError):
                 self.d = {}
 
-    def count(self, seq) -> int:   # (seq opaque: keyed by its text)
-        with self.lock:
-            return self.d.get(str(seq), [0, 0])[0]
+    @staticmethod
+    def key(seq, mode) -> str:   # (seq opaque: keyed by its text; the mode: live, else shadow)
+        return ("live" if mode == "live" else "shadow") + ":" + str(seq)
 
-    def add(self, seqs, step=1):
+    def count(self, seq, mode) -> int:
+        with self.lock:
+            return self.d.get(self.key(seq, mode), [0, 0])[0]
+
+    def add(self, seqs, mode, step=1):
         now = int(time.time())
         with self.lock:
             for q in seqs:
-                n = self.d.get(str(q), [0, 0])[0] + step
+                k = self.key(q, mode)
+                n = self.d.get(k, [0, 0])[0] + step
                 if n > 0:
-                    self.d[str(q)] = [n, now]
+                    self.d[k] = [n, now]
                 else:
-                    self.d.pop(str(q), None)
+                    self.d.pop(k, None)
             old = now - 7 * 86400
             self.d = {k: v for k, v in self.d.items() if v[1] >= old}
             if len(self.d) > 50000:
@@ -549,19 +556,28 @@ def sync_fault(res: dict) -> bool:
                                                    for k in ("reason", "error", "fault"))
 
 
-SYNC = {"n": 0, "lock": threading.Lock()}
+SYNC = {"n": {}, "wait": {}, "lock": threading.Lock()}   # (per slot: slot -> batches in a row with sync faults; its wait)
 
 
-def sync_backoff(cfg, had: bool) -> int:
-    """The lane's wait after a batch: 0 when it had no sync fault (and the count starts over); else ACCEPT_LANE_SYNC_BACKOFF
-    doubling per batch in a row with sync faults, at most ACCEPT_LANE_SYNC_BACKOFF_MAX (60 s .. 15 min): a compare outage
-    must not have the lane sweep the queue."""
+def sync_backoff(cfg, had: bool, slot: int = 1) -> int:
+    """A slot's wait after a batch: 0 when it had no sync fault (and that slot's count starts over); else
+    ACCEPT_LANE_SYNC_BACKOFF doubling per batch in a row with sync faults on that slot, at most ACCEPT_LANE_SYNC_BACKOFF_MAX
+    (60 s .. 15 min): a compare outage must not have the lane sweep the queue. Per slot: another slot's clean batch never
+    resets it (one shared count was reset by any clean batch, so with 2 slots an outage was only throttled)."""
     with SYNC["lock"]:
         if not had:
-            SYNC["n"] = 0
+            SYNC["n"][slot] = 0
+            SYNC["wait"][slot] = 0
             return 0
-        SYNC["n"] += 1
-        return min(cfg.sync_backoff_max, cfg.sync_backoff * (2 ** min(SYNC["n"] - 1, 20)))
+        SYNC["n"][slot] = SYNC["n"].get(slot, 0) + 1
+        SYNC["wait"][slot] = min(cfg.sync_backoff_max, cfg.sync_backoff * (2 ** min(SYNC["n"][slot] - 1, 20)))
+        return SYNC["wait"][slot]
+
+
+def sync_wait(cfg, slot: int) -> int:
+    """The back-off a slot set after its own last batch with results (ACCEPT_LANE_SYNC_BACKOFF before any)."""
+    with SYNC["lock"]:
+        return SYNC["wait"].get(slot, cfg.sync_backoff)
 
 
 def classify(res: dict):
@@ -640,13 +656,13 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
             seq, path = f.get("seq"), f.get("path")
             if not isinstance(seq, int) or not isinstance(path, str):
                 continue
-            prior[seq] = cfg.checks.count(seq)
+            prior[seq] = cfg.checks.count(seq, mode)
             if prior[seq] >= limit:   # (never sent to hz1 again: marked for the other lanes)
                 out[seq] = skip(defer(seq, f"checked {prior[seq]} times by the accept lane: left to the other lanes", 0), mode == "live")
                 done_with.add(seq)
                 continue
-            if cfg.syncs.count(seq) >= cfg.max_syncs:   # (hz1 could not sync main for it that often: to the other lanes)
-                out[seq] = skip(defer(seq, f"the checking server could not sync main {cfg.syncs.count(seq)} times: left to the other lanes", 0), mode == "live")
+            if cfg.syncs.count(seq, mode) >= cfg.max_syncs:   # (hz1 could not sync main for it that often: to the other lanes)
+                out[seq] = skip(defer(seq, f"the checking server could not sync main {cfg.syncs.count(seq, mode)} times: left to the other lanes", 0), mode == "live")
                 done_with.add(seq)
                 continue
             try:
@@ -690,7 +706,7 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
             r["data"] = None   # (the bytes are not kept past the POST)
         bid = (ans.get("body") or {}).get("batch_id") if ans.get("status") in (200, 202) else None
         if isinstance(bid, str):
-            cfg.checks.add(list(rows))   # (hz1's time is spent on them: counted for the bound)
+            cfg.checks.add(list(rows), mode)   # (hz1's time is spent on them: counted for the bound, in this mode)
             done_with.update(q for q in rows if prior.get(q, 0) + 1 >= limit)
         if not isinstance(bid, str):
             log(f"slot {slot}: claim {claim}: the checking server took no batch (HTTP {ans.get('status')}): {len(rows)} files given back")
@@ -728,10 +744,10 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
         done_batch = len(results) == len(rows)
         synced = [s for s, res in results.items() if sync_fault(res)]
         if synced:   # (hz1 could not sync main: no check ran, so none counted for the bound; a plain retry, capped)
-            cfg.checks.add(synced, -1)
-            cfg.syncs.add(synced)
+            cfg.checks.add(synced, mode, -1)
+            cfg.syncs.add(synced, mode)
             done_with.difference_update(synced)
-            done_with.update(q for q in synced if cfg.syncs.count(q) >= cfg.max_syncs)
+            done_with.update(q for q in synced if cfg.syncs.count(q, mode) >= cfg.max_syncs)
             log(f"slot {slot}: claim {claim}: {len(synced)} files: the checking server could not sync main (GitHub compare unavailable): given back")
         had_sync = bool(synced)
         # verify, then accept
@@ -803,8 +819,8 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
         elif sendable:
             for f in sendable:
                 out[f["seq"]] = defer(f["seq"], "stopped", rs(f["seq"]))
-        if results:
-            cfg.backoff = sync_backoff(cfg, had_sync)
+        if results:   # (this slot's back-off only)
+            sync_backoff(cfg, had_sync, slot)
         return "sync" if had_sync else "busy"
     except SiteKilled as e:
         log(f"slot {slot}: claim {claim}: the site's kill switch ({e}): giving back and stopping")
@@ -931,8 +947,8 @@ def slot_loop(cfg, site, slot, stats):
             log(f"slot {slot}: error {type(e).__name__}: backing off")
             r = "error"
         w = {"idle": cfg.idle_s, "error": cfg.error_s, "shadow": cfg.shadow_interval}.get(r, 0)
-        if r == "sync":   # (sync faults: back off, doubling; in shadow never sooner than the sample interval)
-            w = max(getattr(cfg, "backoff", cfg.sync_backoff), cfg.shadow_interval if stats.get("mode") == "shadow" else 0)
+        if r == "sync":   # (sync faults: this slot backs off, doubling; in shadow never sooner than the sample interval)
+            w = max(sync_wait(cfg, slot), cfg.shadow_interval if stats.get("mode") == "shadow" else 0)
             log(f"slot {slot}: the checking server could not sync main: backing off {w} s")
         if cfg.once:
             STOP.set()
@@ -992,8 +1008,8 @@ def config() -> "Cfg | None":
     sd = e.get("ACCEPT_LANE_STATE_DIR", e.get("STATE_DIRECTORY", "").split(":")[0]).strip()
     if sd and not os.path.isdir(sd):
         errs.append("ACCEPT_LANE_STATE_DIR is not a directory")
-    c.checks = Checks(sd if sd and os.path.isdir(sd) else "")
-    c.syncs = Checks(sd if sd and os.path.isdir(sd) else "", "syncs.json")   # (hz1's sync faults per receipt: the cap)
+    c.checks = Checks(sd if sd and os.path.isdir(sd) else "")   # (per mode, as syncs)
+    c.syncs = Checks(sd if sd and os.path.isdir(sd) else "", "syncs.json")   # (hz1's sync faults per receipt and mode: the cap)
     c.max_syncs = num("ACCEPT_LANE_MAX_SYNC_FAULTS", 3, 1, 20)
     c.sync_backoff = num("ACCEPT_LANE_SYNC_BACKOFF", 60, 1, 3600)
     c.sync_backoff_max = num("ACCEPT_LANE_SYNC_BACKOFF_MAX", 900, 1, 21600)

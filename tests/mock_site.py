@@ -6,7 +6,7 @@ lib/submitstore.ts keeps them, main_state listing the proofs of unknown normLen 
 main_sync.log and their bodies to main_sync.bodies; main_state_error: main_state answers 503; main_drop_answer: the chunk
 of that seq is applied and answered 500, once; main_state_delay: main_state answers after that many seconds; GET /oidc:
 a token endpoint, token_slow "<n> <seconds>": the calls after the first n answered that late), claim.json (the files of
-the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), accepts.log (the shadow 'accept' calls; rechecks.log, the 'recheck' results; accept_off, accept_killed, accept_fail,
+the next claim, served once; without it, claimq/: one file a claim, in name order, each served once), notrecorded (receipt numbers a report answers ok: false for, once), accepts.log (the shadow 'accept' calls; rechecks.log, the 'recheck' results; accept_off, accept_killed, accept_fail,
 accept_slow, accept_credit: see the action; the accept lane's bearer path: see do_POST; body_max: the body
 cap, default 512000, as the site: 413), omitrows (receipt
 numbers a report's answer leaves out of its results, not recorded, once), renewslow (seconds the next renewal takes,
@@ -153,12 +153,16 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, {"live": True, "claim": b.get("claim"), "files": files})
             lo = b.get("needsLocalOnly") is True and not os.path.exists(os.path.join(D, "nolocalonly"))
             src = "claim_local.json" if lo else "claim.json"
+            if not lo and not os.path.exists(os.path.join(D, src)) and os.path.isdir(os.path.join(D, "claimq")):
+                q = sorted(os.listdir(os.path.join(D, "claimq")))   # (claimq/: the claims in turn, e.g. one per lane slot)
+                if q: src = os.path.join("claimq", q[0])
             files = json.loads(read(src, "[]"))
             if lane_mode:   # (the lane's claim: marked receipts' submissions left out, never more than n: as the site)
                 marked = set(json.loads(read("lane_skip.json", "[]"))) | (set(json.loads(read("lane_skip_shadow.json", "[]"))) if lane_mode != "live" else set())
                 skip_subs = {x.get("submission") for x in files if x["seq"] in marked}
                 files = [x for x in files if x.get("submission") not in skip_subs][:max(1, int(b.get("n") or 1))]
-            if os.path.exists(os.path.join(D, src)): os.rename(os.path.join(D, src), os.path.join(D, src.replace(".json", ".served")))
+            if src.startswith("claimq"): os.remove(os.path.join(D, src))
+            elif os.path.exists(os.path.join(D, src)): os.rename(os.path.join(D, src), os.path.join(D, src.replace(".json", ".served")))
             if files:
                 with open(os.path.join(D, "held.json"), "w") as f: json.dump([x["seq"] for x in files], f)
                 with open(os.path.join(D, "claimfiles.json"), "w") as f: json.dump(files, f)
