@@ -428,6 +428,11 @@ for trick, src, word in [
     ("failed char literal after a symbol", "def b := 1+'xy'--" + HIDE, "Lean may read either"),
     ("'' without Mathlib", "def c := f ''\u00ab\n" + HIDE + "def d := \u00bb\n", "Lean may read either"),
     ("invalid string escape", "def s := \"\\q\n" + HIDE + "-- \"\n", "invalid escape sequence"),
+    # Block comments separate tokens (and lines when multiline) in Lean; removing them must not glue adjacent tokens.
+    ("block comment gluing initialize/IO", "def a := rfl/- -/initialize do/- -/IO.println 1\n", "initialize"),
+    ("block comment gluing sorry", "lemma a : True := by/- -/sorry\n", "sorry"),
+    ("block comment gluing native_decide", "lemma a : True := by/- -/native_decide\n", "native_decide"),
+    ("multiline block comment gluing sorry", "lemma a : True := by/-\n-/sorry\n", "sorry"),
 ]:
     lint(PF, PROOF_HEAD + src + f"{T} := by\n  exact?\n", False, word, f"rejected: {trick}")
 # 12 Dec: honest proofs (open PRs) refused by the lexer: a letter in quotes after = and ⁻¹' V' \\ at a line end

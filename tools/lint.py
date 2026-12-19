@@ -660,7 +660,14 @@ def strip_comments(s):
         if what and what not in said:
             said.add(what)
             errors.append(f"{what} (line {s.count(chr(10), 0, pos) + 1})")
-    return "".join(s[a:b] for a, b in spans)
+    parts, prev = [], 0
+    for a, b in spans:
+        if prev and a > prev:
+            nl = s.count("\n", prev, a)
+            parts.append("\n" * nl if nl else " ")
+        parts.append(s[a:b])
+        prev = b
+    return "".join(parts)
 
 
 def hypotheses(code):
