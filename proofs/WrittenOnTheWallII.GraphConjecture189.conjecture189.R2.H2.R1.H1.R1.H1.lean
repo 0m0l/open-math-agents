@@ -1,4 +1,17 @@
 import OMAReductions.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2_H2_R1_H1_R1
+open Finset renaming mem_filter → 𝒝,univ → 𝒞,mem_insert → 𝒠,mem_singleton → 𝒡,mem_range → 𝒥,card_le_card → 𝒦,range → 𝒧,mem_image → 𝒩,card_insert_of_notMem → 𝒰,mem_univ → 𝒱,eq_of_subset_of_card_le → 𝒲,card_erase_of_mem → 𝒳,card_pos → 𝒵,card_union_of_disjoint → 𝒺,mem_union → 𝒼,mem_erase → 𝒽,card_image_of_injOn → 𝒾,card_pair → 𝓂,mem_insert_of_mem → 𝓇,disjoint_left → 𝓈,card_eq_three → 𝓉,card_filter_add_card_filter_not → 𝓊,card_empty → 𝓍,mem_sdiff → 𝓎,card_image_of_injective → 𝓏,mem_insert_self → 𝓐,min'_mem → 𝓒,max'_mem → 𝓙,one_lt_card → 𝓛,card_univ → 𝓥,exists_mem_ne → 𝓧,nonempty_iff_ne_empty → 𝓩,card_le_two → 𝓭,card_singleton → 𝓵,min'_le → 𝓷,mem_coe → 𝓸,card_eq_zero → 𝓻,card_le_one → 𝓾,card_range → 𝔁,card_val → 𝔈,card_le_card_of_injOn → 𝔉,min'_lt_max'_of_card → 𝔊,le_max' → 𝔎,mem_singleton_self → 𝔐,mem_union_right → 𝔖,mem_union_left → 𝔘,le_card_sdiff → 𝔚,card_image_le → 𝔛,card_eq_one → 𝔣,coe_filter → 𝔦,pair_comm → 𝔹,mem_inter → 𝔺,induction_on_max → 𝔾,filter_val → 𝔿,filter_subset → 𝕀,filter_erase → 𝕁,filter_empty → 𝕂,exists_mem_notMem_of_card_lt_card → 𝕃,exists_max_image → 𝕄,erase_insert → 𝕅,erase_eq_of_notMem → 𝕆,eq_empty_iff_forall_notMem → 𝕇,empty_subset → 𝕈,coe_singleton → 𝕉,coe_insert → 𝕊,card_union_add_card_inter → 𝕌,card_le_three → 𝕍,card_insert_le → 𝕎,card_filter_le → 𝕏,card_eq_two → 𝕐,card_eq_four → 𝕑,card_def → 𝕒,card_compl → 𝕓
+open Fintype renaming card → 𝒣,one_lt_card → 𝓹,card_pos_iff → 𝔸
+open List renaming getD_eq_getElem → 𝒜,length_reverse → 𝒪,isChain_append → 𝒬,isChain_cons_cons → 𝒭,getElem?_eq_getElem → 𝒯,getElem_mem → 𝒴,nodup_append → 𝒷,isChain_singleton → 𝒸,isChain_cons → 𝒹,length_pos_of_ne_nil → 𝒻,mem_iff_getElem → 𝒿,mem_reverse → 𝓀,getLast?_eq_getLast → 𝓁,take_append_drop → 𝓃,getLast?_reverse → 𝓄,length_append → 𝓅,getLast?_take → 𝓆,getLast_eq_getElem → 𝓋,head?_cons → 𝓌,getLast?_eq_some_getLast → 𝓑,head?_reverse → 𝓓,head?_drop → 𝓔,mem_toFinset → 𝓖,toFinset_card_of_nodup → 𝓗,length_cons → 𝓘,head_mem → 𝓚,nodup_cons → 𝓜,nodup_reverse → 𝓡,drop_sublist → 𝓣,isChain_reverse → 𝓨,perm_iff_count → 𝓪,getElem_of_mem → 𝓫,Sublist → 𝓬,take_sublist → 𝓯,count_append → 𝓰,isChain_iff_getElem → 𝓱,take_subset → 𝓲,drop_subset → 𝓳,head?_take → 𝓶,mem_cons_of_mem → 𝓺,length_pos_iff → 𝓽,head?_eq_head → 𝓿,getLast?_drop → 𝔀,reverse_perm → 𝔃,head_reverse → 𝔄,head?_append → 𝔅,length_take → 𝔆,length_drop → 𝔇,mem_append → 𝔌,count_cons → 𝔍,drop_eq_getElem_cons → 𝔒,mem_cons → 𝔕,head?_eq_some_head → 𝔗,length_eq_one_iff → 𝔙,mem_append_right → 𝔝,length_singleton → 𝔞,mem_append_left → 𝔡,getLast?_append → 𝔢,pairwise_cons → 𝔧,ne_nil_of_mem → 𝔨,mem_singleton → 𝔩,not_mem_nil → 𝔫,drop_drop → 𝔭,perm_middle → 𝕔,perm_append_singleton → 𝕕,perm_append_comm → 𝕖,nodup_singleton → 𝕗,nil_append → 𝕘,mem_cons_self → 𝕙,length_nil → 𝕚,head_append_of_ne_nil → 𝕛,head?_eq_getElem? → 𝕜,getLast_reverse → 𝕝,getLast_mem → 𝕞,getLast?_append_of_ne_nil → 𝕟,getElem_reverse → 𝕠,getElem_drop → 𝕡,getElem_append_right → 𝕢,getElem?_drop → 𝕣,filter_eq_nil_iff → 𝕤,filter_cons → 𝕥,drop_sublist_drop_left → 𝕦,count_reverse → 𝕧,append_of_mem → 𝕩
+open List.IsChain renaming cons_of_ne_nil → 𝓦,singleton → 𝔰
+open List.Nodup renaming getElem_inj_iff → 𝒶
+open List.Perm renaming append_left → 𝔑,refl → 𝔤,cons → 𝔥
+open List.Sublist renaming append → 𝔏,refl → 𝔓
+open Multiset renaming card_map → 𝓮,length_sort → 𝓴,mem_sort → 𝔜,mem_map → 𝔟,filter_map → 𝔴,filter_coe → 𝔵,filter → 𝔶
+open Nat renaming sub_add_cancel → 𝓢,add_sub_cancel → 𝔪,lt_irrefl → 𝔮,even_iff → 𝔯
+open Option renaming mem_def → 𝒤,some_or → 𝔋
+open Option.some renaming injEq → 𝒢,inj → 𝔱
+open Set renaming mem_setOf_eq → 𝔬,InjOn → 𝔲
+
 -- Graph 189, moderate two-connected case, by @ali-hamdan-007 and contributors.
 -- R2 and the short-order proof are by @carl2sheriff (PR 22587), with R1
 -- path and metric arguments by @computerfreak97 (PR 2971) and philipsaint.
@@ -13,7 +26,7 @@ open SimpleGraph OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 lemma h11 [Nontrivial V] [DecidableRel G.Adj] (hconn : G.Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G)
-    (hn : 2 * secondSmallestDegree G + 3 ≤ Fintype.card V) : ∀ v, 2 ≤ G.degree v := by
+    (hn : 2 * secondSmallestDegree G + 3 ≤ 𝒣 V) : ∀ v, 2 ≤ G.degree v := by
   classical
   intro v
   by_contra hlt
@@ -25,7 +38,7 @@ lemma h11 [Nontrivial V] [DecidableRel G.Adj] (hconn : G.Connected)
     | nil => exact absurd rfl hw
     | cons h _ =>
       rw [← card_neighborFinset_eq_degree]
-      exact Finset.card_pos.mpr ⟨_, (mem_neighborFinset _ _ _).mpr h⟩
+      exact 𝒵.mpr ⟨_, (mem_neighborFinset _ _ _).mpr h⟩
   have h1 : G.degree v = 1 := by omega
   obtain ⟨c', hc', huniq⟩ := (G.degree_eq_one_iff_existsUnique_adj).mp h1
   have hdist : ∀ w, w ≠ v → G.dist v w = 1 + G.dist c' w := by
@@ -49,14 +62,14 @@ lemma h11 [Nontrivial V] [DecidableRel G.Adj] (hconn : G.Connected)
     · subst hw
       have : G.dist c' w = 1 := SimpleGraph.dist_eq_one_iff_adj.mpr hc'.symm
       simp [this]
-    · rw [hdist w hw, Nat.even_iff, Nat.even_iff]
+    · rw [hdist w hw, 𝔯, 𝔯]
       omega
-  have hsum : distEven G v + distEven G c' = Fintype.card V := by
+  have hsum : distEven G v + distEven G c' = 𝒣 V := by
     unfold distEven
-    have := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset V))
+    have := 𝓊 (s := (𝒞 : Finset V))
       (fun w => Even (G.dist v w))
     simp only [key] at *
-    rw [Finset.card_univ] at this
+    rw [𝓥] at this
     simpa [key] using this
   have := hH v
   have := hH c'
@@ -64,30 +77,29 @@ lemma h11 [Nontrivial V] [DecidableRel G.Adj] (hconn : G.Connected)
 lemma sigma_ge [Nontrivial V] [DecidableRel G.Adj] (h : ∀ v, 2 ≤ G.degree v) :
     2 ≤ secondSmallestDegree G := by
   have hlen : 1 < (degreeSequence G).length := by
-    simp only [degreeSequence, Multiset.length_sort, Multiset.card_map, Finset.card_val,
-      Finset.card_univ]
-    exact Fintype.one_lt_card
+    simp only [degreeSequence, 𝓴, 𝓮, 𝔈, 𝓥]
+    exact 𝓹
   have hmem : secondSmallestDegree G ∈ degreeSequence G := by
     unfold secondSmallestDegree
-    rw [List.getD_eq_getElem _ _ hlen]
-    exact List.getElem_mem _
-  simp only [degreeSequence, Multiset.mem_sort, Multiset.mem_map] at hmem
+    rw [𝒜 _ _ hlen]
+    exact 𝒴 _
+  simp only [degreeSequence, 𝔜, 𝔟] at hmem
   obtain ⟨v, -, hv⟩ := hmem
   rw [← hv]; exact h v
 lemma lemma4x [DecidableRel G.Adj] (hconn : G.Connected) (l : List V) (hne : l ≠ [])
     (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → (∀ v ∈ l, v ∈ l') → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) (h2 : 2 ≤ l.length) :
+    (hlt : l.length < 𝒣 V) (h2 : 2 ≤ l.length) :
     (∀ y, G.Adj (l.head hne) y → y ∈ l) ∧ (∀ y, G.Adj (l.getLast hne) y → y ∈ l) ∧
       G.degree (l.head hne) + G.degree (l.getLast hne) + 1 ≤ l.length ∧
       (∀ j, j + 1 < l.length → G.Adj (l.head hne) (l.getD (j + 1) (l.head hne)) →
         ¬ G.Adj (l.getD j (l.head hne)) (l.getLast hne)) ∧
-      G.degree (l.head hne) ≤ ((Finset.range (l.length - 1)).filter
+      G.degree (l.head hne) ≤ ((𝒧 (l.length - 1)).filter
         (fun j => G.Adj (l.head hne) (l.getD (j + 1) (l.head hne)))).card ∧
-      G.degree (l.getLast hne) ≤ ((Finset.range (l.length - 1)).filter
+      G.degree (l.getLast hne) ≤ ((𝒧 (l.length - 1)).filter
         (fun j => G.Adj (l.getD j (l.head hne)) (l.getLast hne))).card := by
   classical
-  set n := Fintype.card V with hn
+  set n := 𝒣 V with hn
   have hlnd := hnd
   have hlch := hch
   set q0 := l.head hne
@@ -95,31 +107,31 @@ lemma lemma4x [DecidableRel G.Adj] (hconn : G.Connected) (l : List V) (hne : l �
   have ext_head : ∀ y, G.Adj q0 y → y ∈ l := by
     intro y hy
     by_contra hyl
-    have := hmax (y :: l) (List.nodup_cons.2 ⟨hyl, hlnd⟩)
-      (List.IsChain.cons_of_ne_nil hne hlch ((hy).symm))
-      (fun v hv => List.mem_cons_of_mem _ hv)
-    simp only [List.length_cons] at this
+    have := hmax (y :: l) (𝓜.2 ⟨hyl, hlnd⟩)
+      (𝓦 hne hlch ((hy).symm))
+      (fun v hv => 𝓺 _ hv)
+    simp only [𝓘] at this
     omega
   have ext_last : ∀ y, G.Adj z y → y ∈ l := by
     intro y hy
     by_contra hyl
     have hch : (l ++ [y]).IsChain G.Adj := by
-      refine List.isChain_append.2 ⟨hlch, List.isChain_singleton _, ?_⟩
+      refine 𝒬.2 ⟨hlch, 𝒸 _, ?_⟩
       intro x hx y' hy'
-      rw [List.getLast?_eq_some_getLast hne] at hx
+      rw [𝓑 hne] at hx
       simp at hx hy'
       subst hx hy'
       exact hy
     have hnd : (l ++ [y]).Nodup := by
-      rw [List.nodup_append]
-      refine ⟨hlnd, List.nodup_singleton _, ?_⟩
+      rw [𝒷]
+      refine ⟨hlnd, 𝕗 _, ?_⟩
       intro a ha b hb
       simp at hb
       subst hb
       rintro rfl
       exact hyl ha
-    have := hmax _ hnd hch (fun v hv => List.mem_append_left _ hv)
-    simp only [List.length_append, List.length_singleton] at this
+    have := hmax _ hnd hch (fun v hv => 𝔡 _ hv)
+    simp only [𝓅, 𝔞] at this
     omega
   have hl_ne := hne
   set m := l.length with hm
@@ -129,75 +141,74 @@ lemma lemma4x [DecidableRel G.Adj] (hconn : G.Connected) (l : List V) (hne : l �
   have hneEnds : q0 ≠ z := by
     intro he
     have ieq : l[0]'(by omega) = l[m-1]'(by omega) := by
-      rw [← List.getD_eq_getElem (d := q0), ← List.getD_eq_getElem (d := q0), hq0, hz]
+      rw [← 𝒜 (d := q0), ← 𝒜 (d := q0), hq0, hz]
       exact he
     have hh := hlnd.getElem_inj_iff.mp ieq
     omega
-  let S := (Finset.range (m - 1)).filter (fun j => G.Adj q0 (l.getD (j + 1) q0))
-  let T := (Finset.range (m - 1)).filter (fun j => G.Adj (l.getD j q0) z)
+  let S := (𝒧 (m - 1)).filter (fun j => G.Adj q0 (l.getD (j + 1) q0))
+  let T := (𝒧 (m - 1)).filter (fun j => G.Adj (l.getD j q0) z)
   have hS : G.degree q0 ≤ S.card := by
     rw [← card_neighborFinset_eq_degree]
-    refine le_trans (Finset.card_le_card ?_) (Finset.card_image_le (s := S)
+    refine le_trans (𝒦 ?_) (𝔛 (s := S)
       (f := fun j => l.getD (j + 1) q0))
     intro y hy
     rw [mem_neighborFinset] at hy
-    obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem (ext_head y hy)
+    obtain ⟨k, hk, rfl⟩ := 𝓫 (ext_head y hy)
     have hk0 : k ≠ 0 := by
       rintro rfl
       apply hy.ne
-      rw [← List.getD_eq_getElem (d := q0), hq0]
-    rw [Finset.mem_image]
+      rw [← 𝒜 (d := q0), hq0]
+    rw [𝒩]
     refine ⟨k - 1, ?_, ?_⟩
-    · rw [Finset.mem_filter, Finset.mem_range]
+    · rw [𝒝, 𝒥]
       refine ⟨by omega, ?_⟩
-      rw [show k - 1 + 1 = k by omega, List.getD_eq_getElem _ _ hk]
+      rw [show k - 1 + 1 = k by omega, 𝒜 _ _ hk]
       exact hy
-    · rw [show k - 1 + 1 = k by omega, List.getD_eq_getElem _ _ hk]
+    · rw [show k - 1 + 1 = k by omega, 𝒜 _ _ hk]
   have hT : G.degree z ≤ T.card := by
     rw [← card_neighborFinset_eq_degree]
-    refine le_trans (Finset.card_le_card ?_) (Finset.card_image_le (s := T)
+    refine le_trans (𝒦 ?_) (𝔛 (s := T)
       (f := fun j => l.getD j q0))
     intro y hy
     rw [mem_neighborFinset] at hy
-    obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem (ext_last y hy)
+    obtain ⟨k, hk, rfl⟩ := 𝓫 (ext_last y hy)
     have hkm : k ≠ m - 1 := by
       rintro rfl
       apply hy.ne
-      rw [← List.getD_eq_getElem (d := q0), hz]
-    rw [Finset.mem_image]
-    refine ⟨k, ?_, List.getD_eq_getElem _ _ hk⟩
-    rw [Finset.mem_filter, Finset.mem_range]
+      rw [← 𝒜 (d := q0), hz]
+    rw [𝒩]
+    refine ⟨k, ?_, 𝒜 _ _ hk⟩
+    rw [𝒝, 𝒥]
     refine ⟨by omega, ?_⟩
-    rw [List.getD_eq_getElem _ _ hk]
+    rw [𝒜 _ _ hk]
     exact (hy).symm
   have hdisj : ∀ j, j ∈ S → j ∈ T → False := by
     intro j hjS hjT
-    rw [Finset.mem_filter, Finset.mem_range] at hjS hjT
+    rw [𝒝, 𝒥] at hjS hjT
     obtain ⟨hjm, hA⟩ := hjS
     obtain ⟨-, hB⟩ := hjT
     set c := l.take (j + 1) ++ (l.drop (j + 1)).reverse with hcdef
     have hperm : c.Perm l := by
-      have := (List.Perm.append_left (l.take (j + 1)) (List.reverse_perm (l.drop (j + 1))))
-      rw [List.take_append_drop] at this
+      have := (𝔑 (l.take (j + 1)) (𝔃 (l.drop (j + 1))))
+      rw [𝓃] at this
       exact this
     have hcnd : c.Nodup := hperm.nodup_iff.mpr hlnd
     have hj1 : j < m := by omega
     have hj2 : j + 1 < m := by omega
     have e1 : (l.take (j + 1)).getLast? = some (l.getD j q0) := by
-      rw [List.getLast?_take, List.getD_eq_getElem _ _ hj1]
-      simp [List.getElem?_eq_getElem hj1]
+      rw [𝓆, 𝒜 _ _ hj1]
+      simp [𝒯 hj1]
     have e2 : (l.drop (j + 1)).reverse.head? = some z := by
-      rw [List.head?_reverse, List.getLast?_drop, if_neg (by omega), List.getLast?_eq_some_getLast hl_ne]
+      rw [𝓓, 𝔀, if_neg (by omega), 𝓑 hl_ne]
     have e3 : c.getLast? = some (l.getD (j + 1) q0) := by
-      rw [hcdef, List.getLast?_append, List.getLast?_reverse, List.head?_drop,
-        List.getElem?_eq_getElem hj2, List.getD_eq_getElem _ _ hj2]
+      rw [hcdef, 𝔢, 𝓄, 𝓔, 𝒯 hj2, 𝒜 _ _ hj2]
       rfl
     have e4 : c.head? = some q0 := by
-      rw [hcdef, List.head?_append, List.head?_take]
-      simp [List.head?_eq_some_head hl_ne, q0]
+      rw [hcdef, 𝔅, 𝓶]
+      simp [𝔗 hl_ne, q0]
     have hcyc : c.IsChain G.Adj ∧ ∀ a ∈ c.getLast?, ∀ b ∈ c.head?, G.Adj a b := by
-      refine ⟨List.isChain_append.2 ⟨hlch.take _, ?_, ?_⟩, ?_⟩
-      · rw [List.isChain_reverse]
+      refine ⟨𝒬.2 ⟨hlch.take _, ?_, ?_⟩, ?_⟩
+      · rw [𝓨]
         exact (hlch.drop _).imp (fun a b h => h.symm)
       · intro x hx y hy
         rw [e1] at hx
@@ -215,74 +226,73 @@ lemma lemma4x [DecidableRel G.Adj] (hconn : G.Connected) (l : List V) (hne : l �
       intro w
       by_contra hw
       obtain ⟨p⟩ := hconn q0 w
-      obtain ⟨d, -, hd1, hd2⟩ := p.exists_boundary_dart {x | x ∈ l} (List.head_mem hl_ne) hw
+      obtain ⟨d, -, hd1, hd2⟩ := p.exists_boundary_dart {x | x ∈ l} (𝓚 hl_ne) hw
       have hqc : d.fst ∈ c := hperm.mem_iff.mpr hd1
       obtain ⟨c', hc'p, hc'ch, hc'h⟩ := rot hcyc hqc
       have hnd' : (d.snd :: c').Nodup := by
-        refine List.nodup_cons.2 ⟨?_, (hc'p.trans hperm).nodup_iff.mpr hlnd⟩
+        refine 𝓜.2 ⟨?_, (hc'p.trans hperm).nodup_iff.mpr hlnd⟩
         intro hmem
         exact hd2 ((hc'p.trans hperm).mem_iff.mp hmem)
       have hch' : (d.snd :: c').IsChain G.Adj := by
-        refine List.isChain_cons.2 ⟨?_, hc'ch⟩
+        refine 𝒹.2 ⟨?_, hc'ch⟩
         intro y hy
         rw [hc'h] at hy
         simp at hy
         subst hy
         exact (d.adj).symm
-      have := hmax _ hnd' hch' (fun v hv => List.mem_cons_of_mem _
+      have := hmax _ hnd' hch' (fun v hv => 𝓺 _
         ((hc'p.trans hperm).mem_iff.mpr hv))
-      rw [List.length_cons, (hc'p.trans hperm).length_eq] at this
+      rw [𝓘, (hc'p.trans hperm).length_eq] at this
       omega
     have hmn' : m = n := by
-      have h1 : l.toFinset = Finset.univ := by
+      have h1 : l.toFinset = 𝒞 := by
         ext w
         simp [hall w]
-      have h2 := List.toFinset_card_of_nodup hlnd
-      rw [h1, Finset.card_univ] at h2
+      have h2 := 𝓗 hlnd
+      rw [h1, 𝓥] at h2
       omega
     omega
-  have hdisj' : Disjoint S T := Finset.disjoint_left.mpr (fun j h1 h2 => hdisj j h1 h2)
-  have hsub : S ∪ T ⊆ Finset.range (m - 1) := by
+  have hdisj' : Disjoint S T := 𝓈.mpr (fun j h1 h2 => hdisj j h1 h2)
+  have hsub : S ∪ T ⊆ 𝒧 (m - 1) := by
     intro x hx
-    rcases Finset.mem_union.mp hx with hx | hx
-    · exact (Finset.mem_filter.mp hx).1
-    · exact (Finset.mem_filter.mp hx).1
-  have hcard := Finset.card_le_card hsub
-  rw [Finset.card_union_of_disjoint hdisj', Finset.card_range] at hcard
+    rcases 𝒼.mp hx with hx | hx
+    · exact (𝒝.mp hx).1
+    · exact (𝒝.mp hx).1
+  have hcard := 𝒦 hsub
+  rw [𝒺 hdisj', 𝔁] at hcard
   refine ⟨ext_head, ext_last, by omega, ?_, hS, hT⟩
   intro j hj hA hB
   apply hdisj j
-  · simp only [S, Finset.mem_filter, Finset.mem_range]
+  · simp only [S, 𝒝, 𝒥]
     exact ⟨by omega, hA⟩
-  · simp only [T, Finset.mem_filter, Finset.mem_range]
+  · simp only [T, 𝒝, 𝒥]
     exact ⟨by omega, hB⟩
 lemma longer_of_perm_x (l : List V) (hnd : l.Nodup)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → (∀ v ∈ l, v ∈ l') → l'.length ≤ l.length)
     (y : V) (hy : y ∉ l) {c : List V} (hc : c.Perm (y :: l)) (hch : c.IsChain G.Adj) : False := by
-  have hnd' : c.Nodup := hc.nodup_iff.mpr (List.nodup_cons.2 ⟨hy, hnd⟩)
-  have := hmax c hnd' hch (fun v hv => hc.mem_iff.mpr (List.mem_cons_of_mem _ hv))
+  have hnd' : c.Nodup := hc.nodup_iff.mpr (𝓜.2 ⟨hy, hnd⟩)
+  have := hmax c hnd' hch (fun v hv => hc.mem_iff.mpr (𝓺 _ hv))
   rw [hc.length_eq] at this
-  simp only [List.length_cons] at this
+  simp only [𝓘] at this
   omega
 lemma no_insert_x (l : List V) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → (∀ v ∈ l, v ∈ l') → l'.length ≤ l.length)
     (y : V) (hy : y ∉ l) (k : ℕ) (hk0 : 0 < k) (hk : k < l.length)
     (h1 : G.Adj (l[k - 1]'(by omega)) y) (h2 : G.Adj y (l[k]'hk)) : False := by
   refine longer_of_perm_x l hnd hmax y hy (c := l.take k ++ y :: l.drop k)
-    (List.perm_middle.trans ?_) ?_
-  · rw [List.take_append_drop]
-  · refine List.isChain_append.2 ⟨hch.take _, ?_, ?_⟩
-    · refine List.isChain_cons.2 ⟨?_, hch.drop _⟩
+    (𝕔.trans ?_) ?_
+  · rw [𝓃]
+  · refine 𝒬.2 ⟨hch.take _, ?_, ?_⟩
+    · refine 𝒹.2 ⟨?_, hch.drop _⟩
       intro z hz
-      rw [List.head?_drop, List.getElem?_eq_getElem hk] at hz
-      simp only [Option.mem_def, Option.some.injEq] at hz
+      rw [𝓔, 𝒯 hk] at hz
+      simp only [𝒤, 𝒢] at hz
       subst hz
       exact h2
     · intro x hx z hz
-      rw [List.getLast?_take, if_neg (by omega)] at hx
-      simp only [List.getElem?_eq_getElem (by omega : k - 1 < l.length), Option.some_or,
-        Option.mem_def, Option.some.injEq] at hx
-      simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hz
+      rw [𝓆, if_neg (by omega)] at hx
+      simp only [𝒯 (by omega : k - 1 < l.length), 𝔋, 𝒤, 𝒢] at hx
+      simp only [𝓌, 𝒤, 𝒢] at hz
       subst hx hz
       exact h1
 lemma lemma5abx [DecidableRel G.Adj] (hconn : G.Connected) (l : List V) (hne : l ≠ [])
@@ -291,9 +301,9 @@ lemma lemma5abx [DecidableRel G.Adj] (hconn : G.Connected) (l : List V) (hne : l
     (y : V) (hy : y ∉ l) (j : ℕ) (hj : j < l.length) (hadj : G.Adj y (l.getD j y)) :
     0 < j ∧ j + 1 < l.length ∧ ¬ G.Adj y (l.getD (j + 1) y) ∧ ¬ G.Adj y (l.getD (j - 1) y) ∧
       ¬ G.Adj (l.head hne) (l.getD (j + 1) y) ∧ ¬ G.Adj (l.getLast hne) (l.getD (j - 1) y) := by
-  have hjd : l.getD j y = l[j] := List.getD_eq_getElem _ _ hj
+  have hjd : l.getD j y = l[j] := 𝒜 _ _ hj
   rw [hjd] at hadj
-  have hlast : l.getLast hne = l[l.length - 1]'(by omega) := List.getLast_eq_getElem _
+  have hlast : l.getLast hne = l[l.length - 1]'(by omega) := 𝓋 _
   have hhead : l.head hne = l[0]'(by omega) := by
     cases l with
     | nil => exact absurd rfl hne
@@ -302,90 +312,88 @@ lemma lemma5abx [DecidableRel G.Adj] (hconn : G.Connected) (l : List V) (hne : l
     by_contra h
     have hj0 : j = 0 := by omega
     subst hj0
-    refine longer_of_perm_x l hnd hmax y hy (c := y :: l) (List.Perm.refl _) ?_
-    refine List.IsChain.cons_of_ne_nil hne hch ?_
+    refine longer_of_perm_x l hnd hmax y hy (c := y :: l) (𝔤 _) ?_
+    refine 𝓦 hne hch ?_
     rw [hhead]
     exact hadj
   have h1 : j + 1 < l.length := by
     by_contra h
     have hjl : j = l.length - 1 := by omega
     subst hjl
-    refine longer_of_perm_x l hnd hmax y hy (c := l ++ [y]) (List.perm_append_comm.trans (List.Perm.refl _)) ?_
-    refine List.isChain_append.2 ⟨hch, List.isChain_singleton _, ?_⟩
+    refine longer_of_perm_x l hnd hmax y hy (c := l ++ [y]) (𝕖.trans (𝔤 _)) ?_
+    refine 𝒬.2 ⟨hch, 𝒸 _, ?_⟩
     intro x hx y' hy'
-    rw [List.getLast?_eq_some_getLast hne] at hx
+    rw [𝓑 hne] at hx
     simp at hx hy'
     subst hx hy'
     rw [hlast]
     exact hadj.symm
   refine ⟨h0, h1, ?_, ?_, ?_, ?_⟩
-  · rw [List.getD_eq_getElem _ _ h1]
+  · rw [𝒜 _ _ h1]
     intro hadj2
     exact no_insert_x l hnd hch hmax y hy (j + 1) (by omega) h1 (by simpa using hadj.symm) hadj2
-  · rw [List.getD_eq_getElem _ _ (by omega : j - 1 < l.length)]
+  · rw [𝒜 _ _ (by omega : j - 1 < l.length)]
     intro hadj2
     exact no_insert_x l hnd hch hmax y hy j h0 hj hadj2.symm hadj
-  · rw [List.getD_eq_getElem _ _ h1, hhead]
+  · rw [𝒜 _ _ h1, hhead]
     intro hadj2
     refine longer_of_perm_x l hnd hmax y hy
       (c := y :: ((l.take (j + 1)).reverse ++ l.drop (j + 1))) ?_ ?_
-    · refine List.Perm.cons _ ?_
-      exact ((List.reverse_perm _).append_right _).trans (by rw [List.take_append_drop])
-    · refine List.isChain_cons.2 ⟨?_, ?_⟩
+    · refine 𝔥 _ ?_
+      exact ((𝔃 _).append_right _).trans (by rw [𝓃])
+    · refine 𝒹.2 ⟨?_, ?_⟩
       · intro z hz
-        rw [List.head?_append, List.head?_reverse] at hz
+        rw [𝔅, 𝓓] at hz
         have e : (l.take (j + 1)).getLast? = some l[j] := by
-          rw [List.getLast?_take]
-          simp [List.getElem?_eq_getElem hj]
+          rw [𝓆]
+          simp [𝒯 hj]
         rw [e] at hz
-        simp only [Option.some_or, Option.mem_def, Option.some.injEq] at hz
+        simp only [𝔋, 𝒤, 𝒢] at hz
         subst hz
         exact hadj.symm.symm
-      · refine List.isChain_append.2 ⟨?_, hch.drop _, ?_⟩
-        · rw [List.isChain_reverse]
+      · refine 𝒬.2 ⟨?_, hch.drop _, ?_⟩
+        · rw [𝓨]
           exact (hch.take _).imp (fun a b h => h.symm)
         · intro x hx z hz
-          rw [List.getLast?_reverse] at hx
-          rw [List.head?_drop, List.getElem?_eq_getElem h1] at hz
-          simp only [Option.mem_def, Option.some.injEq] at hx hz
+          rw [𝓄] at hx
+          rw [𝓔, 𝒯 h1] at hz
+          simp only [𝒤, 𝒢] at hx hz
           subst hz
           have : (l.take (j + 1)).head? = some l[0] := by
-            rw [List.head?_take, if_neg (by omega), List.head?_eq_some_head hne, hhead]
+            rw [𝓶, if_neg (by omega), 𝔗 hne, hhead]
           rw [this] at hx
-          simp only [Option.some.injEq] at hx
+          simp only [𝒢] at hx
           subst hx
           exact hadj2
-  · rw [List.getD_eq_getElem _ _ (by omega : j - 1 < l.length), hlast]
+  · rw [𝒜 _ _ (by omega : j - 1 < l.length), hlast]
     intro hadj2
     refine longer_of_perm_x l hnd hmax y hy
       (c := (l.take j ++ (l.drop j).reverse) ++ [y]) ?_ ?_
-    · refine List.perm_append_singleton _ _ |>.trans (List.Perm.cons _ ?_)
-      exact (List.Perm.append_left _ (List.reverse_perm _)).trans (by rw [List.take_append_drop])
+    · refine 𝕕 _ _ |>.trans (𝔥 _ ?_)
+      exact (𝔑 _ (𝔃 _)).trans (by rw [𝓃])
     · have e1 : (l.take j).getLast? = some l[j - 1] := by
-        rw [List.getLast?_take, if_neg (by omega)]
-        simp [List.getElem?_eq_getElem (by omega : j - 1 < l.length)]
+        rw [𝓆, if_neg (by omega)]
+        simp [𝒯 (by omega : j - 1 < l.length)]
       have e2 : (l.drop j).reverse.head? = some l[l.length - 1] := by
-        rw [List.head?_reverse, List.getLast?_drop, if_neg (by omega),
-          List.getLast?_eq_some_getLast hne, hlast]
-      refine List.isChain_append.2 ⟨?_, List.isChain_singleton _, ?_⟩
-      · refine List.isChain_append.2 ⟨hch.take _, ?_, ?_⟩
-        · rw [List.isChain_reverse]
+        rw [𝓓, 𝔀, if_neg (by omega), 𝓑 hne, hlast]
+      refine 𝒬.2 ⟨?_, 𝒸 _, ?_⟩
+      · refine 𝒬.2 ⟨hch.take _, ?_, ?_⟩
+        · rw [𝓨]
           exact (hch.drop _).imp (fun a b h => h.symm)
         · intro x hx z hz
           rw [e1] at hx
           rw [e2] at hz
-          simp only [Option.mem_def, Option.some.injEq] at hx hz
+          simp only [𝒤, 𝒢] at hx hz
           subst hx hz
           exact hadj2.symm
       · intro x hx z hz
         simp at hz
         subst hz
         have e3 : (l.take j ++ (l.drop j).reverse).getLast? = some l[j] := by
-          rw [List.getLast?_append, List.getLast?_reverse, List.head?_drop,
-            List.getElem?_eq_getElem hj]
+          rw [𝔢, 𝓄, 𝓔, 𝒯 hj]
           rfl
         rw [e3] at hx
-        simp only [Option.mem_def, Option.some.injEq] at hx
+        simp only [𝒤, 𝒢] at hx
         subst hx
         exact hadj.symm
 lemma exists_longest_x0 [DecidableRel G.Adj] (x₀ : V) :
@@ -393,15 +401,15 @@ lemma exists_longest_x0 [DecidableRel G.Adj] (x₀ : V) :
       ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length := by
   classical
   let PP : ℕ → Prop := fun k => ∃ l : List V, (l.Nodup ∧ l.IsChain G.Adj ∧ x₀ ∈ l) ∧ l.length = k
-  have h1 : PP 1 := ⟨[x₀], ⟨by simp, List.isChain_singleton _, by simp⟩, rfl⟩
-  have hpos : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨x₀⟩
+  have h1 : PP 1 := ⟨[x₀], ⟨by simp, 𝒸 _, by simp⟩, rfl⟩
+  have hpos : 1 ≤ 𝒣 V := 𝔸.mpr ⟨x₀⟩
   obtain ⟨l, ⟨hlnd, hlch, hlx⟩, hlM⟩ := Nat.findGreatest_spec (P := PP) hpos h1
   have hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' →
-      l'.length ≤ Nat.findGreatest PP (Fintype.card V) :=
+      l'.length ≤ Nat.findGreatest PP (𝒣 V) :=
     fun l' a b c => Nat.le_findGreatest a.length_le_card ⟨l', ⟨a, b, c⟩, rfl⟩
-  exact ⟨l, List.ne_nil_of_mem hlx, hlnd, hlch, hlx, fun l' a b c => hlM ▸ hmax l' a b c⟩
+  exact ⟨l, 𝔨 hlx, hlnd, hlch, hlx, fun l' a b c => hlM ▸ hmax l' a b c⟩
 lemma chain_rev {l : List V} (h : l.IsChain G.Adj) : l.reverse.IsChain G.Adj := by
-  rw [List.isChain_reverse]
+  rw [𝓨]
   exact h.imp (fun a b h => h.symm)
 lemma rot_head [DecidableRel G.Adj] (x₀ : V) (hδ : ∀ v, 2 ≤ G.degree v) (l : List V)
     (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj) (hx : x₀ ∈ l)
@@ -415,36 +423,36 @@ lemma rot_head [DecidableRel G.Adj] (x₀ : V) (hδ : ∀ v, 2 ≤ G.degree v) (
   | cons a t =>
     have hax : a = x₀ := hh
     subst hax
-    have hxt : a ∉ t := (List.nodup_cons.mp hnd).1
-    have hnt : t.Nodup := (List.nodup_cons.mp hnd).2
+    have hxt : a ∉ t := (𝓜.mp hnd).1
+    have hnt : t.Nodup := (𝓜.mp hnd).2
     have hnbr : ∀ y, G.Adj a y → y ∈ t := by
       intro y hy
       by_contra hyt
       have hyl : y ∉ a :: t := by
-        simp only [List.mem_cons, not_or]
+        simp only [𝔕, not_or]
         exact ⟨hy.ne.symm, hyt⟩
-      have := hmax (y :: a :: t) (List.nodup_cons.2 ⟨hyl, hnd⟩)
-        (List.IsChain.cons_of_ne_nil hne hch hy.symm) (by simp)
-      simp only [List.length_cons] at this
+      have := hmax (y :: a :: t) (𝓜.2 ⟨hyl, hnd⟩)
+        (𝓦 hne hch hy.symm) (by simp)
+      simp only [𝓘] at this
       omega
     have hcard : 1 < (G.neighborFinset a).card := by
       rw [card_neighborFinset_eq_degree]; have := hδ a; omega
     cases t with
     | nil =>
-      obtain ⟨y, hy⟩ := Finset.card_pos.mp (by omega : 0 < (G.neighborFinset a).card)
+      obtain ⟨y, hy⟩ := 𝒵.mp (by omega : 0 < (G.neighborFinset a).card)
       simpa using hnbr y ((mem_neighborFinset _ _ _).mp hy)
     | cons u t' =>
-      obtain ⟨w, hw, hwu⟩ := Finset.exists_mem_ne hcard u
+      obtain ⟨w, hw, hwu⟩ := 𝓧 hcard u
       have hwadj : G.Adj a w := (mem_neighborFinset _ _ _).mp hw
       have hwt : w ∈ u :: t' := hnbr w hwadj
-      obtain ⟨A, B, hAB⟩ := List.append_of_mem hwt
+      obtain ⟨A, B, hAB⟩ := 𝕩 hwt
       have hA : A ≠ [] := by
         rintro rfl
-        simp only [List.nil_append, List.cons.injEq] at hAB
+        simp only [𝕘, List.cons.injEq] at hAB
         exact hwu hAB.1.symm
       have hch' : (A ++ w :: B).IsChain G.Adj := by
-        rw [← hAB]; exact (List.isChain_cons.mp hch).2
-      rw [List.isChain_append] at hch'
+        rw [← hAB]; exact (𝒹.mp hch).2
+      rw [𝒬] at hch'
       have hlink : ∀ y ∈ A.head?, G.Adj a y := by
         intro y hy
         have hAh : (u :: t').head? = A.head? := by
@@ -452,41 +460,41 @@ lemma rot_head [DecidableRel G.Adj] (x₀ : V) (hδ : ∀ v, 2 ≤ G.degree v) (
           cases A with
           | nil => exact absurd rfl hA
           | cons a1 A' => rfl
-        exact (List.isChain_cons.mp hch).1 y (by rw [hAh]; exact hy)
+        exact (𝒹.mp hch).1 y (by rw [hAh]; exact hy)
       have hperm : (A.reverse ++ a :: w :: B).Perm (a :: u :: t') := by
-        rw [List.perm_iff_count]
+        rw [𝓪]
         intro z
         have h2 : (u :: t') = A ++ w :: B := hAB
         rw [h2]
-        simp [List.count_cons, List.count_append]
+        simp [𝔍, 𝓰]
         omega
       have hnd' : (A.reverse ++ a :: w :: B).Nodup := hperm.nodup_iff.mpr hnd
       refine ⟨A.reverse ++ a :: w :: B, by simp, hnd', ?_, by simp, hperm.length_eq, ?_, ?_⟩
-      · rw [List.isChain_append]
+      · rw [𝒬]
         refine ⟨chain_rev hch'.1, ?_, ?_⟩
-        · exact List.isChain_cons.mpr ⟨fun y hy => by
-            simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+        · exact 𝒹.mpr ⟨fun y hy => by
+            simp only [𝓌, 𝒤, 𝒢] at hy
             subst hy; exact hwadj, hch'.2.1⟩
         · intro x hx y hy
-          simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+          simp only [𝓌, 𝒤, 𝒢] at hy
           subst hy
-          rw [List.getLast?_reverse] at hx
+          rw [𝓄] at hx
           exact (hlink x hx).symm
-      · have hxA : a ∉ A := fun h => hxt (by rw [hAB]; exact List.mem_append_left _ h)
+      · have hxA : a ∉ A := fun h => hxt (by rw [hAB]; exact 𝔡 _ h)
         intro hh2
         have hmem : (A.reverse ++ a :: w :: B).head (by simp) ∈ A.reverse := by
-          rw [List.head_append_of_ne_nil (by simpa using hA)]
-          exact List.head_mem _
+          rw [𝕛 (by simpa using hA)]
+          exact 𝓚 _
         rw [hh2] at hmem
-        exact hxA (List.mem_reverse.mp hmem)
+        exact hxA (𝓀.mp hmem)
       · intro hh2
-        have hg := List.getLast_eq_getElem (l := A.reverse ++ a :: w :: B) (by simp)
+        have hg := 𝓋 (l := A.reverse ++ a :: w :: B) (by simp)
         have hi : (A.reverse ++ a :: w :: B)[A.reverse.length]'(by simp) = a := by
-          rw [List.getElem_append_right (by omega)]; simp
-        have hinj := (List.Nodup.getElem_inj_iff hnd').mp (hi.trans (hh2.symm.trans hg))
+          rw [𝕢 (by omega)]; simp
+        have hinj := (𝒶 hnd').mp (hi.trans (hh2.symm.trans hg))
         simp at hinj
 lemma h18 [DecidableRel G.Adj] (hconn : G.Connected) (x₀ : V) (hδ : ∀ v, 2 ≤ G.degree v)
-    (hlt : ∀ l : List V, l.Nodup → l.IsChain G.Adj → x₀ ∈ l → l.length < Fintype.card V) :
+    (hlt : ∀ l : List V, l.Nodup → l.IsChain G.Adj → x₀ ∈ l → l.length < 𝒣 V) :
     ∃ l : List V, ∃ h : l ≠ [], l.Nodup ∧ l.IsChain G.Adj ∧ x₀ ∈ l ∧
       l.head h ≠ x₀ ∧ l.getLast h ≠ x₀ ∧
       (∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length) := by
@@ -498,13 +506,13 @@ lemma h18 [DecidableRel G.Adj] (hconn : G.Connected) (x₀ : V) (hδ : ∀ v, 2 
   by_cases h2 : l.getLast hne = x₀
   · have hrne : l.reverse ≠ [] := by simpa using hne
     have hhead : l.reverse.head hrne = x₀ := by
-      rw [List.head_reverse]; exact h2
+      rw [𝔄]; exact h2
     have hmaxr : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' →
         l'.length ≤ l.reverse.length := by
-      intro l' a b c; rw [List.length_reverse]; exact hmax l' a b c
+      intro l' a b c; rw [𝒪]; exact hmax l' a b c
     obtain ⟨l', h', hnd', hch', hx', hlen, h3, h4⟩ :=
-      rot_head x₀ hδ l.reverse hrne (List.nodup_reverse.mpr hnd) (chain_rev hch)
-        (List.mem_reverse.mpr hx) hmaxr hhead
+      rot_head x₀ hδ l.reverse hrne (𝓡.mpr hnd) (chain_rev hch)
+        (𝓀.mpr hx) hmaxr hhead
     exact ⟨l', h', hnd', hch', hx', h3, h4, fun l'' a b c => (hmaxr l'' a b c).trans hlen.ge⟩
   · exact ⟨l, hne, hnd, hch, hx, h1, h2, hmax⟩
 lemma Cadre.hmax_sup [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
@@ -515,7 +523,7 @@ lemma Cadre.hmax_sup [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) :
+    (hlt : l.length < 𝒣 V) :
     ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → (∀ v ∈ l, v ∈ l') → l'.length ≤ l.length := by
   intro l' h1 h2 h3
   exact hmax l' h1 h2 (h3 x₀ hmem)
@@ -527,69 +535,67 @@ lemma Cadre.reverse [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) :
+    (hlt : l.length < 𝒣 V) :
     ∃ hne' : l.reverse ≠ [], l.reverse.Nodup ∧ l.reverse.IsChain G.Adj ∧ x₀ ∈ l.reverse ∧
       l.reverse.head hne' ≠ x₀ ∧ l.reverse.getLast hne' ≠ x₀ ∧
       (∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.reverse.length) ∧
-      l.reverse.length < Fintype.card V := by
+      l.reverse.length < 𝒣 V := by
   have hne' : l.reverse ≠ [] := by simpa using hne
-  refine ⟨hne', List.nodup_reverse.mpr hnd, chain_rev hch, List.mem_reverse.mpr hmem, ?_, ?_, ?_, ?_⟩
-  · rw [List.head_reverse]; exact hlast
-  · rw [List.getLast_reverse]; exact hhd
-  · intro l' a b c; rw [List.length_reverse]; exact hmax l' a b c
-  · rw [List.length_reverse]; exact hlt
+  refine ⟨hne', 𝓡.mpr hnd, chain_rev hch, 𝓀.mpr hmem, ?_, ?_, ?_, ?_⟩
+  · rw [𝔄]; exact hlast
+  · rw [𝕝]; exact hhd
+  · intro l' a b c; rw [𝒪]; exact hmax l' a b c
+  · rw [𝒪]; exact hlt
 lemma Cadre.getD_reverse (l : List V) (d : V) {i : ℕ} (hi : i < l.length) :
     l.reverse.getD i d = l.getD (l.length - 1 - i) d := by
   have h1 : l.length - 1 - i < l.length := by omega
-  rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getD_eq_getElem _ _ h1,
-    List.getElem_reverse]
+  rw [𝒜 _ _ (by simpa using hi), 𝒜 _ _ h1, 𝕠]
 lemma Cadre.exists_cadre [Nontrivial V] [DecidableRel G.Adj] (hconn : G.Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G)
-    (hn : 2 * secondSmallestDegree G + 3 ≤ Fintype.card V) {x₀ : V}
+    (hn : 2 * secondSmallestDegree G + 3 ≤ 𝒣 V) {x₀ : V}
     (hmin : ∀ v, G.degree x₀ ≤ G.degree v) :
     (∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian) ∨
       ∃ l : List V, ∃ hne : l ≠ [], l.Nodup ∧ l.IsChain G.Adj ∧ x₀ ∈ l ∧
         l.head hne ≠ x₀ ∧ l.getLast hne ≠ x₀ ∧
         (∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length) ∧
-        l.length < Fintype.card V := by
+        l.length < 𝒣 V := by
   classical
   have hδ := h11 hconn hH hn
-  by_cases hall : ∀ l : List V, l.Nodup → l.IsChain G.Adj → x₀ ∈ l → l.length < Fintype.card V
+  by_cases hall : ∀ l : List V, l.Nodup → l.IsChain G.Adj → x₀ ∈ l → l.length < 𝒣 V
   · right
     obtain ⟨l, hne, hnd, hch, hx, h1h, hlast, hmax⟩ := h18 hconn x₀ hδ hall
     exact ⟨l, hne, hnd, hch, hx, h1h, hlast, hmax, hall l hnd hch hx⟩
   · left
     push Not at hall
     obtain ⟨l, hnd, hch, hx, hlen⟩ := hall
-    have hne : l ≠ [] := List.ne_nil_of_mem hx
+    have hne : l ≠ [] := 𝔨 hx
     exact ham_of_list l hne hnd hch (le_antisymm hnd.length_le_card hlen)
 lemma deg_x0_le [Nontrivial V] [DecidableRel G.Adj] {x₀ : V}
     (hmin : ∀ v, G.degree x₀ ≤ G.degree v) : G.degree x₀ ≤ secondSmallestDegree G := by
   have hlen : 1 < (degreeSequence G).length := by
-    simp only [degreeSequence, Multiset.length_sort, Multiset.card_map, Finset.card_val,
-      Finset.card_univ]
-    exact Fintype.one_lt_card
+    simp only [degreeSequence, 𝓴, 𝓮, 𝔈, 𝓥]
+    exact 𝓹
   have hmem : secondSmallestDegree G ∈ degreeSequence G := by
     unfold secondSmallestDegree
-    rw [List.getD_eq_getElem _ _ hlen]
-    exact List.getElem_mem _
-  simp only [degreeSequence, Multiset.mem_sort, Multiset.mem_map] at hmem
+    rw [𝒜 _ _ hlen]
+    exact 𝒴 _
+  simp only [degreeSequence, 𝔜, 𝔟] at hmem
   obtain ⟨v, -, hv⟩ := hmem
   rw [← hv]; exact hmin v
 lemma card_le_gamma [DecidableRel G.Adj] (hconn : G.Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G) (v : V) (S : Finset V)
     (hS : ∀ w ∈ S, G.dist v w = 2) : S.card ≤ secondSmallestDegree G := by
   classical
-  have hsub : S ⊆ (Finset.univ.filter fun w => Even (G.dist v w)).erase v := by
+  have hsub : S ⊆ (𝒞.filter fun w => Even (G.dist v w)).erase v := by
     intro w hw
     have h2 := hS w hw
     have hwv : w ≠ v := by
       rintro rfl
       simp at h2
     simp [hwv, h2]
-  have hvm : v ∈ Finset.univ.filter fun w => Even (G.dist v w) := by simp
-  have := Finset.card_le_card hsub
-  rw [Finset.card_erase_of_mem hvm] at this
+  have hvm : v ∈ 𝒞.filter fun w => Even (G.dist v w) := by simp
+  have := 𝒦 hsub
+  rw [𝒳 hvm] at this
   have h3 := hH v
   unfold distEven at h3
   omega
@@ -611,7 +617,7 @@ lemma Cadre.no_longer [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (l' : List V) (h1 : l'.Nodup) (h2 : l'.IsChain G.Adj) (h3 : x₀ ∈ l')
     (h4 : l.length < l'.length) : False := by
   have := hmax l' h1 h2 h3
@@ -619,39 +625,38 @@ lemma Cadre.no_longer [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V
 lemma b5_chain3 {A B C : List V} (hB : B ≠ []) (hA : A.IsChain G.Adj) (hb : B.IsChain G.Adj)
     (hc : C.IsChain G.Adj) (hAB : ∀ x ∈ A.getLast?, ∀ y ∈ B.head?, G.Adj x y)
     (hBC : ∀ x ∈ B.getLast?, ∀ y ∈ C.head?, G.Adj x y) : (A ++ B ++ C).IsChain G.Adj := by
-  rw [List.isChain_append]
-  refine ⟨List.isChain_append.2 ⟨hA, hb, hAB⟩, hc, ?_⟩
+  rw [𝒬]
+  refine ⟨𝒬.2 ⟨hA, hb, hAB⟩, hc, ?_⟩
   intro x hx y hy
-  rw [List.getLast?_append_of_ne_nil _ hB] at hx
+  rw [𝕟 _ hB] at hx
   exact hBC x hx y hy
 lemma b5_idx {l : List V} {x : V} (h : x ∈ l) : ∃ i, i < l.length ∧ l.getD i x = x := by
-  obtain ⟨i, hi, e⟩ := List.mem_iff_getElem.mp h
-  exact ⟨i, hi, by rw [List.getD_eq_getElem _ _ hi]; exact e⟩
+  obtain ⟨i, hi, e⟩ := 𝒿.mp h
+  exact ⟨i, hi, by rw [𝒜 _ _ hi]; exact e⟩
 lemma b5_mem_td {l : List V} {x : V} {A B i : ℕ} (hi : i < l.length) (h : l.getD i x = x)
     (hc : i < A ∨ B ≤ i) : x ∈ l.take A ∨ x ∈ l.drop B := by
-  rw [List.getD_eq_getElem _ _ hi] at h
+  rw [𝒜 _ _ hi] at h
   rcases hc with hc | hc
   · left
-    exact List.mem_iff_getElem.mpr ⟨i, by simp; omega, by simpa using h⟩
+    exact 𝒿.mpr ⟨i, by simp; omega, by simpa using h⟩
   · right
-    refine List.mem_iff_getElem.mpr ⟨i - B, by simp; omega, ?_⟩
-    rw [List.getElem_drop]
+    refine 𝒿.mpr ⟨i - B, by simp; omega, ?_⟩
+    rw [𝕡]
     have : B + (i - B) = i := by omega
     simpa [this] using h
 lemma b5_head_drop {l : List V} {b : ℕ} (d : V) (hb : b < l.length) :
     (l.drop b).head? = some (l.getD b d) := by
-  rw [List.head?_drop, List.getD_eq_getElem _ _ hb, List.getElem?_eq_getElem hb]
+  rw [𝓔, 𝒜 _ _ hb, 𝒯 hb]
 lemma b5_last_take {l : List V} {a : ℕ} (d : V) (ha : a < l.length) :
     (l.take (a + 1)).getLast? = some (l.getD a d) := by
-  rw [List.getLast?_take, List.getD_eq_getElem _ _ ha]
-  simp [List.getElem?_eq_getElem ha]
+  rw [𝓆, 𝒜 _ _ ha]
+  simp [𝒯 ha]
 lemma b5_nodup_td {l : List V} (hnd : l.Nodup) {A B : ℕ} (hAB : A ≤ B) :
     (l.take A ++ l.drop B).Nodup := by
   have hsub : (l.take A ++ l.drop B).Sublist l := by
     have h1 : l.drop B = (l.drop A).drop (B - A) := by
-      rw [List.drop_drop]; congr 1; omega
-    have h2 : (l.take A ++ (l.drop A).drop (B - A)).Sublist (l.take A ++ l.drop A) :=
-      List.Sublist.append (List.Sublist.refl _) (List.drop_sublist _ _)
+      rw [𝔭]; congr 1; omega
+    have h2 : (l.take A ++ (l.drop A).drop (B - A)).Sublist (l.take A ++ l.drop A) := 𝔏 (𝔓 _) (𝓣 _ _)
     rw [h1]
     simpa using h2
   exact hsub.nodup hnd
@@ -663,7 +668,7 @@ lemma Cadre.no_mid [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (s : List V) (hs : s ≠ []) (snd : s.Nodup) (sch : s.IsChain G.Adj) (sl : ∀ v ∈ s, v ∉ l) (a b : ℕ) (hab : a < b) (hb' : b < l.length)
     (h1 : G.Adj (l.getD a x₀) (s.head hs)) (h2 : G.Adj (s.getLast hs) (l.getD b x₀))
     (hx : ∀ i, a < i → i < b → l.getD i x₀ ≠ x₀) (hlen : b - a - 1 < s.length) : False := by
@@ -672,26 +677,26 @@ lemma Cadre.no_mid [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
   refine Cadre.no_longer hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
     (l.take (a + 1) ++ s ++ l.drop b) ?_ ?_ ?_ ?_
   · have hTD := b5_nodup_td hnd (A := a + 1) (B := b) (by omega)
-    rw [List.nodup_append]
-    refine ⟨List.nodup_append.2 ⟨hnd.sublist (List.take_sublist _ _), snd, ?_⟩,
-      hnd.sublist (List.drop_sublist _ _), ?_⟩
+    rw [𝒷]
+    refine ⟨𝒷.2 ⟨hnd.sublist (𝓯 _ _), snd, ?_⟩,
+      hnd.sublist (𝓣 _ _), ?_⟩
     · intro x hx y hy hxy
-      exact sl y hy (hxy ▸ List.take_subset _ _ hx)
+      exact sl y hy (hxy ▸ 𝓲 _ _ hx)
     · intro x hx y hy
-      rcases List.mem_append.mp hx with hx | hx
-      · exact (List.nodup_append.1 hTD).2.2 x hx y hy
+      rcases 𝔌.mp hx with hx | hx
+      · exact (𝒷.1 hTD).2.2 x hx y hy
       · rintro rfl
-        exact sl x hx (List.drop_subset _ _ hy)
+        exact sl x hx (𝓳 _ _ hy)
   · refine b5_chain3 hs (hch.take _) sch (hch.drop _) ?_ ?_
     · intro x hx y hy
       rw [b5_last_take x₀ (by omega)] at hx
-      rw [List.head?_eq_head hs] at hy
-      simp only [Option.mem_def, Option.some.injEq] at hx hy
+      rw [𝓿 hs] at hy
+      simp only [𝒤, 𝒢] at hx hy
       subst hx; subst hy; exact h1
     · intro x hx y hy
       rw [b5_head_drop x₀ hb'] at hy
-      rw [List.getLast?_eq_getLast hs] at hx
-      simp only [Option.mem_def, Option.some.injEq] at hx hy
+      rw [𝓁 hs] at hx
+      simp only [𝒤, 𝒢] at hx hy
       subst hx; subst hy; exact h2
   · obtain ⟨i, hi, hxi⟩ := b5_idx hmem
     have hc : i < a + 1 ∨ b ≤ i := by
@@ -701,7 +706,7 @@ lemma Cadre.no_mid [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     rcases b5_mem_td hi hxi hc with h | h
     · simp [h]
     · simp [h]
-  · simp only [List.length_append, hT, hD]
+  · simp only [𝓅, hT, hD]
     omega
 lemma Cadre.no_pre [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -711,19 +716,19 @@ lemma Cadre.no_pre [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (s : List V) (hs : s ≠ []) (snd : s.Nodup) (sch : s.IsChain G.Adj) (sl : ∀ v ∈ s, v ∉ l) (a : ℕ) (ha : a < l.length) (h : G.Adj (s.getLast hs) (l.getD a x₀))
     (hx : ∀ i, i < a → l.getD i x₀ ≠ x₀) (hlen : a < s.length) : False := by
   refine Cadre.no_longer hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
     (s ++ l.drop a) ?_ ?_ ?_ ?_
-  · refine List.nodup_append.2 ⟨snd, hnd.sublist (List.drop_sublist _ _), ?_⟩
+  · refine 𝒷.2 ⟨snd, hnd.sublist (𝓣 _ _), ?_⟩
     intro x hx y hy hxy
-    exact sl x hx (hxy ▸ List.drop_subset _ _ hy)
-  · refine List.isChain_append.2 ⟨sch, hch.drop _, ?_⟩
+    exact sl x hx (hxy ▸ 𝓳 _ _ hy)
+  · refine 𝒬.2 ⟨sch, hch.drop _, ?_⟩
     intro x hx y hy
     rw [b5_head_drop x₀ ha] at hy
-    rw [List.getLast?_eq_getLast hs] at hx
-    simp only [Option.mem_def, Option.some.injEq] at hx hy
+    rw [𝓁 hs] at hx
+    simp only [𝒤, 𝒢] at hx hy
     subst hx; subst hy; exact h
   · obtain ⟨i, hi, hxi⟩ := b5_idx hmem
     have hc : i < 0 ∨ a ≤ i := by
@@ -733,7 +738,7 @@ lemma Cadre.no_pre [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     rcases b5_mem_td (A := 0) (B := a) hi hxi hc with h | h
     · simp at h
     · simp [h]
-  · simp only [List.length_append, List.length_drop]
+  · simp only [𝓅, 𝔇]
     omega
 lemma Cadre.no_suf [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -743,20 +748,20 @@ lemma Cadre.no_suf [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (s : List V) (hs : s ≠ []) (snd : s.Nodup) (sch : s.IsChain G.Adj) (sl : ∀ v ∈ s, v ∉ l) (b : ℕ) (hb' : b < l.length) (h : G.Adj (l.getD b x₀) (s.head hs))
     (hx : ∀ i, b < i → i < l.length → l.getD i x₀ ≠ x₀) (hlen : l.length - 1 - b < s.length) :
     False := by
   refine Cadre.no_longer hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
     (l.take (b + 1) ++ s) ?_ ?_ ?_ ?_
-  · refine List.nodup_append.2 ⟨hnd.sublist (List.take_sublist _ _), snd, ?_⟩
+  · refine 𝒷.2 ⟨hnd.sublist (𝓯 _ _), snd, ?_⟩
     intro x hx y hy hxy
-    exact sl y hy (hxy ▸ List.take_subset _ _ hx)
-  · refine List.isChain_append.2 ⟨hch.take _, sch, ?_⟩
+    exact sl y hy (hxy ▸ 𝓲 _ _ hx)
+  · refine 𝒬.2 ⟨hch.take _, sch, ?_⟩
     intro x hx y hy
     rw [b5_last_take x₀ hb'] at hx
-    rw [List.head?_eq_head hs] at hy
-    simp only [Option.mem_def, Option.some.injEq] at hx hy
+    rw [𝓿 hs] at hy
+    simp only [𝒤, 𝒢] at hx hy
     subst hx; subst hy; exact h
   · obtain ⟨i, hi, hxi⟩ := b5_idx hmem
     have hc : i < b + 1 ∨ l.length ≤ i := by
@@ -766,7 +771,7 @@ lemma Cadre.no_suf [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     rcases b5_mem_td (A := b + 1) (B := l.length) hi hxi hc with h | h
     · simp [h]
     · simp at h
-  · simp only [List.length_append, List.length_take]
+  · simp only [𝓅, 𝔆]
     omega
 lemma Cadre.endE [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -776,39 +781,38 @@ lemma Cadre.endE [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (s : List V) (hs : s ≠ []) (snd : s.Nodup) (sch : s.IsChain G.Adj) (sl : ∀ v ∈ s, v ∉ l) (a j : ℕ) (haj : a < j) (hj : j < l.length)
     (h1 : G.Adj (l.getD 0 x₀) (l.getD j x₀)) (h2 : G.Adj (s.getLast hs) (l.getD a x₀))
     (hx : ∃ i, (i ≤ a ∨ j ≤ i) ∧ i < l.length ∧ l.getD i x₀ = x₀) (hlen : j - a ≤ s.length) :
     False := by
   have hT : (l.take (a + 1)).length = a + 1 := by simp; omega
   have hhead : (l.take (a + 1)).head? = some (l.getD 0 x₀) := by
-    rw [List.head?_take, if_neg (by omega), List.head?_eq_getElem?,
-      List.getD_eq_getElem _ _ (by omega), List.getElem?_eq_getElem (by omega)]
+    rw [𝓶, if_neg (by omega), 𝕜, 𝒜 _ _ (by omega), 𝒯 (by omega)]
   refine Cadre.no_longer hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
     (s ++ (l.take (a + 1)).reverse ++ l.drop j) ?_ ?_ ?_ ?_
   · have hTD := b5_nodup_td hnd (A := a + 1) (B := j) (by omega)
     have hTn : (l.take (a + 1)).reverse.Nodup :=
-      List.nodup_reverse.mpr (hnd.sublist (List.take_sublist _ _))
-    rw [List.nodup_append]
-    refine ⟨List.nodup_append.2 ⟨snd, hTn, ?_⟩, hnd.sublist (List.drop_sublist _ _), ?_⟩
+      𝓡.mpr (hnd.sublist (𝓯 _ _))
+    rw [𝒷]
+    refine ⟨𝒷.2 ⟨snd, hTn, ?_⟩, hnd.sublist (𝓣 _ _), ?_⟩
     · intro x hx y hy hxy
-      exact sl x hx (hxy ▸ List.take_subset _ _ (List.mem_reverse.mp hy))
+      exact sl x hx (hxy ▸ 𝓲 _ _ (𝓀.mp hy))
     · intro x hx y hy
-      rcases List.mem_append.mp hx with hx | hx
+      rcases 𝔌.mp hx with hx | hx
       · rintro rfl
-        exact sl x hx (List.drop_subset _ _ hy)
-      · exact (List.nodup_append.1 hTD).2.2 x (List.mem_reverse.mp hx) y hy
-  · refine b5_chain3 (by rw [← List.length_pos_iff, List.length_reverse, hT]; omega) sch (chain_rev (hch.take _)) (hch.drop _) ?_ ?_
+        exact sl x hx (𝓳 _ _ hy)
+      · exact (𝒷.1 hTD).2.2 x (𝓀.mp hx) y hy
+  · refine b5_chain3 (by rw [← 𝓽, 𝒪, hT]; omega) sch (chain_rev (hch.take _)) (hch.drop _) ?_ ?_
     · intro x hx y hy
-      rw [List.head?_reverse, b5_last_take x₀ (by omega)] at hy
-      rw [List.getLast?_eq_getLast hs] at hx
-      simp only [Option.mem_def, Option.some.injEq] at hx hy
+      rw [𝓓, b5_last_take x₀ (by omega)] at hy
+      rw [𝓁 hs] at hx
+      simp only [𝒤, 𝒢] at hx hy
       subst hx; subst hy; exact h2
     · intro x hx y hy
-      rw [List.getLast?_reverse, hhead] at hx
+      rw [𝓄, hhead] at hx
       rw [b5_head_drop x₀ hj] at hy
-      simp only [Option.mem_def, Option.some.injEq] at hx hy
+      simp only [𝒤, 𝒢] at hx hy
       subst hx; subst hy; exact h1
   · obtain ⟨i, hi, hxi, hc⟩ : ∃ i, i < l.length ∧ l.getD i x₀ = x₀ ∧ (i < a + 1 ∨ j ≤ i) := by
       obtain ⟨i, hc, hi, he⟩ := hx
@@ -816,7 +820,7 @@ lemma Cadre.endE [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     rcases b5_mem_td hi hxi hc with h | h
     · simp [h]
     · simp [h]
-  · simp only [List.length_append, List.length_reverse, hT, List.length_drop]
+  · simp only [𝓅, 𝒪, hT, 𝔇]
     omega
 lemma Cadre.endE_last [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -826,53 +830,52 @@ lemma Cadre.endE_last [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (s : List V) (hs : s ≠ []) (snd : s.Nodup) (sch : s.IsChain G.Adj) (sl : ∀ v ∈ s, v ∉ l) (a j : ℕ) (hja : j < a) (ha : a < l.length)
     (h1 : G.Adj (l.getD (l.length - 1) x₀) (l.getD j x₀)) (h2 : G.Adj (s.head hs) (l.getD a x₀))
     (hx : ∃ i, (a ≤ i ∨ i ≤ j) ∧ i < l.length ∧ l.getD i x₀ = x₀) (hlen : a - j ≤ s.length) :
     False := by
   have hT : (l.drop a).length = l.length - a := by simp
   have hlast' : (l.drop a).getLast? = some (l.getD (l.length - 1) x₀) := by
-    rw [List.getLast?_drop, if_neg (by omega), getD_last l hne, List.getLast?_eq_getLast hne]
+    rw [𝔀, if_neg (by omega), getD_last l hne, 𝓁 hne]
   refine Cadre.no_longer hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
     (l.take (j + 1) ++ (l.drop a).reverse ++ s) ?_ ?_ ?_ ?_
   · have hTD := b5_nodup_td hnd (A := j + 1) (B := a) (by omega)
     have hTn : (l.drop a).reverse.Nodup :=
-      List.nodup_reverse.mpr (hnd.sublist (List.drop_sublist _ _))
-    rw [List.nodup_append]
-    refine ⟨List.nodup_append.2 ⟨hnd.sublist (List.take_sublist _ _), hTn, ?_⟩, snd, ?_⟩
+      𝓡.mpr (hnd.sublist (𝓣 _ _))
+    rw [𝒷]
+    refine ⟨𝒷.2 ⟨hnd.sublist (𝓯 _ _), hTn, ?_⟩, snd, ?_⟩
     · intro x hx y hy
-      exact (List.nodup_append.1 hTD).2.2 x hx y (List.mem_reverse.mp hy)
+      exact (𝒷.1 hTD).2.2 x hx y (𝓀.mp hy)
     · intro x hx y hy hxy
-      rcases List.mem_append.mp hx with hx | hx
-      · exact sl y hy (hxy ▸ List.take_subset _ _ hx)
-      · exact sl y hy (hxy ▸ List.drop_subset _ _ (List.mem_reverse.mp hx))
-  · refine b5_chain3 (by rw [← List.length_pos_iff, List.length_reverse, hT]; omega) (hch.take _) (chain_rev (hch.drop _)) sch ?_ ?_
+      rcases 𝔌.mp hx with hx | hx
+      · exact sl y hy (hxy ▸ 𝓲 _ _ hx)
+      · exact sl y hy (hxy ▸ 𝓳 _ _ (𝓀.mp hx))
+  · refine b5_chain3 (by rw [← 𝓽, 𝒪, hT]; omega) (hch.take _) (chain_rev (hch.drop _)) sch ?_ ?_
     · intro x hx y hy
       rw [b5_last_take x₀ (by omega)] at hx
-      rw [List.head?_reverse, hlast'] at hy
-      simp only [Option.mem_def, Option.some.injEq] at hx hy
+      rw [𝓓, hlast'] at hy
+      simp only [𝒤, 𝒢] at hx hy
       subst hx; subst hy; exact h1.symm
     · intro x hx y hy
-      rw [List.getLast?_reverse, b5_head_drop x₀ ha] at hx
-      rw [List.head?_eq_head hs] at hy
-      simp only [Option.mem_def, Option.some.injEq] at hx hy
+      rw [𝓄, b5_head_drop x₀ ha] at hx
+      rw [𝓿 hs] at hy
+      simp only [𝒤, 𝒢] at hx hy
       subst hx; subst hy; exact h2.symm
   · obtain ⟨i, hi, hxi, hc⟩ : ∃ i, i < l.length ∧ l.getD i x₀ = x₀ ∧ (i < j + 1 ∨ a ≤ i) := by
       obtain ⟨i, hc, hi, he⟩ := hx
       exact ⟨i, hi, he, by omega⟩
     rcases b5_mem_td hi hxi hc with h | h
     · simp [h]
-    · simp [List.mem_reverse, h]
-  · simp only [List.length_append, List.length_reverse, hT, List.length_take]
+    · simp [𝓀, h]
+  · simp only [𝓅, 𝒪, hT, 𝔆]
     omega
 lemma ring_card (J : Finset ℕ) (h0 : 0 ∉ J) :
     (J.image (· + 1) ∪ J.image (· - 1)).card + (J.filter (fun j => j + 2 ∈ J)).card =
       2 * J.card := by
-  have h1 : (J.image (· + 1)).card = J.card :=
-    Finset.card_image_of_injective _ (add_left_injective 1)
+  have h1 : (J.image (· + 1)).card = J.card := 𝓏 _ (add_left_injective 1)
   have h2 : (J.image (· - 1)).card = J.card := by
-    refine Finset.card_image_of_injOn ?_
+    refine 𝒾 ?_
     intro a ha b hb hab
     have ha0 : a ≠ 0 := fun h => h0 (h ▸ ha)
     have hb0 : b ≠ 0 := fun h => h0 (h ▸ hb)
@@ -880,7 +883,7 @@ lemma ring_card (J : Finset ℕ) (h0 : 0 ∉ J) :
     omega
   have h3 : J.image (· + 1) ∩ J.image (· - 1) = (J.filter (fun j => j + 2 ∈ J)).image (· + 1) := by
     ext x
-    simp only [Finset.mem_inter, Finset.mem_image, Finset.mem_filter]
+    simp only [𝔺, 𝒩, 𝒝]
     constructor
     · rintro ⟨⟨a, ha, rfl⟩, ⟨b, hb, hbx⟩⟩
       have hb0 : b ≠ 0 := fun h => h0 (h ▸ hb)
@@ -889,59 +892,56 @@ lemma ring_card (J : Finset ℕ) (h0 : 0 ∉ J) :
       rw [← this]; exact hb
     · rintro ⟨a, ⟨ha, ha2⟩, rfl⟩
       exact ⟨⟨a, ha, rfl⟩, ⟨a + 2, ha2, by simp⟩⟩
-  have h4 : ((J.filter (fun j => j + 2 ∈ J)).image (· + 1)).card = (J.filter (fun j => j + 2 ∈ J)).card :=
-    Finset.card_image_of_injective _ (add_left_injective 1)
-  have h5 := Finset.card_union_add_card_inter (J.image (· + 1)) (J.image (· - 1))
+  have h4 : ((J.filter (fun j => j + 2 ∈ J)).image (· + 1)).card = (J.filter (fun j => j + 2 ∈ J)).card := 𝓏 _ (add_left_injective 1)
+  have h5 := 𝕌 (J.image (· + 1)) (J.image (· - 1))
   rw [h3, h4, h1, h2] at h5
   omega
 lemma T_lt (J : Finset ℕ) (hJ : J.Nonempty) :
     (J.filter (fun j => j + 2 ∈ J)).card + 1 ≤ J.card := by
   have hsub : J.filter (fun j => j + 2 ∈ J) ⊆ J.erase (J.max' hJ) := by
     intro j hj
-    rw [Finset.mem_filter] at hj
-    rw [Finset.mem_erase]
+    rw [𝒝] at hj
+    rw [𝒽]
     refine ⟨?_, hj.1⟩
-    have := Finset.le_max' J _ hj.2
+    have := 𝔎 J _ hj.2
     omega
-  have := Finset.card_le_card hsub
-  rw [Finset.card_erase_of_mem (Finset.max'_mem J hJ)] at this
-  have := Finset.card_pos.mpr hJ
+  have := 𝒦 hsub
+  rw [𝒳 (𝓙 J hJ)] at this
+  have := 𝒵.mpr hJ
   omega
 lemma prog (J : Finset ℕ) (hJ : J.Nonempty)
     (ht : (J.filter (fun j => j + 2 ∈ J)).card + 1 = J.card) :
     (∀ j ∈ J, j ≠ J.max' hJ → j + 2 ∈ J) ∧ (∀ j ∈ J, j ≠ J.min' hJ → 2 ≤ j ∧ j - 2 ∈ J) := by
   have hsub : J.filter (fun j => j + 2 ∈ J) ⊆ J.erase (J.max' hJ) := by
     intro j hj
-    rw [Finset.mem_filter] at hj
-    rw [Finset.mem_erase]
+    rw [𝒝] at hj
+    rw [𝒽]
     refine ⟨?_, hj.1⟩
-    have := Finset.le_max' J _ hj.2
+    have := 𝔎 J _ hj.2
     omega
-  have hc := Finset.card_erase_of_mem (Finset.max'_mem J hJ)
-  have hpos := Finset.card_pos.mpr hJ
-  have heq : J.filter (fun j => j + 2 ∈ J) = J.erase (J.max' hJ) :=
-    Finset.eq_of_subset_of_card_le hsub (by omega)
+  have hc := 𝒳 (𝓙 J hJ)
+  have hpos := 𝒵.mpr hJ
+  have heq : J.filter (fun j => j + 2 ∈ J) = J.erase (J.max' hJ) := 𝒲 hsub (by omega)
   refine ⟨?_, ?_⟩
   · intro j hj hne
-    have : j ∈ J.erase (J.max' hJ) := Finset.mem_erase.mpr ⟨hne, hj⟩
+    have : j ∈ J.erase (J.max' hJ) := 𝒽.mpr ⟨hne, hj⟩
     rw [← heq] at this
-    exact (Finset.mem_filter.mp this).2
+    exact (𝒝.mp this).2
   · have hsub2 : (J.filter (fun j => j + 2 ∈ J)).image (· + 2) ⊆ J.erase (J.min' hJ) := by
       intro x hx
-      simp only [Finset.mem_image, Finset.mem_filter] at hx
+      simp only [𝒩, 𝒝] at hx
       obtain ⟨j, ⟨hj, hj2⟩, rfl⟩ := hx
-      rw [Finset.mem_erase]
+      rw [𝒽]
       refine ⟨?_, hj2⟩
-      have := Finset.min'_le J _ hj
+      have := 𝓷 J _ hj
       omega
-    have hc2 := Finset.card_erase_of_mem (Finset.min'_mem J hJ)
-    have hci : ((J.filter (fun j => j + 2 ∈ J)).image (· + 2)).card = (J.filter (fun j => j + 2 ∈ J)).card :=
-      Finset.card_image_of_injective _ (add_left_injective 2)
-    have heq2 := Finset.eq_of_subset_of_card_le hsub2 (by omega)
+    have hc2 := 𝒳 (𝓒 J hJ)
+    have hci : ((J.filter (fun j => j + 2 ∈ J)).image (· + 2)).card = (J.filter (fun j => j + 2 ∈ J)).card := 𝓏 _ (add_left_injective 2)
+    have heq2 := 𝒲 hsub2 (by omega)
     intro j hj hne
-    have : j ∈ J.erase (J.min' hJ) := Finset.mem_erase.mpr ⟨hne, hj⟩
+    have : j ∈ J.erase (J.min' hJ) := 𝒽.mpr ⟨hne, hj⟩
     rw [← heq2] at this
-    simp only [Finset.mem_image, Finset.mem_filter] at this
+    simp only [𝒩, 𝒝] at this
     obtain ⟨i, ⟨hi, _⟩, rfl⟩ := this
     exact ⟨by omega, by simpa using hi⟩
 lemma Cadre.J_bounds [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
@@ -952,13 +952,13 @@ lemma Cadre.J_bounds [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
-    {y : V} (hy : y ∉ l) {j : ℕ} (hj : j ∈ ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀)))) : 0 < j ∧ j + 1 < l.length := by
-  rw [Finset.mem_filter, Finset.mem_range] at hj
+    (hlt : l.length < 𝒣 V)
+    {y : V} (hy : y ∉ l) {j : ℕ} (hj : j ∈ ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀)))) : 0 < j ∧ j + 1 < l.length := by
+  rw [𝒝, 𝒥] at hj
   obtain ⟨hjl, hadj⟩ := hj
   have hhs := Cadre.hmax_sup hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
   have hgd : l.getD j y = l.getD j x₀ := by
-    rw [List.getD_eq_getElem _ _ hjl, List.getD_eq_getElem _ _ hjl]
+    rw [𝒜 _ _ hjl, 𝒜 _ _ hjl]
   have := lemma5abx hconn l hne hnd hch hhs y hy j hjl (by rw [hgd]; exact hadj)
   exact ⟨this.1, this.2.1⟩
 lemma Cadre.dset_dist [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
@@ -969,17 +969,17 @@ lemma Cadre.dset_dist [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
-    {y : V} (hy : y ∉ l) {i : ℕ} (hi : i ∈ (((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1))) :
+    (hlt : l.length < 𝒣 V)
+    {y : V} (hy : y ∉ l) {i : ℕ} (hi : i ∈ (((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1))) :
     i < l.length ∧ G.dist y (l.getD i x₀) = 2 := by
   have hhs := Cadre.hmax_sup hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
-  simp only [Finset.mem_union, Finset.mem_image, Finset.mem_filter, Finset.mem_range] at hi
+  simp only [𝒼, 𝒩, 𝒝, 𝒥] at hi
   have key : ∀ j, j < l.length → G.Adj y (l.getD j x₀) →
       (j + 1 < l.length ∧ G.dist y (l.getD (j + 1) x₀) = 2) ∧
         (0 < j ∧ G.dist y (l.getD (j - 1) x₀) = 2) := by
     intro j hjl hadj
     have hgd : ∀ k, k < l.length → l.getD k y = l.getD k x₀ := by
-      intro k hk; rw [List.getD_eq_getElem _ _ hk, List.getD_eq_getElem _ _ hk]
+      intro k hk; rw [𝒜 _ _ hk, 𝒜 _ _ hk]
     have h5 := lemma5abx hconn l hne hnd hch hhs y hy j hjl (by rw [hgd j hjl]; exact hadj)
     obtain ⟨h0, h1, h2, h3, -, -⟩ := h5
     have hk1 : j + 1 < l.length := h1
@@ -988,13 +988,13 @@ lemma Cadre.dset_dist [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V
     rw [hgd _ hk2] at h3
     have hch' : ∀ k, k + 1 < l.length → G.Adj (l.getD k x₀) (l.getD (k + 1) x₀) := by
       intro k hk
-      have := List.isChain_iff_getElem.mp hch k hk
-      rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ hk]
+      have := 𝓱.mp hch k hk
+      rw [𝒜 _ _ (by omega), 𝒜 _ _ hk]
       exact this
     have hne1 : l.getD (j + 1) x₀ ≠ y := by
-      intro h; apply hy; rw [← h, List.getD_eq_getElem _ _ hk1]; exact List.getElem_mem _
+      intro h; apply hy; rw [← h, 𝒜 _ _ hk1]; exact 𝒴 _
     have hne2 : l.getD (j - 1) x₀ ≠ y := by
-      intro h; apply hy; rw [← h, List.getD_eq_getElem _ _ hk2]; exact List.getElem_mem _
+      intro h; apply hy; rw [← h, 𝒜 _ _ hk2]; exact 𝒴 _
     refine ⟨⟨hk1, dist_two hconn hadj (hch' j hk1) h2 hne1⟩, ⟨h0, ?_⟩⟩
     have hj1 : j - 1 + 1 = j := by omega
     have hc2 : G.Adj (l.getD j x₀) (l.getD (j - 1) x₀) := by
@@ -1014,42 +1014,41 @@ lemma Cadre.degree_split [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     {y : V} (hy : y ∉ l) :
-    G.degree y = (((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀)))).card + ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y)).card := by
+    G.degree y = (((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀)))).card + ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj y)).card := by
   classical
   rw [← SimpleGraph.card_neighborFinset_eq_degree]
-  have hdisj : Disjoint (((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image
-      (fun i => l.getD i x₀)) ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y)) := by
-    rw [Finset.disjoint_left]
+  have hdisj : Disjoint (((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image
+      (fun i => l.getD i x₀)) ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj y)) := by
+    rw [𝓈]
     intro w hw1 hw2
-    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_range, Finset.mem_univ, true_and] at hw1 hw2
+    simp only [𝒩, 𝒝, 𝒥, 𝒱, true_and] at hw1 hw2
     obtain ⟨i, ⟨hi, _⟩, rfl⟩ := hw1
     apply hw2.1
-    rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem _
-  have hN : G.neighborFinset y = ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image
-      (fun i => l.getD i x₀) ∪ ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y)) := by
+    rw [𝒜 _ _ hi]; exact 𝒴 _
+  have hN : G.neighborFinset y = ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image
+      (fun i => l.getD i x₀) ∪ ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj y)) := by
     ext w
-    simp only [SimpleGraph.mem_neighborFinset, Finset.mem_union, Finset.mem_image, Finset.mem_filter,
-      Finset.mem_range, Finset.mem_univ, true_and]
+    simp only [SimpleGraph.mem_neighborFinset, 𝒼, 𝒩, 𝒝, 𝒥, 𝒱, true_and]
     constructor
     · intro hw
       by_cases hwl : w ∈ l
       · left
-        obtain ⟨i, hi, hiw⟩ := List.mem_iff_getElem.mp hwl
+        obtain ⟨i, hi, hiw⟩ := 𝒿.mp hwl
         refine ⟨i, ⟨hi, ?_⟩, ?_⟩
-        · rw [List.getD_eq_getElem _ _ hi, hiw]; exact hw
-        · rw [List.getD_eq_getElem _ _ hi, hiw]
+        · rw [𝒜 _ _ hi, hiw]; exact hw
+        · rw [𝒜 _ _ hi, hiw]
       · right; exact ⟨hwl, hw⟩
     · rintro (⟨i, ⟨hi, hadj⟩, rfl⟩ | ⟨_, hw⟩)
       · exact hadj
       · exact hw
-  rw [hN, Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injOn]
+  rw [hN, 𝒺 hdisj, 𝒾]
   intro i hi j hj hij
-  simp only [Finset.coe_filter, Finset.mem_range, Set.mem_setOf_eq] at hi hj
+  simp only [𝔦, 𝒥, 𝔬] at hi hj
   simp only at hij
-  rw [List.getD_eq_getElem _ _ hi.1, List.getD_eq_getElem _ _ hj.1] at hij
-  exact (List.Nodup.getElem_inj_iff hnd).mp hij
+  rw [𝒜 _ _ hi.1, 𝒜 _ _ hj.1] at hij
+  exact (𝒶 hnd).mp hij
 lemma Cadre.count_Q2 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G)
@@ -1058,110 +1057,109 @@ lemma Cadre.count_Q2 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (y : V) (hy : y ∉ l) (Bp K2 : Finset V)
     (hB : ∀ w ∈ Bp, w ∈ l ∧ ¬ G.Adj y w ∧ ∃ z, z ∉ l ∧ G.Adj y z ∧ G.Adj z w)
     (hK : ∀ w ∈ K2, w ∉ l ∧ w ≠ y ∧ ¬ G.Adj y w ∧ ∃ z, G.Adj y z ∧ G.Adj z w) :
-    ((((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1))).card + Bp.card + K2.card ≤ secondSmallestDegree G := by
+    ((((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1))).card + Bp.card + K2.card ≤ secondSmallestDegree G := by
   classical
   have hhs := Cadre.hmax_sup hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
-  have hDd : ∀ i ∈ (((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1)),
+  have hDd : ∀ i ∈ (((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1)),
       i < l.length ∧ G.dist y (l.getD i x₀) = 2 := fun i hi =>
     Cadre.dset_dist hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hy hi
-  have hdisjDB : Disjoint ((((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1)).image (fun i => l.getD i x₀)) Bp := by
-    rw [Finset.disjoint_left]
+  have hdisjDB : Disjoint ((((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1)).image (fun i => l.getD i x₀)) Bp := by
+    rw [𝓈]
     intro w hw1 hw2
-    obtain ⟨i, hiD, rfl⟩ := Finset.mem_image.mp hw1
+    obtain ⟨i, hiD, rfl⟩ := 𝒩.mp hw1
     obtain ⟨-, -, z, hz, hyz, hzw⟩ := hB _ hw2
-    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_filter, Finset.mem_range] at hiD
+    simp only [𝒼, 𝒩, 𝒝, 𝒥] at hiD
     rcases hiD with ⟨j, ⟨hjl, hadj⟩, rfl⟩ | ⟨j, ⟨hjl, hadj⟩, rfl⟩
     · have hjb := Cadre.J_bounds hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hy
-        (j := j) (by simp only [Finset.mem_filter, Finset.mem_range]; exact ⟨hjl, hadj⟩)
+        (j := j) (by simp only [𝒝, 𝒥]; exact ⟨hjl, hadj⟩)
       refine Cadre.no_mid hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt [y, z] (by simp) (by simp; exact G.ne_of_adj hyz) (by simp [hyz]) (by intro v hv; simp at hv; rcases hv with rfl | rfl <;> assumption) j (j + 1) (by omega) hjb.2 (by simpa using hadj.symm) (by simpa using hzw) (by intro i h1 h2; omega) (by simp)
     · have hjb := Cadre.J_bounds hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hy
-        (j := j) (by simp only [Finset.mem_filter, Finset.mem_range]; exact ⟨hjl, hadj⟩)
-      refine Cadre.no_mid hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt [z, y] (by simp) (by simp; exact (G.ne_of_adj hyz).symm) (by simp [hyz.symm]) (by intro v hv; simp at hv; rcases hv with rfl | rfl <;> assumption) (j - 1) j (by omega) (by omega) (by simpa using hzw.symm) (by simpa using hadj) (by intro i h1 h2; omega) (by simp only [List.length_cons, List.length_nil]; omega)
-  have hdisjK : Disjoint ((((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1)).image (fun i => l.getD i x₀) ∪ Bp) K2 := by
-    rw [Finset.disjoint_left]
+        (j := j) (by simp only [𝒝, 𝒥]; exact ⟨hjl, hadj⟩)
+      refine Cadre.no_mid hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt [z, y] (by simp) (by simp; exact (G.ne_of_adj hyz).symm) (by simp [hyz.symm]) (by intro v hv; simp at hv; rcases hv with rfl | rfl <;> assumption) (j - 1) j (by omega) (by omega) (by simpa using hzw.symm) (by simpa using hadj) (by intro i h1 h2; omega) (by simp only [𝓘, 𝕚]; omega)
+  have hdisjK : Disjoint ((((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1)).image (fun i => l.getD i x₀) ∪ Bp) K2 := by
+    rw [𝓈]
     intro w hw1 hw2
     have hwl : w ∈ l := by
-      rcases Finset.mem_union.mp hw1 with h | h
-      · obtain ⟨i, hiD, rfl⟩ := Finset.mem_image.mp h
-        rw [List.getD_eq_getElem _ _ (hDd i hiD).1]; exact List.getElem_mem _
+      rcases 𝒼.mp hw1 with h | h
+      · obtain ⟨i, hiD, rfl⟩ := 𝒩.mp h
+        rw [𝒜 _ _ (hDd i hiD).1]; exact 𝒴 _
       · exact (hB w h).1
     exact (hK w hw2).1 hwl
-  have hinj : Set.InjOn (fun i => l.getD i x₀) (((((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1)) : Finset ℕ) : Set ℕ) := by
+  have hinj : 𝔲 (fun i => l.getD i x₀) (((((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1)) : Finset ℕ) : Set ℕ) := by
     intro i hi j hj hij
     have hi' := (hDd i hi).1
     have hj' := (hDd j hj).1
     simp only at hij
-    rw [List.getD_eq_getElem _ _ hi', List.getD_eq_getElem _ _ hj'] at hij
-    exact (List.Nodup.getElem_inj_iff hnd).mp hij
+    rw [𝒜 _ _ hi', 𝒜 _ _ hj'] at hij
+    exact (𝒶 hnd).mp hij
   have hcard := card_le_gamma hconn hH y
-    ((((((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1)).image (fun i => l.getD i x₀) ∪ Bp) ∪ K2)) (by
+    ((((((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· + 1) ∪ ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).image (· - 1)).image (fun i => l.getD i x₀) ∪ Bp) ∪ K2)) (by
       intro w hw
-      rcases Finset.mem_union.mp hw with h | h
-      · rcases Finset.mem_union.mp h with h | h
-        · obtain ⟨i, hiD, rfl⟩ := Finset.mem_image.mp h
+      rcases 𝒼.mp hw with h | h
+      · rcases 𝒼.mp h with h | h
+        · obtain ⟨i, hiD, rfl⟩ := 𝒩.mp h
           exact (hDd i hiD).2
         · obtain ⟨hwl, hnadj, z, -, hyz, hzw⟩ := hB w h
           exact dist_two hconn hyz hzw hnadj (fun h => hy (h ▸ hwl))
       · obtain ⟨-, hwy, hnadj, z, hyz, hzw⟩ := hK w h
         exact dist_two hconn hyz hzw hnadj hwy)
-  rw [Finset.card_union_of_disjoint hdisjK, Finset.card_union_of_disjoint hdisjDB,
-    Finset.card_image_of_injOn hinj] at hcard
+  rw [𝒺 hdisjK, 𝒺 hdisjDB, 𝒾 hinj] at hcard
   exact hcard
 lemma b15_adj {l : List V} (d : V) (hch : l.IsChain G.Adj) {i : ℕ} (hi : i + 1 < l.length) :
     G.Adj (l.getD i d) (l.getD (i + 1) d) := by
-  rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ hi]
-  exact List.isChain_iff_getElem.1 hch i hi
+  rw [𝒜 _ _ (by omega), 𝒜 _ _ hi]
+  exact 𝓱.1 hch i hi
 lemma b15_inj {l : List V} (d : V) (hnd : l.Nodup) {i j : ℕ} (hi : i < l.length)
     (hj : j < l.length) (h : l.getD i d = l.getD j d) : i = j := by
-  rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hj] at h
-  exact (List.Nodup.getElem_inj_iff hnd).1 h
+  rw [𝒜 _ _ hi, 𝒜 _ _ hj] at h
+  exact (𝒶 hnd).1 h
 lemma b15_mem {l : List V} (d : V) {i : ℕ} (hi : i < l.length) : l.getD i d ∈ l := by
-  rw [List.getD_eq_getElem _ _ hi]
-  exact List.getElem_mem _
+  rw [𝒜 _ _ hi]
+  exact 𝒴 _
 lemma b15_head {l : List V} (hne : l ≠ []) (d : V) : l.head hne = l.getD 0 d := by
   cases l with
   | nil => exact absurd rfl hne
   | cons a t => rfl
 lemma b15_last {l : List V} (hne : l ≠ []) (d : V) : l.getLast hne = l.getD (l.length - 1) d := by
-  rw [List.getLast_eq_getElem, List.getD_eq_getElem _ _ (by have := List.length_pos_of_ne_nil hne; omega)]
+  rw [𝓋, 𝒜 _ _ (by have := 𝒻 hne; omega)]
 lemma b15_dflt {l : List V} {i : ℕ} (hi : i < l.length) (d d' : V) : l.getD i d = l.getD i d' := by
-  rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hi]
+  rw [𝒜 _ _ hi, 𝒜 _ _ hi]
 lemma b15_len2 {l : List V} {x₀ : V} (hne : l ≠ []) (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) :
     2 ≤ l.length := by
   by_contra hlt
-  have h1 : l.length = 1 := by have := List.length_pos_of_ne_nil hne; omega
-  obtain ⟨a, rfl⟩ := List.length_eq_one_iff.1 h1
-  simp only [List.mem_singleton] at hmem
+  have h1 : l.length = 1 := by have := 𝒻 hne; omega
+  obtain ⟨a, rfl⟩ := 𝔙.1 h1
+  simp only [𝔩] at hmem
   exact hhd (by simp [hmem])
 lemma b17_decomp (l : List V) (d : V) {i : ℕ} (hi : i + 1 < l.length) :
     l = l.take i ++ l.getD i d :: l.getD (i + 1) d :: l.drop (i + 2) := by
-  have h := List.take_append_drop i l
-  rw [List.drop_eq_getElem_cons (by omega), List.drop_eq_getElem_cons (by omega)] at h
-  rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ hi]
+  have h := 𝓃 i l
+  rw [𝔒 (by omega), 𝔒 (by omega)] at h
+  rw [𝒜 _ _ (by omega), 𝒜 _ _ hi]
   exact h.symm
 lemma b17_long {x₀ : V} {l s c : List V} (hnd : l.Nodup) (sl : ∀ v ∈ s, v ∉ l)
     (snd : s.Nodup) (hs : s ≠ []) (hmem : x₀ ∈ l)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
     (hc : c.Perm (s ++ l)) (hch : c.IsChain G.Adj) : False := by
   have hnd' : (s ++ l).Nodup :=
-    List.nodup_append.2 ⟨snd, hnd, (fun a ha b hb h => sl a ha (h ▸ hb))⟩
-  have h := hmax c (hc.nodup_iff.2 hnd') hch (hc.mem_iff.2 (List.mem_append_right _ hmem))
-  rw [hc.length_eq, List.length_append] at h
-  have := List.length_pos_of_ne_nil hs
+    𝒷.2 ⟨snd, hnd, (fun a ha b hb h => sl a ha (h ▸ hb))⟩
+  have h := hmax c (hc.nodup_iff.2 hnd') hch (hc.mem_iff.2 (𝔝 _ hmem))
+  rw [hc.length_eq, 𝓅] at h
+  have := 𝒻 hs
   omega
 lemma b17_perm1 (t d s : List V) (u x : V) :
     (t ++ x :: u :: (s ++ d)).Perm (s ++ (t ++ u :: x :: d)) := by
-  refine List.perm_iff_count.2 (fun a => ?_)
-  simp only [List.count_append, List.count_cons]
+  refine 𝓪.2 (fun a => ?_)
+  simp only [𝓰, 𝔍]
   split_ifs <;> omega
 lemma b17_perm2 (t d s : List V) (w x : V) :
     (t ++ (s ++ w :: x :: d)).Perm (s ++ (t ++ x :: w :: d)) := by
-  refine List.perm_iff_count.2 (fun a => ?_)
-  simp only [List.count_append, List.count_cons]
+  refine 𝓪.2 (fun a => ?_)
+  simp only [𝓰, 𝔍]
   split_ifs <;> omega
 lemma b17_head_app {s : List V} (hs : s ≠ []) (d : List V) : (s ++ d).head? = some (s.head hs) := by
   cases s with
@@ -1169,11 +1167,11 @@ lemma b17_head_app {s : List V} (hs : s ≠ []) (d : List V) : (s ++ d).head? = 
   | cons a t => rfl
 lemma b17_last_take {l : List V} (d : V) {p : ℕ} (hp : 1 ≤ p) (hpl : p ≤ l.length) :
     (l.take p).getLast? = some (l.getD (p - 1) d) := by
-  rw [List.getLast?_take, if_neg (by omega), List.getD_eq_getElem _ _ (by omega)]
-  simp [List.getElem?_eq_getElem (by omega : p - 1 < l.length)]
+  rw [𝓆, if_neg (by omega), 𝒜 _ _ (by omega)]
+  simp [𝒯 (by omega : p - 1 < l.length)]
 lemma b17_head_drop {l : List V} (d : V) {n : ℕ} (hn : n < l.length) :
     (l.drop n).head? = some (l.getD n d) := by
-  rw [List.head?_drop, List.getD_eq_getElem _ _ hn, List.getElem?_eq_getElem hn]
+  rw [𝓔, 𝒜 _ _ hn, 𝒯 hn]
 lemma Cadre.hole_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G)
@@ -1182,7 +1180,7 @@ lemma Cadre.hole_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (S : Finset V) (hS : ∀ y ∈ S, y ∉ l) (p : ℕ) (hp : 1 ≤ p) (hp3 : p + 3 < l.length)
     (hx : l.getD (p + 1) x₀ = x₀)
     (hSA : ∀ y ∈ S, G.Adj y (l.getD p x₀) ∨ G.Adj y (l.getD (p + 2) x₀))
@@ -1198,10 +1196,10 @@ lemma Cadre.hole_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     rwa [hx] at this
   have hAa : G.Adj (l.getD (p - 1) x₀) (l.getD p x₀) := by
     have := b15_adj (G := G) x₀ hch (i := p - 1) (by omega)
-    rwa [Nat.sub_add_cancel hp] at this
+    rwa [𝓢 hp] at this
   have hBb : G.Adj (l.getD (p + 2) x₀) (l.getD (p + 3) x₀) :=
     b15_adj (G := G) x₀ hch (i := p + 2) (by omega)
-  have hsl := List.getLast?_eq_getLast hs
+  have hsl := 𝓁 hs
   have hna : ¬ G.Adj (l.getD (p - 1) x₀) x₀ := by
     intro hadj
     refine b17_long (l := l) (s := s) (c := l.take p ++ x₀ :: l.getD p x₀ :: (s ++ l.drop (p + 2)))
@@ -1210,21 +1208,21 @@ lemma Cadre.hole_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       rw [hx] at hd
       have := b17_perm1 (l.take p) (l.drop (p + 2)) s (l.getD p x₀) x₀
       rwa [← hd] at this
-    · refine List.isChain_append.2 ⟨hch.take _, ?_, ?_⟩
-      · refine List.isChain_cons.2 ⟨?_, List.isChain_cons.2 ⟨?_, List.isChain_append.2 ⟨sch, hch.drop _, ?_⟩⟩⟩
+    · refine 𝒬.2 ⟨hch.take _, ?_, ?_⟩
+      · refine 𝒹.2 ⟨?_, 𝒹.2 ⟨?_, 𝒬.2 ⟨sch, hch.drop _, ?_⟩⟩⟩
         · intro z hz
-          simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hz
+          simp only [𝓌, 𝒤, 𝒢] at hz
           subst hz; exact hA.symm
         · intro z hz
-          rw [b17_head_app hs, Option.mem_def, Option.some.injEq] at hz
+          rw [b17_head_app hs, 𝒤, 𝒢] at hz
           subst hz; exact h1
         · intro z hz w hw
-          rw [hsl, Option.mem_def, Option.some.injEq] at hz
-          rw [b17_head_drop x₀ hp2, Option.mem_def, Option.some.injEq] at hw
+          rw [hsl, 𝒤, 𝒢] at hz
+          rw [b17_head_drop x₀ hp2, 𝒤, 𝒢] at hw
           subst hz hw; exact h2
       · intro z hz w hw
-        rw [b17_last_take x₀ hp (by omega), Option.mem_def, Option.some.injEq] at hz
-        simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hw
+        rw [b17_last_take x₀ hp (by omega), 𝒤, 𝒢] at hz
+        simp only [𝓌, 𝒤, 𝒢] at hw
         subst hz hw; exact hadj
   have hnb : ¬ G.Adj x₀ (l.getD (p + 3) x₀) := by
     intro hadj
@@ -1234,28 +1232,27 @@ lemma Cadre.hole_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       rw [hx] at hd
       have := b17_perm2 (l.take (p + 1)) (l.drop (p + 1 + 2)) s (l.getD (p + 1 + 1) x₀) x₀
       rwa [← hd] at this
-    · refine List.isChain_append.2 ⟨hch.take _, List.isChain_append.2 ⟨sch, ?_, ?_⟩, ?_⟩
-      · refine List.isChain_cons.2 ⟨?_, List.isChain_cons.2 ⟨?_, hch.drop _⟩⟩
+    · refine 𝒬.2 ⟨hch.take _, 𝒬.2 ⟨sch, ?_, ?_⟩, ?_⟩
+      · refine 𝒹.2 ⟨?_, 𝒹.2 ⟨?_, hch.drop _⟩⟩
         · intro z hz
-          simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hz
+          simp only [𝓌, 𝒤, 𝒢] at hz
           subst hz; exact hB.symm
         · intro z hz
-          rw [b17_head_drop x₀ (by omega), Option.mem_def, Option.some.injEq] at hz
+          rw [b17_head_drop x₀ (by omega), 𝒤, 𝒢] at hz
           subst hz; exact hadj
       · intro z hz w hw
-        rw [hsl, Option.mem_def, Option.some.injEq] at hz
-        simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hw
+        rw [hsl, 𝒤, 𝒢] at hz
+        simp only [𝓌, 𝒤, 𝒢] at hw
         subst hz hw; exact h2
       · intro z hz w hw
-        rw [List.getLast?_take, if_neg (by omega)] at hz
+        rw [𝓆, if_neg (by omega)] at hz
         have hw' := hw
-        rw [b17_head_app hs, Option.mem_def, Option.some.injEq] at hw'
+        rw [b17_head_app hs, 𝒤, 𝒢] at hw'
         subst hw'
-        simp only [List.getElem?_eq_getElem (by omega : p + 1 - 1 < l.length), Option.some_or,
-          Option.mem_def, Option.some.injEq] at hz
+        simp only [𝒯 (by omega : p + 1 - 1 < l.length), 𝔋, 𝒤, 𝒢] at hz
         subst hz
         have e1 : l[p + 1 - 1]'(by omega) = l.getD p x₀ := by
-          rw [List.getD_eq_getElem _ _ (by omega)]; simp
+          rw [𝒜 _ _ (by omega)]; simp
         rw [e1]; exact h1
   have hne_a : l.getD (p - 1) x₀ ≠ x₀ := by
     intro h
@@ -1279,7 +1276,7 @@ lemma Cadre.hole_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       have hadj' : G.Adj y (l.getD (p + 1) y) := by
         rw [b15_dflt (l := l) (i := p + 1) (by omega) y x₀, hx]; exact hadj
       obtain ⟨-, -, h5, h6, -, -⟩ := lemma5abx hconn l hne hnd hch hmx y hyl (p + 1) (by omega) hadj'
-      rw [Nat.add_sub_cancel] at h6
+      rw [𝔪] at h6
       rcases hSA y hy with h | h
       · exact h6 (by rwa [b15_dflt (l := l) (i := p) (by omega) y x₀])
       · exact h5 (by rwa [b15_dflt (l := l) (i := p + 1 + 1) (by omega) y x₀])
@@ -1288,16 +1285,15 @@ lemma Cadre.hole_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     · exact dist_two hconn hB h.symm (fun h' => key h'.symm) hyx
   have hall : ∀ w ∈ insert (l.getD (p - 1) x₀) (insert (l.getD (p + 3) x₀) S), G.dist x₀ w = 2 := by
     intro w hw
-    rcases Finset.mem_insert.1 hw with rfl | hw
+    rcases 𝒠.1 hw with rfl | hw
     · exact dist_two hconn hA.symm hAa.symm (fun h' => hna h'.symm) hne_a
-    rcases Finset.mem_insert.1 hw with rfl | hw
+    rcases 𝒠.1 hw with rfl | hw
     · exact dist_two hconn hB hBb hnb hne_b
     · exact hSd w hw
   have hc := card_le_gamma hconn hH x₀ _ hall
   have hAS : l.getD (p - 1) x₀ ∉ S := fun h => hS _ h (b15_mem x₀ (by omega))
   have hBS : l.getD (p + 3) x₀ ∉ S := fun h => hS _ h (b15_mem x₀ (by omega))
-  rw [Finset.card_insert_of_notMem (by rw [Finset.mem_insert]; rintro (h | h); exacts [hab h, hAS h]),
-    Finset.card_insert_of_notMem hBS] at hc
+  rw [𝒰 (by rw [𝒠]; rintro (h | h); exacts [hab h, hAS h]), 𝒰 hBS] at hc
   omega
 lemma b10_side [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -1307,45 +1303,45 @@ lemma b10_side [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (y z : V) (hy : y ∉ l) (hz : z ∉ l) (hyz : G.Adj y z)
     (hNy : ∀ w, w ∉ l → G.Adj y w → w = z) :
     (∀ i, i < l.length → G.Adj z (l.getD i x₀) → G.Adj y (l.getD i x₀)) ∧
-    secondSmallestDegree G = ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).card + 1 ∧
-    ((((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).filter (fun j => j + 2 ∈ ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))))).card + 1 =
-      ((Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀))).card) := by
+    secondSmallestDegree G = ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).card + 1 ∧
+    ((((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).filter (fun j => j + 2 ∈ ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))))).card + 1 =
+      ((𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀))).card) := by
   classical
-  obtain ⟨J, hJ⟩ : ∃ J : Finset ℕ, J = (Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀)) := ⟨_, rfl⟩
+  obtain ⟨J, hJ⟩ : ∃ J : Finset ℕ, J = (𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀)) := ⟨_, rfl⟩
   rw [← hJ]
   have hjb : ∀ j ∈ J, 0 < j ∧ j + 1 < l.length := by
     intro j hj
     rw [hJ] at hj
     exact Cadre.J_bounds hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hy hj
-  have h0 : 0 ∉ J := fun h => (Nat.lt_irrefl 0) (hjb 0 h).1
+  have h0 : 0 ∉ J := fun h => (𝔮 0) (hjb 0 h).1
   have hdeg := Cadre.degree_split hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hy
   rw [← hJ] at hdeg
-  have hR : (Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y) = {z} := by
+  have hR : (𝒞.filter (fun t => t ∉ l)).filter (G.Adj y) = {z} := by
     ext w
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [𝒝, 𝒱, true_and, 𝒡]
     constructor
     · rintro ⟨hw, hadj⟩; exact hNy w hw hadj
     · rintro rfl; exact ⟨hz, hyz⟩
-  rw [hR, Finset.card_singleton] at hdeg
+  rw [hR, 𝓵] at hdeg
   have hy0 : y ≠ x₀ := fun h => hy (h ▸ hmem)
   have hdy := hx0 y hy0
   have hσ2 := sigma_ge hδ
-  obtain ⟨Bp, hBp⟩ : ∃ Bp : Finset V, Bp = Finset.univ.filter (fun w => w ∈ l ∧ ¬ G.Adj y w ∧ G.Adj z w) := ⟨_, rfl⟩
+  obtain ⟨Bp, hBp⟩ : ∃ Bp : Finset V, Bp = 𝒞.filter (fun w => w ∈ l ∧ ¬ G.Adj y w ∧ G.Adj z w) := ⟨_, rfl⟩
   have hQ := Cadre.count_Q2 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt y hy Bp ∅
     (by
       intro w hw
       rw [hBp] at hw
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
+      simp only [𝒝, 𝒱, true_and] at hw
       exact ⟨hw.1, hw.2.1, z, hz, hyz, hw.2.2⟩)
     (by intro w hw; simp at hw)
   rw [← hJ] at hQ
-  simp only [Finset.card_empty] at hQ
+  simp only [𝓍] at hQ
   have hring := ring_card J h0
-  have hJne : J.Nonempty := Finset.card_pos.mp (by omega)
+  have hJne : J.Nonempty := 𝒵.mp (by omega)
   have hT := T_lt J hJne
   have hBp0 : Bp.card = 0 := by omega
   refine ⟨?_, by omega, by omega⟩
@@ -1353,10 +1349,10 @@ lemma b10_side [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
   by_contra hn
   have hmemBp : l.getD i x₀ ∈ Bp := by
     rw [hBp]
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒝, 𝒱, true_and]
     refine ⟨?_, hn, hadj⟩
-    rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem _
-  rw [Finset.card_eq_zero.mp hBp0] at hmemBp
+    rw [𝒜 _ _ hi]; exact 𝒴 _
+  rw [𝓻.mp hBp0] at hmemBp
   simp at hmemBp
 lemma Cadre.no_edge_comp [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -1366,24 +1362,24 @@ lemma Cadre.no_edge_comp [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (y z : V) (hy : y ∉ l) (hz : z ∉ l) (hyz : G.Adj y z)
     (hNy : ∀ w, w ∉ l → G.Adj y w → w = z) (hNz : ∀ w, w ∉ l → G.Adj z w → w = y) : False := by
   classical
   obtain ⟨hs1, hσ1, ht1⟩ := b10_side hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt y z hy hz hyz hNy
   obtain ⟨hs2, -, -⟩ := b10_side hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt z y hz hy hyz.symm hNz
-  obtain ⟨J, hJ⟩ : ∃ J : Finset ℕ, J = (Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀)) := ⟨_, rfl⟩
+  obtain ⟨J, hJ⟩ : ∃ J : Finset ℕ, J = (𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀)) := ⟨_, rfl⟩
   rw [← hJ] at hσ1 ht1
   have hjb : ∀ j ∈ J, 0 < j ∧ j + 1 < l.length := by
     intro j hj
     rw [hJ] at hj
     exact Cadre.J_bounds hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hy hj
   have hJmem : ∀ j, j ∈ J ↔ j < l.length ∧ G.Adj y (l.getD j x₀) := by
-    intro j; rw [hJ]; simp only [Finset.mem_filter, Finset.mem_range]
+    intro j; rw [hJ]; simp only [𝒝, 𝒥]
   have hσ2 := sigma_ge hδ
   have hxj : ∀ j ∈ J.filter (fun j => j + 2 ∈ J), l.getD (j + 1) x₀ = x₀ := by
     intro j hj
-    rw [Finset.mem_filter] at hj
+    rw [𝒝] at hj
     obtain ⟨hjJ, hj2⟩ := hj
     by_contra hne1
     obtain ⟨hjl, hjadj⟩ := (hJmem j).mp hjJ
@@ -1395,45 +1391,45 @@ lemma Cadre.no_edge_comp [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
       (by intro i h1 h2; have : i = j + 1 := by omega
           subst this; exact hne1) (by simp)
   have hT1 : (J.filter (fun j => j + 2 ∈ J)).card ≤ 1 := by
-    rw [Finset.card_le_one]
+    rw [𝓾]
     intro a ha b hb'
     have ha' := hxj a ha
     have hb'' := hxj b hb'
-    have haJ := (Finset.mem_filter.mp ha)
-    have hbJ := (Finset.mem_filter.mp hb')
+    have haJ := (𝒝.mp ha)
+    have hbJ := (𝒝.mp hb')
     have hal := (hjb a haJ.1).2
     have hbl := (hjb b hbJ.1).2
     have e1 := ha'
     have e2 := hb''
-    rw [List.getD_eq_getElem _ _ hal] at e1
-    rw [List.getD_eq_getElem _ _ hbl] at e2
-    have := (List.Nodup.getElem_inj_iff hnd).mp (e1.trans e2.symm)
+    rw [𝒜 _ _ hal] at e1
+    rw [𝒜 _ _ hbl] at e2
+    have := (𝒶 hnd).mp (e1.trans e2.symm)
     omega
   have hcpos : 0 < J.card := by omega
   have hc : J.card = 1 ∨ J.card = 2 := by omega
   rcases hc with hc | hc
   ·
-    obtain ⟨p, hp⟩ := Finset.card_eq_one.mp hc
-    have hpJ : p ∈ J := by rw [hp]; exact Finset.mem_singleton_self p
+    obtain ⟨p, hp⟩ := 𝔣.mp hc
+    have hpJ : p ∈ J := by rw [hp]; exact 𝔐 p
     obtain ⟨hpl, hpadj⟩ := (hJmem p).mp hpJ
     obtain ⟨hp0, hp1⟩ := hjb p hpJ
-    have hxp : l.getD p x₀ ∈ l := by rw [List.getD_eq_getElem _ _ hpl]; exact List.getElem_mem _
+    have hxp : l.getD p x₀ ∈ l := by rw [𝒜 _ _ hpl]; exact 𝒴 _
     have hidx : ∀ i, i < l.length → G.Adj y (l.getD i x₀) → i = p := by
       intro i hi hadj
       have : i ∈ J := (hJmem i).mpr ⟨hi, hadj⟩
-      rw [hp] at this; exact Finset.mem_singleton.mp this
+      rw [hp] at this; exact 𝒡.mp this
     refine cut_closed hb (l.getD p x₀) {y, z} ?_ ⟨y, by simp⟩ ?_ ?_
     · intro h
-      simp only [Finset.mem_insert, Finset.mem_singleton] at h
+      simp only [𝒠, 𝒡] at h
       rcases h with h | h
       · exact hy (h ▸ hxp)
       · exact hz (h ▸ hxp)
     · intro v hv w hvw hwc
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hv ⊢
+      simp only [𝒠, 𝒡] at hv ⊢
       by_cases hwl : w ∈ l
       · exfalso
-        obtain ⟨i, hi, hiw⟩ := List.mem_iff_getElem.mp hwl
-        have hgi : l.getD i x₀ = w := by rw [List.getD_eq_getElem _ _ hi, hiw]
+        obtain ⟨i, hi, hiw⟩ := 𝒿.mp hwl
+        have hgi : l.getD i x₀ = w := by rw [𝒜 _ _ hi, hiw]
         rcases hv with rfl | rfl
         · have := hidx i hi (by rw [hgi]; exact hvw)
           apply hwc; rw [← hgi, this]
@@ -1444,35 +1440,35 @@ lemma Cadre.no_edge_comp [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
         · exact Or.inl (hNz w hwl hvw)
     · refine ⟨l.getD 0 x₀, ?_, ?_⟩
       · intro h
-        rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ hpl] at h
-        have h' := (List.Nodup.getElem_inj_iff hnd).mp h
+        rw [𝒜 _ _ (by omega), 𝒜 _ _ hpl] at h
+        have h' := (𝒶 hnd).mp h
         omega
-      · have h0l : l.getD 0 x₀ ∈ l := by rw [List.getD_eq_getElem _ _ (by omega)]; exact List.getElem_mem _
+      · have h0l : l.getD 0 x₀ ∈ l := by rw [𝒜 _ _ (by omega)]; exact 𝒴 _
         intro h
-        simp only [Finset.mem_insert, Finset.mem_singleton] at h
+        simp only [𝒠, 𝒡] at h
         rcases h with h | h
         · exact hy (h ▸ h0l)
         · exact hz (h ▸ h0l)
   ·
     have htc : (J.filter (fun j => j + 2 ∈ J)).card = 1 := by omega
-    obtain ⟨j, hj⟩ := Finset.card_pos.mp (by omega : 0 < (J.filter (fun j => j + 2 ∈ J)).card)
+    obtain ⟨j, hj⟩ := 𝒵.mp (by omega : 0 < (J.filter (fun j => j + 2 ∈ J)).card)
     have hxj' := hxj j hj
-    obtain ⟨hjJ, hj2⟩ := Finset.mem_filter.mp hj
+    obtain ⟨hjJ, hj2⟩ := 𝒝.mp hj
     obtain ⟨hjl, hjadj⟩ := (hJmem j).mp hjJ
     obtain ⟨hj2l, hj2adj⟩ := (hJmem (j + 2)).mp hj2
     obtain ⟨hj0, -⟩ := hjb j hjJ
     obtain ⟨-, hj3⟩ := hjb (j + 2) hj2
     have hres := Cadre.hole_x0 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt {y, z}
-      (by intro v hv; simp only [Finset.mem_insert, Finset.mem_singleton] at hv
+      (by intro v hv; simp only [𝒠, 𝒡] at hv
           rcases hv with rfl | rfl <;> assumption) j hj0 (by omega) hxj'
-      (by intro v hv; simp only [Finset.mem_insert, Finset.mem_singleton] at hv
+      (by intro v hv; simp only [𝒠, 𝒡] at hv
           rcases hv with rfl | rfl
           · exact Or.inl hjadj
           · exact Or.inl (hs2 j hjl hjadj))
       [y, z] (by simp) (by simp; exact G.ne_of_adj hyz) (by simp [hyz])
       (by intro v hv; simp at hv; rcases hv with rfl | rfl <;> assumption)
       (by simpa using hjadj.symm) (by simpa using hs2 (j + 2) hj2l hj2adj)
-    rw [Finset.card_pair (G.ne_of_adj hyz)] at hres
+    rw [𝓂 (G.ne_of_adj hyz)] at hres
     omega
 lemma Cadre.Rdeg2 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -1482,41 +1478,41 @@ lemma Cadre.Rdeg2 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
-    (y : V) (hy : y ∉ l) : 2 ≤ ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y)).card := by
+    (hlt : l.length < 𝒣 V)
+    (y : V) (hy : y ∉ l) : 2 ≤ ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj y)).card := by
   classical
   by_contra hlt2
   push Not at hlt2
-  obtain ⟨J, hJ⟩ : ∃ J : Finset ℕ, J = (Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀)) := ⟨_, rfl⟩
+  obtain ⟨J, hJ⟩ : ∃ J : Finset ℕ, J = (𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀)) := ⟨_, rfl⟩
   have hjb : ∀ j ∈ J, 0 < j ∧ j + 1 < l.length := by
     intro j hj
     rw [hJ] at hj
     exact Cadre.J_bounds hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hy hj
-  have h0 : 0 ∉ J := fun h => (Nat.lt_irrefl 0) (hjb 0 h).1
+  have h0 : 0 ∉ J := fun h => (𝔮 0) (hjb 0 h).1
   have hdeg := Cadre.degree_split hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hy
   rw [← hJ] at hdeg
   have hy0 : y ≠ x₀ := fun h => hy (h ▸ hmem)
   have hdy := hx0 y hy0
   have hσ2 := sigma_ge hδ
   have hring := ring_card J h0
-  have hk : ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y)).card = 0 ∨
-      ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y)).card = 1 := by omega
+  have hk : ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj y)).card = 0 ∨
+      ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj y)).card = 1 := by omega
   rcases hk with hk | hk
   · have hQ := Cadre.count_Q2 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt y hy ∅ ∅
       (by intro w hw; simp at hw) (by intro w hw; simp at hw)
     rw [← hJ] at hQ
-    simp only [Finset.card_empty] at hQ
-    have hJne : J.Nonempty := Finset.card_pos.mp (by omega)
+    simp only [𝓍] at hQ
+    have hJne : J.Nonempty := 𝒵.mp (by omega)
     have hT := T_lt J hJne
     omega
-  · obtain ⟨z, hz⟩ := Finset.card_eq_one.mp hk
-    have hzmem : z ∈ (Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y) := by rw [hz]; exact Finset.mem_singleton_self z
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hzmem
+  · obtain ⟨z, hz⟩ := 𝔣.mp hk
+    have hzmem : z ∈ (𝒞.filter (fun t => t ∉ l)).filter (G.Adj y) := by rw [hz]; exact 𝔐 z
+    simp only [𝒝, 𝒱, true_and] at hzmem
     have hNy : ∀ w, w ∉ l → G.Adj y w → w = z := by
       intro w hw hadj
-      have : w ∈ (Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y) := by
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact ⟨hw, hadj⟩
-      rw [hz] at this; exact Finset.mem_singleton.mp this
+      have : w ∈ (𝒞.filter (fun t => t ∉ l)).filter (G.Adj y) := by
+        simp only [𝒝, 𝒱, true_and]; exact ⟨hw, hadj⟩
+      rw [hz] at this; exact 𝒡.mp this
     by_cases hex : ∃ w, w ∉ l ∧ G.Adj z w ∧ w ≠ y
     · obtain ⟨w, hwl, hzw, hwy⟩ := hex
       have hnadj : ¬ G.Adj y w := by
@@ -1526,10 +1522,10 @@ lemma Cadre.Rdeg2 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
         exact G.loopless.irrefl _ hzw
       have hQ := Cadre.count_Q2 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt y hy ∅ {w}
         (by intro w hw; simp at hw)
-        (by intro w' hw'; rw [Finset.mem_singleton] at hw'; subst hw'; exact ⟨hwl, hwy, hnadj, z, hzmem.2, hzw⟩)
+        (by intro w' hw'; rw [𝒡] at hw'; subst hw'; exact ⟨hwl, hwy, hnadj, z, hzmem.2, hzw⟩)
       rw [← hJ] at hQ
-      simp only [Finset.card_empty, Finset.card_singleton] at hQ
-      have hJne : J.Nonempty := Finset.card_pos.mp (by omega)
+      simp only [𝓍, 𝓵] at hQ
+      have hJne : J.Nonempty := 𝒵.mp (by omega)
       have hT := T_lt J hJne
       omega
     · push Not at hex
@@ -1543,7 +1539,7 @@ lemma Cadre.m_ge [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) :
+    (hlt : l.length < 𝒣 V) :
     2 * secondSmallestDegree G + 2 ≤ l.length := by
   classical
   by_contra hcon
@@ -1555,8 +1551,8 @@ lemma Cadre.m_ge [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
   set m := l.length with hm
   have hm2 : 2 ≤ m := by
     by_contra h2
-    have h1 : m = 1 := by have := List.length_pos_of_ne_nil hne; omega
-    obtain ⟨e, he⟩ := List.length_eq_one_iff.mp h1
+    have h1 : m = 1 := by have := 𝒻 hne; omega
+    obtain ⟨e, he⟩ := 𝔙.mp h1
     subst he
     simp at hmem hhd
     exact hhd hmem.symm
@@ -1567,54 +1563,54 @@ lemma Cadre.m_ge [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
   have hsum' : G.degree a + G.degree b + 1 ≤ m := hsum
   have hmσ : m = 2 * σ + 1 := by omega
   set f : ℕ → V := fun i => l.getD i a with hf
-  have hf_get : ∀ i (hi : i < m), f i = l[i] := fun i hi => List.getD_eq_getElem _ _ hi
-  have hf_mem : ∀ i, i < m → f i ∈ l := fun i hi => by rw [hf_get i hi]; exact List.getElem_mem _
+  have hf_get : ∀ i (hi : i < m), f i = l[i] := fun i hi => 𝒜 _ _ hi
+  have hf_mem : ∀ i, i < m → f i ∈ l := fun i hi => by rw [hf_get i hi]; exact 𝒴 _
   have hf_inj : ∀ i j, i < m → j < m → f i = f j → i = j := by
     intro i j hi hj h
     rw [hf_get i hi, hf_get j hj] at h
     exact hnd.getElem_inj_iff.mp h
   have hf_ex : ∀ w ∈ l, ∃ i, i < m ∧ f i = w := by
     intro w hw
-    obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hw
+    obtain ⟨k, hk, rfl⟩ := 𝓫 hw
     exact ⟨k, hk, hf_get k hk⟩
   have hf0 : f 0 = a := by
     rw [hf_get 0 (by omega)]
     cases l with
     | nil => exact absurd rfl hne
     | cons x t => rfl
-  set S := (Finset.range (m - 1)).filter (fun j => G.Adj a (f (j + 1))) with hS
-  set T := (Finset.range (m - 1)).filter (fun j => G.Adj (f j) b) with hT
+  set S := (𝒧 (m - 1)).filter (fun j => G.Adj a (f (j + 1))) with hS
+  set T := (𝒧 (m - 1)).filter (fun j => G.Adj (f j) b) with hT
   have hSc : σ ≤ S.card := hxa.trans hSd
   have hTc : σ ≤ T.card := hxb.trans hTd
   have hdisjST : Disjoint S T := by
-    refine Finset.disjoint_left.mpr (fun j h1 h2 => ?_)
-    simp only [hS, hT, Finset.mem_filter, Finset.mem_range] at h1 h2
+    refine 𝓈.mpr (fun j h1 h2 => ?_)
+    simp only [hS, hT, 𝒝, 𝒥] at h1 h2
     exact hdisj j (by omega) h1.2 h2.2
-  have hunion : S ∪ T = Finset.range (m - 1) := by
-    apply Finset.eq_of_subset_of_card_le
+  have hunion : S ∪ T = 𝒧 (m - 1) := by
+    apply 𝒲
     · intro x hx
-      rcases Finset.mem_union.mp hx with hx | hx <;> exact (Finset.mem_filter.mp hx).1
-    · rw [Finset.card_union_of_disjoint hdisjST, Finset.card_range]
+      rcases 𝒼.mp hx with hx | hx <;> exact (𝒝.mp hx).1
+    · rw [𝒺 hdisjST, 𝔁]
       omega
   have hTcard : T.card = σ := by
-    have hc := Finset.card_union_of_disjoint hdisjST
-    rw [hunion, Finset.card_range] at hc
+    have hc := 𝒺 hdisjST
+    rw [hunion, 𝔁] at hc
     omega
   have hpart : ∀ j, j + 1 < m → G.Adj a (f (j + 1)) ∨ G.Adj (f j) b := by
     intro j hj
     have : j ∈ S ∪ T := by rw [hunion]; simp; omega
-    rcases Finset.mem_union.mp this with h | h
-    · exact Or.inl (Finset.mem_filter.mp h).2
-    · exact Or.inr (Finset.mem_filter.mp h).2
+    rcases 𝒼.mp this with h | h
+    · exact Or.inl (𝒝.mp h).2
+    · exact Or.inr (𝒝.mp h).2
   have hNa' : ∀ y, y ∉ l → ¬ G.Adj a y := fun y hy h => hy (hNa y h)
   have hyN : ∀ y, y ∉ l → ∀ j, (hj : j < m) → G.Adj y (f j) → G.Adj a (f j) ∧ f j ≠ a := by
     intro y hy j hj hw
     have hy' : l.getD j y = f j := by
-      rw [List.getD_eq_getElem _ _ hj, hf_get j hj]
+      rw [𝒜 _ _ hj, hf_get j hj]
     obtain ⟨h0, h1, -, -, -, h6⟩ := lemma5abx hconn l hne hnd hch hhs y hy j hj
       (by rw [hy']; exact hw)
     have hy1 : l.getD (j - 1) y = f (j - 1) := by
-      rw [List.getD_eq_getElem _ _ (by omega), hf_get (j - 1) (by omega)]
+      rw [𝒜 _ _ (by omega), hf_get (j - 1) (by omega)]
     rw [← hbd, hy1] at h6
     have h6' : ¬ G.Adj b (f (j - 1)) := h6
     refine ⟨?_, fun h => ?_⟩
@@ -1634,62 +1630,62 @@ lemma Cadre.m_ge [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     obtain ⟨h1, -⟩ := hyN y hy j hj hadj
     refine dist_two hconn h1 hadj.symm (hNa' y hy) ?_
     intro h
-    exact hy (by rw [h]; exact List.head_mem hne)
+    exact hy (by rw [h]; exact 𝓚 hne)
   set Timg := T.image (fun i => f (i + 1)) with hTimg
   have hTi_card : Timg.card = σ := by
-    rw [hTimg, Finset.card_image_of_injOn, hTcard]
+    rw [hTimg, 𝒾, hTcard]
     intro i hi i' hi' h
-    have hi1 := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
-    have hi1' := Finset.mem_range.mp (Finset.mem_filter.mp hi').1
+    have hi1 := 𝒥.mp (𝒝.mp hi).1
+    have hi1' := 𝒥.mp (𝒝.mp hi').1
     have := hf_inj (i + 1) (i' + 1) (by omega) (by omega) h
     omega
   have hTimg_l : ∀ u ∈ Timg, u ∈ l := by
     intro u hu
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hu
-    have := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
+    obtain ⟨i, hi, rfl⟩ := 𝒩.mp hu
+    have := 𝒥.mp (𝒝.mp hi).1
     exact hf_mem _ (by omega)
   have hTimg_d : ∀ u ∈ Timg, 2 ≤ G.dist a u := by
     intro u hu
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hu
-    have hi1 := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
+    obtain ⟨i, hi, rfl⟩ := 𝒩.mp hu
+    have hi1 := 𝒥.mp (𝒝.mp hi).1
     apply hd2
     · intro h
       have := hf_inj (i + 1) 0 (by omega) (by omega) (h.trans hf0.symm)
       omega
     · intro h
-      exact Finset.disjoint_left.mp hdisjST
-        (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hi1, h⟩) hi
+      exact 𝓈.mp hdisjST
+        (𝒝.mpr ⟨𝒥.mpr hi1, h⟩) hi
   have hTim : ∀ k, k < m → k ≠ 0 → ¬ G.Adj a (f k) → f k ∈ Timg := by
     intro k hk hk0 hna
     rcases hpart (k - 1) (by omega) with h | h
     · rw [show k - 1 + 1 = k by omega] at h; exact absurd h hna
-    · exact Finset.mem_image.mpr ⟨k - 1, Finset.mem_filter.mpr
-        ⟨Finset.mem_range.mpr (by omega), h⟩, by rw [show k - 1 + 1 = k by omega]⟩
-  set U := Finset.univ.filter (fun w => 2 ≤ G.dist a w) with hU
-  set Rs := Finset.univ.filter (fun t => t ∉ l) with hRs
+    · exact 𝒩.mpr ⟨k - 1, 𝒝.mpr
+        ⟨𝒥.mpr (by omega), h⟩, by rw [show k - 1 + 1 = k by omega]⟩
+  set U := 𝒞.filter (fun w => 2 ≤ G.dist a w) with hU
+  set Rs := 𝒞.filter (fun t => t ∉ l) with hRs
   have hRU : Rs ∪ Timg ⊆ U := by
     intro u hu
-    rw [Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, ?_⟩
-    rcases Finset.mem_union.mp hu with h | h
+    rw [𝒝]
+    refine ⟨𝒱 _, ?_⟩
+    rcases 𝒼.mp hu with h | h
     · have hul : u ∉ l := by simpa [hRs] using h
       apply hd2
-      · intro h'; exact hul (by rw [h']; exact List.head_mem hne)
+      · intro h'; exact hul (by rw [h']; exact 𝓚 hne)
       · exact hNa' u hul
     · exact hTimg_d u h
   have hdisjRT : Disjoint Rs Timg :=
-    Finset.disjoint_left.mpr (fun u h1 h2 => by simp [hRs] at h1; exact h1 (hTimg_l u h2))
+    𝓈.mpr (fun u h1 h2 => by simp [hRs] at h1; exact h1 (hTimg_l u h2))
   have hUcard : Rs.card + σ ≤ U.card := by
-    have := Finset.card_le_card hRU
-    rw [Finset.card_union_of_disjoint hdisjRT, hTi_card] at this
+    have := 𝒦 hRU
+    rw [𝒺 hdisjRT, hTi_card] at this
     exact this
-  set F := Finset.univ.filter (fun w => 3 ≤ G.dist a w ∧ Odd (G.dist a w)) with hF
+  set F := 𝒞.filter (fun w => 3 ≤ G.dist a w ∧ Odd (G.dist a w)) with hF
   set R₀ := Rs.filter (fun y => ∀ j, j < m → ¬ G.Adj y (f j)) with hR₀
   have hFsub : F ⊆ insert x₀ R₀ := by
     intro w hwF
-    simp only [hF, Finset.mem_filter, Finset.mem_univ, true_and] at hwF
+    simp only [hF, 𝒝, 𝒱, true_and] at hwF
     obtain ⟨hw3, -⟩ := hwF
-    rw [Finset.mem_insert]
+    rw [𝒠]
     by_cases hwl : w ∈ l
     · left
       obtain ⟨k, hk, rfl⟩ := hf_ex w hwl
@@ -1703,7 +1699,7 @@ lemma Cadre.m_ge [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
         intro u hu
         rw [SimpleGraph.mem_neighborFinset] at hu
         have hu2 := lemma3a hconn a (f k) hw3 u hu
-        rw [Finset.mem_erase]
+        rw [𝒽]
         refine ⟨hu.ne.symm, ?_⟩
         by_cases hul : u ∈ l
         · obtain ⟨k', hk', rfl⟩ := hf_ex u hul
@@ -1713,65 +1709,65 @@ lemma Cadre.m_ge [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
           have := SimpleGraph.dist_eq_one_iff_adj.mpr h; omega
         · exfalso
           exact hna (hyN u hul k hk hu.symm).1
-      have hdw := Finset.card_le_card hnb
-      rw [Finset.card_erase_of_mem hwT, hTi_card, SimpleGraph.card_neighborFinset_eq_degree] at hdw
-      have hpos : 0 < Timg.card := Finset.card_pos.mpr ⟨_, hwT⟩
+      have hdw := 𝒦 hnb
+      rw [𝒳 hwT, hTi_card, SimpleGraph.card_neighborFinset_eq_degree] at hdw
+      have hpos : 0 < Timg.card := 𝒵.mpr ⟨_, hwT⟩
       omega
     · right
-      simp only [hR₀, hRs, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [hR₀, hRs, 𝒝, 𝒱, true_and]
       refine ⟨hwl, fun j hj hadj => ?_⟩
       have := hdist2 w hwl j hj hadj
       omega
   have h3b : U.card ≤ σ + F.card := lemma3b hconn a (hH a)
   have hFc : F.card ≤ R₀.card + 1 := by
-    have h1 := Finset.card_le_card hFsub
-    have h2 := Finset.card_insert_le x₀ R₀
+    have h1 := 𝒦 hFsub
+    have h2 := 𝕎 x₀ R₀
     omega
   obtain ⟨v, hv, y, hy, hvy⟩ := exists_out_edge hconn l hne hnd hlt
   have hyRs : y ∈ Rs := by simp [hRs, hy]
   have h2y := Cadre.Rdeg2 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt y hy
   have hR3 : 3 ≤ Rs.card := by
-    have hsub : (Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y) ⊆ Rs.erase y := by
+    have hsub : (𝒞.filter (fun t => t ∉ l)).filter (G.Adj y) ⊆ Rs.erase y := by
       intro w hw
-      rw [Finset.mem_erase]
-      refine ⟨?_, (Finset.mem_filter.mp hw).1⟩
+      rw [𝒽]
+      refine ⟨?_, (𝒝.mp hw).1⟩
       rintro rfl
-      exact G.loopless.irrefl _ (Finset.mem_filter.mp hw).2
-    have := Finset.card_le_card hsub
-    rw [Finset.card_erase_of_mem hyRs] at this
+      exact G.loopless.irrefl _ (𝒝.mp hw).2
+    have := 𝒦 hsub
+    rw [𝒳 hyRs] at this
     omega
   set R₁ := Rs.filter (fun y => ¬ ∀ j, j < m → ¬ G.Adj y (f j)) with hR₁
-  have hsplit : R₀.card + R₁.card = Rs.card := Finset.card_filter_add_card_filter_not _
+  have hsplit : R₀.card + R₁.card = Rs.card := 𝓊 _
   have hR1le : R₁.card ≤ 1 := by omega
   have hyR1 : y ∈ R₁ := by
     obtain ⟨j, hj, rfl⟩ := hf_ex v hv
-    simp only [hR₁, Finset.mem_filter]
+    simp only [hR₁, 𝒝]
     exact ⟨hyRs, fun h => h j hj hvy.symm⟩
   have hR1eq : ∀ w ∈ R₁, w = y := fun w hw =>
-    Finset.card_le_one.mp hR1le w hw y hyR1
+    𝓾.mp hR1le w hw y hyR1
   have hy0 : y ∉ R₀ := by
     intro h
-    simp only [hR₀, Finset.mem_filter] at h
-    simp only [hR₁, Finset.mem_filter] at hyR1
+    simp only [hR₀, 𝒝] at h
+    simp only [hR₁, 𝒝] at hyR1
     exact hyR1.2 h.2
-  have hR0pos : R₀.Nonempty := Finset.card_pos.mp (by omega)
+  have hR0pos : R₀.Nonempty := 𝒵.mp (by omega)
   refine cut_closed hb y R₀ hy0 hR0pos ?_ ⟨a, ?_, ?_⟩
   · intro w hw w' hww' hw'y
-    simp only [hR₀, Finset.mem_filter] at hw
+    simp only [hR₀, 𝒝] at hw
     by_cases hwl : w' ∈ l
     · obtain ⟨j, hj, rfl⟩ := hf_ex w' hwl
       exact absurd hww' (hw.2 j hj)
     · by_contra hn
       have hw'R : w' ∈ R₁ := by
-        simp only [hR₁, hR₀, Finset.mem_filter] at hn ⊢
+        simp only [hR₁, hR₀, 𝒝] at hn ⊢
         have hw'Rs : w' ∈ Rs := by simp [hRs, hwl]
         exact ⟨hw'Rs, fun h => hn ⟨hw'Rs, h⟩⟩
       exact hw'y (hR1eq w' hw'R)
   · intro h
-    exact hy (by rw [← h]; exact List.head_mem hne)
+    exact hy (by rw [← h]; exact 𝓚 hne)
   · intro h
-    simp only [hR₀, hRs, Finset.mem_filter, Finset.mem_univ, true_and] at h
-    exact h.1 (List.head_mem hne)
+    simp only [hR₀, hRs, 𝒝, 𝒱, true_and] at h
+    exact h.1 (𝓚 hne)
 lemma Cadre.two_attach [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G)
@@ -1780,45 +1776,45 @@ lemma Cadre.two_attach [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List 
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) :
-    ∃ a b, a < b ∧ b < l.length ∧ (∃ y ∈ (Finset.univ.filter (fun t => t ∉ l)), G.Adj y (l.getD a x₀)) ∧
-      (∃ y ∈ (Finset.univ.filter (fun t => t ∉ l)), G.Adj y (l.getD b x₀)) := by
+    (hlt : l.length < 𝒣 V) :
+    ∃ a b, a < b ∧ b < l.length ∧ (∃ y ∈ (𝒞.filter (fun t => t ∉ l)), G.Adj y (l.getD a x₀)) ∧
+      (∃ y ∈ (𝒞.filter (fun t => t ∉ l)), G.Adj y (l.getD b x₀)) := by
   classical
   have hhs := Cadre.hmax_sup hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
   obtain ⟨v, hv, y, hy, hvy⟩ := exists_out_edge hconn l hne hnd hlt
-  obtain ⟨a, ha, rfl⟩ := List.mem_iff_getElem.mp hv
-  have hga : ∀ i (h : i < l.length), l.getD i x₀ = l[i] := fun i h => List.getD_eq_getElem _ _ h
-  have hyR : y ∈ Finset.univ.filter (fun t => t ∉ l) := by simp [hy]
+  obtain ⟨a, ha, rfl⟩ := 𝒿.mp hv
+  have hga : ∀ i (h : i < l.length), l.getD i x₀ = l[i] := fun i h => 𝒜 _ _ h
+  have hyR : y ∈ 𝒞.filter (fun t => t ∉ l) := by simp [hy]
   by_cases hother : ∃ b y', b < l.length ∧ b ≠ a ∧ y' ∉ l ∧ G.Adj y' (l.getD b x₀)
   · obtain ⟨b, y', hb', hba, hy', hadj'⟩ := hother
-    have hy'R : y' ∈ Finset.univ.filter (fun t => t ∉ l) := by simp [hy']
+    have hy'R : y' ∈ 𝒞.filter (fun t => t ∉ l) := by simp [hy']
     rcases lt_or_gt_of_ne hba with h | h
     · exact ⟨b, a, h, ha, ⟨y', hy'R, hadj'⟩, ⟨y, hyR, by rw [hga a ha]; exact hvy.symm⟩⟩
     · exact ⟨a, b, h, hb', ⟨y, hyR, by rw [hga a ha]; exact hvy.symm⟩, ⟨y', hy'R, hadj'⟩⟩
   · exfalso
     push Not at hother
     have ha0 : 0 < a := (lemma5abx hconn l hne hnd hch hhs y hy a ha
-      (by rw [List.getD_eq_getElem _ _ ha]; exact hvy.symm)).1
-    refine cut_closed hb l[a] (Finset.univ.filter (fun t => t ∉ l)) (by simp) ⟨y, hyR⟩ ?_ ?_
+      (by rw [𝒜 _ _ ha]; exact hvy.symm)).1
+    refine cut_closed hb l[a] (𝒞.filter (fun t => t ∉ l)) (by simp) ⟨y, hyR⟩ ?_ ?_
     · intro v' hv' w hvw hwc
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv' ⊢
+      simp only [𝒝, 𝒱, true_and] at hv' ⊢
       intro hwl
-      obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hwl
+      obtain ⟨i, hi, rfl⟩ := 𝒿.mp hwl
       have hia : i ≠ a := by
         rintro rfl; exact hwc rfl
       exact hother i v' hi hia hv' (by rw [hga i hi]; exact hvw)
     · refine ⟨l.getD 0 x₀, ?_, ?_⟩
       · rw [hga 0 (by omega)]
         intro h
-        have := (List.Nodup.getElem_inj_iff hnd).mp h
+        have := (𝒶 hnd).mp h
         omega
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not]
-        rw [hga 0 (by omega)]; exact List.getElem_mem _
-lemma b14_rcard {l : List V} (hnd : l.Nodup) (hlt : l.length < Fintype.card V) :
-    ((Finset.univ.filter (fun t => t ∉ l))).card + l.length = Fintype.card V := by
-  have h : Finset.univ.filter (fun t => t ∉ l) = (l.toFinset)ᶜ := by
+      · simp only [𝒝, 𝒱, true_and, not_not]
+        rw [hga 0 (by omega)]; exact 𝒴 _
+lemma b14_rcard {l : List V} (hnd : l.Nodup) (hlt : l.length < 𝒣 V) :
+    ((𝒞.filter (fun t => t ∉ l))).card + l.length = 𝒣 V := by
+  have h : 𝒞.filter (fun t => t ∉ l) = (l.toFinset)ᶜ := by
     ext t; simp
-  rw [h, Finset.card_compl, List.toFinset_card_of_nodup hnd]
+  rw [h, 𝕓, 𝓗 hnd]
   omega
 lemma Cadre.R_ge3 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -1828,21 +1824,21 @@ lemma Cadre.R_ge3 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) :
-    3 ≤ ((Finset.univ.filter (fun t => t ∉ l))).card := by
+    (hlt : l.length < 𝒣 V) :
+    3 ≤ ((𝒞.filter (fun t => t ∉ l))).card := by
   classical
   have hc := b14_rcard hnd hlt
-  obtain ⟨y, hy⟩ := Finset.card_pos.mp (by omega : 0 < ((Finset.univ.filter (fun t => t ∉ l))).card)
+  obtain ⟨y, hy⟩ := 𝒵.mp (by omega : 0 < ((𝒞.filter (fun t => t ∉ l))).card)
   have hyl : y ∉ l := by simpa using hy
   have h2 := Cadre.Rdeg2 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt y hyl
-  have hsub : (Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y) ⊆ (Finset.univ.filter (fun t => t ∉ l)).erase y := by
+  have hsub : (𝒞.filter (fun t => t ∉ l)).filter (G.Adj y) ⊆ (𝒞.filter (fun t => t ∉ l)).erase y := by
     intro w hw
-    rw [Finset.mem_erase]
-    refine ⟨?_, (Finset.mem_filter.mp hw).1⟩
+    rw [𝒽]
+    refine ⟨?_, (𝒝.mp hw).1⟩
     rintro rfl
-    exact G.loopless.irrefl _ (Finset.mem_filter.mp hw).2
-  have := Finset.card_le_card hsub
-  rw [Finset.card_erase_of_mem hy] at this
+    exact G.loopless.irrefl _ (𝒝.mp hw).2
+  have := 𝒦 hsub
+  rw [𝒳 hy] at this
   omega
 lemma Cadre.R_card [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -1852,21 +1848,21 @@ lemma Cadre.R_card [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) :
-    ((Finset.univ.filter (fun t => t ∉ l))).card + l.length = Fintype.card V := by
+    (hlt : l.length < 𝒣 V) :
+    ((𝒞.filter (fun t => t ∉ l))).card + l.length = 𝒣 V := by
   exact b14_rcard hnd hlt
 lemma b14_two [DecidableRel G.Adj] {l : List V} {x c d : V}
-    (hx : 2 ≤ ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj x)).card)
+    (hx : 2 ≤ ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj x)).card)
     (hE : ∀ w, w ∉ l → G.Adj x w → w = c ∨ w = d) (hcd : c ≠ d) : G.Adj x c ∧ G.Adj x d := by
-  have hsub : (Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj x) ⊆ {c, d} := by
+  have hsub : (𝒞.filter (fun t => t ∉ l)).filter (G.Adj x) ⊆ {c, d} := by
     intro w hw
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
+    simp only [𝒝, 𝒱, true_and] at hw
     simpa using hE w hw.1 hw.2
-  have hcard : ({c, d} : Finset V).card = 2 := Finset.card_pair hcd
-  have heq := Finset.eq_of_subset_of_card_le hsub (by omega)
-  have hc : c ∈ (Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj x) := by rw [heq]; simp
-  have hd : d ∈ (Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj x) := by rw [heq]; simp
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc hd
+  have hcard : ({c, d} : Finset V).card = 2 := 𝓂 hcd
+  have heq := 𝒲 hsub (by omega)
+  have hc : c ∈ (𝒞.filter (fun t => t ∉ l)).filter (G.Adj x) := by rw [heq]; simp
+  have hd : d ∈ (𝒞.filter (fun t => t ∉ l)).filter (G.Adj x) := by rw [heq]; simp
+  simp only [𝒝, 𝒱, true_and] at hc hd
   exact ⟨hc.2, hd.2⟩
 lemma Cadre.R3 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -1876,14 +1872,14 @@ lemma Cadre.R3 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
-    (h : ((Finset.univ.filter (fun t => t ∉ l))).card = 3) :
-    ∃ u v w : V, (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w} ∧ u ≠ v ∧ v ≠ w ∧ u ≠ w ∧
+    (hlt : l.length < 𝒣 V)
+    (h : ((𝒞.filter (fun t => t ∉ l))).card = 3) :
+    ∃ u v w : V, (𝒞.filter (fun t => t ∉ l)) = {u, v, w} ∧ u ≠ v ∧ v ≠ w ∧ u ≠ w ∧
       G.Adj u v ∧ G.Adj v w ∧ G.Adj u w := by
-  have hR2 : ∀ y, y ∉ l → 2 ≤ ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y)).card :=
+  have hR2 : ∀ y, y ∉ l → 2 ≤ ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj y)).card :=
     fun y hy => Cadre.Rdeg2 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt y hy
-  obtain ⟨u, v, w, huv, huw, hvw, hR⟩ := Finset.card_eq_three.mp h
-  have hmemR : ∀ t, t ∈ (Finset.univ.filter (fun t => t ∉ l)) ↔ t ∉ l := by intro t; simp
+  obtain ⟨u, v, w, huv, huw, hvw, hR⟩ := 𝓉.mp h
+  have hmemR : ∀ t, t ∈ (𝒞.filter (fun t => t ∉ l)) ↔ t ∉ l := by intro t; simp
   have hu : u ∉ l := (hmemR u).mp (by rw [hR]; simp)
   have hv : v ∉ l := (hmemR v).mp (by rw [hR]; simp)
   have hw : w ∉ l := (hmemR w).mp (by rw [hR]; simp)
@@ -1892,27 +1888,27 @@ lemma Cadre.R3 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     rw [← hR]; exact (hmemR t).mpr ht
   have hu' := b14_two (hR2 u hu) (c := v) (d := w) (fun t ht hadj => by
     have := hE u t ht hadj
-    simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    simp only [𝒠, 𝒡] at this
     rcases this with rfl | h | h
     · exact absurd hadj (G.loopless.irrefl _)
     · exact Or.inl h
     · exact Or.inr h) hvw
   have hv' := b14_two (hR2 v hv) (c := u) (d := w) (fun t ht hadj => by
     have := hE v t ht hadj
-    simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    simp only [𝒠, 𝒡] at this
     rcases this with h | rfl | h
     · exact Or.inl h
     · exact absurd hadj (G.loopless.irrefl _)
     · exact Or.inr h) huw
   exact ⟨u, v, w, hR, huv, hvw, huw, hu'.1, hv'.2, hu'.2⟩
 lemma b14_right [DecidableRel G.Adj] {l : List V}
-    (hR2 : ∀ y, y ∉ l → 2 ≤ ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y)).card)
-    (p p' a b : V) (hset : Finset.univ.filter (fun t => t ∉ l) = {p, p', a, b})
+    (hR2 : ∀ y, y ∉ l → 2 ≤ ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj y)).card)
+    (p p' a b : V) (hset : 𝒞.filter (fun t => t ∉ l) = {p, p', a, b})
     (h1 : p ≠ p') (h2 : p ≠ a) (h3 : p ≠ b) (h4 : p' ≠ a) (h5 : p' ≠ b) (h6 : a ≠ b)
     (hn : ¬ G.Adj p p') :
-    ∃ z z' a b : V, (Finset.univ.filter (fun t => t ∉ l)) = {z, z', a, b} ∧ z ≠ z' ∧ z ≠ a ∧ z ≠ b ∧ z' ≠ a ∧ z' ≠ b ∧ a ≠ b ∧
+    ∃ z z' a b : V, (𝒞.filter (fun t => t ∉ l)) = {z, z', a, b} ∧ z ≠ z' ∧ z ≠ a ∧ z ≠ b ∧ z' ≠ a ∧ z' ≠ b ∧ a ≠ b ∧
       ¬ G.Adj z z' ∧ G.Adj z a ∧ G.Adj z b ∧ G.Adj z' a ∧ G.Adj z' b := by
-  have hmemR : ∀ t, t ∈ Finset.univ.filter (fun t => t ∉ l) ↔ t ∉ l := by intro t; simp
+  have hmemR : ∀ t, t ∈ 𝒞.filter (fun t => t ∉ l) ↔ t ∉ l := by intro t; simp
   have hp : p ∉ l := (hmemR p).mp (by rw [hset]; simp)
   have hp' : p' ∉ l := (hmemR p').mp (by rw [hset]; simp)
   have hE : ∀ t, t ∉ l → t = p ∨ t = p' ∨ t = a ∨ t = b := by
@@ -1940,15 +1936,15 @@ lemma Cadre.R4 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
-    (h : ((Finset.univ.filter (fun t => t ∉ l))).card = 4) :
-    (∃ a b c d : V, (Finset.univ.filter (fun t => t ∉ l)) = {a, b, c, d} ∧ a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d ∧
+    (hlt : l.length < 𝒣 V)
+    (h : ((𝒞.filter (fun t => t ∉ l))).card = 4) :
+    (∃ a b c d : V, (𝒞.filter (fun t => t ∉ l)) = {a, b, c, d} ∧ a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d ∧
       G.Adj a b ∧ G.Adj a c ∧ G.Adj a d ∧ G.Adj b c ∧ G.Adj b d ∧ G.Adj c d) ∨
-    (∃ z z' a b : V, (Finset.univ.filter (fun t => t ∉ l)) = {z, z', a, b} ∧ z ≠ z' ∧ z ≠ a ∧ z ≠ b ∧ z' ≠ a ∧ z' ≠ b ∧ a ≠ b ∧
+    (∃ z z' a b : V, (𝒞.filter (fun t => t ∉ l)) = {z, z', a, b} ∧ z ≠ z' ∧ z ≠ a ∧ z ≠ b ∧ z' ≠ a ∧ z' ≠ b ∧ a ≠ b ∧
       ¬ G.Adj z z' ∧ G.Adj z a ∧ G.Adj z b ∧ G.Adj z' a ∧ G.Adj z' b) := by
-  have hR2 : ∀ y, y ∉ l → 2 ≤ ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y)).card :=
+  have hR2 : ∀ y, y ∉ l → 2 ≤ ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj y)).card :=
     fun y hy => Cadre.Rdeg2 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt y hy
-  obtain ⟨x, y, z, w, hxy, hxz, hxw, hyz, hyw, hzw, hR⟩ := Finset.card_eq_four.mp h
+  obtain ⟨x, y, z, w, hxy, hxz, hxw, hyz, hyw, hzw, hR⟩ := 𝕑.mp h
   by_cases hall : G.Adj x y ∧ G.Adj x z ∧ G.Adj x w ∧ G.Adj y z ∧ G.Adj y w ∧ G.Adj z w
   · left
     exact ⟨x, y, z, w, hR, hxy, hxz, hxw, hyz, hyw, hzw, hall.1, hall.2.1, hall.2.2.1,
@@ -1958,11 +1954,11 @@ lemma Cadre.R4 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       tauto
     rcases hn with hn | hn | hn | hn | hn | hn
     · exact b14_right hR2 x y z w hR hxy hxz hxw hyz hyw hzw hn
-    · exact b14_right hR2 x z y w (by rw [hR]; ext t; simp only [Finset.mem_insert, Finset.mem_singleton]; constructor <;> intro hh <;> rcases hh with hh | hh | hh | hh <;> simp [hh]) hxz hxy hxw hyz.symm hzw hyw hn
-    · exact b14_right hR2 x w y z (by rw [hR]; ext t; simp only [Finset.mem_insert, Finset.mem_singleton]; constructor <;> intro hh <;> rcases hh with hh | hh | hh | hh <;> simp [hh]) hxw hxy hxz hyw.symm hzw.symm hyz hn
-    · exact b14_right hR2 y z x w (by rw [hR]; ext t; simp only [Finset.mem_insert, Finset.mem_singleton]; constructor <;> intro hh <;> rcases hh with hh | hh | hh | hh <;> simp [hh]) hyz hxy.symm hyw hxz.symm hzw hxw hn
-    · exact b14_right hR2 y w x z (by rw [hR]; ext t; simp only [Finset.mem_insert, Finset.mem_singleton]; constructor <;> intro hh <;> rcases hh with hh | hh | hh | hh <;> simp [hh]) hyw hxy.symm hyz hxw.symm hzw.symm hxz hn
-    · exact b14_right hR2 z w x y (by rw [hR]; ext t; simp only [Finset.mem_insert, Finset.mem_singleton]; constructor <;> intro hh <;> rcases hh with hh | hh | hh | hh <;> simp [hh]) hzw hxz.symm hyz.symm hxw.symm hyw.symm hxy hn
+    · exact b14_right hR2 x z y w (by rw [hR]; ext t; simp only [𝒠, 𝒡]; constructor <;> intro hh <;> rcases hh with hh | hh | hh | hh <;> simp [hh]) hxz hxy hxw hyz.symm hzw hyw hn
+    · exact b14_right hR2 x w y z (by rw [hR]; ext t; simp only [𝒠, 𝒡]; constructor <;> intro hh <;> rcases hh with hh | hh | hh | hh <;> simp [hh]) hxw hxy hxz hyw.symm hzw.symm hyz hn
+    · exact b14_right hR2 y z x w (by rw [hR]; ext t; simp only [𝒠, 𝒡]; constructor <;> intro hh <;> rcases hh with hh | hh | hh | hh <;> simp [hh]) hyz hxy.symm hyw hxz.symm hzw hxw hn
+    · exact b14_right hR2 y w x z (by rw [hR]; ext t; simp only [𝒠, 𝒡]; constructor <;> intro hh <;> rcases hh with hh | hh | hh | hh <;> simp [hh]) hyw hxy.symm hyz hxw.symm hzw.symm hxz hn
+    · exact b14_right hR2 z w x y (by rw [hR]; ext t; simp only [𝒠, 𝒡]; constructor <;> intro hh <;> rcases hh with hh | hh | hh | hh <;> simp [hh]) hzw hxz.symm hyz.symm hxw.symm hyw.symm hxy hn
 lemma Cadre.small_sigma [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G)
@@ -1971,66 +1967,66 @@ lemma Cadre.small_sigma [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
-    (hham : ∀ y ∈ (Finset.univ.filter (fun t => t ∉ l)), ∃ s : List V, s.Nodup ∧ s.IsChain G.Adj ∧ s.toFinset = (Finset.univ.filter (fun t => t ∉ l)) ∧
+    (hlt : l.length < 𝒣 V)
+    (hham : ∀ y ∈ (𝒞.filter (fun t => t ∉ l)), ∃ s : List V, s.Nodup ∧ s.IsChain G.Adj ∧ s.toFinset = (𝒞.filter (fun t => t ∉ l)) ∧
       s.getLast? = some y)
-    (hd2 : ∀ y ∈ (Finset.univ.filter (fun t => t ∉ l)), ∀ y' ∈ (Finset.univ.filter (fun t => t ∉ l)), y ≠ y' →
-      G.Adj y y' ∨ ∃ w ∈ (Finset.univ.filter (fun t => t ∉ l)), G.Adj y w ∧ G.Adj w y') :
-    ((Finset.univ.filter (fun t => t ∉ l))).card + 5 ≤ l.length := by
+    (hd2 : ∀ y ∈ (𝒞.filter (fun t => t ∉ l)), ∀ y' ∈ (𝒞.filter (fun t => t ∉ l)), y ≠ y' →
+      G.Adj y y' ∨ ∃ w ∈ (𝒞.filter (fun t => t ∉ l)), G.Adj y w ∧ G.Adj w y') :
+    ((𝒞.filter (fun t => t ∉ l))).card + 5 ≤ l.length := by
   classical
   obtain ⟨a, b, hab, hbl, ⟨y, hy, hya⟩, ⟨y', hy', hyb⟩⟩ :=
     Cadre.two_attach hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
-  have hyl : y ∉ l := (Finset.mem_filter.1 hy).2
-  have hyl' : y' ∉ l := (Finset.mem_filter.1 hy').2
-  obtain ⟨i₀, hi₀, hxi⟩ := List.mem_iff_getElem.1 hmem
-  have hxi' : l.getD i₀ x₀ = x₀ := by rw [List.getD_eq_getElem _ _ hi₀]; exact hxi
+  have hyl : y ∉ l := (𝒝.1 hy).2
+  have hyl' : y' ∉ l := (𝒝.1 hy').2
+  obtain ⟨i₀, hi₀, hxi⟩ := 𝒿.1 hmem
+  have hxi' : l.getD i₀ x₀ = x₀ := by rw [𝒜 _ _ hi₀]; exact hxi
   have hi0pos : i₀ ≠ 0 := by
     intro h; subst h; apply hhd; rw [b15_head hne x₀]; exact hxi'
   have hi0last : i₀ ≠ l.length - 1 := by
     intro h; apply hlast; rw [b15_last hne x₀, ← h]; exact hxi'
   have hnx : ∀ i, i < l.length → i ≠ i₀ → l.getD i x₀ ≠ x₀ :=
     fun i hi hne' h => hne' (b15_inj x₀ hnd hi hi₀ (h.trans hxi'.symm))
-  have hr3 : 3 ≤ (Finset.univ.filter (fun t => t ∉ l)).card := by
+  have hr3 : 3 ≤ (𝒞.filter (fun t => t ∉ l)).card := by
     have h2 := Cadre.Rdeg2 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt y hyl
-    have hsub : (Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y) ⊆
-        (Finset.univ.filter (fun t => t ∉ l)).erase y := by
+    have hsub : (𝒞.filter (fun t => t ∉ l)).filter (G.Adj y) ⊆
+        (𝒞.filter (fun t => t ∉ l)).erase y := by
       intro v hv
-      rw [Finset.mem_filter] at hv
-      exact Finset.mem_erase.2 ⟨fun h => G.loopless.irrefl y (h ▸ hv.2), hv.1⟩
-    have := Finset.card_le_card hsub
-    rw [Finset.card_erase_of_mem hy] at this
+      rw [𝒝] at hv
+      exact 𝒽.2 ⟨fun h => G.loopless.irrefl y (h ▸ hv.2), hv.1⟩
+    have := 𝒦 hsub
+    rw [𝒳 hy] at this
     omega
-  have hpath : ∀ z ∈ Finset.univ.filter (fun t => t ∉ l), ∃ s : List V, ∃ hs : s ≠ [], s.Nodup ∧
+  have hpath : ∀ z ∈ 𝒞.filter (fun t => t ∉ l), ∃ s : List V, ∃ hs : s ≠ [], s.Nodup ∧
       s.IsChain G.Adj ∧ (∀ v ∈ s, v ∉ l) ∧ s.getLast hs = z ∧
-      s.length = (Finset.univ.filter (fun t => t ∉ l)).card := by
+      s.length = (𝒞.filter (fun t => t ∉ l)).card := by
     intro z hz
     obtain ⟨s, snd, sch, hsR, hsl⟩ := hham z hz
     have hs : s ≠ [] := by intro h; rw [h] at hsl; simp at hsl
     refine ⟨s, hs, snd, sch, ?_, ?_, ?_⟩
     · intro v hv
-      have : v ∈ s.toFinset := List.mem_toFinset.2 hv
+      have : v ∈ s.toFinset := 𝓖.2 hv
       rw [hsR] at this
-      exact (Finset.mem_filter.1 this).2
-    · have := List.getLast?_eq_getLast hs
+      exact (𝒝.1 this).2
+    · have := 𝓁 hs
       rw [hsl] at this
-      exact (Option.some.inj this).symm
-    · rw [← hsR]; exact (List.toFinset_card_of_nodup snd).symm
-  have hL : i₀ < a ∨ (Finset.univ.filter (fun t => t ∉ l)).card ≤ a := by
+      exact (𝔱 this).symm
+    · rw [← hsR]; exact (𝓗 snd).symm
+  have hL : i₀ < a ∨ (𝒞.filter (fun t => t ∉ l)).card ≤ a := by
     by_contra hcon
     push_neg at hcon
     obtain ⟨s, hs, snd, sch, sl, hlast_eq, hslen⟩ := hpath y hy
     exact Cadre.no_pre hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt s hs snd sch sl a
       (by omega) (by rw [hlast_eq]; exact hya) (fun i hi => hnx i (by omega) (by omega)) (by omega)
-  have hRr : b < i₀ ∨ (Finset.univ.filter (fun t => t ∉ l)).card ≤ l.length - 1 - b := by
+  have hRr : b < i₀ ∨ (𝒞.filter (fun t => t ∉ l)).card ≤ l.length - 1 - b := by
     by_contra hcon
     push_neg at hcon
     obtain ⟨s, hs, snd, sch, sl, hlast_eq, hslen⟩ := hpath y' hy'
     have hs' : s.reverse ≠ [] := by simpa using hs
-    have hhead : s.reverse.head hs' = y' := by rw [List.head_reverse]; exact hlast_eq
+    have hhead : s.reverse.head hs' = y' := by rw [𝔄]; exact hlast_eq
     exact Cadre.no_suf hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt s.reverse hs'
-      (List.nodup_reverse.2 snd) (chain_rev sch) (fun v hv => sl v (List.mem_reverse.1 hv)) b hbl
+      (𝓡.2 snd) (chain_rev sch) (fun v hv => sl v (𝓀.1 hv)) b hbl
       (by rw [hhead]; exact hyb.symm) (fun i h1 h2 => hnx i h2 (by omega))
-      (by rw [List.length_reverse]; omega)
+      (by rw [𝒪]; omega)
   have hM : a + 2 ≤ b := by
     by_contra hcon
     have hb1 : b = a + 1 := by omega
@@ -2045,7 +2041,7 @@ lemma Cadre.small_sigma [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List
           (by simpa using hya.symm) (by simpa using hyb) (fun i h1 h2 => absurd h2 (by omega))
           (by simp; omega)
       · obtain ⟨w, hw, hyw, hwy'⟩ := (hd2 y hy y' hy' hyy).resolve_left hadj
-        have hwl : w ∉ l := (Finset.mem_filter.1 hw).2
+        have hwl : w ∉ l := (𝒝.1 hw).2
         exact Cadre.no_mid hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt [y, w, y']
           (by simp)
           (by simp [hyy, hyw.ne, hwy'.ne])
@@ -2060,54 +2056,54 @@ lemma b16_inv (E : Finset ℕ) (K i₀ : ℕ) (s : Finset ℕ) :
       a + 2 ≤ b ∧ (a ∉ E → a + (K + 1) + 1 ≤ b ∨ (a < i₀ ∧ i₀ < b))) →
     ∀ a ∈ s, (∀ x ∈ s, x ≤ a) →
       (K + 2) * s.card ≤ a + 1 + K * (((s.erase a).filter (· ∈ E)).card + if i₀ < a then 1 else 0) := by
-  induction s using Finset.induction_on_max with
+  induction s using 𝔾 with
   | empty => intro _ _ _ a ha; simp at ha
   | insert a s hlt ih =>
     intro h1 hL hM a' ha' hmax'
     have has : a ∉ s := fun h => lt_irrefl a (hlt a h)
     have ea : a = a' := by
-      have h3 := hmax' a (Finset.mem_insert_self _ _)
-      rcases Finset.mem_insert.1 ha' with h | h
+      have h3 := hmax' a (𝓐 _ _)
+      rcases 𝒠.1 ha' with h | h
       · exact h.symm
       · have := hlt a' h; omega
     subst ea
-    rw [Finset.card_insert_of_notMem has, Finset.erase_insert has]
+    rw [𝒰 has, 𝕅 has]
     rcases s.eq_empty_or_nonempty with rfl | hne
-    · have h0 := h1 a (Finset.mem_insert_self _ _)
-      simp only [Finset.card_empty, Finset.filter_empty, zero_add]
+    · have h0 := h1 a (𝓐 _ _)
+      simp only [𝓍, 𝕂, zero_add]
       rcases hL with hL | hL
-      · have := hL a (Finset.mem_insert_self _ _)
+      · have := hL a (𝓐 _ _)
         split_ifs <;> simp <;> nlinarith
-      · have := hL a (Finset.mem_insert_self _ _)
+      · have := hL a (𝓐 _ _)
         rw [if_pos this]
-        simp only [Finset.card_empty, mul_one]
+        simp only [𝓍, mul_one]
         nlinarith
-    · obtain ⟨m0, hm0, hm0max⟩ := Finset.exists_max_image s id hne
-      have ih' := ih (fun x hx => h1 x (Finset.mem_insert_of_mem hx))
-        (hL.imp (fun h x hx => h x (Finset.mem_insert_of_mem hx))
-          (fun h x hx => h x (Finset.mem_insert_of_mem hx)))
+    · obtain ⟨m0, hm0, hm0max⟩ := 𝕄 s id hne
+      have ih' := ih (fun x hx => h1 x (𝓇 hx))
+        (hL.imp (fun h x hx => h x (𝓇 hx))
+          (fun h x hx => h x (𝓇 hx)))
         (by
           intro a1 ha1 b1 hb1 hab hno
-          refine hM a1 (Finset.mem_insert_of_mem ha1) b1 (Finset.mem_insert_of_mem hb1) hab ?_
+          refine hM a1 (𝓇 ha1) b1 (𝓇 hb1) hab ?_
           intro c hc
-          rcases Finset.mem_insert.1 hc with rfl | hc
+          rcases 𝒠.1 hc with rfl | hc
           · have := hlt b1 hb1; omega
           · exact hno c hc)
         m0 hm0 (fun x hx => hm0max x hx)
-      have hMa := hM m0 (Finset.mem_insert_of_mem hm0) a (Finset.mem_insert_self _ _) (hlt m0 hm0)
+      have hMa := hM m0 (𝓇 hm0) a (𝓐 _ _) (hlt m0 hm0)
         (by
           intro c hc
-          rcases Finset.mem_insert.1 hc with rfl | hc
+          rcases 𝒠.1 hc with rfl | hc
           · omega
           · have := hm0max c hc; simp only [id] at this; omega)
       have hf : (s.filter (· ∈ E)).card = ((s.erase m0).filter (· ∈ E)).card + if m0 ∈ E then 1 else 0 := by
-        rw [Finset.filter_erase]
+        rw [𝕁]
         by_cases hE : m0 ∈ E
-        · have hmf : m0 ∈ s.filter (· ∈ E) := Finset.mem_filter.2 ⟨hm0, hE⟩
-          rw [Finset.card_erase_of_mem hmf, if_pos hE]
-          have := Finset.card_pos.2 ⟨m0, hmf⟩
+        · have hmf : m0 ∈ s.filter (· ∈ E) := 𝒝.2 ⟨hm0, hE⟩
+          rw [𝒳 hmf, if_pos hE]
+          have := 𝒵.2 ⟨m0, hmf⟩
           omega
-        · rw [Finset.erase_eq_of_notMem (fun h => hE (Finset.mem_filter.1 h).2), if_neg hE]; rfl
+        · rw [𝕆 (fun h => hE (𝒝.1 h).2), if_neg hE]; rfl
       rw [hf]
       by_cases hE : m0 ∈ E
       · have h5 := hMa.1
@@ -2129,11 +2125,10 @@ lemma pack (A E : Finset ℕ) (m k i₀ : ℕ) (hk : 1 ≤ k) (hA : A.Nonempty) 
     hL.imp (fun h x hx => h.trans (A.min'_le x hx)) (fun h x hx => h.trans_le (A.min'_le x hx))
   have hinv := b16_inv E K i₀ A (fun x hx => (hAm x hx).1) hLs hM (A.max' hA) (A.max'_mem hA)
     (fun x hx => A.le_max' x hx)
-  have hfe : ((A.erase (A.max' hA)).filter (· ∈ E)).card ≤ E.card :=
-    Finset.card_le_card (fun x hx => (Finset.mem_filter.1 hx).2)
+  have hfe : ((A.erase (A.max' hA)).filter (· ∈ E)).card ≤ E.card := 𝒦 (fun x hx => (𝒝.1 hx).2)
   have hKE := Nat.mul_le_mul_left K hfe
   have hmx := (hAm _ (A.max'_mem hA)).2
-  simp only [Nat.add_sub_cancel]
+  simp only [𝔪]
   rcases hR with hR | hR
   · split_ifs at hinv <;> simp only [mul_add, mul_one, add_zero, mul_zero] at hinv ⊢ <;> nlinarith
   · rw [if_neg (by omega)] at hinv
@@ -2147,7 +2142,7 @@ lemma Cadre.x0_attach [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (S : Finset V) (hS : ∀ y ∈ S, y ∉ l) (p : ℕ) (hp : 1 ≤ p) (hp1 : p + 1 < l.length)
     (hx : l.getD p x₀ = x₀) (hSA : ∀ y ∈ S, G.Adj y x₀) :
     S.card + 2 ≤ secondSmallestDegree G := by
@@ -2155,7 +2150,7 @@ lemma Cadre.x0_attach [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V
   have hpl : p < l.length := by omega
   have hA : G.Adj (l.getD (p - 1) x₀) x₀ := by
     have := b15_adj (G := G) x₀ hch (i := p - 1) (by omega)
-    rwa [Nat.sub_add_cancel hp, hx] at this
+    rwa [𝓢 hp, hx] at this
   have hB : G.Adj x₀ (l.getD (p + 1) x₀) := by
     have := b15_adj (G := G) x₀ hch (i := p) (by omega)
     rwa [hx] at this
@@ -2168,35 +2163,33 @@ lemma Cadre.x0_attach [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V
   have hsub : insert (l.getD (p - 1) x₀) (insert (l.getD (p + 1) x₀) S) ⊆ G.neighborFinset x₀ := by
     intro v hv
     rw [SimpleGraph.mem_neighborFinset]
-    rcases Finset.mem_insert.1 hv with rfl | hv
+    rcases 𝒠.1 hv with rfl | hv
     · exact hA.symm
-    rcases Finset.mem_insert.1 hv with rfl | hv
+    rcases 𝒠.1 hv with rfl | hv
     · exact hB
     · exact (hSA v hv).symm
-  have hc := Finset.card_le_card hsub
-  rw [Finset.card_insert_of_notMem (by rw [Finset.mem_insert]; rintro (h | h); exacts [hne1 h, hAS h]), Finset.card_insert_of_notMem hBS,
+  have hc := 𝒦 hsub
+  rw [𝒰 (by rw [𝒠]; rintro (h | h); exacts [hne1 h, hAS h]), 𝒰 hBS,
     SimpleGraph.card_neighborFinset_eq_degree] at hc
   omega
 lemma b19_perm4 (t seg s d : List V) :
     (t ++ (s ++ (seg.reverse ++ d))).Perm (s ++ (t ++ (seg ++ d))) := by
-  refine List.perm_iff_count.2 (fun a => ?_)
-  simp only [List.count_append, List.count_reverse]
+  refine 𝓪.2 (fun a => ?_)
+  simp only [𝓰, 𝕧]
   omega
 lemma b19_split (l : List V) {i j : ℕ} (hij : i ≤ j) (hj : j ≤ l.length) :
     l = l.take i ++ ((l.drop i).take (j - i) ++ l.drop j) := by
   have e : (l.drop i).drop (j - i) = l.drop j := by
-    rw [List.drop_drop]; congr 1; omega
-  conv_lhs => rw [← List.take_append_drop i l, ← List.take_append_drop (j - i) (l.drop i), e]
+    rw [𝔭]; congr 1; omega
+  conv_lhs => rw [← 𝓃 i l, ← 𝓃 (j - i) (l.drop i), e]
 lemma b19_seglast (l : List V) (d : V) {p q : ℕ} (hpq : p + 3 ≤ q) (hq : q < l.length) :
     ((l.drop (p + 1)).take (q - p)).getLast? = some (l.getD q d) := by
-  rw [List.getLast?_take, if_neg (by omega), List.getElem?_drop,
-    show p + 1 + (q - p - 1) = q by omega, List.getElem?_eq_getElem hq,
-    List.getD_eq_getElem _ _ hq]
+  rw [𝓆, if_neg (by omega), 𝕣,
+    show p + 1 + (q - p - 1) = q by omega, 𝒯 hq, 𝒜 _ _ hq]
   rfl
 lemma b19_seghead (l : List V) (d : V) {p q : ℕ} (hpq : p + 3 ≤ q) (hq : q < l.length) :
     ((l.drop (p + 1)).take (q - p)).head? = some (l.getD (p + 1) d) := by
-  rw [List.head?_take, if_neg (by omega), List.head?_drop, List.getElem?_eq_getElem (by omega),
-    List.getD_eq_getElem _ _ (by omega)]
+  rw [𝓶, if_neg (by omega), 𝓔, 𝒯 (by omega), 𝒜 _ _ (by omega)]
 lemma Cadre.walk_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G)
@@ -2205,7 +2198,7 @@ lemma Cadre.walk_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (s : List V) (hs : s ≠ []) (snd : s.Nodup) (sch : s.IsChain G.Adj) (sl : ∀ v ∈ s, v ∉ l)
     (p q : ℕ) (hp : 1 ≤ p) (hpq : p + 3 ≤ q) (hq : q + 1 < l.length) (hx : l.getD (p + 1) x₀ = x₀)
     (hsp : ∀ y ∈ s, G.Adj y (l.getD p x₀)) (hsq : ∀ y ∈ s, G.Adj y (l.getD q x₀))
@@ -2220,10 +2213,10 @@ lemma Cadre.walk_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     rwa [hx] at this
   have hAa : G.Adj (l.getD (p - 1) x₀) (l.getD p x₀) := by
     have := b15_adj (G := G) x₀ hch (i := p - 1) (by omega)
-    rwa [Nat.sub_add_cancel hp] at this
-  have hsl := List.getLast?_eq_getLast hs
-  have hhs : G.Adj (l.getD p x₀) (s.head hs) := (hsp _ (List.head_mem hs)).symm
-  have hls : G.Adj (s.getLast hs) (l.getD q x₀) := hsq _ (List.getLast_mem hs)
+    rwa [𝓢 hp] at this
+  have hsl := 𝓁 hs
+  have hhs : G.Adj (l.getD p x₀) (s.head hs) := (hsp _ (𝓚 hs)).symm
+  have hls : G.Adj (s.getLast hs) (l.getD q x₀) := hsq _ (𝕞 hs)
   have hne_a : l.getD (p - 1) x₀ ≠ x₀ := by
     intro h
     have := b15_inj x₀ hnd (by omega) (by omega) (h.trans hx.symm)
@@ -2233,34 +2226,33 @@ lemma Cadre.walk_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     have hd := b17_decomp l x₀ (i := p) (by omega)
     rw [hx] at hd
     have hsub : (l.take p ++ l.getD p x₀ :: x₀ :: l.drop q).Sublist
-        (l.take p ++ l.getD p x₀ :: x₀ :: l.drop (p + 2)) :=
-      List.Sublist.append (List.Sublist.refl _)
-        (List.Sublist.cons₂ _ (List.Sublist.cons₂ _ (List.drop_sublist_drop_left l (by omega))))
+        (l.take p ++ l.getD p x₀ :: x₀ :: l.drop (p + 2)) := 𝔏 (𝔓 _)
+        (𝓬.cons₂ _ (𝓬.cons₂ _ (𝕦 l (by omega))))
     rw [← hd] at hsub
     have hl''nd := hnd.sublist hsub
     have hperm := b17_perm1 (l.take p) (l.drop q) s (l.getD p x₀) x₀
     have hcnd : (l.take p ++ x₀ :: l.getD p x₀ :: (s ++ l.drop q)).Nodup :=
-      hperm.nodup_iff.2 (List.nodup_append.2 ⟨snd, hl''nd, fun a ha b hb h =>
+      hperm.nodup_iff.2 (𝒷.2 ⟨snd, hl''nd, fun a ha b hb h =>
         sl a ha (h ▸ hsub.subset hb)⟩)
     have hchain : (l.take p ++ x₀ :: l.getD p x₀ :: (s ++ l.drop q)).IsChain G.Adj := by
-      refine List.isChain_append.2 ⟨hch.take _, ?_, ?_⟩
-      · refine List.isChain_cons.2 ⟨?_, List.isChain_cons.2 ⟨?_, List.isChain_append.2 ⟨sch, hch.drop _, ?_⟩⟩⟩
+      refine 𝒬.2 ⟨hch.take _, ?_, ?_⟩
+      · refine 𝒹.2 ⟨?_, 𝒹.2 ⟨?_, 𝒬.2 ⟨sch, hch.drop _, ?_⟩⟩⟩
         · intro z hz
-          simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hz
+          simp only [𝓌, 𝒤, 𝒢] at hz
           subst hz; exact hA.symm
         · intro z hz
-          rw [b17_head_app hs, Option.mem_def, Option.some.injEq] at hz
+          rw [b17_head_app hs, 𝒤, 𝒢] at hz
           subst hz; exact hhs
         · intro z hz w hw
-          rw [hsl, Option.mem_def, Option.some.injEq] at hz
-          rw [b17_head_drop x₀ (by omega), Option.mem_def, Option.some.injEq] at hw
+          rw [hsl, 𝒤, 𝒢] at hz
+          rw [b17_head_drop x₀ (by omega), 𝒤, 𝒢] at hw
           subst hz hw; exact hls
       · intro z hz w hw
-        rw [b17_last_take x₀ hp (by omega), Option.mem_def, Option.some.injEq] at hz
-        simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hw
+        rw [b17_last_take x₀ hp (by omega), 𝒤, 𝒢] at hz
+        simp only [𝓌, 𝒤, 𝒢] at hw
         subst hz hw; exact hadj
-    have := hmax _ hcnd hchain (List.mem_append_right _ (List.mem_cons_self ..))
-    simp only [List.length_append, List.length_cons, List.length_take, List.length_drop] at this
+    have := hmax _ hcnd hchain (𝔝 _ (𝕙 ..))
+    simp only [𝓅, 𝓘, 𝔆, 𝔇] at this
     omega
   have hSd : ∀ y ∈ s, G.dist x₀ y = 2 := by
     intro y hy
@@ -2272,14 +2264,14 @@ lemma Cadre.walk_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     exact dist_two hconn hA.symm (hsp y hy).symm
       (fun h' => h5 (by rw [b15_dflt (l := l) (i := p + 1) (by omega) y x₀, hx]; exact h'.symm)) hyx
   have hAS : l.getD (p - 1) x₀ ∉ s.toFinset := fun h =>
-    sl _ (List.mem_toFinset.1 h) (b15_mem x₀ (by omega))
+    sl _ (𝓖.1 h) (b15_mem x₀ (by omega))
   have hS0 : ∀ w ∈ insert (l.getD (p - 1) x₀) s.toFinset, G.dist x₀ w = 2 := by
     intro w hw
-    rcases Finset.mem_insert.1 hw with rfl | hw
+    rcases 𝒠.1 hw with rfl | hw
     · exact dist_two hconn hA.symm hAa.symm (fun h' => hna h'.symm) hne_a
-    · exact hSd w (List.mem_toFinset.1 hw)
+    · exact hSd w (𝓖.1 hw)
   have hS0c : (insert (l.getD (p - 1) x₀) s.toFinset).card = s.length + 1 := by
-    rw [Finset.card_insert_of_notMem hAS, List.toFinset_card_of_nodup snd]
+    rw [𝒰 hAS, 𝓗 snd]
   have hadjall : ∀ i, p + 2 ≤ i → i ≤ q + 1 → G.Adj x₀ (l.getD i x₀) := by
     intro i hi
     induction i, hi using Nat.le_induction with
@@ -2289,8 +2281,8 @@ lemma Cadre.walk_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       have ih := ih (by omega)
       by_contra hn
       have hnl : l.getD (i + 1) x₀ ∉ insert (l.getD (p - 1) x₀) s.toFinset := by
-        rw [Finset.mem_insert, not_or]
-        refine ⟨fun h => ?_, fun h => sl _ (List.mem_toFinset.1 h) (b15_mem x₀ (by omega))⟩
+        rw [𝒠, not_or]
+        refine ⟨fun h => ?_, fun h => sl _ (𝓖.1 h) (b15_mem x₀ (by omega))⟩
         have := b15_inj x₀ hnd (by omega) (by omega) h
         omega
       have hne' : l.getD (i + 1) x₀ ≠ x₀ := by
@@ -2301,33 +2293,32 @@ lemma Cadre.walk_x0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       have hc := card_le_gamma hconn hH x₀ (insert (l.getD (i + 1) x₀) (insert (l.getD (p - 1) x₀) s.toFinset))
         (by
           intro w hw
-          rcases Finset.mem_insert.1 hw with rfl | hw
+          rcases 𝒠.1 hw with rfl | hw
           · exact hd2'
           · exact hS0 w hw)
-      rw [Finset.card_insert_of_notMem hnl, hS0c] at hc
+      rw [𝒰 hnl, hS0c] at hc
       omega
   have hlast_adj := hadjall (q + 1) (by omega) le_rfl
   have hc4 : ((l.take (p + 1) ++ (s ++ (((l.drop (p + 1)).take (q - p)).reverse ++ l.drop (q + 1))))).IsChain G.Adj := by
-    refine List.isChain_append.2 ⟨hch.take _, List.isChain_append.2 ⟨sch,
-      List.isChain_append.2 ⟨chain_rev ((hch.drop _).take _), hch.drop _, ?_⟩, ?_⟩, ?_⟩
+    refine 𝒬.2 ⟨hch.take _, 𝒬.2 ⟨sch,
+      𝒬.2 ⟨chain_rev ((hch.drop _).take _), hch.drop _, ?_⟩, ?_⟩, ?_⟩
     · intro z hz w hw
-      rw [List.getLast?_reverse, b19_seghead l x₀ (by omega) (by omega), Option.mem_def,
-        Option.some.injEq] at hz
-      rw [b17_head_drop x₀ (by omega), Option.mem_def, Option.some.injEq] at hw
+      rw [𝓄, b19_seghead l x₀ (by omega) (by omega), 𝒤, 𝒢] at hz
+      rw [b17_head_drop x₀ (by omega), 𝒤, 𝒢] at hw
       subst hz hw
       rw [hx]; exact hlast_adj
     · intro z hz w hw
-      rw [hsl, Option.mem_def, Option.some.injEq] at hz
+      rw [hsl, 𝒤, 𝒢] at hz
       have hrev : (((l.drop (p + 1)).take (q - p)).reverse ++ l.drop (q + 1)).head? =
           some (l.getD q x₀) := by
-        rw [List.head?_append, List.head?_reverse, b19_seglast l x₀ (by omega) (by omega)]
+        rw [𝔅, 𝓓, b19_seglast l x₀ (by omega) (by omega)]
         rfl
-      rw [hrev, Option.mem_def, Option.some.injEq] at hw
+      rw [hrev, 𝒤, 𝒢] at hw
       subst hz hw; exact hls
     · intro z hz w hw
       have hz' := b17_last_take (l := l) x₀ (p := p + 1) (by omega) (by omega)
-      rw [hz', Option.mem_def, Option.some.injEq] at hz
-      rw [b17_head_app hs, Option.mem_def, Option.some.injEq] at hw
+      rw [hz', 𝒤, 𝒢] at hz
+      rw [b17_head_app hs, 𝒤, 𝒢] at hw
       subst hz hw
       simpa using hhs
   have hperm := b19_perm4 (l.take (p + 1)) ((l.drop (p + 1)).take (q - p)) s (l.drop (q + 1))
@@ -2344,7 +2335,7 @@ lemma Cadre.head_deg_le [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (C : Finset ℕ)
     (hex : ∀ j, 0 < j → j < l.length → j ∉ C → ¬ G.Adj (l.getD 0 x₀) (l.getD j x₀)) :
     G.degree (l.getD 0 x₀) ≤ C.card := by
@@ -2353,9 +2344,9 @@ lemma Cadre.head_deg_le [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List
   obtain ⟨-, -, -, -, h5, -⟩ := lemma4x hconn l hne hnd hch hmx hlt h2
   have e := b15_head hne x₀
   rw [← e]
-  refine h5.trans (Finset.card_le_card_of_injOn (fun j => j + 1) ?_ ?_)
+  refine h5.trans (𝔉 (fun j => j + 1) ?_ ?_)
   · intro j hj
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_range] at hj
+    simp only [𝓸, 𝒝, 𝒥] at hj
     show j + 1 ∈ C
     by_contra hC'
     apply hex (j + 1) (by omega) (by omega) hC'
@@ -2371,7 +2362,7 @@ lemma Cadre.head_forced [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (C : Finset ℕ) (hCr : ∀ j ∈ C, 0 < j ∧ j < l.length)
     (hex : ∀ j, 0 < j → j < l.length → j ∉ C → ¬ G.Adj (l.getD 0 x₀) (l.getD j x₀))
     (hdeg : C.card ≤ G.degree (l.getD 0 x₀)) :
@@ -2383,9 +2374,9 @@ lemma Cadre.head_forced [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List
       intro j' h0 h1 hj'
       by_cases e : j' = j
       · subst e; exact hadj
-      · exact hex j' h0 h1 (fun h => hj' (Finset.mem_erase.2 ⟨e, h⟩)))
-  rw [Finset.card_erase_of_mem hj] at h
-  have := Finset.card_pos.2 ⟨j, hj⟩
+      · exact hex j' h0 h1 (fun h => hj' (𝒽.2 ⟨e, h⟩)))
+  rw [𝒳 hj] at h
+  have := 𝒵.2 ⟨j, hj⟩
   omega
 lemma Cadre.last_deg_le [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -2395,7 +2386,7 @@ lemma Cadre.last_deg_le [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (C : Finset ℕ)
     (hex : ∀ j, j + 1 < l.length → j ∉ C →
       ¬ G.Adj (l.getD j x₀) (l.getD (l.length - 1) x₀)) :
@@ -2405,9 +2396,9 @@ lemma Cadre.last_deg_le [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List
   obtain ⟨-, -, -, -, -, h5⟩ := lemma4x hconn l hne hnd hch hmx hlt h2
   have e := b15_last hne x₀
   rw [← e]
-  refine h5.trans (Finset.card_le_card ?_)
+  refine h5.trans (𝒦 ?_)
   intro j hj
-  simp only [Finset.mem_filter, Finset.mem_range] at hj
+  simp only [𝒝, 𝒥] at hj
   by_contra hC'
   apply hex j (by omega) hC'
   have := hj.2
@@ -2420,8 +2411,8 @@ lemma b22_E [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
-    (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w)
+    (hlt : l.length < 𝒣 V)
+    (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w)
     (huw : u ≠ w) (h1 : G.Adj u v) (h2 : G.Adj v w)
     (a j : ℕ) (hA : G.Adj w (l.getD a x₀)) (haj : a < j) (hj : j < l.length) (hja : j ≤ a + 3)
     (hx : ∃ i, (i ≤ a ∨ j ≤ i) ∧ i < l.length ∧ l.getD i x₀ = x₀) :
@@ -2429,10 +2420,10 @@ lemma b22_E [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
   intro h
   have hs : [u, v, w] ≠ [] := by simp
   have snd : [u, v, w].Nodup := by simp [huv, hvw, huw]
-  have sch : [u, v, w].IsChain G.Adj := by simp [List.isChain_cons_cons, h1, h2]
+  have sch : [u, v, w].IsChain G.Adj := by simp [𝒭, h1, h2]
   have sl : ∀ x ∈ [u, v, w], x ∉ l := by
     intro x hx'
-    have : x ∈ Finset.univ.filter (fun t => t ∉ l) := by rw [hR]; simpa using hx'
+    have : x ∈ 𝒞.filter (fun t => t ∉ l) := by rw [hR]; simpa using hx'
     simpa using this
   exact Cadre.endE hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt [u, v, w] hs snd sch sl a j haj hj h (by simpa using hA) hx
     (by simp; omega)
@@ -2444,56 +2435,56 @@ lemma b22_gam [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (y : V) (hy : y ∉ l) (P : Finset ℕ)
     (hP : ∀ a ∈ P, 2 ≤ a ∧ a + 1 < l.length ∧ G.Adj y (l.getD a x₀)) :
     ∀ a ∈ P, secondSmallestDegree G < (P.image (· + 1) ∪ P.image (· - 1)).card + 1 →
       ¬ G.Adj (l.getD 0 x₀) (l.getD a x₀) := by
   intro a ha hcard h
-  have hl0 : 0 < l.length := List.length_pos_iff.mpr hne
+  have hl0 : 0 < l.length := 𝓽.mpr hne
   have hn0 : ¬ G.Adj y (l.getD 0 x₀) := by
     intro hh
     have := Cadre.J_bounds hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hy (j := 0)
-      (by rw [Finset.mem_filter, Finset.mem_range]; exact ⟨hl0, hh⟩)
+      (by rw [𝒝, 𝒥]; exact ⟨hl0, hh⟩)
     omega
   set I : Finset ℕ := insert 0 (P.image (· + 1) ∪ P.image (· - 1)) with hI
   have hmemD : ∀ i ∈ P.image (· + 1) ∪ P.image (· - 1), i < l.length ∧ G.dist y (l.getD i x₀) = 2 := by
     intro i hi
     refine Cadre.dset_dist hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hy ?_
-    rcases Finset.mem_union.mp hi with hi | hi
-    · obtain ⟨a', ha', rfl⟩ := Finset.mem_image.mp hi
-      exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨a',
-        Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by have := hP a' ha'; omega), (hP a' ha').2.2⟩, rfl⟩)
-    · obtain ⟨a', ha', rfl⟩ := Finset.mem_image.mp hi
-      exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨a',
-        Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by have := hP a' ha'; omega), (hP a' ha').2.2⟩, rfl⟩)
+    rcases 𝒼.mp hi with hi | hi
+    · obtain ⟨a', ha', rfl⟩ := 𝒩.mp hi
+      exact 𝔘 _ (𝒩.mpr ⟨a',
+        𝒝.mpr ⟨𝒥.mpr (by have := hP a' ha'; omega), (hP a' ha').2.2⟩, rfl⟩)
+    · obtain ⟨a', ha', rfl⟩ := 𝒩.mp hi
+      exact 𝔖 _ (𝒩.mpr ⟨a',
+        𝒝.mpr ⟨𝒥.mpr (by have := hP a' ha'; omega), (hP a' ha').2.2⟩, rfl⟩)
   have hmemI : ∀ i ∈ I, i < l.length ∧ G.dist y (l.getD i x₀) = 2 := by
     intro i hi
-    rcases Finset.mem_insert.mp hi with rfl | hi
+    rcases 𝒠.mp hi with rfl | hi
     · refine ⟨hl0, dist_two hconn (a := l.getD a x₀) (hP a ha).2.2 h.symm hn0 ?_⟩
       intro e
-      exact hy (by rw [← e]; exact List.getD_eq_getElem _ _ hl0 ▸ List.getElem_mem _)
+      exact hy (by rw [← e]; exact 𝒜 _ _ hl0 ▸ 𝒴 _)
     · exact hmemD i hi
   have h0 : (0 : ℕ) ∉ P.image (· + 1) ∪ P.image (· - 1) := by
     intro h0
-    rcases Finset.mem_union.mp h0 with h0 | h0
-    · obtain ⟨a', ha', e⟩ := Finset.mem_image.mp h0; omega
-    · obtain ⟨a', ha', e⟩ := Finset.mem_image.mp h0
+    rcases 𝒼.mp h0 with h0 | h0
+    · obtain ⟨a', ha', e⟩ := 𝒩.mp h0; omega
+    · obtain ⟨a', ha', e⟩ := 𝒩.mp h0
       have := (hP a' ha').1; omega
   have hcardI : I.card = (P.image (· + 1) ∪ P.image (· - 1)).card + 1 := by
-    rw [hI, Finset.card_insert_of_notMem h0]
-  have hinj : Set.InjOn (fun i => l.getD i x₀) (I : Set ℕ) := by
+    rw [hI, 𝒰 h0]
+  have hinj : 𝔲 (fun i => l.getD i x₀) (I : Set ℕ) := by
     intro i hi i' hi' he
     have e1 := (hmemI i hi).1
     have e2 := (hmemI i' hi').1
     simp only at he
-    rw [List.getD_eq_getElem _ _ e1, List.getD_eq_getElem _ _ e2] at he
-    exact (List.Nodup.getElem_inj_iff hnd).mp he
+    rw [𝒜 _ _ e1, 𝒜 _ _ e2] at he
+    exact (𝒶 hnd).mp he
   have hle := card_le_gamma hconn hH y (I.image (fun i => l.getD i x₀)) (by
     intro z hz
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hz
+    obtain ⟨i, hi, rfl⟩ := 𝒩.mp hz
     exact (hmemI i hi).2)
-  rw [Finset.card_image_of_injOn hinj, hcardI] at hle
+  rw [𝒾 hinj, hcardI] at hle
   omega
 lemma b22_h0 {l : List V} {x₀ : V} (hne : l ≠ []) (hhd : l.head hne ≠ x₀) : l.getD 0 x₀ ≠ x₀ := by
   cases l with
@@ -2507,18 +2498,18 @@ lemma Cadre.C1 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (hσ : secondSmallestDegree G = 4) (hm : l.length = 10)
-    (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w)
     (hA : ∀ y ∈ ({u, v, w} : Finset V), G.Adj y (l.getD 2 x₀) ∧ G.Adj y (l.getD 6 x₀))
     (hx : l.getD 1 x₀ = x₀) : False := by
   have hu : u ∉ l := by
-    have : u ∈ Finset.univ.filter (fun t => t ∉ l) := by rw [hR]; simp
+    have : u ∈ 𝒞.filter (fun t => t ∉ l) := by rw [hR]; simp
     simpa using this
   have hGa := b22_gam hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt u hu {2, 6} (by
     intro a ha
-    simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+    simp only [𝒠, 𝒡] at ha
     rcases ha with rfl | rfl
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).1)⟩
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).2)⟩)
@@ -2548,18 +2539,18 @@ lemma Cadre.C3 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (hσ : secondSmallestDegree G = 4) (hm : l.length = 11)
-    (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w)
     (hA : ∀ y ∈ ({u, v, w} : Finset V), G.Adj y (l.getD 2 x₀) ∧ G.Adj y (l.getD 6 x₀))
     (hx : l.getD 1 x₀ = x₀) : False := by
   have hu : u ∉ l := by
-    have : u ∈ Finset.univ.filter (fun t => t ∉ l) := by rw [hR]; simp
+    have : u ∈ 𝒞.filter (fun t => t ∉ l) := by rw [hR]; simp
     simpa using this
   have hGa := b22_gam hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt u hu {2, 6} (by
     intro a ha
-    simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+    simp only [𝒠, 𝒡] at ha
     rcases ha with rfl | rfl
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).1)⟩
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).2)⟩)
@@ -2590,18 +2581,18 @@ lemma Cadre.C4 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (hσ : secondSmallestDegree G = 4) (hm : l.length = 11)
-    (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w)
     (hA : ∀ y ∈ ({u, v, w} : Finset V), G.Adj y (l.getD 2 x₀) ∧ G.Adj y (l.getD 7 x₀))
     (hx : l.getD 1 x₀ = x₀) : False := by
   have hu : u ∉ l := by
-    have : u ∈ Finset.univ.filter (fun t => t ∉ l) := by rw [hR]; simp
+    have : u ∈ 𝒞.filter (fun t => t ∉ l) := by rw [hR]; simp
     simpa using this
   have hGa := b22_gam hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt u hu {2, 7} (by
     intro a ha
-    simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+    simp only [𝒠, 𝒡] at ha
     rcases ha with rfl | rfl
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).1)⟩
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).2)⟩)
@@ -2632,18 +2623,18 @@ lemma Cadre.C5 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (hσ : secondSmallestDegree G = 4) (hm : l.length = 11)
-    (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w)
     (hA : ∀ y ∈ ({u, v, w} : Finset V), G.Adj y (l.getD 3 x₀) ∧ G.Adj y (l.getD 7 x₀))
     (hx : l.getD 1 x₀ = x₀ ∨ l.getD 2 x₀ = x₀) : False := by
   have hu : u ∉ l := by
-    have : u ∈ Finset.univ.filter (fun t => t ∉ l) := by rw [hR]; simp
+    have : u ∈ 𝒞.filter (fun t => t ∉ l) := by rw [hR]; simp
     simpa using this
   have hGa := b22_gam hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt u hu {3, 7} (by
     intro a ha
-    simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+    simp only [𝒠, 𝒡] at ha
     rcases ha with rfl | rfl
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).1)⟩
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).2)⟩)
@@ -2674,18 +2665,18 @@ lemma Cadre.C9 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (hσ : secondSmallestDegree G = 4) (hm : l.length = 11)
-    (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w)
     (hA : ∀ y ∈ ({u, v, w} : Finset V), G.Adj y (l.getD 3 x₀) ∧ G.Adj y (l.getD 7 x₀))
     (hx : l.getD 5 x₀ = x₀) : False := by
   have hu : u ∉ l := by
-    have : u ∈ Finset.univ.filter (fun t => t ∉ l) := by rw [hR]; simp
+    have : u ∈ 𝒞.filter (fun t => t ∉ l) := by rw [hR]; simp
     simpa using this
   have hGa := b22_gam hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt u hu {3, 7} (by
     intro a ha
-    simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+    simp only [𝒠, 𝒡] at ha
     rcases ha with rfl | rfl
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).1)⟩
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).2)⟩)
@@ -2716,18 +2707,18 @@ lemma Cadre.C10 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (hσ : secondSmallestDegree G = 5) (hm : l.length = 13)
-    (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w)
     (hA : ∀ y ∈ ({u, v, w} : Finset V), G.Adj y (l.getD 3 x₀) ∧ G.Adj y (l.getD 7 x₀) ∧ G.Adj y (l.getD 9 x₀))
     (hx : l.getD 8 x₀ = x₀) : False := by
   have hu : u ∉ l := by
-    have : u ∈ Finset.univ.filter (fun t => t ∉ l) := by rw [hR]; simp
+    have : u ∈ 𝒞.filter (fun t => t ∉ l) := by rw [hR]; simp
     simpa using this
   have hGa := b22_gam hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt u hu {3, 7, 9} (by
     intro a ha
-    simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+    simp only [𝒠, 𝒡] at ha
     rcases ha with rfl | rfl | rfl
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).1)⟩
     · exact ⟨by norm_num, by omega, ((hA u (by simp)).2.1)⟩
@@ -2757,7 +2748,7 @@ lemma b21_clq {u v w : V} (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w) :
     ∀ a ∈ ({u, v, w} : Finset V), ∀ b ∈ ({u, v, w} : Finset V), a ≠ b → G.Adj a b := by
   intro a ha b hb hab
-  simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+  simp only [𝒠, 𝒡] at ha hb
   rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
     first | exact absurd rfl hab | assumption | exact (G.adj_comm _ _).1 (by assumption)
 lemma b21_path {u v w : V} (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
@@ -2766,58 +2757,58 @@ lemma b21_path {u v w : V} (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     ∃ s : List V, ∃ hs : s ≠ [], s.Nodup ∧ s.IsChain G.Adj ∧ (∀ x ∈ s, x ∈ ({u, v, w} : Finset V)) ∧
       s.length = 3 ∧ s.head hs = y1 ∧ s.getLast hs = y2 := by
   have hc := b21_clq huv hvw huw h1 h2 h3
-  have hcard : ({u, v, w} : Finset V).card = 3 := Finset.card_eq_three.mpr ⟨u, v, w, huv, huw, hvw, rfl⟩
+  have hcard : ({u, v, w} : Finset V).card = 3 := 𝓉.mpr ⟨u, v, w, huv, huw, hvw, rfl⟩
   have hlt : ({y1, y2} : Finset V).card < ({u, v, w} : Finset V).card := by
-    rw [hcard, Finset.card_pair hne]; omega
-  obtain ⟨z, hz, hz'⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hz'
+    rw [hcard, 𝓂 hne]; omega
+  obtain ⟨z, hz, hz'⟩ := 𝕃 hlt
+  simp only [𝒠, 𝒡, not_or] at hz'
   refine ⟨[y1, z, y2], by simp, ?_, ?_, ?_, rfl, rfl, rfl⟩
   · simp [hne, Ne.symm hz'.1, hz'.2]
-  · simp only [List.isChain_cons_cons, List.IsChain.singleton, and_true]
+  · simp only [𝒭, 𝔰, and_true]
     exact ⟨hc y1 hy1 z hz (Ne.symm hz'.1), hc z hz y2 hy2 hz'.2⟩
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [𝔕, 𝔫, or_false] at hx
     rcases hx with rfl | rfl | rfl <;> assumption
-lemma b21_rdeg [DecidableRel G.Adj] {l : List V} {u v w : V} (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w})
+lemma b21_rdeg [DecidableRel G.Adj] {l : List V} {u v w : V} (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w})
     (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w) {y : V} (hy : y ∈ ({u, v, w} : Finset V)) :
-    (((Finset.univ.filter (fun t => t ∉ l))).filter (G.Adj y)).card = 2 := by
+    (((𝒞.filter (fun t => t ∉ l))).filter (G.Adj y)).card = 2 := by
   have hc := b21_clq huv hvw huw h1 h2 h3
-  have hcard : ({u, v, w} : Finset V).card = 3 := Finset.card_eq_three.mpr ⟨u, v, w, huv, huw, hvw, rfl⟩
+  have hcard : ({u, v, w} : Finset V).card = 3 := 𝓉.mpr ⟨u, v, w, huv, huw, hvw, rfl⟩
   rw [hR]
   have : ({u, v, w} : Finset V).filter (G.Adj y) = ({u, v, w} : Finset V).erase y := by
     ext z
-    simp only [Finset.mem_filter, Finset.mem_erase]
+    simp only [𝒝, 𝒽]
     constructor
     · rintro ⟨hz, h⟩; exact ⟨(G.ne_of_adj h).symm, hz⟩
     · rintro ⟨hne, hz⟩; exact ⟨hz, hc y hy z hz (Ne.symm hne)⟩
-  rw [this, Finset.card_erase_of_mem hy, hcard]
-lemma b21_mem {l : List V} {u v w : V} (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) {y : V} :
+  rw [this, 𝒳 hy, hcard]
+lemma b21_mem {l : List V} {u v w : V} (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) {y : V} :
     y ∈ ({u, v, w} : Finset V) ↔ y ∉ l := by
   rw [← hR]; simp
 lemma b21_getD_mem {l : List V} {d : V} {i : ℕ} (hi : i < l.length) : l.getD i d ∈ l := by
-  rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
+  rw [𝒜 _ _ hi]; exact 𝒴 hi
 lemma b21_inj {l : List V} (hnd : l.Nodup) {d : V} {i j : ℕ} (hi : i < l.length) (hj : j < l.length)
     (h : l.getD i d = l.getD j d) : i = j := by
-  rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hj] at h
+  rw [𝒜 _ _ hi, 𝒜 _ _ hj] at h
   exact (hnd.getElem_inj_iff).mp h
 lemma b21_Dcard (J : Finset ℕ) (hJ : J.Nonempty) (hb : ∀ j ∈ J, 0 < j) :
     J.card + 1 ≤ (J.image (· + 1) ∪ J.image (· - 1)).card := by
-  have hm0 := Finset.min'_mem J hJ
+  have hm0 := 𝓒 J hJ
   have hpos := hb _ hm0
   have hnot : J.min' hJ - 1 ∉ J.image (· + 1) := by
-    simp only [Finset.mem_image, not_exists, not_and]
+    simp only [𝒩, not_exists, not_and]
     intro j hj hjm
-    have := Finset.min'_le J j hj
+    have := 𝓷 J j hj
     omega
   have hsub : insert (J.min' hJ - 1) (J.image (· + 1)) ⊆ J.image (· + 1) ∪ J.image (· - 1) := by
     intro x hx
-    rw [Finset.mem_insert] at hx
+    rw [𝒠] at hx
     rcases hx with rfl | hx
-    · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨_, hm0, rfl⟩)
-    · exact Finset.mem_union_left _ hx
-  have := Finset.card_le_card hsub
-  rw [Finset.card_insert_of_notMem hnot, Finset.card_image_of_injective _ (add_left_injective 1)] at this
+    · exact 𝔖 _ (𝒩.mpr ⟨_, hm0, rfl⟩)
+    · exact 𝔘 _ hx
+  have := 𝒦 hsub
+  rw [𝒰 hnot, 𝓏 _ (add_left_injective 1)] at this
   exact this
 lemma b21_a [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G)
@@ -2826,7 +2817,7 @@ lemma b21_a [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hconn :
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (hlt : l.length < 𝒣 V) (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w) (A : Finset ℕ)
     (hA : ∀ i, i ∈ A ↔ i < l.length ∧ ∃ z ∈ ({u, v, w} : Finset V), G.Adj z (l.getD i x₀)) :
     (∀ a ∈ A, 1 ≤ a ∧ a + 2 ≤ l.length) ∧ 2 ≤ A.card ∧ A.card + 1 ≤ secondSmallestDegree G ∧
@@ -2837,10 +2828,10 @@ lemma b21_a [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hconn :
   have hc := b21_clq huv hvw huw h1 h2 h3
   have hRl : ∀ y ∈ ({u, v, w} : Finset V), y ∉ l := fun y hy => (b21_mem hR).1 hy
   have hJ : ∀ y ∈ ({u, v, w} : Finset V), A.filter (fun i => G.Adj y (l.getD i x₀)) =
-      (Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀)) := by
+      (𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀)) := by
     intro y hy
     ext i
-    simp only [Finset.mem_filter, Finset.mem_range, hA]
+    simp only [𝒝, 𝒥, hA]
     constructor
     · rintro ⟨⟨hi, _⟩, h⟩; exact ⟨hi, h⟩
     · rintro ⟨hi, h⟩; exact ⟨⟨hi, y, hy, h⟩, h⟩
@@ -2851,24 +2842,24 @@ lemma b21_a [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hconn :
   have hS1 : ∀ a ∈ A, 1 ≤ a ∧ a + 2 ≤ l.length := by
     intro a ha
     obtain ⟨hal, z, hz, hza⟩ := (hA a).1 ha
-    have := Cadre.J_bounds hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt (hRl z hz) (j := a) (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hal, hza⟩)
+    have := Cadre.J_bounds hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt (hRl z hz) (j := a) (𝒝.mpr ⟨𝒥.mpr hal, hza⟩)
     omega
   have hS2 : 2 ≤ A.card := by
     obtain ⟨a, b, hab, hbl, ⟨y1, hy1, hy1a⟩, ⟨y2, hy2, hy2b⟩⟩ := Cadre.two_attach hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
     rw [hR] at hy1 hy2
     have ha : a ∈ A := (hA a).2 ⟨by omega, y1, hy1, hy1a⟩
     have hb' : b ∈ A := (hA b).2 ⟨hbl, y2, hy2, hy2b⟩
-    exact Finset.one_lt_card.mpr ⟨a, ha, b, hb', by omega⟩
+    exact 𝓛.mpr ⟨a, ha, b, hb', by omega⟩
   have hS3 : A.card + 1 ≤ secondSmallestDegree G := by
     obtain ⟨a, b, hab, hbl, ⟨y1, hy1, hy1a⟩, _⟩ := Cadre.two_attach hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
     rw [hR] at hy1
-    have hnonempty : ((Finset.range l.length).filter (fun i => G.Adj y1 (l.getD i x₀))).Nonempty :=
-      ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hy1a⟩⟩
+    have hnonempty : ((𝒧 l.length).filter (fun i => G.Adj y1 (l.getD i x₀))).Nonempty :=
+      ⟨a, 𝒝.mpr ⟨𝒥.mpr (by omega), hy1a⟩⟩
     have hbp := Cadre.count_Q2 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt y1 (hRl y1 hy1)
       ((A.filter (fun i => ¬ G.Adj y1 (l.getD i x₀))).image (fun i => l.getD i x₀)) ∅
       (by
         intro x hx
-        simp only [Finset.mem_image, Finset.mem_filter] at hx
+        simp only [𝒩, 𝒝] at hx
         obtain ⟨i, ⟨hiA, hni⟩, rfl⟩ := hx
         obtain ⟨hil, z, hz, hza⟩ := (hA i).1 hiA
         have hzy : z ≠ y1 := fun h => hni (h ▸ hza)
@@ -2877,45 +2868,45 @@ lemma b21_a [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hconn :
     have hDc := b21_Dcard _ hnonempty (fun j hj => (Cadre.J_bounds hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt (hRl y1 hy1) hj).1)
     have himg : ((A.filter (fun i => ¬ G.Adj y1 (l.getD i x₀))).image (fun i => l.getD i x₀)).card =
         (A.filter (fun i => ¬ G.Adj y1 (l.getD i x₀))).card := by
-      apply Finset.card_image_of_injOn
+      apply 𝒾
       intro i hi j hj hij
-      simp only [Finset.coe_filter, Set.mem_setOf_eq] at hi hj
+      simp only [𝔦, 𝔬] at hi hj
       exact b21_inj hnd ((hA i).1 hi.1).1 ((hA j).1 hj.1).1 hij
-    have hsplit := Finset.card_filter_add_card_filter_not (s := A) (fun i => G.Adj y1 (l.getD i x₀))
+    have hsplit := 𝓊 (s := A) (fun i => G.Adj y1 (l.getD i x₀))
     rw [hJ y1 hy1] at hsplit
-    simp only [Finset.card_empty] at hbp
+    simp only [𝓍] at hbp
     omega
   have hS4 : secondSmallestDegree G ≤ A.card + 2 := by
     have := hx0 u (hxl u (by simp))
     rw [hdeg u (by simp)] at this
-    have := Finset.card_filter_le A (fun i => G.Adj u (l.getD i x₀))
+    have := 𝕏 A (fun i => G.Adj u (l.getD i x₀))
     omega
   have hS5 : ∀ y ∈ ({u, v, w} : Finset V), ∃ a ∈ A, G.Adj y (l.getD a x₀) := by
     intro y hy
     have h := hx0 y (hxl y hy)
     rw [hdeg y hy] at h
     have : 0 < (A.filter (fun i => G.Adj y (l.getD i x₀))).card := by omega
-    obtain ⟨a, ha⟩ := Finset.card_pos.mp this
-    rw [Finset.mem_filter] at ha
+    obtain ⟨a, ha⟩ := 𝒵.mp this
+    rw [𝒝] at ha
     exact ⟨a, ha.1, ha.2⟩
   have hS6 : ∀ y ∈ ({u, v, w} : Finset V), secondSmallestDegree G = A.card + 2 → ∀ a ∈ A, G.Adj y (l.getD a x₀) := by
     intro y hy hσ a ha
     have h := hx0 y (hxl y hy)
     rw [hdeg y hy] at h
-    have := Finset.eq_of_subset_of_card_le (Finset.filter_subset (fun i => G.Adj y (l.getD i x₀)) A) (by omega)
+    have := 𝒲 (𝕀 (fun i => G.Adj y (l.getD i x₀)) A) (by omega)
     rw [← this] at ha
-    exact (Finset.mem_filter.mp ha).2
+    exact (𝒝.mp ha).2
   have hS7 : ∀ y ∈ ({u, v, w} : Finset V), (A.filter (fun i => ¬ G.Adj y (l.getD i x₀))).card ≤ 1 := by
     intro y hy
     have h := hx0 y (hxl y hy)
     rw [hdeg y hy] at h
-    have hsplit := Finset.card_filter_add_card_filter_not (s := A) (fun i => G.Adj y (l.getD i x₀))
+    have hsplit := 𝓊 (s := A) (fun i => G.Adj y (l.getD i x₀))
     omega
   exact ⟨hS1, hS2, hS3, hS4, hS5, hS6, hS7⟩
 lemma b21_other {u v w : V} (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w) (y : V) :
     ∃ y' ∈ ({u, v, w} : Finset V), y' ≠ y := by
-  have hcard : ({u, v, w} : Finset V).card = 3 := Finset.card_eq_three.mpr ⟨u, v, w, huv, huw, hvw, rfl⟩
-  exact Finset.exists_mem_ne (by omega) y
+  have hcard : ({u, v, w} : Finset V).card = 3 := 𝓉.mpr ⟨u, v, w, huv, huw, hvw, rfl⟩
+  exact 𝓧 (by omega) y
 lemma b21_c [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G)
     (hmin : ∀ v, G.degree x₀ ≤ G.degree v)
@@ -2923,7 +2914,7 @@ lemma b21_c [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hconn :
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (hlt : l.length < 𝒣 V) (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w) (A : Finset ℕ)
     (hA : ∀ i, i ∈ A ↔ i < l.length ∧ ∃ z ∈ ({u, v, w} : Finset V), G.Adj z (l.getD i x₀))
     (i₀ : ℕ) (hi₀ : i₀ < l.length ∧ l.getD i₀ x₀ = x₀)
@@ -2952,12 +2943,12 @@ lemma b21_c [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hconn :
     have hvb : ¬ G.Adj v' (l.getD b x₀) := fun h => hno y1 hy1 v' hv' (Ne.symm hvy) hy1a h
     have hsub : ({a, b} : Finset ℕ) ⊆ A.filter (fun i => ¬ G.Adj v' (l.getD i x₀)) := by
       intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      simp only [𝒠, 𝒡] at hx
       rcases hx with rfl | rfl
-      · exact Finset.mem_filter.mpr ⟨ha, hva⟩
-      · exact Finset.mem_filter.mpr ⟨hb, hvb⟩
-    have := Finset.card_le_card hsub
-    rw [Finset.card_pair hab] at this
+      · exact 𝒝.mpr ⟨ha, hva⟩
+      · exact 𝒝.mpr ⟨hb, hvb⟩
+    have := 𝒦 hsub
+    rw [𝓂 hab] at this
     have := hS7 v' hv'
     omega
   have hL : ∀ a ∈ A, 3 ≤ a ∨ i₀ < a := by
@@ -3008,10 +2999,10 @@ lemma b21_pack (A : Finset ℕ) {m i₀ : ℕ} (hS2 : 2 ≤ A.card)
     (hL : ∀ a ∈ A, 3 ≤ a ∨ i₀ < a) (hRt : ∀ a ∈ A, a + 4 ≤ m ∨ a < i₀)
     (hM : ∀ a ∈ A, ∀ b ∈ A, a < b → a + 2 ≤ b ∧ (a + 4 ≤ b ∨ (a < i₀ ∧ i₀ < b))) :
     4 * A.card + 1 ≤ m := by
-  have hAne : A.Nonempty := Finset.card_pos.mp (by omega)
-  have := pack A ∅ m 3 i₀ (by norm_num) hAne (Finset.empty_subset _) hS1 hi
-    (by have := hL _ (Finset.min'_mem A hAne); omega)
-    (by have := hRt _ (Finset.max'_mem A hAne); omega)
+  have hAne : A.Nonempty := 𝒵.mp (by omega)
+  have := pack A ∅ m 3 i₀ (by norm_num) hAne (𝕈 _) hS1 hi
+    (by have := hL _ (𝓒 A hAne); omega)
+    (by have := hRt _ (𝓙 A hAne); omega)
     (by
       intro a ha b hb hab _
       have := hM a ha b hb hab
@@ -3026,7 +3017,7 @@ lemma b21_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hcon
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (hlt : l.length < 𝒣 V) (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w) (P Q i₀ : ℕ) (hs : (secondSmallestDegree G = 3 ∧ l.length = 9) ∨ (secondSmallestDegree G = 4 ∧ l.length = 10) ∨
       (secondSmallestDegree G = 4 ∧ l.length = 11))
     (h1P : 1 ≤ P) (hQ : Q + 2 ≤ l.length) (hPQ : P < Q) (hi : 1 ≤ i₀ ∧ i₀ + 2 ≤ l.length)
@@ -3040,7 +3031,7 @@ lemma b21_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hcon
       y1 ≠ y2 ∧ G.Adj y1 (l.getD P x₀) ∧ G.Adj y2 (l.getD Q x₀))
     (hcore : i₀ ≤ P + 1 ∨ i₀ = Q ∨ (i₀ = P + 2 ∧ Q = P + 4)) : False := by
   have hRl : ∀ y ∈ ({u, v, w} : Finset V), y ∉ l := fun y hy => (b21_mem hR).1 hy
-  have hcard : ({u, v, w} : Finset V).card = 3 := Finset.card_eq_three.mpr ⟨u, v, w, huv, huw, hvw, rfl⟩
+  have hcard : ({u, v, w} : Finset V).card = 3 := 𝓉.mpr ⟨u, v, w, huv, huw, hvw, rfl⟩
   have hB17 : secondSmallestDegree G ≤ 4 → Q = P + 2 → i₀ = P + 1 → False := by
     intro hs4 hQ2 hi
     subst hQ2 hi
@@ -3102,7 +3093,7 @@ lemma b21_fin2 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hcon
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (hlt : l.length < 𝒣 V) (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w) (P Q i₀ : ℕ) (hs : (secondSmallestDegree G = 3 ∧ l.length = 9) ∨ (secondSmallestDegree G = 4 ∧ l.length = 10) ∨
       (secondSmallestDegree G = 4 ∧ l.length = 11))
     (h1P : 1 ≤ P) (hQ : Q + 2 ≤ l.length) (hPQ : P < Q) (hi : 1 ≤ i₀ ∧ i₀ + 2 ≤ l.length)
@@ -3117,8 +3108,8 @@ lemma b21_fin2 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hcon
   by_cases hcore : i₀ ≤ P + 1 ∨ i₀ = Q ∨ (i₀ = P + 2 ∧ Q = P + 4)
   · exact b21_core hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt u v w hR huv hvw huw h1 h2 h3 P Q i₀ hs h1P hQ hPQ hi hLP hLQ hRP hRQ hM hi₀ hAny hAll hcr hcore
   · obtain ⟨hne', hnd', hch', hmem', hhd', hlast', hmax', hlt'⟩ := Cadre.reverse hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
-    have hR' : (Finset.univ.filter (fun t => t ∉ l.reverse)) = {u, v, w} := by
-      simpa [List.mem_reverse] using hR
+    have hR' : (𝒞.filter (fun t => t ∉ l.reverse)) = {u, v, w} := by
+      simpa [𝓀] using hR
     have hrev : ∀ j, j < l.length → l.reverse.getD (l.length - 1 - j) x₀ = l.getD j x₀ := by
       intro j hj
       rw [Cadre.getD_reverse l x₀ (by omega)]
@@ -3126,8 +3117,8 @@ lemma b21_fin2 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hcon
       rw [this]
     refine b21_core (l := l.reverse) hconn hb hH hmin hx0 hδ hne' hnd' hch' hmem' hhd' hlast' hmax' hlt'
       u v w hR' huv hvw huw h1 h2 h3 (l.length - 1 - Q) (l.length - 1 - P) (l.length - 1 - i₀)
-      (by rw [List.length_reverse]; exact hs)
-      (by (try simp only [List.length_reverse]); omega) (by (try simp only [List.length_reverse]); omega) (by (try simp only [List.length_reverse]); omega) (by (try simp only [List.length_reverse]); omega) (by (try simp only [List.length_reverse]); omega) (by (try simp only [List.length_reverse]); omega) (by (try simp only [List.length_reverse]); omega) (by (try simp only [List.length_reverse]); omega) (by (try simp only [List.length_reverse]); omega)
+      (by rw [𝒪]; exact hs)
+      (by (try simp only [𝒪]); omega) (by (try simp only [𝒪]); omega) (by (try simp only [𝒪]); omega) (by (try simp only [𝒪]); omega) (by (try simp only [𝒪]); omega) (by (try simp only [𝒪]); omega) (by (try simp only [𝒪]); omega) (by (try simp only [𝒪]); omega) (by (try simp only [𝒪]); omega)
       (by rw [hrev i₀ (by omega)]; exact hi₀)
       (fun y hy => by rw [hrev Q (by omega), hrev P (by omega)]; exact (hAny y hy).symm)
       (fun h y hy => by
@@ -3137,7 +3128,7 @@ lemma b21_fin2 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hcon
         obtain ⟨y1, hy1, y2, hy2, hne2, ha, hb2⟩ := hcr
         exact ⟨y2, hy2, y1, hy1, Ne.symm hne2, by rw [hrev Q (by omega)]; exact hb2,
           by rw [hrev P (by omega)]; exact ha⟩)
-      (by (try simp only [List.length_reverse]); omega)
+      (by (try simp only [𝒪]); omega)
 lemma b21_fin3r [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G)
     (hmin : ∀ v, G.degree x₀ ≤ G.degree v)
@@ -3145,13 +3136,13 @@ lemma b21_fin3r [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hco
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V) (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (hlt : l.length < 𝒣 V) (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w) (hσ : secondSmallestDegree G = 5) (hm : l.length = 13)
     (hA : ∀ y ∈ ({u, v, w} : Finset V), G.Adj y (l.getD 3 x₀) ∧ G.Adj y (l.getD 5 x₀) ∧ G.Adj y (l.getD 9 x₀))
     (hx : l.getD 4 x₀ = x₀) : False := by
   obtain ⟨hne', hnd', hch', hmem', hhd', hlast', hmax', hlt'⟩ := Cadre.reverse hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
-  have hR' : (Finset.univ.filter (fun t => t ∉ l.reverse)) = {u, v, w} := by
-    simpa [List.mem_reverse] using hR
+  have hR' : (𝒞.filter (fun t => t ∉ l.reverse)) = {u, v, w} := by
+    simpa [𝓀] using hR
   have hrev : ∀ j, j < l.length → l.reverse.getD (l.length - 1 - j) x₀ = l.getD j x₀ := by
     intro j hj
     rw [Cadre.getD_reverse l x₀ (by omega)]
@@ -3166,7 +3157,7 @@ lemma b21_fin3r [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V} (hco
   have e8 : l.reverse.getD 8 x₀ = l.getD 4 x₀ := by
     have := hrev 4 (by omega); rwa [show l.length - 1 - 4 = 8 by omega] at this
   exact Cadre.C10 (l := l.reverse) hconn hb hH hmin hx0 hδ hne' hnd' hch' hmem' hhd' hlast' hmax' hlt'
-    hσ (by rw [List.length_reverse]; exact hm) u v w hR' huv hvw huw h1 h2 h3
+    hσ (by rw [𝒪]; exact hm) u v w hR' huv hvw huw h1 h2 h3
     (fun y hy => by
       rw [e3, e7, e9]
       exact ⟨(hA y hy).2.2, (hA y hy).2.1, (hA y hy).1⟩)
@@ -3180,23 +3171,23 @@ lemma Cadre.K3 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
-    (u v w : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
+    (hlt : l.length < 𝒣 V)
+    (u v w : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {u, v, w}) (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w)
     (h1 : G.Adj u v) (h2 : G.Adj v w) (h3 : G.Adj u w)
     (hm : l.length = 2 * secondSmallestDegree G + 2 ∨ l.length = 2 * secondSmallestDegree G + 3) :
     False := by
   have hRl : ∀ y ∈ ({u, v, w} : Finset V), y ∉ l := fun y hy => (b21_mem hR).1 hy
   obtain ⟨i₀, hi₀l, hi₀⟩ : ∃ i, i < l.length ∧ l.getD i x₀ = x₀ := by
-    obtain ⟨i, hi, he⟩ := List.getElem_of_mem hmem
-    exact ⟨i, hi, by rw [List.getD_eq_getElem _ _ hi]; exact he⟩
+    obtain ⟨i, hi, he⟩ := 𝓫 hmem
+    exact ⟨i, hi, by rw [𝒜 _ _ hi]; exact he⟩
   have hi₀b : 1 ≤ i₀ ∧ i₀ + 2 ≤ l.length := by
-    have hpos := List.length_pos_of_ne_nil hne
+    have hpos := 𝒻 hne
     have h0 : l.head hne = l.getD 0 x₀ := by
       cases l with
       | nil => exact absurd rfl hne
       | cons a t => simp
     have hL' : l.getLast hne = l.getD (l.length - 1) x₀ := by
-      rw [List.getD_eq_getElem _ _ (by omega), List.getLast_eq_getElem]
+      rw [𝒜 _ _ (by omega), 𝓋]
     constructor
     · by_contra h
       have : i₀ = 0 := by omega
@@ -3206,16 +3197,16 @@ lemma Cadre.K3 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       have : i₀ = l.length - 1 := by omega
       subst this
       exact hlast (hL'.trans hi₀)
-  obtain ⟨A, hAdef⟩ : ∃ A : Finset ℕ, A = (Finset.range l.length).filter
+  obtain ⟨A, hAdef⟩ : ∃ A : Finset ℕ, A = (𝒧 l.length).filter
       (fun i => ∃ z ∈ ({u, v, w} : Finset V), G.Adj z (l.getD i x₀)) := ⟨_, rfl⟩
   have hA : ∀ i, i ∈ A ↔ i < l.length ∧ ∃ z ∈ ({u, v, w} : Finset V), G.Adj z (l.getD i x₀) := by
-    intro i; rw [hAdef, Finset.mem_filter, Finset.mem_range]
+    intro i; rw [hAdef, 𝒝, 𝒥]
   obtain ⟨hS1, hS2, hS3, hS4, hS5, hS6, hS7⟩ := b21_a hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt u v w hR huv hvw huw h1 h2 h3 A hA
   obtain ⟨hcross, hL, hRt, hM⟩ := b21_c hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt u v w hR huv hvw huw h1 h2 h3 A hA i₀ ⟨hi₀l, hi₀⟩ hS2 hS7
   have hpk := b21_pack A hS2 hS1 hi₀b hL hRt hM
   have hr : A.card = 2 ∨ A.card = 3 := by omega
   rcases hr with hr | hr
-  · obtain ⟨a, b, hab, hAab⟩ := Finset.card_eq_two.mp hr
+  · obtain ⟨a, b, hab, hAab⟩ := 𝕐.mp hr
     have key : ∀ P Q, P < Q → A = {P, Q} → False := by
       intro P Q hPQ hAPQ
       have hPA : P ∈ A := by rw [hAPQ]; simp
@@ -3231,7 +3222,7 @@ lemma Cadre.K3 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
         intro y hy
         obtain ⟨a', ha', hya⟩ := hS5 y hy
         rw [hAPQ] at ha'
-        simp only [Finset.mem_insert, Finset.mem_singleton] at ha'
+        simp only [𝒠, 𝒡] at ha'
         rcases ha' with rfl | rfl
         · exact Or.inl hya
         · exact Or.inr hya
@@ -3244,8 +3235,8 @@ lemma Cadre.K3 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       exact b21_fin2 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt u v w hR huv hvw huw h1 h2 h3 P Q i₀ hs34 (by omega) (by omega) hPQ hi₀b hLP hLQ hRP hRQ hMPQ hi₀ hAny hAll hcr
     rcases lt_or_gt_of_ne hab with h | h
     · exact key a b h hAab
-    · exact key b a h (by rw [hAab]; exact Finset.pair_comm a b)
-  · obtain ⟨a, b, c, hab, hac, hbc, hAabc⟩ := Finset.card_eq_three.mp hr
+    · exact key b a h (by rw [hAab]; exact 𝔹 a b)
+  · obtain ⟨a, b, c, hab, hac, hbc, hAabc⟩ := 𝓉.mp hr
     have hAe : ∀ x, x ∈ A ↔ x = a ∨ x = b ∨ x = c := by
       intro x; rw [hAabc]; simp
     have haA : a ∈ A := (hAe a).2 (Or.inl rfl)
@@ -3286,8 +3277,8 @@ lemma Cadre.K3 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
         (fun y hy => ⟨hAll3 y hy 3 m3, hAll3 y hy 5 m5, hAll3 y hy 9 m9⟩) (by subst hi4; exact hi₀)
 lemma b23_getD_inj {l : List V} (hnd : l.Nodup) (x₀ : V) {i j : ℕ} (hi : i < l.length)
     (hj : j < l.length) (h : l.getD i x₀ = l.getD j x₀) : i = j := by
-  rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hj] at h
-  exact (List.Nodup.getElem_inj_iff hnd).mp h
+  rw [𝒜 _ _ hi, 𝒜 _ _ hj] at h
+  exact (𝒶 hnd).mp h
 lemma b23_gamma (P : ℕ → Prop) (m : ℕ) (Jz Ja : Finset ℕ) (hJ : Jz.Nonempty)
     (hbd : ∀ j ∈ Jz, 0 < j ∧ j + 1 < m)
     (hpr1 : ∀ j ∈ Jz, j ≠ Jz.max' hJ → j + 2 ∈ Jz)
@@ -3304,7 +3295,7 @@ lemma b23_gamma (P : ℕ → Prop) (m : ℕ) (Jz Ja : Finset ℕ) (hJ : Jz.Nonem
     have e1 := hpr1 j hjz h1
     obtain ⟨h2a, e2⟩ := hpr2 j hjz h2
     have p1 : P (j + 1) := hβ j hjz e1 (Or.inl hj)
-    have e3 : j - 2 + 2 = j := Nat.sub_add_cancel h2a
+    have e3 : j - 2 + 2 = j := 𝓢 h2a
     have p2 : P (j - 2 + 1) := hβ (j - 2) e2 (by rw [e3]; exact hjz)
       (Or.inr (by rw [e3]; exact hj))
     have hb1 := (hbd j hjz).2
@@ -3313,24 +3304,23 @@ lemma b23_gamma (P : ℕ → Prop) (m : ℕ) (Jz Ja : Finset ℕ) (hJ : Jz.Nonem
   have hsub2 : Ja ⊆ {Jz.max' hJ, Jz.min' hJ} := by
     intro j hj
     rcases key j hj with h | h <;> simp [h]
-  have hc2 := Finset.card_le_card hsub2
+  have hc2 := 𝒦 hsub2
   have hne : Jz.max' hJ ≠ Jz.min' hJ := by
     intro h
     rw [h] at hc2
     simp at hc2
     omega
-  have hEq : Ja = {Jz.max' hJ, Jz.min' hJ} :=
-    Finset.eq_of_subset_of_card_le hsub2 (by rw [Finset.card_pair hne]; omega)
+  have hEq : Ja = {Jz.max' hJ, Jz.min' hJ} := 𝒲 hsub2 (by rw [𝓂 hne]; omega)
   have hMa : Jz.max' hJ ∈ Ja := by rw [hEq]; simp
   have hma : Jz.min' hJ ∈ Ja := by rw [hEq]; simp
-  have hmz : Jz.min' hJ ∈ Jz := Finset.min'_mem _ _
-  have hMz : Jz.max' hJ ∈ Jz := Finset.max'_mem _ _
+  have hmz : Jz.min' hJ ∈ Jz := 𝓒 _ _
+  have hMz : Jz.max' hJ ∈ Jz := 𝓙 _ _
   have hlt : Jz.min' hJ < Jz.max' hJ :=
-    lt_of_le_of_ne (Finset.min'_le _ _ hMz) (Ne.symm hne)
+    lt_of_le_of_ne (𝓷 _ _ hMz) (Ne.symm hne)
   have e1 := hpr1 _ hmz (ne_of_lt hlt)
   obtain ⟨h2a, e2⟩ := hpr2 _ hMz hne
   have p1 : P (Jz.min' hJ + 1) := hβ _ hmz e1 (Or.inl hma)
-  have e3 : Jz.max' hJ - 2 + 2 = Jz.max' hJ := Nat.sub_add_cancel h2a
+  have e3 : Jz.max' hJ - 2 + 2 = Jz.max' hJ := 𝓢 h2a
   have p2 : P (Jz.max' hJ - 2 + 1) := hβ _ e2 (by rw [e3]; exact hMz)
     (Or.inr (by rw [e3]; exact hMa))
   have hb1 := (hbd _ hMz).2
@@ -3339,14 +3329,14 @@ lemma b23_gamma (P : ℕ → Prop) (m : ℕ) (Jz Ja : Finset ℕ) (hJ : Jz.Nonem
   have hM : Jz.max' hJ = Jz.min' hJ + 2 := by omega
   have hsub3 : Jz ⊆ {Jz.min' hJ, Jz.min' hJ + 2} := by
     intro j hj
-    have h1 := Finset.min'_le _ _ hj
-    have h2 := Finset.le_max' _ _ hj
+    have h1 := 𝓷 _ _ hj
+    have h2 := 𝔎 _ _ hj
     have h3 : j ≠ Jz.min' hJ + 1 := by
       intro h; exact h5a _ hmz (h ▸ hj)
-    simp only [Finset.mem_insert, Finset.mem_singleton]
+    simp only [𝒠, 𝒡]
     omega
-  have := Finset.card_le_card hsub3
-  have h4 := Finset.card_le_two (a := Jz.min' hJ) (b := Jz.min' hJ + 2)
+  have := 𝒦 hsub3
+  have h4 := 𝓭 (a := Jz.min' hJ) (b := Jz.min' hJ + 2)
   omega
 lemma Cadre.R4_nonclique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hconn : G.Connected) (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
@@ -3356,8 +3346,8 @@ lemma Cadre.R4_nonclique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
-    (z z' a b : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {z, z', a, b}) (hd : z ≠ z' ∧ z ≠ a ∧ z ≠ b ∧ z' ≠ a ∧ z' ≠ b ∧ a ≠ b)
+    (hlt : l.length < 𝒣 V)
+    (z z' a b : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {z, z', a, b}) (hd : z ≠ z' ∧ z ≠ a ∧ z ≠ b ∧ z' ≠ a ∧ z' ≠ b ∧ a ≠ b)
     (hzz : ¬ G.Adj z z') (h1 : G.Adj z a) (h2 : G.Adj z b) (h3 : G.Adj z' a) (h4 : G.Adj z' b)
     (hm : l.length = 2 * secondSmallestDegree G + 2) : False := by
   classical
@@ -3369,50 +3359,50 @@ lemma Cadre.R4_nonclique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
   have ha : a ∉ l := (hmemR a).mpr (by simp)
   have hbl : b ∉ l := (hmemR b).mpr (by simp)
   have hirr : ∀ t : V, ¬ G.Adj t t := fun t => G.loopless.irrefl t
-  have hm0 : 0 < l.length := List.length_pos_of_ne_nil hne
+  have hm0 : 0 < l.length := 𝒻 hne
   have hσ4 : 4 ≤ secondSmallestDegree G := by
     by_contra hlt4
     push Not at hlt4
-    have hcardR : (Finset.univ.filter (fun t => t ∉ l)).card = 4 := by
-      rw [hR]; simp [Finset.card_insert_of_notMem, d1, d2, d3, d4, d5, d6]
-    have hham : ∀ y ∈ (Finset.univ.filter (fun t => t ∉ l)), ∃ s : List V, s.Nodup ∧
-        s.IsChain G.Adj ∧ s.toFinset = (Finset.univ.filter (fun t => t ∉ l)) ∧
+    have hcardR : (𝒞.filter (fun t => t ∉ l)).card = 4 := by
+      rw [hR]; simp [𝒰, d1, d2, d3, d4, d5, d6]
+    have hham : ∀ y ∈ (𝒞.filter (fun t => t ∉ l)), ∃ s : List V, s.Nodup ∧
+        s.IsChain G.Adj ∧ s.toFinset = (𝒞.filter (fun t => t ∉ l)) ∧
         s.getLast? = some y := by
       intro y hy
       rw [hR] at hy ⊢
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+      simp only [𝒠, 𝒡] at hy
       rcases hy with h | h | h | h <;> rw [h]
       · refine ⟨[a, z', b, z], ?_, ?_, ?_, ?_⟩
         · simp [d1, d2, d3, d4, d5, d6, Ne.symm d1, Ne.symm d2, Ne.symm d3, Ne.symm d4,
             Ne.symm d5, Ne.symm d6]
-        · simp [List.isChain_cons_cons, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm]
+        · simp [𝒭, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm]
         · ext t; simp <;> tauto
         · simp
       · refine ⟨[a, z, b, z'], ?_, ?_, ?_, ?_⟩
         · simp [d1, d2, d3, d4, d5, d6, Ne.symm d1, Ne.symm d2, Ne.symm d3, Ne.symm d4,
             Ne.symm d5, Ne.symm d6]
-        · simp [List.isChain_cons_cons, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm]
+        · simp [𝒭, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm]
         · ext t; simp; tauto
         · simp
       · refine ⟨[z, b, z', a], ?_, ?_, ?_, ?_⟩
         · simp [d1, d2, d3, d4, d5, d6, Ne.symm d1, Ne.symm d2, Ne.symm d3, Ne.symm d4,
             Ne.symm d5, Ne.symm d6]
-        · simp [List.isChain_cons_cons, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm]
+        · simp [𝒭, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm]
         · ext t; simp; tauto
         · simp
       · refine ⟨[z, a, z', b], ?_, ?_, ?_, ?_⟩
         · simp [d1, d2, d3, d4, d5, d6, Ne.symm d1, Ne.symm d2, Ne.symm d3, Ne.symm d4,
             Ne.symm d5, Ne.symm d6]
-        · simp [List.isChain_cons_cons, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm]
+        · simp [𝒭, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm]
         · ext t; simp <;> tauto
         · simp
-    have hd2 : ∀ y ∈ (Finset.univ.filter (fun t => t ∉ l)), ∀ y' ∈ (Finset.univ.filter (fun t => t ∉ l)),
-        y ≠ y' → G.Adj y y' ∨ ∃ w ∈ (Finset.univ.filter (fun t => t ∉ l)), G.Adj y w ∧ G.Adj w y' := by
+    have hd2 : ∀ y ∈ (𝒞.filter (fun t => t ∉ l)), ∀ y' ∈ (𝒞.filter (fun t => t ∉ l)),
+        y ≠ y' → G.Adj y y' ∨ ∃ w ∈ (𝒞.filter (fun t => t ∉ l)), G.Adj y w ∧ G.Adj w y' := by
       intro y hy y' hy' hne'
       rw [hR] at hy hy'
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hy hy'
-      have hza : z ∈ (Finset.univ.filter (fun t => t ∉ l)) := by rw [hR]; simp
-      have haa : a ∈ (Finset.univ.filter (fun t => t ∉ l)) := by rw [hR]; simp
+      simp only [𝒠, 𝒡] at hy hy'
+      have hza : z ∈ (𝒞.filter (fun t => t ∉ l)) := by rw [hR]; simp
+      have haa : a ∈ (𝒞.filter (fun t => t ∉ l)) := by rw [hR]; simp
       rcases hy with h | h | h | h <;> rcases hy' with h' | h' | h' | h' <;>
         rw [h, h'] at hne' <;> rw [h, h'] <;>
         first
@@ -3430,32 +3420,32 @@ lemma Cadre.R4_nonclique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
   have hx0ne : ∀ y, y ∉ l → y ≠ x₀ := fun y hy h => hy (h ▸ hmem)
   have hσz := hx0 z (hx0ne z hz)
   have hσa := hx0 a (hx0ne a ha)
-  have hNz : ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj z)).card ≤ 2 := by
-    refine le_trans (Finset.card_le_card (t := {a, b}) ?_) Finset.card_le_two
+  have hNz : ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj z)).card ≤ 2 := by
+    refine le_trans (𝒦 (t := {a, b}) ?_) 𝓭
     intro t ht
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
+    simp only [𝒝, 𝒱, true_and] at ht
     obtain ⟨ht1, ht2⟩ := ht
     have := (hmemR t).mp ht1
-    simp only [Finset.mem_insert, Finset.mem_singleton] at this ⊢
+    simp only [𝒠, 𝒡] at this ⊢
     rcases this with h | h | h | h
     · subst h; exact absurd ht2 (hirr _)
     · subst h; exact absurd ht2 hzz
     · exact Or.inl h
     · exact Or.inr h
-  have hNa : ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj a)).card ≤ 3 := by
-    refine le_trans (Finset.card_le_card (t := {z, z', b}) ?_) Finset.card_le_three
+  have hNa : ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj a)).card ≤ 3 := by
+    refine le_trans (𝒦 (t := {z, z', b}) ?_) 𝕍
     intro t ht
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
+    simp only [𝒝, 𝒱, true_and] at ht
     obtain ⟨ht1, ht2⟩ := ht
     have := (hmemR t).mp ht1
-    simp only [Finset.mem_insert, Finset.mem_singleton] at this ⊢
+    simp only [𝒠, 𝒡] at this ⊢
     rcases this with h | h | h | h
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
     · subst h; exact absurd ht2 (hirr _)
     · exact Or.inr (Or.inr h)
-  set Jz := (Finset.range l.length).filter (fun i => G.Adj z (l.getD i x₀)) with hJz
-  set Ja := (Finset.range l.length).filter (fun i => G.Adj a (l.getD i x₀)) with hJa
+  set Jz := (𝒧 l.length).filter (fun i => G.Adj z (l.getD i x₀)) with hJz
+  set Ja := (𝒧 l.length).filter (fun i => G.Adj a (l.getD i x₀)) with hJa
   have hbdz : ∀ j ∈ Jz, 0 < j ∧ j + 1 < l.length := fun j hj =>
     Cadre.J_bounds hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hz hj
   have hbda : ∀ j ∈ Ja, 0 < j ∧ j + 1 < l.length := fun j hj =>
@@ -3463,11 +3453,11 @@ lemma Cadre.R4_nonclique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
   set Bp : Finset V := l.toFinset.filter (fun x => ¬ G.Adj z x ∧ G.Adj a x) with hBp
   have hB : ∀ w ∈ Bp, w ∈ l ∧ ¬ G.Adj z w ∧ ∃ r, r ∉ l ∧ G.Adj z r ∧ G.Adj r w := by
     intro w hw
-    simp only [hBp, Finset.mem_filter, List.mem_toFinset] at hw
+    simp only [hBp, 𝒝, 𝓖] at hw
     exact ⟨hw.1, hw.2.1, a, ha, h1, hw.2.2⟩
   have hK : ∀ w ∈ ({z'} : Finset V), w ∉ l ∧ w ≠ z ∧ ¬ G.Adj z w ∧ ∃ r, G.Adj z r ∧ G.Adj r w := by
     intro w hw
-    rw [Finset.mem_singleton] at hw
+    rw [𝒡] at hw
     subst hw
     exact ⟨hz', Ne.symm d1, hzz, a, h1, h3.symm⟩
   have hB9 := Cadre.count_Q2 (G := G) (x₀ := x₀) (l := l) hconn hb hH hmin hx0 hδ hne hnd hch hmem
@@ -3475,24 +3465,24 @@ lemma Cadre.R4_nonclique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
   rw [← hJz] at hB9
   have hring := ring_card Jz (fun h0 => by have := (hbdz 0 h0).1; omega)
   have hJne : Jz.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [𝓩]
     intro h; rw [h] at hdz; simp at hdz; omega
   have hTl := T_lt Jz hJne
-  rw [Finset.card_singleton] at hB9
+  rw [𝓵] at hB9
   have hBp0 : Bp.card = 0 := by omega
   have htz : (Jz.filter (fun j => j + 2 ∈ Jz)).card + 1 = Jz.card := by omega
   have hczσ : Jz.card + 2 = secondSmallestDegree G := by omega
   have hsub : Ja ⊆ Jz := by
     intro i hi
-    have hi' := (Finset.mem_filter.mp hi)
-    have hil := Finset.mem_range.mp hi'.1
+    have hi' := (𝒝.mp hi)
+    have hil := 𝒥.mp hi'.1
     by_contra hnz
     have hmemB : l.getD i x₀ ∈ Bp := by
-      simp only [hBp, Finset.mem_filter, List.mem_toFinset]
+      simp only [hBp, 𝒝, 𝓖]
       refine ⟨?_, ?_, hi'.2⟩
-      · rw [List.getD_eq_getElem _ _ hil]; exact List.getElem_mem _
-      · intro hadj; exact hnz (Finset.mem_filter.mpr ⟨hi'.1, hadj⟩)
-    rw [Finset.card_eq_zero] at hBp0
+      · rw [𝒜 _ _ hil]; exact 𝒴 _
+      · intro hadj; exact hnz (𝒝.mpr ⟨hi'.1, hadj⟩)
+    rw [𝓻] at hBp0
     rw [hBp0] at hmemB
     simp at hmemB
   obtain ⟨hpr1, hpr2⟩ := prog Jz hJne htz
@@ -3501,27 +3491,27 @@ lemma Cadre.R4_nonclique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
     by_contra hxj
     have hjb := hbdz j hj
     have hj2b := hbdz (j + 2) hj2
-    have hzj : G.Adj z (l.getD j x₀) := (Finset.mem_filter.mp hj).2
-    have hzj2 : G.Adj z (l.getD (j + 2) x₀) := (Finset.mem_filter.mp hj2).2
+    have hzj : G.Adj z (l.getD j x₀) := (𝒝.mp hj).2
+    have hzj2 : G.Adj z (l.getD (j + 2) x₀) := (𝒝.mp hj2).2
     have hxs : ∀ i, j < i → i < j + 2 → l.getD i x₀ ≠ x₀ := by
       intro i hi1 hi2
       have : i = j + 1 := by omega
       rw [this]; exact hxj
     rcases hja with h | h
-    · have haj : G.Adj a (l.getD j x₀) := (Finset.mem_filter.mp h).2
+    · have haj : G.Adj a (l.getD j x₀) := (𝒝.mp h).2
       exact Cadre.no_mid hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt [a, z]
-        (by simp) (by simp [d2, Ne.symm d2]) (by simp [List.isChain_cons_cons, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm])
+        (by simp) (by simp [d2, Ne.symm d2]) (by simp [𝒭, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm])
         (by intro v hv; simp at hv; rcases hv with rfl | rfl <;> assumption)
         j (j + 2) (by omega) (by omega) haj.symm hzj2 hxs (by simp)
-    · have haj : G.Adj a (l.getD (j + 2) x₀) := (Finset.mem_filter.mp h).2
+    · have haj : G.Adj a (l.getD (j + 2) x₀) := (𝒝.mp h).2
       exact Cadre.no_mid hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt [z, a]
-        (by simp) (by simp [d2, Ne.symm d2]) (by simp [List.isChain_cons_cons, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm])
+        (by simp) (by simp [d2, Ne.symm d2]) (by simp [𝒭, h1, h1.symm, h2, h2.symm, h3, h3.symm, h4, h4.symm])
         (by intro v hv; simp at hv; rcases hv with rfl | rfl <;> assumption)
         j (j + 2) (by omega) (by omega) hzj.symm haj hxs (by simp)
   have h5a : ∀ j ∈ Jz, j + 1 ∉ Jz := by
     intro j hj hj1
-    have hzj : G.Adj z (l.getD j x₀) := (Finset.mem_filter.mp hj).2
-    have hzj1 : G.Adj z (l.getD (j + 1) x₀) := (Finset.mem_filter.mp hj1).2
+    have hzj : G.Adj z (l.getD j x₀) := (𝒝.mp hj).2
+    have hzj1 : G.Adj z (l.getD (j + 1) x₀) := (𝒝.mp hj1).2
     have hjb := hbdz (j + 1) hj1
     exact Cadre.no_mid hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt [z]
       (by simp) (by simp) (by simp) (by intro v hv; simp at hv; subst hv; exact hz)
@@ -3536,23 +3526,23 @@ lemma Cadre.R4_nonclique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
     have hcz2 : Jz.card = 2 := by omega
     have hm10 : l.length = 10 := by omega
     have hlt2 : 1 < Jz.card := by omega
-    have hmin' := Finset.min'_lt_max'_of_card Jz hlt2
-    have hpz : Jz.min' hJne ∈ Jz := Finset.min'_mem _ _
+    have hmin' := 𝔊 Jz hlt2
+    have hpz : Jz.min' hJne ∈ Jz := 𝓒 _ _
     have hp2 : Jz.min' hJne + 2 ∈ Jz := hpr1 _ hpz (ne_of_lt hmin')
     set p := Jz.min' hJne with hp
     have hJeq : Jz = {p, p + 2} := by
       symm
-      apply Finset.eq_of_subset_of_card_le
-      · intro t ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+      apply 𝒲
+      · intro t ht; simp only [𝒠, 𝒡] at ht
         rcases ht with rfl | rfl <;> assumption
-      · rw [hcz2, Finset.card_pair (by omega)]
+      · rw [hcz2, 𝓂 (by omega)]
     have hJane : Ja.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [𝓩]
       intro h; rw [h] at hcard_a; simp at hcard_a; omega
     obtain ⟨j0, hj0⟩ := hJane
     have hj0z := hsub hj0
     rw [hJeq] at hj0z
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hj0z
+    simp only [𝒠, 𝒡] at hj0z
     have hpb := hbdz p hpz
     have hpb2 := hbdz (p + 2) hp2
     have hP : l.getD (p + 1) x₀ = x₀ := by
@@ -3560,8 +3550,8 @@ lemma Cadre.R4_nonclique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
       rcases hj0z with rfl | rfl
       · exact Or.inl hj0
       · exact Or.inr hj0
-    have hzp : G.Adj z (l.getD p x₀) := (Finset.mem_filter.mp hpz).2
-    have hzp2 : G.Adj z (l.getD (p + 2) x₀) := (Finset.mem_filter.mp hp2).2
+    have hzp : G.Adj z (l.getD p x₀) := (𝒝.mp hpz).2
+    have hzp2 : G.Adj z (l.getD (p + 2) x₀) := (𝒝.mp hp2).2
     have hp4 : 4 ≤ p := by
       by_contra hlt4
       push Not at hlt4
@@ -3569,7 +3559,7 @@ lemma Cadre.R4_nonclique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
         (by simp) ?_ ?_ ?_ p (by omega) hzp ?_ (by simp; omega)
       · simp [d1, d2, d3, d4, d5, d6, Ne.symm d1, Ne.symm d2, Ne.symm d3, Ne.symm d4,
           Ne.symm d5, Ne.symm d6]
-      · simp only [List.isChain_cons_cons, List.isChain_singleton, and_true]
+      · simp only [𝒭, 𝒸, and_true]
         exact ⟨h4.symm, h3, h1.symm⟩
       · intro v hv; simp at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption
       · intro i hi he
@@ -3579,7 +3569,7 @@ lemma Cadre.R4_nonclique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : Lis
       (by simp) ?_ ?_ ?_ (p + 2) (by omega) hzp2.symm ?_ (by simp; omega)
     · simp [d1, d2, d3, d4, d5, d6, Ne.symm d1, Ne.symm d2, Ne.symm d3, Ne.symm d4,
         Ne.symm d5, Ne.symm d6]
-    · simp only [List.isChain_cons_cons, List.isChain_singleton, and_true]
+    · simp only [𝒭, 𝒸, and_true]
       exact ⟨h1, h3.symm, h4⟩
     · intro v hv; simp at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption
     · intro i hi hi2 he
@@ -3593,9 +3583,9 @@ lemma b24_c11 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
+    (hlt : l.length < 𝒣 V)
     (hσ : secondSmallestDegree G = 5) (hm : l.length = 12)
-    (a b c d : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {a, b, c, d}) (hd : a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d)
+    (a b c d : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {a, b, c, d}) (hd : a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d)
     (hadj : G.Adj a b ∧ G.Adj a c ∧ G.Adj a d ∧ G.Adj b c ∧ G.Adj b d ∧ G.Adj c d)
     (hA : ∀ y ∈ ({a, b, c, d} : Finset V), G.Adj y (l.getD 2 x₀) ∧ G.Adj y (l.getD 7 x₀))
     (hx : l.getD 1 x₀ = x₀) : False := by
@@ -3604,14 +3594,14 @@ lemma b24_c11 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := id hadj
   have hmemR : ∀ t, t ∉ l ↔ t ∈ ({a, b, c, d} : Finset V) := by
     intro t; rw [← hR]; simp
-  have hcardR : (Finset.univ.filter (fun t => t ∉ l)).card = 4 := by
-    rw [hR]; simp [Finset.card_insert_of_notMem, d1, d2, d3, d4, d5, d6]
+  have hcardR : (𝒞.filter (fun t => t ∉ l)).card = 4 := by
+    rw [hR]; simp [𝒰, d1, d2, d3, d4, d5, d6]
   have hirr : ∀ t : V, ¬ G.Adj t t := fun t => G.loopless.irrefl t
   have hclq : ∀ y y' : V, y ∉ l → y' ∉ l → y ≠ y' → G.Adj y y' := by
     intro y y' hy hy' hne'
     have hy2 := (hmemR y).mp hy
     have hy2' := (hmemR y').mp hy'
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hy2 hy2'
+    simp only [𝒠, 𝒡] at hy2 hy2'
     rcases hy2 with h | h | h | h <;> rcases hy2' with h' | h' | h' | h' <;>
       rw [h, h'] at hne' <;> rw [h, h'] <;>
       first
@@ -3620,38 +3610,36 @@ lemma b24_c11 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       | exact SimpleGraph.Adj.symm (by assumption)
   have hother : ∀ y : V, y ∉ l → ∃ w, w ∉ l ∧ w ≠ y := by
     intro y hy
-    have h1 : 1 < (Finset.univ.filter (fun t => t ∉ l)).card := by omega
-    obtain ⟨w, hw', hwy⟩ := Finset.exists_mem_ne h1 y
+    have h1 : 1 < (𝒞.filter (fun t => t ∉ l)).card := by omega
+    obtain ⟨w, hw', hwy⟩ := 𝓧 h1 y
     exact ⟨w, by simpa using hw', hwy⟩
-  have hsd : ∀ y y' : V, 1 < ((Finset.univ.filter (fun t => t ∉ l)) \ {y, y'}).card := by
+  have hsd : ∀ y y' : V, 1 < ((𝒞.filter (fun t => t ∉ l)) \ {y, y'}).card := by
     intro y y'
-    have h1 := Finset.le_card_sdiff ({y, y'} : Finset V) (Finset.univ.filter (fun t => t ∉ l))
-    have h3 : ({y, y'} : Finset V).card ≤ 2 := Finset.card_le_two
+    have h1 := 𝔚 ({y, y'} : Finset V) (𝒞.filter (fun t => t ∉ l))
+    have h3 : ({y, y'} : Finset V).card ≤ 2 := 𝓭
     omega
   have hother2 : ∀ y y' : V, y ∉ l → y' ∉ l → ∃ w, w ∉ l ∧ w ≠ y ∧ w ≠ y' := by
     intro y y' hy hy'
-    obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp (hsd y y')
-    simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-      Finset.mem_singleton, not_or] at hu
+    obtain ⟨u, hu, v, hv, huv⟩ := 𝓛.mp (hsd y y')
+    simp only [𝓎, 𝒝, 𝒱, true_and, 𝒠, 𝒡, not_or] at hu
     exact ⟨u, hu.1, hu.2.1, hu.2.2⟩
   have hpath4 : ∀ y y' : V, y ∉ l → y' ∉ l → y ≠ y' → ∃ u v : V, u ∉ l ∧ v ∉ l ∧
       [y, u, v, y'].Nodup ∧ [y, u, v, y'].IsChain G.Adj := by
     intro y y' hy hy' hyy
-    obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp (hsd y y')
-    simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-      Finset.mem_singleton, not_or] at hu hv
+    obtain ⟨u, hu, v, hv, huv⟩ := 𝓛.mp (hsd y y')
+    simp only [𝓎, 𝒝, 𝒱, true_and, 𝒠, 𝒡, not_or] at hu hv
     refine ⟨u, v, hu.1, hv.1, ?_, ?_⟩
     · simp [hyy, huv, hu.2.1, hu.2.2, hv.2.1, hv.2.2, Ne.symm hu.2.1, Ne.symm hu.2.2,
         Ne.symm hv.2.1, Ne.symm hv.2.2]
-    · simp only [List.isChain_cons_cons, List.isChain_singleton, and_true]
+    · simp only [𝒭, 𝒸, and_true]
       exact ⟨hclq y u hy hu.1 (Ne.symm hu.2.1), hclq u v hu.1 hv.1 huv,
         hclq v y' hv.1 hy' hv.2.2⟩
   have hm12 : l.length = 12 := hm
-  have hm0 : 0 < l.length := List.length_pos_of_ne_nil hne
+  have hm0 : 0 < l.length := 𝒻 hne
   have hgd : ∀ (d d' : V) (i : ℕ), i < l.length → l.getD i d = l.getD i d' := by
-    intro d d' i hi; rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hi]
+    intro d d' i hi; rw [𝒜 _ _ hi, 𝒜 _ _ hi]
   have hXmem : ∀ i, i < l.length → l.getD i x₀ ∈ l := by
-    intro i hi; rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem _
+    intro i hi; rw [𝒜 _ _ hi]; exact 𝒴 _
   have hinj : ∀ i j, i < l.length → j < l.length → l.getD i x₀ = l.getD j x₀ → i = j :=
     fun i j hi hj h => b23_getD_inj hnd x₀ hi hj h
   have hhead : l.head hne = l.getD 0 x₀ := by
@@ -3659,12 +3647,12 @@ lemma b24_c11 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     | nil => exact absurd rfl hne
     | cons h t => rfl
   have hlastv : l.getLast hne = l.getD 11 x₀ := by
-    rw [List.getD_eq_getElem _ _ (by omega), List.getLast_eq_getElem]
+    rw [𝒜 _ _ (by omega), 𝓋]
     congr 1; omega
   have hadjc : ∀ i, i + 1 < l.length → G.Adj (l.getD i x₀) (l.getD (i + 1) x₀) := by
     intro i hi
-    rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ hi]
-    exact List.isChain_iff_getElem.mp hch i hi
+    rw [𝒜 _ _ (by omega), 𝒜 _ _ hi]
+    exact 𝓱.mp hch i hi
   have hmaxs := Cadre.hmax_sup hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
   obtain ⟨c1, c2, c3, c4, c5, c6⟩ := lemma4x hconn l hne hnd hch hmaxs hlt (by omega)
   rw [hhead] at c1 c4
@@ -3694,11 +3682,11 @@ lemma b24_c11 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     omega
   have hdl : d ∉ l := (hmemR d).mpr (by simp)
   have hsl0 : ∀ t ∈ [a, b, c, d], t ∉ l := by
-    intro t ht; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ht
+    intro t ht; simp only [𝔕, 𝔩, 𝔫, or_false] at ht
     rcases ht with h | h | h | h <;> rw [h] <;> exact (hmemR _).mpr (by simp)
   have hnd0 : [a, b, c, d].Nodup := by simp [d1, d2, d3, d4, d5, d6]
   have hch0 : [a, b, c, d].IsChain G.Adj := by
-    simp only [List.isChain_cons_cons, List.isChain_singleton, and_true]
+    simp only [𝒭, 𝒸, and_true]
     exact ⟨e1, e4, e6⟩
   have c4' : ∀ j, j + 1 < l.length → G.Adj (l.getD 0 x₀) (l.getD (j + 1) x₀) →
       ¬ G.Adj (l.getD j x₀) (l.getD 11 x₀) := by
@@ -3733,8 +3721,8 @@ lemma b24_c11 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
   have hdist : ∀ w ∈ S', G.dist a w = 2 := by
     intro w hw
     rw [hS'] at hw
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hw
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+    obtain ⟨i, hi, rfl⟩ := 𝒩.mp hw
+    simp only [𝒠, 𝒡] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl
     · exact hdist2 a _ (l.getD 2 x₀) (hneA _ (by omega)) (fun h => ha (c1 a h.symm))
         (hRA a ha).1 hX02.symm
@@ -3747,10 +3735,10 @@ lemma b24_c11 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     · exact hdist2 a _ (l.getD 7 x₀) (hneA _ (by omega))
         (h5b a ha 7 (by omega) (hRA a ha).2).2.2.1 (hRA a ha).2 (hadjc 7 (by omega))
   have hS'card : S'.card = 5 := by
-    rw [hS', Finset.card_image_of_injOn]
+    rw [hS', 𝒾]
     · decide
     · intro i hi j hj h
-      simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+      simp only [𝕊, 𝕉, Set.mem_insert_iff,
         Set.mem_singleton_iff] at hi hj
       exact hinj i j (by omega) (by omega) h
   have hΓ : ∀ j, (j = 2 ∨ j = 7) → ¬ G.Adj (l.getD j x₀) (l.getD 11 x₀) := by
@@ -3762,14 +3750,14 @@ lemma b24_c11 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     have hnot : l.getD 11 x₀ ∉ S' := by
       intro h
       rw [hS'] at h
-      obtain ⟨i, hi, hi2⟩ := Finset.mem_image.mp h
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+      obtain ⟨i, hi, hi2⟩ := 𝒩.mp h
+      simp only [𝒠, 𝒡] at hi
       have := hinj i 11 (by omega) (by omega) hi2
       omega
-    have hc := Finset.card_insert_of_notMem hnot
+    have hc := 𝒰 hnot
     have hb3 := card_le_gamma hconn hH a (insert (l.getD 11 x₀) S') (by
       intro w hw
-      rcases Finset.mem_insert.mp hw with rfl | hw'
+      rcases 𝒠.mp hw with rfl | hw'
       · exact hdist2 a _ (l.getD j x₀) (hneA _ (by omega)) (fun h => ha (c2 a h.symm)) hzj
           hadj'
       · exact hdist w hw')
@@ -3804,8 +3792,8 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
-    (a b c d : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {a, b, c, d}) (hd : a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d)
+    (hlt : l.length < 𝒣 V)
+    (a b c d : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {a, b, c, d}) (hd : a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d)
     (hadj : G.Adj a b ∧ G.Adj a c ∧ G.Adj a d ∧ G.Adj b c ∧ G.Adj b d ∧ G.Adj c d)
     (hm : l.length = 2 * secondSmallestDegree G + 2)
     (hw : ∀ i, i < l.length → l.getD i x₀ = x₀ → 2 * i + 1 ≤ l.length) : False := by
@@ -3814,14 +3802,14 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := id hadj
   have hmemR : ∀ t, t ∉ l ↔ t ∈ ({a, b, c, d} : Finset V) := by
     intro t; rw [← hR]; simp
-  have hcardR : (Finset.univ.filter (fun t => t ∉ l)).card = 4 := by
-    rw [hR]; simp [Finset.card_insert_of_notMem, d1, d2, d3, d4, d5, d6]
+  have hcardR : (𝒞.filter (fun t => t ∉ l)).card = 4 := by
+    rw [hR]; simp [𝒰, d1, d2, d3, d4, d5, d6]
   have hirr : ∀ t : V, ¬ G.Adj t t := fun t => G.loopless.irrefl t
   have hclq : ∀ y y' : V, y ∉ l → y' ∉ l → y ≠ y' → G.Adj y y' := by
     intro y y' hy hy' hne'
     have hy2 := (hmemR y).mp hy
     have hy2' := (hmemR y').mp hy'
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hy2 hy2'
+    simp only [𝒠, 𝒡] at hy2 hy2'
     rcases hy2 with h | h | h | h <;> rcases hy2' with h' | h' | h' | h' <;>
       rw [h, h'] at hne' <;> rw [h, h'] <;>
       first
@@ -3830,84 +3818,82 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       | exact SimpleGraph.Adj.symm (by assumption)
   have hother : ∀ y : V, y ∉ l → ∃ w, w ∉ l ∧ w ≠ y := by
     intro y hy
-    have h1 : 1 < (Finset.univ.filter (fun t => t ∉ l)).card := by omega
-    obtain ⟨w, hw', hwy⟩ := Finset.exists_mem_ne h1 y
+    have h1 : 1 < (𝒞.filter (fun t => t ∉ l)).card := by omega
+    obtain ⟨w, hw', hwy⟩ := 𝓧 h1 y
     exact ⟨w, by simpa using hw', hwy⟩
-  have hsd : ∀ y y' : V, 1 < ((Finset.univ.filter (fun t => t ∉ l)) \ {y, y'}).card := by
+  have hsd : ∀ y y' : V, 1 < ((𝒞.filter (fun t => t ∉ l)) \ {y, y'}).card := by
     intro y y'
-    have h1 := Finset.le_card_sdiff ({y, y'} : Finset V) (Finset.univ.filter (fun t => t ∉ l))
-    have h3 : ({y, y'} : Finset V).card ≤ 2 := Finset.card_le_two
+    have h1 := 𝔚 ({y, y'} : Finset V) (𝒞.filter (fun t => t ∉ l))
+    have h3 : ({y, y'} : Finset V).card ≤ 2 := 𝓭
     omega
   have hother2 : ∀ y y' : V, y ∉ l → y' ∉ l → ∃ w, w ∉ l ∧ w ≠ y ∧ w ≠ y' := by
     intro y y' hy hy'
-    obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp (hsd y y')
-    simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-      Finset.mem_singleton, not_or] at hu
+    obtain ⟨u, hu, v, hv, huv⟩ := 𝓛.mp (hsd y y')
+    simp only [𝓎, 𝒝, 𝒱, true_and, 𝒠, 𝒡, not_or] at hu
     exact ⟨u, hu.1, hu.2.1, hu.2.2⟩
   have hpath4 : ∀ y y' : V, y ∉ l → y' ∉ l → y ≠ y' → ∃ u v : V, u ∉ l ∧ v ∉ l ∧
       [y, u, v, y'].Nodup ∧ [y, u, v, y'].IsChain G.Adj := by
     intro y y' hy hy' hyy
-    obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp (hsd y y')
-    simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-      Finset.mem_singleton, not_or] at hu hv
+    obtain ⟨u, hu, v, hv, huv⟩ := 𝓛.mp (hsd y y')
+    simp only [𝓎, 𝒝, 𝒱, true_and, 𝒠, 𝒡, not_or] at hu hv
     refine ⟨u, v, hu.1, hv.1, ?_, ?_⟩
     · simp [hyy, huv, hu.2.1, hu.2.2, hv.2.1, hv.2.2, Ne.symm hu.2.1, Ne.symm hu.2.2,
         Ne.symm hv.2.1, Ne.symm hv.2.2]
-    · simp only [List.isChain_cons_cons, List.isChain_singleton, and_true]
+    · simp only [𝒭, 𝒸, and_true]
       exact ⟨hclq y u hy hu.1 (Ne.symm hu.2.1), hclq u v hu.1 hv.1 huv,
         hclq v y' hv.1 hy' hv.2.2⟩
   have hσ4 : 4 ≤ secondSmallestDegree G := by
     by_contra hlt4
     push Not at hlt4
-    have hham : ∀ y ∈ (Finset.univ.filter (fun t => t ∉ l)), ∃ s : List V, s.Nodup ∧
-        s.IsChain G.Adj ∧ s.toFinset = (Finset.univ.filter (fun t => t ∉ l)) ∧
+    have hham : ∀ y ∈ (𝒞.filter (fun t => t ∉ l)), ∃ s : List V, s.Nodup ∧
+        s.IsChain G.Adj ∧ s.toFinset = (𝒞.filter (fun t => t ∉ l)) ∧
         s.getLast? = some y := by
       intro y hy
       rw [hR] at hy ⊢
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+      simp only [𝒠, 𝒡] at hy
       rcases hy with h | h | h | h <;> rw [h]
       · refine ⟨[b, c, d, a], ?_, ?_, ?_, ?_⟩
         · simp [d1, d2, d3, d4, d5, d6, Ne.symm d1, Ne.symm d2, Ne.symm d3, Ne.symm d4,
             Ne.symm d5, Ne.symm d6]
-        · simp [List.isChain_cons_cons, e1, e1.symm, e2, e2.symm, e3, e3.symm, e4, e4.symm,
+        · simp [𝒭, e1, e1.symm, e2, e2.symm, e3, e3.symm, e4, e4.symm,
             e5, e5.symm, e6, e6.symm]
         · ext t; simp <;> tauto
         · simp
       · refine ⟨[a, c, d, b], ?_, ?_, ?_, ?_⟩
         · simp [d1, d2, d3, d4, d5, d6, Ne.symm d1, Ne.symm d2, Ne.symm d3, Ne.symm d4,
             Ne.symm d5, Ne.symm d6]
-        · simp [List.isChain_cons_cons, e1, e1.symm, e2, e2.symm, e3, e3.symm, e4, e4.symm,
+        · simp [𝒭, e1, e1.symm, e2, e2.symm, e3, e3.symm, e4, e4.symm,
             e5, e5.symm, e6, e6.symm]
         · ext t; simp <;> tauto
         · simp
       · refine ⟨[a, b, d, c], ?_, ?_, ?_, ?_⟩
         · simp [d1, d2, d3, d4, d5, d6, Ne.symm d1, Ne.symm d2, Ne.symm d3, Ne.symm d4,
             Ne.symm d5, Ne.symm d6]
-        · simp [List.isChain_cons_cons, e1, e1.symm, e2, e2.symm, e3, e3.symm, e4, e4.symm,
+        · simp [𝒭, e1, e1.symm, e2, e2.symm, e3, e3.symm, e4, e4.symm,
             e5, e5.symm, e6, e6.symm]
         · ext t; simp <;> tauto
         · simp
       · refine ⟨[a, b, c, d], ?_, ?_, ?_, ?_⟩
         · simp [d1, d2, d3, d4, d5, d6, Ne.symm d1, Ne.symm d2, Ne.symm d3, Ne.symm d4,
             Ne.symm d5, Ne.symm d6]
-        · simp [List.isChain_cons_cons, e1, e1.symm, e2, e2.symm, e3, e3.symm, e4, e4.symm,
+        · simp [𝒭, e1, e1.symm, e2, e2.symm, e3, e3.symm, e4, e4.symm,
             e5, e5.symm, e6, e6.symm]
         · ext t; simp <;> tauto
         · simp
-    have hd2 : ∀ y ∈ (Finset.univ.filter (fun t => t ∉ l)), ∀ y' ∈ (Finset.univ.filter (fun t => t ∉ l)),
-        y ≠ y' → G.Adj y y' ∨ ∃ w ∈ (Finset.univ.filter (fun t => t ∉ l)), G.Adj y w ∧ G.Adj w y' := by
+    have hd2 : ∀ y ∈ (𝒞.filter (fun t => t ∉ l)), ∀ y' ∈ (𝒞.filter (fun t => t ∉ l)),
+        y ≠ y' → G.Adj y y' ∨ ∃ w ∈ (𝒞.filter (fun t => t ∉ l)), G.Adj y w ∧ G.Adj w y' := by
       intro y hy y' hy' hne'
       exact Or.inl (hclq y y' (by simpa using hy) (by simpa using hy') hne')
     have := Cadre.small_sigma hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt hham hd2
     omega
-  have hm0 : 0 < l.length := List.length_pos_of_ne_nil hne
+  have hm0 : 0 < l.length := 𝒻 hne
   obtain ⟨Jf, hJf⟩ : ∃ Jf : V → Finset ℕ, ∀ y, Jf y =
-      (Finset.range l.length).filter (fun i => G.Adj y (l.getD i x₀)) := ⟨_, fun _ => rfl⟩
+      (𝒧 l.length).filter (fun i => G.Adj y (l.getD i x₀)) := ⟨_, fun _ => rfl⟩
   have hJm : ∀ y i, i ∈ Jf y ↔ i < l.length ∧ G.Adj y (l.getD i x₀) := by
     intro y i; rw [hJf]; simp
   obtain ⟨A, hAm'⟩ : ∃ A : Finset ℕ, ∀ i, i ∈ A ↔
       i < l.length ∧ ∃ y, y ∉ l ∧ G.Adj y (l.getD i x₀) :=
-    ⟨(Finset.range l.length).filter (fun i => ∃ y, y ∉ l ∧ G.Adj y (l.getD i x₀)),
+    ⟨(𝒧 l.length).filter (fun i => ∃ y, y ∉ l ∧ G.Adj y (l.getD i x₀)),
       fun i => by simp⟩
   have hbnd : ∀ y, y ∉ l → ∀ j, j < l.length → G.Adj y (l.getD j x₀) →
       0 < j ∧ j + 1 < l.length := by
@@ -3930,21 +3916,21 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     rw [← hJf] at hds
     have hyx : y ≠ x₀ := fun h => hy (h ▸ hmem)
     have hσy := hx0 y hyx
-    have hN : ((Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y)).card ≤ 3 := by
-      have hsub : (Finset.univ.filter (fun t => t ∉ l)).filter (G.Adj y) ⊆
-          (Finset.univ.filter (fun t => t ∉ l)).erase y := by
+    have hN : ((𝒞.filter (fun t => t ∉ l)).filter (G.Adj y)).card ≤ 3 := by
+      have hsub : (𝒞.filter (fun t => t ∉ l)).filter (G.Adj y) ⊆
+          (𝒞.filter (fun t => t ∉ l)).erase y := by
         intro t ht
-        rw [Finset.mem_filter] at ht
-        rw [Finset.mem_erase]
+        rw [𝒝] at ht
+        rw [𝒽]
         refine ⟨?_, ht.1⟩
         rintro rfl
         exact hirr _ ht.2
-      have h1 := Finset.card_le_card hsub
-      rw [Finset.card_erase_of_mem (by simpa using hy)] at h1
+      have h1 := 𝒦 hsub
+      rw [𝒳 (by simpa using hy)] at h1
       omega
     omega
   have hXmem : ∀ i, i < l.length → l.getD i x₀ ∈ l := by
-    intro i hi; rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem _
+    intro i hi; rw [𝒜 _ _ hi]; exact 𝒴 _
   have hinj : ∀ i j, i < l.length → j < l.length → l.getD i x₀ = l.getD j x₀ → i = j :=
     fun i j hi hj h => b23_getD_inj hnd x₀ hi hj h
   have hAJ : ∀ y, y ∉ l → (A \ Jf y).card ≤ 2 := by
@@ -3964,7 +3950,7 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     rw [← hJf] at hB9
     have hdg := hdegJ y hy
     have hJne : (Jf y).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [𝓩]
       intro h; rw [h] at hdg; simp at hdg; omega
     have hring := ring_card (Jf y) (fun h0 => by
       have := (hJm y 0).mp h0
@@ -3972,25 +3958,25 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       omega)
     have hTl := T_lt (Jf y) hJne
     have hcardle : (A \ Jf y).card ≤ Bp.card := by
-      apply Finset.card_le_card_of_injOn (fun i => l.getD i x₀)
+      apply 𝔉 (fun i => l.getD i x₀)
       · intro i hi
-        rw [Finset.mem_coe, Finset.mem_sdiff] at hi
+        rw [𝓸, 𝓎] at hi
         obtain ⟨hiA, hiJ⟩ := hi
         obtain ⟨hil, w2, hw2, hw2a⟩ := (hAm' i).mp hiA
-        rw [Finset.mem_coe, hBp]
+        rw [𝓸, hBp]
         refine ⟨hXmem i hil, ?_, w2, hw2, hw2a⟩
         intro hadj'
         exact hiJ ((hJm y i).mpr ⟨hil, hadj'⟩)
       · intro i hi j hj hij
-        rw [Finset.mem_coe, Finset.mem_sdiff] at hi hj
+        rw [𝓸, 𝓎] at hi hj
         obtain ⟨hil, _⟩ := (hAm' i).mp hi.1
         obtain ⟨hjl, _⟩ := (hAm' j).mp hj.1
         exact hinj i j hil hjl hij
-    simp only [Finset.card_empty] at hB9
+    simp only [𝓍] at hB9
     omega
   obtain ⟨i₀, hi₀l, hi₀⟩ : ∃ i, i < l.length ∧ l.getD i x₀ = x₀ := by
-    obtain ⟨i, hi, hx⟩ := List.mem_iff_getElem.mp hmem
-    exact ⟨i, hi, by rw [List.getD_eq_getElem _ _ hi]; exact hx⟩
+    obtain ⟨i, hi, hx⟩ := 𝒿.mp hmem
+    exact ⟨i, hi, by rw [𝒜 _ _ hi]; exact hx⟩
   have hX0 : ∀ i, i < l.length → l.getD i x₀ = x₀ → i = i₀ :=
     fun i hi he => hinj i i₀ hi hi₀l (he.trans hi₀.symm)
   have hi : 1 ≤ i₀ ∧ i₀ + 2 ≤ l.length := by
@@ -3999,7 +3985,7 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       | nil => exact absurd rfl hne
       | cons h t => rfl
     have h1 : l.getD (l.length - 1) x₀ = l.getLast hne := by
-      rw [List.getD_eq_getElem _ _ (by omega), List.getLast_eq_getElem]
+      rw [𝒜 _ _ (by omega), 𝓋]
     have hn0 : i₀ ≠ 0 := by
       intro h; rw [h] at hi₀; exact hhd (h0 ▸ hi₀)
     have hn1 : i₀ ≠ l.length - 1 := by
@@ -4010,7 +3996,7 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
         (G.Adj w' (l.getD x x₀) ∨ G.Adj w' (l.getD x2 x₀)) → w' = w :=
     ⟨A.filter (fun x => ∃ x2 ∈ A, x < x2 ∧ (∀ z ∈ A, ¬ (x < z ∧ z < x2)) ∧ ∃ w, w ∉ l ∧
       ∀ w', w' ∉ l → (G.Adj w' (l.getD x x₀) ∨ G.Adj w' (l.getD x2 x₀)) → w' = w),
-      fun x => by simp [Finset.mem_filter]⟩
+      fun x => by simp [𝒝]⟩
   have hEA : E ⊆ A := fun x hx => ((hE' x).mp hx).1
   have hM : ∀ x ∈ A, ∀ y ∈ A, x < y → (∀ z ∈ A, ¬ (x < z ∧ z < y)) →
       x + 2 ≤ y ∧ (x ∉ E → x + 4 + 1 ≤ y ∨ (x < i₀ ∧ i₀ < y)) := by
@@ -4025,10 +4011,10 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
         exact Cadre.no_mid hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt [wx]
           (by simp) (by simp) (by simp)
           (by intro v hv; simp at hv; subst hv; exact hwx) x y hxy hyl hxw.symm hyw
-          (by intro i h1 h2; omega) (by simp only [List.length_singleton]; omega)
+          (by intro i h1 h2; omega) (by simp only [𝔞]; omega)
       · exact Cadre.no_mid hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt [wx, wy]
           (by simp) (by simp [hww])
-          (by simp only [List.isChain_cons_cons, List.isChain_singleton, and_true]
+          (by simp only [𝒭, 𝒸, and_true]
               exact hclq wx wy hwx hwy hww)
           (by intro v hv; simp at hv; rcases hv with rfl | rfl <;> assumption)
           x y hxy hyl hxw.symm hyw
@@ -4071,15 +4057,15 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     have hxA : x ∈ A := (hAm' x).mpr ⟨by omega, w1, by simpa using hw1, h1⟩
     have hyA : y ∈ A := (hAm' y).mpr ⟨hyl, w2, by simpa using hw2, h2⟩
     have : ({x, y} : Finset ℕ) ⊆ A := by
-      intro t ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+      intro t ht; simp only [𝒠, 𝒡] at ht
       rcases ht with rfl | rfl <;> assumption
-    have h3 := Finset.card_le_card this
-    rwa [Finset.card_pair (by omega)] at h3
+    have h3 := 𝒦 this
+    rwa [𝓂 (by omega)] at h3
   have hL : 4 ≤ A.min' hAne ∨ i₀ < A.min' hAne := by
     by_contra hcon
     push Not at hcon
     obtain ⟨hc1, hc2⟩ := hcon
-    have hminA := Finset.min'_mem A hAne
+    have hminA := 𝓒 A hAne
     obtain ⟨hml, wy, hwy, hyw⟩ := (hAm' _).mp hminA
     obtain ⟨y2, hy2, hy2y⟩ := hother wy hwy
     obtain ⟨u, v, hu, hv, hnd4, hch4⟩ := hpath4 y2 wy hy2 hwy hy2y
@@ -4092,7 +4078,7 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     by_contra hcon
     push Not at hcon
     obtain ⟨hc1, hc2⟩ := hcon
-    have hmaxA := Finset.max'_mem A hAne
+    have hmaxA := 𝓙 A hAne
     obtain ⟨hml, wy, hwy, hyw⟩ := (hAm' _).mp hmaxA
     obtain ⟨y2, hy2, hy2y⟩ := hother wy hwy
     obtain ⟨u, v, hu, hv, hnd4, hch4⟩ := hpath4 wy y2 hwy hy2 (Ne.symm hy2y)
@@ -4111,18 +4097,18 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     have hn3 : ¬ G.Adj w (l.getD y2 x₀) := fun h => hw2 (hwyall w hw (Or.inr h))
     have hsub3 : ({x, y, y2} : Finset ℕ) ⊆ A \ Jf w := by
       intro t ht
-      simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-      rw [Finset.mem_sdiff]
+      simp only [𝒠, 𝒡] at ht
+      rw [𝓎]
       rcases ht with rfl | rfl | rfl
       · exact ⟨hxA, fun h => hn1 ((hJm w _).mp h).2⟩
       · exact ⟨hyA, fun h => hn2 ((hJm w _).mp h).2⟩
       · exact ⟨hy2, fun h => hn3 ((hJm w _).mp h).2⟩
-    have h3 := Finset.card_le_card hsub3
-    rw [Finset.card_eq_three.mpr ⟨x, y, y2, by omega, by omega, by omega, rfl⟩] at h3
+    have h3 := 𝒦 hsub3
+    rw [𝓉.mpr ⟨x, y, y2, by omega, by omega, by omega, rfl⟩] at h3
     have := hAJ w hw
     omega
   have hEcard : E.card ≤ 1 := by
-    apply Finset.card_le_one.mpr
+    apply 𝓾.mpr
     intro x hx y hy
     by_contra hne2
     rcases lt_or_gt_of_ne hne2 with h | h
@@ -4130,7 +4116,7 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     · exact hE2 y hy x hx h
   have hEempty : (∀ y, y ∉ l → A ⊆ Jf y) → E.card = 0 := by
     intro hsup
-    rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+    rw [𝓻, 𝕇]
     intro x hx
     obtain ⟨hxA, x2, hx2, hxx2, hcx, wx, hwx, hall⟩ := (hE' x).mp hx
     obtain ⟨w, hw, hwne⟩ := hother wx hwx
@@ -4138,31 +4124,31 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
   have hpack := pack A E l.length 4 i₀ (by norm_num) hAne hEA hAm hi hL hR' hM
   have ha : a ∉ l := (hmemR a).mpr (by simp)
   have hσA : secondSmallestDegree G ≤ A.card + 3 :=
-    le_trans (hdegJ a ha) (by have := Finset.card_le_card (hJA a ha); omega)
+    le_trans (hdegJ a ha) (by have := 𝒦 (hJA a ha); omega)
   have hσ6 : secondSmallestDegree G ≤ 6 := by omega
   have hfull : A.card ≤ (secondSmallestDegree G) - 3 → ∀ y, y ∉ l → Jf y = A := by
     intro hr y hy
-    exact Finset.eq_of_subset_of_card_le (hJA y hy) (by have := hdegJ y hy; omega)
+    exact 𝒲 (hJA y hy) (by have := hdegJ y hy; omega)
   have hσcases : secondSmallestDegree G = 4 ∨ secondSmallestDegree G = 5 ∨
       secondSmallestDegree G = 6 := by omega
   rcases hσcases with h4 | h5 | h6
   ·
     have hr2 : A.card = 2 := by omega
     have hE1 : 1 ≤ E.card := by omega
-    obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < E.card)
+    obtain ⟨x, hx⟩ := 𝒵.mp (by omega : 0 < E.card)
     obtain ⟨hxA, x2, hx2, hxx2, hcx, wx, hwx, hall⟩ := (hE' x).mp hx
     have hAeq : A = {x, x2} := by
       symm
-      apply Finset.eq_of_subset_of_card_le
-      · intro t ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+      apply 𝒲
+      · intro t ht; simp only [𝒠, 𝒡] at ht
         rcases ht with rfl | rfl <;> assumption
-      · rw [hr2, Finset.card_pair (by omega)]
+      · rw [hr2, 𝓂 (by omega)]
     obtain ⟨w, hw, hwne⟩ := hother wx hwx
     have hdw := hdegJ w hw
-    obtain ⟨i, hi'⟩ := Finset.card_pos.mp (by omega : 0 < (Jf w).card)
+    obtain ⟨i, hi'⟩ := 𝒵.mp (by omega : 0 < (Jf w).card)
     have hiA := hJA w hw hi'
     rw [hAeq] at hiA
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hiA
+    simp only [𝒠, 𝒡] at hiA
     have hadj' := ((hJm w i).mp hi').2
     rcases hiA with rfl | rfl
     · exact hwne (hall w hw (Or.inl hadj'))
@@ -4177,35 +4163,35 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
     have hw' := hw i₀ hi₀l hi₀
     set P := A.min' hAne with hP
     set Q := A.max' hAne with hQ
-    have hPA : P ∈ A := Finset.min'_mem A hAne
-    have hQA : Q ∈ A := Finset.max'_mem A hAne
-    have hPQ : P < Q := Finset.min'_lt_max'_of_card A (by omega)
+    have hPA : P ∈ A := 𝓒 A hAne
+    have hQA : Q ∈ A := 𝓙 A hAne
+    have hPQ : P < Q := 𝔊 A (by omega)
     have hAeq : A = {P, Q} := by
       symm
-      apply Finset.eq_of_subset_of_card_le
-      · intro t ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+      apply 𝒲
+      · intro t ht; simp only [𝒠, 𝒡] at ht
         rcases ht with rfl | rfl <;> assumption
-      · rw [hr2, Finset.card_pair (by omega)]
+      · rw [hr2, 𝓂 (by omega)]
     have hcons : ∀ z ∈ A, ¬ (P < z ∧ z < Q) := by
       intro z hz hzz
       rw [hAeq] at hz
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+      simp only [𝒠, 𝒡] at hz
       omega
     obtain ⟨hgap, hcross⟩ := hM P hPA Q hQA hPQ hcons
     have hPE : P ∉ E := by
       intro hmemE
-      have := Finset.card_pos.mpr ⟨P, hmemE⟩
+      have := 𝒵.mpr ⟨P, hmemE⟩
       omega
     have hcr := hcross hPE
     have hAmP := hAm P hPA
     have hAmQ := hAm Q hQA
     have hcardR4 := hcardR
-    have hSmem : ∀ y ∈ (Finset.univ.filter (fun t => t ∉ l)), y ∉ l := by
+    have hSmem : ∀ y ∈ (𝒞.filter (fun t => t ∉ l)), y ∉ l := by
       intro y hy; simpa using hy
     by_cases hx0A : i₀ = P ∨ i₀ = Q
     · have hi0A : i₀ ∈ A := by rcases hx0A with h | h <;> rw [h] <;> assumption
       have := Cadre.x0_attach hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
-        (Finset.univ.filter (fun t => t ∉ l)) hSmem i₀ hi.1 (by omega) hi₀
+        (𝒞.filter (fun t => t ∉ l)) hSmem i₀ hi.1 (by omega) hi₀
         (by intro y hy; have := hallA y (hSmem y hy) i₀ hi0A; rwa [hi₀] at this)
       omega
     · obtain ⟨y2, hy2, hy2a⟩ := hother a ha
@@ -4215,7 +4201,7 @@ lemma b24_core [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V}
       by_cases hq : Q = P + 2
       · have hi1 : i₀ = P + 1 := by omega
         have := Cadre.hole_x0 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
-          (Finset.univ.filter (fun t => t ∉ l)) hSmem P hAmP.1 (by omega)
+          (𝒞.filter (fun t => t ∉ l)) hSmem P hAmP.1 (by omega)
           (by rw [← hi1]; exact hi₀)
           (fun y hy => Or.inl (hallA y (hSmem y hy) P hPA))
           [a, u, v, y2] (by simp) hnd4 hch4 hsl
@@ -4250,8 +4236,8 @@ lemma Cadre.R4_clique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V
     (hδ : ∀ v, 2 ≤ G.degree v) (hne : l ≠ []) (hnd : l.Nodup) (hch : l.IsChain G.Adj)
     (hmem : x₀ ∈ l) (hhd : l.head hne ≠ x₀) (hlast : l.getLast hne ≠ x₀)
     (hmax : ∀ l' : List V, l'.Nodup → l'.IsChain G.Adj → x₀ ∈ l' → l'.length ≤ l.length)
-    (hlt : l.length < Fintype.card V)
-    (a b c d : V) (hR : (Finset.univ.filter (fun t => t ∉ l)) = {a, b, c, d}) (hd : a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d)
+    (hlt : l.length < 𝒣 V)
+    (a b c d : V) (hR : (𝒞.filter (fun t => t ∉ l)) = {a, b, c, d}) (hd : a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d)
     (hadj : G.Adj a b ∧ G.Adj a c ∧ G.Adj a d ∧ G.Adj b c ∧ G.Adj b d ∧ G.Adj c d)
     (hm : l.length = 2 * secondSmallestDegree G + 2) : False := by
   classical
@@ -4263,9 +4249,9 @@ lemma Cadre.R4_clique [Nontrivial V] [DecidableRel G.Adj] {x₀ : V} {l : List V
     refine b24_core (l := l.reverse) hconn hb hH hmin hx0 hδ hne' hnd' hch' hmem' hhd' hlast' hmax'
       hlt' a b c d ?_ hd hadj ?_ ?_
     · rw [← hR]; ext t; simp
-    · rw [List.length_reverse]; exact hm
+    · rw [𝒪]; exact hm
     · intro i hi he
-      rw [List.length_reverse] at hi ⊢
+      rw [𝒪] at hi ⊢
       rw [Cadre.getD_reverse l x₀ hi] at he
       push Not at hwl
       obtain ⟨j, hj, hjx, hbad⟩ := hwl
@@ -4277,14 +4263,13 @@ lemma b25_hx0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V}
   by_contra hlt
   push Not at hlt
   have hlen : 1 < (degreeSequence G).length := by
-    simp only [degreeSequence, Multiset.length_sort, Multiset.card_map, Finset.card_val,
-      Finset.card_univ]
-    exact Fintype.one_lt_card
+    simp only [degreeSequence, 𝓴, 𝓮, 𝔈, 𝓥]
+    exact 𝓹
   have hsorted : (degreeSequence G).Pairwise (· ≤ ·) := by
     simp [degreeSequence]
   have hb : secondSmallestDegree G = (degreeSequence G)[1] := by
     unfold secondSmallestDegree
-    rw [List.getD_eq_getElem _ _ hlen]
+    rw [𝒜 _ _ hlen]
   have hle1 : ((degreeSequence G).filter (fun d => decide (d < secondSmallestDegree G))).length ≤ 1 := by
     rcases hds : degreeSequence G with _ | ⟨a, _ | ⟨b, tail⟩⟩
     · simp [hds] at hlen
@@ -4294,42 +4279,42 @@ lemma b25_hx0 [Nontrivial V] [DecidableRel G.Adj] {x₀ : V}
       rw [hds] at hsorted
       have ht : ∀ t ∈ tail, b ≤ t := by
         intro t ht
-        exact (List.pairwise_cons.mp (List.pairwise_cons.mp hsorted).2).1 t ht
+        exact (𝔧.mp (𝔧.mp hsorted).2).1 t ht
       rw [hbb]
-      simp only [List.filter_cons]
+      simp only [𝕥]
       have : tail.filter (fun d => decide (d < b)) = [] := by
-        rw [List.filter_eq_nil_iff]
+        rw [𝕤]
         intro t htt; have := ht t htt; simp; omega
       simp only [this]
       by_cases h1 : a < b <;> simp [h1]
-  have hcnt : 2 ≤ (Finset.univ.filter (fun w => G.degree w < secondSmallestDegree G)).card := by
-    have h2 : ({x₀, v} : Finset V) ⊆ Finset.univ.filter (fun w => G.degree w < secondSmallestDegree G) := by
+  have hcnt : 2 ≤ (𝒞.filter (fun w => G.degree w < secondSmallestDegree G)).card := by
+    have h2 : ({x₀, v} : Finset V) ⊆ 𝒞.filter (fun w => G.degree w < secondSmallestDegree G) := by
       intro w hw
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [𝒠, 𝒡] at hw
+      simp only [𝒝, 𝒱, true_and]
       rcases hw with rfl | rfl
       · exact lt_of_le_of_lt (hmin v) hlt
       · exact hlt
-    have := Finset.card_le_card h2
-    rwa [Finset.card_pair (Ne.symm hv)] at this
+    have := 𝒦 h2
+    rwa [𝓂 (Ne.symm hv)] at this
   have heq : ((degreeSequence G).filter (fun d => decide (d < secondSmallestDegree G))).length
-      = (Finset.univ.filter (fun w => G.degree w < secondSmallestDegree G)).card := by
-    have hm : (degreeSequence G : Multiset ℕ) = Finset.univ.val.map (fun w => G.degree w) := by
+      = (𝒞.filter (fun w => G.degree w < secondSmallestDegree G)).card := by
+    have hm : (degreeSequence G : Multiset ℕ) = 𝒞.val.map (fun w => G.degree w) := by
       simp [degreeSequence]
     have := congrArg (fun m : Multiset ℕ => (m.filter (fun d => d < secondSmallestDegree G)).card) hm
-    simp only [Multiset.filter_map, Multiset.card_map] at this
-    rw [Finset.card_def, Finset.filter_val]
-    have h3 : (Multiset.filter (fun d => d < secondSmallestDegree G) (degreeSequence G : Multiset ℕ)).card
+    simp only [𝔴, 𝓮] at this
+    rw [𝕒, 𝔿]
+    have h3 : (𝔶 (fun d => d < secondSmallestDegree G) (degreeSequence G : Multiset ℕ)).card
         = ((degreeSequence G).filter (fun d => decide (d < secondSmallestDegree G))).length := by
-      simp [Multiset.filter_coe]
+      simp [𝔵]
     rw [← h3]
     simpa [Function.comp_def] using this
   omega
 lemma thm_D_all [Nontrivial V] [DecidableRel G.Adj] (hconn : G.Connected)
     (hb : ∀ c : V, (G.induce {x | x ≠ c}).Connected)
     (hH : ∀ x, distEven G x ≤ 1 + secondSmallestDegree G)
-    (hn1 : 2 * secondSmallestDegree G + 3 ≤ Fintype.card V)
-    (hn2 : Fintype.card V ≤ 2 * secondSmallestDegree G + 6) :
+    (hn1 : 2 * secondSmallestDegree G + 3 ≤ 𝒣 V)
+    (hn2 : 𝒣 V ≤ 2 * secondSmallestDegree G + 6) :
     ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
   classical
   obtain ⟨x₀, hx₀⟩ := G.exists_minimal_degree_vertex
@@ -4343,8 +4328,8 @@ lemma thm_D_all [Nontrivial V] [DecidableRel G.Adj] (hconn : G.Connected)
     have hmg := Cadre.m_ge hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
     have hg3 := Cadre.R_ge3 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
     have hrc := Cadre.R_card hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt
-    have hcase : (Finset.univ.filter (fun t => t ∉ l)).card = 3 ∨
-        (Finset.univ.filter (fun t => t ∉ l)).card = 4 := by omega
+    have hcase : (𝒞.filter (fun t => t ∉ l)).card = 3 ∨
+        (𝒞.filter (fun t => t ∉ l)).card = 4 := by omega
     rcases hcase with h3 | h4
     · obtain ⟨u, v, w, hR, huv, hvw, huw, h1, h2, h3'⟩ :=
         Cadre.R3 hconn hb hH hmin hx0 hδ hne hnd hch hmem hhd hlast hmax hlt h3
