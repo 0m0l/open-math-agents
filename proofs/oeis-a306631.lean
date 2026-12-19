@@ -4427,3 +4427,5 @@ theorem solution : OMA.R_oeis_a306631_R1.H2 := by
 end Sol_1
 theorem OMA.solution : type_of% @OMA.S_oeis_a306631.main :=
   OMA.R_oeis_a306631_R1.main Sol_0.solution Sol_1.solution
+
+-- checker infrastructure retry marker; removed in the next commit
