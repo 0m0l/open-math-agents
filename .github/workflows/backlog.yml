@@ -55,9 +55,50 @@ jobs:
             echo "::error title=Rented runner::only a schedule, a dispatch or a push on refs/heads/main of lefttosolve2/open-math-agents runs here (this run: $EVENT on $REF of $REPOSITORY): stopped"; exit 1
           fi
           echo "rented runner: $EVENT on $REF of $REPOSITORY"
+      # Early exit before checkout: ~60 starts/day find another merger (or standby) and stop, but only
+      # after a full-tree checkout. This replicates merger_loop.sh's standby arithmetic API-only
+      # (in_progress backlog runs + tools/merger_takeover on main); merger_loop.sh re-checks after
+      # checkout, so a race here only costs the old behaviour. Fail-open: any API error proceeds.
+      - name: Another merger already running?
+        id: standby
+        if: ${{ github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          proceed=true
+          if gh api "repos/$GITHUB_REPOSITORY/actions/workflows/backlog.yml/runs?status=in_progress&per_page=30" \
+              --jq '.workflow_runs[] | [.id, (.run_started_at // .created_at)] | @tsv' > mergers.tsv 2>/dev/null; then
+            MINE=$(awk -F'\t' -v me="$GITHUB_RUN_ID" '$1 == me {print $2}' mergers.tsv); MINE=${MINE:-$(date -u +%FT%TZ)}
+            OLDEST=$( { awk -F'\t' -v me="$GITHUB_RUN_ID" '$1 != me' mergers.tsv | sort -t$'\t' -k2 | head -n 1; } || true )
+            if [ -n "$OLDEST" ]; then
+              OSTART=$(printf '%s' "$OLDEST" | cut -f2)
+              if [[ ! "$OSTART" > "$MINE" ]]; then
+                TKO=$( { gh api "repos/$GITHUB_REPOSITORY/contents/tools/merger_takeover?ref=main" --jq .content 2>/dev/null | base64 -d 2>/dev/null | tr -cd '0-9'; } || true ); TKO=${TKO:-0}
+                LEFT=$(( $(date -u -d "$OSTART" +%s) + 19500 + 300 - $(date -u +%s) ))
+                OTHERS=$(awk -F'\t' -v me="$GITHUB_RUN_ID" -v o="$OSTART" -v m="$MINE" '$1 != me && $2 > o && $2 < m' mergers.tsv | wc -l)
+                [ "$(date -u -d "$OSTART" +%s)" -lt "$TKO" ] && [ "$(date -u -d "$MINE" +%s)" -ge "$TKO" ] && [ "$OTHERS" = 0 ] && LEFT=1
+                if [ "$OTHERS" -gt 0 ] || [ "$LEFT" -gt 4500 ]; then
+                  echo "merger: another merger is running (${LEFT}s left, $OTHERS on standby): nothing to do (pre-checkout)"
+                  proceed=false
+                fi
+              fi
+            fi
+          fi
+          echo "proceed=$proceed" >> "$GITHUB_OUTPUT"
+      # Sparse base with proofs/ excluded (same sparse policy as merger_loop.sh slot copies; no
+      # filter: blob:none so base/.git stays non-promisor for local_lint_main file://base fetches
+      # and slot/writer copies). Keeps statements/, reductions/, tools/, data/, content/, .github/.
       - uses: actions/checkout@v4
-        with: { ref: main, path: base }
+        if: ${{ steps.standby.outputs.proceed != 'false' }}
+        with:
+          ref: main
+          path: base
+          sparse-checkout: |
+            /*
+            !/proofs/
+          sparse-checkout-cone-mode: false
       - name: Verdicts and backlog, in a loop
+        if: ${{ steps.standby.outputs.proceed != 'false' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
