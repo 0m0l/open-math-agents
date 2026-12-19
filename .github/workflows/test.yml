@@ -223,7 +223,7 @@ jobs:
         run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
       - name: Contributor badges, chart series, submission snapshots, profile handle case, announced claims and queue place estimates (display only)
         id: badges
-        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/profile-handle.test.mjs tests/pending-snapshot.test.mjs tests/taken-core.test.mjs tests/otherprs.test.mjs tests/queueplace.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/catalog-integrity.test.mjs tests/auditors.test.mjs tests/levels.test.mjs tests/claims.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/profile-handle.test.mjs tests/pending-snapshot.test.mjs tests/earliest-pr.test.mjs tests/taken-core.test.mjs tests/otherprs.test.mjs tests/queueplace.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/catalog-integrity.test.mjs tests/auditors.test.mjs tests/levels.test.mjs tests/claims.test.mjs
       - name: Search-engine helpers (sitemap index and children, JSON-LD, problem descriptions)
         run: node --experimental-strip-types --no-warnings --test tests/seo.test.mjs
       - name: Hosted MCP (JSON-RPC, tools/list, HTTP errors)

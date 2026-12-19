@@ -150,14 +150,63 @@ map "$T/ws3" "$T/m4" "$T/q4" || fail "4: map failed: $(cat "$T/m4.log")"
 grep -q $'^proofs/c.lean\t300\t' "$T/m4" || fail "4: #300's file not mapped: $(files "$T/m4")"
 [[ ! -s $T/m4.nohead && ! -s $T/m4.missing ]] || fail "4: nohead/missing: $(cat "$T/m4.nohead" "$T/m4.missing")"
 
-# 5. a batch with no head on GitHub (#999): the fetch by name fails, listed here as before (#999 cannot land), and not
-# shared again (young shared heads seen)
+# 5. a batch with no head on GitHub (#999, as #160638 on 19 Dec): the fetch of its chunk fails, each ref fetched again
+# alone, #999's "couldn't find remote ref": nohead (it cannot land), the shared heads still taken, no full listing (was:
+# listed here, the one ls-remote that times out when GitHub is slow, every batch then unread and #160638 holding every
+# receipt); #101 beside it in the same fetch still read; not shared again (young shared heads seen)
 printf '101 alice 2026-12-01T00:00:00Z\n999 dave 2026-12-04T00:00:00Z\n' > "$T/q5"
+echo 101 > "$T/q5.updated"
 map "$T/ws3" "$T/m5" "$T/q5" || fail "5: map failed: $(cat "$T/m5.log")"
-[[ $(full) == 2 ]] || fail "5: $(full) full listings, want 2"
-grep -qx 999 "$T/m5.nohead" || fail "5: #999 not in nohead"
-grep -q "could not be fetched: listed here" "$T/m5.log" || fail "5: log: $(cat "$T/m5.log")"
+[[ $(full) == 1 ]] || fail "5: $(full) full listings, want 1 (none here)"
+grep -qx 999 "$T/m5.nohead" && [[ ! -s $T/m5.missing && $(files "$T/m5") == "proofs/a.lean	101 " ]] ||
+  fail "5: nohead $(cat "$T/m5.nohead"), missing $(cat "$T/m5.missing"), map $(files "$T/m5")"
+grep -q "open batches map: no head on GitHub (cannot land): #999" "$T/m5.log" && grep -q "2 read again by name" "$T/m5.log" ||
+  fail "5: log: $(cat "$T/m5.log")"
+grep -q "listed here" "$T/m5.log" && fail "5: listed here: $(cat "$T/m5.log")"
 [[ $(tags | wc -l) == 1 ]] || fail "5: shared again beside young heads: $(tags | tr '\n' ' ')"
+# (5d) the fetches one by one past BATCH_HEADS_SHARE_FETCH_SECONDS (#101's alone takes 7 s here): listed here, as
+# before (fail closed), not #999 fetched past it; each fetch by name negotiated from main as here (--negotiation-tip)
+rg=$(sed -n 's/^exec \(.*\) "\$@"$/\1/p' "$T/bin/git")
+cat > "$T/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in
+  *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
+  *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
+  *" fetch "*"refs/pull/"*) echo x >> "$T/byname"; echo "\$*" >> "$T/byname.args"
+    [[ " \$* " == *"refs/pull/101/head:"* && " \$* " != *"refs/pull/999/head:"* ]] && sleep 7 ;;
+esac
+exec $rg "\$@"
+SH
+rm -f "$T/byname.args"; f0=$(full)
+BATCH_HEADS_SHARE_FETCH_SECONDS=10 map "$T/ws3" "$T/m5d" "$T/q5" || fail "5d: map failed: $(cat "$T/m5d.log")"
+[[ $(full) == $(( f0 + 1 )) ]] && grep -q "ERROR BUDGET EXHAUSTED: .*not all fetched one by one within BATCH_HEADS_SHARE_FETCH_SECONDS (10 s): listed here" "$T/m5d.log" && grep -q "::warning title=open heads budget exhausted::" "$T/m5d.log" ||
+  fail "5d: $(( $(full) - f0 )) listings: $(cat "$T/m5d.log")"
+[[ $(grep -c . "$T/byname.args") == 2 ]] || fail "5d: $(grep -c . "$T/byname.args") fetches by name (want 2: the chunk, #101 alone)"
+[[ $(grep -c -- '--negotiation-tip=' "$T/byname.args") == 2 ]] || fail "5d: fetches by name without --negotiation-tip: $(cat "$T/byname.args")"
+sed -i '$d' "$T/full"   # (5d's listing not counted: the counts below as they were)
+rm -f "$T/q5.updated"
+# (5c) a fetch failing otherwise (the network): listed here, as before
+rg=$(sed -n 's/^exec \(.*\) "\$@"$/\1/p' "$T/bin/git")   # (the real git, as the stub has it)
+cat > "$T/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in
+  *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
+  *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
+  *" fetch "*"refs/pull/"*) echo x >> "$T/byname"; echo "fatal: unable to access (test): Operation timed out" >&2; exit 128 ;;
+esac
+exec $rg "\$@"
+SH
+map "$T/ws3" "$T/m5c" "$T/q5" || fail "5c: map failed: $(cat "$T/m5c.log")"
+[[ $(full) == 2 ]] && grep -q "could not be fetched: listed here" "$T/m5c.log" || fail "5c: $(full) full listings: $(cat "$T/m5c.log")"
+cat > "$T/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in
+  *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
+  *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
+  *" fetch "*"refs/pull/"*) echo x >> "$T/byname" ;;
+esac
+exec $rg "\$@"
+SH
 # 5b. #999 without a head in the shared listing too ("nohead"): taken as such, not read again, no full listing
 clear_tags; map "$T/ws1" "$T/m5b1" "$T/q5" || fail "5b: map failed"; [[ $(full) == 3 ]] || fail "5b: $(full) full listings, want 3"
 git -C "$T/origin.git" cat-file blob "$(tags):nohead" | grep -qx 999 || fail "5b: #999 not shared as nohead"

@@ -110,5 +110,8 @@ if SITE_TREE_TRIES=2 SITE_TREE_RETRY_SECONDS=0 with_files "$m1" 0 2>/dev/null; t
 [[ $(tr '\n' ' ' < "$T/slept") == "0 " ]] || fail "5: SITE_TREE_TRIES 2: pauses $(tr '\n' ' ' < "$T/slept")"
 ls "$BC"/index.* > /dev/null 2>&1 && fail "5: an index left behind"
 
+# 6. The heads not listed: the batches that may hold the caller's files read by name (tests/test_open_map_named.sh)
+bash "$here/tests/test_open_map_named.sh" || fail "6: tests/test_open_map_named.sh"
+
 (( FAILS == 0 )) || { echo "$FAILS failures" >&2; exit 1; }
 echo "open map main: all checks passed"
