@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 103i:12"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -2591,6 +2591,90 @@ GH
   grep -q 'more than 2 pages' "$BC/log" || { echo "pages: not logged: $(cat "$BC/log")"; FAILS=1; }
   rm -rf "$r"; exit "$FAILS"
 ) || fail "103h: the recheck outbox's pull (above)"
+
+fi
+# 103i. (Julian 19 Dec 2026, live-prep-3: "all 3 outbox uploads fail" kept no durable record) recheck_outbox_lost, the
+# batch job's last step when its 3 uploads failed (site_batch.sh --recheck-lost), and the pull of what it keeps:
+# - an empty outbox: nothing sent, nothing kept, 0
+# - the site takes the mismatches at the last try (its kill switch is the record): 0, no tag
+# - the site refuses: the outbox kept as the tag <SITE_RECHECK_LOST_REF>/<run>-<attempt>-<name> (its file the outbox), 0
+# - a later run pulls the tag: its mismatches join the outbox (acceptance held), sent first; the tag deleted only once the
+#   site took them; a tag that cannot be read, or a listing that fails, holds acceptance and is never deleted
+# - neither the site nor the tag (or no SITE_RECHECK_LOST_REF): 1, "NOT durable"
+# - the command form end to end (no site read, no token check first): the tag kept, 0
+if want 103i; then
+(
+  FAILS=0
+  r=$fx/u99i; rm -rf "$r"; mkdir -p "$r"
+  eval "$(sed -n '/^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_list() {/,/^}/p; /^recheck_outbox_take() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^recheck_lost_prefix() {/,/^}/p; /^recheck_lost_remote() {/p; /^recheck_lost_git() {/,/^}/p; /^recheck_lost_take() {/,/^}/p; /^recheck_outbox_lost() {/,/^}/p' "$here/tools/site_batch.sh")"
+  for f in recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_pull recheck_outbox_pending recheck_outbox_send recheck_lost_prefix recheck_lost_remote recheck_lost_git recheck_lost_take recheck_outbox_lost; do
+    declare -F "$f" > /dev/null || { echo "$f not found"; FAILS=1; }
+  done
+  (( FAILS == 0 )) || exit 1
+  BC=$r/.bc; mkdir -p "$BC"; log() { printf '%s\n' "$*" >> "$BC/log"; }
+  token() { echo t; }; sleep() { :; }; SITE=http://127.0.0.1:9; REPO=o/r; unset GH_TOKEN SITE_RECHECK_ARTIFACTS
+  export SITE_RECHECK_OUTBOX=$BC/rbox.jsonl
+  curl() { cat >> "$BC/rbody"; printf '%s' "${CODE:-200}"; }
+  git init -q --bare "$r/origin.git"
+  export SITE_RECHECK_LOST_REMOTE=$r/origin.git SITE_RECHECK_LOST_REF=refs/tags/oma-recheck-lost SITE_RECHECK_LOST_NAME=3 GITHUB_RUN_ID=500 GITHUB_RUN_ATTEMPT=2
+  tags() { git -C "$r/origin.git" for-each-ref --format='%(refname)' refs/tags/; }
+  two() { printf '%s\n' '{"seq": 71, "match": false, "detail": "here: rejected: x"}' '{"seq": 72, "match": false, "detail": "here: rejected: y"}' > "$SITE_RECHECK_OUTBOX"; }
+  # (1) nothing lost
+  recheck_outbox_lost || { echo "empty: 1"; FAILS=1; }
+  [[ ! -e $BC/rbody && -z $(tags) ]] || { echo "empty: something sent or kept"; FAILS=1; }
+  # (2) the site takes them at the last try
+  two; recheck_outbox_lost || { echo "site took: 1"; FAILS=1; }
+  jq -se 'map([.results[] | .seq]) == [[71, 72]]' "$BC/rbody" > /dev/null || { echo "site took: body $(cat "$BC/rbody")"; FAILS=1; }
+  [[ -z $(tags) && ! -e $SITE_RECHECK_OUTBOX ]] || { echo "site took: a tag $(tags), or the outbox kept"; FAILS=1; }
+  grep -q "ALERT recheck lost: 2 mismatch(es) (seqs: 71 72) taken by the site at the last try" "$BC/log" || { echo "site took: not logged: $(cat "$BC/log")"; FAILS=1; }
+  # (3) the site refuses: the tag
+  rm -f "$BC/rbody" "$BC/log"; two
+  CODE=503 recheck_outbox_lost || { echo "tag: 1: $(cat "$BC/log")"; FAILS=1; }
+  [[ $(tags) == refs/tags/oma-recheck-lost/500-2-3 ]] || { echo "tag: tags $(tags)"; FAILS=1; }
+  cmp -s <(git -C "$r/origin.git" cat-file blob refs/tags/oma-recheck-lost/500-2-3:oma-recheck-outbox.jsonl) "$SITE_RECHECK_OUTBOX" || { echo "tag: its file is not the outbox"; FAILS=1; }
+  [[ $(git -C "$r/origin.git" ls-tree --name-only refs/tags/oma-recheck-lost/500-2-3) == oma-recheck-outbox.jsonl &&
+     -z $(git -C "$r/origin.git" log -1 --format=%P refs/tags/oma-recheck-lost/500-2-3) ]] || { echo "tag: not one file on a parentless commit"; FAILS=1; }
+  grep -q "kept as the tag refs/tags/oma-recheck-lost/500-2-3" "$BC/log" || { echo "tag: not logged: $(cat "$BC/log")"; FAILS=1; }
+  # (4) a later job (a new runner: no outbox) pulls it: held until the site took them, then the tag deleted
+  rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=501
+  ! recheck_outbox_pending || { echo "pull: pending before the pull"; FAILS=1; }
+  recheck_outbox_pull || { echo "pull: 1: $(cat "$BC/log")"; FAILS=1; }
+  jq -se 'map(.seq) == [71, 72]' "$SITE_RECHECK_OUTBOX" > /dev/null && recheck_outbox_pending || { echo "pull: the outbox $(cat "$SITE_RECHECK_OUTBOX" 2>/dev/null)"; FAILS=1; }
+  CODE=503 recheck_outbox_send 1 && { echo "pull: send 0 on a refusal"; FAILS=1; }
+  [[ -n $(tags) ]] && recheck_outbox_pending || { echo "pull: the tag deleted before the site took it"; FAILS=1; }
+  recheck_outbox_send 1 && ! recheck_outbox_pending || { echo "pull: not sent after 200"; FAILS=1; }
+  [[ -z $(tags) ]] || { echo "pull: the tag kept once the site took it: $(tags)"; FAILS=1; }
+  # (5) a tag that cannot be read (a line that is not a result): acceptance held, never deleted
+  rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=502
+  b=$(printf '%s\n' '{"seq": 80, "match": false}' 'garbage{' | git -C "$r/origin.git" hash-object -w --stdin)
+  t=$(printf '100644 blob %s\toma-recheck-outbox.jsonl\n' "$b" | git -C "$r/origin.git" mktree)
+  c=$(git -C "$r/origin.git" -c user.name=t -c user.email=t@t commit-tree "$t" -m bad)
+  git -C "$r/origin.git" update-ref refs/tags/oma-recheck-lost/1-1-0 "$c"
+  recheck_outbox_pull && { echo "bad tag: pull 0"; FAILS=1; }
+  recheck_outbox_pending || { echo "bad tag: acceptance not held"; FAILS=1; }
+  grep -q "ALERT recheck: the lost outbox refs/tags/oma-recheck-lost/1-1-0 could not be read" "$BC/log" || { echo "bad tag: not logged: $(cat "$BC/log")"; FAILS=1; }
+  recheck_outbox_send 1
+  [[ $(tags) == refs/tags/oma-recheck-lost/1-1-0 ]] && recheck_outbox_pending || { echo "bad tag: deleted or acceptance released"; FAILS=1; }
+  git -C "$r/origin.git" update-ref -d refs/tags/oma-recheck-lost/1-1-0
+  # (6) a listing that fails: acceptance held
+  rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=503
+  SITE_RECHECK_LOST_REMOTE=$r/none.git recheck_outbox_pull && { echo "listing: pull 0"; FAILS=1; }
+  recheck_outbox_pending && grep -q "the lost outboxes (refs/tags/oma-recheck-lost/\*) could not be listed" "$BC/log" || { echo "listing: not held or not logged"; FAILS=1; }
+  # (7) neither the site nor the tag; no prefix at all
+  rm -rf "$BC"; mkdir -p "$BC"; two
+  CODE=503 SITE_RECHECK_LOST_REMOTE=$r/none.git recheck_outbox_lost && { echo "neither: 0"; FAILS=1; }
+  grep -q "neither the site nor the tag refs/tags/oma-recheck-lost/503-2-3 took them: NOT durable" "$BC/log" || { echo "neither: not logged: $(cat "$BC/log")"; FAILS=1; }
+  CODE=503 SITE_RECHECK_LOST_REF= recheck_outbox_lost && { echo "no prefix: 0"; FAILS=1; }
+  grep -q "no SITE_RECHECK_LOST_REF to keep them: NOT durable" "$BC/log" || { echo "no prefix: not logged"; FAILS=1; }
+  [[ -s $SITE_RECHECK_OUTBOX ]] || { echo "neither: the outbox dropped"; FAILS=1; }
+  # (8) the command form, end to end: the site down (nothing listens), the tag kept
+  rm -f "$BC/log"; unset -f curl sleep token log
+  rc=0; env REPO=o/r WS="$r/ws" BC="$BC/run" OMA_SITE=http://127.0.0.1:9 SITE_OIDC=t GITHUB_RUN_ID=504 \
+    bash "$here/tools/site_batch.sh" --recheck-lost 2> "$BC/e2e.log" || rc=$?
+  [[ $rc == 0 && $(tags) == refs/tags/oma-recheck-lost/504-2-3 ]] || { echo "command: rc $rc, tags $(tags): $(tail -3 "$BC/e2e.log")"; FAILS=1; }
+  grep -q "ALERT recheck lost: 2 mismatch(es) (seqs: 71 72) the site has not taken kept as the tag" "$BC/e2e.log" || { echo "command: not logged: $(cat "$BC/e2e.log")"; FAILS=1; }
+  rm -rf "$r"; exit "$FAILS"
+) || fail "103i: the lost recheck outbox (above)"
 
 fi
 # 103d. (review P1-5) A statement credited at the checking server's accept (final on the site, on main only once
