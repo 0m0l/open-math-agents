@@ -13,7 +13,7 @@ numbers a report's answer leaves out of its results, not recorded, once), renews
 once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
 logged to renew503.log; renew503n: the next <n> renewals answer 503 desk_unavailable; renew_status "<code>": every
 renewal answers that code), report_releases (a report drops the receipts it recorded from the claim's held), report503 (the next <n> reports, the
-file's number, empty: 1, answer 503 and record nothing), nonolocal (a claim's noLocal is not echoed: an older site), claim_local.json (the files of the next claim with needsLocalOnly, served once; nolocalonly: an older site, ignored), owed.json (the sweep's files), earliest.json; every request is logged
+file's number, empty: 1, answer 503 and record nothing), nonolocal (a claim's noLocal is not echoed: an older site), nonewpaths (newPaths likewise), claim_local.json (the files of the next claim with needsLocalOnly, served once; nolocalonly: an older site, ignored), owed.json (the sweep's files), earliest.json; every request is logged
 to requests.log, reports to reports.log, credit states to credits.log, ledger calls to verdicts.log (JSON lines)."""
 import json, os, sys, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -94,6 +94,7 @@ class H(BaseHTTPRequestHandler):
         b = json.loads(raw or b"{}")
         log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
                                  "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
+                                 **({"newPaths": b["newPaths"]} if "newPaths" in b else {}),
                                  **({"main": b["main"]} if "main" in b else {}), **({"dead": b["dead"]} if "dead" in b else {})})
         # (MOCK_SITE_LANE_TOKEN: the accept lane's bearer token, as lib/acceptlane.ts: a body without oidc and with an
         # Authorization header is the lane's: a wrong token 401; outside claim, renew, report, accept and main_state, 403;
@@ -193,6 +194,9 @@ class H(BaseHTTPRequestHandler):
             # (noLocal: echoed, as the site does, unless "nonolocal" exists: an older site that ignores it)
             nl = {"noLocal": True} if b.get("noLocal") is True and not os.path.exists(os.path.join(D, "nonolocal")) else {}
             if lo: nl["needsLocalOnly"] = True
+            # (newPaths: echoed, as the site does, unless "nonewpaths" exists: an older site that ignores it; the files
+            # served are claim.json's as set by the test, which stands for the site's filter)
+            if b.get("newPaths") is True and not os.path.exists(os.path.join(D, "nonewpaths")): nl["newPaths"] = True
             return self.send(200, {"live": True, "claim": b.get("claim"), "files": files, **nl})
         if a == "renew":   # "lapsed" in the state directory: the claim holds nothing any more
             slow = read("renewslow", "").strip()   # renewslow: seconds the next renewal takes (once)

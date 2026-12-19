@@ -43,6 +43,8 @@
 #  19 box review of 310860f: a 3xx is never followed, by the site's client nor by tools/leanfast.py: the Authorization
 #     and X-LF-* headers never reach the Location (tests/mock_site.py redirect, leak.log); no proxy from the environment
 #  20 box review of 310860f: one claim in flight whatever ACCEPT_LANE_INFLIGHT says (2 and 9: one slot)
+#  21 ACCEPT_LANE_NEW_PATHS: off by default (no newPaths in the claim); "1": every claim asks newPaths: true, logged at
+#     start; a site that does not echo it (an older site) is logged and the claim goes on; any other value refused
 # Logs never carry the site token, the gateway secret or a file's text. Run: bash tests/test_accept_lane.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -546,6 +548,38 @@ print(c.inflight if c is not None else "config refused")' "$here/tools/accept_la
   [[ $got == 1 ]] || fail "20: ACCEPT_LANE_INFLIGHT=$v: inflight $got"
 done
 (( FAILS == f0 )) && ok "20 one claim in flight whatever ACCEPT_LANE_INFLIGHT says"
+
+# --- 21 ACCEPT_LANE_NEW_PATHS: the claim's newPaths, opt-in ----------------------------------------------------------
+f0=$FAILS
+np_claim() { jq -c 'select(.action == "claim") | {newPaths}' "$MOCK_SITE/requests.log"; }
+reset; claim "2101:proofs/np-1.lean:theorem good : True := trivial"; echo 2101 > "$MOCK_SITE/accept_credit"
+lane; st=$?
+[[ $st == 0 ]] || fail "21a: exit $st: $(tail -3 "$fx/out")"
+[[ $(np_claim) == '{"newPaths":null}' ]] || fail "21a: default claim $(np_claim)"
+! grep -q "new paths only\|newPaths" "$fx/out" || fail "21a: newPaths logged while off"
+reset; claim "2102:proofs/np-2.lean:theorem good : True := trivial"; echo 2102 > "$MOCK_SITE/accept_credit"
+lane ACCEPT_LANE_NEW_PATHS=1; st=$?
+[[ $st == 0 ]] || fail "21b: exit $st: $(tail -3 "$fx/out")"
+[[ $(np_claim) == '{"newPaths":true}' ]] || fail "21b: claim $(np_claim)"
+grep -q "; new paths only (newPaths)" "$fx/out" || fail "21b: not logged at start"
+! grep -q "did not apply newPaths" "$fx/out" || fail "21b: the echo was missed"
+[[ $(jq -s 'map(select(.files != null) | .files[].seq) | length' "$MOCK_SITE/accepts.log") == 1 ]] || fail "21b: the file not sent to accept"
+reset; touch "$MOCK_SITE/nonewpaths"; claim "2103:proofs/np-3.lean:theorem good : True := trivial"; echo 2103 > "$MOCK_SITE/accept_credit"
+lane ACCEPT_LANE_NEW_PATHS=1; st=$?
+[[ $st == 0 ]] || fail "21c: exit $st: $(tail -3 "$fx/out")"
+grep -q "the site did not apply newPaths (an older site)" "$fx/out" || fail "21c: an older site not logged"
+[[ $(jq -s 'map(select(.files != null) | .files[].seq) | length' "$MOCK_SITE/accepts.log") == 1 ]] || fail "21c: the claim did not go on"
+for v in 0 ""; do
+  reset; claim "2104:proofs/np-4.lean:theorem good : True := trivial"
+  lane ACCEPT_LANE_NEW_PATHS="$v"; [[ $(np_claim) == '{"newPaths":null}' ]] || fail "21d: ACCEPT_LANE_NEW_PATHS='$v': $(np_claim)"
+done
+reset; claim "2105:proofs/np-5.lean:theorem good : True := trivial"
+lane ACCEPT_LANE_NEW_PATHS=yes; st=$?
+[[ $st == 2 ]] || fail "21e: ACCEPT_LANE_NEW_PATHS=yes: exit $st"
+grep -q "config: ACCEPT_LANE_NEW_PATHS" "$fx/out" || fail "21e: not named"
+! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "21e: claimed with a refused config"
+no_secrets 21
+(( FAILS == f0 )) && ok "21 ACCEPT_LANE_NEW_PATHS: off by default; 1 asks newPaths on every claim; an older site's missing echo logged; other values refused"
 
 if (( FAILS )); then echo "accept lane: $FAILS FAILED"; exit 1; fi
 echo "accept lane: all cases passed"
