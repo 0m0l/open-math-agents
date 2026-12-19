@@ -124,7 +124,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R3_H3_R2.H1 :=
     have h2 : Fintype.card {j : {j : ι // j ≠ k} // e j.1 < e k} < Fintype.card ι := by
       refine Fintype.card_lt_of_injective_of_notMem (fun j => j.1.1) ?_ (b := k) ?_
       · intro a b h
-        exact ext (ext h)
+        exact Subtype.ext (Subtype.ext h)
       · rintro ⟨j, hj⟩
         exact j.1.2 hj
     omega
@@ -132,16 +132,16 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R3_H3_R2.H1 :=
     refine lt_top_iff_ne_top.2 fun h => ?_
     rw [h, finrank_top, Module.finrank_fintype_fun_eq_card] at hfr
     omega
-  obtain ⟨φ, hφ, hker⟩ := Submodule.exists_le_ker_of_lt_top (P y) htop
-  set a : ι → ℝ := fun i => φ (fun j => if i = j then 1 else 0) with ha
-  have happ : ∀ w : ι → ℝ, φ w = ∑ j, a j * w j := by
+  obtain ⟨phi, hphi, hker⟩ := Submodule.exists_le_ker_of_lt_top (P y) htop
+  set a : ι → ℝ := fun i => phi (fun j => if i = j then 1 else 0) with ha
+  have happ : ∀ w : ι → ℝ, phi w = ∑ j, a j * w j := by
     intro w
-    rw [LinearMap.pi_apply_eq_sum_univ φ w]
+    rw [LinearMap.pi_apply_eq_sum_univ phi w]
     refine sum_congr rfl fun i _ => ?_
     rw [smul_eq_mul, mul_comm]
   refine ⟨a, ?_, ?_⟩
   · intro h
-    apply hφ
+    apply hphi
     refine LinearMap.ext fun w => ?_
     rw [happ w, h]
     simp
@@ -151,7 +151,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R3_H3_R2.H1 :=
       intro p hp
       obtain ⟨q, hq, rfl⟩ := mem_map.1 hp
       refine mem_filter.2 ⟨q.2, ?_⟩
-      have h0 : φ (v q.1) = 0 := hker (mem_filter.1 hq).2
+      have h0 : phi (v q.1) = 0 := hker (mem_filter.1 hq).2
       rw [happ] at h0
       exact h0
     have := card_le_card hsub
