@@ -1,213 +1,132 @@
 import OMAReductions.R_arxiv_2309_16252_R2
 
 -- Step arxiv-2309.16252.R2.H2: hypothesis H2 of reduction arxiv-2309.16252.R2
--- Credit: @sonyafarmer54-art
---
--- The universal central extension of a perfect group, built by hand. Write the group as a
--- quotient of the free group F on its elements with kernel R and put G = F / [F, R]. The map
--- from G to the group has central kernel, and a map to the base of any central extension lifts
--- to G because the lift on F sends R into the centre and so kills [F, R]. The cover is the
--- commutator subgroup P of G. Three facts about P (it is perfect, it is finitely generated, the
--- lifted map is onto) all come from one observation: modulo central elements every element is
--- in a given subgroup that meets all fibres, and central factors drop out of commutators.
+-- Credit: @R-Dson
+-- H2 := ∀ (Γ : Type) [Group Γ], Group.FG Γ → commutator Γ = ⊤ →     ∃ (P : Type) (_ : Group P), Group.FG P ∧ commutator P = ⊤ ∧       ∃ p : P →* Γ, Function.Surjective p ∧         ∀ (A B : Type) [Group A] [Group B] (q : A →* B) (f : Γ →* B),           Function.Surjective q → q.ker ≤ Subgroup.center A →           commutator A = ⊤ → Function.Surjective f →           ∃ g : P →* A, Function.Surjective g ∧ q.comp g = f.comp p
 
+-- The lifting argument below was compiled and merged as module
+-- OMA.R_arxiv_2309_16252_R1_H1_R1 (reductions/arxiv-2309.16252.R1.H1.R1.lean).
+-- Only Mathlib imports are allowed beyond the step's own module, so the
+-- lemmas are copied here rather than imported.
+namespace NikolovLift
+open Function
 open scoped commutatorElement
+/-- The image of a commutator subgroup under an epimorphism. -/
+private theorem derived_image {F G : Type} [Group F] [Group G] (f : F →* G) (hf : Surjective f) :
+    (commutator F).map f = commutator G := by
+  rw [map_commutator_eq, MonoidHom.range_eq_top.mpr hf, commutator_def]
 
-/-- Multiplying the left entry of a commutator by a central element does not change it. -/
-theorem OMA.pc_comm_left {A : Type*} [Group A] (i z b : A) (hz : ∀ g : A, g * z = z * g) :
-    ⁅i * z, b⁆ = ⁅i, b⁆ := by
-  rw [commutatorElement_def, commutatorElement_def, mul_inv_rev]
-  have h1 : i * z * b * (z⁻¹ * i⁻¹) * b⁻¹ = i * (z * b * z⁻¹) * i⁻¹ * b⁻¹ := by group
-  rw [h1, ← hz b, mul_inv_cancel_right]
+private theorem descend {I A : Type} [Group A] (w : I → FreeGroup I) (e : FreeGroup I →* A)
+    (he : ∀ i, e (FreeGroup.of i) = e (w i)) :
+    ∃ g : PresentedGroup (Set.range fun i => FreeGroup.of i * (w i)⁻¹) →* A,
+      ∀ u, g (PresentedGroup.mk _ u) = e u := by
+  let R := Set.range fun i => FreeGroup.of i * (w i)⁻¹
+  have ker : Subgroup.normalClosure R ≤ e.ker := by
+    apply Subgroup.normalClosure_le_normal
+    rintro _ ⟨i,rfl⟩
+    simp [MonoidHom.mem_ker,he]
+  exact ⟨QuotientGroup.lift _ e (fun x hx => MonoidHom.mem_ker.mp (ker hx)), fun _ => rfl⟩
 
-/-- Multiplying the right entry of a commutator by a central element does not change it. -/
-theorem OMA.pc_comm_right {A : Type*} [Group A] (a j w : A) (hw : ∀ g : A, g * w = w * g) :
-    ⁅a, j * w⁆ = ⁅a, j⁆ := by
-  rw [commutatorElement_def, commutatorElement_def, mul_inv_rev]
-  have h1 : a * (j * w) * a⁻¹ * (w⁻¹ * j⁻¹) = a * j * (w * a⁻¹ * w⁻¹) * j⁻¹ := by group
-  rw [h1, ← hw a⁻¹, mul_inv_cancel_right]
+/-- An image surjecting modulo a central kernel contains the whole derived
+subgroup. In a perfect total group the lifted homomorphism is surjective. -/
+private theorem central_surj {P A B : Type} [Group P] [Group A] [Group B]
+    (g : P →* A) (q : A →* B) (hc : q.ker ≤ Subgroup.center A)
+    (hs : Surjective (q.comp g)) (perf : commutator A = ⊤) : Surjective g := by
+  have decomp (a : A) : ∃ p : P, ∃ z : Subgroup.center A, a = g p * z.val := by
+    obtain ⟨p,hp⟩ := hs (q a)
+    change q (g p) = q a at hp
+    refine ⟨p,⟨(g p)⁻¹*a, hc ?_⟩, by simp⟩
+    simp [MonoidHom.mem_ker,hp]
+  apply MonoidHom.range_eq_top.mp
+  apply top_unique
+  rw [← perf, commutator_eq_closure, Subgroup.closure_le]
+  rintro _ ⟨a,b,rfl⟩
+  obtain ⟨x,z,rfl⟩ := decomp a
+  obtain ⟨y,t,rfl⟩ := decomp b
+  refine ⟨⁅x,y⁆, ?_⟩
+  rw [map_commutatorElement,commutatorElement_mul_left_eq_conj_mul,
+    (show Commute z.val (g y * t.val) from (Subgroup.mem_center_iff.mp z.property _).symm).commutator_eq]
+  rw [commutatorElement_mul_right_eq_mul_conj,
+    (show Commute (g x) t.val from Subgroup.mem_center_iff.mp t.property _).commutator_eq]
+  simp
 
-/-- The central trick. Let `φ : A →* B` have central kernel and let `I` be a subgroup of `A` that
-meets every fibre of `φ` over the image. Then every commutator of `A` is a commutator of two
-elements of `I`. -/
-theorem OMA.pc_trick {A B : Type*} [Group A] [Group B] (φ : A →* B)
-    (hker : φ.ker ≤ Subgroup.center A) (I : Subgroup A) (hI : ∀ a : A, ∃ i ∈ I, φ i = φ a) :
-    commutator A ≤ ⁅I, I⁆ := by
-  have hcover : ∀ a : A, ∃ i ∈ I, ∃ z ∈ Subgroup.center A, a = i * z := by
-    intro a
-    obtain ⟨i, hi, he⟩ := hI a
-    refine ⟨i, hi, i⁻¹ * a, hker ?_, (mul_inv_cancel_left i a).symm⟩
-    rw [MonoidHom.mem_ker, map_mul, map_inv, he, inv_mul_cancel]
-  rw [commutator_def, Subgroup.commutator_le]
-  intro a _ b _
-  obtain ⟨i, hi, z, hz, rfl⟩ := hcover a
-  obtain ⟨j, hj, w, hw, rfl⟩ := hcover b
-  rw [OMA.pc_comm_left i z _ (Subgroup.mem_center_iff.1 hz),
-    OMA.pc_comm_right i j w (Subgroup.mem_center_iff.1 hw)]
-  exact Subgroup.commutator_mem_commutator hi hj
-
-/-- The commutator of a subgroup with itself lies in the subgroup. -/
-theorem OMA.pc_self {A : Type*} [Group A] (I : Subgroup A) : ⁅I, I⁆ ≤ I := by
-  rw [Subgroup.commutator_le]
-  intro a ha b hb
-  rw [commutatorElement_def]
-  exact I.mul_mem (I.mul_mem (I.mul_mem ha hb) (I.inv_mem ha)) (I.inv_mem hb)
-
-/-- A surjection onto a perfect group is already surjective on the commutator subgroup. -/
-theorem OMA.pc_exists {G Γ : Type*} [Group G] [Group Γ] (π : G →* Γ)
-    (hπ : Function.Surjective π) (hΓ : commutator Γ = ⊤) (γ : Γ) :
-    ∃ c ∈ commutator G, π c = γ := by
-  have h : (commutator G).map π = ⊤ := by
-    rw [commutator_def, Subgroup.map_commutator, Subgroup.map_top_of_surjective π hπ,
-      ← commutator_def, hΓ]
-  have hγ : γ ∈ (commutator G).map π := by
-    rw [h]
-    exact Subgroup.mem_top γ
-  exact Subgroup.mem_map.1 hγ
-
-/-- The commutator subgroup of a central extension of a perfect group is perfect. -/
-theorem OMA.pc_perfect {G Γ : Type*} [Group G] [Group Γ] (π : G →* Γ)
-    (hπ : Function.Surjective π) (hker : π.ker ≤ Subgroup.center G) (hΓ : commutator Γ = ⊤) :
-    commutator (commutator G) = ⊤ := by
-  rw [eq_top_iff]
-  intro x _
-  have h1 : commutator G ≤ ⁅commutator G, commutator G⁆ :=
-    OMA.pc_trick π hker _ (fun a => OMA.pc_exists π hπ hΓ (π a))
-  have hmap : (commutator (commutator G)).map (commutator G).subtype =
-      ⁅commutator G, commutator G⁆ := by
-    have h := Subgroup.map_commutator (⊤ : Subgroup (commutator G)) ⊤ (commutator G).subtype
-    rw [← MonoidHom.range_eq_map, Subgroup.range_subtype] at h
-    exact h
-  have h2 := h1 x.2
-  rw [← hmap] at h2
-  obtain ⟨y, hy, hyx⟩ := Subgroup.mem_map.1 h2
-  have e : y = x := Subtype.ext hyx
-  rw [← e]
-  exact hy
-
-/-- The commutator subgroup of a central extension of a finitely generated perfect group is
-finitely generated: it is generated by lifts of the generators. -/
-theorem OMA.pc_fg {G Γ : Type*} [Group G] [Group Γ] (π : G →* Γ)
-    (hπ : Function.Surjective π) (hker : π.ker ≤ Subgroup.center G) (hΓ : commutator Γ = ⊤)
-    (hfg : Group.FG Γ) : Group.FG (commutator G) := by
-  obtain ⟨S, hS, hfin⟩ := Group.fg_iff.1 hfg
-  obtain ⟨p, hpdef⟩ : ∃ p : commutator G →* Γ, p = π.comp (commutator G).subtype := ⟨_, rfl⟩
-  have hp : Function.Surjective p := by
-    intro γ
-    obtain ⟨c, hc, hcγ⟩ := OMA.pc_exists π hπ hΓ γ
-    refine ⟨⟨c, hc⟩, ?_⟩
-    rw [hpdef]
-    exact hcγ
-  have hpker : p.ker ≤ Subgroup.center (commutator G) := by
-    intro x hx
-    have hx1 : π (x : G) = 1 := by
-      have := MonoidHom.mem_ker.1 hx
-      rw [hpdef] at this
-      exact this
-    have hx' : (x : G) ∈ Subgroup.center G := hker (MonoidHom.mem_ker.2 hx1)
-    rw [Subgroup.mem_center_iff] at hx' ⊢
-    intro y
-    exact Subtype.ext (hx' y)
-  have hσ : ∀ γ, p (Function.surjInv hp γ) = γ := Function.surjInv_eq hp
-  obtain ⟨H, hHdef⟩ : ∃ H : Subgroup (commutator G),
-      H = Subgroup.closure (Function.surjInv hp '' S) := ⟨_, rfl⟩
-  have hH : H.map p = ⊤ := by
-    rw [hHdef, MonoidHom.map_closure, Set.image_image]
-    simp only [hσ, Set.image_id']
-    exact hS
-  have h1 : commutator (commutator G) ≤ ⁅H, H⁆ := by
-    apply OMA.pc_trick p hpker H
-    intro a
-    have : p a ∈ H.map p := by
-      rw [hH]
-      exact Subgroup.mem_top _
-    exact Subgroup.mem_map.1 this
-  have h2 : H = ⊤ := by
-    rw [eq_top_iff, ← OMA.pc_perfect π hπ hker hΓ]
-    exact h1.trans (OMA.pc_self H)
-  rw [hHdef] at h2
-  exact Group.fg_iff.2 ⟨Function.surjInv hp '' S, h2, hfin.image _⟩
-
-/-- Every group is the quotient of a group `G` by a central subgroup in such a way that every
-map to the base of a central extension lifts to `G`. Here `G` is the free group on the
-elements, modulo the commutators of arbitrary elements with relations. -/
-theorem OMA.pc_central_cover (Γ : Type) [Group Γ] :
-    ∃ (G : Type) (_ : Group G) (π : G →* Γ), Function.Surjective π ∧
-      π.ker ≤ Subgroup.center G ∧
-      ∀ (A B : Type) [Group A] [Group B] (q : A →* B) (f : Γ →* B),
-        Function.Surjective q → q.ker ≤ Subgroup.center A →
-        ∃ ψ : G →* A, q.comp ψ = f.comp π := by
-  obtain ⟨π₀, hπ₀⟩ : ∃ π₀ : FreeGroup Γ →* Γ, π₀ = FreeGroup.lift id := ⟨_, rfl⟩
-  have hπ₀of : ∀ γ : Γ, π₀ (FreeGroup.of γ) = γ := by
-    intro γ
-    rw [hπ₀, FreeGroup.lift_apply_of]
-    rfl
-  obtain ⟨N, hNdef⟩ : ∃ N : Subgroup (FreeGroup Γ),
-      N = ⁅(⊤ : Subgroup (FreeGroup Γ)), π₀.ker⁆ := ⟨_, rfl⟩
-  have hNnormal : N.Normal := by
-    rw [hNdef]
-    infer_instance
-  have hN : N ≤ π₀.ker := by
-    rw [hNdef]
-    exact Subgroup.commutator_le_right _ _
-  refine ⟨FreeGroup Γ ⧸ N, inferInstance, QuotientGroup.lift N π₀ hN, ?_, ?_, ?_⟩
-  · intro γ
-    exact ⟨QuotientGroup.mk' N (FreeGroup.of γ), hπ₀of γ⟩
-  · intro x hx
-    obtain ⟨r, rfl⟩ := QuotientGroup.mk'_surjective N x
-    have hr : r ∈ π₀.ker := by
-      rw [MonoidHom.mem_ker] at hx ⊢
-      exact hx
-    rw [Subgroup.mem_center_iff]
-    intro y
-    obtain ⟨s, rfl⟩ := QuotientGroup.mk'_surjective N y
-    have hmem : ⁅s, r⁆ ∈ (QuotientGroup.mk' N).ker := by
-      rw [QuotientGroup.ker_mk', hNdef]
-      exact Subgroup.commutator_mem_commutator (Subgroup.mem_top s) hr
-    rw [MonoidHom.mem_ker, map_commutatorElement, commutatorElement_eq_one_iff_mul_comm] at hmem
-    exact hmem
-  · intro A B _ _ q f hq hker
-    have ha : ∀ γ, q (Function.surjInv hq (f γ)) = f γ := fun γ => Function.surjInv_eq hq (f γ)
-    obtain ⟨φ, hφ⟩ : ∃ φ : FreeGroup Γ →* A,
-        φ = FreeGroup.lift (fun γ => Function.surjInv hq (f γ)) := ⟨_, rfl⟩
-    have hcomp : q.comp φ = f.comp π₀ := by
+/-- A fixed finite perfect presentation lifts all epimorphisms from the
+original group through arbitrary central extensions with perfect total group. -/
+theorem lift_perfect (Γ : Type) [Group Γ] (fg : Group.FG Γ) (perf : commutator Γ = ⊤) :
+    ∃ (P : Type) (_ : Group P), Group.FG P ∧ commutator P = ⊤ ∧
+      ∃ p : P →* Γ, Surjective p ∧
+        ∀ (A B : Type) [Group A] [Group B] (q : A →* B) (f : Γ →* B),
+          Surjective q → q.ker ≤ Subgroup.center A → commutator A = ⊤ → Surjective f →
+          ∃ g : P →* A, Surjective g ∧ q.comp g = f.comp p := by
+  classical
+  obtain ⟨I,finite,π,onto⟩ := Group.fg_iff_exists_freeGroup_hom_surjective.mp fg
+  let : Finite I := finite
+  have full : (commutator (FreeGroup I)).map π = ⊤ := (derived_image π onto).trans perf
+  have words (i : I) : ∃ w ∈ commutator (FreeGroup I), π w = π (FreeGroup.of i) := by
+    exact (show π (FreeGroup.of i) ∈ (commutator (FreeGroup I)).map π by rw [full]; trivial)
+  choose w hw hwπ using words
+  let R := Set.range fun i => FreeGroup.of i * (w i)⁻¹
+  let m := PresentedGroup.mk R
+  have hm : Surjective m := PresentedGroup.mk_surjective R
+  have mw (i : I) : m (FreeGroup.of i) = m (w i) :=
+    PresentedGroup.mk_eq_mk_of_mul_inv_mem ⟨i,rfl⟩
+  have perfect : commutator (PresentedGroup R) = ⊤ := by
+    apply top_unique
+    rw [← MonoidHom.range_eq_top.mpr hm, MonoidHom.range_eq_map, ← FreeGroup.closure_range_of I, MonoidHom.map_closure]
+    rw [Subgroup.closure_le]
+    rintro _ ⟨_,⟨i,rfl⟩,rfl⟩
+    rw [mw, ← derived_image m hm]
+    exact ⟨w i, hw i, rfl⟩
+  obtain ⟨p,hp⟩ := descend w π (fun i => (hwπ i).symm)
+  have pon : Surjective p := fun a => by obtain ⟨u,hu⟩ := onto a; exact ⟨m u,(hp u).trans hu⟩
+  refine ⟨PresentedGroup R,inferInstance,Group.fg_of_surjective hm,perfect,p,pon,?_⟩
+  intro A B _ _ q f hq hc hA hf
+  choose a ha using fun i : I => hq (f (π (FreeGroup.of i)))
+  let e := FreeGroup.lift a
+  have qe : q.comp e = f.comp π := FreeGroup.ext_hom _ _ (fun i => by simpa [e] using ha i)
+  have eqe (u) : q (e u) = f (π u) := DFunLike.congr_fun qe u
+  -- Each generator lift differs from the lift of its chosen word by a central element.
+  let δ (i : I) : Subgroup.center A :=
+    ⟨(e (FreeGroup.of i))⁻¹ * e (w i), hc (by simp [MonoidHom.mem_ker,eqe,hwπ])⟩
+  let z := FreeGroup.lift δ
+  let adjusted : FreeGroup I →* A :=
+    { toFun := fun u => e u * (z u).val
+      map_one' := by simp
+      map_mul' := by
+        intro u v
+        simp only [map_mul, Subgroup.coe_mul]
+        calc
+          e u * e v * ((z u).val * (z v).val) = e u * (e v * (z u).val) * (z v).val := by group
+          _ = e u * ((z u).val * e v) * (z v).val := by rw [Subgroup.mem_center_iff.mp (z u).property (e v)]
+          _ = _ := by group }
+  have fixed (i : I) : adjusted (FreeGroup.of i) = e (w i) := by
+    change e (FreeGroup.of i) * (z (FreeGroup.of i)).val = _
+    simp [z,δ]
+  -- The correction is an abelian-valued homomorphism, hence trivial on commutator words.
+  have keep (i : I) : adjusted (w i) = e (w i) := by
+    have kill : commutator (FreeGroup I) ≤ z.ker := by
+      rw [commutator_eq_closure,Subgroup.closure_le]
+      rintro _ ⟨u,v,rfl⟩
+      change z ⁅u,v⁆ = 1
+      rw [map_commutatorElement,commutatorElement_eq_one_iff_mul_comm]
+      exact Subtype.ext (Subgroup.mem_center_iff.mp (z v).property (z u).val)
+    have h := MonoidHom.mem_ker.mp (kill (hw i))
+    change e (w i) * (z (w i)).val = _
+    simp [h]
+  obtain ⟨g,hg⟩ := descend w adjusted (fun i => (fixed i).trans (keep i).symm)
+  have square : q.comp g = f.comp p := by
+    have eq : (q.comp g).comp m = (f.comp p).comp m := by
       apply FreeGroup.ext_hom
-      intro γ
-      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hπ₀of, hφ, FreeGroup.lift_apply_of, ha]
-    have hle : N ≤ φ.ker := by
-      rw [hNdef, Subgroup.commutator_le]
-      intro s _ r hr
-      have hc : φ r ∈ Subgroup.center A := by
-        apply hker
-        rw [MonoidHom.mem_ker]
-        have h3 := DFunLike.congr_fun hcomp r
-        rw [MonoidHom.comp_apply, MonoidHom.comp_apply] at h3
-        rw [h3, MonoidHom.mem_ker.1 hr, map_one]
-      rw [MonoidHom.mem_ker, map_commutatorElement, commutatorElement_eq_one_iff_mul_comm]
-      exact Subgroup.mem_center_iff.1 hc (φ s)
-    refine ⟨QuotientGroup.lift N φ hle, ?_⟩
-    apply QuotientGroup.monoidHom_ext
-    rw [MonoidHom.comp_assoc, MonoidHom.comp_assoc, QuotientGroup.lift_comp_mk',
-      QuotientGroup.lift_comp_mk', hcomp]
+      intro i
+      change q (g (m (FreeGroup.of i))) = f (p (m (FreeGroup.of i)))
+      rw [hg,fixed,eqe,hwπ,hp]
+    apply MonoidHom.ext
+    intro x
+    obtain ⟨u,rfl⟩ := hm x
+    exact DFunLike.congr_fun eq u
+  exact ⟨g,central_surj g q hc (square ▸ hf.comp pon) hA,square⟩
+end NikolovLift
 
 theorem OMA.solution : OMA.R_arxiv_2309_16252_R2.H2 := by
-  intro Γ _ hfg hΓ
-  obtain ⟨G, _, π, hπ, hker, hlift⟩ := OMA.pc_central_cover Γ
-  refine ⟨commutator G, inferInstance, OMA.pc_fg π hπ hker hΓ hfg, OMA.pc_perfect π hπ hker hΓ,
-    π.comp (commutator G).subtype, ?_, ?_⟩
-  · intro γ
-    obtain ⟨c, hc, hcγ⟩ := OMA.pc_exists π hπ hΓ γ
-    exact ⟨⟨c, hc⟩, hcγ⟩
-  · intro A B _ _ q f hq hqker hA hf
-    obtain ⟨ψ, hψ⟩ := hlift A B q f hq hqker
-    refine ⟨ψ.comp (commutator G).subtype, ?_, ?_⟩
-    · rw [← MonoidHom.range_eq_top, eq_top_iff, ← hA]
-      refine (OMA.pc_trick q hqker _ ?_).trans (OMA.pc_self _)
-      intro a
-      obtain ⟨γ, hγ⟩ := hf (q a)
-      obtain ⟨c, hc, hcγ⟩ := OMA.pc_exists π hπ hΓ γ
-      refine ⟨ψ c, MonoidHom.mem_range.2 ⟨⟨c, hc⟩, rfl⟩, ?_⟩
-      have h3 := DFunLike.congr_fun hψ c
-      rw [MonoidHom.comp_apply, MonoidHom.comp_apply] at h3
-      rw [h3, hcγ, hγ]
-    · rw [← MonoidHom.comp_assoc, hψ, MonoidHom.comp_assoc]
+  intro Γ _ hfg hperf
+  exact NikolovLift.lift_perfect Γ hfg hperf

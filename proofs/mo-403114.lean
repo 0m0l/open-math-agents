@@ -1,99 +1,96 @@
 import OMAStatements.S_mo_403114
-open OMA.S_mo_403114
+
+-- Problem: mo-403114 (statement written in this run, statements/mo-403114.lean)
+-- Credit: @julianibarz
+
 open Filter Topology
 open scoped ContDiff
 
-private lemma mo403114_independent {Y : Type*} (w : ℕ → Y → ℝ) (y : ℕ → Y)
-    (hne : ∀ n, w n (y n) ≠ 0) (hz : ∀ n m, n < m → w m (y n) = 0) :
-    LinearIndependent ℝ w := by
-  classical
-  rw [linearIndependent_iff']
-  intro s g he n hn
-  by_contra hn0
-  have hex : ∃ i, i ∈ s ∧ g i ≠ 0 := ⟨n, hn, hn0⟩
-  let k := Nat.find hex
-  have hk : k ∈ s ∧ g k ≠ 0 := Nat.find_spec hex
-  have hsum : ∑ i ∈ s, g i * w i (y k) = 0 := by
-    simpa only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul] using
-      congrFun he (y k)
-  rw [Finset.sum_eq_single k] at hsum
-  · exact (mul_ne_zero hk.2 (hne k)) hsum
-  · intro j hj hjk
-    rcases lt_or_gt_of_ne hjk with h | h
-    · have hgj : g j = 0 := by
-        by_contra hgj
-        exact (not_lt_of_ge (Nat.find_min' hex ⟨hj, hgj⟩)) h
-      rw [hgj, zero_mul]
-    · rw [hz k j h, mul_zero]
-  · exact fun h => (h hk.1).elim
+private noncomputable def coneBump (z : ℝ × ℝ) : ℝ :=
+  expNegInvGlue ((2 * z.1 - z.2) * (2 * z.2 - z.1))
+
+private lemma coneBump_smooth : ContDiff ℝ ∞ coneBump := by
+  unfold coneBump
+  apply expNegInvGlue.contDiff.comp
+  fun_prop
+
+private lemma coneBump_diag {x : ℝ} (hx : 0 < x) : coneBump (x, x) ≠ 0 := by
+  apply ne_of_gt
+  apply expNegInvGlue.pos_of_pos
+  exact mul_pos (by linarith) (by linarith)
+
+private lemma coneBump_off {x y : ℝ} (hx : 0 < x) (h : 2 * y ≤ x) :
+    coneBump (x, y) = 0 ∧ coneBump (y, x) = 0 := by
+  have hp : 0 ≤ 2 * x - y := by linarith
+  have hn : 2 * y - x ≤ 0 := sub_nonpos.mpr h
+  exact ⟨expNegInvGlue.zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hp hn),
+    expNegInvGlue.zero_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hn hp)⟩
+
+-- An invertible diagonal product forces the inner dimension to be large enough.
+private lemma diagonal_size_le {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ)
+    (B : Matrix (Fin n) (Fin m) ℝ) (w : Fin m → ℝ)
+    (hw : ∀ i, w i ≠ 0) (hAB : A * B = Matrix.diagonal w) : m ≤ n := by
+  have hB : Function.Injective B.mulVecLin := by
+    intro u v h
+    have h' : (A * B).mulVec u = (A * B).mulVec v := by
+      simp only [Matrix.mulVecLin_apply] at h
+      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, h]
+    rw [hAB] at h'
+    funext i
+    exact mul_left_cancel₀ (hw i) (by
+      simpa only [Matrix.mulVec_diagonal] using congrFun h' i)
+  simpa using LinearMap.finrank_le_finrank_of_injective hB
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_403114.main) := by
   classical
-  intro H
-  let f : ℝ × ℝ → ℝ := fun z => expNegInvGlue (z.2 - z.1)
-  have hf : ContDiff ℝ ∞ f :=
-    expNegInvGlue.contDiff.comp (contDiff_snd.sub contDiff_fst)
-  obtain ⟨p, q, a, b, c, d, _, _, hc, hd, hD0, he⟩ := H f hf
+  intro h
+  obtain ⟨p, q, a, b, c, d, _, _, hc, hd, h0, heq⟩ := h coneBump coneBump_smooth
   let D : ℝ × ℝ → ℝ := fun z => ∑ i, c i z.1 * d i z.2
-  have hD : Continuous D :=
-    continuous_finsetSum _ (fun i _ =>
-      ((hc i).continuous.comp continuous_fst).mul ((hd i).continuous.comp continuous_snd))
-  have hopen : IsOpen (D ⁻¹' ({0} : Set ℝ)ᶜ) := isClosed_singleton.isOpen_compl.preimage hD
-  have hDn : ∀ᶠ z in 𝓝 ((0, 0) : ℝ × ℝ), D z ≠ 0 := hopen.mem_nhds hD0
-  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp (he.and hDn)
-  have hrect (u v : ℝ) (hu : u ∈ Set.Ioo 0 r) (hv : v ∈ Set.Ioo 0 r) :
-      f (u, v) * D (u, v) = ∑ i, a i u * b i v ∧ D (u, v) ≠ 0 := by
-    apply hball
-    rw [Prod.dist_eq, max_lt_iff]
-    change dist u 0 < r ∧ dist v 0 < r
-    simpa [Real.dist_eq, abs_of_pos hu.1, abs_of_pos hv.1] using And.intro hu.2 hv.2
-  let x (n : ℕ) : ℝ := r - r / ((n : ℝ) + 2)
-  have hx (n : ℕ) : x n ∈ Set.Ioo 0 r := by
-    have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-    exact ⟨sub_pos.mpr (div_lt_self hr (by linarith)),
-      sub_lt_self _ (div_pos hr (by linarith))⟩
-  have hmono : StrictMono x := by
-    intro n m hnm
-    have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-    have hcast : (n : ℝ) < m := Nat.cast_lt.mpr hnm
-    exact sub_lt_sub_left (div_lt_div_of_pos_left hr (by linarith) (by linarith)) r
-  let Y := Set.Ioo (0 : ℝ) r
-  let y (n : ℕ) : Y := ⟨x (n + 1), hx (n + 1)⟩
-  let B (i : Fin p) (v : Y) := b i v
-  let w (n : ℕ) (v : Y) := ∑ i, a i (x n) * B i v
-  have hw (n : ℕ) (v : Y) :
-      f (x n, (v : ℝ)) * D (x n, (v : ℝ)) = w n v ∧
-        D (x n, (v : ℝ)) ≠ 0 :=
-    hrect (x n) v (hx n) v.property
-  have hli : LinearIndependent ℝ w := by
-    apply mo403114_independent w y
-    · intro n
-      rw [← (hw n (y n)).1]
-      exact mul_ne_zero (ne_of_gt (expNegInvGlue.pos_of_pos
-        (sub_pos.mpr (hmono (Nat.lt_succ_self n))))) (hw n (y n)).2
-    · intro n m hnm
-      rw [← (hw m (y n)).1]
-      change expNegInvGlue (x (n + 1) - x m) * D (x m, x (n + 1)) = 0
-      rw [expNegInvGlue.zero_of_nonpos (sub_nonpos.mpr (hmono.monotone hnm)), zero_mul]
-  let V := Submodule.span ℝ (Set.range B)
-  have hwV (n : ℕ) : w n ∈ V := by
-    have hsum : w n = ∑ i, a i (x n) • B i := by
-      funext t
-      simp only [w, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-    rw [hsum]
-    exact Submodule.sum_mem _ (fun i _ =>
-      Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self i)))
-  let v (n : ℕ) : V := ⟨w n, hwV n⟩
-  have hv : LinearIndependent ℝ v := by
-    apply LinearIndependent.of_comp V.subtype
-    exact hli
-  have hv' := hv.comp (fun i : Fin (p + 1) => i.val) Fin.val_injective
-  have : Module.Finite ℝ V := Module.Finite.span_of_finite ℝ (Set.finite_range B)
-  have hlow := hv'.fintype_card_le_finrank
-  have hhigh : Module.finrank ℝ V ≤ p := by
+  have hD : Continuous D := by
+    unfold D
+    fun_prop (disch := aesop (add safe ContDiff.continuous))
+  have hnear : ∀ᶠ z in 𝓝 ((0, 0) : ℝ × ℝ),
+      coneBump z * D z = ∑ i, a i z.1 * b i z.2 ∧ D z ≠ 0 :=
+    heq.and (hD.continuousAt.eventually_ne h0)
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hnear
+  -- Halving the coordinates makes every off-diagonal sample vanish.
+  let x (i : Fin (p + 1)) : ℝ := (r / 2) * (1 / 2 : ℝ) ^ i.val
+  have hx (i) : 0 < x i := by
+    dsimp [x]
+    positivity
+  have hxlt (i) : x i < r := by
+    have hb : (1 / 2 : ℝ) ^ i.val ≤ 1 :=
+      pow_le_one₀ (by norm_num) (by norm_num)
     calc
-      Module.finrank ℝ V ≤ (Set.range B).toFinset.card := finrank_span_le_card (Set.range B)
-      _ ≤ p := by
-        simpa [Set.toFinset_range] using (Finset.card_image_le (s := Finset.univ) (f := B))
-  simp only [Fintype.card_fin] at hlow
+      x i ≤ (r / 2) * 1 := mul_le_mul_of_nonneg_left hb (by positivity)
+      _ < r := by linarith
+  have hstep {i j : Fin (p + 1)} (hij : i < j) : 2 * x j ≤ x i := by
+    have hij' : i.val + 1 ≤ j.val := hij
+    have hp : (1 / 2 : ℝ) ^ j.val ≤ (1 / 2 : ℝ) ^ (i.val + 1) :=
+      pow_le_pow_of_le_one (by norm_num) (by norm_num) hij'
+    have hh := mul_le_mul_of_nonneg_left hp (show 0 ≤ r / 2 by positivity)
+    rw [pow_succ] at hh
+    dsimp [x]
+    linarith
+  have hgrid (i j : Fin (p + 1)) :
+      coneBump (x i, x j) * D (x i, x j) = ∑ k, a k (x i) * b k (x j) ∧
+        D (x i, x j) ≠ 0 := by
+    apply hball
+    change dist (x i, x j) ((0, 0) : ℝ × ℝ) < r
+    simpa [Prod.dist_eq, Real.dist_eq, abs_of_pos (hx i), abs_of_pos (hx j)] using
+      (max_lt (hxlt i) (hxlt j))
+  let A : Matrix (Fin (p + 1)) (Fin p) ℝ := Matrix.of fun i k => a k (x i)
+  let B : Matrix (Fin p) (Fin (p + 1)) ℝ := Matrix.of fun k j => b k (x j)
+  let w (i : Fin (p + 1)) := coneBump (x i, x i) * D (x i, x i)
+  have hAB : A * B = Matrix.diagonal w := by
+    ext i j
+    simp only [Matrix.mul_apply, Matrix.of_apply, A, B, ← (hgrid i j).1]
+    rcases lt_trichotomy i j with hij | rfl | hji
+    · rw [Matrix.diagonal_apply_ne w hij.ne,
+        (coneBump_off (hx i) (hstep hij)).1, zero_mul]
+    · exact (Matrix.diagonal_apply_eq w i).symm
+    · rw [Matrix.diagonal_apply_ne w hji.ne.symm,
+        (coneBump_off (hx j) (hstep hji)).2, zero_mul]
+  have hsize := diagonal_size_le A B w
+    (fun i => mul_ne_zero (coneBump_diag (hx i)) (hgrid i i).2) hAB
   omega

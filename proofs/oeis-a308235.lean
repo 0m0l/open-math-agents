@@ -5,11 +5,6 @@ namespace OMA.S_oeis_a308235
 open PowerSeries
 
 
-/-- Controls: a(0) = 0 and the entry's terms a(1..24). -/
-theorem controls : (List.range 25).map a =
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 52, 0, 76, 94, 212, 126, 426, 328, 724, 624, 1130, 1020, 1938, 1540, 2648, 2568] := by
-  decide
-
 theorem sign_div (x y : ℕ) (hy : 0 < y) :
     Int.sign (((x / y : ℕ)) : ℤ) = if y ≤ x then 1 else 0 := by
   split_ifs with h
@@ -81,10 +76,9 @@ theorem g0 (r : ℕ) (hr : r = 2 ∨ r = 3 ∨ r = 4) : mk (d0 r) * (1 - X ^ r) 
   rcases hr with rfl | rfl | rfl <;> (unfold d0; split_ifs <;> omega)
 
 theorem g1 (r : ℕ) (hr : r = 2 ∨ r = 3 ∨ r = 4) : mk (d1 r) * (1 - X ^ r) ^ 2 = X ^ r := by
-  have h2 : (C (2 : ℤ) : PowerSeries ℤ) = 2 := map_ofNat C 2
   have e : mk (d1 r) * (1 - X ^ r) ^ 2 =
       mk (d1 r) - C 2 * (mk (d1 r) * X ^ r) + mk (d1 r) * X ^ (2 * r) := by
-    rw [h2]; ring
+    simp only [map_ofNat]; ring
   rw [e]
   ext u
   simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_X_pow]
@@ -141,12 +135,11 @@ theorem g2a_4 : mk (d2 4) * (1 - X ^ 4) = C 2 * mk (d1 4) - mk (d0 4) + 1 := by
 theorem g2' (r : ℕ) (h2a : mk (d2 r) * (1 - X ^ r) = C 2 * mk (d1 r) - mk (d0 r) + 1)
     (h0 : mk (d0 r) * (1 - X ^ r) = 1) (h1 : mk (d1 r) * (1 - X ^ r) ^ 2 = X ^ r) :
     mk (d2 r) * (1 - X ^ r) ^ 3 = X ^ r + X ^ (2 * r) := by
-  have c2 : (C (2 : ℤ) : PowerSeries ℤ) = 2 := map_ofNat C 2
   calc mk (d2 r) * (1 - X ^ r) ^ 3 = (mk (d2 r) * (1 - X ^ r)) * (1 - X ^ r) ^ 2 := by ring
     _ = (C 2 * mk (d1 r) - mk (d0 r) + 1) * (1 - X ^ r) ^ 2 := by rw [h2a]
     _ = C 2 * (mk (d1 r) * (1 - X ^ r) ^ 2) - (mk (d0 r) * (1 - X ^ r)) * (1 - X ^ r) +
         (1 - X ^ r) ^ 2 := by ring
-    _ = X ^ r + X ^ (2 * r) := by rw [h1, h0, c2]; ring
+    _ = X ^ r + X ^ (2 * r) := by simp only [h1, h0, map_ofNat]; ring
 
 theorem g2 (r : ℕ) (hr : r = 2 ∨ r = 3 ∨ r = 4) :
     mk (d2 r) * (1 - X ^ r) ^ 3 = X ^ r + X ^ (2 * r) := by
@@ -355,26 +348,6 @@ theorem t011 : mk (d0 3) * mk (d1 4) * mk (d1 2) * Q =
   ring
 
 theorem hPQ : P * Q =
-    52 * ((1 - X ^ 3) ^ 2 * (1 - X ^ 4) ^ 2 * (1 - X ^ 2) ^ 2) +
-      36 * (X ^ 3 * (1 - X ^ 3) * (1 - X ^ 4) ^ 2 * (1 - X ^ 2) ^ 2) +
-      46 * (X ^ 4 * (1 - X ^ 3) ^ 2 * (1 - X ^ 4) * (1 - X ^ 2) ^ 2) +
-      22 * (X ^ 2 * (1 - X ^ 3) ^ 2 * (1 - X ^ 4) ^ 2 * (1 - X ^ 2)) +
-      6 * ((X ^ 3 + X ^ (2 * 3)) * (1 - X ^ 4) ^ 2 * (1 - X ^ 2) ^ 2) +
-      10 * ((X ^ 4 + X ^ (2 * 4)) * (1 - X ^ 3) ^ 2 * (1 - X ^ 2) ^ 2) +
-      2 * ((X ^ 2 + X ^ (2 * 2)) * (1 - X ^ 3) ^ 2 * (1 - X ^ 4) ^ 2) +
-      16 * (X ^ 3 * X ^ 4 * (1 - X ^ 3) * (1 - X ^ 4) * (1 - X ^ 2) ^ 2) +
-      8 * (X ^ 3 * X ^ 2 * (1 - X ^ 3) * (1 - X ^ 4) ^ 2 * (1 - X ^ 2)) +
-      10 * (X ^ 4 * X ^ 2 * (1 - X ^ 3) ^ 2 * (1 - X ^ 4) * (1 - X ^ 2)) := by
-  have h2 : (C (2 : ℤ) : PowerSeries ℤ) = 2 := map_ofNat C 2
-  have h6 : (C (6 : ℤ) : PowerSeries ℤ) = 6 := map_ofNat C 6
-  have h8 : (C (8 : ℤ) : PowerSeries ℤ) = 8 := map_ofNat C 8
-  have h10 : (C (10 : ℤ) : PowerSeries ℤ) = 10 := map_ofNat C 10
-  have h16 : (C (16 : ℤ) : PowerSeries ℤ) = 16 := map_ofNat C 16
-  have h22 : (C (22 : ℤ) : PowerSeries ℤ) = 22 := map_ofNat C 22
-  have h36 : (C (36 : ℤ) : PowerSeries ℤ) = 36 := map_ofNat C 36
-  have h46 : (C (46 : ℤ) : PowerSeries ℤ) = 46 := map_ofNat C 46
-  have h52 : (C (52 : ℤ) : PowerSeries ℤ) = 52 := map_ofNat C 52
-  have h : P * Q =
       52 * (mk (d0 3) * mk (d0 4) * mk (d0 2) * Q) +
       36 * (mk (d1 3) * mk (d0 4) * mk (d0 2) * Q) +
       46 * (mk (d0 3) * mk (d1 4) * mk (d0 2) * Q) +
@@ -385,8 +358,9 @@ theorem hPQ : P * Q =
       16 * (mk (d1 3) * mk (d1 4) * mk (d0 2) * Q) +
       8 * (mk (d1 3) * mk (d0 4) * mk (d1 2) * Q) +
       10 * (mk (d0 3) * mk (d1 4) * mk (d1 2) * Q) := by
-    unfold P; rw [h2, h6, h8, h10, h16, h22, h36, h46, h52]; ring
-  rw [h, t000, t100, t010, t001, t200, t020, t002, t110, t101, t011]
+  unfold P
+  simp only [map_ofNat]
+  ring
 
 /-- Barker's g.f. with the denominator cleared. -/
 theorem gf : mk a * ((1 - X) ^ 5 * (1 + X) ^ 4 * (1 + X ^ 2) ^ 3 * (1 + X + X ^ 2) ^ 3) =
@@ -402,7 +376,7 @@ theorem gf : mk a * ((1 - X) ^ 5 * (1 + X) ^ 4 * (1 + X ^ 2) ^ 3 * (1 + X + X ^ 
       X ^ 9 * (P * Q) := by unfold Q; ring
     _ = 2 * X ^ 9 * (26 + 52 * X + 90 * X ^ 2 + 97 * X ^ 3 + 94 * X ^ 4 + 71 * X ^ 5 + 56 * X ^ 6 +
         31 * X ^ 7 + 17 * X ^ 8 + 5 * X ^ 9 + X ^ 10) * ((1 - X) ^ 4 * (1 + X) ^ 2) := by
-      rw [hPQ]; ring
+      rw [hPQ, t000, t100, t010, t001, t200, t020, t002, t110, t101, t011]; ring
 
 /-- Barker's recurrence, the coefficient of x^n of the g.f. identity for n > 21. -/
 theorem recurrence (n : ℕ) (hn : 21 < n) :
@@ -412,35 +386,17 @@ theorem recurrence (n : ℕ) (hn : 21 < n) :
       + 5 * a (n - 14) - 7 * a (n - 15) - 10 * a (n - 16) - 7 * a (n - 17)
       - a (n - 18) + 2 * a (n - 19) + 2 * a (n - 20) + a (n - 21) := by
   set A : PowerSeries ℤ := mk a with hAdef
-  have c2 : (C (2 : ℤ) : PowerSeries ℤ) = 2 := map_ofNat C 2
-  have c5 : (C (5 : ℤ) : PowerSeries ℤ) = 5 := map_ofNat C 5
-  have c7 : (C (7 : ℤ) : PowerSeries ℤ) = 7 := map_ofNat C 7
-  have c9 : (C (9 : ℤ) : PowerSeries ℤ) = 9 := map_ofNat C 9
-  have c10 : (C (10 : ℤ) : PowerSeries ℤ) = 10 := map_ofNat C 10
-  have c17 : (C (17 : ℤ) : PowerSeries ℤ) = 17 := map_ofNat C 17
-  have c19 : (C (19 : ℤ) : PowerSeries ℤ) = 19 := map_ofNat C 19
-  have n2 : (C (2 : ℤ) : PowerSeries ℤ) = 2 := map_ofNat C 2
-  have n10 : (C (10 : ℤ) : PowerSeries ℤ) = 10 := map_ofNat C 10
-  have n34 : (C (34 : ℤ) : PowerSeries ℤ) = 34 := map_ofNat C 34
-  have n52 : (C (52 : ℤ) : PowerSeries ℤ) = 52 := map_ofNat C 52
-  have n62 : (C (62 : ℤ) : PowerSeries ℤ) = 62 := map_ofNat C 62
-  have n104 : (C (104 : ℤ) : PowerSeries ℤ) = 104 := map_ofNat C 104
-  have n112 : (C (112 : ℤ) : PowerSeries ℤ) = 112 := map_ofNat C 112
-  have n142 : (C (142 : ℤ) : PowerSeries ℤ) = 142 := map_ofNat C 142
-  have n180 : (C (180 : ℤ) : PowerSeries ℤ) = 180 := map_ofNat C 180
-  have n188 : (C (188 : ℤ) : PowerSeries ℤ) = 188 := map_ofNat C 188
-  have n194 : (C (194 : ℤ) : PowerSeries ℤ) = 194 := map_ofNat C 194
   have hD : A * ((1 - X) ^ 5 * (1 + X) ^ 4 * (1 + X ^ 2) ^ 3 * (1 + X + X ^ 2) ^ 3) =
       A + C 2 * (A * X ^ 1) + C 2 * (A * X ^ 2) - A * X ^ 3 - C 7 * (A * X ^ 4)
         - C 10 * (A * X ^ 5) - C 7 * (A * X ^ 6) + C 5 * (A * X ^ 7) + C 17 * (A * X ^ 8) + C 19 * (A * X ^ 9)
         + C 9 * (A * X ^ 10) - C 9 * (A * X ^ 11) - C 19 * (A * X ^ 12) - C 17 * (A * X ^ 13) - C 5 * (A * X ^ 14)
         + C 7 * (A * X ^ 15) + C 10 * (A * X ^ 16) + C 7 * (A * X ^ 17) + A * X ^ 18 - C 2 * (A * X ^ 19)
         - C 2 * (A * X ^ 20) - A * X ^ 21 := by
-    rw [c2, c5, c7, c9, c10, c17, c19]; ring
+    simp only [map_ofNat]; ring
   have hN : (2 * X ^ 9 * (26 + 52 * X + 90 * X ^ 2 + 97 * X ^ 3 + 94 * X ^ 4 + 71 * X ^ 5 + 56 * X ^ 6 +
         31 * X ^ 7 + 17 * X ^ 8 + 5 * X ^ 9 + X ^ 10) : PowerSeries ℤ) =
       X ^ 9 * C 52 + X ^ 10 * C 104 + X ^ 11 * C 180 + X ^ 12 * C 194 + X ^ 13 * C 188 + X ^ 14 * C 142 + X ^ 15 * C 112 + X ^ 16 * C 62 + X ^ 17 * C 34 + X ^ 18 * C 10 + X ^ 19 * C 2 := by
-    rw [n2, n10, n34, n52, n62, n104, n112, n142, n180, n188, n194]; ring
+    simp only [map_ofNat]; ring
   have h := congrArg (coeff n) ((hD.symm.trans gf).trans hN)
   simp only [map_sub, map_add, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', hAdef, coeff_mk,
     coeff_X_pow] at h

@@ -27,8 +27,7 @@ lemma tangent {s a b : ℝ} (hs : 0 < s) (ha : 0 < a) (hb : 0 < b) :
   have e3 : s * a ^ (-s - 1) * (b - a) = a ^ (-s) * (s * (b / a - 1)) := by
     rw [e2]; field_simp
   rw [e1, e3]
-  have hpos : 0 < a ^ (-s) := Real.rpow_pos_of_pos ha _
-  nlinarith
+  nlinarith [Real.rpow_pos_of_pos ha (-s)]
 
 lemma abel_nonneg : ∀ (n : ℕ) (c d : ℕ → ℝ), (∀ i j, i ≤ j → j < n → c j ≤ c i) →
     (∀ i < n, 0 ≤ c i) → (∀ j ≤ n, 0 ≤ ∑ i ∈ range j, d i) →
@@ -40,7 +39,7 @@ lemma abel_nonneg : ∀ (n : ℕ) (c d : ℕ → ℝ), (∀ i j, i ≤ j → j <
     intro c d hc hc0 hd
     have e : ∑ i ∈ range (n + 1), c i * d i =
         ∑ i ∈ range n, (c i - c n) * d i + c n * ∑ i ∈ range (n + 1), d i := by
-      simp only [sum_range_succ, sub_mul, sum_sub_distrib, mul_add, ← mul_sum]
+      simp [sum_range_succ, sub_mul, sum_sub_distrib, mul_add, ← mul_sum]
       ring
     rw [e]
     have h1 : 0 ≤ ∑ i ∈ range n, (c i - c n) * d i := by
@@ -65,11 +64,11 @@ lemma subset_sum_ge (A : Finset ℕ) (hA : Finset.DecidableDistinctSubsetSums A)
     (t := range (T.sum id + 1)) ?_ ?_
   · simpa using this
   · intro X hX
-    simp only [coe_powerset, Set.mem_preimage, Set.mem_powerset_iff, coe_subset] at hX
+    simp at hX
     simp only [coe_range, Set.mem_Iio]
     exact Nat.lt_succ_of_le (sum_le_sum_of_subset hX)
   · intro X hX Y hY hXY
-    simp only [coe_powerset, Set.mem_preimage, Set.mem_powerset_iff, coe_subset] at hX hY
+    simp at hX hY
     by_contra hne
     exact hA X (hX.trans hT) Y (hY.trans hT) hne hXY
 
@@ -91,11 +90,11 @@ end OMA
 open OMA Finset in
 theorem OMA.solution : type_of% @Erdos350.erdos_350.variants.strengthening := by
   intro A hA s hs
-  set k := A.card with hk
-  set e := A.orderEmbOfFin rfl with he
+  set k := A.card
+  set e := A.orderEmbOfFin rfl
   set a : ℕ → ℕ := fun i => if h : i < k then e ⟨i, h⟩ else 0 with ha
   have ha_mem : ∀ i < k, a i ∈ A := by
-    intro i hi; simp only [ha, dif_pos hi]; exact orderEmbOfFin_mem A rfl _
+    intro i hi; simp [ha, dif_pos hi]; exact orderEmbOfFin_mem A rfl _
   have ha_mono : ∀ i j, i < j → j < k → a i < a j := by
     intro i j hij hj
     simp only [ha, dif_pos hj, dif_pos (hij.trans hj)]
@@ -117,12 +116,12 @@ theorem OMA.solution : type_of% @Erdos350.erdos_350.variants.strengthening := by
     intro j hj
     have hinj : Set.InjOn a (range j : Set ℕ) := by
       intro x hx y hy hxy
-      simp only [coe_range, Set.mem_Iio] at hx hy
+      simp at hx hy
       by_contra hne
       rcases lt_or_gt_of_ne hne with h | h <;> have := ha_mono _ _ h (by omega) <;> omega
     have hT : (range j).image a ⊆ A := by
       intro x hx
-      simp only [mem_image, mem_range] at hx
+      simp at hx
       obtain ⟨i, hi, rfl⟩ := hx
       exact ha_mem i (by omega)
     have := subset_sum_ge A hA _ hT
@@ -143,10 +142,10 @@ theorem OMA.solution : type_of% @Erdos350.erdos_350.variants.strengthening := by
         ∑ i ∈ range k, ((2 : ℝ) ^ i) ^ (-s) - ∑ i ∈ range k, c i * d i := by
       rw [← sum_sub_distrib]
       refine sum_congr rfl fun i _ => ?_
-      simp only [hc, hd]; ring
+      simp [hc, hd]; ring
     linarith
   · intro i j hij hj
-    simp only [hc]
+    simp [hc]
     apply mul_le_mul_of_nonneg_left _ hs.le
     apply Real.rpow_le_rpow_of_nonpos (ha_pos i (by omega))
     · rcases hij.lt_or_eq with h | h
@@ -154,10 +153,9 @@ theorem OMA.solution : type_of% @Erdos350.erdos_350.variants.strengthening := by
       · rw [h]
     · linarith
   · intro i hi
-    simp only [hc]
+    simp [hc]
     exact mul_nonneg hs.le (Real.rpow_pos_of_pos (ha_pos i hi) _).le
   · intro j hj
     simp only [hd]
     rw [sum_sub_distrib, two_pow_sum]
     linarith [hpart j hj]
-

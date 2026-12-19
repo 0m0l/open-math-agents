@@ -1,22 +1,20 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_192108
-import Mathlib
 
-open CategoryTheory in
+open CategoryTheory
+
 theorem OMA.solution : type_of% @OMA.S_mo_192108.main := by
   intro A _ _ _ _ _
-  set R := ↥(Subring.center A)
-  rcases Module.exists_finite_presentation R A with ⟨P, _, _, _, _, f, surjf⟩
-  let S := f.shortComplexKer
-  have hS := LinearMap.shortExact_shortComplexKer surjf
-  have proj := ModuleCat.projective_of_categoryTheory_projective S.X₂
-  have hfree : Module.Free R (LinearMap.ker f) := inferInstance
-  have hK : Projective S.X₁ := by
-    change Projective (ModuleCat.of R (LinearMap.ker f))
-    exact (IsProjective.iff_projective _).mp inferInstance
-  have h1 : HasProjectiveDimensionLT S.X₁ 1 :=
-    projective_iff_hasProjectiveDimensionLT_one.mp hK
-  have h3 : HasProjectiveDimensionLT S.X₃ 2 := by
-    rw [show (2 : ℕ) = 0 + 2 from rfl, hS.hasProjectiveDimensionLT_X₃_iff 0 proj]
-    exact h1
-  have : HasProjectiveDimensionLE (ModuleCat.of R A) 1 := h3
-  exact (projectiveDimension_le_iff _ 1).mpr this
+  classical
+  let R := Subring.center A
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R A
+  let b := Pi.basisFun R (Fin n)
+  let bK := (Submodule.basisOfPid b (LinearMap.ker f)).2
+  letI : Projective (ModuleCat.of R (Fin n → R)) :=
+    ModuleCat.projective_of_free b
+  letI : Projective (ModuleCat.of R (LinearMap.ker f)) :=
+    ModuleCat.projective_of_free bK
+  apply (projectiveDimension_le_iff _ 1).2
+  exact
+    (LinearMap.shortExact_shortComplexKer hf).hasProjectiveDimensionLT_X₃
+      1 (by infer_instance) (by infer_instance)

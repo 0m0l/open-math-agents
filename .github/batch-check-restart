@@ -38,3 +38,5 @@ watchdog 2026-12-10T16:45:13Z
 watchdog 2026-12-10T18:35:07Z
 watchdog 2026-12-11T22:18:20Z: batch-check request refused 4x in 30 min
 watchdog 2026-12-12T02:25:50Z: batch-check request refused at 02:19, 3 batch commits in the last hour
+watchdog 2026-12-12T12:25:58Z
+watchdog 2026-12-13T09:34:30Z: batch-check idle 13+ min after run 49083368135 finished 09:20:57, refusal at 09:21:48

@@ -96,6 +96,19 @@ class LeanLexTest(unittest.TestCase):
                   "J \u207b\u00b9' D'' \u2229 (P", "(f \u207b\u00b9' A') - (c", "x\u2208h4 '' P'\u2194-x\u2208h4 '' P':=(by"]:
             self.assertEqual(kinds(s), [], s)
 
+    def test_quotes_in_merged_and_open_proofs(self):
+        # 12 Dec: honest files refused. tag='D' then: a letter in quotes after a symbol, whitespace after it, is the
+        # literal 'D' or (if =' were a token) the name D', ending at the same place; \ skipped by a failed literal
+        # starts nothing (⁻¹' V' \ is the token \ either way).
+        for s in ["if tag='D' then do\n", "else if tag='S' ∨ tag='O' ∨ tag='C' then", "by_cases ht : tag='T'\n", "(c='x', d='y')",
+                  "f ⁻¹' V' \\\n  (h"]:
+            self.assertEqual([k for k in kinds(s) if k != "char"], [], s)
+            self.assertEqual(code(s), s, s)
+        # still undecided: not a letter, no whitespace after it, a numeral before it, or something special skipped
+        for s in ["c := ='«' x", "c := ='a'--x", "c := ='a'", "c := ='1' x", "c := 0x1F'a' x", "c := ='\\'' x",
+                  "∑' x' «\n", "∑' x' --\n", "∑' x' '\n"]:
+            self.assertIn("char?", kinds(s), s)
+
     def test_long_quote_runs_stay_fast(self):
         import time
         t = time.time()

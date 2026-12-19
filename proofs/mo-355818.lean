@@ -6,10 +6,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_355818.main := by
   intro X _ ι V W J hVJ hJW hV hW hc hcl hfr
   have h3 : ∀ i, {j | (J j ∩ J i).Nonempty}.Finite := by
     intro i
-    exact ((hW.finite_nonempty_inter_compact (hc i))).subset (by
-      intro j hj
-      obtain ⟨x, hx1, hx2⟩ := hj
-      exact ⟨x, hJW j hx1, hx2⟩)
+    apply (hW.finite_nonempty_inter_compact (hc i)).subset
+    rintro j ⟨x, hx, hi⟩
+    exact ⟨x, hJW j hx, hi⟩
   refine ⟨fun x => ?_, hW.subset hJW, h3, fun i => ?_⟩
   · obtain ⟨i, hi⟩ := hV x
     exact ⟨i, hVJ i hi⟩
@@ -18,7 +17,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_355818.main := by
     intro x hx
     simp only [Set.mem_iUnion, Set.mem_setOf_eq] at hx
     obtain ⟨j, hj, hx⟩ := hx
-    have hxi : x ∈ J i := (hcl i).frontier_subset hx.1
-    have hxj : x ∈ J j := (hcl j).frontier_subset hx.2
-    simp only [Set.mem_iUnion, Set.mem_inter_iff, Set.mem_setOf_eq]
-    exact ⟨j, ⟨⟨x, hxj, hxi⟩, hj⟩, hx⟩
+    exact Set.mem_iUnion.mpr ⟨j, Set.mem_iUnion.mpr
+      ⟨⟨⟨x, (hcl j).frontier_subset hx.2, (hcl i).frontier_subset hx.1⟩, hj⟩, hx⟩⟩

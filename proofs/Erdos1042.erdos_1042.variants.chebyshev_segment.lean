@@ -322,43 +322,29 @@ private theorem OMA.cheb_transfinite_diameter : Erdos1042.transfiniteDiameter ch
     exact Filter.limsup_le_limsup ((eventually_ge_atTop (1 : ℕ)).mono fun n hn => cheb_nth_lower n hn)
 
 private theorem OMA.cheb_strict_component_root (p : ℂ[X]) (hdeg : 0 < p.natDegree)
-    {c : ℝ} (hc : 0 < c) (hbounded : Bornology.IsBounded {z : ℂ | ‖p.eval z‖ < c})
-    {z : ℂ} (hz : ‖p.eval z‖ < c) :
+    {c : ℝ} (hc : 0 < c) {z : ℂ} (hz : ‖p.eval z‖ < c) :
     ∃ r ∈ connectedComponentIn {q : ℂ | ‖p.eval q‖ < c} z, p.eval r = 0 := by
   let S := {q : ℂ | ‖p.eval q‖ < c}
-  let D := Metric.ball (0 : ℂ) c
   let U := connectedComponentIn S z
-  have hzS : z ∈ S := hz
   have hUS : U ⊆ S := connectedComponentIn_subset S z
-  have hzU : z ∈ U := mem_connectedComponentIn hzS
-  have hU : IsConnected U := isConnected_connectedComponentIn_iff.mpr hzS
-  have hD : IsPreconnected D := (convex_ball (0 : ℂ) c).isPreconnected
+  have hU : IsConnected U := isConnected_connectedComponentIn_iff.mpr hz
   have hSopen : IsOpen S := isOpen_lt p.continuous.norm continuous_const
   have hmap : IsOpenMap p.eval := by
-    have han : AnalyticOnNhd ℂ p.eval univ := fun v _ => p.differentiable.analyticAt v
-    rcases han.is_constant_or_isOpenMap with ⟨w, heq⟩ | hopen
-    · have hpconst : p = C w := Polynomial.funext (fun x => by simpa using heq x)
-      rw [hpconst, natDegree_C] at hdeg
-      omega
+    rcases (AnalyticOnNhd.eval_polynomial p).is_constant_or_isOpenMap with ⟨w, heq⟩ | hopen
+    · have hpconst : p = C w := Polynomial.funext (by simpa using heq)
+      simp [hpconst] at hdeg
     · exact hopen
-  have hzD : p.eval z ∈ D := by simpa [D, Metric.mem_ball, dist_zero_right] using hz
-  have hpart : closure U ∩ S ⊆ U := by
-    have hpre : IsPreconnected (closure U ∩ S) :=
-      hU.isPreconnected.subset_closure
-        (fun q hq => ⟨subset_closure hq, hUS hq⟩) inter_subset_left
-    exact hpre.subset_connectedComponentIn ⟨subset_closure hzU, hzS⟩ inter_subset_right
-  have hcl : IsClosed (p.eval '' closure U) :=
-    (((hbounded.subset hUS).isCompact_closure).image p.continuous).isClosed
-  have hclSub : closure (p.eval '' U) ⊆ p.eval '' closure U :=
-    closure_minimal (image_mono subset_closure) hcl
-  have hsurj := hD.subset_of_closure_inter_subset (hmap _ hSopen.connectedComponentIn)
-    ⟨p.eval z, hzD, ⟨z, hzU, rfl⟩⟩ (by
-      intro w hw
-      obtain ⟨q, hq, rfl⟩ := hclSub hw.1
-      have hqS : q ∈ S := by
-        simpa [S, D, Metric.mem_ball, dist_zero_right] using hw.2
-      exact ⟨q, hpart ⟨hq, hqS⟩, rfl⟩)
-  exact hsurj (Metric.mem_ball_self hc)
+  have hpre : IsPreconnected (closure U ∩ S) :=
+    hU.isPreconnected.subset_closure (fun q hq => ⟨subset_closure hq, hUS hq⟩) inter_subset_left
+  have hpart : closure U ∩ S ⊆ U :=
+    hpre.subset_connectedComponentIn ⟨subset_closure (mem_connectedComponentIn hz), hz⟩ inter_subset_right
+  exact (convex_ball (0 : ℂ) c).isPreconnected.subset_of_closure_inter_subset
+    (hmap _ hSopen.connectedComponentIn)
+    ⟨p.eval z, by simpa [Metric.mem_ball] using hz, ⟨z, mem_connectedComponentIn hz, rfl⟩⟩
+    (fun w hw => by
+      obtain ⟨q, hq, rfl⟩ := p.isClosedMap_eval.closure_image_subset U hw.1
+      exact ⟨q, hpart ⟨hq, by simpa [S, Metric.mem_ball] using hw.2⟩, rfl⟩)
+    (Metric.mem_ball_self hc)
 
 private theorem OMA.cheb_comp_count (n : ℕ) (hn : 1 ≤ n) :
     Erdos1042.numComponents (cheb n) = n := by
@@ -368,29 +354,12 @@ private theorem OMA.cheb_comp_count (n : ℕ) (hn : 1 ≤ n) :
   have hroot (i : Fin n) : chebPoint n i ∈ U := by
     change ‖(cheb n).eval (chebPoint n i)‖ < 1
     simp [cheb_point_eval_zero]
-  have hbound : Bornology.IsBounded U := by
-    refine Metric.isBounded_ball.subset (t := Metric.ball (0 : ℂ) 4) ?_
-    intro z hz
-    rw [Metric.mem_ball, dist_zero_right]
-    by_contra! hlarge
-    have hge : 1 ≤ ‖(cheb n).eval z‖ := by
-      rw [cheb_eval_prod, norm_prod]
-      apply Finset.one_le_prod
-      intro i _
-      have ha : ‖chebPoint n i‖ ≤ 2 := by
-        rw [chebPoint, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-        have hc := Real.abs_cos_le_one (chebAngle n i)
-        linarith
-      have hi := norm_add_le (z - chebPoint n i) (chebPoint n i)
-      rw [sub_add_cancel] at hi
-      linarith
-    exact (not_lt_of_ge hge) hz
   have hcover : Erdos1047.componentsIn U = Set.range F := by
     ext C
     constructor
     · rintro ⟨z, hz, rfl⟩
       obtain ⟨r, hr, hz0⟩ := cheb_strict_component_root (cheb n)
-        (by rw [(cheb_degree_monic n).1]; omega) (c := 1) zero_lt_one hbound hz
+        (by rw [(cheb_degree_monic n).1]; omega) (c := 1) zero_lt_one hz
       have hmem : r ∈ (cheb n).roots := (mem_roots (cheb_degree_monic n).2.ne_zero).2 hz0
       rw [cheb_roots] at hmem
       change r ∈ Finset.univ.image (chebPoint n) at hmem

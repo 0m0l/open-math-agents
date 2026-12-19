@@ -12,7 +12,7 @@ k ≥ 6, with e 3 = 40, e 4 = 102, e 5 = 240. The rest is algebra, proved below.
 
 namespace OMA.S_oeis_a307933
 
-open PowerSeries SimpleGraph
+open PowerSeries SimpleGraph Finset
 
 def stepZ (m : ℕ) : Fin 4 → ZMod m := ![1, 2, -1, -2]
 def Seqs (m : ℕ) := {d : Fin (m-1) → Fin 4 // Function.Injective (Fin.partialSum (fun j => stepZ m (d j)))}
@@ -156,8 +156,8 @@ theorem hamLists_ncard (n : ℕ) (hn : 3 ≤ n) : (hamLists n).ncard = 2*n * c (
     have hmem : ∀ x, x ∈ l := fun x => List.count_pos_iff.1 (by rw [hcount x]; norm_num)
     have hlen : l.length = 2*n-1+1 := by
       have := List.toFinset_card_of_nodup hnd
-      rw [show l.toFinset = Finset.univ from Finset.eq_univ_of_forall
-        (fun x => List.mem_toFinset.2 (hmem x)), Finset.card_univ, ZMod.card] at this
+      rw [show l.toFinset = univ from eq_univ_of_forall
+        (fun x => List.mem_toFinset.2 (hmem x)), card_univ, ZMod.card] at this
       omega
     let d : Fin (2*n-1) → Fin 4 := fun j => code (l[j.val+1]'(by omega) - l[j.val]'(by omega))
     have key : ∀ i : Fin (2*n-1+1),
@@ -243,16 +243,16 @@ theorem H_single (m : ℕ) (w : Option ℕ) (v : ℕ) :
 
 theorem H_card_one {m : ℕ} {w : Option ℕ} {S : Finset ℕ} {v : ℕ} (hv : v ∈ S) (hc : S.card = 1) :
     H m w S v = if w = none ∨ w = some v then 1 else 0 := by
-  obtain ⟨a, rfl⟩ := Finset.card_eq_one.1 hc
-  rw [Finset.mem_singleton] at hv; subst hv; exact H_single m w v
+  obtain ⟨a, rfl⟩ := card_eq_one.1 hc
+  rw [mem_singleton] at hv; subst hv; exact H_single m w v
 
 theorem H_rec {m : ℕ} {w : Option ℕ} {S : Finset ℕ} {v : ℕ} (hv : v ∈ S) (hc : 1 < S.card) :
     H m w S v = ∑ u ∈ (S.erase v).filter (fun u => adj m v u), H m w (S.erase v) u := by
   unfold H
   obtain ⟨f, hf⟩ : ∃ f, S.card = f + 1 := ⟨S.card - 1, by omega⟩
-  have he : (S.erase v).card = f := by rw [Finset.card_erase_of_mem hv]; omega
+  have he : (S.erase v).card = f := by rw [card_erase_of_mem hv]; omega
   rw [hf, hpf, if_pos hv, if_neg (by omega)]
-  exact Finset.sum_congr rfl (fun u _ => by rw [he])
+  exact sum_congr rfl (fun u _ => by rw [he])
 
 theorem H_isolated {m : ℕ} {w : Option ℕ} {S : Finset ℕ} {v u : ℕ} (hu : u ∈ S) (huv : u ≠ v)
     (hiso : ∀ y ∈ S, ¬ adj m u y) : H m w S v = 0 := by
@@ -261,16 +261,16 @@ theorem H_isolated {m : ℕ} {w : Option ℕ} {S : Finset ℕ} {v u : ℕ} (hu :
   · have hc : 1 < S.card := by
       have : ({u, v} : Finset ℕ) ⊆ S := by
         intro x hx; simp at hx; rcases hx with rfl | rfl <;> assumption
-      have := Finset.card_le_card this
-      rw [Finset.card_pair huv] at this; omega
+      have := card_le_card this
+      rw [card_pair huv] at this; omega
     rw [H_rec hv hc]
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro y hy
-    rw [Finset.mem_filter, Finset.mem_erase] at hy
+    rw [mem_filter, mem_erase] at hy
     have hyu : u ≠ y := by
       rintro rfl; exact hiso v hv (adj_symm hy.2)
-    exact ih _ (by rw [← hn, Finset.card_erase_of_mem hv]; omega) (Finset.mem_erase.2 ⟨huv, hu⟩) hyu
-      (fun z hz => hiso z (Finset.mem_of_mem_erase hz)) rfl
+    exact ih _ (by rw [← hn, card_erase_of_mem hv]; omega) (mem_erase.2 ⟨huv, hu⟩) hyu
+      (fun z hz => hiso z (mem_of_mem_erase hz)) rfl
   · exact H_not_mem hv
 
 theorem H_end_not_mem {m : ℕ} {S : Finset ℕ} {v w : ℕ} (hw : w ∉ S) : H m (some w) S v = 0 := by
@@ -280,17 +280,17 @@ theorem H_end_not_mem {m : ℕ} {S : Finset ℕ} {v w : ℕ} (hw : w ∉ S) : H 
     · rw [H_card_one hv hc]
       have : w ≠ v := fun h => hw (h ▸ hv)
       simp [this]
-    · rw [H_rec hv (by have := Finset.card_pos.2 ⟨v, hv⟩; omega)]
-      apply Finset.sum_eq_zero
+    · rw [H_rec hv (by have := card_pos.2 ⟨v, hv⟩; omega)]
+      apply sum_eq_zero
       intro y _
-      exact ih _ (by rw [← hn, Finset.card_erase_of_mem hv]; have := Finset.card_pos.2 ⟨v, hv⟩; omega)
-        (fun h => hw (Finset.mem_of_mem_erase h)) rfl
+      exact ih _ (by rw [← hn, card_erase_of_mem hv]; have := card_pos.2 ⟨v, hv⟩; omega)
+        (fun h => hw (mem_of_mem_erase h)) rfl
   · exact H_not_mem hv
 
 theorem H_self_end {m : ℕ} {S : Finset ℕ} {v : ℕ} (hv : v ∈ S) (hc : 1 < S.card) :
     H m (some v) S v = 0 := by
   rw [H_rec hv hc]
-  exact Finset.sum_eq_zero (fun y _ => H_end_not_mem (by simp))
+  exact sum_eq_zero (fun y _ => H_end_not_mem (by simp))
 
 /-- adj vertex `u` (not the start) whose only neighbour in `S` is `x` must be the last vertex. -/
 theorem H_pend {m : ℕ} {w : Option ℕ} {S : Finset ℕ} {v u x : ℕ} (hu : u ∈ S) (huv : u ≠ v)
@@ -301,74 +301,74 @@ theorem H_pend {m : ℕ} {w : Option ℕ} {S : Finset ℕ} {v u x : ℕ} (hu : u
   · have hc : 1 < S.card := by
       have : ({u, v} : Finset ℕ) ⊆ S := by
         intro z hz; simp at hz; rcases hz with rfl | rfl <;> assumption
-      have := Finset.card_le_card this
-      rw [Finset.card_pair huv] at this; omega
-    have hcS := Finset.card_erase_of_mem hv
+      have := card_le_card this
+      rw [card_pair huv] at this; omega
+    have hcS := card_erase_of_mem hv
     by_cases hxv : x = v
     · subst hxv
-      have hcu := Finset.card_erase_of_mem hu
+      have hcu := card_erase_of_mem hu
       have key : ∀ y ∈ (S.erase x).filter (fun y => adj m x y), H m w (S.erase x) y =
           if y = u then (if S.card = 2 ∧ (w = none ∨ w = some u) then 1 else 0) else 0 := by
         intro y hy
-        rw [Finset.mem_filter, Finset.mem_erase] at hy
+        rw [mem_filter, mem_erase] at hy
         by_cases hyu : y = u
         · subst hyu
           rw [if_pos rfl]
           by_cases h2 : S.card = 2
-          · rw [H_card_one (Finset.mem_erase.2 ⟨huv, hu⟩) (by omega)]
+          · rw [H_card_one (mem_erase.2 ⟨huv, hu⟩) (by omega)]
             simp [h2]
-          · rw [H_rec (Finset.mem_erase.2 ⟨huv, hu⟩) (by omega)]
+          · rw [H_rec (mem_erase.2 ⟨huv, hu⟩) (by omega)]
             rw [if_neg (by tauto)]
-            apply Finset.sum_eq_zero
+            apply sum_eq_zero
             intro z hz
-            simp only [Finset.mem_filter, Finset.mem_erase] at hz
+            simp only [mem_filter, mem_erase] at hz
             exact absurd (honly z hz.1.2.2 hz.2) hz.1.2.1
         · rw [if_neg hyu]
-          refine H_isolated (u := u) (Finset.mem_erase.2 ⟨huv, hu⟩) (Ne.symm hyu) ?_
+          refine H_isolated (u := u) (mem_erase.2 ⟨huv, hu⟩) (Ne.symm hyu) ?_
           intro z hz hA
-          rw [Finset.mem_erase] at hz
+          rw [mem_erase] at hz
           exact hz.1 (honly z hz.2 hA)
-      rw [H_rec hv hc, Finset.sum_congr rfl key, Finset.sum_ite_eq']
+      rw [H_rec hv hc, sum_congr rfl key, sum_ite_eq']
       have humem : u ∈ (S.erase x).filter (fun y => adj m x y) :=
-        Finset.mem_filter.2 ⟨Finset.mem_erase.2 ⟨huv, hu⟩, adj_symm hux⟩
+        mem_filter.2 ⟨mem_erase.2 ⟨huv, hu⟩, adj_symm hux⟩
       rw [if_pos humem]
       by_cases hE : (w = none ∨ w = some u)
       · rw [if_pos hE]
         by_cases h2 : S.card = 2
-        · rw [if_pos ⟨h2, hE⟩, H_card_one (Finset.mem_erase.2 ⟨Ne.symm huv, hv⟩) (by omega)]; simp
-        · rw [if_neg (by tauto), H_self_end (Finset.mem_erase.2 ⟨Ne.symm huv, hv⟩) (by omega)]
+        · rw [if_pos ⟨h2, hE⟩, H_card_one (mem_erase.2 ⟨Ne.symm huv, hv⟩) (by omega)]; simp
+        · rw [if_neg (by tauto), H_self_end (mem_erase.2 ⟨Ne.symm huv, hv⟩) (by omega)]
       · rw [if_neg (by tauto), if_neg hE]
     · have hunot : u ∉ (S.erase v).filter (fun y => adj m v y) := by
-        intro h; rw [Finset.mem_filter] at h; exact hxv (honly v hv (adj_symm h.2)).symm
+        intro h; rw [mem_filter] at h; exact hxv (honly v hv (adj_symm h.2)).symm
       have hfilt : (S.erase v).filter (fun y => adj m v y) =
           ((S.erase u).erase v).filter (fun y => adj m v y) := by
         ext z
-        simp only [Finset.mem_filter, Finset.mem_erase]
+        simp only [mem_filter, mem_erase]
         constructor
         · intro h; refine ⟨⟨h.1.1, ?_, h.1.2⟩, h.2⟩
-          rintro rfl; exact hunot (Finset.mem_filter.2 ⟨Finset.mem_erase.2 h.1, h.2⟩)
+          rintro rfl; exact hunot (mem_filter.2 ⟨mem_erase.2 h.1, h.2⟩)
         · intro h; exact ⟨⟨h.1.1, h.1.2.2⟩, h.2⟩
       rw [H_rec hv hc]
       have step : ∀ y ∈ (S.erase v).filter (fun y => adj m v y), H m w (S.erase v) y =
           if (w = none ∨ w = some u) then H m (some x) ((S.erase u).erase v) y else 0 := by
         intro y hy
         have hyu : u ≠ y := fun h => hunot (h ▸ hy)
-        rw [ih (S.erase v).card (by omega) (Finset.mem_erase.2 ⟨huv, hu⟩) hyu
-          (Finset.mem_erase.2 ⟨hxv, hx⟩) (fun z hz => honly z (Finset.mem_of_mem_erase hz)) rfl,
-          Finset.erase_right_comm]
-      rw [Finset.sum_congr rfl step]
+        rw [ih (S.erase v).card (by omega) (mem_erase.2 ⟨huv, hu⟩) hyu
+          (mem_erase.2 ⟨hxv, hx⟩) (fun z hz => honly z (mem_of_mem_erase hz)) rfl,
+          erase_right_comm]
+      rw [sum_congr rfl step]
       by_cases hE : (w = none ∨ w = some u)
       · simp only [if_pos hE]
-        rw [H_rec (Finset.mem_erase.2 ⟨Ne.symm huv, hv⟩), hfilt]
+        rw [H_rec (mem_erase.2 ⟨Ne.symm huv, hv⟩), hfilt]
         have : ({v, x} : Finset ℕ) ⊆ S.erase u := by
           intro z hz; simp at hz
           rcases hz with rfl | rfl
-          · exact Finset.mem_erase.2 ⟨Ne.symm huv, hv⟩
-          · exact Finset.mem_erase.2 ⟨hxu, hx⟩
-        have := Finset.card_le_card this
-        rw [Finset.card_pair (Ne.symm hxv)] at this; omega
+          · exact mem_erase.2 ⟨Ne.symm huv, hv⟩
+          · exact mem_erase.2 ⟨hxu, hx⟩
+        have := card_le_card this
+        rw [card_pair (Ne.symm hxv)] at this; omega
       · simp [hE]
-  · rw [H_not_mem hv, H_not_mem (fun h => hv (Finset.mem_of_mem_erase h))]; simp
+  · rw [H_not_mem hv, H_not_mem (fun h => hv (mem_of_mem_erase h))]; simp
 
 theorem H_refl {m : ℕ} {w : Option ℕ} {S : Finset ℕ} {v c : ℕ} (hS : ∀ x ∈ S, x ≤ c) (hv : v ≤ c)
     (hw : ∀ x, w = some x → x ≤ c) :
@@ -376,9 +376,9 @@ theorem H_refl {m : ℕ} {w : Option ℕ} {S : Finset ℕ} {v c : ℕ} (hS : ∀
   induction' hn : S.card using Nat.strong_induction_on with n ih generalizing S v
   have hinj : Set.InjOn (fun x => c - x) S := by
     intro a ha b hb h; have := hS a ha; have := hS b hb; simp only at h; omega
-  have hcard : (S.image (c - ·)).card = S.card := Finset.card_image_of_injOn hinj
+  have hcard : (S.image (c - ·)).card = S.card := card_image_of_injOn hinj
   by_cases hvS : v ∈ S
-  · have hfv : c - v ∈ S.image (c - ·) := Finset.mem_image_of_mem _ hvS
+  · have hfv : c - v ∈ S.image (c - ·) := mem_image_of_mem _ hvS
     by_cases h1 : S.card = 1
     · rw [H_card_one hfv (by omega), H_card_one hvS h1]
       congr 1
@@ -390,10 +390,10 @@ theorem H_refl {m : ℕ} {w : Option ℕ} {S : Finset ℕ} {v c : ℕ} (hS : ∀
           | none => simp at h
           | some a => simp at h; have := hw a rfl; congr; omega
       · rintro (h | h) <;> simp [h]
-    · have hc : 1 < S.card := by have := Finset.card_pos.2 ⟨v, hvS⟩; omega
+    · have hc : 1 < S.card := by have := card_pos.2 ⟨v, hvS⟩; omega
       rw [H_rec hfv (by omega), H_rec hvS hc]
       have hset : (S.image (c - ·)).erase (c - v) = (S.erase v).image (c - ·) := by
-        ext z; simp only [Finset.mem_erase, Finset.mem_image]
+        ext z; simp only [mem_erase, mem_image]
         constructor
         · rintro ⟨hz, a, ha, rfl⟩
           exact ⟨a, ⟨fun h => hz (by rw [h]), ha⟩, rfl⟩
@@ -403,7 +403,7 @@ theorem H_refl {m : ℕ} {w : Option ℕ} {S : Finset ℕ} {v c : ℕ} (hS : ∀
       have hfilt : ((S.image (c - ·)).erase (c - v)).filter (fun u => adj m (c - v) u) =
           ((S.erase v).filter (fun u => adj m v u)).image (c - ·) := by
         rw [hset]
-        ext z; simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_erase]
+        ext z; simp only [mem_filter, mem_image, mem_erase]
         constructor
         · rintro ⟨⟨a, ⟨hav, ha⟩, rfl⟩, hA⟩
           refine ⟨a, ⟨⟨hav, ha⟩, ?_⟩, rfl⟩
@@ -411,18 +411,18 @@ theorem H_refl {m : ℕ} {w : Option ℕ} {S : Finset ℕ} {v c : ℕ} (hS : ∀
         · rintro ⟨a, ⟨⟨hav, ha⟩, hA⟩, rfl⟩
           refine ⟨⟨a, ⟨hav, ha⟩, rfl⟩, ?_⟩
           have := hS a ha; unfold adj at hA ⊢; omega
-      rw [hfilt, Finset.sum_image]
-      · apply Finset.sum_congr rfl
+      rw [hfilt, sum_image]
+      · apply sum_congr rfl
         intro y hy
-        rw [Finset.mem_filter, Finset.mem_erase] at hy
+        rw [mem_filter, mem_erase] at hy
         rw [hset]
-        exact ih (S.erase v).card (by rw [Finset.card_erase_of_mem hvS]; omega)
-          (fun x hx => hS x (Finset.mem_of_mem_erase hx)) (hS y hy.1.2) rfl
+        exact ih (S.erase v).card (by rw [card_erase_of_mem hvS]; omega)
+          (fun x hx => hS x (mem_of_mem_erase hx)) (hS y hy.1.2) rfl
       · intro a ha b hb h
-        simp only [Finset.coe_filter, Finset.mem_erase, Set.mem_ofPred_eq] at ha hb
+        simp only [coe_filter, mem_erase, Set.mem_ofPred_eq] at ha hb
         have := hS a ha.1.2; have := hS b hb.1.2; simp only at h; omega
   · have : c - v ∉ S.image (c - ·) := by
-      intro h; rw [Finset.mem_image] at h
+      intro h; rw [mem_image] at h
       obtain ⟨a, ha, he⟩ := h; have := hS a ha
       exact hvS (by rw [show v = a by omega]; exact ha)
     rw [H_not_mem this, H_not_mem hvS]
@@ -448,35 +448,35 @@ theorem sum_pair {f : ℕ → ℕ} {a b : ℕ} (h : a ≠ b) : ∑ y ∈ ({a, b}
 
 theorem sum_three {f : ℕ → ℕ} {a b c : ℕ} (h1 : a ≠ b) (h2 : a ≠ c) (h3 : b ≠ c) :
     ∑ y ∈ ({a, b, c} : Finset ℕ), f y = f a + f b + f c := by
-  rw [Finset.sum_insert (by simp; omega), Finset.sum_pair h3]; ring
+  rw [sum_insert (by simp; omega), Finset.sum_pair h3]; ring
 
-def CS (m i b : ℕ) : Finset ℕ := (Finset.range m).filter (fun z => (z < 2*i ∧ z % 2 = 1) ∨ b ≤ z)
+def CS (m i b : ℕ) : Finset ℕ := (range m).filter (fun z => (z < 2*i ∧ z % 2 = 1) ∨ b ≤ z)
 
 theorem one_lt {S : Finset ℕ} {p q : ℕ} (hp : p ∈ S) (hq : q ∈ S) (h : p ≠ q) : 1 < S.card :=
-  Finset.one_lt_card.2 ⟨p, hp, q, hq, h⟩
+  one_lt_card.2 ⟨p, hp, q, hq, h⟩
 
 theorem U_eq (m : ℕ) : ∀ n, 2 ≤ n → ∀ a, n + 2 ≤ m →
-    H m (some a) (Finset.Ico a (a+n)) (a+1) = 1 := by
+    H m (some a) (Ico a (a+n)) (a+1) = 1 := by
   intro n
   induction' n using Nat.strong_induction_on with n ih
   intro hn a hm
-  have hmem : a + 1 ∈ Finset.Ico a (a+n) := by simp; omega
+  have hmem : a + 1 ∈ Ico a (a+n) := by simp; omega
   rw [H_rec hmem (one_lt (p := a) (q := a+1) (by simp; omega) hmem (by omega))]
   rcases (show n = 2 ∨ n = 3 ∨ 4 ≤ n by omega) with rfl | rfl | h4
-  · rw [show ((Finset.Ico a (a+2)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-      Finset.sum_singleton, show (Finset.Ico a (a+2)).erase (a+1) = {a} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_singleton]; constructor <;> intro hz <;> omega), H_single]; simp
-  · rw [show ((Finset.Ico a (a+3)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a, a+2} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-      sum_pair (by omega), show (Finset.Ico a (a+3)).erase (a+1) = {a, a+2} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_insert, Finset.mem_singleton]; constructor <;> intro hz <;> omega),
+  · rw [show ((Ico a (a+2)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      sum_singleton, show (Ico a (a+2)).erase (a+1) = {a} by (ext z; simp only [mem_erase, mem_Ico, mem_singleton]; constructor <;> intro hz <;> omega), H_single]; simp
+  · rw [show ((Ico a (a+3)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a, a+2} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      sum_pair (by omega), show (Ico a (a+3)).erase (a+1) = {a, a+2} by (ext z; simp only [mem_erase, mem_Ico, mem_insert, mem_singleton]; constructor <;> intro hz <;> omega),
       H_self_end (by simp) (one_lt (p := a) (q := a+2) (by simp) (by simp) (by omega)),
       H_rec (by simp) (one_lt (p := a) (q := a+2) (by simp) (by simp) (by omega)),
-      show ({a, a+2} : Finset ℕ).erase (a+2) = {a} by (ext z; simp only [Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]; constructor <;> intro hz <;> omega),
-      show (({a} : Finset ℕ)).filter (fun u => adj m (a+2) u) = {a} by (ext z; simp only [Finset.mem_filter, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-      Finset.sum_singleton, H_single]; simp
-  · rw [show ((Finset.Ico a (a+n)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a, a+2, a+3} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      show ({a, a+2} : Finset ℕ).erase (a+2) = {a} by (ext z; simp only [mem_erase, mem_insert, mem_singleton]; constructor <;> intro hz <;> omega),
+      show (({a} : Finset ℕ)).filter (fun u => adj m (a+2) u) = {a} by (ext z; simp only [mem_filter, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      sum_singleton, H_single]; simp
+  · rw [show ((Ico a (a+n)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a, a+2, a+3} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
       sum_three (by omega) (by omega) (by omega)]
-    set S' := (Finset.Ico a (a+n)).erase (a+1) with hS'
-    have hS'a : S'.erase a = Finset.Ico (a+2) (a+(n-2)+2) := by rw [hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico]; constructor <;> intro hz <;> omega)
-    have pend : ∀ v, v ≠ a → H m (some a) S' v = H m (some (a+2)) (Finset.Ico (a+2) (a+(n-2)+2)) v := by
+    set S' := (Ico a (a+n)).erase (a+1) with hS'
+    have hS'a : S'.erase a = Ico (a+2) (a+(n-2)+2) := by rw [hS']; (ext z; simp only [mem_erase, mem_Ico]; constructor <;> intro hz <;> omega)
+    have pend : ∀ v, v ≠ a → H m (some a) S' v = H m (some (a+2)) (Ico (a+2) (a+(n-2)+2)) v := by
       intro v hv
       rw [H_pend (u := a) (x := a+2) (by rw [hS']; simp; omega) (Ne.symm hv)
         (by rw [hS']; simp; omega) (by omega) (by unfold adj; omega)
@@ -489,64 +489,64 @@ theorem U_eq (m : ℕ) : ∀ n, 2 ≤ n → ∀ a, n + 2 ≤ m →
     rw [this]
 
 theorem FG_eq (m : ℕ) : ∀ n, ∀ a, n + 2 ≤ m →
-    H m none (Finset.Ico a (a+n)) a = Fn n ∧ H m none (Finset.Ico a (a+n)) (a+1) = Gn n := by
+    H m none (Ico a (a+n)) a = Fn n ∧ H m none (Ico a (a+n)) (a+1) = Gn n := by
   intro n
   induction' n using Nat.strong_induction_on with n ih
   intro a hm
   rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n by omega) with rfl | rfl | rfl | rfl | h4
   · simp [H_not_mem, Fn, Gn]
-  · rw [show Finset.Ico a (a+1) = {a} by (ext z; simp only [Finset.mem_Ico, Finset.mem_singleton]; constructor <;> intro hz <;> omega), H_single, H_not_mem (by simp)]; simp [Fn, Gn]
-  · have h1 : a ∈ Finset.Ico a (a+2) := by simp
-    have h2 : a+1 ∈ Finset.Ico a (a+2) := by simp
+  · rw [show Ico a (a+1) = {a} by (ext z; simp only [mem_Ico, mem_singleton]; constructor <;> intro hz <;> omega), H_single, H_not_mem (by simp)]; simp [Fn, Gn]
+  · have h1 : a ∈ Ico a (a+2) := by simp
+    have h2 : a+1 ∈ Ico a (a+2) := by simp
     rw [H_rec h1 (one_lt h1 h2 (by omega)), H_rec h2 (one_lt h1 h2 (by omega)),
-      show ((Finset.Ico a (a+2)).erase a).filter (fun u => adj m a u) = {a+1} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-      show ((Finset.Ico a (a+2)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-      Finset.sum_singleton, Finset.sum_singleton,
-      show (Finset.Ico a (a+2)).erase a = {a+1} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_singleton]; constructor <;> intro hz <;> omega),
-      show (Finset.Ico a (a+2)).erase (a+1) = {a} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_singleton]; constructor <;> intro hz <;> omega), H_single, H_single]
+      show ((Ico a (a+2)).erase a).filter (fun u => adj m a u) = {a+1} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      show ((Ico a (a+2)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      sum_singleton, sum_singleton,
+      show (Ico a (a+2)).erase a = {a+1} by (ext z; simp only [mem_erase, mem_Ico, mem_singleton]; constructor <;> intro hz <;> omega),
+      show (Ico a (a+2)).erase (a+1) = {a} by (ext z; simp only [mem_erase, mem_Ico, mem_singleton]; constructor <;> intro hz <;> omega), H_single, H_single]
     simp [Fn, Gn]
-  · have h0 : a ∈ Finset.Ico a (a+3) := by simp
-    have h1 : a+1 ∈ Finset.Ico a (a+3) := by simp
+  · have h0 : a ∈ Ico a (a+3) := by simp
+    have h1 : a+1 ∈ Ico a (a+3) := by simp
     have p1 : ∀ x y, x ≠ y → (x = a + 1 ∧ y = a + 2 ∨ x = a ∧ y = a + 2) →
         H m none {x, y} x = 1 := by
       intro x y hxy hc
       have hx : x ∈ ({x, y} : Finset ℕ) := by simp
       rw [H_rec hx (one_lt hx (by simp) hxy),
-        show (({x, y} : Finset ℕ).erase x).filter (fun u => adj m x u) = {y} by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-        Finset.sum_singleton, show ({x, y} : Finset ℕ).erase x = {y} by (ext z; simp only [Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]; constructor <;> intro hz <;> omega), H_single]; simp
+        show (({x, y} : Finset ℕ).erase x).filter (fun u => adj m x u) = {y} by (ext z; simp only [mem_erase, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+        sum_singleton, show ({x, y} : Finset ℕ).erase x = {y} by (ext z; simp only [mem_erase, mem_insert, mem_singleton]; constructor <;> intro hz <;> omega), H_single]; simp
     have p2 : ∀ x y, x ≠ y → (x = a + 1 ∧ y = a + 2 ∨ x = a ∧ y = a + 2) →
         H m none {x, y} y = 1 := by
       intro x y hxy hc
-      rw [Finset.pair_comm]
+      rw [pair_comm]
       have hy : y ∈ ({y, x} : Finset ℕ) := by simp
       rw [H_rec hy (one_lt hy (by simp) (Ne.symm hxy)),
-        show (({y, x} : Finset ℕ).erase y).filter (fun u => adj m y u) = {x} by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-        Finset.sum_singleton, show ({y, x} : Finset ℕ).erase y = {x} by (ext z; simp only [Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]; constructor <;> intro hz <;> omega), H_single]; simp
+        show (({y, x} : Finset ℕ).erase y).filter (fun u => adj m y u) = {x} by (ext z; simp only [mem_erase, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+        sum_singleton, show ({y, x} : Finset ℕ).erase y = {x} by (ext z; simp only [mem_erase, mem_insert, mem_singleton]; constructor <;> intro hz <;> omega), H_single]; simp
     rw [H_rec h0 (one_lt h0 h1 (by omega)), H_rec h1 (one_lt h0 h1 (by omega)),
-      show ((Finset.Ico a (a+3)).erase a).filter (fun u => adj m a u) = {a+1, a+2} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-      show ((Finset.Ico a (a+3)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a, a+2} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      show ((Ico a (a+3)).erase a).filter (fun u => adj m a u) = {a+1, a+2} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      show ((Ico a (a+3)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a, a+2} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
       sum_pair (by omega), sum_pair (by omega),
-      show (Finset.Ico a (a+3)).erase a = {a+1, a+2} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_insert, Finset.mem_singleton]; constructor <;> intro hz <;> omega),
-      show (Finset.Ico a (a+3)).erase (a+1) = {a, a+2} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_insert, Finset.mem_singleton]; constructor <;> intro hz <;> omega),
+      show (Ico a (a+3)).erase a = {a+1, a+2} by (ext z; simp only [mem_erase, mem_Ico, mem_insert, mem_singleton]; constructor <;> intro hz <;> omega),
+      show (Ico a (a+3)).erase (a+1) = {a, a+2} by (ext z; simp only [mem_erase, mem_Ico, mem_insert, mem_singleton]; constructor <;> intro hz <;> omega),
       p1 _ _ (by omega) (by omega), p2 _ _ (by omega) (by omega),
       p1 _ _ (by omega) (by omega), p2 _ _ (by omega) (by omega)]
     simp [Fn, Gn]
-  · have h0 : a ∈ Finset.Ico a (a+n) := by simp; omega
-    have h1 : a+1 ∈ Finset.Ico a (a+n) := by simp; omega
+  · have h0 : a ∈ Ico a (a+n) := by simp; omega
+    have h1 : a+1 ∈ Ico a (a+n) := by simp; omega
     constructor
     · rw [H_rec h0 (one_lt h0 h1 (by omega)),
-        show ((Finset.Ico a (a+n)).erase a).filter (fun u => adj m a u) = {a+1, a+2} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-        sum_pair (by omega), show (Finset.Ico a (a+n)).erase a = Finset.Ico (a+1) (a+1+(n-1)) by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico]; constructor <;> intro hz <;> omega)]
+        show ((Ico a (a+n)).erase a).filter (fun u => adj m a u) = {a+1, a+2} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+        sum_pair (by omega), show (Ico a (a+n)).erase a = Ico (a+1) (a+1+(n-1)) by (ext z; simp only [mem_erase, mem_Ico]; constructor <;> intro hz <;> omega)]
       obtain ⟨e1, e2⟩ := ih (n-1) (by omega) (a+1) (by omega)
       rw [e1, show a + 2 = a + 1 + 1 by omega, e2]
       obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
       simp [Fn, Gn, show k + 4 - 1 = k + 3 by omega, show k + 3 - 2 = k + 1 by omega]; ring
     · rw [H_rec h1 (one_lt h0 h1 (by omega)),
-        show ((Finset.Ico a (a+n)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a, a+2, a+3} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+        show ((Ico a (a+n)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a, a+2, a+3} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
         sum_three (by omega) (by omega) (by omega)]
-      set S' := (Finset.Ico a (a+n)).erase (a+1) with hS'
-      have hS'a : S'.erase a = Finset.Ico (a+2) (a+2+(n-2)) := by rw [hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico]; constructor <;> intro hz <;> omega)
-      have pend : ∀ v, v ≠ a → H m none S' v = H m (some (a+2)) (Finset.Ico (a+2) (a+2+(n-2))) v := by
+      set S' := (Ico a (a+n)).erase (a+1) with hS'
+      have hS'a : S'.erase a = Ico (a+2) (a+2+(n-2)) := by rw [hS']; (ext z; simp only [mem_erase, mem_Ico]; constructor <;> intro hz <;> omega)
+      have pend : ∀ v, v ≠ a → H m none S' v = H m (some (a+2)) (Ico (a+2) (a+2+(n-2))) v := by
         intro v hv
         rw [H_pend (u := a) (x := a+2) (by rw [hS']; simp; omega) (Ne.symm hv)
           (by rw [hS']; simp; omega) (by omega) (by unfold adj; omega)
@@ -554,7 +554,7 @@ theorem FG_eq (m : ℕ) : ∀ n, ∀ a, n + 2 ≤ m →
       have ha : a ∈ S' := by rw [hS']; simp; omega
       have ha2 : a + 2 ∈ S' := by rw [hS']; simp; omega
       rw [H_rec ha (one_lt ha ha2 (by omega)),
-        show (S'.erase a).filter (fun u => adj m a u) = {a+2} by rw [hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega), Finset.sum_singleton,
+        show (S'.erase a).filter (fun u => adj m a u) = {a+2} by rw [hS']; (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega), sum_singleton,
         hS'a, (ih (n-2) (by omega) (a+2) (by omega)).1, pend _ (by omega), pend _ (by omega),
         H_self_end (by simp; omega) (one_lt (p := a+2) (q := a+3) (by simp; omega) (by simp; omega) (by omega))]
       have := U_eq m (n-2) (by omega) (a+2) (by omega)
@@ -563,58 +563,58 @@ theorem FG_eq (m : ℕ) : ∀ n, ∀ a, n + 2 ≤ m →
       simp [Gn, show 3 ≤ n by omega]
 
 theorem K_eq (m : ℕ) : ∀ n, 1 ≤ n → ∀ a, n + 2 ≤ m →
-    H m (some (a+n-1)) (Finset.Ico a (a+n)) a = Kn n ∧
-    H m (some (a+n-1)) (Finset.Ico a (a+n)) (a+1) = K1n n := by
+    H m (some (a+n-1)) (Ico a (a+n)) a = Kn n ∧
+    H m (some (a+n-1)) (Ico a (a+n)) (a+1) = K1n n := by
   intro n
   induction' n using Nat.strong_induction_on with n ih
   intro hn a hm
   rcases (show n = 1 ∨ n = 2 ∨ 3 ≤ n by omega) with rfl | rfl | h3
-  · rw [show Finset.Ico a (a+1) = {a} by (ext z; simp only [Finset.mem_Ico, Finset.mem_singleton]; constructor <;> intro hz <;> omega), show a + 1 - 1 = a by omega, H_single,
+  · rw [show Ico a (a+1) = {a} by (ext z; simp only [mem_Ico, mem_singleton]; constructor <;> intro hz <;> omega), show a + 1 - 1 = a by omega, H_single,
       H_not_mem (by simp)]; simp [Kn, K1n]
-  · have h1 : a ∈ Finset.Ico a (a+2) := by simp
-    have h2 : a+1 ∈ Finset.Ico a (a+2) := by simp
+  · have h1 : a ∈ Ico a (a+2) := by simp
+    have h2 : a+1 ∈ Ico a (a+2) := by simp
     rw [H_rec h1 (one_lt h1 h2 (by omega)), H_rec h2 (one_lt h1 h2 (by omega)),
-      show ((Finset.Ico a (a+2)).erase a).filter (fun u => adj m a u) = {a+1} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-      show ((Finset.Ico a (a+2)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-      Finset.sum_singleton, Finset.sum_singleton,
-      show (Finset.Ico a (a+2)).erase a = {a+1} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_singleton]; constructor <;> intro hz <;> omega),
-      show (Finset.Ico a (a+2)).erase (a+1) = {a} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_singleton]; constructor <;> intro hz <;> omega), H_single, H_single]
+      show ((Ico a (a+2)).erase a).filter (fun u => adj m a u) = {a+1} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      show ((Ico a (a+2)).erase (a+1)).filter (fun u => adj m (a+1) u) = {a} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      sum_singleton, sum_singleton,
+      show (Ico a (a+2)).erase a = {a+1} by (ext z; simp only [mem_erase, mem_Ico, mem_singleton]; constructor <;> intro hz <;> omega),
+      show (Ico a (a+2)).erase (a+1) = {a} by (ext z; simp only [mem_erase, mem_Ico, mem_singleton]; constructor <;> intro hz <;> omega), H_single, H_single]
     simp [Kn, K1n]
-  · have h0 : a ∈ Finset.Ico a (a+n) := by simp; omega
-    have h1 : a+1 ∈ Finset.Ico a (a+n) := by simp; omega
+  · have h0 : a ∈ Ico a (a+n) := by simp; omega
+    have h1 : a+1 ∈ Ico a (a+n) := by simp; omega
     constructor
     · rw [H_rec h0 (one_lt h0 h1 (by omega)),
-        show ((Finset.Ico a (a+n)).erase a).filter (fun u => adj m a u) = {a+1, a+2} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-        sum_pair (by omega), show (Finset.Ico a (a+n)).erase a = Finset.Ico (a+1) (a+1+(n-1)) by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico]; constructor <;> intro hz <;> omega)]
+        show ((Ico a (a+n)).erase a).filter (fun u => adj m a u) = {a+1, a+2} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+        sum_pair (by omega), show (Ico a (a+n)).erase a = Ico (a+1) (a+1+(n-1)) by (ext z; simp only [mem_erase, mem_Ico]; constructor <;> intro hz <;> omega)]
       obtain ⟨e1, e2⟩ := ih (n-1) (by omega) (by omega) (a+1) (by omega)
       rw [show a + 1 + (n - 1) - 1 = a + n - 1 by omega] at e1 e2
       rw [e1, show a + 2 = a + 1 + 1 by omega, e2]
       obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
       simp [Kn, K1n, show k + 3 - 1 = k + 2 by omega]
-    · have hfilt : ((Finset.Ico a (a+n)).erase (a+1)).filter (fun u => adj m (a+1) u) =
-          insert a (((Finset.Ico (a+2) (a+n))).filter (fun u => u ≤ a + 3)) := by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert]; (try unfold adj); constructor <;> intro hz <;> omega)
-      rw [H_rec h1 (one_lt h0 h1 (by omega)), hfilt, Finset.sum_insert (by simp)]
-      set S' := (Finset.Ico a (a+n)).erase (a+1) with hS'
+    · have hfilt : ((Ico a (a+n)).erase (a+1)).filter (fun u => adj m (a+1) u) =
+          insert a (((Ico (a+2) (a+n))).filter (fun u => u ≤ a + 3)) := by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert]; (try unfold adj); constructor <;> intro hz <;> omega)
+      rw [H_rec h1 (one_lt h0 h1 (by omega)), hfilt, sum_insert (by simp)]
+      set S' := (Ico a (a+n)).erase (a+1) with hS'
       have ha : a ∈ S' := by rw [hS']; simp; omega
       have ha2 : a + 2 ∈ S' := by rw [hS']; simp; omega
-      rw [Finset.sum_eq_zero, add_zero]
+      rw [sum_eq_zero, add_zero]
       · rw [H_rec ha (one_lt ha ha2 (by omega)),
-          show (S'.erase a).filter (fun u => adj m a u) = {a+2} by rw [hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega), Finset.sum_singleton,
-          show S'.erase a = Finset.Ico (a+2) (a+2+(n-2)) by rw [hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico]; constructor <;> intro hz <;> omega)]
+          show (S'.erase a).filter (fun u => adj m a u) = {a+2} by rw [hS']; (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega), sum_singleton,
+          show S'.erase a = Ico (a+2) (a+2+(n-2)) by rw [hS']; (ext z; simp only [mem_erase, mem_Ico]; constructor <;> intro hz <;> omega)]
         have := (ih (n-2) (by omega) (by omega) (a+2) (by omega)).1
         rw [show a + 2 + (n - 2) - 1 = a + n - 1 by omega] at this
         rw [this]; simp [K1n, show 2 ≤ n by omega]
       · intro v hv
-        simp only [Finset.mem_filter, Finset.mem_Ico] at hv
+        simp only [mem_filter, mem_Ico] at hv
         rw [H_pend (u := a) (x := a+2) ha (by omega) ha2 (by omega) (by unfold adj; omega)
           (by intro y hy hA; rw [hS'] at hy; simp at hy; unfold adj at hA; omega), if_neg (by simp; omega)]
 
 theorem FR_eq (m n a : ℕ) (hn : 1 ≤ n) (hm : n + 2 ≤ m) :
-    H m none (Finset.Ico a (a+n)) (a+n-1) = Fn n := by
-  have h := H_refl (m := m) (w := none) (S := Finset.Ico a (a+n)) (v := a) (c := 2*a+n-1)
+    H m none (Ico a (a+n)) (a+n-1) = Fn n := by
+  have h := H_refl (m := m) (w := none) (S := Ico a (a+n)) (v := a) (c := 2*a+n-1)
     (by intro x hx; simp at hx; omega) (by omega) (by simp)
-  have himg : (Finset.Ico a (a+n)).image (2*a+n-1 - ·) = Finset.Ico a (a+n) := by
-    ext z; simp only [Finset.mem_image, Finset.mem_Ico]
+  have himg : (Ico a (a+n)).image (2*a+n-1 - ·) = Ico a (a+n) := by
+    ext z; simp only [mem_image, mem_Ico]
     constructor
     · rintro ⟨x, hx, rfl⟩; omega
     · intro hz; exact ⟨2*a+n-1-z, by omega, by omega⟩
@@ -624,57 +624,57 @@ theorem FR_eq (m n a : ℕ) (hn : 1 ≤ n) (hm : n + 2 ≤ m) :
 
 theorem PC_eq (m : ℕ) (hm6 : 6 ≤ m) : ∀ i, 1 ≤ i → ∀ b v (w : Option ℕ), 2*i+2 ≤ b → b < m → b ≤ v → v < m →
     (w = none ∨ w = some (2*i-1)) →
-    H m w (CS m i b) v = H m (some (m-1)) (Finset.Ico b m) v := by
+    H m w (CS m i b) v = H m (some (m-1)) (Ico b m) v := by
   intro i hi
   induction' i, hi using Nat.le_induction with i hi ih
   · intro b v w hb hbm hv hvm hw
     rw [H_pend (u := 1) (x := m-1) (by simp [CS]; omega) (by omega) (by simp [CS]; omega) (by omega)
       (by unfold adj; omega) (by intro y hy hA; simp [CS] at hy; unfold adj at hA; omega),
-      if_pos (by simpa using hw), show (CS m 1 b).erase 1 = Finset.Ico b m by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_range, CS]; constructor <;> intro hz <;> omega)]
+      if_pos (by simpa using hw), show (CS m 1 b).erase 1 = Ico b m by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_range, CS]; constructor <;> intro hz <;> omega)]
   · intro b v w hb hbm hv hvm hw
     rw [H_pend (u := 2*(i+1)-1) (x := 2*i-1) (by simp [CS]; omega) (by omega) (by simp [CS]; omega)
       (by omega) (by unfold adj; omega) (by intro y hy hA; simp [CS] at hy; unfold adj at hA; omega),
-      if_pos (by simpa using hw), show (CS m (i+1) b).erase (2*(i+1)-1) = CS m i b by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_range, CS]; constructor <;> intro hz <;> omega)]
+      if_pos (by simpa using hw), show (CS m (i+1) b).erase (2*(i+1)-1) = CS m i b by (ext z; simp only [mem_erase, mem_filter, mem_range, CS]; constructor <;> intro hz <;> omega)]
     exact ih b v (some (2*i-1)) (by omega) hbm hv hvm (Or.inr rfl)
 
 theorem TR_eq (m : ℕ) (hm6 : 6 ≤ m) (w : Option ℕ) : ∀ i, 1 ≤ i → ∀ b, 2*i+2 ≤ b → b < m →
-    H m w (CS m i b) (2*i-1) = H m w (Finset.Ico b m) (m-1) := by
+    H m w (CS m i b) (2*i-1) = H m w (Ico b m) (m-1) := by
   intro i hi
   induction' i, hi using Nat.le_induction with i hi ih
   · intro b hb hbm
     have h1 : 1 ∈ CS m 1 b := by simp [CS]; omega
     rw [H_rec h1 (one_lt h1 (q := m-1) (by simp [CS]; omega) (by omega)),
-      show ((CS m 1 b).erase 1).filter (fun u => adj m 1 u) = {m-1} by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_singleton, Finset.mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega), Finset.sum_singleton,
-      show (CS m 1 b).erase 1 = Finset.Ico b m by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_range, CS]; constructor <;> intro hz <;> omega)]
+      show ((CS m 1 b).erase 1).filter (fun u => adj m 1 u) = {m-1} by (ext z; simp only [mem_erase, mem_filter, mem_singleton, mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega), sum_singleton,
+      show (CS m 1 b).erase 1 = Ico b m by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_range, CS]; constructor <;> intro hz <;> omega)]
   · intro b hb hbm
     have h1 : 2*(i+1)-1 ∈ CS m (i+1) b := by simp [CS]; omega
     rw [show 2*(i+1)-1 = 2*i+1 by omega] at h1 ⊢
     rw [H_rec h1 (one_lt h1 (q := 2*i-1) (by simp [CS]; omega) (by omega)),
-      show ((CS m (i+1) b).erase (2*i+1)).filter (fun u => adj m (2*i+1) u) = {2*i-1} by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_singleton, Finset.mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
-      Finset.sum_singleton, show (CS m (i+1) b).erase (2*i+1) = CS m i b by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_range, CS]; constructor <;> intro hz <;> omega)]
+      show ((CS m (i+1) b).erase (2*i+1)).filter (fun u => adj m (2*i+1) u) = {2*i-1} by (ext z; simp only [mem_erase, mem_filter, mem_singleton, mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
+      sum_singleton, show (CS m (i+1) b).erase (2*i+1) = CS m i b by (ext z; simp only [mem_erase, mem_filter, mem_range, CS]; constructor <;> intro hz <;> omega)]
     exact ih b (by omega) hbm
 
 theorem OD1_eq (m : ℕ) (hm6 : 6 ≤ m) : ∀ i, 1 ≤ i → 2*i+2 ≤ m → H m none (CS m i m) (2*i-1) = 1 := by
   intro i hi
   induction' i, hi using Nat.le_induction with i hi ih
-  · intro _; rw [show CS m 1 m = {1} by (ext z; simp only [Finset.mem_filter, Finset.mem_singleton, Finset.mem_range, CS]; constructor <;> intro hz <;> omega), H_single]; simp
+  · intro _; rw [show CS m 1 m = {1} by (ext z; simp only [mem_filter, mem_singleton, mem_range, CS]; constructor <;> intro hz <;> omega), H_single]; simp
   · intro hm
     have h1 : 2*(i+1)-1 ∈ CS m (i+1) m := by simp [CS]; omega
     rw [show 2*(i+1)-1 = 2*i+1 by omega] at h1 ⊢
     rw [H_rec h1 (one_lt h1 (q := 2*i-1) (by simp [CS]; omega) (by omega)),
-      show ((CS m (i+1) m).erase (2*i+1)).filter (fun u => adj m (2*i+1) u) = {2*i-1} by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_singleton, Finset.mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
-      Finset.sum_singleton, show (CS m (i+1) m).erase (2*i+1) = CS m i m by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_range, CS]; constructor <;> intro hz <;> omega)]
+      show ((CS m (i+1) m).erase (2*i+1)).filter (fun u => adj m (2*i+1) u) = {2*i-1} by (ext z; simp only [mem_erase, mem_filter, mem_singleton, mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
+      sum_singleton, show (CS m (i+1) m).erase (2*i+1) = CS m i m by (ext z; simp only [mem_erase, mem_filter, mem_range, CS]; constructor <;> intro hz <;> omega)]
     exact ih (by omega)
 
 theorem OD2_eq (m : ℕ) (hm6 : 6 ≤ m) : ∀ i, 1 ≤ i → ∀ w : Option ℕ, 2*i+2 ≤ m →
     (w = none ∨ w = some (2*i-1)) → H m w (CS m i m) 1 = 1 := by
   intro i hi
   induction' i, hi using Nat.le_induction with i hi ih
-  · intro w _ hw; rw [show CS m 1 m = {1} by (ext z; simp only [Finset.mem_filter, Finset.mem_singleton, Finset.mem_range, CS]; constructor <;> intro hz <;> omega), H_single]; simp at hw ⊢; tauto
+  · intro w _ hw; rw [show CS m 1 m = {1} by (ext z; simp only [mem_filter, mem_singleton, mem_range, CS]; constructor <;> intro hz <;> omega), H_single]; simp at hw ⊢; tauto
   · intro w hm hw
     rw [H_pend (u := 2*(i+1)-1) (x := 2*i-1) (by simp [CS]; omega) (by omega) (by simp [CS]; omega)
       (by omega) (by unfold adj; omega) (by intro y hy hA; simp [CS] at hy; unfold adj at hA; omega),
-      if_pos (by simpa using hw), show (CS m (i+1) m).erase (2*(i+1)-1) = CS m i m by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_range, CS]; constructor <;> intro hz <;> omega)]
+      if_pos (by simpa using hw), show (CS m (i+1) m).erase (2*(i+1)-1) = CS m i m by (ext z; simp only [mem_erase, mem_filter, mem_range, CS]; constructor <;> intro hz <;> omega)]
     exact ih (some (2*i-1)) (by omega) (Or.inr rfl)
 
 def Cv (m j : ℕ) : ℕ := H m none (CS m j (2*j+1)) (2*j-1) + H m none (CS m j (2*j+1)) (2*j+1) +
@@ -690,8 +690,8 @@ theorem C0_eq (m j n : ℕ) (hm6 : 6 ≤ m) (hj : 2 ≤ j) (hn : 1 ≤ n) (hmn :
     H m none (CS m j (2*j+1)) (2*j-1) = Kn n + Fn n := by
   have h1 : 2*j-1 ∈ CS m j (2*j+1) := by simp [CS]; omega
   rw [H_rec h1 (one_lt h1 (q := 2*j+1) (by simp [CS]; omega) (by omega)),
-    show ((CS m j (2*j+1)).erase (2*j-1)).filter (fun u => adj m (2*j-1) u) = {2*j-3, 2*j+1} by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, Finset.mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
-    sum_pair (by omega), show (CS m j (2*j+1)).erase (2*j-1) = CS m (j-1) (2*j+1) by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_range, CS]; constructor <;> intro hz <;> omega)]
+    show ((CS m j (2*j+1)).erase (2*j-1)).filter (fun u => adj m (2*j-1) u) = {2*j-3, 2*j+1} by (ext z; simp only [mem_erase, mem_filter, mem_insert, mem_singleton, mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
+    sum_pair (by omega), show (CS m j (2*j+1)).erase (2*j-1) = CS m (j-1) (2*j+1) by (ext z; simp only [mem_erase, mem_filter, mem_range, CS]; constructor <;> intro hz <;> omega)]
   have t := TR_eq m hm6 none (j-1) (by omega) (2*j+1) (by omega) (by omega)
   rw [show 2*(j-1)-1 = 2*j-3 by omega] at t
   rw [t, PC_eq m hm6 (j-1) (by omega) (2*j+1) (2*j+1) none (by omega) (by omega) (by omega) (by omega)
@@ -706,9 +706,9 @@ theorem C1_eq (m j n : ℕ) (hm6 : 6 ≤ m) (hj : 2 ≤ j) (hn : 3 ≤ n) (hmn :
     H m none (CS m j (2*j+1)) (2*j+1) = Fn (n-1) + Kn n := by
   have h1 : 2*j+1 ∈ CS m j (2*j+1) := by simp [CS]; omega
   rw [H_rec h1 (one_lt h1 (q := 2*j-1) (by simp [CS]; omega) (by omega)),
-    show ((CS m j (2*j+1)).erase (2*j+1)).filter (fun u => adj m (2*j+1) u) = {2*j-1, 2*j+2, 2*j+3} by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, Finset.mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
+    show ((CS m j (2*j+1)).erase (2*j+1)).filter (fun u => adj m (2*j+1) u) = {2*j-1, 2*j+2, 2*j+3} by (ext z; simp only [mem_erase, mem_filter, mem_insert, mem_singleton, mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
     sum_three (by omega) (by omega) (by omega),
-    show (CS m j (2*j+1)).erase (2*j+1) = CS m j (2*j+2) by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_range, CS]; constructor <;> intro hz <;> omega),
+    show (CS m j (2*j+1)).erase (2*j+1) = CS m j (2*j+2) by (ext z; simp only [mem_erase, mem_filter, mem_range, CS]; constructor <;> intro hz <;> omega),
     TR_eq m hm6 none j (by omega) (2*j+2) (by omega) (by omega),
     PC_eq m hm6 j (by omega) (2*j+2) (2*j+2) none (by omega) (by omega) (by omega) (by omega) (Or.inl rfl),
     PC_eq m hm6 j (by omega) (2*j+2) (2*j+3) none (by omega) (by omega) (by omega) (by omega) (Or.inl rfl)]
@@ -723,15 +723,15 @@ theorem C1_eq (m j n : ℕ) (hm6 : 6 ≤ m) (hj : 2 ≤ j) (hn : 3 ≤ n) (hmn :
 theorem C2_eq (m j n : ℕ) (hm6 : 6 ≤ m) (hj : 2 ≤ j) (hn : 3 ≤ n) (hmn : m = 2*j+1+n) :
     H m none (CS m j (2*j+1)) (2*j+2) = Cv m (j+1) := by
   have h1 : 2*j+2 ∈ CS m j (2*j+1) := by simp [CS]; omega
-  have herase : (CS m j (2*j+1)).erase (2*j+2) = CS m (j+1) (2*(j+1)+1) := by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_range, CS]; constructor <;> intro hz <;> omega)
+  have herase : (CS m j (2*j+1)).erase (2*j+2) = CS m (j+1) (2*(j+1)+1) := by (ext z; simp only [mem_erase, mem_filter, mem_range, CS]; constructor <;> intro hz <;> omega)
   unfold Cv
   rw [show 2*(j+1)-1 = 2*j+1 by omega, show 2*(j+1)+1 = 2*j+3 by omega,
     show 2*(j+1)+2 = 2*j+4 by omega] at *
   rw [H_rec h1 (one_lt h1 (q := 2*j+1) (by simp [CS]; omega) (by omega)), herase]
   rcases (show n = 3 ∨ 4 ≤ n by omega) with rfl | h4
-  · rw [show (CS m (j+1) (2*j+3)).filter (fun u => adj m (2*j+2) u) = {2*j+1, 2*j+3} by (ext z; simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, Finset.mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
+  · rw [show (CS m (j+1) (2*j+3)).filter (fun u => adj m (2*j+2) u) = {2*j+1, 2*j+3} by (ext z; simp only [mem_filter, mem_insert, mem_singleton, mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
       sum_pair (by omega), H_not_mem (v := 2*j+4) (by simp [CS]; omega)]; ring
-  · rw [show (CS m (j+1) (2*j+3)).filter (fun u => adj m (2*j+2) u) = {2*j+1, 2*j+3, 2*j+4} by (ext z; simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, Finset.mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
+  · rw [show (CS m (j+1) (2*j+3)).filter (fun u => adj m (2*j+2) u) = {2*j+1, 2*j+3, 2*j+4} by (ext z; simp only [mem_filter, mem_insert, mem_singleton, mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
       sum_three (by omega) (by omega) (by omega)]
 
 theorem Cbase_eq (m j : ℕ) (hm6 : 6 ≤ m) (hj : 2 ≤ j) (hmn : m = 2*j+2) : Cv m j = 4 := by
@@ -739,8 +739,8 @@ theorem Cbase_eq (m j : ℕ) (hm6 : 6 ≤ m) (hj : 2 ≤ j) (hmn : m = 2*j+2) : 
   rw [C0_eq m j 1 hm6 hj le_rfl (by omega), H_not_mem (v := 2*j+2) (by simp [CS]; omega)]
   have h1 : 2*j+1 ∈ CS m j (2*j+1) := by simp [CS]; omega
   rw [H_rec h1 (one_lt h1 (q := 2*j-1) (by simp [CS]; omega) (by omega)),
-    show ((CS m j (2*j+1)).erase (2*j+1)).filter (fun u => adj m (2*j+1) u) = {2*j-1, 1} by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, Finset.mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
-    sum_pair (by omega), show (CS m j (2*j+1)).erase (2*j+1) = CS m j m by (ext z; simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_range, CS]; constructor <;> intro hz <;> omega),
+    show ((CS m j (2*j+1)).erase (2*j+1)).filter (fun u => adj m (2*j+1) u) = {2*j-1, 1} by (ext z; simp only [mem_erase, mem_filter, mem_insert, mem_singleton, mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
+    sum_pair (by omega), show (CS m j (2*j+1)).erase (2*j+1) = CS m j m by (ext z; simp only [mem_erase, mem_filter, mem_range, CS]; constructor <;> intro hz <;> omega),
     OD1_eq m hm6 j (by omega) (by omega), OD2_eq m hm6 j (by omega) none (by omega) (Or.inl rfl)]
   simp [Kn, Fn]
 
@@ -757,30 +757,30 @@ theorem Cv_eq (m : ℕ) (hm6 : 6 ≤ m) : ∀ n, n % 2 = 1 → ∀ j, 2 ≤ j �
     simp [Cf, show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega]; ring
 
 theorem alpha_eq (m : ℕ) (hm6 : 6 ≤ m) :
-    H m none (Finset.Ico 1 m) 1 = 2 * Fn (m-2) + Gn (m-2) := by
-  have h1 : 1 ∈ Finset.Ico 1 m := by simp; omega
+    H m none (Ico 1 m) 1 = 2 * Fn (m-2) + Gn (m-2) := by
+  have h1 : 1 ∈ Ico 1 m := by simp; omega
   rw [H_rec h1 (one_lt h1 (q := 2) (by simp; omega) (by omega)),
-    show ((Finset.Ico 1 m).erase 1).filter (fun u => adj m 1 u) = {2, 3, m-1} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-    sum_three (by omega) (by omega) (by omega), show (Finset.Ico 1 m).erase 1 = Finset.Ico 2 (2+(m-2)) by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico]; constructor <;> intro hz <;> omega)]
+    show ((Ico 1 m).erase 1).filter (fun u => adj m 1 u) = {2, 3, m-1} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+    sum_three (by omega) (by omega) (by omega), show (Ico 1 m).erase 1 = Ico 2 (2+(m-2)) by (ext z; simp only [mem_erase, mem_Ico]; constructor <;> intro hz <;> omega)]
   have e := FG_eq m (m-2) 2 (by omega)
   have e2 := FR_eq m (m-2) 2 (by omega) (by omega)
   rw [show 2 + (m-2) - 1 = m - 1 by omega] at e2
   rw [e.1, show 3 = 2 + 1 by rfl, e.2, e2]; ring
 
 theorem beta_eq (m : ℕ) (hm6 : 6 ≤ m) (hev : m % 2 = 0) :
-    H m none (Finset.Ico 1 m) 2 =
+    H m none (Ico 1 m) 2 =
       2 * Fn (m-3) + Fn (m-4) + Kn (m-4) + K1n (m-4) + Cf (m-5) := by
-  have h2 : 2 ∈ Finset.Ico 1 m := by simp; omega
+  have h2 : 2 ∈ Ico 1 m := by simp; omega
   rw [H_rec h2 (one_lt h2 (q := 1) (by simp; omega) (by omega)),
-    show ((Finset.Ico 1 m).erase 2).filter (fun u => adj m 2 u) = {1, 3, 4} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+    show ((Ico 1 m).erase 2).filter (fun u => adj m 2 u) = {1, 3, 4} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
     sum_three (by omega) (by omega) (by omega)]
-  set S' := (Finset.Ico 1 m).erase 2 with hS'
+  set S' := (Ico 1 m).erase 2 with hS'
   -- start 1
   have hA : H m none S' 1 = 2 * Fn (m-3) := by
     have h1 : 1 ∈ S' := by rw [hS']; simp; omega
     rw [H_rec h1 (one_lt h1 (q := 3) (by rw [hS']; simp; omega) (by omega)),
-      show (S'.erase 1).filter (fun u => adj m 1 u) = {3, m-1} by rw [hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-      sum_pair (by omega), show S'.erase 1 = Finset.Ico 3 (3+(m-3)) by rw [hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico]; constructor <;> intro hz <;> omega)]
+      show (S'.erase 1).filter (fun u => adj m 1 u) = {3, m-1} by rw [hS']; (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      sum_pair (by omega), show S'.erase 1 = Ico 3 (3+(m-3)) by rw [hS']; (ext z; simp only [mem_erase, mem_Ico]; constructor <;> intro hz <;> omega)]
     have e2 := FR_eq m (m-3) 3 (by omega) (by omega)
     rw [show 3 + (m-3) - 1 = m - 1 by omega] at e2
     rw [(FG_eq m (m-3) 3 (by omega)).1, e2]; ring
@@ -788,19 +788,19 @@ theorem beta_eq (m : ℕ) (hm6 : 6 ≤ m) (hev : m % 2 = 0) :
   have hB : H m none S' 3 = Fn (m-4) + Kn (m-4) + K1n (m-4) := by
     have h3 : 3 ∈ S' := by rw [hS']; simp; omega
     rw [H_rec h3 (one_lt h3 (q := 1) (by rw [hS']; simp; omega) (by omega)),
-      show (S'.erase 3).filter (fun u => adj m 3 u) = {1, 4, 5} by rw [hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+      show (S'.erase 3).filter (fun u => adj m 3 u) = {1, 4, 5} by rw [hS']; (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
       sum_three (by omega) (by omega) (by omega)]
     set T := S'.erase 3 with hT
     have hT1 : 1 ∈ T := by rw [hT, hS']; simp; omega
     have hTm : m - 1 ∈ T := by rw [hT, hS']; simp; omega
     rw [H_rec hT1 (one_lt hT1 hTm (by omega)),
-      show (T.erase 1).filter (fun u => adj m 1 u) = {m-1} by rw [hT, hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega), Finset.sum_singleton,
-      show T.erase 1 = Finset.Ico 4 (4+(m-4)) by rw [hT, hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico]; constructor <;> intro hz <;> omega)]
-    have pend : ∀ v, v ≠ 1 → H m none T v = H m (some (4+(m-4)-1)) (Finset.Ico 4 (4+(m-4))) v := by
+      show (T.erase 1).filter (fun u => adj m 1 u) = {m-1} by rw [hT, hS']; (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega), sum_singleton,
+      show T.erase 1 = Ico 4 (4+(m-4)) by rw [hT, hS']; (ext z; simp only [mem_erase, mem_Ico]; constructor <;> intro hz <;> omega)]
+    have pend : ∀ v, v ≠ 1 → H m none T v = H m (some (4+(m-4)-1)) (Ico 4 (4+(m-4))) v := by
       intro v hv
       rw [H_pend (u := 1) (x := m-1) hT1 (Ne.symm hv) hTm (by omega) (by unfold adj; omega)
         (by intro y hy hA; rw [hT, hS'] at hy; simp at hy; unfold adj at hA; omega), if_pos (by simp),
-        show T.erase 1 = Finset.Ico 4 (4+(m-4)) by rw [hT, hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico]; constructor <;> intro hz <;> omega), show m - 1 = 4+(m-4)-1 by omega]
+        show T.erase 1 = Ico 4 (4+(m-4)) by rw [hT, hS']; (ext z; simp only [mem_erase, mem_Ico]; constructor <;> intro hz <;> omega), show m - 1 = 4+(m-4)-1 by omega]
     have e2 := FR_eq m (m-4) 4 (by omega) (by omega)
     have eK := K_eq m (m-4) (by omega) 4 (by omega)
     rw [pend 4 (by omega), pend 5 (by omega), show 5 = 4 + 1 by rfl, eK.1, eK.2]
@@ -809,24 +809,24 @@ theorem beta_eq (m : ℕ) (hm6 : 6 ≤ m) (hev : m % 2 = 0) :
   -- start 4
   have hC : H m none S' 4 = Cf (m-5) := by
     have h4 : 4 ∈ S' := by rw [hS']; simp; omega
-    have herase : S'.erase 4 = CS m 2 (2*2+1) := by rw [hS']; (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_range, CS]; constructor <;> intro hz <;> omega)
+    have herase : S'.erase 4 = CS m 2 (2*2+1) := by rw [hS']; (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_range, CS]; constructor <;> intro hz <;> omega)
     rw [H_rec h4 (one_lt h4 (q := 3) (by rw [hS']; simp; omega) (by omega)), herase,
       ← Cv_eq m hm6 (m-5) (by omega) 2 le_rfl (by omega)]
     unfold Cv
     norm_num
     rcases (show m = 6 ∨ 7 ≤ m by omega) with rfl | h7
-    · rw [show (CS 6 2 5).filter (fun u => adj 6 4 u) = {3, 5} by (ext z; simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, Finset.mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega), sum_pair (by omega),
+    · rw [show (CS 6 2 5).filter (fun u => adj 6 4 u) = {3, 5} by (ext z; simp only [mem_filter, mem_insert, mem_singleton, mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega), sum_pair (by omega),
         H_not_mem (v := 6) (by simp [CS])]; ring
-    · rw [show (CS m 2 5).filter (fun u => adj m 4 u) = {3, 5, 6} by (ext z; simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, Finset.mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
+    · rw [show (CS m 2 5).filter (fun u => adj m 4 u) = {3, 5, 6} by (ext z; simp only [mem_filter, mem_insert, mem_singleton, mem_range, CS]; (try unfold adj); constructor <;> intro hz <;> omega),
         sum_three (by omega) (by omega) (by omega)]
   rw [hA, hB, hC]; ring
 
 theorem refl_Ico (m v : ℕ) (hv : 1 ≤ v) (hvm : v < m) :
-    H m none (Finset.Ico 1 m) (m - v) = H m none (Finset.Ico 1 m) v := by
-  have h := H_refl (m := m) (w := none) (S := Finset.Ico 1 m) (v := v) (c := m)
+    H m none (Ico 1 m) (m - v) = H m none (Ico 1 m) v := by
+  have h := H_refl (m := m) (w := none) (S := Ico 1 m) (v := v) (c := m)
     (by intro x hx; simp at hx; omega) (by omega) (by simp)
-  have himg : (Finset.Ico 1 m).image (m - ·) = Finset.Ico 1 m := by
-    ext z; simp only [Finset.mem_image, Finset.mem_Ico]
+  have himg : (Ico 1 m).image (m - ·) = Ico 1 m := by
+    ext z; simp only [mem_image, mem_Ico]
     constructor
     · rintro ⟨x, hx, rfl⟩; omega
     · intro hz; exact ⟨m - z, by omega, by omega⟩
@@ -834,13 +834,13 @@ theorem refl_Ico (m v : ℕ) (hv : 1 ≤ v) (hvm : v < m) :
   simpa using h
 
 theorem Hc_eq (m : ℕ) (hm6 : 6 ≤ m) (hev : m % 2 = 0) :
-    H m none (Finset.Ico 0 m) 0 = 2 * (2 * Fn (m-2) + Gn (m-2)) +
+    H m none (Ico 0 m) 0 = 2 * (2 * Fn (m-2) + Gn (m-2)) +
       2 * (2 * Fn (m-3) + Fn (m-4) + Kn (m-4) + K1n (m-4) + Cf (m-5)) := by
-  have h0 : 0 ∈ Finset.Ico 0 m := by simp; omega
+  have h0 : 0 ∈ Ico 0 m := by simp; omega
   rw [H_rec h0 (one_lt h0 (q := 1) (by simp; omega) (by omega)),
-    show ((Finset.Ico 0 m).erase 0).filter (fun u => adj m 0 u) = {1, 2, m-1, m-2} by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
-    Finset.sum_insert (by simp; omega), sum_three (by omega) (by omega) (by omega),
-    show (Finset.Ico 0 m).erase 0 = Finset.Ico 1 m by (ext z; simp only [Finset.mem_erase, Finset.mem_Ico]; constructor <;> intro hz <;> omega),
+    show ((Ico 0 m).erase 0).filter (fun u => adj m 0 u) = {1, 2, m-1, m-2} by (ext z; simp only [mem_erase, mem_Ico, mem_filter, mem_insert, mem_singleton]; (try unfold adj); constructor <;> intro hz <;> omega),
+    sum_insert (by simp; omega), sum_three (by omega) (by omega) (by omega),
+    show (Ico 0 m).erase 0 = Ico 1 m by (ext z; simp only [mem_erase, mem_Ico]; constructor <;> intro hz <;> omega),
     refl_Ico m 1 le_rfl (by omega), refl_Ico m 2 (by omega) (by omega),
     alpha_eq m hm6, beta_eq m hm6 hev]
   ring
@@ -1001,7 +1001,7 @@ theorem LP_head {m : ℕ} : ∀ f (S : Finset ℕ) v l, l ∈ LP m f S v → l.h
     simp only [LP] at h
     split_ifs at h
     · simp at h; simp [h]
-    · simp only [Finset.mem_biUnion, Finset.mem_image] at h
+    · simp only [mem_biUnion, mem_image] at h
       obtain ⟨u, -, l', -, rfl⟩ := h; rfl
     · simp at h
 
@@ -1011,15 +1011,15 @@ theorem LP_spec (m : ℕ) : ∀ n (S : Finset ℕ) v, S.card = n →
   induction' n using Nat.strong_induction_on with n ih
   intro S v hn
   by_cases hv : v ∈ S
-  · have hpos : 0 < S.card := Finset.card_pos.2 ⟨v, hv⟩
+  · have hpos : 0 < S.card := card_pos.2 ⟨v, hv⟩
     obtain ⟨f, hf⟩ : ∃ f, S.card = f + 1 := ⟨S.card - 1, by omega⟩
     by_cases h1 : S.card = 1
-    · obtain ⟨a, rfl⟩ := Finset.card_eq_one.1 h1
-      rw [Finset.mem_singleton] at hv; subst hv
+    · obtain ⟨a, rfl⟩ := card_eq_one.1 h1
+      rw [mem_singleton] at hv; subst hv
       have : LP m ({v} : Finset ℕ).card {v} v = {[v]} := by simp [LP]
       rw [this, H_single]
       refine ⟨by simp, fun l => ?_⟩
-      simp only [Finset.mem_singleton, VL, Set.mem_ofPred_eq]
+      simp only [mem_singleton, VL, Set.mem_ofPred_eq]
       constructor
       · rintro rfl; simp
       · rintro ⟨hh, hnd, ht, -⟩
@@ -1031,25 +1031,25 @@ theorem LP_spec (m : ℕ) : ∀ n (S : Finset ℕ) v, S.card = n →
           | cons b l'' =>
             exfalso
             have hb : b ∈ ({v'} : Finset ℕ) := by rw [← ht]; simp
-            rw [Finset.mem_singleton] at hb; subst hb
+            rw [mem_singleton] at hb; subst hb
             simp at hnd
     · have hc : 1 < S.card := by omega
-      have hfe : (S.erase v).card = f := by rw [Finset.card_erase_of_mem hv]; omega
+      have hfe : (S.erase v).card = f := by rw [card_erase_of_mem hv]; omega
       have hLP : LP m S.card S v = ((S.erase v).filter (fun u => adj m v u)).biUnion
           (fun u => (LP m (S.erase v).card (S.erase v) u).image (List.cons v)) := by
         rw [hf]; simp only [LP, if_pos hv, hfe]; rw [if_neg h1]
       have IH := fun u => ih (S.erase v).card (by omega) (S.erase v) u rfl
       rw [hLP]
       constructor
-      · rw [Finset.card_biUnion, H_rec hv hc]
-        · apply Finset.sum_congr rfl
+      · rw [card_biUnion, H_rec hv hc]
+        · apply sum_congr rfl
           intro u _
-          rw [Finset.card_image_of_injective _ (List.cons_injective), (IH u).1]
+          rw [card_image_of_injective _ (List.cons_injective), (IH u).1]
         · intro u _ u' _ huu'
           simp only [Function.onFun]
           rw [Finset.disjoint_left]
           intro l hl hl'
-          simp only [Finset.mem_image] at hl hl'
+          simp only [mem_image] at hl hl'
           obtain ⟨l1, h1, rfl⟩ := hl
           obtain ⟨l2, h2, he⟩ := hl'
           have e1 := LP_head _ _ _ _ h1
@@ -1057,7 +1057,7 @@ theorem LP_spec (m : ℕ) : ∀ n (S : Finset ℕ) v, S.card = n →
           simp only [List.cons.injEq] at he
           rw [he.2] at e2; rw [e1] at e2; simp at e2; exact huu' e2
       · intro l
-        simp only [Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter, Finset.mem_erase]
+        simp only [mem_biUnion, mem_image, mem_filter, mem_erase]
         constructor
         · rintro ⟨u, ⟨⟨huv, huS⟩, hA⟩, l', hl', rfl⟩
           obtain ⟨hh, hnd, ht, hch⟩ := (IH u).2 l' |>.1 hl'
@@ -1065,7 +1065,7 @@ theorem LP_spec (m : ℕ) : ∀ n (S : Finset ℕ) v, S.card = n →
           · rw [List.nodup_cons]; refine ⟨fun h => ?_, hnd⟩
             have : v ∈ l'.toFinset := List.mem_toFinset.2 h
             rw [ht] at this; simp at this
-          · rw [List.toFinset_cons, ht, Finset.insert_erase hv]
+          · rw [List.toFinset_cons, ht, insert_erase hv]
           · match l', hh with
             | b :: l'', hh =>
               simp at hh; subst hh
@@ -1076,18 +1076,18 @@ theorem LP_spec (m : ℕ) : ∀ n (S : Finset ℕ) v, S.card = n →
             simp at hh; subst hh
             rw [List.nodup_cons] at hnd
             have ht' : l'.toFinset = S.erase v' := by
-              ext x; rw [Finset.mem_erase, ← ht]; simp only [List.mem_toFinset, List.toFinset_cons,
-                Finset.mem_insert]
+              ext x; rw [mem_erase, ← ht]; simp only [List.mem_toFinset, List.toFinset_cons,
+                mem_insert]
               constructor
               · intro h; exact ⟨fun e => hnd.1 (e ▸ h), Or.inr h⟩
               · rintro ⟨hx, hx' | hx'⟩; exact absurd hx' hx; exact hx'
             cases l' with
             | nil =>
               exfalso; simp at ht'
-              have := Finset.card_erase_of_mem hv; rw [← ht'] at this; simp at this; omega
+              have := card_erase_of_mem hv; rw [← ht'] at this; simp at this; omega
             | cons u l'' =>
               have hu : u ∈ S.erase v' := by rw [← ht']; simp
-              rw [Finset.mem_erase] at hu
+              rw [mem_erase] at hu
               refine ⟨u, ⟨⟨hu.1, hu.2⟩, (List.isChain_cons_cons.1 hch).1⟩, u :: l'', ?_, rfl⟩
               exact ((IH u).2 _).2 ⟨rfl, hnd.2, ht', (List.isChain_cons_cons.1 hch).2⟩
   · have hLP : LP m S.card S v = ∅ := by
@@ -1096,7 +1096,7 @@ theorem LP_spec (m : ℕ) : ∀ n (S : Finset ℕ) v, S.card = n →
       · simp [LP, hv]
     rw [hLP, H_not_mem hv]
     refine ⟨rfl, fun l => ?_⟩
-    simp only [Finset.notMem_empty, false_iff, VL, Set.mem_ofPred_eq]
+    simp only [notMem_empty, false_iff, VL, Set.mem_ofPred_eq]
     rintro ⟨hh, -, ht, -⟩
     apply hv; rw [← ht]
     match l, hh with
@@ -1104,10 +1104,10 @@ theorem LP_spec (m : ℕ) : ∀ n (S : Finset ℕ) v, S.card = n →
 
 theorem VL_ncard (m : ℕ) (S : Finset ℕ) (v : ℕ) : (VL m S v).ncard = H m none S v := by
   obtain ⟨h1, h2⟩ := LP_spec m S.card S v rfl
-  have : VL m S v = ↑(LP m S.card S v) := by ext l; rw [Finset.mem_coe, h2]
+  have : VL m S v = ↑(LP m S.card S v) := by ext l; rw [mem_coe, h2]
   rw [this, Set.ncard_coe_finset, h1]
 
-theorem c_eq_VL (n : ℕ) (hn : 3 ≤ n) : c (2*n) = (VL (2*n) (Finset.Ico 0 (2*n)) 0).ncard := by
+theorem c_eq_VL (n : ℕ) (hn : 3 ≤ n) : c (2*n) = (VL (2*n) (Ico 0 (2*n)) 0).ncard := by
   haveI : NeZero (2*n) := ⟨by omega⟩
   unfold c
   rw [← Set.ncard_univ (Seqs (2*n))]
@@ -1120,7 +1120,7 @@ theorem c_eq_VL (n : ℕ) (hn : 3 ≤ n) : c (2*n) = (VL (2*n) (Finset.Ico 0 (2*
     refine ⟨?_, ?_, ?_, ?_⟩
     · rw [List.ofFn_succ]; simp
     · exact List.nodup_ofFn.2 (fun i j h => hd (ZMod.val_injective _ h))
-    · ext x; simp only [List.mem_toFinset, List.mem_ofFn, Finset.mem_Ico]
+    · ext x; simp only [List.mem_toFinset, List.mem_ofFn, mem_Ico]
       constructor
       · rintro ⟨i, rfl⟩; exact ⟨Nat.zero_le _, ZMod.val_lt _⟩
       · rintro ⟨-, hx⟩

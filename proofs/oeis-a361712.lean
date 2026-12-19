@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a361712
 
+namespace Jk
+open Finset
+
+
 /-!
 # Two supercongruences for A361712
 
@@ -10,13 +14,10 @@ inverse-square sum on the final valuation class. Attribution for the
 reused rational divisibility lemmas appears below.
 -/
 
-section
 
 /-! Local-rational divisibility algebra adapted from the checked arithmetic
 in local Public34346.lean, namespace OeisA363986Part23. No original target
 or conjecture placeholder is imported. -/
-namespace A361712
-open Finset
 /-- `p^M` divides `q : ℚ` in `ℤ_{(p)}`, i.e., `q = p^M * a / b` with `0 < b` and `p ⊥ b`. -/
 def pDvdRat (p M : ℕ) (q : ℚ) : Prop :=
   ∃ a : ℤ, ∃ b : ℕ, 0 < b ∧ Nat.Coprime p b ∧ q = (p : ℚ) ^ M * (a : ℚ) / (b : ℚ)
@@ -131,14 +132,9 @@ lemma pDvdRat_div_nat {p M d E : ℕ} (hp : p.Prime) (hd : 0 < d)
         rw [div_self (pow_ne_zero v hpq), mul_one]
 
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 /-- Clear one finite common denominator to transfer a modular inverse-power
 sum back to exact rational p-integral divisibility. -/
@@ -180,14 +176,9 @@ theorem pDvdRat_sum_inv_pow {ι : Type*} [DecidableEq ι]
     _ = (A : ℚ) := hQ
     _ = (p : ℚ)^M*((a : ℤ) : ℚ) := by rw [ha,Nat.cast_mul,Nat.cast_pow,Int.cast_natCast]
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 noncomputable def unitRange (p L : ℕ) : Finset ℕ := (Ico 1 L).filter (fun j => ¬p∣j)
 noncomputable def harmonic (p L e : ℕ) : ℚ := ∑ j ∈ unitRange p L, ((j : ℚ)^e)⁻¹
@@ -310,14 +301,9 @@ theorem harmonic_four_dvd {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
       exact sum_units_inv_pow_zero 4 v hv
   simpa only [pow_one] using hmain
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 lemma pDvdRat_cancel_nat {p M c : ℕ} {q : ℚ} (hc : 0 < c) (hcp : Nat.Coprime p c)
     (h : pDvdRat p M ((c : ℚ)*q)) : pDvdRat p M q := by
@@ -413,14 +399,9 @@ theorem harmonic_three_prime_dvd {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
     (hp.coprime_iff_not_dvd.mpr (fun h => by
       have := Nat.le_of_dvd (by omega : 0 < 2) h; omega)) h2'
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 noncomputable def paired (n k : ℕ) : ℚ := (n.choose k : ℚ)*((n+k-1).choose k : ℚ)
 noncomputable def productKernel (n k : ℕ) : ℚ :=
@@ -499,14 +480,9 @@ theorem term_product (n k : ℕ) (hn : 0 < n) (hk : 1 ≤ k) (hkn : k < n) :
   field_simp [hnq,hkq]
   rw [hsign,one_mul]
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 lemma pDvdRat_one (p : ℕ) : pDvdRat p 0 (1 : ℚ) := pDvdRat_of_int_zero p 1
 
@@ -570,14 +546,9 @@ lemma pDvdRat_square_prod_linear {ι : Type*} (S : Finset ι) {p M : ℕ} (z : �
   simp only [← sub_eq_add_neg,Finset.sum_neg_distrib,Nat.zero_add] at hsum
   convert hsum using 1 <;> ring
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 lemma harmonic_integral {p L : ℕ} (hp : p.Prime) (e : ℕ) :
     pDvdRat p 0 (harmonic p L e) := by
@@ -604,13 +575,9 @@ lemma harmonic_three_power_dvd {p r : ℕ} (hp : p.Prime) (hp5 : 5≤p) (hr : 1�
     (hp.coprime_iff_not_dvd.mpr (fun hd => by
       have := Nat.le_of_dvd (by omega : 0<2) hd; omega)) hs'
 
-end A361712
 
-end
 
-section
 
-namespace A361712
 
 lemma square_inverse_linear {p h : ℕ} {x y : ℚ}
     (hx : x≠0) (hxy : x+y≠0)
@@ -643,22 +610,16 @@ lemma square_inverse_quadratic {p h : ℕ} {x y : ℚ}
   field_simp
   ring
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
-lemma harmonic_blocks (p L a e : ℕ) (hL : 0<L) (hpL : p∣L) :
-    harmonic p (a*L) e =
-      ∑b∈range a,∑j∈unitRange p L,(((b*L+j:ℕ):ℚ)^e)⁻¹ := by
+lemma sum_unit_blocks (p L a : ℕ) (f : ℕ→ℚ) (hL : 0<L) (hpL : p∣L) :
+    (∑k∈unitRange p (a*L),f k) =
+      ∑b∈range a,∑j∈unitRange p L,f (b*L+j) := by
   classical
   rw [←sum_product (range a) (unitRange p L)
-    (fun z : ℕ×ℕ => (((z.1*L+z.2:ℕ):ℚ)^e)⁻¹)]
-  unfold harmonic
+    (fun z : ℕ×ℕ => f (z.1*L+z.2))]
   symm
   apply sum_bij (fun z _ => z.1*L+z.2)
   · intro z hz
@@ -704,14 +665,16 @@ lemma harmonic_blocks (p L a e : ℕ) (hL : 0<L) (hpL : p∣L) :
   · intro z hz
     rfl
 
-end A361712
 
-end
+lemma harmonic_blocks (p L a e : ℕ) (hL : 0<L) (hpL : p∣L) :
+    harmonic p (a*L) e =
+      ∑b∈range a,∑j∈unitRange p L,(((b*L+j:ℕ):ℚ)^e)⁻¹ := by
+  unfold harmonic
+  exact sum_unit_blocks p L a (fun k => (((k:ℚ)^e)⁻¹)) hL hpL
 
-section
 
-namespace A361712
-open Finset
+
+
 
 lemma harmonic_block_square {p h b : ℕ} (hp : p.Prime) (hp5 : 5≤p) (hh : 1≤h) :
     pDvdRat p (h+1)
@@ -757,14 +720,9 @@ lemma harmonic_multiple_square_dvd {p h a : ℕ} (hp : p.Prime) (hp5 : 5≤p) (h
   simp only [Nat.zero_add,Int.cast_natCast] at hm
   convert pDvdRat_add he hm using 1 <;> ring
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 lemma range_first_moment (n:ℕ) : 2*(∑b∈range n,(b:ℚ))=(n:ℚ)*((n:ℚ)-1) := by
   induction n with
   | zero => simp
@@ -798,14 +756,9 @@ lemma range_second_moment_dvd {p:ℕ} (hp:p.Prime) (hp5:5≤p) :
     have := Nat.le_of_dvd (by omega : 0<3) hd; omega)
   simpa using hc2.mul_right hc3
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 lemma harmonic_block_square_quadratic {p h b : ℕ} (hp : p.Prime) (hp5 : 5≤p) (hh : 1≤h) :
     pDvdRat p (3*h)
@@ -883,14 +836,9 @@ lemma harmonic_square_lift_multiple {p h a : ℕ}
   simp only [Nat.zero_add,Int.cast_natCast] at hm
   convert pDvdRat_add he hm using 1 <;> ring
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 lemma valuation_lt_power {p b j:ℕ} (hp:p.Prime) (hj:0<j) (hjb:j<p^b) :
     padicValNat p j<b := by
@@ -942,14 +890,9 @@ lemma power_term_valuation {p b k:ℕ} (hp:p.Prime) (hb:1≤b) (hk:1≤k) (hkb:k
   rw [hexp] at he
   simpa only [Int.cast_natCast,Int.cast_add,Int.cast_pow,Nat.cast_add,Nat.cast_pow] using he
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 noncomputable def unitKernel (p n k:ℕ) : ℚ :=
   ∏j∈unitRange p k, (1-(n:ℚ)^2/(j:ℚ)^2)
 
@@ -989,14 +932,9 @@ lemma unit_kernel_square_sub_one {p b k:ℕ} (hp:p.Prime) :
   simp only [Nat.zero_add] at htwo
   convert pDvdRat_add hsq htwo using 1 <;> ring
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 lemma kernel_split {p n k l:ℕ} (hp:0<p) (hlo:p*l<k) (hhi:k≤p*(l+1)) :
     productKernel (p*n) k=productKernel n (l+1)*unitKernel p (p*n) k := by
@@ -1050,13 +988,9 @@ lemma term_split_multiple {p n l:ℕ} (hp:0<p) (hn:0<n) (hl:1≤l) (hln:l<n) :
   push_cast
   field_simp
 
-end A361712
 
-end
 
-section
 
-namespace A361712
 lemma pDvdRat_pow_sub {p M:ℕ} {x y:ℚ} (hx:pDvdRat p 0 x) (hy:pDvdRat p 0 y)
     (hxy:pDvdRat p M (x-y)) (e:ℕ) : pDvdRat p M (x^e-y^e) := by
   induction e with
@@ -1078,14 +1012,9 @@ lemma pDvdRat_inverse_shift {p M:ℕ} {x y:ℚ} (hx:x≠0) (hxy:x+y≠0)
     field_simp
     ring
   exact pDvdRat_pow_sub hxyi hxi he' e
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 lemma harmonic_block_residue {p h b : ℕ} (e:ℕ) (hp : p.Prime) (hh : 1≤h) :
     pDvdRat p h
@@ -1140,14 +1069,9 @@ lemma harmonic_three_power_strong {p r:ℕ} (hp:p.Prime) (hp5:5≤p) (hr:2≤r) 
     (hp.coprime_iff_not_dvd.mpr (fun hd=>by
       have := Nat.le_of_dvd (by omega : 0<2) hd; omega)) hs
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 noncomputable def scaledTerm (n k:ℕ):ℚ := term n k/(n:ℚ)^3
 
 lemma scaled_term_split {p n k l:ℕ} (hp:0<p) (hn:0<n)
@@ -1184,73 +1108,13 @@ lemma scaled_unit_approx {p r k l:ℕ} (hp:p.Prime) (hr:2≤r)
   simp only [Nat.mul_zero,Nat.add_zero,Nat.zero_add,Int.cast_natCast,inv_pow] at hm
   convert hm using 1 <;> ring
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
-lemma sum_unit_blocks (p L a : ℕ) (f : ℕ→ℚ) (hL : 0<L) (hpL : p∣L) :
-    (∑k∈unitRange p (a*L),f k) =
-      ∑b∈range a,∑j∈unitRange p L,f (b*L+j) := by
-  classical
-  rw [←sum_product (range a) (unitRange p L)
-    (fun z : ℕ×ℕ => f (z.1*L+z.2))]
-  symm
-  apply sum_bij (fun z _ => z.1*L+z.2)
-  · intro z hz
-    obtain ⟨hb,hj⟩ := mem_product.mp hz
-    have hb' := mem_range.mp hb
-    obtain ⟨hjI,hjp⟩ := mem_filter.mp hj
-    obtain ⟨hj0,hjL⟩ := mem_Ico.mp hjI
-    apply mem_filter.mpr
-    refine ⟨mem_Ico.mpr ⟨by omega,?_⟩,?_⟩
-    · calc
-        z.1*L+z.2 < z.1*L+L := Nat.add_lt_add_left hjL _
-        _ = (z.1+1)*L := by ring
-        _ ≤ a*L := Nat.mul_le_mul_right L (by omega)
-    · intro hd
-      exact hjp ((Nat.dvd_add_right (dvd_mul_of_dvd_right hpL z.1)).mp hd)
-  · intro x hx y hy he
-    have hxL := (mem_Ico.mp (mem_filter.mp (mem_product.mp hx).2).1).2
-    have hyL := (mem_Ico.mp (mem_filter.mp (mem_product.mp hy).2).1).2
-    have hdiv := congrArg (fun n=>n/L) he
-    have hmod := congrArg (fun n=>n%L) he
-    rw [Nat.add_comm (x.1*L),Nat.add_comm (y.1*L),
-      Nat.add_mul_div_right _ _ hL,Nat.add_mul_div_right _ _ hL,
-      Nat.div_eq_of_lt hxL,Nat.div_eq_of_lt hyL,Nat.zero_add,Nat.zero_add] at hdiv
-    simp [Nat.add_mod,Nat.mod_eq_of_lt hxL,Nat.mod_eq_of_lt hyL] at hmod
-    exact Prod.ext hdiv hmod
-  · intro k hk
-    obtain ⟨hkI,hkp⟩ := mem_filter.mp hk
-    obtain ⟨hk0,hka⟩ := mem_Ico.mp hkI
-    have hmL := Nat.mod_lt k hL
-    have hmodp : ¬p∣k%L := by
-      intro hd
-      have he := Nat.mod_add_div k L
-      have ht : p∣L*(k/L) := dvd_mul_of_dvd_left hpL (k/L)
-      exact hkp (he ▸ Nat.dvd_add hd ht)
-    have hm0 : 1≤k%L := by
-      by_contra hn
-      have hz : k%L=0 := by omega
-      exact hmodp (hz ▸ dvd_zero p)
-    refine ⟨(k/L,k%L),mem_product.mpr ⟨mem_range.mpr ?_,
-      mem_filter.mpr ⟨mem_Ico.mpr ⟨hm0,hmL⟩,hmodp⟩⟩,?_⟩
-    · exact (Nat.div_lt_iff_lt_mul hL).mpr (by simpa [Nat.mul_comm] using hka)
-    · simpa [Nat.mul_comm,Nat.add_comm] using Nat.mod_add_div k L
-  · intro z hz
-    rfl
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 noncomputable def residueBlock (p b e:ℕ):ℚ :=
   ∑a∈unitRange p p,(((b*p+a:ℕ):ℚ)^e)⁻¹
 
@@ -1349,14 +1213,9 @@ lemma unit_sum_divisible {p r:ℕ} (hp:p.Prime) (hp5:5≤p) (hr:2≤r) :
   unfold scaledTerm
   field_simp
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 lemma prime_kernel_square {p k : ℕ} (hp : p.Prime) (hk : k ≤ p) :
     pDvdRat p 2 ((productKernel p k)^2-1) := by
@@ -1434,14 +1293,9 @@ lemma prime_sequence_expansion {p : ℕ} (hp : p.Prime) :
     convert hs using 1 <;> ring
   exact int_dvd_of_pDvdRat hs'
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 lemma last_term_identity {p h a:ℕ} (hp:0<p) (ha:1≤a) (hap:a<p) :
     term (p^(h+1)) (a*p^h)=
@@ -1493,14 +1347,9 @@ lemma divisible_term_linear {p r l:ℕ} (hp:p.Prime) (hr:2≤r)
   rw [hid]
   convert he' using 1 <;> ring
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 noncomputable def correction (p r l:ℕ):ℚ :=
   2*(((p^r:ℕ):ℚ)^2)*term (p^(r-1)) l*harmonic p (p*l) 2
 
@@ -1566,14 +1415,9 @@ lemma correction_last {p h a:ℕ} (hp:p.Prime) (hp5:5≤p) (ha:1≤a) (hap:a<p) 
   field_simp
   ring
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 lemma sum_multiples (d m:ℕ) (hd:0<d) (f:ℕ→ℚ) :
     (∑j∈(Ico 1 (d*m)).filter (fun j=>d∣j),f j)=∑a∈Ico 1 m,f (d*a) := by
   symm
@@ -1603,14 +1447,9 @@ lemma prime_unit_range {p:ℕ} : unitRange p p=Ico 1 p := by
   have := (mem_Ico.mp hk).2
   omega
 
-end A361712
 
-end
 
-section
 
-namespace A361712
-open Finset
 
 lemma correction_sum (p h:ℕ) (hp:p.Prime) (hp5:5≤p) :
     pDvdRat p (3*(h+2)+3) (∑l∈Ico 1 (p^(h+1)),correction p (h+2) l) := by
@@ -1681,9 +1520,9 @@ lemma sequence_power_split (p r:ℕ) (hp:p.Prime) (hr:1≤r) :
   rw [sequence_power_split p r hp (by omega)]
   exact pDvdRat_add (unit_sum_divisible hp hp5 hr) (divisible_sum p r hp hp5 hr)
 
-end A361712
 
-end
+end Jk
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a361712.main := by
-  exact ⟨fun p hp hp7 => A361712.prime_congruence hp hp7,
-    fun p r hp hp5 hr => A361712.tower_congruence p r hp hp5 hr⟩
+  exact ⟨fun p hp hp7 => Jk.prime_congruence hp hp7,
+    fun p r hp hp5 hr => Jk.tower_congruence p r hp hp5 hr⟩

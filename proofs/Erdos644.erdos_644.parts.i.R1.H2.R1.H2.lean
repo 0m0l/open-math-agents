@@ -1,118 +1,102 @@
 import OMAReductions.R_Erdos644_erdos_644_parts_i_R1_H2_R1
 
-/-! Finite transversal reduction via seven-edge pigeonhole. -/
+/-! A seven-edge obstruction for the local-to-global transversal bound.
+Credit: @acse-bq23. -/
 
 open Finset
 
-private lemma two_of_three_eq {V : Type} [DecidableEq V] {T : Finset V} (hT : T.card ≤ 2)
-    {a b c : V} (ha : a ∈ T) (hb : b ∈ T) (hc : c ∈ T) :
-    a = b ∨ a = c ∨ b = c := by
-  by_contra! h
-  have hsub : {a, b, c} ⊆ T := by
-    intro x hx
-    simp only [mem_insert, mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl <;> assumption
-  have hcard : ({a, b, c} : Finset V).card = 3 := by
-    rw [card_insert_of_notMem, card_pair h.2.2]
-    simp [h.1, h.2.1]
-  have := (card_le_card hsub).trans hT
-  omega
-
-private lemma pair_contradict {V : Type} [DecidableEq V] {T : Finset V} (hT : T.card ≤ 2)
-    {A B C D f : Finset V} {p u v z : V}
-    (hp : p ∈ T) (hpA : p ∈ A) (hpB : p ∈ B)
-    (hu : u ∈ T) (huC : u ∈ C)
-    (hv : v ∈ T) (hvD : v ∈ D)
-    (hz : z ∈ T) (hzf : z ∈ f)
-    (hABC : ∀ x, ¬ (x ∈ A ∧ x ∈ B ∧ x ∈ C))
-    (hABD : ∀ x, ¬ (x ∈ A ∧ x ∈ B ∧ x ∈ D))
-    (hf : ∀ x ∈ (A ∩ B) ∪ (C ∩ D), x ∉ f) : False := by
-  rcases two_of_three_eq hT hp hu hv with hpu | hpv | huv
-  · exact hABC p ⟨hpA, hpB, hpu.symm ▸ huC⟩
-  · exact hABD p ⟨hpA, hpB, hpv.symm ▸ hvD⟩
-  · rcases two_of_three_eq hT hp hu hz with hpu' | hpz | huz
-    · exact hABC p ⟨hpA, hpB, hpu'.symm ▸ huC⟩
-    · exact hf z (mem_union_left _ (mem_inter.mpr ⟨hpz ▸ hpA, hpz ▸ hpB⟩)) hzf
-    · exact hf z (mem_union_right _ (mem_inter.mpr ⟨huz ▸ huC, (huv.symm.trans huz) ▸ hvD⟩)) hzf
+private lemma pair_cover {V : Type*} [DecidableEq V] {F : Finset (Finset V)}
+    (hne : F.Nonempty) (h : (F : Set (Finset V)).HasFiniteTransversal 2) :
+    ∃ x y : V, ∀ e ∈ F, x ∈ e ∨ y ∈ e := by
+  obtain ⟨S, hS, hits⟩ := h
+  obtain ⟨e, he⟩ := hne
+  obtain ⟨x, hx, _⟩ := hits e he
+  let : Nonempty V := ⟨x⟩
+  have hs : (S.erase x).card ≤ 1 := by rw [card_erase_of_mem hx]; omega
+  obtain ⟨y, hy⟩ := card_le_one_iff_subset_singleton.mp hs
+  refine ⟨x, y, fun f hf => ?_⟩
+  obtain ⟨z, hz, hzf⟩ := hits f hf
+  by_cases hzx : z = x
+  · exact Or.inl (hzx ▸ hzf)
+  · have hzy := mem_singleton.mp (hy (mem_erase.mpr ⟨hzx, hz⟩))
+    exact Or.inr (hzy ▸ hzf)
 
 theorem OMA.solution : OMA.R_Erdos644_erdos_644_parts_i_R1_H2_R1.H2 := by
-  intro V _ G q d h7 hnbhd
-  by_contra hbad
-  have hmiss : ∀ T : Finset V, T.card ≤ 3 * (q + d) → ∃ e ∈ G, ∀ x ∈ T, x ∉ e := by
-    intro T hT
-    by_contra! hall
-    exact hbad ⟨T, hT, hall⟩
-  have hS_ex : ∀ a : Finset V, ∃ Sa : Finset V,
-      Sa.card ≤ d ∧ (a ∈ G → ∀ e ∈ G, q < (a ∩ e).card → ∃ x ∈ Sa, x ∈ e) := by
-    intro a
-    by_cases ha : a ∈ G
-    · obtain ⟨Sa, hSa, hit⟩ := hnbhd a ha
-      exact ⟨Sa, hSa, fun _ e he hq => hit e ⟨he, hq⟩⟩
-    · exact ⟨∅, by simp, fun ha' => absurd ha' ha⟩
-  choose S hS_card hS_hit using hS_ex
-  have hov : ∀ a ∈ G, ∀ e ∈ G, (∀ x ∈ S a, x ∉ e) → (a ∩ e).card ≤ q := by
-    intro a ha e he hmissS
-    by_contra! hlt
-    obtain ⟨x, hxS, hxe⟩ := hS_hit a ha e he hlt
-    exact hmissS x hxS hxe
-  obtain ⟨e1, he1, _⟩ := hmiss ∅ (by simp)
-  obtain ⟨e2, he2, hm2⟩ := hmiss (S e1) (by have := hS_card e1; omega)
-  have h12 : (e1 ∩ e2).card ≤ q := hov e1 he1 e2 he2 hm2
-  have hT3 : (S e1 ∪ S e2 ∪ (e1 ∩ e2)).card ≤ 3 * (q + d) := by
-    have := card_union_le (S e1 ∪ S e2) (e1 ∩ e2)
-    have := card_union_le (S e1) (S e2)
-    have := hS_card e1; have := hS_card e2
-    omega
-  obtain ⟨e3, he3, hm3⟩ := hmiss (S e1 ∪ S e2 ∪ (e1 ∩ e2)) hT3
-  have hm3_1 : ∀ x ∈ S e1, x ∉ e3 := fun x hx => hm3 x (mem_union_left _ (mem_union_left _ hx))
-  have hm3_2 : ∀ x ∈ S e2, x ∉ e3 := fun x hx => hm3 x (mem_union_left _ (mem_union_right _ hx))
-  have hm3_12 : ∀ x ∈ e1 ∩ e2, x ∉ e3 := fun x hx => hm3 x (mem_union_right _ hx)
-  have h13 : (e1 ∩ e3).card ≤ q := hov e1 he1 e3 he3 hm3_1
-  have h23 : (e2 ∩ e3).card ≤ q := hov e2 he2 e3 he3 hm3_2
-  have hT4 : (S e1 ∪ S e2 ∪ S e3 ∪ (e1 ∩ e2) ∪ (e1 ∩ e3) ∪ (e2 ∩ e3)).card ≤ 3 * (q + d) := by
-    have := card_union_le (S e1 ∪ S e2 ∪ S e3 ∪ (e1 ∩ e2) ∪ (e1 ∩ e3)) (e2 ∩ e3)
-    have := card_union_le (S e1 ∪ S e2 ∪ S e3 ∪ (e1 ∩ e2)) (e1 ∩ e3)
-    have := card_union_le (S e1 ∪ S e2 ∪ S e3) (e1 ∩ e2)
-    have := card_union_le (S e1 ∪ S e2) (S e3)
-    have := card_union_le (S e1) (S e2)
-    have := hS_card e1; have := hS_card e2; have := hS_card e3
-    omega
-  obtain ⟨e4, he4, hm4⟩ := hmiss _ hT4
-  have hm4_1 : ∀ x ∈ S e1, x ∉ e4 := fun x hx => hm4 x (mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_left _ hx)))))
-  have hm4_2 : ∀ x ∈ S e2, x ∉ e4 := fun x hx => hm4 x (mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_right _ hx)))))
-  have hm4_3 : ∀ x ∈ S e3, x ∉ e4 := fun x hx => hm4 x (mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_right _ hx))))
-  have hm4_12 : ∀ x ∈ e1 ∩ e2, x ∉ e4 := fun x hx => hm4 x (mem_union_left _ (mem_union_left _ (mem_union_right _ hx)))
-  have hm4_13 : ∀ x ∈ e1 ∩ e3, x ∉ e4 := fun x hx => hm4 x (mem_union_left _ (mem_union_right _ hx))
-  have hm4_23 : ∀ x ∈ e2 ∩ e3, x ∉ e4 := fun x hx => hm4 x (mem_union_right _ hx)
-  have h14 : (e1 ∩ e4).card ≤ q := hov e1 he1 e4 he4 hm4_1
-  have h24 : (e2 ∩ e4).card ≤ q := hov e2 he2 e4 he4 hm4_2
-  have h34 : (e3 ∩ e4).card ≤ q := hov e3 he3 e4 he4 hm4_3
-  obtain ⟨f1, hf1, hmf1⟩ := hmiss ((e1 ∩ e2) ∪ (e3 ∩ e4)) (by have := card_union_le (e1 ∩ e2) (e3 ∩ e4); omega)
-  obtain ⟨f2, hf2, hmf2⟩ := hmiss ((e1 ∩ e3) ∪ (e2 ∩ e4)) (by have := card_union_le (e1 ∩ e3) (e2 ∩ e4); omega)
-  obtain ⟨f3, hf3, hmf3⟩ := hmiss ((e1 ∩ e4) ∪ (e2 ∩ e3)) (by have := card_union_le (e1 ∩ e4) (e2 ∩ e3); omega)
-  let E : Finset (Finset V) := {e1, e2, e3, e4, f1, f2, f3}
-  have hEG : E ⊆ G := by
-    intro e he
-    simp only [E, mem_insert, mem_singleton] at he
-    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
-  have hE7 : E.card ≤ 7 := by
-    iterate 6 (refine (card_insert_le _ _).trans (Nat.succ_le_succ ?_))
-    simp
-  obtain ⟨T, hT, hit⟩ := h7 E hEG hE7
-  obtain ⟨a1, ha1, ha1e⟩ := hit e1 (by simp [E])
-  obtain ⟨a2, ha2, ha2e⟩ := hit e2 (by simp [E])
-  obtain ⟨a3, ha3, ha3e⟩ := hit e3 (by simp [E])
-  obtain ⟨a4, ha4, ha4e⟩ := hit e4 (by simp [E])
-  obtain ⟨z1, hz1, hz1f⟩ := hit f1 (by simp [E])
-  obtain ⟨z2, hz2, hz2f⟩ := hit f2 (by simp [E])
-  obtain ⟨z3, hz3, hz3f⟩ := hit f3 (by simp [E])
-  have no123 : ∀ x, ¬ (x ∈ e1 ∧ x ∈ e2 ∧ x ∈ e3) := fun x ⟨h1, h2, h3⟩ => hm3_12 x (mem_inter.mpr ⟨h1, h2⟩) h3
-  have no124 : ∀ x, ¬ (x ∈ e1 ∧ x ∈ e2 ∧ x ∈ e4) := fun x ⟨h1, h2, h4⟩ => hm4_12 x (mem_inter.mpr ⟨h1, h2⟩) h4
-  have no134 : ∀ x, ¬ (x ∈ e1 ∧ x ∈ e3 ∧ x ∈ e4) := fun x ⟨h1, h3, h4⟩ => hm4_13 x (mem_inter.mpr ⟨h1, h3⟩) h4
-  have no234 : ∀ x, ¬ (x ∈ e2 ∧ x ∈ e3 ∧ x ∈ e4) := fun x ⟨h2, h3, h4⟩ => hm4_23 x (mem_inter.mpr ⟨h2, h3⟩) h4
-  rcases two_of_three_eq hT ha1 ha2 ha3 with h12eq | h13eq | h23eq
-  · exact pair_contradict hT ha1 ha1e (h12eq.symm ▸ ha2e) ha3 ha3e ha4 ha4e hz1 hz1f no123 no124 hmf1
-  · exact pair_contradict hT ha1 ha1e (h13eq.symm ▸ ha3e) ha2 ha2e ha4 ha4e hz2 hz2f
-      (fun x ⟨h1, h3, h2⟩ => no123 x ⟨h1, h2, h3⟩) no134 hmf2
-  · exact pair_contradict hT ha2 ha2e (h23eq.symm ▸ ha3e) ha1 ha1e ha4 ha4e hz3 hz3f
-      (fun x ⟨h2, h3, h1⟩ => no123 x ⟨h1, h2, h3⟩) no234 (fun x hx => hmf3 x (mem_union.mpr (mem_union.mp hx).symm))
+  classical
+  intro V _ G q d seven neighborhoods
+  by_contra bad
+  have miss (S : Finset V) (small : S.card ≤ 3*(q+d)) :
+      ∃ e ∈ G, ∀ x ∈ S, x ∉ e := by
+    by_contra! h
+    exact bad ⟨S, small, fun e he => h e he⟩
+  have localCover (e : Finset V) (he : e ∈ G) :
+      ∃ S : Finset V, S.card ≤ d ∧ ∀ f ∈ G, (∀ x ∈ S, x ∉ f) → (e ∩ f).card ≤ q := by
+    obtain ⟨S, hs, hits⟩ := neighborhoods e he
+    refine ⟨S, hs, fun f hf away => ?_⟩
+    by_contra! large
+    obtain ⟨x, hx, hxf⟩ := hits f ⟨hf, large⟩
+    exact away x hx hxf
+  obtain ⟨A, ha, _⟩ := miss ∅ (by simp)
+  obtain ⟨SA, hsa, coverA⟩ := localCover A ha
+  obtain ⟨B, hb, bmiss⟩ := miss SA (by omega)
+  have ab := coverA B hb bmiss
+  obtain ⟨SB, hsb, coverB⟩ := localCover B hb
+  obtain ⟨C, hc, cmiss⟩ := miss ((SA ∪ SB) ∪ (A ∩ B)) (by
+    have := card_union_le SA SB
+    have := card_union_le (SA ∪ SB) (A ∩ B)
+    omega)
+  have ac := coverA C hc (fun x hx => cmiss x (by simp [hx]))
+  have bc := coverB C hc (fun x hx => cmiss x (by simp [hx]))
+  obtain ⟨SC, hsc, coverC⟩ := localCover C hc
+  let zones := ((A ∩ B) ∪ (A ∩ C)) ∪ (B ∩ C)
+  obtain ⟨D, hd, dmiss⟩ := miss (((SA ∪ SB) ∪ SC) ∪ zones) (by
+    have := card_union_le SA SB
+    have := card_union_le (SA ∪ SB) SC
+    have := card_union_le (A ∩ B) (A ∩ C)
+    have := card_union_le ((A ∩ B) ∪ (A ∩ C)) (B ∩ C)
+    have := card_union_le ((SA ∪ SB) ∪ SC) zones
+    dsimp [zones] at *
+    omega)
+  have ad := coverA D hd (fun x hx => dmiss x (by simp [hx]))
+  have bd := coverB D hd (fun x hx => dmiss x (by simp [hx]))
+  have cd := coverC D hd (fun x hx => dmiss x (by simp [hx]))
+  -- A two-point cover of the first four edges must realize one of three pairings.
+  obtain ⟨E, he, em⟩ := miss ((A ∩ B) ∪ (C ∩ D)) (by
+    have := card_union_le (A ∩ B) (C ∩ D); omega)
+  obtain ⟨F, hf, fm⟩ := miss ((A ∩ C) ∪ (B ∩ D)) (by
+    have := card_union_le (A ∩ C) (B ∩ D); omega)
+  obtain ⟨J, hj, jm⟩ := miss ((A ∩ D) ∪ (B ∩ C)) (by
+    have := card_union_le (A ∩ D) (B ∩ C); omega)
+  let family : Finset (Finset V) := {A, B, C, D, E, F, J}
+  have sub : family ⊆ G := by
+    intro e he'
+    simp only [family, mem_insert, mem_singleton] at he'
+    rcases he' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
+  have size : family.card ≤ 7 := by
+    dsimp [family]
+    grw [card_insert_le, card_insert_le, card_insert_le, card_insert_le, card_insert_le,
+      card_insert_le, card_singleton]
+  obtain ⟨x, y, hits⟩ := pair_cover (show family.Nonempty from ⟨A, by simp [family]⟩)
+    (seven family sub size)
+  have forbidden (z : V) :
+      (¬ (z ∈ A ∧ z ∈ B ∧ z ∈ C)) ∧
+      (¬ (((z ∈ A ∧ z ∈ B) ∨ (z ∈ A ∧ z ∈ C) ∨ (z ∈ B ∧ z ∈ C)) ∧ z ∈ D)) ∧
+      (¬ (((z ∈ A ∧ z ∈ B) ∨ (z ∈ C ∧ z ∈ D)) ∧ z ∈ E)) ∧
+      (¬ (((z ∈ A ∧ z ∈ C) ∨ (z ∈ B ∧ z ∈ D)) ∧ z ∈ F)) ∧
+      (¬ (((z ∈ A ∧ z ∈ D) ∨ (z ∈ B ∧ z ∈ C)) ∧ z ∈ J)) := by
+    specialize cmiss z
+    specialize dmiss z
+    specialize em z
+    specialize fm z
+    specialize jm z
+    simp only [zones, mem_union, mem_inter] at cmiss dmiss em fm jm
+    clear * - cmiss dmiss em fm jm
+    grind only
+  have hx := forbidden x
+  have hy := forbidden y
+  have allhits : (x ∈ A ∨ y ∈ A) ∧ (x ∈ B ∨ y ∈ B) ∧ (x ∈ C ∨ y ∈ C) ∧
+      (x ∈ D ∨ y ∈ D) ∧ (x ∈ E ∨ y ∈ E) ∧ (x ∈ F ∨ y ∈ F) ∧ (x ∈ J ∨ y ∈ J) := by
+    repeat' apply And.intro
+    all_goals apply hits <;> simp [family]
+  clear * - hx hy allhits
+  grind only

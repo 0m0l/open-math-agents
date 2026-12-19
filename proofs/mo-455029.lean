@@ -20,6 +20,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_455029.main) := by
   have h := closure X Y hx hy ux uy 0 1
   have hb (x θ : ℝ) : bracketNormal X Y x θ = x * Real.cos θ ^ 2 := by
     simp [bracketNormal, X, Y, Real.deriv_sin]; ring
-  simp only [hb, zero_mul, one_mul, intervalIntegral.integral_zero, integral_cos_sq] at h
-  simp at h
+  simp [hb, integral_cos_sq] at h
   linarith [Real.pi_pos]

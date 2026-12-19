@@ -1,21 +1,22 @@
 import OMAStatements.S_oeis_a137938
 
-open OMA.S_oeis_a137938
+open OMA.S_oeis_a137938 Complex Finset
+open scoped Real
 
-private lemma oppositeVertex (i : ℕ) (hi : i < 15) :
+lemma oppositeVertex (i : ℕ) (hi : i < 15) :
     vert 30 ⟨i + 15, by omega⟩ = -vert 30 ⟨i, by omega⟩ := by
-  change Complex.exp (2 * (Real.pi : ℂ) * Complex.I * ((i + 15 : ℕ) : ℂ) / 30) =
-    -Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (i : ℂ) / 30)
+  change exp (2 * (π : ℂ) * I * ((i + 15 : ℕ) : ℂ) / 30) =
+    -exp (2 * (π : ℂ) * I * (i : ℂ) / 30)
   push_cast
-  rw [show 2 * (Real.pi : ℂ) * Complex.I * ((i : ℂ) + 15) / 30 =
-    2 * (Real.pi : ℂ) * Complex.I * (i : ℂ) / 30 + (Real.pi : ℂ) * Complex.I by ring,
-    Complex.exp_add, Complex.exp_pi_mul_I, mul_neg_one]
+  rw [show 2 * (π : ℂ) * I * ((i : ℂ) + 15) / 30 =
+    2 * (π : ℂ) * I * (i : ℂ) / 30 + (π : ℂ) * I by ring,
+    exp_add, exp_pi_mul_I, mul_neg_one]
 
 /-- The sorted quadruple uses opposite parallel sides, so the zero denominator
 in the crossing formula gives the first vertex. -/
-private lemma vertexInPts : vert 30 0 ∈ pts 30 := by
+lemma vertexInPts : vert 30 0 ∈ pts 30 := by
   classical
-  simp only [pts, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [pts, mem_image, mem_filter, mem_univ, true_and]
   refine ⟨((0, 1), (15, 16)), ?_, ?_⟩
   · change (0 : ℕ) < 1 ∧ (1 : ℕ) < 15 ∧ (15 : ℕ) < 16
     decide
@@ -26,21 +27,21 @@ private lemma vertexInPts : vert 30 0 ∈ pts 30 := by
     ring
   change chordMeet (vert 30 0) (vert 30 16) (vert 30 1) (vert 30 15) = vert 30 0
   have hz : ((vert 30 1 - vert 30 0) * star (vert 30 15 - vert 30 16)).im = 0 := by
-    rw [hd, Complex.star_def, Complex.mul_conj, Complex.ofReal_im]
+    rw [hd, star_def, mul_conj, ofReal_im]
   unfold chordMeet
-  rw [hz, div_zero, neg_zero, Complex.ofReal_zero, zero_mul, add_zero]
+  rw [hz, div_zero, neg_zero, ofReal_zero, zero_mul, add_zero]
 
-private lemma eightDiagonals : 8 ≤ mult 30 (vert 30 0) := by
-  let ds : Finset (Fin 30 × Fin 30) := (Finset.Icc (2 : Fin 30) 9).image (fun j => (0, j))
+lemma eightDiagonals : 8 ≤ mult 30 (vert 30 0) := by
+  let ds : Finset (Fin 30 × Fin 30) := (Icc (2 : Fin 30) 9).image (fun j => (0, j))
   have hcard : ds.card = 8 := by decide
   classical
   rw [← hcard]
-  apply Finset.card_le_card
+  apply card_le_card
   intro d hd
-  obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hd
-  have hj' := Finset.mem_Icc.mp hj
+  obtain ⟨j, hj, rfl⟩ := mem_image.mp hd
+  have hj' := mem_Icc.mp hj
   change 2 ≤ j.val ∧ j.val ≤ 9 at hj'
-  apply Finset.mem_filter.mpr
+  apply mem_filter.mpr
   refine ⟨by simp, ?_⟩
   unfold OnDiag
   refine ⟨?_, ?_, by simp⟩
@@ -51,7 +52,7 @@ private lemma eightDiagonals : 8 ≤ mult 30 (vert 30 0) := by
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a137938.main) := by
   rintro ⟨_, _, _, hbound⟩
-  have hn : vert 30 0 ≠ 0 := Complex.exp_ne_zero _
+  have hn : vert 30 0 ≠ 0 := exp_ne_zero _
   specialize hbound 1 (by decide)
   simp only [Nat.mul_one] at hbound
   have hb : mult 30 (vert 30 0) ≤ 7 := by
