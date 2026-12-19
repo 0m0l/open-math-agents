@@ -209,6 +209,32 @@ case "${1:-}" in
     first_pass=1
     shards=${BATCH_SHARDS:-1} shard=${BATCH_SHARD:-0}
     [[ $shards =~ ^[1-9][0-9]*$ && $shard =~ ^[0-9]+$ ]] && (( shard < shards )) || { echo "bad BATCH_SHARD/BATCH_SHARDS" >&2; exit 2; }
+    # The site's main observed (tools/site_batch.sh --main-observe: one ls-remote of main, then a confirmation of the
+    # site's commit, or a short delta when main moved; no clone) every BATCH_MAIN_OBSERVE_SECONDS (600; 0: never), in
+    # shard 0, in the BACKGROUND for the whole loop, whatever its claims, sweeps and fetches are doing or waiting for.
+    # 19 Dec: GitHub's 429s stalled the claims' fetches from 21:30Z, nothing observed main for hours, and the PR ledger
+    # read UNKNOWN (docs/pr-ledger-put.md section 7: the site's main is usable only if observed within 30 minutes). The
+    # first one BATCH_MAIN_OBSERVE_FIRST_SECONDS (60) after the start (or the interval, if shorter): the loops follow
+    # each other with a gap, and --main-sync at the start (maybe_sweep) needs a fetch; each one bounded
+    # (SITE_MAIN_OBSERVE_SECONDS, 180, never past the loop's end; 400 s at most whatever it does); none begun after the
+    # loop's end, nor once the loop itself has ended (it may end before its time: no new pass). One at a time.
+    obs_every=${BATCH_MAIN_OBSERVE_SECONDS:-600}; [[ $obs_every =~ ^[0-9]{1,6}$ ]] || obs_every=600; obs_every=$(( 10#$obs_every ))
+    obs_first=${BATCH_MAIN_OBSERVE_FIRST_SECONDS:-60}; [[ $obs_first =~ ^[0-9]{1,6}$ ]] || obs_first=60; obs_first=$(( 10#$obs_first ))
+    (( obs_first <= obs_every )) || obs_first=$obs_every
+    if (( shard == 0 && obs_every > 0 )) && [[ -f $ROOT/tools/site_batch.sh ]]; then
+      (
+        lp=$$   # (the loop's own process: gone, no more observations)
+        w=$obs_first
+        while :; do
+          s=$(( end - $(date +%s) )); (( s > 0 )) || exit 0
+          (( s <= w )) || s=$w
+          w=$obs_every
+          command sleep "$s"
+          (( $(date +%s) < end )) && kill -0 "$lp" 2> /dev/null || exit 0
+          BC="$BC.site-observe" SITE_DEADLINE=$end timeout -k 10 400 bash "$ROOT/tools/site_batch.sh" --main-observe < /dev/null || true
+        done
+      ) &
+    fi
     # BATCH_SWEEP_ALONE=1 (with 2 shards or more): shard 0 only sweeps (and keeps the map and the site lanes going), and
     # the batches are shared by the other shards, number modulo (BATCH_SHARDS - 1). 10 Dec: shard 0's credit sweeps ran
     # 2.5-3.3 hours of each 200-minute loop (133, 93 and 108 batches credited again, the site often answering 503), so it
