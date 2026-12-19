@@ -228,6 +228,11 @@ post_claim() {
     log "$empty claims in a row with nothing to check: again in ${idle}s"; empty=0; sleep "$idle"; return 0
   fi
   empty=0
+  # (tools/site_batch.sh: no claim, the run's deadline too near for the checking server to get one in time. A later
+  # claim is only nearer it: the lane ends, never a claim loop to its end)
+  if grep -qE "^[0-9]{2}:[0-9]{2}:[0-9]{2} the run's deadline is too near for the checking server to get this claim \(.*\): nothing claimed$" "$clog"; then
+    log "the run's deadline is too near for the checking server to get a claim: the lane ends"; why=time; return 2
+  fi
   if grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} (the site is not live: nothing to take|the site's queue is empty|the run's deadline is too near for a claim's checks: nothing claimed|the checking server[^:]*: nothing claimed)" "$clog"; then
     if (( gate )); then backoff "nothing to claim now"; else log "nothing to claim now: again in ${idle}s"; sleep "$idle"; fi
   elif (( gate && src == 0 )); then gate_backs=0
