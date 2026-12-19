@@ -5178,4 +5178,3 @@ theorem OMA.proof : type_of% @OMA.S_arxiv_2304_14167.main :=
   BM.sharp (fun h => BM.section_rule h)
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2304_14167.main := OMA.proof
-
