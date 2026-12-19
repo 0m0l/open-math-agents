@@ -1,6 +1,5 @@
 import OMAStatements.S_arxiv_2408_00519
 
-open OMA.S_arxiv_2408_00519
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2408_00519.main := by
   intro α ν x hα h
