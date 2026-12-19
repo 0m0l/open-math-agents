@@ -48,7 +48,7 @@ lemma color5 : ∀ (T : Finset ℝ²), (∀ (i : Fin 2) (u : ℝ), (T.filter (fu
       intro z hz hcz hkz
       apply hk
       rw [hkz]
-      apply mem_image_of_mem
+      apply Finset.mem_image_of_mem
       rcases hcz with h0 | h1
       · exact mem_union_left _ (mem_filter.2 ⟨hz, h0.symm⟩)
       · exact mem_union_right _ (mem_filter.2 ⟨hz, h1.symm⟩)
