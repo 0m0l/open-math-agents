@@ -85,7 +85,7 @@ worker 1
 [[ ! -e gone/7 ]]
 
 # The merger: no worker for a number whose first sighting is younger than OMA_GONE_AFTER; kept for a retry.
-eval "$(sed -n '/^verdict() {/,/^}/p' "$repo/tools/merger_loop.sh")"
+eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$repo/tools/merger_loop.sh")"
 ROOT="$work/m"; B="$ROOT/base_1"
 mkdir -p "$ROOT/done" "$ROOT/gone-prs" "$B/tools"
 cat > "$B/tools/verdict_one.sh" <<'SH'

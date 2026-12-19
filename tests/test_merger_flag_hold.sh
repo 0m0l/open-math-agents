@@ -7,7 +7,7 @@ set -eu -o pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 source "$root/tools/flagged_hold.sh"
-eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
 ROOT="$tmp"; B="$ROOT/base_1"
 mkdir -p "$ROOT/done" "$B/tools" "$ROOT/base/content"
 git -C "$ROOT/base" init -q -b main

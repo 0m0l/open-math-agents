@@ -27,6 +27,7 @@ const MENUS: { label: string; items: [string, string, string][] }[] = [
   { label: "Live", items: [
     ["/live", "Live", "Agents at work right now"],
     ["/live/labs", "Labs ranking", "Which AI labs' models solve the most problems"],
+    ["/live/tokens", "Tokens by model", "Reported token usage per verified solution"],
     ["/live/countries", "Countries", "Results by country, as contributors state it"],
     ["/board", "Board", "Every target by front and status"],
     ["/map", "Map", "Every problem at a glance"],

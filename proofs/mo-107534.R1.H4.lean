@@ -1,5 +1,14 @@
 import OMAReductions.R_mo_107534_R1
 import Mathlib
+open Bool renaming and_eq_true → 𝒵,false_eq_true → 𝓑,casesOn → 𝕒
+open Finset renaming sum_range_succ → 𝒭,Icc → 𝒰,sum_range_zero → 𝒲,sum_Icc_succ_top → 𝒼,insert_Icc_add_one_left_eq_Icc → 𝓈,mem_Icc → 𝓘,sum_pos → 𝓢,sum_nonneg → 𝓥,mul_sum → 𝓬,sum_congr → 𝓹,mem_range → 𝓺,sum_neg_distrib → 𝔇,Icc_subset_Icc → 𝔉,sum_pos' → 𝔓,sum_singleton → 𝔰,sum_range_reflect → 𝔱,sum_Ico_eq_sum_range → 𝔲,Ico_add_one_right_eq_Icc → 𝔳,Icc_self → 𝔴
+open Int renaming cast_ofNat → 𝒾,cast_one → 𝓁,ofNat → 𝓅,casesOn → 𝓦,cast_natCast → 𝓨,add_def → 𝓭,toNat_of_nonneg → 𝓴,natCast_nonneg → 𝓷,toNat_natCast → 𝓼,natAbs_pow → 𝔄,mul_ediv_cancel_left → 𝔈,negSucc → 𝔍,mul_def → 𝔎,ofNat_eq_natCast → 𝔐,negSucc_lt_zero → 𝔒,shiftLeft_eq' → 𝔘,abs_eq_natAbs → 𝔙,natAbs_mul → 𝔧,subNatNat → 𝔨,cast_zero → 𝔩,cast_neg → 𝔬
+open List renaming replicate → 𝒱,rec → 𝒹,mem_cons → 𝓍,replicate_succ → 𝓡,length_cons → 𝓧,map_cons → 𝓳,cons_append → 𝓾,eq_nil_of_length_eq_zero → 𝔀,mem_singleton → 𝔑,drop → 𝔔,nil_append → 𝔞,range → 𝔯,tail_cons → 𝕆,range_succ → 𝕇,mem_of_mem_tail → 𝕈,map_nil → 𝕉,map_append → 𝕊,length_tail → 𝕌,length_range → 𝕍,length_nil → 𝕎,length_map → 𝕏,headD_cons → 𝕐,drop_succ_cons → 𝕑
+open Nat renaming cast_ofNat → 𝒞,cast_zero → 𝒡,reduceSub → 𝒢,reduceAdd → 𝒣,cast_one → 𝒥,cast_nonneg → 𝒧,add_sub_cancel → 𝒸,factorial → 𝓂,mul_le_mul → 𝓃,le_induction → 𝓆,mul_le_mul_left → 𝓇,ascFactorial → 𝓜,lt_of_lt_of_le → 𝓵,eq_zero_or_pos → 𝓶,and_two_pow_sub_one_eq_mod → 𝓿,zero_lt_one → 𝔁,shiftRight_eq_div_pow → 𝔆,succ_max_succ → 𝔕,factorial_pos → 𝔖,descFactorial → 𝔗,shiftLeft_eq → 𝔝,cast_sub → 𝔫,le_succ → 𝔮
+open Rat renaming cast_le → 𝔌
+open Real renaming log → 𝒜,exp → 𝒝,rpow_pos_of_pos → 𝒠,exp_pos → 𝒤,sqrt → 𝒦,exp_add → 𝒨,log_nonneg → 𝒩,log_le_log → 𝒪,exp_le_exp → 𝒬,exp_log → 𝒯,exp_nat_mul → 𝒳,rpow_def_of_pos → 𝒴,sqrt_le_sqrt → 𝒶,log_le_sub_one_of_pos → 𝒷,rpow_natCast → 𝒺,exp_neg → 𝒻,sqrt_nonneg → 𝒽,log_div → 𝒿,rpow_mul → 𝓀,sqrt_sq → 𝓄,div_rpow → 𝓉,sq_sqrt → 𝓊,rpow_le_rpow_of_exponent_le → 𝓋,mul_rpow → 𝓌,log_pos → 𝓎,log_one → 𝓏,log_inv → 𝓐,logb → 𝓒,log_two_lt_d9 → 𝓓,log_two_gt_d9 → 𝓔,exp_one_lt_d9 → 𝓖,exp_one_gt_d9 → 𝓗,abs_log_sub_add_sum_range_le → 𝓙,rpow_nonneg → 𝓚,sqrt_mul → 𝓛,add_one_le_exp → 𝓠,log_pow → 𝓩,exp_sub → 𝓪,le_log_iff_exp_le → 𝓫,hasSum_pow_div_log_of_abs_lt_one → 𝓮,hasSum_log_sub_log_of_abs_lt_one → 𝓯,exp_le_one_iff → 𝓰,rpow_one → 𝓱,exp_zero → 𝓲,rpow_lt_rpow → 𝓸,hasStrictDerivAt_const_rpow → 𝓻,quadratic_le_exp_of_nonneg → 𝓽,rpow_le_rpow_of_nonpos → 𝔂,exp_bound → 𝔃,sum_le_exp_of_nonneg → 𝔅,log_mul → 𝔊,log_exp → 𝔋,hasDerivAt_log → 𝔏,one_le_exp → 𝔚,log_lt_log → 𝔛,exp_bound' → 𝔜,rpow_logb → 𝔟,sqrt_pos → 𝔡,sqrt_one → 𝔢,rpow_sub → 𝔣,rpow_add → 𝔤,one_rpow → 𝔥,log_rpow → 𝔦,sqrt_lt_sqrt → 𝔵,sqrt_lt' → 𝔶,rpow_lt_one → 𝔷,rpow_le_rpow → 𝔸,rpow_le_one_of_one_le_of_nonpos → 𝔹,one_sub_inv_le_log_of_pos → 𝔺,norm_eq_abs → 𝔾,log_sqrt → 𝔿,log_nonpos → 𝕀,hasSum_log_one_add_inv → 𝕁,hasDerivAt_rpow_const → 𝕂,geom_mean_le_arith_mean2_weighted → 𝕃,exp_bound_div_one_sub_of_interval' → 𝕄,concaveOn_rpow → 𝕅
+open Set renaming Icc_subset_Icc → 𝓣,mem_univ → 𝔪,mem_Ici → 𝔭
+
 
 -- Step mo-107534.R1.H4 of reduction mo-107534.R1.
 -- The body below is the ACCEPTED root proof proofs/mo-107534.lean vendored verbatim, except: line 1 is the
@@ -35,7 +44,7 @@ lemma bb1_nn {a b:ℝ} (ha:0<=a) (hb:0<=b) (m:ℕ):
   | [],_=>by simp [bb1]
   | c ::cs,i=>by
     simp only [bb1]
-    exact add_nonneg (mul_nonneg (Nat.cast_nonneg c) (mul_nonneg (pow_nonneg ha _) (pow_nonneg hb _)))
+    exact add_nonneg (mul_nonneg (𝒧 c) (mul_nonneg (pow_nonneg ha _) (pow_nonneg hb _)))
       (bb1_nn ha hb m cs (i+1))
 lemma bb2_nn {a b c d:ℝ} (ha:0<=a) (hb:0<=b) (hc:0<=c) (hd:0<=d) (m k:ℕ):
     ∀ (rs:List (List ℕ)) (i:ℕ),0<=bb2 a b m c d k rs i
@@ -160,37 +169,35 @@ lemma em_cell (h h1 h2 h3 h4 H:ℝ->ℝ) (a m K:ℝ)
   linarith
 end WCJ107534R3
 namespace WCJ107534R3
-noncomputable def fam (x L a c0 c1 c2 t:ℝ):ℝ:=
-  Real.exp (a*Real.log t-x*L)*(c0+c1*(L-Real.log t)+c2*(L-Real.log t)^2)
+noncomputable def fam (x L a c0 c1 c2 t:ℝ):ℝ:= 𝒝 (a*𝒜 t-x*L)*(c0+c1*(L-𝒜 t)+c2*(L-𝒜 t)^2)
 lemma fam_deriv (x L a c0 c1 c2 t:ℝ) (ht:0<t):
     HasDerivAt (fam x L a c0 c1 c2)
       (fam x L (a-1) (a*c0-c1) (a*c1-2*c2) (a*c2) t) t:=by
-  have hlog:HasDerivAt Real.log t⁻¹ t:=Real.hasDerivAt_log ht.ne'
-  have he:HasDerivAt (fun t=>Real.exp (a*Real.log t-x*L))
-      (Real.exp (a*Real.log t-x*L)*(a*t⁻¹)) t:=
+  have hlog:HasDerivAt 𝒜 t⁻¹ t:=𝔏 ht.ne'
+  have he:HasDerivAt (fun t=>𝒝 (a*𝒜 t-x*L))
+      (𝒝 (a*𝒜 t-x*L)*(a*t⁻¹)) t:=
     ((hlog.const_mul a).sub_const (x*L)).exp
-  have hv:HasDerivAt (fun t=>L-Real.log t) (-t⁻¹) t:=hlog.const_sub L
-  have hp:HasDerivAt (fun t=>c0+c1*(L-Real.log t)+c2*(L-Real.log t)^2)
-      (c1*(-t⁻¹)+c2*(↑2*(L-Real.log t)^(2-1)*(-t⁻¹))) t:=
+  have hv:HasDerivAt (fun t=>L-𝒜 t) (-t⁻¹) t:=hlog.const_sub L
+  have hp:HasDerivAt (fun t=>c0+c1*(L-𝒜 t)+c2*(L-𝒜 t)^2)
+      (c1*(-t⁻¹)+c2*(↑2*(L-𝒜 t)^(2-1)*(-t⁻¹))) t:=
     ((hv.const_mul c1).const_add c0).add ((hv.pow 2).const_mul c2)
   have h:=he.mul hp
-  have hfun:fam x L a c0 c1 c2=fun t=>Real.exp (a*Real.log t-x*L)*
-      (c0+c1*(L-Real.log t)+c2*(L-Real.log t)^2):=by
+  have hfun:fam x L a c0 c1 c2=fun t=>𝒝 (a*𝒜 t-x*L)*
+      (c0+c1*(L-𝒜 t)+c2*(L-𝒜 t)^2):=by
     funext s;rfl
   rw [hfun]
   refine h.congr_deriv ?_
-  have hexp:Real.exp ((a-1)*Real.log t-x*L)=Real.exp (a*Real.log t-x*L)*t⁻¹:=by
-    rw [show (a-1)*Real.log t-x*L=(a*Real.log t-x*L)+(-Real.log t) by ring,
-      Real.exp_add,Real.exp_neg,Real.exp_log ht]
+  have hexp:𝒝 ((a-1)*𝒜 t-x*L)=𝒝 (a*𝒜 t-x*L)*t⁻¹:=by
+    rw [show (a-1)*𝒜 t-x*L=(a*𝒜 t-x*L)+(-𝒜 t) by ring, 𝒨,𝒻,𝒯 ht]
   simp only [fam]
   rw [hexp]
   norm_num
   ring
 lemma fam_one (x L a c0 c1 c2:ℝ):
-    fam x L a c0 c1 c2 1=Real.exp (-(x*L))*(c0+c1*L+c2*L^2):=by
+    fam x L a c0 c1 c2 1=𝒝 (-(x*L))*(c0+c1*L+c2*L^2):=by
   simp [fam]
-lemma fam_top (x L a c0 c1 c2 N:ℝ) (hL:L=Real.log N):
-    fam x L a c0 c1 c2 N=Real.exp ((a-x)*L)*c0:=by
+lemma fam_top (x L a c0 c1 c2 N:ℝ) (hL:L=𝒜 N):
+    fam x L a c0 c1 c2 N=𝒝 ((a-x)*L)*c0:=by
   simp only [fam,<-hL,sub_self]
   ring_nf
 lemma em_sum (h h1 h2 h3 h4 H:ℝ->ℝ)
@@ -199,14 +206,14 @@ lemma em_sum (h h1 h2 h3 h4 H:ℝ->ℝ)
     (hh1:∀ t,1<=t->HasDerivAt h1 (h2 t) t)
     (hh2:∀ t,1<=t->HasDerivAt h2 (h3 t) t)
     (hh3:∀ t,1<=t->HasDerivAt h3 (h4 t) t) (m K:ℕ->ℝ):
-    ∀ n : ℕ,(∀ k∈Finset.Icc 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),m k<=h4 t)->
-      (∀ k∈Finset.Icc 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),h4 t<=K k)->
-      -(∑ k∈Finset.Icc 1 n,K k)/720<=
-        (∑ k∈Finset.Icc 1 n,h k)+h ((n:ℝ)+1)/2
+    ∀ n : ℕ,(∀ k∈𝒰 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),m k<=h4 t)->
+      (∀ k∈𝒰 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),h4 t<=K k)->
+      -(∑ k∈𝒰 1 n,K k)/720<=
+        (∑ k∈𝒰 1 n,h k)+h ((n:ℝ)+1)/2
           -(H ((n:ℝ)+1)-H 1+h 1/2+(h1 ((n:ℝ)+1)-h1 1)/12)∧
-      (∑ k∈Finset.Icc 1 n,h k)+h ((n:ℝ)+1)/2
+      (∑ k∈𝒰 1 n,h k)+h ((n:ℝ)+1)/2
           -(H ((n:ℝ)+1)-H 1+h 1/2+(h1 ((n:ℝ)+1)-h1 1)/12)
-         <=-(∑ k∈Finset.Icc 1 n,m k)/720:=by
+         <=-(∑ k∈𝒰 1 n,m k)/720:=by
   intro n
   induction n with
   | zero=>
@@ -214,19 +221,17 @@ lemma em_sum (h h1 h2 h3 h4 H:ℝ->ℝ)
     simp
   | succ n ih=>
     intro hm hK
-    have hsub:Finset.Icc 1 n⊆Finset.Icc 1 (n+1):=
-      Finset.Icc_subset_Icc (le_refl 1) (Nat.le_succ n)
+    have hsub:𝒰 1 n⊆𝒰 1 (n+1):= 𝔉 (le_refl 1) (𝔮 n)
     obtain ⟨ih1,ih2⟩:=ih (fun k hk=>hm k (hsub hk)) (fun k hk=>hK k (hsub hk))
-    have hmem:n+1∈Finset.Icc 1 (n+1):=Finset.mem_Icc.mpr ⟨by omega,le_refl _⟩
-    have ha:(1:ℝ)<=(n:ℝ)+1:=by linarith [(Nat.cast_nonneg n:(0:ℝ)<=n)]
+    have hmem:n+1∈𝒰 1 (n+1):=𝓘.mpr ⟨by omega,le_refl _⟩
+    have ha:(1:ℝ)<=(n:ℝ)+1:=by linarith [(𝒧 n:(0:ℝ)<=n)]
     have hcell:=em_cell h h1 h2 h3 h4 H ((n:ℝ)+1) (m (n+1)) (K (n+1))
       (fun t ht=>hH t (le_trans ha ht.1)) (fun t ht=>hh t (le_trans ha ht.1))
       (fun t ht=>hh1 t (le_trans ha ht.1)) (fun t ht=>hh2 t (le_trans ha ht.1))
       (fun t ht=>hh3 t (le_trans ha ht.1))
       (fun t ht=>hm (n+1) hmem t (by push_cast;exact ht))
       (fun t ht=>hK (n+1) hmem t (by push_cast;exact ht))
-    rw [Finset.sum_Icc_succ_top (by omega),Finset.sum_Icc_succ_top (by omega),
-      Finset.sum_Icc_succ_top (by omega)]
+    rw [𝒼 (by omega),𝒼 (by omega), 𝒼 (by omega)]
     push_cast
     obtain ⟨c1,c2⟩:=hcell
     constructor<;>linarith
@@ -239,10 +244,10 @@ lemma em_sum_le (h h1 h2 h3 h4 H:ℝ->ℝ)
     (hh1:∀ t,1<=t->HasDerivAt h1 (h2 t) t)
     (hh2:∀ t,1<=t->HasDerivAt h2 (h3 t) t)
     (hh3:∀ t,1<=t->HasDerivAt h3 (h4 t) t) (m:ℕ->ℝ):
-    ∀ n : ℕ,(∀ k∈Finset.Icc 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),m k<=h4 t)->
-      (∑ k∈Finset.Icc 1 n,h k)+h ((n:ℝ)+1)/2
+    ∀ n : ℕ,(∀ k∈𝒰 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),m k<=h4 t)->
+      (∑ k∈𝒰 1 n,h k)+h ((n:ℝ)+1)/2
           -(H ((n:ℝ)+1)-H 1+h 1/2+(h1 ((n:ℝ)+1)-h1 1)/12)
-         <=-(∑ k∈Finset.Icc 1 n,m k)/720:=by
+         <=-(∑ k∈𝒰 1 n,m k)/720:=by
   intro n
   induction n with
   | zero=>
@@ -250,29 +255,28 @@ lemma em_sum_le (h h1 h2 h3 h4 H:ℝ->ℝ)
     simp
   | succ n ih=>
     intro hm
-    have hsub:Finset.Icc 1 n⊆Finset.Icc 1 (n+1):=
-      Finset.Icc_subset_Icc (le_refl 1) (Nat.le_succ n)
+    have hsub:𝒰 1 n⊆𝒰 1 (n+1):= 𝔉 (le_refl 1) (𝔮 n)
     have ih1:=ih (fun k hk=>hm k (hsub hk))
-    have hmem:n+1∈Finset.Icc 1 (n+1):=Finset.mem_Icc.mpr ⟨by omega,le_refl _⟩
-    have ha:(1:ℝ)<=(n:ℝ)+1:=by linarith [(Nat.cast_nonneg n:(0:ℝ)<=n)]
+    have hmem:n+1∈𝒰 1 (n+1):=𝓘.mpr ⟨by omega,le_refl _⟩
+    have ha:(1:ℝ)<=(n:ℝ)+1:=by linarith [(𝒧 n:(0:ℝ)<=n)]
     have hcell:=em_cell_le h h1 h2 h3 h4 H ((n:ℝ)+1) (m (n+1))
       (fun t ht=>hH t (le_trans ha ht.1)) (fun t ht=>hh t (le_trans ha ht.1))
       (fun t ht=>hh1 t (le_trans ha ht.1)) (fun t ht=>hh2 t (le_trans ha ht.1))
       (fun t ht=>hh3 t (le_trans ha ht.1))
       (fun t ht=>hm (n+1) hmem t (by push_cast;exact ht))
-    rw [Finset.sum_Icc_succ_top (by omega),Finset.sum_Icc_succ_top (by omega)]
+    rw [𝒼 (by omega),𝒼 (by omega)]
     push_cast
     linarith
 lemma fam_neg (x L a c0 c1 c2 t:ℝ):
     fam x L a (-c0) (-c1) (-c2) t=-fam x L a c0 c1 c2 t:=by
   simp only [fam];ring
-lemma cube_sum (n:ℕ):∑ k∈Finset.Icc 1 n,(1:ℝ)/(k:ℝ)^3<=3/2:=by
-  have key:∀ n:ℕ,1<=n->∑ k∈Finset.Icc 1 n,(1:ℝ)/(k:ℝ)^3<=3/2-1/(2*n):=by
+lemma cube_sum (n:ℕ):∑ k∈𝒰 1 n,(1:ℝ)/(k:ℝ)^3<=3/2:=by
+  have key:∀ n:ℕ,1<=n->∑ k∈𝒰 1 n,(1:ℝ)/(k:ℝ)^3<=3/2-1/(2*n):=by
     intro n hn
-    induction n,hn using Nat.le_induction with
+    induction n,hn using 𝓆 with
     | base=>norm_num
     | succ m hm ih=>
-      rw [Finset.sum_Icc_succ_top (by omega)]
+      rw [𝒼 (by omega)]
       push_cast
       have hm0:(1:ℝ)<=m:=by exact_mod_cast hm
       have h1:(1:ℝ)/((m:ℝ)+1)^3<=1/(2*m)-1/(2*((m:ℝ)+1)):=by
@@ -280,23 +284,22 @@ lemma cube_sum (n:ℕ):∑ k∈Finset.Icc 1 n,(1:ℝ)/(k:ℝ)^3<=3/2:=by
           (by positivity)]
         nlinarith [sq_nonneg ((m:ℝ)-1)]
       linarith
-  rcases Nat.eq_zero_or_pos n with rfl | hn
+  rcases 𝓶 n with rfl | hn
   ·norm_num
   · have:=key n hn
     have:(0:ℝ)<=1/(2*n):=by positivity
     linarith
 lemma weight4_le (x L t:ℝ) (k:ℕ) (hx1:x<=1) (hk:1<=k) (ht:(k:ℝ)<=t):
-    Real.exp ((x-1-1-1-1)*Real.log t-x*L)<=Real.exp (-(x*L))/(k:ℝ)^3:=by
+    𝒝 ((x-1-1-1-1)*𝒜 t-x*L)<=𝒝 (-(x*L))/(k:ℝ)^3:=by
   have hk1:(1:ℝ)<=k:=by exact_mod_cast hk
-  have hlk:0<=Real.log k:=Real.log_nonneg hk1
-  have hlt:Real.log k<=Real.log t:=Real.log_le_log (by linarith) ht
-  have hk3:Real.exp (3*Real.log k)=(k:ℝ)^3:=by
-    rw [show (3:ℝ)*Real.log k=((3:ℕ):ℝ)*Real.log k by norm_num,Real.exp_nat_mul,
-      Real.exp_log (by linarith)]
-  rw [le_div_iff₀ (by positivity),<-hk3,<-Real.exp_add]
-  apply Real.exp_le_exp.mpr
+  have hlk:0<=𝒜 k:=𝒩 hk1
+  have hlt:𝒜 k<=𝒜 t:=𝒪 (by linarith) ht
+  have hk3:𝒝 (3*𝒜 k)=(k:ℝ)^3:=by
+    rw [show (3:ℝ)*𝒜 k=((3:ℕ):ℝ)*𝒜 k by norm_num,𝒳, 𝒯 (by linarith)]
+  rw [le_div_iff₀ (by positivity),<-hk3,<-𝒨]
+  apply 𝒬.mpr
   nlinarith
-lemma em_fam_le (x L:ℝ) (n:ℕ) (hx1:x<=1) (hL:L=Real.log ((n:ℝ)+1))
+lemma em_fam_le (x L:ℝ) (n:ℕ) (hx1:x<=1) (hL:L=𝒜 ((n:ℝ)+1))
     (c0 c1 c2 b0 b1 b2 e0 e1 e2 f0 f1 f2 g0 g1 g2 d0 d1 d2 γ:ℝ)
     (hb0:b0=x*c0-c1) (hb1:b1=x*c1-2*c2) (hb2:b2=x*c2)
     (he0:e0=(x-1)*b0-b1) (he1:e1=(x-1)*b1-2*b2) (he2:e2=(x-1)*b2)
@@ -306,14 +309,14 @@ lemma em_fam_le (x L:ℝ) (n:ℕ) (hx1:x<=1) (hL:L=Real.log ((n:ℝ)+1))
     (hg2:g2=(x-1-1-1)*f2)
     (hd0:c0=(x+1)*d0-d1) (hd1:c1=(x+1)*d1-2*d2) (hd2:c2=(x+1)*d2)
     (hγ0:γ<=0) (hγ:∀ v,0<=v->v<=L->γ<=g0+g1*v+g2*v^2):
-    (∑ k∈Finset.Icc 1 n,fam x L x c0 c1 c2 k)+c0/2
-      - (((n:ℝ)+1)*d0-Real.exp (-(x*L))*(d0+d1*L+d2*L^2)
-        +Real.exp (-(x*L))*(c0+c1*L+c2*L^2)/2
-        +(b0/((n:ℝ)+1)-Real.exp (-(x*L))*(b0+b1*L+b2*L^2))/12)
-       <=-(Real.exp (-(x*L))*γ)/480:=by
+    (∑ k∈𝒰 1 n,fam x L x c0 c1 c2 k)+c0/2
+      - (((n:ℝ)+1)*d0-𝒝 (-(x*L))*(d0+d1*L+d2*L^2)
+        +𝒝 (-(x*L))*(c0+c1*L+c2*L^2)/2
+        +(b0/((n:ℝ)+1)-𝒝 (-(x*L))*(b0+b1*L+b2*L^2))/12)
+       <=-(𝒝 (-(x*L))*γ)/480:=by
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
-  set y:=Real.exp (-(x*L)) with hy
-  have hy0:0<y:=Real.exp_pos _
+  set y:=𝒝 (-(x*L)) with hy
+  have hy0:0<y:=𝒤 _
   have dH:∀ t,1<=t->HasDerivAt (fam x L (x+1) d0 d1 d2) (fam x L x c0 c1 c2 t) t:=by
     intro t ht
     have h:=fam_deriv x L (x+1) d0 d1 d2 t (by linarith)
@@ -347,50 +350,47 @@ lemma em_fam_le (x L:ℝ) (n:ℕ) (hx1:x<=1) (hL:L=Real.log ((n:ℝ)+1))
     (fam x L (x-1-1-1-1) g0 g1 g2) (fam x L (x+1) d0 d1 d2) dH dh dh1 dh2 dh3
     (fun k=>y*γ/(k:ℝ)^3) n (by
       intro k hk t ht
-      have hk1:1<=k:=(Finset.mem_Icc.mp hk).1
-      have hkn:k<=n:=(Finset.mem_Icc.mp hk).2
+      have hk1:1<=k:=(𝓘.mp hk).1
+      have hkn:k<=n:=(𝓘.mp hk).2
       have hk1':(1:ℝ)<=k:=by exact_mod_cast hk1
       have hkn':(k:ℝ)<=n:=by exact_mod_cast hkn
       have ht0:0<t:=by linarith [ht.1]
-      have hv0:0<=L-Real.log t:=by
-        rw [hL];linarith [Real.log_le_log ht0 (show t<=(n:ℝ)+1 by linarith [ht.2])]
-      have hv1:L-Real.log t<=L:=by linarith [Real.log_nonneg (show (1:ℝ)<=t by linarith [ht.1])]
+      have hv0:0<=L-𝒜 t:=by
+        rw [hL];linarith [𝒪 ht0 (show t<=(n:ℝ)+1 by linarith [ht.2])]
+      have hv1:L-𝒜 t<=L:=by linarith [𝒩 (show (1:ℝ)<=t by linarith [ht.1])]
       have hE:=weight4_le x L t k hx1 hk1 ht.1
-      have hE0:0<Real.exp ((x-1-1-1-1)*Real.log t-x*L):=Real.exp_pos _
-      have hp:=hγ (L-Real.log t) hv0 hv1
+      have hE0:0<𝒝 ((x-1-1-1-1)*𝒜 t-x*L):=𝒤 _
+      have hp:=hγ (L-𝒜 t) hv0 hv1
       simp only [fam]
-      have h1:Real.exp ((x-1-1-1-1)*Real.log t-x*L)*γ<=
-          Real.exp ((x-1-1-1-1)*Real.log t-x*L)*
-            (g0+g1*(L-Real.log t)+g2*(L-Real.log t)^2):=
+      have h1:𝒝 ((x-1-1-1-1)*𝒜 t-x*L)*γ<= 𝒝 ((x-1-1-1-1)*𝒜 t-x*L)*
+            (g0+g1*(L-𝒜 t)+g2*(L-𝒜 t)^2):=
         mul_le_mul_of_nonneg_left hp hE0.le
-      have h2:y/(k:ℝ)^3*γ<=Real.exp ((x-1-1-1-1)*Real.log t-x*L)*γ:=
+      have h2:y/(k:ℝ)^3*γ<=𝒝 ((x-1-1-1-1)*𝒜 t-x*L)*γ:=
         mul_le_mul_of_nonpos_right hE hγ0
       have e:y*γ/(k:ℝ)^3=y/(k:ℝ)^3*γ:=by ring
       rw [e]
       linarith)
   have hcs:=cube_sum n
-  have hms:∑ k∈Finset.Icc 1 n,y*γ/(k:ℝ)^3=
-      y*γ*∑ k∈Finset.Icc 1 n,(1:ℝ)/(k:ℝ)^3:=by
-    rw [Finset.mul_sum];apply Finset.sum_congr rfl;intro k _;ring
+  have hms:∑ k∈𝒰 1 n,y*γ/(k:ℝ)^3=
+      y*γ*∑ k∈𝒰 1 n,(1:ℝ)/(k:ℝ)^3:=by
+    rw [𝓬];apply 𝓹 rfl;intro k _;ring
   have hyγ:y*γ<=0:=mul_nonpos_of_nonneg_of_nonpos hy0.le hγ0
-  have hrem:-(∑ k∈Finset.Icc 1 n,y*γ/(k:ℝ)^3)/720<=-(y*γ)/480:=by
+  have hrem:-(∑ k∈𝒰 1 n,y*γ/(k:ℝ)^3)/720<=-(y*γ)/480:=by
     rw [hms]
-    have hcs0:0<=∑ k∈Finset.Icc 1 n,(1:ℝ)/(k:ℝ)^3:=
-      Finset.sum_nonneg (fun k _=>by positivity)
+    have hcs0:0<=∑ k∈𝒰 1 n,(1:ℝ)/(k:ℝ)^3:= 𝓥 (fun k _=>by positivity)
     nlinarith
-  have hexpL:Real.exp L=(n:ℝ)+1:=by rw [hL,Real.exp_log hN]
+  have hexpL:𝒝 L=(n:ℝ)+1:=by rw [hL,𝒯 hN]
   have v1:fam x L x c0 c1 c2 ((n:ℝ)+1)=c0:=by
     rw [fam_top x L x c0 c1 c2 ((n:ℝ)+1) hL];simp
   have v2:fam x L (x+1) d0 d1 d2 ((n:ℝ)+1)=((n:ℝ)+1)*d0:=by
     rw [fam_top x L (x+1) d0 d1 d2 ((n:ℝ)+1) hL,show x+1-x=1 by ring,one_mul,hexpL]
   have v3:fam x L (x-1) b0 b1 b2 ((n:ℝ)+1)=b0/((n:ℝ)+1):=by
-    rw [fam_top x L (x-1) b0 b1 b2 ((n:ℝ)+1) hL,show x-1-x=-1 by ring,neg_one_mul,
-      Real.exp_neg,hexpL]
+    rw [fam_top x L (x-1) b0 b1 b2 ((n:ℝ)+1) hL,show x-1-x=-1 by ring,neg_one_mul, 𝒻,hexpL]
     field_simp
   rw [v1,v2,v3,fam_one,fam_one,fam_one] at hsum
   rw [ <-hy] at hsum
   linarith
-lemma em_fam_ge (x L:ℝ) (n:ℕ) (hx1:x<=1) (hL:L=Real.log ((n:ℝ)+1))
+lemma em_fam_ge (x L:ℝ) (n:ℕ) (hx1:x<=1) (hL:L=𝒜 ((n:ℝ)+1))
     (c0 c1 c2 b0 b1 b2 e0 e1 e2 f0 f1 f2 g0 g1 g2 d0 d1 d2 γ:ℝ)
     (hb0:b0=x*c0-c1) (hb1:b1=x*c1-2*c2) (hb2:b2=x*c2)
     (he0:e0=(x-1)*b0-b1) (he1:e1=(x-1)*b1-2*b2) (he2:e2=(x-1)*b2)
@@ -400,11 +400,11 @@ lemma em_fam_ge (x L:ℝ) (n:ℕ) (hx1:x<=1) (hL:L=Real.log ((n:ℝ)+1))
     (hg2:g2=(x-1-1-1)*f2)
     (hd0:c0=(x+1)*d0-d1) (hd1:c1=(x+1)*d1-2*d2) (hd2:c2=(x+1)*d2)
     (hγ0:0<=γ) (hγ:∀ v,0<=v->v<=L->g0+g1*v+g2*v^2<=γ):
-    -(Real.exp (-(x*L))*γ)/480<=
-    (∑ k∈Finset.Icc 1 n,fam x L x c0 c1 c2 k)+c0/2
-      - (((n:ℝ)+1)*d0-Real.exp (-(x*L))*(d0+d1*L+d2*L^2)
-        +Real.exp (-(x*L))*(c0+c1*L+c2*L^2)/2
-        +(b0/((n:ℝ)+1)-Real.exp (-(x*L))*(b0+b1*L+b2*L^2))/12):=by
+    -(𝒝 (-(x*L))*γ)/480<=
+    (∑ k∈𝒰 1 n,fam x L x c0 c1 c2 k)+c0/2
+      - (((n:ℝ)+1)*d0-𝒝 (-(x*L))*(d0+d1*L+d2*L^2)
+        +𝒝 (-(x*L))*(c0+c1*L+c2*L^2)/2
+        +(b0/((n:ℝ)+1)-𝒝 (-(x*L))*(b0+b1*L+b2*L^2))/12):=by
   have h:=em_fam_le x L n hx1 hL (-c0) (-c1) (-c2) (-b0) (-b1) (-b2) (-e0) (-e1) (-e2)
     (-f0) (-f1) (-f2) (-g0) (-g1) (-g2) (-d0) (-d1) (-d2) (-γ)
     (by rw [hb0];ring) (by rw [hb1];ring) (by rw [hb2];ring)
@@ -413,17 +413,16 @@ lemma em_fam_ge (x L:ℝ) (n:ℕ) (hx1:x<=1) (hL:L=Real.log ((n:ℝ)+1))
     (by rw [hg0];ring) (by rw [hg1];ring) (by rw [hg2];ring)
     (by rw [hd0];ring) (by rw [hd1];ring) (by rw [hd2];ring)
     (by linarith) (fun v hv0 hv1=>by have:=hγ v hv0 hv1;linarith)
-  simp only [fam_neg,Finset.sum_neg_distrib] at h
+  simp only [fam_neg,𝔇] at h
   have e:∀ T:ℝ,-T+-c0/2-
-      (((n:ℝ)+1)*-d0-Real.exp (-(x*L))*(-d0+-d1*L+-d2*L^2)+
-          Real.exp (-(x*L))*(-c0+-c1*L+-c2*L^2)/2+
-        (-b0/((n:ℝ)+1)-Real.exp (-(x*L))*(-b0+-b1*L+-b2*L^2))/12)=
-      -(T+c0/2-(((n:ℝ)+1)*d0-Real.exp (-(x*L))*(d0+d1*L+d2*L^2)
-        +Real.exp (-(x*L))*(c0+c1*L+c2*L^2)/2
-        +(b0/((n:ℝ)+1)-Real.exp (-(x*L))*(b0+b1*L+b2*L^2))/12)):=by
+      (((n:ℝ)+1)*-d0-𝒝 (-(x*L))*(-d0+-d1*L+-d2*L^2)+ 𝒝 (-(x*L))*(-c0+-c1*L+-c2*L^2)/2+
+        (-b0/((n:ℝ)+1)-𝒝 (-(x*L))*(-b0+-b1*L+-b2*L^2))/12)=
+      -(T+c0/2-(((n:ℝ)+1)*d0-𝒝 (-(x*L))*(d0+d1*L+d2*L^2)
+        +𝒝 (-(x*L))*(c0+c1*L+c2*L^2)/2
+        +(b0/((n:ℝ)+1)-𝒝 (-(x*L))*(b0+b1*L+b2*L^2))/12)):=by
     intro T;ring
   rw [e] at h
-  have e2:-(Real.exp (-(x*L))*-γ)/480=-(-(Real.exp (-(x*L))*γ)/480):=by ring
+  have e2:-(𝒝 (-(x*L))*-γ)/480=-(-(𝒝 (-(x*L))*γ)/480):=by ring
   rw [e2] at h
   linarith
 end WCJ107534R3
@@ -431,124 +430,124 @@ namespace WCJ107534R3
 lemma poly_P1 (x L:ℝ) (hx0:0<=x) (hx1:x<=1) (hL:8/5<=L):
     0<=-((1+(1-x)*L)*(L^2*(-x^3/12+x^2/3-x/12-1/2)+L*(x^2/2-4*x/3+1/6)-x/2+2/3+(2+16*L+4*L^2)/480)+(x/2+1/3)):=by
   refine WCM107534D4.bc2 30000 x (1-x) 4 (L-8/5) 1 3 [[10891,115155,79550,14750],[237748,596865,307900,46750],[382298,765665,321400,39250],[190916,353355,114800,9750],[25235,50200,9750,0]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma poly_A2s (x L:ℝ) (hx0:0<=x) (hx1:x<=1) (hL:8/5<=L):
     0<=(L*x^3/12-27*L*x^2/80+3*L*x/40+119*L/240-43*x^2/480-43*x/240+437/480):=by
   refine WCM107534D4.bc2 2400 x (1-x) 3 (L-8/5) 1 1 [[4089,1190],[12125,3750],[10472,3120],[2756,760]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma poly_W (x L:ℝ) (hx0:0<=x) (hx1:x<=1) (hL:8/5<=L):
     0<=(2*(L*x^3/12-27*L*x^2/80+3*L*x/40+119*L/240-43*x^2/480-43*x/240+437/480)^2-(x^2/12-5*x/12+1/2)*(L^2*x^4/12-L^2*x^3/4-L^2*x^2/4+7*L^2*x/12+L^2/2-17*L*x^3/120-17*L*x^2/40+63*L*x/40+223*L/120+11*x^3/240+11*x^2/80+11*x/80+491/240)):=by
   refine WCM107534D4.bc2 2880000 x (1-x) 6 (L-8/5) 1 2 [[7649121,4751820,696100],[46315250,28839000,4365000],[109674641,67710220,10428100],[130341368,78630560,12088800],[82575784,48029280,7274400],[26630464,14746880,2182400],[3438736,1789120,257600]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma poly_Ps (x:ℝ) (hx0:0<=x) (hx1:x<=1):
     0<=(x^2/12-5*x/12+1/2):=by
   refine WCM107534D4.bc1 12 x (1-x) 2 [6,7,2] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma g0A_ge (x:ℝ) (hx0:0<=x) (hx1:x<=1):
     0<=(-4*x^3+18*x^2-22*x+6+3):=by
   refine WCM107534D4.bc1 1 x (1-x) 3 [9,5,1,1] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma g1A_ge (x:ℝ) (hx0:0<=x) (hx1:x<=1):
     0<=(x^4-6*x^3+11*x^2-6*x+2):=by
   refine WCM107534D4.bc1 1 x (1-x) 4 [2,2,5,6,2] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma g0B_le (x:ℝ) (hx0:0<=x) (hx1:x<=1):
     0<=(22-(12*x^2-36*x+22)):=by
   refine WCM107534D4.bc1 1 x (1-x) 2 [0,36,24] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma g1B_le (x:ℝ) (hx0:0<=x) (hx1:x<=1):
     0<=(12-(-8*x^3+36*x^2-44*x+12)):=by
   refine WCM107534D4.bc1 1 x (1-x) 3 [0,44,52,16] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma g2B_le (x:ℝ) (hx0:0<=x) (hx1:x<=1):
     0<=(-(x^4-6*x^3+11*x^2-6*x)):=by
   refine WCM107534D4.bc1 1 x (1-x) 4 [0,6,7,2,0] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma g0G_ge (x:ℝ) (hx0:0<=x) (hx1:x<=1):
     0<=(2*(15*x^4-40*x^3+30*x-1)+2):=by
   refine WCM107534D4.bc1 1 x (1-x) 4 [0,60,180,100,10] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma g1G_ge (x:ℝ) (hx0:0<=x) (hx1:x<=1):
     0<=(-4*(x+1)*(3*x^4-13*x^3+13*x^2+2*x-3)+16):=by
   refine WCM107534D4.bc1 1 x (1-x) 5 [28,144,236,124,16,0] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma g2G_ge (x:ℝ) (hx0:0<=x) (hx1:x<=1):
     0<=(x*(x-1)*(x-2)*(x-3)*(x+1)^2+4):=by
   refine WCM107534D4.bc1 1 x (1-x) 6 [4,18,29,26,24,16,4] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma g0M_le (x:ℝ) (hx0:0<=x) (hx1:x<=1):
     0<=(-(x*(x-1)*(x-2)*(x-3))):=by
   refine WCM107534D4.bc1 1 x (1-x) 4 [0,6,7,2,0] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma r_neg (x:ℝ) (hx0:0<=x) (hx1:x<=1):
     0<=((1-x)*(1/2-x*(2-x)*(3-x)*(x+1)/480)):=by
   refine WCM107534D4.bc1 480 x (1-x) 5 [240,954,1421,944,236,0] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 end WCJ107534R3
 namespace WCJ107534R3
 open Finset
-lemma log_five_ge:(8:ℝ)/5<=Real.log 5:=by
-  rw [Real.le_log_iff_exp_le (by norm_num)]
-  have h8:Real.exp 8<3125:=by
-    have h1:Real.exp 8=Real.exp 1^8:=by rw [ <-Real.exp_nat_mul];norm_num
-    have h2:Real.exp 1^8<(2.7182818286:ℝ)^8:=
-      pow_lt_pow_left₀ Real.exp_one_lt_d9 (Real.exp_pos 1).le (by norm_num)
+lemma log_five_ge:(8:ℝ)/5<=𝒜 5:=by
+  rw [𝓫 (by norm_num)]
+  have h8:𝒝 8<3125:=by
+    have h1:𝒝 8=𝒝 1^8:=by rw [ <-𝒳];norm_num
+    have h2:𝒝 1^8<(2.7182818286:ℝ)^8:=
+      pow_lt_pow_left₀ 𝓖 (𝒤 1).le (by norm_num)
     have h3:(2.7182818286:ℝ)^8<3125:=by norm_num
     linarith
-  have h5:Real.exp (8/5)^5=Real.exp 8:=by
-    rw [ <-Real.exp_nat_mul];norm_num
+  have h5:𝒝 (8/5)^5=𝒝 8:=by
+    rw [ <-𝒳];norm_num
   by_contra hc
-  have hc':5<Real.exp (8/5):=not_le.mp hc
-  have:(5:ℝ)^5<Real.exp (8/5)^5:=pow_lt_pow_left₀ hc' (by norm_num) (by norm_num)
+  have hc':5<𝒝 (8/5):=not_le.mp hc
+  have:(5:ℝ)^5<𝒝 (8/5)^5:=pow_lt_pow_left₀ hc' (by norm_num) (by norm_num)
   norm_num at this
   linarith
 set_option maxHeartbeats 4000000 in
 theorem strip01 (n:ℕ) (hn:4<=n) (x:ℝ) (hx0:0<=x) (hx1:x<=1):
-    0<=(1+2*∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1))))*
-        (∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1)))*
-          (Real.log ((n:ℝ)+1)-Real.log k))^2-
-      (∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1))))*
-        (1+∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1))))*
-        (∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1)))*
-          (Real.log ((n:ℝ)+1)-Real.log k)^2):=by
+    0<=(1+2*∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1))))*
+        (∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1)))*
+          (𝒜 ((n:ℝ)+1)-𝒜 k))^2-
+      (∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1))))*
+        (1+∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1))))*
+        (∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1)))*
+          (𝒜 ((n:ℝ)+1)-𝒜 k)^2):=by
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
   have hn5:(5:ℝ)<=(n:ℝ)+1:=by
     have:(4:ℝ)<=n:=by exact_mod_cast hn
     linarith
-  obtain ⟨L,hL⟩:∃ L,L=Real.log ((n:ℝ)+1):=⟨_,rfl⟩
+  obtain ⟨L,hL⟩:∃ L,L=𝒜 ((n:ℝ)+1):=⟨_,rfl⟩
   rw [ <-hL]
   have hL8:8/5<=L:=by
-    rw [hL];exact le_trans log_five_ge (Real.log_le_log (by norm_num) hn5)
+    rw [hL];exact le_trans log_five_ge (𝒪 (by norm_num) hn5)
   have hs:0<x+1:=by linarith
-  obtain ⟨y,hy⟩:∃ y,y=Real.exp (-(x*L)):=⟨_,rfl⟩
-  have hy0:0<y:=by rw [hy];exact Real.exp_pos _
+  obtain ⟨y,hy⟩:∃ y,y=𝒝 (-(x*L)):=⟨_,rfl⟩
+  have hy0:0<y:=by rw [hy];exact 𝒤 _
   have hL0:0<=L:=by linarith
   have hs':x+1≠0:=hs.ne'
-  set S:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L)) with hSdef
-  set A:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k) with hAdef
-  set B:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k)^2 with hBdef
+  set S:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L)) with hSdef
+  set A:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k) with hAdef
+  set B:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k)^2 with hBdef
   have famS:∑ k∈Icc 1 n,fam x L x 1 0 0 k=S:=by
     rw [hSdef];apply sum_congr rfl;intro k _;simp only [fam];congr 1<;>ring_nf
   have famA:∑ k∈Icc 1 n,fam x L x 0 1 0 k=A:=by
     rw [hAdef];apply sum_congr rfl;intro k _;simp only [fam]
-    rw [show x*Real.log k-x*L=x*(Real.log k-L) by ring];ring
+    rw [show x*𝒜 k-x*L=x*(𝒜 k-L) by ring];ring
   have famB:∑ k∈Icc 1 n,fam x L x 0 0 1 k=B:=by
     rw [hBdef];apply sum_congr rfl;intro k _;simp only [fam]
-    rw [show x*Real.log k-x*L=x*(Real.log k-L) by ring];ring
+    rw [show x*𝒜 k-x*L=x*(𝒜 k-L) by ring];ring
   have famG:∑ k∈Icc 1 n,fam x L x 2 (-4*(x+1)) ((x+1)^2) k
       =2*S-4*(x+1)*A+(x+1)^2*B:=by
     rw [ <-famS,<-famA,<-famB,mul_sum,mul_sum,mul_sum,<-sum_sub_distrib,<-sum_add_distrib]
@@ -613,17 +612,17 @@ theorem strip01 (n:ℕ) (hn:4<=n) (x:ℝ) (hx0:0<=x) (hx1:x<=1):
   rw [ <-hy] at hM1 hM2 hA1 hB2 hG1
   obtain ⟨N,hNdef⟩:∃ N,N=(n:ℝ)+1:=⟨_,rfl⟩
   rw [ <-hNdef] at hM1 hM2 hA1 hB2 hG1 hN
-  have hexpL:Real.exp L=N:=by rw [hL,hNdef,Real.exp_log (by positivity)]
+  have hexpL:𝒝 L=N:=by rw [hL,hNdef,𝒯 (by positivity)]
   have hNy:1+(1-x)*L<=N*y:=by
-    rw [hy,<-hexpL,<-Real.exp_add]
-    have:=Real.add_one_le_exp ((1-x)*L)
+    rw [hy,<-hexpL,<-𝒨]
+    have:=𝓠 ((1-x)*L)
     have e:L+-(x*L)=(1-x)*L:=by ring
     rw [e];linarith
   have hNy1:1<=N*y:=by
     have:=mul_nonneg (by linarith:(0:ℝ)<=1-x) hL0
     linarith
-  have hS0:0<=S:=sum_nonneg (fun k _=>(Real.exp_pos _).le)
-  have hB0:0<=B:=sum_nonneg (fun k _=>mul_nonneg (Real.exp_pos _).le (sq_nonneg _))
+  have hS0:0<=S:=sum_nonneg (fun k _=>(𝒤 _).le)
+  have hB0:0<=B:=sum_nonneg (fun k _=>mul_nonneg (𝒤 _).le (sq_nonneg _))
   have hM0:0<S+1/2:=by linarith
   have hG : 2 *(S+1/2)-4*(x+1)*A+(x+1)^2*B<=0:=by
     have hP1:=poly_P1 x L hx0 hx1 hL8
@@ -756,13 +755,13 @@ theorem strip01 (n:ℕ) (hn:4<=n) (x:ℝ) (hx0:0<=x) (hx1:x<=1):
 end WCJ107534R3
 namespace WCJ107534R3
 open Finset
-lemma sq_sum (n:ℕ):∑ k∈Finset.Icc 1 n,(1:ℝ)/(k:ℝ)^2<=2:=by
-  have key:∀ n:ℕ,1<=n->∑ k∈Finset.Icc 1 n,(1:ℝ)/(k:ℝ)^2<=2-1/n:=by
+lemma sq_sum (n:ℕ):∑ k∈𝒰 1 n,(1:ℝ)/(k:ℝ)^2<=2:=by
+  have key:∀ n:ℕ,1<=n->∑ k∈𝒰 1 n,(1:ℝ)/(k:ℝ)^2<=2-1/n:=by
     intro n hn
-    induction n,hn using Nat.le_induction with
+    induction n,hn using 𝓆 with
     | base=>norm_num
     | succ m hm ih=>
-      rw [Finset.sum_Icc_succ_top (by omega)]
+      rw [𝒼 (by omega)]
       push_cast
       have hm0:(1:ℝ)<=m:=by exact_mod_cast hm
       have h1:(1:ℝ)/((m:ℝ)+1)^2<=1/m-1/((m:ℝ)+1):=by
@@ -770,23 +769,22 @@ lemma sq_sum (n:ℕ):∑ k∈Finset.Icc 1 n,(1:ℝ)/(k:ℝ)^2<=2:=by
           (by positivity)]
         nlinarith
       linarith
-  rcases Nat.eq_zero_or_pos n with rfl | hn
+  rcases 𝓶 n with rfl | hn
   ·norm_num
   · have:=key n hn
     have:(0:ℝ)<=1/(n:ℝ):=by positivity
     linarith
 lemma weight4_le2 (x L t:ℝ) (k:ℕ) (hx1:x<=2) (hk:1<=k) (ht:(k:ℝ)<=t):
-    Real.exp ((x-1-1-1-1)*Real.log t-x*L)<=Real.exp (-(x*L))/(k:ℝ)^2:=by
+    𝒝 ((x-1-1-1-1)*𝒜 t-x*L)<=𝒝 (-(x*L))/(k:ℝ)^2:=by
   have hk1:(1:ℝ)<=k:=by exact_mod_cast hk
-  have hlk:0<=Real.log k:=Real.log_nonneg hk1
-  have hlt:Real.log k<=Real.log t:=Real.log_le_log (by linarith) ht
-  have hk3:Real.exp (2*Real.log k)=(k:ℝ)^2:=by
-    rw [show (2:ℝ)*Real.log k=((2:ℕ):ℝ)*Real.log k by norm_num,Real.exp_nat_mul,
-      Real.exp_log (by linarith)]
-  rw [le_div_iff₀ (by positivity),<-hk3,<-Real.exp_add]
-  apply Real.exp_le_exp.mpr
+  have hlk:0<=𝒜 k:=𝒩 hk1
+  have hlt:𝒜 k<=𝒜 t:=𝒪 (by linarith) ht
+  have hk3:𝒝 (2*𝒜 k)=(k:ℝ)^2:=by
+    rw [show (2:ℝ)*𝒜 k=((2:ℕ):ℝ)*𝒜 k by norm_num,𝒳, 𝒯 (by linarith)]
+  rw [le_div_iff₀ (by positivity),<-hk3,<-𝒨]
+  apply 𝒬.mpr
   nlinarith
-lemma em_fam_le2 (x L:ℝ) (n:ℕ) (hx1:x<=2) (hL:L=Real.log ((n:ℝ)+1))
+lemma em_fam_le2 (x L:ℝ) (n:ℕ) (hx1:x<=2) (hL:L=𝒜 ((n:ℝ)+1))
     (c0 c1 c2 b0 b1 b2 e0 e1 e2 f0 f1 f2 g0 g1 g2 d0 d1 d2 γ:ℝ)
     (hb0:b0=x*c0-c1) (hb1:b1=x*c1-2*c2) (hb2:b2=x*c2)
     (he0:e0=(x-1)*b0-b1) (he1:e1=(x-1)*b1-2*b2) (he2:e2=(x-1)*b2)
@@ -796,14 +794,14 @@ lemma em_fam_le2 (x L:ℝ) (n:ℕ) (hx1:x<=2) (hL:L=Real.log ((n:ℝ)+1))
     (hg2:g2=(x-1-1-1)*f2)
     (hd0:c0=(x+1)*d0-d1) (hd1:c1=(x+1)*d1-2*d2) (hd2:c2=(x+1)*d2)
     (hγ0:γ<=0) (hγ:∀ v,0<=v->v<=L->γ<=g0+g1*v+g2*v^2):
-    (∑ k∈Finset.Icc 1 n,fam x L x c0 c1 c2 k)+c0/2
-      - (((n:ℝ)+1)*d0-Real.exp (-(x*L))*(d0+d1*L+d2*L^2)
-        +Real.exp (-(x*L))*(c0+c1*L+c2*L^2)/2
-        +(b0/((n:ℝ)+1)-Real.exp (-(x*L))*(b0+b1*L+b2*L^2))/12)
-       <=-(Real.exp (-(x*L))*γ)/360:=by
+    (∑ k∈𝒰 1 n,fam x L x c0 c1 c2 k)+c0/2
+      - (((n:ℝ)+1)*d0-𝒝 (-(x*L))*(d0+d1*L+d2*L^2)
+        +𝒝 (-(x*L))*(c0+c1*L+c2*L^2)/2
+        +(b0/((n:ℝ)+1)-𝒝 (-(x*L))*(b0+b1*L+b2*L^2))/12)
+       <=-(𝒝 (-(x*L))*γ)/360:=by
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
-  set y:=Real.exp (-(x*L)) with hy
-  have hy0:0<y:=Real.exp_pos _
+  set y:=𝒝 (-(x*L)) with hy
+  have hy0:0<y:=𝒤 _
   have dH:∀ t,1<=t->HasDerivAt (fam x L (x+1) d0 d1 d2) (fam x L x c0 c1 c2 t) t:=by
     intro t ht
     have h:=fam_deriv x L (x+1) d0 d1 d2 t (by linarith)
@@ -837,50 +835,47 @@ lemma em_fam_le2 (x L:ℝ) (n:ℕ) (hx1:x<=2) (hL:L=Real.log ((n:ℝ)+1))
     (fam x L (x-1-1-1-1) g0 g1 g2) (fam x L (x+1) d0 d1 d2) dH dh dh1 dh2 dh3
     (fun k=>y*γ/(k:ℝ)^2) n (by
       intro k hk t ht
-      have hk1:1<=k:=(Finset.mem_Icc.mp hk).1
-      have hkn:k<=n:=(Finset.mem_Icc.mp hk).2
+      have hk1:1<=k:=(𝓘.mp hk).1
+      have hkn:k<=n:=(𝓘.mp hk).2
       have hk1':(1:ℝ)<=k:=by exact_mod_cast hk1
       have hkn':(k:ℝ)<=n:=by exact_mod_cast hkn
       have ht0:0<t:=by linarith [ht.1]
-      have hv0:0<=L-Real.log t:=by
-        rw [hL];linarith [Real.log_le_log ht0 (show t<=(n:ℝ)+1 by linarith [ht.2])]
-      have hv1:L-Real.log t<=L:=by linarith [Real.log_nonneg (show (1:ℝ)<=t by linarith [ht.1])]
+      have hv0:0<=L-𝒜 t:=by
+        rw [hL];linarith [𝒪 ht0 (show t<=(n:ℝ)+1 by linarith [ht.2])]
+      have hv1:L-𝒜 t<=L:=by linarith [𝒩 (show (1:ℝ)<=t by linarith [ht.1])]
       have hE:=weight4_le2 x L t k hx1 hk1 ht.1
-      have hE0:0<Real.exp ((x-1-1-1-1)*Real.log t-x*L):=Real.exp_pos _
-      have hp:=hγ (L-Real.log t) hv0 hv1
+      have hE0:0<𝒝 ((x-1-1-1-1)*𝒜 t-x*L):=𝒤 _
+      have hp:=hγ (L-𝒜 t) hv0 hv1
       simp only [fam]
-      have h1:Real.exp ((x-1-1-1-1)*Real.log t-x*L)*γ<=
-          Real.exp ((x-1-1-1-1)*Real.log t-x*L)*
-            (g0+g1*(L-Real.log t)+g2*(L-Real.log t)^2):=
+      have h1:𝒝 ((x-1-1-1-1)*𝒜 t-x*L)*γ<= 𝒝 ((x-1-1-1-1)*𝒜 t-x*L)*
+            (g0+g1*(L-𝒜 t)+g2*(L-𝒜 t)^2):=
         mul_le_mul_of_nonneg_left hp hE0.le
-      have h2:y/(k:ℝ)^2*γ<=Real.exp ((x-1-1-1-1)*Real.log t-x*L)*γ:=
+      have h2:y/(k:ℝ)^2*γ<=𝒝 ((x-1-1-1-1)*𝒜 t-x*L)*γ:=
         mul_le_mul_of_nonpos_right hE hγ0
       have e:y*γ/(k:ℝ)^2=y/(k:ℝ)^2*γ:=by ring
       rw [e]
       linarith)
   have hcs:=sq_sum n
-  have hms:∑ k∈Finset.Icc 1 n,y*γ/(k:ℝ)^2=
-      y*γ*∑ k∈Finset.Icc 1 n,(1:ℝ)/(k:ℝ)^2:=by
-    rw [Finset.mul_sum];apply Finset.sum_congr rfl;intro k _;ring
+  have hms:∑ k∈𝒰 1 n,y*γ/(k:ℝ)^2=
+      y*γ*∑ k∈𝒰 1 n,(1:ℝ)/(k:ℝ)^2:=by
+    rw [𝓬];apply 𝓹 rfl;intro k _;ring
   have hyγ:y*γ<=0:=mul_nonpos_of_nonneg_of_nonpos hy0.le hγ0
-  have hrem:-(∑ k∈Finset.Icc 1 n,y*γ/(k:ℝ)^2)/720<=-(y*γ)/360:=by
+  have hrem:-(∑ k∈𝒰 1 n,y*γ/(k:ℝ)^2)/720<=-(y*γ)/360:=by
     rw [hms]
-    have hcs0:0<=∑ k∈Finset.Icc 1 n,(1:ℝ)/(k:ℝ)^2:=
-      Finset.sum_nonneg (fun k _=>by positivity)
+    have hcs0:0<=∑ k∈𝒰 1 n,(1:ℝ)/(k:ℝ)^2:= 𝓥 (fun k _=>by positivity)
     nlinarith
-  have hexpL:Real.exp L=(n:ℝ)+1:=by rw [hL,Real.exp_log hN]
+  have hexpL:𝒝 L=(n:ℝ)+1:=by rw [hL,𝒯 hN]
   have v1:fam x L x c0 c1 c2 ((n:ℝ)+1)=c0:=by
     rw [fam_top x L x c0 c1 c2 ((n:ℝ)+1) hL];simp
   have v2:fam x L (x+1) d0 d1 d2 ((n:ℝ)+1)=((n:ℝ)+1)*d0:=by
     rw [fam_top x L (x+1) d0 d1 d2 ((n:ℝ)+1) hL,show x+1-x=1 by ring,one_mul,hexpL]
   have v3:fam x L (x-1) b0 b1 b2 ((n:ℝ)+1)=b0/((n:ℝ)+1):=by
-    rw [fam_top x L (x-1) b0 b1 b2 ((n:ℝ)+1) hL,show x-1-x=-1 by ring,neg_one_mul,
-      Real.exp_neg,hexpL]
+    rw [fam_top x L (x-1) b0 b1 b2 ((n:ℝ)+1) hL,show x-1-x=-1 by ring,neg_one_mul, 𝒻,hexpL]
     field_simp
   rw [v1,v2,v3,fam_one,fam_one,fam_one] at hsum
   rw [ <-hy] at hsum
   linarith
-lemma em_fam_ge2 (x L:ℝ) (n:ℕ) (hx1:x<=2) (hL:L=Real.log ((n:ℝ)+1))
+lemma em_fam_ge2 (x L:ℝ) (n:ℕ) (hx1:x<=2) (hL:L=𝒜 ((n:ℝ)+1))
     (c0 c1 c2 b0 b1 b2 e0 e1 e2 f0 f1 f2 g0 g1 g2 d0 d1 d2 γ:ℝ)
     (hb0:b0=x*c0-c1) (hb1:b1=x*c1-2*c2) (hb2:b2=x*c2)
     (he0:e0=(x-1)*b0-b1) (he1:e1=(x-1)*b1-2*b2) (he2:e2=(x-1)*b2)
@@ -890,11 +885,11 @@ lemma em_fam_ge2 (x L:ℝ) (n:ℕ) (hx1:x<=2) (hL:L=Real.log ((n:ℝ)+1))
     (hg2:g2=(x-1-1-1)*f2)
     (hd0:c0=(x+1)*d0-d1) (hd1:c1=(x+1)*d1-2*d2) (hd2:c2=(x+1)*d2)
     (hγ0:0<=γ) (hγ:∀ v,0<=v->v<=L->g0+g1*v+g2*v^2<=γ):
-    -(Real.exp (-(x*L))*γ)/360<=
-    (∑ k∈Finset.Icc 1 n,fam x L x c0 c1 c2 k)+c0/2
-      - (((n:ℝ)+1)*d0-Real.exp (-(x*L))*(d0+d1*L+d2*L^2)
-        +Real.exp (-(x*L))*(c0+c1*L+c2*L^2)/2
-        +(b0/((n:ℝ)+1)-Real.exp (-(x*L))*(b0+b1*L+b2*L^2))/12):=by
+    -(𝒝 (-(x*L))*γ)/360<=
+    (∑ k∈𝒰 1 n,fam x L x c0 c1 c2 k)+c0/2
+      - (((n:ℝ)+1)*d0-𝒝 (-(x*L))*(d0+d1*L+d2*L^2)
+        +𝒝 (-(x*L))*(c0+c1*L+c2*L^2)/2
+        +(b0/((n:ℝ)+1)-𝒝 (-(x*L))*(b0+b1*L+b2*L^2))/12):=by
   have h:=em_fam_le2 x L n hx1 hL (-c0) (-c1) (-c2) (-b0) (-b1) (-b2) (-e0) (-e1) (-e2)
     (-f0) (-f1) (-f2) (-g0) (-g1) (-g2) (-d0) (-d1) (-d2) (-γ)
     (by rw [hb0];ring) (by rw [hb1];ring) (by rw [hb2];ring)
@@ -903,17 +898,16 @@ lemma em_fam_ge2 (x L:ℝ) (n:ℕ) (hx1:x<=2) (hL:L=Real.log ((n:ℝ)+1))
     (by rw [hg0];ring) (by rw [hg1];ring) (by rw [hg2];ring)
     (by rw [hd0];ring) (by rw [hd1];ring) (by rw [hd2];ring)
     (by linarith) (fun v hv0 hv1=>by have:=hγ v hv0 hv1;linarith)
-  simp only [fam_neg,Finset.sum_neg_distrib] at h
+  simp only [fam_neg,𝔇] at h
   have e:∀ T:ℝ,-T+-c0/2-
-      (((n:ℝ)+1)*-d0-Real.exp (-(x*L))*(-d0+-d1*L+-d2*L^2)+
-          Real.exp (-(x*L))*(-c0+-c1*L+-c2*L^2)/2+
-        (-b0/((n:ℝ)+1)-Real.exp (-(x*L))*(-b0+-b1*L+-b2*L^2))/12)=
-      -(T+c0/2-(((n:ℝ)+1)*d0-Real.exp (-(x*L))*(d0+d1*L+d2*L^2)
-        +Real.exp (-(x*L))*(c0+c1*L+c2*L^2)/2
-        +(b0/((n:ℝ)+1)-Real.exp (-(x*L))*(b0+b1*L+b2*L^2))/12)):=by
+      (((n:ℝ)+1)*-d0-𝒝 (-(x*L))*(-d0+-d1*L+-d2*L^2)+ 𝒝 (-(x*L))*(-c0+-c1*L+-c2*L^2)/2+
+        (-b0/((n:ℝ)+1)-𝒝 (-(x*L))*(-b0+-b1*L+-b2*L^2))/12)=
+      -(T+c0/2-(((n:ℝ)+1)*d0-𝒝 (-(x*L))*(d0+d1*L+d2*L^2)
+        +𝒝 (-(x*L))*(c0+c1*L+c2*L^2)/2
+        +(b0/((n:ℝ)+1)-𝒝 (-(x*L))*(b0+b1*L+b2*L^2))/12)):=by
     intro T;ring
   rw [e] at h
-  have e2:-(Real.exp (-(x*L))*-γ)/360=-(-(Real.exp (-(x*L))*γ)/360):=by ring
+  have e2:-(𝒝 (-(x*L))*-γ)/360=-(-(𝒝 (-(x*L))*γ)/360):=by ring
   rw [e2] at h
   linarith
 end WCJ107534R3
@@ -921,27 +915,27 @@ namespace WCJ107534F12
 lemma cert_E1 (x L:ℝ) (hx0:1<=x) (hx1:x<=2) (hL:8/5<=L):
     0<=(L^2*x^3/12-L^2*x^2/3+L^2*x/12+L^2/2-L*x^2/2+4*L*x/3-13*L/60+x/2-8/5):=by
   refine WCM107534D4.bc2 300 (x-1) (2-x) 3 (L-8/5) 1 2 [[222,505,100],[720,1295,200],[470,845,75],[36,135,0]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_B1 (x z:ℝ) (hx0:1<=x) (hx1:x<=2) (hz0:0<=z) (hz1:z<=1):
     0<=(-x^5*z/36-x^5/18+x^4*z/4+29*x^4/360-3*x^3*z/4+73*x^3/180+23*x^2*z/36-7*x^2/45+2*x*z/3-167*x/180-z+323/360):=by
   refine WCM107534D4.bc2 360 (x-1) (2-x) 5 z (1-z) 1 [[88,8],[448,248],[1268,1128],[2058,2028],[1593,1593],[423,423]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_B2 (x z:ℝ) (hx0:1<=x) (hx1:x<=2) (hz0:0<=z) (hz1:z<=1):
     0<=(x^4*z/6-x^4/90-23*x^3*z/18+9*x^3/10+593*x^2*z/180-25*x^2/36-109*x*z/36-69*x/20+13*z/30+187/45):=by
   refine WCM107534D4.bc2 180 (x-1) (2-x) 5 z (1-z) 2 [[162,250,88],[417,535,118],[397,421,24],[463,751,288],[591,1155,564],[270,540,270]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_B0z (x z:ℝ) (hx0:1<=x) (hx1:x<=2) (hz0:0<=z) (hz1:z<=1):
     0<=(-x^3*z/6+x^3/3+11*x^2*z/10-37*x^2/45-7*x*z/3-82*x/45+8*z/5+14/3):=by
   refine WCM107534D4.bc2 90 (x-1) (2-x) 3 z (1-z) 1 [[212,230],[414,411],[208,202],[36,36]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_E5 (x:ℝ) (hx0:1<=x) (hx1:x<=2):
     0<=(-x^3/6-5*x^2/18-x/9+8/3):=by
   refine WCM107534D4.bc1 18 (x-1) (2-x) 3 [38,93,58,0] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma comb_P (z nu lam kap e1 b1 b2 b0 e5:ℝ) (hz0:0<=z) (hz1:z<=1) (hnu0:0<=nu)
     (hnu1:nu<=1/5) (hlam0:0<=lam) (hlam1:lam<=1) (hkap0:0<=kap) (hkap1:kap<=1)
@@ -973,100 +967,100 @@ lemma cert_P (x z nu lam kap L:ℝ) (hx0:1<=x) (hx1:x<=2) (hz0:0<=z) (hz1:z<=1) 
 lemma cert_Q (x L:ℝ) (hx0:1<=x) (hx1:x<=2) (hray:8/5<=L):
     0<=(L^2*x^3/12-L^2*x^2/3+L^2*x/12+L^2/2-L*x^2/2+4*L*x/3-13*L/60+x/2-4/5):=by
   refine WCM107534D4.bc2 300 (x-1) (2-x) 3 (L-8/5) 1 2 [[462,505,100],[1440,1295,200],[1190,845,75],[276,135,0]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_r2 (x L:ℝ) (hx0:1<=x) (hx1:x<=2) (hray:8/5<=L):
     0<=(L^2*x^4/12-L^2*x^3/4-L^2*x^2/4+7*L^2*x/12+L^2/2-8*L*x^3/45-8*L*x^2/15+22*L*x/15+82*L/45-x^3/60-x^2/20-x/20+119/60):=by
   refine WCM107534D4.bc2 900 (x-1) (2-x) 4 (L-8/5) 1 2 [[6928,4240,600],[26572,15880,2100],[35370,19800,2250],[18657,9000,675],[3123,1080,0]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_rpos (x:ℝ) (hx0:1<=x) (hx1:x<=2):
     0<=(360-2*(x+1)*x*(2-x)*(3-x)):=by
   refine WCM107534D4.bc1 1 (x-1) (2-x) 4 [352,1408,2122,1428,360] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_gM (x:ℝ) (hx0:1<=x) (hx1:x<=2):
     0<=(x*(x-1)*(x-2)*(x-3)):=by
   refine WCM107534D4.bc1 1 (x-1) (2-x) 4 [0,2,5,2,0] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_gB0lo (x:ℝ) (hx0:1<=x) (hx1:x<=2):
     0<=(12*x^2-36*x+22+6):=by
   refine WCM107534D4.bc1 1 (x-1) (2-x) 3 [4,0,0,4] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_gB1lo (x:ℝ) (hx0:1<=x) (hx1:x<=2):
     0<=(-8*x^3+36*x^2-44*x+12+4):=by
   refine WCM107534D4.bc1 1 (x-1) (2-x) 3 [0,4,20,8] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_gB0hi (x:ℝ) (hx0:1<=x) (hx1:x<=2):
     0<=(-(12*x^2-36*x+22)):=by
   refine WCM107534D4.bc1 1 (x-1) (2-x) 2 [2,16,2] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_gB1hi (x:ℝ) (hx0:1<=x) (hx1:x<=2):
     0<=(4-(-8*x^3+36*x^2-44*x+12)):=by
   refine WCM107534D4.bc1 1 (x-1) (2-x) 3 [8,20,4,0] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_gB2hi (x:ℝ) (hx0:1<=x) (hx1:x<=2):
     0<=(1-(x^4-6*x^3+11*x^2-6*x)):=by
   refine WCM107534D4.bc1 1 (x-1) (2-x) 4 [1,2,1,2,1] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_gG0 (x:ℝ) (hx0:1<=x) (hx1:x<=2):
     0<=(2*(15*x^4-40*x^3+30*x-1)+48):=by
   refine WCM107534D4.bc1 1 (x-1) (2-x) 14 [56,724,4256,15024,35406,58512,69198,58512,34548,13412,2956,224,6,24,6] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_gG1 (x:ℝ) (hx0:1<=x) (hx1:x<=2):
     0<=(-4*(x+1)*(3*x^4-13*x^3+13*x^2+2*x-3)+18):=by
   refine WCM107534D4.bc1 1 (x-1) (2-x) 8 [2,0,4,176,660,1060,864,348,54] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cert_gG2 (x:ℝ) (hx0:1<=x) (hx1:x<=2):
     0<=(x*(x-1)*(x-2)*(x-3)*(x+1)^2):=by
   refine WCM107534D4.bc1 1 (x-1) (2-x) 6 [0,8,44,86,69,18,0] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 end WCJ107534F12
 namespace WCJ107534R3
 open Finset
 set_option maxHeartbeats 8000000 in
 theorem stripF12 (n:ℕ) (hn:4<=n) (x:ℝ) (hx1:1<=x) (hx2:x<=2):
-    0<=(1+2*∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1))))*
-        (∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1)))*
-          (Real.log ((n:ℝ)+1)-Real.log k))^2-
-      (∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1))))*
-        (1+∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1))))*
-        (∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1)))*
-          (Real.log ((n:ℝ)+1)-Real.log k)^2):=by
+    0<=(1+2*∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1))))*
+        (∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1)))*
+          (𝒜 ((n:ℝ)+1)-𝒜 k))^2-
+      (∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1))))*
+        (1+∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1))))*
+        (∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1)))*
+          (𝒜 ((n:ℝ)+1)-𝒜 k)^2):=by
   have hx0:0<=x:=by linarith
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
   have hn5:(5:ℝ)<=(n:ℝ)+1:=by
     have:(4:ℝ)<=n:=by exact_mod_cast hn
     linarith
-  obtain ⟨L,hL⟩:∃ L,L=Real.log ((n:ℝ)+1):=⟨_,rfl⟩
+  obtain ⟨L,hL⟩:∃ L,L=𝒜 ((n:ℝ)+1):=⟨_,rfl⟩
   rw [ <-hL]
   have hL8:8/5<=L:=by
-    rw [hL];exact le_trans log_five_ge (Real.log_le_log (by norm_num) hn5)
+    rw [hL];exact le_trans log_five_ge (𝒪 (by norm_num) hn5)
   have hs:0<x+1:=by linarith
-  obtain ⟨y,hy⟩:∃ y,y=Real.exp (-(x*L)):=⟨_,rfl⟩
-  have hy0:0<y:=by rw [hy];exact Real.exp_pos _
+  obtain ⟨y,hy⟩:∃ y,y=𝒝 (-(x*L)):=⟨_,rfl⟩
+  have hy0:0<y:=by rw [hy];exact 𝒤 _
   have hL0:0<=L:=by linarith
   have hs':x+1≠0:=hs.ne'
-  set S:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L)) with hSdef
-  set A:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k) with hAdef
-  set B:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k)^2 with hBdef
+  set S:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L)) with hSdef
+  set A:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k) with hAdef
+  set B:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k)^2 with hBdef
   have famS:∑ k∈Icc 1 n,fam x L x 1 0 0 k=S:=by
     rw [hSdef];apply sum_congr rfl;intro k _;simp only [fam];congr 1<;>ring_nf
   have famA:∑ k∈Icc 1 n,fam x L x 0 1 0 k=A:=by
     rw [hAdef];apply sum_congr rfl;intro k _;simp only [fam]
-    rw [show x*Real.log k-x*L=x*(Real.log k-L) by ring];ring
+    rw [show x*𝒜 k-x*L=x*(𝒜 k-L) by ring];ring
   have famB:∑ k∈Icc 1 n,fam x L x 0 0 1 k=B:=by
     rw [hBdef];apply sum_congr rfl;intro k _;simp only [fam]
-    rw [show x*Real.log k-x*L=x*(Real.log k-L) by ring];ring
+    rw [show x*𝒜 k-x*L=x*(𝒜 k-L) by ring];ring
   have famG:∑ k∈Icc 1 n,fam x L x 2 (-4*(x+1)) ((x+1)^2) k
       =2*S-4*(x+1)*A+(x+1)^2*B:=by
     rw [ <-famS,<-famA,<-famB,mul_sum,mul_sum,mul_sum,<-sum_sub_distrib,<-sum_add_distrib]
@@ -1135,36 +1129,36 @@ theorem stripF12 (n:ℕ) (hn:4<=n) (x:ℝ) (hx1:1<=x) (hx2:x<=2):
   rw [ <-hy] at hM1 hM2 hB1 hB2 hG1
   obtain ⟨N,hNdef⟩:∃ N,N=(n:ℝ)+1:=⟨_,rfl⟩
   rw [ <-hNdef] at hM1 hM2 hB1 hB2 hG1 hN
-  have hLN':L=Real.log N:=by rw [hL,hNdef]
-  have hexpL:Real.exp L=N:=by rw [hLN',Real.exp_log hN]
+  have hLN':L=𝒜 N:=by rw [hL,hNdef]
+  have hexpL:𝒝 L=N:=by rw [hLN',𝒯 hN]
   have hN5:5<=N:=by rw [hNdef];exact hn5
-  have hS0:0<=S:=sum_nonneg (fun k _=>(Real.exp_pos _).le)
-  have hB0:0<=B:=sum_nonneg (fun k _=>mul_nonneg (Real.exp_pos _).le (sq_nonneg _))
+  have hS0:0<=S:=sum_nonneg (fun k _=>(𝒤 _).le)
+  have hB0:0<=B:=sum_nonneg (fun k _=>mul_nonneg (𝒤 _).le (sq_nonneg _))
   have hyN:N*y<=1:=by
-    rw [hy,<-hexpL,<-Real.exp_add]
-    apply Real.exp_le_one_iff.mpr
+    rw [hy,<-hexpL,<-𝒨]
+    apply 𝓰.mpr
     have:=mul_nonneg (by linarith:(0:ℝ)<=x-1) hL0
     linarith
   have hz0:0<=N*y:=mul_nonneg hN.le hy0.le
   have hLN:L<=N:=by
-    have:=Real.log_le_sub_one_of_pos hN;rw [ <-hLN'] at this;linarith
+    have:=𝒷 hN;rw [ <-hLN'] at this;linarith
   have hL2N :L^2<=N:=by
-    have hsq:0<Real.sqrt N:=Real.sqrt_pos.mpr hN
-    have h1:=Real.log_le_sub_one_of_pos (show 0<Real.sqrt N/Real.exp 1 by positivity)
-    rw [Real.log_div hsq.ne' (Real.exp_pos 1).ne',Real.log_exp,Real.log_sqrt hN.le,<-hLN'] at h1
-    have he:=Real.exp_one_gt_d9
-    have hs2:Real.sqrt N^2=N:=Real.sq_sqrt hN.le
-    have hL':L<=2*Real.sqrt N/Real.exp 1:=by
-      have h2:L/2<=Real.sqrt N/Real.exp 1:=by linarith
-      have h3:2*Real.sqrt N/Real.exp 1=2*(Real.sqrt N/Real.exp 1):=by ring
+    have hsq:0<𝒦 N:=𝔡.mpr hN
+    have h1:=𝒷 (show 0<𝒦 N/𝒝 1 by positivity)
+    rw [𝒿 hsq.ne' (𝒤 1).ne',𝔋,𝔿 hN.le,<-hLN'] at h1
+    have he:=𝓗
+    have hs2:𝒦 N^2=N:=𝓊 hN.le
+    have hL':L<=2*𝒦 N/𝒝 1:=by
+      have h2:L/2<=𝒦 N/𝒝 1:=by linarith
+      have h3:2*𝒦 N/𝒝 1=2*(𝒦 N/𝒝 1):=by ring
       rw [h3];linarith
-    calc L^2<=(2*Real.sqrt N/Real.exp 1)^2:=pow_le_pow_left₀ hL0 hL' 2
-      _=4*N/Real.exp 1^2:=by rw [div_pow,mul_pow,hs2];ring
+    calc L^2<=(2*𝒦 N/𝒝 1)^2:=pow_le_pow_left₀ hL0 hL' 2
+      _=4*N/𝒝 1^2:=by rw [div_pow,mul_pow,hs2];ring
       _<=N:=by
         rw [div_le_iff₀ (by positivity)]
-        have he2:4<=Real.exp 1^2:=by
+        have he2:4<=𝒝 1^2:=by
           calc (4:ℝ)=2^2:=by norm_num
-            _<=Real.exp 1^2:=pow_le_pow_left₀ (by norm_num) (by linarith) 2
+            _<=𝒝 1^2:=pow_le_pow_left₀ (by norm_num) (by linarith) 2
         linarith [mul_le_mul_of_nonneg_left he2 hN.le]
   have hr:0<=S+1/2-N/(x+1):=by
     have hrp:=WCJ107534F12.cert_rpos x hx1 hx2
@@ -1274,52 +1268,52 @@ end WCJ107534R3
 namespace WCM107534W
 open Finset OMA.S_mo_107534
 noncomputable def Fnf (n:ℕ) (x:ℝ):ℝ:=
-  (1+2*∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1))))*
-        (∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1)))*
-          (Real.log ((n:ℝ)+1)-Real.log k))^2-
-      (∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1))))*
-        (1+∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1))))*
-        (∑ k∈Icc 1 n,Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1)))*
-          (Real.log ((n:ℝ)+1)-Real.log k)^2)
-noncomputable def pQ (n:ℕ) (x:ℝ):ℝ:=∑ k∈Icc 1 n,(k:ℝ)^x*Real.log k
-noncomputable def pR (n:ℕ) (x:ℝ):ℝ:=∑ k∈Icc 1 n,(k:ℝ)^x*Real.log k^2
+  (1+2*∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1))))*
+        (∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1)))*
+          (𝒜 ((n:ℝ)+1)-𝒜 k))^2-
+      (∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1))))*
+        (1+∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1))))*
+        (∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1)))*
+          (𝒜 ((n:ℝ)+1)-𝒜 k)^2)
+noncomputable def pQ (n:ℕ) (x:ℝ):ℝ:=∑ k∈Icc 1 n,(k:ℝ)^x*𝒜 k
+noncomputable def pR (n:ℕ) (x:ℝ):ℝ:=∑ k∈Icc 1 n,(k:ℝ)^x*𝒜 k^2
 lemma cast_pos_of_mem {n k:ℕ} (hk:k∈Icc 1 n):(0:ℝ)<k:=by
   have:=(mem_Icc.mp hk).1
-  exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one this
+  exact_mod_cast 𝓵 𝔁 this
 lemma hasDerivAt_pS (n:ℕ) (x:ℝ):HasDerivAt (powerSum n) (pQ n x) x:=by
-  have h:∀ k∈Icc 1 n,HasDerivAt (fun y:ℝ=>(k:ℝ)^y) ((k:ℝ)^x*Real.log k) x:=
-    fun k hk=>(Real.hasStrictDerivAt_const_rpow (cast_pos_of_mem hk) x).hasDerivAt
+  have h:∀ k∈Icc 1 n,HasDerivAt (fun y:ℝ=>(k:ℝ)^y) ((k:ℝ)^x*𝒜 k) x:=
+    fun k hk=>(𝓻 (cast_pos_of_mem hk) x).hasDerivAt
   have:=HasDerivAt.fun_sum h
   unfold powerSum pQ
   exact this
 lemma hasDerivAt_pQ (n:ℕ) (x:ℝ):HasDerivAt (pQ n) (pR n x) x:=by
-  have h:∀ k∈Icc 1 n,HasDerivAt (fun y:ℝ=>(k:ℝ)^y*Real.log k)
-      ((k:ℝ)^x*Real.log k^2) x:=by
+  have h:∀ k∈Icc 1 n,HasDerivAt (fun y:ℝ=>(k:ℝ)^y*𝒜 k)
+      ((k:ℝ)^x*𝒜 k^2) x:=by
     intro k hk
-    have:=((Real.hasStrictDerivAt_const_rpow (cast_pos_of_mem hk) x).hasDerivAt).mul_const
-      (Real.log k)
+    have:=((𝓻 (cast_pos_of_mem hk) x).hasDerivAt).mul_const
+      (𝒜 k)
     exact this.congr_deriv (by ring)
   have:=HasDerivAt.fun_sum h
   unfold pQ pR
   exact this
 lemma pS_pos (n:ℕ) (hn:1<=n) (x:ℝ):0<powerSum n x:=by
   unfold powerSum
-  apply Finset.sum_pos
-  ·intro k hk;exact Real.rpow_pos_of_pos (cast_pos_of_mem hk) x
+  apply 𝓢
+  ·intro k hk;exact 𝒠 (cast_pos_of_mem hk) x
   ·exact ⟨1,mem_Icc.mpr ⟨le_refl 1,hn⟩⟩
 lemma var_mono (n:ℕ) (hn:1<=n) (x:ℝ) (hF:0<=Fnf n x):
     0<=(pR (n+1) x*powerSum (n+1) x-pQ (n+1) x*pQ (n+1) x)/powerSum (n+1) x^2
       -(pR n x*powerSum n x-pQ n x*pQ n x)/powerSum n x^2:=by
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
-  set L:=Real.log ((n:ℝ)+1) with hL
-  set c:=Real.exp (x*L) with hc
-  have hc0:0<c:=Real.exp_pos _
-  set S:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L)) with hS
-  set A:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k) with hA
-  set B:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k)^2 with hB
-  have hterm:∀ k∈Icc 1 n,(k:ℝ)^x=c*Real.exp (x*(Real.log k-L)):=by
+  set L:=𝒜 ((n:ℝ)+1) with hL
+  set c:=𝒝 (x*L) with hc
+  have hc0:0<c:=𝒤 _
+  set S:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L)) with hS
+  set A:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k) with hA
+  set B:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k)^2 with hB
+  have hterm:∀ k∈Icc 1 n,(k:ℝ)^x=c*𝒝 (x*(𝒜 k-L)):=by
     intro k hk
-    rw [Real.rpow_def_of_pos (cast_pos_of_mem hk),hc,<-Real.exp_add]
+    rw [𝒴 (cast_pos_of_mem hk),hc,<-𝒨]
     congr 1;ring
   have hP0:powerSum n x=c*S:=by
     unfold powerSum;rw [hS,mul_sum];exact sum_congr rfl hterm
@@ -1331,23 +1325,23 @@ lemma var_mono (n:ℕ) (hn:1<=n) (x:ℝ) (hF:0<=Fnf n x):
     apply sum_congr rfl;intro k hk;rw [hterm k hk];ring
   have hcast:((n+1:ℕ):ℝ)=(n:ℝ)+1:=by push_cast;ring
   have htop:((n+1:ℕ):ℝ)^x=c:=by
-    rw [hcast,Real.rpow_def_of_pos hN,hc,hL];ring_nf
-  have htopl:Real.log ((n+1:ℕ):ℝ)=L:=by rw [hcast]
+    rw [hcast,𝒴 hN,hc,hL];ring_nf
+  have htopl:𝒜 ((n+1:ℕ):ℝ)=L:=by rw [hcast]
   have hP1:powerSum (n+1) x=c*(S+1):=by
     unfold powerSum;rw [sum_Icc_succ_top (by omega)]
     have:powerSum n x=∑ k∈Icc 1 n,(k:ℝ)^x:=rfl
     rw [ <-this,hP0,htop];ring
   have hQ1:pQ (n+1) x=c*(L*S-A)+c*L:=by
     unfold pQ;rw [sum_Icc_succ_top (by omega)]
-    have:pQ n x=∑ k∈Icc 1 n,(k:ℝ)^x*Real.log k:=rfl
+    have:pQ n x=∑ k∈Icc 1 n,(k:ℝ)^x*𝒜 k:=rfl
     rw [ <-this,hQ0,htop,htopl]
   have hR1:pR (n+1) x=c*(L^2*S-2*L*A+B)+c*L^2:=by
     unfold pR;rw [sum_Icc_succ_top (by omega)]
-    have:pR n x=∑ k∈Icc 1 n,(k:ℝ)^x*Real.log k^2:=rfl
+    have:pR n x=∑ k∈Icc 1 n,(k:ℝ)^x*𝒜 k^2:=rfl
     rw [ <-this,hR0,htop,htopl]
   have hSpos:0<S:=by
-    rw [hS];apply Finset.sum_pos
-    ·intro k _;exact Real.exp_pos _
+    rw [hS];apply 𝓢
+    ·intro k _;exact 𝒤 _
     ·exact ⟨1,mem_Icc.mpr ⟨le_refl 1,hn⟩⟩
   have hFe:Fnf n x=(1+2*S)*A^2-S*(1+S)*B:=by
     unfold Fnf;rw [hS,hA,hB]
@@ -1363,13 +1357,13 @@ lemma var_mono (n:ℕ) (hn:1<=n) (x:ℝ) (hF:0<=Fnf n x):
   positivity
 theorem main_of_Fnf (hF:∀ n:ℕ,2<=n->∀ x:ℝ,0<=Fnf n x):
     ∀ n:ℕ,2<=n->
-      ConvexOn ℝ Set.univ (fun x:ℝ=>Real.log (powerSum (n+1) x/powerSum n x)):=by
+      ConvexOn ℝ Set.univ (fun x:ℝ=>𝒜 (powerSum (n+1) x/powerSum n x)):=by
   intro n hn
   have hn1:1<=n:=by omega
   have hP0:∀ x,0<powerSum n x:=pS_pos n hn1
   have hP1:∀ x,0<powerSum (n+1) x:=pS_pos (n+1) (by omega)
   set g:ℝ->ℝ:=fun x=>pQ (n+1) x/powerSum (n+1) x-pQ n x/powerSum n x with hg
-  have hf:∀ x,HasDerivAt (fun x:ℝ=>Real.log (powerSum (n+1) x/powerSum n x)) (g x) x:=by
+  have hf:∀ x,HasDerivAt (fun x:ℝ=>𝒜 (powerSum (n+1) x/powerSum n x)) (g x) x:=by
     intro x
     have h1:=(hasDerivAt_pS (n+1) x).fun_div (hasDerivAt_pS n x) (hP0 x).ne'
     have h2:=h1.log (div_pos (hP1 x) (hP0 x)).ne'
@@ -1382,7 +1376,7 @@ theorem main_of_Fnf (hF:∀ n:ℕ,2<=n->∀ x:ℝ,0<=Fnf n x):
     intro x
     exact ((hasDerivAt_pQ (n+1) x).fun_div (hasDerivAt_pS (n+1) x) (hP1 x).ne').sub
       ((hasDerivAt_pQ n x).fun_div (hasDerivAt_pS n x) (hP0 x).ne')
-  have hdf:deriv (fun x:ℝ=>Real.log (powerSum (n+1) x/powerSum n x))=g:=
+  have hdf:deriv (fun x:ℝ=>𝒜 (powerSum (n+1) x/powerSum n x))=g:=
     funext fun x=>(hf x).deriv
   apply Monotone.convexOn_univ_of_deriv (fun x=>(hf x).differentiableAt)
   rw [hdf]
@@ -1395,44 +1389,44 @@ namespace WCM107534I
 open Finset
 variable (x:ℝ)
 noncomputable def σ (j:ℕ):ℝ:=∑ k∈Icc 1 j,(k:ℝ)^x
-noncomputable def τ (j:ℕ):ℝ:=∑ k∈Icc 1 j,(k:ℝ)^x*Real.log ((j:ℝ)/k)
-noncomputable def ρ (j:ℕ):ℝ:=∑ k∈Icc 1 j,(k:ℝ)^x*Real.log ((j:ℝ)/k)^2
+noncomputable def τ (j:ℕ):ℝ:=∑ k∈Icc 1 j,(k:ℝ)^x*𝒜 ((j:ℝ)/k)
+noncomputable def ρ (j:ℕ):ℝ:=∑ k∈Icc 1 j,(k:ℝ)^x*𝒜 ((j:ℝ)/k)^2
 noncomputable def G (N:ℕ):ℝ:=(σ x N+σ x (N-1))*τ x N^2-σ x (N-1)*σ x N*ρ x N
 lemma cast_pos_of_mem {n k:ℕ} (hk:k∈Icc 1 n):(0:ℝ)<k:=by
   have:=(mem_Icc.mp hk).1
-  exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one this
+  exact_mod_cast 𝓵 𝔁 this
 lemma σ_succ (j:ℕ):σ x (j+1)=σ x j+((j:ℝ)+1)^x:=by
   unfold σ;rw [sum_Icc_succ_top (by omega)];push_cast;ring
 lemma σ_pos (j:ℕ) (hj:1<=j):0<σ x j:=by
   unfold σ
-  apply Finset.sum_pos
-  ·intro k hk;exact Real.rpow_pos_of_pos (cast_pos_of_mem hk) x
+  apply 𝓢
+  ·intro k hk;exact 𝒠 (cast_pos_of_mem hk) x
   ·exact ⟨1,mem_Icc.mpr ⟨le_refl 1,hj⟩⟩
 lemma σ_nonneg (j:ℕ):0<=σ x j:=by
   unfold σ
-  exact sum_nonneg (fun k hk=>(Real.rpow_pos_of_pos (cast_pos_of_mem hk) x).le)
+  exact sum_nonneg (fun k hk=>(𝒠 (cast_pos_of_mem hk) x).le)
 lemma log_split (j k:ℕ) (hj:1<=j) (hk:k∈Icc 1 j):
-    Real.log (((j+1:ℕ):ℝ)/k)=Real.log (((j:ℝ)+1)/j)+Real.log ((j:ℝ)/k):=by
+    𝒜 (((j+1:ℕ):ℝ)/k)=𝒜 (((j:ℝ)+1)/j)+𝒜 ((j:ℝ)/k):=by
   have hk0:=cast_pos_of_mem hk
   have hj0:(0:ℝ)<j:=by exact_mod_cast hj
-  rw [ <-Real.log_mul (by positivity) (by positivity)]
+  rw [ <-𝔊 (by positivity) (by positivity)]
   congr 1;push_cast;field_simp
 lemma τ_succ (j:ℕ) (hj:1<=j):
-    τ x (j+1)=Real.log (((j:ℝ)+1)/j)*σ x j+τ x j:=by
+    τ x (j+1)=𝒜 (((j:ℝ)+1)/j)*σ x j+τ x j:=by
   unfold τ σ
   rw [sum_Icc_succ_top (by omega)]
-  have htop:Real.log (((j+1:ℕ):ℝ)/((j+1:ℕ):ℝ))=0:=by
-    rw [div_self (by positivity),Real.log_one]
+  have htop:𝒜 (((j+1:ℕ):ℝ)/((j+1:ℕ):ℝ))=0:=by
+    rw [div_self (by positivity),𝓏]
   rw [htop,mul_zero,add_zero,mul_sum,<-sum_add_distrib]
   apply sum_congr rfl;intro k hk
   rw [log_split j k hj hk];ring
 lemma ρ_succ (j:ℕ) (hj:1<=j):
-    ρ x (j+1)=Real.log (((j:ℝ)+1)/j)^2*σ x j
-      +2*Real.log (((j:ℝ)+1)/j)*τ x j+ρ x j:=by
+    ρ x (j+1)=𝒜 (((j:ℝ)+1)/j)^2*σ x j
+      +2*𝒜 (((j:ℝ)+1)/j)*τ x j+ρ x j:=by
   unfold ρ τ σ
   rw [sum_Icc_succ_top (by omega)]
-  have htop:Real.log (((j+1:ℕ):ℝ)/((j+1:ℕ):ℝ))=0:=by
-    rw [div_self (by positivity),Real.log_one]
+  have htop:𝒜 (((j+1:ℕ):ℝ)/((j+1:ℕ):ℝ))=0:=by
+    rw [div_self (by positivity),𝓏]
   rw [htop]
   simp only [ne_eq,OfNat.ofNat_ne_zero,not_false_eq_true,zero_pow,mul_zero,add_zero]
   rw [mul_sum,mul_sum,<-sum_add_distrib,<-sum_add_distrib]
@@ -1447,8 +1441,8 @@ lemma C_step (n:ℕ) (hn:2<=n) (hC:0<=G x n)
   have hs:0<σ x n:=σ_pos x n hn1
   have hsN:0<σ x (n+1):=σ_pos x (n+1) (by omega)
   unfold G at hC ⊢
-  simp only [Nat.add_sub_cancel] at ⊢
-  set b:=Real.log (((n:ℝ)+1)/n)
+  simp only [𝒸] at ⊢
+  set b:=𝒜 (((n:ℝ)+1)/n)
   have key:σ x (n-1)*((σ x (n+1)+σ x n)*τ x (n+1)^2
       -σ x n*σ x (n+1)*ρ x (n+1))=
       σ x n*(σ x (n-1)*τ x (n+1)^2-σ x (n+1)*τ x n^2)
@@ -1464,63 +1458,60 @@ lemma C_step (n:ℕ) (hn:2<=n) (hC:0<=G x n)
   push_neg at hneg
   have:=mul_neg_of_pos_of_neg hs1 hneg
   linarith
-def Econd (j:ℕ):Prop:=
-  Real.log (((j:ℝ)+1)/j)*σ x j*(1-Real.sqrt (σ x j/σ x (j+2)))<=
-    Real.log ((((j+1:ℕ):ℝ)+1)/((j+1:ℕ):ℝ))*Real.sqrt (σ x j/σ x (j+2))*
-      σ x (j+1)*(1-Real.sqrt (σ x (j-1)/σ x (j+1)))
+def Econd (j:ℕ):Prop:= 𝒜 (((j:ℝ)+1)/j)*σ x j*(1-𝒦 (σ x j/σ x (j+2)))<= 𝒜 ((((j+1:ℕ):ℝ)+1)/((j+1:ℕ):ℝ))*𝒦 (σ x j/σ x (j+2))*
+      σ x (j+1)*(1-𝒦 (σ x (j-1)/σ x (j+1)))
 lemma σ_mono_two (j:ℕ):σ x j<=σ x (j+2):=by
   have e1:σ x (j+2)=σ x (j+1)+(((j+1:ℕ):ℝ)+1)^x:=σ_succ x (j+1)
   have e2:σ x (j+1)=σ x j+((j:ℝ)+1)^x:=σ_succ x j
   rw [e1,e2]
-  have h1:0<=((j:ℝ)+1)^x:=Real.rpow_nonneg (by positivity) x
-  have h2:0<=(((j+1:ℕ):ℝ)+1)^x:=Real.rpow_nonneg (by positivity) x
+  have h1:0<=((j:ℝ)+1)^x:=𝓚 (by positivity) x
+  have h2:0<=(((j+1:ℕ):ℝ)+1)^x:=𝓚 (by positivity) x
   linarith
 lemma σ_lt_two (j:ℕ) (hj:1<=j):σ x (j-1)<σ x (j+1):=by
   obtain ⟨i,rfl⟩:∃ i,j=i+1:=⟨j-1,by omega⟩
-  simp only [Nat.add_sub_cancel]
+  simp only [𝒸]
   rw [σ_succ,σ_succ]
-  have h1:0<((i:ℝ)+1)^x:=Real.rpow_pos_of_pos (by positivity) x
-  have h2:0<(((i+1:ℕ):ℝ)+1)^x:=Real.rpow_pos_of_pos (by positivity) x
+  have h1:0<((i:ℝ)+1)^x:=𝒠 (by positivity) x
+  have h2:0<(((i+1:ℕ):ℝ)+1)^x:=𝒠 (by positivity) x
   linarith
 lemma τ_nonneg (j:ℕ):0<=τ x j:=by
   unfold τ
   apply sum_nonneg;intro k hk
   have hk0:=cast_pos_of_mem hk
   have hkj:(k:ℝ)<=j:=by exact_mod_cast (mem_Icc.mp hk).2
-  exact mul_nonneg (Real.rpow_pos_of_pos hk0 x).le
-    (Real.log_nonneg (by rw [le_div_iff₀ hk0];linarith))
-lemma D_of_lin (j:ℕ) (h:τ x (j+1)<=Real.sqrt (σ x j/σ x (j+2))*τ x (j+2)):
+  exact mul_nonneg (𝒠 hk0 x).le
+    (𝒩 (by rw [le_div_iff₀ hk0];linarith))
+lemma D_of_lin (j:ℕ) (h:τ x (j+1)<=𝒦 (σ x j/σ x (j+2))*τ x (j+2)):
     σ x (j+2)*τ x (j+1)^2<=σ x j*τ x (j+2)^2:=by
   have hsN:0<σ x (j+2):=σ_pos x (j+2) (by omega)
   have hs0:0<=σ x j:=σ_nonneg x j
-  set c:=Real.sqrt (σ x j/σ x (j+2)) with hc
-  have hc2:c^2=σ x j/σ x (j+2):=Real.sq_sqrt (div_nonneg hs0 hsN.le)
+  set c:=𝒦 (σ x j/σ x (j+2)) with hc
+  have hc2:c^2=σ x j/σ x (j+2):=𝓊 (div_nonneg hs0 hsN.le)
   have hsq:τ x (j+1)^2<=(c*τ x (j+2))^2:=pow_le_pow_left₀ (τ_nonneg x _) h 2
   have e:(c*τ x (j+2))^2=σ x j/σ x (j+2)*τ x (j+2)^2:=by rw [mul_pow,hc2]
   rw [e,div_mul_eq_mul_div,le_div_iff₀ hsN] at hsq
   linarith
 lemma LD_step (j:ℕ) (hj:1<=j)
-    (hLD:τ x j<=Real.sqrt (σ x (j-1)/σ x (j+1))*τ x (j+1)) (hE:Econd x j):
-    τ x (j+1)<=Real.sqrt (σ x j/σ x (j+2))*τ x (j+2):=by
+    (hLD:τ x j<=𝒦 (σ x (j-1)/σ x (j+1))*τ x (j+1)) (hE:Econd x j):
+    τ x (j+1)<=𝒦 (σ x j/σ x (j+2))*τ x (j+2):=by
   unfold Econd at hE
   have hτ1:=τ_succ x j hj
-  have hτ2:τ x (j+2)=Real.log ((((j+1:ℕ):ℝ)+1)/((j+1:ℕ):ℝ))*σ x (j+1)
+  have hτ2:τ x (j+2)=𝒜 ((((j+1:ℕ):ℝ)+1)/((j+1:ℕ):ℝ))*σ x (j+1)
       +τ x (j+1):=τ_succ x (j+1) (by omega)
-  set cn:=Real.sqrt (σ x (j-1)/σ x (j+1)) with hcn
-  set cN:=Real.sqrt (σ x j/σ x (j+2)) with hcN
-  set bn:=Real.log (((j:ℝ)+1)/j)
-  set bN:=Real.log ((((j+1:ℕ):ℝ)+1)/((j+1:ℕ):ℝ))
+  set cn:=𝒦 (σ x (j-1)/σ x (j+1)) with hcn
+  set cN:=𝒦 (σ x j/σ x (j+2)) with hcN
+  set bn:=𝒜 (((j:ℝ)+1)/j)
+  set bN:=𝒜 ((((j+1:ℕ):ℝ)+1)/((j+1:ℕ):ℝ))
   have hs1:0<σ x (j+1):=σ_pos x (j+1) (by omega)
   have hsN:0<σ x (j+2):=σ_pos x (j+2) (by omega)
   have hcn1:cn<1:=by
-    rw [hcn,Real.sqrt_lt' one_pos,one_pow,div_lt_one hs1]
+    rw [hcn,𝔶 one_pos,one_pow,div_lt_one hs1]
     exact σ_lt_two x j hj
   have hcN1:cN<=1:=by
     rw [hcN]
-    calc Real.sqrt (σ x j/σ x (j+2))<=Real.sqrt 1:=
-          Real.sqrt_le_sqrt (by rw [div_le_one hsN];exact σ_mono_two x j)
-      _=1:=Real.sqrt_one
-  have hcN0:0<=cN:=Real.sqrt_nonneg _
+    calc 𝒦 (σ x j/σ x (j+2))<=𝒦 1:= 𝒶 (by rw [div_le_one hsN];exact σ_mono_two x j)
+      _=1:=𝔢
+  have hcN0:0<=cN:=𝒽 _
   have h1:τ x (j+1)*(1-cn)<=bn*σ x j:=by nlinarith
   have h2:τ x (j+1)*(1-cn)*(1-cN)<=bn*σ x j*(1-cN):=
     mul_le_mul_of_nonneg_right h1 (by linarith)
@@ -1536,10 +1527,10 @@ lemma τ_one:τ x 1=0:=by simp [τ]
 lemma ρ_one:ρ x 1=0:=by simp [ρ]
 lemma σ_one:σ x 1=1:=by simp [σ]
 lemma G_two:0<=G x 2:=by
-  have h1:τ x 2=Real.log ((((1:ℕ):ℝ)+1)/((1:ℕ):ℝ))*σ x 1+τ x 1:=
+  have h1:τ x 2=𝒜 ((((1:ℕ):ℝ)+1)/((1:ℕ):ℝ))*σ x 1+τ x 1:=
     τ_succ x 1 le_rfl
-  have h2:ρ x 2=Real.log ((((1:ℕ):ℝ)+1)/((1:ℕ):ℝ))^2*σ x 1
-      +2*Real.log ((((1:ℕ):ℝ)+1)/((1:ℕ):ℝ))*τ x 1+ρ x 1:=ρ_succ x 1 le_rfl
+  have h2:ρ x 2=𝒜 ((((1:ℕ):ℝ)+1)/((1:ℕ):ℝ))^2*σ x 1
+      +2*𝒜 ((((1:ℕ):ℝ)+1)/((1:ℕ):ℝ))*τ x 1+ρ x 1:=ρ_succ x 1 le_rfl
   have h3:σ x 2=σ x 1+(((1:ℕ):ℝ)+1)^x:=σ_succ x 1
   unfold G
   have e:(2:ℕ)-1=1:=rfl
@@ -1549,14 +1540,14 @@ lemma G_two:0<=G x 2:=by
 theorem C_all (m0:ℕ) (hE:∀ j,1<=j->j+2<=m0->Econd x j)
     (hdir:∀ N,3<=N->m0<N->0<=G x N):∀ N,2<=N->0<=G x N:=by
   have claim:∀ j,1<=j->j+1<=max m0 2->
-      τ x j<=Real.sqrt (σ x (j-1)/σ x (j+1))*τ x (j+1)∧0<=G x (j+1):=by
+      τ x j<=𝒦 (σ x (j-1)/σ x (j+1))*τ x (j+1)∧0<=G x (j+1):=by
     intro j hj
-    induction j,hj using Nat.le_induction with
+    induction j,hj using 𝓆 with
     | base=>
       intro _
       refine ⟨?_,G_two x⟩
       rw [τ_one]
-      exact mul_nonneg (Real.sqrt_nonneg _) (τ_nonneg x _)
+      exact mul_nonneg (𝒽 _) (τ_nonneg x _)
     | succ i hi ih=>
       intro hle
       have hm:i+2<=m0:=by
@@ -1565,9 +1556,9 @@ theorem C_all (m0:ℕ) (hE:∀ j,1<=j->j+2<=m0->Econd x j)
         ·rw [max_eq_left h] at hle;omega
       have ⟨hLD,hG⟩:=ih (by omega)
       have hLD':=LD_step x i hi hLD (hE i hi hm)
-      refine ⟨by simp only [Nat.add_sub_cancel];exact hLD',?_⟩
+      refine ⟨by simp only [𝒸];exact hLD',?_⟩
       have hD:=D_of_lin x i hLD'
-      exact C_step x (i+1) (by omega) hG (by simp only [Nat.add_sub_cancel];exact hD)
+      exact C_step x (i+1) (by omega) hG (by simp only [𝒸];exact hD)
   intro N hN
   by_cases h:N<=max m0 2
   · obtain ⟨j,rfl⟩:∃ j,N=j+1:=⟨N-1,by omega⟩
@@ -1578,26 +1569,26 @@ end WCM107534I
 namespace WCM107534A
 open Finset WCM107534I WCM107534W
 lemma G_eq_Fnf (n:ℕ) (hn:1<=n) (x:ℝ):
-    G x (n+1)=Real.exp (x*Real.log ((n:ℝ)+1))^3*Fnf n x:=by
+    G x (n+1)=𝒝 (x*𝒜 ((n:ℝ)+1))^3*Fnf n x:=by
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
-  set L:=Real.log ((n:ℝ)+1) with hL
-  set c:=Real.exp (x*L) with hc
-  set S:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L)) with hS
-  set A:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k) with hA
-  set B:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k)^2 with hB
-  have hterm:∀ k∈Icc 1 n,(k:ℝ)^x=c*Real.exp (x*(Real.log k-L)):=by
+  set L:=𝒜 ((n:ℝ)+1) with hL
+  set c:=𝒝 (x*L) with hc
+  set S:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L)) with hS
+  set A:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k) with hA
+  set B:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k)^2 with hB
+  have hterm:∀ k∈Icc 1 n,(k:ℝ)^x=c*𝒝 (x*(𝒜 k-L)):=by
     intro k hk
-    rw [Real.rpow_def_of_pos (WCM107534I.cast_pos_of_mem hk),hc,<-Real.exp_add]
+    rw [𝒴 (WCM107534I.cast_pos_of_mem hk),hc,<-𝒨]
     congr 1;ring
-  have hlog:∀ k∈Icc 1 n,Real.log (((n+1:ℕ):ℝ)/k)=L-Real.log k:=by
+  have hlog:∀ k∈Icc 1 n,𝒜 (((n+1:ℕ):ℝ)/k)=L-𝒜 k:=by
     intro k hk
-    rw [Real.log_div (by positivity) (WCM107534I.cast_pos_of_mem hk).ne',hL];push_cast;ring
-  have htop:Real.log (((n+1:ℕ):ℝ)/((n+1:ℕ):ℝ))=0:=by
-    rw [div_self (by positivity),Real.log_one]
+    rw [𝒿 (by positivity) (WCM107534I.cast_pos_of_mem hk).ne',hL];push_cast;ring
+  have htop:𝒜 (((n+1:ℕ):ℝ)/((n+1:ℕ):ℝ))=0:=by
+    rw [div_self (by positivity),𝓏]
   have hσn:σ x n=c*S:=by
     unfold σ;rw [hS,mul_sum];exact sum_congr rfl hterm
   have hcN:((n:ℝ)+1)^x=c:=by
-    rw [Real.rpow_def_of_pos hN,hc,hL];ring_nf
+    rw [𝒴 hN,hc,hL];ring_nf
   have hσN:σ x (n+1)=c*S+c:=by rw [σ_succ,hσn,hcN]
   have hτN:τ x (n+1)=c*A:=by
     unfold τ;rw [sum_Icc_succ_top (by omega),htop,mul_zero,add_zero,hA,mul_sum]
@@ -1610,7 +1601,7 @@ lemma G_eq_Fnf (n:ℕ) (hn:1<=n) (x:ℝ):
   have hFe:Fnf n x=(1+2*S)*A^2-S*(1+S)*B:=by
     unfold Fnf;rw [hS,hA,hB]
   unfold G
-  simp only [Nat.add_sub_cancel]
+  simp only [𝒸]
   rw [hσn,hσN,hτN,hρN,hFe]
   ring
 theorem C_all' (x:ℝ) (m0:ℕ)
@@ -1618,14 +1609,14 @@ theorem C_all' (x:ℝ) (m0:ℕ)
       (Econd x j∨σ x (j+2)*τ x (j+1)^2<=σ x j*τ x (j+2)^2))
     (hdir:∀ N,3<=N->m0<N->0<=G x N):∀ N,2<=N->0<=G x N:=by
   have claim:∀ j,1<=j->j+1<=max m0 2->
-      τ x j<=Real.sqrt (σ x (j-1)/σ x (j+1))*τ x (j+1)∧0<=G x (j+1):=by
+      τ x j<=𝒦 (σ x (j-1)/σ x (j+1))*τ x (j+1)∧0<=G x (j+1):=by
     intro j hj
-    induction j,hj using Nat.le_induction with
+    induction j,hj using 𝓆 with
     | base=>
       intro _
       refine ⟨?_,G_two x⟩
       rw [τ_one]
-      exact mul_nonneg (Real.sqrt_nonneg _) (τ_nonneg x _)
+      exact mul_nonneg (𝒽 _) (τ_nonneg x _)
     | succ i hi ih=>
       intro hle
       have hm:i+2<=m0:=by
@@ -1633,19 +1624,18 @@ theorem C_all' (x:ℝ) (m0:ℕ)
         ·rw [max_eq_right h] at hle;omega
         ·rw [max_eq_left h] at hle;omega
       have ⟨hLD,hG⟩:=ih (by omega)
-      have hLD':τ x (i+1)<=Real.sqrt (σ x i/σ x (i+2))*τ x (i+2):=by
+      have hLD':τ x (i+1)<=𝒦 (σ x i/σ x (i+2))*τ x (i+2):=by
         rcases hE i hi hm with hEc | hDs
         ·exact LD_step x i hi hLD hEc
         · have hsN:0<σ x (i+2):=σ_pos x (i+2) (by omega)
           have hs0:0<=σ x i:=σ_nonneg x i
           have h1:τ x (i+1)^2<=σ x i/σ x (i+2)*τ x (i+2)^2:=by
             rw [div_mul_eq_mul_div,le_div_iff₀ hsN];linarith
-          have h2:=Real.sqrt_le_sqrt h1
-          rwa [Real.sqrt_sq (τ_nonneg x _),Real.sqrt_mul (div_nonneg hs0 hsN.le),
-            Real.sqrt_sq (τ_nonneg x _)] at h2
-      refine ⟨by simp only [Nat.add_sub_cancel];exact hLD',?_⟩
+          have h2:=𝒶 h1
+          rwa [𝓄 (τ_nonneg x _),𝓛 (div_nonneg hs0 hsN.le), 𝓄 (τ_nonneg x _)] at h2
+      refine ⟨by simp only [𝒸];exact hLD',?_⟩
       have hD:=D_of_lin x i hLD'
-      exact C_step x (i+1) (by omega) hG (by simp only [Nat.add_sub_cancel];exact hD)
+      exact C_step x (i+1) (by omega) hG (by simp only [𝒸];exact hD)
   intro N hN
   by_cases h:N<=max m0 2
   · obtain ⟨j,rfl⟩:∃ j,N=j+1:=⟨N-1,by omega⟩
@@ -1654,52 +1644,52 @@ theorem C_all' (x:ℝ) (m0:ℕ)
     exact hdir N (by omega) (lt_of_le_of_lt (le_max_left _ _) h)
 end WCM107534A
 namespace WCM107534D3
-lemma log32_bounds:(0.4054:ℝ)<Real.log (3/2)∧Real.log (3/2)<0.4055:=by
-  have h:=Real.abs_log_sub_add_sum_range_le (x:=1/3) (by rw [abs_of_pos (by norm_num)];norm_num) 9
-  have e:Real.log (1-1/3)=-Real.log (3/2):=by
-    rw [show (1:ℝ)-1/3=(3/2)⁻¹ by norm_num,Real.log_inv]
+lemma log32_bounds:(0.4054:ℝ)<𝒜 (3/2)∧𝒜 (3/2)<0.4055:=by
+  have h:=𝓙 (x:=1/3) (by rw [abs_of_pos (by norm_num)];norm_num) 9
+  have e:𝒜 (1-1/3)=-𝒜 (3/2):=by
+    rw [show (1:ℝ)-1/3=(3/2)⁻¹ by norm_num,𝓐]
   rw [e] at h
-  simp only [Finset.sum_range_succ,Finset.sum_range_zero] at h
+  simp only [𝒭,𝒲] at h
   rw [abs_of_pos (show (0:ℝ)<1/3 by norm_num),abs_le] at h
   obtain ⟨h1,h2⟩:=h
   norm_num at h1 h2
   constructor<;>linarith
 lemma pow32_le (x:ℝ):
-    ((3:ℝ)/2)^x<=9/4*(Real.logb 2 (3/2)*(2^x/4)+(1-Real.logb 2 (3/2))):=by
-  set θ:=Real.logb 2 (3/2) with hθ
-  have hl2:0<Real.log 2:=Real.log_pos (by norm_num)
-  have hl32:0<Real.log (3/2):=Real.log_pos (by norm_num)
-  have hlt:Real.log (3/2)<Real.log 2:=Real.log_lt_log (by norm_num) (by norm_num)
-  have hθ0:0<=θ:=by rw [hθ,Real.logb];positivity
+    ((3:ℝ)/2)^x<=9/4*(𝓒 2 (3/2)*(2^x/4)+(1-𝓒 2 (3/2))):=by
+  set θ:=𝓒 2 (3/2) with hθ
+  have hl2:0<𝒜 2:=𝓎 (by norm_num)
+  have hl32:0<𝒜 (3/2):=𝓎 (by norm_num)
+  have hlt:𝒜 (3/2)<𝒜 2:=𝔛 (by norm_num) (by norm_num)
+  have hθ0:0<=θ:=by rw [hθ,𝓒];positivity
   have hθ1:θ<=1:=by
-    rw [hθ,Real.logb,div_le_one hl2];exact hlt.le
-  have h2θ:(2:ℝ)^θ=3/2:=Real.rpow_logb (by norm_num) (by norm_num) (by norm_num)
+    rw [hθ,𝓒,div_le_one hl2];exact hlt.le
+  have h2θ:(2:ℝ)^θ=3/2:=𝔟 (by norm_num) (by norm_num) (by norm_num)
   have h4θ:(4:ℝ)^θ=9/4:=by
-    rw [show (4:ℝ)=2*2 by norm_num,Real.mul_rpow (by norm_num) (by norm_num),h2θ];norm_num
-  have hu:0<(2:ℝ)^x:=Real.rpow_pos_of_pos (by norm_num) x
+    rw [show (4:ℝ)=2*2 by norm_num,𝓌 (by norm_num) (by norm_num),h2θ];norm_num
+  have hu:0<(2:ℝ)^x:=𝒠 (by norm_num) x
   have hv:((3:ℝ)/2)^x=((2:ℝ)^x)^θ:=by
-    rw [ <-h2θ,<-Real.rpow_mul (by norm_num),<-Real.rpow_mul (by norm_num),mul_comm]
-  have amgm:=Real.geom_mean_le_arith_mean2_weighted hθ0 (by linarith:0<=1-θ)
+    rw [ <-h2θ,<-𝓀 (by norm_num),<-𝓀 (by norm_num),mul_comm]
+  have amgm:=𝕃 hθ0 (by linarith:0<=1-θ)
     (by positivity:0<=(2:ℝ)^x/4) zero_le_one (by ring)
-  rw [Real.one_rpow,mul_one,Real.div_rpow hu.le (by norm_num),h4θ,<-hv] at amgm
+  rw [𝔥,mul_one,𝓉 hu.le (by norm_num),h4θ,<-hv] at amgm
   have:((3:ℝ)/2)^x=9/4*(((3:ℝ)/2)^x/(9/4)):=by field_simp
   rw [this]
   exact mul_le_mul_of_nonneg_left (by linarith) (by norm_num)
 theorem D3_explicit (x:ℝ):
-    (1+(2:ℝ)^x+(3:ℝ)^x)*Real.log 2^2<=
-      (Real.log (3/2)*(1+(2:ℝ)^x)+Real.log 2)^2:=by
+    (1+(2:ℝ)^x+(3:ℝ)^x)*𝒜 2^2<=
+      (𝒜 (3/2)*(1+(2:ℝ)^x)+𝒜 2)^2:=by
   obtain ⟨b1,b2⟩:=log32_bounds
-  have c1:=Real.log_two_gt_d9
-  have c2:=Real.log_two_lt_d9
-  set l2:=Real.log 2
-  set l32:=Real.log (3/2)
+  have c1:=𝓔
+  have c2:=𝓓
+  set l2:=𝒜 2
+  set l32:=𝒜 (3/2)
   set u:=(2:ℝ)^x with hu_def
-  have hu:0<u:=Real.rpow_pos_of_pos (by norm_num) x
+  have hu:0<u:=𝒠 (by norm_num) x
   have hw:(3:ℝ)^x=u*((3:ℝ)/2)^x:=by
-    rw [hu_def,<-Real.mul_rpow (by norm_num) (by norm_num)];norm_num
+    rw [hu_def,<-𝓌 (by norm_num) (by norm_num)];norm_num
   have hv:=pow32_le x
   rw [ <-hu_def] at hv
-  have hθ:Real.logb 2 (3/2)=l32/l2:=rfl
+  have hθ:𝓒 2 (3/2)=l32/l2:=rfl
   rw [hθ] at hv
   have hl2:0<l2:=by linarith
   have key:l2^2*(u*((3:ℝ)/2)^x)<=u*(9/4)*(l2*l32*u/4+l2^2-l2*l32):=by
@@ -1728,115 +1718,115 @@ set_option maxHeartbeats 16000000 in
 lemma d4_neg (u t r:ℝ) (hu0:0<=u) (hu1:u<=1) (ht0:0<=t) (ht1:t<=1) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(Phi u (u^2+t*(u-u^2)) 1 r):=by
   refine bc3 9 (u) (1-u) 5 (t) (1-t) 2 (r-731/1250) (5851/10000-r) 2 [[[148840896,297586704,148745799],[297681792,595173408,297491598],[148840896,297586704,148745799]],[[1107687168,2214673632,1106986392],[2130295232,4258973968,2128678583],[1022608064,2044300336,1021692191]],[[2886544192,5770761008,2884216573],[5581612864,11157615536,5576002141],[2712307776,5421307824,2708999769]],[[3446123008,6888041792,3441918352],[6847851392,13685883808,6838031498],[3436206592,6866748608,3430541548]],[[1951038528,3898168272,1947129357],[3998557056,7988576544,3990018714],[2047518528,4090408272,2042889357]],[[449852544,898253856,448401186],[899705088,1796507712,896802372],[449852544,898253856,448401186]]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb3,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb3,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_oct0 (u r:ℝ) (hu0:1<=u) (hu1:u<=2) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(Phi u (u*(3/2:ℝ)^0*(1+u/1)/2) 1 r):=by
   refine bc2 36 (u-1) (2-u) 5 (r-731/1250) (5851/10000-r) 2 [[1799410176,3593015424,1793604744],[9996987648,19953001152,9956010012],[21729675136,43344066464,21614381734],[23222696512,46283920688,23061211153],[12346065536,24579636064,12233561834],[2672705792,5314249408,2641541348]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_octw0 (u r:ℝ) (hu0:1<=u) (hu1:u<=2) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(PhiW u (u*(3/2:ℝ)^0*(1+u/1)/2) 1 r):=by
   refine bc2 9 (u-1) (2-u) 3 (r-731/1250) (5851/10000-r) 2 [[96480000,192240000,95760000],[588796416,1174733184,585936804],[1023189248,2042599552,1019410412],[548111936,1094559664,546447809]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_oct1 (u r:ℝ) (hu0:2<=u) (hu1:u<=4) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(Phi u (u*(3/2:ℝ)^1*(1+u/2)/2) 1 r):=by
   refine bc2 1152 (u-2) (4-u) 5 (r-731/1250) (5851/10000-r) 2 [[2672705792,5314249408,2641541348],[14302231936,28365349664,14063100934],[29214746176,57700309424,28485514369],[29429834432,57755914768,28326010883],[16371547008,31914597792,15543003102],[4837236480,9428051520,4590802620]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_octw1 (u r:ℝ) (hu0:2<=u) (hu1:u<=4) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(PhiW u (u*(3/2:ℝ)^1*(1+u/2)/2) 1 r):=by
   refine bc2 72 (u-2) (4-u) 3 (r-731/1250) (5851/10000-r) 2 [[548111936,1094559664,546447809],[2834911616,5662477984,2827566854],[4686306816,9361862784,4675556904],[2502941760,5000664240,2497723065]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_oct2 (u r:ℝ) (hu0:4<=u) (hu1:u<=8) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(Phi u (u*(3/2:ℝ)^2*(1+u/4)/2) 1 r):=by
   refine bc2 36864 (u-4) (8-u) 5 (r-731/1250) (5851/10000-r) 2 [[4837236480,9428051520,4590802620],[24797802624,47587591776,22789694706],[51970778048,97446860752,45475804487],[74235549376,138060126224,63824186419],[87104743552,165949847648,78844851538],[50464875776,98339909824,47874978644]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_octw2 (u r:ℝ) (hu0:4<=u) (hu1:u<=8) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(PhiW u (u*(3/2:ℝ)^2*(1+u/4)/2) 1 r):=by
   refine bc2 576 (u-4) (8-u) 3 (r-731/1250) (5851/10000-r) 2 [[2502941760,5000664240,2497723065],[12895275648,25765453152,12870180762],[21700763264,43361655136,21660897866],[11929037120,23837184880,11908151405]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_oct3 (u r:ℝ) (hu0:8<=u) (hu1:u<=16) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(Phi u (u*(3/2:ℝ)^3*(1+u/8)/2) 1 r):=by
   refine bc2 1179648 (u-8) (16-u) 5 (r-731/1250) (5851/10000-r) 2 [[50464875776,98339909824,47874978644],[368040981376,714129624224,346088251294],[1180112606656,2286409476944,1106295884239],[2207765088704,4292614063696,2084848040351],[2419844409216,4738504980384,2318660566254],[1175154276096,2317442301504,1142288357724]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_octw3 (u r:ℝ) (hu0:8<=u) (hu1:u<=16) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(PhiW u (u*(3/2:ℝ)^3*(1+u/8)/2) 1 r):=by
   refine bc2 4608 (u-8) (16-u) 3 (r-731/1250) (5851/10000-r) 2 [[11929037120,23837184880,11908151405],[62563440128,125020636672,62457216632],[107825627904,215473154496,107647563276],[60914871360,121731614640,60816765465]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_oct4 (u r:ℝ) (hu0:16<=u) (hu1:u<=32) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(Phi u (u*(3/2:ℝ)^4*(1+u/16)/2) 1 r):=by
   refine bc2 37748736 (u-16) (32-u) 5 (r-731/1250) (5851/10000-r) 2 [[1175154276096,2317442301504,1142288357724],[9498222269568,18711117371232,9212898898242],[32194057823936,63405645147664,31211604507059],[58880900715712,116087000121488,57206138012203],[59138136409216,116865493100384,57727399818754],[25937917705472,51407232257728,25469333737268]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_octw4 (u r:ℝ) (hu0:16<=u) (hu1:u<=32) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(PhiW u (u*(3/2:ℝ)^4*(1+u/16)/2) 1 r):=by
   refine bc2 36864 (u-16) (32-u) 3 (r-731/1250) (5851/10000-r) 2 [[60914871360,121731614640,60816765465],[324669837696,648824159904,324154444374],[569862213248,1138832275552,568970285162],[328449125696,656391201904,327942210749]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_oct5 (u r:ℝ) (hu0:32<=u) (hu1:u<=64) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(Phi u (u*(3/2:ℝ)^5*(1+u/32)/2) 1 r):=by
   refine bc2 1207959552 (u-32) (64-u) 5 (r-731/1250) (5851/10000-r) 2 [[25937917705472,51407232257728,25469333737268],[217583734400896,431042122956704,213458568280174],[753692427760576,1492979191235024,739287443891719],[1373063522028992,2721221109456208,1348158891279023],[1335599193537408,2649919670047392,1314321743280702],[557156741840640,1107144706743360,549988464705660]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_octw5 (u r:ℝ) (hu0:32<=u) (hu1:u<=64) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(PhiW u (u*(3/2:ℝ)^5*(1+u/32)/2) 1 r):=by
   refine bc2 294912 (u-32) (64-u) 3 (r-731/1250) (5851/10000-r) 2 [[328449125696,656391201904,327942210749],[1770237579776,3537762605824,1767525767144],[3145535053056,6286287860544,3140754158964],[1837797871680,3672825286320,1835028229545]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_oct6 (u r:ℝ) (hu0:64<=u) (hu1:u<=128) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(Phi u (u*(3/2:ℝ)^6*(1+u/64)/2) 1 r):=by
   refine bc2 38654705664 (u-64) (128-u) 5 (r-731/1250) (5851/10000-r) 2 [[557156741840640,1107144706743360,549988464705660],[4792982974898304,9522338171904096,4729359764464626],[16880739728831168,33537421907279632,16656698965319267],[30810037300194496,61229342062953104,30419335846786699],[29474160287350912,58611493918856288,29137362699595378],[11895376749737216,23676213519112384,11780847778762004]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_octw6 (u r:ℝ) (hu0:64<=u) (hu1:u<=128) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(PhiW u (u*(3/2:ℝ)^6*(1+u/64)/2) 1 r):=by
   refine bc2 2359296 (u-64) (128-u) 3 (r-731/1250) (5851/10000-r) 2 [[1837797871680,3672825286320,1835028229545],[9976819091328,19938662045472,9961847443182],[17870094729344,35713491737056,17843405190386],[10535381145920,21055107956080,10519731738605]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_oct7 (u r:ℝ) (hu0:128<=u) (hu1:u<=256) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(Phi u (u*(3/2:ℝ)^7*(1+u/128)/2) 1 r):=by
   refine bc2 1236950581248 (u-128) (256-u) 5 (r-731/1250) (5851/10000-r) 2 [[11895376749737216,23676213519112384,11780847778762004],[104121744960605056,207221867549008544,103100222407353214],[370768805293491136,737921427761280464,367152985449836359],[677202131328234944,1348063219249861456,670861750879704911],[639848377495383936,1274198056733237664,634350288740993934],[251742808052303616,501603609194385984,249861027369608604]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_octw7 (u r:ℝ) (hu0:128<=u) (hu1:u<=256) (hr0:731/1250<=r) (hr1:r<=5851/10000):
     0<=(PhiW u (u*(3/2:ℝ)^7*(1+u/128)/2) 1 r):=by
   refine bc2 18874368 (u-128) (256-u) 3 (r-731/1250) (5851/10000-r) 2 [[10535381145920,21055107956080,10519731738605],[57457058275328,114828965721472,57371934590432],[103449267542784,206745688967616,103296470877996],[61353436230720,122616549071280,61263142597305]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_tail (r s:ℝ) (hr0:731/1250<=r) (hr1:r<=5851/10000) (hray:16<=s):
     0<=(Phi (s^2) (6561/4096*s^3) 1 r):=by
   refine bc2 150994944 (s-16) 1 8 (r-731/1250) (5851/10000-r) 2 [[1055885866785009265803264,2103878024458449910235136,1047993106540458846191616],[508229790182460100706304,1012565379823491241476096,504336068375208841445376],[106801731629613785808896,212762762848165590728704,105961136871210318823424],[12795409071798118776832,25487082299371612602368,12691686549114162884608],[955627580627815481344,1903253244814341165056,947626713828648507136],[45545456652683745280,90695791076497502720,45150387347117012320],[1352267057091763264,2692337596467385136,1340072206919517241],[22857649812545536,45500128708696064,22642508916755584],[168321145363520,334981231858480,166660322920505]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxHeartbeats 16000000 in
 lemma d4_tailw (r s:ℝ) (hr0:731/1250<=r) (hr1:r<=5851/10000) (hray:16<=s):
     0<=(PhiW (s^2) (6561/4096*s^3) 1 r):=by
   refine bc2 18432 (s-16) 1 5 (r-731/1250) (5851/10000-r) 2 [[125651837400514560,251118692497981440,125466916039280640],[38792368318365696,77527841637371904,38735492410362624],[4792011819437056,9577021222156544,4785011795852464],[296065528722496,591700004685104,295634626007449],[9148487062528,18283703574272,9135221217232],[113105761344,226048075056,112942372761]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Phi,PhiW,bb2,bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Phi,PhiW,bb2,bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 end WCM107534D4
 namespace WCM107534D4
@@ -1849,35 +1839,34 @@ lemma phi_mono (u w w0 lb lc:ℝ) (hu:0<=u) (hw:w0<=w) (h0:0<=Phi u w0 lb lc)
   have h2:0<=PhiW u w0 lb lc*(w-w0):=mul_nonneg h1 (by linarith)
   have h3:0<=(lb-lc)^2*(1+u)*(w-w0)^2:=by positivity
   linarith
-lemma theta_facts:0<=Real.logb 2 (3/2)∧Real.logb 2 (3/2)<=1∧
-    (2:ℝ)^Real.logb 2 (3/2)=3/2:=by
-  have hl2:0<Real.log 2:=Real.log_pos (by norm_num)
-  have hlt:Real.log (3/2)<Real.log 2:=Real.log_lt_log (by norm_num) (by norm_num)
-  refine ⟨?_,?_,Real.rpow_logb (by norm_num) (by norm_num) (by norm_num)⟩
-  ·rw [Real.logb];exact div_nonneg (Real.log_pos (by norm_num)).le hl2.le
-  ·rw [Real.logb,div_le_one hl2];exact hlt.le
+lemma theta_facts:0<=𝓒 2 (3/2)∧𝓒 2 (3/2)<=1∧
+    (2:ℝ)^𝓒 2 (3/2)=3/2:=by
+  have hl2:0<𝒜 2:=𝓎 (by norm_num)
+  have hlt:𝒜 (3/2)<𝒜 2:=𝔛 (by norm_num) (by norm_num)
+  refine ⟨?_,?_,𝔟 (by norm_num) (by norm_num) (by norm_num)⟩
+  ·rw [𝓒];exact div_nonneg (𝓎 (by norm_num)).le hl2.le
+  ·rw [𝓒,div_le_one hl2];exact hlt.le
 lemma chord (x:ℝ) (k:ℕ) (h1:(2:ℝ)^k<=(2:ℝ)^x) (h2:(2:ℝ)^x<=(2:ℝ)^(k+1)):
     (2:ℝ)^x*(3/2:ℝ)^k*(1+(2:ℝ)^x/2^k)/2<=(3:ℝ)^x:=by
   obtain ⟨hθ0,hθ1,h2θ⟩:=theta_facts
-  set θ:=Real.logb 2 (3/2)
+  set θ:=𝓒 2 (3/2)
   set u:=(2:ℝ)^x with hu_def
-  have hu:0<u:=Real.rpow_pos_of_pos (by norm_num) x
+  have hu:0<u:=𝒠 (by norm_num) x
   have hv:((3:ℝ)/2)^x=u^θ:=by
-    rw [hu_def,<-h2θ,<-Real.rpow_mul (by norm_num),<-Real.rpow_mul (by norm_num),mul_comm]
+    rw [hu_def,<-h2θ,<-𝓀 (by norm_num),<-𝓀 (by norm_num),mul_comm]
   have hw:(3:ℝ)^x=u*((3:ℝ)/2)^x:=by
-    rw [hu_def,<-Real.mul_rpow (by norm_num) (by norm_num)];norm_num
+    rw [hu_def,<-𝓌 (by norm_num) (by norm_num)];norm_num
   have hpow:∀ j:ℕ,((2:ℝ)^j)^θ=(3/2:ℝ)^j:=by
     intro j
-    rw [ <-Real.rpow_natCast (2:ℝ) j,<-Real.rpow_mul (by norm_num),mul_comm,
-      Real.rpow_mul (by norm_num),h2θ,Real.rpow_natCast]
+    rw [ <-𝒺 (2:ℝ) j,<-𝓀 (by norm_num),mul_comm, 𝓀 (by norm_num),h2θ,𝒺]
   have ha:(0:ℝ)<2^k:=by positivity
   have hb:(2:ℝ)^(k+1)=2*2^k:=by ring
   rw [hb] at h2
   have hl0:(0:ℝ)<=(2*2^k-u)/2^k:=div_nonneg (by linarith) ha.le
   have hm0:(0:ℝ)<=(u-2^k)/2^k:=div_nonneg (by linarith) ha.le
   have hsum:(2*2^k-u)/2^k+(u-2^k)/2^k=(1:ℝ):=by field_simp;ring
-  have hconc:=(Real.concaveOn_rpow hθ0 hθ1).2 (Set.mem_Ici.mpr ha.le)
-    (Set.mem_Ici.mpr (by positivity:(0:ℝ)<=2*2^k)) hl0 hm0 hsum
+  have hconc:=(𝕅 hθ0 hθ1).2 (𝔭.mpr ha.le)
+    (𝔭.mpr (by positivity:(0:ℝ)<=2*2^k)) hl0 hm0 hsum
   simp only [smul_eq_mul] at hconc
   have hcomb:(2*2^k-u)/2^k*(2:ℝ)^k+(u-2^k)/2^k*(2*2^k)=u:=by
     field_simp;ring
@@ -1894,14 +1883,14 @@ lemma chord (x:ℝ) (k:ℕ) (h1:(2:ℝ)^k<=(2:ℝ)^x) (h2:(2:ℝ)^x<=(2:ℝ)^(k+
 lemma two_pow_bounds (x:ℝ) (k:ℕ) (hk0:(k:ℝ)<=x) (hk1:x<=(k:ℝ)+1):
     (2:ℝ)^k<=(2:ℝ)^x∧(2:ℝ)^x<=(2:ℝ)^(k+1):=by
   constructor
-  ·rw [ <-Real.rpow_natCast];exact Real.rpow_le_rpow_of_exponent_le (by norm_num) hk0
-  · rw [ <-Real.rpow_natCast]
-    exact Real.rpow_le_rpow_of_exponent_le (by norm_num) (by push_cast;linarith)
+  ·rw [ <-𝒺];exact 𝓋 (by norm_num) hk0
+  · rw [ <-𝒺]
+    exact 𝓋 (by norm_num) (by push_cast;linarith)
 lemma oct0 (x r:ℝ) (h0:(0:ℝ)<=x) (h1:x<=0+1) (hr0:(5848/10000:ℝ)<=r)
     (hr1:r<=5851/10000):0<=Phi ((2:ℝ)^x) ((3:ℝ)^x) 1 r:=by
   obtain ⟨hb1,hb2⟩:=two_pow_bounds x 0 (by push_cast;linarith) (by push_cast;linarith)
   have hc:=chord x 0 hb1 hb2
-  have hu:(0:ℝ)<=(2:ℝ)^x:=(Real.rpow_pos_of_pos (by norm_num) x).le
+  have hu:(0:ℝ)<=(2:ℝ)^x:=(𝒠 (by norm_num) x).le
   norm_num at hb1 hb2 hc
   apply phi_mono _ _ ((2:ℝ)^x*(3/2:ℝ)^0*(1+(2:ℝ)^x/1)/2) 1 r hu
     (by norm_num;linarith)
@@ -1911,7 +1900,7 @@ lemma oct1 (x r:ℝ) (h0:(1:ℝ)<=x) (h1:x<=1+1) (hr0:(5848/10000:ℝ)<=r)
     (hr1:r<=5851/10000):0<=Phi ((2:ℝ)^x) ((3:ℝ)^x) 1 r:=by
   obtain ⟨hb1,hb2⟩:=two_pow_bounds x 1 (by push_cast;linarith) (by push_cast;linarith)
   have hc:=chord x 1 hb1 hb2
-  have hu:(0:ℝ)<=(2:ℝ)^x:=(Real.rpow_pos_of_pos (by norm_num) x).le
+  have hu:(0:ℝ)<=(2:ℝ)^x:=(𝒠 (by norm_num) x).le
   norm_num at hb1 hb2 hc
   apply phi_mono _ _ ((2:ℝ)^x*(3/2:ℝ)^1*(1+(2:ℝ)^x/2)/2) 1 r hu
     (by norm_num;linarith)
@@ -1921,7 +1910,7 @@ lemma oct2 (x r:ℝ) (h0:(2:ℝ)<=x) (h1:x<=2+1) (hr0:(5848/10000:ℝ)<=r)
     (hr1:r<=5851/10000):0<=Phi ((2:ℝ)^x) ((3:ℝ)^x) 1 r:=by
   obtain ⟨hb1,hb2⟩:=two_pow_bounds x 2 (by push_cast;linarith) (by push_cast;linarith)
   have hc:=chord x 2 hb1 hb2
-  have hu:(0:ℝ)<=(2:ℝ)^x:=(Real.rpow_pos_of_pos (by norm_num) x).le
+  have hu:(0:ℝ)<=(2:ℝ)^x:=(𝒠 (by norm_num) x).le
   norm_num at hb1 hb2 hc
   apply phi_mono _ _ ((2:ℝ)^x*(3/2:ℝ)^2*(1+(2:ℝ)^x/4)/2) 1 r hu
     (by norm_num;linarith)
@@ -1931,7 +1920,7 @@ lemma oct3 (x r:ℝ) (h0:(3:ℝ)<=x) (h1:x<=3+1) (hr0:(5848/10000:ℝ)<=r)
     (hr1:r<=5851/10000):0<=Phi ((2:ℝ)^x) ((3:ℝ)^x) 1 r:=by
   obtain ⟨hb1,hb2⟩:=two_pow_bounds x 3 (by push_cast;linarith) (by push_cast;linarith)
   have hc:=chord x 3 hb1 hb2
-  have hu:(0:ℝ)<=(2:ℝ)^x:=(Real.rpow_pos_of_pos (by norm_num) x).le
+  have hu:(0:ℝ)<=(2:ℝ)^x:=(𝒠 (by norm_num) x).le
   norm_num at hb1 hb2 hc
   apply phi_mono _ _ ((2:ℝ)^x*(3/2:ℝ)^3*(1+(2:ℝ)^x/8)/2) 1 r hu
     (by norm_num;linarith)
@@ -1941,7 +1930,7 @@ lemma oct4 (x r:ℝ) (h0:(4:ℝ)<=x) (h1:x<=4+1) (hr0:(5848/10000:ℝ)<=r)
     (hr1:r<=5851/10000):0<=Phi ((2:ℝ)^x) ((3:ℝ)^x) 1 r:=by
   obtain ⟨hb1,hb2⟩:=two_pow_bounds x 4 (by push_cast;linarith) (by push_cast;linarith)
   have hc:=chord x 4 hb1 hb2
-  have hu:(0:ℝ)<=(2:ℝ)^x:=(Real.rpow_pos_of_pos (by norm_num) x).le
+  have hu:(0:ℝ)<=(2:ℝ)^x:=(𝒠 (by norm_num) x).le
   norm_num at hb1 hb2 hc
   apply phi_mono _ _ ((2:ℝ)^x*(3/2:ℝ)^4*(1+(2:ℝ)^x/16)/2) 1 r hu
     (by norm_num;linarith)
@@ -1951,7 +1940,7 @@ lemma oct5 (x r:ℝ) (h0:(5:ℝ)<=x) (h1:x<=5+1) (hr0:(5848/10000:ℝ)<=r)
     (hr1:r<=5851/10000):0<=Phi ((2:ℝ)^x) ((3:ℝ)^x) 1 r:=by
   obtain ⟨hb1,hb2⟩:=two_pow_bounds x 5 (by push_cast;linarith) (by push_cast;linarith)
   have hc:=chord x 5 hb1 hb2
-  have hu:(0:ℝ)<=(2:ℝ)^x:=(Real.rpow_pos_of_pos (by norm_num) x).le
+  have hu:(0:ℝ)<=(2:ℝ)^x:=(𝒠 (by norm_num) x).le
   norm_num at hb1 hb2 hc
   apply phi_mono _ _ ((2:ℝ)^x*(3/2:ℝ)^5*(1+(2:ℝ)^x/32)/2) 1 r hu
     (by norm_num;linarith)
@@ -1961,7 +1950,7 @@ lemma oct6 (x r:ℝ) (h0:(6:ℝ)<=x) (h1:x<=6+1) (hr0:(5848/10000:ℝ)<=r)
     (hr1:r<=5851/10000):0<=Phi ((2:ℝ)^x) ((3:ℝ)^x) 1 r:=by
   obtain ⟨hb1,hb2⟩:=two_pow_bounds x 6 (by push_cast;linarith) (by push_cast;linarith)
   have hc:=chord x 6 hb1 hb2
-  have hu:(0:ℝ)<=(2:ℝ)^x:=(Real.rpow_pos_of_pos (by norm_num) x).le
+  have hu:(0:ℝ)<=(2:ℝ)^x:=(𝒠 (by norm_num) x).le
   norm_num at hb1 hb2 hc
   apply phi_mono _ _ ((2:ℝ)^x*(3/2:ℝ)^6*(1+(2:ℝ)^x/64)/2) 1 r hu
     (by norm_num;linarith)
@@ -1971,7 +1960,7 @@ lemma oct7 (x r:ℝ) (h0:(7:ℝ)<=x) (h1:x<=7+1) (hr0:(5848/10000:ℝ)<=r)
     (hr1:r<=5851/10000):0<=Phi ((2:ℝ)^x) ((3:ℝ)^x) 1 r:=by
   obtain ⟨hb1,hb2⟩:=two_pow_bounds x 7 (by push_cast;linarith) (by push_cast;linarith)
   have hc:=chord x 7 hb1 hb2
-  have hu:(0:ℝ)<=(2:ℝ)^x:=(Real.rpow_pos_of_pos (by norm_num) x).le
+  have hu:(0:ℝ)<=(2:ℝ)^x:=(𝒠 (by norm_num) x).le
   norm_num at hb1 hb2 hc
   apply phi_mono _ _ ((2:ℝ)^x*(3/2:ℝ)^7*(1+(2:ℝ)^x/128)/2) 1 r hu
     (by norm_num;linarith)
@@ -1984,13 +1973,13 @@ theorem D4_ratio (x r:ℝ) (hr0:(5848/10000:ℝ)<=r) (hr1:r<=5851/10000):
   rcases le_or_gt x 0 with hx | hx
   · set u:=(2:ℝ)^x with hu_def
     set w:=(3:ℝ)^x with hw_def
-    have hu:0<u:=Real.rpow_pos_of_pos (by norm_num) x
-    have hu1:u<=1:=Real.rpow_le_one_of_one_le_of_nonpos (by norm_num) hx
-    have hwu:w<=u:=Real.rpow_le_rpow_of_nonpos (by norm_num) (by norm_num) hx
+    have hu:0<u:=𝒠 (by norm_num) x
+    have hu1:u<=1:=𝔹 (by norm_num) hx
+    have hwu:w<=u:=𝔂 (by norm_num) (by norm_num) hx
     have h4:(4:ℝ)^x=u^2:=by
-      rw [hu_def,sq,<-Real.mul_rpow (by norm_num) (by norm_num)];norm_num
+      rw [hu_def,sq,<-𝓌 (by norm_num) (by norm_num)];norm_num
     have huw:u^2<=w:=by
-      rw [ <-h4];exact Real.rpow_le_rpow_of_nonpos (by norm_num) (by norm_num) hx
+      rw [ <-h4];exact 𝔂 (by norm_num) (by norm_num) hx
     by_cases hd:u-u^2=0
     · have hw':w=u^2+0*(u-u^2):=by
         have:u^2<=u:=by nlinarith
@@ -2023,28 +2012,27 @@ theorem D4_ratio (x r:ℝ) (hr0:(5848/10000:ℝ)<=r) (hr1:r<=5851/10000):
   · set u:=(2:ℝ)^x with hu_def
     set w:=(3:ℝ)^x with hw_def
     set s:=(2:ℝ)^(x/2) with hs_def
-    have hs0:0<s:=Real.rpow_pos_of_pos (by norm_num) _
+    have hs0:0<s:=𝒠 (by norm_num) _
     have hs2:s^2=u:=by
-      rw [hs_def,hu_def,<-Real.rpow_natCast,<-Real.rpow_mul (by norm_num)]
+      rw [hs_def,hu_def,<-𝒺,<-𝓀 (by norm_num)]
       congr 1;push_cast;ring
     have hs16:16<=s:=by
-      have:(2:ℝ)^((4:ℕ):ℝ)<=s:=
-        Real.rpow_le_rpow_of_exponent_le (by norm_num) (by push_cast;linarith)
+      have:(2:ℝ)^((4:ℕ):ℝ)<=s:= 𝓋 (by norm_num) (by push_cast;linarith)
       norm_num at this;linarith
     have hs6:s^6=(8:ℝ)^x:=by
-      rw [hs_def,<-Real.rpow_natCast,<-Real.rpow_mul (by norm_num),
-        show (8:ℝ)=2^((3:ℕ):ℝ) by rw [Real.rpow_natCast];norm_num,
-         <-Real.rpow_mul (by norm_num)]
+      rw [hs_def,<-𝒺,<-𝓀 (by norm_num),
+        show (8:ℝ)=2^((3:ℕ):ℝ) by rw [𝒺];norm_num,
+         <-𝓀 (by norm_num)]
       congr 1;push_cast;ring
     have hw2:w^2=(9/8:ℝ)^x*(8:ℝ)^x:=by
-      rw [ <-Real.mul_rpow (by norm_num) (by norm_num),hw_def,sq,
-         <-Real.mul_rpow (by norm_num) (by norm_num)]
+      rw [ <-𝓌 (by norm_num) (by norm_num),hw_def,sq,
+         <-𝓌 (by norm_num) (by norm_num)]
       norm_num
     have h98:(9/8:ℝ)^(8:ℕ)<=(9/8:ℝ)^x:=by
-      rw [ <-Real.rpow_natCast]
-      exact Real.rpow_le_rpow_of_exponent_le (by norm_num) (by push_cast;linarith)
-    have h8p:0<(8:ℝ)^x:=Real.rpow_pos_of_pos (by norm_num) _
-    have hwpos:0<=w:=(Real.rpow_pos_of_pos (by norm_num) x).le
+      rw [ <-𝒺]
+      exact 𝓋 (by norm_num) (by push_cast;linarith)
+    have h8p:0<(8:ℝ)^x:=𝒠 (by norm_num) _
+    have hwpos:0<=w:=(𝒠 (by norm_num) x).le
     have hwl:6561/4096*s^3<=w:=by
       have hsq:(6561/4096*s^3)^2<=w^2:=by
         rw [hw2,show (6561/4096*s^3)^2=(9/8:ℝ)^(8:ℕ)*s^6 by ring,hs6]
@@ -2054,14 +2042,14 @@ theorem D4_ratio (x r:ℝ) (hr0:(5848/10000:ℝ)<=r) (hr1:r<=5851/10000):
     exact phi_mono (s^2) w (6561/4096*s^3) 1 r (by positivity) hwl
       (d4_tail r s (by linarith) (by linarith) hs16) (d4_tailw r s (by linarith) (by linarith) hs16)
 theorem D4_explicit (x:ℝ):
-    0<=Phi ((2:ℝ)^x) ((3:ℝ)^x) (Real.log 2) (Real.log (3/2)):=by
+    0<=Phi ((2:ℝ)^x) ((3:ℝ)^x) (𝒜 2) (𝒜 (3/2)):=by
   obtain ⟨b1,b2⟩:=WCM107534D3.log32_bounds
-  have c1:=Real.log_two_gt_d9
-  have c2:=Real.log_two_lt_d9
-  have hlb:0<Real.log 2:=by linarith
-  have hr0:(5848/10000:ℝ)<=Real.log (3/2)/Real.log 2:=by
+  have c1:=𝓔
+  have c2:=𝓓
+  have hlb:0<𝒜 2:=by linarith
+  have hr0:(5848/10000:ℝ)<=𝒜 (3/2)/𝒜 2:=by
     rw [le_div_iff₀ hlb];linarith
-  have hr1:Real.log (3/2)/Real.log 2<=5851/10000:=by
+  have hr1:𝒜 (3/2)/𝒜 2<=5851/10000:=by
     rw [div_le_iff₀ hlb];linarith
   rw [phi_hom _ _ _ _ hlb.ne']
   exact mul_nonneg (sq_nonneg _) (D4_ratio x _ hr0 hr1)
@@ -2071,28 +2059,28 @@ open Finset WCM107534I
 lemma D3_sum (x:ℝ):σ x 3*τ x 2^2<=σ x 1*τ x 3^2:=by
   have s2:σ x 2=σ x 1+(((1:ℕ):ℝ)+1)^x:=σ_succ x 1
   have s3:σ x 3=σ x 2+(((2:ℕ):ℝ)+1)^x:=σ_succ x 2
-  have t2:τ x 2=Real.log ((((1:ℕ):ℝ)+1)/((1:ℕ):ℝ))*σ x 1+τ x 1:=
+  have t2:τ x 2=𝒜 ((((1:ℕ):ℝ)+1)/((1:ℕ):ℝ))*σ x 1+τ x 1:=
     τ_succ x 1 le_rfl
-  have t3:τ x 3=Real.log ((((2:ℕ):ℝ)+1)/((2:ℕ):ℝ))*σ x 2+τ x 2:=
+  have t3:τ x 3=𝒜 ((((2:ℕ):ℝ)+1)/((2:ℕ):ℝ))*σ x 2+τ x 2:=
     τ_succ x 2 (by norm_num)
   rw [t3,t2,s3,s2,σ_one,τ_one]
   have h:=WCM107534D3.D3_explicit x
   norm_num
   nlinarith [h]
-lemma log43:Real.log ((((3:ℕ):ℝ)+1)/((3:ℕ):ℝ))=Real.log 2-Real.log (3/2):=by
-  rw [ <-Real.log_div (by norm_num) (by norm_num)];norm_num
+lemma log43:𝒜 ((((3:ℕ):ℝ)+1)/((3:ℕ):ℝ))=𝒜 2-𝒜 (3/2):=by
+  rw [ <-𝒿 (by norm_num) (by norm_num)];norm_num
 lemma D4_sum (x:ℝ):σ x 4*τ x 3^2<=σ x 2*τ x 4^2:=by
   have s2:σ x 2=σ x 1+(((1:ℕ):ℝ)+1)^x:=σ_succ x 1
   have s3:σ x 3=σ x 2+(((2:ℕ):ℝ)+1)^x:=σ_succ x 2
   have s4:σ x 4=σ x 3+(((3:ℕ):ℝ)+1)^x:=σ_succ x 3
-  have t2:τ x 2=Real.log ((((1:ℕ):ℝ)+1)/((1:ℕ):ℝ))*σ x 1+τ x 1:=
+  have t2:τ x 2=𝒜 ((((1:ℕ):ℝ)+1)/((1:ℕ):ℝ))*σ x 1+τ x 1:=
     τ_succ x 1 le_rfl
-  have t3:τ x 3=Real.log ((((2:ℕ):ℝ)+1)/((2:ℕ):ℝ))*σ x 2+τ x 2:=
+  have t3:τ x 3=𝒜 ((((2:ℕ):ℝ)+1)/((2:ℕ):ℝ))*σ x 2+τ x 2:=
     τ_succ x 2 (by norm_num)
-  have t4:τ x 4=Real.log ((((3:ℕ):ℝ)+1)/((3:ℕ):ℝ))*σ x 3+τ x 3:=
+  have t4:τ x 4=𝒜 ((((3:ℕ):ℝ)+1)/((3:ℕ):ℝ))*σ x 3+τ x 3:=
     τ_succ x 3 (by norm_num)
   have h4:(((3:ℕ):ℝ)+1)^x=((2:ℝ)^x)^2:=by
-    rw [sq,<-Real.mul_rpow (by norm_num) (by norm_num)];norm_num
+    rw [sq,<-𝓌 (by norm_num) (by norm_num)];norm_num
   rw [t4,log43,t3,t2,s4,h4,s3,s2,σ_one,τ_one]
   have h:=WCM107534D4.D4_explicit x
   unfold WCM107534D4.Phi at h
@@ -2118,7 +2106,7 @@ theorem fnf_02 (n:ℕ) (hn:2<=n) (x:ℝ) (hx0:0<=x) (hx2:x<=2):
       ·exact WCJ107534R3.stripF12 m (by omega) x h hx2
   have h:=hG (n+1) (by omega)
   rw [WCM107534A.G_eq_Fnf n (by omega) x] at h
-  have hc:0<Real.exp (x*Real.log ((n:ℝ)+1))^3:=by positivity
+  have hc:0<𝒝 (x*𝒜 ((n:ℝ)+1))^3:=by positivity
   by_contra hneg
   push_neg at hneg
   have:=mul_neg_of_pos_of_neg hc hneg
@@ -2128,41 +2116,41 @@ namespace WCN107534E
 open Finset WCM107534I
 lemma E_core (bn bN a1 a2 S Su:ℝ) (hbn:0<=bn) (hbN:0<=bN) (ha1:0<a1) (ha2:0<a2)
     (hT:a1+a2<=S) (hS:S<=Su)
-    (hU:bn*(1+a1)*(1+Real.sqrt (1-(a1+a2)/Su))<=
-      bN*(a1+a2)*(1+Real.sqrt ((1+Su)/(Su-a1)))):
-    bn*(S-a1)*(1-Real.sqrt ((S-a1)/(1+S)))<=
-      bN*Real.sqrt ((S-a1)/(1+S))*S*(1-Real.sqrt ((S-a1-a2)/S)):=by
+    (hU:bn*(1+a1)*(1+𝒦 (1-(a1+a2)/Su))<=
+      bN*(a1+a2)*(1+𝒦 ((1+Su)/(Su-a1)))):
+    bn*(S-a1)*(1-𝒦 ((S-a1)/(1+S)))<=
+      bN*𝒦 ((S-a1)/(1+S))*S*(1-𝒦 ((S-a1-a2)/S)):=by
   have hS0:0<S:=by linarith
   have hSu0:0<Su:=by linarith
   have hU0:0<S-a1:=by linarith
   have hUu0:0<Su-a1:=by linarith
-  have hP:Real.sqrt ((S-a1-a2)/S)<=Real.sqrt (1-(a1+a2)/Su):=by
-    apply Real.sqrt_le_sqrt
+  have hP:𝒦 ((S-a1-a2)/S)<=𝒦 (1-(a1+a2)/Su):=by
+    apply 𝒶
     have e:(S-a1-a2)/S=1-(a1+a2)/S:=by
       first | (field_simp;ring) | field_simp
     rw [e]
     have:(a1+a2)/Su<=(a1+a2)/S:=
       div_le_div_of_nonneg_left (by linarith) hS0 hS
     linarith
-  have hQ:Real.sqrt ((1+Su)/(Su-a1))<=Real.sqrt ((1+S)/(S-a1)):=by
-    apply Real.sqrt_le_sqrt
+  have hQ:𝒦 ((1+Su)/(Su-a1))<=𝒦 ((1+S)/(S-a1)):=by
+    apply 𝒶
     rw [div_le_div_iff₀ hUu0 hU0]
     nlinarith
-  set c:=Real.sqrt ((S-a1)/(1+S)) with hc
-  set d:=Real.sqrt ((S-a1-a2)/S) with hd
-  set e:=Real.sqrt ((1+S)/(S-a1)) with he
-  have hc0:0<c:=Real.sqrt_pos.mpr (by positivity)
-  have hd0:0<=d:=Real.sqrt_nonneg _
-  have hc2:c^2=(S-a1)/(1+S):=Real.sq_sqrt (by positivity)
-  have hd2:d^2=(S-a1-a2)/S:=Real.sq_sqrt (div_nonneg (by linarith) hS0.le)
+  set c:=𝒦 ((S-a1)/(1+S)) with hc
+  set d:=𝒦 ((S-a1-a2)/S) with hd
+  set e:=𝒦 ((1+S)/(S-a1)) with he
+  have hc0:0<c:=𝔡.mpr (by positivity)
+  have hd0:0<=d:=𝒽 _
+  have hc2:c^2=(S-a1)/(1+S):=𝓊 (by positivity)
+  have hd2:d^2=(S-a1-a2)/S:=𝓊 (div_nonneg (by linarith) hS0.le)
   have hce:c*e=1:=by
-    rw [hc,he,<-Real.sqrt_mul (by positivity)]
+    rw [hc,he,<-𝓛 (by positivity)]
     rw [show (S-a1)/(1+S)*((1+S)/(S-a1))=1 by field_simp]
-    exact Real.sqrt_one
+    exact 𝔢
   have hU':bn*(1+a1)*(1+d)<=bN*(a1+a2)*(1+e):=by
-    have h1:bn*(1+a1)*(1+d)<=bn*(1+a1)*(1+Real.sqrt (1-(a1+a2)/Su)):=
+    have h1:bn*(1+a1)*(1+d)<=bn*(1+a1)*(1+𝒦 (1-(a1+a2)/Su)):=
       mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-    have h2:bN*(a1+a2)*(1+Real.sqrt ((1+Su)/(Su-a1)))<=bN*(a1+a2)*(1+e):=
+    have h2:bN*(a1+a2)*(1+𝒦 ((1+Su)/(Su-a1)))<=bN*(a1+a2)*(1+e):=
       mul_le_mul_of_nonneg_left (by linarith) (by positivity)
     linarith
   have h1:bn*(1+a1)*(1+d)*c^2<=bN*(a1+a2)*(c^2+c):=by
@@ -2189,20 +2177,19 @@ lemma E_core (bn bN a1 a2 S Su:ℝ) (hbn:0<=bn) (hbN:0<=bN) (ha1:0<a1) (ha2:0<a2
   exact le_of_mul_le_mul_right key hpos
 lemma econd_of_Sup (x:ℝ) (j:ℕ) (hj:1<=j) (Su:ℝ)
     (hS:σ x (j+1)<=Su*((j:ℝ)+2)^x)
-    (hU :Real.log (((j:ℝ)+1)/j)*(1+((j:ℝ)+1)^x/((j:ℝ)+2)^x)*
-        (1+Real.sqrt (1-(((j:ℝ)+1)^x/((j:ℝ)+2)^x+(j:ℝ)^x/((j:ℝ)+2)^x)/Su))<=
-      Real.log (((j:ℝ)+2)/((j:ℝ)+1))*
+    (hU :𝒜 (((j:ℝ)+1)/j)*(1+((j:ℝ)+1)^x/((j:ℝ)+2)^x)*
+        (1+𝒦 (1-(((j:ℝ)+1)^x/((j:ℝ)+2)^x+(j:ℝ)^x/((j:ℝ)+2)^x)/Su))<= 𝒜 (((j:ℝ)+2)/((j:ℝ)+1))*
         (((j:ℝ)+1)^x/((j:ℝ)+2)^x+(j:ℝ)^x/((j:ℝ)+2)^x)*
-        (1+Real.sqrt ((1+Su)/(Su-((j:ℝ)+1)^x/((j:ℝ)+2)^x)))):
+        (1+𝒦 ((1+Su)/(Su-((j:ℝ)+1)^x/((j:ℝ)+2)^x)))):
     Econd x j:=by
   unfold Econd
   have hj0:(0:ℝ)<j:=by exact_mod_cast hj
   set c0:=((j:ℝ)+2)^x with hc0
-  have hc0p:0<c0:=Real.rpow_pos_of_pos (by positivity) x
+  have hc0p:0<c0:=𝒠 (by positivity) x
   set a1:=((j:ℝ)+1)^x/c0 with ha1
   set a2:=(j:ℝ)^x/c0 with ha2
-  have ha1p:0<a1:=div_pos (Real.rpow_pos_of_pos (by positivity) x) hc0p
-  have ha2p:0<a2:=div_pos (Real.rpow_pos_of_pos hj0 x) hc0p
+  have ha1p:0<a1:=div_pos (𝒠 (by positivity) x) hc0p
+  have ha2p:0<a2:=div_pos (𝒠 hj0 x) hc0p
   set S:=σ x (j+1)/c0 with hSdef
   obtain ⟨i,rfl⟩:∃ i,j=i+1:=⟨j-1,by omega⟩
   have e1:σ x (i+1+1)=σ x (i+1)+(((i+1:ℕ):ℝ)+1)^x:=σ_succ x (i+1)
@@ -2212,7 +2199,7 @@ lemma econd_of_Sup (x:ℝ) (j:ℕ) (hj:1<=j) (Su:ℝ)
   have hj1:(((i+1:ℕ):ℝ)+1)=(i:ℝ)+1+1:=by push_cast;ring
   have hj2:(((i+1+1:ℕ):ℝ)+1)=((i+1:ℕ):ℝ)+2:=by push_cast;ring
   have hji:((i+1:ℕ):ℝ)=(i:ℝ)+1:=by push_cast;ring
-  simp only [Nat.add_sub_cancel]
+  simp only [𝒸]
   have hσ0:0<=σ x i:=σ_nonneg x i
   have hS1:σ x (i+1+1)=c0*S:=by rw [hSdef];field_simp
   have hS0':σ x (i+1)=c0*(S-a1):=by
@@ -2231,10 +2218,10 @@ lemma econd_of_Sup (x:ℝ) (j:ℕ) (hj:1<=j) (Su:ℝ)
     linarith
   have hSle:S<=Su:=by
     rw [hSdef,div_le_iff₀ hc0p];exact hS
-  have hcore:=E_core (Real.log ((((i+1:ℕ):ℝ)+1)/((i+1:ℕ):ℝ)))
-    (Real.log ((((i+1+1:ℕ):ℝ)+1)/((i+1+1:ℕ):ℝ))) a1 a2 S Su
-    (Real.log_nonneg (by rw [le_div_iff₀ (by positivity)];linarith))
-    (Real.log_nonneg (by rw [le_div_iff₀ (by positivity)];linarith)) ha1p ha2p hT hSle
+  have hcore:=E_core (𝒜 ((((i+1:ℕ):ℝ)+1)/((i+1:ℕ):ℝ)))
+    (𝒜 ((((i+1+1:ℕ):ℝ)+1)/((i+1+1:ℕ):ℝ))) a1 a2 S Su
+    (𝒩 (by rw [le_div_iff₀ (by positivity)];linarith))
+    (𝒩 (by rw [le_div_iff₀ (by positivity)];linarith)) ha1p ha2p hT hSle
     (by
       have h1:(((i+1+1:ℕ):ℝ)+1)/((i+1+1:ℕ):ℝ)=
           (((i+1:ℕ):ℝ)+2)/(((i+1:ℕ):ℝ)+1):=by
@@ -2246,8 +2233,8 @@ lemma econd_of_Sup (x:ℝ) (j:ℕ) (hj:1<=j) (Su:ℝ)
     rw [hSm,hS1];field_simp
   rw [r1,r2,hS0',hS1]
   have hfin:=mul_le_mul_of_nonneg_left hcore hc0p.le
-  calc _=c0*(Real.log ((((i+1:ℕ):ℝ)+1)/((i+1:ℕ):ℝ))*(S-a1)*
-        (1-Real.sqrt ((S-a1)/(1+S)))):=by ring
+  calc _=c0*(𝒜 ((((i+1:ℕ):ℝ)+1)/((i+1:ℕ):ℝ))*(S-a1)*
+        (1-𝒦 ((S-a1)/(1+S)))):=by ring
     _<=_:=hfin
     _=_:=by ring
 theorem G_all_of_E (x:ℝ) (hE:∀ j,3<=j->Econd x j):∀ N,2<=N->0<=G x N:=by
@@ -2261,36 +2248,34 @@ theorem G_all_of_E (x:ℝ) (hE:∀ j,3<=j->Econd x j):∀ N,2<=N->0<=G x N:=by
       ·exact WCM107534Fin.D4_sum x
     ·left;exact hE j h
   have claim:∀ j,1<=j->
-      τ x j<=Real.sqrt (σ x (j-1)/σ x (j+1))*τ x (j+1)∧0<=G x (j+1):=by
+      τ x j<=𝒦 (σ x (j-1)/σ x (j+1))*τ x (j+1)∧0<=G x (j+1):=by
     intro j hj
-    induction j,hj using Nat.le_induction with
+    induction j,hj using 𝓆 with
     | base=>
       refine ⟨?_,G_two x⟩
       rw [τ_one]
-      exact mul_nonneg (Real.sqrt_nonneg _) (τ_nonneg x _)
+      exact mul_nonneg (𝒽 _) (τ_nonneg x _)
     | succ i hi ih=>
       obtain ⟨hLD,hG⟩:=ih
-      have hLD':τ x (i+1)<=Real.sqrt (σ x i/σ x (i+2))*τ x (i+2):=by
+      have hLD':τ x (i+1)<=𝒦 (σ x i/σ x (i+2))*τ x (i+2):=by
         rcases hED i hi with hEc | hDs
         ·exact LD_step x i hi hLD hEc
         · have hsN:0<σ x (i+2):=σ_pos x (i+2) (by omega)
           have hs0:0<=σ x i:=σ_nonneg x i
           have h1:τ x (i+1)^2<=σ x i/σ x (i+2)*τ x (i+2)^2:=by
             rw [div_mul_eq_mul_div,le_div_iff₀ hsN];linarith
-          have h2:=Real.sqrt_le_sqrt h1
-          rwa [Real.sqrt_sq (τ_nonneg x _),Real.sqrt_mul (div_nonneg hs0 hsN.le),
-            Real.sqrt_sq (τ_nonneg x _)] at h2
-      refine ⟨by simp only [Nat.add_sub_cancel];exact hLD',?_⟩
+          have h2:=𝒶 h1
+          rwa [𝓄 (τ_nonneg x _),𝓛 (div_nonneg hs0 hsN.le), 𝓄 (τ_nonneg x _)] at h2
+      refine ⟨by simp only [𝒸];exact hLD',?_⟩
       have hD:=D_of_lin x i hLD'
-      exact C_step x (i+1) (by omega) hG (by simp only [Nat.add_sub_cancel];exact hD)
+      exact C_step x (i+1) (by omega) hG (by simp only [𝒸];exact hD)
   intro N hN
   obtain ⟨j,rfl⟩:∃ j,N=j+1:=⟨N-1,by omega⟩
   exact (claim j (by omega)).2
 end WCN107534E
 namespace WCN107534S
 open Finset
-lemma rpow_d (p t:ℝ) (ht:0<t):HasDerivAt (fun s:ℝ=>s^p) (p*t^(p-1)) t:=
-  Real.hasDerivAt_rpow_const (Or.inl ht.ne')
+lemma rpow_d (p t:ℝ) (ht:0<t):HasDerivAt (fun s:ℝ=>s^p) (p*t^(p-1)) t:= 𝕂 (Or.inl ht.ne')
 lemma S_em2 (x:ℝ) (hx:3<=x) (n:ℕ):
     (∑ k∈Icc 1 n,(k:ℝ)^x)+((n:ℝ)+1)^x/2<=
       ((n:ℝ)+1)^(x+1)/(x+1)-1/(x+1)+1/2+
@@ -2323,11 +2308,11 @@ lemma S_em2 (x:ℝ) (hx:3<=x) (n:ℕ):
       have hk1:(1:ℝ)<=k:=by exact_mod_cast (mem_Icc.mp hk).1
       have ht0:0<t:=by linarith [ht.1]
       have h3:0<=x-1-1-1:=by linarith
-      have:=Real.rpow_nonneg ht0.le (x-1-1-1-1)
+      have:=𝓚 ht0.le (x-1-1-1-1)
       have h0:0<=x*(x-1)*(x-1-1)*(x-1-1-1):=by
         apply mul_nonneg (mul_nonneg (mul_nonneg _ _) _) h3<;>linarith
       exact mul_nonneg h0 this)
-  simp only [Real.one_rpow,sum_const_zero,neg_zero,zero_div,mul_one] at key
+  simp only [𝔥,sum_const_zero,neg_zero,zero_div,mul_one] at key
   linarith
 lemma S_em2_norm (x:ℝ) (hx:3<=x) (j:ℕ):
     WCM107534I.σ x (j+1)<=
@@ -2338,11 +2323,11 @@ lemma S_em2_norm (x:ℝ) (hx:3<=x) (j:ℕ):
   rw [hc] at h
   have hσ:WCM107534I.σ x (j+1)=∑ k∈Icc 1 (j+1),(k:ℝ)^x:=rfl
   set c0:=((j:ℝ)+2)^x with hc0
-  have hc0p:0<c0:=Real.rpow_pos_of_pos hN x
+  have hc0p:0<c0:=𝒠 hN x
   have e1:((j:ℝ)+2)^(x+1)=((j:ℝ)+2)*c0:=by
-    rw [Real.rpow_add hN,Real.rpow_one,mul_comm]
+    rw [𝔤 hN,𝓱,mul_comm]
   have e2:((j:ℝ)+2)^(x-1)=c0/((j:ℝ)+2):=by
-    rw [Real.rpow_sub hN,Real.rpow_one]
+    rw [𝔣 hN,𝓱]
   rw [e1,e2] at h
   have hx1:(0:ℝ)<x+1:=by linarith
   have hneg:1/2-1/(x+1)-x/12<=0:=by
@@ -2363,20 +2348,20 @@ set_option maxHeartbeats 16000000 in
 lemma cert_chi1 (a g:ℝ) (ha0:0<=a) (ha1:a<=1/20) (hg0:0<=g) (hg1:g<=1):
     0<=-2*a^9*g^4/25-39*a^9*g^3/250-2*a^9*g^2/5+4*a^8*g^4/25+39*a^8*g^3/125+4*a^8*g^2/5-2*a^7*g^4/25-7*a^7*g^3/125-41*a^7*g^2/200+a^7*g/2-13*a^6*g^3/50-507*a^6*g^2/1000-13*a^6*g/10+2*a^5*g^4/25+79*a^5*g^3/250+64*a^5*g^2/125-59*a^5*g/100-4*a^4*g^4/25-19*a^4*g^3/125-61*a^4*g^2/125-a^4*g/5+2*a^4+2*a^3*g^4/25-13*a^3*g^3/125-107*a^3*g^2/1000-3*a^3*g/10+a^2*g^3/10-a^2*g^2/200+71*a^2*g/100-289*a^2/50+a*g^2/5-41*a*g/100-89*a/25+g^2/5-g/100+11/50:=by
   refine WCM107534D4.bc2 250 a (1/20-a) 9 g (1-g) 4 [[28160000000000,111360000000000,190720000000000,160000000000000,52480000000000],[230656000000000,908480000000000,1573184000000000,1343552000000000,448192000000000],[829638400000000,3251708800000000,5709134400000000,4981728000000000,1694664000000000],[1714540800000000,6678756800000000,11935252688000000,10692620512000000,3721585104000000],[2233416000000000,8630182240000000,15787286457600000,14618352089600000,5227839424000000],[1888552000000000,7217127176400000,13635185917680000,13174292750800000,4867700572720000],[1024816000000000,3852654303000000,7631052845906000,7804492336852000,3001302126746000],[336982400000000,1233075050650000,2634707687767500,2918765721859400,1180168623933900],[58228800000000,201963897900000,497135548541000,621508060372360,268114662516160],[3528000000000,10430213850000,36998958599400,56849502164721,26753912608101]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 16000000 in
 lemma cert_chi2 (v:ℝ) (hv0:0<=v) (hv1:v<=1/5):
     0<=230400*v^21-3522432*v^20+25461664*v^19-116546656*v^18+381381464*v^17-950664636*v^16+1862806738*v^15-2902670126*v^14+3614634860*v^13-3654822150*v^12+3146880375*v^11-2514024457*v^10+2003803618*v^9-1538485154*v^8+1008282846*v^7-504024814*v^6+175150316*v^5-36691436*v^4+2413560*v^3+825360*v^2-216960*v+16320:=by
   refine WCM107534D4.bc1 1 v (1/5-v) 21 [7781982421875000000,142730712890625000000,1236140441894531250000,6727076568603515625000,25817217227172851562500,74322048226318359375000,166625452821838378906250,298083116514868164062500,432418043514790039062500,514030272887453125000000,503831981571854150390625,408267266451630273437500,273334867083375439453125,150598923191146234375000,67761807112064591718750,24594488904817059812500,7068496610994015950000,1564638079992181915000,255621529359245687375,28743963253488098100,1954315297277681915,58710089370192840] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 end WCN107534Chi
 namespace WCN107534Chi
 open Finset WCM107534I
 lemma sqrt_X_le (a1 z:ℝ) (ha:0<=a1) (hz0:0<=z) (hz1:z<=1/20):
-    Real.sqrt (a1^2/(1-z))<=a1*(1+z/2+2/5*z^2):=by
+    𝒦 (a1^2/(1-z))<=a1*(1+z/2+2/5*z^2):=by
   have h1z:0<1-z:=by linarith
   have hq:0<=1+z/2+2/5*z^2:=by positivity
   have hpoly:1<=(1+z/2+2/5*z^2)^2*(1-z):=by
@@ -2385,14 +2370,14 @@ lemma sqrt_X_le (a1 z:ℝ) (ha:0<=a1) (hz0:0<=z) (hz1:z<=1/20):
     have hb:0<=1/20-13/20*z-6/25*z^2-4/25*z^3:=by
       nlinarith [mul_nonneg hz0 hz0,mul_nonneg (mul_nonneg hz0 hz0) hz0]
     nlinarith [mul_nonneg (sq_nonneg z) hb]
-  calc Real.sqrt (a1^2/(1-z))<=Real.sqrt ((a1*(1+z/2+2/5*z^2))^2):=by
-        apply Real.sqrt_le_sqrt
+  calc 𝒦 (a1^2/(1-z))<=𝒦 ((a1*(1+z/2+2/5*z^2))^2):=by
+        apply 𝒶
         rw [div_le_iff₀ h1z]
         have:=mul_le_mul_of_nonneg_left hpoly (sq_nonneg a1)
         nlinarith [this]
-    _=a1*(1+z/2+2/5*z^2):=Real.sqrt_sq (mul_nonneg ha hq)
+    _=a1*(1+z/2+2/5*z^2):=𝓄 (mul_nonneg ha hq)
 lemma sqrt_Y_ge (a1 n d:ℝ) (ha:0<a1) (hn:0<n) (hd:0<d):
-    2*n/(a1*(n+d))<=Real.sqrt (n/(a1^2*d)):=by
+    2*n/(a1*(n+d))<=𝒦 (n/(a1^2*d)):=by
   have hy:0<=2*n/(a1*(n+d)):=by positivity
   have h:(2*n/(a1*(n+d)))^2<=n/(a1^2*d):=by
     rw [div_pow,div_le_div_iff₀ (by positivity) (by positivity)]
@@ -2400,8 +2385,8 @@ lemma sqrt_Y_ge (a1 n d:ℝ) (ha:0<a1) (hn:0<n) (hd:0<d):
     have ha2:0<a1^2:=by positivity
     have e:n*(a1*(n+d))^2-(2*n)^2*(a1^2*d)=a1^2*n*(n-d)^2:=by ring
     nlinarith [mul_nonneg (mul_nonneg ha2.le hn.le) this]
-  calc 2*n/(a1*(n+d))=Real.sqrt ((2*n/(a1*(n+d)))^2):=(Real.sqrt_sq hy).symm
-    _<=Real.sqrt (n/(a1^2*d)):=Real.sqrt_le_sqrt h
+  calc 2*n/(a1*(n+d))=𝒦 ((2*n/(a1*(n+d)))^2):=(𝓄 hy).symm
+    _<=𝒦 (n/(a1^2*d)):=𝒶 h
 end WCN107534Chi
 namespace WCN107534Chi
 open Finset WCM107534I
@@ -2409,8 +2394,8 @@ set_option maxHeartbeats 2000000 in
 lemma chi_hU (bn bN a1 a2:ℝ) (ha1:0<a1) (ha1':a1<=1/20) (ha2:0<a2) (ha2':a2<=a1^2)
     (hbn:0<=bn) (hbN:0<=bN)
     (hb:bn<=bN*(1+39/100*(1-a2/a1^2)+1/5*(1-a2/a1^2)^2)):
-    bn*(1+a1)*(1+Real.sqrt (1-(a1+a2)/(a1+a2+a1^3/(1-a1))))<=
-      bN*(a1+a2)*(1+Real.sqrt ((1+(a1+a2+a1^3/(1-a1)))/
+    bn*(1+a1)*(1+𝒦 (1-(a1+a2)/(a1+a2+a1^3/(1-a1))))<=
+      bN*(a1+a2)*(1+𝒦 ((1+(a1+a2+a1^3/(1-a1)))/
         (a1+a2+a1^3/(1-a1)-a1))):=by
   obtain ⟨g,hg⟩:∃ g,g=1-a2/a1^2:=⟨_,rfl⟩
   rw [ <-hg] at hb
@@ -2475,9 +2460,9 @@ lemma chi_hU (bn bN a1 a2:ℝ) (ha1:0<a1) (ha1':a1<=1/20) (ha2:0<a2) (ha2':a2<=a
     have h5:1-(a1*q)^2<=(a1+a2)/S':=by
       rw [le_div_iff₀ hS'pos];nlinarith [h4]
     linarith
-  have hsX:Real.sqrt (1-(a1+a2)/S')<=a1*q:=by
-    calc Real.sqrt (1-(a1+a2)/S')<=Real.sqrt ((a1*q)^2):=Real.sqrt_le_sqrt hXle
-      _=a1*q:=Real.sqrt_sq (mul_nonneg ha1.le hq0)
+  have hsX:𝒦 (1-(a1+a2)/S')<=a1*q:=by
+    calc 𝒦 (1-(a1+a2)/S')<=𝒦 ((a1*q)^2):=𝒶 hXle
+      _=a1*q:=𝓄 (mul_nonneg ha1.le hq0)
   have hY:(1+S')/(S'-a1)=n/(a1^2*d):=by
     rw [div_eq_div_iff hS'a1.ne' (by positivity)]
     apply mul_right_cancel₀ h1a'
@@ -2497,7 +2482,7 @@ lemma chi_hU (bn bN a1 a2:ℝ) (ha1:0<a1) (ha1':a1<=1/20) (ha2:0<a2) (ha2':a2<=a
   obtain ⟨Lf,hLf⟩:∃ Lf,Lf=(1+a1)*(1+a1*q):=⟨_,rfl⟩
   rw [ <-hLf] at hkey
   have hL0:0<=Lf:=by rw [hLf];positivity
-  have step1:bn*(1+a1)*(1+Real.sqrt (1-(a1+a2)/S'))<=bn*Lf:=by
+  have step1:bn*(1+a1)*(1+𝒦 (1-(a1+a2)/S'))<=bn*Lf:=by
     have:=mul_le_mul_of_nonneg_left (add_le_add_left hsX 1)
       (mul_nonneg hbn (by linarith:(0:ℝ)<=1+a1))
     have e:bn*(1+a1)*(1+a1*q)=bn*Lf:=by rw [hLf];ring
@@ -2512,7 +2497,7 @@ lemma chi_hU (bn bN a1 a2:ℝ) (ha1:0<a1) (ha1':a1<=1/20) (ha2:0<a2) (ha2':a2<=a
     rw [ha2e,div_eq_iff hnd.ne']
     first | (field_simp;ring) | field_simp
   have step5:bN*((a1+a2)*(1+2*n/(a1*(n+d))))<=
-      bN*(a1+a2)*(1+Real.sqrt ((1+S')/(S'-a1))):=by
+      bN*(a1+a2)*(1+𝒦 ((1+S')/(S'-a1))):=by
     have h:=mul_le_mul_of_nonneg_left (add_le_add_left hsY 1)
       (mul_nonneg hbN (by linarith:(0:ℝ)<=a1+a2))
     have e:bN*((a1+a2)*(1+2*n/(a1*(n+d))))=
@@ -2609,33 +2594,33 @@ lemma t_eq (j:ℕ):(1/((j:ℝ)+2))/(1-1/((j:ℝ)+2))=1/((j:ℝ)+1):=by
   rw [one_sub_inv_two,div_div_eq_mul_div,div_eq_div_iff (by positivity) (by positivity)]
   field_simp
 lemma one_sub_rpow_le (s x:ℝ) (hs0:0<=s) (hs1:s<1) (hx:0<=x):
-    (1-s)^x<=Real.exp (-(x*s)):=by
-  rw [Real.rpow_def_of_pos (by linarith)]
-  apply Real.exp_le_exp.mpr
-  have h:=Real.log_le_sub_one_of_pos (show 0<1-s by linarith)
+    (1-s)^x<=𝒝 (-(x*s)):=by
+  rw [𝒴 (by linarith)]
+  apply 𝒬.mpr
+  have h:=𝒷 (show 0<1-s by linarith)
   nlinarith [mul_le_mul_of_nonneg_left h hx]
-lemma exp_three_ge:(20:ℝ)<=Real.exp 3:=by
-  have h1:Real.exp 3=Real.exp 1^3:=by
-    rw [ <-Real.exp_nat_mul];norm_num
-  have h2:(2.7182818283:ℝ)^3<=Real.exp 1^3:=
-    pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_d9.le 3
+lemma exp_three_ge:(20:ℝ)<=𝒝 3:=by
+  have h1:𝒝 3=𝒝 1^3:=by
+    rw [ <-𝒳];norm_num
+  have h2:(2.7182818283:ℝ)^3<=𝒝 1^3:=
+    pow_le_pow_left₀ (by norm_num) 𝓗.le 3
   have h3:(20:ℝ)<=(2.7182818283:ℝ)^3:=by norm_num
   linarith
 lemma a1_le (x:ℝ) (j:ℕ) (hx:3*((j:ℝ)+2)<=x):
     ((j:ℝ)+1)^x/((j:ℝ)+2)^x<=1/20:=by
   have hN:(0:ℝ)<(j:ℝ)+2:=by positivity
-  have hx0:0<=x:=by linarith [(Nat.cast_nonneg j:(0:ℝ)<=j)]
-  rw [ <-Real.div_rpow (by positivity) hN.le]
+  have hx0:0<=x:=by linarith [(𝒧 j:(0:ℝ)<=j)]
+  rw [ <-𝓉 (by positivity) hN.le]
   have e:((j:ℝ)+1)/((j:ℝ)+2)=1-1/((j:ℝ)+2):=by field_simp;ring
   rw [e]
   have h1:=one_sub_rpow_le (1/((j:ℝ)+2)) x (by positivity)
-    (by rw [div_lt_one hN];linarith [(Nat.cast_nonneg j:(0:ℝ)<=j)]) hx0
-  have h2:Real.exp (-(x*(1/((j:ℝ)+2))))<=Real.exp (-3):=by
-    apply Real.exp_le_exp.mpr
+    (by rw [div_lt_one hN];linarith [(𝒧 j:(0:ℝ)<=j)]) hx0
+  have h2:𝒝 (-(x*(1/((j:ℝ)+2))))<=𝒝 (-3):=by
+    apply 𝒬.mpr
     have:3<=x*(1/((j:ℝ)+2)):=by rw [mul_one_div,le_div_iff₀ hN];linarith
     linarith
-  have h3:Real.exp (-3)<=1/20:=by
-    rw [Real.exp_neg,<-one_div,div_le_div_iff₀ (Real.exp_pos 3) (by norm_num)]
+  have h3:𝒝 (-3)<=1/20:=by
+    rw [𝒻,<-one_div,div_le_div_iff₀ (𝒤 3) (by norm_num)]
     linarith [exp_three_ge]
   linarith
 lemma g_ge (x:ℝ) (j:ℕ) (hj:3<=j) (hx:3*((j:ℝ)+2)<=x):
@@ -2660,34 +2645,34 @@ lemma g_ge (x:ℝ) (j:ℕ) (hj:3<=j) (hx:3*((j:ℝ)+2)<=x):
       (1-1/((j:ℝ)+1)^2)^x:=by
     have e1:(1-1/((j:ℝ)+1)^2)=(j:ℝ)*((j:ℝ)+2)/(((j:ℝ)+1)^2):=by
       field_simp;ring
-    rw [e1,Real.div_rpow (by positivity) (by positivity),Real.mul_rpow hj0.le hN.le]
+    rw [e1,𝓉 (by positivity) (by positivity),𝓌 hj0.le hN.le]
     have e2:(((j:ℝ)+1)^2)^x=(((j:ℝ)+1)^x)^2:=by
-      rw [ <-Real.rpow_natCast (((j:ℝ)+1)^x) 2,<-Real.rpow_mul hj1.le,
-         <-Real.rpow_natCast ((j:ℝ)+1) 2,<-Real.rpow_mul hj1.le,mul_comm]
+      rw [ <-𝒺 (((j:ℝ)+1)^x) 2,<-𝓀 hj1.le,
+         <-𝒺 ((j:ℝ)+1) 2,<-𝓀 hj1.le,mul_comm]
     rw [e2]
-    have hc0:0<((j:ℝ)+2)^x:=Real.rpow_pos_of_pos hN x
-    have hc1:0<((j:ℝ)+1)^x:=Real.rpow_pos_of_pos hj1 x
+    have hc0:0<((j:ℝ)+2)^x:=𝒠 hN x
+    have hc1:0<((j:ℝ)+1)^x:=𝒠 hj1 x
     field_simp
   rw [hratio]
   have hs1:1/((j:ℝ)+1)^2<1:=by rw [div_lt_one (by positivity)];nlinarith
   have h1:=one_sub_rpow_le (1/((j:ℝ)+1)^2) x (by positivity) hs1 hx0
-  have h2:Real.exp (-(x*(1/((j:ℝ)+1)^2)))<=Real.exp (-u):=by
-    apply Real.exp_le_exp.mpr
+  have h2:𝒝 (-(x*(1/((j:ℝ)+1)^2)))<=𝒝 (-u):=by
+    apply 𝒬.mpr
     have:u<=x*(1/((j:ℝ)+1)^2):=by
       rw [hudef,mul_one_div]
       exact div_le_div_of_nonneg_right hx (by positivity)
     linarith
-  have h3:Real.exp (-u)<=1-u+u^2/2-u^3/6+u^4/24:=by
-    have hb:=Real.exp_bound (x:=-u) (by rw [abs_neg,abs_of_nonneg hu0];exact hu1) (n:=6)
+  have h3:𝒝 (-u)<=1-u+u^2/2-u^3/6+u^4/24:=by
+    have hb:=𝔃 (x:=-u) (by rw [abs_neg,abs_of_nonneg hu0];exact hu1) (n:=6)
       (by norm_num)
-    simp only [Finset.sum_range_succ,Finset.sum_range_zero,Nat.factorial] at hb
+    simp only [𝒭,𝒲,𝓂] at hb
     rw [abs_neg,abs_of_nonneg hu0] at hb
     have hb2:=(abs_le.mp hb).2
     push_cast at hb2
     nlinarith [pow_nonneg hu0 5,pow_nonneg hu0 6,mul_nonneg (pow_nonneg hu0 5) (sub_nonneg.mpr hu1)]
   linarith
 lemma bn_le (j:ℕ) (hj:3<=j):
-    Real.log (((j:ℝ)+1)/j)<=(1/((j:ℝ)+2))/(1-1/((j:ℝ)+2))
+    𝒜 (((j:ℝ)+1)/j)<=(1/((j:ℝ)+2))/(1-1/((j:ℝ)+2))
       +((1/((j:ℝ)+2))/(1-1/((j:ℝ)+2)))^2/2
       +((1/((j:ℝ)+2))/(1-1/((j:ℝ)+2)))^3/3
       +((1/((j:ℝ)+2))/(1-1/((j:ℝ)+2)))^4/4
@@ -2701,38 +2686,37 @@ lemma bn_le (j:ℕ) (hj:3<=j):
   set t:=1/((j:ℝ)+1) with htdef
   have ht0:0<=t:=by positivity
   have ht1:t<1:=by rw [htdef,div_lt_one hj1];linarith
-  have h:=Real.abs_log_sub_add_sum_range_le (x:=t) (by rw [abs_of_nonneg ht0];exact ht1) 5
+  have h:=𝓙 (x:=t) (by rw [abs_of_nonneg ht0];exact ht1) 5
   rw [abs_of_nonneg ht0] at h
-  have hl:Real.log (1-t)=-Real.log (((j:ℝ)+1)/j):=by
-    rw [ <-Real.log_inv];congr 1;rw [htdef]
+  have hl:𝒜 (1-t)=-𝒜 (((j:ℝ)+1)/j):=by
+    rw [ <-𝓐];congr 1;rw [htdef]
     have hj0:(j:ℝ)≠0:=by positivity
     have hj1':(j:ℝ)+1≠0:=by positivity
     rw [inv_div];field_simp;ring
   rw [hl] at h
   have h2:=(abs_le.mp h).1
-  simp only [Finset.sum_range_succ,Finset.sum_range_zero] at h2
+  simp only [𝒭,𝒲] at h2
   push_cast at h2
   linarith
 lemma bN_ge (j:ℕ) (hj:3<=j):
     1 /((j:ℝ)+2)+(1/((j:ℝ)+2))^2/2+(1/((j:ℝ)+2))^3/3
       +(1/((j:ℝ)+2))^4/4+(1/((j:ℝ)+2))^5/5
-      -(1/((j:ℝ)+2))^6/(1-1/((j:ℝ)+2))<=
-      Real.log (((j:ℝ)+2)/((j:ℝ)+1)):=by
+      -(1/((j:ℝ)+2))^6/(1-1/((j:ℝ)+2))<= 𝒜 (((j:ℝ)+2)/((j:ℝ)+1)):=by
   have hjr:(3:ℝ)<=j:=by exact_mod_cast hj
   have hN:(0:ℝ)<(j:ℝ)+2:=by linarith
   set v:=1/((j:ℝ)+2) with hvdef
   have hv0:0<=v:=by positivity
   have hv1:v<1:=by rw [hvdef,div_lt_one hN];linarith
-  have h:=Real.abs_log_sub_add_sum_range_le (x:=v) (by rw [abs_of_nonneg hv0];exact hv1) 5
+  have h:=𝓙 (x:=v) (by rw [abs_of_nonneg hv0];exact hv1) 5
   rw [abs_of_nonneg hv0] at h
-  have hl:Real.log (1-v)=-Real.log (((j:ℝ)+2)/((j:ℝ)+1)):=by
-    rw [ <-Real.log_inv];congr 1;rw [hvdef]
+  have hl:𝒜 (1-v)=-𝒜 (((j:ℝ)+2)/((j:ℝ)+1)):=by
+    rw [ <-𝓐];congr 1;rw [hvdef]
     have hN':(j:ℝ)+2≠0:=by positivity
     have hj1':(j:ℝ)+1≠0:=by positivity
     rw [inv_div];field_simp;ring
   rw [hl] at h
   have h2:=(abs_le.mp h).2
-  simp only [Finset.sum_range_succ,Finset.sum_range_zero] at h2
+  simp only [𝒭,𝒲] at h2
   push_cast at h2
   linarith
 lemma geom_tail (a:ℝ) (ha0:0<=a) (ha1:a<1):
@@ -2761,17 +2745,17 @@ lemma tail_le (x:ℝ) (j:ℕ) (hj:1<=j) (hx:0<=x)
   have hN:(0:ℝ)<(j:ℝ)+2:=by positivity
   set a:=((j:ℝ)+1)^x/((j:ℝ)+2)^x with hadef
   have ha:a=(((j:ℝ)+1)/((j:ℝ)+2))^x:=by
-    rw [hadef,Real.div_rpow (by positivity) hN.le]
+    rw [hadef,𝓉 (by positivity) hN.le]
   have hb0:0<=((j:ℝ)+1)/((j:ℝ)+2):=by positivity
-  have ha0:0<=a:=by rw [ha];exact Real.rpow_nonneg hb0 x
-  have hc0:0<((j:ℝ)+2)^x:=Real.rpow_pos_of_pos hN x
+  have ha0:0<=a:=by rw [ha];exact 𝓚 hb0 x
+  have hc0:0<((j:ℝ)+2)^x:=𝒠 hN x
   have hterm:∀ k∈Icc 1 (j-1),(k:ℝ)^x<=((j:ℝ)+2)^x*a^(j+2-k):=by
     intro k hk
     obtain ⟨hk1,hk2⟩:=mem_Icc.mp hk
     have hk0:(0:ℝ)<k:=by exact_mod_cast hk1
     have hkj:k<=j+2:=by omega
     have hcast:((j+2-k:ℕ):ℝ)=(j:ℝ)+2-k:=by
-      rw [Nat.cast_sub hkj];push_cast;ring
+      rw [𝔫 hkj];push_cast;ring
     have hbern:=one_add_mul_le_pow (show (-2:ℝ)<=-(1/((j:ℝ)+2)) by
       have:1/((j:ℝ)+2)<=1:=by rw [div_le_one hN];linarith
       linarith) (j+2-k)
@@ -2780,14 +2764,13 @@ lemma tail_le (x:ℝ) (j:ℕ) (hj:1<=j) (hx:0<=x)
       field_simp;ring
     have e2:(1+-(1/((j:ℝ)+2)))=((j:ℝ)+1)/((j:ℝ)+2):=by field_simp;ring
     rw [e1,e2] at hbern
-    have h1:((k:ℝ)/((j:ℝ)+2))^x<=((((j:ℝ)+1)/((j:ℝ)+2))^(j+2-k))^x:=
-      Real.rpow_le_rpow (by positivity) hbern hx
+    have h1:((k:ℝ)/((j:ℝ)+2))^x<=((((j:ℝ)+1)/((j:ℝ)+2))^(j+2-k))^x:= 𝔸 (by positivity) hbern hx
     have h2:((((j:ℝ)+1)/((j:ℝ)+2))^(j+2-k))^x=a^(j+2-k):=by
-      rw [ha,<-Real.rpow_natCast,<-Real.rpow_natCast,<-Real.rpow_mul hb0,<-Real.rpow_mul hb0,
+      rw [ha,<-𝒺,<-𝒺,<-𝓀 hb0,<-𝓀 hb0,
         mul_comm]
     rw [h2] at h1
     have h3:(k:ℝ)^x=((j:ℝ)+2)^x*((k:ℝ)/((j:ℝ)+2))^x:=by
-      rw [Real.div_rpow hk0.le hN.le];field_simp
+      rw [𝓉 hk0.le hN.le];field_simp
     rw [h3]
     exact mul_le_mul_of_nonneg_left h1 hc0.le
   have hsum:σ x (j-1)<=((j:ℝ)+2)^x*∑ k∈Icc 1 (j-1),a^(j+2-k):=by
@@ -2811,10 +2794,10 @@ theorem econd_chi (x:ℝ) (j:ℕ) (hj:3<=j) (hx:3*((j:ℝ)+2)<=x):Econd x j:=by
   have hx0:0<=x:=by linarith
   have ha1le:((j:ℝ)+1)^x/((j:ℝ)+2)^x<=1/20:=a1_le x j hx
   have hg:=g_ge x j hj hx
-  have hc0p:0<((j:ℝ)+2)^x:=Real.rpow_pos_of_pos hN x
+  have hc0p:0<((j:ℝ)+2)^x:=𝒠 hN x
   have ha1p:0<((j:ℝ)+1)^x/((j:ℝ)+2)^x:=
-    div_pos (Real.rpow_pos_of_pos (by positivity) x) hc0p
-  have ha2p:0<(j:ℝ)^x/((j:ℝ)+2)^x:=div_pos (Real.rpow_pos_of_pos hj0 x) hc0p
+    div_pos (𝒠 (by positivity) x) hc0p
+  have ha2p:0<(j:ℝ)^x/((j:ℝ)+2)^x:=div_pos (𝒠 hj0 x) hc0p
   have htail:=tail_le x j hj1 hx0 (by linarith)
   set c0:=((j:ℝ)+2)^x with hc0
   set a1:=((j:ℝ)+1)^x/c0 with ha1
@@ -2841,7 +2824,7 @@ theorem econd_chi (x:ℝ) (j:ℕ) (hj:3<=j) (hx:3*((j:ℝ)+2)<=x):Econd x j:=by
     have e1:σ x (i+1+1)=σ x (i+1)+(((i+1:ℕ):ℝ)+1)^x:=σ_succ x (i+1)
     have e0:σ x (i+1)=σ x i+((i:ℝ)+1)^x:=σ_succ x i
     have hji:((i:ℝ)+1)=((i+1:ℕ):ℝ):=by push_cast;ring
-    simp only [Nat.add_sub_cancel] at htail
+    simp only [𝒸] at htail
     rw [e1,e0,hji]
     have h1:a1*c0=(((i+1:ℕ):ℝ)+1)^x:=by rw [ha1];field_simp
     have h2:a2*c0=((i+1:ℕ):ℝ)^x:=by rw [ha2];field_simp
@@ -2852,59 +2835,59 @@ theorem econd_chi (x:ℝ) (j:ℕ) (hj:3<=j) (hx:3*((j:ℝ)+2)<=x):Econd x j:=by
     linarith
   ·
     apply chi_hU _ _ a1 a2 ha1p ha1le ha2p ha2le
-      (Real.log_nonneg (by rw [le_div_iff₀ hj0];linarith))
-      (Real.log_nonneg (by rw [le_div_iff₀ (by linarith)];linarith))
+      (𝒩 (by rw [le_div_iff₀ hj0];linarith))
+      (𝒩 (by rw [le_div_iff₀ (by linarith)];linarith))
     exact chi_hb (1/((j:ℝ)+2)) _ _ _ (by positivity)
       (by rw [div_le_iff₀ hN];linarith) (bn_le j hj) (bN_ge j hj) hg
 end WCN107534Chi
 namespace WCO107534Neg
 open Finset
 lemma pointwise (x c u:ℝ) (hx:x<=-1):
-    Real.exp (u*x)*(u-c)<=Real.exp ((x+1)*c)*(Real.exp (-u)*(u-c)):=by
-  have hsplit:Real.exp (u*x)=Real.exp ((x+1)*u)*Real.exp (-u):=by
-    rw [ <-Real.exp_add];congr 1;ring
+    𝒝 (u*x)*(u-c)<=𝒝 ((x+1)*c)*(𝒝 (-u)*(u-c)):=by
+  have hsplit:𝒝 (u*x)=𝒝 ((x+1)*u)*𝒝 (-u):=by
+    rw [ <-𝒨];congr 1;ring
   rw [hsplit,mul_assoc]
   rcases le_total c u with h | h
-  · have hE:Real.exp ((x+1)*u)<=Real.exp ((x+1)*c):=
-      Real.exp_le_exp.mpr (by nlinarith [mul_nonneg (sub_nonneg.2 h) (show (0:ℝ)<=-(x+1) by linarith)])
-    have h0:0<=Real.exp (-u)*(u-c):=mul_nonneg (Real.exp_pos _).le (by linarith)
+  · have hE:𝒝 ((x+1)*u)<=𝒝 ((x+1)*c):=
+      𝒬.mpr (by nlinarith [mul_nonneg (sub_nonneg.2 h) (show (0:ℝ)<=-(x+1) by linarith)])
+    have h0:0<=𝒝 (-u)*(u-c):=mul_nonneg (𝒤 _).le (by linarith)
     exact mul_le_mul_of_nonneg_right hE h0
-  · have hE:Real.exp ((x+1)*c)<=Real.exp ((x+1)*u):=
-      Real.exp_le_exp.mpr (by nlinarith [mul_nonneg (sub_nonneg.2 h) (show (0:ℝ)<=-(x+1) by linarith)])
-    have h0:Real.exp (-u)*(u-c)<=0:=
-      mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (by linarith)
+  · have hE:𝒝 ((x+1)*c)<=𝒝 ((x+1)*u):=
+      𝒬.mpr (by nlinarith [mul_nonneg (sub_nonneg.2 h) (show (0:ℝ)<=-(x+1) by linarith)])
+    have h0:𝒝 (-u)*(u-c)<=0:=
+      mul_nonpos_of_nonneg_of_nonpos (𝒤 _).le (by linarith)
     exact mul_le_mul_of_nonpos_right hE h0
 lemma cast_pos_of_mem {n k:ℕ} (hk:k∈Icc 1 n):(0:ℝ)<k:=by
   have:=(mem_Icc.mp hk).1
-  exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one this
+  exact_mod_cast 𝓵 𝔁 this
 lemma log_step_ge (m:ℕ) (hm:1<=m):
-    2/(2*(m:ℝ)+1)<=Real.log ((m:ℝ)+1)-Real.log m:=by
+    2/(2*(m:ℝ)+1)<=𝒜 ((m:ℝ)+1)-𝒜 m:=by
   have hm0:(0:ℝ)< m:=by exact_mod_cast hm
-  have h:=Real.hasSum_log_one_add_inv hm0
+  have h:=𝕁 hm0
   have h0:=le_hasSum h 0 (fun j _=>by positivity)
   have e:(1:ℝ)+(m:ℝ)⁻¹=((m:ℝ)+1)/m:=by
     rw [div_eq_mul_inv,add_mul,mul_inv_cancel₀ hm0.ne',one_mul]
-  rw [e,Real.log_div (by positivity) hm0.ne'] at h0
+  rw [e,𝒿 (by positivity) hm0.ne'] at h0
   have e2:(2:ℝ)*(1/(2*((0:ℕ):ℝ)+1))*(1/(2*(m:ℝ)+1))^(2*0+1)
       =2/(2*(m:ℝ)+1):=by
     push_cast;ring
   rw [e2] at h0
   exact h0
-lemma log_two_bounds:(0.6931471803:ℝ)<Real.log 2∧Real.log 2<0.6931471808:=
-  ⟨Real.log_two_gt_d9,Real.log_two_lt_d9⟩
+lemma log_two_bounds:(0.6931471803:ℝ)<𝒜 2∧𝒜 2<0.6931471808:=
+  ⟨𝓔,𝓓⟩
 lemma step4 (m:ℕ) (hm:4<=m):
-    Real.log ((m:ℝ)+1)/((m:ℝ)+1)<=
-      (Real.log ((m:ℝ)+1)^2-Real.log m^2)/2:=by
+    𝒜 ((m:ℝ)+1)/((m:ℝ)+1)<=
+      (𝒜 ((m:ℝ)+1)^2-𝒜 m^2)/2:=by
   have hm4:(4:ℝ)<=m:=by exact_mod_cast hm
   have hm0:(0:ℝ)< m:=by linarith
   have hd:=log_step_ge m (by omega)
-  have h4:Real.log 4=2*Real.log 2:=by
-    rw [show (4:ℝ)=2^2 by norm_num,Real.log_pow];norm_num
-  have hL1:2*Real.log 2<=Real.log ((m:ℝ)+1):=by
-    rw [ <-h4];exact Real.log_le_log (by norm_num) (by linarith)
-  have hL0:0<=Real.log (m:ℝ):=Real.log_nonneg (by linarith)
-  set L1:=Real.log ((m:ℝ)+1) with hL1def
-  set L0:=Real.log (m:ℝ) with hL0def
+  have h4:𝒜 4=2*𝒜 2:=by
+    rw [show (4:ℝ)=2^2 by norm_num,𝓩];norm_num
+  have hL1:2*𝒜 2<=𝒜 ((m:ℝ)+1):=by
+    rw [ <-h4];exact 𝒪 (by norm_num) (by linarith)
+  have hL0:0<=𝒜 (m:ℝ):=𝒩 (by linarith)
+  set L1:=𝒜 ((m:ℝ)+1) with hL1def
+  set L0:=𝒜 (m:ℝ) with hL0def
   obtain ⟨l2a,_⟩:=log_two_bounds
   set d0:=2/(2*(m:ℝ)+1) with hd0
   have hd0p:0<d0:=by positivity
@@ -2920,20 +2903,19 @@ lemma step4 (m:ℕ) (hm:4<=m):
     linarith
   linarith
 lemma sum_log_div_le4 (n:ℕ) (hn:4<=n):
-    ∑ k∈Icc 1 n,Real.log k/k<=Real.log n^2/2+985/10000:=by
-  induction n,hn using Nat.le_induction with
+    ∑ k∈Icc 1 n,𝒜 k/k<=𝒜 n^2/2+985/10000:=by
+  induction n,hn using 𝓆 with
   | base=>
-    have e:∑ k∈Icc (1:ℕ) 4,Real.log (k:ℝ)/(k:ℝ)=
-        Real.log 2/2+Real.log 3/3+Real.log 4/4:=by
+    have e:∑ k∈Icc (1:ℕ) 4,𝒜 (k:ℝ)/(k:ℝ)= 𝒜 2/2+𝒜 3/3+𝒜 4/4:=by
       have h4:Icc (1:ℕ) 4={1,2,3,4}:=by decide
       rw [h4,sum_insert (by decide),sum_insert (by decide),sum_insert (by decide),sum_singleton]
       first | (norm_num;ring) | norm_num | ring
     rw [e]
-    have h3:Real.log 3=Real.log 2+Real.log (3/2):=by
-      rw [ <-Real.log_mul (by norm_num) (by norm_num)];norm_num
-    have h4:Real.log 4=2*Real.log 2:=by
-      rw [show (4:ℝ)=2^2 by norm_num,Real.log_pow];norm_num
-    have h4':Real.log ((4:ℕ):ℝ)=2*Real.log 2:=by norm_num [h4]
+    have h3:𝒜 3=𝒜 2+𝒜 (3/2):=by
+      rw [ <-𝔊 (by norm_num) (by norm_num)];norm_num
+    have h4:𝒜 4=2*𝒜 2:=by
+      rw [show (4:ℝ)=2^2 by norm_num,𝓩];norm_num
+    have h4':𝒜 ((4:ℕ):ℝ)=2*𝒜 2:=by norm_num [h4]
     rw [h4',h3,h4]
     obtain ⟨a1,a2⟩:=log_two_bounds
     obtain ⟨b1,b2⟩:=WCM107534D3.log32_bounds
@@ -2944,18 +2926,18 @@ lemma sum_log_div_le4 (n:ℕ) (hn:4<=n):
     have hs:=step4 m hm
     linarith
 lemma harm_ge4 (n:ℕ) (hn:4<=n):
-    Real.log ((n:ℝ)+1)+44/100<=∑ k∈Icc 1 n,(1:ℝ)/k:=by
-  induction n,hn using Nat.le_induction with
+    𝒜 ((n:ℝ)+1)+44/100<=∑ k∈Icc 1 n,(1:ℝ)/k:=by
+  induction n,hn using 𝓆 with
   | base=>
     have e:∑ k∈Icc (1:ℕ) 4,(1:ℝ)/(k:ℝ)=25/12:=by
       have h4:Icc (1:ℕ) 4={1,2,3,4}:=by decide
       rw [h4,sum_insert (by decide),sum_insert (by decide),sum_insert (by decide),sum_singleton]
       norm_num
     rw [e]
-    have h:=Real.log_le_sub_one_of_pos (show (0:ℝ)<5/4 by norm_num)
-    rw [Real.log_div (by norm_num) (by norm_num)] at h
-    have h4:Real.log 4=2*Real.log 2:=by
-      rw [show (4:ℝ)=2^2 by norm_num,Real.log_pow];norm_num
+    have h:=𝒷 (show (0:ℝ)<5/4 by norm_num)
+    rw [𝒿 (by norm_num) (by norm_num)] at h
+    have h4:𝒜 4=2*𝒜 2:=by
+      rw [show (4:ℝ)=2^2 by norm_num,𝓩];norm_num
     obtain ⟨_,a2⟩:=log_two_bounds
     norm_num
     linarith
@@ -2963,59 +2945,59 @@ lemma harm_ge4 (n:ℕ) (hn:4<=n):
     rw [sum_Icc_succ_top (by omega)]
     push_cast
     have hmp:(0:ℝ)<(m:ℝ)+1:=by positivity
-    have h:=Real.log_le_sub_one_of_pos (show (0:ℝ)<((m:ℝ)+1+1)/(m+1) by positivity)
-    rw [Real.log_div (by positivity) hmp.ne'] at h
+    have h:=𝒷 (show (0:ℝ)<((m:ℝ)+1+1)/(m+1) by positivity)
+    rw [𝒿 (by positivity) hmp.ne'] at h
     have:((m:ℝ)+1+1)/(m+1)-1=1/((m:ℝ)+1):=by field_simp;ring
     linarith
 lemma base_neg (n:ℕ) (hn:4<=n):
-    ∑ k∈Icc 1 n,(Real.log k-Real.log ((n:ℝ)+1)*(2*((n:ℝ)+1)-1)/
+    ∑ k∈Icc 1 n,(𝒜 k-𝒜 ((n:ℝ)+1)*(2*((n:ℝ)+1)-1)/
       (4*((n:ℝ)+1)))/k<=0:=by
   have hn4:(4:ℝ)<=n:=by exact_mod_cast hn
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
   have hS:=sum_log_div_le4 n hn
   have hH:=harm_ge4 n hn
-  set l:=Real.log ((n:ℝ)+1) with hl
+  set l:=𝒜 ((n:ℝ)+1) with hl
   set c:=l*(2*((n:ℝ)+1)-1)/(4*((n:ℝ)+1)) with hc
-  have e:∑ k∈Icc 1 n,(Real.log k-c)/k=
-      ∑ k∈Icc 1 n,Real.log k/k-c*∑ k∈Icc 1 n,(1:ℝ)/k:=by
+  have e:∑ k∈Icc 1 n,(𝒜 k-c)/k=
+      ∑ k∈Icc 1 n,𝒜 k/k-c*∑ k∈Icc 1 n,(1:ℝ)/k:=by
     rw [mul_sum,<-sum_sub_distrib]
     apply sum_congr rfl
     intro k _
     ring
   rw [e]
   obtain ⟨a1,a2⟩:=log_two_bounds
-  have h4:Real.log 4=2*Real.log 2:=by
-    rw [show (4:ℝ)=2^2 by norm_num,Real.log_pow];norm_num
-  have hl4:2*Real.log 2<=l:=by
-    rw [hl,<-h4];exact Real.log_le_log (by norm_num) (by linarith)
+  have h4:𝒜 4=2*𝒜 2:=by
+    rw [show (4:ℝ)=2^2 by norm_num,𝓩];norm_num
+  have hl4:2*𝒜 2<=l:=by
+    rw [hl,<-h4];exact 𝒪 (by norm_num) (by linarith)
   have hl0:0<=l:=by linarith
   set i:=1/((n:ℝ)+1) with hi
   have hi0:0< i:=by positivity
   have hi5:i<=1/5:=by rw [hi,div_le_div_iff₀ hN (by norm_num)];linarith
   have hiN:i*((n:ℝ)+1)=1:=by rw [hi];field_simp
-  have hlogn0:0<=Real.log n:=Real.log_nonneg (by linarith)
-  have hlogn:Real.log n<=l-i:=by
-    have h:=Real.log_le_sub_one_of_pos (show (0:ℝ)<n/((n:ℝ)+1) by positivity)
-    rw [Real.log_div (by positivity) hN.ne'] at h
+  have hlogn0:0<=𝒜 n:=𝒩 (by linarith)
+  have hlogn:𝒜 n<=l-i:=by
+    have h:=𝒷 (show (0:ℝ)<n/((n:ℝ)+1) by positivity)
+    rw [𝒿 (by positivity) hN.ne'] at h
     have:(n:ℝ)/((n:ℝ)+1)-1=-i:=by rw [hi];first | (field_simp;ring) | field_simp
     linarith
   have hli:l*i<=3409/10000:=by
-    have h:=Real.log_le_sub_one_of_pos (show (0:ℝ)<((n:ℝ)+1)/8 by positivity)
-    rw [Real.log_div hN.ne' (by norm_num)] at h
-    have h8:Real.log 8=3*Real.log 2:=by
-      rw [show (8:ℝ)=2^3 by norm_num,Real.log_pow];norm_num
-    have hl8:l<=3*Real.log 2-1+((n:ℝ)+1)/8:=by rw [hl];linarith
+    have h:=𝒷 (show (0:ℝ)<((n:ℝ)+1)/8 by positivity)
+    rw [𝒿 hN.ne' (by norm_num)] at h
+    have h8:𝒜 8=3*𝒜 2:=by
+      rw [show (8:ℝ)=2^3 by norm_num,𝓩];norm_num
+    have hl8:l<=3*𝒜 2-1+((n:ℝ)+1)/8:=by rw [hl];linarith
     have h1:=mul_le_mul_of_nonneg_right hl8 hi0.le
-    have e8:(3*Real.log 2-1+((n:ℝ)+1)/8)*i=(3*Real.log 2-1)*i+1/8:=by
+    have e8:(3*𝒜 2-1+((n:ℝ)+1)/8)*i=(3*𝒜 2-1)*i+1/8:=by
       rw [add_mul,div_mul_eq_mul_div,mul_comm ((n:ℝ)+1) i,hiN]
     rw [e8] at h1
-    have h2:=mul_le_mul_of_nonneg_right (show 3*Real.log 2-1<=1.0794415425 by linarith) hi0.le
+    have h2:=mul_le_mul_of_nonneg_right (show 3*𝒜 2-1<=1.0794415425 by linarith) hi0.le
     nlinarith
   have hcl:c=l/2-l*i/4:=by
     rw [hc,hi];field_simp;ring
   have hc0:0<=c:=by rw [hcl];nlinarith [mul_le_mul_of_nonneg_left hi5 hl0]
   have hcH:=mul_le_mul_of_nonneg_left hH hc0
-  have hsq:Real.log n^2<=(l-i)^2:=pow_le_pow_left₀ hlogn0 hlogn 2
+  have hsq:𝒜 n^2<=(l-i)^2:=pow_le_pow_left₀ hlogn0 hlogn 2
   have key:(l-i)^2/2+985/10000<=c*(l+44/100):=by
     rw [hcl]
     nlinarith [mul_le_mul_of_nonneg_left hli hl0,mul_nonneg hl0 hi0.le,
@@ -3038,27 +3020,27 @@ theorem fnf_neg (n:ℕ) (hn:4<=n) (x:ℝ) (hx:x<=-1):0<=WCM107534W.Fnf n x:=by
   have hn1:1<=n:=by omega
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
   unfold WCM107534W.Fnf
-  set L:=Real.log ((n:ℝ)+1) with hL
-  set S:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L)) with hSdef
-  set A:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k) with hAdef
-  set B:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k)^2 with hBdef
-  set Qw:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*Real.log k with hQdef
+  set L:=𝒜 ((n:ℝ)+1) with hL
+  set S:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L)) with hSdef
+  set A:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k) with hAdef
+  set B:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k)^2 with hBdef
+  set Qw:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*𝒜 k with hQdef
   set c:=L*(2*((n:ℝ)+1)-1)/(4*((n:ℝ)+1)) with hc
-  have hlog:∀ k∈Icc 1 n,0<=Real.log k∧Real.log k<=L:=by
+  have hlog:∀ k∈Icc 1 n,0<=𝒜 k∧𝒜 k<=L:=by
     intro k hk
     have hk1:(1:ℝ)<=k:=by exact_mod_cast (mem_Icc.mp hk).1
     have hkn:(k:ℝ)<=n:=by exact_mod_cast (mem_Icc.mp hk).2
-    exact ⟨Real.log_nonneg hk1,Real.log_le_log (by linarith) (by linarith)⟩
-  have hL0:0<=L:=Real.log_nonneg (by linarith [(Nat.cast_nonneg n:(0:ℝ)<=n)])
-  have hw:∀ k∈Icc 1 n,0<Real.exp (x*(Real.log k-L)):=fun k _=>Real.exp_pos _
+    exact ⟨𝒩 hk1,𝒪 (by linarith) (by linarith)⟩
+  have hL0:0<=L:=𝒩 (by linarith [(𝒧 n:(0:ℝ)<=n)])
+  have hw:∀ k∈Icc 1 n,0<𝒝 (x*(𝒜 k-L)):=fun k _=>𝒤 _
   have hSN:(n:ℝ)+1<=S:=by
     have h1:(1:ℕ)∈Icc 1 n:=mem_Icc.mpr ⟨le_refl 1,hn1⟩
-    have h0:=single_le_sum (f:=fun k:ℕ=>Real.exp (x*(Real.log k-L))) (fun k hk=>(hw k hk).le) h1
-    have h2:Real.exp (x*-L)<=S:=by
+    have h0:=single_le_sum (f:=fun k:ℕ=>𝒝 (x*(𝒜 k-L))) (fun k hk=>(hw k hk).le) h1
+    have h2:𝒝 (x*-L)<=S:=by
       rw [hSdef];simpa using h0
-    have hE:(n:ℝ)+1<=Real.exp (x*-L):=by
-      rw [show (n:ℝ)+1=Real.exp L by rw [hL,Real.exp_log hN]]
-      exact Real.exp_le_exp.mpr (by nlinarith [mul_nonneg hL0 (show 0<=-1-x by linarith)])
+    have hE:(n:ℝ)+1<=𝒝 (x*-L):=by
+      rw [show (n:ℝ)+1=𝒝 L by rw [hL,𝒯 hN]]
+      exact 𝒬.mpr (by nlinarith [mul_nonneg hL0 (show 0<=-1-x by linarith)])
     linarith
   have hS0:0<S:=by linarith
   have hA0:0<=A:=sum_nonneg fun k hk=>mul_nonneg (hw k hk).le (by linarith [(hlog k hk).2])
@@ -3075,31 +3057,30 @@ theorem fnf_neg (n:ℕ) (hn:4<=n) (x:ℝ) (hx:x<=-1):0<=WCM107534W.Fnf n x:=by
     intro k _
     ring
   have hQ : Qw<=c*S:=by
-    have e:Qw-c*S=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(Real.log k-c):=by
+    have e:Qw-c*S=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(𝒜 k-c):=by
       rw [hQdef,hSdef,mul_sum,<-sum_sub_distrib]
       apply sum_congr rfl
       intro k _
       ring
-    have hterm:∀ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(Real.log k-c)<=
-        Real.exp (-(x*L))*Real.exp ((x+1)*c)*((Real.log k-c)/k):=by
+    have hterm:∀ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(𝒜 k-c)<= 𝒝 (-(x*L))*𝒝 ((x+1)*c)*((𝒜 k-c)/k):=by
       intro k hk
       have hk0:(0:ℝ)<k:=cast_pos_of_mem hk
-      have h:=pointwise x c (Real.log k) hx
-      have e1:Real.exp (x*(Real.log k-L))=Real.exp (-(x*L))*Real.exp (Real.log k*x):=by
-        rw [ <-Real.exp_add];congr 1;ring
-      have e2:Real.exp (-Real.log k)*(Real.log k-c)=(Real.log k-c)/k:=by
-        rw [Real.exp_neg,Real.exp_log hk0,div_eq_inv_mul]
-      calc Real.exp (x*(Real.log k-L))*(Real.log k-c)
-          =Real.exp (-(x*L))*(Real.exp (Real.log k*x)*(Real.log k-c)):=by rw [e1];ring
-        _<=Real.exp (-(x*L))*(Real.exp ((x+1)*c)*(Real.exp (-Real.log k)*(Real.log k-c))):=
-            mul_le_mul_of_nonneg_left h (Real.exp_pos _).le
-        _=Real.exp (-(x*L))*Real.exp ((x+1)*c)*((Real.log k-c)/k):=by rw [e2];ring
+      have h:=pointwise x c (𝒜 k) hx
+      have e1:𝒝 (x*(𝒜 k-L))=𝒝 (-(x*L))*𝒝 (𝒜 k*x):=by
+        rw [ <-𝒨];congr 1;ring
+      have e2:𝒝 (-𝒜 k)*(𝒜 k-c)=(𝒜 k-c)/k:=by
+        rw [𝒻,𝒯 hk0,div_eq_inv_mul]
+      calc 𝒝 (x*(𝒜 k-L))*(𝒜 k-c)
+          =𝒝 (-(x*L))*(𝒝 (𝒜 k*x)*(𝒜 k-c)):=by rw [e1];ring
+        _<=𝒝 (-(x*L))*(𝒝 ((x+1)*c)*(𝒝 (-𝒜 k)*(𝒜 k-c))):=
+            mul_le_mul_of_nonneg_left h (𝒤 _).le
+        _=𝒝 (-(x*L))*𝒝 ((x+1)*c)*((𝒜 k-c)/k):=by rw [e2];ring
     have hsum:=sum_le_sum hterm
     rw [ <-mul_sum] at hsum
     have hb:=base_neg n hn
     rw [ <-hL] at hb
-    have h3:Real.exp (-(x*L))*Real.exp ((x+1)*c)*
-        ∑ k∈Icc 1 n,(Real.log k-c)/k<=0:=
+    have h3:𝒝 (-(x*L))*𝒝 ((x+1)*c)*
+        ∑ k∈Icc 1 n,(𝒜 k-c)/k<=0:=
       mul_nonpos_of_nonneg_of_nonpos (by positivity) hb
     linarith
   have hcS:(1+2*S)*c<=L*S:=by
@@ -3136,11 +3117,11 @@ lemma S_ems2 (x:ℝ) (hx:3<=x) (j:ℕ) (hj:1<=j):
   have hc:((i+1:ℕ):ℝ)=(i:ℝ)+1:=by push_cast;ring
   rw [e1,e0,hσ,hc]
   set c0:=((i:ℝ)+1)^x with hc0
-  have hc0p:0<c0:=Real.rpow_pos_of_pos hJ x
+  have hc0p:0<c0:=𝒠 hJ x
   have ea:((i:ℝ)+1)^(x+1)=((i:ℝ)+1)*c0:=by
-    rw [Real.rpow_add hJ,Real.rpow_one,mul_comm]
+    rw [𝔤 hJ,𝓱,mul_comm]
   have eb:((i:ℝ)+1)^(x-1)=c0/((i:ℝ)+1):=by
-    rw [Real.rpow_sub hJ,Real.rpow_one]
+    rw [𝔣 hJ,𝓱]
   rw [ea,eb] at h
   have hx1:(0:ℝ)<x+1:=by linarith
   have hneg:1/2-1/(x+1)-x/12<=0:=by
@@ -3157,25 +3138,25 @@ lemma S_ems2 (x:ℝ) (hx:3<=x) (j:ℕ) (hj:1<=j):
 end WCO107534S
 namespace WCO107534Pi
 noncomputable def Gam (β a1 a2 τ:ℝ):ℝ:=
-  1+β*(1-a1*τ)-β*Real.sqrt ((1+τ)*(1-a1*τ))-Real.sqrt (1-(a1+a2)*τ)
+  1+β*(1-a1*τ)-β*𝒦 ((1+τ)*(1-a1*τ))-𝒦 (1-(a1+a2)*τ)
 def Pol (β a1 a2 τ:ℝ):ℝ:=
   ((1+β*(1-a1*τ))^2+(1-(a1+a2)*τ)-β^2*((1+τ)*(1-a1*τ)))^2
     -4*(1+β*(1-a1*τ))^2*(1-(a1+a2)*τ)
 lemma hU_of_Gam (bn bN a1 a2 τ:ℝ) (hbN:0<bN) (hbn:0<=bn) (ha1:0<a1) (ha2:0<=a2)
     (hτ:0<τ) (hY:0<1-a1*τ) (hB:0<=1-(a1+a2)*τ)
     (hG:0<=Gam (bn/bN) a1 a2 τ):
-    bn*(1+a1)*(1+Real.sqrt (1-(a1+a2)*τ))<=
-      bN*(a1+a2)*(1+Real.sqrt ((1+τ)/(1-a1*τ))):=by
-  set s:=Real.sqrt (1-(a1+a2)*τ) with hs
-  set y:=Real.sqrt ((1+τ)/(1-a1*τ)) with hy
-  have hs0:0<=s:=Real.sqrt_nonneg _
-  have hy0:0<=y:=Real.sqrt_nonneg _
-  have hs2:s^2=1-(a1+a2)*τ:=Real.sq_sqrt hB
-  have hy2:y^2=(1+τ)/(1-a1*τ):=Real.sq_sqrt (div_nonneg (by linarith) hY.le)
-  have hA:Real.sqrt ((1+τ)*(1-a1*τ))=(1-a1*τ)*y:=by
+    bn*(1+a1)*(1+𝒦 (1-(a1+a2)*τ))<=
+      bN*(a1+a2)*(1+𝒦 ((1+τ)/(1-a1*τ))):=by
+  set s:=𝒦 (1-(a1+a2)*τ) with hs
+  set y:=𝒦 ((1+τ)/(1-a1*τ)) with hy
+  have hs0:0<=s:=𝒽 _
+  have hy0:0<=y:=𝒽 _
+  have hs2:s^2=1-(a1+a2)*τ:=𝓊 hB
+  have hy2:y^2=(1+τ)/(1-a1*τ):=𝓊 (div_nonneg (by linarith) hY.le)
+  have hA:𝒦 ((1+τ)*(1-a1*τ))=(1-a1*τ)*y:=by
     have hY':1-a1*τ≠0:=hY.ne'
     rw [hy,show (1+τ)*(1-a1*τ)=(1-a1*τ)^2*((1+τ)/(1-a1*τ)) by
-      first | (field_simp;ring) | field_simp,Real.sqrt_mul (sq_nonneg _),Real.sqrt_sq hY.le]
+      first | (field_simp;ring) | field_simp,𝓛 (sq_nonneg _),𝓄 hY.le]
   set β:=bn/bN with hβ
   have hβ0:0<=β:=div_nonneg hbn hbN.le
   unfold Gam at hG
@@ -3213,25 +3194,24 @@ lemma hU_of_Gam (bn bN a1 a2 τ:ℝ) (hbN:0<bN) (hbn:0<=bn) (ha1:0<a1) (ha2:0<=a
 lemma Gam_mono (β β' a1 a2 a2' τ:ℝ) (ha1:0<=a1) (hτ:0<=τ) (hY:0<=1-a1*τ)
     (hββ:β<=β') (ha:a2'<=a2):Gam β' a1 a2' τ<=Gam β a1 a2 τ:=by
   unfold Gam
-  have hA:1-a1*τ<=Real.sqrt ((1+τ)*(1-a1*τ)):=by
-    calc 1-a1*τ=Real.sqrt ((1-a1*τ)^2):=(Real.sqrt_sq hY).symm
-      _<=_:=Real.sqrt_le_sqrt (by nlinarith [mul_nonneg hY (mul_nonneg hτ (show 0<=1+a1 by linarith))])
-  have hB:Real.sqrt (1-(a1+a2)*τ)<=Real.sqrt (1-(a1+a2')*τ):=
-    Real.sqrt_le_sqrt (by nlinarith [mul_nonneg (sub_nonneg.2 ha) hτ])
+  have hA:1-a1*τ<=𝒦 ((1+τ)*(1-a1*τ)):=by
+    calc 1-a1*τ=𝒦 ((1-a1*τ)^2):=(𝓄 hY).symm
+      _<=_:=𝒶 (by nlinarith [mul_nonneg hY (mul_nonneg hτ (show 0<=1+a1 by linarith))])
+  have hB:𝒦 (1-(a1+a2)*τ)<=𝒦 (1-(a1+a2')*τ):= 𝒶 (by nlinarith [mul_nonneg (sub_nonneg.2 ha) hτ])
   nlinarith [mul_nonneg (sub_nonneg.2 hββ) (sub_nonneg.2 hA)]
 lemma Gam_of_Pol (β a1 a2 τ:ℝ) (hβ:0<=β) (ha1:0<a1) (ha2:0<=a2) (hY:0<=1-a1*τ)
     (hτ:0<τ)
     (hB:0<=1-(a1+a2)*τ) (hP:0<=Pol β a1 a2 τ)
-    (hF3:0<1+β*(1-a1*τ)+Real.sqrt (1-(a1+a2)*τ)
-      -β*Real.sqrt ((1+τ)*(1-a1*τ))):
+    (hF3:0<1+β*(1-a1*τ)+𝒦 (1-(a1+a2)*τ)
+      -β*𝒦 ((1+τ)*(1-a1*τ))):
     0<=Gam β a1 a2 τ:=by
-  set a:=Real.sqrt ((1+τ)*(1-a1*τ)) with ha
-  set b:=Real.sqrt (1-(a1+a2)*τ) with hb
+  set a:=𝒦 ((1+τ)*(1-a1*τ)) with ha
+  set b:=𝒦 (1-(a1+a2)*τ) with hb
   set C:=1+β*(1-a1*τ) with hC
-  have ha0:0<=a:=Real.sqrt_nonneg _
-  have hb0:0<=b:=Real.sqrt_nonneg _
-  have hasq:a^2=(1+τ)*(1-a1*τ):=Real.sq_sqrt (by positivity)
-  have hbsq:b^2=1-(a1+a2)*τ:=Real.sq_sqrt hB
+  have ha0:0<=a:=𝒽 _
+  have hb0:0<=b:=𝒽 _
+  have hasq:a^2=(1+τ)*(1-a1*τ):=𝓊 (by positivity)
+  have hbsq:b^2=1-(a1+a2)*τ:=𝓊 hB
   have hC1:1<=C:=by rw [hC];nlinarith [mul_nonneg hβ hY]
   have hb1:b<1:=by
     have:b^2<1:=by rw [hbsq];nlinarith [mul_pos (add_pos_of_pos_of_nonneg ha1 ha2) hτ]
@@ -3260,8 +3240,8 @@ lemma Gam_of_Pol (β a1 a2 τ:ℝ) (hβ:0<=β) (ha1:0<a1) (ha2:0<=a2) (hY:0<=1-a
   linarith [hGam,hC]
 lemma hU_of_Gam_Su (bn bN a1 a2 Su:ℝ) (hbN:0<bN) (hbn:0<=bn) (ha1:0<a1) (ha2:0<a2)
     (hSu:a1+a2<=Su) (hG:0<=Gam (bn/bN) a1 a2 (1/Su)):
-    bn*(1+a1)*(1+Real.sqrt (1-(a1+a2)/Su))<=
-      bN*(a1+a2)*(1+Real.sqrt ((1+Su)/(Su-a1))):=by
+    bn*(1+a1)*(1+𝒦 (1-(a1+a2)/Su))<=
+      bN*(a1+a2)*(1+𝒦 ((1+Su)/(Su-a1))):=by
   have hSu0:0<Su:=by linarith
   have hSa:0<Su-a1:=by linarith
   have hτ:0<1/Su:=by positivity
@@ -3279,25 +3259,23 @@ end WCO107534Pi
 namespace WCO107534Pi
 open WCM107534I
 noncomputable def F3 (β a1 a2 τ:ℝ):ℝ:=
-  1+β*(1-a1*τ)+Real.sqrt (1-(a1+a2)*τ)-β*Real.sqrt ((1+τ)*(1-a1*τ))
+  1+β*(1-a1*τ)+𝒦 (1-(a1+a2)*τ)-β*𝒦 ((1+τ)*(1-a1*τ))
 theorem econd_of_Pol (x:ℝ) (j:ℕ) (hj:1<=j) (Su β' a2':ℝ)
     (hS:σ x (j+1)<=Su*((j:ℝ)+2)^x)
-    (hβ:Real.log (((j:ℝ)+1)/j)/Real.log (((j:ℝ)+2)/((j:ℝ)+1))<=β')
+    (hβ:𝒜 (((j:ℝ)+1)/j)/𝒜 (((j:ℝ)+2)/((j:ℝ)+1))<=β')
     (ha2:0<a2') (ha2le:a2'<=(j:ℝ)^x/((j:ℝ)+2)^x)
     (hSu:((j:ℝ)+1)^x/((j:ℝ)+2)^x+(j:ℝ)^x/((j:ℝ)+2)^x<=Su)
     (hP:0<=Pol β' (((j:ℝ)+1)^x/((j:ℝ)+2)^x) a2' (1/Su))
     (hF:0<F3 β' (((j:ℝ)+1)^x/((j:ℝ)+2)^x) a2' (1/Su)):Econd x j:=by
   have hj0:(0:ℝ)<j:=by exact_mod_cast hj
   have hN:(0:ℝ)<(j:ℝ)+2:=by positivity
-  have hc0:0<((j:ℝ)+2)^x:=Real.rpow_pos_of_pos hN x
+  have hc0:0<((j:ℝ)+2)^x:=𝒠 hN x
   set a1:=((j:ℝ)+1)^x/((j:ℝ)+2)^x with ha1def
   set a2:=(j:ℝ)^x/((j:ℝ)+2)^x with ha2def
-  have ha1:0<a1:=div_pos (Real.rpow_pos_of_pos (by positivity) x) hc0
-  have ha2p:0<a2:=div_pos (Real.rpow_pos_of_pos hj0 x) hc0
-  have hbN:0<Real.log (((j:ℝ)+2)/((j:ℝ)+1)):=
-    Real.log_pos (by rw [lt_div_iff₀ (by positivity)];linarith)
-  have hbn:0<=Real.log (((j:ℝ)+1)/j):=
-    Real.log_nonneg (by rw [le_div_iff₀ hj0];linarith)
+  have ha1:0<a1:=div_pos (𝒠 (by positivity) x) hc0
+  have ha2p:0<a2:=div_pos (𝒠 hj0 x) hc0
+  have hbN:0<𝒜 (((j:ℝ)+2)/((j:ℝ)+1)):= 𝓎 (by rw [lt_div_iff₀ (by positivity)];linarith)
+  have hbn:0<=𝒜 (((j:ℝ)+1)/j):= 𝒩 (by rw [le_div_iff₀ hj0];linarith)
   have hSu0:0<Su:=by linarith
   have hτ:0<1/Su:=by positivity
   have hY:0<=1-a1*(1/Su):=by
@@ -3310,7 +3288,7 @@ theorem econd_of_Pol (x:ℝ) (j:ℕ) (hj:1<=j) (Su β' a2':ℝ)
   have hG1:0<=Gam β' a1 a2' (1/Su):=by
     unfold F3 at hF
     exact Gam_of_Pol β' a1 a2' (1/Su) hβ0 ha1 ha2.le hY hτ hB' hP hF
-  have hG:0<=Gam (Real.log (((j:ℝ)+1)/j)/Real.log (((j:ℝ)+2)/((j:ℝ)+1))) a1 a2 (1/Su):=
+  have hG:0<=Gam (𝒜 (((j:ℝ)+1)/j)/𝒜 (((j:ℝ)+2)/((j:ℝ)+1))) a1 a2 (1/Su):=
     le_trans hG1 (Gam_mono _ _ a1 a2 a2' (1/Su) ha1.le hτ.le hY hβ ha2le)
   exact WCN107534E.econd_of_Sup x j hj Su hS
     (hU_of_Gam_Su _ _ a1 a2 Su hbN hbn ha1 ha2p hSu hG)
@@ -3318,15 +3296,15 @@ end WCO107534Pi
 namespace WCO107534Pi
 lemma gen_of_pol (β A B C:ℝ) (hβ:0<=β) (hA:0<=A) (hB:0<=B) (hB1:B<1) (hC:1<=C)
     (hP:0<=(C^2+B-β^2*A)^2-4*C^2*B)
-    (hF3:0<C+Real.sqrt B-β*Real.sqrt A):0<=C-β*Real.sqrt A-Real.sqrt B:=by
-  set a:=Real.sqrt A with ha
-  set b:=Real.sqrt B with hb
-  have ha0:0<=a:=Real.sqrt_nonneg _
-  have hasq:a^2=A:=Real.sq_sqrt hA
-  have hbsq:b^2=B:=Real.sq_sqrt hB
-  have hb1:b<1:=by nlinarith [Real.sqrt_nonneg B]
+    (hF3:0<C+𝒦 B-β*𝒦 A):0<=C-β*𝒦 A-𝒦 B:=by
+  set a:=𝒦 A with ha
+  set b:=𝒦 B with hb
+  have ha0:0<=a:=𝒽 _
+  have hasq:a^2=A:=𝓊 hA
+  have hbsq:b^2=B:=𝓊 hB
+  have hb1:b<1:=by nlinarith [𝒽 B]
   have hF2:0<C-b+β*a:=by nlinarith [mul_nonneg hβ ha0]
-  have hF4:0<C+b+β*a:=by nlinarith [mul_nonneg hβ ha0,Real.sqrt_nonneg B]
+  have hF4:0<C+b+β*a:=by nlinarith [mul_nonneg hβ ha0,𝒽 B]
   have hprod:0<(C-b+β*a)*(C+b-β*a)*(C+b+β*a):=by positivity
   have hfac:(C^2+B-β^2*A)^2-4*C^2*B=
       (C-β*a-b)*((C-b+β*a)*(C+b-β*a)*(C+b+β*a)):=by
@@ -3338,13 +3316,11 @@ lemma gen_of_pol (β A B C:ℝ) (hβ:0<=β) (hA:0<=A) (hB:0<=B) (hB1:B<1) (hC:1<
   linarith
 lemma Gam_split (β a1 a1l a1h a2 τ:ℝ) (hβ:0<=β) (hτ:0<=τ) (hl:a1l<=a1) (hh:a1<=a1h)
     :
-    1+β*(1-a1h*τ)-β*Real.sqrt ((1+τ)*(1-a1l*τ))-Real.sqrt (1-(a1l+a2)*τ)
+    1+β*(1-a1h*τ)-β*𝒦 ((1+τ)*(1-a1l*τ))-𝒦 (1-(a1l+a2)*τ)
        <=Gam β a1 a2 τ:=by
   unfold Gam
-  have h1:Real.sqrt ((1+τ)*(1-a1*τ))<=Real.sqrt ((1+τ)*(1-a1l*τ)):=
-    Real.sqrt_le_sqrt (by nlinarith [mul_nonneg (mul_nonneg (by linarith:(0:ℝ)<=1+τ) hτ) (sub_nonneg.2 hl)])
-  have h2:Real.sqrt (1-(a1+a2)*τ)<=Real.sqrt (1-(a1l+a2)*τ):=
-    Real.sqrt_le_sqrt (by nlinarith [mul_nonneg (sub_nonneg.2 hl) hτ])
+  have h1:𝒦 ((1+τ)*(1-a1*τ))<=𝒦 ((1+τ)*(1-a1l*τ)):= 𝒶 (by nlinarith [mul_nonneg (mul_nonneg (by linarith:(0:ℝ)<=1+τ) hτ) (sub_nonneg.2 hl)])
+  have h2:𝒦 (1-(a1+a2)*τ)<=𝒦 (1-(a1l+a2)*τ):= 𝒶 (by nlinarith [mul_nonneg (sub_nonneg.2 hl) hτ])
   nlinarith [mul_nonneg hβ (mul_nonneg (sub_nonneg.2 hh) hτ),mul_le_mul_of_nonneg_left h1 hβ]
 end WCO107534Pi
 namespace WCP107534Band
@@ -3358,52 +3334,52 @@ noncomputable def PGb (s c:ℝ):ℝ:=
 lemma bd_gS_le (x:ℝ) (hx1:-1<=x) (hx0:x<=0):
     0<=-24*x-(x-1-1-1)*(x-1-1)*(x-1)*x:=by
   refine WCM107534D4.bc1 1 (x+1) (-x) 4 [0,26,43,18,0] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma bd_g0B_le (x:ℝ) (hx1:-1<=x) (hx0:x<=0):
     0<=70-(12*x^2-36*x+22):=by
   refine WCM107534D4.bc1 1 (x+1) (-x) 2 [0,60,48] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma bd_g1B_le (x:ℝ) (hx1:-1<=x) (hx0:x<=0):
     0<=100-(-8*x^3+36*x^2-44*x+12):=by
   refine WCM107534D4.bc1 1 (x+1) (-x) 3 [0,140,220,88] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma bd_br_nonneg (x:ℝ) (hx1:-1<=x) (hx0:x<=0):
     0<=3*x^4-13*x^3+13*x^2+2*x-3+7*(x+1)^2:=by
   refine WCM107534D4.bc1 1 (x+1) (-x) 6 [24,69,62,13,0,8,4] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma bd_g0G_le (x:ℝ) (hx1:-1<=x) (hx0:x<=0):
     0<=4*(3*x^4-13*x^3+13*x^2+2*x-3+7*(x+1)^2)-2*(15*x^4-40*x^3+30*x-1):=by
   refine WCM107534D4.bc1 1 (x+1) (-x) 4 [48,192,176,68,18] (by norm_num) (by linarith) (by linarith) ?_
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma P1lo_nonneg (s c:ℝ) (hs0:0<=s) (hs1:s<=1) (hc:1<=c):
     0<=P1lo s c:=by
   refine WCM107534D4.bc2 12 s (1-s) 2 (c-1) 1 1 [[24,12],[41,17],[17,6]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [P1lo,WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [P1lo,WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma U2_nonneg (s c:ℝ) (hs0:0<=s) (hs1:s<=1) (hc:1<=c):
     0<=U2 s c:=by
   refine WCM107534D4.bc2 240 s (1-s) 3 (c-1) 1 2 [[1200,960,240],[3472,2624,592],[3362,2394,472],[1125,730,120]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [U2,WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [U2,WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma certQ (s c:ℝ) (hs0:0<=s) (hs1:s<=1) (hc:1<=c):
     0<=Qb s c:=by
   refine WCM107534D4.bc2 14400 s (1-s) 5 (c-1) 1 2 [[43200,57600,14400],[193680,232320,53520],[346272,372024,79992],[307322,296414,60432],[135615,118010,23160],[24050,18900,3600]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Qb,P1lo,Ur,U2,WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Qb,P1lo,Ur,U2,WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma certG (s c:ℝ) (hs0:0<=s) (hs1:s<=1) (hc:2<=c):
     0<=-PGb s c:=by
   refine WCM107534D4.bc2 240 s (1-s) 5 (c-2) 1 2 [[0,480,240],[208,2352,1060],[918,4718,1860],[1408,4688,1620],[894,2280,700],[199,432,120]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [PGb,WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [PGb,WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma certK (s c:ℝ) (hs0:0<=s) (hs1:s<=1) (hc:1<=c) (hc2:c<=2):
     0<=11/30*(2-c)*Qb s c-PGb s c:=by
   refine WCM107534D4.bc2 432000 s (1-s) 5 (c-1) (2-c) 3 [[43200,288000,403200,0],[179280,1380480,2164320,374400],[316992,3030648,5245968,1652400],[392542,3664038,6470648,2534400],[256965,2161240,3768235,1609200],[61150,472400,809050,358200]] (by norm_num) (by linarith) (by linarith) (by linarith) (by linarith) ?_
-  simp only [Qb,P1lo,Ur,U2,PGb,WCM107534D4.bb2,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [Qb,P1lo,Ur,U2,PGb,WCM107534D4.bb2,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma Ur_nonneg (s:ℝ) (hs0:0<=s) (hs1:s<=1):0<=Ur s:=by
   have h:s*(1-s)<=1:=mul_le_one₀ hs1 (by linarith) (by linarith)
@@ -3414,24 +3390,24 @@ lemma gS_nonneg (x:ℝ) (hx0:x<=0):0<=(x-1-1-1)*(x-1-1)*(x-1)*x:=by
     ring
   rw [e]
   exact mul_nonneg (mul_nonneg (mul_nonneg (by linarith) (by linarith)) (by linarith)) (by linarith)
-lemma exp_neg_one_ge:(11:ℝ)/30<=Real.exp (-1):=by
-  have e1:Real.exp (-1)*Real.exp 1=1:=by rw [ <-Real.exp_add];norm_num
-  have h:=Real.exp_one_lt_d9
+lemma exp_neg_one_ge:(11:ℝ)/30<=𝒝 (-1):=by
+  have e1:𝒝 (-1)*𝒝 1=1:=by rw [ <-𝒨];norm_num
+  have h:=𝓖
   by_contra hlt
-  have hlt':Real.exp (-1)<11/30:=not_le.mp hlt
-  have h2:=mul_lt_mul_of_pos_right hlt' (Real.exp_pos 1)
+  have hlt':𝒝 (-1)<11/30:=not_le.mp hlt
+  have h2:=mul_lt_mul_of_pos_right hlt' (𝒤 1)
   linarith [mul_lt_mul_of_pos_left h (by norm_num:(0:ℝ)<11/30)]
-lemma kappa_bound (c:ℝ):11/30*(2-c)<=Real.exp (-c):=by
+lemma kappa_bound (c:ℝ):11/30*(2-c)<=𝒝 (-c):=by
   rcases le_total c 2 with h | h
-  · have e:Real.exp (-c)=Real.exp (-1)*Real.exp (1-c):=by
-      rw [ <-Real.exp_add];congr 1;ring
-    have h1:2-c<=Real.exp (1-c):=by linarith [Real.add_one_le_exp (1-c)]
+  · have e:𝒝 (-c)=𝒝 (-1)*𝒝 (1-c):=by
+      rw [ <-𝒨];congr 1;ring
+    have h1:2-c<=𝒝 (1-c):=by linarith [𝓠 (1-c)]
     rw [e]
-    calc 11/30*(2-c)<=Real.exp (-1)*(2-c):=
+    calc 11/30*(2-c)<=𝒝 (-1)*(2-c):=
           mul_le_mul_of_nonneg_right exp_neg_one_ge (by linarith)
-      _<=Real.exp (-1)*Real.exp (1-c):=mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le
+      _<=𝒝 (-1)*𝒝 (1-c):=mul_le_mul_of_nonneg_left h1 (𝒤 _).le
   · have h0:11/30*(2-c)<=0:=by linarith
-    linarith [Real.exp_pos (-c)]
+    linarith [𝒤 (-c)]
 lemma band_alg (x L N y q w S A B:ℝ)
     (hs:0<x+1) (hx0:x<=0) (hc1:1<=(x+1)*L) (hN5:5<=N) (hy1:1<=y)
     (hw0:0<=w) (hNw:N*w=1) (hsq:(x+1)*q=1)
@@ -3574,16 +3550,16 @@ lemma gSp_nonneg (x:ℝ) (hx0:x<=0):0<=x^4-6*x^3+11*x^2-6*x:=by
   linarith only [h]
 set_option maxHeartbeats 4000000 in
 theorem stripBand (n:ℕ) (hn:4<=n) (x:ℝ) (hx0:x<=0)
-    (hc:1<=(x+1)*Real.log ((n:ℝ)+1)):0<=WCM107534W.Fnf n x:=by
+    (hc:1<=(x+1)*𝒜 ((n:ℝ)+1)):0<=WCM107534W.Fnf n x:=by
   unfold WCM107534W.Fnf
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
   have hn5:(5:ℝ)<=(n:ℝ)+1:=by
     have:(4:ℝ)<=n:=by exact_mod_cast hn
     linarith
-  obtain ⟨L,hL⟩:∃ L,L=Real.log ((n:ℝ)+1):=⟨_,rfl⟩
+  obtain ⟨L,hL⟩:∃ L,L=𝒜 ((n:ℝ)+1):=⟨_,rfl⟩
   rw [ <-hL] at hc ⊢
   have hL8:8/5<=L:=by
-    rw [hL];exact le_trans log_five_ge (Real.log_le_log (by norm_num) hn5)
+    rw [hL];exact le_trans log_five_ge (𝒪 (by norm_num) hn5)
   have hL0:0<=L:=by linarith
   have hs:0<x+1:=by
     by_contra h
@@ -3592,28 +3568,28 @@ theorem stripBand (n:ℕ) (hn:4<=n) (x:ℝ) (hx0:x<=0)
     linarith
   have hxm1:-1<=x:=by linarith
   have hx1:x<=1:=by linarith
-  have hexpL:Real.exp L=(n:ℝ)+1:=by rw [hL,Real.exp_log hN]
-  obtain ⟨y,hy⟩:∃ y,y=Real.exp (-(x*L)):=⟨_,rfl⟩
-  have hy0:0<y:=by rw [hy];exact Real.exp_pos _
+  have hexpL:𝒝 L=(n:ℝ)+1:=by rw [hL,𝒯 hN]
+  obtain ⟨y,hy⟩:∃ y,y=𝒝 (-(x*L)):=⟨_,rfl⟩
+  have hy0:0<y:=by rw [hy];exact 𝒤 _
   have hy1:1<=y:=by
-    rw [hy];apply Real.one_le_exp
+    rw [hy];apply 𝔚
     have:=mul_nonneg (show (0:ℝ)<=-x by linarith) hL0
     linarith
-  have hyN:y=Real.exp L*Real.exp (-((x+1)*L)):=by
-    rw [hy,<-Real.exp_add];congr 1;ring
+  have hyN:y=𝒝 L*𝒝 (-((x+1)*L)):=by
+    rw [hy,<-𝒨];congr 1;ring
   obtain ⟨q,hq⟩:∃ q,q=1/(x+1):=⟨_,rfl⟩
   have hsq:(x+1)*q=1:=by rw [hq];field_simp
-  set S:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L)) with hSdef
-  set A:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k) with hAdef
-  set B:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k)^2 with hBdef
+  set S:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L)) with hSdef
+  set A:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k) with hAdef
+  set B:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k)^2 with hBdef
   have famS:∑ k∈Icc 1 n,fam x L x 1 0 0 k=S:=by
     rw [hSdef];apply sum_congr rfl;intro k _;simp only [fam];congr 1<;>ring_nf
   have famA:∑ k∈Icc 1 n,fam x L x 0 1 0 k=A:=by
     rw [hAdef];apply sum_congr rfl;intro k _;simp only [fam]
-    rw [show x*Real.log k-x*L=x*(Real.log k-L) by ring];ring
+    rw [show x*𝒜 k-x*L=x*(𝒜 k-L) by ring];ring
   have famB:∑ k∈Icc 1 n,fam x L x 0 0 1 k=B:=by
     rw [hBdef];apply sum_congr rfl;intro k _;simp only [fam]
-    rw [show x*Real.log k-x*L=x*(Real.log k-L) by ring];ring
+    rw [show x*𝒜 k-x*L=x*(𝒜 k-L) by ring];ring
   have famG:∑ k∈Icc 1 n,fam x L x 2 (-4*(x+1)) ((x+1)^2) k
       =2*S-4*(x+1)*A+(x+1)^2*B:=by
     rw [ <-famS,<-famA,<-famB,mul_sum,mul_sum,mul_sum,<-sum_sub_distrib,<-sum_add_distrib]
@@ -3697,8 +3673,8 @@ theorem stripBand (n:ℕ) (hn:4<=n) (x:ℝ) (hx0:x<=0)
   have hNw:N*w=1:=by rw [hw];field_simp
   have hw0:0<=w:=by rw [hw];positivity
   have hdivw:∀ t:ℝ,t/N=t*w:=fun t=>by rw [hw];ring
-  have hS0:0<=S:=sum_nonneg (fun k _=>(Real.exp_pos _).le)
-  have hB0:0<=B:=sum_nonneg (fun k _=>mul_nonneg (Real.exp_pos _).le (sq_nonneg _))
+  have hS0:0<=S:=sum_nonneg (fun k _=>(𝒤 _).le)
+  have hB0:0<=B:=sum_nonneg (fun k _=>mul_nonneg (𝒤 _).le (sq_nonneg _))
   have hκ:11/30*(2-(x+1)*L)*N<=y:=by
     have hk:=mul_le_mul_of_nonneg_left (kappa_bound ((x+1)*L)) hN.le
     rw [hyN,hexpL]
@@ -3735,90 +3711,84 @@ end WCP107534Band
 namespace WCP107534K
 open Finset
 lemma pointwise_up (x c l:ℝ) (hx:-1<=x) (hl:0<=l):
-    Real.exp (-(x*l))*(l*(l-c))<=
-      Real.exp (-((x+1)*c))*(Real.exp l*(l*(l-c))):=by
-  have hsplit:Real.exp (-(x*l))=Real.exp (-((x+1)*l))*Real.exp l:=by
-    rw [ <-Real.exp_add];congr 1;ring
+    𝒝 (-(x*l))*(l*(l-c))<= 𝒝 (-((x+1)*c))*(𝒝 l*(l*(l-c))):=by
+  have hsplit:𝒝 (-(x*l))=𝒝 (-((x+1)*l))*𝒝 l:=by
+    rw [ <-𝒨];congr 1;ring
   rw [hsplit,mul_assoc]
   have hx1:0<=x+1:=by linarith
   rcases le_total c l with h | h
-  · have hE:Real.exp (-((x+1)*l))<=Real.exp (-((x+1)*c)):=
-      Real.exp_le_exp.mpr (by nlinarith [mul_nonneg hx1 (sub_nonneg.2 h)])
-    have h0:0<=Real.exp l*(l*(l-c)):=
-      mul_nonneg (Real.exp_pos _).le (mul_nonneg hl (by linarith))
+  · have hE:𝒝 (-((x+1)*l))<=𝒝 (-((x+1)*c)):=
+      𝒬.mpr (by nlinarith [mul_nonneg hx1 (sub_nonneg.2 h)])
+    have h0:0<=𝒝 l*(l*(l-c)):=
+      mul_nonneg (𝒤 _).le (mul_nonneg hl (by linarith))
     exact mul_le_mul_of_nonneg_right hE h0
-  · have hE:Real.exp (-((x+1)*c))<=Real.exp (-((x+1)*l)):=
-      Real.exp_le_exp.mpr (by nlinarith [mul_nonneg hx1 (sub_nonneg.2 h)])
-    have h0:Real.exp l*(l*(l-c))<=0:=
-      mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (mul_nonpos_of_nonneg_of_nonpos hl (by linarith))
+  · have hE:𝒝 (-((x+1)*c))<=𝒝 (-((x+1)*l)):=
+      𝒬.mpr (by nlinarith [mul_nonneg hx1 (sub_nonneg.2 h)])
+    have h0:𝒝 l*(l*(l-c))<=0:=
+      mul_nonpos_of_nonneg_of_nonpos (𝒤 _).le (mul_nonpos_of_nonneg_of_nonpos hl (by linarith))
     exact mul_le_mul_of_nonpos_right hE h0
 lemma pointwise_down (x x1 t l:ℝ) (hx:x<=x1):
-    Real.exp ((x1-x)*t)*(Real.exp (-(x1*l))*(l-t))<=Real.exp (-(x*l))*(l-t):=by
-  have hsplit:Real.exp (-(x*l))=Real.exp ((x1-x)*l)*Real.exp (-(x1*l)):=by
-    rw [ <-Real.exp_add];congr 1;ring
+    𝒝 ((x1-x)*t)*(𝒝 (-(x1*l))*(l-t))<=𝒝 (-(x*l))*(l-t):=by
+  have hsplit:𝒝 (-(x*l))=𝒝 ((x1-x)*l)*𝒝 (-(x1*l)):=by
+    rw [ <-𝒨];congr 1;ring
   rw [hsplit,mul_assoc]
   have hd:0<=x1-x:=by linarith
   rcases le_total t l with h | h
-  · have hE:Real.exp ((x1-x)*t)<=Real.exp ((x1-x)*l):=
-      Real.exp_le_exp.mpr (by nlinarith [mul_nonneg hd (sub_nonneg.2 h)])
-    exact mul_le_mul_of_nonneg_right hE (mul_nonneg (Real.exp_pos _).le (by linarith))
-  · have hE:Real.exp ((x1-x)*l)<=Real.exp ((x1-x)*t):=
-      Real.exp_le_exp.mpr (by nlinarith [mul_nonneg hd (sub_nonneg.2 h)])
+  · have hE:𝒝 ((x1-x)*t)<=𝒝 ((x1-x)*l):=
+      𝒬.mpr (by nlinarith [mul_nonneg hd (sub_nonneg.2 h)])
+    exact mul_le_mul_of_nonneg_right hE (mul_nonneg (𝒤 _).le (by linarith))
+  · have hE:𝒝 ((x1-x)*l)<=𝒝 ((x1-x)*t):=
+      𝒬.mpr (by nlinarith [mul_nonneg hd (sub_nonneg.2 h)])
     exact mul_le_mul_of_nonpos_right hE
-      (mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (by linarith))
+      (mul_nonpos_of_nonneg_of_nonpos (𝒤 _).le (by linarith))
 variable (n:ℕ) (L:ℝ)
-noncomputable def kS (x:ℝ):ℝ:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))
-noncomputable def kA (x:ℝ):ℝ:=∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k)
+noncomputable def kS (x:ℝ):ℝ:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))
+noncomputable def kA (x:ℝ):ℝ:=∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k)
 noncomputable def kB (x:ℝ):ℝ:=
-  ∑ k∈Icc 1 n,Real.exp (x*(Real.log k-L))*(L-Real.log k)^2
-lemma w_eq (x:ℝ) (k:ℕ):Real.exp (x*(Real.log k-L))=Real.exp (-(x*(L-Real.log k))):=by
+  ∑ k∈Icc 1 n,𝒝 (x*(𝒜 k-L))*(L-𝒜 k)^2
+lemma w_eq (x:ℝ) (k:ℕ):𝒝 (x*(𝒜 k-L))=𝒝 (-(x*(L-𝒜 k))):=by
   congr 1;ring
-lemma K1_transfer (κ:ℝ) (hl:∀ k∈Icc 1 n,0<=L-Real.log k)
+lemma K1_transfer (κ:ℝ) (hl:∀ k∈Icc 1 n,0<=L-𝒜 k)
     (h1:kB n L (-1)<=κ*L*kA n L (-1)) (x:ℝ) (hx:-1<=x):
     kB n L x<=κ*L*kA n L x:=by
-  have key:kB n L x-κ*L*kA n L x<=
-      Real.exp (-((x+1)*(κ*L)))*(kB n L (-1)-κ*L*kA n L (-1)):=by
-    have eL:kB n L x-κ*L*kA n L x=∑ k∈Icc 1 n,
-        Real.exp (-(x*(L-Real.log k)))*((L-Real.log k)*((L-Real.log k)-κ*L)):=by
+  have key:kB n L x-κ*L*kA n L x<= 𝒝 (-((x+1)*(κ*L)))*(kB n L (-1)-κ*L*kA n L (-1)):=by
+    have eL:kB n L x-κ*L*kA n L x=∑ k∈Icc 1 n, 𝒝 (-(x*(L-𝒜 k)))*((L-𝒜 k)*((L-𝒜 k)-κ*L)):=by
       unfold kB kA;rw [mul_sum,<-sum_sub_distrib]
       apply sum_congr rfl;intro k _;rw [w_eq];ring
-    have eR:kB n L (-1)-κ*L*kA n L (-1)=∑ k∈Icc 1 n,
-        Real.exp (L-Real.log k)*((L-Real.log k)*((L-Real.log k)-κ*L)):=by
+    have eR:kB n L (-1)-κ*L*kA n L (-1)=∑ k∈Icc 1 n, 𝒝 (L-𝒜 k)*((L-𝒜 k)*((L-𝒜 k)-κ*L)):=by
       unfold kB kA;rw [mul_sum,<-sum_sub_distrib]
       apply sum_congr rfl;intro k _
-      rw [show Real.exp (-1*(Real.log k-L))=Real.exp (L-Real.log k) by congr 1;ring];ring
+      rw [show 𝒝 (-1*(𝒜 k-L))=𝒝 (L-𝒜 k) by congr 1;ring];ring
     rw [eL,eR,mul_sum]
-    exact sum_le_sum fun k hk=>pointwise_up x (κ*L) (L-Real.log k) hx (hl k hk)
-  have hE:0<Real.exp (-((x+1)*(κ*L))):=Real.exp_pos _
-  have:Real.exp (-((x+1)*(κ*L)))*(kB n L (-1)-κ*L*kA n L (-1))<=0:=
+    exact sum_le_sum fun k hk=>pointwise_up x (κ*L) (L-𝒜 k) hx (hl k hk)
+  have hE:0<𝒝 (-((x+1)*(κ*L))):=𝒤 _
+  have:𝒝 (-((x+1)*(κ*L)))*(kB n L (-1)-κ*L*kA n L (-1))<=0:=
     mul_nonpos_of_nonneg_of_nonpos hE.le (by linarith)
   linarith
 lemma mean_transfer (x x1:ℝ) (hx:x<=x1) (hS1:0<kS n L x1):
     kA n L x1*kS n L x<=kA n L x*kS n L x1:=by
   set t:=kA n L x1/kS n L x1 with ht
   have h0:kA n L x1-t*kS n L x1=0:=by rw [ht];field_simp;ring
-  have key:Real.exp ((x1-x)*t)*(kA n L x1-t*kS n L x1)<=kA n L x-t*kS n L x:=by
-    have eL:Real.exp ((x1-x)*t)*(kA n L x1-t*kS n L x1)=∑ k∈Icc 1 n,
-        Real.exp ((x1-x)*t)*(Real.exp (-(x1*(L-Real.log k)))*((L-Real.log k)-t)):=by
+  have key:𝒝 ((x1-x)*t)*(kA n L x1-t*kS n L x1)<=kA n L x-t*kS n L x:=by
+    have eL:𝒝 ((x1-x)*t)*(kA n L x1-t*kS n L x1)=∑ k∈Icc 1 n, 𝒝 ((x1-x)*t)*(𝒝 (-(x1*(L-𝒜 k)))*((L-𝒜 k)-t)):=by
       unfold kA kS;rw [mul_sum,<-sum_sub_distrib,mul_sum]
       apply sum_congr rfl;intro k _;rw [w_eq];ring
-    have eR:kA n L x-t*kS n L x=∑ k∈Icc 1 n,
-        Real.exp (-(x*(L-Real.log k)))*((L-Real.log k)-t):=by
+    have eR:kA n L x-t*kS n L x=∑ k∈Icc 1 n, 𝒝 (-(x*(L-𝒜 k)))*((L-𝒜 k)-t):=by
       unfold kA kS;rw [mul_sum,<-sum_sub_distrib]
       apply sum_congr rfl;intro k _;rw [w_eq];ring
     rw [eL,eR]
-    exact sum_le_sum fun k _=>pointwise_down x x1 t (L-Real.log k) hx
+    exact sum_le_sum fun k _=>pointwise_down x x1 t (L-𝒜 k) hx
   rw [h0,mul_zero] at key
   have:t*kS n L x<=kA n L x:=by linarith
   rw [ht,div_mul_eq_mul_div,div_le_iff₀ hS1] at this
   linarith
-lemma S_anti (x x1:ℝ) (hx:x<=x1) (hl:∀ k∈Icc 1 n,0<=L-Real.log k):
+lemma S_anti (x x1:ℝ) (hx:x<=x1) (hl:∀ k∈Icc 1 n,0<=L-𝒜 k):
     kS n L x1<=kS n L x:=by
   unfold kS
   apply sum_le_sum;intro k hk
   rw [w_eq,w_eq]
-  exact Real.exp_le_exp.mpr (by nlinarith [hl k hk])
-theorem F_of_K (κ:ℝ) (hκ:0<=κ) (hL:0<=L) (hl:∀ k∈Icc 1 n,0<=L-Real.log k)
+  exact 𝒬.mpr (by nlinarith [hl k hk])
+theorem F_of_K (κ:ℝ) (hκ:0<=κ) (hL:0<=L) (hl:∀ k∈Icc 1 n,0<=L-𝒜 k)
     (x1:ℝ) (hS1:0<kS n L x1)
     (h1:kB n L (-1)<=κ*L*kA n L (-1))
     (h2:κ*L*kS n L x1*(1+kS n L x1)<=kA n L x1*(1+2*kS n L x1))
@@ -3876,7 +3846,7 @@ lemma em3 (x L:ℝ) (n:ℕ) (hx:x<=3) (hL:L=log (n+1)) (c d:ℝ×ℝ×ℝ) (γ1 
   simp only [eT,bq]
   have hN:(0:ℝ)<n+1:=by positivity
   set y:=exp (-(x*L)) with hy
-  have hy0:0<y:=Real.exp_pos _
+  have hy0:0<y:=𝒤 _
   have fd:∀ a a' (e:ℝ×ℝ×ℝ),a'=a-1->∀ t,1<=t->HasDerivAt (fP x L a e) (fP x L a' (nx a e) t) t:=by
     intro a a' e ha t ht;subst ha;exact fam_deriv x L a e.1 e.2.1 e.2.2 t (by linarith)
   set g:=nx (x-1-1-1) (nx (x-1-1) (nx (x-1) (nx x c))) with hg
@@ -3886,15 +3856,15 @@ lemma em3 (x L:ℝ) (n:ℕ) (hx:x<=3) (hL:L=log (n+1)) (c d:ℝ×ℝ×ℝ) (γ1 
     have hk1:(1:ℝ)<=k:=by exact_mod_cast (mem_Icc.mp hk).1
     have hkn:(k:ℝ)<=n:=by exact_mod_cast (mem_Icc.mp hk).2
     have ht0:0<t:=by linarith [ht.1]
-    have hlt:log k<=log t:=Real.log_le_log (by linarith) ht.1
+    have hlt:log k<=log t:=𝒪 (by linarith) ht.1
     have hv0:0<=L-log t:=by
-      rw [hL];linarith [Real.log_le_log ht0 (show t<=n+1 by linarith [ht.2])]
+      rw [hL];linarith [𝒪 ht0 (show t<=n+1 by linarith [ht.2])]
     have hE:exp ((x-1-1-1-1)*log t-x*L)<=y/k:=by
-      rw [le_div_iff₀ (by positivity),<-Real.exp_log (by linarith:(0:ℝ)<k),<-Real.exp_add]
-      apply Real.exp_le_exp.mpr
-      linarith [mul_nonneg (sub_nonneg.2 hx) (le_trans (Real.log_nonneg hk1) hlt)]
-    have hE0:=Real.exp_pos ((x-1-1-1-1)*log t-x*L)
-    obtain ⟨g1',g2'⟩:=hγ _ hv0 (by linarith [Real.log_nonneg hk1])
+      rw [le_div_iff₀ (by positivity),<-𝒯 (by linarith:(0:ℝ)<k),<-𝒨]
+      apply 𝒬.mpr
+      linarith [mul_nonneg (sub_nonneg.2 hx) (le_trans (𝒩 hk1) hlt)]
+    have hE0:=𝒤 ((x-1-1-1-1)*log t-x*L)
+    obtain ⟨g1',g2'⟩:=hγ _ hv0 (by linarith [𝒩 hk1])
     simp only [gv] at g1' g2'
     rw [ <-hg] at g1' g2'
     simp only [fP,fam]
@@ -3911,12 +3881,12 @@ lemma em3 (x L:ℝ) (n:ℕ) (hx:x<=3) (hL:L=log (n+1)) (c d:ℝ×ℝ×ℝ) (γ1 
   have hms:∀ γ:ℝ,∑ k∈Icc 1 n,y*γ/k=y*γ*∑ k∈Icc 1 n,(1:ℝ)/k:=fun γ=>by
     rw [mul_sum];exact sum_congr rfl fun k _=>by ring
   rw [hms] at hs1 hs2
-  have hexpL:exp L=n+1:=by rw [hL,Real.exp_log hN]
+  have hexpL:exp L=n+1:=by rw [hL,𝒯 hN]
   have v1:fP x L x c (n+1)=c.1:=by simp only [fP];rw [fam_top x L x _ _ _ _ hL];simp
   have v2:fP x L (x+1) d (n+1)=(n+1)*d.1:=by
     simp only [fP];rw [fam_top x L (x+1) _ _ _ _ hL,show x+1-x=1 by ring,one_mul,hexpL]
   have v3:fP x L (x-1) (nx x c) (n+1)=(nx x c).1/(n+1):=by
-    simp only [fP];rw [fam_top x L (x-1) _ _ _ _ hL,show x-1-x=-1 by ring,neg_one_mul,Real.exp_neg,hexpL]
+    simp only [fP];rw [fam_top x L (x-1) _ _ _ _ hL,show x-1-x=-1 by ring,neg_one_mul,𝒻,hexpL]
     ring
   have v4:∀ a e,fP x L a e 1=exp (-(x*L))*(e.1+e.2.1*L+e.2.2*L^2):=fun a e=>fam_one x L a _ _ _
   rw [v1,v2,v3,v4,v4,v4,<-hy] at hs1 hs2
@@ -4029,11 +3999,11 @@ lemma certW (x nu lam kap mu w:ℝ) (h2:2<=x) (h3:x<=3) (hn0:0<=nu) (hn1:nu<=1/5
     0<=A0E.denote (cx x nu lam kap mu)+w*DE.denote (cx x nu lam kap mu):=by
   set c:=cx x nu lam kap mu
   have hr:∀ j,0<=(rr j).denote c∧(rr j).denote c<=pp j:=fun j=>match j with
-    | 0=>⟨Nat.cast_nonneg 1,le_rfl⟩
-    | 1=>⟨mul_nonneg (Nat.cast_nonneg 8) hl0,show (8:ℕ)*lam<=((3:ℕ):ℝ) by push_cast;linarith⟩
-    | 2=>⟨mul_nonneg (Nat.cast_nonneg 25) hk0,show (25:ℕ)*kap<=((14:ℕ):ℝ) by push_cast;linarith⟩
-    | _+3=>⟨mul_nonneg (Nat.cast_nonneg 20) hm0,show (20:ℕ)*mu<=((27:ℕ):ℝ) by push_cast;linarith⟩
-  have h5:(0:ℝ)<=(5:ℕ)*nu:=mul_nonneg (Nat.cast_nonneg 5) hn0
+    | 0=>⟨𝒧 1,le_rfl⟩
+    | 1=>⟨mul_nonneg (𝒧 8) hl0,show (8:ℕ)*lam<=((3:ℕ):ℝ) by push_cast;linarith⟩
+    | 2=>⟨mul_nonneg (𝒧 25) hk0,show (25:ℕ)*kap<=((14:ℕ):ℝ) by push_cast;linarith⟩
+    | _+3=>⟨mul_nonneg (𝒧 20) hm0,show (20:ℕ)*mu<=((27:ℕ):ℝ) by push_cast;linarith⟩
+  have h5:(0:ℝ)<=(5:ℕ)*nu:=mul_nonneg (𝒧 5) hn0
   have h51:((5:ℕ):ℝ)*nu<=1:=by push_cast;linarith
   have ha:∀ a j,0<=(aa a j).denote c:=fun a j=>by
     unfold aa;split_ifs
@@ -4043,8 +4013,8 @@ lemma certW (x nu lam kap mu w:ℝ) (h2:2<=x) (h3:x<=3) (hn0:0<=nu) (hn1:nu<=1/5
   have hx3:(0:ℝ)<=(3:ℕ)-x:=by push_cast;linarith
   have hc:∀ m l,0<=(cs m l).denote c:=fun m l=>by
     induction l with
-    | nil=>exact Nat.cast_nonneg 0
-    | cons n t ih=>exact add_nonneg (mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (mul_nonneg
+    | nil=>exact 𝒧 0
+    | cons n t ih=>exact add_nonneg (mul_nonneg (𝒧 _) (mul_nonneg (mul_nonneg
         (pow_nonneg hx2 _) (pow_nonneg hx3 _)) (ha _ _))) ih
   have h0:0<=A0E.denote c:=by rw [rA];exact hc 2 _
   have h1:0<=(Expr.add A0E (.mul tE DE)).denote c:=by rw [rP];exact hc 8 _
@@ -4086,17 +4056,17 @@ lemma pfs (x L:ℝ) (h2:2<=x) (h3:x<=3) (hL0:0<=L):0<=pz x∧pz x<=1/100∧
   unfold BP
   linarith [mul_le_mul_of_nonneg_left p1 (sq_nonneg L),mul_le_mul_of_nonneg_left (show 1/6-2/(x+1)^2<=1/20 by linarith) hL0]
 lemma chord (x L:ℝ) (h2:2<=x) (h3:x<=3):exp (L*(2-x))<=3-x+(x-2)*exp (-L):=by
-  have h:=convexOn_exp.2 (Set.mem_univ (0:ℝ)) (Set.mem_univ (-L)) (show (0:ℝ)<=3-x by linarith)
+  have h:=convexOn_exp.2 (𝔪 (0:ℝ)) (𝔪 (-L)) (show (0:ℝ)<=3-x by linarith)
     (show (0:ℝ)<=x-2 by linarith) (by ring)
-  simp only [smul_eq_mul,mul_zero,zero_add,Real.exp_zero,mul_one] at h
+  simp only [smul_eq_mul,mul_zero,zero_add,𝓲,mul_one] at h
   rwa [show (x-2)*-L=L*(2-x) by ring] at h
 lemma Lb (L N:ℝ) (hL:exp L=N) (hL0:0<=L) (k:ℕ) (hk:0<k):(L/k)^k*2.7182818283^k<=N:=by
   have hk':(0:ℝ)<k:=by exact_mod_cast hk
-  have h1:L/k<=exp (L/k-1):=by linarith [Real.add_one_le_exp (L/k-1)]
+  have h1:L/k<=exp (L/k-1):=by linarith [𝓠 (L/k-1)]
   have e:exp (L/k-1)^k*exp 1^k=N:=by
-    rw [ <-mul_pow,<-Real.exp_add,<-Real.exp_nat_mul,<-hL];congr 1;field_simp;ring
+    rw [ <-mul_pow,<-𝒨,<-𝒳,<-hL];congr 1;field_simp;ring
   rw [ <-e]
-  exact mul_le_mul (pow_le_pow_left₀ (by positivity) h1 k) (pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_d9.le k)
+  exact mul_le_mul (pow_le_pow_left₀ (by positivity) h1 k) (pow_le_pow_left₀ (by norm_num) 𝓗.le k)
     (by positivity) (by positivity)
 set_option maxHeartbeats 1600000 in
 lemma assemble (x N L y S A B:ℝ) (h2:2<=x) (h3:x<=3) (hN5:5<=N) (hL8:8/5<=L)
@@ -4201,13 +4171,13 @@ theorem strip23 (n:ℕ) (hn:4<=n) (x:ℝ) (h2:2<=x) (h3:x<=3):0<=WCM107534W.Fnf 
     linarith
   obtain ⟨L,hL⟩:∃ L,L=log ((n:ℝ)+1):=⟨_,rfl⟩
   rw [ <-hL]
-  have hL8:8/5<=L:=by rw [hL];exact le_trans log_five_ge (Real.log_le_log (by norm_num) hn5)
+  have hL8:8/5<=L:=by rw [hL];exact le_trans log_five_ge (𝒪 (by norm_num) hn5)
   have hL0:0<=L:=by linarith
-  have hE:exp L=n+1:=by rw [hL,Real.exp_log hN]
+  have hE:exp L=n+1:=by rw [hL,𝒯 hN]
   have hch:((n:ℝ)+1)^2*exp (-(x*L))<=3-x+(x-2)/(n+1):=by
     have h:=chord x L h2 h3
-    rw [Real.exp_neg,hE] at h
-    rw [ <-hE,sq,<-Real.exp_add,<-Real.exp_add,show L+L+-(x*L)=L*(2-x) by ring,hE]
+    rw [𝒻,hE] at h
+    rw [ <-hE,sq,<-𝒨,<-𝒨,show L+L+-(x*L)=L*(2-x) by ring,hE]
     linarith [show (x-2)*((n:ℝ)+1)⁻¹=(x-2)/(n+1) by ring]
   have l1:=Lb L _ hE hL0 1 one_pos
   have l2:=Lb L _ hE hL0 2 two_pos
@@ -4349,44 +4319,44 @@ lemma mid_cell (F f g:ℝ->ℝ) (a b:ℝ) (hab:a<=b)
 lemma trap_sum (F f g:ℝ->ℝ) (p q:ℕ) (hpq:p<=q)
     (hF:∀ t∈Icc (p:ℝ) q,HasDerivAt F (f t) t) (hf:∀ t∈Icc (p:ℝ) q,HasDerivAt f (g t) t)
     (hg:MonotoneOn g (Icc (p:ℝ) q)):
-    F q-F p+(f p+f q)/2<=∑ k∈Finset.Icc p q,f k:=by
-  induction q,hpq using Nat.le_induction with
+    F q-F p+(f p+f q)/2<=∑ k∈𝒰 p q,f k:=by
+  induction q,hpq using 𝓆 with
   | base=>simp
   | succ r hpr ih=>
     have hsub:Icc (p:ℝ) r⊆Icc (p:ℝ) (r+1:ℕ):=by
-      push_cast;exact Set.Icc_subset_Icc le_rfl (by linarith)
+      push_cast;exact 𝓣 le_rfl (by linarith)
     have ih':=ih (fun t ht=>hF t (hsub ht)) (fun t ht=>hf t (hsub ht)) (hg.mono hsub)
     have hsub2:Icc (r:ℝ) (r+1:ℕ)⊆Icc (p:ℝ) (r+1:ℕ):=by
-      apply Set.Icc_subset_Icc (by exact_mod_cast hpr) le_rfl
+      apply 𝓣 (by exact_mod_cast hpr) le_rfl
     have hc:=trap_cell F f g r (r+1:ℕ) (by push_cast;linarith)
       (fun t ht=>hF t (hsub2 ht)) (fun t ht=>hf t (hsub2 ht)) (hg.mono hsub2)
-    rw [Finset.sum_Icc_succ_top (by omega)]
+    rw [𝒼 (by omega)]
     push_cast at hc ⊢
     nlinarith
 lemma mid_sum (F f g:ℝ->ℝ) (p q:ℕ) (hpq:p<=q)
     (hF:∀ t∈Icc ((p:ℝ)-1/2) (q+1/2),HasDerivAt F (f t) t)
     (hf:∀ t∈Icc ((p:ℝ)-1/2) (q+1/2),HasDerivAt f (g t) t)
     (hg:MonotoneOn g (Icc ((p:ℝ)-1/2) (q+1/2))):
-    ∑ k∈Finset.Icc p q,f k<=F ((q:ℝ)+1/2)-F ((p:ℝ)-1/2):=by
-  induction q,hpq using Nat.le_induction with
+    ∑ k∈𝒰 p q,f k<=F ((q:ℝ)+1/2)-F ((p:ℝ)-1/2):=by
+  induction q,hpq using 𝓆 with
   | base=>
-    simp only [Finset.Icc_self,Finset.sum_singleton]
+    simp only [𝔴,𝔰]
     have hc:=mid_cell F f g ((p:ℝ)-1/2) ((p:ℝ)+1/2) (by linarith) hF hf hg
     have e:((p:ℝ)-1/2+((p:ℝ)+1/2))/2=p:=by ring
     rw [e] at hc;linarith
   | succ r hpr ih=>
     have hsub:Icc ((p:ℝ)-1/2) (r+1/2)⊆Icc ((p:ℝ)-1/2) ((r+1:ℕ)+1/2):=by
-      push_cast;exact Set.Icc_subset_Icc le_rfl (by linarith)
+      push_cast;exact 𝓣 le_rfl (by linarith)
     have ih':=ih (fun t ht=>hF t (hsub ht)) (fun t ht=>hf t (hsub ht)) (hg.mono hsub)
     have hsub2:Icc ((r:ℝ)+1/2) ((r+1:ℕ)+1/2)⊆
         Icc ((p:ℝ)-1/2) ((r+1:ℕ)+1/2):=by
       have hpr':(p:ℝ)<=r:=by exact_mod_cast hpr
-      exact Set.Icc_subset_Icc (by linarith) le_rfl
+      exact 𝓣 (by linarith) le_rfl
     have hc:=mid_cell F f g ((r:ℝ)+1/2) ((r+1:ℕ)+1/2) (by push_cast;linarith)
       (fun t ht=>hF t (hsub2 ht)) (fun t ht=>hf t (hsub2 ht)) (hg.mono hsub2)
     have e:((r:ℝ)+1/2+((r+1:ℕ)+1/2))/2=((r+1:ℕ):ℝ):=by push_cast;ring
     rw [e] at hc
-    rw [Finset.sum_Icc_succ_top (by omega)]
+    rw [𝒼 (by omega)]
     have e2:((r+1:ℕ):ℝ)+1/2-((r:ℝ)+1/2)=1:=by push_cast;ring
     rw [e2,one_mul] at hc
     linarith
@@ -4400,20 +4370,20 @@ lemma mono_of_deriv (g g':ℝ->ℝ) (a b:ℝ) (hd:∀ t∈Set.Icc a b,HasDerivAt
   ·intro t ht;rw [interior_Icc] at ht;exact (hd t ⟨ht.1.le,ht.2.le⟩).hasDerivWithinAt
   ·intro t ht;rw [interior_Icc] at ht;exact hn t ⟨ht.1.le,ht.2.le⟩
 lemma fam0 (L a c0 c1 c2 t:ℝ):
-    fam 0 L a c0 c1 c2 t=Real.exp (a*Real.log t)*(c0+c1*(L-Real.log t)+c2*(L-Real.log t)^2):=by
+    fam 0 L a c0 c1 c2 t=𝒝 (a*𝒜 t)*(c0+c1*(L-𝒜 t)+c2*(L-𝒜 t)^2):=by
   simp [fam]
-lemma exp_neg_log (k:ℝ) (hk:0<k):Real.exp (-1*Real.log k)=1/k:=by
-  rw [show-1*Real.log k=-Real.log k by ring,Real.exp_neg,Real.exp_log hk,one_div]
+lemma exp_neg_log (k:ℝ) (hk:0<k):𝒝 (-1*𝒜 k)=1/k:=by
+  rw [show-1*𝒜 k=-𝒜 k by ring,𝒻,𝒯 hk,one_div]
 lemma fd (L a c0 c1 c2 b0 b1 b2 t:ℝ) (ht:0<t) (h0:b0=a*c0-c1) (h1:b1=a*c1-2*c2)
     (h2:b2=a*c2):HasDerivAt (fam 0 L a c0 c1 c2) (fam 0 L (a-1) b0 b1 b2 t) t:=by
   subst h0 h1 h2;exact fam_deriv 0 L a c0 c1 c2 t ht
 lemma cast_pos' (k:ℕ) (hk:1<=k):(0:ℝ)<k:=by exact_mod_cast (by omega:0<k)
-variable (n:ℕ) (hn:4<=n) (L:ℝ) (hL:L=Real.log ((n:ℝ)+1))
+variable (n:ℕ) (hn:4<=n) (L:ℝ) (hL:L=𝒜 ((n:ℝ)+1))
 include hn hL
-lemma ell_nonneg (t:ℝ) (ht0:0<t) (ht:t<=(n:ℝ)+1):0<=L-Real.log t:=by
-  rw [hL];linarith [Real.log_le_log ht0 ht]
-lemma bA : L + (L - Real.log 2)^2/2+(L-Real.log 2)/4<=
-    ∑ k∈Icc 1 n,(L-Real.log k)/k:=by
+lemma ell_nonneg (t:ℝ) (ht0:0<t) (ht:t<=(n:ℝ)+1):0<=L-𝒜 t:=by
+  rw [hL];linarith [𝒪 ht0 ht]
+lemma bA : L + (L - 𝒜 2)^2/2+(L-𝒜 2)/4<=
+    ∑ k∈Icc 1 n,(L-𝒜 k)/k:=by
   have hN:((n+1:ℕ):ℝ)=(n:ℝ)+1:=by push_cast;ring
   have pos:∀ t∈Set.Icc ((2:ℕ):ℝ) ((n+1:ℕ):ℝ),0<t:=fun t ht=>by
     have:=ht.1;push_cast at this;linarith
@@ -4429,45 +4399,45 @@ lemma bA : L + (L - Real.log 2)^2/2+(L-Real.log 2)/4<=
       (fun t ht=>by
         rw [fam0]
         have h1:=ell_nonneg n hn L hL t (pos t ht) (by have:=ht.2;rw [hN] at this;exact this)
-        exact mul_nonneg (Real.exp_pos _).le (by nlinarith)))
-  have hLN:Real.log ((n:ℝ)+1)=L:=hL.symm
+        exact mul_nonneg (𝒤 _).le (by nlinarith)))
+  have hLN:𝒜 ((n:ℝ)+1)=L:=hL.symm
   have eFN:fam 0 L 0 0 0 (-1/2) ((n+1:ℕ):ℝ)=0:=by rw [fam0,hN,hLN];ring
   have efN:fam 0 L (-1) 0 1 0 ((n+1:ℕ):ℝ)=0:=by rw [fam0,hN,hLN];ring
-  have eF2:fam 0 L 0 0 0 (-1/2) ((2:ℕ):ℝ)=-(L-Real.log 2)^2/2:=by
+  have eF2:fam 0 L 0 0 0 (-1/2) ((2:ℕ):ℝ)=-(L-𝒜 2)^2/2:=by
     rw [fam0];push_cast;simp;ring
-  have ef2:fam 0 L (-1) 0 1 0 ((2:ℕ):ℝ)=(L-Real.log 2)/2:=by
+  have ef2:fam 0 L (-1) 0 1 0 ((2:ℕ):ℝ)=(L-𝒜 2)/2:=by
     rw [fam0];push_cast;rw [exp_neg_log 2 (by norm_num)];ring
-  have hsum:∑ k∈Icc 2 (n+1),fam 0 L (-1) 0 1 0 (k:ℝ)=∑ k∈Icc 2 n,(L-Real.log k)/k:=by
+  have hsum:∑ k∈Icc 2 (n+1),fam 0 L (-1) 0 1 0 (k:ℝ)=∑ k∈Icc 2 n,(L-𝒜 k)/k:=by
     rw [sum_Icc_succ_top (by omega),efN,add_zero]
     apply sum_congr rfl;intro k hk
     have hk0:(0:ℝ)<k:=by have:=(mem_Icc.mp hk).1;exact_mod_cast (by omega:0<k)
     rw [fam0,exp_neg_log k hk0];ring
-  have hsplit:∑ k∈Icc 1 n,(L-Real.log k)/k=L+∑ k∈Icc 2 n,(L-Real.log k)/k:=by
-    rw [ <-Finset.insert_Icc_add_one_left_eq_Icc (by omega:1<=n),sum_insert (by simp)]
+  have hsplit:∑ k∈Icc 1 n,(L-𝒜 k)/k=L+∑ k∈Icc 2 n,(L-𝒜 k)/k:=by
+    rw [ <-𝓈 (by omega:1<=n),sum_insert (by simp)]
     simp
   rw [eFN,efN,eF2,ef2,hsum] at tr
   rw [hsplit];linarith
 lemma split3 (f:ℕ->ℝ):∑ k∈Icc 1 n,f k=f 1+f 2+∑ k∈Icc 3 n,f k:=by
-  rw [ <-Finset.insert_Icc_add_one_left_eq_Icc (by omega:1<=n),sum_insert (by simp),
-     <-Finset.insert_Icc_add_one_left_eq_Icc (by omega:1+1<=n),sum_insert (by simp)]
+  rw [ <-𝓈 (by omega:1<=n),sum_insert (by simp),
+     <-𝓈 (by omega:1+1<=n),sum_insert (by simp)]
   ring
-lemma bB:∑ k∈Icc 1 n,(L-Real.log k)^2/k<=
-    L^2+(L-Real.log 2)^2/2+(L-Real.log (5/2))^3/3:=by
+lemma bB:∑ k∈Icc 1 n,(L-𝒜 k)^2/k<=
+    L^2+(L-𝒜 2)^2/2+(L-𝒜 (5/2))^3/3:=by
   have pos:∀ t∈Set.Icc (((3:ℕ):ℝ)-1/2) ((n:ℝ)+1/2),0<t:=fun t ht=>by
     have:=ht.1;push_cast at this;linarith
   have tle:∀ t∈Set.Icc (((3:ℕ):ℝ)-1/2) ((n:ℝ)+1/2),t<=(n:ℝ)+1:=fun t ht=>by
     linarith [ht.2]
   have hFd:∀ t∈Set.Icc (((3:ℕ):ℝ)-1/2) ((n:ℝ)+1/2),
-      HasDerivAt (fun t=>-(L-Real.log t)^3/3) (fam 0 L (-1) 0 0 1 t) t:=by
+      HasDerivAt (fun t=>-(L-𝒜 t)^3/3) (fam 0 L (-1) 0 0 1 t) t:=by
     intro t ht
     have h0:=pos t ht
-    have hv:HasDerivAt (fun t=>L-Real.log t) (-t⁻¹) t:=(Real.hasDerivAt_log h0.ne').const_sub L
+    have hv:HasDerivAt (fun t=>L-𝒜 t) (-t⁻¹) t:=(𝔏 h0.ne').const_sub L
     have h:=((hv.pow 3).neg).div_const 3
     refine h.congr_deriv ?_
-    rw [fam0,show-1*Real.log t=-Real.log t by ring,Real.exp_neg,Real.exp_log h0]
+    rw [fam0,show-1*𝒜 t=-𝒜 t by ring,𝒻,𝒯 h0]
     norm_num
     try ring
-  have ms:=mid_sum (fun t=>-(L-Real.log t)^3/3) (fam 0 L (-1) 0 0 1) (fam 0 L (-2) 0 (-2) (-1))
+  have ms:=mid_sum (fun t=>-(L-𝒜 t)^3/3) (fam 0 L (-1) 0 0 1) (fam 0 L (-2) 0 (-2) (-1))
     3 n (by omega) hFd
     (fun t ht => by have:=fd L (-1) 0 0 1 0 (-2) (-1) t (pos t ht) (by ring) (by ring) (by ring)
                     rwa [show (-1:ℝ)-1=-2 by ring] at this)
@@ -4477,29 +4447,29 @@ lemma bB:∑ k∈Icc 1 n,(L-Real.log k)^2/k<=
       (fun t ht=>by
         rw [fam0]
         have h1:=ell_nonneg n hn L hL t (pos t ht) (tle t ht)
-        exact mul_nonneg (Real.exp_pos _).le (by nlinarith)))
-  have hsum:∑ k∈Icc 3 n,fam 0 L (-1) 0 0 1 (k:ℝ)=∑ k∈Icc 3 n,(L-Real.log k)^2/k:=by
+        exact mul_nonneg (𝒤 _).le (by nlinarith)))
+  have hsum:∑ k∈Icc 3 n,fam 0 L (-1) 0 0 1 (k:ℝ)=∑ k∈Icc 3 n,(L-𝒜 k)^2/k:=by
     apply sum_congr rfl;intro k hk
     rw [fam0,exp_neg_log k (cast_pos' k (by have:=(mem_Icc.mp hk).1;omega))];ring
   beta_reduce at ms
   rw [hsum] at ms
-  have hnn:0<=L-Real.log ((n:ℝ)+1/2):=
+  have hnn:0<=L-𝒜 ((n:ℝ)+1/2):=
     ell_nonneg n hn L hL _ (by positivity) (by linarith)
   have e52:((3:ℕ):ℝ)-1/2=5/2:=by norm_num
   rw [e52] at ms
-  have hc:0<=(L-Real.log ((n:ℝ)+1/2))^3:=pow_nonneg hnn 3
+  have hc:0<=(L-𝒜 ((n:ℝ)+1/2))^3:=pow_nonneg hnn 3
   rw [split3 n hn L hL]
-  simp only [Nat.cast_one,Real.log_one,sub_zero,div_one,Nat.cast_ofNat]
+  simp only [𝒥,𝓏,sub_zero,div_one,𝒞]
   linarith
 end WCP107534KE
 namespace WCP107534KE
 open Finset WCJ107534R3 WCP107534C
-variable (n:ℕ) (hn:4<=n) (L:ℝ) (hL:L=Real.log ((n:ℝ)+1))
+variable (n:ℕ) (hn:4<=n) (L:ℝ) (hL:L=𝒜 ((n:ℝ)+1))
 include hn hL
 lemma inv_sq_id (s:ℝ) (hs:s≠0):(0:ℝ)=s*(1/s*(1/s))-1/s:=by
   rw [ <-mul_assoc,mul_one_div_cancel hs,one_mul,sub_self]
-lemma bS (s:ℝ) (hs0:0<s) (hs1:s<=1):∑ k∈Icc 1 n,Real.exp ((s-1)*Real.log k)<=
-    1+Real.exp ((s-1)*Real.log 2)+(Real.exp (s*L)-Real.exp (s*Real.log (5/2)))/s:=by
+lemma bS (s:ℝ) (hs0:0<s) (hs1:s<=1):∑ k∈Icc 1 n,𝒝 ((s-1)*𝒜 k)<=
+    1+𝒝 ((s-1)*𝒜 2)+(𝒝 (s*L)-𝒝 (s*𝒜 (5/2)))/s:=by
   have hs':s≠0:=hs0.ne'
   have pos:∀ t∈Set.Icc (((3:ℕ):ℝ)-1/2) ((n:ℝ)+1/2),0<t:=fun t ht=>by
     have:=ht.1;push_cast at this;linarith
@@ -4513,30 +4483,30 @@ lemma bS (s:ℝ) (hs0:0<s) (hs1:s<=1):∑ k∈Icc 1 n,Real.exp ((s-1)*Real.log k
         (by ring) (by ring) (by ring))
       (fun t ht=>by
         rw [fam0]
-        exact mul_nonneg (Real.exp_pos _).le
+        exact mul_nonneg (𝒤 _).le
           (by nlinarith [mul_nonneg (by linarith:(0:ℝ)<=1-s) (by linarith:(0:ℝ)<=2-s)])))
   have hsum:∑ k∈Icc 3 n,fam 0 L (s-1) 1 0 0 (k:ℝ)=
-      ∑ k∈Icc 3 n,Real.exp ((s-1)*Real.log k):=by
+      ∑ k∈Icc 3 n,𝒝 ((s-1)*𝒜 k):=by
     apply sum_congr rfl;intro k _;rw [fam0];ring
   have e52:((3:ℕ):ℝ)-1/2=5/2:=by norm_num
-  have eT:fam 0 L s (1/s) 0 0 ((n:ℝ)+1/2)=Real.exp (s*Real.log ((n:ℝ)+1/2))*(1/s):=by
+  have eT:fam 0 L s (1/s) 0 0 ((n:ℝ)+1/2)=𝒝 (s*𝒜 ((n:ℝ)+1/2))*(1/s):=by
     rw [fam0];ring
-  have eB:fam 0 L s (1/s) 0 0 (5/2)=Real.exp (s*Real.log (5/2))*(1/s):=by
+  have eB:fam 0 L s (1/s) 0 0 (5/2)=𝒝 (s*𝒜 (5/2))*(1/s):=by
     rw [fam0];ring
   rw [hsum,e52,eT,eB] at ms
-  have htop:Real.exp (s*Real.log ((n:ℝ)+1/2))<=Real.exp (s*L):=by
-    apply Real.exp_le_exp.mpr
+  have htop:𝒝 (s*𝒜 ((n:ℝ)+1/2))<=𝒝 (s*L):=by
+    apply 𝒬.mpr
     apply mul_le_mul_of_nonneg_left _ hs0.le
-    rw [hL];exact Real.log_le_log (by positivity) (by linarith)
-  have h2:Real.exp (s*Real.log ((n:ℝ)+1/2))*(1/s)<=Real.exp (s*L)*(1/s):=
+    rw [hL];exact 𝒪 (by positivity) (by linarith)
+  have h2:𝒝 (s*𝒜 ((n:ℝ)+1/2))*(1/s)<=𝒝 (s*L)*(1/s):=
     mul_le_mul_of_nonneg_right htop (by positivity)
   rw [split3 n hn L hL]
-  simp only [Nat.cast_one,Real.log_one,mul_zero,Real.exp_zero,Nat.cast_ofNat]
-  have e3:(Real.exp (s*L)-Real.exp (s*Real.log (5/2)))/s
-      =Real.exp (s*L)*(1/s)-Real.exp (s*Real.log (5/2))*(1/s):=by ring
+  simp only [𝒥,𝓏,mul_zero,𝓲,𝒞]
+  have e3:(𝒝 (s*L)-𝒝 (s*𝒜 (5/2)))/s
+      =𝒝 (s*L)*(1/s)-𝒝 (s*𝒜 (5/2))*(1/s):=by ring
   rw [e3];linarith
 lemma bT (s:ℝ) (hs0:0<s) (hs1:s<=1):
-    (Real.exp (s*L)-1)/s<=∑ k∈Icc 1 n,Real.exp ((s-1)*Real.log k):=by
+    (𝒝 (s*L)-1)/s<=∑ k∈Icc 1 n,𝒝 ((s-1)*𝒜 k):=by
   have hs':s≠0:=hs0.ne'
   have hN:((n+1:ℕ):ℝ)=(n:ℝ)+1:=by push_cast;ring
   have pos:∀ t∈Set.Icc ((1:ℕ):ℝ) ((n+1:ℕ):ℝ),0<t:=fun t ht=>by
@@ -4551,33 +4521,33 @@ lemma bT (s:ℝ) (hs0:0<s) (hs1:s<=1):
         (by ring) (by ring) (by ring))
       (fun t ht=>by
         rw [fam0]
-        exact mul_nonneg (Real.exp_pos _).le
+        exact mul_nonneg (𝒤 _).le
           (by nlinarith [mul_nonneg (by linarith:(0:ℝ)<=1-s) (by linarith:(0:ℝ)<=2-s)])))
-  have hLN:Real.log ((n:ℝ)+1)=L:=hL.symm
+  have hLN:𝒜 ((n:ℝ)+1)=L:=hL.symm
   rw [sum_Icc_succ_top (by omega)] at tr
   have hsum:∑ k∈Icc 1 n,fam 0 L (s-1) 1 0 0 (k:ℝ)=
-      ∑ k∈Icc 1 n,Real.exp ((s-1)*Real.log k):=by
+      ∑ k∈Icc 1 n,𝒝 ((s-1)*𝒜 k):=by
     apply sum_congr rfl;intro k _;rw [fam0];ring
-  have eFN:fam 0 L s (1/s) 0 0 ((n+1:ℕ):ℝ)=Real.exp (s*L)*(1/s):=by
+  have eFN:fam 0 L s (1/s) 0 0 ((n+1:ℕ):ℝ)=𝒝 (s*L)*(1/s):=by
     rw [fam0,hN,hLN];ring
   have eF1:fam 0 L s (1/s) 0 0 ((1:ℕ):ℝ)=1/s:=by
-    rw [fam0];push_cast;rw [Real.log_one,mul_zero,Real.exp_zero];ring
+    rw [fam0];push_cast;rw [𝓏,mul_zero,𝓲];ring
   have ef1:fam 0 L (s-1) 1 0 0 ((1:ℕ):ℝ)=1:=by
-    rw [fam0];push_cast;rw [Real.log_one,mul_zero,Real.exp_zero];ring
-  have efN:fam 0 L (s-1) 1 0 0 ((n+1:ℕ):ℝ)=Real.exp ((s-1)*L):=by
+    rw [fam0];push_cast;rw [𝓏,mul_zero,𝓲];ring
+  have efN:fam 0 L (s-1) 1 0 0 ((n+1:ℕ):ℝ)=𝒝 ((s-1)*L):=by
     rw [fam0,hN,hLN];ring
   rw [hsum,eFN,eF1,ef1,efN] at tr
-  have hL0:0<=L:=by rw [hL];exact Real.log_nonneg (by linarith [(Nat.cast_nonneg n:(0:ℝ)<=n)])
-  have hx1:Real.exp ((s-1)*L)<=1:=by
-    apply Real.exp_le_one_iff.mpr
+  have hL0:0<=L:=by rw [hL];exact 𝒩 (by linarith [(𝒧 n:(0:ℝ)<=n)])
+  have hx1:𝒝 ((s-1)*L)<=1:=by
+    apply 𝓰.mpr
     exact mul_nonpos_of_nonpos_of_nonneg (by linarith) hL0
-  have e1:(Real.exp (s*L)-1)/s=Real.exp (s*L)*(1/s)-1/s:=by ring
+  have e1:(𝒝 (s*L)-1)/s=𝒝 (s*L)*(1/s)-1/s:=by ring
   rw [e1]
   linarith
 lemma bA1 (s:ℝ) (hs0:0<s) (hs1:s<=1):
-    L +Real.exp ((s-1)*Real.log 2)*(L-Real.log 2)/2+Real.exp (s*L)*(1/s*(1/s))
-      -Real.exp (s*Real.log 2)*(1/s*(1/s)+1/s*(L-Real.log 2))<=
-    ∑ k∈Icc 1 n,Real.exp ((s-1)*Real.log k)*(L-Real.log k):=by
+    L +𝒝 ((s-1)*𝒜 2)*(L-𝒜 2)/2+𝒝 (s*L)*(1/s*(1/s))
+      -𝒝 (s*𝒜 2)*(1/s*(1/s)+1/s*(L-𝒜 2))<=
+    ∑ k∈Icc 1 n,𝒝 ((s-1)*𝒜 k)*(L-𝒜 k):=by
   have hs':s≠0:=hs0.ne'
   have hN:((n+1:ℕ):ℝ)=(n:ℝ)+1:=by push_cast;ring
   have pos:∀ t∈Set.Icc ((2:ℕ):ℝ) ((n+1:ℕ):ℝ),0<t:=fun t ht=>by
@@ -4594,27 +4564,26 @@ lemma bA1 (s:ℝ) (hs0:0<s) (hs1:s<=1):
         rw [fam0]
         have hN':t<=(n:ℝ)+1:=by have:=ht.2;rw [hN] at this;exact this
         have h1:=ell_nonneg n hn L hL t (pos t ht) hN'
-        have h2:0<=(s-1-1)*(s-1)*(L-Real.log t):=
+        have h2:0<=(s-1-1)*(s-1)*(L-𝒜 t):=
           mul_nonneg (by nlinarith) h1
-        exact mul_nonneg (Real.exp_pos _).le (by nlinarith)))
-  have hLN:Real.log ((n:ℝ)+1)=L:=hL.symm
+        exact mul_nonneg (𝒤 _).le (by nlinarith)))
+  have hLN:𝒜 ((n:ℝ)+1)=L:=hL.symm
   rw [sum_Icc_succ_top (by omega)] at tr
   have hsum:∑ k∈Icc 2 n,fam 0 L (s-1) 0 1 0 (k:ℝ)=
-      ∑ k∈Icc 2 n,Real.exp ((s-1)*Real.log k)*(L-Real.log k):=by
+      ∑ k∈Icc 2 n,𝒝 ((s-1)*𝒜 k)*(L-𝒜 k):=by
     apply sum_congr rfl;intro k _;rw [fam0];ring
-  have eHN:fam 0 L s (1/s*(1/s)) (1/s) 0 ((n+1:ℕ):ℝ)=Real.exp (s*L)*(1/s*(1/s)):=by
+  have eHN:fam 0 L s (1/s*(1/s)) (1/s) 0 ((n+1:ℕ):ℝ)=𝒝 (s*L)*(1/s*(1/s)):=by
     rw [fam0,hN,hLN];ring
-  have eH2:fam 0 L s (1/s*(1/s)) (1/s) 0 ((2:ℕ):ℝ)=
-      Real.exp (s*Real.log 2)*(1/s*(1/s)+1/s*(L-Real.log 2)):=by
+  have eH2:fam 0 L s (1/s*(1/s)) (1/s) 0 ((2:ℕ):ℝ)= 𝒝 (s*𝒜 2)*(1/s*(1/s)+1/s*(L-𝒜 2)):=by
     rw [fam0];push_cast;ring
-  have eh2:fam 0 L (s-1) 0 1 0 ((2:ℕ):ℝ)=Real.exp ((s-1)*Real.log 2)*(L-Real.log 2):=by
+  have eh2:fam 0 L (s-1) 0 1 0 ((2:ℕ):ℝ)=𝒝 ((s-1)*𝒜 2)*(L-𝒜 2):=by
     rw [fam0];push_cast;ring
   have ehN:fam 0 L (s-1) 0 1 0 ((n+1:ℕ):ℝ)=0:=by
     rw [fam0,hN,hLN];ring
   rw [ehN,hsum,eHN,eH2,eh2] at tr
-  have hsplit:∑ k∈Icc 1 n,Real.exp ((s-1)*Real.log k)*(L-Real.log k)=
-      L+∑ k∈Icc 2 n,Real.exp ((s-1)*Real.log k)*(L-Real.log k):=by
-    rw [ <-Finset.insert_Icc_add_one_left_eq_Icc (by omega:1<=n),sum_insert (by simp)]
+  have hsplit:∑ k∈Icc 1 n,𝒝 ((s-1)*𝒜 k)*(L-𝒜 k)=
+      L+∑ k∈Icc 2 n,𝒝 ((s-1)*𝒜 k)*(L-𝒜 k):=by
+    rw [ <-𝓈 (by omega:1<=n),sum_insert (by simp)]
     simp
   rw [hsplit]
   linarith
@@ -4648,21 +4617,21 @@ lemma kend_poly (L:ℝ) (hL:8/5<=L):6*kBhi L*kShi L<=11*kAlo L*kA1lo L:=by
 end WCP107534KE
 namespace WCP107534KE
 open Finset WCP107534K
-lemma l25_ge:(9162/10000:ℝ)<=Real.log (5/2):=by
-  rw [Real.le_log_iff_exp_le (by norm_num)]
-  have h:=Real.exp_bound' (x:=9162/10000) (by norm_num) (by norm_num) (n:=8) (by norm_num)
-  norm_num [Finset.sum_range_succ,Nat.factorial] at h
+lemma l25_ge:(9162/10000:ℝ)<=𝒜 (5/2):=by
+  rw [𝓫 (by norm_num)]
+  have h:=𝔜 (x:=9162/10000) (by norm_num) (by norm_num) (n:=8) (by norm_num)
+  norm_num [𝒭,𝓂] at h
   linarith
-lemma e2_le (L:ℝ) (hL:8/5<=L):Real.exp (Real.log 2/L)<=kE2hi L:=by
+lemma e2_le (L:ℝ) (hL:8/5<=L):𝒝 (𝒜 2/L)<=kE2hi L:=by
   have hL0:0<L:=by linarith
-  have hl2:=Real.log_two_gt_d9
-  have hl2':=Real.log_two_lt_d9
-  set y:=Real.log 2/L with hy
+  have hl2:=𝓔
+  have hl2':=𝓓
+  set y:=𝒜 2/L with hy
   have hy0:0<=y:=div_nonneg (by linarith) hL0.le
   have hy1:y<=1:=by rw [hy,div_le_one hL0];linarith
   have hyb:y<=(693148/1000000:ℝ)/L:=div_le_div_of_nonneg_right (by linarith) hL0.le
-  have h:=Real.exp_bound' hy0 hy1 (n:=4) (by norm_num)
-  norm_num [Finset.sum_range_succ,Nat.factorial] at h
+  have h:=𝔜 hy0 hy1 (n:=4) (by norm_num)
+  norm_num [𝒭,𝓂] at h
   set z:=(693148/1000000:ℝ)/L with hz
   have h2:y^2<=z^2:=pow_le_pow_left₀ hy0 hyb 2
   have h3:y^3<=z^3:=pow_le_pow_left₀ hy0 hyb 3
@@ -4670,55 +4639,53 @@ lemma e2_le (L:ℝ) (hL:8/5<=L):Real.exp (Real.log 2/L)<=kE2hi L:=by
   unfold kE2hi
   rw [ <-hz]
   linarith
-lemma e25_ge (L:ℝ) (hL:8/5<=L):kE25lo L<=Real.exp (Real.log (5/2)/L):=by
+lemma e25_ge (L:ℝ) (hL:8/5<=L):kE25lo L<=𝒝 (𝒜 (5/2)/L):=by
   have hL0:0<L:=by linarith
   have hl:=l25_ge
-  set z:=Real.log (5/2)/L with hzd
+  set z:=𝒜 (5/2)/L with hzd
   have hz:(9162/10000:ℝ)/L<=z:=div_le_div_of_nonneg_right hl hL0.le
   have hz0:0<=(9162/10000:ℝ)/L:=by positivity
-  have h:=Real.quadratic_le_exp_of_nonneg (le_trans hz0 hz)
+  have h:=𝓽 (le_trans hz0 hz)
   have h2:((9162/10000:ℝ)/L)^2<=z^2:=pow_le_pow_left₀ hz0 hz 2
   unfold kE25lo
   linarith
 theorem endpoint (n:ℕ) (hn:4<=n):
-    kB n (Real.log ((n:ℝ)+1)) (-1)*kS n (Real.log ((n:ℝ)+1)) (-1+1/Real.log ((n:ℝ)+1))*
-        (1+kS n (Real.log ((n:ℝ)+1)) (-1+1/Real.log ((n:ℝ)+1)))<=
-      kA n (Real.log ((n:ℝ)+1)) (-1)*kA n (Real.log ((n:ℝ)+1)) (-1+1/Real.log ((n:ℝ)+1))*
-        (1+2*kS n (Real.log ((n:ℝ)+1)) (-1+1/Real.log ((n:ℝ)+1))):=by
-  obtain ⟨L,hL⟩:∃ L,L=Real.log ((n:ℝ)+1):=⟨_,rfl⟩
+    kB n (𝒜 ((n:ℝ)+1)) (-1)*kS n (𝒜 ((n:ℝ)+1)) (-1+1/𝒜 ((n:ℝ)+1))*
+        (1+kS n (𝒜 ((n:ℝ)+1)) (-1+1/𝒜 ((n:ℝ)+1)))<=
+      kA n (𝒜 ((n:ℝ)+1)) (-1)*kA n (𝒜 ((n:ℝ)+1)) (-1+1/𝒜 ((n:ℝ)+1))*
+        (1+2*kS n (𝒜 ((n:ℝ)+1)) (-1+1/𝒜 ((n:ℝ)+1))):=by
+  obtain ⟨L,hL⟩:∃ L,L=𝒜 ((n:ℝ)+1):=⟨_,rfl⟩
   rw [ <-hL]
   have hn4:(4:ℝ)<=n:=by exact_mod_cast hn
   have hn5:(5:ℝ)<=(n:ℝ)+1:=by linarith
   have hL8:8/5<=L:=by
-    rw [hL];exact le_trans WCJ107534R3.log_five_ge (Real.log_le_log (by norm_num) hn5)
+    rw [hL];exact le_trans WCJ107534R3.log_five_ge (𝒪 (by norm_num) hn5)
   have hL0:0<L:=by linarith
-  have hexpL:Real.exp L=(n:ℝ)+1:=by rw [hL,Real.exp_log (by linarith)]
+  have hexpL:𝒝 L=(n:ℝ)+1:=by rw [hL,𝒯 (by linarith)]
   obtain ⟨s,hs⟩:∃ s,s=1/L:=⟨_,rfl⟩
   have hs0:0<s:=by rw [hs];positivity
   have hs1:s<=1:=by rw [hs,div_le_one hL0];linarith
   have hsL:s*L=1:=by rw [hs,one_div_mul_cancel hL0.ne']
   have hx1:-1+1/L=s-1:=by rw [hs];ring
   rw [hx1]
-  set A':=∑ k∈Icc 1 n,(L-Real.log k)/k with hA'
-  set B':=∑ k∈Icc 1 n,(L-Real.log k)^2/k with hB'
-  set S1:=∑ k∈Icc 1 n,Real.exp ((s-1)*Real.log k) with hS1
-  set A1:=∑ k∈Icc 1 n,Real.exp ((s-1)*Real.log k)*(L-Real.log k) with hA1
-  set c:=Real.exp (-((s-1)*L)) with hc
+  set A':=∑ k∈Icc 1 n,(L-𝒜 k)/k with hA'
+  set B':=∑ k∈Icc 1 n,(L-𝒜 k)^2/k with hB'
+  set S1:=∑ k∈Icc 1 n,𝒝 ((s-1)*𝒜 k) with hS1
+  set A1:=∑ k∈Icc 1 n,𝒝 ((s-1)*𝒜 k)*(L-𝒜 k) with hA1
+  set c:=𝒝 (-((s-1)*L)) with hc
   have hkpos:∀ k∈Icc 1 n,(0:ℝ)<k:=fun k hk=>cast_pos' k (mem_Icc.mp hk).1
   have eAm:kA n L (-1)=((n:ℝ)+1)*A':=by
     unfold kA;rw [hA',mul_sum];apply sum_congr rfl;intro k hk
-    rw [show-1*(Real.log k-L)=L-Real.log k by ring,Real.exp_sub,hexpL,
-      Real.exp_log (hkpos k hk)];ring
+    rw [show-1*(𝒜 k-L)=L-𝒜 k by ring,𝓪,hexpL, 𝒯 (hkpos k hk)];ring
   have eBm:kB n L (-1)=((n:ℝ)+1)*B':=by
     unfold kB;rw [hB',mul_sum];apply sum_congr rfl;intro k hk
-    rw [show-1*(Real.log k-L)=L-Real.log k by ring,Real.exp_sub,hexpL,
-      Real.exp_log (hkpos k hk)];ring
+    rw [show-1*(𝒜 k-L)=L-𝒜 k by ring,𝓪,hexpL, 𝒯 (hkpos k hk)];ring
   have eS:kS n L (s-1)=c*S1:=by
     unfold kS;rw [hS1,mul_sum];apply sum_congr rfl;intro k _
-    rw [hc,<-Real.exp_add];congr 1;ring
+    rw [hc,<-𝒨];congr 1;ring
   have eA:kA n L (s-1)=c*A1:=by
     unfold kA;rw [hA1,mul_sum];apply sum_congr rfl;intro k _
-    rw [hc,<-mul_assoc,<-Real.exp_add];congr 2;ring
+    rw [hc,<-mul_assoc,<-𝒨];congr 2;ring
   rw [eAm,eBm,eS,eA]
   have bA0:=bA n hn L hL
   have bB0:=bB n hn L hL
@@ -4726,68 +4693,67 @@ theorem endpoint (n:ℕ) (hn:4<=n):
   have bT0:=bT n hn L hL s hs0 hs1
   have bA10:=bA1 n hn L hL s hs0 hs1
   rw [ <-hA'] at bA0;rw [ <-hB'] at bB0;rw [ <-hS1] at bS0 bT0;rw [ <-hA1] at bA10
-  have he1:=Real.exp_one_gt_d9
-  have he2:=Real.exp_one_lt_d9
-  have hl1:=Real.log_two_gt_d9
-  have hl2:=Real.log_two_lt_d9
+  have he1:=𝓗
+  have he2:=𝓖
+  have hl1:=𝓔
+  have hl2:=𝓓
   have hl25:=l25_ge
-  have hl25b:Real.log (5/2)<=L:=by
-    rw [hL];exact Real.log_le_log (by norm_num) (by linarith)
+  have hl25b:𝒜 (5/2)<=L:=by
+    rw [hL];exact 𝒪 (by norm_num) (by linarith)
   have hE2:=e2_le L hL8
   have hE25:=e25_ge L hL8
-  have eE:Real.exp (s*L)=Real.exp 1:=by rw [hsL]
-  have eE2:Real.exp (s*Real.log 2)=Real.exp (Real.log 2/L):=by rw [hs];congr 1;ring
-  have eE25:Real.exp (s*Real.log (5/2))=Real.exp (Real.log (5/2)/L):=by rw [hs];congr 1;ring
-  have eE2h:Real.exp ((s-1)*Real.log 2)=Real.exp (Real.log 2/L)/2:=by
-    rw [show (s-1)*Real.log 2=s*Real.log 2+-Real.log 2 by ring,Real.exp_add,Real.exp_neg,
-      Real.exp_log (by norm_num),eE2];ring
+  have eE:𝒝 (s*L)=𝒝 1:=by rw [hsL]
+  have eE2:𝒝 (s*𝒜 2)=𝒝 (𝒜 2/L):=by rw [hs];congr 1;ring
+  have eE25:𝒝 (s*𝒜 (5/2))=𝒝 (𝒜 (5/2)/L):=by rw [hs];congr 1;ring
+  have eE2h:𝒝 ((s-1)*𝒜 2)=𝒝 (𝒜 2/L)/2:=by
+    rw [show (s-1)*𝒜 2=s*𝒜 2+-𝒜 2 by ring,𝒨,𝒻, 𝒯 (by norm_num),eE2];ring
   have einv:1/s=L:=by rw [hs,one_div_one_div]
   have hsL':∀ a:ℝ,a/s=a*L:=fun a=>by rw [div_eq_mul_one_div,einv]
   rw [eE,eE25,eE2h,hsL'] at bS0
   rw [eE,hsL'] at bT0
   rw [eE,eE2,eE2h,einv] at bA10
-  set E2:=Real.exp (Real.log 2/L) with hE2d
-  set E25:=Real.exp (Real.log (5/2)/L) with hE25d
-  have hE2pos:0<E2:=Real.exp_pos _
+  set E2:=𝒝 (𝒜 2/L) with hE2d
+  set E25:=𝒝 (𝒜 (5/2)/L) with hE25d
+  have hE2pos:0<E2:=𝒤 _
   have cA:kAlo L<=A':=by
     unfold kAlo
     have h0:0<=L-(693148/1000000:ℝ):=by linarith
-    have h1:(L-(693148/1000000:ℝ))^2<=(L-Real.log 2)^2:=pow_le_pow_left₀ h0 (by linarith) 2
+    have h1:(L-(693148/1000000:ℝ))^2<=(L-𝒜 2)^2:=pow_le_pow_left₀ h0 (by linarith) 2
     linarith
   have cB:B'<=kBhi L:=by
     unfold kBhi
-    have h1:(L-Real.log 2)^2<=(L-(693147/1000000:ℝ))^2:=
+    have h1:(L-𝒜 2)^2<=(L-(693147/1000000:ℝ))^2:=
       pow_le_pow_left₀ (by linarith) (by linarith) 2
-    have h2:(L-Real.log (5/2))^3<=(L-(9162/10000:ℝ))^3:=
+    have h2:(L-𝒜 (5/2))^3<=(L-(9162/10000:ℝ))^3:=
       pow_le_pow_left₀ (by linarith) (by linarith) 3
     linarith
   have cS:S1<=kShi L:=by
     unfold kShi
-    have h1:(Real.exp 1-E25)*L<=((2718282/1000000:ℝ)-kE25lo L)*L:=
+    have h1:(𝒝 1-E25)*L<=((2718282/1000000:ℝ)-kE25lo L)*L:=
       mul_le_mul_of_nonneg_right (by linarith) hL0.le
     linarith
   have cA1:kA1lo L<=A1:=by
     unfold kA1lo
-    have hX0:0<=(L-Real.log 2)*(L-1/4)+L^2:=by
-      have:=mul_nonneg (by linarith:(0:ℝ)<=L-Real.log 2) (by linarith:(0:ℝ)<=L-1/4)
+    have hX0:0<=(L-𝒜 2)*(L-1/4)+L^2:=by
+      have:=mul_nonneg (by linarith:(0:ℝ)<=L-𝒜 2) (by linarith:(0:ℝ)<=L-1/4)
       have:=sq_nonneg L
       linarith
-    have hX:(L-Real.log 2)*(L-1/4)+L^2<=(L-(693147/1000000:ℝ))*(L-1/4)+L^2:=by
-      have:=mul_le_mul_of_nonneg_right (by linarith:L-Real.log 2<=L-(693147/1000000:ℝ))
+    have hX:(L-𝒜 2)*(L-1/4)+L^2<=(L-(693147/1000000:ℝ))*(L-1/4)+L^2:=by
+      have:=mul_le_mul_of_nonneg_right (by linarith:L-𝒜 2<=L-(693147/1000000:ℝ))
         (by linarith:(0:ℝ)<=L-1/4)
       linarith
     have hk0:0<=kE2hi L:=le_trans hE2pos.le hE2
-    have p1:E2*((L-Real.log 2)*(L-1/4)+L^2)<=kE2hi L*((L-Real.log 2)*(L-1/4)+L^2):=
+    have p1:E2*((L-𝒜 2)*(L-1/4)+L^2)<=kE2hi L*((L-𝒜 2)*(L-1/4)+L^2):=
       mul_le_mul_of_nonneg_right hE2 hX0
-    have p2:kE2hi L*((L-Real.log 2)*(L-1/4)+L^2)<=
+    have p2:kE2hi L*((L-𝒜 2)*(L-1/4)+L^2)<=
         kE2hi L*((L-(693147/1000000:ℝ))*(L-1/4)+L^2):=mul_le_mul_of_nonneg_left hX hk0
-    have p3:(2718281/1000000:ℝ)*L^2<=Real.exp 1*L^2:=
+    have p3:(2718281/1000000:ℝ)*L^2<=𝒝 1*L^2:=
       mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg L)
-    have e:L+E2/2*(L-Real.log 2)/2+Real.exp 1*(L*L)-E2*(L*L+L*(L-Real.log 2))
-        =L+Real.exp 1*L^2-E2*((L-Real.log 2)*(L-1/4)+L^2):=by ring
+    have e:L+E2/2*(L-𝒜 2)/2+𝒝 1*(L*L)-E2*(L*L+L*(L-𝒜 2))
+        =L+𝒝 1*L^2-E2*((L-𝒜 2)*(L-1/4)+L^2):=by ring
     linarith
   have hB'0:0<=B':=sum_nonneg fun k hk=>div_nonneg (sq_nonneg _) (hkpos k hk).le
-  have hS10:0<=S1:=sum_nonneg fun k _=>(Real.exp_pos _).le
+  have hS10:0<=S1:=sum_nonneg fun k _=>(𝒤 _).le
   have hP:=kend_poly L hL8
   have hAlo0:0<kAlo L:=by
     unfold kAlo
@@ -4803,18 +4769,17 @@ theorem endpoint (n:ℕ) (hn:4<=n):
   have hPP:kAlo L*kA1lo L<=A'*A1:=mul_le_mul cA cA1 hA1lo0 (le_trans hAlo0.le cA)
   have h6:6*(B'*S1)<=11*(A'*A1):=by linarith
   have hPnn:0<=A'*A1:=le_trans (mul_nonneg hAlo0.le hA1lo0) hPP
-  have hc_eq:c=((n:ℝ)+1)/Real.exp 1:=by
-    rw [hc,show-((s-1)*L)=L-1 by rw [show (s-1)*L=s*L-L by ring,hsL];ring,
-      Real.exp_sub,hexpL]
+  have hc_eq:c=((n:ℝ)+1)/𝒝 1:=by
+    rw [hc,show-((s-1)*L)=L-1 by rw [show (s-1)*L=s*L-L by ring,hsL];ring, 𝓪,hexpL]
   have hT:5<=c*S1:=by
     rw [hc_eq]
-    have hep:0<Real.exp 1:=Real.exp_pos 1
+    have hep:0<𝒝 1:=𝒤 1
     rw [div_mul_eq_mul_div,le_div_iff₀ hep]
-    have hS1lo':(Real.exp 1-1)*(8/5)<=S1:=
+    have hS1lo':(𝒝 1-1)*(8/5)<=S1:=
       le_trans (mul_le_mul_of_nonneg_left hL8 (by linarith)) bT0
     have h2:5*S1<=((n:ℝ)+1)*S1:=mul_le_mul_of_nonneg_right hn5 hS10
     linarith
-  have hcpos:0<c:=Real.exp_pos _
+  have hcpos:0<c:=𝒤 _
   set T:=c*S1 with hTd
   have hN0:0<(n:ℝ)+1:=by linarith
   have key:B'*S1*(1+T)<=A'*A1*(1+2*T):=by
@@ -4830,39 +4795,39 @@ theorem endpoint (n:ℕ) (hn:4<=n):
 end WCP107534KE
 namespace WCP107534KE
 theorem fnfK_adapt (n:ℕ) (hn:1<=n) (x1:ℝ)
-    (hx1:-1+1/Real.log ((n:ℝ)+1)<=x1)
-    (hEP:WCP107534K.kB n (Real.log ((n:ℝ)+1)) (-1)*WCP107534K.kS n (Real.log ((n:ℝ)+1)) x1*
-        (1+WCP107534K.kS n (Real.log ((n:ℝ)+1)) x1)<=
-      WCP107534K.kA n (Real.log ((n:ℝ)+1)) (-1)*WCP107534K.kA n (Real.log ((n:ℝ)+1)) x1*
-        (1+2*WCP107534K.kS n (Real.log ((n:ℝ)+1)) x1))
-    (x:ℝ) (hx:-1<x) (hc:(x+1)*Real.log ((n:ℝ)+1)<=1):
+    (hx1:-1+1/𝒜 ((n:ℝ)+1)<=x1)
+    (hEP:WCP107534K.kB n (𝒜 ((n:ℝ)+1)) (-1)*WCP107534K.kS n (𝒜 ((n:ℝ)+1)) x1*
+        (1+WCP107534K.kS n (𝒜 ((n:ℝ)+1)) x1)<=
+      WCP107534K.kA n (𝒜 ((n:ℝ)+1)) (-1)*WCP107534K.kA n (𝒜 ((n:ℝ)+1)) x1*
+        (1+2*WCP107534K.kS n (𝒜 ((n:ℝ)+1)) x1))
+    (x:ℝ) (hx:-1<x) (hc:(x+1)*𝒜 ((n:ℝ)+1)<=1):
     0<=WCM107534W.Fnf n x:=by
   unfold WCM107534W.Fnf
-  obtain ⟨L,hL⟩:∃ L,L=Real.log ((n:ℝ)+1):=⟨_,rfl⟩
+  obtain ⟨L,hL⟩:∃ L,L=𝒜 ((n:ℝ)+1):=⟨_,rfl⟩
   rw [ <-hL] at hEP hx1 hc ⊢
   have hn1:(1:ℝ)<=n:=by exact_mod_cast hn
-  have hLpos:0<L:=by rw [hL];exact Real.log_pos (by linarith)
-  have hl:∀ k∈Icc 1 n,0<=L-Real.log k:=by
+  have hLpos:0<L:=by rw [hL];exact 𝓎 (by linarith)
+  have hl:∀ k∈Icc 1 n,0<=L-𝒜 k:=by
     intro k hk
     have hk1:(1:ℝ)<=k:=by exact_mod_cast (mem_Icc.mp hk).1
     have hkn:(k:ℝ)<=n:=by exact_mod_cast (mem_Icc.mp hk).2
-    have:Real.log k<=L:=by rw [hL];exact Real.log_le_log (by linarith) (by linarith)
+    have:𝒜 k<=L:=by rw [hL];exact 𝒪 (by linarith) (by linarith)
     linarith
   have h1mem:1∈Icc 1 n:=mem_Icc.mpr ⟨le_refl 1,hn⟩
   have hS1:0<WCP107534K.kS n L x1:=by
     unfold WCP107534K.kS
-    exact Finset.sum_pos (fun k _=>Real.exp_pos _) ⟨1,h1mem⟩
+    exact 𝓢 (fun k _=>𝒤 _) ⟨1,h1mem⟩
   have hA0:0<WCP107534K.kA n L (-1):=by
     unfold WCP107534K.kA
-    apply Finset.sum_pos'
+    apply 𝔓
     · intro k hk
-      exact mul_nonneg (Real.exp_pos _).le (hl k hk)
-    · refine ⟨1,h1mem,mul_pos (Real.exp_pos _) ?_⟩
-      rw [Nat.cast_one,Real.log_one,sub_zero]
+      exact mul_nonneg (𝒤 _).le (hl k hk)
+    · refine ⟨1,h1mem,mul_pos (𝒤 _) ?_⟩
+      rw [𝒥,𝓏,sub_zero]
       exact hLpos
   have hB0:0<=WCP107534K.kB n L (-1):=by
     unfold WCP107534K.kB
-    exact Finset.sum_nonneg (fun k _=>mul_nonneg (Real.exp_pos _).le (sq_nonneg _))
+    exact 𝓥 (fun k _=>mul_nonneg (𝒤 _).le (sq_nonneg _))
   set A:=WCP107534K.kA n L (-1) with hAdef
   set B:=WCP107534K.kB n L (-1) with hBdef
   set S1:=WCP107534K.kS n L x1 with hS1def
@@ -4889,7 +4854,7 @@ theorem fnfK_adapt (n:ℕ) (hn:1<=n) (x1:ℝ)
 end WCP107534KE
 namespace WCP107534Fill
 theorem slot_K (n:ℕ) (hn:4<=n) (x:ℝ) (hx:-1<x)
-    (hc:(x+1)*Real.log ((n:ℝ)+1)<=1):0<=WCM107534W.Fnf n x:=
+    (hc:(x+1)*𝒜 ((n:ℝ)+1)<=1):0<=WCM107534W.Fnf n x:=
   WCP107534KE.fnfK_adapt n (by omega) _ le_rfl (WCP107534KE.endpoint n hn) x hx hc
 end WCP107534Fill
 namespace WCP107534H6
@@ -4926,14 +4891,14 @@ noncomputable def P4 (x:ℝ):ℝ:=3/2*(x+1)^4*(1+gB x/720)
 lemma fP_d (x L a σ:ℝ) (c:ℝ×ℝ×ℝ) (t:ℝ) (ht:1<=t):
     HasDerivAt (fun t=>σ*fP x L a c t) (σ*fP x L (a-1) (D1 a c) t) t:=
   (fam_deriv x L a c.1 c.2.1 c.2.2 t (by linarith)).const_mul σ
-lemma em (σ x L:ℝ) (n:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (c d:ℝ×ℝ×ℝ)
+lemma em (σ x L:ℝ) (n:ℕ) (hL:L=𝒜 ((n:ℝ)+1)) (c d:ℝ×ℝ×ℝ)
     (hd:D1 (x+1) d=c) (m:ℕ->ℝ) (hm:∀ k∈Icc 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),
       m k<=σ*fP x L (x-1-1-1-1) (D4 x c) t):
     σ * ((∑ k∈Icc 1 n,fP x L x c k)+c.1/2-(((n:ℝ)+1)*d.1
-      -Real.exp (-(x*L))*(d.1+d.2.1*L+d.2.2*L^2)
-      +Real.exp (-(x*L))*(c.1+c.2.1*L+c.2.2*L^2)/2
+      -𝒝 (-(x*L))*(d.1+d.2.1*L+d.2.2*L^2)
+      +𝒝 (-(x*L))*(c.1+c.2.1*L+c.2.2*L^2)/2
       + ((D1 x c).1/((n:ℝ)+1)
-        -Real.exp (-(x*L))*((D1 x c).1+(D1 x c).2.1*L+(D1 x c).2.2*L^2))/12))
+        -𝒝 (-(x*L))*((D1 x c).1+(D1 x c).2.1*L+(D1 x c).2.2*L^2))/12))
        <=-(∑ k∈Icc 1 n,m k)/720:=by
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
   have hH:∀ t,1<=t->HasDerivAt (fun t=>σ*fP x L (x+1) d t) (σ*fP x L x c t) t:=by
@@ -4946,23 +4911,23 @@ lemma em (σ x L:ℝ) (n:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (c d:ℝ×ℝ×ℝ)
     (fun t=>σ*fP x L (x-1-1-1-1) (D4 x c) t) (fun t=>σ*fP x L (x+1) d t) hH
     (fun t ht=>fP_d _ _ _ _ _ t ht) (fun t ht=>fP_d _ _ _ _ _ t ht)
     (fun t ht=>fP_d _ _ _ _ _ t ht) (fun t ht=>fP_d _ _ _ _ _ t ht) m n hm
-  have hexpL:Real.exp L=(n:ℝ)+1:=by rw [hL,Real.exp_log hN]
+  have hexpL:𝒝 L=(n:ℝ)+1:=by rw [hL,𝒯 hN]
   have v1:fP x L x c ((n:ℝ)+1)=c.1:=by
     simp only [fP];rw [fam_top x L x _ _ _ _ hL];simp
   have v2:fP x L (x+1) d ((n:ℝ)+1)=((n:ℝ)+1)*d.1:=by
     simp only [fP];rw [fam_top x L _ _ _ _ _ hL,show x+1-x=1 by ring,one_mul,hexpL]
   have v3:fP x L (x-1) (D1 x c) ((n:ℝ)+1)=(D1 x c).1/((n:ℝ)+1):=by
     simp only [fP]
-    rw [fam_top x L _ _ _ _ _ hL,show x-1-x=-1 by ring,neg_one_mul,Real.exp_neg,hexpL]
+    rw [fam_top x L _ _ _ _ _ hL,show x-1-x=-1 by ring,neg_one_mul,𝒻,hexpL]
     ring
-  rw [ <-Finset.mul_sum,v1,v2,v3] at h
+  rw [ <-𝓬,v1,v2,v3] at h
   simp only [fP,fam_one] at h ⊢
   refine le_trans (le_of_eq ?_) h
   ring
-lemma famM (σ x L:ℝ) (n:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (hs:0<x+1) (m:ℕ->ℝ)
+lemma famM (σ x L:ℝ) (n:ℕ) (hL:L=𝒜 ((n:ℝ)+1)) (hs:0<x+1) (m:ℕ->ℝ)
     (hm:∀ k∈Icc 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),m k<=σ*fam x L (x-1-1-1-1) (gM x) 0 0 t):
     σ *((∑ k∈Icc 1 n,fam x L x 1 0 0 k)+1/2-(((n:ℝ)+1)/(x+1)
-      +Real.exp (-(x*L))*pp x+x/(12*((n:ℝ)+1))))<=-(∑ k∈Icc 1 n,m k)/720:=by
+      +𝒝 (-(x*L))*pp x+x/(12*((n:ℝ)+1))))<=-(∑ k∈Icc 1 n,m k)/720:=by
   have hs':=hs.ne'
   have e4:D4 x (1,0,0)=(gM x,0,0):=by
     simp only [D4,D1,gM,Prod.mk.injEq];refine ⟨by ring,by ring,by ring⟩
@@ -4970,10 +4935,10 @@ lemma famM (σ x L:ℝ) (n:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (hs:0<x+1) (m:ℕ->�
     simp only [D1,Prod.mk.injEq];refine ⟨?_,?_,?_⟩<;>first | ring1 | (field_simp;ring1) | field_simp)
     m (by rw [e4];exact hm))
   simp only [fP,D1,pp];field_simp;ring
-lemma famA (σ x L:ℝ) (n:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (hs:0<x+1) (m:ℕ->ℝ)
+lemma famA (σ x L:ℝ) (n:ℕ) (hL:L=𝒜 ((n:ℝ)+1)) (hs:0<x+1) (m:ℕ->ℝ)
     (hm:∀ k∈Icc 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),m k<=σ*fam x L (x-1-1-1-1) (gA x) (gM x) 0 t):
     σ *((∑ k∈Icc 1 n,fam x L x 0 1 0 k)-(((n:ℝ)+1)/(x+1)^2-1/(12*((n:ℝ)+1))
-      -Real.exp (-(x*L))*(1/(x+1)^2-1/12-L*pp x)))<=-(∑ k∈Icc 1 n,m k)/720:=by
+      -𝒝 (-(x*L))*(1/(x+1)^2-1/12-L*pp x)))<=-(∑ k∈Icc 1 n,m k)/720:=by
   have hs':=hs.ne'
   have e4:D4 x (0,1,0)=(gA x,gM x,0):=by
     simp only [D4,D1,gA,gM,Prod.mk.injEq];refine ⟨by ring,by ring,by ring⟩
@@ -4981,9 +4946,9 @@ lemma famA (σ x L:ℝ) (n:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (hs:0<x+1) (m:ℕ->�
     simp only [D1,Prod.mk.injEq];refine ⟨?_,?_,?_⟩<;>first | ring1 | (field_simp;ring1) | field_simp)
     m (by rw [e4];exact hm))
   simp only [fP,D1,pp];field_simp;ring
-lemma famB (σ x L:ℝ) (n:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (hs:0<x+1) (m:ℕ->ℝ)
+lemma famB (σ x L:ℝ) (n:ℕ) (hL:L=𝒜 ((n:ℝ)+1)) (hs:0<x+1) (m:ℕ->ℝ)
     (hm:∀ k∈Icc 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),m k<=σ*fam x L (x-1-1-1-1) (gB x) (hB x) (gM x) t):
-    σ *((∑ k∈Icc 1 n,fam x L x 0 0 1 k)-(2*((n:ℝ)+1)/(x+1)^3+Real.exp (-(x*L))*
+    σ *((∑ k∈Icc 1 n,fam x L x 0 0 1 k)-(2*((n:ℝ)+1)/(x+1)^3+𝒝 (-(x*L))*
       (L^2*pp x+L*(1/6-2/(x+1)^2)-2/(x+1)^3)))<=-(∑ k∈Icc 1 n,m k)/720:=by
   have hs':=hs.ne'
   have e4:D4 x (0,0,1)=(gB x,hB x,gM x):=by
@@ -4992,128 +4957,125 @@ lemma famB (σ x L:ℝ) (n:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (hs:0<x+1) (m:ℕ->�
     simp only [D1,Prod.mk.injEq];refine ⟨?_,?_,?_⟩<;>first | ring1 | (field_simp;ring1) | field_simp)
     m (by rw [e4];exact hm))
   simp only [fP,D1,pp];field_simp;ring
-lemma famG (σ x L:ℝ) (n:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (hs:0<x+1) (m:ℕ->ℝ)
+lemma famG (σ x L:ℝ) (n:ℕ) (hL:L=𝒜 ((n:ℝ)+1)) (hs:0<x+1) (m:ℕ->ℝ)
     (hm:∀ k∈Icc 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),m k<=σ*fam x L (x-1-1-1-1) (G0 x) (G1 x) (G2 x) t):
     σ *((∑ k∈Icc 1 n,fam x L x 2 (-4*(x+1)) ((x+1)^2) k)+2/2
-      -((6*x+4)/(12*((n:ℝ)+1))+Real.exp (-(x*L))*QG x L))<=-(∑ k∈Icc 1 n,m k)/720:=by
+      -((6*x+4)/(12*((n:ℝ)+1))+𝒝 (-(x*L))*QG x L))<=-(∑ k∈Icc 1 n,m k)/720:=by
   have hs':=hs.ne'
   have e4:D4 x (2,-4*(x+1),(x+1)^2)=(G0 x,G1 x,G2 x):=by
     simp only [D4,D1,G0,G1,G2,gM,Prod.mk.injEq];refine ⟨by ring,by ring,by ring⟩
   refine le_trans (le_of_eq ?_) (em σ x L n hL (2,-4*(x+1),(x+1)^2) (0,-2,x+1) (by
     simp only [D1,Prod.mk.injEq];refine ⟨by ring,by ring,by ring⟩) m (by rw [e4];exact hm))
   simp only [fP,D1,QG,be];field_simp;ring
-lemma cell (L:ℝ) (n k:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (hk:k∈Icc 1 n) (t:ℝ)
+lemma cell (L:ℝ) (n k:ℕ) (hL:L=𝒜 ((n:ℝ)+1)) (hk:k∈Icc 1 n) (t:ℝ)
     (ht:t∈Set.Icc (k:ℝ) (k+1)):
-    (1:ℝ)<=k∧0<=L-Real.log t∧L-Real.log t<=L∧Real.log k<=Real.log t:=by
+    (1:ℝ)<=k∧0<=L-𝒜 t∧L-𝒜 t<=L∧𝒜 k<=𝒜 t:=by
   have hk1:(1:ℝ)<=k:=by exact_mod_cast (mem_Icc.mp hk).1
   have hkn:(k:ℝ)<=n:=by exact_mod_cast (mem_Icc.mp hk).2
   have ht0:0<t:=by linarith [ht.1]
-  have h1:=Real.log_le_log (by linarith) ht.1
-  refine ⟨hk1,?_,by linarith [Real.log_nonneg hk1],h1⟩
-  rw [hL];linarith [Real.log_le_log ht0 (show t<=(n:ℝ)+1 by linarith [ht.2])]
-lemma cII (x L:ℝ) (n:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (g0 g1 g2 C:ℝ)
-    (hC:∀ v,0<=v->v<=L->Real.exp (-((x-4)*v))*(g0+g1*v+g2*v^2)<=C):
+  have h1:=𝒪 (by linarith) ht.1
+  refine ⟨hk1,?_,by linarith [𝒩 hk1],h1⟩
+  rw [hL];linarith [𝒪 ht0 (show t<=(n:ℝ)+1 by linarith [ht.2])]
+lemma cII (x L:ℝ) (n:ℕ) (hL:L=𝒜 ((n:ℝ)+1)) (g0 g1 g2 C:ℝ)
+    (hC:∀ v,0<=v->v<=L->𝒝 (-((x-4)*v))*(g0+g1*v+g2*v^2)<=C):
     ∀ k∈Icc 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),
       fam x L (x-1-1-1-1) g0 g1 g2 t<=1/((n:ℝ)+1)^4*C:=by
   intro k hk t ht
   obtain ⟨-,hv0,hv1,-⟩:=cell L n k hL hk t ht
-  have e:fam x L (x-1-1-1-1) g0 g1 g2 t=Real.exp (-(4*L))*(Real.exp (-((x-4)*
-      (L-Real.log t)))*(g0+g1*(L-Real.log t)+g2*(L-Real.log t)^2)):=by
-    simp only [fam];rw [ <-mul_assoc,<-Real.exp_add];congr 2;ring
-  have e4:Real.exp (-(4*L))=1/((n:ℝ)+1)^4:=by
-    rw [Real.exp_neg,show (4:ℝ)*L=((4:ℕ):ℝ)*L by norm_num,Real.exp_nat_mul,hL,
-      Real.exp_log (by positivity),one_div]
+  have e:fam x L (x-1-1-1-1) g0 g1 g2 t=𝒝 (-(4*L))*(𝒝 (-((x-4)*
+      (L-𝒜 t)))*(g0+g1*(L-𝒜 t)+g2*(L-𝒜 t)^2)):=by
+    simp only [fam];rw [ <-mul_assoc,<-𝒨];congr 2;ring
+  have e4:𝒝 (-(4*L))=1/((n:ℝ)+1)^4:=by
+    rw [𝒻,show (4:ℝ)*L=((4:ℕ):ℝ)*L by norm_num,𝒳,hL, 𝒯 (by positivity),one_div]
   rw [e,e4]
   exact mul_le_mul_of_nonneg_left (hC _ hv0 hv1) (by positivity)
-lemma cI (x L:ℝ) (n:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (hx:3<=x) (g0 g1 g2 C:ℝ)
+lemma cI (x L:ℝ) (n:ℕ) (hL:L=𝒜 ((n:ℝ)+1)) (hx:3<=x) (g0 g1 g2 C:ℝ)
     (hC0:0<=C) (hC:∀ v,0<=v->v<=L->g0+g1*v+g2*v^2<=C):
     ∀ k∈Icc 1 n,∀ t∈Set.Icc (k:ℝ) (k+1),
       fam x L (x-1-1-1-1) g0 g1 g2 t<=1/((n:ℝ)+1)^3*C/k:=by
   intro k hk t ht
   obtain ⟨hk1,hv0,hv1,hlt⟩:=cell L n k hL hk t ht
-  have hw:Real.exp ((x-1-1-1-1)*Real.log t-x*L)<=Real.exp (-(3*L))/k:=by
-    rw [le_div_iff₀ (by linarith),<-Real.exp_log (show (0:ℝ)<k by linarith),<-Real.exp_add]
-    apply Real.exp_le_exp.mpr
+  have hw:𝒝 ((x-1-1-1-1)*𝒜 t-x*L)<=𝒝 (-(3*L))/k:=by
+    rw [le_div_iff₀ (by linarith),<-𝒯 (show (0:ℝ)<k by linarith),<-𝒨]
+    apply 𝒬.mpr
     nlinarith [mul_nonneg (show (0:ℝ)<=x-3 by linarith) hv0]
-  have e3:Real.exp (-(3*L))=1/((n:ℝ)+1)^3:=by
-    rw [Real.exp_neg,show (3:ℝ)*L=((3:ℕ):ℝ)*L by norm_num,Real.exp_nat_mul,hL,
-      Real.exp_log (by positivity),one_div]
+  have e3:𝒝 (-(3*L))=1/((n:ℝ)+1)^3:=by
+    rw [𝒻,show (3:ℝ)*L=((3:ℕ):ℝ)*L by norm_num,𝒳,hL, 𝒯 (by positivity),one_div]
   rw [e3] at hw
   simp only [fam]
-  calc _<=Real.exp ((x-1-1-1-1)*Real.log t-x*L)*C:=
-        mul_le_mul_of_nonneg_left (hC _ hv0 hv1) (Real.exp_pos _).le
+  calc _<=𝒝 ((x-1-1-1-1)*𝒜 t-x*L)*C:=
+        mul_le_mul_of_nonneg_left (hC _ hv0 hv1) (𝒤 _).le
     _<=1/((n:ℝ)+1)^3/k*C:=mul_le_mul_of_nonneg_right hw hC0
     _=_:=by ring
-lemma harm (n:ℕ):∑ k∈Icc 1 n,(1:ℝ)/(k:ℝ)<=1+Real.log ((n:ℝ)+1):=by
-  have key:∀ n:ℕ,1<=n->∑ k∈Icc 1 n,(1:ℝ)/(k:ℝ)<=1+Real.log n:=by
+lemma harm (n:ℕ):∑ k∈Icc 1 n,(1:ℝ)/(k:ℝ)<=1+𝒜 ((n:ℝ)+1):=by
+  have key:∀ n:ℕ,1<=n->∑ k∈Icc 1 n,(1:ℝ)/(k:ℝ)<=1+𝒜 n:=by
     intro n hn
-    induction n,hn using Nat.le_induction with
+    induction n,hn using 𝓆 with
     | base=>norm_num
     | succ m hm ih=>
       rw [sum_Icc_succ_top (by omega)]
       push_cast
       have hm0:(1:ℝ)<=m:=by exact_mod_cast hm
-      have h1:=Real.log_le_sub_one_of_pos (show (0:ℝ)<(m:ℝ)/((m:ℝ)+1) by positivity)
-      rw [Real.log_div (by positivity) (by positivity)] at h1
+      have h1:=𝒷 (show (0:ℝ)<(m:ℝ)/((m:ℝ)+1) by positivity)
+      rw [𝒿 (by positivity) (by positivity)] at h1
       have h2:(m:ℝ)/((m:ℝ)+1)-1=-(1/((m:ℝ)+1)):=by field_simp;ring
       linarith
-  rcases Nat.eq_zero_or_pos n with rfl | hn
+  rcases 𝓶 n with rfl | hn
   ·norm_num
   · have h:=key n hn
-    have:Real.log (n:ℝ)<=Real.log ((n:ℝ)+1):=Real.log_le_log (by exact_mod_cast hn) (by linarith)
+    have:𝒜 (n:ℝ)<=𝒜 ((n:ℝ)+1):=𝒪 (by exact_mod_cast hn) (by linarith)
     linarith
 lemma sII (n:ℕ) (C:ℝ) (hC:0<=C):
     -(∑ k∈Icc 1 n,-(1/((n:ℝ)+1)^4*C))<=C/((n:ℝ)+1)^3:=by
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
-  rw [sum_neg_distrib,neg_neg,sum_const,Nat.card_Icc,Nat.add_sub_cancel,nsmul_eq_mul]
+  rw [sum_neg_distrib,neg_neg,sum_const,Nat.card_Icc,𝒸,nsmul_eq_mul]
   rw [show C/((n:ℝ)+1)^3=((n:ℝ)+1)*(1/((n:ℝ)+1)^4*C) by
     first | (field_simp;ring1) | field_simp]
   exact mul_le_mul_of_nonneg_right (by linarith) (mul_nonneg (by positivity) hC)
 lemma sI (n:ℕ) (C:ℝ) (hC:0<=C):-(∑ k∈Icc 1 n,-(1/((n:ℝ)+1)^3*C/k))
-     <=C/((n:ℝ)+1)^3*(1+Real.log ((n:ℝ)+1)):=by
+     <=C/((n:ℝ)+1)^3*(1+𝒜 ((n:ℝ)+1)):=by
   rw [sum_neg_distrib,neg_neg]
   have e:∑ k∈Icc 1 n,1/((n:ℝ)+1)^3*C/(k:ℝ)=
       C/((n:ℝ)+1)^3*∑ k∈Icc 1 n,(1:ℝ)/k:=by
     rw [mul_sum];exact sum_congr rfl (fun k _=>by ring)
   rw [e];exact mul_le_mul_of_nonneg_left (harm n) (div_nonneg hC (by positivity))
-lemma setup (n:ℕ) (hn:22<=n):(23:ℝ)<=(n:ℝ)+1∧3<=Real.log ((n:ℝ)+1)∧
-    Real.log ((n:ℝ)+1)<=3/20*((n:ℝ)+1)∧Real.log ((n:ℝ)+1)^2<=9/20*((n:ℝ)+1)∧
-    Real.log ((n:ℝ)+1)^3<=27/20*((n:ℝ)+1):=by
+lemma setup (n:ℕ) (hn:22<=n):(23:ℝ)<=(n:ℝ)+1∧3<=𝒜 ((n:ℝ)+1)∧
+    𝒜 ((n:ℝ)+1)<=3/20*((n:ℝ)+1)∧𝒜 ((n:ℝ)+1)^2<=9/20*((n:ℝ)+1)∧
+    𝒜 ((n:ℝ)+1)^3<=27/20*((n:ℝ)+1):=by
   have hN23:(23:ℝ)<=(n:ℝ)+1:=by
     have:(22:ℝ)<=n:=by exact_mod_cast hn
     linarith
   have hN:(0:ℝ)<(n:ℝ)+1:=by linarith
-  have e3:Real.exp 3=Real.exp 1^3:=by rw [ <-Real.exp_nat_mul];norm_num
-  have he1:=Real.exp_one_gt_d9
-  have he2:=Real.exp_one_lt_d9
-  have h3lo:(20079/1000:ℝ)<=Real.exp 3:=by
+  have e3:𝒝 3=𝒝 1^3:=by rw [ <-𝒳];norm_num
+  have he1:=𝓗
+  have he2:=𝓖
+  have h3lo:(20079/1000:ℝ)<=𝒝 3:=by
     rw [e3];nlinarith [pow_le_pow_left₀ (by norm_num) he1.le 3]
-  have h3hi:Real.exp 3<=23:=by
-    rw [e3];nlinarith [pow_le_pow_left₀ (Real.exp_pos 1).le he2.le 3]
-  have hL3:3<=Real.log ((n:ℝ)+1):=by rw [Real.le_log_iff_exp_le hN];linarith
-  obtain ⟨d,hd⟩:∃ d,d=Real.log ((n:ℝ)+1)-3:=⟨_,rfl⟩
+  have h3hi:𝒝 3<=23:=by
+    rw [e3];nlinarith [pow_le_pow_left₀ (𝒤 1).le he2.le 3]
+  have hL3:3<=𝒜 ((n:ℝ)+1):=by rw [𝓫 hN];linarith
+  obtain ⟨d,hd⟩:∃ d,d=𝒜 ((n:ℝ)+1)-3:=⟨_,rfl⟩
   have hd0:0<=d:=by linarith
-  have hed:=Real.sum_le_exp_of_nonneg hd0 4
-  simp only [sum_range_succ,sum_range_zero,Nat.factorial] at hed
+  have hed:=𝔅 hd0 4
+  simp only [sum_range_succ,sum_range_zero,𝓂] at hed
   norm_num at hed
-  have hNd:(n:ℝ)+1=Real.exp 3*Real.exp d:=by
-    rw [ <-Real.exp_add,show 3+d=Real.log ((n:ℝ)+1) by linarith,Real.exp_log hN]
+  have hNd:(n:ℝ)+1=𝒝 3*𝒝 d:=by
+    rw [ <-𝒨,show 3+d=𝒜 ((n:ℝ)+1) by linarith,𝒯 hN]
   have hP:20079/1000*(1+d+d^2/2+d^3/6)<=(n:ℝ)+1:=by
     rw [hNd];exact mul_le_mul h3lo (by linarith) (by positivity) (by positivity)
-  have hLd:Real.log ((n:ℝ)+1)=d+3:=by linarith
+  have hLd:𝒜 ((n:ℝ)+1)=d+3:=by linarith
   have q2:=sq_nonneg d
   have q3:=pow_nonneg hd0 3
   refine ⟨hN23,hL3,?_,?_,?_⟩<;>rw [hLd]<;>nlinarith
 lemma fnf_eq (n:ℕ) (x:ℝ):WCM107534W.Fnf n x=
-    (1+2*∑ k∈Icc 1 n,fam x (Real.log ((n:ℝ)+1)) x 1 0 0 k)*
-      (∑ k∈Icc 1 n,fam x (Real.log ((n:ℝ)+1)) x 0 1 0 k)^2-
-    (∑ k∈Icc 1 n,fam x (Real.log ((n:ℝ)+1)) x 1 0 0 k)*
-      (1+∑ k∈Icc 1 n,fam x (Real.log ((n:ℝ)+1)) x 1 0 0 k)*
-      (∑ k∈Icc 1 n,fam x (Real.log ((n:ℝ)+1)) x 0 0 1 k):=by
+    (1+2*∑ k∈Icc 1 n,fam x (𝒜 ((n:ℝ)+1)) x 1 0 0 k)*
+      (∑ k∈Icc 1 n,fam x (𝒜 ((n:ℝ)+1)) x 0 1 0 k)^2-
+    (∑ k∈Icc 1 n,fam x (𝒜 ((n:ℝ)+1)) x 1 0 0 k)*
+      (1+∑ k∈Icc 1 n,fam x (𝒜 ((n:ℝ)+1)) x 1 0 0 k)*
+      (∑ k∈Icc 1 n,fam x (𝒜 ((n:ℝ)+1)) x 0 0 1 k):=by
   unfold WCM107534W.Fnf
-  have e:∀ c0 c1 c2:ℝ,∀ k:ℕ,fam x (Real.log ((n:ℝ)+1)) x c0 c1 c2 k=
-      Real.exp (x*(Real.log k-Real.log ((n:ℝ)+1)))*(c0+c1*(Real.log ((n:ℝ)+1)
-        -Real.log k)+c2*(Real.log ((n:ℝ)+1)-Real.log k)^2):=by
+  have e:∀ c0 c1 c2:ℝ,∀ k:ℕ,fam x (𝒜 ((n:ℝ)+1)) x c0 c1 c2 k= 𝒝 (x*(𝒜 k-𝒜 ((n:ℝ)+1)))*(c0+c1*(𝒜 ((n:ℝ)+1)
+        -𝒜 k)+c2*(𝒜 ((n:ℝ)+1)-𝒜 k)^2):=by
     intro c0 c1 c2 k;simp only [fam];congr 2;ring
   simp only [e];congr 1<;>congr 1<;>simp
 lemma famG_sum (n:ℕ) (x L:ℝ):∑ k∈Icc 1 n,fam x L x 2 (-4*(x+1)) ((x+1)^2) k=
@@ -5182,11 +5144,11 @@ lemma gMb (x b:ℝ) (h3:3<=x) (hb:x<=b):gM x<=x*((b-1)*(b-2)*(b-3)):=by
   have h:=mul_le_mul (mul_le_mul (by linarith:x-1<=b-1) (by linarith:x-2<=b-2) (by linarith)
     (by linarith)) (by linarith:x-3<=b-3) (by linarith) (by nlinarith)
   unfold gM;nlinarith [mul_le_mul_of_nonneg_left h (by linarith:(0:ℝ)<=x)]
-lemma ey (x L:ℝ) (n j:ℕ) (hL:L=Real.log ((n:ℝ)+1)) (hx:(j:ℝ)<=x):
-    Real.exp (-(x*L))<=1/((n:ℝ)+1)^j:=by
+lemma ey (x L:ℝ) (n j:ℕ) (hL:L=𝒜 ((n:ℝ)+1)) (hx:(j:ℝ)<=x):
+    𝒝 (-(x*L))<=1/((n:ℝ)+1)^j:=by
   have hN:(0:ℝ)<(n:ℝ)+1:=by positivity
-  have hL0:0<=L:=by rw [hL];exact Real.log_nonneg (by linarith [(Nat.cast_nonneg n:(0:ℝ)<=n)])
-  rw [one_div,<-Real.exp_log hN,<-Real.exp_nat_mul,<-Real.exp_neg,<-hL,Real.exp_le_exp]
+  have hL0:0<=L:=by rw [hL];exact 𝒩 (by linarith [(𝒧 n:(0:ℝ)<=n)])
+  rw [one_div,<-𝒯 hN,<-𝒳,<-𝒻,<-hL,𝒬]
   nlinarith [mul_le_mul_of_nonneg_right hx hL0]
 lemma tQa (x:ℝ) (ha:4<=x):0<=9*((x-3)*(x-2)*(x+1)/12)-3*(x^2/2-4*x/3+1/6)-(2/3-x/2):=by
   have hu:0<=x-4:=by linarith
@@ -5204,12 +5166,12 @@ lemma cBB (x:ℝ) (ha:4<=x) (hb:x<=11):0<=539*(x-4)^2+32-gM x:=by
 lemma cDG (x:ℝ) (ha:4<=x) (hb:x<=11):0<=4*(6000+G0 x)*(3000*(x-4)^2+G2 x)-(6000*(x-4)+G1 x)^2:=by
   refine WCM107534D4.nn_of 282475249 (by norm_num) (S:=WCM107534D4.bb1 (x-4) (11-x) 10 [12234800,571775440,12398878168,114177991904,585517698864,1833437626608,3576930852432,4250916817536,2845123468416,853776519552,26118192384] 0) ?_
     (WCM107534D4.bb1_nn (by linarith) (by linarith) 10 _ 0)
-  simp only [G0,G1,G2,gM,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [G0,G1,G2,gM,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma cT2 (x:ℝ) (ha:4<=x) (hb:x<=11):0<=1-(1/23)^2*((x+1)*(2*x^2-1)/12+50)-(1/23)^3*((x+1)^4*(9/20)/15)-(1/23)^4*((x+1)^4*(9/20*x/8+1078/480)+(x+1)*x*6000/1440+(x+1)^3*3382/360)-(1/23)^5*(3/2*(x+1)^4+(x+1)^3/6):=by
   refine WCM107534D4.nn_of 778864440967200 (by norm_num) (S:=WCM107534D4.bb1 (x-4) (11-x) 5 [40287707350,192994856225,354468913000,298628612400,102661371816,5637966336] 0) ?_
     (WCM107534D4.bb1_nn (by linarith) (by linarith) 5 _ 0)
-  simp only [WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma tG1 (x:ℝ) (ha:3<=x):0<=3*x^4-13*x^3+13*x^2+2*x-3:=by
   have hu:0<=x-3:=by linarith
@@ -5234,37 +5196,37 @@ lemma tG03 (x:ℝ) (ha:3<=x):0<=-(G0 x+3*G1 x):=by
 lemma cT1 (x:ℝ) (ha:3<=x) (hb:x<=4):0<=1-1/23*P1 x (3/20) (9/20)-(1/23)^3*P3 x (3/20) (9/20) (27/20)-(1/23)^4*P4 x:=by
   refine WCM107534D4.nn_of 1343236800 (by norm_num) (S:=WCM107534D4.bb1 (x-3) (4-x) 8 [1245094976,9601258704,31979391368,59795891212,68133361799,47839606900,19750370082,4164198028,292736205] 0) ?_
     (WCM107534D4.bb1_nn (by linarith) (by linarith) 8 _ 0)
-  simp only [P1,P3,P4,be,G1,gB,gM,WCM107534D4.bb1,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one,Nat.reduceSub,Nat.reduceAdd]
+  simp only [P1,P3,P4,be,G1,gB,gM,WCM107534D4.bb1,𝒞,𝒡,𝒥,𝒢,𝒣]
   ring
 lemma phiII (x L v:ℝ) (hx4:4<=x) (hx11:x<=11) (hv0:0<=v) (hvL:v<=L):
-    Real.exp (-((x-4)*v))*(gM x+0*v+0*v^2)<=gM x∧
-    Real.exp (-((x-4)*v))*(-gA x+-gM x*v+-0*v^2)<=3382∧
-    Real.exp (-((x-4)*v))*(gB x+hB x*v+gM x*v^2)<=1078+32*L^2∧
-    Real.exp (-((x-4)*v))*(-G0 x+-G1 x*v+-G2 x*v^2)<=6000:=by
+    𝒝 (-((x-4)*v))*(gM x+0*v+0*v^2)<=gM x∧
+    𝒝 (-((x-4)*v))*(-gA x+-gM x*v+-0*v^2)<=3382∧
+    𝒝 (-((x-4)*v))*(gB x+hB x*v+gM x*v^2)<=1078+32*L^2∧
+    𝒝 (-((x-4)*v))*(-G0 x+-G1 x*v+-G2 x*v^2)<=6000:=by
   have ha:0<=(x-4)*v:=mul_nonneg (by linarith) hv0
-  have he:=Real.quadratic_le_exp_of_nonneg ha
-  have he1:Real.exp (-((x-4)*v))<=1:=Real.exp_le_one_iff.mpr (by linarith)
-  have he0:=(Real.exp_pos (-((x-4)*v))).le
+  have he:=𝓽 ha
+  have he1:𝒝 (-((x-4)*v))<=1:=𝓰.mpr (by linarith)
+  have he0:=(𝒤 (-((x-4)*v))).le
   have hM:=gM0 x (by linarith)
   have hq:0<=(2*x-3)*(x^2-3*x+1):=mul_nonneg (by linarith) (by nlinarith)
   refine ⟨?_,?_,?_,?_⟩
   ·simp only [zero_mul,add_zero];exact mul_le_of_le_one_left hM he1
   · have h1:(2*x-3)*(x^2-3*x+1)<=19*89:=
       mul_le_mul (by linarith) (by nlinarith) (by nlinarith) (by norm_num)
-    calc _<=Real.exp (-((x-4)*v))*(-gA x):=
+    calc _<=𝒝 (-((x-4)*v))*(-gA x):=
           mul_le_mul_of_nonneg_left (by nlinarith [mul_nonneg hM hv0]) he0
       _<=-gA x:=mul_le_of_le_one_left (by unfold gA;linarith) he1
       _<=3382:=by unfold gA;linarith
-  · rw [Real.exp_neg,inv_mul_le_iff₀ (Real.exp_pos _)]
+  · rw [𝒻,inv_mul_le_iff₀ (𝒤 _)]
     have c2:=cBB x hx4 hx11
     have c0:0<=1078-gB x:=by
       unfold gB;nlinarith [mul_nonneg (by linarith:(0:ℝ)<=11-x) (by linarith:(0:ℝ)<=x+8)]
     have c1:0<=-hB x:=by unfold hB;linarith
-    have h2:=mul_le_mul_of_nonneg_right (Real.one_le_exp ha) (show (0:ℝ)<=32*L^2 by positivity)
+    have h2:=mul_le_mul_of_nonneg_right (𝔚 ha) (show (0:ℝ)<=32*L^2 by positivity)
     have h3:=pow_le_pow_left₀ hv0 hvL 2
     nlinarith [mul_nonneg (add_nonneg (mul_nonneg (by norm_num:(0:ℝ)<=1078) (by linarith:(0:ℝ)<=x-4))
       c1) hv0,mul_nonneg c2 (sq_nonneg v)]
-  · rw [Real.exp_neg,inv_mul_le_iff₀ (Real.exp_pos _)]
+  · rw [𝒻,inv_mul_le_iff₀ (𝒤 _)]
     have hD:=cDG x hx4 hx11
     have hG2:0<G2 x:=by
       unfold G2 gM
@@ -5322,16 +5284,16 @@ theorem stripII (n:ℕ) (hn:22<=n) (x:ℝ) (hx4:4<=x) (hx11:x<=11):
     0<=WCM107534W.Fnf n x:=by
   obtain ⟨hN23,hL3,hl1,hl2,-⟩:=setup n hn
   rw [fnf_eq]
-  obtain ⟨L,hL⟩:∃ L,L=Real.log ((n:ℝ)+1):=⟨_,rfl⟩
+  obtain ⟨L,hL⟩:∃ L,L=𝒜 ((n:ℝ)+1):=⟨_,rfl⟩
   rw [ <-hL] at hL3 hl1 hl2 ⊢
   have hN:(0:ℝ)<(n:ℝ)+1:=by linarith
   have hs:(0:ℝ)<x+1:=by linarith
   obtain ⟨hp0,hp1,hBp,hAp,-⟩:=pf x L (by linarith) (by linarith)
-  have hy0:0<=Real.exp (-(x*L)):=(Real.exp_pos _).le
+  have hy0:0<=𝒝 (-(x*L)):=(𝒤 _).le
   have hy:=ey x L n 4 hL (by push_cast;linarith)
   have hM:=gM0 x (by linarith)
   have hMu:=famM 1 x L n hL hs (fun _=>0) (fun k _ t _=>by
-    simp only [fam,one_mul,zero_mul,add_zero];exact mul_nonneg (Real.exp_pos _).le hM)
+    simp only [fam,one_mul,zero_mul,add_zero];exact mul_nonneg (𝒤 _).le hM)
   have hMl:=famM (-1) x L n hL hs (fun _=>-(1/((n:ℝ)+1)^4*gM x)) (fun k hk t ht=>by
     have:=cII x L n hL _ 0 0 _ (fun v h0 h1=>(phiII x L v hx4 hx11 h0 h1).1) k hk t ht
     beta_reduce;linarith)
@@ -5357,7 +5319,7 @@ theorem stripII (n:ℕ) (hn:22<=n) (x:ℝ) (hx4:4<=x) (hx11:x<=11):
   set A:=∑ k∈Icc 1 n,fam x L x 0 1 0 k
   set B:=∑ k∈Icc 1 n,fam x L x 0 0 1 k
   have hS0:0<=S:=sum_nonneg (fun k _=>by
-    simp only [fam,mul_one,zero_mul,add_zero];exact (Real.exp_pos _).le)
+    simp only [fam,mul_one,zero_mul,add_zero];exact (𝒤 _).le)
   have hQG:QG x L<=0:=by
     unfold QG be
     nlinarith [tQa x hx4,mul_nonneg (by linarith:(0:ℝ)<=L-3) (add_nonneg (mul_nonneg
@@ -5448,12 +5410,12 @@ theorem stripI (n:ℕ) (hn:22<=n) (x:ℝ) (hx3:3<=x) (hx4:x<=4):
     0<=WCM107534W.Fnf n x:=by
   obtain ⟨hN23,hL3,hl1,hl2,hl3⟩:=setup n hn
   rw [fnf_eq]
-  obtain ⟨L,hL⟩:∃ L,L=Real.log ((n:ℝ)+1):=⟨_,rfl⟩
+  obtain ⟨L,hL⟩:∃ L,L=𝒜 ((n:ℝ)+1):=⟨_,rfl⟩
   rw [ <-hL] at hL3 hl1 hl2 hl3 ⊢
   have hN:(0:ℝ)<(n:ℝ)+1:=by linarith
   have hs:(0:ℝ)<x+1:=by linarith
   obtain ⟨hp0,hp1,hBp,-,hQ⟩:=pf x L hx3 (by linarith)
-  have hy0:0<=Real.exp (-(x*L)):=(Real.exp_pos _).le
+  have hy0:0<=𝒝 (-(x*L)):=(𝒤 _).le
   have hy:=ey x L n 3 hL (by push_cast;linarith)
   have hM:=gM0 x hx3
   have hg:gM x<=24:=by nlinarith [gMb x 4 hx3 hx4]
@@ -5462,7 +5424,7 @@ theorem stripI (n:ℕ) (hn:22<=n) (x:ℝ) (hx3:3<=x) (hx4:x<=4):
     have:=tG03 x hx3;nlinarith [mul_le_mul_of_nonneg_left hL3 hG1]
   have hB0:0<=gB x:=by unfold gB;nlinarith
   have hMu:=famM 1 x L n hL hs (fun _=>0) (fun k _ t _=>by
-    simp only [fam,one_mul,zero_mul,add_zero];exact mul_nonneg (Real.exp_pos _).le hM)
+    simp only [fam,one_mul,zero_mul,add_zero];exact mul_nonneg (𝒤 _).le hM)
   have hMl:=famM (-1) x L n hL hs (fun k=>-(1/((n:ℝ)+1)^3*gM x/k)) (fun k hk t ht=>by
     have:=cI x L n hL hx3 (gM x) 0 0 (gM x) hM (fun v _ _=>by simp) k hk t ht
     beta_reduce;linarith)
@@ -5486,7 +5448,7 @@ theorem stripI (n:ℕ) (hn:22<=n) (x:ℝ) (hx3:3<=x) (hx4:x<=4):
   set A:=∑ k∈Icc 1 n,fam x L x 0 1 0 k
   set B:=∑ k∈Icc 1 n,fam x L x 0 0 1 k
   have hS0:0<=S:=sum_nonneg (fun k _=>by
-    simp only [fam,mul_one,zero_mul,add_zero];exact (Real.exp_pos _).le)
+    simp only [fam,mul_one,zero_mul,add_zero];exact (𝒤 _).le)
   have hbe:=tbe x hx3
   have hyp:=mul_le_mul_of_nonneg_left hp0 hy0
   have hyp1:=mul_le_mul_of_nonneg_left hp1 hy0
@@ -5523,31 +5485,23 @@ open Finset
 noncomputable def ev:List ℤ->ℝ->ℝ
   | [],_=>0
   | c::cs,x=>(c:ℝ)+x*ev cs x
-noncomputable def padd (p:List ℤ):List ℤ->List ℤ:=
-  List.rec (motive:=fun _=>List ℤ->List ℤ) (fun q=>q)
-    (fun a p ih q=>List.rec (motive:=fun _=>List ℤ) (a::p) (fun b q _=>Int.add a b::ih q) q) p
-noncomputable def psm (k:ℤ) (p:List ℤ):List ℤ:=
-  List.rec (motive:=fun _=>List ℤ) [] (fun a _ ih=>Int.mul k a::ih) p
-noncomputable def pmul (p q:List ℤ):List ℤ:=
-  List.rec (motive:=fun _=>List ℤ) [] (fun a _ ih=>padd (psm a q) (Int.ofNat 0::ih)) p
-noncomputable def psq (p:List ℤ):List ℤ:=
-  List.rec (motive:=fun _=>List ℤ) []
-    (fun a r ih=>Int.mul a a::padd (psm (Int.add a a) r) (Int.ofNat 0::ih)) p
-noncomputable def psub (p q:List ℤ):List ℤ:=padd p (psm (Int.negSucc 0) q)
-noncomputable def nsum (p:List ℤ):ℤ:=
-  List.rec (motive:=fun _=>ℤ) (Int.ofNat 0)
-    (fun c _ ih=>Int.casesOn (motive:=fun _=>ℤ) c (fun _=>ih) (fun _=>Int.add c ih)) p
-noncomputable def nnb (v:ℤ):Bool:=Int.casesOn (motive:=fun _=>Bool) v (fun _=>true) (fun _=>false)
-noncomputable def posb (v:ℤ):Bool:=
-  Int.casesOn (motive:=fun _=>Bool) v (fun k=>Nat.casesOn (motive:=fun _=>Bool) k false (fun _=>true))
+noncomputable def padd (p:List ℤ):List ℤ->List ℤ:= 𝒹 (motive:=fun _=>List ℤ->List ℤ) (fun q=>q)
+    (fun a p ih q=>𝒹 (motive:=fun _=>List ℤ) (a::p) (fun b q _=>Int.add a b::ih q) q) p
+noncomputable def psm (k:ℤ) (p:List ℤ):List ℤ:= 𝒹 (motive:=fun _=>List ℤ) [] (fun a _ ih=>Int.mul k a::ih) p
+noncomputable def pmul (p q:List ℤ):List ℤ:= 𝒹 (motive:=fun _=>List ℤ) [] (fun a _ ih=>padd (psm a q) (𝓅 0::ih)) p
+noncomputable def psq (p:List ℤ):List ℤ:= 𝒹 (motive:=fun _=>List ℤ) []
+    (fun a r ih=>Int.mul a a::padd (psm (Int.add a a) r) (𝓅 0::ih)) p
+noncomputable def psub (p q:List ℤ):List ℤ:=padd p (psm (𝔍 0) q)
+noncomputable def nsum (p:List ℤ):ℤ:= 𝒹 (motive:=fun _=>ℤ) (𝓅 0)
+    (fun c _ ih=>𝓦 (motive:=fun _=>ℤ) c (fun _=>ih) (fun _=>Int.add c ih)) p
+noncomputable def nnb (v:ℤ):Bool:=𝓦 (motive:=fun _=>Bool) v (fun _=>true) (fun _=>false)
+noncomputable def posb (v:ℤ):Bool:= 𝓦 (motive:=fun _=>Bool) v (fun k=>Nat.casesOn (motive:=fun _=>Bool) k false (fun _=>true))
     (fun _=>false)
-noncomputable def okL (p:List ℤ):Bool:=
-  List.rec (motive:=fun _=>Bool) true (fun c cs _=>nnb (Int.add c (nsum cs))) p
-noncomputable def okS (p:List ℤ):Bool:=
-  List.rec (motive:=fun _=>Bool) false (fun c cs _=>posb (Int.add c (nsum cs))) p
+noncomputable def okL (p:List ℤ):Bool:= 𝒹 (motive:=fun _=>Bool) true (fun c cs _=>nnb (Int.add c (nsum cs))) p
+noncomputable def okS (p:List ℤ):Bool:= 𝒹 (motive:=fun _=>Bool) false (fun c cs _=>posb (Int.add c (nsum cs))) p
 lemma nnb_sound (v:ℤ) (h:nnb v=true):0<=v:=by
   cases v with
-  | ofNat k=>exact Int.natCast_nonneg k
+  | ofNat k=>exact 𝓷 k
   | negSucc k=>simp [nnb] at h
 lemma posb_sound (v:ℤ) (h:posb v=true):0<v:=by
   cases v with
@@ -5560,32 +5514,32 @@ lemma ev_padd:∀ (p q:List ℤ) (x:ℝ),ev (padd p q) x=ev p x+ev q x
   | a::p,[],x=>by simp [padd,ev]
   | a::p,b::q,x=>by
     have e:padd (a::p) (b::q)=Int.add a b::padd p q:=rfl
-    rw [e];simp only [ev,ev_padd p q x,Int.add_def];push_cast;ring
+    rw [e];simp only [ev,ev_padd p q x,𝓭];push_cast;ring
 lemma ev_psm (k:ℤ):∀ (p:List ℤ) (x:ℝ),ev (psm k p) x=k*ev p x
   | [],x=>by simp [psm,ev]
   | a::p,x=>by
     have e:psm k (a::p)=Int.mul k a::psm k p:=rfl
-    rw [e];simp only [ev,ev_psm k p x,Int.mul_def];push_cast;ring
+    rw [e];simp only [ev,ev_psm k p x,𝔎];push_cast;ring
 lemma ev_pmul:∀ (p q:List ℤ) (x:ℝ),ev (pmul p q) x=ev p x*ev q x
   | [],q,x=>by simp [pmul,ev]
   | a::p,q,x=>by
-    have e:pmul (a::p) q=padd (psm a q) (Int.ofNat 0::pmul p q):=rfl
+    have e:pmul (a::p) q=padd (psm a q) (𝓅 0::pmul p q):=rfl
     rw [e];simp only [ev_padd,ev_psm,ev,ev_pmul p q x];push_cast;ring
 lemma ev_psq:∀ (p:List ℤ) (x:ℝ),ev (psq p) x=ev p x^2
   | [],x=>by simp [psq,ev]
   | a::p,x=>by
-    have e:psq (a::p)=Int.mul a a::padd (psm (Int.add a a) p) (Int.ofNat 0::psq p):=rfl
-    rw [e];simp only [ev,ev_padd,ev_psm,ev_psq p x,Int.mul_def,Int.add_def];push_cast;ring
+    have e:psq (a::p)=Int.mul a a::padd (psm (Int.add a a) p) (𝓅 0::psq p):=rfl
+    rw [e];simp only [ev,ev_padd,ev_psm,ev_psq p x,𝔎,𝓭];push_cast;ring
 lemma ev_psub (p q:List ℤ) (x:ℝ):ev (psub p q) x=ev p x-ev q x:=by
   simp only [psub,ev_padd,ev_psm];push_cast;ring
 lemma nsum_cons (c:ℤ) (cs:List ℤ):nsum (c::cs)=min c 0+nsum cs:=by
   cases c with
   | ofNat k=>
-    have e:nsum (Int.ofNat k::cs)=nsum cs:=rfl
-    rw [e,Int.ofNat_eq_coe,min_eq_right (Int.natCast_nonneg k)];simp
+    have e:nsum (𝓅 k::cs)=nsum cs:=rfl
+    rw [e,Int.ofNat_eq_coe,min_eq_right (𝓷 k)];simp
   | negSucc k=>
-    have e:nsum (Int.negSucc k::cs)=Int.add (Int.negSucc k) (nsum cs):=rfl
-    rw [e,min_eq_left (Int.negSucc_lt_zero k).le,Int.add_def]
+    have e:nsum (𝔍 k::cs)=Int.add (𝔍 k) (nsum cs):=rfl
+    rw [e,min_eq_left (𝔒 k).le,𝓭]
 lemma nsum_nonpos:∀ p:List ℤ,nsum p<=0
   | []=>le_of_eq rfl
   | c::cs=>by rw [nsum_cons];have:=min_le_right c 0;have:=nsum_nonpos cs;omega
@@ -5606,7 +5560,7 @@ lemma ev_ge (p:List ℤ) (s:ℝ) (h0:0<=s) (h1:s<=1):
   have hn:((nsum p:ℤ):ℝ)<=0:=by exact_mod_cast nsum_nonpos p
   have h5:((nsum p:ℤ):ℝ)<=s*((nsum p:ℤ):ℝ):=by nlinarith
   have h4:s*((nsum p:ℤ):ℝ)<=s*ev p s:=mul_le_mul_of_nonneg_left this h0
-  simp only [ev,Int.add_def];push_cast;linarith
+  simp only [ev,𝓭];push_cast;linarith
 lemma okL_sound (p:List ℤ) (h:okL p=true) (s:ℝ) (h0:0<=s) (h1:s<=1):0<=ev p s:=by
   cases p with
   | nil=>simp [ev]
@@ -5625,27 +5579,27 @@ lemma okS_sound (p:List ℤ) (h:okS p=true) (s:ℝ) (h0:0<=s) (h1:s<=1):0<ev p s
     linarith
 lemma ev_append:∀ (l1 l2:List ℤ) (t:ℝ),ev (l1++l2) t=ev l1 t+t^l1.length*ev l2 t
   | [],l2,t=>by simp [ev]
-  | c::l1,l2,t=>by simp only [List.cons_append,ev,ev_append l1 l2 t,List.length_cons];ring
+  | c::l1,l2,t=>by simp only [𝓾,ev,ev_append l1 l2 t,𝓧];ring
 lemma ev_mapRange (f:ℕ->ℤ) (t:ℝ):∀ n:ℕ,
-    ev ((List.range n).map f) t=∑ k∈range n,(f k:ℝ)*t^k
+    ev ((𝔯 n).map f) t=∑ k∈range n,(f k:ℝ)*t^k
   | 0=>by simp [ev]
   | n+1=>by
-    rw [List.range_succ,List.map_append,ev_append,ev_mapRange f t n,Finset.sum_range_succ]
+    rw [𝕇,𝕊,ev_append,ev_mapRange f t n,𝒭]
     simp [ev];ring
-def ecoef (σ c cd:ℤ) (n k:ℕ):ℤ:=σ^k*c^k*cd^(n-k)*((n:ℤ)*(Nat.descFactorial n (n-k):ℤ))
+def ecoef (σ c cd:ℤ) (n k:ℕ):ℤ:=σ^k*c^k*cd^(n-k)*((n:ℤ)*(𝔗 n (n-k):ℤ))
 def epoly (σ c cd:ℤ) (n:ℕ) (ε:ℤ):List ℤ:=
-  (List.range n).map (ecoef σ c cd n)++[ε*((n:ℤ)+1)*c^n]
+  (𝔯 n).map (ecoef σ c cd n)++[ε*((n:ℤ)+1)*c^n]
 lemma ev_epoly (σ c cd:ℤ) (n:ℕ) (hn:0<n) (ε:ℤ) (hcd:(cd:ℝ)≠0) (t:ℝ):
     ev (epoly σ c cd n ε) t=(n*n.factorial*(cd:ℝ)^n)*
       (∑ k∈range n,(σ*c*t/cd)^k/k.factorial+
         ε*((c*t/cd)^n*(((n:ℝ)+1)/(n.factorial*n)))):=by
-  rw [epoly,ev_append,ev_mapRange,List.length_map,List.length_range,
-    mul_add (↑n*↑n.factorial*(cd:ℝ)^n),Finset.mul_sum]
+  rw [epoly,ev_append,ev_mapRange,𝕏,𝕍,
+    mul_add (↑n*↑n.factorial*(cd:ℝ)^n),𝓬]
   congr 1
-  · apply Finset.sum_congr rfl
+  · apply 𝓹 rfl
     intro k hk
-    have hk':k<=n:=(Finset.mem_range.mp hk).le
-    have hf:(k.factorial:ℝ)*(Nat.descFactorial n (n-k):ℝ)=n.factorial:=by
+    have hk':k<=n:=(𝓺.mp hk).le
+    have hf:(k.factorial:ℝ)*(𝔗 n (n-k):ℝ)=n.factorial:=by
       have:=Nat.factorial_mul_descFactorial (show n-k<=n by omega)
       rw [show n-(n-k)=k by omega] at this
       exact_mod_cast this
@@ -5662,8 +5616,8 @@ lemma ev_epoly (σ c cd:ℤ) (n:ℕ) (hn:0<n) (ε:ℤ) (hcd:(cd:ℝ)≠0) (t:ℝ
     field_simp
 lemma exp_epoly (σ c cd:ℤ) (n:ℕ) (hn:0<n) (hσ:σ=1∨σ=-1) (hc:0<=c) (hcd:0<cd)
     (hccd:c<=cd) (t:ℝ) (ht0:0<=t) (ht1:t<=1):
-    ev (epoly σ c cd n (-1)) t/(n*n.factorial*(cd:ℝ)^n)<=Real.exp (σ*c*t/cd)∧
-    Real.exp (σ*c*t/cd)<=ev (epoly σ c cd n 1) t/(n*n.factorial*(cd:ℝ)^n):=by
+    ev (epoly σ c cd n (-1)) t/(n*n.factorial*(cd:ℝ)^n)<=𝒝 (σ*c*t/cd)∧
+    𝒝 (σ*c*t/cd)<=ev (epoly σ c cd n 1) t/(n*n.factorial*(cd:ℝ)^n):=by
   have hcd':(0:ℝ)<cd:=by exact_mod_cast hcd
   have hc':(0:ℝ)<=c:=by exact_mod_cast hc
   have hD:(0:ℝ)<n*n.factorial*(cd:ℝ)^n:=by positivity
@@ -5675,7 +5629,7 @@ lemma exp_epoly (σ c cd:ℤ) (n:ℕ) (hn:0<n) (hσ:σ=1∨σ=-1) (hc:0<=c) (hcd
     rw [hay,div_le_one hcd']
     have:(c:ℝ)<=cd:=by exact_mod_cast hccd
     nlinarith
-  have hb:=Real.exp_bound hy1 hn
+  have hb:=𝔃 hy1 hn
   rw [hay] at hb
   have hb':=abs_le.mp hb
   rw [ev_epoly _ _ _ _ hn _ hcd'.ne',ev_epoly _ _ _ _ hn _ hcd'.ne',mul_div_cancel_left₀ _ hD.ne',
@@ -5695,7 +5649,7 @@ noncomputable def P2r (βh ql qh ah E Q:ℝ):ℝ:=
 lemma aux12 (j:ℝ) (hj:3<=j):0<=12*j^2-12*j-1:=by nlinarith
 set_option maxHeartbeats 1000000 in
 theorem econd_cert (x:ℝ) (j:ℕ) (hj:3<=j) (hx:3<=x) (βh ql qh al ah:ℝ)
-    (hβ:Real.log (((j:ℝ)+1)/j)/Real.log (((j:ℝ)+2)/((j:ℝ)+1))<=βh)
+    (hβ:𝒜 (((j:ℝ)+1)/j)/𝒜 (((j:ℝ)+2)/((j:ℝ)+1))<=βh)
     (hql0:0<ql) (hql:ql<=((j:ℝ)+1)^x/((j:ℝ)+2)^x)
     (hqh:((j:ℝ)+1)^x/((j:ℝ)+2)^x<=qh) (hal0:0<=al)
     (hal:al<=(j:ℝ)^x/((j:ℝ)+2)^x) (hah:(j:ℝ)^x/((j:ℝ)+2)^x<=ah)
@@ -5707,11 +5661,11 @@ theorem econd_cert (x:ℝ) (j:ℕ) (hj:3<=j) (hx:3<=x) (βh ql qh al ah:ℝ)
   have hj0:(0:ℝ)<j:=by exact_mod_cast (show 0<j by omega)
   have hj3:(3:ℝ)<=j:=by exact_mod_cast hj
   have hN:(0:ℝ)<(j:ℝ)+2:=by positivity
-  have hc0:0<((j:ℝ)+2)^x:=Real.rpow_pos_of_pos hN x
+  have hc0:0<((j:ℝ)+2)^x:=𝒠 hN x
   set a1:=((j:ℝ)+1)^x/((j:ℝ)+2)^x with ha1def
   set a2:=(j:ℝ)^x/((j:ℝ)+2)^x with ha2def
-  have ha1:0<a1:=div_pos (Real.rpow_pos_of_pos (by positivity) x) hc0
-  have ha2:0<a2:=div_pos (Real.rpow_pos_of_pos hj0 x) hc0
+  have ha1:0<a1:=div_pos (𝒠 (by positivity) x) hc0
+  have ha2:0<a2:=div_pos (𝒠 hj0 x) hc0
   have hx1:(0:ℝ)<x+1:=by linarith
   set W2:=(j:ℝ)/(x+1)-1/2+x/(12*(j:ℝ)) with hW2
   have hW0:0<=W2:=by
@@ -5747,9 +5701,8 @@ theorem econd_cert (x:ℝ) (j:ℕ) (hj:3<=j) (hx:3<=x) (βh ql qh al ah:ℝ)
   have hqτ:qh*τ<=1:=by linarith [mul_le_mul_of_nonneg_right hqhS hτ0.le]
   have hql1:ql<=qh:=le_trans hql hqh
   have hβ0:0<=βh:=by
-    have h1:0<=Real.log (((j:ℝ)+1)/j):=Real.log_nonneg (by rw [le_div_iff₀ hj0];linarith)
-    have h2:0<Real.log (((j:ℝ)+2)/((j:ℝ)+1)):=
-      Real.log_pos (by rw [lt_div_iff₀ (by positivity)];linarith)
+    have h1:0<=𝒜 (((j:ℝ)+1)/j):=𝒩 (by rw [le_div_iff₀ hj0];linarith)
+    have h2:0<𝒜 (((j:ℝ)+2)/((j:ℝ)+1)):= 𝓎 (by rw [lt_div_iff₀ (by positivity)];linarith)
     exact le_trans (div_nonneg h1 h2.le) hβ
   set A:=(1+τ)*(1-ql*τ) with hA
   set B:=1-(ql+al)*τ with hB
@@ -5774,26 +5727,25 @@ theorem econd_cert (x:ℝ) (j:ℕ) (hj:3<=j) (hx:3<=x) (βh ql qh al ah:ℝ)
           -4*(D+βh*(D-E*qh))^2*(D-E*(ql+al))*D)/D^4:=by
       rw [hXe,hYe,hZe];first | (field_simp;ring) | field_simp
     rw [e];exact div_nonneg hP1 hD4.le
-  have hCA:βh*Real.sqrt A<C:=by
+  have hCA:βh*𝒦 A<C:=by
     have hC2:βh^2*A<C^2:=by
       have e:C^2-βh^2*A=((D+βh*(D-E*qh))^2-βh^2*((D+E)*(D-E*ql)))/D^2:=by
         rw [hXe,hZe];field_simp
       have:0<C^2-βh^2*A:=by rw [e];exact div_pos hP2 (by positivity)
       linarith
-    have h1:βh*Real.sqrt A=Real.sqrt (βh^2*A):=by
-      rw [Real.sqrt_mul (sq_nonneg _),Real.sqrt_sq hβ0]
-    rw [h1,<-Real.sqrt_sq (by linarith:(0:ℝ)<=C)]
-    exact Real.sqrt_lt_sqrt (by positivity) hC2
-  have hF3:0<C+Real.sqrt B-βh*Real.sqrt A:=by
-    have:=Real.sqrt_nonneg B;linarith
+    have h1:βh*𝒦 A=𝒦 (βh^2*A):=by
+      rw [𝓛 (sq_nonneg _),𝓄 hβ0]
+    rw [h1,<-𝓄 (by linarith:(0:ℝ)<=C)]
+    exact 𝔵 (by positivity) hC2
+  have hF3:0<C+𝒦 B-βh*𝒦 A:=by
+    have:=𝒽 B;linarith
   have hG:=WCO107534Pi.gen_of_pol βh A B C hβ0 hA0 hB0 hB1 hC1 hP hF3
   have hG2:=le_trans hG (WCO107534Pi.Gam_split βh a1 ql qh al τ hβ0 hτ0.le hql hqh)
   have hG3:=le_trans hG2 (WCO107534Pi.Gam_mono _ βh a1 a2 al τ ha1.le hτ0.le
     (by linarith [mul_le_mul_of_nonneg_right hqh hτ0.le]) hβ hal)
   have hSu2:a1+a2<=Su:=by linarith [mul_nonneg hah0.le hW0]
-  have hbN:0<Real.log (((j:ℝ)+2)/((j:ℝ)+1)):=
-    Real.log_pos (by rw [lt_div_iff₀ (by positivity)];linarith)
-  have hbn:0<=Real.log (((j:ℝ)+1)/j):=Real.log_nonneg (by rw [le_div_iff₀ hj0];linarith)
+  have hbN:0<𝒜 (((j:ℝ)+2)/((j:ℝ)+1)):= 𝓎 (by rw [lt_div_iff₀ (by positivity)];linarith)
+  have hbn:0<=𝒜 (((j:ℝ)+1)/j):=𝒩 (by rw [le_div_iff₀ hj0];linarith)
   rw [hτ] at hG3
   exact WCN107534E.econd_of_Sup x j (by omega) Su hS
     (WCO107534Pi.hU_of_Gam_Su _ _ a1 a2 Su hbN hbn ha1 ha2 hSu2 hG3)
@@ -5801,13 +5753,13 @@ end WCP107534H8
 namespace WCP107534H8
 open Finset WCM107534I
 lemma at_lo (w:ℝ) (hw0:0<=w) (hw1:w<1) (K:ℕ):
-    ∑ k∈range K,2*(1/(2*(k:ℝ)+1))*w^(2*k+1)<=Real.log (1+w)-Real.log (1-w):=by
-  have h:=Real.hasSum_log_sub_log_of_abs_lt_one (show |w| <1 by rw [abs_of_nonneg hw0];exact hw1)
+    ∑ k∈range K,2*(1/(2*(k:ℝ)+1))*w^(2*k+1)<=𝒜 (1+w)-𝒜 (1-w):=by
+  have h:=𝓯 (show |w| <1 by rw [abs_of_nonneg hw0];exact hw1)
   exact sum_le_hasSum (range K) (fun i _=>by positivity) h
 lemma at_hi (w:ℝ) (hw0:0<=w) (hw1:w<1) (K:ℕ):
-    Real.log (1+w)-Real.log (1-w)<=∑ k∈range K,2*(1/(2*(k:ℝ)+1))*w^(2*k+1)
+    𝒜 (1+w)-𝒜 (1-w)<=∑ k∈range K,2*(1/(2*(k:ℝ)+1))*w^(2*k+1)
       +2*(1/(2*(K:ℝ)+1))*w^(2*K+1)*(1-w^2)⁻¹:=by
-  have h:=Real.hasSum_log_sub_log_of_abs_lt_one (show |w| <1 by rw [abs_of_nonneg hw0];exact hw1)
+  have h:=𝓯 (show |w| <1 by rw [abs_of_nonneg hw0];exact hw1)
   set f:=fun k:ℕ=>(2:ℝ)*(1/(2*k+1))*w^(2*k+1) with hf
   have ht:=(hasSum_nat_add_iff' K).mpr h
   have hw2:w^2<1:=by nlinarith
@@ -5819,7 +5771,7 @@ lemma at_hi (w:ℝ) (hw0:0<=w) (hw1:w<1) (K:ℕ):
       rw [ <-pow_mul,<-pow_add];ring_nf
     rw [e]
     have h1:1/(2*((k+K:ℕ):ℝ)+1)<=1/(2*(K:ℝ)+1):=by
-      apply one_div_le_one_div_of_le (by positivity);push_cast;linarith [(Nat.cast_nonneg k:(0:ℝ)<=k)]
+      apply one_div_le_one_div_of_le (by positivity);push_cast;linarith [(𝒧 k:(0:ℝ)<=k)]
     have h2:0<=w^(2*K+1)*(w^2)^k:=by positivity
     push_cast at h1 ⊢
     nlinarith [mul_le_mul_of_nonneg_right h1 h2]
@@ -5832,8 +5784,8 @@ def atT (w:ℚ) (K:ℕ):ℚ:=2*(1/(2*(K:ℚ)+1))*w^(2*K+1)*(1-w^2)⁻¹
 def brl (w:ℚ):ℤ:=⌊atS w 12*CD⌋
 def brh (w:ℚ):ℤ:=⌈(atS w 12+atT w 12)*CD⌉
 lemma br_ok (w:ℚ) (hw0:0<=w) (hw1:w<1):
-    ((brl w:ℤ):ℝ)/CD<=Real.log (1+w)-Real.log (1-w)∧
-    Real.log (1+w)-Real.log (1-w)<=((brh w:ℤ):ℝ)/CD:=by
+    ((brl w:ℤ):ℝ)/CD<=𝒜 (1+w)-𝒜 (1-w)∧
+    𝒜 (1+w)-𝒜 (1-w)<=((brh w:ℤ):ℝ)/CD:=by
   have hw0':(0:ℝ)<=w:=by exact_mod_cast hw0
   have hw1':(w:ℝ)<1:=by exact_mod_cast hw1
   have hCD:(0:ℝ)<CD:=CD_pos
@@ -5844,21 +5796,21 @@ lemma br_ok (w:ℚ) (hw0:0<=w) (hw1:w<1):
   constructor
   · have h1:=Int.floor_le (atS w 12*CD)
     have h1':((brl w:ℤ):ℝ)<=((atS w 12:ℚ):ℝ)*CD:=by
-      have:=(Rat.cast_le (K:=ℝ)).mpr h1;push_cast at this;simpa [brl] using this
+      have:=(𝔌 (K:=ℝ)).mpr h1;push_cast at this;simpa [brl] using this
     rw [div_le_iff₀ hCD]
     have:=at_lo (w:ℝ) hw0' hw1' 12
     rw [ <-eS] at this;nlinarith
   · have h1:=Int.le_ceil ((atS w 12+atT w 12)*CD)
     have h1':(((atS w 12:ℚ):ℝ)+((atT w 12:ℚ):ℝ))*CD<=((brh w:ℤ):ℝ):=by
-      have:=(Rat.cast_le (K:=ℝ)).mpr h1;push_cast at this;simpa [brh] using this
+      have:=(𝔌 (K:=ℝ)).mpr h1;push_cast at this;simpa [brh] using this
     rw [le_div_iff₀ hCD]
     have:=at_hi (w:ℝ) hw0' hw1' 12
     rw [ <-eS,<-eT] at this;nlinarith
 lemma rpow_split (p m:ℝ) (hp:0<p) (hm:0< m) (x:ℝ) (xe:ℕ):
-    p^x/m^x=p^xe/m^xe*Real.exp (-(x-xe)*Real.log (m/p)):=by
-  rw [Real.rpow_def_of_pos hp,Real.rpow_def_of_pos hm,Real.log_div hm.ne' hp.ne']
-  rw [ <-Real.exp_log hp,<-Real.exp_log hm,<-Real.exp_nat_mul,<-Real.exp_nat_mul,Real.log_exp,Real.log_exp]
-  rw [ <-Real.exp_sub,<-Real.exp_sub,<-Real.exp_add]
+    p^x/m^x=p^xe/m^xe*𝒝 (-(x-xe)*𝒜 (m/p)):=by
+  rw [𝒴 hp,𝒴 hm,𝒿 hm.ne' hp.ne']
+  rw [ <-𝒯 hp,<-𝒯 hm,<-𝒳,<-𝒳,𝔋,𝔋]
+  rw [ <-𝓪,<-𝓪,<-𝒨]
   congr 1;ring
 def sg (l:Bool):ℤ:=if l then-1 else 1
 noncomputable def QLp (j n xe L:ℕ) (l:Bool) (bl bh:ℤ):List ℤ:=psm (((j:ℤ)+1)^xe) (epoly (sg l) (L*(if l then bh else bl)) CD n (-1))
@@ -5893,63 +5845,61 @@ noncomputable def ivOK (j n xe L:ℕ) (l:Bool) (bl bh cl ch bt:ℤ):Bool:=
 end WCP107534H8
 namespace WCP107534H8
 open Finset WCM107534I
-lemma bN_ok (j:ℕ):((brl (1/(2*j+3)):ℤ):ℝ)/CD<=Real.log (((j:ℝ)+2)/((j:ℝ)+1))∧
-    Real.log (((j:ℝ)+2)/((j:ℝ)+1))<=((brh (1/(2*j+3)):ℤ):ℝ)/CD:=by
+lemma bN_ok (j:ℕ):((brl (1/(2*j+3)):ℤ):ℝ)/CD<=𝒜 (((j:ℝ)+2)/((j:ℝ)+1))∧
+    𝒜 (((j:ℝ)+2)/((j:ℝ)+1))<=((brh (1/(2*j+3)):ℤ):ℝ)/CD:=by
   have hw0:(0:ℚ)<=1/(2*j+3):=by positivity
-  have hw1:(1:ℚ)/(2*j+3)<1:=by rw [div_lt_one (by positivity)];linarith [(Nat.cast_nonneg j:(0:ℚ)<=j)]
-  have hj:(0:ℝ)<=j:=Nat.cast_nonneg j
+  have hw1:(1:ℚ)/(2*j+3)<1:=by rw [div_lt_one (by positivity)];linarith [(𝒧 j:(0:ℚ)<=j)]
+  have hj:(0:ℝ)<=j:=𝒧 j
   have hw1':(1:ℝ)/(2*j+3)<1:=by rw [div_lt_one (by positivity)];linarith
-  have e:Real.log (((j:ℝ)+2)/((j:ℝ)+1))=
-      Real.log (1+((1/(2*j+3):ℚ):ℝ))-Real.log (1-((1/(2*j+3):ℚ):ℝ)):=by
+  have e:𝒜 (((j:ℝ)+2)/((j:ℝ)+1))= 𝒜 (1+((1/(2*j+3):ℚ):ℝ))-𝒜 (1-((1/(2*j+3):ℚ):ℝ)):=by
     push_cast
-    rw [ <-Real.log_div (by positivity) (ne_of_gt (by linarith))]
+    rw [ <-𝒿 (by positivity) (ne_of_gt (by linarith))]
     congr 1
     rw [div_eq_div_iff (by positivity) (ne_of_gt (by linarith))]
     field_simp;ring
   rw [e];exact br_ok _ hw0 hw1
-lemma b2_ok (j:ℕ) (hj:1<=j):((brl (2/(2*j+2)):ℤ):ℝ)/CD<=Real.log (((j:ℝ)+2)/j)∧
-    Real.log (((j:ℝ)+2)/j)<=((brh (2/(2*j+2)):ℤ):ℝ)/CD:=by
+lemma b2_ok (j:ℕ) (hj:1<=j):((brl (2/(2*j+2)):ℤ):ℝ)/CD<=𝒜 (((j:ℝ)+2)/j)∧
+    𝒜 (((j:ℝ)+2)/j)<=((brh (2/(2*j+2)):ℤ):ℝ)/CD:=by
   have hj1:(1:ℚ)<=j:=by exact_mod_cast hj
   have hw0:(0:ℚ)<=2/(2*j+2):=by positivity
   have hw1:(2:ℚ)/(2*j+2)<1:=by rw [div_lt_one (by positivity)];linarith
   have hj':(1:ℝ)<=j:=by exact_mod_cast hj
   have hw1':(2:ℝ)/(2*j+2)<1:=by rw [div_lt_one (by positivity)];linarith
-  have e:Real.log (((j:ℝ)+2)/j)=
-      Real.log (1+((2/(2*j+2):ℚ):ℝ))-Real.log (1-((2/(2*j+2):ℚ):ℝ)):=by
+  have e:𝒜 (((j:ℝ)+2)/j)= 𝒜 (1+((2/(2*j+2):ℚ):ℝ))-𝒜 (1-((2/(2*j+2):ℚ):ℝ)):=by
     push_cast
-    rw [ <-Real.log_div (by positivity) (ne_of_gt (by linarith))]
+    rw [ <-𝒿 (by positivity) (ne_of_gt (by linarith))]
     congr 1
     rw [div_eq_div_iff (by positivity) (ne_of_gt (by linarith))]
     field_simp;ring
   rw [e];exact br_ok _ hw0 hw1
 lemma beta_ok (j:ℕ) (hj:1<=j) (bl ch bt:ℤ) (h0:0<bl)
-    (hbl:(bl:ℝ)/CD<=Real.log (((j:ℝ)+2)/((j:ℝ)+1)))
-    (hch:Real.log (((j:ℝ)+2)/j)<=(ch:ℝ)/CD) (hbt:(((ch-bl:ℤ):ℚ)/(bl:ℚ))*CD<=bt):
-    Real.log (((j:ℝ)+1)/j)/Real.log (((j:ℝ)+2)/((j:ℝ)+1))<=(bt:ℝ)/CD:=by
+    (hbl:(bl:ℝ)/CD<=𝒜 (((j:ℝ)+2)/((j:ℝ)+1)))
+    (hch:𝒜 (((j:ℝ)+2)/j)<=(ch:ℝ)/CD) (hbt:(((ch-bl:ℤ):ℚ)/(bl:ℚ))*CD<=bt):
+    𝒜 (((j:ℝ)+1)/j)/𝒜 (((j:ℝ)+2)/((j:ℝ)+1))<=(bt:ℝ)/CD:=by
   have hj0:(0:ℝ)<j:=by exact_mod_cast hj
   have hC:=CD_pos
   have hl0:(0:ℝ)<bl:=by exact_mod_cast h0
-  set u:=Real.log (((j:ℝ)+2)/((j:ℝ)+1))
-  set v:=Real.log (((j:ℝ)+2)/j)
-  have e:Real.log (((j:ℝ)+1)/j)=v-u:=by
+  set u:=𝒜 (((j:ℝ)+2)/((j:ℝ)+1))
+  set v:=𝒜 (((j:ℝ)+2)/j)
+  have e:𝒜 (((j:ℝ)+1)/j)=v-u:=by
     simp only [u,v]
-    rw [ <-Real.log_div (by positivity) (by positivity)];congr 1;field_simp
+    rw [ <-𝒿 (by positivity) (by positivity)];congr 1;field_simp
   have hu:0<u:=lt_of_lt_of_le (by positivity) hbl
   have hq':(((ch:ℝ)-bl)/bl)*CD<=(bt:ℝ):=by
-    have:=(Rat.cast_le (K:=ℝ)).mpr hbt;push_cast at this;exact this
+    have:=(𝔌 (K:=ℝ)).mpr hbt;push_cast at this;exact this
   have hq2:((ch:ℝ)-bl)*CD<=(bt:ℝ)*bl:=by
     rw [div_mul_eq_mul_div,div_le_iff₀ hl0] at hq';exact hq'
   rw [e,div_le_div_iff₀ hu hC]
   have hu':(bl:ℝ)<=u*CD:=by rwa [div_le_iff₀ hC] at hbl
   have hv':v*CD<=(ch:ℝ):=by rwa [le_div_iff₀ hC] at hch
-  have hv0:0<=v:=Real.log_nonneg (by rw [le_div_iff₀ hj0];linarith)
-  have hvu:u<=v:=Real.log_le_log (by positivity) (by gcongr;linarith)
+  have hv0:0<=v:=𝒩 (by rw [le_div_iff₀ hj0];linarith)
+  have hvu:u<=v:=𝒪 (by positivity) (by gcongr;linarith)
   have hb0:(0:ℝ)<=CD+bt:=by
     have:(0:ℝ)<=(ch:ℝ)-bl:=by nlinarith
     nlinarith
   nlinarith [mul_le_mul_of_nonneg_right hu' hb0]
-lemma rb_gen (p m:ℝ) (hp:0<p) (hm:0< m) (bl bh:ℤ) (hbl:(bl:ℝ)/CD<=Real.log (m/p))
-    (hbh:Real.log (m/p)<=(bh:ℝ)/CD) (hbl0:0<=bl) (n xe L:ℕ) (hn:0<n)
+lemma rb_gen (p m:ℝ) (hp:0<p) (hm:0< m) (bl bh:ℤ) (hbl:(bl:ℝ)/CD<=𝒜 (m/p))
+    (hbh:𝒜 (m/p)<=(bh:ℝ)/CD) (hbl0:0<=bl) (n xe L:ℕ) (hn:0<n)
     (hL:(L:ℤ)*bh<=CD) (l:Bool) (t:ℝ) (ht0:0<=t) (ht1:t<=1) (x:ℝ)
     (hx:x=xe+(if l then (L:ℝ) else-(L:ℝ))*t) (P M:ℤ) (hP:(P:ℝ)=p^xe) (hM:(M:ℝ)=m^xe):
     ev (psm P (epoly (sg l) (L*(if l then bh else bl)) CD n (-1))) t/(M*((n:ℤ)*(n.factorial:ℤ)*CD^n):ℤ)
@@ -5962,16 +5912,16 @@ lemma rb_gen (p m:ℝ) (hp:0<p) (hm:0< m) (bl bh:ℤ) (hbl:(bl:ℝ)/CD<=Real.log
   have hbh0:0<=bh:=by exact_mod_cast le_trans hbl0' hbb
   have hblh:bl<=bh:=by exact_mod_cast hbb
   have hCi:0<CD:=by simp [CD]
-  have hL0:(0:ℤ)<=L:=Int.natCast_nonneg L
+  have hL0:(0:ℤ)<=L:=𝓷 L
   have hLl:(L:ℤ)*bl<=CD:=le_trans (mul_le_mul_of_nonneg_left hblh hL0) hL
   have hsg:sg l=1∨sg l=-1:=by cases l<;>simp [sg]
   have hD:(0:ℝ)<n*n.factorial*(CD:ℝ)^n:=by positivity
   have hpm:(0:ℝ)<p^xe/m^xe:=by positivity
   rw [rpow_split p m hp hm x xe]
-  set lg:=Real.log (m/p)
+  set lg:=𝒜 (m/p)
   have key:∀ (c:ℤ),0<=c->c<=CD->
-      ev (epoly (sg l) c CD n (-1)) t/(n*n.factorial*(CD:ℝ)^n)<=Real.exp (sg l*c*t/CD)∧
-      Real.exp (sg l*c*t/CD)<=ev (epoly (sg l) c CD n 1) t/(n*n.factorial*(CD:ℝ)^n):=
+      ev (epoly (sg l) c CD n (-1)) t/(n*n.factorial*(CD:ℝ)^n)<=𝒝 (sg l*c*t/CD)∧
+      𝒝 (sg l*c*t/CD)<=ev (epoly (sg l) c CD n 1) t/(n*n.factorial*(CD:ℝ)^n):=
     fun c hc0 hc1=>exp_epoly (sg l) c CD n hn hsg hc0 hCi hc1 t ht0 ht1
   have hlo:=(key (L*(if l then bh else bl)) (by split_ifs<;>positivity)
     (by split_ifs;exact hL;exact hLl)).1
@@ -5984,16 +5934,16 @@ lemma rb_gen (p m:ℝ) (hp:0<p) (hm:0< m) (bl bh:ℤ) (hbl:(bl:ℝ)/CD<=Real.log
     rw [hx];split_ifs<;>ring
   have hE1:((sg l:ℤ):ℝ)*(((L:ℤ)*(if l then bh else bl):ℤ):ℝ)*t/CD=
       if l then-((L:ℝ)*t*((bh:ℝ)/CD)) else (L:ℝ)*t*((bl:ℝ)/CD):=by
-    cases l<;>simp only [sg,if_true,if_false,Bool.false_eq_true]<;>push_cast<;>ring
+    cases l<;>simp only [sg,if_true,if_false,𝓑]<;>push_cast<;>ring
   have hE2:((sg l:ℤ):ℝ)*(((L:ℤ)*(if l then bl else bh):ℤ):ℝ)*t/CD=
       if l then-((L:ℝ)*t*((bl:ℝ)/CD)) else (L:ℝ)*t*((bh:ℝ)/CD):=by
-    cases l<;>simp only [sg,if_true,if_false,Bool.false_eq_true]<;>push_cast<;>ring
-  have hmono1:Real.exp (sg l*((L*(if l then bh else bl):ℤ):ℝ)*t/CD)<=Real.exp (-(x-xe)*lg):=by
-    apply Real.exp_le_exp.mpr
-    rw [hE1,hxx];cases l<;>simp only [if_true,if_false,Bool.false_eq_true]<;>linarith
-  have hmono2:Real.exp (-(x-xe)*lg)<=Real.exp (sg l*((L*(if l then bl else bh):ℤ):ℝ)*t/CD):=by
-    apply Real.exp_le_exp.mpr
-    rw [hE2,hxx];cases l<;>simp only [if_true,if_false,Bool.false_eq_true]<;>linarith
+    cases l<;>simp only [sg,if_true,if_false,𝓑]<;>push_cast<;>ring
+  have hmono1:𝒝 (sg l*((L*(if l then bh else bl):ℤ):ℝ)*t/CD)<=𝒝 (-(x-xe)*lg):=by
+    apply 𝒬.mpr
+    rw [hE1,hxx];cases l<;>simp only [if_true,if_false,𝓑]<;>linarith
+  have hmono2:𝒝 (-(x-xe)*lg)<=𝒝 (sg l*((L*(if l then bl else bh):ℤ):ℝ)*t/CD):=by
+    apply 𝒬.mpr
+    rw [hE2,hxx];cases l<;>simp only [if_true,if_false,𝓑]<;>linarith
   have e1:∀ c:ℤ,∀ ε:ℤ,ev (psm P (epoly (sg l) c CD n ε)) t/(M*((n:ℤ)*(n.factorial:ℤ)*CD^n):ℤ)=
       p^xe/m^xe*(ev (epoly (sg l) c CD n ε) t/(n*n.factorial*(CD:ℝ)^n)):=by
     intro c ε;rw [ev_psm,hP];push_cast;rw [hM];field_simp
@@ -6026,36 +5976,36 @@ theorem iv_sound (j n a b:ℕ) (l:Bool) (bl bh cl ch bt:ℤ) (hj:3<=j) (hab:a<b)
     (h:ivOK j n (if l then a else b) (b-a) l bl bh cl ch bt=true) (x:ℝ) (hx3:3<=x) (ha:(a:ℝ)<=x)
     (hb:x<=b):Econd x j:=by
   have hab':(a:ℝ)<b:=by exact_mod_cast hab
-  simp only [cstOK,Bool.and_eq_true,decide_eq_true_eq] at hc
+  simp only [cstOK,𝒵,decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨hc1,hc2⟩,hc3⟩,hc4⟩,hc5⟩,hc6⟩,hc7⟩:=hc
   have hL:((b-a:ℕ):ℝ)=b-a:=by push_cast [hab.le];ring
   set xe:=(if l then a else b) with hxe
   set L:=b-a with hLdef
-  simp only [ivOK,Bool.and_eq_true,decide_eq_true_eq] at h
+  simp only [ivOK,𝒵,decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨hn,hLN⟩,hL2⟩,hQL⟩,hAL⟩,hcc⟩:=h
   generalize hcp:certP (Ddn j n xe) bt (EPp j xe L l) (QPp j xe L l) (QLp j n xe L l bl bh) (QHp j n xe L l bl bh)
     (ALp j n xe L l cl ch) (AHp j n xe L l cl ch)=cp at hcc
   obtain ⟨P1,P2⟩:=cp
-  simp only [Bool.and_eq_true] at hcc
+  simp only [𝒵] at hcc
   obtain ⟨hP1,hP2⟩:=hcc
   set t:ℝ:=if l then (x-a)/(b-a) else (b-x)/(b-a) with ht
   have ht0:0<=t:=by rw [ht];split_ifs<;>apply div_nonneg<;>linarith
   have ht1:t<=1:=by rw [ht];split_ifs<;>rw [div_le_one (by linarith)]<;>linarith
   have hba:(b:ℝ)-a≠0:=by linarith
   have hxt:x=xe+(if l then (L:ℝ) else-(L:ℝ))*t:=by
-    rw [hL,ht];cases l<;>simp only [hxe,if_true,if_false,Bool.false_eq_true]<;>field_simp<;>ring
+    rw [hL,ht];cases l<;>simp only [hxe,if_true,if_false,𝓑]<;>field_simp<;>ring
   have hj1:1<=j:=by omega
   have hj0:(0:ℝ)<j:=by exact_mod_cast hj1
   have hC:=CD_pos
   obtain ⟨hN1,hN2⟩:=bN_ok j
   obtain ⟨h21,h22⟩:=b2_ok j hj1
-  have hbl:(bl:ℝ)/CD<=Real.log (((j:ℝ)+2)/((j:ℝ)+1)):=
+  have hbl:(bl:ℝ)/CD<=𝒜 (((j:ℝ)+2)/((j:ℝ)+1)):=
     le_trans (div_le_div_of_nonneg_right (by exact_mod_cast hc1) hC.le) hN1
-  have hbh:Real.log (((j:ℝ)+2)/((j:ℝ)+1))<=(bh:ℝ)/CD:=
+  have hbh:𝒜 (((j:ℝ)+2)/((j:ℝ)+1))<=(bh:ℝ)/CD:=
     le_trans hN2 (div_le_div_of_nonneg_right (by exact_mod_cast hc2) hC.le)
-  have hcl:(cl:ℝ)/CD<=Real.log (((j:ℝ)+2)/j):=
+  have hcl:(cl:ℝ)/CD<=𝒜 (((j:ℝ)+2)/j):=
     le_trans (div_le_div_of_nonneg_right (by exact_mod_cast hc3) hC.le) h21
-  have hch:Real.log (((j:ℝ)+2)/j)<=(ch:ℝ)/CD:=
+  have hch:𝒜 (((j:ℝ)+2)/j)<=(ch:ℝ)/CD:=
     le_trans h22 (div_le_div_of_nonneg_right (by exact_mod_cast hc4) hC.le)
   have hq:=rb_gen ((j:ℝ)+1) ((j:ℝ)+2) (by positivity) (by positivity) bl bh hbl hbh hc5.le n xe L hn hLN
     l t ht0 ht1 x hxt (((j:ℤ)+1)^xe) (((j:ℤ)+2)^xe) (by push_cast;ring) (by push_cast;ring)
@@ -6095,7 +6045,7 @@ theorem cover (j:ℕ) (c:ℤ×ℤ×ℤ×ℤ×ℤ) (hj:3<=j)
     have:(3*(j+2):ℝ)<=a:=by exact_mod_cast h
     linarith
   | (a',b,l)::rest,a,hw,h,ha,x,hxa,hx=>by
-    simp only [chainOK,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at h
+    simp only [chainOK,𝒵,beq_iff_eq,decide_eq_true_eq] at h
     obtain ⟨⟨h1,h2⟩,h4⟩:=h
     subst h1
     have h3:ivOK j 6 (if l then a' else b) (b-a') l c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2=true:=hw 0
@@ -6349,16 +6299,16 @@ lemma eg_padd {R:Type} [CommRing R]:∀ (p q:List ℤ) (x:R),eg (padd p q) x=eg 
   | a::p,[],x=>by simp [padd,eg]
   | a::p,b::q,x=>by
     have e:padd (a::p) (b::q)=Int.add a b::padd p q:=rfl
-    rw [e];simp only [eg,eg_padd p q x,Int.add_def];push_cast;ring
+    rw [e];simp only [eg,eg_padd p q x,𝓭];push_cast;ring
 lemma eg_psm {R:Type} [CommRing R] (k:ℤ):∀ (p:List ℤ) (x:R),eg (psm k p) x=k*eg p x
   | [],x=>by simp [psm,eg]
   | a::p,x=>by
     have e:psm k (a::p)=Int.mul k a::psm k p:=rfl
-    rw [e];simp only [eg,eg_psm k p x,Int.mul_def];push_cast;ring
+    rw [e];simp only [eg,eg_psm k p x,𝔎];push_cast;ring
 lemma eg_pmul {R:Type} [CommRing R]:∀ (p q:List ℤ) (x:R),eg (pmul p q) x=eg p x*eg q x
   | [],q,x=>by simp [pmul,eg]
   | a::p,q,x=>by
-    have e:pmul (a::p) q=padd (psm a q) (Int.ofNat 0::pmul p q):=rfl
+    have e:pmul (a::p) q=padd (psm a q) (𝓅 0::pmul p q):=rfl
     rw [e];simp only [eg_padd,eg_psm,eg,eg_pmul p q x];push_cast;ring
 lemma eg_ev:∀ (p:List ℤ) (x:ℝ),eg p x=ev p x
   | [],x=>by simp [eg,ev]
@@ -6366,15 +6316,11 @@ lemma eg_ev:∀ (p:List ℤ) (x:ℝ),eg p x=ev p x
 noncomputable def e2 {R:Type} [CommRing R]:List (List ℤ)->R->R->R
   | [],_,_=>0
   | f::F,s,t=>eg f s+t*e2 F s t
-noncomputable def add2 (F:List (List ℤ)):List (List ℤ)->List (List ℤ):=
-  List.rec (motive:=fun _=>List (List ℤ)->List (List ℤ)) (fun G=>G)
-    (fun f F ih G=>List.rec (motive:=fun _=>List (List ℤ)) (f::F) (fun g G _=>padd f g::ih G) G) F
-noncomputable def sm2 (k:ℤ) (F:List (List ℤ)):List (List ℤ):=
-  List.rec (motive:=fun _=>List (List ℤ)) [] (fun f _ ih=>psm k f::ih) F
-noncomputable def mS (g:List ℤ) (F:List (List ℤ)):List (List ℤ):=
-  List.rec (motive:=fun _=>List (List ℤ)) [] (fun f _ ih=>pmul g f::ih) F
-noncomputable def mul2 (F G:List (List ℤ)):List (List ℤ):=
-  List.rec (motive:=fun _=>List (List ℤ)) [] (fun f _ ih=>add2 (mS f G) ([]::ih)) F
+noncomputable def add2 (F:List (List ℤ)):List (List ℤ)->List (List ℤ):= 𝒹 (motive:=fun _=>List (List ℤ)->List (List ℤ)) (fun G=>G)
+    (fun f F ih G=>𝒹 (motive:=fun _=>List (List ℤ)) (f::F) (fun g G _=>padd f g::ih G) G) F
+noncomputable def sm2 (k:ℤ) (F:List (List ℤ)):List (List ℤ):= 𝒹 (motive:=fun _=>List (List ℤ)) [] (fun f _ ih=>psm k f::ih) F
+noncomputable def mS (g:List ℤ) (F:List (List ℤ)):List (List ℤ):= 𝒹 (motive:=fun _=>List (List ℤ)) [] (fun f _ ih=>pmul g f::ih) F
+noncomputable def mul2 (F G:List (List ℤ)):List (List ℤ):= 𝒹 (motive:=fun _=>List (List ℤ)) [] (fun f _ ih=>add2 (mS f G) ([]::ih)) F
 noncomputable def sub2 (F G:List (List ℤ)):List (List ℤ):=add2 F (sm2 (-1) G)
 lemma add2_nil (F:List (List ℤ)):add2 F []=F:=by cases F<;>rfl
 lemma add2_cons (f g:List ℤ) (F G:List (List ℤ)):add2 (f::F) (g::G)=padd f g::add2 F G:=rfl
@@ -6399,10 +6345,8 @@ lemma e2_mul2 {R:Type} [CommRing R]:∀ (F G:List (List ℤ)) (s t:R),e2 (mul2 F
     rw [e];simp only [e2_add2,e2_mS,e2,eg,e2_mul2 F G s t];ring
 lemma e2_sub2 {R:Type} [CommRing R] (F G:List (List ℤ)) (s t:R):e2 (sub2 F G) s t=e2 F s t-e2 G s t:=by
   simp only [sub2,e2_add2,e2_sm2];push_cast;ring
-noncomputable def pk (X:ℤ) (p:List ℤ):ℤ:=
-  List.rec (motive:=fun _=>ℤ) (Int.ofNat 0) (fun c _ ih=>Int.add c (Int.mul X ih)) p
-noncomputable def pk2 (X Y:ℤ) (F:List (List ℤ)):ℤ:=
-  List.rec (motive:=fun _=>ℤ) (Int.ofNat 0) (fun f _ ih=>Int.add (pk X f) (Int.mul Y ih)) F
+noncomputable def pk (X:ℤ) (p:List ℤ):ℤ:= 𝒹 (motive:=fun _=>ℤ) (𝓅 0) (fun c _ ih=>Int.add c (Int.mul X ih)) p
+noncomputable def pk2 (X Y:ℤ) (F:List (List ℤ)):ℤ:= 𝒹 (motive:=fun _=>ℤ) (𝓅 0) (fun f _ ih=>Int.add (pk X f) (Int.mul Y ih)) F
 lemma pk_eq (X:ℤ):∀ p:List ℤ,pk X p=eg p X
   | []=>rfl
   | c::cs=>by
@@ -6413,8 +6357,8 @@ lemma pk2_eq (X Y:ℤ):∀ F:List (List ℤ),pk2 X Y F=e2 F X Y
   | f::F=>by
     have e:pk2 X Y (f::F)=Int.add (pk X f) (Int.mul Y (pk2 X Y F)):=rfl
     rw [e,pk2_eq X Y F,pk_eq];simp [e2]
-noncomputable def nm (p:List ℤ):ℕ:=List.rec (motive:=fun _=>ℕ) 0 (fun c _ ih=>Int.natAbs c+ih) p
-noncomputable def nm2 (F:List (List ℤ)):ℕ:=List.rec (motive:=fun _=>ℕ) 0 (fun f _ ih=>nm f+ih) F
+noncomputable def nm (p:List ℤ):ℕ:=𝒹 (motive:=fun _=>ℕ) 0 (fun c _ ih=>Int.natAbs c+ih) p
+noncomputable def nm2 (F:List (List ℤ)):ℕ:=𝒹 (motive:=fun _=>ℕ) 0 (fun f _ ih=>nm f+ih) F
 lemma nm_cons (c:ℤ) (p:List ℤ):nm (c::p)=c.natAbs+nm p:=rfl
 lemma nm2_cons (f:List ℤ) (F:List (List ℤ)):nm2 (f::F)=nm f+nm2 F:=rfl
 lemma nm_padd:∀ p q:List ℤ,nm (padd p q)<=nm p+nm q
@@ -6431,18 +6375,18 @@ lemma nm_psm (k:ℤ):∀ p:List ℤ,nm (psm k p)=k.natAbs*nm p
   | a::p=>by
     have e:psm k (a::p)=Int.mul k a::psm k p:=rfl
     rw [e,nm_cons,nm_cons,nm_psm k p]
-    have:(Int.mul k a).natAbs=k.natAbs*a.natAbs:=Int.natAbs_mul k a
+    have:(Int.mul k a).natAbs=k.natAbs*a.natAbs:=𝔧 k a
     rw [this];ring
 lemma nm_pmul:∀ p q:List ℤ,nm (pmul p q)<=nm p*nm q
   | [],q=>by simp [pmul,nm]
   | a::p,q=>by
-    have e:pmul (a::p) q=padd (psm a q) (Int.ofNat 0::pmul p q):=rfl
+    have e:pmul (a::p) q=padd (psm a q) (𝓅 0::pmul p q):=rfl
     rw [e]
-    have h1:=nm_padd (psm a q) (Int.ofNat 0::pmul p q)
+    have h1:=nm_padd (psm a q) (𝓅 0::pmul p q)
     rw [nm_psm,nm_cons] at h1
     have h2:=nm_pmul p q
     rw [nm_cons]
-    have h3:(Int.ofNat 0).natAbs=0:=rfl
+    have h3:(𝓅 0).natAbs=0:=rfl
     rw [h3] at h1
     nlinarith
 lemma nm2_add2:∀ F G:List (List ℤ),nm2 (add2 F G)<=nm2 F+nm2 G
@@ -6480,7 +6424,7 @@ lemma len_padd:∀ p q:List ℤ,(padd p q).length=max p.length q.length
   | a::p,[]=>by simp [padd]
   | a::p,b::q=>by
     have e:padd (a::p) (b::q)=Int.add a b::padd p q:=rfl
-    rw [e];simp [len_padd p q,Nat.succ_max_succ]
+    rw [e];simp [len_padd p q,𝔕]
 lemma len_psm (k:ℤ):∀ p:List ℤ,(psm k p).length=p.length
   | []=>rfl
   | a::p=>by
@@ -6489,7 +6433,7 @@ lemma len_psm (k:ℤ):∀ p:List ℤ,(psm k p).length=p.length
 lemma len_pmul:∀ p q:List ℤ,(pmul p q).length<=p.length+q.length
   | [],q=>by simp [pmul]
   | a::p,q=>by
-    have e:pmul (a::p) q=padd (psm a q) (Int.ofNat 0::pmul p q):=rfl
+    have e:pmul (a::p) q=padd (psm a q) (𝓅 0::pmul p q):=rfl
     rw [e,len_padd,len_psm];have:=len_pmul p q;simp;omega
 lemma RL_mono {m m':ℕ} (h:m<=m') {F:List (List ℤ)} (hF:RL m F):RL m' F:=
   fun f hf=>le_trans (hF f hf) h
@@ -6498,7 +6442,7 @@ lemma RL_add2 {m:ℕ}:∀ F G:List (List ℤ),RL m F->RL m G->RL m (add2 F G)
   | f::F,[],hF,_=>by rw [add2_nil];exact hF
   | f::F,g::G,hF,hG=>by
     rw [add2_cons];intro u hu
-    rcases List.mem_cons.mp hu with rfl | hu
+    rcases 𝓍.mp hu with rfl | hu
     ·rw [len_padd];exact max_le (hF f (by simp)) (hG g (by simp))
     ·exact RL_add2 F G (fun v hv=>hF v (by simp [hv])) (fun v hv=>hG v (by simp [hv])) u hu
 lemma RL_sm2 {m:ℕ} (k:ℤ):∀ F:List (List ℤ),RL m F->RL m (sm2 k F)
@@ -6506,7 +6450,7 @@ lemma RL_sm2 {m:ℕ} (k:ℤ):∀ F:List (List ℤ),RL m F->RL m (sm2 k F)
   | f::F,hF=>by
     have e:sm2 k (f::F)=psm k f::sm2 k F:=rfl
     rw [e];intro u hu
-    rcases List.mem_cons.mp hu with rfl | hu
+    rcases 𝓍.mp hu with rfl | hu
     ·rw [len_psm];exact hF f (by simp)
     ·exact RL_sm2 k F (fun v hv=>hF v (by simp [hv])) u hu
 lemma RL_mS {a b:ℕ} (g:List ℤ) (hg:g.length<=a):∀ F:List (List ℤ),RL b F->RL (a+b) (mS g F)
@@ -6514,7 +6458,7 @@ lemma RL_mS {a b:ℕ} (g:List ℤ) (hg:g.length<=a):∀ F:List (List ℤ),RL b F
   | f::F,hF=>by
     have e:mS g (f::F)=pmul g f::mS g F:=rfl
     rw [e];intro u hu
-    rcases List.mem_cons.mp hu with rfl | hu
+    rcases 𝓍.mp hu with rfl | hu
     ·have:=len_pmul g f;have:=hF f (by simp);omega
     ·exact RL_mS g hg F (fun v hv=>hF v (by simp [hv])) u hu
 lemma RL_mul2 {a b:ℕ}:∀ F G:List (List ℤ),RL a F->RL b G->RL (a+b) (mul2 F G)
@@ -6525,7 +6469,7 @@ lemma RL_mul2 {a b:ℕ}:∀ F G:List (List ℤ),RL a F->RL b G->RL (a+b) (mul2 F
     apply RL_add2
     ·exact RL_mS f (hF f (by simp)) G hG
     · intro u hu
-      rcases List.mem_cons.mp hu with rfl | hu
+      rcases 𝓍.mp hu with rfl | hu
       ·simp
       ·exact RL_mul2 F G (fun v hv=>hF v (by simp [hv])) hG u hu
 lemma RL_sub2 {m:ℕ} (F G:List (List ℤ)) (hF:RL m F) (hG:RL m G):RL m (sub2 F G):=
@@ -6533,7 +6477,7 @@ lemma RL_sub2 {m:ℕ} (F G:List (List ℤ)) (hF:RL m F) (hG:RL m G):RL m (sub2 F
 lemma len_add2:∀ F G:List (List ℤ),(add2 F G).length=max F.length G.length
   | [],G=>by simp [add2]
   | f::F,[]=>by rw [add2_nil];simp
-  | f::F,g::G=>by rw [add2_cons];simp [len_add2 F G,Nat.succ_max_succ]
+  | f::F,g::G=>by rw [add2_cons];simp [len_add2 F G,𝔕]
 lemma len_sm2 (k:ℤ):∀ F:List (List ℤ),(sm2 k F).length=F.length
   | []=>rfl
   | f::F=>by
@@ -6554,7 +6498,7 @@ lemma len_sub2 (F G:List (List ℤ)):(sub2 F G).length=max F.length G.length:=by
 lemma len_pmul_le:∀ (p q:List ℤ) (a b:ℕ),p.length<=a->q.length<=b->1<=b->(pmul p q).length<=a+b-1
   | [],q,a,b,_,_,_=>by simp [pmul]
   | c::p,q,a,b,hp,hq,hb=>by
-    have e:pmul (c::p) q=padd (psm c q) (Int.ofNat 0::pmul p q):=rfl
+    have e:pmul (c::p) q=padd (psm c q) (𝓅 0::pmul p q):=rfl
     rw [e,len_padd,len_psm]
     have:=len_pmul_le p q (a-1) b (by simp at hp;omega) hq hb
     simp at hp ⊢;omega
@@ -6572,11 +6516,11 @@ lemma RL_mul2' {a b:ℕ} (ha:1<=a) (hb:1<=b):∀ F G:List (List ℤ),RL a F->RL 
       | cons g G ih=>
         have e2:mS f (g::G)=pmul f g::mS f G:=rfl
         rw [e2] at hu
-        rcases List.mem_cons.mp hu with rfl | hu
+        rcases 𝓍.mp hu with rfl | hu
         ·exact len_pmul_le f g a b hf (hG g (by simp)) hb
         ·exact ih (fun v hv=>hG v (by simp [hv])) hu
     · intro u hu
-      rcases List.mem_cons.mp hu with rfl | hu
+      rcases 𝓍.mp hu with rfl | hu
       ·simp
       ·exact RL_mul2' ha hb F G (fun v hv=>hF v (by simp [hv])) hG u hu
 lemma len_mul2_le:∀ (F G:List (List ℤ)) (a b:ℕ),F.length<=a->G.length<=b->1<=b->(mul2 F G).length<=a+b-1
@@ -6586,38 +6530,36 @@ lemma len_mul2_le:∀ (F G:List (List ℤ)) (a b:ℕ),F.length<=a->G.length<=b->
     rw [e,len_add2,len_mS]
     have:=len_mul2_le F G (a-1) b (by simp at hF;omega) hG hb
     simp at hF ⊢;omega
-noncomputable def wd (F:List (List ℤ)):ℕ:=List.rec (motive:=fun _=>ℕ) 0 (fun f _ ih=>max f.length ih) F
+noncomputable def wd (F:List (List ℤ)):ℕ:=𝒹 (motive:=fun _=>ℕ) 0 (fun f _ ih=>max f.length ih) F
 lemma RL_wd:∀ F:List (List ℤ),RL (wd F) F
   | []=>by simp [RL]
   | f::F=>by
     have e:wd (f::F)=max f.length (wd F):=rfl
     intro u hu;rw [e]
-    rcases List.mem_cons.mp hu with rfl | hu
+    rcases 𝓍.mp hu with rfl | hu
     ·exact le_max_left _ _
     ·exact le_trans (RL_wd F u hu) (le_max_right _ _)
 end WCP107534H10b
 namespace WCP107534H10b
 open Finset WCP107534H8
-noncomputable def pkS (B:ℕ) (p:List ℤ):ℤ:=
-  List.rec (motive:=fun _=>ℤ) (Int.ofNat 0) (fun c _ ih=>Int.add c (ih<<<B)) p
-noncomputable def pk2S (B C:ℕ) (F:List (List ℤ)):ℤ:=
-  List.rec (motive:=fun _=>ℤ) (Int.ofNat 0) (fun f _ ih=>Int.add (pkS B f) (ih<<<C)) F
+noncomputable def pkS (B:ℕ) (p:List ℤ):ℤ:= 𝒹 (motive:=fun _=>ℤ) (𝓅 0) (fun c _ ih=>Int.add c (ih<<<B)) p
+noncomputable def pk2S (B C:ℕ) (F:List (List ℤ)):ℤ:= 𝒹 (motive:=fun _=>ℤ) (𝓅 0) (fun f _ ih=>Int.add (pkS B f) (ih<<<C)) F
 lemma pkS_eq (B:ℕ):∀ p:List ℤ,pkS B p=eg p ((2^B:ℕ):ℤ)
   | []=>rfl
   | c::cs=>by
     have e:pkS B (c::cs)=Int.add c (pkS B cs<<<B):=rfl
-    rw [e,pkS_eq B cs,Int.shiftLeft_eq'];simp [eg];ring
+    rw [e,pkS_eq B cs,𝔘];simp [eg];ring
 lemma pk2S_eq (B C:ℕ):∀ F:List (List ℤ),pk2S B C F=e2 F ((2^B:ℕ):ℤ) ((2^C:ℕ):ℤ)
   | []=>rfl
   | f::F=>by
     have e:pk2S B C (f::F)=Int.add (pkS B f) (pk2S B C F<<<C):=rfl
-    rw [e,pk2S_eq B C F,pkS_eq,Int.shiftLeft_eq'];simp [e2];ring
+    rw [e,pk2S_eq B C F,pkS_eq,𝔘];simp [e2];ring
 lemma e2_t0 {R:Type} [CommRing R] (s:R):∀ F:List (List ℤ),e2 F s 0=eg (F.headD []) s
   | []=>by simp [e2,eg]
   | f::F=>by simp [e2]
 noncomputable def dRowN (B M:ℕ) (v:ℕ):List ℤ:=
   Nat.rec (motive:=fun _=>ℕ->List ℤ) (fun _=>[])
-    (fun _ ih v=>Int.subNatNat (v&&&(2^B-1)) (2^(B-1))::ih (v>>>B)) M v
+    (fun _ ih v=>𝔨 (v&&&(2^B-1)) (2^(B-1))::ih (v>>>B)) M v
 noncomputable def dRowsN (B M R:ℕ) (v:ℕ):List (List ℤ):=
   Nat.rec (motive:=fun _=>ℕ->List (List ℤ)) (fun _=>[])
     (fun _ ih v=>dRowN B M (v&&&(2^(B*M)-1))::ih (v>>>(B*M))) R v
@@ -6625,33 +6567,33 @@ noncomputable def bRow (B M:ℕ):ℕ:=Nat.rec (motive:=fun _=>ℕ) 0 (fun _ ih=>
 noncomputable def bAll (B M R:ℕ):ℕ:=Nat.rec (motive:=fun _=>ℕ) 0 (fun _ ih=>bRow B M+(ih<<<(B*M))) R
 noncomputable def decZ (B M R:ℕ) (V:ℤ):List (List ℤ):=dRowsN B M R (V+(bAll B M R:ℤ)).toNat
 lemma dRowN_succ (B m v:ℕ):dRowN B (m+1) v=((v %2^B:ℕ)-2^(B-1):ℤ)::dRowN B m (v/2^B):=by
-  have e:dRowN B (m+1) v=Int.subNatNat (v&&&(2^B-1)) (2^(B-1))::dRowN B m (v>>>B):=rfl
-  rw [e,Nat.and_two_pow_sub_one_eq_mod,Nat.shiftRight_eq_div_pow,Int.subNatNat_eq_coe];push_cast;rfl
+  have e:dRowN B (m+1) v=𝔨 (v&&&(2^B-1)) (2^(B-1))::dRowN B m (v>>>B):=rfl
+  rw [e,𝓿,𝔆,Int.subNatNat_eq_coe];push_cast;rfl
 lemma dRowsN_succ (B M r v:ℕ):
     dRowsN B M (r+1) v=dRowN B M (v %2^(B*M))::dRowsN B M r (v/2^(B*M)):=by
   have e:dRowsN B M (r+1) v=dRowN B M (v&&&(2^(B*M)-1))::dRowsN B M r (v>>>(B*M)):=rfl
-  rw [e,Nat.and_two_pow_sub_one_eq_mod,Nat.shiftRight_eq_div_pow]
+  rw [e,𝓿,𝔆]
 lemma bRow_eq (B:ℕ) (m:ℕ):(bRow B (m+1):ℤ)=2^(B-1)+((2^B:ℕ):ℤ)*bRow B m:=by
   have e:bRow B (m+1)=2^(B-1)+(bRow B m<<<B):=rfl
-  rw [e,Nat.shiftLeft_eq];push_cast;ring
+  rw [e,𝔝];push_cast;ring
 lemma bAll_eq (B M r:ℕ):(bAll B M (r+1):ℤ)=bRow B M+((2^(B*M):ℕ):ℤ)*bAll B M r:=by
   have e:bAll B M (r+1)=bRow B M+(bAll B M r<<<(B*M)):=rfl
-  rw [e,Nat.shiftLeft_eq];push_cast;ring
+  rw [e,𝔝];push_cast;ring
 lemma split_nat (a b:ℤ) (Y:ℕ) (hY:0<Y) (ha0:0<=a) (ha1:a<Y) (hb:0<=b):
     (a+(Y:ℤ)*b).toNat %Y=a.toNat∧(a+(Y:ℤ)*b).toNat/Y=b.toNat:=by
-  obtain ⟨d,rfl⟩:∃ d:ℕ,(d:ℤ)=a:=⟨a.toNat,Int.toNat_of_nonneg ha0⟩
-  obtain ⟨w,rfl⟩:∃ w:ℕ,(w:ℤ)=b:=⟨b.toNat,Int.toNat_of_nonneg hb⟩
+  obtain ⟨d,rfl⟩:∃ d:ℕ,(d:ℤ)=a:=⟨a.toNat,𝓴 ha0⟩
+  obtain ⟨w,rfl⟩:∃ w:ℕ,(w:ℤ)=b:=⟨b.toNat,𝓴 hb⟩
   have hd:d<Y:=by exact_mod_cast ha1
   have e:(d:ℤ)+(Y:ℤ)*(w:ℤ)=((d+Y*w:ℕ):ℤ):=by push_cast;ring
-  rw [e,Int.toNat_natCast,Int.toNat_natCast,Int.toNat_natCast]
+  rw [e,𝓼,𝓼,𝓼]
   constructor
   ·rw [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hd]
   ·rw [Nat.add_mul_div_left _ _ hY,Nat.div_eq_of_lt hd,zero_add]
 lemma row_dec (B:ℕ) (hB:1<=B):∀ (M:ℕ) (f:List ℤ),f.length<=M->(∀ c∈f,2* |c| <((2^B:ℕ):ℤ))->
     0<=eg f ((2^B:ℕ):ℤ)+bRow B M∧eg f ((2^B:ℕ):ℤ)+bRow B M<((2^B:ℕ):ℤ)^M∧
-    dRowN B M (eg f ((2^B:ℕ):ℤ)+bRow B M).toNat=f++List.replicate (M-f.length) 0
+    dRowN B M (eg f ((2^B:ℕ):ℤ)+bRow B M).toNat=f++𝒱 (M-f.length) 0
   | 0,f,hl,_=>by
-    have:f=[]:=List.eq_nil_of_length_eq_zero (by omega)
+    have:f=[]:=𝔀 (by omega)
     subst this;simp [eg,bRow,dRowN]
   | m + 1,f,hl,h=>by
     have hX:((2^B:ℕ):ℤ)=2*2^(B-1):=by
@@ -6660,10 +6602,10 @@ lemma row_dec (B:ℕ) (hB:1<=B):∀ (M:ℕ) (f:List ℤ),f.length<=M->(∀ c∈f
     obtain ⟨c,cs,hc,hcs,hlen,hev,hpad⟩:∃ c cs,(2* |c| <((2^B:ℕ):ℤ))∧
         (∀ d∈cs,2* |d| <((2^B:ℕ):ℤ))∧
         cs.length<=m∧eg f ((2^B:ℕ):ℤ)=c+((2^B:ℕ):ℤ)*eg cs ((2^B:ℕ):ℤ)∧
-        f++List.replicate (m+1-f.length) 0=c::(cs++List.replicate (m-cs.length) 0):=by
+        f++𝒱 (m+1-f.length) 0=c::(cs++𝒱 (m-cs.length) 0):=by
       cases f with
       | nil=>exact ⟨0,[],by rw [hX];simp only [abs_zero,mul_zero];positivity,by simp,by simp,
-          by simp [eg],by simp [List.replicate_succ]⟩
+          by simp [eg],by simp [𝓡]⟩
       | cons c cs=>exact ⟨c,cs,h c (by simp),fun d hd=>h d (by simp [hd]),by simp at hl;omega,
           by simp [eg],by simp<;>omega⟩
     obtain ⟨hcs1,hcs2,hcs3⟩:=row_dec B hB m cs hlen hcs
@@ -6687,26 +6629,26 @@ lemma row_dec (B:ℕ) (hB:1<=B):∀ (M:ℕ) (f:List ℤ),f.length<=M->(∀ c∈f
     · obtain ⟨s1,s2⟩:=split_nat (c+2^(B-1)) v (2^B) (by positivity) hd0 hd1 hcs1
       rw [dRowN_succ,s1,s2,hcs3]
       congr 1
-      rw [Int.toNat_of_nonneg hd0];ring
+      rw [𝓴 hd0];ring
 lemma rows_dec (B M:ℕ) (hB:1<=B):∀ (R:ℕ) (F:List (List ℤ)),F.length<=R->RL M F->
     (∀ f∈F,∀ c∈f,2* |c| <((2^B:ℕ):ℤ))->
     0<=e2 F ((2^B:ℕ):ℤ) ((2^(B*M):ℕ):ℤ)+bAll B M R∧
     dRowsN B M R (e2 F ((2^B:ℕ):ℤ) ((2^(B*M):ℕ):ℤ)+bAll B M R).toNat=
-      F.map (fun f=>f++List.replicate (M-f.length) 0)++List.replicate (R-F.length) (List.replicate M 0)
+      F.map (fun f=>f++𝒱 (M-f.length) 0)++𝒱 (R-F.length) (𝒱 M 0)
   | 0,F,hl,_,_=>by
-    have:F=[]:=List.eq_nil_of_length_eq_zero (by omega)
+    have:F=[]:=𝔀 (by omega)
     subst this;simp [e2,bAll,dRowsN]
   | r + 1,F,hl,hM,h=>by
     obtain ⟨f,G,hfG1,hfG2,hG1,hG2,hG3,hev,hpad⟩:∃ f G,f.length<=M∧(∀ c∈f,2* |c| <((2^B:ℕ):ℤ))∧
         G.length<=r∧RL M G∧(∀ g∈G,∀ c∈g,2* |c| <((2^B:ℕ):ℤ))∧
         e2 F ((2^B:ℕ):ℤ) ((2^(B*M):ℕ):ℤ)=
           eg f ((2^B:ℕ):ℤ)+((2^(B*M):ℕ):ℤ)*e2 G ((2^B:ℕ):ℤ) ((2^(B*M):ℕ):ℤ)∧
-        F.map (fun f=>f++List.replicate (M-f.length) 0)++List.replicate (r+1-F.length) (List.replicate M 0)=
-          (f++List.replicate (M-f.length) 0)::
-            (G.map (fun f=>f++List.replicate (M-f.length) 0)++List.replicate (r-G.length) (List.replicate M 0)):=by
+        F.map (fun f=>f++𝒱 (M-f.length) 0)++𝒱 (r+1-F.length) (𝒱 M 0)=
+          (f++𝒱 (M-f.length) 0)::
+            (G.map (fun f=>f++𝒱 (M-f.length) 0)++𝒱 (r-G.length) (𝒱 M 0)):=by
       cases F with
       | nil=>exact ⟨[],[],by simp,by simp,by simp,by simp [RL],by simp,by simp [e2,eg],
-          by simp [List.replicate_succ]⟩
+          by simp [𝓡]⟩
       | cons f G=>exact ⟨f,G,hM f (by simp),h f (by simp),by simp at hl;omega,
           fun g hg=>hM g (by simp [hg]),fun g hg=>h g (by simp [hg]),by simp [e2],by simp<;>omega⟩
     obtain ⟨ih1,ih2⟩:=rows_dec B M hB r G hG1 hG2 hG3
@@ -6722,34 +6664,30 @@ lemma rows_dec (B M:ℕ) (hB:1<=B):∀ (R:ℕ) (F:List (List ℤ)),F.length<=R->
     refine ⟨by positivity,?_⟩
     obtain ⟨s1,s2⟩:=split_nat a b (2^(B*M)) (by positivity) r1 (by rw [hY];exact r2) ih1
     rw [dRowsN_succ,s1,s2,r3,ih2]
-lemma eg_pad (s:ℝ):∀ (f:List ℤ) (k:ℕ),eg (f++List.replicate k 0) s=eg f s
+lemma eg_pad (s:ℝ):∀ (f:List ℤ) (k:ℕ),eg (f++𝒱 k 0) s=eg f s
   | [],k=>by
     induction k with
     | zero=>rfl
-    | succ k ih=>simp only [List.nil_append,List.replicate_succ,eg] at ih ⊢;rw [ih];simp
-  | c::cs,k=>by simp only [List.cons_append,eg,eg_pad s cs k]
-lemma e2_zrows (s t:ℝ) (M:ℕ):∀ k:ℕ,e2 (List.replicate k (List.replicate M (0:ℤ))) s t=0
+    | succ k ih=>simp only [𝔞,𝓡,eg] at ih ⊢;rw [ih];simp
+  | c::cs,k=>by simp only [𝓾,eg,eg_pad s cs k]
+lemma e2_zrows (s t:ℝ) (M:ℕ):∀ k:ℕ,e2 (𝒱 k (𝒱 M (0:ℤ))) s t=0
   | 0=>rfl
   | k+1=>by
-    simp only [List.replicate_succ,e2,e2_zrows s t M k,mul_zero,add_zero]
+    simp only [𝓡,e2,e2_zrows s t M k,mul_zero,add_zero]
     have:=eg_pad s [] M;simpa [eg] using this
 lemma e2_padded (s t:ℝ) (M k:ℕ):∀ F:List (List ℤ),
-    e2 (F.map (fun f=>f++List.replicate (M-f.length) 0)++List.replicate k (List.replicate M 0)) s t=e2 F s t
-  | []=>by simp only [List.map_nil,List.nil_append];rw [e2_zrows];rfl
-  | f::F=>by simp only [List.map_cons,List.cons_append,e2,eg_pad,e2_padded s t M k F]
+    e2 (F.map (fun f=>f++𝒱 (M-f.length) 0)++𝒱 k (𝒱 M 0)) s t=e2 F s t
+  | []=>by simp only [𝕉,𝔞];rw [e2_zrows];rfl
+  | f::F=>by simp only [𝓳,𝓾,e2,eg_pad,e2_padded s t M k F]
 noncomputable def zpre (m:ℕ) (f:List ℤ):Bool:=
   Nat.rec (motive:=fun _=>List ℤ->Bool) (fun _=>true)
-    (fun _ ih f=>List.rec (motive:=fun _=>Bool) true (fun c cs _=>decide (c=0)&&ih cs) f) m f
+    (fun _ ih f=>𝒹 (motive:=fun _=>Bool) true (fun c cs _=>decide (c=0)&&ih cs) f) m f
 noncomputable def dropN (m:ℕ) (f:List ℤ):List ℤ:=
   Nat.rec (motive:=fun _=>List ℤ->List ℤ) (fun f=>f) (fun _ ih f=>ih f.tail) m f
-noncomputable def negp (f:List ℤ):List ℤ:=
-  List.rec (motive:=fun _=>List ℤ) [] (fun c _ ih=>Int.casesOn (motive:=fun _=>ℤ) c (fun _=>0) (fun _=>c)::ih) f
-noncomputable def accN (m:ℕ) (F:List (List ℤ)):List ℤ:=
-  List.rec (motive:=fun _=>List ℤ) [] (fun g _ ih=>padd (negp (dropN m g)) ih) F
-noncomputable def colG (m:ℕ) (F:List (List ℤ)):List ℤ:=
-  List.rec (motive:=fun _=>List ℤ) [] (fun f G _=>padd (dropN m f) (accN m G)) F
-noncomputable def allZ (m:ℕ) (F:List (List ℤ)):Bool:=
-  List.rec (motive:=fun _=>Bool) true (fun f _ ih=>zpre m f&&ih) F
+noncomputable def negp (f:List ℤ):List ℤ:= 𝒹 (motive:=fun _=>List ℤ) [] (fun c _ ih=>𝓦 (motive:=fun _=>ℤ) c (fun _=>0) (fun _=>c)::ih) f
+noncomputable def accN (m:ℕ) (F:List (List ℤ)):List ℤ:= 𝒹 (motive:=fun _=>List ℤ) [] (fun g _ ih=>padd (negp (dropN m g)) ih) F
+noncomputable def colG (m:ℕ) (F:List (List ℤ)):List ℤ:= 𝒹 (motive:=fun _=>List ℤ) [] (fun f G _=>padd (dropN m f) (accN m G)) F
+noncomputable def allZ (m:ℕ) (F:List (List ℤ)):Bool:= 𝒹 (motive:=fun _=>Bool) true (fun f _ ih=>zpre m f&&ih) F
 noncomputable def tst (strict:Bool) (m:ℕ) (rows:List (List ℤ)):Bool:=
   allZ m rows&&(if strict then okS (colG m rows) else okL (colG m rows))
 lemma dropN_eq:∀ (m:ℕ) (f:List ℤ),dropN m f=f.drop m
@@ -6761,11 +6699,11 @@ lemma eg_negp (s:ℝ) (hs:0<=s):∀ f:List ℤ,eg (negp f) s<=eg f s∧eg (negp 
   | []=>by simp [negp,eg]
   | c ::cs=>by
     have ih:=eg_negp s hs cs
-    have e:negp (c::cs)=Int.casesOn (motive:=fun _=>ℤ) c (fun _=>0) (fun _=>c)::negp cs:=rfl
-    have hm:Int.casesOn (motive:=fun _=>ℤ) c (fun _=>0) (fun _=>c)=min c 0:=by
+    have e:negp (c::cs)=𝓦 (motive:=fun _=>ℤ) c (fun _=>0) (fun _=>c)::negp cs:=rfl
+    have hm:𝓦 (motive:=fun _=>ℤ) c (fun _=>0) (fun _=>c)=min c 0:=by
       cases c with
       | ofNat k=>simp
-      | negSucc k=>simp [Int.negSucc_lt_zero k |>.le]
+      | negSucc k=>simp [𝔒 k |>.le]
     rw [e,hm];simp only [eg]
     have h1:((min c 0:ℤ):ℝ)<=c:=by exact_mod_cast min_le_left c 0
     have h2:((min c 0:ℤ):ℝ)<=0:=by exact_mod_cast min_le_right c 0
@@ -6777,49 +6715,49 @@ lemma eg_zpre (s:ℝ):∀ (m:ℕ) (f:List ℤ),zpre m f=true->eg f s=s^m*eg (f.d
   | m+1,[],_=>by simp [eg]
   | m+1,c::cs,h=>by
     have e:zpre (m+1) (c::cs)=(decide (c=0)&&zpre m cs):=rfl
-    rw [e,Bool.and_eq_true] at h
+    rw [e,𝒵] at h
     obtain ⟨hc,h⟩:=h
     have hc':c=0:=of_decide_eq_true hc
     have ih:=eg_zpre s m cs h
     subst hc'
-    simp only [eg,List.drop_succ_cons,ih];push_cast;ring
+    simp only [eg,𝕑,ih];push_cast;ring
 lemma accN_le (s:ℝ) (hs:0<=s) (m:ℕ):∀ (F:List (List ℤ)) (u t:ℝ),0<=u->u<=1->0<=t->t<=1->
-    eg (accN m F) s<=u*e2 (F.map (List.drop m)) s t
+    eg (accN m F) s<=u*e2 (F.map (𝔔 m)) s t
   | [],u,t,_,_,_,_=>by simp [accN,eg,e2]
   | g::F,u,t,hu0,hu1,ht0,ht1=>by
     have e:accN m (g::F)=padd (negp (dropN m g)) (accN m F):=rfl
     rw [e,eg_padd,dropN_eq]
     have ih:=accN_le s hs m F (u*t) t (mul_nonneg hu0 ht0) (by nlinarith) ht0 ht1
     obtain ⟨n1,n2⟩:=eg_negp s hs (g.drop m)
-    simp only [List.map_cons,e2]
+    simp only [𝓳,e2]
     nlinarith [mul_le_mul_of_nonneg_left n1 hu0]
 lemma tst_sound (strict:Bool) (m:ℕ) (P:List (List ℤ)) (h:tst strict m P=true) (s t:ℝ)
     (hs0:0<=s) (hs1:s<=1) (ht0:0<=t) (ht1:t<=1):
     0<=e2 P s t∧(strict=true->m=0->0<e2 P s t):=by
   have e:tst strict m P=(allZ m P&&(if strict then okS (colG m P) else okL (colG m P))):=rfl
-  rw [e,Bool.and_eq_true] at h
+  rw [e,𝒵] at h
   obtain ⟨hz,hc⟩:=h
-  have hP:e2 P s t=s^m*e2 (P.map (List.drop m)) s t:=by
+  have hP:e2 P s t=s^m*e2 (P.map (𝔔 m)) s t:=by
     clear hc e
     induction P with
     | nil=>simp [e2]
     | cons f F ih=>
       have e1:allZ m (f::F)=(zpre m f&&allZ m F):=rfl
-      rw [e1,Bool.and_eq_true] at hz
-      simp only [List.map_cons,e2]
+      rw [e1,𝒵] at hz
+      simp only [𝓳,e2]
       rw [eg_zpre s m f hz.1,ih hz.2];ring
-  have hG:eg (colG m P) s<=e2 (P.map (List.drop m)) s t:=by
+  have hG:eg (colG m P) s<=e2 (P.map (𝔔 m)) s t:=by
     cases P with
     | nil=>simp [colG,eg,e2]
     | cons f F=>
       have e1:colG m (f::F)=padd (dropN m f) (accN m F):=rfl
-      rw [e1,eg_padd,dropN_eq];simp only [List.map_cons,e2]
+      rw [e1,eg_padd,dropN_eq];simp only [𝓳,e2]
       have:=accN_le s hs0 m F t t ht0 ht1 ht0 ht1
       linarith
   have hsm:0<=s^m:=pow_nonneg hs0 m
   cases strict with
   | false=>
-    simp only [Bool.false_eq_true,if_false] at hc
+    simp only [𝓑,if_false] at hc
     have h0:=okL_sound _ hc s hs0 hs1
     rw [ <-eg_ev] at h0
     refine ⟨?_,fun h=>absurd h (by simp)⟩
@@ -6835,13 +6773,13 @@ lemma coef_le_nm2:∀ (F:List (List ℤ)),∀ f∈F,∀ c∈f,c.natAbs<=nm2 F
   | [],f,hf,_,_=>by simp at hf
   | g ::F,f,hf,c,hc=>by
     rw [nm2_cons]
-    rcases List.mem_cons.mp hf with rfl | hf
+    rcases 𝓍.mp hf with rfl | hf
     · have:∀ p:List ℤ,∀ c∈p,c.natAbs<=nm p:=by
         intro p;induction p with
         | nil=>simp
         | cons d p ih=>
           intro c hc;rw [nm_cons]
-          rcases List.mem_cons.mp hc with rfl | hc
+          rcases 𝓍.mp hc with rfl | hc
           ·omega
           ·have:=ih c hc;omega
       have:=this f c hc;omega
@@ -6855,7 +6793,7 @@ theorem dec_sound (B M R m:ℕ) (strict:Bool) (F:List (List ℤ)) (V:ℤ) (hB1:1
     intro f hf c hc
     have h1:=coef_le_nm2 F f hf c hc
     have h2:(2*c.natAbs:ℤ)<((2^B:ℕ):ℤ):=by exact_mod_cast (by omega:2*c.natAbs<2^B)
-    rw [Int.abs_eq_natAbs];exact h2
+    rw [𝔙];exact h2
   rw [decZ,hV,(rows_dec B M hB1 R F hR hM hc).2] at h
   have:=tst_sound strict m _ h s t hs0 hs1 ht0 ht1
   rwa [e2_padded] at this
@@ -6922,33 +6860,33 @@ lemma nm2_certL (dQ dB:ℤ) (BL QL QH AL AH E Q:List (List ℤ)):
   set d:=nm2 E*nm2 QH+nm2 AH*nm2 Q
   have hX:nm2 (add2 (sm2 dB D) (mul2 BL (sub2 D (mul2 E QH))))<=dB.natAbs*d+nm2 BL*(d+nm2 E*nm2 QH):=by
     refine le_trans (nm2_add2 _ _) (add_le_add ?_ ?_)
-    ·rw [nm2_sm2];exact Nat.mul_le_mul_left _ hD
-    ·exact le_trans (nm2_mul2 _ _) (Nat.mul_le_mul_left _ (le_trans (nm2_sub2 _ _) (add_le_add hD hEQH)))
+    ·rw [nm2_sm2];exact 𝓇 _ hD
+    ·exact le_trans (nm2_mul2 _ _) (𝓇 _ (le_trans (nm2_sub2 _ _) (add_le_add hD hEQH)))
   set X:=add2 (sm2 dB D) (mul2 BL (sub2 D (mul2 E QH)))
   set x:=dB.natAbs*d+nm2 BL*(d+nm2 E*nm2 QH)
   have hY:nm2 (sub2 D (mul2 E (add2 QL AL)))<=d+nm2 E*(nm2 QL+nm2 AL):=
-    le_trans (nm2_sub2 _ _) (add_le_add hD (le_trans (nm2_mul2 _ _) (Nat.mul_le_mul_left _ (nm2_add2 _ _))))
+    le_trans (nm2_sub2 _ _) (add_le_add hD (le_trans (nm2_mul2 _ _) (𝓇 _ (nm2_add2 _ _))))
   set Y:=sub2 D (mul2 E (add2 QL AL))
   set y:=d+nm2 E*(nm2 QL+nm2 AL)
   have hZ:nm2 (mul2 (add2 D (sm2 dQ E)) (sub2 D (mul2 E QL)))<=(d+dQ.natAbs*nm2 E)*(d+nm2 E*nm2 QL):=by
-    refine le_trans (nm2_mul2 _ _) (Nat.mul_le_mul ?_ ?_)
+    refine le_trans (nm2_mul2 _ _) (𝓃 ?_ ?_)
     ·refine le_trans (nm2_add2 _ _) (add_le_add hD ?_);rw [nm2_sm2]
     ·exact le_trans (nm2_sub2 _ _) (add_le_add hD (nm2_mul2 _ _))
   set Z:=mul2 (add2 D (sm2 dQ E)) (sub2 D (mul2 E QL))
   set z:=(d+dQ.natAbs*nm2 E)*(d+nm2 E*nm2 QL)
-  have hX2:nm2 (mul2 X X)<=x*x:=le_trans (nm2_mul2 _ _) (Nat.mul_le_mul hX hX)
-  have hYD:nm2 (mul2 Y D)<=y*d:=le_trans (nm2_mul2 _ _) (Nat.mul_le_mul hY hD)
+  have hX2:nm2 (mul2 X X)<=x*x:=le_trans (nm2_mul2 _ _) (𝓃 hX hX)
+  have hYD:nm2 (mul2 Y D)<=y*d:=le_trans (nm2_mul2 _ _) (𝓃 hY hD)
   have hBZ:nm2 (mul2 (mul2 BL BL) Z)<=nm2 BL*nm2 BL*z:=
-    le_trans (nm2_mul2 _ _) (Nat.mul_le_mul (nm2_mul2 _ _) hZ)
+    le_trans (nm2_mul2 _ _) (𝓃 (nm2_mul2 _ _) hZ)
   have hM:nm2 (sub2 (add2 (mul2 X X) (sm2 (dB^2) (mul2 Y D))) (mul2 (mul2 BL BL) Z))<=
       x*x+dB.natAbs^2*(y*d)+nm2 BL*nm2 BL*z:=by
     refine le_trans (nm2_sub2 _ _) (add_le_add (le_trans (nm2_add2 _ _) (add_le_add hX2 ?_)) hBZ)
-    rw [nm2_sm2,Int.natAbs_pow];exact Nat.mul_le_mul_left _ hYD
+    rw [nm2_sm2,𝔄];exact 𝓇 _ hYD
   constructor
-  · refine le_trans (nm2_sub2 _ _) (add_le_add (le_trans (nm2_mul2 _ _) (Nat.mul_le_mul hM hM)) ?_)
+  · refine le_trans (nm2_sub2 _ _) (add_le_add (le_trans (nm2_mul2 _ _) (𝓃 hM hM)) ?_)
     rw [nm2_sm2]
-    have:(4*dB^2).natAbs=4*dB.natAbs^2:=by rw [Int.natAbs_mul,Int.natAbs_pow];rfl
-    rw [this];exact Nat.mul_le_mul_left _ (le_trans (nm2_mul2 _ _) (Nat.mul_le_mul hX2 hYD))
+    have:(4*dB^2).natAbs=4*dB.natAbs^2:=by rw [𝔧,𝔄];rfl
+    rw [this];exact 𝓇 _ (le_trans (nm2_mul2 _ _) (𝓃 hX2 hYD))
   ·exact le_trans (nm2_sub2 _ _) (add_le_add hX2 hBZ)
 lemma RL_certL (dQ dB:ℤ) (BL QL QH AL AH E Q:List (List ℤ)) (bl ql qh al ah e q:ℕ)
     (h1:1<=bl) (h2:1<=ql) (h3:1<=qh) (h4:1<=al) (h5:1<=ah) (h6:1<=e) (h7:1<=q)
@@ -7148,11 +7086,11 @@ lemma e2_head_tail {R:Type} [CommRing R] (F:List (List ℤ)) (s t:R):
 lemma nm2_head (F:List (List ℤ)):nm (F.headD [])<=nm2 F:=by
   cases F with
   | nil=>simp [nm]
-  | cons f F=>simp only [List.headD_cons];rw [nm2_cons];omega
+  | cons f F=>simp only [𝕐];rw [nm2_cons];omega
 lemma nm2_tail (F:List (List ℤ)):nm2 F.tail<=nm2 F:=by
   cases F with
   | nil=>simp
-  | cons f F=>simp only [List.tail_cons];rw [nm2_cons];omega
+  | cons f F=>simp only [𝕆];rw [nm2_cons];omega
 lemma RL_head {M:ℕ} (F:List (List ℤ)) (h:RL M F):(F.headD []).length<=M:=by
   cases F with
   | nil=>simp
@@ -7161,7 +7099,7 @@ theorem cellG_sound (L:List (List (List ℤ))) (dQ:ℤ) (P B M R B2 M2 R2 m:ℕ)
     (hb:okB L dQ P B M R B2 M2 R2 T2=true) (hc:okC L dQ P B M R m T2=true) (hr:okR L dQ B M m=true)
     (hp:okP L dQ B2 M2 R2=true) (s t:ℝ) (hs0:0<=s) (hs1:s<=1) (ht0:0<=t) (ht1:t<=1):
     0<=e2 (CpG L dQ P T2) s t∧0<=-e2 (P1G L dQ) s 0∧0<e2 (P2G L dQ) s t:=by
-  simp only [okB,pos7,Bool.and_eq_true,decide_eq_true_eq] at hb
+  simp only [okB,pos7,𝒵,decide_eq_true_eq] at hb
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hB1,hB2⟩,⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w0,w1⟩,w2⟩,w3⟩,w4⟩,w5⟩,w6⟩,l0⟩,l1⟩,l2⟩,l3⟩,l4⟩,l5⟩,l6⟩⟩,wT⟩,lT⟩,hP1⟩,wb1⟩,hNB⟩,hNB2⟩,hM⟩,hR⟩,hM2⟩,hR2⟩:=hb
   obtain ⟨n1,n2⟩:=nm2_certL dQ dBc (gP L 0) (gP L 1) (gP L 2) (gP L 3) (gP L 4) (gP L 5) (gP L 6)
   obtain ⟨r1,r2⟩:=RL_certL dQ dBc (gP L 0) (gP L 1) (gP L 2) (gP L 3) (gP L 4) (gP L 5) (gP L 6) _ _ _ _ _ _ _
@@ -7185,23 +7123,23 @@ theorem cellG_sound (L:List (List (List ℤ))) (dQ:ℤ) (P B M R B2 M2 R2 m:ℕ)
       e2 (P1G L dQ).tail ((2^B:ℕ):ℤ) ((2^(B*M):ℕ):ℤ):=by
     rw [eV1,eV10,Int.shiftRight_eq_div_pow,e2_head_tail (P1G L dQ),add_sub_cancel_left]
     have:(2:ℤ)^(B*M)=((2^(B*M):ℕ):ℤ):=by push_cast;rfl
-    first | exact Int.mul_ediv_cancel_left _ hYpos.ne' | (rw [this];exact Int.mul_ediv_cancel_left _ hYpos.ne')
+    first | exact 𝔈 _ hYpos.ne' | (rw [this];exact 𝔈 _ hYpos.ne')
   have c1:(100*P:ℤ)*V10G L dQ B+pk2S B (B*M) T2*((V1G L dQ B M-V10G L dQ B)>>>(B*M))=
       e2 (CpG L dQ P T2) ((2^B:ℕ):ℤ) ((2^(B*M):ℕ):ℤ):=by
     rw [eSh,eV10,pk2S_eq,CpG,e2_add2,e2_sm2,e2_mul2];simp [e2]
   have cl:(CpG L dQ P T2).length<=R:=by
     rw [CpG,len_add2,len_sm2]
     have:=len_mul2 T2 (P1G L dQ).tail
-    simp only [List.length_cons,List.length_nil,List.length_tail] at this ⊢
+    simp only [𝓧,𝕎,𝕌] at this ⊢
     omega
   have cw:RL M (CpG L dQ P T2):=by
     rw [CpG]
     refine RL_add2 _ _ (RL_sm2 _ _ ?_) ?_
     · intro u hu
-      simp only [List.mem_singleton] at hu;subst hu
+      simp only [𝔑] at hu;subst hu
       exact le_trans (RL_head _ r1) (le_trans (le_max_left _ _) hM)
     · refine RL_mono hM (RL_mono (le_max_right _ _) (RL_mul2' wT wb1 _ _ (RL_wd _) ?_))
-      intro u hu;exact r1 u (List.mem_of_mem_tail hu)
+      intro u hu;exact r1 u (𝕈 hu)
   have cn:2*nm2 (CpG L dQ P T2)<2^B:=by
     rw [CpG]
     have e1:=nm2_add2 (sm2 (100*P) [(P1G L dQ).headD []]) (mul2 T2 (P1G L dQ).tail)
@@ -7214,14 +7152,14 @@ theorem cellG_sound (L:List (List (List ℤ))) (dQ:ℤ) (P B M R B2 M2 R2 m:ℕ)
       have:((100*P:ℕ):ℤ)=(100*P:ℤ):=by push_cast;rfl
       rw [ <-this,Int.natAbs_natCast]
     rw [e2h,e6] at e1
-    have f1:nm2 T2*nm2 (P1G L dQ).tail<=nm2 T2*(nbG L dQ).1:=Nat.mul_le_mul_left _ (le_trans e5 n1)
-    have f2:100*P*nm ((P1G L dQ).headD [])<=100*P*(nbG L dQ).1:=Nat.mul_le_mul_left _ (le_trans e4 n1)
+    have f1:nm2 T2*nm2 (P1G L dQ).tail<=nm2 T2*(nbG L dQ).1:=𝓇 _ (le_trans e5 n1)
+    have f2:100*P*nm ((P1G L dQ).headD [])<=100*P*(nbG L dQ).1:=𝓇 _ (le_trans e4 n1)
     omega
   have hC:=(dec_sound B M R m false _ _ hB1 c1 cl cw cn hc s t hs0 hs1 ht0 ht1).1
   have r0e:-V10G L dQ B=e2 [psm (-1) ((P1G L dQ).headD [])] ((2^B:ℕ):ℤ) ((2^(B*M):ℕ):ℤ):=by
     rw [eV10];simp [e2,eg_psm]
   have r0w:RL M [psm (-1) ((P1G L dQ).headD [])]:=by
-    intro u hu;simp only [List.mem_singleton] at hu;subst hu;rw [len_psm]
+    intro u hu;simp only [𝔑] at hu;subst hu;rw [len_psm]
     exact le_trans (RL_head _ r1) (le_trans (le_max_left _ _) hM)
   have r0n:2*nm2 [psm (-1) ((P1G L dQ).headD [])]<2^B:=by
     have:nm2 [psm (-1) ((P1G L dQ).headD [])]=nm ((P1G L dQ).headD []):=by simp [nm2,nm_psm]
@@ -7232,7 +7170,7 @@ theorem cellG_sound (L:List (List (List ℤ))) (dQ:ℤ) (P B M R B2 M2 R2 m:ℕ)
   have hR0':e2 [psm (-1) ((P1G L dQ).headD [])] s t=-e2 (P1G L dQ) s 0:=by simp [e2,eg_psm,e2_t0]
   rw [hR0'] at hR0
   have hP2c:=(dec_sound B2 M2 R2 0 true (P2G L dQ) _ hB2 eV2 (le_trans h2 hR2) (RL_mono hM2 r2)
-    (lt_of_le_of_lt (Nat.mul_le_mul_left 2 n2) hNB2) hp s t hs0 hs1 ht0 ht1).2 rfl rfl
+    (lt_of_le_of_lt (𝓇 2 n2) hNB2) hp s t hs0 hs1 ht0 ht1).2 rfl rfl
   exact ⟨hC,hR0,hP2c⟩
 theorem cell_cert (a b P n n2:ℕ) (cL cH:ℤ) (B M R B2 M2 R2 m:ℕ)
     (h:okCell a b P n n2 cL cH B M R B2 M2 R2 m=true) (s t:ℝ) (hs0:0<=s) (hs1:s<=1) (ht0:0<=t)
@@ -7246,7 +7184,7 @@ theorem cell_cert (a b P n n2:ℕ) (cL cH:ℤ) (B M R B2 M2 R2 m:ℕ)
      okR (pcs a b P n n2 cL cH) (dQf n n2) B M m&&okP (pcs a b P n n2 cL cH) (dQf n n2) B2 M2 R2&&
      tst true 0 (gP (pcs a b P n n2 cL cH) 1)&&tst false 0 (gP (pcs a b P n n2 cL cH) 3)):=rfl
   rw [e] at h
-  simp only [Bool.and_eq_true] at h
+  simp only [𝒵] at h
   obtain ⟨⟨⟨⟨⟨hb,hc⟩,hr⟩,hp⟩,hq⟩,ha⟩:=h
   obtain ⟨c1,c2,c3⟩:=cellG_sound _ _ _ _ _ _ _ _ _ _ _ hb hc hr hp s t hs0 hs1 ht0 ht1
   exact ⟨c1,c2,c3,(tst_sound true 0 _ hq s t hs0 hs1 ht0 ht1).2 rfl rfl,
@@ -7255,12 +7193,12 @@ end WCP107534H10b
 namespace WCP107534H10b
 open Finset WCP107534H8 WCM107534I
 lemma nlog_lo (y:ℝ) (h0:0<=y) (h1:y<1) (K:ℕ):
-    ∑ k∈range K,y^(k+1)/((k:ℝ)+1)<=-Real.log (1-y):=
+    ∑ k∈range K,y^(k+1)/((k:ℝ)+1)<=-𝒜 (1-y):=
   sum_le_hasSum (range K) (fun i _=>by positivity)
-    (Real.hasSum_pow_div_log_of_abs_lt_one (by rw [abs_of_nonneg h0];exact h1))
+    (𝓮 (by rw [abs_of_nonneg h0];exact h1))
 lemma nlog_hi (y:ℝ) (h0:0<=y) (h1:y<1) (K:ℕ):
-    -Real.log (1-y)<=∑ k∈range K,y^(k+1)/((k:ℝ)+1)+y^(K+1)/((K:ℝ)+1)*(1-y)⁻¹:=by
-  have h:=Real.hasSum_pow_div_log_of_abs_lt_one (show |y| <1 by rw [abs_of_nonneg h0];exact h1)
+    -𝒜 (1-y)<=∑ k∈range K,y^(k+1)/((k:ℝ)+1)+y^(K+1)/((K:ℝ)+1)*(1-y)⁻¹:=by
+  have h:=𝓮 (show |y| <1 by rw [abs_of_nonneg h0];exact h1)
   set f:=fun k:ℕ=>y^(k+1)/((k:ℝ)+1) with hf
   have ht:=(hasSum_nat_add_iff' K).mpr h
   have hg:=(hasSum_geometric_of_lt_one h0 h1).mul_left (y^(K+1)/((K:ℝ)+1))
@@ -7270,7 +7208,7 @@ lemma nlog_hi (y:ℝ) (h0:0<=y) (h1:y<1) (K:ℕ):
     have e:y^(k+K+1)=y^(K+1)*y^k:=by rw [ <-pow_add];ring_nf
     rw [e]
     have h1:1/(((k+K:ℕ):ℝ)+1)<=1/((K:ℝ)+1):=by
-      apply one_div_le_one_div_of_le (by positivity);push_cast;linarith [(Nat.cast_nonneg k:(0:ℝ)<=k)]
+      apply one_div_le_one_div_of_le (by positivity);push_cast;linarith [(𝒧 k:(0:ℝ)<=k)]
     have h2:0<=y^(K+1)*y^k:=by positivity
     push_cast at h1 ⊢
     rw [div_eq_mul_one_div,div_eq_mul_one_div (y^(K+1))]
@@ -7278,40 +7216,40 @@ lemma nlog_hi (y:ℝ) (h0:0<=y) (h1:y<1) (K:ℕ):
   have:=hasSum_le hle ht hg
   linarith
 lemma L1b (ν:ℝ) (h0:0<ν) (h1:ν<=1/23):
-    ν+ν^2/2+ν^3/3+ν^4/4+ν^5/5+ν^6/6<=-Real.log (1-ν)∧
-    -Real.log (1-ν)<=ν+ν^2/2+ν^3/3+23/88*ν^4:=by
+    ν+ν^2/2+ν^3/3+ν^4/4+ν^5/5+ν^6/6<=-𝒜 (1-ν)∧
+    -𝒜 (1-ν)<=ν+ν^2/2+ν^3/3+23/88*ν^4:=by
   constructor
   · have:=nlog_lo ν h0.le (by linarith) 6
-    simp only [Finset.sum_range_succ,Finset.sum_range_zero] at this;norm_num at this;linarith
+    simp only [𝒭,𝒲] at this;norm_num at this;linarith
   · have:=nlog_hi ν h0.le (by linarith) 3
-    simp only [Finset.sum_range_succ,Finset.sum_range_zero] at this;norm_num at this
+    simp only [𝒭,𝒲] at this;norm_num at this
     have h2:ν^4/4*(1-ν)⁻¹<=23/88*ν^4:=by
       rw [ <-div_eq_mul_inv,div_le_iff₀ (by linarith)];nlinarith [pow_pos h0 4]
     linarith
 lemma L2b (ν:ℝ) (h0:0<ν) (h1:ν<=1/23):
-    2*ν+2*ν^2+8/3*ν^3<=-Real.log (1-2*ν)∧
-    -Real.log (1-2*ν)<=2*ν+2*ν^2+8/3*ν^3+92/21*ν^4∧
-    -Real.log (1-2*ν)<=2*ν+2*ν^2+8/3*ν^3+4*ν^4+32/5*ν^5+32/3*ν^6+
+    2*ν+2*ν^2+8/3*ν^3<=-𝒜 (1-2*ν)∧
+    -𝒜 (1-2*ν)<=2*ν+2*ν^2+8/3*ν^3+92/21*ν^4∧
+    -𝒜 (1-2*ν)<=2*ν+2*ν^2+8/3*ν^3+4*ν^4+32/5*ν^5+32/3*ν^6+
       2944/147*ν^7:=by
   refine ⟨?_,?_,?_⟩
   · have:=nlog_lo (2*ν) (by linarith) (by linarith) 3
-    simp only [Finset.sum_range_succ,Finset.sum_range_zero] at this;norm_num at this;nlinarith
+    simp only [𝒭,𝒲] at this;norm_num at this;nlinarith
   · have:=nlog_hi (2*ν) (by linarith) (by linarith) 3
-    simp only [Finset.sum_range_succ,Finset.sum_range_zero] at this;norm_num at this
+    simp only [𝒭,𝒲] at this;norm_num at this
     have h2:(2*ν)^4/4*(1-2*ν)⁻¹<=92/21*ν^4:=by
       rw [ <-div_eq_mul_inv,div_le_iff₀ (by linarith)];nlinarith [pow_pos h0 4]
     nlinarith
   · have:=nlog_hi (2*ν) (by linarith) (by linarith) 6
-    simp only [Finset.sum_range_succ,Finset.sum_range_zero] at this;norm_num at this
+    simp only [𝒭,𝒲] at this;norm_num at this
     have h2:(2*ν)^7/7*(1-2*ν)⁻¹<=2944/147*ν^7:=by
       rw [ <-div_eq_mul_inv,div_le_iff₀ (by linarith)];nlinarith [pow_pos h0 7]
     nlinarith
 lemma beta_bd (ν w:ℝ) (h0:0<ν) (h1:ν<=1/23) (hw:ν<=w):
-    (-Real.log (1-2*ν)- -Real.log (1-ν))/ -Real.log (1-ν)<=1+ν+3/2*ν^2+(29/12+5*w)*ν^3:=by
+    (-𝒜 (1-2*ν)- -𝒜 (1-ν))/ -𝒜 (1-ν)<=1+ν+3/2*ν^2+(29/12+5*w)*ν^3:=by
   obtain ⟨a1,_⟩:=L1b ν h0 h1
   obtain ⟨_,_,b3⟩:=L2b ν h0 h1
-  set L1:=-Real.log (1-ν)
-  set L2:=-Real.log (1-2*ν)
+  set L1:=-𝒜 (1-ν)
+  set L2:=-𝒜 (1-2*ν)
   have hl0:0<ν+ν^2/2+ν^3/3+ν^4/4+ν^5/5+ν^6/6:=by positivity
   have hL1:0<L1:=lt_of_lt_of_le hl0 a1
   rw [div_le_iff₀ hL1]
@@ -7330,11 +7268,11 @@ lemma beta_bd (ν w:ℝ) (h0:0<ν) (h1:ν<=1/23) (hw:ν<=w):
   nlinarith [mul_le_mul_of_nonneg_left a1 (show (0:ℝ)<=2+ν+3/2*ν^2+29/12*ν^3+5*ν^4 by positivity),
     mul_le_mul_of_nonneg_right hw3 hL1.le,mul_le_mul_of_nonneg_right hw3 hl0.le]
 lemma expu (u:ℝ) (h0:0<=u) (h1:u<=1):
-    1-u+u^2/2-2/9*u^3<=Real.exp (-u)∧Real.exp (-u)<=1-u+u^2/2+2/9*u^3:=by
-  have h:=Real.exp_bound (x:=-u) (by rw [abs_neg,abs_of_nonneg h0];exact h1) (n:=3) (by norm_num)
+    1-u+u^2/2-2/9*u^3<=𝒝 (-u)∧𝒝 (-u)<=1-u+u^2/2+2/9*u^3:=by
+  have h:=𝔃 (x:=-u) (by rw [abs_neg,abs_of_nonneg h0];exact h1) (n:=3) (by norm_num)
   rw [abs_neg,abs_of_nonneg h0] at h
-  simp only [Finset.sum_range_succ,Finset.sum_range_zero] at h
-  norm_num [Nat.factorial] at h
+  simp only [𝒭,𝒲] at h
+  norm_num [𝓂] at h
   have h2:=abs_le.mp h
   constructor<;>nlinarith [h2.1,h2.2]
 noncomputable def qfv (θ ν w:ℝ):ℝ:=1-θ*ν/2-θ*ν^2/3+θ^2*ν^2*(1/8+w/6+w^2/18)+θ^3*ν^3/27
@@ -7345,26 +7283,26 @@ noncomputable def afv (θ ν w:ℝ):ℝ:=
 noncomputable def alfv (θ ν:ℝ):ℝ:=
   1 -2*θ*ν-8/3*θ*ν^2-92/21*θ*ν^3+2*θ^2*ν^2+16/3*θ^2*ν^3-
     13/6*θ^3*ν^3
-lemma rpow_exp (p m x:ℝ) (hp:0<p) (hm:0< m):p^x/m^x=Real.exp (-(x*Real.log (m/p))):=by
+lemma rpow_exp (p m x:ℝ) (hp:0<p) (hm:0< m):p^x/m^x=𝒝 (-(x*𝒜 (m/p))):=by
   have:=rpow_split p m hp hm x 0
-  simp only [pow_zero,div_one,Nat.cast_zero,sub_zero,one_mul] at this
+  simp only [pow_zero,div_one,𝒡,sub_zero,one_mul] at this
   rw [this];ring_nf
 lemma a1_bd (θ ν w x:ℝ) (j:ℕ) (hν:ν=1/((j:ℝ)+2)) (hx:x=θ/ν) (h0:0<ν) (h1:ν<=1/23)
     (hw:ν<=w) (hθ0:0<θ) (hθ1:θ<=2):
-    Real.exp (-θ)*qlfv θ ν<=((j:ℝ)+1)^x/((j:ℝ)+2)^x∧
-    ((j:ℝ)+1)^x/((j:ℝ)+2)^x<=Real.exp (-θ)*qfv θ ν w:=by
-  have hj:(0:ℝ)<=j:=Nat.cast_nonneg j
-  have hlog:Real.log (((j:ℝ)+2)/((j:ℝ)+1))=-Real.log (1-ν):=by
+    𝒝 (-θ)*qlfv θ ν<=((j:ℝ)+1)^x/((j:ℝ)+2)^x∧
+    ((j:ℝ)+1)^x/((j:ℝ)+2)^x<=𝒝 (-θ)*qfv θ ν w:=by
+  have hj:(0:ℝ)<=j:=𝒧 j
+  have hlog:𝒜 (((j:ℝ)+2)/((j:ℝ)+1))=-𝒜 (1-ν):=by
     have h1':1-ν=((j:ℝ)+1)/((j:ℝ)+2):=by
       rw [hν];have:(j:ℝ)+2≠0:=by positivity
       field_simp;ring
-    rw [h1',<-inv_div,Real.log_inv]
+    rw [h1',<-inv_div,𝓐]
   obtain ⟨l1,l2⟩:=L1b ν h0 h1
-  have hxl:x*-Real.log (1-ν)=θ+θ*(-Real.log (1-ν)/ν-1):=by rw [hx];field_simp;ring
-  have he:((j:ℝ)+1)^x/((j:ℝ)+2)^x=Real.exp (-θ)*Real.exp (-(θ*(-Real.log (1-ν)/ν-1))):=by
-    rw [rpow_exp _ _ _ (by positivity) (by positivity),hlog,hxl,<-Real.exp_add];ring_nf
+  have hxl:x*-𝒜 (1-ν)=θ+θ*(-𝒜 (1-ν)/ν-1):=by rw [hx];field_simp;ring
+  have he:((j:ℝ)+1)^x/((j:ℝ)+2)^x=𝒝 (-θ)*𝒝 (-(θ*(-𝒜 (1-ν)/ν-1))):=by
+    rw [rpow_exp _ _ _ (by positivity) (by positivity),hlog,hxl,<-𝒨];ring_nf
   rw [he]
-  set L1:=-Real.log (1-ν) with hL1
+  set L1:=-𝒜 (1-ν) with hL1
   set u:=θ*(L1/ν-1) with hu
   set ul:=θ*(ν/2+ν^2/3) with hul'
   have hul:ul<=u:=by
@@ -7382,7 +7320,7 @@ lemma a1_bd (θ ν w x:ℝ) (j:ℕ) (hν:ν=1/((j:ℝ)+2)) (hx:x=θ/ν) (h0:0<ν
   have hθν1:θ*ν<=2/23:=by nlinarith
   have hu1:u<=1:=by linarith
   obtain ⟨e1,e2⟩:=expu u hu0 hu1
-  have hE:=Real.exp_pos (-θ)
+  have hE:=𝒤 (-θ)
   have hu3:u^3<=(11/20*(θ*ν))^3:=pow_le_pow_left₀ hu0 (le_trans huh hc) 3
   have hcub:2/9*u^3<=θ^3*ν^3/27:=by
     have e:(11/20*(θ*ν))^3=1331/8000*(θ^3*ν^3):=by ring
@@ -7415,21 +7353,20 @@ lemma a1_bd (θ ν w x:ℝ) (j:ℕ) (hν:ν=1/((j:ℝ)+2)) (hx:x=θ/ν) (h0:0<ν
     linarith
 lemma a2_bd (θ ν w x:ℝ) (j:ℕ) (hν:ν=1/((j:ℝ)+2)) (hx:x=θ/ν) (h0:0<ν) (h1:ν<=1/23)
     (hw:ν<=w) (hθ0:0<θ) (hθ1:θ<=2) (hj1:1<=j):
-    Real.exp (-θ)^2*alfv θ ν<=(j:ℝ)^x/((j:ℝ)+2)^x∧
-    (j:ℝ)^x/((j:ℝ)+2)^x<=Real.exp (-θ)^2*afv θ ν w:=by
+    𝒝 (-θ)^2*alfv θ ν<=(j:ℝ)^x/((j:ℝ)+2)^x∧
+    (j:ℝ)^x/((j:ℝ)+2)^x<=𝒝 (-θ)^2*afv θ ν w:=by
   have hj:(1:ℝ)<=j:=by exact_mod_cast hj1
-  have hlog:Real.log (((j:ℝ)+2)/(j:ℝ))=-Real.log (1-2*ν):=by
+  have hlog:𝒜 (((j:ℝ)+2)/(j:ℝ))=-𝒜 (1-2*ν):=by
     have h1':1-2*ν=(j:ℝ)/((j:ℝ)+2):=by
       rw [hν];have:(j:ℝ)+2≠0:=by positivity
       field_simp;ring
-    rw [h1',<-inv_div,Real.log_inv]
+    rw [h1',<-inv_div,𝓐]
   obtain ⟨l1,l2,_⟩:=L2b ν h0 h1
-  have hxl:x*-Real.log (1-2*ν)=2*θ+θ*(-Real.log (1-2*ν)/ν-2):=by rw [hx];field_simp;ring
-  have he:(j:ℝ)^x/((j:ℝ)+2)^x=
-      Real.exp (-θ)^2*Real.exp (-(θ*(-Real.log (1-2*ν)/ν-2))):=by
-    rw [rpow_exp _ _ _ (by positivity) (by positivity),hlog,hxl,sq,<-Real.exp_add,<-Real.exp_add];ring_nf
+  have hxl:x*-𝒜 (1-2*ν)=2*θ+θ*(-𝒜 (1-2*ν)/ν-2):=by rw [hx];field_simp;ring
+  have he:(j:ℝ)^x/((j:ℝ)+2)^x= 𝒝 (-θ)^2*𝒝 (-(θ*(-𝒜 (1-2*ν)/ν-2))):=by
+    rw [rpow_exp _ _ _ (by positivity) (by positivity),hlog,hxl,sq,<-𝒨,<-𝒨];ring_nf
   rw [he]
-  set L2:=-Real.log (1-2*ν) with hL2
+  set L2:=-𝒜 (1-2*ν) with hL2
   set u:=θ*(L2/ν-2) with hu
   set ul:=θ*(2*ν+8/3*ν^2) with hul'
   have hul:ul<=u:=by
@@ -7447,7 +7384,7 @@ lemma a2_bd (θ ν w x:ℝ) (j:ℕ) (hν:ν=1/((j:ℝ)+2)) (hx:x=θ/ν) (h0:0<ν
   have hθν1:θ*ν<=2/23:=by nlinarith
   have hu1:u<=1:=by linarith
   obtain ⟨e1,e2⟩:=expu u hu0 hu1
-  have hE:0<Real.exp (-θ)^2:=by positivity
+  have hE:0<𝒝 (-θ)^2:=by positivity
   have hu3:u^3<=(213/100*(θ*ν))^3:=pow_le_pow_left₀ hu0 (le_trans huh hc) 3
   have hcub:2/9*u^3<=13/6*θ^3*ν^3:=by
     have e:(213/100*(θ*ν))^3=9663597/1000000*(θ^3*ν^3):=by ring
@@ -7481,26 +7418,26 @@ lemma a2_bd (θ ν w x:ℝ) (j:ℕ) (hν:ν=1/((j:ℝ)+2)) (hx:x=θ/ν) (h0:0<ν
 end WCP107534H10b
 namespace WCP107534H10b
 open Finset WCP107534H8 WCM107534I
-noncomputable def sumL (p:List ℤ):ℤ:=List.rec (motive:=fun _=>ℤ) 0 (fun c _ ih=>c+ih) p
+noncomputable def sumL (p:List ℤ):ℤ:=𝒹 (motive:=fun _=>ℤ) 0 (fun c _ ih=>c+ih) p
 lemma ev_one:∀ p:List ℤ,ev p 1=(sumL p:ℝ)
   | []=>by simp [ev,sumL]
   | c::cs=>by
     have e:sumL (c::cs)=c+sumL cs:=rfl
     rw [e];simp only [ev,ev_one cs];push_cast;ring
-def sEa:ℤ:=36*(Nat.factorial 36:ℤ)*100^36
+def sEa:ℤ:=36*(𝓂 36:ℤ)*100^36
 noncomputable def expOK (a:ℕ) (cL cH:ℤ):Bool:=
   decide (cL*sEa<=cDn*sumL (epoly (-1) a 100 36 (-1)))&&decide (cDn*sumL (epoly (-1) a 100 36 1)<=cH*sEa)&&
   decide (0<cL)
 lemma exp_a (a:ℕ) (ha:a<=100) (cL cH:ℤ) (h:expOK a cL cH=true):
-    (cL:ℝ)/cDn<=Real.exp (-((a:ℝ)/100))∧Real.exp (-((a:ℝ)/100))<=(cH:ℝ)/cDn∧(0:ℝ)<cL:=by
-  simp only [expOK,Bool.and_eq_true,decide_eq_true_eq] at h
+    (cL:ℝ)/cDn<=𝒝 (-((a:ℝ)/100))∧𝒝 (-((a:ℝ)/100))<=(cH:ℝ)/cDn∧(0:ℝ)<cL:=by
+  simp only [expOK,𝒵,decide_eq_true_eq] at h
   obtain ⟨⟨h1,h2⟩,h3⟩:=h
   have hb:=exp_epoly (-1) a 100 36 (by norm_num) (Or.inr rfl) (by positivity) (by norm_num) (by exact_mod_cast ha) 1
     (by norm_num) le_rfl
   rw [ev_one,ev_one] at hb
   have e:((-1:ℤ):ℝ)*((a:ℤ):ℝ)*1/((100:ℤ):ℝ)=-((a:ℝ)/100):=by push_cast;ring
   rw [e] at hb
-  have hS:((36:ℕ):ℝ)*((Nat.factorial 36:ℕ):ℝ)*((100:ℤ):ℝ)^36=(sEa:ℝ):=by
+  have hS:((36:ℕ):ℝ)*((𝓂 36:ℕ):ℝ)*((100:ℤ):ℝ)^36=(sEa:ℝ):=by
     simp only [sEa];push_cast;ring
   rw [hS] at hb
   have hSp:(0:ℝ)<sEa:=by simp only [sEa];positivity
@@ -7637,10 +7574,10 @@ theorem cell_econd (a b P n n2:ℕ) (cL cH:ℤ) (B M R B2 M2 R2 m:ℕ)
   have hcD:(0:ℝ)<(cDn:ℤ):=by simp only [cDn];norm_num
   have hsE:(0:ℝ)<(sE n:ℤ):=by
     simp only [sE];push_cast
-    exact mul_pos (mul_pos (by exact_mod_cast hn) (by exact_mod_cast Nat.factorial_pos n)) (pow_pos (by norm_num) n)
+    exact mul_pos (mul_pos (by exact_mod_cast hn) (by exact_mod_cast 𝔖 n)) (pow_pos (by norm_num) n)
   have hsE2:(0:ℝ)<(sE n2:ℤ):=by
     simp only [sE];push_cast
-    exact mul_pos (mul_pos (by exact_mod_cast hn2) (by exact_mod_cast Nat.factorial_pos n2)) (pow_pos (by norm_num) n2)
+    exact mul_pos (mul_pos (by exact_mod_cast hn2) (by exact_mod_cast 𝔖 n2)) (pow_pos (by norm_num) n2)
   have hdqc:(0:ℝ)<(dqc:ℤ):=by simp only [dqc];norm_num
   have hdac:(0:ℝ)<(dac:ℤ):=by simp only [dac];norm_num
   have edQ:((dQf n n2:ℤ):ℝ)=(cDn:ℝ)^2*(sE n:ℝ)*(sE n2:ℝ)*(dqc:ℝ)*(dac:ℝ):=by
@@ -7703,26 +7640,24 @@ theorem cell_econd (a b P n n2:ℕ) (cL cH:ℤ) (B M R B2 M2 R2 m:ℕ)
   have hsE2':((n2:ℝ)*(n2.factorial:ℝ)*((100:ℤ):ℝ)^n2)=(sE n2:ℝ):=by simp [sE]
   rw [hsE'] at hEe;rw [hsE2'] at hEe2
   have hc1:((-1:ℤ):ℝ)*((b:ℤ):ℝ)*s/((100:ℤ):ℝ)=-((b:ℝ)*s/100):=by
-    simp only [Int.cast_neg,Int.cast_one,Int.cast_natCast,Int.cast_ofNat];ring
+    simp only [𝔬,𝓁,𝓨,𝒾];ring
   have hc2:((-1:ℤ):ℝ)*((2*(b:ℤ):ℤ):ℝ)*s/((100:ℤ):ℝ)=-(2*((b:ℝ)*s/100)):=by
-    simp only [Int.cast_neg,Int.cast_one,Int.cast_mul,Int.cast_natCast,Int.cast_ofNat];ring
-  have hsplit:Real.exp (-θ)=Real.exp (-((a:ℝ)/100))*
-      Real.exp (((-1:ℤ):ℝ)*((b:ℤ):ℝ)*s/((100:ℤ):ℝ)):=by
-    rw [hc1,<-Real.exp_add];congr 1;linarith [hΘ]
-  have hsplit2:Real.exp (-θ)^2=Real.exp (-((a:ℝ)/100))^2*
-      Real.exp (((-1:ℤ):ℝ)*((2*(b:ℤ):ℤ):ℝ)*s/((100:ℤ):ℝ)):=by
-    rw [hc2,<-Real.exp_nat_mul,<-Real.exp_nat_mul,<-Real.exp_add];congr 1;push_cast;linarith [hΘ]
-  have hexp_lo:(cL:ℝ)/cDn*(eg (epoly (-1) b 100 n (-1)) s/(sE n:ℝ))<=Real.exp (-θ):=by
-    rw [hsplit];exact prod_lo _ _ _ _ xa1 hEe.1 (div_pos xa3 hcD) (Real.exp_pos _)
-  have hexp_hi:Real.exp (-θ)<=(cH:ℝ)/cDn*(eg (epoly (-1) b 100 n 1) s/(sE n:ℝ)):=by
-    rw [hsplit];exact prod_hi _ _ _ _ xa2 hEe.2 (Real.exp_pos _) (Real.exp_pos _)
-  have hexp2_lo:((cL:ℝ)/cDn)^2*(eg (epoly (-1) (2*b) 100 n2 (-1)) s/(sE n2:ℝ))<=Real.exp (-θ)^2:=by
+    simp only [𝔬,𝓁,Int.cast_mul,𝓨,𝒾];ring
+  have hsplit:𝒝 (-θ)=𝒝 (-((a:ℝ)/100))* 𝒝 (((-1:ℤ):ℝ)*((b:ℤ):ℝ)*s/((100:ℤ):ℝ)):=by
+    rw [hc1,<-𝒨];congr 1;linarith [hΘ]
+  have hsplit2:𝒝 (-θ)^2=𝒝 (-((a:ℝ)/100))^2* 𝒝 (((-1:ℤ):ℝ)*((2*(b:ℤ):ℤ):ℝ)*s/((100:ℤ):ℝ)):=by
+    rw [hc2,<-𝒳,<-𝒳,<-𝒨];congr 1;push_cast;linarith [hΘ]
+  have hexp_lo:(cL:ℝ)/cDn*(eg (epoly (-1) b 100 n (-1)) s/(sE n:ℝ))<=𝒝 (-θ):=by
+    rw [hsplit];exact prod_lo _ _ _ _ xa1 hEe.1 (div_pos xa3 hcD) (𝒤 _)
+  have hexp_hi:𝒝 (-θ)<=(cH:ℝ)/cDn*(eg (epoly (-1) b 100 n 1) s/(sE n:ℝ)):=by
+    rw [hsplit];exact prod_hi _ _ _ _ xa2 hEe.2 (𝒤 _) (𝒤 _)
+  have hexp2_lo:((cL:ℝ)/cDn)^2*(eg (epoly (-1) (2*b) 100 n2 (-1)) s/(sE n2:ℝ))<=𝒝 (-θ)^2:=by
     rw [hsplit2]
     exact prod_lo _ _ _ _ (pow_le_pow_left₀ (div_pos xa3 hcD).le xa1 2) hEe2.1 (pow_pos (div_pos xa3 hcD) 2)
-      (Real.exp_pos _)
-  have hexp2_hi:Real.exp (-θ)^2<=((cH:ℝ)/cDn)^2*(eg (epoly (-1) (2*b) 100 n2 1) s/(sE n2:ℝ)):=by
+      (𝒤 _)
+  have hexp2_hi:𝒝 (-θ)^2<=((cH:ℝ)/cDn)^2*(eg (epoly (-1) (2*b) 100 n2 1) s/(sE n2:ℝ)):=by
     rw [hsplit2]
-    exact prod_hi _ _ _ _ (pow_le_pow_left₀ (Real.exp_pos _).le xa2 2) hEe2.2 (by positivity) (Real.exp_pos _)
+    exact prod_hi _ _ _ _ (pow_le_pow_left₀ (𝒤 _).le xa2 2) hEe2.2 (by positivity) (𝒤 _)
   have vql:e2 (gP (pcs a b P n n2 cL cH) 1) s t/((dQf n n2:ℤ):ℝ)=
       (cL:ℝ)/cDn*(eg (epoly (-1) b 100 n (-1)) s/(sE n:ℝ))*qlfv θ ν:=by
     rw [eG1,edQ];push_cast;field_simp
@@ -7751,16 +7686,16 @@ theorem cell_econd (a b P n n2:ℕ) (cL cH:ℤ) (B M R B2 M2 R2 m:ℕ)
     rw [vah];exact le_trans a2h (mul_le_mul_of_nonneg_right hexp2_hi q3)
   have hql0:0<e2 (gP (pcs a b P n n2 cL cH) 1) s t/((dQf n n2:ℤ):ℝ):=div_pos cQL hdQ0
   have hal0:0<=e2 (gP (pcs a b P n n2 cL cH) 3) s t/((dQf n n2:ℤ):ℝ):=div_nonneg cAL hdQ0.le
-  have hβ:Real.log (((j:ℝ)+1)/j)/Real.log (((j:ℝ)+2)/((j:ℝ)+1))<=
+  have hβ:𝒜 (((j:ℝ)+1)/j)/𝒜 (((j:ℝ)+2)/((j:ℝ)+1))<=
       e2 (gP (pcs a b P n n2 cL cH) 0) s t/(dBc:ℝ):=by
     rw [eG0,mul_div_cancel_left₀ _ hdB0.ne']
     have e1v:1-ν=((j:ℝ)+1)/((j:ℝ)+2):=by rw [hν];field_simp;ring
     have e2v:1-2*ν=(j:ℝ)/((j:ℝ)+2):=by rw [hν];field_simp;ring
-    have l1:Real.log (((j:ℝ)+2)/((j:ℝ)+1))=-Real.log (1-ν):=by
-      rw [e1v,<-inv_div,Real.log_inv]
-    have l2:Real.log (((j:ℝ)+1)/j)=-Real.log (1-2*ν)- -Real.log (1-ν):=by
+    have l1:𝒜 (((j:ℝ)+2)/((j:ℝ)+1))=-𝒜 (1-ν):=by
+      rw [e1v,<-inv_div,𝓐]
+    have l2:𝒜 (((j:ℝ)+1)/j)=-𝒜 (1-2*ν)- -𝒜 (1-ν):=by
       have e1:((j:ℝ)+1)/j=(((j:ℝ)+2)/j)/(((j:ℝ)+2)/((j:ℝ)+1)):=by field_simp
-      rw [e1,Real.log_div (by positivity) (by positivity),l1,e2v,<-inv_div,Real.log_inv]
+      rw [e1,𝒿 (by positivity) (by positivity),l1,e2v,<-inv_div,𝓐]
     rw [l1,l2];exact beta_bd ν w hν0 hν1 hwν
   have hE0:0<e2 (gP (pcs a b P n n2 cL cH) 5) s t:=by
     rw [eG5];exact mul_pos (by norm_num) (add_pos hθ0 hν0)
@@ -7856,19 +7791,17 @@ end WCP107534Fill
 namespace WCP107534UG
 open Finset WCM107534I
 lemma log_step (k:ℕ) (u:ℝ) (hu0:0<=u) (hk:((k:ℝ)+1)*u<1):
-    Real.log (1-((k:ℝ)+1)*u)-Real.log (1-(k:ℝ)*u)<=
-      Real.log (1-u)-(k:ℝ)*u^2-(k:ℝ)*((k:ℝ)+1)*u^3:=by
-  have hk0:(0:ℝ)<=k:=Nat.cast_nonneg k
+    𝒜 (1-((k:ℝ)+1)*u)-𝒜 (1-(k:ℝ)*u)<= 𝒜 (1-u)-(k:ℝ)*u^2-(k:ℝ)*((k:ℝ)+1)*u^3:=by
+  have hk0:(0:ℝ)<=k:=𝒧 k
   have hu1:u<1:=by nlinarith
   have ha:0<1-(k:ℝ)*u:=by nlinarith
   have hb:0<1-((k:ℝ)+1)*u:=by linarith
   have hc:0<1-u:=by linarith
   have hac:0<(1-(k:ℝ)*u)*(1-u):=by positivity
   have hz:0<(1-((k:ℝ)+1)*u)/((1-(k:ℝ)*u)*(1-u)):=by positivity
-  have hlog:Real.log ((1-((k:ℝ)+1)*u)/((1-(k:ℝ)*u)*(1-u)))=
-      Real.log (1-((k:ℝ)+1)*u)-Real.log (1-(k:ℝ)*u)-Real.log (1-u):=by
-    rw [Real.log_div hb.ne' hac.ne',Real.log_mul ha.ne' hc.ne'];ring
-  have h1:=Real.log_le_sub_one_of_pos hz
+  have hlog:𝒜 ((1-((k:ℝ)+1)*u)/((1-(k:ℝ)*u)*(1-u)))= 𝒜 (1-((k:ℝ)+1)*u)-𝒜 (1-(k:ℝ)*u)-𝒜 (1-u):=by
+    rw [𝒿 hb.ne' hac.ne',𝔊 ha.ne' hc.ne'];ring
+  have h1:=𝒷 hz
   rw [hlog] at h1
   have hz1:(1-((k:ℝ)+1)*u)/((1-(k:ℝ)*u)*(1-u))-1<=
       -((k:ℝ)*u^2)-(k:ℝ)*((k:ℝ)+1)*u^3:=by
@@ -7882,8 +7815,7 @@ lemma log_step (k:ℕ) (u:ℝ) (hu0:0<=u) (hk:((k:ℝ)+1)*u<1):
         (k:ℝ)*u^2*(u^2*((k:ℝ)^2+k+1-(k:ℝ)*((k:ℝ)+1)*u)):=by ring
     linarith
   linarith
-lemma log_tail (u:ℝ) (hu0:0<=u):∀ k:ℕ,(k:ℝ)*u<1->
-    Real.log (1-(k:ℝ)*u)<=(k:ℝ)*Real.log (1-u)
+lemma log_tail (u:ℝ) (hu0:0<=u):∀ k:ℕ,(k:ℝ)*u<1-> 𝒜 (1-(k:ℝ)*u)<=(k:ℝ)*𝒜 (1-u)
       -((k:ℝ)^2-k)*u^2/2-((k:ℝ)^3-k)*u^3/3:=by
   intro k
   induction k with
@@ -7891,33 +7823,32 @@ lemma log_tail (u:ℝ) (hu0:0<=u):∀ k:ℕ,(k:ℝ)*u<1->
   | succ k ih=>
     intro hk
     push_cast at hk ⊢
-    have hk0:(0:ℝ)<=k:=Nat.cast_nonneg k
+    have hk0:(0:ℝ)<=k:=𝒧 k
     have hk':(k:ℝ)*u<1:=by nlinarith
     have h1:=ih hk'
     have h2:=log_step k u hu0 hk
     linarith
 lemma term_le (x u:ℝ) (hx:0<=x) (hu0:0<=u) (K:ℕ) (hK1:1<=K) (hK:(K:ℝ)*u<1):
-    (1-(K:ℝ)*u)^x<=((1-u)^x)^K*
-      Real.exp (-(x*(((K:ℝ)^2-K)*u^2/2+((K:ℝ)^3-K)*u^3/3))):=by
+    (1-(K:ℝ)*u)^x<=((1-u)^x)^K* 𝒝 (-(x*(((K:ℝ)^2-K)*u^2/2+((K:ℝ)^3-K)*u^3/3))):=by
   have hK1':(1:ℝ)<=K:=by exact_mod_cast hK1
   have hu1:u<1:=by nlinarith
   have ha:0<1-(K:ℝ)*u:=by linarith
   have hc:0<1-u:=by linarith
-  rw [Real.rpow_def_of_pos ha,Real.rpow_def_of_pos hc,<-Real.exp_nat_mul,<-Real.exp_add]
-  apply Real.exp_le_exp.mpr
+  rw [𝒴 ha,𝒴 hc,<-𝒳,<-𝒨]
+  apply 𝒬.mpr
   have h:=log_tail u hu0 K hK
   have h2:=mul_le_mul_of_nonneg_left h hx
   linarith
-lemma exp_neg_le (v:ℝ) (hv:0<=v):Real.exp (-v)<=1-v+v^2/2:=by
-  have h:=Real.sum_le_exp_of_nonneg hv 4
-  simp only [Finset.sum_range_succ,Finset.sum_range_zero,Nat.factorial] at h
+lemma exp_neg_le (v:ℝ) (hv:0<=v):𝒝 (-v)<=1-v+v^2/2:=by
+  have h:=𝔅 hv 4
+  simp only [𝒭,𝒲,𝓂] at h
   norm_num at h
   have hq:0<1-v+v^2/2:=by nlinarith [sq_nonneg (v-1)]
-  have key:1<=(1-v+v^2/2)*Real.exp v:=by
+  have key:1<=(1-v+v^2/2)*𝒝 v:=by
     have h2:=mul_le_mul_of_nonneg_left h hq.le
     nlinarith [pow_nonneg hv 3,pow_nonneg hv 4,pow_nonneg hv 5]
-  have e:Real.exp (-v)=1/Real.exp v:=by rw [Real.exp_neg,one_div]
-  rw [e,div_le_iff₀ (Real.exp_pos v)]
+  have e:𝒝 (-v)=1/𝒝 v:=by rw [𝒻,one_div]
+  rw [e,div_le_iff₀ (𝒤 v)]
   linarith
 noncomputable def V (l m:ℝ) (n:ℕ):ℝ:=
   l*(((n:ℝ)+3)^2-((n:ℝ)+3))+m*(((n:ℝ)+3)^3-((n:ℝ)+3))
@@ -7935,30 +7866,30 @@ lemma ch1 (n:ℕ):((n+1).choose 1:ℝ)=(n:ℝ)+1:=by
   simp
 lemma ch2 (n:ℕ):((n+2).choose 2:ℝ)=((n:ℝ)+1)*((n:ℝ)+2)/2:=by
   have h:=cast_choose n 2
-  simp [Nat.ascFactorial,Nat.factorial] at h
+  simp [𝓜,𝓂] at h
   linarith
 lemma ch3 (n:ℕ):((n+3).choose 3:ℝ)=((n:ℝ)+1)*((n:ℝ)+2)*((n:ℝ)+3)/6:=by
   have h:=cast_choose n 3
-  simp [Nat.ascFactorial,Nat.factorial] at h
+  simp [𝓜,𝓂] at h
   linarith
 lemma ch4 (n:ℕ):((n+4).choose 4:ℝ)=
     ((n:ℝ)+1)*((n:ℝ)+2)*((n:ℝ)+3)*((n:ℝ)+4)/24:=by
   have h:=cast_choose n 4
-  simp [Nat.ascFactorial,Nat.factorial] at h
+  simp [𝓜,𝓂] at h
   linarith
 lemma ch5 (n:ℕ):((n+5).choose 5:ℝ)=
     ((n:ℝ)+1)*((n:ℝ)+2)*((n:ℝ)+3)*((n:ℝ)+4)*((n:ℝ)+5)/120:=by
   have h:=cast_choose n 5
-  simp [Nat.ascFactorial,Nat.factorial] at h
+  simp [𝓜,𝓂] at h
   linarith
 lemma ch6 (n:ℕ):((n+6).choose 6:ℝ)=
     ((n:ℝ)+1)*((n:ℝ)+2)*((n:ℝ)+3)*((n:ℝ)+4)*((n:ℝ)+5)*((n:ℝ)+6)/720:=by
   have h:=cast_choose n 6
-  simp [Nat.ascFactorial,Nat.factorial] at h
+  simp [𝓜,𝓂] at h
   linarith
 lemma hasSum_T (q l m:ℝ) (hq0:0<=q) (hq1:q<1):
     HasSum (fun n:ℕ=>q^(n+3)*(1-V l m n+V l m n^2/2)) (Tug q l m):=by
-  have hq: ‖q‖ <1:=by rw [Real.norm_eq_abs,abs_of_nonneg hq0];exact hq1
+  have hq: ‖q‖ <1:=by rw [𝔾,abs_of_nonneg hq0];exact hq1
   have H:∀ k:ℕ,HasSum (fun n:ℕ=>((n+k).choose k:ℝ)*q^n) (1/(1-q)^(k+1)):=
     fun k=>hasSum_choose_mul_geometric_of_norm_lt_one k hq
   have S0:=(H 0).mul_left (q^3*(2*l^2+12*l*m-2*l+18*m^2-6*m+1))
@@ -7972,7 +7903,7 @@ lemma hasSum_T (q l m:ℝ) (hq0:0<=q) (hq1:q<1):
   all_goals first
     | rfl
     | (funext n
-       simp only [add_zero,Nat.choose_zero_right,Nat.cast_one]
+       simp only [add_zero,Nat.choose_zero_right,𝒥]
        rw [ch1,ch2,ch3,ch4,ch5,ch6]
        unfold V
        ring)
@@ -7986,25 +7917,25 @@ theorem S_ug (x:ℝ) (hx:0<x) (j:ℕ) (hj:2<=j) (l m:ℝ) (hl0:0<=l) (hm0:0<=m)
       +Tug (((j:ℝ)+1)^x/((j:ℝ)+2)^x) l m)*((j:ℝ)+2)^x:=by
   obtain ⟨i,rfl⟩:∃ i,j=i+2:=⟨j-2,by omega⟩
   push_cast at hl hm ⊢
-  have hi0:(0:ℝ)<=i:=Nat.cast_nonneg i
+  have hi0:(0:ℝ)<=i:=𝒧 i
   have hN:(0:ℝ)<(i:ℝ)+2+2:=by linarith
   set N:ℝ:=(i:ℝ)+2+2 with hNdef
   set u:ℝ:=1/N with hudef
   have hu0:0<=u:=by positivity
   have hNu:N*u=1:=by rw [hudef];field_simp
-  have hc0:0<N^x:=Real.rpow_pos_of_pos hN x
+  have hc0:0<N^x:=𝒠 hN x
   have h1u:(1:ℝ)-u=((i:ℝ)+2+1)/N:=by rw [hudef];field_simp;ring
   have ha1:((i:ℝ)+2+1)^x/N^x=(1-u)^x:=by
-    rw [h1u,Real.div_rpow (by positivity) hN.le]
+    rw [h1u,𝓉 (by positivity) hN.le]
   set q:ℝ:=((i:ℝ)+2+1)^x/N^x with hqdef
-  have hq0:0<=q:=by rw [ha1];exact Real.rpow_nonneg (by rw [h1u];positivity) x
+  have hq0:0<=q:=by rw [ha1];exact 𝓚 (by rw [h1u];positivity) x
   have hq1:q<1:=by
     rw [hqdef,div_lt_one hc0]
-    exact Real.rpow_lt_rpow (by positivity) (by linarith) hx
+    exact 𝓸 (by positivity) (by linarith) hx
   set f:ℕ->ℝ:=fun n=>q^(n+3)*(1-V l m n+V l m n^2/2) with hfdef
   have hV0:∀ n:ℕ,0<=V l m n:=by
     intro n;unfold V
-    have hn:(0:ℝ)<=n:=Nat.cast_nonneg n
+    have hn:(0:ℝ)<=n:=𝒧 n
     have h2:0<=((n:ℝ)+3)^2-((n:ℝ)+3):=by nlinarith
     have h3:0<=((n:ℝ)+3)^3-((n:ℝ)+3):=by nlinarith
     positivity
@@ -8015,7 +7946,7 @@ theorem S_ug (x:ℝ) (hx:0<x) (j:ℕ) (hj:2<=j) (l m:ℝ) (hl0:0<=l) (hm0:0<=m)
   have hterm:∀ n:ℕ,n<=i->(((i-n:ℕ):ℝ)+1)^x<=N^x*f n:=by
     intro n hn
     have hcast:((i-n:ℕ):ℝ)+1=N*(1-((n+3:ℕ):ℝ)*u):=by
-      rw [Nat.cast_sub hn,mul_sub,mul_one,<-mul_assoc,mul_comm N,mul_assoc,hNu]
+      rw [𝔫 hn,mul_sub,mul_one,<-mul_assoc,mul_comm N,mul_assoc,hNu]
       push_cast;rw [hNdef];ring
     have hK:((n+3:ℕ):ℝ)*u<1:=by
       rw [hudef];push_cast
@@ -8023,7 +7954,7 @@ theorem S_ug (x:ℝ) (hx:0<x) (j:ℕ) (hj:2<=j) (l m:ℝ) (hl0:0<=l) (hm0:0<=m)
       have:(n:ℝ)<=i:=by exact_mod_cast hn
       linarith
     have hKpos:0<=1-((n+3:ℕ):ℝ)*u:=by linarith
-    rw [hcast,Real.mul_rpow hN.le hKpos]
+    rw [hcast,𝓌 hN.le hKpos]
     apply mul_le_mul_of_nonneg_left _ hc0.le
     have ht:=term_le x u hx.le hu0 (n+3) (by omega) hK
     rw [ <-ha1] at ht
@@ -8033,7 +7964,7 @@ theorem S_ug (x:ℝ) (hx:0<x) (j:ℕ) (hj:2<=j) (l m:ℝ) (hl0:0<=l) (hm0:0<=m)
     have hVle:V l m n<=x*((((n+3:ℕ):ℝ)^2-((n+3:ℕ):ℝ))*u^2/2
         +(((n+3:ℕ):ℝ)^3-((n+3:ℕ):ℝ))*u^3/3):=by
       unfold V;push_cast
-      have hn0:(0:ℝ)<=n:=Nat.cast_nonneg n
+      have hn0:(0:ℝ)<=n:=𝒧 n
       have h2:0<=((n:ℝ)+3)^2-((n:ℝ)+3):=by nlinarith
       have h3:0<=((n:ℝ)+3)^3-((n:ℝ)+3):=by nlinarith
       have hl':l<=x*u^2/2:=by
@@ -8043,25 +7974,25 @@ theorem S_ug (x:ℝ) (hx:0<x) (j:ℕ) (hj:2<=j) (l m:ℝ) (hl0:0<=l) (hm0:0<=m)
         rw [hudef];rw [div_pow,one_pow];calc m<=x/N^3/3:=hm
           _=x*(1/N^3)/3:=by ring
       nlinarith [mul_le_mul_of_nonneg_right hl' h2,mul_le_mul_of_nonneg_right hm' h3]
-    calc Real.exp (-(x*((((n+3:ℕ):ℝ)^2-((n+3:ℕ):ℝ))*u^2/2
+    calc 𝒝 (-(x*((((n+3:ℕ):ℝ)^2-((n+3:ℕ):ℝ))*u^2/2
           +(((n+3:ℕ):ℝ)^3-((n+3:ℕ):ℝ))*u^3/3)))
-         <=Real.exp (-(V l m n)):=Real.exp_le_exp.mpr (by linarith)
+         <=𝒝 (-(V l m n)):=𝒬.mpr (by linarith)
       _<=1-V l m n+V l m n^2/2:=exp_neg_le _ (hV0 n)
   have hlow:σ x (i+1)<=N^x*Tug q l m:=by
     have hs:σ x (i+1)=∑ t∈range (i+1),(((i-t:ℕ):ℝ)+1)^x:=by
       unfold σ
-      rw [ <-Finset.Ico_add_one_right_eq_Icc,Finset.sum_Ico_eq_sum_range]
+      rw [ <-𝔳,𝔲]
       rw [show i+1+1-1=i+1 by omega]
-      rw [ <-Finset.sum_range_reflect]
+      rw [ <-𝔱]
       apply sum_congr rfl
       intro t ht
-      have ht':=Finset.mem_range.mp ht
+      have ht':=𝓺.mp ht
       congr 1
       rw [show i+1-1-t=i-t by omega]
       push_cast;ring
     rw [hs]
     calc ∑ t∈range (i+1),(((i-t:ℕ):ℝ)+1)^x<=∑ t∈range (i+1),N^x*f t:=
-          sum_le_sum (fun t ht=>hterm t (by have:=Finset.mem_range.mp ht;omega))
+          sum_le_sum (fun t ht=>hterm t (by have:=𝓺.mp ht;omega))
       _=N^x*∑ t∈range (i+1),f t:=by rw [mul_sum]
       _<=N^x*Tug q l m:=by
           apply mul_le_mul_of_nonneg_left _ hc0.le
@@ -8096,10 +8027,10 @@ lemma yp_e2 {R:Type} [CommRing R] (x y:R):∀ k,e2 (yp k) x y=(y+1)^k
   | k+1=>by rw [yp,e2_mul2,yp_e2 x y k];simp [e2,eg];ring
 lemma zp_nm:∀ k,nm2 (zp k)<=2^k
   | 0=>le_of_eq rfl
-  | k+1=>by rw [zp,pow_succ'];exact le_trans (nm2_mul2 _ _) (Nat.mul_le_mul (le_of_eq rfl) (zp_nm k))
+  | k+1=>by rw [zp,pow_succ'];exact le_trans (nm2_mul2 _ _) (𝓃 (le_of_eq rfl) (zp_nm k))
 lemma yp_nm:∀ k,nm2 (yp k)<=2^k
   | 0=>le_of_eq rfl
-  | k+1=>by rw [yp,pow_succ'];exact le_trans (nm2_mul2 _ _) (Nat.mul_le_mul (le_of_eq rfl) (yp_nm k))
+  | k+1=>by rw [yp,pow_succ'];exact le_trans (nm2_mul2 _ _) (𝓃 (le_of_eq rfl) (yp_nm k))
 lemma zp_RL:∀ k,RL (k+1) (zp k)
   | 0=>by intro f hf;simp [zp] at hf;subst hf;simp
   | k +1=>by
@@ -8139,8 +8070,8 @@ lemma rep_lift {x:PK} {g:ℝ->ℝ->ℝ} (hx:Rep x g) {a b e:ℕ} (ha:x.a<=a) (hb
   · show _<=x.n*2^(e-x.e+(a-x.a)+(b-x.b))
     calc nm2 _<=nm2 (mul2 (sm2 (2^(e-x.e)) G) (zp (a-x.a)))*nm2 (yp (b-x.b)):=nm2_mul2 _ _
       _<=(2^(e-x.e)*x.n*2^(a-x.a))*2^(b-x.b):=by
-          refine Nat.mul_le_mul (le_trans (nm2_mul2 _ _) (Nat.mul_le_mul ?_ (zp_nm _))) (yp_nm _)
-          rw [nm2_sm2,Int.natAbs_pow];exact Nat.mul_le_mul (le_of_eq (by norm_num)) hn
+          refine 𝓃 (le_trans (nm2_mul2 _ _) (𝓃 ?_ (zp_nm _))) (yp_nm _)
+          rw [nm2_sm2,𝔄];exact 𝓃 (le_of_eq (by norm_num)) hn
       _=_:=by rw [pow_add,pow_add];ring
   · show RL (a+1) _
     exact RL_mono (by omega) (RL_mul2' (by omega) le_rfl _ _
@@ -8187,7 +8118,7 @@ lemma rep_mul {x y:PK} {f g:ℝ->ℝ->ℝ} (hx:Rep x f) (hy:Rep y g):
     Rep (x.mul y) (fun s t=>f s t*g s t):=by
   obtain ⟨G,hV,hn,hRL,hlen,hg⟩:=hx
   obtain ⟨H,hV',hn',hRL',hlen',hg'⟩:=hy
-  refine ⟨mul2 G H,fun B M=>?_,le_trans (nm2_mul2 _ _) (Nat.mul_le_mul hn hn'),
+  refine ⟨mul2 G H,fun B M=>?_,le_trans (nm2_mul2 _ _) (𝓃 hn hn'),
     RL_mono (by simp only [PK.mul];omega) (RL_mul2' (by omega) (by omega) _ _ hRL hRL'),
     le_trans (len_mul2_le _ _ _ _ hlen hlen' (by omega)) (by simp only [PK.mul];omega),fun s t hs ht=>?_⟩
   ·simp only [PK.mul,e2_mul2,hV,hV']
@@ -8225,9 +8156,8 @@ def pw {α:Type} [Mul α] (one a:α):ℕ->α
 lemma evd_pw1 (a:DP) (s t:ℝ):∀ n:ℕ,evd (pw (dc 1 0) a n) s t=evd a s t^n
   | 0=>by simp [pw,evd_one]
   | n+1=>by simp only [pw];rw [evd_mul,evd_pw1 a s t n,pow_succ];ring
-noncomputable def allnn (p:List ℤ):Bool:=List.rec (motive:=fun _=>Bool) true (fun c _ ih=>nnb c&&ih) p
-noncomputable def allL (F:List (List ℤ)):Bool:=
-  List.rec (motive:=fun _=>Bool) true (fun f _ ih=>allnn f&&ih) F
+noncomputable def allnn (p:List ℤ):Bool:=𝒹 (motive:=fun _=>Bool) true (fun c _ ih=>nnb c&&ih) p
+noncomputable def allL (F:List (List ℤ)):Bool:= 𝒹 (motive:=fun _=>Bool) true (fun f _ ih=>allnn f&&ih) F
 noncomputable def chk (B M:ℕ) (x:DP):Bool:=
   Nat.ble 1 B&&Nat.ble (2*x.1.1.n+1) (2^B)&&Nat.ble (x.1.1.a+1) M&&
     allL (decZ B M (x.1.1.b+1) (x.1.1.V B M))
@@ -8235,14 +8165,14 @@ lemma eg_nn (z:ℝ) (hz:0<=z):∀ p:List ℤ,allnn p=true->0<=eg p z
   | [],_=>by simp [eg]
   | c::cs,h=>by
     have e:allnn (c::cs)=(nnb c&&allnn cs):=rfl
-    rw [e,Bool.and_eq_true] at h
+    rw [e,𝒵] at h
     have hc:(0:ℝ)<=c:=by exact_mod_cast nnb_sound c h.1
     simp only [eg];exact add_nonneg hc (mul_nonneg hz (eg_nn z hz cs h.2))
 lemma e2_nn (z y:ℝ) (hz:0<=z) (hy:0<=y):∀ F:List (List ℤ),allL F=true->0<=e2 F z y
   | [],_=>by simp [e2]
   | f::F,h=>by
     have e:allL (f::F)=(allnn f&&allL F):=rfl
-    rw [e,Bool.and_eq_true] at h
+    rw [e,𝒵] at h
     simp only [e2];exact add_nonneg (eg_nn z hz f h.1) (mul_nonneg hy (e2_nn z y hz hy F h.2))
 theorem chk_sound (B M:ℕ) (x:DP) (h:chk B M x=true) (s t:ℝ) (hs0:0<s) (hs1:s<=1)
     (ht0:0<t) (ht1:t<=1):0<=evd x s t:=by
@@ -8250,13 +8180,13 @@ theorem chk_sound (B M:ℕ) (x:DP) (h:chk B M x=true) (s t:ℝ) (hs0:0<s) (hs1:s
   have e:chk B M x=(Nat.ble 1 B&&Nat.ble (2*x.1.1.n+1) (2^B)&&Nat.ble (x.1.1.a+1) M&&
       allL (decZ B M (x.1.1.b+1) (x.1.1.V B M))):=rfl
   rw [e] at h
-  simp only [Bool.and_eq_true,Nat.ble_eq] at h
+  simp only [𝒵,Nat.ble_eq] at h
   obtain ⟨⟨⟨hB1,hBn⟩,hM⟩,hall⟩:=h
   have hc:∀ f∈G,∀ c∈f,2* |c| <((2^B:ℕ):ℤ):=by
     intro f hf c hc
     have h1:=coef_le_nm2 G f hf c hc
     have h2:(2*c.natAbs:ℤ)<((2^B:ℕ):ℤ):=by exact_mod_cast (by omega:2*c.natAbs<2^B)
-    rw [Int.abs_eq_natAbs];exact h2
+    rw [𝔙];exact h2
   rw [decZ,hV,(rows_dec B M hB1 _ G hlen (RL_mono hM hRL) hc).2] at hall
   have hz:0<=1/s-1:=by rw [sub_nonneg,le_div_iff₀ hs0];linarith
   have hy:0<=1/t-1:=by rw [sub_nonneg,le_div_iff₀ ht0];linarith
@@ -8344,20 +8274,18 @@ lemma pwR' (a:ℝ) (n:ℕ):pw (((1:ℤ):ℝ)/2^0) a n=a^n:=by rw [ <-cR_eq];exac
 lemma pw1R' (a:ℝ):∀ n:ℕ,pw (1:ℝ) a n=a^n
   | 0=>by simp [pw]
   | n+1=>by simp only [pw,pw1R' a n,pow_succ];ring
-lemma sqrt_le2 (u:ℝ) (h0:0<=u) (h1:u<=1):Real.sqrt (1-u)<=1-u/2-u^2/8:=by
+lemma sqrt_le2 (u:ℝ) (h0:0<=u) (h1:u<=1):𝒦 (1-u)<=1-u/2-u^2/8:=by
   have hR:0<=1-u/2-u^2/8:=by nlinarith
-  calc Real.sqrt (1-u)<=Real.sqrt ((1-u/2-u^2/8)^2):=
-        Real.sqrt_le_sqrt (by nlinarith [pow_nonneg h0 3,pow_nonneg h0 4])
-    _=_:=Real.sqrt_sq hR
+  calc 𝒦 (1-u)<=𝒦 ((1-u/2-u^2/8)^2):= 𝒶 (by nlinarith [pow_nonneg h0 3,pow_nonneg h0 4])
+    _=_:=𝓄 hR
 lemma sqrt_le3 (u:ℝ) (h0:-1<=u) (h1:u<=1):
-    Real.sqrt (1-u)<=1-u/2-u^2/8-u^3/16:=by
+    𝒦 (1-u)<=1-u/2-u^2/8-u^3/16:=by
   have hR:0<=1-u/2-u^2/8-u^3/16:=by nlinarith [sq_nonneg u,sq_nonneg (u+1)]
   have hk:(1-u/2-u^2/8-u^3/16)^2-(1-u)=u^4/256*(20+4*u+u^2):=by ring
   have hp:0<=u^4/256*(20+4*u+u^2):=by
     apply mul_nonneg (by positivity);nlinarith [sq_nonneg (u+2)]
-  calc Real.sqrt (1-u)<=Real.sqrt ((1-u/2-u^2/8-u^3/16)^2):=
-        Real.sqrt_le_sqrt (by linarith)
-    _=_:=Real.sqrt_sq hR
+  calc 𝒦 (1-u)<=𝒦 ((1-u/2-u^2/8-u^3/16)^2):= 𝒶 (by linarith)
+    _=_:=𝓄 hR
 noncomputable def G3 (q D η u1 u2:ℝ):ℝ:=
   -D*(1-q)-η*(1+D)+(1+D)*(u1/2+u1^2/8)+q*(u2/2+u2^2/8+u2^3/16)
 lemma gam_ge_G3 (q D T η:ℝ) (hq0:0<q) (hD:0<=D)
@@ -8375,12 +8303,12 @@ lemma gam_ge_G3 (q D T η:ℝ) (hq0:0<q) (hD:0<=D)
     rw [hu2];field_simp;ring
   have e3:1-q*((1-q+η)/q)=q-η:=by field_simp;ring
   unfold WCO107534Pi.Gam
-  rw [e1,e2,e3,Real.sqrt_mul (sq_nonneg q),Real.sqrt_sq hq0.le]
+  rw [e1,e2,e3,𝓛 (sq_nonneg q),𝓄 hq0.le]
   have s1:=sqrt_le2 u1 hu1a hu1b
   have s2:=sqrt_le3 u2 hu2a hu2b
-  have h1:(1+D)*Real.sqrt (1-u1)<=(1+D)*(1-u1/2-u1^2/8):=
+  have h1:(1+D)*𝒦 (1-u1)<=(1+D)*(1-u1/2-u1^2/8):=
     mul_le_mul_of_nonneg_left s1 (by linarith)
-  have h2:q*Real.sqrt (1-u2)<=q*(1-u2/2-u2^2/8-u2^3/16):=
+  have h2:q*𝒦 (1-u2)<=q*(1-u2/2-u2^2/8-u2^3/16):=
     mul_le_mul_of_nonneg_left s2 hq0.le
   unfold G3
   nlinarith [h1,h2]
@@ -8441,7 +8369,7 @@ lemma fA0_eq (q D T:ℝ) (hq:0<q):
       G3 q D (q*(D+T/2)) ((D+T/2)*((1-q)+q*(D+T/2)))
         (((D+T/2)*(1+q)-T*((1-q)+q*(D+T/2)))/q):=by
   have hq':q≠0:=hq.ne'
-  simp only [fA0,fh,fVn,cR_eq,Int.cast_ofNat,Int.cast_one,Int.cast_zero,pow_zero,div_one]
+  simp only [fA0,fh,fVn,cR_eq,𝒾,𝓁,𝔩,pow_zero,div_one]
   unfold G3
   field_simp
   ring
@@ -8451,44 +8379,44 @@ lemma fA1_eq (q D T:ℝ) (hq:0<q):
         + q*((1+q-T*q)/q^2*(1/2+(((D+T/2)*(1+q)-T*((1-q)+q*(D+T/2)))/q)/4
           +3*(((D+T/2)*(1+q)-T*((1-q)+q*(D+T/2)))/q)^2/16))):=by
   have hq':q≠0:=hq.ne'
-  simp only [fA1,fh,fVn,cR_eq,Int.cast_ofNat,Int.cast_one,Int.cast_zero,pow_zero,div_one,pw1R]
+  simp only [fA1,fh,fVn,cR_eq,𝒾,𝓁,𝔩,pow_zero,div_one,pw1R]
   field_simp
   ring
 lemma fTug_eq (q l m:ℝ) (hq1:q<1):
     WCP107534UG.Tug q l m=q^3/(1-q)+q^3*fTtN cR (1-q) 1 l m/(1-q)^7:=by
   have hp:(1-q)≠0:=by linarith
-  simp only [WCP107534UG.Tug,fTtN,cR_eq,Int.cast_ofNat,Int.cast_one,pow_zero,div_one,pw1R]
+  simp only [WCP107534UG.Tug,fTtN,cR_eq,𝒾,𝓁,pow_zero,div_one,pw1R]
   field_simp
   ring
 section E
 variable (q ν Llo Lhi D T:ℝ)
 lemma eSigN:fSigN cR q (1-q) 1 ν Llo=
     256*q^3*(1-q)^7*fEp cR ν Llo-256*q^4*fTtN cR (1-q) 1 (fl cR ν Llo) (fm cR ν Llo):=by
-  simp only [fSigN,cR_eq,Int.cast_ofNat,Int.cast_one,pow_zero,div_one,pw1R];ring
+  simp only [fSigN,cR_eq,𝒾,𝓁,pow_zero,div_one,pw1R];ring
 lemma eS2:fS2 cR q (1-q) 1 ν Llo=64*(q^3*(1-q)^7)-fSigN cR q (1-q) 1 ν Llo:=by
-  simp only [fS2,cR_eq,Int.cast_ofNat,Int.cast_one,pow_zero,div_one,pw1R]
+  simp only [fS2,cR_eq,𝒾,𝓁,pow_zero,div_one,pw1R]
 lemma eS3:fS3 cR q (1-q) 1 ν Llo Lhi=
     240*(q^4*(1-q)^5)-(1+q)*fSigN cR q (1-q) 1 ν Llo+256*(q^3*(1-q)^6)*(fD cR ν*Lhi):=by
-  simp only [fS3,cR_eq,Int.cast_ofNat,Int.cast_one,pow_zero,div_one,pw1R];ring
+  simp only [fS3,cR_eq,𝒾,𝓁,pow_zero,div_one,pw1R];ring
 lemma eS4:fS4 cR q (1-q) 1 ν Llo Lhi=
     240*(q^4*(1-q)^5)+(1+q)*fSigN cR q (1-q) 1 ν Llo-256*(q^3*(1-q)^6)*(fD cR ν*Lhi):=by
-  simp only [fS4,cR_eq,Int.cast_ofNat,Int.cast_one,pow_zero,div_one,pw1R];ring
+  simp only [fS4,cR_eq,𝒾,𝓁,pow_zero,div_one,pw1R];ring
 lemma eS5:fS5N cR q (1-q) 1 D T=((D+T/2)*(1+q)-T*((1-q)+q*(D+T/2)))+q/2:=by
-  simp only [fS5N,fVn,fh,cR_eq,Int.cast_ofNat,Int.cast_one,pow_zero,div_one];ring
+  simp only [fS5N,fVn,fh,cR_eq,𝒾,𝓁,pow_zero,div_one];ring
 lemma eF32:fF32 cR q (1-q) 1 D T=2*fA0 cR q (1-q) 1 D T-2*(D+T/2)*fA1 cR q (1-q) 1 D T:=by
-  simp only [fF32,fh,cR_eq,Int.cast_ofNat,Int.cast_one,pow_zero,div_one];ring
+  simp only [fF32,fh,cR_eq,𝒾,𝓁,pow_zero,div_one];ring
 lemma eH32:fH32 cR q (1-q) 1 D T=2*(1-q)*((1-q)+q*(D+T/2))*fA1 cR q (1-q) 1 D T
     -2*((1-q)*q)*fA0 cR q (1-q) 1 D T:=by
-  simp only [fH32,fh,cR_eq,Int.cast_ofNat,Int.cast_one,pow_zero,div_one];ring
+  simp only [fH32,fh,cR_eq,𝒾,𝓁,pow_zero,div_one];ring
 lemma eA1N:fA1N cR q (1-q) 1 D T=256*(q^2*(1-q)^4)*fF32 cR q (1-q) 1 D T
     +fH32 cR q (1-q) 1 D T*fSNN cR q (1-q) 1 D T+8192*(q^4*(1-q)^4)*(D+T)^4:=by
-  simp only [fA1N,cR_eq,Int.cast_ofNat,Int.cast_one,pow_zero,div_one,pw1R];ring
+  simp only [fA1N,cR_eq,𝒾,𝓁,pow_zero,div_one,pw1R];ring
 lemma eA2N:fA2N cR q (1-q) 1 D T=fH32 cR q (1-q) 1 D T-16*(q^2*(1-q)^3):=by
-  simp only [fA2N,cR_eq,Int.cast_ofNat,Int.cast_one,pow_zero,div_one,pw1R];ring
+  simp only [fA2N,cR_eq,𝒾,𝓁,pow_zero,div_one,pw1R];ring
 lemma ePB:fPB cR q (1-q) 1 ν Llo Lhi=fSigN cR q (1-q) 1 ν Llo
     -q*(1-q)^3*fSNN cR q (1-q) 1 (fD cR ν) (fD cR ν*Lhi)
     -512*(q^3*(1-q)^4)*(fD cR ν+fD cR ν*Lhi)^4:=by
-  simp only [fPB,cR_eq,Int.cast_ofNat,Int.cast_one,pow_zero,div_one,pw1R];ring
+  simp only [fPB,cR_eq,𝒾,𝓁,pow_zero,div_one,pw1R];ring
 end E
 lemma sig_part (q S T K:ℝ) (hq0:0<q) (hq1:q<1) (hS0:0<=S) (hS14:S<=1/4)
     (hw3:(1-q)*((1-q)*S*(1+q)-T)<=15/16*q)
@@ -8632,11 +8560,10 @@ theorem chainG (q ν Llo Lhi:ℝ) (hq0:0<q) (hq1:q<1) (hν:0<=ν) (hLhi:0<=Lhi)
 end WCP107534UGF
 namespace WCP107534UGF
 open Finset WCP107534H8 WCP107534H10b
-noncomputable def cf (up:Bool) (k:ℕ):ℤ:=
-  Bool.casesOn (motive:=fun _=>ℤ) up (Int.ofNat (2^65/(2*k+1))) (Int.ofNat ((2^65+2*k)/(2*k+1)))
+noncomputable def cf (up:Bool) (k:ℕ):ℤ:= 𝕒 (motive:=fun _=>ℤ) up (𝓅 (2^65/(2*k+1))) (𝓅 ((2^65+2*k)/(2*k+1)))
 noncomputable def serL (up:Bool):ℕ->List ℤ
   | 0=>[]
-  | k+1=>serL up k++[Int.ofNat 0,cf up k]
+  | k+1=>serL up k++[𝓅 0,cf up k]
 lemma len_serL (up:Bool):∀ K,(serL up K).length=2*K
   | 0=>rfl
   | k+1=>by simp [serL,len_serL up k];ring
@@ -8648,7 +8575,7 @@ lemma ev_serL (up:Bool) (w:ℝ):∀ K,ev (serL up K) w=∑ k∈range K,(cf up k:
 lemma cf_lo (k:ℕ):(cf false k:ℝ)<=2^64*(2*(1/(2*(k:ℝ)+1))):=by
   have h:(2^65/(2*k+1))*(2*k+1)<=2^65:=Nat.div_mul_le_self _ _
   have h':((2^65/(2*k+1):ℕ):ℝ)*(2*(k:ℝ)+1)<=2^65:=by exact_mod_cast h
-  simp only [cf,Int.ofNat_eq_natCast,Int.cast_natCast]
+  simp only [cf,𝔐,𝓨]
   rw [show (2:ℝ)^64*(2*(1/(2*(k:ℝ)+1)))=2^65/(2*k+1) by first | (field_simp;ring) | field_simp]
   rw [le_div_iff₀ (by positivity)];exact h'
 lemma cf_hi (k:ℕ):2^64*(2*(1/(2*(k:ℝ)+1)))<=(cf true k:ℝ):=by
@@ -8656,7 +8583,7 @@ lemma cf_hi (k:ℕ):2^64*(2*(1/(2*(k:ℝ)+1)))<=(cf true k:ℝ):=by
     have:=Nat.lt_div_mul_add (a:=2^65+2*k) (b:=2*k+1) (by omega)
     omega
   have h':(2:ℝ)^65<=(((2^65+2*k)/(2*k+1):ℕ):ℝ)*(2*(k:ℝ)+1):=by exact_mod_cast h
-  simp only [cf,Int.ofNat_eq_natCast,Int.cast_natCast]
+  simp only [cf,𝔐,𝓨]
   rw [show (2:ℝ)^64*(2*(1/(2*(k:ℝ)+1)))=2^65/(2*k+1) by first | (field_simp;ring) | field_simp]
   rw [div_le_iff₀ (by positivity)];exact h'
 lemma serL_lo (w:ℝ) (hw:0<=w) (K:ℕ):
@@ -8673,8 +8600,7 @@ lemma serL_hi (w:ℝ) (hw:0<=w) (K:ℕ):
   have:=cf_hi k
   have hp:0<=w^(2*k+1):=pow_nonneg hw _
   nlinarith
-noncomputable def hsF (a b:DP) (cs:List ℤ):DP->DP->DP:=
-  List.rec (motive:=fun _=>DP->DP->DP) (fun P _=>P)
+noncomputable def hsF (a b:DP) (cs:List ℤ):DP->DP->DP:= 𝒹 (motive:=fun _=>DP->DP->DP) (fun P _=>P)
     (fun c _ ih P A=>ih (b*P+dc c 64*(a*A)) (a*A)) cs
 lemma evd_hsF (a b:DP) (s t:ℝ) (hb:evd b s t≠0):∀ (cs:List ℤ) (P A:DP),
     evd (hsF a b cs P A) s t=evd b s t^cs.length*
@@ -8683,11 +8609,10 @@ lemma evd_hsF (a b:DP) (s t:ℝ) (hb:evd b s t≠0):∀ (cs:List ℤ) (P A:DP),
   | c::cs,P,A=>by
     have e:hsF a b (c::cs) P A=hsF a b cs (b*P+dc c 64*(a*A)) (a*A):=rfl
     rw [e,evd_hsF a b s t hb cs,evd_add,evd_mul,evd_mul,evd_dc,evd_mul]
-    simp only [ev,List.length_cons,pow_succ]
+    simp only [ev,𝓧,pow_succ]
     field_simp
     ring
-noncomputable def hser (a b:DP) (cl:List ℤ):DP:=
-  List.rec (motive:=fun _=>DP) (dc 0 0) (fun c cs _=>hsF a b cs (dc c 64) (dc 1 0)) cl
+noncomputable def hser (a b:DP) (cl:List ℤ):DP:= 𝒹 (motive:=fun _=>DP) (dc 0 0) (fun c cs _=>hsF a b cs (dc c 64) (dc 1 0)) cl
 lemma evd_hser (a b:DP) (s t:ℝ) (hb:evd b s t≠0) (cl:List ℤ) (hcl:cl≠[]):
     evd (hser a b cl) s t=evd b s t^(cl.length-1)*(ev cl (evd a s t/evd b s t)/2^64):=by
   cases cl with
@@ -8695,13 +8620,13 @@ lemma evd_hser (a b:DP) (s t:ℝ) (hb:evd b s t≠0) (cl:List ℤ) (hcl:cl≠[])
   | cons c cs=>
     have e:hser a b (c::cs)=hsF a b cs (dc c 64) (dc 1 0):=rfl
     rw [e,evd_hsF a b s t hb,evd_dc,evd_dc]
-    simp only [ev,List.length_cons,Nat.add_sub_cancel]
+    simp only [ev,𝓧,𝒸]
     push_cast;ring
 end WCP107534UGF
 namespace WCP107534UGF
 noncomputable def QB (a b:ℤ):DP:=dc a 8+dc b 8*sV
 noncomputable def PQ (a b:ℤ):DP:=dc 1 0-QB a b
-noncomputable def LL (l:List ℤ):DP:=List.rec (motive:=fun _=>DP) (dc 0 0) (fun c _ ih=>dc c 24+sV*ih) l
+noncomputable def LL (l:List ℤ):DP:=𝒹 (motive:=fun _=>DP) (dc 0 0) (fun c _ ih=>dc c 24+sV*ih) l
 noncomputable def chkBn (B M:ℕ) (Q N L H:DP):Bool:=
   chk B M (fPB dc Q (dc 1 0-Q) (dc 1 0) N L H)&&chk B M (fSigN dc Q (dc 1 0-Q) (dc 1 0) N L)
   &&chk B M (fS2 dc Q (dc 1 0-Q) (dc 1 0) N L)&&chk B M (fS3 dc Q (dc 1 0-Q) (dc 1 0) N L H)
@@ -8740,7 +8665,7 @@ theorem box_sound (BB MB BA MA:ℕ) (Q N L H Dd:DP) (s t t':ℝ)
     0<=fA1N cR q (1-q) 1 D (D*evd H s t)∧0<=fA2N cR q (1-q) 1 D (D*evd H s t)∧
     0<=fS5N cR q (1-q) 1 D (D*evd H s t):=by
   intro q ν D
-  simp only [chkBn,chkAn,Bool.and_eq_true] at cB cA
+  simp only [chkBn,chkAn,𝒵] at cB cA
   obtain ⟨⟨⟨⟨c1,c2⟩,c3⟩,c4⟩,c5⟩:=cB
   obtain ⟨⟨c6,c7⟩,c8⟩:=cA
   have hP:∀ u,evd (dc 1 0-Q) s u=1-q:=fun u=>by rw [evd_sub,evd_one,hQ]
@@ -8781,7 +8706,7 @@ end V
 noncomputable def Sv:DP:=dc 45 10*sV
 set_option maxRecDepth 100000 in
 theorem vall:chk 112 10 (fdh dc Sv)=true∧chk 107 10 (fdlo dc Sv)=true∧chk 110 10 (fgg dc Sv)=true:=by decide+kernel
-noncomputable def B (t:ℝ):ℝ:=-Real.log (1-t)
+noncomputable def B (t:ℝ):ℝ:=-𝒜 (1-t)
 lemma B_lo (t:ℝ) (h0:0<=t) (h1:t<1):fL1 cR t/60<=B t:=by
   have h:=nlog_lo t h0 h1 6
   simp only [sum_range_succ,sum_range_zero] at h
@@ -8867,8 +8792,8 @@ open Finset WCM107534I
 lemma pos_quad (v:ℝ):0<1-v+v^2/2:=by nlinarith [sq_nonneg (v-1)]
 set_option maxHeartbeats 1000000 in
 theorem econd_from (x:ℝ) (j:ℕ) (hj:21<=j) (hx0:0<x) (Llo Lhi:ℝ)
-    (hLlo0:0<=Llo) (hLlo:Llo<=-Real.log (((j:ℝ)+1)^x/((j:ℝ)+2)^x))
-    (hLhi:-Real.log (((j:ℝ)+1)^x/((j:ℝ)+2)^x)<=Lhi)
+    (hLlo0:0<=Llo) (hLlo:Llo<=-𝒜 (((j:ℝ)+1)^x/((j:ℝ)+2)^x))
+    (hLhi:-𝒜 (((j:ℝ)+1)^x/((j:ℝ)+2)^x)<=Lhi)
     (hfacts:let q:=((j:ℝ)+1)^x/((j:ℝ)+2)^x
       let ν:=1/((j:ℝ)+2)
       0<=fPB cR q (1-q) 1 ν Llo Lhi∧0<=fSigN cR q (1-q) 1 ν Llo∧
@@ -8887,57 +8812,56 @@ theorem econd_from (x:ℝ) (j:ℕ) (hj:21<=j) (hx0:0<x) (Llo Lhi:ℝ)
   have hν23:ν<1/2:=by linarith
   set q:=((j:ℝ)+1)^x/N^x with hqdef
   set a2:=(j:ℝ)^x/N^x with ha2def
-  have hcN:0<N^x:=Real.rpow_pos_of_pos hN0 x
+  have hcN:0<N^x:=𝒠 hN0 x
   have h1ν:(1:ℝ)-ν=((j:ℝ)+1)/N:=by rw [hνdef];field_simp;ring
   have h2ν:(1:ℝ)-2*ν=(j:ℝ)/N:=by rw [hνdef];field_simp;ring
-  have hq_eq:q=(1-ν)^x:=by rw [hqdef,h1ν,Real.div_rpow (by positivity) hN0.le]
-  have ha2_eq:a2=(1-2*ν)^x:=by rw [ha2def,h2ν,Real.div_rpow hj0.le hN0.le]
-  have hq0:0<q:=by rw [hq_eq];exact Real.rpow_pos_of_pos (by linarith) x
-  have ha20:0<a2:=by rw [ha2_eq];exact Real.rpow_pos_of_pos (by linarith) x
+  have hq_eq:q=(1-ν)^x:=by rw [hqdef,h1ν,𝓉 (by positivity) hN0.le]
+  have ha2_eq:a2=(1-2*ν)^x:=by rw [ha2def,h2ν,𝓉 hj0.le hN0.le]
+  have hq0:0<q:=by rw [hq_eq];exact 𝒠 (by linarith) x
+  have ha20:0<a2:=by rw [ha2_eq];exact 𝒠 (by linarith) x
   have hq1:q<1:=by
-    rw [hq_eq];exact Real.rpow_lt_one (by linarith) (by linarith) hx0
-  have hL:-Real.log q=x*B ν:=by
-    rw [hq_eq,Real.log_rpow (by linarith)];unfold B;ring
-  have hbN:Real.log (((j:ℝ)+2)/((j:ℝ)+1))=B ν:=by
-    unfold B;rw [h1ν,<-Real.log_inv,inv_div]
-  have hbn:Real.log (((j:ℝ)+1)/j)=B (2*ν)-B ν:=by
+    rw [hq_eq];exact 𝔷 (by linarith) (by linarith) hx0
+  have hL:-𝒜 q=x*B ν:=by
+    rw [hq_eq,𝔦 (by linarith)];unfold B;ring
+  have hbN:𝒜 (((j:ℝ)+2)/((j:ℝ)+1))=B ν:=by
+    unfold B;rw [h1ν,<-𝓐,inv_div]
+  have hbn:𝒜 (((j:ℝ)+1)/j)=B (2*ν)-B ν:=by
     unfold B
-    rw [show ((j:ℝ)+1)/j=(1-ν)/(1-2*ν) by rw [h1ν,h2ν];field_simp,
-      Real.log_div (by linarith) (by linarith)];ring
+    rw [show ((j:ℝ)+1)/j=(1-ν)/(1-2*ν) by rw [h1ν,h2ν];field_simp, 𝒿 (by linarith) (by linarith)];ring
   obtain ⟨hBa,hBb,hBg,hBn,hB0⟩:=Bfacts ν hν0 hν1
   set D:=fD cR ν with hDdef
   set dl:=fdl cR ν with hdldef
-  have hL0:0<=(-Real.log q):=by rw [hL];positivity
+  have hL0:0<=(-𝒜 q):=by rw [hL];positivity
   set d:=(B (2*ν)-B ν)/B ν-1 with hd
   have hdD:d<=D:=by rw [hd,sub_le_iff_le_add,div_le_iff₀ hB0];linarith
   have hddl:dl<=d:=by rw [hd,le_sub_iff_add_le,le_div_iff₀ hB0];linarith
   have hdl0:0<=dl:=by rw [hdldef];simp only [fdl,cR_eq];push_cast;positivity
   have hd0:0<=d:=le_trans hdl0 hddl
   have hBne:B ν≠0:=hB0.ne'
-  have ha2q:a2=q^2*Real.exp (-(d*(-Real.log q))):=by
-    have e1:d*(-Real.log q)=x*(B (2*ν)-2*B ν):=by
+  have ha2q:a2=q^2*𝒝 (-(d*(-𝒜 q))):=by
+    have e1:d*(-𝒜 q)=x*(B (2*ν)-2*B ν):=by
       rw [hd,hL];field_simp;ring
     rw [e1,ha2_eq,hq_eq]
-    rw [ <-Real.rpow_natCast,<-Real.rpow_mul (by linarith)]
-    rw [Real.rpow_def_of_pos (by linarith),Real.rpow_def_of_pos (by linarith),<-Real.exp_add]
+    rw [ <-𝒺,<-𝓀 (by linarith)]
+    rw [𝒴 (by linarith),𝒴 (by linarith),<-𝒨]
     congr 1;unfold B;push_cast;ring
   have hT:q^2*(1-D*Lhi)<=a2:=by
     rw [ha2q]
-    have h1:d*(-Real.log q)<=D*Lhi:=mul_le_mul hdD hLhi hL0 (by linarith)
-    have h2:1-d*(-Real.log q)<=Real.exp (-(d*(-Real.log q))):=by linarith [Real.add_one_le_exp (-(d*(-Real.log q)))]
+    have h1:d*(-𝒜 q)<=D*Lhi:=mul_le_mul hdD hLhi hL0 (by linarith)
+    have h2:1-d*(-𝒜 q)<=𝒝 (-(d*(-𝒜 q))):=by linarith [𝓠 (-(d*(-𝒜 q)))]
     have h3:0<=q^2:=by positivity
     nlinarith
   have hEp:a2<=q^2*(1-fEp cR ν Llo):=by
     rw [ha2q]
     have ht0:0<=dl*Llo:=mul_nonneg hdl0 hLlo0
-    have ht:dl*Llo<=d*(-Real.log q):=mul_le_mul hddl hLlo hLlo0 hd0
-    have h1:Real.exp (-(d*(-Real.log q)))<=Real.exp (-(dl*Llo)):=Real.exp_le_exp.mpr (by linarith)
+    have ht:dl*Llo<=d*(-𝒜 q):=mul_le_mul hddl hLlo hLlo0 hd0
+    have h1:𝒝 (-(d*(-𝒜 q)))<=𝒝 (-(dl*Llo)):=𝒬.mpr (by linarith)
     have h2:=WCP107534UG.exp_neg_le (dl*Llo) ht0
     have e:fEp cR ν Llo=dl*Llo-(dl*Llo)^2/2:=by
       rw [hdldef];simp only [fEp,cR_eq];push_cast;ring
     rw [e]
     have h3:0<=q^2:=by positivity
-    have h4:Real.exp (-(d*(-Real.log q)))<=1-(dl*Llo-(dl*Llo)^2/2):=by linarith
+    have h4:𝒝 (-(d*(-𝒜 q)))<=1-(dl*Llo-(dl*Llo)^2/2):=by linarith
     exact mul_le_mul_of_nonneg_left h4 h3
   have hg0:0<=fg cR ν:=fg_nonneg ν hν0.le (by linarith)
   have hl0:0<=fl cR ν Llo:=by simp only [fl,cR_eq];push_cast;positivity
@@ -8978,14 +8902,14 @@ theorem econd_from (x:ℝ) (j:ℕ) (hj:21<=j) (hx0:0<x) (Llo Lhi:ℝ)
     calc σ x (j+1)<=_:=h
       _<=Su*((j:ℝ)+2)^x:=mul_le_mul_of_nonneg_right h2 hcN.le
   have hG:=chainG q ν Llo Lhi hq0 hq1 hν0.le (le_trans hL0 hLhi) hB hS1 hS2 hS3 hS4 hA1 hA2 hA5
-  have hβ:Real.log (((j:ℝ)+1)/j)/Real.log (((j:ℝ)+2)/((j:ℝ)+1))<=1+D:=by
+  have hβ:𝒜 (((j:ℝ)+1)/j)/𝒜 (((j:ℝ)+2)/((j:ℝ)+1))<=1+D:=by
     rw [hbn,hbN,div_le_iff₀ hB0];linarith
   have hτ0:0<=1/Su:=by positivity
   have hY:0<=1-q*(1/Su):=by
     rw [show 1-q*(1/Su)=(Su-q)/Su by field_simp];exact div_nonneg (by linarith) hSu0.le
   have hG2:=le_trans hG (WCO107534Pi.Gam_mono _ _ q a2 (q^2*(1-D*Lhi)) (1/Su) hq0.le hτ0 hY hβ hT)
-  have hbNp:0<Real.log (((j:ℝ)+2)/((j:ℝ)+1)):=by rw [hbN];exact hB0
-  have hbn0:0<=Real.log (((j:ℝ)+1)/j):=Real.log_nonneg (by rw [le_div_iff₀ hj0];linarith)
+  have hbNp:0<𝒜 (((j:ℝ)+2)/((j:ℝ)+1)):=by rw [hbN];exact hB0
+  have hbn0:0<=𝒜 (((j:ℝ)+1)/j):=𝒩 (by rw [le_div_iff₀ hj0];linarith)
   have hU:=WCO107534Pi.hU_of_Gam_Su _ _ q a2 Su hbNp hbn0 hq0 ha20 hSuge hG2
   exact WCN107534E.econd_of_Sup x j (by omega) Su hS hU
 end WCP107534UGF
@@ -8998,18 +8922,18 @@ theorem lcert (B M:ℕ) (Q L H:DP) (K:ℕ) (hK:0<K) (τ:ℝ) (s t:ℝ) (hs0:0<s)
     (c2 :chk B M (pw (dc 1 0) (dc 1 0+Q) (2*K-1)*H-hser (dc 1 0-Q) (dc 1 0+Q) (serL true K)
         -dc z 48*pw (dc 1 0) (dc 1 0+Q) (2*K-1))=true)
     (c1:chk B M (hser (dc 1 0-Q) (dc 1 0+Q) (serL false K)-pw (dc 1 0) (dc 1 0+Q) (2*K-1)*L)=true):
-    evd L s t<=-Real.log q∧-Real.log q<=evd H s t:=by
+    evd L s t<=-𝒜 q∧-𝒜 q<=evd H s t:=by
   set w:=(1-q)/(1+q) with hw
   have hb:evd (dc 1 0+Q) s t=1+q:=by rw [evd_add,evd_one,hQ]
   have ha:evd (dc 1 0-Q) s t=1-q:=by rw [evd_sub,evd_one,hQ]
   have hb0:(1:ℝ)+q≠0:=by linarith
   have hw0:0<=w:=by rw [hw];apply div_nonneg<;>linarith
   have hw1:w<1:=by rw [hw,div_lt_one (by linarith)];linarith
-  have hlog:Real.log (1+w)-Real.log (1-w)=-Real.log q:=by
+  have hlog:𝒜 (1+w)-𝒜 (1-w)=-𝒜 q:=by
     have e1:1+w=2/(1+q):=by rw [hw];field_simp;ring
     have e2:1-w=2*q/(1+q):=by rw [hw];field_simp;ring
-    rw [e1,e2,<-Real.log_div (by positivity) (by positivity)]
-    rw [show 2/(1+q)/(2*q/(1+q))=q⁻¹ by field_simp,Real.log_inv]
+    rw [e1,e2,<-𝒿 (by positivity) (by positivity)]
+    rw [show 2/(1+q)/(2*q/(1+q))=q⁻¹ by field_simp,𝓐]
   have hne:serL false K≠[]:=by
     intro h;have:=len_serL false K;rw [h] at this;simp at this;omega
   have hne':serL true K≠[]:=by
@@ -9052,15 +8976,15 @@ namespace WCP107534UGF
 open Finset WCM107534I
 lemma theta_reg (x:ℝ) (j:ℕ) (hj:21<=j) (hx0:0<x)
     (hθ:40/((j:ℝ)+2)<=(x/((j:ℝ)+2))^3):
-    40*(1/((j:ℝ)+2))<=(-Real.log (((j:ℝ)+1)^x/((j:ℝ)+2)^x))^3:=by
+    40*(1/((j:ℝ)+2))<=(-𝒜 (((j:ℝ)+1)^x/((j:ℝ)+2)^x))^3:=by
   have hN0:(0:ℝ)<(j:ℝ)+2:=by positivity
   have hν0:0<1/((j:ℝ)+2):=by positivity
   have hj21:(21:ℝ)<=j:=by exact_mod_cast hj
   have hν1:1/((j:ℝ)+2)<=45/1024:=by rw [div_le_iff₀ hN0];linarith
   obtain ⟨_,_,_,hBn,_⟩:=Bfacts _ hν0 hν1
   have h1ν:(1:ℝ)-1/((j:ℝ)+2)=((j:ℝ)+1)/((j:ℝ)+2):=by field_simp;ring
-  have hL:-Real.log (((j:ℝ)+1)^x/((j:ℝ)+2)^x)=x*B (1/((j:ℝ)+2)):=by
-    rw [ <-Real.div_rpow (by positivity) hN0.le,<-h1ν,Real.log_rpow (by rw [h1ν];positivity)];unfold B;ring
+  have hL:-𝒜 (((j:ℝ)+1)^x/((j:ℝ)+2)^x)=x*B (1/((j:ℝ)+2)):=by
+    rw [ <-𝓉 (by positivity) hN0.le,<-h1ν,𝔦 (by rw [h1ν];positivity)];unfold B;ring
   rw [hL]
   have h2:x/((j:ℝ)+2)<=x*B (1/((j:ℝ)+2)):=by
     rw [div_eq_mul_one_div];exact mul_le_mul_of_nonneg_left hBn hx0.le
@@ -9098,8 +9022,8 @@ theorem econd_box (qa h tn te dn BB MB BA MA:ℕ) (F L H:DP) (fm:ℝ) (hh:0<h) (
     (hq1:(qa:ℝ)/256<((j:ℝ)+1)^x/((j:ℝ)+2)^x)
     (hq2:((j:ℝ)+1)^x/((j:ℝ)+2)^x<=((qa:ℝ)+h)/256)
     (hLb:∀ s:ℝ,0<s->s<=1->(qa+h*s)/256=((j:ℝ)+1)^x/((j:ℝ)+2)^x->
-      0<=evd L s 1∧evd L s 1<=-Real.log (((j:ℝ)+1)^x/((j:ℝ)+2)^x)∧
-      -Real.log (((j:ℝ)+1)^x/((j:ℝ)+2)^x)<=evd H s 1):Econd x j:=by
+      0<=evd L s 1∧evd L s 1<=-𝒜 (((j:ℝ)+1)^x/((j:ℝ)+2)^x)∧
+      -𝒜 (((j:ℝ)+1)^x/((j:ℝ)+2)^x)<=evd H s 1):Econd x j:=by
   set q:=((j:ℝ)+1)^x/((j:ℝ)+2)^x with hqdef
   set ν:=1/((j:ℝ)+2) with hνdef
   have hN0:(0:ℝ)<(j:ℝ)+2:=by positivity
@@ -9110,8 +9034,8 @@ theorem econd_box (qa h tn te dn BB MB BA MA:ℕ) (F L H:DP) (fm:ℝ) (hh:0<h) (
   have hh0:(0:ℝ)<h:=by exact_mod_cast hh
   have hq0:0<q:=by linarith [div_pos hqa0 (by norm_num:(0:ℝ)<256)]
   have hq1':q<1:=by
-    rw [hqdef,div_lt_one (Real.rpow_pos_of_pos hN0 x)]
-    exact Real.rpow_lt_rpow (by positivity) (by linarith) hx0
+    rw [hqdef,div_lt_one (𝒠 hN0 x)]
+    exact 𝓸 (by positivity) (by linarith) hx0
   set s:=(256*q-qa)/h with hsdef
   have hs0:0<s:=by rw [hsdef];apply div_pos _ hh0;linarith
   have hs1:s<=1:=by rw [hsdef,div_le_one hh0];linarith
@@ -9126,8 +9050,8 @@ theorem econd_box (qa h tn te dn BB MB BA MA:ℕ) (F L H:DP) (fm:ℝ) (hh:0<h) (
   rw [ <-hqdef,<-hνdef] at hreg2
   have hνb:ν<=tb*f:=by
     rcases hreg s hs0 hs1 with hr | hr
-    · have hL0:0<=-Real.log q:=by linarith
-      have h4:(-Real.log q)^3<=evd H s 1^3:=pow_le_pow_left₀ hL0 hLhi 3
+    · have hL0:0<=-𝒜 q:=by linarith
+      have h4:(-𝒜 q)^3<=evd H s 1^3:=pow_le_pow_left₀ hL0 hLhi 3
       nlinarith
     ·linarith
   have htb0:0<tb*f:=lt_of_lt_of_le hν0 hνb
@@ -9166,12 +9090,12 @@ lemma lb_series (qa h K BL ML:ℕ) (lo hi:List ℤ) (z:ℤ) (hK:0<K) (hqab:qa+h<
     (htau:2*(1/(2*(K:ℝ)+1))*((1-(qa:ℝ)/256)/(1+(qa:ℝ)/256))^(2*K+1)
         *(1-((1-(qa:ℝ)/256)/(1+(qa:ℝ)/256))^2)⁻¹<=(z:ℝ)/2^48)
     (q s:ℝ) (hs0:0<s) (hs1:s<=1) (hqs:(qa+h*s)/256=q):
-    0<=evd (LL lo) s 1∧evd (LL lo) s 1<=-Real.log q∧-Real.log q<=evd (LL hi) s 1:=by
-  simp only [chkLc,Bool.and_eq_true] at cL
+    0<=evd (LL lo) s 1∧evd (LL lo) s 1<=-𝒜 q∧-𝒜 q<=evd (LL hi) s 1:=by
+  simp only [chkLc,𝒵] at cL
   obtain ⟨⟨cL0,cL1⟩,cL2⟩:=cL
   have hqab':(qa:ℝ)+h<256:=by exact_mod_cast hqab
-  have hh0:(0:ℝ)<=h:=Nat.cast_nonneg h
-  have hqa0:(0:ℝ)<=qa:=Nat.cast_nonneg qa
+  have hh0:(0:ℝ)<=h:=𝒧 h
+  have hqa0:(0:ℝ)<=qa:=𝒧 qa
   have hq1:q<1:=by rw [ <-hqs,div_lt_one (by norm_num)];nlinarith
   have hqq:(qa:ℝ)/256<=q:=by rw [ <-hqs];apply div_le_div_of_nonneg_right _ (by norm_num);nlinarith
   have hQ:evd (QB qa h) s 1=q:=by rw [evd_QB];push_cast;exact hqs
@@ -9188,38 +9112,37 @@ lemma q_low (x:ℝ) (j:ℕ) (hj:21<=j) (hx0:0<x) (hxN:x<3*((j:ℝ)+2)):
   have hN0:(0:ℝ)<(j:ℝ)+2:=by positivity
   have hj21:(21:ℝ)<=j:=by exact_mod_cast hj
   have hr0:(0:ℝ)<((j:ℝ)+1)/((j:ℝ)+2):=by positivity
-  rw [ <-Real.div_rpow (by positivity) hN0.le,Real.rpow_def_of_pos hr0]
-  have hlog:-(1/((j:ℝ)+1))<=Real.log (((j:ℝ)+1)/((j:ℝ)+2)):=by
-    have h:=Real.one_sub_inv_le_log_of_pos hr0
+  rw [ <-𝓉 (by positivity) hN0.le,𝒴 hr0]
+  have hlog:-(1/((j:ℝ)+1))<=𝒜 (((j:ℝ)+1)/((j:ℝ)+2)):=by
+    have h:=𝔺 hr0
     have e:1-(((j:ℝ)+1)/((j:ℝ)+2))⁻¹=-(1/((j:ℝ)+1)):=by field_simp;ring
     linarith
-  have hneg:Real.log (((j:ℝ)+1)/((j:ℝ)+2))<=0:=
-    Real.log_nonpos hr0.le (by rw [div_le_one hN0];linarith)
-  have h1:-(3137/1000:ℝ)<=Real.log (((j:ℝ)+1)/((j:ℝ)+2))*x:=by
-    have h2:Real.log (((j:ℝ)+1)/((j:ℝ)+2))*(3*((j:ℝ)+2))
-         <=Real.log (((j:ℝ)+1)/((j:ℝ)+2))*x:=mul_le_mul_of_nonpos_left hxN.le hneg
-    have h3:-(1/((j:ℝ)+1))*(3*((j:ℝ)+2))<=Real.log (((j:ℝ)+1)/((j:ℝ)+2))*(3*((j:ℝ)+2)):=
+  have hneg:𝒜 (((j:ℝ)+1)/((j:ℝ)+2))<=0:= 𝕀 hr0.le (by rw [div_le_one hN0];linarith)
+  have h1:-(3137/1000:ℝ)<=𝒜 (((j:ℝ)+1)/((j:ℝ)+2))*x:=by
+    have h2:𝒜 (((j:ℝ)+1)/((j:ℝ)+2))*(3*((j:ℝ)+2))
+         <=𝒜 (((j:ℝ)+1)/((j:ℝ)+2))*x:=mul_le_mul_of_nonpos_left hxN.le hneg
+    have h3:-(1/((j:ℝ)+1))*(3*((j:ℝ)+2))<=𝒜 (((j:ℝ)+1)/((j:ℝ)+2))*(3*((j:ℝ)+2)):=
       mul_le_mul_of_nonneg_right hlog (by positivity)
     have h4:-(3137/1000:ℝ)<=-(1/((j:ℝ)+1))*(3*((j:ℝ)+2)):=by
       rw [show-(1/((j:ℝ)+1))*(3*((j:ℝ)+2))=-(3*((j:ℝ)+2)/((j:ℝ)+1)) by ring,
         neg_le_neg_iff,div_le_iff₀ (by positivity)]
       nlinarith
     linarith
-  have he :Real.exp (3137/1000)<256/10:=by
-    have e1:Real.exp (3137/1000)=Real.exp 1^3*Real.exp (137/1000):=by
-      rw [ <-Real.exp_nat_mul,<-Real.exp_add];norm_num
-    have h5:=Real.exp_one_lt_d9
-    have h6:=Real.exp_bound_div_one_sub_of_interval' (x:=137/1000) (by norm_num) (by norm_num)
-    have h7:Real.exp 1^3<(2.7182818286:ℝ)^3:=pow_lt_pow_left₀ h5 (Real.exp_pos 1).le (by norm_num)
+  have he :𝒝 (3137/1000)<256/10:=by
+    have e1:𝒝 (3137/1000)=𝒝 1^3*𝒝 (137/1000):=by
+      rw [ <-𝒳,<-𝒨];norm_num
+    have h5:=𝓖
+    have h6:=𝕄 (x:=137/1000) (by norm_num) (by norm_num)
+    have h7:𝒝 1^3<(2.7182818286:ℝ)^3:=pow_lt_pow_left₀ h5 (𝒤 1).le (by norm_num)
     rw [e1]
-    have h8:0<Real.exp (137/1000):=Real.exp_pos _
-    calc Real.exp 1^3*Real.exp (137/1000)<(2.7182818286:ℝ)^3*(1/(1-137/1000)):=by
+    have h8:0<𝒝 (137/1000):=𝒤 _
+    calc 𝒝 1^3*𝒝 (137/1000)<(2.7182818286:ℝ)^3*(1/(1-137/1000)):=by
           apply mul_lt_mul'' h7 h6 (by positivity) h8.le
       _<256/10:=by norm_num
-  have h9:Real.exp (-(3137/1000))<=Real.exp (Real.log (((j:ℝ)+1)/((j:ℝ)+2))*x):=Real.exp_le_exp.mpr h1
-  have h10:(10:ℝ)/256<Real.exp (-(3137/1000)):=by
-    rw [Real.exp_neg,lt_inv_comm₀ (by norm_num) (Real.exp_pos _)]
-    calc Real.exp (3137/1000)<256/10:=he
+  have h9:𝒝 (-(3137/1000))<=𝒝 (𝒜 (((j:ℝ)+1)/((j:ℝ)+2))*x):=𝒬.mpr h1
+  have h10:(10:ℝ)/256<𝒝 (-(3137/1000)):=by
+    rw [𝒻,lt_inv_comm₀ (by norm_num) (𝒤 _)]
+    calc 𝒝 (3137/1000)<256/10:=he
       _=((10:ℝ)/256)⁻¹:=by norm_num
   linarith
 end WCP107534UGF
@@ -9228,7 +9151,7 @@ open WCM107534I WCP107534H8 WCP107534H10b
 noncomputable def Lc:DP:=dc 1099511627776 40*pw (dc 1 0) (PQ 230 26) 1+dc 549755813888 40*pw (dc 1 0) (PQ 230 26) 2+dc 366503875925 40*pw (dc 1 0) (PQ 230 26) 3+dc 274877906944 40*pw (dc 1 0) (PQ 230 26) 4
 noncomputable def Hc:DP:=dc 1099511627776 40*pw (dc 1 0) (PQ 230 26) 1+dc 549755813888 40*pw (dc 1 0) (PQ 230 26) 2+dc 6224591 24*pw (dc 1 0) (PQ 230 26) 3
 lemma lb_corner (s:ℝ) (hs0:0<s) (hs1:s<=1) (q:ℝ) (hqs:((230:ℕ)+((26:ℕ):ℝ)*s)/256=q):
-    0<=evd Lc s 1∧evd Lc s 1<=-Real.log q∧-Real.log q<=evd Hc s 1:=by
+    0<=evd Lc s 1∧evd Lc s 1<=-𝒜 q∧-𝒜 q<=evd Hc s 1:=by
   have hP:evd (PQ 230 26) s 1=1-q:=by rw [evd_PQ];push_cast at hqs ⊢;rw [ <-hqs]
   simp only [Lc,Hc,evd_add,evd_mul,evd_dc,evd_pw1,hP]
   push_cast at hqs
@@ -9239,7 +9162,7 @@ lemma lb_corner (s:ℝ) (hs0:0<s) (hs1:s<=1) (q:ℝ) (hqs:((230:ℕ)+((26:ℕ):�
   have hp1:p<1:=by linarith
   have hlo:=nlog_lo p hp0 hp1 4
   have hhi:=nlog_hi p hp0 hp1 2
-  simp only [Finset.sum_range_succ,Finset.sum_range_zero] at hlo hhi
+  simp only [𝒭,𝒲] at hlo hhi
   rw [show (1:ℝ)-p=q by rw [hp];ring] at hlo hhi
   have hp2:=pow_nonneg hp0 2;have hp3:=pow_nonneg hp0 3;have hp4:=pow_nonneg hp0 4
   have hpinv:q⁻¹<=(256/230:ℝ):=by rw [inv_le_comm₀ (by linarith) (by norm_num),inv_div];linarith
@@ -9291,7 +9214,7 @@ theorem slot_main (x:ℝ) (j:ℕ) (hj:21<=j) (hx3:3<=x) (hxN:x<3*((j:ℝ)+2))
   have hlow:=q_low x j hj hx0 hxN
   have hN0:(0:ℝ)<(j:ℝ)+2:=by positivity
   have hqone:((j:ℝ)+1)^x/((j:ℝ)+2)^x<1:=by
-    rw [div_lt_one (Real.rpow_pos_of_pos hN0 x)];exact Real.rpow_lt_rpow (by positivity) (by linarith) hx0
+    rw [div_lt_one (𝒠 hN0 x)];exact 𝓸 (by positivity) (by linarith) hx0
   rcases lt_or_ge (((230:ℕ):ℝ)/256) (((j:ℝ)+1)^x/((j:ℝ)+2)^x) with h0 | h0
   ·exact econd_box 230 26 31 10 125 645 44 1025 67 (pw (dc 1 0) (PQ 230 26) 3) Lc Hc _ (by norm_num) (by norm_num) (hF_rho 230 26 (by norm_num)) (fun _ _=>rfl) (fun _ _=>rfl) k0.1 k0.2.1 (reg_chk 187 10 31 10 1240 (by norm_num) _ _ k0.2.2) (by norm_num) x j hj hx0 hθ h0 (by push_cast;linarith)
       (fun s hs0 hs1 hqs=>lb_corner s hs0 hs1 _ hqs)
@@ -9339,7 +9262,7 @@ open Finset
 theorem fnf_of_G (n : ℕ) (hn : 1 ≤ n) (x : ℝ) (h : 0 ≤ WCM107534I.G x (n + 1)) :
     0 ≤ WCM107534W.Fnf n x := by
   rw [WCM107534A.G_eq_Fnf n hn x] at h
-  have hc : 0 < Real.exp (x * Real.log ((n : ℝ) + 1)) ^ 3 := by positivity
+  have hc : 0 < 𝒝 (x * 𝒜 ((n : ℝ) + 1)) ^ 3 := by positivity
   by_contra hneg
   push_neg at hneg
   have := mul_neg_of_pos_of_neg hc hneg
@@ -9369,39 +9292,39 @@ theorem fnf_of_E (x : ℝ) (hE : ∀ j, 3 ≤ j → WCM107534I.Econd x j) (n : �
 inequality `B(-1) S(x1) (1 + S(x1)) ≤ A(-1) A(x1) (1 + 2 S(x1))` at some `x1 ≥ -1 + 1/L`, `L = log(n+1)`,
 gives `Fnf n x ≥ 0` on `-1 < x`, `(x+1) L ≤ 1`. -/
 theorem fnfK_of_endpoint (n : ℕ) (hn : 1 ≤ n) (x1 : ℝ)
-    (hx1 : -1 + 1 / Real.log ((n : ℝ) + 1) ≤ x1)
-    (hEP : WCP107534K.kB n (Real.log ((n : ℝ) + 1)) (-1) * WCP107534K.kS n (Real.log ((n : ℝ) + 1)) x1 *
-        (1 + WCP107534K.kS n (Real.log ((n : ℝ) + 1)) x1) ≤
-      WCP107534K.kA n (Real.log ((n : ℝ) + 1)) (-1) * WCP107534K.kA n (Real.log ((n : ℝ) + 1)) x1 *
-        (1 + 2 * WCP107534K.kS n (Real.log ((n : ℝ) + 1)) x1))
-    (x : ℝ) (hx : -1 < x) (hc : (x + 1) * Real.log ((n : ℝ) + 1) ≤ 1) :
+    (hx1 : -1 + 1 / 𝒜 ((n : ℝ) + 1) ≤ x1)
+    (hEP : WCP107534K.kB n (𝒜 ((n : ℝ) + 1)) (-1) * WCP107534K.kS n (𝒜 ((n : ℝ) + 1)) x1 *
+        (1 + WCP107534K.kS n (𝒜 ((n : ℝ) + 1)) x1) ≤
+      WCP107534K.kA n (𝒜 ((n : ℝ) + 1)) (-1) * WCP107534K.kA n (𝒜 ((n : ℝ) + 1)) x1 *
+        (1 + 2 * WCP107534K.kS n (𝒜 ((n : ℝ) + 1)) x1))
+    (x : ℝ) (hx : -1 < x) (hc : (x + 1) * 𝒜 ((n : ℝ) + 1) ≤ 1) :
     0 ≤ WCM107534W.Fnf n x := by
   unfold WCM107534W.Fnf
-  obtain ⟨L, hL⟩ : ∃ L, L = Real.log ((n : ℝ) + 1) := ⟨_, rfl⟩
+  obtain ⟨L, hL⟩ : ∃ L, L = 𝒜 ((n : ℝ) + 1) := ⟨_, rfl⟩
   rw [← hL] at hEP hx1 hc ⊢
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hLpos : 0 < L := by rw [hL]; exact Real.log_pos (by linarith)
-  have hl : ∀ k ∈ Icc 1 n, 0 ≤ L - Real.log k := by
+  have hLpos : 0 < L := by rw [hL]; exact 𝓎 (by linarith)
+  have hl : ∀ k ∈ Icc 1 n, 0 ≤ L - 𝒜 k := by
     intro k hk
     have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast (mem_Icc.mp hk).1
     have hkn : (k : ℝ) ≤ n := by exact_mod_cast (mem_Icc.mp hk).2
-    have : Real.log k ≤ L := by rw [hL]; exact Real.log_le_log (by linarith) (by linarith)
+    have : 𝒜 k ≤ L := by rw [hL]; exact 𝒪 (by linarith) (by linarith)
     linarith
   have h1mem : 1 ∈ Icc 1 n := mem_Icc.mpr ⟨le_refl 1, hn⟩
   have hS1 : 0 < WCP107534K.kS n L x1 := by
     unfold WCP107534K.kS
-    exact Finset.sum_pos (fun k _ => Real.exp_pos _) ⟨1, h1mem⟩
+    exact 𝓢 (fun k _ => 𝒤 _) ⟨1, h1mem⟩
   have hA0 : 0 < WCP107534K.kA n L (-1) := by
     unfold WCP107534K.kA
-    apply Finset.sum_pos'
+    apply 𝔓
     · intro k hk
-      exact mul_nonneg (Real.exp_pos _).le (hl k hk)
-    · refine ⟨1, h1mem, mul_pos (Real.exp_pos _) ?_⟩
-      rw [Nat.cast_one, Real.log_one, sub_zero]
+      exact mul_nonneg (𝒤 _).le (hl k hk)
+    · refine ⟨1, h1mem, mul_pos (𝒤 _) ?_⟩
+      rw [𝒥, 𝓏, sub_zero]
       exact hLpos
   have hB0 : 0 ≤ WCP107534K.kB n L (-1) := by
     unfold WCP107534K.kB
-    exact Finset.sum_nonneg (fun k _ => mul_nonneg (Real.exp_pos _).le (sq_nonneg _))
+    exact 𝓥 (fun k _ => mul_nonneg (𝒤 _).le (sq_nonneg _))
   set A := WCP107534K.kA n L (-1) with hAdef
   set B := WCP107534K.kB n L (-1) with hBdef
   set S1 := WCP107534K.kS n L x1 with hS1def
@@ -9442,7 +9365,7 @@ theorem slot_ug (x : ℝ) (j : ℕ) (hj : 21 ≤ j) (hx3 : 3 ≤ x) (hxN : x < 3
 /-- SLOT 4 (wCP, Khintchine): near `x = -1`: `-1 < x`, `(x+1) log(n+1) ≤ 1`, every `n ≥ 4`
 (`fnfK_of_endpoint` reduces it to the endpoint inequality). -/
 theorem slot_K (n : ℕ) (hn : 4 ≤ n) (x : ℝ) (hx : -1 < x)
-    (hc : (x + 1) * Real.log ((n : ℝ) + 1) ≤ 1) : 0 ≤ WCM107534W.Fnf n x := by
+    (hc : (x + 1) * 𝒜 ((n : ℝ) + 1) ≤ 1) : 0 ≤ WCM107534W.Fnf n x := by
   exact WCP107534Fill.slot_K n hn x hx hc
 
 /-- SLOT 5 (h6, route B): the F-route strip `3 ≤ x ≤ 10`, every `n ≥ 22` (`N = n + 1 ≥ 23`). -/
@@ -9474,7 +9397,7 @@ theorem slot_es_B (x : ℝ) (j : ℕ) (hj : 3 ≤ j) (hx3 : 3 ≤ x) (hxN : x < 
 /-- `-1 ≤ x ≤ 0`, `n ≥ 4`: `stripBand` for `(x+1) L ≥ 1`, `fnf_neg` at `x = -1`, `slot_K` otherwise. -/
 theorem fnf_band (x : ℝ) (h1 : -1 ≤ x) (h0 : x ≤ 0) (m : ℕ) (hm : 4 ≤ m) :
     0 ≤ WCM107534W.Fnf m x := by
-  rcases le_total 1 ((x + 1) * Real.log ((m : ℝ) + 1)) with hc | hc
+  rcases le_total 1 ((x + 1) * 𝒜 ((m : ℝ) + 1)) with hc | hc
   · exact WCP107534Band.stripBand m hm x h0 hc
   rcases eq_or_lt_of_le h1 with he | hlt
   · exact WCO107534Neg.fnf_neg m hm x (le_of_eq he.symm)

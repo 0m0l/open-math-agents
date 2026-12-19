@@ -24,7 +24,12 @@ if [[ \$args == *" -X POST "*"/comments "* ]]; then
   dest="$fx/comment.json"; [[ \$args == *"/issues/8/comments "* ]] && dest="$fx/comment.8.json"
   for (( i=1; i<=\$#; i++ )); do [[ \${!i} == --input ]] && { j=\$((i+1)); cp "\${!j}" "\$dest"; }; done; echo '{}'; exit 0
 fi
-if [[ \$args == *" -X PATCH "* ]]; then echo closed >> "$fx/closed"; echo '{}'; exit 0; fi
+# (a close answers with the pull request; MOVE_ON_CLOSE: a push lands just before it; a reopen is recorded apart)
+if [[ \$args == *" -X PATCH "*"state=open"* ]]; then echo reopened >> "$fx/reopened"; jq '.state = "open"' "$fx/pr.json"; exit 0; fi
+if [[ \$args == *" -X PATCH "* ]]; then echo closed >> "$fx/closed"
+  [[ ! -e "$fx/move-on-close" ]] || { jq '.head.sha = "2222222222222222222222222222222222222222"' "$fx/pr.json" > "$fx/pr.m" && mv "$fx/pr.m" "$fx/pr.json"; }
+  jq '.state = "closed"' "$fx/pr.json" 2>/dev/null || echo '{}'; exit 0; fi
+if [[ \$args == *"repos/o/r/issues/7/comments"* ]]; then cat "$fx/comments.json" 2>/dev/null || echo '[]'; exit 0; fi
 if [[ \$args == *"search/issues"* ]]; then cat "$fx/search.txt" 2>/dev/null || echo 7; exit 0; fi
 if [[ \$args == *"repos/o/r/pulls/7 "* ]]; then cat "$fx/pr.json"; exit 0; fi
 if [[ \$args == *"repos/o/r/pulls/8 "* ]]; then cat "$fx/pr8.json"; exit 0; fi
@@ -65,7 +70,7 @@ echo '{"earliest": {}}' > "$fx/receipts.json"; export BATCH_RECEIPTS_FILE="$fx/r
 setup() {  # main: statements/old.lean, statements/s2.lean, a stub credit; PR 7 head: the batch
   # Each setup creates an independent origin. Its last-push stamp lives beside
   # bc, so leaving it behind makes the next fixture wait for an unrelated push.
-  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc" "$fx/bc.last-push" "$fx/comment.json" "$fx/closed" "$fx/credits.log" "$fx/pending"
+  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc" "$fx/bc.last-push" "$fx/comment.json" "$fx/closed" "$fx/reopened" "$fx/move-on-close" "$fx/credits.log" "$fx/pending"
   git init -q --bare -b main "$fx/origin.git"
   git init -q -b main "$fx/seed"
   mkdir -p "$fx/seed/tools" "$fx/seed/data" "$fx/seed/statements" "$fx/seed/proofs" "$fx/seed/reductions"
@@ -607,6 +612,21 @@ l9=$(grep -n 'cannot read pull request #9' "$fx/err" | head -1 | cut -d: -f1)
 tip=$(git --git-dir="$fx/origin.git" rev-parse main)
 git --git-dir="$fx/origin.git" cat-file -e "$tip:statements/eight.lean" && git --git-dir="$fx/origin.git" cat-file -e "$tip:statements/new.lean" ||
   fail "blockers: not both landed: $(tail -6 "$fx/err")"
+# a blocker the pass's map found cannot land (#9: no head on GitHub, <map>.nohead) is not taken first, however many
+# receipts the site says wait on it: it keeps its place in the order (after #8, the blocker that can land)
+setup; git -C "$fx/seed" checkout -q -B batch8d main
+echo "eight" > "$fx/seed/statements/eight.lean"
+git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8d && git -C "$fx/seed" push -q -f "file://$fx/origin.git" "HEAD:refs/pull/8/head"
+jq -n --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Alice"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
+printf '7 Alice\n8 Alice\n9 Bob\n' > "$fx/search.txt"
+echo '{"blockers": [{"pr": 9, "files": 40, "authors": 9}, {"pr": 8, "files": 12, "authors": 3}]}' > "$fx/blockers.dead.json"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=20 BATCH_PASS_MIN_LEFT=2 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=600 BATCH_BLOCKERS_FILE="$fx/blockers.dead.json" \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "dead blocker loop: $(tail -5 "$fx/err")"
+grep -q 'blockers: 1 listed by the site cannot land (no head, or unrelated to main): not taken first' "$fx/err" || fail "dead blocker: not logged: $(grep -m3 blockers "$fx/err")"
+grep -q 'blockers first: 1 open batches hold site receipts (1 listed by the site; at most 4 a pass)' "$fx/err" || fail "dead blocker: $(grep -m2 'blockers first' "$fx/err")"
+l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1); l9=$(grep -n 'cannot read pull request #9' "$fx/err" | head -1 | cut -d: -f1)
+[[ -n $l8 && -n $l9 ]] && (( l8 < l9 )) || fail "dead blocker: taken before the one that can land: #8 ${l8:-none}, #9 ${l9:-none}"
+rm -f "$fx/blockers.dead.json"
 # a blocker that runs past the whole pass does not end it before one batch in the order as before is taken (#9, Bob)
 setup; git -C "$fx/seed" checkout -q -B batch8d main
 echo "eight" > "$fx/seed/statements/eight.lean"
@@ -817,5 +837,56 @@ rc=0; SITE_NO_LOCAL_LEAN=0 OMA_NO_LOCAL_CHECKS=0 BATCH_DEFER=1 BATCH_PR_DEADLINE
   CHECK="$fx/check-nl-fault.sh" WS="$fx/ws" BC="$fx/bc" LANES=2 bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err" || rc=$?
 [[ -e $fx/bc/fault-once ]] && grep -q 'proofs/s2.lean: again, alone' "$fx/err" && grep -qE ' proofs/s2.lean: accepted' "$fx/err" ||
   fail "deadline run, the control (switches off): the fault not checked again alone: exit $rc: $(grep 'proofs/s2.lean' "$fx/err" | tail -3)"
+
+# Out of memory at every turn (BATCH_OOM_MAX, 3): every submission's check, alone too, ends at the memory cap. The
+# report carries the head's mark; the third such report of the job's account (github-actions[bot]) for that head closes
+# the batch. A mark of a contributor's, of another bot's or of another head does not count. OOM_MOVE_HEAD: the pull
+# request's head moves during the checks (a new revision pushed meanwhile).
+printf '#!/usr/bin/env bash\nf=$(git -C "$WS" diff --name-only "$4^" "$4")\n[[ -z ${OOM_MOVE_HEAD:-} ]] || { jq %q "$PR_JSON" > "$PR_JSON.$$" && mv "$PR_JSON.$$" "$PR_JSON"; }\ncase $f in statements/*|proofs/*) echo "{\\"verdict\\":\\"fault\\",\\"reason\\":\\"checker produced no verdict: out of memory (over 13G)\\"}"; exit 0 ;; esac\nexec bash %q "$@"\n' \
+  '.head.sha = "1111111111111111111111111111111111111111"' "$fx/check.sh" > "$fx/oom-check.sh"
+mark() {  # $1 login, $2 type, $3 head, $4 the report's receipt (none: a report from before receipts)
+  jq -n --arg l "$1" --arg t "$2" --arg b "<!-- batch-oom head=$3 -->" --arg r "${4:-}" --argjson id "$((++mark_id))" \
+    '{id: $id, user: {login: $l, type: $t}, body: ("**Batch #7**: 7 files, none merged.\n\n" + $b + (if $r == "" then "" else "\n<!-- batch-report " + $r + " -->" end))}'
+}
+mark_id=0
+earlier() {  # the earlier comments, after setup (its head): Bot (the job's, its own receipt), Old (the job's, no receipt),
+  # Dup (one report of the job's delivered twice: two comments, one receipt), User, App (another bot), Other (another head)
+  local t; for t in "$@"; do case $t in
+    Bot) mark 'github-actions[bot]' Bot "$head" "$(printf '%032x' "$((mark_id + 1))")" ;; Old) mark 'github-actions[bot]' Bot "$head" ;;
+    Dup) mark 'github-actions[bot]' Bot "$head" d0d0; mark 'github-actions[bot]' Bot "$head" d0d0 ;;
+    User) mark alice User "$head" ;; App) mark 'other-app[bot]' Bot "$head" ;;
+    Other) mark 'github-actions[bot]' Bot 0000000000000000000000000000000000000000 ;; esac; done | jq -s . > "$fx/comments.json"
+}
+oom_case() {  # $@ the earlier comments (earlier): runs batch 7 with them
+  setup; earlier "$@"; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+  CHECK="$fx/oom-check.sh" run || fail "out of memory: $(tail -5 "$fx/err")"
+  [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "out of memory: main moved"
+  jq -r .body "$fx/comment.json" | grep -qF "<!-- batch-oom head=$head -->" || fail "out of memory: no mark: $(jq -r .body "$fx/comment.json" | tail -3)"
+}
+oom_case
+[[ ! -e $fx/closed ]] || fail "out of memory once: closed"
+oom_case Bot User App Other
+[[ ! -e $fx/closed ]] || fail "out of memory, one earlier report of the job's: closed"
+oom_case Bot Old
+[[ -e $fx/closed && ! -e $fx/reopened ]] || fail "out of memory a third time: not closed"
+jq -r .body "$fx/comment.json" | grep -qF 'ran out of memory in 3 checks at this commit, so it is closed' || fail "out of memory report: $(jq -r .body "$fx/comment.json" | head -2)"
+# (the third time, but a new revision was pushed during the checks: not closed, no comment; left for a later run)
+setup; earlier Bot Bot; rc=0
+OOM_MOVE_HEAD=1 CHECK="$fx/oom-check.sh" run || rc=$?
+[[ $rc == 1 && ! -e $fx/closed && ! -e $fx/comment.json ]] && grep -q '#7: out of memory alone at .*it changed while it was checked: left open' "$fx/err" ||
+  fail "out of memory, head moved: rc $rc: $(tail -3 "$fx/err")"
+# (one earlier report delivered twice is one report: with the new one, two of three, not closed)
+oom_case Dup
+[[ ! -e $fx/closed ]] || fail "out of memory, one report delivered twice: closed"
+# (the third time, and a new revision is pushed between the last read of the head and the close: GitHub's answer to the
+# close shows the new head, so it is opened again; no comment, left for a later run)
+setup; earlier Bot Bot; touch "$fx/move-on-close"; rc=0
+CHECK="$fx/oom-check.sh" run || rc=$?
+[[ $rc == 1 && -e $fx/closed && -e $fx/reopened && ! -e $fx/comment.json ]] && grep -q 'closed as it changed: opened again' "$fx/err" ||
+  fail "out of memory, push at the close: rc $rc: $(tail -3 "$fx/err")"
+# (a file not checked again alone, its batch's time for that used: not counted, not closed)
+setup; earlier Bot Bot
+CHECK="$fx/oom-check.sh" BATCH_ALONE_SECONDS=0 run || fail "out of memory, not alone: $(tail -5 "$fx/err")"
+[[ ! -e $fx/closed ]] && ! jq -r .body "$fx/comment.json" | grep -qF 'batch-oom' || fail "out of memory, not checked alone: counted"
 
 echo "batch pull requests: all checks passed"
