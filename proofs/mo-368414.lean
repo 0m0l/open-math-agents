@@ -3,6 +3,14 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.IntervalCases
+open Bool renaming false_eq_true → 𝒨,not_false → 𝒸,not_true → 𝒺
+open Finset renaming sum_congr → 𝒬,mem_univ → 𝒷,sum_add_distrib → 𝒽,sum_ite_eq' → 𝓁,sum_le_sum → 𝓃,mul_sum → 𝓆,sum_neg_distrib → 𝓎,sum_eq_single → 𝓏
+open Fintype renaming card → 𝒪,sum_equiv → 𝒭,sum_prod_type → 𝒱,prod_equiv → 𝒳,card_congr → 𝒴,sum_bool → 𝒵,prod_sum_type → 𝒼,card_option → 𝓌,card_fin → 𝓍
+open Function renaming RightInverse → 𝒹,LeftInverse → 𝒻
+open List renaming length_append → 𝒜,length_cons → 𝒝,length_nil → 𝒞,getElem_append_left → 𝒠,length_singleton → 𝒡,append_assoc → 𝒣,get_eq_getElem → 𝒤,cons_append → 𝒧,getElem_append_right → 𝒯,nil_append → 𝒰,append_nil → 𝒲,mem_reverse → 𝒶,length_eq_zero_iff → 𝒾,mem_map → 𝓀,range_succ → 𝓇,mem_append → 𝓈,mem_range → 𝓉,singleton_append → 𝓐,reverse_nil → 𝓑,reverse_cons → 𝓒,reverse_append → 𝓓,range → 𝓔,not_mem_nil → 𝓖,mem_flatMap → 𝓗,mem_cons → 𝓘,map_congr_left → 𝓙,get_mem → 𝓚,flatMap_cons → 𝓛
+open Nat renaming lt_succ_self → 𝒢,zero_lt_succ → 𝒥,le_of_lt → 𝒦,succ_le_of_lt → 𝒩,zero_le → 𝓂,pos_of_ne_zero → 𝓄,le_of_lt_succ → 𝓅,add_assoc → 𝓊
+open Option renaming some → 𝒿
+
 
 open OMA.S_mo_368414
 
@@ -30,8 +38,7 @@ lemma card_quotient_eq_of_eqvGen {α β : Type*} [Fintype α] [Fintype β]
     (hgf : ∀ y, Relation.EqvGen R₂ (f (g y)) y) :
     letI := Classical.decRel (Relation.EqvGen R₁)
     letI := Classical.decRel (Relation.EqvGen R₂)
-    Fintype.card (Quotient (Relation.EqvGen.setoid R₁)) =
-      Fintype.card (Quotient (Relation.EqvGen.setoid R₂)) := by
+    𝒪 (Quotient (Relation.EqvGen.setoid R₁)) = 𝒪 (Quotient (Relation.EqvGen.setoid R₂)) := by
   classical
   let s₁ := Relation.EqvGen.setoid R₁
   let s₂ := Relation.EqvGen.setoid R₂
@@ -39,22 +46,22 @@ lemma card_quotient_eq_of_eqvGen {α β : Type*} [Fintype α] [Fintype β]
     Quotient.lift (fun x => Quotient.mk s₂ (f x)) (fun a b h => Quotient.sound (eqvGen_map f hf h))
   let invFun : Quotient s₂ → Quotient s₁ :=
     Quotient.lift (fun y => Quotient.mk s₁ (g y)) (fun a b h => Quotient.sound (eqvGen_map g hg h))
-  have hleft : Function.LeftInverse invFun toFun := by
+  have hleft : 𝒻 invFun toFun := by
     intro q
     induction q using Quotient.ind with
     | _ x => exact Quotient.sound (hfg x)
-  have hright : Function.RightInverse invFun toFun := by
+  have hright : 𝒹 invFun toFun := by
     intro q
     induction q using Quotient.ind with
     | _ y => exact Quotient.sound (hgf y)
-  exact Fintype.card_congr ⟨toFun, invFun, hleft, hright⟩
+  exact 𝒴 ⟨toFun, invFun, hleft, hright⟩
 
 inductive OptionRel {β : Type*} (R : β → β → Prop) : Option β → Option β → Prop
   | some {x y : β} (h : R x y) : OptionRel R (some x) (some y)
 
 lemma eqvGen_optionRel_some_of {β : Type*} {R : β → β → Prop} {x y : β}
     (h : Relation.EqvGen R x y) : Relation.EqvGen (OptionRel R) (some x) (some y) :=
-  eqvGen_map Option.some (fun _ _ hr => Relation.EqvGen.rel _ _ (OptionRel.some hr)) h
+  eqvGen_map 𝒿 (fun _ _ hr => Relation.EqvGen.rel _ _ (OptionRel.some hr)) h
 
 lemma eqvGen_optionRel_iff {β : Type*} {R : β → β → Prop} {a b : Option β}
     (h : Relation.EqvGen (OptionRel R) a b) :
@@ -84,8 +91,7 @@ lemma eqvGen_optionRel_iff {β : Type*} {R : β → β → Prop} {a b : Option �
 lemma card_quotient_optionRel {β : Type*} [Fintype β] (R : β → β → Prop) :
     letI := Classical.decRel (Relation.EqvGen (OptionRel R))
     letI := Classical.decRel (Relation.EqvGen R)
-    Fintype.card (Quotient (Relation.EqvGen.setoid (OptionRel R))) =
-      Fintype.card (Quotient (Relation.EqvGen.setoid R)) + 1 := by
+    𝒪 (Quotient (Relation.EqvGen.setoid (OptionRel R))) = 𝒪 (Quotient (Relation.EqvGen.setoid R)) + 1 := by
   classical
   let sO := Relation.EqvGen.setoid (OptionRel R)
   let sR := Relation.EqvGen.setoid R
@@ -101,19 +107,19 @@ lemma card_quotient_optionRel {β : Type*} [Fintype β] (R : β → β → Prop)
     | none => Quotient.mk sO none
     | some q => Quotient.lift (fun x => Quotient.mk sO (some x))
         (fun x y hxy => Quotient.sound (eqvGen_optionRel_some_of hxy)) q
-  have hleft : Function.LeftInverse invFun toFun := by
+  have hleft : 𝒻 invFun toFun := by
     intro q
     induction q using Quotient.ind with
     | _ o =>
         cases o <;> rfl
-  have hright : Function.RightInverse invFun toFun := by
+  have hright : 𝒹 invFun toFun := by
     intro o
     cases o with
     | none => rfl
     | some q =>
         induction q using Quotient.ind with
         | _ x => rfl
-  rw [Fintype.card_congr ⟨toFun, invFun, hleft, hright⟩, Fintype.card_option]
+  rw [𝒴 ⟨toFun, invFun, hleft, hright⟩, 𝓌]
 
 lemma card_quotient_eq_add_one {α β : Type*} [Fintype α] [Fintype β]
     {R₁ : α → α → Prop} {R₂ : β → β → Prop}
@@ -124,8 +130,7 @@ lemma card_quotient_eq_add_one {α β : Type*} [Fintype α] [Fintype β]
     (hgf : ∀ y, Relation.EqvGen (OptionRel R₂) (f (g y)) y) :
     letI := Classical.decRel (Relation.EqvGen R₁)
     letI := Classical.decRel (Relation.EqvGen R₂)
-    Fintype.card (Quotient (Relation.EqvGen.setoid R₁)) =
-      Fintype.card (Quotient (Relation.EqvGen.setoid R₂)) + 1 := by
+    𝒪 (Quotient (Relation.EqvGen.setoid R₁)) = 𝒪 (Quotient (Relation.EqvGen.setoid R₂)) + 1 := by
   classical
   have hg' : ∀ a b, OptionRel R₂ a b → Relation.EqvGen R₁ (g a) (g b) := by
     intro a b hab
@@ -148,15 +153,13 @@ lemma stateWeight_eq_prod (w : List (ℕ × Bool)) (s : Fin w.length → Bool) :
 
 lemma stateFactor_rii_ff (pos : Bool) :
     stateFactor pos false * stateFactor (!pos) false = 1 := by
-  cases pos <;> simp only [stateFactor, Bool.not_false, Bool.not_true, ↓reduceIte,
-    Bool.false_eq_true, ← T_add] <;> norm_num
+  cases pos <;> simp only [stateFactor, 𝒸, 𝒺, ↓reduceIte, 𝒨, ← T_add] <;> norm_num
 
 lemma stateFactor_rii_cancel (pos : Bool) :
     stateFactor pos false * stateFactor (!pos) true +
     stateFactor pos true * stateFactor (!pos) false +
     stateFactor pos true * stateFactor (!pos) true * loopVal = 0 := by
-  cases pos <;> simp only [stateFactor, loopVal, Bool.not_false, Bool.not_true, ↓reduceIte,
-    Bool.false_eq_true, mul_sub, sub_mul, mul_neg, neg_mul, ← T_add] <;> norm_num <;> ring
+  cases pos <;> simp only [stateFactor, loopVal, 𝒸, 𝒺, ↓reduceIte, 𝒨, mul_sub, sub_mul, mul_neg, neg_mul, ← T_add] <;> norm_num <;> ring
 
 lemma stateFactor_riii_cancel (pos : Bool) :
     stateFactor pos true * stateFactor pos false * stateFactor pos false +
@@ -164,13 +167,13 @@ lemma stateFactor_riii_cancel (pos : Bool) :
     stateFactor pos true * stateFactor pos false * stateFactor pos true * loopVal +
     stateFactor pos true * stateFactor pos true * stateFactor pos true =
     stateFactor pos false * stateFactor pos true * stateFactor pos false := by
-  cases pos <;> simp only [stateFactor, loopVal, ↓reduceIte, Bool.false_eq_true,
+  cases pos <;> simp only [stateFactor, loopVal, ↓reduceIte, 𝒨,
     mul_sub, sub_mul, mul_neg, neg_mul, ← T_add] <;> norm_num <;> ring
 
 lemma stateFactor_markov2 (pos : Bool) :
     stateFactor pos false * loopVal + stateFactor pos true =
       if pos then -(T 3) else -(T (-3)) := by
-  cases pos <;> simp only [stateFactor, loopVal, ↓reduceIte, Bool.false_eq_true,
+  cases pos <;> simp only [stateFactor, loopVal, ↓reduceIte, 𝒨,
     mul_sub, sub_mul, mul_neg, neg_mul, ← T_add] <;> norm_num <;> ring
 
 def splitIdxEquiv (a m b : ℕ) : Fin (a + m + b) ≃ Fin (a + b) ⊕ Fin m where
@@ -211,16 +214,16 @@ def joinState (u mid v : List (ℕ × Bool))
   else if h2 : t.val < u.length + mid.length then b ⟨t.val - u.length, by omega⟩
   else s₀ ⟨t.val - mid.length, by
     have ht := t.isLt
-    simp only [List.length_append] at ht ⊢
+    simp only [𝒜] at ht ⊢
     omega⟩
 
 def splitStateEquiv (u mid v : List (ℕ × Bool)) :
     (Fin (u ++ mid ++ v).length → Bool) ≃
       (Fin (u ++ v).length → Bool) × (Fin mid.length → Bool) := by
   have hlen1 : (u ++ mid ++ v).length = u.length + mid.length + v.length := by
-    simp [List.length_append, Nat.add_assoc]
+    simp [𝒜, 𝓊]
   have hlen2 : (u ++ v).length = u.length + v.length := by
-    simp [List.length_append]
+    simp [𝒜]
   refine (Equiv.arrowCongr (finCongr hlen1) (Equiv.refl Bool)).trans ?_
   refine (Equiv.arrowCongr (splitIdxEquiv u.length mid.length v.length) (Equiv.refl Bool)).trans ?_
   refine (Equiv.sumArrowEquivProdArrow _ _ _).trans ?_
@@ -236,24 +239,23 @@ lemma splitStateEquiv_symm_apply (u mid v : List (ℕ × Bool))
 lemma list_get_append_mid_left (u mid v : List (ℕ × Bool)) (t : Fin (u ++ mid ++ v).length)
     (h1 : t.val < u.length) :
     (u ++ mid ++ v).get t = (u ++ v).get ⟨t.val, by simp; omega⟩ := by
-  simp only [List.get_eq_getElem]
-  rw [List.getElem_append_left (by simp; omega), List.getElem_append_left h1,
-    List.getElem_append_left h1]
+  simp only [𝒤]
+  rw [𝒠 (by simp; omega), 𝒠 h1, 𝒠 h1]
 
 lemma list_get_append_mid_center (u mid v : List (ℕ × Bool)) (t : Fin (u ++ mid ++ v).length)
     (h1 : ¬ t.val < u.length) (h2 : t.val < u.length + mid.length) :
     (u ++ mid ++ v).get t = mid.get ⟨t.val - u.length, by omega⟩ := by
-  simp only [List.get_eq_getElem]
-  rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (by omega)]
+  simp only [𝒤]
+  rw [𝒠 (by simp; omega), 𝒯 (by omega)]
 
 lemma list_get_append_mid_right (u mid v : List (ℕ × Bool)) (t : Fin (u ++ mid ++ v).length)
     (h2 : ¬ t.val < u.length + mid.length) :
     (u ++ mid ++ v).get t = (u ++ v).get ⟨t.val - mid.length, by
-      have ht := t.isLt; simp only [List.length_append] at ht ⊢; omega⟩ := by
-  simp only [List.get_eq_getElem]
-  rw [List.getElem_append_right (by simp; omega), List.getElem_append_right (by omega)]
+      have ht := t.isLt; simp only [𝒜] at ht ⊢; omega⟩ := by
+  simp only [𝒤]
+  rw [𝒯 (by simp; omega), 𝒯 (by omega)]
   congr 1
-  simp only [List.length_append]
+  simp only [𝒜]
   omega
 
 lemma stateWeight_joinState (u mid v : List (ℕ × Bool))
@@ -262,15 +264,15 @@ lemma stateWeight_joinState (u mid v : List (ℕ × Bool))
       stateWeight (u ++ v) s₀ * ∏ r : Fin mid.length, stateFactor (mid.get r).2 (b r) := by
   rw [stateWeight_eq_prod, stateWeight_eq_prod]
   have hlen1 : (u ++ mid ++ v).length = u.length + mid.length + v.length := by
-    simp [Nat.add_assoc]
+    simp [𝓊]
   have hlen2 : (u ++ v).length = u.length + v.length := by simp
   let e : Fin (u ++ mid ++ v).length ≃ Fin (u ++ v).length ⊕ Fin mid.length :=
     (finCongr hlen1).trans ((splitIdxEquiv u.length mid.length v.length).trans
       (Equiv.sumCongr (finCongr hlen2.symm) (Equiv.refl _)))
-  rw [Fintype.prod_equiv e _ (fun x => match x with
+  rw [𝒳 e _ (fun x => match x with
     | Sum.inl k => stateFactor ((u ++ v).get k).2 (s₀ k)
     | Sum.inr r => stateFactor (mid.get r).2 (b r))]
-  · rw [Fintype.prod_sum_type]
+  · rw [𝒼]
   · intro t
     by_cases h1 : t.val < u.length
     · rw [list_get_append_mid_left u mid v t h1]
@@ -289,11 +291,11 @@ lemma kauffmanBracket_split (n : ℕ) (u mid v : List (ℕ × Bool)) :
             (∏ r : Fin mid.length, stateFactor (mid.get r).2 (b r)) *
               loopVal ^ numLoops n (u ++ mid ++ v) (joinState u mid v s₀ b) := by
   unfold kauffmanBracket
-  rw [← Fintype.sum_equiv (splitStateEquiv u mid v).symm _ _ (fun _ => rfl)]
-  rw [Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun s₀ _ => ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [← 𝒭 (splitStateEquiv u mid v).symm _ _ (fun _ => rfl)]
+  rw [𝒱]
+  refine 𝒬 rfl fun s₀ _ => ?_
+  rw [𝓆]
+  refine 𝒬 rfl fun b _ => ?_
   rw [splitStateEquiv_symm_apply, stateWeight_joinState, mul_assoc]
 
 /-! ### Section 3: Helper lemmas for StateAdj paths -/
@@ -314,7 +316,7 @@ lemma eqvGen_stateAdj_rel {n : ℕ} {w : List (ℕ × Bool)} {s : Fin w.length �
 
 lemma validBraid_get {n : ℕ} {w : List (ℕ × Bool)} (hw : ValidBraid n w) (k : Fin w.length) :
     (w.get k).1 + 1 < n :=
-  hw (w.get k) (List.get_mem w k)
+  hw (w.get k) (𝓚 w k)
 
 lemma joinState_left {u mid v : List (ℕ × Bool)}
     (s₀ : Fin (u ++ v).length → Bool) (b : Fin mid.length → Bool)
@@ -332,7 +334,7 @@ lemma joinState_right {u mid v : List (ℕ × Bool)}
     (s₀ : Fin (u ++ v).length → Bool) (b : Fin mid.length → Bool)
     (t : Fin (u ++ mid ++ v).length) (h2 : ¬ t.val < u.length + mid.length) :
     joinState u mid v s₀ b t = s₀ ⟨t.val - mid.length, by
-      have ht := t.isLt; simp only [List.length_append] at ht ⊢; omega⟩ := by
+      have ht := t.isLt; simp only [𝒜] at ht ⊢; omega⟩ := by
   have h1 : ¬ t.val < u.length := by omega
   simp [joinState, h1, h2]
 
@@ -416,16 +418,16 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
     dsimp [g]
     simp [show ¬ (t.val + 1 ≤ u.length) by omega]
   change (letI := Classical.decRel (Relation.EqvGen (StateAdj n w s))
-    Fintype.card (Quotient (Relation.EqvGen.setoid (StateAdj n w s)))) =
+    𝒪 (Quotient (Relation.EqvGen.setoid (StateAdj n w s)))) =
     (letI := Classical.decRel (Relation.EqvGen (StateAdj n w₀ s₀))
-    Fintype.card (Quotient (Relation.EqvGen.setoid (StateAdj n w₀ s₀))))
+    𝒪 (Quotient (Relation.EqvGen.setoid (StateAdj n w₀ s₀))))
   apply card_quotient_eq_of_eqvGen f g
   · intro x y hxy
     cases hxy with
     | pass t j h1 h2 =>
         by_cases hu : t.val < u.length
         · have ht1 : f (t.castSucc, j) = (⟨t.val, by simp [w₀]; omega⟩, j) := by
-            simp [f, Nat.le_of_lt hu]
+            simp [f, 𝒦 hu]
           have ht2 : f (t.succ, j) = (⟨t.val + 1, by simp [w₀]; omega⟩, j) := by
             simp [f, hu]
           rw [ht1, ht2]
@@ -442,7 +444,7 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
     | vertLeft t j hs hj =>
         by_cases hu : t.val < u.length
         · have ht1 : f (t.castSucc, j) = (⟨t.val, by simp [w₀]; omega⟩, j) := by
-            simp [f, Nat.le_of_lt hu]
+            simp [f, 𝒦 hu]
           have ht2 : f (t.succ, j) = (⟨t.val + 1, by simp [w₀]; omega⟩, j) := by
             simp [f, hu]
           rw [ht1, ht2]
@@ -461,7 +463,7 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
     | vertRight t j hs hj =>
         by_cases hu : t.val < u.length
         · have ht1 : f (t.castSucc, j) = (⟨t.val, by simp [w₀]; omega⟩, j) := by
-            simp [f, Nat.le_of_lt hu]
+            simp [f, 𝒦 hu]
           have ht2 : f (t.succ, j) = (⟨t.val + 1, by simp [w₀]; omega⟩, j) := by
             simp [f, hu]
           rw [ht1, ht2]
@@ -480,9 +482,9 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
     | cup t j₁ j₂ hs h1 h2 =>
         by_cases hu : t.val < u.length
         · have ht1 : f (t.castSucc, j₁) = (⟨t.val, by simp [w₀]; omega⟩, j₁) := by
-            simp [f, Nat.le_of_lt hu]
+            simp [f, 𝒦 hu]
           have ht2 : f (t.castSucc, j₂) = (⟨t.val, by simp [w₀]; omega⟩, j₂) := by
-            simp [f, Nat.le_of_lt hu]
+            simp [f, 𝒦 hu]
           rw [ht1, ht2]
           dsimp only [s] at hs
           rw [joinState_left _ _ t hu] at hs
@@ -518,10 +520,10 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
             rw [list_get_append_mid_right u mid v t (by simp [mid]; omega)] at h1 h2
             exact eqvGen_stateAdj_rel (StateAdj.cap (w := w₀) ⟨t.val - 2, by have := t.isLt; omega⟩ j₁ j₂ hs h1 h2)
     | close j =>
-        have ht1 : f (⟨0, Nat.zero_lt_succ w.length⟩, j) = (⟨0, Nat.zero_lt_succ w₀.length⟩, j) := by
+        have ht1 : f (⟨0, 𝒥 w.length⟩, j) = (⟨0, 𝒥 w₀.length⟩, j) := by
           simp [f]
-        have ht2 : f (⟨w.length, Nat.lt_succ_self w.length⟩, j) =
-            (⟨w₀.length, Nat.lt_succ_self w₀.length⟩, j) := by
+        have ht2 : f (⟨w.length, 𝒢 w.length⟩, j) =
+            (⟨w₀.length, 𝒢 w₀.length⟩, j) := by
           dsimp [f]
           have h1 : ¬ (w.length ≤ u.length) := by simp [w, mid]
           by_cases h2 : w.length ≤ u.length + 2
@@ -534,7 +536,7 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
     | pass t j h1 h2 =>
         by_cases hu : t.val < u.length
         · have ht1 : g (t.castSucc, j) = (⟨t.val, by simp [w, mid]; omega⟩, j) := by
-            simp [g, Nat.le_of_lt hu]
+            simp [g, 𝒦 hu]
           have ht2 : g (t.succ, j) = (⟨t.val + 1, by simp [w, mid]; omega⟩, j) := by
             simp [g, hu]
           rw [ht1, ht2]
@@ -544,7 +546,7 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
         · rw [hg_right_s t hu j]
           refine Relation.EqvGen.trans _ _ _ (hg_right_c t hu j) ?_
           have hlt : t.val + 2 < (u ++ mid ++ v).length := by have := t.isLt; simp [w₀, mid] at *; omega
-          have hg := list_get_append_mid_right u mid v ⟨t.val + 2, hlt⟩ (by dsimp only; simp only [mid, List.length_cons, List.length_nil]; omega)
+          have hg := list_get_append_mid_right u mid v ⟨t.val + 2, hlt⟩ (by dsimp only; simp only [mid, 𝒝, 𝒞]; omega)
           have hg' : w.get ⟨t.val + 2, hlt⟩ = w₀.get t := by
             rw [hg]; congr 1
           rw [← hg'] at h1 h2
@@ -552,7 +554,7 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
     | vertLeft t j hs hj =>
         by_cases hu : t.val < u.length
         · have ht1 : g (t.castSucc, j) = (⟨t.val, by simp [w, mid]; omega⟩, j) := by
-            simp [g, Nat.le_of_lt hu]
+            simp [g, 𝒦 hu]
           have ht2 : g (t.succ, j) = (⟨t.val + 1, by simp [w, mid]; omega⟩, j) := by
             simp [g, hu]
           rw [ht1, ht2]
@@ -565,9 +567,9 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
           refine Relation.EqvGen.trans _ _ _ (hg_right_c t hu j) ?_
           have hlt : t.val + 2 < (u ++ mid ++ v).length := by have := t.isLt; simp [w₀, mid] at *; omega
           have hs' : s ⟨t.val + 2, hlt⟩ = false := by
-            dsimp only [s]; rw [joinState_right _ _ _ (by dsimp only; simp only [mid, List.length_cons, List.length_nil]; omega)]
+            dsimp only [s]; rw [joinState_right _ _ _ (by dsimp only; simp only [mid, 𝒝, 𝒞]; omega)]
             convert hs using 2; apply Fin.ext; dsimp; simp [mid]
-          have hg := list_get_append_mid_right u mid v ⟨t.val + 2, hlt⟩ (by dsimp only; simp only [mid, List.length_cons, List.length_nil]; omega)
+          have hg := list_get_append_mid_right u mid v ⟨t.val + 2, hlt⟩ (by dsimp only; simp only [mid, 𝒝, 𝒞]; omega)
           have hg' : w.get ⟨t.val + 2, hlt⟩ = w₀.get t := by
             rw [hg]; congr 1
           rw [← hg'] at hj
@@ -575,7 +577,7 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
     | vertRight t j hs hj =>
         by_cases hu : t.val < u.length
         · have ht1 : g (t.castSucc, j) = (⟨t.val, by simp [w, mid]; omega⟩, j) := by
-            simp [g, Nat.le_of_lt hu]
+            simp [g, 𝒦 hu]
           have ht2 : g (t.succ, j) = (⟨t.val + 1, by simp [w, mid]; omega⟩, j) := by
             simp [g, hu]
           rw [ht1, ht2]
@@ -588,9 +590,9 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
           refine Relation.EqvGen.trans _ _ _ (hg_right_c t hu j) ?_
           have hlt : t.val + 2 < (u ++ mid ++ v).length := by have := t.isLt; simp [w₀, mid] at *; omega
           have hs' : s ⟨t.val + 2, hlt⟩ = false := by
-            dsimp only [s]; rw [joinState_right _ _ _ (by dsimp only; simp only [mid, List.length_cons, List.length_nil]; omega)]
+            dsimp only [s]; rw [joinState_right _ _ _ (by dsimp only; simp only [mid, 𝒝, 𝒞]; omega)]
             convert hs using 2; apply Fin.ext; dsimp; simp [mid]
-          have hg := list_get_append_mid_right u mid v ⟨t.val + 2, hlt⟩ (by dsimp only; simp only [mid, List.length_cons, List.length_nil]; omega)
+          have hg := list_get_append_mid_right u mid v ⟨t.val + 2, hlt⟩ (by dsimp only; simp only [mid, 𝒝, 𝒞]; omega)
           have hg' : w.get ⟨t.val + 2, hlt⟩ = w₀.get t := by
             rw [hg]; congr 1
           rw [← hg'] at hj
@@ -598,9 +600,9 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
     | cup t j₁ j₂ hs h1 h2 =>
         by_cases hu : t.val < u.length
         · have ht1 : g (t.castSucc, j₁) = (⟨t.val, by simp [w, mid]; omega⟩, j₁) := by
-            simp [g, Nat.le_of_lt hu]
+            simp [g, 𝒦 hu]
           have ht2 : g (t.castSucc, j₂) = (⟨t.val, by simp [w, mid]; omega⟩, j₂) := by
-            simp [g, Nat.le_of_lt hu]
+            simp [g, 𝒦 hu]
           rw [ht1, ht2]
           have hs' : s ⟨t.val, by simp [w, mid]; omega⟩ = true := by
             dsimp only [s]; rw [joinState_left _ _ _ (by dsimp; exact hu)]; exact hs
@@ -611,9 +613,9 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
             (Relation.EqvGen.symm _ _ (hg_right_c t hu j₂)))
           have hlt : t.val + 2 < (u ++ mid ++ v).length := by have := t.isLt; simp [w₀, mid] at *; omega
           have hs' : s ⟨t.val + 2, hlt⟩ = true := by
-            dsimp only [s]; rw [joinState_right _ _ _ (by dsimp only; simp only [mid, List.length_cons, List.length_nil]; omega)]
+            dsimp only [s]; rw [joinState_right _ _ _ (by dsimp only; simp only [mid, 𝒝, 𝒞]; omega)]
             convert hs using 2; apply Fin.ext; dsimp; simp [mid]
-          have hg := list_get_append_mid_right u mid v ⟨t.val + 2, hlt⟩ (by dsimp only; simp only [mid, List.length_cons, List.length_nil]; omega)
+          have hg := list_get_append_mid_right u mid v ⟨t.val + 2, hlt⟩ (by dsimp only; simp only [mid, 𝒝, 𝒞]; omega)
           have hg' : w.get ⟨t.val + 2, hlt⟩ = w₀.get t := by
             rw [hg]; congr 1
           rw [← hg'] at h1 h2
@@ -633,33 +635,33 @@ lemma numLoops_rii_ff (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
         · rw [hg_right_s t hu j₁, hg_right_s t hu j₂]
           have hlt : t.val + 2 < (u ++ mid ++ v).length := by have := t.isLt; simp [w₀, mid] at *; omega
           have hs' : s ⟨t.val + 2, hlt⟩ = true := by
-            dsimp only [s]; rw [joinState_right _ _ _ (by dsimp only; simp only [mid, List.length_cons, List.length_nil]; omega)]
+            dsimp only [s]; rw [joinState_right _ _ _ (by dsimp only; simp only [mid, 𝒝, 𝒞]; omega)]
             convert hs using 2; apply Fin.ext; dsimp; simp [mid]
-          have hg := list_get_append_mid_right u mid v ⟨t.val + 2, hlt⟩ (by dsimp only; simp only [mid, List.length_cons, List.length_nil]; omega)
+          have hg := list_get_append_mid_right u mid v ⟨t.val + 2, hlt⟩ (by dsimp only; simp only [mid, 𝒝, 𝒞]; omega)
           have hg' : w.get ⟨t.val + 2, hlt⟩ = w₀.get t := by
             rw [hg]; congr 1
           rw [← hg'] at h1 h2
           exact eqvGen_stateAdj_rel (StateAdj.cap (w := w) ⟨t.val + 2, hlt⟩ j₁ j₂ hs' h1 h2)
     | close j =>
-        have ht1 : g (⟨0, Nat.zero_lt_succ w₀.length⟩, j) = (⟨0, Nat.zero_lt_succ w.length⟩, j) := by
+        have ht1 : g (⟨0, 𝒥 w₀.length⟩, j) = (⟨0, 𝒥 w.length⟩, j) := by
           simp [g]
         rw [ht1]
-        have ht2 : Relation.EqvGen (StateAdj n w s) (g (⟨w₀.length, Nat.lt_succ_self w₀.length⟩, j))
-            (⟨w.length, Nat.lt_succ_self w.length⟩, j) := by
+        have ht2 : Relation.EqvGen (StateAdj n w s) (g (⟨w₀.length, 𝒢 w₀.length⟩, j))
+            (⟨w.length, 𝒢 w.length⟩, j) := by
           dsimp [g]
           by_cases hle : w₀.length ≤ u.length
           · simp only [hle, ↓reduceDIte]
             have heq : w₀.length = u.length := by simp [w₀] at hle ⊢; omega
             have h1eq : (⟨w₀.length, by simp [w, mid]; omega⟩ : Fin (w.length + 1)) =
                 ⟨u.length, by simp [w, mid]⟩ := by ext; exact heq
-            have h2eq : (⟨w.length, Nat.lt_succ_self w.length⟩ : Fin (w.length + 1)) =
+            have h2eq : (⟨w.length, 𝒢 w.length⟩ : Fin (w.length + 1)) =
                 ⟨u.length + 2, by simp [w, mid]⟩ := by ext; dsimp; omega
             rw [h1eq, h2eq]
             exact Relation.EqvGen.trans _ _ _ (eqvGen_stateAdj_rel (hstep1 j))
               (eqvGen_stateAdj_rel (hstep2 j))
           · simp only [hle, ↓reduceDIte]
             have : (⟨w₀.length + 2, by omega⟩ : Fin (w.length + 1)) =
-                ⟨w.length, Nat.lt_succ_self w.length⟩ := by ext; dsimp; omega
+                ⟨w.length, 𝒢 w.length⟩ := by ext; dsimp; omega
             rw [this]
             exact Relation.EqvGen.refl _
         exact Relation.EqvGen.trans _ _ _ (eqvGen_stateAdj_rel (StateAdj.close j))
@@ -765,7 +767,7 @@ lemma local_stateAdj_preserved {n : ℕ} {u mid₁ mid₂ v : List (ℕ × Bool)
     (f : Fin ((u ++ mid₁ ++ v).length + 1) × Fin n → β)
     (hf_ext : ∀ (t : Fin ((u ++ mid₁ ++ v).length + 1)) (j : Fin n),
       (t.val ≤ u.length ∨ u.length + mid₁.length ≤ t.val) →
-      f (t, j) = emb (⟨t.val, by have ht := t.isLt; simp only [List.length_append] at ht ⊢; omega⟩, j))
+      f (t, j) = emb (⟨t.val, by have ht := t.isLt; simp only [𝒜] at ht ⊢; omega⟩, j))
     (hpass : ∀ (r : Fin mid₁.length) (j : Fin n),
       j.val ≠ (mid₁.get r).1 → j.val ≠ (mid₁.get r).1 + 1 →
       Relation.EqvGen R₂
@@ -907,11 +909,11 @@ lemma local_stateAdj_preserved {n : ℕ} {u mid₁ mid₂ v : List (ℕ × Bool)
           rw [hget_right t hmid] at h1 h2
           exact hemb _ _ (StateAdj.cap ⟨t.val, by omega⟩ j₁ j₂ hs h1 h2)
   | close j =>
-      rw [hf_ext ⟨0, Nat.zero_lt_succ _⟩ j (Or.inl (Nat.zero_le _)),
-        hf_ext ⟨(u ++ mid₁ ++ v).length, Nat.lt_succ_self _⟩ j
-          (Or.inr (by simp only [List.length_append]; omega))]
-      have h1 : (⟨(u ++ mid₁ ++ v).length, by simp only [List.length_append]; omega⟩ :
-          Fin ((u ++ mid₂ ++ v).length + 1)) = ⟨(u ++ mid₂ ++ v).length, Nat.lt_succ_self _⟩ := by
+      rw [hf_ext ⟨0, 𝒥 _⟩ j (Or.inl (𝓂 _)),
+        hf_ext ⟨(u ++ mid₁ ++ v).length, 𝒢 _⟩ j
+          (Or.inr (by simp only [𝒜]; omega))]
+      have h1 : (⟨(u ++ mid₁ ++ v).length, by simp only [𝒜]; omega⟩ :
+          Fin ((u ++ mid₂ ++ v).length + 1)) = ⟨(u ++ mid₂ ++ v).length, 𝒢 _⟩ := by
         ext; exact hlen
       rw [h1]
       exact hemb _ _ (StateAdj.close j)
@@ -1036,7 +1038,7 @@ lemma numLoops_rii_tt (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (p₁ p₂ 
           (⟨u.length, by simp [w, mid]⟩, j)
         else (t, j)
   apply card_quotient_eq_add_one f g
-  · refine local_stateAdj_preserved (mid₁ := mid) (mid₂ := mid) rfl s₀ (bool2 true true) (bool2 false true) Option.some
+  · refine local_stateAdj_preserved (mid₁ := mid) (mid₂ := mid) rfl s₀ (bool2 true true) (bool2 false true) 𝒿
       (fun _ _ h => eqvGen_optionRel_some_of (eqvGen_stateAdj_rel h)) f ?_ ?_ ?_ ?_ ?_
     · intro t j ht; dsimp [f]; split_ifs <;> simp [mid] at ht ⊢ <;> omega
     · intro ⟨r, hr⟩ j h1 h2
@@ -1136,9 +1138,9 @@ lemma sum_fin2_bool {α : Type*} [AddCommMonoid α] (g₀ g₁ : ℕ × Bool)
       invFun := fun p => bool2 p.1 p.2
       left_inv := fun b => by funext r; fin_cases r <;> rfl
       right_inv := fun ⟨_, _⟩ => rfl }
-  rw [Fintype.sum_equiv e _ (fun p => F (bool2 p.1 p.2)) (fun b => by
+  rw [𝒭 e _ (fun p => F (bool2 p.1 p.2)) (fun b => by
     dsimp [e]; congr 1; funext r; fin_cases r <;> rfl)]
-  simp only [Fintype.sum_prod_type, Fintype.sum_bool]
+  simp only [𝒱, 𝒵]
   ac_rfl
 
 lemma prod_fin2_stateFactor (g₀ g₁ : ℕ × Bool) (b₀ b₁ : Bool) :
@@ -1154,7 +1156,7 @@ lemma kauffman_rii (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (pos : Bool)
   have hlist : u ++ (i, pos) :: (i, !pos) :: v = u ++ [(i, pos), (i, !pos)] ++ v := by simp
   rw [hlist, kauffmanBracket_split]
   unfold kauffmanBracket
-  refine Finset.sum_congr rfl fun s₀ _ => ?_
+  refine 𝒬 rfl fun s₀ _ => ?_
   congr 1
   rw [sum_fin2_bool]
   simp only [prod_fin2_stateFactor]
@@ -1389,7 +1391,7 @@ lemma kauffman_far (n : ℕ) (u v : List (ℕ × Bool)) (i j : ℕ) (p₁ p₂ :
   have h1 : u ++ (i, p₁) :: (j, p₂) :: v = u ++ [(i, p₁), (j, p₂)] ++ v := by simp
   have h2 : u ++ (j, p₂) :: (i, p₁) :: v = u ++ [(j, p₂), (i, p₁)] ++ v := by simp
   rw [h1, h2, kauffmanBracket_split, kauffmanBracket_split]
-  refine Finset.sum_congr rfl fun s₀ _ => ?_
+  refine 𝒬 rfl fun s₀ _ => ?_
   apply congrArg (stateWeight (u ++ v) s₀ * ·)
   rw [sum_fin2_bool, sum_fin2_bool]
   simp only [prod_fin2_stateFactor]
@@ -1415,9 +1417,9 @@ lemma sum_fin3_bool {α : Type*} [AddCommMonoid α] (g₀ g₁ g₂ : ℕ × Boo
       invFun := fun p => bool3 p.1 p.2.1 p.2.2
       left_inv := fun b => by funext r; fin_cases r <;> rfl
       right_inv := fun ⟨_, _, _⟩ => rfl }
-  rw [Fintype.sum_equiv e _ (fun p => F (bool3 p.1 p.2.1 p.2.2)) (fun b => by
+  rw [𝒭 e _ (fun p => F (bool3 p.1 p.2.1 p.2.2)) (fun b => by
     dsimp [e]; congr 1; funext r; fin_cases r <;> rfl)]
-  simp only [Fintype.sum_prod_type, Fintype.sum_bool]
+  simp only [𝒱, 𝒵]
   ac_rfl
 
 lemma prod_fin3_stateFactor (g₀ g₁ g₂ : ℕ × Bool) (b₀ b₁ b₂ : Bool) :
@@ -1484,11 +1486,11 @@ lemma numLoops_3_e_shift (n : ℕ) (u v : List (ℕ × Bool)) (a b c d e : ℕ) 
   set w₂ := u ++ mid₂ ++ v
   have hm : mid₁.length = mid₂.length := rfl
   let f : Fin (w₁.length + 1) × Fin n → Fin (w₂.length + 1) × Fin n := fun ⟨t, m⟩ =>
-    if t.val = u.length + 1 ∨ t.val = u.length + 2 then (⟨u.length + 3, by simp only [w₂, mid₂, List.length_append, List.length_cons, List.length_nil]; omega⟩, m)
+    if t.val = u.length + 1 ∨ t.val = u.length + 2 then (⟨u.length + 3, by simp only [w₂, mid₂, 𝒜, 𝒝, 𝒞]; omega⟩, m)
     else (⟨t.val, by have ht := t.isLt; simp [w₁, w₂, mid₁, mid₂] at ht ⊢; omega⟩, m)
   let g : Fin (w₂.length + 1) × Fin n → Fin (w₁.length + 1) × Fin n := fun ⟨t, m⟩ =>
-    if t.val = u.length + 1 then (⟨u.length, by simp only [w₁, mid₁, List.length_append, List.length_cons, List.length_nil]; omega⟩, m)
-    else if t.val = u.length + 2 then (⟨u.length + 3, by simp only [w₁, mid₁, List.length_append, List.length_cons, List.length_nil]; omega⟩, m)
+    if t.val = u.length + 1 then (⟨u.length, by simp only [w₁, mid₁, 𝒜, 𝒝, 𝒞]; omega⟩, m)
+    else if t.val = u.length + 2 then (⟨u.length + 3, by simp only [w₁, mid₁, 𝒜, 𝒝, 𝒞]; omega⟩, m)
     else (⟨t.val, by have ht := t.isLt; simp [w₁, w₂, mid₁, mid₂] at ht ⊢; omega⟩, m)
   apply card_quotient_eq_of_eqvGen f g
   · refine local_stateAdj_preserved hm s₀ (bool3 true false false) (bool3 false true false) id
@@ -1588,23 +1590,23 @@ lemma numLoops_3_e_shift (n : ℕ) (u v : List (ℕ × Bool)) (a b c d e : ℕ) 
     dsimp only [f]; split_ifs with h1
     · dsimp only [g, Fin.val_mk]; split_ifs <;> try omega
       rcases h1 with h1 | h1
-      · have ht : t = ⟨u.length + 1, by simp only [w₁, mid₁, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h1
+      · have ht : t = ⟨u.length + 1, by simp only [w₁, mid₁, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h1
         rw [ht]
         exact Relation.EqvGen.symm _ _ (Relation.EqvGen.trans _ _ _
           (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨1, by simp⟩ m rfl))
           (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨2, by simp⟩ m rfl)))
-      · have ht : t = ⟨u.length + 2, by simp only [w₁, mid₁, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h1
+      · have ht : t = ⟨u.length + 2, by simp only [w₁, mid₁, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h1
         rw [ht]
         exact Relation.EqvGen.symm _ _ (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨2, by simp⟩ m rfl))
     · dsimp only [g, Fin.val_mk]; split_ifs <;> first | omega | exact Relation.EqvGen.refl _
   · rintro ⟨t, m⟩
     dsimp only [g]; split_ifs with h1 h2
     · dsimp only [f, Fin.val_mk]; split_ifs <;> try omega
-      have ht : t = ⟨u.length + 1, by simp only [w₂, mid₂, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h1
+      have ht : t = ⟨u.length + 1, by simp only [w₂, mid₂, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h1
       rw [ht]
       exact eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨0, by simp⟩ m rfl)
     · dsimp only [f, Fin.val_mk]; split_ifs <;> try omega
-      have ht : t = ⟨u.length + 2, by simp only [w₂, mid₂, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h2
+      have ht : t = ⟨u.length + 2, by simp only [w₂, mid₂, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h2
       rw [ht]
       exact Relation.EqvGen.symm _ _ (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨2, by simp⟩ m rfl))
     · dsimp only [f, Fin.val_mk]; split_ifs <;> first | omega | exact Relation.EqvGen.refl _
@@ -1619,10 +1621,10 @@ lemma numLoops_3_fft (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
   set mid : List (ℕ × Bool) := [(a, p), (b, p), (a, p)]
   set w := u ++ mid ++ v
   let f : Fin (w.length + 1) × Fin n → Fin (w.length + 1) × Fin n := fun ⟨t, m⟩ =>
-    if t.val = u.length + 1 ∨ t.val = u.length + 2 then (⟨u.length, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, m)
+    if t.val = u.length + 1 ∨ t.val = u.length + 2 then (⟨u.length, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, m)
     else (t, m)
   let g : Fin (w.length + 1) × Fin n → Fin (w.length + 1) × Fin n := fun ⟨t, m⟩ =>
-    if t.val = u.length + 1 ∨ t.val = u.length + 2 then (⟨u.length + 3, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, m)
+    if t.val = u.length + 1 ∨ t.val = u.length + 2 then (⟨u.length + 3, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, m)
     else (t, m)
   apply card_quotient_eq_of_eqvGen f g
   · refine local_stateAdj_preserved (mid₁ := mid) (mid₂ := mid) rfl s₀ (bool3 false false true)
@@ -1721,10 +1723,10 @@ lemma numLoops_3_fft (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
     dsimp only [f]; split_ifs with h1
     · dsimp only [g, Fin.val_mk]; split_ifs <;> try omega
       rcases h1 with h1 | h1
-      · have ht : t = ⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h1
+      · have ht : t = ⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h1
         rw [ht]
         exact eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨0, by simp⟩ m rfl)
-      · have ht : t = ⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h1
+      · have ht : t = ⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h1
         rw [ht]
         exact Relation.EqvGen.trans _ _ _
           (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨0, by simp⟩ m rfl))
@@ -1734,12 +1736,12 @@ lemma numLoops_3_fft (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
     dsimp only [g]; split_ifs with h1
     · dsimp only [f, Fin.val_mk]; split_ifs <;> try omega
       rcases h1 with h1 | h1
-      · have ht : t = ⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h1
+      · have ht : t = ⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h1
         rw [ht]
         exact Relation.EqvGen.symm _ _ (Relation.EqvGen.trans _ _ _
           (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨1, by simp⟩ m rfl))
           (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨2, by simp⟩ m rfl)))
-      · have ht : t = ⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h1
+      · have ht : t = ⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h1
         rw [ht]
         exact Relation.EqvGen.symm _ _ (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨2, by simp⟩ m rfl))
     · dsimp only [f, Fin.val_mk]; split_ifs <;> first | omega | exact Relation.EqvGen.refl _
@@ -1758,14 +1760,14 @@ lemma numLoops_3_tft (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
     else some (t, m)
   let g : Option (Fin (w.length + 1) × Fin n) → Fin (w.length + 1) × Fin n := fun o =>
     match o with
-    | none => (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a, by omega⟩)
+    | none => (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a, by omega⟩)
     | some ⟨t, m⟩ =>
         if (t.val = u.length + 1 ∨ t.val = u.length + 2) ∧ (m.val = a ∨ m.val = a + 1) then
-          (⟨u.length + 3, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, m)
+          (⟨u.length + 3, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, m)
         else (t, m)
   apply card_quotient_eq_add_one f g
   · refine local_stateAdj_preserved (mid₁ := mid) (mid₂ := mid) rfl s₀ (bool3 true false true)
-      (bool3 true false false) Option.some
+      (bool3 true false false) 𝒿
       (fun _ _ h => eqvGen_optionRel_some_of (eqvGen_stateAdj_rel h)) f ?_ ?_ ?_ ?_ ?_
     · intro t m ht; dsimp [f]; split_ifs <;> simp [mid] at ht ⊢ <;> omega
     · intro ⟨r, hr⟩ m h1 h2
@@ -1863,16 +1865,16 @@ lemma numLoops_3_tft (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
       have ha_vert1 := eqvGen_stateAdj_rel (stateAdj_mid_vert (n := n) (u := u) (mid := mid) (v := v)
         (s₀ := s₀) (b := bool3 true false true) ⟨1, by simp [mid]⟩ ⟨a + 1, ha⟩ rfl)
       rcases h1 with ⟨ht1 | ht2, hm1 | hm2⟩
-      · have ht : t = ⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht1
+      · have ht : t = ⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht1
         have hm : m = ⟨a, by omega⟩ := by ext; exact hm1
         rw [ht, hm]; exact Relation.EqvGen.refl _
-      · have ht : t = ⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht1
+      · have ht : t = ⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht1
         have hm : m = ⟨a + 1, ha⟩ := by ext; exact hm2
         rw [ht, hm]; exact ha_cap
-      · have ht : t = ⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht2
+      · have ht : t = ⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht2
         have hm : m = ⟨a, by omega⟩ := by ext; exact hm1
         rw [ht, hm]; exact ha_vert0
-      · have ht : t = ⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht2
+      · have ht : t = ⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht2
         have hm : m = ⟨a + 1, ha⟩ := by ext; exact hm2
         rw [ht, hm]; exact Relation.EqvGen.trans _ _ _ ha_cap ha_vert1
     · dsimp only [g, Fin.val_mk]; simp only [h1, ↓reduceIte]; exact Relation.EqvGen.refl _
@@ -1885,12 +1887,12 @@ lemma numLoops_3_tft (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
         dsimp only [g, Fin.val_mk]; split_ifs with h1
         · dsimp only [f, Fin.val_mk]; split_ifs <;> try omega
           rcases h1.1 with ht1 | ht2
-          · have ht : t = ⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht1
+          · have ht : t = ⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht1
             rw [ht]
             exact eqvGen_optionRel_some_of (Relation.EqvGen.symm _ _ (Relation.EqvGen.trans _ _ _
               (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨1, by simp⟩ m rfl))
               (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨2, by simp⟩ m rfl))))
-          · have ht : t = ⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht2
+          · have ht : t = ⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht2
             rw [ht]
             exact eqvGen_optionRel_some_of (Relation.EqvGen.symm _ _
               (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨2, by simp⟩ m rfl)))
@@ -1914,19 +1916,19 @@ lemma numLoops_3_ttt (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
     intro m hm; by_cases h : b = a + 1 <;> simp [c, h] <;> omega
   have hchain :
       Relation.EqvGen (StateAdj n w (joinState u mid v s₀ (bool3 true true true)))
-        (⟨u.length, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) ∧
+        (⟨u.length, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) ∧
       Relation.EqvGen (StateAdj n w (joinState u mid v s₀ (bool3 true true true)))
-        (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a, by omega⟩) ∧
+        (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a, by omega⟩) ∧
       Relation.EqvGen (StateAdj n w (joinState u mid v s₀ (bool3 true true true)))
-        (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a + 1, ha⟩) ∧
+        (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a + 1, ha⟩) ∧
       Relation.EqvGen (StateAdj n w (joinState u mid v s₀ (bool3 true true true)))
-        (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a, by omega⟩) ∧
+        (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a, by omega⟩) ∧
       Relation.EqvGen (StateAdj n w (joinState u mid v s₀ (bool3 true true true)))
-        (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a + 1, ha⟩) ∧
+        (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a + 1, ha⟩) ∧
       Relation.EqvGen (StateAdj n w (joinState u mid v s₀ (bool3 true true true)))
-        (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) ∧
+        (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) ∧
       Relation.EqvGen (StateAdj n w (joinState u mid v s₀ (bool3 true true true)))
-        (⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 3, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) := by
+        (⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 3, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) := by
     have e_pass0 := eqvGen_stateAdj_rel (stateAdj_mid_pass (u := u) (mid := mid) (v := v)
       (s₀ := s₀) (b := bool3 true true true) ⟨0, by simp [mid]⟩ c (by simp [mid]; omega) (by simp [mid]; omega))
     have e_pass2 := eqvGen_stateAdj_rel (stateAdj_mid_pass (u := u) (mid := mid) (v := v)
@@ -1944,15 +1946,15 @@ lemma numLoops_3_ttt (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
         (s₀ := s₀) (b := bool3 true true true) ⟨1, by simp [mid]⟩ ⟨a + 1, ha⟩ c rfl (by simp [mid]; omega) (by simp [mid, hc_val]; omega))
       have e_pass1 := eqvGen_stateAdj_rel (stateAdj_mid_pass (n := n) (u := u) (mid := mid) (v := v)
         (s₀ := s₀) (b := bool3 true true true) ⟨1, by simp [mid]⟩ ⟨a, by omega⟩ (by simp [mid]; omega) (by simp [mid]; omega))
-      have h1a1 : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a + 1, ha⟩) :=
+      have h1a1 : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a + 1, ha⟩) :=
         Relation.EqvGen.symm _ _ e_cup1
-      have h1a : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a, by omega⟩) :=
+      have h1a : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a, by omega⟩) :=
         Relation.EqvGen.trans _ _ _ h1a1 (Relation.EqvGen.symm _ _ e_cap0)
-      have h2a : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a, by omega⟩) :=
+      have h2a : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a, by omega⟩) :=
         Relation.EqvGen.trans _ _ _ h1a e_pass1
-      have h2a1 : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a + 1, ha⟩) :=
+      have h2a1 : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a + 1, ha⟩) :=
         Relation.EqvGen.trans _ _ _ h2a e_cup2
-      have h2c : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) :=
+      have h2c : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) :=
         Relation.EqvGen.trans _ _ _ h2a1 e_cap1
       exact ⟨e_pass0, h1a, h1a1, h2a, h2a1, h2c, e_pass2⟩
     · have hnba : ¬ (b = a + 1) := by omega
@@ -1963,22 +1965,22 @@ lemma numLoops_3_ttt (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
         (s₀ := s₀) (b := bool3 true true true) ⟨1, by simp [mid]⟩ c ⟨a, by omega⟩ rfl (by simp [mid, hc_val]) (by simp [mid]; omega))
       have e_pass1 := eqvGen_stateAdj_rel (stateAdj_mid_pass (n := n) (u := u) (mid := mid) (v := v)
         (s₀ := s₀) (b := bool3 true true true) ⟨1, by simp [mid]⟩ ⟨a + 1, ha⟩ (by simp [mid]; omega) (by simp [mid]; omega))
-      have h1a : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a, by omega⟩) := e_cup1
-      have h1a1 : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a + 1, ha⟩) :=
+      have h1a : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a, by omega⟩) := e_cup1
+      have h1a1 : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a + 1, ha⟩) :=
         Relation.EqvGen.trans _ _ _ h1a e_cap0
-      have h2a1 : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a + 1, ha⟩) :=
+      have h2a1 : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a + 1, ha⟩) :=
         Relation.EqvGen.trans _ _ _ h1a1 e_pass1
-      have h2a : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, ⟨a, by omega⟩) :=
+      have h2a : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, ⟨a, by omega⟩) :=
         Relation.EqvGen.trans _ _ _ h2a1 (Relation.EqvGen.symm _ _ e_cup2)
-      have h2c : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c) :=
+      have h2c : Relation.EqvGen R (⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) (⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c) :=
         Relation.EqvGen.trans _ _ _ h2a (Relation.EqvGen.symm _ _ e_cap1)
       exact ⟨e_pass0, h1a, h1a1, h2a, h2a1, h2c, e_pass2⟩
   let f : Fin (w.length + 1) × Fin n → Fin (w.length + 1) × Fin n := fun ⟨t, m⟩ =>
     if (t.val = u.length + 1 ∨ t.val = u.length + 2) ∧ (m.val = a ∨ m.val = a + 1 ∨ m.val = c.val) then
-      (⟨u.length, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, c)
+      (⟨u.length, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, c)
     else (t, m)
   let g : Fin (w.length + 1) × Fin n → Fin (w.length + 1) × Fin n := fun ⟨t, m⟩ =>
-    if t.val = u.length + 1 ∨ t.val = u.length + 2 then (⟨u.length + 3, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩, m)
+    if t.val = u.length + 1 ∨ t.val = u.length + 2 then (⟨u.length + 3, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩, m)
     else (t, m)
   apply card_quotient_eq_of_eqvGen f g
   · refine local_stateAdj_preserved (mid₁ := mid) (mid₂ := mid) rfl s₀ (bool3 true true true)
@@ -2091,22 +2093,22 @@ lemma numLoops_3_ttt (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
     dsimp only [f, Fin.val_mk]; split_ifs with h1
     · dsimp only [g, Fin.val_mk]; split_ifs <;> try omega
       rcases h1 with ⟨ht1 | ht2, hm1 | hm2 | hm3⟩
-      · have ht : t = ⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht1
+      · have ht : t = ⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht1
         have hm : m = ⟨a, by omega⟩ := by ext; exact hm1
         rw [ht, hm]; exact Relation.EqvGen.trans _ _ _ hchain.1 hchain.2.1
-      · have ht : t = ⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht1
+      · have ht : t = ⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht1
         have hm : m = ⟨a + 1, ha⟩ := by ext; exact hm2
         rw [ht, hm]; exact Relation.EqvGen.trans _ _ _ hchain.1 hchain.2.2.1
-      · have ht : t = ⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht1
+      · have ht : t = ⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht1
         have hm : m = c := by ext; exact hm3
         rw [ht, hm]; exact hchain.1
-      · have ht : t = ⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht2
+      · have ht : t = ⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht2
         have hm : m = ⟨a, by omega⟩ := by ext; exact hm1
         rw [ht, hm]; exact Relation.EqvGen.trans _ _ _ hchain.1 hchain.2.2.2.1
-      · have ht : t = ⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht2
+      · have ht : t = ⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht2
         have hm : m = ⟨a + 1, ha⟩ := by ext; exact hm2
         rw [ht, hm]; exact Relation.EqvGen.trans _ _ _ hchain.1 hchain.2.2.2.2.1
-      · have ht : t = ⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht2
+      · have ht : t = ⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht2
         have hm : m = c := by ext; exact hm3
         rw [ht, hm]; exact Relation.EqvGen.trans _ _ _ hchain.1 hchain.2.2.2.2.2.1
     · dsimp only [g, Fin.val_mk]; split_ifs with h2
@@ -2114,12 +2116,12 @@ lemma numLoops_3_ttt (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
           have : ¬ (m.val = a ∨ m.val = a + 1 ∨ m.val = c.val) := fun hm => h1 ⟨h2, hm⟩
           by_cases h : b = a + 1 <;> simp [c, h] at this <;> omega
         rcases h2 with ht1 | ht2
-        · have ht : t = ⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht1
+        · have ht : t = ⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht1
           rw [ht]
           exact Relation.EqvGen.symm _ _ (Relation.EqvGen.trans _ _ _
             (eqvGen_stateAdj_rel (stateAdj_mid_pass ⟨1, by simp⟩ m (by simp; omega) (by simp; omega)))
             (eqvGen_stateAdj_rel (stateAdj_mid_pass ⟨2, by simp⟩ m (by simp; omega) (by simp; omega))))
-        · have ht : t = ⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht2
+        · have ht : t = ⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht2
           rw [ht]
           exact Relation.EqvGen.symm _ _
             (eqvGen_stateAdj_rel (stateAdj_mid_pass ⟨2, by simp⟩ m (by simp; omega) (by simp; omega)))
@@ -2128,12 +2130,12 @@ lemma numLoops_3_ttt (n : ℕ) (u v : List (ℕ × Bool)) (a b : ℕ) (p : Bool)
     dsimp only [g, Fin.val_mk]; split_ifs with h1
     · dsimp only [f, Fin.val_mk]; split_ifs <;> try omega
       rcases h1 with ht1 | ht2
-      · have ht : t = ⟨u.length + 1, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht1
+      · have ht : t = ⟨u.length + 1, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht1
         rw [ht]
         exact Relation.EqvGen.symm _ _ (Relation.EqvGen.trans _ _ _
           (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨1, by simp⟩ m rfl))
           (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨2, by simp⟩ m rfl)))
-      · have ht : t = ⟨u.length + 2, by simp only [w, mid, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact ht2
+      · have ht : t = ⟨u.length + 2, by simp only [w, mid, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact ht2
         rw [ht]
         exact Relation.EqvGen.symm _ _ (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨2, by simp⟩ m rfl))
     · dsimp only [f, Fin.val_mk]; split_ifs with h2
@@ -2153,12 +2155,12 @@ lemma numLoops_3_shift2 (n : ℕ) (u v : List (ℕ × Bool)) (a b c d : ℕ) (p 
   set w₂ := u ++ mid₂ ++ v
   have hm : mid₁.length = mid₂.length := rfl
   let f : Fin (w₁.length + 1) × Fin n → Fin (w₂.length + 1) × Fin n := fun ⟨t, m⟩ =>
-    if t.val = u.length + 1 then (⟨u.length + 2, by simp only [w₂, mid₂, List.length_append, List.length_cons, List.length_nil]; omega⟩, m)
-    else if t.val = u.length + 2 then (⟨u.length + 3, by simp only [w₂, mid₂, List.length_append, List.length_cons, List.length_nil]; omega⟩, m)
+    if t.val = u.length + 1 then (⟨u.length + 2, by simp only [w₂, mid₂, 𝒜, 𝒝, 𝒞]; omega⟩, m)
+    else if t.val = u.length + 2 then (⟨u.length + 3, by simp only [w₂, mid₂, 𝒜, 𝒝, 𝒞]; omega⟩, m)
     else (⟨t.val, by have ht := t.isLt; simp [w₁, w₂, mid₁, mid₂] at ht ⊢; omega⟩, m)
   let g : Fin (w₂.length + 1) × Fin n → Fin (w₁.length + 1) × Fin n := fun ⟨t, m⟩ =>
-    if t.val = u.length + 1 then (⟨u.length, by simp only [w₁, mid₁, List.length_append, List.length_cons, List.length_nil]; omega⟩, m)
-    else if t.val = u.length + 2 then (⟨u.length + 1, by simp only [w₁, mid₁, List.length_append, List.length_cons, List.length_nil]; omega⟩, m)
+    if t.val = u.length + 1 then (⟨u.length, by simp only [w₁, mid₁, 𝒜, 𝒝, 𝒞]; omega⟩, m)
+    else if t.val = u.length + 2 then (⟨u.length + 1, by simp only [w₁, mid₁, 𝒜, 𝒝, 𝒞]; omega⟩, m)
     else (⟨t.val, by have ht := t.isLt; simp [w₁, w₂, mid₁, mid₂] at ht ⊢; omega⟩, m)
   apply card_quotient_eq_of_eqvGen f g
   · refine local_stateAdj_preserved hm s₀ (bool3 true true false) (bool3 false true true) id
@@ -2254,21 +2256,21 @@ lemma numLoops_3_shift2 (n : ℕ) (u v : List (ℕ × Bool)) (a b c d : ℕ) (p 
   · rintro ⟨t, m⟩
     dsimp only [f]; split_ifs with h1 h2
     · dsimp only [g, Fin.val_mk]; split_ifs <;> try omega
-      have ht : t = ⟨u.length + 1, by simp only [w₁, mid₁, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h1
+      have ht : t = ⟨u.length + 1, by simp only [w₁, mid₁, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h1
       rw [ht]; exact Relation.EqvGen.refl _
     · dsimp only [g, Fin.val_mk]; split_ifs <;> try omega
-      have ht : t = ⟨u.length + 2, by simp only [w₁, mid₁, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h2
+      have ht : t = ⟨u.length + 2, by simp only [w₁, mid₁, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h2
       rw [ht]
       exact Relation.EqvGen.symm _ _ (eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨2, by simp⟩ m rfl))
     · dsimp only [g, Fin.val_mk]; split_ifs <;> first | omega | exact Relation.EqvGen.refl _
   · rintro ⟨t, m⟩
     dsimp only [g]; split_ifs with h1 h2
     · dsimp only [f, Fin.val_mk]; split_ifs <;> try omega
-      have ht : t = ⟨u.length + 1, by simp only [w₂, mid₂, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h1
+      have ht : t = ⟨u.length + 1, by simp only [w₂, mid₂, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h1
       rw [ht]
       exact eqvGen_stateAdj_rel (stateAdj_mid_vert ⟨0, by simp⟩ m rfl)
     · dsimp only [f, Fin.val_mk]; split_ifs <;> try omega
-      have ht : t = ⟨u.length + 2, by simp only [w₂, mid₂, List.length_append, List.length_cons, List.length_nil]; omega⟩ := by ext; exact h2
+      have ht : t = ⟨u.length + 2, by simp only [w₂, mid₂, 𝒜, 𝒝, 𝒞]; omega⟩ := by ext; exact h2
       rw [ht]; exact Relation.EqvGen.refl _
     · dsimp only [f, Fin.val_mk]; split_ifs <;> first | omega | exact Relation.EqvGen.refl _
 
@@ -2302,7 +2304,7 @@ lemma kauffman_riii (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (pos : Bool)
   have h2 : u ++ (i + 1, pos) :: (i, pos) :: (i + 1, pos) :: v =
       u ++ [(i + 1, pos), (i, pos), (i + 1, pos)] ++ v := by simp
   rw [h1, h2, kauffmanBracket_split, kauffmanBracket_split]
-  refine Finset.sum_congr rfl fun s₀ _ => ?_
+  refine 𝒬 rfl fun s₀ _ => ?_
   apply congrArg (stateWeight (u ++ v) s₀ * ·)
   rw [sum_fin3_bool, sum_fin3_bool]
   simp only [prod_fin3_stateFactor]
@@ -2330,26 +2332,25 @@ def rotIdx (u v : List (ℕ × Bool)) : Fin (u ++ v).length ≃ Fin (v ++ u).len
     if h : t.val < v.length then ⟨u.length + t.val, by simp; omega⟩
     else ⟨t.val - v.length, by have ht := t.isLt; simp at ht ⊢; omega⟩
   left_inv t := by
-    ext; have ht := t.isLt; simp only [List.length_append] at ht
+    ext; have ht := t.isLt; simp only [𝒜] at ht
     by_cases h : t.val < u.length
     · simp [h]
     · simp [h, show t.val - u.length < v.length by omega]; omega
   right_inv t := by
-    ext; have ht := t.isLt; simp only [List.length_append] at ht
+    ext; have ht := t.isLt; simp only [𝒜] at ht
     by_cases h : t.val < v.length
     · simp [h]
     · simp [h, show t.val - v.length < u.length by omega]; omega
 
 lemma get_rotIdx (u v : List (ℕ × Bool)) (t : Fin (u ++ v).length) :
     (v ++ u).get (rotIdx u v t) = (u ++ v).get t := by
-  simp only [List.get_eq_getElem, rotIdx, Equiv.coe_fn_mk]
+  simp only [𝒤, rotIdx, Equiv.coe_fn_mk]
   by_cases h : t.val < u.length
   · simp only [h, ↓reduceDIte, Fin.val_mk]
-    rw [List.getElem_append_right (by omega), List.getElem_append_left h]
+    rw [𝒯 (by omega), 𝒠 h]
     congr 1; omega
   · simp only [h, ↓reduceDIte, Fin.val_mk]
-    rw [List.getElem_append_left (by have ht := t.isLt; simp at ht; omega),
-      List.getElem_append_right (by omega)]
+    rw [𝒠 (by have ht := t.isLt; simp at ht; omega), 𝒯 (by omega)]
 
 lemma markov1_edge_preserved (n : ℕ) (u v : List (ℕ × Bool)) (hu : 0 < u.length) (hv : 0 < v.length)
     (s : Fin (u ++ v).length → Bool) :
@@ -2381,9 +2382,9 @@ lemma markov1_edge_preserved (n : ℕ) (u v : List (ℕ × Bool)) (hu : 0 < u.le
       · have hteq : t.val + 1 = u.length := by omega
         simp only [h1, h2, ↓reduceDIte]
         have he1 : (⟨v.length + t.val, by simp; omega⟩ : Fin (v ++ u).length).succ =
-            ⟨(v ++ u).length, Nat.lt_succ_self _⟩ := by ext; simp; omega
+            ⟨(v ++ u).length, 𝒢 _⟩ := by ext; simp; omega
         have he2 : (⟨t.val + 1 - u.length, by simp; omega⟩ : Fin ((v ++ u).length + 1)) =
-            ⟨0, Nat.zero_lt_succ _⟩ := by ext; simp; omega
+            ⟨0, 𝒥 _⟩ := by ext; simp; omega
         rw [he1, he2]
         exact Relation.EqvGen.symm _ _ (eqvGen_stateAdj_rel (StateAdj.close j))
     · have h2 : ¬ (t.val + 1 < u.length) := by omega
@@ -2421,30 +2422,30 @@ lemma markov1_edge_preserved (n : ℕ) (u v : List (ℕ × Bool)) (hu : 0 < u.le
         (Relation.EqvGen.trans _ _ _
           (eqvGen_stateAdj_rel (StateAdj.cap (rotIdx u v t) j₁ j₂ hs h1 h2)) (hsucc t j₂))
   | close j =>
-      have hf0 : f (⟨0, Nat.zero_lt_succ _⟩, j) = (⟨v.length, by simp⟩, j) := by
+      have hf0 : f (⟨0, 𝒥 _⟩, j) = (⟨v.length, by simp⟩, j) := by
         dsimp [f]; simp [hu]
-      have hfL : f (⟨(u ++ v).length, Nat.lt_succ_self _⟩, j) = (⟨v.length, by simp⟩, j) := by
+      have hfL : f (⟨(u ++ v).length, 𝒢 _⟩, j) = (⟨v.length, by simp⟩, j) := by
         dsimp [f]; simp
       rw [hf0, hfL]; exact Relation.EqvGen.refl _
 
 lemma kauffman_markov1 (n : ℕ) (u v : List (ℕ × Bool)) :
     kauffmanBracket n (u ++ v) = kauffmanBracket n (v ++ u) := by
   by_cases hu : u.length = 0
-  · rw [List.length_eq_zero_iff.mp hu]; simp
+  · rw [𝒾.mp hu]; simp
   · by_cases hv : v.length = 0
-    · rw [List.length_eq_zero_iff.mp hv]; simp
-    · have hu' : 0 < u.length := Nat.pos_of_ne_zero hu
-      have hv' : 0 < v.length := Nat.pos_of_ne_zero hv
+    · rw [𝒾.mp hv]; simp
+    · have hu' : 0 < u.length := 𝓄 hu
+      have hv' : 0 < v.length := 𝓄 hv
       unfold kauffmanBracket
       let e : (Fin (u ++ v).length → Bool) ≃ (Fin (v ++ u).length → Bool) :=
         Equiv.arrowCongr (rotIdx u v) (Equiv.refl Bool)
-      rw [Fintype.sum_equiv e]
+      rw [𝒭 e]
       intro s
       have he_eq : e s = s ∘ (rotIdx u v).symm := rfl
       rw [he_eq]
       apply congrArg₂ HMul.hMul
       · rw [stateWeight_eq_prod, stateWeight_eq_prod]
-        rw [Fintype.prod_equiv (rotIdx u v)]
+        rw [𝒳 (rotIdx u v)]
         intro t
         dsimp only [Function.comp_apply]
         rw [Equiv.symm_apply_apply, get_rotIdx]
@@ -2480,10 +2481,10 @@ lemma kauffman_markov1 (n : ℕ) (u v : List (ℕ × Bool)) :
                 ext; simp; omega
               rw [this]; exact Relation.EqvGen.refl _
             · simp only [h2, ↓reduceDIte]
-              have hteq : t = ⟨(u ++ v).length, Nat.lt_succ_self _⟩ := by
+              have hteq : t = ⟨(u ++ v).length, 𝒢 _⟩ := by
                 ext; have ht := t.isLt; simp at ht ⊢; omega
               have h0 : (⟨t.val - u.length - v.length, by have ht := t.isLt; simp at ht ⊢; omega⟩ :
-                  Fin ((u ++ v).length + 1)) = ⟨0, Nat.zero_lt_succ _⟩ := by
+                  Fin ((u ++ v).length + 1)) = ⟨0, 𝒥 _⟩ := by
                 ext; have ht := t.isLt; simp at ht ⊢; omega
               rw [h0, hteq]
               exact eqvGen_stateAdj_rel (StateAdj.close j)
@@ -2504,10 +2505,10 @@ lemma kauffman_markov1 (n : ℕ) (u v : List (ℕ × Bool)) :
                 ext; simp; omega
               rw [this]; exact Relation.EqvGen.refl _
             · simp only [h2, ↓reduceDIte]
-              have hteq : t = ⟨(v ++ u).length, Nat.lt_succ_self _⟩ := by
+              have hteq : t = ⟨(v ++ u).length, 𝒢 _⟩ := by
                 ext; have ht := t.isLt; simp at ht ⊢; omega
               have h0 : (⟨t.val - v.length - u.length, by have ht := t.isLt; simp at ht ⊢; omega⟩ :
-                  Fin ((v ++ u).length + 1)) = ⟨0, Nat.zero_lt_succ _⟩ := by
+                  Fin ((v ++ u).length + 1)) = ⟨0, 𝒥 _⟩ := by
                 ext; have ht := t.isLt; simp at ht ⊢; omega
               rw [h0, hteq]
               exact eqvGen_stateAdj_rel (StateAdj.close j)
@@ -2522,19 +2523,19 @@ lemma stateAdj_last_strand_pass {n : ℕ} {w : List (ℕ × Bool)} {g : ℕ × B
     (hw : ValidBraid n w) (s : Fin w.length → Bool) (b : Bool)
     (t : ℕ) (ht : t ≤ w.length) :
     Relation.EqvGen (StateAdj (n + 1) (w ++ [g]) (ext1 w g s b))
-      (⟨0, Nat.zero_lt_succ _⟩, ⟨n, Nat.lt_succ_self n⟩)
-      (⟨t, by simp; omega⟩, ⟨n, Nat.lt_succ_self n⟩) := by
+      (⟨0, 𝒥 _⟩, ⟨n, 𝒢 n⟩)
+      (⟨t, by simp; omega⟩, ⟨n, 𝒢 n⟩) := by
   induction t with
   | zero => exact Relation.EqvGen.refl _
   | succ k ih =>
       refine Relation.EqvGen.trans _ _ _ (ih (by omega)) ?_
       let tk : Fin (w ++ [g]).length := ⟨k, by simp; omega⟩
       have hget : (w ++ [g]).get tk = w.get ⟨k, by omega⟩ := by
-        simp only [List.get_eq_getElem, tk]
-        rw [List.getElem_append_left (by omega)]
+        simp only [𝒤, tk]
+        rw [𝒠 (by omega)]
       have hvalid := validBraid_get hw ⟨k, by omega⟩
       rw [← hget] at hvalid
-      exact eqvGen_stateAdj_rel (StateAdj.pass tk ⟨n, Nat.lt_succ_self n⟩ (by simp only [Fin.val_mk]; omega) (by simp only [Fin.val_mk]; omega))
+      exact eqvGen_stateAdj_rel (StateAdj.pass tk ⟨n, 𝒢 n⟩ (by simp only [Fin.val_mk]; omega) (by simp only [Fin.val_mk]; omega))
 
 lemma numLoops_markov2_false (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
     (hw : ValidBraid n w) (s : Fin w.length → Bool) :
@@ -2545,12 +2546,12 @@ lemma numLoops_markov2_false (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
   set s' := ext1 w g0 s false
   let f : Fin (w'.length + 1) × Fin (n + 1) → Option (Fin (w.length + 1) × Fin n) := fun ⟨t, j⟩ =>
     if h : j.val < n then
-      some (if ht : t.val ≤ w.length then ⟨t.val, by omega⟩ else ⟨w.length, Nat.lt_succ_self _⟩, ⟨j.val, h⟩)
+      some (if ht : t.val ≤ w.length then ⟨t.val, by omega⟩ else ⟨w.length, 𝒢 _⟩, ⟨j.val, h⟩)
     else none
   let g : Option (Fin (w.length + 1) × Fin n) → Fin (w'.length + 1) × Fin (n + 1) := fun o =>
     match o with
-    | none => (⟨0, Nat.zero_lt_succ _⟩, ⟨n, Nat.lt_succ_self n⟩)
-    | some ⟨t, j⟩ => (⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩, ⟨j.val, by omega⟩)
+    | none => (⟨0, 𝒥 _⟩, ⟨n, 𝒢 n⟩)
+    | some ⟨t, j⟩ => (⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩, ⟨j.val, by omega⟩)
   have hlast_vert : ∀ j : Fin (n + 1),
       StateAdj (n + 1) w' s' (⟨w.length, by simp [w']⟩, j) (⟨w.length + 1, by simp [w']⟩, j) := by
     intro j
@@ -2562,9 +2563,9 @@ lemma numLoops_markov2_false (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
     | pass t j h1 h2 =>
         by_cases hj : j.val < n
         · by_cases ht : t.val < w.length
-          · dsimp [f]; simp only [hj, ht, Nat.le_of_lt ht, Nat.succ_le_of_lt ht, ↓reduceDIte]
+          · dsimp [f]; simp only [hj, ht, 𝒦 ht, 𝒩 ht, ↓reduceDIte]
             have hget : w'.get t = w.get ⟨t.val, ht⟩ := by
-              simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left ht]
+              simp only [𝒤, w']; rw [𝒠 ht]
             rw [hget] at h1 h2
             exact eqvGen_optionRel_some_of (eqvGen_stateAdj_rel (StateAdj.pass ⟨t.val, ht⟩ ⟨j.val, hj⟩ h1 h2))
           · dsimp [f]; simp only [hj, ↓reduceDIte]
@@ -2575,10 +2576,10 @@ lemma numLoops_markov2_false (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
     | vertLeft t j hs hj' =>
         by_cases hj : j.val < n
         · by_cases ht : t.val < w.length
-          · dsimp [f]; simp only [hj, ht, Nat.le_of_lt ht, Nat.succ_le_of_lt ht, ↓reduceDIte]
+          · dsimp [f]; simp only [hj, ht, 𝒦 ht, 𝒩 ht, ↓reduceDIte]
             have hs0 : s ⟨t.val, ht⟩ = false := by simpa [s', ext1, ht] using hs
             have hget : w'.get t = w.get ⟨t.val, ht⟩ := by
-              simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left ht]
+              simp only [𝒤, w']; rw [𝒠 ht]
             rw [hget] at hj'
             exact eqvGen_optionRel_some_of (eqvGen_stateAdj_rel (StateAdj.vertLeft ⟨t.val, ht⟩ ⟨j.val, hj⟩ hs0 hj'))
           · dsimp [f]; simp only [hj, ↓reduceDIte]
@@ -2589,10 +2590,10 @@ lemma numLoops_markov2_false (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
     | vertRight t j hs hj' =>
         by_cases hj : j.val < n
         · by_cases ht : t.val < w.length
-          · dsimp [f]; simp only [hj, ht, Nat.le_of_lt ht, Nat.succ_le_of_lt ht, ↓reduceDIte]
+          · dsimp [f]; simp only [hj, ht, 𝒦 ht, 𝒩 ht, ↓reduceDIte]
             have hs0 : s ⟨t.val, ht⟩ = false := by simpa [s', ext1, ht] using hs
             have hget : w'.get t = w.get ⟨t.val, ht⟩ := by
-              simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left ht]
+              simp only [𝒤, w']; rw [𝒠 ht]
             rw [hget] at hj'
             exact eqvGen_optionRel_some_of (eqvGen_stateAdj_rel (StateAdj.vertRight ⟨t.val, ht⟩ ⟨j.val, hj⟩ hs0 hj'))
           · dsimp [f]; simp only [hj, ↓reduceDIte]
@@ -2603,65 +2604,65 @@ lemma numLoops_markov2_false (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
     | cup t j₁ j₂ hs h1 h2 =>
         by_cases ht : t.val < w.length
         · have hget : w'.get t = w.get ⟨t.val, ht⟩ := by
-            simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left ht]
+            simp only [𝒤, w']; rw [𝒠 ht]
           have hv := validBraid_get hw ⟨t.val, ht⟩
           rw [hget] at h1 h2
           have hj1 : j₁.val < n := by omega
           have hj2 : j₂.val < n := by omega
           have hs0 : s ⟨t.val, ht⟩ = true := by simpa [s', ext1, ht] using hs
-          dsimp [f]; simp only [hj1, hj2, Nat.le_of_lt ht, ↓reduceDIte]
+          dsimp [f]; simp only [hj1, hj2, 𝒦 ht, ↓reduceDIte]
           exact eqvGen_optionRel_some_of (eqvGen_stateAdj_rel (StateAdj.cup ⟨t.val, ht⟩ ⟨j₁.val, hj1⟩ ⟨j₂.val, hj2⟩ hs0 h1 h2))
         · simp [s', ext1, ht] at hs
     | cap t j₁ j₂ hs h1 h2 =>
         by_cases ht : t.val < w.length
         · have hget : w'.get t = w.get ⟨t.val, ht⟩ := by
-            simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left ht]
+            simp only [𝒤, w']; rw [𝒠 ht]
           have hv := validBraid_get hw ⟨t.val, ht⟩
           rw [hget] at h1 h2
           have hj1 : j₁.val < n := by omega
           have hj2 : j₂.val < n := by omega
           have hs0 : s ⟨t.val, ht⟩ = true := by simpa [s', ext1, ht] using hs
-          dsimp [f]; simp only [hj1, hj2, Nat.succ_le_of_lt ht, ↓reduceDIte]
+          dsimp [f]; simp only [hj1, hj2, 𝒩 ht, ↓reduceDIte]
           exact eqvGen_optionRel_some_of (eqvGen_stateAdj_rel (StateAdj.cap ⟨t.val, ht⟩ ⟨j₁.val, hj1⟩ ⟨j₂.val, hj2⟩ hs0 h1 h2))
         · simp [s', ext1, ht] at hs
     | close j =>
         by_cases hj : j.val < n
-        · dsimp [f]; simp only [hj, Nat.zero_le, show ¬ (w'.length ≤ w.length) by simp [w'], ↓reduceDIte]
+        · dsimp [f]; simp only [hj, 𝓂, show ¬ (w'.length ≤ w.length) by simp [w'], ↓reduceDIte]
           exact eqvGen_optionRel_some_of (eqvGen_stateAdj_rel (StateAdj.close ⟨j.val, hj⟩))
         · dsimp [f]; simp only [hj, ↓reduceDIte]; exact Relation.EqvGen.refl _
   · intro x y hxy
     cases hxy with
     | pass t j h1 h2 =>
-        have hget : w'.get ⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩ = w.get t := by
-          simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left t.isLt]
+        have hget : w'.get ⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩ = w.get t := by
+          simp only [𝒤, w']; rw [𝒠 t.isLt]
         rw [← hget] at h1 h2
-        exact eqvGen_stateAdj_rel (StateAdj.pass ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ ⟨j.val, by omega⟩ h1 h2)
+        exact eqvGen_stateAdj_rel (StateAdj.pass ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ ⟨j.val, by omega⟩ h1 h2)
     | vertLeft t j hs hj' =>
-        have hs' : s' ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ = false := by simp [s', ext1, t.isLt, hs]
-        have hget : w'.get ⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩ = w.get t := by
-          simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left t.isLt]
+        have hs' : s' ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ = false := by simp [s', ext1, t.isLt, hs]
+        have hget : w'.get ⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩ = w.get t := by
+          simp only [𝒤, w']; rw [𝒠 t.isLt]
         rw [← hget] at hj'
-        exact eqvGen_stateAdj_rel (StateAdj.vertLeft ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ ⟨j.val, by omega⟩ hs' hj')
+        exact eqvGen_stateAdj_rel (StateAdj.vertLeft ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ ⟨j.val, by omega⟩ hs' hj')
     | vertRight t j hs hj' =>
-        have hs' : s' ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ = false := by simp [s', ext1, t.isLt, hs]
-        have hget : w'.get ⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩ = w.get t := by
-          simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left t.isLt]
+        have hs' : s' ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ = false := by simp [s', ext1, t.isLt, hs]
+        have hget : w'.get ⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩ = w.get t := by
+          simp only [𝒤, w']; rw [𝒠 t.isLt]
         rw [← hget] at hj'
-        exact eqvGen_stateAdj_rel (StateAdj.vertRight ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ ⟨j.val, by omega⟩ hs' hj')
+        exact eqvGen_stateAdj_rel (StateAdj.vertRight ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ ⟨j.val, by omega⟩ hs' hj')
     | cup t j₁ j₂ hs h1 h2 =>
-        have hs' : s' ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ = true := by simp [s', ext1, t.isLt, hs]
-        have hget : w'.get ⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩ = w.get t := by
-          simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left t.isLt]
+        have hs' : s' ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ = true := by simp [s', ext1, t.isLt, hs]
+        have hget : w'.get ⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩ = w.get t := by
+          simp only [𝒤, w']; rw [𝒠 t.isLt]
         rw [← hget] at h1 h2
-        exact eqvGen_stateAdj_rel (StateAdj.cup ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩ hs' h1 h2)
+        exact eqvGen_stateAdj_rel (StateAdj.cup ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩ hs' h1 h2)
     | cap t j₁ j₂ hs h1 h2 =>
-        have hs' : s' ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ = true := by simp [s', ext1, t.isLt, hs]
-        have hget : w'.get ⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩ = w.get t := by
-          simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left t.isLt]
+        have hs' : s' ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ = true := by simp [s', ext1, t.isLt, hs]
+        have hget : w'.get ⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩ = w.get t := by
+          simp only [𝒤, w']; rw [𝒠 t.isLt]
         rw [← hget] at h1 h2
-        exact eqvGen_stateAdj_rel (StateAdj.cap ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩ hs' h1 h2)
+        exact eqvGen_stateAdj_rel (StateAdj.cap ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩ hs' h1 h2)
     | close j =>
-        have hlen : (⟨w.length + 1, by simp [w']⟩ : Fin (w'.length + 1)) = ⟨w'.length, Nat.lt_succ_self _⟩ := by
+        have hlen : (⟨w.length + 1, by simp [w']⟩ : Fin (w'.length + 1)) = ⟨w'.length, 𝒢 _⟩ := by
           ext; simp [w']
         have hv := eqvGen_stateAdj_rel (hlast_vert ⟨j.val, by omega⟩)
         rw [hlen] at hv
@@ -2680,14 +2681,14 @@ lemma numLoops_markov2_false (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
         rw [hteq]
         exact eqvGen_stateAdj_rel (hlast_vert j)
     · simp only [hj, ↓reduceDIte, g]
-      have hjeq : j = ⟨n, Nat.lt_succ_self n⟩ := by ext; dsimp; omega
+      have hjeq : j = ⟨n, 𝒢 n⟩ := by ext; dsimp; omega
       rw [hjeq]
       by_cases ht : t.val ≤ w.length
       · exact stateAdj_last_strand_pass hw s false t.val ht
-      · have hteq : t = ⟨w'.length, Nat.lt_succ_self _⟩ := by
+      · have hteq : t = ⟨w'.length, 𝒢 _⟩ := by
           ext; dsimp; have := t.isLt; simp [w'] at this ⊢; omega
         rw [hteq]
-        exact eqvGen_stateAdj_rel (StateAdj.close ⟨n, Nat.lt_succ_self n⟩)
+        exact eqvGen_stateAdj_rel (StateAdj.close ⟨n, 𝒢 n⟩)
   · intro o
     cases o with
     | none =>
@@ -2695,7 +2696,7 @@ lemma numLoops_markov2_false (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
     | some x =>
         rcases x with ⟨t, j⟩
         dsimp [g, f]
-        simp only [j.isLt, Nat.le_of_lt_succ t.isLt, ↓reduceDIte]
+        simp only [j.isLt, 𝓅 t.isLt, ↓reduceDIte]
         exact Relation.EqvGen.refl _
 
 lemma numLoops_markov2_true (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
@@ -2707,22 +2708,22 @@ lemma numLoops_markov2_true (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
   set s' := ext1 w g0 s true
   let f : Fin (w'.length + 1) × Fin (n + 1) → Fin (w.length + 1) × Fin n := fun ⟨t, j⟩ =>
     if h : j.val < n then
-      (if ht : t.val ≤ w.length then ⟨t.val, by omega⟩ else ⟨0, Nat.zero_lt_succ _⟩, ⟨j.val, h⟩)
-    else (⟨w.length, Nat.lt_succ_self _⟩, ⟨n - 1, by omega⟩)
+      (if ht : t.val ≤ w.length then ⟨t.val, by omega⟩ else ⟨0, 𝒥 _⟩, ⟨j.val, h⟩)
+    else (⟨w.length, 𝒢 _⟩, ⟨n - 1, by omega⟩)
   let g : Fin (w.length + 1) × Fin n → Fin (w'.length + 1) × Fin (n + 1) := fun ⟨t, j⟩ =>
-    (⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩, ⟨j.val, by omega⟩)
+    (⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩, ⟨j.val, by omega⟩)
   have hlast_get : w'.get ⟨w.length, by simp [w']⟩ = (n - 1, pos) := by
     simp [w', g0]
   have hlast_s : s' ⟨w.length, by simp [w']⟩ = true := by simp [s', ext1]
   have hcup : StateAdj (n + 1) w' s'
       (⟨w.length, by simp [w']⟩, ⟨n - 1, by omega⟩)
-      (⟨w.length, by simp [w']⟩, ⟨n, Nat.lt_succ_self n⟩) :=
-    StateAdj.cup ⟨w.length, by simp [w']⟩ ⟨n - 1, by omega⟩ ⟨n, Nat.lt_succ_self n⟩ hlast_s
+      (⟨w.length, by simp [w']⟩, ⟨n, 𝒢 n⟩) :=
+    StateAdj.cup ⟨w.length, by simp [w']⟩ ⟨n - 1, by omega⟩ ⟨n, 𝒢 n⟩ hlast_s
       (by rw [hlast_get]) (by rw [hlast_get]; dsimp; omega)
   have hcap : StateAdj (n + 1) w' s'
       (⟨w.length + 1, by simp [w']⟩, ⟨n - 1, by omega⟩)
-      (⟨w.length + 1, by simp [w']⟩, ⟨n, Nat.lt_succ_self n⟩) :=
-    StateAdj.cap ⟨w.length, by simp [w']⟩ ⟨n - 1, by omega⟩ ⟨n, Nat.lt_succ_self n⟩ hlast_s
+      (⟨w.length + 1, by simp [w']⟩, ⟨n, 𝒢 n⟩) :=
+    StateAdj.cap ⟨w.length, by simp [w']⟩ ⟨n - 1, by omega⟩ ⟨n, 𝒢 n⟩ hlast_s
       (by rw [hlast_get]) (by rw [hlast_get]; dsimp; omega)
   apply card_quotient_eq_of_eqvGen f g
   · intro x y hxy
@@ -2730,9 +2731,9 @@ lemma numLoops_markov2_true (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
     | pass t j h1 h2 =>
         by_cases hj : j.val < n
         · by_cases ht : t.val < w.length
-          · dsimp [f]; simp only [hj, ht, Nat.le_of_lt ht, Nat.succ_le_of_lt ht, ↓reduceDIte]
+          · dsimp [f]; simp only [hj, ht, 𝒦 ht, 𝒩 ht, ↓reduceDIte]
             have hget : w'.get t = w.get ⟨t.val, ht⟩ := by
-              simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left ht]
+              simp only [𝒤, w']; rw [𝒠 ht]
             rw [hget] at h1 h2
             exact eqvGen_stateAdj_rel (StateAdj.pass ⟨t.val, ht⟩ ⟨j.val, hj⟩ h1 h2)
           · dsimp [f]; simp only [hj, ↓reduceDIte]
@@ -2743,35 +2744,35 @@ lemma numLoops_markov2_true (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
     | vertLeft t j hs hj' =>
         by_cases ht : t.val < w.length
         · have hget : w'.get t = w.get ⟨t.val, ht⟩ := by
-            simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left ht]
+            simp only [𝒤, w']; rw [𝒠 ht]
           have hv := validBraid_get hw ⟨t.val, ht⟩
           rw [hget] at hj'
           have hj : j.val < n := by omega
           have hs0 : s ⟨t.val, ht⟩ = false := by simpa [s', ext1, ht] using hs
-          dsimp [f]; simp only [hj, ht, Nat.le_of_lt ht, Nat.succ_le_of_lt ht, ↓reduceDIte]
+          dsimp [f]; simp only [hj, ht, 𝒦 ht, 𝒩 ht, ↓reduceDIte]
           exact eqvGen_stateAdj_rel (StateAdj.vertLeft ⟨t.val, ht⟩ ⟨j.val, hj⟩ hs0 hj')
         · simp [s', ext1, ht] at hs
     | vertRight t j hs hj' =>
         by_cases ht : t.val < w.length
         · have hget : w'.get t = w.get ⟨t.val, ht⟩ := by
-            simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left ht]
+            simp only [𝒤, w']; rw [𝒠 ht]
           have hv := validBraid_get hw ⟨t.val, ht⟩
           rw [hget] at hj'
           have hj : j.val < n := by omega
           have hs0 : s ⟨t.val, ht⟩ = false := by simpa [s', ext1, ht] using hs
-          dsimp [f]; simp only [hj, ht, Nat.le_of_lt ht, Nat.succ_le_of_lt ht, ↓reduceDIte]
+          dsimp [f]; simp only [hj, ht, 𝒦 ht, 𝒩 ht, ↓reduceDIte]
           exact eqvGen_stateAdj_rel (StateAdj.vertRight ⟨t.val, ht⟩ ⟨j.val, hj⟩ hs0 hj')
         · simp [s', ext1, ht] at hs
     | cup t j₁ j₂ hs h1 h2 =>
         by_cases ht : t.val < w.length
         · have hget : w'.get t = w.get ⟨t.val, ht⟩ := by
-            simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left ht]
+            simp only [𝒤, w']; rw [𝒠 ht]
           have hv := validBraid_get hw ⟨t.val, ht⟩
           rw [hget] at h1 h2
           have hj1 : j₁.val < n := by omega
           have hj2 : j₂.val < n := by omega
           have hs0 : s ⟨t.val, ht⟩ = true := by simpa [s', ext1, ht] using hs
-          dsimp [f]; simp only [hj1, hj2, Nat.le_of_lt ht, ↓reduceDIte]
+          dsimp [f]; simp only [hj1, hj2, 𝒦 ht, ↓reduceDIte]
           exact eqvGen_stateAdj_rel (StateAdj.cup ⟨t.val, ht⟩ ⟨j₁.val, hj1⟩ ⟨j₂.val, hj2⟩ hs0 h1 h2)
         · have hteq : t = ⟨w.length, by simp [w']⟩ := by ext; dsimp; have := t.isLt; simp [w'] at this; omega
           rw [hteq, hlast_get] at h1 h2
@@ -2783,13 +2784,13 @@ lemma numLoops_markov2_true (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
     | cap t j₁ j₂ hs h1 h2 =>
         by_cases ht : t.val < w.length
         · have hget : w'.get t = w.get ⟨t.val, ht⟩ := by
-            simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left ht]
+            simp only [𝒤, w']; rw [𝒠 ht]
           have hv := validBraid_get hw ⟨t.val, ht⟩
           rw [hget] at h1 h2
           have hj1 : j₁.val < n := by omega
           have hj2 : j₂.val < n := by omega
           have hs0 : s ⟨t.val, ht⟩ = true := by simpa [s', ext1, ht] using hs
-          dsimp [f]; simp only [hj1, hj2, Nat.succ_le_of_lt ht, ↓reduceDIte]
+          dsimp [f]; simp only [hj1, hj2, 𝒩 ht, ↓reduceDIte]
           exact eqvGen_stateAdj_rel (StateAdj.cap ⟨t.val, ht⟩ ⟨j₁.val, hj1⟩ ⟨j₂.val, hj2⟩ hs0 h1 h2)
         · have hteq : t = ⟨w.length, by simp [w']⟩ := by ext; dsimp; have := t.isLt; simp [w'] at this; omega
           rw [hteq, hlast_get] at h1 h2
@@ -2800,42 +2801,42 @@ lemma numLoops_markov2_true (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
           rw [this]; exact eqvGen_stateAdj_rel (StateAdj.close ⟨n - 1, by omega⟩)
     | close j =>
         by_cases hj : j.val < n
-        · dsimp [f]; simp only [hj, Nat.zero_le, show ¬ (w'.length ≤ w.length) by simp [w'], ↓reduceDIte]
+        · dsimp [f]; simp only [hj, 𝓂, show ¬ (w'.length ≤ w.length) by simp [w'], ↓reduceDIte]
           exact Relation.EqvGen.refl _
         · dsimp [f]; simp only [hj, ↓reduceDIte]; exact Relation.EqvGen.refl _
   · intro x y hxy
     cases hxy with
     | pass t j h1 h2 =>
-        have hget : w'.get ⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩ = w.get t := by
-          simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left t.isLt]
+        have hget : w'.get ⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩ = w.get t := by
+          simp only [𝒤, w']; rw [𝒠 t.isLt]
         rw [← hget] at h1 h2
-        exact eqvGen_stateAdj_rel (StateAdj.pass ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ ⟨j.val, by omega⟩ h1 h2)
+        exact eqvGen_stateAdj_rel (StateAdj.pass ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ ⟨j.val, by omega⟩ h1 h2)
     | vertLeft t j hs hj' =>
-        have hs' : s' ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ = false := by simp [s', ext1, t.isLt, hs]
-        have hget : w'.get ⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩ = w.get t := by
-          simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left t.isLt]
+        have hs' : s' ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ = false := by simp [s', ext1, t.isLt, hs]
+        have hget : w'.get ⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩ = w.get t := by
+          simp only [𝒤, w']; rw [𝒠 t.isLt]
         rw [← hget] at hj'
-        exact eqvGen_stateAdj_rel (StateAdj.vertLeft ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ ⟨j.val, by omega⟩ hs' hj')
+        exact eqvGen_stateAdj_rel (StateAdj.vertLeft ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ ⟨j.val, by omega⟩ hs' hj')
     | vertRight t j hs hj' =>
-        have hs' : s' ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ = false := by simp [s', ext1, t.isLt, hs]
-        have hget : w'.get ⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩ = w.get t := by
-          simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left t.isLt]
+        have hs' : s' ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ = false := by simp [s', ext1, t.isLt, hs]
+        have hget : w'.get ⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩ = w.get t := by
+          simp only [𝒤, w']; rw [𝒠 t.isLt]
         rw [← hget] at hj'
-        exact eqvGen_stateAdj_rel (StateAdj.vertRight ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ ⟨j.val, by omega⟩ hs' hj')
+        exact eqvGen_stateAdj_rel (StateAdj.vertRight ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ ⟨j.val, by omega⟩ hs' hj')
     | cup t j₁ j₂ hs h1 h2 =>
-        have hs' : s' ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ = true := by simp [s', ext1, t.isLt, hs]
-        have hget : w'.get ⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩ = w.get t := by
-          simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left t.isLt]
+        have hs' : s' ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ = true := by simp [s', ext1, t.isLt, hs]
+        have hget : w'.get ⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩ = w.get t := by
+          simp only [𝒤, w']; rw [𝒠 t.isLt]
         rw [← hget] at h1 h2
-        exact eqvGen_stateAdj_rel (StateAdj.cup ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩ hs' h1 h2)
+        exact eqvGen_stateAdj_rel (StateAdj.cup ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩ hs' h1 h2)
     | cap t j₁ j₂ hs h1 h2 =>
-        have hs' : s' ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ = true := by simp [s', ext1, t.isLt, hs]
-        have hget : w'.get ⟨t.val, by simp only [w', List.length_append, List.length_singleton]; omega⟩ = w.get t := by
-          simp only [List.get_eq_getElem, w']; rw [List.getElem_append_left t.isLt]
+        have hs' : s' ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ = true := by simp [s', ext1, t.isLt, hs]
+        have hget : w'.get ⟨t.val, by simp only [w', 𝒜, 𝒡]; omega⟩ = w.get t := by
+          simp only [𝒤, w']; rw [𝒠 t.isLt]
         rw [← hget] at h1 h2
-        exact eqvGen_stateAdj_rel (StateAdj.cap ⟨t.val, by simp only [List.length_append, List.length_singleton]; omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩ hs' h1 h2)
+        exact eqvGen_stateAdj_rel (StateAdj.cap ⟨t.val, by simp only [𝒜, 𝒡]; omega⟩ ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩ hs' h1 h2)
     | close j =>
-        have hlen : (⟨w.length + 1, by simp [w']⟩ : Fin (w'.length + 1)) = ⟨w'.length, Nat.lt_succ_self _⟩ := by
+        have hlen : (⟨w.length + 1, by simp [w']⟩ : Fin (w'.length + 1)) = ⟨w'.length, 𝒢 _⟩ := by
           ext; simp [w']
         by_cases hj : j.val = n - 1
         · have hjeq : (⟨j.val, by omega⟩ : Fin (n + 1)) = ⟨n - 1, by omega⟩ := by ext; exact hj
@@ -2843,14 +2844,14 @@ lemma numLoops_markov2_true (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
           have e1 := eqvGen_stateAdj_rel (StateAdj.close (n := n + 1) (w := w') (s := s') ⟨n - 1, by omega⟩)
           have e2 := eqvGen_stateAdj_rel hcap
           rw [hlen] at e2
-          have e3 := Relation.EqvGen.symm _ _ (eqvGen_stateAdj_rel (StateAdj.close (n := n + 1) (w := w') (s := s') ⟨n, Nat.lt_succ_self n⟩))
+          have e3 := Relation.EqvGen.symm _ _ (eqvGen_stateAdj_rel (StateAdj.close (n := n + 1) (w := w') (s := s') ⟨n, 𝒢 n⟩))
           have e4 := stateAdj_last_strand_pass (g := g0) hw s true w.length (le_refl _)
           have e5 := Relation.EqvGen.symm _ _ (eqvGen_stateAdj_rel hcup)
           exact Relation.EqvGen.trans _ _ _ e1 (Relation.EqvGen.trans _ _ _ e2
             (Relation.EqvGen.trans _ _ _ e3 (Relation.EqvGen.trans _ _ _ e4 e5)))
         · have epass := eqvGen_stateAdj_rel (StateAdj.pass (n := n + 1) (w := w') (s := s')
             ⟨w.length, by simp [w']⟩ ⟨j.val, by omega⟩ (by rw [hlast_get]; dsimp; omega) (by rw [hlast_get]; dsimp; omega))
-          have hlen' : (⟨w.length, by simp [w']⟩ : Fin w'.length).succ = ⟨w'.length, Nat.lt_succ_self _⟩ := by
+          have hlen' : (⟨w.length, by simp [w']⟩ : Fin w'.length).succ = ⟨w'.length, 𝒢 _⟩ := by
             ext; simp [w']
           rw [hlen'] at epass
           exact Relation.EqvGen.trans _ _ _
@@ -2863,25 +2864,25 @@ lemma numLoops_markov2_true (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
       by_cases ht : t.val ≤ w.length
       · simp only [ht, ↓reduceDIte, g]; exact Relation.EqvGen.refl _
       · simp only [ht, ↓reduceDIte, g]
-        have hteq : t = ⟨w'.length, Nat.lt_succ_self _⟩ := by
+        have hteq : t = ⟨w'.length, 𝒢 _⟩ := by
           ext; dsimp; have := t.isLt; simp [w'] at this ⊢; omega
         rw [hteq]
         exact eqvGen_stateAdj_rel (StateAdj.close j)
     · simp only [hj, ↓reduceDIte, g]
-      have hjeq : j = ⟨n, Nat.lt_succ_self n⟩ := by ext; dsimp; omega
+      have hjeq : j = ⟨n, 𝒢 n⟩ := by ext; dsimp; omega
       change Relation.EqvGen (StateAdj (n + 1) w' s') (⟨w.length, by simp [w']⟩, ⟨n - 1, Nat.lt_succ_of_le (Nat.sub_le n 1)⟩) (t, j)
       rw [hjeq]
       have e_back := Relation.EqvGen.trans _ _ _ (eqvGen_stateAdj_rel hcup)
         (Relation.EqvGen.symm _ _ (stateAdj_last_strand_pass (g := g0) hw s true w.length (le_refl _)))
       by_cases ht : t.val ≤ w.length
       · exact Relation.EqvGen.trans _ _ _ e_back (stateAdj_last_strand_pass (g := g0) hw s true t.val ht)
-      · have hteq : t = ⟨w'.length, Nat.lt_succ_self _⟩ := by
+      · have hteq : t = ⟨w'.length, 𝒢 _⟩ := by
           ext; dsimp; have := t.isLt; simp [w'] at this ⊢; omega
         rw [hteq]
-        exact Relation.EqvGen.trans _ _ _ e_back (eqvGen_stateAdj_rel (StateAdj.close ⟨n, Nat.lt_succ_self n⟩))
+        exact Relation.EqvGen.trans _ _ _ e_back (eqvGen_stateAdj_rel (StateAdj.close ⟨n, 𝒢 n⟩))
   · rintro ⟨t, j⟩
     dsimp [g, f]
-    simp only [j.isLt, Nat.le_of_lt_succ t.isLt, ↓reduceDIte]
+    simp only [j.isLt, 𝓅 t.isLt, ↓reduceDIte]
     exact Relation.EqvGen.refl _
 
 lemma kauffman_markov2 (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
@@ -2900,15 +2901,15 @@ lemma kauffman_markov2 (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
         ext k
         · simp [ext1, k.isLt]
         · simp [ext1] }
-  rw [Fintype.sum_equiv e _ (fun p => stateWeight (w ++ [(n - 1, pos)]) (ext1 w (n - 1, pos) p.1 p.2) *
+  rw [𝒭 e _ (fun p => stateWeight (w ++ [(n - 1, pos)]) (ext1 w (n - 1, pos) p.1 p.2) *
       loopVal ^ numLoops (n + 1) (w ++ [(n - 1, pos)]) (ext1 w (n - 1, pos) p.1 p.2))
     (fun s => by
       dsimp only [e, Equiv.coe_fn_mk]
       have hs : ext1 w (n - 1, pos) (fun k => s ⟨k.val, by simp⟩) (s ⟨w.length, by simp⟩) = s := e.left_inv s
       rw [hs])]
-  rw [Fintype.sum_prod_type, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [Fintype.sum_bool]
+  rw [𝒱, 𝓆]
+  refine 𝒬 rfl fun s _ => ?_
+  rw [𝒵]
   have hwt : ∀ b : Bool, stateWeight (w ++ [(n - 1, pos)]) (ext1 w (n - 1, pos) s b) =
       stateWeight w s * stateFactor pos b := by
     intro b
@@ -2926,14 +2927,14 @@ lemma kauffman_markov2 (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
           cases x with
           | inl k => simp [k.isLt]
           | inr u => simp }
-    rw [Fintype.prod_equiv eidx _ (fun x => match x with
+    rw [𝒳 eidx _ (fun x => match x with
       | Sum.inl k => stateFactor (w.get k).2 (s k)
       | Sum.inr () => stateFactor pos b)]
-    · simp [Fintype.prod_sum_type]
+    · simp [𝒼]
     · intro t
       dsimp [eidx, ext1]
       split_ifs with h
-      · simp [List.getElem_append_left h]
+      · simp [𝒠 h]
       · have ht : t = ⟨w.length, by simp⟩ := by ext; dsimp; have := t.isLt; simp at this; omega
         rw [ht]; simp
   rw [hwt true, hwt false, numLoops_markov2_true n w pos hn hw s,
@@ -2962,7 +2963,7 @@ lemma jones_markov2 (n : ℕ) (w : List (ℕ × Bool)) (pos : Bool)
     simp [braidWrithe]
   rw [hwr]
   cases pos
-  · simp only [Bool.false_eq_true, ↓reduceIte]
+  · simp only [𝒨, ↓reduceIte]
     have hsub : braidWrithe w + -1 = braidWrithe w - 1 := by omega
     rw [hsub, negOnePow_sub_one]
     have hT : (T (-3 * (braidWrithe w - 1)) : LaurentPolynomial ℤ) * (-(T (-3))) =
@@ -3016,8 +3017,8 @@ lemma cableOffset_ones (n i : ℕ) (hi : i ≤ n) : cableOffset n (fun _ => 1) i
             have h4 : j ≠ ⟨k, by omega⟩ := by intro h; apply h2; rw [h]
             simp [h1, h3, h4]
       simp_rw [hsplit]
-      rw [Finset.sum_add_distrib, Finset.sum_ite_eq']
-      simp only [Finset.mem_univ, ↓reduceIte]
+      rw [𝒽, 𝓁]
+      simp only [𝒷, ↓reduceIte]
       have := ih hk
       unfold cableOffset at this
       rw [this]
@@ -3074,8 +3075,7 @@ def stepPermEquiv (n i : ℕ) : Equiv.Perm (Fin n) where
   right_inv := stepPerm_invol n i
 
 lemma sum_comp_stepPerm (n i : ℕ) (c : Fin n → ℕ) :
-    (∑ j : Fin n, c (stepPerm n i j)) = ∑ j : Fin n, c j :=
-  Fintype.sum_equiv (stepPermEquiv n i) _ _ (fun _ => rfl)
+    (∑ j : Fin n, c (stepPerm n i j)) = ∑ j : Fin n, c j := 𝒭 (stepPermEquiv n i) _ _ (fun _ => rfl)
 
 lemma sum_braidColors (n : ℕ) (w : List (ℕ × Bool)) (c : Fin n → ℕ) :
     (∑ j : Fin n, braidColors n w c j) = ∑ j : Fin n, c j := by
@@ -3092,7 +3092,7 @@ lemma braidColors_append (n : ℕ) (u v : List (ℕ × Bool)) (c : Fin n → ℕ
   | nil => rfl
   | cons g rest ih =>
       rcases g with ⟨i, pos⟩
-      simp only [List.cons_append, braidColors, ih]
+      simp only [𝒧, braidColors, ih]
 
 lemma cableBraid_append (n : ℕ) (u v : List (ℕ × Bool)) (c : Fin n → ℕ) :
     cableBraid n (u ++ v) c = cableBraid n u c ++ cableBraid n v (braidColors n u c) := by
@@ -3100,7 +3100,7 @@ lemma cableBraid_append (n : ℕ) (u v : List (ℕ × Bool)) (c : Fin n → ℕ)
   | nil => rfl
   | cons g rest ih =>
       rcases g with ⟨i, pos⟩
-      simp only [List.cons_append, cableBraid, braidColors, ih, List.append_assoc]
+      simp only [𝒧, cableBraid, braidColors, ih, 𝒣]
 
 lemma stepPerm_eq_of_ne (n i : ℕ) (j : Fin n) (h1 : j.val ≠ i) (h2 : j.val ≠ i + 1) :
     stepPerm n i j = j := by
@@ -3132,25 +3132,25 @@ lemma cableOffset_succ (n i : ℕ) (hi : i < n) (c : Fin n → ℕ) :
         have h4 : j ≠ ⟨i, hi⟩ := by intro h; apply h2; rw [h]
         simp [h1, h3, h4]
   simp_rw [hsplit]
-  rw [Finset.sum_add_distrib, Finset.sum_ite_eq']
-  simp only [Finset.mem_univ, ↓reduceIte]
+  rw [𝒽, 𝓁]
+  simp only [𝒷, ↓reduceIte]
 
 lemma cableOffset_le_sum (n i : ℕ) (c : Fin n → ℕ) :
     cableOffset n c i ≤ ∑ j : Fin n, c j := by
   unfold cableOffset
-  refine Finset.sum_le_sum fun j _ => ?_
+  refine 𝓃 fun j _ => ?_
   split_ifs <;> omega
 
 lemma cableOffset_mono (n i j : ℕ) (hij : i ≤ j) (c : Fin n → ℕ) :
     cableOffset n c i ≤ cableOffset n c j := by
   unfold cableOffset
-  refine Finset.sum_le_sum fun k _ => ?_
+  refine 𝓃 fun k _ => ?_
   split_ifs <;> omega
 
 lemma cableOffset_stepPerm_of_le (n i k : ℕ) (hki : k ≤ i) (c : Fin n → ℕ) :
     cableOffset n (fun j => c (stepPerm n i j)) k = cableOffset n c k := by
   unfold cableOffset
-  refine Finset.sum_congr rfl fun j _ => ?_
+  refine 𝒬 rfl fun j _ => ?_
   split_ifs with h
   · dsimp only
     rw [stepPerm_eq_of_ne n i j (by omega) (by omega)]
@@ -3159,7 +3159,7 @@ lemma cableOffset_stepPerm_of_le (n i k : ℕ) (hki : k ≤ i) (c : Fin n → �
 lemma cableOffset_stepPerm_of_ge (n i k : ℕ) (hi : i + 1 < n) (hik : i + 2 ≤ k) (c : Fin n → ℕ) :
     cableOffset n (fun j => c (stepPerm n i j)) k = cableOffset n c k := by
   unfold cableOffset
-  rw [← Fintype.sum_equiv (stepPermEquiv n i)]
+  rw [← 𝒭 (stepPermEquiv n i)]
   intro j
   dsimp [stepPermEquiv]
   rw [stepPerm_invol]
@@ -3176,14 +3176,14 @@ lemma cableOffset_stepPerm_of_ge (n i k : ℕ) (hi : i + 1 < n) (hik : i + 2 ≤
 
 lemma cableBlockPos_mem {p a b : ℕ} {g : ℕ × Bool} (hg : g ∈ cableBlockPos p a b) :
     p ≤ g.1 ∧ g.1 + 1 < p + a + b ∧ g.2 = true := by
-  simp only [cableBlockPos, List.mem_flatMap, List.mem_reverse, List.mem_range, List.mem_map] at hg
+  simp only [cableBlockPos, 𝓗, 𝒶, 𝓉, 𝓀] at hg
   rcases hg with ⟨r, hr, col, hcol, rfl⟩
   exact ⟨by omega, by omega, rfl⟩
 
 lemma cableBlock_mem {p a b : ℕ} {pos : Bool} {g : ℕ × Bool} (hg : g ∈ cableBlock p a b pos) :
     p ≤ g.1 ∧ g.1 + 1 < p + a + b := by
   cases pos
-  · simp only [cableBlock, Bool.false_eq_true, ↓reduceIte, List.mem_map, List.mem_reverse] at hg
+  · simp only [cableBlock, 𝒨, ↓reduceIte, 𝓀, 𝒶] at hg
     rcases hg with ⟨x, hx, rfl⟩
     have := cableBlockPos_mem hx
     exact ⟨this.1, by omega⟩
@@ -3200,7 +3200,7 @@ lemma validBraid_cableBraid (n : ℕ) (w : List (ℕ × Bool)) (c : Fin n → �
       have hi : i + 1 < n := hw (i, pos) (by simp)
       have hrest : ValidBraid n rest := fun x hx => hw x (by simp [hx])
       intro x hx
-      simp only [cableBraid, show i < n by omega, hi, ↓reduceDIte, List.mem_append] at hx
+      simp only [cableBraid, show i < n by omega, hi, ↓reduceDIte, 𝓈] at hx
       rcases hx with hx | hx
       · have hm := cableBlock_mem hx
         have hsum : cableOffset n c i + c ⟨i, by omega⟩ + c ⟨i + 1, hi⟩ ≤ ∑ j : Fin n, c j := by
@@ -3235,10 +3235,10 @@ lemma cableBlock_true (p a b : ℕ) : cableBlock p a b true = cableBlockPos p a 
 
 lemma cableBlock_false_eq_revFlip (p a b : ℕ) :
     cableBlock p a b false = revFlip (cableBlockPos p b a) := by
-  simp only [cableBlock, Bool.false_eq_true, ↓reduceIte, revFlip]
-  apply List.map_congr_left
+  simp only [cableBlock, 𝒨, ↓reduceIte, revFlip]
+  apply 𝓙
   intro g hg
-  have hgm := cableBlockPos_mem (List.mem_reverse.mp hg)
+  have hgm := cableBlockPos_mem (𝒶.mp hg)
   rw [hgm.2.2]
   rfl
 
@@ -3251,7 +3251,7 @@ lemma kauffman_cancel_revFlip (n : ℕ) (u w v : List (ℕ × Bool))
       rcases g with ⟨i, pos⟩
       have h1 : u ++ (i, pos) :: rest ++ revFlip ((i, pos) :: rest) ++ v =
           (u ++ [(i, pos)]) ++ rest ++ revFlip rest ++ ((i, !pos) :: v) := by
-        simp [revFlip_cons, List.append_assoc]
+        simp [revFlip_cons, 𝒣]
       rw [h1] at hv ⊢
       rw [ih (u ++ [(i, pos)]) ((i, !pos) :: v) hv]
       have h2 : u ++ [(i, pos)] ++ (i, !pos) :: v = u ++ (i, pos) :: (i, !pos) :: v := by simp
@@ -3259,7 +3259,7 @@ lemma kauffman_cancel_revFlip (n : ℕ) (u w v : List (ℕ × Bool))
       have hv2 : ValidBraid n (u ++ (i, pos) :: (i, !pos) :: v) := by
         intro x hx
         apply hv x
-        simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
+        simp only [𝓈, 𝓘, 𝓖, or_false] at hx ⊢
         tauto
       exact kauffman_rii n u v i pos hv2
 
@@ -3285,20 +3285,20 @@ lemma colored_rii (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (pos : Bool) (c
   set b := c₁ ⟨i + 1, hi⟩
   have hmid : cableBraid n [(i, pos), (i, !pos)] c₁ =
       cableBlock p a b pos ++ cableBlock p b a (!pos) := by
-    simp only [cableBraid, show i < n by omega, hi, ↓reduceDIte, List.append_nil,
+    simp only [cableBraid, show i < n by omega, hi, ↓reduceDIte, 𝒲,
       cableOffset_stepPerm_of_le n i i (le_refl i) c₁,
       stepPerm_at_left n i hi, stepPerm_at_right n i hi, p, a, b]
   rw [hmid] at hcab_valid ⊢
   cases pos
-  · simp only [Bool.not_false, cableBlock_false_eq_revFlip, cableBlock_true] at hcab_valid ⊢
+  · simp only [𝒸, cableBlock_false_eq_revFlip, cableBlock_true] at hcab_valid ⊢
     have hblk' : revFlip (cableBlockPos p b a) ++ cableBlockPos p b a =
         revFlip (cableBlockPos p b a) ++ revFlip (revFlip (cableBlockPos p b a)) := by
       rw [revFlip_revFlip]
-    rw [hblk', ← List.append_assoc] at hcab_valid ⊢
+    rw [hblk', ← 𝒣] at hcab_valid ⊢
     exact kauffman_cancel_revFlip (∑ j : Fin n, c j) (cableBraid n u c)
       (revFlip (cableBlockPos p b a)) (cableBraid n v c₁) hcab_valid
-  · simp only [Bool.not_true, cableBlock_false_eq_revFlip, cableBlock_true] at hcab_valid ⊢
-    rw [← List.append_assoc] at hcab_valid ⊢
+  · simp only [𝒺, cableBlock_false_eq_revFlip, cableBlock_true] at hcab_valid ⊢
+    rw [← 𝒣] at hcab_valid ⊢
     exact kauffman_cancel_revFlip (∑ j : Fin n, c j) (cableBraid n u c)
       (cableBlockPos p a b) (cableBraid n v c₁) hcab_valid
 
@@ -3330,9 +3330,9 @@ lemma BraidEq.append_left {n : ℕ} (a : List (ℕ × Bool)) {w₁ w₂ : List (
   | symm _ ih => exact BraidEq.symm ih
   | trans _ _ ih1 ih2 => exact BraidEq.trans ih1 ih2
   | far u v i j p₁ p₂ hij =>
-      simpa only [List.append_assoc] using BraidEq.far (a ++ u) v i j p₁ p₂ hij
+      simpa only [𝒣] using BraidEq.far (a ++ u) v i j p₁ p₂ hij
   | braid u v i pos hi =>
-      simpa only [List.append_assoc] using BraidEq.braid (a ++ u) v i pos hi
+      simpa only [𝒣] using BraidEq.braid (a ++ u) v i pos hi
 
 lemma BraidEq.append_right {n : ℕ} {w₁ w₂ : List (ℕ × Bool)} (b : List (ℕ × Bool))
     (h : BraidEq n w₁ w₂) : BraidEq n (w₁ ++ b) (w₂ ++ b) := by
@@ -3341,9 +3341,9 @@ lemma BraidEq.append_right {n : ℕ} {w₁ w₂ : List (ℕ × Bool)} (b : List 
   | symm _ ih => exact BraidEq.symm ih
   | trans _ _ ih1 ih2 => exact BraidEq.trans ih1 ih2
   | far u v i j p₁ p₂ hij =>
-      simpa only [List.append_assoc, List.cons_append] using BraidEq.far u (v ++ b) i j p₁ p₂ hij
+      simpa only [𝒣, 𝒧] using BraidEq.far u (v ++ b) i j p₁ p₂ hij
   | braid u v i pos hi =>
-      simpa only [List.append_assoc, List.cons_append] using BraidEq.braid u (v ++ b) i pos hi
+      simpa only [𝒣, 𝒧] using BraidEq.braid u (v ++ b) i pos hi
 
 lemma BraidEq.congr_mid {n : ℕ} (u v : List (ℕ × Bool)) {w₁ w₂ : List (ℕ × Bool)}
     (h : BraidEq n w₁ w₂) : BraidEq n (u ++ w₁ ++ v) (u ++ w₂ ++ v) :=
@@ -3358,19 +3358,19 @@ lemma BraidEq.revFlip_congr {n : ℕ} {w₁ w₂ : List (ℕ × Bool)} (h : Brai
   | far u v i j p₁ p₂ hij =>
       have h1 : revFlip (u ++ (i, p₁) :: (j, p₂) :: v) =
           revFlip v ++ (j, !p₂) :: (i, !p₁) :: revFlip u := by
-        simp [revFlip, List.append_assoc]
+        simp [revFlip, 𝒣]
       have h2 : revFlip (u ++ (j, p₂) :: (i, p₁) :: v) =
           revFlip v ++ (i, !p₁) :: (j, !p₂) :: revFlip u := by
-        simp [revFlip, List.append_assoc]
+        simp [revFlip, 𝒣]
       rw [h1, h2]
       exact BraidEq.symm (BraidEq.far (revFlip v) (revFlip u) i j (!p₁) (!p₂) hij)
   | braid u v i pos hi =>
       have h1 : revFlip (u ++ (i, pos) :: (i + 1, pos) :: (i, pos) :: v) =
           revFlip v ++ (i, !pos) :: (i + 1, !pos) :: (i, !pos) :: revFlip u := by
-        simp [revFlip, List.append_assoc]
+        simp [revFlip, 𝒣]
       have h2 : revFlip (u ++ (i + 1, pos) :: (i, pos) :: (i + 1, pos) :: v) =
           revFlip v ++ (i + 1, !pos) :: (i, !pos) :: (i + 1, !pos) :: revFlip u := by
-        simp [revFlip, List.append_assoc]
+        simp [revFlip, 𝒣]
       rw [h1, h2]
       exact BraidEq.braid (revFlip v) (revFlip u) i (!pos) hi
 
@@ -3401,7 +3401,7 @@ lemma BraidEq.blockFar {n : ℕ} (A B : List (ℕ × Bool))
         BraidEq.append_left [g] (ih hrest)
       have s2 : BraidEq n ((g :: B) ++ rest) ((B ++ [g]) ++ rest) :=
         BraidEq.append_right rest (BraidEq.single_far_list g B hg)
-      simpa only [List.cons_append, List.append_assoc, List.nil_append] using BraidEq.trans s1 s2
+      simpa only [𝒧, 𝒣, 𝒰] using BraidEq.trans s1 s2
 
 lemma colored_far (n : ℕ) (u v : List (ℕ × Bool)) (i j : ℕ) (p₁ p₂ : Bool) (c : Fin n → ℕ)
     (hij : i + 2 ≤ j) (hvalid : ValidBraid n (u ++ (i, p₁) :: (j, p₂) :: v)) :
@@ -3450,15 +3450,13 @@ lemma colored_far (n : ℕ) (u v : List (ℕ × Bool)) (i j : ℕ) (p₁ p₂ : 
   have hmid1 : cableBraid n [(i, p₁), (j, p₂)] c₁ =
       cableBlock (cableOffset n c₁ i) (c₁ ⟨i, by omega⟩) (c₁ ⟨i + 1, hi⟩) p₁ ++
       cableBlock (cableOffset n c₁ j) (c₁ ⟨j, by omega⟩) (c₁ ⟨j + 1, hj⟩) p₂ := by
-    simp only [cableBraid, show i < n by omega, hi, show j < n by omega, hj, ↓reduceDIte,
-      List.append_nil, cableOffset_stepPerm_of_ge n i j hi hij c₁,
+    simp only [cableBraid, show i < n by omega, hi, show j < n by omega, hj, ↓reduceDIte, 𝒲, cableOffset_stepPerm_of_ge n i j hi hij c₁,
       stepPerm_eq_of_ne n i ⟨j, by omega⟩ (by dsimp; omega) (by dsimp; omega),
       stepPerm_eq_of_ne n i ⟨j + 1, hj⟩ (by dsimp; omega) (by dsimp; omega)]
   have hmid2 : cableBraid n [(j, p₂), (i, p₁)] c₁ =
       cableBlock (cableOffset n c₁ j) (c₁ ⟨j, by omega⟩) (c₁ ⟨j + 1, hj⟩) p₂ ++
       cableBlock (cableOffset n c₁ i) (c₁ ⟨i, by omega⟩) (c₁ ⟨i + 1, hi⟩) p₁ := by
-    simp only [cableBraid, show i < n by omega, hi, show j < n by omega, hj, ↓reduceDIte,
-      List.append_nil, cableOffset_stepPerm_of_le n j i (by omega) c₁,
+    simp only [cableBraid, show i < n by omega, hi, show j < n by omega, hj, ↓reduceDIte, 𝒲, cableOffset_stepPerm_of_le n j i (by omega) c₁,
       stepPerm_eq_of_ne n j ⟨i, by omega⟩ (by dsimp; omega) (by dsimp; omega),
       stepPerm_eq_of_ne n j ⟨i + 1, hi⟩ (by dsimp; omega) (by dsimp; omega)]
   rw [hmid1, hmid2]
@@ -3474,16 +3472,16 @@ lemma colored_far (n : ℕ) (u v : List (ℕ × Bool)) (i j : ℕ) (p₁ p₂ : 
 /-! #### Yang-Baxter for cableBlockPos (colored Reidemeister III) -/
 
 def cableRow (p b : ℕ) : List (ℕ × Bool) :=
-  (List.range b).map (fun col => (p + col, true))
+  (𝓔 b).map (fun col => (p + col, true))
 
 lemma cableRow_zero (p : ℕ) : cableRow p 0 = [] := rfl
 
 lemma cableRow_succ (p b : ℕ) : cableRow p (b + 1) = cableRow p b ++ [(p + b, true)] := by
-  simp [cableRow, List.range_succ]
+  simp [cableRow, 𝓇]
 
 lemma cableRow_mem {p b : ℕ} {g : ℕ × Bool} (hg : g ∈ cableRow p b) :
     p ≤ g.1 ∧ g.1 < p + b ∧ g.2 = true := by
-  simp only [cableRow, List.mem_map, List.mem_range] at hg
+  simp only [cableRow, 𝓀, 𝓉] at hg
   rcases hg with ⟨col, hcol, rfl⟩
   exact ⟨by omega, by omega, rfl⟩
 
@@ -3494,15 +3492,14 @@ lemma cableBlockPos_one_left (p b : ℕ) : cableBlockPos p 1 b = cableRow p b :=
 
 lemma cableBlockPos_succ_left (p a b : ℕ) :
     cableBlockPos p (a + 1) b = cableRow (p + a) b ++ cableBlockPos p a b := by
-  simp only [cableBlockPos, cableRow, List.range_succ, List.reverse_append, List.reverse_cons,
-    List.reverse_nil, List.nil_append, List.singleton_append, List.flatMap_cons]
+  simp only [cableBlockPos, cableRow, 𝓇, 𝓓, 𝓒, 𝓑, 𝒰, 𝓐, 𝓛]
 
 lemma cableBlockPos_succ_shift (p a b : ℕ) :
     cableBlockPos p (a + 1) b = cableBlockPos (p + 1) a b ++ cableRow p b := by
   induction a generalizing p with
   | zero => simp [cableBlockPos_one_left, cableBlockPos_zero_left]
   | succ k ih =>
-      rw [cableBlockPos_succ_left, ih p, cableBlockPos_succ_left (p + 1) k b, List.append_assoc]
+      rw [cableBlockPos_succ_left, ih p, cableBlockPos_succ_left (p + 1) k b, 𝒣]
       have h1 : p + (k + 1) = p + 1 + k := by omega
       rw [h1]
 
@@ -3525,7 +3522,7 @@ lemma cableBlockPos_yb_1_1 (n p d : ℕ) (hbound : p + 2 + d ≤ n) :
           ([(p, true)] ++ (cableRow (p + 1) k ++ [(p + 1 + k, true)]) ++ (cableRow p k ++ [(p + k, true)]))
           (([(p, true)] ++ cableRow (p + 1) k ++ cableRow p k) ++ [(p + 1 + k, true), (p + k, true)]) := by
         have := BraidEq.congr_mid ([(p, true)] ++ cableRow (p + 1) k) [(p + k, true)] hfar1
-        simpa only [List.append_assoc, List.cons_append, List.nil_append] using this
+        simpa only [𝒣, 𝒧, 𝒰] using this
       have h2 : BraidEq n
           (([(p, true)] ++ cableRow (p + 1) k ++ cableRow p k) ++ [(p + 1 + k, true), (p + k, true)])
           ((cableRow (p + 1) k ++ cableRow p k ++ [(p + k, true)]) ++ [(p + 1 + k, true), (p + k, true)]) :=
@@ -3535,7 +3532,7 @@ lemma cableBlockPos_yb_1_1 (n p d : ℕ) (hbound : p + 2 + d ≤ n) :
           (cableRow (p + 1) k ++ cableRow p k ++ [(p + k + 1, true), (p + k, true), (p + k + 1, true)]) := by
         have hpk : p + 1 + k = p + k + 1 := by omega
         rw [hpk]
-        simpa only [List.append_assoc, List.cons_append, List.nil_append] using
+        simpa only [𝒣, 𝒧, 𝒰] using
           BraidEq.braid (cableRow (p + 1) k ++ cableRow p k) [] (p + k) true (by omega)
       have h4 : BraidEq n
           (cableRow (p + 1) k ++ cableRow p k ++ [(p + k + 1, true), (p + k, true), (p + k + 1, true)])
@@ -3544,7 +3541,7 @@ lemma cableBlockPos_yb_1_1 (n p d : ℕ) (hbound : p + 2 + d ≤ n) :
         have hpk2 : p + (k + 1) = p + 1 + k := by omega
         rw [hpk, hpk2]
         have := BraidEq.congr_mid (cableRow (p + 1) k) [(p + k, true), (p + 1 + k, true)] (BraidEq.symm hfar1)
-        simpa only [List.append_assoc, List.cons_append, List.nil_append] using this
+        simpa only [𝒣, 𝒧, 𝒰] using this
       exact BraidEq.trans h1 (BraidEq.trans h2 (BraidEq.trans h3 h4))
 
 lemma cableBlockPos_yb_1 (n p b d : ℕ) (hbound : p + 1 + b + d ≤ n) :
@@ -3563,7 +3560,7 @@ lemma cableBlockPos_yb_1 (n p b d : ℕ) (hbound : p + 1 + b + d ≤ n) :
         rw [hpk]
         have := BraidEq.congr_mid (cableRow p k) (cableBlockPos p k d)
           (cableBlockPos_yb_1_1 n (p + k) d (by omega))
-        simpa only [List.append_assoc] using this
+        simpa only [𝒣] using this
       have hfar1 : BraidEq n (cableRow p k ++ cableRow (p + k + 1) d)
           (cableRow (p + k + 1) d ++ cableRow p k) := by
         apply BraidEq.blockFar
@@ -3584,10 +3581,10 @@ lemma cableBlockPos_yb_1 (n p b d : ℕ) (hbound : p + 1 + b + d ≤ n) :
         have s1 : BraidEq n
             (cableRow p k ++ (cableRow (p + k + 1) d ++ cableRow (p + k) d ++ [(p + k + d, true)]) ++ cableBlockPos p k d)
             (cableRow (p + k + 1) d ++ cableRow p k ++ cableRow (p + k) d ++ ([(p + k + d, true)] ++ cableBlockPos p k d)) := by
-          simpa only [List.append_assoc] using
+          simpa only [𝒣] using
             BraidEq.append_right (cableRow (p + k) d ++ [(p + k + d, true)] ++ cableBlockPos p k d) hfar1
         have s2 := BraidEq.append_left (cableRow (p + k + 1) d ++ cableRow p k ++ cableRow (p + k) d) hfar2
-        simpa only [List.append_assoc] using BraidEq.trans s1 s2
+        simpa only [𝒣] using BraidEq.trans s1 s2
       have h3 : BraidEq n
           (cableRow (p + k + 1) d ++ (cableRow p k ++ cableRow (p + k) d ++ cableBlockPos p k d) ++ [(p + k + d, true)])
           (cableRow (p + 1 + k) d ++ cableBlockPos (p + 1) k d ++ cableRow p d ++ (cableRow (p + d) k ++ [(p + d + k, true)])) := by
@@ -3595,7 +3592,7 @@ lemma cableBlockPos_yb_1 (n p b d : ℕ) (hbound : p + 1 + b + d ≤ n) :
         have hpk2 : p + k + d = p + d + k := by omega
         rw [hpk1, hpk2]
         have := BraidEq.congr_mid (cableRow (p + 1 + k) d) [(p + d + k, true)] (ih hk)
-        simpa only [List.append_assoc] using this
+        simpa only [𝒣] using this
       exact BraidEq.trans h1 (BraidEq.trans h2 h3)
 
 lemma cableBlockPos_yangBaxter (n p a b d : ℕ) (hbound : p + a + b + d ≤ n) :
@@ -3619,7 +3616,7 @@ lemma cableBlockPos_yangBaxter (n p a b d : ℕ) (hbound : p + a + b + d ≤ n) 
           (cableBlockPos (p + 1) k b ++ cableBlockPos (p + b + 1) k d ++
             (cableRow p b ++ cableRow (p + b) d ++ cableBlockPos p b d)) := by
         have := BraidEq.congr_mid (cableBlockPos (p + 1) k b) (cableRow (p + b) d ++ cableBlockPos p b d) hfar1
-        simpa only [List.append_assoc] using this
+        simpa only [𝒣] using this
       have h2 : BraidEq n
           (cableBlockPos (p + 1) k b ++ cableBlockPos (p + b + 1) k d ++
             (cableRow p b ++ cableRow (p + b) d ++ cableBlockPos p b d))
@@ -3629,14 +3626,14 @@ lemma cableBlockPos_yangBaxter (n p a b d : ℕ) (hbound : p + a + b + d ≤ n) 
         rw [hpb]
         have := BraidEq.append_left (cableBlockPos (p + 1) k b ++ cableBlockPos (p + 1 + b) k d)
           (cableBlockPos_yb_1 n p b d (by omega))
-        simpa only [List.append_assoc] using this
+        simpa only [𝒣] using this
       have h3 : BraidEq n
           ((cableBlockPos (p + 1) k b ++ cableBlockPos (p + 1 + b) k d ++ cableBlockPos (p + 1) b d) ++
             cableRow p d ++ cableRow (p + d) b)
           ((cableBlockPos (p + 1 + k) b d ++ cableBlockPos (p + 1) k d ++ cableBlockPos (p + 1 + d) k b) ++
             cableRow p d ++ cableRow (p + d) b) := by
         have := BraidEq.append_right (cableRow p d ++ cableRow (p + d) b) (ih (p + 1) (by omega))
-        simpa only [List.append_assoc] using this
+        simpa only [𝒣] using this
       have hfar2 : BraidEq n (cableBlockPos (p + 1 + d) k b ++ cableRow p d)
           (cableRow p d ++ cableBlockPos (p + 1 + d) k b) := by
         apply BraidEq.symm
@@ -3655,7 +3652,7 @@ lemma cableBlockPos_yangBaxter (n p a b d : ℕ) (hbound : p + a + b + d ≤ n) 
         rw [hpk, hpd]
         have := BraidEq.congr_mid (cableBlockPos (p + (k + 1)) b d ++ cableBlockPos (p + 1) k d)
           (cableRow (p + d) b) (by simpa only [hpd] using hfar2)
-        simpa only [List.append_assoc] using this
+        simpa only [𝒣] using this
       exact BraidEq.trans h1 (BraidEq.trans h2 (BraidEq.trans h3 h4))
 
 lemma colored_riii (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (pos : Bool) (c : Fin n → ℕ)
@@ -3725,7 +3722,7 @@ lemma colored_riii (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (pos : Bool) (
     omega
   have hmidL : cableBraid n [(i, pos), (i + 1, pos), (i, pos)] c₁ =
       cableBlock p a b pos ++ cableBlock (p + b) a d pos ++ cableBlock p b d pos := by
-    simp only [cableBraid, h0, h1, hi, ↓reduceDIte, List.append_nil, List.append_assoc]
+    simp only [cableBraid, h0, h1, hi, ↓reduceDIte, 𝒲, 𝒣]
     have ho1 : cableOffset n (fun j => c₁ (stepPerm n i j)) (i + 1) = p + b := by
       rw [cableOffset_succ n i h0, cableOffset_stepPerm_of_le n i i (le_refl i) c₁]
       simp only [stepPerm_at_left n i h1, p, b]
@@ -3739,7 +3736,7 @@ lemma colored_riii (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (pos : Bool) (
       stepPerm_eq_of_ne n i ⟨i + 2, hi⟩ (by dsimp; omega) (by dsimp; omega)]
   have hmidR : cableBraid n [(i + 1, pos), (i, pos), (i + 1, pos)] c₁ =
       cableBlock (p + a) b d pos ++ cableBlock p a d pos ++ cableBlock (p + d) a b pos := by
-    simp only [cableBraid, h0, h1, hi, ↓reduceDIte, List.append_nil, List.append_assoc]
+    simp only [cableBraid, h0, h1, hi, ↓reduceDIte, 𝒲, 𝒣]
     have ho0 : cableOffset n c₁ (i + 1) = p + a := cableOffset_succ n i h0 c₁
     have ho1 : cableOffset n (fun j => c₁ (stepPerm n (i + 1) j)) i = p :=
       cableOffset_stepPerm_of_le n (i + 1) i (by omega) c₁
@@ -3761,11 +3758,11 @@ lemma colored_riii (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (pos : Bool) (
     have hrevL : revFlip (cableBlockPos p b a) ++ revFlip (cableBlockPos (p + b) d a) ++
         revFlip (cableBlockPos p d b) =
         revFlip (cableBlockPos p d b ++ cableBlockPos (p + b) d a ++ cableBlockPos p b a) := by
-      simp [revFlip_append, List.append_assoc]
+      simp [revFlip_append, 𝒣]
     have hrevR : revFlip (cableBlockPos (p + a) d b) ++ revFlip (cableBlockPos p d a) ++
         revFlip (cableBlockPos (p + d) b a) =
         revFlip (cableBlockPos (p + d) b a ++ cableBlockPos p d a ++ cableBlockPos (p + a) d b) := by
-      simp [revFlip_append, List.append_assoc]
+      simp [revFlip_append, 𝒣]
     rw [hrevL, hrevR]
     exact BraidEq.revFlip_congr (cableBlockPos_yangBaxter (∑ j : Fin n, c j) p d b a (by omega))
   · simp only [cableBlock_true]
@@ -3809,15 +3806,15 @@ lemma eval5_kauffman_sq (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (hi : i +
   have hlist : u ++ (i, true) :: (i, true) :: v = u ++ [(i, true), (i, true)] ++ v := by simp
   rw [hlist, kauffmanBracket_split]
   unfold kauffmanBracket
-  simp only [map_sum, map_mul, map_pow, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun s₀ _ => ?_
+  simp only [map_sum, map_mul, map_pow, ← 𝓎]
+  refine 𝒬 rfl fun s₀ _ => ?_
   rw [sum_fin2_bool]
   simp only [prod_fin2_stateFactor, map_mul]
   rw [numLoops_rii_ff n u v i true true s₀,
     ← numLoops_rii_ft_tf n u v i true true s₀,
     numLoops_rii_tt n u v i true true hi s₀,
     pow_succ, eval5_stateFactor_true false, eval5_stateFactor_true true, eval5_loopVal]
-  simp only [Bool.false_eq_true, ↓reduceIte]
+  simp only [𝒨, ↓reduceIte]
   set L := numLoops n (u ++ [(i, true), (i, true)] ++ v)
     (joinState u [(i, true), (i, true)] v s₀ (bool2 false true))
   have hc1 : (2 : ZMod 5) * 2 = -1 := by decide
@@ -3835,12 +3832,11 @@ lemma eval5_kauffman_sq (n : ℕ) (u v : List (ℕ × Bool)) (i : ℕ) (hi : i +
 lemma numLoops_nil (n : ℕ) (s : Fin 0 → Bool) : numLoops n [] s = n := by
   unfold numLoops
   let f : Fin (([] : List (ℕ × Bool)).length + 1) × Fin n → Fin n := fun p => p.2
-  let g : Fin n → Fin (([] : List (ℕ × Bool)).length + 1) × Fin n := fun j => (⟨0, Nat.zero_lt_succ 0⟩, j)
+  let g : Fin n → Fin (([] : List (ℕ × Bool)).length + 1) × Fin n := fun j => (⟨0, 𝒥 0⟩, j)
   have hcard :
       letI := Classical.decRel (Relation.EqvGen (StateAdj n [] s))
       letI := Classical.decRel (Relation.EqvGen (Eq : Fin n → Fin n → Prop))
-      Fintype.card (Quotient (Relation.EqvGen.setoid (StateAdj n [] s))) =
-        Fintype.card (Quotient (Relation.EqvGen.setoid (Eq : Fin n → Fin n → Prop))) := by
+      𝒪 (Quotient (Relation.EqvGen.setoid (StateAdj n [] s))) = 𝒪 (Quotient (Relation.EqvGen.setoid (Eq : Fin n → Fin n → Prop))) := by
     apply card_quotient_eq_of_eqvGen f g
     · intro x y hxy
       cases hxy with
@@ -3852,12 +3848,12 @@ lemma numLoops_nil (n : ℕ) (s : Fin 0 → Bool) : numLoops n [] s = n := by
       | close j => exact Relation.EqvGen.refl j
     · intro x y hxy; rw [hxy]; exact Relation.EqvGen.refl _
     · rintro ⟨t, j⟩
-      have ht : t = ⟨0, Nat.zero_lt_succ 0⟩ := by ext; dsimp; have := t.isLt; simp at this; omega
+      have ht : t = ⟨0, 𝒥 0⟩ := by ext; dsimp; have := t.isLt; simp at this; omega
       rw [ht]; exact Relation.EqvGen.refl _
     · intro j; exact Relation.EqvGen.refl j
   have htriv :
       letI := Classical.decRel (Relation.EqvGen (Eq : Fin n → Fin n → Prop))
-      Fintype.card (Quotient (Relation.EqvGen.setoid (Eq : Fin n → Fin n → Prop))) = n := by
+      𝒪 (Quotient (Relation.EqvGen.setoid (Eq : Fin n → Fin n → Prop))) = n := by
     classical
     let sE := Relation.EqvGen.setoid (Eq : Fin n → Fin n → Prop)
     let e : Quotient sE ≃ Fin n :=
@@ -3870,7 +3866,7 @@ lemma numLoops_nil (n : ℕ) (s : Fin 0 → Bool) : numLoops n [] s = n := by
         invFun := Quotient.mk sE
         left_inv := fun q => by induction q using Quotient.ind with | _ x => rfl
         right_inv := fun _ => rfl }
-    rw [Fintype.card_congr e, Fintype.card_fin]
+    rw [𝒴 e, 𝓍]
   exact hcard.trans htriv
 
 lemma kauffmanBracket_nil (n : ℕ) : kauffmanBracket n [] = loopVal ^ n := by
@@ -3880,9 +3876,9 @@ lemma kauffmanBracket_nil (n : ℕ) : kauffmanBracket n [] = loopVal ^ n := by
   have hsum : (∑ s : Fin ([] : List (ℕ × Bool)).length → Bool,
       stateWeight [] s * loopVal ^ numLoops n [] s) =
       stateWeight [] Fin.elim0 * loopVal ^ numLoops n [] Fin.elim0 := by
-    apply Finset.sum_eq_single Fin.elim0
+    apply 𝓏 Fin.elim0
     · intro s _ hs; exact absurd (huniq s) hs
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒷 _) h
   rw [hsum]
   simp [stateWeight, numLoops_nil]
 
@@ -3911,7 +3907,7 @@ lemma separation_example :
       unfold coloredBracket
       rw [hsum1, hcab1]
       have hsq := eval5_kauffman_sq 4 [] [] 0 (by decide)
-      simp only [List.nil_append, kauffmanBracket_nil, map_pow, eval5_loopVal] at hsq
+      simp only [𝒰, kauffmanBracket_nil, map_pow, eval5_loopVal] at hsq
       rw [hsq]
       decide
     have hv2 : eval5 (coloredBracket 3 w c₂) = 1 := by
@@ -3919,7 +3915,7 @@ lemma separation_example :
       rw [hsum2, hcab2]
       have hsq1 := eval5_kauffman_sq 4 [(0, true)] [(0, true)] 1 (by decide)
       have hsq2 := eval5_kauffman_sq 4 [] [] 0 (by decide)
-      simp only [List.cons_append, List.nil_append] at hsq1 hsq2
+      simp only [𝒧, 𝒰] at hsq1 hsq2
       rw [hsq1, hsq2, neg_neg, kauffmanBracket_nil, map_pow, eval5_loopVal]
       decide
     have hcontra : (4 : ZMod 5) = 1 := by
