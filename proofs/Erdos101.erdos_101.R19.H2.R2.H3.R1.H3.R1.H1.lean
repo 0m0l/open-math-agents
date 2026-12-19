@@ -20,7 +20,7 @@ lemma color5 : ∀ (T : Finset ℝ²), (∀ (i : Fin 2) (u : ℝ), (T.filter (fu
   | insert a s ha ih =>
     intro h
     have hs : ∀ (i : Fin 2) (u : ℝ), (s.filter (fun x => x i = u)).card ≤ 3 := fun i u =>
-      (card_le_card (filter_subset_filter _ (subset_insert a s))).trans (h i u)
+      (Finset.card_le_card (filter_subset_filter _ (subset_insert a s))).trans (h i u)
     obtain ⟨c, hc⟩ := ih hs
     have hfib : ∀ i : Fin 2, (s.filter (fun x => x i = a i)).card ≤ 2 := by
       intro i
@@ -32,18 +32,18 @@ lemma color5 : ∀ (T : Finset ℝ²), (∀ (i : Fin 2) (u : ℝ), (T.filter (fu
     have hN : (N.image c).card ≤ 4 := by
       have h0 := hfib 0
       have h1 := hfib 1
-      exact card_image_le.trans ((card_union_le _ _).trans (by omega))
+      exact card_image_le.trans ((Finset.card_union_le _ _).trans (by omega))
     have hk : ∃ k : Fin 5, k ∉ N.image c := by
       by_contra hall
       simp only [not_exists, not_not] at hall
       have hsub : (univ : Finset (Fin 5)) ⊆ N.image c := fun k _ => hall k
-      have := card_le_card hsub
+      have := Finset.card_le_card hsub
       simp only [card_univ, Fintype.card_fin] at this
       omega
     obtain ⟨k, hk⟩ := hk
     refine ⟨update c a k, ?_⟩
     intro x hx y hy hxy hcon
-    rw [mem_insert] at hx hy
+    rw [Finset.mem_insert] at hx hy
     have key : ∀ z ∈ s, (a 0 = z 0 ∨ a 1 = z 1) → k ≠ c z := by
       intro z hz hcz hkz
       apply hk
