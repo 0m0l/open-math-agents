@@ -109,7 +109,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R3_H3_R2.H1 :=
     refine exists_le_of_sum_le univ_nonempty ?_
     rw [sum_const, Finset.card_univ, hcardy, nsmul_eq_mul]
     have hpow : (W.card : ℝ) ^ m = (W.card : ℝ) ^ (m - 1) * (W.card : ℝ) := by
-      rw [← pow_succ, sub_add_cancel hm0]
+      rw [← pow_succ, Nat.sub_add_cancel (Nat.succ_le_of_lt hm0)]
     have e1 : ((W.card ^ (m - 1) : ℕ) : ℝ) * (δ / m * (W.card : ℝ))
         = δ * (W.card : ℝ) ^ m / m := by
       rw [hpow]
