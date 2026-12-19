@@ -315,7 +315,9 @@ refs_landed() {  # $1: the commit just pushed. True when main is exactly that co
 # advertisement avoids downloading the repository's entire ref list.
 shared_group_main() {
   local row ref=refs/heads/main
-  row=$(python3 -I base/tools/verify_writer_head.py --group "$ref" 2>/dev/null) ||
+  local -a direct_opt=()
+  [[ -n ${OMA_REF_SERVICE_URL:-} ]] && direct_opt=(--direct)
+  row=$(OMA_REF_SERVICE_URL="" python3 -I base/tools/verify_writer_head.py "${direct_opt[@]}" --group "$ref" 2>/dev/null) ||
     row=$(timeout -k 1 6 $G ls-remote --refs --heads origin "$ref" 2>/dev/null) || return 1
   [[ $row =~ ^([0-9a-f]{40})$'\t'refs/heads/main$ ]] || return 1
   printf '%s\n' "${BASH_REMATCH[1]}"
@@ -595,7 +597,9 @@ build_from_slots() {
   local stage head ref pair
   local -a refs=()
   for pair in "${pins[@]}"; do refs+=("refs/pull/${pair%% *}/head"); done
-  timeout 15 $G ls-remote --refs origin "${refs[@]}" > gm_remote_heads || return 1
+  { [[ -n ${OMA_REF_SERVICE_URL:-} ]] &&
+      python3 -I base/tools/verify_writer_head.py --refs "${refs[@]}" > gm_remote_heads 2>/dev/null; } ||
+    timeout 15 $G ls-remote --refs origin "${refs[@]}" > gm_remote_heads || return 1
   [[ $(wc -l < gm_remote_heads) -eq ${#pins[@]} ]] || return 1
   for pair in "${pins[@]}"; do
     head=${pair#* }; ref="refs/pull/${pair%% *}/head"
