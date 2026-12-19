@@ -2,7 +2,6 @@ import OMAReductions.R_mse_4553718_R1_H1_R1
 
 -- Step mse-4553718.R1.H1.R1.H1: the order of 2 modulo 2n - 1 is positive
 
-open OMA.R_mse_4553718_R1_H1_R1
 
 theorem OMA.solution : OMA.R_mse_4553718_R1_H1_R1.H1 := by
   intro n hn

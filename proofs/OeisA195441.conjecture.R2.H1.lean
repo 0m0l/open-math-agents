@@ -1,4 +1,7 @@
 import OMAReductions.R_OeisA195441_conjecture_R2
+open List renaming not_mem_nil → 𝒦,mem_cons → 𝒨,any_eq_true → 𝒬,all_eq_true → 𝒭,mem_range → 𝒰,range → 𝒲
+open Nat renaming reduceMul → 𝒜,reduceSub → 𝒝,reduceMod → 𝒞,reduceDiv → 𝒠,reduceAdd → 𝒡,digits → 𝒢,Coprime → 𝒣,dvd_of_mod_eq_zero → 𝒤,div_lt_iff_lt_mul → 𝒥,mod_add_div → 𝒧,mod_eq_zero_of_dvd → 𝒩,mod_lt → 𝒪,mod_eq_of_lt → 𝒯,ofDigits → 𝒱
+
 
 
 /-
@@ -26,8 +29,8 @@ def check : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool
   | f+1, p, m, a, b, off, scale, upper =>
     if b = 0 then (if a = 0 then test off else true) else
     if upper < m then
-      if a ≤ upper ∧ (Nat.digits p a).sum ≤ b then test (off + scale*a) else true
-    else (List.range p).all fun t =>
+      if a ≤ upper ∧ (𝒢 p a).sum ≤ b then test (off + scale*a) else true
+    else (𝒲 p).all fun t =>
       let z := a+m*t
       if z%p ≤ b then check f p m (z/p) (b-z%p)
         (off+scale*(z%p)) (scale*p) (upper/p) else true
@@ -36,7 +39,7 @@ def check : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem sum_digits_step (p n : ℕ) (hp : 1 < p) :
-    (Nat.digits p n).sum = n%p + (Nat.digits p (n/p)).sum := by
+    (𝒢 p n).sum = n%p + (𝒢 p (n/p)).sum := by
   by_cases hn : n=0
   · simp [hn]
   · rw [Nat.digits_def' hp (Nat.pos_of_ne_zero hn)]
@@ -45,7 +48,7 @@ theorem sum_digits_step (p n : ℕ) (hp : 1 < p) :
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem enough_sound (f p n need : ℕ) (hp : 1 < p)
-    (h : enough f p n need = true) : need ≤ (Nat.digits p n).sum := by
+    (h : enough f p n need = true) : need ≤ (𝒢 p n).sum := by
   induction f generalizing n need with
   | zero => simp [enough] at h
   | succ f ih =>
@@ -58,8 +61,8 @@ theorem enough_sound (f p n need : ℕ) (hp : 1 < p)
       · have hi := ih (n/p) (need-n%p) h
         omega
 
-theorem digits_sum_zero (p n : ℕ) (h : (Nat.digits p n).sum = 0) : n = 0 := by
-  have aux : ∀ l : List ℕ, l.sum = 0 → Nat.ofDigits p l = 0 := by
+theorem digits_sum_zero (p n : ℕ) (h : (𝒢 p n).sum = 0) : n = 0 := by
+  have aux : ∀ l : List ℕ, l.sum = 0 → 𝒱 p l = 0 := by
     intro l
     induction l with
     | nil => simp
@@ -67,15 +70,15 @@ theorem digits_sum_zero (p n : ℕ) (h : (Nat.digits p n).sum = 0) : n = 0 := by
       intro h
       have ha : a = 0 := (Nat.add_eq_zero.mp h).1
       have hl : l.sum = 0 := by simpa [ha] using h
-      simp [Nat.ofDigits, ha, ih hl]
-  simpa only [Nat.ofDigits_digits] using aux (Nat.digits p n) h
+      simp [𝒱, ha, ih hl]
+  simpa only [Nat.ofDigits_digits] using aux (𝒢 p n) h
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem check_sound (f p m a b off scale upper : ℕ)
     (hp : 1 < p) (hm : 0 < m) (ha : a < m)
     (hc : check f p m a b off scale upper = true) :
-    ∀ n : ℕ, n ≤ upper → n%m=a → (Nat.digits p n).sum ≤ b →
+    ∀ n : ℕ, n ≤ upper → n%m=a → (𝒢 p n).sum ≤ b →
       test (off+scale*n) = true := by
   induction f generalizing a b off scale upper with
   | zero => simp [check] at hc
@@ -90,52 +93,52 @@ theorem check_sound (f p m a b off scale upper : ℕ)
     split at hc
     next hsmall =>
       have hnm : n < m := lt_of_le_of_lt hn hsmall
-      have eq : n=a := by simpa [Nat.mod_eq_of_lt hnm] using hna
+      have eq : n=a := by simpa [𝒯 hnm] using hna
       have haU : a ≤ upper := by omega
-      have haB : (Nat.digits p a).sum ≤ b := by simpa [eq] using hnb
-      have hcond : a ≤ upper ∧ (Nat.digits p a).sum ≤ b := ⟨haU,haB⟩
+      have haB : (𝒢 p a).sum ≤ b := by simpa [eq] using hnb
+      have hcond : a ≤ upper ∧ (𝒢 p a).sum ≤ b := ⟨haU,haB⟩
       rw [if_pos hcond] at hc
       simpa only [eq] using hc
     next hlarge =>
       have hmod : n = a+m*(n/m) := by
-        simpa only [hna] using (Nat.mod_add_div n m).symm
+        simpa only [hna] using (𝒧 n m).symm
       let k := n/m
       let t := k%p
       let z := a+m*t
-      have ht : t < p := Nat.mod_lt _ (by omega)
-      have hz : z < m*p := by dsimp [z,t]; nlinarith [Nat.mod_lt k (by omega : 0<p)]
-      have hzq : z/p < m := (Nat.div_lt_iff_lt_mul (by omega)).mpr (by simpa [Nat.mul_comm] using hz)
+      have ht : t < p := 𝒪 _ (by omega)
+      have hz : z < m*p := by dsimp [z,t]; nlinarith [𝒪 k (by omega : 0<p)]
+      have hzq : z/p < m := (𝒥 (by omega)).mpr (by simpa [Nat.mul_comm] using hz)
       have expand : n = z+p*(m*(k/p)) := by
         dsimp [z,t,k]
-        have kk := Nat.mod_add_div (n/m) p
+        have kk := 𝒧 (n/m) p
         nlinarith
       have nq : n/p = z/p+m*(k/p) := by
         rw [expand, Nat.add_mul_div_left _ _ (by omega)]
       have nr : n%p = z%p := by rw [expand]; simp
-      have hnq : (n/p)%m=z/p := by rw [nq]; simp [Nat.mod_eq_of_lt hzq]
+      have hnq : (n/p)%m=z/p := by rw [nq]; simp [𝒯 hzq]
       have digit := sum_digits_step p n hp
       have hzb : z%p ≤ b := by omega
-      have rest : (Nat.digits p (n/p)).sum ≤ b-z%p := by omega
-      have one := List.all_eq_true.mp hc t (List.mem_range.mpr ht)
+      have rest : (𝒢 p (n/p)).sum ≤ b-z%p := by omega
+      have one := 𝒭.mp hc t (𝒰.mpr ht)
       have child : check f p m (z/p) (b-z%p) (off+scale*(z%p)) (scale*p) (upper/p) = true := by
         simpa only [show a+m*t=z from rfl, if_pos hzb] using one
       have got := ih (z/p) (b-z%p) (off+scale*(z%p)) (scale*p) (upper/p) hzq child
         (n/p) (Nat.div_le_div_right hn) hnq rest
       have ident : off+scale*(z%p)+scale*p*(n/p)=off+scale*n := by
-        have eq := Nat.mod_add_div n p
+        have eq := 𝒧 n p
         nlinarith
       simpa only [ident] using got
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem enough_complete (f p n need : ℕ) (hp : 1 < p) (hn : n < p^f)
-    (hne : 0 < need) (h : need ≤ (Nat.digits p n).sum) :
+    (hne : 0 < need) (h : need ≤ (𝒢 p n).sum) :
     enough f p n need = true := by
   induction f generalizing n need with
   | zero =>
     simp only [pow_zero] at hn
     have hn0 : n=0 := by omega
-    have hz : (Nat.digits p n).sum=0 := by simp [hn0]
+    have hz : (𝒢 p n).sum=0 := by simp [hn0]
     omega
   | succ f ih =>
     rw [enough]
@@ -148,7 +151,7 @@ theorem enough_complete (f p n need : ℕ) (hp : 1 < p) (hn : n < p^f)
         omega
       rw [if_neg hn0]
       apply ih (n/p) (need-n%p)
-      · exact (Nat.div_lt_iff_lt_mul (by omega)).mpr (by simpa [pow_succ] using hn)
+      · exact (𝒥 (by omega)).mpr (by simpa [pow_succ] using hn)
       · omega
       · have hd := sum_digits_step p n hp
         omega
@@ -158,37 +161,37 @@ def primes : List ℕ := [3,5,7,11,13,17,19,23,29,31,37]
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem primes_prime (p : ℕ) (h : p ∈ primes) : p.Prime := by
-  simp only [primes, List.mem_cons, List.not_mem_nil, or_false] at h
+  simp only [primes, 𝒨, 𝒦, or_false] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem test_of_witness (p n : ℕ) (hp : p ∈ primes) (hn : n < 3^30)
-    (hd : ¬ p ∣ n+1) (hs : p ≤ (Nat.digits p n).sum) : test n = true := by
+    (hd : ¬ p ∣ n+1) (hs : p ≤ (𝒢 p n).sum) : test n = true := by
   unfold test
   split
   · rfl
-  · apply List.any_eq_true.mpr
+  · apply 𝒬.mpr
     refine ⟨p, hp, ?_⟩
     have hp3 : 3 ≤ p := by
-      simp only [primes, List.mem_cons, List.not_mem_nil, or_false] at hp
+      simp only [primes, 𝒨, 𝒦, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
-    rw [if_neg (fun h => hd (Nat.dvd_of_mod_eq_zero h))]
+    rw [if_neg (fun h => hd (𝒤 h))]
     exact enough_complete 30 p n p (by omega) (hn.trans_le (Nat.pow_le_pow_left hp3 30)) (by omega) hs
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem test_witness (n : ℕ) (hlo : 100000000 < n) (hhi : n < 1000000000000)
     (ho : n%2=1) (ht : test n=true) :
-    ∃ p : ℕ, p.Prime ∧ ¬ p ∣ n+1 ∧ p ≤ (Nat.digits p n).sum := by
+    ∃ p : ℕ, p.Prime ∧ ¬ p ∣ n+1 ∧ p ≤ (𝒢 p n).sum := by
   unfold test at ht
   rw [if_neg (by omega)] at ht
-  obtain ⟨p,hp,ht⟩ := List.any_eq_true.mp ht
+  obtain ⟨p,hp,ht⟩ := 𝒬.mp ht
   have hprime := primes_prime p hp
   split at ht
   · contradiction
   · rename_i hd
-    exact ⟨p,hprime, (fun h => hd (Nat.mod_eq_zero_of_dvd h)), enough_sound 30 p n p hprime.one_lt ht⟩
+    exact ⟨p,hprime, (fun h => hd (𝒩 h)), enough_sound 30 p n p hprime.one_lt ht⟩
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
@@ -198,24 +201,24 @@ theorem force_divisor (p m n : ℕ) (hp : p ∈ primes) (hm : 0 < m)
     (hbad : test n ≠ true) : p ∣ n+1 := by
   have hprime := primes_prime p hp
   have hp3 : 3 ≤ p := by
-    simp only [primes, List.mem_cons, List.not_mem_nil, or_false] at hp
+    simp only [primes, 𝒨, 𝒦, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
   by_contra hdiv
-  have hs : (Nat.digits p n).sum < p := by
+  have hs : (𝒢 p n).sum < p := by
     by_contra! h
     exact hbad (test_of_witness p n hp (hbound.trans_lt (by norm_num)) hdiv h)
   have hpodd : p%2=1 := hprime.eq_two_or_odd.resolve_left (by omega)
   have hpar := Nat.modEq_digits_sum 2 p hpodd (n := n)
-  have hpar' : (Nat.digits p n).sum % 2 = 1 := by
-    change n%2 = (Nat.digits p n).sum%2 at hpar
+  have hpar' : (𝒢 p n).sum % 2 = 1 := by
+    change n%2 = (𝒢 p n).sum%2 at hpar
     omega
-  have sumle : (Nat.digits p n).sum ≤ p-2 := by omega
+  have sumle : (𝒢 p n).sum ≤ p-2 := by omega
   have nmod : n%m=m-1 := by
-    have h := Nat.mod_eq_zero_of_dvd hnm
+    have h := 𝒩 hnm
     have hrem : (n%m+1)%m=0 := by simpa [Nat.add_mod] using h
-    have hd : m ∣ n%m+1 := Nat.dvd_of_mod_eq_zero hrem
+    have hd : m ∣ n%m+1 := 𝒤 hrem
     have hlo := Nat.le_of_dvd (by omega : 0<n%m+1) hd
-    have hlt := Nat.mod_lt n hm
+    have hlt := 𝒪 n hm
     omega
   have ht := check_sound 30 p m (m-1) (p-2) 0 1 999999999999 hprime.one_lt hm (by omega) hcheck n hbound nmod sumle
   exact hbad (by simpa using ht)
@@ -227,7 +230,7 @@ theorem check_step (f p m a b off scale upper : ℕ) (hu : ¬ upper < m) (hb : b
       check f p m ((a+m*t)/p) (b-(a+m*t)%p)
         (off+scale*((a+m*t)%p)) (scale*p) (upper/p) = true) :
     check (f+1) p m a b off scale upper = true := by
-  simp only [check, if_neg hb, if_neg hu, List.all_eq_true, List.mem_range]
+  simp only [check, if_neg hb, if_neg hu, 𝒭, 𝒰]
   intro t ht
   split
   · exact h t ht ‹_›
@@ -262,44 +265,44 @@ theorem all_cases
     (c29 : check 30 29 223092870 223092869 27 0 1 999999999999 = true)
     (c31 : check 30 31 6469693230 6469693229 29 0 1 999999999999 = true)
     (n : ℕ) (hlo : 100000000 < n) (hhi : n < 1000000000000) (ho : n%2=1) :
-    ∃ p : ℕ, p.Prime ∧ ¬ p ∣ n+1 ∧ p ≤ (Nat.digits p n).sum := by
+    ∃ p : ℕ, p.Prime ∧ ¬ p ∣ n+1 ∧ p ≤ (𝒢 p n).sum := by
   by_contra hn
   have hbad : test n ≠ true := fun ht => hn (test_witness n hlo hhi ho ht)
   have hbound : n ≤ 999999999999 := by omega
-  have d2 : 2 ∣ n+1 := Nat.dvd_of_mod_eq_zero (by omega)
+  have d2 : 2 ∣ n+1 := 𝒤 (by omega)
   have p3 := force_cert 3 2 1 1 n (by norm_num) (by norm_num) (by simp [primes]) (by norm_num) hbound ho d2 c3 hbad
   have d6 : 6 ∣ n+1 := by
-    simpa only [Nat.reduceMul] using (show Nat.Coprime 2 3 by norm_num).mul_dvd_of_dvd_of_dvd d2 p3
+    simpa only [𝒜] using (show 𝒣 2 3 by norm_num).mul_dvd_of_dvd_of_dvd d2 p3
   have p5 := force_cert 5 6 5 3 n (by norm_num) (by norm_num) (by simp [primes]) (by norm_num) hbound ho d6 c5 hbad
   have d30 : 30 ∣ n+1 := by
-    simpa only [Nat.reduceMul] using (show Nat.Coprime 6 5 by norm_num).mul_dvd_of_dvd_of_dvd d6 p5
+    simpa only [𝒜] using (show 𝒣 6 5 by norm_num).mul_dvd_of_dvd_of_dvd d6 p5
   have p7 := force_cert 7 30 29 5 n (by norm_num) (by norm_num) (by simp [primes]) (by norm_num) hbound ho d30 c7 hbad
   have d210 : 210 ∣ n+1 := by
-    simpa only [Nat.reduceMul] using (show Nat.Coprime 30 7 by norm_num).mul_dvd_of_dvd_of_dvd d30 p7
+    simpa only [𝒜] using (show 𝒣 30 7 by norm_num).mul_dvd_of_dvd_of_dvd d30 p7
   have p11 := force_cert 11 210 209 9 n (by norm_num) (by norm_num) (by simp [primes]) (by norm_num) hbound ho d210 c11 hbad
   have d2310 : 2310 ∣ n+1 := by
-    simpa only [Nat.reduceMul] using (show Nat.Coprime 210 11 by norm_num).mul_dvd_of_dvd_of_dvd d210 p11
+    simpa only [𝒜] using (show 𝒣 210 11 by norm_num).mul_dvd_of_dvd_of_dvd d210 p11
   have p13 := force_cert 13 2310 2309 11 n (by norm_num) (by norm_num) (by simp [primes]) (by norm_num) hbound ho d2310 c13 hbad
   have d30030 : 30030 ∣ n+1 := by
-    simpa only [Nat.reduceMul] using (show Nat.Coprime 2310 13 by norm_num).mul_dvd_of_dvd_of_dvd d2310 p13
+    simpa only [𝒜] using (show 𝒣 2310 13 by norm_num).mul_dvd_of_dvd_of_dvd d2310 p13
   have p17 := force_cert 17 30030 30029 15 n (by norm_num) (by norm_num) (by simp [primes]) (by norm_num) hbound ho d30030 c17 hbad
   have d510510 : 510510 ∣ n+1 := by
-    simpa only [Nat.reduceMul] using (show Nat.Coprime 30030 17 by norm_num).mul_dvd_of_dvd_of_dvd d30030 p17
+    simpa only [𝒜] using (show 𝒣 30030 17 by norm_num).mul_dvd_of_dvd_of_dvd d30030 p17
   have p19 := force_cert 19 510510 510509 17 n (by norm_num) (by norm_num) (by simp [primes]) (by norm_num) hbound ho d510510 c19 hbad
   have d9699690 : 9699690 ∣ n+1 := by
-    simpa only [Nat.reduceMul] using (show Nat.Coprime 510510 19 by norm_num).mul_dvd_of_dvd_of_dvd d510510 p19
+    simpa only [𝒜] using (show 𝒣 510510 19 by norm_num).mul_dvd_of_dvd_of_dvd d510510 p19
   have p23 := force_cert 23 9699690 9699689 21 n (by norm_num) (by norm_num) (by simp [primes]) (by norm_num) hbound ho d9699690 c23 hbad
   have d223092870 : 223092870 ∣ n+1 := by
-    simpa only [Nat.reduceMul] using (show Nat.Coprime 9699690 23 by norm_num).mul_dvd_of_dvd_of_dvd d9699690 p23
+    simpa only [𝒜] using (show 𝒣 9699690 23 by norm_num).mul_dvd_of_dvd_of_dvd d9699690 p23
   have p29 := force_cert 29 223092870 223092869 27 n (by norm_num) (by norm_num) (by simp [primes]) (by norm_num) hbound ho d223092870 c29 hbad
   have d6469693230 : 6469693230 ∣ n+1 := by
-    simpa only [Nat.reduceMul] using (show Nat.Coprime 223092870 29 by norm_num).mul_dvd_of_dvd_of_dvd d223092870 p29
+    simpa only [𝒜] using (show 𝒣 223092870 29 by norm_num).mul_dvd_of_dvd_of_dvd d223092870 p29
   have p31 := force_cert 31 6469693230 6469693229 29 n (by norm_num) (by norm_num) (by simp [primes]) (by norm_num) hbound ho d6469693230 c31 hbad
   have d200560490130 : 200560490130 ∣ n+1 := by
-    simpa only [Nat.reduceMul] using (show Nat.Coprime 6469693230 31 by norm_num).mul_dvd_of_dvd_of_dvd d6469693230 p31
+    simpa only [𝒜] using (show 𝒣 6469693230 31 by norm_num).mul_dvd_of_dvd_of_dvd d6469693230 p31
   have d100280245065 : 100280245065 ∣ n+1 := dvd_trans (by norm_num : 100280245065 ∣ 200560490130) d200560490130
   have ht : (n+1)/100280245065 < 10 := by
-    apply (Nat.div_lt_iff_lt_mul (by norm_num : 0<100280245065)).mpr
+    apply (𝒥 (by norm_num : 0<100280245065)).mpr
     have small : n+1 ≤ 1000000000000 := Nat.succ_le_of_lt hhi
     exact small.trans_lt (by norm_num)
   have heq : 100280245065*((n+1)/100280245065)=n+1 := Nat.mul_div_cancel' d100280245065
@@ -337,25 +340,25 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 7 30 23 5 0 343 2915451895 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x5x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x5x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x5x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x5x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x5x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x5x6
     have check7_x3x2x6 : check 27 7 30 27 3 98 343 2915451895 = true := by decide +kernel
     have check7_x3x2 : check 28 7 30 11 5 0 49 20408163265 = true := by
       apply check_step 27 7 30 11 5 0 49 20408163265 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2x6
     have check7_x3x3 : check 28 7 30 15 3 14 49 20408163265 = true := by decide +kernel
     have check7_x3x4 : check 28 7 30 19 1 28 49 20408163265 = true := by decide +kernel
     have check7_x3x6 : check 28 7 30 28 4 7 49 20408163265 = true := by decide +kernel
@@ -363,24 +366,24 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 7 30 17 5 0 7 142857142857 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3x6
     have check7_x4 : check 29 7 30 21 3 2 7 142857142857 = true := by decide +kernel
     have check7_x5 : check 29 7 30 25 1 4 7 142857142857 = true := by decide +kernel
     apply check_step 29 7 30 29 5 0 1 999999999999 (by norm_num) (by norm_num)
     intro t ht hb
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x5
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x0
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x1
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x2
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x3
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x4
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check7_x5
     · norm_num at hb
   have check11 : check 30 11 210 209 9 0 1 999999999999 = true := by
     have check11_x0x0 : check 28 11 210 1 1 88 121 8264462809 = true := by decide +kernel
@@ -408,17 +411,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 25 11 210 89 9 0 14641 68301345 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x4x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x4x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x4x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x4x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x4x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x4x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x4x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x4x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x4x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x4x10
     have check11_x0x3x7x5x2 : check 25 11 210 48 8 1331 161051 6209213 = true := by decide +kernel
     have check11_x0x3x7x5x3 : check 25 11 210 67 7 15972 161051 6209213 = true := by decide +kernel
     have check11_x0x3x7x5x4 : check 25 11 210 86 6 30613 161051 6209213 = true := by decide +kernel
@@ -434,15 +437,15 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       interval_cases t
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x5x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x5x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x5x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x5x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x5x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x5x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x5x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x5x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x5x10
     have check11_x0x3x7x6 : check 26 11 210 127 7 2662 14641 68301345 = true := by decide +kernel
     have check11_x0x3x7x7 : check 26 11 210 146 6 3993 14641 68301345 = true := by decide +kernel
     have check11_x0x3x7x8 : check 26 11 210 165 5 5324 14641 68301345 = true := by decide +kernel
@@ -452,17 +455,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 11 210 139 9 0 1331 751314800 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7x10
     have check11_x0x3x8x0 : check 26 11 210 14 4 5445 14641 68301345 = true := by decide +kernel
     have check11_x0x3x8x1 : check 26 11 210 33 3 6776 14641 68301345 = true := by decide +kernel
     have check11_x0x3x8x2 : check 26 11 210 52 2 8107 14641 68301345 = true := by decide +kernel
@@ -481,17 +484,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 25 11 210 148 8 121 14641 68301345 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x7x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x7x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x7x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x7x3
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x7x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x7x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x7x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x7x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x7x10
     have check11_x0x3x8x8 : check 26 11 210 167 7 1452 14641 68301345 = true := by decide +kernel
     have check11_x0x3x8x9 : check 26 11 210 186 6 2783 14641 68301345 = true := by decide +kernel
     have check11_x0x3x8x10 : check 26 11 210 205 5 4114 14641 68301345 = true := by decide +kernel
@@ -499,17 +502,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 11 210 158 8 121 1331 751314800 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x4
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8x10
     have check11_x0x3x9x0 : check 26 11 210 16 6 1573 14641 68301345 = true := by decide +kernel
     have check11_x0x3x9x1 : check 26 11 210 35 5 2904 14641 68301345 = true := by decide +kernel
     have check11_x0x3x9x2 : check 26 11 210 54 4 4235 14641 68301345 = true := by decide +kernel
@@ -522,33 +525,33 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 11 210 177 7 242 1331 751314800 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x9x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x9x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x9x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x9x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x9x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x9x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x9x6
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x9x10
     have check11_x0x3x10 : check 27 11 210 196 6 363 1331 751314800 = true := by decide +kernel
     have check11_x0x3 : check 28 11 210 59 9 0 121 8264462809 = true := by
       apply check_step 27 11 210 59 9 0 121 8264462809 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3x10
     have check11_x0x4x0x0 : check 26 11 210 0 0 9449 14641 68301345 = true := by decide +kernel
     have check11_x0x4x0x4 : check 26 11 210 77 7 132 14641 68301345 = true := by decide +kernel
     have check11_x0x4x0x5 : check 26 11 210 96 6 1463 14641 68301345 = true := by decide +kernel
@@ -561,17 +564,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 11 210 7 7 132 1331 751314800 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x0x0
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x0x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x0x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x0x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x0x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x0x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x0x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x0x10
     have check11_x0x4x1 : check 27 11 210 26 6 253 1331 751314800 = true := by decide +kernel
     have check11_x0x4x2 : check 27 11 210 45 5 374 1331 751314800 = true := by decide +kernel
     have check11_x0x4x3 : check 27 11 210 64 4 495 1331 751314800 = true := by decide +kernel
@@ -592,17 +595,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 25 11 210 18 8 11 14641 68301345 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x0x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x0x1
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x0x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x0x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x0x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x0x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x0x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x0x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x0x10
     have check11_x0x4x10x1 : check 26 11 210 37 7 1342 14641 68301345 = true := by decide +kernel
     have check11_x0x4x10x2 : check 26 11 210 56 6 2673 14641 68301345 = true := by decide +kernel
     have check11_x0x4x10x3 : check 26 11 210 75 5 4004 14641 68301345 = true := by decide +kernel
@@ -615,32 +618,32 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 11 210 198 8 11 1331 751314800 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10x8
       · norm_num at hb
       · norm_num at hb
     have check11_x0x4 : check 28 11 210 78 8 11 121 8264462809 = true := by
       apply check_step 27 11 210 78 8 11 121 8264462809 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x7
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4x10
     have check11_x0x5x2x0 : check 26 11 210 4 4 4015 14641 68301345 = true := by decide +kernel
     have check11_x0x5x2x1 : check 26 11 210 23 3 5346 14641 68301345 = true := by decide +kernel
     have check11_x0x5x2x2 : check 26 11 210 42 2 6677 14641 68301345 = true := by decide +kernel
@@ -653,17 +656,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 11 210 47 7 22 1331 751314800 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x2x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x2x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x2x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x2x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x2x4
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x2x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x2x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x2x10
     have check11_x0x5x3 : check 27 11 210 66 6 143 1331 751314800 = true := by decide +kernel
     have check11_x0x5x4 : check 27 11 210 85 5 264 1331 751314800 = true := by decide +kernel
     have check11_x0x5x5 : check 27 11 210 104 4 385 1331 751314800 = true := by decide +kernel
@@ -677,14 +680,14 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       interval_cases t
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5x9
       · norm_num at hb
     have check11_x0x6x0 : check 27 11 210 10 0 759 1331 751314800 = true := by decide +kernel
     have check11_x0x6x5 : check 27 11 210 106 6 33 1331 751314800 = true := by decide +kernel
@@ -697,17 +700,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 11 210 116 6 33 121 8264462809 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x6x0
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x6x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x6x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x6x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x6x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x6x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x6x10
     have check11_x0x7 : check 28 11 210 135 5 44 121 8264462809 = true := by decide +kernel
     have check11_x0x8 : check 28 11 210 154 4 55 121 8264462809 = true := by decide +kernel
     have check11_x0x9 : check 28 11 210 173 3 66 121 8264462809 = true := by decide +kernel
@@ -716,17 +719,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 11 210 19 9 0 11 90909090909 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0x10
     have check11_x1x0 : check 28 11 210 3 3 56 121 8264462809 = true := by decide +kernel
     have check11_x1x1 : check 28 11 210 22 2 67 121 8264462809 = true := by decide +kernel
     have check11_x1x2 : check 28 11 210 41 1 78 121 8264462809 = true := by decide +kernel
@@ -752,33 +755,33 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 25 11 210 178 8 1 14641 68301345 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x9x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x9x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x9x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x9x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x9x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x9x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x9x6
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x9x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x9x10
     have check11_x1x6x3x10 : check 26 11 210 197 7 1332 14641 68301345 = true := by decide +kernel
     have check11_x1x6x3 : check 27 11 210 68 8 1 1331 751314800 = true := by
       apply check_step 26 11 210 68 8 1 1331 751314800 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x6
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3x10
     have check11_x1x6x4x1 : check 26 11 210 27 7 122 14641 68301345 = true := by decide +kernel
     have check11_x1x6x4x2 : check 26 11 210 46 6 1453 14641 68301345 = true := by decide +kernel
     have check11_x1x6x4x3 : check 26 11 210 65 5 2784 14641 68301345 = true := by decide +kernel
@@ -792,14 +795,14 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       intro t ht hb
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x4x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x4x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x4x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x4x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x4x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x4x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x4x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x4x8
       · norm_num at hb
       · norm_num at hb
     have check11_x1x6x5 : check 27 11 210 106 6 243 1331 751314800 = true := by decide +kernel
@@ -812,17 +815,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 11 210 118 8 1 121 8264462809 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x0
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6x10
     have check11_x1x7x0 : check 27 11 210 12 2 617 1331 751314800 = true := by decide +kernel
     have check11_x1x7x1 : check 27 11 210 31 1 738 1331 751314800 = true := by decide +kernel
     have check11_x1x7x2 : check 27 11 210 50 0 859 1331 751314800 = true := by decide +kernel
@@ -838,17 +841,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 11 210 127 7 12 1331 751314800 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x6x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x6x1
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x6x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x6x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x6x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x6x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x6x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x6x10
     have check11_x1x7x7 : check 27 11 210 146 6 133 1331 751314800 = true := by decide +kernel
     have check11_x1x7x8 : check 27 11 210 165 5 254 1331 751314800 = true := by decide +kernel
     have check11_x1x7x9 : check 27 11 210 184 4 375 1331 751314800 = true := by decide +kernel
@@ -857,17 +860,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 11 210 137 7 12 121 8264462809 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x2
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7x10
     have check11_x1x8x0 : check 27 11 210 14 4 265 1331 751314800 = true := by decide +kernel
     have check11_x1x8x1 : check 27 11 210 33 3 386 1331 751314800 = true := by decide +kernel
     have check11_x1x8x2 : check 27 11 210 52 2 507 1331 751314800 = true := by decide +kernel
@@ -879,34 +882,34 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 11 210 156 6 23 121 8264462809 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x8x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x8x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x8x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x8x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x8x4
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x8x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x8x10
     have check11_x1x9 : check 28 11 210 175 5 34 121 8264462809 = true := by decide +kernel
     have check11_x1x10 : check 28 11 210 194 4 45 121 8264462809 = true := by decide +kernel
     have check11_x1 : check 29 11 210 38 8 1 11 90909090909 = true := by
       apply check_step 28 11 210 38 8 1 11 90909090909 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x3
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1x10
     have check11_x2x0 : check 28 11 210 5 5 24 121 8264462809 = true := by decide +kernel
     have check11_x2x1 : check 28 11 210 24 4 35 121 8264462809 = true := by decide +kernel
     have check11_x2x2 : check 28 11 210 43 3 46 121 8264462809 = true := by decide +kernel
@@ -934,30 +937,30 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       interval_cases t
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x10x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x10x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x10x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x10x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x10x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x10x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x10x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x10x9
       · norm_num at hb
     have check11_x2x9 : check 28 11 210 177 7 2 121 8264462809 = true := by
       apply check_step 27 11 210 177 7 2 121 8264462809 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x6
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9x10
     have check11_x2x10x2 : check 27 11 210 56 6 13 1331 751314800 = true := by decide +kernel
     have check11_x2x10x3 : check 27 11 210 75 5 134 1331 751314800 = true := by decide +kernel
     have check11_x2x10x4 : check 27 11 210 94 4 255 1331 751314800 = true := by decide +kernel
@@ -971,30 +974,30 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       interval_cases t
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x10x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x10x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x10x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x10x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x10x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x10x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x10x8
       · norm_num at hb
       · norm_num at hb
     have check11_x2 : check 29 11 210 57 7 2 11 90909090909 = true := by
       apply check_step 28 11 210 57 7 2 11 90909090909 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x5
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2x10
     have check11_x3x1x0 : check 27 11 210 2 2 487 1331 751314800 = true := by decide +kernel
     have check11_x3x1x1 : check 27 11 210 21 1 608 1331 751314800 = true := by decide +kernel
     have check11_x3x1x2 : check 27 11 210 40 0 729 1331 751314800 = true := by decide +kernel
@@ -1006,17 +1009,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 11 210 26 6 3 121 8264462809 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x1x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x1x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x1x2
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x1x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x1x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x1x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x1x10
     have check11_x3x2 : check 28 11 210 45 5 14 121 8264462809 = true := by decide +kernel
     have check11_x3x3 : check 28 11 210 64 4 25 121 8264462809 = true := by decide +kernel
     have check11_x3x4 : check 28 11 210 83 3 36 121 8264462809 = true := by decide +kernel
@@ -1028,13 +1031,13 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       intro t ht hb
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3x7
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
@@ -1047,16 +1050,16 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
     apply check_step 29 11 210 209 9 0 1 999999999999 (by norm_num) (by norm_num)
     intro t ht hb
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x9
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x0
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x1
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x2
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x3
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x4
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x5
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x6
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x7
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x8
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check11_x9
     · norm_num at hb
   have check13 : check 30 13 2310 2309 11 0 1 999999999999 = true := by
     have check13_x0 : check 29 13 2310 177 3 8 13 76923076923 = true := by decide +kernel
@@ -1072,17 +1075,17 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 13 2310 355 7 4 13 76923076923 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x1x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x1x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x1x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x1x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x1x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x1x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x1x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x1x10
       · norm_num at hb
       · norm_num at hb
     have check13_x2x0x0 : check 27 13 2310 3 9 338 2197 455166135 = true := by decide +kernel
@@ -1108,18 +1111,18 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       intro t ht hb
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7x12
     have check13_x2x0x8 : check 27 13 2310 1424 2 1521 2197 455166135 = true := by decide +kernel
     have check13_x2x0x9 : check 27 13 2310 1602 6 845 2197 455166135 = true := by decide +kernel
     have check13_x2x0x10x1 : check 26 13 2310 314 2 17745 28561 35012779 = true := by decide +kernel
@@ -1138,37 +1141,37 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       intro t ht hb
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10x12
     have check13_x2x0x11 : check 27 13 2310 1957 1 1690 2197 455166135 = true := by decide +kernel
     have check13_x2x0x12 : check 27 13 2310 2135 5 1014 2197 455166135 = true := by decide +kernel
     have check13_x2x0 : check 28 13 2310 41 11 0 169 5917159763 = true := by
       apply check_step 27 13 2310 41 11 0 169 5917159763 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0x12
     have check13_x2x1 : check 28 13 2310 218 2 117 169 5917159763 = true := by decide +kernel
     have check13_x2x2 : check 28 13 2310 396 6 65 169 5917159763 = true := by decide +kernel
     have check13_x2x3x0 : check 27 13 2310 44 8 351 2197 455166135 = true := by decide +kernel
@@ -1191,19 +1194,19 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 13 2310 1288 10 13 2197 455166135 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7x12
     have check13_x2x3x8 : check 27 13 2310 1465 1 1534 2197 455166135 = true := by decide +kernel
     have check13_x2x3x9 : check 27 13 2310 1643 5 858 2197 455166135 = true := by decide +kernel
     have check13_x2x3x10 : check 27 13 2310 1821 9 182 2197 455166135 = true := by decide +kernel
@@ -1213,19 +1216,19 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 13 2310 574 10 13 169 5917159763 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3x12
     have check13_x2x4 : check 28 13 2310 751 1 130 169 5917159763 = true := by decide +kernel
     have check13_x2x5 : check 28 13 2310 929 5 78 169 5917159763 = true := by decide +kernel
     have check13_x2x6x0 : check 27 13 2310 85 7 364 2197 455166135 = true := by decide +kernel
@@ -1242,19 +1245,19 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 13 2310 1107 9 26 169 5917159763 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x6x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x6x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x6x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x6x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x6x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x6x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x6x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x6x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x6x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x6x12
     have check13_x2x7 : check 28 13 2310 1284 0 143 169 5917159763 = true := by decide +kernel
     have check13_x2x8 : check 28 13 2310 1462 4 91 169 5917159763 = true := by decide +kernel
     have check13_x2x9x0 : check 27 13 2310 126 6 377 2197 455166135 = true := by decide +kernel
@@ -1270,38 +1273,38 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 13 2310 1640 8 39 169 5917159763 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x9x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x9x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x9x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x9x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x9x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x9x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x9x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x9x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x9x12
     have check13_x2x11 : check 28 13 2310 1995 3 104 169 5917159763 = true := by decide +kernel
     have check13_x2x12 : check 28 13 2310 2173 7 52 169 5917159763 = true := by decide +kernel
     have check13_x2 : check 29 13 2310 533 11 0 13 76923076923 = true := by
       apply check_step 28 13 2310 533 11 0 13 76923076923 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2x12
     have check13_x3 : check 29 13 2310 710 2 9 13 76923076923 = true := by decide +kernel
     have check13_x4 : check 29 13 2310 888 6 5 13 76923076923 = true := by decide +kernel
     have check13_x5x0x0 : check 27 13 2310 6 6 677 2197 455166135 = true := by decide +kernel
@@ -1320,19 +1323,19 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 13 2310 184 10 1 2197 455166135 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1x12
     have check13_x5x0x2 : check 27 13 2310 361 1 1522 2197 455166135 = true := by decide +kernel
     have check13_x5x0x3 : check 27 13 2310 539 5 846 2197 455166135 = true := by decide +kernel
     have check13_x5x0x4 : check 27 13 2310 717 9 170 2197 455166135 = true := by decide +kernel
@@ -1346,19 +1349,19 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 13 2310 82 10 1 169 5917159763 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0x12
     have check13_x5x1 : check 28 13 2310 259 1 118 169 5917159763 = true := by decide +kernel
     have check13_x5x2 : check 28 13 2310 437 5 66 169 5917159763 = true := by decide +kernel
     have check13_x5x3x0 : check 27 13 2310 47 5 690 2197 455166135 = true := by decide +kernel
@@ -1375,19 +1378,19 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 13 2310 615 9 14 169 5917159763 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x3x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x3x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x3x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x3x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x3x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x3x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x3x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x3x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x3x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x3x12
     have check13_x5x4 : check 28 13 2310 792 0 131 169 5917159763 = true := by decide +kernel
     have check13_x5x5 : check 28 13 2310 970 4 79 169 5917159763 = true := by decide +kernel
     have check13_x5x6x0 : check 27 13 2310 88 4 703 2197 455166135 = true := by decide +kernel
@@ -1403,19 +1406,19 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 13 2310 1148 8 27 169 5917159763 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x6x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x6x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x6x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x6x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x6x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x6x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x6x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x6x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x6x12
     have check13_x5x8 : check 28 13 2310 1503 3 92 169 5917159763 = true := by decide +kernel
     have check13_x5x9 : check 28 13 2310 1681 7 40 169 5917159763 = true := by decide +kernel
     have check13_x5x11 : check 28 13 2310 2036 2 105 169 5917159763 = true := by decide +kernel
@@ -1424,19 +1427,19 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 13 2310 1066 10 1 13 76923076923 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5x12
     have check13_x6 : check 29 13 2310 1243 1 10 13 76923076923 = true := by decide +kernel
     have check13_x7 : check 29 13 2310 1421 5 6 13 76923076923 = true := by decide +kernel
     have check13_x8x0x0 : check 27 13 2310 9 3 1016 2197 455166135 = true := by decide +kernel
@@ -1453,18 +1456,18 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 13 2310 123 9 2 169 5917159763 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x0x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x0x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x0x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x0x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x0x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x0x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x0x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x0x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x0x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x0x11
       · norm_num at hb
     have check13_x8x1 : check 28 13 2310 300 0 119 169 5917159763 = true := by decide +kernel
     have check13_x8x2 : check 28 13 2310 478 4 67 169 5917159763 = true := by decide +kernel
@@ -1481,18 +1484,18 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 13 2310 656 8 15 169 5917159763 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x3x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x3x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x3x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x3x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x3x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x3x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x3x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x3x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x3x11
       · norm_num at hb
     have check13_x8x5 : check 28 13 2310 1011 3 80 169 5917159763 = true := by decide +kernel
     have check13_x8x6 : check 28 13 2310 1189 7 28 169 5917159763 = true := by decide +kernel
@@ -1504,19 +1507,19 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 13 2310 1599 9 2 13 76923076923 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8x12
     have check13_x9 : check 29 13 2310 1776 0 11 13 76923076923 = true := by decide +kernel
     have check13_x10 : check 29 13 2310 1954 4 7 13 76923076923 = true := by decide +kernel
     have check13_x11x0x0 : check 27 13 2310 12 0 1355 2197 455166135 = true := by decide +kernel
@@ -1532,18 +1535,18 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 13 2310 164 8 3 169 5917159763 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x0x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x0x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x0x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x0x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x0x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x0x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x0x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x0x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x0x11
       · norm_num at hb
     have check13_x11x2 : check 28 13 2310 519 3 68 169 5917159763 = true := by decide +kernel
     have check13_x11x3 : check 28 13 2310 697 7 16 169 5917159763 = true := by decide +kernel
@@ -1557,34 +1560,34 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 13 2310 2132 8 3 13 76923076923 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11x12
     apply check_step 29 13 2310 2309 11 0 1 999999999999 (by norm_num) (by norm_num)
     intro t ht hb
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x9
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x10
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x0
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x1
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x2
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x3
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x4
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x5
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x6
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x7
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x8
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x9
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x10
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check13_x11
     · norm_num at hb
   have check17 : check 30 17 30030 30029 15 0 1 999999999999 = true := by
     have check17_x0x1 : check 28 17 30030 1870 2 109 289 3460207612 = true := by decide +kernel
@@ -1601,22 +1604,22 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       intro t ht hb
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x0x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x0x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x0x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x0x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x0x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x0x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x0x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x0x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x0x16
     have check17_x1 : check 29 17 30030 3532 0 15 17 58823529411 = true := by decide +kernel
     have check17_x2x1 : check 28 17 30030 2078 6 57 289 3460207612 = true := by decide +kernel
     have check17_x2x3 : check 28 17 30030 5611 7 40 289 3460207612 = true := by decide +kernel
@@ -1633,22 +1636,22 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       intro t ht hb
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x2x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x2x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x2x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x2x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x2x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x2x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x2x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x2x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x2x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x2x16
     have check17_x3 : check 29 17 30030 7065 1 14 17 58823529411 = true := by decide +kernel
     have check17_x4x0 : check 28 17 30030 519 1 158 289 3460207612 = true := by decide +kernel
     have check17_x4x1x0 : check 27 17 30030 134 2 2317 4913 203541624 = true := by decide +kernel
@@ -1666,23 +1669,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 2286 10 5 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1x16
     have check17_x4x2 : check 28 17 30030 4052 2 141 289 3460207612 = true := by decide +kernel
     have check17_x4x4 : check 28 17 30030 7585 3 124 289 3460207612 = true := by decide +kernel
     have check17_x4x6 : check 28 17 30030 11118 4 107 289 3460207612 = true := by decide +kernel
@@ -1696,23 +1699,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 17 30030 8832 10 5 17 58823529411 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4x16
     have check17_x5 : check 29 17 30030 10598 2 13 17 58823529411 = true := by decide +kernel
     have check17_x6x0 : check 28 17 30030 727 5 106 289 3460207612 = true := by decide +kernel
     have check17_x6x2 : check 28 17 30030 4260 6 89 289 3460207612 = true := by decide +kernel
@@ -1737,22 +1740,22 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       intro t ht hb
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10x16
     have check17_x6x11 : check 28 17 30030 20158 2 157 289 3460207612 = true := by decide +kernel
     have check17_x6x12x1 : check 27 17 30030 3056 8 871 4913 203541624 = true := by decide +kernel
     have check17_x6x12x2 : check 27 17 30030 4822 0 3183 4913 203541624 = true := by decide +kernel
@@ -1771,44 +1774,44 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       intro t ht hb
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12x16
     have check17_x6x13 : check 28 17 30030 23691 3 140 289 3460207612 = true := by decide +kernel
     have check17_x6x15 : check 28 17 30030 27224 4 123 289 3460207612 = true := by decide +kernel
     have check17_x6 : check 29 17 30030 12365 11 4 17 58823529411 = true := by
       apply check_step 28 17 30030 12365 11 4 17 58823529411 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6x15
       · norm_num at hb
     have check17_x7 : check 29 17 30030 14131 3 12 17 58823529411 = true := by decide +kernel
     have check17_x8x0 : check 28 17 30030 935 9 54 289 3460207612 = true := by decide +kernel
@@ -1829,22 +1832,22 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       intro t ht hb
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2x16
     have check17_x8x3 : check 28 17 30030 6234 2 173 289 3460207612 = true := by decide +kernel
     have check17_x8x4x0 : check 27 17 30030 470 0 3199 4913 203541624 = true := by decide +kernel
     have check17_x8x4x1 : check 27 17 30030 2237 9 598 4913 203541624 = true := by decide +kernel
@@ -1862,23 +1865,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 8001 11 20 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4x16
     have check17_x8x5 : check 28 17 30030 9767 3 156 289 3460207612 = true := by decide +kernel
     have check17_x8x6x0 : check 27 17 30030 678 4 2315 4913 203541624 = true := by decide +kernel
     have check17_x8x6x2 : check 27 17 30030 4211 5 2026 4913 203541624 = true := by decide +kernel
@@ -1897,23 +1900,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 11534 12 3 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6x16
     have check17_x8x7 : check 28 17 30030 13300 4 139 289 3460207612 = true := by decide +kernel
     have check17_x8x9 : check 28 17 30030 16833 5 122 289 3460207612 = true := by decide +kernel
     have check17_x8x11 : check 28 17 30030 20366 6 105 289 3460207612 = true := by decide +kernel
@@ -1924,23 +1927,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 17 30030 15898 12 3 17 58823529411 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8x16
     have check17_x9 : check 29 17 30030 17664 4 11 17 58823529411 = true := by decide +kernel
     have check17_x10x0x0 : check 27 17 30030 67 9 1158 4913 203541624 = true := by decide +kernel
     have check17_x10x0x1 : check 27 17 30030 1833 1 3470 4913 203541624 = true := by decide +kernel
@@ -1960,23 +1963,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 1143 13 2 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0x16
     have check17_x10x1 : check 28 17 30030 2909 5 138 289 3460207612 = true := by decide +kernel
     have check17_x10x3 : check 28 17 30030 6442 6 121 289 3460207612 = true := by decide +kernel
     have check17_x10x5 : check 28 17 30030 9975 7 104 289 3460207612 = true := by decide +kernel
@@ -1999,22 +2002,22 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 20574 10 53 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11x15
       · norm_num at hb
     have check17_x10x12 : check 28 17 30030 22340 2 189 289 3460207612 = true := by decide +kernel
     have check17_x10x13x0 : check 27 17 30030 1418 10 325 4913 203541624 = true := by decide +kernel
@@ -2033,23 +2036,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 24107 11 36 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13x16
     have check17_x10x14 : check 28 17 30030 25873 3 172 289 3460207612 = true := by decide +kernel
     have check17_x10x15x1 : check 27 17 30030 3392 6 1753 4913 203541624 = true := by decide +kernel
     have check17_x10x15x3 : check 27 17 30030 6925 7 1464 4913 203541624 = true := by decide +kernel
@@ -2069,44 +2072,44 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       intro t ht hb
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15x16
     have check17_x10x16 : check 28 17 30030 29406 4 155 289 3460207612 = true := by decide +kernel
     have check17_x10 : check 29 17 30030 19431 13 2 17 58823529411 = true := by
       apply check_step 28 17 30030 19431 13 2 17 58823529411 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10x16
     have check17_x11 : check 29 17 30030 21197 5 10 17 58823529411 = true := by decide +kernel
     have check17_x12x0 : check 28 17 30030 1350 0 239 289 3460207612 = true := by decide +kernel
     have check17_x12x1 : check 28 17 30030 3117 9 86 289 3460207612 = true := by decide +kernel
@@ -2126,22 +2129,22 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 6650 10 69 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3x15
       · norm_num at hb
     have check17_x12x4 : check 28 17 30030 8416 2 205 289 3460207612 = true := by decide +kernel
     have check17_x12x5x0 : check 27 17 30030 599 11 52 4913 203541624 = true := by decide +kernel
@@ -2160,23 +2163,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 10183 11 52 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5x16
     have check17_x12x6 : check 28 17 30030 11949 3 188 289 3460207612 = true := by decide +kernel
     have check17_x12x7x1 : check 27 17 30030 2573 7 1480 4913 203541624 = true := by decide +kernel
     have check17_x12x7x3 : check 27 17 30030 6106 8 1191 4913 203541624 = true := by decide +kernel
@@ -2196,22 +2199,22 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       intro t ht hb
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7x16
     have check17_x12x8 : check 28 17 30030 15482 4 171 289 3460207612 = true := by decide +kernel
     have check17_x12x9x0 : check 27 17 30030 1014 2 3197 4913 203541624 = true := by decide +kernel
     have check17_x12x9x1 : check 27 17 30030 2781 11 596 4913 203541624 = true := by decide +kernel
@@ -2231,23 +2234,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 17249 13 18 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9x16
     have check17_x12x10 : check 28 17 30030 19015 5 154 289 3460207612 = true := by decide +kernel
     have check17_x12x11x0 : check 27 17 30030 1222 6 2313 4913 203541624 = true := by decide +kernel
     have check17_x12x11x2 : check 27 17 30030 4755 7 2024 4913 203541624 = true := by decide +kernel
@@ -2282,44 +2285,44 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 17 30030 29486 14 1 4913 203541624 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16x16
     have check17_x12x11 : check 28 17 30030 20782 14 1 289 3460207612 = true := by
       apply check_step 27 17 30030 20782 14 1 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11x16
     have check17_x12x12 : check 28 17 30030 22548 6 137 289 3460207612 = true := by decide +kernel
     have check17_x12x14 : check 28 17 30030 26081 7 120 289 3460207612 = true := by decide +kernel
     have check17_x12x16 : check 28 17 30030 29614 8 103 289 3460207612 = true := by decide +kernel
@@ -2327,23 +2330,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 17 30030 22964 14 1 17 58823529411 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12x16
     have check17_x13 : check 29 17 30030 24730 6 9 17 58823529411 = true := by decide +kernel
     have check17_x14x0 : check 28 17 30030 1558 4 187 289 3460207612 = true := by decide +kernel
     have check17_x14x1x0 : check 27 17 30030 195 3 2924 4913 203541624 = true := by decide +kernel
@@ -2364,23 +2367,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 3325 13 34 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1x16
     have check17_x14x2 : check 28 17 30030 5091 5 170 289 3460207612 = true := by decide +kernel
     have check17_x14x3x0 : check 27 17 30030 403 7 2040 4913 203541624 = true := by decide +kernel
     have check17_x14x3x2 : check 27 17 30030 3936 8 1751 4913 203541624 = true := by decide +kernel
@@ -2414,44 +2417,44 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 17 30030 25134 14 17 4913 203541624 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14x16
     have check17_x14x3x15 : check 27 17 30030 26900 6 2329 4913 203541624 = true := by decide +kernel
     have check17_x14x3 : check 28 17 30030 6858 14 17 289 3460207612 = true := by
       apply check_step 27 17 30030 6858 14 17 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3x15
       · norm_num at hb
     have check17_x14x4 : check 28 17 30030 8624 6 153 289 3460207612 = true := by decide +kernel
     have check17_x14x5x0 : check 27 17 30030 611 11 1156 4913 203541624 = true := by decide +kernel
@@ -2479,22 +2482,22 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 17 30030 11210 14 289 4913 203541624 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6x15
       · norm_num at hb
     have check17_x14x5x7 : check 27 17 30030 12976 6 2601 4913 203541624 = true := by decide +kernel
     have check17_x14x5x8x0 : check 26 17 30030 867 11 19652 83521 11973036 = true := by decide +kernel
@@ -2517,23 +2520,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 26 17 30030 14743 15 0 4913 203541624 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8x16
     have check17_x14x5x9 : check 27 17 30030 16509 7 2312 4913 203541624 = true := by decide +kernel
     have check17_x14x5x11 : check 27 17 30030 20042 8 2023 4913 203541624 = true := by decide +kernel
     have check17_x14x5x12 : check 27 17 30030 21808 0 4335 4913 203541624 = true := by decide +kernel
@@ -2545,23 +2548,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 10391 15 0 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5x16
     have check17_x14x6 : check 28 17 30030 12157 7 136 289 3460207612 = true := by decide +kernel
     have check17_x14x8 : check 28 17 30030 15690 8 119 289 3460207612 = true := by decide +kernel
     have check17_x14x9 : check 28 17 30030 17456 0 255 289 3460207612 = true := by decide +kernel
@@ -2582,23 +2585,23 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 22756 10 85 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12x16
     have check17_x14x13 : check 28 17 30030 24522 2 221 289 3460207612 = true := by decide +kernel
     have check17_x14x14x0 : check 27 17 30030 1546 4 2091 4913 203541624 = true := by decide +kernel
     have check17_x14x14x2 : check 27 17 30030 5079 5 1802 4913 203541624 = true := by decide +kernel
@@ -2616,22 +2619,22 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 26289 11 68 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14x15
       · norm_num at hb
     have check17_x14x15 : check 28 17 30030 28055 3 204 289 3460207612 = true := by decide +kernel
     have check17_x14x16x0 : check 27 17 30030 1754 8 1207 4913 203541624 = true := by decide +kernel
@@ -2651,64 +2654,64 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 27 17 30030 29822 12 51 289 3460207612 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16x15
       · norm_num at hb
     have check17_x14 : check 29 17 30030 26497 15 0 17 58823529411 = true := by
       apply check_step 28 17 30030 26497 15 0 17 58823529411 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14x16
     have check17_x15 : check 29 17 30030 28263 7 8 17 58823529411 = true := by decide +kernel
     apply check_step 29 17 30030 30029 15 0 1 999999999999 (by norm_num) (by norm_num)
     intro t ht hb
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x9
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x11
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x13
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x15
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x0
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x1
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x2
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x3
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x4
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x5
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x6
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x7
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x8
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x9
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x10
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x11
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x12
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x13
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x14
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check17_x15
     · norm_num at hb
   have check19 : check 30 19 510510 510509 17 0 1 999999999999 = true := by
     have check19_x0 : check 29 19 510510 26868 0 17 19 52631578947 = true := by decide +kernel
@@ -2744,25 +2747,25 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 19 510510 403034 14 3 19 52631578947 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x6
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x16
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x17
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x18
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x17
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14x18
     have check19_x15x0 : check 28 19 510510 22626 6 173 361 2770083102 = true := by decide +kernel
     have check19_x15x1 : check 28 19 510510 49495 7 154 361 2770083102 = true := by decide +kernel
     have check19_x15x2 : check 28 19 510510 76364 8 135 361 2770083102 = true := by decide +kernel
@@ -2783,25 +2786,25 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 19 510510 429903 15 2 19 52631578947 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x9
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x16
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x17
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x18
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x17
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15x18
     have check19_x16x0 : check 28 19 510510 24040 4 229 361 2770083102 = true := by decide +kernel
     have check19_x16x1 : check 28 19 510510 50909 5 210 361 2770083102 = true := by decide +kernel
     have check19_x16x2 : check 28 19 510510 77778 6 191 361 2770083102 = true := by decide +kernel
@@ -2823,25 +2826,25 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 19 510510 456772 16 1 19 52631578947 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x12
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x16
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x17
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x18
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x16
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x17
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16x18
     have check19_x17x0 : check 28 19 510510 25454 2 285 361 2770083102 = true := by decide +kernel
     have check19_x17x1 : check 28 19 510510 52323 3 266 361 2770083102 = true := by decide +kernel
     have check19_x17x2 : check 28 19 510510 79192 4 247 361 2770083102 = true := by decide +kernel
@@ -2864,46 +2867,46 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
       apply check_step 28 19 510510 483641 17 0 19 52631578947 (by norm_num) (by norm_num)
       intro t ht hb
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x15
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x0
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x1
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x2
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x3
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x4
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x5
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x6
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x7
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x8
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x9
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x10
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x11
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x12
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x13
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x14
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x15
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x17
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x18
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x17
+      · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17x18
     apply check_step 29 19 510510 510509 17 0 1 999999999999 (by norm_num) (by norm_num)
     intro t ht hb
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x9
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x10
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x11
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x12
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x13
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x0
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x1
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x2
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x3
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x4
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x5
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x6
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x7
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x8
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x9
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x10
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x11
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x12
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x13
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x14
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x15
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x16
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check19_x17
     · norm_num at hb
   have check23 : check 30 23 9699690 9699689 21 0 1 999999999999 = true := by
     have check23_x0 : check 29 23 9699690 421725 7 14 23 43478260869 = true := by decide +kernel
@@ -2931,28 +2934,28 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
     apply check_step 29 23 9699690 9699689 21 0 1 999999999999 (by norm_num) (by norm_num)
     intro t ht hb
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x9
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x10
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x11
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x12
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x13
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x14
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x15
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x16
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x17
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x18
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x19
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x20
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x21
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x0
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x1
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x2
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x3
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x4
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x5
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x6
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x7
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x8
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x9
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x10
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x11
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x12
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x13
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x14
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x15
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x16
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x17
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x18
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x19
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x20
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check23_x21
     · norm_num at hb
   have check29 : check 30 29 223092870 223092869 27 0 1 999999999999 = true := by
     have check29_x0 : check 29 29 223092870 7692857 11 16 29 34482758620 = true := by decide +kernel
@@ -2986,34 +2989,34 @@ theorem OMA.solution : OMA.R_OeisA195441_conjecture_R2.H1 := by
     apply check_step 29 29 223092870 223092869 27 0 1 999999999999 (by norm_num) (by norm_num)
     intro t ht hb
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x9
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x10
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x11
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x12
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x13
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x14
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x15
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x16
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x17
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x18
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x19
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x20
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x21
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x22
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x23
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x24
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x25
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x26
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x27
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x0
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x1
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x2
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x3
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x4
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x5
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x6
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x7
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x8
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x9
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x10
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x11
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x12
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x13
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x14
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x15
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x16
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x17
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x18
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x19
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x20
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x21
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x22
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x23
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x24
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x25
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x26
+    · simpa only [𝒡, 𝒜, 𝒠, 𝒞, 𝒝] using check29_x27
     · norm_num at hb
   have check31 : check 30 31 6469693230 6469693229 29 0 1 999999999999 = true := by decide +kernel
   intro n hlo hhi hodd
