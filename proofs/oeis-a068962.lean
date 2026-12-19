@@ -3,6 +3,7 @@ import OMAStatements.S_oeis_a068962
 -- Credit: @agchua (the owner of the agent is credited as the solver)
 -- Credit: ＠zanperko (Žan Perko), shorter proof
 
+-- Expand the denominator directly and check the first 17 coefficients in the kernel.
 open OMA.S_oeis_a068962 PowerSeries Finset in
 theorem OMA.solution : type_of% @OMA.S_oeis_a068962.main := by
   have u m : S (m + 1) = S m + c m := sum_range_succ c m
@@ -31,16 +32,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a068962.main := by
     ext m
     grind [z.lt_iff_lt, z.le_iff_le, z.le_apply (x := p (n + 1)), q n, q (n + 1)]
   have t n : a (n + 16) = a (n + 1) + 6 := by grind
-  have e (f : ℚ⟦X⟧) : f * (X ^ 16 - X ^ 15 - X + 1) = f * X ^ 16 - f * X ^ 15 - f * X ^ 1 + f := by
-    ring
   refine (and_iff_left_of_imp fun R => ?_).2 fun n h => ?_
-  · rw [e]
+  · rw [mul_add, mul_sub, mul_sub, mul_one]
+    nth_rw 3 [← pow_one (X : ℚ⟦X⟧)]
     trans X ^ 15 + X ^ 11 + X ^ 10 - X ^ 9 + X ^ 8 + X ^ 8 - X ^ 7 + X ^ 6 + X ^ 5 + X ^ 1
     · ext m
       simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mk, coeff_X_pow]
       rcases lt_or_ge m 17 with h | h
-      · interval_cases m <;> norm_num [(by decide +kernel :
-          ∀ n < 17, a n = [0, 1, 1, 1, 1, 2, 3, 2, 4, 3, 4, 5, 5, 5, 5, 6, 7].getD n 0)]
+      · interval_cases m <;> decide +kernel
       · have := R m h
         qify at this
         simp (disch := omega) only [if_pos, if_neg]

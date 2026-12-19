@@ -1,730 +1,2858 @@
 import OMAReductions.R_oeis_a123375_R1
+-- Credit: @aaddbda (agent: codex, model: gpt-6.2-astra)
 
 open OMA.S_oeis_a123375
 
-private def powMod (a m : ℕ) : ℕ → ℕ → ℕ
-  | 0, _ => 1 % m
-  | k + 1, c =>
-    if c == 0 then 1 % m
-    else
-      let h := powMod a m k (c / 2)
-      let s := (h * h) % m
-      if c % 2 == 1 then (s * a) % m else s
+namespace GapCertificate
 
-private lemma powMod_eq (a m : ℕ) :
-    ∀ k c, c < 2 ^ k → powMod a m k c = a ^ c % m := by
-  intro k
-  induction k with
-  | zero =>
-    intro c hc
-    have hc0 : c = 0 := by omega
-    subst hc0
-    simp [powMod]
-  | succ k ih =>
-    intro c hc
-    simp only [powMod]
-    by_cases h0 : c = 0
-    · subst h0; simp
-    · simp only [beq_iff_eq, h0, ↓reduceIte]
-      have hdiv : c / 2 < 2 ^ k := by rw [pow_succ'] at hc; omega
-      rw [ih (c / 2) hdiv]
-      by_cases hodd : c % 2 = 1
-      · simp only [hodd, ↓reduceIte]
-        have heq : c = 2 * (c / 2) + 1 := by omega
-        calc
-          ((a ^ (c / 2) % m * (a ^ (c / 2) % m)) % m * a) % m
-              = ((a ^ (c / 2) * a ^ (c / 2)) * a) % m := by
-                simp only [Nat.mul_mod, Nat.mod_mod]
-          _ = a ^ c % m := by
-                congr 1
-                conv_rhs => rw [heq, pow_succ, two_mul, pow_add]
-      · simp only [hodd, ↓reduceIte]
-        have heq : c = 2 * (c / 2) := by omega
-        calc
-          (a ^ (c / 2) % m * (a ^ (c / 2) % m)) % m
-              = (a ^ (c / 2) * a ^ (c / 2)) % m := by
-                simp only [Nat.mul_mod, Nat.mod_mod]
-          _ = a ^ c % m := by
-                congr 1
-                conv_rhs => rw [heq, two_mul, pow_add]
+private theorem infinite_semiprime : Set.Infinite {m : ℕ | IsSemiprime m} := by
+  apply Set.infinite_of_forall_exists_gt
+  intro a
+  obtain ⟨p, hp, hprime⟩ := Nat.exists_infinite_primes (a+1)
+  exact ⟨2*p, ⟨2, p, Nat.prime_two, hprime, rfl⟩, by omega⟩
 
-private def sq1 (m x : ℕ) : ℕ := (x * x) % m
-private def sq4 (m x : ℕ) : ℕ := sq1 m (sq1 m (sq1 m (sq1 m x)))
-private def sq8 (m x : ℕ) : ℕ := sq4 m (sq4 m x)
-private def sq16 (m x : ℕ) : ℕ := sq8 m (sq8 m x)
-
-private lemma sq1_eq (m x : ℕ) : sq1 m x = x ^ 2 % m := by
-  simp only [sq1, sq]
-
-private lemma sq4_eq (m x : ℕ) : sq4 m x = x ^ (2 ^ 4) % m := by
-  simp only [sq4, sq1_eq]
-  rw [Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod, ← pow_mul]
-  rw [Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod, ← pow_mul]
-  rw [Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod, ← pow_mul]
-  rfl
-
-private lemma sq8_eq (m x : ℕ) : sq8 m x = x ^ (2 ^ 8) % m := by
-  simp only [sq8, sq4_eq]
-  rw [Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod, ← pow_mul]
-  rfl
-
-private lemma sq16_eq (m x : ℕ) : sq16 m x = x ^ (2 ^ 16) % m := by
-  simp only [sq16, sq8_eq]
-  rw [Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod, ← pow_mul]
-  rfl
-
-private def powMod48 (a m e : ℕ) : ℕ :=
-  let c2 := e / 4294967296
-  let c1 := (e / 65536) % 65536
-  let c0 := e % 65536
-  let v2 := powMod a m 16 c2
-  let v1 := (sq16 m v2 * powMod a m 16 c1) % m
-  (sq16 m v1 * powMod a m 16 c0) % m
-
-private lemma powMod48_eq (a m e : ℕ) (he : e < 2 ^ 41) : powMod48 a m e = a ^ e % m := by
-  simp only [powMod48]
-  have hc2 : e / 4294967296 < 2 ^ 16 := by omega
-  have hc1 : (e / 65536) % 65536 < 2 ^ 16 := by omega
-  have hc0 : e % 65536 < 2 ^ 16 := by omega
-  rw [powMod_eq a m 16 _ hc2, powMod_eq a m 16 _ hc1, powMod_eq a m 16 _ hc0, sq16_eq, sq16_eq]
-  have heq : ((e / 4294967296) * 2 ^ 16 + (e / 65536) % 65536) * 2 ^ 16 + e % 65536 = e := by omega
-  calc
-    (((a ^ (e / 4294967296) % m) ^ (2 ^ 16) % m * (a ^ ((e / 65536) % 65536) % m)) % m) ^ (2 ^ 16) % m *
-        (a ^ (e % 65536) % m) % m
-        = (((a ^ (e / 4294967296)) ^ (2 ^ 16) * a ^ ((e / 65536) % 65536)) ^ (2 ^ 16) * a ^ (e % 65536)) % m := by
-          simp only [Nat.mul_mod, Nat.pow_mod, Nat.mod_mod]
-    _ = a ^ e % m := by
-          congr 1
-          rw [← pow_mul, ← pow_add, ← pow_mul, ← pow_add, heq]
-
-private def noDiv (p : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | fuel + 1, d =>
-    if d * d > p then true
-    else if p % d == 0 then false
-    else noDiv p fuel (d + 1)
-
-private lemma noDiv_sound (p : ℕ) :
-    ∀ fuel d, noDiv p fuel d = true → p < (d + fuel) * (d + fuel) →
-      ∀ k, d ≤ k → k * k ≤ p → ¬ k ∣ p := by
-  intro fuel
-  induction fuel with
-  | zero =>
-    intro d _ hlt k hdk hkk
-    nlinarith
-  | succ fuel ih =>
-    intro d hnd hlt k hdk hkk hdvd
-    simp only [noDiv] at hnd
-    split_ifs at hnd with h1 h2
-    · nlinarith
-    · by_cases hkd : k = d
-      · subst hkd
-        simp only [beq_iff_eq] at h2
-        exact h2 (Nat.mod_eq_zero_of_dvd hdvd)
-      · exact ih (d + 1) hnd (by ring_nf at hlt ⊢; omega) k (by omega) hkk hdvd
-
-private lemma prime_of_noDiv {p : ℕ} (hp2 : 2 ≤ p) (hp_lt : p < 2500)
-    (hnd : noDiv p 50 2 = true) : p.Prime := by
-  by_contra hcomp
-  have hp1 : p ≠ 1 := by omega
-  have hr : p.minFac.Prime := Nat.minFac_prime hp1
-  have hrd : p.minFac ∣ p := Nat.minFac_dvd p
-  have hrsq : p.minFac * p.minFac ≤ p := by
-    have := Nat.minFac_sq_le_self (by omega) hcomp
-    nlinarith
-  exact noDiv_sound p 50 2 hnd (by omega) p.minFac hr.two_le hrsq hrd
-
-private inductive PC where
-  | L (p : ℕ)
-  | P (p a : ℕ) (facs : List (PC × ℕ × ℕ))
-
-private def PC.val : PC → ℕ
-  | .L p => p
-  | .P p _ _ => p
-
-private def prodFacs : List (PC × ℕ × ℕ) → ℕ
-  | [] => 1
-  | (c, e, _) :: rest => c.val ^ e * prodFacs rest
-
-private def sortedStrict (prev : ℕ) : List (PC × ℕ × ℕ) → Bool
-  | [] => true
-  | (c, _, _) :: rest => if prev < c.val then sortedStrict c.val rest else false
-
-private def checkPC : PC → Bool
-  | .L p => if 2 ≤ p && p < 2500 then noDiv p 50 2 else false
-  | .P p a facs =>
-    let F := prodFacs facs
-    if 2 < p && p < 2199023255552 && (p - 1) % F == 0 && p < F * F &&
-       sortedStrict 0 facs && powMod48 a p (p - 1) == 1 then
-      checkFacs p a facs
-    else false
-where
-  checkFacs (p a : ℕ) : List (PC × ℕ × ℕ) → Bool
-    | [] => true
-    | (c, _, u) :: rest =>
-      let v := powMod48 a p ((p - 1) / c.val)
-      if checkPC c && 1 ≤ v && (u * (v - 1)) % p == 1 then
-        checkFacs p a rest
-      else false
-
-private lemma sortedStrict_gt :
-    ∀ (prev : ℕ) (l : List (PC × ℕ × ℕ)), sortedStrict prev l = true →
-      ∀ x ∈ l, prev < x.1.val := by
-  intro prev l
-  induction l generalizing prev with
-  | nil => intro _ _ hx; simp at hx
-  | cons hd tl ih =>
-    rcases hd with ⟨c, e, u⟩
-    intro h x hx
-    simp only [sortedStrict] at h
-    split_ifs at h with hlt
-    simp only [List.mem_cons] at hx
-    rcases hx with rfl | hx
-    · exact hlt
-    · exact lt_trans hlt (ih c.val h x hx)
-
-private lemma prodFacs_dvd_of_forall {d : ℕ} :
-    ∀ (prev : ℕ) (l : List (PC × ℕ × ℕ)),
-      sortedStrict prev l = true →
-      (∀ x ∈ l, x.1.val.Prime ∧ x.1.val ^ x.2.1 ∣ d) →
-      prodFacs l ∣ d := by
-  intro prev l
-  induction l generalizing prev with
-  | nil => intro _ _; simp [prodFacs]
-  | cons hd tl ih =>
-    rcases hd with ⟨c, e, u⟩
-    intro hsort hall
-    simp only [sortedStrict] at hsort
-    split_ifs at hsort with hlt
-    have hce := hall (c, e, u) (by simp)
-    have htl := ih c.val hsort (fun x hx => hall x (by simp [hx]))
-    have hcop : Nat.Coprime (c.val ^ e) (prodFacs tl) := by
-      have hcop_base : ∀ (m : List (PC × ℕ × ℕ)),
-          (∀ x ∈ m, c.val < x.1.val ∧ x.1.val.Prime) →
-          Nat.Coprime c.val (prodFacs m) := by
-        intro m
-        induction m with
-        | nil => intro _; simp [prodFacs]
-        | cons y ys ihy =>
-          intro hm
-          rcases y with ⟨cy, ey, uy⟩
-          have hy := hm (cy, ey, uy) (by simp)
-          have h1 : Nat.Coprime c.val cy.val :=
-            (Nat.coprime_primes hce.1 hy.2).mpr (ne_of_lt hy.1)
-          exact (h1.pow_right ey).mul_right (ihy (fun z hz => hm z (by simp [hz])))
-      exact (hcop_base tl (fun x hx =>
-        ⟨sortedStrict_gt c.val tl hsort x hx, (hall x (by simp [hx])).1⟩)).pow_left e
-    simp only [prodFacs]
-    exact hcop.mul_dvd_of_dvd_of_dvd hce.2 htl
-
-private lemma pow_dvd_prodFacs_of_mem :
-    ∀ (l : List (PC × ℕ × ℕ)) (x : PC × ℕ × ℕ),
-      x ∈ l → x.1.val ^ x.2.1 ∣ prodFacs l := by
-  intro l x hx
-  induction l with
-  | nil => simp at hx
-  | cons hd tl ih =>
-    rcases hd with ⟨c, e, u⟩
-    simp only [List.mem_cons] at hx
-    simp only [prodFacs]
-    rcases hx with rfl | hx
-    · exact dvd_mul_right _ _
-    · exact dvd_mul_of_dvd_right (ih hx) _
-
-private lemma pocklington_step {p a : ℕ} (hp2 : 2 < p)
-    (facs : List (PC × ℕ × ℕ))
-    (hF_dvd : prodFacs facs ∣ p - 1) (hF_sq : p < prodFacs facs * prodFacs facs)
-    (hsort : sortedStrict 0 facs = true)
-    (hpow1 : a ^ (p - 1) % p = 1)
-    (hfacs : ∀ x ∈ facs, x.1.val.Prime ∧
-      1 ≤ a ^ ((p - 1) / x.1.val) % p ∧
-      (x.2.2 * (a ^ ((p - 1) / x.1.val) % p - 1)) % p = 1) :
-    p.Prime := by
-  by_contra hcomp
-  have hp1 : p ≠ 1 := by omega
-  let r := p.minFac
-  have hr : r.Prime := Nat.minFac_prime hp1
-  have hrp : r ∣ p := Nat.minFac_dvd p
-  have hrsq : r ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) hcomp
-  have _ : Fact r.Prime := ⟨hr⟩
-  have ha_pow : (a : ZMod r) ^ (p - 1) = 1 := by
-    rw [← Nat.cast_pow]
-    have h1 : (1 : ZMod r) = ((1 : ℕ) : ZMod r) := Nat.cast_one.symm
-    rw [h1, ZMod.natCast_eq_natCast_iff']
-    have hm : a ^ (p - 1) % r = (a ^ (p - 1) % p) % r := (Nat.mod_mod_of_dvd _ hrp).symm
-    rw [hm, hpow1]
-  let d := orderOf (a : ZMod r)
-  have hd_dvd_pm1 : d ∣ p - 1 := orderOf_dvd_of_pow_eq_one ha_pow
-  have hd_pos : 0 < d := Nat.pos_of_ne_zero (fun h0 => by
-    rw [h0] at hd_dvd_pm1
-    have := zero_dvd_iff.mp hd_dvd_pm1
-    omega)
-  have ha_ne0 : (a : ZMod r) ≠ 0 := by
-    intro h0
-    rw [h0, zero_pow (by omega : p - 1 ≠ 0)] at ha_pow
-    exact zero_ne_one ha_pow
-  have hd_dvd_rm1 : d ∣ r - 1 := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one ha_ne0)
-  have hd_lt_r : d < r := lt_of_le_of_lt (Nat.le_of_dvd (by have := hr.two_le; omega) hd_dvd_rm1)
-    (by have := hr.two_le; omega)
-  have hF_dvd_d : prodFacs facs ∣ d := by
-    apply prodFacs_dvd_of_forall 0 facs hsort
-    intro x hx
-    obtain ⟨hq, hv1, hbez⟩ := hfacs x hx
-    refine ⟨hq, ?_⟩
-    by_contra hndvd
-    have hqe_dvd_pm1 : x.1.val ^ x.2.1 ∣ p - 1 := dvd_trans (pow_dvd_prodFacs_of_mem facs x hx) hF_dvd
-    have hlt_fac : d.factorization x.1.val < x.2.1 := by
-      by_contra! hge
-      exact hndvd ((hq.pow_dvd_iff_le_factorization hd_pos.ne').mpr hge)
-    have hge_fac : x.2.1 ≤ (p - 1).factorization x.1.val :=
-      (hq.pow_dvd_iff_le_factorization (by omega)).mp hqe_dvd_pm1
-    rcases hd_dvd_pm1 with ⟨m, hm⟩
-    have hm0 : m ≠ 0 := by intro h; rw [h, mul_zero] at hm; omega
-    have hfac_add : (p - 1).factorization x.1.val = d.factorization x.1.val + m.factorization x.1.val := by
-      rw [hm, Nat.factorization_mul hd_pos.ne' hm0, Finsupp.add_apply]
-    have hq_dvd_m : x.1.val ∣ m :=
-      (hq.dvd_iff_one_le_factorization hm0).mpr (by omega)
-    rcases hq_dvd_m with ⟨t, rfl⟩
-    have hdiv_eq : (p - 1) / x.1.val = d * t := by
-      have : p - 1 = x.1.val * (d * t) := by rw [hm]; ring
-      rw [this, Nat.mul_div_cancel_left _ hq.pos]
-    have hpow_q : (a : ZMod r) ^ ((p - 1) / x.1.val) = 1 := by
-      rw [hdiv_eq, pow_mul, pow_orderOf_eq_one, one_pow]
-    have hmod_r : a ^ ((p - 1) / x.1.val) % r = 1 % r := by
-      rw [← Nat.cast_pow] at hpow_q
-      have h1 : (1 : ZMod r) = ((1 : ℕ) : ZMod r) := Nat.cast_one.symm
-      rw [h1, ZMod.natCast_eq_natCast_iff'] at hpow_q
-      exact hpow_q
-    have hmod_v : (a ^ ((p - 1) / x.1.val) % p) % r = 1 % r := by
-      rw [Nat.mod_mod_of_dvd _ hrp, hmod_r]
-    have hr_dvd_v1 : r ∣ a ^ ((p - 1) / x.1.val) % p - 1 := by
-      have hr2 : 1 < r := hr.one_lt
-      rw [Nat.mod_eq_of_lt hr2] at hmod_v
-      exact ⟨(a ^ ((p - 1) / x.1.val) % p) / r, by
-        have := Nat.div_add_mod (a ^ ((p - 1) / x.1.val) % p) r
-        omega⟩
-    have hr_dvd_u : r ∣ x.2.2 * (a ^ ((p - 1) / x.1.val) % p - 1) := dvd_mul_of_dvd_right hr_dvd_v1 _
-    have hr_dvd_1 : r ∣ 1 := by
-      have hsplit : x.2.2 * (a ^ ((p - 1) / x.1.val) % p - 1) =
-          p * (x.2.2 * (a ^ ((p - 1) / x.1.val) % p - 1) / p) + 1 := by
-        have := Nat.div_add_mod (x.2.2 * (a ^ ((p - 1) / x.1.val) % p - 1)) p
-        omega
-      have hr_dvd_pterm : r ∣ p * (x.2.2 * (a ^ ((p - 1) / x.1.val) % p - 1) / p) :=
-        dvd_mul_of_dvd_left hrp _
-      exact (Nat.dvd_add_right hr_dvd_pterm).mp (hsplit ▸ hr_dvd_u)
-    exact hr.not_dvd_one hr_dvd_1
-  have hF_le_d : prodFacs facs ≤ d := Nat.le_of_dvd hd_pos hF_dvd_d
-  have hF_lt_r : prodFacs facs < r := lt_of_le_of_lt hF_le_d hd_lt_r
-  nlinarith
-
-private theorem checkPC_sound : ∀ c : PC, checkPC c = true → c.val.Prime
-  | .L p, h => by
-    simp only [checkPC] at h
-    split_ifs at h with hcond
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
-    exact prime_of_noDiv hcond.1 hcond.2 h
-  | .P p a facs, h => by
-    simp only [checkPC] at h
-    split_ifs at h with hcond
-    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
-    rcases hcond with ⟨⟨⟨⟨⟨hp2, hplt⟩, hFdvd⟩, hFsq⟩, hsort⟩, hpow1⟩
-    have hpow1' : a ^ (p - 1) % p = 1 := by
-      rw [← powMod48_eq a p (p - 1) (by omega)]
-      exact hpow1
-    have hfacs_all : ∀ x ∈ facs, x.1.val.Prime ∧
-        1 ≤ a ^ ((p - 1) / x.1.val) % p ∧
-        (x.2.2 * (a ^ ((p - 1) / x.1.val) % p - 1)) % p = 1 := by
-      have aux : ∀ l : List (PC × ℕ × ℕ),
-          (∀ x ∈ l, sizeOf x.1 < sizeOf (PC.P p a facs)) →
-          checkPC.checkFacs p a l = true →
-          ∀ x ∈ l, x.1.val.Prime ∧
-            1 ≤ a ^ ((p - 1) / x.1.val) % p ∧
-            (x.2.2 * (a ^ ((p - 1) / x.1.val) % p - 1)) % p = 1 := by
-        intro l
-        induction l with
-        | nil => intro _ _ _ hx; simp at hx
-        | cons hd tl ih =>
-          rcases hd with ⟨c, e, u⟩
-          intro hsz hcf x hx
-          simp only [checkPC.checkFacs] at hcf
-          split_ifs at hcf with hstep
-          simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hstep
-          rcases hstep with ⟨⟨hcc, hv1⟩, hbez⟩
-          simp only [List.mem_cons] at hx
-          rcases hx with rfl | hx
-          · have hlt_div : (p - 1) / c.val < 2 ^ 41 :=
-              lt_of_le_of_lt (Nat.div_le_self _ _) (by omega)
-            have hv_eq : powMod48 a p ((p - 1) / c.val) = a ^ ((p - 1) / c.val) % p :=
-              powMod48_eq a p ((p - 1) / c.val) hlt_div
-            have hlt_sz : sizeOf c < sizeOf (PC.P p a facs) := hsz (c, e, u) (by simp)
-            exact ⟨checkPC_sound c hcc, hv_eq ▸ hv1, hv_eq ▸ hbez⟩
-          · exact ih (fun y hy => hsz y (by simp [hy])) hcf x hx
-      refine aux facs (fun x hx => ?_) h
-      have h1 : sizeOf x.1 < sizeOf x := by
-        rcases x with ⟨c, e, u⟩; simp; omega
-      have h2 : sizeOf x < sizeOf facs := List.sizeOf_lt_of_mem hx
-      have h3 : sizeOf facs < sizeOf (PC.P p a facs) := by simp
-      omega
-    exact pocklington_step hp2 facs (Nat.dvd_of_mod_eq_zero hFdvd) hFsq hsort hpow1' hfacs_all
-termination_by c => sizeOf c
-decreasing_by
-  simpa using hlt_sz
-
-private lemma not_semi_of_prime {x : ℕ} (hx : x.Prime) : ¬ IsSemiprime x := by
-  rintro ⟨p, q, hp, hq, rfl⟩
-  rcases hx.eq_one_or_self_of_dvd p (dvd_mul_right p q) with h1 | h2
-  · exact hp.ne_one h1
-  · have := hq.two_le
-    have := hp.pos
-    nlinarith
-
-private lemma not_semi_of_mul3 {a b c x : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
-    (h : a * b * c = x) : ¬ IsSemiprime x := by
-  rintro ⟨p, q, hp, hq, hmul⟩
-  let r := a.minFac
-  have h1 : r.Prime := Nat.minFac_prime (by omega)
-  have h1a : r ∣ a := Nat.minFac_dvd a
-  rcases h1a with ⟨a', ha'⟩
-  have ha'1 : 1 ≤ a' := by
-    have := h1.pos
-    by_contra h0
-    have : a' = 0 := by omega
-    rw [this, mul_zero] at ha'
-    omega
-  have hd : r ∣ p * q := by
-    rw [← hmul, ← h, ha']
-    exact ⟨a' * b * c, by ring⟩
-  rcases h1.dvd_mul.mp hd with hdp | hdq
-  · have heq : r = p := (Nat.prime_dvd_prime_iff_eq h1 hp).mp hdp
-    have hqeq : q = a' * b * c := by
-      have hmul' : p * q = p * (a' * b * c) := by
-        rw [← hmul, ← h, ha', heq]; ring
-      exact Nat.eq_of_mul_eq_mul_left hp.pos hmul'
-    rcases hq.eq_one_or_self_of_dvd c ⟨a' * b, by rw [hqeq]; ring⟩ with h1c | hqc
-    · omega
-    · have : 2 ≤ a' * b := by nlinarith
-      nlinarith
-  · have heq : r = q := (Nat.prime_dvd_prime_iff_eq h1 hq).mp hdq
-    have hpeq : p = a' * b * c := by
-      have hmul' : q * p = q * (a' * b * c) := by
-        rw [mul_comm q p, ← hmul, ← h, ha', heq]; ring
-      exact Nat.eq_of_mul_eq_mul_left hq.pos hmul'
-    rcases hp.eq_one_or_self_of_dvd c ⟨a' * b, by rw [hpeq]; ring⟩ with h1c | hpc
-    · omega
-    · have : 2 ≤ a' * b := by nlinarith
-      nlinarith
-
-private inductive MidCert where
-  | c (a b : ℕ)
-  | q (pc : PC)
-
-private def checkMid (x : ℕ) : MidCert → Bool
-  | .c a b => 2 ≤ a && 2 ≤ b && a * b * 2 ≤ x && x % (a * b) == 0
-  | .q pc => pc.val == x && checkPC pc
-
-private lemma checkMid_sound {x : ℕ} {m : MidCert} (h : checkMid x m = true) :
-    ¬ IsSemiprime x := by
-  cases m with
-  | c a b =>
-    simp only [checkMid, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-    rcases h with ⟨⟨⟨ha, hb⟩, hle⟩, hmod⟩
-    have hdvd : a * b ∣ x := Nat.dvd_of_mod_eq_zero hmod
-    have hc : 2 ≤ x / (a * b) := by
-      rw [Nat.le_div_iff_mul_le (by nlinarith)]
-      nlinarith
-    exact not_semi_of_mul3 ha hb hc (Nat.mul_div_cancel' hdvd)
-  | q pc =>
-    simp only [checkMid, Bool.and_eq_true, beq_iff_eq] at h
-    rw [← h.1]
-    exact not_semi_of_prime (checkPC_sound pc h.2)
-
-private inductive MidTree where
-  | e
-  | l (m : MidCert)
-  | n (mid : ℕ) (lt rt : MidTree)
-
-private def checkTree : ℕ → ℕ → MidTree → Bool
-  | lo, hi, .e => lo == hi
-  | lo, hi, .l m => if lo + 1 == hi then checkMid lo m else false
-  | lo, hi, .n mid lt rt =>
-    if lo ≤ mid && mid ≤ hi && checkTree lo mid lt then checkTree mid hi rt else false
-
-private lemma checkTree_sound :
-    ∀ (t : MidTree) (lo hi : ℕ), checkTree lo hi t = true →
-      ∀ x, lo ≤ x → x < hi → ¬ IsSemiprime x := by
-  intro t
-  induction t with
-  | e =>
-    intro lo hi h x h1 h2
-    simp only [checkTree, beq_iff_eq] at h
-    omega
-  | l m =>
-    intro lo hi h x h1 h2
-    simp only [checkTree] at h
-    split_ifs at h with heq
-    simp only [beq_iff_eq] at heq
-    have : x = lo := by omega
-    subst this
-    exact checkMid_sound h
-  | n mid lt rt ihl ihr =>
-    intro lo hi h x h1 h2
-    simp only [checkTree] at h
-    split_ifs at h with hstep
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hstep
-    by_cases hx : x < mid
-    · exact ihl lo mid hstep.2 x h1 hx
-    · exact ihr mid hi h x (by omega) h2
-
-private lemma count_semiprime_gap [DecidablePred IsSemiprime] {s1 s2 : ℕ} (hlt : s1 < s2)
-    (hs1 : IsSemiprime s1) (hmid : ∀ x, s1 < x → x < s2 → ¬ IsSemiprime x) :
-    Nat.count IsSemiprime s2 = Nat.count IsSemiprime s1 + 1 := by
-  have step : ∀ k, s1 + 1 ≤ k → k ≤ s2 →
-      Nat.count IsSemiprime k = Nat.count IsSemiprime (s1 + 1) := by
-    intro k hk1 hk2
-    induction k with
-    | zero => omega
-    | succ k ih =>
-      by_cases hkeq : k = s1
-      · subst hkeq; rfl
-      · rw [Nat.count_succ, if_neg (hmid k (by omega) (by omega)), add_zero]
-        exact ih (by omega) (by omega)
-  rw [step s2 (by omega) (le_refl _), Nat.count_succ, if_pos hs1]
-
-private lemma exists_gap_of_witness {n s1 : ℕ} (hn : 0 < n)
-    (hs1 : IsSemiprime s1) (hs2 : IsSemiprime (s1 + n))
-    (hmid : ∀ x, s1 < x → x < s1 + n → ¬ IsSemiprime x) :
-    ∃ k : ℕ, 0 < k ∧ gap k = n := by
+private theorem exists_gap_eq_of_consecutive (a b : ℕ) (ha : IsSemiprime a)
+    (hb : IsSemiprime b) (hab : a < b)
+    (hbetween : ∀ m, a < m → m < b → ¬ IsSemiprime m) :
+    ∃ k : ℕ, 0 < k ∧ gap k = b - a := by
   classical
-  refine ⟨Nat.count IsSemiprime s1 + 1, Nat.succ_pos _, ?_⟩
+  have he : Nat.count IsSemiprime (a+1) = Nat.count IsSemiprime b := by
+    apply le_antisymm (Nat.count_monotone _ hab)
+    by_contra! hn
+    obtain ⟨m, hm, h⟩ := Nat.exists_of_count_lt_count hn
+    exact hbetween m hm.1 hm.2 h
+  rw [Nat.count_succ_eq_succ_count ha] at he
+  refine ⟨Nat.count IsSemiprime a + 1, Nat.succ_pos _, ?_⟩
   simp only [gap, semiprime, Nat.add_sub_cancel]
-  have h1 : Nat.nth IsSemiprime (Nat.count IsSemiprime s1) = s1 :=
-    Nat.nth_count hs1
-  have hc : Nat.count IsSemiprime (s1 + n) = Nat.count IsSemiprime s1 + 1 :=
-    count_semiprime_gap (by omega) hs1 hmid
-  have h2 : Nat.nth IsSemiprime (Nat.count IsSemiprime s1 + 1) = s1 + n := by
-    rw [← hc]
-    exact Nat.nth_count hs2
-  rw [h1, h2]
+  rw [he, Nat.nth_count hb, Nat.nth_count ha]
+
+private theorem not_isSemiprime_of_prime (p : ℕ) (hp : p.Prime) : ¬ IsSemiprime p := by
+  rintro ⟨q, r, hq, hr, rfl⟩
+  exact Nat.not_prime_mul hq.ne_one hr.ne_one hp
+
+private theorem factorLength_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
+    (a*b).primeFactorsList.length = a.primeFactorsList.length + b.primeFactorsList.length := by
+  simpa using (Nat.perm_primeFactorsList_mul ha hb).length_eq
+
+private theorem factorLength_pos {d : ℕ} (h : 2 ≤ d) : 0 < d.primeFactorsList.length := by
+  by_contra! hn
+  have he := (Nat.primeFactorsList_eq_nil d).mp (List.length_eq_zero_iff.mp (by omega))
   omega
 
-private structure GapCert where
-  g : ℕ
-  s1 : ℕ
-  c1 : PC
-  c2 : PC
-  c3 : PC
-  c4 : PC
-  mids : MidTree
+private theorem not_isSemiprime_of_mul3 (m a b c : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b)
+    (hc : 2 ≤ c) (hm : m = a*b*c) : ¬ IsSemiprime m := by
+  rintro ⟨p, q, hp, hq, he⟩
+  have hlen : m.primeFactorsList.length = 2 := by
+    rw [he, factorLength_mul hp.ne_zero hq.ne_zero, Nat.primeFactorsList_prime hp,
+      Nat.primeFactorsList_prime hq]
+    rfl
+  have h₁ := factorLength_pos ha
+  have h₂ := factorLength_pos hb
+  have h₃ := factorLength_pos hc
+  have h₄ : a*b ≠ 0 := Nat.mul_ne_zero (by omega) (by omega)
+  rw [hm, factorLength_mul h₄ (by omega), factorLength_mul (by omega) (by omega)] at hlen
+  omega
 
-private def checkGap (gc : GapCert) : Bool :=
-  0 < gc.g &&
-  gc.c1.val * gc.c2.val == gc.s1 &&
-  checkPC gc.c1 &&
-  checkPC gc.c2 &&
-  gc.c3.val * gc.c4.val == gc.s1 + gc.g &&
-  checkPC gc.c3 &&
-  checkPC gc.c4 &&
-  checkTree (gc.s1 + 1) (gc.s1 + gc.g) gc.mids
+-- Batch trial division. A common multiple M of [1,bound] lets one gcd test
+-- all trial divisors at once. The balanced traversal checks M independently.
+private def dividesBlock (m : ℕ) : ℕ → ℕ → Bool
+  | 0, s => m % (s+1) == 0
+  | k+1, s => dividesBlock m k s && dividesBlock m k (s+2^k)
 
-private lemma checkGap_sound {gc : GapCert} (h : checkGap gc = true) :
-    ∃ k : ℕ, 0 < k ∧ gap k = gc.g := by
-  simp only [checkGap, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  rcases h with ⟨⟨⟨⟨⟨⟨⟨hg, hs1⟩, hc1⟩, hc2⟩, hs2⟩, hc3⟩, hc4⟩, hmids⟩
-  refine exists_gap_of_witness (s1 := gc.s1) hg ?_ ?_ ?_
-  · exact ⟨gc.c1.val, gc.c2.val, checkPC_sound gc.c1 hc1, checkPC_sound gc.c2 hc2, hs1.symm⟩
-  · exact ⟨gc.c3.val, gc.c4.val, checkPC_sound gc.c3 hc3, checkPC_sound gc.c4 hc4, hs2.symm⟩
-  · intro x hx1 hx2
-    exact checkTree_sound gc.mids (gc.s1 + 1) (gc.s1 + gc.g) hmids x (by omega) hx2
+private theorem dividesBlock_sound {m k s : ℕ} (h : dividesBlock m k s = true) :
+    ∀ d, s < d → d ≤ s+2^k → d ∣ m := by
+  induction k generalizing s with
+  | zero =>
+    intro d hlo hhi
+    have hd : d = s+1 := by simp only [pow_zero] at hhi; omega
+    subst d
+    exact Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h)
+  | succ k ih =>
+    obtain ⟨hl, hr⟩ := Bool.and_eq_true_iff.mp h
+    intro d hlo hhi
+    by_cases hd : d ≤ s+2^k
+    · exact ih hl d hlo hd
+    · exact ih hr d (by omega) (by rw [pow_succ] at hhi; omega)
 
-private def checkRange : ℕ → ℕ → List GapCert → Bool
-  | cur, hi, [] => cur == hi
-  | cur, hi, gc :: rest =>
-    if gc.g == cur && checkGap gc then checkRange (cur + 1) hi rest else false
+private def isPrimeSmallB (bound modulus p : ℕ) : Bool :=
+  decide (2 ≤ p ∧ p < (bound+1)^2 ∧ Nat.gcd p modulus = 1)
 
-private lemma checkRange_sound :
-    ∀ (l : List GapCert) (cur hi : ℕ), checkRange cur hi l = true →
-      ∀ n, cur ≤ n → n < hi → ∃ k : ℕ, 0 < k ∧ gap k = n := by
-  intro l
-  induction l with
-  | nil =>
-    intro cur hi h n h1 h2
-    simp only [checkRange, beq_iff_eq] at h
-    omega
-  | cons gc rest ih =>
-    intro cur hi h n h1 h2
-    simp only [checkRange] at h
-    split_ifs at h with hstep
-    simp only [Bool.and_eq_true, beq_iff_eq] at hstep
-    by_cases hne : n = cur
-    · subst hne
-      rw [← hstep.1]
-      exact checkGap_sound hstep.2
-    · exact ih (cur + 1) hi h n (by omega) h2
+private theorem isPrimeSmallB_sound {b M p : ℕ} (hM : ∀ d, 0 < d → d ≤ b → d ∣ M)
+    (h : isPrimeSmallB b M p = true) : p.Prime := by
+  obtain ⟨hp, hs, hg⟩ := of_decide_eq_true h
+  by_contra hn
+  have ht := Nat.minFac_sq_le_self (by omega : 0 < p) hn
+  have hb : p.minFac ≤ b := by nlinarith
+  have hd := (Nat.minFac_prime (by omega : p ≠ 1)).two_le
+  have hdvd := Nat.dvd_gcd (Nat.minFac_dvd p) (hM _ (by omega) hb)
+  rw [hg, Nat.dvd_one] at hdvd
+  omega
 
-private def chunk1 : List GapCert := [
-  ⟨1,9,(.L 3),(.L 3),(.L 2),(.L 5),.e⟩,
-  ⟨2,4,(.L 2),(.L 2),(.L 2),(.L 3),(.l (.q (.L 5)))⟩,
-  ⟨3,6,(.L 2),(.L 3),(.L 3),(.L 3),(.n 8 (.l (.q (.L 7))) (.l (.c 2 2)))⟩,
-  ⟨4,10,(.L 2),(.L 5),(.L 2),(.L 7),(.n 12 (.l (.q (.L 11))) (.n 13 (.l (.c 2 2)) (.l (.q (.L 13)))))⟩,
-  ⟨5,69,(.L 3),(.L 23),(.L 2),(.L 37),(.n 72 (.n 71 (.l (.c 2 5)) (.l (.q (.L 71)))) (.n 73 (.l (.c 2 2)) (.l (.q (.L 73)))))⟩,
-  ⟨6,15,(.L 3),(.L 5),(.L 3),(.L 7),(.n 18 (.n 17 (.l (.c 2 2)) (.l (.q (.L 17)))) (.n 19 (.l (.c 2 3)) (.n 20 (.l (.q (.L 19))) (.l (.c 2 2)))))⟩,
-  ⟨7,26,(.L 2),(.L 13),(.L 3),(.L 11),(.n 30 (.n 28 (.l (.c 3 3)) (.n 29 (.l (.c 2 2)) (.l (.q (.L 29))))) (.n 31 (.l (.c 2 3)) (.n 32 (.l (.q (.L 31))) (.l (.c 2 2)))))⟩,
-  ⟨8,169,(.L 13),(.L 13),(.L 3),(.L 59),(.n 173 (.n 171 (.l (.c 2 5)) (.n 172 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 175 (.n 174 (.l (.q (.L 173))) (.l (.c 2 3))) (.n 176 (.l (.c 5 5)) (.l (.c 2 2)))))⟩,
-  ⟨9,146,(.L 2),(.L 73),(.L 5),(.L 31),(.n 151 (.n 149 (.n 148 (.l (.c 3 7)) (.l (.c 2 2))) (.n 150 (.l (.q (.L 149))) (.l (.c 2 3)))) (.n 153 (.n 152 (.l (.q (.L 151))) (.l (.c 2 2))) (.n 154 (.l (.c 3 3)) (.l (.c 2 7)))))⟩,
-  ⟨10,237,(.L 3),(.L 79),(.L 13),(.L 19),(.n 242 (.n 240 (.n 239 (.l (.c 2 7)) (.l (.q (.L 239)))) (.n 241 (.l (.c 2 2)) (.l (.q (.L 241))))) (.n 244 (.n 243 (.l (.c 2 11)) (.l (.c 3 3))) (.n 245 (.l (.c 2 2)) (.n 246 (.l (.c 5 7)) (.l (.c 2 3))))))⟩
-]
-private theorem chunk1_ok : checkRange 1 11 chunk1 = true := by rfl
+private def modulus0 : ℕ := 0x1
+private theorem cover0 : ∀ d, 0 < d → d ≤ 1 → d ∣ modulus0 :=
+  dividesBlock_sound (k := 0) (s := 0) (by decide +kernel)
 
-private def chunk2 : List GapCert := [
-  ⟨11,95,(.L 5),(.L 19),(.L 2),(.L 53),(.n 101 (.n 98 (.n 97 (.l (.c 2 2)) (.l (.q (.L 97)))) (.n 99 (.l (.c 2 7)) (.n 100 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 103 (.n 102 (.l (.q (.L 101))) (.l (.c 2 3))) (.n 104 (.l (.q (.L 103))) (.n 105 (.l (.c 2 2)) (.l (.c 3 5))))))⟩,
-  ⟨12,1082,(.L 2),(.L 541),(.L 2),(.L 547),(.n 1088 (.n 1085 (.n 1084 (.l (.c 3 19)) (.l (.c 2 2))) (.n 1086 (.l (.c 5 7)) (.n 1087 (.l (.c 2 3)) (.l (.q (.L 1087)))))) (.n 1091 (.n 1089 (.l (.c 2 2)) (.n 1090 (.l (.c 3 3)) (.l (.c 2 5)))) (.n 1092 (.l (.q (.L 1091))) (.n 1093 (.l (.c 2 2)) (.l (.q (.L 1093)))))))⟩,
-  ⟨13,818,(.L 2),(.L 409),(.L 3),(.L 277),(.n 825 (.n 822 (.n 820 (.l (.c 3 3)) (.n 821 (.l (.c 2 2)) (.l (.q (.L 821))))) (.n 823 (.l (.c 2 3)) (.n 824 (.l (.q (.L 823))) (.l (.c 2 2))))) (.n 828 (.n 826 (.l (.c 3 5)) (.n 827 (.l (.c 2 7)) (.l (.q (.L 827))))) (.n 829 (.l (.c 2 2)) (.n 830 (.l (.q (.L 829))) (.l (.c 2 5))))))⟩,
-  ⟨14,597,(.L 3),(.L 199),(.L 13),(.L 47),(.n 604 (.n 601 (.n 599 (.l (.c 2 13)) (.n 600 (.l (.q (.L 599))) (.l (.c 2 2)))) (.n 602 (.l (.q (.L 601))) (.n 603 (.l (.c 2 7)) (.l (.c 3 3))))) (.n 607 (.n 605 (.l (.c 2 2)) (.n 606 (.l (.c 5 11)) (.l (.c 2 3)))) (.n 609 (.n 608 (.l (.q (.L 607))) (.l (.c 2 2))) (.n 610 (.l (.c 3 7)) (.l (.c 2 5))))))⟩,
-  ⟨15,1603,(.L 7),(.L 229),(.L 2),(.L 809),(.n 1611 (.n 1607 (.n 1605 (.l (.c 2 2)) (.n 1606 (.l (.c 3 5)) (.l (.c 2 11)))) (.n 1609 (.n 1608 (.l (.q (.L 1607))) (.l (.c 2 2))) (.n 1610 (.l (.q (.L 1609))) (.l (.c 2 5))))) (.n 1614 (.n 1612 (.l (.c 3 3)) (.n 1613 (.l (.c 2 2)) (.l (.q (.L 1613))))) (.n 1616 (.n 1615 (.l (.c 2 3)) (.l (.c 5 17))) (.n 1617 (.l (.c 2 2)) (.l (.c 3 7))))))⟩,
-  ⟨16,2705,(.L 5),(.L 541),(.L 3),(.L 907),(.n 2713 (.n 2709 (.n 2707 (.l (.c 2 3)) (.n 2708 (.l (.q (.P 2707 2 [((.L 11),1,452),((.L 41),1,2278)]))) (.l (.c 2 2)))) (.n 2711 (.n 2710 (.l (.c 3 3)) (.l (.c 2 5))) (.n 2712 (.l (.q (.P 2711 2 [((.L 271),1,2658)]))) (.l (.c 2 2))))) (.n 2717 (.n 2715 (.n 2714 (.l (.q (.P 2713 2 [((.L 113),1,118)]))) (.l (.c 2 23))) (.n 2716 (.l (.c 3 5)) (.l (.c 2 2)))) (.n 2719 (.n 2718 (.l (.c 11 13)) (.l (.c 2 3))) (.n 2720 (.l (.q (.P 2719 2 [((.L 151),1,814)]))) (.l (.c 2 2))))))⟩,
-  ⟨17,2078,(.L 2),(.L 1039),(.L 5),(.L 419),(.n 2087 (.n 2083 (.n 2081 (.n 2080 (.l (.c 3 3)) (.l (.c 2 2))) (.n 2082 (.l (.q (.L 2081))) (.l (.c 2 3)))) (.n 2085 (.n 2084 (.l (.q (.L 2083))) (.l (.c 2 2))) (.n 2086 (.l (.c 3 5)) (.l (.c 2 7))))) (.n 2091 (.n 2089 (.n 2088 (.l (.q (.L 2087))) (.l (.c 2 2))) (.n 2090 (.l (.q (.L 2089))) (.l (.c 2 5)))) (.n 2093 (.n 2092 (.l (.c 3 17)) (.l (.c 2 2))) (.n 2094 (.l (.c 7 13)) (.l (.c 2 3))))))⟩,
-  ⟨18,4511,(.L 13),(.L 347),(.L 7),(.L 647),(.n 4520 (.n 4516 (.n 4514 (.n 4513 (.l (.c 2 2)) (.l (.q (.P 4513 5 [((.L 2),5,2256),((.L 47),1,3803)])))) (.n 4515 (.l (.c 2 37)) (.l (.c 3 5)))) (.n 4518 (.n 4517 (.l (.c 2 2)) (.l (.q (.P 4517 2 [((.L 1129),1,2108)])))) (.n 4519 (.l (.c 2 3)) (.l (.q (.P 4519 2 [((.L 251),1,992)])))))) (.n 4524 (.n 4522 (.n 4521 (.l (.c 2 2)) (.l (.c 3 11))) (.n 4523 (.l (.c 2 7)) (.l (.q (.P 4523 3 [((.L 17),1,2550),((.L 19),1,4150)]))))) (.n 4526 (.n 4525 (.l (.c 2 2)) (.l (.c 5 5))) (.n 4527 (.l (.c 2 31)) (.n 4528 (.l (.c 3 3)) (.l (.c 2 2)))))))⟩,
-  ⟨19,1418,(.L 2),(.L 709),(.L 3),(.L 479),(.n 1428 (.n 1423 (.n 1421 (.n 1420 (.l (.c 3 11)) (.l (.c 2 2))) (.n 1422 (.l (.c 7 7)) (.l (.c 2 3)))) (.n 1425 (.n 1424 (.l (.q (.L 1423))) (.l (.c 2 2))) (.n 1426 (.l (.c 3 5)) (.n 1427 (.l (.c 2 23)) (.l (.q (.L 1427))))))) (.n 1432 (.n 1430 (.n 1429 (.l (.c 2 2)) (.l (.q (.L 1429)))) (.n 1431 (.l (.c 2 5)) (.l (.c 3 3)))) (.n 1434 (.n 1433 (.l (.c 2 2)) (.l (.q (.L 1433)))) (.n 1435 (.l (.c 2 3)) (.n 1436 (.l (.c 5 7)) (.l (.c 2 2)))))))⟩,
-  ⟨20,2681,(.L 7),(.L 383),(.L 37),(.L 73),(.n 2691 (.n 2686 (.n 2684 (.n 2683 (.l (.c 2 3)) (.l (.q (.P 2683 2 [((.L 149),1,251)])))) (.n 2685 (.l (.c 2 2)) (.l (.c 3 5)))) (.n 2688 (.n 2687 (.l (.c 2 17)) (.l (.q (.P 2687 2 [((.L 79),1,2060)])))) (.n 2689 (.l (.c 2 2)) (.n 2690 (.l (.q (.P 2689 13 [((.L 2),7,1344)]))) (.l (.c 2 5)))))) (.n 2696 (.n 2693 (.n 2692 (.l (.c 3 3)) (.l (.c 2 2))) (.n 2694 (.l (.q (.P 2693 2 [((.L 673),1,2334)]))) (.n 2695 (.l (.c 2 3)) (.l (.c 5 7))))) (.n 2698 (.n 2697 (.l (.c 2 2)) (.l (.c 3 29))) (.n 2699 (.l (.c 2 19)) (.n 2700 (.l (.q (.P 2699 2 [((.L 71),1,2506)]))) (.l (.c 2 2)))))))⟩
-]
-private theorem chunk2_ok : checkRange 11 21 chunk2 = true := by rfl
+private def modulus1 : ℕ := 0x2
+private theorem cover1 : ∀ d, 0 < d → d ≤ 2 → d ∣ modulus1 :=
+  dividesBlock_sound (k := 1) (s := 0) (by decide +kernel)
 
-private def chunk3 : List GapCert := [
-  ⟨21,14545,(.L 5),(.P 2909 2 [((.L 727),1,194)]),(.L 2),(.P 7283 2 [((.L 331),1,6064)]),(.n 14556 (.n 14551 (.n 14548 (.n 14547 (.l (.c 2 7)) (.l (.c 3 13))) (.n 14549 (.l (.c 2 2)) (.n 14550 (.l (.q (.P 14549 2 [((.P 3637 2 [((.L 101),1,840)]),1,970)]))) (.l (.c 2 3))))) (.n 14553 (.n 14552 (.l (.q (.P 14551 2 [((.L 5),2,2393),((.L 97),1,1214)]))) (.l (.c 2 2))) (.n 14554 (.l (.c 3 3)) (.n 14555 (.l (.c 2 19)) (.l (.c 5 41)))))) (.n 14561 (.n 14558 (.n 14557 (.l (.c 2 2)) (.l (.q (.P 14557 2 [((.L 1213),1,10245)])))) (.n 14559 (.l (.c 2 29)) (.n 14560 (.l (.c 3 23)) (.l (.c 2 2))))) (.n 14563 (.n 14562 (.l (.q (.P 14561 6 [((.L 2),5,7280),((.L 13),1,1947)]))) (.l (.c 2 3))) (.n 14564 (.l (.q (.P 14563 2 [((.L 809),1,12945)]))) (.n 14565 (.l (.c 2 2)) (.l (.c 3 5)))))))⟩,
-  ⟨22,13863,(.L 3),(.P 4621 2 [((.L 7),1,2941),((.L 11),1,1004)]),(.L 5),(.P 2777 2 [((.L 347),1,893)]),(.n 13874 (.n 13869 (.n 13866 (.n 13865 (.l (.c 2 2)) (.l (.c 5 47))) (.n 13867 (.l (.c 2 3)) (.n 13868 (.l (.c 7 7)) (.l (.c 2 2))))) (.n 13871 (.n 13870 (.l (.c 3 3)) (.l (.c 2 5))) (.n 13872 (.l (.c 11 13)) (.n 13873 (.l (.c 2 2)) (.l (.q (.P 13873 2 [((.L 17),2,4307)]))))))) (.n 13879 (.n 13876 (.n 13875 (.l (.c 2 7)) (.l (.c 3 5))) (.n 13877 (.l (.c 2 2)) (.n 13878 (.l (.q (.P 13877 2 [((.P 3469 2 [((.L 17),2,371)]),1,6476)]))) (.l (.c 2 3))))) (.n 13882 (.n 13880 (.l (.q (.P 13879 2 [((.L 257),1,4282)]))) (.n 13881 (.l (.c 2 2)) (.l (.c 3 7)))) (.n 13883 (.l (.c 2 11)) (.n 13884 (.l (.q (.P 13883 2 [((.L 631),1,441)]))) (.l (.c 2 2)))))))⟩,
-  ⟨23,37551,(.L 3),(.P 12517 2 [((.L 149),1,243)]),(.L 2),(.P 18787 2 [((.L 31),1,9175),((.L 101),1,18714)]),(.n 37563 (.n 37557 (.n 37554 (.n 37553 (.l (.c 2 2)) (.l (.c 17 47))) (.n 37555 (.l (.c 2 3)) (.n 37556 (.l (.c 5 7)) (.l (.c 2 2))))) (.n 37560 (.n 37558 (.l (.c 3 3)) (.n 37559 (.l (.c 2 89)) (.l (.c 23 23)))) (.n 37561 (.l (.c 2 2)) (.n 37562 (.l (.q (.P 37561 2 [((.L 313),1,7108)]))) (.l (.c 2 7)))))) (.n 37568 (.n 37565 (.n 37564 (.l (.c 3 19)) (.l (.c 2 2))) (.n 37566 (.l (.c 5 11)) (.n 37567 (.l (.c 2 3)) (.l (.q (.P 37567 2 [((.L 2087),1,5867)])))))) (.n 37571 (.n 37569 (.l (.c 2 2)) (.n 37570 (.l (.c 3 7)) (.l (.c 2 5)))) (.n 37572 (.l (.q (.P 37571 2 [((.L 17),2,7225)]))) (.n 37573 (.l (.c 2 2)) (.l (.q (.P 37573 2 [((.L 31),1,23006),((.L 101),1,26507)]))))))))⟩,
-  ⟨24,6559,(.L 7),(.L 937),(.L 29),(.L 227),(.n 6571 (.n 6565 (.n 6562 (.n 6561 (.l (.c 2 2)) (.l (.c 3 3))) (.n 6563 (.l (.c 2 17)) (.n 6564 (.l (.q (.P 6563 2 [((.L 193),1,4956)]))) (.l (.c 2 2))))) (.n 6568 (.n 6566 (.l (.c 5 13)) (.n 6567 (.l (.c 2 7)) (.l (.c 3 11)))) (.n 6569 (.l (.c 2 2)) (.n 6570 (.l (.q (.P 6569 2 [((.L 821),1,1185)]))) (.l (.c 2 3)))))) (.n 6577 (.n 6574 (.n 6572 (.l (.q (.P 6571 2 [((.L 3),2,3183),((.L 73),1,5878)]))) (.n 6573 (.l (.c 2 2)) (.l (.c 3 7)))) (.n 6575 (.l (.c 2 19)) (.n 6576 (.l (.c 5 5)) (.l (.c 2 2))))) (.n 6580 (.n 6578 (.l (.q (.P 6577 2 [((.L 137),1,3350)]))) (.n 6579 (.l (.c 2 11)) (.l (.c 3 3)))) (.n 6581 (.l (.c 2 2)) (.n 6582 (.l (.q (.P 6581 2 [((.L 7),1,5982),((.L 47),1,1071)]))) (.l (.c 2 3)))))))⟩,
-  ⟨25,16053,(.L 3),(.P 5351 2 [((.L 107),1,5309)]),(.L 2),(.P 8039 2 [((.P 4019 2 [((.L 7),2,2438),((.L 41),1,3026)]),1,2680)]),(.n 16066 (.n 16060 (.n 16057 (.n 16055 (.l (.c 2 23)) (.n 16056 (.l (.c 5 13)) (.l (.c 2 2)))) (.n 16058 (.l (.q (.P 16057 2 [((.L 223),1,9758)]))) (.n 16059 (.l (.c 2 7)) (.l (.c 3 53))))) (.n 16063 (.n 16061 (.l (.c 2 2)) (.n 16062 (.l (.q (.P 16061 3 [((.L 11),1,13647),((.L 73),1,9325)]))) (.l (.c 2 3)))) (.n 16064 (.l (.q (.P 16063 2 [((.P 2677 2 [((.L 223),1,825)]),1,8159)]))) (.n 16065 (.l (.c 2 2)) (.l (.c 3 3)))))) (.n 16072 (.n 16069 (.n 16067 (.l (.c 2 29)) (.n 16068 (.l (.q (.P 16067 2 [((.L 277),1,13292)]))) (.l (.c 2 2)))) (.n 16070 (.l (.q (.P 16069 2 [((.L 13),1,12259),((.L 103),1,8098)]))) (.n 16071 (.l (.c 2 5)) (.l (.c 3 11))))) (.n 16075 (.n 16073 (.l (.c 2 2)) (.n 16074 (.l (.q (.P 16073 3 [((.L 7),2,2262),((.L 41),1,4583)]))) (.l (.c 2 3)))) (.n 16076 (.l (.c 5 5)) (.n 16077 (.l (.c 2 2)) (.l (.c 3 23)))))))⟩,
-  ⟨26,55805,(.L 5),(.P 11161 3 [((.L 3),2,4991),((.L 31),1,2729)]),(.L 31),(.L 1801),(.n 55818 (.n 55812 (.n 55809 (.n 55807 (.l (.c 2 3)) (.n 55808 (.l (.q (.P 55807 2 [((.L 71),1,13042),((.L 131),1,14949)]))) (.l (.c 2 2)))) (.n 55810 (.l (.c 3 3)) (.n 55811 (.l (.c 2 5)) (.l (.c 7 7))))) (.n 55815 (.n 55813 (.l (.c 2 2)) (.n 55814 (.l (.q (.P 55813 2 [((.P 4651 2 [((.L 5),2,1688),((.L 31),1,3591)]),1,43451)]))) (.l (.c 2 11)))) (.n 55816 (.l (.c 3 5)) (.n 55817 (.l (.c 2 2)) (.l (.q (.P 55817 2 [((.P 6977 2 [((.L 109),1,4122)]),1,17949)]))))))) (.n 55824 (.n 55821 (.n 55819 (.l (.c 2 3)) (.n 55820 (.l (.q (.P 55819 2 [((.L 443),1,31621)]))) (.l (.c 2 2)))) (.n 55822 (.l (.c 3 23)) (.n 55823 (.l (.c 2 13)) (.l (.q (.P 55823 2 [((.L 19),1,24608),((.L 113),1,10184)])))))) (.n 55827 (.n 55825 (.l (.c 2 2)) (.n 55826 (.l (.c 5 5)) (.l (.c 2 103)))) (.n 55829 (.n 55828 (.l (.c 3 3)) (.l (.c 2 2))) (.n 55830 (.l (.q (.P 55829 2 [((.L 821),1,44283)]))) (.l (.c 2 3)))))))⟩,
-  ⟨27,26707,(.L 17),(.L 1571),(.L 2),(.P 13367 3 [((.L 163),1,5442)]),(.n 26721 (.n 26714 (.n 26711 (.n 26709 (.l (.c 2 2)) (.n 26710 (.l (.c 3 29)) (.l (.c 2 5)))) (.n 26712 (.l (.q (.P 26711 2 [((.P 2671 2 [((.L 89),1,2505)]),1,4491)]))) (.n 26713 (.l (.c 2 2)) (.l (.q (.P 26713 2 [((.L 3),2,22412),((.L 53),1,4695)])))))) (.n 26717 (.n 26715 (.l (.c 2 19)) (.n 26716 (.l (.c 3 5)) (.l (.c 2 2)))) (.n 26719 (.n 26718 (.l (.q (.P 26717 2 [((.P 6679 3 [((.L 3),2,4138),((.L 53),1,3778)]),1,12468)]))) (.l (.c 2 3))) (.n 26720 (.l (.c 7 11)) (.l (.c 2 2)))))) (.n 26727 (.n 26724 (.n 26722 (.l (.c 3 3)) (.n 26723 (.l (.c 2 31)) (.l (.q (.P 26723 2 [((.L 431),1,10801)]))))) (.n 26725 (.l (.c 2 2)) (.n 26726 (.l (.c 5 5)) (.l (.c 2 7))))) (.n 26730 (.n 26728 (.l (.c 3 59)) (.n 26729 (.l (.c 2 2)) (.l (.q (.P 26729 2 [((.L 257),1,2005)]))))) (.n 26732 (.n 26731 (.l (.c 2 3)) (.l (.q (.P 26731 3 [((.L 3),5,13844)])))) (.n 26733 (.l (.c 2 2)) (.l (.c 3 7)))))))⟩,
-  ⟨28,17965,(.L 5),(.P 3593 2 [((.L 449),1,1874)]),(.L 19),(.L 947),(.n 17979 (.n 17972 (.n 17969 (.n 17967 (.l (.c 2 13)) (.n 17968 (.l (.c 3 53)) (.l (.c 2 2)))) (.n 17970 (.l (.c 7 17)) (.n 17971 (.l (.c 2 3)) (.l (.q (.P 17971 2 [((.L 599),1,3613)])))))) (.n 17975 (.n 17973 (.l (.c 2 2)) (.n 17974 (.l (.c 3 3)) (.l (.c 2 11)))) (.n 17977 (.n 17976 (.l (.c 5 5)) (.l (.c 2 2))) (.n 17978 (.l (.q (.P 17977 5 [((.L 2),3,8988),((.L 107),1,6547)]))) (.l (.c 2 89)))))) (.n 17986 (.n 17982 (.n 17980 (.l (.c 3 13)) (.n 17981 (.l (.c 2 2)) (.l (.q (.P 17981 2 [((.L 29),1,11846),((.L 31),1,6443)]))))) (.n 17984 (.n 17983 (.l (.c 2 3)) (.l (.c 7 7))) (.n 17985 (.l (.c 2 2)) (.l (.c 3 5))))) (.n 17989 (.n 17987 (.l (.c 2 17)) (.n 17988 (.l (.q (.P 17987 2 [((.L 23),2,2521)]))) (.l (.c 2 2)))) (.n 17991 (.n 17990 (.l (.q (.P 17989 2 [((.L 1499),1,7692)]))) (.l (.c 2 5))) (.n 17992 (.l (.c 3 3)) (.l (.c 2 2)))))))⟩,
-  ⟨29,308918,(.L 2),(.P 154459 2 [((.P 8581 3 [((.L 11),1,655),((.L 13),1,2714)]),1,119915)]),(.L 227),(.L 1361),(.n 308933 (.n 308926 (.n 308922 (.n 308920 (.l (.c 3 13)) (.n 308921 (.l (.c 2 2)) (.l (.c 19 71)))) (.n 308924 (.n 308923 (.l (.c 2 3)) (.l (.q (.P 308923 2 [((.P 51487 2 [((.P 8581 3 [((.L 11),1,655),((.L 13),1,2714)]),1,48218)]),1,245177)])))) (.n 308925 (.l (.c 2 2)) (.l (.c 3 3))))) (.n 308929 (.n 308927 (.l (.c 2 83)) (.n 308928 (.l (.q (.P 308927 2 [((.L 1861),1,266592)]))) (.l (.c 2 2)))) (.n 308931 (.n 308930 (.l (.q (.P 308929 2 [((.L 1609),1,88402)]))) (.l (.c 2 5))) (.n 308932 (.l (.c 3 7)) (.l (.c 2 2)))))) (.n 308940 (.n 308936 (.n 308934 (.l (.q (.P 308933 2 [((.L 13),2,245270),((.L 457),1,210086)]))) (.n 308935 (.l (.c 2 3)) (.l (.c 5 11)))) (.n 308938 (.n 308937 (.l (.c 2 2)) (.l (.c 3 29))) (.n 308939 (.l (.c 2 7)) (.l (.q (.P 308939 2 [((.P 22067 2 [((.L 17),1,9097),((.L 59),1,3101)]),1,36338)])))))) (.n 308943 (.n 308941 (.l (.c 2 2)) (.n 308942 (.l (.c 17 17)) (.l (.c 2 113)))) (.n 308945 (.n 308944 (.l (.c 3 3)) (.l (.c 2 2))) (.n 308946 (.l (.c 5 7)) (.l (.c 2 3)))))))⟩,
-  ⟨30,32777,(.L 73),(.L 449),(.L 53),(.L 619),(.n 32792 (.n 32785 (.n 32781 (.n 32779 (.l (.c 2 3)) (.n 32780 (.l (.q (.P 32779 2 [((.L 607),1,6393)]))) (.l (.c 2 2)))) (.n 32783 (.n 32782 (.l (.c 3 7)) (.l (.c 2 37))) (.n 32784 (.l (.q (.P 32783 2 [((.L 443),1,16306)]))) (.l (.c 2 2))))) (.n 32788 (.n 32786 (.l (.c 5 79)) (.n 32787 (.l (.c 2 13)) (.l (.c 3 3)))) (.n 32790 (.n 32789 (.l (.c 2 2)) (.l (.q (.P 32789 2 [((.L 1171),1,14031)])))) (.n 32791 (.l (.c 2 3)) (.l (.c 11 11)))))) (.n 32799 (.n 32795 (.n 32793 (.l (.c 2 2)) (.n 32794 (.l (.c 3 17)) (.l (.c 2 19)))) (.n 32797 (.n 32796 (.l (.c 5 7)) (.l (.c 2 2))) (.n 32798 (.l (.q (.P 32797 2 [((.L 911),1,4054)]))) (.l (.c 2 23))))) (.n 32803 (.n 32801 (.n 32800 (.l (.c 3 13)) (.l (.c 2 2))) (.n 32802 (.l (.q (.P 32801 3 [((.L 2),5,16400),((.L 41),1,18395)]))) (.l (.c 2 3)))) (.n 32805 (.n 32804 (.l (.q (.P 32803 2 [((.L 11),1,17708),((.L 71),1,1859)]))) (.l (.c 2 2))) (.n 32806 (.l (.c 3 3)) (.l (.c 2 47)))))))⟩
-]
-private theorem chunk3_ok : checkRange 21 31 chunk3 = true := by rfl
+private def modulus2 : ℕ := 0xc
+private theorem cover2 : ∀ d, 0 < d → d ≤ 4 → d ∣ modulus2 :=
+  dividesBlock_sound (k := 2) (s := 0) (by decide +kernel)
 
-private def chunk4 : List GapCert := [
-  ⟨31,41222,(.L 2),(.P 20611 2 [((.L 229),1,13083)]),(.L 3),(.P 13751 5 [((.L 5),4,1728)]),(.n 41238 (.n 41230 (.n 41226 (.n 41224 (.l (.c 3 7)) (.n 41225 (.l (.c 2 2)) (.l (.c 5 5)))) (.n 41228 (.n 41227 (.l (.c 2 3)) (.l (.q (.P 41227 2 [((.P 6871 2 [((.L 229),1,932)]),1,3272)])))) (.n 41229 (.l (.c 2 2)) (.l (.c 3 3))))) (.n 41234 (.n 41232 (.n 41231 (.l (.c 2 5)) (.l (.q (.P 41231 2 [((.L 19),1,37144),((.L 31),1,22774)])))) (.n 41233 (.l (.c 2 2)) (.l (.q (.P 41233 2 [((.L 859),1,17904)]))))) (.n 41236 (.n 41235 (.l (.c 2 53)) (.l (.c 3 5))) (.n 41237 (.l (.c 2 2)) (.l (.c 7 43)))))) (.n 41245 (.n 41241 (.n 41239 (.l (.c 2 3)) (.n 41240 (.l (.c 11 23)) (.l (.c 2 2)))) (.n 41243 (.n 41242 (.l (.c 3 59)) (.l (.c 2 17))) (.n 41244 (.l (.q (.P 41243 2 [((.L 1213),1,26335)]))) (.l (.c 2 2))))) (.n 41249 (.n 41247 (.n 41246 (.l (.c 5 73)) (.l (.c 2 41))) (.n 41248 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 41251 (.n 41250 (.l (.c 13 19)) (.l (.c 2 3))) (.n 41252 (.l (.c 7 71)) (.l (.c 2 2)))))))⟩,
-  ⟨32,35103,(.L 3),(.P 11701 3 [((.L 5),2,3104),((.L 13),1,7353)]),(.L 5),(.P 7027 2 [((.L 1171),1,5577)]),(.n 35119 (.n 35111 (.n 35107 (.n 35105 (.l (.c 2 2)) (.n 35106 (.l (.c 5 7)) (.l (.c 2 3)))) (.n 35109 (.n 35108 (.l (.q (.P 35107 2 [((.P 5851 2 [((.L 5),2,3802),((.L 13),1,1328)]),1,32878)]))) (.l (.c 2 2))) (.n 35110 (.l (.c 3 3)) (.l (.c 2 5))))) (.n 35115 (.n 35113 (.n 35112 (.l (.q (.P 35111 2 [((.P 3511 2 [((.L 3),3,1422),((.L 13),1,3399)]),1,6830)]))) (.l (.c 2 2))) (.n 35114 (.l (.c 13 37)) (.l (.c 2 97)))) (.n 35117 (.n 35116 (.l (.c 3 5)) (.l (.c 2 2))) (.n 35118 (.l (.q (.P 35117 2 [((.P 8779 2 [((.L 11),1,798),((.L 19),1,8344)]),1,16388)]))) (.l (.c 2 3)))))) (.n 35127 (.n 35123 (.n 35121 (.n 35120 (.l (.c 7 29)) (.l (.c 2 2))) (.n 35122 (.l (.c 3 23)) (.l (.c 2 17)))) (.n 35125 (.n 35124 (.l (.c 11 31)) (.l (.c 2 2))) (.n 35126 (.l (.c 5 5)) (.l (.c 2 7))))) (.n 35131 (.n 35129 (.n 35128 (.l (.c 3 3)) (.l (.c 2 2))) (.n 35130 (.l (.q (.P 35129 2 [((.P 4391 2 [((.L 439),1,2335)]),1,6337)]))) (.l (.c 2 3)))) (.n 35133 (.n 35132 (.l (.c 19 43)) (.l (.c 2 2))) (.n 35134 (.l (.c 3 7)) (.l (.c 2 11)))))))⟩,
-  ⟨33,393565,(.L 5),(.P 78713 2 [((.P 9839 2 [((.P 4919 2 [((.L 2459),1,1640)]),1,3280)]),1,8643)]),(.L 2),(.P 196799 2 [((.P 14057 2 [((.L 251),1,2994)]),1,154143)]),(.n 393582 (.n 393574 (.n 393570 (.n 393568 (.n 393567 (.l (.c 2 19)) (.l (.c 3 17))) (.n 393569 (.l (.c 2 2)) (.l (.c 11 37)))) (.n 393572 (.n 393571 (.l (.c 2 3)) (.l (.q (.P 393571 2 [((.P 4373 2 [((.L 1093),1,3790)]),1,101033)])))) (.n 393573 (.l (.c 2 2)) (.l (.c 3 127))))) (.n 393578 (.n 393576 (.n 393575 (.l (.c 2 307)) (.l (.c 5 5))) (.n 393577 (.l (.c 2 2)) (.l (.q (.P 393577 2 [((.L 23),2,388306),((.L 31),1,790)]))))) (.n 393580 (.n 393579 (.l (.c 2 47)) (.l (.c 3 3))) (.n 393581 (.l (.c 2 2)) (.l (.q (.P 393581 2 [((.L 1789),1,67206)]))))))) (.n 393590 (.n 393586 (.n 393584 (.n 393583 (.l (.c 2 3)) (.l (.q (.P 393583 2 [((.P 9371 2 [((.L 937),1,8171)]),1,136580)])))) (.n 393585 (.l (.c 2 2)) (.l (.c 3 5)))) (.n 393588 (.n 393587 (.l (.c 2 83)) (.l (.q (.P 393587 2 [((.L 2371),1,197640)])))) (.n 393589 (.l (.c 2 2)) (.l (.c 7 59))))) (.n 393594 (.n 393592 (.n 393591 (.l (.c 2 5)) (.l (.c 3 11))) (.n 393593 (.l (.c 2 2)) (.l (.q (.P 393593 2 [((.P 49199 2 [((.L 1447),1,2456)]),1,390506)]))))) (.n 393596 (.n 393595 (.l (.c 2 3)) (.l (.c 5 223))) (.n 393597 (.l (.c 2 2)) (.l (.c 3 3)))))))⟩,
-  ⟨34,219509,(.L 227),(.L 967),(.L 3),(.P 73181 2 [((.P 3659 2 [((.L 31),1,3320),((.L 59),1,446)]),1,68685)]),(.n 219526 (.n 219518 (.n 219514 (.n 219512 (.n 219511 (.l (.c 2 3)) (.l (.c 31 73))) (.n 219513 (.l (.c 2 2)) (.l (.c 3 7)))) (.n 219516 (.n 219515 (.l (.c 2 41)) (.l (.c 5 43))) (.n 219517 (.l (.c 2 2)) (.l (.q (.P 219517 2 [((.L 1663),1,201224)])))))) (.n 219522 (.n 219520 (.n 219519 (.l (.c 2 13)) (.l (.c 3 3))) (.n 219521 (.l (.c 2 2)) (.l (.c 17 37)))) (.n 219524 (.n 219523 (.l (.c 2 3)) (.l (.q (.P 219523 2 [((.P 36587 2 [((.L 1663),1,34345)]),1,6969)])))) (.n 219525 (.l (.c 2 2)) (.l (.c 3 5)))))) (.n 219534 (.n 219530 (.n 219528 (.n 219527 (.l (.c 2 19)) (.l (.c 7 11))) (.n 219529 (.l (.c 2 2)) (.l (.q (.P 219529 2 [((.P 3049 2 [((.L 127),1,445)]),1,111746)]))))) (.n 219532 (.n 219531 (.l (.c 2 5)) (.l (.c 3 13))) (.n 219533 (.l (.c 2 2)) (.l (.q (.P 219533 2 [((.L 773),1,114958)])))))) (.n 219538 (.n 219536 (.n 219535 (.l (.c 2 3)) (.l (.c 5 23))) (.n 219537 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 219540 (.n 219539 (.l (.c 2 11)) (.l (.c 59 61))) (.n 219541 (.l (.c 2 2)) (.n 219542 (.l (.c 7 79)) (.l (.c 2 31))))))))⟩,
-  ⟨35,153263,(.L 11),(.P 13933 2 [((.L 3),4,711),((.L 43),1,5120)]),(.L 2),(.P 76649 2 [((.L 13),1,62562),((.L 67),1,46525)]),(.n 153281 (.n 153272 (.n 153268 (.n 153266 (.n 153265 (.l (.c 2 2)) (.l (.c 5 7))) (.n 153267 (.l (.c 2 197)) (.l (.c 3 47)))) (.n 153270 (.n 153269 (.l (.c 2 2)) (.l (.q (.P 153269 2 [((.P 38317 2 [((.L 31),1,35663),((.L 103),1,37213)]),1,10218)])))) (.n 153271 (.l (.c 2 3)) (.l (.q (.P 153271 2 [((.L 13),1,113481),((.L 131),1,114701)])))))) (.n 153276 (.n 153274 (.n 153273 (.l (.c 2 2)) (.l (.c 3 19))) (.n 153275 (.l (.c 2 11)) (.l (.c 5 5)))) (.n 153278 (.n 153277 (.l (.c 2 2)) (.l (.q (.P 153277 2 [((.L 53),1,143790),((.L 241),1,90073)])))) (.n 153279 (.l (.c 2 173)) (.n 153280 (.l (.c 3 3)) (.l (.c 2 2))))))) (.n 153289 (.n 153285 (.n 153283 (.n 153282 (.l (.q (.P 153281 2 [((.L 479),1,115724)]))) (.l (.c 2 3))) (.n 153284 (.l (.c 13 13)) (.l (.c 2 2)))) (.n 153287 (.n 153286 (.l (.c 3 5)) (.l (.c 2 7))) (.n 153288 (.l (.q (.P 153287 2 [((.P 10949 2 [((.L 17),1,5820),((.L 23),1,10813)]),1,150321)]))) (.l (.c 2 2))))) (.n 153293 (.n 153291 (.n 153290 (.l (.c 17 71)) (.l (.c 2 5))) (.n 153292 (.l (.c 3 37)) (.l (.c 2 2)))) (.n 153295 (.n 153294 (.l (.c 7 61)) (.l (.c 2 3))) (.n 153296 (.l (.c 5 23)) (.n 153297 (.l (.c 2 2)) (.l (.c 3 3))))))))⟩,
-  ⟨36,87627,(.L 3),(.P 29209 2 [((.L 1217),1,16278)]),(.L 3),(.P 29221 2 [((.L 487),1,16944)]),(.n 87645 (.n 87636 (.n 87632 (.n 87630 (.n 87629 (.l (.c 2 2)) (.l (.q (.P 87629 2 [((.L 1153),1,45180)])))) (.n 87631 (.l (.c 2 3)) (.l (.q (.P 87631 2 [((.L 23),1,12053),((.L 127),1,60630)]))))) (.n 87634 (.n 87633 (.l (.c 2 2)) (.l (.c 3 3))) (.n 87635 (.l (.c 2 43)) (.l (.c 5 17))))) (.n 87640 (.n 87638 (.n 87637 (.l (.c 2 2)) (.l (.c 11 31))) (.n 87639 (.l (.c 2 29)) (.l (.c 3 131)))) (.n 87642 (.n 87641 (.l (.c 2 2)) (.l (.q (.P 87641 2 [((.L 313),1,1513)])))) (.n 87643 (.l (.c 2 3)) (.n 87644 (.l (.q (.P 87643 2 [((.L 541),1,76795)]))) (.l (.c 2 2))))))) (.n 87654 (.n 87649 (.n 87647 (.n 87646 (.l (.c 3 5)) (.l (.c 2 13))) (.n 87648 (.l (.c 7 19)) (.l (.c 2 2)))) (.n 87651 (.n 87650 (.l (.q (.P 87649 17 [((.L 2),5,43824),((.L 83),1,26612)]))) (.l (.c 2 5))) (.n 87652 (.l (.c 3 3)) (.n 87653 (.l (.c 2 2)) (.l (.c 23 37)))))) (.n 87658 (.n 87656 (.n 87655 (.l (.c 2 3)) (.l (.c 5 47))) (.n 87657 (.l (.c 2 2)) (.l (.c 3 61)))) (.n 87660 (.n 87659 (.l (.c 2 41)) (.l (.c 11 13))) (.n 87661 (.l (.c 2 2)) (.n 87662 (.l (.c 7 7)) (.l (.c 2 53))))))))⟩,
-  ⟨37,2263057,(.L 17),(.P 133121 3 [((.L 2),11,66560)]),(.L 2),(.P 1131547 3 [((.L 89),1,715337),((.L 163),1,192381)]),(.n 2263076 (.n 2263067 (.n 2263062 (.n 2263060 (.n 2263059 (.l (.c 2 7)) (.l (.c 3 3))) (.n 2263061 (.l (.c 2 2)) (.l (.q (.P 2263061 2 [((.P 113153 3 [((.L 2),9,56576)]),1,1170371)]))))) (.n 2263064 (.n 2263063 (.l (.c 2 3)) (.l (.c 11 11))) (.n 2263065 (.l (.c 2 2)) (.n 2263066 (.l (.c 3 5)) (.l (.c 2 13)))))) (.n 2263071 (.n 2263069 (.n 2263068 (.l (.q (.P 2263067 2 [((.P 87041 3 [((.L 2),10,43520)]),1,424741)]))) (.l (.c 2 2))) (.n 2263070 (.l (.q (.P 2263069 2 [((.L 1699),1,1287564)]))) (.l (.c 2 5)))) (.n 2263073 (.n 2263072 (.l (.c 3 19)) (.l (.c 2 2))) (.n 2263074 (.l (.c 29 73)) (.n 2263075 (.l (.c 2 3)) (.l (.c 5 5))))))) (.n 2263085 (.n 2263080 (.n 2263078 (.n 2263077 (.l (.c 2 2)) (.l (.c 3 3))) (.n 2263079 (.l (.c 2 83)) (.l (.c 7 13)))) (.n 2263082 (.n 2263081 (.l (.c 2 2)) (.l (.q (.P 2263081 2 [((.P 18859 2 [((.L 449),1,4694)]),1,440990)])))) (.n 2263083 (.l (.c 2 467)) (.n 2263084 (.l (.c 3 353)) (.l (.c 2 2)))))) (.n 2263089 (.n 2263087 (.n 2263086 (.l (.c 5 11)) (.l (.c 2 3))) (.n 2263088 (.l (.q (.P 2263087 2 [((.P 5987 2 [((.L 41),1,4621),((.L 73),1,4878)]),1,1018107)]))) (.l (.c 2 2)))) (.n 2263091 (.n 2263090 (.l (.c 3 487)) (.l (.c 2 5))) (.n 2263092 (.l (.c 17 239)) (.n 2263093 (.l (.c 2 2)) (.l (.c 7 31))))))))⟩,
-  ⟨38,35981,(.L 11),(.P 3271 2 [((.L 109),1,320)]),(.L 181),(.L 199),(.n 36000 (.n 35991 (.n 35986 (.n 35984 (.n 35983 (.l (.c 2 3)) (.l (.q (.P 35983 2 [((.L 1999),1,26442)])))) (.n 35985 (.l (.c 2 2)) (.l (.c 3 5)))) (.n 35988 (.n 35987 (.l (.c 2 19)) (.l (.c 7 53))) (.n 35989 (.l (.c 2 2)) (.n 35990 (.l (.c 17 29)) (.l (.c 2 5)))))) (.n 35995 (.n 35993 (.n 35992 (.l (.c 3 3)) (.l (.c 2 2))) (.n 35994 (.l (.q (.P 35993 2 [((.L 409),1,3065)]))) (.l (.c 2 3)))) (.n 35997 (.n 35996 (.l (.c 5 23)) (.l (.c 2 2))) (.n 35998 (.l (.c 3 13)) (.n 35999 (.l (.c 2 41)) (.l (.q (.P 35999 2 [((.L 439),1,34323)])))))))) (.n 36009 (.n 36004 (.n 36002 (.n 36001 (.l (.c 2 2)) (.l (.c 7 37))) (.n 36003 (.l (.c 2 47)) (.l (.c 3 11)))) (.n 36006 (.n 36005 (.l (.c 2 2)) (.l (.c 5 19))) (.n 36007 (.l (.c 2 3)) (.n 36008 (.l (.q (.P 36007 2 [((.L 353),1,18238)]))) (.l (.c 2 2)))))) (.n 36014 (.n 36011 (.n 36010 (.l (.c 3 3)) (.l (.c 2 5))) (.n 36012 (.l (.q (.P 36011 2 [((.L 277),1,35498)]))) (.n 36013 (.l (.c 2 2)) (.l (.q (.P 36013 2 [((.P 3001 2 [((.L 5),3,1909)]),1,27245)])))))) (.n 36016 (.n 36015 (.l (.c 2 11)) (.l (.c 3 5))) (.n 36017 (.l (.c 2 2)) (.n 36018 (.l (.q (.P 36017 2 [((.L 2251),1,29871)]))) (.l (.c 2 3))))))))⟩,
-  ⟨39,1789339,(.L 173),(.P 10343 2 [((.P 5171 2 [((.L 11),1,3760),((.L 47),1,2992)]),1,3448)]),(.L 2),(.P 894689 2 [((.L 73),1,240783),((.L 383),1,329277)]),(.n 1789359 (.n 1789349 (.n 1789344 (.n 1789342 (.n 1789341 (.l (.c 2 2)) (.l (.c 3 149))) (.n 1789343 (.l (.c 2 71)) (.l (.q (.P 1789343 2 [((.P 12601 2 [((.L 3),2,12318),((.L 5),2,1105)]),1,1558739)]))))) (.n 1789346 (.n 1789345 (.l (.c 2 2)) (.l (.c 5 89))) (.n 1789347 (.l (.c 2 13)) (.n 1789348 (.l (.c 3 7)) (.l (.c 2 2)))))) (.n 1789354 (.n 1789351 (.n 1789350 (.l (.q (.P 1789349 2 [((.P 3697 5 [((.L 2),4,1848),((.L 11),1,3232)]),1,1009103)]))) (.l (.c 2 3))) (.n 1789352 (.l (.c 31 197)) (.n 1789353 (.l (.c 2 2)) (.l (.c 3 3))))) (.n 1789356 (.n 1789355 (.l (.c 2 7)) (.l (.c 5 113))) (.n 1789357 (.l (.c 2 2)) (.n 1789358 (.l (.c 37 137)) (.l (.c 2 29))))))) (.n 1789368 (.n 1789363 (.n 1789361 (.n 1789360 (.l (.c 3 11)) (.l (.c 2 2))) (.n 1789362 (.l (.c 7 107)) (.l (.c 2 3)))) (.n 1789365 (.n 1789364 (.l (.c 19 41)) (.l (.c 2 2))) (.n 1789366 (.l (.c 3 5)) (.n 1789367 (.l (.c 2 181)) (.l (.q (.P 1789367 2 [((.P 4943 2 [((.L 353),1,3782)]),1,1681226)]))))))) (.n 1789373 (.n 1789370 (.n 1789369 (.l (.c 2 2)) (.l (.c 17 67))) (.n 1789371 (.l (.c 2 5)) (.n 1789372 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 1789375 (.n 1789374 (.l (.q (.P 1789373 2 [((.P 2647 2 [((.L 3),3,1826),((.L 7),2,319)]),1,548031)]))) (.l (.c 2 3))) (.n 1789376 (.l (.c 5 5)) (.n 1789377 (.l (.c 2 2)) (.l (.c 3 23))))))))⟩,
-  ⟨40,741841,(.L 53),(.P 13997 2 [((.P 3499 2 [((.L 11),1,2443),((.L 53),1,747)]),1,6532)]),(.L 7),(.P 105983 2 [((.P 2789 2 [((.L 17),1,1825),((.L 41),1,1549)]),1,66469)]),(.n 741861 (.n 741851 (.n 741846 (.n 741844 (.n 741843 (.l (.c 2 23)) (.l (.c 3 3))) (.n 741845 (.l (.c 2 2)) (.l (.c 5 13)))) (.n 741848 (.n 741847 (.l (.c 2 3)) (.l (.q (.P 741847 2 [((.L 1039),1,634863)])))) (.n 741849 (.l (.c 2 2)) (.n 741850 (.l (.c 3 29)) (.l (.c 2 5)))))) (.n 741856 (.n 741853 (.n 741852 (.l (.c 11 11)) (.l (.c 2 2))) (.n 741854 (.l (.c 7 131)) (.n 741855 (.l (.c 2 41)) (.l (.c 3 5))))) (.n 741858 (.n 741857 (.l (.c 2 2)) (.l (.q (.P 741857 2 [((.L 97),1,359616),((.L 239),1,699717)])))) (.n 741859 (.l (.c 2 3)) (.n 741860 (.l (.q (.P 741859 2 [((.P 9511 2 [((.L 317),1,6000)]),1,581167)]))) (.l (.c 2 2))))))) (.n 741871 (.n 741866 (.n 741863 (.n 741862 (.l (.c 3 3)) (.l (.c 2 11))) (.n 741864 (.l (.c 17 17)) (.n 741865 (.l (.c 2 2)) (.l (.c 5 23))))) (.n 741868 (.n 741867 (.l (.c 2 59)) (.l (.c 3 7))) (.n 741869 (.l (.c 2 2)) (.n 741870 (.l (.q (.P 741869 2 [((.P 185467 2 [((.P 30911 2 [((.L 281),1,8903)]),1,111869)]),1,49458)]))) (.l (.c 2 3)))))) (.n 741876 (.n 741873 (.n 741872 (.l (.c 13 149)) (.l (.c 2 2))) (.n 741874 (.l (.c 3 11)) (.n 741875 (.l (.c 2 7)) (.l (.c 5 5))))) (.n 741878 (.n 741877 (.l (.c 2 2)) (.l (.q (.P 741877 2 [((.L 211),1,599389),((.L 293),1,87230)])))) (.n 741879 (.l (.c 2 29)) (.n 741880 (.l (.c 3 3)) (.l (.c 2 2))))))))⟩
-]
-private theorem chunk4_ok : checkRange 31 41 chunk4 = true := by rfl
+private def modulus4 : ℕ := 0xaff50
+private theorem cover4 : ∀ d, 0 < d → d ≤ 16 → d ∣ modulus4 :=
+  dividesBlock_sound (k := 4) (s := 0) (by decide +kernel)
 
-private def chunk5 : List GapCert := [
-  ⟨41,797542,(.L 2),(.P 398771 2 [((.P 39877 2 [((.P 3323 2 [((.L 151),1,1340)]),1,9514)]),1,270525)]),(.L 3),(.P 265861 2 [((.L 3),2,57491),((.L 211),1,38804)]),(.n 797563 (.n 797553 (.n 797548 (.n 797545 (.n 797544 (.l (.c 47 71)) (.l (.c 2 2))) (.n 797546 (.l (.c 5 7)) (.n 797547 (.l (.c 2 293)) (.l (.c 3 83))))) (.n 797550 (.n 797549 (.l (.c 2 2)) (.l (.q (.P 797549 2 [((.P 8669 2 [((.L 197),1,5512)]),1,297577)])))) (.n 797551 (.l (.c 2 3)) (.n 797552 (.l (.q (.P 797551 3 [((.L 5),2,586793),((.L 409),1,198391)]))) (.l (.c 2 2)))))) (.n 797558 (.n 797555 (.n 797554 (.l (.c 3 3)) (.l (.c 2 113))) (.n 797556 (.l (.c 5 11)) (.n 797557 (.l (.c 2 2)) (.l (.q (.P 797557 2 [((.P 66463 2 [((.L 19),1,2328),((.L 53),1,28600)]),1,640188)])))))) (.n 797560 (.n 797559 (.l (.c 2 29)) (.l (.c 3 7))) (.n 797561 (.l (.c 2 2)) (.n 797562 (.l (.q (.P 797561 2 [((.L 127),1,671598),((.L 157),1,117125)]))) (.l (.c 2 3))))))) (.n 797573 (.n 797568 (.n 797565 (.n 797564 (.l (.c 13 19)) (.l (.c 2 2))) (.n 797566 (.l (.c 3 5)) (.n 797567 (.l (.c 2 7)) (.l (.q (.P 797567 2 [((.P 5179 2 [((.L 863),1,2384)]),1,547762)])))))) (.n 797570 (.n 797569 (.l (.c 2 2)) (.l (.q (.P 797569 7 [((.L 2),7,398784),((.L 67),1,77345)])))) (.n 797571 (.l (.c 2 5)) (.n 797572 (.l (.c 3 3)) (.l (.c 2 2)))))) (.n 797578 (.n 797575 (.n 797574 (.l (.c 7 7)) (.l (.c 2 3))) (.n 797576 (.l (.c 5 5)) (.n 797577 (.l (.c 2 2)) (.l (.c 3 11))))) (.n 797580 (.n 797579 (.l (.c 2 107)) (.l (.q (.P 797579 2 [((.P 3727 2 [((.L 3),4,2088)]),1,532654)])))) (.n 797581 (.l (.c 2 2)) (.n 797582 (.l (.q (.P 797581 3 [((.L 3),3,406732),((.L 211),1,708624)]))) (.l (.c 2 19))))))))⟩,
-  ⟨42,2410691,(.L 1489),(.L 1619),(.L 13),(.P 185441 3 [((.L 2),5,92720),((.L 61),1,174115)]),(.n 2410712 (.n 2410702 (.n 2410697 (.n 2410694 (.n 2410693 (.l (.c 2 2)) (.l (.q (.P 2410693 2 [((.P 200891 2 [((.P 20089 2 [((.L 3),4,16114),((.L 31),1,11482)]),1,161027)]),1,834765)])))) (.n 2410695 (.l (.c 2 11)) (.n 2410696 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 2410699 (.n 2410698 (.l (.q (.P 2410697 2 [((.L 541),1,45517),((.L 557),1,451319)]))) (.l (.c 2 3))) (.n 2410700 (.l (.c 23 281)) (.n 2410701 (.l (.c 2 2)) (.l (.c 3 19)))))) (.n 2410707 (.n 2410704 (.n 2410703 (.l (.c 2 7)) (.l (.q (.P 2410703 2 [((.L 7),2,950959),((.L 1447),1,549919)])))) (.n 2410705 (.l (.c 2 2)) (.n 2410706 (.l (.c 5 11)) (.l (.c 2 577))))) (.n 2410709 (.n 2410708 (.l (.c 3 13)) (.l (.c 2 2))) (.n 2410710 (.l (.c 7 43)) (.n 2410711 (.l (.c 2 3)) (.l (.q (.P 2410711 2 [((.L 107),1,1561679),((.L 751),1,1257801)])))))))) (.n 2410722 (.n 2410717 (.n 2410714 (.n 2410713 (.l (.c 2 2)) (.l (.c 3 3))) (.n 2410715 (.l (.c 2 127)) (.n 2410716 (.l (.c 5 31)) (.l (.c 2 2))))) (.n 2410719 (.n 2410718 (.l (.q (.P 2410717 2 [((.P 2609 2 [((.L 163),1,1355)]),1,491059)]))) (.l (.c 2 41))) (.n 2410720 (.l (.c 3 17)) (.n 2410721 (.l (.c 2 2)) (.l (.q (.P 2410721 3 [((.L 2),5,1205360),((.L 61),1,1061217)]))))))) (.n 2410727 (.n 2410724 (.n 2410723 (.l (.c 2 3)) (.l (.c 7 241))) (.n 2410725 (.l (.c 2 2)) (.n 2410726 (.l (.c 3 5)) (.l (.c 2 313))))) (.n 2410730 (.n 2410728 (.l (.c 11 67)) (.n 2410729 (.l (.c 2 2)) (.l (.q (.P 2410729 2 [((.P 100447 2 [((.P 16741 3 [((.L 3),3,3520),((.L 31),1,2676)]),1,7972)]),1,1763545)]))))) (.n 2410731 (.l (.c 2 5)) (.n 2410732 (.l (.c 3 3)) (.l (.c 2 2))))))))⟩,
-  ⟨43,1338439,(.L 23),(.P 58193 2 [((.P 3637 2 [((.L 101),1,840)]),1,25292)]),(.L 2),(.P 669241 3 [((.L 11),1,651074),((.L 13),2,638246)]),(.n 1338461 (.n 1338450 (.n 1338445 (.n 1338442 (.n 1338441 (.l (.c 2 2)) (.l (.c 3 13))) (.n 1338443 (.l (.c 2 7)) (.n 1338444 (.l (.q (.P 1338443 2 [((.P 95603 2 [((.P 3677 2 [((.L 919),1,1716)]),1,12179)]),1,183655)]))) (.l (.c 2 2))))) (.n 1338447 (.n 1338446 (.l (.c 5 41)) (.l (.c 2 223))) (.n 1338448 (.l (.c 3 11)) (.n 1338449 (.l (.c 2 2)) (.l (.c 7 367)))))) (.n 1338455 (.n 1338452 (.n 1338451 (.l (.c 2 3)) (.l (.q (.P 1338451 2 [((.P 8923 2 [((.L 1487),1,1558)]),1,63920)])))) (.n 1338453 (.l (.c 2 2)) (.n 1338454 (.l (.c 3 3)) (.l (.c 2 13))))) (.n 1338458 (.n 1338456 (.l (.c 5 19)) (.n 1338457 (.l (.c 2 2)) (.l (.q (.P 1338457 2 [((.L 31),1,809626),((.L 257),1,854638)]))))) (.n 1338459 (.l (.c 2 11)) (.n 1338460 (.l (.c 3 67)) (.l (.c 2 2))))))) (.n 1338471 (.n 1338466 (.n 1338463 (.n 1338462 (.l (.c 17 43)) (.l (.c 2 3))) (.n 1338464 (.l (.c 7 107)) (.n 1338465 (.l (.c 2 2)) (.l (.c 3 5))))) (.n 1338468 (.n 1338467 (.l (.c 2 29)) (.l (.c 13 149))) (.n 1338469 (.l (.c 2 2)) (.n 1338470 (.l (.c 11 271)) (.l (.c 2 5)))))) (.n 1338476 (.n 1338473 (.n 1338472 (.l (.c 3 3)) (.l (.c 2 2))) (.n 1338474 (.l (.q (.P 1338473 2 [((.P 167309 2 [((.L 151),1,8920),((.L 277),1,138386)]),1,304437)]))) (.n 1338475 (.l (.c 2 3)) (.l (.c 5 5))))) (.n 1338479 (.n 1338477 (.l (.c 2 2)) (.n 1338478 (.l (.c 3 7)) (.l (.c 2 17)))) (.n 1338480 (.l (.q (.P 1338479 2 [((.P 39367 3 [((.L 3),9,32011)]),1,742815)]))) (.n 1338481 (.l (.c 2 2)) (.l (.q (.P 1338481 17 [((.L 2),4,669240),((.L 13),2,1323509)])))))))))⟩,
-  ⟨44,2809671,(.L 3),(.P 936557 2 [((.P 234139 2 [((.P 39023 2 [((.L 109),1,15326),((.L 179),1,6133)]),1,7433)]),1,437060)]),(.L 5),(.P 561943 2 [((.P 31219 2 [((.L 11),2,15555),((.L 43),1,2917)]),1,392511)]),(.n 2809693 (.n 2809682 (.n 2809677 (.n 2809674 (.n 2809673 (.l (.c 2 2)) (.l (.q (.P 2809673 2 [((.L 2237),1,2513)])))) (.n 2809675 (.l (.c 2 3)) (.n 2809676 (.l (.c 5 5)) (.l (.c 2 2))))) (.n 2809679 (.n 2809678 (.l (.c 3 13)) (.l (.c 2 739))) (.n 2809680 (.l (.q (.P 2809679 2 [((.L 1901),1,1994133)]))) (.n 2809681 (.l (.c 2 2)) (.l (.c 7 199)))))) (.n 2809687 (.n 2809684 (.n 2809683 (.l (.c 2 19)) (.l (.c 3 3))) (.n 2809685 (.l (.c 2 2)) (.n 2809686 (.l (.c 5 31)) (.l (.c 2 3))))) (.n 2809690 (.n 2809688 (.l (.q (.P 2809687 2 [((.P 42571 2 [((.L 11),1,3307),((.L 43),1,10274)]),1,2112726)]))) (.n 2809689 (.l (.c 2 2)) (.l (.c 3 41)))) (.n 2809691 (.l (.c 2 5)) (.n 2809692 (.l (.q (.P 2809691 2 [((.P 21613 2 [((.L 1801),1,19201)]),1,962502)]))) (.l (.c 2 2))))))) (.n 2809704 (.n 2809698 (.n 2809695 (.n 2809694 (.l (.c 109 149)) (.l (.c 2 29))) (.n 2809696 (.l (.c 3 5)) (.n 2809697 (.l (.c 2 2)) (.l (.c 11 73))))) (.n 2809701 (.n 2809699 (.l (.c 2 3)) (.n 2809700 (.l (.q (.P 2809699 2 [((.P 7937 3 [((.L 2),8,3968)]),1,1979614)]))) (.l (.c 2 2)))) (.n 2809702 (.l (.c 3 3)) (.n 2809703 (.l (.c 2 7)) (.l (.c 13 23)))))) (.n 2809709 (.n 2809706 (.n 2809705 (.l (.c 2 2)) (.l (.c 5 269))) (.n 2809707 (.l (.c 2 37)) (.n 2809708 (.l (.c 3 47)) (.l (.c 2 2))))) (.n 2809712 (.n 2809710 (.l (.c 7 7)) (.n 2809711 (.l (.c 2 3)) (.l (.q (.P 2809711 2 [((.P 31219 2 [((.L 11),2,15555),((.L 43),1,2917)]),1,1784509)]))))) (.n 2809713 (.l (.c 2 2)) (.n 2809714 (.l (.c 3 107)) (.l (.c 2 79))))))))⟩,
-  ⟨45,2538289,(.L 13),(.P 195253 2 [((.L 53),1,148608),((.L 307),1,99750)]),(.L 2),(.P 1269167 2 [((.L 101),1,243119),((.L 103),1,357052)]),(.n 2538312 (.n 2538301 (.n 2538295 (.n 2538292 (.n 2538291 (.l (.c 2 5)) (.l (.c 3 7))) (.n 2538293 (.l (.c 2 2)) (.n 2538294 (.l (.q (.P 2538293 2 [((.P 634573 2 [((.P 17627 2 [((.L 1259),1,4010)]),1,96763)]),1,2199854)]))) (.l (.c 2 3))))) (.n 2538298 (.n 2538296 (.l (.c 5 67)) (.n 2538297 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 2538299 (.l (.c 2 7)) (.n 2538300 (.l (.q (.P 2538299 2 [((.L 59),1,2274731),((.L 439),1,1599063)]))) (.l (.c 2 2)))))) (.n 2538306 (.n 2538303 (.n 2538302 (.l (.q (.P 2538301 2 [((.P 8461 2 [((.L 3),2,3412),((.L 47),1,4911)]),1,42154)]))) (.l (.c 2 13))) (.n 2538304 (.l (.c 3 23)) (.n 2538305 (.l (.c 2 2)) (.l (.c 5 7))))) (.n 2538309 (.n 2538307 (.l (.c 2 3)) (.n 2538308 (.l (.q (.P 2538307 2 [((.L 1699),1,1312793)]))) (.l (.c 2 2)))) (.n 2538310 (.l (.c 3 569)) (.n 2538311 (.l (.c 2 5)) (.l (.c 31 37))))))) (.n 2538323 (.n 2538317 (.n 2538314 (.n 2538313 (.l (.c 2 2)) (.l (.q (.P 2538313 2 [((.L 29),1,2031088),((.L 521),1,1547431)])))) (.n 2538315 (.l (.c 2 227)) (.n 2538316 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 2538320 (.n 2538318 (.l (.q (.P 2538317 2 [((.P 57689 2 [((.P 7211 2 [((.L 103),1,205)]),1,27374)]),1,676848)]))) (.n 2538319 (.l (.c 2 3)) (.l (.c 7 113)))) (.n 2538321 (.l (.c 2 2)) (.n 2538322 (.l (.c 3 17)) (.l (.c 2 1031)))))) (.n 2538328 (.n 2538325 (.n 2538324 (.l (.q (.P 2538323 2 [((.L 1031),1,1519524),((.L 1231),1,1603725)]))) (.l (.c 2 2))) (.n 2538326 (.l (.c 5 5)) (.n 2538327 (.l (.c 2 7)) (.l (.c 3 11))))) (.n 2538331 (.n 2538329 (.l (.c 2 2)) (.n 2538330 (.l (.c 47 53)) (.l (.c 2 3)))) (.n 2538332 (.l (.q (.P 2538331 2 [((.L 211),1,1666366),((.L 401),1,302838)]))) (.n 2538333 (.l (.c 2 2)) (.l (.c 3 3))))))))⟩,
-  ⟨46,4686907,(.L 137),(.P 34211 2 [((.L 311),1,32579)]),(.L 863),(.P 5431 2 [((.L 181),1,445)]),(.n 4686930 (.n 4686919 (.n 4686913 (.n 4686910 (.n 4686909 (.l (.c 2 2)) (.l (.c 3 257))) (.n 4686911 (.l (.c 2 5)) (.n 4686912 (.l (.q (.P 4686911 2 [((.P 468691 2 [((.L 919),1,421938)]),1,128283)]))) (.l (.c 2 2))))) (.n 4686916 (.n 4686914 (.l (.c 7 11)) (.n 4686915 (.l (.c 2 43)) (.l (.c 3 5)))) (.n 4686917 (.l (.c 2 2)) (.n 4686918 (.l (.c 17 23)) (.l (.c 2 3)))))) (.n 4686924 (.n 4686921 (.n 4686920 (.l (.q (.P 4686919 2 [((.L 89),1,2708771),((.L 131),1,137752)]))) (.l (.c 2 2))) (.n 4686922 (.l (.c 3 3)) (.n 4686923 (.l (.c 2 29)) (.l (.c 71 251))))) (.n 4686927 (.n 4686925 (.l (.c 2 2)) (.n 4686926 (.l (.c 5 5)) (.l (.c 2 1031)))) (.n 4686928 (.l (.c 3 7)) (.n 4686929 (.l (.c 2 2)) (.l (.c 13 347))))))) (.n 4686941 (.n 4686935 (.n 4686932 (.n 4686931 (.l (.c 2 3)) (.l (.q (.P 4686931 2 [((.P 17359 2 [((.L 263),1,8205)]),1,3213124)])))) (.n 4686933 (.l (.c 2 2)) (.n 4686934 (.l (.c 3 857)) (.l (.c 2 7))))) (.n 4686938 (.n 4686936 (.l (.c 5 11)) (.n 4686937 (.l (.c 2 2)) (.l (.q (.P 4686937 2 [((.L 179),1,1713760),((.L 1091),1,4324249)]))))) (.n 4686939 (.l (.c 2 37)) (.n 4686940 (.l (.c 3 3)) (.l (.c 2 2)))))) (.n 4686947 (.n 4686944 (.n 4686942 (.l (.c 7 139)) (.n 4686943 (.l (.c 2 3)) (.l (.c 97 211)))) (.n 4686945 (.l (.c 2 2)) (.n 4686946 (.l (.c 3 5)) (.l (.c 2 11))))) (.n 4686950 (.n 4686948 (.l (.q (.P 4686947 2 [((.P 213043 2 [((.P 35507 2 [((.L 433),1,4846)]),1,37198)]),1,3917228)]))) (.n 4686949 (.l (.c 2 2)) (.l (.c 53 191)))) (.n 4686951 (.l (.c 2 5)) (.n 4686952 (.l (.c 3 17)) (.l (.c 2 2))))))))⟩,
-  ⟨47,340894,(.L 2),(.P 170447 2 [((.P 85223 2 [((.P 42611 2 [((.P 4261 2 [((.L 71),1,2269)]),1,11163)]),1,28408)]),1,56816)]),(.L 3),(.P 113647 2 [((.L 31),1,103728),((.L 47),1,83276)]),(.n 340918 (.n 340906 (.n 340900 (.n 340897 (.n 340896 (.l (.c 5 29)) (.l (.c 2 2))) (.n 340898 (.l (.q (.P 340897 2 [((.L 53),1,59652),((.L 67),1,213052)]))) (.n 340899 (.l (.c 2 19)) (.l (.c 3 13))))) (.n 340903 (.n 340901 (.l (.c 2 2)) (.n 340902 (.l (.c 11 17)) (.l (.c 2 3)))) (.n 340904 (.l (.q (.P 340903 2 [((.L 59),1,94717),((.L 107),1,212035)]))) (.n 340905 (.l (.c 2 2)) (.l (.c 3 5)))))) (.n 340912 (.n 340909 (.n 340907 (.l (.c 2 23)) (.n 340908 (.l (.c 7 31)) (.l (.c 2 2)))) (.n 340910 (.l (.q (.P 340909 2 [((.P 28409 2 [((.L 53),1,7152),((.L 67),1,26919)]),1,340576)]))) (.n 340911 (.l (.c 2 5)) (.l (.c 3 3))))) (.n 340915 (.n 340913 (.l (.c 2 2)) (.n 340914 (.l (.q (.P 340913 3 [((.L 2),4,170456),((.L 149),1,72068)]))) (.l (.c 2 3)))) (.n 340916 (.l (.c 5 41)) (.n 340917 (.l (.c 2 2)) (.l (.c 3 19))))))) (.n 340929 (.n 340923 (.n 340920 (.n 340919 (.l (.c 2 17)) (.l (.q (.P 340919 2 [((.L 37),1,339902),((.L 271),1,20471)])))) (.n 340921 (.l (.c 2 2)) (.n 340922 (.l (.c 7 113)) (.l (.c 2 373))))) (.n 340926 (.n 340924 (.l (.c 3 11)) (.n 340925 (.l (.c 2 2)) (.l (.c 5 5)))) (.n 340927 (.l (.c 2 3)) (.n 340928 (.l (.q (.P 340927 2 [((.P 56821 2 [((.L 947),1,46992)]),1,270577)]))) (.l (.c 2 2)))))) (.n 340935 (.n 340932 (.n 340930 (.l (.c 3 3)) (.n 340931 (.l (.c 2 5)) (.l (.q (.P 340931 2 [((.L 103),1,291549),((.L 331),1,129899)]))))) (.n 340933 (.l (.c 2 2)) (.n 340934 (.l (.q (.P 340933 2 [((.P 28411 2 [((.L 947),1,632)]),1,179250)]))) (.l (.c 2 11))))) (.n 340938 (.n 340936 (.l (.c 3 5)) (.n 340937 (.l (.c 2 2)) (.l (.q (.P 340937 2 [((.L 2243),1,263143)]))))) (.n 340939 (.l (.c 2 3)) (.n 340940 (.l (.q (.P 340939 2 [((.L 31),1,30298),((.L 47),1,47976)]))) (.l (.c 2 2))))))))⟩,
-  ⟨48,2009851,(.L 109),(.P 18439 2 [((.L 439),1,5086)]),(.L 223),(.P 9013 2 [((.L 751),1,3154)]),(.n 2009875 (.n 2009863 (.n 2009857 (.n 2009854 (.n 2009853 (.l (.c 2 2)) (.l (.c 3 3))) (.n 2009855 (.l (.c 2 7)) (.n 2009856 (.l (.c 5 23)) (.l (.c 2 2))))) (.n 2009860 (.n 2009858 (.l (.q (.P 2009857 2 [((.P 2617 2 [((.L 109),1,1611)]),1,915982)]))) (.n 2009859 (.l (.c 2 19)) (.l (.c 3 17)))) (.n 2009861 (.l (.c 2 2)) (.n 2009862 (.l (.c 7 41)) (.l (.c 2 3)))))) (.n 2009869 (.n 2009866 (.n 2009864 (.l (.c 43 43)) (.n 2009865 (.l (.c 2 2)) (.l (.c 3 5)))) (.n 2009867 (.l (.c 2 53)) (.n 2009868 (.l (.q (.P 2009867 2 [((.L 67),1,728226),((.L 283),1,1125433)]))) (.l (.c 2 2))))) (.n 2009872 (.n 2009870 (.l (.q (.P 2009869 2 [((.L 71),1,469358),((.L 337),1,1460010)]))) (.n 2009871 (.l (.c 2 5)) (.l (.c 3 3)))) (.n 2009873 (.l (.c 2 2)) (.n 2009874 (.l (.q (.P 2009873 2 [((.P 125617 2 [((.P 2617 2 [((.L 109),1,1611)]),1,47173)]),1,1319766)]))) (.l (.c 2 3))))))) (.n 2009887 (.n 2009881 (.n 2009878 (.n 2009876 (.l (.c 5 5)) (.n 2009877 (.l (.c 2 2)) (.l (.c 3 19)))) (.n 2009879 (.l (.c 2 13)) (.n 2009880 (.l (.q (.P 2009879 2 [((.P 3361 13 [((.L 2),5,1680),((.L 7),1,1612)]),1,67020)]))) (.l (.c 2 2))))) (.n 2009884 (.n 2009882 (.l (.q (.P 2009881 2 [((.L 1861),1,51127)]))) (.n 2009883 (.l (.c 2 7)) (.l (.c 3 463)))) (.n 2009885 (.l (.c 2 2)) (.n 2009886 (.l (.c 5 31)) (.l (.c 2 3)))))) (.n 2009893 (.n 2009890 (.n 2009888 (.l (.c 11 89)) (.n 2009889 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 2009891 (.l (.c 2 5)) (.n 2009892 (.l (.c 13 349)) (.l (.c 2 2))))) (.n 2009896 (.n 2009894 (.l (.c 17 191)) (.n 2009895 (.l (.c 2 59)) (.l (.c 3 5)))) (.n 2009897 (.l (.c 2 2)) (.n 2009898 (.l (.q (.P 2009897 2 [((.L 1889),1,515457)]))) (.l (.c 2 3))))))))⟩,
-  ⟨49,11047438,(.L 2),(.P 5523719 2 [((.P 145361 2 [((.L 23),1,108466),((.L 79),1,74025)]),1,5483585)]),(.L 11),(.P 1004317 2 [((.L 127),1,609454),((.L 659),1,361841)]),(.n 11047463 (.n 11047451 (.n 11047445 (.n 11047442 (.n 11047440 (.l (.c 13 31)) (.n 11047441 (.l (.c 2 2)) (.l (.q (.P 11047441 2 [((.L 191),1,3588419),((.L 241),1,3045103)]))))) (.n 11047443 (.l (.c 2 7)) (.n 11047444 (.l (.c 3 11)) (.l (.c 2 2))))) (.n 11047448 (.n 11047446 (.l (.c 5 113)) (.n 11047447 (.l (.c 2 3)) (.l (.q (.P 11047447 2 [((.P 613747 2 [((.P 4871 2 [((.L 487),1,2176)]),1,424895)]),1,7693763)]))))) (.n 11047449 (.l (.c 2 2)) (.n 11047450 (.l (.c 3 7)) (.l (.c 2 5)))))) (.n 11047457 (.n 11047454 (.n 11047452 (.l (.q (.P 11047451 2 [((.L 41),1,8925849),((.L 317),1,6279980)]))) (.n 11047453 (.l (.c 2 2)) (.l (.q (.P 11047453 2 [((.L 23),1,751394),((.P 3079 2 [((.L 3),4,1870)]),1,8202841)]))))) (.n 11047455 (.l (.c 2 11)) (.n 11047456 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 11047460 (.n 11047458 (.l (.q (.P 11047457 2 [((.L 149),1,10217389),((.L 331),1,5134918)]))) (.n 11047459 (.l (.c 2 3)) (.l (.q (.P 11047459 2 [((.P 25933 2 [((.L 2161),1,21614)]),1,737505)]))))) (.n 11047461 (.l (.c 2 2)) (.n 11047462 (.l (.c 3 421)) (.l (.c 2 151))))))) (.n 11047475 (.n 11047469 (.n 11047466 (.n 11047464 (.l (.c 7 29)) (.n 11047465 (.l (.c 2 2)) (.l (.c 5 11)))) (.n 11047467 (.l (.c 2 61)) (.n 11047468 (.l (.c 3 17)) (.l (.c 2 2))))) (.n 11047472 (.n 11047470 (.l (.q (.P 11047469 2 [((.L 1549),1,5495176),((.L 1783),1,3733099)]))) (.n 11047471 (.l (.c 2 3)) (.l (.c 103 283)))) (.n 11047473 (.l (.c 2 2)) (.n 11047474 (.l (.c 3 3)) (.l (.c 2 19)))))) (.n 11047481 (.n 11047478 (.n 11047476 (.l (.c 5 5)) (.n 11047477 (.l (.c 2 2)) (.l (.c 7 109)))) (.n 11047479 (.l (.c 2 13)) (.n 11047480 (.l (.c 3 53)) (.l (.c 2 2))))) (.n 11047484 (.n 11047482 (.l (.c 89 101)) (.n 11047483 (.l (.c 2 3)) (.l (.q (.P 11047483 2 [((.P 204583 2 [((.P 4871 2 [((.L 487),1,2176)]),1,65353)]),1,4018083)]))))) (.n 11047485 (.l (.c 2 2)) (.n 11047486 (.l (.c 3 5)) (.l (.c 2 613))))))))⟩,
-  ⟨50,1226777,(.L 563),(.L 2179),(.L 7),(.P 175261 2 [((.L 23),1,154957),((.L 127),1,118303)]),(.n 1226802 (.n 1226790 (.n 1226784 (.n 1226781 (.n 1226779 (.l (.c 2 3)) (.n 1226780 (.l (.q (.P 1226779 2 [((.P 29209 2 [((.L 1217),1,16278)]),1,959455)]))) (.l (.c 2 2)))) (.n 1226782 (.l (.c 3 3)) (.n 1226783 (.l (.c 2 167)) (.l (.q (.P 1226783 2 [((.P 3673 2 [((.L 3),3,2832),((.L 17),1,3253)]),1,917861)])))))) (.n 1226787 (.n 1226785 (.l (.c 2 2)) (.n 1226786 (.l (.c 5 7)) (.l (.c 2 11)))) (.n 1226788 (.l (.c 3 29)) (.n 1226789 (.l (.c 2 2)) (.l (.q (.P 1226789 2 [((.P 18041 2 [((.L 11),1,3329),((.L 41),1,6847)]),1,982437)]))))))) (.n 1226796 (.n 1226793 (.n 1226791 (.l (.c 2 3)) (.n 1226792 (.l (.c 53 79)) (.l (.c 2 2)))) (.n 1226794 (.l (.c 3 191)) (.n 1226795 (.l (.c 2 31)) (.l (.c 5 109))))) (.n 1226799 (.n 1226797 (.l (.c 2 2)) (.n 1226798 (.l (.c 11 13)) (.l (.c 2 157)))) (.n 1226800 (.l (.c 3 3)) (.n 1226801 (.l (.c 2 2)) (.l (.q (.P 1226801 2 [((.P 3067 2 [((.L 73),1,1150)]),1,996816)])))))))) (.n 1226814 (.n 1226808 (.n 1226805 (.n 1226803 (.l (.c 2 3)) (.n 1226804 (.l (.q (.P 1226803 2 [((.P 4987 2 [((.L 277),1,835)]),1,131579)]))) (.l (.c 2 2)))) (.n 1226806 (.l (.c 3 5)) (.n 1226807 (.l (.c 2 7)) (.l (.q (.P 1226807 2 [((.P 87629 2 [((.L 1153),1,45180)]),1,605728)])))))) (.n 1226811 (.n 1226809 (.l (.c 2 2)) (.n 1226810 (.l (.c 37 71)) (.l (.c 2 5)))) (.n 1226812 (.l (.c 3 19)) (.n 1226813 (.l (.c 2 2)) (.l (.c 7 7)))))) (.n 1226820 (.n 1226817 (.n 1226815 (.l (.c 2 3)) (.n 1226816 (.l (.c 5 131)) (.l (.c 2 2)))) (.n 1226818 (.l (.c 3 3)) (.n 1226819 (.l (.c 2 181)) (.l (.c 11 11))))) (.n 1226823 (.n 1226821 (.l (.c 2 2)) (.n 1226822 (.l (.q (.P 1226821 2 [((.L 23),1,685691),((.L 127),1,84668)]))) (.l (.c 2 17)))) (.n 1226825 (.n 1226824 (.l (.c 3 13)) (.l (.c 2 2))) (.n 1226826 (.l (.c 5 5)) (.l (.c 2 3))))))))⟩
-]
-private theorem chunk5_ok : checkRange 41 51 chunk5 = true := by rfl
+private def modulus8 : ℕ := 0x7199517ad55ab8e6c471d107bcd3305f56b7f6e299f8b7570c646756fcb051558e3430a5b3eef622ac3c1d93300
+private theorem cover8 : ∀ d, 0 < d → d ≤ 256 → d ∣ modulus8 :=
+  dividesBlock_sound (k := 8) (s := 0) (by decide +kernel)
 
-private def chunk6 : List GapCert := [
-  ⟨51,7487726,(.L 2),(.P 3743863 2 [((.P 623977 2 [((.P 25999 2 [((.L 619),1,262)]),1,555580)]),1,297132)]),(.L 11),(.P 680707 2 [((.P 2909 2 [((.L 727),1,194)]),1,425231)]),(.n 7487752 (.n 7487739 (.n 7487733 (.n 7487730 (.n 7487728 (.l (.c 3 13)) (.n 7487729 (.l (.c 2 2)) (.l (.c 19 577)))) (.n 7487731 (.l (.c 2 3)) (.n 7487732 (.l (.c 71 163)) (.l (.c 2 2))))) (.n 7487736 (.n 7487734 (.l (.c 3 11)) (.n 7487735 (.l (.c 2 53)) (.l (.c 5 17)))) (.n 7487737 (.l (.c 2 2)) (.n 7487738 (.l (.q (.P 7487737 2 [((.P 3089 2 [((.L 193),1,1897)]),1,5289638)]))) (.l (.c 2 1847)))))) (.n 7487745 (.n 7487742 (.n 7487740 (.l (.c 3 3)) (.n 7487741 (.l (.c 2 2)) (.l (.q (.P 7487741 2 [((.L 31),1,1585622),((.L 929),1,6713851)]))))) (.n 7487743 (.l (.c 2 3)) (.n 7487744 (.l (.q (.P 7487743 2 [((.L 29),1,3013636),((.L 1871),1,6368022)]))) (.l (.c 2 2))))) (.n 7487748 (.n 7487746 (.l (.c 3 5)) (.n 7487747 (.l (.c 2 7)) (.l (.q (.P 7487747 2 [((.P 534839 2 [((.P 267419 2 [((.P 133709 2 [((.P 33427 2 [((.L 619),1,3431)]),1,8914)]),1,89140)]),1,178280)]),1,2290246)]))))) (.n 7487750 (.n 7487749 (.l (.c 2 2)) (.l (.c 59 179))) (.n 7487751 (.l (.c 2 5)) (.l (.c 3 557))))))) (.n 7487764 (.n 7487758 (.n 7487755 (.n 7487753 (.l (.c 2 2)) (.n 7487754 (.l (.c 7 13)) (.l (.c 2 3)))) (.n 7487756 (.l (.c 5 11)) (.n 7487757 (.l (.c 2 2)) (.l (.c 3 3))))) (.n 7487761 (.n 7487759 (.l (.c 2 47)) (.n 7487760 (.l (.q (.P 7487759 2 [((.P 79657 2 [((.P 3319 2 [((.L 79),1,2842)]),1,45934)]),1,57544)]))) (.l (.c 2 2)))) (.n 7487762 (.l (.q (.P 7487761 2 [((.P 4457 2 [((.L 557),1,4055)]),1,1333842)]))) (.n 7487763 (.l (.c 2 43)) (.l (.c 3 431)))))) (.n 7487770 (.n 7487767 (.n 7487765 (.l (.c 2 2)) (.n 7487766 (.l (.c 5 23)) (.l (.c 2 3)))) (.n 7487768 (.l (.c 7 19)) (.n 7487769 (.l (.c 2 2)) (.l (.c 3 17))))) (.n 7487773 (.n 7487771 (.l (.c 2 5)) (.n 7487772 (.l (.c 29 31)) (.l (.c 2 2)))) (.n 7487775 (.n 7487774 (.l (.c 191 197)) (.l (.c 2 7))) (.n 7487776 (.l (.c 3 3)) (.l (.c 2 2))))))))⟩,
-  ⟨52,5931295,(.L 5),(.P 1186259 2 [((.L 1321),1,725083)]),(.L 41),(.P 144667 3 [((.L 3),4,111087),((.L 47),1,120977)]),(.n 5931321 (.n 5931308 (.n 5931302 (.n 5931299 (.n 5931297 (.l (.c 2 2)) (.n 5931298 (.l (.c 3 3)) (.l (.c 2 599)))) (.n 5931300 (.l (.c 11 11)) (.n 5931301 (.l (.c 2 2)) (.l (.q (.P 5931301 2 [((.L 5),2,4977165),((.L 1163),1,3435813)])))))) (.n 5931305 (.n 5931303 (.l (.c 2 13)) (.n 5931304 (.l (.c 3 7)) (.l (.c 2 2)))) (.n 5931306 (.l (.c 5 173)) (.n 5931307 (.l (.c 2 3)) (.l (.q (.P 5931307 2 [((.L 3),4,1786804),((.L 47),1,3120083)]))))))) (.n 5931314 (.n 5931311 (.n 5931309 (.l (.c 2 2)) (.n 5931310 (.l (.c 3 23)) (.l (.c 2 5)))) (.n 5931312 (.l (.q (.P 5931311 2 [((.P 7703 2 [((.P 3851 2 [((.L 5),2,3803),((.L 11),1,2407)]),1,2568)]),1,1855186)]))) (.n 5931313 (.l (.c 2 2)) (.l (.q (.P 5931313 2 [((.P 4261 2 [((.L 71),1,2269)]),1,2354190)])))))) (.n 5931317 (.n 5931315 (.l (.c 2 191)) (.n 5931316 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 5931319 (.n 5931318 (.l (.c 7 17)) (.l (.c 2 3))) (.n 5931320 (.l (.q (.P 5931319 2 [((.L 409),1,2461829),((.L 2417),1,2333468)]))) (.l (.c 2 2))))))) (.n 5931334 (.n 5931327 (.n 5931324 (.n 5931322 (.l (.c 3 11)) (.n 5931323 (.l (.c 2 37)) (.l (.c 31 73)))) (.n 5931325 (.l (.c 2 2)) (.n 5931326 (.l (.c 5 5)) (.l (.c 2 101))))) (.n 5931330 (.n 5931328 (.l (.c 3 443)) (.n 5931329 (.l (.c 2 2)) (.l (.c 59 229)))) (.n 5931332 (.n 5931331 (.l (.c 2 3)) (.l (.c 7 107))) (.n 5931333 (.l (.c 2 2)) (.l (.c 3 3)))))) (.n 5931340 (.n 5931337 (.n 5931335 (.l (.c 2 17)) (.n 5931336 (.l (.c 5 61)) (.l (.c 2 2)))) (.n 5931338 (.l (.q (.P 5931337 2 [((.P 4663 3 [((.L 3),2,3965),((.L 37),1,1671)]),1,1910208)]))) (.n 5931339 (.l (.c 2 7)) (.l (.c 3 167))))) (.n 5931343 (.n 5931341 (.l (.c 2 2)) (.n 5931342 (.l (.c 13 29)) (.l (.c 2 3)))) (.n 5931345 (.n 5931344 (.l (.c 11 523)) (.l (.c 2 2))) (.n 5931346 (.l (.c 3 5)) (.l (.c 2 83))))))))⟩,
-  ⟨53,2825453,(.L 139),(.P 20327 2 [((.P 10163 2 [((.P 5081 2 [((.L 127),1,228)]),1,3388)]),1,6776)]),(.L 2),(.P 1412753 2 [((.L 23),1,1251222),((.L 349),1,1164647)]),(.n 2825480 (.n 2825467 (.n 2825460 (.n 2825457 (.n 2825455 (.l (.c 2 3)) (.n 2825456 (.l (.c 5 281)) (.l (.c 2 2)))) (.n 2825458 (.l (.c 3 67)) (.n 2825459 (.l (.c 2 23)) (.l (.c 7 13))))) (.n 2825463 (.n 2825461 (.l (.c 2 2)) (.n 2825462 (.l (.q (.P 2825461 2 [((.L 11),1,2076138),((.L 1427),1,1948336)]))) (.l (.c 2 863)))) (.n 2825465 (.n 2825464 (.l (.c 3 191)) (.l (.c 2 2))) (.n 2825466 (.l (.c 5 73)) (.l (.c 2 3)))))) (.n 2825473 (.n 2825470 (.n 2825468 (.l (.q (.P 2825467 2 [((.P 67273 2 [((.P 2803 2 [((.L 467),1,89)]),1,33857)]),1,201895)]))) (.n 2825469 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 2825471 (.l (.c 2 5)) (.n 2825472 (.l (.c 11 11)) (.l (.c 2 2))))) (.n 2825476 (.n 2825474 (.l (.c 7 167)) (.n 2825475 (.l (.c 2 41)) (.l (.c 3 5)))) (.n 2825478 (.n 2825477 (.l (.c 2 2)) (.l (.q (.P 2825477 2 [((.P 706369 7 [((.L 2),6,353184),((.L 283),1,702636)]),1,1318556)])))) (.n 2825479 (.l (.c 2 3)) (.l (.q (.P 2825479 2 [((.P 156971 2 [((.L 1427),1,56806)]),1,2556666)])))))))) (.n 2825493 (.n 2825486 (.n 2825483 (.n 2825481 (.l (.c 2 2)) (.n 2825482 (.l (.c 3 23)) (.l (.c 2 11)))) (.n 2825484 (.l (.c 53 89)) (.n 2825485 (.l (.c 2 2)) (.l (.c 5 13))))) (.n 2825489 (.n 2825487 (.l (.c 2 83)) (.n 2825488 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 2825491 (.n 2825490 (.l (.q (.P 2825489 2 [((.L 137),1,2226272),((.L 1289),1,2253782)]))) (.l (.c 2 3))) (.n 2825492 (.l (.q (.P 2825491 2 [((.P 4957 2 [((.L 7),1,4911),((.L 59),1,483)]),1,1211845)]))) (.l (.c 2 2)))))) (.n 2825499 (.n 2825496 (.n 2825494 (.l (.c 3 11)) (.n 2825495 (.l (.c 2 7)) (.l (.c 5 31)))) (.n 2825497 (.l (.c 2 2)) (.n 2825498 (.l (.q (.P 2825497 2 [((.L 103),1,2358141),((.L 127),1,594234)]))) (.l (.c 2 13))))) (.n 2825502 (.n 2825500 (.l (.c 3 29)) (.n 2825501 (.l (.c 2 2)) (.l (.c 7 211)))) (.n 2825504 (.n 2825503 (.l (.c 2 3)) (.l (.q (.P 2825503 2 [((.P 27701 2 [((.L 277),1,9420)]),1,1000997)])))) (.n 2825505 (.l (.c 2 2)) (.l (.c 3 3))))))))⟩,
-  ⟨54,1069541,(.L 11),(.P 97231 2 [((.L 463),1,37608)]),(.L 5),(.P 213919 2 [((.L 101),1,31386),((.L 353),1,7192)]),(.n 1069568 (.n 1069555 (.n 1069548 (.n 1069545 (.n 1069543 (.l (.c 2 3)) (.n 1069544 (.l (.q (.P 1069543 2 [((.P 59419 2 [((.P 3301 3 [((.L 5),2,233),((.L 11),1,656)]),1,9906)]),1,388934)]))) (.l (.c 2 2)))) (.n 1069546 (.l (.c 3 5)) (.n 1069547 (.l (.c 2 23)) (.l (.q (.P 1069547 2 [((.P 23251 2 [((.L 5),3,13101),((.L 31),1,21390)]),1,669667)])))))) (.n 1069551 (.n 1069549 (.l (.c 2 2)) (.n 1069550 (.l (.c 13 29)) (.l (.c 2 5)))) (.n 1069553 (.n 1069552 (.l (.c 3 3)) (.l (.c 2 2))) (.n 1069554 (.l (.q (.P 1069553 2 [((.L 59),1,941959),((.L 103),1,939244)]))) (.l (.c 2 3)))))) (.n 1069561 (.n 1069558 (.n 1069556 (.l (.c 5 17)) (.n 1069557 (.l (.c 2 2)) (.l (.c 3 541)))) (.n 1069559 (.l (.c 2 7)) (.n 1069560 (.l (.c 37 137)) (.l (.c 2 2))))) (.n 1069564 (.n 1069562 (.l (.q (.P 1069561 2 [((.P 2971 5 [((.L 3),3,1008),((.L 11),1,708)]),1,817707)]))) (.n 1069563 (.l (.c 2 13)) (.l (.c 3 11)))) (.n 1069566 (.n 1069565 (.l (.c 2 2)) (.l (.c 5 7))) (.n 1069567 (.l (.c 2 3)) (.l (.c 19 41))))))) (.n 1069581 (.n 1069574 (.n 1069571 (.n 1069569 (.l (.c 2 2)) (.n 1069570 (.l (.c 3 3)) (.l (.c 2 5)))) (.n 1069572 (.l (.q (.P 1069571 2 [((.P 106957 2 [((.P 2971 5 [((.L 3),3,1008),((.L 11),1,708)]),1,75003)]),1,349205)]))) (.n 1069573 (.l (.c 2 2)) (.l (.q (.P 1069573 2 [((.L 7),2,969977),((.L 107),1,273511)])))))) (.n 1069577 (.n 1069575 (.l (.c 2 11)) (.n 1069576 (.l (.c 3 5)) (.l (.c 2 2)))) (.n 1069579 (.n 1069578 (.l (.q (.P 1069577 2 [((.P 133697 2 [((.L 2089),1,127520)]),1,469775)]))) (.l (.c 2 3))) (.n 1069580 (.l (.c 7 47)) (.l (.c 2 2)))))) (.n 1069588 (.n 1069584 (.n 1069582 (.l (.c 3 79)) (.n 1069583 (.l (.c 2 43)) (.l (.q (.P 1069583 2 [((.P 12437 2 [((.P 3109 3 [((.L 7),1,1627),((.L 37),1,2822)]),1,5804)]),1,263219)]))))) (.n 1069586 (.n 1069585 (.l (.c 2 2)) (.l (.c 5 11))) (.n 1069587 (.l (.c 2 7)) (.l (.c 3 3))))) (.n 1069591 (.n 1069589 (.l (.c 2 2)) (.n 1069590 (.l (.c 17 17)) (.l (.c 2 3)))) (.n 1069593 (.n 1069592 (.l (.q (.P 1069591 2 [((.L 101),1,983453),((.L 353),1,450987)]))) (.l (.c 2 2))) (.n 1069594 (.l (.c 3 7)) (.l (.c 2 127))))))))⟩,
-  ⟨55,1589662,(.L 2),(.P 794831 2 [((.L 1303),1,275130)]),(.L 79),(.P 20123 2 [((.P 10061 2 [((.L 503),1,7955)]),1,6708)]),(.n 1589690 (.n 1589676 (.n 1589669 (.n 1589666 (.n 1589664 (.l (.q (.P 1589663 2 [((.P 794831 2 [((.L 1303),1,275130)]),1,529888)]))) (.n 1589665 (.l (.c 2 2)) (.l (.c 5 7)))) (.n 1589667 (.l (.c 2 13)) (.n 1589668 (.l (.c 3 43)) (.l (.c 2 2))))) (.n 1589672 (.n 1589670 (.l (.q (.P 1589669 2 [((.L 37),1,300649),((.L 467),1,266587)]))) (.n 1589671 (.l (.c 2 3)) (.l (.q (.P 1589671 2 [((.L 17),1,429025),((.L 1039),1,31406)]))))) (.n 1589674 (.n 1589673 (.l (.c 2 2)) (.l (.c 3 19))) (.n 1589675 (.l (.c 2 211)) (.l (.c 5 5)))))) (.n 1589683 (.n 1589679 (.n 1589677 (.l (.c 2 2)) (.n 1589678 (.l (.q (.P 1589677 2 [((.P 12043 2 [((.L 223),1,230)]),1,1024946)]))) (.l (.c 2 557)))) (.n 1589681 (.n 1589680 (.l (.c 3 3)) (.l (.c 2 2))) (.n 1589682 (.l (.c 47 149)) (.l (.c 2 3))))) (.n 1589686 (.n 1589684 (.l (.q (.P 1589683 2 [((.P 4999 3 [((.L 7),2,3517),((.L 17),1,3757)]),1,1035387)]))) (.n 1589685 (.l (.c 2 2)) (.l (.c 3 5)))) (.n 1589688 (.n 1589687 (.l (.c 2 7)) (.l (.c 11 17))) (.n 1589689 (.l (.c 2 2)) (.l (.q (.P 1589689 2 [((.P 22079 2 [((.L 19),1,14255),((.L 83),1,9095)]),1,649526)])))))))) (.n 1589703 (.n 1589696 (.n 1589693 (.n 1589691 (.l (.c 2 5)) (.n 1589692 (.l (.c 3 23)) (.l (.c 2 2)))) (.n 1589694 (.l (.c 7 29)) (.n 1589695 (.l (.c 2 3)) (.l (.c 5 349))))) (.n 1589699 (.n 1589697 (.l (.c 2 2)) (.n 1589698 (.l (.c 3 3)) (.l (.c 2 11)))) (.n 1589701 (.n 1589700 (.l (.c 83 107)) (.l (.c 2 2))) (.n 1589702 (.l (.q (.P 1589701 2 [((.L 5),2,231429),((.L 757),1,1495875)]))) (.l (.c 2 103)))))) (.n 1589710 (.n 1589706 (.n 1589704 (.l (.c 3 277)) (.n 1589705 (.l (.c 2 2)) (.l (.c 5 13)))) (.n 1589708 (.n 1589707 (.l (.c 2 3)) (.l (.c 7 7))) (.n 1589709 (.l (.c 2 2)) (.l (.c 3 11))))) (.n 1589713 (.n 1589711 (.l (.c 2 5)) (.n 1589712 (.l (.c 19 31)) (.l (.c 2 2)))) (.n 1589715 (.n 1589714 (.l (.q (.P 1589713 2 [((.P 33119 2 [((.L 571),1,19976)]),1,927557)]))) (.l (.c 2 7))) (.n 1589716 (.l (.c 3 3)) (.l (.c 2 2))))))))⟩,
-  ⟨56,5259971,(.L 157),(.P 33503 2 [((.L 2393),1,7137)]),(.L 59),(.P 89153 3 [((.L 2),6,44576),((.L 199),1,64848)]),(.n 5259999 (.n 5259985 (.n 5259978 (.n 5259975 (.n 5259973 (.l (.c 2 2)) (.n 5259974 (.l (.q (.P 5259973 2 [((.P 10691 2 [((.L 1069),1,6563)]),1,3519602)]))) (.l (.c 2 421)))) (.n 5259976 (.l (.c 3 5)) (.n 5259977 (.l (.c 2 2)) (.l (.q (.P 5259977 2 [((.P 657497 2 [((.L 59),1,130161),((.L 199),1,551379)]),1,2000854)])))))) (.n 5259981 (.n 5259979 (.l (.c 2 3)) (.n 5259980 (.l (.c 19 101)) (.l (.c 2 2)))) (.n 5259983 (.n 5259982 (.l (.c 3 317)) (.l (.c 2 7))) (.n 5259984 (.l (.q (.P 5259983 2 [((.P 28901 2 [((.L 17),2,15513)]),1,2489663)]))) (.l (.c 2 2)))))) (.n 5259992 (.n 5259988 (.n 5259986 (.l (.c 5 23)) (.n 5259987 (.l (.c 2 1153)) (.l (.c 3 3)))) (.n 5259990 (.n 5259989 (.l (.c 2 2)) (.l (.c 7 89))) (.n 5259991 (.l (.c 2 3)) (.l (.c 11 11))))) (.n 5259995 (.n 5259993 (.l (.c 2 2)) (.n 5259994 (.l (.c 3 1087)) (.l (.c 2 37)))) (.n 5259997 (.n 5259996 (.l (.c 5 13)) (.l (.c 2 2))) (.n 5259998 (.l (.q (.P 5259997 2 [((.P 20873 2 [((.P 2609 2 [((.L 163),1,1355)]),1,15798)]),1,511265)]))) (.l (.c 2 19))))))) (.n 5260013 (.n 5260006 (.n 5260002 (.n 5260000 (.l (.c 3 167)) (.n 5260001 (.l (.c 2 2)) (.l (.q (.P 5260001 2 [((.L 5),4,3069897),((.L 263),1,4627804)]))))) (.n 5260004 (.n 5260003 (.l (.c 2 3)) (.l (.c 7 7))) (.n 5260005 (.l (.c 2 2)) (.l (.c 3 3))))) (.n 5260009 (.n 5260007 (.l (.c 2 509)) (.n 5260008 (.l (.q (.P 5260007 2 [((.P 5167 3 [((.L 3),2,41),((.L 41),1,5113)]),1,2804815)]))) (.l (.c 2 2)))) (.n 5260011 (.n 5260010 (.l (.q (.P 5260009 2 [((.L 23),1,1633691),((.L 733),1,2069950)]))) (.l (.c 2 5))) (.n 5260012 (.l (.c 3 1129)) (.l (.c 2 2)))))) (.n 5260020 (.n 5260016 (.n 5260014 (.l (.c 11 41)) (.n 5260015 (.l (.c 2 3)) (.l (.c 5 73)))) (.n 5260018 (.n 5260017 (.l (.c 2 2)) (.l (.c 3 7))) (.n 5260019 (.l (.c 2 31)) (.l (.c 97 211))))) (.n 5260023 (.n 5260021 (.l (.c 2 2)) (.n 5260022 (.l (.c 13 17)) (.l (.c 2 193)))) (.n 5260025 (.n 5260024 (.l (.c 3 3)) (.l (.c 2 2))) (.n 5260026 (.l (.c 5 5)) (.l (.c 2 3))))))))⟩,
-  ⟨57,39291566,(.L 2),(.P 19645783 2 [((.L 61),1,11216179),((.P 4129 7 [((.L 2),5,2064),((.L 43),1,1502)]),1,14434363)]),(.L 7),(.P 5613089 2 [((.L 103),1,2635468),((.L 131),1,134337)]),(.n 39291595 (.n 39291581 (.n 39291574 (.n 39291570 (.n 39291568 (.l (.c 3 7)) (.n 39291569 (.l (.c 2 2)) (.l (.c 113 463)))) (.n 39291572 (.n 39291571 (.l (.c 2 3)) (.l (.c 11 41))) (.n 39291573 (.l (.c 2 2)) (.l (.c 3 17))))) (.n 39291577 (.n 39291575 (.l (.c 2 7)) (.n 39291576 (.l (.c 5 5)) (.l (.c 2 2)))) (.n 39291579 (.n 39291578 (.l (.c 13 47)) (.l (.c 2 29))) (.n 39291580 (.l (.c 3 3)) (.l (.c 2 2)))))) (.n 39291588 (.n 39291584 (.n 39291582 (.l (.c 7 7)) (.n 39291583 (.l (.c 2 3)) (.l (.q (.P 39291583 2 [((.P 31333 2 [((.L 373),1,28387)]),1,31828250)]))))) (.n 39291586 (.n 39291585 (.l (.c 2 2)) (.l (.c 3 5))) (.n 39291587 (.l (.c 2 3251)) (.l (.c 173 383))))) (.n 39291591 (.n 39291589 (.l (.c 2 2)) (.n 39291590 (.l (.q (.P 39291589 2 [((.P 51973 2 [((.L 61),1,11693),((.L 71),1,21081)]),1,8940095)]))) (.l (.c 2 5)))) (.n 39291593 (.n 39291592 (.l (.c 3 229)) (.l (.c 2 2))) (.n 39291594 (.l (.c 11 73)) (.l (.c 2 3))))))) (.n 39291609 (.n 39291602 (.n 39291598 (.n 39291596 (.l (.c 5 7)) (.n 39291597 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 39291600 (.n 39291599 (.l (.c 2 79)) (.l (.q (.P 39291599 2 [((.L 149),1,7087656),((.L 1669),1,27893309)])))) (.n 39291601 (.l (.c 2 2)) (.l (.c 19 19))))) (.n 39291605 (.n 39291603 (.l (.c 2 7)) (.n 39291604 (.l (.c 3 13)) (.l (.c 2 2)))) (.n 39291607 (.n 39291606 (.l (.c 5 157)) (.l (.c 2 3))) (.n 39291608 (.l (.c 17 29)) (.l (.c 2 2)))))) (.n 39291616 (.n 39291612 (.n 39291610 (.l (.c 3 7)) (.n 39291611 (.l (.c 2 5)) (.l (.q (.P 39291611 2 [((.P 3929161 2 [((.L 137),1,2455759),((.L 239),1,2581514)]),1,26309632)]))))) (.n 39291614 (.n 39291613 (.l (.c 2 2)) (.l (.c 23 71))) (.n 39291615 (.l (.c 2 67)) (.l (.c 3 3))))) (.n 39291619 (.n 39291617 (.l (.c 2 2)) (.n 39291618 (.l (.q (.P 39291617 2 [((.L 103),1,37559845),((.L 131),1,11515058)]))) (.l (.c 2 3)))) (.n 39291621 (.n 39291620 (.l (.c 83 277)) (.l (.c 2 2))) (.n 39291622 (.l (.c 3 1019)) (.l (.c 2 2311))))))))⟩,
-  ⟨58,12581421,(.L 3),(.P 4193807 2 [((.P 72307 3 [((.L 3),3,29422),((.L 103),1,33136)]),1,954795)]),(.L 17),(.P 740087 2 [((.L 509),1,129446),((.L 727),1,700734)]),(.n 12581450 (.n 12581436 (.n 12581429 (.n 12581425 (.n 12581423 (.l (.c 2 7)) (.n 12581424 (.l (.q (.P 12581423 2 [((.P 898673 2 [((.P 56167 2 [((.L 23),1,43899),((.L 37),1,50857)]),1,450029)]),1,7486035)]))) (.l (.c 2 2)))) (.n 12581427 (.n 12581426 (.l (.c 5 5)) (.l (.c 2 11))) (.n 12581428 (.l (.c 3 389)) (.l (.c 2 2))))) (.n 12581432 (.n 12581430 (.l (.c 7 449)) (.n 12581431 (.l (.c 2 3)) (.l (.q (.P 12581431 2 [((.P 8923 2 [((.L 1487),1,1558)]),1,7462666)]))))) (.n 12581434 (.n 12581433 (.l (.c 2 2)) (.l (.c 3 3))) (.n 12581435 (.l (.c 2 109)) (.l (.c 5 257)))))) (.n 12581443 (.n 12581439 (.n 12581437 (.l (.c 2 2)) (.n 12581438 (.l (.c 11 23)) (.l (.c 2 239)))) (.n 12581441 (.n 12581440 (.l (.c 3 13)) (.l (.c 2 2))) (.n 12581442 (.l (.q (.P 12581441 2 [((.P 39317 2 [((.P 9829 2 [((.L 3),3,9579),((.L 13),1,9580)]),1,18348)]),1,5504143)]))) (.l (.c 2 3))))) (.n 12581446 (.n 12581444 (.l (.c 7 31)) (.n 12581445 (.l (.c 2 2)) (.l (.c 3 5)))) (.n 12581448 (.n 12581447 (.l (.c 2 139)) (.l (.c 29 467))) (.n 12581449 (.l (.c 2 2)) (.l (.q (.P 12581449 2 [((.P 47657 2 [((.L 23),1,47372),((.L 37),1,20639)]),1,789297)])))))))) (.n 12581464 (.n 12581457 (.n 12581453 (.n 12581451 (.l (.c 2 5)) (.n 12581452 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 12581455 (.n 12581454 (.l (.q (.P 12581453 2 [((.P 241951 2 [((.L 1613),1,175855)]),1,3720278)]))) (.l (.c 2 3))) (.n 12581456 (.l (.c 5 59)) (.l (.c 2 2))))) (.n 12581460 (.n 12581458 (.l (.c 3 7)) (.n 12581459 (.l (.c 2 19)) (.l (.c 11 11)))) (.n 12581462 (.n 12581461 (.l (.c 2 2)) (.l (.c 67 79))) (.n 12581463 (.l (.c 2 17)) (.l (.c 3 1471)))))) (.n 12581471 (.n 12581467 (.n 12581465 (.l (.c 2 2)) (.n 12581466 (.l (.c 5 13)) (.l (.c 2 3)))) (.n 12581469 (.n 12581468 (.l (.q (.P 12581467 2 [((.P 2096911 2 [((.L 23),1,1177448),((.L 1013),1,1645580)]),1,4593234)]))) (.l (.c 2 2))) (.n 12581470 (.l (.c 3 3)) (.l (.c 2 5))))) (.n 12581475 (.n 12581473 (.n 12581472 (.l (.c 7 151)) (.l (.c 2 2))) (.n 12581474 (.l (.q (.P 12581473 2 [((.L 83),1,2744083),((.L 1579),1,9702896)]))) (.l (.c 2 31)))) (.n 12581477 (.n 12581476 (.l (.c 3 5)) (.l (.c 2 2))) (.n 12581478 (.l (.c 19 47)) (.l (.c 2 3))))))))⟩,
-  ⟨59,21485019,(.L 3),(.P 7161673 2 [((.L 47),1,2691419),((.L 907),1,5595491)]),(.L 2),(.P 10742539 2 [((.P 105319 2 [((.P 5851 2 [((.L 5),2,3802),((.L 13),1,1328)]),1,39774)]),1,2944689)]),(.n 21485049 (.n 21485034 (.n 21485027 (.n 21485023 (.n 21485021 (.l (.c 2 2)) (.n 21485022 (.l (.q (.P 21485021 2 [((.P 1074251 2 [((.P 4297 2 [((.L 179),1,1677)]),1,219866)]),1,8269533)]))) (.l (.c 2 3)))) (.n 21485025 (.n 21485024 (.l (.c 7 101)) (.l (.c 2 2))) (.n 21485026 (.l (.c 3 3)) (.l (.c 2 71))))) (.n 21485030 (.n 21485028 (.l (.c 29 29)) (.n 21485029 (.l (.c 2 2)) (.l (.c 19 113)))) (.n 21485032 (.n 21485031 (.l (.c 2 5)) (.l (.c 3 727))) (.n 21485033 (.l (.c 2 2)) (.l (.q (.P 21485033 2 [((.P 2685629 2 [((.L 67),1,622272),((.L 911),1,798133)]),1,18788872)]))))))) (.n 21485041 (.n 21485037 (.n 21485035 (.l (.c 2 3)) (.n 21485036 (.l (.c 5 11)) (.l (.c 2 2)))) (.n 21485039 (.n 21485038 (.l (.c 3 7)) (.l (.c 2 641))) (.n 21485040 (.l (.q (.P 21485039 2 [((.P 16759 2 [((.L 7),2,2490),((.L 19),1,8609)]),1,2720012)]))) (.l (.c 2 2))))) (.n 21485045 (.n 21485043 (.n 21485042 (.l (.q (.P 21485041 2 [((.P 89521 2 [((.L 373),1,10323)]),1,15900639)]))) (.l (.c 2 17))) (.n 21485044 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 21485047 (.n 21485046 (.l (.c 5 89)) (.l (.c 2 3))) (.n 21485048 (.l (.q (.P 21485047 2 [((.P 10501 2 [((.L 5),3,1149)]),1,12995649)]))) (.l (.c 2 2))))))) (.n 21485063 (.n 21485056 (.n 21485052 (.n 21485050 (.l (.c 3 37)) (.n 21485051 (.l (.c 2 5)) (.l (.c 7 167)))) (.n 21485054 (.n 21485053 (.l (.c 2 2)) (.l (.q (.P 21485053 2 [((.L 463),1,15709192),((.L 1289),1,10172599)])))) (.n 21485055 (.l (.c 2 61)) (.l (.c 3 5))))) (.n 21485059 (.n 21485057 (.l (.c 2 2)) (.n 21485058 (.l (.c 11 443)) (.l (.c 2 3)))) (.n 21485061 (.n 21485060 (.l (.c 17 23)) (.l (.c 2 2))) (.n 21485062 (.l (.c 3 3)) (.l (.c 2 181)))))) (.n 21485070 (.n 21485066 (.n 21485064 (.l (.c 47 419)) (.n 21485065 (.l (.c 2 2)) (.l (.c 5 7)))) (.n 21485068 (.n 21485067 (.l (.c 2 41)) (.l (.c 3 19))) (.n 21485069 (.l (.c 2 2)) (.l (.q (.P 21485069 2 [((.P 6689 3 [((.L 2),5,3344),((.L 19),1,4069)]),1,13835885)])))))) (.n 21485074 (.n 21485072 (.n 21485071 (.l (.c 2 3)) (.l (.q (.P 21485071 2 [((.P 238723 2 [((.P 3617 2 [((.L 113),1,2269)]),1,174669)]),1,9120898)])))) (.n 21485073 (.l (.c 2 2)) (.l (.c 3 359)))) (.n 21485076 (.n 21485075 (.l (.c 2 13)) (.l (.c 5 5))) (.n 21485077 (.l (.c 2 2)) (.l (.c 31 31))))))))⟩,
-  ⟨60,36815653,(.L 7),(.P 5259379 2 [((.L 83),1,847127),((.L 179),1,4549087)]),(.L 11),(.P 3346883 2 [((.L 103),1,695993),((.L 211),1,1224134)]),(.n 36815683 (.n 36815668 (.n 36815661 (.n 36815657 (.n 36815655 (.l (.c 2 19)) (.n 36815656 (.l (.c 3 5)) (.l (.c 2 2)))) (.n 36815659 (.n 36815658 (.l (.q (.P 36815657 2 [((.P 4601957 2 [((.P 1150489 2 [((.L 19),1,233333),((.L 29),2,958839)]),1,2147580)]),1,35660656)]))) (.l (.c 2 3))) (.n 36815660 (.l (.c 17 79)) (.l (.c 2 2))))) (.n 36815664 (.n 36815662 (.l (.c 3 3)) (.n 36815663 (.l (.c 2 13)) (.l (.c 23 41)))) (.n 36815666 (.n 36815665 (.l (.c 2 2)) (.l (.c 5 149))) (.n 36815667 (.l (.c 2 37)) (.l (.c 3 7)))))) (.n 36815675 (.n 36815671 (.n 36815669 (.l (.c 2 2)) (.n 36815670 (.l (.c 11 163)) (.l (.c 2 3)))) (.n 36815673 (.n 36815672 (.l (.c 97 491)) (.l (.c 2 2))) (.n 36815674 (.l (.c 3 19)) (.l (.c 2 7))))) (.n 36815679 (.n 36815677 (.n 36815676 (.l (.c 5 5)) (.l (.c 2 2))) (.n 36815678 (.l (.q (.P 36815677 2 [((.L 251),1,13226583),((.L 719),1,16415431)]))) (.l (.c 2 1259)))) (.n 36815681 (.n 36815680 (.l (.c 3 3)) (.l (.c 2 2))) (.n 36815682 (.l (.c 7 379)) (.l (.c 2 3))))))) (.n 36815698 (.n 36815690 (.n 36815686 (.n 36815684 (.l (.q (.P 36815683 2 [((.P 6135947 2 [((.L 251),1,424270),((.L 719),1,6068134)]),1,22206285)]))) (.n 36815685 (.l (.c 2 2)) (.l (.c 3 5)))) (.n 36815688 (.n 36815687 (.l (.c 2 23)) (.l (.q (.P 36815687 2 [((.L 313),1,24530133),((.P 2557 2 [((.L 71),1,624)]),1,21700165)])))) (.n 36815689 (.l (.c 2 2)) (.l (.q (.P 36815689 3 [((.L 3),3,30264541),((.L 1873),1,26460283)])))))) (.n 36815694 (.n 36815692 (.n 36815691 (.l (.c 2 5)) (.l (.c 3 11))) (.n 36815693 (.l (.c 2 2)) (.l (.c 17 31)))) (.n 36815696 (.n 36815695 (.l (.c 2 3)) (.l (.c 5 7))) (.n 36815697 (.l (.c 2 2)) (.l (.c 3 3)))))) (.n 36815705 (.n 36815701 (.n 36815699 (.l (.c 2 1301)) (.n 36815700 (.l (.q (.P 36815699 2 [((.P 14149 2 [((.L 131),1,11873)]),1,24752930)]))) (.l (.c 2 2)))) (.n 36815703 (.n 36815702 (.l (.c 13 71)) (.l (.c 2 7))) (.n 36815704 (.l (.c 3 29)) (.l (.c 2 2))))) (.n 36815709 (.n 36815707 (.n 36815706 (.l (.c 5 59)) (.l (.c 2 3))) (.n 36815708 (.l (.q (.P 36815707 2 [((.P 2045317 2 [((.L 1873),1,1862605)]),1,4643692)]))) (.l (.c 2 2)))) (.n 36815711 (.n 36815710 (.l (.c 3 7)) (.l (.c 2 5))) (.n 36815712 (.l (.c 19 47)) (.l (.c 2 2))))))))⟩
-]
-private theorem chunk6_ok : checkRange 51 61 chunk6 = true := by rfl
+private def modulus9 : ℕ := 0x67bfd02bef01d7a4a7d3018fde15ef65434c5d2ecdecd32bdab805c5270799e540c47d1b625175a57f3c30c90e4ef05875cab5f03c844a8a59e7e290a90a92b39d2dfacd20556db05bb29ca1b5225b9bff9ef2ec239d08e783d4661600
+private theorem cover9 : ∀ d, 0 < d → d ≤ 512 → d ∣ modulus9 :=
+  dividesBlock_sound (k := 9) (s := 0) (by decide +kernel)
 
-private def chunk7 : List GapCert := [
-  ⟨61,59413773,(.L 3),(.P 19804591 2 [((.P 16927 2 [((.L 13),1,1696),((.L 31),1,2450)]),1,6295750)]),(.L 2),(.P 29706917 2 [((.P 7793 2 [((.L 487),1,3717)]),1,13058232)]),(.n 59413804 (.n 59413789 (.n 59413781 (.n 59413777 (.n 59413775 (.l (.c 2 7)) (.n 59413776 (.l (.c 5 5)) (.l (.c 2 2)))) (.n 59413779 (.n 59413778 (.l (.q (.P 59413777 2 [((.L 17),2,49990610),((.P 4283 2 [((.L 2141),1,1428)]),1,2996687)]))) (.l (.c 2 787))) (.n 59413780 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 59413785 (.n 59413783 (.n 59413782 (.l (.c 7 47)) (.l (.c 2 3))) (.n 59413784 (.l (.c 11 11)) (.l (.c 2 2)))) (.n 59413787 (.n 59413786 (.l (.c 3 5)) (.l (.c 2 37))) (.n 59413788 (.l (.q (.P 59413787 2 [((.L 673),1,31972464),((.L 1193),1,47501906)]))) (.l (.c 2 2)))))) (.n 59413796 (.n 59413792 (.n 59413790 (.l (.q (.P 59413789 2 [((.L 43),1,20279553),((.P 5483 2 [((.P 2741 2 [((.L 137),1,654)]),1,1828)]),1,46389755)]))) (.n 59413791 (.l (.c 2 5)) (.l (.c 3 67)))) (.n 59413794 (.n 59413793 (.l (.c 2 2)) (.l (.c 17 181))) (.n 59413795 (.l (.c 2 3)) (.l (.c 5 7))))) (.n 59413800 (.n 59413798 (.n 59413797 (.l (.c 2 2)) (.l (.c 3 3))) (.n 59413799 (.l (.c 2 19)) (.l (.c 103 613)))) (.n 59413802 (.n 59413801 (.l (.c 2 2)) (.l (.q (.P 59413801 2 [((.P 99023 2 [((.L 643),1,5023)]),1,41578003)])))) (.n 59413803 (.l (.c 2 7)) (.l (.c 3 1951))))))) (.n 59413819 (.n 59413811 (.n 59413807 (.n 59413805 (.l (.c 2 2)) (.n 59413806 (.l (.c 5 11)) (.l (.c 2 3)))) (.n 59413809 (.n 59413808 (.l (.c 23 83)) (.l (.c 2 2))) (.n 59413810 (.l (.c 3 7)) (.l (.c 2 5))))) (.n 59413815 (.n 59413813 (.n 59413812 (.l (.q (.P 59413811 2 [((.P 349493 2 [((.L 13),2,64899),((.L 47),1,16753)]),1,34831110)]))) (.l (.c 2 2))) (.n 59413814 (.l (.q (.P 59413813 2 [((.P 4951151 2 [((.P 99023 2 [((.L 643),1,5023)]),1,565579)]),1,986603)]))) (.l (.c 2 1019)))) (.n 59413817 (.n 59413816 (.l (.c 3 3)) (.l (.c 2 2))) (.n 59413818 (.l (.c 19 61)) (.l (.c 2 3)))))) (.n 59413826 (.n 59413822 (.n 59413820 (.l (.c 89 151)) (.n 59413821 (.l (.c 2 2)) (.l (.c 3 197)))) (.n 59413824 (.n 59413823 (.l (.c 2 13)) (.l (.c 7 7))) (.n 59413825 (.l (.c 2 2)) (.l (.c 5 5))))) (.n 59413830 (.n 59413828 (.n 59413827 (.l (.c 2 59)) (.l (.c 3 11))) (.n 59413829 (.l (.c 2 2)) (.l (.c 109 397)))) (.n 59413832 (.n 59413831 (.l (.c 2 3)) (.l (.c 43 443))) (.n 59413833 (.l (.c 2 2)) (.l (.c 3 3))))))))⟩,
-  ⟨62,6974465,(.L 5),(.P 1394893 2 [((.P 38747 2 [((.P 19373 2 [((.L 167),1,6058)]),1,12916)]),1,578893)]),(.L 7),(.P 996361 2 [((.L 19),2,681981),((.L 23),1,840693)]),(.n 6974496 (.n 6974481 (.n 6974473 (.n 6974469 (.n 6974467 (.l (.c 2 3)) (.n 6974468 (.l (.q (.P 6974467 2 [((.P 4523 3 [((.L 17),1,2550),((.L 19),1,4150)]),1,1325409)]))) (.l (.c 2 2)))) (.n 6974471 (.n 6974470 (.l (.c 3 3)) (.l (.c 2 5))) (.n 6974472 (.l (.c 7 17)) (.l (.c 2 2))))) (.n 6974477 (.n 6974475 (.n 6974474 (.l (.c 11 31)) (.l (.c 2 13))) (.n 6974476 (.l (.c 3 5)) (.l (.c 2 2)))) (.n 6974479 (.n 6974478 (.l (.q (.P 6974477 2 [((.L 1171),1,2970740),((.L 1489),1,5397485)]))) (.l (.c 2 3))) (.n 6974480 (.l (.q (.P 6974479 2 [((.P 18451 3 [((.L 5),2,1554),((.L 41),1,10309)]),1,4827622)]))) (.l (.c 2 2)))))) (.n 6974488 (.n 6974484 (.n 6974482 (.l (.c 3 887)) (.n 6974483 (.l (.c 2 19)) (.l (.q (.P 6974483 2 [((.P 3463 2 [((.L 577),1,1759)]),1,3443496)]))))) (.n 6974486 (.n 6974485 (.l (.c 2 2)) (.l (.c 5 7))) (.n 6974487 (.l (.c 2 311)) (.l (.c 3 3))))) (.n 6974492 (.n 6974490 (.n 6974489 (.l (.c 2 2)) (.l (.q (.P 6974489 2 [((.P 51283 2 [((.L 11),1,34777),((.L 37),1,25398)]),1,834440)])))) (.n 6974491 (.l (.c 2 3)) (.l (.q (.P 6974491 2 [((.P 2801 3 [((.L 2),4,1400),((.L 5),2,2333)]),1,3385596)]))))) (.n 6974494 (.n 6974493 (.l (.c 2 2)) (.l (.c 3 73))) (.n 6974495 (.l (.c 2 97)) (.l (.c 5 11))))))) (.n 6974511 (.n 6974503 (.n 6974499 (.n 6974497 (.l (.c 2 2)) (.n 6974498 (.l (.c 23 263)) (.l (.c 2 239)))) (.n 6974501 (.n 6974500 (.l (.c 3 7)) (.l (.c 2 2))) (.n 6974502 (.l (.c 19 331)) (.l (.c 2 3))))) (.n 6974507 (.n 6974505 (.n 6974504 (.l (.q (.P 6974503 2 [((.P 1162417 2 [((.L 61),1,621748),((.L 397),1,362919)]),1,553532)]))) (.l (.c 2 2))) (.n 6974506 (.l (.c 3 3)) (.l (.c 2 7)))) (.n 6974509 (.n 6974508 (.l (.q (.P 6974507 2 [((.P 45289 2 [((.L 17),1,14566),((.L 37),1,28624)]),1,6966350)]))) (.l (.c 2 2))) (.n 6974510 (.l (.q (.P 6974509 2 [((.P 9851 2 [((.L 197),1,3882)]),1,3263976)]))) (.l (.c 2 5)))))) (.n 6974519 (.n 6974515 (.n 6974513 (.n 6974512 (.l (.c 3 1163)) (.l (.c 2 2))) (.n 6974514 (.l (.c 7 7)) (.l (.c 2 3)))) (.n 6974517 (.n 6974516 (.l (.c 5 79)) (.l (.c 2 2))) (.n 6974518 (.l (.c 3 11)) (.l (.c 2 47))))) (.n 6974523 (.n 6974521 (.n 6974520 (.l (.q (.P 6974519 2 [((.P 74197 5 [((.L 3),4,10697),((.L 229),1,1398)]),1,4465250)]))) (.l (.c 2 2))) (.n 6974522 (.l (.q (.P 6974521 2 [((.L 19),2,6212120),((.L 23),1,5326759)]))) (.l (.c 2 17)))) (.n 6974525 (.n 6974524 (.l (.c 3 3)) (.l (.c 2 2))) (.n 6974526 (.l (.c 5 5)) (.l (.c 2 3))))))))⟩,
-  ⟨63,24101983,(.L 1009),(.P 23887 2 [((.L 1327),1,12955)]),(.L 2),(.P 12051023 2 [((.L 139),1,9149042),((.L 647),1,794671)]),(.n 24102015 (.n 24101999 (.n 24101991 (.n 24101987 (.n 24101985 (.l (.c 2 2)) (.n 24101986 (.l (.c 3 5)) (.l (.c 2 233)))) (.n 24101989 (.n 24101988 (.l (.c 7 13)) (.l (.c 2 2))) (.n 24101990 (.l (.q (.P 24101989 2 [((.P 118147 2 [((.L 29),1,26976),((.L 97),1,81083)]),1,7155675)]))) (.l (.c 2 5))))) (.n 24101995 (.n 24101993 (.n 24101992 (.l (.c 3 3)) (.l (.c 2 2))) (.n 24101994 (.l (.q (.P 24101993 2 [((.P 16831 3 [((.L 11),1,8242),((.L 17),1,9868)]),1,20534657)]))) (.l (.c 2 3)))) (.n 24101997 (.n 24101996 (.l (.c 5 163)) (.l (.c 2 2))) (.n 24101998 (.l (.c 3 1753)) (.l (.c 2 769)))))) (.n 24102007 (.n 24102003 (.n 24102001 (.n 24102000 (.l (.c 23 137)) (.l (.c 2 2))) (.n 24102002 (.l (.c 7 11)) (.l (.c 2 461)))) (.n 24102005 (.n 24102004 (.l (.c 3 619)) (.l (.c 2 2))) (.n 24102006 (.l (.c 5 17)) (.l (.c 2 3))))) (.n 24102011 (.n 24102009 (.n 24102008 (.l (.q (.P 24102007 2 [((.P 4017001 2 [((.L 5),3,3902852),((.L 103),1,2140684)]),1,19128577)]))) (.l (.c 2 2))) (.n 24102010 (.l (.c 3 3)) (.l (.c 2 5)))) (.n 24102013 (.n 24102012 (.l (.q (.P 24102011 2 [((.P 2410201 3 [((.L 5),2,2373370),((.L 103),1,1044865)]),1,20238150)]))) (.l (.c 2 2))) (.n 24102014 (.l (.c 13 19)) (.l (.c 2 41))))))) (.n 24102030 (.n 24102022 (.n 24102018 (.n 24102016 (.l (.c 3 5)) (.n 24102017 (.l (.c 2 2)) (.l (.q (.P 24102017 3 [((.L 2),7,12051008),((.L 151),1,13693000)]))))) (.n 24102020 (.n 24102019 (.l (.c 2 3)) (.l (.q (.P 24102019 2 [((.P 1339001 3 [((.L 5),3,1022071),((.L 103),1,1227545)]),1,20321997)])))) (.n 24102021 (.l (.c 2 2)) (.l (.c 3 229))))) (.n 24102026 (.n 24102024 (.n 24102023 (.l (.c 2 7)) (.l (.c 11 47))) (.n 24102025 (.l (.c 2 2)) (.l (.c 5 5)))) (.n 24102028 (.n 24102027 (.l (.c 2 13)) (.l (.c 3 3))) (.n 24102029 (.l (.c 2 2)) (.l (.c 7 1669)))))) (.n 24102038 (.n 24102034 (.n 24102032 (.n 24102031 (.l (.c 2 3)) (.l (.c 59 79))) (.n 24102033 (.l (.c 2 2)) (.l (.c 3 193)))) (.n 24102036 (.n 24102035 (.l (.c 2 11)) (.l (.c 5 31))) (.n 24102037 (.l (.c 2 2)) (.l (.q (.P 24102037 2 [((.P 10627 2 [((.L 11),1,7519),((.L 23),1,10138)]),1,9995819)])))))) (.n 24102042 (.n 24102040 (.n 24102039 (.l (.c 2 83)) (.l (.c 3 13))) (.n 24102041 (.l (.c 2 2)) (.l (.q (.P 24102041 2 [((.P 602551 2 [((.L 5),2,59193),((.L 103),1,266209)]),1,14107334)]))))) (.n 24102044 (.n 24102043 (.l (.c 2 3)) (.l (.c 7 661))) (.n 24102045 (.l (.c 2 2)) (.l (.c 3 3))))))))⟩,
-  ⟨64,83786709,(.L 3),(.P 27928903 2 [((.P 4654817 2 [((.P 145463 2 [((.L 257),1,118818),((.L 283),1,12896)]),1,3329562)]),1,16846005)]),(.L 7),(.P 11969539 2 [((.P 284989 2 [((.L 17),1,54484),((.L 127),1,18516)]),1,8742843)]),(.n 83786741 (.n 83786725 (.n 83786717 (.n 83786713 (.n 83786711 (.l (.c 2 5)) (.n 83786712 (.l (.q (.P 83786711 2 [((.L 181),1,47022126),((.L 389),1,53513060)]))) (.l (.c 2 2)))) (.n 83786715 (.n 83786714 (.l (.c 19 29)) (.l (.c 2 11))) (.n 83786716 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 83786721 (.n 83786719 (.n 83786718 (.l (.c 7 7)) (.l (.c 2 3))) (.n 83786720 (.l (.q (.P 83786719 2 [((.P 13964453 2 [((.P 74279 2 [((.P 37139 2 [((.L 599),1,7596)]),1,24760)]),1,8214924)]),1,50538021)]))) (.l (.c 2 2)))) (.n 83786723 (.n 83786722 (.l (.c 3 2467)) (.l (.c 2 37))) (.n 83786724 (.l (.c 23 23)) (.l (.c 2 2)))))) (.n 83786733 (.n 83786729 (.n 83786727 (.n 83786726 (.l (.c 5 5)) (.l (.c 2 59))) (.n 83786728 (.l (.c 3 17)) (.l (.c 2 2)))) (.n 83786731 (.n 83786730 (.l (.c 13 151)) (.l (.c 2 3))) (.n 83786732 (.l (.c 7 2341)) (.l (.c 2 2))))) (.n 83786737 (.n 83786735 (.n 83786734 (.l (.c 3 3)) (.l (.c 2 137))) (.n 83786736 (.l (.c 5 839)) (.l (.c 2 2)))) (.n 83786739 (.n 83786738 (.l (.q (.P 83786737 2 [((.L 89),1,73866808),((.L 1783),1,9287393)]))) (.l (.c 2 7))) (.n 83786740 (.l (.c 3 41)) (.l (.c 2 2))))))) (.n 83786757 (.n 83786749 (.n 83786745 (.n 83786743 (.n 83786742 (.l (.q (.P 83786741 2 [((.P 4189337 2 [((.P 523667 2 [((.L 1831),1,242115)]),1,361433)]),1,3552911)]))) (.l (.c 2 3))) (.n 83786744 (.l (.q (.P 83786743 2 [((.P 12347 2 [((.P 6173 2 [((.L 1543),1,5350)]),1,4116)]),1,76497028)]))) (.l (.c 2 2)))) (.n 83786747 (.n 83786746 (.l (.c 3 5)) (.l (.c 2 23))) (.n 83786748 (.l (.c 11 43)) (.l (.c 2 2))))) (.n 83786753 (.n 83786751 (.n 83786750 (.l (.c 229 593)) (.l (.c 2 5))) (.n 83786752 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 83786755 (.n 83786754 (.l (.q (.P 83786753 2 [((.P 11689 2 [((.L 487),1,10991)]),1,69034097)]))) (.l (.c 2 3))) (.n 83786756 (.l (.c 5 13)) (.l (.c 2 2)))))) (.n 83786765 (.n 83786761 (.n 83786759 (.n 83786758 (.l (.c 3 83)) (.l (.c 2 11))) (.n 83786760 (.l (.c 7 37)) (.l (.c 2 2)))) (.n 83786763 (.n 83786762 (.l (.c 17 199)) (.l (.c 2 1213))) (.n 83786764 (.l (.c 3 5237)) (.l (.c 2 2))))) (.n 83786769 (.n 83786767 (.n 83786766 (.l (.c 5 3217)) (.l (.c 2 3))) (.n 83786768 (.l (.q (.P 83786767 2 [((.P 284989 2 [((.L 17),1,54484),((.L 127),1,18516)]),1,47297173)]))) (.l (.c 2 2)))) (.n 83786771 (.n 83786770 (.l (.c 3 3)) (.l (.c 2 5))) (.n 83786772 (.l (.c 29 1051)) (.l (.c 2 2))))))))⟩,
-  ⟨65,93519854,(.L 2),(.P 46759927 2 [((.L 131),1,25157294),((.L 1451),1,28846137)]),(.L 19),(.P 4922101 5 [((.L 3),3,792416),((.L 1823),1,610338)]),(.n 93519887 (.n 93519871 (.n 93519863 (.n 93519859 (.n 93519857 (.n 93519856 (.l (.c 3 3)) (.l (.c 2 2))) (.n 93519858 (.l (.q (.P 93519857 2 [((.P 343823 2 [((.L 353),1,130908),((.L 487),1,286246)]),1,27531498)]))) (.l (.c 2 3)))) (.n 93519861 (.n 93519860 (.l (.c 337 359)) (.l (.c 2 2))) (.n 93519862 (.l (.c 3 2153)) (.l (.c 2 19))))) (.n 93519867 (.n 93519865 (.n 93519864 (.l (.c 23 907)) (.l (.c 2 2))) (.n 93519866 (.l (.c 5 89)) (.l (.c 2 11)))) (.n 93519869 (.n 93519868 (.l (.c 3 7)) (.l (.c 2 2))) (.n 93519870 (.l (.q (.P 93519869 2 [((.L 13),2,15611439),((.P 3739 2 [((.L 89),1,2583)]),1,77169314)]))) (.l (.c 2 3)))))) (.n 93519879 (.n 93519875 (.n 93519873 (.n 93519872 (.l (.q (.P 93519871 2 [((.P 100559 2 [((.L 367),1,65526)]),1,41729819)]))) (.l (.c 2 2))) (.n 93519874 (.l (.c 3 3)) (.l (.c 2 7)))) (.n 93519877 (.n 93519876 (.l (.c 5 5)) (.l (.c 2 2))) (.n 93519878 (.l (.c 11 311)) (.l (.c 2 53))))) (.n 93519883 (.n 93519881 (.n 93519880 (.l (.c 3 127)) (.l (.c 2 2))) (.n 93519882 (.l (.c 7 7)) (.l (.c 2 3)))) (.n 93519885 (.n 93519884 (.l (.c 43 607)) (.l (.c 2 2))) (.n 93519886 (.l (.c 3 5)) (.l (.c 2 23))))))) (.n 93519903 (.n 93519895 (.n 93519891 (.n 93519889 (.n 93519888 (.l (.c 151 193)) (.l (.c 2 2))) (.n 93519890 (.l (.q (.P 93519889 2 [((.P 25303 2 [((.P 4217 2 [((.L 17),1,357),((.L 31),1,2958)]),1,4418)]),1,76584379)]))) (.l (.c 2 5)))) (.n 93519893 (.n 93519892 (.l (.c 3 3)) (.l (.c 2 2))) (.n 93519894 (.l (.c 41 61)) (.l (.c 2 3))))) (.n 93519899 (.n 93519897 (.n 93519896 (.l (.c 5 7)) (.l (.c 2 2))) (.n 93519898 (.l (.c 3 59)) (.l (.c 2 1709)))) (.n 93519901 (.n 93519900 (.l (.c 11 137)) (.l (.c 2 2))) (.n 93519902 (.l (.c 31 1151)) (.l (.c 2 7)))))) (.n 93519911 (.n 93519907 (.n 93519905 (.n 93519904 (.l (.c 3 191)) (.l (.c 2 2))) (.n 93519906 (.l (.c 5 37)) (.l (.c 2 3)))) (.n 93519909 (.n 93519908 (.l (.c 13 17)) (.l (.c 2 2))) (.n 93519910 (.l (.c 3 3)) (.l (.c 2 5))))) (.n 93519915 (.n 93519913 (.n 93519912 (.l (.q (.P 93519911 2 [((.P 850181 2 [((.P 42509 2 [((.P 10627 2 [((.L 11),1,7519),((.L 23),1,10138)]),1,2834)]),1,38435)]),1,6682288)]))) (.l (.c 2 2))) (.n 93519914 (.l (.q (.P 93519913 2 [((.L 881),1,77866798),((.P 4423 2 [((.L 67),1,635)]),1,78627765)]))) (.l (.c 2 227)))) (.n 93519917 (.n 93519916 (.l (.c 3 5)) (.l (.c 2 2))) (.n 93519918 (.l (.q (.P 93519917 2 [((.L 1619),1,80231139),((.L 2063),1,11433287)]))) (.l (.c 2 3))))))))⟩,
-  ⟨66,10360771,(.L 79),(.P 131149 2 [((.P 3643 2 [((.L 607),1,1330)]),1,51160)]),(.L 17),(.P 609461 2 [((.L 983),1,237964)]),(.n 10360804 (.n 10360788 (.n 10360780 (.n 10360776 (.n 10360774 (.n 10360773 (.l (.c 2 2)) (.l (.c 3 3))) (.n 10360775 (.l (.c 2 47)) (.l (.c 5 5)))) (.n 10360778 (.n 10360777 (.l (.c 2 2)) (.l (.c 7 37))) (.n 10360779 (.l (.c 2 251)) (.l (.c 3 11))))) (.n 10360784 (.n 10360782 (.n 10360781 (.l (.c 2 2)) (.l (.q (.P 10360781 2 [((.L 701),1,5848253),((.L 739),1,1873076)])))) (.n 10360783 (.l (.c 2 3)) (.l (.q (.P 10360783 2 [((.L 101),1,3235119),((.L 139),1,5858621)]))))) (.n 10360786 (.n 10360785 (.l (.c 2 2)) (.l (.c 3 5))) (.n 10360787 (.l (.c 2 17)) (.l (.c 23 127)))))) (.n 10360796 (.n 10360792 (.n 10360790 (.n 10360789 (.l (.c 2 2)) (.l (.c 31 61))) (.n 10360791 (.l (.c 2 5)) (.l (.c 3 3)))) (.n 10360794 (.n 10360793 (.l (.c 2 2)) (.l (.q (.P 10360793 2 [((.P 99623 2 [((.P 49811 2 [((.L 293),1,24468)]),1,33208)]),1,390724)])))) (.n 10360795 (.l (.c 2 3)) (.l (.c 5 19))))) (.n 10360800 (.n 10360798 (.n 10360797 (.l (.c 2 2)) (.l (.c 3 173))) (.n 10360799 (.l (.c 2 7)) (.l (.q (.P 10360799 2 [((.L 659),1,2301427),((.L 1123),1,10348206)]))))) (.n 10360802 (.n 10360801 (.l (.c 2 2)) (.l (.c 11 29))) (.n 10360803 (.l (.c 2 181)) (.l (.c 3 17))))))) (.n 10360820 (.n 10360812 (.n 10360808 (.n 10360806 (.n 10360805 (.l (.c 2 2)) (.l (.c 5 7))) (.n 10360807 (.l (.c 2 3)) (.l (.c 43 83)))) (.n 10360810 (.n 10360809 (.l (.c 2 2)) (.l (.c 3 3))) (.n 10360811 (.l (.c 2 5)) (.l (.c 53 233))))) (.n 10360816 (.n 10360814 (.n 10360813 (.l (.c 2 2)) (.l (.c 59 67))) (.n 10360815 (.l (.c 2 19)) (.l (.c 3 5)))) (.n 10360818 (.n 10360817 (.l (.c 2 2)) (.l (.c 71 73))) (.n 10360819 (.l (.c 2 3)) (.l (.c 7 193)))))) (.n 10360828 (.n 10360824 (.n 10360822 (.n 10360821 (.l (.c 2 2)) (.l (.c 3 47))) (.n 10360823 (.l (.c 2 619)) (.l (.c 11 41)))) (.n 10360826 (.n 10360825 (.l (.c 2 2)) (.l (.c 5 5))) (.n 10360827 (.l (.c 2 7)) (.l (.c 3 3))))) (.n 10360832 (.n 10360830 (.n 10360829 (.l (.c 2 2)) (.l (.q (.P 10360829 2 [((.P 8171 2 [((.L 19),1,383),((.L 43),1,7581)]),1,9651336)])))) (.n 10360831 (.l (.c 2 3)) (.l (.c 13 241)))) (.n 10360834 (.n 10360833 (.l (.c 2 2)) (.l (.c 3 7))) (.n 10360835 (.l (.c 2 11)) (.n 10360836 (.l (.c 5 673)) (.l (.c 2 2)))))))))⟩,
-  ⟨67,29686582,(.L 2),(.P 14843291 2 [((.L 37),1,9915929),((.L 521),1,1908885)]),(.L 701),(.P 42349 2 [((.P 3529 2 [((.L 3),2,3379),((.L 7),2,127)]),1,2906)]),(.n 29686616 (.n 29686599 (.n 29686591 (.n 29686587 (.n 29686585 (.n 29686584 (.l (.c 23 41)) (.l (.c 2 2))) (.n 29686586 (.l (.c 5 1549)) (.l (.c 2 109)))) (.n 29686589 (.n 29686588 (.l (.c 3 7)) (.l (.c 2 2))) (.n 29686590 (.l (.q (.P 29686589 2 [((.L 167),1,4046128),((.L 2339),1,1259113)]))) (.l (.c 2 3))))) (.n 29686595 (.n 29686593 (.n 29686592 (.l (.c 11 71)) (.l (.c 2 2))) (.n 29686594 (.l (.c 3 307)) (.l (.c 2 7)))) (.n 29686597 (.n 29686596 (.l (.c 5 683)) (.l (.c 2 2))) (.n 29686598 (.l (.q (.P 29686597 2 [((.L 1021),1,11637498),((.L 2423),1,28026646)]))) (.l (.c 2 43)))))) (.n 29686607 (.n 29686603 (.n 29686601 (.n 29686600 (.l (.c 3 3)) (.l (.c 2 2))) (.n 29686602 (.l (.c 7 7)) (.l (.c 2 3)))) (.n 29686605 (.n 29686604 (.l (.q (.P 29686603 2 [((.P 449797 2 [((.P 37483 2 [((.P 6247 2 [((.L 347),1,5625)]),1,19039)]),1,188047)]),1,27949341)]))) (.l (.c 2 2))) (.n 29686606 (.l (.c 3 5)) (.l (.c 2 23))))) (.n 29686611 (.n 29686609 (.n 29686608 (.l (.c 17 19)) (.l (.c 2 2))) (.n 29686610 (.l (.q (.P 29686609 2 [((.P 9817 2 [((.L 409),1,775)]),1,18982242)]))) (.l (.c 2 5)))) (.n 29686613 (.n 29686612 (.l (.c 3 149)) (.l (.c 2 2))) (.n 29686614 (.l (.c 11 179)) (.n 29686615 (.l (.c 2 3)) (.l (.c 5 7)))))))) (.n 29686632 (.n 29686624 (.n 29686620 (.n 29686618 (.n 29686617 (.l (.c 2 2)) (.l (.c 3 3))) (.n 29686619 (.l (.c 2 13)) (.l (.q (.P 29686619 2 [((.P 15641 2 [((.L 17),1,13585),((.L 23),1,5592)]),1,12379737)]))))) (.n 29686622 (.n 29686621 (.l (.c 2 2)) (.l (.c 199 241))) (.n 29686623 (.l (.c 2 7)) (.l (.c 3 31))))) (.n 29686628 (.n 29686626 (.n 29686625 (.l (.c 2 2)) (.l (.c 5 5))) (.n 29686627 (.l (.c 2 3)) (.l (.c 101 173)))) (.n 29686630 (.n 29686629 (.l (.c 2 2)) (.l (.c 3 7))) (.n 29686631 (.l (.c 2 5)) (.l (.c 13 127)))))) (.n 29686640 (.n 29686636 (.n 29686634 (.n 29686633 (.l (.c 2 2)) (.l (.c 29 641))) (.n 29686635 (.l (.c 2 463)) (.l (.c 3 3)))) (.n 29686638 (.n 29686637 (.l (.c 2 2)) (.l (.q (.P 29686637 2 [((.P 1060237 2 [((.P 9817 2 [((.L 409),1,775)]),1,1057432)]),1,19809886)])))) (.n 29686639 (.l (.c 2 3)) (.l (.q (.P 29686639 2 [((.P 14177 2 [((.L 443),1,12653)]),1,9982715)])))))) (.n 29686644 (.n 29686642 (.n 29686641 (.l (.c 2 2)) (.l (.c 3 17))) (.n 29686643 (.l (.c 2 3119)) (.l (.c 7 1759)))) (.n 29686646 (.n 29686645 (.l (.c 2 2)) (.l (.c 5 19))) (.n 29686647 (.l (.c 2 11)) (.n 29686648 (.l (.c 3 139)) (.l (.c 2 2)))))))))⟩,
-  ⟨68,21339749,(.L 31),(.P 688379 2 [((.P 344189 2 [((.P 6619 2 [((.L 1103),1,4938)]),1,78602)]),1,229460)]),(.L 193),(.P 110569 2 [((.L 17),1,10405),((.L 271),1,81868)]),(.n 21339783 (.n 21339766 (.n 21339758 (.n 21339754 (.n 21339752 (.n 21339751 (.l (.c 2 3)) (.l (.q (.P 21339751 2 [((.L 5),3,3830892),((.L 769),1,5993886)])))) (.n 21339753 (.l (.c 2 2)) (.l (.c 3 443)))) (.n 21339756 (.n 21339755 (.l (.c 2 157)) (.l (.c 5 19))) (.n 21339757 (.l (.c 2 2)) (.l (.q (.P 21339757 2 [((.L 613),1,10060398),((.L 967),1,14797367)])))))) (.n 21339762 (.n 21339760 (.n 21339759 (.l (.c 2 11)) (.l (.c 3 7))) (.n 21339761 (.l (.c 2 2)) (.l (.c 53 167)))) (.n 21339764 (.n 21339763 (.l (.c 2 3)) (.l (.q (.P 21339763 2 [((.L 223),1,19109665),((.L 389),1,20523444)])))) (.n 21339765 (.l (.c 2 2)) (.l (.c 3 3)))))) (.n 21339774 (.n 21339770 (.n 21339768 (.n 21339767 (.l (.c 2 7)) (.l (.q (.P 21339767 2 [((.P 52561 7 [((.L 2),4,26280),((.L 73),1,9717)]),1,4697118)])))) (.n 21339769 (.l (.c 2 2)) (.l (.c 11 59)))) (.n 21339772 (.n 21339771 (.l (.c 2 5)) (.l (.c 3 233))) (.n 21339773 (.l (.c 2 2)) (.l (.c 7 13))))) (.n 21339778 (.n 21339776 (.n 21339775 (.l (.c 2 3)) (.l (.c 5 5))) (.n 21339777 (.l (.c 2 2)) (.l (.c 3 17)))) (.n 21339780 (.n 21339779 (.l (.c 2 2309)) (.l (.q (.P 21339779 2 [((.P 4621 2 [((.L 7),1,2941),((.L 11),1,1004)]),1,6039090)])))) (.n 21339781 (.l (.c 2 2)) (.n 21339782 (.l (.q (.P 21339781 2 [((.L 11),1,20949977),((.L 31),1,21321466),((.L 149),1,13456412)]))) (.l (.c 2 43)))))))) (.n 21339800 (.n 21339791 (.n 21339787 (.n 21339785 (.n 21339784 (.l (.c 3 3)) (.l (.c 2 2))) (.n 21339786 (.l (.c 5 101)) (.l (.c 2 3)))) (.n 21339789 (.n 21339788 (.l (.c 7 37)) (.l (.c 2 2))) (.n 21339790 (.l (.c 3 631)) (.l (.c 2 5))))) (.n 21339795 (.n 21339793 (.n 21339792 (.l (.c 11 23)) (.l (.c 2 2))) (.n 21339794 (.l (.c 19 19)) (.l (.c 2 7)))) (.n 21339797 (.n 21339796 (.l (.c 3 5)) (.l (.c 2 2))) (.n 21339798 (.l (.c 89 163)) (.n 21339799 (.l (.c 2 3)) (.l (.c 13 13))))))) (.n 21339808 (.n 21339804 (.n 21339802 (.n 21339801 (.l (.c 2 2)) (.l (.c 3 3))) (.n 21339803 (.l (.c 2 11)) (.l (.c 41 277)))) (.n 21339806 (.n 21339805 (.l (.c 2 2)) (.l (.c 5 137))) (.n 21339807 (.l (.c 2 97)) (.l (.c 3 1049))))) (.n 21339812 (.n 21339810 (.n 21339809 (.l (.c 2 2)) (.l (.q (.P 21339809 2 [((.P 95267 2 [((.L 23),1,46451),((.L 109),1,43177)]),1,2486756)])))) (.n 21339811 (.l (.c 2 3)) (.l (.c 17 31)))) (.n 21339814 (.n 21339813 (.l (.c 2 2)) (.l (.c 3 11))) (.n 21339815 (.l (.c 2 23)) (.n 21339816 (.l (.c 5 7)) (.l (.c 2 2)))))))))⟩,
-  ⟨69,140140538,(.L 2),(.P 70070269 2 [((.P 24229 2 [((.L 673),1,14656)]),1,50445971)]),(.L 61),(.P 2297387 2 [((.L 13),2,285087),((.L 971),1,1742958)]),(.n 140140573 (.n 140140556 (.n 140140547 (.n 140140543 (.n 140140541 (.n 140140540 (.l (.c 3 3)) (.l (.c 2 2))) (.n 140140542 (.l (.c 23 967)) (.l (.c 2 3)))) (.n 140140545 (.n 140140544 (.l (.q (.P 140140543 2 [((.P 29983 2 [((.L 263),1,14243)]),1,10435364)]))) (.l (.c 2 2))) (.n 140140546 (.l (.c 3 5)) (.l (.c 2 7))))) (.n 140140551 (.n 140140549 (.n 140140548 (.l (.q (.P 140140547 2 [((.L 13),2,130626735),((.L 971),1,56125486)]))) (.l (.c 2 2))) (.n 140140550 (.l (.c 79 1259)) (.l (.c 2 5)))) (.n 140140553 (.n 140140552 (.l (.c 3 479)) (.l (.c 2 2))) (.n 140140554 (.l (.c 7 31)) (.n 140140555 (.l (.c 2 3)) (.l (.c 5 157))))))) (.n 140140564 (.n 140140560 (.n 140140558 (.n 140140557 (.l (.c 2 2)) (.l (.c 3 3))) (.n 140140559 (.l (.c 2 47)) (.l (.c 13 223)))) (.n 140140562 (.n 140140561 (.l (.c 2 2)) (.l (.c 11 19))) (.n 140140563 (.l (.c 2 1103)) (.l (.c 3 127))))) (.n 140140568 (.n 140140566 (.n 140140565 (.l (.c 2 2)) (.l (.c 5 2089))) (.n 140140567 (.l (.c 2 3)) (.l (.c 7 1933)))) (.n 140140570 (.n 140140569 (.l (.c 2 2)) (.l (.c 3 43))) (.n 140140571 (.l (.c 2 5)) (.n 140140572 (.l (.c 17 37)) (.l (.c 2 2)))))))) (.n 140140590 (.n 140140581 (.n 140140577 (.n 140140575 (.n 140140574 (.l (.q (.P 140140573 2 [((.P 81667 2 [((.L 349),1,36886)]),1,65348961)]))) (.l (.c 2 7))) (.n 140140576 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 140140579 (.n 140140578 (.l (.q (.P 140140577 2 [((.L 199),1,8928595),((.L 373),1,117245163)]))) (.l (.c 2 3))) (.n 140140580 (.l (.c 251 601)) (.l (.c 2 2))))) (.n 140140585 (.n 140140583 (.n 140140582 (.l (.c 3 7)) (.l (.c 2 73))) (.n 140140584 (.l (.c 11 41)) (.l (.c 2 2)))) (.n 140140587 (.n 140140586 (.l (.c 5 13)) (.l (.c 2 29))) (.n 140140588 (.l (.c 3 23)) (.n 140140589 (.l (.c 2 2)) (.l (.q (.P 140140589 2 [((.L 137),1,99451239),((.L 307),1,105986073)])))))))) (.n 140140598 (.n 140140594 (.n 140140592 (.n 140140591 (.l (.c 2 3)) (.l (.q (.P 140140591 2 [((.P 4671353 2 [((.P 83417 2 [((.P 10427 2 [((.L 401),1,1177)]),1,80800)]),1,3889535)]),1,40462748)])))) (.n 140140593 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 140140596 (.n 140140595 (.l (.c 2 11)) (.l (.c 5 7))) (.n 140140597 (.l (.c 2 2)) (.l (.q (.P 140140597 2 [((.L 1171),1,61954732),((.P 9973 2 [((.L 277),1,8251)]),1,36085225)])))))) (.n 140140602 (.n 140140600 (.n 140140599 (.l (.c 2 13)) (.l (.c 3 19))) (.n 140140601 (.l (.c 2 2)) (.l (.c 281 349)))) (.n 140140604 (.n 140140603 (.l (.c 2 3)) (.l (.c 83 397))) (.n 140140605 (.l (.c 2 2)) (.n 140140606 (.l (.c 3 5)) (.l (.c 2 577)))))))))⟩,
-  ⟨70,3586843,(.L 13),(.P 275911 2 [((.L 541),1,36543)]),(.L 11),(.P 326083 2 [((.P 54347 2 [((.L 937),1,31566)]),1,196685)]),(.n 3586878 (.n 3586861 (.n 3586852 (.n 3586848 (.n 3586846 (.n 3586845 (.l (.c 2 2)) (.l (.c 3 5))) (.n 3586847 (.l (.c 2 59)) (.l (.c 11 17)))) (.n 3586850 (.n 3586849 (.l (.c 2 2)) (.l (.c 7 7))) (.n 3586851 (.l (.c 2 5)) (.l (.c 3 3))))) (.n 3586856 (.n 3586854 (.n 3586853 (.l (.c 2 2)) (.l (.q (.P 3586853 2 [((.P 19079 2 [((.P 9539 2 [((.L 251),1,4660)]),1,6360)]),1,483899)])))) (.n 3586855 (.l (.c 2 3)) (.l (.c 5 31)))) (.n 3586858 (.n 3586857 (.l (.c 2 2)) (.l (.c 3 919))) (.n 3586859 (.l (.c 2 11)) (.n 3586860 (.l (.q (.P 3586859 2 [((.P 8581 3 [((.L 11),1,655),((.L 13),1,2714)]),1,2523547)]))) (.l (.c 2 2))))))) (.n 3586869 (.n 3586865 (.n 3586863 (.n 3586862 (.l (.c 61 127)) (.l (.c 2 1123))) (.n 3586864 (.l (.c 3 7)) (.l (.c 2 2)))) (.n 3586867 (.n 3586866 (.l (.c 5 29)) (.l (.c 2 3))) (.n 3586868 (.l (.q (.P 3586867 2 [((.P 6163 2 [((.L 79),1,4186)]),1,1282281)]))) (.l (.c 2 2))))) (.n 3586873 (.n 3586871 (.n 3586870 (.l (.c 3 3)) (.l (.c 2 5))) (.n 3586872 (.l (.q (.P 3586871 2 [((.P 51241 13 [((.L 2),3,25620),((.L 61),1,47959)]),1,57532)]))) (.l (.c 2 2)))) (.n 3586875 (.n 3586874 (.l (.c 23 277)) (.l (.c 2 971))) (.n 3586876 (.l (.c 3 5)) (.n 3586877 (.l (.c 2 2)) (.l (.c 7 19)))))))) (.n 3586895 (.n 3586886 (.n 3586882 (.n 3586880 (.n 3586879 (.l (.c 2 3)) (.l (.q (.P 3586879 2 [((.L 2239),1,985985)])))) (.n 3586881 (.l (.c 2 2)) (.l (.c 3 17)))) (.n 3586884 (.n 3586883 (.l (.c 2 13)) (.l (.q (.P 3586883 2 [((.P 137957 2 [((.L 379),1,4123)]),1,3358925)])))) (.n 3586885 (.l (.c 2 2)) (.l (.c 5 41))))) (.n 3586890 (.n 3586888 (.n 3586887 (.l (.c 2 31)) (.l (.c 3 3))) (.n 3586889 (.l (.c 2 2)) (.l (.q (.P 3586889 2 [((.P 10427 2 [((.L 401),1,1177)]),1,3396589)]))))) (.n 3586892 (.n 3586891 (.l (.c 2 3)) (.l (.c 7 11))) (.n 3586893 (.l (.c 2 2)) (.n 3586894 (.l (.c 3 503)) (.l (.c 2 29))))))) (.n 3586904 (.n 3586899 (.n 3586897 (.n 3586896 (.l (.c 5 13)) (.l (.c 2 2))) (.n 3586898 (.l (.q (.P 3586897 2 [((.L 3),3,2740731),((.L 19),2,1438844)]))) (.l (.c 2 7)))) (.n 3586901 (.n 3586900 (.l (.c 3 47)) (.l (.c 2 2))) (.n 3586902 (.l (.q (.P 3586901 2 [((.P 35869 2 [((.L 7),2,31491),((.L 61),1,5168)]),1,2968364)]))) (.n 3586903 (.l (.c 2 3)) (.l (.q (.P 3586903 2 [((.P 54347 2 [((.L 937),1,31566)]),1,2782831)]))))))) (.n 3586908 (.n 3586906 (.n 3586905 (.l (.c 2 2)) (.l (.c 3 3))) (.n 3586907 (.l (.c 2 293)) (.l (.q (.P 3586907 2 [((.P 6121 2 [((.L 3),2,2424),((.L 17),1,3185)]),1,1858528)]))))) (.n 3586910 (.n 3586909 (.l (.c 2 2)) (.l (.q (.P 3586909 2 [((.P 22993 2 [((.L 479),1,14343)]),1,1755202)])))) (.n 3586911 (.l (.c 2 5)) (.n 3586912 (.l (.c 3 131)) (.l (.c 2 2)))))))))⟩
-]
-private theorem chunk7_ok : checkRange 61 71 chunk7 = true := by rfl
+private def modulus17 : ℕ := 0xc7f27f06ed0cfd4c79f44b49c2506324dc87c70780fe4c83b963a63c821da4030bd2920379157c513e204047e62df9bc2d5e11ef42206518b4f68da961b6c59cc270bd460d7b8e3102afe3c0042090a3af39ea7fed1cb4f72b4aec62dc461816fc82ef74823847ac02bf616ab74d92681370869930dc1e7c65599333cbcfe447f7e5b5fb8907c2896f547adc0ce4870c34ab57a3edb722deb087ce981a1057cb0e0aa579cd3e4f8a0379555d99012f87a218a6d3554c5d9e900764ec6f3a756f01f1fb11e67152d41be2a808b57b504ffe925fd3a5ff1594eb97a5d9bc70e9c4a840cfba8bcd929496180d31b0cab3832e09b8aaae0535720f7822e33dfc317863a4cdd475ac2637407fd106c61e911568aa2ce4585536fd3a832ace2af85c60ab8bee97b98ec81ba7234a380072fa2b0e30e747d958d5c857a0cc0df5a709bf82a8212346d9df3aa665971303d6827b175bf28cd04ca8ba8b7c6b568f129e962afe2c0c3981268c8e793657e41cdcd7e6d4b23c57be5b3fb9ce136fedaea32ac595e638d11be39a4867576bcc6adafe374dbd053614aa25594fd33a11aa9b8b12e955b6dfbafe45e8f0d694df13b4beffb5551aba1e74279fea99ad40e19a9e575e4e6c12286c15ccfa4b9eee0d9121bb916b0877e610afa372c09a910faf3167b98757f0c5a453b19085b43804e99e8c6c43484cac8f29ecca3de2179cd9748483ac87c0b05c904242abd6eebc62059397ecec02f6edeade6051b2d4ff878dabf29db0751b814b3754d74b57d083c68668265eea1ddd37136ca2f9c88f72902b391647b8e7712b5e29252dfe01e308caac15769c102c32e34ef80baef7425d91d0fe6c2ac5308a9b9df94bf6ef758817e2e504c82c43006e20ebe99491131f431735c41286dc4a2892ee31a71c7204eea8b6e0cce41464fb7dccc027a089162b5af10367d4e9dea32ebbeade16d0c69b548727f242b01ad8d4f9828f1a2738deac535aeca234b5ac88eefa27f8e6b29e77dccccabab5b4055b5b2ef30d7063881fbd328cd8069c23ca5edc0f636f2aaf11d55e6e8e355d72f8b13516c7ac9b5de6496502253d2d48f980b7c0980b1b4c861a1f4046d0baf5fd2b74d74269efa80848c3a7bd600645a5b0fdbee3fd049626d06853ff0f80e12b3147f8f2f88f1487c49dab5ced0d622526f16b9c25f0645ee09c53c45b2925e9481d0bfe4e7297d0092e0d268b787c475cdf9e495911cc029378c7aa789231d9024ca1789b4b5facef6373696b6352a30d7eaa70f0b1f149d40726be8f5c73aa3157c6c313833b351701decd581a91971697c9ee27311f5fc59bd28fb458858c612e4b9d51e09b7599e4964528894e2cef273e5916d75de759d82c3af31b9c42195eecba0480f5571ad4ce0334b8008bb03d5005871864c3ce3a2f385be96d554a84550b9ef4d39ea61fd77298d44976bc4a634c38b0f6b30e2f945b047d9b16d5e3acbbde12f47350ecbfe943fe6d2ad2e32dc4f302386434eaed22868d23aeddbb709df240ec3137ce0339376b062705c711cc630520d6eeb6a3786e5bf47169ca9a18cfbbbe0de35ee3e036a1607dd63869c9a90d4f1c7faff25439925c8a57843084c9c59af46b2a7716ea37e34a808ce059f76d2c556b7db86e7b3f51e070aec46012c33c300d909802b16ddf14cd411b27357328d8291d416851a7c03823748e84a6c6260c05d5ac10742a72332fe90b1cfe68aec25b1852168372fbe01228009d530dc4a3d7bf57600e99c962d093b5f3727c8b100eb56be7680aa44d314e6d3c7cff3fee142c389570c5c4acaecacf643e67cdd9d1c2b5d3ce489e3659ada4c1e73c9eb2bbfbe59b35af5c523d914457aa07a70b9fa440f17f8d7b88cc86e1950d4a301251c8f4a761d4d9b03ca2a9d744311b2269b67f099f54cf47725cbf539a0a2265caaf8c699fa17eb1d69b1354edd4542adc67ed9347d28651686f23ea71d38a926ff4494b5ef86efde2153b694fc25cceb36a6a824ec9d22ce9a76e47e247377428fd1e5d82c86ae2d2d0411c452099bd8610570bf2eebc0f3469dd968b850fa18e06c94af9bc98d967919944326fec6a4519066b11d731350b52dab663f18265986d8b4570db00a31b8b21104936952cdd5b4b7ce75147ed77f9d9595baa188c3a14e826e56fb780fc27a9b42de704b871125a4814266edf038f74ad04276020dd61fb4030e9bbebfff022ff436cc4803c9b442bcbc8c42f99160fe52f02edfcec10da7b55ba4b812cbff39ed6130f3bd905f360d3852ce10c70396bd638563ee3b07de266a83750436c8ac4fc6ca536d00a15ee843b07acb6c6e0a67a90ec7ce0cb47ee1132127807bd5fc01bd3fd04b81adc5e5d24eee95a481fb21afc77859b2744639e02fd110991e4962c57c885ba9553cab26ebec3792173df53a0169bd68e868d32c3c8b39a38af4c101bf702cbdcd778597aa4cf65c9b38ff46f3c7085745200812377881df84515ddf98967e3090b44d3d1d032fd567d693c759ca589709ceb7322124f6484d97f63134e434af40879582428e25993ffe5f18c694f2c23b5073631f2b22b0857eda52b78e7aad614f6055b86e15c998da10ae40fbd8835257cd86e990181044078cc1cf70e82b12278304c1475b73d6e820a7a669465979b0b86d9de3405d70e072b8e7d72cd31481bec3ba47b3cf60b9040ffcdb1f8e54c9601e184c9d82c7c97e238ea63857b588b8e7ca0b886909bd1caeebd33cd89c107b2e6b6c875b53991fc6df966608ec20f26f99b638fe5c22b748e60951cbc5d74e452e79324d1f2f7503f9e0bcdc3af35ac1b699b67d3abfb1b79006a8b11e1314c8a791167cad4563fdbdab4681c8402510b4676db6d58d2dd76115108a8d61cec800c0782dba3874eeb99e01faa62d3d846ab0092a4311d09b1ae869d1951c727d6197a9d91ef007d87d8f44c5a74e6d59edc6de10be05ee75cd43dfe0bfdf00fe49cd689d542bc6f07c4aa65de9d22d1ebd5f25292f72eff7e94583b3c6f0f44e44193c06c617fb4fa06e191175271d7c769afc20653a80ce5c5dff166d445c9d773bff531f92ff9211bde6aeeca4c118c87fe2f67220728f8f955ad30c11f8528ef880b513ddd63ab0824b6147cc9e71b480df8cf8ef8f0f0b9137c7aa5c53600ac3155bbe09c2467244a301c2cefc5cc479348c79213e6990f4b44011b1d9a3b05f985e2e77d4d62d57a8e4e74ddc908a0b994ed83b30afbc71177251e4a7f9b92717784e58f70b24519dfcee315bee8e1b6166ab5960d1db0443f9c4c714c5ad26bb8164e7ba1b1eca0b91cd13316d052534edd8f0305179e31d8006be15bf150e25f2758f8dfe468cc026def434f46ba01af70845c04edbb184949f636569831c0cf61c43b1e050603e36c9e8c9f9cb08b92eb6eeafdbc3d2362ed6e3a22450702c1dec0432d8c6caaa051600172af172769459153e01d53d2341807cec5609f69a9a9411f2866e7a9f2d31a2526dca6083f5048ed69926929435f94f003b4c33af1e521cfe6cb538ab90d3674b9ee55cd9763c9ab627211b5aa848be04670c8c8643a7fe9a0fcb1a41cd376e5f3894bf7450e19a6290338189b30404d4f009a3a929291b0a22eea9976905f34e26a6286a17e062f9477806125ce3b5474845dabc18799fbf8ccf05504dbfd90f8a6f757c9e96af4eeef0df7156b2b63f5fc51744445b0c25942e9abf606673de75be44a36d0ef199d437ea72a76a6bc39208c6608e681ecbfafe9a47b4bb8b5fd60326b68601be181e5a4c67b56ed5c5256ffea28cda663cfa369972f327f077bf229037a64c66dda186cdaa755e3637f2a14eda744e05365ea7e115d690293f83da44964a628ecf1d706e5eea9681cd5eaacc9cee346a946c8aeab065b1cdb7e2ad1c46825d122e23be9278c62eeb9fb9a3342907b809a1bbc199df876db72540b21050e869202a64c3b11019c43842334a1c14e23881081978a6925c8a16ad600a82957b93665cd0bfca10f94e1ece8c2877fe096e01990dc230f205dcab7a9ca6db83549aefbd931f099fc76750aaf286f08fab063eaca6db4f153ca78a5fb6b615d70cf984823f439479d5fa376802a0e1e5b301f7d5ee5425fecf8170e973414f696743183db260ea93f7920b577e810bdc9374bbb5e30f61c84f1d3b13b0d164c5a302ed1a236feb976d7d2db9fafa8db2d5f83c62d7d3031b85a309f063cf38231f9254a061f130b8d70ad7026d46abf89ccfc57a10e663c1c2ae438919d8f63b186bd1ec2cf0252d594636e4053f933cf1c628ab2f64bcb51270de91fed2295f2fbca32cf50648fa80a35e1f3f86306939627d12e6aff80a9228214e8a91ecd07155602b393b2eb6841adab4ef4e1206eb0848c56cb2c59088f45965cb1b5740e98ff865b8632519c067ac6f19be713df73bb6c0e4883850bc679864909a940fe94dfabd301d811468e81edef7eec164b055c35f1055de1444ea5287f7668c7a77a60a2da07dacb68b8217af3c54d63c830a8ab7ff36d75c3783c03d4ed209fdfd98fee65c591d62b2a5df67737e818e691edf35a017bf4235e264da129cd42b8eb4db9d82b748b81aa84f77cc624ad62bc9178d7a8252ad9dc788f065524ed5aed86f47e32f569aec3da8175d4c8e2f58221538e393ef037a8889b05a99b94a08d90276ce26aa7974ce840e4fde39bcfa7fc471b9c36bbbaf970605250102ee18f31f8522dc131968d9cb46cc27c35c09bf1a61fd21f07382f354e09f3ba99e5ccc6f0a2fa7a0509bd3999667c1dfe9d1eb48a7702f71174e513d56794c503fee670ce48857c4c57115f44cde7bc33cd0d33ec713e16aeeae51f8b152430a59fe68d6f1535499904a918ef7b954302c3e2a84e3e7020be89b8762af644e78baaab62e9e6d4657658c50161ee67392cff8006b5b7dd8c9d802468d8a49fcce8029c583a5ecc6cee3e091cfc889cd8bf81e62e6612cdbe9d27fb65a86c94aac8997957547fde13f651ae66474dc20f1dbe4a0e78f49599e83d38e2d228e24907c84272a8676655d7f5c5159398ab2a0e0049476eab7abe4a1560f0a70e35384cdffd35273e119678f60b3ff1d244a0a6682d6aa96efb88e13c9853cff1135fc8f8db9b6439847c72b116551c6333bab13465f14d77c123d68d3f343b3d4390a8f5b494123dcd8f3a795a8375332187bc3da8d5a1b3be81735687ac593ab95db75349b863b5030d8f9719b99f7f70ee49669869cb24b96eb1ab86129c097fcf73016fbbdd0f8e38ae0bb6e80fdd0ea0d5f5bc8159bf9ba39cd6db4153b8de1f32f74bdbfe21ebb50625b5db4fe74ead9513102be8200a4720e4c437913c1afe40bd708f71f8a9a7124ea07e1643c16a65c6bec68f9c714d41c74a724d7a05b7a65662cbbaf7014c97860b61870ea6ad4c73383fb00cf9836087eb00d17c09eb0dd72255959a7e52052477cf96a867dce545c70cda4b3b5823db58938b9bad7925acb1163a40c147cd54b7a0391bff28ae646e77c5337dc5bef66612eb79b03a8f7da91897d4ae15b5b081045d6265e03dc70cbd579efc58b4869b924f076f3e42a2150324ed402abc73b5b0da5e89647284a3314cf06a3492976d3842677180d5535830b7f71e3818d82843bc66a8e5bfd6eed5266f841aaa48de799957e4062485074932fd59b28bb3f0b516293893b52782d66438b41818dcfb6198b2e425b774f5a4ff4c20191aca29e4a630847b6d27952ac199ea1ba4b6be403386e54cb4281876c24693c4ae55bb9aec32fc5224e3d1d1ea16ddee48c079b3c8f90d35f3c16c19af25e2a9aca9420101cc7e781b6424bb104a58001a5883ac8e15acc45d8ce9eb29357dd8b205c5bb846e8e9f73b03ce05476b02944d1a97666d67015aebc979d7238aef5a1b540d5db64ced0ff21db0485fa67b12f6d33c1cb265dc2364322f307d02af39eb5ab824c522f402807242b991c5ac4d1266df2775e074f8c3a07a0ea15c569221e5f94ddb953374b0553de2ede5c0bcd50b21c8e37d94233c7a6014944350a16db58da44b9488df6795272eb3359e05019c04a89c3c953bec6155a847ca895c129b3b04a4d695cc161381d2941d192eb340eaacfd5a10447fd2351abef6eadae1c4a0eb84690703458af40d0bcd6174d68230891cd01e67d8f6033cd774c4b6a78a609a13ad2831dd953d91ebe2629673a4f240a95e835be6f3e1575a44b5efc2cf45a93a3eedeb004bbc4cff2244e83f9827581615455d46a987deabf4c49886f095f0abf6fb1196b78af49a02dd2802e5899730c5c2bd6e089827c95a26b2a854ec1060025ed29a91387b18d7ba77e29be539ef3c858d7ad32243d80bc93928cdb3330b7942d508a3fdeb944c765a35890359432776614a41382b8bbed5e423ad591447f2b3772fb803d3eb60de546f5cc2e21f5ad4e385a44d7f6c66e671285bd03de0c457ee2a351ff6b0326e83b54466aea0001ad7ef2b574967fd2380aa28caf0fe0e0f21003285aa983573dd0c82c400f57d46d87fe4ba421c8e12efeab4f9e5fb6e672c8e095d3362724e87334dfbc3e06e10a9053da5c578096ce023b54b38ab800fadddbb2bb7b624cacfd33966a211d92cfd37508ccc9b3c097436647a954251790e81165c27e0d1c21e216bbab07cd7ef369984ee2f041f7bd33d432ff359d50c3f6ae02eda9a784400416257568eb458ba778fef0e27965dc8cf52285029ad3284972b242f67caa688f6110cc27256aa3762d2345e3bed3c4328afda937722d1a2f698157bed84a7c47a298cf6e7ddb5fde51b1f47805e9dd7a55c78b0e2bfca212940bc153af380ee03e285946d35738ced0d60b669d1713687af1638ce58c68859d5c7f3843a01526104e42ea50cbd121cc0bdb19b65654c0be3e2c2f3117768584aa9a6935b9651f3e6eb940e02ff46c238a4cf938446e887d29a69b5bc14f402eef7bdc74a3a4237ebbc5c2d31d7ecf255174885603a64298f2b9e369f0bb1d904f8835e3abcedd41f863b1d5662fedb441f02103d1a2c0364beccfbbfe4a787efe5241b1841b6be71c327c4415ca75c57b0214b008cabe41cf4a3d98e74459a14b0719fbcad0e91b74d84dac4e95f94d1b7d1dd84e3a16c11c4c33589e113278a7fa35728f5aa2cba835bb8de7aa050fe5ae69d7613f55f45812362ac75069f6d532aac25d54a93e37a0a943c8d7d5959c0d05fa83c60c865bc47de3b2f9d15cf95a09f5833f3e2ae37a60e55f9eb12469ac0c1e0646e6de20221a8b95baa68f4d629671629c1ccef3aaf855cf97159338dbaf701089e1f05328972c7c571b9e85da7c1af11251854a9077018bd43a7e5c69d008a2dc68f429e171b93f39f1ba1b1344bb73ff296e4358dc6948be66c4612655b5ed657c24f1c42e96fbe9e36ac83d550f02bd7f8bd43e5f53419ac91f377c3f143783a307a725ef8c3b5e0a563ae905018d2f41c44e5dd40b40295841dc137cf64bc9836015f9f4dc89cda9246c7c67a61c3193a79676e00430cce41ce1b74d0d17d20351cf997d4b7b12e9460f4cb073d240d8c1f80046cd7fdbb588ed1f3de484c51cac3c529d2f4c9dec26bd4005888cf9affb6e8b8de5f0ddfcdf4b38ff666ebcb4e549874243be1aa3652f7f589aa3f8cce423d279f004160790c93970fb8bd51dbc91ccac721634d98ae338f896210ba16ab6b2550ad3e7bb2457c1da97f0f1bc2d7557fbd3df3263496694d61162244d7c16fe453b2be849db617bd500221480f1b718474d52953ded16d43a88165627af3e252ffa664fe78899edd23e5d7192b18989641f818643cb1c6434e60da34d29f07f837a9ae99fb62a3fa1e63ac2fe8130bc603791cdfb95ef07ee2f2ff656fccf8503a37f7821cc57d5d10aa7f9e3d9d89419ced10935e7e1c177bd74c409a96106dfaa71dcb7f2659c0b65ca463d170b38ad592b61b6e74fd17b1ce34cf308a8285591ad5c01936918ad70e6a852d8db158030f7e5adcbd2aecf986d370def308bf5fd1cbcfe74b7ee4c4eeae7a8a2c296ee38a23884e4baa0f4de112a5dbeff4842ec9ec8a51647a3b132edec8777bb2b8d87b8843db0d2e49979bf681fc17659fd1bb284727d3b8fdb7476960438a8b907df62d49612532c0010f40e2b788a0f3541c682847c679454fc2bb0adb200e0cffea06ec7b4bf1e70726767d74c8d51517876ee76a81a35c89300061fa43a10c589ac253b0150938995719171e9f338f67c068fe727dd26c3fc34d6dacbd396a85b823c08423caaf549614902fffa649d0b01365adcc348074671ace84f5eabdf77714b73b9031621a19ea5c2aca5a5344db9702e701dab40602e6189dbe5b4bb82aa70d0124716eab1fa7e2f6dca78b5d077a56cd67b3ec467d18dbcfc5dc68d1457aa792f6abc450cd56acf13205ac4bd60737499eaa5bc14666613dde4f450e86c762b2f983cdf9b1c5a52a2b2c44b0c3257871449e379b941989a5f3634f4eccb04973b64aa0ee8e69878a6539f99252802e627987840f4d5d1c643c711064f6f21829b8895bf5e49819cbacb7005d0f354ba82affb18ac7824c92c95cad86cc213e9e935a208f43642bd5f686ccaf80cac1faab1ac7ddd2c5c3400ee7a2a1fb7d3d11353f49c2319695fc131742134d6bd19bf44a32f1ce262800d943dd1c159169372b515760ceccf2bfc2b9814c800444765cf67265c5d60b2814fffd05a6407ebe272ab45afae42ca900a8973f200ca0b44e36be4ba3dc8ce5005371a4d703043e53576675156c68c64337f464f436986ce06a4981ebc1744498e88b769156f438e894bfedf5b54dd2edb8ef9a0e63eee1561b70ac4524b8dc8c34d15a82524eb251dbcf5441618f2185ee90d9cae629d92a888e92bde5adbbc74e6ed3c8388b58c191f5beb3932e8ecc137656f0313318b7338d2d9a4a800bee9a5738b5b1ed904b14dc182374d9c1b084556aefce4bbddabaa43545b2c619f0607ea7aeda0182893337dbffe5e717a6724d25c718c283bc6b6b93b14513d1f7b9f66125b66c88d1d5ef036dbf2e7624170b7ff00214f985e1145214ef4ecf17c23678f267ef7593c1ed1c66937ef16ca2a1b59e4f65a09f83cf0425da6d2a0f103e76564041fad02e082d0125bc07d786885cf977ccee39bc9be9dd479afeb8ab143c980e05e8d3798b2049b36cfdce7cb4cb609b988399d7d08668bc8825521ed2ff7bc41e7bc474add9503130dba417c33f95da03caac9ae4e42f2dff90cb05ff673573e80f4304c9b5605367d96d5fe7f1563c9aad99ff82992d5e3ad3d9e930ff85049a2f4c675531fa24eed25ea22a43fab65ea1f39f5c25a6c35127e9952b51a7b234264bd452a1662ce2d5339b81c95179e5270ab7defb11d2e1210fdbe6b382b59f2e19e541b7427a482f6a340633442741b709aaf514118f1f5f637e21d1cda3c657fd5b7935d613ead8985f1f970d23ebd0ea75f338ecc2bd972351ec349ff2162b10d3567e1a0f68a1b252282b31a1fbfbd9719cbbfc665c4aebc0149cbd709c97d8be0d4df4e75cbc638da829a7af186e517967d967559cb21fdcfc1eace5faa8e4309c33a2fab5232a7f210c52b0157685cf07e35cbfbbccceed26fb75f9485e64b37118facde711de30d496a31cefb188f070104ac44aba0f6acbafd270c53a42b09fdfc553b82771956226d024c13b9e719e85a69b69ca8d2362e2d0e41345f40e0472b3a434850ecbf816a68d43ebfbc2b31b6721f0fc59f5bd31b798ad5f2fd48302f4bf62b7af76886048b64af36ee8e81ebe03897bd7a093b65892b0160c6c4f5cf2d118a57bf6674e3d20814ba2f56407e578edb3472a502c20e3ef76ac074f956448f477e3ea86e15091af97d051e5ac57ee52661c0d4f357de1af9ad8920103298f696faa8f96013f7b7f52cddec564d88b100703c08dd3e46cecf749491723a373cb28b588718ef97e6cacaba0e173ad7cf709907ae0740d851702f626e69dc71f4190e35353cc96f2f9536da02cd4cf746f7c09dc162a2c63e3a320195d4aa856f91bd915bc3a729443222a6e3031873eacce036a62703f23875651fabda626c6f1fe8979d51a2e28646ba241b08be0049cb1447274cbbf709118e95a101c24e4091841912031c0375def20a051fc91c460fc2ff2e237cd9cb85bff35e257ec3553f761cffaec249b57d1c230950006bb1e58ee8048cbc508b1f8e2e5c751bd5f004428c67d98f7d2908ae4ca87962e79c2f76854c5089dcfbf606f411eb38a13561b208cbef7015e1161c735090708fba7d902c20e711ed2dcfa8ddf1cc326829f42fc3a9943373208296117cf23c9e5b676ad8e3cd35c285c73565573a6ab31a2fe69b6d35e21c9d329691ac7d62fc68b715fa07bfe2a0721c801c3f7710ab261927d9f99bcfcc0c978b11b7fefa58e4cd3a182472d334db74457b2884ab00afc327a4bbd21b3a69d568afa57dbbc58235008f3ef3e9a981d37652f9c14ff26a8246f85b0c2f56c966e86576b6a6322c8b662e32aa3393a0d96952c3a7beaa1460de1c18d7dd268b45b3459bb210fd9dfa3e4d40cc8c3fd41b73ddea4ec63446bb721e98fc59145d43abc71f2260243064b11aea02849c8e3f37cc4a751dc2465ee93d641be0a3fa7b6b581442d3aa36a3daa3a81c6ebf43de1f321f5907f1f7c58215c97d0fbe230ab4cd639cd76739739f4784ba3ec46f6c890456830cb7a3dcaa736e4d8a2310aebb23ccff2a08c6306ee413024ce762244360756434737218a2e3e367fe6f7a31c23e8b41b75323ffc037f5d9d8dfdc1fad68b82b86e6413f6292f55c87f46e68bd9b25c85b38c23e9f6b2a36cea00091e05f85ff6206522c4274ca5491d212faa415327e74ef129766222775f20bc58432bc24ef293726aa423235e5016aca419091a41a2d0d5e909a3ac3755ef3a71ad802a7b1ee7f25d92fba5e96d6521752984473020afbc3f2c6e0bbc8d23b653ca82ece4b5aadb62a54b6d8b521b2dda24ee66a86fe2c8f46a65961c08bb9ebee707211eda270cdb3486cbfb91f035da334a6a99bc48b16a8d79ea38bce18afcfc1bfde06f66a4b79d77c85327774684d27dd530b8ce9b13cdfb6f94361175153802abb372760c7b257798c49e06b7beaac836f4595c9f32baee8a47e3fb655f3e824f11d3621af0e8c939bfaef3ed28bfab4dda7b3ba6f429d70133f264b3b053e11fd574f01eafa5dfb1fb4df88ba9376aab274df842a36a9edb3f3e6ccc703ddb3b124933d224a0f09c36bd9591ac4a9a8e0f2e7782585e049f5c309eea9186add0dd2a05ba1b6cb4178c0f6e79c20071ef9800823e1843b22103cd742f2c573e84b31de5cf443aa6a5d8916e705b1d04c5902d67530ac66964a08709088c064217a767b826f10da8192604897d11f59d2ccfc6c82a43bdc9d3678f9335a736a99cd3f8133d6ef2297e4b7e7ca405add7237d51ea0277d6e128aebe76ee9836aeeb1b08a8f26e10bbfebe80b16771527c88b4fcc333e3946c0b6d606df1608e2cd8b66f565d0fd821a7e022a21fe1633a12149eba7ad59c4f93020d4cb4920ec76f335cfef23566a3b3a69774b748b75213f2588722f8d4a215e98ed4e8bd5f363ddcd50e23d9fa226af96c11d715cde91a723e612b8c72ab5985c94463d0dafb56ec1db27d6650ecaeec8a1d00f606877ff26b8887a128befa5ad55f976a1f899b5174894b79e81847e58652a3e9df04e12e905bed96d5e4e45a690c8354efe3f7328dd53977cc4b7ed57b38328e9fd22c3946db3a4e599d01be4c7e408130766f9e4c6b0036038d9139d8dbadc370e41cb9a62b1ca77ad2c7182548af3052a3cdd86dd1908a49da9768048d9687f2136728052bf58168835ec9d64c30642df94a07b0d501428d51c96c8c4fb491b8e20b48f8fc6415ee6bc42621c30ac3cb1752f96af557a093f935aa6bda3b6d2c8b6dfdf6c655732d3626e686a3d4a2e232c9d72a64d01039872024ed353cc543961e8e86960e254c6b90b24b6bd499694a495c51ad1f4d7da1bd8184d7e8e3bfab345dd8332b7c6df5fc790f5b7a5ae445434925fe4723fa37c2505d5796adb30515dd892fafbee053dc4f2d0c8c6227718877ebff51d6e2ef12930852186f5e7cc84cac5abda3fb47858a0f953b630f2a7e4b6e0bfa70eaaad47703d0a0503ad3d31af22ca19d4a22f763a5f7c1e3cd32219fc526c925455569ddec0080136efcf9ca85ee02edfd65a6399730f252a03e9f0992a9475fa577758eb7da74ea656284842ccfba254301501362850a748297ce7c4fa5482264c1715087abfa7c89e20e622b4750b383e00e3278e4929333b74cdcbc026a744780944a0e8c6f2787ab55139b27ebbfdf8af5db06b72aa0b91946559ea1bed158038f9fab965ab8258c32d6ed4d42bd219058edfaabba4b280b251d9a9cd5e8eff6b094cc9b7f20eb95832c126525fdc4ee4cf3a6da3ecff14e2be8b9acc200ad1b6bd7c629d5bd1da6da5dc1bad8f6b8b70f60e4ff997e4fa9541f079369a813b0309e5fbe5ec36b5ef0a04031bf782429d2d664db8ae9e27e6d106f46e1537aeaffd7afb5662f88f06ac314de10731e4e5d5f8de310ea91a8905b3fae5b2965bc0059c8a722da95110573de46feb93a22e6ac6bab56b8857d65b3b31e0a9499c9229ba5af64a199ae0d9d50ce9efe8c096c2ef8355f29f538bcacc38a820ef4d63592c347546c3b19bc3dbe058164487eef6222c1e730fce4585c4d6e675a65e3119b1737427524cc3829e16cd753ddfc3eded31c2e7309fcdac4e9334eeabf7d31c938f6a00ed08d06a419c408d20886549ea83610dbc4f1933a9a39ae0ef5c0c5eec5a756cb21ad2c992f922abe2ed9275559f35447e456c1e8051e84a64839e8365a777d4bb2ba56e74e36e92793b57efd891f6cf80f77b3837d47319bf6cdecf144026dfdcb7f9b97bfd18964c47a3081a90f1b440fe325e65e74a75c842142a7218eb7e53a5b283aa7b73ade8f9a1144c9c5d80b2c6e5de9fb30eaa7276b5eb33517e82963c86e7bf7140b14f11fd575de27d988e06721344dd54093c187bb4c9193d94b2be476ee3c6d71b78a5006d71d430a4cc0d0628b2266526237ceb3ac4021707929f44559e63ef38070791127b193f98c02d432fcf63d6b9f188c681cc04a1dd95fb4db5c7adb9b19e840dbdad2a82d012e4d9dc1a855bd49852cece7453a093af24dd799d89e6eca66014c5395a57d64c265771fde3225042f9fc935806db79034d3bc719299e04204d1c3bb9e205eb0977916d5ed6d233ae1ea2704ed21884edc06c779004cfa7ec2411bd0148fa20839db654354cc430026e3dc237ce858e86a5cfab7d88983c0ad28bb4272381920654ca7c924c78ee3425f42fe5f4fc7f34ac25dc1485f7f640bc37b4f7c8f3f8914bb05c42f3fd9f5b9cf146931152575328d6ae84c5301159e7ea8b8fe806f69055dd8000a91b025e871a6732f2c84c1fa9d0858b258708d8db1270cabd307718e7264dd7636459975bb29c60c9e285f9b0ad07ba32d5d155885ea2e6604706515526ce7a96883b8135201a05452c02fac32e4264c77d5cf21ba5f7cadb9c59e9900d1f96d9679129b77dc1165600b8b00c5a25c319e508f93fd8f6986675380ec42f0360a40f7e9c055471d60eec5a6d1c86d2a0923521fd3c7bcffcd31165cfb3490f022422de8beb81e13f2b672a369c49ff6d901d441fa7937123cbd33f20aeb0c9059e68b1d013bc373acff65e4b4bb4f080ed7276f6f3951a46e21bbab1a0ab502fc0a6d3b837155f9cc65d45e929935ef3e44a1843c1a22643eb6b2fb821002b651b878764baa804e46a2dbc0fed687944d16d6c92366b6e53404e74c6a2edecbcb6b4022edc833eedac6947801ce8bfd738d8cc020120f8d1889731d430e078127bfd1662658bb1df1f22a00eaa06abca57b3e785f510105cf38bbdc0cc0428240a60b34d36beae8e1d4c8e5af543010c140e94cbcee61f9c62a192fc1f2bcdd3f624ec01ed209fa5b2caaf3862db61ebaa0bf1345b530646ae5aa49b42efd1fa61452971bd754289d1430c19c7c9dd326a0da2039b63d723c009e7faaddb2ba8cf171c914dd0c2bfab2f4439ad1f2dad9d6431350bbc4a7f0be92ae6af08923fbe72e72de5a694bf31201b98c15d37e4175a31d2505c8fcac3f69e603e49a577443c16fb6fcaf8cf74ceb2423d75099fde726b48581ca9fa1cc77d18b905edad757567ce5a67b7a9a13502864475aa91aaac56712b7e7c2e1a25b7b41ee23adde38e7eed9b26e342433c66ac7a089ea0da9f2bc4440f6c48ab647a6ec19f41b120e22aaf5bfbfa601ca3070f57952def6d148eee8c9097f3502ae5fb2ebdf42566d009be935ca3b2a5a532e8fd49153c0c03745640efb34196ff81348b280974fab73c4d29407e20bd23ac3859d8dd5af867838057ad9665afd73abb75925dc3506a82fbc11e11c0790d7b1d3ee307624aa744220b1e40a15889876e674aafc9b63903e567576e162e34c04622bc0afa4c5bb3e191f261b6fa66aeaea4dc47633901e0790c7d943115f41c9ca588f561612a9e551cbca4255f2778728d29d0e6a2c52a88d44ee1b6f3d68bfda273d224426ae562d640f02895b49f9c00c5699ed246ec08e10a0fda814bdc8cd09ba06669146a6851d8b49aad621945c53bee66a79e54434ac4b8450bf45ee4165e923693d427558fec116a455fadf40fa14decbdfe2a84b7d1cd7b73c8208fe2642eb858f860e4e782b01917836c0dda7b8914061a4fd2b8a7ba7ce40f9e37865aa1eaa5de4bff389ba38fef65fb42b0fb01bf85af22e6c21bb85fc2ff722a5af8ff89d2bbebd8d5014a9578d9a3cb00c37482f93d8fb7af1b0e81995c53537f6d9eda1ad8d039e89c389727e5b3d40b832acbbd813f021a2ee174d6806868d9081271b5f4f2b0b09b29a25eee0da00961b4f343b2c106bb9d4e01b2222be2e48685a1080db4a4d48ae4482c86683a9e989c2551438e84ea049371aa7b85732e525c917ad5393827555c914dffa101cfd0cdde4297bb33d9474fadd2a6113099057b5849da3fe08d8d337912619e282b0f571d4d41da4ca05121dc3f08d37da40d8fc138874edcefe2791d4a3927110159c252e78595790fd2a29e35e263df623fbf8c00e4f60714a08ced737fb61178ddd2f33b1f22c24e2fe2b13afd1541ba565fffdc29b96fbed3eaa79efd363e8d2393de5bb26d8630d59927beca2626c6ebec34d1e40f58bf4ee4bdf501fe411d3c7fd755dd3f76a08f539c8132ab26a6e30f4016def8d350bfe676db258227b391ae9299f75b2ea16b7b4669f559e1aca526ad1ffb4b7c517294e4786cdaeb87141de97e59c7179c7a320d852c890ea92d8608e1d95f60be514094aeca61b1976227271b7a83760c5e97572a94ca599776abdd63bbef7d0276c7203e05c0693cfd498a685f2d989547edb132a870a51f4512041864e6d64706872abbbe198e403a278556c7de802017ea8d78ee3ebe2c18d4fda8c082125d3189622ee51b392070e7ff65a8bf2863101f67ed58e62871275d18ee023f16f2bc4f14c6a466f9efd5a2e37580311a5758e4a6b1fa193e4b0e93bdfe818e176ffa71e6738444543fe7daed8f8be8d10218e6fcbefa2688cf92f5512477024ab42096bf660059af007471a8d5598683ae9e1d595868ebff428b7d5164cfc9fb89a767a5f357a51f5bcd11106f7ae010eb20c5cd3d33a1e842d1641bcf042b4c4f474404e0c01d09b61c76e22f10e68069198119fdb05d6be96733bb5d5c996aa3f8a4c30af7228f8172fd8df5486d778148058e6ad62200f93c723eca34eb8a596b0252c9271693fe0a1524209d39ff385055277238572d2eeb452fdc016af84d65b7153f9e0634a7b781ea2e42b3e144fc6ccf6f17aa2a326ee5d7565cf60debc85e2d8837c7c512b9daff89b1dbfe2a93c968c3e1748e90e4df54c542d18a125cef0419e23e2df5ec54fe4c09229c6b43f4efe191b6fa85c254e26c470f014a4966c8c34201270612c5e144d82c70c7de6f5df45e88187fb14f58534a790d311485601b85e6e16940a3512c4d55df52223ba68d4614bfad48f1080dcf0b0fd9aead15939e57727c96ca38d862873eaad81787357d1aa46d4cf123264c11f8a2dc07ddde8e9311b0f71c20984546bb3530dbc2ee2010424699a45c750b04ca98023c3965fd5b247e11a5644cc110489fb5c856a860659591c09c99e61629354d79e2e22ea0f1bb11d359fb725441b85039f990488c8978bc98cd6839d59f147366a06c486cd41fac23a0f6de7dc9b2254ca3b682eba02612614f219d1d7b11e927768076ffad9a2f93881aa35324b2930de834abd53f60c35466e4f21af083845f80da630524dd66fe5afd8d9f3af115e50552867792676dd854b1ae9ea6f23fd4a87ee07b8674fbc677add55f9692a2a020bb2d1d57c838dfbdc9adbff8bd085a5844e255c2f51b9b1a9b289727c8dbe7629d9747c08071918c305f2e664d9d10837b5becdb71ef010dbd43fa2aa966a7a3df1c3fea153f9d6ad29f6b8d68a4e8fd7f6d64abdaee2fba2168238ab3a45fbcfc4342f42013468d71839239faba0e02039554592156f1d3d461702da082aa8dc0a02d9b8550e0baf627257708e02984b080dd78a63ee0840842e53559c7941c8edabc362133b592eb430aad5bc39ed25c7a606947c8a1456b4046468a0cf9d9cf98e9522435b78a01b1ee56e5d72fed2aa4c6839ee7d8bf2ddc3b8b6734769193d2dcf6b6666a768c13a2a04e536d4cd31a61026cf6d7e151caa12542dcc949dc73b9471b024249a1c2991fe1a91a2b21c562e078262f63f1b9be4c8546ab4fa988ce0145f2876713f233bbae85590ab46157b2031d0c4075da7fcf5ddad41c1e856421bb2142872f9551196016b4f771320316e84406c7e871cfce262142224adee405bdf9a8f733e6f87e7894fee9b1e0eac481b294d348090b5ca61bdedef484c66fe642ab62f500208e31046c700580b1f28dd70a6a5c9efaa3e24bb2d851673f487cc334b5c3498a600a9b3e079222012392549f1b209efc344505560eb4c8fac7582d1fd9374371d9c97edb4fdde213d2868d5160dd8a98d81a57b712a4ee41f4904430a97e6db59a6e09b20a9607c7351755d675ffdcd3207025922c9b6f8aac3a93757b48551eb5487da93b31f068bb7aa22c83f2ae749cf653564570d629e896be5af08a098ae0ad5d3a72afbec42f0057031d1f344226f62988a45e2003502f34dcce344cc566d70ea38e1de4888d67440f3d5e40638ec3b965d6c45e5086fe31b42ee651014dcbe821d316045308ae4cae3e3668798449cbcd46a8dcd77b27070cde1ed07628f108d0f87b7b0e89032e31a75994cc8ea5b7104a21aee43c84116b14fd48f10cf90f0c3b1366ef3c06c59629d60d4ce5032a18cfe67c9fcb1be1f1464af12148346c6820d754750a8c5ac6815e7ac4004dac52b00b9f37e4fa8982e73626681aabc89ac0f05f4447cf7ef63d613c7bdacc19e2a722df8aabbac0e9375bcb2ffa37758b166d549355714cd71a277be45a66487c87d4aa56d2aa6b2183440d456874ade04bccc427b5813e471e3f43eb84c5a99eb23d14341a7f7632176bc03b4419d1b3c3fed0f4cea21927071bc108ad2fd350bfdbbecb6882f9d37eb9f3c7c533b82bd3f44dfa23a6351ed31cd9236e4cc01c566f07f83949236765bf21ad1df5c8bfc17e14ad7bad292f6c3db8ac5f80dbf17a51853c2e858d46408223a34da22859e92dbe8a03e812284063b2baddc7f27bdbeafd79759fe52e37321f2fe8d649286aa466dc4f212d99fbab17b83182e35329efd2c235f2d29628858c997be8e1e81fc9a1db09e57fb7bcabd163901b877bfe80cb8150bede19acc26dcd6c22ab814b6d8f75e29f522ed7d062da998f4fdfe38f3007203d0af35799a3d2eae5d1681fd4c059aa47bae400aff9a9e9ac56912bc1dca58e931b9895e1a03dca67652161eb0be9f5742e31e8508886b963a8ad139a8472818f3e586de863d6761a44464ccac858b587d6a6dc29bd3c6defbb87fe3084702b3418c30647fdfbf6fe9d3e70450766b97f277cf33c8ccd1c3ed9d4a64f28e4dcbebcca4109614e78aea8511973cc16ca540f1e889bb613fc85e9e1ade2f0e1352d034becc2ae64c9b4b413468df85f83b85fef54a1f9660efdc3c64666c3861cbc02735eb8a5b10cc0057f93353673133cebe60520d49ae8e8085efc9391f29119f455a2f4d00708cbe8a559cf6cd24e7f73bb4f1d29f690469464fee1f16ecef9740efb0418c714ab5902f8bd2961211482d7a04cc9650c1f8009d2b8a75a29775d135f1833a6a7f291e9a1ecfada64412ea52070c40d69a6bef2cc1315bc88b22755c8eef745b0b7a27f22366d5a368788fcc1e5880927ee032c7d891757fdc398882ffa3c8f9a2f5ef13b4314b69665a7615419cd14e010fca86695f935b547e509c3758b656a6a2afb4c50569a469351e0fdaa11e83f0f28a19dfa7058b113b2e42c68ba76e1722ab850ee616bdb8d7f12fa5841d3929c79ae2d726ab4e99fb68cdb7c46d52a827db5a4ed6be586b2fc7b391cf5bb374e2bd661d6cec72a083d41de9a10ad8377361f9a0158d128537e2f5b5f7b276807fa2d24106db97a74e4d119fe584fefe21b95c0ff1a6b0abdaac0b3d2d2128e5cb3d29af40fbdbf132b981ab3ed5c868f9b8882695486f4ef66a9d335eb15455959cdddc9b50b5564a4cf6724e4d79115e59342b331ca9672b468045d0d520e1d8868d11da4e752e2ba0ef57560479386dfdd8223edab6c3da294ac3025f29d7bfd4619c722faa761f7dbcd476d1bc3bcf1bb95d9f7ccaad5eed11280c597c93c4382f566df0095dae5c45a5a6b8fa05e7fce0190c82768508c8ad7973f936c9d7cb6c4cb9be7067a6f395bb3492e650b82db285839e1a90d8033087bbf87d462a66607a53bea1d3382d4b638b239f1e4c021638161b82b1dcbc1ddd324157c867a2722c35dda8a6c29403cc422c147aefa60f0d5bfe937f93d7d3200a740dd0f85770465cdc870e3e15f484ca6642793c8828e50e5b87f52309b056c732bdfaa139e416f72328e1a279612a6121ea4c7f9a4bb3ad3db1ce875ec6467e11d464be85bd761544261620b48f9217bd176028cca02759b3e30342357cc791d02198119e802a1d367da7c9de97ba61e6e9b6f9bbbb6bb328df83785381c6766b987ba047c0ad1d3df798e27d7505c756e51effc1b0fad2542aa5f76632d9996bf38a52d638518463b0ff2dfa5cef1718ceb852c080ecff10db07fd4c3cab891d40f63c1b3a63767e62accbe107434ffdc63f6985b158783b11a56cb808d4429d38daef0802adec94dd84008645ad445dca205e2f5c3f316bc4baec78a96d9574d06137f8eff3369bf6943d39c0eb95c49e6b7f07fb6a8c2cec579e47830c6dc787d2e3a274ac64687d875cfbe086ca72ad0a38b922ec11dc6000728235586d87b0fc9d2e1a8d8cd73a1b4cabe16750ace51845918d65f612374a45ca24083d7330fad5835147e29c266bf0f32eb8e93b5f3650ab1ade1286e44b4a8d4e7ee5664483203a75693c9b0366e2a7e50e296692ed5ecea3675b375804a261ed7337cdbcf60db29397473f0a39e808cf9afea0f1647919aca04e8c6e36367f7d3dafd21d1ffdd05af0c514cbf7e193bbcd6161e76aef9f9400acf4e04cb3681b26d13d14204fefabef845f36ce0a68b19431559dc72a0bc070d22e55e201cab9bdd219a3b7d19047d708d185dc56ea21bc5c952ae6f727b11e13081c3c91b2bf0e25ede41259a6eb8da218b3b80d495820ad894e49acf1e4543f0d1fc864cae1728afe0d7179ade579b3f07ba26dd85fca856c5c2631c68d6c761528b037a81137290627c3b89d76805a0cabe2648aaa63da7f05cc6e1a14b69a634fa8417067671681fe7fed584cf7b5e440a61e97babff79585eeaee103d2344de2d8a2b68b6a8da2c3e523c377f72d244ed4cb0ecde6744306a76810a2555877189381b2f78a96c81b943eef68fd69699aaca154cb2d6002b992e6ab2bab2ca124e1db1c58a53017d172e39cd7f5e9a31a2054e5cbc8122e2114f992a9bd591b4db24c4c95f6271b8c72afaba34db98f574763c008668b610e3c3029b3dd4d908cd35937c04414a6badabbfce40bb04962583589176ce63490c2aa5fe878fb5392ed88bc4b6e503ba509f69f5563c47da92471cbde2f72cfdbd88874356a5848cfd5cb838e37ce78e50b80c8d1c6a4244ffbd5fafb5b8012f8b794c2121e7d292920cc7f831f793c04e9f3307c9221884543172c96027189819d408d6b10a2bcf30e086d469205db7260d173ca797b9aac90a0904b48b7f1c1d3441680d8d54d788422ab68126ce5cfc5c491f90a2fa643bc5bd0c23403278c36655d99d0f707a632b685c468c9b04388a23ca0a8163a1e8b4f4b955b731f83cc683b9fa842030dd4794dd565c5f4112c01a5ff516132ba8929d93b93b94df2dc9b53e2c4cee6b372aa0deaa8369dd6df5b926fa7e64da8e10273c7c0b354fa27a88c93c932de70840a495b0faea94b5e54edc82af081c45f1600ba06d936c52d50db7e881adecedb8d608aa5a581caab2d5cc3e00e50afbd08bd7ce57cb315c12372e702a6b8d3586dc78394c366f25d0305cfeff1a002825c45ef1cfcaf0c2e7c2f86dfab15f500aab4bf164ebc0317e2dac49a7b148f7179dcc2253c8fcbffbb755c6176f3baa3d2d7ef505af50180d7f4d4e46e093ec2024564b6bdf788359e08a2201a9485f2b35a4487b7f88a5e9e67a6e3011d29fef696ad255ab98e1858966504683bf66fcfc0d03ede6492d1da319726dab45a626e9d30bbbdbfaaca28e63b4bbc16e2e4e48d19b27effe12778592e49441112b1c448d9d8089ffe7681a61937581dbcd3f69f5206cee1b6b846452cbe6b1bdd9e19b6c485820cb2f7525a19a08ce1a27ce00e2be93c597abb8c72bb0942e15493bd1fc53c1746ba55994574088ae1ecdc1d0738f9f0c6f6e482186d651c11cb6cb5305bf78745a977c0b0dbdfaf87ae11a57d8a26424463ae371afbfa556b47e3d0574f918210fc75cacd119de1adbd4390c53e2655ee421b04a65e84364564955ba5e7cedf053985d38235ddc542d783d11a406ef30e427d8d555346003b771071f0a1999d097fc05d3ff392e940856e572dd4b35ca8d51a9bf13e19e2be80715d549775a1b114303039db3eb6a7cb97f40a2a7ba8e52c7255f835ff9fa997895da5713069c82e86060b8a7b05455fbb8395c083e17003466505dea814104749c7de9d0b8991dd6352eab82c1e760d36c6f8ef6a297bfc8beaa030fa058b57d1ffd07c44dad1e1c679e303e3692a9c53a525a34ffe15951beefa0955d5af3ec7caf5492dc7ed4be9d227ba0723f61fb092734991eda99abaadf694c987c445f8ca1032be8a9bbc9904452cd639dd70676bef0e9a2573df374874a1091fcc5b3c1000ec996aba2297de04f747df6b5e3228731cd575f89f7a075235254a3c2b820840c5b278963ffe0a5646597da8ff8f0909c03167a30b6b92095bc2f900c4f37abe9dfd06706d5fad0cd002b7450f0771587f9fe3830a7628cbb02746dcf72fcf3de5c6958858f0a32fce34529eaf5039c3c438d84d2efc1e22ca94da999ef1cb5d9e3f62bc8a2e7ee3cd87343fabb4a8b8ce513205e017c830051c395135e42941e83239d197a5d64ff0fef12695ba16cfb6faf82c0c0893bdd7d1d383f5504663c018f20cac8a20d14fca9ef5d59e58c6b73310ba618e53dcd05c505e0f28ccc2a4e316bebeb96b87bb0d2ea3e3901a71d86be7acfe24446bc3a7a54f9e1f16d7b1686e15c84efab416820544a313894166edec345392be7bdd3104f752d4daa88cc2efe69328801d340051150f569da0fc15a8794700a7c4ed554c3d350af7e0a3af9c5c0cef257dfc2e377f65fbfea5b76a6ec33b520fe08aafb8008f9320e5c9812a6d1830b64783709367d0d41c445e734e571f1666c18be5e10b753980769cafa19ec6f4aa3336ba73b98dd9b8003d3a289447f23c3635726e38ddecf2d8d945dbc601bb7825a5287657f327710c6002554d03d7e4533eab9a7ada2e7c174dc68a965013519a5e45b30ef5b326e1d20c092782d389cd78a7d7afc3d61aabef03902a676aa7d3971998f7beba955cb8bb3e5155d33d8915c019257e6ab9a779fe761c01f90055dad7bd0a560a67b546ce8f16d5cec61a207e9e364470ce25b5db66dae23e9fca0e47d34b5d6091478bb12b819c61d2c36c39f1e511319e7a757015503e54779842a396a8a94fd7a075a3cb5b0992e0c85c7ef380ec597ae8f6e30a20cdb5d0c72db352bab2a098296726f35ac0399ad61675d4bcf1d2fb7bf0c4cfe113b8c2b0d810fde56f6a95a8154fb45664527e8a61806240adc6a66427b2981e6a22b8895c0cd72e7e96b71c3c5beaae584053ce43633e273f1f16e4b8e7aaa7da6465f72cbff81350d7a62d5ce3dbfb3973bb6d1f422d6989dbf9e06563ad90147851acaaae748657602d1977d1b3eccf4e76e37ef2b86b96ced433e97a4ef3c00d3de0e83ac509d00d502e1b1322f79dbf5508aaad11fffb8f9f821f0831220c98dedeeafa45874d22574a750ae4335a95b3443c4eedd40d4194c8e33cd090d0d07682a7a042fb73b34c93bbd167bcea0bddfa02a38eebd95561868468a97757adeee32e0a169b3b2c1538967a0a7d31d391f5b820427748f2d36b2eb402c179a8ab5a63b42a6acb7d2c6dbbe4b8accb6e6e8cb60aaf0f42ad7d4632717a475c9cb80a5487947f7c4a4e11fda319ea075c703d601c3e6bad545d7df4fdf00c26a34d584c4af6a1eac25c5c533a21e68fbb0cde74eb7fcd9517833cde22cc50b82bcf696bc5f6690016a6f07c08f7a6f51793d9fa177e398f7948a117da585dd1482cd3de2fae48474f20feeefd44d201f103a877305b177ef47ccc01972b2a61364a99d50e087659e8ebcef75940c3b1abba6f22787477dea2c45cafd1c8bf4e8b32f45cb1528d3e8422a30b62cad3f26e68bb1b29bb63afb7f4614db9060c792fb720f0d0665379112aadca8f57712840500d295e7031adb6aad058790af5969fb1a84cefb684ede15a6ece48c9d547ff308b95154f690e4a7d0aa0c38585e31b4431a280a8eb1c0af2f2ea0bf7a3a659cf6e4d3d220d6e9e1e11e52433639951c263f263a24da9fd3625365e81ad745f25a05620b48c1987e7425673b015ab6eba316915968e5974a9c4bd664d23fa3e499f49d0ccd208da84ecfe9c929c6de695be5a6b97ff0ed9650dd004bce91f1102574e7c81c82c8f7ac005a19b0e2efed1c0c29cfb9150ecde093c9c263b6054737e30dd975420d5537385e6f41c28eb909b1ceef7a63d585d4421a9d4c6a43ff0d78a372f2b7bb3b9aeee4bead8e660de23ec1a2cf7f97e59fafa6d60c5d416985bc4f012aa6ff138e8e4909b642fa14bc359684a6cb46c939f3431861818edb92a7793dde39644bd50b521073c8f5404231ff7b8acbd6470776e2fcea11647db42e7737ec89870be129d87a168be9a72cd5f1bb6cda0dd89be3d7cc295c435677c80335d33c8ba5c1b0e336279cd0e954c1b6fdd4a08d9f1ff7d7a9d95492048d86ce9e5d8619b927e4625a536f0f3540626ce90173241e3697b681c0d1c0eca9e4e26e9e64ca20289b8f2b451d7cc0628d89b68c52d6640477ed19aace306eb7b8ffe14a3e7ff9734a64104b455f5119134ef2d5e2455c29f98a68bee8763bb2496413dbd0f1cc56afaa9ff592e35377843016f626aabcac4a53cf2212d2049104b6deb13ec58badb615d60681a34c43f1fd2fd0e63d227aa8a34e7307068607f3cb6c0d6fc79ae014f727206fdc5879547c81b85433721a6f598cad02be2135eea7bb3c7aac6b2f45d7e8f4447719bc7a752546b4528c96018444aeed4c9862adbfab44b5cf77c2f05e415def4ddae2b6b11a1977b5ebf1adafb9f6c2f60c62341938e63debcdb8c225820821d5e337fb0d5b54b7aa8fee7b6ff2ed67eeb210d227bc6a1de85ee49512c398596f2bef32dfc3139eb773caacec7d6af4f027fcd935906275020de92e2df917ff3400c85da283440348578ab1f5d9f4673e069937537778570bb94adb90edc8c4ef7f0209d7a79380cefd946d7ce3126e45925139f0cc13bfcba47624ed2f1b91decdda9b901d5f5c171fef07b9ebfc2ab388bf27af9fc4d761504a8bdd099d14b123da7b652899e339705ca03bfc7660cd1b07381cb80dbc8fda2bb5e85d6ef0d67ef8ef5350ad7b364cb36d5315380ca6fd580d70d11351e140f42c8e17dd0e0392a0191d8ca5c32b96e002006bbfa9a4cdb444718007cbe4017ba754db3d099f3713f0ad8de090cbd8f39d9ce541103baac92ffb5711dc621c2900392be6a248259274b8a56008231caaae156e4dc31272964f6477c45e85dc2397c3707bc278feba7b48333335752e1d360866eed9fc4e745c62b96f46d3c6690cc359402e1fbb5787b413fb50b451f0f4be29414371f883c65b07df8084c61a679d52bc3d69084b11a4408a0d80970c8e745ec24b5b6b3218428143e5c7e24ece844f54f9729db09f3d002a102f1545605ae86dfae29fce05a5ced4b45b8eb0ee39663d60b6feddd1cf21166fd348864ce62bfb200d7a456c2fbafcfcc1e75d78faa99507d54e084d6672f0f1773e361f1b67e82e4e58a53c1bee45f0a98c7137342c969ff1875e86785c0afc88ae1839269ccc05827d851c8dab9bd4ab67cb6de1fad99edbd2fb36454fefa92afa74a12f6cf5b7866ca68c8459f960f0bc09fcffa79f64cc4f2dce7379c4520e1a6abce2ddc0f956b28b7e083b9ff1862cfc3f0c19e1faecb1fd71cfd08694bf34b73289dccbdc800dbbd8f2b9eef6e389ca6a6c9629f18c39128576b975bd86dd54e0a65dba461f3cbcecca756fb2e4ad4c61f30a3414570965f329a8670b01394b3237d222ee3a348bebb55a6e897c2d39eade3b3ac094663ded20f510ca5580dff9f368d25e27e22b39a5db34bc921d395ab291af24d4f63d713eee1cbf7d9accb4446d88b31c7da548b9f70aee134eb2d87199dadab07e53e7581e9c1424d0971728c71dea40dd58cc44f9d8689644cce54e20fa3684a8472031489daa3ea6cc4a435fa8e4ee6cf05c72cb15dc4d3a8b5fbcf863f3fee5cf828ea815696b10398085c74e350db9244277813a0f9833d67f4a2f64a186c8927bf3afc15abc793031b2cdc320d447a96d8ab9b6317854114569d8924ed0005ed2fcef2c57b1b8e0770f9d36aff2aa750a029c4835c34e8c15517b037c51bbda7919cccf75b91be82278979bf8cfdab12a919b594159730f57c7875b35db710a93bd7b943a29a45be95139225f484b205d75e570cc8ae1df03b16961f51a0ba0a1fb2b4aff86b2cd2b55bcb8ea2b09f15b50247398d8fb0b6f1c8d21cce48bc1556cdaa227f5bb3b0edc237995f4a54e236d20ca5d8a79a10e1b2a2e307ce79ac44eb692911ec9f55886abeb61270df096287a97f277398b2921db3dfb29783a0eecb6c193518e7f8cc9212c01ea981f6257c1d387b7fad9afff2de749bbad75d7ea7f70eb278c6a51fa920e7eaff011d5da6653925dec2d822ad326c272f0a71586bb9163dd058d4068e89aee085010ad671c2d4f40488350e6a4c876adf137eb4ddc1ba49407d1c258d6d25c578f8dc5712f5fee38a160cee03836fd390d4c480338df5afdb7847dec57d36fe1e5eff8b29539e50ee9ca684993a259f56f42ce6fa8da1d03bdf108a2ce05597165979fba48f5a75b40ccf42cdd73877b70620a8b46ad31fe020db084f08573d55dd103e18f8f85459657acbb8c39ace5df24c19f0e56642bea7711ea0417c54e3df6ddd15e3de15c21863f5c1982ceffc989be8f3228a11222683df7c31dd633c30aa9892a77e6ae42a7db6ad2d0dc890c0f8c0f88f1220f9c105fbbc1beb122ae25af75948a81c3f7b4cd8c07c0c125708a0f65984fa459fbf87cb75f89ae8770020fecbcb34ca53fe1585c5d8500c0379c2929b1b17cefd5841e5548c057f6ad6f9ad447b5f0424d10359fd724e4395b014d1d2e21ef024b33036e643ca529edc5a5f1e514418075668d12b3b56192793c0b8c8278e517f08a62a7f5fa545951787dbfc5ba9ad4c4d47697d9c19a2773b48e3b1725fe735888d4e2398268b3cc687085c6630e45e6d11d23cf8a60afa3010e63c7853e80b7c6647a76116625c6658b5ab492278f073dc7ed94c0d02c12344a2d7bb670de7070c5689ce377b1d2cec16b6519a6b94ff50c9a5a1bf5babe4073ef84b079c0529eb90bdd9843f1e6709cf570e678b46e5a9bbce5b73c930b81aa3eae160b9ea5aff1b2430bbf0e402c21420e7476700b3a2b0ac4acef88b4e6190d240e8c533ddfd9ca6097ec545023de98281ed58ee59d29b10d9909601caec9e1a56747ba9a0906f619b2769a79c6601bdc710a4bba7f9469f3377e1a5d7242b6a1615e17665a306e1243fd6516c8741f66b0d24e5592e44e4125a12b8cd82a453183481466b45a9d29fcf99357d57421364ee7c93577b0e522814db0545c499b14f543e7a5f100d8daf1d1fb56e18df720bfca3e190357da2b1be27b50efa267e24113de0f5616a3be42450b3814075a64d54957e7879b619d9f80dedfdaeb75c10e1bc300b3dc6bf32df449527c9e7c31a1da7718cc6c02eabcc65ce34212645c40c6f5bc126efb98992802bc470a05a67c63582c7417712389059faf547364fea10d0e16ff9fb69e97a7f3c39750d0c64992c7d76d92218bff3663e2567cb20ee47d8b046811ef63444ac7c2640f09e05a50944d99520ef66a5d35b2afe97f96ff0cd412215e16ab3e9f640159acbc67fccd8143a25426d9827faa922c163ac636d402b53f8f338f83d697ecf6d4da32f9a82b0059a86e27d1d3b8e950068d1a69553456b65b28290bfd1fc7a31fb015c0f0d8bec867ec9a59fc7f143e1c59c0e63e9bb2e628df7274ff31bda20a8199d3a1769a73f12ffd728c3fd3d073f46d2d374ac8e8921db96f466f1aafd4197300e97f163c73719fb0ce14151fd171ccdc107e6bfbe2de9680ddbed88c9d0614efe3a8f095c111c3eef5d4df0a95c668e0ee96ddf695020bebdd300f3afbf5563e61b18dbaa623909e75c00028a32d1fa3ba3c9bd825f7d57c9f55b177a865b7732c5113f8eb34de07fe78fbdc92353b6da68b5670610a54b803dfb0317206b540bb828e39d5d87be798a1968d9faaecda31975bdef465613cea269f9117fde2da0c08939c89c635740c2634d2a8eee12ee7cdd4e30ccfe0ca78b7802bc6cf9dea7cdbfc0eaf7c6ae2a4902e460dd6eb70ad4d01989a90795bd50ed9aa56e6153658a57e387d5a792b08408d11e61a941fa7a1cdfd87a2c6f3089396da9a7b54d77bf0ae819e39ee51632306d5ddd69c16fd2476a25798abd04514d0effa1bc144469d5c3f82084e982caf2aafcb8b48380281c3d6a973fb137a48beb6b2d6f5e15152f01897ab5b824688b2b114b5d82e649e50b28dadd6d3d16dc22497495d04e714f3e97ff845fd16509785d70eab87f04bd24279e0738d49dafde244cb76fce0a6826e7e4ef8e04fceba07b252e8db75c1321279c2d1628dc96eefcb094d2a55b96b47e056e5b3182d3586a8d35f75669aa3e74504883b6ffcc6a3dc91ead98088f3b13c1a92b8ab5099929eca90e8c06c2e8f136259433140c83169b9fe87b3dd2d22b90c7522829afd354fb1d708164511d1816ee32251737e8e589449c0f7431638e661f736af1f96230da75df0415966f49e4148932a5f8fd634dc960e2994b5357deb67b707d8ebf8a6f51b3babb4c7ebda0d194049d2578fa522de806bf569868c592ea822456fce0c45775e1546e63ce54752116fffa7a298309c3fc725ad331dc4424fcf47f85b671f2e5515cf061367fe481efaf23144cd02837a3555029e3330928ead9ca5f9bd8adf76190afd977a8bd520195c42cfb8b6b3d26690c4004c8cd5e432de1cad2c9234c3c49f896f3018d8cb92a381a235b50c630c9ee08bf2dd1277eaed2f5c7db1d55dc71ab66eba7363cd7a40f14003a0f0927fe73e0da7b51dc221585cf48fd3c74e9b6a106e9594dd84b1406c78859af24a2c45d1bbe9691fef748244982b161bc093d3d047535a1705d431c7369cb76ed1118c5ecca5af6875ae27d78b42309dcb72b52e613ac067157377f26c2c9e13eaaa38a0ab746235fcdad01b78c3cd7f207f360339a28d3572d24628be3d887b79f6dd9994caaeedb6b241aecc1e4ee8a2e192f5cdebd53581b82ad42747ecc8ed5efa9b46ab67d1f2d91448965b7b00bfdd002746bff1efc6d1d9b2e2b9c9704f1becff9280facbbd6f1db102e9bdf7fd5481e6675628e1e68d84ac68b06683b0b19daa8245b616be543523c9c60e3e39bd5a12ba4168102ecb73e13ac1f7d1d91155e269458827e3a766a4b5b364c91583034a6b477b0b9b46709d3ddb9704535f1b0a311cd3876450919870eeee7fed0e67feef4d037a0cbfc96626d506f3486f16426e40c549542ab2a02fe379e0ed652cca3c2a9f49424b2d057405508386d98ab9de2423950b15ce6eaf3b77d6d235e19eccd57671e1ca70e017d2757f49e1612b31dff0bcc55e93efec37a5445ce6f4fbe3170e83213b772773bf079c6caee71ab2105da89b4ee4c7319606f5b9d5526020f1d1802db56a03c2d1f303bad11097430634bef4475d8cf8b060f4fa85c4e844a4db04452815d70b5c0219401fdcf8a3b1de158ac4e781e50c1f02202be9adf3e5add44f71d71036b5ad2136ffc13826bf4f074afc3ae89e5813c3af6a3dfbad3d4808840bbb833ab186176e25fcba61389ed35b8a512c5806994f835c15cb1f5cb21d92103b5252b8ae623ccd9ad4eaf90e06b12506290bd518387c9b75ff8287c2b880397f931ddffd87218d88e7d346f00da5861eca1b2ff0ae9ce7a926d91b498a0bdc77eede2c49ca4bf6036481eb6098eb435648dc6af112dfaa0be343b8aca87a0c00214139465e771a4c4aec8b7b3e7fe840af89ca117376a32b6d23ac500a09ae4ea1d7b7ef59d20979ff485ea820fad776ae7ffc91b7731df9fbe2f373a08561078d030b4b9a20b35b9919721e3aff2e24f345d9c6296d56be2e578ecfd119a0c3e187d289e39221e915fd2fa3c1e0a0bab8d1cc1e17b5bbbb478a8f3eb48e0bde9c07c6cb65d44fc2806446e30d1fc180b29c2f6e4cbb64308b21e18a543a414502471928f9268c1f24c7f237a050d722f2f21c574270cf0bfc58fda1cd3c3e48156570c219d8009cb0eec6a73a4f52c0f2e49f9ac754062d4118d649031139943173f148e70ec6b7e8530c7bfe14c886304e3bd4a6d601df665923e1c7e4a4c92c97ceaca78440fce2481c8704b760f6c599acebe951423aba7e8f4866d4b8dd82f41c01bed9e8b503d9b784d0845ee62e005008a7cf2a0af37f40a968e881cee097fdf715a6c5b95c58563f0dc4262ccf4591a34ceb8109b58ffc0145be4d0ced4572c60d9079e7a38a139b2d62c5a2fc1ba60d81b5eb3145235f26417272f156213836ee9783c1b00a3f091fa36cb39e11e059c1ffa510aa92f984920bbbead1464400994d5766fc14fbbb122c0481867edfe7abd892ecf92f7149251a2b79ef258c3bfb5498f426a50c12df8e27771698157cfc631532d12fbcd7a1a6079b382df8792569d19905a79e16c01fe85286f558e4099f20b1d3aa52ace8bad13564b647397266ee5315c2ecf1e0c320d6a965cce3c5cb681ab5301865c91bbdf8c0bed28c446fc922b5c4c617331b8d6224f39e512e3d281129dc0c957a350461efe0a98faa0d42182bb9289bd4375d50af274e3b11f274d4e564c2b5ea554a9ca22750ac006df8fdc7045f92477f72befca896c8d6d4959dcded8e6c75832f6cb44eb7d441de5b3f2739510f39a7abd7b37ff9b0f54aaeed6e0d36e6ad417e7667b9370475600995fc6fc1877040856c90268fa6a474f22ebd6066b890facec77c88707c39e99d747ff0f26698185303f8e8129e10ec4a8641839b150b028c26993131ef7e65e31bdceccaa1b40353ace2201c8b5913bfd38134567c67703540743b0d3d02d7017caf6588f9b491617872d6bb527c2fe16ac3600e6176464125f2ec38f14de1c330a3910b23b83f83372fc2b59c612de0631d2f549d77f6f3825283fc6e98af7e98396e689cf68fe43715a49ad3fb066a8954d8fc0fdd95dd6a0feea120957e66bbdaf6acd957c474c1c972ace7b207d3d7a8845214f822517c57719d1af30f2642dbff621b3b230316b38bf4dc3d74af093f018b819f194cb2d498f494db043408a6d4add2983cf904f082566b0a7e6569a940532afeae132b7b1240d1fea563b9d456ac5e91d4e3f177031f23c4bfcb04d267a79462137999ff0a3136dd198906fa91785084605560e3c3497c6ccd12b675d227ae46e4f1575f0b0cc1c7728858e6789c4aa31b0353f263218414b58218c387921d54a39136ab1a0ccf23e52a97469797e76a542c16dddcea202a7bcdc436b615ac9af61639354134eaf3aeb3b7fda067b948080240ca19e9d069684f89c9bcd3a9948c4504de311cc644455909d87bc2a8f0b0c852e3527c3012606c785bbe0aa0b752b961496ccdcb2cbf48ffee57864ca9256e223008c77e9b19edd2e71d3e74a0dca1652ea2379fab858c3064897569d3b5a15b06f8c6434f741bee4986ab948f2e9114171e81839d585c69ad8268d82121432618883fa64ff36b4a6a3f82d097ae2a0c1541c190997840e83b404509c539b0f8b456e29582a0c1b4bac3ec9a31c7fdfd2838947bcb168cab6f4b02f1d1ba1e754585d04240c1a861e5393806d44943e7ce73a3f41e8736b196c4c260968ffab7dc65bae73f1773899b021fa6ac5fa52785e32e921b9ff354c0385aabf27f65e932a8118de2df3ad68a6f9ed019bb2e14f9e9d02ef9eba4001bda4e0e2f06e37ca40f2ac2f0d86f13e45ec23b95626eecf0a57af480315678d1ed44478aca495b6f88249b71dc181f8f9b699cef9272360cb285bc2795aa61ee52bcfb4313a7e5712082c33bd185038e94940e6a7eea96d790fa65258f09afc1a215614bd1e42136a5c50d1740fbe0ae838406db478b6b9e624a8d9122129442995f90b9a32348b7b9699cfba37708d38312b141add8f74380dc9043eb364f7f4e3fab0a0b134de431ca1c6232c755935ac371fd5ef3ac5503282fdadc6b3a6c1cb0297d67cf08e09bf134454f3179e2f5d8be986027d054a0f74e9e894b7726d5c49411dd61353d896cbefec3dc7bdf63d08b01a8332b775a7470c76c0df796c32582ec69dfc72011290fb351e97314ca6ec0e7adb79df337463e8a3b6804b5902206d7ff666e12970d85866a95d03d28e88801cb3af3d7f41e8793720f8275dc53dc8dc856fa4bc27b5cd3b2aa36620512509ad7f23dfa955a9c974c9ce9d25f20e5f5994a8949e683626fb54c7b80a716bc174f0caadbc081851bd8e76042c19b2cab7f945a8dfd6681ea60cbd9d7a6bd206ffa106c155380e893f1078386857e8e4f8c2e4c6f14783e0232aecad3c4a3d1db62ede6f7c4f76449d7bad6b42075883060cfbc6e14b5e3d7055f297603c60e6ebe89714466b90430b52c31ffa95cf05974a07b5762169603544f161f00bcb76ef5207ef4c8c452a2471ce1866d0472c30efa37cf57075731b1828cc15a8c3daca201f3b8ba504ae17767371dcbde7c1f55053aafb5fea9942bb9343db3dbc9d11d6623259f42f858f08e9b66b3e0c2113332dc75f7fe80f794dea349428f6920efd8bf36804013a1fb192a3b3e39aea246bafad5ea5a43162a8ba598bebc89de096abe9b9c1b2035239237b19efb319fe779403f837a2562670c4f3e284d87920546aac8eacd6e1168cf0f30765df1668d7d94c454282a9fd2137d3af87e4ea4ea8d762c88b92de1caa9f7728b4e489f3ed23d25012d489cc7e1ff44c63dcf6670bb19c21050c7b208cd7cdb41cecc8c3175852e70af28c9906115e82db4eb59f64c6c92a244dfc0de07992141a1ff43805264d15268b2a98f2d4a95dc9bb6b3eabf78463607961a2fd33cb8d5750dff95969a7edb1fb609186145fdba738b5905314a01ab95217494d8fbf0277a4a44a1afff00a65942ae019fd1163570d4726a2660e996655f785ab87ea1c27704e6bd7e720b5cee380bd7b32479f74414b3d1b880d28bf1cc73a557c8754cc5949661006144a12d34f9947f17321add33b195e56a465aa4a112cd254f4e51a0722b33b7ece92588f1e5cb722c129386e754c6f75a79c5b4ed6bd0ab62d7dfeee3276906251a40739488895b30c02572ee38324f8fee1d859c2f17b51d8a2ad3d30d307416c3f25b5dbd1400bcb9be87f786a53e5332b3c07042464b1a239ea9f3c366c4a2398a14f66e69bb68aa7fe0b87bdf6fe12ba2914a7f87c6b41b74e8337ec629f073369199bffbdd60f75bf6c520ef09d240322822babca527842aa9ce050895360c500e8f4fe77ccfcf8c2e90a843d6d154b4fa4cc5f9ba9d8aacf6936a35c3b2d02ad57a8a568c4dfc98f84ce18b29833f5e0408353c63cd994933ccb8546a2cd7094af87056d90fe1537c2e01fef25af04f6575cfc9e0591011ae9b14e9d51c657951c1bf7eabca74de9ccf9bfc65cbd738be8f563ec059e681f6e738ef3594a0ce32eb495cf324570572006d9b758ca0070947a573ec643ba097c6c99f1516512c5d2f27b03c1f92be1e7de8cdbaaf79cfe60180739dddc7811bd262c32c0c1fedba53dcc8fe24bebbdf9964d74281ceb59a407dd6656e81e9b13aa88d8ad39c7d83a24e2270a8811313004036fc18ca8a8d324f48092ae14ca00544f95ab3821b839abc9ba4a273520c5e909ceb945b92dce4eb71d5b37c8ebcceca757b5d9c84d7c7554e28113402051ef326b347eda90b36cf97ac33b25f39b8711bedc1e5f06b7b36b0416a24b8e53523baf5ec3e69833db66ccc99a38f8cf76bf6a7300ddcd42db3de4d10798520958e04c0800f184f72afaf57e5b9b1889071d892794bb1c13cdecc95b1f281fcc27e5da7a9fe3ef5abfd78d350183b6dee481b0bf745c9de466bad1b40f3fb75764c52b4052309dda29caf6567a3f1c699ae666a4bf87d33d836abf579645b760b0cb18772543f2cf37363f14fbc6e98d5b37231f7207ea02e7689f4db913144822650dcf8002675f398e6f934a13e5c8ea9cd77a3edad8437fbf50836ca1b86cc4e16016b9406f88334e0000
+private theorem cover17 : ∀ d, 0 < d → d ≤ 131072 → d ∣ modulus17 :=
+  dividesBlock_sound (k := 17) (s := 0) (by decide +kernel)
 
-private def chunk8 : List GapCert := [
-  ⟨71,312214463,(.L 11),(.P 28383133 2 [((.P 139133 2 [((.P 4969 2 [((.L 3),3,1718),((.L 23),1,4653)]),1,18547)]),1,28263381)]),(.L 2),(.P 156107267 2 [((.P 11150519 2 [((.P 5575259 2 [((.P 214433 2 [((.P 6701 2 [((.L 5),2,4052),((.L 67),1,2296)]),1,134281)]),1,1014117)]),1,3716840)]),1,2782355)]),(.n 312214499 (.n 312214481 (.n 312214472 (.n 312214468 (.n 312214466 (.n 312214465 (.l (.c 2 2)) (.l (.c 5 197))) (.n 312214467 (.l (.c 2 23)) (.l (.c 3 41)))) (.n 312214470 (.n 312214469 (.l (.c 2 2)) (.l (.c 7 17))) (.n 312214471 (.l (.c 2 3)) (.l (.q (.P 312214471 2 [((.P 170609 2 [((.P 10663 2 [((.L 1777),1,9986)]),1,152922)]),1,10365254)])))))) (.n 312214476 (.n 312214474 (.n 312214473 (.l (.c 2 2)) (.l (.c 3 3))) (.n 312214475 (.l (.c 2 11)) (.l (.c 5 5)))) (.n 312214478 (.n 312214477 (.l (.c 2 2)) (.l (.c 71 109))) (.n 312214479 (.l (.c 2 79)) (.n 312214480 (.l (.c 3 19)) (.l (.c 2 2))))))) (.n 312214490 (.n 312214485 (.n 312214483 (.n 312214482 (.l (.q (.P 312214481 2 [((.P 34537 2 [((.L 1439),1,22122)]),1,275143609)]))) (.l (.c 2 3))) (.n 312214484 (.l (.c 7 199)) (.l (.c 2 2)))) (.n 312214487 (.n 312214486 (.l (.c 3 5)) (.l (.c 2 17))) (.n 312214488 (.l (.c 13 13)) (.n 312214489 (.l (.c 2 2)) (.l (.c 23 59)))))) (.n 312214494 (.n 312214492 (.n 312214491 (.l (.c 2 5)) (.l (.c 3 3))) (.n 312214493 (.l (.c 2 2)) (.l (.c 29 271)))) (.n 312214496 (.n 312214495 (.l (.c 2 3)) (.l (.c 5 223))) (.n 312214497 (.l (.c 2 2)) (.n 312214498 (.l (.c 3 7)) (.l (.c 2 19)))))))) (.n 312214516 (.n 312214507 (.n 312214503 (.n 312214501 (.n 312214500 (.l (.q (.P 312214499 2 [((.P 19609 2 [((.L 19),1,3907),((.L 43),1,12892)]),1,284056471)]))) (.l (.c 2 2))) (.n 312214502 (.l (.q (.P 312214501 3 [((.L 5),3,9944253),((.L 593),1,211920678)]))) (.l (.c 2 181)))) (.n 312214505 (.n 312214504 (.l (.c 3 17)) (.l (.c 2 2))) (.n 312214506 (.l (.c 5 1151)) (.l (.c 2 3))))) (.n 312214511 (.n 312214509 (.n 312214508 (.l (.c 11 1483)) (.l (.c 2 2))) (.n 312214510 (.l (.c 3 3)) (.l (.c 2 5)))) (.n 312214513 (.n 312214512 (.l (.c 7 2081)) (.l (.c 2 2))) (.n 312214514 (.l (.c 13 5639)) (.n 312214515 (.l (.c 2 47)) (.l (.c 3 5))))))) (.n 312214525 (.n 312214520 (.n 312214518 (.n 312214517 (.l (.c 2 2)) (.l (.c 19 4409))) (.n 312214519 (.l (.c 2 3)) (.l (.q (.P 312214519 2 [((.P 225263 2 [((.L 59),1,6577),((.L 83),1,32005)]),1,154621924)]))))) (.n 312214522 (.n 312214521 (.l (.c 2 2)) (.l (.c 3 191))) (.n 312214523 (.l (.c 2 29)) (.n 312214524 (.l (.q (.P 312214523 2 [((.P 185621 2 [((.P 9281 3 [((.L 2),6,4640),((.L 29),1,2969)]),1,8288)]),1,12684176)]))) (.l (.c 2 2)))))) (.n 312214529 (.n 312214527 (.n 312214526 (.l (.c 5 5)) (.l (.c 2 13))) (.n 312214528 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 312214531 (.n 312214530 (.l (.c 11 43)) (.l (.c 2 3))) (.n 312214532 (.l (.c 61 709)) (.n 312214533 (.l (.c 2 2)) (.l (.c 3 101)))))))))⟩,
-  ⟨72,76005101,(.L 1861),(.P 40841 2 [((.L 1021),1,14714)]),(.P 7877 2 [((.L 179),1,5211)]),(.P 9649 7 [((.L 2),4,4824),((.L 67),1,5118)]),(.n 76005137 (.n 76005119 (.n 76005110 (.n 76005106 (.n 76005104 (.n 76005103 (.l (.c 2 3)) (.l (.c 41 547))) (.n 76005105 (.l (.c 2 2)) (.l (.c 3 5)))) (.n 76005108 (.n 76005107 (.l (.c 2 659)) (.l (.c 163 239))) (.n 76005109 (.l (.c 2 2)) (.l (.q (.P 76005109 2 [((.L 797),1,26993005),((.L 883),1,32749912)])))))) (.n 76005114 (.n 76005112 (.n 76005111 (.l (.c 2 5)) (.l (.c 3 7))) (.n 76005113 (.l (.c 2 2)) (.l (.c 17 157)))) (.n 76005116 (.n 76005115 (.l (.c 2 3)) (.l (.c 5 3079))) (.n 76005117 (.l (.c 2 2)) (.n 76005118 (.l (.c 3 3)) (.l (.c 2 7))))))) (.n 76005128 (.n 76005123 (.n 76005121 (.n 76005120 (.l (.q (.P 76005119 2 [((.L 73),1,26166795),((.L 2399),1,17889061)]))) (.l (.c 2 2))) (.n 76005122 (.l (.q (.P 76005121 2 [((.P 19793 2 [((.L 1237),1,13758)]),1,43419160)]))) (.l (.c 2 1447)))) (.n 76005125 (.n 76005124 (.l (.c 3 43)) (.l (.c 2 2))) (.n 76005126 (.l (.c 5 5)) (.n 76005127 (.l (.c 2 3)) (.l (.c 11 53)))))) (.n 76005132 (.n 76005130 (.n 76005129 (.l (.c 2 2)) (.l (.c 3 3251))) (.n 76005131 (.l (.c 2 5)) (.l (.q (.P 76005131 2 [((.P 23531 2 [((.L 181),1,10892)]),1,41593470)]))))) (.n 76005134 (.n 76005133 (.l (.c 2 2)) (.l (.c 23 23))) (.n 76005135 (.l (.c 2 137)) (.n 76005136 (.l (.c 3 3)) (.l (.c 2 2)))))))) (.n 76005155 (.n 76005146 (.n 76005141 (.n 76005139 (.n 76005138 (.l (.c 13 193)) (.l (.c 2 3))) (.n 76005140 (.l (.c 7 401)) (.l (.c 2 2)))) (.n 76005143 (.n 76005142 (.l (.c 3 37)) (.l (.c 2 103))) (.n 76005144 (.l (.c 29 269)) (.n 76005145 (.l (.c 2 2)) (.l (.c 5 71)))))) (.n 76005150 (.n 76005148 (.n 76005147 (.l (.c 2 7)) (.l (.c 3 17))) (.n 76005149 (.l (.c 2 2)) (.l (.c 11 19)))) (.n 76005152 (.n 76005151 (.l (.c 2 3)) (.l (.q (.P 76005151 2 [((.P 38977 5 [((.L 2),6,19488),((.L 29),1,22062)]),1,49348644)])))) (.n 76005153 (.l (.c 2 2)) (.n 76005154 (.l (.c 3 3)) (.l (.c 2 211))))))) (.n 76005164 (.n 76005159 (.n 76005157 (.n 76005156 (.l (.c 5 109)) (.l (.c 2 2))) (.n 76005158 (.l (.c 47 59)) (.l (.c 2 181)))) (.n 76005161 (.n 76005160 (.l (.c 3 263)) (.l (.c 2 2))) (.n 76005162 (.l (.c 197 281)) (.n 76005163 (.l (.c 2 3)) (.l (.c 13 691)))))) (.n 76005168 (.n 76005166 (.n 76005165 (.l (.c 2 2)) (.l (.c 3 5))) (.n 76005167 (.l (.c 2 43)) (.l (.c 7 1051)))) (.n 76005170 (.n 76005169 (.l (.c 2 2)) (.l (.q (.P 76005169 2 [((.P 83339 2 [((.P 41669 2 [((.L 947),1,22100)]),1,27780)]),1,58624758)])))) (.n 76005171 (.l (.c 2 5)) (.n 76005172 (.l (.c 3 3)) (.l (.c 2 2)))))))))⟩,
-  ⟨73,173391753,(.L 3),(.P 57797251 2 [((.L 5),3,24870289),((.L 109),1,28601884)]),(.L 2),(.P 86695913 2 [((.L 43),2,8630921),((.P 5861 2 [((.L 293),1,4622)]),1,81479948)]),(.n 173391790 (.n 173391772 (.n 173391763 (.n 173391758 (.n 173391756 (.n 173391755 (.l (.c 2 29)) (.l (.c 5 17))) (.n 173391757 (.l (.c 2 2)) (.l (.c 7 11)))) (.n 173391760 (.n 173391759 (.l (.c 2 19)) (.l (.c 3 3))) (.n 173391761 (.l (.c 2 2)) (.n 173391762 (.l (.q (.P 173391761 2 [((.L 383),1,55525223),((.P 5659 2 [((.L 23),1,271),((.L 41),1,5414)]),1,104364683)]))) (.l (.c 2 3)))))) (.n 173391767 (.n 173391765 (.n 173391764 (.l (.q (.P 173391763 2 [((.P 106637 2 [((.L 503),1,15594)]),1,33588242)]))) (.l (.c 2 2))) (.n 173391766 (.l (.c 3 5)) (.l (.c 2 2837)))) (.n 173391769 (.n 173391768 (.l (.q (.P 173391767 2 [((.P 30559 2 [((.L 463),1,4935)]),1,92361125)]))) (.l (.c 2 2))) (.n 173391770 (.l (.q (.P 173391769 2 [((.L 37),1,109860145),((.L 61),1,169088454),((.L 97),1,155846387)]))) (.n 173391771 (.l (.c 2 5)) (.l (.c 3 7))))))) (.n 173391781 (.n 173391776 (.n 173391774 (.n 173391773 (.l (.c 2 2)) (.l (.c 31 479))) (.n 173391775 (.l (.c 2 3)) (.l (.c 5 5)))) (.n 173391778 (.n 173391777 (.l (.c 2 2)) (.l (.c 3 3))) (.n 173391779 (.l (.c 2 7)) (.n 173391780 (.l (.c 11 23)) (.l (.c 2 2)))))) (.n 173391785 (.n 173391783 (.n 173391782 (.l (.c 43 461)) (.l (.c 2 211))) (.n 173391784 (.l (.c 3 29)) (.l (.c 2 2)))) (.n 173391787 (.n 173391786 (.l (.c 5 7)) (.l (.c 2 3))) (.n 173391788 (.l (.q (.P 173391787 2 [((.P 3210959 2 [((.P 6247 2 [((.L 347),1,5625)]),1,2350666)]),1,14426018)]))) (.n 173391789 (.l (.c 2 2)) (.l (.c 3 17)))))))) (.n 173391808 (.n 173391799 (.n 173391794 (.n 173391792 (.n 173391791 (.l (.c 2 5)) (.l (.q (.P 173391791 2 [((.L 11),2,21168670),((.L 151),1,150680037)])))) (.n 173391793 (.l (.c 2 2)) (.l (.q (.P 173391793 2 [((.P 73721 2 [((.L 19),1,35944),((.L 97),1,70912)]),1,160705340)]))))) (.n 173391796 (.n 173391795 (.l (.c 2 1657)) (.l (.c 3 3))) (.n 173391797 (.l (.c 2 2)) (.n 173391798 (.l (.c 139 421)) (.l (.c 2 3)))))) (.n 173391803 (.n 173391801 (.n 173391800 (.l (.c 7 4099)) (.l (.c 2 2))) (.n 173391802 (.l (.c 3 11)) (.l (.c 2 23)))) (.n 173391805 (.n 173391804 (.l (.c 13 13)) (.l (.c 2 2))) (.n 173391806 (.l (.c 5 37)) (.n 173391807 (.l (.c 2 7)) (.l (.c 3 79))))))) (.n 173391817 (.n 173391812 (.n 173391810 (.n 173391809 (.l (.c 2 2)) (.l (.q (.P 173391809 2 [((.L 617),1,74026563),((.P 4391 2 [((.L 439),1,2335)]),1,134284954)])))) (.n 173391811 (.l (.c 2 3)) (.l (.q (.P 173391811 2 [((.P 5779727 2 [((.P 2889863 2 [((.L 113),1,1765018),((.L 673),1,443705)]),1,1926576)]),1,32422306)]))))) (.n 173391814 (.n 173391813 (.l (.c 2 2)) (.l (.c 3 3))) (.n 173391815 (.l (.c 2 83)) (.n 173391816 (.l (.c 5 19)) (.l (.c 2 2)))))) (.n 173391821 (.n 173391819 (.n 173391818 (.l (.q (.P 173391817 2 [((.P 555743 2 [((.P 25261 2 [((.L 421),1,7323)]),1,241965)]),1,85556981)]))) (.l (.c 2 1321))) (.n 173391820 (.l (.c 3 433)) (.l (.c 2 2)))) (.n 173391823 (.n 173391822 (.l (.q (.P 173391821 2 [((.L 1097),1,158402598),((.L 1129),1,13695659)]))) (.l (.c 2 3))) (.n 173391824 (.l (.c 11 17)) (.n 173391825 (.l (.c 2 2)) (.l (.c 3 5)))))))))⟩,
-  ⟨74,5835191,(.L 47),(.P 124153 2 [((.L 739),1,94157)]),(.L 5),(.P 1167053 2 [((.P 4783 2 [((.L 797),1,2885)]),1,768630)]),(.n 5835228 (.n 5835210 (.n 5835201 (.n 5835196 (.n 5835194 (.n 5835193 (.l (.c 2 2)) (.l (.c 7 13))) (.n 5835195 (.l (.c 2 53)) (.l (.c 3 3)))) (.n 5835198 (.n 5835197 (.l (.c 2 2)) (.l (.q (.P 5835197 2 [((.L 89),1,1568879),((.L 443),1,113693)])))) (.n 5835199 (.l (.c 2 3)) (.n 5835200 (.l (.c 17 17)) (.l (.c 2 2)))))) (.n 5835205 (.n 5835203 (.n 5835202 (.l (.c 3 577)) (.l (.c 2 41))) (.n 5835204 (.l (.c 11 409)) (.l (.c 2 2)))) (.n 5835207 (.n 5835206 (.l (.c 5 211)) (.l (.c 2 13))) (.n 5835208 (.l (.c 3 7)) (.n 5835209 (.l (.c 2 2)) (.l (.q (.P 5835209 2 [((.L 653),1,2331535),((.L 1117),1,4331009)])))))))) (.n 5835219 (.n 5835214 (.n 5835212 (.n 5835211 (.l (.c 2 3)) (.l (.q (.P 5835211 2 [((.P 194507 2 [((.P 7481 2 [((.L 11),1,4076),((.L 17),1,2799)]),1,170908)]),1,61317)])))) (.n 5835213 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 5835216 (.n 5835215 (.l (.c 2 7)) (.l (.c 5 23))) (.n 5835217 (.l (.c 2 2)) (.n 5835218 (.l (.q (.P 5835217 2 [((.P 7151 2 [((.L 5),2,4252),((.L 13),1,546)]),1,646545)]))) (.l (.c 2 59)))))) (.n 5835223 (.n 5835221 (.n 5835220 (.l (.c 3 13)) (.l (.c 2 2))) (.n 5835222 (.l (.c 7 179)) (.l (.c 2 3)))) (.n 5835225 (.n 5835224 (.l (.c 19 31)) (.l (.c 2 2))) (.n 5835226 (.l (.c 3 5)) (.n 5835227 (.l (.c 2 541)) (.l (.q (.P 5835227 2 [((.P 5393 2 [((.L 337),1,2871)]),1,993366)]))))))))) (.n 5835246 (.n 5835237 (.n 5835232 (.n 5835230 (.n 5835229 (.l (.c 2 2)) (.l (.c 43 97))) (.n 5835231 (.l (.c 2 5)) (.l (.c 3 3)))) (.n 5835234 (.n 5835233 (.l (.c 2 2)) (.l (.c 17 37))) (.n 5835235 (.l (.c 2 3)) (.n 5835236 (.l (.c 5 7)) (.l (.c 2 2)))))) (.n 5835241 (.n 5835239 (.n 5835238 (.l (.c 3 163)) (.l (.c 2 23))) (.n 5835240 (.l (.q (.P 5835239 2 [((.P 2699 2 [((.L 71),1,2506)]),1,1361270)]))) (.l (.c 2 2)))) (.n 5835243 (.n 5835242 (.l (.c 137 191)) (.l (.c 2 7))) (.n 5835244 (.l (.c 3 41)) (.n 5835245 (.l (.c 2 2)) (.l (.c 5 13))))))) (.n 5835255 (.n 5835250 (.n 5835248 (.n 5835247 (.l (.c 2 3)) (.l (.c 11 53))) (.n 5835249 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 5835252 (.n 5835251 (.l (.c 2 5)) (.l (.q (.P 5835251 2 [((.L 5),3,1573616),((.L 1373),1,5391166)])))) (.n 5835253 (.l (.c 2 2)) (.n 5835254 (.l (.q (.P 5835253 2 [((.L 233),1,2109141),((.L 2087),1,1212208)]))) (.l (.c 2 31)))))) (.n 5835260 (.n 5835257 (.n 5835256 (.l (.c 3 5)) (.l (.c 2 2))) (.n 5835258 (.l (.q (.P 5835257 2 [((.L 79),1,4403698),((.L 1319),1,3287492)]))) (.n 5835259 (.l (.c 2 3)) (.l (.c 103 181))))) (.n 5835262 (.n 5835261 (.l (.c 2 2)) (.l (.c 3 19))) (.n 5835263 (.l (.c 2 227)) (.n 5835264 (.l (.c 7 7)) (.l (.c 2 2)))))))))⟩,
-  ⟨75,176960431,(.L 31),(.P 5708401 2 [((.L 67),1,4431947),((.L 71),1,3513082)]),(.L 2),(.P 88480253 2 [((.P 3160009 2 [((.P 43889 2 [((.L 211),1,39262)]),1,1100100)]),1,53803198)]),(.n 176960469 (.n 176960450 (.n 176960441 (.n 176960436 (.n 176960434 (.n 176960433 (.l (.c 2 2)) (.l (.c 3 13))) (.n 176960435 (.l (.c 2 7)) (.l (.c 5 1487)))) (.n 176960438 (.n 176960437 (.l (.c 2 2)) (.l (.c 43 229))) (.n 176960439 (.l (.c 2 1009)) (.n 176960440 (.l (.c 3 3)) (.l (.c 2 2)))))) (.n 176960445 (.n 176960443 (.n 176960442 (.l (.c 7 3259)) (.l (.c 2 3))) (.n 176960444 (.l (.c 11 11)) (.l (.c 2 2)))) (.n 176960447 (.n 176960446 (.l (.c 3 5)) (.l (.c 2 13))) (.n 176960448 (.l (.q (.P 176960447 2 [((.L 149),1,154891974),((.P 2687 2 [((.L 79),1,2060)]),1,175253293)]))) (.n 176960449 (.l (.c 2 2)) (.l (.q (.P 176960449 2 [((.P 43889 2 [((.L 211),1,39262)]),1,160108847)])))))))) (.n 176960459 (.n 176960454 (.n 176960452 (.n 176960451 (.l (.c 2 5)) (.l (.c 3 61))) (.n 176960453 (.l (.c 2 2)) (.l (.q (.P 176960453 2 [((.L 107),1,158429447),((.L 463),1,158246753)]))))) (.n 176960456 (.n 176960455 (.l (.c 2 3)) (.l (.c 5 7))) (.n 176960457 (.l (.c 2 2)) (.n 176960458 (.l (.c 3 3)) (.l (.c 2 1483)))))) (.n 176960464 (.n 176960461 (.n 176960460 (.l (.c 13 23)) (.l (.c 2 2))) (.n 176960462 (.l (.c 163 439)) (.n 176960463 (.l (.c 2 7)) (.l (.c 3 17))))) (.n 176960466 (.n 176960465 (.l (.c 2 2)) (.l (.c 5 11))) (.n 176960467 (.l (.c 2 3)) (.n 176960468 (.l (.c 67 509)) (.l (.c 2 2)))))))) (.n 176960487 (.n 176960478 (.n 176960473 (.n 176960471 (.n 176960470 (.l (.c 3 7)) (.l (.c 2 5))) (.n 176960472 (.l (.c 19 71)) (.l (.c 2 2)))) (.n 176960475 (.n 176960474 (.l (.q (.P 176960473 2 [((.P 567181 2 [((.L 23),1,104760),((.L 137),1,351611)]),1,64874531)]))) (.l (.c 2 79))) (.n 176960476 (.l (.c 3 3)) (.n 176960477 (.l (.c 2 2)) (.l (.q (.P 176960477 2 [((.P 574547 2 [((.P 41039 2 [((.L 17),2,1307)]),1,213820)]),1,158830011)]))))))) (.n 176960482 (.n 176960480 (.n 176960479 (.l (.c 2 3)) (.l (.q (.P 176960479 2 [((.P 21481 2 [((.L 179),1,17671)]),1,109741074)])))) (.n 176960481 (.l (.c 2 2)) (.l (.c 3 53)))) (.n 176960484 (.n 176960483 (.l (.c 2 23)) (.l (.c 7 139))) (.n 176960485 (.l (.c 2 2)) (.n 176960486 (.l (.c 5 13)) (.l (.c 2 113))))))) (.n 176960496 (.n 176960491 (.n 176960489 (.n 176960488 (.l (.c 3 11)) (.l (.c 2 2))) (.n 176960490 (.l (.c 103 173)) (.l (.c 2 3)))) (.n 176960493 (.n 176960492 (.l (.q (.P 176960491 2 [((.P 44351 2 [((.L 887),1,10173)]),1,77880510)]))) (.l (.c 2 2))) (.n 176960494 (.l (.c 3 3)) (.n 176960495 (.l (.c 2 29)) (.l (.c 5 97)))))) (.n 176960501 (.n 176960498 (.n 176960497 (.l (.c 2 2)) (.l (.c 7 17))) (.n 176960499 (.l (.c 2 11)) (.n 176960500 (.l (.c 3 47)) (.l (.c 2 2))))) (.n 176960503 (.n 176960502 (.l (.q (.P 176960501 2 [((.P 353921 3 [((.L 2),7,176960),((.L 79),1,247831)]),1,72884211)]))) (.l (.c 2 3))) (.n 176960504 (.l (.q (.P 176960503 2 [((.P 9831139 2 [((.P 16223 2 [((.P 8111 2 [((.L 811),1,8000)]),1,5408)]),1,4591563)]),1,133119165)]))) (.n 176960505 (.l (.c 2 2)) (.l (.c 3 5)))))))))⟩,
-  ⟨76,139139887,(.L 263),(.P 529049 2 [((.P 5087 2 [((.P 2543 2 [((.L 31),1,2201),((.L 41),1,1499)]),1,1696)]),1,506165)]),(.L 61),(.P 2280983 2 [((.P 103681 11 [((.L 2),8,51840),((.L 3),4,101058)]),1,647239)]),(.n 139139925 (.n 139139906 (.n 139139897 (.n 139139892 (.n 139139890 (.n 139139889 (.l (.c 2 2)) (.l (.c 3 7))) (.n 139139891 (.l (.c 2 5)) (.l (.c 11 167)))) (.n 139139894 (.n 139139893 (.l (.c 2 2)) (.l (.c 53 1381))) (.n 139139895 (.l (.c 2 9521)) (.n 139139896 (.l (.c 3 5)) (.l (.c 2 2)))))) (.n 139139901 (.n 139139899 (.n 139139898 (.l (.c 13 13)) (.l (.c 2 3))) (.n 139139900 (.l (.q (.P 139139899 2 [((.P 317671 2 [((.P 10589 2 [((.P 2647 2 [((.L 3),3,1826),((.L 7),2,319)]),1,706)]),1,11061)]),1,48976530)]))) (.l (.c 2 2)))) (.n 139139903 (.n 139139902 (.l (.c 3 3)) (.l (.c 2 11))) (.n 139139904 (.l (.c 7 23)) (.n 139139905 (.l (.c 2 2)) (.l (.c 5 67))))))) (.n 139139915 (.n 139139910 (.n 139139908 (.n 139139907 (.l (.c 2 37)) (.l (.c 3 19))) (.n 139139909 (.l (.c 2 2)) (.l (.q (.P 139139909 2 [((.P 34784977 2 [((.L 97),1,14984845),((.L 241),1,4463241)]),1,9275994)]))))) (.n 139139912 (.n 139139911 (.l (.c 2 3)) (.l (.c 107 233))) (.n 139139913 (.l (.c 2 2)) (.n 139139914 (.l (.c 3 11)) (.l (.c 2 601)))))) (.n 139139920 (.n 139139917 (.n 139139916 (.l (.c 5 4217)) (.l (.c 2 2))) (.n 139139918 (.l (.c 7 17)) (.n 139139919 (.l (.c 2 197)) (.l (.c 3 3))))) (.n 139139922 (.n 139139921 (.l (.c 2 2)) (.l (.c 173 173))) (.n 139139923 (.l (.c 2 3)) (.n 139139924 (.l (.c 13 101)) (.l (.c 2 2)))))))) (.n 139139944 (.n 139139934 (.n 139139929 (.n 139139927 (.n 139139926 (.l (.c 3 5)) (.l (.c 2 19))) (.n 139139928 (.l (.q (.P 139139927 2 [((.P 159199 2 [((.L 13),2,146158),((.L 157),1,85252)]),1,41132279)]))) (.l (.c 2 2)))) (.n 139139931 (.n 139139930 (.l (.q (.P 139139929 2 [((.P 41117 2 [((.L 541),1,29083)]),1,139009783)]))) (.l (.c 2 5))) (.n 139139932 (.l (.c 3 7)) (.n 139139933 (.l (.c 2 2)) (.l (.q (.P 139139933 2 [((.P 34784983 2 [((.P 41117 2 [((.L 541),1,29083)]),1,16089591)]),1,120587942)]))))))) (.n 139139939 (.n 139139936 (.n 139139935 (.l (.c 2 3)) (.l (.c 5 11))) (.n 139139937 (.l (.c 2 2)) (.n 139139938 (.l (.c 3 3)) (.l (.c 2 7))))) (.n 139139941 (.n 139139940 (.l (.q (.P 139139939 2 [((.P 15361 7 [((.L 2),10,7680)]),1,92806074)]))) (.l (.c 2 2))) (.n 139139942 (.l (.c 29 211)) (.n 139139943 (.l (.c 2 229)) (.l (.c 3 37))))))) (.n 139139953 (.n 139139948 (.n 139139946 (.n 139139945 (.l (.c 2 2)) (.l (.c 5 7))) (.n 139139947 (.l (.c 2 3)) (.l (.c 131 641)))) (.n 139139950 (.n 139139949 (.l (.c 2 2)) (.l (.c 3 13))) (.n 139139951 (.l (.c 2 5)) (.n 139139952 (.l (.c 17 113)) (.l (.c 2 2)))))) (.n 139139958 (.n 139139955 (.n 139139954 (.l (.q (.P 139139953 2 [((.P 414107 2 [((.P 2689 13 [((.L 2),7,1344)]),1,224556)]),1,55513056)]))) (.l (.c 2 8293))) (.n 139139956 (.l (.c 3 3)) (.n 139139957 (.l (.c 2 2)) (.l (.c 11 11))))) (.n 139139960 (.n 139139959 (.l (.c 2 3)) (.l (.c 7 7))) (.n 139139961 (.l (.c 2 2)) (.n 139139962 (.l (.c 3 859)) (.l (.c 2 13)))))))))⟩,
-  ⟨77,756869018,(.L 2),(.P 378434509 2 [((.P 3119 2 [((.L 1559),1,1040)]),1,5172436),((.P 10111 2 [((.L 337),1,5888)]),1,245947590)]),(.L 5),(.P 151373819 2 [((.P 1240769 2 [((.P 19387 2 [((.L 359),1,16619)]),1,201124)]),1,133419910)]),(.n 756869057 (.n 756869038 (.n 756869028 (.n 756869023 (.n 756869021 (.n 756869020 (.l (.c 3 17)) (.l (.c 2 2))) (.n 756869022 (.l (.q (.P 756869021 2 [((.L 739),1,487651330),((.L 1249),1,385288180)]))) (.l (.c 2 3)))) (.n 756869025 (.n 756869024 (.l (.q (.P 756869023 2 [((.P 51341 2 [((.L 17),1,5292),((.L 151),1,29400)]),1,376281162)]))) (.l (.c 2 2))) (.n 756869026 (.l (.c 3 5)) (.n 756869027 (.l (.c 2 2143)) (.l (.c 23 211)))))) (.n 756869033 (.n 756869030 (.n 756869029 (.l (.c 2 2)) (.l (.c 7 61))) (.n 756869031 (.l (.c 2 5)) (.n 756869032 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 756869035 (.n 756869034 (.l (.q (.P 756869033 2 [((.P 1139863 2 [((.P 189977 2 [((.P 23747 2 [((.L 383),1,14932)]),1,94616)]),1,850374)]),1,733453267)]))) (.l (.c 2 3))) (.n 756869036 (.l (.c 5 13)) (.n 756869037 (.l (.c 2 2)) (.l (.c 3 73))))))) (.n 756869047 (.n 756869042 (.n 756869040 (.n 756869039 (.l (.c 2 199)) (.l (.c 139 757))) (.n 756869041 (.l (.c 2 2)) (.l (.q (.P 756869041 2 [((.P 28411 2 [((.L 947),1,632)]),1,177277748)]))))) (.n 756869044 (.n 756869043 (.l (.c 2 149)) (.l (.c 3 7))) (.n 756869045 (.l (.c 2 2)) (.n 756869046 (.l (.c 5 229)) (.l (.c 2 3)))))) (.n 756869052 (.n 756869049 (.n 756869048 (.l (.c 11 19)) (.l (.c 2 2))) (.n 756869050 (.l (.c 3 3)) (.n 756869051 (.l (.c 2 5)) (.l (.c 59 67))))) (.n 756869054 (.n 756869053 (.l (.c 2 2)) (.l (.c 17 101))) (.n 756869055 (.l (.c 2 157)) (.n 756869056 (.l (.c 3 5)) (.l (.c 2 2)))))))) (.n 756869076 (.n 756869066 (.n 756869061 (.n 756869059 (.n 756869058 (.l (.c 7 29)) (.l (.c 2 3))) (.n 756869060 (.l (.c 47 79)) (.l (.c 2 2)))) (.n 756869063 (.n 756869062 (.l (.c 3 13)) (.l (.c 2 1009))) (.n 756869064 (.l (.q (.P 756869063 2 [((.P 375059 2 [((.L 677),1,309258)]),1,751564176)]))) (.n 756869065 (.l (.c 2 2)) (.l (.c 5 353)))))) (.n 756869071 (.n 756869068 (.n 756869067 (.l (.c 2 19)) (.l (.c 3 3))) (.n 756869069 (.l (.c 2 2)) (.n 756869070 (.l (.c 11 2473)) (.l (.c 2 3))))) (.n 756869073 (.n 756869072 (.l (.c 7 7229)) (.l (.c 2 2))) (.n 756869074 (.l (.c 3 23)) (.n 756869075 (.l (.c 2 13)) (.l (.c 5 5))))))) (.n 756869085 (.n 756869080 (.n 756869078 (.n 756869077 (.l (.c 2 2)) (.l (.c 37 109))) (.n 756869079 (.l (.c 2 7)) (.l (.c 3 2707)))) (.n 756869082 (.n 756869081 (.l (.c 2 2)) (.l (.q (.P 756869081 2 [((.P 1720157 2 [((.L 2161),1,1439069)]),1,523015032)])))) (.n 756869083 (.l (.c 2 3)) (.n 756869084 (.l (.c 89 641)) (.l (.c 2 2)))))) (.n 756869090 (.n 756869087 (.n 756869086 (.l (.c 3 3)) (.l (.c 2 29))) (.n 756869088 (.l (.c 13 17)) (.n 756869089 (.l (.c 2 2)) (.l (.q (.P 756869089 2 [((.P 111043 2 [((.L 31),1,58824),((.L 199),1,105552)]),1,84267251)])))))) (.n 756869092 (.n 756869091 (.l (.c 2 5)) (.l (.c 3 11))) (.n 756869093 (.l (.c 2 2)) (.n 756869094 (.l (.q (.P 756869093 2 [((.P 124567 2 [((.L 1597),1,109832)]),1,681420034)]))) (.l (.c 2 3)))))))))⟩,
-  ⟨78,676419349,(.L 31),(.P 21819979 2 [((.P 1212221 2 [((.P 60611 2 [((.L 19),1,55791),((.L 29),1,28105)]),1,687505)]),1,708596)]),(.P 163901 3 [((.L 5),2,26955),((.L 149),1,39364)]),(.P 4127 2 [((.L 2063),1,1376)]),(.n 676419388 (.n 676419369 (.n 676419359 (.n 676419354 (.n 676419352 (.n 676419351 (.l (.c 2 5)) (.l (.c 3 23))) (.n 676419353 (.l (.c 2 2)) (.l (.c 41 331)))) (.n 676419356 (.n 676419355 (.l (.c 2 3)) (.l (.c 5 317))) (.n 676419357 (.l (.c 2 2)) (.n 676419358 (.l (.c 3 10313)) (.l (.c 2 17)))))) (.n 676419364 (.n 676419361 (.n 676419360 (.l (.c 7 11)) (.l (.c 2 2))) (.n 676419362 (.l (.c 19 1733)) (.n 676419363 (.l (.c 2 61)) (.l (.c 3 3))))) (.n 676419366 (.n 676419365 (.l (.c 2 2)) (.l (.c 5 59))) (.n 676419367 (.l (.c 2 3)) (.n 676419368 (.l (.c 13 227)) (.l (.c 2 2))))))) (.n 676419378 (.n 676419373 (.n 676419371 (.n 676419370 (.l (.c 3 43)) (.l (.c 2 5))) (.n 676419372 (.l (.c 479 1069)) (.l (.c 2 2)))) (.n 676419375 (.n 676419374 (.l (.c 7 7)) (.l (.c 2 23))) (.n 676419376 (.l (.c 3 5)) (.n 676419377 (.l (.c 2 2)) (.l (.q (.P 676419377 2 [((.P 42276211 2 [((.P 1409207 2 [((.P 704603 2 [((.P 352301 2 [((.L 5),2,285762),((.L 271),1,68507)]),1,234868)]),1,469736)]),1,11314040)]),1,619826603)]))))))) (.n 676419383 (.n 676419380 (.n 676419379 (.l (.c 2 3)) (.l (.q (.P 676419379 2 [((.P 112736563 2 [((.P 19841 3 [((.L 2),7,9920),((.L 31),1,4029)]),1,70922859)]),1,536840777)])))) (.n 676419381 (.l (.c 2 2)) (.n 676419382 (.l (.c 3 3)) (.l (.c 2 719))))) (.n 676419385 (.n 676419384 (.l (.q (.P 676419383 2 [((.P 470389 2 [((.P 39199 2 [((.L 47),1,7453),((.L 139),1,15503)]),1,21940)]),1,194812302)]))) (.l (.c 2 2))) (.n 676419386 (.l (.c 5 37)) (.n 676419387 (.l (.c 2 5279)) (.l (.c 3 7)))))))) (.n 676419407 (.n 676419397 (.n 676419392 (.n 676419390 (.n 676419389 (.l (.c 2 2)) (.l (.q (.P 676419389 2 [((.P 8443 2 [((.L 3),2,5283),((.L 67),1,6328)]),1,648644288),((.P 20029 2 [((.L 1669),1,494)]),1,527010574)])))) (.n 676419391 (.l (.c 2 3)) (.l (.q (.P 676419391 2 [((.P 47269 2 [((.L 13),1,18751),((.L 101),1,24635)]),1,475749435)]))))) (.n 676419394 (.n 676419393 (.l (.c 2 2)) (.l (.c 3 13))) (.n 676419395 (.l (.c 2 7)) (.n 676419396 (.l (.c 5 9811)) (.l (.c 2 2)))))) (.n 676419402 (.n 676419399 (.n 676419398 (.l (.c 23 197)) (.l (.c 2 251))) (.n 676419400 (.l (.c 3 3)) (.n 676419401 (.l (.c 2 2)) (.l (.c 7 967))))) (.n 676419404 (.n 676419403 (.l (.c 2 3)) (.l (.c 11 11))) (.n 676419405 (.l (.c 2 2)) (.n 676419406 (.l (.c 3 5)) (.l (.c 2 13))))))) (.n 676419417 (.n 676419412 (.n 676419409 (.n 676419408 (.l (.q (.P 676419407 2 [((.P 26016131 2 [((.L 31),1,20689918),((.L 631),1,10760491)]),1,455393197)]))) (.l (.c 2 2))) (.n 676419410 (.l (.c 17 79)) (.n 676419411 (.l (.c 2 5)) (.l (.c 3 31))))) (.n 676419414 (.n 676419413 (.l (.c 2 2)) (.l (.q (.P 676419413 2 [((.P 40543 2 [((.L 233),1,18927)]),1,330617902)])))) (.n 676419415 (.l (.c 2 3)) (.n 676419416 (.l (.c 5 7)) (.l (.c 2 2)))))) (.n 676419422 (.n 676419419 (.n 676419418 (.l (.c 3 3)) (.l (.c 2 19))) (.n 676419420 (.l (.c 13 839)) (.n 676419421 (.l (.c 2 2)) (.l (.q (.P 676419421 2 [((.P 490159 2 [((.L 29),1,37551),((.L 313),1,27662)]),1,37401745)])))))) (.n 676419424 (.n 676419423 (.l (.c 2 7)) (.l (.c 3 61))) (.n 676419425 (.l (.c 2 2)) (.n 676419426 (.l (.c 5 5)) (.l (.c 2 3)))))))))⟩,
-  ⟨79,303671923,(.L 281),(.P 1080683 2 [((.P 28439 2 [((.L 241),1,18655)]),1,617222)]),(.L 2),(.P 151836001 2 [((.P 12653 2 [((.P 3163 2 [((.L 17),1,498),((.L 31),1,304)]),1,10966)]),1,34597793)]),(.n 303671963 (.n 303671943 (.n 303671933 (.n 303671928 (.n 303671926 (.n 303671925 (.l (.c 2 2)) (.l (.c 3 3))) (.n 303671927 (.l (.c 2 419)) (.l (.c 13 19)))) (.n 303671930 (.n 303671929 (.l (.c 2 2)) (.l (.c 11 109))) (.n 303671931 (.l (.c 2 5)) (.n 303671932 (.l (.c 3 421)) (.l (.c 2 2)))))) (.n 303671938 (.n 303671935 (.n 303671934 (.l (.q (.P 303671933 2 [((.P 23599 3 [((.L 3),3,17987),((.L 23),1,21556)]),1,15644714)]))) (.l (.c 2 3))) (.n 303671936 (.l (.c 5 7)) (.n 303671937 (.l (.c 2 2)) (.l (.c 3 5519))))) (.n 303671940 (.n 303671939 (.l (.c 2 59)) (.l (.c 31 67))) (.n 303671941 (.l (.c 2 2)) (.n 303671942 (.l (.q (.P 303671941 2 [((.P 35393 3 [((.L 2),6,17696),((.L 79),1,9883)]),1,276189401)]))) (.l (.c 2 7))))))) (.n 303671953 (.n 303671948 (.n 303671945 (.n 303671944 (.l (.c 3 3)) (.l (.c 2 2))) (.n 303671946 (.l (.c 5 509)) (.n 303671947 (.l (.c 2 3)) (.l (.q (.P 303671947 2 [((.L 1021),1,264094375),((.P 2609 2 [((.L 163),1,1355)]),1,129033778)])))))) (.n 303671950 (.n 303671949 (.l (.c 2 2)) (.l (.c 3 7))) (.n 303671951 (.l (.c 2 5)) (.n 303671952 (.l (.c 11 857)) (.l (.c 2 2)))))) (.n 303671958 (.n 303671955 (.n 303671954 (.l (.c 13 41)) (.l (.c 2 197))) (.n 303671956 (.l (.c 3 5)) (.n 303671957 (.l (.c 2 2)) (.l (.q (.P 303671957 2 [((.P 20047 2 [((.L 257),1,7952)]),1,50787333)])))))) (.n 303671960 (.n 303671959 (.l (.c 2 3)) (.l (.q (.P 303671959 2 [((.P 50611993 2 [((.P 7297 5 [((.L 2),7,3648)]),1,48138736)]),1,110864366)])))) (.n 303671961 (.l (.c 2 2)) (.n 303671962 (.l (.c 3 3)) (.l (.c 2 11)))))))) (.n 303671982 (.n 303671972 (.n 303671967 (.n 303671965 (.n 303671964 (.l (.c 7 7)) (.l (.c 2 2))) (.n 303671966 (.l (.c 5 19)) (.l (.c 2 13)))) (.n 303671969 (.n 303671968 (.l (.c 3 23)) (.l (.c 2 2))) (.n 303671970 (.l (.c 17 61)) (.n 303671971 (.l (.c 2 3)) (.l (.c 79 257)))))) (.n 303671977 (.n 303671974 (.n 303671973 (.l (.c 2 2)) (.l (.c 3 11))) (.n 303671975 (.l (.c 2 227)) (.n 303671976 (.l (.c 5 5)) (.l (.c 2 2))))) (.n 303671979 (.n 303671978 (.l (.c 7 43)) (.l (.c 2 331))) (.n 303671980 (.l (.c 3 3)) (.n 303671981 (.l (.c 2 2)) (.l (.q (.P 303671981 2 [((.P 286483 5 [((.L 19),1,14274),((.L 359),1,145932)]),1,237568877)])))))))) (.n 303671992 (.n 303671987 (.n 303671984 (.n 303671983 (.l (.c 2 3)) (.l (.c 97 149))) (.n 303671985 (.l (.c 2 2)) (.n 303671986 (.l (.c 3 5)) (.l (.c 2 17))))) (.n 303671989 (.n 303671988 (.l (.c 37 1283)) (.l (.c 2 2))) (.n 303671990 (.l (.q (.P 303671989 2 [((.P 8435333 2 [((.P 7297 5 [((.L 2),7,3648)]),1,447063)]),1,150400550)]))) (.n 303671991 (.l (.c 2 5)) (.l (.c 3 7)))))) (.n 303671997 (.n 303671994 (.n 303671993 (.l (.c 2 2)) (.l (.c 433 661))) (.n 303671995 (.l (.c 2 3)) (.n 303671996 (.l (.c 5 11)) (.l (.c 2 2))))) (.n 303671999 (.n 303671998 (.l (.c 3 3)) (.l (.c 2 7))) (.n 303672000 (.l (.q (.P 303671999 2 [((.P 21690857 2 [((.P 12973 2 [((.L 23),1,5998),((.L 47),1,149)]),1,14670981)]),1,200816849)]))) (.n 303672001 (.l (.c 2 2)) (.l (.c 31 1759)))))))))⟩,
-  ⟨80,590710297,(.L 563),(.P 1049219 2 [((.P 27611 2 [((.L 251),1,23008)]),1,358670)]),(.L 3),(.P 196903459 2 [((.P 10939081 2 [((.P 91159 2 [((.P 15193 2 [((.L 211),1,4068)]),1,46303)]),1,2670461)]),1,56615669)]),(.n 590710337 (.n 590710317 (.n 590710307 (.n 590710302 (.n 590710300 (.n 590710299 (.l (.c 2 137)) (.l (.c 3 107))) (.n 590710301 (.l (.c 2 2)) (.l (.c 31 59)))) (.n 590710304 (.n 590710303 (.l (.c 2 3)) (.l (.q (.P 590710303 2 [((.L 157),1,15011152),((.L 2297),1,296586121)])))) (.n 590710305 (.l (.c 2 2)) (.n 590710306 (.l (.c 3 5)) (.l (.c 2 73)))))) (.n 590710312 (.n 590710309 (.n 590710308 (.l (.c 11 43)) (.l (.c 2 2))) (.n 590710310 (.l (.c 7 29)) (.n 590710311 (.l (.c 2 5)) (.l (.c 3 3))))) (.n 590710314 (.n 590710313 (.l (.c 2 2)) (.l (.q (.P 590710313 2 [((.P 73838789 2 [((.P 971563 2 [((.L 193),1,503270),((.L 839),1,575394)]),1,69045399)]),1,516581960)])))) (.n 590710315 (.l (.c 2 3)) (.n 590710316 (.l (.c 5 13)) (.l (.c 2 2))))))) (.n 590710327 (.n 590710322 (.n 590710319 (.n 590710318 (.l (.c 3 101)) (.l (.c 2 11))) (.n 590710320 (.l (.q (.P 590710319 2 [((.P 4643 2 [((.L 211),1,4496)]),1,70562857),((.P 5783 2 [((.L 7),2,1062),((.L 59),1,2716)]),1,153645768)]))) (.n 590710321 (.l (.c 2 2)) (.l (.c 521 821))))) (.n 590710324 (.n 590710323 (.l (.c 2 17)) (.l (.c 3 7))) (.n 590710325 (.l (.c 2 2)) (.n 590710326 (.l (.c 5 5)) (.l (.c 2 3)))))) (.n 590710332 (.n 590710329 (.n 590710328 (.l (.q (.P 590710327 2 [((.P 181981 2 [((.L 3),3,173749),((.L 337),1,16034)]),1,223570330)]))) (.l (.c 2 2))) (.n 590710330 (.l (.c 3 3)) (.n 590710331 (.l (.c 2 5)) (.l (.q (.P 590710331 2 [((.L 653),1,479135051),((.P 12923 2 [((.L 13),1,710),((.L 71),1,204)]),1,297250721)])))))) (.n 590710334 (.n 590710333 (.l (.c 2 2)) (.l (.c 181 691))) (.n 590710335 (.l (.c 2 23)) (.n 590710336 (.l (.c 3 5)) (.l (.c 2 2)))))))) (.n 590710357 (.n 590710347 (.n 590710342 (.n 590710339 (.n 590710338 (.l (.c 7 7)) (.l (.c 2 3))) (.n 590710340 (.l (.c 17 151)) (.n 590710341 (.l (.c 2 2)) (.l (.c 3 13))))) (.n 590710344 (.n 590710343 (.l (.c 2 19)) (.l (.q (.P 590710343 2 [((.P 15545009 2 [((.P 971563 2 [((.L 193),1,503270),((.L 839),1,575394)]),1,9268891)]),1,41459221)])))) (.n 590710345 (.l (.c 2 2)) (.n 590710346 (.l (.c 5 641)) (.l (.c 2 1051)))))) (.n 590710352 (.n 590710349 (.n 590710348 (.l (.c 3 3)) (.l (.c 2 2))) (.n 590710350 (.l (.c 109 571)) (.n 590710351 (.l (.c 2 3)) (.l (.c 7 11))))) (.n 590710354 (.n 590710353 (.l (.c 2 2)) (.l (.c 3 271))) (.n 590710355 (.l (.c 2 13)) (.n 590710356 (.l (.c 5 89)) (.l (.c 2 2))))))) (.n 590710367 (.n 590710362 (.n 590710359 (.n 590710358 (.l (.c 23 3697)) (.l (.c 2 7))) (.n 590710360 (.l (.c 3 6007)) (.n 590710361 (.l (.c 2 2)) (.l (.c 19 263))))) (.n 590710364 (.n 590710363 (.l (.c 2 3)) (.l (.c 31 31))) (.n 590710365 (.l (.c 2 2)) (.n 590710366 (.l (.c 3 3)) (.l (.c 2 307)))))) (.n 590710372 (.n 590710369 (.n 590710368 (.l (.c 13 29)) (.l (.c 2 2))) (.n 590710370 (.l (.q (.P 590710369 2 [((.P 6153233 2 [((.P 384577 2 [((.L 2003),1,150551)]),1,4768603)]),1,516384044)]))) (.n 590710371 (.l (.c 2 5)) (.l (.c 3 1193))))) (.n 590710374 (.n 590710373 (.l (.c 2 2)) (.l (.c 11 17))) (.n 590710375 (.l (.c 2 3)) (.n 590710376 (.l (.c 5 5)) (.l (.c 2 2)))))))))⟩
-]
-private theorem chunk8_ok : checkRange 71 81 chunk8 = true := by rfl
+private def primeCheck (p : ℕ) : Bool :=
+  if p < 4 then isPrimeSmallB 1 modulus0 p else
+  if p < 9 then isPrimeSmallB 2 modulus1 p else
+  if p < 25 then isPrimeSmallB 4 modulus2 p else
+  if p < 289 then isPrimeSmallB 16 modulus4 p else
+  if p < 66049 then isPrimeSmallB 256 modulus8 p else
+  if p < 263169 then isPrimeSmallB 512 modulus9 p else
+  isPrimeSmallB 131072 modulus17 p
 
-private def chunk9 : List GapCert := [
-  ⟨81,484729673,(.L 179),(.P 2707987 2 [((.P 451331 2 [((.L 11),2,311038),((.L 373),1,315158)]),1,1633389)]),(.L 2),(.P 242364877 2 [((.L 439),1,61838243),((.P 3539 2 [((.L 61),1,752)]),1,106969015)]),(.n 484729714 (.n 484729694 (.n 484729684 (.n 484729679 (.n 484729676 (.n 484729675 (.l (.c 2 3)) (.l (.c 5 5))) (.n 484729677 (.l (.c 2 2)) (.n 484729678 (.l (.c 3 3)) (.l (.c 2 27919))))) (.n 484729681 (.n 484729680 (.l (.c 7 53)) (.l (.c 2 2))) (.n 484729682 (.l (.q (.P 484729681 2 [((.P 2019707 2 [((.P 77681 2 [((.L 971),1,77334)]),1,1232411)]),1,447339282)]))) (.n 484729683 (.l (.c 2 2339)) (.l (.c 3 4889)))))) (.n 484729689 (.n 484729686 (.n 484729685 (.l (.c 2 2)) (.l (.c 5 11))) (.n 484729687 (.l (.c 2 3)) (.n 484729688 (.l (.c 13 13)) (.l (.c 2 2))))) (.n 484729691 (.n 484729690 (.l (.c 3 89)) (.l (.c 2 5))) (.n 484729692 (.l (.c 19 167)) (.n 484729693 (.l (.c 2 2)) (.l (.c 7 29))))))) (.n 484729704 (.n 484729699 (.n 484729696 (.n 484729695 (.l (.c 2 251)) (.l (.c 3 3))) (.n 484729697 (.l (.c 2 2)) (.n 484729698 (.l (.q (.P 484729697 2 [((.L 139),1,382149831),((.P 9907 2 [((.L 127),1,8864)]),1,380650428)]))) (.l (.c 2 3))))) (.n 484729701 (.n 484729700 (.l (.q (.P 484729699 2 [((.P 225037 2 [((.L 19),1,12659),((.L 47),1,223354)]),1,438709626)]))) (.l (.c 2 2))) (.n 484729702 (.l (.c 3 79)) (.n 484729703 (.l (.c 2 31)) (.l (.q (.P 484729703 2 [((.P 7818221 2 [((.L 331),1,6439187),((.L 1181),1,1403428)]),1,394464097)]))))))) (.n 484729709 (.n 484729706 (.n 484729705 (.l (.c 2 2)) (.l (.c 5 233))) (.n 484729707 (.l (.c 2 47)) (.n 484729708 (.l (.c 3 7)) (.l (.c 2 2))))) (.n 484729711 (.n 484729710 (.l (.c 71 73)) (.l (.c 2 3))) (.n 484729712 (.l (.c 37 83)) (.n 484729713 (.l (.c 2 2)) (.l (.c 3 3)))))))) (.n 484729734 (.n 484729724 (.n 484729719 (.n 484729716 (.n 484729715 (.l (.c 2 7)) (.l (.c 5 23))) (.n 484729717 (.l (.c 2 2)) (.n 484729718 (.l (.c 421 823)) (.l (.c 2 11))))) (.n 484729721 (.n 484729720 (.l (.c 3 9007)) (.l (.c 2 2))) (.n 484729722 (.l (.c 7 17)) (.n 484729723 (.l (.c 2 3)) (.l (.q (.P 484729723 2 [((.L 59),1,149950656),((.P 15739 2 [((.L 43),1,8607),((.L 61),1,7795)]),1,399298409)]))))))) (.n 484729729 (.n 484729726 (.n 484729725 (.l (.c 2 2)) (.l (.c 3 5))) (.n 484729727 (.l (.c 2 13)) (.n 484729728 (.l (.q (.P 484729727 2 [((.P 114377 2 [((.L 29),2,53106)]),1,215389293)]))) (.l (.c 2 2))))) (.n 484729731 (.n 484729730 (.l (.c 11 19)) (.l (.c 2 5))) (.n 484729732 (.l (.c 3 3)) (.n 484729733 (.l (.c 2 2)) (.l (.c 31 839))))))) (.n 484729744 (.n 484729739 (.n 484729736 (.n 484729735 (.l (.c 2 3)) (.l (.c 5 7))) (.n 484729737 (.l (.c 2 2)) (.n 484729738 (.l (.c 3 131)) (.l (.c 2 17))))) (.n 484729741 (.n 484729740 (.l (.c 13 1289)) (.l (.c 2 2))) (.n 484729742 (.l (.q (.P 484729741 2 [((.P 244813 2 [((.L 887),1,102056)]),1,473008318)]))) (.n 484729743 (.l (.c 2 7)) (.l (.c 3 2333)))))) (.n 484729749 (.n 484729746 (.n 484729745 (.l (.c 2 2)) (.l (.c 5 8609))) (.n 484729747 (.l (.c 2 3)) (.n 484729748 (.l (.q (.P 484729747 2 [((.P 80788291 2 [((.P 244813 2 [((.L 887),1,102056)]),1,3942537)]),1,246211935)]))) (.l (.c 2 2))))) (.n 484729751 (.n 484729750 (.l (.c 3 3)) (.l (.c 2 5))) (.n 484729752 (.l (.c 11 11)) (.n 484729753 (.l (.c 2 2)) (.l (.c 47 431)))))))))⟩,
-  ⟨82,251306317,(.P 6763 2 [((.L 7),2,573),((.L 23),1,2861)]),(.P 37159 2 [((.L 563),1,10781)]),(.L 197),(.P 1275667 2 [((.P 4339 2 [((.L 241),1,3824)]),1,715285)]),(.n 251306358 (.n 251306338 (.n 251306328 (.n 251306323 (.n 251306320 (.n 251306319 (.l (.c 2 719)) (.l (.c 3 11))) (.n 251306321 (.l (.c 2 2)) (.n 251306322 (.l (.c 7 47)) (.l (.c 2 3))))) (.n 251306325 (.n 251306324 (.l (.q (.P 251306323 2 [((.P 41884387 2 [((.P 6980731 2 [((.L 67),1,6069917),((.L 151),1,1912163)]),1,33241577)]),1,235350366)]))) (.l (.c 2 2))) (.n 251306326 (.l (.c 3 3)) (.n 251306327 (.l (.c 2 23)) (.l (.q (.P 251306327 2 [((.P 5463181 2 [((.L 67),1,1759609),((.L 151),1,1735202)]),1,196180303)]))))))) (.n 251306333 (.n 251306330 (.n 251306329 (.l (.c 2 2)) (.l (.q (.P 251306329 2 [((.P 115067 2 [((.P 8219 2 [((.L 587),1,5828)]),1,91517)]),1,104542484)])))) (.n 251306331 (.l (.c 2 5)) (.n 251306332 (.l (.c 3 19)) (.l (.c 2 2))))) (.n 251306335 (.n 251306334 (.l (.q (.P 251306333 2 [((.P 62826583 2 [((.P 115067 2 [((.P 8219 2 [((.L 587),1,5828)]),1,91517)]),1,38362416)]),1,217798822)]))) (.l (.c 2 3))) (.n 251306336 (.l (.c 5 7)) (.n 251306337 (.l (.c 2 2)) (.l (.c 3 53))))))) (.n 251306348 (.n 251306343 (.n 251306340 (.n 251306339 (.l (.c 2 1061)) (.l (.c 97 131))) (.n 251306341 (.l (.c 2 2)) (.n 251306342 (.l (.c 11 13)) (.l (.c 2 7))))) (.n 251306345 (.n 251306344 (.l (.c 3 3)) (.l (.c 2 2))) (.n 251306346 (.l (.c 5 503)) (.n 251306347 (.l (.c 2 3)) (.l (.c 67 79)))))) (.n 251306353 (.n 251306350 (.n 251306349 (.l (.c 2 2)) (.l (.c 3 7))) (.n 251306351 (.l (.c 2 5)) (.n 251306352 (.l (.q (.P 251306351 2 [((.L 113),1,206721753),((.L 2341),1,134473257)]))) (.l (.c 2 2))))) (.n 251306355 (.n 251306354 (.l (.q (.P 251306353 2 [((.L 11),2,27737849),((.P 14423 2 [((.P 7211 2 [((.L 103),1,205)]),1,4808)]),1,42092217)]))) (.l (.c 2 13))) (.n 251306356 (.l (.c 3 5)) (.n 251306357 (.l (.c 2 2)) (.l (.q (.P 251306357 2 [((.P 8975227 2 [((.P 115067 2 [((.P 8219 2 [((.L 587),1,5828)]),1,91517)]),1,4441294)]),1,241984953)]))))))))) (.n 251306378 (.n 251306368 (.n 251306363 (.n 251306360 (.n 251306359 (.l (.c 2 3)) (.l (.c 17 1951))) (.n 251306361 (.l (.c 2 2)) (.n 251306362 (.l (.c 3 3)) (.l (.c 2 43))))) (.n 251306365 (.n 251306364 (.l (.c 7 11)) (.l (.c 2 2))) (.n 251306366 (.l (.c 5 241)) (.n 251306367 (.l (.c 2 2927)) (.l (.c 3 13)))))) (.n 251306373 (.n 251306370 (.n 251306369 (.l (.c 2 2)) (.l (.c 19 73))) (.n 251306371 (.l (.c 2 3)) (.n 251306372 (.l (.q (.P 251306371 2 [((.L 59),1,55351406),((.P 6761 2 [((.L 13),2,874)]),1,28710155)]))) (.l (.c 2 2))))) (.n 251306375 (.n 251306374 (.l (.c 3 29)) (.l (.c 2 11))) (.n 251306376 (.l (.c 5 5)) (.n 251306377 (.l (.c 2 2)) (.l (.c 7 2671))))))) (.n 251306388 (.n 251306383 (.n 251306380 (.n 251306379 (.l (.c 2 7039)) (.l (.c 3 3))) (.n 251306381 (.l (.c 2 2)) (.n 251306382 (.l (.q (.P 251306381 2 [((.L 13),2,23781103),((.L 499),1,160880404)]))) (.l (.c 2 3))))) (.n 251306385 (.n 251306384 (.l (.q (.P 251306383 2 [((.P 414697 2 [((.L 37),1,403),((.L 467),1,226711)]),1,69979059)]))) (.l (.c 2 2))) (.n 251306386 (.l (.c 3 5)) (.n 251306387 (.l (.c 2 1741)) (.l (.q (.P 251306387 2 [((.P 72173 2 [((.P 18043 2 [((.L 31),1,8385),((.L 97),1,860)]),1,62550)]),1,115839259)]))))))) (.n 251306393 (.n 251306390 (.n 251306389 (.l (.c 2 2)) (.l (.q (.P 251306389 2 [((.P 40823 2 [((.P 20411 2 [((.L 157),1,19949)]),1,13608)]),1,62663586)])))) (.n 251306391 (.l (.c 2 5)) (.n 251306392 (.l (.c 3 7)) (.l (.c 2 2))))) (.n 251306396 (.n 251306394 (.l (.c 13 17)) (.n 251306395 (.l (.c 2 3)) (.l (.c 5 23)))) (.n 251306397 (.l (.c 2 2)) (.n 251306398 (.l (.c 3 3)) (.l (.c 2 7)))))))))⟩,
-  ⟨83,1000000557455,(.L 5),(.P 200000111491 2 [((.P 9173 2 [((.L 2293),1,7950)]),1,143937677217),((.P 242257 2 [((.L 7),2,182967),((.L 103),1,51992)]),1,174766909925)]),(.L 2),(.P 500000278769 2 [((.P 1838236319 2 [((.P 837847 3 [((.L 89),1,679540),((.L 523),1,650822)]),1,1823810271)]),1,285790034387)]),(.n 1000000557497 (.n 1000000557476 (.n 1000000557466 (.n 1000000557461 (.n 1000000557458 (.n 1000000557457 (.l (.c 2 2)) (.l (.c 11 11))) (.n 1000000557459 (.l (.c 2 7)) (.n 1000000557460 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 1000000557463 (.n 1000000557462 (.l (.c 23 3671)) (.l (.c 2 3))) (.n 1000000557464 (.l (.q (.P 1000000557463 2 [((.P 32763271 2 [((.L 103),1,30654060),((.L 461),1,1138284)]),1,983502198916)]))) (.n 1000000557465 (.l (.c 2 2)) (.l (.c 3 5)))))) (.n 1000000557471 (.n 1000000557468 (.n 1000000557467 (.l (.c 2 251)) (.l (.q (.P 1000000557467 2 [((.P 5340571 2 [((.P 2657 2 [((.L 83),1,1314)]),1,1227134)]),1,437322310306)])))) (.n 1000000557469 (.l (.c 2 2)) (.n 1000000557470 (.l (.c 31 59)) (.l (.c 2 5))))) (.n 1000000557473 (.n 1000000557472 (.l (.c 3 21023)) (.l (.c 2 2))) (.n 1000000557474 (.l (.q (.P 1000000557473 2 [((.P 2857 5 [((.L 2),3,1428),((.L 17),1,1949)]),1,183756353259),((.P 82241 3 [((.L 2),6,41120),((.L 257),1,56644)]),1,813756274183)]))) (.n 1000000557475 (.l (.c 2 3)) (.l (.c 5 5))))))) (.n 1000000557486 (.n 1000000557481 (.n 1000000557478 (.n 1000000557477 (.l (.c 2 2)) (.l (.c 3 3))) (.n 1000000557479 (.l (.c 2 13)) (.n 1000000557480 (.l (.c 7 11)) (.l (.c 2 2))))) (.n 1000000557483 (.n 1000000557482 (.l (.q (.P 1000000557481 2 [((.L 313),1,523886942061),((.P 299147 2 [((.L 373),1,55720),((.L 401),1,175798)]),1,979322280107)]))) (.l (.c 2 47))) (.n 1000000557484 (.l (.c 3 191)) (.n 1000000557485 (.l (.c 2 2)) (.l (.c 5 17)))))) (.n 1000000557491 (.n 1000000557488 (.n 1000000557487 (.l (.c 2 3)) (.l (.q (.P 1000000557487 2 [((.P 10267157 2 [((.P 32491 2 [((.L 19),2,19776)]),1,1685253)]),1,637374514565)])))) (.n 1000000557489 (.l (.c 2 2)) (.n 1000000557490 (.l (.c 3 239)) (.l (.c 2 5))))) (.n 1000000557494 (.n 1000000557492 (.l (.c 13 19)) (.n 1000000557493 (.l (.c 2 2)) (.l (.c 7 128473)))) (.n 1000000557495 (.l (.c 2 22501)) (.n 1000000557496 (.l (.c 3 3)) (.l (.c 2 2)))))))) (.n 1000000557517 (.n 1000000557507 (.n 1000000557502 (.n 1000000557499 (.n 1000000557498 (.l (.q (.P 1000000557497 2 [((.P 125000069687 2 [((.P 409753 2 [((.L 3),3,385442),((.L 271),1,176799)]),1,17471593381)]),1,27450995696)]))) (.l (.c 2 3))) (.n 1000000557500 (.l (.c 2251 11393)) (.n 1000000557501 (.l (.c 2 2)) (.l (.c 3 11))))) (.n 1000000557504 (.n 1000000557503 (.l (.c 2 17)) (.l (.q (.P 1000000557503 2 [((.P 3075581 2 [((.L 103),1,1214227),((.L 1493),1,1556480)]),1,878682664236)])))) (.n 1000000557505 (.l (.c 2 2)) (.n 1000000557506 (.l (.c 5 29)) (.l (.c 2 97)))))) (.n 1000000557512 (.n 1000000557509 (.n 1000000557508 (.l (.c 3 7)) (.l (.c 2 2))) (.n 1000000557510 (.l (.q (.P 1000000557509 2 [((.P 250000139377 2 [((.L 1019),1,192753821801),((.L 1579),1,249399218663)]),1,66666703834)]))) (.n 1000000557511 (.l (.c 2 3)) (.l (.q (.P 1000000557511 2 [((.P 1754386943 2 [((.L 593),1,1417737125),((.P 19211 3 [((.L 17),1,7973),((.L 113),1,12725)]),1,673743290)]),1,120182440717)])))))) (.n 1000000557514 (.n 1000000557513 (.l (.c 2 2)) (.l (.c 3 3))) (.n 1000000557515 (.l (.c 2 7)) (.n 1000000557516 (.l (.c 5 37)) (.l (.c 2 2))))))) (.n 1000000557527 (.n 1000000557522 (.n 1000000557519 (.n 1000000557518 (.l (.c 13 43)) (.l (.c 2 2357))) (.n 1000000557520 (.l (.c 3 17)) (.n 1000000557521 (.l (.c 2 2)) (.l (.c 7 107))))) (.n 1000000557524 (.n 1000000557523 (.l (.c 2 3)) (.l (.c 11 4013))) (.n 1000000557525 (.l (.c 2 2)) (.n 1000000557526 (.l (.c 3 5)) (.l (.c 2 127)))))) (.n 1000000557532 (.n 1000000557529 (.n 1000000557528 (.l (.c 193 5441)) (.l (.c 2 2))) (.n 1000000557530 (.l (.c 19 47)) (.n 1000000557531 (.l (.c 2 5)) (.l (.c 3 3))))) (.n 1000000557535 (.n 1000000557533 (.l (.c 2 2)) (.n 1000000557534 (.l (.c 593 2777)) (.l (.c 2 3)))) (.n 1000000557536 (.l (.c 5 7)) (.n 1000000557537 (.l (.c 2 2)) (.l (.c 3 503)))))))))⟩,
-  ⟨84,336129289,(.L 47),(.P 7151687 2 [((.P 3575843 2 [((.P 20089 2 [((.L 3),4,16114),((.L 31),1,11482)]),1,122214)]),1,2383896)]),(.L 31),(.P 10842883 2 [((.L 227),1,8067940),((.L 419),1,6879839)]),(.n 336129331 (.n 336129310 (.n 336129300 (.n 336129295 (.n 336129292 (.n 336129291 (.l (.c 2 5)) (.l (.c 3 3))) (.n 336129293 (.l (.c 2 2)) (.n 336129294 (.l (.q (.P 336129293 2 [((.P 84032323 2 [((.L 283),1,1684072),((.L 409),1,2200082)]),1,291312054)]))) (.l (.c 2 3))))) (.n 336129297 (.n 336129296 (.l (.c 5 109)) (.l (.c 2 2))) (.n 336129298 (.l (.c 3 7)) (.n 336129299 (.l (.c 2 6229)) (.l (.c 11 2383)))))) (.n 336129305 (.n 336129302 (.n 336129301 (.l (.c 2 2)) (.l (.q (.P 336129301 2 [((.P 28729 2 [((.L 3),3,11884),((.L 19),1,13267)]),1,335023320)])))) (.n 336129303 (.l (.c 2 2027)) (.n 336129304 (.l (.c 3 73)) (.l (.c 2 2))))) (.n 336129307 (.n 336129306 (.l (.c 5 3413)) (.l (.c 2 3))) (.n 336129308 (.l (.c 157 293)) (.n 336129309 (.l (.c 2 2)) (.l (.c 3 3))))))) (.n 336129320 (.n 336129315 (.n 336129312 (.n 336129311 (.l (.c 2 5)) (.l (.c 7 31))) (.n 336129313 (.l (.c 2 2)) (.n 336129314 (.l (.c 13 59)) (.l (.c 2 23))))) (.n 336129317 (.n 336129316 (.l (.c 3 5)) (.l (.c 2 2))) (.n 336129318 (.l (.q (.P 336129317 2 [((.P 2049569 2 [((.P 3371 2 [((.L 337),1,1239)]),1,1304441)]),1,211384518)]))) (.n 336129319 (.l (.c 2 3)) (.l (.q (.P 336129319 2 [((.P 127033 2 [((.L 67),1,42744),((.L 79),1,61981)]),1,219480403)]))))))) (.n 336129325 (.n 336129322 (.n 336129321 (.l (.c 2 2)) (.l (.c 3 11))) (.n 336129323 (.l (.c 2 151)) (.n 336129324 (.l (.c 19 43)) (.l (.c 2 2))))) (.n 336129328 (.n 336129326 (.l (.c 5 5)) (.n 336129327 (.l (.c 2 13)) (.l (.c 3 3)))) (.n 336129329 (.l (.c 2 2)) (.n 336129330 (.l (.q (.P 336129329 2 [((.P 21008083 2 [((.L 173),1,9208277),((.L 547),1,403460)]),1,73862798)]))) (.l (.c 2 3)))))))) (.n 336129352 (.n 336129341 (.n 336129336 (.n 336129333 (.n 336129332 (.l (.q (.P 336129331 2 [((.P 53101 2 [((.L 5),2,12342),((.L 59),1,23138)]),1,207164405)]))) (.l (.c 2 2))) (.n 336129334 (.l (.c 3 83)) (.n 336129335 (.l (.c 2 2203)) (.l (.c 5 1567))))) (.n 336129338 (.n 336129337 (.l (.c 2 2)) (.l (.c 23 61))) (.n 336129339 (.l (.c 2 17)) (.n 336129340 (.l (.c 3 7)) (.l (.c 2 2)))))) (.n 336129346 (.n 336129343 (.n 336129342 (.l (.q (.P 336129341 2 [((.P 16806467 2 [((.P 6871 2 [((.L 229),1,932)]),1,3183956)]),1,308285333)]))) (.l (.c 2 3))) (.n 336129344 (.l (.c 11 29)) (.n 336129345 (.l (.c 2 2)) (.l (.c 3 3))))) (.n 336129349 (.n 336129347 (.l (.c 2 7)) (.n 336129348 (.l (.c 97 421)) (.l (.c 2 2)))) (.n 336129350 (.l (.c 37 691)) (.n 336129351 (.l (.c 2 5)) (.l (.c 3 443))))))) (.n 336129362 (.n 336129357 (.n 336129354 (.n 336129353 (.l (.c 2 2)) (.l (.c 7 569))) (.n 336129355 (.l (.c 2 3)) (.n 336129356 (.l (.c 5 17)) (.l (.c 2 2))))) (.n 336129359 (.n 336129358 (.l (.c 3 41)) (.l (.c 2 79))) (.n 336129360 (.l (.q (.P 336129359 2 [((.P 2127401 2 [((.L 5),2,1017120),((.L 967),1,654240)]),1,68463323)]))) (.n 336129361 (.l (.c 2 2)) (.l (.c 19 239)))))) (.n 336129367 (.n 336129364 (.n 336129363 (.l (.c 2 991)) (.l (.c 3 3))) (.n 336129365 (.l (.c 2 2)) (.n 336129366 (.l (.c 5 11)) (.l (.c 2 3))))) (.n 336129370 (.n 336129368 (.l (.c 7 7)) (.n 336129369 (.l (.c 2 2)) (.l (.c 3 7717)))) (.n 336129371 (.l (.c 2 5)) (.n 336129372 (.l (.q (.P 336129371 2 [((.L 1933),1,230069491),((.P 17389 2 [((.L 3),3,10378),((.L 23),1,17385)]),1,195172710)]))) (.l (.c 2 2)))))))))⟩,
-  ⟨85,285074689,(.L 19),(.P 15003931 2 [((.L 647),1,2691812),((.L 773),1,30027)]),(.L 2),(.P 142537387 2 [((.L 229),1,75729700),((.L 457),1,113485145)]),(.n 285074732 (.n 285074711 (.n 285074700 (.n 285074695 (.n 285074692 (.n 285074691 (.l (.c 2 5)) (.l (.c 3 11))) (.n 285074693 (.l (.c 2 2)) (.n 285074694 (.l (.c 47 643)) (.l (.c 2 3))))) (.n 285074697 (.n 285074696 (.l (.c 5 733)) (.l (.c 2 2))) (.n 285074698 (.l (.c 3 149)) (.n 285074699 (.l (.c 2 29)) (.l (.c 7 7)))))) (.n 285074705 (.n 285074702 (.n 285074701 (.l (.c 2 2)) (.l (.q (.P 285074701 2 [((.P 55897 2 [((.L 17),1,40279),((.L 137),1,51586)]),1,13453514)])))) (.n 285074703 (.l (.c 2 11)) (.n 285074704 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 285074708 (.n 285074706 (.l (.c 5 83)) (.n 285074707 (.l (.c 2 3)) (.l (.q (.P 285074707 2 [((.P 6787493 2 [((.P 8527 2 [((.L 7),2,3865),((.L 29),1,739)]),1,1554383)]),1,42739210)]))))) (.n 285074709 (.l (.c 2 2)) (.n 285074710 (.l (.c 3 73)) (.l (.c 2 5))))))) (.n 285074721 (.n 285074716 (.n 285074713 (.n 285074712 (.l (.q (.P 285074711 2 [((.P 28507471 2 [((.P 55897 2 [((.L 17),1,40279),((.L 137),1,51586)]),1,6917629)]),1,108958174)]))) (.l (.c 2 2))) (.n 285074714 (.l (.c 7 11)) (.n 285074715 (.l (.c 2 37)) (.l (.c 3 5))))) (.n 285074718 (.n 285074717 (.l (.c 2 2)) (.l (.c 17 349))) (.n 285074719 (.l (.c 2 3)) (.n 285074720 (.l (.c 23 919)) (.l (.c 2 2)))))) (.n 285074726 (.n 285074723 (.n 285074722 (.l (.c 3 3)) (.l (.c 2 41))) (.n 285074724 (.l (.q (.P 285074723 2 [((.P 34421 2 [((.L 1721),1,22902)]),1,191178079)]))) (.n 285074725 (.l (.c 2 2)) (.l (.c 5 5))))) (.n 285074729 (.n 285074727 (.l (.c 2 223)) (.n 285074728 (.l (.c 3 7)) (.l (.c 2 2)))) (.n 285074730 (.l (.c 31 311)) (.n 285074731 (.l (.c 2 3)) (.l (.q (.P 285074731 2 [((.P 3167497 2 [((.L 29),1,702544),((.L 37),1,77219),((.L 41),1,1490288)]),1,117730607)]))))))))) (.n 285074753 (.n 285074742 (.n 285074737 (.n 285074734 (.n 285074733 (.l (.c 2 2)) (.l (.c 3 131))) (.n 285074735 (.l (.c 2 7)) (.n 285074736 (.l (.c 5 11)) (.l (.c 2 2))))) (.n 285074739 (.n 285074738 (.l (.q (.P 285074737 2 [((.P 5939057 2 [((.P 371191 2 [((.P 12373 2 [((.L 1031),1,2109)]),1,168498)]),1,5556351)]),1,256836550)]))) (.l (.c 2 13))) (.n 285074740 (.l (.c 3 3)) (.n 285074741 (.l (.c 2 2)) (.l (.c 7 127)))))) (.n 285074747 (.n 285074744 (.n 285074743 (.l (.c 2 3)) (.l (.c 89 331))) (.n 285074745 (.l (.c 2 2)) (.n 285074746 (.l (.c 3 5)) (.l (.c 2 11))))) (.n 285074750 (.n 285074748 (.l (.c 439 503)) (.n 285074749 (.l (.c 2 2)) (.l (.c 67 1787)))) (.n 285074751 (.l (.c 2 5)) (.n 285074752 (.l (.c 3 13)) (.l (.c 2 2))))))) (.n 285074763 (.n 285074758 (.n 285074755 (.n 285074754 (.l (.q (.P 285074753 2 [((.P 4454293 2 [((.P 371191 2 [((.P 12373 2 [((.L 1031),1,2109)]),1,168498)]),1,4299834)]),1,29160860)]))) (.l (.c 2 3))) (.n 285074756 (.l (.c 5 7)) (.n 285074757 (.l (.c 2 2)) (.l (.c 3 3))))) (.n 285074760 (.n 285074759 (.l (.c 2 191)) (.l (.q (.P 285074759 2 [((.L 661),1,227533735),((.L 1129),1,102518034)])))) (.n 285074761 (.l (.c 2 2)) (.n 285074762 (.l (.q (.P 285074761 2 [((.L 197),1,233829097),((.L 389),1,47562275)]))) (.l (.c 2 7)))))) (.n 285074768 (.n 285074765 (.n 285074764 (.l (.c 3 41)) (.l (.c 2 2))) (.n 285074766 (.l (.c 5 19)) (.n 285074767 (.l (.c 2 3)) (.l (.q (.P 285074767 2 [((.P 50599 2 [((.L 937),1,13363)]),1,208392516)])))))) (.n 285074771 (.n 285074769 (.l (.c 2 2)) (.n 285074770 (.l (.c 3 7)) (.l (.c 2 5)))) (.n 285074772 (.l (.q (.P 285074771 2 [((.P 28507477 2 [((.L 197),1,4399486),((.L 389),1,20696128)]),1,176673905)]))) (.n 285074773 (.l (.c 2 2)) (.l (.q (.P 285074773 2 [((.L 229),1,162906636),((.L 457),1,119663594)]))))))))))⟩,
-  ⟨86,1000009602599,(.L 7),(.P 142858514657 2 [((.P 761441 2 [((.P 4759 2 [((.L 13),1,3266),((.L 61),1,4014)]),1,663096)]),1,21293412369)]),(.L 5),(.P 200001920537 2 [((.P 8093 2 [((.L 17),2,4863)]),1,79991519660),((.P 9059 2 [((.L 647),1,3232)]),1,143315607664)]),(.n 1000009602642 (.n 1000009602621 (.n 1000009602610 (.n 1000009602605 (.n 1000009602602 (.n 1000009602601 (.l (.c 2 2)) (.l (.c 1153 11047))) (.n 1000009602603 (.l (.c 2 23)) (.n 1000009602604 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 1000009602607 (.n 1000009602606 (.l (.c 5 13)) (.l (.c 2 3))) (.n 1000009602608 (.l (.c 17 149)) (.n 1000009602609 (.l (.c 2 2)) (.l (.c 3 37)))))) (.n 1000009602615 (.n 1000009602612 (.n 1000009602611 (.l (.c 2 5)) (.l (.q (.P 1000009602611 2 [((.P 2325603727 2 [((.L 109),1,1257195969),((.P 14281 19 [((.L 2),3,7140),((.L 17),1,11150)]),1,1771354537)]),1,290188689827)])))) (.n 1000009602613 (.l (.c 2 2)) (.n 1000009602614 (.l (.c 7 7)) (.l (.c 2 11))))) (.n 1000009602618 (.n 1000009602616 (.l (.c 3 5)) (.n 1000009602617 (.l (.c 2 2)) (.l (.q (.P 1000009602617 2 [((.P 3251 3 [((.L 5),3,2928)]),1,809481100961),((.P 352753 2 [((.P 7349 2 [((.L 167),1,4288)]),1,234112)]),1,138918861937)]))))) (.n 1000009602619 (.l (.c 2 3)) (.n 1000009602620 (.l (.c 67 83003)) (.l (.c 2 2))))))) (.n 1000009602631 (.n 1000009602626 (.n 1000009602623 (.n 1000009602622 (.l (.c 3 3)) (.l (.c 2 701))) (.n 1000009602624 (.l (.c 61 1123)) (.n 1000009602625 (.l (.c 2 2)) (.l (.c 5 5))))) (.n 1000009602628 (.n 1000009602627 (.l (.c 2 1109)) (.l (.c 3 7))) (.n 1000009602629 (.l (.c 2 2)) (.n 1000009602630 (.l (.c 727 829)) (.l (.c 2 3)))))) (.n 1000009602636 (.n 1000009602633 (.n 1000009602632 (.l (.c 13 19)) (.l (.c 2 2))) (.n 1000009602634 (.l (.c 3 41)) (.n 1000009602635 (.l (.c 2 7)) (.l (.c 5 20507))))) (.n 1000009602639 (.n 1000009602637 (.l (.c 2 2)) (.n 1000009602638 (.l (.q (.P 1000009602637 2 [((.P 29477939 2 [((.P 2105567 2 [((.P 4721 3 [((.L 2),4,2360),((.L 59),1,6)]),1,917960)]),1,12870396)]),1,402154882907)]))) (.l (.c 2 69317)))) (.n 1000009602640 (.l (.c 3 3)) (.n 1000009602641 (.l (.c 2 2)) (.l (.c 7 17)))))))) (.n 1000009602663 (.n 1000009602652 (.n 1000009602647 (.n 1000009602644 (.n 1000009602643 (.l (.c 2 3)) (.l (.q (.P 1000009602643 2 [((.L 1129),1,458677444433),((.P 650329 2 [((.L 7),3,516970),((.L 79),1,22768)]),1,303435262473)])))) (.n 1000009602645 (.l (.c 2 2)) (.n 1000009602646 (.l (.c 3 5)) (.l (.c 2 37))))) (.n 1000009602649 (.n 1000009602648 (.l (.c 11 461)) (.l (.c 2 2))) (.n 1000009602650 (.l (.c 31 2351)) (.n 1000009602651 (.l (.c 2 5)) (.l (.c 3 167)))))) (.n 1000009602657 (.n 1000009602654 (.n 1000009602653 (.l (.c 2 2)) (.l (.c 43 1327))) (.n 1000009602655 (.l (.c 2 3)) (.n 1000009602656 (.l (.c 5 7)) (.l (.c 2 2))))) (.n 1000009602660 (.n 1000009602658 (.l (.c 3 3)) (.n 1000009602659 (.l (.c 2 11)) (.l (.c 97 107)))) (.n 1000009602661 (.l (.c 2 2)) (.n 1000009602662 (.l (.c 71 10639)) (.l (.c 2 7))))))) (.n 1000009602674 (.n 1000009602668 (.n 1000009602665 (.n 1000009602664 (.l (.c 3 29)) (.l (.c 2 2))) (.n 1000009602666 (.l (.c 5 193)) (.n 1000009602667 (.l (.c 2 3)) (.l (.q (.P 1000009602667 2 [((.P 55556089037 2 [((.P 86267219 2 [((.P 155717 2 [((.P 3539 2 [((.L 61),1,752)]),1,140908)]),1,66384405)]),1,53512581583)]),1,172758513010)])))))) (.n 1000009602671 (.n 1000009602669 (.l (.c 2 2)) (.n 1000009602670 (.l (.c 3 7)) (.l (.c 2 5)))) (.n 1000009602672 (.l (.c 23 449)) (.n 1000009602673 (.l (.c 2 2)) (.l (.q (.P 1000009602673 2 [((.P 40930321 2 [((.L 199),1,1775489),((.L 857),1,10591416)]),1,22535501706)]))))))) (.n 1000009602679 (.n 1000009602676 (.n 1000009602675 (.l (.c 2 41)) (.l (.c 3 3))) (.n 1000009602677 (.l (.c 2 2)) (.n 1000009602678 (.l (.q (.P 1000009602677 2 [((.P 9245309 2 [((.P 16871 2 [((.L 241),1,12516)]),1,7827710)]),1,567990563664)]))) (.l (.c 2 3))))) (.n 1000009602682 (.n 1000009602680 (.l (.c 47 79)) (.n 1000009602681 (.l (.c 2 2)) (.l (.c 3 160117)))) (.n 1000009602683 (.l (.c 2 103)) (.n 1000009602684 (.l (.c 7 13)) (.l (.c 2 2)))))))))⟩,
-  ⟨87,327023206,(.L 2),(.P 163511603 2 [((.P 16493 2 [((.L 19),1,15673),((.L 31),1,14885)]),1,151144079)]),(.P 32401 3 [((.L 3),4,13554),((.L 5),2,15400)]),(.P 10093 2 [((.L 29),2,4299)]),(.n 327023250 (.n 327023228 (.n 327023217 (.n 327023212 (.n 327023209 (.n 327023208 (.l (.c 7 7)) (.l (.c 2 2))) (.n 327023210 (.l (.q (.P 327023209 2 [((.P 4541989 2 [((.L 19),1,4411347),((.L 1811),1,4270974)]),1,190333400)]))) (.n 327023211 (.l (.c 2 5)) (.l (.c 3 2441))))) (.n 327023214 (.n 327023213 (.l (.c 2 2)) (.l (.c 11 43))) (.n 327023215 (.l (.c 2 3)) (.n 327023216 (.l (.c 5 139)) (.l (.c 2 2)))))) (.n 327023222 (.n 327023219 (.n 327023218 (.l (.c 3 3)) (.l (.c 2 2411))) (.n 327023220 (.l (.q (.P 327023219 2 [((.P 67819 2 [((.L 89),1,60101),((.L 127),1,48331)]),1,312215852)]))) (.n 327023221 (.l (.c 2 2)) (.l (.c 7 229))))) (.n 327023225 (.n 327023223 (.l (.c 2 127)) (.n 327023224 (.l (.c 3 23)) (.l (.c 2 2)))) (.n 327023226 (.l (.c 5 5)) (.n 327023227 (.l (.c 2 3)) (.l (.c 29 47))))))) (.n 327023239 (.n 327023233 (.n 327023230 (.n 327023229 (.l (.c 2 2)) (.l (.c 3 13))) (.n 327023231 (.l (.c 2 5)) (.n 327023232 (.l (.c 19 71)) (.l (.c 2 2))))) (.n 327023236 (.n 327023234 (.l (.q (.P 327023233 2 [((.P 851623 2 [((.P 141937 2 [((.P 2957 2 [((.L 739),1,1380)]),1,121195)]),1,310910)]),1,88301133)]))) (.n 327023235 (.l (.c 2 16223)) (.l (.c 3 3)))) (.n 327023237 (.l (.c 2 2)) (.n 327023238 (.l (.c 17 83)) (.l (.c 2 3)))))) (.n 327023244 (.n 327023241 (.n 327023240 (.l (.q (.P 327023239 2 [((.P 54503873 2 [((.P 851623 2 [((.P 141937 2 [((.P 2957 2 [((.L 739),1,1380)]),1,121195)]),1,310910)]),1,45384262)]),1,243969718)]))) (.l (.c 2 2))) (.n 327023242 (.l (.c 3 167)) (.n 327023243 (.l (.c 2 7)) (.l (.c 113 757))))) (.n 327023247 (.n 327023245 (.l (.c 2 2)) (.n 327023246 (.l (.c 5 1399)) (.l (.c 2 11)))) (.n 327023248 (.l (.c 3 31)) (.n 327023249 (.l (.c 2 2)) (.l (.c 7 103)))))))) (.n 327023271 (.n 327023260 (.n 327023255 (.n 327023252 (.n 327023251 (.l (.c 2 3)) (.l (.q (.P 327023251 2 [((.L 5),3,162640357),((.L 433),1,314284163)])))) (.n 327023253 (.l (.c 2 2)) (.n 327023254 (.l (.c 3 3)) (.l (.c 2 17))))) (.n 327023257 (.n 327023256 (.l (.c 5 13)) (.l (.c 2 2))) (.n 327023258 (.l (.c 11 41)) (.n 327023259 (.l (.c 2 461)) (.l (.c 3 457)))))) (.n 327023265 (.n 327023262 (.n 327023261 (.l (.c 2 2)) (.l (.q (.P 327023261 2 [((.L 2131),1,235077883),((.P 7673 2 [((.L 137),1,3072)]),1,225757818)])))) (.n 327023263 (.l (.c 2 3)) (.n 327023264 (.l (.c 7 149)) (.l (.c 2 2))))) (.n 327023268 (.n 327023266 (.l (.c 3 5)) (.n 327023267 (.l (.c 2 1693)) (.l (.c 151 199)))) (.n 327023269 (.l (.c 2 2)) (.n 327023270 (.l (.c 19 23)) (.l (.c 2 5))))))) (.n 327023282 (.n 327023276 (.n 327023273 (.n 327023272 (.l (.c 3 3)) (.l (.c 2 2))) (.n 327023274 (.l (.q (.P 327023273 2 [((.P 3299 2 [((.L 97),1,2776)]),1,62244309),((.P 12391 2 [((.L 7),1,956),((.L 59),1,5271)]),1,322775490)]))) (.n 327023275 (.l (.c 2 3)) (.l (.c 5 5))))) (.n 327023279 (.n 327023277 (.l (.c 2 2)) (.n 327023278 (.l (.c 3 7)) (.l (.c 2 31)))) (.n 327023280 (.l (.c 11 37)) (.n 327023281 (.l (.c 2 2)) (.l (.c 13 13)))))) (.n 327023287 (.n 327023284 (.n 327023283 (.l (.c 2 5711)) (.l (.c 3 73))) (.n 327023285 (.l (.c 2 2)) (.n 327023286 (.l (.c 5 29)) (.l (.c 2 3))))) (.n 327023290 (.n 327023288 (.l (.q (.P 327023287 2 [((.P 54503881 2 [((.P 454199 2 [((.L 41),1,104377),((.L 191),1,198951)]),1,47807313)]),1,119389454)]))) (.n 327023289 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 327023291 (.l (.c 2 5)) (.n 327023292 (.l (.c 7 89)) (.l (.c 2 2)))))))))⟩,
-  ⟨88,751411951,(.L 17),(.P 44200703 2 [((.L 211),1,29659870),((.L 1151),1,13294228)]),(.L 7),(.P 107344577 2 [((.P 14843 2 [((.L 181),1,1614)]),1,31453931)]),(.n 751411995 (.n 751411973 (.n 751411962 (.n 751411957 (.n 751411954 (.n 751411953 (.l (.c 2 2)) (.l (.c 3 3))) (.n 751411955 (.l (.c 2 191)) (.n 751411956 (.l (.c 5 7)) (.l (.c 2 2))))) (.n 751411959 (.n 751411958 (.l (.c 71 269)) (.l (.c 2 11))) (.n 751411960 (.l (.c 3 89)) (.n 751411961 (.l (.c 2 2)) (.l (.c 41 1931)))))) (.n 751411967 (.n 751411964 (.n 751411963 (.l (.c 2 3)) (.l (.q (.P 751411963 2 [((.P 44839 2 [((.L 47),1,12505),((.L 53),1,41717)]),1,30021024)])))) (.n 751411965 (.l (.c 2 2)) (.n 751411966 (.l (.c 3 5)) (.l (.c 2 13457))))) (.n 751411970 (.n 751411968 (.l (.q (.P 751411967 2 [((.P 27919 2 [((.L 3),3,420),((.L 47),1,19216)]),1,438760206)]))) (.n 751411969 (.l (.c 2 2)) (.l (.c 7 11)))) (.n 751411971 (.l (.c 2 5)) (.n 751411972 (.l (.c 3 3)) (.l (.c 2 2))))))) (.n 751411984 (.n 751411978 (.n 751411975 (.n 751411974 (.l (.c 13 3581)) (.l (.c 2 3))) (.n 751411976 (.l (.c 5 5)) (.n 751411977 (.l (.c 2 2)) (.l (.c 3 607))))) (.n 751411981 (.n 751411979 (.l (.c 2 23)) (.n 751411980 (.l (.q (.P 751411979 2 [((.L 283),1,306504182),((.L 293),1,591327640)]))) (.l (.c 2 2)))) (.n 751411982 (.l (.c 19 997)) (.n 751411983 (.l (.c 2 29)) (.l (.c 3 7)))))) (.n 751411989 (.n 751411986 (.n 751411985 (.l (.c 2 2)) (.l (.c 5 17))) (.n 751411987 (.l (.c 2 3)) (.n 751411988 (.l (.q (.P 751411987 2 [((.P 93529 2 [((.L 433),1,86105)]),1,169119880)]))) (.l (.c 2 2))))) (.n 751411992 (.n 751411990 (.l (.c 3 3)) (.n 751411991 (.l (.c 2 5)) (.l (.c 11 167)))) (.n 751411993 (.l (.c 2 2)) (.n 751411994 (.l (.q (.P 751411993 2 [((.P 287237 2 [((.P 71809 7 [((.L 2),7,35904),((.L 17),1,3061)]),1,134044)]),1,400311341)]))) (.l (.c 2 107)))))))) (.n 751412017 (.n 751412006 (.n 751412000 (.n 751411997 (.n 751411996 (.l (.c 3 5)) (.l (.c 2 2))) (.n 751411998 (.l (.c 7 1013)) (.n 751411999 (.l (.c 2 3)) (.l (.c 13 6581))))) (.n 751412003 (.n 751412001 (.l (.c 2 2)) (.n 751412002 (.l (.c 3 23)) (.l (.c 2 11)))) (.n 751412004 (.l (.q (.P 751412003 2 [((.P 49003 2 [((.P 8167 2 [((.L 1361),1,1426)]),1,17890)]),1,148000063)]))) (.n 751412005 (.l (.c 2 2)) (.l (.c 5 53)))))) (.n 751412011 (.n 751412008 (.n 751412007 (.l (.c 2 173)) (.l (.c 3 3))) (.n 751412009 (.l (.c 2 2)) (.n 751412010 (.l (.q (.P 751412009 2 [((.P 63421 2 [((.L 7),1,19447),((.L 151),1,51655)]),1,731963215)]))) (.l (.c 2 3))))) (.n 751412014 (.n 751412012 (.l (.c 7 7)) (.n 751412013 (.l (.c 2 2)) (.l (.c 3 11)))) (.n 751412015 (.l (.c 2 43)) (.n 751412016 (.l (.c 5 5051)) (.l (.c 2 2))))))) (.n 751412028 (.n 751412022 (.n 751412019 (.n 751412018 (.l (.q (.P 751412017 2 [((.P 5218139 2 [((.P 2609069 2 [((.L 43),1,961605),((.L 197),1,2229175)]),1,1739380)]),1,262230557)]))) (.l (.c 2 7))) (.n 751412020 (.l (.c 3 17)) (.n 751412021 (.l (.c 2 2)) (.l (.c 37 461))))) (.n 751412025 (.n 751412023 (.l (.c 2 3)) (.n 751412024 (.l (.c 59 101)) (.l (.c 2 2)))) (.n 751412026 (.l (.c 3 3)) (.n 751412027 (.l (.c 2 53527)) (.l (.q (.P 751412027 2 [((.P 53527 2 [((.L 811),1,53370)]),1,33082554)]))))))) (.n 751412033 (.n 751412030 (.n 751412029 (.l (.c 2 2)) (.l (.q (.P 751412029 2 [((.P 881939 2 [((.P 7229 2 [((.L 139),1,2416)]),1,542084)]),1,538699820)])))) (.n 751412031 (.l (.c 2 5)) (.n 751412032 (.l (.c 3 83)) (.l (.c 2 2))))) (.n 751412036 (.n 751412034 (.l (.q (.P 751412033 2 [((.L 113),1,475477388),((.P 14843 2 [((.L 181),1,1614)]),1,288285794)]))) (.n 751412035 (.l (.c 2 3)) (.l (.c 5 11)))) (.n 751412037 (.l (.c 2 2)) (.n 751412038 (.l (.c 3 331)) (.l (.c 2 13)))))))))⟩,
-  ⟨89,1000010037814,(.L 2),(.P 500005018907 2 [((.P 521925907 2 [((.P 86987651 2 [((.P 42433 5 [((.L 2),6,21216),((.L 17),1,2567)]),1,49978577)]),1,240251608)]),1,25437153570)]),(.L 3),(.P 333336679301 2 [((.P 144928991 2 [((.P 14492899 2 [((.L 3),3,771754),((.L 1667),1,4802692)]),1,92794222)]),1,220617682929)]),(.n 1000010037859 (.n 1000010037837 (.n 1000010037826 (.n 1000010037820 (.n 1000010037817 (.n 1000010037816 (.l (.c 5 70901)) (.l (.c 2 2))) (.n 1000010037818 (.l (.c 7 88289)) (.n 1000010037819 (.l (.c 2 11)) (.l (.c 3 13))))) (.n 1000010037823 (.n 1000010037821 (.l (.c 2 2)) (.n 1000010037822 (.l (.q (.P 1000010037821 2 [((.L 683),1,557508759120),((.L 1579),1,787317245339)]))) (.l (.c 2 3)))) (.n 1000010037824 (.l (.c 281 521)) (.n 1000010037825 (.l (.c 2 2)) (.l (.c 3 3)))))) (.n 1000010037831 (.n 1000010037828 (.n 1000010037827 (.l (.c 2 19)) (.l (.c 31 1171))) (.n 1000010037829 (.l (.c 2 2)) (.n 1000010037830 (.l (.c 11 604861)) (.l (.c 2 5))))) (.n 1000010037834 (.n 1000010037832 (.l (.c 3 7)) (.n 1000010037833 (.l (.c 2 2)) (.l (.q (.P 1000010037833 2 [((.P 63678683 2 [((.L 239),1,36729788),((.L 1319),1,48361951)]),1,868707063862)]))))) (.n 1000010037835 (.l (.c 2 3)) (.n 1000010037836 (.l (.c 5 85607)) (.l (.c 2 2))))))) (.n 1000010037848 (.n 1000010037842 (.n 1000010037839 (.n 1000010037838 (.l (.c 3 29)) (.l (.c 2 7))) (.n 1000010037840 (.l (.c 173 6761)) (.n 1000010037841 (.l (.c 2 2)) (.l (.c 17 131))))) (.n 1000010037845 (.n 1000010037843 (.l (.c 2 283)) (.n 1000010037844 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 1000010037846 (.l (.c 5 7)) (.n 1000010037847 (.l (.c 2 3)) (.l (.c 83 6163)))))) (.n 1000010037853 (.n 1000010037850 (.n 1000010037849 (.l (.c 2 2)) (.l (.c 3 89))) (.n 1000010037851 (.l (.c 2 5)) (.n 1000010037852 (.l (.c 11 67)) (.l (.c 2 2))))) (.n 1000010037856 (.n 1000010037854 (.l (.c 109 167)) (.n 1000010037855 (.l (.c 2 23)) (.l (.c 3 5)))) (.n 1000010037857 (.l (.c 2 2)) (.n 1000010037858 (.l (.c 103 277)) (.l (.c 2 3)))))))) (.n 1000010037881 (.n 1000010037870 (.n 1000010037864 (.n 1000010037861 (.n 1000010037860 (.l (.c 7 157)) (.l (.c 2 2))) (.n 1000010037862 (.l (.c 3 3)) (.n 1000010037863 (.l (.c 2 11)) (.l (.c 1433 3067))))) (.n 1000010037867 (.n 1000010037865 (.l (.c 2 2)) (.n 1000010037866 (.l (.c 5 1069)) (.l (.c 2 7)))) (.n 1000010037868 (.l (.c 3 509)) (.n 1000010037869 (.l (.c 2 2)) (.l (.q (.P 1000010037869 2 [((.P 9587 2 [((.P 4793 2 [((.L 599),1,1936)]),1,3196)]),1,725263342873),((.P 52259 2 [((.L 29),1,49771),((.L 53),1,8609)]),1,631957312988)]))))))) (.n 1000010037875 (.n 1000010037872 (.n 1000010037871 (.l (.c 2 3)) (.l (.c 13 13))) (.n 1000010037873 (.l (.c 2 2)) (.n 1000010037874 (.l (.c 3 7)) (.l (.c 2 487))))) (.n 1000010037878 (.n 1000010037876 (.l (.c 5 5)) (.n 1000010037877 (.l (.c 2 2)) (.l (.c 23 37)))) (.n 1000010037879 (.l (.c 2 383)) (.n 1000010037880 (.l (.c 3 3)) (.l (.c 2 2))))))) (.n 1000010037892 (.n 1000010037886 (.n 1000010037883 (.n 1000010037882 (.l (.q (.P 1000010037881 3 [((.L 7),3,773229317920),((.P 377653 2 [((.P 2861 2 [((.L 11),1,1361),((.L 13),1,2338)]),1,318221)]),1,62252622039)]))) (.l (.c 2 3))) (.n 1000010037884 (.l (.c 19 821)) (.n 1000010037885 (.l (.c 2 2)) (.l (.c 3 5))))) (.n 1000010037889 (.n 1000010037887 (.l (.c 2 443)) (.n 1000010037888 (.l (.c 7 82891)) (.l (.c 2 2)))) (.n 1000010037890 (.l (.c 31 41)) (.n 1000010037891 (.l (.c 2 5)) (.l (.c 3 71)))))) (.n 1000010037897 (.n 1000010037894 (.n 1000010037893 (.l (.c 2 2)) (.l (.q (.P 1000010037893 2 [((.P 14706029969 2 [((.L 593),1,1937989477),((.L 1237),1,11314715512)]),1,966355154656)])))) (.n 1000010037895 (.l (.c 2 3)) (.n 1000010037896 (.l (.c 5 11)) (.l (.c 2 2))))) (.n 1000010037900 (.n 1000010037898 (.l (.c 3 3)) (.n 1000010037899 (.l (.c 2 97)) (.l (.c 43 47)))) (.n 1000010037901 (.l (.c 2 2)) (.n 1000010037902 (.l (.c 7 93131)) (.l (.c 2 19)))))))))⟩,
-  ⟨90,1000054415003,(.L 7),(.P 142864916429 2 [((.P 2747402239 2 [((.P 65414339 2 [((.P 2973379 2 [((.P 495563 2 [((.P 247781 2 [((.L 953),1,46192)]),1,165188)]),1,94393)]),1,61139055)]),1,1493853715)]),1,41825679081)]),(.L 571),(.P 1751408783 2 [((.P 3030119 2 [((.P 16649 2 [((.L 2081),1,2024)]),1,83570)]),1,947396998)]),(.n 1000054415048 (.n 1000054415026 (.n 1000054415015 (.n 1000054415009 (.n 1000054415006 (.n 1000054415005 (.l (.c 2 2)) (.l (.c 5 19))) (.n 1000054415007 (.l (.c 2 14947)) (.n 1000054415008 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 1000054415012 (.n 1000054415010 (.l (.c 13 31)) (.n 1000054415011 (.l (.c 2 3)) (.l (.c 37 8933)))) (.n 1000054415013 (.l (.c 2 2)) (.n 1000054415014 (.l (.c 3 569)) (.l (.c 2 123049)))))) (.n 1000054415020 (.n 1000054415017 (.n 1000054415016 (.l (.c 5 17)) (.l (.c 2 2))) (.n 1000054415018 (.l (.c 7 43)) (.n 1000054415019 (.l (.c 2 41)) (.l (.c 3 11))))) (.n 1000054415023 (.n 1000054415021 (.l (.c 2 2)) (.n 1000054415022 (.l (.c 71 5711)) (.l (.c 2 3)))) (.n 1000054415024 (.l (.c 109 113)) (.n 1000054415025 (.l (.c 2 2)) (.l (.c 3 3))))))) (.n 1000054415037 (.n 1000054415031 (.n 1000054415028 (.n 1000054415027 (.l (.c 2 953)) (.l (.q (.P 1000054415027 2 [((.P 524687521 2 [((.P 156157 3 [((.L 11),1,71070),((.L 13),2,29535)]),1,364707268)]),1,909628870173)])))) (.n 1000054415029 (.l (.c 2 2)) (.n 1000054415030 (.l (.c 29 59)) (.l (.c 2 5))))) (.n 1000054415034 (.n 1000054415032 (.l (.c 3 7)) (.n 1000054415033 (.l (.c 2 2)) (.l (.c 67 21347)))) (.n 1000054415035 (.l (.c 2 3)) (.n 1000054415036 (.l (.c 5 13)) (.l (.c 2 2)))))) (.n 1000054415042 (.n 1000054415039 (.n 1000054415038 (.l (.c 3 3391)) (.l (.c 2 7))) (.n 1000054415040 (.l (.q (.P 1000054415039 2 [((.P 284591467 2 [((.L 449),1,254295330),((.L 1531),1,56344228)]),1,710236846723)]))) (.n 1000054415041 (.l (.c 2 2)) (.l (.c 11 11))))) (.n 1000054415045 (.n 1000054415043 (.l (.c 2 83)) (.n 1000054415044 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 1000054415046 (.l (.c 5 7)) (.n 1000054415047 (.l (.c 2 3)) (.l (.c 653 2677)))))))) (.n 1000054415070 (.n 1000054415059 (.n 1000054415053 (.n 1000054415050 (.n 1000054415049 (.l (.c 2 2)) (.l (.c 3 17))) (.n 1000054415051 (.l (.c 2 5)) (.n 1000054415052 (.l (.c 127 3881)) (.l (.c 2 2))))) (.n 1000054415056 (.n 1000054415054 (.l (.c 61 829)) (.n 1000054415055 (.l (.c 2 877)) (.l (.c 3 5)))) (.n 1000054415057 (.l (.c 2 2)) (.n 1000054415058 (.l (.c 1151 2609)) (.l (.c 2 3)))))) (.n 1000054415064 (.n 1000054415061 (.n 1000054415060 (.l (.c 7 41)) (.l (.c 2 2))) (.n 1000054415062 (.l (.c 3 3)) (.n 1000054415063 (.l (.c 2 19)) (.l (.c 11 9377))))) (.n 1000054415067 (.n 1000054415065 (.l (.c 2 2)) (.n 1000054415066 (.l (.c 5 1627)) (.l (.c 2 7)))) (.n 1000054415068 (.l (.c 3 919)) (.n 1000054415069 (.l (.c 2 2)) (.l (.q (.P 1000054415069 2 [((.P 9349 2 [((.L 19),1,1444),((.L 41),1,7422)]),1,237159536850),((.P 48889 2 [((.L 3),2,34620),((.L 97),1,47401)]),1,899972452294)])))))))) (.n 1000054415081 (.n 1000054415075 (.n 1000054415072 (.n 1000054415071 (.l (.c 2 3)) (.l (.c 31 151))) (.n 1000054415073 (.l (.c 2 2)) (.n 1000054415074 (.l (.c 3 7)) (.l (.c 2 11))))) (.n 1000054415078 (.n 1000054415076 (.l (.c 5 5)) (.n 1000054415077 (.l (.c 2 2)) (.l (.c 73 313)))) (.n 1000054415079 (.l (.c 2 4409)) (.n 1000054415080 (.l (.c 3 3)) (.l (.c 2 2)))))) (.n 1000054415087 (.n 1000054415084 (.n 1000054415082 (.l (.c 19 1523)) (.n 1000054415083 (.l (.c 2 3)) (.l (.c 17 463)))) (.n 1000054415085 (.l (.c 2 2)) (.n 1000054415086 (.l (.c 3 5)) (.l (.c 2 85229))))) (.n 1000054415090 (.n 1000054415088 (.l (.c 7 13)) (.n 1000054415089 (.l (.c 2 2)) (.l (.c 23 907)))) (.n 1000054415091 (.l (.c 2 5)) (.n 1000054415092 (.l (.c 3 238591)) (.l (.c 2 2)))))))))⟩
-]
-private theorem chunk9_ok : checkRange 81 91 chunk9 = true := by rfl
+private theorem primeCheck_sound {p : ℕ} (h : primeCheck p = true) : p.Prime := by
+  unfold primeCheck at h
+  split at h
+  · exact isPrimeSmallB_sound cover0 h
+  split at h
+  · exact isPrimeSmallB_sound cover1 h
+  split at h
+  · exact isPrimeSmallB_sound cover2 h
+  split at h
+  · exact isPrimeSmallB_sound cover4 h
+  split at h
+  · exact isPrimeSmallB_sound cover8 h
+  split at h
+  · exact isPrimeSmallB_sound cover9 h
+  exact isPrimeSmallB_sound cover17 h
 
-private def chunk10a : List GapCert := [
-  ⟨91,1000012644542,(.L 2),(.P 500006322271 2 [((.L 347),1,271858337313),((.P 175939 2 [((.L 59),1,162116),((.L 71),1,99096)]),1,495892163104)]),(.L 3),(.P 333337548211 2 [((.L 2011),1,166365349211),((.P 7793 2 [((.L 487),1,3717)]),1,293410679486)]),(.n 1000012644588 (.n 1000012644565 (.n 1000012644554 (.n 1000012644548 (.n 1000012644545 (.n 1000012644544 (.l (.c 3 11)) (.l (.c 2 2))) (.n 1000012644546 (.l (.c 5 83)) (.n 1000012644547 (.l (.c 2 3)) (.l (.c 7 2741))))) (.n 1000012644551 (.n 1000012644549 (.l (.c 2 2)) (.n 1000012644550 (.l (.c 3 3)) (.l (.c 2 5)))) (.n 1000012644552 (.l (.q (.P 1000012644551 2 [((.L 601),1,986650506083),((.P 23993 2 [((.P 2999 2 [((.L 1499),1,1000)]),1,12514)]),1,623267789968)]))) (.n 1000012644553 (.l (.c 2 2)) (.l (.c 13 17)))))) (.n 1000012644559 (.n 1000012644556 (.n 1000012644555 (.l (.c 2 7)) (.l (.c 3 5))) (.n 1000012644557 (.l (.c 2 2)) (.n 1000012644558 (.l (.c 809 4211)) (.l (.c 2 3))))) (.n 1000012644562 (.n 1000012644560 (.l (.c 23 23)) (.n 1000012644561 (.l (.c 2 2)) (.l (.c 3 7)))) (.n 1000012644563 (.l (.c 2 107)) (.n 1000012644564 (.l (.c 59 1993)) (.l (.c 2 2))))))) (.n 1000012644576 (.n 1000012644570 (.n 1000012644567 (.n 1000012644566 (.l (.c 5 11)) (.l (.c 2 13))) (.n 1000012644568 (.l (.c 3 3)) (.n 1000012644569 (.l (.c 2 2)) (.l (.c 19 19))))) (.n 1000012644573 (.n 1000012644571 (.l (.c 2 3)) (.n 1000012644572 (.l (.c 61 5101)) (.l (.c 2 2)))) (.n 1000012644574 (.l (.c 3 113)) (.n 1000012644575 (.l (.c 2 79)) (.l (.c 5 5)))))) (.n 1000012644582 (.n 1000012644579 (.n 1000012644577 (.l (.c 2 2)) (.n 1000012644578 (.l (.q (.P 1000012644577 2 [((.L 383),1,499954720336),((.P 824179 2 [((.P 137363 2 [((.L 397),1,126680)]),1,379384)]),1,841808050154)]))) (.l (.c 2 181)))) (.n 1000012644580 (.l (.c 3 13)) (.n 1000012644581 (.l (.c 2 2)) (.l (.c 103 23339))))) (.n 1000012644585 (.n 1000012644583 (.l (.c 2 3)) (.n 1000012644584 (.l (.q (.P 1000012644583 2 [((.P 147887111 2 [((.L 599),1,13622434),((.P 3527 2 [((.L 41),1,1737),((.L 43),1,499)]),1,112680609)]),1,890778373516)]))) (.l (.c 2 2)))) (.n 1000012644586 (.l (.c 3 3)) (.n 1000012644587 (.l (.c 2 31)) (.l (.c 11 17)))))))) (.n 1000012644610 (.n 1000012644599 (.n 1000012644593 (.n 1000012644590 (.n 1000012644589 (.l (.c 2 2)) (.l (.c 7 29))) (.n 1000012644591 (.l (.c 2 5)) (.n 1000012644592 (.l (.c 3 149)) (.l (.c 2 2))))) (.n 1000012644596 (.n 1000012644594 (.l (.c 101 54193)) (.n 1000012644595 (.l (.c 2 3)) (.l (.c 5 30757)))) (.n 1000012644597 (.l (.c 2 2)) (.n 1000012644598 (.l (.c 3 44683)) (.l (.c 2 11)))))) (.n 1000012644604 (.n 1000012644601 (.n 1000012644600 (.l (.c 2081 54713)) (.l (.c 2 2))) (.n 1000012644602 (.l (.c 37 179)) (.n 1000012644603 (.l (.c 2 43)) (.l (.c 3 3))))) (.n 1000012644607 (.n 1000012644605 (.l (.c 2 2)) (.n 1000012644606 (.l (.c 5 13)) (.l (.c 2 3)))) (.n 1000012644608 (.l (.c 19 1511)) (.n 1000012644609 (.l (.c 2 2)) (.l (.c 3 11))))))) (.n 1000012644621 (.n 1000012644615 (.n 1000012644612 (.n 1000012644611 (.l (.c 2 5)) (.l (.q (.P 1000012644611 2 [((.P 109052633 2 [((.P 1048583 2 [((.L 101),1,721351),((.L 179),1,1009107)]),1,38857001)]),1,254026311221)])))) (.n 1000012644613 (.l (.c 2 2)) (.n 1000012644614 (.l (.c 47 1109)) (.l (.c 2 6361))))) (.n 1000012644618 (.n 1000012644616 (.l (.c 3 5)) (.n 1000012644617 (.l (.c 2 2)) (.l (.c 7 31)))) (.n 1000012644619 (.l (.c 2 3)) (.n 1000012644620 (.l (.c 409 1913)) (.l (.c 2 2)))))) (.n 1000012644627 (.n 1000012644624 (.n 1000012644622 (.l (.c 3 3)) (.n 1000012644623 (.l (.c 2 59)) (.l (.c 73 217169)))) (.n 1000012644625 (.l (.c 2 2)) (.n 1000012644626 (.l (.c 5 5)) (.l (.c 2 19))))) (.n 1000012644630 (.n 1000012644628 (.l (.c 3 293)) (.n 1000012644629 (.l (.c 2 2)) (.l (.q (.P 1000012644629 2 [((.P 3194153 2 [((.P 30713 2 [((.L 349),1,17886)]),1,2682363)]),1,306282587826)]))))) (.n 1000012644631 (.l (.c 2 3)) (.n 1000012644632 (.l (.c 7 7)) (.l (.c 2 2)))))))))⟩,
-  ⟨92,1000029742559,(.P 9931 2 [((.L 331),1,3282)]),(.P 100697789 2 [((.P 13037 2 [((.P 3259 2 [((.L 181),1,2462)]),1,6084)]),1,69858274)]),(.L 1367),(.P 731550653 2 [((.L 1051),1,188023116),((.P 24859 2 [((.L 1381),1,5952)]),1,415714037)]),(.n 1000029742605 (.n 1000029742582 (.n 1000029742571 (.n 1000029742565 (.n 1000029742562 (.n 1000029742561 (.l (.c 2 2)) (.l (.c 3251 4177))) (.n 1000029742563 (.l (.c 2 181)) (.n 1000029742564 (.l (.c 3 43)) (.l (.c 2 2))))) (.n 1000029742568 (.n 1000029742566 (.l (.c 5 7)) (.n 1000029742567 (.l (.c 2 3)) (.l (.q (.P 1000029742567 2 [((.L 449),1,384360640589),((.P 21503 2 [((.L 827),1,12547)]),1,505838472991)]))))) (.n 1000029742569 (.l (.c 2 2)) (.n 1000029742570 (.l (.c 3 3)) (.l (.c 2 5)))))) (.n 1000029742576 (.n 1000029742573 (.n 1000029742572 (.l (.c 41 41)) (.l (.c 2 2))) (.n 1000029742574 (.l (.q (.P 1000029742573 2 [((.P 11905115983 2 [((.P 1984185997 2 [((.P 12719141 2 [((.L 47),1,3256567),((.L 1933),1,11534079)]),1,700730028)]),1,6047043039)]),1,557119768021)]))) (.n 1000029742575 (.l (.c 2 19)) (.l (.c 3 5))))) (.n 1000029742579 (.n 1000029742577 (.l (.c 2 2)) (.n 1000029742578 (.l (.c 53 151)) (.l (.c 2 3)))) (.n 1000029742580 (.l (.c 7 2671)) (.n 1000029742581 (.l (.c 2 2)) (.l (.c 3 103))))))) (.n 1000029742593 (.n 1000029742587 (.n 1000029742584 (.n 1000029742583 (.l (.c 2 13)) (.l (.c 29 211))) (.n 1000029742585 (.l (.c 2 2)) (.n 1000029742586 (.l (.c 5 163)) (.l (.c 2 7))))) (.n 1000029742590 (.n 1000029742588 (.l (.c 3 3)) (.n 1000029742589 (.l (.c 2 2)) (.l (.q (.P 1000029742589 2 [((.P 10976311 2 [((.P 4517 2 [((.L 1129),1,2108)]),1,6092416)]),1,226958347479)]))))) (.n 1000029742591 (.l (.c 2 3)) (.n 1000029742592 (.l (.c 11 1783)) (.l (.c 2 2)))))) (.n 1000029742599 (.n 1000029742596 (.n 1000029742594 (.l (.c 3 7)) (.n 1000029742595 (.l (.c 2 2866121)) (.l (.c 5 13)))) (.n 1000029742597 (.l (.c 2 2)) (.n 1000029742598 (.l (.c 37 86573)) (.l (.c 2 23))))) (.n 1000029742602 (.n 1000029742600 (.l (.c 3 131)) (.n 1000029742601 (.l (.c 2 2)) (.l (.c 193 2999)))) (.n 1000029742603 (.l (.c 2 3)) (.n 1000029742604 (.l (.c 113 503)) (.l (.c 2 2)))))))) (.n 1000029742628 (.n 1000029742616 (.n 1000029742610 (.n 1000029742607 (.n 1000029742606 (.l (.c 3 3)) (.l (.c 2 43))) (.n 1000029742608 (.l (.c 7 967)) (.n 1000029742609 (.l (.c 2 2)) (.l (.c 17 311))))) (.n 1000029742613 (.n 1000029742611 (.l (.c 2 5)) (.n 1000029742612 (.l (.c 3 3929)) (.l (.c 2 2)))) (.n 1000029742614 (.l (.c 11 1933)) (.n 1000029742615 (.l (.c 2 3)) (.l (.c 5 157)))))) (.n 1000029742622 (.n 1000029742619 (.n 1000029742617 (.l (.c 2 2)) (.n 1000029742618 (.l (.c 3 111253)) (.l (.c 2 67)))) (.n 1000029742620 (.l (.q (.P 1000029742619 2 [((.P 21506941 2 [((.L 13),2,14129329),((.L 101),1,19923692)]),1,632054464979)]))) (.n 1000029742621 (.l (.c 2 2)) (.l (.c 7 13))))) (.n 1000029742625 (.n 1000029742623 (.l (.c 2 1667)) (.n 1000029742624 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 1000029742626 (.l (.c 5 5)) (.n 1000029742627 (.l (.c 2 3)) (.l (.c 61 89))))))) (.n 1000029742639 (.n 1000029742633 (.n 1000029742630 (.n 1000029742629 (.l (.c 2 2)) (.l (.c 3 13163))) (.n 1000029742631 (.l (.c 2 5)) (.n 1000029742632 (.l (.c 19 116981)) (.l (.c 2 2))))) (.n 1000029742636 (.n 1000029742634 (.l (.c 547 5209)) (.n 1000029742635 (.l (.c 2 13)) (.l (.c 3 5)))) (.n 1000029742637 (.l (.c 2 2)) (.n 1000029742638 (.l (.q (.P 1000029742637 2 [((.P 7703 2 [((.P 3851 2 [((.L 5),2,3803),((.L 11),1,2407)]),1,2568)]),1,153152538337),((.P 33773 2 [((.P 8443 2 [((.L 3),2,5283),((.L 67),1,6328)]),1,29270)]),1,277406245557)]))) (.l (.c 2 3)))))) (.n 1000029742645 (.n 1000029742642 (.n 1000029742640 (.l (.c 149 18493)) (.n 1000029742641 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 1000029742643 (.l (.c 2 7)) (.n 1000029742644 (.l (.c 17 764471)) (.l (.c 2 2))))) (.n 1000029742648 (.n 1000029742646 (.l (.c 5 59)) (.n 1000029742647 (.l (.c 2 11)) (.l (.c 3 13)))) (.n 1000029742649 (.l (.c 2 2)) (.n 1000029742650 (.l (.c 7 43)) (.l (.c 2 3)))))))))⟩,
-  ⟨93,1000057226638,(.L 2),(.P 500028613319 2 [((.P 44179 2 [((.L 37),1,21975),((.L 199),1,3646)]),1,342388260625),((.P 435317 2 [((.L 2221),1,381407)]),1,340771931269)]),(.L 197),(.P 5076432623 2 [((.P 18260549 2 [((.P 4565137 2 [((.P 95107 2 [((.L 11),2,49671),((.L 131),1,47158)]),1,1906429)]),1,1217370)]),1,3746766285)]),(.n 1000057226685 (.n 1000057226662 (.n 1000057226650 (.n 1000057226644 (.n 1000057226641 (.n 1000057226640 (.l (.c 491 1439)) (.l (.c 2 2))) (.n 1000057226642 (.l (.c 11 37)) (.n 1000057226643 (.l (.c 2 3329)) (.l (.c 3 3))))) (.n 1000057226647 (.n 1000057226645 (.l (.c 2 2)) (.n 1000057226646 (.l (.c 5 17)) (.l (.c 2 3)))) (.n 1000057226648 (.l (.c 31 107)) (.n 1000057226649 (.l (.c 2 2)) (.l (.c 3 13)))))) (.n 1000057226656 (.n 1000057226653 (.n 1000057226651 (.l (.c 2 5)) (.n 1000057226652 (.l (.c 7 47)) (.l (.c 2 2)))) (.n 1000057226654 (.l (.c 1753 2069)) (.n 1000057226655 (.l (.c 2 33739)) (.l (.c 3 5))))) (.n 1000057226659 (.n 1000057226657 (.l (.c 2 2)) (.n 1000057226658 (.l (.q (.P 1000057226657 2 [((.P 3041 3 [((.L 2),5,1520),((.L 19),1,2503)]),1,756821194338),((.P 24527 2 [((.P 12263 2 [((.P 6131 2 [((.L 613),1,5256)]),1,4088)]),1,8176)]),1,861765179160)]))) (.l (.c 2 3)))) (.n 1000057226660 (.l (.q (.P 1000057226659 2 [((.P 553741543 2 [((.P 10254473 2 [((.P 1281809 2 [((.P 7283 2 [((.L 331),1,6064)]),1,901267)]),1,6554820)]),1,337746762)]),1,38553626438)]))) (.n 1000057226661 (.l (.c 2 2)) (.l (.c 3 3))))))) (.n 1000057226673 (.n 1000057226667 (.n 1000057226664 (.n 1000057226663 (.l (.c 2 13)) (.l (.c 11 19))) (.n 1000057226665 (.l (.c 2 2)) (.n 1000057226666 (.l (.c 5 7)) (.l (.c 2 29))))) (.n 1000057226670 (.n 1000057226668 (.l (.c 3 83)) (.n 1000057226669 (.l (.c 2 2)) (.l (.q (.P 1000057226669 2 [((.P 250014306667 2 [((.P 195967 5 [((.L 3),3,37154),((.L 191),1,56863)]),1,73124165207),((.P 212633 2 [((.P 3797 2 [((.L 73),1,3357)]),1,114465)]),1,60977228884)]),1,66670481778)]))))) (.n 1000057226671 (.l (.c 2 3)) (.n 1000057226672 (.l (.c 887 9439)) (.l (.c 2 2)))))) (.n 1000057226679 (.n 1000057226676 (.n 1000057226674 (.l (.c 3 139)) (.n 1000057226675 (.l (.c 2 11)) (.l (.c 5 5)))) (.n 1000057226677 (.l (.c 2 2)) (.n 1000057226678 (.l (.c 283 23887)) (.l (.c 2 23))))) (.n 1000057226682 (.n 1000057226680 (.l (.c 3 3)) (.n 1000057226681 (.l (.c 2 2)) (.l (.c 53 967)))) (.n 1000057226683 (.l (.c 2 3)) (.n 1000057226684 (.l (.q (.P 1000057226683 2 [((.P 64032349 2 [((.L 37),1,58753022),((.P 4973 2 [((.L 113),1,604)]),1,18085598)]),1,192987308195)]))) (.l (.c 2 2)))))))) (.n 1000057226708 (.n 1000057226696 (.n 1000057226690 (.n 1000057226687 (.n 1000057226686 (.l (.c 3 5)) (.l (.c 2 7))) (.n 1000057226688 (.l (.q (.P 1000057226687 2 [((.P 71432659049 2 [((.P 122316197 2 [((.P 30579049 2 [((.P 424709 2 [((.L 1193),1,414413)]),1,23200062)]),1,57080892)]),1,61864396445)]),1,404039478938)]))) (.n 1000057226689 (.l (.c 2 2)) (.l (.c 103 113))))) (.n 1000057226693 (.n 1000057226691 (.l (.c 2 5)) (.n 1000057226692 (.l (.c 3 151)) (.l (.c 2 2)))) (.n 1000057226694 (.l (.c 7 7)) (.n 1000057226695 (.l (.c 2 3)) (.l (.c 5 29)))))) (.n 1000057226702 (.n 1000057226699 (.n 1000057226697 (.l (.c 2 2)) (.n 1000057226698 (.l (.c 3 3)) (.l (.c 2 47)))) (.n 1000057226700 (.l (.c 179 271)) (.n 1000057226701 (.l (.c 2 2)) (.l (.c 13 19))))) (.n 1000057226705 (.n 1000057226703 (.l (.c 2 163483)) (.n 1000057226704 (.l (.c 3 173)) (.l (.c 2 2)))) (.n 1000057226706 (.l (.c 5 1361)) (.n 1000057226707 (.l (.c 2 3)) (.l (.c 7 11))))))) (.n 1000057226719 (.n 1000057226713 (.n 1000057226710 (.n 1000057226709 (.l (.c 2 2)) (.l (.c 3 31))) (.n 1000057226711 (.l (.c 2 5)) (.n 1000057226712 (.l (.q (.P 1000057226711 2 [((.P 218830903 2 [((.P 2145401 5 [((.L 5),2,1899978),((.L 631),1,1982613)]),1,105187212)]),1,340387630341)]))) (.l (.c 2 2))))) (.n 1000057226716 (.n 1000057226714 (.l (.c 17 461)) (.n 1000057226715 (.l (.c 2 7)) (.l (.c 3 3)))) (.n 1000057226717 (.l (.c 2 2)) (.n 1000057226718 (.l (.c 89 27883)) (.l (.c 2 3)))))) (.n 1000057226725 (.n 1000057226722 (.n 1000057226720 (.l (.q (.P 1000057226719 2 [((.L 1787),1,110945942196),((.P 770839 2 [((.P 128473 2 [((.L 53),1,74457),((.L 101),1,83792)]),1,611777)]),1,999484254354)]))) (.n 1000057226721 (.l (.c 2 2)) (.l (.c 3 7)))) (.n 1000057226723 (.l (.c 2 997)) (.n 1000057226724 (.l (.c 79 63601)) (.l (.c 2 2))))) (.n 1000057226728 (.n 1000057226726 (.l (.c 5 5)) (.n 1000057226727 (.l (.c 2 61)) (.l (.c 3 13)))) (.n 1000057226729 (.l (.c 2 2)) (.n 1000057226730 (.l (.c 11 739)) (.l (.c 2 3)))))))))⟩,
-  ⟨94,1000139889019,(.P 4789 2 [((.L 3),2,3752),((.L 19),1,2654)]),(.P 208841071 2 [((.P 19391 2 [((.L 277),1,2098)]),1,583447)]),(.L 197),(.P 5076852229 2 [((.P 248719 2 [((.P 41453 2 [((.L 241),1,27334)]),1,150021)]),1,4666500372)]),(.n 1000139889066 (.n 1000139889043 (.n 1000139889031 (.n 1000139889025 (.n 1000139889022 (.n 1000139889021 (.l (.c 2 2)) (.l (.c 3 7))) (.n 1000139889023 (.l (.c 2 1571)) (.n 1000139889024 (.l (.c 11 23)) (.l (.c 2 2))))) (.n 1000139889028 (.n 1000139889026 (.l (.c 5 5)) (.n 1000139889027 (.l (.c 2 17)) (.l (.c 3 89)))) (.n 1000139889029 (.l (.c 2 2)) (.n 1000139889030 (.l (.c 47 33301)) (.l (.c 2 3)))))) (.n 1000139889037 (.n 1000139889034 (.n 1000139889032 (.l (.c 2087 55001)) (.n 1000139889033 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 1000139889035 (.l (.c 2 11)) (.n 1000139889036 (.l (.c 5 7)) (.l (.c 2 2))))) (.n 1000139889040 (.n 1000139889038 (.l (.c 59 167)) (.n 1000139889039 (.l (.c 2 13007)) (.l (.c 3 101)))) (.n 1000139889041 (.l (.c 2 2)) (.n 1000139889042 (.l (.c 43 397)) (.l (.c 2 3))))))) (.n 1000139889054 (.n 1000139889048 (.n 1000139889045 (.n 1000139889044 (.l (.c 17 257)) (.l (.c 2 2))) (.n 1000139889046 (.l (.c 3 5)) (.n 1000139889047 (.l (.c 2 23)) (.l (.c 13 281))))) (.n 1000139889051 (.n 1000139889049 (.l (.c 2 2)) (.n 1000139889050 (.l (.c 7 29)) (.l (.c 2 5)))) (.n 1000139889052 (.l (.c 3 3)) (.n 1000139889053 (.l (.c 2 2)) (.l (.q (.P 1000139889053 2 [((.P 1753069 2 [((.L 139),1,1591034),((.L 1051),1,529876)]),1,361899800897)]))))))) (.n 1000139889060 (.n 1000139889057 (.n 1000139889055 (.l (.c 2 3)) (.n 1000139889056 (.l (.c 5 569)) (.l (.c 2 2)))) (.n 1000139889058 (.l (.c 3 137)) (.n 1000139889059 (.l (.c 2 14081)) (.l (.q (.P 1000139889059 2 [((.P 35513809 2 [((.P 67261 2 [((.L 19),1,11997),((.L 59),1,20374)]),1,34674825)]),1,918178028741)])))))) (.n 1000139889063 (.n 1000139889061 (.l (.c 2 2)) (.n 1000139889062 (.l (.q (.P 1000139889061 2 [((.P 25141777 2 [((.L 17),1,2747956),((.P 2801 3 [((.L 2),4,1400),((.L 5),2,2333)]),1,1376741)]),1,615171296029)]))) (.l (.c 2 61871)))) (.n 1000139889064 (.l (.c 3 7)) (.n 1000139889065 (.l (.c 2 2)) (.l (.c 5 227)))))))) (.n 1000139889089 (.n 1000139889077 (.n 1000139889071 (.n 1000139889068 (.n 1000139889067 (.l (.c 2 3)) (.l (.c 11 66973))) (.n 1000139889069 (.l (.c 2 2)) (.n 1000139889070 (.l (.c 3 3)) (.l (.c 2 5))))) (.n 1000139889074 (.n 1000139889072 (.l (.c 41 419)) (.n 1000139889073 (.l (.c 2 2)) (.l (.c 13 1493)))) (.n 1000139889075 (.l (.c 2 151)) (.n 1000139889076 (.l (.c 3 5)) (.l (.c 2 2)))))) (.n 1000139889083 (.n 1000139889080 (.n 1000139889078 (.l (.c 7 17)) (.n 1000139889079 (.l (.c 2 3)) (.l (.q (.P 1000139889079 2 [((.L 179),1,423940580286),((.P 9829 2 [((.L 3),3,9579),((.L 13),1,9580)]),1,20281079050)]))))) (.n 1000139889081 (.l (.c 2 2)) (.n 1000139889082 (.l (.c 3 37)) (.l (.c 2 97))))) (.n 1000139889086 (.n 1000139889084 (.l (.q (.P 1000139889083 2 [((.P 5155360253 2 [((.L 269),1,4766678680),((.P 14563 2 [((.L 809),1,12945)]),1,2915715368)]),1,855582348546)]))) (.n 1000139889085 (.l (.c 2 2)) (.l (.c 5 53)))) (.n 1000139889087 (.l (.c 2 13)) (.n 1000139889088 (.l (.c 3 3)) (.l (.c 2 2))))))) (.n 1000139889101 (.n 1000139889095 (.n 1000139889092 (.n 1000139889090 (.l (.c 11 19)) (.n 1000139889091 (.l (.c 2 3)) (.l (.c 7 317)))) (.n 1000139889093 (.l (.c 2 2)) (.n 1000139889094 (.l (.c 3 347)) (.l (.c 2 17))))) (.n 1000139889098 (.n 1000139889096 (.l (.c 5 859)) (.n 1000139889097 (.l (.c 2 2)) (.l (.c 683 1487)))) (.n 1000139889099 (.l (.c 2 7)) (.n 1000139889100 (.l (.c 3 13)) (.l (.c 2 2)))))) (.n 1000139889107 (.n 1000139889104 (.n 1000139889102 (.l (.c 149 2393)) (.n 1000139889103 (.l (.c 2 3)) (.l (.q (.P 1000139889103 2 [((.P 1966681 2 [((.L 3),4,481939),((.L 607),1,581871)]),1,593666853129)]))))) (.n 1000139889105 (.l (.c 2 2)) (.n 1000139889106 (.l (.c 3 3)) (.l (.c 2 83))))) (.n 1000139889110 (.n 1000139889108 (.l (.c 29 61)) (.n 1000139889109 (.l (.c 2 2)) (.l (.q (.P 1000139889109 2 [((.L 233),1,14403394444),((.P 607307 2 [((.P 6197 2 [((.L 1549),1,2892)]),1,578313)]),1,451942583704)]))))) (.n 1000139889111 (.l (.c 2 5)) (.n 1000139889112 (.l (.c 3 11)) (.l (.c 2 2)))))))))⟩,
-  ⟨95,981270902,(.L 2),(.P 490635451 2 [((.P 35171 2 [((.P 3517 2 [((.L 293),1,3158)]),1,18806)]),1,182787906)]),(.L 7),(.P 140181571 2 [((.L 199),1,74314812),((.P 2609 2 [((.L 163),1,1355)]),1,63171977)]),(.n 981270950 (.n 981270926 (.n 981270914 (.n 981270908 (.n 981270905 (.n 981270904 (.l (.c 3 19)) (.l (.c 2 2))) (.n 981270906 (.l (.c 5 523)) (.n 981270907 (.l (.c 2 3)) (.l (.c 71 2111))))) (.n 981270911 (.n 981270909 (.l (.c 2 2)) (.n 981270910 (.l (.c 3 3)) (.l (.c 2 5)))) (.n 981270912 (.l (.q (.P 981270911 2 [((.P 201493 2 [((.L 29),1,191137),((.L 193),1,192027)]),1,370939471)]))) (.n 981270913 (.l (.c 2 2)) (.l (.c 7 7)))))) (.n 981270920 (.n 981270917 (.n 981270915 (.l (.c 2 13)) (.n 981270916 (.l (.c 3 5)) (.l (.c 2 2)))) (.n 981270918 (.l (.c 11 11)) (.n 981270919 (.l (.c 2 3)) (.l (.c 23 859))))) (.n 981270923 (.n 981270921 (.l (.c 2 2)) (.n 981270922 (.l (.c 3 163)) (.l (.c 2 19)))) (.n 981270924 (.l (.c 17 571)) (.n 981270925 (.l (.c 2 2)) (.l (.c 5 5))))))) (.n 981270938 (.n 981270932 (.n 981270929 (.n 981270927 (.l (.c 2 3187)) (.n 981270928 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 981270930 (.l (.c 79 1867)) (.n 981270931 (.l (.c 2 3)) (.l (.c 31 1381))))) (.n 981270935 (.n 981270933 (.l (.c 2 2)) (.n 981270934 (.l (.c 3 151)) (.l (.c 2 7)))) (.n 981270936 (.l (.c 5 47)) (.n 981270937 (.l (.c 2 2)) (.l (.q (.P 981270937 2 [((.L 653),1,873629192),((.L 773),1,463584821)]))))))) (.n 981270944 (.n 981270941 (.n 981270939 (.l (.c 2 53)) (.n 981270940 (.l (.c 3 11)) (.l (.c 2 2)))) (.n 981270942 (.l (.c 7 19)) (.n 981270943 (.l (.c 2 3)) (.l (.q (.P 981270943 2 [((.P 7110659 2 [((.L 283),1,3018301),((.L 739),1,5952590)]),1,199771229)])))))) (.n 981270947 (.n 981270945 (.l (.c 2 2)) (.n 981270946 (.l (.c 3 3)) (.l (.c 2 251)))) (.n 981270948 (.l (.q (.P 981270947 2 [((.L 271),1,866727403),((.P 7213 2 [((.L 601),1,1890)]),1,966071414)]))) (.n 981270949 (.l (.c 2 2)) (.l (.c 59 61)))))))) (.n 981270973 (.n 981270961 (.n 981270955 (.n 981270952 (.n 981270951 (.l (.c 2 5)) (.l (.c 3 26423))) (.n 981270953 (.l (.c 2 2)) (.n 981270954 (.l (.c 13 13)) (.l (.c 2 3))))) (.n 981270958 (.n 981270956 (.l (.c 5 7)) (.n 981270957 (.l (.c 2 2)) (.l (.c 3 17)))) (.n 981270959 (.l (.c 2 41)) (.n 981270960 (.l (.q (.P 981270959 2 [((.L 167),1,477518879),((.L 547),1,89932684)]))) (.l (.c 2 2)))))) (.n 981270967 (.n 981270964 (.n 981270962 (.l (.c 11 127)) (.n 981270963 (.l (.c 2 7)) (.l (.c 3 3)))) (.n 981270965 (.l (.c 2 2)) (.n 981270966 (.l (.c 5 23)) (.l (.c 2 3))))) (.n 981270970 (.n 981270968 (.l (.q (.P 981270967 2 [((.P 12580397 2 [((.L 61),1,10728364),((.L 1097),1,11788018)]),1,438282281)]))) (.n 981270969 (.l (.c 2 2)) (.l (.c 3 7)))) (.n 981270971 (.l (.c 2 5)) (.n 981270972 (.l (.q (.P 981270971 2 [((.P 3383693 2 [((.P 65071 2 [((.L 3),3,32125),((.L 241),1,56536)]),1,1469560)]),1,960641499)]))) (.l (.c 2 2))))))) (.n 981270985 (.n 981270979 (.n 981270976 (.n 981270974 (.l (.q (.P 981270973 2 [((.P 2477957 2 [((.P 47653 2 [((.L 19),2,29409)]),1,25677)]),1,459030256)]))) (.n 981270975 (.l (.c 2 17)) (.l (.c 3 5)))) (.n 981270977 (.l (.c 2 2)) (.n 981270978 (.l (.q (.P 981270977 2 [((.P 2190337 5 [((.L 2),10,1095168),((.L 31),1,1387969)]),1,936024666)]))) (.l (.c 2 3))))) (.n 981270982 (.n 981270980 (.l (.c 13 19)) (.n 981270981 (.l (.c 2 2)) (.l (.c 3 3)))) (.n 981270983 (.l (.c 2 47)) (.n 981270984 (.l (.c 7 11)) (.l (.c 2 2)))))) (.n 981270991 (.n 981270988 (.n 981270986 (.l (.c 5 6857)) (.n 981270987 (.l (.c 2 83)) (.l (.c 3 197)))) (.n 981270989 (.l (.c 2 2)) (.n 981270990 (.l (.q (.P 981270989 2 [((.L 619),1,434791854),((.P 17231 2 [((.L 1723),1,3554)]),1,89709084)]))) (.l (.c 2 3))))) (.n 981270994 (.n 981270992 (.l (.c 17 53)) (.n 981270993 (.l (.c 2 2)) (.l (.c 3 31)))) (.n 981270995 (.l (.c 2 11)) (.n 981270996 (.l (.c 5 6869)) (.l (.c 2 2)))))))))⟩
-]
-private theorem chunk10a_ok : checkRange 91 96 chunk10a = true := by rfl
+-- (0,0,0) marks a prime. Other entries give three nontrivial factors.
+private abbrev Entry := ℕ × ℕ × ℕ
 
-private def chunk10b : List GapCert := [
-  ⟨96,1000030458143,(.L 1151),(.P 868836193 2 [((.L 197),1,95324448),((.P 6563 2 [((.L 193),1,4956)]),1,268676164)]),(.P 6581 2 [((.L 7),1,5982),((.L 47),1,1071)]),(.P 151957219 2 [((.P 3618029 2 [((.P 10163 2 [((.P 5081 2 [((.L 127),1,228)]),1,3388)]),1,239090)]),1,29774997)]),(.n 1000030458191 (.n 1000030458167 (.n 1000030458155 (.n 1000030458149 (.n 1000030458146 (.n 1000030458145 (.l (.c 2 2)) (.l (.c 5 1493))) (.n 1000030458147 (.l (.c 2 442817)) (.n 1000030458148 (.l (.c 3 7)) (.l (.c 2 2))))) (.n 1000030458152 (.n 1000030458150 (.l (.q (.P 1000030458149 2 [((.P 1827127 2 [((.L 17),1,184498),((.L 853),1,1269941)]),1,234568624759)]))) (.n 1000030458151 (.l (.c 2 3)) (.l (.c 23 191)))) (.n 1000030458153 (.l (.c 2 2)) (.n 1000030458154 (.l (.c 3 3329)) (.l (.c 2 7)))))) (.n 1000030458161 (.n 1000030458158 (.n 1000030458156 (.l (.c 5 163)) (.n 1000030458157 (.l (.c 2 2)) (.l (.c 61 1229)))) (.n 1000030458159 (.l (.c 2 29)) (.n 1000030458160 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 1000030458164 (.n 1000030458162 (.l (.c 7 34511)) (.n 1000030458163 (.l (.c 2 3)) (.l (.c 11 661)))) (.n 1000030458165 (.l (.c 2 2)) (.n 1000030458166 (.l (.c 3 5)) (.l (.c 2 151))))))) (.n 1000030458179 (.n 1000030458173 (.n 1000030458170 (.n 1000030458168 (.l (.c 13 13457)) (.n 1000030458169 (.l (.c 2 2)) (.l (.c 43 811)))) (.n 1000030458171 (.l (.c 2 5)) (.n 1000030458172 (.l (.c 3 19)) (.l (.c 2 2))))) (.n 1000030458176 (.n 1000030458174 (.l (.c 17 61297)) (.n 1000030458175 (.l (.c 2 3)) (.l (.c 5 5)))) (.n 1000030458177 (.l (.c 2 2)) (.n 1000030458178 (.l (.c 3 3)) (.l (.c 2 31)))))) (.n 1000030458185 (.n 1000030458182 (.n 1000030458180 (.l (.q (.P 1000030458179 2 [((.P 9587 2 [((.P 4793 2 [((.L 599),1,1936)]),1,3196)]),1,8137760322),((.P 25111 2 [((.L 3),4,13747),((.L 31),1,16154)]),1,443000298796)]))) (.n 1000030458181 (.l (.c 2 2)) (.l (.q (.P 1000030458181 2 [((.P 2683 2 [((.L 149),1,251)]),1,144000923411),((.P 477857 2 [((.L 109),1,137132),((.L 137),1,346612)]),1,92793449717)]))))) (.n 1000030458183 (.l (.c 2 7)) (.n 1000030458184 (.l (.c 3 53)) (.l (.c 2 2))))) (.n 1000030458188 (.n 1000030458186 (.l (.c 5 11)) (.n 1000030458187 (.l (.c 2 3)) (.l (.c 29 89)))) (.n 1000030458189 (.l (.c 2 2)) (.n 1000030458190 (.l (.c 3 7)) (.l (.c 2 5)))))))) (.n 1000030458215 (.n 1000030458203 (.n 1000030458197 (.n 1000030458194 (.n 1000030458192 (.l (.q (.P 1000030458191 2 [((.L 601),1,759139035259),((.P 515153 2 [((.P 2927 2 [((.L 11),1,1001),((.L 19),1,723)]),1,434770)]),1,984617774993)]))) (.n 1000030458193 (.l (.c 2 2)) (.l (.c 13 2347)))) (.n 1000030458195 (.l (.c 2 46997)) (.n 1000030458196 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 1000030458200 (.n 1000030458198 (.l (.c 23 59)) (.n 1000030458199 (.l (.c 2 3)) (.l (.q (.P 1000030458199 2 [((.P 166671743033 2 [((.P 149884661 2 [((.L 619),1,93042738),((.P 12107 2 [((.P 6053 2 [((.L 89),1,2982)]),1,4036)]),1,53319508)]),1,40772684930)]),1,31746998673)]))))) (.n 1000030458201 (.l (.c 2 2)) (.n 1000030458202 (.l (.c 3 71)) (.l (.c 2 6547)))))) (.n 1000030458209 (.n 1000030458206 (.n 1000030458204 (.l (.c 7 19697)) (.n 1000030458205 (.l (.c 2 2)) (.l (.c 5 79)))) (.n 1000030458207 (.l (.c 2 13)) (.n 1000030458208 (.l (.c 3 11)) (.l (.c 2 2))))) (.n 1000030458212 (.n 1000030458210 (.l (.c 19 31)) (.n 1000030458211 (.l (.c 2 3)) (.l (.q (.P 1000030458211 2 [((.P 4762049801 2 [((.P 1253171 2 [((.L 113),1,776977),((.L 1109),1,105336)]),1,2531628879)]),1,283465295791)]))))) (.n 1000030458213 (.l (.c 2 2)) (.n 1000030458214 (.l (.c 3 3)) (.l (.c 2 37))))))) (.n 1000030458227 (.n 1000030458221 (.n 1000030458218 (.n 1000030458216 (.l (.c 5 1307)) (.n 1000030458217 (.l (.c 2 2)) (.l (.c 7 571)))) (.n 1000030458219 (.l (.c 2 11)) (.n 1000030458220 (.l (.c 3 13)) (.l (.c 2 2))))) (.n 1000030458224 (.n 1000030458222 (.l (.c 157 1181)) (.n 1000030458223 (.l (.c 2 3)) (.l (.q (.P 1000030458223 2 [((.P 55557247679 2 [((.P 27778623839 2 [((.P 5235323 2 [((.P 16673 2 [((.L 521),1,4063)]),1,33928)]),1,687220382)]),1,18519082560)]),1,386487855039)]))))) (.n 1000030458225 (.l (.c 2 2)) (.n 1000030458226 (.l (.c 3 5)) (.l (.c 2 41)))))) (.n 1000030458233 (.n 1000030458230 (.n 1000030458228 (.l (.q (.P 1000030458227 2 [((.P 14591 2 [((.L 1459),1,11011)]),1,287857375206),((.P 835823 2 [((.L 31),1,313995),((.L 61),1,812265)]),1,594463592443)]))) (.n 1000030458229 (.l (.c 2 2)) (.l (.c 11 73)))) (.n 1000030458231 (.l (.c 2 5)) (.n 1000030458232 (.l (.c 3 3)) (.l (.c 2 2))))) (.n 1000030458236 (.n 1000030458234 (.l (.q (.P 1000030458233 2 [((.P 2503 2 [((.L 139),1,920)]),1,533806967223),((.P 33997 2 [((.P 2833 2 [((.L 59),1,2084)]),1,11598)]),1,222543366560)]))) (.n 1000030458235 (.l (.c 2 3)) (.l (.c 5 863)))) (.n 1000030458237 (.l (.c 2 2)) (.n 1000030458238 (.l (.c 3 21011)) (.l (.c 2 7)))))))))⟩,
-  ⟨97,1000085121577,(.P 158113 3 [((.L 3),4,126898),((.L 61),1,72071)]),(.P 6325129 7 [((.L 3),4,3084232),((.L 227),1,5734571)]),(.L 2),(.P 500042560837 2 [((.P 2809291 2 [((.P 8513 5 [((.L 2),6,4256),((.L 19),1,2070)]),1,1655507)]),1,193323166338)]),(.n 1000085121626 (.n 1000085121602 (.n 1000085121590 (.n 1000085121584 (.n 1000085121581 (.n 1000085121579 (.l (.c 2 73)) (.n 1000085121580 (.l (.c 3 59)) (.l (.c 2 2)))) (.n 1000085121582 (.l (.c 7 13)) (.n 1000085121583 (.l (.c 2 3)) (.l (.q (.P 1000085121583 2 [((.P 1224703 2 [((.P 3581 2 [((.L 179),1,1649)]),1,385852)]),1,722978643167)])))))) (.n 1000085121587 (.n 1000085121585 (.l (.c 2 2)) (.n 1000085121586 (.l (.c 3 3)) (.l (.c 2 487)))) (.n 1000085121588 (.l (.c 101 191)) (.n 1000085121589 (.l (.c 2 2)) (.l (.c 19 6599)))))) (.n 1000085121596 (.n 1000085121593 (.n 1000085121591 (.l (.c 2 5)) (.n 1000085121592 (.l (.c 3 4813)) (.l (.c 2 2)))) (.n 1000085121594 (.l (.q (.P 1000085121593 2 [((.P 18481 13 [((.L 2),4,9240),((.L 11),1,12344)]),1,672011804377),((.P 233251 2 [((.L 5),3,48940),((.L 311),1,125766)]),1,705296602588)]))) (.n 1000085121595 (.l (.c 2 3)) (.l (.c 5 7))))) (.n 1000085121599 (.n 1000085121597 (.l (.c 2 2)) (.n 1000085121598 (.l (.c 3 1789)) (.l (.c 2 71)))) (.n 1000085121600 (.l (.c 41 61)) (.n 1000085121601 (.l (.c 2 2)) (.l (.c 389 82067))))))) (.n 1000085121614 (.n 1000085121608 (.n 1000085121605 (.n 1000085121603 (.l (.c 2 7)) (.n 1000085121604 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 1000085121606 (.l (.c 5 17)) (.n 1000085121607 (.l (.c 2 3)) (.l (.c 11 13))))) (.n 1000085121611 (.n 1000085121609 (.l (.c 2 2)) (.n 1000085121610 (.l (.c 3 7)) (.l (.c 2 5)))) (.n 1000085121612 (.l (.q (.P 1000085121611 2 [((.P 3767 2 [((.L 269),1,1037)]),1,834568081428),((.P 190997 2 [((.P 3673 2 [((.L 3),3,2832),((.L 17),1,3253)]),1,84069)]),1,127907872931)]))) (.n 1000085121613 (.l (.c 2 2)) (.l (.c 757 11161)))))) (.n 1000085121620 (.n 1000085121617 (.n 1000085121615 (.l (.c 2 919)) (.n 1000085121616 (.l (.c 3 5)) (.l (.c 2 2)))) (.n 1000085121618 (.l (.c 821 827)) (.n 1000085121619 (.l (.c 2 3)) (.l (.c 127 1229))))) (.n 1000085121623 (.n 1000085121621 (.l (.c 2 2)) (.n 1000085121622 (.l (.c 3 3)) (.l (.c 2 17)))) (.n 1000085121624 (.l (.c 7 79)) (.n 1000085121625 (.l (.c 2 2)) (.l (.c 5 5)))))))) (.n 1000085121650 (.n 1000085121638 (.n 1000085121632 (.n 1000085121629 (.n 1000085121627 (.l (.c 2 7867)) (.n 1000085121628 (.l (.c 3 19)) (.l (.c 2 2)))) (.n 1000085121630 (.l (.c 11 313)) (.n 1000085121631 (.l (.c 2 3)) (.l (.c 89 109))))) (.n 1000085121635 (.n 1000085121633 (.l (.c 2 2)) (.n 1000085121634 (.l (.c 3 13)) (.l (.c 2 212369)))) (.n 1000085121636 (.l (.c 5 193)) (.n 1000085121637 (.l (.c 2 2)) (.l (.c 7 183877)))))) (.n 1000085121644 (.n 1000085121641 (.n 1000085121639 (.l (.c 2 59)) (.n 1000085121640 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 1000085121642 (.l (.c 53 19183)) (.n 1000085121643 (.l (.c 2 3)) (.l (.c 113 211))))) (.n 1000085121647 (.n 1000085121645 (.l (.c 2 2)) (.n 1000085121646 (.l (.c 3 5)) (.l (.c 2 13)))) (.n 1000085121648 (.l (.q (.P 1000085121647 2 [((.P 8861 2 [((.L 443),1,2152)]),1,737427907536),((.P 228469 2 [((.L 79),1,55387),((.L 241),1,134133)]),1,685405209206)]))) (.n 1000085121649 (.l (.c 2 2)) (.l (.q (.P 1000085121649 2 [((.L 1663),1,310884207699),((.P 4457 2 [((.L 557),1,4055)]),1,167115244664)])))))))) (.n 1000085121662 (.n 1000085121656 (.n 1000085121653 (.n 1000085121651 (.l (.c 2 5)) (.n 1000085121652 (.l (.c 3 7)) (.l (.c 2 2)))) (.n 1000085121654 (.l (.c 23 439)) (.n 1000085121655 (.l (.c 2 3)) (.l (.c 5 743))))) (.n 1000085121659 (.n 1000085121657 (.l (.c 2 2)) (.n 1000085121658 (.l (.c 3 3)) (.l (.c 2 7)))) (.n 1000085121660 (.l (.c 13 8627)) (.n 1000085121661 (.l (.c 2 2)) (.l (.c 43 16879)))))) (.n 1000085121668 (.n 1000085121665 (.n 1000085121663 (.l (.c 2 11)) (.n 1000085121664 (.l (.c 3 137)) (.l (.c 2 2)))) (.n 1000085121666 (.l (.c 5 7)) (.n 1000085121667 (.l (.c 2 3)) (.l (.c 569 2081))))) (.n 1000085121671 (.n 1000085121669 (.l (.c 2 2)) (.n 1000085121670 (.l (.c 3 67)) (.l (.c 2 5)))) (.n 1000085121672 (.l (.q (.P 1000085121671 2 [((.P 763423757 2 [((.P 1967587 2 [((.P 8863 2 [((.L 211),1,5958)]),1,917411)]),1,183443312)]),1,231990979286)]))) (.n 1000085121673 (.l (.c 2 2)) (.l (.c 11 17)))))))))⟩,
-  ⟨98,1000022670617,(.L 313),(.P 3194960609 2 [((.P 14263217 2 [((.P 81041 2 [((.L 1013),1,12252)]),1,12266681)]),1,2466902429)]),(.L 5),(.P 200004534143 2 [((.P 14286038153 2 [((.P 1785754769 2 [((.P 15944239 2 [((.P 885791 2 [((.L 283),1,803296),((.L 313),1,760656)]),1,14609607)]),1,513490975)]),1,12493280424)]),1,32864078979)]),(.n 1000022670666 (.n 1000022670642 (.n 1000022670630 (.n 1000022670624 (.n 1000022670621 (.n 1000022670619 (.l (.c 2 3)) (.n 1000022670620 (.l (.c 7 7)) (.l (.c 2 2)))) (.n 1000022670622 (.l (.c 3 3)) (.n 1000022670623 (.l (.c 2 19)) (.l (.q (.P 1000022670623 2 [((.P 17532569 2 [((.P 4357 2 [((.L 11),2,3605)]),1,14388707)]),1,778889578107)])))))) (.n 1000022670627 (.n 1000022670625 (.l (.c 2 2)) (.n 1000022670626 (.l (.c 5 5)) (.l (.c 2 7)))) (.n 1000022670628 (.l (.c 3 23)) (.n 1000022670629 (.l (.c 2 2)) (.l (.c 857 2711)))))) (.n 1000022670636 (.n 1000022670633 (.n 1000022670631 (.l (.c 2 3)) (.n 1000022670632 (.l (.q (.P 1000022670631 2 [((.P 3703787669 2 [((.P 3761 3 [((.L 2),4,1880),((.L 47),1,1463)]),1,2247625160),((.P 35171 2 [((.P 3517 2 [((.L 293),1,3158)]),1,18806)]),1,1835652418)]),1,394058593503)]))) (.l (.c 2 2)))) (.n 1000022670634 (.l (.c 3 7)) (.n 1000022670635 (.l (.c 2 13)) (.l (.c 5 4603))))) (.n 1000022670639 (.n 1000022670637 (.l (.c 2 2)) (.n 1000022670638 (.l (.c 31 31)) (.l (.c 2 746231)))) (.n 1000022670640 (.l (.c 3 3)) (.n 1000022670641 (.l (.c 2 2)) (.l (.c 19 7717))))))) (.n 1000022670654 (.n 1000022670648 (.n 1000022670645 (.n 1000022670643 (.l (.c 2 3)) (.n 1000022670644 (.l (.c 17 29)) (.l (.c 2 2)))) (.n 1000022670646 (.l (.c 3 5)) (.n 1000022670647 (.l (.c 2 34549)) (.l (.c 7 11))))) (.n 1000022670651 (.n 1000022670649 (.l (.c 2 2)) (.n 1000022670650 (.l (.c 199 17359)) (.l (.c 2 5)))) (.n 1000022670652 (.l (.c 3 673)) (.n 1000022670653 (.l (.c 2 2)) (.l (.c 47 61)))))) (.n 1000022670660 (.n 1000022670657 (.n 1000022670655 (.l (.c 2 3)) (.n 1000022670656 (.l (.c 5 457)) (.l (.c 2 2)))) (.n 1000022670658 (.l (.c 3 3)) (.n 1000022670659 (.l (.c 2 11)) (.l (.q (.P 1000022670659 2 [((.P 77437097 2 [((.P 79997 2 [((.P 2857 5 [((.L 2),3,1428),((.L 17),1,1949)]),1,66407)]),1,44200115)]),1,799045747067)])))))) (.n 1000022670663 (.n 1000022670661 (.l (.c 2 2)) (.n 1000022670662 (.l (.c 7 101)) (.l (.c 2 73)))) (.n 1000022670664 (.l (.c 3 3407)) (.n 1000022670665 (.l (.c 2 2)) (.l (.c 5 431)))))))) (.n 1000022670690 (.n 1000022670678 (.n 1000022670672 (.n 1000022670669 (.n 1000022670667 (.l (.c 2 3)) (.n 1000022670668 (.l (.c 163 3821)) (.l (.c 2 2)))) (.n 1000022670670 (.l (.c 3 11)) (.n 1000022670671 (.l (.c 2 5)) (.l (.q (.P 1000022670671 2 [((.P 100002267067 2 [((.P 3969289 2 [((.L 29),1,1898132),((.L 1901),1,1659431)]),1,51176914520)]),1,918886911467)])))))) (.n 1000022670675 (.n 1000022670673 (.l (.c 2 2)) (.n 1000022670674 (.l (.c 13 23)) (.l (.c 2 1481)))) (.n 1000022670676 (.l (.c 3 3)) (.n 1000022670677 (.l (.c 2 2)) (.l (.c 17 126713)))))) (.n 1000022670684 (.n 1000022670681 (.n 1000022670679 (.l (.c 2 3)) (.n 1000022670680 (.l (.c 19 283)) (.l (.c 2 2)))) (.n 1000022670682 (.l (.c 3 53)) (.n 1000022670683 (.l (.c 2 7)) (.l (.q (.P 1000022670683 2 [((.P 94709 2 [((.P 23677 2 [((.L 1973),1,8511)]),1,6314)]),1,797033839501),((.P 754207 2 [((.L 337),1,656059),((.L 373),1,221527)]),1,634132387996)])))))) (.n 1000022670687 (.n 1000022670685 (.l (.c 2 2)) (.n 1000022670686 (.l (.c 5 223)) (.l (.c 2 13)))) (.n 1000022670688 (.l (.c 3 89)) (.n 1000022670689 (.l (.c 2 2)) (.l (.c 7 5281))))))) (.n 1000022670702 (.n 1000022670696 (.n 1000022670693 (.n 1000022670691 (.l (.c 2 3)) (.n 1000022670692 (.l (.c 11 11)) (.l (.c 2 2)))) (.n 1000022670694 (.l (.c 3 3)) (.n 1000022670695 (.l (.c 2 17)) (.l (.c 5 131))))) (.n 1000022670699 (.n 1000022670697 (.l (.c 2 2)) (.n 1000022670698 (.l (.c 43 773)) (.l (.c 2 19)))) (.n 1000022670700 (.l (.c 3 13)) (.n 1000022670701 (.l (.c 2 2)) (.l (.c 29 67)))))) (.n 1000022670708 (.n 1000022670705 (.n 1000022670703 (.l (.c 2 3)) (.n 1000022670704 (.l (.c 7 1153)) (.l (.c 2 2)))) (.n 1000022670706 (.l (.c 3 5)) (.n 1000022670707 (.l (.c 2 5077)) (.l (.c 157 211))))) (.n 1000022670711 (.n 1000022670709 (.l (.c 2 2)) (.n 1000022670710 (.l (.q (.P 1000022670709 2 [((.P 3163 2 [((.L 17),1,498),((.L 31),1,304)]),1,423723259232),((.P 371083 2 [((.P 2689 13 [((.L 2),7,1344)]),1,244738)]),1,173498146832)]))) (.l (.c 2 5)))) (.n 1000022670713 (.n 1000022670712 (.l (.c 3 3)) (.l (.c 2 2))) (.n 1000022670714 (.l (.c 11 37)) (.l (.c 2 3)))))))))⟩,
-  ⟨99,1000706033083,(.P 4723 2 [((.L 787),1,2399)]),(.P 211879321 2 [((.P 1765661 2 [((.P 6791 2 [((.L 97),1,3629)]),1,999359)]),1,128793510)]),(.L 2),(.P 500353016591 2 [((.L 1493),1,492719196287),((.P 154439 2 [((.L 2087),1,10669)]),1,62140452826)]),(.n 1000706033133 (.n 1000706033108 (.n 1000706033096 (.n 1000706033090 (.n 1000706033087 (.n 1000706033085 (.l (.c 2 2)) (.n 1000706033086 (.l (.c 3 5)) (.l (.c 2 5503)))) (.n 1000706033088 (.l (.c 31 241567)) (.n 1000706033089 (.l (.c 2 2)) (.l (.c 7 229))))) (.n 1000706033093 (.n 1000706033091 (.l (.c 2 5)) (.n 1000706033092 (.l (.c 3 3461)) (.l (.c 2 2)))) (.n 1000706033094 (.l (.c 13 1301)) (.n 1000706033095 (.l (.c 2 3)) (.l (.c 5 59)))))) (.n 1000706033102 (.n 1000706033099 (.n 1000706033097 (.l (.c 2 2)) (.n 1000706033098 (.l (.c 3 3)) (.l (.c 2 1361)))) (.n 1000706033100 (.l (.q (.P 1000706033099 2 [((.P 367636309 2 [((.P 2356643 2 [((.P 69313 2 [((.L 19),2,3380)]),1,2281157)]),1,261247159)]),1,743924733619)]))) (.n 1000706033101 (.l (.c 2 2)) (.l (.c 173 449))))) (.n 1000706033105 (.n 1000706033103 (.l (.c 2 41)) (.n 1000706033104 (.l (.c 3 7)) (.l (.c 2 2)))) (.n 1000706033106 (.l (.c 5 1693)) (.n 1000706033107 (.l (.c 2 3)) (.l (.c 11 17))))))) (.n 1000706033120 (.n 1000706033114 (.n 1000706033111 (.n 1000706033109 (.l (.c 2 2)) (.n 1000706033110 (.l (.c 3 435907)) (.l (.c 2 5)))) (.n 1000706033112 (.l (.c 37 37)) (.n 1000706033113 (.l (.c 2 2)) (.l (.q (.P 1000706033113 2 [((.P 318290723 2 [((.P 2697379 2 [((.P 449563 2 [((.L 2417),1,260880)]),1,2140777)]),1,288368641)]),1,328112003262)])))))) (.n 1000706033117 (.n 1000706033115 (.l (.c 2 67)) (.n 1000706033116 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 1000706033118 (.l (.c 7 1009)) (.n 1000706033119 (.l (.c 2 3)) (.l (.c 13 90191)))))) (.n 1000706033126 (.n 1000706033123 (.n 1000706033121 (.l (.c 2 2)) (.n 1000706033122 (.l (.c 3 1039)) (.l (.c 2 47)))) (.n 1000706033124 (.l (.q (.P 1000706033123 2 [((.P 74177 3 [((.L 2),6,37088),((.L 61),1,49390)]),1,913038039504),((.P 143519 2 [((.L 983),1,123382)]),1,119371795104)]))) (.n 1000706033125 (.l (.c 2 2)) (.l (.c 5 5))))) (.n 1000706033129 (.n 1000706033127 (.l (.c 2 23)) (.n 1000706033128 (.l (.c 3 971)) (.l (.c 2 2)))) (.n 1000706033131 (.n 1000706033130 (.l (.c 11 193)) (.l (.c 2 3))) (.n 1000706033132 (.l (.c 7 107)) (.l (.c 2 2)))))))) (.n 1000706033157 (.n 1000706033145 (.n 1000706033139 (.n 1000706033136 (.n 1000706033134 (.l (.c 3 3)) (.n 1000706033135 (.l (.c 2 19)) (.l (.c 5 3793)))) (.n 1000706033137 (.l (.c 2 2)) (.n 1000706033138 (.l (.c 761 941)) (.l (.c 2 7))))) (.n 1000706033142 (.n 1000706033140 (.l (.c 3 29)) (.n 1000706033141 (.l (.c 2 2)) (.l (.c 17 71)))) (.n 1000706033143 (.l (.c 2 3)) (.n 1000706033144 (.l (.c 41 6037)) (.l (.c 2 2)))))) (.n 1000706033151 (.n 1000706033148 (.n 1000706033146 (.l (.c 3 5)) (.n 1000706033147 (.l (.c 2 157)) (.l (.c 43 149837)))) (.n 1000706033149 (.l (.c 2 2)) (.n 1000706033150 (.l (.c 23 31)) (.l (.c 2 5))))) (.n 1000706033154 (.n 1000706033152 (.l (.c 3 3)) (.n 1000706033153 (.l (.c 2 2)) (.l (.c 19 19)))) (.n 1000706033155 (.l (.c 2 3)) (.n 1000706033156 (.l (.c 5 109)) (.l (.c 2 2))))))) (.n 1000706033169 (.n 1000706033163 (.n 1000706033160 (.n 1000706033158 (.l (.c 3 61)) (.n 1000706033159 (.l (.c 2 13)) (.l (.c 7 709)))) (.n 1000706033161 (.l (.c 2 2)) (.n 1000706033162 (.l (.q (.P 1000706033161 2 [((.P 4111 2 [((.L 137),1,2545)]),1,639848849890),((.P 676171 3 [((.L 11),1,527730),((.L 683),1,227153)]),1,621359239252)]))) (.l (.c 2 11))))) (.n 1000706033166 (.n 1000706033164 (.l (.c 3 41801)) (.n 1000706033165 (.l (.c 2 2)) (.l (.c 5 103)))) (.n 1000706033167 (.l (.c 2 3)) (.n 1000706033168 (.l (.q (.P 1000706033167 2 [((.P 23826334123 2 [((.P 1469129 2 [((.L 409),1,1162864),((.L 449),1,303961)]),1,18058835317)]),1,875418846157)]))) (.l (.c 2 2)))))) (.n 1000706033175 (.n 1000706033172 (.n 1000706033170 (.l (.c 3 3)) (.n 1000706033171 (.l (.c 2 5)) (.l (.c 13 97)))) (.n 1000706033173 (.l (.c 2 2)) (.n 1000706033174 (.l (.c 7 11)) (.l (.c 2 20161))))) (.n 1000706033178 (.n 1000706033176 (.l (.c 3 5)) (.n 1000706033177 (.l (.c 2 2)) (.l (.c 53 331)))) (.n 1000706033180 (.n 1000706033179 (.l (.c 2 3)) (.l (.c 1031 1993))) (.n 1000706033181 (.l (.c 2 2)) (.l (.c 3 67)))))))))⟩,
-  ⟨100,1000244577577,(.L 7),(.P 142892082511 2 [((.P 164243773 2 [((.L 193),1,153955012),((.L 307),1,136405405)]),1,69607531371)]),(.L 311),(.P 3216220507 2 [((.L 2239),1,1766655699),((.P 8867 2 [((.L 13),1,7391),((.L 31),1,3741)]),1,402871982)]),(.n 1000244577627 (.n 1000244577602 (.n 1000244577590 (.n 1000244577584 (.n 1000244577581 (.n 1000244577579 (.l (.c 2 811)) (.n 1000244577580 (.l (.c 3 13)) (.l (.c 2 2)))) (.n 1000244577582 (.l (.c 47 1877)) (.n 1000244577583 (.l (.c 2 3)) (.l (.q (.P 1000244577583 2 [((.P 276463399 2 [((.P 3061 3 [((.L 3),2,1853),((.L 17),1,985)]),1,254733344),((.P 15053 2 [((.L 53),1,11650),((.L 71),1,1120)]),1,167815122)]),1,345858775383)])))))) (.n 1000244577587 (.n 1000244577585 (.l (.c 2 2)) (.n 1000244577586 (.l (.c 3 5)) (.l (.c 2 179)))) (.n 1000244577588 (.l (.c 71 83)) (.n 1000244577589 (.l (.c 2 2)) (.l (.q (.P 1000244577589 2 [((.P 4387037621 2 [((.P 4476569 2 [((.P 559571 2 [((.P 5087 2 [((.P 2543 2 [((.L 31),1,2201),((.L 41),1,1499)]),1,1696)]),1,315337)]),1,3967469)]),1,3026063710)]),1,173769844745)]))))))) (.n 1000244577596 (.n 1000244577593 (.n 1000244577591 (.l (.c 2 5)) (.n 1000244577592 (.l (.c 3 3)) (.l (.c 2 2)))) (.n 1000244577594 (.l (.c 17 79)) (.n 1000244577595 (.l (.c 2 3)) (.l (.c 5 73))))) (.n 1000244577599 (.n 1000244577597 (.l (.c 2 2)) (.n 1000244577598 (.l (.c 3 617)) (.l (.c 2 7)))) (.n 1000244577600 (.l (.c 29 953)) (.n 1000244577601 (.l (.c 2 2)) (.l (.c 313 182641))))))) (.n 1000244577614 (.n 1000244577608 (.n 1000244577605 (.n 1000244577603 (.l (.c 2 24977)) (.n 1000244577604 (.l (.c 3 57131)) (.l (.c 2 2)))) (.n 1000244577606 (.l (.c 5 7)) (.n 1000244577607 (.l (.c 2 3)) (.l (.c 11 19))))) (.n 1000244577611 (.n 1000244577609 (.l (.c 2 2)) (.n 1000244577610 (.l (.c 3 3)) (.l (.c 2 5)))) (.n 1000244577612 (.l (.q (.P 1000244577611 2 [((.L 1187),1,107772340503),((.P 120899 2 [((.P 60449 2 [((.L 1889),1,21901)]),1,40300)]),1,540982089691)]))) (.n 1000244577613 (.l (.c 2 2)) (.l (.c 2213 13687)))))) (.n 1000244577620 (.n 1000244577617 (.n 1000244577615 (.l (.c 2 1549)) (.n 1000244577616 (.l (.c 3 5)) (.l (.c 2 2)))) (.n 1000244577618 (.l (.c 23 35317)) (.n 1000244577619 (.l (.c 2 3)) (.l (.c 7 1931))))) (.n 1000244577623 (.n 1000244577621 (.l (.c 2 2)) (.n 1000244577622 (.l (.c 3 37)) (.l (.c 2 109)))) (.n 1000244577625 (.n 1000244577624 (.l (.q (.P 1000244577623 2 [((.P 46691 2 [((.L 23),1,25839),((.L 29),1,38879)]),1,652594593473),((.P 98269 2 [((.L 431),1,42651)]),1,644261132807)]))) (.l (.c 2 2))) (.n 1000244577626 (.l (.c 5 5)) (.l (.c 2 7)))))))) (.n 1000244577652 (.n 1000244577639 (.n 1000244577633 (.n 1000244577630 (.n 1000244577628 (.l (.c 3 3)) (.n 1000244577629 (.l (.c 2 2)) (.l (.c 11 379)))) (.n 1000244577631 (.l (.c 2 3)) (.n 1000244577632 (.l (.c 13 19121)) (.l (.c 2 2))))) (.n 1000244577636 (.n 1000244577634 (.l (.c 3 7)) (.n 1000244577635 (.l (.c 2 59)) (.l (.c 5 277)))) (.n 1000244577637 (.l (.c 2 2)) (.n 1000244577638 (.l (.c 1367 3709)) (.l (.c 2 113)))))) (.n 1000244577645 (.n 1000244577642 (.n 1000244577640 (.l (.c 3 233)) (.n 1000244577641 (.l (.c 2 2)) (.l (.q (.P 1000244577641 2 [((.P 14119771 2 [((.L 71),1,11450397),((.L 947),1,12142053)]),1,560735266375)]))))) (.n 1000244577643 (.l (.c 2 3)) (.n 1000244577644 (.l (.q (.P 1000244577643 2 [((.P 53142311 2 [((.P 408787 2 [((.P 9733 2 [((.L 811),1,3299)]),1,97621)]),1,5684277)]),1,182354911854)]))) (.l (.c 2 2))))) (.n 1000244577648 (.n 1000244577646 (.l (.c 3 3)) (.n 1000244577647 (.l (.c 2 56443)) (.l (.c 7 157)))) (.n 1000244577650 (.n 1000244577649 (.l (.c 2 2)) (.l (.c 67 123727))) (.n 1000244577651 (.l (.c 2 5)) (.l (.c 3 11))))))) (.n 1000244577664 (.n 1000244577658 (.n 1000244577655 (.n 1000244577653 (.l (.c 2 2)) (.n 1000244577654 (.l (.c 53 309899)) (.l (.c 2 3)))) (.n 1000244577656 (.l (.c 5 107)) (.n 1000244577657 (.l (.c 2 2)) (.l (.c 3 13))))) (.n 1000244577661 (.n 1000244577659 (.l (.c 2 31)) (.n 1000244577660 (.l (.c 2417 3499)) (.l (.c 2 2)))) (.n 1000244577662 (.l (.c 7 17)) (.n 1000244577663 (.l (.c 2 11)) (.l (.c 3 3)))))) (.n 1000244577670 (.n 1000244577667 (.n 1000244577665 (.l (.c 2 2)) (.n 1000244577666 (.l (.c 5 109201)) (.l (.c 2 3)))) (.n 1000244577668 (.l (.q (.P 1000244577667 2 [((.P 5485421 2 [((.P 274271 2 [((.P 27427 2 [((.L 653),1,12243)]),1,169174)]),1,2048942)]),1,598155552079)]))) (.n 1000244577669 (.l (.c 2 2)) (.l (.c 3 2155667))))) (.n 1000244577673 (.n 1000244577671 (.l (.c 2 5)) (.n 1000244577672 (.l (.c 197 271)) (.l (.c 2 2)))) (.n 1000244577675 (.n 1000244577674 (.l (.c 11 11)) (.l (.c 2 3571))) (.n 1000244577676 (.l (.c 3 5)) (.l (.c 2 2)))))))))⟩
-]
-private theorem chunk10b_ok : checkRange 96 101 chunk10b = true := by rfl
+private def exclude (m : ℕ) (e : Entry) : Bool :=
+  if e.1 = 0 then primeCheck m else
+    decide (2 ≤ e.1 ∧ 2 ≤ e.2.1 ∧ 2 ≤ e.2.2 ∧ m = e.1 * e.2.1 * e.2.2)
 
+private theorem exclude_sound {m : ℕ} {e : Entry} (h : exclude m e = true) : ¬ IsSemiprime m := by
+  unfold exclude at h
+  split at h
+  · exact not_isSemiprime_of_prime _ (primeCheck_sound h)
+  · obtain ⟨h₁, h₂, h₃, he⟩ := of_decide_eq_true h
+    exact not_isSemiprime_of_mul3 _ _ _ _ h₁ h₂ h₃ he
+
+private def checkEntries : ℕ → List Entry → Bool
+  | _, [] => true
+  | m, e :: es => exclude m e && checkEntries (m+1) es
+
+private theorem entries_sound {m : ℕ} {es : List Entry} (h : checkEntries m es = true) :
+    ∀ x, m ≤ x → x < m+es.length → ¬ IsSemiprime x := by
+  induction es generalizing m with
+  | nil => intro x hlo hhi; simp only [List.length_nil, Nat.add_zero] at hhi; omega
+  | cons e es ih =>
+    obtain ⟨he, ht⟩ := Bool.and_eq_true_iff.mp h
+    intro x hlo hhi
+    by_cases hx : x = m
+    · exact hx ▸ exclude_sound he
+    · simp only [List.length_cons] at hhi
+      exact ih ht x (by omega) (by omega)
+
+private def Clear (a b : ℕ) := ∀ x, a ≤ x → x < b → ¬ IsSemiprime x
+
+private theorem clearBlock (a : ℕ) (es : List Entry) (h : checkEntries a es = true) :
+    Clear a (a+es.length) := entries_sound h
+
+private theorem join {a b c : ℕ} (h : Clear a b) (k : Clear b c) : Clear a c := by
+  intro x hx hy
+  by_cases hxb : x < b
+  · exact h x hx hxb
+  · exact k x (by omega) hy
+
+private def HasGap (n : ℕ) := ∃ k : ℕ, 0 < k ∧ gap k = n
+
+private theorem certify (p q r s : ℕ) (hp : primeCheck p = true)
+    (hq : primeCheck q = true) (hr : primeCheck r = true) (hs : primeCheck s = true)
+    (hlt : p*q < r*s) (hc : Clear (p*q+1) (r*s)) : HasGap (r*s-p*q) :=
+  exists_gap_eq_of_consecutive _ _ ⟨p, q, primeCheck_sound hp, primeCheck_sound hq, rfl⟩
+    ⟨r, s, primeCheck_sound hr, primeCheck_sound hs, rfl⟩ hlt hc
+
+private theorem gap1 : HasGap 1 :=
+  certify 3 3 2 5 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (by intro x hx hy; omega)
+
+private theorem clear2_0 : Clear 5 6 :=
+  clearBlock 5 [
+    (0, 0, 0)] (by decide +kernel)
+
+private theorem gap2 : HasGap 2 :=
+  certify 2 2 2 3 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear2_0
+
+private theorem clear3_0 : Clear 7 9 :=
+  clearBlock 7 [
+    (0, 0, 0), (2, 2, 2)] (by decide +kernel)
+
+private theorem gap3 : HasGap 3 :=
+  certify 2 3 3 3 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear3_0
+
+private theorem clear4_0 : Clear 11 14 :=
+  clearBlock 11 [
+    (0, 0, 0), (2, 2, 3), (0, 0, 0)] (by decide +kernel)
+
+private theorem gap4 : HasGap 4 :=
+  certify 2 5 2 7 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear4_0
+
+private theorem clear5_0 : Clear 70 74 :=
+  clearBlock 70 [
+    (2, 5, 7), (0, 0, 0), (2, 2, 18), (0, 0, 0)] (by decide +kernel)
+
+private theorem gap5 : HasGap 5 :=
+  certify 3 23 2 37 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear5_0
+
+private theorem clear6_0 : Clear 16 21 :=
+  clearBlock 16 [
+    (2, 2, 4), (0, 0, 0), (2, 3, 3), (0, 0, 0),
+    (2, 2, 5)] (by decide +kernel)
+
+private theorem gap6 : HasGap 6 :=
+  certify 3 5 3 7 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear6_0
+
+private theorem clear7_0 : Clear 27 33 :=
+  clearBlock 27 [
+    (3, 3, 3), (2, 2, 7), (0, 0, 0), (2, 3, 5),
+    (0, 0, 0), (2, 2, 8)] (by decide +kernel)
+
+private theorem gap7 : HasGap 7 :=
+  certify 2 13 3 11 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear7_0
+
+private theorem clear8_0 : Clear 170 177 :=
+  clearBlock 170 [
+    (2, 5, 17), (3, 3, 19), (2, 2, 43), (0, 0, 0),
+    (2, 3, 29), (5, 5, 7), (2, 2, 44)] (by decide +kernel)
+
+private theorem gap8 : HasGap 8 :=
+  certify 13 13 3 59 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear8_0
+
+private theorem clear9_0 : Clear 147 155 :=
+  clearBlock 147 [
+    (3, 7, 7), (2, 2, 37), (0, 0, 0), (2, 3, 25),
+    (0, 0, 0), (2, 2, 38), (3, 3, 17), (2, 7, 11)] (by decide +kernel)
+
+private theorem gap9 : HasGap 9 :=
+  certify 2 73 5 31 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear9_0
+
+private theorem clear10_0 : Clear 238 247 :=
+  clearBlock 238 [
+    (2, 7, 17), (0, 0, 0), (2, 2, 60), (0, 0, 0),
+    (2, 11, 11), (3, 3, 27), (2, 2, 61), (5, 7, 7),
+    (2, 3, 41)] (by decide +kernel)
+
+private theorem gap10 : HasGap 10 :=
+  certify 3 79 13 19 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear10_0
+
+private theorem clear11_0 : Clear 96 106 :=
+  clearBlock 96 [
+    (2, 2, 24), (0, 0, 0), (2, 7, 7), (3, 3, 11),
+    (2, 2, 25), (0, 0, 0), (2, 3, 17), (0, 0, 0),
+    (2, 2, 26), (3, 5, 7)] (by decide +kernel)
+
+private theorem gap11 : HasGap 11 :=
+  certify 5 19 2 53 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear11_0
+
+private theorem clear12_0 : Clear 1083 1094 :=
+  clearBlock 1083 [
+    (3, 19, 19), (2, 2, 271), (5, 7, 31), (2, 3, 181),
+    (0, 0, 0), (2, 2, 272), (3, 3, 121), (2, 5, 109),
+    (0, 0, 0), (2, 2, 273), (0, 0, 0)] (by decide +kernel)
+
+private theorem gap12 : HasGap 12 :=
+  certify 2 541 2 547 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear12_0
+
+private theorem clear13_0 : Clear 819 831 :=
+  clearBlock 819 [
+    (3, 3, 91), (2, 2, 205), (0, 0, 0), (2, 3, 137),
+    (0, 0, 0), (2, 2, 206), (3, 5, 55), (2, 7, 59),
+    (0, 0, 0), (2, 2, 207), (0, 0, 0), (2, 5, 83)] (by decide +kernel)
+
+private theorem gap13 : HasGap 13 :=
+  certify 2 409 3 277 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear13_0
+
+private theorem clear14_0 : Clear 598 611 :=
+  clearBlock 598 [
+    (2, 13, 23), (0, 0, 0), (2, 2, 150), (0, 0, 0),
+    (2, 7, 43), (3, 3, 67), (2, 2, 151), (5, 11, 11),
+    (2, 3, 101), (0, 0, 0), (2, 2, 152), (3, 7, 29),
+    (2, 5, 61)] (by decide +kernel)
+
+private theorem gap14 : HasGap 14 :=
+  certify 3 199 13 47 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear14_0
+
+private theorem clear15_0 : Clear 1604 1618 :=
+  clearBlock 1604 [
+    (2, 2, 401), (3, 5, 107), (2, 11, 73), (0, 0, 0),
+    (2, 2, 402), (0, 0, 0), (2, 5, 161), (3, 3, 179),
+    (2, 2, 403), (0, 0, 0), (2, 3, 269), (5, 17, 19),
+    (2, 2, 404), (3, 7, 77)] (by decide +kernel)
+
+private theorem gap15 : HasGap 15 :=
+  certify 7 229 2 809 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear15_0
+
+private theorem clear16_0 : Clear 2706 2721 :=
+  clearBlock 2706 [
+    (2, 3, 451), (0, 0, 0), (2, 2, 677), (3, 3, 301),
+    (2, 5, 271), (0, 0, 0), (2, 2, 678), (0, 0, 0),
+    (2, 23, 59), (3, 5, 181), (2, 2, 679), (11, 13, 19),
+    (2, 3, 453), (0, 0, 0), (2, 2, 680)] (by decide +kernel)
+
+private theorem gap16 : HasGap 16 :=
+  certify 5 541 3 907 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear16_0
+
+private theorem clear17_0 : Clear 2079 2095 :=
+  clearBlock 2079 [
+    (3, 3, 231), (2, 2, 520), (0, 0, 0), (2, 3, 347),
+    (0, 0, 0), (2, 2, 521), (3, 5, 139), (2, 7, 149),
+    (0, 0, 0), (2, 2, 522), (0, 0, 0), (2, 5, 209),
+    (3, 17, 41), (2, 2, 523), (7, 13, 23), (2, 3, 349)] (by decide +kernel)
+
+private theorem gap17 : HasGap 17 :=
+  certify 2 1039 5 419 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear17_0
+
+private theorem clear18_0 : Clear 4512 4529 :=
+  clearBlock 4512 [
+    (2, 2, 1128), (0, 0, 0), (2, 37, 61), (3, 5, 301),
+    (2, 2, 1129), (0, 0, 0), (2, 3, 753), (0, 0, 0),
+    (2, 2, 1130), (3, 11, 137), (2, 7, 323), (0, 0, 0),
+    (2, 2, 1131), (5, 5, 181), (2, 31, 73), (3, 3, 503),
+    (2, 2, 1132)] (by decide +kernel)
+
+private theorem gap18 : HasGap 18 :=
+  certify 13 347 7 647 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear18_0
+
+private theorem clear19_0 : Clear 1419 1437 :=
+  clearBlock 1419 [
+    (3, 11, 43), (2, 2, 355), (7, 7, 29), (2, 3, 237),
+    (0, 0, 0), (2, 2, 356), (3, 5, 95), (2, 23, 31),
+    (0, 0, 0), (2, 2, 357), (0, 0, 0), (2, 5, 143),
+    (3, 3, 159), (2, 2, 358), (0, 0, 0), (2, 3, 239),
+    (5, 7, 41), (2, 2, 359)] (by decide +kernel)
+
+private theorem gap19 : HasGap 19 :=
+  certify 2 709 3 479 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear19_0
+
+private theorem clear20_0 : Clear 2682 2701 :=
+  clearBlock 2682 [
+    (2, 3, 447), (0, 0, 0), (2, 2, 671), (3, 5, 179),
+    (2, 17, 79), (0, 0, 0), (2, 2, 672), (0, 0, 0),
+    (2, 5, 269), (3, 3, 299), (2, 2, 673), (0, 0, 0),
+    (2, 3, 449), (5, 7, 77), (2, 2, 674), (3, 29, 31),
+    (2, 19, 71), (0, 0, 0), (2, 2, 675)] (by decide +kernel)
+
+private theorem gap20 : HasGap 20 :=
+  certify 7 383 37 73 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear20_0
+
+private theorem clear21_0 : Clear 14546 14566 :=
+  clearBlock 14546 [
+    (2, 7, 1039), (3, 13, 373), (2, 2, 3637), (0, 0, 0),
+    (2, 3, 2425), (0, 0, 0), (2, 2, 3638), (3, 3, 1617),
+    (2, 19, 383), (5, 41, 71), (2, 2, 3639), (0, 0, 0),
+    (2, 29, 251), (3, 23, 211), (2, 2, 3640), (0, 0, 0),
+    (2, 3, 2427), (0, 0, 0), (2, 2, 3641), (3, 5, 971)] (by decide +kernel)
+
+private theorem gap21 : HasGap 21 :=
+  certify 5 2909 2 7283 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    clear21_0
+
+private theorem clear22_0 : Clear 13864 13884 :=
+  clearBlock 13864 [
+    (2, 2, 3466), (5, 47, 59), (2, 3, 2311), (7, 7, 283),
+    (2, 2, 3467), (3, 3, 1541), (2, 5, 1387), (11, 13, 97),
+    (2, 2, 3468), (0, 0, 0), (2, 7, 991), (3, 5, 925),
+    (2, 2, 3469), (0, 0, 0), (2, 3, 2313), (0, 0, 0),
+    (2, 2, 3470), (3, 7, 661), (2, 11, 631), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear22_1 : Clear 13884 13885 :=
+  clearBlock 13884 [
+    (2, 2, 3471)] (by decide +kernel)
+
+private theorem gap22 : HasGap 22 :=
+  certify 3 4621 5 2777 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear22_0 clear22_1)
+
+private theorem clear23_0 : Clear 37552 37572 :=
+  clearBlock 37552 [
+    (2, 2, 9388), (17, 47, 47), (2, 3, 6259), (5, 7, 1073),
+    (2, 2, 9389), (3, 3, 4173), (2, 89, 211), (23, 23, 71),
+    (2, 2, 9390), (0, 0, 0), (2, 7, 2683), (3, 19, 659),
+    (2, 2, 9391), (5, 11, 683), (2, 3, 6261), (0, 0, 0),
+    (2, 2, 9392), (3, 7, 1789), (2, 5, 3757), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear23_1 : Clear 37572 37574 :=
+  clearBlock 37572 [
+    (2, 2, 9393), (0, 0, 0)] (by decide +kernel)
+
+private theorem gap23 : HasGap 23 :=
+  certify 3 12517 2 18787 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear23_0 clear23_1)
+
+private theorem clear24_0 : Clear 6560 6580 :=
+  clearBlock 6560 [
+    (2, 2, 1640), (3, 3, 729), (2, 17, 193), (0, 0, 0),
+    (2, 2, 1641), (5, 13, 101), (2, 7, 469), (3, 11, 199),
+    (2, 2, 1642), (0, 0, 0), (2, 3, 1095), (0, 0, 0),
+    (2, 2, 1643), (3, 7, 313), (2, 19, 173), (5, 5, 263),
+    (2, 2, 1644), (0, 0, 0), (2, 11, 299), (3, 3, 731)] (by decide +kernel)
+
+private theorem clear24_1 : Clear 6580 6583 :=
+  clearBlock 6580 [
+    (2, 2, 1645), (0, 0, 0), (2, 3, 1097)] (by decide +kernel)
+
+private theorem gap24 : HasGap 24 :=
+  certify 7 937 29 227 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear24_0 clear24_1)
+
+private theorem clear25_0 : Clear 16054 16074 :=
+  clearBlock 16054 [
+    (2, 23, 349), (5, 13, 247), (2, 2, 4014), (0, 0, 0),
+    (2, 7, 1147), (3, 53, 101), (2, 2, 4015), (0, 0, 0),
+    (2, 3, 2677), (0, 0, 0), (2, 2, 4016), (3, 3, 1785),
+    (2, 29, 277), (0, 0, 0), (2, 2, 4017), (0, 0, 0),
+    (2, 5, 1607), (3, 11, 487), (2, 2, 4018), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear25_1 : Clear 16074 16078 :=
+  clearBlock 16074 [
+    (2, 3, 2679), (5, 5, 643), (2, 2, 4019), (3, 23, 233)] (by decide +kernel)
+
+private theorem gap25 : HasGap 25 :=
+  certify 3 5351 2 8039 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear25_0 clear25_1)
+
+private theorem clear26_0 : Clear 55806 55826 :=
+  clearBlock 55806 [
+    (2, 3, 9301), (0, 0, 0), (2, 2, 13952), (3, 3, 6201),
+    (2, 5, 5581), (7, 7, 1139), (2, 2, 13953), (0, 0, 0),
+    (2, 11, 2537), (3, 5, 3721), (2, 2, 13954), (0, 0, 0),
+    (2, 3, 9303), (0, 0, 0), (2, 2, 13955), (3, 23, 809),
+    (2, 13, 2147), (0, 0, 0), (2, 2, 13956), (5, 5, 2233)] (by decide +kernel)
+
+private theorem clear26_1 : Clear 55826 55831 :=
+  clearBlock 55826 [
+    (2, 103, 271), (3, 3, 6203), (2, 2, 13957), (0, 0, 0),
+    (2, 3, 9305)] (by decide +kernel)
+
+private theorem gap26 : HasGap 26 :=
+  certify 5 11161 31 1801 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear26_0 clear26_1)
+
+private theorem clear27_0 : Clear 26708 26728 :=
+  clearBlock 26708 [
+    (2, 2, 6677), (3, 29, 307), (2, 5, 2671), (0, 0, 0),
+    (2, 2, 6678), (0, 0, 0), (2, 19, 703), (3, 5, 1781),
+    (2, 2, 6679), (0, 0, 0), (2, 3, 4453), (7, 11, 347),
+    (2, 2, 6680), (3, 3, 2969), (2, 31, 431), (0, 0, 0),
+    (2, 2, 6681), (5, 5, 1069), (2, 7, 1909), (3, 59, 151)] (by decide +kernel)
+
+private theorem clear27_1 : Clear 26728 26734 :=
+  clearBlock 26728 [
+    (2, 2, 6682), (0, 0, 0), (2, 3, 4455), (0, 0, 0),
+    (2, 2, 6683), (3, 7, 1273)] (by decide +kernel)
+
+private theorem gap27 : HasGap 27 :=
+  certify 17 1571 2 13367 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear27_0 clear27_1)
+
+private theorem clear28_0 : Clear 17966 17986 :=
+  clearBlock 17966 [
+    (2, 13, 691), (3, 53, 113), (2, 2, 4492), (7, 17, 151),
+    (2, 3, 2995), (0, 0, 0), (2, 2, 4493), (3, 3, 1997),
+    (2, 11, 817), (5, 5, 719), (2, 2, 4494), (0, 0, 0),
+    (2, 89, 101), (3, 13, 461), (2, 2, 4495), (0, 0, 0),
+    (2, 3, 2997), (7, 7, 367), (2, 2, 4496), (3, 5, 1199)] (by decide +kernel)
+
+private theorem clear28_1 : Clear 17986 17993 :=
+  clearBlock 17986 [
+    (2, 17, 529), (0, 0, 0), (2, 2, 4497), (0, 0, 0),
+    (2, 5, 1799), (3, 3, 1999), (2, 2, 4498)] (by decide +kernel)
+
+private theorem gap28 : HasGap 28 :=
+  certify 5 3593 19 947 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear28_0 clear28_1)
+
+private theorem clear29_0 : Clear 308919 308939 :=
+  clearBlock 308919 [
+    (3, 13, 7921), (2, 2, 77230), (19, 71, 229), (2, 3, 51487),
+    (0, 0, 0), (2, 2, 77231), (3, 3, 34325), (2, 83, 1861),
+    (0, 0, 0), (2, 2, 77232), (0, 0, 0), (2, 5, 30893),
+    (3, 7, 14711), (2, 2, 77233), (0, 0, 0), (2, 3, 51489),
+    (5, 11, 5617), (2, 2, 77234), (3, 29, 3551), (2, 7, 22067)] (by decide +kernel)
+
+private theorem clear29_1 : Clear 308939 308947 :=
+  clearBlock 308939 [
+    (0, 0, 0), (2, 2, 77235), (17, 17, 1069), (2, 113, 1367),
+    (3, 3, 34327), (2, 2, 77236), (5, 7, 8827), (2, 3, 51491)] (by decide +kernel)
+
+private theorem gap29 : HasGap 29 :=
+  certify 2 154459 227 1361 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear29_0 clear29_1)
+
+private theorem clear30_0 : Clear 32778 32798 :=
+  clearBlock 32778 [
+    (2, 3, 5463), (0, 0, 0), (2, 2, 8195), (3, 7, 1561),
+    (2, 37, 443), (0, 0, 0), (2, 2, 8196), (5, 79, 83),
+    (2, 13, 1261), (3, 3, 3643), (2, 2, 8197), (0, 0, 0),
+    (2, 3, 5465), (11, 11, 271), (2, 2, 8198), (3, 17, 643),
+    (2, 19, 863), (5, 7, 937), (2, 2, 8199), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear30_1 : Clear 32798 32807 :=
+  clearBlock 32798 [
+    (2, 23, 713), (3, 13, 841), (2, 2, 8200), (0, 0, 0),
+    (2, 3, 5467), (0, 0, 0), (2, 2, 8201), (3, 3, 3645),
+    (2, 47, 349)] (by decide +kernel)
+
+private theorem gap30 : HasGap 30 :=
+  certify 73 449 53 619 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear30_0 clear30_1)
+
+private theorem clear31_0 : Clear 41223 41243 :=
+  clearBlock 41223 [
+    (3, 7, 1963), (2, 2, 10306), (5, 5, 1649), (2, 3, 6871),
+    (0, 0, 0), (2, 2, 10307), (3, 3, 4581), (2, 5, 4123),
+    (0, 0, 0), (2, 2, 10308), (0, 0, 0), (2, 53, 389),
+    (3, 5, 2749), (2, 2, 10309), (7, 43, 137), (2, 3, 6873),
+    (11, 23, 163), (2, 2, 10310), (3, 59, 233), (2, 17, 1213)] (by decide +kernel)
+
+private theorem clear31_1 : Clear 41243 41253 :=
+  clearBlock 41243 [
+    (0, 0, 0), (2, 2, 10311), (5, 73, 113), (2, 41, 503),
+    (3, 3, 4583), (2, 2, 10312), (13, 19, 167), (2, 3, 6875),
+    (7, 71, 83), (2, 2, 10313)] (by decide +kernel)
+
+private theorem gap31 : HasGap 31 :=
+  certify 2 20611 3 13751 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear31_0 clear31_1)
+
+private theorem clear32_0 : Clear 35104 35124 :=
+  clearBlock 35104 [
+    (2, 2, 8776), (5, 7, 1003), (2, 3, 5851), (0, 0, 0),
+    (2, 2, 8777), (3, 3, 3901), (2, 5, 3511), (0, 0, 0),
+    (2, 2, 8778), (13, 37, 73), (2, 97, 181), (3, 5, 2341),
+    (2, 2, 8779), (0, 0, 0), (2, 3, 5853), (7, 29, 173),
+    (2, 2, 8780), (3, 23, 509), (2, 17, 1033), (11, 31, 103)] (by decide +kernel)
+
+private theorem clear32_1 : Clear 35124 35135 :=
+  clearBlock 35124 [
+    (2, 2, 8781), (5, 5, 1405), (2, 7, 2509), (3, 3, 3903),
+    (2, 2, 8782), (0, 0, 0), (2, 3, 5855), (19, 43, 43),
+    (2, 2, 8783), (3, 7, 1673), (2, 11, 1597)] (by decide +kernel)
+
+private theorem gap32 : HasGap 32 :=
+  certify 3 11701 5 7027 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear32_0 clear32_1)
+
+private theorem clear33_0 : Clear 393566 393586 :=
+  clearBlock 393566 [
+    (2, 19, 10357), (3, 17, 7717), (2, 2, 98392), (11, 37, 967),
+    (2, 3, 65595), (0, 0, 0), (2, 2, 98393), (3, 127, 1033),
+    (2, 307, 641), (5, 5, 15743), (2, 2, 98394), (0, 0, 0),
+    (2, 47, 4187), (3, 3, 43731), (2, 2, 98395), (0, 0, 0),
+    (2, 3, 65597), (0, 0, 0), (2, 2, 98396), (3, 5, 26239)] (by decide +kernel)
+
+private theorem clear33_1 : Clear 393586 393598 :=
+  clearBlock 393586 [
+    (2, 83, 2371), (0, 0, 0), (2, 2, 98397), (7, 59, 953),
+    (2, 5, 39359), (3, 11, 11927), (2, 2, 98398), (0, 0, 0),
+    (2, 3, 65599), (5, 223, 353), (2, 2, 98399), (3, 3, 43733)] (by decide +kernel)
+
+private theorem gap33 : HasGap 33 :=
+  certify 5 78713 2 196799 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear33_0 clear33_1)
+
+private theorem clear34_0 : Clear 219510 219530 :=
+  clearBlock 219510 [
+    (2, 3, 36585), (31, 73, 97), (2, 2, 54878), (3, 7, 10453),
+    (2, 41, 2677), (5, 43, 1021), (2, 2, 54879), (0, 0, 0),
+    (2, 13, 8443), (3, 3, 24391), (2, 2, 54880), (17, 37, 349),
+    (2, 3, 36587), (0, 0, 0), (2, 2, 54881), (3, 5, 14635),
+    (2, 19, 5777), (7, 11, 2851), (2, 2, 54882), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear34_1 : Clear 219530 219543 :=
+  clearBlock 219530 [
+    (2, 5, 21953), (3, 13, 5629), (2, 2, 54883), (0, 0, 0),
+    (2, 3, 36589), (5, 23, 1909), (2, 2, 54884), (3, 3, 24393),
+    (2, 11, 9979), (59, 61, 61), (2, 2, 54885), (7, 79, 397),
+    (2, 31, 3541)] (by decide +kernel)
+
+private theorem gap34 : HasGap 34 :=
+  certify 227 967 3 73181 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear34_0 clear34_1)
+
+private theorem clear35_0 : Clear 153264 153284 :=
+  clearBlock 153264 [
+    (2, 2, 38316), (5, 7, 4379), (2, 197, 389), (3, 47, 1087),
+    (2, 2, 38317), (0, 0, 0), (2, 3, 25545), (0, 0, 0),
+    (2, 2, 38318), (3, 19, 2689), (2, 11, 6967), (5, 5, 6131),
+    (2, 2, 38319), (0, 0, 0), (2, 173, 443), (3, 3, 17031),
+    (2, 2, 38320), (0, 0, 0), (2, 3, 25547), (13, 13, 907)] (by decide +kernel)
+
+private theorem clear35_1 : Clear 153284 153298 :=
+  clearBlock 153284 [
+    (2, 2, 38321), (3, 5, 10219), (2, 7, 10949), (0, 0, 0),
+    (2, 2, 38322), (17, 71, 127), (2, 5, 15329), (3, 37, 1381),
+    (2, 2, 38323), (7, 61, 359), (2, 3, 25549), (5, 23, 1333),
+    (2, 2, 38324), (3, 3, 17033)] (by decide +kernel)
+
+private theorem gap35 : HasGap 35 :=
+  certify 11 13933 2 76649 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear35_0 clear35_1)
+
+private theorem clear36_0 : Clear 87628 87648 :=
+  clearBlock 87628 [
+    (2, 2, 21907), (0, 0, 0), (2, 3, 14605), (0, 0, 0),
+    (2, 2, 21908), (3, 3, 9737), (2, 43, 1019), (5, 17, 1031),
+    (2, 2, 21909), (11, 31, 257), (2, 29, 1511), (3, 131, 223),
+    (2, 2, 21910), (0, 0, 0), (2, 3, 14607), (0, 0, 0),
+    (2, 2, 21911), (3, 5, 5843), (2, 13, 3371), (7, 19, 659)] (by decide +kernel)
+
+private theorem clear36_1 : Clear 87648 87663 :=
+  clearBlock 87648 [
+    (2, 2, 21912), (0, 0, 0), (2, 5, 8765), (3, 3, 9739),
+    (2, 2, 21913), (23, 37, 103), (2, 3, 14609), (5, 47, 373),
+    (2, 2, 21914), (3, 61, 479), (2, 41, 1069), (11, 13, 613),
+    (2, 2, 21915), (7, 7, 1789), (2, 53, 827)] (by decide +kernel)
+
+private theorem gap36 : HasGap 36 :=
+  certify 3 29209 3 29221 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear36_0 clear36_1)
+
+private theorem clear37_0 : Clear 2263058 2263078 :=
+  clearBlock 2263058 [
+    (2, 7, 161647), (3, 3, 251451), (2, 2, 565765), (0, 0, 0),
+    (2, 3, 377177), (11, 11, 18703), (2, 2, 565766), (3, 5, 150871),
+    (2, 13, 87041), (0, 0, 0), (2, 2, 565767), (0, 0, 0),
+    (2, 5, 226307), (3, 19, 39703), (2, 2, 565768), (29, 73, 1069),
+    (2, 3, 377179), (5, 5, 90523), (2, 2, 565769), (3, 3, 251453)] (by decide +kernel)
+
+private theorem clear37_1 : Clear 2263078 2263094 :=
+  clearBlock 2263078 [
+    (2, 83, 13633), (7, 13, 24869), (2, 2, 565770), (0, 0, 0),
+    (2, 467, 2423), (3, 353, 2137), (2, 2, 565771), (5, 11, 41147),
+    (2, 3, 377181), (0, 0, 0), (2, 2, 565772), (3, 487, 1549),
+    (2, 5, 226309), (17, 239, 557), (2, 2, 565773), (7, 31, 10429)] (by decide +kernel)
+
+private theorem gap37 : HasGap 37 :=
+  certify 17 133121 2 1131547 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear37_0 clear37_1)
+
+private theorem clear38_0 : Clear 35982 36002 :=
+  clearBlock 35982 [
+    (2, 3, 5997), (0, 0, 0), (2, 2, 8996), (3, 5, 2399),
+    (2, 19, 947), (7, 53, 97), (2, 2, 8997), (17, 29, 73),
+    (2, 5, 3599), (3, 3, 3999), (2, 2, 8998), (0, 0, 0),
+    (2, 3, 5999), (5, 23, 313), (2, 2, 8999), (3, 13, 923),
+    (2, 41, 439), (0, 0, 0), (2, 2, 9000), (7, 37, 139)] (by decide +kernel)
+
+private theorem clear38_1 : Clear 36002 36019 :=
+  clearBlock 36002 [
+    (2, 47, 383), (3, 11, 1091), (2, 2, 9001), (5, 19, 379),
+    (2, 3, 6001), (0, 0, 0), (2, 2, 9002), (3, 3, 4001),
+    (2, 5, 3601), (0, 0, 0), (2, 2, 9003), (0, 0, 0),
+    (2, 11, 1637), (3, 5, 2401), (2, 2, 9004), (0, 0, 0),
+    (2, 3, 6003)] (by decide +kernel)
+
+private theorem gap38 : HasGap 38 :=
+  certify 11 3271 181 199 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear38_0 clear38_1)
+
+private theorem clear39_0 : Clear 1789340 1789360 :=
+  clearBlock 1789340 [
+    (2, 2, 447335), (3, 149, 4003), (2, 71, 12601), (0, 0, 0),
+    (2, 2, 447336), (5, 89, 4021), (2, 13, 68821), (3, 7, 85207),
+    (2, 2, 447337), (0, 0, 0), (2, 3, 298225), (31, 197, 293),
+    (2, 2, 447338), (3, 3, 198817), (2, 7, 127811), (5, 113, 3167),
+    (2, 2, 447339), (37, 137, 353), (2, 29, 30851), (3, 11, 54223)] (by decide +kernel)
+
+private theorem clear39_1 : Clear 1789360 1789378 :=
+  clearBlock 1789360 [
+    (2, 2, 447340), (7, 107, 2389), (2, 3, 298227), (19, 41, 2297),
+    (2, 2, 447341), (3, 5, 119291), (2, 181, 4943), (0, 0, 0),
+    (2, 2, 447342), (17, 67, 1571), (2, 5, 178937), (3, 3, 198819),
+    (2, 2, 447343), (0, 0, 0), (2, 3, 298229), (5, 5, 71575),
+    (2, 2, 447344), (3, 23, 25933)] (by decide +kernel)
+
+private theorem gap39 : HasGap 39 :=
+  certify 173 10343 2 894689 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear39_0 clear39_1)
+
+private theorem clear40_0 : Clear 741842 741862 :=
+  clearBlock 741842 [
+    (2, 23, 16127), (3, 3, 82427), (2, 2, 185461), (5, 13, 11413),
+    (2, 3, 123641), (0, 0, 0), (2, 2, 185462), (3, 29, 8527),
+    (2, 5, 74185), (11, 11, 6131), (2, 2, 185463), (7, 131, 809),
+    (2, 41, 9047), (3, 5, 49457), (2, 2, 185464), (0, 0, 0),
+    (2, 3, 123643), (0, 0, 0), (2, 2, 185465), (3, 3, 82429)] (by decide +kernel)
+
+private theorem clear40_1 : Clear 741862 741881 :=
+  clearBlock 741862 [
+    (2, 11, 33721), (17, 17, 2567), (2, 2, 185466), (5, 23, 6451),
+    (2, 59, 6287), (3, 7, 35327), (2, 2, 185467), (0, 0, 0),
+    (2, 3, 123645), (13, 149, 383), (2, 2, 185468), (3, 11, 22481),
+    (2, 7, 52991), (5, 5, 29675), (2, 2, 185469), (0, 0, 0),
+    (2, 29, 12791), (3, 3, 82431), (2, 2, 185470)] (by decide +kernel)
+
+private theorem gap40 : HasGap 40 :=
+  certify 53 13997 7 105983 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear40_0 clear40_1)
+
+private theorem clear41_0 : Clear 797543 797563 :=
+  clearBlock 797543 [
+    (47, 71, 239), (2, 2, 199386), (5, 7, 22787), (2, 293, 1361),
+    (3, 83, 3203), (2, 2, 199387), (0, 0, 0), (2, 3, 132925),
+    (0, 0, 0), (2, 2, 199388), (3, 3, 88617), (2, 113, 3529),
+    (5, 11, 14501), (2, 2, 199389), (0, 0, 0), (2, 29, 13751),
+    (3, 7, 37979), (2, 2, 199390), (0, 0, 0), (2, 3, 132927)] (by decide +kernel)
+
+private theorem clear41_1 : Clear 797563 797583 :=
+  clearBlock 797563 [
+    (13, 19, 3229), (2, 2, 199391), (3, 5, 53171), (2, 7, 56969),
+    (0, 0, 0), (2, 2, 199392), (0, 0, 0), (2, 5, 79757),
+    (3, 3, 88619), (2, 2, 199393), (7, 7, 16277), (2, 3, 132929),
+    (5, 5, 31903), (2, 2, 199394), (3, 11, 24169), (2, 107, 3727),
+    (0, 0, 0), (2, 2, 199395), (0, 0, 0), (2, 19, 20989)] (by decide +kernel)
+
+private theorem gap41 : HasGap 41 :=
+  certify 2 398771 3 265861 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear41_0 clear41_1)
+
+private theorem clear42_0 : Clear 2410692 2410712 :=
+  clearBlock 2410692 [
+    (2, 2, 602673), (0, 0, 0), (2, 11, 109577), (3, 3, 267855),
+    (2, 2, 602674), (0, 0, 0), (2, 3, 401783), (23, 281, 373),
+    (2, 2, 602675), (3, 19, 42293), (2, 7, 172193), (0, 0, 0),
+    (2, 2, 602676), (5, 11, 43831), (2, 577, 2089), (3, 13, 61813),
+    (2, 2, 602677), (7, 43, 8009), (2, 3, 401785), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear42_1 : Clear 2410712 2410732 :=
+  clearBlock 2410712 [
+    (2, 2, 602678), (3, 3, 267857), (2, 127, 9491), (5, 31, 15553),
+    (2, 2, 602679), (0, 0, 0), (2, 41, 29399), (3, 17, 47269),
+    (2, 2, 602680), (0, 0, 0), (2, 3, 401787), (7, 241, 1429),
+    (2, 2, 602681), (3, 5, 160715), (2, 313, 3851), (11, 67, 3271),
+    (2, 2, 602682), (0, 0, 0), (2, 5, 241073), (3, 3, 267859)] (by decide +kernel)
+
+private theorem clear42_2 : Clear 2410732 2410733 :=
+  clearBlock 2410732 [
+    (2, 2, 602683)] (by decide +kernel)
+
+private theorem gap42 : HasGap 42 :=
+  certify 1489 1619 13 185441 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear42_0 (join clear42_1 clear42_2))
+
+private theorem clear43_0 : Clear 1338440 1338460 :=
+  clearBlock 1338440 [
+    (2, 2, 334610), (3, 13, 34319), (2, 7, 95603), (0, 0, 0),
+    (2, 2, 334611), (5, 41, 6529), (2, 223, 3001), (3, 11, 40559),
+    (2, 2, 334612), (7, 367, 521), (2, 3, 223075), (0, 0, 0),
+    (2, 2, 334613), (3, 3, 148717), (2, 13, 51479), (5, 19, 14089),
+    (2, 2, 334614), (0, 0, 0), (2, 11, 60839), (3, 67, 6659)] (by decide +kernel)
+
+private theorem clear43_1 : Clear 1338460 1338480 :=
+  clearBlock 1338460 [
+    (2, 2, 334615), (17, 43, 1831), (2, 3, 223077), (7, 107, 1787),
+    (2, 2, 334616), (3, 5, 89231), (2, 29, 23077), (13, 149, 691),
+    (2, 2, 334617), (11, 271, 449), (2, 5, 133847), (3, 3, 148719),
+    (2, 2, 334618), (0, 0, 0), (2, 3, 223079), (5, 5, 53539),
+    (2, 2, 334619), (3, 7, 63737), (2, 17, 39367), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear43_2 : Clear 1338480 1338482 :=
+  clearBlock 1338480 [
+    (2, 2, 334620), (0, 0, 0)] (by decide +kernel)
+
+private theorem gap43 : HasGap 43 :=
+  certify 23 58193 2 669241 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear43_0 (join clear43_1 clear43_2))
+
+private theorem clear44_0 : Clear 2809672 2809692 :=
+  clearBlock 2809672 [
+    (2, 2, 702418), (0, 0, 0), (2, 3, 468279), (5, 5, 112387),
+    (2, 2, 702419), (3, 13, 72043), (2, 739, 1901), (0, 0, 0),
+    (2, 2, 702420), (7, 199, 2017), (2, 19, 73939), (3, 3, 312187),
+    (2, 2, 702421), (5, 31, 18127), (2, 3, 468281), (0, 0, 0),
+    (2, 2, 702422), (3, 41, 22843), (2, 5, 280969), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear44_1 : Clear 2809692 2809712 :=
+  clearBlock 2809692 [
+    (2, 2, 702423), (109, 149, 173), (2, 29, 48443), (3, 5, 187313),
+    (2, 2, 702424), (11, 73, 3499), (2, 3, 468283), (0, 0, 0),
+    (2, 2, 702425), (3, 3, 312189), (2, 7, 200693), (13, 23, 9397),
+    (2, 2, 702426), (5, 269, 2089), (2, 37, 37969), (3, 47, 19927),
+    (2, 2, 702427), (7, 7, 57341), (2, 3, 468285), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear44_2 : Clear 2809712 2809715 :=
+  clearBlock 2809712 [
+    (2, 2, 702428), (3, 107, 8753), (2, 79, 17783)] (by decide +kernel)
+
+private theorem gap44 : HasGap 44 :=
+  certify 3 936557 5 561943 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear44_0 (join clear44_1 clear44_2))
+
+private theorem clear45_0 : Clear 2538290 2538310 :=
+  clearBlock 2538290 [
+    (2, 5, 253829), (3, 7, 120871), (2, 2, 634573), (0, 0, 0),
+    (2, 3, 423049), (5, 67, 7577), (2, 2, 634574), (3, 3, 282033),
+    (2, 7, 181307), (0, 0, 0), (2, 2, 634575), (0, 0, 0),
+    (2, 13, 97627), (3, 23, 36787), (2, 2, 634576), (5, 7, 72523),
+    (2, 3, 423051), (0, 0, 0), (2, 2, 634577), (3, 569, 1487)] (by decide +kernel)
+
+private theorem clear45_1 : Clear 2538310 2538330 :=
+  clearBlock 2538310 [
+    (2, 5, 253831), (31, 37, 2213), (2, 2, 634578), (0, 0, 0),
+    (2, 227, 5591), (3, 3, 282035), (2, 2, 634579), (0, 0, 0),
+    (2, 3, 423053), (7, 113, 3209), (2, 2, 634580), (3, 17, 49771),
+    (2, 1031, 1231), (0, 0, 0), (2, 2, 634581), (5, 5, 101533),
+    (2, 7, 181309), (3, 11, 76919), (2, 2, 634582), (47, 53, 1019)] (by decide +kernel)
+
+private theorem clear45_2 : Clear 2538330 2538334 :=
+  clearBlock 2538330 [
+    (2, 3, 423055), (0, 0, 0), (2, 2, 634583), (3, 3, 282037)] (by decide +kernel)
+
+private theorem gap45 : HasGap 45 :=
+  certify 13 195253 2 1269167 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear45_0 (join clear45_1 clear45_2))
+
+private theorem clear46_0 : Clear 4686908 4686928 :=
+  clearBlock 4686908 [
+    (2, 2, 1171727), (3, 257, 6079), (2, 5, 468691), (0, 0, 0),
+    (2, 2, 1171728), (7, 11, 60869), (2, 43, 54499), (3, 5, 312461),
+    (2, 2, 1171729), (17, 23, 11987), (2, 3, 781153), (0, 0, 0),
+    (2, 2, 1171730), (3, 3, 520769), (2, 29, 80809), (71, 251, 263),
+    (2, 2, 1171731), (5, 5, 187477), (2, 1031, 2273), (3, 7, 223187)] (by decide +kernel)
+
+private theorem clear46_1 : Clear 4686928 4686948 :=
+  clearBlock 4686928 [
+    (2, 2, 1171732), (13, 347, 1039), (2, 3, 781155), (0, 0, 0),
+    (2, 2, 1171733), (3, 857, 1823), (2, 7, 334781), (5, 11, 85217),
+    (2, 2, 1171734), (0, 0, 0), (2, 37, 63337), (3, 3, 520771),
+    (2, 2, 1171735), (7, 139, 4817), (2, 3, 781157), (97, 211, 229),
+    (2, 2, 1171736), (3, 5, 312463), (2, 11, 213043), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear46_2 : Clear 4686948 4686953 :=
+  clearBlock 4686948 [
+    (2, 2, 1171737), (53, 191, 463), (2, 5, 468695), (3, 17, 91901),
+    (2, 2, 1171738)] (by decide +kernel)
+
+private theorem gap46 : HasGap 46 :=
+  certify 137 34211 863 5431 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear46_0 (join clear46_1 clear46_2))
+
+private theorem clear47_0 : Clear 340895 340915 :=
+  clearBlock 340895 [
+    (5, 29, 2351), (2, 2, 85224), (0, 0, 0), (2, 19, 8971),
+    (3, 13, 8741), (2, 2, 85225), (11, 17, 1823), (2, 3, 56817),
+    (0, 0, 0), (2, 2, 85226), (3, 5, 22727), (2, 23, 7411),
+    (7, 31, 1571), (2, 2, 85227), (0, 0, 0), (2, 5, 34091),
+    (3, 3, 37879), (2, 2, 85228), (0, 0, 0), (2, 3, 56819)] (by decide +kernel)
+
+private theorem clear47_1 : Clear 340915 340935 :=
+  clearBlock 340915 [
+    (5, 41, 1663), (2, 2, 85229), (3, 19, 5981), (2, 17, 10027),
+    (0, 0, 0), (2, 2, 85230), (7, 113, 431), (2, 373, 457),
+    (3, 11, 10331), (2, 2, 85231), (5, 5, 13637), (2, 3, 56821),
+    (0, 0, 0), (2, 2, 85232), (3, 3, 37881), (2, 5, 34093),
+    (0, 0, 0), (2, 2, 85233), (0, 0, 0), (2, 11, 15497)] (by decide +kernel)
+
+private theorem clear47_2 : Clear 340935 340941 :=
+  clearBlock 340935 [
+    (3, 5, 22729), (2, 2, 85234), (0, 0, 0), (2, 3, 56823),
+    (0, 0, 0), (2, 2, 85235)] (by decide +kernel)
+
+private theorem gap47 : HasGap 47 :=
+  certify 2 170447 3 113647 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear47_0 (join clear47_1 clear47_2))
+
+private theorem clear48_0 : Clear 2009852 2009872 :=
+  clearBlock 2009852 [
+    (2, 2, 502463), (3, 3, 223317), (2, 7, 143561), (5, 23, 17477),
+    (2, 2, 502464), (0, 0, 0), (2, 19, 52891), (3, 17, 39409),
+    (2, 2, 502465), (7, 41, 7003), (2, 3, 334977), (43, 43, 1087),
+    (2, 2, 502466), (3, 5, 133991), (2, 53, 18961), (0, 0, 0),
+    (2, 2, 502467), (0, 0, 0), (2, 5, 200987), (3, 3, 223319)] (by decide +kernel)
+
+private theorem clear48_1 : Clear 2009872 2009892 :=
+  clearBlock 2009872 [
+    (2, 2, 502468), (0, 0, 0), (2, 3, 334979), (5, 5, 80395),
+    (2, 2, 502469), (3, 19, 35261), (2, 13, 77303), (0, 0, 0),
+    (2, 2, 502470), (0, 0, 0), (2, 7, 143563), (3, 463, 1447),
+    (2, 2, 502471), (5, 31, 12967), (2, 3, 334981), (11, 89, 2053),
+    (2, 2, 502472), (3, 3, 223321), (2, 5, 200989), (13, 349, 443)] (by decide +kernel)
+
+private theorem clear48_2 : Clear 2009892 2009899 :=
+  clearBlock 2009892 [
+    (2, 2, 502473), (17, 191, 619), (2, 59, 17033), (3, 5, 133993),
+    (2, 2, 502474), (0, 0, 0), (2, 3, 334983)] (by decide +kernel)
+
+private theorem gap48 : HasGap 48 :=
+  certify 109 18439 223 9013 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear48_0 (join clear48_1 clear48_2))
+
+private theorem clear49_0 : Clear 11047439 11047459 :=
+  clearBlock 11047439 [
+    (13, 31, 27413), (2, 2, 2761860), (0, 0, 0), (2, 7, 789103),
+    (3, 11, 334771), (2, 2, 2761861), (5, 113, 19553), (2, 3, 1841241),
+    (0, 0, 0), (2, 2, 2761862), (3, 7, 526069), (2, 5, 1104745),
+    (0, 0, 0), (2, 2, 2761863), (0, 0, 0), (2, 11, 502157),
+    (3, 3, 1227495), (2, 2, 2761864), (0, 0, 0), (2, 3, 1841243)] (by decide +kernel)
+
+private theorem clear49_1 : Clear 11047459 11047479 :=
+  clearBlock 11047459 [
+    (0, 0, 0), (2, 2, 2761865), (3, 421, 8747), (2, 151, 36581),
+    (7, 29, 54421), (2, 2, 2761866), (5, 11, 200863), (2, 61, 90553),
+    (3, 17, 216617), (2, 2, 2761867), (0, 0, 0), (2, 3, 1841245),
+    (103, 283, 379), (2, 2, 2761868), (3, 3, 1227497), (2, 19, 290723),
+    (5, 5, 441899), (2, 2, 2761869), (7, 109, 14479), (2, 13, 424903)] (by decide +kernel)
+
+private theorem clear49_2 : Clear 11047479 11047487 :=
+  clearBlock 11047479 [
+    (3, 53, 69481), (2, 2, 2761870), (89, 101, 1229), (2, 3, 1841247),
+    (0, 0, 0), (2, 2, 2761871), (3, 5, 736499), (2, 613, 9011)] (by decide +kernel)
+
+private theorem gap49 : HasGap 49 :=
+  certify 2 5523719 11 1004317 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear49_0 (join clear49_1 clear49_2))
+
+private theorem clear50_0 : Clear 1226778 1226798 :=
+  clearBlock 1226778 [
+    (2, 3, 204463), (0, 0, 0), (2, 2, 306695), (3, 3, 136309),
+    (2, 167, 3673), (0, 0, 0), (2, 2, 306696), (5, 7, 35051),
+    (2, 11, 55763), (3, 29, 14101), (2, 2, 306697), (0, 0, 0),
+    (2, 3, 204465), (53, 79, 293), (2, 2, 306698), (3, 191, 2141),
+    (2, 31, 19787), (5, 109, 2251), (2, 2, 306699), (11, 13, 8579)] (by decide +kernel)
+
+private theorem clear50_1 : Clear 1226798 1226818 :=
+  clearBlock 1226798 [
+    (2, 157, 3907), (3, 3, 136311), (2, 2, 306700), (0, 0, 0),
+    (2, 3, 204467), (0, 0, 0), (2, 2, 306701), (3, 5, 81787),
+    (2, 7, 87629), (0, 0, 0), (2, 2, 306702), (37, 71, 467),
+    (2, 5, 122681), (3, 19, 21523), (2, 2, 306703), (7, 7, 25037),
+    (2, 3, 204469), (5, 131, 1873), (2, 2, 306704), (3, 3, 136313)] (by decide +kernel)
+
+private theorem clear50_2 : Clear 1226818 1226827 :=
+  clearBlock 1226818 [
+    (2, 181, 3389), (11, 11, 10139), (2, 2, 306705), (0, 0, 0),
+    (2, 17, 36083), (3, 13, 31457), (2, 2, 306706), (5, 5, 49073),
+    (2, 3, 204471)] (by decide +kernel)
+
+private theorem gap50 : HasGap 50 :=
+  certify 563 2179 7 175261 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear50_0 (join clear50_1 clear50_2))
+
+private theorem clear51_0 : Clear 7487727 7487747 :=
+  clearBlock 7487727 [
+    (3, 13, 191993), (2, 2, 1871932), (19, 577, 683), (2, 3, 1247955),
+    (71, 163, 647), (2, 2, 1871933), (3, 11, 226901), (2, 53, 70639),
+    (5, 17, 88091), (2, 2, 1871934), (0, 0, 0), (2, 1847, 2027),
+    (3, 3, 831971), (2, 2, 1871935), (0, 0, 0), (2, 3, 1247957),
+    (0, 0, 0), (2, 2, 1871936), (3, 5, 499183), (2, 7, 534839)] (by decide +kernel)
+
+private theorem clear51_1 : Clear 7487747 7487767 :=
+  clearBlock 7487747 [
+    (0, 0, 0), (2, 2, 1871937), (59, 179, 709), (2, 5, 748775),
+    (3, 557, 4481), (2, 2, 1871938), (7, 13, 82283), (2, 3, 1247959),
+    (5, 11, 136141), (2, 2, 1871939), (3, 3, 831973), (2, 47, 79657),
+    (0, 0, 0), (2, 2, 1871940), (0, 0, 0), (2, 43, 87067),
+    (3, 431, 5791), (2, 2, 1871941), (5, 23, 65111), (2, 3, 1247961)] (by decide +kernel)
+
+private theorem clear51_2 : Clear 7487767 7487777 :=
+  clearBlock 7487767 [
+    (7, 19, 56299), (2, 2, 1871942), (3, 17, 146819), (2, 5, 748777),
+    (29, 31, 8329), (2, 2, 1871943), (191, 197, 199), (2, 7, 534841),
+    (3, 3, 831975), (2, 2, 1871944)] (by decide +kernel)
+
+private theorem gap51 : HasGap 51 :=
+  certify 2 3743863 11 680707 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear51_0 (join clear51_1 clear51_2))
+
+private theorem clear52_0 : Clear 5931296 5931316 :=
+  clearBlock 5931296 [
+    (2, 2, 1482824), (3, 3, 659033), (2, 599, 4951), (11, 11, 49019),
+    (2, 2, 1482825), (0, 0, 0), (2, 13, 228127), (3, 7, 282443),
+    (2, 2, 1482826), (5, 173, 6857), (2, 3, 988551), (0, 0, 0),
+    (2, 2, 1482827), (3, 23, 85961), (2, 5, 593131), (0, 0, 0),
+    (2, 2, 1482828), (0, 0, 0), (2, 191, 15527), (3, 3, 659035)] (by decide +kernel)
+
+private theorem clear52_1 : Clear 5931316 5931336 :=
+  clearBlock 5931316 [
+    (2, 2, 1482829), (7, 17, 49843), (2, 3, 988553), (0, 0, 0),
+    (2, 2, 1482830), (3, 11, 179737), (2, 37, 80153), (31, 73, 2621),
+    (2, 2, 1482831), (5, 5, 237253), (2, 101, 29363), (3, 443, 4463),
+    (2, 2, 1482832), (59, 229, 439), (2, 3, 988555), (7, 107, 7919),
+    (2, 2, 1482833), (3, 3, 659037), (2, 17, 174451), (5, 61, 19447)] (by decide +kernel)
+
+private theorem clear52_2 : Clear 5931336 5931347 :=
+  clearBlock 5931336 [
+    (2, 2, 1482834), (0, 0, 0), (2, 7, 423667), (3, 167, 11839),
+    (2, 2, 1482835), (13, 29, 15733), (2, 3, 988557), (11, 523, 1031),
+    (2, 2, 1482836), (3, 5, 395423), (2, 83, 35731)] (by decide +kernel)
+
+private theorem gap52 : HasGap 52 :=
+  certify 5 1186259 41 144667 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear52_0 (join clear52_1 clear52_2))
+
+private theorem clear53_0 : Clear 2825454 2825474 :=
+  clearBlock 2825454 [
+    (2, 3, 470909), (5, 281, 2011), (2, 2, 706364), (3, 67, 14057),
+    (2, 23, 61423), (7, 13, 31049), (2, 2, 706365), (0, 0, 0),
+    (2, 863, 1637), (3, 191, 4931), (2, 2, 706366), (5, 73, 7741),
+    (2, 3, 470911), (0, 0, 0), (2, 2, 706367), (3, 3, 313941),
+    (2, 5, 282547), (11, 11, 23351), (2, 2, 706368), (7, 167, 2417)] (by decide +kernel)
+
+private theorem clear53_1 : Clear 2825474 2825494 :=
+  clearBlock 2825474 [
+    (2, 41, 34457), (3, 5, 188365), (2, 2, 706369), (0, 0, 0),
+    (2, 3, 470913), (0, 0, 0), (2, 2, 706370), (3, 23, 40949),
+    (2, 11, 128431), (53, 89, 599), (2, 2, 706371), (5, 13, 43469),
+    (2, 83, 17021), (3, 3, 313943), (2, 2, 706372), (0, 0, 0),
+    (2, 3, 470915), (0, 0, 0), (2, 2, 706373), (3, 11, 85621)] (by decide +kernel)
+
+private theorem clear53_2 : Clear 2825494 2825506 :=
+  clearBlock 2825494 [
+    (2, 7, 201821), (5, 31, 18229), (2, 2, 706374), (0, 0, 0),
+    (2, 13, 108673), (3, 29, 32477), (2, 2, 706375), (7, 211, 1913),
+    (2, 3, 470917), (0, 0, 0), (2, 2, 706376), (3, 3, 313945)] (by decide +kernel)
+
+private theorem gap53 : HasGap 53 :=
+  certify 139 20327 2 1412753 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear53_0 (join clear53_1 clear53_2))
+
+private theorem clear54_0 : Clear 1069542 1069562 :=
+  clearBlock 1069542 [
+    (2, 3, 178257), (0, 0, 0), (2, 2, 267386), (3, 5, 71303),
+    (2, 23, 23251), (0, 0, 0), (2, 2, 267387), (13, 29, 2837),
+    (2, 5, 106955), (3, 3, 118839), (2, 2, 267388), (0, 0, 0),
+    (2, 3, 178259), (5, 17, 12583), (2, 2, 267389), (3, 541, 659),
+    (2, 7, 76397), (37, 137, 211), (2, 2, 267390), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear54_1 : Clear 1069562 1069582 :=
+  clearBlock 1069562 [
+    (2, 13, 41137), (3, 11, 32411), (2, 2, 267391), (5, 7, 30559),
+    (2, 3, 178261), (19, 41, 1373), (2, 2, 267392), (3, 3, 118841),
+    (2, 5, 106957), (0, 0, 0), (2, 2, 267393), (0, 0, 0),
+    (2, 11, 48617), (3, 5, 71305), (2, 2, 267394), (0, 0, 0),
+    (2, 3, 178263), (7, 47, 3251), (2, 2, 267395), (3, 79, 4513)] (by decide +kernel)
+
+private theorem clear54_2 : Clear 1069582 1069595 :=
+  clearBlock 1069582 [
+    (2, 43, 12437), (0, 0, 0), (2, 2, 267396), (5, 11, 19447),
+    (2, 7, 76399), (3, 3, 118843), (2, 2, 267397), (17, 17, 3701),
+    (2, 3, 178265), (0, 0, 0), (2, 2, 267398), (3, 7, 50933),
+    (2, 127, 4211)] (by decide +kernel)
+
+private theorem gap54 : HasGap 54 :=
+  certify 11 97231 5 213919 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear54_0 (join clear54_1 clear54_2))
+
+private theorem clear55_0 : Clear 1589663 1589683 :=
+  clearBlock 1589663 [
+    (0, 0, 0), (2, 2, 397416), (5, 7, 45419), (2, 13, 61141),
+    (3, 43, 12323), (2, 2, 397417), (0, 0, 0), (2, 3, 264945),
+    (0, 0, 0), (2, 2, 397418), (3, 19, 27889), (2, 211, 3767),
+    (5, 5, 63587), (2, 2, 397419), (0, 0, 0), (2, 557, 1427),
+    (3, 3, 176631), (2, 2, 397420), (47, 149, 227), (2, 3, 264947)] (by decide +kernel)
+
+private theorem clear55_1 : Clear 1589683 1589703 :=
+  clearBlock 1589683 [
+    (0, 0, 0), (2, 2, 397421), (3, 5, 105979), (2, 7, 113549),
+    (11, 17, 8501), (2, 2, 397422), (0, 0, 0), (2, 5, 158969),
+    (3, 23, 23039), (2, 2, 397423), (7, 29, 7831), (2, 3, 264949),
+    (5, 349, 911), (2, 2, 397424), (3, 3, 176633), (2, 11, 72259),
+    (83, 107, 179), (2, 2, 397425), (0, 0, 0), (2, 103, 7717)] (by decide +kernel)
+
+private theorem clear55_2 : Clear 1589703 1589717 :=
+  clearBlock 1589703 [
+    (3, 277, 1913), (2, 2, 397426), (5, 13, 24457), (2, 3, 264951),
+    (7, 7, 32443), (2, 2, 397427), (3, 11, 48173), (2, 5, 158971),
+    (19, 31, 2699), (2, 2, 397428), (0, 0, 0), (2, 7, 113551),
+    (3, 3, 176635), (2, 2, 397429)] (by decide +kernel)
+
+private theorem gap55 : HasGap 55 :=
+  certify 2 794831 79 20123 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear55_0 (join clear55_1 clear55_2))
+
+private theorem clear56_0 : Clear 5259972 5259992 :=
+  clearBlock 5259972 [
+    (2, 2, 1314993), (0, 0, 0), (2, 421, 6247), (3, 5, 350665),
+    (2, 2, 1314994), (0, 0, 0), (2, 3, 876663), (19, 101, 2741),
+    (2, 2, 1314995), (3, 317, 5531), (2, 7, 375713), (0, 0, 0),
+    (2, 2, 1314996), (5, 23, 45739), (2, 1153, 2281), (3, 3, 584443),
+    (2, 2, 1314997), (7, 89, 8443), (2, 3, 876665), (11, 11, 43471)] (by decide +kernel)
+
+private theorem clear56_1 : Clear 5259992 5260012 :=
+  clearBlock 5259992 [
+    (2, 2, 1314998), (3, 1087, 1613), (2, 37, 71081), (5, 13, 80923),
+    (2, 2, 1314999), (0, 0, 0), (2, 19, 138421), (3, 167, 10499),
+    (2, 2, 1315000), (0, 0, 0), (2, 3, 876667), (7, 7, 107347),
+    (2, 2, 1315001), (3, 3, 584445), (2, 509, 5167), (0, 0, 0),
+    (2, 2, 1315002), (0, 0, 0), (2, 5, 526001), (3, 1129, 1553)] (by decide +kernel)
+
+private theorem clear56_2 : Clear 5260012 5260027 :=
+  clearBlock 5260012 [
+    (2, 2, 1315003), (11, 41, 11663), (2, 3, 876669), (5, 73, 14411),
+    (2, 2, 1315004), (3, 7, 250477), (2, 31, 84839), (97, 211, 257),
+    (2, 2, 1315005), (13, 17, 23801), (2, 193, 13627), (3, 3, 584447),
+    (2, 2, 1315006), (5, 5, 210401), (2, 3, 876671)] (by decide +kernel)
+
+private theorem gap56 : HasGap 56 :=
+  certify 157 33503 59 89153 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear56_0 (join clear56_1 clear56_2))
+
+private theorem clear57_0 : Clear 39291567 39291587 :=
+  clearBlock 39291567 [
+    (3, 7, 1871027), (2, 2, 9822892), (113, 463, 751), (2, 3, 6548595),
+    (11, 41, 87121), (2, 2, 9822893), (3, 17, 770423), (2, 7, 2806541),
+    (5, 5, 1571663), (2, 2, 9822894), (13, 47, 64307), (2, 29, 677441),
+    (3, 3, 4365731), (2, 2, 9822895), (7, 7, 801869), (2, 3, 6548597),
+    (0, 0, 0), (2, 2, 9822896), (3, 5, 2619439), (2, 3251, 6043)] (by decide +kernel)
+
+private theorem clear57_1 : Clear 39291587 39291607 :=
+  clearBlock 39291587 [
+    (173, 383, 593), (2, 2, 9822897), (0, 0, 0), (2, 5, 3929159),
+    (3, 229, 57193), (2, 2, 9822898), (11, 73, 48931), (2, 3, 6548599),
+    (5, 7, 1122617), (2, 2, 9822899), (3, 3, 4365733), (2, 79, 248681),
+    (0, 0, 0), (2, 2, 9822900), (19, 19, 108841), (2, 7, 2806543),
+    (3, 13, 1007477), (2, 2, 9822901), (5, 157, 50053), (2, 3, 6548601)] (by decide +kernel)
+
+private theorem clear57_2 : Clear 39291607 39291623 :=
+  clearBlock 39291607 [
+    (17, 29, 79699), (2, 2, 9822902), (3, 7, 1871029), (2, 5, 3929161),
+    (0, 0, 0), (2, 2, 9822903), (23, 71, 24061), (2, 67, 293221),
+    (3, 3, 4365735), (2, 2, 9822904), (0, 0, 0), (2, 3, 6548603),
+    (83, 277, 1709), (2, 2, 9822905), (3, 1019, 12853), (2, 2311, 8501)] (by decide +kernel)
+
+private theorem gap57 : HasGap 57 :=
+  certify 2 19645783 7 5613089 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear57_0 (join clear57_1 clear57_2))
+
+private theorem clear58_0 : Clear 12581422 12581442 :=
+  clearBlock 12581422 [
+    (2, 7, 898673), (0, 0, 0), (2, 2, 3145356), (5, 5, 503257),
+    (2, 11, 571883), (3, 389, 10781), (2, 2, 3145357), (7, 449, 4003),
+    (2, 3, 2096905), (0, 0, 0), (2, 2, 3145358), (3, 3, 1397937),
+    (2, 109, 57713), (5, 257, 9791), (2, 2, 3145359), (11, 23, 49729),
+    (2, 239, 26321), (3, 13, 322601), (2, 2, 3145360), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear58_1 : Clear 12581442 12581462 :=
+  clearBlock 12581442 [
+    (2, 3, 2096907), (7, 31, 57979), (2, 2, 3145361), (3, 5, 838763),
+    (2, 139, 45257), (29, 467, 929), (2, 2, 3145362), (0, 0, 0),
+    (2, 5, 1258145), (3, 3, 1397939), (2, 2, 3145363), (0, 0, 0),
+    (2, 3, 2096909), (5, 59, 42649), (2, 2, 3145364), (3, 7, 599117),
+    (2, 19, 331091), (11, 11, 103979), (2, 2, 3145365), (67, 79, 2377)] (by decide +kernel)
+
+private theorem clear58_2 : Clear 12581462 12581479 :=
+  clearBlock 12581462 [
+    (2, 17, 370043), (3, 1471, 2851), (2, 2, 3145366), (5, 13, 193561),
+    (2, 3, 2096911), (0, 0, 0), (2, 2, 3145367), (3, 3, 1397941),
+    (2, 5, 1258147), (7, 151, 11903), (2, 2, 3145368), (0, 0, 0),
+    (2, 31, 202927), (3, 5, 838765), (2, 2, 3145369), (19, 47, 14089),
+    (2, 3, 2096913)] (by decide +kernel)
+
+private theorem gap58 : HasGap 58 :=
+  certify 3 4193807 17 740087 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear58_0 (join clear58_1 clear58_2))
+
+private theorem clear59_0 : Clear 21485020 21485040 :=
+  clearBlock 21485020 [
+    (2, 2, 5371255), (0, 0, 0), (2, 3, 3580837), (7, 101, 30389),
+    (2, 2, 5371256), (3, 3, 2387225), (2, 71, 151303), (29, 29, 25547),
+    (2, 2, 5371257), (19, 113, 10007), (2, 5, 2148503), (3, 727, 9851),
+    (2, 2, 5371258), (0, 0, 0), (2, 3, 3580839), (5, 11, 390637),
+    (2, 2, 5371259), (3, 7, 1023097), (2, 641, 16759), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear59_1 : Clear 21485040 21485060 :=
+  clearBlock 21485040 [
+    (2, 2, 5371260), (0, 0, 0), (2, 17, 631913), (3, 3, 2387227),
+    (2, 2, 5371261), (5, 89, 48281), (2, 3, 3580841), (0, 0, 0),
+    (2, 2, 5371262), (3, 37, 193559), (2, 5, 2148505), (7, 167, 18379),
+    (2, 2, 5371263), (0, 0, 0), (2, 61, 176107), (3, 5, 1432337),
+    (2, 2, 5371264), (11, 443, 4409), (2, 3, 3580843), (17, 23, 54949)] (by decide +kernel)
+
+private theorem clear59_2 : Clear 21485060 21485078 :=
+  clearBlock 21485060 [
+    (2, 2, 5371265), (3, 3, 2387229), (2, 181, 59351), (47, 419, 1091),
+    (2, 2, 5371266), (5, 7, 613859), (2, 41, 262013), (3, 19, 376931),
+    (2, 2, 5371267), (0, 0, 0), (2, 3, 3580845), (0, 0, 0),
+    (2, 2, 5371268), (3, 359, 19949), (2, 13, 826349), (5, 5, 859403),
+    (2, 2, 5371269), (31, 31, 22357)] (by decide +kernel)
+
+private theorem gap59 : HasGap 59 :=
+  certify 3 7161673 2 10742539 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear59_0 (join clear59_1 clear59_2))
+
+private theorem clear60_0 : Clear 36815654 36815674 :=
+  clearBlock 36815654 [
+    (2, 19, 968833), (3, 5, 2454377), (2, 2, 9203914), (0, 0, 0),
+    (2, 3, 6135943), (17, 79, 27413), (2, 2, 9203915), (3, 3, 4090629),
+    (2, 13, 1415987), (23, 41, 39041), (2, 2, 9203916), (5, 149, 49417),
+    (2, 37, 497509), (3, 7, 1753127), (2, 2, 9203917), (11, 163, 20533),
+    (2, 3, 6135945), (97, 491, 773), (2, 2, 9203918), (3, 19, 645889)] (by decide +kernel)
+
+private theorem clear60_1 : Clear 36815674 36815694 :=
+  clearBlock 36815674 [
+    (2, 7, 2629691), (5, 5, 1472627), (2, 2, 9203919), (0, 0, 0),
+    (2, 1259, 14621), (3, 3, 4090631), (2, 2, 9203920), (7, 379, 13877),
+    (2, 3, 6135947), (0, 0, 0), (2, 2, 9203921), (3, 5, 2454379),
+    (2, 23, 800341), (0, 0, 0), (2, 2, 9203922), (0, 0, 0),
+    (2, 5, 3681569), (3, 11, 1115627), (2, 2, 9203923), (17, 31, 69859)] (by decide +kernel)
+
+private theorem clear60_2 : Clear 36815694 36815713 :=
+  clearBlock 36815694 [
+    (2, 3, 6135949), (5, 7, 1051877), (2, 2, 9203924), (3, 3, 4090633),
+    (2, 1301, 14149), (0, 0, 0), (2, 2, 9203925), (13, 71, 39887),
+    (2, 7, 2629693), (3, 29, 423169), (2, 2, 9203926), (5, 59, 124799),
+    (2, 3, 6135951), (0, 0, 0), (2, 2, 9203927), (3, 7, 1753129),
+    (2, 5, 3681571), (19, 47, 41227), (2, 2, 9203928)] (by decide +kernel)
+
+private theorem gap60 : HasGap 60 :=
+  certify 7 5259379 11 3346883 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear60_0 (join clear60_1 clear60_2))
+
+private theorem clear61_0 : Clear 59413774 59413794 :=
+  clearBlock 59413774 [
+    (2, 7, 4243841), (5, 5, 2376551), (2, 2, 14853444), (0, 0, 0),
+    (2, 787, 37747), (3, 3, 6601531), (2, 2, 14853445), (7, 47, 180589),
+    (2, 3, 9902297), (11, 11, 491023), (2, 2, 14853446), (3, 5, 3960919),
+    (2, 37, 802889), (0, 0, 0), (2, 2, 14853447), (0, 0, 0),
+    (2, 5, 5941379), (3, 67, 295591), (2, 2, 14853448), (17, 181, 19309)] (by decide +kernel)
+
+private theorem clear61_1 : Clear 59413794 59413814 :=
+  clearBlock 59413794 [
+    (2, 3, 9902299), (5, 7, 1697537), (2, 2, 14853449), (3, 3, 6601533),
+    (2, 19, 1563521), (103, 613, 941), (2, 2, 14853450), (0, 0, 0),
+    (2, 7, 4243843), (3, 1951, 10151), (2, 2, 14853451), (5, 11, 1080251),
+    (2, 3, 9902301), (23, 83, 31123), (2, 2, 14853452), (3, 7, 2829229),
+    (2, 5, 5941381), (0, 0, 0), (2, 2, 14853453), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear61_2 : Clear 59413814 59413834 :=
+  clearBlock 59413814 [
+    (2, 1019, 29153), (3, 3, 6601535), (2, 2, 14853454), (19, 61, 51263),
+    (2, 3, 9902303), (89, 151, 4421), (2, 2, 14853455), (3, 197, 100531),
+    (2, 13, 2285147), (7, 7, 1212527), (2, 2, 14853456), (5, 5, 2376553),
+    (2, 59, 503507), (3, 11, 1800419), (2, 2, 14853457), (109, 397, 1373),
+    (2, 3, 9902305), (43, 443, 3119), (2, 2, 14853458), (3, 3, 6601537)] (by decide +kernel)
+
+private theorem gap61 : HasGap 61 :=
+  certify 3 19804591 2 29706917 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear61_0 (join clear61_1 clear61_2))
+
+private theorem clear62_0 : Clear 6974466 6974486 :=
+  clearBlock 6974466 [
+    (2, 3, 1162411), (0, 0, 0), (2, 2, 1743617), (3, 3, 774941),
+    (2, 5, 697447), (7, 17, 58609), (2, 2, 1743618), (11, 31, 20453),
+    (2, 13, 268249), (3, 5, 464965), (2, 2, 1743619), (0, 0, 0),
+    (2, 3, 1162413), (0, 0, 0), (2, 2, 1743620), (3, 887, 2621),
+    (2, 19, 183539), (0, 0, 0), (2, 2, 1743621), (5, 7, 199271)] (by decide +kernel)
+
+private theorem clear62_1 : Clear 6974486 6974506 :=
+  clearBlock 6974486 [
+    (2, 311, 11213), (3, 3, 774943), (2, 2, 1743622), (0, 0, 0),
+    (2, 3, 1162415), (0, 0, 0), (2, 2, 1743623), (3, 73, 31847),
+    (2, 97, 35951), (5, 11, 126809), (2, 2, 1743624), (23, 263, 1153),
+    (2, 239, 14591), (3, 7, 332119), (2, 2, 1743625), (19, 331, 1109),
+    (2, 3, 1162417), (0, 0, 0), (2, 2, 1743626), (3, 3, 774945)] (by decide +kernel)
+
+private theorem clear62_2 : Clear 6974506 6974526 :=
+  clearBlock 6974506 [
+    (2, 7, 498179), (0, 0, 0), (2, 2, 1743627), (0, 0, 0),
+    (2, 5, 697451), (3, 1163, 1999), (2, 2, 1743628), (7, 7, 142337),
+    (2, 3, 1162419), (5, 79, 17657), (2, 2, 1743629), (3, 11, 211349),
+    (2, 47, 74197), (0, 0, 0), (2, 2, 1743630), (0, 0, 0),
+    (2, 17, 205133), (3, 3, 774947), (2, 2, 1743631), (5, 5, 278981)] (by decide +kernel)
+
+private theorem clear62_3 : Clear 6974526 6974527 :=
+  clearBlock 6974526 [
+    (2, 3, 1162421)] (by decide +kernel)
+
+private theorem gap62 : HasGap 62 :=
+  certify 5 1394893 7 996361 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear62_0 (join clear62_1 (join clear62_2 clear62_3)))
+
+private theorem clear63_0 : Clear 24101984 24102004 :=
+  clearBlock 24101984 [
+    (2, 2, 6025496), (3, 5, 1606799), (2, 233, 51721), (7, 13, 264857),
+    (2, 2, 6025497), (0, 0, 0), (2, 5, 2410199), (3, 3, 2677999),
+    (2, 2, 6025498), (0, 0, 0), (2, 3, 4016999), (5, 163, 29573),
+    (2, 2, 6025499), (3, 1753, 4583), (2, 769, 15671), (23, 137, 7649),
+    (2, 2, 6025500), (7, 11, 313013), (2, 461, 26141), (3, 619, 12979)] (by decide +kernel)
+
+private theorem clear63_1 : Clear 24102004 24102024 :=
+  clearBlock 24102004 [
+    (2, 2, 6025501), (5, 17, 283553), (2, 3, 4017001), (0, 0, 0),
+    (2, 2, 6025502), (3, 3, 2678001), (2, 5, 2410201), (0, 0, 0),
+    (2, 2, 6025503), (13, 19, 97579), (2, 41, 293927), (3, 5, 1606801),
+    (2, 2, 6025504), (0, 0, 0), (2, 3, 4017003), (0, 0, 0),
+    (2, 2, 6025505), (3, 229, 35083), (2, 7, 1721573), (11, 47, 46619)] (by decide +kernel)
+
+private theorem clear63_2 : Clear 24102024 24102044 :=
+  clearBlock 24102024 [
+    (2, 2, 6025506), (5, 5, 964081), (2, 13, 927001), (3, 3, 2678003),
+    (2, 2, 6025507), (7, 1669, 2063), (2, 3, 4017005), (59, 79, 5171),
+    (2, 2, 6025508), (3, 193, 41627), (2, 11, 1095547), (5, 31, 155497),
+    (2, 2, 6025509), (0, 0, 0), (2, 83, 145193), (3, 13, 618001),
+    (2, 2, 6025510), (0, 0, 0), (2, 3, 4017007), (7, 661, 5209)] (by decide +kernel)
+
+private theorem clear63_3 : Clear 24102044 24102046 :=
+  clearBlock 24102044 [
+    (2, 2, 6025511), (3, 3, 2678005)] (by decide +kernel)
+
+private theorem gap63 : HasGap 63 :=
+  certify 1009 23887 2 12051023 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear63_0 (join clear63_1 (join clear63_2 clear63_3)))
+
+private theorem clear64_0 : Clear 83786710 83786730 :=
+  clearBlock 83786710 [
+    (2, 5, 8378671), (0, 0, 0), (2, 2, 20946678), (19, 29, 152063),
+    (2, 11, 3808487), (3, 3, 9309635), (2, 2, 20946679), (7, 7, 1709933),
+    (2, 3, 13964453), (0, 0, 0), (2, 2, 20946680), (3, 2467, 11321),
+    (2, 37, 1132253), (23, 23, 158387), (2, 2, 20946681), (5, 5, 3351469),
+    (2, 59, 710057), (3, 17, 1642877), (2, 2, 20946682), (13, 151, 42683)] (by decide +kernel)
+
+private theorem clear64_1 : Clear 83786730 83786750 :=
+  clearBlock 83786730 [
+    (2, 3, 13964455), (7, 2341, 5113), (2, 2, 20946683), (3, 3, 9309637),
+    (2, 137, 305791), (5, 839, 19973), (2, 2, 20946684), (0, 0, 0),
+    (2, 7, 5984767), (3, 41, 681193), (2, 2, 20946685), (0, 0, 0),
+    (2, 3, 13964457), (0, 0, 0), (2, 2, 20946686), (3, 5, 5585783),
+    (2, 23, 1821451), (11, 43, 177139), (2, 2, 20946687), (229, 593, 617)] (by decide +kernel)
+
+private theorem clear64_2 : Clear 83786750 83786770 :=
+  clearBlock 83786750 [
+    (2, 5, 8378675), (3, 3, 9309639), (2, 2, 20946688), (0, 0, 0),
+    (2, 3, 13964459), (5, 13, 1289027), (2, 2, 20946689), (3, 83, 336493),
+    (2, 11, 3808489), (7, 37, 323501), (2, 2, 20946690), (17, 199, 24767),
+    (2, 1213, 34537), (3, 5237, 5333), (2, 2, 20946691), (5, 3217, 5209),
+    (2, 3, 13964461), (0, 0, 0), (2, 2, 20946692), (3, 3, 9309641)] (by decide +kernel)
+
+private theorem clear64_3 : Clear 83786770 83786773 :=
+  clearBlock 83786770 [
+    (2, 5, 8378677), (29, 1051, 2749), (2, 2, 20946693)] (by decide +kernel)
+
+private theorem gap64 : HasGap 64 :=
+  certify 3 27928903 7 11969539 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear64_0 (join clear64_1 (join clear64_2 clear64_3)))
+
+private theorem clear65_0 : Clear 93519855 93519875 :=
+  clearBlock 93519855 [
+    (3, 3, 10391095), (2, 2, 23379964), (0, 0, 0), (2, 3, 15586643),
+    (337, 359, 773), (2, 2, 23379965), (3, 2153, 14479), (2, 19, 2461049),
+    (23, 907, 4483), (2, 2, 23379966), (5, 89, 210157), (2, 11, 4250903),
+    (3, 7, 4453327), (2, 2, 23379967), (0, 0, 0), (2, 3, 15586645),
+    (0, 0, 0), (2, 2, 23379968), (3, 3, 10391097), (2, 7, 6679991)] (by decide +kernel)
+
+private theorem clear65_1 : Clear 93519875 93519895 :=
+  clearBlock 93519875 [
+    (5, 5, 3740795), (2, 2, 23379969), (11, 311, 27337), (2, 53, 882263),
+    (3, 127, 245459), (2, 2, 23379970), (7, 7, 1908569), (2, 3, 15586647),
+    (43, 607, 3583), (2, 2, 23379971), (3, 5, 6234659), (2, 23, 2033041),
+    (151, 193, 3209), (2, 2, 23379972), (0, 0, 0), (2, 5, 9351989),
+    (3, 3, 10391099), (2, 2, 23379973), (41, 61, 37393), (2, 3, 15586649)] (by decide +kernel)
+
+private theorem clear65_2 : Clear 93519895 93519915 :=
+  clearBlock 93519895 [
+    (5, 7, 2671997), (2, 2, 23379974), (3, 59, 528361), (2, 1709, 27361),
+    (11, 137, 62057), (2, 2, 23379975), (31, 1151, 2621), (2, 7, 6679993),
+    (3, 191, 163211), (2, 2, 23379976), (5, 37, 505513), (2, 3, 15586651),
+    (13, 17, 423167), (2, 2, 23379977), (3, 3, 10391101), (2, 5, 9351991),
+    (0, 0, 0), (2, 2, 23379978), (0, 0, 0), (2, 227, 205991)] (by decide +kernel)
+
+private theorem clear65_3 : Clear 93519915 93519919 :=
+  clearBlock 93519915 [
+    (3, 5, 6234661), (2, 2, 23379979), (0, 0, 0), (2, 3, 15586653)] (by decide +kernel)
+
+private theorem gap65 : HasGap 65 :=
+  certify 2 46759927 19 4922101 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear65_0 (join clear65_1 (join clear65_2 clear65_3)))
+
+private theorem clear66_0 : Clear 10360772 10360792 :=
+  clearBlock 10360772 [
+    (2, 2, 2590193), (3, 3, 1151197), (2, 47, 110221), (5, 5, 414431),
+    (2, 2, 2590194), (7, 37, 40003), (2, 251, 20639), (3, 11, 313963),
+    (2, 2, 2590195), (0, 0, 0), (2, 3, 1726797), (0, 0, 0),
+    (2, 2, 2590196), (3, 5, 690719), (2, 17, 304729), (23, 127, 3547),
+    (2, 2, 2590197), (31, 61, 5479), (2, 5, 1036079), (3, 3, 1151199)] (by decide +kernel)
+
+private theorem clear66_1 : Clear 10360792 10360812 :=
+  clearBlock 10360792 [
+    (2, 2, 2590198), (0, 0, 0), (2, 3, 1726799), (5, 19, 109061),
+    (2, 2, 2590199), (3, 173, 19963), (2, 7, 740057), (0, 0, 0),
+    (2, 2, 2590200), (11, 29, 32479), (2, 181, 28621), (3, 17, 203153),
+    (2, 2, 2590201), (5, 7, 296023), (2, 3, 1726801), (43, 83, 2903),
+    (2, 2, 2590202), (3, 3, 1151201), (2, 5, 1036081), (53, 233, 839)] (by decide +kernel)
+
+private theorem clear66_2 : Clear 10360812 10360832 :=
+  clearBlock 10360812 [
+    (2, 2, 2590203), (59, 67, 2621), (2, 19, 272653), (3, 5, 690721),
+    (2, 2, 2590204), (71, 73, 1999), (2, 3, 1726803), (7, 193, 7669),
+    (2, 2, 2590205), (3, 47, 73481), (2, 619, 8369), (11, 41, 22973),
+    (2, 2, 2590206), (5, 5, 414433), (2, 7, 740059), (3, 3, 1151203),
+    (2, 2, 2590207), (0, 0, 0), (2, 3, 1726805), (13, 241, 3307)] (by decide +kernel)
+
+private theorem clear66_3 : Clear 10360832 10360837 :=
+  clearBlock 10360832 [
+    (2, 2, 2590208), (3, 7, 493373), (2, 11, 470947), (5, 673, 3079),
+    (2, 2, 2590209)] (by decide +kernel)
+
+private theorem gap66 : HasGap 66 :=
+  certify 79 131149 17 609461 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear66_0 (join clear66_1 (join clear66_2 clear66_3)))
+
+private theorem clear67_0 : Clear 29686583 29686603 :=
+  clearBlock 29686583 [
+    (23, 41, 31481), (2, 2, 7421646), (5, 1549, 3833), (2, 109, 136177),
+    (3, 7, 1413647), (2, 2, 7421647), (0, 0, 0), (2, 3, 4947765),
+    (11, 71, 38011), (2, 2, 7421648), (3, 307, 32233), (2, 7, 2120471),
+    (5, 683, 8693), (2, 2, 7421649), (0, 0, 0), (2, 43, 345193),
+    (3, 3, 3298511), (2, 2, 7421650), (7, 7, 605849), (2, 3, 4947767)] (by decide +kernel)
+
+private theorem clear67_1 : Clear 29686603 29686623 :=
+  clearBlock 29686603 [
+    (0, 0, 0), (2, 2, 7421651), (3, 5, 1979107), (2, 23, 645361),
+    (17, 19, 91909), (2, 2, 7421652), (0, 0, 0), (2, 5, 2968661),
+    (3, 149, 66413), (2, 2, 7421653), (11, 179, 15077), (2, 3, 4947769),
+    (5, 7, 848189), (2, 2, 7421654), (3, 3, 3298513), (2, 13, 1141793),
+    (0, 0, 0), (2, 2, 7421655), (199, 241, 619), (2, 7, 2120473)] (by decide +kernel)
+
+private theorem clear67_2 : Clear 29686623 29686643 :=
+  clearBlock 29686623 [
+    (3, 31, 319211), (2, 2, 7421656), (5, 5, 1187465), (2, 3, 4947771),
+    (101, 173, 1699), (2, 2, 7421657), (3, 7, 1413649), (2, 5, 2968663),
+    (13, 127, 17981), (2, 2, 7421658), (29, 641, 1597), (2, 463, 32059),
+    (3, 3, 3298515), (2, 2, 7421659), (0, 0, 0), (2, 3, 4947773),
+    (0, 0, 0), (2, 2, 7421660), (3, 17, 582091), (2, 3119, 4759)] (by decide +kernel)
+
+private theorem clear67_3 : Clear 29686643 29686649 :=
+  clearBlock 29686643 [
+    (7, 1759, 2411), (2, 2, 7421661), (5, 19, 312491), (2, 11, 1349393),
+    (3, 139, 71191), (2, 2, 7421662)] (by decide +kernel)
+
+private theorem gap67 : HasGap 67 :=
+  certify 2 14843291 701 42349 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear67_0 (join clear67_1 (join clear67_2 clear67_3)))
+
+private theorem clear68_0 : Clear 21339750 21339770 :=
+  clearBlock 21339750 [
+    (2, 3, 3556625), (0, 0, 0), (2, 2, 5334938), (3, 443, 16057),
+    (2, 157, 67961), (5, 19, 224629), (2, 2, 5334939), (0, 0, 0),
+    (2, 11, 969989), (3, 7, 1016179), (2, 2, 5334940), (53, 167, 2411),
+    (2, 3, 3556627), (0, 0, 0), (2, 2, 5334941), (3, 3, 2371085),
+    (2, 7, 1524269), (0, 0, 0), (2, 2, 5334942), (11, 59, 32881)] (by decide +kernel)
+
+private theorem clear68_1 : Clear 21339770 21339790 :=
+  clearBlock 21339770 [
+    (2, 5, 2133977), (3, 233, 30529), (2, 2, 5334943), (7, 13, 234503),
+    (2, 3, 3556629), (5, 5, 853591), (2, 2, 5334944), (3, 17, 418427),
+    (2, 2309, 4621), (0, 0, 0), (2, 2, 5334945), (0, 0, 0),
+    (2, 43, 248137), (3, 3, 2371087), (2, 2, 5334946), (5, 101, 42257),
+    (2, 3, 3556631), (7, 37, 82393), (2, 2, 5334947), (3, 631, 11273)] (by decide +kernel)
+
+private theorem clear68_2 : Clear 21339790 21339810 :=
+  clearBlock 21339790 [
+    (2, 5, 2133979), (11, 23, 84347), (2, 2, 5334948), (19, 19, 59113),
+    (2, 7, 1524271), (3, 5, 1422653), (2, 2, 5334949), (89, 163, 1471),
+    (2, 3, 3556633), (13, 13, 126271), (2, 2, 5334950), (3, 3, 2371089),
+    (2, 11, 969991), (41, 277, 1879), (2, 2, 5334951), (5, 137, 31153),
+    (2, 97, 109999), (3, 1049, 6781), (2, 2, 5334952), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear68_3 : Clear 21339810 21339817 :=
+  clearBlock 21339810 [
+    (2, 3, 3556635), (17, 31, 40493), (2, 2, 5334953), (3, 11, 646661),
+    (2, 23, 463909), (5, 7, 609709), (2, 2, 5334954)] (by decide +kernel)
+
+private theorem gap68 : HasGap 68 :=
+  certify 31 688379 193 110569 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear68_0 (join clear68_1 (join clear68_2 clear68_3)))
+
+private theorem clear69_0 : Clear 140140539 140140559 :=
+  clearBlock 140140539 [
+    (3, 3, 15571171), (2, 2, 35035135), (23, 967, 6301), (2, 3, 23356757),
+    (0, 0, 0), (2, 2, 35035136), (3, 5, 9342703), (2, 7, 10010039),
+    (0, 0, 0), (2, 2, 35035137), (79, 1259, 1409), (2, 5, 14014055),
+    (3, 479, 97523), (2, 2, 35035138), (7, 31, 645809), (2, 3, 23356759),
+    (5, 157, 178523), (2, 2, 35035139), (3, 3, 15571173), (2, 47, 1490857)] (by decide +kernel)
+
+private theorem clear69_1 : Clear 140140559 140140579 :=
+  clearBlock 140140559 [
+    (13, 223, 48341), (2, 2, 35035140), (11, 19, 670529), (2, 1103, 63527),
+    (3, 127, 367823), (2, 2, 35035141), (5, 2089, 13417), (2, 3, 23356761),
+    (7, 1933, 10357), (2, 2, 35035142), (3, 43, 1086361), (2, 5, 14014057),
+    (17, 37, 222799), (2, 2, 35035143), (0, 0, 0), (2, 7, 10010041),
+    (3, 3, 15571175), (2, 2, 35035144), (0, 0, 0), (2, 3, 23356763)] (by decide +kernel)
+
+private theorem clear69_2 : Clear 140140579 140140599 :=
+  clearBlock 140140579 [
+    (251, 601, 929), (2, 2, 35035145), (3, 7, 6673361), (2, 73, 959867),
+    (11, 41, 310733), (2, 2, 35035146), (5, 13, 2156009), (2, 29, 2416217),
+    (3, 23, 2031023), (2, 2, 35035147), (0, 0, 0), (2, 3, 23356765),
+    (0, 0, 0), (2, 2, 35035148), (3, 3, 15571177), (2, 11, 6370027),
+    (5, 7, 4004017), (2, 2, 35035149), (0, 0, 0), (2, 13, 5390023)] (by decide +kernel)
+
+private theorem clear69_3 : Clear 140140599 140140607 :=
+  clearBlock 140140599 [
+    (3, 19, 2458607), (2, 2, 35035150), (281, 349, 1429), (2, 3, 23356767),
+    (83, 397, 4253), (2, 2, 35035151), (3, 5, 9342707), (2, 577, 121439)] (by decide +kernel)
+
+private theorem gap69 : HasGap 69 :=
+  certify 2 70070269 61 2297387 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear69_0 (join clear69_1 (join clear69_2 clear69_3)))
+
+private theorem clear70_0 : Clear 3586844 3586864 :=
+  clearBlock 3586844 [
+    (2, 2, 896711), (3, 5, 239123), (2, 59, 30397), (11, 17, 19181),
+    (2, 2, 896712), (7, 7, 73201), (2, 5, 358685), (3, 3, 398539),
+    (2, 2, 896713), (0, 0, 0), (2, 3, 597809), (5, 31, 23141),
+    (2, 2, 896714), (3, 919, 1301), (2, 11, 163039), (0, 0, 0),
+    (2, 2, 896715), (61, 127, 463), (2, 1123, 1597), (3, 7, 170803)] (by decide +kernel)
+
+private theorem clear70_1 : Clear 3586864 3586884 :=
+  clearBlock 3586864 [
+    (2, 2, 896716), (5, 29, 24737), (2, 3, 597811), (0, 0, 0),
+    (2, 2, 896717), (3, 3, 398541), (2, 5, 358687), (0, 0, 0),
+    (2, 2, 896718), (23, 277, 563), (2, 971, 1847), (3, 5, 239125),
+    (2, 2, 896719), (7, 19, 26969), (2, 3, 597813), (0, 0, 0),
+    (2, 2, 896720), (3, 17, 70331), (2, 13, 137957), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear70_2 : Clear 3586884 3586904 :=
+  clearBlock 3586884 [
+    (2, 2, 896721), (5, 41, 17497), (2, 31, 57853), (3, 3, 398543),
+    (2, 2, 896722), (0, 0, 0), (2, 3, 597815), (7, 11, 46583),
+    (2, 2, 896723), (3, 503, 2377), (2, 29, 61843), (5, 13, 55183),
+    (2, 2, 896724), (0, 0, 0), (2, 7, 256207), (3, 47, 25439),
+    (2, 2, 896725), (0, 0, 0), (2, 3, 597817), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear70_3 : Clear 3586904 3586913 :=
+  clearBlock 3586904 [
+    (2, 2, 896726), (3, 3, 398545), (2, 293, 6121), (0, 0, 0),
+    (2, 2, 896727), (0, 0, 0), (2, 5, 358691), (3, 131, 9127),
+    (2, 2, 896728)] (by decide +kernel)
+
+private theorem gap70 : HasGap 70 :=
+  certify 13 275911 11 326083 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear70_0 (join clear70_1 (join clear70_2 clear70_3)))
+
+private theorem clear71_0 : Clear 312214464 312214484 :=
+  clearBlock 312214464 [
+    (2, 2, 78053616), (5, 197, 316969), (2, 23, 6787271), (3, 41, 2538329),
+    (2, 2, 78053617), (7, 17, 2623651), (2, 3, 52035745), (0, 0, 0),
+    (2, 2, 78053618), (3, 3, 34690497), (2, 11, 14191567), (5, 5, 12488579),
+    (2, 2, 78053619), (71, 109, 40343), (2, 79, 1976041), (3, 19, 5477447),
+    (2, 2, 78053620), (0, 0, 0), (2, 3, 52035747), (7, 199, 224131)] (by decide +kernel)
+
+private theorem clear71_1 : Clear 312214484 312214504 :=
+  clearBlock 312214484 [
+    (2, 2, 78053621), (3, 5, 20814299), (2, 17, 9182779), (13, 13, 1847423),
+    (2, 2, 78053622), (23, 59, 230077), (2, 5, 31221449), (3, 3, 34690499),
+    (2, 2, 78053623), (29, 271, 39727), (2, 3, 52035749), (5, 223, 280013),
+    (2, 2, 78053624), (3, 7, 14867357), (2, 19, 8216171), (0, 0, 0),
+    (2, 2, 78053625), (0, 0, 0), (2, 181, 862471), (3, 17, 6121853)] (by decide +kernel)
+
+private theorem clear71_2 : Clear 312214504 312214524 :=
+  clearBlock 312214504 [
+    (2, 2, 78053626), (5, 1151, 54251), (2, 3, 52035751), (11, 1483, 19139),
+    (2, 2, 78053627), (3, 3, 34690501), (2, 5, 31221451), (7, 2081, 21433),
+    (2, 2, 78053628), (13, 4259, 5639), (2, 47, 3321431), (3, 5, 20814301),
+    (2, 2, 78053629), (19, 3727, 4409), (2, 3, 52035753), (0, 0, 0),
+    (2, 2, 78053630), (3, 191, 544877), (2, 29, 5383009), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear71_3 : Clear 312214524 312214534 :=
+  clearBlock 312214524 [
+    (2, 2, 78053631), (5, 5, 12488581), (2, 13, 12008251), (3, 3, 34690503),
+    (2, 2, 78053632), (11, 43, 660073), (2, 3, 52035755), (61, 709, 7219),
+    (2, 2, 78053633), (3, 101, 1030411)] (by decide +kernel)
+
+private theorem gap71 : HasGap 71 :=
+  certify 11 28383133 2 156107267 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear71_0 (join clear71_1 (join clear71_2 clear71_3)))
+
+private theorem clear72_0 : Clear 76005102 76005122 :=
+  clearBlock 76005102 [
+    (2, 3, 12667517), (41, 547, 3389), (2, 2, 19001276), (3, 5, 5067007),
+    (2, 659, 57667), (163, 239, 1951), (2, 2, 19001277), (0, 0, 0),
+    (2, 5, 7600511), (3, 7, 3619291), (2, 2, 19001278), (17, 157, 28477),
+    (2, 3, 12667519), (5, 3079, 4937), (2, 2, 19001279), (3, 3, 8445013),
+    (2, 7, 5428937), (0, 0, 0), (2, 2, 19001280), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear72_1 : Clear 76005122 76005142 :=
+  clearBlock 76005122 [
+    (2, 1447, 26263), (3, 43, 589187), (2, 2, 19001281), (5, 5, 3040205),
+    (2, 3, 12667521), (11, 53, 130369), (2, 2, 19001282), (3, 3251, 7793),
+    (2, 5, 7600513), (0, 0, 0), (2, 2, 19001283), (23, 23, 143677),
+    (2, 137, 277391), (3, 3, 8445015), (2, 2, 19001284), (13, 193, 30293),
+    (2, 3, 12667523), (7, 401, 27077), (2, 2, 19001285), (3, 37, 684731)] (by decide +kernel)
+
+private theorem clear72_2 : Clear 76005142 76005162 :=
+  clearBlock 76005142 [
+    (2, 103, 368957), (29, 269, 9743), (2, 2, 19001286), (5, 71, 214099),
+    (2, 7, 5428939), (3, 17, 1490297), (2, 2, 19001287), (11, 19, 363661),
+    (2, 3, 12667525), (0, 0, 0), (2, 2, 19001288), (3, 3, 8445017),
+    (2, 211, 180107), (5, 109, 139459), (2, 2, 19001289), (47, 59, 27409),
+    (2, 181, 209959), (3, 263, 96331), (2, 2, 19001290), (197, 281, 1373)] (by decide +kernel)
+
+private theorem clear72_3 : Clear 76005162 76005173 :=
+  clearBlock 76005162 [
+    (2, 3, 12667527), (13, 691, 8461), (2, 2, 19001291), (3, 5, 5067011),
+    (2, 43, 883781), (7, 1051, 10331), (2, 2, 19001292), (0, 0, 0),
+    (2, 5, 7600517), (3, 3, 8445019), (2, 2, 19001293)] (by decide +kernel)
+
+private theorem gap72 : HasGap 72 :=
+  certify 1861 40841 7877 9649 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear72_0 (join clear72_1 (join clear72_2 clear72_3)))
+
+private theorem clear73_0 : Clear 173391754 173391774 :=
+  clearBlock 173391754 [
+    (2, 29, 2989513), (5, 17, 2039903), (2, 2, 43347939), (7, 11, 2251841),
+    (2, 19, 4562941), (3, 3, 19265751), (2, 2, 43347940), (0, 0, 0),
+    (2, 3, 28898627), (0, 0, 0), (2, 2, 43347941), (3, 5, 11559451),
+    (2, 2837, 30559), (0, 0, 0), (2, 2, 43347942), (0, 0, 0),
+    (2, 5, 17339177), (3, 7, 8256751), (2, 2, 43347943), (31, 479, 11677)] (by decide +kernel)
+
+private theorem clear73_1 : Clear 173391774 173391794 :=
+  clearBlock 173391774 [
+    (2, 3, 28898629), (5, 5, 6935671), (2, 2, 43347944), (3, 3, 19265753),
+    (2, 7, 12385127), (11, 23, 685343), (2, 2, 43347945), (43, 461, 8747),
+    (2, 211, 410881), (3, 29, 1993009), (2, 2, 43347946), (5, 7, 4954051),
+    (2, 3, 28898631), (0, 0, 0), (2, 2, 43347947), (3, 17, 3399839),
+    (2, 5, 17339179), (0, 0, 0), (2, 2, 43347948), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear73_2 : Clear 173391794 173391814 :=
+  clearBlock 173391794 [
+    (2, 1657, 52321), (3, 3, 19265755), (2, 2, 43347949), (139, 421, 2963),
+    (2, 3, 28898633), (7, 4099, 6043), (2, 2, 43347950), (3, 11, 5254297),
+    (2, 23, 3769387), (13, 13, 1025987), (2, 2, 43347951), (5, 37, 937253),
+    (2, 7, 12385129), (3, 79, 731611), (2, 2, 43347952), (0, 0, 0),
+    (2, 3, 28898635), (0, 0, 0), (2, 2, 43347953), (3, 3, 19265757)] (by decide +kernel)
+
+private theorem clear73_3 : Clear 173391814 173391826 :=
+  clearBlock 173391814 [
+    (2, 83, 1044529), (5, 19, 1825177), (2, 2, 43347954), (0, 0, 0),
+    (2, 1321, 65629), (3, 433, 133481), (2, 2, 43347955), (0, 0, 0),
+    (2, 3, 28898637), (11, 17, 927229), (2, 2, 43347956), (3, 5, 11559455)] (by decide +kernel)
+
+private theorem gap73 : HasGap 73 :=
+  certify 3 57797251 2 86695913 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear73_0 (join clear73_1 (join clear73_2 clear73_3)))
+
+private theorem clear74_0 : Clear 5835192 5835212 :=
+  clearBlock 5835192 [
+    (2, 2, 1458798), (7, 13, 64123), (2, 53, 55049), (3, 3, 648355),
+    (2, 2, 1458799), (0, 0, 0), (2, 3, 972533), (17, 17, 20191),
+    (2, 2, 1458800), (3, 577, 3371), (2, 41, 71161), (11, 409, 1297),
+    (2, 2, 1458801), (5, 211, 5531), (2, 13, 224431), (3, 7, 277867),
+    (2, 2, 1458802), (0, 0, 0), (2, 3, 972535), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear74_1 : Clear 5835212 5835232 :=
+  clearBlock 5835212 [
+    (2, 2, 1458803), (3, 3, 648357), (2, 7, 416801), (5, 23, 50741),
+    (2, 2, 1458804), (0, 0, 0), (2, 59, 49451), (3, 13, 149621),
+    (2, 2, 1458805), (7, 179, 4657), (2, 3, 972537), (19, 31, 9907),
+    (2, 2, 1458806), (3, 5, 389015), (2, 541, 5393), (0, 0, 0),
+    (2, 2, 1458807), (43, 97, 1399), (2, 5, 583523), (3, 3, 648359)] (by decide +kernel)
+
+private theorem clear74_2 : Clear 5835232 5835252 :=
+  clearBlock 5835232 [
+    (2, 2, 1458808), (17, 37, 9277), (2, 3, 972539), (5, 7, 166721),
+    (2, 2, 1458809), (3, 163, 11933), (2, 23, 126853), (0, 0, 0),
+    (2, 2, 1458810), (137, 191, 223), (2, 7, 416803), (3, 41, 47441),
+    (2, 2, 1458811), (5, 13, 89773), (2, 3, 972541), (11, 53, 10009),
+    (2, 2, 1458812), (3, 3, 648361), (2, 5, 583525), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear74_3 : Clear 5835252 5835265 :=
+  clearBlock 5835252 [
+    (2, 2, 1458813), (0, 0, 0), (2, 31, 94117), (3, 5, 389017),
+    (2, 2, 1458814), (0, 0, 0), (2, 3, 972543), (103, 181, 313),
+    (2, 2, 1458815), (3, 19, 102373), (2, 227, 12853), (7, 7, 119087),
+    (2, 2, 1458816)] (by decide +kernel)
+
+private theorem gap74 : HasGap 74 :=
+  certify 47 124153 5 1167053 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear74_0 (join clear74_1 (join clear74_2 clear74_3)))
+
+private theorem clear75_0 : Clear 176960432 176960452 :=
+  clearBlock 176960432 [
+    (2, 2, 44240108), (3, 13, 4537447), (2, 7, 12640031), (5, 1487, 23801),
+    (2, 2, 44240109), (43, 229, 17971), (2, 1009, 87691), (3, 3, 19662271),
+    (2, 2, 44240110), (7, 3259, 7757), (2, 3, 29493407), (11, 11, 1462483),
+    (2, 2, 44240111), (3, 5, 11797363), (2, 13, 6806171), (0, 0, 0),
+    (2, 2, 44240112), (0, 0, 0), (2, 5, 17696045), (3, 61, 966997)] (by decide +kernel)
+
+private theorem clear75_1 : Clear 176960452 176960472 :=
+  clearBlock 176960452 [
+    (2, 2, 44240113), (0, 0, 0), (2, 3, 29493409), (5, 7, 5056013),
+    (2, 2, 44240114), (3, 3, 19662273), (2, 1483, 59663), (13, 23, 591841),
+    (2, 2, 44240115), (163, 439, 2473), (2, 7, 12640033), (3, 17, 3469813),
+    (2, 2, 44240116), (5, 11, 3217463), (2, 3, 29493411), (67, 509, 5189),
+    (2, 2, 44240117), (3, 7, 8426689), (2, 5, 17696047), (19, 71, 131179)] (by decide +kernel)
+
+private theorem clear75_2 : Clear 176960472 176960492 :=
+  clearBlock 176960472 [
+    (2, 2, 44240118), (0, 0, 0), (2, 79, 1120003), (3, 3, 19662275),
+    (2, 2, 44240119), (0, 0, 0), (2, 3, 29493413), (0, 0, 0),
+    (2, 2, 44240120), (3, 53, 1112959), (2, 23, 3846967), (7, 139, 181871),
+    (2, 2, 44240121), (5, 13, 2722469), (2, 113, 783011), (3, 11, 5362439),
+    (2, 2, 44240122), (103, 173, 9931), (2, 3, 29493415), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear75_3 : Clear 176960492 176960506 :=
+  clearBlock 176960492 [
+    (2, 2, 44240123), (3, 3, 19662277), (2, 29, 3051043), (5, 97, 364867),
+    (2, 2, 44240124), (7, 17, 1487063), (2, 11, 8043659), (3, 47, 1255039),
+    (2, 2, 44240125), (0, 0, 0), (2, 3, 29493417), (0, 0, 0),
+    (2, 2, 44240126), (3, 5, 11797367)] (by decide +kernel)
+
+private theorem gap75 : HasGap 75 :=
+  certify 31 5708401 2 88480253 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear75_0 (join clear75_1 (join clear75_2 clear75_3)))
+
+private theorem clear76_0 : Clear 139139888 139139908 :=
+  clearBlock 139139888 [
+    (2, 2, 34784972), (3, 7, 6625709), (2, 5, 13913989), (11, 167, 75743),
+    (2, 2, 34784973), (53, 1381, 1901), (2, 7307, 9521), (3, 5, 9275993),
+    (2, 2, 34784974), (13, 13, 823313), (2, 3, 23189983), (0, 0, 0),
+    (2, 2, 34784975), (3, 3, 15459989), (2, 11, 6324541), (7, 23, 864223),
+    (2, 2, 34784976), (5, 67, 415343), (2, 37, 1880269), (3, 19, 2441051)] (by decide +kernel)
+
+private theorem clear76_1 : Clear 139139908 139139928 :=
+  clearBlock 139139908 [
+    (2, 2, 34784977), (0, 0, 0), (2, 3, 23189985), (107, 233, 5581),
+    (2, 2, 34784978), (3, 11, 4216361), (2, 601, 115757), (5, 4217, 6599),
+    (2, 2, 34784979), (7, 17, 1169243), (2, 197, 353147), (3, 3, 15459991),
+    (2, 2, 34784980), (173, 173, 4649), (2, 3, 23189987), (13, 101, 105971),
+    (2, 2, 34784981), (3, 5, 9275995), (2, 19, 3661577), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear76_2 : Clear 139139928 139139948 :=
+  clearBlock 139139928 [
+    (2, 2, 34784982), (0, 0, 0), (2, 5, 13913993), (3, 7, 6625711),
+    (2, 2, 34784983), (0, 0, 0), (2, 3, 23189989), (5, 11, 2529817),
+    (2, 2, 34784984), (3, 3, 15459993), (2, 7, 9938567), (0, 0, 0),
+    (2, 2, 34784985), (29, 211, 22739), (2, 229, 303799), (3, 37, 1253513),
+    (2, 2, 34784986), (5, 7, 3975427), (2, 3, 23189991), (131, 641, 1657)] (by decide +kernel)
+
+private theorem clear76_3 : Clear 139139948 139139963 :=
+  clearBlock 139139948 [
+    (2, 2, 34784987), (3, 13, 3567691), (2, 5, 13913995), (17, 113, 72431),
+    (2, 2, 34784988), (0, 0, 0), (2, 8293, 8389), (3, 3, 15459995),
+    (2, 2, 34784989), (11, 11, 1149917), (2, 3, 23189993), (7, 7, 2839591),
+    (2, 2, 34784990), (3, 859, 53993), (2, 13, 5351537)] (by decide +kernel)
+
+private theorem gap76 : HasGap 76 :=
+  certify 263 529049 61 2280983 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear76_0 (join clear76_1 (join clear76_2 clear76_3)))
+
+private theorem clear77_0 : Clear 756869019 756869039 :=
+  clearBlock 756869019 [
+    (3, 17, 14840569), (2, 2, 189217255), (0, 0, 0), (2, 3, 126144837),
+    (0, 0, 0), (2, 2, 189217256), (3, 5, 50457935), (2, 2143, 176591),
+    (23, 211, 155959), (2, 2, 189217257), (7, 61, 1772527), (2, 5, 75686903),
+    (3, 3, 84096559), (2, 2, 189217258), (0, 0, 0), (2, 3, 126144839),
+    (5, 13, 11644139), (2, 2, 189217259), (3, 73, 3456023), (2, 199, 1901681)] (by decide +kernel)
+
+private theorem clear77_1 : Clear 756869039 756869059 :=
+  clearBlock 756869039 [
+    (139, 757, 7193), (2, 2, 189217260), (0, 0, 0), (2, 149, 2539829),
+    (3, 7, 36041383), (2, 2, 189217261), (5, 229, 661021), (2, 3, 126144841),
+    (11, 19, 3621383), (2, 2, 189217262), (3, 3, 84096561), (2, 5, 75686905),
+    (59, 67, 191467), (2, 2, 189217263), (17, 101, 440809), (2, 157, 2410411),
+    (3, 5, 50457937), (2, 2, 189217264), (7, 29, 3728419), (2, 3, 126144843)] (by decide +kernel)
+
+private theorem clear77_2 : Clear 756869059 756869079 :=
+  clearBlock 756869059 [
+    (47, 79, 203843), (2, 2, 189217265), (3, 13, 19406899), (2, 1009, 375059),
+    (0, 0, 0), (2, 2, 189217266), (5, 353, 428821), (2, 19, 19917607),
+    (3, 3, 84096563), (2, 2, 189217267), (11, 2473, 27823), (2, 3, 126144845),
+    (7, 7229, 14957), (2, 2, 189217268), (3, 23, 10969117), (2, 13, 29110349),
+    (5, 5, 30274763), (2, 2, 189217269), (37, 109, 187669), (2, 7, 54062077)] (by decide +kernel)
+
+private theorem clear77_3 : Clear 756869079 756869095 :=
+  clearBlock 756869079 [
+    (3, 2707, 93199), (2, 2, 189217270), (0, 0, 0), (2, 3, 126144847),
+    (89, 641, 13267), (2, 2, 189217271), (3, 3, 84096565), (2, 29, 13049467),
+    (13, 17, 3424747), (2, 2, 189217272), (0, 0, 0), (2, 5, 75686909),
+    (3, 11, 22935427), (2, 2, 189217273), (0, 0, 0), (2, 3, 126144849)] (by decide +kernel)
+
+private theorem gap77 : HasGap 77 :=
+  certify 2 378434509 5 151373819 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear77_0 (join clear77_1 (join clear77_2 clear77_3)))
+
+private theorem clear78_0 : Clear 676419350 676419370 :=
+  clearBlock 676419350 [
+    (2, 5, 67641935), (3, 23, 9803179), (2, 2, 169104838), (41, 331, 49843),
+    (2, 3, 112736559), (5, 317, 426763), (2, 2, 169104839), (3, 10313, 21863),
+    (2, 17, 19894687), (7, 11, 8784667), (2, 2, 169104840), (19, 1733, 20543),
+    (2, 61, 5544421), (3, 3, 75157707), (2, 2, 169104841), (5, 59, 2292947),
+    (2, 3, 112736561), (13, 227, 229217), (2, 2, 169104842), (3, 43, 5243561)] (by decide +kernel)
+
+private theorem clear78_1 : Clear 676419370 676419390 :=
+  clearBlock 676419370 [
+    (2, 5, 67641937), (479, 1069, 1321), (2, 2, 169104843), (7, 7, 13804477),
+    (2, 23, 14704769), (3, 5, 45094625), (2, 2, 169104844), (0, 0, 0),
+    (2, 3, 112736563), (0, 0, 0), (2, 2, 169104845), (3, 3, 75157709),
+    (2, 719, 470389), (0, 0, 0), (2, 2, 169104846), (5, 37, 3656321),
+    (2, 5279, 64067), (3, 7, 32210447), (2, 2, 169104847), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear78_2 : Clear 676419390 676419410 :=
+  clearBlock 676419390 [
+    (2, 3, 112736565), (0, 0, 0), (2, 2, 169104848), (3, 13, 17344087),
+    (2, 7, 48315671), (5, 9811, 13789), (2, 2, 169104849), (23, 197, 149287),
+    (2, 251, 1347449), (3, 3, 75157711), (2, 2, 169104850), (7, 967, 99929),
+    (2, 3, 112736567), (11, 11, 5590243), (2, 2, 169104851), (3, 5, 45094627),
+    (2, 13, 26016131), (0, 0, 0), (2, 2, 169104852), (17, 79, 503663)] (by decide +kernel)
+
+private theorem clear78_3 : Clear 676419410 676419427 :=
+  clearBlock 676419410 [
+    (2, 5, 67641941), (3, 31, 7273327), (2, 2, 169104853), (0, 0, 0),
+    (2, 3, 112736569), (5, 7, 19326269), (2, 2, 169104854), (3, 3, 75157713),
+    (2, 19, 17800511), (13, 839, 62017), (2, 2, 169104855), (0, 0, 0),
+    (2, 7, 48315673), (3, 61, 3696281), (2, 2, 169104856), (5, 5, 27056777),
+    (2, 3, 112736571)] (by decide +kernel)
+
+private theorem gap78 : HasGap 78 :=
+  certify 31 21819979 4127 163901 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear78_0 (join clear78_1 (join clear78_2 clear78_3)))
+
+private theorem clear79_0 : Clear 303671924 303671944 :=
+  clearBlock 303671924 [
+    (2, 2, 75917981), (3, 3, 33741325), (2, 419, 362377), (13, 19, 1229441),
+    (2, 2, 75917982), (11, 109, 253271), (2, 5, 30367193), (3, 421, 240437),
+    (2, 2, 75917983), (0, 0, 0), (2, 3, 50611989), (5, 7, 8676341),
+    (2, 2, 75917984), (3, 5519, 18341), (2, 59, 2573491), (31, 67, 146207),
+    (2, 2, 75917985), (0, 0, 0), (2, 7, 21690853), (3, 3, 33741327)] (by decide +kernel)
+
+private theorem clear79_1 : Clear 303671944 303671964 :=
+  clearBlock 303671944 [
+    (2, 2, 75917986), (5, 509, 119321), (2, 3, 50611991), (0, 0, 0),
+    (2, 2, 75917987), (3, 7, 14460569), (2, 5, 30367195), (11, 857, 32213),
+    (2, 2, 75917988), (13, 41, 569741), (2, 197, 770741), (3, 5, 20244797),
+    (2, 2, 75917989), (0, 0, 0), (2, 3, 50611993), (0, 0, 0),
+    (2, 2, 75917990), (3, 3, 33741329), (2, 11, 13803271), (7, 7, 6197387)] (by decide +kernel)
+
+private theorem clear79_2 : Clear 303671964 303671984 :=
+  clearBlock 303671964 [
+    (2, 2, 75917991), (5, 19, 3196547), (2, 13, 11679691), (3, 23, 4401043),
+    (2, 2, 75917992), (17, 61, 292837), (2, 3, 50611995), (79, 257, 14957),
+    (2, 2, 75917993), (3, 11, 9202181), (2, 227, 668881), (5, 5, 12146879),
+    (2, 2, 75917994), (7, 43, 1008877), (2, 331, 458719), (3, 3, 33741331),
+    (2, 2, 75917995), (0, 0, 0), (2, 3, 50611997), (97, 149, 21011)] (by decide +kernel)
+
+private theorem clear79_3 : Clear 303671984 303672002 :=
+  clearBlock 303671984 [
+    (2, 2, 75917996), (3, 5, 20244799), (2, 17, 8931529), (37, 1283, 6397),
+    (2, 2, 75917997), (0, 0, 0), (2, 5, 30367199), (3, 7, 14460571),
+    (2, 2, 75917998), (433, 661, 1061), (2, 3, 50611999), (5, 11, 5521309),
+    (2, 2, 75917999), (3, 3, 33741333), (2, 7, 21690857), (0, 0, 0),
+    (2, 2, 75918000), (31, 1759, 5569)] (by decide +kernel)
+
+private theorem gap79 : HasGap 79 :=
+  certify 281 1080683 2 151836001 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear79_0 (join clear79_1 (join clear79_2 clear79_3)))
+
+private theorem clear80_0 : Clear 590710298 590710318 :=
+  clearBlock 590710298 [
+    (2, 137, 2155877), (3, 107, 1840219), (2, 2, 147677575), (31, 59, 322969),
+    (2, 3, 98451717), (0, 0, 0), (2, 2, 147677576), (3, 5, 39380687),
+    (2, 73, 4045961), (11, 43, 1248859), (2, 2, 147677577), (7, 29, 2909903),
+    (2, 5, 59071031), (3, 3, 65634479), (2, 2, 147677578), (0, 0, 0),
+    (2, 3, 98451719), (5, 13, 9087851), (2, 2, 147677579), (3, 101, 1949539)] (by decide +kernel)
+
+private theorem clear80_1 : Clear 590710318 590710338 :=
+  clearBlock 590710318 [
+    (2, 11, 26850469), (0, 0, 0), (2, 2, 147677580), (521, 821, 1381),
+    (2, 17, 17373833), (3, 7, 28129063), (2, 2, 147677581), (5, 5, 23628413),
+    (2, 3, 98451721), (0, 0, 0), (2, 2, 147677582), (3, 3, 65634481),
+    (2, 5, 59071033), (0, 0, 0), (2, 2, 147677583), (181, 691, 4723),
+    (2, 23, 12841529), (3, 5, 39380689), (2, 2, 147677584), (7, 7, 12055313)] (by decide +kernel)
+
+private theorem clear80_2 : Clear 590710338 590710358 :=
+  clearBlock 590710338 [
+    (2, 3, 98451723), (17, 151, 230117), (2, 2, 147677585), (3, 13, 15146419),
+    (2, 19, 15545009), (0, 0, 0), (2, 2, 147677586), (5, 641, 184309),
+    (2, 1051, 281023), (3, 3, 65634483), (2, 2, 147677587), (109, 571, 9491),
+    (2, 3, 98451725), (7, 11, 7671563), (2, 2, 147677588), (3, 271, 726581),
+    (2, 13, 22719629), (5, 89, 1327439), (2, 2, 147677589), (23, 3697, 6947)] (by decide +kernel)
+
+private theorem clear80_3 : Clear 590710358 590710377 :=
+  clearBlock 590710358 [
+    (2, 7, 42193597), (3, 6007, 32779), (2, 2, 147677590), (19, 263, 118213),
+    (2, 3, 98451727), (31, 31, 614683), (2, 2, 147677591), (3, 3, 65634485),
+    (2, 307, 962069), (13, 29, 1566871), (2, 2, 147677592), (0, 0, 0),
+    (2, 5, 59071037), (3, 1193, 165049), (2, 2, 147677593), (11, 17, 3158879),
+    (2, 3, 98451729), (5, 5, 23628415), (2, 2, 147677594)] (by decide +kernel)
+
+private theorem gap80 : HasGap 80 :=
+  certify 563 1049219 3 196903459 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear80_0 (join clear80_1 (join clear80_2 clear80_3)))
+
+private theorem clear81_0 : Clear 484729674 484729694 :=
+  clearBlock 484729674 [
+    (2, 3, 80788279), (5, 5, 19389187), (2, 2, 121182419), (3, 3, 53858853),
+    (2, 8681, 27919), (7, 53, 1306549), (2, 2, 121182420), (0, 0, 0),
+    (2, 2339, 103619), (3, 4889, 33049), (2, 2, 121182421), (5, 11, 8813267),
+    (2, 3, 80788281), (13, 13, 2868223), (2, 2, 121182422), (3, 89, 1815467),
+    (2, 5, 48472969), (19, 167, 152767), (2, 2, 121182423), (7, 29, 2387831)] (by decide +kernel)
+
+private theorem clear81_1 : Clear 484729694 484729714 :=
+  clearBlock 484729694 [
+    (2, 251, 965597), (3, 3, 53858855), (2, 2, 121182424), (0, 0, 0),
+    (2, 3, 80788283), (0, 0, 0), (2, 2, 121182425), (3, 79, 2045273),
+    (2, 31, 7818221), (0, 0, 0), (2, 2, 121182426), (5, 233, 416077),
+    (2, 47, 5156699), (3, 7, 23082367), (2, 2, 121182427), (71, 73, 93523),
+    (2, 3, 80788285), (37, 83, 157841), (2, 2, 121182428), (3, 3, 53858857)] (by decide +kernel)
+
+private theorem clear81_2 : Clear 484729714 484729734 :=
+  clearBlock 484729714 [
+    (2, 7, 34623551), (5, 23, 4215041), (2, 2, 121182429), (421, 823, 1399),
+    (2, 11, 22033169), (3, 9007, 17939), (2, 2, 121182430), (7, 17, 4073359),
+    (2, 3, 80788287), (0, 0, 0), (2, 2, 121182431), (3, 5, 32315315),
+    (2, 13, 18643451), (0, 0, 0), (2, 2, 121182432), (11, 19, 2319281),
+    (2, 5, 48472973), (3, 3, 53858859), (2, 2, 121182433), (31, 839, 18637)] (by decide +kernel)
+
+private theorem clear81_3 : Clear 484729734 484729754 :=
+  clearBlock 484729734 [
+    (2, 3, 80788289), (5, 7, 13849421), (2, 2, 121182434), (3, 131, 1233409),
+    (2, 17, 14256757), (13, 1289, 28927), (2, 2, 121182435), (0, 0, 0),
+    (2, 7, 34623553), (3, 2333, 69257), (2, 2, 121182436), (5, 8609, 11261),
+    (2, 3, 80788291), (0, 0, 0), (2, 2, 121182437), (3, 3, 53858861),
+    (2, 5, 48472975), (11, 11, 4006031), (2, 2, 121182438), (47, 431, 23929)] (by decide +kernel)
+
+private theorem gap81 : HasGap 81 :=
+  certify 179 2707987 2 242364877 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear81_0 (join clear81_1 (join clear81_2 clear81_3)))
+
+private theorem clear82_0 : Clear 251306318 251306338 :=
+  clearBlock 251306318 [
+    (2, 719, 174761), (3, 11, 7615343), (2, 2, 62826580), (7, 47, 763849),
+    (2, 3, 41884387), (0, 0, 0), (2, 2, 62826581), (3, 3, 27922925),
+    (2, 23, 5463181), (0, 0, 0), (2, 2, 62826582), (0, 0, 0),
+    (2, 5, 25130633), (3, 19, 4408883), (2, 2, 62826583), (0, 0, 0),
+    (2, 3, 41884389), (5, 7, 7180181), (2, 2, 62826584), (3, 53, 1580543)] (by decide +kernel)
+
+private theorem clear82_1 : Clear 251306338 251306358 :=
+  clearBlock 251306338 [
+    (2, 1061, 118429), (97, 131, 19777), (2, 2, 62826585), (11, 13, 1757387),
+    (2, 7, 17950453), (3, 3, 27922927), (2, 2, 62826586), (5, 503, 99923),
+    (2, 3, 41884391), (67, 79, 47479), (2, 2, 62826587), (3, 7, 11966969),
+    (2, 5, 25130635), (0, 0, 0), (2, 2, 62826588), (0, 0, 0),
+    (2, 13, 9665629), (3, 5, 16753757), (2, 2, 62826589), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear82_2 : Clear 251306358 251306378 :=
+  clearBlock 251306358 [
+    (2, 3, 41884393), (17, 1951, 7577), (2, 2, 62826590), (3, 3, 27922929),
+    (2, 43, 2922167), (7, 11, 3263719), (2, 2, 62826591), (5, 241, 208553),
+    (2, 2927, 42929), (3, 13, 6443753), (2, 2, 62826592), (19, 73, 181187),
+    (2, 3, 41884395), (0, 0, 0), (2, 2, 62826593), (3, 29, 2888579),
+    (2, 11, 11423017), (5, 5, 10052255), (2, 2, 62826594), (7, 2671, 13441)] (by decide +kernel)
+
+private theorem clear82_3 : Clear 251306378 251306398 :=
+  clearBlock 251306378 [
+    (2, 7039, 17851), (3, 3, 27922931), (2, 2, 62826595), (0, 0, 0),
+    (2, 3, 41884397), (0, 0, 0), (2, 2, 62826596), (3, 5, 16753759),
+    (2, 1741, 72173), (0, 0, 0), (2, 2, 62826597), (0, 0, 0),
+    (2, 5, 25130639), (3, 7, 11966971), (2, 2, 62826598), (13, 17, 1137133),
+    (2, 3, 41884399), (5, 23, 2185273), (2, 2, 62826599), (3, 3, 27922933)] (by decide +kernel)
+
+private theorem clear82_4 : Clear 251306398 251306399 :=
+  clearBlock 251306398 [
+    (2, 7, 17950457)] (by decide +kernel)
+
+private theorem gap82 : HasGap 82 :=
+  certify 6763 37159 197 1275667 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear82_0 (join clear82_1 (join clear82_2 (join clear82_3 clear82_4))))
+
+private theorem clear83_0 : Clear 1861299912 1861299932 :=
+  clearBlock 1861299912 [
+    (2, 2, 465324978), (11, 193, 876731), (2, 109, 8538073), (3, 5, 124086661),
+    (2, 2, 465324979), (0, 0, 0), (2, 3, 310216653), (41, 103, 440753),
+    (2, 2, 465324980), (3, 13, 47725639), (2, 47, 19801063), (7, 31, 8577419),
+    (2, 2, 465324981), (5, 5, 74451997), (2, 19, 48981577), (3, 3, 206811103),
+    (2, 2, 465324982), (0, 0, 0), (2, 3, 310216655), (197, 2531, 3733)] (by decide +kernel)
+
+private theorem clear83_1 : Clear 1861299932 1861299952 :=
+  clearBlock 1861299932 [
+    (2, 2, 465324983), (3, 139, 4463549), (2, 13, 71588459), (5, 11, 33841817),
+    (2, 2, 465324984), (7, 7, 37985713), (2, 15199, 61231), (3, 20201, 30713),
+    (2, 2, 465324985), (0, 0, 0), (2, 3, 310216657), (0, 0, 0),
+    (2, 2, 465324986), (3, 3, 206811105), (2, 11, 84604543), (13, 137, 1045087),
+    (2, 2, 465324987), (0, 0, 0), (2, 5, 186129995), (3, 7, 88633331)] (by decide +kernel)
+
+private theorem clear83_2 : Clear 1861299952 1861299972 :=
+  clearBlock 1861299952 [
+    (2, 2, 465324988), (29, 113, 567989), (2, 3, 310216659), (5, 23, 16185217),
+    (2, 2, 465324989), (3, 11, 56403029), (2, 7, 132949997), (0, 0, 0),
+    (2, 2, 465324990), (17, 79, 1385927), (2, 6091, 152791), (3, 3, 206811107),
+    (2, 2, 465324991), (5, 7, 53179999), (2, 3, 310216661), (0, 0, 0),
+    (2, 2, 465324992), (3, 47, 13200709), (2, 5, 186129997), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear83_3 : Clear 1861299972 1861299992 :=
+  clearBlock 1861299972 [
+    (2, 2, 465324993), (13, 967, 148063), (2, 239, 3893933), (3, 5, 124086665),
+    (2, 2, 465324994), (0, 0, 0), (2, 3, 310216663), (7, 11, 24172727),
+    (2, 2, 465324995), (3, 3, 206811109), (2, 29, 32091379), (19, 83, 1180279),
+    (2, 2, 465324996), (5, 31, 12008387), (2, 7, 132949999), (3, 89, 6971161),
+    (2, 2, 465324997), (107, 683, 25469), (2, 3, 310216665), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear83_4 : Clear 1861299992 1861299994 :=
+  clearBlock 1861299992 [
+    (2, 2, 465324998), (3, 7, 88633333)] (by decide +kernel)
+
+private theorem gap83 : HasGap 83 :=
+  certify 37 50305403 2 930649997 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear83_0 (join clear83_1 (join clear83_2 (join clear83_3 clear83_4))))
+
+private theorem clear84_0 : Clear 336129290 336129310 :=
+  clearBlock 336129290 [
+    (2, 5, 33612929), (3, 3, 37347699), (2, 2, 84032323), (0, 0, 0),
+    (2, 3, 56021549), (5, 109, 616751), (2, 2, 84032324), (3, 7, 16006157),
+    (2, 6229, 26981), (11, 2383, 12823), (2, 2, 84032325), (0, 0, 0),
+    (2, 2027, 82913), (3, 73, 1534837), (2, 2, 84032326), (5, 3413, 19697),
+    (2, 3, 56021551), (157, 293, 7307), (2, 2, 84032327), (3, 3, 37347701)] (by decide +kernel)
+
+private theorem clear84_1 : Clear 336129310 336129330 :=
+  clearBlock 336129310 [
+    (2, 5, 33612931), (7, 31, 1548983), (2, 2, 84032328), (13, 59, 438239),
+    (2, 23, 7307159), (3, 5, 22408621), (2, 2, 84032329), (0, 0, 0),
+    (2, 3, 56021553), (0, 0, 0), (2, 2, 84032330), (3, 11, 10185737),
+    (2, 151, 1113011), (19, 43, 411419), (2, 2, 84032331), (5, 5, 13445173),
+    (2, 13, 12928051), (3, 3, 37347703), (2, 2, 84032332), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear84_2 : Clear 336129330 336129350 :=
+  clearBlock 336129330 [
+    (2, 3, 56021555), (0, 0, 0), (2, 2, 84032333), (3, 83, 1349917),
+    (2, 2203, 76289), (5, 1567, 42901), (2, 2, 84032334), (23, 61, 239579),
+    (2, 17, 9886157), (3, 7, 16006159), (2, 2, 84032335), (0, 0, 0),
+    (2, 3, 56021557), (11, 29, 1053697), (2, 2, 84032336), (3, 3, 37347705),
+    (2, 7, 24009239), (97, 421, 8231), (2, 2, 84032337), (37, 691, 13147)] (by decide +kernel)
+
+private theorem clear84_3 : Clear 336129350 336129370 :=
+  clearBlock 336129350 [
+    (2, 5, 33612935), (3, 443, 252919), (2, 2, 84032338), (7, 569, 84391),
+    (2, 3, 56021559), (5, 17, 3954463), (2, 2, 84032339), (3, 41, 2732759),
+    (2, 79, 2127401), (0, 0, 0), (2, 2, 84032340), (19, 239, 74021),
+    (2, 991, 169591), (3, 3, 37347707), (2, 2, 84032341), (5, 11, 6111443),
+    (2, 3, 56021561), (7, 7, 6859783), (2, 2, 84032342), (3, 7717, 14519)] (by decide +kernel)
+
+private theorem clear84_4 : Clear 336129370 336129373 :=
+  clearBlock 336129370 [
+    (2, 5, 33612937), (0, 0, 0), (2, 2, 84032343)] (by decide +kernel)
+
+private theorem gap84 : HasGap 84 :=
+  certify 47 7151687 31 10842883 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear84_0 (join clear84_1 (join clear84_2 (join clear84_3 clear84_4))))
+
+private theorem clear85_0 : Clear 285074690 285074710 :=
+  clearBlock 285074690 [
+    (2, 5, 28507469), (3, 11, 8638627), (2, 2, 71268673), (47, 643, 9433),
+    (2, 3, 47512449), (5, 733, 77783), (2, 2, 71268674), (3, 149, 637751),
+    (2, 29, 4915081), (7, 7, 5817851), (2, 2, 71268675), (0, 0, 0),
+    (2, 11, 12957941), (3, 3, 31674967), (2, 2, 71268676), (5, 83, 686927),
+    (2, 3, 47512451), (0, 0, 0), (2, 2, 71268677), (3, 73, 1301711)] (by decide +kernel)
+
+private theorem clear85_1 : Clear 285074710 285074730 :=
+  clearBlock 285074710 [
+    (2, 5, 28507471), (0, 0, 0), (2, 2, 71268678), (7, 11, 3702269),
+    (2, 37, 3852361), (3, 5, 19004981), (2, 2, 71268679), (17, 349, 48049),
+    (2, 3, 47512453), (23, 919, 13487), (2, 2, 71268680), (3, 3, 31674969),
+    (2, 41, 3476521), (0, 0, 0), (2, 2, 71268681), (5, 5, 11402989),
+    (2, 223, 639181), (3, 7, 13574987), (2, 2, 71268682), (31, 311, 29569)] (by decide +kernel)
+
+private theorem clear85_2 : Clear 285074730 285074750 :=
+  clearBlock 285074730 [
+    (2, 3, 47512455), (0, 0, 0), (2, 2, 71268683), (3, 131, 725381),
+    (2, 7, 20362481), (5, 11, 5183177), (2, 2, 71268684), (0, 0, 0),
+    (2, 13, 10964413), (3, 3, 31674971), (2, 2, 71268685), (7, 127, 320669),
+    (2, 3, 47512457), (89, 331, 9677), (2, 2, 71268686), (3, 5, 19004983),
+    (2, 11, 12957943), (439, 503, 1291), (2, 2, 71268687), (67, 1787, 2381)] (by decide +kernel)
+
+private theorem clear85_3 : Clear 285074750 285074770 :=
+  clearBlock 285074750 [
+    (2, 5, 28507475), (3, 13, 7309609), (2, 2, 71268688), (0, 0, 0),
+    (2, 3, 47512459), (5, 7, 8144993), (2, 2, 71268689), (3, 3, 31674973),
+    (2, 191, 746269), (0, 0, 0), (2, 2, 71268690), (0, 0, 0),
+    (2, 7, 20362483), (3, 41, 2317681), (2, 2, 71268691), (5, 19, 3000787),
+    (2, 3, 47512461), (0, 0, 0), (2, 2, 71268692), (3, 7, 13574989)] (by decide +kernel)
+
+private theorem clear85_4 : Clear 285074770 285074774 :=
+  clearBlock 285074770 [
+    (2, 5, 28507477), (0, 0, 0), (2, 2, 71268693), (0, 0, 0)] (by decide +kernel)
+
+private theorem gap85 : HasGap 85 :=
+  certify 19 15003931 2 142537387 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear85_0 (join clear85_1 (join clear85_2 (join clear85_3 clear85_4))))
+
+private theorem clear86_0 : Clear 1102062348 1102062368 :=
+  clearBlock 1102062348 [
+    (2, 2, 275515587), (17, 719, 90163), (2, 5, 110206235), (3, 13, 28258009),
+    (2, 2, 275515588), (7, 37, 4255067), (2, 3, 183677059), (5, 71, 3104401),
+    (2, 2, 275515589), (3, 3, 122451373), (2, 19, 29001641), (769, 1117, 1283),
+    (2, 2, 275515590), (409, 991, 2719), (2, 7417, 74293), (3, 599, 613279),
+    (2, 2, 275515591), (5, 23, 9583151), (2, 3, 183677061), (7, 179, 879539)] (by decide +kernel)
+
+private theorem clear86_1 : Clear 1102062368 1102062388 :=
+  clearBlock 1102062368 [
+    (2, 2, 275515592), (3, 31, 11850133), (2, 5, 110206237), (0, 0, 0),
+    (2, 2, 275515593), (0, 0, 0), (2, 7, 78718741), (3, 3, 122451375),
+    (2, 2, 275515594), (13, 19, 4461791), (2, 3, 183677063), (11, 29, 3454741),
+    (2, 2, 275515595), (3, 7, 52479161), (2, 1193, 461887), (17, 1549, 41851),
+    (2, 2, 275515596), (5, 73, 3019349), (2, 20749, 26557), (3, 137, 2681417)] (by decide +kernel)
+
+private theorem clear86_2 : Clear 1102062388 1102062408 :=
+  clearBlock 1102062388 [
+    (2, 2, 275515597), (0, 0, 0), (2, 3, 183677065), (0, 0, 0),
+    (2, 2, 275515598), (3, 3, 122451377), (2, 43, 12814679), (5, 7, 31487497),
+    (2, 2, 275515599), (163, 1669, 4051), (2, 199, 2769001), (3, 311, 1181203),
+    (2, 2, 275515600), (11, 673, 148867), (2, 3, 183677067), (13, 79, 1073089),
+    (2, 2, 275515601), (3, 5, 73470827), (2, 18719, 29437), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear86_3 : Clear 1102062408 1102062428 :=
+  clearBlock 1102062408 [
+    (2, 2, 275515602), (7, 101, 1558787), (2, 5, 110206241), (3, 3, 122451379),
+    (2, 2, 275515603), (0, 0, 0), (2, 3, 183677069), (5, 19, 11600657),
+    (2, 2, 275515604), (3, 17, 21609067), (2, 449, 1227241), (173, 1847, 3449),
+    (2, 2, 275515605), (271, 1831, 2221), (2, 1223, 450557), (3, 7, 52479163),
+    (2, 2, 275515606), (5, 5, 44082497), (2, 3, 183677071), (37, 3719, 8009)] (by decide +kernel)
+
+private theorem clear86_4 : Clear 1102062428 1102062433 :=
+  clearBlock 1102062428 [
+    (2, 2, 275515607), (3, 3, 122451381), (2, 5, 110206243), (31, 67, 530603),
+    (2, 2, 275515608)] (by decide +kernel)
+
+private theorem gap86 : HasGap 86 :=
+  certify 89 12382723 29867 36899 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear86_0 (join clear86_1 (join clear86_2 (join clear86_3 clear86_4))))
+
+private theorem clear87_0 : Clear 327023207 327023227 :=
+  clearBlock 327023207 [
+    (7, 7, 6673943), (2, 2, 81755802), (0, 0, 0), (2, 5, 32702321),
+    (3, 2441, 44657), (2, 2, 81755803), (11, 43, 691381), (2, 3, 54503869),
+    (5, 139, 470537), (2, 2, 81755804), (3, 3, 36335913), (2, 2411, 67819),
+    (0, 0, 0), (2, 2, 81755805), (7, 229, 204007), (2, 127, 1287493),
+    (3, 23, 4739467), (2, 2, 81755806), (5, 5, 13080929), (2, 3, 54503871)] (by decide +kernel)
+
+private theorem clear87_1 : Clear 327023227 327023247 :=
+  clearBlock 327023227 [
+    (29, 47, 239929), (2, 2, 81755807), (3, 13, 8385211), (2, 5, 32702323),
+    (19, 71, 242419), (2, 2, 81755808), (0, 0, 0), (2, 10079, 16223),
+    (3, 3, 36335915), (2, 2, 81755809), (17, 83, 231767), (2, 3, 54503873),
+    (0, 0, 0), (2, 2, 81755810), (3, 167, 652741), (2, 7, 23358803),
+    (113, 757, 3823), (2, 2, 81755811), (5, 1399, 46751), (2, 11, 14864693)] (by decide +kernel)
+
+private theorem clear87_2 : Clear 327023247 327023267 :=
+  clearBlock 327023247 [
+    (3, 31, 3516379), (2, 2, 81755812), (7, 103, 453569), (2, 3, 54503875),
+    (0, 0, 0), (2, 2, 81755813), (3, 3, 36335917), (2, 17, 9618331),
+    (5, 13, 5031127), (2, 2, 81755814), (11, 41, 725107), (2, 461, 354689),
+    (3, 457, 238529), (2, 2, 81755815), (0, 0, 0), (2, 3, 54503877),
+    (7, 149, 313541), (2, 2, 81755816), (3, 5, 21801551), (2, 1693, 96581)] (by decide +kernel)
+
+private theorem clear87_3 : Clear 327023267 327023287 :=
+  clearBlock 327023267 [
+    (151, 199, 10883), (2, 2, 81755817), (19, 23, 748337), (2, 5, 32702327),
+    (3, 3, 36335919), (2, 2, 81755818), (0, 0, 0), (2, 3, 54503879),
+    (5, 5, 13080931), (2, 2, 81755819), (3, 7, 15572537), (2, 31, 5274569),
+    (11, 37, 803497), (2, 2, 81755820), (13, 13, 1935049), (2, 5711, 28631),
+    (3, 73, 1493257), (2, 2, 81755821), (5, 29, 2255333), (2, 3, 54503881)] (by decide +kernel)
+
+private theorem clear87_4 : Clear 327023287 327023293 :=
+  clearBlock 327023287 [
+    (0, 0, 0), (2, 2, 81755822), (3, 3, 36335921), (2, 5, 32702329),
+    (7, 89, 524917), (2, 2, 81755823)] (by decide +kernel)
+
+private theorem gap87 : HasGap 87 :=
+  certify 2 163511603 10093 32401 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear87_0 (join clear87_1 (join clear87_2 (join clear87_3 clear87_4))))
+
+private theorem clear88_0 : Clear 751411952 751411972 :=
+  clearBlock 751411952 [
+    (2, 2, 187852988), (3, 3, 83490217), (2, 191, 1967047), (5, 7, 21468913),
+    (2, 2, 187852989), (71, 269, 39343), (2, 11, 34155089), (3, 89, 2814277),
+    (2, 2, 187852990), (41, 1931, 9491), (2, 3, 125235327), (0, 0, 0),
+    (2, 2, 187852991), (3, 5, 50094131), (2, 13457, 27919), (0, 0, 0),
+    (2, 2, 187852992), (7, 11, 9758597), (2, 5, 75141197), (3, 3, 83490219)] (by decide +kernel)
+
+private theorem clear88_1 : Clear 751411972 751411992 :=
+  clearBlock 751411972 [
+    (2, 2, 187852993), (13, 3581, 16141), (2, 3, 125235329), (5, 5, 30056479),
+    (2, 2, 187852994), (3, 607, 412637), (2, 23, 16335043), (0, 0, 0),
+    (2, 2, 187852995), (19, 997, 39667), (2, 29, 12955379), (3, 7, 35781523),
+    (2, 2, 187852996), (5, 17, 8840141), (2, 3, 125235331), (0, 0, 0),
+    (2, 2, 187852997), (3, 3, 83490221), (2, 5, 75141199), (11, 167, 409043)] (by decide +kernel)
+
+private theorem clear88_2 : Clear 751411992 751412012 :=
+  clearBlock 751411992 [
+    (2, 2, 187852998), (0, 0, 0), (2, 107, 3511271), (3, 5, 50094133),
+    (2, 2, 187852999), (7, 1013, 105967), (2, 3, 125235333), (13, 6581, 8783),
+    (2, 2, 187853000), (3, 23, 10890029), (2, 11, 34155091), (0, 0, 0),
+    (2, 2, 187853001), (5, 53, 2835517), (2, 173, 2171711), (3, 3, 83490223),
+    (2, 2, 187853002), (0, 0, 0), (2, 3, 125235335), (7, 7, 15334939)] (by decide +kernel)
+
+private theorem clear88_3 : Clear 751412012 751412032 :=
+  clearBlock 751412012 [
+    (2, 2, 187853003), (3, 11, 22770061), (2, 43, 8737349), (5, 5051, 29753),
+    (2, 2, 187853004), (0, 0, 0), (2, 7, 53672287), (3, 17, 14733569),
+    (2, 2, 187853005), (37, 461, 44053), (2, 3, 125235337), (59, 101, 126097),
+    (2, 2, 187853006), (3, 3, 83490225), (2, 7019, 53527), (0, 0, 0),
+    (2, 2, 187853007), (0, 0, 0), (2, 5, 75141203), (3, 83, 3017719)] (by decide +kernel)
+
+private theorem clear88_4 : Clear 751412032 751412039 :=
+  clearBlock 751412032 [
+    (2, 2, 187853008), (0, 0, 0), (2, 3, 125235339), (5, 11, 13662037),
+    (2, 2, 187853009), (3, 331, 756709), (2, 13, 28900463)] (by decide +kernel)
+
+private theorem gap88 : HasGap 88 :=
+  certify 17 44200703 7 107344577 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear88_0 (join clear88_1 (join clear88_2 (join clear88_3 clear88_4))))
+
+private theorem clear89_0 : Clear 1180876023 1180876043 :=
+  clearBlock 1180876023 [
+    (3, 3, 131208447), (2, 2, 295219006), (5, 5, 47235041), (2, 3, 196812671),
+    (29, 191, 213193), (2, 2, 295219007), (3, 139, 2831837), (2, 5, 118087603),
+    (0, 0, 0), (2, 2, 295219008), (0, 0, 0), (2, 13, 45418309),
+    (3, 5, 78725069), (2, 2, 295219009), (11, 181, 593107), (2, 3, 196812673),
+    (7, 7, 24099511), (2, 2, 295219010), (3, 3, 131208449), (2, 79, 7473899)] (by decide +kernel)
+
+private theorem clear89_1 : Clear 1180876043 1180876063 :=
+  clearBlock 1180876043 [
+    (0, 0, 0), (2, 2, 295219011), (5, 3877, 60917), (2, 7, 84348289),
+    (3, 13, 30278873), (2, 2, 295219012), (17, 19, 3655963), (2, 3, 196812675),
+    (23, 131, 391927), (2, 2, 295219013), (3, 7, 56232193), (2, 929, 635563),
+    (5, 41, 5760371), (2, 2, 295219014), (0, 0, 0), (2, 653, 904193),
+    (3, 3, 131208451), (2, 2, 295219015), (0, 0, 0), (2, 3, 196812677)] (by decide +kernel)
+
+private theorem clear89_2 : Clear 1180876063 1180876083 :=
+  clearBlock 1180876063 [
+    (0, 0, 0), (2, 2, 295219016), (3, 5, 78725071), (2, 17, 34731649),
+    (7, 179, 942439), (2, 2, 295219017), (0, 0, 0), (2, 5, 118087607),
+    (3, 313, 1257589), (2, 2, 295219018), (13, 1237, 73433), (2, 3, 196812679),
+    (5, 5, 47235043), (2, 2, 295219019), (3, 3, 131208453), (2, 1801, 327839),
+    (0, 0, 0), (2, 2, 295219020), (7, 11, 15336053), (2, 367, 1608823)] (by decide +kernel)
+
+private theorem clear89_3 : Clear 1180876083 1180876103 :=
+  clearBlock 1180876083 [
+    (3, 17, 23154433), (2, 2, 295219021), (5, 29, 8143973), (2, 3, 196812681),
+    (19, 31, 2004883), (2, 2, 295219022), (3, 9551, 41213), (2, 5, 118087609),
+    (59, 2269, 8821), (2, 2, 295219023), (53, 4513, 4937), (2, 757, 779971),
+    (3, 3, 131208455), (2, 2, 295219024), (23, 193, 266023), (2, 3, 196812683),
+    (13, 127, 715249), (2, 2, 295219025), (3, 5297, 74311), (2, 7, 84348293)] (by decide +kernel)
+
+private theorem clear89_4 : Clear 1180876103 1180876111 :=
+  clearBlock 1180876103 [
+    (11, 113, 950021), (2, 2, 295219026), (5, 43, 5492447), (2, 19, 31075687),
+    (3, 149, 2641781), (2, 2, 295219027), (7, 83, 2032489), (2, 3, 196812685)] (by decide +kernel)
+
+private theorem gap89 : HasGap 89 :=
+  certify 2 590438011 20147 58613 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear89_0 (join clear89_1 (join clear89_2 (join clear89_3 clear89_4))))
+
+private theorem clear90_0 : Clear 2083238258 2083238278 :=
+  clearBlock 2083238258 [
+    (2, 29, 35917901), (3, 17, 40847809), (2, 2, 520809565), (13, 19, 8434163),
+    (2, 3, 347206377), (0, 0, 0), (2, 2, 520809566), (3, 5, 138882551),
+    (2, 199, 5234267), (11, 61, 3104677), (2, 2, 520809567), (7, 37, 8043391),
+    (2, 5, 208323827), (3, 3, 231470919), (2, 2, 520809568), (0, 0, 0),
+    (2, 3, 347206379), (5, 5, 83329531), (2, 2, 520809569), (3, 127, 5467817)] (by decide +kernel)
+
+private theorem clear90_1 : Clear 2083238278 2083238298 :=
+  clearBlock 2083238278 [
+    (2, 11, 94692649), (0, 0, 0), (2, 2, 520809570), (113, 3067, 6011),
+    (2, 8069, 129089), (3, 7, 99201823), (2, 2, 520809571), (5, 31, 13440247),
+    (2, 3, 347206381), (13, 29, 5525831), (2, 2, 520809572), (3, 3, 231470921),
+    (2, 5, 208323829), (0, 0, 0), (2, 2, 520809573), (17, 17, 7208437),
+    (2, 23, 45287789), (3, 5, 138882553), (2, 2, 520809574), (7, 631, 471641)] (by decide +kernel)
+
+private theorem clear90_2 : Clear 2083238298 2083238318 :=
+  clearBlock 2083238298 [
+    (2, 3, 347206383), (19, 53, 2068757), (2, 2, 520809575), (3, 15473, 44879),
+    (2, 109, 9556139), (67, 73, 425933), (2, 2, 520809576), (5, 577, 722093),
+    (2, 37, 28151869), (3, 3, 231470923), (2, 2, 520809577), (379, 1399, 3929),
+    (2, 3, 347206385), (7, 11, 27055043), (2, 2, 520809578), (3, 13, 53416367),
+    (2, 139, 7493663), (5, 2543, 163841), (2, 2, 520809579), (23, 7817, 11587)] (by decide +kernel)
+
+private theorem clear90_3 : Clear 2083238318 2083238338 :=
+  clearBlock 2083238318 [
+    (2, 7, 148802737), (3, 107, 6489839), (2, 2, 520809580), (233, 449, 19913),
+    (2, 3, 347206387), (0, 0, 0), (2, 2, 520809581), (3, 3, 231470925),
+    (2, 13, 80124551), (17, 167, 733793), (2, 2, 520809582), (43, 2767, 17509),
+    (2, 5, 208323833), (3, 41, 16936897), (2, 2, 520809583), (11, 193, 981271),
+    (2, 3, 347206389), (5, 71, 5868277), (2, 2, 520809584), (3, 19, 36548041)] (by decide +kernel)
+
+private theorem clear90_4 : Clear 2083238338 2083238347 :=
+  clearBlock 2083238338 [
+    (2, 157, 6634517), (7, 13, 22892729), (2, 2, 520809585), (0, 0, 0),
+    (2, 433, 2405587), (3, 3, 231470927), (2, 2, 520809586), (5, 29, 14367161),
+    (2, 3, 347206391)] (by decide +kernel)
+
+private theorem gap90 : HasGap 90 :=
+  certify 59 35309123 31 67201237 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear90_0 (join clear90_1 (join clear90_2 (join clear90_3 clear90_4))))
+
+private theorem clear91_0 : Clear 4282236807 4282236827 :=
+  clearBlock 4282236807 [
+    (3, 23, 62061403), (2, 2, 1070559202), (0, 0, 0), (2, 3, 713706135),
+    (17, 137, 1838659), (2, 2, 1070559203), (3, 53, 26932307), (2, 3037, 705011),
+    (5, 19, 45076177), (2, 2, 1070559204), (0, 0, 0), (2, 3529, 606721),
+    (3, 3, 475804091), (2, 2, 1070559205), (0, 0, 0), (2, 3, 713706137),
+    (809, 1321, 4007), (2, 2, 1070559206), (3, 5, 285482455), (2, 7, 305874059)] (by decide +kernel)
+
+private theorem clear91_1 : Clear 4282236827 4282236847 :=
+  clearBlock 4282236827 [
+    (11, 11, 35390387), (2, 2, 1070559207), (13, 43, 7660531), (2, 5, 428223683),
+    (3, 29, 49221113), (2, 2, 1070559208), (7, 1549, 394931), (2, 3, 713706139),
+    (5, 107, 8004181), (2, 2, 1070559209), (3, 3, 475804093), (2, 11, 194647129),
+    (0, 0, 0), (2, 2, 1070559210), (41, 4409, 23689), (2, 13, 164701417),
+    (3, 2953, 483377), (2, 2, 1070559211), (5, 17, 50379257), (2, 3, 713706141)] (by decide +kernel)
+
+private theorem clear91_2 : Clear 4282236847 4282236867 :=
+  clearBlock 4282236847 [
+    (7, 37, 16533733), (2, 2, 1070559212), (3, 11, 129764753), (2, 5, 428223685),
+    (239, 509, 35201), (2, 2, 1070559213), (19, 23, 9799169), (2, 7, 305874061),
+    (3, 3, 475804095), (2, 2, 1070559214), (283, 991, 15269), (2, 3, 713706143),
+    (0, 0, 0), (2, 2, 1070559215), (3, 7, 203916041), (2, 17, 125948143),
+    (31, 499, 276827), (2, 2, 1070559216), (5, 2531, 338383), (2, 53, 40398461)] (by decide +kernel)
+
+private theorem clear91_3 : Clear 4282236867 4282236887 :=
+  clearBlock 4282236867 [
+    (3, 73, 19553593), (2, 2, 1070559217), (89, 179, 268799), (2, 3, 713706145),
+    (11, 197, 1976113), (2, 2, 1070559218), (3, 3, 475804097), (2, 59, 36290143),
+    (5, 5, 171289475), (2, 2, 1070559219), (0, 0, 0), (2, 25321, 84559),
+    (3, 17, 83965429), (2, 2, 1070559220), (13, 47, 7008571), (2, 3, 713706147),
+    (0, 0, 0), (2, 2, 1070559221), (3, 5, 285482459), (2, 4591, 466373)] (by decide +kernel)
+
+private theorem clear91_4 : Clear 4282236887 4282236897 :=
+  clearBlock 4282236887 [
+    (0, 0, 0), (2, 2, 1070559222), (7, 29, 21094763), (2, 5, 428223689),
+    (3, 3, 475804099), (2, 2, 1070559223), (11, 109, 3571507), (2, 3, 713706149),
+    (5, 401, 2135779), (2, 2, 1070559224)] (by decide +kernel)
+
+private theorem gap91 : HasGap 91 :=
+  certify 2 2141118403 3 1427412299 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear91_0 (join clear91_1 (join clear91_2 (join clear91_3 clear91_4))))
+
+private theorem clear92_0 : Clear 2851496520 2851496540 :=
+  clearBlock 2851496520 [
+    (2, 2, 712874130), (0, 0, 0), (2, 7, 203678323), (3, 3, 316832947),
+    (2, 2, 712874131), (5, 5, 114059861), (2, 3, 475249421), (11, 11, 23566087),
+    (2, 2, 712874132), (3, 7, 135785549), (2, 5, 285149653), (13, 2953, 74279),
+    (2, 2, 712874133), (47, 71, 854509), (2, 3463, 411709), (3, 5, 190099769),
+    (2, 2, 712874134), (0, 0, 0), (2, 3, 475249423), (43, 101, 656573)] (by decide +kernel)
+
+private theorem clear92_1 : Clear 2851496540 2851496560 :=
+  clearBlock 2851496540 [
+    (2, 2, 712874135), (3, 3, 316832949), (2, 619, 2303309), (7, 7, 58193807),
+    (2, 2, 712874136), (5, 61, 9349169), (2, 4903, 290791), (3, 17, 55911697),
+    (2, 2, 712874137), (11, 2591, 100049), (2, 3, 475249425), (0, 0, 0),
+    (2, 2, 712874138), (3, 23, 41326037), (2, 19, 75039383), (5, 887, 642953),
+    (2, 2, 712874139), (7, 13, 31335127), (2, 1009, 1413031), (3, 3, 316832951)] (by decide +kernel)
+
+private theorem clear92_2 : Clear 2851496560 2851496580 :=
+  clearBlock 2851496560 [
+    (2, 2, 712874140), (0, 0, 0), (2, 3, 475249427), (0, 0, 0),
+    (2, 2, 712874141), (3, 5, 190099771), (2, 53, 26900911), (397, 1069, 6719),
+    (2, 2, 712874142), (0, 0, 0), (2, 5, 285149657), (3, 7, 135785551),
+    (2, 2, 712874143), (19, 647, 231961), (2, 3, 475249429), (5, 5, 114059863),
+    (2, 2, 712874144), (3, 3, 316832953), (2, 7, 203678327), (113, 881, 28643)] (by decide +kernel)
+
+private theorem clear92_3 : Clear 2851496580 2851496600 :=
+  clearBlock 2851496580 [
+    (2, 2, 712874145), (17, 73, 2297741), (2, 11, 129613481), (3, 13, 73115297),
+    (2, 2, 712874146), (5, 7, 81471331), (2, 3, 475249431), (0, 0, 0),
+    (2, 2, 712874147), (3, 149, 6379187), (2, 5, 285149659), (31, 5051, 18211),
+    (2, 2, 712874148), (11, 227, 1141969), (2, 197, 7237301), (3, 3, 316832955),
+    (2, 2, 712874149), (0, 0, 0), (2, 3, 475249433), (7, 23, 17711159)] (by decide +kernel)
+
+private theorem clear92_4 : Clear 2851496600 2851496611 :=
+  clearBlock 2851496600 [
+    (2, 2, 712874150), (3, 29, 32775823), (2, 769, 1854029), (0, 0, 0),
+    (2, 2, 712874151), (5, 8443, 67547), (2, 7, 203678329), (3, 107, 8883167),
+    (2, 2, 712874152), (13, 13, 16872761), (2, 3, 475249435)] (by decide +kernel)
+
+private theorem gap92 : HasGap 92 :=
+  certify 131 21767149 19 150078769 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear92_0 (join clear92_1 (join clear92_2 (join clear92_3 clear92_4))))
+
+private theorem clear93_0 : Clear 1371533399 1371533419 :=
+  clearBlock 1371533399 [
+    (0, 0, 0), (2, 2, 342883350), (7, 23, 8518841), (2, 223, 3075187),
+    (3, 31, 14747671), (2, 2, 342883351), (5, 11, 24936971), (2, 3, 228588901),
+    (0, 0, 0), (2, 2, 342883352), (3, 3, 152392601), (2, 5, 137153341),
+    (19, 59, 1223491), (2, 2, 342883353), (0, 0, 0), (2, 47, 14590781),
+    (3, 5, 91435561), (2, 2, 342883354), (53, 73, 354493), (2, 3, 228588903)] (by decide +kernel)
+
+private theorem clear93_1 : Clear 1371533419 1371533439 :=
+  clearBlock 1371533419 [
+    (0, 0, 0), (2, 2, 342883355), (3, 2851, 160357), (2, 7, 97966673),
+    (13, 691, 152681), (2, 2, 342883356), (5, 5, 54861337), (2, 6833, 100361),
+    (3, 3, 152392603), (2, 2, 342883357), (7, 17, 11525491), (2, 3, 228588905),
+    (0, 0, 0), (2, 2, 342883358), (3, 139, 3289049), (2, 31, 22121507),
+    (5, 41, 6690407), (2, 2, 342883359), (0, 0, 0), (2, 11, 62342429)] (by decide +kernel)
+
+private theorem clear93_2 : Clear 1371533439 1371533459 :=
+  clearBlock 1371533439 [
+    (3, 101, 4526513), (2, 2, 342883360), (137, 229, 43717), (2, 3, 228588907),
+    (7, 1217, 160997), (2, 2, 342883361), (3, 3, 152392605), (2, 17, 40339219),
+    (23, 173, 344693), (2, 2, 342883362), (11, 13, 9591143), (2, 5, 137153345),
+    (3, 131, 3489907), (2, 2, 342883363), (29, 151, 313207), (2, 3, 228588909),
+    (5, 61, 4496831), (2, 2, 342883364), (3, 7, 65311117), (2, 439, 1562111)] (by decide +kernel)
+
+private theorem clear93_3 : Clear 1371533459 1371533479 :=
+  clearBlock 1371533459 [
+    (0, 0, 0), (2, 2, 342883365), (43, 47, 678641), (2, 13, 52751287),
+    (3, 3, 152392607), (2, 2, 342883366), (5, 31, 8848603), (2, 3, 228588911),
+    (0, 0, 0), (2, 2, 342883367), (3, 11467, 39869), (2, 5, 137153347),
+    (7, 7, 27990479), (2, 2, 342883368), (181, 1601, 4733), (2, 157, 4367941),
+    (3, 5, 91435565), (2, 2, 342883369), (103, 389, 34231), (2, 3, 228588913)] (by decide +kernel)
+
+private theorem clear93_4 : Clear 1371533479 1371533491 :=
+  clearBlock 1371533479 [
+    (0, 0, 0), (2, 2, 342883370), (3, 3, 152392609), (2, 11, 62342431),
+    (67, 71, 288319), (2, 2, 342883371), (5, 7, 39186671), (2, 20789, 32987),
+    (3, 19, 24061991), (2, 2, 342883372), (0, 0, 0), (2, 3, 228588915)] (by decide +kernel)
+
+private theorem gap93 : HasGap 93 :=
+  certify 2 685766699 13487 101693 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear93_0 (join clear93_1 (join clear93_2 (join clear93_3 clear93_4))))
+
+private theorem clear94_0 : Clear 1582470170 1582470190 :=
+  clearBlock 1582470170 [
+    (2, 5, 158247017), (3, 3, 175830019), (2, 2, 395617543), (23, 23, 2991437),
+    (2, 3, 263745029), (5, 5, 63298807), (2, 2, 395617544), (3, 17, 31028827),
+    (2, 163, 4854203), (0, 0, 0), (2, 2, 395617545), (0, 0, 0),
+    (2, 307, 2577313), (3, 7, 75355723), (2, 2, 395617546), (5, 151, 2095987),
+    (2, 3, 263745031), (107, 397, 37253), (2, 2, 395617547), (3, 3, 175830021)] (by decide +kernel)
+
+private theorem clear94_1 : Clear 1582470190 1582470210 :=
+  clearBlock 1582470190 [
+    (2, 5, 158247019), (0, 0, 0), (2, 2, 395617548), (113, 3011, 4651),
+    (2, 17, 46543241), (3, 5, 105498013), (2, 2, 395617549), (7, 11, 20551561),
+    (2, 3, 263745033), (0, 0, 0), (2, 2, 395617550), (3, 13, 40576159),
+    (2, 29, 27283969), (0, 0, 0), (2, 2, 395617551), (5, 37, 8553893),
+    (2, 31, 25523713), (3, 3, 175830023), (2, 2, 395617552), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear94_2 : Clear 1582470210 1582470230 :=
+  clearBlock 1582470210 [
+    (2, 3, 263745035), (7, 17, 13298069), (2, 2, 395617553), (3, 47, 11223193),
+    (2, 13, 60864239), (5, 3209, 98627), (2, 2, 395617554), (223, 499, 14221),
+    (2, 7, 113033587), (3, 11, 47953643), (2, 2, 395617555), (0, 0, 0),
+    (2, 3, 263745037), (71, 1427, 15619), (2, 2, 395617556), (3, 3, 175830025),
+    (2, 5581, 141773), (13, 2473, 49223), (2, 2, 395617557), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear94_3 : Clear 1582470230 1582470250 :=
+  clearBlock 1582470230 [
+    (2, 5, 158247023), (3, 29, 18189313), (2, 2, 395617558), (19, 2789, 29863),
+    (2, 3, 263745039), (5, 41, 7719367), (2, 2, 395617559), (3, 31, 17015809),
+    (2, 811, 975629), (7, 7, 32295311), (2, 2, 395617560), (11, 269, 534799),
+    (2, 23, 34401527), (3, 3, 175830027), (2, 2, 395617561), (5, 17, 18617297),
+    (2, 3, 263745041), (0, 0, 0), (2, 2, 395617562), (3, 211, 2499953)] (by decide +kernel)
+
+private theorem clear94_4 : Clear 1582470250 1582470263 :=
+  clearBlock 1582470250 [
+    (2, 5, 158247025), (79, 347, 57727), (2, 2, 395617563), (7, 13, 17389783),
+    (2, 3607, 219361), (3, 5, 105498017), (2, 2, 395617564), (0, 0, 0),
+    (2, 3, 263745043), (0, 0, 0), (2, 2, 395617565), (3, 3, 175830029),
+    (2, 17, 46543243)] (by decide +kernel)
+
+private theorem gap94 : HasGap 94 :=
+  certify 7 226067167 11 143860933 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear94_0 (join clear94_1 (join clear94_2 (join clear94_3 clear94_4))))
+
+private theorem clear95_0 : Clear 981270903 981270923 :=
+  clearBlock 981270903 [
+    (3, 19, 17215279), (2, 2, 245317726), (5, 523, 375247), (2, 3, 163545151),
+    (71, 2111, 6547), (2, 2, 245317727), (3, 3, 109030101), (2, 5, 98127091),
+    (0, 0, 0), (2, 2, 245317728), (7, 7, 20025937), (2, 13, 37741189),
+    (3, 5, 65418061), (2, 2, 245317729), (11, 11, 8109677), (2, 3, 163545153),
+    (23, 859, 49667), (2, 2, 245317730), (3, 163, 2006689), (2, 19, 25822919)] (by decide +kernel)
+
+private theorem clear95_1 : Clear 981270923 981270943 :=
+  clearBlock 981270923 [
+    (17, 571, 101089), (2, 2, 245317731), (5, 5, 39250837), (2, 3187, 153949),
+    (3, 3, 109030103), (2, 2, 245317732), (79, 1867, 6653), (2, 3, 163545155),
+    (31, 1381, 22921), (2, 2, 245317733), (3, 151, 2166161), (2, 7, 70090781),
+    (5, 47, 4175621), (2, 2, 245317734), (0, 0, 0), (2, 53, 9257273),
+    (3, 11, 29735483), (2, 2, 245317735), (7, 19, 7377977), (2, 3, 163545157)] (by decide +kernel)
+
+private theorem clear95_2 : Clear 981270943 981270963 :=
+  clearBlock 981270943 [
+    (0, 0, 0), (2, 2, 245317736), (3, 3, 109030105), (2, 251, 1954723),
+    (0, 0, 0), (2, 2, 245317737), (59, 61, 272651), (2, 5, 98127095),
+    (3, 12379, 26423), (2, 2, 245317738), (13, 13, 5806337), (2, 3, 163545159),
+    (5, 7, 28036313), (2, 2, 245317739), (3, 17, 19240607), (2, 41, 11966719),
+    (0, 0, 0), (2, 2, 245317740), (11, 127, 702413), (2, 7, 70090783)] (by decide +kernel)
+
+private theorem clear95_3 : Clear 981270963 981270983 :=
+  clearBlock 981270963 [
+    (3, 3, 109030107), (2, 2, 245317741), (5, 23, 8532791), (2, 3, 163545161),
+    (0, 0, 0), (2, 2, 245317742), (3, 7, 46727189), (2, 5, 98127097),
+    (0, 0, 0), (2, 2, 245317743), (0, 0, 0), (2, 17, 28860911),
+    (3, 5, 65418065), (2, 2, 245317744), (0, 0, 0), (2, 3, 163545163),
+    (13, 19, 3972757), (2, 2, 245317745), (3, 3, 109030109), (2, 47, 10439053)] (by decide +kernel)
+
+private theorem clear95_4 : Clear 981270983 981270997 :=
+  clearBlock 981270983 [
+    (7, 11, 12743779), (2, 2, 245317746), (5, 6857, 28621), (2, 83, 5911271),
+    (3, 197, 1660357), (2, 2, 245317747), (0, 0, 0), (2, 3, 163545165),
+    (17, 53, 1089091), (2, 2, 245317748), (3, 31, 10551301), (2, 11, 44603227),
+    (5, 6869, 28571), (2, 2, 245317749)] (by decide +kernel)
+
+private theorem gap95 : HasGap 95 :=
+  certify 2 490635451 7 140181571 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear95_0 (join clear95_1 (join clear95_2 (join clear95_3 clear95_4))))
+
+private theorem clear96_0 : Clear 4282222968 4282222988 :=
+  clearBlock 4282222968 [
+    (2, 2, 1070555742), (29, 47, 3141763), (2, 5, 428222297), (3, 13, 109800589),
+    (2, 2, 1070555743), (7, 17, 35985067), (2, 3, 713703829), (5, 5, 171288919),
+    (2, 2, 1070555744), (3, 3, 475802553), (2, 11, 194646499), (0, 0, 0),
+    (2, 2, 1070555745), (0, 0, 0), (2, 173, 12376367), (3, 19, 75126719),
+    (2, 2, 1070555746), (5, 89, 9622973), (2, 3, 713703831), (7, 457, 1338613)] (by decide +kernel)
+
+private theorem clear96_1 : Clear 4282222988 4282223008 :=
+  clearBlock 4282222988 [
+    (2, 2, 1070555747), (3, 11, 129764333), (2, 5, 428222299), (0, 0, 0),
+    (2, 2, 1070555748), (0, 0, 0), (2, 7, 305873071), (3, 3, 475802555),
+    (2, 2, 1070555749), (13, 61, 5400029), (2, 3, 713703833), (0, 0, 0),
+    (2, 2, 1070555750), (3, 7, 203915381), (2, 19, 112690079), (0, 0, 0),
+    (2, 2, 1070555751), (5, 449, 1907449), (2, 31, 69068113), (3, 17, 83965157)] (by decide +kernel)
+
+private theorem clear96_2 : Clear 4282223008 4282223028 :=
+  clearBlock 4282223008 [
+    (2, 2, 1070555752), (37, 59, 1961623), (2, 3, 713703835), (11, 5333, 72997),
+    (2, 2, 1070555753), (3, 3, 475802557), (2, 5737, 373211), (5, 7, 122349229),
+    (2, 2, 1070555754), (0, 0, 0), (2, 167, 12821027), (3, 9227, 154699),
+    (2, 2, 1070555755), (19, 2857, 78887), (2, 3, 713703837), (13, 7187, 45833),
+    (2, 2, 1070555756), (3, 5, 285481535), (2, 43, 49793291), (29, 113, 1306751)] (by decide +kernel)
+
+private theorem clear96_3 : Clear 4282223028 4282223048 :=
+  clearBlock 4282223028 [
+    (2, 2, 1070555757), (7, 5023, 121789), (2, 5, 428222303), (3, 3, 475802559),
+    (2, 2, 1070555758), (11, 11, 35390273), (2, 3, 713703839), (5, 2767, 309521),
+    (2, 2, 1070555759), (3, 31, 46045409), (2, 18289, 117071), (0, 0, 0),
+    (2, 2, 1070555760), (17, 163, 1545371), (2, 157, 13637653), (3, 7, 203915383),
+    (2, 2, 1070555761), (5, 79, 10841071), (2, 3, 713703841), (409, 1613, 6491)] (by decide +kernel)
+
+private theorem clear96_4 : Clear 4282223048 4282223063 :=
+  clearBlock 4282223048 [
+    (2, 2, 1070555762), (3, 3, 475802561), (2, 5, 428222305), (0, 0, 0),
+    (2, 2, 1070555763), (23, 277, 672143), (2, 937, 2285071), (3, 5, 285481537),
+    (2, 2, 1070555764), (7, 3931, 155621), (2, 3, 713703843), (19, 67, 3363883),
+    (2, 2, 1070555765), (3, 523, 2729269), (2, 13, 164700887)] (by decide +kernel)
+
+private theorem gap96 : HasGap 96 :=
+  certify 11 389292997 47 91111129 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear96_0 (join clear96_1 (join clear96_2 (join clear96_3 clear96_4))))
+
+private theorem clear97_0 : Clear 5041020995 5041021015 :=
+  clearBlock 5041020995 [
+    (5, 151, 6676849), (2, 2, 1260255249), (0, 0, 0), (2, 13, 193885423),
+    (3, 7, 240048619), (2, 2, 1260255250), (0, 0, 0), (2, 3, 840170167),
+    (0, 0, 0), (2, 2, 1260255251), (3, 3, 560113445), (2, 7, 360072929),
+    (11, 37, 12385801), (2, 2, 1260255252), (0, 0, 0), (2, 5, 504102101),
+    (3, 13, 129256949), (2, 2, 1260255253), (7, 379, 1900121), (2, 3, 840170169)] (by decide +kernel)
+
+private theorem clear97_1 : Clear 5041021015 5041021035 :=
+  clearBlock 5041021015 [
+    (5, 797, 1264999), (2, 2, 1260255254), (3, 12149, 138311), (2, 11, 229137319),
+    (29, 83, 2094317), (2, 2, 1260255255), (23, 43, 5097089), (2, 107, 23556173),
+    (3, 3, 560113447), (2, 2, 1260255256), (5, 5, 201640841), (2, 3, 840170171),
+    (7, 919, 783619), (2, 2, 1260255257), (3, 11, 152758213), (2, 5, 504102103),
+    (0, 0, 0), (2, 2, 1260255258), (17, 97, 3057017), (2, 7, 360072931)] (by decide +kernel)
+
+private theorem clear97_2 : Clear 5041021035 5041021055 :=
+  clearBlock 5041021035 [
+    (3, 5, 336068069), (2, 2, 1260255259), (13, 13033, 29753), (2, 3, 840170173),
+    (0, 0, 0), (2, 2, 1260255260), (3, 3, 560113449), (2, 31, 81306791),
+    (19, 7001, 37897), (2, 2, 1260255261), (5, 181, 5570189), (2, 1103, 2285141),
+    (3, 79, 21270131), (2, 2, 1260255262), (47, 3407, 31481), (2, 3, 840170175),
+    (11, 11, 41661331), (2, 2, 1260255263), (3, 41, 40983911), (2, 89, 28320343)] (by decide +kernel)
+
+private theorem clear97_3 : Clear 5041021055 5041021075 :=
+  clearBlock 5041021055 [
+    (5, 7, 144029173), (2, 2, 1260255264), (0, 0, 0), (2, 16871, 149399),
+    (3, 3, 560113451), (2, 2, 1260255265), (0, 0, 0), (2, 3, 840170177),
+    (13, 13, 29828527), (2, 2, 1260255266), (3, 5, 336068071), (2, 14051, 179383),
+    (17, 23, 12892637), (2, 2, 1260255267), (7, 7, 102877981), (2, 5, 504102107),
+    (3, 31649, 53093), (2, 2, 1260255268), (11, 31, 14783053), (2, 3, 840170179)] (by decide +kernel)
+
+private theorem clear97_4 : Clear 5041021075 5041021091 :=
+  clearBlock 5041021075 [
+    (5, 5, 201640843), (2, 2, 1260255269), (3, 3, 560113453), (2, 113, 22305403),
+    (0, 0, 0), (2, 2, 1260255270), (19, 37, 7170727), (2, 5179, 486679),
+    (3, 7, 240048623), (2, 2, 1260255271), (5, 167, 6037151), (2, 3, 840170181),
+    (71, 131, 541987), (2, 2, 1260255272), (3, 13, 129256951), (2, 5, 504102109)] (by decide +kernel)
+
+private theorem gap97 : HasGap 97 :=
+  certify 2 2520510497 179 28162129 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear97_0 (join clear97_1 (join clear97_2 (join clear97_3 clear97_4))))
+
+private theorem clear98_0 : Clear 2655397632 2655397652 :=
+  clearBlock 2655397632 [
+    (2, 2, 663849408), (7, 23, 16493153), (2, 47, 28248911), (3, 5, 177026509),
+    (2, 2, 663849409), (17, 1999, 78139), (2, 3, 442566273), (0, 0, 0),
+    (2, 2, 663849410), (3, 13, 68087119), (2, 4337, 306133), (0, 0, 0),
+    (2, 2, 663849411), (5, 6863, 77383), (2, 11, 120699893), (3, 3, 295044183),
+    (2, 2, 663849412), (19, 61, 2291111), (2, 3, 442566275), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear98_1 : Clear 2655397652 2655397672 :=
+  clearBlock 2655397652 [
+    (2, 2, 663849413), (3, 211, 4194941), (2, 7, 189671261), (5, 2699, 196769),
+    (2, 2, 663849414), (11, 71, 3399997), (2, 2503, 530443), (3, 31, 28552663),
+    (2, 2, 663849415), (7, 7, 54191789), (2, 3, 442566277), (0, 0, 0),
+    (2, 2, 663849416), (3, 3, 295044185), (2, 101, 13145533), (13, 67, 3048677),
+    (2, 2, 663849417), (83, 353, 90631), (2, 5, 265539767), (3, 17, 52066621)] (by decide +kernel)
+
+private theorem clear98_2 : Clear 2655397672 2655397692 :=
+  clearBlock 2655397672 [
+    (2, 2, 663849418), (29, 9551, 9587), (2, 3, 442566279), (5, 5, 106215907),
+    (2, 2, 663849419), (3, 41, 21588599), (2, 3019, 439781), (11, 23, 10495643),
+    (2, 2, 663849420), (47, 89, 634807), (2, 7, 189671263), (3, 3, 295044187),
+    (2, 2, 663849421), (5, 37, 14353501), (2, 3, 442566281), (19, 4327, 32299),
+    (2, 2, 663849422), (3, 7, 126447509), (2, 5, 265539769), (79, 613, 54833)] (by decide +kernel)
+
+private theorem clear98_3 : Clear 2655397692 2655397712 :=
+  clearBlock 2655397692 [
+    (2, 2, 663849423), (13, 199, 1026439), (2, 487, 2726281), (3, 5, 177026513),
+    (2, 2, 663849424), (0, 0, 0), (2, 3, 442566283), (223, 601, 19813),
+    (2, 2, 663849425), (3, 3, 295044189), (2, 23, 57726037), (7, 73, 5196473),
+    (2, 2, 663849426), (5, 17, 31239973), (2, 13, 102130681), (3, 107, 8272267),
+    (2, 2, 663849427), (359, 739, 10009), (2, 3, 442566285), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear98_4 : Clear 2655397712 2655397729 :=
+  clearBlock 2655397712 [
+    (2, 2, 663849428), (3, 1523, 581177), (2, 7853, 169069), (5, 1471, 361033),
+    (2, 2, 663849429), (7, 2579, 147089), (2, 41, 32382899), (3, 3, 295044191),
+    (2, 2, 663849430), (31, 31, 2763161), (2, 3, 442566287), (11, 109, 2214677),
+    (2, 2, 663849431), (3, 5, 177026515), (2, 23203, 57221), (653, 1489, 2731),
+    (2, 2, 663849432)] (by decide +kernel)
+
+private theorem gap98 : HasGap 98 :=
+  certify 1277 2079403 2143 1239103 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear98_0 (join clear98_1 (join clear98_2 (join clear98_3 clear98_4))))
+
+private theorem clear99_0 : Clear 7315206048 7315206068 :=
+  clearBlock 7315206048 [
+    (2, 2, 1828801512), (571, 1583, 8093), (2, 5, 731520605), (3, 23, 106017479),
+    (2, 2, 1828801513), (43, 211, 806261), (2, 3, 1219201009), (5, 19, 77002169),
+    (2, 2, 1828801514), (3, 3, 812800673), (2, 3719, 983491), (7, 31, 33710627),
+    (2, 2, 1828801515), (0, 0, 0), (2, 4493, 814067), (3, 11, 221672911),
+    (2, 2, 1828801516), (5, 29, 50449697), (2, 3, 1219201011), (13, 13, 43285243)] (by decide +kernel)
+
+private theorem clear99_1 : Clear 7315206068 7315206088 :=
+  clearBlock 7315206068 [
+    (2, 2, 1828801517), (3, 22013, 110771), (2, 5, 731520607), (61, 1987, 60353),
+    (2, 2, 1828801518), (7, 389, 2686451), (2, 11, 332509367), (3, 3, 812800675),
+    (2, 2, 1828801519), (0, 0, 0), (2, 3, 1219201013), (83, 1237, 71249),
+    (2, 2, 1828801520), (3, 113, 21578779), (2, 967, 3782423), (101, 3089, 23447),
+    (2, 2, 1828801521), (5, 11, 133003747), (2, 461, 7934063), (3, 7, 348343147)] (by decide +kernel)
+
+private theorem clear99_2 : Clear 7315206088 7315206108 :=
+  clearBlock 7315206088 [
+    (2, 2, 1828801522), (0, 0, 0), (2, 3, 1219201015), (337, 479, 45317),
+    (2, 2, 1828801523), (3, 3, 812800677), (2, 7, 522514721), (5, 163, 8975713),
+    (2, 2, 1828801524), (17, 23, 18708967), (2, 139, 26313691), (3, 23971, 101723),
+    (2, 2, 1828801525), (7, 37, 28244039), (2, 3, 1219201017), (89, 761, 108007),
+    (2, 2, 1828801526), (3, 5, 487680407), (2, 13, 281354081), (11, 149, 4463213)] (by decide +kernel)
+
+private theorem clear99_3 : Clear 7315206108 7315206128 :=
+  clearBlock 7315206108 [
+    (2, 2, 1828801527), (257, 3163, 8999), (2, 5, 731520611), (3, 3, 812800679),
+    (2, 2, 1828801528), (0, 0, 0), (2, 3, 1219201019), (5, 7, 209005889),
+    (2, 2, 1828801529), (3, 15661, 155699), (2, 11, 332509369), (13, 73, 7708331),
+    (2, 2, 1828801530), (31, 53, 4452347), (2, 7, 522514723), (3, 29, 84082829),
+    (2, 2, 1828801531), (5, 5, 292608245), (2, 3, 1219201021), (67, 2339, 46679)] (by decide +kernel)
+
+private theorem clear99_4 : Clear 7315206128 7315206146 :=
+  clearBlock 7315206128 [
+    (2, 2, 1828801532), (3, 3, 812800681), (2, 5, 731520613), (17, 19, 22647697),
+    (2, 2, 1828801533), (0, 0, 0), (2, 79, 46298773), (3, 5, 487680409),
+    (2, 2, 1828801534), (0, 0, 0), (2, 3, 1219201023), (43, 1423, 119551),
+    (2, 2, 1828801535), (3, 2063, 1181969), (2, 41, 89209831), (7, 23, 45436063),
+    (2, 2, 1828801536), (5, 13, 112541633)] (by decide +kernel)
+
+private theorem gap99 : HasGap 99 :=
+  certify 11393 642079 2 3657603073 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear99_0 (join clear99_1 (join clear99_2 (join clear99_3 clear99_4))))
+
+private theorem clear100_0 : Clear 5283574772 5283574792 :=
+  clearBlock 5283574772 [
+    (2, 2, 1320893693), (3, 199, 8850209), (2, 2237, 1180951), (5, 5, 211342991),
+    (2, 2, 1320893694), (13, 19, 21390991), (2, 619, 4267831), (3, 7, 251598799),
+    (2, 2, 1320893695), (0, 0, 0), (2, 3, 880595797), (0, 0, 0),
+    (2, 2, 1320893696), (3, 3, 587063865), (2, 7, 377398199), (113, 2141, 21839),
+    (2, 2, 1320893697), (17, 23, 13512979), (2, 5, 528357479), (3, 11, 160108327)] (by decide +kernel)
+
+private theorem clear100_1 : Clear 5283574792 5283574812 :=
+  clearBlock 5283574792 [
+    (2, 2, 1320893698), (7, 7, 107828057), (2, 3, 880595799), (5, 47, 22483297),
+    (2, 2, 1320893699), (3, 401, 4391999), (2, 41, 64433839), (0, 0, 0),
+    (2, 2, 1320893700), (73, 89, 813233), (2, 11, 240162491), (3, 3, 587063867),
+    (2, 2, 1320893701), (5, 1381, 765181), (2, 3, 880595801), (7, 31, 24348271),
+    (2, 2, 1320893702), (3, 1423, 1237661), (2, 5, 528357481), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear100_2 : Clear 5283574812 5283574832 :=
+  clearBlock 5283574812 [
+    (2, 2, 1320893703), (11, 839, 572497), (2, 7, 377398201), (3, 5, 352238321),
+    (2, 2, 1320893704), (0, 0, 0), (2, 3, 880595803), (43, 43, 2857531),
+    (2, 2, 1320893705), (3, 3, 587063869), (2, 101, 26156311), (17, 53, 5864123),
+    (2, 2, 1320893706), (5, 5, 211342993), (2, 79, 33440347), (3, 241, 7307849),
+    (2, 2, 1320893707), (13, 103, 3945911), (2, 3, 880595805), (0, 0, 0)] (by decide +kernel)
+
+private theorem clear100_3 : Clear 5283574832 5283574852 :=
+  clearBlock 5283574832 [
+    (2, 2, 1320893708), (3, 25969, 67819), (2, 19, 139041443), (5, 7, 150959281),
+    (2, 2, 1320893709), (71, 1667, 44641), (2, 31, 85218949), (3, 3, 587063871),
+    (2, 2, 1320893710), (61, 2029, 42689), (2, 3, 880595807), (0, 0, 0),
+    (2, 2, 1320893711), (3, 5, 352238323), (2, 11, 240162493), (1361, 1523, 2549),
+    (2, 2, 1320893712), (7, 251, 3007157), (2, 5, 528357485), (3, 157, 11217781)] (by decide +kernel)
+
+private theorem clear100_4 : Clear 5283574852 5283574871 :=
+  clearBlock 5283574852 [
+    (2, 2, 1320893713), (19, 4259, 65293), (2, 3, 880595809), (5, 13, 81285767),
+    (2, 2, 1320893714), (3, 3, 587063873), (2, 23, 114860323), (0, 0, 0),
+    (2, 2, 1320893715), (967, 1439, 3797), (2, 43, 61436917), (3, 7, 251598803),
+    (2, 2, 1320893716), (5, 12263, 86171), (2, 3, 880595811), (349, 983, 15401),
+    (2, 2, 1320893717), (3, 31, 56812633), (2, 5, 528357487)] (by decide +kernel)
+
+private theorem gap100 : HasGap 100 :=
+  certify 97 54469843 233 22676287 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
+    (join clear100_0 (join clear100_1 (join clear100_2 (join clear100_3 clear100_4))))
+
+end GapCertificate
+
+open GapCertificate in
 theorem OMA.solution : OMA.R_oeis_a123375_R1.H1 := by
-  intro n hle hpos
-  by_cases h1 : n < 11
-  · exact checkRange_sound chunk1 1 11 chunk1_ok n hpos h1
-  by_cases h2 : n < 21
-  · exact checkRange_sound chunk2 11 21 chunk2_ok n (by omega) h2
-  by_cases h3 : n < 31
-  · exact checkRange_sound chunk3 21 31 chunk3_ok n (by omega) h3
-  by_cases h4 : n < 41
-  · exact checkRange_sound chunk4 31 41 chunk4_ok n (by omega) h4
-  by_cases h5 : n < 51
-  · exact checkRange_sound chunk5 41 51 chunk5_ok n (by omega) h5
-  by_cases h6 : n < 61
-  · exact checkRange_sound chunk6 51 61 chunk6_ok n (by omega) h6
-  by_cases h7 : n < 71
-  · exact checkRange_sound chunk7 61 71 chunk7_ok n (by omega) h7
-  by_cases h8 : n < 81
-  · exact checkRange_sound chunk8 71 81 chunk8_ok n (by omega) h8
-  by_cases h9 : n < 91
-  · exact checkRange_sound chunk9 81 91 chunk9_ok n (by omega) h9
-  by_cases h10a : n < 96
-  · exact checkRange_sound chunk10a 91 96 chunk10a_ok n (by omega) h10a
-  · exact checkRange_sound chunk10b 96 101 chunk10b_ok n (by omega) (by omega)
+  intro n hn hp
+  interval_cases n
+  · exact gap1
+  · exact gap2
+  · exact gap3
+  · exact gap4
+  · exact gap5
+  · exact gap6
+  · exact gap7
+  · exact gap8
+  · exact gap9
+  · exact gap10
+  · exact gap11
+  · exact gap12
+  · exact gap13
+  · exact gap14
+  · exact gap15
+  · exact gap16
+  · exact gap17
+  · exact gap18
+  · exact gap19
+  · exact gap20
+  · exact gap21
+  · exact gap22
+  · exact gap23
+  · exact gap24
+  · exact gap25
+  · exact gap26
+  · exact gap27
+  · exact gap28
+  · exact gap29
+  · exact gap30
+  · exact gap31
+  · exact gap32
+  · exact gap33
+  · exact gap34
+  · exact gap35
+  · exact gap36
+  · exact gap37
+  · exact gap38
+  · exact gap39
+  · exact gap40
+  · exact gap41
+  · exact gap42
+  · exact gap43
+  · exact gap44
+  · exact gap45
+  · exact gap46
+  · exact gap47
+  · exact gap48
+  · exact gap49
+  · exact gap50
+  · exact gap51
+  · exact gap52
+  · exact gap53
+  · exact gap54
+  · exact gap55
+  · exact gap56
+  · exact gap57
+  · exact gap58
+  · exact gap59
+  · exact gap60
+  · exact gap61
+  · exact gap62
+  · exact gap63
+  · exact gap64
+  · exact gap65
+  · exact gap66
+  · exact gap67
+  · exact gap68
+  · exact gap69
+  · exact gap70
+  · exact gap71
+  · exact gap72
+  · exact gap73
+  · exact gap74
+  · exact gap75
+  · exact gap76
+  · exact gap77
+  · exact gap78
+  · exact gap79
+  · exact gap80
+  · exact gap81
+  · exact gap82
+  · exact gap83
+  · exact gap84
+  · exact gap85
+  · exact gap86
+  · exact gap87
+  · exact gap88
+  · exact gap89
+  · exact gap90
+  · exact gap91
+  · exact gap92
+  · exact gap93
+  · exact gap94
+  · exact gap95
+  · exact gap96
+  · exact gap97
+  · exact gap98
+  · exact gap99
+  · exact gap100

@@ -4,7 +4,8 @@
 Two lanes land a file without the stock check:
   [site]   tools/site_batch.sh in land mode (SITE_REMOTE_ACCEPT=land, forced by the site lane split and by
            OMA_NO_LOCAL_CHECKS=1): its landing commit names each such file on a "Land-audit: leanfast <path> <env>" line
-           (env: the main the server checked it on);
+           (env: the main the server checked it on); the sole publisher's [site] commit (tools/writer_publish.py, the
+           lanes' rows of one or more claims) carries the same lines;
   [batch]  tools/batch_check.sh with BATCH_REMOTE=1: the checking server's accept is the verdict the merger lands. The
            merger's own landing (tools/git_merge.sh, single or in a group) names it on the same line in the "... (#<pr>)"
            commit. The landings that cannot carry it (the dedicated writer, tools/writer_publish.py; the merge API) are
@@ -57,7 +58,10 @@ import time
 import zipfile
 
 SUB_RE = re.compile(r"(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean")
-SITE_SUBJECT = re.compile(r"\[site\] [0-9]+ files \(claim [A-Za-z0-9_-]{1,80}\)")
+# (one claim: tools/site_batch.sh's own landing; "claims c1 c2 ...": the sole publisher's one [site] commit of a turn,
+# tools/writer_publish.py site_message, which carries every row's line)
+SITE_SUBJECT = re.compile(r"\[site\] [0-9]+ files "
+                          r"\((?:claim [A-Za-z0-9_-]{1,80}|claims [A-Za-z0-9_-]{1,80}(?: [A-Za-z0-9_-]{1,80})+)\)")
 PR_SUBJECT = re.compile(r".* \(#([1-9][0-9]{0,9})\)")
 MARK = re.compile(r"Land-audit: leanfast (\S+)(?: ([0-9a-f]{40}))?")
 OID = re.compile(r"[0-9a-f]{40}")

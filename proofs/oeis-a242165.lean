@@ -1,10 +1,8 @@
 import OMAStatements.S_oeis_a242165
-import Mathlib
 
 -- Problem: A242165, existence of a(n) iff Goldbach in Fermi-Dirac arithmetic, and Goldbach implies it.
 -- n-k, n+k sum to 2n; conversely use the smaller summand x with k = n - x; p = p^(2^0).
 
-open OMA.S_oeis_a242165 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a242165.main := by
   refine ⟨⟨fun h m hm ⟨n, e⟩ => ?_, fun h n hn => ?_⟩, fun h m hm he => ?_⟩
   · obtain ⟨k, _, h1, h2⟩ := h n (by omega)

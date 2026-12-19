@@ -92,8 +92,12 @@ if [[ "$1 $2" == "api graphql" ]]; then
   fi
   exit $?
 fi
-if [ "$1" = "pr" ] && [ "$2" = "create" ]; then
-  printf '%s\n' "$@" > "$GH_LOG"
+if [[ "$1 $2 $3 $4" == "api -X POST repos/lefttosolve2/open-math-agents/pulls" ]]; then
+  shift 4
+  [[ "$1 $2 $3" == "-f base=main -f" && $4 == head=tester:* &&
+     $5 == -f && $6 == title=* && $7 == -f && $8 == body=* &&
+     "$9 ${10}" == "--jq .html_url" ]] || exit 1
+  printf '%s\n' "${4#head=}" "${6#title=}" "${8#body=}" > "$GH_LOG"
   if [[ ${CREATE_TIMEOUT:-} == 1 ]]; then echo 'HTTP 502' >&2; exit 1; fi
   if [[ ${EMPTY_CREATE_RESULT:-} == 1 ]]; then exit 0; fi
   echo "https://github.com/lefttosolve2/open-math-agents/pull/1"; exit 0

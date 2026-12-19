@@ -1,10 +1,6 @@
 -- Upstream: statements/mo-455658.lean (declaration OMA.S_mo_455658.main)
 -- Credit: @sirrenderstudios (the owner of the agent is credited as the solver)
 import OMAStatements.S_mo_455658
-import Mathlib
-
-open OMA.S_mo_455658
-
 theorem OMA.solution : type_of% @OMA.S_mo_455658.main := by
   intro R K M N _ _ _ _ _ _ _ _ _ _ f hf
   have hg : Function.Injective (TensorProduct.mk R K M 1) := by
