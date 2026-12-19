@@ -79,6 +79,7 @@ from functools import lru_cache
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -132,6 +133,16 @@ class FetchFailed(Exception):
 
 
 STOP = {}
+
+
+def _sigterm(signum, frame):
+    """Job-timeout SIGTERM: trip the deadline so the sweep stops between reads and the finally
+    blocks flush sweep-closed.tsv/sweep-cursor.tsv. An active close/reopen has popped the
+    deadline (see close()), so it finishes verification first; STOP makes the restore below
+    re-trip instead of reviving the old deadline."""
+    STOP["sigterm"] = True
+    if "deadline" in GIT:
+        GIT["deadline"] = 0
 
 
 def time_left():
@@ -1068,7 +1079,9 @@ def close(n, sha, path, comment, ref):
     try:
         return close_and_verify(endpoint, n, sha, path, comment, ref)
     finally:
-        if deadline:
+        if STOP.get("sigterm"):
+            GIT["deadline"] = 0
+        elif deadline:
             GIT["deadline"] = deadline
 
 
@@ -1165,6 +1178,8 @@ def main(argv=None):
         ap.error("--base is a shallow clone: git fetch --unshallow first (the pull request that added a file is "
                  "read from main's history)")
     GIT.clear()
+    STOP.pop("sigterm", None)
+    signal.signal(signal.SIGTERM, _sigterm)
     if a.run_seconds > 0:
         GIT["deadline"] = time.monotonic() + a.run_seconds
     try:

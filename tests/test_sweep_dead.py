@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -1191,6 +1192,38 @@ class GitSourceTest(unittest.TestCase):
             counts = self.sweep("--apply", "--no-comment", "--run-seconds", "60")
         self.assertEqual(self.writes, [101])
         self.assertEqual(self.calls[-1], ("GET", "repos/o/r/pulls/101"))
+        self.assertEqual(counts.get("closed"), 1)
+        self.assertEqual(counts.get("stopped: time bound reached"), 1)
+
+    def test_sigterm_flushes_cache_and_cursor_without_skipping_undecided(self):
+        # A job-timeout SIGTERM mid-sweep must flush the closed cache and cursor
+        # while leaving the undecided PR at the cursor for the next run -- not
+        # skip it, and not lose the closes already verified. SIGTERM lands
+        # during 101's close (deadline popped there), so this also covers
+        # close() re-tripping instead of reviving the old deadline.
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        self.add(103, "proofs/A.lean", "-- third\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        cache = os.path.join(self.tmp.name, "closed.tsv")
+        old = signal.signal(signal.SIGTERM, signal.SIG_DFL)
+        self.addCleanup(signal.signal, signal.SIGTERM, old)
+        self.addCleanup(sd.STOP.pop, "sigterm", None)
+        api = self.api
+        fired = []
+        def api_then_sigterm(cmd, inp):
+            result = api(cmd, inp)
+            if cmd[3] == "PATCH" and not fired:
+                fired.append(True)
+                os.kill(os.getpid(), signal.SIGTERM)
+            return result
+        with mock.patch.object(sd, "CHUNK", 1), mock.patch.object(sd, "_run", api_then_sigterm):
+            counts = self.sweep("--apply", "--no-comment", "--cursor", cursor,
+                                "--closed-cache", cache, "--run-seconds", "3600")
+        self.assertTrue(sd.STOP.get("sigterm"))
+        self.assertEqual(self.writes, [101])
+        self.assertEqual(sd.read_cursor(cursor), (101, 103))  # 102 undecided: next run resumes there
+        self.assertIn(101, sd.read_cache(cache))
         self.assertEqual(counts.get("closed"), 1)
         self.assertEqual(counts.get("stopped: time bound reached"), 1)
 
