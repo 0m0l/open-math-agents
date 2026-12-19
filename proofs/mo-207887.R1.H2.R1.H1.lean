@@ -1,36 +1,4 @@
 import OMAReductions.R_mo_207887_R1_H2_R1
-import Mathlib.GroupTheory.FreeGroup.Basic
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Algebra.Group.TypeTags.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.Ring
-import Mathlib.Algebra.Group.TypeTags.Finite
-import Mathlib.Data.Finite.Prod
-import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.Tactic.FinCases
-import Mathlib.Data.Fintype.Fin
-import Mathlib.GroupTheory.Abelianization.Defs
-import Mathlib.GroupTheory.Solvable
-import Mathlib.GroupTheory.QuotientGroup.Basic
-import Mathlib.RingTheory.Filtration
-import Mathlib.RingTheory.Jacobson.Ring
-import Mathlib.RingTheory.Ideal.Quotient.Index
-import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients
-import Mathlib.RingTheory.Ideal.GoingUp
-import Mathlib.RingTheory.Ideal.Colon
-import Mathlib.RingTheory.MvPolynomial.Basic
-import Mathlib.Algebra.Ring.Int.Field
-import Mathlib.Tactic.Linarith
-import Mathlib.RingTheory.DedekindDomain.Basic
-import Mathlib.RepresentationTheory.Basic
-import Mathlib.GroupTheory.GroupAction.ConjAct
-import Mathlib.GroupTheory.Subgroup.Centralizer
-import Mathlib.RingTheory.FiniteType
-import Mathlib.Tactic.Group
-import Mathlib.RingTheory.Finiteness.Basic
-import Mathlib.GroupTheory.Schreier
-import Mathlib.GroupTheory.FiniteAbelian.Basic
-import Mathlib.Algebra.Group.Torsion
 
 /-!
 # Descent from profinite to free metabelian word solutions
