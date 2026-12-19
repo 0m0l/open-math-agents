@@ -1,119 +1,130 @@
 import OMAStatements.S_mo_259536
 import Mathlib
 
-namespace OMA.P_mo_259536
+namespace OMA.P266
 
-open OMA.S_mo_259536
+open Pointwise
 
-variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
-variable {grade : ℕ → Submodule k A}
-variable {m : ℕ} {weight : Fin m → Fin 2} {generator : Fin m → A}
+theorem freeSpan {k : Type*} [Field k] {m : ℕ} (p : FreeAlgebra k (Fin m)) :
+    p ∈ Submodule.span k (Set.range fun w : List (Fin m) => (w.map (FreeAlgebra.ι k)).prod) := by
+  set S := Set.range fun w : List (Fin m) => (w.map (FreeAlgebra.ι k)).prod
+  have hmul : S * S ⊆ S := by
+    rintro _ ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, rfl⟩
+    exact ⟨a ++ b, by simp⟩
+  induction p using FreeAlgebra.induction with
+  | grade0 r =>
+    have : (1 : FreeAlgebra k (Fin m)) ∈ S := ⟨[], by simp⟩
+    rw [Algebra.algebraMap_eq_smul_one]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span this)
+  | grade1 i => exact Submodule.subset_span ⟨[i], by simp⟩
+  | add a b ha hb => exact Submodule.add_mem _ ha hb
+  | mul a b ha hb =>
+    have := Submodule.mul_mem_mul ha hb
+    rw [Submodule.span_mul_span] at this
+    exact Submodule.span_mono hmul this
 
-private theorem degree_cons (weight : Fin m → Fin 2) (i : Fin m) (word : List (Fin m)) :
-    wordDegree weight (i :: word) = (weight i : ℕ) + wordDegree weight word := by
-  have h : weight i = 0 ∨ weight i = 1 := by
-    have hi := (weight i).isLt
-    rcases show (weight i : ℕ) = 0 ∨ (weight i : ℕ) = 1 by omega with h | h
-    · exact Or.inl (Fin.ext h)
-    · exact Or.inr (Fin.ext h)
-  rcases h with h | h <;> simp [wordDegree, h, add_comm]
+end OMA.P266
 
-private theorem word_mem [GradedAlgebra grade]
-    (hg : ∀ i, generator i ∈ grade (weight i : ℕ))
-    (word : List (Fin m)) : (word.map generator).prod ∈ grade (wordDegree weight word) := by
-  induction word with
-  | nil => exact SetLike.GradedOne.one_mem
-  | cons i word ih =>
-    rw [degree_cons, List.map_cons, List.prod_cons]
-    exact SetLike.GradedMul.mul_mem (hg i) ih
-
-variable [CharZero k]
-variable (hcomm : ∀ (i j : ℕ) (x y : A), x ∈ grade i → y ∈ grade j →
-    x * y = (-1 : k) ^ (i * j) • (y * x))
-
-include hcomm
-
-private theorem odd_square (hg : ∀ i, generator i ∈ grade (weight i : ℕ))
-    (i : Fin m) (hi : weight i = 1) : generator i * generator i = 0 := by
-  have hmem : generator i ∈ grade 1 := by simpa [hi] using hg i
-  have h : generator i * generator i = -(generator i * generator i) := by
-    simpa using hcomm 1 1 (generator i) (generator i) hmem hmem
-  have htwo : (2 : k) • (generator i * generator i) = 0 := by
-    rw [two_smul]
-    exact add_eq_zero_iff_eq_neg.mpr h
-  exact (smul_eq_zero.mp htwo).resolve_left two_ne_zero
-
-private theorem mul_word_eq_zero (hg : ∀ i, generator i ∈ grade (weight i : ℕ))
-    (i : Fin m) (hi : weight i = 1) (word : List (Fin m)) (hm : i ∈ word) :
-    generator i * (word.map generator).prod = 0 := by
-  induction word with
-  | nil => simp at hm
-  | cons j word ih =>
-    simp only [List.mem_cons] at hm
-    rw [List.map_cons, List.prod_cons, ← mul_assoc]
-    rcases hm with hij | hm
-    · subst j
-      rw [odd_square hcomm hg i hi, zero_mul]
-    · rw [hcomm _ _ _ _ (hg i) (hg j), smul_mul_assoc, mul_assoc, ih hm, mul_zero, smul_zero]
-
--- A nonzero word has no repeated degree-one letter.
-private theorem degree_le_of_nonzero (hg : ∀ i, generator i ∈ grade (weight i : ℕ))
-    (word : List (Fin m)) (hne : (word.map generator).prod ≠ 0) :
-    wordDegree weight word ≤ m := by
-  suffices h : (word.filter fun i => weight i == 1).Nodup by
-    simpa [wordDegree] using h.length_le_card
-  induction word with
-  | nil => simp
-  | cons i word ih =>
-    have htail : (word.map generator).prod ≠ 0 := fun hz => hne (by simp [hz])
-    by_cases hi : weight i = 1
-    · rw [List.filter_cons_of_pos (by simp [hi]), List.nodup_cons]
-      refine ⟨fun hm => hne ?_, ih htail⟩
-      simpa using mul_word_eq_zero hcomm hg i hi word (List.mem_filter.mp hm).1
-    · rw [List.filter_cons_of_neg (by simp [hi])]
-      exact ih htail
-
-private theorem grade_eq_bot [GradedAlgebra grade] (presentation : Presentation k grade)
-    (n : ℕ) (hn : presentation.size < n) : grade n = ⊥ := by
-  have hadjoin : Algebra.adjoin k (Set.range presentation.generator) = ⊤ := by
-    rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift, AlgHom.range_eq_top]
-    exact presentation.surjective
-  have hspan : Submodule.span k (Submonoid.closure (Set.range presentation.generator) : Set A) = ⊤ := by
-    rw [← Algebra.adjoin_eq_span, hadjoin]
-    rfl
-  have hker : (⊤ : Submodule k A) ≤ LinearMap.ker (GradedAlgebra.proj grade n) := by
-    rw [← hspan, Submodule.span_le]
-    intro a ha
-    change a ∈ Submonoid.closure (Set.range presentation.generator) at ha
-    rw [← FreeMonoid.mrange_lift] at ha
-    obtain ⟨word, rfl⟩ := ha
-    change GradedAlgebra.proj grade n (FreeMonoid.lift presentation.generator word) = 0
-    rw [FreeMonoid.lift_apply]
-    by_cases hz : ((FreeMonoid.toList word).map presentation.generator).prod = 0
-    · rw [hz, map_zero]
-    · have hdegree := degree_le_of_nonzero hcomm presentation.homogeneous _ hz
-      rw [GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_ne _
-        (word_mem presentation.homogeneous _) (by omega)]
-  refine le_antisymm (fun x hx => ?_) bot_le
-  have hxker := hker (Submodule.mem_top (x := x))
-  rwa [LinearMap.mem_ker, GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_same _ hx] at hxker
-
-end OMA.P_mo_259536
-
-open OMA.S_mo_259536 OMA.P_mo_259536
-
+open OMA.P266 in
 theorem OMA.solution : type_of% @OMA.S_mo_259536.main := by
-  intro k A _ _ _ _ grade _ _ presentation hcomm d _ _ _ _
-  let series := hilbertSeries grade d
-  refine ⟨PowerSeries.trunc (presentation.size + 1) series, 1, by simp, ?_⟩
+  intro k A _ _ _ _ grade _ _ P gc d _ _ _ _
+  set g := P.generator
+  -- square zero for odd generators
+  have hsq : ∀ i, P.weight i = 1 → g i * g i = 0 := by
+    intro i hi
+    have h := gc 1 1 (g i) (g i) (by simpa [hi] using P.homogeneous i)
+      (by simpa [hi] using P.homogeneous i)
+    have h2 : (2 : k) • (g i * g i) = 0 := by
+      rw [two_smul]; nth_rewrite 1 [h]; simp
+    have : (2 : k) ≠ 0 := two_ne_zero
+    simpa [this] using h2
+  have hswap : ∀ i (w : List (Fin P.size)), P.weight i = 1 → i ∈ w →
+      g i * (w.map g).prod = 0 := by
+    intro i w hi
+    induction w with
+    | nil => simp
+    | cons j w ih =>
+      intro hm
+      simp only [List.map_cons, List.prod_cons]
+      rcases List.mem_cons.1 hm with rfl | hm
+      · rw [← mul_assoc, hsq i hi, zero_mul]
+      · rw [← mul_assoc, gc _ _ (g i) (g j) (P.homogeneous i) (P.homogeneous j), smul_mul_assoc,
+          mul_assoc, ih hm, mul_zero, smul_zero]
+  have hzero : ∀ w : List (Fin P.size), ¬ (w.filter fun i => P.weight i == 1).Nodup →
+      (w.map g).prod = 0 := by
+    intro w
+    induction w with
+    | nil => simp
+    | cons j w ih =>
+      intro hn
+      simp only [List.map_cons, List.prod_cons]
+      by_cases hj : P.weight j = 1
+      · rw [List.filter_cons_of_pos (by simpa using hj), List.nodup_cons] at hn
+        by_cases hm : j ∈ w.filter fun i => P.weight i == 1
+        · exact hswap j w hj (List.mem_of_mem_filter hm)
+        · rw [ih (fun h => hn ⟨hm, h⟩), mul_zero]
+      · rw [List.filter_cons_of_neg (by simpa using hj)] at hn
+        rw [ih hn, mul_zero]
+  have hgrade : ∀ w : List (Fin P.size), (w.map g).prod ∈ grade (OMA.S_mo_259536.wordDegree P.weight w) := by
+    intro w
+    induction w with
+    | nil => simpa [OMA.S_mo_259536.wordDegree] using SetLike.GradedOne.one_mem
+    | cons j w ih =>
+      simp only [List.map_cons, List.prod_cons]
+      have hw : OMA.S_mo_259536.wordDegree P.weight (j :: w) = (P.weight j : ℕ) + OMA.S_mo_259536.wordDegree P.weight w := by
+        unfold OMA.S_mo_259536.wordDegree
+        by_cases hj : P.weight j = 1
+        · rw [List.filter_cons_of_pos (by simpa using hj)]; simp [hj]; omega
+        · rw [List.filter_cons_of_neg (by simpa using hj)]
+          have : P.weight j = 0 := by omega
+          simp [this]
+      rw [hw]
+      exact SetLike.GradedMul.mul_mem (P.homogeneous j) ih
+  have hbig : ∀ n, P.size < n → ∀ x ∈ grade n, x = 0 := by
+    intro n hn x hx
+    obtain ⟨p, rfl⟩ := P.surjective x
+    have key : GradedAlgebra.proj grade n (FreeAlgebra.lift k g p) = 0 := by
+      clear hx
+      have hp := freeSpan p
+      induction hp using Submodule.span_induction with
+      | mem y hy =>
+        obtain ⟨w, rfl⟩ := hy
+        rw [map_list_prod, List.map_map]
+        have hc : FreeAlgebra.lift k g ∘ FreeAlgebra.ι k = g := by
+          funext i; simp
+        rw [hc]
+        by_cases hd : OMA.S_mo_259536.wordDegree P.weight w = n
+        · have : ¬ (w.filter fun i => P.weight i == 1).Nodup := by
+            intro hnd
+            have := hnd.length_le_card
+            simp only [Fintype.card_fin] at this
+            unfold OMA.S_mo_259536.wordDegree at hd
+            omega
+          rw [hzero w this, map_zero]
+        · rw [GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_ne grade (hgrade w) hd]
+      | zero => simp
+      | add a b _ _ ha hb => rw [map_add, map_add, ha, hb, add_zero]
+      | smul r a _ ha => rw [map_smul, map_smul, ha, smul_zero]
+    rw [GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_same grade hx] at key
+    exact key
+  refine ⟨PowerSeries.trunc (P.size + 1) (OMA.S_mo_259536.hilbertSeries grade d), 1, by simp, ?_⟩
   rw [Polynomial.coe_one, mul_one]
-  apply PowerSeries.ext
-  intro n
+  ext n
   rw [Polynomial.coeff_coe, PowerSeries.coeff_trunc]
-  split_ifs with hn
+  split_ifs with h
   · rfl
-  · have hgrade := grade_eq_bot hcomm presentation n (by omega)
-    have hcycles : cycles grade d n = ⊥ := by simp [cycles, hgrade]
-    let _ : Subsingleton (cycles grade d n) := Submodule.subsingleton_iff_eq_bot.mpr hcycles
-    change PowerSeries.coeff n (hilbertSeries grade d) = 0
-    rw [hilbertSeries, PowerSeries.coeff_mk, Module.finrank_zero_of_subsingleton, Nat.cast_zero]
+  · rw [OMA.S_mo_259536.hilbertSeries, PowerSeries.coeff_mk]
+    have hsub : Subsingleton (OMA.S_mo_259536.homology grade d n) := by
+      constructor
+      intro a b
+      induction a using Submodule.Quotient.induction_on with
+      | H a =>
+      induction b using Submodule.Quotient.induction_on with
+      | H b =>
+      have ha : (a : A) = 0 := hbig n (by omega) a a.2.1
+      have hb : (b : A) = 0 := hbig n (by omega) b b.2.1
+      congr 1
+      ext; rw [ha, hb]
+    rw [Module.finrank_zero_of_subsingleton]
+    simp
+

@@ -1,9 +1,8 @@
 import OMAStatements.S_mo_306430
-import Mathlib
 
 namespace MO306430
 
-def pair : ℤ →ₗ[ℤ] ℤ →ₗ[ℤ] ℤ := LinearMap.mul ℤ ℤ
+def pair : ℤ →ₗ[ℤ] ℤ →ₗ[ℤ] ℤ := LinearMap.mul _ _
 
 lemma pair_apply (a b : ℤ) : pair a b = a * b := rfl
 
@@ -18,7 +17,7 @@ lemma bij (q : ℤ →ₗ[ℤ] ℤ →ₗ[ℤ] ℤ) (hq : ∀ a b, q a b = a * b
     simp [hq]
 
 instance : pair.IsPerfPair :=
-  ⟨bij pair pair_apply, bij pair.flip (fun a b => by simp [pair_apply, mul_comm])⟩
+  ⟨bij pair pair_apply, bij pair.flip (by simp [pair_apply, mul_comm])⟩
 
 def rt : Fin 2 ↪ ℤ := ⟨![2, -2], by intro a b h; fin_cases a <;> fin_cases b <;> simp_all⟩
 def crt : Fin 2 ↪ ℤ := ⟨![1, -1], by intro a b h; fin_cases a <;> fin_cases b <;> simp_all⟩
@@ -42,9 +41,12 @@ instance : P.IsReduced := ⟨fun i j _ => by
 
 end MO306430
 
+open MO306430
+
 theorem OMA.solution : type_of% @OMA.S_mo_306430.main := by
-  refine ⟨Fin 2, ℤ, ℤ, inferInstance, inferInstance, inferInstance, MO306430.P, inferInstance,
+  refine ⟨Fin 2, ℤ, ℤ, inferInstance, inferInstance, inferInstance, P, inferInstance,
     1, 2, 0, by norm_num, ⟨-1, ?_⟩, ?_⟩
   · rw [RootPairing.reflection_apply]
-    simp [MO306430.P, MO306430.rt_apply, MO306430.crt_apply, RootPairing.coroot', MO306430.pair_apply]
-  · simp [MO306430.P, MO306430.crt_apply, MO306430.pair_apply]
+    simp [P, rt_apply, crt_apply, RootPairing.coroot', pair_apply]
+  · simp [P, crt_apply, pair_apply]
+

@@ -19,15 +19,13 @@ lemma OMA.CAR2H1.small {F : Type*} [Field F] [CharZero F] (Q : F[X]) (hQ : Q.Mon
     (hd : Q.natDegree ≤ 3) (hca : HasCasasAlveroPropᵣ Q) :
     ∃ α : F, Q = (X - C α) ^ Q.natDegree := by
   have hs := hQ.as_sum
-  have hmem : ∀ i, i < Q.natDegree → i ∈ Finset.range Q.natDegree := fun i hi => Finset.mem_range.mpr hi
-  rcases (by omega : Q.natDegree = 0 ∨ Q.natDegree = 1 ∨ Q.natDegree = 2 ∨ Q.natDegree = 3)
-    with h | h | h | h <;> rw [h] at hs ⊢
+  interval_cases h : Q.natDegree
   · refine ⟨0, ?_⟩
     simpa using hs
   · refine ⟨-Q.coeff 0, ?_⟩
     nth_rewrite 1 [hs]
     simp only [Finset.sum_range_one, pow_zero, mul_one, pow_one, map_neg, sub_neg_eq_add]
-  · obtain ⟨a, ha, ha'⟩ := hca 1 (hmem 1 (by omega))
+  · obtain ⟨a, ha, ha'⟩ := hca 1 (Finset.mem_range.mpr (by omega))
     rw [hasseDeriv_one'] at ha'
     rw [hs] at ha ha'
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, mul_one,
@@ -42,16 +40,15 @@ lemma OMA.CAR2H1.small {F : Type*} [Field F] [CharZero F] (Q : F[X]) (hQ : Q.Mon
     rw [hb, hc]
     simp only [map_mul, map_neg, map_pow, map_ofNat]
     ring
-  · obtain ⟨a, ha, ha''⟩ := hca 2 (hmem 2 (by omega))
-    obtain ⟨β, hβ, hβ'⟩ := hca 1 (hmem 1 (by omega))
+  · obtain ⟨a, ha, ha''⟩ := hca 2 (Finset.mem_range.mpr (by omega))
+    obtain ⟨β, hβ, hβ'⟩ := hca 1 (Finset.mem_range.mpr (by omega))
     have ha2 := OMA.CAR2H1.root_iter Q 2 a ha''
     rw [hasseDeriv_one'] at hβ'
     rw [hs] at ha ha2 hβ hβ'
     simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id,
       Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, mul_one,
       pow_one, IsRoot.def, eval_add, eval_pow, eval_X, eval_mul, eval_C, derivative_add,
-      derivative_X_pow, derivative_mul, derivative_C, derivative_X, zero_mul,
-      derivative_natCast, derivative_ofNat, mul_zero] at ha ha2 hβ hβ'
+      derivative_X_pow, derivative_mul, derivative_C, derivative_X, zero_mul] at ha ha2 hβ hβ'
     norm_num at ha ha2 hβ hβ'
     have hb : Q.coeff 2 = -3 * a := by linear_combination ha2 / 2
     have hd' : Q.coeff 0 = 2 * a ^ 3 - Q.coeff 1 * a := by linear_combination ha - a ^ 2 * hb
@@ -78,9 +75,8 @@ theorem OMA.solution : OMA.R_CasasAlvero_casas_alvero_conjecture_R2.H1 := by
   let f := algebraMap K L
   have hPm : (P.map f).Monic := hP.map f
   have hdeg : (P.map f).natDegree = P.natDegree := natDegree_map f
-  have hcaL : HasCasasAlveroPropᵣ (P.map f) :=
-    hasCasasAlveroProp_iffᵣ.mp (HasCasasAlveroProp.map_iff.mpr hca)
-  obtain ⟨α, hα⟩ := OMA.CAR2H1.small (P.map f) hPm (by omega) hcaL
+  obtain ⟨α, hα⟩ := OMA.CAR2H1.small (P.map f) hPm (by omega)
+    (hasCasasAlveroProp_iffᵣ.mp (HasCasasAlveroProp.map_iff.mpr hca))
   rw [hdeg] at hα
   by_cases h0 : P.natDegree = 0
   · refine ⟨0, ?_⟩
@@ -93,7 +89,7 @@ theorem OMA.solution : OMA.R_CasasAlvero_casas_alvero_conjecture_R2.H1 := by
     have hnz : (n : L) ≠ 0 := Nat.cast_ne_zero.mpr h0
     have hfn : f P.nextCoeff = -((n : L) * α) := by rw [hnc, nsmul_eq_mul, mul_neg]
     have hα' : f α' = α := by
-      simp only [α', map_div₀, map_neg, map_natCast, hfn, neg_neg]
+      simp only [α', map_div₀, map_neg, map_natCast, hfn]
       rw [neg_neg]
       exact mul_div_cancel_left₀ α hnz
     refine ⟨α', ?_⟩

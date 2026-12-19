@@ -503,7 +503,7 @@ theorem recur : ∀ n : ℕ, 12 < n → (a n : ℤ) = 10 * a (n - 1) - 45 * a (n
   intro n hn
   obtain ⟨j, rfl⟩ : ∃ j, n = j + 13 := ⟨n - 13, by omega⟩
   have h := a_rec_z j
-  simp only [show j + 13 - 1 = j + 12 by omega, show j + 13 - 2 = j + 11 by omega, show j + 13 - 3 = j + 10 by omega, show j + 13 - 4 = j + 9 by omega, show j + 13 - 5 = j + 8 by omega, show j + 13 - 6 = j + 7 by omega, show j + 13 - 7 = j + 6 by omega, show j + 13 - 8 = j + 5 by omega, show j + 13 - 9 = j + 4 by omega, show j + 13 - 10 = j + 3 by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   linear_combination h
 
 /-- Barker's g.f. -/
@@ -520,76 +520,12 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   ext n
   simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
   rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_1] <;> norm_num
-  · simp [a_1, a_2] <;> norm_num
-  · simp [a_1, a_2, a_3] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12] <;> norm_num
-  · have hz := a_rec_z (n + 0)
-    have hq : (a (n + 0 + 13) : ℚ) + (a (n + 0 + 3) : ℚ) + 45 * (a (n + 0 + 5) : ℚ) + 210 * (a (n + 0 + 7) : ℚ) + 210 * (a (n + 0 + 9) : ℚ) + 45 * (a (n + 0 + 11) : ℚ) = 10 * (a (n + 0 + 4) : ℚ) + 120 * (a (n + 0 + 6) : ℚ) + 252 * (a (n + 0 + 8) : ℚ) + 120 * (a (n + 0 + 10) : ℚ) + 10 * (a (n + 0 + 12) : ℚ) := by
+  all_goals try (solve | simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12] <;> norm_num)
+  · have hz := a_rec_z n
+    have hq : (a (n + 13) : ℚ) + (a (n + 3) : ℚ) + 45 * (a (n + 5) : ℚ) + 210 * (a (n + 7) : ℚ) + 210 * (a (n + 9) : ℚ) + 45 * (a (n + 11) : ℚ) = 10 * (a (n + 4) : ℚ) + 120 * (a (n + 6) : ℚ) + 252 * (a (n + 8) : ℚ) + 120 * (a (n + 10) : ℚ) + 10 * (a (n + 12) : ℚ) := by
       exact_mod_cast hz
-    simp only [show n + 0 + 13 = n + 13 by omega, show n + 0 + 3 = n + 3 by omega, show n + 0 + 5 = n + 5 by omega, show n + 0 + 7 = n + 7 by omega, show n + 0 + 9 = n + 9 by omega, show n + 0 + 11 = n + 11 by omega, show n + 0 + 4 = n + 4 by omega, show n + 0 + 6 = n + 6 by omega, show n + 0 + 8 = n + 8 by omega, show n + 0 + 10 = n + 10 by omega, show n + 0 + 12 = n + 12 by omega] at hq
-    simp only [if_false, if_true, show ¬ (n + 13 = 0) by omega,
-      show 1 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 1 = 0) by omega,
-      show n + 13 - 1 = n + 12 by omega,
-      show ¬ (n + 12 = 0) by omega,
-      show 2 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 2 = 0) by omega,
-      show n + 13 - 2 = n + 11 by omega,
-      show ¬ (n + 11 = 0) by omega,
-      show 3 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 3 = 0) by omega,
-      show n + 13 - 3 = n + 10 by omega,
-      show ¬ (n + 10 = 0) by omega,
-      show 4 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 4 = 0) by omega,
-      show n + 13 - 4 = n + 9 by omega,
-      show ¬ (n + 9 = 0) by omega,
-      show 5 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 5 = 0) by omega,
-      show n + 13 - 5 = n + 8 by omega,
-      show ¬ (n + 8 = 0) by omega,
-      show 6 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 6 = 0) by omega,
-      show n + 13 - 6 = n + 7 by omega,
-      show ¬ (n + 7 = 0) by omega,
-      show 7 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 7 = 0) by omega,
-      show n + 13 - 7 = n + 6 by omega,
-      show ¬ (n + 6 = 0) by omega,
-      show 8 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 8 = 0) by omega,
-      show n + 13 - 8 = n + 5 by omega,
-      show ¬ (n + 5 = 0) by omega,
-      show 9 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 9 = 0) by omega,
-      show n + 13 - 9 = n + 4 by omega,
-      show ¬ (n + 4 = 0) by omega,
-      show 10 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 10 = 0) by omega,
-      show n + 13 - 10 = n + 3 by omega,
-      show ¬ (n + 3 = 0) by omega,
-      show ¬ (n + 13 = 1) by omega,
-      show ¬ (n + 13 = 2) by omega,
-      show ¬ (n + 13 = 3) by omega,
-      show ¬ (n + 13 = 4) by omega,
-      show ¬ (n + 13 = 5) by omega,
-      show ¬ (n + 13 = 6) by omega,
-      show ¬ (n + 13 = 7) by omega,
-      show ¬ (n + 13 = 8) by omega,
-      show ¬ (n + 13 = 9) by omega,
-      show ¬ (n + 13 = 10) by omega,
-      show ¬ (n + 13 = 11) by omega,
-      show ¬ (n + 13 = 12) by omega]
+    simp only [Nat.succ_eq_add_one, Nat.add_assoc, Nat.reduceAdd]
+    simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
     linear_combination hq
 
 /-- Barker's conjectures: the g.f. and the recurrence. -/

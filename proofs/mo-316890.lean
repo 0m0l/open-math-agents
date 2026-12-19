@@ -5,6 +5,10 @@ namespace OMA.S_mo_316890.Proof
 open Matrix Finset WithLp
 open scoped Matrix.Norms.L2Operator RealInnerProductSpace
 
+private noncomputable abbrev CLM {n : ℕ} (A : Mat n) :
+    EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
+  Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A
+
 private lemma adjoint_comp_self_toEuclideanLin {n : ℕ} (A : Mat n) :
     A.toEuclideanLin.adjoint ∘ₗ A.toEuclideanLin = (Aᵀ * A).toEuclideanLin := by
   ext1 x
@@ -327,13 +331,10 @@ private lemma part2 {n : ℕ} (A : Mat n) (hA : unitUpper A) (i j : Fin n) :
             simp [P, N, hx0]
           · have hk1 : 1 ≤ k := by omega
             have hih := ih hk1
-            have hfib_step : (Nat.fib (k + 1) : ℝ) = (Nat.fib k : ℝ) + (Nat.fib (k - 1) : ℝ) := by
-              have hnat : Nat.fib (k + 1) = Nat.fib (k - 1) + Nat.fib k := by
-                have hk_eq : k + 1 = (k - 1) + 2 := by omega
-                rw [hk_eq, Nat.fib_add_two]
-                have hk_eq2 : k - 1 + 1 = k := by omega
-                rw [hk_eq2]
-              exact_mod_cast (by omega : Nat.fib (k + 1) = Nat.fib k + Nat.fib (k - 1))
+            have hfib_step : (Nat.fib (k + 1) : ℝ) = (Nat.fib (k - 1) : ℝ) + (Nat.fib k : ℝ) := by
+              have h := Nat.fib_add_two (n := k - 1)
+              rw [show k - 1 + 2 = k + 1 by omega, show k - 1 + 1 = k by omega] at h
+              exact_mod_cast h
             have hfib_mono : (Nat.fib (k - 1) : ℝ) ≤ (Nat.fib k : ℝ) := by
               exact_mod_cast Nat.fib_mono (by omega : k - 1 ≤ k)
             have hPk : P (k + 1) = P k + max (x k) 0 := Finset.sum_range_succ _ k
@@ -374,9 +375,7 @@ private lemma unitUpper_extreme (n : ℕ) : unitUpper (extreme n) := by
   · intro i
     simp [extreme]
   · intro i j hji
-    have hne : i ≠ j := ne_of_gt hji
-    have hnlt : ¬ i < j := not_lt.mpr (le_of_lt hji)
-    simp [extreme, hne, hnlt]
+    simp [extreme, ne_of_gt hji, not_lt.mpr (le_of_lt hji)]
 
 private lemma sum_fib_odd_diff : ∀ d : ℕ, 1 ≤ d →
     ∑ r ∈ Finset.range d,
@@ -428,12 +427,8 @@ private lemma inv_extreme_eq (n : ℕ) :
       norm_num
     · intro k _ hki
       rcases lt_or_gt_of_ne hki with hlt | hgt
-      · have hne : i ≠ k := ne_of_gt hlt
-        have hnlt : ¬ i < k := not_lt.mpr (le_of_lt hlt)
-        simp [fibEnvelope, hne, hnlt]
-      · have hne : k ≠ i := ne_of_gt hgt
-        have hnlt : ¬ k < i := not_lt.mpr (le_of_lt hgt)
-        simp [extreme, hne, hnlt]
+      · simp [fibEnvelope, ne_of_gt hlt, not_lt.mpr (le_of_lt hlt)]
+      · simp [extreme, ne_of_gt hgt, not_lt.mpr (le_of_lt hgt)]
     · intro h; exact absurd (Finset.mem_univ i) h
   · rw [if_neg hij]
     by_cases hlt : i < j
@@ -449,12 +444,8 @@ private lemma inv_extreme_eq (n : ℕ) :
         refine (Finset.sum_subset (Finset.filter_subset _ _) fun k _ hnot => ?_).symm
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_and_or, not_le] at hnot
         rcases hnot with hki | hjk
-        · have hne : i ≠ k := ne_of_gt hki
-          have hnlt : ¬ i < k := not_lt.mpr (le_of_lt hki)
-          simp [fibEnvelope, hne, hnlt]
-        · have hne : k ≠ j := ne_of_gt hjk
-          have hnlt : ¬ k < j := not_lt.mpr (le_of_lt hjk)
-          simp [extreme, hne, hnlt]
+        · simp [fibEnvelope, ne_of_gt hki, not_lt.mpr (le_of_lt hki)]
+        · simp [extreme, ne_of_gt hjk, not_lt.mpr (le_of_lt hjk)]
       rw [hsplit]
       have hreindex :
           ∑ k ∈ Finset.univ.filter (fun k : Fin n => i ≤ k ∧ k ≤ j),
@@ -563,13 +554,9 @@ private lemma inv_extreme_eq (n : ℕ) :
     · have hgt : j < i := lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hij)
       refine Finset.sum_eq_zero fun k _ => ?_
       rcases lt_or_ge k i with hki | hik
-      · have hne : i ≠ k := ne_of_gt hki
-        have hnlt : ¬ i < k := not_lt.mpr (le_of_lt hki)
-        simp [fibEnvelope, hne, hnlt]
+      · simp [fibEnvelope, ne_of_gt hki, not_lt.mpr (le_of_lt hki)]
       · have hjk : j < k := lt_of_lt_of_le hgt hik
-        have hne : k ≠ j := ne_of_gt hjk
-        have hnlt : ¬ k < j := not_lt.mpr (le_of_lt hjk)
-        simp [extreme, hne, hnlt]
+        simp [extreme, ne_of_gt hjk, not_lt.mpr (le_of_lt hjk)]
 
 private lemma signs_mul_signs (n : ℕ) : signs n * signs n = 1 := by
   ext i j
@@ -590,39 +577,28 @@ private lemma norm_inv_extreme_eq_norm_fib (n : ℕ) :
     ‖(extreme n)⁻¹‖ = ‖fibEnvelope n‖ := by
   have heq := inv_extreme_eq n
   have hS := norm_signs_le_one n
-  have h1 : ‖(extreme n)⁻¹‖ ≤ ‖fibEnvelope n‖ := by
+  have hnorm : ∀ M : Mat n, ‖signs n * M * signs n‖ ≤ ‖M‖ := by
+    intro M
+    calc
+      ‖signs n * M * signs n‖ ≤ ‖signs n * M‖ * ‖signs n‖ := Matrix.l2_opNorm_mul _ _
+      _ ≤ (‖signs n‖ * ‖M‖) * ‖signs n‖ :=
+        mul_le_mul_of_nonneg_right (Matrix.l2_opNorm_mul _ _) (norm_nonneg _)
+      _ ≤ (1 * ‖M‖) * 1 := by
+        exact mul_le_mul (mul_le_mul_of_nonneg_right hS (norm_nonneg M)) hS
+          (norm_nonneg _) (by positivity)
+      _ = ‖M‖ := by ring
+  have hfib : fibEnvelope n = signs n * (extreme n)⁻¹ * signs n := by
     rw [heq]
     calc
-      ‖signs n * fibEnvelope n * signs n‖ ≤ ‖signs n * fibEnvelope n‖ * ‖signs n‖ :=
-        Matrix.l2_opNorm_mul _ _
-      _ ≤ (‖signs n‖ * ‖fibEnvelope n‖) * ‖signs n‖ :=
-        mul_le_mul_of_nonneg_right (Matrix.l2_opNorm_mul _ _) (norm_nonneg _)
-      _ ≤ (1 * ‖fibEnvelope n‖) * 1 := by
-        have hA : ‖signs n‖ * ‖fibEnvelope n‖ ≤ 1 * ‖fibEnvelope n‖ :=
-          mul_le_mul_of_nonneg_right hS (norm_nonneg _)
-        exact mul_le_mul hA hS (norm_nonneg _) (by positivity)
-      _ = ‖fibEnvelope n‖ := by ring
-  have h2 : ‖fibEnvelope n‖ ≤ ‖(extreme n)⁻¹‖ := by
-    have hfib : fibEnvelope n = signs n * (extreme n)⁻¹ * signs n := by
-      rw [heq]
-      calc
-        fibEnvelope n = 1 * fibEnvelope n * 1 := by simp
-        _ = (signs n * signs n) * fibEnvelope n * (signs n * signs n) := by
-          rw [signs_mul_signs]
-        _ = signs n * (signs n * fibEnvelope n * signs n) * signs n := by
-          simp only [Matrix.mul_assoc]
-    rw [hfib]
-    calc
-      ‖signs n * (extreme n)⁻¹ * signs n‖ ≤ ‖signs n * (extreme n)⁻¹‖ * ‖signs n‖ :=
-        Matrix.l2_opNorm_mul _ _
-      _ ≤ (‖signs n‖ * ‖(extreme n)⁻¹‖) * ‖signs n‖ :=
-        mul_le_mul_of_nonneg_right (Matrix.l2_opNorm_mul _ _) (norm_nonneg _)
-      _ ≤ (1 * ‖(extreme n)⁻¹‖) * 1 := by
-        have hA : ‖signs n‖ * ‖(extreme n)⁻¹‖ ≤ 1 * ‖(extreme n)⁻¹‖ :=
-          mul_le_mul_of_nonneg_right hS (norm_nonneg _)
-        exact mul_le_mul hA hS (norm_nonneg _) (by positivity)
-      _ = ‖(extreme n)⁻¹‖ := by ring
-  exact le_antisymm h1 h2
+      fibEnvelope n = 1 * fibEnvelope n * 1 := by simp
+      _ = (signs n * signs n) * fibEnvelope n * (signs n * signs n) := by rw [signs_mul_signs]
+      _ = signs n * (signs n * fibEnvelope n * signs n) * signs n := by
+        simp only [Matrix.mul_assoc]
+  refine le_antisymm ?_ ?_
+  · rw [heq]
+    exact hnorm _
+  · rw [hfib]
+    exact hnorm _
 
 private lemma l2_opNorm_le_of_abs_le {n : ℕ} {M N : Mat n} (h : ∀ i j, |M i j| ≤ N i j) :
     ‖M‖ ≤ ‖N‖ := by
@@ -632,8 +608,8 @@ private lemma l2_opNorm_le_of_abs_le {n : ℕ} {M N : Mat n} (h : ∀ i j, |M i 
   have hy_norm : ‖y‖ = ‖x‖ := by
     refine (sq_eq_sq₀ (norm_nonneg y) (norm_nonneg x)).mp ?_
     simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, abs_abs, y]
-  have hMx_le : ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M x‖ ≤
-      ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) N y‖ := by
+  have hMx_le : ‖CLM M x‖ ≤
+      ‖CLM N y‖ := by
     refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
     simp only [EuclideanSpace.norm_sq_eq, Matrix.ofLp_toEuclideanCLM, Real.norm_eq_abs]
     refine Finset.sum_le_sum fun i _ => ?_
@@ -649,10 +625,10 @@ private lemma l2_opNorm_le_of_abs_le {n : ℕ} {M N : Mat n} (h : ∀ i j, |M i 
     rw [abs_of_nonneg hrow_nn]
     exact pow_le_pow_left₀ (abs_nonneg _) hrow 2
   calc
-    ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M x‖
-      ≤ ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) N y‖ := hMx_le
-    _ ≤ ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) N‖ * ‖y‖ :=
-      (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) N).le_opNorm y
+    ‖CLM M x‖
+      ≤ ‖CLM N y‖ := hMx_le
+    _ ≤ ‖CLM N‖ * ‖y‖ :=
+      (CLM N).le_opNorm y
     _ = ‖N‖ * ‖x‖ := by rw [Matrix.l2_opNorm_toEuclideanCLM, hy_norm]
 
 private lemma part3 (n : ℕ) :
@@ -711,14 +687,14 @@ private lemma sv_last_mul_norm_inv {n : ℕ} (hn : 0 < n) (A : Mat n) (hA : A.de
   have hle : ‖A⁻¹‖ ≤ (sv A (n - 1))⁻¹ := by
     rw [Matrix.cstar_norm_def A⁻¹]
     refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr (le_of_lt hlast_pos)) fun y => ?_
-    let x := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A⁻¹ y
+    let x := CLM A⁻¹ y
     have hTx : T x = y := by
-      have hcomp : Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A
-          (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A⁻¹ y) =
-          (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A *
-            Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A⁻¹) y := rfl
-      change Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A
-        (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A⁻¹ y) = y
+      have hcomp : CLM A
+          (CLM A⁻¹ y) =
+          (CLM A *
+            CLM A⁻¹) y := rfl
+      change CLM A
+        (CLM A⁻¹ y) = y
       rw [hcomp, ← map_mul, hAAinv, map_one]
       rfl
     have h1 := hlower x
@@ -737,20 +713,20 @@ private lemma sv_last_mul_norm_inv {n : ℕ} (hn : 0 < n) (A : Mat n) (hA : A.de
       rw [h1, hS.apply_eigenvectorBasis hdim last, inner_smul_right,
         real_inner_self_eq_norm_sq, hv_norm, one_pow, mul_one]
       exact (T.sq_singularValues_fin hdim last).symm
-    have hAinvTv : Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A⁻¹ (T v) = v := by
-      have hcomp : Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A⁻¹
-          (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A v) =
-          (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A⁻¹ *
-            Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A) v := rfl
-      change Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A⁻¹
-        (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A v) = v
+    have hAinvTv : CLM A⁻¹ (T v) = v := by
+      have hcomp : CLM A⁻¹
+          (CLM A v) =
+          (CLM A⁻¹ *
+            CLM A) v := rfl
+      change CLM A⁻¹
+        (CLM A v) = v
       rw [hcomp, ← map_mul, hAinvA, map_one]
       rfl
     have h1 : ‖v‖ ≤ ‖A⁻¹‖ * ‖T v‖ := by
       calc
-        ‖v‖ = ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A⁻¹ (T v)‖ := by rw [hAinvTv]
-        _ ≤ ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A⁻¹‖ * ‖T v‖ :=
-          (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A⁻¹).le_opNorm (T v)
+        ‖v‖ = ‖CLM A⁻¹ (T v)‖ := by rw [hAinvTv]
+        _ ≤ ‖CLM A⁻¹‖ * ‖T v‖ :=
+          (CLM A⁻¹).le_opNorm (T v)
         _ = ‖A⁻¹‖ * ‖T v‖ := by rw [Matrix.l2_opNorm_toEuclideanCLM]
     rw [hv_norm, hTv_norm] at h1
     have h2 := mul_le_mul_of_nonneg_right h1 (inv_nonneg.mpr (le_of_lt hlast_pos))
@@ -760,9 +736,8 @@ private lemma sv_last_mul_norm_inv {n : ℕ} (hn : 0 < n) (A : Mat n) (hA : A.de
 
 private lemma part4 (n : ℕ) (hn : 0 < n) (A : Mat n) (hA : unitUpper A) :
     sv (extreme n) (n - 1) ≤ sv A (n - 1) := by
-  have hdetA : A.det ≠ 0 := by rw [det_eq_one_of_unitUpper hA]; exact one_ne_zero
-  have hdetE : (extreme n).det ≠ 0 := by
-    rw [det_eq_one_of_unitUpper (unitUpper_extreme n)]; exact one_ne_zero
+  have hdetA : A.det ≠ 0 := by simp [det_eq_one_of_unitUpper hA]
+  have hdetE : (extreme n).det ≠ 0 := by simp [det_eq_one_of_unitUpper (unitUpper_extreme n)]
   obtain ⟨hposA, hnormA⟩ := sv_last_mul_norm_inv hn A hdetA
   obtain ⟨hposE, hnormE⟩ := sv_last_mul_norm_inv hn (extreme n) hdetE
   have hnorm_le : ‖A⁻¹‖ ≤ ‖(extreme n)⁻¹‖ := (part3 n).2.2 A hA

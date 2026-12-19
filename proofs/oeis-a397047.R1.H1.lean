@@ -37,9 +37,6 @@ theorem decimalSum_append_digit (n d : ℕ) (hd : d < 10) :
   simp only [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hd,
     Nat.add_mul_div_left d n (by decide : 0 < (10 : ℕ)), Nat.div_eq_of_lt hd, zero_add]
 
-theorem decimalSum_small (n : ℕ) (hn : n < 10) : decimalSum n = n := by
-  simpa using decimalSum_append_digit 0 n hn
-
 theorem decimalSum_split (k n : ℕ) :
     decimalSum n = decimalSum (n % 10 ^ k) + decimalSum (n / 10 ^ k) := by
   induction k generalizing n with
@@ -104,16 +101,8 @@ theorem paritySign_eq_ite (n : ℕ) :
 @[simp] theorem truncatedChar_zero (n : ℕ) : truncatedChar 0 n = 1 := by
   simp only [truncatedChar, pow_zero, Nat.mod_one, parityChar_zero]
 
-theorem truncatedChar_eq (k n : ℕ) (hn : n < 10 ^ k) :
-    truncatedChar k n = parityChar n := by
-  simp only [truncatedChar, Nat.mod_eq_of_lt hn]
-
 @[simp] theorem norm_truncatedChar (k n : ℕ) : ‖truncatedChar k n‖ = 1 := by
   exact norm_parityChar _
-
-theorem truncatedChar_periodic (k : ℕ) : Function.Periodic (truncatedChar k) (10 ^ k) := by
-  intro n
-  simp [truncatedChar]
 
 /-- Higher digits cancel whenever no boundary of a decimal block is crossed. -/
 theorem carry_cancellation (k a b : ℕ) (h : a / 10 ^ k = b / 10 ^ k) :
@@ -220,32 +209,6 @@ theorem blockPolynomial_succ (k : ℕ) (z : ℂ) :
     ring
   simp_rw [Finset.sum_congr rfl (fun d hd => h _ d hd), ← Finset.sum_mul,
     ← Finset.mul_sum]
-
-theorem blockPolynomial_product (k : ℕ) (z : ℂ) :
-    blockPolynomial k z =
-      ∏ j ∈ range k, (∑ d ∈ range 10, (-1 : ℂ) ^ d * (z ^ (10 ^ j)) ^ d) := by
-  induction k generalizing z with
-  | zero => simp [blockPolynomial_zero]
-  | succ k ih =>
-    rw [blockPolynomial_succ, ih, Finset.prod_range_succ']
-    simp only [pow_zero, pow_one]
-    rw [mul_comm]
-    congr 1
-    apply Finset.prod_congr rfl
-    intro j hj
-    rw [← pow_mul, ← pow_succ']
-
-theorem blockPolynomial_norm_le (k : ℕ) (z : ℂ) (hz : ‖z‖ ≤ 1) :
-    ‖blockPolynomial k z‖ ≤ (10 : ℝ) ^ k := by
-  calc
-    ‖blockPolynomial k z‖ ≤ ∑ n ∈ range (10 ^ k), ‖parityChar n * z ^ n‖ :=
-      norm_sum_le _ _
-    _ ≤ ∑ n ∈ range (10 ^ k), (1 : ℝ) := by
-      apply Finset.sum_le_sum
-      intro n hn
-      rw [norm_mul, norm_parityChar, one_mul, norm_pow]
-      exact pow_le_one₀ (norm_nonneg z) hz
-    _ = (10 : ℝ) ^ k := by simp
 
 end P259
 
@@ -357,36 +320,6 @@ lemma exists_digitMask_pair_bound :
   have hle : f w ≤ f z := (isMaxOn_iff.mp hmax) w (by simpa using hw)
   change f w ≤ (f z + 100) / 2
   linarith
-
-set_option maxHeartbeats 1000000 in
-/-- The finite-dimensional inequality used for the one-digit Fourier L1 bound.
-One Fourier coordinate of size at least six improves the trivial Cauchy bound. -/
-lemma sum_le_thirty_of_sum_sq (a : Fin 10 → ℝ) (ha : ∀ i, 0 ≤ a i)
-    (hs : ∑ i, a i ^ 2 = 100) (hi : ∃ i, 6 ≤ a i) :
-    ∑ i, a i ≤ 30 := by
-  obtain ⟨i, hi⟩ := hi
-  let s : Finset (Fin 10) := Finset.univ.erase i
-  have hc : s.card = 9 := by simp [s]
-  have hsq : (∑ j ∈ s, a j ^ 2) + a i ^ 2 = 100 := by
-    rw [← hs]
-    exact Finset.sum_erase_add Finset.univ (fun j => a j ^ 2) (Finset.mem_univ i)
-  have hsum : (∑ j ∈ s, a j) + a i = ∑ j, a j :=
-    Finset.sum_erase_add Finset.univ a (Finset.mem_univ i)
-  have ht : 0 ≤ ∑ j ∈ s, a j := Finset.sum_nonneg (fun j _ => ha j)
-  have hspos : 0 ≤ ∑ j ∈ s, a j ^ 2 :=
-    Finset.sum_nonneg (fun j _ => sq_nonneg (a j))
-  have hai : a i ≤ 10 := by nlinarith only [hsq, hspos, ha i]
-  have hcs := sq_sum_le_card_mul_sum_sq (s := s) (f := a)
-  rw [hc] at hcs
-  norm_num only [Nat.cast_ofNat] at hcs
-  have hmul : 0 ≤ a i * (a i - 6) :=
-    mul_nonneg (ha i) (sub_nonneg.mpr hi)
-  have hbound : (∑ j ∈ s, a j) ^ 2 ≤ (30 - a i) ^ 2 := by
-    nlinarith only [hcs, hsq, hmul]
-  have hright : 0 ≤ 30 - a i := by linarith only [hai]
-  have htail : ∑ j ∈ s, a j ≤ 30 - a i :=
-    (sq_le_sq₀ ht hright).mp hbound
-  linarith only [htail, hsum]
 
 set_option maxHeartbeats 1000000 in
 /-- A slightly weaker contraction needs only a quadratic lower bound for cosine. -/
@@ -538,17 +471,6 @@ lemma norm_blockPolynomial_odd_le (C : ℝ) (hC0 : 0 ≤ C)
   exact mul_le_mul (norm_digitMask_le_ten hz)
     (norm_blockPolynomial_even_le C hC0 hC k (z ^ 10) hz')
     (norm_nonneg _) (by norm_num)
-
-lemma exists_blockPolynomial_geometric_bound :
-    ∃ C : ℝ, 0 < C ∧ C < 100 ∧
-      ∀ (k : ℕ) (z : ℂ), ‖z‖ = 1 →
-        ‖blockPolynomial (2 * k) z‖ ≤ C ^ k ∧
-        ‖blockPolynomial (2 * k + 1) z‖ ≤ 10 * C ^ k := by
-  obtain ⟨C, hC0, hC100, hC⟩ := exists_digitMask_pair_bound
-  refine ⟨C, hC0, hC100, ?_⟩
-  intro k z hz
-  exact ⟨norm_blockPolynomial_even_le C hC0.le hC k z hz,
-    norm_blockPolynomial_odd_le C hC0.le hC k z hz⟩
 
 end P259
 
@@ -742,17 +664,6 @@ lemma decimalFourier_mod (k : ℕ) (a : ℤ) :
   rw [Int.emod_add_ediv_mul] at h
   exact h.symm
 
-lemma norm_decimalFourier_le_one (k : ℕ) (a : ℤ) : ‖decimalFourier k a‖ ≤ 1 := by
-  have hp : (0 : ℝ) < 10 ^ k := by positivity
-  rw [decimalFourier_eq_blockPolynomial, norm_mul, norm_inv, norm_pow]
-  norm_num only [Complex.norm_ofNat]
-  calc
-    ((10 : ℝ) ^ k)⁻¹ * ‖blockPolynomial k (decimalRoot k a)‖ ≤
-        ((10 : ℝ) ^ k)⁻¹ * (10 : ℝ) ^ k := by
-      exact mul_le_mul_of_nonneg_left
-        (blockPolynomial_norm_le k _ (norm_decimalRoot k a).le) (inv_nonneg.mpr hp.le)
-    _ = 1 := inv_mul_cancel₀ hp.ne'
-
 @[simp] lemma decimalFourier_at_zero (k : ℕ) : decimalFourier (k + 1) 0 = 0 := by
   rw [decimalFourier_succ]
   have h : decimalRoot (k + 1) 0 = 1 := by simp [decimalRoot]
@@ -881,92 +792,10 @@ lemma digitMask_eq_geomMask (z : ℂ) : digitMask z = geomMask 10 (-z) := by
   rw [← mul_pow]
   simp
 
-lemma norm_geomMask_le (N : ℕ) {z : ℂ} (hz : ‖z‖ = 1) :
-    ‖geomMask N z‖ ≤ N := by
-  calc
-    ‖geomMask N z‖ ≤ ∑ d ∈ Finset.range N, ‖z ^ d‖ := norm_sum_le _ _
-    _ = N := by simp [norm_pow, hz]
-
-lemma geomMask_factor (A R : ℕ) (z : ℂ) :
-    geomMask (R * A) z = geomMask A (z ^ R) * geomMask R z := by
-  unfold geomMask
-  rw [sum_blocks]
-  simp_rw [pow_add, pow_mul, ← Finset.mul_sum]
-  rw [← Finset.sum_mul]
-
-set_option maxHeartbeats 1000000 in
-lemma eq_one_of_norm_geomMask_eq {N : ℕ} (hN : 2 ≤ N) {z : ℂ}
-    (hz : ‖z‖ = 1) (heq : ‖geomMask N z‖ = N) : z = 1 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hN
-  have hsplit : geomMask (2 + m) z = (1 + z) +
-      ∑ d ∈ Finset.range m, z ^ (2 + d) := by
-    unfold geomMask
-    rw [Finset.sum_range_add]
-    simp [Finset.sum_range_succ]
-  have htail : ‖∑ d ∈ Finset.range m, z ^ (2 + d)‖ ≤ m := by
-    calc
-      _ ≤ ∑ d ∈ Finset.range m, ‖z ^ (2 + d)‖ := norm_sum_le _ _
-      _ = m := by simp [norm_pow, hz]
-  have hpair : ‖(1 : ℂ) + z‖ ≤ 2 := by
-    calc
-      _ ≤ ‖(1 : ℂ)‖ + ‖z‖ := norm_add_le _ _
-      _ = 2 := by simp [hz]; norm_num
-  have hbound := norm_add_le (1 + z) (∑ d ∈ Finset.range m, z ^ (2 + d))
-  rw [← hsplit, heq] at hbound
-  push_cast at hbound
-  have hp : ‖(1 : ℂ) + z‖ = 2 := by linarith
-  have hn := Complex.sq_norm z
-  have hnp := Complex.sq_norm ((1 : ℂ) + z)
-  rw [hz] at hn
-  rw [hp] at hnp
-  simp only [Complex.normSq_apply, Complex.add_re, Complex.one_re,
-    Complex.add_im, Complex.one_im] at hn hnp
-  have hre : z.re = 1 := by nlinarith only [hn, hnp]
-  have him : z.im = 0 := by nlinarith only [hn, hre, sq_nonneg z.im]
-  apply Complex.ext
-  · simpa using hre
-  · simpa using him
-
 lemma stdAddChar_pow_modulus {R : ℕ} [NeZero R] (k : ZMod R) :
     (ZMod.stdAddChar k) ^ R = 1 := by
   rw [← AddChar.map_nsmul_eq_pow]
   simp [nsmul_eq_mul]
-
-lemma dft_geomMask {R : ℕ} [NeZero R] (z : ℂ) (k : ZMod R) :
-    ZMod.dft (fun j : ZMod R => z ^ j.val) k =
-      geomMask R (z * ZMod.stdAddChar (-k)) := by
-  rw [ZMod.dft_apply]
-  simp only [smul_eq_mul]
-  calc
-    (∑ j : ZMod R, ZMod.stdAddChar (-(j * k)) * z ^ j.val) =
-      ∑ j : ZMod R, (z * ZMod.stdAddChar (-k)) ^ j.val := by
-      apply Finset.sum_congr rfl
-      intro j hj
-      have hc := stdAddChar_neg_nat_mul j.val k
-      rw [ZMod.natCast_zmod_val] at hc
-      rw [hc, mul_pow]
-      ring
-    _ = geomMask R (z * ZMod.stdAddChar (-k)) :=
-      sum_zmod_val R (fun d => (z * ZMod.stdAddChar (-k)) ^ d)
-
-lemma geomMask_parseval {R : ℕ} [NeZero R] (z : ℂ) (hz : ‖z‖ = 1) :
-    (∑ k : ZMod R, ‖geomMask R (z * ZMod.stdAddChar (-k))‖ ^ 2) = (R : ℝ) ^ 2 := by
-  have h := dft_parseval_of_norm_one (fun j : ZMod R => z ^ j.val)
-    (by intro j; simp [norm_pow, hz])
-  simpa only [dft_geomMask] using h
-
-lemma geomMask_grid_l1_le {R : ℕ} [NeZero R] (z : ℂ) (hz : ‖z‖ = 1) :
-    (∑ k : ZMod R, ‖geomMask R (z * ZMod.stdAddChar (-k))‖) ≤
-      (R : ℝ) * Real.sqrt R := by
-  have hcs := sq_sum_le_card_mul_sum_sq (s := Finset.univ)
-    (f := fun k : ZMod R => ‖geomMask R (z * ZMod.stdAddChar (-k))‖)
-  rw [geomMask_parseval z hz] at hcs
-  simp only [Finset.card_univ, ZMod.card] at hcs
-  have hnonneg : (0 : ℝ) ≤ R := Nat.cast_nonneg R
-  have hr := Real.sq_sqrt hnonneg
-  apply (sq_le_sq₀ (Finset.sum_nonneg (by intro k hk; exact norm_nonneg _))
-    (mul_nonneg hnonneg (Real.sqrt_nonneg _))).mp
-  nlinarith only [hcs, hr]
 
 lemma geomMask_eq_zero_or_eq_nat {R : ℕ} {w : ℂ} (hw : w ^ R = 1) :
     geomMask R w = 0 ∨ geomMask R w = R := by
@@ -976,70 +805,6 @@ lemma geomMask_eq_zero_or_eq_nat {R : ℕ} {w : ℂ} (hw : w ^ R = 1) :
     have hg := geom_sum_mul w R
     rw [hw, sub_self] at hg
     exact (mul_eq_zero.mp hg).resolve_right (sub_ne_zero.mpr h)
-
-lemma geomMask_grid_l1_eq {R : ℕ} [NeZero R] (z : ℂ) (hz : ‖z‖ = 1)
-    (hp : z ^ R = 1) :
-    (∑ k : ZMod R, ‖geomMask R (z * ZMod.stdAddChar (-k))‖) = R := by
-  have hpoint (k : ZMod R) :
-      ‖geomMask R (z * ZMod.stdAddChar (-k))‖ ^ 2 =
-        (R : ℝ) * ‖geomMask R (z * ZMod.stdAddChar (-k))‖ := by
-    have hw : (z * ZMod.stdAddChar (-k)) ^ R = 1 := by
-      rw [mul_pow, hp, stdAddChar_pow_modulus, one_mul]
-    rcases geomMask_eq_zero_or_eq_nat hw with h | h <;> rw [h]
-    · simp
-    · simp [pow_two]
-  have hs := geomMask_parseval (R := R) z hz
-  simp_rw [hpoint] at hs
-  rw [← Finset.mul_sum] at hs
-  have hR : (R : ℝ) ≠ 0 := by exact_mod_cast (NeZero.ne R)
-  apply (mul_left_cancel₀ hR)
-  simpa only [pow_two] using hs
-
-/-- A proper factor of the grid size gives a strict L1 improvement over Cauchy. -/
-lemma geomMask_grid_l1_lt {A R : ℕ} [NeZero R] (hA : 2 ≤ A) (hR : 2 ≤ R)
-    (z : ℂ) (hz : ‖z‖ = 1) :
-    (∑ k : ZMod R, ‖geomMask (R * A) (z * ZMod.stdAddChar (-k))‖) <
-      ((R * A : ℕ) : ℝ) * Real.sqrt R := by
-  have hzR : ‖z ^ R‖ = 1 := by simp [norm_pow, hz]
-  have hfactor (k : ZMod R) :
-      geomMask (R * A) (z * ZMod.stdAddChar (-k)) =
-        geomMask A (z ^ R) * geomMask R (z * ZMod.stdAddChar (-k)) := by
-    rw [geomMask_factor, mul_pow, stdAddChar_pow_modulus, mul_one]
-  simp_rw [hfactor, norm_mul]
-  rw [← Finset.mul_sum]
-  have hle := norm_geomMask_le A hzR
-  have hs := geomMask_grid_l1_le (R := R) z hz
-  have hApos : (0 : ℝ) < A := by exact_mod_cast (by omega : 0 < A)
-  have hRpos : (0 : ℝ) < R := by exact_mod_cast (by omega : 0 < R)
-  have hsqrt : (1 : ℝ) < Real.sqrt R := by
-    apply (Real.lt_sqrt (by norm_num)).2
-    exact_mod_cast (by omega : 1 < R)
-  by_cases heq : ‖geomMask A (z ^ R)‖ = A
-  · have hp := eq_one_of_norm_geomMask_eq hA hzR heq
-    rw [geomMask_grid_l1_eq z hz hp, heq]
-    push_cast
-    nlinarith only [hsqrt, mul_pos hApos hRpos]
-  · have hlt : ‖geomMask A (z ^ R)‖ < A := lt_of_le_of_ne hle heq
-    calc
-      _ ≤ ‖geomMask A (z ^ R)‖ * ((R : ℝ) * Real.sqrt R) :=
-        mul_le_mul_of_nonneg_left hs (norm_nonneg _)
-      _ < (A : ℝ) * ((R : ℝ) * Real.sqrt R) :=
-        mul_lt_mul_of_pos_right hlt (mul_pos hRpos (Real.sqrt_pos.2 hRpos))
-      _ = ((R * A : ℕ) : ℝ) * Real.sqrt R := by push_cast; ring
-
-lemma sum_norm_digitSample_two_lt (z : ℂ) (hz : ‖z‖ = 1) :
-    (∑ k : ZMod 2, ‖digitSample 2 z k‖) < 10 * Real.sqrt 2 := by
-  have h := geomMask_grid_l1_lt (A := 5) (R := 2) (by decide) (by decide)
-    (-z) (by simpa using hz)
-  simpa only [digitSample, digitMask_eq_geomMask, neg_mul, Nat.reduceMul,
-    Nat.cast_ofNat] using h
-
-lemma sum_norm_digitSample_five_lt (z : ℂ) (hz : ‖z‖ = 1) :
-    (∑ k : ZMod 5, ‖digitSample 5 z k‖) < 10 * Real.sqrt 5 := by
-  have h := geomMask_grid_l1_lt (A := 2) (R := 5) (by decide) (by decide)
-    (-z) (by simpa using hz)
-  simpa only [digitSample, digitMask_eq_geomMask, neg_mul, Nat.reduceMul,
-    Nat.cast_ofNat] using h
 
 lemma sum_norm_digitSample_ten_lt (z : ℂ) (hz : ‖z‖ = 1) :
     (∑ k : ZMod 10, ‖digitSample 10 z k‖) < 10 * Real.sqrt 10 := by
@@ -1233,42 +998,6 @@ lemma norm_decimalFourier_lift (k : ℕ) (a j : ℤ) :
   rw [decimalFourier_lift, norm_mul, norm_div]
   norm_num
 
-lemma decimalFourier_lift_parseval_zmod (k : ℕ) (a : ℤ) :
-    (∑ j : ZMod 10,
-      ‖decimalFourier (k + 1) (a + (j.val : ℤ) * (10 : ℤ) ^ k)‖ ^ 2) =
-        ‖decimalFourier k a‖ ^ 2 := by
-  simp_rw [norm_decimalFourier_lift, Int.cast_natCast, ZMod.natCast_zmod_val,
-    mul_pow, div_pow]
-  rw [← Finset.sum_mul, ← Finset.sum_div,
-    digitSample_parseval _ (norm_decimalRoot _ _)]
-  norm_num
-
-lemma decimalFourier_lift_parseval (k : ℕ) (a : ℤ) :
-    (∑ j ∈ Finset.range 10,
-      ‖decimalFourier (k + 1) (a + (j : ℤ) * (10 : ℤ) ^ k)‖ ^ 2) =
-        ‖decimalFourier k a‖ ^ 2 := by
-  rw [← sum_zmod_val 10]
-  exact decimalFourier_lift_parseval_zmod k a
-
-/-- Exact L2 mass on a complete fiber of the reduction modulo a decimal power. -/
-lemma decimalFourier_fiber_parseval (k l : ℕ) (a : ℤ) :
-    (∑ j ∈ Finset.range (10 ^ l),
-      ‖decimalFourier (k + l) (a + (j : ℤ) * (10 : ℤ) ^ k)‖ ^ 2) =
-        ‖decimalFourier k a‖ ^ 2 := by
-  induction l with
-  | zero => simp
-  | succ l ih =>
-    rw [pow_succ, sum_blocks, Finset.sum_comm]
-    have hphase (d b : ℕ) :
-        a + (((10 ^ l * b + d : ℕ) : ℤ)) * (10 : ℤ) ^ k =
-          (a + (d : ℤ) * (10 : ℤ) ^ k) + (b : ℤ) * (10 : ℤ) ^ (k + l) := by
-      push_cast
-      rw [pow_add]
-      ring
-    simp_rw [hphase, show k + (l + 1) = k + l + 1 by omega,
-      decimalFourier_lift_parseval]
-    exact ih
-
 end P259
 
 
@@ -1292,17 +1021,6 @@ lemma decimalFourier_neg (l : ℕ) (a : ℤ) :
 lemma norm_decimalFourier_neg (l : ℕ) (a : ℤ) :
     ‖decimalFourier l (-a)‖ = ‖decimalFourier l a‖ := by
   rw [decimalFourier_neg, Complex.norm_conj]
-
-/-- L2 mass over an integral number of decimal periods. -/
-lemma decimalFourier_parseval_periods (l k : ℕ) :
-    (∑ a ∈ Finset.range (k * 10 ^ l), ‖decimalFourier l a‖ ^ 2) = (k : ℝ) := by
-  rw [Nat.mul_comm k, sum_blocks]
-  have hp (a b : ℕ) : decimalFourier l ((10 ^ l * a + b : ℕ) : ℤ) =
-      decimalFourier l b := by
-    push_cast
-    rw [add_comm, mul_comm ((10 : ℤ) ^ l) (a : ℤ), decimalFourier_periodic]
-  simp_rw [hp, decimalFourier_parseval]
-  simp
 
 end P259
 
@@ -1764,9 +1482,6 @@ def cyclicDist (Q t : ℕ) : ℕ := min (t % Q) (Q - t % Q)
 @[simp] lemma cyclicDist_mod (Q t : ℕ) : cyclicDist Q (t % Q) = cyclicDist Q t := by
   simp [cyclicDist]
 
-lemma cyclicDist_lt {Q : ℕ} (hQ : 0 < Q) (t : ℕ) : cyclicDist Q t < Q :=
-  lt_of_le_of_lt (min_le_left _ _) (Nat.mod_lt _ hQ)
-
 lemma two_mul_cyclicDist_le (Q t : ℕ) : 2 * cyclicDist Q t ≤ Q := by
   unfold cyclicDist
   have ha := min_le_left (t % Q) (Q - t % Q)
@@ -1828,10 +1543,6 @@ lemma cyclicKernel_le_div {M : ℝ} {Q t : ℕ} (ht : cyclicDist Q t ≠ 0) :
     cyclicKernel M Q (t % Q) = cyclicKernel M Q t := by
   simp [cyclicKernel]
 
-lemma cyclicKernel_eq_of_dist_eq {M : ℝ} {Q a b : ℕ}
-    (h : cyclicDist Q a = cyclicDist Q b) :
-    cyclicKernel M Q a = cyclicKernel M Q b := by simp only [cyclicKernel, h]
-
 lemma cyclicKernel_antitone_dist {M : ℝ} (_hM : 0 ≤ M) {Q a b : ℕ}
     (h : cyclicDist Q a ≤ cyclicDist Q b) :
     cyclicKernel M Q b ≤ cyclicKernel M Q a := by
@@ -1887,14 +1598,6 @@ lemma norm_geom_sum_mul_le_two {z : ℂ} (hz : ‖z‖ ≤ 1) (L : ℕ) :
       rw [norm_pow, norm_one]
       have := pow_le_one₀ (norm_nonneg z) hz (n := L)
       linarith
-
-lemma norm_geom_sum_le_of_separation {z : ℂ} (hz : ‖z‖ ≤ 1)
-    {d : ℝ} (hd : 0 < d) (hsep : d ≤ ‖z - 1‖) (L : ℕ) :
-    ‖∑ j ∈ range L, z ^ j‖ ≤ min (L : ℝ) (2 / d) := by
-  refine le_min (norm_geom_sum_le_length hz L) ?_
-  apply (le_div_iff₀ hd).2
-  exact (mul_le_mul_of_nonneg_left hsep (norm_nonneg _)).trans
-    (norm_geom_sum_mul_le_two hz L)
 
 lemma sin_pi_mul_lower {x : ℝ} (hx : 0 ≤ x) (hx1 : x ≤ 1) :
     2 * min x (1 - x) ≤ Real.sin (Real.pi * x) := by
@@ -2102,14 +1805,6 @@ lemma cyclicKernel_grid_bound {M : ℝ} (hM : 0 ≤ M) {g T r : ℕ}
     (S := cyclicKernel M (g * T) (cyclicDist g r)) (by positivity : (0 : ℝ) ≤ T) hT
   nlinarith
 
-lemma cyclicKernel_grid_log_bound {M : ℝ} (hM : 0 ≤ M) {g T r : ℕ}
-    (hr : r < g) (hT : 0 < T) :
-    (∑ j ∈ range T, cyclicKernel M (g * T) (r + g * j)) ≤
-      2 * cyclicKernel M (g * T) (cyclicDist g r) + 2 * T * (1 + Real.log T) := by
-  exact (cyclicKernel_grid_bound hM hr hT).trans
-    (add_le_add le_rfl (mul_le_mul_of_nonneg_left (harmonic_le_one_add_log T)
-      (by positivity : (0 : ℝ) ≤ 2 * T)))
-
 lemma cyclicKernel_eq_of_modEq {M : ℝ} {Q a b : ℕ} (h : a ≡ b [MOD Q]) :
     cyclicKernel M Q a = cyclicKernel M Q b := by
   unfold cyclicKernel cyclicDist
@@ -2219,21 +1914,6 @@ lemma cyclicKernel_progression_periodic (M : ℝ) {Q : ℕ} (_hQ : 0 < Q) (A b :
   change cyclicKernel M Q (b + A * (i + Q / A.gcd Q)) = _
   rw [he]
   simpa using (cyclicKernel_periodic M Q).nat_mul (A / A.gcd Q) (b + A * i)
-
-lemma cyclicKernel_progression_prefix_bound {M : ℝ} (hM : 0 ≤ M) {Q : ℕ}
-    (hQ : 0 < Q) (A b N : ℕ) :
-    (∑ i ∈ range N, cyclicKernel M Q (b + A * i)) ≤
-      (((N / (Q / A.gcd Q) : ℕ) : ℝ) + 1) *
-        (2 * cyclicKernel M Q (cyclicDist (A.gcd Q) b) +
-          2 * ((Q / A.gcd Q : ℕ) : ℝ) * (harmonic (Q / A.gcd Q) : ℝ)) := by
-  have hg : 0 < A.gcd Q := Nat.gcd_pos_of_pos_right A hQ
-  have hT : 0 < Q / A.gcd Q :=
-    Nat.div_pos (Nat.le_of_dvd hQ (Nat.gcd_dvd_right A Q)) hg
-  refine (periodic_nonneg_prefix_bound _ hT
-    (cyclicKernel_progression_periodic M hQ A b)
-    (fun i => cyclicKernel_nonneg hM Q (b + A * i)) N).trans ?_
-  apply mul_le_mul_of_nonneg_left (cyclicKernel_progression_bound hM hQ A b)
-  positivity
 
 lemma card_near_cyclicDist_le (Q B : ℕ) :
     ((range Q).filter (fun t => cyclicDist Q t < B)).card ≤ 2 * B := by
@@ -2809,54 +2489,6 @@ open scoped BigOperators
 
 namespace P259
 
-/-- The first coordinate injects every positive product fiber into the divisors. -/
-lemma card_mul_fiber_le_divisors (S : Finset (ℕ × ℕ)) (a : ℕ) (ha : 0 < a) :
-    (S.filter (fun x => x.1 * x.2 = a)).card ≤ a.divisors.card := by
-  apply Finset.card_le_card_of_injOn Prod.fst
-  · intro x hx
-    have hxa := (Finset.mem_filter.mp hx).2
-    exact Nat.mem_divisors.mpr ⟨⟨x.2, hxa.symm⟩, ha.ne'⟩
-  · intro x hx y hy hxy
-    have hxa := (Finset.mem_filter.mp hx).2
-    have hya := (Finset.mem_filter.mp hy).2
-    have hxp : 0 < x.1 := by
-      by_contra h
-      have hzero : x.1 = 0 := by omega
-      simp only [hzero, zero_mul] at hxa
-      omega
-    apply Prod.ext hxy
-    have hp : x.1 * x.2 = x.1 * y.2 := by
-      calc
-        x.1 * x.2 = a := hxa
-        _ = y.1 * y.2 := hya.symm
-        _ = x.1 * y.2 := by rw [hxy]
-    exact Nat.eq_of_mul_eq_mul_left hxp hp
-
-lemma card_positive_pairs_le_sum_divisors (S : Finset (ℕ × ℕ)) (T : Finset ℕ)
-    (hpos : ∀ a ∈ T, 0 < a) (hmap : ∀ x ∈ S, x.1 * x.2 ∈ T) :
-    S.card ≤ ∑ a ∈ T, a.divisors.card := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun x : ℕ × ℕ => x.1 * x.2) hmap]
-  exact Finset.sum_le_sum (fun a ha => card_mul_fiber_le_divisors S a (hpos a ha))
-
-/-- The divisor bound transfers a sparse set of products to a sparse set of pairs. -/
-lemma exists_card_pairs_le_rpow {ε : ℝ} (hε : 0 < ε) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (X : ℕ) (S : Finset (ℕ × ℕ)) (T : Finset ℕ),
-      (∀ a ∈ T, 0 < a ∧ a ≤ X) → (∀ x ∈ S, x.1 * x.2 ∈ T) →
-      (S.card : ℝ) ≤ C * (X : ℝ) ^ ε * T.card := by
-  obtain ⟨C, hC, hdiv⟩ := exists_card_divisors_le_rpow hε
-  refine ⟨C, hC, ?_⟩
-  intro X S T hT hmap
-  calc
-    (S.card : ℝ) ≤ (∑ a ∈ T, a.divisors.card : ℕ) := by
-      exact_mod_cast card_positive_pairs_le_sum_divisors S T (fun a ha => (hT a ha).1) hmap
-    _ = ∑ a ∈ T, (a.divisors.card : ℝ) := by push_cast; rfl
-    _ ≤ ∑ _a ∈ T, C * (X : ℝ) ^ ε := by
-      apply Finset.sum_le_sum
-      intro a ha
-      exact (hdiv a (hT a ha).1).trans (mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow (Nat.cast_nonneg a) (by exact_mod_cast (hT a ha).2) hε.le) hC.le)
-    _ = C * (X : ℝ) ^ ε * T.card := by simp [mul_comm]
-
 end P259
 
 
@@ -3122,10 +2754,6 @@ lemma card_badCarryProducts {μ ν ρ : ℕ} (hρ : 2 * ρ ≤ ν) :
       exact Nat.mul_le_mul_right _ (by omega)
     _ = 2 * 10 ^ (μ + ν - ρ) := by rw [Nat.mul_assoc, he]
 
-lemma card_badCarryPairs_le_divisor_sum {μ ν ρ r : ℕ} (hr : r < 10 ^ ρ) :
-    (badCarryPairs μ ν ρ r).card ≤ ∑ a ∈ badCarryProducts μ ν ρ, a.divisors.card := by
-  exact card_pairs_le_sum_divisors _ _ (fun x hx => badCarryPairs_product_mem hr hx)
-
 lemma card_badCarryPairs_le {μ ν ρ r : ℕ} (hρ : 2 * ρ ≤ ν) (hr : r < 10 ^ ρ)
     {D : ℝ} (hD0 : 0 ≤ D)
     (hD : ∀ a : ℕ, 0 < a → a ≤ 10 ^ (μ + ν) → (a.divisors.card : ℝ) ≤ D) :
@@ -3294,16 +2922,6 @@ lemma vdcCorrelation_neg {Q : ℕ} [NeZero Q] (a : ZMod Q → ℂ) (h : ZMod Q) 
   rw [he]
   ring
 
-lemma norm_vdcCorrelation_neg {Q : ℕ} [NeZero Q] (a : ZMod Q → ℂ) (h : ZMod Q) :
-    ‖vdcCorrelation a (-h)‖ = ‖vdcCorrelation a h‖ := by
-  rw [vdcCorrelation_neg, RCLike.norm_conj]
-
-lemma norm_vdcCorrelation_sub {Q : ℕ} [NeZero Q] (a : ZMod Q → ℂ) (r s : ℕ)
-    (hrs : r ≤ s) :
-    ‖vdcCorrelation a ((r : ZMod Q) - s)‖ = ‖vdcCorrelation a (s - r : ℕ)‖ := by
-  rw [Nat.cast_sub hrs]
-  rw [← neg_sub (s : ZMod Q) r, norm_vdcCorrelation_neg]
-
 lemma vdcAverage_sum {Q : ℕ} [NeZero Q] (a : ZMod Q → ℂ) (R : ℕ) :
     (∑ x, vdcAverage a R x) = (R : ℂ) * ∑ x, a x := by
   unfold vdcAverage
@@ -3328,72 +2946,6 @@ lemma vdc_norm_sum_sq_le {ι : Type*} (s : Finset ι) (f : ι → ℂ) :
   have hp : 0 ≤ ∑ x ∈ s, ‖f x‖ := sum_nonneg (fun x hx => norm_nonneg _)
   have hs := sq_sum_le_card_mul_sum_sq (s := s) (f := fun x => ‖f x‖)
   nlinarith [norm_nonneg (∑ x ∈ s, f x)]
-
-lemma vdc_cross_bound {Q : ℕ} [NeZero Q] (a : ZMod Q → ℂ) (R : ℕ) :
-    (∑ x, vdcAverage a R x * conj (a (x + R))).re ≤
-      ∑ r ∈ range R, ‖vdcCorrelation a (r + 1 : ℕ)‖ := by
-  have he : (∑ x, vdcAverage a R x * conj (a (x + R))) =
-      ∑ r ∈ range R, vdcCorrelation a ((r : ZMod Q) - R) := by
-    simp only [vdcAverage, sum_mul]
-    rw [sum_comm]
-    apply sum_congr rfl
-    intro r hr
-    exact vdc_shift_pair a r R
-  rw [he]
-  calc
-    _ ≤ ‖∑ r ∈ range R, vdcCorrelation a ((r : ZMod Q) - R)‖ :=
-      Complex.re_le_norm _
-    _ ≤ ∑ r ∈ range R, ‖vdcCorrelation a ((r : ZMod Q) - R)‖ := norm_sum_le _ _
-    _ = ∑ r ∈ range R, ‖vdcCorrelation a (R - 1 - r + 1 : ℕ)‖ := by
-      apply sum_congr rfl
-      intro r hr
-      have hrR := mem_range.mp hr
-      rw [norm_vdcCorrelation_sub a r R hrR.le]
-      rw [show R - r = R - 1 - r + 1 by omega]
-    _ = _ := sum_range_reflect (fun r => ‖vdcCorrelation a (r + 1 : ℕ)‖) R
-
-lemma vdc_energy_step {Q : ℕ} [NeZero Q] (a : ZMod Q → ℂ) (R : ℕ) :
-    (∑ x, ‖vdcAverage a (R + 1) x‖ ^ 2) ≤
-      (∑ x, ‖vdcAverage a R x‖ ^ 2) + (∑ x, ‖a x‖ ^ 2) +
-        2 * ∑ r ∈ range R, ‖vdcCorrelation a (r + 1 : ℕ)‖ := by
-  simp only [vdcAverage_succ, vdc_norm_add_sq, sum_add_distrib, ← mul_sum]
-  rw [vdc_sum_translation (fun x => ‖a x‖ ^ 2) (R : ZMod Q)]
-  have h := vdc_cross_bound a R
-  rw [Complex.re_sum] at h
-  linarith
-
-lemma vdc_average_energy_bound {Q : ℕ} [NeZero Q] (a : ZMod Q → ℂ) (R : ℕ) :
-    (∑ x, ‖vdcAverage a (R + 1) x‖ ^ 2) ≤
-      ((R : ℝ) + 1) * ((∑ x, ‖a x‖ ^ 2) +
-        2 * ∑ r ∈ range R, ‖vdcCorrelation a (r + 1 : ℕ)‖) := by
-  induction R with
-  | zero => simp [vdcAverage]
-  | succ R ih =>
-    have hs := vdc_energy_step a (R + 1)
-    have hnonneg : 0 ≤ ‖vdcCorrelation a (R + 1 : ℕ)‖ := norm_nonneg _
-    rw [sum_range_succ] at hs ⊢
-    push_cast at ih hs hnonneg ⊢
-    nlinarith [mul_nonneg (Nat.cast_nonneg R) hnonneg]
-
-lemma cyclic_van_der_corput {Q : ℕ} [NeZero Q] (a : ZMod Q → ℂ) (R : ℕ) :
-    ‖∑ x, a x‖ ^ 2 ≤ (Q : ℝ) / (R + 1) *
-      ((∑ x, ‖a x‖ ^ 2) + 2 * ∑ r ∈ range R, ‖vdcCorrelation a (r + 1 : ℕ)‖) := by
-  have hc := vdc_norm_sum_sq_le (univ : Finset (ZMod Q)) (vdcAverage a (R + 1))
-  rw [vdcAverage_sum, norm_mul] at hc
-  simp only [Complex.norm_natCast, card_univ, ZMod.card] at hc
-  have he := vdc_average_energy_bound a R
-  have hprod := mul_le_mul_of_nonneg_left he (Nat.cast_nonneg Q)
-  have hR : (0 : ℝ) < R + 1 := by positivity
-  have heq : (Q : ℝ) / (R + 1) *
-      ((∑ x, ‖a x‖ ^ 2) + 2 * ∑ r ∈ range R, ‖vdcCorrelation a (r + 1 : ℕ)‖) =
-      (Q * ((∑ x, ‖a x‖ ^ 2) + 2 * ∑ r ∈ range R, ‖vdcCorrelation a (r + 1 : ℕ)‖)) /
-        (R + 1) := by ring
-  rw [heq]
-  apply (le_div_iff₀ hR).2
-  have hh := hc.trans hprod
-  push_cast at hh ⊢
-  apply (mul_le_mul_iff_right₀ hR).mp
-  nlinarith only [hh]
 
 lemma vdc_sum_cast {V : Type*} [AddCommMonoid V] (Q : ℕ) [NeZero Q]
     (f : ZMod Q → V) : (∑ x, f x) = ∑ n ∈ range Q, f n := by
@@ -3465,48 +3017,6 @@ lemma vdcPad_correlation {N Q h : ℕ} [NeZero Q] (a : ℕ → ℂ) (hQ : N + h 
       · have hnh : ¬n < N - h := by omega
         simp [vdcPad, ZMod.val_natCast_of_lt hnQ, hnN, hnh]
     _ = _ := vdc_sum_cutoff _ (by omega)
-
-lemma nat_van_der_corput (a : ℕ → ℂ) {N R : ℕ} (hR : 0 < R) (hRN : R ≤ N) :
-    ‖∑ n ∈ range N, a n‖ ^ 2 ≤ (2 * (N : ℝ) / R) *
-      ((∑ n ∈ range N, ‖a n‖ ^ 2) +
-        2 * ∑ r ∈ range (R - 1),
-          ‖∑ n ∈ range (N - (r + 1)), a (n + (r + 1)) * conj (a n)‖) := by
-  let Q := N + R
-  have hQ : 0 < Q := by dsimp [Q]; omega
-  haveI : NeZero Q := ⟨hQ.ne'⟩
-  have hNQ : N ≤ Q := by dsimp [Q]; omega
-  have h := cyclic_van_der_corput (vdcPad N Q a) (R - 1)
-  rw [vdcPad_sum a hNQ, vdcPad_energy a hNQ] at h
-  have hRone : ((R - 1 : ℕ) : ℝ) + 1 = R := by exact_mod_cast Nat.sub_add_cancel hR
-  rw [hRone] at h
-  have hcorr : (∑ r ∈ range (R - 1), ‖vdcCorrelation (vdcPad N Q a) (r + 1 : ℕ)‖) =
-      ∑ r ∈ range (R - 1),
-        ‖∑ n ∈ range (N - (r + 1)), a (n + (r + 1)) * conj (a n)‖ := by
-    apply sum_congr rfl
-    intro r hr
-    rw [vdcPad_correlation a (by dsimp [Q]; have := mem_range.mp hr; omega)]
-  rw [hcorr] at h
-  refine h.trans (mul_le_mul_of_nonneg_right ?_ ?_)
-  · apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg R)
-    have hQle : Q ≤ 2 * N := by dsimp [Q]; omega
-    exact_mod_cast hQle
-  · positivity
-
-lemma nat_van_der_corput_bounded (a : ℕ → ℂ) {N R : ℕ} (hR : 0 < R) (hRN : R ≤ N)
-    (ha : ∀ n < N, ‖a n‖ ≤ 1) :
-    ‖∑ n ∈ range N, a n‖ ^ 2 ≤ (2 * (N : ℝ) / R) *
-      ((N : ℝ) + 2 * ∑ r ∈ range (R - 1),
-        ‖∑ n ∈ range (N - (r + 1)), a (n + (r + 1)) * conj (a n)‖) := by
-  refine (nat_van_der_corput a hR hRN).trans ?_
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  apply add_le_add _ le_rfl
-  calc
-    (∑ n ∈ range N, ‖a n‖ ^ 2) ≤ ∑ n ∈ range N, (1 : ℝ) := by
-      apply sum_le_sum
-      intro n hn
-      have h := ha n (mem_range.mp hn)
-      nlinarith [norm_nonneg (a n)]
-    _ = N := by simp
 
 end P259
 
@@ -4178,26 +3688,6 @@ theorem sum_divisorsAntidiagonal_hyperbola {R : Type*} [AddCommMonoid R]
     _ = _ := Finset.sum_sigma (Finset.Icc 1 N)
       (fun d => Finset.Icc 1 (N / d)) (fun y => F y.1 y.2)
 
-/-- Weighted Dirichlet convolution becomes an ordinary double sum in the
-hyperbolic region. This is the bridge from Vaughan's arithmetic-function
-identity to Type I and Type II bilinear sums. -/
-theorem weighted_convolution_hyperbola {R : Type*} [Semiring R]
-    (N : ℕ) (f g : ArithmeticFunction R) (w : ℕ → R) :
-    (∑ k ∈ Finset.Icc 1 N, (f * g) k * w k) =
-      ∑ d ∈ Finset.Icc 1 N, ∑ m ∈ Finset.Icc 1 (N / d),
-        f d * g m * w (d * m) := by
-  calc
-    _ = ∑ k ∈ Finset.Icc 1 N, ∑ p ∈ k.divisorsAntidiagonal,
-        f p.1 * g p.2 * w (p.1 * p.2) := by
-      apply Finset.sum_congr rfl
-      intro k hk
-      rw [ArithmeticFunction.mul_apply, Finset.sum_mul]
-      apply Finset.sum_congr rfl
-      intro p hp
-      rw [(Nat.mem_divisorsAntidiagonal.mp hp).1]
-    _ = _ := sum_divisorsAntidiagonal_hyperbola N
-      (fun d m => f d * g m * w (d * m))
-
 /-- The real-coefficient / complex-weight version used for the Möbius,
 logarithm and von Mangoldt coefficients in exponential sums. -/
 theorem weighted_real_convolution_hyperbola
@@ -4359,11 +3849,6 @@ noncomputable def truncatedCorrelationL1 (ell b M a N r : ℕ) : ℝ :=
   ∑ n ∈ Finset.range N, ‖∑ m ∈ Finset.range M,
     truncatedChar ell ((b + m) * (a + n + r)) *
       truncatedChar ell ((b + m) * (a + n))‖
-
-lemma fourierS3_nonneg (ell δ k r : ℕ) {M : ℝ} (hM : 0 ≤ M) :
-    0 ≤ fourierS3 ell δ k r M := by
-  exact Finset.sum_nonneg (fun a ha =>
-    mul_nonneg (sq_nonneg _) (cyclicKernel_nonneg hM _ _))
 
 lemma fourierKernelSum_nonneg (ell M r : ℕ) : 0 ≤ fourierKernelSum ell M r := by
   unfold fourierKernelSum
@@ -5391,9 +4876,6 @@ lemma positiveBilinearL1_nonneg (μ ν : ℕ) (b : ℕ → ℂ) :
     0 ≤ positiveBilinearL1 μ ν b :=
   Finset.sum_nonneg (fun m hm => norm_nonneg _)
 
-lemma parityCorrelationL1_nonneg (M N r : ℕ) : 0 ≤ parityCorrelationL1 M N r :=
-  Finset.sum_nonneg (fun n hn => norm_nonneg _)
-
 lemma parityCorrelationL1_le_truncated (ell M N r : ℕ) :
     parityCorrelationL1 M N r ≤ truncatedCorrelationL1 ell 1 M 1 N r +
       ∑ n ∈ Finset.Icc 1 N, ‖∑ m ∈ Finset.Icc 1 M, carryError ell r (m, n)‖ := by
@@ -5681,13 +5163,6 @@ noncomputable def intervalFourierEnvelope {Q : ℕ} [NeZero Q] (h : ZMod Q) : �
 lemma intervalFourierEnvelope_nonneg {Q : ℕ} [NeZero Q] (h : ZMod Q) :
     0 ≤ intervalFourierEnvelope h := by
   exact mul_nonneg (by positivity) (cyclicKernel_nonneg (Nat.cast_nonneg Q) Q _)
-
-lemma intervalFourierEnvelope_le_one {Q : ℕ} [NeZero Q] (h : ZMod Q) :
-    intervalFourierEnvelope h ≤ 1 := by
-  have hQ : (Q : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne Q
-  have hb := mul_le_mul_of_nonneg_left (cyclicKernel_le_cap (Q : ℝ) Q (-h).val)
-    (by positivity : (0 : ℝ) ≤ (Q : ℝ)⁻¹)
-  simpa only [intervalFourierEnvelope, inv_mul_cancel₀ hQ] using hb
 
 lemma intervalIndicator_fourier_bound {Q : ℕ} [NeZero Q] (a L : ℕ) (hI : a + L ≤ Q)
     (h : ZMod Q) :

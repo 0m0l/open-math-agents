@@ -26,18 +26,15 @@ theorem OMA.solution : OMA.R_Erdos1132_erdos_1132_parts_i_R1.H2 := by
   have hopen : ∀ m : ℕ, IsOpen {t : {t : ℝ // t ∈ Set.Ioo (-1 : ℝ) 1} |
       ∃ n : ℕ, m ≤ n ∧ -(k : ℝ) < f n t.1} := by
     intro m
-    have hU : {t : {t : ℝ // t ∈ Set.Ioo (-1 : ℝ) 1} | ∃ n : ℕ, m ≤ n ∧ -(k : ℝ) < f n t.1} =
+    rw [show {t : {t : ℝ // t ∈ Set.Ioo (-1 : ℝ) 1} | ∃ n : ℕ, m ≤ n ∧ -(k : ℝ) < f n t.1} =
         ⋃ n : ℕ, ⋃ (_ : m ≤ n),
-          (fun t : {t : ℝ // t ∈ Set.Ioo (-1 : ℝ) 1} => f n t.1) ⁻¹' Set.Ioi (-(k : ℝ)) := by
+          (fun t : {t : ℝ // t ∈ Set.Ioo (-1 : ℝ) 1} => f n t.1) ⁻¹' Set.Ioi (-(k : ℝ)) from by
       ext t
-      simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_preimage, Set.mem_Ioi, exists_prop]
-    rw [hU]
+      simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_preimage, Set.mem_Ioi, exists_prop]]
     exact isOpen_iUnion fun n => isOpen_iUnion fun _ =>
       isOpen_Ioi.preimage ((hf n).comp continuous_subtype_val)
-  have hdense := dense_iInter_of_isOpen_nat hopen hk
-  obtain ⟨t, ht⟩ := hdense.nonempty
+  obtain ⟨t, ht⟩ := (dense_iInter_of_isOpen_nat hopen hk).nonempty
   refine ⟨t.1, t.2, -(k : ℝ), ?_⟩
   rw [Filter.frequently_atTop]
-  intro m
-  obtain ⟨n, hmn, hn⟩ := Set.mem_iInter.mp ht m
-  exact ⟨n, hmn, hn⟩
+  exact Set.mem_iInter.mp ht
+

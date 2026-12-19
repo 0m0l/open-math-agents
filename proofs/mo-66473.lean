@@ -21,11 +21,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_66473.main := by
   have key (x y : (d2 G A).ker) :
       proj x = proj y ↔ row G A x.val = row G A y.val := by
     have hk (z : (d2 G A).ker) : proj z = 0 ↔ z ∈ (cob G A).range := by
-      first
-      | exact QuotientAddGroup.eq_zero_iff z
-      | exact QuotientAddGroup.eq_zero_iff
-      | change z ∈ (QuotientAddGroup.mk' (cob G A).range).ker ↔ _
-        rw [QuotientAddGroup.ker_mk']
+      exact QuotientAddGroup.eq_zero_iff z
     constructor
     · intro h
       have hz : proj (y - x) = 0 := by rw [map_sub, h, sub_self]

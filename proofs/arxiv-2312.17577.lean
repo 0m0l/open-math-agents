@@ -23,10 +23,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2312_17577.main := by
   · intro h k hk ω
     have h1 := h k hk ω
     show x (k + 1) ω = _
-    rw [key]
-    have h2 : C.symm (x k ω) = x (k + 1) ω - (B (M (z k ω, 0)) + B (M (0, v k ω)) + w k ω • z k ω) := by
-      rw [h1]
-      simp only [map_sub, map_smul, LinearEquiv.symm_apply_apply]
-      abel
-    rw [h2]
+    rw [key, h1]
+    simp only [map_sub, map_smul, LinearEquiv.symm_apply_apply]
     abel
+

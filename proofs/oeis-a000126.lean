@@ -14,14 +14,8 @@ namespace OMA_A000126_Proof
 lemma mem_succ {n x : ℕ} (hn : 1 ≤ n) :
     x ∈ laymanSet (n + 1) ↔ ∃ y ∈ laymanSet n, x = y + 1 ∨ x = 2 * y + 1 := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  simp only [laymanSet, Finset.mem_union, Finset.mem_image]
-  constructor
-  · rintro (⟨y, hy, rfl⟩ | ⟨y, hy, rfl⟩)
-    · exact ⟨y, hy, Or.inl rfl⟩
-    · exact ⟨y, hy, Or.inr rfl⟩
-  · rintro ⟨y, hy, rfl | rfl⟩
-    · exact Or.inl ⟨y, hy, rfl⟩
-    · exact Or.inr ⟨y, hy, rfl⟩
+  simp [laymanSet]
+  aesop
 
 lemma add_one_mem {n y : ℕ} (hn : 1 ≤ n) (hy : y ∈ laymanSet n) : y + 1 ∈ laymanSet (n + 1) :=
   (mem_succ hn).mpr ⟨y, hy, Or.inl rfl⟩
@@ -131,19 +125,13 @@ lemma inter_eq (m : ℕ) (hm : 1 ≤ m) :
 
 lemma card_rec (m : ℕ) (hm : 1 ≤ m) :
     ((laymanSet (m + 3)).card : ℤ) = 2 * (laymanSet (m + 2)).card - (laymanSet m).card + 1 := by
-  have hA : ((laymanSet (m + 2)).image (fun x => x + 1)).card = (laymanSet (m + 2)).card :=
-    Finset.card_image_of_injective _ (fun a b h => by simpa using h)
-  have hB : ((laymanSet (m + 2)).image (fun x => 2 * x + 1)).card = (laymanSet (m + 2)).card :=
-    Finset.card_image_of_injective _ (fun a b (h : 2 * a + 1 = 2 * b + 1) => by omega)
-  have hI : (((laymanSet m).erase m).image (fun x => 2 * x + 3)).card = (laymanSet m).card - 1 := by
-    rw [Finset.card_image_of_injective _ (fun a b (h : 2 * a + 3 = 2 * b + 3) => by omega),
-      Finset.card_erase_of_mem (self_mem m hm)]
-  have hpos : 1 ≤ (laymanSet m).card := Finset.card_pos.mpr ⟨m, self_mem m hm⟩
-  have hu := Finset.card_union_add_card_inter ((laymanSet (m + 2)).image (fun x => x + 1))
-    ((laymanSet (m + 2)).image (fun x => 2 * x + 1))
-  rw [inter_eq m hm, hA, hB, hI] at hu
-  have hS : laymanSet (m + 3) = (laymanSet (m + 2)).image (fun x => x + 1) ∪ (laymanSet (m + 2)).image (fun x => 2 * x + 1) := rfl
-  rw [hS]
+  have hu : (laymanSet (m + 3)).card + _ = _ := Finset.card_union_add_card_inter
+    ((laymanSet (m + 2)).image (· + 1)) ((laymanSet (m + 2)).image (2 * · + 1))
+  rw [inter_eq m hm, Finset.card_image_of_injective _ (add_left_injective 1),
+    Finset.card_image_of_injective _ fun a b (h : 2 * a + 1 = 2 * b + 1) => by omega,
+    Finset.card_image_of_injective _ fun a b (h : 2 * a + 3 = 2 * b + 3) => by omega,
+    Finset.card_erase_of_mem (self_mem m hm)] at hu
+  have := Finset.card_pos.mpr ⟨m, self_mem m hm⟩
   omega
 
 end OMA_A000126_Proof
@@ -159,12 +147,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a000126.main := by
       | 2, _, _ => decide
       | 3, _, _ => decide
       | (m + 4), _, ih =>
-        rw [show m + 4 = (m + 1) + 3 by ring, card_rec (m + 1) (by omega),
-          ih (m + 1 + 2) (by omega) (by omega), ih (m + 1) (by omega) (by omega)]
-        rw [show m + 1 + 3 + 3 = (m + 5) + 2 by ring, Nat.fib_add_two (n := m + 5),
-          show m + 1 + 2 + 3 = m + 6 by ring, show m + 5 + 1 = m + 6 by ring,
-          show m + 1 + 3 = m + 4 by ring, Nat.fib_add_two (n := m + 4)]
-        push_cast; ring
+        rw [card_rec (m + 1) (by omega), ih (m + 1 + 2) (by omega) (by omega),
+          ih (m + 1) (by omega) (by omega)]
+        push_cast [Nat.fib_add_two]; ring
   intro n hn
   have := key n hn
   unfold a

@@ -4,8 +4,7 @@ open scoped Classical in
 lemma L {n r b : ℕ} {P : Finset (Finset (Fin n)) → Prop} :
     Hypergraph.extremalNumber n r P ≤ b ↔
       ∀ H ⊆ (univ : Finset (Fin n)).powersetCard r, P H → H.card ≤ b :=
-  ⟨fun h H h1 h2 => (le_sup (f := card) (by rw [mem_filter, mem_powerset]; exact ⟨h1, h2⟩)).trans h,
-    fun h => Finset.sup_le fun H hH => by rw [mem_filter, mem_powerset] at hH; exact h H hH.1 hH.2⟩
+  by simp [Hypergraph.extremalNumber]
 
 theorem OMA.solution : type_of% @Erdos712.erdos_712.variants.limit_exists := by
   classical
@@ -24,7 +23,7 @@ theorem OMA.solution : type_of% @Erdos712.erdos_712.variants.limit_exists := by
         rw [← card_filter, show (univ.filter fun v : Fin (n + 1) => v ∉ e) = eᶜ by ext; simp,
           card_compl, Fintype.card_fin, (mem_powersetCard.1 (h1 he)).2, one_mul]
       rw [← hs]
-      refine (sum_le_sum fun v _ => (?_ : (H.filter fun e => v ∉ e).card ≤ ex n)).trans_eq (by simp)
+      refine (sum_le_sum (g := fun _ => ex n) fun v _ => ?_).trans_eq (by simp)
       let f := v.succAboveEmb
       let G := ((univ : Finset (Fin n)).powersetCard r).filter (·.map f ∈ H)
       have hsub : (H.filter fun e => v ∉ e) ⊆ G.image (·.map f) := fun e he => by
@@ -49,7 +48,7 @@ theorem OMA.solution : type_of% @Erdos712.erdos_712.variants.limit_exists := by
     exact_mod_cast Nat.le_of_mul_le_mul_right h1 hc
   let b (m : ℕ) : ℝ := (ex (m + r) : ℝ) / ((m + r).choose r : ℕ)
   have h0 : ∀ m, 0 ≤ b m := fun _ => by positivity
-  have hd : BddBelow (Set.range b) := ⟨0, by rintro _ ⟨m, rfl⟩; exact h0 m⟩
+  have hd : BddBelow (Set.range b) := ⟨0, Set.forall_mem_range.mpr h0⟩
   refine ⟨⨅ m, b m, ⟨le_ciInf h0, (ciInf_le hd 0).trans ?_⟩, ?_⟩
   · have : ex r ≤ 1 := L.2 fun H h1 _ => (card_le_card h1).trans_eq (by simp)
     simpa [b] using (show (ex r : ℝ) ≤ 1 by exact_mod_cast this)

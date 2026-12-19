@@ -1,1110 +1,662 @@
 import OMAReductions.R_opg_a_generalization_of_vizings_theorem_R1
-/-
-Vizing (1964). Formal proof by Juan Pablo Traverso Gianini, copyright 2026.
-Source: https://github.com/LeanPool/lean-pool/blob/a4f5f32622c9ac445c04c7029bb667e8151eaf5d/LeanPool/Vizing/Main.lean
-Adaptation: six modules consolidated and registered edge-witness adapter added.
-Lean Pool: Copyright the Lean Pool contributors and the respective project authors.
-                                 Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-   1. Definitions.
-      'License' shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-      'Licensor' shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-      'Legal Entity' shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      'control' means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-      'You' (or 'Your') shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-      'Source' form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-      'Object' form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-      'Work' shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-      'Derivative Works' shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-      'Contribution' shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, 'submitted'
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as 'Not a Contribution.'
-      'Contributor' shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-      (d) If the Work includes a 'NOTICE' text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an 'AS IS' BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-   END OF TERMS AND CONDITIONS
-   APPENDIX: How to apply the Apache License to your work.
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets '[]'
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same 'printed page' as the copyright notice for easier
-      identification within third-party archives.
-   Copyright [yyyy] [name of copyright owner]
-   Licensed under the Apache License, Version 2.0 (the 'License');
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-       http://www.apache.org/licenses/LICENSE-2.0
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an 'AS IS' BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
--/
-section
-/-
-Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Juan Pablo Traverso Gianini
--/
-/-!
-# Partial edge colourings
-Basic definitions and extension operations for the fan-and-Kempe proof of Vizing's theorem.
--/
-section
-/-
-# Partial edge colourings
-Basic framework for Vizing's theorem: a *partial proper edge colouring* of a simple graph `G`
-is a symmetric partial function on pairs of vertices, defined only on edges, such that two
-distinct edges sharing a vertex never receive the same colour.
--/
-open SimpleGraph Finset
-namespace LeanPool.Vizing
-variable {V : Type*} [DecidableEq V] {C : Type*}
-/-- A partial proper edge colouring of `G` with colours in `C`. -/
-structure PEC (G : SimpleGraph V) (C : Type*) where
-  /-- The colour of the edge `u v`, if it is coloured. -/
-  col : V → V → Option C
-  col_symm : ∀ u v, col u v = col v u
-  col_adj : ∀ {u v γ}, col u v = some γ → G.Adj u v
-  col_proper : ∀ {u v w γ}, col u v = some γ → col u w = some γ → v = w
-namespace PEC
-variable {G : SimpleGraph V}
-/-- A colour is free at a vertex if no edge at that vertex carries it. -/
-def IsFree (c : PEC G C) (v : V) (γ : C) : Prop := ∀ u, c.col v u ≠ some γ
-/-- `c'` colours at least the edges that `c` colours. -/
-def Extends (c c' : PEC G C) : Prop := ∀ u v, c.col u v ≠ none → c'.col u v ≠ none
-omit [DecidableEq V] in
-lemma Extends.trans {c₁ c₂ c₃ : PEC G C} (h₁ : Extends c₁ c₂) (h₂ : Extends c₂ c₃) :
-    Extends c₁ c₃ := fun u v h => h₂ u v (h₁ u v h)
-omit [DecidableEq V] in
-/-- At every vertex there is a free colour, provided there are more colours than the maximum
-degree. -/
-lemma exists_free [Fintype V] [Fintype C] [DecidableRel G.Adj] (c : PEC G C)
-    (hcard : G.maxDegree < Fintype.card C)
-    (v : V) : ∃ γ, c.IsFree v γ := by
-  by_contra hcon
-  push Not at hcon
-  simp only [IsFree, not_forall, not_not] at hcon
-  choose g hg using hcon
-  have hginj : Set.InjOn g (univ : Finset C) := by
-    intro γ₁ _ γ₂ _ h
-    have : (some γ₁ : Option C) = some γ₂ := by rw [← hg γ₁, ← hg γ₂, h]
-    exact Option.some_injective _ this
-  have hmem : ∀ γ ∈ (univ : Finset C), g γ ∈ G.neighborFinset v := by
-    intro γ _
-    exact (mem_neighborFinset _ _ _).2 (c.col_adj (hg γ))
-  have hcards := Finset.card_le_card_of_injOn g hmem hginj
-  simp only [card_univ, card_neighborFinset_eq_degree] at hcards
-  exact absurd (hcards.trans (G.degree_le_maxDegree v)) (by omega)
-/- ### Updating a single edge -/
-/-- Change the colour of the edge `x y` (in both directions) to `o`. -/
-def updFun (f : V → V → Option C) (x y : V) (o : Option C) : V → V → Option C :=
-  fun u v => if (u = x ∧ v = y) ∨ (u = y ∧ v = x) then o else f u v
-lemma updFun_of_ne {f : V → V → Option C} {x y u v : V} (o : Option C)
-    (h : ¬((u = x ∧ v = y) ∨ (u = y ∧ v = x))) : updFun f x y o u v = f u v := if_neg h
-@[simp] lemma updFun_left {f : V → V → Option C} {x y : V} (o : Option C) :
-    updFun f x y o x y = o := if_pos (Or.inl ⟨rfl, rfl⟩)
-@[simp] lemma updFun_right {f : V → V → Option C} {x y : V} (o : Option C) :
-    updFun f x y o y x = o := if_pos (Or.inr ⟨rfl, rfl⟩)
-/-- Colour the (possibly already coloured) edge `x y` with a colour free at both endpoints. -/
-def setEdge (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
-    (hx : c.IsFree x γ) (hy : c.IsFree y γ) : PEC G C where
-  col := updFun c.col x y (some γ)
-  col_symm := by
-    intro u v
-    unfold updFun
-    by_cases h : (u = x ∧ v = y) ∨ (u = y ∧ v = x)
-    · rw [if_pos h, if_pos (by tauto)]
-    · rw [if_neg h, if_neg (by tauto)]
-      exact c.col_symm u v
-  col_adj := by
-    intro u v δ h
-    unfold updFun at h
-    by_cases hc : (u = x ∧ v = y) ∨ (u = y ∧ v = x)
-    · rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact hadj
-      · exact hadj.symm
-    · rw [if_neg hc] at h
-      exact c.col_adj h
-  col_proper := by
-    have key : ∀ u v δ, updFun c.col x y (some γ) u v = some δ →
-        ((u = x ∧ v = y) ∨ (u = y ∧ v = x)) ∨ c.col u v = some δ := by
-      intro u v δ h
-      unfold updFun at h
-      by_cases hc : (u = x ∧ v = y) ∨ (u = y ∧ v = x)
-      · exact Or.inl hc
-      · rw [if_neg hc] at h
-        exact Or.inr h
-    have hcol : ∀ u v δ, updFun c.col x y (some γ) u v = some δ →
-        (((u = x ∧ v = y) ∨ (u = y ∧ v = x)) → δ = γ) := by
-      intro u v δ h hc
-      unfold updFun at h
-      rw [if_pos hc] at h
-      exact (Option.some_injective _ h).symm
-    intro u v w δ h1 h2
-    rcases key u v δ h1 with hc1 | hc1 <;> rcases key u w δ h2 with hc2 | hc2
-    · rcases hc1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hc2 with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;>
-        subst_vars <;> rfl
-    · have hd1 := hcol u v δ h1 hc1
-      subst hd1
-      rcases hc1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact absurd hc2 (hx w)
-      · exact absurd hc2 (hy w)
-    · have hd2 := hcol u w δ h2 hc2
-      subst hd2
-      rcases hc2 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact absurd hc1 (hx v)
-      · exact absurd hc1 (hy v)
-    · exact c.col_proper hc1 hc2
-@[simp] lemma setEdge_col (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
-    (hx : c.IsFree x γ) (hy : c.IsFree y γ) :
-    (c.setEdge γ hadj hx hy).col = updFun c.col x y (some γ) := rfl
-lemma setEdge_col_of_ne_left (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
-    (hx : c.IsFree x γ) (hy : c.IsFree y γ) {w : V} (hwx : w ≠ x) (hwy : w ≠ y) (u : V) :
-    (c.setEdge γ hadj hx hy).col w u = c.col w u :=
-  updFun_of_ne _ (by tauto)
-lemma isFree_setEdge_of_ne (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
-    (hx : c.IsFree x γ) (hy : c.IsFree y γ) {w : V} (hwx : w ≠ x) (hwy : w ≠ y) (δ : C) :
-    (c.setEdge γ hadj hx hy).IsFree w δ ↔ c.IsFree w δ := by
-  constructor <;> intro h u hu
-  · exact h u (by rw [c.setEdge_col_of_ne_left γ hadj hx hy hwx hwy u]; exact hu)
-  · rw [c.setEdge_col_of_ne_left γ hadj hx hy hwx hwy u] at hu
-    exact h u hu
-lemma extends_setEdge (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
-    (hx : c.IsFree x γ) (hy : c.IsFree y γ) : Extends c (c.setEdge γ hadj hx hy) := by
-  intro u v h
-  simp only [setEdge_col, updFun]
-  split
-  · exact Option.some_ne_none _
-  · exact h
-end PEC
-end LeanPool.Vizing
-end
-end
-section
-/-
-Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Juan Pablo Traverso Gianini
--/
-/-
-# Components of graphs of maximum degree two
-A connected component of a graph with maximum degree at most `2` (a path or a cycle) contains
-at most two vertices of degree at most `1`.  This is the combinatorial input to the Kempe chain
-step of Vizing's theorem.
--/
-open SimpleGraph Finset
-namespace LeanPool.Vizing
-variable {V : Type*} [Fintype V] [DecidableEq V]
-omit [DecidableEq V] in
-/-- Degrees can only drop when passing to the induced graph on a connected component. -/
-lemma degree_toSimpleGraph_le {H : SimpleGraph V} [DecidableRel H.Adj]
-    (Cp : H.ConnectedComponent)
-    [∀ z : ↥Cp, Fintype (Cp.toSimpleGraph.neighborSet z)] (z : ↥Cp) :
-    Cp.toSimpleGraph.degree z ≤ H.degree z.1 := by
-  classical
-  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-  refine Finset.card_le_card_of_injOn (fun t => t.1) ?_ ?_
-  · intro t ht
-    simp only [Finset.mem_coe, mem_neighborFinset] at ht ⊢
-    exact ht
-  · intro t _ s _ h
-    exact Subtype.ext h
-omit [DecidableEq V] in
-/-- In a graph of maximum degree at most `2`, no connected component contains three distinct
-vertices of degree at most `1`. -/
-theorem no_three_endpoints {H : SimpleGraph V} [DecidableRel H.Adj]
-    (hdeg : ∀ z, H.degree z ≤ 2) {u v w : V} (huv : u ≠ v) (huw : u ≠ w) (hvw : v ≠ w)
-    (hu : H.degree u ≤ 1) (hv : H.degree v ≤ 1) (hw : H.degree w ≤ 1)
-    (h1 : H.Reachable u v) (h2 : H.Reachable u w) : False := by
-  classical
-  set Cp := H.connectedComponentMk u with hCp
-  have humem : u ∈ Cp := rfl
-  have hvmem : v ∈ Cp := (ConnectedComponent.sound h1.symm : _)
-  have hwmem : w ∈ Cp := (ConnectedComponent.sound h2.symm : _)
-  set K := Cp.toSimpleGraph with hK
-  have hKconn : K.Connected := Cp.connected_toSimpleGraph
-  set u' : ↥Cp := ⟨u, humem⟩ with hu'
-  set v' : ↥Cp := ⟨v, hvmem⟩ with hv'
-  set w' : ↥Cp := ⟨w, hwmem⟩ with hw'
-  have hdegK : ∀ z : ↥Cp, K.degree z ≤ H.degree z.1 := fun z => degree_toSimpleGraph_le Cp z
-  set N := Fintype.card ↥Cp with hN
-  set T : Finset ↥Cp := {u', v', w'} with hT
-  have hTcard : T.card = 3 := by
-    rw [hT, Finset.card_insert_of_notMem (by simp [hu', hv', hw', Subtype.ext_iff, huv, huw]),
-      Finset.card_insert_of_notMem (by simp [hv', hw', Subtype.ext_iff, hvw]),
-      Finset.card_singleton]
-  have hN3 : 3 ≤ N := by
-    rw [hN, ← Finset.card_univ, ← hTcard]
-    exact Finset.card_le_card (Finset.subset_univ T)
-  have hsum : ∑ z : ↥Cp, K.degree z ≤ 2 * N - 3 := by
-    have hsplit : ∑ z ∈ T, K.degree z + ∑ z ∈ (Finset.univ \ T), K.degree z
-        = ∑ z : ↥Cp, K.degree z := by
-      rw [add_comm]
-      exact Finset.sum_sdiff (Finset.subset_univ T)
-    have hT' : ∑ z ∈ T, K.degree z ≤ 3 := by
-      calc ∑ z ∈ T, K.degree z ≤ ∑ _z ∈ T, 1 := by
-            refine Finset.sum_le_sum ?_
-            intro z hz
-            rw [hT] at hz
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hz
-            rcases hz with rfl | rfl | rfl
-            · exact le_trans (hdegK _) hu
-            · exact le_trans (hdegK _) hv
-            · exact le_trans (hdegK _) hw
-        _ = 3 := by simp [hTcard]
-    have hR : ∑ z ∈ (Finset.univ \ T), K.degree z ≤ 2 * (N - 3) := by
-      calc ∑ z ∈ (Finset.univ \ T), K.degree z ≤ ∑ _z ∈ (Finset.univ \ T), 2 :=
-            Finset.sum_le_sum fun z _ => le_trans (hdegK z) (hdeg z.1)
-        _ = 2 * (N - 3) := by
-            rw [Finset.sum_const, Finset.card_univ_sdiff, smul_eq_mul, hTcard, mul_comm, ← hN]
+
+-- Step opg-a-generalization-of-vizings-theorem.R1.H1
+-- Credit: @xor2k
+
+open scoped Classical
+
+namespace VizingProof
+
+private def Proper {V : Type} [DecidableEq V] {r : ℕ}
+    (F : Finset (Finset V)) (c : Finset V → Fin (r + 1)) : Prop :=
+  ∀ e ∈ F, ∀ e' ∈ F, e ≠ e' → ∀ v, v ∈ e → v ∈ e' → c e ≠ c e'
+
+private def Missing {V : Type} [DecidableEq V] {r : ℕ}
+    (F : Finset (Finset V)) (c : Finset V → Fin (r + 1)) (v : V) (α : Fin (r + 1)) : Prop :=
+  ∀ e ∈ F, v ∈ e → c e ≠ α
+
+private lemma exists_missing {V : Type} [DecidableEq V] {r : ℕ}
+    (F : Finset (Finset V)) (c : Finset V → Fin (r + 1)) (v : V)
+    (hdeg : (F.filter (fun e => v ∈ e)).card ≤ r) :
+    ∃ α : Fin (r + 1), Missing F c v α := by
+  have hlt : ((F.filter (fun e => v ∈ e)).image c).card <
+      (Finset.univ : Finset (Fin (r + 1))).card := by
+    rw [Finset.card_univ, Fintype.card_fin]
+    exact Finset.card_image_le.trans_lt (Nat.lt_succ_of_le hdeg)
+  obtain ⟨α, _, hα⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+  refine ⟨α, fun e he hv hce => hα ?_⟩
+  rw [← hce]
+  exact Finset.mem_image_of_mem c (Finset.mem_filter.mpr ⟨he, hv⟩)
+
+private def IsFan {V : Type} [DecidableEq V] {r : ℕ}
+    (F : Finset (Finset V)) (c : Finset V → Fin (r + 1)) (x y : V) (L : List V) : Prop :=
+  L.Nodup ∧ (∃ h : L ≠ [], L.head h = y) ∧
+  ∀ (i : ℕ) (hi : i + 1 < L.length),
+    ({x, L[i + 1]} : Finset V) ∈ F ∧ Missing F c L[i] (c {x, L[i + 1]})
+
+private lemma not_mem_fan_center {V : Type} [DecidableEq V] {r : ℕ}
+    {F : Finset (Finset V)} {c : Finset V → Fin (r + 1)} {x y : V} {L : List V}
+    (hcard : ∀ e ∈ F, e.card = 2) (hxy : x ≠ y) (hfan : IsFan F c x y L) :
+    x ∉ L := by
+  intro hx
+  obtain ⟨i, hi, hxi⟩ := List.getElem_of_mem hx
+  rcases i with _ | i
+  · obtain ⟨hne, hhead⟩ := hfan.2.1
+    have h0 : L[0] = y := by rw [← List.head_eq_getElem_zero hne]; exact hhead
+    exact hxy (hxi.symm.trans h0)
+  · have hmem := (hfan.2.2 i hi).1
+    have hc2 := hcard _ hmem
+    rw [hxi, Finset.pair_eq_singleton, Finset.card_singleton] at hc2
     omega
-  have hhand : ∑ z : ↥Cp, K.degree z = 2 * #K.edgeFinset :=
-    K.sum_degrees_eq_twice_card_edges
-  have hedges : N ≤ #K.edgeFinset + 1 := by
-    have hc := hKconn.card_vert_le_card_edgeSet_add_one
-    rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← hN,
-      ← Set.toFinset_card, ← edgeFinset] at hc
-  omega
-end LeanPool.Vizing
-end
-section
-/-
-Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Juan Pablo Traverso Gianini
--/
-/-
-# Kempe chains for partial edge colourings
-Given a partial proper edge colouring `c` and two colours `a b`, the *Kempe graph* consists of
-the edges coloured `a` or `b`.  Swapping the two colours on the connected component of a vertex
-`x` produces another partial proper edge colouring, colouring exactly the same edges.
--/
-open SimpleGraph Finset
-namespace LeanPool.Vizing
-namespace PEC
-variable {V : Type*} {C : Type*}
-  {G : SimpleGraph V}
-/-- The subgraph consisting of the edges coloured `a` or `b`. -/
-def kempeGraph (c : PEC G C) (a b : C) : SimpleGraph V where
-  Adj u v := u ≠ v ∧ (c.col u v = some a ∨ c.col u v = some b)
-  symm.symm := by
-    rintro u v ⟨h1, h2⟩
-    refine ⟨h1.symm, ?_⟩
-    rwa [c.col_symm v u]
-  loopless := ⟨fun v h => h.1 rfl⟩
-lemma kempeGraph_adj {c : PEC G C} {a b : C} {u v : V} :
-    (c.kempeGraph a b).Adj u v ↔ u ≠ v ∧ (c.col u v = some a ∨ c.col u v = some b) := Iff.rfl
-lemma kempeGraph_adj_of_col {c : PEC G C} {a b : C} {u v : V}
-    (h : c.col u v = some a ∨ c.col u v = some b) : (c.kempeGraph a b).Adj u v := by
-  refine ⟨?_, h⟩
-  rcases h with h | h <;> exact (c.col_adj h).ne
-/-- Reachability in the Kempe graph propagates along edges coloured `a` or `b`. -/
-lemma reachable_of_col {c : PEC G C} {a b : C} {x u v : V}
-    (hu : (c.kempeGraph a b).Reachable x u)
-    (h : c.col u v = some a ∨ c.col u v = some b) : (c.kempeGraph a b).Reachable x v :=
-  hu.trans (kempeGraph_adj_of_col h).reachable
-section
-variable [DecidableEq C]
-open Classical in
-/-- The colour function after swapping `a` and `b` on the Kempe component of `x`. -/
-noncomputable def kempeSwapFun (c : PEC G C) (a b : C) (x : V) : V → V → Option C :=
-  fun u v => if (c.kempeGraph a b).Reachable x u ∧ (c.kempeGraph a b).Reachable x v
-    then (c.col u v).map (Equiv.swap a b) else c.col u v
-lemma kempeSwapFun_of_reachable (c : PEC G C) (a b : C) {x u : V}
-    (hu : (c.kempeGraph a b).Reachable x u) (v : V) :
-    c.kempeSwapFun a b x u v = (c.col u v).map (Equiv.swap a b) := by
-  classical
-  unfold kempeSwapFun
-  by_cases hv : (c.kempeGraph a b).Reachable x v
-  · rw [if_pos ⟨hu, hv⟩]
-  · rw [if_neg (by tauto)]
-    cases h : c.col u v with
-    | none => simp
-    | some γ =>
-      have hγa : γ ≠ a := by
-        rintro rfl
-        exact hv (reachable_of_col hu (Or.inl h))
-      have hγb : γ ≠ b := by
-        rintro rfl
-        exact hv (reachable_of_col hu (Or.inr h))
-      simp [Equiv.swap_apply_of_ne_of_ne hγa hγb]
-lemma kempeSwapFun_of_not_reachable (c : PEC G C) (a b : C) {x u : V}
-    (hu : ¬ (c.kempeGraph a b).Reachable x u) (v : V) :
-    c.kempeSwapFun a b x u v = c.col u v := by
-  classical
-  unfold kempeSwapFun
-  rw [if_neg (by tauto)]
-lemma kempeSwapFun_isSome (c : PEC G C) (a b : C) (x u v : V) :
-    (c.kempeSwapFun a b x u v = none) ↔ (c.col u v = none) := by
-  classical
-  by_cases hu : (c.kempeGraph a b).Reachable x u
-  · rw [kempeSwapFun_of_reachable c a b hu v]
-    cases c.col u v <;> simp
-  · rw [kempeSwapFun_of_not_reachable c a b hu v]
-/-- Swapping the colours `a` and `b` on the Kempe component of `x`. -/
-noncomputable def kempeSwap (c : PEC G C) (a b : C) (x : V) : PEC G C where
-  col := c.kempeSwapFun a b x
-  col_symm := by
-    classical
-    intro u v
-    unfold kempeSwapFun
-    by_cases h : (c.kempeGraph a b).Reachable x u ∧ (c.kempeGraph a b).Reachable x v
-    · rw [if_pos h, if_pos ⟨h.2, h.1⟩, c.col_symm u v]
-    · rw [if_neg h, if_neg (fun hh => h ⟨hh.2, hh.1⟩), c.col_symm u v]
-  col_adj := by
-    intro u v γ h
-    by_cases hu : (c.kempeGraph a b).Reachable x u
-    · rw [kempeSwapFun_of_reachable c a b hu v] at h
-      cases hc : c.col u v with
-      | none => rw [hc] at h; simp at h
-      | some δ => exact c.col_adj hc
-    · rw [kempeSwapFun_of_not_reachable c a b hu v] at h
-      exact c.col_adj h
-  col_proper := by
-    intro u v w γ h1 h2
-    by_cases hu : (c.kempeGraph a b).Reachable x u
-    · rw [kempeSwapFun_of_reachable c a b hu v] at h1
-      rw [kempeSwapFun_of_reachable c a b hu w] at h2
-      cases hcv : c.col u v with
-      | none => rw [hcv] at h1; simp at h1
-      | some δ =>
-        cases hcw : c.col u w with
-        | none => rw [hcw] at h2; simp at h2
-        | some ε =>
-          rw [hcv] at h1
-          rw [hcw] at h2
-          simp only [Option.map_some] at h1 h2
-          have : δ = ε := (Equiv.swap a b).injective (by
-            rw [Option.some_injective _ h1, Option.some_injective _ h2])
-          exact c.col_proper hcv (this ▸ hcw)
-    · rw [kempeSwapFun_of_not_reachable c a b hu v] at h1
-      rw [kempeSwapFun_of_not_reachable c a b hu w] at h2
-      exact c.col_proper h1 h2
-@[simp] lemma kempeSwap_col (c : PEC G C) (a b : C) (x : V) :
-    (c.kempeSwap a b x).col = c.kempeSwapFun a b x := rfl
-lemma extends_kempeSwap (c : PEC G C) (a b : C) (x : V) : Extends c (c.kempeSwap a b x) := by
-  intro u v h
-  rw [kempeSwap_col, ne_eq, kempeSwapFun_isSome]
-  exact h
-/-- On the Kempe component the free colours get swapped. -/
-lemma isFree_kempeSwap_of_reachable (c : PEC G C) (a b : C) {x v : V}
-    (hv : (c.kempeGraph a b).Reachable x v) (γ : C) :
-    (c.kempeSwap a b x).IsFree v γ ↔ c.IsFree v (Equiv.swap a b γ) := by
-  constructor
-  · intro h u hu
-    refine h u ?_
-    rw [kempeSwap_col, kempeSwapFun_of_reachable c a b hv u, hu]
-    simp
-  · intro h u hu
-    rw [kempeSwap_col, kempeSwapFun_of_reachable c a b hv u] at hu
-    cases hc : c.col v u with
-    | none => rw [hc] at hu; simp at hu
-    | some δ =>
-      rw [hc] at hu
-      simp only [Option.map_some, Option.some.injEq] at hu
-      refine h u ?_
-      rw [hc, ← hu]
-      simp
-/-- Off the Kempe component the free colours are unchanged. -/
-lemma isFree_kempeSwap_of_not_reachable (c : PEC G C) (a b : C) {x v : V}
-    (hv : ¬ (c.kempeGraph a b).Reachable x v) (γ : C) :
-    (c.kempeSwap a b x).IsFree v γ ↔ c.IsFree v γ := by
-  constructor
-  · intro h u hu
-    exact h u (by rw [kempeSwap_col, kempeSwapFun_of_not_reachable c a b hv u]; exact hu)
-  · intro h u hu
-    rw [kempeSwap_col, kempeSwapFun_of_not_reachable c a b hv u] at hu
-    exact h u hu
-end
-/- ### Degrees in the Kempe graph -/
-variable [Fintype V]
-lemma kempe_degree_le_two (c : PEC G C) (a b : C) [DecidableRel (c.kempeGraph a b).Adj] (v : V) :
-    (c.kempeGraph a b).degree v ≤ 2 := by
-  classical
-  rw [← card_neighborFinset_eq_degree]
-  have hsub : (c.kempeGraph a b).neighborFinset v ⊆
-      ((c.kempeGraph a b).neighborFinset v).filter (fun u => c.col v u = some a) ∪
-      ((c.kempeGraph a b).neighborFinset v).filter (fun u => c.col v u = some b) := by
-    intro u hu
-    have hu' := hu
-    rw [mem_neighborFinset, kempeGraph_adj] at hu'
-    rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
-    rcases hu'.2 with h | h
-    · exact Or.inl ⟨hu, h⟩
-    · exact Or.inr ⟨hu, h⟩
-  have hcarda : (((c.kempeGraph a b).neighborFinset v).filter
-      (fun u => c.col v u = some a)).card ≤ 1 := by
-    rw [Finset.card_le_one]
-    intro p hp q hq
-    rw [Finset.mem_filter] at hp hq
-    exact c.col_proper hp.2 hq.2
-  have hcardb : (((c.kempeGraph a b).neighborFinset v).filter
-      (fun u => c.col v u = some b)).card ≤ 1 := by
-    rw [Finset.card_le_one]
-    intro p hp q hq
-    rw [Finset.mem_filter] at hp hq
-    exact c.col_proper hp.2 hq.2
-  calc ((c.kempeGraph a b).neighborFinset v).card
-      ≤ _ := Finset.card_le_card hsub
-    _ ≤ _ := Finset.card_union_le _ _
-    _ ≤ 2 := by omega
-lemma kempe_degree_le_one_of_isFree (c : PEC G C) {a b : C} [DecidableRel (c.kempeGraph a b).Adj]
-    {v : V} {γ : C} (hγ : γ = a ∨ γ = b) (hfree : c.IsFree v γ) :
-    (c.kempeGraph a b).degree v ≤ 1 := by
-  classical
-  rw [← card_neighborFinset_eq_degree, Finset.card_le_one]
-  intro p hp q hq
-  rw [mem_neighborFinset, kempeGraph_adj] at hp hq
-  rcases hγ with rfl | rfl
-  · rcases hp.2 with h | h
-    · exact absurd h (hfree p)
-    · rcases hq.2 with h' | h'
-      · exact absurd h' (hfree q)
-      · exact c.col_proper h h'
-  · rcases hp.2 with h | h
-    · rcases hq.2 with h' | h'
-      · exact c.col_proper h h'
-      · exact absurd h' (hfree q)
-    · exact absurd h (hfree p)
-end PEC
-end LeanPool.Vizing
-end
-section
-/-
-Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Juan Pablo Traverso Gianini
--/
-/-
-# Vizing fans
-A *fan* at a vertex `x` starting at an uncoloured edge `x y` is a sequence of distinct
-neighbours `f 0 = y, f 1, …, f n` of `x` such that the colour of `x (f (i+1))` is free at
-`f i`.  Rotating a fan whose last vertex misses a colour that is also missing at `x` colours
-the edge `x y`.
--/
-open SimpleGraph Finset
-namespace LeanPool.Vizing
-namespace PEC
-variable {V : Type*} [Fintype V] [DecidableEq V] {C : Type*} [DecidableEq C]
-  {G : SimpleGraph V}
-/-- `f 0, …, f n` is a fan at `x` for the uncoloured edge `x y`. -/
-structure IsFan (c : PEC G C) (x y : V) (n : ℕ) (f : ℕ → V) : Prop where
-  start : f 0 = y
-  uncoloured : c.col x y = none
-  adj : ∀ i ≤ n, G.Adj x (f i)
-  inj : ∀ i ≤ n, ∀ j ≤ n, f i = f j → i = j
-  step : ∀ i < n, ∃ γ, c.col x (f (i + 1)) = some γ ∧ c.IsFree (f i) γ
-omit [DecidableEq V] [DecidableEq C] in
-/-- A fan has at most `Fintype.card V` vertices. -/
-lemma IsFan.length_le {c : PEC G C} {x y : V} {n : ℕ} {f : ℕ → V} (h : c.IsFan x y n f) :
-    n ≤ Fintype.card V := by
-  classical
-  have hcard : (Finset.range (n + 1)).card ≤ (Finset.univ : Finset V).card := by
-    refine Finset.card_le_card_of_injOn f (fun i _ => Finset.mem_univ _) ?_
-    intro i hi j hj hij
-    simp only [Finset.coe_range, Set.mem_Iio] at hi hj
-    exact h.inj i (by omega) j (by omega) hij
-  simp only [Finset.card_range, Finset.card_univ] at hcard
-  omega
-omit [Fintype V] [DecidableEq V] [DecidableEq C] in
-/-- Rotating a fan: if some colour `b` is free both at `x` and at the last vertex of the fan,
-then the uncoloured edge `x y` can be coloured (after recolouring the fan edges). -/
-lemma fan_rotate (x y : V) (f : ℕ → V) : ∀ (n : ℕ) (c : PEC G C) (b : C), c.IsFan x y n f →
-    c.IsFree x b → c.IsFree (f n) b → ∃ c' : PEC G C, Extends c c' ∧ c'.col x y ≠ none := by
-  classical
-  intro n
-  induction n with
-  | zero =>
-    intro c b hf hbx hbn
-    have hy : y = f 0 := hf.start.symm
-    subst hy
-    refine ⟨c.setEdge b (hf.adj 0 le_rfl) hbx hbn, c.extends_setEdge b (hf.adj 0 le_rfl) hbx hbn,
-      ?_⟩
-    rw [setEdge_col, updFun_left]
-    exact Option.some_ne_none _
-  | succ n ih =>
-    intro c b hf hbx hbn
-    obtain ⟨γ, hγ, hγfree⟩ := hf.step n (Nat.lt_succ_self n)
-    have hadj : G.Adj x (f (n + 1)) := hf.adj (n + 1) le_rfl
-    have hnex : ∀ i, i ≤ n + 1 → f i ≠ x := fun i hi => (hf.adj i hi).ne'
-    have hnelast : ∀ i, i ≤ n → f i ≠ f (n + 1) := by
-      intro i hi hcon
-      have := hf.inj i (by omega) (n + 1) le_rfl hcon
-      omega
-    set c1 := c.setEdge b hadj hbx hbn with hc1
-    have hcolne : ∀ w u, w ≠ x → w ≠ f (n + 1) → c1.col w u = c.col w u := fun w u hw hw' =>
-      c.setEdge_col_of_ne_left b hadj hbx hbn hw hw' u
-    have hcolx : ∀ u, u ≠ f (n + 1) → c1.col x u = c.col x u := by
-      intro u hu
-      rw [hc1, setEdge_col]
-      exact updFun_of_ne _ (by
-        rintro (⟨-, h⟩ | ⟨h, -⟩)
-        · exact hu h
-        · exact hadj.ne h)
-    have hbγ : b ≠ γ := by
-      rintro rfl
-      exact hbx _ hγ
-    -- the fan of length `n` survives the recolouring of the last fan edge
-    have hfan1 : c1.IsFan x y n f := by
-      refine ⟨hf.start, ?_, fun i hi => hf.adj i (by omega),
-        fun i hi j hj hij => hf.inj i (by omega) j (by omega) hij, ?_⟩
-      · rw [← hf.start, hcolx (f 0) (hnelast 0 (by omega))]
-        rw [hf.start]
-        exact hf.uncoloured
-      · intro i hi
-        obtain ⟨δ, hδ, hδfree⟩ := hf.step i (by omega)
-        refine ⟨δ, ?_, ?_⟩
-        · rw [hcolx (f (i + 1)) (hnelast (i + 1) (by omega))]
-          exact hδ
-        · rw [hc1, c.isFree_setEdge_of_ne b hadj hbx hbn (hnex i (by omega))
-            (hnelast i (by omega)) δ]
-          exact hδfree
-    have hγx : c1.IsFree x γ := by
-      intro u hu
-      by_cases hcase : u = f (n + 1)
-      · subst hcase
-        rw [hc1, setEdge_col, updFun_left] at hu
-        exact hbγ (Option.some_injective _ hu)
-      · rw [hcolx u hcase] at hu
-        exact hcase (c.col_proper hu hγ)
-    have hγn : c1.IsFree (f n) γ := by
-      rw [hc1, c.isFree_setEdge_of_ne b hadj hbx hbn (hnex n (by omega))
-        (hnelast n le_rfl) γ]
-      exact hγfree
-    obtain ⟨c', hext, hcol'⟩ := ih c1 γ hfan1 hγx hγn
-    exact ⟨c', (c.extends_setEdge b hadj hbx hbn).trans hext, hcol'⟩
-omit [Fintype V] [DecidableEq V] [DecidableEq C] in
-/-- Existence of a maximal fan. -/
-lemma exists_maximal_fan [Finite V] (c : PEC G C) {x y : V}
-    (hadj : G.Adj x y) (hnone : c.col x y = none) :
-    ∃ (n : ℕ) (f : ℕ → V), c.IsFan x y n f ∧
-      ∀ (m : ℕ) (g : ℕ → V), c.IsFan x y m g → m ≤ n := by
-  classical
-  let : Fintype V := Fintype.ofFinite V
-  set P : ℕ → Prop := fun n => ∃ g : ℕ → V, c.IsFan x y n g with hP
-  have hP0 : P 0 := by
-    refine ⟨fun _ => y, rfl, hnone, fun i _ => hadj, ?_, ?_⟩
-    · intro i hi j hj _
-      omega
-    · intro i hi
-      omega
-  set N := Fintype.card V with hN
-  have hspec : P (Nat.findGreatest P N) := Nat.findGreatest_spec (Nat.zero_le _) hP0
-  refine ⟨Nat.findGreatest P N, hspec.choose, hspec.choose_spec, ?_⟩
-  intro m g hg
-  by_contra hcon
-  push Not at hcon
-  exact Nat.findGreatest_is_greatest hcon hg.length_le ⟨g, hg⟩
-end PEC
-end LeanPool.Vizing
-end
-section
-/-
-Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Juan Pablo Traverso Gianini
--/
-/-
-# The Vizing extension step
-Given a partial proper edge colouring with `Δ + 1` colours and an uncoloured edge `x y`, one can
-recolour so that `x y` becomes coloured and no edge loses its colour.  This is the heart of
-Vizing's theorem: a maximal fan at `x` is rotated, after a Kempe chain interchange if needed.
--/
-open SimpleGraph Finset
-namespace LeanPool.Vizing
-namespace PEC
-variable {V : Type*} {C : Type*}
-  {G : SimpleGraph V}
-section
-variable [DecidableEq C]
-/-- A fan survives a Kempe interchange of `a` and `b` (where `a` is free at `x`) up to the first
-index at which the fan edge is coloured `b` and the interchange separates `f i` from `x`. -/
-lemma isFan_kempeSwap (c : PEC G C) {x y : V} {n : ℕ} {f : ℕ → V} (hfan : c.IsFan x y n f)
-    {a b : C} (ha : c.IsFree x a) (w : V) {m : ℕ} (hm : m ≤ n)
-    (hbreak : ∀ i < m, c.col x (f (i + 1)) = some b →
-      ((c.kempeGraph a b).Reachable w (f i) ↔ (c.kempeGraph a b).Reachable w x)) :
-    (c.kempeSwap a b w).IsFan x y m f := by
-  classical
-  refine ⟨hfan.start, ?_, fun i hi => hfan.adj i (hi.trans hm),
-    fun i hi j hj hij => hfan.inj i (hi.trans hm) j (hj.trans hm) hij, ?_⟩
-  · by_cases hxw : (c.kempeGraph a b).Reachable w x
-    · rw [kempeSwap_col, kempeSwapFun_of_reachable c a b hxw y, hfan.uncoloured]
-      rfl
-    · rw [kempeSwap_col, kempeSwapFun_of_not_reachable c a b hxw y]
-      exact hfan.uncoloured
+
+private lemma isFan_take {V : Type} [DecidableEq V] {r : ℕ}
+    {F : Finset (Finset V)} {c : Finset V → Fin (r + 1)} {x y : V} {L : List V}
+    (hfan : IsFan F c x y L) (m : ℕ) (hm : m < L.length) :
+    IsFan F c x y (L.take (m + 1)) := by
+  refine ⟨hfan.1.sublist (List.take_sublist _ _), ?_, ?_⟩
+  · have hlen : (L.take (m + 1)).length = m + 1 := by simp [Nat.min_eq_left (Nat.succ_le_of_lt hm)]
+    have hne : L.take (m + 1) ≠ [] := by intro h; rw [h] at hlen; simp at hlen
+    refine ⟨hne, ?_⟩
+    rw [List.head_eq_getElem_zero hne]
+    simp only [List.getElem_take]
+    obtain ⟨hneL, hheadL⟩ := hfan.2.1
+    rw [← List.head_eq_getElem_zero hneL]
+    exact hheadL
   · intro i hi
-    obtain ⟨γ, hγ, hγfree⟩ := hfan.step i (hi.trans_le hm)
-    have hγa : γ ≠ a := by
-      rintro rfl
-      exact ha _ hγ
-    by_cases hxw : (c.kempeGraph a b).Reachable w x
-    · refine ⟨Equiv.swap a b γ, ?_, ?_⟩
-      · rw [kempeSwap_col, kempeSwapFun_of_reachable c a b hxw (f (i + 1)), hγ]
-        rfl
-      · by_cases hiw : (c.kempeGraph a b).Reachable w (f i)
-        · rw [isFree_kempeSwap_of_reachable c a b hiw]
-          simpa using hγfree
-        · have hγb : γ ≠ b := by
-            rintro rfl
-            exact hiw ((hbreak i hi hγ).2 hxw)
-          rw [isFree_kempeSwap_of_not_reachable c a b hiw,
-            Equiv.swap_apply_of_ne_of_ne hγa hγb]
-          exact hγfree
-    · refine ⟨γ, ?_, ?_⟩
-      · rw [kempeSwap_col, kempeSwapFun_of_not_reachable c a b hxw (f (i + 1))]
-        exact hγ
-      · by_cases hiw : (c.kempeGraph a b).Reachable w (f i)
-        · have hγb : γ ≠ b := by
-            rintro rfl
-            exact hxw ((hbreak i hi hγ).1 hiw)
-          rw [isFree_kempeSwap_of_reachable c a b hiw,
-            Equiv.swap_apply_of_ne_of_ne hγa hγb]
-          exact hγfree
-        · rw [isFree_kempeSwap_of_not_reachable c a b hiw]
-          exact hγfree
-end
-variable [Fintype V] [Fintype C]
-/-- **Vizing's extension step.** -/
-theorem vizing_step [DecidableRel G.Adj] (c : PEC G C) (hcard : G.maxDegree < Fintype.card C)
-    {x y : V} (hadj : G.Adj x y) (hnone : c.col x y = none) :
-    ∃ c' : PEC G C, Extends c c' ∧ c'.col x y ≠ none := by
-  classical
-  obtain ⟨n, f, hfan, hmax⟩ := c.exists_maximal_fan hadj hnone
-  obtain ⟨a, ha⟩ := c.exists_free hcard x
-  obtain ⟨b, hb⟩ := c.exists_free hcard (f n)
-  by_cases han : c.IsFree (f n) a
-  · exact fan_rotate x y f n c a hfan ha han
-  by_cases hbx : c.IsFree x b
-  · exact fan_rotate x y f n c b hfan hbx hb
-  -- `b` is used at `x`, on an edge of the fan
-  obtain ⟨z, hz⟩ : ∃ z, c.col x z = some b := by
-    by_contra hcon
-    push Not at hcon
-    exact hbx hcon
-  have hzadj : G.Adj x z := c.col_adj hz
-  have hzfan : ∃ i ≤ n, f i = z := by
-    by_contra hcon
-    push Not at hcon
-    set g : ℕ → V := fun i => if i = n + 1 then z else f i with hg
-    have hgi : ∀ i, i ≤ n → g i = f i := fun i hi => if_neg (by omega)
-    have hgn1 : g (n + 1) = z := if_pos rfl
-    have hgfan : c.IsFan x y (n + 1) g := by
-      refine ⟨by rw [hgi 0 (by omega)]; exact hfan.start, hfan.uncoloured, ?_, ?_, ?_⟩
-      · intro i hi
-        rcases Nat.lt_or_ge i (n + 1) with h | h
-        · rw [hgi i (by omega)]
-          exact hfan.adj i (by omega)
-        · have hin : i = n + 1 := by omega
-          subst hin
-          rw [hgn1]
-          exact hzadj
-      · intro i hi j hj hij
-        rcases Nat.lt_or_ge i (n + 1) with h | h <;> rcases Nat.lt_or_ge j (n + 1) with h' | h'
-        · rw [hgi i (by omega), hgi j (by omega)] at hij
-          exact hfan.inj i (by omega) j (by omega) hij
-        · exfalso
-          have hjn : j = n + 1 := by omega
-          subst hjn
-          rw [hgi i (by omega), hgn1] at hij
-          exact hcon i (by omega) hij
-        · exfalso
-          have hin : i = n + 1 := by omega
-          subst hin
-          rw [hgi j (by omega), hgn1] at hij
-          exact hcon j (by omega) hij.symm
-        · omega
-      · intro i hi
-        rcases Nat.lt_or_ge i n with h | h
-        · obtain ⟨γ, hγ, hγfree⟩ := hfan.step i h
-          exact ⟨γ, by rw [hgi (i + 1) (by omega)]; exact hγ,
-            by rw [hgi i (by omega)]; exact hγfree⟩
-        · have hin : i = n := by omega
-          subst hin
-          exact ⟨b, by rw [hgn1]; exact hz, by rw [hgi _ le_rfl]; exact hb⟩
-    have := hmax (n + 1) g hgfan
-    omega
-  obtain ⟨i, hin, hiz⟩ := hzfan
-  have hi0 : i ≠ 0 := by
-    rintro rfl
-    rw [hfan.start] at hiz
-    rw [hiz] at hnone
-    rw [hnone] at hz
-    simp at hz
-  obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-  have hbxcol : c.col x (f (j + 1)) = some b := by rw [hiz]; exact hz
-  have hbj : c.IsFree (f j) b := by
-    obtain ⟨γ, hγ, hγfree⟩ := hfan.step j (by omega)
-    have hγb : γ = b := Option.some_injective _ (by rw [← hγ, hbxcol])
-    rw [← hγb]
-    exact hγfree
-  have hxfn : x ≠ f n := (hfan.adj n le_rfl).ne
-  have hxfj : x ≠ f j := (hfan.adj j (by omega)).ne
-  have hfnfj : f n ≠ f j := by
-    intro h
-    have := hfan.inj n le_rfl j (by omega) h
-    omega
-  have hdeg2 : ∀ v, (c.kempeGraph a b).degree v ≤ 2 := c.kempe_degree_le_two a b
-  have hdegx : (c.kempeGraph a b).degree x ≤ 1 :=
-    c.kempe_degree_le_one_of_isFree (Or.inl rfl) ha
-  have hdegn : (c.kempeGraph a b).degree (f n) ≤ 1 :=
-    c.kempe_degree_le_one_of_isFree (Or.inr rfl) hb
-  have hdegj : (c.kempeGraph a b).degree (f j) ≤ 1 :=
-    c.kempe_degree_le_one_of_isFree (Or.inr rfl) hbj
-  by_cases hRn : (c.kempeGraph a b).Reachable x (f n)
-  · -- the Kempe chain from `x` ends at `f n`; interchange on the component of `f j` instead
-    have hRj : ¬ (c.kempeGraph a b).Reachable x (f j) := fun hRj =>
-      no_three_endpoints hdeg2 hxfn hxfj hfnfj hdegx hdegn hdegj hRn hRj
-    have hxnotR : ¬ (c.kempeGraph a b).Reachable (f j) x := fun h => hRj h.symm
-    have hfan2 : (c.kempeSwap a b (f j)).IsFan x y j f := by
-      refine c.isFan_kempeSwap hfan ha (f j) (by omega) ?_
-      intro i' hi' hcol
-      exfalso
-      have h1 : f (i' + 1) = f (j + 1) := c.col_proper hcol hbxcol
-      have h2 := hfan.inj (i' + 1) (by omega) (j + 1) (by omega) h1
-      omega
-    have hax : (c.kempeSwap a b (f j)).IsFree x a :=
-      (isFree_kempeSwap_of_not_reachable c a b hxnotR a).2 ha
-    have hajfree : (c.kempeSwap a b (f j)).IsFree (f j) a :=
-      (isFree_kempeSwap_of_reachable c a b (Reachable.refl _) a).2 (by simpa using hbj)
-    obtain ⟨c', hext, hcol'⟩ := fan_rotate x y f j _ a hfan2 hax hajfree
-    exact ⟨c', (c.extends_kempeSwap a b (f j)).trans hext, hcol'⟩
-  · -- interchange on the component of `x`
-    have hxR : (c.kempeGraph a b).Reachable x x := Reachable.refl x
-    have hbx1 : (c.kempeSwap a b x).IsFree x b :=
-      (isFree_kempeSwap_of_reachable c a b hxR b).2 (by simpa using ha)
-    by_cases hRj : (c.kempeGraph a b).Reachable x (f j)
-    · have hfan2 : (c.kempeSwap a b x).IsFan x y n f := by
-        refine c.isFan_kempeSwap hfan ha x le_rfl ?_
-        intro i' hi' hcol
-        have h1 : f (i' + 1) = f (j + 1) := c.col_proper hcol hbxcol
-        have h2 := hfan.inj (i' + 1) (by omega) (j + 1) (by omega) h1
-        have h3 : i' = j := by omega
-        subst h3
-        exact ⟨fun _ => hxR, fun _ => hRj⟩
-      have hbn1 : (c.kempeSwap a b x).IsFree (f n) b :=
-        (isFree_kempeSwap_of_not_reachable c a b hRn b).2 hb
-      obtain ⟨c', hext, hcol'⟩ := fan_rotate x y f n _ b hfan2 hbx1 hbn1
-      exact ⟨c', (c.extends_kempeSwap a b x).trans hext, hcol'⟩
-    · have hfan2 : (c.kempeSwap a b x).IsFan x y j f := by
-        refine c.isFan_kempeSwap hfan ha x (by omega) ?_
-        intro i' hi' hcol
-        exfalso
-        have h1 : f (i' + 1) = f (j + 1) := c.col_proper hcol hbxcol
-        have h2 := hfan.inj (i' + 1) (by omega) (j + 1) (by omega) h1
+    have hlen : (L.take (m + 1)).length = m + 1 := by simp [Nat.min_eq_left (Nat.succ_le_of_lt hm)]
+    have hiL : i + 1 < L.length := by omega
+    simpa [List.getElem_take] using hfan.2.2 i hiL
+
+private lemma isFan_concat {V : Type} [DecidableEq V] {r : ℕ}
+    {F : Finset (Finset V)} {c : Finset V → Fin (r + 1)} {x y w : V} {L : List V}
+    (hfan : IsFan F c x y L) (hw : w ∉ L) (hedge : ({x, w} : Finset V) ∈ F)
+    (hmiss : Missing F c (L[L.length - 1]'(by
+      obtain ⟨hne, _⟩ := hfan.2.1
+      have := List.length_pos_iff_ne_nil.mpr hne
+      omega)) (c {x, w})) :
+    IsFan F c x y (L ++ [w]) := by
+  obtain ⟨hne, hhead⟩ := hfan.2.1
+  have hLpos : 0 < L.length := List.length_pos_iff_ne_nil.mpr hne
+  refine ⟨List.nodup_append.mpr ⟨hfan.1, List.nodup_singleton w, fun a ha b hb hab => by
+    simp only [List.mem_singleton] at hb; subst hb; subst hab; exact hw ha⟩, ?_, ?_⟩
+  · refine ⟨by simp, ?_⟩
+    rw [List.head_append_of_ne_nil hne]
+    exact hhead
+  · intro i hi
+    simp only [List.length_append, List.length_singleton] at hi
+    by_cases hlt : i + 1 < L.length
+    · have hi' : i < L.length := by omega
+      rw [List.getElem_append_left hi', List.getElem_append_left hlt]
+      exact hfan.2.2 i hlt
+    · have heq : i + 1 = L.length := by omega
+      have hi_eq : i = L.length - 1 := by omega
+      have hi' : i < L.length := by omega
+      rw [List.getElem_append_left hi']
+      have hget : (L ++ [w])[i + 1]'(by simp; omega) = w := by
+        rw [List.getElem_append_right (by omega)]
+        simp [heq]
+      rw [hget]
+      refine ⟨hedge, ?_⟩
+      simpa [hi_eq] using hmiss
+
+private lemma shiftFan {V : Type} [DecidableEq V] {r : ℕ}
+    {F : Finset (Finset V)} {x y : V}
+    (hcard : ∀ e ∈ F, e.card = 2) (hxy : x ≠ y) (hnotmem : ({x, y} : Finset V) ∉ F) :
+    ∀ (n : ℕ) (L : List V) (c : Finset V → Fin (r + 1)) (β : Fin (r + 1))
+      (hlen : L.length = n + 1),
+      Proper F c →
+      IsFan F c x y L →
+      Missing F c x β →
+      Missing F c (L[n]'(by omega)) β →
+      ∃ c' : Finset V → Fin (r + 1), Proper (insert {x, y} F) c'
+  | 0, L, c, β, hlen, hprop, hfan, hmx, hmL => by
+    have hy0 : L[0]'(by omega) = y := by
+      obtain ⟨hne, hhead⟩ := hfan.2.1
+      rw [← List.head_eq_getElem_zero hne]
+      exact hhead
+    rw [hy0] at hmL
+    refine ⟨Function.update c {x, y} β, ?_⟩
+    intro e he e' he' hne v hve hve'
+    by_cases he0 : e = {x, y}
+    · subst he0
+      have he'F : e' ∈ F := (Finset.mem_insert.mp he').resolve_left hne.symm
+      rw [Function.update_self, Function.update_of_ne hne.symm]
+      rcases Finset.mem_insert.mp hve with rfl | hvy
+      · exact (hmx e' he'F hve').symm
+      · rw [Finset.mem_singleton.mp hvy] at hve'
+        exact (hmL e' he'F hve').symm
+    · have heF : e ∈ F := (Finset.mem_insert.mp he).resolve_left he0
+      by_cases he'0 : e' = {x, y}
+      · subst he'0
+        rw [Function.update_self, Function.update_of_ne he0]
+        rcases Finset.mem_insert.mp hve' with rfl | hvy
+        · exact hmx e heF hve
+        · rw [Finset.mem_singleton.mp hvy] at hve
+          exact hmL e heF hve
+      · have he'F : e' ∈ F := (Finset.mem_insert.mp he').resolve_left he'0
+        rw [Function.update_of_ne he0, Function.update_of_ne he'0]
+        exact hprop e heF e' he'F hne v hve hve'
+  | n + 1, L, c, β, hlen, hprop, hfan, hmx, hmL => by
+    let u : V := L[n]'(by omega)
+    let v : V := L[n + 1]'(by omega)
+    have hstep := hfan.2.2 n (by omega)
+    have hxvF : ({x, v} : Finset V) ∈ F := hstep.1
+    set γ : Fin (r + 1) := c {x, v}
+    have hmuγ : Missing F c u γ := hstep.2
+    have hγneβ : γ ≠ β := hmx {x, v} hxvF (by simp)
+    have hxnotL : x ∉ L := not_mem_fan_center hcard hxy hfan
+    let c₁ : Finset V → Fin (r + 1) := Function.update c {x, v} β
+    have hprop₁ : Proper F c₁ := by
+      intro e he e' he' hne w hwe hwe'
+      dsimp only [c₁]
+      by_cases hexv : e = {x, v}
+      · subst hexv
+        rw [Function.update_self, Function.update_of_ne hne.symm]
+        rcases Finset.mem_insert.mp hwe with rfl | hwv
+        · exact (hmx e' he' hwe').symm
+        · rw [Finset.mem_singleton.mp hwv] at hwe'
+          exact (hmL e' he' hwe').symm
+      · by_cases he'xv : e' = {x, v}
+        · subst he'xv
+          rw [Function.update_self, Function.update_of_ne hexv]
+          rcases Finset.mem_insert.mp hwe' with rfl | hwv
+          · exact hmx e he hwe
+          · rw [Finset.mem_singleton.mp hwv] at hwe
+            exact hmL e he hwe
+        · rw [Function.update_of_ne hexv, Function.update_of_ne he'xv]
+          exact hprop e he e' he' hne w hwe hwe'
+    have hmxγ : Missing F c₁ x γ := by
+      intro e he hxe
+      dsimp only [c₁]
+      by_cases hexv : e = {x, v}
+      · subst hexv
+        rw [Function.update_self]
+        exact hγneβ.symm
+      · rw [Function.update_of_ne hexv]
+        exact hprop e he {x, v} hxvF hexv x hxe (by simp)
+    have hnotmem_pair : ∀ j (hj : j < n + 1), L[j]'(by omega) ∉ ({x, v} : Finset V) := by
+      intro j hj hmem
+      rcases Finset.mem_insert.mp hmem with h1 | h2
+      · exact hxnotL (h1 ▸ List.getElem_mem _)
+      · have heq : L[j]'(by omega) = L[n + 1]'(by omega) := Finset.mem_singleton.mp h2
+        have hidx := (List.Nodup.getElem_inj_iff hfan.1).mp heq
         omega
-      have hbj1 : (c.kempeSwap a b x).IsFree (f j) b :=
-        (isFree_kempeSwap_of_not_reachable c a b hRj b).2 hbj
-      obtain ⟨c', hext, hcol'⟩ := fan_rotate x y f j _ b hfan2 hbx1 hbj1
-      exact ⟨c', (c.extends_kempeSwap a b x).trans hext, hcol'⟩
-end PEC
-end LeanPool.Vizing
-end
-section
-/-
-Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Juan Pablo Traverso Gianini
--/
-/-
-# Vizing's theorem, upper bound
-Iterating the extension step colours all edges, giving a proper edge colouring with
-`Δ + 1` colours; equivalently, the line graph is `(Δ + 1)`-colourable.
--/
-open SimpleGraph Finset
-namespace LeanPool.Vizing
-namespace PEC
-variable {V : Type*} [Fintype V] [DecidableEq V] {C : Type*} [Fintype C] [DecidableEq C]
-  {G : SimpleGraph V}
-/-- The colouring that colours nothing. -/
-def empty (G : SimpleGraph V) (C : Type*) : PEC G C where
-  col := fun _ _ => none
-  col_symm := fun _ _ => rfl
-  col_adj := by intro u v γ h; exact absurd h (by simp)
-  col_proper := by intro u v w γ h; exact absurd h (by simp)
-/-- The set of (ordered) uncoloured edges. -/
-noncomputable def uncoloured [DecidableRel G.Adj] (c : PEC G C) : Finset (V × V) :=
-  {p ∈ (Finset.univ : Finset (V × V)) | G.Adj p.1 p.2 ∧ c.col p.1 p.2 = none}
-omit [DecidableEq V] [Fintype C] [DecidableEq C] in
-lemma mem_uncoloured [DecidableRel G.Adj] (c : PEC G C) (p : V × V) :
-    p ∈ c.uncoloured ↔ G.Adj p.1 p.2 ∧ c.col p.1 p.2 = none := by
-  classical
-  simp [uncoloured]
-omit [DecidableEq V] [DecidableEq C] in
-/-- Every graph has a proper edge colouring with more than `Δ` colours. -/
-theorem exists_total [DecidableRel G.Adj] (hcard : G.maxDegree < Fintype.card C) :
-    ∃ c : PEC G C, ∀ u v, G.Adj u v → c.col u v ≠ none := by
-  classical
-  suffices H : ∀ (k : ℕ) (c : PEC G C), c.uncoloured.card ≤ k →
-      ∃ c' : PEC G C, ∀ u v, G.Adj u v → c'.col u v ≠ none by
-    exact H (empty G C).uncoloured.card (empty G C) le_rfl
+    have hmuγ₁ : Missing F c₁ u γ := by
+      intro e he hue
+      have hexv : e ≠ {x, v} := fun h => hnotmem_pair n (by omega) (h ▸ hue)
+      dsimp only [c₁]
+      rw [Function.update_of_ne hexv]
+      exact hmuγ e he hue
+    have hL'_len : (L.take (n + 1)).length = n + 1 := by simp [hlen]
+    have hfan₁ : IsFan F c₁ x y (L.take (n + 1)) := by
+      have hfan_base := isFan_take hfan n (by omega)
+      refine ⟨hfan_base.1, hfan_base.2.1, ?_⟩
+      intro i hi
+      have hi' : i + 1 < n + 1 := by rw [hL'_len] at hi; exact hi
+      have hbase := hfan_base.2.2 i hi
+      have hget1 : (L.take (n + 1))[i + 1]'hi = L[i + 1]'(by omega) := List.getElem_take
+      have hget0 : (L.take (n + 1))[i]'(by omega) = L[i]'(by omega) := List.getElem_take
+      have hne_edge : ({x, (L.take (n + 1))[i + 1]'hi} : Finset V) ≠ {x, v} := by
+        intro h
+        have hmem : L[i + 1]'(by omega) ∈ ({x, v} : Finset V) := by
+          rw [← hget1, ← h]; simp
+        exact hnotmem_pair (i + 1) hi' hmem
+      refine ⟨hbase.1, ?_⟩
+      have hc₁_eq : c₁ {x, (L.take (n + 1))[i + 1]'hi} = c {x, (L.take (n + 1))[i + 1]'hi} :=
+        Function.update_of_ne hne_edge β c
+      rw [hc₁_eq]
+      intro e he hmem
+      have he_ne : e ≠ {x, v} := fun h => by
+        rw [hget0] at hmem
+        exact hnotmem_pair i (by omega) (h ▸ hmem)
+      dsimp only [c₁]
+      rw [Function.update_of_ne he_ne]
+      exact hbase.2 e he hmem
+    have hmL' : Missing F c₁ ((L.take (n + 1))[n]'(by omega)) γ := by
+      simpa [List.getElem_take, u] using hmuγ₁
+    exact shiftFan hcard hxy hnotmem n (L.take (n + 1)) c₁ γ hL'_len hprop₁ hfan₁ hmxγ hmL'
+
+private lemma connected_edges_lower_bound {V : Type} [Fintype V] [DecidableEq V]
+    (H : SimpleGraph V) (E_C : Finset (Finset V)) (C : Finset V) (x : V)
+    (hC : ∀ v, v ∈ C ↔ H.Reachable x v)
+    (hadj_mem : ∀ u v, u ∈ C → v ∈ C → H.Adj u v → ({u, v} : Finset V) ∈ E_C) :
+    C.card - 1 ≤ E_C.card := by
+  have hx : x ∈ C := (hC x).mpr (SimpleGraph.Reachable.refl x)
+  suffices ∀ (k : ℕ) (S : Finset V) (T : Finset (Finset V)),
+      S ⊆ C → T ⊆ E_C → x ∈ S →
+      (∀ e ∈ T, ∀ w ∈ e, w ∈ S) →
+      T.card + 1 = S.card →
+      C.card - S.card = k →
+      C.card - 1 ≤ E_C.card by
+    exact this (C.card - 1) {x} ∅ (Finset.singleton_subset_iff.mpr hx) (Finset.empty_subset _)
+      (Finset.mem_singleton_self x) (by simp) (by simp) (by simp)
   intro k
   induction k with
   | zero =>
-    intro c hk
-    refine ⟨c, fun u v huv hcol => ?_⟩
-    have hmem : (u, v) ∈ c.uncoloured := (c.mem_uncoloured (u, v)).2 ⟨huv, hcol⟩
-    have := Finset.card_pos.2 ⟨_, hmem⟩
+    intro S T _ hTE _ _ hcard hdiff
+    have hTle : T.card ≤ E_C.card := Finset.card_le_card hTE
     omega
   | succ k ih =>
-    intro c hk
-    by_cases hall : ∀ u v, G.Adj u v → c.col u v ≠ none
-    · exact ⟨c, hall⟩
-    · push Not at hall
-      obtain ⟨x, y, hadj, hnone⟩ := hall
-      obtain ⟨c1, hext, hc1⟩ := vizing_step c hcard hadj (by simpa using hnone)
-      refine ih c1 ?_
-      have hsub : c1.uncoloured ⊆ c.uncoloured := by
-        intro p hp
-        rw [mem_uncoloured] at hp ⊢
-        refine ⟨hp.1, ?_⟩
-        by_contra hcon
-        exact (hext p.1 p.2 hcon) hp.2
-      have hxy : (x, y) ∈ c.uncoloured := (c.mem_uncoloured (x, y)).2 ⟨hadj, by simpa using hnone⟩
-      have hxy' : (x, y) ∉ c1.uncoloured := by
-        rw [mem_uncoloured]
-        rintro ⟨-, h⟩
-        exact hc1 h
-      have hlt : c1.uncoloured.card < c.uncoloured.card :=
-        Finset.card_lt_card ⟨hsub, fun hcon => hxy' (hcon hxy)⟩
+    intro S T hSC hTE hxS hTS hcard hdiff
+    have hne : (C \ S).Nonempty := by
+      rw [Finset.nonempty_iff_ne_empty]
+      intro hemp
+      have hCS : C ⊆ S := Finset.sdiff_eq_empty_iff_subset.mp hemp
+      have := Finset.card_le_card hCS
       omega
-/- ### From total colourings to colourings of the line graph -/
-/-- The optional colour on an unordered pair. -/
-def edgeOption (c : PEC G C) (e : Sym2 V) : Option C :=
-  Sym2.lift ⟨c.col, c.col_symm⟩ e
-omit [Fintype V] [DecidableEq V] [Fintype C] [DecidableEq C] in
-@[simp] lemma edgeOption_mk (c : PEC G C) (u v : V) :
-    c.edgeOption s(u, v) = c.col u v := rfl
-end PEC
-end LeanPool.Vizing
-end
-namespace OMA.VizingH1Adapter
-open LeanPool.Vizing
-theorem pair_of_card_two {V : Type} [DecidableEq V] {e : Finset V} (h : e.card = 2)
-    {w a : V} (hw : w ∈ e) (ha : a ∈ e) (hwa : w ≠ a) : e = {w, a} := by
-  symm
-  apply Finset.eq_of_subset_of_card_le
-  · intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> assumption
-  · rw [h, Finset.card_pair hwa]
-theorem main_thm : ∀ (V : Type) [Fintype V] [DecidableEq V] (r : ℕ) (E : Finset (Finset V)),
-    (∀ e ∈ E, e.card = 2) →
-    (∀ v : V, (E.filter fun e => v ∈ e).card ≤ r) →
-    ∃ c : Finset V → Fin (r + 1), ∀ e ∈ E, ∀ e' ∈ E, e ≠ e' → (e ∩ e').card = 1 →
-      c e ≠ c e' := by
-  intro V _ _ r E hE hdeg
-  classical
-  let G : SimpleGraph V :=
-    { Adj := fun u v => u ≠ v ∧ ({u, v} : Finset V) ∈ E
-      symm := ⟨fun u v h => ⟨h.1.symm, by rw [Finset.pair_comm]; exact h.2⟩⟩
-      loopless := ⟨fun u h => h.1 rfl⟩ }
-  have hmax : G.maxDegree < Fintype.card (Fin (r + 1)) := by
-    rw [Fintype.card_fin, Nat.lt_succ_iff]
-    apply SimpleGraph.maxDegree_le_of_forall_degree_le
-    intro v
-    rw [← SimpleGraph.card_neighborFinset_eq_degree]
-    refine le_trans ?_ (hdeg v)
-    apply Finset.card_le_card_of_injOn (fun u => ({v, u} : Finset V))
-    · intro u hu
-      rw [Finset.mem_coe, SimpleGraph.mem_neighborFinset] at hu
-      simp only [Finset.coe_filter, Set.mem_setOf_eq]
-      exact ⟨hu.2, by simp⟩
-    · intro u hu u' hu' huu
-      rw [Finset.mem_coe, SimpleGraph.mem_neighborFinset] at hu hu'
-      have : u ∈ ({v, u'} : Finset V) := by
-        have h1 : u ∈ ({v, u} : Finset V) := by simp
-        simpa [huu] using h1
-      simp only [Finset.mem_insert, Finset.mem_singleton] at this
-      rcases this with h | h
-      · exact absurd h.symm hu.1
-      · exact h
-  obtain ⟨c, hc⟩ := PEC.exists_total (G := G) (C := Fin (r + 1)) hmax
-  let col : Finset V → Fin (r + 1) := fun e =>
-    if h : e.card = 2 then
-      (c.col (Classical.choose (Finset.card_eq_two.mp h))
-        (Classical.choose (Classical.choose_spec (Finset.card_eq_two.mp h)))).getD 0
-    else 0
-  have key : ∀ e ∈ E, ∀ w a, w ∈ e → a ∈ e → w ≠ a →
-      c.col w a ≠ none ∧ col e = (c.col w a).getD 0 := by
-    intro e he w a hw ha hwa
-    have hadj : G.Adj w a := ⟨hwa, by
-      rw [← pair_of_card_two (hE e he) hw ha hwa]; exact he⟩
-    refine ⟨hc w a hadj, ?_⟩
-    have h2 := hE e he
-    simp only [col, h2, dite_true]
-    obtain ⟨huv, hev⟩ := Classical.choose_spec (Classical.choose_spec (Finset.card_eq_two.mp h2))
-    set u := Classical.choose (Finset.card_eq_two.mp h2)
-    set v := Classical.choose (Classical.choose_spec (Finset.card_eq_two.mp h2))
-    rw [hev] at hw ha
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hw ha
-    rcases hw with rfl | rfl <;> rcases ha with rfl | rfl
-    · exact absurd rfl hwa
-    · rfl
-    · rw [c.col_symm]
-    · exact absurd rfl hwa
-  refine ⟨col, ?_⟩
-  intro e he e' he' hne hint heq
-  obtain ⟨w, hw⟩ := Finset.card_eq_one.mp hint
-  have hwe : w ∈ e := (Finset.mem_inter.mp (by rw [hw]; simp : w ∈ e ∩ e')).1
-  have hwe' : w ∈ e' := (Finset.mem_inter.mp (by rw [hw]; simp : w ∈ e ∩ e')).2
-  obtain ⟨a, ha, hwa⟩ : ∃ a ∈ e, w ≠ a := by
-    obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp (hE e he)
-    by_cases hx : w = x
-    · exact ⟨y, by simp, hx ▸ hxy⟩
-    · exact ⟨x, by simp, hx⟩
-  obtain ⟨b, hb, hwb⟩ : ∃ b ∈ e', w ≠ b := by
-    obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp (hE e' he')
-    by_cases hx : w = x
-    · exact ⟨y, by simp, hx ▸ hxy⟩
-    · exact ⟨x, by simp, hx⟩
-  have hab : a ≠ b := by
-    rintro rfl
-    have : a ∈ e ∩ e' := Finset.mem_inter.mpr ⟨ha, hb⟩
-    rw [hw, Finset.mem_singleton] at this
-    exact hwa this.symm
-  obtain ⟨hn1, hc1⟩ := key e he w a hwe ha hwa
-  obtain ⟨hn2, hc2⟩ := key e' he' w b hwe' hb hwb
-  obtain ⟨γ, hγ⟩ := Option.ne_none_iff_exists'.mp hn1
-  obtain ⟨δ, hδ⟩ := Option.ne_none_iff_exists'.mp hn2
-  rw [hc1, hc2, hγ, hδ] at heq
-  simp only [Option.getD_some] at heq
-  subst heq
-  exact hab (c.col_proper hγ hδ)
-end OMA.VizingH1Adapter
+    obtain ⟨target, htarget⟩ := hne
+    have htC : target ∈ C := (Finset.mem_sdiff.mp htarget).1
+    have htS : target ∉ S := (Finset.mem_sdiff.mp htarget).2
+    obtain ⟨w⟩ := (hC target).mp htC
+    have hwalk_cross : ∀ {a b : V} (p : H.Walk a b), a ∈ S → b ∉ S →
+        (∀ z ∈ p.support, z ∈ C) → ∃ u ∈ S, ∃ v ∉ S, v ∈ C ∧ H.Adj u v := by
+      intro a b p
+      induction p with
+      | nil => intro ha hb _; exact absurd ha hb
+      | @cons a z b hadj q ihq =>
+        intro ha hb hsupp
+        have hzC : z ∈ C := hsupp z (by simp)
+        by_cases hzS : z ∈ S
+        · exact ihq hzS hb (fun y hy => hsupp y (by simp [hy]))
+        · exact ⟨a, ha, z, hzS, hzC, hadj⟩
+    have hwC : ∀ z ∈ w.support, z ∈ C := fun z hz => (hC z).mpr ⟨w.takeUntil z hz⟩
+    obtain ⟨u, huS, v, hvS, hvC, huv⟩ := hwalk_cross w hxS htS hwC
+    have hpairE : ({u, v} : Finset V) ∈ E_C := hadj_mem u v (hSC huS) hvC huv
+    have hpairT : ({u, v} : Finset V) ∉ T := fun h => hvS (hTS {u, v} h v (by simp))
+    refine ih (insert v S) (insert {u, v} T)
+      (Finset.insert_subset_iff.mpr ⟨hvC, hSC⟩)
+      (Finset.insert_subset_iff.mpr ⟨hpairE, hTE⟩)
+      (Finset.mem_insert_of_mem hxS) ?_ ?_ ?_
+    · intro e he z hz
+      rcases Finset.mem_insert.mp he with rfl | heT
+      · rcases Finset.mem_insert.mp hz with rfl | hzv
+        · exact Finset.mem_insert_of_mem huS
+        · rw [Finset.mem_singleton.mp hzv]; exact Finset.mem_insert_self v S
+      · exact Finset.mem_insert_of_mem (hTS e heT z hz)
+    · rw [Finset.card_insert_of_notMem hpairT, Finset.card_insert_of_notMem hvS]
+      omega
+    · rw [Finset.card_insert_of_notMem hvS]
+      have hSle : S.card ≤ C.card := Finset.card_le_card hSC
+      omega
+
+private lemma handshaking_finset {V : Type} [DecidableEq V]
+    (C : Finset V) (E_C : Finset (Finset V))
+    (hcard : ∀ e ∈ E_C, e.card = 2)
+    (hsub : ∀ e ∈ E_C, e ⊆ C) :
+    ∑ v ∈ C, (E_C.filter (fun e => v ∈ e)).card = 2 * E_C.card := by
+  have h1 : ∀ v ∈ C, (E_C.filter (fun e => v ∈ e)).card = ∑ e ∈ E_C, if v ∈ e then 1 else 0 := by
+    intro v _; rw [Finset.card_filter]
+  rw [Finset.sum_congr rfl h1, Finset.sum_comm]
+  have h2 : ∀ e ∈ E_C, (∑ v ∈ C, if v ∈ e then 1 else 0) = 2 := by
+    intro e he
+    rw [← Finset.card_filter]
+    have heq : C.filter (fun v => v ∈ e) = e := by
+      ext v
+      simp only [Finset.mem_filter]
+      exact ⟨fun h => h.2, fun h => ⟨hsub e he h, h⟩⟩
+    rw [heq, hcard e he]
+  rw [Finset.sum_congr rfl h2, Finset.sum_const, smul_eq_mul, mul_comm]
+
+private lemma not_three_low_deg {V : Type} [Fintype V] [DecidableEq V]
+    (H : SimpleGraph V) (E_C : Finset (Finset V)) (C : Finset V) (x u v : V)
+    (hC : ∀ w, w ∈ C ↔ H.Reachable x w)
+    (hcard : ∀ e ∈ E_C, e.card = 2)
+    (hsub : ∀ e ∈ E_C, e ⊆ C)
+    (hadj_mem : ∀ a b, a ∈ C → b ∈ C → H.Adj a b → ({a, b} : Finset V) ∈ E_C)
+    (hdeg2 : ∀ w ∈ C, (E_C.filter (fun e => w ∈ e)).card ≤ 2)
+    (huC : u ∈ C) (hvC : v ∈ C)
+    (hxu : x ≠ u) (hxv : x ≠ v) (huv : u ≠ v)
+    (hdx : (E_C.filter (fun e => x ∈ e)).card ≤ 1)
+    (hdu : (E_C.filter (fun e => u ∈ e)).card ≤ 1)
+    (hdv : (E_C.filter (fun e => v ∈ e)).card ≤ 1) : False := by
+  have hxC : x ∈ C := (hC x).mpr (SimpleGraph.Reachable.refl x)
+  have hlb := connected_edges_lower_bound H E_C C x hC hadj_mem
+  have hhs := handshaking_finset C E_C hcard hsub
+  have hsum_add : (∑ w ∈ C, (2 - (E_C.filter (fun e => w ∈ e)).card)) +
+      (∑ w ∈ C, (E_C.filter (fun e => w ∈ e)).card) = 2 * C.card := by
+    rw [← Finset.sum_add_distrib]
+    have hterm : ∀ w ∈ C, (2 - (E_C.filter (fun e => w ∈ e)).card) +
+        (E_C.filter (fun e => w ∈ e)).card = 2 := fun w hw => Nat.sub_add_cancel (hdeg2 w hw)
+    rw [Finset.sum_congr rfl hterm, Finset.sum_const, smul_eq_mul, mul_comm]
+  have hsum_le : ∑ w ∈ C, (2 - (E_C.filter (fun e => w ∈ e)).card) ≤ 2 := by
+    have hCpos : 1 ≤ C.card := Finset.card_pos.mpr ⟨x, hxC⟩
+    omega
+  have htriple_sub : ({x, u, v} : Finset V) ⊆ C := by
+    intro w hw
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+    rcases hw with rfl | rfl | rfl <;> assumption
+  have htriple_ge : 3 ≤ ∑ w ∈ ({x, u, v} : Finset V), (2 - (E_C.filter (fun e => w ∈ e)).card) := by
+    have h1 : x ∉ ({u, v} : Finset V) := by simp [hxu, hxv]
+    have h2 : u ∉ ({v} : Finset V) := by simp [huv]
+    rw [Finset.sum_insert h1, Finset.sum_insert h2, Finset.sum_singleton]
+    omega
+  have hle_total : ∑ w ∈ ({x, u, v} : Finset V), (2 - (E_C.filter (fun e => w ∈ e)).card) ≤
+      ∑ w ∈ C, (2 - (E_C.filter (fun e => w ∈ e)).card) :=
+    Finset.sum_le_sum_of_subset htriple_sub
+  omega
+
+private lemma extend_edge {V : Type} [Fintype V] [DecidableEq V] {r : ℕ}
+    (F : Finset (Finset V)) (x y : V) (hxy : x ≠ y) (hnotmem : ({x, y} : Finset V) ∉ F)
+    (hcard : ∀ e ∈ F, e.card = 2)
+    (hdeg : ∀ v : V, (F.filter (fun e => v ∈ e)).card ≤ r)
+    (c : Finset V → Fin (r + 1)) (hprop : Proper F c) :
+    ∃ c' : Finset V → Fin (r + 1), Proper (insert {x, y} F) c' := by
+  -- Pick a fan of maximum length
+  have hfan_nonempty : {k : ℕ | ∃ L : List V, L.length = k ∧ IsFan F c x y L}.Nonempty :=
+    ⟨1, [y], rfl, List.nodup_singleton y, ⟨List.cons_ne_nil _ _, rfl⟩, fun i hi => by simp at hi⟩
+  have hfan_bdd : BddAbove {k : ℕ | ∃ L : List V, L.length = k ∧ IsFan F c x y L} := by
+    refine ⟨Fintype.card V, ?_⟩
+    rintro k ⟨L, rfl, hfan⟩
+    rw [← List.toFinset_card_of_nodup hfan.1]
+    exact Finset.card_le_univ _
+  obtain ⟨L, hLlen, hfan⟩ := Nat.sSup_mem hfan_nonempty hfan_bdd
+  have hmax : ∀ L' : List V, IsFan F c x y L' → L'.length ≤ L.length := fun L' h' => by
+    rw [hLlen]
+    exact le_csSup hfan_bdd ⟨L', rfl, h'⟩
+  obtain ⟨hneL, hheadL⟩ := hfan.2.1
+  have hLpos : 0 < L.length := List.length_pos_iff_ne_nil.mpr hneL
+  set k : ℕ := L.length - 1
+  have hk_len : L.length = k + 1 := by omega
+  have hxnotL : x ∉ L := not_mem_fan_center hcard hxy hfan
+  obtain ⟨α, hmxα⟩ := exists_missing F c x (hdeg x)
+  obtain ⟨β, hmkβ⟩ := exists_missing F c (L[k]'(by omega)) (hdeg _)
+  by_cases hmxβ : Missing F c x β
+  · exact shiftFan hcard hxy hnotmem k L c β hk_len hprop hfan hmxβ hmkβ
+  · -- β is used on some edge {x, w} ∈ F
+    have hαneβ : α ≠ β := fun h => hmxβ (h ▸ hmxα)
+    unfold Missing at hmxβ
+    push Not at hmxβ
+    obtain ⟨eβ, heβF, hxeβ, hceβ⟩ := hmxβ
+    obtain ⟨a, b, hab, heβ_eq⟩ := Finset.card_eq_two.mp (hcard eβ heβF)
+    have hex_w : ∃ w : V, ({x, w} : Finset V) ∈ F ∧ c {x, w} = β := by
+      rw [heβ_eq] at hxeβ
+      rcases Finset.mem_insert.mp hxeβ with rfl | hxb
+      · exact ⟨b, heβ_eq ▸ heβF, heβ_eq ▸ hceβ⟩
+      · have hxb' : x = b := Finset.mem_singleton.mp hxb
+        subst hxb'
+        rw [Finset.pair_comm] at heβ_eq
+        exact ⟨a, heβ_eq ▸ heβF, heβ_eq ▸ hceβ⟩
+    obtain ⟨w, hxwF, hcxw⟩ := hex_w
+    -- By maximality of L, w ∈ L
+    have hwL : w ∈ L := by
+      by_contra hwnot
+      have hmiss_last : Missing F c (L[L.length - 1]'(by omega)) (c {x, w}) := by
+        rw [hcxw]; exact hmkβ
+      have hfan' := isFan_concat hfan hwnot hxwF hmiss_last
+      have hle := hmax (L ++ [w]) hfan'
+      simp at hle
+    obtain ⟨j, hjlt, hwj⟩ := List.getElem_of_mem hwL
+    have hj_pos : 0 < j := by
+      by_contra hj0
+      have hjz : j = 0 := by omega
+      subst hjz
+      have hy0 : L[0]'hjlt = y := by rw [← List.head_eq_getElem_zero hneL]; exact hheadL
+      rw [hy0] at hwj
+      subst hwj
+      exact hnotmem hxwF
+    have hj_lt_k : j < k := by
+      by_contra hge
+      have hjk : j = k := by omega
+      have hLw : L[k]'(by omega) = w := by simpa [hjk] using hwj
+      have hmemw : L[k]'(by omega) ∈ ({x, w} : Finset V) := by rw [hLw]; simp
+      exact hmkβ {x, w} hxwF hmemw hcxw
+    -- Define the (α, β)-subgraph H and its component C containing x
+    let H_edges : Finset (Finset V) := F.filter (fun e => c e = α ∨ c e = β)
+    let H : SimpleGraph V := {
+      Adj := fun u v => ({u, v} : Finset V) ∈ H_edges
+      symm := ⟨fun u v h => by rwa [Finset.pair_comm]⟩
+      loopless := ⟨fun u h => by
+        have hF : ({u, u} : Finset V) ∈ F := (Finset.mem_filter.mp h).1
+        have hc2 := hcard _ hF
+        rw [Finset.pair_eq_singleton, Finset.card_singleton] at hc2
+        omega⟩
+    }
+    let C : Finset V := Finset.univ.filter (fun v => H.Reachable x v)
+    have hC : ∀ v, v ∈ C ↔ H.Reachable x v := fun v => by simp [C]
+    have hxC : x ∈ C := (hC x).mpr (SimpleGraph.Reachable.refl x)
+    let E_C : Finset (Finset V) := H_edges.filter (fun e => ∃ v ∈ e, v ∈ C)
+    have hEC_sub_F : ∀ e ∈ E_C, e ∈ F := fun e he =>
+      (Finset.mem_filter.mp (Finset.mem_filter.mp he).1).1
+    have hEC_sub_C : ∀ e ∈ E_C, e ⊆ C := by
+      intro e he z hz
+      obtain ⟨heH, v, hv, hvC⟩ := Finset.mem_filter.mp he
+      by_cases hzv : z = v
+      · exact hzv ▸ hvC
+      · have heF : e ∈ F := (Finset.mem_filter.mp heH).1
+        obtain ⟨p, q, hpq, heq⟩ := Finset.card_eq_two.mp (hcard e heF)
+        have hpair : e = {v, z} := by
+          rw [heq] at hv hz
+          rcases Finset.mem_insert.mp hv with rfl | hvq <;>
+            rcases Finset.mem_insert.mp hz with rfl | hzq
+          · exact absurd rfl hzv
+          · rw [Finset.mem_singleton.mp hzq]; exact heq
+          · rw [Finset.mem_singleton.mp hvq]; rw [Finset.pair_comm]; exact heq
+          · rw [Finset.mem_singleton.mp hvq, Finset.mem_singleton.mp hzq] at hzv
+            exact absurd rfl hzv
+        have hadj : H.Adj v z := by
+          change ({v, z} : Finset V) ∈ H_edges
+          rw [← hpair]; exact heH
+        exact (hC z).mpr (((hC v).mp hvC).trans hadj.reachable)
+    have hEC_deg2 : ∀ v ∈ C, (E_C.filter (fun e => v ∈ e)).card ≤ 2 := by
+      intro v _
+      have hinj : Set.InjOn c (E_C.filter (fun e => v ∈ e) : Set (Finset V)) := by
+        intro e₁ he₁ e₂ he₂ heq
+        by_contra hne
+        obtain ⟨he₁E, hv₁⟩ := Finset.mem_filter.mp he₁
+        obtain ⟨he₂E, hv₂⟩ := Finset.mem_filter.mp he₂
+        exact hprop e₁ (hEC_sub_F e₁ he₁E) e₂ (hEC_sub_F e₂ he₂E) hne v hv₁ hv₂ heq
+      have himg : (E_C.filter (fun e => v ∈ e)).image c ⊆ {α, β} := by
+        intro γ hγ
+        obtain ⟨e, he, rfl⟩ := Finset.mem_image.mp hγ
+        have heH : e ∈ H_edges := (Finset.mem_filter.mp (Finset.mem_filter.mp he).1).1
+        rcases (Finset.mem_filter.mp heH).2 with h1 | h2
+        · simp [h1]
+        · simp [h2]
+      calc (E_C.filter (fun e => v ∈ e)).card
+          = ((E_C.filter (fun e => v ∈ e)).image c).card := (Finset.card_image_of_injOn hinj).symm
+        _ ≤ ({α, β} : Finset (Fin (r + 1))).card := Finset.card_le_card himg
+        _ ≤ 2 := Finset.card_le_two
+    have hEC_deg1_of_miss : ∀ v ∈ C, Missing F c v α ∨ Missing F c v β →
+        (E_C.filter (fun e => v ∈ e)).card ≤ 1 := by
+      intro v _ hmiss
+      have hinj : Set.InjOn c (E_C.filter (fun e => v ∈ e) : Set (Finset V)) := by
+        intro e₁ he₁ e₂ he₂ heq
+        by_contra hne
+        obtain ⟨he₁E, hv₁⟩ := Finset.mem_filter.mp he₁
+        obtain ⟨he₂E, hv₂⟩ := Finset.mem_filter.mp he₂
+        exact hprop e₁ (hEC_sub_F e₁ he₁E) e₂ (hEC_sub_F e₂ he₂E) hne v hv₁ hv₂ heq
+      rcases hmiss with hmα | hmβ
+      · have himg : (E_C.filter (fun e => v ∈ e)).image c ⊆ {β} := by
+          intro γ hγ
+          obtain ⟨e, he, rfl⟩ := Finset.mem_image.mp hγ
+          obtain ⟨heE, hve⟩ := Finset.mem_filter.mp he
+          have heH : e ∈ H_edges := (Finset.mem_filter.mp heE).1
+          rcases (Finset.mem_filter.mp heH).2 with h1 | h2
+          · exact absurd h1 (hmα e (hEC_sub_F e heE) hve)
+          · simp [h2]
+        calc (E_C.filter (fun e => v ∈ e)).card
+            = ((E_C.filter (fun e => v ∈ e)).image c).card := (Finset.card_image_of_injOn hinj).symm
+          _ ≤ ({β} : Finset (Fin (r + 1))).card := Finset.card_le_card himg
+          _ = 1 := Finset.card_singleton β
+      · have himg : (E_C.filter (fun e => v ∈ e)).image c ⊆ {α} := by
+          intro γ hγ
+          obtain ⟨e, he, rfl⟩ := Finset.mem_image.mp hγ
+          obtain ⟨heE, hve⟩ := Finset.mem_filter.mp he
+          have heH : e ∈ H_edges := (Finset.mem_filter.mp heE).1
+          rcases (Finset.mem_filter.mp heH).2 with h1 | h2
+          · simp [h1]
+          · exact absurd h2 (hmβ e (hEC_sub_F e heE) hve)
+        calc (E_C.filter (fun e => v ∈ e)).card
+            = ((E_C.filter (fun e => v ∈ e)).image c).card := (Finset.card_image_of_injOn hinj).symm
+          _ ≤ ({α} : Finset (Fin (r + 1))).card := Finset.card_le_card himg
+          _ = 1 := Finset.card_singleton α
+    -- Swap α and β on E_C
+    let c' : Finset V → Fin (r + 1) := fun e =>
+      if e ∈ E_C then (if c e = α then β else α) else c e
+    have hc'_notH : ∀ e, c e ≠ α → c e ≠ β → c' e = c e := by
+      intro e h1 h2
+      have hnotEC : e ∉ E_C := fun h => by
+        have heH := (Finset.mem_filter.mp h).1
+        rcases (Finset.mem_filter.mp heH).2 with ha | hb
+        · exact h1 ha
+        · exact h2 hb
+      simp [c', hnotEC]
+    have hc'_at_C : ∀ v ∈ C, ∀ e ∈ F, v ∈ e →
+        c' e = if c e = α then β else if c e = β then α else c e := by
+      intro v hvC e heF hve
+      by_cases hα : c e = α
+      · have heEC : e ∈ E_C := Finset.mem_filter.mpr
+          ⟨Finset.mem_filter.mpr ⟨heF, Or.inl hα⟩, ⟨v, hve, hvC⟩⟩
+        simp [c', heEC, hα]
+      · by_cases hβ : c e = β
+        · have heEC : e ∈ E_C := Finset.mem_filter.mpr
+            ⟨Finset.mem_filter.mpr ⟨heF, Or.inr hβ⟩, ⟨v, hve, hvC⟩⟩
+          simp [c', heEC, hα, hβ]
+        · simp [hc'_notH e hα hβ, hα, hβ]
+    have hc'_at_notC : ∀ v ∉ C, ∀ e ∈ F, v ∈ e → c' e = c e := by
+      intro v hvC e heF hve
+      have hnotEC : e ∉ E_C := fun h => hvC (hEC_sub_C e h hve)
+      simp [c', hnotEC]
+    have hprop' : Proper F c' := by
+      let swap : Fin (r + 1) → Fin (r + 1) := fun γ =>
+        if γ = α then β else if γ = β then α else γ
+      have hswap_invol : Function.Involutive swap := by
+        intro γ
+        dsimp only [swap]
+        split_ifs with h1 h2 <;> simp_all [hαneβ, hαneβ.symm]
+      intro e₁ he₁ e₂ he₂ hne v hv₁ hv₂
+      by_cases hvC : v ∈ C
+      · rw [hc'_at_C v hvC e₁ he₁ hv₁, hc'_at_C v hvC e₂ he₂ hv₂]
+        exact hswap_invol.injective.ne (hprop e₁ he₁ e₂ he₂ hne v hv₁ hv₂)
+      · rw [hc'_at_notC v hvC e₁ he₁ hv₁, hc'_at_notC v hvC e₂ he₂ hv₂]
+        exact hprop e₁ he₁ e₂ he₂ hne v hv₁ hv₂
+    have hmiss'_other : ∀ v γ, γ ≠ α → γ ≠ β → Missing F c v γ → Missing F c' v γ := by
+      intro v γ hγα hγβ hmv e heF hve
+      by_cases hvC : v ∈ C
+      · rw [hc'_at_C v hvC e heF hve]
+        split_ifs
+        · exact hγβ.symm
+        · exact hγα.symm
+        · exact hmv e heF hve
+      · rw [hc'_at_notC v hvC e heF hve]
+        exact hmv e heF hve
+    have hmiss'_notC : ∀ v ∉ C, ∀ γ, Missing F c v γ → Missing F c' v γ := by
+      intro v hvC γ hmv e heF hve
+      rw [hc'_at_notC v hvC e heF hve]
+      exact hmv e heF hve
+    have hmiss'_C_β : ∀ v ∈ C, Missing F c v α → Missing F c' v β := by
+      intro v hvC hmv e heF hve
+      rw [hc'_at_C v hvC e heF hve]
+      have hneα : c e ≠ α := hmv e heF hve
+      rw [if_neg hneα]
+      split_ifs with hβ
+      · exact hαneβ
+      · exact hβ
+    have hmiss'_C_α : ∀ v ∈ C, Missing F c v β → Missing F c' v α := by
+      intro v hvC hmv e heF hve
+      rw [hc'_at_C v hvC e heF hve]
+      have hneβ : c e ≠ β := hmv e heF hve
+      by_cases hα : c e = α
+      · rw [if_pos hα]; exact hαneβ.symm
+      · rw [if_neg hα, if_neg hneβ]; exact hα
+    have hmx'β : Missing F c' x β := hmiss'_C_β x hxC hmxα
+    -- Missing β at L[j - 1] in c
+    have hstep_j := hfan.2.2 (j - 1) (by omega)
+    have hidx_j : j - 1 + 1 = j := by omega
+    have hm_jm1_β : Missing F c (L[j - 1]'(by omega)) β := by
+      have h1 := hstep_j.2
+      have h2 : L[j - 1 + 1]'(by omega) = w := by simpa [hidx_j] using hwj
+      rw [h2, hcxw] at h1
+      exact h1
+    -- For i ≠ j - 1, c {x, L[i + 1]} ∉ {α, β}
+    have hfan_other_color : ∀ (i : ℕ) (hi : i + 1 < L.length), i + 1 ≠ j →
+        c {x, L[i + 1]} ≠ α ∧ c {x, L[i + 1]} ≠ β := by
+      intro i hi hne
+      have hedge : ({x, L[i + 1]} : Finset V) ∈ F := (hfan.2.2 i hi).1
+      refine ⟨hmxα {x, L[i + 1]} hedge (by simp), ?_⟩
+      intro heq
+      have hed_ne : ({x, L[i + 1]} : Finset V) ≠ {x, w} := by
+        intro h
+        have hmem : L[i + 1] ∈ ({x, w} : Finset V) := by rw [← h]; simp
+        rcases Finset.mem_insert.mp hmem with hx_eq | hw_eq
+        · exact hxnotL (hx_eq ▸ List.getElem_mem hi)
+        · have hL_eq : L[i + 1] = L[j]'hjlt := (Finset.mem_singleton.mp hw_eq).trans hwj.symm
+          exact hne ((List.Nodup.getElem_inj_iff hfan.1).mp hL_eq)
+      exact hprop {x, L[i + 1]} hedge {x, w} hxwF hed_ne x (by simp) (by simp) (heq.trans hcxw.symm)
+    by_cases hjm1C : L[j - 1]'(by omega) ∈ C
+    · -- Subcase B: L[j - 1] ∈ C, so L[k] ∉ C!
+      have hk_notC : L[k]'(by omega) ∉ C := by
+        intro hkC
+        have hxu : x ≠ L[j - 1]'(by omega) := fun h => hxnotL (h ▸ List.getElem_mem _)
+        have hxv : x ≠ L[k]'(by omega) := fun h => hxnotL (h ▸ List.getElem_mem _)
+        have huv : L[j - 1]'(by omega) ≠ L[k]'(by omega) := fun h => by
+          have := (List.Nodup.getElem_inj_iff hfan.1).mp h; omega
+        exact not_three_low_deg H E_C C x (L[j - 1]'(by omega)) (L[k]'(by omega))
+          hC (fun e he => hcard e (hEC_sub_F e he)) hEC_sub_C
+          (fun a b ha _ hab => Finset.mem_filter.mpr ⟨hab, ⟨a, by simp, ha⟩⟩)
+          hEC_deg2 hjm1C hkC hxu hxv huv
+          (hEC_deg1_of_miss x hxC (Or.inl hmxα))
+          (hEC_deg1_of_miss _ hjm1C (Or.inr hm_jm1_β))
+          (hEC_deg1_of_miss _ hkC (Or.inr hmkβ))
+      -- Full fan L is still a valid fan under c'!
+      have hfan' : IsFan F c' x y L := by
+        refine ⟨hfan.1, hfan.2.1, ?_⟩
+        intro i hi
+        have hbase := hfan.2.2 i hi
+        refine ⟨hbase.1, ?_⟩
+        by_cases hij : i + 1 = j
+        · have heq_w : L[i + 1] = w := by simpa [hij] using hwj
+          have heq_im1 : i = j - 1 := by omega
+          have hc'xw : c' {x, w} = α := by
+            rw [hc'_at_C x hxC {x, w} hxwF (by simp), hcxw, if_neg hαneβ.symm, if_pos rfl]
+          rw [heq_w, hc'xw]
+          have hm_α : Missing F c' (L[j - 1]'(by omega)) α :=
+            hmiss'_C_α _ hjm1C hm_jm1_β
+          simpa [heq_im1] using hm_α
+        · obtain ⟨h1, h2⟩ := hfan_other_color i hi hij
+          rw [hc'_notH _ h1 h2]
+          exact hmiss'_other L[i] _ h1 h2 hbase.2
+      have hmk'β : Missing F c' (L[k]'(by omega)) β := hmiss'_notC _ hk_notC β hmkβ
+      exact shiftFan hcard hxy hnotmem k L c' β hk_len hprop' hfan' hmx'β hmk'β
+    · -- Subcase A: L[j - 1] ∉ C! Prefix L.take j is a valid fan under c'!
+      have hL'_len : (L.take j).length = (j - 1) + 1 := by
+        rw [List.length_take, Nat.min_eq_left (le_of_lt hjlt)]; omega
+      have hfan_base := isFan_take hfan (j - 1) (by omega)
+      have htake_eq : L.take (j - 1 + 1) = L.take j := congrArg L.take (by omega)
+      rw [htake_eq] at hfan_base
+      have hfan' : IsFan F c' x y (L.take j) := by
+        refine ⟨hfan_base.1, hfan_base.2.1, ?_⟩
+        intro i hi
+        have hbase := hfan_base.2.2 i hi
+        have hi_lt_j : i + 1 < j := by rw [hL'_len] at hi; omega
+        have hiL : i + 1 < L.length := by omega
+        have hget1 : (L.take j)[i + 1]'hi = L[i + 1]'hiL := List.getElem_take
+        have hget0 : (L.take j)[i]'(by omega) = L[i]'(by omega) := List.getElem_take
+        obtain ⟨h1, h2⟩ := hfan_other_color i hiL (by omega)
+        refine ⟨hbase.1, ?_⟩
+        rw [hget1, hget0, hc'_notH _ h1 h2]
+        exact hmiss'_other _ _ h1 h2 (by simpa [hget1, hget0] using hbase.2)
+      have hm'_last : Missing F c' ((L.take j)[j - 1]'(by omega)) β := by
+        have hget : (L.take j)[j - 1]'(by omega) = L[j - 1]'(by omega) := List.getElem_take
+        rw [hget]
+        exact hmiss'_notC _ hjm1C β hm_jm1_β
+      exact shiftFan hcard hxy hnotmem (j - 1) (L.take j) c' β hL'_len hprop' hfan' hmx'β hm'_last
+
+end VizingProof
+
 theorem OMA.solution : OMA.R_opg_a_generalization_of_vizings_theorem_R1.H1 := by
-  exact OMA.VizingH1Adapter.main_thm
+  intro V _ _ r E hcard hdeg
+  suffices ∃ c : Finset V → Fin (r + 1), VizingProof.Proper E c by
+    obtain ⟨c, hc⟩ := this
+    refine ⟨c, fun e he e' he' hne hint => ?_⟩
+    obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < (e ∩ e').card)
+    exact hc e he e' he' hne v (Finset.mem_inter.mp hv).1 (Finset.mem_inter.mp hv).2
+  induction E using Finset.induction_on with
+  | empty => exact ⟨fun _ => ⟨0, Nat.succ_pos r⟩, fun _ he => by simp at he⟩
+  | @insert e₀ F hnotmem ih =>
+    have hcardF : ∀ e ∈ F, e.card = 2 := fun e he => hcard e (Finset.mem_insert_of_mem he)
+    have hdegF : ∀ v : V, (F.filter (fun e => v ∈ e)).card ≤ r := fun v =>
+      (Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_insert e₀ F))).trans (hdeg v)
+    obtain ⟨c, hc⟩ := ih hcardF hdegF
+    obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp (hcard e₀ (Finset.mem_insert_self e₀ F))
+    exact VizingProof.extend_edge F x y hxy hnotmem hcardF hdegF c hc

@@ -1,162 +1,81 @@
 import OMAStatements.S_oeis_a210247
 
-/-!
-Robert Israel gave the counterexample at 578 and 606 to Mikhail Kurkov's
-proposed sign reversal in OEIS A210247 on September 5, 2018.
-https://oeis.org/A210247/internal
+/- Robert Israel's counterexample to Kurkov's conjecture (OEIS A210247, 2018).
+First Lean disproof #28343, integer prefix computation #35792.
+After 1000 pairs every further pair is nonpositive, so the even partial
+sums themselves give an upper bound for the series. -/
+namespace PairedPolylog
+open OMA.S_oeis_a210247 Filter
 
-The analytic tail bound and the original formalization are by @grp06 (PR #28343).
--/
+private def increment (n k : ℕ) : ℤ :=
+  ((2*k+2)^n : ℕ) - 3 * ((2*k+1)^n : ℕ)
 
-open scoped BigOperators
-
-namespace A210247Certificate
-
-open OMA.S_oeis_a210247 (term polylog a)
-
-private def step (n k : ℕ) (b : ℤ) : ℤ :=
-  3 * b + (-1 : ℤ)^k * (k : ℤ)^n
-
-private def B (n : ℕ) : ℕ → ℤ
+private def numerator (n : ℕ) : ℕ → ℤ
   | 0 => 0
-  | k + 1 => step n (k + 1) (B n k)
+  | k+1 => 9 * numerator n k + increment n k
 
-private lemma partial_sum (n k : ℕ) :
-    (∑ i ∈ Finset.range k, term n (i + 1)) = (B n k : ℝ) / 3^k := by
+private noncomputable def prefixSum (n k : ℕ) : ℝ :=
+  ∑ i ∈ Finset.range (2*k), term n (i+1)
+
+private lemma next_pair (n k : ℕ) :
+    prefixSum n (k+1) = prefixSum n k + (increment n k : ℝ) / 9^(k+1) := by
+  unfold prefixSum
+  rw [show 2*(k+1) = 2*k+1+1 by omega, Finset.sum_range_succ, Finset.sum_range_succ]
+  simp only [term, increment, pow_succ (-1/3 : ℝ), pow_mul (-1/3 : ℝ) 2 k,
+    Int.cast_sub, Int.cast_mul, Int.cast_ofNat,
+    Nat.cast_pow, Nat.cast_succ, Nat.cast_mul]
+  norm_num [show (-1/3 : ℝ)^2 = 1/9 by norm_num, div_pow, pow_succ (9 : ℝ) k]
+  ring
+
+private lemma scaled (n k : ℕ) : prefixSum n k = (numerator n k : ℝ) / 9^k := by
   induction k with
-  | zero => simp [B]
+  | zero => simp [prefixSum, numerator]
   | succ k ih =>
-    rw [Finset.sum_range_succ, ih, B]
-    simp only [step, term, Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_neg,
-      Int.cast_one, Int.cast_ofNat, Int.cast_natCast, div_pow, pow_succ (3 : ℝ) k]
-    have h : (3 : ℝ)^k ≠ 0 := pow_ne_zero _ (by norm_num)
-    field_simp [h]
+    rw [next_pair, ih, numerator, Int.cast_add, Int.cast_mul, Int.cast_ofNat, pow_succ]
+    field_simp
 
--- A pair consists of one negative summand followed by one positive summand.
--- Natural powers let the kernel evaluate each summand by binary exponentiation.
-private def paired (n : ℕ) : ℕ → ℤ
-  | 0 => 0
-  | k + 1 => 9 * paired n k - 3 * ((2*k+1)^n : ℕ) + ((2*k+2)^n : ℕ)
+private lemma later (n k : ℕ) (hk : 1000 ≤ k)
+    (hr : (2002:ℕ)^n ≤ 3 * 2001^n) : increment n k ≤ 0 := by
+  have base : (2*k+2)*2001 ≤ 2002*(2*k+1) := by omega
+  have p := Nat.pow_le_pow_left base n
+  rw [mul_pow, mul_pow] at p
+  have q := p.trans (Nat.mul_le_mul_right ((2*k+1)^n) hr)
+  rw [mul_assoc, mul_comm (2001^n), ← mul_assoc] at q
+  have h := Nat.le_of_mul_le_mul_right q (by positivity : 0 < 2001^n)
+  unfold increment
+  exact sub_nonpos.mpr (by exact_mod_cast h)
 
-private theorem paired_eq (n k : ℕ) : paired n k = B n (2*k) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [show 2 * (k+1) = 2*k+1+1 by omega, B, B, paired, ih]
-    have evenSign : (-1 : ℤ)^(2*k) = 1 := by rw [pow_mul]; norm_num
-    simp only [step, pow_succ (-1 : ℤ), evenSign, Nat.cast_pow, Nat.cast_add,
-      Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat]
-    ring
+private lemma negative (n : ℕ) (hp : numerator n 1000 < 0)
+    (hr : (2002:ℕ)^n ≤ 3 * 2001^n) : polylog n < 0 := by
+  have hs : Summable (term n) :=
+    summable_pow_mul_geometric_of_norm_lt_one n (r := (-1/3 : ℝ)) (by norm_num)
+  have hs' := (summable_nat_add_iff 1).2 hs
+  have ht : Tendsto (prefixSum n) atTop (nhds (polylog n)) :=
+    hs'.hasSum.tendsto_sum_nat.comp
+      (tendsto_atTop_mono (fun k => show k ≤ 2*k by omega) tendsto_id)
+  have bound : polylog n ≤ prefixSum n 1000 := by
+    apply le_of_tendsto ht
+    filter_upwards [eventually_ge_atTop 1000] with k hk
+    induction k, hk using Nat.le_induction with
+    | base => rfl
+    | succ k hk ih =>
+      rw [next_pair]
+      exact (add_le_of_nonpos_right (div_nonpos_of_nonpos_of_nonneg
+        (by exact_mod_cast later n k hk hr) (by positivity))).trans ih
+  rw [scaled] at bound
+  exact bound.trans_lt (div_neg_of_neg_of_pos (by exact_mod_cast hp) (by positivity))
 
 set_option maxRecDepth 24576 in
-private theorem prefix_578 : 3 * B 578 2000 + 2 * (2001 : ℤ)^578 < 0 := by
-  rw [← paired_eq 578 1000]
-  decide +kernel
+private lemma signs : a 578 = -1 ∧ a 606 = -1 := by
+  constructor
+  · simp [a, negative 578 (by decide +kernel) (by decide +kernel)]
+  · simp [a, negative 606 (by decide +kernel) (by decide +kernel)]
 
-set_option maxRecDepth 24576 in
-private theorem prefix_606 : 3 * B 606 2000 + 2 * (2001 : ℤ)^606 < 0 := by
-  rw [← paired_eq 606 1000]
-  decide +kernel
-
-private theorem ratio_578 : 2 * (2002 : ℕ)^578 < 3 * 2001^578 := by decide +kernel
-
-private theorem ratio_606 : 2 * (2002 : ℕ)^606 < 3 * 2001^606 := by decide +kernel
-
-
-private lemma abs_term (n k : ℕ) :
-    |term n k| = (k : ℝ)^n * (1 / 3 : ℝ)^k := by
-  have hk : 0 ≤ (k : ℝ)^n := pow_nonneg (Nat.cast_nonneg k) n
-  rw [term, abs_mul, abs_of_nonneg hk, abs_pow]
-  have h : |(-1 / 3 : ℝ)| = (1 / 3 : ℝ) := by norm_num
-  rw [h]
-
-private lemma term_step (n k : ℕ) (hk : 2001 ≤ k)
-    (h : 2 * (2002 : ℕ)^n < 3 * 2001^n) :
-    |term n (k + 1)| ≤ |term n k| * (1 / 2 : ℝ) := by
-  have hreal : 2 * (2002 : ℝ)^n < 3 * 2001^n := by exact_mod_cast h
-  have hkreal : (2001 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-  have hkpos : (0 : ℝ) < k := by linarith
-  have hbase : ((k : ℝ) + 1) / k ≤ (2002 : ℝ) / 2001 := by
-    apply (div_le_div_iff₀ hkpos (by norm_num : (0 : ℝ) < 2001)).2
-    linarith
-  have hpow := pow_le_pow_left₀
-    (div_nonneg (by positivity : (0 : ℝ) ≤ (k : ℝ) + 1) hkpos.le) hbase n
-  have hratio : (((k : ℝ) + 1) / k)^n ≤ (3 / 2 : ℝ) := by
-    refine hpow.trans ?_
-    rw [div_pow]
-    apply (div_le_iff₀ (by positivity : (0 : ℝ) < 2001^n)).2
-    linarith only [hreal]
-  rw [div_pow] at hratio
-  have hnext := (div_le_iff₀ (pow_pos hkpos n)).1 hratio
-  have hscaled := mul_le_mul_of_nonneg_right hnext
-    (pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 3) k)
-  rw [abs_term, abs_term, Nat.cast_add, Nat.cast_one, pow_succ (1 / 3 : ℝ) k]
-  calc
-    ((k : ℝ) + 1)^n * ((1 / 3 : ℝ)^k * (1 / 3)) =
-        (((k : ℝ) + 1)^n * (1 / 3 : ℝ)^k) * (1 / 3) := by ring
-    _ ≤ ((3 / 2 : ℝ) * (k : ℝ)^n * (1 / 3 : ℝ)^k) * (1 / 3) :=
-      mul_le_mul_of_nonneg_right hscaled (by norm_num)
-    _ = (k : ℝ)^n * (1 / 3 : ℝ)^k * (1 / 2) := by ring
-
-private lemma tail_bound (n : ℕ) (h : 2 * (2002 : ℕ)^n < 3 * 2001^n) (j : ℕ) :
-    |term n (j + 2000 + 1)| ≤
-      ((2001 : ℝ)^n * (1 / 3 : ℝ)^2001) * (1 / 2 : ℝ)^j := by
-  induction j with
-  | zero =>
-    change |term n 2001| ≤ ((2001 : ℝ)^n * (1 / 3 : ℝ)^2001) * (1 / 2 : ℝ)^0
-    simp only [abs_term, Nat.cast_ofNat, pow_zero, mul_one, le_refl]
-  | succ j ih =>
-    have he : j + 1 + 2000 + 1 = (j + 2000 + 1) + 1 := by omega
-    rw [he, pow_succ (1 / 2 : ℝ) j, ← mul_assoc]
-    exact (term_step n (j + 2000 + 1) (by omega) h).trans
-      (mul_le_mul_of_nonneg_right ih (by norm_num))
-
-private lemma join_bounds (b c d : ℝ) (hd : 0 < d) (h : 3 * b + 2 * c < 0) :
-    b / d + 2 * (c * (1 / (d * 3))) < 0 := by
-  calc
-    b / d + 2 * (c * (1 / (d * 3))) = (3 * b + 2 * c) / (d * 3) := by
-      field_simp [ne_of_gt hd]
-    _ < 0 := div_neg_of_neg_of_pos h (by positivity)
-
-private lemma polylog_neg (n : ℕ)
-    (hp : 3 * B n 2000 + 2 * (2001 : ℤ)^n < 0)
-    (hr : 2 * (2002 : ℕ)^n < 3 * 2001^n) : polylog n < 0 := by
-  let R : ℝ := (2001 : ℝ)^n * (1 / 3 : ℝ)^2001
-  have hs : Summable (fun k : ℕ ↦ term n k) :=
-    summable_pow_mul_geometric_of_norm_lt_one n (r := (-1 / 3 : ℝ)) (by norm_num)
-  have hs1 : Summable (fun k : ℕ ↦ term n (k + 1)) :=
-    (summable_nat_add_iff 1).2 hs
-  have hs2 : Summable (fun j : ℕ ↦ term n (j + 2000 + 1)) :=
-    (summable_nat_add_iff 2000).2 hs1
-  have hg : HasSum (fun j : ℕ ↦ R * (1 / 2 : ℝ)^j) (R * 2) :=
-    hasSum_geometric_two.mul_left R
-  have htail : (∑' j : ℕ, term n (j + 2000 + 1)) ≤ R * 2 := by
-    rw [← hg.tsum_eq]
-    exact hs2.tsum_le_tsum (fun j ↦ (le_abs_self _).trans (tail_bound n hr j)) hg.summable
-  have hpreal : 3 * (B n 2000 : ℝ) + 2 * (2001 : ℝ)^n < 0 := by exact_mod_cast hp
-  have hR : R = (2001 : ℝ)^n * (1 / ((3 : ℝ)^2000 * 3)) := by
-    change (2001 : ℝ)^n * (1 / 3 : ℝ)^(2000 + 1) = _
-    rw [div_pow, one_pow, pow_succ (3 : ℝ) 2000]
-  have htotal : (B n 2000 : ℝ) / (3 : ℝ)^2000 + R * 2 < 0 := by
-    rw [hR, mul_comm _ (2 : ℝ)]
-    exact join_bounds _ _ _ (pow_pos (by norm_num) _) hpreal
-  unfold polylog
-  rw [← Summable.sum_add_tsum_nat_add 2000 hs1, partial_sum]
-  exact (add_le_add (le_refl ((B n 2000 : ℝ) / 3^2000)) htail).trans_lt htotal
-
-lemma sign_578 : a 578 = -1 := by
-  have h := polylog_neg 578 prefix_578 ratio_578
-  simp [a, h]
-
-lemma sign_606 : a 606 = -1 := by
-  have h := polylog_neg 606 prefix_606 ratio_606
-  simp [a, h]
-
-end A210247Certificate
+end PairedPolylog
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a210247.main) := by
-  intro h
-  have hh := h 578
-  change OMA.S_oeis_a210247.a 606 = -OMA.S_oeis_a210247.a 578 at hh
-  rw [A210247Certificate.sign_606, A210247Certificate.sign_578] at hh
-  norm_num at hh
+  intro claim
+  have h := claim 578
+  change OMA.S_oeis_a210247.a 606 = -OMA.S_oeis_a210247.a 578 at h
+  rw [PairedPolylog.signs.1, PairedPolylog.signs.2] at h
+  norm_num at h

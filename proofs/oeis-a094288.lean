@@ -1,18 +1,7 @@
 import OMAStatements.S_oeis_a094288
 
--- Problem: A094288: Number of (s(0), s(1), ..., s(n)) such that 0 < s(i) < 8 and |s(i) - s(i-1)| <= 1 for i = 1,2,...,n, s(0) = 1, s(n) = 1.
--- Upstream: formal-conjectures statements/oeis-a094288.lean:0 (declaration OMA.S_oeis_a094288.main)
--- Credit: @agchua (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Proof idea: wS094288 lo hi x R n y is the set of sequences s(0..n) with values in lo..hi,
--- s(0) = x, s(n) = y and R s(i-1) s(i). Removing the last value (Fin.init, inverse Fin.snoc)
--- maps the sequences of length n+2 ending at y whose value before last is z onto those of
--- length n+1 ending at z (wfib094288), so the count c(n+1, y) is the sum of c(n, z) over the z
--- with R z y (wcard094288); c(0, y) = [y = x] (wbase094288). Here values 1..7, x = 1,
--- R u v = (|u - v| <= 1): c(n+1, y) = c(n, y-1) + c(n, y) + c(n, y+1). The 7 x 7 matrix of this
--- step has characteristic polynomial t^7 - 7t^6 + 15t^5 - 5t^4 - 15t^3 + 9t^2 + 3t - 1, so by
--- Cayley-Hamilton the recurrence is a linear combination of the step equations (certificate for
--- linear_combination). The g.f. follows by comparing coefficients.
+-- Credit: @vavo. Retains @agchua's walk decomposition and uses powers of
+-- the seven-state transfer matrix to obtain both the recurrence and its initial terms.
 
 /-- Sequences s(0..n) with values in lo..hi, s(0) = x, s(n) = y and R between consecutive
 values. -/
@@ -205,204 +194,71 @@ theorem wr094288 (m : ℕ) :
   · rw [wcard094288 1 7 1 wR094288 m 7 (by norm_num) (by norm_num), wf7094288,
       Finset.sum_pair (show (6 : ℕ) ≠ 7 by decide)]
 
-open OMA.S_oeis_a094288 in
+namespace A094288Transfer
+
+def step : Matrix (Fin 7) (Fin 7) ℤ :=
+  fun i j => if i.val ≤ j.val + 1 ∧ j.val ≤ i.val + 1 then 1 else 0
+
+theorem recurrence_row (j : Fin 7) :
+    (step ^ 7) 0 j =
+      7 * (step ^ 6) 0 j - 15 * (step ^ 5) 0 j + 5 * (step ^ 4) 0 j +
+        15 * (step ^ 3) 0 j - 9 * (step ^ 2) 0 j - 3 * step 0 j +
+        (1 : Matrix (Fin 7) (Fin 7) ℤ) 0 j := by
+  revert j
+  decide +kernel
+
+def counts (n : ℕ) (i : Fin 7) : ℤ :=
+  (wS094288 1 7 1 wR094288 n (i.val + 1)).card
+
+theorem advance (n : ℕ) : counts (n + 1) = step.mulVec (counts n) := by
+  funext i
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := wr094288 n
+  fin_cases i <;> norm_num [counts, step, Matrix.mulVec, dotProduct, Fin.sum_univ_succ] <;> omega
+
+theorem column (n : ℕ) : counts n = fun i => (step ^ n) i 0 := by
+  induction n with
+  | zero =>
+    funext i
+    simp only [counts, wbase094288, pow_zero, Matrix.one_apply]
+    fin_cases i <;> decide
+  | succ n ih =>
+    rw [advance, ih]
+    funext i
+    rw [pow_succ', Matrix.mul_apply]
+    rfl
+
+theorem entry (n : ℕ) : (OMA.S_oeis_a094288.a n : ℤ) = (step ^ n) 0 0 :=
+  congrFun (column n) 0
+
+theorem initial :
+    (step ^ 1) 0 0 = 1 ∧ (step ^ 2) 0 0 = 2 ∧ (step ^ 3) 0 0 = 4 ∧
+      (step ^ 4) 0 0 = 9 ∧ (step ^ 5) 0 0 = 21 ∧ (step ^ 6) 0 0 = 51 ∧ (step ^ 7) 0 0 = 127 := by
+  decide +kernel
+
+end A094288Transfer
+
+open OMA.S_oeis_a094288 A094288Transfer in
 theorem OMA.solution : type_of% @OMA.S_oeis_a094288.main := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ, ∀ n k, c n k = (wS094288 1 7 1 wR094288 n k).card :=
-    ⟨_, fun _ _ => rfl⟩
-  have ha : ∀ n, a n = c n 1 := fun n =>
-    (show a n = (wS094288 1 7 1 wR094288 n 1).card from rfl).trans (hc n 1).symm
-  have r : ∀ m, c (m + 1) 1 = c m 1 + c m 2 ∧
-      c (m + 1) 2 = c m 1 + (c m 2 + c m 3) ∧
-      c (m + 1) 3 = c m 2 + (c m 3 + c m 4) ∧
-      c (m + 1) 4 = c m 3 + (c m 4 + c m 5) ∧
-      c (m + 1) 5 = c m 4 + (c m 5 + c m 6) ∧
-      c (m + 1) 6 = c m 5 + (c m 6 + c m 7) ∧
-      c (m + 1) 7 = c m 6 + c m 7 := by
-    intro m
-    simp only [hc]
-    exact wr094288 m
-  have b1 : c 0 1 = 1 := by
-    rw [hc, wbase094288]
-    decide
-  have b2 : c 0 2 = 0 := by
-    rw [hc, wbase094288]
-    decide
-  have b3 : c 0 3 = 0 := by
-    rw [hc, wbase094288]
-    decide
-  have b4 : c 0 4 = 0 := by
-    rw [hc, wbase094288]
-    decide
-  have b5 : c 0 5 = 0 := by
-    rw [hc, wbase094288]
-    decide
-  have b6 : c 0 6 = 0 := by
-    rw [hc, wbase094288]
-    decide
-  have b7 : c 0 7 = 0 := by
-    rw [hc, wbase094288]
-    decide
-  have g01 : c 1 1 = c 0 1 + c 0 2 := (r 0).1
-  have g02 : c 1 2 = c 0 1 + (c 0 2 + c 0 3) := (r 0).2.1
-  have g03 : c 1 3 = c 0 2 + (c 0 3 + c 0 4) := (r 0).2.2.1
-  have g04 : c 1 4 = c 0 3 + (c 0 4 + c 0 5) := (r 0).2.2.2.1
-  have g05 : c 1 5 = c 0 4 + (c 0 5 + c 0 6) := (r 0).2.2.2.2.1
-  have g06 : c 1 6 = c 0 5 + (c 0 6 + c 0 7) := (r 0).2.2.2.2.2.1
-  have g07 : c 1 7 = c 0 6 + c 0 7 := (r 0).2.2.2.2.2.2
-  have g11 : c 2 1 = c 1 1 + c 1 2 := (r 1).1
-  have g12 : c 2 2 = c 1 1 + (c 1 2 + c 1 3) := (r 1).2.1
-  have g13 : c 2 3 = c 1 2 + (c 1 3 + c 1 4) := (r 1).2.2.1
-  have g14 : c 2 4 = c 1 3 + (c 1 4 + c 1 5) := (r 1).2.2.2.1
-  have g15 : c 2 5 = c 1 4 + (c 1 5 + c 1 6) := (r 1).2.2.2.2.1
-  have g16 : c 2 6 = c 1 5 + (c 1 6 + c 1 7) := (r 1).2.2.2.2.2.1
-  have g21 : c 3 1 = c 2 1 + c 2 2 := (r 2).1
-  have g22 : c 3 2 = c 2 1 + (c 2 2 + c 2 3) := (r 2).2.1
-  have g23 : c 3 3 = c 2 2 + (c 2 3 + c 2 4) := (r 2).2.2.1
-  have g24 : c 3 4 = c 2 3 + (c 2 4 + c 2 5) := (r 2).2.2.2.1
-  have g25 : c 3 5 = c 2 4 + (c 2 5 + c 2 6) := (r 2).2.2.2.2.1
-  have g31 : c 4 1 = c 3 1 + c 3 2 := (r 3).1
-  have g32 : c 4 2 = c 3 1 + (c 3 2 + c 3 3) := (r 3).2.1
-  have g33 : c 4 3 = c 3 2 + (c 3 3 + c 3 4) := (r 3).2.2.1
-  have g34 : c 4 4 = c 3 3 + (c 3 4 + c 3 5) := (r 3).2.2.2.1
-  have g41 : c 5 1 = c 4 1 + c 4 2 := (r 4).1
-  have g42 : c 5 2 = c 4 1 + (c 4 2 + c 4 3) := (r 4).2.1
-  have g43 : c 5 3 = c 4 2 + (c 4 3 + c 4 4) := (r 4).2.2.1
-  have g51 : c 6 1 = c 5 1 + c 5 2 := (r 5).1
-  have g52 : c 6 2 = c 5 1 + (c 5 2 + c 5 3) := (r 5).2.1
-  have g61 : c 7 1 = c 6 1 + c 6 2 := (r 6).1
-  have v1 : a 1 = 1 := by
-    rw [ha]
-    omega
-  have v2 : a 2 = 2 := by
-    rw [ha]
-    omega
-  have v3 : a 3 = 4 := by
-    rw [ha]
-    omega
-  have v4 : a 4 = 9 := by
-    rw [ha]
-    omega
-  have v5 : a 5 = 21 := by
-    rw [ha]
-    omega
-  have v6 : a 6 = 51 := by
-    rw [ha]
-    omega
-  have v7 : a 7 = 127 := by
-    rw [ha]
-    omega
-  have hrec : ∀ n : ℕ, 7 ≤ n → (a n : ℤ) = 7 * a (n - 1) - 15 * a (n - 2) + 5 * a (n - 3) +
-      15 * a (n - 4) - 9 * a (n - 5) - 3 * a (n - 6) + a (n - 7) := by
+  obtain ⟨v1, v2, v3, v4, v5, v6, v7⟩ := initial
+  rw [← entry 1] at v1
+  rw [← entry 2] at v2
+  rw [← entry 3] at v3
+  rw [← entry 4] at v4
+  rw [← entry 5] at v5
+  rw [← entry 6] at v6
+  rw [← entry 7] at v7
+  have hrec : ∀ n : ℕ, 7 ≤ n → (a n : ℤ) = 7 * a (n - 1) - 15 * a (n - 2) +
+      5 * a (n - 3) + 15 * a (n - 4) - 9 * a (n - 5) - 3 * a (n - 6) + a (n - 7) := by
     intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-    rw [show m + 7 - 1 = m + 6 by omega,
-      show m + 7 - 2 = m + 5 by omega,
-      show m + 7 - 3 = m + 4 by omega,
-      show m + 7 - 4 = m + 3 by omega,
-      show m + 7 - 5 = m + 2 by omega,
-      show m + 7 - 6 = m + 1 by omega,
-      show m + 7 - 7 = m by omega]
-    simp only [ha]
-    have e01 : (c (m + 1) 1 : ℤ) =
-        (c m 1 : ℤ) + (c m 2 : ℤ) := by
-      exact_mod_cast (r m).1
-    have e03 : (c (m + 1) 3 : ℤ) =
-        (c m 2 : ℤ) + ((c m 3 : ℤ) + (c m 4 : ℤ)) := by
-      exact_mod_cast (r m).2.2.1
-    have e04 : (c (m + 1) 4 : ℤ) =
-        (c m 3 : ℤ) + ((c m 4 : ℤ) + (c m 5 : ℤ)) := by
-      exact_mod_cast (r m).2.2.2.1
-    have e06 : (c (m + 1) 6 : ℤ) =
-        (c m 5 : ℤ) + ((c m 6 : ℤ) + (c m 7 : ℤ)) := by
-      exact_mod_cast (r m).2.2.2.2.2.1
-    have e07 : (c (m + 1) 7 : ℤ) =
-        (c m 6 : ℤ) + (c m 7 : ℤ) := by
-      exact_mod_cast (r m).2.2.2.2.2.2
-    have e11 : (c (m + 2) 1 : ℤ) =
-        (c (m + 1) 1 : ℤ) + (c (m + 1) 2 : ℤ) := by
-      exact_mod_cast (r (m + 1)).1
-    have e12 : (c (m + 2) 2 : ℤ) =
-        (c (m + 1) 1 : ℤ) + ((c (m + 1) 2 : ℤ) + (c (m + 1) 3 : ℤ)) := by
-      exact_mod_cast (r (m + 1)).2.1
-    have e13 : (c (m + 2) 3 : ℤ) =
-        (c (m + 1) 2 : ℤ) + ((c (m + 1) 3 : ℤ) + (c (m + 1) 4 : ℤ)) := by
-      exact_mod_cast (r (m + 1)).2.2.1
-    have e14 : (c (m + 2) 4 : ℤ) =
-        (c (m + 1) 3 : ℤ) + ((c (m + 1) 4 : ℤ) + (c (m + 1) 5 : ℤ)) := by
-      exact_mod_cast (r (m + 1)).2.2.2.1
-    have e15 : (c (m + 2) 5 : ℤ) =
-        (c (m + 1) 4 : ℤ) + ((c (m + 1) 5 : ℤ) + (c (m + 1) 6 : ℤ)) := by
-      exact_mod_cast (r (m + 1)).2.2.2.2.1
-    have e16 : (c (m + 2) 6 : ℤ) =
-        (c (m + 1) 5 : ℤ) + ((c (m + 1) 6 : ℤ) + (c (m + 1) 7 : ℤ)) := by
-      exact_mod_cast (r (m + 1)).2.2.2.2.2.1
-    have e21 : (c (m + 3) 1 : ℤ) =
-        (c (m + 2) 1 : ℤ) + (c (m + 2) 2 : ℤ) := by
-      exact_mod_cast (r (m + 2)).1
-    have e22 : (c (m + 3) 2 : ℤ) =
-        (c (m + 2) 1 : ℤ) + ((c (m + 2) 2 : ℤ) + (c (m + 2) 3 : ℤ)) := by
-      exact_mod_cast (r (m + 2)).2.1
-    have e23 : (c (m + 3) 3 : ℤ) =
-        (c (m + 2) 2 : ℤ) + ((c (m + 2) 3 : ℤ) + (c (m + 2) 4 : ℤ)) := by
-      exact_mod_cast (r (m + 2)).2.2.1
-    have e24 : (c (m + 3) 4 : ℤ) =
-        (c (m + 2) 3 : ℤ) + ((c (m + 2) 4 : ℤ) + (c (m + 2) 5 : ℤ)) := by
-      exact_mod_cast (r (m + 2)).2.2.2.1
-    have e25 : (c (m + 3) 5 : ℤ) =
-        (c (m + 2) 4 : ℤ) + ((c (m + 2) 5 : ℤ) + (c (m + 2) 6 : ℤ)) := by
-      exact_mod_cast (r (m + 2)).2.2.2.2.1
-    have e32 : (c (m + 4) 2 : ℤ) =
-        (c (m + 3) 1 : ℤ) + ((c (m + 3) 2 : ℤ) + (c (m + 3) 3 : ℤ)) := by
-      exact_mod_cast (r (m + 3)).2.1
-    have e33 : (c (m + 4) 3 : ℤ) =
-        (c (m + 3) 2 : ℤ) + ((c (m + 3) 3 : ℤ) + (c (m + 3) 4 : ℤ)) := by
-      exact_mod_cast (r (m + 3)).2.2.1
-    have e34 : (c (m + 4) 4 : ℤ) =
-        (c (m + 3) 3 : ℤ) + ((c (m + 3) 4 : ℤ) + (c (m + 3) 5 : ℤ)) := by
-      exact_mod_cast (r (m + 3)).2.2.2.1
-    have e41 : (c (m + 5) 1 : ℤ) =
-        (c (m + 4) 1 : ℤ) + (c (m + 4) 2 : ℤ) := by
-      exact_mod_cast (r (m + 4)).1
-    have e42 : (c (m + 5) 2 : ℤ) =
-        (c (m + 4) 1 : ℤ) + ((c (m + 4) 2 : ℤ) + (c (m + 4) 3 : ℤ)) := by
-      exact_mod_cast (r (m + 4)).2.1
-    have e43 : (c (m + 5) 3 : ℤ) =
-        (c (m + 4) 2 : ℤ) + ((c (m + 4) 3 : ℤ) + (c (m + 4) 4 : ℤ)) := by
-      exact_mod_cast (r (m + 4)).2.2.1
-    have e51 : (c (m + 6) 1 : ℤ) =
-        (c (m + 5) 1 : ℤ) + (c (m + 5) 2 : ℤ) := by
-      exact_mod_cast (r (m + 5)).1
-    have e52 : (c (m + 6) 2 : ℤ) =
-        (c (m + 5) 1 : ℤ) + ((c (m + 5) 2 : ℤ) + (c (m + 5) 3 : ℤ)) := by
-      exact_mod_cast (r (m + 5)).2.1
-    have e61 : (c (m + 7) 1 : ℤ) =
-        (c (m + 6) 1 : ℤ) + (c (m + 6) 2 : ℤ) := by
-      exact_mod_cast (r (m + 6)).1
-    linear_combination (1 : ℤ) * e01 +
-      (-1 : ℤ) * e03 +
-      (1 : ℤ) * e04 +
-      (-1 : ℤ) * e06 +
-      (1 : ℤ) * e07 +
-      (2 : ℤ) * e11 +
-      (-4 : ℤ) * e12 +
-      (2 : ℤ) * e13 +
-      (1 : ℤ) * e14 +
-      (-2 : ℤ) * e15 +
-      (1 : ℤ) * e16 +
-      (-9 : ℤ) * e21 +
-      (2 : ℤ) * e22 +
-      (3 : ℤ) * e23 +
-      (-3 : ℤ) * e24 +
-      (1 : ℤ) * e25 +
-      (6 : ℤ) * e32 +
-      (-4 : ℤ) * e33 +
-      (1 : ℤ) * e34 +
-      (10 : ℤ) * e41 +
-      (-5 : ℤ) * e42 +
-      (1 : ℤ) * e43 +
-      (-6 : ℤ) * e51 +
-      (1 : ℤ) * e52 +
-      (1 : ℤ) * e61
+    simp only [Nat.reduceSubDiff, Nat.add_sub_cancel, entry]
+    have split (r : ℕ) : (step ^ (m + r)) 0 0 = ∑ i, (step ^ r) 0 i * (step ^ m) i 0 := by
+      rw [Nat.add_comm, pow_add, Matrix.mul_apply]
+    have split_zero := split 0
+    rw [Nat.add_zero] at split_zero
+    rw [split 7, split 6, split 5, split 4, split 3, split 2, split 1, split_zero]
+    simp only [recurrence_row, pow_zero, pow_one, sub_mul, add_mul, mul_assoc,
+      Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
   refine ⟨hrec, ?_⟩
   have q1 : (a 1 : ℚ) = 1 := by exact_mod_cast v1
   have q2 : (a 2 : ℚ) = 2 := by exact_mod_cast v2

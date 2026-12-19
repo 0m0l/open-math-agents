@@ -12,17 +12,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
   [Measure.IsAddHaarMeasure (volume : Measure E)]
 
-omit [MeasureSpace E] [BorelSpace E] [Measure.IsAddHaarMeasure (volume : Measure E)] in
-theorem continuous_laplacian_of_contDiff_two {f : E → ℝ} (hf : ContDiff ℝ 2 f) :
-    Continuous (Δ f) := by
-  rw [laplacian_eq_iteratedFDeriv_stdOrthonormalBasis]
-  apply continuous_finsetSum
-  intro i _
-  simp only [iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-  have hd : ContDiff ℝ 1 (fderiv ℝ f) := hf.fderiv_right (by norm_num)
-  have hdd : ContDiff ℝ 0 (fderiv ℝ (fderiv ℝ f)) := hd.fderiv_right (by norm_num)
-  exact (hdd.continuous.clm_apply continuous_const).clm_apply continuous_const
-
 omit [MeasureSpace E] [BorelSpace E] [Measure.IsAddHaarMeasure (volume : Measure E)]
   [FiniteDimensional ℝ E] in
 theorem second_directional_eq_hessian {f : E → ℝ} (hf : ContDiff ℝ 2 f) (v x : E) :
@@ -30,129 +19,6 @@ theorem second_directional_eq_hessian {f : E → ℝ} (hf : ContDiff ℝ 2 f) (v
   have hd : ContDiff ℝ 1 (fderiv ℝ f) := hf.fderiv_right (by norm_num)
   rw [fderiv_clm_apply (hd.differentiable (by norm_num) x) (differentiableAt_const v)]
   simp
-
-theorem integral_second_directional_test {f η : E → ℝ} (hf : ContDiff ℝ 2 f)
-    (hη : ContDiff ℝ 2 η) (hs : HasCompactSupport η) (v : E) :
-    (∫ x, f x * fderiv ℝ (fun y => fderiv ℝ η y v) x v) =
-      ∫ x, η x * fderiv ℝ (fun y => fderiv ℝ f y v) x v := by
-  have hdf : ContDiff ℝ 1 (fun x => fderiv ℝ f x v) :=
-    (hf.fderiv_right (by norm_num)).clm_apply contDiff_const
-  have hdη : ContDiff ℝ 1 (fun x => fderiv ℝ η x v) :=
-    (hη.fderiv_right (by norm_num)).clm_apply contDiff_const
-  have hddf : Continuous (fun x => fderiv ℝ (fun y => fderiv ℝ f y v) x v) :=
-    (hdf.fderiv_right (show (0 : WithTop ℕ∞) + 1 ≤ 1 by norm_num)).continuous.clm_apply continuous_const
-  have hddη : Continuous (fun x => fderiv ℝ (fun y => fderiv ℝ η y v) x v) :=
-    (hdη.fderiv_right (show (0 : WithTop ℕ∞) + 1 ≤ 1 by norm_num)).continuous.clm_apply continuous_const
-  have hsη := hs.fderiv_apply ℝ v
-  have hssη := hsη.fderiv_apply ℝ v
-  have hfirst := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
-    (μ := (volume : Measure E))
-    ((hddf.mul hη.continuous).integrable_of_hasCompactSupport hs.mul_left)
-    ((hdf.continuous.mul hdη.continuous).integrable_of_hasCompactSupport hsη.mul_left)
-    ((hdf.continuous.mul hη.continuous).integrable_of_hasCompactSupport hs.mul_left)
-    (fun x _ => hdf.differentiable (by norm_num) x)
-    (fun x _ => hη.differentiable (by norm_num) x)
-  have hsecond := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
-    (μ := (volume : Measure E))
-    ((hdf.continuous.mul hdη.continuous).integrable_of_hasCompactSupport hsη.mul_left)
-    ((hf.continuous.mul hddη).integrable_of_hasCompactSupport hssη.mul_left)
-    ((hf.continuous.mul hdη.continuous).integrable_of_hasCompactSupport hsη.mul_left)
-    (fun x _ => hf.differentiable (by norm_num) x)
-    (fun x _ => hdη.differentiable (by norm_num) x)
-  rw [hsecond, hfirst, neg_neg]
-  apply integral_congr_ae
-  filter_upwards [] with x
-  exact mul_comm _ _
-
-theorem integral_laplacian_test {f η : E → ℝ} (hf : ContDiff ℝ 2 f)
-    (hη : ContDiff ℝ 2 η) (hs : HasCompactSupport η) :
-    (∫ x, (Δ η) x * f x) = ∫ x, η x * (Δ f) x := by
-  let v := stdOrthonormalBasis ℝ E
-  have hformula (g : E → ℝ) (hg : ContDiff ℝ 2 g) (x : E) :
-      Δ g x = ∑ i, fderiv ℝ (fun y => fderiv ℝ g y (v i)) x (v i) := by
-    rw [laplacian_eq_iteratedFDeriv_orthonormalBasis g v]
-    simp only [iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-      second_directional_eq_hessian hg]
-  simp_rw [hformula η hη, hformula f hf, Finset.sum_mul, Finset.mul_sum]
-  have hL (i) : Integrable (fun x =>
-      fderiv ℝ (fun y => fderiv ℝ η y (v i)) x (v i) * f x) := by
-    have hd : ContDiff ℝ 1 (fun y => fderiv ℝ η y (v i)) :=
-      (hη.fderiv_right (by norm_num)).clm_apply contDiff_const
-    have hdd : Continuous (fun x => fderiv ℝ (fun y => fderiv ℝ η y (v i)) x (v i)) :=
-      (hd.fderiv_right (show (0 : WithTop ℕ∞) + 1 ≤ 1 by norm_num)).continuous.clm_apply continuous_const
-    exact (hdd.mul hf.continuous).integrable_of_hasCompactSupport
-      ((hs.fderiv_apply ℝ (v i)).fderiv_apply ℝ (v i)).mul_right
-  have hR (i) : Integrable (fun x =>
-      η x * fderiv ℝ (fun y => fderiv ℝ f y (v i)) x (v i)) := by
-    have hd : ContDiff ℝ 1 (fun y => fderiv ℝ f y (v i)) :=
-      (hf.fderiv_right (by norm_num)).clm_apply contDiff_const
-    have hdd : Continuous (fun x => fderiv ℝ (fun y => fderiv ℝ f y (v i)) x (v i)) :=
-      (hd.fderiv_right (show (0 : WithTop ℕ∞) + 1 ≤ 1 by norm_num)).continuous.clm_apply continuous_const
-    exact (hη.continuous.mul hdd).integrable_of_hasCompactSupport hs.mul_right
-  rw [integral_finsetSum _ (fun i _ => hL i), integral_finsetSum _ (fun i _ => hR i)]
-  apply Finset.sum_congr rfl
-  intro i _
-  simpa only [mul_comm] using integral_second_directional_test hf hη hs (v i)
-
-/-- A classical C² function satisfying the weak Laplacian identity has
-the stated pointwise Laplacian. The integration by parts and test-function
-uniqueness steps are proved, rather than included as assumptions. -/
-theorem laplacian_eq_of_weak_identity {f g : E → ℝ} (hf : ContDiff ℝ 2 f)
-    (hg : Continuous g)
-    (hweak : ∀ η : E → ℝ, ContDiff ℝ ∞ η → HasCompactSupport η →
-      (∫ x, (Δ η) x * f x) = ∫ x, η x * g x) : Δ f = g := by
-  have hΔ := continuous_laplacian_of_contDiff_two hf
-  apply Measure.eq_of_ae_eq (μ := volume) _ hΔ hg
-  apply ae_eq_of_integral_contDiff_smul_eq hΔ.locallyIntegrable hg.locallyIntegrable
-  intro η hη hs
-  simp only [smul_eq_mul]
-  rw [← integral_laplacian_test hf (hη.of_le (by first | exact le_top | simp | exact WithTop.coe_le_coe.mpr le_top)) hs]
-  exact hweak η hη hs
-
-theorem nonpos_of_nonpositive_test_integrals {g : E → ℝ} (hg : Continuous g)
-    {U : Set E} (hU : IsOpen U)
-    (htest : ∀ η : E → ℝ, ContDiff ℝ ∞ η → HasCompactSupport η →
-      tsupport η ⊆ U → (∀ x, 0 ≤ η x) → (∫ x, η x * g x) ≤ 0) :
-    ∀ x ∈ U, g x ≤ 0 := by
-  intro x hx
-  by_contra! hpos
-  have hnb : U ∩ {y | 0 < g y} ∈ nhds x :=
-    inter_mem (hU.mem_nhds hx) ((isOpen_lt continuous_const hg).mem_nhds hpos)
-  obtain ⟨η, hsU, hs, hη, hrange, hxη⟩ := exists_contDiff_tsupport_subset (n := ⊤) hnb
-  have hηnonneg (y : E) : 0 ≤ η y := (hrange ⟨y, rfl⟩).1
-  have hnonneg (y : E) : 0 ≤ η y * g y := by
-    by_cases hy : η y = 0
-    · simp [hy]
-    · exact mul_nonneg (hηnonneg y) (hsU (subset_tsupport η hy)).2.le
-  have hprod : Continuous (fun y => η y * g y) := hη.continuous.mul hg
-  have hpositive : 0 < ∫ y, η y * g y :=
-    hprod.integral_pos_of_hasCompactSupport_nonneg_nonzero (x := x) hs.mul_right hnonneg
-      (by simpa only [hxη, one_mul] using hpos.ne')
-  exact (htest η hη hs (hsU.trans Set.inter_subset_left) hηnonneg).not_gt hpositive
-
-/-- A weak upper Laplacian bound gives the classical upper bound, including
-on an open subdomain when tests are required to be supported there. -/
-theorem laplacian_le_of_weak_inequality {f : E → ℝ} (hf : ContDiff ℝ 2 f)
-    {U : Set E} (hU : IsOpen U) {δ : ℝ}
-    (hweak : ∀ η : E → ℝ, ContDiff ℝ ∞ η → HasCompactSupport η →
-      tsupport η ⊆ U → (∀ x, 0 ≤ η x) →
-      (∫ x, (Δ η) x * f x) ≤ δ * ∫ x, η x) :
-    ∀ x ∈ U, Δ f x ≤ δ := by
-  have hΔ := continuous_laplacian_of_contDiff_two hf
-  have hnonpos : ∀ x ∈ U, Δ f x - δ ≤ 0 :=
-    nonpos_of_nonpositive_test_integrals (g := fun x => Δ f x - δ)
-      (hΔ.sub continuous_const) hU (by
-    intro η hη hs hsU hn
-    have hi₁ : Integrable (fun x => η x * Δ f x) :=
-      (hη.continuous.mul hΔ).integrable_of_hasCompactSupport hs.mul_right
-    have hi₂ : Integrable (fun x => η x * δ) :=
-      (hη.continuous.mul continuous_const).integrable_of_hasCompactSupport hs.mul_right
-    simp_rw [mul_sub]
-    rw [integral_sub hi₁ hi₂, integral_mul_const,
-      ← integral_laplacian_test hf (hη.of_le (by first | exact le_top | simp | exact WithTop.coe_le_coe.mpr le_top)) hs]
-    linarith [hweak η hη hs hsU hn])
-  intro x hx
-  exact sub_nonpos.mp (hnonpos x hx)
 
 end OAI.Analysis.PDE.Concentration
 
@@ -238,17 +104,6 @@ theorem fderiv_meanPotential (x y : E) :
 
 variable [MeasureSpace E] [BorelSpace E]
   [Measure.IsAddHaarMeasure (volume : Measure E)]
-
-theorem integrable_meanWeight : Integrable (meanWeight : E → ℝ) :=
-  contDiff_meanWeight.continuous.integrable_of_hasCompactSupport hasCompactSupport_meanWeight
-
-theorem integral_meanWeight_pos [Nontrivial E] : 0 < ∫ x : E, meanWeight x := by
-  have hd : deriv expNegInvGlue 1 = expNegInvGlue 1 := by
-    simpa using (expNegInvGlue.hasDerivAt_polynomial_eval_inv_mul (1 : Polynomial ℝ) 1).deriv
-  apply contDiff_meanWeight.continuous.integral_pos_of_hasCompactSupport_nonneg_nonzero
-    (x := (0 : E)) hasCompactSupport_meanWeight meanWeight_nonneg
-  simp only [meanWeight, norm_zero, zero_pow two_ne_zero, sub_zero, hd]
-  exact ne_of_gt (mul_pos (by norm_num) (expNegInvGlue.pos_of_pos (by norm_num)))
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E] [MeasureTheory.Measure.IsAddHaarMeasure (MeasureTheory.volume : MeasureTheory.Measure E)] in
 theorem meanWeight_pos {x : E} (hx : ‖x‖ < 1) : 0 < meanWeight x := by
@@ -490,90 +345,6 @@ theorem weightedBallAverage_le {f : E → ℝ} (hf : ContDiff ℝ 2 f)
   rw [← he]
   exact hm ⟨le_rfl, hR⟩ ⟨hR, le_rfl⟩ hR
 
-/-- The compact positive weight is normalized by its proved positive mass;
-thus this is an actual probability average, not an assumed mean operator. -/
-theorem normalized_weightedBallAverage_le [Nontrivial E] {f : E → ℝ}
-    (hf : ContDiff ℝ 2 f) (x : E) {R : ℝ} (hR : 0 ≤ R)
-    (hΔ : ∀ y ∈ closedBall x R, Δ f y ≤ 0) :
-    weightedBallAverage f x R / (∫ y : E, meanWeight y) ≤ f x :=
-  (div_le_iff₀ integral_meanWeight_pos).mpr (weightedBallAverage_le hf x hR hΔ)
-
-/-- Only local C² regularity is needed for supermean on a smaller closed ball.
-The global representative used in the proof is constructed by a cutoff. -/
-theorem weightedBallAverage_le_of_contDiffOn {f : E → ℝ} {U : Set E} (hU : IsOpen U)
-    (hf : ContDiffOn ℝ 2 f U) (x : E) {r R : ℝ} (hr : 0 ≤ r) (hrR : r < R)
-    (hball : closedBall x R ⊆ U) (hΔ : ∀ y ∈ closedBall x r, Δ f y ≤ 0) :
-    weightedBallAverage f x r ≤ f x * ∫ y : E, meanWeight y := by
-  let β : ContDiffBump x :=
-    {rIn := (r + R) / 2, rOut := R, rIn_pos := by linarith,
-      rIn_lt_rOut := by linarith}
-  let F : E → ℝ := fun y => β y * f y
-  have hsupport : tsupport β ⊆ U := by
-    rw [β.tsupport_eq]
-    exact hball
-  have hF : ContDiff ℝ 2 F := by
-    rw [contDiff_iff_contDiffAt]
-    intro y
-    by_cases hy : y ∈ tsupport β
-    · exact β.contDiffAt.mul ((hf y (hsupport hy)).contDiffAt (hU.mem_nhds (hsupport hy)))
-    · apply (show ContDiffAt ℝ 2 (fun _ : E => (0 : ℝ)) y from contDiffAt_const).congr_of_eventuallyEq
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hy] with z hz
-      simp [F, hz]
-  have he (y : E) (hy : y ∈ closedBall x r) : F =ᶠ[nhds y] f := by
-    have hyn : y ∈ ball x β.rIn := by
-      change dist y x < (r + R) / 2
-      have hy' : dist y x ≤ r := hy
-      linarith
-    filter_upwards [β.eventuallyEq_one_of_mem_ball hyn] with z hz
-    change β z = 1 at hz
-    simp [F, hz]
-  have hFF : weightedBallAverage F x r = weightedBallAverage f x r := by
-    apply integral_congr_ae
-    filter_upwards [] with y
-    by_cases hw : meanWeight y = 0
-    · simp only [hw, zero_mul]
-    · have hy : y ∈ closedBall (0 : E) 1 := meanWeight_support (subset_tsupport _ hw)
-      have hp : x + r • y ∈ closedBall x r := by
-        simp only [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
-          Real.norm_eq_abs, abs_of_nonneg hr]
-        have hy' : ‖y‖ ≤ 1 := by simpa only [mem_closedBall, dist_zero_right] using hy
-        exact mul_le_of_le_one_right hr hy'
-      rw [(he _ hp).self_of_nhds]
-  have hbound := weightedBallAverage_le hF x hr (fun y hy => by
-    rw [(laplacian_congr_nhds (he y hy)).self_of_nhds]
-    exact hΔ y hy)
-  rw [hFF, (he x (mem_closedBall_self hr)).self_of_nhds] at hbound
-  exact hbound
-
-theorem normalized_weightedBallAverage_le_of_contDiffOn [Nontrivial E]
-    {f : E → ℝ} {U : Set E} (hU : IsOpen U) (hf : ContDiffOn ℝ 2 f U)
-    (x : E) {r R : ℝ} (hr : 0 ≤ r) (hrR : r < R) (hball : closedBall x R ⊆ U)
-    (hΔ : ∀ y ∈ closedBall x r, Δ f y ≤ 0) :
-    weightedBallAverage f x r / (∫ y : E, meanWeight y) ≤ f x :=
-  (div_le_iff₀ integral_meanWeight_pos).mpr
-    (weightedBallAverage_le_of_contDiffOn hU hf x hr hrR hball hΔ)
-
-/-- Harmonic functions have exact weighted means, providing the equality
-needed for the logarithmic annulus comparison functions. -/
-theorem weightedBallAverage_eq_of_harmonic {f : E → ℝ} {U : Set E}
-    (hU : IsOpen U) (hf : ContDiffOn ℝ 2 f U) (x : E) {r R : ℝ}
-    (hr : 0 ≤ r) (hrR : r < R) (hball : closedBall x R ⊆ U)
-    (hΔ : ∀ y ∈ closedBall x r, Δ f y = 0) :
-    weightedBallAverage f x r = f x * ∫ y : E, meanWeight y := by
-  apply le_antisymm (weightedBallAverage_le_of_contDiffOn hU hf x hr hrR hball
-    (fun y hy => (hΔ y hy).le))
-  have hneg := weightedBallAverage_le_of_contDiffOn hU hf.neg x hr hrR hball (by
-    intro y hy
-    change Δ (-f) y ≤ 0
-    rw [laplacian_neg]
-    simp [hΔ y hy])
-  have he : weightedBallAverage (-f) x r = -weightedBallAverage f x r := by
-    simp only [weightedBallAverage, Pi.neg_apply, mul_neg, integral_neg]
-  change weightedBallAverage (-f) x r ≤ (-f) x * ∫ y : E, meanWeight y at hneg
-  rw [he] at hneg
-  simp only [Pi.neg_apply, neg_mul] at hneg
-  linarith
-
 end OAI.Analysis.PDE.Concentration
 
 end
@@ -584,82 +355,6 @@ namespace OAI.Analysis.PDE.Concentration
 
 open _root_.MeasureTheory Set Metric InnerProductSpace Laplacian
 open scoped Topology ContDiff
-
-/-- The exact logarithmic harmonic barrier for a planar annulus. -/
-noncomputable def annulusLog (a b : ℝ) (z : ℂ) : ℝ :=
-  (Real.log ‖z‖ - Real.log a) / (Real.log b - Real.log a)
-
-theorem harmonicAt_annulusLog (a b : ℝ) {z : ℂ} (hz : z ≠ 0) :
-    HarmonicAt (annulusLog a b) z := by
-  have hlog : HarmonicAt (fun z : ℂ => Real.log ‖z‖) z :=
-    analyticAt_id.harmonicAt_log_norm hz
-  have h := (hlog.sub (harmonicAt_const (Real.log a))).const_smul
-    (c := (Real.log b - Real.log a)⁻¹)
-  convert h using 1
-  funext w
-  simp [annulusLog, div_eq_mul_inv, mul_comm]
-
-theorem annulusLog_inner (a b : ℝ) {z : ℂ} (hz : ‖z‖ = a) : annulusLog a b z = 0 := by
-  simp [annulusLog, hz]
-
-theorem annulusLog_outer {a b : ℝ} (ha : 0 < a) (hab : a < b)
-    {z : ℂ} (hz : ‖z‖ = b) : annulusLog a b z = 1 := by
-  have hd : 0 < Real.log b - Real.log a := sub_pos.mpr (Real.log_lt_log ha hab)
-  simp [annulusLog, hz, hd.ne']
-
-theorem annulusLog_mem_Icc {a b : ℝ} (ha : 0 < a) (hab : a < b)
-    {z : ℂ} (haz : a ≤ ‖z‖) (hzb : ‖z‖ ≤ b) : annulusLog a b z ∈ Icc 0 1 := by
-  have hd : 0 < Real.log b - Real.log a := sub_pos.mpr (Real.log_lt_log ha hab)
-  have hla : Real.log a ≤ Real.log ‖z‖ := Real.log_le_log ha haz
-  have hlb : Real.log ‖z‖ ≤ Real.log b := Real.log_le_log (ha.trans_le haz) hzb
-  constructor
-  · exact div_nonneg (sub_nonneg.mpr hla) hd.le
-  · exact (div_le_one hd).mpr (sub_le_sub_right hlb _)
-
-theorem annulusLog_weighted_mean (a b : ℝ) (z : ℂ) {r R : ℝ}
-    (hr : 0 ≤ r) (hrR : r < R) (hR : R < ‖z‖) :
-    weightedBallAverage (annulusLog a b) z r =
-      annulusLog a b z * ∫ y : ℂ, meanWeight y := by
-  have hU : IsOpen ({0}ᶜ : Set ℂ) := isClosed_singleton.isOpen_compl
-  have hh : HarmonicOnNhd (annulusLog a b) ({0}ᶜ : Set ℂ) := by
-    intro w hw
-    exact harmonicAt_annulusLog a b (by simpa using hw)
-  have hball : closedBall z R ⊆ ({0}ᶜ : Set ℂ) := by
-    intro w hw
-    simp only [mem_compl_iff, mem_singleton_iff]
-    intro hz
-    subst w
-    have hn : ‖z‖ ≤ R := by simpa only [mem_closedBall, dist_zero_left] using hw
-    linarith
-  apply weightedBallAverage_eq_of_harmonic hU hh.contDiffOn z hr hrR hball
-  intro w hw
-  exact (hh w (hball (closedBall_subset_closedBall hrR.le hw))).2.self_of_nhds
-
-/-- The first logarithmic barrier value appearing in the cylinder argument. -/
-theorem annulusLog_at_four_a {a : ℝ} (ha : 0 < a) {z : ℂ} (hz : ‖z‖ = 4 * a) :
-    annulusLog (2 * a) 1 z = Real.log 2 / Real.log (1 / (2 * a)) := by
-  have h2a : (2 * a : ℝ) ≠ 0 := by positivity
-  have ha0 := ha.ne'
-  have hnum : Real.log (4 * a) - Real.log (2 * a) = Real.log 2 := by
-    rw [Real.log_mul (by norm_num : (4 : ℝ) ≠ 0) ha0,
-      Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) ha0]
-    have h4 : Real.log (4 : ℝ) = 2 * Real.log 2 := by
-      rw [show (4 : ℝ) = 2 * 2 by norm_num,
-        Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) (by norm_num : (2 : ℝ) ≠ 0)]
-      ring
-    rw [h4]
-    ring
-  rw [annulusLog, hz, hnum, Real.log_div one_ne_zero h2a, Real.log_one]
-
-theorem annulusLog_complement {a b : ℝ} (ha : 0 < a) (hab : a < b)
-    {z : ℂ} (hz : z ≠ 0) :
-    1 - annulusLog a b z = Real.log (b / ‖z‖) / Real.log (b / a) := by
-  have hb := ha.trans hab
-  have hn : ‖z‖ ≠ 0 := norm_ne_zero_iff.mpr hz
-  have hd : Real.log b - Real.log a ≠ 0 := (sub_pos.mpr (Real.log_lt_log ha hab)).ne'
-  rw [annulusLog, Real.log_div hb.ne' hn, Real.log_div hb.ne' ha.ne']
-  field_simp
-  ring
 
 end OAI.Analysis.PDE.Concentration
 
@@ -802,74 +497,6 @@ theorem exists_global_contDiff_two_eq_near {f : E → ℝ} {U : Set E} (hU : IsO
       (show dist y x < r / 4 from hy).le), one_mul]
 
 variable [MeasureSpace E] [BorelSpace E] [Measure.IsAddHaarMeasure (volume : Measure E)]
-
-/-- The weak upper Laplacian estimate is classical on the open domain
-where the energy is C². This version does not assume smoothness across
-the boundary of that domain. -/
-theorem laplacian_le_of_weak_inequality_on {f : E → ℝ} {U : Set E} (hU : IsOpen U)
-    (hf : ContDiffOn ℝ 2 f U) {δ : ℝ}
-    (hweak : ∀ η : E → ℝ, ContDiff ℝ ∞ η → HasCompactSupport η →
-      tsupport η ⊆ U → (∀ x, 0 ≤ η x) →
-      (∫ x, (Δ η) x * f x) ≤ δ * ∫ x, η x) :
-    ∀ x ∈ U, Δ f x ≤ δ := by
-  intro x hx
-  obtain ⟨F, V, hF, hV, hxV, hVU, heq⟩ := exists_global_contDiff_two_eq_near hU hf hx
-  have hbound : ∀ y ∈ V, Δ F y ≤ δ := laplacian_le_of_weak_inequality hF hV (by
-    intro η hη hs hsV hn
-    have he : (∫ y, Δ η y * F y) = ∫ y, Δ η y * f y := by
-      apply integral_congr_ae
-      filter_upwards [] with y
-      by_cases hy : y ∈ V
-      · rw [heq hy]
-      · have hys : y ∉ tsupport η := fun h => hy (hsV h)
-        have hz : Δ η y = 0 := by
-          rw [(laplacian_congr_nhds (notMem_tsupport_iff_eventuallyEq.mp hys)).self_of_nhds]
-          simp only [Pi.zero_def, laplacian_const, Pi.zero_apply]
-        simp only [hz, zero_mul]
-    rw [he]
-    exact hweak η hη hs (hsV.trans hVU) hn)
-  have he : F =ᶠ[𝓝 x] f := eventuallyEq_of_mem (hV.mem_nhds hxV) heq
-  simpa only [(laplacian_congr_nhds he).self_of_nhds] using hbound x hxV
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [Measure.IsAddHaarMeasure (volume : Measure E)] in
-theorem continuous_mul_of_support_inside {a g : E → ℝ} (ha : Continuous a)
-    {U : Set E} (hU : IsOpen U) (hg : ContinuousOn g U) (hs : tsupport a ⊆ U) :
-    Continuous (fun x => a x * g x) := by
-  rw [continuous_iff_continuousAt]
-  intro x
-  by_cases hx : x ∈ tsupport a
-  · exact ha.continuousAt.mul ((hg x (hs hx)).continuousAt (hU.mem_nhds (hs hx)))
-  · apply (show ContinuousAt (fun _ : E => (0 : ℝ)) x from continuousAt_const).congr
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hx] with y hy
-    simp only [hy, Pi.zero_apply, zero_mul]
-
-/-- A weak Poisson identity and a pointwise forcing bound give the desired
-upper Laplacian bound for the energy. The forcing need only be continuous
-on the open domain. -/
-theorem laplacian_le_of_weak_forcing_on {f g : E → ℝ} {U : Set E} (hU : IsOpen U)
-    (hf : ContDiffOn ℝ 2 f U) (hg : ContinuousOn g U) {δ : ℝ}
-    (hbound : ∀ x ∈ U, g x ≤ δ)
-    (hweak : ∀ η : E → ℝ, ContDiff ℝ ∞ η → HasCompactSupport η →
-      tsupport η ⊆ U → (∫ x, Δ η x * f x) = ∫ x, η x * g x) :
-    ∀ x ∈ U, Δ f x ≤ δ := by
-  apply laplacian_le_of_weak_inequality_on hU hf
-  intro η hη hs hsU hn
-  rw [hweak η hη hs hsU]
-  have hi : Integrable (fun x => η x * g x) :=
-    (continuous_mul_of_support_inside hη.continuous hU hg hsU).integrable_of_hasCompactSupport
-      hs.mul_right
-  have hc : Integrable (fun x => η x * δ) :=
-    (hη.continuous.mul continuous_const).integrable_of_hasCompactSupport hs.mul_right
-  calc
-    _ ≤ ∫ x, η x * δ := integral_mono hi hc (fun x => by
-      by_cases hx : x ∈ tsupport η
-      · exact mul_le_mul_of_nonneg_left (hbound x (hsU hx)) (hn x)
-      · have hz : η x = 0 := by
-          by_contra h
-          exact hx (subset_tsupport η h)
-        simp only [hz, zero_mul, le_refl])
-    _ = _ := by rw [integral_mul_const, mul_comm]
 
 end OAI.Analysis.PDE.Concentration
 
@@ -1065,44 +692,6 @@ theorem maximum_principle
   intro x hx
   rw [ellipticValue_norm_sq]
   exact mul_pos (by norm_num) (htrace x hx)
-
-/-- Comparison for the real linearized Dirichlet operator. -/
-theorem dirichlet_comparison
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {ι : Type*} [Fintype ι] {a : E → ι → ℝ} {v : E → ι → E}
-    {f g : E → ℝ} {K : Set E}
-    (hK : IsCompact K) (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g)
-    (ha : ∀ x ∈ interior K, ∀ i, 0 ≤ a x i)
-    (htrace : ∀ x ∈ interior K, 0 < ∑ i, a x i * ‖v x i‖ ^ 2)
-    (hL : ∀ x ∈ interior K, ellipticValue a v g x ≤ ellipticValue a v f x)
-    (hbd : ∀ x ∈ K, x ∉ interior K → f x ≤ g x) :
-    ∀ x ∈ K, f x ≤ g x := by
-  have hd : ∀ x ∈ K, (fun y ↦ f y + (-1 : ℝ) • g y) x ≤ 0 := by
-    apply maximum_principle hK (hf.add (hg.const_smul (-1 : ℝ))) ha htrace ?_ ?_
-    · intro x hx
-      rw [ellipticValue_add_smul a v hf hg]
-      linarith [hL x hx]
-    · intro x hx hxi
-      simpa only [neg_smul, one_smul, ← sub_eq_add_neg, sub_nonpos] using hbd x hx hxi
-  intro x hx
-  simpa only [neg_smul, one_smul, ← sub_eq_add_neg, sub_nonpos] using hd x hx
-
-/-- Uniqueness for the linearized Dirichlet boundary-value problem. -/
-theorem dirichlet_uniqueness
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {ι : Type*} [Fintype ι] {a : E → ι → ℝ} {v : E → ι → E}
-    {f g : E → ℝ} {K : Set E}
-    (hK : IsCompact K) (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g)
-    (ha : ∀ x ∈ interior K, ∀ i, 0 ≤ a x i)
-    (htrace : ∀ x ∈ interior K, 0 < ∑ i, a x i * ‖v x i‖ ^ 2)
-    (hL : ∀ x ∈ interior K, ellipticValue a v f x = ellipticValue a v g x)
-    (hbd : ∀ x ∈ K, x ∉ interior K → f x = g x) :
-    EqOn f g K := by
-  have hfg := dirichlet_comparison hK hf hg ha htrace
-    (fun x hx ↦ (hL x hx).ge) (fun x hx hxi ↦ (hbd x hx hxi).le)
-  have hgf := dirichlet_comparison hK hg hf ha htrace
-    (fun x hx ↦ (hL x hx).le) (fun x hx hxi ↦ (hbd x hx hxi).ge)
-  exact fun x hx ↦ le_antisymm (hfg x hx) (hgf x hx)
 
 end OAI.Analysis.PDE.Dirichlet
 
@@ -1440,26 +1029,6 @@ namespace OAI.Analysis.Calculus.Quaternion
 open _root_.MeasureTheory
 open scoped Topology
 
-theorem integral_fderiv_linear_zero
-    {E F Z α : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z] [CompleteSpace Z] [MeasurableSpace α]
-    {μ : Measure α} (A : E → α → F) {x : E} {s : Set E} (hs : s ∈ 𝓝 x)
-    (bound : α → ℝ) (hbound : Integrable bound μ)
-    (hmeas : ∀ᶠ y in 𝓝 x, AEStronglyMeasurable (A y) μ) (hA : Integrable (A x) μ)
-    (hDmeas : AEStronglyMeasurable (fun t => fderiv ℝ (fun y => A y t) x) μ)
-    (hD : ∀ᵐ t ∂μ, ∀ y ∈ s, DifferentiableAt ℝ (fun z => A z t) y)
-    (hDbound : ∀ᵐ t ∂μ, ∀ y ∈ s, ‖fderiv ℝ (fun z => A z t) y‖ ≤ bound t)
-    (L : (E →L[ℝ] F) →L[ℝ] Z)
-    (hzero : ∀ᵐ t ∂μ, L (fderiv ℝ (fun y => A y t) x) = 0) :
-    L (fderiv ℝ (fun y => ∫ t, A y t ∂μ) x) = 0 := by
-  have hDiff := hasFDerivAt_integral_of_dominated_of_fderiv_le hs hmeas hA hDmeas
-    hDbound hbound (hD.mono fun _ ht y hy => (ht y hy).hasFDerivAt)
-  have hDint : Integrable (fun t => fderiv ℝ (fun y => A y t) x) μ :=
-    hbound.mono' hDmeas (hDbound.mono fun _ ht => ht x (mem_of_mem_nhds hs))
-  rw [hDiff.fderiv, ← L.integral_comp_comm hDint]
-  simpa using integral_congr_ae hzero
-
 end OAI.Analysis.Calculus.Quaternion
 
 end
@@ -1517,25 +1086,6 @@ theorem hasFDerivAt_integral_compact {O : Set E} (ho : IsOpen O)
   · exact Filter.Eventually.of_forall fun t y hy => hC (y, t) ⟨hy, Set.mem_univ _⟩
   · exact Filter.Eventually.of_forall fun t y hy => (hD y (hsub hy) t).hasFDerivAt
 
-theorem integral_fderiv_linear_zero_compact {O : Set E} (ho : IsOpen O)
-    (A : E → α → F) {x : E} (hx : x ∈ O)
-    (hA : ContinuousOn (Function.uncurry A) (O ×ˢ Set.univ))
-    (hDf : ContinuousOn (fun p : E × α => fderiv ℝ (fun y => A y p.2) p.1)
-      (O ×ˢ Set.univ))
-    (hD : ∀ y ∈ O, ∀ t, DifferentiableAt ℝ (fun z => A z t) y)
-    {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] [CompleteSpace Z]
-    (L : (E →L[ℝ] F) →L[ℝ] Z)
-    (hzero : ∀ᵐ t ∂μ, L (fderiv ℝ (fun y => A y t) x) = 0) :
-    L (fderiv ℝ (fun y => ∫ t, A y t ∂μ) x) = 0 := by
-  have hDiff := hasFDerivAt_integral_compact ho A hx hA hDf hD (μ := μ)
-  have hDc : Continuous (fun t => fderiv ℝ (fun y => A y t) x) :=
-    continuous_section_of_continuousOn (fun y t => fderiv ℝ (fun z => A z t) y) hDf hx
-  have hDi : Integrable (fun t => fderiv ℝ (fun y => A y t) x) μ := by
-    simpa only [IntegrableOn, Measure.restrict_univ] using
-      hDc.continuousOn.integrableOn_compact (μ := μ) isCompact_univ
-  rw [hDiff.fderiv, ← L.integral_comp_comm hDi]
-  simpa using integral_congr_ae hzero
-
 end OAI.Analysis.Calculus.Quaternion
 
 end
@@ -1555,66 +1105,6 @@ variable {E F : Type u} {α : Type v}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   [TopologicalSpace α] [CompactSpace α] [T2Space α] [SecondCountableTopology α]
   [MeasurableSpace α] [BorelSpace α] {μ : Measure α} [IsFiniteMeasure μ]
-
-omit [CompleteSpace F] in
-theorem hasFDerivAt_integral_translate {O : Set E} (ho : IsOpen O)
-    (f : E → F) (hf : ContDiffOn ℝ ∞ f O)
-    (s : α → E) (hs : Continuous s) (hO : ∀ x ∈ O, ∀ t, x + s t ∈ O)
-    {x : E} (hx : x ∈ O) :
-    HasFDerivAt (fun y => ∫ t, f (y + s t) ∂μ)
-      (∫ t, fderiv ℝ f (x + s t) ∂μ) x := by
-  have hft (y : E) (hy : y ∈ O) (t : α) :
-      HasFDerivAt (fun z => f (z + s t)) (fderiv ℝ f (y + s t)) y := by
-    have hd := (hf.differentiableOn (by simp) _ (hO y hy t)).differentiableAt
-      (ho.mem_nhds (hO y hy t))
-    simpa only [ContinuousLinearMap.comp_id, Function.comp_def, id_eq] using
-      hd.hasFDerivAt.comp y ((hasFDerivAt_id y).add_const (s t))
-  have hcont : ContinuousOn (fun p : E × α => f (p.1 + s p.2)) (O ×ˢ Set.univ) :=
-    hf.continuousOn.comp (continuous_fst.add (hs.comp continuous_snd)).continuousOn
-      (fun p hp => hO p.1 hp.1 p.2)
-  have hdcont : ContinuousOn (fun p : E × α =>
-      fderiv ℝ (fun z => f (z + s p.2)) p.1) (O ×ˢ Set.univ) := by
-    apply ((hf.continuousOn_fderiv_of_isOpen ho (by simp)).comp
-      (continuous_fst.add (hs.comp continuous_snd)).continuousOn
-      (fun p hp => hO p.1 hp.1 p.2)).congr
-    intro p hp
-    exact (hft p.1 hp.1 p.2).fderiv
-  have h := hasFDerivAt_integral_compact ho (fun y t => f (y + s t)) hx hcont hdcont
-    (fun y hy t => (hft y hy t).differentiableAt) (μ := μ)
-  have he : (fun t => fderiv ℝ (fun y => f (y + s t)) x) =
-      (fun t => fderiv ℝ f (x + s t)) := funext fun t => (hft x hx t).fderiv
-  rw [he] at h
-  exact h
-
-theorem contDiffOn_integral_translate_nat (n : ℕ) {O : Set E} (ho : IsOpen O)
-    (f : E → F) (hf : ContDiffOn ℝ ∞ f O)
-    (s : α → E) (hs : Continuous s) (hO : ∀ x ∈ O, ∀ t, x + s t ∈ O) :
-    ContDiffOn ℝ n (fun y => ∫ t, f (y + s t) ∂μ) O := by
-  induction n generalizing F with
-  | zero =>
-    apply contDiffOn_zero.mpr
-    intro x hx
-    exact (hasFDerivAt_integral_translate ho f hf s hs hO hx).continuousAt.continuousWithinAt
-  | succ n ih =>
-    have hd : DifferentiableOn ℝ (fun y => ∫ t, f (y + s t) ∂μ) O :=
-      fun x hx => (hasFDerivAt_integral_translate ho f hf s hs hO hx).differentiableAt.differentiableWithinAt
-    have hdf : ContDiffOn ℝ ∞ (fderiv ℝ f) O :=
-      (contDiffOn_infty_iff_fderiv_of_isOpen ho).mp hf |>.2
-    have hid := ih (fderiv ℝ f) hdf
-    rw [show ((n + 1 : ℕ) : ℕ∞ω) = (n : ℕ∞ω) + 1 by simp,
-      contDiffOn_succ_iff_fderiv_of_isOpen ho]
-    refine ⟨hd, by simp, ?_⟩
-    apply hid.congr
-    intro x hx
-    exact (hasFDerivAt_integral_translate ho f hf s hs hO hx).fderiv
-
-theorem contDiffOn_integral_translate {O : Set E} (ho : IsOpen O)
-    (f : E → F) (hf : ContDiffOn ℝ ∞ f O)
-    (s : α → E) (hs : Continuous s) (hO : ∀ x ∈ O, ∀ t, x + s t ∈ O) :
-    ContDiffOn ℝ ∞ (fun y => ∫ t, f (y + s t) ∂μ) O := by
-  rw [contDiffOn_infty]
-  intro n
-  exact contDiffOn_integral_translate_nat n ho f hf s hs hO
 
 end OAI.Analysis.Calculus.Quaternion
 

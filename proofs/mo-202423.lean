@@ -1,69 +1,51 @@
 import OMAStatements.S_mo_202423
 import Mathlib
 
-open Polynomial
+open OMA.S_mo_202423 Polynomial
 
-private theorem prime_with_small_root (N : ℕ) :
-    ∃ p a : ℕ, p.Prime ∧ N + 2 < p ∧ a < p ∧ p ∣ a ^ 2 + 1 := by
-  let b := (N + 2).factorial
-  have hb : 0 < b := Nat.factorial_pos _
-  have hb2 : 0 < b ^ 2 := pow_pos hb _
-  obtain ⟨p, hp, hpb⟩ := Nat.exists_prime_and_dvd (n := b ^ 2 + 1) (by omega)
-  have hlarge : N + 2 < p := by
-    by_contra! h
-    have hpd : p ∣ b := Nat.dvd_factorial hp.pos h
-    have hpdsq : p ∣ b ^ 2 := dvd_pow hpd (by decide)
-    have hunit : p ∣ 1 := (Nat.dvd_add_iff_right hpdsq).mpr hpb
-    exact hp.ne_one (Nat.dvd_one.mp hunit)
-  have hmod : (b % p) ^ 2 + 1 ≡ b ^ 2 + 1 [MOD p] :=
-    ((Nat.mod_modEq b p).pow 2).add_right 1
-  exact ⟨p, b % p, hp, hlarge, Nat.mod_lt _ hp.pos, (hmod.dvd_iff dvd_rfl).mpr hpb⟩
+/-!
+The proposed bound fails for `f = (X ^ 2 + 1) ^ 3` and `C = 3`.
+
+`f` has no rational root. For a prime `p ≡ 1 (mod 4)` and `q = p ^ 3`: an integer `z` is a root of `f`
+modulo `q` iff `p ∣ z ^ 2 + 1`. Such a `z` exists with `0 ≤ z < p` (`-1` is a square modulo `p`), and none
+has `|z| ≤ 1` (as `p ≥ 5` does not divide `1` or `2`). So the least root size `r` satisfies `2 ≤ r ≤ p`, and
+`log q / log r = 3 log p / log r ≥ 3`. There are infinitely many such primes, hence infinitely many such `q`.
+-/
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_202423.main) := by
-  classical
-  intro h
-  let f : Polynomial ℤ := (X ^ 2 + 1) ^ 3
-  have hf (x : ℚ) : f.eval₂ (Int.castRingHom ℚ) x ≠ 0 := by
-    simp [f, eval₂_pow]
-    positivity
-  have heval (z : ℤ) : f.eval z = (z ^ 2 + 1) ^ 3 := by
-    simp [f]
-  obtain ⟨N, hN⟩ := (h f hf 3 (by norm_num)).bddAbove
-  obtain ⟨p, a, hp, hpN, ha, hd⟩ := prime_with_small_root N
-  have haRoot : ∃ z : ℤ, z.natAbs = a ∧ ((p ^ 3 : ℕ) : ℤ) ∣ f.eval z := by
-    refine ⟨a, by simp, ?_⟩
-    rw [heval]
-    exact_mod_cast (pow_dvd_pow_of_dvd hd 3)
-  let P (r : ℕ) : Prop := ∃ z : ℤ, z.natAbs = r ∧ ((p ^ 3 : ℕ) : ℤ) ∣ f.eval z
-  have hex : ∃ r, P r := ⟨a, haRoot⟩
-  let r := Nat.find hex
-  have hr : OMA.S_mo_202423.IsLeastRootSize f (p ^ 3) r :=
-    ⟨Nat.find_spec hex, fun _ hk => Nat.find_min' hex hk⟩
-  have hrp : r < p := (hr.2 haRoot).trans_lt ha
-  have hr1 : 1 < r := by
-    by_contra! hsmall
-    obtain ⟨z, hzr, hz⟩ := hr.1
-    have hzsq : z ^ 2 ≤ (1 : ℤ) ^ 2 := by
-      apply Int.natAbs_le_iff_sq_le.mp
-      simpa [hzr] using hsmall
-    have hval : (z ^ 2 + 1) ^ 3 ≤ (2 : ℤ) ^ 3 := by
-      gcongr
-      norm_num at hzsq ⊢
+  refine fun h => (Set.infinite_of_injOn_mapsTo (f := fun p : ℕ => p ^ 3)
+    (Nat.pow_left_injective (by norm_num)).injOn ?_
+    (Nat.infinite_setOfPred_prime_modEq_one (k := 4) (by norm_num)))
+    (h ((X ^ 2 + 1) ^ 3) (fun x => by simp only [eval₂_pow, eval₂_add, eval₂_X, eval₂_one]; positivity) 3 (by norm_num))
+  rintro p ⟨hp, hp4⟩
+  have hp41 : p % 4 = 1 := hp4
+  have hp2 := hp.two_le
+  have := Fact.mk hp
+  obtain ⟨y, hy⟩ : IsSquare (-1 : ZMod p) := ZMod.exists_sq_eq_neg_one_iff.2 (by omega)
+  have hroot : ∀ z : ℤ, ((p ^ 3 : ℕ) : ℤ) ∣ ((X ^ 2 + 1) ^ 3 : ℤ[X]).eval z ↔ (p : ℤ) ∣ z ^ 2 + 1 :=
+    fun z => by
+      simp only [eval_pow, eval_add, eval_X, eval_one, Nat.cast_pow]
+      exact ⟨fun hd => (Nat.prime_iff_prime_int.1 hp).dvd_of_dvd_pow
+        ((dvd_pow_self _ (by norm_num)).trans hd), fun hd => pow_dvd_pow_of_dvd hd 3⟩
+  let K : Set ℕ := {k | ∃ z : ℤ, z.natAbs = k ∧ ((p ^ 3 : ℕ) : ℤ) ∣ ((X ^ 2 + 1) ^ 3 : ℤ[X]).eval z}
+  have hmem : y.val ∈ K := by
+    refine ⟨y.val, Int.natAbs_natCast _, (hroot _).2 ?_⟩
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    push_cast
+    rw [ZMod.natCast_zmod_val, sq, ← hy]
+    ring
+  have hr2 : 2 ≤ sInf K := by
+    obtain ⟨z, hk, hz⟩ := Nat.sInf_mem ⟨_, hmem⟩
+    by_contra hlt
+    rcases (by omega : z = 0 ∨ z = 1 ∨ z = -1) with rfl | rfl | rfl <;>
+    · have h1 := Int.le_of_dvd (by norm_num) ((hroot _).1 hz)
+      norm_num at h1
       omega
-    have hp2 : (2 : ℤ) < p := by exact_mod_cast (show 2 < p by omega)
-    have hp3 : (2 : ℤ) ^ 3 < (p : ℤ) ^ 3 := by gcongr
-    have hdiv : (p : ℤ) ^ 3 ≤ (z ^ 2 + 1) ^ 3 := by
-      rw [heval, Nat.cast_pow] at hz
-      exact Int.le_of_dvd (by positivity) hz
-    exact (not_lt_of_ge (hdiv.trans hval)) hp3
-  have hlogr : 0 < Real.log (r : ℝ) := Real.log_pos (by exact_mod_cast hr1)
-  have hlogp : Real.log (r : ℝ) ≤ Real.log (p : ℝ) :=
-    Real.log_le_log (by positivity) (by exact_mod_cast hrp.le)
-  have hratio : (3 : ℝ) ≤ Real.log ((p ^ 3 : ℕ) : ℝ) / Real.log (r : ℝ) := by
-    apply (le_div_iff₀ hlogr).mpr
-    rw [Nat.cast_pow, Real.log_pow]
-    simpa using mul_le_mul_of_nonneg_left hlogp (by norm_num : (0 : ℝ) ≤ 3)
-  have hbound : p ^ 3 ≤ N := hN (show _ ∈ _ from
-    ⟨⟨p, 3, hp, by decide, rfl⟩, r, hr1, hr, hratio⟩)
-  have hpower : p ≤ p ^ 3 := le_self_pow₀ hp.one_le (by decide)
-  omega
+  have hrp : sInf K ≤ p := (Nat.sInf_le hmem).trans (ZMod.val_lt y).le
+  refine ⟨⟨p, 3, hp, by norm_num, rfl⟩, sInf K, by omega,
+    ⟨Nat.sInf_mem ⟨_, hmem⟩, fun _ => Nat.sInf_le⟩, ?_⟩
+  show (3 : ℝ) ≤ Real.log ((p ^ 3 : ℕ) : ℝ) / Real.log ((sInf K : ℕ) : ℝ)
+  rw [le_div_iff₀ (Real.log_pos (by exact_mod_cast hr2)), Nat.cast_pow, Real.log_pow]
+  push_cast
+  linarith [Real.log_le_log (Nat.cast_pos.2 (by omega))
+    (by exact_mod_cast hrp : ((sInf K : ℕ) : ℝ) ≤ p)]

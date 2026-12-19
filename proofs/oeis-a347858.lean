@@ -5,30 +5,17 @@ namespace OMA.P_oeis_a347858
 
 open Nat
 
+lemma hd {X Q : ℕ} (c d : ℕ) (h : c * d = 36) : c * X / Q = 36 * X / Q / d := by
+  rw [Nat.div_div_eq_div_mul, ← h, mul_right_comm, Nat.mul_div_mul_right _ _ (Nat.pos_of_ne_zero (by rintro rfl; simp at h))]
+
 lemma floor_even (m q : ℕ) :
     6 * m / q + 4 * m / q + 9 * m / q ≤ 18 * m / q + m / q := by
   have h1 : m / q = 36 * m / q / 36 := by
     rw [Nat.div_div_eq_div_mul, show 36 * m = m * 36 by ring,
       Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h4 : 4 * m / q = 36 * m / q / 9 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 4 * m * 9 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h6 : 6 * m / q = 36 * m / q / 6 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 6 * m * 6 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h9 : 9 * m / q = 36 * m / q / 4 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 9 * m * 4 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h18 : 18 * m / q = 36 * m / q / 2 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 18 * m * 2 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  rw [h1, h4, h6, h9, h18]
-  generalize 36 * m / q = j
-  have hr : j % 36 < 36 := Nat.mod_lt _ (by norm_num)
-  have hjd : j = 36 * (j / 36) + j % 36 := (Nat.div_add_mod j 36).symm
-  generalize j % 36 = r at *
-  generalize j / 36 = t at *
-  subst hjd
+  rw [hd 4 9 rfl, hd 6 6 rfl, hd 9 4 rfl, hd 18 2 rfl]
+  obtain ⟨t, r, hr, h⟩ : ∃ t r, r < 36 ∧ 36 * m / q = 36 * t + r := ⟨_, _, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod _ 36).symm⟩
+  rw [h]
   interval_cases r <;> omega
 
 lemma floor_gen (N Q : ℕ) :
@@ -36,40 +23,18 @@ lemma floor_gen (N Q : ℕ) :
   have h1 : N / Q = 36 * N / Q / 36 := by
     rw [Nat.div_div_eq_div_mul, show 36 * N = N * 36 by ring,
       Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h2 : 2 * N / Q = 36 * N / Q / 18 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * N = 2 * N * 18 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h4 : 4 * N / Q = 36 * N / Q / 9 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * N = 4 * N * 9 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h6 : 6 * N / Q = 36 * N / Q / 6 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * N = 6 * N * 6 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h9 : 9 * N / Q = 36 * N / Q / 4 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * N = 9 * N * 4 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  rw [h1, h2, h4, h6, h9]
-  generalize 36 * N / Q = j
-  have hr : j % 36 < 36 := Nat.mod_lt _ (by norm_num)
-  have hjd : j = 36 * (j / 36) + j % 36 := (Nat.div_add_mod j 36).symm
-  generalize j % 36 = r at *
-  generalize j / 36 = t at *
-  subst hjd
+  rw [hd 2 18 rfl, hd 4 9 rfl, hd 6 6 rfl, hd 9 4 rfl]
+  obtain ⟨t, r, hr, h⟩ : ∃ t r, r < 36 ∧ 36 * N / Q = 36 * t + r := ⟨_, _, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod _ 36).symm⟩
+  rw [h]
   interval_cases r <;> omega
 
 lemma floor_odd (k q : ℕ) :
     (k) / q + (6 * k + 3) / q + (4 * k + 2) / q ≤ (2 * k + 1) / q + (9 * k + 4) / q := by
   have h1 : (k) / q = (2 * k + 1) / (2 * q) := by
     rw [← Nat.div_div_eq_div_mul]; congr 1; omega
-  have h2 : (2 * k + 1) / q = 2 * (2 * k + 1) / (2 * q) := by
-    rw [show 2 * (2 * k + 1) = 2 * (2 * k + 1) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  have h4 : (4 * k + 2) / q = 4 * (2 * k + 1) / (2 * q) := by
-    rw [show 4 * (2 * k + 1) = 2 * (4 * k + 2) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  have h6 : (6 * k + 3) / q = 6 * (2 * k + 1) / (2 * q) := by
-    rw [show 6 * (2 * k + 1) = 2 * (6 * k + 3) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  have h9 : (9 * k + 4) / q = 9 * (2 * k + 1) / (2 * q) := by
-    rw [show 9 * (2 * k + 1) = 2 * (9 * k + 4) + 1 by ring, ← Nat.div_div_eq_div_mul]; congr 1; omega
-  rw [h1, h2, h4, h6, h9]
+  have h (c a) (e : c * (2 * k + 1) / 2 = a) : a / q = c * (2 * k + 1) / (2 * q) := by
+    rw [← e, Nat.div_div_eq_div_mul]
+  rw [h 4 (4 * k + 2) (by omega), h 6 (6 * k + 3) (by omega), h 9 (9 * k + 4) (by omega), h 2 (2 * k + 1) (by omega), h 1 k (by omega), one_mul]
   exact floor_gen (2 * k + 1) (2 * q)
 
 lemma fact_val (p n B : ℕ) (hp : p.Prime) (h : n < B) :
@@ -84,37 +49,21 @@ lemma fmul (a b p : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) :
 
 lemma dvd_even (m : ℕ) :
     (6 * m)! * (4 * m)! * (9 * m)! ∣ (18 * m)! * (m)! := by
-  have f := Nat.factorial_ne_zero
   rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
   intro p
   by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
-      fmul _ _ p (f _) (f _),
-      fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega)]
-    simp only [← Finset.sum_add_distrib]
+  · simp (disch := positivity) only [fmul]
+    simp (disch := omega) only [fact_val p _ (18 * m + 1) hp, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum (fun i _ => floor_even m (p ^ i))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
 lemma dvd_odd (k : ℕ) :
     (k)! * (6 * k + 3)! * (4 * k + 2)! ∣ (2 * k + 1)! * (9 * k + 4)! := by
-  have f := Nat.factorial_ne_zero
   rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
   intro p
   by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
-      fmul _ _ p (f _) (f _),
-      fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (9 * k + 5) hp (by omega),
-      fact_val p _ (9 * k + 5) hp (by omega),
-      fact_val p _ (9 * k + 5) hp (by omega),
-      fact_val p _ (9 * k + 5) hp (by omega),
-      fact_val p _ (9 * k + 5) hp (by omega)]
-    simp only [← Finset.sum_add_distrib]
+  · simp (disch := positivity) only [fmul]
+    simp (disch := omega) only [fact_val p _ (9 * k + 5) hp, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum (fun i _ => floor_odd k (p ^ i))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 

@@ -10,55 +10,19 @@ lemma sp_step (c : ℕ → ℤ) (x₀ : ℤ) (k j : ℕ) :
 
 lemma sp_period (c : ℕ → ℤ) (hc : ∀ k, c (k + 5) = c k) (x₀ : ℤ) (k : ℕ) :
     startPt c x₀ (k + 10) = startPt c x₀ k := by
-  have s0 := sp_step c x₀ k 0
-  have s1 := sp_step c x₀ k 1
-  have s2 := sp_step c x₀ k 2
-  have s3 := sp_step c x₀ k 3
-  have s4 := sp_step c x₀ k 4
-  have s5 := sp_step c x₀ k 5
-  have s6 := sp_step c x₀ k 6
-  have s7 := sp_step c x₀ k 7
-  have s8 := sp_step c x₀ k 8
-  have s9 := sp_step c x₀ k 9
-  have c0 := hc k
-  have c1 := hc (k + 1)
-  have c2 := hc (k + 2)
-  have c3 := hc (k + 3)
-  have c4 := hc (k + 4)
-  simp only [Nat.reduceAdd, add_zero, Nat.add_assoc] at *
-  linarith
-
-lemma center_per (k : ℕ) : center (k + 5) = center k := by
-  unfold center
-  have : (k + 5) % 5 = k % 5 := by omega
-  rw [this]
-
-lemma pos_per (k : ℕ) : pos (k + 10) = pos k := sp_period center center_per 2 k
+  rw [show k + 10 = k + 5 + 5 from rfl]
+  simp only [startPt, hc]
+  ring
 
 lemma radius_per (k : ℕ) : radius (k + 10) = radius k := by
-  unfold radius
-  have : center (k + 10) = center k := by
-    have := center_per (k + 5)
-    rw [show k + 5 + 5 = k + 10 from rfl] at this
-    rw [this, center_per]
-  rw [pos_per, this]
+  simp [radius, pos, sp_period center (fun k => by simp [center]) 2 k, center, Nat.add_mod]
 
 lemma win (j : ℕ) : ∑ i ∈ Finset.range 10, radius (j + i) = 24 := by
   induction j with
   | zero => decide +kernel
   | succ j ih =>
-    rw [← ih]
-    have e1 : ∑ i ∈ Finset.range 10, radius (j + i) =
-        ∑ i ∈ Finset.range 9, radius (j + (i + 1)) + radius (j + 0) :=
-      Finset.sum_range_succ' (fun i => radius (j + i)) 9
-    have e2 : ∑ i ∈ Finset.range 10, radius (j + 1 + i) =
-        ∑ i ∈ Finset.range 9, radius (j + 1 + i) + radius (j + 1 + 9) :=
-      Finset.sum_range_succ (fun i => radius (j + 1 + i)) 9
-    have e3 : ∑ i ∈ Finset.range 9, radius (j + 1 + i) = ∑ i ∈ Finset.range 9, radius (j + (i + 1)) :=
-      Finset.sum_congr rfl (fun i _ => by rw [show j + 1 + i = j + (i + 1) by omega])
-    have e4 : radius (j + 1 + 9) = radius (j + 0) := by
-      rw [show j + 1 + 9 = j + 10 by omega, radius_per]; rfl
-    rw [e2, e3, e4, e1]
+    rw [← ih, Finset.sum_range_succ, Finset.sum_range_succ' (fun i => radius (j + i))]
+    simp only [add_assoc, add_comm 1, radius_per, add_zero]
 
 lemma a_step (n : ℕ) : a (n + 5) = a n + 24 := by
   unfold a
@@ -75,20 +39,11 @@ lemma a_form (n : ℕ) : a n = 3 * (n : ℤ) + 4 * ((n / 5 : ℕ) : ℤ) + 4 * (
       omega
 
 
-lemma perm_per (σ : Equiv.Perm (Fin 5)) (k : ℕ) : permCenter σ (k + 5) = permCenter σ k := by
-  have h : (⟨(k + 5) % 5, Nat.mod_lt _ (by norm_num)⟩ : Fin 5) = ⟨k % 5, Nat.mod_lt _ (by norm_num)⟩ :=
-    Fin.ext (by simp)
-  unfold permCenter
-  rw [h]
-
 lemma part1 : ∀ σ : Equiv.Perm (Fin 5), ∀ x₀ : ℤ, ∃ p : ℕ, 0 < p ∧ ∀ k : ℕ,
       startPt (permCenter σ) x₀ (k + p) = startPt (permCenter σ) x₀ k ∧
-        permCenter σ (k + p) = permCenter σ k ∧ (k + p) % 2 = k % 2 := by
-  intro σ x₀
-  refine ⟨10, by norm_num, fun k => ⟨sp_period _ (perm_per σ) x₀ k, ?_, by omega⟩⟩
-  have := perm_per σ (k + 5)
-  rw [show k + 5 + 5 = k + 10 from rfl] at this
-  rw [this, perm_per]
+        permCenter σ (k + p) = permCenter σ k ∧ (k + p) % 2 = k % 2 := fun σ x₀ =>
+  ⟨10, by norm_num, fun k => ⟨sp_period _ (fun k => by simp [permCenter]) x₀ k,
+    by simp [permCenter, Nat.add_mod], by omega⟩⟩
 
 lemma part2 : ∀ n : ℕ, 7 ≤ n → a n = a (n - 1) + a (n - 5) - a (n - 6) := by
   intro n hn
@@ -108,7 +63,7 @@ lemma part3 :
     simp only [map_ofNat]; ring
   rw [hD, hN]
   ext n
-  simp only [mul_sub, mul_add, mul_one, map_sub, map_add, coeff_mul_X_pow', coeff_C_mul, coeff_X_pow, coeff_mk]
+  simp only [mul_sub, mul_add, mul_one, map_sub, map_add, coeff_mul_X_pow', coeff_mk]
   by_cases hn : n ≤ 6
   · interval_cases n <;> simp [a_form] <;> norm_num
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
@@ -118,7 +73,7 @@ lemma part3 :
     have h0 := hb (m + 7) (by omega)
     have := part2 (m + 7) (by omega)
     have hq : ((a (m + 7) : ℤ) : ℚ) = a (m + 7 - 1) + a (m + 7 - 5) - a (m + 7 - 6) := by exact_mod_cast this
-    simp [if_pos (show 6 ≤ m + 7 by omega), if_pos (show 5 ≤ m + 7 by omega), if_pos (show 1 ≤ m + 7 by omega)]
+    simp
     have hq' : ((a (m + 7) : ℤ) : ℚ) = a (m + 6) + a (m + 2) - a (m + 1) := by simpa using hq
     linarith
 

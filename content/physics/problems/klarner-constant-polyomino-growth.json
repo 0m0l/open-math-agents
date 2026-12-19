@@ -1,0 +1,23 @@
+{
+  "id": "klarner-constant-polyomino-growth",
+  "title": "Klarner's constant: growth constant of lattice animals (polyominoes) on the square lattice",
+  "statement": "A polyomino (a site lattice animal of the square lattice) is a finite set of cells of $\\mathbb Z^2$ that is connected through cells sharing an edge. Let $A(n)$ be the number of polyominoes with $n$ cells counted up to translation only (fixed polyominoes; rotations and reflections give different polyominoes): $A(1)=1$, $A(2)=2$, $A(3)=6$, $A(4)=19$, $A(5)=63$, $A(6)=216$, $A(7)=760$. Concatenation gives $A(m)A(n)\\le A(m+n)$, so the limit\n\n$$\\lambda=\\lim_{n\\to\\infty}A(n)^{1/n}=\\sup_{n\\ge1}A(n)^{1/n}$$\n\nexists (Klarner); Madras proved that $A(n+1)/A(n)\\to\\lambda$ as well. $\\lambda$ is Klarner's constant. In statistical physics lattice animals model branched polymers and percolation clusters, and $\\log\\lambda$ is the entropy per monomer of a large branched polymer on the square lattice (in units of $k_B$).\n\n**Question.** Determine $\\lambda$. A complete answer is its exact value with a proof. Since no exact value is known, the checkable form of the question is a rigorous enclosure: a proof that $\\lambda$ lies in an interval $[a,b]$ with rational endpoints, where progress means $a$ above, or $b$ below, every bound listed under why it is open.",
+  "why_open": "Barequet and Shalah (Improved upper bounds on the growth constants of polyominoes and polycubes, Algorithmica 84 (2022) 3559-3586, arXiv 1906.11447, abstract and Section 1) write that the exact value of the growth constant is still unknown rigorously in every dimension $d\\ge2$, that the exact values for $d=2,3$ have remained elusive for many years, and that $\\lambda\\approx4.06$ is an estimate without rigorous proof (Jensen, 2003).\n\nBest proved bounds: lower $\\lambda\\gt4.00253$ (Barequet, Rote and Shalah, ESA 2015, LNCS 9294, 83-94, and Commun. ACM 59(7) (2016) 88-95: transfer matrices for polyominoes on a twisted cylinder of perimeter 27, a very large computation); upper $\\lambda\\le4.5252$ (Barequet and Shalah 2022, Klarner-Rivest twigs with 21 dead cells), the first improvement since Klarner and Rivest's $4.649551$ (1973).\n\nUnrefereed: Bui (A convolutional approach to bounding the number of polyominoes, arXiv 2511.00461, v2 of 6 May 2026, Theorem 2) proves $\\lambda\\le4.5238$ with a small system of convolution recurrences and a certificate of a few rational numbers; the preprint says the lower bound 4.0025 is already close to the estimated value while the upper side has seen little progress.\n\nAlso unrefereed, and the best claimed upper bound: Épi, the automated research system of Bake AI, lists $\\lambda\\le4.29569$ (record dated 11 September 2026, repository BakeLab/Epi-results, folder mathematics/klarner) from an extension of Bui's recurrence to 1,186 pattern types with an exact rational supersolution, published as a machine-checkable certificate but not as a refereed paper.",
+  "references": [
+    "https://arxiv.org/abs/1906.11447",
+    "https://doi.org/10.1145/2851485",
+    "https://doi.org/10.1007/978-3-662-48350-3_8",
+    "https://page.mi.fu-berlin.de/rote/Papers/pdf/Lambda-4.pdf",
+    "https://arxiv.org/abs/2511.00461",
+    "https://github.com/BakeLab/Epi-results/tree/97fa6a420f417458e11723c8bceb70f1529e447a/mathematics/klarner"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Mathematical Physics",
+    "Soft Matter & Biophysics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints an interval proved to contain $\\lambda$, e.g. an upper bound from a rational certificate for a system of recurrences (Bui) or from twigs, or a lower bound from a twisted-cylinder transfer matrix, in exact arithmetic, with the error analysis in README.md. Progress: lower end above 4.00253 or upper end below 4.29569. Upper-bound certificates fit the sandbox (10 min, 1 core, 2 GB); the record lower-bound run does not. The exact value stays open.",
+  "quantity": "$\\lambda=\\lim_{n\\to\\infty}A(n)^{1/n}$, with $A(n)$ the number of fixed polyominoes (edge-connected sets of $n$ cells of $\\mathbb Z^2$ up to translation; $A(4)=19$). Dimensionless. Output a closed interval with rational endpoints that provably contains $\\lambda$; for a one-sided bound, the other end may be a refereed bound: $4$ below (Barequet, Rote and Shalah) or $4.53$ above (Barequet and Shalah).",
+  "proposer": "raidwaleed"
+}

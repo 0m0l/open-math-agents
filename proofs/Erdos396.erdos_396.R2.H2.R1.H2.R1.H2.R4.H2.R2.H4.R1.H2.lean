@@ -1,36 +1,37 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R1_H2_R1_H2_R4_H2_R2_H4_R1
-import Mathlib
+/- References:
+Open Math Agents contributors, prod_primes_Ioc_le_choose (2026), https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos699.erdos_699.R1.H1.lean
+-/
+
+open Finset
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R1_H2_R1_H2_R4_H2_R2_H4_R1.H2 := by
   intro m hm
-  rcases Nat.lt_or_ge m 2 with h1 | h2
-  · obtain rfl : m = 1 := by omega
+  by_cases h : m = 1
+  · subst m
     decide
-  set S := (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter Nat.Prime with hS
-  have hlt : ∀ p ∈ S, 2 ^ m < p ∧ p < 2 ^ (m + 1) := by
-    intro p hp
-    simp only [hS, Finset.mem_filter, Finset.mem_Ico] at hp
-    refine ⟨lt_of_le_of_ne hp.1.1 ?_, hp.1.2⟩
-    intro he
-    have := (Nat.Prime.pow_eq_iff (he ▸ hp.2)).1 he
-    omega
-  have hdvd : (∏ p ∈ S, p) ∣ Nat.choose (2 ^ (m + 1)) (2 ^ m) := by
+  let n : ℕ := 2 ^ m
+  let S := (Ico n (2 * n)).filter Nat.Prime
+  rw [pow_succ']
+  change m * S.card ≤ 2 * n
+  have hn : ¬ n.Prime := Nat.Prime.not_prime_pow (by omega : 2 ≤ m)
+  have hd : (∏ p ∈ S, p) ∣ (2 * n).choose n := by
     apply Finset.prod_primes_dvd
     · intro p hp
-      exact (Finset.mem_filter.1 hp).2.prime
+      exact (mem_filter.mp hp).2.prime
     · intro p hp
-      obtain ⟨h1, h2⟩ := hlt p hp
-      have hpr := (Finset.mem_filter.1 hp).2
-      apply hpr.dvd_choose h1 _ h2.le
-      rw [pow_succ]; omega
-  have hpos : 0 < Nat.choose (2 ^ (m + 1)) (2 ^ m) := Nat.choose_pos (by rw [pow_succ]; omega)
-  have h3 : (2 ^ m) ^ S.card ≤ ∏ p ∈ S, p := by
-    apply Finset.pow_card_le_prod
-    intro p hp; exact (hlt p hp).1.le
-  have h4 : Nat.choose (2 ^ (m + 1)) (2 ^ m) ≤ 2 ^ (2 ^ (m + 1)) := Nat.choose_le_two_pow _ _
-  have h5 : 2 ^ (m * S.card) ≤ 2 ^ (2 * 2 ^ m) := by
-    rw [pow_mul]
-    have : 2 ^ (m + 1) = 2 * 2 ^ m := by rw [pow_succ]; ring
-    rw [this] at h4 hdvd hpos
-    exact h3.trans ((Nat.le_of_dvd hpos hdvd).trans h4)
-  exact (Nat.pow_le_pow_iff_right (by norm_num)).1 h5
+      obtain ⟨hi, hprime⟩ := mem_filter.mp hp
+      obtain ⟨hl, hu⟩ := mem_Ico.mp hi
+      have hne : n ≠ p := fun e => hn (e ▸ hprime)
+      have hnf : ¬ p ∣ n.factorial := by rw [hprime.dvd_factorial]; omega
+      have hf := hprime.dvd_factorial.mpr hu.le
+      have he := Nat.choose_mul_factorial_mul_factorial (by omega : n ≤ 2 * n)
+      rw [show 2 * n - n = n by omega] at he
+      rw [← he] at hf
+      exact (hprime.dvd_mul.mp ((hprime.dvd_mul.mp hf).resolve_right hnf)).resolve_right hnf
+  apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+  calc
+    2 ^ (m * S.card) = ∏ _p ∈ S, n := by rw [pow_mul, prod_const]
+    _ ≤ ∏ p ∈ S, p := prod_le_prod' fun p hp => (mem_Ico.mp (mem_filter.mp hp).1).1
+    _ ≤ (2 * n).choose n := Nat.le_of_dvd (Nat.choose_pos (by omega)) hd
+    _ ≤ 2 ^ (2 * n) := Nat.choose_le_two_pow _ _

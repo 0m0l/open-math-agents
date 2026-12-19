@@ -1,32 +1,6 @@
 import OMAStatements.S_mo_334881
-import Mathlib
-open OMA.S_mo_334881
 
-theorem OMA.solution : type_of% @OMA.S_mo_334881.main := by
-  intro G A _ _ H hn _ r s eqH
-  unfold discrepancy
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro g h hh
-    simp [map_mul, ← eqH h hh, mul_assoc]
-  · intro g h hh
-    have hm := hn.conj_mem h hh g⁻¹
-    have he := eqH _ hm
-    simp only [map_mul, map_inv, inv_inv, ← eqH h hh] at he
-    change s g * (r g)⁻¹ * r h = r h * (s g * (r g)⁻¹)
-    calc
-      _ = s g * ((r g)⁻¹ * r h * r g) * (r g)⁻¹ := by group
-      _ = _ := by rw [he]; group
-  · intro g k
-    simp only [map_mul]
-    group
-  · constructor
-    · rintro ⟨a, ha⟩
-      refine ⟨a, ?_, fun g => by rw [ha g]⟩
-      intro h hh
-      have he := (eqH h hh).trans (ha h)
-      change a * r h = r h * a
-      calc
-        _ = (a * r h * a⁻¹) * a := by group
-        _ = _ := by rw [← he]
-    · rintro ⟨a, _, ha⟩
-      exact ⟨a, fun g => mul_right_cancel (ha g)⟩
+-- Term-mode skeleton; the commute part conjugates the H-equation at g^-1 h g by s g and (r g)^-1 and lets simpa cancel.
+theorem OMA.solution : type_of% @OMA.S_mo_334881.main := fun H hn _ r s e => by
+  unfold OMA.S_mo_334881.discrepancy
+  exact ⟨fun g h hh => by simp [← e h hh, mul_assoc], fun g h hh => by simpa [← e h hh, mul_assoc, commute_iff_eq] using congrArg (s g * · * (r g)⁻¹) (e _ (hn.conj_mem' h hh g)), fun g k => by simp [mul_assoc], fun ⟨a,ha⟩ => ⟨a, fun h hh => mul_inv_eq_iff_eq_mul.1 ((e h hh).trans (ha h)).symm, by simp [ha]⟩, fun ⟨a,_,ha⟩ => ⟨a, fun g => mul_right_cancel (ha g)⟩⟩

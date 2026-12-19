@@ -61,53 +61,6 @@ private lemma no_critical (e x y : ℝ) (he : 0<e) (hx : |x+1|<1/2) :
       (edge.derivWithin (uniqueDiffWithinAt_Iic x))
     nlinarith [mul_nonneg_of_nonpos_of_nonpos (show x-1≤0 by linarith) (le_of_not_ge side)]
 
-/-- A sufficient condition for persistence. A first-order-flat perturbation which is
-constant along the two coordinate lines through the saddle preserves the saddle. -/
-theorem saddle_of_axes {f : ℝ → ℝ} {a b : ℝ} {h : Plane → ℝ}
-    (ha : StrictPeak f a) (hb : StrictPeak (fun t => -f t) b)
-    (da : HasDerivAt f 0 a) (db : HasDerivAt f 0 b) (dh : HasFDerivAt (𝕜:=ℝ) h 0 (a,b))
-    (ax : ∀ t, h (t,b) = h (a,b)) (ay : ∀ t, h (a,t) = h (a,b)) :
-    Saddle (fun p : Plane => f p.1+f p.2+h p) (a,b) := by
-  have d₁ : HasFDerivAt (𝕜:=ℝ) (fun p : Plane => f p.1) 0 (a,b) := by
-    simpa [Function.comp_def] using da.hasFDerivAt.comp (a,b) (hasFDerivAt_fst (𝕜:=ℝ) (E:=ℝ) (F:=ℝ) (p:=(a,b)))
-  have d₂ : HasFDerivAt (𝕜:=ℝ) (fun p : Plane => f p.2) 0 (a,b) := by
-    simpa [Function.comp_def] using db.hasFDerivAt.comp (a,b) (hasFDerivAt_snd (𝕜:=ℝ) (E:=ℝ) (F:=ℝ) (p:=(a,b)))
-  refine ⟨by simpa [Pi.add_def] using (d₁.add d₂).add dh,?_,?_⟩
-  · intro hm
-    obtain ⟨r,hr,hball⟩ := Metric.mem_nhds_iff.mp hm
-    obtain ⟨s,hs,hmin⟩ := hb
-    let t := min r s / 2
-    have tp : 0<t := by dsimp [t]; positivity
-    have tr : t<r := by dsimp [t]; linarith [min_le_left r s]
-    have ts : t<s := by dsimp [t]; linarith [min_le_right r s]
-    have inside : (a,b+t) ∈ Metric.ball (a,b) r := by
-      simp [Metric.mem_ball,Prod.dist_eq,abs_of_pos tp,tr,hr]
-    have hv := hball inside
-    change f a+f (b+t)+h (a,b+t) ≤ f a+f b+h (a,b) at hv
-    rw [ay (b+t)] at hv
-    have small := hmin (b+t) (by simpa [abs_of_pos tp] using tp) (by simpa [abs_of_pos tp] using ts)
-    linarith
-  · intro hm
-    obtain ⟨r,hr,hball⟩ := Metric.mem_nhds_iff.mp hm
-    obtain ⟨s,hs,hmax⟩ := ha
-    let t := min r s / 2
-    have tp : 0<t := by dsimp [t]; positivity
-    have tr : t<r := by dsimp [t]; linarith [min_le_left r s]
-    have ts : t<s := by dsimp [t]; linarith [min_le_right r s]
-    have inside : (a+t,b) ∈ Metric.ball (a,b) r := by
-      simp [Metric.mem_ball,Prod.dist_eq,abs_of_pos tp,tr,hr]
-    have hv := hball inside
-    change f a+f b+h (a,b) ≤ f (a+t)+f b+h (a+t,b) at hv
-    rw [ax (a+t)] at hv
-    have small := hmax (a+t) (by simpa [abs_of_pos tp] using tp) (by simpa [abs_of_pos tp] using ts)
-    linarith
-
-/-- The smooth unperturbed example really does have the asserted saddle. -/
-private theorem original_saddle : Saddle (fun p : Plane => f p.1+f p.2) (-1,1) := by
-  simpa using saddle_of_axes (h:=fun _ => 0) peaks.1 peaks.2 (by simpa using df (-1))
-    (by simpa using df 1) (by simpa using hasFDerivAt_const (𝕜:=ℝ) (0:ℝ) ((-1,1):Plane))
-    (fun _ => rfl) (fun _ => rfl)
-
 open OMA.S_mo_420260 in
 theorem reject : ¬ (type_of% @OMA.S_mo_420260.main) := by
   intro claim

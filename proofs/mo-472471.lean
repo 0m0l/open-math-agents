@@ -24,9 +24,7 @@ private theorem cart_post (A : Indexed C) {X Y Z : C}
     Function.Bijective (A.post e r (a := a)) := by
   subst f
   exact hr k a
-set_option maxHeartbeats 800000 in
 theorem OMA.solution : type_of% @OMA.S_mo_472471.main := by
-  classical
   intro C inst J A B G hA hB hEA hEB hff hlocal
   have hall : ∀ {X Y} (f : X ⟶ Y) (a : A.Obj X) (b : A.Obj Y),
       Function.Bijective (G.map (f := f) (a := a) (b := b)) := by
@@ -47,9 +45,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_472471.main := by
   refine ⟨hall, ?_⟩
   intro X x
   obtain ⟨S, hS, H⟩ := hlocal x
-  let a : ∀ {Y} (f : Y ⟶ X), S f → A.Obj Y := fun f hf => Classical.choose (H f hf)
-  let r : ∀ {Y} (f : Y ⟶ X) (hf : S f), B.Hom f (G.obj (a f hf)) x :=
-    fun f hf => Classical.choice (Classical.choose_spec (H f hf))
+  choose a r using @H
+  replace r := fun {Y} (f : Y ⟶ X) (hf : S f) => (r f hf).some
   have lift : ∀ {Y Z} {f : Y ⟶ X} {g : Z ⟶ X} (hf : S f) (hg : S g)
       (k : Y ⟶ Z) (e : k ≫ g = f),
       ∃ m : A.Hom k (a f hf) (a g hg), B.post e (r g hg) (G.map m) = r f hf := by
@@ -57,11 +54,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_472471.main := by
     obtain ⟨q, hq⟩ := (cart_post B e (r g hg) (hB.2 (r g hg)) (G.obj (a f hf))).2 (r f hf)
     obtain ⟨m, hm⟩ := (hall k (a f hf) (a g hg)).2 q
     exact ⟨m, by rw [hm]; exact hq⟩
-  let m := fun {Y Z} {f : Y ⟶ X} {g : Z ⟶ X} (hf : S f) (hg : S g)
-      (k : Y ⟶ Z) (e : k ≫ g = f) => Classical.choose (lift hf hg k e)
-  have hm : ∀ {Y Z} {f : Y ⟶ X} {g : Z ⟶ X} (hf : S f) (hg : S g)
-      (k : Y ⟶ Z) (e : k ≫ g = f), B.post e (r g hg) (G.map (m hf hg k e)) = r f hf :=
-    fun hf hg k e => Classical.choose_spec (lift hf hg k e)
+  choose m hm using @lift
   let D : Datum A S := {
     obj := a
     map := m

@@ -1,90 +1,45 @@
 import OMAStatements.S_mo_356736
 
-/-!
-Disproof. The claim fails for N = 2^9 * 5 * 11 * 83 * 89 * 101 * 191831 = 4030332846763520.
-* sigma and phi are multiplicative, and the seven factors are pairwise coprime prime powers, so
-  sigma(N) = 1023 * 6 * 12 * 84 * 90 * 102 * 191832 = 10895600026967040 and
-  phi(N) = 256 * 4 * 10 * 82 * 88 * 100 * 191830 = 1417467166720000.
-* Hence sigma(N) = 2 * (N + phi(N)), so N + phi(N) divides sigma(N), while N is positive, N is not 2,
-  and N = 6 * 671722141127253 + 2 is not a multiple of 6.
-In Lean, N stays a product expression until the last norm_num: each step peels one coprime factor
-off with multiplicativity (coprimality and primality by norm_num), and sigma(2^9) is a ten-term
-geometric sum.
--/
-
-namespace OMA.S_mo_356736.Pf
-
+namespace Model356736
 open ArithmeticFunction
 
-/-- `σ₁(p) = p + 1` for a prime `p`. -/
-theorem mo356736_sigma_prime {p : ℕ} (hp : p.Prime) : sigma 1 p = p + 1 := by
-  have h := sigma_one_apply_prime_pow (i := 1) hp
-  rw [pow_one] at h
-  rw [h, Finset.sum_range_succ, Finset.sum_range_one]
-  ring
+def Values (n f s : ℕ) : Prop := n.totient = f ∧ sigma 1 n = s
 
-/-- `σ₁(2^9) = 1 + 2 + ⋯ + 2^9 = 1023`. -/
-theorem mo356736_sigma_two_pow : sigma 1 (2 ^ 9) = 1023 := by
-  rw [sigma_one_apply_prime_pow Nat.prime_two]
-  simp [Finset.sum_range_succ]
+lemma start : Values (2^9) (2^8) 1023 := by
+  constructor
+  · rw [Nat.totient_prime_pow Nat.prime_two (by decide : 0 < 9)]
+    decide
+  · rw [sigma_one_apply_prime_pow Nat.prime_two]
+    decide
 
-/-- Multiplicativity of `σ₁` on coprime arguments. -/
-theorem mo356736_sigma_mul {a b : ℕ} (h : Nat.Coprime a b) :
-    sigma 1 (a * b) = sigma 1 a * sigma 1 b :=
-  isMultiplicative_sigma.map_mul_of_coprime h
+lemma extend {n f s p : ℕ} (v : Values n f s) (hp : Nat.Prime p) (hc : n.Coprime p) :
+    Values (n*p) (f*(p-1)) (s*(1+p)) := by
+  have sp := sigma_one_apply_prime_pow (i := 1) hp
+  simp [Finset.sum_range_succ] at sp
+  constructor
+  · rw [Nat.totient_mul hc, Nat.totient_prime hp, v.1]
+  · rw [isMultiplicative_sigma.map_mul_of_coprime hc, v.2, sp]
 
-theorem mo356736_prime_191831 : Nat.Prime 191831 := by norm_num
+lemma finish {n f s : ℕ} (v : Values n f s) (e : s = (n+f)*2) : (n+n.totient) ∣ sigma 1 n := by
+  rw [v.1, v.2, e]
+  exact dvd_mul_right _ _
 
-/-- `σ₁(N)`, factor by factor. -/
-theorem mo356736_sigma_N :
-    sigma 1 (2 ^ 9 * 5 * 11 * 83 * 89 * 101 * 191831) = 1023 * 6 * 12 * 84 * 90 * 102 * 191832 := by
-  calc sigma 1 (2 ^ 9 * 5 * 11 * 83 * 89 * 101 * 191831)
-      = sigma 1 (2 ^ 9 * 5 * 11 * 83 * 89 * 101) * sigma 1 191831 :=
-        mo356736_sigma_mul (by norm_num)
-    _ = sigma 1 (2 ^ 9 * 5 * 11 * 83 * 89) * sigma 1 101 * sigma 1 191831 := by
-        rw [mo356736_sigma_mul (by norm_num : Nat.Coprime (2 ^ 9 * 5 * 11 * 83 * 89) 101)]
-    _ = sigma 1 (2 ^ 9 * 5 * 11 * 83) * sigma 1 89 * sigma 1 101 * sigma 1 191831 := by
-        rw [mo356736_sigma_mul (by norm_num : Nat.Coprime (2 ^ 9 * 5 * 11 * 83) 89)]
-    _ = sigma 1 (2 ^ 9 * 5 * 11) * sigma 1 83 * sigma 1 89 * sigma 1 101 * sigma 1 191831 := by
-        rw [mo356736_sigma_mul (by norm_num : Nat.Coprime (2 ^ 9 * 5 * 11) 83)]
-    _ = sigma 1 (2 ^ 9 * 5) * sigma 1 11 * sigma 1 83 * sigma 1 89 * sigma 1 101 *
-          sigma 1 191831 := by
-        rw [mo356736_sigma_mul (by norm_num : Nat.Coprime (2 ^ 9 * 5) 11)]
-    _ = sigma 1 (2 ^ 9) * sigma 1 5 * sigma 1 11 * sigma 1 83 * sigma 1 89 * sigma 1 101 *
-          sigma 1 191831 := by
-        rw [mo356736_sigma_mul (by norm_num : Nat.Coprime (2 ^ 9) 5)]
-    _ = 1023 * 6 * 12 * 84 * 90 * 102 * 191832 := by
-        rw [mo356736_sigma_two_pow, mo356736_sigma_prime (by norm_num : Nat.Prime 5),
-          mo356736_sigma_prime (by norm_num : Nat.Prime 11),
-          mo356736_sigma_prime (by norm_num : Nat.Prime 83),
-          mo356736_sigma_prime (by norm_num : Nat.Prime 89),
-          mo356736_sigma_prime (by norm_num : Nat.Prime 101),
-          mo356736_sigma_prime mo356736_prime_191831]
+abbrev N : ℕ := 2^9 * 5 * 11 * 83 * 89 * 101 * 191831
 
-/-- `φ(N)`, factor by factor. -/
-theorem mo356736_totient_N :
-    Nat.totient (2 ^ 9 * 5 * 11 * 83 * 89 * 101 * 191831) = 1417467166720000 := by
-  rw [Nat.totient_mul (by norm_num : Nat.Coprime (2 ^ 9 * 5 * 11 * 83 * 89 * 101) 191831),
-    Nat.totient_mul (by norm_num : Nat.Coprime (2 ^ 9 * 5 * 11 * 83 * 89) 101),
-    Nat.totient_mul (by norm_num : Nat.Coprime (2 ^ 9 * 5 * 11 * 83) 89),
-    Nat.totient_mul (by norm_num : Nat.Coprime (2 ^ 9 * 5 * 11) 83),
-    Nat.totient_mul (by norm_num : Nat.Coprime (2 ^ 9 * 5) 11),
-    Nat.totient_mul (by norm_num : Nat.Coprime (2 ^ 9) 5),
-    Nat.totient_prime_pow Nat.prime_two (by norm_num : 0 < 9),
-    Nat.totient_prime (by norm_num : Nat.Prime 5), Nat.totient_prime (by norm_num : Nat.Prime 11),
-    Nat.totient_prime (by norm_num : Nat.Prime 83), Nat.totient_prime (by norm_num : Nat.Prime 89),
-    Nat.totient_prime (by norm_num : Nat.Prime 101), Nat.totient_prime mo356736_prime_191831]
-  all_goals norm_num
+set_option maxHeartbeats 4000000 in
+lemma divides : (N + N.totient) ∣ sigma 1 N := by
+  have v₁ := extend start (by norm_num : Nat.Prime 5) (by decide)
+  have v₂ := extend v₁ (by norm_num : Nat.Prime 11) (by decide)
+  have v₃ := extend v₂ (by norm_num : Nat.Prime 83) (by decide)
+  have v₄ := extend v₃ (by norm_num : Nat.Prime 89) (by decide)
+  have v₅ := extend v₄ (by norm_num : Nat.Prime 101) (by decide)
+  have v₆ := extend v₅ (by norm_num : Nat.Prime 191831) (by decide)
+  exact finish v₆ (by norm_num)
 
-end OMA.S_mo_356736.Pf
+end Model356736
 
-open OMA.S_mo_356736.Pf in
+open Model356736
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_356736.main) := by
   intro h
-  have hd : (2 ^ 9 * 5 * 11 * 83 * 89 * 101 * 191831 +
-      Nat.totient (2 ^ 9 * 5 * 11 * 83 * 89 * 101 * 191831)) ∣
-      ArithmeticFunction.sigma 1 (2 ^ 9 * 5 * 11 * 83 * 89 * 101 * 191831) := by
-    rw [mo356736_totient_N, mo356736_sigma_N]
-    norm_num
-  have h6 := h (2 ^ 9 * 5 * 11 * 83 * 89 * 101 * 191831) (by norm_num) (by norm_num) hd
-  norm_num at h6
+  exact (by decide : ¬ 6 ∣ N) (h N (by decide) (by decide) divides)

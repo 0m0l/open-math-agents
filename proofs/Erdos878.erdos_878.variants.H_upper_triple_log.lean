@@ -1,7 +1,5 @@
 import FormalConjectures.ErdosProblems.«878»
-import Mathlib.NumberTheory.Chebyshev
-import Mathlib.NumberTheory.Harmonic.Bounds
-import Mathlib.Analysis.SpecialFunctions.Stirling
+import Mathlib
 
 /-! Short-interval prime bounds for the prime-power sum. -/
 
@@ -9,28 +7,28 @@ open Finset Filter Real Asymptotics
 
 namespace OMA.Erdos878Upper
 
-private theorem log_choose_le (a h : ℕ) (hh : 0 < h) :
-    Real.log ((a + h).choose h : ℝ) ≤
-      (h : ℝ) * (1 + Real.log (((a + h : ℕ) : ℝ) / h)) := by
+theorem log_choose_le (a h : ℕ) (hh : 0 < h) :
+    log ((a + h).choose h : ℝ) ≤
+      (h : ℝ) * (1 + log (((a + h : ℕ) : ℝ) / h)) := by
   have hhr : 0 < (h : ℝ) := by exact_mod_cast hh
   have hA : 0 < ((a + h : ℕ) : ℝ) := by exact_mod_cast (show 0 < a + h by omega)
   have hc := Nat.choose_le_pow_div (α := ℝ) h (a + h)
   have hc0 : (0 : ℝ) < (a + h).choose h := by
     exact_mod_cast (Nat.choose_pos (Nat.le_add_left h a))
-  have hf : (h : ℝ) * Real.log h - h ≤ Real.log (h.factorial : ℝ) := by
+  have hf : (h : ℝ) * log h - h ≤ log (h.factorial : ℝ) := by
     have hs := Stirling.le_log_factorial_stirling hh.ne'
-    have hlog : 0 ≤ Real.log (h : ℝ) := Real.log_nonneg (by exact_mod_cast hh)
-    have hπ : 0 ≤ Real.log (2 * Real.pi) := Real.log_nonneg (by linarith [Real.pi_gt_three])
+    have hlog : 0 ≤ log (h : ℝ) := log_nonneg (by exact_mod_cast hh)
+    have hπ : 0 ≤ log (2 * Real.pi) := log_nonneg (by linarith [pi_gt_three])
     linarith only [hs, hlog, hπ]
-  have hl := Real.log_le_log hc0 hc
-  rw [Real.log_div (by positivity) (by positivity), Real.log_pow] at hl
-  rw [Real.log_div hA.ne' hhr.ne']
+  have hl := log_le_log hc0 hc
+  rw [log_div (by positivity) (by positivity), log_pow] at hl
+  rw [log_div hA.ne' hhr.ne']
   linarith only [hl, hf]
 
-private theorem short_prime_logs (P : Finset ℕ) (a h : ℕ)
+theorem short_prime_logs (P : Finset ℕ) (a h : ℕ)
     (hh : 0 < h) (ha : h ≤ a) (hP : ∀ p ∈ P, p.Prime ∧ a < p ∧ p ≤ a + h) :
-    (∑ p ∈ P, Real.log (p : ℝ)) ≤
-      (h : ℝ) * (1 + Real.log (((a + h : ℕ) : ℝ) / h)) := by
+    (∑ p ∈ P, log (p : ℝ)) ≤
+      (h : ℝ) * (1 + log (((a + h : ℕ) : ℝ) / h)) := by
   let I := (Ico (a + 1) (a + h + 1)).filter Nat.Prime
   have hsub : P ⊆ I := by
     intro p hp
@@ -46,16 +44,16 @@ private theorem short_prime_logs (P : Finset ℕ) (a h : ℕ)
     rw [Nat.cast_prod]
     exact prod_pos hp
   have hle : ((∏ p ∈ I, p : ℕ) : ℝ) ≤ ((a + h).choose h : ℝ) := by exact_mod_cast hprod
-  have hlog := Real.log_le_log hi0 hle
-  rw [Nat.cast_prod, Real.log_prod (fun p hmem => (hp p hmem).ne')] at hlog
+  have hlog := log_le_log hi0 hle
+  rw [Nat.cast_prod, log_prod (fun p hmem => (hp p hmem).ne')] at hlog
   calc
-    (∑ p ∈ P, Real.log (p : ℝ)) ≤ ∑ p ∈ I, Real.log (p : ℝ) :=
-      sum_le_sum_of_subset_of_nonneg hsub (fun p hmem _ => Real.log_nonneg (by
+    (∑ p ∈ P, log (p : ℝ)) ≤ ∑ p ∈ I, log (p : ℝ) :=
+      sum_le_sum_of_subset_of_nonneg hsub (fun p hmem _ => log_nonneg (by
         have h := (mem_filter.mp hmem).2.one_lt
         exact_mod_cast h.le))
     _ ≤ _ := hlog.trans (log_choose_le a h hh)
 
-private theorem power_close {p q k : ℕ} (hp : 0 < p) (hpq : p ≤ q) (hk : 0 < k)
+theorem power_close {p q k : ℕ} (hp : 0 < p) (hpq : p ≤ q) (hk : 0 < k)
     (hpow : q ^ k < 2 * p ^ k) : q ≤ p + p / k := by
   let t := ((q : ℝ) - p) / p
   have hp0 : 0 < (p : ℝ) := by exact_mod_cast hp
@@ -79,7 +77,7 @@ private theorem power_close {p q k : ℕ} (hp : 0 < p) (hpq : p ≤ q) (hk : 0 <
   have hdiv := (Nat.le_div_iff_mul_le hk).mpr hnat
   omega
 
-private theorem slab_weights {t k j : ℕ} (T : Finset ℕ)
+theorem slab_weights {t k j : ℕ} (T : Finset ℕ)
     (hT : ∀ q ∈ T, q.Prime ∧ q ^ k ≤ t ∧ Nat.log 2 (t / q ^ k) = j) :
     (∀ q ∈ T, ((q : ℝ) ^ k / t) ≤ (1 / 2 : ℝ) ^ j) ∧
       ∀ p ∈ T, ∀ q ∈ T, q ^ k < 2 * p ^ k := by
@@ -111,24 +109,24 @@ private theorem slab_weights {t k j : ℕ} (T : Finset ℕ)
       _ < 2 ^ (j + 1) * p ^ k := hhi p hp
       _ = 2 ^ j * (2 * p ^ k) := by rw [pow_succ, mul_assoc]
 
-private theorem reciprocal_slab {t k j m Y : ℕ} (hk : 2 ≤ k) (hkm : k ≤ m)
+theorem reciprocal_slab {t k j m Y : ℕ} (hk : 2 ≤ k) (hkm : k ≤ m)
     (hY : m + 3 ≤ Y) (T : Finset ℕ)
     (hT : ∀ q ∈ T, q.Prime ∧ Y < q ∧ q ^ k ≤ t ∧ Nat.log 2 (t / q ^ k) = j) :
     (∑ q ∈ T, (1 / (q : ℝ))) ≤
-      (2 * (2 + Real.log m) / Real.log Y) * (1 / (k : ℝ)) := by
+      (2 * (2 + log m) / log Y) * (1 / (k : ℝ)) := by
   classical
   have hk0 : 0 < (k : ℝ) := by exact_mod_cast (show 0 < k by omega)
   have hmR : (1 : ℝ) ≤ m := by exact_mod_cast (show 1 ≤ m by omega)
-  have hYlog : 0 < Real.log (Y : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < Y by omega))
+  have hYlog : 0 < log (Y : ℝ) := log_pos (by exact_mod_cast (show 1 < Y by omega))
   by_cases hne : T.Nonempty
   swap
-  · simp [Finset.not_nonempty_iff_eq_empty.mp hne]
+  · simp [not_nonempty_iff_eq_empty.mp hne]
     positivity
   let p := T.min' hne
   have hp : p ∈ T := T.min'_mem hne
   obtain ⟨hp', hpY, _, _⟩ := hT p hp
   have hp0 : 0 < (p : ℝ) := by exact_mod_cast hp'.pos
-  have hpL : 0 < Real.log (p : ℝ) := Real.log_pos (by exact_mod_cast hp'.one_lt)
+  have hpL : 0 < log (p : ℝ) := log_pos (by exact_mod_cast hp'.one_lt)
   have hkP : (k : ℝ) ≤ p := by exact_mod_cast (show k ≤ p by omega)
   let a := p - 1
   let h := p / k + 1
@@ -150,7 +148,7 @@ private theorem reciprocal_slab {t k j m Y : ℕ} (hk : 2 ≤ k) (hkm : k ≤ m)
     push_cast
     linarith
   have hQ (q : ℕ) (hq : q ∈ T) : q.Prime ∧ a < q ∧ q ≤ a + h := by
-    have hpq : p ≤ q := Finset.min'_le _ _ hq
+    have hpq : p ≤ q := min'_le _ _ hq
     have hcl := (slab_weights T (fun q hq => ⟨(hT q hq).1, (hT q hq).2.2⟩)).2 p hp q hq
     have hbound := power_close hp'.pos hpq (by omega : 0 < k) hcl
     exact ⟨(hT q hq).1, by dsimp [a]; omega, by dsimp [a, h]; omega⟩
@@ -162,46 +160,46 @@ private theorem reciprocal_slab {t k j m Y : ℕ} (hk : 2 ≤ k) (hkm : k ≤ m)
     have hp' := (div_le_iff₀ hk0).mp hph
     push_cast
     linarith only [hpa, hha, hp']
-  have hlogR := Real.log_le_log (div_pos (by positivity : 0 < ((a + h : ℕ) : ℝ)) hhr) hratio
-  rw [Real.log_mul (by norm_num) hk0.ne'] at hlogR
-  have hlog2 : Real.log 2 ≤ 1 := by linarith only [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
-  have hlogKM : Real.log (k : ℝ) ≤ Real.log (m : ℝ) :=
-    Real.log_le_log hk0 (by exact_mod_cast hkm)
-  have htBound : (∑ q ∈ T, Real.log (q : ℝ)) ≤ (h : ℝ) * (2 + Real.log m) :=
+  have hlogR := log_le_log (div_pos (by positivity : 0 < ((a + h : ℕ) : ℝ)) hhr) hratio
+  rw [log_mul (by norm_num) hk0.ne'] at hlogR
+  have hlog2 : log 2 ≤ 1 := by linarith only [log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
+  have hlogKM : log (k : ℝ) ≤ log (m : ℝ) :=
+    log_le_log hk0 (by exact_mod_cast hkm)
+  have htBound : (∑ q ∈ T, log (q : ℝ)) ≤ (h : ℝ) * (2 + log m) :=
     hlog.trans (mul_le_mul_of_nonneg_left (by linarith only [hlogR, hlog2, hlogKM]) hhr.le)
-  have hYp : Real.log (Y : ℝ) ≤ Real.log (p : ℝ) :=
-    Real.log_le_log (by exact_mod_cast (show 0 < Y by omega)) (by exact_mod_cast hpY.le)
-  have hcon (q : ℕ) (hq : q ∈ T) : 1 / (q : ℝ) ≤ Real.log (q : ℝ) / ((p : ℝ) * Real.log p) := by
-    have hle : (p : ℝ) ≤ q := by exact_mod_cast Finset.min'_le _ _ hq
-    have hlogq := Real.log_le_log hp0 hle
+  have hYp : log (Y : ℝ) ≤ log (p : ℝ) :=
+    log_le_log (by exact_mod_cast (show 0 < Y by omega)) (by exact_mod_cast hpY.le)
+  have hcon (q : ℕ) (hq : q ∈ T) : 1 / (q : ℝ) ≤ log (q : ℝ) / ((p : ℝ) * log p) := by
+    have hle : (p : ℝ) ≤ q := by exact_mod_cast min'_le _ _ hq
+    have hlogq := log_le_log hp0 hle
     rw [div_le_div_iff₀ (hp0.trans_le hle) (mul_pos hp0 hpL), one_mul]
     calc
-      (p : ℝ) * Real.log p = Real.log p * p := by ring
-      _ ≤ Real.log q * q := mul_le_mul hlogq hle hp0.le (hpL.le.trans hlogq)
-  have hlogm : 0 ≤ 2 + Real.log (m : ℝ) := by have := Real.log_nonneg hmR; linarith
+      (p : ℝ) * log p = log p * p := by ring
+      _ ≤ log q * q := mul_le_mul hlogq hle hp0.le (hpL.le.trans hlogq)
+  have hlogm : 0 ≤ 2 + log (m : ℝ) := by have := log_nonneg hmR; linarith
   calc
-    (∑ q ∈ T, 1 / (q : ℝ)) ≤ ∑ q ∈ T, Real.log (q : ℝ) / ((p : ℝ) * Real.log p) :=
+    (∑ q ∈ T, 1 / (q : ℝ)) ≤ ∑ q ∈ T, log (q : ℝ) / ((p : ℝ) * log p) :=
       sum_le_sum hcon
-    _ = (∑ q ∈ T, Real.log (q : ℝ)) / ((p : ℝ) * Real.log p) := (sum_div ..).symm
-    _ ≤ ((h : ℝ) * (2 + Real.log m)) / ((p : ℝ) * Real.log p) :=
+    _ = (∑ q ∈ T, log (q : ℝ)) / ((p : ℝ) * log p) := (sum_div ..).symm
+    _ ≤ ((h : ℝ) * (2 + log m)) / ((p : ℝ) * log p) :=
       div_le_div_of_nonneg_right htBound (by positivity)
-    _ ≤ (2 * ((p : ℝ) / k) * (2 + Real.log m)) / ((p : ℝ) * Real.log Y) := by
+    _ ≤ (2 * ((p : ℝ) / k) * (2 + log m)) / ((p : ℝ) * log Y) := by
       exact div_le_div_of_nonneg_left
-        (by positivity : 0 ≤ (2 * ((p : ℝ) / k) * (2 + Real.log m))) (by positivity)
+        (by positivity : 0 ≤ (2 * ((p : ℝ) / k) * (2 + log m))) (by positivity)
         (mul_le_mul_of_nonneg_left hYp hp0.le)
         |> fun h => (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hh2 hlogm) (by positivity)).trans h
     _ = _ := by field_simp
 
-private theorem fixed_exponent {t k m Y : ℕ} (hk : 2 ≤ k) (hkm : k ≤ m) (hY : m + 3 ≤ Y)
+theorem fixed_exponent {t k m Y : ℕ} (hk : 2 ≤ k) (hkm : k ≤ m) (hY : m + 3 ≤ Y)
     (T : Finset ℕ) (hT : ∀ q ∈ T, q.Prime ∧ Y < q ∧ q ^ k ≤ t) :
     (∑ q ∈ T, ((q : ℝ) ^ k / t) * (1 / (q : ℝ))) ≤
-      2 * ((2 * (2 + Real.log m) / Real.log Y) * (1 / (k : ℝ))) := by
+      2 * ((2 * (2 + log m) / log Y) * (1 / (k : ℝ))) := by
   let idx (q : ℕ) := Nat.log 2 (t / q ^ k)
   let J := T.image idx
-  let D : ℝ := (2 * (2 + Real.log m) / Real.log Y) * (1 / (k : ℝ))
+  let D : ℝ := (2 * (2 + log m) / log Y) * (1 / (k : ℝ))
   have hlow : 0 ≤ D := by
-    have hm : 0 ≤ Real.log (m : ℝ) := Real.log_nonneg (by exact_mod_cast (show 1 ≤ m by omega))
-    have hy : 0 ≤ Real.log (Y : ℝ) := Real.log_nonneg (by exact_mod_cast (show 1 ≤ Y by omega))
+    have hm : 0 ≤ log (m : ℝ) := log_nonneg (by exact_mod_cast (show 1 ≤ m by omega))
+    have hy : 0 ≤ log (Y : ℝ) := log_nonneg (by exact_mod_cast (show 1 ≤ Y by omega))
     dsimp [D]
     positivity
   have hs (j : ℕ) :
@@ -231,11 +229,11 @@ private theorem fixed_exponent {t k m Y : ℕ} (hk : 2 ≤ k) (hkm : k ≤ m) (h
     _ ≤ ∑ j ∈ J, (1 / 2 : ℝ) ^ j * D := sum_le_sum fun j _ => hs j
     _ ≤ 2 * D := by rw [← sum_mul]; exact mul_le_mul_of_nonneg_right hgeom hlow
 
-private theorem large_primes_total {t m Y : ℕ} (ht : 0 < t) (hm : Nat.log 2 t ≤ m)
+theorem large_primes_total {t m Y : ℕ} (ht : 0 < t) (hm : Nat.log 2 t ≤ m)
     (hm1 : 1 ≤ m) (hY : m + 3 ≤ Y) :
     (∑ p ∈ t.primesLE.filter (fun p => Y < p),
       ((p : ℝ) ^ Nat.log p t / t) * (1 / (p : ℝ))) ≤
-        1 + 4 * (2 + Real.log m) * (1 + Real.log m) / Real.log Y := by
+        1 + 4 * (2 + log m) * (1 + log m) / log Y := by
   let P := t.primesLE.filter (fun p => Y < p)
   let W (p : ℕ) := ((p : ℝ) ^ Nat.log p t / t) * (1 / (p : ℝ))
   have hP (p : ℕ) (hp : p ∈ P) : p.Prime ∧ Y < p ∧ p ≤ t := by
@@ -265,11 +263,11 @@ private theorem large_primes_total {t m Y : ℕ} (ht : 0 < t) (hm : Nat.log 2 t 
     rw [mul_one_div]
     exact (div_le_one₀ ht0).mpr (by exact_mod_cast hT)
   have hmR : (1 : ℝ) ≤ m := by exact_mod_cast hm1
-  have hYl : 0 < Real.log (Y : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < Y by omega))
-  have hconst : 0 ≤ (2 : ℝ) * (2 * (2 + Real.log m) / Real.log Y) := by
-    have hMl := Real.log_nonneg hmR
+  have hYl : 0 < log (Y : ℝ) := log_pos (by exact_mod_cast (show 1 < Y by omega))
+  have hconst : 0 ≤ (2 : ℝ) * (2 * (2 + log m) / log Y) := by
+    have hMl := log_nonneg hmR
     positivity
-  have hharm : (∑ k ∈ Icc 2 m, 1 / (k : ℝ)) ≤ 1 + Real.log m := by
+  have hharm : (∑ k ∈ Icc 2 m, 1 / (k : ℝ)) ≤ 1 + log m := by
     have hh := harmonic_le_one_add_log m
     rw [harmonic_eq_sum_Icc] at hh
     push_cast at hh
@@ -286,7 +284,7 @@ private theorem large_primes_total {t m Y : ℕ} (ht : 0 < t) (hm : Nat.log 2 t 
         simp only [mem_Icc, mem_insert]
         omega
       rw [he, sum_insert (by simp)]
-    _ ≤ 1 + ∑ k ∈ Icc 2 m, 2 * ((2 * (2 + Real.log m) / Real.log Y) * (1 / (k : ℝ))) := by
+    _ ≤ 1 + ∑ k ∈ Icc 2 m, 2 * ((2 * (2 + log m) / log Y) * (1 / (k : ℝ))) := by
       refine add_le_add hones (sum_le_sum fun k hk => ?_)
       let B := P.filter (fun p => Nat.log p t = k)
       have hh (p : ℕ) (hp : p ∈ B) : W p = ((p : ℝ) ^ k / t) * (1 / (p : ℝ)) := by
@@ -297,26 +295,26 @@ private theorem large_primes_total {t m Y : ℕ} (ht : 0 < t) (hm : Nat.log 2 t 
       intro p hp
       obtain ⟨hp', hpk⟩ := mem_filter.mp hp
       exact ⟨(hP p hp').1, (hP p hp').2.1, hpk ▸ hpow p hp'⟩
-    _ ≤ 1 + (2 * (2 * (2 + Real.log m) / Real.log Y)) * (1 + Real.log m) := by
+    _ ≤ 1 + (2 * (2 * (2 + log m) / log Y)) * (1 + log m) := by
       rw [← sum_congr rfl (fun k (_ : k ∈ Icc 2 m) => mul_assoc _ _ _), ← mul_sum]
       exact add_le_add_right (mul_le_mul_of_nonneg_left hharm hconst) 1
     _ = _ := by ring
 
-private theorem small_reciprocal_bound (Y : ℕ) :
-    (∑ p ∈ Y.primesLE, (1 / (p : ℝ))) ≤ 4 * (1 + Real.log (Nat.log 2 Y : ℝ)) := by
+theorem small_reciprocal_bound (Y : ℕ) :
+    (∑ p ∈ Y.primesLE, (1 / (p : ℝ))) ≤ 4 * (1 + log (Nat.log 2 Y : ℝ)) := by
   let J := Icc 1 (Nat.log 2 Y)
   have hJ (p : ℕ) (hp : p ∈ Y.primesLE) : Nat.log 2 p ∈ J :=
     mem_Icc.mpr ⟨Nat.le_log_of_pow_le (by decide) (by simpa using Nat.two_le_of_mem_primesLE hp),
       Nat.log_monotone (Nat.le_of_mem_primesLE hp)⟩
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ (2 : ℕ) by norm_num, Real.log_pow]
+  have hlog2 : 0 < log 2 := log_pos (by norm_num)
+  have hlog4 : log 4 = 2 * log 2 := by
+    rw [show (4 : ℝ) = 2 ^ (2 : ℕ) by norm_num, log_pow]
     norm_num
   have hblock (j : ℕ) (hj : j ∈ J) :
       (∑ p ∈ Y.primesLE.filter (fun p => Nat.log 2 p = j), 1 / (p : ℝ)) ≤ 4 * (1 / (j : ℝ)) := by
     let P := Y.primesLE.filter (fun p => Nat.log 2 p = j)
     have hj0 : 0 < (j : ℝ) := by exact_mod_cast (mem_Icc.mp hj).1
-    let d : ℝ := 2 ^ j * ((j : ℝ) * Real.log 2)
+    let d : ℝ := 2 ^ j * ((j : ℝ) * log 2)
     have hd : 0 < d := by dsimp [d]; positivity
     have hP (p : ℕ) (hp : p ∈ P) :
         (2 : ℕ) ^ j ≤ p ∧ p ≤ 2 ^ (j + 1) ∧ p.Prime := by
@@ -330,19 +328,19 @@ private theorem small_reciprocal_bound (Y : ℕ) :
     rw [Chebyshev.theta_eq_sum_primesLE_log] at hlog
     have hpSub : P ⊆ (2 ^ (j + 1)).primesLE := fun p hp =>
       Nat.mem_primesLE.mpr (hP p hp).2
-    have hPlog := sum_le_sum_of_subset_of_nonneg (f := fun p : ℕ => Real.log (p : ℝ)) hpSub
-      (fun p hp _ => Real.log_nonneg (by exact_mod_cast (Nat.one_lt_of_mem_primesLE hp).le))
-    have hComp (p : ℕ) (hp : p ∈ P) : 1 / (p : ℝ) ≤ Real.log p / d := by
+    have hPlog := sum_le_sum_of_subset_of_nonneg (f := fun p : ℕ => log (p : ℝ)) hpSub
+      (fun p hp _ => log_nonneg (by exact_mod_cast (Nat.one_lt_of_mem_primesLE hp).le))
+    have hComp (p : ℕ) (hp : p ∈ P) : 1 / (p : ℝ) ≤ log p / d := by
       have hl : (2 : ℝ) ^ j ≤ p := by exact_mod_cast (hP p hp).1
-      have hpl : (j : ℝ) * Real.log 2 ≤ Real.log p := by
-        simpa [Real.log_pow] using Real.log_le_log (by positivity : 0 < (2 : ℝ) ^ j) hl
+      have hpl : (j : ℝ) * log 2 ≤ log p := by
+        simpa [log_pow] using log_le_log (by positivity : 0 < (2 : ℝ) ^ j) hl
       have hp0 : 0 < (p : ℝ) := by exact_mod_cast (hP p hp).2.2.pos
-      rw [div_le_div_iff₀ hp0 hd, one_mul, mul_comm (Real.log p)]
+      rw [div_le_div_iff₀ hp0 hd, one_mul, mul_comm (log p)]
       exact mul_le_mul hl hpl (by positivity) hp0.le
     calc
-      (∑ p ∈ P, 1 / (p : ℝ)) ≤ ∑ p ∈ P, Real.log (p : ℝ) / d := sum_le_sum hComp
-      _ = (∑ p ∈ P, Real.log (p : ℝ)) / d := (sum_div ..).symm
-      _ ≤ Real.log 4 * ((2 ^ (j + 1) : ℕ) : ℝ) / d :=
+      (∑ p ∈ P, 1 / (p : ℝ)) ≤ ∑ p ∈ P, log (p : ℝ) / d := sum_le_sum hComp
+      _ = (∑ p ∈ P, log (p : ℝ)) / d := (sum_div ..).symm
+      _ ≤ log 4 * ((2 ^ (j + 1) : ℕ) : ℝ) / d :=
         div_le_div_of_nonneg_right (hPlog.trans hlog) hd.le
       _ = _ := by
         dsimp [d]
@@ -361,11 +359,11 @@ private theorem small_reciprocal_bound (Y : ℕ) :
     _ = _ * (∑ j ∈ J, 1 / (j : ℝ)) := (mul_sum ..).symm
     _ ≤ _ := mul_le_mul_of_nonneg_left (by simpa [J, one_div] using hs) (by norm_num)
 
-private theorem all_prime_weights {t m Y : ℕ} (ht : 0 < t) (hm : Nat.log 2 t ≤ m)
+theorem all_prime_weights {t m Y : ℕ} (ht : 0 < t) (hm : Nat.log 2 t ≤ m)
     (hm1 : 1 ≤ m) (hY : m + 3 ≤ Y)
-    (hYlog : (Real.log (m + 4 : ℕ)) ^ 2 ≤ Real.log Y) :
+    (hYlog : (log (m + 4 : ℕ)) ^ 2 ≤ log Y) :
     (∑ p ∈ t.primesLE, ((p : ℝ) ^ Nat.log p t / t) * (1 / (p : ℝ))) ≤
-        25 + 4 * (1 + Real.log (Nat.log 2 Y : ℝ)) := by
+        25 + 4 * (1 + log (Nat.log 2 Y : ℝ)) := by
   let W (p : ℕ) := ((p : ℝ) ^ Nat.log p t / t) * (1 / (p : ℝ))
   have hL (p : ℕ) (hp : p ∈ t.primesLE) : W p ≤ 1 / (p : ℝ) := by
     have htR : (0 : ℝ) < t := by exact_mod_cast ht
@@ -373,36 +371,36 @@ private theorem all_prime_weights {t m Y : ℕ} (ht : 0 < t) (hm : Nat.log 2 t �
     simpa [W] using mul_le_mul_of_nonneg_right ((div_le_one₀ htR).mpr hpow)
       (by positivity : 0 ≤ 1 / (p : ℝ))
   have hsmall : (∑ p ∈ t.primesLE.filter (fun p => ¬ Y < p), W p) ≤
-      4 * (1 + Real.log (Nat.log 2 Y : ℝ)) := by
+      4 * (1 + log (Nat.log 2 Y : ℝ)) := by
     have hsub : t.primesLE.filter (fun p => ¬ Y < p) ⊆ Y.primesLE := by
       intro p hp
       exact Nat.mem_primesLE.mpr ⟨le_of_not_gt (mem_filter.mp hp).2, Nat.prime_of_mem_primesLE (mem_filter.mp hp).1⟩
     exact ((sum_le_sum fun p hp => hL p (mem_filter.mp hp).1).trans
       (sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity))).trans (small_reciprocal_bound Y)
   have hlarge := large_primes_total ht hm hm1 hY
-  have hYM : 0 < Real.log (Y : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < Y by omega))
+  have hYM : 0 < log (Y : ℝ) := log_pos (by exact_mod_cast (show 1 < Y by omega))
   have hM1 : (1 : ℝ) ≤ m := by exact_mod_cast hm1
-  have hM : 0 ≤ Real.log (m : ℝ) := Real.log_nonneg hM1
+  have hM : 0 ≤ log (m : ℝ) := log_nonneg hM1
   have hm4R : (3 : ℝ) ≤ ((m + 4 : ℕ) : ℝ) := by exact_mod_cast (show 3 ≤ m + 4 by omega)
-  have hL1 : 1 ≤ Real.log (m + 4 : ℕ) := by
-    have h := Real.log_le_log (Real.exp_pos 1)
-      (Real.exp_one_lt_three.le.trans hm4R)
-    rwa [Real.log_exp] at h
-  have hLC : Real.log (m : ℝ) ≤ Real.log (m + 4 : ℕ) :=
-    Real.log_le_log (by linarith) (by exact_mod_cast (Nat.le_add_right m 4))
-  have hnorm : 4 * (2 + Real.log m) * (1 + Real.log m) / Real.log Y ≤ 24 := by
+  have hL1 : 1 ≤ log (m + 4 : ℕ) := by
+    have h := log_le_log (exp_pos 1)
+      (exp_one_lt_three.le.trans hm4R)
+    rwa [log_exp] at h
+  have hLC : log (m : ℝ) ≤ log (m + 4 : ℕ) :=
+    log_le_log (by linarith) (by exact_mod_cast (Nat.le_add_right m 4))
+  have hnorm : 4 * (2 + log m) * (1 + log m) / log Y ≤ 24 := by
     rw [div_le_iff₀ hYM]
     calc
-      4 * (2 + Real.log m) * (1 + Real.log m) ≤
-          (4 * (3 * Real.log (m + 4 : ℕ))) * (2 * Real.log (m + 4 : ℕ)) :=
+      4 * (2 + log m) * (1 + log m) ≤
+          (4 * (3 * log (m + 4 : ℕ))) * (2 * log (m + 4 : ℕ)) :=
         mul_le_mul (by linarith only [hLC, hL1]) (by linarith only [hLC, hL1])
           (by linarith) (by linarith)
-      _ = 24 * (Real.log (m + 4 : ℕ)) ^ 2 := by ring
-      _ ≤ 24 * Real.log Y := mul_le_mul_of_nonneg_left hYlog (by norm_num)
+      _ = 24 * (log (m + 4 : ℕ)) ^ 2 := by ring
+      _ ≤ 24 * log Y := mul_le_mul_of_nonneg_left hYlog (by norm_num)
   rw [← sum_filter_add_sum_filter_not (s := t.primesLE) (p := (Y < ·)) (f := W)]
   exact add_le_add (hlarge.trans (by linarith only [hnorm])) hsmall
 
-private theorem weighted_band {b t : ℕ} (ht : t = 2 * b) (hb : 0 < b)
+theorem weighted_band {b t : ℕ} (ht : t = 2 * b) (hb : 0 < b)
     (I : Finset ℕ) (hI : ∀ n ∈ I, b ≤ n ∧ n < t) :
     (∑ n ∈ I, (Erdos878.f n : ℝ) / n) ≤
       (2 * (t : ℝ)) * ∑ p ∈ t.primesLE, ((p : ℝ) ^ Nat.log p t / t) * (1 / (p : ℝ)) := by
@@ -460,52 +458,52 @@ private theorem weighted_band {b t : ℕ} (ht : t = 2 * b) (hb : 0 < b)
     _ = ∑ p ∈ t.primesLE, ∑ n ∈ I, term p n := sum_comm
     _ ≤ _ := sum_le_sum hpr
 
-private noncomputable def cutoff (m : ℕ) : ℕ :=
+noncomputable def cutoff (m : ℕ) : ℕ :=
   (m + 4) ^ (Nat.log 2 (m + 4) + 1)
 
-private theorem log_two_bounds : (1 / 2 : ℝ) ≤ Real.log 2 ∧ Real.log 2 ≤ 1 := by
+theorem log_two_bounds : (1 / 2 : ℝ) ≤ log 2 ∧ log 2 ≤ 1 := by
   constructor
-  · linarith only [Real.log_two_gt_d9]
-  · linarith only [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
+  · linarith only [log_two_gt_d9]
+  · linarith only [log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
 
-private theorem log_pow_bounds (t : ℕ) (ht : 0 < t) :
-    (Nat.log 2 t : ℝ) * Real.log 2 ≤ Real.log (t : ℝ) ∧
-      Real.log (t : ℝ) ≤ (Nat.log 2 t + 1 : ℝ) * Real.log 2 := by
+theorem log_pow_bounds (t : ℕ) (ht : 0 < t) :
+    (Nat.log 2 t : ℝ) * log 2 ≤ log (t : ℝ) ∧
+      log (t : ℝ) ≤ (Nat.log 2 t + 1 : ℝ) * log 2 := by
   have hl : (2 : ℝ) ^ Nat.log 2 t ≤ t := by exact_mod_cast Nat.pow_log_le_self 2 ht.ne'
   have hu : (t : ℝ) ≤ (2 : ℝ) ^ (Nat.log 2 t + 1) := by
     exact_mod_cast (Nat.lt_pow_succ_log_self (b := 2) (by decide) t).le
   have htR : (0 : ℝ) < t := by exact_mod_cast ht
   constructor
-  · simpa [Real.log_pow] using Real.log_le_log (by positivity) hl
-  · simpa [Real.log_pow] using Real.log_le_log htR hu
+  · simpa [log_pow] using log_le_log (by positivity) hl
+  · simpa [log_pow] using log_le_log htR hu
 
-private theorem cutoff_bounds (m : ℕ) :
+theorem cutoff_bounds (m : ℕ) :
     m + 3 ≤ cutoff m ∧
-    (Real.log (m + 4 : ℕ)) ^ 2 ≤ Real.log (cutoff m : ℝ) ∧
-    (Nat.log 2 (cutoff m) : ℝ) ≤ 6 * (Real.log (m + 4 : ℕ)) ^ 2 := by
+    (log (m + 4 : ℕ)) ^ 2 ≤ log (cutoff m : ℝ) ∧
+    (Nat.log 2 (cutoff m) : ℝ) ≤ 6 * (log (m + 4 : ℕ)) ^ 2 := by
   let B := m + 4
   let r := Nat.log 2 B + 1
   have hB : 0 < B := by dsimp [B]; omega
   have hB3 : 3 ≤ B := by dsimp [B]; omega
   have hBpos : 0 < (B : ℝ) := by exact_mod_cast hB
   have hb3R : (3 : ℝ) ≤ (B : ℝ) := by exact_mod_cast hB3
-  have hB1 : 1 ≤ Real.log (B : ℝ) := by
-    have h := Real.log_le_log (Real.exp_pos 1)
-      (Real.exp_one_lt_three.le.trans hb3R)
-    rwa [Real.log_exp] at h
+  have hB1 : 1 ≤ log (B : ℝ) := by
+    have h := log_le_log (exp_pos 1)
+      (exp_one_lt_three.le.trans hb3R)
+    rwa [log_exp] at h
   have hlo : m + 3 ≤ cutoff m := by
     calc
       m + 3 ≤ B := by dsimp [B]; omega
       _ ≤ B ^ r := Nat.le_self_pow (by dsimp [r]; omega) _
-  have hp : Real.log (cutoff m : ℝ) = (r : ℝ) * Real.log (B : ℝ) := by
-    change Real.log ((B ^ r : ℕ) : ℝ) = (r : ℝ) * Real.log (B : ℝ)
-    simp [Real.log_pow]
+  have hp : log (cutoff m : ℝ) = (r : ℝ) * log (B : ℝ) := by
+    change log ((B ^ r : ℕ) : ℝ) = (r : ℝ) * log (B : ℝ)
+    simp [log_pow]
   have hLoHi := log_pow_bounds B hB
-  have hrlo : Real.log (B : ℝ) ≤ (r : ℝ) := by
-    have hmul : (r : ℝ) * Real.log 2 ≤ (r : ℝ) := by
+  have hrlo : log (B : ℝ) ≤ (r : ℝ) := by
+    have hmul : (r : ℝ) * log 2 ≤ (r : ℝ) := by
       simpa only [mul_one] using mul_le_mul_of_nonneg_left log_two_bounds.2 (by positivity : 0 ≤ (r : ℝ))
     exact hLoHi.2.trans (by simpa [r] using hmul)
-  have hrhi : (r : ℝ) ≤ 3 * Real.log (B : ℝ) := by
+  have hrhi : (r : ℝ) ≤ 3 * log (B : ℝ) := by
     have h := mul_le_mul_of_nonneg_left log_two_bounds.1 (by positivity : 0 ≤ (Nat.log 2 B : ℝ))
     dsimp [r]
     push_cast
@@ -513,54 +511,54 @@ private theorem cutoff_bounds (m : ℕ) :
   have hSeq := (log_pow_bounds (cutoff m) (by omega)).1
   have hhalf := mul_le_mul_of_nonneg_left log_two_bounds.1
     (by positivity : 0 ≤ (Nat.log 2 (cutoff m) : ℝ))
-  have hloglo : (Real.log (B : ℝ)) ^ 2 ≤ Real.log (cutoff m : ℝ) := by
+  have hloglo : (log (B : ℝ)) ^ 2 ≤ log (cutoff m : ℝ) := by
     rw [hp, pow_two]
     exact mul_le_mul_of_nonneg_right hrlo (by linarith)
-  have hloghi : Real.log (cutoff m : ℝ) ≤ 3 * (Real.log (B : ℝ)) ^ 2 := by
+  have hloghi : log (cutoff m : ℝ) ≤ 3 * (log (B : ℝ)) ^ 2 := by
     rw [hp, pow_two, ← mul_assoc]
     exact mul_le_mul_of_nonneg_right hrhi (by linarith)
   exact ⟨hlo, hloglo, by linarith only [hSeq, hhalf, hloghi]⟩
 
-private theorem reciprocal_cutoff {x m : ℕ} (hx : 0 < x) (hm : m = Nat.log 2 (2 * x))
-    (hlog : 6 ≤ Real.log (x : ℝ)) (hlog3 : 1 ≤ Real.log (Real.log (Real.log (x : ℝ)))) :
-    25 + 4 * (1 + Real.log (Nat.log 2 (cutoff m) : ℝ)) ≤
-      65 * Real.log (Real.log (Real.log (x : ℝ))) := by
+theorem reciprocal_cutoff {x m : ℕ} (hx : 0 < x) (hm : m = Nat.log 2 (2 * x))
+    (hlog : 6 ≤ log (x : ℝ)) (hlog3 : 1 ≤ log (log (log (x : ℝ)))) :
+    25 + 4 * (1 + log (Nat.log 2 (cutoff m) : ℝ)) ≤
+      65 * log (log (log (x : ℝ))) := by
   have hL := (log_pow_bounds (2 * x) (by omega)).1
-  rw [← hm, Nat.cast_mul, Nat.cast_ofNat, Real.log_mul (by norm_num) (by positivity)] at hL
+  rw [← hm, Nat.cast_mul, Nat.cast_ofNat, log_mul (by norm_num) (by positivity)] at hL
   have hhalf := mul_le_mul_of_nonneg_left log_two_bounds.1 (by positivity : 0 ≤ (m : ℝ))
-  have hM : ((m + 4 : ℕ) : ℝ) ≤ 3 * Real.log (x : ℝ) := by
+  have hM : ((m + 4 : ℕ) : ℝ) ≤ 3 * log (x : ℝ) := by
     push_cast
     linarith only [hhalf, hL, log_two_bounds.2, hlog]
-  have hB1 : 0 < Real.log (m + 4 : ℕ) :=
-    Real.log_pos (by exact_mod_cast (show 1 < m + 4 by omega))
-  have hℓ := Real.log_le_log (by positivity : 0 < ((m + 4 : ℕ) : ℝ)) hM
-  rw [Real.log_mul (by norm_num) (show (Real.log (x : ℝ)) ≠ 0 by linarith)] at hℓ
-  have h3 : Real.log (3 : ℝ) ≤ Real.log (Real.log (x : ℝ)) :=
-    Real.log_le_log (by norm_num) (by linarith)
-  have hSlim : Real.log (m + 4 : ℕ) ≤ 2 * Real.log (Real.log (x : ℝ)) := by
+  have hB1 : 0 < log (m + 4 : ℕ) :=
+    log_pos (by exact_mod_cast (show 1 < m + 4 by omega))
+  have hℓ := log_le_log (by positivity : 0 < ((m + 4 : ℕ) : ℝ)) hM
+  rw [log_mul (by norm_num) (show (log (x : ℝ)) ≠ 0 by linarith)] at hℓ
+  have h3 : log (3 : ℝ) ≤ log (log (x : ℝ)) :=
+    log_le_log (by norm_num) (by linarith)
+  have hSlim : log (m + 4 : ℕ) ≤ 2 * log (log (x : ℝ)) := by
     linarith only [hℓ, h3]
-  have hlogL := Real.log_le_log hB1 hSlim
-  rw [Real.log_mul (by norm_num) (show Real.log (Real.log (x : ℝ)) ≠ 0 by
-    have h := Real.log_pos (by linarith : 1 < Real.log (x : ℝ))
+  have hlogL := log_le_log hB1 hSlim
+  rw [log_mul (by norm_num) (show log (log (x : ℝ)) ≠ 0 by
+    have h := log_pos (by linarith : 1 < log (x : ℝ))
     exact h.ne')] at hlogL
   have hCB := cutoff_bounds m
   have hY2 : 2 ≤ cutoff m := (show 2 ≤ m + 3 by omega).trans hCB.1
   have hYLog : 0 < Nat.log 2 (cutoff m) :=
     Nat.le_log_of_pow_le (by decide) (by simpa using hY2)
-  have hLow := Real.log_le_log (by exact_mod_cast hYLog : 0 < (Nat.log 2 (cutoff m) : ℝ)) hCB.2.2
-  rw [Real.log_mul (by norm_num) (pow_ne_zero 2 hB1.ne'), Real.log_pow] at hLow
-  have h6 := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 6)
+  have hLow := log_le_log (by exact_mod_cast hYLog : 0 < (Nat.log 2 (cutoff m) : ℝ)) hCB.2.2
+  rw [log_mul (by norm_num) (pow_ne_zero 2 hB1.ne'), log_pow] at hLow
+  have h6 := log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 6)
   norm_num at hLow hlogL
   linarith only [hLow, hlogL, log_two_bounds.2, h6, hlog3]
 
-private theorem H_bound {x : ℕ} (hx : 2 ≤ x)
-    (hlog : 6 ≤ Real.log (x : ℝ)) (hlog3 : 1 ≤ Real.log (Real.log (Real.log (x : ℝ)))) :
-    Erdos878.H x ≤ 520 * ((x : ℝ) * Real.log (Real.log (Real.log (x : ℝ)))) := by
+theorem H_bound {x : ℕ} (hx : 2 ≤ x)
+    (hlog : 6 ≤ log (x : ℝ)) (hlog3 : 1 ≤ log (log (log (x : ℝ)))) :
+    Erdos878.H x ≤ 520 * ((x : ℝ) * log (log (log (x : ℝ)))) := by
   let m := Nat.log 2 (2 * x)
   let Y := cutoff m
   let I := Ico 1 x
   let J := range (Nat.log 2 x + 1)
-  let Z := 65 * Real.log (Real.log (Real.log (x : ℝ)))
+  let Z := 65 * log (log (log (x : ℝ)))
   have hZ : 0 ≤ Z := by dsimp [Z]; positivity
   have hm : 1 ≤ m := Nat.le_log_of_pow_le (by decide) (by simp; omega)
   have hmY := cutoff_bounds m
@@ -615,13 +613,13 @@ end OMA.Erdos878Upper
 
 open OMA.Erdos878Upper in
 theorem OMA.solution : type_of% @Erdos878.erdos_878.variants.H_upper_triple_log := by
-  have ht : Tendsto (fun x : ℕ => Real.log (x : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hu : Tendsto (fun x : ℕ => Real.log (Real.log (Real.log (x : ℝ)))) atTop atTop :=
-    Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp ht)
+  have ht : Tendsto (fun x : ℕ => log (x : ℝ)) atTop atTop :=
+    tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hu : Tendsto (fun x : ℕ => log (log (log (x : ℝ)))) atTop atTop :=
+    tendsto_log_atTop.comp (tendsto_log_atTop.comp ht)
   refine IsBigO.of_bound 520 ?_
   filter_upwards [eventually_ge_atTop (2 : ℕ), ht.eventually_ge_atTop 6, hu.eventually_ge_atTop 1]
     with x hx hlog hlog3
   have hH : 0 ≤ Erdos878.H x := by unfold Erdos878.H; positivity
-  rw [Real.norm_of_nonneg hH, Real.norm_of_nonneg (by positivity)]
+  rw [norm_of_nonneg hH, norm_of_nonneg (by positivity)]
   exact H_bound hx hlog hlog3

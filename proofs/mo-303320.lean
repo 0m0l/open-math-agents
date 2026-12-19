@@ -24,15 +24,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_303320.main := by
           · exact fun he => hz (derivative_eq_zero.mp he)
     exact aux _ f rfl hf h0
   · rintro ⟨p,q,hp,hq,h⟩
-    have h1 := degree_derivative_lt hp
-    have h2 := degree_derivative_lt hq
     have ha : (derivative p*q).degree < (p*q).degree := by
-      rw [degree_mul, degree_mul]; exact WithBot.add_lt_add_right (degree_ne_bot.mpr hq) h1
+      rw [degree_mul, degree_mul]; exact WithBot.add_lt_add_right (degree_ne_bot.mpr hq) (degree_derivative_lt hp)
     have hb : (p*derivative q).degree < (p*q).degree := by
-      rw [degree_mul, degree_mul]; exact WithBot.add_lt_add_left (degree_ne_bot.mpr hp) h2
+      rw [degree_mul, degree_mul]; exact WithBot.add_lt_add_left (degree_ne_bot.mpr hp) (degree_derivative_lt hq)
     have hadd := degree_add_eq_left_of_degree_lt ha
     have hsub : (p*q + derivative p*q - p*derivative q).degree = (p*q).degree := by
-      rw [degree_sub_eq_left_of_degree_lt (show (p*derivative q).degree < (p*q+derivative p*q).degree by rwa [hadd]), hadd]
+      rw [degree_sub_eq_left_of_degree_lt (hadd.symm ▸ hb), hadd]
     rw [one_mul, degree_mul, degree_X, hsub, degree_eq_natDegree (mul_ne_zero hp hq)] at h
     norm_cast at h
     omega
+

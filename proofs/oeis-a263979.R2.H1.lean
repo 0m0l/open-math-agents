@@ -2,7 +2,7 @@ import OMAReductions.R_oeis_a263979_R2
 
 /-! Seventeen adjacent ranges certify the finite part of Sondow’s A263979 bound.
 Each uses one fixed pair of coordinates and an explicit prime certificate. -/
--- Credit: @studer
+-- Credit: another contributor
 
 namespace A263979FourierFinite
 
@@ -57,30 +57,18 @@ private theorem prime397 : Nat.Prime 397 := by norm_num
 private theorem prime409 : Nat.Prime 409 := by norm_num
 private theorem prime421 : Nat.Prime 421 := by norm_num
 private theorem prime829 : Nat.Prime 829 := by norm_num
-private theorem prime1583 : Nat.Prime 1583 :=
-  pratt 1583 5 [(⟨_,prime2⟩,1), (⟨_,prime7⟩,1), (⟨_,prime113⟩,1)] (by decide) (by decide)
-private theorem prime1637 : Nat.Prime 1637 :=
-  pratt 1637 2 [(⟨_,prime2⟩,2), (⟨_,prime409⟩,1)] (by decide) (by decide)
-private theorem prime3491 : Nat.Prime 3491 :=
-  pratt 3491 2 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime349⟩,1)] (by decide) (by decide)
-private theorem prime5101 : Nat.Prime 5101 :=
-  pratt 5101 6 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime5⟩,2), (⟨_,prime17⟩,1)] (by decide) (by decide)
-private theorem prime6983 : Nat.Prime 6983 :=
-  pratt 6983 5 [(⟨_,prime2⟩,1), (⟨_,prime3491⟩,1)] (by decide) (by decide)
-private theorem prime13967 : Nat.Prime 13967 :=
-  pratt 13967 5 [(⟨_,prime2⟩,1), (⟨_,prime6983⟩,1)] (by decide) (by decide)
-private theorem prime20201 : Nat.Prime 20201 :=
-  pratt 20201 6 [(⟨_,prime2⟩,3), (⟨_,prime5⟩,2), (⟨_,prime101⟩,1)] (by decide) (by decide)
-private theorem prime41413 : Nat.Prime 41413 :=
-  pratt 41413 6 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime7⟩,1), (⟨_,prime17⟩,1), (⟨_,prime29⟩,1)] (by decide) (by decide)
-private theorem prime43451 : Nat.Prime 43451 :=
-  pratt 43451 2 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,2), (⟨_,prime11⟩,1), (⟨_,prime79⟩,1)] (by decide) (by decide)
-private theorem prime79601 : Nat.Prime 79601 :=
-  pratt 79601 3 [(⟨_,prime2⟩,4), (⟨_,prime5⟩,2), (⟨_,prime199⟩,1)] (by decide) (by decide)
-private theorem prime165653 : Nat.Prime 165653 :=
-  pratt 165653 2 [(⟨_,prime2⟩,2), (⟨_,prime41413⟩,1)] (by decide) (by decide)
-private theorem prime317609 : Nat.Prime 317609 :=
-  pratt 317609 3 [(⟨_,prime2⟩,3), (⟨_,prime29⟩,1), (⟨_,prime37⟩,2)] (by decide) (by decide)
+private theorem prime1583 : Nat.Prime 1583 := by norm_num
+private theorem prime1637 : Nat.Prime 1637 := by norm_num
+private theorem prime3491 : Nat.Prime 3491 := by norm_num
+private theorem prime5101 : Nat.Prime 5101 := by norm_num
+private theorem prime6983 : Nat.Prime 6983 := by norm_num
+private theorem prime13967 : Nat.Prime 13967 := by norm_num
+private theorem prime20201 : Nat.Prime 20201 := by norm_num
+private theorem prime41413 : Nat.Prime 41413 := by norm_num
+private theorem prime43451 : Nat.Prime 43451 := by norm_num
+private theorem prime79601 : Nat.Prime 79601 := by norm_num
+private theorem prime165653 : Nat.Prime 165653 := by norm_num
+private theorem prime317609 : Nat.Prime 317609 := by norm_num
 private theorem prime1112519 : Nat.Prime 1112519 :=
   pratt 1112519 7 [(⟨_,prime2⟩,1), (⟨_,prime11⟩,1), (⟨_,prime61⟩,1), (⟨_,prime829⟩,1)] (by decide) (by decide)
 private theorem prime1262461 : Nat.Prime 1262461 :=

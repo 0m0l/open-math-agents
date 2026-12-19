@@ -20,14 +20,11 @@ private def OrderedZeros (r : ℕ) (f : ℝ → ℝ) : Prop :=
 
 private theorem flatDeriv {f : ℝ → ℝ} (hflat : Flat f) (hf : ContDiff ℝ ∞ f) :
     Flat (deriv f) := by
-  have hsup : tsupport f ⊆ Icc (-1 : ℝ) 1 :=
-    closure_minimal (fun x hx => Ioo_subset_Icc_self (by
-      by_contra hn
-      exact hx (hflat x hn))) isClosed_Icc
+  have he : EqOn f (fun _ => (0 : ℝ)) (Icc (-1 : ℝ) 1)ᶜ :=
+    fun x hx => hflat x (fun h => hx (Ioo_subset_Icc_self h))
   have hzero : EqOn (deriv f) (fun _ => (0 : ℝ)) (Icc (-1 : ℝ) 1)ᶜ := by
     intro x hx
-    by_contra hn
-    exact hx (hsup (support_deriv_subset hn))
+    simpa only [deriv_const] using he.deriv isClosed_Icc.isOpen_compl hx
   have hclosed := hzero.closure (contDiff_infty_iff_deriv.mp hf).2.continuous continuous_const
   rw [closure_compl, interior_Icc] at hclosed
   exact fun x hx => hclosed hx
@@ -136,14 +133,11 @@ private theorem linearGain {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (hflat : 
     rw [iteratedDeriv_succ]
     exact ((contDiff_infty_iff_deriv.mp (iterSmooth hg n)).1 x).hasDerivAt
   have hcalc := ((((hasDerivAt_id x).sub_const c).pow (n + 1)).mul hng).deriv
-  change deriv (fun t => (t - c) ^ (n + 1) * iteratedDeriv n g t) x =
-    ((n + 1 : ℕ) : ℝ) * (x - c) ^ (n + 1 - 1) * 1 * iteratedDeriv n g x +
-      (x - c) ^ (n + 1) * iteratedDeriv (n + 1) g x at hcalc
+  change deriv H x = _ at hcalc
   have hprod :
       deriv H x = (x - c)^n * iteratedDeriv (n + 1) (fun t => (t - c) * g t) x := by
-    change deriv (fun t => (t - c) ^ (n + 1) * iteratedDeriv n g t) x = _
     rw [hcalc, iterLinear g hg c n]
-    simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, pow_succ]
+    simp only [id_eq, Pi.pow_apply, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, pow_succ]
     ring
   change deriv H x = 0 at hdz
   exact (mul_eq_zero.mp (hprod ▸ hdz)).resolve_left (pow_ne_zero n hxc)
@@ -163,9 +157,7 @@ private theorem smoothDivide {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f) (hflat 
       filter_upwards [isClosed_Icc.isOpen_compl.mem_nhds hc] with y hy
       simp [divideAt, hflat y (fun him => hy (Ioo_subset_Icc_self him))]
     exact contDiffAt_const.congr_of_eventuallyEq he
-  · have ha : ContDiffAt ℝ ∞ (fun y : ℝ => y - c) x :=
-      (contDiff_id.sub contDiff_const).contDiffAt
-    exact hf.contDiffAt.div ha (sub_ne_zero.mpr hxc)
+  · exact hf.contDiffAt.div (by fun_prop) (sub_ne_zero.mpr hxc)
 
 private theorem recover {f : ℝ → ℝ} (hflat : Flat f)
     {c : ℝ} (hc : c ∉ Ioo (-1 : ℝ) 1) :
@@ -219,13 +211,11 @@ private theorem gainBack {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f) (hflat : Fl
   | succ k ih =>
     have hk := smoothScaled hf hflat k
     have hkflat := flatScaled hflat k
-    have h₁ : OrderedZeros (m + 1) (iteratedDeriv (n + 1) (divideAt (6/5) (scaled f k))) :=
-      divideGain (smoothDivide hk hkflat (by norm_num)) (flatDivide hkflat _) (by norm_num) h
-    have h₂ : OrderedZeros (m + 1 + 1) (iteratedDeriv (n + 1 + 1) (scaled f k)) :=
-      divideGain hk hkflat (by norm_num) h₁
-    have hm : m + 1 + 1 + 2*k = m + 2*(k + 1) := by omega
-    have hn : n + 1 + 1 + 2*k = n + 2*(k + 1) := by omega
-    simpa only [hm, hn] using ih (m + 1 + 1) (n + 1 + 1) h₂
+    have h₁ := divideGain (c := -6/5) (smoothDivide hk hkflat (c := 6/5) (by norm_num))
+      (flatDivide hkflat _) (by norm_num) h
+    have h₂ := divideGain (c := 6/5) hk hkflat (by norm_num) h₁
+    simpa only [show m + 1 + 1 + 2*k = m + 2*(k+1) by omega,
+      show n + 1 + 1 + 2*k = n + 2*(k+1) by omega] using ih _ _ h₂
 
 private theorem interiorCritical {f : ℝ → ℝ} (hf : Differentiable ℝ f) {a b c : ℝ}
     (hab : a < b) (hbc : b < c) (ha : |f a| < |f b|) (hc : |f c| < |f b|) :
@@ -244,11 +234,8 @@ private theorem interiorCritical {f : ℝ → ℝ} (hf : Differentiable ℝ f) {
     simp [H, hz, not_lt.mpr (sq_nonneg (f a))] at hh
   have hzero := (hm.isLocalMax (Icc_mem_nhds hinner.1 hinner.2)).hasDerivAt_eq_zero
     ((hf x).hasDerivAt.pow 2)
-  exact ⟨x, hinner, by
-    simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one] at hzero
-    rcases mul_eq_zero.mp hzero with hbad | hgood
-    · exact False.elim ((mul_ne_zero (by norm_num) hn) hbad)
-    · exact hgood⟩
+  simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one] at hzero
+  exact ⟨x, hinner, (mul_eq_zero.mp hzero).resolve_left (mul_ne_zero (by norm_num) hn)⟩
 
 private theorem twoPeaks {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f) (hflat : Flat f)
     (hnz : ∀ x ∈ Ioo (-1 : ℝ) 1, f x ≠ 0) :
@@ -271,16 +258,12 @@ private theorem twoPeaks {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f) (hflat : Fl
       · exact min_le_left _ _
       · exact min_le_right _ _
     have h := ((lt_div_iff₀ h0).mp hk).trans_le hm
-    have hratio : ((5/9 : ℝ)^k) = (4/5 : ℝ)^k / (36/25 : ℝ)^k := by
-      rw [← div_pow]
-      norm_num
-    rw [hratio] at h
+    have h' : (4/5 : ℝ)^k / (36/25 : ℝ)^k * |f 0| < |f b| := by
+      rwa [← div_pow, show (4/5 : ℝ) / (36/25) = 5/9 by norm_num]
     rw [hcenter, habs b hb]
     apply (div_lt_div_iff₀ (by positivity) (by positivity)).2
-    have hh := (div_lt_iff₀ (by positivity : 0 < (36/25 : ℝ)^k)).mp
-      (show (4/5 : ℝ)^k * |f 0| / (36/25 : ℝ)^k < |f b| by
-        simpa only [div_mul_eq_mul_div₀] using h)
-    simpa only [mul_comm ((4/5 : ℝ)^k)] using hh
+    exact (div_lt_iff₀ (by positivity : 0 < (36/25 : ℝ)^k)).1
+      (by simpa [div_mul_eq_mul_div₀, mul_comm ((4/5 : ℝ)^k)] using h')
   have hd : Differentiable ℝ g := (contDiff_infty_iff_deriv.mp (smoothScaled hf hflat k)).1
   have hgl : g (-1) = 0 := flatScaled hflat k (-1) (by simp)
   have hgr : g 1 = 0 := flatScaled hflat k 1 (by simp)
@@ -305,9 +288,12 @@ private theorem twoPeaks {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f) (hflat : Fl
     · simp [hi0, hx.1, hx.2.trans (by norm_num : (0 : ℝ) < 1), hdx]
     · simp [hi0, (by norm_num : (-1 : ℝ) < 0).trans hy.1, hy.2, hdy]
 
-private theorem finish (f : ℝ → ℝ) (hf : ∀ m : ℕ, ContDiff ℝ m f) (hflat : Flat f) :
-    ∃ (n : ℕ) (s : Finset ℝ), s.card = n + 1 ∧
-      ∀ x ∈ s, x ∈ Ioo (-1 : ℝ) 1 ∧ iteratedDeriv n f x = 0 := by
+end CompactSupportExtraZero
+
+open CompactSupportExtraZero
+
+theorem OMA.solution : type_of% @OMA.S_mo_157475.main := by
+  intro f hf hflat
   classical
   by_cases h : ∃ x ∈ Ioo (-1 : ℝ) 1, f x = 0
   · obtain ⟨x, hx, hfx⟩ := h
@@ -325,7 +311,3 @@ private theorem finish (f : ℝ → ℝ) (hf : ∀ m : ℕ, ContDiff ℝ m f) (h
       obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
       exact hz i.val i.isLt
 
-end CompactSupportExtraZero
-
-theorem OMA.solution : type_of% @OMA.S_mo_157475.main :=
-  CompactSupportExtraZero.finish

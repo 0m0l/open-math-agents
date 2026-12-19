@@ -1,42 +1,35 @@
 import OMAStatements.S_mo_240144
-import Mathlib
 
-namespace OMA.P240144
 open OMA.S_mo_240144 Polynomial
 
-lemma sq_closed {A : Type} [CommRing A] [Algebra K A] (δ : Derivation K A A) (a : A) :
-    δ (a * a) = 0 := by
-  rw [Derivation.leibniz, ← two_smul K (a • δ a)]
-  have h2 : (2 : K) = 0 := rfl
-  rw [h2, zero_smul]
+/-- Projecting the disk to a polynomial ring kills every boundary but sends
+the square of its even generator to the nonconstant polynomial X². -/
+private lemma squareObstruction {B : Type} [CommRing B] [Algebra K B]
+    (d : B → B) (π : B →ₐ[K] K[X]) (w : B) (hw : π w = X)
+    (hπ : ∀ b, π (d b) = 0) : ¬ DiskLift B d := by
+  rintro ⟨A, _, _, δ, φ, surj, _, comm, cycles⟩
+  obtain ⟨a, ha⟩ := surj w
+  have htwo : (2 : A) = 0 := by
+    calc
+      (2 : A) = (algebraMap K A) (2 : K) := (map_ofNat _ 2).symm
+      _ = 0 := by rw [show (2 : K) = 0 by decide, map_zero]
+  have hcycle : δ (a ^ 2) = 0 := by
+    simp [δ.leibniz_pow, htwo]
+  obtain ⟨c, b, hb⟩ := cycles _ hcycle
+  have eqn := congrArg (fun t => π (φ t)) hb
+  have hpoly : (X : K[X]) ^ 2 = C c := by
+    simpa only [map_pow, ha, hw, map_add, AlgHom.commutes, comm,
+      hπ, add_zero, algebraMap_eq] using eqn
+  have hcoeff := congrArg (fun p : K[X] => p.coeff 2) hpoly
+  simp at hcoeff
 
-lemma no_sq (c : K) : (X * X : K[X]) ≠ C c := by
-  intro h
-  have := congrArg (fun q : K[X] => q.coeff 2) h
-  simp [← sq, coeff_X_pow, coeff_C] at this
-
-theorem sol : type_of% @OMA.S_mo_240144.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_240144.main := by
   constructor
-  · rintro ⟨A, _, _, δ, φ, hφ, -, hcomm, hcoh⟩
-    obtain ⟨a, ha⟩ := hφ (TrivSqZeroExt.inl X)
-    obtain ⟨c, b, hab⟩ := hcoh _ (sq_closed δ a)
-    have h := congrArg φ hab
-    rw [map_mul, map_add, AlgHom.commutes, hcomm, ha] at h
-    have h2 := congrArg TrivSqZeroExt.fst h
-    simp [strictDifferential] at h2
-    first
-      | exact no_sq c (h2.trans rfl)
-      | exact no_sq c (by simpa [TrivSqZeroExt.algebraMap_eq_inl', Polynomial.algebraMap_eq] using h2)
-      | exact no_sq c (by simpa [TrivSqZeroExt.algebraMap_eq_inl, Polynomial.algebraMap_eq] using h2)
-  · rintro ⟨A, _, _, δ, φ, hφ, -, hcomm, hcoh⟩
-    obtain ⟨a, ha⟩ := hφ (MvPolynomial.X false)
-    obtain ⟨c, b, hab⟩ := hcoh _ (sq_closed δ a)
-    have h := congrArg φ hab
-    rw [map_mul, map_add, AlgHom.commutes, hcomm, ha] at h
-    have h2 := congrArg (MvPolynomial.aeval (fun i : Bool => if i then (0 : K[X]) else X)) h
-    simp [gradedDifferential] at h2
-    exact no_sq c (by simpa using h2)
-
-end OMA.P240144
-
-theorem OMA.solution : type_of% @OMA.S_mo_240144.main := OMA.P240144.sol
+  · exact squareObstruction strictDifferential (TrivSqZeroExt.fstHom K K[X] K[X])
+      (TrivSqZeroExt.inl X) rfl (fun _ => rfl)
+  · let π : GradedDisk →ₐ[K] K[X] :=
+      MvPolynomial.aeval (fun i : Bool => if i then 0 else X)
+    apply squareObstruction gradedDifferential π (MvPolynomial.X false)
+    · simp [π]
+    · intro b
+      simp [gradedDifferential, π]

@@ -165,14 +165,6 @@ theorem RI_add {f g : ℂ → ℂ} {x0 x1 y0 y1 : ℝ} (hf : RIable f x0 x1 y0 y
     intervalIntegral.integral_add hf.2.2.1 hg.2.2.1, intervalIntegral.integral_add hf.2.2.2 hg.2.2.2]
   ring
 
-theorem RI_sub {f g : ℂ → ℂ} {x0 x1 y0 y1 : ℝ} (hf : RIable f x0 x1 y0 y1)
-    (hg : RIable g x0 x1 y0 y1) :
-    RI (fun z => f z - g z) x0 x1 y0 y1 = RI f x0 x1 y0 y1 - RI g x0 x1 y0 y1 := by
-  unfold RI
-  rw [intervalIntegral.integral_sub hf.1 hg.1, intervalIntegral.integral_sub hf.2.1 hg.2.1,
-    intervalIntegral.integral_sub hf.2.2.1 hg.2.2.1, intervalIntegral.integral_sub hf.2.2.2 hg.2.2.2]
-  ring
-
 theorem RI_const_mul (k : ℂ) (f : ℂ → ℂ) (x0 x1 y0 y1 : ℝ) :
     RI (fun z => k * f z) x0 x1 y0 y1 = k * RI f x0 x1 y0 y1 := by
   unfold RI
@@ -1192,11 +1184,6 @@ theorem tendsto_primeCounting_div : Tendsto
   field_simp
   ring
 
-/-- **Prime Number Theorem**, asymptotic-equivalence form: `π(x) ~ x / log x`. -/
-theorem primeCounting_isEquivalent : (fun x : ℝ => (Nat.primeCounting ⌊x⌋₊ : ℝ)) ~[atTop]
-    (fun x : ℝ => x / Real.log x) :=
-  isEquivalent_of_tendsto_one tendsto_primeCounting_div
-
 /-- **Prime Number Theorem** for natural numbers: `π(n) / (n / log n) → 1`. -/
 theorem tendsto_primeCounting_nat : Tendsto
     (fun n : ℕ => (Nat.primeCounting n : ℝ) / ((n : ℝ) / Real.log n)) atTop (𝓝 1) := by
@@ -1222,9 +1209,6 @@ def nextLevel (S : Set ℕ) : Set ℕ :=
 def level : ℕ → Set ℕ
   | 0 => {p | p.Prime}
   | j + 1 => nextLevel (level j)
-
-/-- The third level uses the positive-index values of the catalogued sequence `R3`. -/
-theorem level_three_eq_values : level 3 = {p | IsValue R3 p} := rfl
 
 end Ramanujan192822
 
@@ -1410,10 +1394,6 @@ open Filter Topology
 
 namespace Ramanujan192822
 
-theorem primeCounting_tendsto_atTop_real :
-    Tendsto (fun n : ℕ => (Nat.primeCounting n : ℝ)) atTop atTop :=
-  tendsto_natCast_atTop_atTop.comp Nat.tendsto_primeCounting
-
 /-- Halving the argument of the prime counting function halves its main term. -/
 theorem primeCounting_half_ratio : Tendsto
     (fun n : ℕ => (Nat.primeCounting (n / 2) : ℝ) / Nat.primeCounting n)
@@ -1583,82 +1563,6 @@ open scoped Topology
 
 namespace Ramanujan192822
 
-/-- A positive asymptotic prime rank determines the size of the sequence itself. -/
-theorem rank_asymptotic {A : ℕ → ℕ} {C : ℝ} (hA : Tendsto A atTop atTop) (hC : 0 < C)
-    (hRank : Tendsto (fun n => (Nat.primeCounting (A n) : ℝ) / n) atTop (𝓝 C)) :
-    Tendsto (fun n => (A n : ℝ) / (n * Real.log n)) atTop (𝓝 C) := by
-  have hx : Tendsto (fun n => (A n : ℝ)) atTop atTop :=
-    tendsto_natCast_atTop_atTop.comp hA
-  have hlogx := Real.tendsto_log_atTop.comp hx
-  have hscale : Tendsto (fun n => (A n : ℝ) / (n * Real.log (A n))) atTop (𝓝 C) := by
-    have h := hRank.div (OMAPNT.tendsto_primeCounting_nat.comp hA) one_ne_zero
-    rw [div_one] at h
-    refine h.congr' ?_
-    filter_upwards [(Nat.tendsto_primeCounting.comp hA).eventually_gt_atTop 0] with n hp
-    have hp' : (Nat.primeCounting (A n) : ℝ) ≠ 0 := by exact_mod_cast hp.ne'
-    change ((Nat.primeCounting (A n) : ℝ) / n) /
-      ((Nat.primeCounting (A n) : ℝ) / ((A n : ℝ) / Real.log (A n))) = _
-    rw [div_div_div_cancel_left' _ _ hp', div_div, mul_comm]
-  have hsmall := (hscale.log hC.ne').div_atTop hlogx
-  have hloglog := Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hlogx
-  have hn : ∀ᶠ n : ℕ in atTop, 1 < (n : ℝ) :=
-    (tendsto_natCast_atTop_atTop (R := ℝ)).eventually_gt_atTop 1
-  have hlogs : Tendsto (fun n : ℕ => Real.log n / Real.log (A n)) atTop (𝓝 1) := by
-    have h := ((tendsto_const_nhds (x := (1 : ℝ))).sub hloglog).sub hsmall
-    simp only [sub_zero] at h
-    refine h.congr' ?_
-    filter_upwards [hn, hx.eventually_gt_atTop 1] with n hn hx
-    have hx₀ := (zero_lt_one.trans hx).ne'
-    have hn₀ := (zero_lt_one.trans hn).ne'
-    have hL := (Real.log_pos hx).ne'
-    dsimp only [Function.comp_apply, id_eq]
-    rw [Real.log_div hx₀ (mul_ne_zero hn₀ hL), Real.log_mul hn₀ hL]
-    field_simp [hL]
-    ring
-  have h := hscale.div hlogs one_ne_zero
-  rw [div_one] at h
-  refine h.congr' ?_
-  filter_upwards [hn, hx.eventually_gt_atTop 1] with n hn hx
-  have hL := (Real.log_pos hx).ne'
-  have hN := (Real.log_pos hn).ne'
-  have hn₀ := (zero_lt_one.trans hn).ne'
-  change (A n : ℝ) / (n * Real.log (A n)) / (Real.log n / Real.log (A n)) = _
-  field_simp [hL, hN, hn₀]
-
-/-- Successive terms of a sequence with positive asymptotic prime rank have ratio one. -/
-theorem successive_ratio {A : ℕ → ℕ} {C : ℝ} (hA : Tendsto A atTop atTop) (hC : 0 < C)
-    (hRank : Tendsto (fun n => (Nat.primeCounting (A n) : ℝ) / n) atTop (𝓝 C)) :
-    Tendsto (fun n => (A (n + 1) : ℝ) / A n) atTop (𝓝 1) := by
-  have h := rank_asymptotic hA hC hRank
-  have hn : ∀ᶠ n : ℕ in atTop, 1 < (n : ℝ) :=
-    (tendsto_natCast_atTop_atTop (R := ℝ)).eventually_gt_atTop 1
-  have hnlog := Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
-  have hlog : Tendsto (fun n : ℕ => Real.log ((n : ℝ) + 1) / Real.log n) atTop (𝓝 1) := by
-    have h := (tendsto_const_nhds (x := (1 : ℝ))).add
-      (Real.tendsto_log_nat_add_one_sub_log.div_atTop hnlog)
-    rw [add_zero] at h
-    refine h.congr' ?_
-    filter_upwards [hn] with n hn
-    dsimp only [Function.comp_apply]
-    rw [sub_div, div_self (Real.log_pos hn).ne']
-    ring
-  have hlim := (((h.comp (tendsto_add_atTop_nat 1)).div h hC.ne').div
-    (tendsto_natCast_div_add_atTop (1 : ℝ)) one_ne_zero).mul hlog
-  simp only [div_self hC.ne', div_one, mul_one] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [hn, hA.eventually_gt_atTop 0] with n hn hx
-  have hn₀ := (zero_lt_one.trans hn).ne'
-  have hsucc : 1 < (n : ℝ) + 1 := by linarith
-  have hs₀ := (zero_lt_one.trans hsucc).ne'
-  have hL := (Real.log_pos hn).ne'
-  have hS := (Real.log_pos hsucc).ne'
-  have hx₀ : (A n : ℝ) ≠ 0 := by exact_mod_cast hx.ne'
-  change (A (n + 1) : ℝ) / ((n + 1 : ℕ) * Real.log (n + 1 : ℕ)) /
-    ((A n : ℝ) / (n * Real.log n)) / ((n : ℝ) / (n + 1)) *
-    (Real.log ((n : ℝ) + 1) / Real.log n) = (A (n + 1) : ℝ) / A n
-  push_cast
-  field_simp [hn₀, hs₀, hL, hS, hx₀]
-
 end Ramanujan192822
 
 namespace Ramanujan192822
@@ -1666,86 +1570,12 @@ namespace Ramanujan192822
 open Filter
 open scoped Topology
 
-/-- The ordinary primes indexed from one. -/
-noncomputable def ordinaryPrime (n : ℕ) : ℕ := Nat.nth Nat.Prime (n - 1)
-
-theorem primeCounting_ordinaryPrime {n : ℕ} (hn : 1 ≤ n) :
-    Nat.primeCounting (ordinaryPrime n) = n := by
-  change Nat.count Nat.Prime (Nat.nth Nat.Prime (n - 1) + 1) = n
-  rw [Nat.count_nth_succ_of_infinite Nat.infinite_setOfPred_prime]
-  omega
-
-theorem strictMonoOn_ordinaryPrime : StrictMonoOn ordinaryPrime (Set.Ici 1) := by
-  intro a ha b _ hab
-  change 1 ≤ a at ha
-  apply Nat.nth_strictMono Nat.infinite_setOfPred_prime
-  omega
-
-theorem tendsto_ordinaryPrime : Tendsto ordinaryPrime atTop atTop := by
-  refine tendsto_atTop_atTop.mpr (fun b => ⟨b, ?_⟩)
-  intro n hn
-  have hp := Nat.add_two_le_nth_prime (n - 1)
-  unfold ordinaryPrime
-  omega
-
-theorem tendsto_primeCounting_ordinaryPrime_div :
-    Tendsto (fun n : ℕ => (Nat.primeCounting (ordinaryPrime n) : ℝ) / n) atTop (𝓝 1) := by
-  apply tendsto_const_nhds.congr'
-  filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
-  simp [primeCounting_ordinaryPrime hn, show n ≠ 0 by omega]
-
-theorem tendsto_div_primeCounting_ordinaryPrime :
-    Tendsto (fun n : ℕ => (n : ℝ) / Nat.primeCounting (ordinaryPrime n)) atTop (𝓝 1) := by
-  apply tendsto_const_nhds.congr'
-  filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
-  simp [primeCounting_ordinaryPrime hn, show n ≠ 0 by omega]
-
 end Ramanujan192822
 
 namespace Ramanujan192822
 
 open Filter OMA.S_oeis_a192822
 open scoped Topology
-
-/-- The one-indexed sequence of iterated Ramanujan primes at each level.
-Level zero enumerates all primes. At a positive level we take the least threshold. -/
-noncomputable def ramanujanPrime : ℕ → ℕ → ℕ
-  | 0 => ordinaryPrime
-  | j + 1 => thr (level j)
-
-theorem tendsto_ramanujanPrime (j : ℕ) : Tendsto (ramanujanPrime j) atTop atTop := by
-  cases j with
-  | zero => exact tendsto_ordinaryPrime
-  | succ j => exact threshold_tendsto_atTop j
-
-/-- The index of the nth level-j Ramanujan prime among all primes is asymptotic to 2^j n. -/
-theorem prime_index_asymptotic (j : ℕ) :
-    Tendsto (fun n : ℕ => (Nat.primeCounting (ramanujanPrime j n) : ℝ) / n)
-      atTop (𝓝 ((2 : ℝ) ^ j)) := by
-  cases j with
-  | zero => simpa only [ramanujanPrime, pow_zero] using tendsto_primeCounting_ordinaryPrime_div
-  | succ j => exact threshold_primeCounting_ratio j
-
-/-- At every fixed level j, the nth term is asymptotic to 2^j n log n. -/
-theorem ramanujanPrime_asymptotic (j : ℕ) :
-    Tendsto (fun n : ℕ => (ramanujanPrime j n : ℝ) / ((n : ℝ) * Real.log n))
-      atTop (𝓝 ((2 : ℝ) ^ j)) :=
-  rank_asymptotic (tendsto_ramanujanPrime j) (by positivity) (prime_index_asymptotic j)
-
-/-- Consecutive terms are asymptotically equal at every fixed level (Sondow, 2013). -/
-theorem sondow_successive_ratio (j : ℕ) :
-    Tendsto (fun n : ℕ => (ramanujanPrime j (n+1) : ℝ) / ramanujanPrime j n)
-      atTop (𝓝 1) :=
-  successive_ratio (tendsto_ramanujanPrime j) (by positivity) (prime_index_asymptotic j)
-
-/-- The eventual strict factor-two inequality from OEIS A225907. -/
-theorem sondow_eventual_doubling (j : ℕ) :
-    ∃ K : ℕ, ∀ n ≥ K, ramanujanPrime j (n+1) < 2 * ramanujanPrime j n := by
-  apply eventually_atTop.mp
-  have hlt := (tendsto_order.mp (sondow_successive_ratio j)).2 2 (by norm_num)
-  filter_upwards [hlt, (tendsto_ramanujanPrime j).eventually_gt_atTop 0] with n hn hpos
-  have hp : (0 : ℝ) < ramanujanPrime j n := by exact_mod_cast hpos
-  exact_mod_cast (div_lt_iff₀ hp).mp hn
 
 end Ramanujan192822
 

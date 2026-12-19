@@ -11,8 +11,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_415306.main := by
     change (∀ x ∈ J, star x ∈ J) ∧ Module.Projective A (A ⧸ J)
     constructor
     · intro x hx
-      change x ∈ Ideal.span {p} at hx
-      change star x ∈ Ideal.span {p}
       obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.mp hx
       exact Ideal.mem_span_singleton.mpr ⟨star y, by rw [star_mul, hs, mul_comm]⟩
     · let q : A →ₗ[A] A ⧸ J := (Ideal.Quotient.mkₐ A J).toLinearMap
@@ -32,11 +30,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_415306.main := by
         Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr ⟨a, rfl⟩), sub_zero]
   · intro h I hc
     obtain ⟨hs, hproj⟩ := h I hc
-    letI := hproj
     let q : A →ₗ[A] A ⧸ I := (Ideal.Quotient.mkₐ A I).toLinearMap
-    have hq : Function.Surjective q := Ideal.Quotient.mk_surjective
-    obtain ⟨s, hsq⟩ : ∃ s : A ⧸ I →ₗ[A] A, q.comp s = LinearMap.id := by
-      exact Module.projective_lifting_property q LinearMap.id hq
+    obtain ⟨s, hsq⟩ : ∃ s : A ⧸ I →ₗ[A] A, q.comp s = LinearMap.id :=
+      Module.projective_lifting_property q LinearMap.id Ideal.Quotient.mk_surjective
     let f : A →ₗ[A] A := LinearMap.id - s.comp q
     let p := f 1
     have hqf (x : A) : q (f x) = 0 := by

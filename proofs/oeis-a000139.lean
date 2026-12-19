@@ -50,25 +50,16 @@ private lemma digit (n k : ℕ) : Odd (n.choose k) ↔
   have h := @Choose.choose_modEq_choose_mod_mul_choose_div_nat n k 2 ⟨Nat.prime_two⟩
   unfold Nat.ModEq at h
   rw [Nat.odd_iff, Nat.odd_iff, h]
-  have hn := Nat.mod_lt n (by decide : 0 < 2)
-  have hk := Nat.mod_lt k (by decide : 0 < 2)
-  generalize n % 2 = i at hn ⊢
-  generalize k % 2 = j at hk ⊢
-  interval_cases i <;> interval_cases j <;> simp
+  rcases Nat.mod_two_eq_zero_or_one n with h | h <;>
+    rcases Nat.mod_two_eq_zero_or_one k with e | e <;> simp [h, e]
 
 private def Separated (n : ℕ) : Prop :=
   ∀ i, ¬ (n.testBit i ∧ n.testBit (i + 1))
 
 private lemma separated_step (n : ℕ) : Separated n ↔
     ¬ (n % 2 = 1 ∧ n / 2 % 2 = 1) ∧ Separated (n / 2) := by
-  have head : (n.testBit 0 ∧ n.testBit 1) ↔ (n % 2 = 1 ∧ n / 2 % 2 = 1) := by
-    simp only [Nat.mod_two_eq_one_iff_testBit_zero, Nat.testBit_div_two]
-  constructor
-  · intro h
-    exact ⟨fun p => h 0 (head.mpr p), fun i => by simpa only [Nat.testBit_div_two] using h (i+1)⟩
-  · rintro ⟨h, t⟩ (_ | i)
-    · exact fun p => h (head.mp p)
-    · simpa only [Nat.testBit_div_two] using t i
+  simp only [Separated, Nat.mod_two_eq_one_iff_testBit_zero, Nat.testBit_div_two]
+  exact ⟨fun h => ⟨h 0, fun i => h (i + 1)⟩, fun ⟨h, t⟩ i => i.casesOn h t⟩
 
 /-- Both sides strip a final zero or the pair 01, and reject a final 11. -/
 private lemma central (n : ℕ) : Odd ((3*n).choose n) ↔ Separated n := by

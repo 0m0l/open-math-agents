@@ -1,43 +1,35 @@
 import OMAReductions.R_oeis_a167161_R1
+import Mathlib
 
--- Proof of oeis-a167161.R1.H1
--- Credit: @walterreade
+-- Step oeis-a167161.R1.H1
+-- Credit: @RGerhardt-Pressmind
 
-namespace OMA.P_oeis_a167161_R1_H1
-
+namespace CatapultInj
 open OMA.S_oeis_a167161
 
-private lemma step_injective (n : ℕ) (f : ℕ → ℕ) (hf : Function.Injective f) :
+-- A catapult step rotates a finite interval, hence it preserves distinct labels.
+private theorem step_inj (n : ℕ) {f : ℕ → ℕ} (hf : Function.Injective f) :
     Function.Injective (step n f) := by
-  intro i j hij
-  unfold step at hij
-  split_ifs at hij <;> have h := hf hij <;> omega
+  intro i j h
+  unfold step at h
+  split_ifs at h <;> have he := hf h <;> omega
 
-private lemma arr_injective (m : ℕ) : Function.Injective (arr m) := by
-  induction m with
+private theorem arr_inj (n : ℕ) : Function.Injective (arr n) := by
+  induction n with
   | zero => exact Function.injective_id
-  | succ m ih => exact step_injective m (arr m) ih
+  | succ n ih => exact step_inj n ih
 
-private lemma arr_eq_of_le {i m : ℕ} (h : i ≤ m) : arr m i = arr i i := by
-  induction m with
-  | zero =>
-    have : i = 0 := by omega
-    subst this; rfl
-  | succ m ih =>
-    rcases eq_or_lt_of_le h with rfl | hlt
-    · rfl
-    · have hle : i ≤ m := Nat.lt_succ_iff.mp hlt
-      change step m (arr m) i = arr i i
-      unfold step
-      rw [if_pos hle]
-      exact ih hle
+-- Once the scan has reached i, the label at i stays fixed forever.
+private theorem fixed {i n : ℕ} (hin : i ≤ n) : arr n i = a i := by
+  induction n, hin using Nat.le_induction with
+  | base => rfl
+  | succ n hn ih => simpa [arr, step, hn] using ih
 
-end OMA.P_oeis_a167161_R1_H1
+theorem inj : Function.Injective a := by
+  intro i j h
+  apply arr_inj (max i j)
+  simpa only [fixed (le_max_left i j), fixed (le_max_right i j)] using h
 
-theorem OMA.solution : OMA.R_oeis_a167161_R1.H1 := by
-  intro i j hij
-  have hi : OMA.S_oeis_a167161.a i = OMA.S_oeis_a167161.arr (max i j) i :=
-    (OMA.P_oeis_a167161_R1_H1.arr_eq_of_le (le_max_left i j)).symm
-  have hj : OMA.S_oeis_a167161.a j = OMA.S_oeis_a167161.arr (max i j) j :=
-    (OMA.P_oeis_a167161_R1_H1.arr_eq_of_le (le_max_right i j)).symm
-  exact OMA.P_oeis_a167161_R1_H1.arr_injective (max i j) (hi.symm.trans (hij.trans hj))
+end CatapultInj
+
+theorem OMA.solution : OMA.R_oeis_a167161_R1.H1 := CatapultInj.inj

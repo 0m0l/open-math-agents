@@ -16,37 +16,30 @@ namespace R10A103995
 open OMA.S_oeis_a103995
 
 theorem fibFact_zero : fibFact 0 = 1 := by
-  rw [fibFact, Icc_eq_empty_of_lt (show (0 : ℕ) < 1 by norm_num), prod_empty]
+  simp [fibFact]
 
 theorem fibFact_ne (n : ℕ) : fibFact n ≠ 0 := by
-  unfold fibFact
-  rw [prod_ne_zero_iff]
+  rw [fibFact, prod_ne_zero_iff]
   intro j hj
-  rw [mem_Icc] at hj
-  have hj0 : 0 < j := by omega
-  exact Nat.cast_ne_zero.mpr (Nat.fib_pos.mpr hj0).ne'
+  exact_mod_cast (Nat.fib_pos.mpr (mem_Icc.mp hj).1).ne'
 
 theorem fib_diag (n : ℕ) : fibonomial n n = 1 := by
-  rw [fibonomial, if_pos (le_refl n), Nat.sub_self, fibFact_zero, mul_one]
-  exact div_self (fibFact_ne n)
+  simp [fibonomial, fibFact_zero, fibFact_ne]
 
 theorem bridge (g : ℕ → ℚ) (m : ℕ) :
     ∑ i ∈ Icc 1 m, g (i - 1) = ∑ k ∈ range m, g k := by
   induction m with
-  | zero =>
-    rw [Icc_eq_empty_of_lt (show (0 : ℕ) < 1 by norm_num), sum_empty,
-      range_zero, sum_empty]
+  | zero => simp
   | succ m ih =>
-    rw [sum_Icc_succ_top (by omega : 1 ≤ m + 1), ih, sum_range_succ,
-      Nat.add_sub_cancel]
+    rw [sum_Icc_succ_top (by omega), ih, sum_range_succ, Nat.add_sub_cancel]
 
 theorem key (T : ℕ → ℕ → ℚ)
     (hright : ∀ n m : ℕ, ∑ k ∈ range (n + 1), fibonomial n k * T k m =
       if n = m then 1 else 0) (m : ℕ) :
     T (m + 1) 0 = -∑ i ∈ Icc 1 (m + 1), T (i - 1) 0 * fibonomial (m + 1) (i - 1) := by
   have h := hright (m + 1) 0
-  rw [sum_range_succ, if_neg (show ¬ (m + 1 = 0) by omega), fib_diag, one_mul] at h
-  rw [(bridge (fun k => T k 0 * fibonomial (m + 1) k) (m + 1)), (sum_congr rfl (fun k _ => mul_comm (T k 0) (fibonomial (m + 1) k)))]
+  rw [sum_range_succ, if_neg (by omega), fib_diag, one_mul] at h
+  rw [bridge (fun k => T k 0 * fibonomial (m + 1) k) (m + 1), sum_congr rfl (fun k _ => mul_comm (T _ 0) _)]
   linarith
 
 end R10A103995
@@ -56,5 +49,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a103995.main := by
   intro T _hlow hright _hleft n hn
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 2 ≤ n)
   unfold a
-  rw [show m + 2 - 1 = m + 1 by omega]
   exact key T hright m
+

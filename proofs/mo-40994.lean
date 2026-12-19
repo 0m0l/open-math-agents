@@ -1,58 +1,50 @@
 import OMAStatements.S_mo_40994
-import Mathlib
 
-/-- On a finite poset, an antitone bijection reflects the order as well. -/
-theorem OMA.reflect40994 {P : Type} [PartialOrder P] [Finite P] (a : P → P)
-    (ha : Function.Bijective a) (hanti : Antitone a) (x y : P) (h : a y ≤ a x) : x ≤ y := by
-  classical
-  have : Fintype P := Fintype.ofFinite P
-  let C : Finset (P × P) := Finset.univ.filter fun p => p.1 ≤ p.2
-  let φ : P × P → P × P := fun p => (a p.2, a p.1)
-  have hsub : C.image φ ⊆ C := by
-    intro q hq
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hq
-    simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-    exact hanti hp
-  have hinj : Set.InjOn φ ↑C := by
-    intro p _ q _ hpq
-    simp only [φ, Prod.mk.injEq] at hpq
-    exact Prod.ext (ha.1 hpq.2) (ha.1 hpq.1)
-  have heq : C.image φ = C :=
-    Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_image_of_injOn hinj])
-  have hmem : (a y, a x) ∈ C.image φ := by
-    rw [heq]
-    simp only [C, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact h
-  obtain ⟨p, hp, hpe⟩ := Finset.mem_image.mp hmem
-  simp only [φ, Prod.mk.injEq] at hpe
-  have h1 : p.2 = y := ha.1 hpe.1
-  have h2 : p.1 = x := ha.1 hpe.2
-  simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hp
-  rw [← h1, ← h2]
-  exact hp
+namespace OMA.X_mo_40994
+
+theorem reflect {P : Type} [PartialOrder P] [Finite P] (a : P → P)
+    (hb : Function.Bijective a) (ha : Antitone a) (x y : P) (h : a x ≤ a y) : y ≤ x := by
+  let C := {p : P × P // p.1 ≤ p.2}
+  let g : C → C := fun c => ⟨(a c.1.2, a c.1.1), ha c.2⟩
+  have ginj : Function.Injective g := by
+    rintro ⟨⟨x1, y1⟩, h1⟩ ⟨⟨x2, y2⟩, h2⟩ hg
+    have hv := congrArg Subtype.val hg
+    simp only [g, Prod.mk.injEq] at hv
+    have e1 := hb.1 hv.1
+    have e2 := hb.1 hv.2
+    subst e1; subst e2; rfl
+  have gsurj := Finite.injective_iff_surjective.mp ginj
+  obtain ⟨⟨⟨x', y'⟩, h'⟩, hc⟩ := gsurj ⟨(a x, a y), h⟩
+  have hv := congrArg Subtype.val hc
+  simp only [g, Prod.mk.injEq] at hv
+  have e1 := hb.1 hv.1
+  have e2 := hb.1 hv.2
+  subst e1; subst e2
+  exact h'
+
+end OMA.X_mo_40994
 
 theorem OMA.solution : type_of% @OMA.S_mo_40994.main := by
-  intro P _ _ a ha hanti
+  intro P _ _ a hb ha
+  have hr := OMA.X_mo_40994.reflect a hb ha
   have hlow : ∀ I : LowerSet P, IsLowerSet (a '' (I : Set P))ᶜ := by
-    intro I z y hyz hz hy
-    obtain ⟨x, hx, rfl⟩ := hy
-    obtain ⟨w, rfl⟩ := ha.2 z
+    intro I z w hwz hz hw
     apply hz
-    exact ⟨w, I.lower (OMA.reflect40994 a ha hanti w x hyz) hx, rfl⟩
-  let f : LowerSet P → LowerSet P := fun I => ⟨(a '' (I : Set P))ᶜ, hlow I⟩
-  refine ⟨f, fun I => rfl, ⟨?_, ?_⟩, ?_⟩
-  · intro I J hIJ
-    have h : (a '' (I : Set P))ᶜ = (a '' (J : Set P))ᶜ := congrArg (fun L : LowerSet P => (L : Set P)) hIJ
-    have h' : a '' (I : Set P) = a '' (J : Set P) := compl_injective h
-    exact SetLike.coe_injective (Set.image_injective.mpr ha.1 h')
-  · intro L
-    have hI : IsLowerSet (a ⁻¹' (L : Set P)ᶜ) := by
-      intro x' x hxx' hx hx'
-      exact hx (L.lower (hanti hxx') hx')
-    refine ⟨⟨a ⁻¹' (L : Set P)ᶜ, hI⟩, ?_⟩
-    apply SetLike.coe_injective
-    show (a '' (a ⁻¹' (L : Set P)ᶜ))ᶜ = (L : Set P)
-    rw [Set.image_preimage_eq _ ha.2, compl_compl]
+    obtain ⟨i, hi, rfl⟩ := hw
+    obtain ⟨j, rfl⟩ := hb.2 z
+    exact ⟨j, I.lower (hr i j hwz) hi, rfl⟩
+  refine ⟨fun I => ⟨(a '' (I : Set P))ᶜ, hlow I⟩, fun I => rfl, ⟨?_, ?_⟩, ?_⟩
+  · intro I J h
+    have h' : (a '' (I : Set P))ᶜ = (a '' (J : Set P))ᶜ := congrArg (fun L : LowerSet P => (L : Set P)) h
+    rw [compl_inj_iff] at h'
+    exact SetLike.coe_injective (Set.image_injective.mpr hb.1 h')
+  · intro J
+    have hI : IsLowerSet (a ⁻¹' (J : Set P)ᶜ) := by
+      intro x y hyx hx hy
+      exact hx (J.lower (ha hyx) hy)
+    refine ⟨⟨a ⁻¹' (J : Set P)ᶜ, hI⟩, SetLike.coe_injective ?_⟩
+    show (a '' (a ⁻¹' (J : Set P)ᶜ))ᶜ = (J : Set P)
+    rw [Set.image_preimage_eq _ hb.2, compl_compl]
   · intro I J hIJ
     show (a '' (J : Set P))ᶜ ⊆ (a '' (I : Set P))ᶜ
     exact Set.compl_subset_compl.mpr (Set.image_mono hIJ)

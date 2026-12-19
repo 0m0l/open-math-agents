@@ -103,9 +103,9 @@ private lemma abs_const_gt_one_of_dvd {n : ℕ} (_hnpos : 1 < n) {g : ℤ[X]} (h
   have hG : G.Monic := hg.map _
   have hs : G.Splits := IsAlgClosed.splits _
   have hroots : G.roots ≠ 0 := by
-    intro hh
-    have hdeg : G.natDegree = 0 := by rw [hs.natDegree_eq_card_roots, hh, Multiset.card_zero]
-    exact hd.ne' ((hg.natDegree_map _).symm.trans hdeg)
+    apply Multiset.card_pos.mp
+    rw [← hs.natDegree_eq_card_roots, hg.natDegree_map]
+    exact hd
   have he := hs.coeff_zero_eq_prod_roots_of_monic hG
   have hn := congrArg norm he
   rw [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul] at hn
@@ -269,14 +269,9 @@ private lemma unramified_many_primes {K : Type*} [Field K] [NumberField K]
       (e.symm Q : Ideal (RingOfIntegers K)).ramificationIdx ℤ = 1 := by
     rw [Ideal.ramificationIdx_primesOverSpanEquivMonicFactorsMod_symm_apply' hnd Q.prop]
     have hQ := (Polynomial.mem_normalizedFactors_iff hs.ne_zero).mp (Multiset.mem_toFinset.mp Q.prop)
-    rw [← multiplicity_self (a := (2 : ℕ))]
-    apply multiplicity_eq_of_emultiplicity_eq
-    have hu := emultiplicity_le_one_of_separable hQ.1.not_isUnit hs
-    have hl : (1 : ℕ∞) ≤ emultiplicity Q.val F := by
-      rw [← ENat.natCast_one, ← pow_dvd_iff_le_emultiplicity, pow_one]
-      exact hQ.2.2
-    rw [le_antisymm hu hl]
-    exact (Nat.Prime.emultiplicity_self Nat.prime_two).symm
+    apply multiplicity_eq_of_dvd_of_not_dvd (by simpa using hQ.2.2)
+    exact not_pow_dvd_of_emultiplicity_lt
+      ((emultiplicity_le_one_of_separable hQ.1.not_isUnit hs).trans_lt (by decide : (1 : ℕ∞) < 2))
   refine ⟨?_, ?_⟩
   · intro P hP
     have h := hram (e ⟨P,hP⟩)
@@ -307,18 +302,18 @@ private lemma unramified_many_primes {K : Type*} [Field K] [NumberField K]
     rwa [Nat.card_eq_fintype_card, ZMod.card_units, Nat.card_coe_set_eq] at hh
 
 
+private lemma root_of_minpoly {K : Type*} [Field K] [Algebra ℚ K] {n : ℕ} {x : K}
+    (h : minpoly ℚ x = (candidate n : ℤ[X]).map (algebraMap ℤ ℚ)) :
+    aeval x (candidate n : ℤ[X]) = 0 := by
+  rw [← aeval_map_algebraMap ℚ, ← h, minpoly.aeval]
+
 private lemma arch_norm_gt_one {K : Type*} [Field K] {n : ℕ} {x : K}
     (hx : aeval x (candidate n : ℤ[X]) = 0) (w : InfinitePlace K) :
     1 < w x := by
   rw [← InfinitePlace.norm_embedding_eq]
   apply candidate_norm_gt_one (n := n)
-  have hh := congrArg w.embedding hx
-  change w.embedding.toIntAlgHom (aeval x (candidate n : ℤ[X])) = w.embedding 0 at hh
-  rw [map_zero, ← aeval_algHom_apply w.embedding.toIntAlgHom] at hh
-  have he : (candidate n : ℂ[X]).eval (w.embedding x) = 0 := by
-    rw [← map_candidate (Int.castRingHom ℂ) n, eval_map]
-    exact hh
-  exact he
+  rw [IsRoot.def, ← map_candidate (Int.castRingHom ℂ) n, eval_map]
+  simpa [aeval_algHom_apply, aeval_def] using congrArg w.embedding hx
 
 -- The finite places contribute one, and the product of the archimedean norms is two.
 private lemma generator_height {K : Type*} [Field K] [NumberField K]
@@ -329,14 +324,11 @@ private lemma generator_height {K : Type*} [Field K] [NumberField K]
   classical
   let x : RingOfIntegers K := ⟨b.gen, hi⟩
   have hxi : algebraMap (RingOfIntegers K) K x = b.gen := rfl
-  have hx : aeval b.gen (candidate n : ℤ[X]) = 0 := by
-    rw [← aeval_map_algebraMap ℚ, ← hm, minpoly.aeval]
   have hfin (w : FinitePlace K) : w b.gen ≤ 1 := by
-    rw [← hxi]
-    rw [← NumberField.FinitePlace.norm_embedding_eq]
+    rw [← hxi, ← NumberField.FinitePlace.norm_embedding_eq]
     exact NumberField.FinitePlace.norm_le_one K w.maximalIdeal x
   rw [Height.logHeight₁_eq_log_mulHeight₁, NumberField.mulHeight₁_eq]
-  simp only [fun w : InfinitePlace K ↦ max_eq_left (arch_norm_gt_one hx w).le,
+  simp only [fun w : InfinitePlace K ↦ max_eq_left (arch_norm_gt_one (root_of_minpoly hm) w).le,
     fun w : FinitePlace K ↦ max_eq_right (hfin w), finprod_one, mul_one,
     InfinitePlace.prod_eq_abs_norm, Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly, hm,
     coeff_map, candidate_const (show 0 < n by omega), abs_mul, abs_pow, abs_neg, abs_one,
@@ -346,9 +338,7 @@ private lemma generator_height {K : Type*} [Field K] [NumberField K]
 private lemma integral_generator {K : Type*} [Field K] [NumberField K] {n : ℕ} (hn : 1 < n) {x : K}
     (hm : minpoly ℚ x = (candidate n : ℤ[X]).map (algebraMap ℤ ℚ)) :
     IsIntegral ℤ x :=
-  ⟨candidate n, candidate_monic hn, by
-    change aeval x (candidate n : ℤ[X]) = 0
-    rw [← aeval_map_algebraMap ℚ, ← hm, minpoly.aeval]⟩
+  ⟨candidate n, candidate_monic hn, root_of_minpoly hm⟩
 
 private lemma int_minpoly_generator {K : Type*} [Field K] [NumberField K] {n : ℕ}
     (b : PowerBasis ℚ K)
@@ -400,11 +390,8 @@ private lemma no_uniform_bound :
   have hθ : minpoly ℤ θ = candidate (p - 1) := int_minpoly_generator bk hk _
   obtain ⟨hunram, hcount⟩ := unramified_many_primes hp3 θ bk.adjoin_gen_eq_top hθ
   have hheight := generator_height hn bl hl (integral_generator hn hl)
-  have haeval : aeval bl.gen (candidate (p - 1) : ℤ[X]) = 0 := by
-    rw [← aeval_map_algebraMap ℚ]
-    exact (congrArg (aeval bl.gen) hl).symm.trans (minpoly.aeval ℚ bl.gen)
   let w : InfinitePlace L := Classical.arbitrary _
-  have hw := arch_norm_gt_one haeval w
+  have hw := arch_norm_gt_one (root_of_minpoly hl) w
   have hne : bl.gen ≠ 0 := by
     intro hz
     exact (not_lt_of_ge (show (0 : ℝ) ≤ 1 by norm_num)) (by simpa [hz] using hw)
@@ -420,41 +407,26 @@ private lemma no_uniform_bound :
     exact (Algebra.finrank_eq_of_equiv_equiv (RingEquiv.refl K) e (by ext a; rfl)).symm
   let S : Finset ℕ := {p}
   have hS : S.Nonempty := Finset.singleton_nonempty _
-  have hpcond (q : ℕ) (hq : q ∈ S) :
-      q.Prime ∧ ∀ P ∈ primesAbove K q, P.ramificationIdx ℤ = 1 := by
-    have hq' : q = p := Finset.mem_singleton.mp hq
-    subst q
-    exact ⟨hp, hunram⟩
   have hdeg : Module.finrank K L ≤ S.card := by
     rw [hKL]
     simp [S]
-  have hb := h K L S hS hdeg hpcond bl.gen hne ht
+  have hb := h K L S hS hdeg (by simpa [S] using And.intro hp hunram) bl.gen hne ht
   have hd : Module.finrank ℚ K = Module.finrank ℚ L :=
     (ek.symm.trans el).toLinearEquiv.finrank_eq
   have hdpos : (0 : ℝ) < Module.finrank ℚ L := by
     exact_mod_cast (Module.finrank_pos : 0 < Module.finrank ℚ L)
-  have hcount' : ((p - 1 : ℕ) : ℝ) ≤
-      ({P ∈ primesAbove K p | P.inertiaDeg ℤ = 1} : Set (Ideal (RingOfIntegers K))).ncard := by
+  let j : ℝ := ({P ∈ primesAbove K p | P.inertiaDeg ℤ = 1} : Set (Ideal (RingOfIntegers K))).ncard
+  have hj : ((p - 1 : ℕ) : ℝ) ≤ j := by
+    dsimp [j]
     exact_mod_cast hcount
   change c * ({p} : Finset ℕ).inf' hS _ ≤ absoluteLogHeight bl.gen at hb
   rw [Finset.inf'_singleton, absoluteLogHeight, hheight, splittingProportion, hd] at hb
-  have hu := (le_div_iff₀ hdpos).mp hb
-  have hu' : c * (({P ∈ primesAbove K p | P.inertiaDeg ℤ = 1} :
-      Set (Ideal (RingOfIntegers K))).ncard : ℝ) * (Real.log p / p) ≤ Real.log 2 := by
-    let j : ℝ := ({P ∈ primesAbove K p | P.inertiaDeg ℤ = 1} :
-      Set (Ideal (RingOfIntegers K))).ncard
-    let d : ℝ := Module.finrank ℚ L
-    change c * (j / d * (Real.log p / p)) * d ≤ Real.log 2 at hu
-    change c * j * (Real.log p / p) ≤ Real.log 2
-    have hh : c * (j / d * (Real.log p / p)) * d =
-        c * j * (Real.log p / p) := by
-      rw [div_mul_eq_mul_div, ← mul_div_assoc, div_mul_cancel₀ _ hdpos.ne']
-      ring
-    rwa [hh] at hu
+  have hdiv : c * j * (Real.log p / p) ≤ Real.log 2 := by
+    convert (le_div_iff₀ hdpos).mp hb using 1
+    · rfl
+    · field_simp [hdpos.ne'] <;> ring
   have hpR : 0 < (p : ℝ) := by positivity
   have hlog : 0 ≤ Real.log (p : ℝ) := Real.log_nonneg (by exact_mod_cast hp.one_lt.le)
-  have hsmall := mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left hcount' hc.le) (div_nonneg hlog hpR.le)
   have hlarge : 2 * Real.log 2 / c < Real.log (p : ℝ) := by
     rw [← Real.log_exp (2 * Real.log 2 / c)]
     exact Real.log_lt_log (Real.exp_pos _) (hN.trans_le (by exact_mod_cast (le_max_left N 3).trans hNp))
@@ -465,10 +437,11 @@ private lemma no_uniform_bound :
     have htwo : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
     linarith
   have hbound := mul_le_mul_of_nonneg_left hhalf (mul_nonneg hc.le hlog)
-  have heq : c * Real.log p * (((p - 1 : ℕ) : ℝ) / p) =
-      c * ((p - 1 : ℕ) : ℝ) * (Real.log p / p) := by ring
-  rw [heq] at hbound
-  nlinarith only [hbound.trans (hsmall.trans hu'), hlarge']
+  have hsmall := mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_left hj hc.le) (div_nonneg hlog hpR.le)
+  simp only [div_eq_mul_inv] at hbound hsmall hdiv
+  nlinarith only [hbound, hsmall, hdiv, hlarge']
+
 
 end
 

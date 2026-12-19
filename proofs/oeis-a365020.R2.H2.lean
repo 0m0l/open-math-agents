@@ -44,13 +44,9 @@ def go (j : ℕ) : ℕ → ℕ → Bool :=
   Nat.rec (motive := fun _ => ℕ → ℕ → Bool) (fun t _ => t == 0)
     (fun j g t m => (!Nat.beq j 1 || filt t) && loop g (j + 1) t m) j
 
-theorem loop_zero (f : ℕ → ℕ → Bool) (c t : ℕ) : loop f c t 0 = false := rfl
-
 theorem loop_succ (f : ℕ → ℕ → Bool) (c t y : ℕ) :
     loop f c t (y + 1) = (Nat.ble t (c * (y + 1) ^ 5) &&
       ((Nat.ble ((y + 1) ^ 5) t && f (t - (y + 1) ^ 5) (y + 1)) || loop f c t y)) := rfl
-
-theorem go_zero (t m : ℕ) : go 0 t m = (t == 0) := rfl
 
 theorem go_succ (j t m : ℕ) :
     go (j + 1) t m = ((!Nat.beq j 1 || filt t) && loop (go j) (j + 1) t m) := rfl
@@ -65,43 +61,6 @@ theorem filt_ok (a b : ℕ) (ha : 0 < a) (ha' : a ≤ 77) (hb : 0 < b) (hb' : b 
   simp only [List.all_eq_true, List.mem_range] at h
   have := h (a - 1) (by omega) (b - 1) (by omega)
   rwa [Nat.sub_add_cancel ha, Nat.sub_add_cancel hb] at this
-
-/-- `t` is a sum of `j` positive fifth powers. -/
-def Rep (j t : ℕ) : Prop :=
-  ∃ l : List ℕ, l.length = j ∧ (∀ x ∈ l, 0 < x) ∧ (l.map (· ^ 5)).sum = t
-
-theorem loop_sound (f : ℕ → ℕ → Bool) (c t : ℕ) :
-    ∀ m, loop f c t m = true → ∃ y, 0 < y ∧ y ^ 5 ≤ t ∧ f (t - y ^ 5) y = true := by
-  intro m
-  induction m with
-  | zero => simp [loop_zero]
-  | succ m ih =>
-    intro h
-    rw [loop_succ] at h
-    simp only [Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq] at h
-    rcases h.2 with ⟨h1, h2⟩ | h
-    · exact ⟨m + 1, by omega, h1, h2⟩
-    · exact ih h
-
-theorem go_sound : ∀ j t m, go j t m = true → Rep j t := by
-  intro j
-  induction j with
-  | zero =>
-    intro t m h
-    rw [go_zero, beq_iff_eq] at h
-    exact ⟨[], rfl, by simp, by simp [h]⟩
-  | succ j ih =>
-    intro t m h
-    rw [go_succ, Bool.and_eq_true] at h
-    obtain ⟨y, hy, hyt, hf⟩ := loop_sound _ _ _ m h.2
-    obtain ⟨l, hl, hpos, hsum⟩ := ih _ _ hf
-    refine ⟨y :: l, by simp [hl], ?_, ?_⟩
-    · intro x hx
-      rcases List.mem_cons.mp hx with rfl | hx
-      · exact hy
-      · exact hpos x hx
-    · simp only [List.map_cons, List.sum_cons, hsum]
-      omega
 
 theorem loop_complete (f : ℕ → ℕ → Bool) (c t y : ℕ) (hy : 0 < y) (hc : t ≤ c * y ^ 5)
     (hyt : y ^ 5 ≤ t) (hf : f (t - y ^ 5) y = true) :

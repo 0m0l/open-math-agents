@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a110711
-import Mathlib
+
+-- Credit: @vavo. Combine two instances of the Franel recurrence directly.
 
 namespace OMA.S_oeis_a110711
 
@@ -38,7 +39,7 @@ lemma sum_ext {f : ℕ → ℚ} (n N : ℕ) (hN : n + 1 ≤ N) (hf : ∀ k, n < 
   symm
   apply Finset.sum_subset (Finset.range_subset_range.mpr hN)
   intro k _ hk
-  exact hf k (by simpa using hk)
+  exact hf k (by simp at hk; omega)
 
 /- Franel numbers: f(n) = Σ_k C(n,k)^3 satisfies 8(n+1)^2 f(n) + (7n^2+21n+16) f(n+1) - (n+2)^2 f(n+2) = 0.
    Certificate found by zeil.py (F = binomial(n,k)^3, order 2).  Needs ratio_lemmas.lean above it. -/
@@ -62,16 +63,14 @@ noncomputable def fq (n : ℕ) : ℚ := ∑ k ∈ Finset.range (n + 1), (Nat.cho
 lemma franel_rec (m : ℕ) :
     8 * ((m : ℚ) + 1) ^ 2 * fq m + (7 * (m : ℚ) ^ 2 + 21 * m + 16) * fq (m + 1)
       - ((m : ℚ) + 2) ^ 2 * fq (m + 2) = 0 := by
-  have h : ∀ n : ℕ, fq n = ∑ k ∈ Finset.range (m + 3), (Nat.choose n k : ℚ) ^ 3 ∨ n > m + 2 := by
-    intro n; by_cases hn : n ≤ m + 2
-    · left; unfold fq; symm
-      apply sum_ext (f := fun k => (Nat.choose n k : ℚ) ^ 3) n (m + 3) (by omega)
-      intro k hk; simp [Nat.choose_eq_zero_of_lt hk]
-    · right; omega
-  have s0 : fq m = ∑ k ∈ Finset.range (m + 3), (Nat.choose m k : ℚ) ^ 3 := (h m).resolve_right (by omega)
-  have s1 : fq (m + 1) = ∑ k ∈ Finset.range (m + 3), (Nat.choose (m + 1) k : ℚ) ^ 3 := (h (m + 1)).resolve_right (by omega)
-  have s2 : fq (m + 2) = ∑ k ∈ Finset.range (m + 3), (Nat.choose (m + 2) k : ℚ) ^ 3 := (h (m + 2)).resolve_right (by omega)
-  rw [s0, s1, s2, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+  have h (n : ℕ) (hn : n ≤ m + 2) :
+      fq n = ∑ k ∈ Finset.range (m + 3), (Nat.choose n k : ℚ) ^ 3 := by
+    symm
+    apply sum_ext n (m + 3) (by omega)
+    intro k hk
+    simp [Nat.choose_eq_zero_of_lt hk]
+  rw [h m (by omega), h (m + 1) (by omega), h (m + 2) le_rfl,
+    Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
   rw [Finset.sum_congr rfl (fun k _ => franel_term m k)]
   rw [Finset.sum_range_sub (fun k => GF m k)]
   have h0 : GF m 0 = 0 := by simp [GF]
@@ -80,7 +79,7 @@ lemma franel_rec (m : ℕ) :
   rw [h0, h1]; ring
 
 lemma franel_cast (n : ℕ) : (franel n : ℚ) = fq n := by
-  unfold franel fq; push_cast; rfl
+  simp [franel, fq, Nat.cast_sum]
 
 lemma rec_q (m : ℕ) :
     -(((m + 3 : ℕ) : ℚ) + 1) * (((m + 3 : ℕ) : ℚ) - 2) * a (m + 3)
@@ -89,18 +88,11 @@ lemma rec_q (m : ℕ) :
   have r0 := franel_rec m
   have r1 := franel_rec (m + 1)
   push_cast at r1 ⊢
-  have f2 : fq (m + 2) = (8 * ((m : ℚ) + 1) ^ 2 * fq m + (7 * (m : ℚ) ^ 2 + 21 * m + 16) * fq (m + 1)) / ((m : ℚ) + 2) ^ 2 := by
-    rw [eq_div_iff (by positivity)]; linarith
-  have f3 : fq (m + 3) = (8 * ((m : ℚ) + 1 + 1) ^ 2 * fq (m + 1) + (7 * ((m : ℚ) + 1) ^ 2 + 21 * ((m : ℚ) + 1) + 16) * fq (m + 2)) / ((m : ℚ) + 1 + 2) ^ 2 := by
-    rw [eq_div_iff (by positivity)]
-    have : fq (m + 1 + 2) = fq (m + 3) := rfl
-    rw [← this]; linarith
-  unfold a
-  simp only [show m + 3 - 1 = m + 2 from rfl, show m + 2 - 1 = m + 1 from rfl, show m + 1 - 1 = m from rfl, franel_cast]
+  simp only [a, show m + 3 - 1 = m + 2 from rfl, show m + 2 - 1 = m + 1 from rfl,
+    show m + 1 - 1 = m from rfl, franel_cast]
   push_cast
-  rw [f3, f2]
-  field_simp (disch := positivity)
-  ring
+  linear_combination (norm := (field_simp (disch := positivity); ring))
+    (((m : ℚ) - 2) / ((m : ℚ) + 2)) * r0 + (((m : ℚ) + 1) / ((m : ℚ) + 3)) * r1
 
 end OMA.S_oeis_a110711
 

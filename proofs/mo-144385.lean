@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_144385
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 
 
 open CategoryTheory CategoryTheory.Limits Order Set TopologicalSpace
@@ -186,7 +187,7 @@ private noncomputable def pushFrame {T : Type*} [Frame T] (R Q W : T)
       by_cases hV1 : (1 : Fin 3) ∈ (V : Set _) <;>
       by_cases hU2 : (2 : Fin 3) ∈ (U : Set _) <;>
       by_cases hV2 : (2 : Fin 3) ∈ (V : Set _) <;>
-      simp_all [F1, qPart, inf_eq_left.mpr hW, inf_eq_right.mpr hW]
+      simp_all [F1, qPart]
   have hs1 (U V : O rC) : F1 (U ⊔ V) = F1 U ⊔ F1 V := by
     by_cases hU1 : (1 : Fin 3) ∈ (U : Set _) <;>
       by_cases hV1 : (1 : Fin 3) ∈ (V : Set _) <;>
@@ -276,26 +277,18 @@ private def wA : O rA := mkO {2} (by intro x y h hx; simp [h.2])
 private theorem g_q : gF qX = qX'1 := by
   apply oExt
   rfl
-private theorem j_q : jF qX'1 = qC := by
-  apply oExt
+private theorem p_one : p ⁻¹' ({1} : Set (Fin 2)) = {1, 2} := by
   ext x
-  change p x ∈ ({1} : Set (Fin 2)) ↔ x ∈ ({1, 2} : Set (Fin 3))
   fin_cases x <;> simp [p]
+
+private theorem j_q : jF qX'1 = qC := oExt p_one
 private theorem j_r : jF rX'0 = rC0 := by
   apply oExt
+  change p ⁻¹' ({0} : Set (Fin 2)) = {0}
   ext x
-  change p x ∈ ({0} : Set (Fin 2)) ↔ x ∈ ({0} : Set (Fin 3))
   fin_cases x <;> simp [p]
-private theorem b_q : bF qX = qB := by
-  apply oExt
-  ext x
-  change p x ∈ ({1} : Set (Fin 2)) ↔ x ∈ ({1, 2} : Set (Fin 3))
-  fin_cases x <;> simp [p]
-private theorem a_q : aF qX = qA := by
-  apply oExt
-  ext x
-  change p x ∈ ({1} : Set (Fin 2)) ↔ x ∈ ({1, 2} : Set (Fin 3))
-  fin_cases x <;> simp [p]
+private theorem b_q : bF qX = qB := oExt p_one
+private theorem a_q : aF qX = qA := oExt p_one
 private theorem f_w : fF wB = wA := by
   apply oExt
   rfl
@@ -404,19 +397,11 @@ private theorem morph_eqC {T : Frm} {u v : Frm.of (O rC) ⟶ T}
     (hw : u wC = v wC) (hq : u qC = v qC) (hr : u rC0 = v rC0) : u = v := by
   apply Frm.ext
   intro U
-  rcases splitC U with h | h | h | h | h | h
-  · rw [h, map_bot, map_bot]
-  · rwa [h]
-  · rwa [h]
-  · rwa [h]
-  · rw [h, map_sup, map_sup, hr, hw]
-  · rw [h, map_top, map_top]
+  rcases splitC U with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [map_bot, map_top, map_sup, hw, hq, hr]
 
 private theorem map_compl {T : Frm} (m : Frm.of (O rX') ⟶ T) :
-    IsCompl (m rX'0) (m qX'1) := by
-  refine ⟨disjoint_iff_inf_le.mpr ?_, codisjoint_iff_le_sup.mpr ?_⟩
-  · rw [← map_inf, disjoint_base.inf_eq_bot, map_bot]
-  · rw [← map_sup, disjoint_base.sup_eq_top, map_top]
+    IsCompl (m rX'0) (m qX'1) := disjoint_base.map m.hom
 
 private theorem fa : bF ≫ fF = aF := by
   apply Frm.ext
@@ -453,126 +438,94 @@ private theorem med_right {T : Frm} (m : Frm.of (O rX') ⟶ T) (W : T) (hW) :
     jF ≫ mediator m W hW = m := by
   apply Frm.ext
   intro U
-  rcases splitX' U with h | h | h | h
-  · rw [h, map_bot, map_bot]
-  · rw [h, Frm.comp_apply, j_r, med_r]
-  · rw [h, Frm.comp_apply, j_q, med_q]
-  · rw [h, map_top, map_top]
+  rcases splitX' U with rfl | rfl | rfl | rfl
+  · simp only [map_bot]
+  · rw [Frm.comp_apply, j_r, med_r]
+  · rw [Frm.comp_apply, j_q, med_q]
+  · simp only [map_top]
 
 private theorem preW : wB ≤ bF qX := by
   rw [b_q]
   change ({2} : Set (Fin 3)) ⊆ {1, 2}
   simp
 
-private noncomputable def medB (s : PushoutCocone bF gF) : Frm.of (O rC) ⟶ s.pt :=
-  mediator s.inr (s.inl wB) ((OrderHomClass.monotone s.inl.hom preW).trans_eq (same_q s))
+private noncomputable def coneMediator {Z : Frm} {z : Frm.of (O rX) ⟶ Z}
+    (w : Z) (hw : w ≤ z qX) (s : PushoutCocone z gF) : Frm.of (O rC) ⟶ s.pt :=
+  mediator s.inr (s.inl w) ((OrderHomClass.monotone s.inl.hom hw).trans_eq (same_q s))
 
-private theorem medB_left (s : PushoutCocone bF gF) : (fF ≫ iF) ≫ medB s = s.inl := by
-  apply Frm.ext
-  intro U
-  rcases splitB U with h | h | h | h
-  · rw [h, map_bot, map_bot]
-  · rw [h, Frm.comp_apply, il_w]
-    exact med_w _ _ _
-  · rw [h, Frm.comp_apply, il_q, medB, med_q, same_q s]
-  · rw [h, map_top, map_top]
-
-private theorem isPB : IsPushout bF gF (fF ≫ iF) jF := by
-  apply IsPushout.of_isColimit' (CommSq.mk commB)
-  refine PushoutCocone.IsColimit.mk commB medB medB_left (fun s => med_right _ _ _) ?_
+private theorem pushout_of_left {Z : Frm} {z : Frm.of (O rX) ⟶ Z}
+    {i : Z ⟶ Frm.of (O rC)} (w : Z) (hw : w ≤ z qX) (hi : i w = wC)
+    (comm : z ≫ i = gF ≫ jF)
+    (left : ∀ s : PushoutCocone z gF, i ≫ coneMediator w hw s = s.inl) :
+    IsPushout z gF i jF := by
+  apply IsPushout.of_isColimit' (CommSq.mk comm)
+  refine PushoutCocone.IsColimit.mk comm (coneMediator w hw) left (fun s => med_right _ _ _) ?_
   intro s m hl hr
   apply morph_eqC
-  · have h := congrArg (fun k : Frm.of (O rB) ⟶ s.pt => k wB) hl
-    change m ((fF ≫ iF) wB) = s.inl wB at h
-    rw [il_w] at h
-    rw [medB, med_w]
-    exact h
-  · have h := congrArg (fun k : Frm.of (O rX') ⟶ s.pt => k qX'1) hr
-    change m (jF qX'1) = s.inr qX'1 at h
-    rw [j_q] at h
-    rw [medB, med_q]
-    exact h
-  · have h := congrArg (fun k : Frm.of (O rX') ⟶ s.pt => k rX'0) hr
-    change m (jF rX'0) = s.inr rX'0 at h
-    rw [j_r] at h
-    rw [medB, med_r]
-    exact h
+  · rw [coneMediator, med_w, ← hi]
+    exact congrArg (fun k : Z ⟶ s.pt => k w) hl
+  · rw [coneMediator, med_q, ← j_q]
+    exact congrArg (fun k : Frm.of (O rX') ⟶ s.pt => k qX'1) hr
+  · rw [coneMediator, med_r, ← j_r]
+    exact congrArg (fun k : Frm.of (O rX') ⟶ s.pt => k rX'0) hr
+
+private theorem medB_left (s : PushoutCocone bF gF) : (fF ≫ iF) ≫ coneMediator wB preW s = s.inl := by
+  apply Frm.ext
+  intro U
+  rcases splitB U with rfl | rfl | rfl | rfl
+  · simp only [map_bot]
+  · rw [Frm.comp_apply, il_w, coneMediator, med_w]
+  · rw [Frm.comp_apply, il_q, coneMediator, med_q, same_q s]
+  · simp only [map_top]
+
+private theorem isPB : IsPushout bF gF (fF ≫ iF) jF :=
+  pushout_of_left wB preW il_w commB medB_left
 
 private theorem preWA : fF wB ≤ aF qX := by
   rw [← inf_A]
   exact inf_le_left
 
-private noncomputable def medA (s : PushoutCocone aF gF) : Frm.of (O rC) ⟶ s.pt :=
-  mediator s.inr (s.inl (fF wB)) ((OrderHomClass.monotone s.inl.hom preWA).trans_eq (same_q s))
-
 private theorem image_h (s : PushoutCocone aF gF) :
     s.inl hA = s.inr rX'0 ⊔ s.inl (fF wB) := by
-  let R := s.inr rX'0
-  let Q := s.inr qX'1
-  let H := s.inl hA
-  let W := s.inl (fF wB)
-  have hc : IsCompl R Q := map_compl s.inr
-  have hhq : Q ⊔ H = ⊤ := by
-    change s.inr qX'1 ⊔ s.inl hA = ⊤
+  have hQ : s.inr qX'1 ⊔ s.inl hA = ⊤ := by
     rw [← same_q s, ← map_sup, sup_A, map_top]
-  have hi : Q ⊓ H = W := by
-    change s.inr qX'1 ⊓ s.inl hA = s.inl (fF wB)
+  have hI : s.inr qX'1 ⊓ s.inl hA = s.inl (fF wB) := by
     rw [← same_q s, ← map_inf, inf_A]
-  have hrh : R ⊓ H = R := by
-    have hh : R ⊓ (Q ⊔ H) = R := by rw [hhq, inf_top_eq]
-    rwa [inf_sup_left, hc.inf_eq_bot, bot_sup_eq] at hh
-  change H = R ⊔ W
+  have hc := map_compl s.inr
+  have hR := congrArg (fun K : s.pt => s.inr rX'0 ⊓ K) hQ
+  rw [inf_sup_left, hc.inf_eq_bot, bot_sup_eq, inf_top_eq] at hR
   calc
-    H = (R ⊔ Q) ⊓ H := by rw [hc.sup_eq_top, top_inf_eq]
-    _ = R ⊔ W := by rw [inf_sup_right, hrh, hi]
+    s.inl hA = (s.inr rX'0 ⊔ s.inr qX'1) ⊓ s.inl hA := by rw [hc.sup_eq_top, top_inf_eq]
+    _ = _ := by rw [inf_sup_right, hR, hI]
 
-private theorem medA_left (s : PushoutCocone aF gF) : iF ≫ medA s = s.inl := by
+private theorem medA_left (s : PushoutCocone aF gF) : iF ≫ coneMediator (fF wB) preWA s = s.inl := by
   apply Frm.ext
   intro U
-  rcases splitA U with h | h | h | h | h
-  · rw [h, map_bot, map_bot]
-  · rw [h, Frm.comp_apply]
-    have hw : iF (fF wB) = wC := il_w
-    rw [hw, medA, med_w]
-  · rw [h, Frm.comp_apply, ia_q, medA, med_q, same_q s]
-  · rw [h, Frm.comp_apply, ih_A, map_sup, medA, med_r, med_w, image_h]
-  · rw [h, map_top, map_top]
+  have hw : iF (fF wB) = wC := il_w
+  rcases splitA U with rfl | rfl | rfl | rfl | rfl
+  · simp only [map_bot]
+  · rw [Frm.comp_apply, hw, coneMediator, med_w]
+  · rw [Frm.comp_apply, ia_q, coneMediator, med_q, same_q s]
+  · rw [Frm.comp_apply, ih_A, map_sup, coneMediator, med_r, med_w, image_h]
+  · simp only [map_top]
 
-private theorem isPA : IsPushout aF gF iF jF := by
-  apply IsPushout.of_isColimit' (CommSq.mk commA)
-  refine PushoutCocone.IsColimit.mk commA medA medA_left (fun s => med_right _ _ _) ?_
-  intro s m hl hr
-  apply morph_eqC
-  · have h := congrArg (fun k : Frm.of (O rA) ⟶ s.pt => k (fF wB)) hl
-    have hw : iF (fF wB) = wC := il_w
-    change m (iF (fF wB)) = s.inl (fF wB) at h
-    rw [hw] at h
-    rw [medA, med_w]
-    exact h
-  · have h := congrArg (fun k : Frm.of (O rX') ⟶ s.pt => k qX'1) hr
-    change m (jF qX'1) = s.inr qX'1 at h
-    rw [j_q] at h
-    rw [medA, med_q]
-    exact h
-  · have h := congrArg (fun k : Frm.of (O rX') ⟶ s.pt => k rX'0) hr
-    change m (jF rX'0) = s.inr rX'0 at h
-    rw [j_r] at h
-    rw [medA, med_r]
-    exact h
+private theorem isPA : IsPushout aF gF iF jF :=
+  pushout_of_left (fF wB) preWA il_w commA medA_left
 
 end Research144385
 
+open Research144385 in
 theorem OMA.solution : type_of% @OMA.S_mo_144385.main := by
-  refine ⟨Frm.of (Research144385.O Research144385.rX),
-    Frm.of (Research144385.O Research144385.rX'),
-    Frm.of (Research144385.O Research144385.rB),
-    Frm.of (Research144385.O Research144385.rA),
-    Frm.of (Research144385.O Research144385.rC),
-    Research144385.gF, Research144385.bF, Research144385.aF, Research144385.fF,
-    Research144385.iF, Research144385.jF,
-    Research144385.g_inj, ?_, ?_, Research144385.fa, Research144385.isPA,
-    Research144385.isPB, Research144385.not_iso_f⟩
-  · exact Research144385.open_fibers Research144385.bF (fun _ => rfl)
-      Research144385.subtypeB_nonempty
-  · exact Research144385.open_fibers Research144385.aF (fun _ => rfl)
-      Research144385.subtypeA_nonempty
+  refine ⟨Frm.of (O rX),
+    Frm.of (O rX'),
+    Frm.of (O rB),
+    Frm.of (O rA),
+    Frm.of (O rC),
+    gF, bF, aF, fF,
+    iF, jF,
+    g_inj, ?_, ?_, fa, isPA,
+    isPB, not_iso_f⟩
+  · exact open_fibers bF (fun _ => rfl)
+      subtypeB_nonempty
+  · exact open_fibers aF (fun _ => rfl)
+      subtypeA_nonempty

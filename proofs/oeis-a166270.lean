@@ -99,21 +99,6 @@ theorem ev (N : ℕ) (h : N % 2 = 0) : S4 N = 2 * A0 N ∧ S6 N = A0 N := by
   rw [c2, if_pos h] at c
   constructor <;> linarith
 
-theorem od (N : ℕ) (h : N % 2 = 1) : S4 N = -2 * A0 N ∧ S6 N = -3 * A0 N := by
-  obtain ⟨a, b, c, d⟩ := core N
-  rw [c2, if_neg (by omega)] at c
-  constructor <;> linarith
-
-theorem zi (n : ℕ) : S4 n = 0 ↔ S6 n = 0 := by
-  rcases Nat.mod_two_eq_zero_or_one n with h | h
-  · obtain ⟨a, b⟩ := ev n h; constructor <;> intro <;> linarith
-  · obtain ⟨a, b⟩ := od n h; constructor <;> intro <;> linarith
-
-theorem e6 (n : ℕ) :
-    ∑ i ∈ range (2 * (3 * n + 1) + 2), jacobiSym i (4 * (3 * n + 1) + 3) = S6 n := by
-  rw [show 2 * (3 * n + 1) + 2 = 6 * n + 4 by ring, show 4 * (3 * n + 1) + 3 = 12 * n + 7 by ring]
-  rfl
-
 end R
 
 open OMA.S_oeis_a166270 R in

@@ -50,26 +50,6 @@ theorem comm_of_exp {n : ℕ} (X x : Mat n)
 * `controls_zariskiClosure_pos`: in `GL_1(ℝ)` the Zariski closure of the positive reals is
   everything, so `zariskiClosure` is the Zariski closure and not the Euclidean one. -/
 
-theorem controls_Ad_one {n : ℕ} (g : GLn n) : Ad g 1 = 1 := by
-  simp [Ad]
-
-theorem controls_liealgSet_top (n : ℕ) : liealgSet (⊤ : Subgroup (GLn n)) = Set.univ := by
-  ext X
-  constructor
-  · intro _
-    exact Set.mem_univ X
-  · intro _ t
-    obtain ⟨u, hu⟩ := Matrix.isUnit_exp (t • X)
-    exact ⟨u, Subgroup.mem_top _, hu⟩
-
-theorem controls_eval_line (q : MvPolynomial (Fin 1 × Fin 1) ℝ) (t : ℝ) :
-    (MvPolynomial.aeval (fun _ : Fin 1 × Fin 1 => (Polynomial.X : Polynomial ℝ)) q).eval t =
-      MvPolynomial.eval (fun _ => t) q := by
-  induction q using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p i hp => simp [hp]
-
 end OMA.P_mo_497810
 
 open OMA.S_mo_497810 OMA.P_mo_497810

@@ -59,76 +59,6 @@ theorem ruler_upper {k : ℕ} (hk : 0 < k) (p t : ℕ) :
       (j : ℝ) * ((t : ℝ) / p) := by push_cast; ring
   simpa only [gap, he] using hd
 
-/-- Circular distance in integer residue units. -/
-noncomputable def radius (p : ℕ) (x : ℤ) : ℕ :=
-  (x - round ((x : ℝ) / p) * (p : ℤ)).natAbs
-
-theorem gap_eq_radius {p : ℕ} (hp : 0 < p) (x : ℤ) :
-    gap p x = (radius p x : ℝ) / (p : ℝ) := by
-  have hr : 0 < (p : ℝ) := by exact_mod_cast hp
-  have h : (x : ℝ) / p - (round ((x : ℝ) / p) : ℝ) =
-      ((x : ℝ) - (round ((x : ℝ) / p) : ℝ) * p) / p := by
-    field_simp
-  simp only [gap, radius, Nat.cast_natAbs, Int.cast_abs, Int.cast_sub, Int.cast_mul, Int.cast_natCast]
-  rw [h, abs_div, abs_of_pos hr]
-
-/-- Every dilation has a distinct pair within the stated integer bound. -/
-theorem radius_upper {k p : ℕ} (hk : 0 < k) (hp : 0 < p) (t : ℕ) :
-    ∃ a ∈ ruler k, ∃ b ∈ ruler k, a < b ∧
-      radius p ((t : ℤ)*b - (t : ℤ)*a) ≤ p / (k*k+1) := by
-  obtain ⟨a, ha, b, hb, hab, hu⟩ := ruler_upper hk p t
-  refine ⟨a, ha, b, hb, hab, ?_⟩
-  rw [gap_eq_radius hp] at hu
-  have hp' : (0:ℝ) < p := by exact_mod_cast hp
-  have hcross := (div_le_div_iff₀ hp' (by positivity)).mp hu
-  rw [one_mul] at hcross
-  exact (Nat.le_div_iff_mul_le (by positivity)).mpr (by exact_mod_cast hcross)
-
-/-- The dilation selected by integer division certifies the reverse inequality. -/
-theorem radius_lower {k p a b : ℕ} (ha : a ∈ ruler k) (hb : b ∈ ruler k) (hab : a < b) :
-    let m := p / (k*k+1)
-    m ≤ radius p ((m : ℤ)*b - (m : ℤ)*a) := by
-  let m := p / (k*k+1)
-  change m ≤ radius p ((m : ℤ)*b - (m : ℤ)*a)
-  have ha' := ruler_bounds ha
-  have hb' := ruler_bounds hb
-  have hd : 1 ≤ b-a := by omega
-  have hD : b-a ≤ k*k := by omega
-  have hxlo : m ≤ (b-a)*m := by simpa using Nat.mul_le_mul_right m hd
-  have hxhi : (b-a)*m + m ≤ p := calc
-    (b-a)*m + m = (b-a+1)*m := by ring
-    _ ≤ (k*k+1)*m := Nat.mul_le_mul_right m (by omega)
-    _ ≤ p := Nat.mul_div_le p (k*k+1)
-  let x : ℤ := (m : ℤ)*b - (m : ℤ)*a
-  have hxeq : x = (((b-a)*m : ℕ) : ℤ) := by
-    dsimp [x]
-    rw [Nat.cast_sub hab.le]
-    ring
-  have hl : (m : ℤ) ≤ x := by rw [hxeq]; exact_mod_cast hxlo
-  have hu : x + (m : ℤ) ≤ p := by rw [hxeq]; exact_mod_cast hxhi
-  let z := round ((x : ℝ) / p)
-  change m ≤ (x - z * (p : ℤ)).natAbs
-  have hdist : (m : ℤ) ≤ |x-z*p| := by
-    by_cases hz : z ≤ 0
-    · have hzp : z*(p : ℤ) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hz (by positivity)
-      exact (by omega : (m : ℤ) ≤ x-z*p).trans (le_abs_self _)
-    · have hzp : (p : ℤ) ≤ z*p := by
-        simpa using (mul_le_mul_of_nonneg_right (by omega : (1:ℤ) ≤ z) (by positivity : (0:ℤ) ≤ p))
-      exact (by omega : (m : ℤ) ≤ -(x-z*p)).trans (neg_le_abs _)
-  exact Int.ofNat_le.mp (by simpa only [Int.natCast_natAbs] using hdist)
-
-/-- Together the two bounds identify the exact finite maximum of the pairwise minimum. -/
-theorem exact_finite_radius {k p : ℕ} (hk : 0 < k) (hp : k*k+1 < p) :
-    (∀ t < p, ∃ a ∈ ruler k, ∃ b ∈ ruler k, a < b ∧
-        radius p ((t : ℤ)*b - (t : ℤ)*a) ≤ p/(k*k+1)) ∧
-    (∃ t < p, ∀ a ∈ ruler k, ∀ b ∈ ruler k, a < b →
-        p/(k*k+1) ≤ radius p ((t : ℤ)*b - (t : ℤ)*a)) := by
-  have hD : 1 < k*k+1 := by have := Nat.mul_pos hk hk; omega
-  exact ⟨fun t _ => radius_upper hk (by omega) t,
-    ⟨p/(k*k+1), Nat.div_lt_self (by omega) hD,
-      fun _ ha _ hb hab => radius_lower ha hb hab⟩⟩
-
-
 theorem disproof : ¬ PolynomialSeparationEstimate := by
   intro h
   obtain ⟨N, hN⟩ := h 1 (by decide)
@@ -165,8 +95,3 @@ end MO377052
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_377052.main) :=
   MO377052.disproof
-
-
-
-
-

@@ -1,78 +1,71 @@
 import OMAReductions.R_oeis_a326405_R1
 
--- Credit: @lania980
--- Reduce each neighbor to its row and column modulo four. Residues distinguish
--- cells within a three-by-three window. Exactly four of its eight positions
--- have odd labels in the infinite periodic pattern.
-namespace GridPrimeBound
-open Finset OMA.S_oeis_a326405
+open OMA.S_oeis_a326405
 
-private def neighbors (r c : ℕ) :=
-  ((Icc (r-1) (r+1) ×ˢ Icc (c-1) (c+1)).filter
-    (fun p => p ≠ (r,c) ∧ (val p.1 p.2).Prime))
+lemma a326405_T_succ (d : ℕ) : (d + 1) * (d + 1 + 1) / 2 = d * (d + 1) / 2 + (d + 1) := by
+  have h : (d + 1) * (d + 1 + 1) = d * (d + 1) + (d + 1) * 2 := by ring
+  rw [h, Nat.add_mul_div_right _ _ (by norm_num)]
 
-private def pattern (r c : ℕ) :=
-  ((range 4 ×ˢ range 4).filter fun p =>
-    p.1 ≠ (r+2)%4 ∧ p.2 ≠ (c+2)%4 ∧ p ≠ (r,c) ∧ val p.1 p.2 % 2 = 1)
+lemma a326405_T_par (d : ℕ) :
+    ((d % 4 = 1 ∨ d % 4 = 2) ∧ d * (d + 1) / 2 % 2 = 1) ∨
+    ((d % 4 = 0 ∨ d % 4 = 3) ∧ d * (d + 1) / 2 % 2 = 0) := by
+  induction d with
+  | zero => simp
+  | succ k ih => rw [a326405_T_succ]; omega
 
-private theorem pattern_bound : ∀ r c : Fin 4, (pattern r.val c.val).card ≤ 4 := by
-  decide +kernel
+lemma a326405_T_ge (d : ℕ) : d ≤ d * (d + 1) / 2 := by
+  induction d with
+  | zero => simp
+  | succ k ih => rw [a326405_T_succ]; omega
 
-private theorem period (x y : ℕ) : val x y % 2 = val (x%4) (y%4) % 2 := by
-  have hx : x ≡ x%4 [MOD 4] := by simp [Nat.ModEq]
-  have hy : y ≡ y%4 [MOD 4] := by simp [Nat.ModEq]
-  have hsum := hx.add hy
-  have hproduct := hsum.mul (hsum.add (Nat.ModEq.refl 1))
-  change (x+y)*(x+y+1)%4 = (x%4+y%4)*(x%4+y%4+1)%4 at hproduct
-  unfold OMA.S_oeis_a326405.val
-  omega
+lemma a326405_small (r c : ℕ) (hr : r ≤ 1) (hc : c ≤ 2) :
+    ((Finset.Icc (r - 1) (r + 1) ×ˢ Finset.Icc (c - 1) (c + 1)).filter
+      (fun p => p ≠ (r, c) ∧ (val p.1 p.2).Prime)).card ≤ 4 := by
+  interval_cases r <;> interval_cases c <;> decide
 
-private theorem large_bound (r c : ℕ) (high : 4 ≤ r+c) : (neighbors r c).card ≤ 4 := by
-  let reduce : ℕ × ℕ → ℕ × ℕ := fun p => (p.1%4,p.2%4)
-  have maps : Set.MapsTo reduce (neighbors r c) (pattern (r%4) (c%4)) := by
-    rintro ⟨x,y⟩ hp
-    change (x,y) ∈ neighbors r c at hp
-    simp only [neighbors, mem_filter, mem_product, mem_Icc] at hp
-    obtain ⟨⟨⟨xl,xh⟩,⟨yl,yh⟩⟩, hne, hprime⟩ := hp
-    change (x%4,y%4) ∈ pattern (r%4) (c%4)
-    simp only [pattern, mem_filter, mem_product, mem_range]
-    have hxy : 2 ≤ x+y := by omega
-    have hpoly : 4 ≤ (x+y)*(x+y+1) := by nlinarith
-    have ht : val x y ≠ 2 := by unfold OMA.S_oeis_a326405.val; omega
-    have odd := hprime.eq_two_or_odd.resolve_left ht
-    refine ⟨⟨by omega, by omega⟩, by omega, by omega, ?_, (period x y).symm.trans odd⟩
-    intro eq
-    have ex := congrArg Prod.fst eq
-    have ey := congrArg Prod.snd eq
-    simp only at ex ey
-    apply hne
-    exact Prod.ext (by omega) (by omega)
-  have inj : ((neighbors r c : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)).InjOn reduce := by
-    rintro ⟨x,y⟩ hxy ⟨u,v⟩ huv eq
-    change (x,y) ∈ neighbors r c at hxy
-    change (u,v) ∈ neighbors r c at huv
-    simp only [neighbors, mem_filter, mem_product, mem_Icc] at hxy huv
-    have ex : x%4 = u%4 := congrArg Prod.fst eq
-    have ey : y%4 = v%4 := congrArg Prod.snd eq
-    exact Prod.ext (by omega) (by omega)
-  exact (Finset.card_le_card_of_injOn reduce maps inj).trans
-    (pattern_bound ⟨r%4,by omega⟩ ⟨c%4,by omega⟩)
-
-private theorem bound (r c : ℕ) : (neighbors r c).card ≤ 4 := by
-  by_cases high : 4 ≤ r+c
-  · exact large_bound r c high
-  · have small : ∀ i j : Fin 4, i.val+j.val < 4 → (neighbors i.val j.val).card ≤ 4 := by
-        decide +kernel
-    exact small ⟨r,by omega⟩ ⟨c,by omega⟩ (by change r+c < 4; omega)
-
-end GridPrimeBound
+set_option maxHeartbeats 2000000 in
+lemma a326405_key (r c : ℕ) :
+    ((Finset.Icc (r - 1) (r + 1) ×ˢ Finset.Icc (c - 1) (c + 1)).filter
+      (fun p => p ≠ (r, c) ∧ (val p.1 p.2).Prime)).card ≤ 4 := by
+  by_cases hs : r ≤ 1 ∧ c ≤ 2
+  · exact a326405_small r c hs.1 hs.2
+  · let g : ℕ × ℕ → ℕ := fun p =>
+      if p.1 < r then (if p.2 = c then 2 else 0)
+      else if r < p.1 then (if p.2 = c then 3 else 1)
+      else (if p.2 < c then 2 else 3)
+    have hodd : ∀ p ∈ ((Finset.Icc (r - 1) (r + 1) ×ˢ Finset.Icc (c - 1) (c + 1)).filter
+        (fun p => p ≠ (r, c) ∧ (val p.1 p.2).Prime)),
+        r - 1 ≤ p.1 ∧ p.1 ≤ r + 1 ∧ c - 1 ≤ p.2 ∧ p.2 ≤ c + 1 ∧ (p.1 ≠ r ∨ p.2 ≠ c) ∧
+        (p.1 + p.2) * (p.1 + p.2 + 1) / 2 % 2 = p.1 % 2 := by
+      rintro ⟨x, y⟩ hp
+      dsimp only
+      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, ne_eq, Prod.mk.injEq] at hp
+      obtain ⟨⟨⟨h1, h2⟩, h3, h4⟩, hne, hpr⟩ := hp
+      have hpar := a326405_T_par (x + y)
+      have hge := a326405_T_ge (x + y)
+      rcases hpr.eq_two_or_odd with h | h <;> simp only [val] at h <;>
+        refine ⟨h1, h2, h3, h4, by omega, ?_⟩ <;> omega
+    calc _ ≤ (Finset.range 4).card := by
+          apply Finset.card_le_card_of_injOn g
+          · intro p hp
+            simp only [Finset.coe_range, Set.mem_Iio, g]
+            split_ifs <;> omega
+          · rintro ⟨x1, y1⟩ hp ⟨x2, y2⟩ hq hpq
+            have hp' := hodd _ hp
+            have hq' := hodd _ hq
+            have pp := a326405_T_par (x1 + y1)
+            have pq := a326405_T_par (x2 + y2)
+            dsimp only at hp' hq'
+            simp only [g, Prod.mk.injEq] at hpq ⊢
+            clear_value g
+            clear hodd hp hq hs
+            split_ifs at hpq <;> omega
+      _ = 4 := by simp
 
 theorem OMA.solution : OMA.R_oeis_a326405_R1.H1 := by
   intro n _
-  unfold S_oeis_a326405.a
-  split
+  unfold a
+  split_ifs
   · norm_num
-  · have h := GridPrimeBound.bound (S_oeis_a326405.row n) (S_oeis_a326405.col n)
-    change (_ : ℤ) < 5
-    change ((GridPrimeBound.neighbors _ _).card : ℤ) < 5
+  · have := a326405_key (row n) (col n)
     omega

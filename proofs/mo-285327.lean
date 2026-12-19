@@ -24,16 +24,6 @@ private lemma two {m} (σ τ : Equiv.Perm (Fin m)) (k : ℤ) : Nat.card (Set.ran
   · simp [e]
   · exact Set.ncard_pair e
 
-private lemma bundle_count {m : ℕ} (σ τ : Equiv.Perm (Fin m)) (k : ℤ) :
-    Nat.card (Set.range (edgeBundleAction σ τ k)) = if σ ^ k = τ ^ (-k) then 1 else 2 := by
-  classical
-  have hr : Set.range (edgeBundleAction σ τ k) = {σ ^ k, τ ^ (-k)} := by
-    ext x
-    simp [edgeBundleAction, Fin.sum_univ_two]
-    grind
-  rw [hr]
-  split_ifs <;> simp_all [Set.ncard_pair]
-
 private lemma pattern {V A T : Type*} [Fintype V] [AddCommGroup A] [Finite A] (ρ : RootActions V A T) (r : Setoid V) : exactPatternCount ρ r = (Nat.card {a : A // ∀ u v, r.r u v ↔ ρ u a = ρ v a} : ℤ) := by
   classical
   letI := Fintype.ofFinite A

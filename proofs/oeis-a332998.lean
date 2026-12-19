@@ -70,7 +70,7 @@ theorem lower (j : ℕ) (hj : 1 ≤ j) (n : ℕ) (hn : n ≤ (node j).hits) :
       simp only [twice] at hn ⊢
       have := ih (j / 2) hlt hpos n hn
       have hs := step0 ((node (j / 2)).other % 2) ((node (j / 2)).threes % 2) n
-        (Nat.mod_lt _ (by norm_num)) (Nat.mod_lt _ (by norm_num))
+        (by omega) (by omega)
       have e : (1 - (node (j / 2)).other % 2) = ((node (j / 2)).other + 1) % 2 := by omega
       rw [e] at hs
       omega
@@ -78,49 +78,26 @@ theorem lower (j : ℕ) (hj : 1 ≤ j) (n : ℕ) (hn : n ≤ (node j).hits) :
       simp only [shifted] at hn ⊢
       have := ih (j / 2) hlt hpos (n - (node (j / 2)).other % 2) (by omega)
       have hs := step1 ((node (j / 2)).other % 2) ((node (j / 2)).threes % 2) n
-        (Nat.mod_lt _ (by norm_num)) (Nat.mod_lt _ (by norm_num))
+        (by omega) (by omega)
       omega
 
 lemma node_x (n : ℕ) : node (7 * 2 ^ (n + 1) - 1) = ⟨1, 1, n + 2⟩ := by
   induction n with
-  | zero =>
-    have e1 : node 1 = ⟨1, 0, 0⟩ := by rw [node]; simp
-    have e3 : node 3 = ⟨0, 1, 1⟩ := by rw [node_odd 3 (by norm_num) (by norm_num)]; rw [e1]; rfl
-    have e6 : node 6 = ⟨1, 1, 1⟩ := by rw [node_even 6 (by norm_num) (by norm_num)]; rw [e3]; rfl
-    have e13 : node 13 = ⟨1, 1, 2⟩ := by rw [node_odd 13 (by norm_num) (by norm_num)]; rw [e6]; rfl
-    simpa using e13
+  | zero => simp [node, twice, shifted]
   | succ k ih =>
-    have h2 : 2 ≤ 7 * 2 ^ (k + 1 + 1) - 1 := by
-      have := pow_pos' (k + 1); rw [pow_succ]; omega
-    have hodd : (7 * 2 ^ (k + 1 + 1) - 1) % 2 = 1 := by
-      have := pow_pos' (k + 1); rw [pow_succ]; omega
-    rw [node_odd _ h2 hodd]
-    have hd : (7 * 2 ^ (k + 1 + 1) - 1) / 2 = 7 * 2 ^ (k + 1) - 1 := by
-      have := pow_pos' (k + 1); rw [pow_succ]; omega
-    rw [hd, ih]; rfl
+    have := pow_pos' (k + 1)
+    rw [node_odd _ (by rw [pow_succ]; omega) (by rw [pow_succ]; omega),
+      show (7 * 2 ^ (k + 1 + 1) - 1) / 2 = 7 * 2 ^ (k + 1) - 1 by rw [pow_succ]; omega, ih]; rfl
 
 theorem result : type_of% @OMA.S_oeis_a332998.main := by
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-  have ex : 7 * 2 ^ (k + 2 - 1) - 1 = 7 * 2 ^ (k + 1) - 1 := by congr 2
-  rw [ex]
-  refine ⟨by simp [a, node_x], ?_⟩
-  intro j hj ha
-  have hj1 : 1 ≤ j := by
-    rcases Nat.eq_zero_or_pos j with h | h
-    · subst h; simp [a] at ha
-      rw [node] at ha; simp at ha
-    · exact h
-  have hb := lower j hj1 (k + 2) (by simp [a] at ha; omega)
-  have hlo : ∀ p q : ℕ, 7 * 2 ^ (k + 1) - 1 ≤ B p q (k + 2) := by
-    intro p q
-    rcases k with _ | _ | m
-    · rcases p with _ | _ | p <;> rcases q with _ | _ | q <;> simp [B]
-    · rcases p with _ | _ | p <;> rcases q with _ | _ | q <;> simp [B]
-    · have := pow_pos' m
-      rcases p with _ | _ | p <;> rcases q with _ | _ | q <;> simp [B, pow_succ] <;> omega
-  have := hlo ((node j).other % 2) ((node j).threes % 2)
-  omega
+  refine ⟨by simp [a, node_x], fun j hj ha => ?_⟩
+  have hb := lower j (Nat.pos_of_ne_zero (by rintro rfl; simp [a, node] at ha)) (k + 2)
+    (by simp [a] at ha; omega)
+  have := @Nat.one_le_two_pow k
+  rcases k with _ | _ | m <;> rcases h1 : (node j).other % 2 with _ | _ | p <;>
+    rcases h2 : (node j).threes % 2 with _ | _ | q <;> simp [h1, h2, B, pow_succ] at * <;> omega
 
 end A332998Proof
 

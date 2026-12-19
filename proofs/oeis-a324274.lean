@@ -1,1750 +1,1845 @@
 import OMAStatements.S_oeis_a324274
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic
 
-/-!
-# Proof of OEIS A324274: Infinite greedy pawn walks
-
-Conjecture by Jan Koornstra (OEIS A324274 / A324273).
-Formal statement by @ddanila (PR #118410).
-The top-row 4-step periodicity for `Infinite (1, 0)` builds on the block lemma
-posted by @liquidk (desk note #585341).
-Complete classification and Lean 4 formalization by @bdolan02.
--/
-
-namespace OMA.A324274Proof
+namespace A324274
 
 open OMA.S_oeis_a324274
 
-/-! ## Multi-step runner -/
+private def triangular (n : ℕ) : ℕ := n * (n + 1) / 2
 
-def steps : State → ℕ → Option State
-  | st, 0 => some st
-  | st, n + 1 => (steps st n).bind advance
-
-lemma run_eq_steps (p : Square) (n : ℕ) : run p n = steps (p, {p}) n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [run, steps, ih]
-
-lemma steps_add (st : State) (m n : ℕ) :
-    steps st (m + n) = (steps st m).bind (fun st' => steps st' n) := by
-  induction n with
-  | zero => simp [steps]
-  | succ n ih =>
-    rw [← Nat.add_assoc, steps, ih]
-    cases steps st m <;> rfl
-
-lemma steps_succ_left {st st' : State} (h : advance st = some st') (n : ℕ) :
-    steps st (n + 1) = steps st' n := by
-  rw [Nat.add_comm, steps_add]
-  simp [steps, h]
-
-lemma steps_trans {st st1 st2 : State} {m n : ℕ}
-    (h1 : steps st m = some st1) (h2 : steps st1 n = some st2) :
-    steps st (m + n) = some st2 := by
-  rw [steps_add, h1]; exact h2
-
-lemma steps_none_trans {st st1 : State} {m n : ℕ}
-    (h1 : steps st m = some st1) (h2 : steps st1 n = none) :
-    steps st (m + n) = none := by
-  rw [steps_add, h1]; exact h2
-
-lemma not_infinite_of_steps_none {p : Square} {t k : ℕ} {st : State}
-    (ht : run p t = some st) (hk : steps st k = none) : ¬ Infinite p := by
-  intro hinf
-  have h1 := hinf (t + k)
-  have hrun : run p (t + k) = none := by
-    rw [run_eq_steps, steps_add, ← run_eq_steps, ht]
-    simpa using hk
-  simp [squareAt, hrun] at h1
-
-/-! ## Parity periodicity of `label` -/
-
-lemma label_4q_left (q r y : ℕ) : label (4 * q + r, y) % 2 = label (r, y) % 2 := by
-  simp only [label]
-  have h : (4 * q + r + y) * (4 * q + r + y + 1) =
-      4 * (4 * q * q + 2 * q * (r + y) + q) + (r + y) * (r + y + 1) := by ring
-  rw [h]
+private theorem triangular_succ (n : ℕ) :
+    triangular (n + 1) = triangular n + (n + 1) := by
+  unfold triangular
+  have he : (n + 1) * (n + 1 + 1) = n * (n + 1) + 2 * (n + 1) := by ring
+  rw [he]
   omega
 
-lemma label_4q_right (x q r : ℕ) : label (x, 4 * q + r) % 2 = label (x, r) % 2 := by
-  simp only [label]
-  have h : (x + (4 * q + r)) * (x + (4 * q + r) + 1) =
-      4 * (4 * q * q + 2 * q * (x + r) + q) + (x + r) * (x + r + 1) := by ring
-  rw [h]
+private theorem triangular_mono : Monotone triangular :=
+  monotone_nat_of_le_succ fun n => by rw [triangular_succ]; omega
+
+private theorem triangular_four (n : ℕ) :
+    triangular (n + 4) = triangular n + 4 * n + 10 := by
+  rw [show n + 4 = n + 1 + 1 + 1 + 1 by omega]
+  simp only [triangular_succ]
   omega
 
-lemma label_step_up2 (x y : ℕ) (hy : 2 ≤ y) :
-    label (x, y - 2) % 2 ≠ label (x, y) % 2 := by
-  obtain ⟨y', rfl⟩ : ∃ y', y = y' + 2 := ⟨y - 2, by omega⟩
-  simp only [label, Nat.add_sub_cancel]
-  have h : (x + (y' + 2)) * (x + (y' + 2) + 1) =
-      (x + y') * (x + y' + 1) + 2 * (2 * (x + y') + 3) := by ring
-  rw [h]
-  omega
-
-lemma label_step_up1 (x y : ℕ) (hy : 1 ≤ y) :
-    (label (x, y - 1) % 2 ≠ label (x, y) % 2) ↔ (x + y) % 2 = 0 := by
-  obtain ⟨y', rfl⟩ : ∃ y', y = y' + 1 := ⟨y - 1, by omega⟩
-  simp only [label, Nat.add_sub_cancel]
-  have h : (x + (y' + 1)) * (x + (y' + 1) + 1) =
-      (x + y') * (x + y' + 1) + 2 * (x + y' + 1) := by ring
-  rw [h]
-  omega
-
-lemma label_step_left1 (x y : ℕ) (hx : 1 ≤ x) :
-    (label (x - 1, y) % 2 ≠ label (x, y) % 2) ↔ (x + y) % 2 = 1 := by
-  obtain ⟨x', rfl⟩ : ∃ x', x = x' + 1 := ⟨x - 1, by omega⟩
-  simp only [label, Nat.add_sub_cancel]
-  have h : (x' + 1 + y) * (x' + 1 + y + 1) =
-      (x' + y) * (x' + y + 1) + 2 * (x' + y + 1) := by ring
-  rw [h]
-  omega
-
-/-! ## Generic single-step transition lemmas -/
-
-lemma adv_up {x y d : ℕ} (S : Finset Square)
-    (hd : 1 + label (x, y) % 2 = d) (hy : d ≤ y)
-    (hp : label (x, y - d) % 2 ≠ label (x, y) % 2) (hn : (x, y - d) ∉ S) :
-    advance ((x, y), S) = some ((x, y - d), insert (x, y - d) S) := by
-  simp [advance, destinations, hd, hy, hp, hn]
-
-lemma adv_left {x y d : ℕ} (S : Finset Square)
-    (hd : 1 + label (x, y) % 2 = d)
-    (hup : d ≤ y → label (x, y - d) % 2 = label (x, y) % 2 ∨ (x, y - d) ∈ S)
-    (hx : d ≤ x)
-    (hp : label (x - d, y) % 2 ≠ label (x, y) % 2) (hn : (x - d, y) ∉ S) :
-    advance ((x, y), S) = some ((x - d, y), insert (x - d, y) S) := by
-  by_cases hy : d ≤ y
-  · rcases hup hy with heq | hmem
-    · simp [advance, destinations, hd, hy, heq, hx, hp, hn]
-    · simp [advance, destinations, hd, hy, hmem, hx, hp, hn]
-  · simp [advance, destinations, hd, hy, hx, hp, hn]
-
-lemma adv_right {x y d : ℕ} (S : Finset Square)
-    (hd : 1 + label (x, y) % 2 = d)
-    (hup : d ≤ y → label (x, y - d) % 2 = label (x, y) % 2 ∨ (x, y - d) ∈ S)
-    (hl : d ≤ x → label (x - d, y) % 2 = label (x, y) % 2 ∨ (x - d, y) ∈ S)
-    (hp : label (x + d, y) % 2 ≠ label (x, y) % 2) (hn : (x + d, y) ∉ S) :
-    advance ((x, y), S) = some ((x + d, y), insert (x + d, y) S) := by
-  by_cases hy : d ≤ y <;> by_cases hx : d ≤ x
-  · rcases hup hy with h1 | h1 <;> rcases hl hx with h2 | h2 <;>
-      simp [advance, destinations, hd, hy, hx, h1, h2, hp, hn]
-  · rcases hup hy with h1 | h1 <;>
-      simp [advance, destinations, hd, hy, hx, h1, hp, hn]
-  · rcases hl hx with h2 | h2 <;>
-      simp [advance, destinations, hd, hy, hx, h2, hp, hn]
-  · simp [advance, destinations, hd, hy, hx, hp, hn]
-
-lemma adv_down {x y d : ℕ} (S : Finset Square)
-    (hd : 1 + label (x, y) % 2 = d)
-    (hup : d ≤ y → label (x, y - d) % 2 = label (x, y) % 2 ∨ (x, y - d) ∈ S)
-    (hl : d ≤ x → label (x - d, y) % 2 = label (x, y) % 2 ∨ (x - d, y) ∈ S)
-    (hr : label (x + d, y) % 2 = label (x, y) % 2 ∨ (x + d, y) ∈ S)
-    (hp : label (x, y + d) % 2 ≠ label (x, y) % 2) (hn : (x, y + d) ∉ S) :
-    advance ((x, y), S) = some ((x, y + d), insert (x, y + d) S) := by
-  by_cases hy : d ≤ y <;> by_cases hx : d ≤ x
-  · rcases hup hy with h1 | h1 <;> rcases hl hx with h2 | h2 <;> rcases hr with h3 | h3 <;>
-      simp [advance, destinations, hd, hy, hx, h1, h2, h3, hp, hn]
-  · rcases hup hy with h1 | h1 <;> rcases hr with h3 | h3 <;>
-      simp [advance, destinations, hd, hy, hx, h1, h3, hp, hn]
-  · rcases hl hx with h2 | h2 <;> rcases hr with h3 | h3 <;>
-      simp [advance, destinations, hd, hy, hx, h2, h3, hp, hn]
-  · rcases hr with h3 | h3 <;>
-      simp [advance, destinations, hd, hy, hx, h3, hp, hn]
-
-lemma adv_none {x y d : ℕ} (S : Finset Square)
-    (hd : 1 + label (x, y) % 2 = d)
-    (hup : d ≤ y → label (x, y - d) % 2 = label (x, y) % 2 ∨ (x, y - d) ∈ S)
-    (hl : d ≤ x → label (x - d, y) % 2 = label (x, y) % 2 ∨ (x - d, y) ∈ S)
-    (hr : label (x + d, y) % 2 = label (x, y) % 2 ∨ (x + d, y) ∈ S)
-    (hdn : label (x, y + d) % 2 = label (x, y) % 2 ∨ (x, y + d) ∈ S) :
-    advance ((x, y), S) = none := by
-  by_cases hy : d ≤ y <;> by_cases hx : d ≤ x
-  · rcases hup hy with h1 | h1 <;> rcases hl hx with h2 | h2 <;>
-      rcases hr with h3 | h3 <;> rcases hdn with h4 | h4 <;>
-      simp [advance, destinations, hd, hy, hx, h1, h2, h3, h4]
-  · rcases hup hy with h1 | h1 <;> rcases hr with h3 | h3 <;> rcases hdn with h4 | h4 <;>
-      simp [advance, destinations, hd, hy, hx, h1, h3, h4]
-  · rcases hl hx with h2 | h2 <;> rcases hr with h3 | h3 <;> rcases hdn with h4 | h4 <;>
-      simp [advance, destinations, hd, hy, hx, h2, h3, h4]
-  · rcases hr with h3 | h3 <;> rcases hdn with h4 | h4 <;>
-      simp [advance, destinations, hd, hy, hx, h3, h4]
-
-/-! ## Sound local termination verifier -/
-
-def findStep (ok : Square → Bool) (cur : Square) (vis : List Square) :
-    List Square → Option (Option Square)
-  | [] => some none
-  | q :: rest =>
-    if label q % 2 = label cur % 2 then
-      findStep ok cur vis rest
-    else if ok q then
-      if vis.contains q then findStep ok cur vis rest
-      else some (some q)
-    else
-      none
-
-lemma findStep_sound (ok : Square → Bool) (cur : Square) (vis : List Square) (S : Finset Square)
-    (hagree : ∀ q, ok q = true → (q ∈ S ↔ q ∈ vis)) :
-    ∀ l : List Square, ∀ res : Option Square,
-      findStep ok cur vis l = some res →
-      l.find? (fun q => decide (label q % 2 ≠ label cur % 2 ∧ q ∉ S)) = res := by
-  intro l
-  induction l with
-  | nil =>
-    intro res h
-    simp [findStep] at h
-    subst h
-    rfl
-  | cons q rest ih =>
-    intro res h
-    simp only [findStep] at h
-    by_cases hp : label q % 2 = label cur % 2
-    · rw [if_pos hp] at h
-      simp only [List.find?_cons]
-      have hf : decide (label q % 2 ≠ label cur % 2 ∧ q ∉ S) = false := by simp [hp]
-      rw [hf]
-      exact ih res h
-    · rw [if_neg hp] at h
-      cases hok : ok q with
-      | false => rw [hok] at h; simp at h
-      | true =>
-        rw [hok] at h
-        simp only [↓reduceIte] at h
-        have hmem := hagree q hok
-        by_cases hv : vis.contains q = true
-        · rw [if_pos hv] at h
-          have hqv : q ∈ vis := by simpa using hv
-          have hqs : q ∈ S := hmem.mpr hqv
-          simp only [List.find?_cons]
-          have hf : decide (label q % 2 ≠ label cur % 2 ∧ q ∉ S) = false := by simp [hqs]
-          rw [hf]
-          exact ih res h
-        · rw [if_neg hv] at h
-          have hqv : q ∉ vis := by simpa using hv
-          have hqs : q ∉ S := fun hm => hqv (hmem.mp hm)
-          have hres : res = some q := by simpa using h.symm
-          subst hres
-          simp only [List.find?_cons]
-          have ht : decide (label q % 2 ≠ label cur % 2 ∧ q ∉ S) = true := by simp [hp, hqs]
-          rw [ht]
-
-def diesCheck (ok : Square → Bool) : ℕ → Square → List Square → Bool
-  | 0, _, _ => false
-  | fuel + 1, cur, vis =>
-    match findStep ok cur vis (destinations cur) with
-    | none => false
-    | some none => true
-    | some (some q) => diesCheck ok fuel q (q :: vis)
-
-lemma diesCheck_sound (ok : Square → Bool) (fuel : ℕ) (cur : Square)
-    (vis : List Square) (S : Finset Square)
-    (hagree : ∀ q, ok q = true → (q ∈ S ↔ q ∈ vis))
-    (h : diesCheck ok fuel cur vis = true) :
-    ∃ k, steps (cur, S) k = none := by
-  induction fuel generalizing cur vis S with
-  | zero => simp [diesCheck] at h
-  | succ fuel ih =>
-    simp only [diesCheck] at h
-    cases hfs : findStep ok cur vis (destinations cur) with
-    | none => rw [hfs] at h; simp at h
-    | some res =>
-      rw [hfs] at h
-      have hfind := findStep_sound ok cur vis S hagree (destinations cur) res hfs
-      cases res with
-      | none =>
-        refine ⟨1, ?_⟩
-        show Option.bind (some (cur, S)) advance = none
-        rw [Option.bind_some, advance, hfind]
-        rfl
-      | some q =>
-        have hadv : advance (cur, S) = some (q, insert q S) := by
-          rw [advance, hfind]
-          rfl
-        have hagree' : ∀ r, ok r = true → (r ∈ insert q S ↔ r ∈ q :: vis) := by
-          intro r hr
-          simp [Finset.mem_insert, List.mem_cons, hagree r hr]
-        obtain ⟨k, hk⟩ := ih q (q :: vis) (insert q S) hagree' h
-        exact ⟨k + 1, by rw [steps_succ_left hadv, hk]⟩
-
-/-! ## Phase 1: Interior descent -/
-
-def InteriorInv (p : Square) (S : Finset Square) : Prop :=
-  p ∈ S ∧ ∀ q ∈ S, q = p ∨ (p.1 ≤ q.1 ∧ p.2 ≤ q.2 ∧ 1 ≤ q.1 ∧ 2 ≤ q.2 ∧ p.1 + p.2 < q.1 + q.2)
-
-lemma interior_descent_aux : ∀ s : ℕ, ∀ p : Square, p.1 + p.2 = s →
-    ∀ S : Finset Square, InteriorInv p S →
-      ∃ t p₀ S₀, steps (p, S) t = some (p₀, S₀) ∧
-        (p₀.1 = 0 ∨ p₀.2 = 0 ∨ p₀.2 = 1) ∧
-        (∀ n < t, ∃ st, steps (p, S) n = some st ∧ 1 ≤ st.1.1 ∧ 2 ≤ st.1.2) ∧
-        InteriorInv p₀ S₀ ∧
-        (t = 0 → p₀ = p ∧ S₀ = S) ∧
-        (0 < t → ¬ (p₀.1 = 0 ∧ p₀.2 ≤ 1)) := by
-  intro s
-  induction s using Nat.strong_induction_on with
-  | h s ih =>
-    intro p hs S hinv
-    by_cases hbd : p.1 = 0 ∨ p.2 = 0 ∨ p.2 = 1
-    · exact ⟨0, p, S, rfl, hbd, fun n hn => absurd hn (Nat.not_lt_zero n), hinv,
-        fun _ => ⟨rfl, rfl⟩, fun h => absurd h (Nat.lt_irrefl 0)⟩
-    · have hx1 : 1 ≤ p.1 := by omega
-      have hy2 : 2 ≤ p.2 := by omega
-      obtain ⟨x, y⟩ := p
-      obtain ⟨hself, hrest⟩ := hinv
-      dsimp only at hs hx1 hy2 hself hrest
-      have hstep : ∃ p' : Square, advance ((x, y), S) = some (p', insert p' S) ∧
-          p'.1 ≤ x ∧ p'.2 ≤ y ∧ p'.1 + p'.2 < x + y ∧ ¬ (p'.1 = 0 ∧ p'.2 ≤ 1) := by
-        by_cases hpar : label (x, y) % 2 = 1
-        · refine ⟨(x, y - 2), ?_, le_rfl, by omega, by omega, by omega⟩
-          apply adv_up (d := 2) S (by omega) hy2 (label_step_up2 x y hy2)
-          intro hmem
-          rcases hrest (x, y - 2) hmem with h1 | h2
-          · simp at h1; omega
-          · omega
-        · have hpar0 : label (x, y) % 2 = 0 := by omega
-          by_cases hsum : (x + y) % 2 = 0
-          · refine ⟨(x, y - 1), ?_, le_rfl, by omega, by omega, by omega⟩
-            apply adv_up (d := 1) S (by omega) (by omega) ((label_step_up1 x y (by omega)).mpr hsum)
-            intro hmem
-            rcases hrest (x, y - 1) hmem with h1 | h2
-            · simp at h1; omega
-            · omega
-          · have hsum1 : (x + y) % 2 = 1 := by omega
-            refine ⟨(x - 1, y), ?_, by omega, le_rfl, by omega, by omega⟩
-            apply adv_left (d := 1) S (by omega)
-            · intro _
-              left
-              by_contra hne
-              have := (label_step_up1 x y (by omega)).mp hne
-              omega
-            · exact hx1
-            · exact (label_step_left1 x y hx1).mpr hsum1
-            · intro hmem
-              rcases hrest (x - 1, y) hmem with h1 | h2
-              · simp at h1; omega
-              · omega
-      obtain ⟨p', hadv, hpx, hpy, hlt, hncorner⟩ := hstep
-      have hinv' : InteriorInv p' (insert p' S) := by
-        refine ⟨Finset.mem_insert_self p' S, ?_⟩
-        intro q hq
-        rw [Finset.mem_insert] at hq
-        rcases hq with rfl | hqS
-        · left; rfl
-        · right
-          rcases hrest q hqS with rfl | ⟨h1, h2, h3, h4, h5⟩
-          · exact ⟨hpx, hpy, hx1, hy2, hlt⟩
-          · exact ⟨le_trans hpx h1, le_trans hpy h2, h3, h4, lt_trans hlt h5⟩
-      obtain ⟨t, p₀, S₀, hsteps, hbd₀, hlt_t, hinv₀, ht0, htpos⟩ :=
-        ih (p'.1 + p'.2) (by omega) p' rfl (insert p' S) hinv'
-      refine ⟨t + 1, p₀, S₀, ?_, hbd₀, ?_, hinv₀, fun h => by omega, ?_⟩
-      · rw [steps_succ_left hadv]; exact hsteps
-      · intro n hn
-        cases n with
-        | zero => exact ⟨((x, y), S), rfl, hx1, hy2⟩
-        | succ n =>
-          rw [steps_succ_left hadv]
-          exact hlt_t n (by omega)
-      · intro _
-        by_cases ht : t = 0
-        · obtain ⟨rfl, _⟩ := ht0 ht
-          exact hncorner
-        · exact htpos (by omega)
-
-lemma interior_descent (p : Square) :
-    ∃ t p₀ S₀, run p t = some (p₀, S₀) ∧
-      (p₀.1 = 0 ∨ p₀.2 = 0 ∨ p₀.2 = 1) ∧
-      (∀ n < t, ∀ x : ℕ, squareAt p n ≠ some (x, 0)) ∧
-      InteriorInv p₀ S₀ ∧
-      (t = 0 → p₀ = p ∧ S₀ = {p}) ∧
-      (0 < t → ¬ (p₀.1 = 0 ∧ p₀.2 ≤ 1)) := by
-  have hinv : InteriorInv p {p} := ⟨Finset.mem_singleton_self p, fun q hq => Or.inl (Finset.mem_singleton.mp hq)⟩
-  obtain ⟨t, p₀, S₀, hsteps, hbd, hlt, hinv₀, ht0, htpos⟩ :=
-    interior_descent_aux (p.1 + p.2) p rfl {p} hinv
-  refine ⟨t, p₀, S₀, ?_, hbd, ?_, hinv₀, ht0, htpos⟩
-  · rw [run_eq_steps]; exact hsteps
-  · intro n hn x hsq
-    obtain ⟨st, hst, _, hy2⟩ := hlt n hn
-    rw [← run_eq_steps] at hst
-    simp [squareAt, hst] at hsq
-    have : st.1.2 = 0 := by rw [hsq]
-    omega
-
-/-! ## Case A: Top-row right march from `(1, 0)` -/
-
-lemma row0_right_block (q : ℕ) (S₀ : Finset Square)
-    (h₀ : ∀ x : ℕ, (x, 0) ∈ S₀ ↔ x = 1) :
-    ∃ S : Finset Square,
-      steps ((1, 0), S₀) (4 * q) = some ((4 * q + 1, 0), S) ∧
-      (∀ x : ℕ, (x, 0) ∈ S ↔ x < 4 * q ∨ x = 4 * q + 1) := by
-  induction q with
-  | zero =>
-    refine ⟨S₀, rfl, ?_⟩
-    intro x; simpa using h₀ x
-  | succ q ih =>
-    obtain ⟨S, hS, mem⟩ := ih
-    have p0 : label (4 * q, 0) % 2 = 1 := (label_4q_left q 0 0).trans (by decide)
-    have p1 : label (4 * q + 1, 0) % 2 = 0 := (label_4q_left q 1 0).trans (by decide)
-    have p2 : label (4 * q + 2, 0) % 2 = 0 := (label_4q_left q 2 0).trans (by decide)
-    have p3 : label (4 * q + 3, 0) % 2 = 1 := (label_4q_left q 3 0).trans (by decide)
-    have p5 : label (4 * q + 5, 0) % 2 = 0 := (label_4q_left q 5 0).trans (by decide)
-    let S1 := insert (4 * q, 0) S
-    let S2 := insert (4 * q + 2, 0) S1
-    let S3 := insert (4 * q + 3, 0) S2
-    let S4 := insert (4 * q + 5, 0) S3
-    have g1 : advance ((4 * q + 1, 0), S) = some ((4 * q, 0), S1) := by
-      simpa [S1] using adv_left (x := 4 * q + 1) (y := 0) (d := 1) S (by omega)
-        (fun h => by omega) (by omega) (by simpa [p0, p1]) (by simp [mem])
-    have g2 : advance ((4 * q, 0), S1) = some ((4 * q + 2, 0), S2) := by
-      apply adv_right (d := 2) S1 (by omega) (fun h => by omega)
-      · intro _; right; apply Finset.mem_insert_of_mem; exact (mem _).mpr (Or.inl (by omega))
-      · omega
-      · simp [S1, mem]
-    have g3 : advance ((4 * q + 2, 0), S2) = some ((4 * q + 3, 0), S3) := by
-      apply adv_right (d := 1) S2 (by omega) (fun h => by omega)
-      · intro _; left
-        simpa [Nat.add_sub_cancel] using (show label (4 * q + 1, 0) % 2 = label (4 * q + 2, 0) % 2 by omega)
-      · change label (4 * q + 3, 0) % 2 ≠ label (4 * q + 2, 0) % 2; omega
-      · simp [S2, S1, mem]; omega
-    have g4 : advance ((4 * q + 3, 0), S3) = some ((4 * q + 5, 0), S4) := by
-      apply adv_right (d := 2) S3 (by omega) (fun h => by omega)
-      · intro _; right
-        simp only [S3, S2, S1, Finset.mem_insert]
-        right; right; right
-        exact (mem _).mpr (Or.inr (by omega))
-      · change label (4 * q + 5, 0) % 2 ≠ label (4 * q + 3, 0) % 2; omega
-      · simp [S3, S2, S1, mem]; omega
-    refine ⟨S4, ?_, ?_⟩
-    · rw [show 4 * (q + 1) = 4 * q + 1 + 1 + 1 + 1 by omega]
-      simp only [steps, hS, Option.bind_some, g1, g2, g3, g4]
-    · intro x
-      simp only [S4, S3, S2, S1, Finset.mem_insert, Prod.mk.injEq, and_true, mem]
+theorem triangular_parity (n : ℕ) :
+    triangular n % 2 = if n % 4 = 1 ∨ n % 4 = 2 then 1 else 0 := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases hn : n < 4
+    · interval_cases n <;> decide
+    · have hsub := ih (n - 4) (by omega)
+      have he : triangular n = triangular (n - 4) + 4 * (n - 4) + 10 := by
+        conv_lhs => rw [show n = n - 4 + 4 by omega, triangular_four]
+      rw [he]
+      have hmod : (n - 4) % 4 = n % 4 := by omega
+      rw [hmod] at hsub
       omega
 
-def topPos (n : ℕ) : Square :=
-  let q := n / 4
-  match n % 4 with
-  | 0 => (4 * q + 1, 0)
-  | 1 => (4 * q, 0)
-  | 2 => (4 * q + 2, 0)
-  | _ => (4 * q + 3, 0)
+theorem label_parity (x y : ℕ) :
+    label (x, y) % 2 =
+      ((if (x + y) % 4 = 1 ∨ (x + y) % 4 = 2 then 1 else 0) + y + 1) % 2 := by
+  change (triangular (x + y) + y + 1) % 2 = _
+  rw [← triangular_parity]
+  omega
 
-lemma row0_right_pos (S₀ : Finset Square) (h₀ : ∀ x : ℕ, (x, 0) ∈ S₀ ↔ x = 1) (n : ℕ) :
-    (steps ((1, 0), S₀) n).map Prod.fst = some (topPos n) := by
-  set q := n / 4
-  obtain ⟨S, hS, mem⟩ := row0_right_block q S₀ h₀
-  have p0 : label (4 * q, 0) % 2 = 1 := (label_4q_left q 0 0).trans (by decide)
-  have p1 : label (4 * q + 1, 0) % 2 = 0 := (label_4q_left q 1 0).trans (by decide)
-  have p2 : label (4 * q + 2, 0) % 2 = 0 := (label_4q_left q 2 0).trans (by decide)
-  have p3 : label (4 * q + 3, 0) % 2 = 1 := (label_4q_left q 3 0).trans (by decide)
-  let S1 := insert (4 * q, 0) S
-  let S2 := insert (4 * q + 2, 0) S1
-  let S3 := insert (4 * q + 3, 0) S2
-  have g1 : advance ((4 * q + 1, 0), S) = some ((4 * q, 0), S1) := by
-    simpa [S1] using adv_left (x := 4 * q + 1) (y := 0) (d := 1) S (by omega)
-      (fun h => by omega) (by omega) (by simp [p0, p1]) (by simp [mem])
-  have g2 : advance ((4 * q, 0), S1) = some ((4 * q + 2, 0), S2) := by
-    apply adv_right (d := 2) S1 (by omega) (fun h => by omega)
-    · intro _; right; apply Finset.mem_insert_of_mem; exact (mem _).mpr (Or.inl (by omega))
-    · omega
-    · simp [S1, mem]
-  have g3 : advance ((4 * q + 2, 0), S2) = some ((4 * q + 3, 0), S3) := by
-    apply adv_right (d := 1) S2 (by omega) (fun h => by omega)
-    · intro _; left
-      simpa [Nat.add_sub_cancel] using (show label (4 * q + 1, 0) % 2 = label (4 * q + 2, 0) % 2 by omega)
-    · change label (4 * q + 3, 0) % 2 ≠ label (4 * q + 2, 0) % 2; omega
-    · simp [S2, S1, mem]; omega
-  have hr : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
-  have hq : n / 4 = q := rfl
-  rcases hr with hr | hr | hr | hr
-  · have hst : steps ((1, 0), S₀) n = some ((4 * q + 1, 0), S) := by
-      rw [show n = 4 * q by omega]; exact hS
-    simp [hst, topPos, hq, hr]
-  · have hst : steps ((1, 0), S₀) n = some ((4 * q, 0), S1) := by
-      rw [show n = 4 * q + 1 by omega]; simp [steps, hS, g1]
-    simp [hst, topPos, hq, hr]
-  · have hst : steps ((1, 0), S₀) n = some ((4 * q + 2, 0), S2) := by
-      rw [show n = 4 * q + 2 by omega]; simp [steps, hS, g1, g2]
-    simp [hst, topPos, hq, hr]
-  · have hst : steps ((1, 0), S₀) n = some ((4 * q + 3, 0), S3) := by
-      rw [show n = 4 * q + 3 by omega]; simp [steps, hS, g1, g2, g3]
-    simp [hst, topPos, hq, hr]
+theorem label_lt_of_diagonal_lt (p q : Square) (h : p.1 + p.2 < q.1 + q.2) :
+    label p < label q := by
+  change triangular (p.1 + p.2) + p.2 + 1 < triangular (q.1 + q.2) + q.2 + 1
+  have hmono := triangular_mono (show p.1 + p.2 + 1 ≤ q.1 + q.2 by omega)
+  rw [triangular_succ] at hmono
+  omega
 
-lemma infinite_one_zero : Infinite (1, 0) := by
+theorem label_lt_of_row_lt (p q : Square)
+    (hdiag : p.1 + p.2 = q.1 + q.2) (hrow : p.2 < q.2) :
+    label p < label q := by
+  change triangular (p.1 + p.2) + p.2 + 1 < triangular (q.1 + q.2) + q.2 + 1
+  rw [hdiag]
+  omega
+
+theorem parity_right (x y : ℕ) :
+    label (x + 1, y) % 2 = (label (x, y) + x + y + 1) % 2 := by
+  change (triangular (x + 1 + y) + y + 1) % 2 = _
+  rw [show x + 1 + y = x + y + 1 by omega, triangular_succ]
+  change _ = (triangular (x + y) + y + 1 + x + y + 1) % 2
+  omega
+
+theorem parity_down (x y : ℕ) :
+    label (x, y + 1) % 2 = (label (x, y) + x + y) % 2 := by
+  change (triangular (x + (y + 1)) + (y + 1) + 1) % 2 = _
+  rw [show x + (y + 1) = x + y + 1 by omega, triangular_succ]
+  change _ = (triangular (x + y) + y + 1 + x + y) % 2
+  omega
+
+theorem parity_right_two (x y : ℕ) :
+    label (x + 2, y) % 2 ≠ label (x, y) % 2 := by
+  rw [show x + 2 = x + 1 + 1 by omega, parity_right]
+  have h := parity_right x y
+  omega
+
+theorem parity_down_two (x y : ℕ) :
+    label (x, y + 2) % 2 ≠ label (x, y) % 2 := by
+  rw [show y + 2 = y + 1 + 1 by omega, parity_down]
+  have h := parity_down x y
+  omega
+
+end A324274
+
+namespace A324274
+
+open OMA.S_oeis_a324274
+
+/-- The first backward move, without consulting the visit history. -/
+def retreat (p : Square) : Option Square :=
+  let (x, y) := p
+  if label p % 2 = 0 then
+    if (x + y) % 2 = 0 then
+      if 1 ≤ y then some (x, y - 1) else none
+    else
+      if 1 ≤ x then some (x - 1, y) else none
+  else
+    if 2 ≤ y then some (x, y - 2)
+    else if 2 ≤ x then some (x - 2, y) else none
+
+/-- Every earlier square lies weakly below and to the right of the current one. -/
+def DescendingHistory (s : State) : Prop :=
+  ∀ q ∈ s.2, s.1.1 ≤ q.1 ∧ s.1.2 ≤ q.2
+
+theorem retreat_decreases {p q : Square} (hq : retreat p = some q) :
+    q.1 ≤ p.1 ∧ q.2 ≤ p.2 ∧ q.1 + q.2 < p.1 + p.2 := by
+  rcases p with ⟨x, y⟩
+  simp only [retreat] at hq
+  split_ifs at hq <;> cases hq <;> omega
+
+private theorem unseen_up {x y d : ℕ} {v : Finset Square}
+    (hv : DescendingHistory ((x, y), v)) (hd : 0 < d) (hy : d ≤ y) :
+    (x, y - d) ∉ v := by
+  intro h
+  have hh := (hv _ h).2
+  dsimp at hh
+  omega
+
+private theorem unseen_left {x y d : ℕ} {v : Finset Square}
+    (hv : DescendingHistory ((x, y), v)) (hd : 0 < d) (hx : d ≤ x) :
+    (x - d, y) ∉ v := by
+  intro h
+  have hh := (hv _ h).1
+  dsimp at hh
+  omega
+
+theorem retreat_advance {p q : Square} {v : Finset Square}
+    (hv : DescendingHistory (p, v)) (hq : retreat p = some q) :
+    advance (p, v) = some (q, insert q v) := by
+  rcases p with ⟨x, y⟩
+  by_cases hp : label (x, y) % 2 = 0
+  · by_cases hs : (x + y) % 2 = 0
+    · by_cases hy : 1 ≤ y
+      · simp only [retreat, hp, hs, hy, if_true, Option.some.injEq] at hq
+        subst q
+        have he := parity_down x (y - 1)
+        rw [show y - 1 + 1 = y by omega, hp] at he
+        have hopp : label (x, y - 1) % 2 = 1 := by omega
+        simp [advance, destinations, hp, hy, hopp, unseen_up hv (by decide : 0 < 1) hy]
+      · simp [retreat, hp, hs, hy] at hq
+    · by_cases hx : 1 ≤ x
+      · simp only [retreat, hp, hs, hx, if_true, if_false, Option.some.injEq] at hq
+        subst q
+        have he := parity_right (x - 1) y
+        rw [show x - 1 + 1 = x by omega, hp] at he
+        have hopp : label (x - 1, y) % 2 = 1 := by omega
+        have hleft := unseen_left hv (by decide : 0 < 1) hx
+        by_cases hy : 1 ≤ y
+        · have hu := parity_down x (y - 1)
+          rw [show y - 1 + 1 = y by omega, hp] at hu
+          have hsame : label (x, y - 1) % 2 = 0 := by omega
+          simp [advance, destinations, hp, hx, hy, hopp, hleft, hsame]
+        · simp [advance, destinations, hp, hx, hy, hopp, hleft]
+      · simp [retreat, hp, hs, hx] at hq
+  · have hp1 : label (x, y) % 2 = 1 := by omega
+    by_cases hy : 2 ≤ y
+    · simp only [retreat, hp, hy, if_true, if_false, Option.some.injEq] at hq
+      subst q
+      have he := parity_down_two x (y - 2)
+      rw [show y - 2 + 2 = y by omega] at he
+      have hopp : label (x, y - 2) % 2 = 0 := by omega
+      simp [advance, destinations, hp1, hy, hopp, unseen_up hv (by decide : 0 < 2) hy]
+    · by_cases hx : 2 ≤ x
+      · simp only [retreat, hp, hx, hy, if_true, if_false, Option.some.injEq] at hq
+        subst q
+        have he := parity_right_two (x - 2) y
+        rw [show x - 2 + 2 = x by omega] at he
+        have hopp : label (x - 2, y) % 2 = 0 := by omega
+        simp [advance, destinations, hp1, hx, hy, hopp, unseen_left hv (by decide : 0 < 2) hx]
+      · simp [retreat, hp, hx, hy] at hq
+
+theorem retreat_preserves {p q : Square} {v : Finset Square}
+    (hv : DescendingHistory (p, v)) (hq : retreat p = some q) :
+    DescendingHistory (q, insert q v) := by
+  obtain ⟨hx, hy, _⟩ := retreat_decreases hq
+  intro r hr
+  rcases Finset.mem_insert.mp hr with rfl | hr
+  · exact ⟨le_rfl, le_rfl⟩
+  · exact ⟨hx.trans (hv r hr).1, hy.trans (hv r hr).2⟩
+
+/-- The strictly descending part of a walk, including its exact visit history. -/
+inductive DescentFrom (p : Square) : State → Prop where
+  | initial : DescentFrom p (p, {p})
+  | step {q r : Square} {v : Finset Square} :
+      DescentFrom p (q, v) → retreat q = some r →
+      DescentFrom p (r, insert r v)
+
+theorem DescentFrom.history {p : Square} {s : State} (h : DescentFrom p s) :
+    DescendingHistory s := by
+  induction h with
+  | initial =>
+    intro q hq
+    have he : q = p := Finset.mem_singleton.mp hq
+    subst q
+    exact ⟨le_rfl, le_rfl⟩
+  | step _ hq ih => exact retreat_preserves ih hq
+
+private theorem reaches_turn_from (p : Square) (m : ℕ) :
+    ∀ (t : ℕ) (s : State), run p t = some s → DescentFrom p s →
+      s.1.1 + s.1.2 = m →
+      ∃ u : ℕ, ∃ r : State, run p u = some r ∧ DescentFrom p r ∧ retreat r.1 = none := by
+  induction m using Nat.strong_induction_on with
+  | h m ih =>
+    rintro t ⟨q, v⟩ ht hd hm
+    cases he : retreat q with
+    | none => exact ⟨t, (q, v), ht, hd, he⟩
+    | some r =>
+      have hnext : run p (t + 1) = some (r, insert r v) := by
+        rw [run, ht]
+        exact retreat_advance hd.history he
+      have hlt : r.1 + r.2 < m := (retreat_decreases he).2.2.trans_eq hm
+      exact ih _ hlt (t + 1) (r, insert r v) hnext (hd.step he) rfl
+
+theorem reaches_turn (p : Square) :
+    ∃ t : ℕ, ∃ s : State, run p t = some s ∧ DescentFrom p s ∧ retreat s.1 = none :=
+  reaches_turn_from p (p.1 + p.2) 0 (p, {p}) rfl .initial rfl
+
+theorem turn_forms {p : Square} (h : retreat p = none) :
+    (∃ k : ℕ, p = (4 * k + 2, 0)) ∨
+    (∃ k : ℕ, p = (0, 4 * k + 3)) ∨
+    p = (0, 0) ∨ p = (0, 1) ∨ p = (1, 1) := by
+  rcases p with ⟨x, y⟩
+  simp only [retreat] at h
+  by_cases hp : label (x, y) % 2 = 0
+  · by_cases hd : (x + y) % 2 = 0
+    · have hy : y = 0 := by
+        by_contra! hy
+        simp [hp, hd, show 1 ≤ y by omega] at h
+      subst y
+      refine Or.inl ⟨x / 4, ?_⟩
+      have he := label_parity x 0
+      rw [hp] at he
+      simp only [Nat.add_zero, Prod.mk.injEq, and_true] at he ⊢
+      split_ifs at he <;> omega
+    · have hx : x = 0 := by
+        by_contra! hx
+        simp [hp, hd, show 1 ≤ x by omega] at h
+      subst x
+      refine Or.inr (Or.inl ⟨y / 4, ?_⟩)
+      have he := label_parity 0 y
+      rw [hp] at he
+      simp only [Nat.zero_add, Prod.mk.injEq, true_and] at he ⊢
+      split_ifs at he <;> omega
+  · have hy : y < 2 := by
+      by_contra! hy
+      simp [hp, hy] at h
+    have hx : x < 2 := by
+      by_contra! hx
+      simp [hp, show ¬2 ≤ y by omega, hx] at h
+    interval_cases x
+    · interval_cases y
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+    · interval_cases y
+      · exact False.elim (hp (by decide))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr rfl)))
+
+end A324274
+
+namespace A324274
+
+open OMA.S_oeis_a324274
+
+/-- Start of a block of four top-row moves. -/
+def TopBlock (k : ℕ) (s : State) : Prop :=
+  s.1 = (4 * k + 1, 0) ∧
+    ∀ x : ℕ, (x, 0) ∈ s.2 ↔ x < 4 * k ∨ x = 4 * k + 1
+
+private theorem top_0 (k : ℕ) : label (4 * k, 0) % 2 = 1 := by
+  rw [label_parity]; simp
+
+private theorem top_1 (k : ℕ) : label (4 * k + 1, 0) % 2 = 0 := by
+  rw [label_parity]; simp [Nat.add_mod]
+
+private theorem top_2 (k : ℕ) : label (4 * k + 2, 0) % 2 = 0 := by
+  rw [label_parity]; simp [Nat.add_mod]
+
+private theorem top_3 (k : ℕ) : label (4 * k + 3, 0) % 2 = 1 := by
+  rw [label_parity]; simp [Nat.add_mod]
+
+theorem top_steps {k : ℕ} {s : State} (hs : TopBlock k s) :
+    ∃ s₁ s₂ s₃ s₄ : State,
+      advance s = some s₁ ∧ advance s₁ = some s₂ ∧
+      advance s₂ = some s₃ ∧ advance s₃ = some s₄ ∧
+      s₁.1 = (4 * k, 0) ∧ s₂.1 = (4 * k + 2, 0) ∧
+      s₃.1 = (4 * k + 3, 0) ∧ TopBlock (k + 1) s₄ := by
+  rcases s with ⟨p, v⟩
+  rcases hs with ⟨rfl, hv⟩
+  let s₁ : State := ((4 * k, 0), insert (4 * k, 0) v)
+  let s₂ : State := ((4 * k + 2, 0), insert (4 * k + 2, 0) s₁.2)
+  let s₃ : State := ((4 * k + 3, 0), insert (4 * k + 3, 0) s₂.2)
+  let s₄ : State := ((4 * (k + 1) + 1, 0), insert (4 * (k + 1) + 1, 0) s₃.2)
+  have hf₀ : (4 * k, 0) ∉ v := by rw [hv]; omega
+  have he₁ : advance ((4 * k + 1, 0), v) = some s₁ := by
+    simp [advance, destinations, top_1, top_0, hf₀, s₁]
+  have he₂ : advance s₁ = some s₂ := by
+    by_cases hk : 2 ≤ 4 * k
+    · have hh : (4 * k - 2, 0) ∈ v := by rw [hv]; omega
+      simp [s₁, s₂, advance, destinations, top_0, top_2, hk, hh, hv]
+    · simp [s₁, s₂, advance, destinations, top_0, top_2, hk, hv]
+  have he₃ : advance s₂ = some s₃ := by
+    have hk : 1 ≤ 4 * k + 2 := by omega
+    simp [s₁, s₂, s₃, advance, destinations, top_2, top_1, top_3, hk, hv]; omega
+  have he₄ : advance s₃ = some s₄ := by
+    have hk : 2 ≤ 4 * k + 3 := by omega
+    have hseen : (4 * k + 1, 0) ∈ v := (hv _).mpr (Or.inr rfl)
+    have hx : 4 * k + 3 + 2 = 4 * (k + 1) + 1 := by omega
+    simp [s₁, s₂, s₃, s₄, advance, destinations, top_3, top_1, hk, hseen, hx, hv]; omega
+  refine ⟨s₁, s₂, s₃, s₄, he₁, he₂, he₃, he₄, rfl, rfl, rfl, rfl, ?_⟩
+  intro x
+  simp only [s₄, s₃, s₂, s₁, Finset.mem_insert, Prod.mk.injEq, and_true, hv]
+  omega
+
+private theorem run_four {p : Square} {t : ℕ} {s : State}
+    (ht : run p t = some s) {k : ℕ} (hs : TopBlock k s) :
+    ∃ s' : State, run p (t + 4) = some s' ∧ TopBlock (k + 1) s' := by
+  obtain ⟨s₁, s₂, s₃, s₄, h₁, h₂, h₃, h₄, _, _, _, hnext⟩ := top_steps hs
+  exact ⟨s₄, by simp [run, ht, h₁, h₂, h₃, h₄],
+    hnext⟩
+
+private theorem run_blocks {p : Square} {t : ℕ} {s : State}
+    (ht : run p t = some s) (hs : TopBlock 0 s) (k : ℕ) :
+    ∃ s' : State, run p (t + 4 * k) = some s' ∧ TopBlock k s' := by
+  induction k with
+  | zero => exact ⟨s, by simpa using ht, hs⟩
+  | succ k ih =>
+    obtain ⟨s', ht', hs'⟩ := ih
+    simpa only [show t + 4 * (k + 1) = (t + 4 * k) + 4 by omega] using run_four ht' hs'
+
+/-- The column of the square visited at a given offset on the infinite top-row walk. -/
+def topColumn (n : ℕ) : ℕ :=
+  4 * (n / 4) + if n % 4 = 0 then 1
+    else if n % 4 = 1 then 0 else n % 4
+
+theorem top_squareAt {p : Square} {t : ℕ} {s : State}
+    (ht : run p t = some s) (hs : TopBlock 0 s) (n : ℕ) :
+    squareAt p (t + n) = some (topColumn n, 0) := by
+  obtain ⟨s', ht', hs'⟩ := run_blocks ht hs (n / 4)
+  obtain ⟨s₁, s₂, s₃, _, h₁, h₂, h₃, _, hp₁, hp₂, hp₃, _⟩ := top_steps hs'
+  have hmod : n % 4 < 4 := Nat.mod_lt _ (by decide)
+  rw [show t + n = (t + 4 * (n / 4)) + n % 4 by omega]
+  unfold topColumn
+  interval_cases n % 4
+  · simpa [squareAt, ht'] using hs'.1
+  · simp [squareAt, run, ht', h₁, hp₁]
+  · simp [squareAt, run, ht', h₁, h₂, hp₂]
+  · simp [squareAt, run, ht', h₁, h₂, h₃, hp₃]
+
+theorem square_two_top (n : ℕ) : squareAt (1, 0) n = some (topColumn n, 0) := by
+  have hstart : TopBlock 0 ((1, 0), {(1, 0)}) := by
+    refine ⟨rfl, ?_⟩
+    intro x
+    simp
+  simpa using top_squareAt (p := (1, 0)) (t := 0) rfl hstart n
+
+theorem square_two_infinite : Infinite (1, 0) := by
   intro n
-  have h := row0_right_pos {(1, 0)} (by simp) n
-  simp [squareAt, run_eq_steps, h]
+  rw [square_two_top]
+  rfl
 
-/-! ## Case B: Column `x = 0` (`y₀ ≥ 1`) terminates -/
+theorem advance_spec {s r : State} (h : advance s = some r) :
+    r.2 = insert r.1 s.2 ∧
+      (label r.1 % 2 ≠ label s.1 % 2 ∧ r.1 ∉ s.2) := by
+  unfold advance at h
+  cases he : (destinations s.1).find? (fun q =>
+      decide (label q % 2 ≠ label s.1 % 2 ∧ q ∉ s.2)) with
+  | none => rw [he] at h; contradiction
+  | some q =>
+    have hb := List.find?_some he
+    have hf : label q % 2 ≠ label s.1 % 2 ∧ q ∉ s.2 := of_decide_eq_true hb
+    rw [he] at h
+    simp only [Option.map_some, Option.some.injEq] at h
+    subst r
+    exact ⟨rfl, hf⟩
 
-lemma col0_up_block : ∀ k : ℕ, ∀ S : Finset Square,
-    (∀ y : ℕ, y < 4 * k + 1 → (0, y) ∉ S) →
-    (∀ u v : ℕ, v ≤ 1 → ((u, v) ∈ S ↔ (u, v) = (0, 4 * k + 1))) →
-    ∃ S' : Finset Square,
-      steps ((0, 4 * k + 1), S) (4 * k) = some ((0, 1), S') ∧
-      (∀ u v : ℕ, v ≤ 1 → ((u, v) ∈ S' ↔ (u, v) = (0, 1))) := by
-  intro k
-  induction k with
+theorem run_visited {p q : Square} {s : State} {i t : ℕ}
+    (ht : run p t = some s) (hi : squareAt p i = some q) (hit : i ≤ t) :
+    q ∈ s.2 := by
+  induction t generalizing s with
   | zero =>
-    intro S _ hlow
-    exact ⟨S, rfl, hlow⟩
-  | succ k ih =>
-    intro S hcol hlow
-    have p1 : label (0, 4 * k + 1) % 2 = 1 := (label_4q_right 0 k 1).trans (by decide)
-    have p2 : label (0, 4 * k + 2) % 2 = 0 := (label_4q_right 0 k 2).trans (by decide)
-    have p3 : label (0, 4 * k + 3) % 2 = 0 := (label_4q_right 0 k 3).trans (by decide)
-    have p4 : label (0, 4 * k + 4) % 2 = 1 := (label_4q_right 0 k 4).trans (by decide)
-    have p5 : label (0, 4 * k + 5) % 2 = 1 := (label_4q_right 0 k 5).trans (by decide)
-    have p13 : label (1, 4 * k + 3) % 2 = 0 := (label_4q_right 1 k 3).trans (by decide)
-    let S1 := insert (0, 4 * k + 3) S
-    let S2 := insert (0, 4 * k + 4) S1
-    let S3 := insert (0, 4 * k + 2) S2
-    let S4 := insert (0, 4 * k + 1) S3
-    have g1 : advance ((0, 4 * k + 5), S) = some ((0, 4 * k + 3), S1) := by
-      have := adv_up (x := 0) (y := 4 * k + 5) (d := 2) S (by omega) (by omega)
-        (by rw [show 4 * k + 5 - 2 = 4 * k + 3 by omega]; omega)
-        (by rw [show 4 * k + 5 - 2 = 4 * k + 3 by omega]; exact hcol _ (by omega))
-      simpa [S1, show 4 * k + 5 - 2 = 4 * k + 3 by omega] using this
-    have g2 : advance ((0, 4 * k + 3), S1) = some ((0, 4 * k + 4), S2) := by
-      have := adv_down (x := 0) (y := 4 * k + 3) (d := 1) S1 (by omega)
-        (fun _ => Or.inl (by rw [show 4 * k + 3 - 1 = 4 * k + 2 by omega]; omega))
-        (fun h => by omega)
-        (Or.inl (by change label (1, 4 * k + 3) % 2 = label (0, 4 * k + 3) % 2; omega))
-        (by rw [show 4 * k + 3 + 1 = 4 * k + 4 by omega]; omega)
-        (by
-          rw [show 4 * k + 3 + 1 = 4 * k + 4 by omega]
-          simp only [S1, Finset.mem_insert, Prod.mk.injEq]
-          push_neg
-          exact ⟨fun _ => by omega, hcol _ (by omega)⟩)
-      simpa [S2, show 4 * k + 3 + 1 = 4 * k + 4 by omega] using this
-    have g3 : advance ((0, 4 * k + 4), S2) = some ((0, 4 * k + 2), S3) := by
-      have := adv_up (x := 0) (y := 4 * k + 4) (d := 2) S2 (by omega) (by omega)
-        (by rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega]; omega)
-        (by
-          rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega]
-          simp only [S2, S1, Finset.mem_insert, Prod.mk.injEq]
-          push_neg
-          exact ⟨fun _ => by omega, fun _ => by omega, hcol _ (by omega)⟩)
-      simpa [S3, show 4 * k + 4 - 2 = 4 * k + 2 by omega] using this
-    have g4 : advance ((0, 4 * k + 2), S3) = some ((0, 4 * k + 1), S4) := by
-      have := adv_up (x := 0) (y := 4 * k + 2) (d := 1) S3 (by omega) (by omega)
-        (by rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]; omega)
-        (by
-          rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]
-          simp only [S3, S2, S1, Finset.mem_insert, Prod.mk.injEq]
-          push_neg
-          exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega, hcol _ (by omega)⟩)
-      simpa [S4, show 4 * k + 2 - 1 = 4 * k + 1 by omega] using this
-    have h4 : steps ((0, 4 * (k + 1) + 1), S) 4 = some ((0, 4 * k + 1), S4) := by
-      rw [show 4 * (k + 1) + 1 = 4 * k + 5 by omega]
-      simp only [steps, Option.bind_some, g1, g2, g3, g4]
-    have hcol4 : ∀ y, y < 4 * k + 1 → (0, y) ∉ S4 := by
-      intro y hy
-      simp only [S4, S3, S2, S1, Finset.mem_insert, Prod.mk.injEq]
-      push_neg
-      exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega,
-        fun _ => by omega, hcol y (by omega)⟩
-    have hlow4 : ∀ u v, v ≤ 1 → ((u, v) ∈ S4 ↔ (u, v) = (0, 4 * k + 1)) := by
-      intro u v hv
-      simp only [S4, S3, S2, S1, Finset.mem_insert, Prod.mk.injEq, hlow u v hv]
-      constructor
-      · rintro (⟨rfl, rfl⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩) <;>
-          first | exact ⟨rfl, rfl⟩ | omega
-      · rintro ⟨rfl, rfl⟩; left; exact ⟨rfl, rfl⟩
-    obtain ⟨S', hS', hlow'⟩ := ih S4 hcol4 hlow4
-    refine ⟨S', ?_, hlow'⟩
-    have htot := steps_trans h4 hS'
-    rwa [show 4 + 4 * k = 4 * (k + 1) by omega] at htot
+    have he : i = 0 := by omega
+    subst i
+    simp [run] at ht
+    simp [squareAt, run] at hi
+    subst s
+    subst q
+    simp
+  | succ t ih =>
+    rw [run] at ht
+    cases he : run p t with
+    | none => simp [he] at ht
+    | some v =>
+      have ha : advance v = some s := by simpa [he] using ht
+      rw [(advance_spec ha).1]
+      by_cases h : i = t + 1
+      · subst i
+        have hq : s.1 = q := by
+          simpa [squareAt, run, he, ha] using hi
+        exact Finset.mem_insert.mpr (Or.inl hq.symm)
+      · exact Finset.mem_insert.mpr (Or.inr (ih he (by omega)))
 
-lemma dead_from_01 (S : Finset Square)
-    (hlow : ∀ u v : ℕ, v ≤ 1 → ((u, v) ∈ S ↔ (u, v) = (0, 1))) :
-    ∃ k, steps ((0, 1), S) k = none := by
-  apply diesCheck_sound (fun q => decide (q.2 ≤ 1)) 10 (0, 1) [(0, 1)] S
-  · intro ⟨u, v⟩ hok
-    have hv : v ≤ 1 := by simpa using hok
-    simpa [List.mem_singleton] using hlow u v hv
-  · decide
+theorem earlier_square_ne {p q : Square} {s : State} {i t : ℕ}
+    (ht : run p t = some s) (hi : squareAt p i = some q) (hit : i < t) :
+    q ≠ s.1 := by
+  cases t with
+  | zero => omega
+  | succ t =>
+    rw [run] at ht
+    cases he : run p t with
+    | none => simp [he] at ht
+    | some v =>
+      have ha : advance v = some s := by simpa [he] using ht
+      have hmem := run_visited he hi (by omega : i ≤ t)
+      intro hq
+      exact (advance_spec ha).2.2 (hq ▸ hmem)
 
-lemma case_col0 (y₀ : ℕ) (hy : 1 ≤ y₀) (S₀ : Finset Square) (hinv : InteriorInv (0, y₀) S₀) :
-    ∃ k, steps ((0, y₀), S₀) k = none := by
-  obtain ⟨k, r, hlt4, rfl⟩ : ∃ k r, r < 4 ∧ y₀ = 4 * k + 1 + r :=
-    ⟨(y₀ - 1) / 4, (y₀ - 1) % 4, by omega, by omega⟩
-  obtain ⟨hself, hrest⟩ := hinv
-  have hcol0 : ∀ y, y ≠ 4 * k + 1 + r → (0, y) ∉ S₀ := by
-    intro y hyne hmem
-    rcases hrest (0, y) hmem with h1 | h2
-    · simp at h1; exact hyne h1
+theorem escape_from_topBlock {p : Square} {t : ℕ} {s : State}
+    (ht : run p t = some s) (hs : TopBlock 0 s) :
+    squareAt p t = some (1, 0) ∧
+      (∀ n < t, ∀ x : ℕ, squareAt p n ≠ some (x, 0)) ∧
+      ∀ n, squareAt p (t + n) = squareAt (1, 0) n := by
+  have hstart : s.1 = (1, 0) := hs.1
+  refine ⟨by simp [squareAt, ht, hstart], ?_, ?_⟩
+  · intro n hn x hx
+    have hm := (hs.2 x).mp (run_visited ht hx hn.le)
+    have he : x = 1 := by simpa using hm
+    exact earlier_square_ne ht hx hn (by rw [hstart, he])
+  · intro n
+    rw [top_squareAt ht hs, square_two_top]
+
+end A324274
+
+namespace A324274
+
+open OMA.S_oeis_a324274
+
+/-- A state from which the move rule eventually has no eligible destination. -/
+inductive Stops : State → Prop where
+  | final {s : State} : advance s = none → Stops s
+  | step {s r : State} : advance s = some r → Stops r → Stops s
+
+theorem Stops.not_infinite {s : State} (hs : Stops s) {p : Square} {t : ℕ}
+    (ht : run p t = some s) : ¬ Infinite p := by
+  induction hs generalizing t with
+  | final h =>
+    intro hinf
+    have hn : run p (t + 1) = none := by simp [run, ht, h]
+    have hh := hinf (t + 1)
+    simp [squareAt, hn] at hh
+  | step h _ ih =>
+    apply ih (t := t + 1)
+    simp [run, ht, h]
+
+private theorem three_one_stops (v : Finset Square)
+    (hv : ∀ x : ℕ, (x, 0) ∉ v) : Stops ((3, 1), v) := by
+  apply Stops.step (r := ((3, 0), insert (3, 0) v))
+  · simp [advance, destinations, label, hv]
+  apply Stops.step (r := ((1, 0), insert (1, 0) (insert (3, 0) v)))
+  · simp [advance, destinations, label, hv]
+  apply Stops.step (r := ((0, 0), insert (0, 0) (insert (1, 0) (insert (3, 0) v))))
+  · simp [advance, destinations, label, hv]
+  apply Stops.step (r := ((2, 0), insert (2, 0) (insert (0, 0) (insert (1, 0) (insert (3, 0) v)))))
+  · simp [advance, destinations, label, hv]
+  apply Stops.final
+  simp [advance, destinations, label]
+
+/-- The short common tail for descents that arrive at the upper-left edge. -/
+theorem row_one_stops (v : Finset Square)
+    (hv : ∀ q ∈ v, q = (0, 1) ∨ 2 ≤ q.2) :
+    Stops ((0, 1), v) := by
+  have fresh (q : Square) (hne : q ≠ (0, 1)) (hrow : q.2 < 2) : q ∉ v := by
+    intro h
+    rcases hv q h with he | he
+    · exact hne he
     · omega
-  have hlow0 : ∀ u v, v ≤ 1 → ((u, v) ∈ S₀ ↔ (u, v) = (0, 4 * k + 1 + r)) := by
-    intro u v hv
-    constructor
-    · intro hmem
-      rcases hrest (u, v) hmem with h1 | h2
-      · exact h1
-      · omega
-    · intro h; rw [h]; exact hself
-  have finish : ∀ m S1, steps ((0, 4 * k + 1 + r), S₀) m = some ((0, 4 * k + 1), S1) →
-      (∀ y, y < 4 * k + 1 → (0, y) ∉ S1) →
-      (∀ u v, v ≤ 1 → ((u, v) ∈ S1 ↔ (u, v) = (0, 4 * k + 1))) →
-      ∃ n, steps ((0, 4 * k + 1 + r), S₀) n = none := by
-    intro m S1 hm hc hl
-    obtain ⟨S', hS', hlow'⟩ := col0_up_block k S1 hc hl
-    obtain ⟨n, hn⟩ := dead_from_01 S' hlow'
-    exact ⟨m + 4 * k + n, steps_none_trans (steps_trans hm hS') hn⟩
-  have p1 : label (0, 4 * k + 1) % 2 = 1 := (label_4q_right 0 k 1).trans (by decide)
-  have p2 : label (0, 4 * k + 2) % 2 = 0 := (label_4q_right 0 k 2).trans (by decide)
-  have p3 : label (0, 4 * k + 3) % 2 = 0 := (label_4q_right 0 k 3).trans (by decide)
-  have p4 : label (0, 4 * k + 4) % 2 = 1 := (label_4q_right 0 k 4).trans (by decide)
-  have p13 : label (1, 4 * k + 3) % 2 = 0 := (label_4q_right 1 k 3).trans (by decide)
-  have hr : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
-  rcases hr with rfl | rfl | rfl | rfl
-  · exact finish 0 S₀ rfl (fun y hy => hcol0 y (by omega)) hlow0
-  · let S1 := insert (0, 4 * k + 1) S₀
-    have g1 : advance ((0, 4 * k + 2), S₀) = some ((0, 4 * k + 1), S1) := by
-      have := adv_up (x := 0) (y := 4 * k + 2) (d := 1) S₀ (by omega) (by omega)
-        (by rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]; omega)
-        (by rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]; exact hcol0 _ (by omega))
-      simpa [S1, show 4 * k + 2 - 1 = 4 * k + 1 by omega] using this
-    apply finish 1 S1 (by simp [steps, g1])
-    · intro y hy; simp only [S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-      exact ⟨fun _ => by omega, hcol0 y (by omega)⟩
-    · intro u v hv; simp only [S1, Finset.mem_insert, Prod.mk.injEq, hlow0 u v hv]
-      constructor
-      · rintro (⟨rfl, rfl⟩ | ⟨rfl, h⟩) <;> first | exact ⟨rfl, rfl⟩ | omega
-      · rintro ⟨rfl, rfl⟩; left; exact ⟨rfl, rfl⟩
-  · let S1 := insert (0, 4 * k + 4) S₀
-    let S2 := insert (0, 4 * k + 2) S1
-    let S3 := insert (0, 4 * k + 1) S2
-    have g1 : advance ((0, 4 * k + 3), S₀) = some ((0, 4 * k + 4), S1) := by
-      have := adv_down (x := 0) (y := 4 * k + 3) (d := 1) S₀ (by omega)
-        (fun _ => Or.inl (by rw [show 4 * k + 3 - 1 = 4 * k + 2 by omega]; omega))
-        (fun h => by omega)
-        (Or.inl (by change label (1, 4 * k + 3) % 2 = label (0, 4 * k + 3) % 2; omega))
-        (by rw [show 4 * k + 3 + 1 = 4 * k + 4 by omega]; omega)
-        (by rw [show 4 * k + 3 + 1 = 4 * k + 4 by omega]; exact hcol0 _ (by omega))
-      simpa [S1, show 4 * k + 3 + 1 = 4 * k + 4 by omega] using this
-    have g2 : advance ((0, 4 * k + 4), S1) = some ((0, 4 * k + 2), S2) := by
-      have := adv_up (x := 0) (y := 4 * k + 4) (d := 2) S1 (by omega) (by omega)
-        (by rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega]; omega)
-        (by
-          rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega]
-          simp only [S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, hcol0 _ (by omega)⟩)
-      simpa [S2, show 4 * k + 4 - 2 = 4 * k + 2 by omega] using this
-    have g3 : advance ((0, 4 * k + 2), S2) = some ((0, 4 * k + 1), S3) := by
-      have := adv_up (x := 0) (y := 4 * k + 2) (d := 1) S2 (by omega) (by omega)
-        (by rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]; omega)
-        (by
-          rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]
-          simp only [S2, S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, fun _ => by omega, hcol0 _ (by omega)⟩)
-      simpa [S3, show 4 * k + 2 - 1 = 4 * k + 1 by omega] using this
-    apply finish 3 S3 (by simp [steps, g1, g2, g3])
-    · intro y hy; simp only [S3, S2, S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-      exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega, hcol0 y (by omega)⟩
-    · intro u v hv; simp only [S3, S2, S1, Finset.mem_insert, Prod.mk.injEq, hlow0 u v hv]
-      constructor
-      · rintro (⟨rfl, rfl⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩) <;> first | exact ⟨rfl, rfl⟩ | omega
-      · rintro ⟨rfl, rfl⟩; left; exact ⟨rfl, rfl⟩
-  · let S1 := insert (0, 4 * k + 2) S₀
-    let S2 := insert (0, 4 * k + 1) S1
-    have g1 : advance ((0, 4 * k + 4), S₀) = some ((0, 4 * k + 2), S1) := by
-      have := adv_up (x := 0) (y := 4 * k + 4) (d := 2) S₀ (by omega) (by omega)
-        (by rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega]; omega)
-        (by rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega]; exact hcol0 _ (by omega))
-      simpa [S1, show 4 * k + 4 - 2 = 4 * k + 2 by omega] using this
-    have g2 : advance ((0, 4 * k + 2), S1) = some ((0, 4 * k + 1), S2) := by
-      have := adv_up (x := 0) (y := 4 * k + 2) (d := 1) S1 (by omega) (by omega)
-        (by rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]; omega)
-        (by
-          rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]
-          simp only [S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, hcol0 _ (by omega)⟩)
-      simpa [S2, show 4 * k + 2 - 1 = 4 * k + 1 by omega] using this
-    apply finish 2 S2 (by simp [steps, g1, g2])
-    · intro y hy; simp only [S2, S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-      exact ⟨fun _ => by omega, fun _ => by omega, hcol0 y (by omega)⟩
-    · intro u v hv; simp only [S2, S1, Finset.mem_insert, Prod.mk.injEq, hlow0 u v hv]
-      constructor
-      · rintro (⟨rfl, rfl⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩) <;> first | exact ⟨rfl, rfl⟩ | omega
-      · rintro ⟨rfl, rfl⟩; left; exact ⟨rfl, rfl⟩
+  have h21 := fresh (2, 1) (by decide) (by decide)
+  have h11 := fresh (1, 1) (by decide) (by decide)
+  have h31 := fresh (3, 1) (by decide) (by decide)
+  apply Stops.step (r := ((2, 1), insert (2, 1) v))
+  · simp [advance, destinations, label, h21]
+  apply Stops.step (r := ((1, 1), insert (1, 1) (insert (2, 1) v)))
+  · simp [advance, destinations, label, h11]
+  apply Stops.step (r := ((3, 1), insert (3, 1) (insert (1, 1) (insert (2, 1) v))))
+  · simp [advance, destinations, label, h31]
+  apply three_one_stops
+  intro x
+  simp only [Finset.mem_insert, Prod.mk.injEq, Nat.zero_ne_one, and_false,
+    false_or]
+  exact fresh (x, 0) (by simp) (by change 0 < 2; decide)
 
-/-! ## Shared loops for Cases C and D -/
+private theorem left_1 (k : ℕ) : label (0, 4 * k + 1) % 2 = 1 := by
+  rw [label_parity]
+  simp [Nat.add_mod, Nat.mul_mod]
 
-lemma row0_left_block : ∀ k : ℕ, ∀ S : Finset Square,
-    (∀ x : ℕ, x < 4 * k + 2 → (x, 0) ∉ S) →
-    ∃ S' : Finset Square,
-      steps ((4 * k + 3, 0), S) (4 * k) = some ((3, 0), S') ∧
-      (∀ x : ℕ, (x, 0) ∈ S' ↔ (x, 0) ∈ S ∨ (2 ≤ x ∧ x < 4 * k + 2)) ∧
-      (∀ q : Square, q.2 ≠ 0 → (q ∈ S' ↔ q ∈ S)) := by
-  intro k
-  induction k with
+private theorem left_2 (k : ℕ) : label (0, 4 * k + 2) % 2 = 0 := by
+  rw [label_parity]
+  simp [Nat.add_mod, Nat.mul_mod]
+
+private theorem left_3 (k : ℕ) : label (0, 4 * k + 3) % 2 = 0 := by
+  rw [label_parity]
+  simp [Nat.add_mod, Nat.mul_mod]
+
+private theorem left_4 (k : ℕ) : label (0, 4 * k + 4) % 2 = 1 := by
+  rw [label_parity]
+  simp [Nat.add_mod, Nat.mul_mod]
+
+/-- At a left-edge turn, all predecessor rows are at least two higher. -/
+def LeftHistory (k : ℕ) (v : Finset Square) : Prop :=
+  ∀ q ∈ v, q = (0, 4 * k + 3) ∨ 4 * k + 5 ≤ q.2
+
+theorem left_edge_stops (k : ℕ) (v : Finset Square) (hv : LeftHistory k v) :
+    Stops ((0, 4 * k + 3), v) := by
+  induction k generalizing v with
   | zero =>
-    intro S _
-    exact ⟨S, rfl, fun x => ⟨Or.inl, fun h => h.elim id (fun h => by omega)⟩, fun _ _ => Iff.rfl⟩
-  | succ k ih =>
-    intro S h0
-    have p1 : label (4 * k + 1, 0) % 2 = 0 := (label_4q_left k 1 0).trans (by decide)
-    have p2 : label (4 * k + 2, 0) % 2 = 0 := (label_4q_left k 2 0).trans (by decide)
-    have p3 : label (4 * k + 3, 0) % 2 = 1 := (label_4q_left k 3 0).trans (by decide)
-    have p4 : label (4 * k + 4, 0) % 2 = 1 := (label_4q_left k 4 0).trans (by decide)
-    have p5 : label (4 * k + 5, 0) % 2 = 0 := (label_4q_left k 5 0).trans (by decide)
-    have p7 : label (4 * k + 7, 0) % 2 = 1 := (label_4q_left k 7 0).trans (by decide)
-    let S1 := insert (4 * k + 5, 0) S
-    let S2 := insert (4 * k + 4, 0) S1
-    let S3 := insert (4 * k + 2, 0) S2
-    let S4 := insert (4 * k + 3, 0) S3
-    have g1 : advance ((4 * k + 7, 0), S) = some ((4 * k + 5, 0), S1) := by
-      have := adv_left (x := 4 * k + 7) (y := 0) (d := 2) S (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * k + 7 - 2 = 4 * k + 5 by omega]; omega)
-        (by rw [show 4 * k + 7 - 2 = 4 * k + 5 by omega]; exact h0 _ (by omega))
-      simpa [S1, show 4 * k + 7 - 2 = 4 * k + 5 by omega] using this
-    have g2 : advance ((4 * k + 5, 0), S1) = some ((4 * k + 4, 0), S2) := by
-      have := adv_left (x := 4 * k + 5) (y := 0) (d := 1) S1 (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * k + 5 - 1 = 4 * k + 4 by omega]; omega)
-        (by
-          rw [show 4 * k + 5 - 1 = 4 * k + 4 by omega]
-          simp only [S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, h0 _ (by omega)⟩)
-      simpa [S2, show 4 * k + 5 - 1 = 4 * k + 4 by omega] using this
-    have g3 : advance ((4 * k + 4, 0), S2) = some ((4 * k + 2, 0), S3) := by
-      have := adv_left (x := 4 * k + 4) (y := 0) (d := 2) S2 (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega]; omega)
-        (by
-          rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega]
-          simp only [S2, S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, fun _ => by omega, h0 _ (by omega)⟩)
-      simpa [S3, show 4 * k + 4 - 2 = 4 * k + 2 by omega] using this
-    have g4 : advance ((4 * k + 2, 0), S3) = some ((4 * k + 3, 0), S4) := by
-      have := adv_right (x := 4 * k + 2) (y := 0) (d := 1) S3 (by omega) (fun h => by omega)
-        (fun _ => Or.inl (by rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]; omega))
-        (by rw [show 4 * k + 2 + 1 = 4 * k + 3 by omega]; omega)
-        (by
-          rw [show 4 * k + 2 + 1 = 4 * k + 3 by omega]
-          simp only [S3, S2, S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega, h0 _ (by omega)⟩)
-      simpa [S4, show 4 * k + 2 + 1 = 4 * k + 3 by omega] using this
-    have h4 : steps ((4 * (k + 1) + 3, 0), S) 4 = some ((4 * k + 3, 0), S4) := by
-      rw [show 4 * (k + 1) + 3 = 4 * k + 7 by omega]
-      simp only [steps, Option.bind_some, g1, g2, g3, g4]
-    have h0' : ∀ x, x < 4 * k + 2 → (x, 0) ∉ S4 := by
-      intro x hx
-      simp only [S4, S3, S2, S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-      exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega,
-        fun _ => by omega, h0 x (by omega)⟩
-    obtain ⟨S', hS', hr0, hother⟩ := ih S4 h0'
-    refine ⟨S', ?_, ?_, ?_⟩
-    · have htot := steps_trans h4 hS'
-      rwa [show 4 + 4 * k = 4 * (k + 1) by omega] at htot
-    · intro x
-      by_cases hS : (x, 0) ∈ S <;>
-        simp [hr0 x, S4, S3, S2, S1, hS] <;> omega
-    · intro q hq
-      rw [hother q hq]
-      simp only [S4, S3, S2, S1, Finset.mem_insert]
-      have hne : ∀ a : ℕ, q ≠ (a, 0) := fun a h => hq (by rw [h])
-      simp [hne]
-
-lemma row0_finish_and_turn (S : Finset Square)
-    (h00 : (0, 0) ∉ S) (h10 : (1, 0) ∉ S) (h20 : (2, 0) ∈ S)
-    (h02 : (0, 2) ∉ S) (h1 : ∀ x ≤ 3, (x, 1) ∉ S) :
-    ∃ S' : Finset Square,
-      steps ((3, 0), S) 7 = some ((3, 1), S') ∧
-      (∀ x : ℕ, (x, 0) ∈ S' ↔ (x, 0) ∈ S ∨ x ≤ 1) ∧
-      (∀ x : ℕ, (x, 1) ∈ S' ↔ (x, 1) ∈ S ∨ x ≤ 3) ∧
-      (∀ x : ℕ, (x, 2) ∈ S' ↔ (x, 2) ∈ S ∨ x = 0) ∧
-      (∀ q : Square, 3 ≤ q.2 → (q ∈ S' ↔ q ∈ S)) := by
-  let S1 := insert (1, 0) S
-  let S2 := insert (0, 0) S1
-  let S3 := insert (0, 2) S2
-  let S4 := insert (0, 1) S3
-  let S5 := insert (2, 1) S4
-  let S6 := insert (1, 1) S5
-  let S7 := insert (3, 1) S6
-  have g1 : advance ((3, 0), S) = some ((1, 0), S1) := by
-    simpa [S1] using adv_left (x := 3) (y := 0) (d := 2) S (by decide) (fun h => by omega) (by omega)
-      (by decide) h10
-  have g2 : advance ((1, 0), S1) = some ((0, 0), S2) := by
-    simpa [S2] using adv_left (x := 1) (y := 0) (d := 1) S1 (by decide) (fun h => by omega) (by omega)
-      (by decide) (by simp [S1, h00])
-  have g3 : advance ((0, 0), S2) = some ((0, 2), S3) := by
-    simpa [S3] using adv_down (x := 0) (y := 0) (d := 2) S2 (by decide) (fun h => by omega) (fun h => by omega)
-      (Or.inr (by simp [S2, S1, h20])) (by decide) (by simp [S2, S1, h02])
-  have g4 : advance ((0, 2), S3) = some ((0, 1), S4) := by
-    simpa [S4] using adv_up (x := 0) (y := 2) (d := 1) S3 (by decide) (by omega)
-      (by decide) (by simp [S3, S2, S1, h1 0 (by omega)])
-  have g5 : advance ((0, 1), S4) = some ((2, 1), S5) := by
-    simpa [S5] using adv_right (x := 0) (y := 1) (d := 2) S4 (by decide) (fun h => by omega) (fun h => by omega)
-      (by decide) (by simp [S4, S3, S2, S1, h1 2 (by omega)])
-  have g6 : advance ((2, 1), S5) = some ((1, 1), S6) := by
-    simpa [S6] using adv_left (x := 2) (y := 1) (d := 1) S5 (by decide) (fun _ => Or.inl (by decide)) (by omega)
-      (by decide) (by simp [S5, S4, S3, S2, S1, h1 1 (by omega)])
-  have g7 : advance ((1, 1), S6) = some ((3, 1), S7) := by
-    simpa [S7] using adv_right (x := 1) (y := 1) (d := 2) S6 (by decide) (fun h => by omega) (fun h => by omega)
-      (by decide) (by simp [S6, S5, S4, S3, S2, S1, h1 3 (by omega)])
-  refine ⟨S7, by simp [steps, g1, g2, g3, g4, g5, g6, g7], ?_, ?_, ?_, ?_⟩
-  · intro x; by_cases hS : (x, 0) ∈ S <;> simp [S7, S6, S5, S4, S3, S2, S1, hS] <;> omega
-  · intro x; by_cases hS : (x, 1) ∈ S <;> simp [S7, S6, S5, S4, S3, S2, S1, hS] <;> omega
-  · intro x; by_cases hS : (x, 2) ∈ S <;> simp [S7, S6, S5, S4, S3, S2, S1, hS] <;> omega
-  · intro q hq
-    simp only [S7, S6, S5, S4, S3, S2, S1, Finset.mem_insert]
-    have hne : ∀ a b, b ≤ 2 → q ≠ (a, b) := fun a b hb h => by rw [h] at hq; omega
-    simp [hne 3 1 (by omega), hne 1 1 (by omega), hne 2 1 (by omega), hne 0 1 (by omega),
-      hne 0 2 (by omega), hne 0 0 (by omega), hne 1 0 (by omega)]
-
-lemma row1_right_block : ∀ m : ℕ, ∀ S : Finset Square,
-    (∀ j : ℕ, j < m → (4 * j + 3, 0) ∈ S) →
-    (∀ x : ℕ, x < 4 → (x, 1) ∈ S) →
-    (∀ x : ℕ, 4 ≤ x → x < 4 * m + 4 → (x, 1) ∉ S) →
-    ∃ S' : Finset Square,
-      steps ((3, 1), S) (4 * m) = some ((4 * m + 3, 1), S') ∧
-      (∀ x : ℕ, (x, 1) ∈ S' ↔ (x, 1) ∈ S ∨ x < 4 * m + 4) ∧
-      (∀ q : Square, q.2 ≠ 1 → (q ∈ S' ↔ q ∈ S)) := by
-  intro m
-  induction m with
-  | zero =>
-    intro S _ hlo _
-    refine ⟨S, rfl, fun x => ?_, fun _ _ => Iff.rfl⟩
-    exact ⟨Or.inl, fun h => h.elim id (hlo x)⟩
-  | succ m ih =>
-    intro S h0 hlo hhi
-    obtain ⟨S1, hS1, hr1, hother⟩ :=
-      ih S (fun j hj => h0 j (by omega)) hlo (fun x h4 hx => hhi x h4 (by omega))
-    have p2 : label (4 * m + 2, 1) % 2 = 0 := (label_4q_left m 2 1).trans (by decide)
-    have p3 : label (4 * m + 3, 1) % 2 = 0 := (label_4q_left m 3 1).trans (by decide)
-    have p4 : label (4 * m + 4, 1) % 2 = 1 := (label_4q_left m 4 1).trans (by decide)
-    have p5 : label (4 * m + 5, 1) % 2 = 1 := (label_4q_left m 5 1).trans (by decide)
-    have p6 : label (4 * m + 6, 1) % 2 = 0 := (label_4q_left m 6 1).trans (by decide)
-    have p7 : label (4 * m + 7, 1) % 2 = 0 := (label_4q_left m 7 1).trans (by decide)
-    have p60 : label (4 * m + 6, 0) % 2 = 0 := (label_4q_left m 6 0).trans (by decide)
-    let Sa := insert (4 * m + 4, 1) S1
-    let Sb := insert (4 * m + 6, 1) Sa
-    let Sc := insert (4 * m + 5, 1) Sb
-    let Sd := insert (4 * m + 7, 1) Sc
-    have h4m30 : (4 * m + 3, 0) ∈ S1 := (hother (4 * m + 3, 0) (by simp)).mpr (h0 m (by omega))
-    have hnot : ∀ x, 4 * m + 4 ≤ x → x < 4 * m + 8 → (x, 1) ∉ S1 := by
-      intro x hx1 hx2 hmem
-      rcases (hr1 x).mp hmem with hs | hlt
-      · exact hhi x (by omega) (by omega) hs
-      · omega
-    have g1 : advance ((4 * m + 3, 1), S1) = some ((4 * m + 4, 1), Sa) := by
-      have := adv_right (x := 4 * m + 3) (y := 1) (d := 1) S1 (by omega)
-        (fun _ => Or.inr h4m30)
-        (fun _ => Or.inl (by rw [show 4 * m + 3 - 1 = 4 * m + 2 by omega]; omega))
-        (by rw [show 4 * m + 3 + 1 = 4 * m + 4 by omega]; omega)
-        (by rw [show 4 * m + 3 + 1 = 4 * m + 4 by omega]; exact hnot _ (by omega) (by omega))
-      simpa [Sa, show 4 * m + 3 + 1 = 4 * m + 4 by omega] using this
-    have g2 : advance ((4 * m + 4, 1), Sa) = some ((4 * m + 6, 1), Sb) := by
-      have := adv_right (x := 4 * m + 4) (y := 1) (d := 2) Sa (by omega)
-        (fun h => by omega)
-        (fun _ => Or.inr (Finset.mem_insert_of_mem ((hr1 _).mpr (Or.inr (by omega)))))
-        (by rw [show 4 * m + 4 + 2 = 4 * m + 6 by omega]; omega)
-        (by
-          rw [show 4 * m + 4 + 2 = 4 * m + 6 by omega]
-          simp only [Sa, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, hnot _ (by omega) (by omega)⟩)
-      simpa [Sb, show 4 * m + 4 + 2 = 4 * m + 6 by omega] using this
-    have g3 : advance ((4 * m + 6, 1), Sb) = some ((4 * m + 5, 1), Sc) := by
-      have := adv_left (x := 4 * m + 6) (y := 1) (d := 1) Sb (by omega)
-        (fun _ => Or.inl (by change label (4 * m + 6, 0) % 2 = label (4 * m + 6, 1) % 2; omega)) (by omega)
-        (by rw [show 4 * m + 6 - 1 = 4 * m + 5 by omega]; omega)
-        (by
-          rw [show 4 * m + 6 - 1 = 4 * m + 5 by omega]
-          simp only [Sb, Sa, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, fun _ => by omega, hnot _ (by omega) (by omega)⟩)
-      simpa [Sc, show 4 * m + 6 - 1 = 4 * m + 5 by omega] using this
-    have g4 : advance ((4 * m + 5, 1), Sc) = some ((4 * m + 7, 1), Sd) := by
-      have := adv_right (x := 4 * m + 5) (y := 1) (d := 2) Sc (by omega)
-        (fun h => by omega)
-        (fun _ => Or.inr (by
-          simp only [Sc, Sb, Sa, Finset.mem_insert]
-          right; right; right
-          exact (hr1 _).mpr (Or.inr (by omega))))
-        (by rw [show 4 * m + 5 + 2 = 4 * m + 7 by omega]; omega)
-        (by
-          rw [show 4 * m + 5 + 2 = 4 * m + 7 by omega]
-          simp only [Sc, Sb, Sa, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega, hnot _ (by omega) (by omega)⟩)
-      simpa [Sd, show 4 * m + 5 + 2 = 4 * m + 7 by omega] using this
-    refine ⟨Sd, ?_, ?_, ?_⟩
-    · rw [show 4 * (m + 1) = 4 * m + 1 + 1 + 1 + 1 by omega]
-      simp only [steps, hS1, Option.bind_some, g1, g2, g3, g4]
-    · intro x
-      by_cases hS : (x, 1) ∈ S <;>
-        simp [Sd, Sc, Sb, Sa, hr1 x, hS] <;> omega
-    · intro q hq
-      simp only [Sd, Sc, Sb, Sa, Finset.mem_insert]
-      have hne : ∀ a : ℕ, q ≠ (a, 1) := fun a h => hq (by rw [h])
-      simp [hne, hother q hq]
-
-/-! ## Case C: Row `y = 0` (`x₀ ≥ 2`) terminates -/
-
-lemma small_boundary_dead (x₀ y₀ : ℕ) (S₀ : Finset Square)
-    (hinv : InteriorInv (x₀, y₀) S₀) (fuel : ℕ)
-    (hchk : diesCheck (fun q => decide (q.2 < 2 ∨ q.1 < x₀)) fuel (x₀, y₀) [(x₀, y₀)] = true) :
-    ∃ k, steps ((x₀, y₀), S₀) k = none := by
-  obtain ⟨hself, hrest⟩ := hinv
-  apply diesCheck_sound (fun q => decide (q.2 < 2 ∨ q.1 < x₀)) fuel (x₀, y₀) [(x₀, y₀)] S₀
-  · intro q hok
-    have hq : q.2 < 2 ∨ q.1 < x₀ := by simpa using hok
-    simp only [List.mem_singleton]
-    constructor
-    · intro hmem
-      rcases hrest q hmem with rfl | h2
-      · rfl
-      · omega
-    · intro h; rw [h]; exact hself
-  · exact hchk
-
-lemma case_row0 (x₀ : ℕ) (hx : 2 ≤ x₀) (S₀ : Finset Square) (hinv : InteriorInv (x₀, 0) S₀) :
-    ∃ k, steps ((x₀, 0), S₀) k = none := by
-  by_cases h2 : x₀ = 2
-  · subst h2; exact small_boundary_dead 2 0 S₀ hinv 20 (by decide)
-  by_cases h3 : x₀ = 3
-  · subst h3; exact small_boundary_dead 3 0 S₀ hinv 10 (by decide)
-  have hx4 : 4 ≤ x₀ := by omega
-  obtain ⟨hself, hrest⟩ := hinv
-  have hr0_init : ∀ x, (x, 0) ∈ S₀ ↔ x = x₀ := by
-    intro x
-    constructor
-    · intro hmem
-      rcases hrest (x, 0) hmem with h1 | h2
-      · simpa using h1
-      · omega
-    · intro h; rw [h]; exact hself
-  have hr1_init : ∀ x, (x, 1) ∉ S₀ := by
-    intro x hmem
-    rcases hrest (x, 1) hmem with h1 | h2
-    · simp at h1
-    · omega
-  have h02_init : (0, 2) ∉ S₀ := by
-    intro hmem
-    rcases hrest (0, 2) hmem with h1 | h2
-    · simp at h1
-    · omega
-  -- Helper: from (4k+3, 0) with (2,0) visited (either k ≥ 1 or already in S), reach (4k+7, 1)
-  have march_to_top : ∀ (k : ℕ) (S : Finset Square),
-      (∀ x, x < 4 * k + 2 → (x, 0) ∉ S) →
-      (k = 0 → (2, 0) ∈ S) →
-      ((4 * k + 3, 0) ∈ S) →
-      (∀ x, (x, 1) ∉ S) →
-      (0, 2) ∉ S →
-      ∃ S' : Finset Square,
-        steps ((4 * k + 3, 0), S) (4 * k + 7 + 4 * (k + 1)) = some ((4 * (k + 1) + 3, 1), S') ∧
-        (∀ x, (x, 0) ∈ S' ↔ (x, 0) ∈ S ∨ x < 4 * k + 2) ∧
-        (∀ x, (x, 1) ∈ S' ↔ x < 4 * (k + 1) + 4) := by
-    intro k S hlt hk0 h4k3 hr1 h02
-    obtain ⟨S1, hS1, h1r0, h1oth⟩ := row0_left_block k S hlt
-    have h20 : (2, 0) ∈ S1 := by
-      rw [h1r0 2]
-      by_cases hk : k = 0
-      · exact Or.inl (hk0 hk)
+    have h4 : (0, 4) ∉ v := by
+      intro h
+      rcases hv _ h with he | he <;> contradiction
+    have h2 : (0, 2) ∉ v := by
+      intro h
+      rcases hv _ h with he | he <;> contradiction
+    have h1 : (0, 1) ∉ v := by
+      intro h
+      rcases hv _ h with he | he <;> contradiction
+    apply Stops.step (r := ((0, 4), insert (0, 4) v))
+    · simp [advance, destinations, label, h4]
+    apply Stops.step (r := ((0, 2), insert (0, 2) (insert (0, 4) v)))
+    · simp [advance, destinations, label, h2]
+    apply Stops.step (r := ((0, 1), insert (0, 1) (insert (0, 2) (insert (0, 4) v))))
+    · simp [advance, destinations, label, h1]
+    apply row_one_stops
+    intro q hq
+    simp only [Finset.mem_insert] at hq
+    rcases hq with rfl | rfl | rfl | hq
+    · exact Or.inl rfl
+    · exact Or.inr (by decide)
+    · exact Or.inr (by decide)
+    · rcases hv q hq with rfl | hq
+      · exact Or.inr (by decide)
       · exact Or.inr (by omega)
-    obtain ⟨S2, hS2, h2r0, h2r1, _, _⟩ := row0_finish_and_turn S1
-      (by rw [h1r0 0]; push_neg; exact ⟨hlt 0 (by omega), by omega⟩)
-      (by rw [h1r0 1]; push_neg; exact ⟨hlt 1 (by omega), by omega⟩)
-      h20
-      (by rw [h1oth (0, 2) (by decide)]; exact h02)
-      (fun x _ => by rw [h1oth (x, 1) (by simp)]; exact hr1 x)
-    have h2r0' : ∀ x, (x, 0) ∈ S2 ↔ (x, 0) ∈ S ∨ x < 4 * k + 2 := by
-      intro x; by_cases hS : (x, 0) ∈ S <;> simp [h2r0 x, h1r0 x, hS] <;> omega
-    have h2r1' : ∀ x, (x, 1) ∈ S2 ↔ x ≤ 3 := by
-      intro x; rw [h2r1 x, h1oth (x, 1) (by simp)]
-      simp [hr1 x]
-    obtain ⟨S3, hS3, h3r1, h3oth⟩ := row1_right_block (k + 1) S2
-      (fun j hj => by
-        rw [h2r0' (4 * j + 3)]
-        by_cases hjk : j = k
-        · subst hjk; exact Or.inl h4k3
-        · exact Or.inr (by omega))
-      (fun x hx => (h2r1' x).mpr (by omega))
-      (fun x h4 _ => by rw [h2r1' x]; omega)
-    refine ⟨S3, steps_trans (steps_trans hS1 hS2) hS3, ?_, ?_⟩
-    · intro x; rw [h3oth (x, 0) (by simp), h2r0' x]
-    · intro x; rw [h3r1 x, h2r1' x]; omega
-  -- Split x₀ ≥ 4 into 4 residues: 4k+4 (k≥0), 4k+5 (k≥0), 4k+2 (k≥1), 4k+3 (k≥1)
-  have hmod : x₀ % 4 = 0 ∨ x₀ % 4 = 1 ∨ x₀ % 4 = 2 ∨ x₀ % 4 = 3 := by omega
-  rcases hmod with hm | hm | hm | hm
-  · -- x₀ = 4k + 4 (k ≥ 0)
-    obtain ⟨k, rfl⟩ : ∃ k, x₀ = 4 * k + 4 := ⟨x₀ / 4 - 1, by omega⟩
-    have p2 : label (4 * k + 2, 0) % 2 = 0 := (label_4q_left k 2 0).trans (by decide)
-    have p1 : label (4 * k + 1, 0) % 2 = 0 := (label_4q_left k 1 0).trans (by decide)
-    have p3 : label (4 * k + 3, 0) % 2 = 1 := (label_4q_left k 3 0).trans (by decide)
-    have p4 : label (4 * k + 4, 0) % 2 = 1 := (label_4q_left k 4 0).trans (by decide)
-    let Sa := insert (4 * k + 2, 0) S₀
-    let Sb := insert (4 * k + 3, 0) Sa
-    have e1 : advance ((4 * k + 4, 0), S₀) = some ((4 * k + 2, 0), Sa) := by
-      have := adv_left (x := 4 * k + 4) (y := 0) (d := 2) S₀ (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega]; omega)
-        (by rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega, hr0_init]; omega)
-      simpa [Sa, show 4 * k + 4 - 2 = 4 * k + 2 by omega] using this
-    have e2 : advance ((4 * k + 2, 0), Sa) = some ((4 * k + 3, 0), Sb) := by
-      have := adv_right (x := 4 * k + 2) (y := 0) (d := 1) Sa (by omega) (fun h => by omega)
-        (fun _ => Or.inl (by rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]; omega))
-        (by rw [show 4 * k + 2 + 1 = 4 * k + 3 by omega]; omega)
-        (by
-          rw [show 4 * k + 2 + 1 = 4 * k + 3 by omega]
-          simp only [Sa, Finset.mem_insert, Prod.mk.injEq, hr0_init]; omega)
-      simpa [Sb, show 4 * k + 2 + 1 = 4 * k + 3 by omega] using this
-    obtain ⟨S', hS', hr0', hr1'⟩ := march_to_top k Sb
-      (fun x hx => by simp only [Sb, Sa, Finset.mem_insert, Prod.mk.injEq, hr0_init]; omega)
-      (fun hk => by subst hk; simp [Sb, Sa])
-      (by simp [Sb])
-      (fun x => by simp [Sb, Sa, hr1_init x])
-      (by simp [Sb, Sa, h02_init])
-    have hr0'' : ∀ x, (x, 0) ∈ S' ↔ x ≤ 4 * k + 4 := by
-      intro x; rw [hr0' x]; simp only [Sb, Sa, Finset.mem_insert, Prod.mk.injEq, and_true, hr0_init]; omega
-    -- At (4m+3, 1) with m = k + 1: step UP to (4m+3, 0), LEFT to (4m+1, 0), DEAD!
-    set m := k + 1
-    have pm31 : label (4 * m + 3, 1) % 2 = 0 := (label_4q_left m 3 1).trans (by decide)
-    have pm30 : label (4 * m + 3, 0) % 2 = 1 := (label_4q_left m 3 0).trans (by decide)
-    have pm10 : label (4 * m + 1, 0) % 2 = 0 := (label_4q_left m 1 0).trans (by decide)
-    have pm20 : label (4 * m + 2, 0) % 2 = 0 := (label_4q_left m 2 0).trans (by decide)
-    let T1 := insert (4 * m + 3, 0) S'
-    let T2 := insert (4 * m + 1, 0) T1
-    have d1 : advance ((4 * m + 3, 1), S') = some ((4 * m + 3, 0), T1) := by
-      simpa [T1] using adv_up (x := 4 * m + 3) (y := 1) (d := 1) S' (by omega) (by omega)
-        (by change label (4 * m + 3, 0) % 2 ≠ label (4 * m + 3, 1) % 2; omega)
-        (by change (4 * m + 3, 0) ∉ S'; rw [hr0'']; omega)
-    have d2 : advance ((4 * m + 3, 0), T1) = some ((4 * m + 1, 0), T2) := by
-      have := adv_left (x := 4 * m + 3) (y := 0) (d := 2) T1 (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * m + 3 - 2 = 4 * m + 1 by omega]; omega)
-        (by
-          rw [show 4 * m + 3 - 2 = 4 * m + 1 by omega]
-          simp only [T1, Finset.mem_insert, Prod.mk.injEq, hr0'']; omega)
-      simpa [T2, show 4 * m + 3 - 2 = 4 * m + 1 by omega] using this
-    have d3 : advance ((4 * m + 1, 0), T2) = none := by
-      apply adv_none (d := 1) T2 (by omega) (fun h => by omega)
-      · intro _; right
-        rw [show 4 * m + 1 - 1 = 4 * m by omega]
-        simp only [T2, T1, Finset.mem_insert, hr0'']; right; right; omega
-      · left; rw [show 4 * m + 1 + 1 = 4 * m + 2 by omega]; omega
-      · right; simp only [T2, T1, Finset.mem_insert, hr1']; right; right; omega
-    refine ⟨2 + (4 * k + 7 + 4 * m) + 3, ?_⟩
-    exact steps_none_trans (steps_trans (by simp [steps, e1, e2] : steps ((4 * k + 4, 0), S₀) 2 = some ((4 * k + 3, 0), Sb)) hS')
-      (by simp [steps, d1, d2, d3])
-  · -- x₀ = 4k + 5 (k ≥ 0)
-    obtain ⟨k, rfl⟩ : ∃ k, x₀ = 4 * k + 5 := ⟨x₀ / 4 - 1, by omega⟩
-    have p1 : label (4 * k + 1, 0) % 2 = 0 := (label_4q_left k 1 0).trans (by decide)
-    have p2 : label (4 * k + 2, 0) % 2 = 0 := (label_4q_left k 2 0).trans (by decide)
-    have p3 : label (4 * k + 3, 0) % 2 = 1 := (label_4q_left k 3 0).trans (by decide)
-    have p4 : label (4 * k + 4, 0) % 2 = 1 := (label_4q_left k 4 0).trans (by decide)
-    have p5 : label (4 * k + 5, 0) % 2 = 0 := (label_4q_left k 5 0).trans (by decide)
-    let Sa := insert (4 * k + 4, 0) S₀
-    let Sb := insert (4 * k + 2, 0) Sa
-    let Sc := insert (4 * k + 3, 0) Sb
-    have e1 : advance ((4 * k + 5, 0), S₀) = some ((4 * k + 4, 0), Sa) := by
-      have := adv_left (x := 4 * k + 5) (y := 0) (d := 1) S₀ (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * k + 5 - 1 = 4 * k + 4 by omega]; omega)
-        (by rw [show 4 * k + 5 - 1 = 4 * k + 4 by omega, hr0_init]; omega)
-      simpa [Sa, show 4 * k + 5 - 1 = 4 * k + 4 by omega] using this
-    have e2 : advance ((4 * k + 4, 0), Sa) = some ((4 * k + 2, 0), Sb) := by
-      have := adv_left (x := 4 * k + 4) (y := 0) (d := 2) Sa (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega]; omega)
-        (by
-          rw [show 4 * k + 4 - 2 = 4 * k + 2 by omega]
-          simp only [Sa, Finset.mem_insert, Prod.mk.injEq, hr0_init]; omega)
-      simpa [Sb, show 4 * k + 4 - 2 = 4 * k + 2 by omega] using this
-    have e3 : advance ((4 * k + 2, 0), Sb) = some ((4 * k + 3, 0), Sc) := by
-      have := adv_right (x := 4 * k + 2) (y := 0) (d := 1) Sb (by omega) (fun h => by omega)
-        (fun _ => Or.inl (by rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]; omega))
-        (by rw [show 4 * k + 2 + 1 = 4 * k + 3 by omega]; omega)
-        (by
-          rw [show 4 * k + 2 + 1 = 4 * k + 3 by omega]
-          simp only [Sb, Sa, Finset.mem_insert, Prod.mk.injEq, hr0_init]; omega)
-      simpa [Sc, show 4 * k + 2 + 1 = 4 * k + 3 by omega] using this
-    obtain ⟨S', hS', hr0', hr1'⟩ := march_to_top k Sc
-      (fun x hx => by simp only [Sc, Sb, Sa, Finset.mem_insert, Prod.mk.injEq, hr0_init]; omega)
-      (fun hk => by subst hk; simp [Sc, Sb])
-      (by simp [Sc])
-      (fun x => by simp [Sc, Sb, Sa, hr1_init x])
-      (by simp [Sc, Sb, Sa, h02_init])
-    have hr0'' : ∀ x, (x, 0) ∈ S' ↔ x ≤ 4 * k + 5 := by
-      intro x; rw [hr0' x]; simp only [Sc, Sb, Sa, Finset.mem_insert, Prod.mk.injEq, and_true, hr0_init]; omega
-    set m := k + 1
-    have pm31 : label (4 * m + 3, 1) % 2 = 0 := (label_4q_left m 3 1).trans (by decide)
-    have pm30 : label (4 * m + 3, 0) % 2 = 1 := (label_4q_left m 3 0).trans (by decide)
-    have pm50 : label (4 * m + 5, 0) % 2 = 0 := (label_4q_left m 5 0).trans (by decide)
-    have pm40 : label (4 * m + 4, 0) % 2 = 1 := (label_4q_left m 4 0).trans (by decide)
-    have pm20 : label (4 * m + 2, 0) % 2 = 0 := (label_4q_left m 2 0).trans (by decide)
-    have pm10 : label (4 * m + 1, 0) % 2 = 0 := (label_4q_left m 1 0).trans (by decide)
-    have pm21 : label (4 * m + 2, 1) % 2 = 0 := (label_4q_left m 2 1).trans (by decide)
-    let T1 := insert (4 * m + 3, 0) S'
-    let T2 := insert (4 * m + 5, 0) T1
-    let T3 := insert (4 * m + 4, 0) T2
-    let T4 := insert (4 * m + 2, 0) T3
-    have d1 : advance ((4 * m + 3, 1), S') = some ((4 * m + 3, 0), T1) := by
-      simpa [T1] using adv_up (x := 4 * m + 3) (y := 1) (d := 1) S' (by omega) (by omega)
-        (by change label (4 * m + 3, 0) % 2 ≠ label (4 * m + 3, 1) % 2; omega)
-        (by change (4 * m + 3, 0) ∉ S'; rw [hr0'']; omega)
-    have d2 : advance ((4 * m + 3, 0), T1) = some ((4 * m + 5, 0), T2) := by
-      have := adv_right (x := 4 * m + 3) (y := 0) (d := 2) T1 (by omega) (fun h => by omega)
-        (fun _ => Or.inr (Finset.mem_insert_of_mem ((hr0'' _).mpr (by omega))))
-        (by rw [show 4 * m + 3 + 2 = 4 * m + 5 by omega]; omega)
-        (by
-          rw [show 4 * m + 3 + 2 = 4 * m + 5 by omega]
-          simp only [T1, Finset.mem_insert, Prod.mk.injEq, hr0'']; omega)
-      simpa [T2, show 4 * m + 3 + 2 = 4 * m + 5 by omega] using this
-    have d3 : advance ((4 * m + 5, 0), T2) = some ((4 * m + 4, 0), T3) := by
-      have := adv_left (x := 4 * m + 5) (y := 0) (d := 1) T2 (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * m + 5 - 1 = 4 * m + 4 by omega]; omega)
-        (by
-          rw [show 4 * m + 5 - 1 = 4 * m + 4 by omega]
-          simp only [T2, T1, Finset.mem_insert, Prod.mk.injEq, hr0'']; omega)
-      simpa [T3, show 4 * m + 5 - 1 = 4 * m + 4 by omega] using this
-    have d4 : advance ((4 * m + 4, 0), T3) = some ((4 * m + 2, 0), T4) := by
-      have := adv_left (x := 4 * m + 4) (y := 0) (d := 2) T3 (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * m + 4 - 2 = 4 * m + 2 by omega]; omega)
-        (by
-          rw [show 4 * m + 4 - 2 = 4 * m + 2 by omega]
-          simp only [T3, T2, T1, Finset.mem_insert, Prod.mk.injEq, hr0'']; omega)
-      simpa [T4, show 4 * m + 4 - 2 = 4 * m + 2 by omega] using this
-    have d5 : advance ((4 * m + 2, 0), T4) = none := by
-      apply adv_none (d := 1) T4 (by omega) (fun h => by omega)
-      · intro _; left; rw [show 4 * m + 2 - 1 = 4 * m + 1 by omega]; omega
-      · right; rw [show 4 * m + 2 + 1 = 4 * m + 3 by omega]; simp [T4, T3, T2, T1]
-      · left; change label (4 * m + 2, 1) % 2 = label (4 * m + 2, 0) % 2; omega
-    refine ⟨3 + (4 * k + 7 + 4 * m) + 5, ?_⟩
-    exact steps_none_trans
-      (steps_trans (by simp [steps, e1, e2, e3] : steps ((4 * k + 5, 0), S₀) 3 = some ((4 * k + 3, 0), Sc)) hS')
-      (by simp [steps, d1, d2, d3, d4, d5])
-  · -- x₀ = 4k + 2 (k ≥ 1)
-    obtain ⟨k, hk1, rfl⟩ : ∃ k, 1 ≤ k ∧ x₀ = 4 * k + 2 := ⟨x₀ / 4, by omega, by omega⟩
-    have p1 : label (4 * k + 1, 0) % 2 = 0 := (label_4q_left k 1 0).trans (by decide)
-    have p2 : label (4 * k + 2, 0) % 2 = 0 := (label_4q_left k 2 0).trans (by decide)
-    have p3 : label (4 * k + 3, 0) % 2 = 1 := (label_4q_left k 3 0).trans (by decide)
-    let Sa := insert (4 * k + 3, 0) S₀
-    have e1 : advance ((4 * k + 2, 0), S₀) = some ((4 * k + 3, 0), Sa) := by
-      have := adv_right (x := 4 * k + 2) (y := 0) (d := 1) S₀ (by omega) (fun h => by omega)
-        (fun _ => Or.inl (by rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]; omega))
-        (by rw [show 4 * k + 2 + 1 = 4 * k + 3 by omega]; omega)
-        (by rw [show 4 * k + 2 + 1 = 4 * k + 3 by omega, hr0_init]; omega)
-      simpa [Sa, show 4 * k + 2 + 1 = 4 * k + 3 by omega] using this
-    obtain ⟨S', hS', hr0', _⟩ := march_to_top k Sa
-      (fun x hx => by simp only [Sa, Finset.mem_insert, Prod.mk.injEq, hr0_init]; omega)
-      (fun hk => by omega)
-      (by simp [Sa])
-      (fun x => by simp [Sa, hr1_init x])
-      (by simp [Sa, h02_init])
-    have hr0'' : ∀ x, (x, 0) ∈ S' ↔ x ≤ 4 * k + 3 := by
-      intro x; rw [hr0' x]; simp only [Sa, Finset.mem_insert, Prod.mk.injEq, and_true, hr0_init]; omega
-    set m := k + 1
-    have pm31 : label (4 * m + 3, 1) % 2 = 0 := (label_4q_left m 3 1).trans (by decide)
-    have pm30 : label (4 * m + 3, 0) % 2 = 1 := (label_4q_left m 3 0).trans (by decide)
-    have pm10 : label (4 * m + 1, 0) % 2 = 0 := (label_4q_left m 1 0).trans (by decide)
-    have pm00 : label (4 * m, 0) % 2 = 1 := (label_4q_left m 0 0).trans (by decide)
-    have pm20 : label (4 * m + 2, 0) % 2 = 0 := (label_4q_left m 2 0).trans (by decide)
-    have pm21 : label (4 * m + 2, 1) % 2 = 0 := (label_4q_left m 2 1).trans (by decide)
-    let T1 := insert (4 * m + 3, 0) S'
-    let T2 := insert (4 * m + 1, 0) T1
-    let T3 := insert (4 * m, 0) T2
-    let T4 := insert (4 * m + 2, 0) T3
-    have d1 : advance ((4 * m + 3, 1), S') = some ((4 * m + 3, 0), T1) := by
-      simpa [T1] using adv_up (x := 4 * m + 3) (y := 1) (d := 1) S' (by omega) (by omega)
-        (by change label (4 * m + 3, 0) % 2 ≠ label (4 * m + 3, 1) % 2; omega)
-        (by change (4 * m + 3, 0) ∉ S'; rw [hr0'']; omega)
-    have d2 : advance ((4 * m + 3, 0), T1) = some ((4 * m + 1, 0), T2) := by
-      have := adv_left (x := 4 * m + 3) (y := 0) (d := 2) T1 (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * m + 3 - 2 = 4 * m + 1 by omega]; omega)
-        (by
-          rw [show 4 * m + 3 - 2 = 4 * m + 1 by omega]
-          simp only [T1, Finset.mem_insert, Prod.mk.injEq, hr0'']; omega)
-      simpa [T2, show 4 * m + 3 - 2 = 4 * m + 1 by omega] using this
-    have d3 : advance ((4 * m + 1, 0), T2) = some ((4 * m, 0), T3) := by
-      have := adv_left (x := 4 * m + 1) (y := 0) (d := 1) T2 (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * m + 1 - 1 = 4 * m by omega]; omega)
-        (by
-          rw [show 4 * m + 1 - 1 = 4 * m by omega]
-          simp only [T2, T1, Finset.mem_insert, Prod.mk.injEq, hr0'']; omega)
-      simpa [T3, show 4 * m + 1 - 1 = 4 * m by omega] using this
-    have d4 : advance ((4 * m, 0), T3) = some ((4 * m + 2, 0), T4) := by
-      have := adv_right (x := 4 * m) (y := 0) (d := 2) T3 (by omega) (fun h => by omega)
-        (fun _ => Or.inr (by
-          simp only [T3, T2, T1, Finset.mem_insert, hr0'']; right; right; right; omega))
-        (by omega)
-        (by simp only [T3, T2, T1, Finset.mem_insert, Prod.mk.injEq, hr0'']; omega)
-      simpa [T4] using this
-    have d5 : advance ((4 * m + 2, 0), T4) = none := by
-      apply adv_none (d := 1) T4 (by omega) (fun h => by omega)
-      · intro _; left; rw [show 4 * m + 2 - 1 = 4 * m + 1 by omega]; omega
-      · right; rw [show 4 * m + 2 + 1 = 4 * m + 3 by omega]; simp [T4, T3, T2, T1]
-      · left; change label (4 * m + 2, 1) % 2 = label (4 * m + 2, 0) % 2; omega
-    refine ⟨1 + (4 * k + 7 + 4 * m) + 5, ?_⟩
-    exact steps_none_trans
-      (steps_trans (by simp [steps, e1] : steps ((4 * k + 2, 0), S₀) 1 = some ((4 * k + 3, 0), Sa)) hS')
-      (by simp [steps, d1, d2, d3, d4, d5])
-  · -- x₀ = 4k + 3 (k ≥ 1)
-    obtain ⟨k, hk1, rfl⟩ : ∃ k, 1 ≤ k ∧ x₀ = 4 * k + 3 := ⟨x₀ / 4, by omega, by omega⟩
-    obtain ⟨S', hS', hr0', _⟩ := march_to_top k S₀
-      (fun x hx => by rw [hr0_init]; omega)
-      (fun hk => by omega)
-      ((hr0_init _).mpr rfl)
-      hr1_init
-      h02_init
-    have hr0'' : ∀ x, (x, 0) ∈ S' ↔ x < 4 * k + 2 ∨ x = 4 * k + 3 := by
-      intro x; rw [hr0' x, hr0_init]; omega
-    set m := k + 1
-    have pm31 : label (4 * m + 3, 1) % 2 = 0 := (label_4q_left m 3 1).trans (by decide)
-    have pm30 : label (4 * m + 3, 0) % 2 = 1 := (label_4q_left m 3 0).trans (by decide)
-    have pm10 : label (4 * m + 1, 0) % 2 = 0 := (label_4q_left m 1 0).trans (by decide)
-    have pm00 : label (4 * m, 0) % 2 = 1 := (label_4q_left m 0 0).trans (by decide)
-    have pk20 : label (4 * k + 2, 0) % 2 = 0 := (label_4q_left k 2 0).trans (by decide)
-    have pk10 : label (4 * k + 1, 0) % 2 = 0 := (label_4q_left k 1 0).trans (by decide)
-    have pk21 : label (4 * k + 2, 1) % 2 = 0 := (label_4q_left k 2 1).trans (by decide)
-    let T1 := insert (4 * m + 3, 0) S'
-    let T2 := insert (4 * m + 1, 0) T1
-    let T3 := insert (4 * m, 0) T2
-    let T4 := insert (4 * k + 2, 0) T3
-    have d1 : advance ((4 * m + 3, 1), S') = some ((4 * m + 3, 0), T1) := by
-      simpa [T1] using adv_up (x := 4 * m + 3) (y := 1) (d := 1) S' (by omega) (by omega)
-        (by change label (4 * m + 3, 0) % 2 ≠ label (4 * m + 3, 1) % 2; omega)
-        (by change (4 * m + 3, 0) ∉ S'; rw [hr0'']; omega)
-    have d2 : advance ((4 * m + 3, 0), T1) = some ((4 * m + 1, 0), T2) := by
-      have := adv_left (x := 4 * m + 3) (y := 0) (d := 2) T1 (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * m + 3 - 2 = 4 * m + 1 by omega]; omega)
-        (by
-          rw [show 4 * m + 3 - 2 = 4 * m + 1 by omega]
-          simp only [T1, Finset.mem_insert, Prod.mk.injEq, hr0'']; omega)
-      simpa [T2, show 4 * m + 3 - 2 = 4 * m + 1 by omega] using this
-    have d3 : advance ((4 * m + 1, 0), T2) = some ((4 * m, 0), T3) := by
-      have := adv_left (x := 4 * m + 1) (y := 0) (d := 1) T2 (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * m + 1 - 1 = 4 * m by omega]; omega)
-        (by
-          rw [show 4 * m + 1 - 1 = 4 * m by omega]
-          simp only [T2, T1, Finset.mem_insert, Prod.mk.injEq, hr0'']; omega)
-      simpa [T3, show 4 * m + 1 - 1 = 4 * m by omega] using this
-    have d4 : advance ((4 * m, 0), T3) = some ((4 * k + 2, 0), T4) := by
-      have := adv_left (x := 4 * m) (y := 0) (d := 2) T3 (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * m - 2 = 4 * k + 2 by omega]; omega)
-        (by
-          rw [show 4 * m - 2 = 4 * k + 2 by omega]
-          simp only [T3, T2, T1, Finset.mem_insert, Prod.mk.injEq, hr0'']; omega)
-      simpa [T4, show 4 * m - 2 = 4 * k + 2 by omega] using this
-    have d5 : advance ((4 * k + 2, 0), T4) = none := by
-      apply adv_none (d := 1) T4 (by omega) (fun h => by omega)
-      · intro _; left; rw [show 4 * k + 2 - 1 = 4 * k + 1 by omega]; omega
-      · right; rw [show 4 * k + 2 + 1 = 4 * k + 3 by omega]
-        simp [T4, T3, T2, T1, hr0'']
-      · left; change label (4 * k + 2, 1) % 2 = label (4 * k + 2, 0) % 2; omega
-    refine ⟨(4 * k + 7 + 4 * m) + 5, ?_⟩
-    exact steps_none_trans hS' (by simp [steps, d1, d2, d3, d4, d5])
+  | succ k ih =>
+    let j := k + 1
+    change LeftHistory j v at hv
+    change Stops ((0, 4 * j + 3), v)
+    have fresh (y : ℕ) (hy : y < 4 * j + 5) (hne : y ≠ 4 * j + 3) :
+        (0, y) ∉ v := by
+      intro h
+      rcases hv _ h with he | he
+      · exact hne (congrArg Prod.snd he)
+      · exact (Nat.not_le_of_lt hy) he
+    have hright : label (1, 4 * j + 3) % 2 = 0 := by
+      rw [show (1, 4 * j + 3) = (0 + 1, 4 * j + 3) by rfl, parity_right]
+      have h := left_3 j
+      omega
+    let v₄ := insert (0, 4 * j + 4) v
+    let v₂ := insert (0, 4 * j + 2) v₄
+    let v₁ := insert (0, 4 * j + 1) v₂
+    let vnext := insert (0, 4 * k + 3) v₁
+    apply Stops.step (r := ((0, 4 * j + 4), v₄))
+    · simp [advance, destinations, left_3, left_2, hright, left_4, v₄,
+        fresh (4 * j + 4) (by omega) (by omega)]
+    apply Stops.step (r := ((0, 4 * j + 2), v₂))
+    · simp [advance, destinations, left_4, left_2, v₂, v₄,
+        fresh (4 * j + 2) (by omega) (by omega)]
+    apply Stops.step (r := ((0, 4 * j + 1), v₁))
+    · simp [advance, destinations, left_2, left_1, v₁, v₂, v₄,
+        fresh (4 * j + 1) (by omega) (by omega)]
+    apply Stops.step (r := ((0, 4 * k + 3), vnext))
+    · have hj : 2 ≤ 4 * j + 1 := by dsimp [j]; omega
+      have hstep : 4 * j + 1 - 2 = 4 * k + 3 := by dsimp [j]; omega
+      simp [advance, destinations, left_1, left_3, hj, hstep, vnext, v₁, v₂, v₄,
+        fresh (4 * k + 3) (by dsimp [j]; omega) (by dsimp [j]; omega)]
+      dsimp [j]
+      omega
+    apply ih
+    intro q hq
+    simp only [vnext, v₁, v₂, v₄, Finset.mem_insert] at hq
+    rcases hq with rfl | rfl | rfl | rfl | hq
+    · exact Or.inl rfl
+    · exact Or.inr (by dsimp [j]; omega)
+    · exact Or.inr (by dsimp [j]; omega)
+    · exact Or.inr (by dsimp [j]; omega)
+    · rcases hv q hq with rfl | h
+      · exact Or.inr (by dsimp [j]; omega)
+      · exact Or.inr (by dsimp [j] at h; omega)
 
-/-! ## Case D: Row `y = 1` (`x₀ ≥ 1`) terminates -/
+theorem retreat_changes_parity {p q : Square} (h : retreat p = some q) :
+    label q % 2 ≠ label p % 2 := by
+  have hv : DescendingHistory (p, {p}) := DescentFrom.initial.history
+  exact (advance_spec (retreat_advance hv h)).2.1
 
-lemma row2_left_block : ∀ m : ℕ, ∀ S : Finset Square,
-    (∀ x : ℕ, x ≤ 4 * m + 5 → (x, 0) ∈ S) →
-    (∀ x : ℕ, x ≤ 4 * m + 5 → (x, 1) ∈ S) →
-    (∀ x : ℕ, 1 ≤ x → x < 4 * m + 4 → (x, 2) ∉ S) →
-    ∃ S' : Finset Square,
-      steps ((4 * m + 5, 2), S) (4 * m) = some ((5, 2), S') ∧
-      (∀ x : ℕ, (x, 2) ∈ S' ↔ (x, 2) ∈ S ∨ (4 ≤ x ∧ x < 4 * m + 4)) ∧
-      (∀ q : Square, q.2 ≠ 2 → (q ∈ S' ↔ q ∈ S)) := by
-  intro m
-  induction m with
-  | zero =>
-    intro S _ _ _
-    exact ⟨S, rfl, fun x => ⟨Or.inl, fun h => h.elim id (fun h => by omega)⟩, fun _ _ => Iff.rfl⟩
-  | succ m ih =>
-    intro S h0 h1 h2
-    have p3 : label (4 * m + 3, 2) % 2 = 0 := (label_4q_left m 3 2).trans (by decide)
-    have p4 : label (4 * m + 4, 2) % 2 = 0 := (label_4q_left m 4 2).trans (by decide)
-    have p5 : label (4 * m + 5, 2) % 2 = 1 := (label_4q_left m 5 2).trans (by decide)
-    have p6 : label (4 * m + 6, 2) % 2 = 1 := (label_4q_left m 6 2).trans (by decide)
-    have p7 : label (4 * m + 7, 2) % 2 = 0 := (label_4q_left m 7 2).trans (by decide)
-    have p9 : label (4 * m + 9, 2) % 2 = 1 := (label_4q_left m 9 2).trans (by decide)
-    let S1 := insert (4 * m + 7, 2) S
-    let S2 := insert (4 * m + 6, 2) S1
-    let S3 := insert (4 * m + 4, 2) S2
-    let S4 := insert (4 * m + 5, 2) S3
-    have g1 : advance ((4 * m + 9, 2), S) = some ((4 * m + 7, 2), S1) := by
-      have := adv_left (x := 4 * m + 9) (y := 2) (d := 2) S (by omega)
-        (fun _ => Or.inr (h0 _ (by omega))) (by omega)
-        (by rw [show 4 * m + 9 - 2 = 4 * m + 7 by omega]; omega)
-        (by rw [show 4 * m + 9 - 2 = 4 * m + 7 by omega]; exact h2 _ (by omega) (by omega))
-      simpa [S1, show 4 * m + 9 - 2 = 4 * m + 7 by omega] using this
-    have g2 : advance ((4 * m + 7, 2), S1) = some ((4 * m + 6, 2), S2) := by
-      have := adv_left (x := 4 * m + 7) (y := 2) (d := 1) S1 (by omega)
-        (fun _ => Or.inr (Finset.mem_insert_of_mem (h1 _ (by omega)))) (by omega)
-        (by rw [show 4 * m + 7 - 1 = 4 * m + 6 by omega]; omega)
-        (by
-          rw [show 4 * m + 7 - 1 = 4 * m + 6 by omega]
-          simp only [S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, h2 _ (by omega) (by omega)⟩)
-      simpa [S2, show 4 * m + 7 - 1 = 4 * m + 6 by omega] using this
-    have g3 : advance ((4 * m + 6, 2), S2) = some ((4 * m + 4, 2), S3) := by
-      have := adv_left (x := 4 * m + 6) (y := 2) (d := 2) S2 (by omega)
-        (fun _ => Or.inr (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (h0 _ (by omega))))) (by omega)
-        (by rw [show 4 * m + 6 - 2 = 4 * m + 4 by omega]; omega)
-        (by
-          rw [show 4 * m + 6 - 2 = 4 * m + 4 by omega]
-          simp only [S2, S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, fun _ => by omega, h2 _ (by omega) (by omega)⟩)
-      simpa [S3, show 4 * m + 6 - 2 = 4 * m + 4 by omega] using this
-    have g4 : advance ((4 * m + 4, 2), S3) = some ((4 * m + 5, 2), S4) := by
-      have := adv_right (x := 4 * m + 4) (y := 2) (d := 1) S3 (by omega)
-        (fun _ => Or.inr (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (h1 _ (by omega))))))
-        (fun _ => Or.inl (by rw [show 4 * m + 4 - 1 = 4 * m + 3 by omega]; omega))
-        (by rw [show 4 * m + 4 + 1 = 4 * m + 5 by omega]; omega)
-        (by
-          rw [show 4 * m + 4 + 1 = 4 * m + 5 by omega]
-          simp only [S3, S2, S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega, h2 _ (by omega) (by omega)⟩)
-      simpa [S4, show 4 * m + 4 + 1 = 4 * m + 5 by omega] using this
-    have h4 : steps ((4 * (m + 1) + 5, 2), S) 4 = some ((4 * m + 5, 2), S4) := by
-      rw [show 4 * (m + 1) + 5 = 4 * m + 9 by omega]
-      simp only [steps, Option.bind_some, g1, g2, g3, g4]
-    have h2' : ∀ x, 1 ≤ x → x < 4 * m + 4 → (x, 2) ∉ S4 := by
-      intro x hx1 hx2
-      simp only [S4, S3, S2, S1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-      exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega,
-        fun _ => by omega, h2 x hx1 (by omega)⟩
-    obtain ⟨S', hS', hr2, hoth⟩ := ih S4
-      (fun x hx => by simp [S4, S3, S2, S1, h0 x (by omega)])
-      (fun x hx => by simp [S4, S3, S2, S1, h1 x (by omega)])
-      h2'
-    refine ⟨S', ?_, ?_, ?_⟩
-    · have htot := steps_trans h4 hS'
-      rwa [show 4 + 4 * m = 4 * (m + 1) by omega] at htot
-    · intro x
-      by_cases hS : (x, 2) ∈ S <;>
-        simp [hr2 x, S4, S3, S2, S1, hS] <;> omega
-    · intro q hq
-      rw [hoth q hq]
-      simp only [S4, S3, S2, S1, Finset.mem_insert]
-      have hne : ∀ a : ℕ, q ≠ (a, 2) := fun a h => hq (by rw [h])
-      simp [hne]
+private theorem left_turn_predecessor {p : Square} {k : ℕ}
+    (h : retreat p = some (0, 4 * k + 3)) : p = (0, 4 * k + 5) := by
+  rcases p with ⟨x, y⟩
+  have he := retreat_changes_parity h
+  rw [left_3] at he
+  have hodd : label (x, y) % 2 ≠ 0 := Ne.symm he
+  simp only [retreat, if_neg hodd] at h
+  split at h
+  · simp only [Option.some.injEq, Prod.mk.injEq] at h
+    congr 1 <;> omega
+  · split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      omega
+    · contradiction
 
-def vis22 : List Square :=
-  [(0, 0), (1, 0), (2, 0), (3, 0), (4, 0),
-   (0, 1), (1, 1), (2, 1), (3, 1), (4, 1),
-   (0, 2), (2, 2), (3, 2), (4, 2)]
+theorem left_descent_stops {p : Square} {k : ℕ} {v : Finset Square}
+    (hd : DescentFrom p ((0, 4 * k + 3), v)) :
+    Stops ((0, 4 * k + 3), v) := by
+  apply left_edge_stops
+  cases hd with
+  | initial =>
+    intro q hq
+    exact Or.inl (Finset.mem_singleton.mp hq)
+  | step prior hr =>
+    have hpre := left_turn_predecessor hr
+    intro q hq
+    rcases Finset.mem_insert.mp hq with he | he
+    · exact Or.inl he
+    · have hrow := (prior.history q he).2
+      rw [hpre] at hrow
+      exact Or.inr hrow
 
-lemma dead_from_22 (S : Finset Square)
-    (h0 : ∀ u ≤ 4, (u, 0) ∈ S)
-    (h1 : ∀ u ≤ 4, (u, 1) ∈ S)
-    (h2 : ∀ u ≤ 4, (u, 2) ∈ S ↔ u ≠ 1)
-    (h3 : ∀ u v, u ≤ 4 → 3 ≤ v → (u, v) ∉ S) :
-    ∃ k, steps ((2, 2), S) k = none := by
-  apply diesCheck_sound (fun q => decide (q.1 ≤ 4)) 15 (2, 2) vis22 S
-  · intro ⟨u, v⟩ hok
-    have hu : u ≤ 4 := by simpa using hok
-    match v with
-    | 0 =>
-      have hm : (u, 0) ∈ vis22 := by
-        have : u = 0 ∨ u = 1 ∨ u = 2 ∨ u = 3 ∨ u = 4 := by omega
-        rcases this with rfl | rfl | rfl | rfl | rfl <;> decide
-      exact ⟨fun _ => hm, fun _ => h0 u hu⟩
-    | 1 =>
-      have hm : (u, 1) ∈ vis22 := by
-        have : u = 0 ∨ u = 1 ∨ u = 2 ∨ u = 3 ∨ u = 4 := by omega
-        rcases this with rfl | rfl | rfl | rfl | rfl <;> decide
-      exact ⟨fun _ => hm, fun _ => h1 u hu⟩
-    | 2 =>
-      rw [h2 u hu]
-      have : u = 0 ∨ u = 1 ∨ u = 2 ∨ u = 3 ∨ u = 4 := by omega
-      rcases this with rfl | rfl | rfl | rfl | rfl <;> decide
-    | v + 3 =>
-      have hnotS : (u, v + 3) ∉ S := h3 u (v + 3) hu (by omega)
-      have hnotV : (u, v + 3) ∉ vis22 := by
-        simp [vis22]
-      exact ⟨fun h => absurd h hnotS, fun h => absurd h hnotV⟩
-  · decide
+theorem retreat_even_inverse {p q : Square} (hp : label p % 2 = 0)
+    (h : retreat p = some q) :
+    (p = (q.1, q.2 + 1) ∧ (p.1 + p.2) % 2 = 0) ∨
+      (p = (q.1 + 1, q.2) ∧ (p.1 + p.2) % 2 ≠ 0) := by
+  rcases p with ⟨x, y⟩
+  rcases q with ⟨u, v⟩
+  simp only [retreat, hp, if_true] at h
+  split at h
+  · rename_i hpar
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      exact Or.inl ⟨Prod.ext (by omega) (by omega), hpar⟩
+    · contradiction
+  · rename_i hpar
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      exact Or.inr ⟨Prod.ext (by omega) (by omega), hpar⟩
+    · contradiction
 
-lemma dead_from_row1_4k3 (k : ℕ) (hk : 2 ≤ k) (S : Finset Square)
-    (hr0 : ∀ x, (x, 0) ∉ S)
-    (hr1_in : (4 * k + 3, 1) ∈ S)
-    (hr1_lo : ∀ x, x < 4 * k + 3 → (x, 1) ∉ S)
-    (hv2 : ∀ u v, u < 4 * k + 3 → 2 ≤ v → (u, v) ∉ S) :
-    ∃ n, steps ((4 * k + 3, 1), S) n = none := by
-  have pk31 : label (4 * k + 3, 1) % 2 = 0 := (label_4q_left k 3 1).trans (by decide)
-  have pk30 : label (4 * k + 3, 0) % 2 = 1 := (label_4q_left k 3 0).trans (by decide)
-  let S0 := insert (4 * k + 3, 0) S
-  have step0 : advance ((4 * k + 3, 1), S) = some ((4 * k + 3, 0), S0) := by
-    simpa [S0] using adv_up (x := 4 * k + 3) (y := 1) (d := 1) S (by omega) (by omega)
-      (by change label (4 * k + 3, 0) % 2 ≠ label (4 * k + 3, 1) % 2; omega) (hr0 _)
-  obtain ⟨S1, hS1, h1r0, h1oth⟩ := row0_left_block k S0
-    (fun x hx => by simp only [S0, Finset.mem_insert, Prod.mk.injEq]; push_neg; exact ⟨fun _ => by omega, hr0 x⟩)
-  obtain ⟨S2, hS2, h2r0, h2r1, h2r2, h2v3⟩ := row0_finish_and_turn S1
-    (by rw [h1r0 0]; simp [S0, hr0 0])
-    (by rw [h1r0 1]; simp [S0, hr0 1])
-    (by rw [h1r0 2]; right; omega)
-    (by rw [h1oth (0, 2) (by decide)]; simp only [S0, Finset.mem_insert, Prod.mk.injEq]; push_neg
-        exact ⟨fun _ => by omega, hv2 0 2 (by omega) (by omega)⟩)
-    (fun x hx => by
-      rw [h1oth (x, 1) (by simp)]
-      simp only [S0, Finset.mem_insert, Prod.mk.injEq]; push_neg
-      exact ⟨fun _ => by omega, hr1_lo x (by omega)⟩)
-  have h2r0' : ∀ x, (x, 0) ∈ S2 ↔ x < 4 * k + 2 ∨ x = 4 * k + 3 := by
-    intro x; rw [h2r0 x, h1r0 x]; simp [S0, hr0 x]; omega
-  have h2r1' : ∀ x, (x, 1) ∈ S2 ↔ (x, 1) ∈ S ∨ x ≤ 3 := by
-    intro x; rw [h2r1 x, h1oth (x, 1) (by simp)]; simp [S0]
-  have h2r2' : ∀ x, (x, 2) ∈ S2 ↔ (x, 2) ∈ S ∨ x = 0 := by
-    intro x; rw [h2r2 x, h1oth (x, 2) (by simp)]; simp [S0]
-  have h2v3' : ∀ q : Square, 3 ≤ q.2 → (q ∈ S2 ↔ q ∈ S) := by
-    intro q hq; rw [h2v3 q hq, h1oth q (by omega)]
-    simp only [S0, Finset.mem_insert]
-    have : q ≠ (4 * k + 3, 0) := fun h => by rw [h] at hq; omega
-    simp [this]
-  -- March right along row 1 for k - 1 blocks, reaching (4*(k-1)+3, 1) = (4k-1, 1)
-  set m := k - 1
-  have hm1 : 1 ≤ m := by omega
-  have hkm : k = m + 1 := by omega
-  obtain ⟨S3, hS3, h3r1, h3oth⟩ := row1_right_block m S2
-    (fun j hj => (h2r0' _).mpr (Or.inl (by omega)))
-    (fun x hx => (h2r1' x).mpr (Or.inr (by omega)))
-    (fun x h4 hx => by rw [h2r1' x]; push_neg; exact ⟨hr1_lo x (by omega), by omega⟩)
-  have h3r0 : ∀ x, (x, 0) ∈ S3 ↔ x < 4 * k + 2 ∨ x = 4 * k + 3 := fun x => by
-    rw [h3oth (x, 0) (by simp), h2r0' x]
-  have h3r1' : ∀ x, (x, 1) ∈ S3 ↔ (x, 1) ∈ S ∨ x < 4 * m + 4 := fun x => by
-    by_cases hS : (x, 1) ∈ S <;> simp [h3r1 x, h2r1' x, hS] <;> omega
-  have h3r2 : ∀ x, (x, 2) ∈ S3 ↔ (x, 2) ∈ S ∨ x = 0 := fun x => by
-    rw [h3oth (x, 2) (by simp), h2r2' x]
-  have h3v3 : ∀ q : Square, 3 ≤ q.2 → (q ∈ S3 ↔ q ∈ S) := fun q hq => by
-    rw [h3oth q (by omega), h2v3' q hq]
-  -- 5 steps: (4m+3,1) -> (4m+4,1) -> (4m+6,1) -> (4m+5,1) -> (4m+5,3) -> (4m+5,2)
-  have pm21 : label (4 * m + 2, 1) % 2 = 0 := (label_4q_left m 2 1).trans (by decide)
-  have pm31 : label (4 * m + 3, 1) % 2 = 0 := (label_4q_left m 3 1).trans (by decide)
-  have pm41 : label (4 * m + 4, 1) % 2 = 1 := (label_4q_left m 4 1).trans (by decide)
-  have pm51 : label (4 * m + 5, 1) % 2 = 1 := (label_4q_left m 5 1).trans (by decide)
-  have pm61 : label (4 * m + 6, 1) % 2 = 0 := (label_4q_left m 6 1).trans (by decide)
-  have pm60 : label (4 * m + 6, 0) % 2 = 0 := (label_4q_left m 6 0).trans (by decide)
-  have pm53 : label (4 * m + 5, 3) % 2 = 0 := (label_4q_left m 5 3).trans (by decide)
-  have pm52 : label (4 * m + 5, 2) % 2 = 1 := (label_4q_left m 5 2).trans (by decide)
-  let T1 := insert (4 * m + 4, 1) S3
-  let T2 := insert (4 * m + 6, 1) T1
-  let T3 := insert (4 * m + 5, 1) T2
-  let T4 := insert (4 * m + 5, 3) T3
-  let T5 := insert (4 * m + 5, 2) T4
-  have f1 : advance ((4 * m + 3, 1), S3) = some ((4 * m + 4, 1), T1) := by
-    have := adv_right (x := 4 * m + 3) (y := 1) (d := 1) S3 (by omega)
-      (fun _ => Or.inr ((h3r0 _).mpr (Or.inl (by omega))))
-      (fun _ => Or.inl (by rw [show 4 * m + 3 - 1 = 4 * m + 2 by omega]; omega))
-      (by rw [show 4 * m + 3 + 1 = 4 * m + 4 by omega]; omega)
-      (by rw [show 4 * m + 3 + 1 = 4 * m + 4 by omega, h3r1']; push_neg; exact ⟨hr1_lo _ (by omega), by omega⟩)
-    simpa [T1, show 4 * m + 3 + 1 = 4 * m + 4 by omega] using this
-  have f2 : advance ((4 * m + 4, 1), T1) = some ((4 * m + 6, 1), T2) := by
-    have := adv_right (x := 4 * m + 4) (y := 1) (d := 2) T1 (by omega)
-      (fun h => by omega)
-      (fun _ => Or.inr (Finset.mem_insert_of_mem ((h3r1' _).mpr (Or.inr (by omega)))))
-      (by rw [show 4 * m + 4 + 2 = 4 * m + 6 by omega]; omega)
-      (by
-        rw [show 4 * m + 4 + 2 = 4 * m + 6 by omega]
-        simp only [T1, Finset.mem_insert, Prod.mk.injEq, h3r1']; push_neg
-        exact ⟨fun _ => by omega, hr1_lo _ (by omega), by omega⟩)
-    simpa [T2, show 4 * m + 4 + 2 = 4 * m + 6 by omega] using this
-  have f3 : advance ((4 * m + 6, 1), T2) = some ((4 * m + 5, 1), T3) := by
-    have := adv_left (x := 4 * m + 6) (y := 1) (d := 1) T2 (by omega)
-      (fun _ => Or.inl (by change label (4 * m + 6, 0) % 2 = label (4 * m + 6, 1) % 2; omega)) (by omega)
-      (by rw [show 4 * m + 6 - 1 = 4 * m + 5 by omega]; omega)
-      (by
-        rw [show 4 * m + 6 - 1 = 4 * m + 5 by omega]
-        simp only [T2, T1, Finset.mem_insert, Prod.mk.injEq, h3r1']; push_neg
-        exact ⟨fun _ => by omega, fun _ => by omega, hr1_lo _ (by omega), by omega⟩)
-    simpa [T3, show 4 * m + 6 - 1 = 4 * m + 5 by omega] using this
-  have f4 : advance ((4 * m + 5, 1), T3) = some ((4 * m + 5, 3), T4) := by
-    have := adv_down (x := 4 * m + 5) (y := 1) (d := 2) T3 (by omega)
-      (fun h => by omega)
-      (fun _ => Or.inr (by
-        simp only [T3, T2, T1, Finset.mem_insert, h3r1']; right; right; right; exact Or.inr (by omega)))
-      (Or.inr (by
-        simp only [T3, T2, T1, Finset.mem_insert, h3r1']; right; right; right
-        left; rwa [show 4 * m + 5 + 2 = 4 * k + 3 by omega]))
-      (by change label (4 * m + 5, 3) % 2 ≠ label (4 * m + 5, 1) % 2; omega)
-      (by
-        change (4 * m + 5, 3) ∉ T3
-        simp only [T3, T2, T1, Finset.mem_insert, Prod.mk.injEq, h3v3 (4 * m + 5, 3) (by simp)]
-        push_neg
-        exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega, hv2 (4 * m + 5) 3 (by omega) (by omega)⟩)
-    simpa [T4] using this
-  have f5 : advance ((4 * m + 5, 3), T4) = some ((4 * m + 5, 2), T5) := by
-    have := adv_up (x := 4 * m + 5) (y := 3) (d := 1) T4 (by omega) (by omega)
-      (by change label (4 * m + 5, 2) % 2 ≠ label (4 * m + 5, 3) % 2; omega)
-      (by
-        change (4 * m + 5, 2) ∉ T4
-        simp only [T4, T3, T2, T1, Finset.mem_insert, Prod.mk.injEq, h3r2]
-        push_neg
-        exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega, fun _ => by omega,
-          hv2 _ 2 (by omega) (by omega), by omega⟩)
-    simpa [T5] using this
-  -- Row-2 left march from (4m+5, 2) to (5, 2)
-  obtain ⟨S4, hS4, h4r2, h4oth⟩ := row2_left_block m T5
-    (fun x hx => by
-      simp only [T5, T4, T3, T2, T1, Finset.mem_insert, h3r0]
-      right; right; right; right; right; exact Or.inl (by omega))
-    (fun x hx => by
-      by_cases hlt : x < 4 * m + 4
-      · simp only [T5, T4, T3, T2, T1, Finset.mem_insert, h3r1']
-        right; right; right; right; right; exact Or.inr hlt
-      · have : x = 4 * m + 4 ∨ x = 4 * m + 5 := by omega
-        rcases this with rfl | rfl <;> simp [T5, T4, T3, T2, T1])
-    (fun x hx1 hx2 => by
-      simp only [T5, T4, T3, T2, T1, Finset.mem_insert, Prod.mk.injEq, h3r2]
-      push_neg
-      exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega, fun _ => by omega,
-        fun _ => by omega, hv2 x 2 (by omega) (by omega), by omega⟩)
-  -- 2 steps: (5, 2) -> (3, 2) -> (2, 2)
-  let U1 := insert (3, 2) S4
-  let U2 := insert (2, 2) U1
-  have e50 : (5, 0) ∈ S4 := by
-    rw [h4oth (5, 0) (by decide)]
-    simp only [T5, T4, T3, T2, T1, Finset.mem_insert, h3r0]
-    right; right; right; right; right; exact Or.inl (by omega)
-  have e31 : (3, 1) ∈ U1 := by
-    apply Finset.mem_insert_of_mem
-    rw [h4oth (3, 1) (by decide)]
-    simp only [T5, T4, T3, T2, T1, Finset.mem_insert, h3r1']
-    right; right; right; right; right; exact Or.inr (by omega)
-  have r2_not : ∀ x, 1 ≤ x → x ≤ 3 → (x, 2) ∉ S4 := by
-    intro x hx1 hx3
-    rw [h4r2 x]
-    simp only [T5, T4, T3, T2, T1, Finset.mem_insert, Prod.mk.injEq, h3r2]
-    push_neg
-    exact ⟨⟨fun _ => by omega, fun _ => by omega, fun _ => by omega, fun _ => by omega,
-      fun _ => by omega, hv2 x 2 (by omega) (by omega), by omega⟩, fun _ => by omega⟩
-  have z1 : advance ((5, 2), S4) = some ((3, 2), U1) := by
-    simpa [U1] using adv_left (x := 5) (y := 2) (d := 2) S4 (by decide)
-      (fun _ => Or.inr e50) (by omega) (by decide) (r2_not 3 (by omega) (by omega))
-  have z2 : advance ((3, 2), U1) = some ((2, 2), U2) := by
-    simpa [U2] using adv_left (x := 3) (y := 2) (d := 1) U1 (by decide)
-      (fun _ => Or.inr e31) (by omega) (by decide)
-      (by simp only [U1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-          exact ⟨fun _ => by omega, r2_not 2 (by omega) (by omega)⟩)
-  -- Local termination from (2, 2)
-  obtain ⟨nd, hnd⟩ := dead_from_22 U2
-    (fun u hu => by
-      simp only [U2, U1, Finset.mem_insert]; right; right
-      rw [h4oth (u, 0) (by simp)]
-      simp only [T5, T4, T3, T2, T1, Finset.mem_insert, h3r0]
-      right; right; right; right; right; exact Or.inl (by omega))
-    (fun u hu => by
-      simp only [U2, U1, Finset.mem_insert]; right; right
-      rw [h4oth (u, 1) (by simp)]
-      simp only [T5, T4, T3, T2, T1, Finset.mem_insert, h3r1']
-      right; right; right; right; right; exact Or.inr (by omega))
-    (fun u hu => by
-      simp only [U2, U1, Finset.mem_insert, Prod.mk.injEq, and_true, h4r2 u,
-        T5, T4, T3, T2, T1, h3r2]
-      have hnu : (u, 2) ∉ S := hv2 u 2 (by omega) (by omega)
-      constructor
-      · rintro (rfl | rfl | (rfl | h | h | h | h | h | rfl) | ⟨h4, _⟩) <;>
-          first | omega | (exfalso; exact hnu h) | (simp at h; omega)
-      · intro hne
-        have : u = 0 ∨ u = 2 ∨ u = 3 ∨ u = 4 := by omega
-        rcases this with rfl | rfl | rfl | rfl
-        · right; right; left; right; right; right; right; right; right; rfl
-        · left; rfl
-        · right; left; rfl
-        · right; right; right; omega)
-    (fun u v hu hv => by
-      simp only [U2, U1, Finset.mem_insert, Prod.mk.injEq]; push_neg
-      refine ⟨fun _ => by omega, fun _ => by omega, ?_⟩
-      rw [h4oth (u, v) (by omega)]
-      simp only [T5, T4, T3, T2, T1, Finset.mem_insert, Prod.mk.injEq, h3v3 (u, v) hv]; push_neg
-      exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega, fun _ => by omega,
-        fun _ => by omega, hv2 u v (by omega) (by omega)⟩)
-  have hall : steps ((4 * k + 3, 1), S) (1 + (4 * k + 7 + 4 * m) + 5 + 4 * m + 2) = some ((2, 2), U2) := by
-    have hA : steps ((4 * k + 3, 1), S) 1 = some ((4 * k + 3, 0), S0) := by simp [steps, step0]
-    have hB : steps ((4 * k + 3, 0), S0) (4 * k + 7 + 4 * m) = some ((4 * m + 3, 1), S3) :=
-      steps_trans (steps_trans hS1 hS2) hS3
-    have hC : steps ((4 * m + 3, 1), S3) 5 = some ((4 * m + 5, 2), T5) := by
-      simp [steps, f1, f2, f3, f4, f5]
-    have hD : steps ((5, 2), S4) 2 = some ((2, 2), U2) := by simp [steps, z1, z2]
-    exact steps_trans (steps_trans (steps_trans (steps_trans hA hB) hC) hS4) hD
-  exact ⟨1 + (4 * k + 7 + 4 * m) + 5 + 4 * m + 2 + nd, steps_none_trans hall hnd⟩
+theorem retreat_odd_inverse {p q : Square} (hp : label p % 2 ≠ 0)
+    (h : retreat p = some q) :
+    p = (q.1, q.2 + 2) ∨ (p = (q.1 + 2, q.2) ∧ p.2 < 2) := by
+  rcases p with ⟨x, y⟩
+  rcases q with ⟨u, v⟩
+  simp only [retreat, if_neg hp] at h
+  split at h
+  · simp only [Option.some.injEq, Prod.mk.injEq] at h
+    exact Or.inl (Prod.ext (by omega) (by omega))
+  · rename_i hy
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      exact Or.inr ⟨Prod.ext (by omega) (by omega), by omega⟩
+    · contradiction
 
-lemma case_row1 (x₀ : ℕ) (hx : 1 ≤ x₀) (S₀ : Finset Square) (hinv : InteriorInv (x₀, 1) S₀) :
-    ∃ k, steps ((x₀, 1), S₀) k = none := by
-  by_cases hsmall : x₀ ≤ 10 ∨ x₀ = 12
-  · rcases hsmall with h10 | rfl
-    · have : x₀ = 1 ∨ x₀ = 2 ∨ x₀ = 3 ∨ x₀ = 4 ∨ x₀ = 5 ∨ x₀ = 6 ∨ x₀ = 7 ∨ x₀ = 8 ∨ x₀ = 9 ∨ x₀ = 10 := by omega
-      rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact small_boundary_dead 1 1 S₀ hinv 10 (by decide)
-      · exact small_boundary_dead 2 1 S₀ hinv 10 (by decide)
-      · exact small_boundary_dead 3 1 S₀ hinv 10 (by decide)
-      · exact small_boundary_dead 4 1 S₀ hinv 12 (by decide)
-      · exact small_boundary_dead 5 1 S₀ hinv 10 (by decide)
-      · exact small_boundary_dead 6 1 S₀ hinv 10 (by decide)
-      · exact small_boundary_dead 7 1 S₀ hinv 25 (by decide)
-      · exact small_boundary_dead 8 1 S₀ hinv 12 (by decide)
-      · exact small_boundary_dead 9 1 S₀ hinv 26 (by decide)
-      · exact small_boundary_dead 10 1 S₀ hinv 26 (by decide)
-    · exact small_boundary_dead 12 1 S₀ hinv 28 (by decide)
-  have hx11 : 11 ≤ x₀ ∧ x₀ ≠ 12 := by omega
-  obtain ⟨hself, hrest⟩ := hinv
-  have hr0_init : ∀ x, (x, 0) ∉ S₀ := by
-    intro x hmem; rcases hrest (x, 0) hmem with h1 | h2
-    · simp at h1
-    · omega
-  have hr1_init : ∀ x, (x, 1) ∈ S₀ ↔ x = x₀ := by
-    intro x
-    constructor
-    · intro hmem; rcases hrest (x, 1) hmem with h1 | h2
-      · simpa using h1
-      · omega
-    · intro h; rw [h]; exact hself
-  have hv2_init : ∀ u v, u < x₀ → 2 ≤ v → (u, v) ∉ S₀ := by
-    intro u v hu _ hmem; rcases hrest (u, v) hmem with h1 | h2
-    · simp at h1; omega
-    · omega
-  -- Split into 4 residues: 4k+3, 4k+5, 4k+6, 4k+8 with k ≥ 2
-  have hmod : x₀ % 4 = 3 ∨ x₀ % 4 = 1 ∨ x₀ % 4 = 2 ∨ x₀ % 4 = 0 := by omega
-  rcases hmod with hm | hm | hm | hm
-  · obtain ⟨k, hk, rfl⟩ : ∃ k, 2 ≤ k ∧ x₀ = 4 * k + 3 := ⟨x₀ / 4, by omega, by omega⟩
-    exact dead_from_row1_4k3 k hk S₀ hr0_init hself
-      (fun x hx => by rw [hr1_init]; omega) hv2_init
-  · obtain ⟨k, hk, rfl⟩ : ∃ k, 2 ≤ k ∧ x₀ = 4 * k + 5 := ⟨x₀ / 4 - 1, by omega, by omega⟩
-    have p3 : label (4 * k + 3, 1) % 2 = 0 := (label_4q_left k 3 1).trans (by decide)
-    have p5 : label (4 * k + 5, 1) % 2 = 1 := (label_4q_left k 5 1).trans (by decide)
-    let Sa := insert (4 * k + 3, 1) S₀
-    have e1 : advance ((4 * k + 5, 1), S₀) = some ((4 * k + 3, 1), Sa) := by
-      have := adv_left (x := 4 * k + 5) (y := 1) (d := 2) S₀ (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * k + 5 - 2 = 4 * k + 3 by omega]; omega)
-        (by rw [show 4 * k + 5 - 2 = 4 * k + 3 by omega, hr1_init]; omega)
-      simpa [Sa, show 4 * k + 5 - 2 = 4 * k + 3 by omega] using this
-    obtain ⟨n, hn⟩ := dead_from_row1_4k3 k hk Sa
-      (fun x => by simp [Sa, hr0_init x])
-      (by simp [Sa])
-      (fun x hx => by simp only [Sa, Finset.mem_insert, Prod.mk.injEq, hr1_init]; omega)
-      (fun u v hu hv => by simp only [Sa, Finset.mem_insert, Prod.mk.injEq]; push_neg
-                           exact ⟨fun _ => by omega, hv2_init u v (by omega) hv⟩)
-    exact ⟨1 + n, steps_none_trans (by simp [steps, e1]) hn⟩
-  · obtain ⟨k, hk, rfl⟩ : ∃ k, 2 ≤ k ∧ x₀ = 4 * k + 6 := ⟨x₀ / 4 - 1, by omega, by omega⟩
-    have p3 : label (4 * k + 3, 1) % 2 = 0 := (label_4q_left k 3 1).trans (by decide)
-    have p5 : label (4 * k + 5, 1) % 2 = 1 := (label_4q_left k 5 1).trans (by decide)
-    have p6 : label (4 * k + 6, 1) % 2 = 0 := (label_4q_left k 6 1).trans (by decide)
-    have p60 : label (4 * k + 6, 0) % 2 = 0 := (label_4q_left k 6 0).trans (by decide)
-    let Sa := insert (4 * k + 5, 1) S₀
-    let Sb := insert (4 * k + 3, 1) Sa
-    have e1 : advance ((4 * k + 6, 1), S₀) = some ((4 * k + 5, 1), Sa) := by
-      have := adv_left (x := 4 * k + 6) (y := 1) (d := 1) S₀ (by omega)
-        (fun _ => Or.inl (by change label (4 * k + 6, 0) % 2 = label (4 * k + 6, 1) % 2; omega)) (by omega)
-        (by rw [show 4 * k + 6 - 1 = 4 * k + 5 by omega]; omega)
-        (by rw [show 4 * k + 6 - 1 = 4 * k + 5 by omega, hr1_init]; omega)
-      simpa [Sa, show 4 * k + 6 - 1 = 4 * k + 5 by omega] using this
-    have e2 : advance ((4 * k + 5, 1), Sa) = some ((4 * k + 3, 1), Sb) := by
-      have := adv_left (x := 4 * k + 5) (y := 1) (d := 2) Sa (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * k + 5 - 2 = 4 * k + 3 by omega]; omega)
-        (by
-          rw [show 4 * k + 5 - 2 = 4 * k + 3 by omega]
-          simp only [Sa, Finset.mem_insert, Prod.mk.injEq, hr1_init]; omega)
-      simpa [Sb, show 4 * k + 5 - 2 = 4 * k + 3 by omega] using this
-    obtain ⟨n, hn⟩ := dead_from_row1_4k3 k hk Sb
-      (fun x => by simp [Sb, Sa, hr0_init x])
-      (by simp [Sb])
-      (fun x hx => by simp only [Sb, Sa, Finset.mem_insert, Prod.mk.injEq, hr1_init]; omega)
-      (fun u v hu hv => by simp only [Sb, Sa, Finset.mem_insert, Prod.mk.injEq]; push_neg
-                           exact ⟨fun _ => by omega, fun _ => by omega, hv2_init u v (by omega) hv⟩)
-    exact ⟨2 + n, steps_none_trans (by simp [steps, e1, e2]) hn⟩
-  · obtain ⟨k, hk, rfl⟩ : ∃ k, 2 ≤ k ∧ x₀ = 4 * k + 8 := ⟨x₀ / 4 - 2, by omega, by omega⟩
-    have p3 : label (4 * k + 3, 1) % 2 = 0 := (label_4q_left k 3 1).trans (by decide)
-    have p5 : label (4 * k + 5, 1) % 2 = 1 := (label_4q_left k 5 1).trans (by decide)
-    have p6 : label (4 * k + 6, 1) % 2 = 0 := (label_4q_left k 6 1).trans (by decide)
-    have p8 : label (4 * k + 8, 1) % 2 = 1 := (label_4q_left k 8 1).trans (by decide)
-    have p60 : label (4 * k + 6, 0) % 2 = 0 := (label_4q_left k 6 0).trans (by decide)
-    let Sa := insert (4 * k + 6, 1) S₀
-    let Sb := insert (4 * k + 5, 1) Sa
-    let Sc := insert (4 * k + 3, 1) Sb
-    have e1 : advance ((4 * k + 8, 1), S₀) = some ((4 * k + 6, 1), Sa) := by
-      have := adv_left (x := 4 * k + 8) (y := 1) (d := 2) S₀ (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * k + 8 - 2 = 4 * k + 6 by omega]; omega)
-        (by rw [show 4 * k + 8 - 2 = 4 * k + 6 by omega, hr1_init]; omega)
-      simpa [Sa, show 4 * k + 8 - 2 = 4 * k + 6 by omega] using this
-    have e2 : advance ((4 * k + 6, 1), Sa) = some ((4 * k + 5, 1), Sb) := by
-      have := adv_left (x := 4 * k + 6) (y := 1) (d := 1) Sa (by omega)
-        (fun _ => Or.inl (by change label (4 * k + 6, 0) % 2 = label (4 * k + 6, 1) % 2; omega)) (by omega)
-        (by rw [show 4 * k + 6 - 1 = 4 * k + 5 by omega]; omega)
-        (by
-          rw [show 4 * k + 6 - 1 = 4 * k + 5 by omega]
-          simp only [Sa, Finset.mem_insert, Prod.mk.injEq, hr1_init]; omega)
-      simpa [Sb, show 4 * k + 6 - 1 = 4 * k + 5 by omega] using this
-    have e3 : advance ((4 * k + 5, 1), Sb) = some ((4 * k + 3, 1), Sc) := by
-      have := adv_left (x := 4 * k + 5) (y := 1) (d := 2) Sb (by omega) (fun h => by omega) (by omega)
-        (by rw [show 4 * k + 5 - 2 = 4 * k + 3 by omega]; omega)
-        (by
-          rw [show 4 * k + 5 - 2 = 4 * k + 3 by omega]
-          simp only [Sb, Sa, Finset.mem_insert, Prod.mk.injEq, hr1_init]; omega)
-      simpa [Sc, show 4 * k + 5 - 2 = 4 * k + 3 by omega] using this
-    obtain ⟨n, hn⟩ := dead_from_row1_4k3 k hk Sc
-      (fun x => by simp [Sc, Sb, Sa, hr0_init x])
-      (by simp [Sc])
-      (fun x hx => by simp only [Sc, Sb, Sa, Finset.mem_insert, Prod.mk.injEq, hr1_init]; omega)
-      (fun u v hu hv => by simp only [Sc, Sb, Sa, Finset.mem_insert, Prod.mk.injEq]; push_neg
-                           exact ⟨fun _ => by omega, fun _ => by omega, fun _ => by omega, hv2_init u v (by omega) hv⟩)
-    exact ⟨3 + n, steps_none_trans (by simp [steps, e1, e2, e3]) hn⟩
+private theorem corner_predecessor {p : Square} {y : ℕ} (hy : y = 0 ∨ y = 1)
+    (h : retreat p = some (y, y)) : p = (y + 1, y) := by
+  have hp := retreat_changes_parity h
+  have hodd : label (y, y) % 2 = 1 := by rcases hy with rfl | rfl <;> decide
+  rw [hodd] at hp
+  have hp' : label p % 2 = 0 := by omega
+  rcases retreat_even_inverse hp' h with ⟨he, hpar⟩ | ⟨he, _⟩
+  · rw [he] at hpar
+    omega
+  · exact he
 
-/-! ## Main theorem -/
+theorem corner_row_one_stops {p : Square} {v : Finset Square}
+    (hd : DescentFrom p ((0, 1), v)) : Stops ((0, 1), v) := by
+  apply row_one_stops
+  cases hd with
+  | initial =>
+    intro q hq
+    exact Or.inl (Finset.mem_singleton.mp hq)
+  | step prior hr =>
+    rename_i prev past
+    have hp := retreat_changes_parity hr
+    have hone : label (0, 1) % 2 = 1 := by decide
+    rw [hone] at hp
+    have he : label prev % 2 = 0 := by omega
+    have hinv := retreat_even_inverse he hr
+    have hpre : prev = (0, 2) := by
+      rcases hinv with ⟨h, _⟩ | ⟨h, hn⟩
+      · exact h
+      · rw [h] at hn
+        exact False.elim (hn (by decide))
+    intro q hq
+    rcases Finset.mem_insert.mp hq with h | h
+    · exact Or.inl h
+    · have hrow := (prior.history q h).2
+      rw [hpre] at hrow
+      exact Or.inr hrow
 
-lemma dead_00 : ¬ Infinite (0, 0) := by
-  intro hinf
-  have h := hinf 20
-  have hnone : squareAt (0, 0) 20 = none := by decide
-  simp [hnone] at h
+private theorem corner_diagonal_stops (v : Finset Square)
+    (hv : ∀ x : ℕ, (x, 0) ∉ v) (hf : (3, 1) ∉ v) :
+    Stops ((1, 1), v) := by
+  apply Stops.step (r := ((3, 1), insert (3, 1) v))
+  · simp [advance, destinations, label, hf]
+  apply three_one_stops
+  intro x
+  simp [hv]
 
-theorem main_proof :
+private theorem prior_two_one {p : Square} {v : Finset Square}
+    (hd : DescentFrom p ((2, 1), v)) : (3, 1) ∉ v := by
+  cases hd with
+  | initial => decide
+  | step prior hr =>
+    have hpar := retreat_changes_parity hr
+    have hzero : label (2, 1) % 2 = 0 := by decide
+    rw [hzero] at hpar
+    rcases retreat_odd_inverse (Ne.symm hpar) hr with hp | ⟨hp, _⟩
+    · intro hh
+      rcases Finset.mem_insert.mp hh with he | hh
+      · contradiction
+      · have hrow := (prior.history _ hh).2
+        rw [hp] at hrow
+        exact (by decide : ¬3 ≤ 1) hrow
+    · intro hh
+      rcases Finset.mem_insert.mp hh with he | hh
+      · contradiction
+      · have hcol := (prior.history _ hh).1
+        rw [hp] at hcol
+        exact (by decide : ¬4 ≤ 3) hcol
+
+theorem corner_diagonal_descent_stops {p : Square} {v : Finset Square}
+    (hd : DescentFrom p ((1, 1), v)) : Stops ((1, 1), v) := by
+  apply corner_diagonal_stops
+  · intro x hx
+    have hh := (hd.history _ hx).2
+    exact (by decide : ¬1 ≤ 0) hh
+  · cases hd with
+    | initial => decide
+    | step prior hr =>
+      have hpre := corner_predecessor (Or.inr rfl) hr
+      rw [hpre] at prior
+      intro hh
+      rcases Finset.mem_insert.mp hh with he | hh
+      · contradiction
+      · exact prior_two_one prior hh
+
+theorem DescentFrom.reached {p : Square} {s : State} (hd : DescentFrom p s) :
+    ∃ t, run p t = some s := by
+  induction hd with
+  | initial => exact ⟨0, rfl⟩
+  | step hd hr ih =>
+    obtain ⟨t, ht⟩ := ih
+    refine ⟨t + 1, ?_⟩
+    rw [run, ht]
+    exact retreat_advance hd.history hr
+
+private def remaining (s : State) : ℕ → Option State
+  | 0 => some s
+  | n + 1 => (advance s).bind (fun t => remaining t n)
+
+private theorem stops_of_remaining_none (n : ℕ) (s : State)
+    (h : remaining s n = none) : Stops s := by
+  induction n generalizing s with
+  | zero => simp [remaining] at h
+  | succ n ih =>
+    cases he : advance s with
+    | none => exact Stops.final he
+    | some r =>
+      exact Stops.step he (ih r (by simpa [remaining, he] using h))
+
+private theorem origin_stops : Stops ((0, 0), {(0, 0)}) :=
+  stops_of_remaining_none 20 _ (by decide +kernel)
+
+theorem origin_turn {p : Square} {v : Finset Square}
+    (hd : DescentFrom p ((0, 0), v)) :
+    Stops ((0, 0), v) ∨ ∃ s, DescentFrom p s ∧ TopBlock 0 s := by
+  cases hd with
+  | initial => exact Or.inl origin_stops
+  | step prior hr =>
+    rename_i prev past
+    have hpre := corner_predecessor (Or.inl rfl) hr
+    rw [hpre] at prior
+    have classify {w : Finset Square} (hprior : DescentFrom p ((1, 0), w)) :
+        TopBlock 0 ((1, 0), w) ∨ ((3, 0) ∈ w ∧ (2, 0) ∉ w) := by
+      cases hprior with
+      | initial =>
+        left
+        exact ⟨rfl, by intro x; simp⟩
+      | step before hstep =>
+        have hpar := retreat_changes_parity hstep
+        have hzero : label (1, 0) % 2 = 0 := by decide
+        rw [hzero] at hpar
+        rcases retreat_odd_inverse (Ne.symm hpar) hstep with hpos | ⟨hpos, _⟩
+        · left
+          refine ⟨rfl, ?_⟩
+          intro x
+          simp only [Nat.mul_zero, Nat.zero_add, Nat.not_lt_zero, false_or, Finset.mem_insert,
+            Prod.mk.injEq, and_true]
+          constructor
+          · rintro (hx | hx)
+            · exact hx
+            · have hrow := (before.history _ hx).2
+              rw [hpos] at hrow
+              change 2 ≤ 0 at hrow
+              omega
+          · exact Or.inl
+        · right
+          constructor
+          · apply Finset.mem_insert.mpr
+            right
+            have hex := before.reached
+            obtain ⟨t, ht⟩ := hex
+            have hx : squareAt p t = some (3, 0) := by simp [squareAt, ht, hpos]
+            exact run_visited ht hx (Nat.le_refl _)
+          · intro hx
+            rcases Finset.mem_insert.mp hx with hx | hx
+            · contradiction
+            · have hcol := (before.history _ hx).1
+              rw [hpos] at hcol
+              exact (by decide : ¬3 ≤ 2) hcol
+    rcases classify prior with h | ⟨h3, h2⟩
+    · exact Or.inr ⟨_, prior, h⟩
+    · left
+      apply Stops.step (r := ((2, 0), insert (2, 0) (insert (0, 0) past)))
+      · simp [advance, destinations, label, h2]
+      apply Stops.final
+      simp [advance, destinations, label, h3]
+
+/-- The remaining boundary proof needed for the classification is the top-edge turn. -/
+theorem classification_of_top_termination
+    (htop : ∀ (p : Square) (k : ℕ) (v : Finset Square),
+      DescentFrom p ((4 * k + 2, 0), v) → Stops ((4 * k + 2, 0), v)) :
     Infinite (1, 0) ∧
-    ∀ p : Square, Infinite p →
-      ∃ t : ℕ, squareAt p t = some (1, 0) ∧
-        (∀ n < t, ∀ x : ℕ, squareAt p n ≠ some (x, 0)) ∧
-        ∀ n, squareAt p (t + n) = squareAt (1, 0) n := by
-  refine ⟨infinite_one_zero, ?_⟩
-  intro p hinf
-  obtain ⟨t, ⟨x₀, y₀⟩, S₀, hrun, hbd, hnot0, hinv, ht0, htpos⟩ := interior_descent p
-  rcases hbd with hx0 | hy0 | hy1
-  · -- x₀ = 0
-    subst hx0
-    by_cases hyz : y₀ = 0
-    · subst hyz
-      have htzero : t = 0 := by
-        by_contra hne
-        exact htpos (by omega) ⟨rfl, by omega⟩
-      obtain ⟨hp0, _⟩ := ht0 htzero
-      have : p = (0, 0) := hp0.symm
-      subst this
-      exact absurd hinf dead_00
-    · obtain ⟨k, hk⟩ := case_col0 y₀ (by omega) S₀ hinv
-      exact absurd hinf (not_infinite_of_steps_none hrun hk)
-  · -- y₀ = 0
-    subst hy0
-    by_cases hx1 : x₀ = 1
-    · subst hx1
-      have hS0 : ∀ x : ℕ, (x, 0) ∈ S₀ ↔ x = 1 := by
-        intro x
-        constructor
-        · intro hmem
-          rcases hinv.2 (x, 0) hmem with h1 | h2
-          · simpa using h1
-          · omega
-        · intro h; rw [h]; exact hinv.1
-      refine ⟨t, by simp [squareAt, hrun], hnot0, ?_⟩
-      intro n
-      have h1 : squareAt p (t + n) = some (topPos n) := by
-        rw [squareAt, run_eq_steps, steps_add, ← run_eq_steps, hrun, Option.bind_some]
-        exact row0_right_pos S₀ hS0 n
-      have h2 : squareAt (1, 0) n = some (topPos n) := by
-        simp only [squareAt, run_eq_steps]
-        exact row0_right_pos {(1, 0)} (by simp) n
-      rw [h1, h2]
-    · by_cases hxz : x₀ = 0
-      · subst hxz
-        have htzero : t = 0 := by
-          by_contra hne
-          exact htpos (by omega) ⟨rfl, by omega⟩
-        obtain ⟨hp0, _⟩ := ht0 htzero
-        have : p = (0, 0) := hp0.symm
-        subst this
-        exact absurd hinf dead_00
-      · obtain ⟨k, hk⟩ := case_row0 x₀ (by omega) S₀ hinv
-        exact absurd hinf (not_infinite_of_steps_none hrun hk)
-  · -- y₀ = 1
-    subst hy1
-    by_cases hxz : x₀ = 0
-    · subst hxz
-      obtain ⟨k, hk⟩ := case_col0 1 (by omega) S₀ hinv
-      exact absurd hinf (not_infinite_of_steps_none hrun hk)
-    · obtain ⟨k, hk⟩ := case_row1 x₀ (by omega) S₀ hinv
-      exact absurd hinf (not_infinite_of_steps_none hrun hk)
+      ∀ p : Square, Infinite p →
+        ∃ t : ℕ, squareAt p t = some (1, 0) ∧
+          (∀ n < t, ∀ x : ℕ, squareAt p n ≠ some (x, 0)) ∧
+          ∀ n, squareAt p (t + n) = squareAt (1, 0) n := by
+  refine ⟨square_two_infinite, ?_⟩
+  intro p hInf
+  obtain ⟨t, ⟨q, v⟩, ht, hd, hturn⟩ := reaches_turn p
+  change retreat q = none at hturn
+  rcases turn_forms hturn with ⟨k, hk⟩ | ⟨k, hk⟩ | he | he | he
+  · subst q
+    exact False.elim ((htop p k v hd).not_infinite ht hInf)
+  · subst q
+    exact False.elim ((left_descent_stops hd).not_infinite ht hInf)
+  · subst q
+    rcases origin_turn hd with hs | ⟨s, hds, hblock⟩
+    · exact False.elim (hs.not_infinite ht hInf)
+    · obtain ⟨u, hu⟩ := hds.reached
+      exact ⟨u, escape_from_topBlock hu hblock⟩
+  · subst q
+    exact False.elim ((corner_row_one_stops hd).not_infinite ht hInf)
+  · subst q
+    exact False.elim ((corner_diagonal_descent_stops hd).not_infinite ht hInf)
 
-end OMA.A324274Proof
+end A324274
+
+namespace A324274
+
+open OMA.S_oeis_a324274
+
+/-- An earlier part of the descent confined to a northeast coordinate bound. -/
+def BeforeTop (x y : ℕ) (v : Finset Square) : Prop :=
+  ∀ q ∈ v, x ≤ q.1 ∧ y ≤ q.2
+
+private theorem before_empty (x y : ℕ) : BeforeTop x y ∅ := by
+  intro q hq
+  simp at hq
+
+/-- All possible visit histories at a top-edge turning square. -/
+inductive TopTurnHistory (a : ℕ) : Finset Square → Prop where
+  | first {v : Finset Square} :
+      BeforeTop a 2 v → TopTurnHistory a (insert (a, 0) v)
+  | second : TopTurnHistory a {(a, 0), (a + 2, 0)}
+  | third {v : Finset Square} :
+      BeforeTop (a + 3) 2 v →
+      TopTurnHistory a (insert (a, 0) (insert (a + 2, 0) (insert (a + 3, 0) v)))
+  | fourth : TopTurnHistory a {(a, 0), (a + 2, 0), (a + 3, 0), (a + 5, 0)}
+  | detour {v : Finset Square} :
+      BeforeTop (a + 5) 1 v → (a + 5, 1) ∈ v →
+      TopTurnHistory a (insert (a, 0)
+        (insert (a + 2, 0) (insert (a + 3, 0) (insert (a + 5, 0) v))))
+
+private theorem position_mem {p : Square} {s : State} (hd : DescentFrom p s) :
+    s.1 ∈ s.2 := by
+  cases hd <;> simp
+
+theorem top_turn_history {p : Square} {k : ℕ} {v : Finset Square}
+    (hd : DescentFrom p ((4 * k + 2, 0), v)) :
+    TopTurnHistory (4 * k + 2) v := by
+  let a := 4 * k + 2
+  change DescentFrom p ((a, 0), v) at hd
+  change TopTurnHistory a v
+  have ha : a % 4 = 2 := by dsimp [a]; omega
+  have h0 : label (a, 0) % 2 = 0 := by simp [label_parity, ha]
+  have h2 : label (a + 2, 0) % 2 = 1 := by
+    simp [label_parity, show (a + 2) % 4 = 0 by omega]
+  have h3 : label (a + 3, 0) % 2 = 0 := by
+    simp [label_parity, show (a + 3) % 4 = 1 by omega]
+  have h5 : label (a + 5, 0) % 2 = 1 := by
+    simp [label_parity, show (a + 5) % 4 = 3 by omega]
+  cases hd with
+  | initial =>
+    change TopTurnHistory a (insert (a, 0) ∅)
+    exact .first (before_empty _ _)
+  | step hprev hr =>
+    have hp := retreat_changes_parity hr
+    rw [h0] at hp
+    rcases retreat_odd_inverse (Ne.symm hp) hr with hx | ⟨hx, _⟩
+    · rw [hx] at hprev
+      exact .first hprev.history
+    · rw [hx] at hprev
+      cases hprev with
+      | initial => exact .second
+      | step hprev hr =>
+        have hp := retreat_changes_parity hr
+        rw [h2] at hp
+        rename_i prev past
+        have hz : label prev % 2 = 0 := by omega
+        rcases retreat_even_inverse hz hr with ⟨hx, hm⟩ | ⟨hx, _⟩
+        · rw [hx] at hm
+          change (a + 2 + 1) % 2 = 0 at hm
+          omega
+        · have hx' : prev = (a + 3, 0) := by simpa [Nat.add_assoc] using hx
+          rw [hx'] at hprev
+          cases hprev with
+          | initial =>
+            change TopTurnHistory a (insert (a, 0) (insert (a + 2, 0) (insert (a + 3, 0) ∅)))
+            exact .third (before_empty _ _)
+          | step hprev hr =>
+            have hp := retreat_changes_parity hr
+            rw [h3] at hp
+            rcases retreat_odd_inverse (Ne.symm hp) hr with hx | ⟨hx, _⟩
+            · rw [hx] at hprev
+              exact .third hprev.history
+            · rw [hx] at hprev
+              cases hprev with
+              | initial => exact .fourth
+              | step hprev hr =>
+                have hp := retreat_changes_parity hr
+                rw [h5] at hp
+                rename_i prev past
+                have hz : label prev % 2 = 0 := by omega
+                rcases retreat_even_inverse hz hr with ⟨hx, _⟩ | ⟨hx, hn⟩
+                · rw [hx] at hprev
+                  exact .detour hprev.history (position_mem hprev)
+                · rw [hx] at hn
+                  change (a + 5 + 1) % 2 ≠ 0 at hn
+                  omega
+
+end A324274
+
+namespace A324274
+
+open OMA.S_oeis_a324274
+
+/-- The top-row portion of the visit set accumulated by the downward sweep. -/
+def roof (n : ℕ) : Finset Square := (Finset.range n).image fun x => (x, 0)
+
+theorem mem_roof (p : Square) (n : ℕ) : p ∈ roof n ↔ p.1 < n ∧ p.2 = 0 := by
+  rcases p with ⟨x, y⟩
+  simp only [roof, Finset.mem_image, Finset.mem_range, Prod.mk.injEq]
+  constructor
+  · rintro ⟨z, hz, rfl, hy⟩
+    exact ⟨hz, hy.symm⟩
+  · exact fun ⟨hx, hy⟩ => ⟨x, hx, rfl, hy.symm⟩
+
+private theorem top_par (k r : ℕ) :
+    label (4 * k + r, 0) % 2 = (if r % 4 = 1 ∨ r % 4 = 2 then 0 else 1) := by
+  have h : (4 * k + r) % 4 = r % 4 := by omega
+  rw [label_parity]
+  simp only [Nat.add_zero, h]
+  split <;> decide
+
+/-- Each block below a turning square is visited before leaving the top row. -/
+theorem top_down_stops (k : ℕ) (v : Finset Square)
+    (hrow : ∀ x < 4 * k + 4, (x, 0) ∈ v ↔ x = 4 * k + 2)
+    (h02 : (0, 2) ∉ v)
+    (htail : Stops ((0, 2), insert (0, 2) (v ∪ roof (4 * k + 4)))) :
+    Stops ((4 * k + 2, 0), v) := by
+  induction k generalizing v with
+  | zero =>
+    have h2 : (2, 0) ∈ v := (hrow 2 (by decide)).mpr rfl
+    have h3 : (3, 0) ∉ v := by rw [hrow _ (by decide)]; decide
+    have h1 : (1, 0) ∉ v := by rw [hrow _ (by decide)]; decide
+    have h0 : (0, 0) ∉ v := by rw [hrow _ (by decide)]; decide
+    let v₃ := insert (3, 0) v
+    let v₁ := insert (1, 0) v₃
+    let v₀ := insert (0, 0) v₁
+    have he : v₀ = v ∪ roof 4 := by
+      ext ⟨x, y⟩
+      simp only [v₀, v₁, v₃, Finset.mem_insert, Finset.mem_union, mem_roof, Prod.mk.injEq]
+      by_cases hy : y = 0
+      · subst y
+        by_cases hx : x < 4
+        · rw [hrow x hx]
+          omega
+        · simp [show x ≠ 0 by omega, show x ≠ 1 by omega, show x ≠ 3 by omega, hx]
+      · simp [hy]
+    apply Stops.step (r := ((3, 0), v₃))
+    · simp [advance, destinations, label, v₃, h3]
+    apply Stops.step (r := ((1, 0), v₁))
+    · simp [advance, destinations, label, v₁, v₃, h1]
+    apply Stops.step (r := ((0, 0), v₀))
+    · simp [advance, destinations, label, v₀, v₁, v₃, h0]
+    apply Stops.step (r := ((0, 2), insert (0, 2) v₀))
+    · simp [advance, destinations, label, v₀, v₁, v₃, h2, h02]
+    rw [he]
+    exact htail
+  | succ k ih =>
+    have hbound : 4 * (k + 1) + 4 = 4 * k + 8 := by omega
+    have hcol : 4 * (k + 1) + 2 = 4 * k + 6 := by omega
+    simp only [hbound, hcol] at hrow htail ⊢
+    let v₇ := insert (4 * k + 7, 0) v
+    let v₅ := insert (4 * k + 5, 0) v₇
+    let v₄ := insert (4 * k + 4, 0) v₅
+    let v₂ := insert (4 * k + 2, 0) v₄
+    have fresh (x : ℕ) (h₁ : x < 4 * k + 8) (h₂ : x ≠ 4 * k + 6) :
+        (x, 0) ∉ v := by rw [hrow x h₁]; exact h₂
+    apply Stops.step (r := ((4 * k + 7, 0), v₇))
+    · have h1 : 1 ≤ 4 * k + 6 := by omega
+      have hsub : 4 * k + 6 - 1 = 4 * k + 5 := by omega
+      simp [advance, destinations, top_par, show 4 * k + 6 + 1 = 4 * k + 7 by omega, h1, hsub, v₇,
+        fresh (4 * k + 7) (by omega) (by omega)]
+    apply Stops.step (r := ((4 * k + 5, 0), v₅))
+    · have h1 : 2 ≤ 4 * k + 7 := by omega
+      have hsub : 4 * k + 7 - 2 = 4 * k + 5 := by omega
+      simp [advance, destinations, top_par, h1, hsub, v₅, v₇,
+        fresh (4 * k + 5) (by omega) (by omega)]
+    apply Stops.step (r := ((4 * k + 4, 0), v₄))
+    · have h1 : 1 ≤ 4 * k + 5 := by omega
+      have hsub : 4 * k + 5 - 1 = 4 * k + 4 := by omega
+      simp [advance, destinations, top_par, h1, hsub, v₄, v₅, v₇,
+        fresh (4 * k + 4) (by omega) (by omega)]
+    apply Stops.step (r := ((4 * k + 2, 0), v₂))
+    · have h1 : 2 ≤ 4 * k + 4 := by omega
+      have hsub : 4 * k + 4 - 2 = 4 * k + 2 := by omega
+      simp [advance, destinations, top_par, h1, hsub, v₂, v₄, v₅, v₇,
+        fresh (4 * k + 2) (by omega) (by omega)]
+    apply ih v₂
+    · intro x hx
+      simp only [v₂, v₄, v₅, v₇, Finset.mem_insert, Prod.mk.injEq, and_true,
+        hrow x (by omega : x < 4 * k + 8)]
+      omega
+    · simp [v₂, v₄, v₅, v₇, h02]
+    · have he : v₂ ∪ roof (4 * k + 4) = v ∪ roof (4 * k + 8) := by
+        ext ⟨x, y⟩
+        simp only [v₂, v₄, v₅, v₇, Finset.mem_insert, Finset.mem_union, mem_roof, Prod.mk.injEq]
+        by_cases hy : y = 0
+        · subst y
+          by_cases hx : x < 4 * k + 8
+          · rw [hrow x hx]
+            omega
+          · simp [show x ≠ 4 * k + 2 by omega, show x ≠ 4 * k + 4 by omega,
+              show x ≠ 4 * k + 5 by omega, show x ≠ 4 * k + 7 by omega,
+              show ¬ x < 4 * k + 4 by omega, hx]
+        · simp [hy]
+      rwa [he]
+
+/-- The pawn leaves the completed roof by entering the first column of row one. -/
+theorem enter_row_one (v : Finset Square) (h : (0, 1) ∉ v)
+    (htail : Stops ((0, 1), insert (0, 1) v)) : Stops ((0, 2), v) := by
+  apply Stops.step (r := ((0, 1), insert (0, 1) v))
+  · simp [advance, destinations, label, h]
+  · exact htail
+
+end A324274
+
+namespace A324274
+
+open OMA.S_oeis_a324274
+
+private theorem row_one_par (j r : ℕ) :
+    label (4 * j + r, 1) % 2 = (if r % 4 ≤ 1 then 1 else 0) := by
+  rw [label_parity]
+  have h : (4 * j + r + 1) % 4 = (r + 1) % 4 := by omega
+  rw [h]
+  split <;> split <;> omega
+
+/-- The first three visits within a row-one block. -/
+theorem row_one_prefix (j : ℕ) (v : Finset Square)
+    (hleft : ∀ x < 4 * j + 3, (x, 1) ∈ v ↔ x ≤ 4 * j)
+    (htail : Stops ((4 * j + 1, 1),
+      insert (4 * j + 1, 1) (insert (4 * j + 2, 1) v))) :
+    Stops ((4 * j, 1), v) := by
+  let v₂ := insert (4 * j + 2, 1) v
+  let v₁ := insert (4 * j + 1, 1) v₂
+  have h₂ : (4 * j + 2, 1) ∉ v := by rw [hleft _ (by omega)]; omega
+  have h₁ : (4 * j + 1, 1) ∉ v := by rw [hleft _ (by omega)]; omega
+  have hl₀ : (4 * j - 2, 1) ∈ v := (hleft _ (by omega)).2 (by omega)
+  have hp₀ : label (4 * j, 1) % 2 = 1 := by simpa using row_one_par j 0
+  apply Stops.step (r := ((4 * j + 2, 1), v₂))
+  · by_cases h : 2 ≤ 4 * j <;>
+      simp [advance, destinations, hp₀, row_one_par, h, hl₀, h₂, v₂]
+  apply Stops.step (r := ((4 * j + 1, 1), v₁))
+  · have hu : label (4 * j + 2, 0) % 2 = 0 := by
+      rw [label_parity]
+      have : (4 * j + 2 + 0) % 4 = 2 := by omega
+      simp [this]
+    have h : 1 ≤ 4 * j + 2 := by omega
+    have hs : 4 * j + 2 - 1 = 4 * j + 1 := by omega
+    simp [advance, destinations, row_one_par, hu, h, hs, h₁, v₁, v₂]
+  exact htail
+
+/-- Four visits within a row-one block, starting at its leftmost square. -/
+theorem row_one_block (j : ℕ) (v : Finset Square)
+    (hleft : ∀ x < 4 * j + 4, (x, 1) ∈ v ↔ x ≤ 4 * j)
+    (htail : Stops ((4 * j + 3, 1),
+      insert (4 * j + 3, 1) (insert (4 * j + 1, 1) (insert (4 * j + 2, 1) v)))) :
+    Stops ((4 * j, 1), v) := by
+  let v₂ := insert (4 * j + 2, 1) v
+  let v₁ := insert (4 * j + 1, 1) v₂
+  let v₃ := insert (4 * j + 3, 1) v₁
+  have h₃ : (4 * j + 3, 1) ∉ v := by rw [hleft _ (by omega)]; omega
+  have hl₁ : (4 * j - 1, 1) ∈ v := (hleft _ (by omega)).2 (by omega)
+  apply row_one_prefix j v (fun x hx => hleft x (by omega))
+  apply Stops.step (r := ((4 * j + 3, 1), v₃))
+  · have hs : 4 * j + 1 + 2 = 4 * j + 3 := by omega
+    by_cases h : 2 ≤ 4 * j + 1 <;>
+      simp [advance, destinations, row_one_par, h, hl₁, hs, h₃, v₃, v₁, v₂]
+  exact htail
+
+/-- A visited top square makes the pawn continue into the next row-one block. -/
+theorem row_one_next (j : ℕ) (v : Finset Square)
+    (hup : (4 * j + 3, 0) ∈ v)
+    (hleft : (4 * j + 2, 1) ∈ v)
+    (hfresh : (4 * (j + 1), 1) ∉ v)
+    (htail : Stops ((4 * (j + 1), 1), insert (4 * (j + 1), 1) v)) :
+    Stops ((4 * j + 3, 1), v) := by
+  have hp : label (4 * (j + 1), 1) % 2 = 1 := by simpa using row_one_par (j + 1) 0
+  have hr : 4 * j + 3 + 1 = 4 * (j + 1) := by omega
+  have hl : 4 * j + 3 - 1 = 4 * j + 2 := by omega
+  have h : 1 ≤ 4 * j + 3 := by omega
+  apply Stops.step (r := ((4 * (j + 1), 1), insert (4 * (j + 1), 1) v))
+  · simp [advance, destinations, row_one_par, hup, hleft, hfresh, hp, hr, hl, h]
+  · exact htail
+
+/-- The visit set at the start of the next block. -/
+def nextRowOne (j : ℕ) (v : Finset Square) : Finset Square :=
+  insert (4 * (j + 1), 1)
+    (insert (4 * j + 3, 1) (insert (4 * j + 1, 1) (insert (4 * j + 2, 1) v)))
+
+theorem mem_nextRowOne_top (j x : ℕ) (v : Finset Square) :
+    (x, 0) ∈ nextRowOne j v ↔ (x, 0) ∈ v := by
+  simp [nextRowOne]
+
+theorem mem_nextRowOne_row (j x : ℕ) (v : Finset Square) :
+    (x, 1) ∈ nextRowOne j v ↔ (4 * j < x ∧ x ≤ 4 * (j + 1)) ∨ (x, 1) ∈ v := by
+  simp only [nextRowOne, Finset.mem_insert, Prod.mk.injEq, and_true]
+  by_cases h : (x, 1) ∈ v <;> simp [h]
+  all_goals omega
+
+theorem row_one_continue (j : ℕ) (v : Finset Square)
+    (hleft : ∀ x < 4 * j + 4, (x, 1) ∈ v ↔ x ≤ 4 * j)
+    (hup : (4 * j + 3, 0) ∈ v)
+    (hfresh : (4 * (j + 1), 1) ∉ v)
+    (htail : Stops ((4 * (j + 1), 1), nextRowOne j v)) :
+    Stops ((4 * j, 1), v) := by
+  apply row_one_block j v hleft
+  apply row_one_next j
+  · simpa using hup
+  · simp
+  · simp [hfresh]; omega
+  · exact htail
+
+/-- Iterate across all blocks whose exits are covered by the top-row visit set. -/
+theorem row_one_sweep (n j : ℕ) (v : Finset Square)
+    (hrow : ∀ x ≤ 4 * (j + n), (x, 1) ∈ v ↔ x ≤ 4 * j)
+    (htop : ∀ i, j ≤ i → i < j + n → (4 * i + 3, 0) ∈ v)
+    (finish : ∀ w : Finset Square,
+      (∀ x, (x, 1) ∈ w ↔ (4 * j < x ∧ x ≤ 4 * (j + n)) ∨ (x, 1) ∈ v) →
+      (∀ p : Square, p.2 ≠ 1 → (p ∈ w ↔ p ∈ v)) →
+      Stops ((4 * (j + n), 1), w)) :
+    Stops ((4 * j, 1), v) := by
+  induction n generalizing j v with
+  | zero =>
+    apply finish v
+    · simp
+    · simp
+  | succ n ih =>
+    apply row_one_continue j v
+    · exact fun x hx => hrow x (by omega)
+    · exact htop j (by omega) (by omega)
+    · rw [hrow _ (by omega)]
+      omega
+    apply ih (j + 1) (nextRowOne j v)
+    · intro x hx
+      rw [mem_nextRowOne_row, hrow x (by omega)]
+      omega
+    · intro i h₁ h₂
+      rw [mem_nextRowOne_top]
+      exact htop i (by omega) (by omega)
+    · intro w hw hoff
+      have he : j + 1 + n = j + (n + 1) := by omega
+      rw [he]
+      apply finish w
+      · intro x
+        rw [hw, mem_nextRowOne_row]
+        by_cases h : (x, 1) ∈ v <;> simp [h]
+        all_goals omega
+      · rintro ⟨x, y⟩ hy
+        rw [hoff _ hy]
+        simp [nextRowOne, show y ≠ 1 from hy]
+
+/-- A fresh top square takes priority over any horizontal move at the end of a block. -/
+theorem row_one_exit (j : ℕ) (v : Finset Square)
+    (hfresh : (4 * j + 3, 0) ∉ v)
+    (htail : Stops ((4 * j + 3, 0), insert (4 * j + 3, 0) v)) :
+    Stops ((4 * j + 3, 1), v) := by
+  have hp : label (4 * j + 3, 0) % 2 = 1 := by
+    rw [label_parity]
+    have : (4 * j + 3 + 0) % 4 = 3 := by omega
+    simp [this]
+  apply Stops.step (r := ((4 * j + 3, 0), insert (4 * j + 3, 0) v))
+  · simp [advance, destinations, row_one_par, hp, hfresh]
+  · exact htail
+
+end A324274
+
+namespace A324274
+
+open OMA.S_oeis_a324274
+
+theorem offset_label_parity (k r y : ℕ) :
+    label (4 * k + r, y) % 2 =
+      ((if (r + y) % 4 = 1 ∨ (r + y) % 4 = 2 then 1 else 0) + y + 1) % 2 := by
+  rw [label_parity]
+  have h : (4 * k + r + y) % 4 = (r + y) % 4 := by omega
+  rw [h]
+
+theorem top_tail_first (k : ℕ) (v : Finset Square)
+    (h7_0 : (4 * k + 7, 0) ∈ v)
+    (h5_0 : (4 * k + 5, 0) ∉ v)
+    (h4_0 : (4 * k + 4, 0) ∉ v)
+    (h6_0 : (4 * k + 6, 0) ∉ v)
+    (h2_0 : (4 * k + 2, 0) ∈ v) :
+    Stops ((4 * k + 7, 0), v) := by
+  have hl0 : 2 ≤ 4 * k + 7 := by omega
+  have hs0 : 4 * k + 7 - 2 = 4 * k + 5 := by omega
+  have hr0 : 4 * k + 7 + 2 = 4 * k + 9 := by omega
+  let v1 := insert (4 * k + 5, 0) v
+  apply Stops.step (r := ((4 * k + 5, 0), v1))
+  · simp [advance, destinations, offset_label_parity, hl0, hs0, hr0, v1, h5_0]
+  have hl1 : 1 ≤ 4 * k + 5 := by omega
+  have hs1 : 4 * k + 5 - 1 = 4 * k + 4 := by omega
+  have hr1 : 4 * k + 5 + 1 = 4 * k + 6 := by omega
+  let v2 := insert (4 * k + 4, 0) v1
+  apply Stops.step (r := ((4 * k + 4, 0), v2))
+  · simp [advance, destinations, offset_label_parity, hl1, hs1, hr1, v2, v1, h4_0]
+  have hl2 : 2 ≤ 4 * k + 4 := by omega
+  have hs2 : 4 * k + 4 - 2 = 4 * k + 2 := by omega
+  have hr2 : 4 * k + 4 + 2 = 4 * k + 6 := by omega
+  let v3 := insert (4 * k + 6, 0) v2
+  apply Stops.step (r := ((4 * k + 6, 0), v3))
+  · simp [advance, destinations, offset_label_parity, hl2, hs2, hr2, v3, v2, v1, h6_0, h2_0]
+  have hl3 : 1 ≤ 4 * k + 6 := by omega
+  have hs3 : 4 * k + 6 - 1 = 4 * k + 5 := by omega
+  have hr3 : 4 * k + 6 + 1 = 4 * k + 7 := by omega
+  apply Stops.final
+  simp [advance, destinations, offset_label_parity, h7_0, hl3, hs3, hr3, v3, v2, v1, h5_0]
+
+theorem top_tail_second (k : ℕ) (v : Finset Square)
+    (h5_0 : (4 * k + 5, 0) ∉ v)
+    (h4_0 : (4 * k + 4, 0) ∈ v)
+    (h5_1 : (4 * k + 5, 1) ∈ v) :
+    Stops ((4 * k + 7, 0), v) := by
+  have hl0 : 2 ≤ 4 * k + 7 := by omega
+  have hs0 : 4 * k + 7 - 2 = 4 * k + 5 := by omega
+  have hr0 : 4 * k + 7 + 2 = 4 * k + 9 := by omega
+  let v1 := insert (4 * k + 5, 0) v
+  apply Stops.step (r := ((4 * k + 5, 0), v1))
+  · simp [advance, destinations, offset_label_parity, hl0, hs0, hr0, v1, h5_0]
+  have hl1 : 1 ≤ 4 * k + 5 := by omega
+  have hs1 : 4 * k + 5 - 1 = 4 * k + 4 := by omega
+  have hr1 : 4 * k + 5 + 1 = 4 * k + 6 := by omega
+  apply Stops.final
+  simp [advance, destinations, offset_label_parity, hl1, hs1, hr1, v1, h4_0, h5_1]
+
+private theorem top_tail_from_nine (k : ℕ) (v : Finset Square)
+    (h8_0 : (4 * k + 8, 0) ∉ v)
+    (h6_0 : (4 * k + 6, 0) ∉ v)
+    (h7_0 : (4 * k + 7, 0) ∈ v) :
+    Stops ((4 * k + 9, 0), v) := by
+  have hl1 : 1 ≤ 4 * k + 9 := by omega
+  have hs1 : 4 * k + 9 - 1 = 4 * k + 8 := by omega
+  have hr1 : 4 * k + 9 + 1 = 4 * k + 10 := by omega
+  let v2 := insert (4 * k + 8, 0) v
+  apply Stops.step (r := ((4 * k + 8, 0), v2))
+  · simp [advance, destinations, offset_label_parity, hl1, hs1, hr1, v2, h8_0]
+  have hl2 : 2 ≤ 4 * k + 8 := by omega
+  have hs2 : 4 * k + 8 - 2 = 4 * k + 6 := by omega
+  have hr2 : 4 * k + 8 + 2 = 4 * k + 10 := by omega
+  let v3 := insert (4 * k + 6, 0) v2
+  apply Stops.step (r := ((4 * k + 6, 0), v3))
+  · simp [advance, destinations, offset_label_parity, hl2, hs2, hr2, v3, v2, h6_0]
+  have hl3 : 1 ≤ 4 * k + 6 := by omega
+  have hs3 : 4 * k + 6 - 1 = 4 * k + 5 := by omega
+  have hr3 : 4 * k + 6 + 1 = 4 * k + 7 := by omega
+  apply Stops.final
+  simp [advance, destinations, offset_label_parity, hl3, hs3, hr3, v3, v2, h7_0]
+
+theorem top_tail_third (k : ℕ) (v : Finset Square)
+    (h7_0 : (4 * k + 7, 0) ∈ v)
+    (h5_0 : (4 * k + 5, 0) ∈ v)
+    (h9_0 : (4 * k + 9, 0) ∉ v)
+    (h8_0 : (4 * k + 8, 0) ∉ v)
+    (h6_0 : (4 * k + 6, 0) ∉ v) :
+    Stops ((4 * k + 7, 0), v) := by
+  have hl0 : 2 ≤ 4 * k + 7 := by omega
+  have hs0 : 4 * k + 7 - 2 = 4 * k + 5 := by omega
+  have hr0 : 4 * k + 7 + 2 = 4 * k + 9 := by omega
+  let v1 := insert (4 * k + 9, 0) v
+  apply Stops.step (r := ((4 * k + 9, 0), v1))
+  · simp [advance, destinations, offset_label_parity, hl0, hs0, hr0, v1, h5_0, h9_0]
+  apply top_tail_from_nine k v1
+  · simp [v1, h8_0]
+  · simp [v1, h6_0]
+  · simp [v1, h7_0]
+
+theorem top_tail_fourth (k : ℕ) (v : Finset Square)
+    (h9_0 : (4 * k + 9, 0) ∉ v)
+    (h8_0 : (4 * k + 8, 0) ∉ v)
+    (h6_0 : (4 * k + 6, 0) ∉ v)
+    (h7_0 : (4 * k + 7, 0) ∈ v) :
+    Stops ((4 * k + 11, 0), v) := by
+  have hl0 : 2 ≤ 4 * k + 11 := by omega
+  have hs0 : 4 * k + 11 - 2 = 4 * k + 9 := by omega
+  have hr0 : 4 * k + 11 + 2 = 4 * k + 13 := by omega
+  let v1 := insert (4 * k + 9, 0) v
+  apply Stops.step (r := ((4 * k + 9, 0), v1))
+  · simp [advance, destinations, offset_label_parity, hl0, hs0, hr0, v1, h9_0]
+  apply top_tail_from_nine k v1
+  · simp [v1, h8_0]
+  · simp [v1, h6_0]
+  · simp [v1, h7_0]
+
+end A324274
+
+namespace A324274
+
+open OMA.S_oeis_a324274
+
+/-- At the blocked row-one exit, the pawn turns down and then left along row two. -/
+theorem detour_entry (k : ℕ) (v : Finset Square)
+    (hleft : (4 * k + 3, 1) ∈ v)
+    (hright : (4 * k + 7, 1) ∈ v)
+    (htop : (4 * k + 5, 0) ∈ v)
+    (hu : (4 * k + 5, 3) ∉ v)
+    (hf : (4 * k + 5, 2) ∉ v)
+    (hm : (4 * k + 3, 2) ∉ v)
+    (he : (4 * k + 2, 2) ∉ v)
+    (htail : Stops ((4 * k + 2, 2), insert (4 * k + 2, 2)
+      (insert (4 * k + 3, 2) (insert (4 * k + 5, 2) (insert (4 * k + 5, 3) v))))) :
+    Stops ((4 * k + 5, 1), v) := by
+  let v₁ := insert (4 * k + 5, 3) v
+  let v₂ := insert (4 * k + 5, 2) v₁
+  let v₃ := insert (4 * k + 3, 2) v₂
+  let v₄ := insert (4 * k + 2, 2) v₃
+  have h5 : 2 ≤ 4 * k + 5 := by omega
+  have hl : 4 * k + 5 - 2 = 4 * k + 3 := by omega
+  have hr : 4 * k + 5 + 2 = 4 * k + 7 := by omega
+  apply Stops.step (r := ((4 * k + 5, 3), v₁))
+  · simp [advance, destinations, offset_label_parity, h5, hl, hr, hleft, hright, hu, v₁]
+  apply Stops.step (r := ((4 * k + 5, 2), v₂))
+  · have h : 1 ≤ 4 * k + 5 := by omega
+    have hs : 4 * k + 5 - 1 = 4 * k + 4 := by omega
+    have ha : 4 * k + 5 + 1 = 4 * k + 6 := by omega
+    simp [advance, destinations, offset_label_parity, h, hs, ha, hf, v₂, v₁]
+  apply Stops.step (r := ((4 * k + 3, 2), v₃))
+  · simp [advance, destinations, offset_label_parity, h5, hl, hr, htop, hm, v₃, v₂, v₁]
+  apply Stops.step (r := ((4 * k + 2, 2), v₄))
+  · have h : 1 ≤ 4 * k + 3 := by omega
+    have hs : 4 * k + 3 - 1 = 4 * k + 2 := by omega
+    have ha : 4 * k + 3 + 1 = 4 * k + 4 := by omega
+    simp [advance, destinations, offset_label_parity, h, hs, ha, he, v₄, v₃, v₂, v₁]
+  exact htail
+
+/-- One westward block in row two, with the eligible upward moves already visited. -/
+theorem detour_block (k : ℕ) (v : Finset Square)
+    (hu₆ : (4 * k + 6, 0) ∈ v)
+    (hu₄ : (4 * k + 4, 1) ∈ v)
+    (hu₅ : (4 * k + 5, 0) ∈ v)
+    (hf₄ : (4 * k + 4, 2) ∉ v)
+    (hf₅ : (4 * k + 5, 2) ∉ v)
+    (hf₃ : (4 * k + 3, 2) ∉ v)
+    (hf₂ : (4 * k + 2, 2) ∉ v)
+    (htail : Stops ((4 * k + 2, 2), insert (4 * k + 2, 2)
+      (insert (4 * k + 3, 2) (insert (4 * k + 5, 2) (insert (4 * k + 4, 2) v))))) :
+    Stops ((4 * k + 6, 2), v) := by
+  let v₄ := insert (4 * k + 4, 2) v
+  let v₅ := insert (4 * k + 5, 2) v₄
+  let v₃ := insert (4 * k + 3, 2) v₅
+  let v₂ := insert (4 * k + 2, 2) v₃
+  apply Stops.step (r := ((4 * k + 4, 2), v₄))
+  · have h : 2 ≤ 4 * k + 6 := by omega
+    have hl : 4 * k + 6 - 2 = 4 * k + 4 := by omega
+    have hr : 4 * k + 6 + 2 = 4 * k + 8 := by omega
+    simp [advance, destinations, offset_label_parity, h, hl, hr, hu₆, hf₄, v₄]
+  apply Stops.step (r := ((4 * k + 5, 2), v₅))
+  · have h : 1 ≤ 4 * k + 4 := by omega
+    have hl : 4 * k + 4 - 1 = 4 * k + 3 := by omega
+    have hr : 4 * k + 4 + 1 = 4 * k + 5 := by omega
+    simp [advance, destinations, offset_label_parity, h, hl, hr, hu₄, hf₅, v₅, v₄]
+  apply Stops.step (r := ((4 * k + 3, 2), v₃))
+  · have h : 2 ≤ 4 * k + 5 := by omega
+    have hl : 4 * k + 5 - 2 = 4 * k + 3 := by omega
+    have hr : 4 * k + 5 + 2 = 4 * k + 7 := by omega
+    simp [advance, destinations, offset_label_parity, h, hl, hr, hu₅, hf₃, v₃, v₅, v₄]
+  apply Stops.step (r := ((4 * k + 2, 2), v₂))
+  · have h : 1 ≤ 4 * k + 3 := by omega
+    have hl : 4 * k + 3 - 1 = 4 * k + 2 := by omega
+    have hr : 4 * k + 3 + 1 = 4 * k + 4 := by omega
+    simp [advance, destinations, offset_label_parity, h, hl, hr, hf₂, v₂, v₃, v₅, v₄]
+  exact htail
+
+theorem detour_tail_zero (v : Finset Square)
+    (h0_2 : (0, 2) ∈ v)
+    (h2_0 : (2, 0) ∈ v)
+    (h4_1 : (4, 1) ∈ v)
+    (h4_2 : (4, 2) ∉ v)
+    (h5_2 : (5, 2) ∈ v) :
+    Stops ((2, 2), v) := by
+  let v1 := insert (4, 2) v
+  apply Stops.step (r := ((4, 2), v1))
+  · simp [advance, destinations, label, v1, h2_0, h0_2, h4_2]
+  apply Stops.final
+  simp [advance, destinations, label, v1, h4_1, h5_2]
+
+theorem detour_tail_positive (v : Finset Square)
+    (h0_2 : (0, 2) ∈ v)
+    (h0_3 : (0, 3) ∉ v)
+    (h0_4 : (0, 4) ∉ v)
+    (h0_5 : (0, 5) ∉ v)
+    (h0_6 : (0, 6) ∉ v)
+    (h1_0 : (1, 0) ∈ v)
+    (h1_2 : (1, 2) ∉ v)
+    (h1_3 : (1, 3) ∉ v)
+    (h1_4 : (1, 4) ∉ v)
+    (h1_5 : (1, 5) ∉ v)
+    (h2_0 : (2, 0) ∈ v)
+    (h2_1 : (2, 1) ∈ v)
+    (h2_3 : (2, 3) ∉ v)
+    (h2_4 : (2, 4) ∉ v)
+    (h2_5 : (2, 5) ∉ v)
+    (h3_2 : (3, 2) ∈ v)
+    (h4_2 : (4, 2) ∈ v) :
+    Stops ((2, 2), v) := by
+  let v1 := insert (2, 4) v
+  apply Stops.step (r := ((2, 4), v1))
+  · simp [advance, destinations, label, v1, h2_0, h0_2, h4_2, h2_4]
+  let v2 := insert (2, 3) v1
+  apply Stops.step (r := ((2, 3), v2))
+  · simp [advance, destinations, label, v2, v1, h2_3]
+  let v3 := insert (0, 3) v2
+  apply Stops.step (r := ((0, 3), v3))
+  · simp [advance, destinations, label, v3, v2, v1, h2_1, h0_3]
+  let v4 := insert (0, 4) v3
+  apply Stops.step (r := ((0, 4), v4))
+  · simp [advance, destinations, label, v4, v3, v2, v1, h0_4]
+  let v5 := insert (0, 6) v4
+  apply Stops.step (r := ((0, 6), v5))
+  · simp [advance, destinations, label, v5, v4, v3, v2, v1, h0_2, h0_6]
+  let v6 := insert (0, 5) v5
+  apply Stops.step (r := ((0, 5), v6))
+  · simp [advance, destinations, label, v6, v5, v4, v3, v2, v1, h0_5]
+  let v7 := insert (2, 5) v6
+  apply Stops.step (r := ((2, 5), v7))
+  · simp [advance, destinations, label, v7, v6, v5, v4, v3, v2, v1, h2_5]
+  let v8 := insert (1, 5) v7
+  apply Stops.step (r := ((1, 5), v8))
+  · simp [advance, destinations, label, v8, v7, v6, v5, v4, v3, v2, v1, h1_5]
+  let v9 := insert (1, 3) v8
+  apply Stops.step (r := ((1, 3), v9))
+  · simp [advance, destinations, label, v9, v8, v7, v6, v5, v4, v3, v2, v1, h1_3]
+  let v10 := insert (1, 2) v9
+  apply Stops.step (r := ((1, 2), v10))
+  · simp [advance, destinations, label, v10, v9, v8, v7, v6, v5, v4, v3, v2, v1, h1_2]
+  let v11 := insert (1, 4) v10
+  apply Stops.step (r := ((1, 4), v11))
+  · simp [advance, destinations, label, v11, v10, v9, v8, v7, v6, v5, v4, v3, v2, v1, h1_0, h3_2, h1_4]
+  apply Stops.final
+  simp [advance, destinations, label, v11, v10, v9, v8, v7, v6, v5, v4, v3, v2, v1]
+
+end A324274
+
+namespace A324274
+
+open OMA.S_oeis_a324274
+
+private def westVisits (k : ℕ) (v : Finset Square) : Finset Square :=
+  insert (4 * k + 2, 2)
+    (insert (4 * k + 3, 2) (insert (4 * k + 5, 2) (insert (4 * k + 4, 2) v)))
+
+private theorem mem_westVisits (k x : ℕ) (v : Finset Square) :
+    (x, 2) ∈ westVisits k v ↔
+      (4 * k + 2 ≤ x ∧ x ≤ 4 * k + 5) ∨ (x, 2) ∈ v := by
+  simp only [westVisits, Finset.mem_insert, Prod.mk.injEq, and_true]
+  by_cases h : (x, 2) ∈ v <;> simp [h]
+  all_goals omega
+
+private theorem westVisits_other (k : ℕ) (v : Finset Square) (x y : ℕ) (hy : y ≠ 2) :
+    (x, y) ∈ westVisits k v ↔ (x, y) ∈ v := by
+  simp [westVisits, hy]
+
+/-- A detour starting east of column two sweeps west and takes the long ending. -/
+theorem row_two_positive (k : ℕ) (v : Finset Square)
+    (htop : ∀ x ≤ 4 * k + 6, (x, 0) ∈ v)
+    (hmiddle : ∀ x ≤ 4 * k + 6, (x, 1) ∈ v)
+    (hrow : ∀ x ≤ 4 * k + 6, (x, 2) ∈ v ↔ x = 0 ∨ x = 4 * k + 6)
+    (hlower : ∀ x ≤ 2, ∀ y : ℕ, 3 ≤ y → (x, y) ∉ v) :
+    Stops ((4 * k + 6, 2), v) := by
+  induction k generalizing v with
+  | zero =>
+    have hf (x : ℕ) (hx : x ≤ 4 * 0 + 5) (hp : 0 < x) : (x, 2) ∉ v := by
+      rw [hrow x (by omega)]
+      omega
+    apply detour_block 0 v (htop _ (by omega)) (hmiddle _ (by omega)) (htop _ (by omega))
+      (hf _ (by omega) (by omega)) (hf _ (by omega) (by omega))
+      (hf _ (by omega) (by omega)) (hf _ (by omega) (by omega))
+    change Stops ((4 * 0 + 2, 2), westVisits 0 v)
+    apply detour_tail_positive
+    all_goals first
+      | exact (mem_westVisits 0 0 v).2 (Or.inr ((hrow 0 (by decide)).2 (Or.inl rfl)))
+      | exact (mem_westVisits 0 _ v).2 (Or.inl (by decide))
+      | solve
+        | rw [mem_westVisits, hrow 1 (by decide)]
+          decide
+      | exact (westVisits_other _ _ _ _ (by decide)).2 (htop _ (by decide))
+      | exact (westVisits_other _ _ _ _ (by decide)).2 (hmiddle _ (by decide))
+      | exact fun h => hlower _ (by decide) _ (by decide)
+          ((westVisits_other _ _ _ _ (by decide)).1 h)
+  | succ k ih =>
+    have hf (x : ℕ) (hx : x ≤ 4 * (k + 1) + 5) (hp : 0 < x) : (x, 2) ∉ v := by
+      rw [hrow x (by omega)]
+      omega
+    apply detour_block (k + 1) v (htop _ (by omega)) (hmiddle _ (by omega)) (htop _ (by omega))
+      (hf _ (by omega) (by omega)) (hf _ (by omega) (by omega))
+      (hf _ (by omega) (by omega)) (hf _ (by omega) (by omega))
+    change Stops ((4 * (k + 1) + 2, 2), westVisits (k + 1) v)
+    have hcol : 4 * (k + 1) + 2 = 4 * k + 6 := by omega
+    rw [hcol]
+    exact ih _ (fun x hx => (westVisits_other _ _ _ _ (by decide)).2 (htop x (by omega)))
+      (fun x hx => (westVisits_other _ _ _ _ (by decide)).2 (hmiddle x (by omega)))
+      (fun x hx => by rw [mem_westVisits, hrow x (by omega)]; omega)
+      (fun x hx y hy => by rw [westVisits_other _ _ _ _ (by omega)]; exact hlower x hx y hy)
+
+/-- A blocked row-one exit terminates when the completed rows cover its upward moves. -/
+theorem detour_stops (k : ℕ) (v : Finset Square)
+    (htop : ∀ x ≤ 4 * k + 2, (x, 0) ∈ v)
+    (hmiddle : ∀ x ≤ 4 * k + 5, (x, 1) ∈ v)
+    (hblock : (4 * k + 7, 1) ∈ v)
+    (hup : (4 * k + 5, 0) ∈ v)
+    (hrow : ∀ x ≤ 4 * k + 5, (x, 2) ∈ v ↔ x = 0)
+    (hdeep : ∀ x ≤ 4 * k + 5, ∀ y : ℕ, 3 ≤ y → (x, y) ∉ v) :
+    Stops ((4 * k + 5, 1), v) := by
+  have fresh (x : ℕ) (hx : x ≤ 4 * k + 5) (hp : 0 < x) : (x, 2) ∉ v := by
+    rw [hrow x hx]
+    omega
+  apply detour_entry k v (hmiddle _ (by omega)) hblock hup (hdeep _ (by omega) 3 (by omega))
+    (fresh _ (by omega) (by omega)) (fresh _ (by omega) (by omega))
+    (fresh _ (by omega) (by omega))
+  cases k with
+  | zero =>
+    apply detour_tail_zero
+    · simp [(hrow 0 (by decide)).2 rfl]
+    · simp [htop 2 (by decide)]
+    · simp [hmiddle 4 (by decide)]
+    · simp [fresh 4 (by decide) (by decide)]
+    · simp
+  | succ k =>
+    have hc : 4 * (k + 1) + 2 = 4 * k + 6 := by omega
+    rw [hc]
+    apply row_two_positive
+    · intro x hx
+      simp [htop x (by omega)]
+    · intro x hx
+      simp [hmiddle x (by omega)]
+    · intro x hx
+      simp only [Finset.mem_insert, Prod.mk.injEq, and_true, hrow x (by omega)]
+      omega
+    · intro x hx y hy
+      have h₁ : x ≠ 4 * (k + 1) + 5 := by omega
+      have h₂ : x ≠ 4 * k + 6 := by omega
+      have h₃ : x ≠ 4 * (k + 1) + 3 := by omega
+      simp [h₁, h₂, h₃, hdeep x (by omega) y hy]
+
+end A324274
+
+namespace A324274
+
+open OMA.S_oeis_a324274
+
+/-- The common sweeps, up to the start of the last horizontal block. -/
+private theorem reach_block (k n : ℕ) (v : Finset Square)
+    (hroof : ∀ x < 4 * k + 4, (x, 0) ∈ v ↔ x = 4 * k + 2)
+    (h02 : (0, 2) ∉ v)
+    (hrow : ∀ x ≤ 4 * n, (x, 1) ∉ v)
+    (htop : ∀ i < n, (4 * i + 3, 0) ∈ v ∨ 4 * i + 3 < 4 * k + 4)
+    (finish : ∀ w : Finset Square,
+      (∀ x, (x, 0) ∈ w ↔ (x, 0) ∈ v ∨ x < 4 * k + 4) →
+      (∀ x, (x, 1) ∈ w ↔ (x, 1) ∈ v ∨ x ≤ 4 * n) →
+      (∀ x y : ℕ, 2 ≤ y → ((x, y) ∈ w ↔ (x, y) ∈ v ∨ (x = 0 ∧ y = 2))) →
+      Stops ((4 * n, 1), w)) :
+    Stops ((4 * k + 2, 0), v) := by
+  apply top_down_stops k v hroof h02
+  let b := insert (0, 2) (v ∪ roof (4 * k + 4))
+  change Stops ((0, 2), b)
+  have hb (x : ℕ) : (x, 1) ∈ b ↔ (x, 1) ∈ v := by simp [b, mem_roof]
+  apply enter_row_one b (fun h => hrow 0 (by omega) ((hb 0).1 h))
+  let c := insert (0, 1) b
+  change Stops ((4 * 0, 1), c)
+  have hc (x : ℕ) : (x, 1) ∈ c ↔ x = 0 ∨ (x, 1) ∈ v := by simp [c, hb]
+  have hc0 (x : ℕ) : (x, 0) ∈ c ↔ (x, 0) ∈ v ∨ x < 4 * k + 4 := by
+    simp [c, b, mem_roof]
+  apply row_one_sweep n 0 c
+  · intro x hx
+    rw [hc]
+    simp [hrow x (by omega : x ≤ 4 * n)]
+  · intro i _ hi
+    exact (hc0 _).2 (htop i (by omega))
+  · intro w hw hoff
+    simp only [Nat.zero_add, Nat.mul_zero] at hw ⊢
+    have hw' (x : ℕ) : (x, 1) ∈ w ↔ (x, 1) ∈ v ∨ x ≤ 4 * n := by
+      rw [hw, hc]
+      by_cases h : (x, 1) ∈ v <;> simp [h]
+      all_goals omega
+    apply finish w
+    · intro x
+      exact (hoff (x, 0) (by simp)).trans (hc0 x)
+    · exact hw'
+    · intro x y hy
+      have hy₁ : y ≠ 1 := by omega
+      have hy₀ : y ≠ 0 := by omega
+      simp [hoff (x, y) hy₁, c, b, mem_roof, hy₁, hy₀, or_comm]
+
+/-- The common sweeps, up to and including the last horizontal block before a tail. -/
+private theorem reach_tail (k n : ℕ) (v : Finset Square)
+    (hroof : ∀ x < 4 * k + 4, (x, 0) ∈ v ↔ x = 4 * k + 2)
+    (h02 : (0, 2) ∉ v)
+    (hrow : ∀ x ≤ 4 * n + 3, (x, 1) ∉ v)
+    (htop : ∀ i < n, (4 * i + 3, 0) ∈ v ∨ 4 * i + 3 < 4 * k + 4)
+    (finish : ∀ w : Finset Square,
+      (∀ x, (x, 0) ∈ w ↔ (x, 0) ∈ v ∨ x < 4 * k + 4) →
+      (∀ x, (x, 1) ∈ w ↔ (x, 1) ∈ v ∨ x ≤ 4 * n + 3) →
+      (∀ x y : ℕ, 2 ≤ y → ((x, y) ∈ w ↔ (x, y) ∈ v ∨ (x = 0 ∧ y = 2))) →
+      Stops ((4 * n + 3, 1), w)) :
+    Stops ((4 * k + 2, 0), v) := by
+  apply reach_block k n v hroof h02 (fun x hx => hrow x (by omega)) htop
+  intro w hw₀ hw' hoff
+  apply row_one_block n w
+  · intro x hx
+    simp [hw', hrow x (by omega : x ≤ 4 * n + 3)]
+  apply finish
+  · intro x
+    simp [hw₀]
+  · intro x
+    simp only [Finset.mem_insert, Prod.mk.injEq, and_true, hw']
+    by_cases h : (x, 1) ∈ v <;> simp [h]
+    all_goals omega
+  · intro x y hy
+    have hy₁ : y ≠ 1 := by omega
+    simp [hoff x y hy, hy₁]
+
+private theorem before_exclusion {v : Finset Square} {a b x y : ℕ}
+    (h : BeforeTop a b v) (hxy : x < a ∨ y < b) : (x, y) ∉ v := by
+  intro hm
+  obtain ⟨hx, hy⟩ := h _ hm
+  omega
+
+private theorem finish_up (k n : ℕ) (v : Finset Square)
+    (hroof : ∀ x < 4 * k + 4, (x, 0) ∈ v ↔ x = 4 * k + 2)
+    (h02 : (0, 2) ∉ v)
+    (hrow : ∀ x ≤ 4 * n + 3, (x, 1) ∉ v)
+    (htop : ∀ i < n, (4 * i + 3, 0) ∈ v ∨ 4 * i + 3 < 4 * k + 4)
+    (hfresh : (4 * n + 3, 0) ∉ v)
+    (hfar : 4 * k + 4 ≤ 4 * n + 3)
+    (finish : ∀ w : Finset Square,
+      (∀ x, (x, 0) ∈ w ↔ x = 4 * n + 3 ∨ (x, 0) ∈ v ∨ x < 4 * k + 4) →
+      (∀ x, (x, 1) ∈ w ↔ (x, 1) ∈ v ∨ x ≤ 4 * n + 3) →
+      Stops ((4 * n + 3, 0), w)) :
+    Stops ((4 * k + 2, 0), v) := by
+  apply reach_tail k n v hroof h02 hrow htop
+  intro w hw₀ hw₁ _
+  apply row_one_exit n w
+  · rw [hw₀]
+    exact fun h => h.elim hfresh (Nat.not_lt_of_ge hfar)
+  apply finish
+  · intro x
+    simp [hw₀]
+  · intro x
+    simp [hw₁]
+
+private theorem regular_turn_stops (k n : ℕ) (v : Finset Square)
+    (hn : n = k + 1 ∨ n = k + 2)
+    (hroof : ∀ x < 4 * k + 4, (x, 0) ∈ v ↔ x = 4 * k + 2)
+    (h02 : (0, 2) ∉ v)
+    (hrow : ∀ x, (x, 1) ∉ v)
+    (hcover : n = k + 2 → (4 * k + 7, 0) ∈ v)
+    (hfresh : (4 * n + 3, 0) ∉ v)
+    (finish : ∀ w : Finset Square,
+      (∀ x, (x, 0) ∈ w ↔ x = 4 * n + 3 ∨ (x, 0) ∈ v ∨ x < 4 * k + 4) →
+      (∀ x, (x, 1) ∈ w ↔ x ≤ 4 * n + 3) →
+      Stops ((4 * n + 3, 0), w)) :
+    Stops ((4 * k + 2, 0), v) := by
+  refine finish_up k n v hroof h02 (fun x _ => hrow x) ?_ hfresh (by omega) ?_
+  · intro i hi
+    by_cases h : i ≤ k
+    · exact Or.inr (by omega)
+    · have he : 4 * i + 3 = 4 * k + 7 := by omega
+      exact Or.inl (he.symm ▸ hcover (by omega))
+  · intro w hw₀ hw₁
+    exact finish w hw₀ (fun x => by simp [hw₁, hrow])
+
+private theorem regular_first (k : ℕ) (old : Finset Square) (h : BeforeTop (4 * k + 2) 2 old) :
+    Stops ((4 * k + 2, 0), insert (4 * k + 2, 0) old) := by
+  have h₀ (x : ℕ) : (x, 0) ∉ old := before_exclusion h (Or.inr (by decide))
+  have h₁ (x : ℕ) : (x, 1) ∉ old := before_exclusion h (Or.inr (by decide))
+  have h₂ : (0, 2) ∉ old := before_exclusion h (Or.inl (by omega))
+  apply regular_turn_stops k (k + 1) _ (Or.inl rfl)
+  · intro x _
+    simp [h₀]
+  · simp [h₂]
+  · intro x
+    simp [h₁]
+  · omega
+  · simp [h₀]
+    omega
+  · intro w hw₀ _
+    rw [show 4 * (k + 1) + 3 = 4 * k + 7 by omega]
+    apply top_tail_first
+    all_goals rw [hw₀]
+    all_goals simp [h₀]
+    all_goals omega
+
+private theorem regular_second (k : ℕ) :
+    Stops ((4 * k + 2, 0), ({(4 * k + 2, 0), (4 * k + 4, 0)} : Finset Square)) := by
+  apply regular_turn_stops k (k + 1) _ (Or.inl rfl)
+  · intro x hx
+    simp
+    omega
+  · simp
+  · intro x
+    simp
+  · omega
+  · simp
+    omega
+  · intro w hw₀ hw₁
+    rw [show 4 * (k + 1) + 3 = 4 * k + 7 by omega]
+    apply top_tail_second
+    all_goals first | rw [hw₀] | rw [hw₁]
+    all_goals simp
+    all_goals omega
+
+private theorem regular_third (k : ℕ) (old : Finset Square) (h : BeforeTop (4 * k + 5) 2 old) :
+    Stops ((4 * k + 2, 0), (insert (4 * k + 2, 0) (insert (4 * k + 4, 0) (insert (4 * k + 5, 0) old)))) := by
+  have h₀ (x : ℕ) : (x, 0) ∉ old := before_exclusion h (Or.inr (by decide))
+  have h₁ (x : ℕ) : (x, 1) ∉ old := before_exclusion h (Or.inr (by decide))
+  have h₂ : (0, 2) ∉ old := before_exclusion h (Or.inl (by omega))
+  apply regular_turn_stops k (k + 1) _ (Or.inl rfl)
+  · intro x hx
+    simp [h₀]
+    omega
+  · simp [h₂]
+  · intro x
+    simp [h₁]
+  · omega
+  · simp [h₀]
+    omega
+  · intro w hw₀ _
+    rw [show 4 * (k + 1) + 3 = 4 * k + 7 by omega]
+    apply top_tail_third
+    all_goals rw [hw₀]
+    all_goals simp [h₀]
+    all_goals omega
+
+private theorem regular_fourth (k : ℕ) :
+    Stops ((4 * k + 2, 0), ({(4 * k + 2, 0), (4 * k + 4, 0), (4 * k + 5, 0), (4 * k + 7, 0)} : Finset Square)) := by
+  apply regular_turn_stops k (k + 2) _ (Or.inr rfl)
+  · intro x hx
+    simp
+    omega
+  · simp
+  · intro x
+    simp
+  · intro _; simp
+  · simp
+    omega
+  · intro w hw₀ _
+    rw [show 4 * (k + 2) + 3 = 4 * k + 11 by omega]
+    apply top_tail_fourth
+    all_goals rw [hw₀]
+    all_goals simp
+    all_goals omega
+
+private theorem blocked_turn (k : ℕ) (old : Finset Square)
+    (h : BeforeTop (4 * k + 7) 1 old) (hblock : (4 * k + 7, 1) ∈ old) :
+    Stops ((4 * k + 2, 0), insert (4 * k + 2, 0)
+      (insert (4 * k + 4, 0) (insert (4 * k + 5, 0) (insert (4 * k + 7, 0) old)))) := by
+  have h₀ (x : ℕ) : (x, 0) ∉ old := before_exclusion h (Or.inr (by decide))
+  have hoff (x y : ℕ) (hx : x < 4 * k + 7) : (x, y) ∉ old :=
+    before_exclusion h (Or.inl hx)
+  apply reach_block k (k + 1)
+  · intro x hx
+    simp [h₀]
+    omega
+  · simp [hoff 0 2 (by omega)]
+  · intro x hx
+    simp [hoff x 1 (by omega)]
+  · intro j hj
+    exact Or.inr (by omega)
+  · intro w hw₀ hw₁ hw₂
+    apply row_one_prefix (k + 1) w
+    · intro x hx
+      simp [hw₁, hoff x 1 (by omega : x < 4 * k + 7)]
+    have h₄ : 4 * (k + 1) = 4 * k + 4 := by omega
+    have h₅ : 4 * (k + 1) + 1 = 4 * k + 5 := by omega
+    have h₆ : 4 * (k + 1) + 2 = 4 * k + 6 := by omega
+    simp only [h₅, h₆]
+    apply detour_stops k
+    · intro x hx
+      simp [hw₀, show x < 4 * k + 4 by omega]
+    · intro x hx
+      simp [hw₁, h₄]
+      omega
+    · simp [hw₁, hblock]
+    · simp [hw₀]
+    · intro x hx
+      simp [hw₂ x 2 (by decide), hoff x 2 (by omega : x < 4 * k + 7)]
+    · intro x hx y hy
+      have hy₁ : y ≠ 1 := by omega
+      have hy₂ : y ≠ 2 := by omega
+      simp [show y ≠ 0 by omega, hy₁, hy₂, hw₂ x y (by omega), hoff x y (by omega : x < 4 * k + 7)]
+
+theorem top_turn_stops (p : Square) (k : ℕ) (v : Finset Square)
+    (hd : DescentFrom p ((4 * k + 2, 0), v)) : Stops ((4 * k + 2, 0), v) := by
+  cases top_turn_history hd with
+  | first h => exact regular_first k _ h
+  | second => exact regular_second k
+  | third h => exact regular_third k _ h
+  | fourth => exact regular_fourth k
+  | detour h hb => exact blocked_turn k _ h hb
+
+end A324274
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a324274.main :=
-  OMA.A324274Proof.main_proof
+  A324274.classification_of_top_termination A324274.top_turn_stops

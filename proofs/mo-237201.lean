@@ -1,14 +1,5 @@
 import OMAStatements.S_mo_237201
-import Mathlib.NumberTheory.DiophantineApproximation.Basic
-import Mathlib.Algebra.Order.Round
-import Mathlib.Data.ZMod.Units
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Push
-import Mathlib.Tactic.Ring
+import Mathlib
 
 -- Previous accepted proof by @Solfanbtc.
 -- https://mathoverflow.net/questions/237201/on-cluster-points-of-a-particular-sequence

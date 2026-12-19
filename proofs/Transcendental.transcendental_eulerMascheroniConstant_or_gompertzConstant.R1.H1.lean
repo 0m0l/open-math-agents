@@ -16,38 +16,34 @@ namespace OMA
 theorem integral_pow_mul_log (n : ℕ) :
     ∫ t in (0 : ℝ)..1, t ^ n * Real.log t = -1 / ((n : ℝ) + 1) ^ 2 := by
   have hn0 : (n : ℝ) + 1 ≠ 0 := by positivity
-  have hcont : ContinuousOn (fun t : ℝ =>
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one (show ContinuousOn (fun t : ℝ =>
       t ^ (n + 1) * Real.log t / ((n : ℝ) + 1) - t ^ (n + 1) / ((n : ℝ) + 1) ^ 2)
-      (Set.Icc 0 1) := by
-    have hG : (fun t : ℝ =>
-        t ^ (n + 1) * Real.log t / ((n : ℝ) + 1) - t ^ (n + 1) / ((n : ℝ) + 1) ^ 2) =
-        fun t : ℝ => t ^ n * (t * Real.log t) / ((n : ℝ) + 1) -
-          t ^ (n + 1) / ((n : ℝ) + 1) ^ 2 := by
-      funext t
-      ring
-    rw [hG]
-    exact ((((continuous_pow n).mul Real.continuous_mul_log).div_const _).sub
-      ((continuous_pow (n + 1)).div_const _)).continuousOn
-  have hderiv : ∀ t ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt (fun t : ℝ =>
+      (Set.Icc 0 1) by
+      have hG : (fun t : ℝ =>
+          t ^ (n + 1) * Real.log t / ((n : ℝ) + 1) - t ^ (n + 1) / ((n : ℝ) + 1) ^ 2) =
+          fun t : ℝ => t ^ n * (t * Real.log t) / ((n : ℝ) + 1) -
+            t ^ (n + 1) / ((n : ℝ) + 1) ^ 2 := by
+        funext t
+        ring
+      rw [hG]
+      exact ((((continuous_pow n).mul Real.continuous_mul_log).div_const _).sub
+        ((continuous_pow (n + 1)).div_const _)).continuousOn) (show ∀ t ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt (fun t : ℝ =>
       t ^ (n + 1) * Real.log t / ((n : ℝ) + 1) - t ^ (n + 1) / ((n : ℝ) + 1) ^ 2)
-      (t ^ n * Real.log t) t := by
-    intro t ht
-    have ht0 : t ≠ 0 := ht.1.ne'
-    have h1 : HasDerivAt (fun t : ℝ => t ^ (n + 1)) (((n : ℝ) + 1) * t ^ n) t := by
-      simpa using hasDerivAt_pow (n + 1) t
-    have h2 := Real.hasDerivAt_log ht0
-    have h5 := ((h1.mul h2).div_const ((n : ℝ) + 1)).sub (h1.div_const (((n : ℝ) + 1) ^ 2))
-    have ht1 : t ^ (n + 1) * t⁻¹ = t ^ n := by
-      rw [pow_succ, mul_assoc, mul_inv_cancel₀ ht0, mul_one]
-    have hd : (((n : ℝ) + 1) * t ^ n * Real.log t + t ^ (n + 1) * t⁻¹) / ((n : ℝ) + 1) -
-        ((n : ℝ) + 1) * t ^ n / ((n : ℝ) + 1) ^ 2 = t ^ n * Real.log t := by
-      rw [ht1]
-      field_simp <;> ring
-    rw [← hd]
-    exact h5
-  have hint : IntervalIntegrable (fun t : ℝ => t ^ n * Real.log t) volume 0 1 :=
-    intervalIntegral.intervalIntegrable_log'.continuousOn_mul (continuous_pow n).continuousOn
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one hcont hderiv hint]
+      (t ^ n * Real.log t) t by
+      intro t ht
+      have ht0 : t ≠ 0 := ht.1.ne'
+      have h1 : HasDerivAt (fun t : ℝ => t ^ (n + 1)) (((n : ℝ) + 1) * t ^ n) t := by
+        simpa using hasDerivAt_pow (n + 1) t
+      have h2 := Real.hasDerivAt_log ht0
+      have h5 := ((h1.mul h2).div_const ((n : ℝ) + 1)).sub (h1.div_const (((n : ℝ) + 1) ^ 2))
+      have ht1 : t ^ (n + 1) * t⁻¹ = t ^ n := by
+        rw [pow_succ, mul_assoc, mul_inv_cancel₀ ht0, mul_one]
+      have hd : (((n : ℝ) + 1) * t ^ n * Real.log t + t ^ (n + 1) * t⁻¹) / ((n : ℝ) + 1) -
+          ((n : ℝ) + 1) * t ^ n / ((n : ℝ) + 1) ^ 2 = t ^ n * Real.log t := by
+        rw [ht1]
+        field_simp <;> ring
+      rw [← hd]
+      exact h5) (intervalIntegral.intervalIntegrable_log'.continuousOn_mul (continuous_pow n).continuousOn)]
   show (1 : ℝ) ^ (n + 1) * Real.log 1 / ((n : ℝ) + 1) - (1 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 -
       ((0 : ℝ) ^ (n + 1) * Real.log 0 / ((n : ℝ) + 1) - (0 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2) =
       -1 / ((n : ℝ) + 1) ^ 2
@@ -94,22 +90,17 @@ theorem OMA.solution :
   have hterm : ∀ n : ℕ, ∫ t in (0 : ℝ)..1, Real.log t * ((-t) ^ n / (n.factorial : ℝ)) =
       (-1 : ℝ) ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1).factorial : ℝ)) := by
     intro n
-    have e : (fun t : ℝ => Real.log t * ((-t) ^ n / (n.factorial : ℝ))) =
-        fun t : ℝ => ((-1 : ℝ) ^ n / (n.factorial : ℝ)) * (t ^ n * Real.log t) := by
-      funext t
-      rw [neg_pow]
-      ring
-    rw [e, intervalIntegral.integral_const_mul, OMA.integral_pow_mul_log]
-    have hf : ((n + 1).factorial : ℝ) = ((n : ℝ) + 1) * (n.factorial : ℝ) := by
-      rw [Nat.factorial_succ]
-      push_cast
-      ring
+    rw [(show (fun t : ℝ => Real.log t * ((-t) ^ n / (n.factorial : ℝ))) =
+        fun t : ℝ => ((-1 : ℝ) ^ n / (n.factorial : ℝ)) * (t ^ n * Real.log t) by
+        funext t
+        rw [neg_pow]
+        ring), intervalIntegral.integral_const_mul, OMA.integral_pow_mul_log]
     have hfac : (0 : ℝ) < (n.factorial : ℝ) := by positivity
     have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-    rw [hf, pow_succ, div_mul_div_comm, div_eq_div_iff (by positivity) (by positivity)]
+    rw [(show ((n + 1).factorial : ℝ) = ((n : ℝ) + 1) * (n.factorial : ℝ) by
+        rw [Nat.factorial_succ]
+        push_cast
+        ring), pow_succ, div_mul_div_comm, div_eq_div_iff (by positivity) (by positivity)]
     ring
-  have hfun : (fun n : ℕ => ∫ t in (0 : ℝ)..1, Real.log t * ((-t) ^ n / (n.factorial : ℝ))) =
-      fun n : ℕ => (-1 : ℝ) ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1).factorial : ℝ)) :=
-    funext hterm
-  rw [hfun, intervalIntegral.integral_of_le zero_le_one] at hsum
+  rw [(funext hterm), intervalIntegral.integral_of_le zero_le_one] at hsum
   exact hsum

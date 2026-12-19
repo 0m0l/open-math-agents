@@ -25,9 +25,6 @@ lemma key (m : ℕ) :
     have ha := fib_pos' m
     have hb := fib_pos' (m + 1)
     push_cast [fib_add_two]
-    have hc : (fib m : ℚ) + fib (m + 1) ≠ 0 := by positivity
-    have hd : (fib m : ℚ) + (fib m + fib (m + 1)) ≠ 0 := by positivity
-    have he : (fib m : ℚ) + fib (m + 1) + (fib m + fib (m + 1)) ≠ 0 := by positivity
     field_simp
     ring
 

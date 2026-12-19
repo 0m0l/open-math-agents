@@ -20,14 +20,8 @@ lemma h_eq (n : ℕ) : Erdos912.h n = (((Finset.Icc 1 n).filter Nat.Prime).image
   congr 1
   ext x
   simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_Icc]
-  constructor
-  · rintro ⟨p, hp, hpx⟩
-    refine ⟨p, hp, ?_⟩
-    rw [← hpx, Nat.factorization_factorial hp.2 (by omega : Nat.log p n < Nat.log p n + 1),
-      Finset.Ico_add_one_right_eq_Icc]
-  · rintro ⟨p, hp, hpx⟩
-    refine ⟨p, hp, ?_⟩
-    rw [← hpx, Nat.factorization_factorial hp.2 (by omega : Nat.log p n < Nat.log p n + 1),
+  constructor <;> rintro ⟨p, hp, hpx⟩ <;> refine ⟨p, hp, ?_⟩ <;>
+    rw [← hpx, Nat.factorization_factorial hp.2 (Nat.lt_add_one (Nat.log p n)),
       Finset.Ico_add_one_right_eq_Icc]
 
 end A7E912

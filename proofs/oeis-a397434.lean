@@ -24,11 +24,7 @@ lemma S_split (k t : ℕ) : S k t = k.choose t + S k (t+1) := by
   have : ∀ m ∈ range (k+1), (if t ≤ m then k.choose m else 0) =
       (if t = m then k.choose m else 0) + (if t + 1 ≤ m then k.choose m else 0) := by
     intro m _
-    by_cases h1 : t = m
-    · subst h1; simp
-    · by_cases h2 : t + 1 ≤ m
-      · simp [h1, h2, show t ≤ m by omega]
-      · simp [h1, h2, show ¬ t ≤ m by omega]
+    split_ifs <;> omega
   rw [Finset.sum_congr rfl this, Finset.sum_add_distrib, Finset.sum_ite_eq]
   split_ifs with h
   · rfl
@@ -94,16 +90,13 @@ lemma luc (x y : ℕ) : x.choose y % 2 = ((x%2).choose (y%2) * (x/2).choose (y/2
   exact Choose.choose_modEq_choose_mod_mul_choose_div_nat
 
 lemma l00 (c b : ℕ) : (2*c).choose (2*b) % 2 = c.choose b % 2 := by
-  rw [luc]; simp [show (2*c)%2 = 0 by omega, show (2*b)%2 = 0 by omega,
-    show 2*c/2 = c by omega, show 2*b/2 = b by omega]
+  rw [luc]; simp
 lemma l10 (c b : ℕ) : (2*c+1).choose (2*b) % 2 = c.choose b % 2 := by
-  rw [luc]; simp [show (2*c+1)%2 = 1 by omega, show (2*b)%2 = 0 by omega,
-    show (2*c+1)/2 = c by omega, show 2*b/2 = b by omega]
+  rw [luc]; simp [Nat.add_div, Nat.add_mod]
 lemma l01 (c b : ℕ) : (2*c).choose (2*b+1) % 2 = 0 := by
-  rw [luc]; simp [show (2*c)%2 = 0 by omega, show (2*b+1)%2 = 1 by omega]
+  rw [luc]; simp [Nat.add_mod]
 lemma l11 (c b : ℕ) : (2*c+1).choose (2*b+1) % 2 = c.choose b % 2 := by
-  rw [luc]; simp [show (2*c+1)%2 = 1 by omega, show (2*b+1)%2 = 1 by omega,
-    show (2*c+1)/2 = c by omega, show (2*b+1)/2 = b by omega]
+  rw [luc]; simp [Nat.add_div, Nat.add_mod]
 
 /-- Generic form with range 2K. -/
 lemma mono_K (n K : ℕ) (hn : 1 ≤ n) (hK : n ≤ 2 * K) : OMA.S_oeis_a397434.monomials n =
@@ -118,9 +111,7 @@ lemma caseB (b : ℕ) : OMA.S_oeis_a397434.monomials (4*b+2) =
   simp only [show (4*b+2+1)/2 - 1 = 2*b by omega, show (4*b+3+1)/2 - 1 = 2*b+1 by omega,
     l00, l10, l01, l11]
   refine Finset.sum_congr rfl fun c _ => ?_
-  have h1 : (4*b+3).choose (2*c+2) = (4*b+2).choose (2*c+1) + (4*b+2).choose (2*c+2) :=
-    Nat.choose_succ_succ' _ _
-  rw [h1]; ring
+  rw [Nat.choose_succ_succ' (4*b+2) (2*c+1)]; ring
 
 /-- Case n odd. -/
 lemma caseA (r : ℕ) : OMA.S_oeis_a397434.monomials (2*r+1) <

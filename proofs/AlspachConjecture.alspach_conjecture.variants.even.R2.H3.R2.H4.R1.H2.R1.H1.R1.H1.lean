@@ -60,16 +60,7 @@ theorem coverage_lift [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
     exact he ⟨d, c.walk.edges_subset_edgeSet hd, rfl⟩
 
 open Classical in
-noncomputable def indexedFamily {ι : Type*} [Fintype ι] (f : ι → Cycle G) :
-    Multiset (Cycle G) := Finset.univ.val.map f
-
 open Classical in
-
-theorem lengths_indexed {ι : Type*} [Fintype ι] (f : ι → Cycle G) {k : ℕ}
-    (h : ∀ i, (f i).length = k) :
-    lengths (indexedFamily f) = Multiset.replicate (Fintype.card ι) k := by
-  classical
-  simp [lengths, indexedFamily, Multiset.map_map, h]
 
 open Classical in
 theorem transport_decomposition [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
@@ -100,23 +91,11 @@ namespace BHP.Certificate
 open SimpleGraph AlspachConjecture
 variable {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-def walkTo (base : V) : (u : V) → List V → Option (G.Walk u base)
-  | u, [] => if h : G.Adj u base then some (.cons h .nil) else none
-  | u, v :: vs => if h : G.Adj u v then (walkTo base v vs).map (.cons h) else none
-
-
-
 def Covers (C : Multiset (Cycle G)) : Prop :=
   ∀ x y : V, G.Adj x y → (C.filter fun c => s(x,y) ∈ c.edges).card = 1
 
 instance [Fintype V] (C : Multiset (Cycle G)) : Decidable (Covers G C) :=
   inferInstanceAs (Decidable (∀ x y : V, G.Adj x y → (C.filter fun c => s(x,y) ∈ c.edges).card = 1))
-
-theorem decompose [Fintype V] {C : Multiset (Cycle G)} (hc : Covers G C) :
-    IsCycleDecomposition G C := by
-  intro e
-  induction e using Sym2.ind with
-  | h x y => exact fun he => hc x y (mem_edgeFinset.mp he)
 
 end BHP.Certificate
 end
@@ -146,34 +125,6 @@ structure IsAncestorList (n : ℕ) (a : Multiset ℕ) : Prop where
   mixed : 1 ≤ a.count 4 → 1 ≤ a.count 5 → 3 * a.count 3 + 9 ≤ n
   four_gap : 1 ≤ a.count 4 → ∀ x, n ≤ x + 2 → x < n → a.count x = 0
   five_gap : 1 ≤ a.count 5 → ∀ x, n ≤ x + 4 → x < n → a.count x = 0
-
-def middleSum (n : ℕ) (a : Multiset ℕ) :=
-  (a.filter (fun x => 6 ≤ x ∧ x < n)).sum
-
-theorem sum_by_length {n : ℕ} (hn : 6 ≤ n) (a : Multiset ℕ)
-    (hb : ∀ x ∈ a, 3 ≤ x ∧ x ≤ n) :
-    a.sum = 3*a.count 3 + 4*a.count 4 + 5*a.count 5 + middleSum n a + n*a.count n := by
-  induction a using Multiset.induction_on with
-  | empty => simp [middleSum]
-  | cons x a ih =>
-    have h := hb x (by simp)
-    have hsum := ih (fun y hy => hb y (by simp [hy]))
-    simp only [Multiset.sum_cons, middleSum, Multiset.filter_cons,
-      Multiset.count_cons] at *
-    split_ifs <;> simp_all only [Multiset.sum_add, Multiset.sum_singleton, Multiset.sum_zero, Nat.zero_add, Nat.mul_add, Nat.mul_one,
-      Nat.add_zero] <;> omega
-
-theorem middleSum_le {n : ℕ} {a : Multiset ℕ} (ha : IsAncestorList n a)
-    {d : ℕ} (hd : ∀ x ∈ a, 6 ≤ x → x < n → x ≤ d) : middleSum n a ≤ d := by
-  let s := a.filter (fun x => 6 ≤ x ∧ x < n)
-  have hs : s.card ≤ 1 := ha.middle
-  change s.sum ≤ d
-  rcases Nat.eq_zero_or_pos s.card with h | h
-  · simp [Multiset.card_eq_zero.mp h]
-  · obtain ⟨x, hx⟩ := Multiset.card_eq_one.mp (show s.card = 1 by omega)
-    have hm : x ∈ s := by simp [hx]
-    obtain ⟨hm, hl, hu⟩ := Multiset.mem_filter.mp hm
-    simpa [hx] using hd x hm hl hu
 
 end BHP
 end
@@ -209,20 +160,6 @@ theorem one_ham_shape {n : ℕ} (hn : 15 ≤ n) {a : Multiset ℕ}
     have hmem : k ∈ s := by simp [hk]
     obtain ⟨hm,hl,hu⟩ := Multiset.mem_filter.mp hmem
     exact ⟨k,Or.inr ⟨hl,hu,hm⟩,by simpa [shape,hk,show k ≠ 0 by omega] using hshape⟩
-
-theorem triangles_and_one_length {n : ℕ} (hn : 15 ≤ n) {a : Multiset ℕ}
-    (ha : IsAncestorList n a) (hh : a.count n = 1) (ht : 2 ≤ a.count 3)
-    (hf : a.count 4 = 0) (hp : a.count 5 = 0) :
-    ∃ t k, 0 < t ∧ 3 ≤ k ∧ k < n ∧ a = Multiset.replicate t 3 + {k} + {n} := by
-  obtain ⟨k,hk,he⟩ := one_ham_shape hn ha hh
-  rcases hk with rfl|⟨hl,hu,_⟩
-  · refine ⟨a.count 3 - 1,3,by omega,by decide,by omega,?_⟩
-    have hc : Multiset.replicate (a.count 3) 3 = Multiset.replicate (a.count 3-1) 3 + {3} := by
-      rw [← Multiset.replicate_one (a := 3), ← Multiset.replicate_add]
-      congr 1
-      omega
-    simpa [shape,hf,hp,hc] using he
-  · exact ⟨a.count 3,k,by omega,by omega,hu,by simpa [shape,hf,hp,show k ≠ 0 by omega] using he⟩
 
 end BHP
 end
@@ -564,68 +501,10 @@ end
 section
 namespace BHP
 
-private theorem tangent (n t : ℕ) : 2*t*n ≤ n*n + t*t := by
-  have h : 2*(t:ℤ)*n ≤ (n:ℤ)*n + (t:ℤ)*t := by nlinarith [sq_nonneg ((n:ℤ)-t)]
-  exact_mod_cast h
-
-
-private theorem even_budget {n : ℕ} (hn : 1 ≤ n) (h : Even n) :
-    2 * edgeBudget n + 2*n = n*n := by
-  obtain ⟨k, rfl⟩ := h
-  rw [edgeBudget, if_neg (show ¬ Odd (k+k) by grind), Nat.choose_two_right]
-  rw [show (k+k)*(k+k-1) = (k*(k+k-1))*2 by ring, Nat.mul_div_cancel _ (by decide)]
-  have h1 : 1 ≤ k+k-1 := by omega
-  have h2 : k ≤ k*(k+k-1) := by simpa using Nat.mul_le_mul_left k h1
-  have h3 : k*(k+k-1) + k = k*(k+k) := by
-    rw [← Nat.mul_succ]; congr 1; omega
-  have h4 : (k+k)*(k+k) = 2*(k*(k+k)) := by ring
-  omega
-
-private theorem middle_bounds {n : ℕ} {a : Multiset ℕ} (ha : IsAncestorList n a) :
-    middleSum n a ≤ n-1 ∧
-    (1 ≤ a.count 4 → middleSum n a ≤ n-3) ∧
-    (1 ≤ a.count 5 → middleSum n a ≤ n-5) := by
-  refine ⟨middleSum_le ha (by intros; omega), ?_, ?_⟩
-  · intro h
-    apply middleSum_le ha
-    intro x hx _ hu
-    have hp := Multiset.count_pos.mpr hx
-    have := ha.four_gap h x
-    omega
-  · intro h
-    apply middleSum_le ha
-    intro x hx _ hu
-    have hp := Multiset.count_pos.mpr hx
-    have := ha.five_gap h x
-    omega
-
-
-
 def Smallish (n fours fives : ℕ) : Prop :=
   (n ∈ ([15,16,17,18,19,20,22,24,26] : List ℕ)) ∧
     3 ≤ fives ∧ (n = 24 → 2 ≤ fours)
 
-
-theorem one_even_threshold {n : ℕ} {a : Multiset ℕ} (hn : 15 ≤ n)
-    (he : Even n) (ha : IsAncestorList n a) (hh : a.count n = 1) :
-    Smallish n (a.count 4) (a.count 5) ∨
-    (3*n-14)/2 ≤ a.count 3 ∨ (n-2)/2 ≤ a.count 4 ∨ 2*n-9 ≤ a.count 5 := by
-  have hs := sum_by_length (by omega : 6 ≤ n) a ha.bounds
-  rw [hh, Nat.mul_one, ha.total] at hs
-  have hb := even_budget (by omega) he
-  obtain ⟨hk, hk4, hk5⟩ := middle_bounds ha
-  have h4 := ha.fives_fours
-  have h3 := ha.fives_threes
-  have ht := tangent n 16
-  have ht' := tangent n 24
-  have ht'' := tangent n 28
-  obtain ⟨k, hk'⟩ := he
-  by_cases hsml : 3 ≤ a.count 5 ∧ n ≤ 26 ∧ (n = 24 → 2 ≤ a.count 4)
-  · left
-    simp only [Smallish, List.mem_cons, List.not_mem_nil, or_false]
-    omega
-  · right
-    omega
 
 end BHP
 end

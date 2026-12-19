@@ -14,17 +14,18 @@ open ArithmeticFunction
 
 private theorem sigma_five_succ (e : ℕ) :
     sigma 1 ((5 : ℕ) ^ (e + 1)) = 1 + 5 * sigma 1 ((5 : ℕ) ^ e) := by
-  have hp : Nat.Prime 5 := by decide
-  rw [sigma_one_apply_prime_pow hp, sigma_one_apply_prime_pow hp, Finset.sum_range_succ',
+  rw [sigma_one_apply_prime_pow Nat.prime_five, sigma_one_apply_prime_pow Nat.prime_five, Finset.sum_range_succ',
     Finset.mul_sum]
   simp [pow_succ', Nat.add_comm]
 
-theorem solution_aux (n : ℕ) (hn : 0 < n) :
-    OMA.S_oeis_a274536.a n = sigma 1 (5 * n) ↔ ¬ 5 ∣ n := by
+end OMA.A274536
+
+open OMA.A274536 ArithmeticFunction in
+theorem OMA.solution : type_of% @OMA.S_oeis_a274536.main := by
+  intro n hn
   obtain ⟨e, m, hm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn.ne' 5 (by decide)
-  have hp : Nat.Prime 5 := by decide
   have hs (j : ℕ) : sigma 1 (5 ^ j * m) = sigma 1 (5 ^ j) * sigma 1 m :=
-    isMultiplicative_sigma.map_mul_of_coprime ((hp.coprime_iff_not_dvd.mpr hm).pow_left j)
+    isMultiplicative_sigma.map_mul_of_coprime ((Nat.prime_five.coprime_iff_not_dvd.mpr hm).pow_left j)
   have hsm : 0 < sigma 1 m := sigma_pos 1 m (by
     intro h
     simp [h] at hn)
@@ -40,7 +41,3 @@ theorem solution_aux (n : ℕ) (hn : 0 < n) :
     rw [sigma_five_succ] at hcancel
     have hpos := sigma_pos 1 ((5 : ℕ) ^ j) (pow_ne_zero _ (by decide))
     omega
-
-end OMA.A274536
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a274536.main := OMA.A274536.solution_aux

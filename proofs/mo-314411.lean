@@ -24,17 +24,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_314411.main := by
   have hs : ∀ x, Commute s x := central a
   obtain ⟨f, ⟨hfU, hfV⟩, -⟩ := universal (s * U) (U * V)
     (twist rel hs (central q) (Commute.refl U))
-  have hinv : ∀ x : unitary A, Commute s⁻¹ x := fun x => (hs x).inv_left
   obtain ⟨g, ⟨hgU, hgV⟩, -⟩ := universal (s⁻¹ * U) ((s * U⁻¹) * V)
-    (twist rel hinv (central q) (((hs U).symm).mul_right (Commute.refl U).inv_right))
+    (twist rel (fun x => (hs x).inv_left) (central q)
+      (((hs U).symm).mul_right (Commute.refl U).inv_right))
   obtain ⟨h, _, hu⟩ := universal U V rel
   have hom_ext (k : A →⋆ₐ[ℂ] A) (hU : k (U : A) = (U : A))
       (hV : k (V : A) = (V : A)) : k = StarAlgHom.id ℂ A :=
     (hu k ⟨hU, hV⟩).trans (hu _ ⟨rfl, rfl⟩).symm
   let lift (k : A →⋆ₐ[ℂ] A) := Unitary.map (StarMonoidHom.ofClass k)
-  have lift_scalar (k : A →⋆ₐ[ℂ] A) (b : unitary ℂ) : lift k (scalarUnitary A b) = scalarUnitary A b := by
-    apply Subtype.ext
-    exact k.commutes (b : ℂ)
   have lift_inv (k : A →⋆ₐ[ℂ] A) (x : unitary A) : lift k x⁻¹ = (lift k x)⁻¹ := by
     change lift k (star x) = star (lift k x)
     exact map_star _ _
@@ -42,8 +39,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_314411.main := by
   have fV : lift f V = U * V := Subtype.ext hfV
   have gU : lift g U = s⁻¹ * U := Subtype.ext hgU
   have gV : lift g V = (s * U⁻¹) * V := Subtype.ext hgV
-  have fS : lift f s = s := lift_scalar f a
-  have gS : lift g s = s := lift_scalar g a
+  have fS : lift f s = s := Subtype.ext (f.commutes (a : ℂ))
+  have gS : lift g s = s := Subtype.ext (g.commutes (a : ℂ))
   have hgf : g.comp f = StarAlgHom.id ℂ A := by
     apply hom_ext
     · change ((lift g (lift f U) : unitary A) : A) = _

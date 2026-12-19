@@ -262,50 +262,31 @@ theorem s4cov : (L 4).all (fun T => memL (List.insertionSort (fun a b : ℕ => a
 /-- The sets one step after the elements 3j, 3j+1, 3j+2 of S4. -/
 def chunk (j : ℕ) : Bool := ((S4.drop (3 * j)).take 3).all (fun U => (ext U).all (good 3358))
 
-theorem c0 : chunk 0 = true := by decide +kernel
 
-theorem c1 : chunk 1 = true := by decide +kernel
 
-theorem c2 : chunk 2 = true := by decide +kernel
 
-theorem c3 : chunk 3 = true := by decide +kernel
 
-theorem c4 : chunk 4 = true := by decide +kernel
 
-theorem c5 : chunk 5 = true := by decide +kernel
 
-theorem c6 : chunk 6 = true := by decide +kernel
 
-theorem c7 : chunk 7 = true := by decide +kernel
 
-theorem c8 : chunk 8 = true := by decide +kernel
 
-theorem c9 : chunk 9 = true := by decide +kernel
 
-theorem c10 : chunk 10 = true := by decide +kernel
 
-theorem c11 : chunk 11 = true := by decide +kernel
 
-theorem c12 : chunk 12 = true := by decide +kernel
 
-theorem c13 : chunk 13 = true := by decide +kernel
 
-theorem c14 : chunk 14 = true := by decide +kernel
 
-theorem c15 : chunk 15 = true := by decide +kernel
 
-theorem c16 : chunk 16 = true := by decide +kernel
 
-theorem c17 : chunk 17 = true := by decide +kernel
 
-theorem c18 : chunk 18 = true := by decide +kernel
 
-theorem c19 : chunk 19 = true := by decide +kernel
 
 theorem lenS4 : S4.length = 59 := by decide +kernel
 
 theorem low4 : (List.range 5).all (fun j => (L j).all (good 3358)) = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 theorem check3358 : ∀ j ≤ 5, ∀ T ∈ L j, ∃ T' : List ℕ, (∀ v, v ∈ T' ↔ v ∈ T) ∧
     good 3358 T' = true := by
   intro j hj T hT
@@ -314,8 +295,7 @@ theorem check3358 : ∀ j ≤ 5, ∀ T ∈ L j, ∃ T' : List ℕ, (∀ v, v ∈
     exact ⟨T, fun v => Iff.rfl, List.all_eq_true.1 this T hT⟩
   · have hc : ∀ i < 20, chunk i = true := by
       intro i hi
-      interval_cases i
-      exacts [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19]
+      interval_cases i <;> decide +kernel
     have h5 : S4.all (fun U => (ext U).all (good 3358)) = true :=
       all_of_chunks _ 3 20 _ (by rw [lenS4]; norm_num) (fun i hi => hc i hi)
     rw [L, List.mem_flatMap] at hT

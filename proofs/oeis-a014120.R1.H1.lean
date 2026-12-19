@@ -19,26 +19,22 @@ theorem f_eq : ∀ k n, n ≤ k → f n = g k n := by
   induction k with
   | zero =>
     intro n hn
-    have : n = 0 := by omega
-    subst this
+    obtain rfl : n = 0 := by omega
     simp [f, g]
   | succ k ih =>
     intro n hn
-    rcases Nat.eq_zero_or_pos n with h0 | hpos
+    by_cases h0 : n = 0
     · subst h0
       simp [f, g]
     · have hd : Nat.digits 10 n = n % 10 :: Nat.digits 10 (n / 10) :=
-        Nat.digits_def' (by norm_num) hpos
+        Nat.digits_def' (by norm_num) (by omega)
       have hk : n / 10 ≤ k := by omega
       have ih' := ih (n / 10) hk
-      have hne : n ≠ 0 := by omega
       unfold f at ih' ⊢
       rw [hd, List.filter_cons]
-      simp only [g, hne, if_false]
+      simp only [g, h0, if_false]
       simp only [ne_eq, decide_not] at ih'
-      by_cases hm : n % 10 = 0
-      · simp [hm, ih']
-      · simp [hm, ih']
+      by_cases hm : n % 10 = 0 <;> simp [hm, ih']
 
 theorem chk_spec : ∀ k n, chk k n = true → f^[k] n < 10 ∧ ∀ j < k, 10 ≤ f^[j] n := by
   intro k
@@ -46,19 +42,18 @@ theorem chk_spec : ∀ k n, chk k n = true → f^[k] n < 10 ∧ ∀ j < k, 10 �
   | zero =>
     intro n h
     simp only [chk, decide_eq_true_eq] at h
-    exact ⟨h, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
+    exact ⟨h, fun j hj => by omega⟩
   | succ k ih =>
     intro n h
     simp only [chk, Bool.and_eq_true, decide_eq_true_eq] at h
     rw [← f_eq n n le_rfl] at h
-    obtain ⟨h1, h2⟩ := h
-    obtain ⟨ih1, ih2⟩ := ih (f n) h2
+    obtain ⟨ih1, ih2⟩ := ih (f n) h.2
     refine ⟨?_, ?_⟩
     · rw [Function.iterate_succ_apply]
       exact ih1
     · intro j hj
       rcases j with _ | j
-      · simpa using h1
+      · simpa using h.1
       · rw [Function.iterate_succ_apply]
         exact ih2 j (by omega)
 
@@ -69,3 +64,4 @@ end OMA.P_oeis_a014120_R1_H1
 
 theorem OMA.solution : OMA.R_oeis_a014120_R1.H1 :=
   OMA.P_oeis_a014120_R1_H1.chk_spec 21 N21 OMA.P_oeis_a014120_R1_H1.chk_N21
+

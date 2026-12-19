@@ -16,124 +16,62 @@ open Filter
 
 namespace OMAProof329
 
--- Adapted from the accepted open-math-agents proof proofs/Erdos44.sidon_set_lower_bound.lean
--- (lemma bosePrefix_sidon), generalised from the shift 1 to an arbitrary shift t.
-lemma bose_sidon {p k t : ℕ} (hp : Nat.Prime p) (hk : k < p) (hp2 : p ≠ 2) :
-    IsSidon
-      (((Finset.range (k + 1)).image (fun a => 2 * p * a + (a * a) % p + t) : Finset ℕ) :
-        Set ℕ) := by
+-- The quadratic-residue block of Erdős and Turán, adapted from the accepted
+-- proof of Erdos44.sidon_set_lower_bound and the prior proof by @Dugongue.
+lemma bose_sidon {p t : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2) :
+    IsSidon (((Finset.range p).image (fun a => 2 * p * a + (a * a) % p + t) :
+      Finset ℕ) : Set ℕ) := by
   classical
-  have : Fact p.Prime := ⟨hp⟩
+  letI : Fact p.Prime := ⟨hp⟩
+  let r (a : ℕ) := (a * a) % p
   intro i₁ hi₁ j₁ hj₁ i₂ hi₂ j₂ hj₂ hsum
-  rw [Finset.mem_coe, Finset.mem_image] at hi₁ hj₁ hi₂ hj₂
+  simp only [Finset.mem_coe, Finset.mem_image, Finset.mem_range] at hi₁ hj₁ hi₂ hj₂
   obtain ⟨a, ha, rfl⟩ := hi₁
   obtain ⟨c, hc, rfl⟩ := hj₁
   obtain ⟨b, hb, rfl⟩ := hi₂
   obtain ⟨d, hd, rfl⟩ := hj₂
-  have ha_lt : a < p := by rw [Finset.mem_range] at ha; omega
-  have hb_lt : b < p := by rw [Finset.mem_range] at hb; omega
-  have hc_lt : c < p := by rw [Finset.mem_range] at hc; omega
-  have hd_lt : d < p := by rw [Finset.mem_range] at hd; omega
-  have hpos : 0 < p := hp.pos
-  have hsum' :
-      2 * p * (a + b) + ((a * a) % p + (b * b) % p) =
-        2 * p * (c + d) + ((c * c) % p + (d * d) % p) := by
-    have hcancel :
-        2 * p * a + (a * a) % p + (2 * p * b + (b * b) % p) =
-          2 * p * c + (c * c) % p + (2 * p * d + (d * d) % p) := by
-      omega
-    calc
-      2 * p * (a + b) + ((a * a) % p + (b * b) % p)
-          = 2 * p * a + (a * a) % p + (2 * p * b + (b * b) % p) := by ring
-      _ = 2 * p * c + (c * c) % p + (2 * p * d + (d * d) % p) := hcancel
-      _ = 2 * p * (c + d) + ((c * c) % p + (d * d) % p) := by ring
-  have hσ : (a * a) % p + (b * b) % p < 2 * p := by
-    have haσ : (a * a) % p < p := Nat.mod_lt _ hpos
-    have hbσ : (b * b) % p < p := Nat.mod_lt _ hpos
+  change 2 * p * a + r a + t + (2 * p * b + r b + t) =
+    2 * p * c + r c + t + (2 * p * d + r d + t) at hsum
+  have hsum' : r a + r b + (2 * p) * (a + b) =
+      r c + r d + (2 * p) * (c + d) := by
+    simp only [Nat.mul_add]
     omega
-  have hτ : (c * c) % p + (d * d) % p < 2 * p := by
-    have hcτ : (c * c) % p < p := Nat.mod_lt _ hpos
-    have hdτ : (d * d) % p < p := Nat.mod_lt _ hpos
+  have hsmall (x y : ℕ) : r x + r y < 2 * p := by
+    have hx : r x < p := Nat.mod_lt _ hp.pos
+    have hy : r y < p := Nat.mod_lt _ hp.pos
     omega
-  have htwo : 0 < 2 * p := by omega
-  have hquot (q r : ℕ) (hr : r < 2 * p) :
-      (r + (2 * p) * q) / (2 * p) = q := by
-    rw [Nat.add_mul_div_left _ _ htwo, Nat.div_eq_of_lt hr, zero_add]
+  have hpos : 0 < 2 * p := by omega
   have hidx : a + b = c + d := by
-    have hleft := hquot (a + b) ((a * a) % p + (b * b) % p) hσ
-    have hright := hquot (c + d) ((c * c) % p + (d * d) % p) hτ
-    have hcomm :
-        (a * a) % p + (b * b) % p + (2 * p) * (a + b) =
-          (c * c) % p + (d * d) % p + (2 * p) * (c + d) := by
-      calc
-        (a * a) % p + (b * b) % p + (2 * p) * (a + b)
-            = (2 * p) * (a + b) + ((a * a) % p + (b * b) % p) := by ac_rfl
-        _ = (2 * p) * (c + d) + ((c * c) % p + (d * d) % p) := hsum'
-        _ = (c * c) % p + (d * d) % p + (2 * p) * (c + d) := by ac_rfl
-    rw [← hleft, ← hright, hcomm]
-  have hres :
-      (a * a) % p + (b * b) % p = (c * c) % p + (d * d) % p :=
-    Nat.add_left_cancel (n := 2 * p * (a + b)) (by simpa [hidx] using hsum')
-  have hsq :
-      (a : ZMod p) ^ 2 + (b : ZMod p) ^ 2 = (c : ZMod p) ^ 2 + (d : ZMod p) ^ 2 := by
-    calc
-      (a : ZMod p) ^ 2 + (b : ZMod p) ^ 2
-          = (((a * a) % p : ℕ) : ZMod p) + (((b * b) % p : ℕ) : ZMod p) := by
-            simp [pow_two, ZMod.natCast_mod]
-      _ = ((((a * a) % p + (b * b) % p : ℕ) : ZMod p)) := by
-            push_cast
-            rfl
-      _ = ((((c * c) % p + (d * d) % p : ℕ) : ZMod p)) := by
-            exact congr_arg (Nat.cast : ℕ → ZMod p) hres
-      _ = (c : ZMod p) ^ 2 + (d : ZMod p) ^ 2 := by
-            simp [pow_two, ZMod.natCast_mod]
+    have h := congrArg (fun n : ℕ => n / (2 * p)) hsum'
+    simpa only [Nat.add_mul_div_left _ _ hpos, Nat.div_eq_of_lt (hsmall a b),
+      Nat.div_eq_of_lt (hsmall c d), zero_add] using h
+  have hres : r a + r b = r c + r d :=
+    Nat.add_right_cancel (by simpa only [hidx] using hsum')
+  have hsq : (a : ZMod p)^2 + (b : ZMod p)^2 = (c : ZMod p)^2 + (d : ZMod p)^2 := by
+    simpa [r, pow_two, ZMod.natCast_mod] using congrArg (Nat.cast : ℕ → ZMod p) hres
   have hsumZ : (a : ZMod p) + b = (c : ZMod p) + d := by
-    have : ((a + b : ℕ) : ZMod p) = (c + d : ℕ) := congr_arg (Nat.cast : ℕ → ZMod p) hidx
-    simpa [Nat.cast_add] using this
-  have htwo_mul :
-      (2 : ZMod p) * (a : ZMod p) * b = (2 : ZMod p) * (c : ZMod p) * d := by
-    have hleft : (2 : ZMod p) * a * b = ((a : ZMod p) + b) ^ 2 - ((a : ZMod p) ^ 2 + b ^ 2) := by
-      ring
-    have hright : (2 : ZMod p) * c * d = ((c : ZMod p) + d) ^ 2 - ((c : ZMod p) ^ 2 + d ^ 2) := by
-      ring
-    rw [hleft, hright, hsumZ, hsq]
-  have htwo_ne : (2 : ZMod p) ≠ 0 := by
+    simpa using congrArg (Nat.cast : ℕ → ZMod p) hidx
+  have hdZ : (d : ZMod p) = a + b - c := by linear_combination -hsumZ
+  have hfactor : (2 : ZMod p) * (((c : ZMod p) - a) * ((c : ZMod p) - b)) = 0 := by
+    rw [hdZ] at hsq
+    linear_combination -hsq
+  have htwo : (2 : ZMod p) ≠ 0 := by
     rw [ne_eq, ← Nat.cast_two, ZMod.natCast_eq_zero_iff]
-    intro hdiv
-    have : p ≤ 2 := Nat.le_of_dvd (by decide) hdiv
-    have : 2 ≤ p := hp.two_le
-    omega
-  have hprod : (a : ZMod p) * b = (c : ZMod p) * d := by
-    apply mul_left_cancel₀ htwo_ne
-    simpa [mul_assoc, mul_left_comm, mul_comm] using htwo_mul
-  have hfactor : ((c : ZMod p) - a) * ((c : ZMod p) - b) = 0 := by
-    calc
-      ((c : ZMod p) - a) * (c - b)
-          = (c : ZMod p) ^ 2 - ((a : ZMod p) + b) * c + a * b := by ring
-      _ = (c : ZMod p) ^ 2 - ((c : ZMod p) + d) * c + c * d := by rw [hsumZ, hprod]
-      _ = 0 := by ring
-  have hc_eq : (c : ZMod p) = a ∨ (c : ZMod p) = b := by
-    rcases mul_eq_zero.mp hfactor with hca | hcb
-    · left
-      exact sub_eq_zero.mp hca
-    · right
-      exact sub_eq_zero.mp hcb
+    exact fun h => hp2 (le_antisymm (Nat.le_of_dvd (by decide) h) hp.two_le)
   have lift {x y : ℕ} (hx : x < p) (hy : y < p) (hxy : (x : ZMod p) = y) : x = y := by
-    have hmod : x % p = y % p := (ZMod.natCast_eq_natCast_iff' x y p).mp hxy
-    rwa [Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy] at hmod
-  rcases hc_eq with hca | hcb
-  · have hac : a = c := lift ha_lt hc_lt hca.symm
-    have hbd : b = d := by omega
-    left
-    subst hac
-    subst hbd
-    exact ⟨rfl, rfl⟩
-  · have hab : b = c := lift hb_lt hc_lt hcb.symm
-    have had : a = d := by omega
-    right
-    subst hab
-    subst had
-    exact ⟨rfl, rfl⟩
+    have h := (ZMod.natCast_eq_natCast_iff' x y p).mp hxy
+    simpa only [Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy] using h
+  rcases mul_eq_zero.mp ((mul_eq_zero.mp hfactor).resolve_left htwo) with hca | hcb
+  · have hca' := lift hc ha (sub_eq_zero.mp hca)
+    have hdb : d = b := by omega
+    subst c
+    subst d
+    exact Or.inl ⟨rfl, rfl⟩
+  · have hcb' := lift hc hb (sub_eq_zero.mp hcb)
+    have hda : d = a := by omega
+    subst c
+    subst d
+    exact Or.inr ⟨rfl, rfl⟩
 
 /-- Gluing a Sidon block `C`, sitting high above a Sidon set `B` and with gaps at least `s`,
 keeps the Sidon property. -/
@@ -163,7 +101,7 @@ lemma union_sidon (B C : Set ℕ) (s M W : ℕ) (hB : IsSidon B) (hC : IsSidon C
 
 /-- The block used for the prime `p`. -/
 def blk (p : ℕ) : Finset ℕ :=
-  (Finset.range (p - 1 + 1)).image (fun a => 2 * p * a + (a * a) % p + (4 * p * p + 1))
+  (Finset.range p).image (fun a => 2 * p * a + (a * a) % p + (4 * p * p + 1))
 
 lemma blk_gap (p a b : ℕ) (hp : 0 < p) (hab : a < b) :
     2 * p * a + (a * a) % p + (4 * p * p + 1) + p ≤ 2 * p * b + (b * b) % p + (4 * p * p + 1) := by
@@ -184,21 +122,20 @@ lemma blk_mem (p x : ℕ) (hp : 0 < p) (hx : x ∈ blk p) :
   omega
 
 lemma blk_sidon (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) : IsSidon (blk p : Set ℕ) :=
-  bose_sidon hp (by have := hp.pos; omega) hp2
+  bose_sidon hp hp2
 
 lemma blk_card (p : ℕ) (hp : 0 < p) : (blk p).card = p := by
   unfold blk
   rw [Finset.card_image_of_injOn, Finset.card_range]
-  · omega
-  · intro a _ b _ hab
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with h | h
-    · have := blk_gap p a b hp h
-      simp only at hab
-      omega
-    · have := blk_gap p b a hp h
-      simp only at hab
-      omega
+  intro a _ b _ hab
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with h | h
+  · have := blk_gap p a b hp h
+    simp only at hab
+    omega
+  · have := blk_gap p b a hp h
+    simp only at hab
+    omega
 
 lemma blk_gaps (p : ℕ) (hp : 0 < p) :
     ∀ c ∈ (blk p : Set ℕ), ∀ c' ∈ (blk p : Set ℕ), c = c' ∨ c + p ≤ c' ∨ c' + p ≤ c := by

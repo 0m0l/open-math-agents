@@ -332,9 +332,6 @@ lemma practical_mul {m n : ℕ} (hm : IsPractical m) (hn0 : 0 < n)
     omega
 
 /-- Margenstern's lemma with the product written as a numeral. -/
-lemma practical_mul' {m n N : ℕ} (hm : IsPractical m) (hN : m * n = N) (hn0 : 0 < n)
-    (hn : n ≤ ∑ d ∈ m.divisors, d + 1) : IsPractical N := hN ▸ practical_mul hm hn0 hn
-
 lemma practical_one : IsPractical 1 := by
   refine ⟨Nat.one_pos, ?_⟩
   intro m hm
@@ -409,17 +406,6 @@ end Prac
 `Gb (suff ps) x m = Σ_{d ∣ ∏ ps} [x ≤ m φ(d)] (m φ(d) − 1)` for a list of distinct primes. -/
 namespace Thresh
 
-def Gs : List ℕ → ℕ → ℕ → ℕ
-  | [], x, m => if m < x then m - 1 else 0
-  | p :: ps, x, m => if x ≤ m then 0 else Gs ps x m + Gs ps x (m * (p - 1))
-
-def Gb : List (ℕ × ℕ) → ℕ → ℕ → ℕ
-  | [], x, m => if x ≤ m then m - 1 else 0
-  | a :: as, x, m => if m * a.2 < x then 0 else Gb as x m + Gb as x (m * a.1)
-
-def suff : List ℕ → List (ℕ × ℕ)
-  | [] => []
-  | p :: ps => (p - 1, (p - 1) * ((ps.map (· - 1)).prod)) :: suff ps
 
 /-- `(p n).divisors` splits into the divisors of `n` and `p` times them. -/
 lemma divisors_prime_mul {p n : ℕ} (hp : p.Prime) (_hpn : ¬ p ∣ n) (hn : 0 < n) :
@@ -479,35 +465,6 @@ lemma totient_prime_mul {p : ℕ} {ps : List ℕ} (h : Good (p :: ps)) {d : ℕ}
     (fun hpd => not_dvd_prod h (hpd.trans (Nat.dvd_of_mem_divisors hd)))
   rw [Nat.totient_mul hcop, Nat.totient_prime hp]
 
-theorem Gs_sound (ps : List ℕ) (h : Good ps) (x m : ℕ) :
-    Gs ps x m = ∑ d ∈ ps.prod.divisors, (if m * d.totient < x then m * d.totient - 1 else 0) := by
-  induction ps generalizing m with
-  | nil => simp [Gs]
-  | cons p ps ih =>
-    rw [sum_split h]
-    by_cases hx : x ≤ m
-    · rw [Gs, if_pos hx]
-      have hz : ∀ s : Finset ℕ, (∀ d ∈ s, 0 < d) → ∀ k : ℕ, 1 ≤ k →
-          ∑ d ∈ s, (if m * (k * d.totient) < x then m * (k * d.totient) - 1 else 0) = 0 := by
-        intro s hs k hk
-        refine Finset.sum_eq_zero fun d hd => if_neg ?_
-        have h1 : 1 ≤ d.totient := Nat.totient_pos.mpr (hs d hd)
-        have : m ≤ m * (k * d.totient) := Nat.le_mul_of_pos_right m (Nat.mul_pos hk h1)
-        omega
-      have hpos : ∀ d ∈ ps.prod.divisors, 0 < d := fun d hd => Nat.pos_of_mem_divisors hd
-      have e1 := hz _ hpos 1 le_rfl
-      simp only [one_mul] at e1
-      rw [e1, zero_add]
-      by_cases hp1 : p = 1
-      · exact absurd (h.2 p (by simp)) (by rw [hp1]; exact Nat.not_prime_one)
-      have hp2 : 1 ≤ p - 1 := by have := (h.2 p (by simp)).two_le; omega
-      rw [Finset.sum_congr rfl (fun d hd => by rw [totient_prime_mul h hd])]
-      exact (hz _ hpos (p - 1) hp2).symm
-    · rw [Gs, if_neg hx, ih h.tail m, ih h.tail (m * (p - 1))]
-      congr 1
-      refine Finset.sum_congr rfl fun d hd => ?_
-      rw [totient_prime_mul h hd, Nat.mul_assoc]
-
 lemma totient_le_prod (ps : List ℕ) (h : Good ps) :
     ∀ d ∈ ps.prod.divisors, d.totient ≤ (ps.map (· - 1)).prod := by
   induction ps with
@@ -524,69 +481,10 @@ lemma totient_le_prod (ps : List ℕ) (h : Good ps) :
       rw [totient_prime_mul h he]
       exact Nat.mul_le_mul_left _ (ih h.tail e he)
 
-theorem Gb_sound (ps : List ℕ) (h : Good ps) (x m : ℕ) :
-    Gb (suff ps) x m = ∑ d ∈ ps.prod.divisors, (if x ≤ m * d.totient then m * d.totient - 1 else 0) := by
-  induction ps generalizing m with
-  | nil => simp [Gb, suff]
-  | cons p ps ih =>
-    rw [sum_split h]
-    simp only [suff, Gb]
-    by_cases hx : m * ((p - 1) * (ps.map (· - 1)).prod) < x
-    · rw [if_pos hx]
-      have hle := totient_le_prod (p :: ps) h
-      have hz : ∀ s : Finset ℕ, (∀ d ∈ s, m * d.totient < x) →
-          ∑ d ∈ s, (if x ≤ m * d.totient then m * d.totient - 1 else 0) = 0 :=
-        fun s hs => Finset.sum_eq_zero fun d hd => if_neg (by have := hs d hd; omega)
-      have hsub : ps.prod.divisors ⊆ (p :: ps).prod.divisors := by
-        rw [List.prod_cons]
-        exact Nat.divisors_subset_of_dvd (by have := prod_pos (p :: ps) h.2; rw [List.prod_cons] at this; omega)
-          (Dvd.intro_left p rfl)
-      have hmem : ∀ e ∈ ps.prod.divisors, p * e ∈ (p :: ps).prod.divisors := by
-        intro e he
-        rw [List.prod_cons, divisors_prime_mul (h.2 p (by simp)) (not_dvd_prod h) (prod_pos ps h.tail.2)]
-        exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ he)
-      have hbound : ∀ d ∈ (p :: ps).prod.divisors, m * d.totient < x := by
-        intro d hd
-        have := Nat.mul_le_mul_left m (hle d hd)
-        simp only [List.map_cons, List.prod_cons] at this
-        omega
-      rw [hz _ (fun d hd => hbound d (hsub hd)), zero_add]
-      exact (Finset.sum_eq_zero fun d hd => if_neg (by have := hbound _ (hmem d hd); omega)).symm
-    · rw [if_neg hx, ih h.tail m, ih h.tail (m * (p - 1))]
-      congr 1
-      refine Finset.sum_congr rfl fun d hd => ?_
-      rw [totient_prime_mul h hd, Nat.mul_assoc]
-
-/-- Threshold covering: if `x_{k+1} + 1 ≤ X + F(x_k)` along the chain and `F` is monotone, then every
-`g` in `[x_0, x_last)` satisfies `g + 1 ≤ X + F g`. -/
-theorem cover (F : ℕ → ℕ) (hF : Monotone F) (X : ℕ) :
-    ∀ (a : ℕ) (xs : List ℕ), List.IsChain (fun a b => b + 1 ≤ X + F a) (a :: xs) →
-      ∀ g, a ≤ g → g < (a :: xs).getLast (List.cons_ne_nil a xs) → g + 1 ≤ X + F g := by
-  intro a xs
-  induction xs generalizing a with
-  | nil => intro _ g h1 h2; simp at h2; omega
-  | cons b xs ih =>
-    intro hc g h1 h2
-    have hab : b + 1 ≤ X + F a := (List.isChain_cons_cons.mp hc).1
-    have hrest := (List.isChain_cons_cons.mp hc).2
-    by_cases hgb : g < b
-    · have := hF h1
-      omega
-    · exact ih b hrest g (by omega) (by simpa using h2)
-
-/-- `F(x) = Σ_{d ∈ D} [φ d < x] (φ d − 1)` is monotone in `x`. -/
-lemma F_mono (D : Finset ℕ) (k : ℕ) :
-    Monotone (fun x => ∑ d ∈ D, (if k * d.totient < x then k * d.totient - 1 else 0)) := by
-  intro x y hxy
-  refine Finset.sum_le_sum fun d _ => ?_
-  split_ifs with h1 h2 <;> omega
 
 end Thresh
 
 
-/-! §3 divisor decomposition: for a prime `p ∤ H` and `j ≥ 1`,
-`(H p^j).divisors = (H p^(j-1)).divisors ⊔ H.divisors.image (· * p^j)`, and the same for the
-plus family `(2M).divisors \ M.divisors` when moreover `p` is odd. -/
 namespace Decomp
 
 /-- Every divisor of `H p^j` is `e p^i` with `e ∣ H`, `i ≤ j`. -/
@@ -596,11 +494,9 @@ lemma dvd_mul_prime_pow {p H j d : ℕ} (hp : p.Prime) (hd : d ∣ H * p ^ j) :
   obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow hp).mp h2
   exact ⟨k₁, i, h1, hi, rfl⟩
 
-lemma coprime_of_dvd {p H e : ℕ} (hp : p.Prime) (hpH : ¬ p ∣ H) (he : e ∣ H) : Nat.Coprime e p :=
-  (Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd hp).mpr fun h => hpH (h.trans he)))
 
 /-- `e p^i ∣ M p^j` with `p ∤ e`, `p ∤ M` iff `e ∣ M` and `i ≤ j`. -/
-lemma mul_pow_dvd_iff {p M e i j : ℕ} (hp : p.Prime) (hpe : ¬ p ∣ e) (hpM : ¬ p ∣ M) (_hM : 0 < M) :
+lemma mpd {p M e i j : ℕ} (hp : p.Prime) (hpe : ¬ p ∣ e) (hpM : ¬ p ∣ M) (_hM : 0 < M) :
     e * p ^ i ∣ M * p ^ j ↔ e ∣ M ∧ i ≤ j := by
   have ce : Nat.Coprime e (p ^ j) := Nat.Coprime.pow_right _ ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpe).symm
   have cM : Nat.Coprime (p ^ i) M := Nat.Coprime.pow_left _ ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpM)
@@ -623,7 +519,7 @@ theorem divisors_succ {p H j : ℕ} (hp : p.Prime) (hpH : ¬ p ∣ H) (hH : 0 < 
   · rintro ⟨hd, -⟩
     obtain ⟨e, i, he, hi, rfl⟩ := dvd_mul_prime_pow hp hd
     rcases Nat.lt_or_ge i (j + 1) with h | h
-    · exact Or.inl ⟨(mul_pow_dvd_iff hp (fun h' => hpH (h'.trans he)) hpH hH).mpr ⟨he, by omega⟩,
+    · exact Or.inl ⟨(mpd hp (fun h' => hpH (h'.trans he)) hpH hH).mpr ⟨he, by omega⟩,
         (hpos j).ne'⟩
     · exact Or.inr ⟨e, ⟨he, hH.ne'⟩, by rw [show i = j + 1 by omega]⟩
   · rintro (⟨hd, -⟩ | ⟨e, ⟨he, -⟩, rfl⟩)
@@ -636,7 +532,7 @@ theorem disjoint_succ {p H j : ℕ} (hp : p.Prime) (hpH : ¬ p ∣ H) (hH : 0 < 
   intro d hd hd'
   obtain ⟨e, he, rfl⟩ := Finset.mem_image.mp hd'
   have he' := Nat.dvd_of_mem_divisors he
-  have := (mul_pow_dvd_iff hp (fun h' => hpH (h'.trans he')) hpH hH).mp (Nat.dvd_of_mem_divisors hd)
+  have := (mpd hp (fun h' => hpH (h'.trans he')) hpH hH).mp (Nat.dvd_of_mem_divisors hd)
   omega
 
 /-- Plus family `(2M).divisors \ M.divisors`. -/
@@ -658,20 +554,20 @@ theorem plusSet_succ {p H j : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hpH : ¬ p �
   · rintro ⟨⟨hd, -⟩, hnd⟩
     obtain ⟨e, i, he, hi, rfl⟩ := dvd_mul_prime_pow hp hd
     have hpe : ¬ p ∣ e := fun h' => hp2H (h'.trans he)
-    have hnot : ¬ e ∣ H := fun h' => hnd ⟨(mul_pow_dvd_iff hp hpe hpH hH).mpr ⟨h', hi⟩, (hpos _).ne'⟩
+    have hnot : ¬ e ∣ H := fun h' => hnd ⟨(mpd hp hpe hpH hH).mpr ⟨h', hi⟩, (hpos _).ne'⟩
     rcases Nat.lt_or_ge i (j + 1) with h | h
-    · refine Or.inl ⟨⟨(mul_pow_dvd_iff hp hpe hp2H h2H).mpr ⟨he, by omega⟩, (Nat.mul_pos h2H (pow_pos hp.pos _)).ne'⟩, fun h' => hnot ?_⟩
-      exact ((mul_pow_dvd_iff hp hpe hpH hH).mp h'.1).1
+    · refine Or.inl ⟨⟨(mpd hp hpe hp2H h2H).mpr ⟨he, by omega⟩, (Nat.mul_pos h2H (pow_pos hp.pos _)).ne'⟩, fun h' => hnot ?_⟩
+      exact ((mpd hp hpe hpH hH).mp h'.1).1
     · exact Or.inr ⟨e, ⟨⟨he, h2H.ne'⟩, fun h' => hnot h'.1⟩, by rw [show i = j + 1 by omega]⟩
   · rintro (⟨⟨hd, -⟩, hnd⟩ | ⟨e, ⟨⟨he, -⟩, hne⟩, rfl⟩)
     · obtain ⟨e, i, he, hi, rfl⟩ := dvd_mul_prime_pow hp hd
       have hpe : ¬ p ∣ e := fun h' => hp2H (h'.trans he)
-      refine ⟨⟨(mul_pow_dvd_iff hp hpe hp2H h2H).mpr ⟨he, by omega⟩, (Nat.mul_pos h2H (pow_pos hp.pos _)).ne'⟩,
+      refine ⟨⟨(mpd hp hpe hp2H h2H).mpr ⟨he, by omega⟩, (Nat.mul_pos h2H (pow_pos hp.pos _)).ne'⟩,
         fun h' => hnd ⟨?_, (hpos _).ne'⟩⟩
-      exact (mul_pow_dvd_iff hp hpe hpH hH).mpr ⟨((mul_pow_dvd_iff hp hpe hpH hH).mp h'.1).1, hi⟩
+      exact (mpd hp hpe hpH hH).mpr ⟨((mpd hp hpe hpH hH).mp h'.1).1, hi⟩
     · have hpe : ¬ p ∣ e := fun h' => hp2H (h'.trans he)
       refine ⟨⟨Nat.mul_dvd_mul he dvd_rfl, (Nat.mul_pos h2H (pow_pos hp.pos _)).ne'⟩, fun h' => hne ⟨?_, hH.ne'⟩⟩
-      exact ((mul_pow_dvd_iff hp hpe hpH hH).mp h'.1).1
+      exact ((mpd hp hpe hpH hH).mp h'.1).1
 
 theorem disjoint_plus_succ {p H j : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hpH : ¬ p ∣ H) (hH : 0 < H) :
     Disjoint (plusSet (H * p ^ j)) ((plusSet H).image (· * p ^ (j + 1))) := by
@@ -687,7 +583,7 @@ theorem disjoint_plus_succ {p H j : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hpH : �
   have hpe : ¬ p ∣ e := fun h' => hp2H (h'.trans he2)
   have hd1 : e * p ^ (j + 1) ∣ 2 * (H * p ^ j) := Nat.dvd_of_mem_divisors (Finset.mem_sdiff.mp hd).1
   rw [show 2 * (H * p ^ j) = (2 * H) * p ^ j by ring] at hd1
-  have := (mul_pow_dvd_iff hp hpe hp2H (by omega)).mp hd1
+  have := (mpd hp hpe hp2H (by omega)).mp hd1
   omega
 
 /-- `φ(e p^(j+1)) = φ(e) (p − 1) p^j` for `p ∤ e`. -/
