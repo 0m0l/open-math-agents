@@ -55,7 +55,7 @@ theorem collinear_finset_of_subset_line {T : Finset ℝ²} {a b : ℝ²}
   have hgen : ∀ U : Finset ℝ², (∀ p ∈ U, p ∈ line[ℝ, a, b]) →
       Collinear ℝ ((U : Set ℝ²) ∪ ({a, b} : Set ℝ²)) := by
     intro U
-    induction U using induction_on with
+    induction U using Finset.induction_on with
     | empty =>
       intro _
       simpa using collinear_pair ℝ a b
@@ -63,12 +63,12 @@ theorem collinear_finset_of_subset_line {T : Finset ℝ²} {a b : ℝ²}
       intro hU
       have hU' := ih (fun q hq => hU q (mem_insert_of_mem hq))
       have hpL : p ∈ line[ℝ, a, b] := hU p (mem_insert_self p U)
-      have hsub : ({a, b} : Set ℝ²) ⊆ (U : Set ℝ²) ∪ ({a, b} : Set ℝ²) := subset_union_right
+      have hsub : ({a, b} : Set ℝ²) ⊆ (U : Set ℝ²) ∪ ({a, b} : Set ℝ²) := Set.subset_union_right
       have hmem : p ∈ affineSpan ℝ ((U : Set ℝ²) ∪ ({a, b} : Set ℝ²)) :=
         affineSpan_mono ℝ hsub hpL
       rw [coe_insert, insert_union]
       exact (collinear_insert_iff_of_mem_affineSpan hmem).mpr hU'
-  exact (hgen T hT).subset subset_union_left
+  exact (hgen T hT).subset Set.subset_union_left
 
 set_option maxHeartbeats 1000000 in
 theorem transport : OMA.R_Erdos101_erdos_101_R1_H1_R6_H2_R1_H2_R1.H2 := by
