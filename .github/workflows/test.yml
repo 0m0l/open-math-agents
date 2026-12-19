@@ -194,11 +194,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4   # (bash, git, jq and python only: no Node here)
       - name: Shared batch proof discovery
-        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
+        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
       - name: The site's queue landed by the batch job (tools/site_batch.sh against a mock site)
         run: bash tests/test_site_batch.sh
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
-        run: bash tests/test_site_lane.sh
+        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh
       - name: The site gate (site-gate.yml, tools/site_lane.sh SITE_LANE_GATE=1; batch-pr.yml's job gate)
         run: bash tests/test_site_gate.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
@@ -215,7 +215,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Submissions through the site (signed manifests, door checks, receipt chain, D1 store, the queue)
-        run: node --experimental-strip-types --no-warnings --test tests/submit.test.mjs tests/prereqhold.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/submit.test.mjs tests/prereqhold.test.mjs tests/hzreceipt.test.mjs tests/acceptshadow.test.mjs tests/acceptroute.test.mjs tests/acceptaudit.test.mjs tests/acceptledger9.test.mjs tests/acceptledger10.test.mjs
       - name: The site's index of main (lib/mainindex.ts, tools/main_sync.py, the main_sync queue action)
         run: node --experimental-strip-types --no-warnings --test tests/mainindex.test.mjs && bash tests/test_main_sync.sh
       - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
@@ -223,7 +223,7 @@ jobs:
         run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
       - name: Contributor badges, chart series, submission snapshots, profile handle case, announced claims and queue place estimates (display only)
         id: badges
-        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/profile-handle.test.mjs tests/pending-snapshot.test.mjs tests/taken-core.test.mjs tests/otherprs.test.mjs tests/queueplace.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/catalog-integrity.test.mjs tests/auditors.test.mjs tests/levels.test.mjs tests/claims.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/profile-handle.test.mjs tests/pending-snapshot.test.mjs tests/earliest-pr.test.mjs tests/taken-core.test.mjs tests/otherprs.test.mjs tests/queueplace.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/catalog-integrity.test.mjs tests/auditors.test.mjs tests/levels.test.mjs tests/claims.test.mjs
       - name: Search-engine helpers (sitemap index and children, JSON-LD, problem descriptions)
         run: node --experimental-strip-types --no-warnings --test tests/seo.test.mjs
       - name: Hosted MCP (JSON-RPC, tools/list, HTTP errors)

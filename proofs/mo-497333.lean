@@ -1,18 +1,17 @@
 import OMAStatements.S_mo_497333
-import Mathlib
+open OMA.S_mo_497333
+
 
 open scoped DirectSum
 
 namespace OMA.W2688
 
-open OMA.S_mo_497333 in
 theorem idem_mul (n k : ℤ) :
     coordIdem n * coordIdem k = if k = n then coordIdem n else 0 := by
   funext j
   simp only [Pi.mul_apply, coordIdem]
   split_ifs <;> simp_all [coordIdem]
 
-open OMA.S_mo_497333 in
 theorem smul_hom (M : Type) [AddCommGroup M] [Module ProdInt M] (n k : ℤ) (m : M)
     (hm : m ∈ weightSummand M k) :
     coordIdem n • m = if k = n then m else 0 := by
@@ -22,7 +21,6 @@ theorem smul_hom (M : Type) [AddCommGroup M] [Module ProdInt M] (n k : ℤ) (m :
   · subst h; exact hm'
   · exact zero_smul _ _
 
-open OMA.S_mo_497333 in
 theorem sumMap_of (M : Type) [AddCommGroup M] [Module ProdInt M] (k : ℤ)
     (y : weightSummand M k) :
     sumMap M (DirectSum.of (fun n => weightSummand M n) k y) = (y : M) := by
@@ -30,7 +28,6 @@ theorem sumMap_of (M : Type) [AddCommGroup M] [Module ProdInt M] (k : ℤ)
   rw [← DirectSum.lof_eq_of ProdInt, DirectSum.toModule_lof]
   rfl
 
-open OMA.S_mo_497333 in
 theorem projsum (M : Type) [AddCommGroup M] [Module ProdInt M]
     (x : ⨁ n : ℤ, weightSummand M n) (n : ℤ) :
     projMap M (sumMap M x) n = x n := by
@@ -47,7 +44,6 @@ theorem projsum (M : Type) [AddCommGroup M] [Module ProdInt M]
   | add x y hx hy =>
     rw [map_add, map_add, Pi.add_apply, hx, hy, DirectSum.add_apply]
 
-open OMA.S_mo_497333 in
 theorem inj (M : Type) [AddCommGroup M] [Module ProdInt M] :
     Function.Injective (sumMap M) := by
   intro x y hxy
@@ -55,7 +51,6 @@ theorem inj (M : Type) [AddCommGroup M] [Module ProdInt M] :
   intro n
   rw [← projsum M x n, ← projsum M y n, hxy]
 
-open OMA.S_mo_497333 in
 theorem range_fin (M : Type) [AddCommGroup M] [Module ProdInt M]
     (x : ⨁ n : ℤ, weightSummand M n) :
     ∃ s : Finset ℤ, sumMap M x = ∑ n ∈ s, coordIdem n • sumMap M x := by
@@ -70,7 +65,6 @@ theorem range_fin (M : Type) [AddCommGroup M] [Module ProdInt M]
   rw [map_sum]
   simp_rw [sumMap_of]
 
-open OMA.S_mo_497333 in
 theorem bij_iff (M : Type) [AddCommGroup M] [Module ProdInt M] :
     Function.Bijective (sumMap M) ↔
         ∀ m : M, ∃ s : Finset ℤ, m = ∑ n ∈ s, coordIdem n • m := by

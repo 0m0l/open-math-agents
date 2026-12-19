@@ -27,6 +27,7 @@ on:
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
       site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
       lane: { description: "A site lane alone (site-0 to site-5, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml)", required: false }
+      after_failure: { description: "A site lane's run started again by its previous run after that one failed before its work (a clone or setup step): if this one fails so too, it does not start the lane again (the loop's next run does)", required: false }
       empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
   contents: write        # one push to main per batch
@@ -43,6 +44,13 @@ permissions:
 # credit in bulk. "0" turns it off (one by one, as before). The merger (backlog.yml) does not read this.
 env:
   OMA_CREDIT_BATCH: "1"
+  # Shadow of credit at the checking server's accept (go-shadow, s2): the repository variable SITE_ACCEPT_SHADOW=1 makes
+  # every site lane, split job and claim report the files it lands to the site's accept action (tools/site_batch.sh
+  # accept_shadow: best effort, one try, records only, credits nothing; default 0: no call). RECHECK_ONE_IN (default 0:
+  # none) re-checks about one checking-server accept in N on the runner (tools/site_batch_remote.sh). Set in the same
+  # change as the Worker's OMA_ACCEPT_SHADOW (cloudflare.config.ts); OMA_ACCEPT_CREDIT stays "0".
+  SITE_ACCEPT_SHADOW: ${{ vars.SITE_ACCEPT_SHADOW || '0' }}
+  RECHECK_ONE_IN: ${{ vars.RECHECK_ONE_IN || '0' }}
 concurrency:
   group: ${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || 'batch-pr' }}
   cancel-in-progress: false
@@ -78,6 +86,11 @@ jobs:
       # the shared open-batch map: each batch head's file list, kept across jobs and runs (tools/batch_lib.sh
       # build_open_paths; restored below, saved after the job's work)
       BATCH_MAP_KEEP: /mnt/oma/open-map
+      # the re-check mismatches the site has not taken yet (tools/site_batch.sh recheck_outbox_*; r3 review P1-d): this
+      # job's outbox, uploaded when the job ends (the artifact oma-recheck-outbox-<shard>, below) and pulled by every
+      # later run of any shard or lane (SITE_RECHECK_ARTIFACTS): a hosted runner's checkout does not outlive its job
+      SITE_RECHECK_OUTBOX: /mnt/oma/oma-recheck-outbox.jsonl
+      SITE_RECHECK_ARTIFACTS: "oma-recheck-outbox-0 oma-recheck-outbox-1 oma-recheck-outbox-2 oma-recheck-outbox-3 oma-recheck-outbox-4 oma-recheck-outbox-5 oma-recheck-outbox-site-0 oma-recheck-outbox-site-1"
       LANES: "3"
       # a site file behind an earlier open pull request or batch from another author is asked about again after 6 hours,
       # not 2 (tools/site_batch.sh; the same rule: that one still goes first, and the week's bound is unchanged). The
@@ -190,8 +203,9 @@ jobs:
           for lane in $lanes $gate; do
             if grep -qxF "batch-pr site lane $lane" <<< "$runs"; then echo "$lane: a run is queued or running"; continue; fi
             for t in 1 2; do
+              d0=$(date +%s)
               if timeout 30 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$lane"; then
-                echo "$lane: started"; break
+                echo "$lane: started"; echo "$lane $d0" >> "$RUNNER_TEMP/lanes-started"; break
               fi
               echo "$lane: could not start it (try $t)" >&2; (( t == 2 )) || sleep 5
             done
@@ -205,6 +219,19 @@ jobs:
             tools
             data
             .github
+      - name: Check the site lanes started
+        # (the lanes Start the site lanes dispatched, ~60 s on: a run that failed to start, startup_failure, dispatched
+        # again once, tools/lane_dispatch.sh; best effort, never the shard's failure)
+        if: ${{ matrix.shard == 0 && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ -s $RUNNER_TEMP/lanes-started ]] || { echo "no lane started by this job"; exit 0; }
+          while read -r lane d0; do
+            REPO="${{ github.repository }}" RUN_ID=${{ github.run_id }} bash tools/lane_dispatch.sh check "$lane" "$d0" -f lane="$lane" || true
+          done < "$RUNNER_TEMP/lanes-started"
       # The work directory. With SITE_NO_LOCAL_LEAN on (no Lean on this runner) nothing more: no sudo, apt, sysctl or
       # sandbox, which only a Lean check needs (/mnt/oma must then be writable by the runner's user, as on the rented
       # boxes); else the sandbox Lean runs in (bubblewrap), as before.
@@ -357,11 +384,13 @@ jobs:
               { echo "::warning title=batch-pr::the clone of main failed or took over 30 min; one more try"; rm -rf "$WS"
                 timeout -k 30 600 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"; }
           fi
-      # (main's clone for the next jobs: the loop's shard 0 on main, when today's key was not restored; not saved when the
-      # repository's caches would go over OMA_WS_CACHE_MAX_GB with it, or their usage cannot be read)
+      # (main's clone for the next jobs: the loop's shard 0 on main, and a site lane's run (18 Dec: the loop's run pending
+      # behind another from 20:42Z, nothing saved, every lane cloning for 25-40 min), when today's key was not restored;
+      # not saved when today's key is there already (another job saved it first: the first to finish its clone saves),
+      # nor when the repository's caches would go over OMA_WS_CACHE_MAX_GB with it, or their usage cannot be read)
       - name: Room for main's cached clone
         id: ws_room
-        if: ${{ steps.ws_cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && format('{0}', matrix.shard) == '0' && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        if: ${{ steps.ws_cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         continue-on-error: true
         timeout-minutes: 6
         env:
@@ -384,6 +413,10 @@ jobs:
           size=$(du -sb "$WS/.git" 2>/dev/null | cut -f1) || size=""
           [[ $size =~ ^[0-9]+$ ]] || { echo "main's clone: not saved (its size is unknown)"; exit 0; }
           got=$(list) || { echo "main's clone: not saved (the repository's caches could not be listed)"; exit 0; }
+          # (today's key saved already, by another job that finished its clone first: a second save would only be refused)
+          if awk -v k="$KEY" '$4 == "refs/heads/main" && $5 == k { f = 1 } END { exit !f }' <<< "$got"; then
+            echo "main's clone: $KEY saved already by another job: not saved again"; exit 0
+          fi
           used=$(total <<< "$got") || { echo "main's clone: not saved (the cache list could not be read)"; exit 0; }
           if (( used + size > MAX_GB * 1000000000 )); then
             # (only CodeQL's caches and saves of this clone over 2 days old, on main, least recently used first, until under
@@ -503,9 +536,20 @@ jobs:
           # pull request's head every ~10 minutes, not one per job and pass): off by default (each job lists them, as before);
           # the repository variable BATCH_HEADS_SHARE=1 turns it on
           BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}
+          # a site claim's whole read of the open batches' heads, at most (tools/batch_lib.sh build_open_paths; variable,
+          # seconds, 60 to 3600; 0: off, each step on its own budget as before): past it the heads not read are unread,
+          # holding only the files they may hold (19 Dec: 45+ minutes before a claim's first file reached the checking server)
+          SITE_HEADS_READ_SECONDS: ${{ vars.SITE_HEADS_READ_SECONDS || '300' }}
+          # the already_on_main purge (tools/site_batch.sh --main-sync, shard 0's sweep): rounds per run and its time bound
+          # (variables; defaults 60 and 1200 to clear the identical-blob backlog; 5 and 180 were the old defaults)
+          SITE_PURGE_ROUNDS: ${{ vars.SITE_PURGE_ROUNDS || '60' }}
+          SITE_PURGE_SECONDS: ${{ vars.SITE_PURGE_SECONDS || '1200' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
+          # a site lane's next claim checked while its previous claim lands (tools/site_lane.sh: at most two at once, landing
+          # in claim order); the variable SITE_LANE_OVERLAP=1 turns it on, 0 (default): one claim at a time, as before
+          SITE_LANE_OVERLAP: ${{ vars.SITE_LANE_OVERLAP || '0' }}
           # checked batches land together (tools/batch_pr.sh): up to BATCH_GROUP_MAX per push, at the latest BATCH_GROUP_WAIT
           # seconds after the first (variables; defaults 8 and 300: as before. 12 Dec: groups averaged 2.6, flushed by the wait)
           BATCH_GROUP_MAX: ${{ vars.BATCH_GROUP_MAX || '8' }}
@@ -570,6 +614,51 @@ jobs:
             BATCH_LOOP_MINUTES=$(( 200 - ${LOOP_START_DELAY:-0} / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
+      # the re-check mismatches this job could not get to the site (tools/site_batch.sh recheck_outbox_send removes the
+      # file once the site took them all: then nothing is uploaded); deleted by the run that sends them (r3 review P1-d).
+      # Julian 19 Dec P1: no longer best-effort. Up to 3 tries (30 s, then 90 s apart; overwrite: a try that failed half
+      # way may have left the name taken); each try is continue-on-error so the steps below run exactly as before, and
+      # when all 3 failed the job's last step (The recheck outbox was not uploaded) fails the job, loudly, with the seqs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        id: outbox_up1
+        if: ${{ always() && steps.work.outcome != 'skipped' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: oma-recheck-outbox-${{ matrix.shard }}
+          path: /mnt/oma/oma-recheck-outbox.jsonl
+          if-no-files-found: ignore
+          overwrite: true
+      - name: The recheck outbox's upload failed, wait before trying again
+        if: ${{ always() && steps.outbox_up1.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: echo "::warning::the recheck outbox's upload failed (try 1 of 3)"; sleep 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        id: outbox_up2
+        if: ${{ always() && steps.outbox_up1.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: oma-recheck-outbox-${{ matrix.shard }}
+          path: /mnt/oma/oma-recheck-outbox.jsonl
+          if-no-files-found: ignore
+          overwrite: true
+      - name: The recheck outbox's upload failed again, wait before the last try
+        if: ${{ always() && steps.outbox_up2.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: echo "::warning::the recheck outbox's upload failed (try 2 of 3)"; sleep 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        id: outbox_up3
+        if: ${{ always() && steps.outbox_up2.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: oma-recheck-outbox-${{ matrix.shard }}
+          path: /mnt/oma/oma-recheck-outbox.jsonl
+          if-no-files-found: ignore
+          overwrite: true
       - name: Start the next loop
         # After work that really ran (not after a failed setup or a cancellation): unless a loop ended within 30
         # minutes (something is wrong: the schedule starts the next), or another run of this workflow is queued or
@@ -614,26 +703,52 @@ jobs:
         # short queue ("short": the loop's next run starts the lane again) nor after reused receipt numbers ("halted"),
         # nor when the lane did not stop by itself (no reason written: a cancellation or the step's time limit). Retried
         # like the loop's restart (GitHub refuses dispatches for stretches) until 293 minutes after the job started.
-        if: ${{ !cancelled() && steps.work.outcome != 'skipped' && inputs.lane && startsWith(format('{0}', matrix.shard), 'site-') }}
+        # Also after a run that FAILED BEFORE ITS WORK (a clone or setup step: the work step skipped, so no claim was ever
+        # taken here and none is held; 18 Dec, site-0 run 50399548144: the clone of main timed out twice, the lane down for
+        # the night): its next run ~60 s later (LANE_FAILURE_WAIT), with the input after_failure=1, and only when this
+        # run was not itself started so (inputs.after_failure): one such restart per chain of runs, never a fast loop of
+        # failing runs (a run that ran its work resets the chain). A run whose work step failed is left to the loop, as before.
+        if: ${{ !cancelled() && inputs.lane && startsWith(format('{0}', matrix.shard), 'site-') }}
         env:
           GH_TOKEN: ${{ github.token }}
           LANE: ${{ matrix.shard }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+          WORK: ${{ steps.work.outcome }}
+          JOB: ${{ job.status }}
+          AFTER_FAILURE: ${{ inputs.after_failure }}
+        shell: bash
         run: |
           why=$(cat "$RUNNER_TEMP/lane-end" 2>/dev/null) || why=""   # none: the lane did not stop by itself
-          if [[ $why != time ]]; then echo "the lane stopped (${why:-no reason written}): its next run is left to the loop"; exit 0; fi
+          extra=()
+          if [[ $WORK == skipped ]]; then
+            if [[ $JOB != failure ]]; then echo "the lane's work did not run (${JOB:-?}): its next run is left to the loop"; exit 0; fi
+            if [[ $AFTER_FAILURE == 1 ]]; then
+              echo "::warning title=batch-pr::the lane $LANE failed before its work again (this run was started after such a failure): not started again; the loop's next run starts it"; exit 0
+            fi
+            echo "the lane's run failed before its work (no claim taken): its next run in ${LANE_FAILURE_WAIT:-60} s, once"
+            sleep "${LANE_FAILURE_WAIT:-60}"; extra=(-f after_failure=1); js=$(( $(date +%s) - 283 * 60 ))   # (tried for 10 minutes)
+          elif [[ $why != time ]]; then echo "the lane stopped (${why:-no reason written}): its next run is left to the loop"; exit 0
+          else js=""; fi
           [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
           # (a lane past SITE_LANE_COUNT is not started again, tools/site_lanes.sh; lowered while it ran: its next run
-          # reads it at its start and ends there, before its clone)
+          # reads it at its start and ends there, before its clone. No checkout, e.g. a lane dispatched with dry_run, pr,
+          # credit_only or site_release fails before it: past would exit 127, not 1, and the lane would be restarted)
+          [[ -f tools/site_lanes.sh ]] || { echo "no checkout here (tools/site_lanes.sh): the lane's next run is left to the loop"; exit 0; }
           if bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi
-          js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(( $(date +%s) - 280 * 60 ))
+          [[ -n $js ]] || { js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(( $(date +%s) - 280 * 60 )); }
           deadline=$(( js + 293 * 60 )); t=0
           while :; do
             t=$(( t + 1 ))
             if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
               "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\" and .displayTitle == \"batch-pr site lane $LANE\")] | length") && [[ $others =~ ^[0-9]+$ ]]; then
               if (( others > 0 )); then echo "another run of the lane $LANE is queued or running: not starting one"; exit 0; fi
-              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$LANE"; then echo "started the lane's next run (try $t)"; exit 0; fi
+              d0=$(date +%s)
+              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$LANE" "${extra[@]}"; then
+                echo "started the lane's next run (try $t)"
+                # (a run that failed to start, startup_failure: dispatched again once; never this step's failure)
+                REPO="${{ github.repository }}" RUN_ID=${{ github.run_id }} bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" "${extra[@]}" || true
+                exit 0
+              fi
             else
               echo "could not list the runs of batch-pr (try $t)" >&2
             fi
@@ -731,6 +846,18 @@ jobs:
             timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && dropped=$(( dropped + 1 ))
           done
           echo "older open-batch map saves dropped: $dropped"
+      # (Julian 19 Dec P1) the recheck outbox's 3 uploads all failed: the mismatches it held reach no later run and the
+      # hosted runner's disk goes with the job. The job fails here (the last step: nothing above changes), with an error
+      # annotation and the seqs in the log and the step summary, for an operator to send them to the site by hand
+      - name: The recheck outbox was not uploaded (ALERT)
+        if: ${{ always() && steps.outbox_up3.outcome == 'failure' }}
+        timeout-minutes: 1
+        run: |
+          f=/mnt/oma/oma-recheck-outbox.jsonl
+          n=$(jq -s length "$f" 2>/dev/null || echo "?"); seqs=$(jq -r '.seq' "$f" 2>/dev/null | tr '\n' ' ')
+          echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) the site has not taken (seqs: $seqs) are not durable: send them by hand"
+          { echo "### ALERT: the recheck outbox was not uploaded"; echo; echo "$n mismatch(es), seqs: \`$seqs\`"; } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
   # The site gate (the input lane=gate: a run of its own, group batch-pr-gate, named "batch-pr site lane gate"): N
   # persistent site check workers, stock Lean, landing only through the publisher (.github/workflows/site-gate.yml says
   # how it is switched on). Called from here: the site takes the queue's OIDC token from batch-pr.yml on main only.
@@ -1141,7 +1268,13 @@ jobs:
             if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
               "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\" and .displayTitle == \"batch-pr site lane $LANE\")] | length") && [[ $others =~ ^[0-9]+$ ]]; then
               if (( others > 0 )); then echo "another run of the lane $LANE is queued or running: not starting one"; exit 0; fi
-              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$LANE" -f empties="$n"; then echo "started the lane's next run (try $t)"; exit 0; fi
+              d0=$(date +%s)
+              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$LANE" -f empties="$n"; then
+                echo "started the lane's next run (try $t)"
+                # (a run that failed to start, startup_failure: dispatched again once; never this step's failure)
+                REPO="${{ github.repository }}" RUN_ID=${{ github.run_id }} bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" -f empties="$n" || true
+                exit 0
+              fi
             else
               echo "could not list the runs of batch-pr (try $t)" >&2
             fi

@@ -1,13 +1,12 @@
 import OMAStatements.S_mo_421938
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_421938.main := by
-  intro x y t hx hy ht
-  dsimp only
-  refine ⟨by simp, ?_⟩
-  apply div_pos
-  · apply sub_pos.mpr
-    apply Real.exp_lt_exp.mpr
-    have h4t : 0 < 4 * t := by linarith
-    rw [div_lt_div_iff_of_pos_right h4t]
-    nlinarith
-  · exact Real.sqrt_pos.mpr (by positivity)
+  intro x y t hx hy ht k
+  refine ⟨by simp [k], ?_⟩
+  simp only [k]
+  apply div_pos _ (by positivity)
+  rw [sub_pos]
+  apply Real.exp_lt_exp.mpr
+  apply div_lt_div_of_pos_right _ (by positivity)
+  nlinarith
