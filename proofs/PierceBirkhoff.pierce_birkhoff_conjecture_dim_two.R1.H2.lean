@@ -2,7 +2,6 @@ import OMAReductions.R_PierceBirkhoff_pierce_birkhoff_conjecture_dim_two_R1
 
 /-! Finite supremum–infimum representation from pairwise separating polynomials. -/
 
-open OMA.R_PierceBirkhoff_pierce_birkhoff_conjecture_dim_two_R1
 
 /-- At a point in the piece indexed by i, row i bounds f from below and column i
 bounds the infimum of every row from above. -/
