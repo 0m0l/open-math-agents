@@ -311,7 +311,7 @@ async function post(req: Request) {
       if (lane) {
         // the accept lane (a lane key): admit, envOnMain, admitAt and the pre-state are the site's own (lib/acceptadmit.ts),
         // from the signed receipt, main_sync, main_sync_hist and main_files; whatever the lane sent for them is ignored
-        const ad = await laneAdmit(sh.db, files, now, sh.verify);
+        const ad = await laneAdmit(sh.db, files, now, sh.verify, undefined, b.claim);
         files = ad.files;
         console.log({ event: "queue_lane_admit", mode: lane, main: ad.main, admit: ad.codes });
       }

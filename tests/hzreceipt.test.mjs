@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
+import { canonicalJson, parseReceiptKeys, sameClaimBatch, verifyReceipt } from "../lib/hzreceipt.ts";
 
 const S = JSON.parse(readFileSync(new URL("./hz1_test_receipts.json", import.meta.url), "utf8"));
 const NOW = new Date("2026-12-19T00:00:00Z");
@@ -115,4 +115,64 @@ test("hz1's PRODUCTION key and a real receipt it signed: verified with OMA_HZ1_R
   assert.equal((await verifyReceipt(rc, await parseReceiptKeys("{}"), expectOf(rec), now)).reason, "unknown_key", "the default {} trusts nothing");
   assert.equal((await verifyReceipt({ ...rc, record: P.record.replace('"attempt":1', '"attempt":2') }, keys, expectOf(rec), now)).reason, "bad_sig");
   assert.equal((await verifyReceipt(rc, keys, expectOf(rec), new Date((rec.expires + 1) * 1000))).reason, "expired");
+});
+
+// Prod 19 Dec 2026 (claim c20261219161352381816038, 55 rows of sub_accept): every receipt refused receipt_mismatch. hz1's
+// record carries hz1's OWN result counter as "seq" (1712..1719) while the site's receipts were 88023..95018: the record's
+// seq equals the site's only by chance. Taken now only when the record was made for the very claim making the call
+// (client_batch_id <claim>-r<round>-p<part>, or the accept lane's <claim>-p<part>), with the same path, sha256 and blob.
+test("hz1's own seq: the real production receipt is taken for the site's receipt number only through its own claim's batch", async () => {
+  const P = JSON.parse(readFileSync(new URL("./hz1_prod_receipt.json", import.meta.url), "utf8"));
+  const rec = JSON.parse(P.record), now = new Date((rec.issued + 60) * 1000);
+  const keys = await parseReceiptKeys(JSON.stringify({ [P.key_id]: P.pub_b64 }));
+  const rc = { record: P.record, sig: P.sig, key_id: P.key_id };
+  const claim = "c20261218205120273811953";   // (its client_batch_id: c20261218205120273811953-r1-p1)
+  assert.equal(rec.client_batch_id, `${claim}-r1-p1`);
+  const site = { seq: 88023, path: rec.path, sha256: rec.sha256 };
+  // before: the site's receipt number against hz1's counter, always a mismatch (and still so without the claim)
+  assert.equal((await verifyReceipt(rc, keys, site, now)).reason, "receipt_mismatch");
+  assert.equal((await verifyReceipt(rc, keys, { ...site, claim: null }, now)).reason, "receipt_mismatch");
+  // the claim that made the batch: taken, with or without the blob, and the record is hz1's own (seq 10 kept)
+  const ok = await verifyReceipt(rc, keys, { ...site, claim }, now);
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+  assert.equal(ok.record.seq, 10);
+  assert.equal((await verifyReceipt(rc, keys, { ...site, claim, gitBlob: rec.git_blob }, now)).ok, true);
+  // another claim (an earlier or later one, a prefix of it, one with more digits): refused
+  for (const c of ["c20261218205120273811954", "c2026121820512027381195", "c202612182051202738119530", "c20261218205120273811953-r1"]) {
+    assert.equal((await verifyReceipt(rc, keys, { ...site, claim: c }, now)).reason, "receipt_mismatch", c);
+  }
+  // the same claim but another path, other bytes or another blob: refused
+  assert.equal((await verifyReceipt(rc, keys, { ...site, claim, path: "proofs/mo-508254.lean" }, now)).reason, "receipt_mismatch");
+  assert.equal((await verifyReceipt(rc, keys, { ...site, claim, sha256: "e".repeat(64) }, now)).reason, "receipt_mismatch");
+  assert.equal((await verifyReceipt(rc, keys, { ...site, claim, gitBlob: "f".repeat(40) }, now)).reason, "receipt_mismatch");
+  // every other check still comes first: signature, key, expiry
+  assert.equal((await verifyReceipt({ ...rc, record: P.record.replace('"attempt":1', '"attempt":2') }, keys, { ...site, claim }, now)).reason, "bad_sig");
+  assert.equal((await verifyReceipt(rc, await parseReceiptKeys("{}"), { ...site, claim }, now)).reason, "unknown_key");
+  assert.equal((await verifyReceipt(rc, keys, { ...site, claim }, new Date((rec.expires + 1) * 1000))).reason, "expired");
+});
+
+test("hz1's own seq: signed here, the client_batch_id forms, a missing or odd one, a non-integer seq", async () => {
+  const k = await makeKey();
+  const keys = await parseReceiptKeys({ [k.id]: k.pub });
+  const claim = "c20261219161352381816038";
+  const exp = { seq: 95018, path: "proofs/x.lean", sha256: "d".repeat(64), claim, gitBlob: "b".repeat(40) };
+  const v = async (o) => verifyReceipt(await k.sign(base(k, { seq: 1719, ...o })), keys, exp, NOW);
+  assert.equal((await v({ client_batch_id: `${claim}-r1-p1` })).ok, true);
+  assert.equal((await v({ client_batch_id: `${claim}-r12-p3` })).ok, true);
+  assert.equal((await v({ client_batch_id: `${claim}-p1` })).ok, true, "the accept lane's form");
+  assert.equal((await verifyReceipt(await k.sign(base(k, { seq: 1719 })), keys, exp, NOW)).reason, "receipt_mismatch", "no client_batch_id");
+  for (const cb of [null, 5, "", claim, `${claim}-`, `${claim}-r1`, `${claim}-r1-p`, `${claim}-r1-p1-x`, `${claim}-x1-p1`, `${claim}x-r1-p1`, `x${claim}-r1-p1`]) {
+    assert.equal((await v({ client_batch_id: cb })).reason, "receipt_mismatch", String(cb));
+  }
+  assert.equal((await v({ client_batch_id: `${claim}-r1-p1`, seq: "1719" })).reason, "receipt_mismatch", "a seq that is not an integer");
+  assert.equal((await v({ client_batch_id: `${claim}-r1-p1`, seq: null })).reason, "receipt_mismatch", "no seq: refused");
+  assert.equal((await v({ client_batch_id: `${claim}-r1-p1`, git_blob: "c".repeat(40) })).reason, "receipt_mismatch", "another blob");
+  assert.equal((await v({ client_batch_id: `${claim}-r1-p1`, git_blob: null })).reason, "receipt_mismatch", "no blob while one is expected");
+  // the same seq as the site's: taken as before, whatever its batch
+  assert.equal((await verifyReceipt(await k.sign(base(k, { seq: 95018 })), keys, exp, NOW)).ok, true);
+  // claims that cannot bind: a "-" (ambiguous prefix), too short, not a string
+  assert.equal(sameClaimBatch("c2026-12", "c2026-12-r1-p1"), false);
+  assert.equal(sameClaimBatch("c2026", "c2026-r1-p1"), false);
+  assert.equal(sameClaimBatch(undefined, "undefined-r1-p1"), false);
+  assert.equal(sameClaimBatch(claim, `${claim}-r1-p1`), true);
 });
