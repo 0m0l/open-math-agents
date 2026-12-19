@@ -4,13 +4,13 @@ open OMA.S_mo_154427 Finset Nat Real
 
 theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
   intro X _ _ hdiam
-  have mpos : ∀ n, 0 < mesh n := fun n => by unfold mesh; positivity
+  have mpos n : 0 < mesh n := by unfold mesh; positivity
   have m0 : mesh 0 = 1 := rfl
   have msucc n : mesh n = 2 * mesh (n+1) := by
     unfold mesh
     rw [zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, pow_succ]
     field_simp
-  have part1 : ∀ n s,
+  have part1 : ∀ n (s : ℕ → Finset X),
       (∀ i ≤ n, BaseCover (mesh i) (s i)) →
       FunCover (X:=X) (3 * mesh n) (8 ^ (∑ i ∈ range (n+1), (s i).card)) := by
     intro n s hs
@@ -133,8 +133,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
     let s : ℕ → Finset X := fun i => rec {x0}
       (fun j prev => prev.biUnion (fun y => cov y (mesh j) (mpos j))) i
     have s0 : s 0 = {x0} := rfl
-    have ssucc : ∀ j, s (j+1) = (s j).biUnion (fun y => cov y (mesh j) (mpos j)) := fun _ => rfl
-    have bc : ∀ i, BaseCover (mesh i) (s i) := by
+    have ssucc j : s (j+1) = (s j).biUnion (fun y => cov y (mesh j) (mpos j)) := rfl
+    have bc i : BaseCover (mesh i) (s i) := by
       intro i
       induction i with
       | zero =>
@@ -147,7 +147,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
         refine ⟨z, ?_, ?_⟩
         · rw [ssucc, mem_biUnion]; exact ⟨y, hy, hz⟩
         · have := msucc j; linarith
-    have sc : ∀ i, (s i).card ≤ K^i := by
+    have sc i : (s i).card ≤ K^i := by
       intro i
       induction i with
       | zero => simp [s0]
@@ -156,7 +156,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
         exact card_biUnion_le.trans
           ((sum_le_card_nsmul _ _ K (fun y _ => hcard _ _ _)).trans
             (by rw [smul_eq_mul]; exact mul_le_mul_right _ ih))
-    have geo : ∀ m, ∑ i ∈ range (m+1), K^i ≤ 2 * K^m := by
+    have geo m : ∑ i ∈ range (m+1), K^i ≤ 2 * K^m := by
       intro m
       induction m with
       | zero => simp
