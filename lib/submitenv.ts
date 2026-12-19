@@ -5,8 +5,6 @@ import { backfillBatch, backfillSteps, blobBackfillRun, D1SubmitStore, type Back
 import { blobMirrorMode, blobStoreMode, HF_INTAKE, HfBucket, R2Mirror, reconcileBlobs, shaOfBlobKey, type BlobMirrorMode, type BlobStoreMode, type R2Like, type ReconcileReport } from "@/lib/hfbucket";
 import { MAIN_GEN_GUARD, MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
 import { prerequisiteOf } from "@/lib/prereq";
-import { acceptShadowOn } from "@/lib/acceptshadow";
-import { parseReceiptKeys, verifyReceipt, type ReceiptCheck } from "@/lib/hzreceipt";
 
 /**
  * Bindings for submissions through the site. The D1 database is optional: without the SUBMISSIONS binding the
@@ -220,20 +218,3 @@ const markEvery = () => {
 let seqMark: SeqMark | null = null;
 const theMark = () => (seqMark ??= kvSeqMark(() => (env as unknown as { DESK_KV?: SeqMarkKV }).DESK_KV ?? null, markEvery()));
 export const submitSeqMark: SeqMark = { floor: () => theMark().floor(), seen: (seq) => theMark().seen(seq), strictFloor: () => theMark().strictFloor!() };
-/**
- * The shadow of "credit at hz1 acceptance" (lib/acceptshadow.ts, the queue's 'accept' action): off unless the Worker
- * variable OMA_ACCEPT_SHADOW is "1" (declared "0" in cloudflare.config.ts). The checking server's receipt keys:
- * OMA_HZ1_RECEIPT_KEYS (JSON key_id -> base64 raw Ed25519 public key; declared "{}"; a production key's id must be the
- * first 16 hex digits of its sha256: lib/hzreceipt.ts parseReceiptKeys); OMA_HZ1_RECEIPT_TEST "1" allows the test keys
- * (hz1-test*) too, never in production (not declared: off). Keys read once per isolate. Without the D1 binding: null.
- */
-let receiptKeys: { src: string; keys: Promise<Map<string, Uint8Array>> } | null = null;
-export function acceptShadowEnv(): { db: D1Like; maxAgeMs: number; verify: (rc: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<ReceiptCheck> } | null {
-  const e = env as unknown as { OMA_ACCEPT_SHADOW?: unknown; OMA_HZ1_RECEIPT_KEYS?: unknown; OMA_HZ1_RECEIPT_TEST?: unknown; SUBMISSIONS?: D1Like };
-  if (!acceptShadowOn(e.OMA_ACCEPT_SHADOW) || !e.SUBMISSIONS) return null;
-  const allowTest = String(e.OMA_HZ1_RECEIPT_TEST ?? "").trim() === "1";
-  const src = `${allowTest ? 1 : 0}|${typeof e.OMA_HZ1_RECEIPT_KEYS === "string" ? e.OMA_HZ1_RECEIPT_KEYS : ""}`;
-  if (!receiptKeys || receiptKeys.src !== src) receiptKeys = { src, keys: parseReceiptKeys(e.OMA_HZ1_RECEIPT_KEYS ?? "{}", { allowTest }) };
-  const keys = receiptKeys.keys;
-  return { db: e.SUBMISSIONS, maxAgeMs: mainIndexMaxAgeMs(), verify: async (rc, expect, now) => verifyReceipt(rc, await keys, expect, now) };
-}

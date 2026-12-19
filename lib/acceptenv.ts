@@ -17,9 +17,9 @@ import type { D1Like } from "@/lib/submitstore";
  *                             the first 16 hex digits of its sha256: lib/hzreceipt.ts parseReceiptKeys)
  *   OMA_HZ1_RECEIPT_TEST "1"  the test keys (hz1-test*) are verified too: shadow only, never credited (not declared: off)
  * The PR intake ledger (merger_handoff.pr_ingest_pending, the writer Postgres) is not reachable from the Worker (no
- * binding, no Postgres driver in the lockfile): the accept reads its D1 copy instead (pr_ledger_paths, pr_ledger_state,
+ * binding, no Postgres driver in the lockfile): the accept reads its D1 copy instead (pr_ledger_paths, pr_ledger_head,
  * filled by the queue's 'pr_ledger_put': lib/acceptshadow.ts), in its own transaction: unknown ('pr_ledger_unknown')
- * unless seeded, fresh (60 min) and through the receipt's time.
+ * unless seeded, no generation in flight, fresh (60 min) and through the receipt's time.
  */
 export function acceptCreditLive(): boolean {
   return acceptCreditOn((env as unknown as { OMA_ACCEPT_CREDIT?: unknown }).OMA_ACCEPT_CREDIT);

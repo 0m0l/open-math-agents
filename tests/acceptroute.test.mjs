@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { ACCEPT_SCHEMA, resetAcceptSchema, resetAcceptUnmirrored } from "../lib/acceptshadow.ts";
+import { ACCEPT_SCHEMA, resetAcceptSchema, resetAcceptUnmirrored, ACCEPT_CREDIT_ARM_MS } from "../lib/acceptshadow.ts";
 
 function d1(db) {
   const mk = (sql, args) => ({
@@ -137,32 +137,43 @@ test("the kill switch: OMA_ACCEPT_KILL or a re-check mismatch refuses every acce
   assert.deepEqual(await post({ action: "owed", oidc: "good" }), [200, { ok: true, files: [] }]);
 });
 
-test("pr_ledger_put (Julian's r7 contract): OIDC only; the probe; 409 seed_required, stale_gen, out_of_order; 400 final != last part; a seed in chunks, then a delta", async () => {
+test("pr_ledger_put (Julian's pr-ingest r8 contract): OIDC only; the probe; 409 seed_required, stale_gen, out_of_order, base_gen; 400 shapes and unknown fields; a seed in chunks, then a delta; doneGen, mainSha", async () => {
   const { db, dbx } = await setup();
   const { POST } = await import("../app/api/queue/route.ts");
   const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
   globalThis.__acc = acc(dbx);
   const rows = [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }];
-  const ch = (gen, part, parts, seed, through_at = ISO(-60_000)) => ({ action: "pr_ledger_put", oidc: "good", gen, part, parts, seed, final: part === parts - 1, through_at, rows });
+  const ch = (gen, part, parts, seed, base_gen = null, through_at = ISO(-60_000)) => ({ action: "pr_ledger_put", oidc: "good", gen, part, parts, seed, base_gen,
+    final: part === parts - 1, through_at: part === parts - 1 ? through_at : null, rows });
   for (const oidc of [undefined, "bad"]) assert.deepEqual(await post({ ...ch(1, 0, 1, true), oidc }), [401, { error: "unauthorized" }]);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name LIKE 'pr_ledger_%'").get().n, 0, "nothing written");
-  const probe = { action: "pr_ledger_put", oidc: "good", through_at: "2000-01-01T00:00:00.000Z", final: false, rows: [] };
-  assert.deepEqual(await post(probe), [200, { ok: true, applied: 0, throughAt: null, seeded: false, gen: 0 }]);
-  assert.deepEqual(await post(ch(5, 0, 1, false)), [409, { error: "seed_required" }]);
+  const probe = { action: "pr_ledger_put", oidc: "good", probe: true };
+  assert.deepEqual(await post(probe), [200, { ok: true, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: null }]);
+  assert.equal((await post({ ...probe, rows: [] }))[0], 400, "the probe alone");
+  assert.equal((await post({ action: "pr_ledger_put", oidc: "good", through_at: "2000-01-01T00:00:00.000Z", final: false, rows: [] }))[0], 400, "r7's probe");
+  assert.deepEqual(await post(ch(5, 0, 1, false, 0)), [409, { error: "seed_required" }]);
   assert.equal((await post({ ...ch(5, 0, 2, true), final: true }))[0], 400, "final on a part that is not the last");
   assert.equal((await post({ ...ch(5, 1, 2, true), final: false }))[0], 400, "the last part not final");
-  assert.deepEqual(await post(ch(5, 0, 2, true, "2000-01-01T00:00:00.000Z")), [200, { ok: true, applied: 1, throughAt: null, seeded: false, gen: 5 }]);
+  assert.equal((await post({ ...ch(5, 0, 2, true), through_at: ISO(-60_000) }))[0], 400, "through_at on a non-final chunk");
+  assert.equal((await post({ ...ch(5, 0, 1, true), extra: 1 }))[0], 400, "an unknown field");
+  assert.equal((await post({ ...ch(5, 0, 1, true), base_gen: 4 }))[0], 400, "base_gen on a seed");
+  assert.deepEqual(await post(ch(5, 0, 2, true)), [200, { ok: true, applied: 1, throughAt: null, seeded: false, gen: 5, doneGen: 0, mainSha: null }]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_paths").get().n, 0, "staged until the final chunk");
   assert.deepEqual(await post(ch(5, 0, 2, true)), [409, { error: "stale_gen" }]);
   assert.deepEqual(await post(ch(4, 0, 1, true)), [409, { error: "stale_gen" }]);
-  assert.deepEqual(await post(ch(5, 1, 2, false)), [409, { error: "out_of_order" }]);
-  assert.deepEqual(await post(ch(5, 1, 2, true)), [200, { ok: true, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 5 }]);
+  assert.deepEqual(await post(ch(5, 1, 2, false, 0)), [409, { error: "out_of_order" }]);
+  assert.deepEqual(await post(ch(6, 0, 1, false, 0)), [409, { error: "seed_required" }], "a delta over an incomplete seed");
+  assert.deepEqual(await post(ch(5, 1, 2, true)), [200, { ok: true, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 5, doneGen: 5, mainSha: null }]);
   assert.deepEqual(await post(ch(5, 1, 2, true)), [409, { error: "out_of_order" }], "a replayed chunk");
-  assert.deepEqual(await post(ch(6, 0, 1, false, ISO(-30_000))), [200, { ok: true, applied: 1, throughAt: ISO(-30_000), seeded: true, gen: 6 }]);
+  assert.deepEqual(await post(ch(6, 0, 1, false, 4)), [409, { error: "base_gen" }]);
+  assert.deepEqual(await post(ch(6, 0, 1, false, 5, ISO(-30_000))), [200, { ok: true, applied: 1, throughAt: ISO(-30_000), seeded: true, gen: 6, doneGen: 6, mainSha: null }]);
   assert.deepEqual({ ...db.prepare("SELECT path, filing_at, pr, gen FROM pr_ledger_paths").get() }, { path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12, gen: 6 });
-  assert.equal((await post({ ...ch(7, 0, 1, false), rows: [{ path: "proofs/a.lean", filing_at: "soon", pr: 1 }] }))[0], 400);
-  // mainSha: the commit of main the site's index describes (no sync pending)
+  assert.equal((await post({ ...ch(7, 0, 1, false, 6), rows: [{ path: "proofs/a.lean", filing_at: "soon", pr: 1 }] }))[0], 400);
+  // mainSha: the commit of main the site's index describes (no sync pending, observed within the index's max age)
   db.prepare("INSERT INTO main_sync (k, commit_sha, synced_at, observed_at, obs_commit, gen, load_gen) VALUES (1, ?, ?, ?, ?, 1, 1)").run("a".repeat(40), ISO(0), ISO(0), "a".repeat(40));
   assert.equal((await post(probe))[1].mainSha, "a".repeat(40));
+  db.prepare("UPDATE main_sync SET observed_at = ?").run(ISO(-1800_000 - 1000));
+  assert.equal((await post(probe))[1].mainSha, null, "observed past the index's max age: null");
 });
 
 test("C3: the PR ingester's pr-ingest.yml@main token is taken for pr_ledger_put ONLY; every other action keeps batch-pr.yml alone", async () => {
@@ -170,9 +181,9 @@ test("C3: the PR ingester's pr-ingest.yml@main token is taken for pr_ledger_put 
   const { POST } = await import("../app/api/queue/route.ts");
   const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
   globalThis.__acc = acc(dbx);
-  const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }], gen: 1, part: 0, parts: 1, seed: true, final: true };
+  const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }], gen: 1, part: 0, parts: 1, seed: true, base_gen: null, final: true };
   globalThis.__allowed = [];
-  assert.deepEqual(await post({ ...put, oidc: "ingest" }), [200, { ok: true, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 1 }]);
+  assert.deepEqual(await post({ ...put, oidc: "ingest" }), [200, { ok: true, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 1, doneGen: 1, mainSha: null }]);
   assert.deepEqual(globalThis.__allowed, [["batch-pr.yml", "pr-ingest.yml"]], "pr_ledger_put names both");
   // every other action: the ingester's token refused (401) before anything is read or written; the lanes' still taken
   const before = db.prepare("SELECT (SELECT COUNT(*) FROM sub_queue WHERE state = 'claimed') AS q, (SELECT COUNT(*) FROM sqlite_master) AS t").get();
@@ -207,4 +218,26 @@ test("P1-3 (reproduced first): the documented rollback (CREDIT 0, KILL 1, SHADOW
   db.prepare("UPDATE sub_accept SET mirror_state = 'done', mirror_sha = ? WHERE seq = 5").run("a".repeat(40));
   resetAcceptUnmirrored();
   assert.equal((await view())?.accepted, undefined, "mirrored: no hold");
+});
+
+test("r2 review P2: OMA_ACCEPT_CREDIT turned on is a shadow until its D1 arm row is older than the holds' cache of 'none'; accept_summary reads a window of days", async () => {
+  const { db, dbx } = await setup();
+  const { POST } = await import("../app/api/queue/route.ts");
+  const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
+  globalThis.__acc = acc(dbx, { credit: true });
+  const [s1, a1] = await post(accept);
+  assert.deepEqual([s1, a1.shadow], [200, true], "the first call with the credit on: a shadow (arm row written)");
+  const at = db.prepare("SELECT v FROM sub_meta WHERE k = 'accept_credit_on'").get().v;
+  assert.ok(Math.abs(Date.parse(at) - Date.now()) < 60_000);
+  assert.equal((await post(accept))[1].shadow, true, "the arm time stays the first");
+  assert.equal(db.prepare("SELECT v FROM sub_meta WHERE k = 'accept_credit_on'").get().v, at);
+  db.prepare("UPDATE sub_meta SET v = ? WHERE k = 'accept_credit_on'").run(new Date(Date.now() - ACCEPT_CREDIT_ARM_MS - 1000).toISOString());
+  assert.equal((await post(accept))[1].shadow, false, "armed: live");
+  // the credit off: a shadow whatever the arm row says
+  globalThis.__acc = acc(dbx);
+  assert.equal((await post(accept))[1].shadow, true);
+  // accept_summary: days 1-90 (default 7)
+  for (const days of [0, 91, 1.5, "x"]) assert.equal((await post({ action: "accept_summary", oidc: "good", days }))[0], 400, String(days));
+  const [s2, sum] = await post({ action: "accept_summary", oidc: "good", days: 30 });
+  assert.deepEqual([s2, sum.rows, Math.round((Date.now() - Date.parse(sum.since)) / 86_400_000)], [200, 1, 30]);
 });

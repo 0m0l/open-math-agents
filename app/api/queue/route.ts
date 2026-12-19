@@ -4,7 +4,7 @@ import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
 import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
-import { PR_LEDGER_MAX_ROWS, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
+import { PR_LEDGER_MAX_ROWS, acceptCreditArmed, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
 import { acceptHolds } from "@/lib/acceptholds";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 // (the workflows whose OIDC token the queue takes: the lanes' batch-pr.yml; and, for pr_ledger_put only, the PR ingester)
@@ -84,23 +84,27 @@ async function get(req: Request) {
  * (purge_*: nothing while the site is not live or its receipt log is being restored: skipped "closed")
  *   main_invalidate {commit, gen, main, observedAt}: the index of that generation made unusable (main rolled back below
  *          it, observed strictly after the record's observation); {ok, result: ok|base_mismatch, state} *   accept {claim, files: [{seq, path, sha256, gitBlob?, envCommit?, ltsCheckCommit?, toolchain?, prereqs?, verdict?,
- *          bytes?, jobId?, attempt?, failedCheck?, receipt?: {record, sig, key_id}}]}: SHADOW ONLY (lib/acceptshadow.ts),
+ *          bytes?, jobId?, attempt?, failedCheck?, receipt?: {record, sig, key_id}, envOnMain?, admit?, admitAt?,
+ *          replacesBlob?}]}: SHADOW ONLY (lib/acceptshadow.ts),
  *          only while OMA_ACCEPT_SHADOW is "1" (else 404 accept_shadow_disabled): records in sub_accept what crediting
  *          these checking-server accepts now WOULD decide (would_credit, refuse reasons); changes nothing else, never a
  *          state, a credit or the claims' order: {ok, shadow: true, results: [{seq, wouldCredit, wouldCreditSansLedger, refuse (all reasons),
  *          sigOk, credited}]}.
  *          With OMA_ACCEPT_CREDIT "1" (LIVE, off by default): a file whose row says would_credit with a production receipt,
  *          still held by this claim, becomes 'accepted' (final, credit owed, mirror pending) in the same batch;
- *          credited: true for each such file (shadow: false)
+ *          credited: true for each such file (shadow: false); the first ~75 s after the switch is first seen on (the D1
+ *          row sub_meta 'accept_credit_on') still a shadow (shadow: true)
  *   mirror_pending {limit, after?}: the bulk mirror's work list (tools/accept_mirror.sh; read only): {ok, more, files:
  *          [{seq, path, sha256, gitBlob, content, acceptedAt, envCommit, receipt: {record, sig, key_id}}]}, ascending seq
  *   mirrored {seqs, mirror_sha, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state
  *          'done'); idempotent, never a credit: {ok, updated}. Both: 409 accept_killed (the kill switch) or
  *          accept_credit_off (OMA_ACCEPT_CREDIT off)
- *   pr_ledger_put {gen, part, parts, seed, final, through_at, rows: [{path, filing_at, pr}]} (or a probe: no gen, rows
- *          [], final false): the PR ledger bridge (lib/acceptshadow.ts prLedgerPut; Julian's r7 contract), the one action
- *          that also takes the PR ingester's pr-ingest.yml@main token: {ok, applied, throughAt, seeded, gen, mainSha?};
- *          400 bad body (final must be part == parts - 1); 409 stale_gen, out_of_order or seed_required
+ *   pr_ledger_put {gen, part, parts, seed, base_gen, final, through_at, rows: [{path, filing_at, pr}]} (or the probe
+ *          {probe: true}): the PR ledger bridge (lib/acceptshadow.ts prLedgerPut; Julian's pr-ingest r8 contract,
+ *          docs/pr-ledger-put.md), the one action that also takes the PR ingester's pr-ingest.yml@main token: {ok,
+ *          applied, throughAt, seeded, gen, doneGen, mainSha}; 400 a bad body or any unknown field; 409 stale_gen,
+ *          out_of_order, seed_required or base_gen (nothing written)
+ *   accept_summary {days?}: the shadow's accuracy over the rows accepted in the last days (1-90, default 7; read only)
  */
 async function post(req: Request) {
   const store = submitStore();
@@ -243,9 +247,11 @@ async function post(req: Request) {
       const files = parseAcceptFiles(b.files);
       if (!files) return json({ error: "bad_request", hint: "files: 1-200 of {seq, path, sha256, ...}" }, 400);
       // OMA_ACCEPT_CREDIT on: also credited at acceptance, in the same batch, each file only on its own row's evaluation
-      // (lib/submitstore.ts acceptCreditStmts); off: shadow only
-      const live = sh.credit ? (seq: number, claim: string, at: Date) => store.acceptCreditStmts(seq, claim, at) : undefined;
-      return json({ ok: true, shadow: !sh.credit, results: await acceptShadow(sh.db, b.claim, files, now, { verify: sh.verify, maxAgeMs: sh.maxAgeMs, live }) });
+      // (lib/submitstore.ts acceptCreditStmts), once the switch has been armed longer than the holds' cache of "none"
+      // (lib/acceptshadow.ts acceptCreditArmed: until then a shadow); off: shadow only
+      const armed = sh.credit && (await acceptCreditArmed(sh.db, now));
+      const live = armed ? (seq: number, claim: string, at: Date) => store.acceptCreditStmts(seq, claim, at) : undefined;
+      return json({ ok: true, shadow: !armed, results: await acceptShadow(sh.db, b.claim, files, now, { verify: sh.verify, maxAgeMs: sh.maxAgeMs, live }) });
     }
     case "mirrored":
     case "mirror_pending": {
@@ -282,9 +288,10 @@ async function post(req: Request) {
       const sh = (await acceptEnv())?.acceptShadowEnv();
       if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
       const put = parsePrLedgerPut(b, now);
-      if (!put) return json({ error: "bad_request", hint: `through_at: ISO (not 5 min ahead of now); final: boolean; gen, part, parts: integers (gen > 0, 0 <= part < parts, final == (part == parts - 1)) and seed: boolean, or none of them (a probe: rows [], final false); rows: 0-${PR_LEDGER_MAX_ROWS} of {path, filing_at: ISO or null, pr: integer, null exactly when filing_at is}, each path once` }, 400);
-      const r = await prLedgerPut(sh.db, put, now);
-      // (409: stale_gen, out_of_order or seed_required: nothing written)
+      if (!put) return json({ error: "bad_request", hint: `r8 (docs/pr-ledger-put.md): {probe: true} alone, or {gen, part, parts, seed, base_gen, final, through_at, rows} and no other field: gen 1..2^53-1, 0 <= part < parts, final == (part == parts - 1), base_gen null on a seed and an integer >= 0 on a delta, through_at ISO (not 5 min ahead of now) on the final chunk and null on any other; rows: 0-${PR_LEDGER_MAX_ROWS} of exactly {path, filing_at: ISO or null, pr: integer > 0 or null, both null or both set}, each path once` }, 400);
+      await store.init();   // (main_sync, for mainSha)
+      const r = await prLedgerPut(sh.db, put, now, sh.maxAgeMs);
+      // (409: stale_gen, out_of_order, seed_required or base_gen: nothing written)
       if ("error" in r) return json(r, 409);
       return json({ ok: true, ...r });
     }
@@ -310,7 +317,10 @@ async function post(req: Request) {
       const sh = (await acceptEnv())?.acceptShadowEnv();
       if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
       await store.init();
-      return json({ ok: true, kill: sh.kill ? "OMA_ACCEPT_KILL" : await acceptKillRecord(sh.db), ...(await acceptSummary(sh.db, now)) });
+      // (days: the window of rows read, 1-90, default 7: never all history)
+      const days = b.days === undefined ? 7 : Number(b.days);
+      if (!Number.isSafeInteger(days) || days < 1 || days > 90) return json({ error: "bad_request", hint: "days: 1-90" }, 400);
+      return json({ ok: true, kill: sh.kill ? "OMA_ACCEPT_KILL" : await acceptKillRecord(sh.db), ...(await acceptSummary(sh.db, now, days * 86_400_000)) });
     }
     default:
       return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_pending | pr_ledger_put | recheck | accept_summary" }, 400);
