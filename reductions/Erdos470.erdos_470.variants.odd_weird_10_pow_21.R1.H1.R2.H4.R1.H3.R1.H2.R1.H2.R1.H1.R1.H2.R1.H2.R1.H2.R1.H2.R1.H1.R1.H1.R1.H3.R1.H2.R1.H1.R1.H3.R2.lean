@@ -135,6 +135,7 @@ private lemma covers_greedy {S : Finset ℕ} {lo hi : ℕ} {ds : List ℕ}
     rw [hunion] at hres
     simpa [List.sum_cons, Nat.add_assoc] using hres
 
+set_option maxHeartbeats 800000 in
 private lemma L0_covers :
     ∀ k, 31 ≤ k → k ≤ 128 →
       ∃ T ⊆ ([1, 3, 5, 13, 15, 19, 23, 39, 41] : List ℕ).toFinset, ∑ x ∈ T, x = k := by
@@ -527,6 +528,35 @@ private lemma p1_le_179
     exact Nat.lt_of_mul_lt_mul_left hfin
   omega
 
+private lemma mod_14450688_of_dio (Q m : ℕ) (hQ_ge : 384407 ≤ Q)
+    (hlin : 14450688 * m = 232921 * Q + 1) : Q % 14450688 = 384407 := by
+  have hmul_inv : 14450688 * (14066281 * m) + 384407 = 14450688 * (226725 * Q + 1) + Q := by
+    have : 232921 * 14066281 = 14450688 * 226725 + 1 := by norm_num
+    have h1 : 14066281 * (14450688 * m) = 14066281 * (232921 * Q + 1) := by rw [hlin]
+    have h2 : 14066281 * (232921 * Q + 1) = (232921 * 14066281) * Q + 14066281 := by ring
+    have h3 : (232921 * 14066281) * Q + 14066281 =
+        14450688 * (226725 * Q) + Q + 14066281 := by rw [this]; ring
+    rw [h2, h3] at h1
+    have h4 : 14450688 * (14066281 * m) = 14450688 * (226725 * Q) + Q + 14066281 := by linarith
+    have h5 : 14450688 * (226725 * Q + 1) = 14450688 * (226725 * Q) + 14450688 := by ring
+    have h6 : 14066281 + 384407 = 14450688 := by norm_num
+    linarith
+  have hle : 226725 * Q + 1 ≤ 14066281 * m := by
+    have : 14450688 * (226725 * Q + 1) ≤ 14450688 * (14066281 * m) := by linarith
+    exact Nat.le_of_mul_le_mul_left this (by norm_num)
+  have hdvd : 14450688 ∣ Q - 384407 := by
+    refine ⟨14066281 * m - (226725 * Q + 1), ?_⟩
+    rw [Nat.mul_sub]
+    have hsub : 14450688 * (226725 * Q + 1) + (Q - 384407) = 14450688 * (14066281 * m) := by
+      have : 384407 + (Q - 384407) = Q := Nat.add_sub_of_le hQ_ge
+      linarith
+    exact (Nat.sub_eq_of_eq_add (by linarith)).symm
+  obtain ⟨q, hq⟩ := hdvd
+  have hQ_eq' : Q = 384407 + 14450688 * q := by
+    have : 384407 + (Q - 384407) = Q := Nat.add_sub_of_le hQ_ge
+    linarith
+  rw [hQ_eq', Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by norm_num)]
+
 /-- Squarefree excess-30 Diophantine residual for M = 3*5*13*19*23*41 and 6 primes >= 53. -/
 def H1 : Prop :=
   ∀ (p1 p2 p3 p4 p5 p6 : ℕ),
@@ -554,30 +584,6 @@ def H2 : Prop :=
     225792 * S = 232921 * Q + 1 →
     (∀ d ∈ (3493815 * Q).properDivisors, d.Deficient) →
     False
-
-private lemma mod_14450688_of_dio (Q m : ℕ) (hQ_ge : 384407 ≤ Q)
-    (hlin : 14450688 * m = 232921 * Q + 1) : Q % 14450688 = 384407 := by
-  have hmul_inv : 14450688 * (14066281 * m) + 384407 = 14450688 * (226725 * Q + 1) + Q := by
-    have : 232921 * 14066281 = 14450688 * 226725 + 1 := by norm_num
-    have h1 : 14066281 * (14450688 * m) = 14066281 * (232921 * Q + 1) := by rw [hlin]
-    have h2 : 14066281 * (232921 * Q + 1) = (232921 * 14066281) * Q + 14066281 := by ring
-    have h3 : (232921 * 14066281) * Q + 14066281 =
-        14450688 * (226725 * Q) + Q + 14066281 := by rw [this]; ring
-    rw [h2, h3] at h1
-    have h4 : 14450688 * (14066281 * m) = 14450688 * (226725 * Q) + Q + 14066281 := by linarith
-    have h5 : 14450688 * (226725 * Q + 1) = 14450688 * (226725 * Q) + 14450688 := by ring
-    have h6 : 14066281 + 384407 = 14450688 := by norm_num
-    linarith
-  have hle : 226725 * Q + 1 ≤ 14066281 * m := by
-    have : 14450688 * (226725 * Q + 1) ≤ 14450688 * (14066281 * m) := by linarith
-    exact Nat.le_of_mul_le_mul_left this (by norm_num)
-  have hdvd : 14450688 ∣ Q - 384407 := by
-    refine ⟨14066281 * m - (226725 * Q + 1), ?_⟩
-    rw [Nat.mul_sub]
-    omega
-  obtain ⟨q, hq⟩ := hdvd
-  have hQ_eq' : Q = 384407 + 14450688 * q := by omega
-  rw [hQ_eq', Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by norm_num)]
 
 set_option maxHeartbeats 800000 in
 theorem main : H1 → H2 → OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H1_R1.H3 := by
