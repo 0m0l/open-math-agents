@@ -1,7 +1,5 @@
 import OMAStatements.S_wp_bellman_s_lost_in_a_forest_problem
-import Mathlib
 
-open OMA.S_wp_bellman_s_lost_in_a_forest_problem in
 theorem OMA.solution : type_of% @OMA.S_wp_bellman_s_lost_in_a_forest_problem.main := by
   have hs : (0 : ℝ) < Real.sqrt 3 := Real.sqrt_pos.2 (by norm_num)
   have hs3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
