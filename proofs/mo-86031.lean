@@ -1,66 +1,53 @@
 import OMAStatements.S_mo_86031
+import Mathlib
 
-open OMA.S_mo_86031
-
-namespace OMA.P_mo_86031
-
-lemma grad_rot {N : ℕ} (V : Space N → ℝ) (hV : ∀ y z, ‖y‖ = ‖z‖ → V y = V z)
-    (R : Space N ≃ₗᵢ[ℝ] Space N) (g p : Space N) (h : HasGradientAt V g p) :
-    HasGradientAt V (R g) (R p) := by
-  rw [hasGradientAt_iff_hasFDerivAt] at h ⊢
-  have h1 : HasFDerivAt V (InnerProductSpace.toDual ℝ (Space N) g) (R.symm (R p)) := by
-    rw [R.symm_apply_apply]; exact h
-  have hL : HasFDerivAt (fun y : Space N => R.symm y)
-      (R.symm.toContinuousLinearEquiv : Space N →L[ℝ] Space N) (R p) :=
-    (R.symm.toContinuousLinearEquiv : Space N →L[ℝ] Space N).hasFDerivAt
-  have h2 := HasFDerivAt.comp (R p) h1 hL
-  have h3 : (InnerProductSpace.toDual ℝ (Space N) g).comp
-      (R.symm.toContinuousLinearEquiv : Space N →L[ℝ] Space N)
-      = InnerProductSpace.toDual ℝ (Space N) (R g) := by
-    refine ContinuousLinearMap.ext fun y => ?_
-    show inner ℝ g (R.symm y) = inner ℝ (R g) y
-    rw [← R.inner_map_map g (R.symm y), R.apply_symm_apply]
-  rw [h3] at h2
-  exact h2.congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun y => hV _ _ (R.symm.norm_map y).symm)
-
-end OMA.P_mo_86031
-
+open OMA.S_mo_86031 InnerProductSpace in
 theorem OMA.solution : type_of% @OMA.S_mo_86031.main := by
-  intro N hN V hV T hT hex
-  obtain ⟨x, ⟨hper, v, a, hx⟩, s, t, hst⟩ := hex
-  have hw : x s - x t ≠ 0 := sub_ne_zero.mpr hst
-  obtain ⟨e, he⟩ : ∃ e : Space N, ∀ i, e i = 1 :=
-    ⟨WithLp.toLp 2 (fun _ => (1 : ℝ)), fun i => rfl⟩
-  have hne : e ≠ 0 := by
-    intro h
-    have h1 := he ⟨0, by omega⟩
-    rw [h] at h1
-    simp at h1
-  have hwn : ‖x s - x t‖ ≠ 0 := norm_ne_zero_iff.mpr hw
-  have hen : ‖e‖ ≠ 0 := norm_ne_zero_iff.mpr hne
-  obtain ⟨u, hu, hun⟩ : ∃ u : Space N, (∀ i, u i = ‖x s - x t‖ / ‖e‖) ∧ ‖x s - x t‖ = ‖u‖ := by
-    refine ⟨(‖x s - x t‖ / ‖e‖) • e, fun i => ?_, ?_⟩
-    · rw [PiLp.smul_apply, he i, smul_eq_mul, mul_one]
-    · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity), div_mul_cancel₀ _ hen]
-  obtain ⟨R, hR⟩ : ∃ R : Space N ≃ₗᵢ[ℝ] Space N, R (x s - x t) = u :=
-    ⟨_, Submodule.reflection_sub hun⟩
-  refine ⟨fun τ => R (x τ), ⟨?_, fun τ => R (v τ), fun τ => R (a τ), fun τ => ⟨?_, ?_, ?_⟩⟩,
+  rintro N hN V hV T hT ⟨x0, ⟨hper, v, a, hd⟩, s, t, hst⟩
+  set d : Space N := x0 s - x0 t with hd_def
+  have hd0 : d ≠ 0 := sub_ne_zero.mpr hst
+  have hNpos : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
+  set c : ℝ := ‖d‖ / Real.sqrt N with hc
+  have hsq : 0 < Real.sqrt N := Real.sqrt_pos.mpr hNpos
+  have hc0 : 0 < c := div_pos (norm_pos_iff.mpr hd0) hsq
+  let w : Space N := WithLp.toLp 2 (fun _ => c)
+  have hwi : ∀ i, w i = c := fun i => rfl
+  have hw : ‖d‖ = ‖w‖ := by
+    rw [EuclideanSpace.norm_eq w]
+    simp only [hwi, Real.norm_eq_abs, sq_abs, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul]
+    rw [Real.sqrt_mul hNpos.le, Real.sqrt_sq hc0.le, hc]
+    field_simp
+  let R := Submodule.reflection (Submodule.span ℝ ({d - w} : Set (Space N)))ᗮ
+  have hR : R d = w := Submodule.reflection_sub hw
+  refine ⟨fun r => R (x0 r), ⟨?_, fun r => R (v r), fun r => R (a r), fun r => ⟨?_, ?_, ?_⟩⟩,
     fun i => ⟨s, t, ?_⟩⟩
-  · intro τ
-    show R (x (τ + T)) = R (x τ)
-    rw [hper τ]
-  · exact HasFDerivAt.comp_hasDerivAt τ
-      (R.toContinuousLinearEquiv : Space N →L[ℝ] Space N).hasFDerivAt (hx τ).1
-  · exact HasFDerivAt.comp_hasDerivAt τ
-      (R.toContinuousLinearEquiv : Space N →L[ℝ] Space N).hasFDerivAt (hx τ).2.1
-  · have h := OMA.P_mo_86031.grad_rot V hV R _ _ (hx τ).2.2
-    rw [map_neg] at h
-    exact h
+  · intro r
+    simp only [hper r]
+  · exact (R.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt).comp_hasDerivAt r (hd r).1
+  · exact (R.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt).comp_hasDerivAt r
+      (hd r).2.1
+  · have hg := (hd r).2.2
+    rw [hasGradientAt_iff_hasFDerivAt] at hg ⊢
+    have h1 : HasFDerivAt V (toDual ℝ (Space N) (-a r)) (R.symm (R (x0 r))) := by
+      rw [LinearIsometryEquiv.symm_apply_apply]; exact hg
+    have hcomp := h1.comp (R (x0 r))
+      (R.symm.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt)
+    have heqf : (V ∘ ⇑R.symm) = V := by
+      funext y
+      exact hV _ _ (by simp)
+    rw [heqf] at hcomp
+    have heq : toDual ℝ (Space N) (-(R (a r))) =
+        (toDual ℝ (Space N) (-a r)).comp (R.symm : Space N →L[ℝ] Space N) := by
+      ext w'
+      rw [ContinuousLinearMap.comp_apply, toDual_apply_apply, toDual_apply_apply,
+        ← LinearIsometryEquiv.inner_map_map R (-a r), map_neg]
+      simp
+    show HasFDerivAt V (toDual ℝ (Space N) (-(R (a r)))) (R (x0 r))
+    rw [heq]
+    exact hcomp
   · intro h
-    have h1 : R (x s) - R (x t) = u := by rw [← map_sub]; exact hR
-    have h2 : u i = 0 := by
-      rw [← h1, PiLp.sub_apply]
-      exact sub_eq_zero.mpr h
-    rw [hu i] at h2
-    exact div_ne_zero hwn hen h2
+    have h2 : (R (x0 s) - R (x0 t)) i = 0 := by
+      rw [PiLp.sub_apply, h, sub_self]
+    rw [← map_sub, ← hd_def, hR, hwi] at h2
+    exact hc0.ne' h2
