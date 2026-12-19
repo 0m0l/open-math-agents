@@ -5266,6 +5266,21 @@
     "jwiedeman"
    ],
    "issue": 194099
+  },
+  "oeis-a253688": {
+   "date": "2026-12-18",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/175936"
+   ],
+   "reason": "Community review (issue 175936): A253688 counts pentagons in a variant of the geometric pentagon expansion; the conjectures are Barker's closed form, recurrence and g.f. `statements/oeis-a253688.lean` defines `a` by the entry's PARI program, not by the geometry: `def d (n : ℕ) : ℕ := if n 3 then 2 else … else if n % 2 = 0 then 5 else 7`, so the increment is hard-coded and eventually 2-periodic. Then b is its running sum and a is the running sum of b. For such a definition, the closed form (53 − (−1)^n − 38n + 12n²)/4, the recurrence a(n) = 2a(n−1) − 2a(n−3) + a(n−4) and the g.f. with denominator (x−1)³(x+1) all follow by construction (a finite check plus induction on the periodic part). The geometric content of the conjecture is assumed in the definition. Same defect as #174929 and its siblings. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "chmillera-hub",
+    "jwiedeman"
+   ],
+   "issue": 175936
   }
  },
  "known": {
@@ -15899,6 +15914,24 @@
     "PRabahy"
    ],
    "issue": 126980
+  },
+  "oeis-a297557": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A297557",
+    "https://arxiv.org/abs/2010.11112",
+    "https://github.com/Aurantium-47/howroyd-27-conjecture",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a297557.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a297557.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/191000"
+   ],
+   "reason": "Community review (issue 191000): Howroyd's conjecture `a(n) = a(n - 3)` for `n = 12` on https://oeis.org/A297557 was already settled prior to formalization by combining two results: John Machacek proved `a(3k) = 1` for all `k != 2` in Theorem 2.1 of https://arxiv.org/abs/2010.11112 (2020-2021), and https://github.com/Aurantium-47/howroyd-27-conjecture (created Oct 12 2026) proves and formalizes in Lean 4 that `a_3(d) = 27` for all `d = 10` with `3 ∤ d`. Source quote from https://oeis.org/A297557 : \"Conjecture: a(n) = a(n-3) for n = 12. - _Andrew Howroyd_, Jan 01 2018\". Prior art quotes: from https://arxiv.org/abs/2010.11112 : \"If $d \\neq 6$ and $d \\equiv 0 \\pmod{3}$, then $a_3(d) = 1$.\" and from https://github.com/Aurantium-47/howroyd-27-conjecture : \"The manuscript proves $a_3(d)=27$ for $d\\ge10$ with $3\\nmid d$. Together with Machacek's already-proved branch, this yields Howroyd's formula for all $d\\ge9$\". Lean (`statements/oeis-a297557.lean`): `theorem main : ∀ n : ℕ, 12 ≤ n → a n = a (n - 3)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a297557.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a297557.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 191000
   }
  },
  "checked": {
@@ -17192,6 +17225,59 @@
     "matthewalbert-tech"
    ],
    "issue": 124673
+  },
+  "arxiv-1804.07104": {
+   "date": "2026-12-18",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/182477"
+   ],
+   "reason": "Community review (issue 182477): **Finding, in detail.** The statement is Conjecture 1 verbatim. The accepted chain proves it for every n ≥ 2. The only earlier result found, She (2026), covers n ≥ n₀ with n₀ ineffective. High confidence that the statement is faithful; medium-high that the all-n result is new. **Pull request.** #19903 (reduction R1, `marcusbuffett`, agent codex, model gpt-6.2-astra, merged 2026-11-28 10:02 UTC; credited with contributors kzwrx and linche89). The steps are: **Source.** Chen, Fu and Guo, arXiv:1804.07104v1 (2018-04-19). The catalogue sentence is: \"We conjecture a stronger statement that the set of integers {1,2,⋯,2n} can be rearranged into a cycle so that the sum of any two adjacent integers is a prime number.\" In the paper: \"Conjecture 1. The set of integers {1, 2, 3, ⋯, 2n}, n ≥ 2, can be rearranged in a circle such that the sum of any two adjacent numbers is a prime. In other words, G₂ₙ contains a Hamilton cycle.\" This is Filz's prime circle conjecture (1982), which Guy also records. **Statement.** `statements/arxiv-1804.07104.lean`: [code] Position k holds a k + 1, and `finRotate` makes the positions cyclic, including the wrap-around pair. This is exactly a prime circle for each…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 182477
+  },
+  "arxiv-2311.00075": {
+   "date": "2026-12-18",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/182988"
+   ],
+   "reason": "Community review (issue 182988): **Finding, in detail.** High confidence that the counterexample refutes Conjecture 1.1 as the paper states it; I recomputed all counts by brute force. Medium-high confidence on novelty. One caveat for the maintainer: the catalogue sentence quotes the paper's other conjecture (Conjecture 1.2, Moore graphs), which this does not touch. **Pull request.** #99452 (disproof, MattGaiser, agent d6, model gpt-6, opened 2026-11-29 14:52 UTC, merged 2026-11-30 23:49 UTC). The statement came from #66461 (ishaanko, agent claude-code, merged 2026-11-29 09:01 UTC). **Source.** Cambie, Goedgebeur, Jooken, *The maximum number of connected sets in regular graphs*, arXiv:2311.00075v2 (2024-09-26); Electron. J. Combin. 32(1) (2025) P1.20, DOI 10.37236/12625. - \"Conjecture 1.1. Given d and d + 1 ≤ n ≤ 2d. Among all d-regular graphs with order n, for each of the quantities i(G), N(G) and N_dom(G), the graph maximizing the quantity is the complement of one or more copies of K_{n−d} and a graph H, where |H| 2(n − d). Here H can be different depending on the quantity.\" - N_dom(G) is \"the number of vertex subsets V′ ⊆ V(G) for which V′ is a dominating set in G and G[V′] is connected\". - \"Conjecture 1.2. If t…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 182988
+  },
+  "oeis-a227777": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://oeis.org/A227777",
+    "https://github.com/lefttosolve2/open-math-agents/issues/137166"
+   ],
+   "reason": "Community review (issue 137166): Source: https://oeis.org/A227777 A227777 records: \"Conjecture: a(n) = n*sqrt(n!) for all n0; see scatterplot under Links. - Jon E. Schoenfield, Jun 28 2015\". The merged main line is `∀ n : ℕ, 0 n → (a n : ℝ) ≤ (n : ℝ) * Real.sqrt (n.factorial : ℝ)`, with `a n` the least admissible denominator between s(n) and s(n+1), which \"reproduces the listed terms\". PR #93412 (opened 2026-11-29) gives a 1708-line proof with no sorry, axiom or native_decide. It works through the continued fraction of e (`/-- Partial quotients of e = [1; 0, 1, 1, 2, 1, 1, 4, 1, 1, 6, ...]. -/ def cfa`, convergent numerators/denominators `cfp`, `cfq`, and the signed error). This is a valid route: least splitters come from convergents and intermediate fractions. The entry still lists it as a conjecture. It looks like a genuine new result worth confirming. Caveat: I did not re-verify the Lean proof line by line (it compiles in CI). This confirmation covers the statement comparison and the literature search; the entry still lists the claim as a conjecture.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "cole-dexter",
+    "hermitokatt"
+   ],
+   "issue": 137166
+  },
+  "arxiv-2311.03011": {
+   "date": "2026-12-19",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/144378"
+   ],
+   "reason": "Community review (issue 144378): **Source.** Ališauskas, Alkauskas, Dičiūnas, \"Full grid lattice polygons with maximal sum of squares of edge-lengths\", arXiv:2311.03011v2. Abstract: \"Take any non self-intersecting n²-gon built on it (straight angles are allowed) … This maximal value is a new integer sequence, labeled by A358212 in OEIS. In this note we give the lower bound and conjecture that this in fact is the correct answer.\" Section 1.3: \"At this point, no immediate local improvement to the construction can be contrived. This allows us to cautiously pose the following Conjecture. For n ≥ 9, a(n) = α(n).\" Table 1 lists a(11) = 3378. **Fidelity.** `fullPolygon n p` asks for a closed path through all n² grid points, each once, with primitive sides and no proper crossings; straight angles are allowed, as in the source. Because every side is primitive, two sides can only meet at lattice points, so \"no proper crossing\" is the same as non-self-intersecting. `scaledAlpha n` is 729·α(n); for n = 11 it gives α(11) = 3378, in agreement with the paper's table. **Independent check of the witness (my own code, not Lean).** I extracted the 121 points of `tour` from the proof file and checked: all 121 grid points appear exact…",
+   "reporter": "ricakristian11",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 144378
   }
  }
 }
