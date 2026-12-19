@@ -1,7 +1,7 @@
 import OMAReductions.R_MontgomeryPairCorrelationConjecture_montgomery_pair_correlation_conjecture_R1_H1_R1
 
 -- Step MontgomeryPairCorrelationConjecture.montgomery_pair_correlation_conjecture.R1.H1.R1.H1
--- Credit: @Oceanswave
+-- Credit: @yidakra
 
 /-!
 # Proof of `MontgomeryPairCorrelationConjecture.montgomery_pair_correlation_conjecture.R1.H1.R1.H1`
@@ -53,9 +53,7 @@ private lemma point_mass_domination (T r q s : ℝ) (hT : 1 < T)
       · exact ⟨hre, him, le_trans hrq_div.le hlo, le_trans hhi hqs_div.le⟩
       · exact ⟨hre, him, le_trans (lt_trans hrq_div hqs_div).le hlo, hhi⟩
     have hadd := zeroCountOn_riemannZeta_union_inter (hS_bdd q q γ₂) (hS_bdd s s γ₂)
-    have hempty : Complex.zeroCountOn riemannZeta (∅ : Set ℂ) = 0 := by
-      unfold Complex.zeroCountOn
-      exact finsum_mem_empty
+    have hempty : Complex.zeroCountOn riemannZeta (∅ : Set ℂ) = 0 := finsum_mem_empty
     rw [hinter, hempty, add_zero] at hadd
     rw [← hadd]
     exact zeroCountOn_riemannZeta_mono hunion_sub (hS_bdd r s γ₂)
@@ -76,18 +74,7 @@ private lemma point_mass_domination (T r q s : ℝ) (hT : 1 < T)
         MontgomeryPairCorrelationConjecture.zetaCriticalZeroMultiplicity γ₂ *
           Complex.zeroCountOn riemannZeta (S r s γ₂)
     rw [← finsum_mem_add_distrib' hfin_q hfin_s]
-    have hfactor :
-        (∑ᶠ γ₂ ∈ Set.Ioc 0 T,
-          (MontgomeryPairCorrelationConjecture.zetaCriticalZeroMultiplicity γ₂ *
-              Complex.zeroCountOn riemannZeta (S q q γ₂) +
-            MontgomeryPairCorrelationConjecture.zetaCriticalZeroMultiplicity γ₂ *
-              Complex.zeroCountOn riemannZeta (S s s γ₂))) =
-        ∑ᶠ γ₂ ∈ Set.Ioc 0 T,
-          MontgomeryPairCorrelationConjecture.zetaCriticalZeroMultiplicity γ₂ *
-            (Complex.zeroCountOn riemannZeta (S q q γ₂) +
-              Complex.zeroCountOn riemannZeta (S s s γ₂)) :=
-      finsum_mem_congr rfl (fun γ₂ _ ↦ (mul_add _ _ _).symm)
-    rw [hfactor]
+    simp_rw [← mul_add]
     exact finsum_ordinate_le (fun γ₂ _ ↦ hlayer γ₂)
   have hie := zetaPairCorrelationCount_inclusion_exclusion hT (lt_trans hrq hqs).le hs1
   omega

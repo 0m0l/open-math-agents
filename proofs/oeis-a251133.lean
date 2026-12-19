@@ -16,10 +16,6 @@ abbrev R := Fin 5 → Fin 3
 
 instance (u v : R) : Decidable (BlockOK u v) := by unfold BlockOK; infer_instance
 
-abbrev ok (_r : R) : Prop := True
-
-abbrev ini (_r : R) : Prop := True
-
 /-- Quantifier-free form of `BlockOK`: the condition for each of the 4 pairs of consecutive columns. -/
 def BlockFast (u v : Fin 5 → Fin 3) : Prop :=
   ((u 0 : ℕ) + (v 1 : ℕ) ≤ max (u 1 : ℕ) (v 0 : ℕ)) ∧
@@ -50,29 +46,21 @@ theorem blk_iff (u v : Fin 5 → Fin 3) : BlockOK u v ↔ BlockFast u v := by
 abbrev compat (r s : R) : Prop := BlockFast r s
 
 abbrev Walk {n : ℕ} (x : Fin (n + 1) → R) : Prop :=
-  (∀ i, ok (x i)) ∧ ∀ i : Fin n, compat (x i.castSucc) (x i.succ)
+  ∀ i : Fin n, compat (x i.castSucc) (x i.succ)
 
 theorem walk_cons (n : ℕ) (r : R) (y : Fin (n + 1) → R) :
-    Walk (Fin.cons r y : Fin (n + 2) → R) ↔ ok r ∧ compat r (y 0) ∧ Walk y := by
-  simp only [Walk, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, Fin.castSucc_zero,
-    ← Fin.succ_castSucc]
-  constructor
-  · rintro ⟨⟨h1, h2⟩, h3, h4⟩
-    refine ⟨h1, ?_, h2, h4⟩
-    simpa using h3
-  · rintro ⟨h1, h3, h2, h4⟩
-    refine ⟨⟨h1, h2⟩, ?_, h4⟩
-    simpa using h3
+    Walk (Fin.cons r y : Fin (n + 2) → R) ↔ compat r (y 0) ∧ Walk y := by
+  simp [Walk, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, Fin.castSucc_zero]
 
 def F (n : ℕ) (s : R) : ℕ := ∑ y : Fin (n + 1) → R, if Walk y ∧ y 0 = s then 1 else 0
 
-theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
+theorem F_zero (s : R) : F 0 s = 1 := by
   unfold F
   rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
   have h : ∀ r : R, (if Walk ((Equiv.funUnique (Fin 1) R).symm r) ∧
-      (Equiv.funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then (if ok s then 1 else 0) else 0 := by
+      (Equiv.funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then 1 else 0 := by
     intro r
-    simp only [Equiv.funUnique_symm_apply, Walk, IsEmpty.forall_iff, and_true]
+    simp only [Equiv.funUnique_symm_apply, Walk, IsEmpty.forall_iff]
     by_cases hr : r = s
     · subst hr; simp
     · simp [hr]
@@ -80,15 +68,15 @@ theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
   simp
 
 theorem F_succ (n : ℕ) (s : R) :
-    F (n + 1) s = ∑ t : R, if ok s ∧ compat s t then F n t else 0 := by
-  have lhs : F (n + 1) s = ∑ y : Fin (n + 1) → R, if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0 := by
+    F (n + 1) s = ∑ t : R, if compat s t then F n t else 0 := by
+  have lhs : F (n + 1) s = ∑ y : Fin (n + 1) → R, if compat s (y 0) ∧ Walk y then 1 else 0 := by
     unfold F
     rw [← (Fin.consEquiv (fun _ : Fin (n + 2) => R)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro y _
     have h : ∀ r : R, (if Walk ((Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y)) ∧
         (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) 0 = s then 1 else 0) =
-        if r = s then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
+        if r = s then (if compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
       intro r
       rw [show (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) = (Fin.cons r y : Fin (n + 2) → R)
         from rfl]
@@ -97,13 +85,13 @@ theorem F_succ (n : ℕ) (s : R) :
       · subst hr
         rw [if_pos rfl]
         exact if_congr ⟨fun h => h.1, fun h => ⟨h, rfl⟩⟩ rfl rfl
-      · rw [if_neg hr, if_neg (show ¬((ok r ∧ compat r (y 0) ∧ Walk y) ∧ r = s) from fun h => hr h.2)]
+      · rw [if_neg hr, if_neg (show ¬((compat r (y 0) ∧ Walk y) ∧ r = s) from fun h => hr h.2)]
     rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq', if_pos (Finset.mem_univ _)]
   rw [lhs]
   unfold F
-  have h2 : ∀ t : R, (if ok s ∧ compat s t then
+  have h2 : ∀ t : R, (if compat s t then
       ∑ y : Fin (n + 1) → R, (if Walk y ∧ y 0 = t then 1 else 0) else 0) =
-      ∑ y : Fin (n + 1) → R, if y 0 = t then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
+      ∑ y : Fin (n + 1) → R, if y 0 = t then (if compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
     intro t
     split_ifs with ht
     · apply Finset.sum_congr rfl
@@ -111,26 +99,25 @@ theorem F_succ (n : ℕ) (s : R) :
       by_cases hy : y 0 = t
       · subst hy
         rw [if_pos (rfl : y 0 = y 0)]
-        exact if_congr ⟨fun h => ⟨ht.1, ht.2, h.1⟩, fun h => ⟨h.2.2, rfl⟩⟩ rfl rfl
+        exact if_congr ⟨fun h => ⟨ht, h.1⟩, fun h => ⟨h.2, rfl⟩⟩ rfl rfl
       · rw [if_neg hy, if_neg (show ¬(Walk y ∧ y 0 = t) from fun h => hy h.2)]
     · symm
       apply Finset.sum_eq_zero
       intro y _
       by_cases hy : y 0 = t
-      · subst hy; rw [if_pos rfl, if_neg (fun h => ht ⟨h.1, h.2.1⟩)]
+      · subst hy; rw [if_pos rfl, if_neg (fun h => ht h.1)]
       · rw [if_neg hy]
   rw [Finset.sum_congr rfl (fun t _ => h2 t), Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro y _
   rw [Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
 
-theorem good_iff (n : ℕ) (x : Fin (n + 1) → R) : Good x ↔ Walk x ∧ ini (x 0) := by
+theorem good_iff (n : ℕ) (x : Fin (n + 1) → R) : Good x ↔ Walk x := by
   unfold Good
   constructor
   · intro h2
-    exact ⟨⟨fun _ => trivial, fun i => (blk_iff _ _).mp (h2 i.castSucc i.succ (by simp))⟩, trivial⟩
-  · rintro ⟨⟨-, h2⟩, -⟩
-    intro i j hij
+    exact fun i => (blk_iff _ _).mp (h2 i.castSucc i.succ (by simp))
+  · intro h2 i j hij
     have hi : (i : ℕ) < n := by have := j.isLt; omega
     have e1 : (⟨i, hi⟩ : Fin n).castSucc = i := Fin.ext rfl
     have e2 : (⟨i, hi⟩ : Fin n).succ = j := Fin.ext (by simp [hij])
@@ -295,281 +282,279 @@ noncomputable def V : ℕ → ℕ → ℕ
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s0 (n : ℕ) : V (n + 1) 0 = V n 0 + V n 11 + 14 * V n 14 + V n 40 + V n 55 + 2 * V n 60 + V n 68 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s1 (n : ℕ) : V (n + 1) 1 = V n 0 + V n 1 + V n 11 + 20 * V n 14 + V n 27 + V n 40 + V n 41 + V n 55 + 2 * V n 60 + V n 61 + V n 68 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s2 (n : ℕ) : V (n + 1) 2 = V n 0 + V n 1 + V n 2 + V n 11 + 28 * V n 14 + V n 27 + V n 28 + V n 40 + V n 41 + V n 42 + V n 55 + V n 56 + 2 * V n 60 + 2 * V n 61 + V n 62 + V n 68 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s3 (n : ℕ) : V (n + 1) 3 = V n 3 + V n 11 + 8 * V n 14 + V n 43 + V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s4 (n : ℕ) : V (n + 1) 4 = V n 0 + V n 3 + 2 * V n 11 + 14 * V n 14 + V n 40 + V n 43 + 2 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s5 (n : ℕ) : V (n + 1) 5 = V n 0 + V n 1 + V n 3 + V n 4 + 2 * V n 11 + 24 * V n 14 + 2 * V n 27 + V n 40 + V n 41 + V n 43 + V n 44 + V n 55 + 3 * V n 60 + V n 61 + V n 63 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s6 (n : ℕ) : V (n + 1) 6 = V n 6 + V n 11 + 6 * V n 14 + V n 43 + V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s7 (n : ℕ) : V (n + 1) 7 = V n 0 + V n 3 + V n 6 + 3 * V n 11 + 18 * V n 14 + V n 40 + 2 * V n 43 + 3 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s8 (n : ℕ) : V (n + 1) 8 = V n 8 + 6 * V n 14 + V n 47 + V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s9 (n : ℕ) : V (n + 1) 9 = V n 8 + V n 9 + 10 * V n 14 + V n 47 + V n 48 + V n 60 + V n 61 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s10 (n : ℕ) : V (n + 1) 10 = V n 8 + V n 9 + V n 10 + 15 * V n 14 + V n 47 + V n 48 + V n 49 + V n 60 + V n 61 + V n 62 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s11 (n : ℕ) : V (n + 1) 11 = V n 14 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s12 (n : ℕ) : V (n + 1) 12 = V n 0 + V n 8 + V n 11 + 7 * V n 14 + V n 40 + V n 47 + 2 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s13 (n : ℕ) : V (n + 1) 13 = V n 0 + V n 1 + V n 8 + V n 9 + V n 11 + 14 * V n 14 + V n 27 + V n 40 + V n 41 + V n 47 + V n 48 + 2 * V n 60 + 2 * V n 61 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s14 (n : ℕ) : V (n + 1) 14 = 0 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s15 (n : ℕ) : V (n + 1) 15 = V n 0 + V n 3 + V n 8 + 3 * V n 11 + 14 * V n 14 + V n 40 + V n 43 + V n 47 + 3 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s16 (n : ℕ) : V (n + 1) 16 = 3 * V n 14 + V n 16 + V n 47 + V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s17 (n : ℕ) : V (n + 1) 17 = 6 * V n 14 + V n 16 + V n 17 + V n 47 + V n 48 + V n 60 + V n 61 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s18 (n : ℕ) : V (n + 1) 18 = 9 * V n 14 + V n 16 + V n 17 + V n 18 + V n 47 + V n 48 + V n 49 + V n 60 + V n 61 + V n 62 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s19 (n : ℕ) : V (n + 1) 19 = V n 0 + V n 8 + V n 11 + 8 * V n 14 + V n 16 + V n 40 + 2 * V n 47 + 3 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s20 (n : ℕ) : V (n + 1) 20 = V n 11 + 5 * V n 14 + V n 20 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s21 (n : ℕ) : V (n + 1) 21 = V n 11 + 8 * V n 14 + V n 20 + V n 21 + V n 27 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s22 (n : ℕ) : V (n + 1) 22 = V n 11 + 12 * V n 14 + V n 20 + V n 21 + V n 22 + V n 27 + V n 28 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s23 (n : ℕ) : V (n + 1) 23 = V n 11 + 3 * V n 14 + V n 23 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s24 (n : ℕ) : V (n + 1) 24 = 2 * V n 11 + 6 * V n 14 + V n 20 + V n 23 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s25 (n : ℕ) : V (n + 1) 25 = 2 * V n 11 + 12 * V n 14 + V n 20 + V n 21 + V n 23 + V n 24 + 2 * V n 27 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s26 (n : ℕ) : V (n + 1) 26 = 3 * V n 11 + 9 * V n 14 + V n 20 + 2 * V n 23 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s27 (n : ℕ) : V (n + 1) 27 = 2 * V n 14 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s28 (n : ℕ) : V (n + 1) 28 = 3 * V n 14 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s29 (n : ℕ) : V (n + 1) 29 = V n 0 + V n 11 + 3 * V n 14 + V n 20 + V n 40 + V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s30 (n : ℕ) : V (n + 1) 30 = V n 0 + V n 1 + V n 11 + 6 * V n 14 + V n 20 + V n 21 + V n 27 + V n 40 + V n 41 + V n 60 + V n 61 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s31 (n : ℕ) : V (n + 1) 31 = V n 0 + V n 3 + 2 * V n 11 + 6 * V n 14 + V n 20 + V n 23 + V n 40 + V n 43 + 2 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s32 (n : ℕ) : V (n + 1) 32 = V n 0 + V n 8 + 2 * V n 11 + 5 * V n 14 + V n 20 + V n 40 + V n 47 + 2 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s33 (n : ℕ) : V (n + 1) 33 = 2 * V n 14 + V n 33 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s34 (n : ℕ) : V (n + 1) 34 = 4 * V n 14 + V n 33 + V n 34 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s35 (n : ℕ) : V (n + 1) 35 = 6 * V n 14 + V n 33 + V n 34 + V n 35 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s36 (n : ℕ) : V (n + 1) 36 = 4 * V n 14 + 2 * V n 33 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s37 (n : ℕ) : V (n + 1) 37 = 8 * V n 14 + 2 * V n 33 + V n 34 + V n 36 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s38 (n : ℕ) : V (n + 1) 38 = 6 * V n 14 + 3 * V n 33 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s39 (n : ℕ) : V (n + 1) 39 = V n 0 + V n 11 + 3 * V n 14 + V n 20 + V n 33 + V n 40 + V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s40 (n : ℕ) : V (n + 1) 40 = 3 * V n 14 + V n 40 + 2 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s41 (n : ℕ) : V (n + 1) 41 = 5 * V n 14 + V n 40 + V n 41 + 2 * V n 60 + V n 61 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s42 (n : ℕ) : V (n + 1) 42 = 7 * V n 14 + V n 40 + V n 41 + V n 42 + 2 * V n 60 + 2 * V n 61 + V n 62 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s43 (n : ℕ) : V (n + 1) 43 = 2 * V n 14 + V n 43 + V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s44 (n : ℕ) : V (n + 1) 44 = 4 * V n 14 + V n 40 + V n 43 + 2 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s45 (n : ℕ) : V (n + 1) 45 = 7 * V n 14 + V n 40 + V n 41 + V n 43 + V n 44 + 3 * V n 60 + V n 61 + V n 63 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s46 (n : ℕ) : V (n + 1) 46 = 6 * V n 14 + V n 40 + 2 * V n 43 + 3 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s47 (n : ℕ) : V (n + 1) 47 = V n 14 + V n 47 + V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s48 (n : ℕ) : V (n + 1) 48 = 2 * V n 14 + V n 47 + V n 48 + V n 60 + V n 61 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s49 (n : ℕ) : V (n + 1) 49 = 3 * V n 14 + V n 47 + V n 48 + V n 49 + V n 60 + V n 61 + V n 62 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s50 (n : ℕ) : V (n + 1) 50 = 2 * V n 14 + V n 40 + V n 47 + 2 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s51 (n : ℕ) : V (n + 1) 51 = 4 * V n 14 + V n 40 + V n 41 + V n 47 + V n 48 + 2 * V n 60 + 2 * V n 61 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s52 (n : ℕ) : V (n + 1) 52 = 6 * V n 14 + V n 40 + V n 43 + V n 47 + 3 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s53 (n : ℕ) : V (n + 1) 53 = 3 * V n 14 + V n 40 + 2 * V n 47 + 3 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s54 (n : ℕ) : V (n + 1) 54 = 4 * V n 14 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s55 (n : ℕ) : V (n + 1) 55 = V n 0 + V n 14 + V n 40 + V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s56 (n : ℕ) : V (n + 1) 56 = V n 0 + V n 1 + 2 * V n 14 + V n 40 + V n 41 + V n 60 + V n 61 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s57 (n : ℕ) : V (n + 1) 57 = V n 0 + V n 3 + 2 * V n 14 + V n 40 + V n 43 + 2 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s58 (n : ℕ) : V (n + 1) 58 = V n 0 + V n 8 + 2 * V n 14 + V n 40 + V n 47 + 2 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s59 (n : ℕ) : V (n + 1) 59 = V n 0 + V n 11 + V n 14 + V n 20 + V n 40 + V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s60 (n : ℕ) : V (n + 1) 60 = V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s61 (n : ℕ) : V (n + 1) 61 = V n 60 + V n 61 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s62 (n : ℕ) : V (n + 1) 62 = V n 60 + V n 61 + V n 62 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s63 (n : ℕ) : V (n + 1) 63 = 2 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s64 (n : ℕ) : V (n + 1) 64 = 2 * V n 60 + V n 61 + V n 63 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s65 (n : ℕ) : V (n + 1) 65 = 3 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s66 (n : ℕ) : V (n + 1) 66 = 2 * V n 60 + 2 * V n 61 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s67 (n : ℕ) : V (n + 1) 67 = V n 14 + 3 * V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  simp [V]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem V_s68 (n : ℕ) : V (n + 1) 68 = V n 0 + V n 40 + V n 60 := by
-  simp only [V, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.zero_mul, Nat.one_mul, Nat.zero_add, Nat.add_zero]
-
-theorem V_z (c : ℕ) : V 0 c = ([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] : List ℕ).getD c 0 := rfl
+  simp [V]
 
 theorem cls_lt : ∀ t : R, cls t < 69 := by decide +kernel
 
@@ -710,21 +695,21 @@ theorem card_cls (c : ℕ) (hc : c < 69) (P : R → Prop) [DecidablePred P] :
     exact ⟨Finset.mem_univ _, hs2, of_decide_eq_true hx2⟩
 
 theorem cntL_0 : ∀ a < 3 ^ 5, a / 96 = 0 → ∀ c < 69,
-    ((mem c).filter (fun x => ok (dec a) ∧ compat (dec a) (dec x))).length = Mt (cls (dec a)) c := by
+    ((mem c).filter (fun x => compat (dec a) (dec x))).length = Mt (cls (dec a)) c := by
   decide +kernel
 
 theorem cntL_1 : ∀ a < 3 ^ 5, a / 96 = 1 → ∀ c < 69,
-    ((mem c).filter (fun x => ok (dec a) ∧ compat (dec a) (dec x))).length = Mt (cls (dec a)) c := by
+    ((mem c).filter (fun x => compat (dec a) (dec x))).length = Mt (cls (dec a)) c := by
   decide +kernel
 
 theorem cntL_2 : ∀ a < 3 ^ 5, a / 96 = 2 → ∀ c < 69,
-    ((mem c).filter (fun x => ok (dec a) ∧ compat (dec a) (dec x))).length = Mt (cls (dec a)) c := by
+    ((mem c).filter (fun x => compat (dec a) (dec x))).length = Mt (cls (dec a)) c := by
   decide +kernel
 
 theorem chunk_lt : ∀ a < 3 ^ 5, a / 96 < 3 := by decide +kernel
 
 theorem cntL (a : ℕ) (ha : a < 3 ^ 5) : ∀ c < 69,
-    ((mem c).filter (fun x => ok (dec a) ∧ compat (dec a) (dec x))).length = Mt (cls (dec a)) c := by
+    ((mem c).filter (fun x => compat (dec a) (dec x))).length = Mt (cls (dec a)) c := by
   have h := chunk_lt a ha
   generalize hq : a / 96 = q at h
   interval_cases q
@@ -733,21 +718,23 @@ theorem cntL (a : ℕ) (ha : a < 3 ^ 5) : ∀ c < 69,
   · exact cntL_2 a ha hq
 
 theorem cnt (s : R) (c : ℕ) (hc : c < 69) :
-    (Finset.univ.filter (fun t : R => cls t = c ∧ (ok s ∧ compat s t))).card = Mt (cls s) c := by
-  rw [card_cls c hc (fun t => ok s ∧ compat s t)]
+    (Finset.univ.filter (fun t : R => cls t = c ∧ compat s t)).card = Mt (cls s) c := by
+  rw [card_cls c hc (fun t => compat s t)]
   have h := cntL (E s : ℕ) (E s).isLt c hc
   rw [dec_E] at h
   exact h
 
 
-theorem cnt0 : ∀ s : R, (if ok s then 1 else 0) = V 0 (cls s) := by decide +kernel
+theorem cnt0 : ∀ s : R, 1 = V 0 (cls s) := by decide +kernel
 
-theorem tcntL : ∀ c < 69, ((mem c).filter (fun x => ini (dec x))).length =
+theorem tcntL : ∀ c < 69, ((mem c).filter (fun _ => True)).length =
     ([1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 6, 1, 1, 131, 1, 2, 2, 1, 1, 1, 1, 1, 3, 1, 1, 1, 3, 3, 1, 1, 1, 1, 5, 2, 1, 2, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 3, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 5, 3, 4, 1, 2, 1, 1, 1] : List ℕ).getD c 0 := by decide +kernel
 
-theorem tcnt (c : ℕ) (hc : c < 69) : (Finset.univ.filter (fun t : R => cls t = c ∧ ini t)).card =
+theorem tcnt (c : ℕ) (hc : c < 69) : (Finset.univ.filter (fun t : R => cls t = c)).card =
     ([1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 6, 1, 1, 131, 1, 2, 2, 1, 1, 1, 1, 1, 3, 1, 1, 1, 3, 3, 1, 1, 1, 1, 5, 2, 1, 2, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 3, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 5, 3, 4, 1, 2, 1, 1, 1] : List ℕ).getD c 0 := by
-  rw [card_cls c hc (fun t => ini t)]
+  have h := card_cls c hc (fun (_ : R) => True)
+  simp only [and_true] at h
+  rw [h]
   exact tcntL c hc
 
 /-- Left-nested sum f 0 + f 1 + ... + f (k-1), unfolding definitionally. -/
@@ -778,7 +765,7 @@ theorem F_eq (n : ℕ) : ∀ s : R, F n s = V n (cls s) := by
     intro s
     rw [F_succ]
     simp only [ih]
-    rw [sum_cls (V n) (fun t => ok s ∧ compat s t), ← step n (cls s) (cls_lt s)]
+    rw [sum_cls (V n) (fun t => compat s t), ← step n (cls s) (cls_lt s)]
     apply Finset.sum_congr rfl
     intro c hc
     rw [cnt s c (Finset.mem_range.mp hc)]
@@ -798,25 +785,16 @@ theorem a_eq (n : ℕ) : a n = U n := by
   unfold a
   rw [Nat.card_congr (Equiv.subtypeEquivRight (good_iff n)), Nat.card_eq_fintype_card,
     Fintype.card_subtype, Finset.card_filter]
-  have h1 : (∑ x : Fin (n + 1) → R, if Walk x ∧ ini (x 0) then 1 else 0) =
-      ∑ s : R, if ini s then F n s else 0 := by
+  have h1 : (∑ x : Fin (n + 1) → R, if Walk x then 1 else 0) = ∑ s : R, F n s := by
     unfold F
-    have h2 : ∀ s : R, (if ini s then ∑ y : Fin (n + 1) → R, (if Walk y ∧ y 0 = s then 1 else 0)
-        else 0) = ∑ y : Fin (n + 1) → R, if y 0 = s then (if Walk y ∧ ini (y 0) then 1 else 0)
-          else 0 := by
+    have h2 : ∀ s : R, (∑ y : Fin (n + 1) → R, (if Walk y ∧ y 0 = s then 1 else 0)) =
+        ∑ y : Fin (n + 1) → R, if y 0 = s then (if Walk y then 1 else 0) else 0 := by
       intro s
-      split_ifs with hs
-      · apply Finset.sum_congr rfl
-        intro y _
-        by_cases hy : y 0 = s
-        · subst hy; simp [hs]
-        · simp [hy]
-      · symm
-        apply Finset.sum_eq_zero
-        intro y _
-        by_cases hy : y 0 = s
-        · subst hy; rw [if_pos rfl, if_neg (fun h => hs h.2)]
-        · rw [if_neg hy]
+      apply Finset.sum_congr rfl
+      intro y _
+      by_cases hy : y 0 = s
+      · subst hy; simp
+      · simp [hy]
     rw [Finset.sum_congr rfl (fun s _ => h2 s), Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro y _
@@ -824,7 +802,10 @@ theorem a_eq (n : ℕ) : a n = U n := by
     simp
   rw [h1]
   simp only [F_eq]
-  rw [sum_cls (V n) (fun t => ini t), ← usum n]
+  rw [show (∑ s : R, V n (cls s)) = ∑ s : R, if (True : Prop) then V n (cls s) else 0 from by simp]
+  rw [sum_cls (V n) (fun (_ : R) => True)]
+  simp only [and_true]
+  rw [← usum n]
   apply Finset.sum_congr rfl
   intro c hc
   rw [tcnt c (Finset.mem_range.mp hc)]

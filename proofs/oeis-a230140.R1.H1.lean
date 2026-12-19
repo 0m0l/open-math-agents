@@ -1,101 +1,69 @@
 import OMAReductions.R_oeis_a230140_R1
-import Mathlib
 
-/-!
-# oeis-a230140.R1.H1: the finite range n ≤ 200
+-- Step oeis-a230140.R1.H1: hypothesis H1 of reduction oeis-a230140.R1
+-- Credit: @walterreade
 
-A table gives, for each 2 < n ≤ 200, x ≤ y ≤ z = n - x - y (found by a search) with 6t - 1, 6t + 1
-and 12t - 7 prime for t = x, y, z; the kernel checks each row with a trial-division primality test
-proved equal to Nat.Prime.
--/
+open OMA.S_oeis_a230140
 
-namespace A230140F
+namespace OeisA230140H1
 
-def go (n : ℕ) : ℕ → ℕ → Bool
-  | _, 0 => true
-  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
+private def smallPrimes : List ℕ :=
+  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]
 
-lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
-    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
-  intro f
-  induction f with
-  | zero =>
-    intro d hd h
-    simp only [Nat.add_zero] at h
-    simp only [go, true_iff]
-    intro m hm hmm
-    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-    omega
-  | succ f ih =>
-    intro d hd h
-    simp only [go]
-    by_cases h1 : n < d*d
-    · simp only [h1, if_true, true_iff]
-      intro m hm hmm
-      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-      omega
-    · simp only [h1, if_false]
-      by_cases h2 : n % d = 0
-      · simp only [h2, if_true]
-        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
-        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
-      · simp only [h2, if_false]
-        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
-        constructor
-        · intro H m hm hmm
-          rcases Nat.eq_or_lt_of_le hm with e | e
-          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
-          · exact H m e hmm
-        · intro H m hm hmm
-          exact H m (by omega) hmm
+private def isPrime10200 (n : ℕ) : Bool :=
+  2 ≤ n && smallPrimes.all (fun d => n ≤ d || n % d != 0)
 
-def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
+private lemma smallPrimes_cover : ∀ q < 101, q.Prime → q ∈ smallPrimes := by decide +kernel
 
-lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
-    go_spec n n 2 (by norm_num) (by nlinarith)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+private lemma isPrime10200_sound (n : ℕ) (hn : n ≤ 10200) (h : isPrime10200 n = true) : n.Prime := by
+  simp only [isPrime10200, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+    Bool.or_eq_true, bne_iff_ne, ne_eq] at h
+  rcases h with ⟨h2, hall⟩
+  by_contra hnp
+  have hq_prime : n.minFac.Prime := Nat.minFac_prime (by omega)
+  have hq_dvd : n.minFac ∣ n := Nat.minFac_dvd n
+  have hq_lt : n.minFac < n := lt_of_le_of_ne (Nat.minFac_le (by omega)) (fun heq => hnp (heq ▸ hq_prime))
+  have hq_sq : n.minFac * n.minFac ≤ n := by
+    simpa [sq] using Nat.minFac_sq_le_self (by omega) hnp
+  have hq_lt101 : n.minFac < 101 := by nlinarith
+  rcases hall n.minFac (smallPrimes_cover _ hq_lt101 hq_prime) with hle | hne
+  · omega
+  · exact hne (Nat.mod_eq_zero_of_dvd hq_dvd)
 
 
-def g (t : ℕ) : Bool := decide (0 < t) && ptest (6 * t - 1) && ptest (6 * t - 1 + 2) &&
-  ptest (2 * (6 * t - 1) - 5)
+private def inA230B (p : ℕ) : Bool :=
+  p ≤ 10200 && p + 2 ≤ 10200 && 2 * p - 5 ≤ 10200 &&
+  isPrime10200 p && isPrime10200 (p + 2) && isPrime10200 (2 * p - 5)
 
-set_option maxRecDepth 100000 in
-def T : List (ℕ × ℕ × ℕ) := [(3, 1, 1), (4, 1, 1), (5, 1, 1), (6, 1, 2), (7, 1, 1), (8, 1, 2), (9, 1, 3), (10, 2, 3), (11, 1, 5), (12, 1, 1), (13, 1, 2), (14, 1, 1), (15, 1, 2), (16, 1, 3), (17, 2, 3), (18, 1, 5), (19, 1, 1), (20, 1, 2), (21, 1, 3), (22, 2, 3), (23, 1, 5), (24, 2, 5), (25, 1, 1), (26, 1, 2), (27, 1, 1), (28, 1, 2), (29, 1, 3), (30, 1, 12), (31, 1, 5), (32, 1, 1), (33, 1, 2), (34, 1, 3), (35, 1, 1), (36, 1, 2), (37, 1, 3), (38, 1, 12), (39, 1, 5), (40, 1, 1), (41, 1, 2), (42, 1, 3), (43, 1, 12), (44, 1, 5), (45, 2, 5), (46, 1, 12), (47, 1, 23), (48, 1, 17), (49, 1, 1), (50, 1, 2), (51, 1, 3), (52, 2, 3), (53, 1, 5), (54, 1, 1), (55, 1, 2), (56, 1, 3), (57, 1, 23), (58, 1, 5), (59, 1, 25), (60, 1, 12), (61, 1, 30), (62, 1, 23), (63, 1, 10), (64, 1, 25), (65, 1, 12), (66, 2, 12), (67, 1, 33), (68, 2, 33), (69, 1, 30), (70, 1, 17), (71, 1, 23), (72, 1, 33), (73, 1, 25), (74, 1, 1), (75, 1, 2), (76, 1, 3), (77, 1, 38), (78, 1, 5), (79, 2, 5), (80, 3, 5), (81, 1, 33), (82, 2, 33), (83, 1, 10), (84, 2, 10), (85, 1, 12), (86, 1, 33), (87, 2, 33), (88, 3, 33), (89, 5, 12), (90, 1, 17), (91, 1, 38), (92, 2, 38), (93, 3, 38), (94, 5, 17), (95, 1, 47), (96, 1, 23), (97, 2, 23), (98, 1, 25), (99, 2, 25), (100, 1, 47), (101, 2, 47), (102, 1, 1), (103, 1, 2), (104, 1, 3), (105, 1, 1), (106, 1, 2), (107, 1, 3), (108, 2, 3), (109, 1, 1), (110, 1, 2), (111, 1, 3), (112, 2, 3), (113, 1, 5), (114, 1, 10), (115, 2, 10), (116, 1, 12), (117, 2, 12), (118, 1, 10), (119, 2, 10), (120, 1, 12), (121, 1, 17), (122, 2, 17), (123, 3, 17), (124, 1, 23), (125, 1, 17), (126, 1, 25), (127, 1, 23), (128, 2, 23), (129, 1, 25), (130, 2, 25), (131, 1, 23), (132, 2, 23), (133, 1, 25), (134, 1, 30), (135, 2, 30), (136, 3, 30), (137, 1, 1), (138, 1, 2), (139, 1, 1), (140, 1, 2), (141, 1, 3), (142, 1, 38), (143, 1, 5), (144, 2, 5), (145, 1, 1), (146, 1, 2), (147, 1, 3), (148, 1, 10), (149, 1, 5), (150, 1, 12), (151, 1, 47), (152, 2, 47), (153, 1, 17), (154, 1, 10), (155, 1, 17), (156, 1, 12), (157, 2, 12), (158, 3, 12), (159, 1, 23), (160, 1, 52), (161, 1, 17), (162, 2, 17), (163, 1, 25), (164, 2, 25), (165, 3, 25), (166, 1, 30), (167, 1, 23), (168, 1, 30), (169, 1, 25), (170, 2, 25), (171, 1, 33), (172, 2, 33), (173, 1, 72), (174, 1, 30), (175, 2, 30), (176, 1, 38), (177, 1, 33), (178, 2, 33), (179, 3, 33), (180, 1, 72), (181, 2, 72), (182, 1, 38), (183, 1, 47), (184, 2, 47), (185, 1, 47), (186, 2, 47), (187, 3, 47), (188, 1, 52), (189, 2, 52), (190, 1, 52), (191, 1, 47), (192, 2, 47), (193, 3, 47), (194, 1, 1), (195, 1, 2), (196, 1, 3), (197, 2, 3), (198, 1, 5), (199, 2, 5), (200, 3, 5)]
+private lemma inA230B_sound (p : ℕ) (h : inA230B p = true) : InA230138 p := by
+  simp only [inA230B, Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, hp1⟩, hp2⟩, hp3⟩
+  exact ⟨isPrime10200_sound _ h1 hp1, isPrime10200_sound _ h2 hp2, isPrime10200_sound _ h3 hp3⟩
 
-def good (n : ℕ) : Bool :=
-  T.any fun r => r.1 == n && decide (r.2.1 ≤ r.2.2) && decide (r.2.2 ≤ n - r.2.1 - r.2.2) &&
-    decide (r.2.1 + r.2.2 ≤ n) && g r.2.1 && g r.2.2 && g (n - r.2.1 - r.2.2)
+private def witnesses : List (ℕ × ℕ × ℕ) :=
+  [(1, 1, 1), (1, 1, 2), (1, 1, 3), (1, 2, 3), (1, 1, 5), (1, 2, 5), (1, 3, 5), (2, 3, 5), (1, 5, 5), (1, 1, 10), (1, 2, 10), (1, 1, 12), (1, 2, 12), (1, 3, 12), (2, 3, 12), (1, 5, 12), (1, 1, 17), (1, 2, 17), (1, 3, 17), (2, 3, 17), (1, 5, 17), (2, 5, 17), (1, 1, 23), (1, 2, 23), (1, 1, 25), (1, 2, 25), (1, 3, 25), (1, 12, 17), (1, 5, 25), (1, 1, 30), (1, 2, 30), (1, 3, 30), (1, 1, 33), (1, 2, 33), (1, 3, 33), (1, 12, 25), (1, 5, 33), (1, 1, 38), (1, 2, 38), (1, 3, 38), (1, 12, 30), (1, 5, 38), (2, 5, 38), (1, 12, 33), (1, 23, 23), (1, 17, 30), (1, 1, 47), (1, 2, 47), (1, 3, 47), (2, 3, 47), (1, 5, 47), (1, 1, 52), (1, 2, 52), (1, 3, 52), (1, 23, 33), (1, 5, 52), (1, 25, 33), (1, 12, 47), (1, 30, 30), (1, 23, 38), (1, 10, 52), (1, 25, 38), (1, 12, 52), (2, 12, 52), (1, 33, 33), (2, 33, 33), (1, 30, 38), (1, 17, 52), (1, 23, 47), (1, 33, 38), (1, 25, 47), (1, 1, 72), (1, 2, 72), (1, 3, 72), (1, 38, 38), (1, 5, 72), (2, 5, 72), (3, 5, 72), (1, 33, 47), (2, 33, 47), (1, 10, 72), (2, 10, 72), (1, 12, 72), (1, 33, 52), (2, 33, 52), (3, 33, 52), (5, 12, 72), (1, 17, 72), (1, 38, 52), (2, 38, 52), (3, 38, 52), (5, 17, 72), (1, 47, 47), (1, 23, 72), (2, 23, 72), (1, 25, 72), (2, 25, 72), (1, 47, 52), (2, 47, 52), (1, 1, 100), (1, 2, 100), (1, 3, 100), (1, 1, 103), (1, 2, 103), (1, 3, 103), (2, 3, 103), (1, 1, 107), (1, 2, 107), (1, 3, 107), (2, 3, 107), (1, 5, 107), (1, 10, 103), (2, 10, 103), (1, 12, 103), (2, 12, 103), (1, 10, 107), (2, 10, 107), (1, 12, 107), (1, 17, 103), (2, 17, 103), (3, 17, 103), (1, 23, 100), (1, 17, 107), (1, 25, 100), (1, 23, 103), (2, 23, 103), (1, 25, 103), (2, 25, 103), (1, 23, 107), (2, 23, 107), (1, 25, 107), (1, 30, 103), (2, 30, 103), (3, 30, 103), (1, 1, 135), (1, 2, 135), (1, 1, 137), (1, 2, 137), (1, 3, 137), (1, 38, 103), (1, 5, 137), (2, 5, 137), (1, 1, 143), (1, 2, 143), (1, 3, 143), (1, 10, 137), (1, 5, 143), (1, 12, 137), (1, 47, 103), (2, 47, 103), (1, 17, 135), (1, 10, 143), (1, 17, 137), (1, 12, 143), (2, 12, 143), (3, 12, 143), (1, 23, 135), (1, 52, 107), (1, 17, 143), (2, 17, 143), (1, 25, 137), (2, 25, 137), (3, 25, 137), (1, 30, 135), (1, 23, 143), (1, 30, 137), (1, 25, 143), (2, 25, 143), (1, 33, 137), (2, 33, 137), (1, 72, 100), (1, 30, 143), (2, 30, 143), (1, 38, 137), (1, 33, 143), (2, 33, 143), (3, 33, 143), (1, 72, 107), (2, 72, 107), (1, 38, 143), (1, 47, 135), (2, 47, 135), (1, 47, 137), (2, 47, 137), (3, 47, 137), (1, 52, 135), (2, 52, 135), (1, 52, 137), (1, 47, 143), (2, 47, 143), (3, 47, 143), (1, 1, 192), (1, 2, 192), (1, 3, 192), (2, 3, 192), (1, 5, 192), (2, 5, 192), (3, 5, 192)]
 
-def allok : Bool := (List.range 201).all fun n => decide (n ≤ 2) || good n
+private def checkAll : Bool :=
+  (List.range 198).all (fun i =>
+    let n := i + 3
+    let w := witnesses.getD i (0, 0, 0)
+    0 < w.1 && w.1 ≤ w.2.1 && w.2.1 ≤ w.2.2 && w.1 + w.2.1 + w.2.2 == n &&
+    inA230B (6 * w.1 - 1) && inA230B (6 * w.2.1 - 1) && inA230B (6 * w.2.2 - 1))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-lemma allok_true : allok = true := by decide +kernel
+private lemma checkAll_ok : checkAll = true := by decide +kernel
 
-lemma g_sound (t : ℕ) (h : g t = true) : 0 < t ∧ OMA.S_oeis_a230140.InA230138 (6 * t - 1) := by
-  simp only [g, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩ := h
-  exact ⟨h0, (ptest_iff _).mp h1, (ptest_iff _).mp h2, (ptest_iff _).mp h3⟩
-
-end A230140F
+end OeisA230140H1
 
 theorem OMA.solution : OMA.R_oeis_a230140_R1.H1 := by
-  intro n hn h2
-  have h := A230140F.allok_true
-  simp only [A230140F.allok, List.all_eq_true, List.mem_range, Bool.or_eq_true,
-    decide_eq_true_eq] at h
-  rcases h n (by omega) with h | h
-  · omega
-  · simp only [A230140F.good, List.any_eq_true, Bool.and_eq_true, beq_iff_eq,
-      decide_eq_true_eq] at h
-    obtain ⟨⟨m, x, y⟩, -, ⟨⟨⟨⟨⟨⟨-, hxy⟩, hyz⟩, hs⟩, gx⟩, gy⟩, gz⟩⟩ := h
-    simp only at hxy hyz hs gx gy gz
-    obtain ⟨hx0, hx⟩ := A230140F.g_sound _ gx
-    obtain ⟨-, hy⟩ := A230140F.g_sound _ gy
-    obtain ⟨-, hz⟩ := A230140F.g_sound _ gz
-    exact ⟨x, y, n - x - y, hx0, hxy, hyz, by omega, hx, hy, hz⟩
+  intro n hle hgt
+  have h := List.all_eq_true.mp OeisA230140H1.checkAll_ok (n - 3) (List.mem_range.mpr (by omega))
+  have hneq : n - 3 + 3 = n := by omega
+  dsimp only at h
+  rw [hneq] at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨hx, hxy⟩, hyz⟩, hsum⟩, ha⟩, hb⟩, hc⟩
+  set w := OeisA230140H1.witnesses.getD (n - 3) (0, 0, 0)
+  exact ⟨w.1, w.2.1, w.2.2, hx, hxy, hyz, hsum,
+    OeisA230140H1.inA230B_sound _ ha,
+    OeisA230140H1.inA230B_sound _ hb,
+    OeisA230140H1.inA230B_sound _ hc⟩

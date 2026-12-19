@@ -1,101 +1,60 @@
 import OMAStatements.S_arxiv_2203_11037
 import Mathlib
+open OMA.S_arxiv_2203_11037
 
-open OMA.S_arxiv_2203_11037 in
+private lemma ins (a b : ℕ) (h : a ≤ b+1) : Finset.Icc a (b+1) = insert (b+1) (Finset.Icc a b) := by
+  ext x
+  simp only [Finset.mem_Icc, Finset.mem_insert]
+  omega
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2203_11037.main := by
-  intro w Z hw hZ11 hsupp hrec
-  have key : ∀ N n m, n + m ≤ N → 0 ≤ Z n m ∧ (1 ≤ m → m ≤ n → 0 < Z n m) := by
-    intro N
-    induction N with
-    | zero =>
-      intro n m h
-      have hm : m = 0 := by omega
-      have : Z n m = 0 := hsupp n m (by omega)
-      exact ⟨this.ge, fun h1 _ => by omega⟩
-    | succ N ih =>
-      intro n m h
-      by_cases hin : 1 ≤ m ∧ m ≤ n
-      · by_cases h11 : (n, m) = (1, 1)
-        · simp only [Prod.mk.injEq] at h11
-          obtain ⟨rfl, rfl⟩ := h11
-          exact ⟨hZ11.le, fun _ _ => hZ11⟩
-        · have hr := hrec n m hin.1 hin.2 h11
-          have a := ih (n - 1) m (by omega)
-          have b := ih n (m - 1) (by omega)
-          have hpos : 0 < Z (n - 1) m + Z n (m - 1) := by
-            by_cases hc : m ≤ n - 1
-            · have := a.2 hin.1 hc; linarith [b.1]
-            · have hn2 : 2 ≤ n := by
-                by_contra hh
-                apply h11
-                have : n = 1 := by omega
-                have : m = 1 := by omega
-                subst_vars; rfl
-              have := b.2 (by omega) (by omega); linarith [a.1]
-          have : 0 < Z n m := by rw [hr]; exact mul_pos (hw n m) hpos
-          exact ⟨this.le, fun _ _ => this⟩
-      · have : Z n m = 0 := hsupp n m hin
-        exact ⟨this.ge, fun h1 h2 => absurd ⟨h1, h2⟩ hin⟩
-  have hpos : ∀ n m, 1 ≤ m → m ≤ n → 0 < Z n m := fun n m h1 h2 => (key (n + m) n m le_rfl).2 h1 h2
-  refine ⟨hpos, ?_, ?_⟩
-  · intro n m hm hmn
-    have h11 : (n, m) ≠ (1, 1) := by
-      intro h; simp only [Prod.mk.injEq] at h; omega
-    have hr := hrec n m (by omega) hmn.le h11
-    have p1 := hpos (n - 1) m (by omega) (by omega)
-    have p2 := hpos n (m - 1) (by omega) (by omega)
-    have p3 := hpos (n - 1) (m - 1) (by omega) (by omega)
+  intro w Z hw hb hz hr
+  let rec hp (n m : ℕ) (hm : 1 ≤ m) (hn : m ≤ n) : 0 < Z n m := by
+    by_cases e : (n,m) = (1,1)
+    · simpa [Prod.mk.injEq] using (show 0 < Z n m by obtain ⟨rfl,rfl⟩ := Prod.mk.inj e; exact hb)
+    rw [hr n m hm hn e]
+    apply mul_pos (hw ..)
+    by_cases h : m ≤ n-1
+    · apply add_pos_of_pos_of_nonneg (hp _ _ hm h)
+      by_cases t : 1 ≤ m-1
+      · exact (hp _ _ t (by omega)).le
+      · rw [hz _ _ (by omega)]
+    · rw [hz _ _ (by omega), zero_add]
+      simp only [Prod.mk.injEq] at e
+      apply hp <;> omega
+
+  termination_by n+m
+  decreasing_by all_goals omega
+  refine ⟨hp, ?_, ?_⟩
+  · intro n m hm hn
+    have a := (hp (n-1) m (by omega) (by omega)).ne'
+    have b := (hp n (m-1) (by omega) (by omega)).ne'
+    have c := (hp (n-1) (m-1) (by omega) (by omega)).ne'
     unfold U V
-    rw [hr]
-    constructor
-    · field_simp
-    · field_simp
+    rw [hr n m (by omega) (by omega) (by simp; omega)]
+    constructor <;> field_simp <;> ring
+  have row (k : ℕ) : Z (k+2) 1 = Z 2 1 * ∏ i ∈ Finset.Icc 3 (k+2), w i 1 := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [hr _ 1 (by omega) (by omega) (by simp), hz _ 0 (by simp)]
+      simp only [Nat.add_sub_cancel, add_zero, Nat.reduceSub, Nat.succ_add, Nat.succ_sub_one] at *
+      rw [ins 3 (k+2) (by omega), Finset.prod_insert (by simp), ih]
       ring
-  · -- first column
-    have hcol : ∀ l, 2 ≤ l → Z l 1 = Z 2 1 * ∏ i ∈ Finset.Icc 3 l, w i 1 := by
-      intro l hl
-      induction l, hl using Nat.le_induction with
-      | base => simp
-      | succ l hl ih =>
-        have hr := hrec (l + 1) 1 le_rfl (by omega) (by intro h; simp only [Prod.mk.injEq] at h; omega)
-        rw [hr, Finset.prod_Icc_succ_top (by omega), show l + 1 - 1 = l by omega,
-          hsupp (l + 1) (1 - 1) (by omega), add_zero, ih]
-        ring
-    have h22 : Z 2 2 = w 2 2 * Z 2 1 := by
-      rw [hrec 2 2 (by norm_num) le_rfl (by decide), hsupp 1 2 (by omega)]
-      norm_num
-    have hsec : ∀ k : ℕ, Z (k + 2) 2 =
-        ∑ l ∈ Finset.Icc 2 (k + 2), Z l 1 * ∏ j ∈ Finset.Icc l (k + 2), w j 2 := by
-      intro k
-      induction k with
-      | zero => simp [h22]; ring
-      | succ k ih =>
-        have hr : Z (k + 2 + 1) 2 = w (k + 2 + 1) 2 * (Z (k + 2) 2 + Z (k + 2 + 1) 1) := by
-          have := hrec (k + 2 + 1) 2 (by omega) (by omega)
-            (by intro h; simp only [Prod.mk.injEq] at h; omega)
-          simpa using this
-        rw [show k + 1 + 2 = k + 2 + 1 by ring, hr, ih,
-          Finset.sum_Icc_succ_top (show 2 ≤ k + 2 + 1 by omega)
-            (fun l => Z l 1 * ∏ j ∈ Finset.Icc l (k + 2 + 1), w j 2),
-          Finset.Icc_self, Finset.prod_singleton]
-        have : ∀ l ∈ Finset.Icc 2 (k + 2),
-            Z l 1 * ∏ j ∈ Finset.Icc l (k + 2 + 1), w j 2 =
-              (Z l 1 * ∏ j ∈ Finset.Icc l (k + 2), w j 2) * w (k + 2 + 1) 2 := by
-          intro l hl
-          rw [Finset.mem_Icc] at hl
-          rw [Finset.prod_Icc_succ_top (by omega)]
-          ring
-        rw [Finset.sum_congr rfl this, ← Finset.sum_mul]
-        ring
-    intro k
-    have p21 := hpos 2 1 (by norm_num) (by norm_num)
-    have pw := hw 2 2
-    rw [add_comm 2 k, hsec k, h22]
-    have : ∀ l ∈ Finset.Icc 2 (k + 2), Z l 1 * ∏ j ∈ Finset.Icc l (k + 2), w j 2 =
-        Z 2 1 * ((∏ i ∈ Finset.Icc 3 l, w i 1) * ∏ j ∈ Finset.Icc l (k + 2), w j 2) := by
-      intro l hl
-      rw [Finset.mem_Icc] at hl
-      rw [hcol l hl.1]
+  have diag : Z 2 2 = w 2 2 * Z 2 1 := by
+    rw [hr 2 2 (by decide) (by decide) (by decide), hz 1 2 (by decide)]; simp
+  have form (k : ℕ) : Z (k+2) 2 = Z 2 1 * ∑ l ∈ Finset.Icc 2 (k+2), (∏ i ∈ Finset.Icc 3 l, w i 1) * ∏ j ∈ Finset.Icc l (k+2), w j 2 := by
+    induction k with
+    | zero => simpa [mul_comm] using diag
+    | succ k ih =>
+      rw [hr _ 2 (by omega) (by omega) (by simp), row, Nat.succ_add, ins 2 (k+2) (by omega), Finset.sum_insert (by simp)]
+      simp only [Nat.succ_sub_one, Nat.add_sub_cancel, Nat.reduceSub, Finset.Icc_self, Finset.prod_singleton, ih]
+      have eq : ∀ l ∈ Finset.Icc 2 (k+2), (∏ j ∈ Finset.Icc l (k+2+1), w j 2) = w (k+2+1) 2 * ∏ j ∈ Finset.Icc l (k+2), w j 2 := by
+        intro l hl
+        rw [ins l (k+2) (by have := (Finset.mem_Icc.mp hl).2; omega), Finset.prod_insert (by simp)]
+      rw [Finset.sum_congr rfl (fun l hl => congrArg (fun x => (∏ i ∈ Finset.Icc 3 l, w i 1)*x) (eq l hl))]
+      simp_rw [mul_left_comm _ (w (k+2+1) 2) _, ← Finset.mul_sum]
       ring
-    rw [Finset.sum_congr rfl this, ← Finset.mul_sum]
-    field_simp
+  intro k
+  rw [Nat.add_comm 2 k, form, diag]
+  field_simp [(hw 2 2).ne', (hp 2 1 (by decide) (by decide)).ne']

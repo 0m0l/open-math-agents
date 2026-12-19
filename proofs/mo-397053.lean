@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_397053
-import Mathlib
 
 /-!
 # The orbit of `(0, 1)` under `(a, b) ↦ (b, a + b)` is the Fibonacci sequence
@@ -7,7 +6,6 @@ import Mathlib
 Induction on `n`, using `fib (n + 2) = fib n + fib (n + 1)`.
 -/
 
-open OMA.S_mo_397053 in
 theorem OMA.solution : type_of% @OMA.S_mo_397053.main := by
   intro n
   induction n with

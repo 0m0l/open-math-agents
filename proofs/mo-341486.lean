@@ -35,56 +35,22 @@ theorem wb_count_eq {G : Type*} [Group G] (S : Finset G) (H : Subgroup G) (n : �
   congr
 
 theorem wb_one_mem {G : Type*} [Group G] (S : Finset G) (n : ℕ) : (1 : G) ∈ ball S n := by
-  induction n with
-  | zero =>
-    unfold ball
-    rw [pow_zero]
-    exact Finset.mem_one.mpr rfl
-  | succ n ih =>
-    rw [wb_add]
-    have h1 : (1 : G) ∈ ball S 1 := by
-      unfold ball
-      rw [pow_one]
-      exact Finset.mem_insert_self _ _
-    have := Finset.mul_mem_mul ih h1
-    rwa [mul_one] at this
+  exact Finset.one_mem_pow (Finset.mem_insert_self ..)
 
 theorem wb_mono {G : Type*} [Group G] (S : Finset G) {r s : ℕ} (h : r ≤ s) :
     ball S r ⊆ ball S s := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-  intro x hx
-  rw [wb_add]
-  have := Finset.mul_mem_mul hx (wb_one_mem S k)
-  rwa [mul_one] at this
+  exact Finset.pow_subset_pow_right (Finset.mem_insert_self ..) h
 
 theorem wb_card_add_le {G : Type*} [Group G] (S : Finset G) (r s : ℕ) :
     (ball S (r + s)).card ≤ (ball S r).card * (ball S s).card := by
   rw [wb_add]
   exact Finset.card_mul_le
 
-theorem wb_inv_mem_one {G : Type*} [Group G] (S : Finset G) {x : G} (hx : x ∈ ball S 1) :
-    x⁻¹ ∈ ball S 1 := by
-  unfold ball at hx ⊢
-  rw [pow_one] at hx ⊢
-  simp only [Finset.mem_insert, Finset.mem_union, Finset.mem_image] at hx ⊢
-  rcases hx with rfl | hx | ⟨s, hs, rfl⟩
-  · left; simp
-  · right; right; exact ⟨x, hx, rfl⟩
-  · right; left; simpa using hs
-
 theorem wb_inv_mem {G : Type*} [Group G] (S : Finset G) (n : ℕ) {x : G} (hx : x ∈ ball S n) :
     x⁻¹ ∈ ball S n := by
-  induction n generalizing x with
-  | zero =>
-    unfold ball at hx ⊢
-    rw [pow_zero] at hx ⊢
-    rw [Finset.mem_one] at hx ⊢
-    rw [hx, inv_one]
-  | succ n ih =>
-    rw [wb_add] at hx
-    obtain ⟨y, hy, z, hz, rfl⟩ := Finset.mem_mul.mp hx
-    rw [mul_inv_rev, add_comm, wb_add]
-    exact Finset.mul_mem_mul (wb_inv_mem_one S hz) (ih hy)
+  have hi := Finset.inv_mem_inv hx
+  simpa [ball, ← inv_pow, Finset.inv_def, Finset.image_union, Finset.image_image,
+    Function.comp_def, Finset.union_comm] using hi
 
 theorem wb_exists_mem {G : Type*} [Group G] (S : Finset G)
     (hS : Subgroup.closure (S : Set G) = ⊤) (g : G) : ∃ n, g ∈ ball S n := by

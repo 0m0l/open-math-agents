@@ -1,42 +1,51 @@
 import OMAStatements.S_arxiv_2607_14837
 import Mathlib
-
-open MvPolynomial OMA.S_arxiv_2607_14837
-
-private lemma graphHom {n : ℕ} (G : SimpleGraph (Fin n)) : (graphPolynomial G).IsHomogeneous (orderedEdges G).card := by
-  unfold graphPolynomial
-  simpa using (MvPolynomial.IsHomogeneous.prod (s := orderedEdges G) (φ := fun e : Fin n × Fin n => X (R := ℚ) e.1 - X e.2) (n := fun _ => 1) (fun e _ => (isHomogeneous_X ℚ e.1).sub (isHomogeneous_X ℚ e.2)))
-
+open MvPolynomial OMA.S_arxiv_2607_14837 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2607_14837.main := by
   classical
   intro n G t ht C L hL
-  let U := Finset.univ.biUnion L
-  let enc (a : U) : ℚ := ((Fintype.equivFin U a).val : ℚ)
-  have hinj : Function.Injective enc := by
-    intro a b h
-    apply (Fintype.equivFin U).injective
-    apply Fin.ext
-    simp_all [U, enc, orderedEdges, graphPolynomial]
-  let f (a : C) := if h : a ∈ U then enc ⟨a,h⟩ else 0
-  have hf (i : Fin n) : Set.InjOn f (L i) := by
+  have hhom : (graphPolynomial G).IsHomogeneous (orderedEdges G).card := by
+    unfold graphPolynomial
+    have := MvPolynomial.IsHomogeneous.prod (orderedEdges G) (fun e => (X e.1 - X e.2 : MvPolynomial (Fin n) ℚ)) (fun _ => 1)
+      (fun e _ => (isHomogeneous_X ℚ e.1).sub (isHomogeneous_X ℚ e.2))
+    simpa using this
+  have hne : graphPolynomial G ≠ 0 := by
+    intro h; apply ht; simp [h]
+  have hdeg : (graphPolynomial G).totalDegree = t.degree := by
+    rw [hhom.totalDegree hne]
+    have := hhom ht
+    rw [Finsupp.degree_eq_weight_one]; exact this.symm
+  let U : Finset C := Finset.univ.biUnion L
+  let g : C → ℚ := fun c => if h : c ∈ U then ((U.equivFin ⟨c, h⟩ : ℕ) : ℚ) else 0
+  have ginj : Set.InjOn g U := by
     intro a ha b hb hab
-    have h₁ : a ∈ U := Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, ha⟩
-    have h₂ : b ∈ U := Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, hb⟩
-    exact congrArg Subtype.val (hinj (by simpa [f,h₁,h₂] using hab) : (⟨a,h₁⟩ : U) = ⟨b,h₂⟩)
-  have hd : (graphPolynomial G).totalDegree = t.degree := by
-    have h := graphHom G
-    exact (h.totalDegree (by intro hz; simp [hz] at ht)).trans (by simpa [Finsupp.weight_apply, Finsupp.degree_apply, Finsupp.sum] using (h ht).symm)
-  obtain ⟨x, hx, hn⟩ := combinatorial_nullstellensatz_exists_eval_nonzero (graphPolynomial G) t ht hd (fun i => (L i).image f) (by intro i; rw [Finset.card_image_of_injOn (hf i)]; exact hL i)
-  choose c hc he using fun i => Finset.mem_image.mp (hx i)
+    have ha' : a ∈ U := ha
+    have hb' : b ∈ U := hb
+    simp only [g, dif_pos ha', dif_pos hb'] at hab
+    have := Nat.cast_injective (R := ℚ) hab
+    have := U.equivFin.injective (Fin.ext this)
+    simpa using this
+  have hsub : ∀ i, L i ⊆ U := fun i => Finset.subset_biUnion_of_mem L (Finset.mem_univ i)
+  obtain ⟨s, hs, hev⟩ := combinatorial_nullstellensatz_exists_eval_nonzero (graphPolynomial G) t ht hdeg
+    (fun i => (L i).image g) (fun i => by
+      rw [Finset.card_image_of_injOn (ginj.mono (hsub i))]; exact hL i)
+  have hex : ∀ i, ∃ a ∈ L i, g a = s i := fun i => by
+    simpa using hs i
+  choose c hc hgc using hex
   refine ⟨SimpleGraph.Coloring.mk c ?_, hc⟩
-  intro i j hij eqc
-  have eqx : x i = x j := (he i).symm.trans ((congrArg f eqc).trans (he j))
-  apply hn
-  simp only [graphPolynomial, map_prod, map_sub, eval_X]
-  rcases lt_or_gt_of_ne hij.ne with h | h
-  · apply Finset.prod_eq_zero (i := (i,j))
-    · simp [orderedEdges,h,hij]
-    · exact sub_eq_zero.mpr eqx
-  · apply Finset.prod_eq_zero (i := (j,i))
-    · simp [orderedEdges,h,hij.symm]
-    · exact sub_eq_zero.mpr eqx.symm
+  intro a b hab heq
+  have hne2 : s a ≠ s b := by
+    intro h
+    apply hev
+    unfold graphPolynomial
+    rw [map_prod]
+    rcases lt_or_gt_of_ne hab.ne with hlt | hlt
+    · apply Finset.prod_eq_zero (i := (a, b))
+      · simp [orderedEdges, hlt, hab]
+      · simp [h]
+    · apply Finset.prod_eq_zero (i := (b, a))
+      · simp [orderedEdges, hlt, hab.symm]
+      · simp [h]
+  apply hne2
+  rw [← hgc a, ← hgc b]
+  simp only [heq]
