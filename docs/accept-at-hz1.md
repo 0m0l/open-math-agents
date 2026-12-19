@@ -55,7 +55,7 @@ Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
 The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.py` on Julian's `pr-ingest-r8`,
 `.github/workflows/pr-ingest.yml`; the contract is his `docs/pr-ledger-put.md`) pushes per path the earliest OPEN pull
 request into D1 (`pr_ledger_paths`; state in `pr_ledger_head`, rows of a generation in flight in `pr_ledger_stage`:
-migration `0011_pr_ledger_r8.sql`, also created on first use). `pr_ledger_state` (0006) and `pr_ledger` (0003) are unused.
+migration `0009_pr_ledger_r8.sql`, also created on first use). `pr_ledger_state` (0006) and `pr_ledger` (0003) are unused.
 
 ```json
 {"action": "pr_ledger_put", "oidc": "<pr-ingest.yml or batch-pr.yml OIDC token on main>",
@@ -89,9 +89,9 @@ migration `0011_pr_ledger_r8.sql`, also created on first use). `pr_ledger_state`
   `earlier_pr` when the path's open PR was filed at or before the receipt was received.
 - Checked against r8 (fef77c27): r8's own sender tests (`tests/test_pr_ledger.py`) run with every FakeSite post also
   answered by this receiver (a local bridge, no network): no difference in any answer, 409, state or row.
-- Migration numbers: D1 `migrations/submissions/` 0005, 0006 and 0011 here; claude/hz-accept-lane-r6 has 0004 and
-  0007/0008 (renumbered from hz-accept-lane-r3's 0009/0010, which may already exist somewhere: 0011 is free on every
-  branch); 039/040 are Postgres (another directory and database).
+- Migration numbers: D1 `migrations/submissions/` 0005, 0006 and 0009 here; claude/hz-accept-lane-r6 (e9c582d, built
+  on a29ee11) holds 0002-0008 in one sequence (0007 sub_lane_skip, 0008 sub_lane_skip2), so 0009 is the next free;
+  039/040 are Postgres (another directory and database).
 
 ## Round 3 (Julian's review of claude/shadow-accept-r2 @ a29ee11)
 

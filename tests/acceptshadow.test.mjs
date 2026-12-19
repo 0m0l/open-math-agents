@@ -98,8 +98,8 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   assert.deepEqual(objs([MIG, MIG5]), objs(ACCEPT_SCHEMA));
   const lcols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return ["pr_ledger_paths", "pr_ledger_head", "pr_ledger_stage"].map((n) => db.prepare(`PRAGMA table_info(${n})`).all().map((x) => ({ ...x }))); };
   const MIG6 = readFileSync(new URL("../migrations/submissions/0006_pr_ledger_put.sql", import.meta.url), "utf8");
-  const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_r8.sql", import.meta.url), "utf8");
-  assert.deepEqual(lcols([MIG6, MIG11]), lcols(PR_LEDGER_SCHEMA));
+  const MIG9 = readFileSync(new URL("../migrations/submissions/0009_pr_ledger_r8.sql", import.meta.url), "utf8");
+  assert.deepEqual(lcols([MIG6, MIG9]), lcols(PR_LEDGER_SCHEMA));
   assert.deepEqual(lcols(PR_LEDGER_SCHEMA).map((c) => c.length), [5, 11, 4]);
 });
 

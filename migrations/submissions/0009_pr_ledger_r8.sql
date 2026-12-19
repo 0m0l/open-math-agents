@@ -8,12 +8,13 @@
 --                    written and is left in place (no DROP).
 --   pr_ledger_stage  a generation's rows until its final chunk (r2 review P1-c): they reach pr_ledger_paths only in the
 --                    transaction that completes the generation.
--- Numbered 0011: 0005 and 0006 are this branch's; claude/hz-accept-lane uses 0004, and 0009/0010 (r3) renumbered to
--- 0007/0008 (r6): 0011 collides with neither numbering. Needs nothing else applied first (pr_ledger_paths is 0006's).
+-- Numbered 0009: claude/hz-accept-lane-r6 (e9c582d, built on this branch's a29ee11) holds 0002-0008 in one sequence
+-- (0005 and 0006 this branch's, 0007 sub_lane_skip, 0008 sub_lane_skip2); 0009 is the next free number. Needs nothing
+-- else applied first (pr_ledger_paths is 0006's).
 -- The action also creates both on first use (only while OMA_ACCEPT_SHADOW or OMA_ACCEPT_CREDIT is "1"), so applying this
 -- is optional. Idempotent and additive only (IF NOT EXISTS; no DROP, no ALTER, no data). Apply (owner, once), before the
 -- PR ingester's first put:
---   npx wrangler d1 execute oma-submissions --remote --file migrations/submissions/0011_pr_ledger_r8.sql
+--   npx wrangler d1 execute oma-submissions --remote --file migrations/submissions/0009_pr_ledger_r8.sql
 -- It belongs to the submissions database only: never run it against oma-catalog or lts-bio-desk.
 CREATE TABLE IF NOT EXISTS pr_ledger_head (k INTEGER PRIMARY KEY CHECK (k = 1), gen INTEGER NOT NULL, next_part INTEGER NOT NULL,
      gen_parts INTEGER NOT NULL, gen_seed INTEGER NOT NULL, gen_base INTEGER, done_gen INTEGER NOT NULL, seeded INTEGER NOT NULL,
