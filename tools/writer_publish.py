@@ -3093,8 +3093,7 @@ class SolePublisher:
         not here, so its deadline runs even when nothing could be asked of GitHub since this process started."""
         try:
             eligible = self.expire_fetch_waits(self.select(width, False))
-            self.hold_lanes(self.lanes)   # (the selection's [batch]/[site] rows: their waits start and run offline too)
-            self.expire_lane_waits()
+            self.hold_lanes(self.lanes)   # (the selection's [batch]/[site] rows: waits start, run and end offline too)
             if eligible:
                 wanted = {row[name] for row in eligible for name in ('head', 'checked_base')}
                 present = local_commits(self.repo, wanted)
@@ -3140,9 +3139,13 @@ class SolePublisher:
 
     def prepare(self, width, refresh=False):
         """Rows ready for the next turn at self.tips[MAIN]. Checks are cached by (main, review_inputs): only rows new
-        since the last pass are checked, and only a main moved by another writer invalidates the plan."""
+        since the last pass are checked, and only a main moved by another writer invalidates the plan. Lane waits at
+        their deadline go back first, on every pass (100640b expired them only on a pass without tips: with main moving
+        and the candidate fetches refused, a turn held its lane rows (hold_lanes) and kept its tips, and 90 of 120
+        lane rows went past their deadline without one going back)."""
         eligible = self.select(width, refresh)
         try:
+            self.expire_lane_waits()
             return self._prepare(width, eligible)
         finally:
             self.save_fetch_waits()
@@ -3718,7 +3721,9 @@ class SolePublisher:
     def hold_lanes(self, rows):
         """Lane rows that cannot be fetched now (the backoff, a 429 stop, main not here): a wait starts for each well
         formed one whose inputs are not here, so its FETCH_DEFER_LIMIT deadline runs even while nothing can be asked
-        of GitHub (b981821 recorded none: 120 lane rows an hour stayed undecided). Kept at once."""
+        of GitHub (b981821 recorded none: 120 lane rows an hour stayed undecided). Kept at once. Then the waits at their
+        deadline go back (expire_lane_waits): a turn that holds its lane rows (main not here, the budget blocked) keeps
+        its tips, so the pass without tips that 100640b expired them on may not come for the rest of the hour."""
         waits = getattr(self, 'lane_waits', None)
         if waits is None:
             waits = self.lane_waits = {}
@@ -3734,6 +3739,7 @@ class SolePublisher:
             started = True
         if started:
             self.save_fetch_waits()
+        self.expire_lane_waits()
 
     def reconcile_lane_waits(self, now, shown=frozenset(), force=False):
         """{wait_key: row} of the lane waits whose offer is still undecided, from the store's waiting() lane rows, read
@@ -3754,10 +3760,12 @@ class SolePublisher:
         return {key: stored[key] for key in waits if key in stored}
 
     def expire_lane_waits(self):
-        """Lane waits at their deadline when no turn checks them (offline under the backoff, before the ls-remote):
-        each is checked against the store first (reconcile_lane_waits); a row whose inputs are still not here goes back
-        to its lane (objects-missing, checked-base-missing; a malformed one with its reason), and its wait ends once
-        the return is confirmed. Inputs here meanwhile: the wait ends, the row stays for the next turn."""
+        """Lane waits at their deadline, on every pass whether or not a turn checks them (prepare(), hold_lanes(), and
+        before the ls-remote of a pass without tips): each is checked against the store first (reconcile_lane_waits);
+        a row whose inputs are still not here goes back to its lane (objects-missing, checked-base-missing; a malformed
+        one with its reason), and its wait ends once the return is confirmed. Inputs here meanwhile: the wait ends, the
+        row stays for the next turn. Store and local reads only (no GitHub), and the store only when a wait is due or
+        every FETCH_RECONCILE seconds."""
         waits = getattr(self, 'lane_waits', None)
         if not waits:
             return

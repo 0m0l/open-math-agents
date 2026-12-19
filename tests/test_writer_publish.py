@@ -3499,6 +3499,71 @@ class SolePublisherTest(PublisherTest):
         restarted.heartbeat.stop()
         publisher.heartbeat.stop()
 
+    def test_an_hour_of_http_429_on_candidate_fetches_with_main_moving_returns_every_lane_row_at_its_deadline(self):
+        """(r5, item 2) 100640b expired lane waits only on a pass without tips. ls-remote answers and main moves, and
+        every candidate fetch gets HTTP 429: each turn found main not here under the backoff, held its lane rows and
+        kept its tips, so no lane wait expired (90 of 120 went past their deadline, none returned). They now expire
+        on every pass: each row goes back FETCH_DEFER_LIMIT after its wait started, give or take a pass."""
+        publisher, cold = self.cold_publisher()
+        start = time.time()
+        self.use(int(start) + 7200)
+        test, arrived, started, returned, calls = self, [], {}, {}, dict(ls_remote=0, fetch=0, tips=0)
+        moves = []
+        real_git, real_fetch = writer.git, writer.fetch_refs
+
+        def git(repo, *args, **options):
+            if 'ls-remote' in args:
+                calls['ls_remote'] += 1
+            return real_git(repo, *args, **options)
+
+        def fetch(repo, refs, **options):
+            if set(refs) <= set(writer.REFS):
+                calls['tips'] += 1
+                return real_fetch(repo, refs, **options)   # main's objects come.
+            calls['fetch'] += 1
+            raise subprocess.CalledProcessError(128, ['timeout', 'git', 'fetch', 'origin', *refs], stderr=self.REFUSAL)
+
+        def store(sql, **options):
+            if 'merger_handoff.return_lane(' in sql:
+                for number in _re.search(r'ARRAY\[([0-9,]*)\]', sql)[1].split(','):
+                    returned[int(number)] = test.clock.now - start
+            return self.fake(sql)
+
+        def tick(seconds):
+            for key, first in publisher.lane_waits.items():
+                started.setdefault(key[0], first - start)
+            while len(arrived) < 120 and 15 + 30 * len(arrived) <= seconds:
+                row = test.lane_row(len(arrived), 15 + 30 * len(arrived))
+                test.fake.rows[row['id']] = row
+                arrived.append(15 + 30 * len(arrived))
+            if seconds >= 60 * (len(moves) + 1):   # Another writer moves main every minute.
+                test.move_main()
+                moves.append(seconds)
+        out = self.simulated_hour(publisher, start, git=git, fetch=fetch, store=store, tick=tick)
+        late = sorted(n for n, first in started.items() if first + writer.FETCH_DEFER_LIMIT + 20 < 3600
+                      and n not in returned)
+        overdue = [at - started[n] - writer.FETCH_DEFER_LIMIT for n, at in returned.items()]
+        print(f'\n  candidate fetches refused, main moving: {len(started)} lane waits, {len(returned)} returned '
+              f'({sum(1 for s in overdue if s > 20)} more than 20 s after their deadline, the latest '
+              f'{max(overdue, default=0):.0f} s), {len(late)} past their deadline not returned; GitHub calls/h: '
+              f'ls-remote {calls["ls_remote"]}, candidate fetch {calls["fetch"]}, tips fetch {calls["tips"]}',
+              file=sys.stderr)
+        self.assertEqual(len(arrived), 120)
+        self.assertGreaterEqual(len(moves), 50)
+        self.assertIn('main moved by another writer', out)
+        self.assertEqual(late, [])
+        due = {n for n, first in started.items() if first + writer.FETCH_DEFER_LIMIT + 20 < 3600}
+        self.assertGreaterEqual(len(due), 80)
+        self.assertTrue(due <= set(returned), sorted(due - set(returned)))
+        for row_id, at in returned.items():
+            first = started[row_id]
+            self.assertTrue(first + writer.FETCH_DEFER_LIMIT <= at <= first + writer.FETCH_DEFER_LIMIT + 20,
+                            (row_id, first, at))
+            self.assertEqual(self.fake.rows[row_id]['disposition'], 'returned')
+        self.assertTrue(all(self.fake.rows[row_id]['disposition'] is None
+                            for row_id in started if row_id not in returned))
+        self.assertLessEqual(calls['fetch'], 30, calls)   # (the backoff still bounds the candidate fetches)
+
     def test_status_line_every_interval(self):
         import io
         publisher = writer.SolePublisher.__new__(writer.SolePublisher)
