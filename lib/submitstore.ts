@@ -592,6 +592,39 @@ function observedSecond(t: string, now: Date): string {
 export const MAIN_HIST_KEEP = 500;
 const mainFresh = (c: string, t: string) => `NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND observed_at IS NOT NULL AND
   (observed_at > ${t} OR (observed_at = ${t} AND COALESCE(NULLIF(obs_commit, ''), commit_sha) <> ${c})))`;
+/**
+ * The PR ledger's head and staging tables (contract 10: lib/acceptshadow.ts PR_LEDGER_SCHEMA and PR_LEDGER_EPOCH_ALTER,
+ * the same statements; this module imports no values, tests/mainindex.test.mjs checks that they agree), created here
+ * before a full load or an invalidation of the index of main resets the ledger (ledgerMainReset).
+ */
+export const PR_LEDGER_HEAD_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_head (k INTEGER PRIMARY KEY CHECK (k = 1), gen INTEGER NOT NULL, next_part INTEGER,
+     gen_parts INTEGER NOT NULL, gen_seed INTEGER NOT NULL, gen_base INTEGER, done_gen INTEGER NOT NULL, seeded INTEGER NOT NULL,
+     through_at TEXT, op TEXT, invalid_reason TEXT, invalid_at TEXT, updated_at TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0)`;
+export const PR_LEDGER_STAGE_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_stage (gen INTEGER NOT NULL, path TEXT NOT NULL, filing_at TEXT, pr INTEGER,
+     merged INTEGER NOT NULL, blob TEXT, PRIMARY KEY (gen, path)) WITHOUT ROWID`;
+const PR_LEDGER_EPOCH_ALTER_SQL = "ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0";
+/** The head's invalid_reason when the index of main is loaded in full (main_sync reset) or invalidated (main_invalidate). */
+export const LEDGER_RESET_RELOAD = "main-reload", LEDGER_RESET_REWIND = "main-rewind";
+/**
+ * The PR ledger made UNKNOWN, as its own invalidate does (lib/acceptshadow.ts prLedgerPut, contract 10): seeded = 0, no
+ * generation open (next_part NULL; a seed or delta in flight is dead: its op is no longer the head's, its staged rows
+ * go), epoch + 1 (every chunk prepared before it is refused stale_epoch); the head created when there is none (epoch 1:
+ * a first seed read before it is refused too). gen, done_gen, through_at and the rows are kept: unknown until the
+ * sender's next seed completes. Review P1-2 (Codex + Neon, 19 Dec 2026): after main was rewound, a retired merged path
+ * read free until the sender's next cycle; so every full load of the index (main_sync reset: main rewritten, rolled
+ * back, or a takeover) and every invalidation (main_invalidate) runs these IN ITS OWN BATCH, under `cond` (SQL: true
+ * when the index's write applies; parameters op, reason and at: SQL placeholders).
+ */
+function ledgerMainReset(cond: string, op: string, reason: string, at: string): string[] {
+  return [
+    `INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, op,
+        invalid_reason, invalid_at, updated_at, epoch)
+       SELECT 1, 0, NULL, 0, 0, NULL, 0, 0, NULL, ${op}, ${reason}, ${at}, ${at}, 1 WHERE ${cond}
+     ON CONFLICT (k) DO UPDATE SET seeded = 0, next_part = NULL, op = excluded.op, invalid_reason = excluded.invalid_reason,
+       invalid_at = excluded.invalid_at, updated_at = excluded.updated_at, epoch = pr_ledger_c9_head.epoch + 1`,
+    `DELETE FROM pr_ledger_c9_stage WHERE ${cond}`,
+  ];
+}
 /** The batch a deferral reason waits behind (tools/site_batch.sh's filing-order reasons): group 1, its number. */
 export const BLOCKER_RE = /^(?:an earlier open batch from another author|an open batch from another author opened before this file was received) \(#([1-9][0-9]{0,8})\)/;
 /** The two filing-order reasons (tools/site_batch.sh), up to the batch's number: the ranges blockingBatches reads. */
@@ -620,6 +653,7 @@ export const DEPENDENT_WAIT_RE = /^its ((?:statements|reductions)\/[A-Za-z0-9_.'
 export const ORDER_HOLD_SECONDS = 3600, ORDER_HOLD_SCAN = 5000, ORDER_HOLD_WEEK_MARGIN = 2 * 3600, HOLD_CHUNK = 500;
 export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
+  private ledgerReady: Promise<void> | null = null;
   private countsMem: { at: number; counts: Record<string, number> } | null = null;
   private countsLoading: Promise<Record<string, number>> | null = null;
   private db: D1Like;
@@ -637,6 +671,16 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     this.prereqDeps = opts.prereqHold ?? null;
     this.loneHours = opts.keepLoneHours && opts.keepLoneHours > 0 ? opts.keepLoneHours : KEEP_LONE_HOURS;
     this.maxHours = opts.keepMaxHours && opts.keepMaxHours > 0 ? opts.keepMaxHours : KEEP_MAX_HOURS;
+  }
+  /** The PR ledger's head and staging tables (PR_LEDGER_HEAD_DDL), its epoch column added when missing: once per instance. */
+  private ensureLedgerHead(): Promise<void> {
+    this.ledgerReady ??= (async () => {
+      await this.db.batch([PR_LEDGER_HEAD_DDL, PR_LEDGER_STAGE_DDL].map((s) => this.db.prepare(s)));
+      try { await this.db.prepare("SELECT epoch FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
+        try { await this.db.prepare(PR_LEDGER_EPOCH_ALTER_SQL).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+      }
+    })().catch((e) => { this.ledgerReady = null; throw e; });
+    return this.ledgerReady;
   }
   init() {
     this.ready ??= (async () => {
@@ -2623,6 +2667,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     const applies = r.reset ? `(${applies0} AND ${mainFresh("?1", "?9")})`
       : r.seq === 1 ? `(${applies0} AND (EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha = ?1) OR ${mainFresh("?1", "?9")}))`
       : applies0;
+    if (r.reset) await this.ensureLedgerHead();   // (a full load resets the PR ledger in its own batch: its tables exist first)
     const all = "COALESCE(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) IS NOT NULL";   // (every parameter named in each statement: D1 counts them)
     const applied = `EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND sync_id = ?4 AND seq = ?5 AND (pending = ?1 OR (pending IS NULL AND commit_sha = ?1)))`;
     // (a chunk already applied is never applied again, even where it would apply: a retried one-chunk sync of the commit
@@ -2640,6 +2685,10 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // (a full load: main may have been rewritten or rolled back since the commits main_sync_hist holds, which are then
       // not all ancestors of what this load publishes: the history starts again from it; review r7 P2)
       stmts.push(this.db.prepare("DELETE FROM main_sync_hist"));
+      // (and the PR ledger unknown until the sender seeds again against this main, in this same transaction: the guard
+      // above fails all of it when the chunk does not apply, so a refused or retried chunk resets nothing; review P1-2)
+      const [head, stage] = ledgerMainReset("true", "?1", "?2", "?3");
+      stmts.push(this.db.prepare(head).bind(crypto.randomUUID(), LEDGER_RESET_RELOAD, at), this.db.prepare(stage));
     } else if (r.seq === 1 && !confirm) {
       stmts.push(this.db.prepare(`UPDATE main_sync SET pending = ?1, pending_at = ?2, sync_id = ?4, seq = 1, ${observe} WHERE k = 1`)
         .bind(r.commit, at, observed, r.syncId));
@@ -2696,21 +2745,28 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     }
   }
   /**
-   * The index invalidated (lib/mainindex.ts MainIndexStore.mainInvalidate): one conditional UPDATE, so one transaction.
+   * The index invalidated (lib/mainindex.ts MainIndexStore.mainInvalidate): one conditional UPDATE, in one transaction.
    * Only the generation the job read (commit, gen, no sync in progress), and only from an observation of main (r.main)
    * strictly newer than the record's (mainFresh): commit_sha '' (no index: nothing reads or decides on it), gen + 1, the
    * observation recorded, and main_sync_hist emptied in the same transaction (main rolled back: the commits recorded
-   * after the older tip are not on main any more; review r7 P2). "ok" also when it is already done by this very
-   * observation (a retry).
+   * after the older tip are not on main any more; review r7 P2), and the PR ledger made unknown (ledgerMainReset:
+   * seeded 0, epoch + 1; review P1-2) under the very condition of the UPDATE. "ok" also when it is already done by this
+   * very observation (a retry, which resets nothing again).
    */
   async mainInvalidate(r: MainInvalidateRequest, now: Date): Promise<MainSyncResult> {
     await this.init();
     const observed = observedSecond(r.observedAt, now);
+    await this.ensureLedgerHead();
     // (?1 the commit observed, ?2 when; ?3 ?4 the generation read)
+    const applies = `k = 1 AND pending IS NULL AND commit_sha = ?3 AND gen = ?4 AND ?3 <> ?1 AND ${mainFresh("?1", "?2")}`;
+    // (first, while main_sync still holds the generation read: the PR ledger unknown exactly when the UPDATE below
+    // invalidates, so a retry, which finds the index already invalidated, does not reset it again; review P1-2)
+    const [head, stage] = ledgerMainReset(`EXISTS (SELECT 1 FROM main_sync WHERE ${applies})`, "?5", "?6", "?7");
     const res = await this.db.batch([
+      this.db.prepare(head).bind(r.main, observed, r.commit, r.gen, crypto.randomUUID(), LEDGER_RESET_REWIND, now.toISOString()),
+      this.db.prepare(stage).bind(r.main, observed, r.commit, r.gen),
       this.db.prepare(
-        `UPDATE main_sync SET commit_sha = '', synced_at = '', gen = gen + 1, observed_at = ?2, obs_commit = ?1
-           WHERE k = 1 AND pending IS NULL AND commit_sha = ?3 AND gen = ?4 AND ?3 <> ?1 AND ${mainFresh("?1", "?2")}`,
+        `UPDATE main_sync SET commit_sha = '', synced_at = '', gen = gen + 1, observed_at = ?2, obs_commit = ?1 WHERE ${applies}`,
       ).bind(r.main, observed, r.commit, r.gen),
       // (only when the UPDATE above invalidated: the record now holds no index, from exactly this observation)
       this.db.prepare(
@@ -2718,7 +2774,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
            AND obs_commit = ?1 AND observed_at = ?2 AND gen = ?3 + 1)`,
       ).bind(r.main, observed, r.gen),
     ]);
-    const n = changes(res[0]);
+    const n = changes(res[2]);
     if (n > 0) return "ok";
     const dup = await this.db.prepare("SELECT 1 AS d FROM main_sync WHERE k = 1 AND commit_sha = '' AND pending IS NULL AND obs_commit = ?1 AND observed_at = ?2")
       .bind(r.main, observed).first<{ d: number }>();
