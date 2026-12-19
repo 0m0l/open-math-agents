@@ -103,14 +103,14 @@ build_open_paths() {
   # _open_map_valid, once main is fetched again).
   local mtries msleep msl main_had="" ntips=()
   mtries=$(_sob_n "${BATCH_MAP_MAIN_TRIES:-}" 3 1 10); msleep=$(_sob_n "${BATCH_MAP_RETRY_SLEEP:-}" 10 0 600)
-  main_had=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify 'refs/batch/main^{commit}' 2>/dev/null) || main_had=""
-  for t in refs/batch/main HEAD; do
+  main_had=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) || main_had=""
+  for t in ${BATCH_MAIN_REF:-refs/batch/main} HEAD; do
     GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "$t^{commit}" > /dev/null 2>&1 && ntips+=("--negotiation-tip=$t")
   done
   for (( t = 1; ; t++ )); do
-    timeout "${BATCH_MAP_MAIN_SECONDS:-120}" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/heads/main:refs/batch/main" && break
+    timeout "${BATCH_MAP_MAIN_SECONDS:-120}" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" && break
     if (( t >= mtries )); then
-      [[ -n $main_had ]] && [[ $(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify 'refs/batch/main^{commit}' 2>/dev/null) == "$main_had" ]] ||
+      [[ -n $main_had ]] && [[ $(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) == "$main_had" ]] ||
         { echo "open batches map: main could not be fetched ($mtries tries)" >&2; return 1; }
       echo "open batches map: main could not be fetched ($mtries tries): read on main as already fetched here (${main_had:0:12}, committed $(git -C "$WS" log -1 --format=%cI "$main_had" 2>/dev/null))" >&2
       break
@@ -208,7 +208,7 @@ build_open_paths() {
     if ! GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$sha^{commit}" 2>/dev/null; then echo "$n" >> "$out.missing"; continue; fi
     # (merge-base exits 1 when the head shares no history with main: such a batch can never land, so it holds nothing;
     # a timeout or another error is "not read")
-    mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" merge-base refs/batch/main "$sha"); rc=$?
+    mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" merge-base ${BATCH_MAIN_REF:-refs/batch/main} "$sha"); rc=$?
     # (exit 1 means unrelated histories only in a full clone: in a shallow one the shared history may simply be cut
     # off, so it is "not read", never "cannot land")
     if (( rc == 1 )) && [[ $(git -C "$WS" rev-parse --is-shallow-repository 2>/dev/null) == false ]]; then echo "$n" >> "$out.nohead"; continue; fi
@@ -294,7 +294,7 @@ _open_heads_named() {
   if (( ${#want[@]} > max )); then
     echo "open batches map: ${#want[@]} batches may hold these files while unread (over $max): none read by name" >&2; return 1
   fi
-  for t in refs/batch/main HEAD; do
+  for t in ${BATCH_MAIN_REF:-refs/batch/main} HEAD; do
     GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "$t^{commit}" > /dev/null 2>&1 && ntips+=("--negotiation-tip=$t")
   done
   _ohn_fetch() {  # the refs of these batches; 0 fetched, 1 not (err: git's message)
@@ -416,7 +416,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
   # batch taken from the tag unread: fail closed). Negotiated from main as here (--negotiation-tip), as main's fetch.
   local -A gone=()
   local fetched=() errf="$out.fetch.err" ntips=() t1 pdl pdl0
-  for t1 in refs/batch/main HEAD; do
+  for t1 in ${BATCH_MAIN_REF:-refs/batch/main} HEAD; do
     GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "$t1^{commit}" > /dev/null 2>&1 && ntips+=("--negotiation-tip=$t1")
   done
   pdl0=$(date +%s); pdl=$(( pdl0 + $(_sob_n "${BATCH_HEADS_SHARE_FETCH_SECONDS:-}" 180 10 3600) ))
@@ -596,7 +596,7 @@ _open_blocker_has() {  # $1 the map, $2 the batch, $3 the path: 0 it has the fil
   esac
   # pushed again since: its files now, from this checkout (fetched above, or held from before)
   GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$cur^{commit}" 2>/dev/null || return 2
-  mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" merge-base refs/batch/main "$cur" 2>/dev/null) || return 2
+  mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" merge-base ${BATCH_MAIN_REF:-refs/batch/main} "$cur" 2>/dev/null) || return 2
   out=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" diff --name-only --no-renames "$mb" "$cur" -- ":(literal)$p" 2>/dev/null) || return 2
   [[ -n $out ]]
 }
@@ -656,7 +656,7 @@ _open_map_valid() {
     : > "$f/merged"
     if [[ -s $f/refs ]]; then
       GIT_NO_LAZY_FETCH=1 timeout 120 git -C "$WS" update-ref --stdin < "$f/refs" || exit 1
-      GIT_NO_LAZY_FETCH=1 timeout 300 git -C "$WS" for-each-ref --merged=refs/batch/main --format='%(objectname)' refs/batch/omv/ > "$f/merged"; rc=$?
+      GIT_NO_LAZY_FETCH=1 timeout 300 git -C "$WS" for-each-ref --merged=${BATCH_MAIN_REF:-refs/batch/main} --format='%(objectname)' refs/batch/omv/ > "$f/merged"; rc=$?
       sed 's/^update /delete /; s/ [0-9a-f]*$//' "$f/refs" | GIT_NO_LAZY_FETCH=1 timeout 120 git -C "$WS" update-ref --stdin || true
       (( rc == 0 )) || exit 1
     fi
@@ -1725,10 +1725,20 @@ outbox_offered_any() {
 # outbox_commit_readable <commit>: 0 once the commit is in this clone (main fetched, else the commit itself), 1 if not
 outbox_commit_readable() {
   git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  timeout 300 git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null
+  timeout 300 git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
   git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null && return 0
   timeout 120 git -C "$WS" fetch -q --no-tags --no-write-fetch-head origin "$1" 2>/dev/null
   git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null
+}
+# outbox_open: outbox_latest less the rows of the claims still running in the lane's other slot (SITE_OUTBOX_LIVE, a
+# directory: tools/site_lane.sh's overlap writes one file per running claim, its claim id, from its claim to its end):
+# that claim reports, credits and settles its own rows, and a replay here would race it (a report sent twice, a
+# settle answered for the other run: a credit recorded owed). Unset or empty: every row, as before
+outbox_open() {
+  local live=""
+  [[ -n ${SITE_OUTBOX_LIVE:-} && -d $SITE_OUTBOX_LIVE ]] && live=$(cat "$SITE_OUTBOX_LIVE"/* 2> /dev/null | grep -xE '[A-Za-z0-9_-]{1,64}' | tr '\n' ' ')
+  if [[ -z $live ]]; then outbox_latest; return 0; fi
+  outbox_latest | awk -F'\t' -v live=" $live " 'index(live, " " $3 " ") == 0'
 }
 outbox_replay() {
   local f w=${1:-1} cl key seq e p c res st now keep ans k r ok rest tok; local -a settle=(); local -A dec=()
@@ -1750,7 +1760,7 @@ outbox_replay() {
           outbox_commit_readable "${tok#*=}" || rest=1
         done
         (( rest == 0 )) || continue
-        outbox_latest | awk -F'\t' -v c="$cl" -v k="$key" '$2 == "offered" && $3 == c && $4 == k { print $5, $6, $7 }' |
+        outbox_open | awk -F'\t' -v c="$cl" -v k="$key" '$2 == "offered" && $3 == c && $4 == k { print $5, $6, $7 }' |
           while read -r seq e p; do
             r=${dec[$seq]:--}
             [[ $r =~ ^[0-9a-f]{40}$ ]] && receipt_landed_in "$WS" "$r" "$seq" "$p" "$e" - || r=-
@@ -1761,15 +1771,15 @@ outbox_replay() {
             fi
           done ;;
       returned|"returned "*)
-        outbox_latest | awk -F'\t' -v c="$cl" -v k="$key" '$2 == "offered" && $3 == c && $4 == k { print $5, $6, $7 }' | outbox_put returned "$cl" "$key" - ;;
+        outbox_open | awk -F'\t' -v c="$cl" -v k="$key" '$2 == "offered" && $3 == c && $4 == k { print $5, $6, $7 }' | outbox_put returned "$cl" "$key" - ;;
       *)
-        outbox_latest | awk -F'\t' -v c="$cl" -v k="$key" -v old=$(( now - 10#$keep * 3600 )) '$2 == "offered" && $3 == c && $4 == k && $1 < old { print $5, $6, $7 }' |
+        outbox_open | awk -F'\t' -v c="$cl" -v k="$key" -v old=$(( now - 10#$keep * 3600 )) '$2 == "offered" && $3 == c && $4 == k && $1 < old { print $5, $6, $7 }' |
           outbox_put expired "$cl" "$key" - ;;
     esac
-  done < <(outbox_latest | awk -F'\t' '$2 == "offered" && !s[$3 "\t" $4]++ { print $3 "\t" $4 }')
+  done < <(outbox_open | awk -F'\t' '$2 == "offered" && !s[$3 "\t" $4]++ { print $3 "\t" $4 }')
   # 2. merged: the landing reported to the site under its claim (the same report again is a no-op the site answers ok)
   while read -r cl; do
-    r=$(outbox_latest | awk -F'\t' -v c="$cl" '$2 == "merged" && $3 == c { print $5 "\t" $8 }' |
+    r=$(outbox_open | awk -F'\t' -v c="$cl" '$2 == "merged" && $3 == c { print $5 "\t" $8 }' |
       jq -Rsc 'split("\n") | map(select(length > 0) | split("\t") | {seq: (.[0] | tonumber), outcome: "landed", sha: .[1]})')
     [[ $r != "[]" ]] || continue
     ans=$(queue_api "$(jq -nc --arg c "$cl" --argjson r "$r" '{action: "report", claim: $c, results: $r}')") || continue   # (no answer: next replay)
@@ -1781,24 +1791,24 @@ outbox_replay() {
         *) continue ;;
       esac
       printf '%s %s %s\n' "$seq" "$e" "$p" | outbox_put "$st" "$cl" "$key" "$c"
-    done < <(outbox_latest | awk -F'\t' -v c="$cl" '$2 == "merged" && $3 == c { print $5 "\t" $4 "\t" $6 "\t" $7 "\t" $8 }')
-  done < <(outbox_latest | awk -F'\t' '$2 == "merged" && !s[$3]++ { print $3 }')
+    done < <(outbox_open | awk -F'\t' -v c="$cl" '$2 == "merged" && $3 == c { print $5 "\t" $4 "\t" $6 "\t" $7 "\t" $8 }')
+  done < <(outbox_open | awk -F'\t' '$2 == "merged" && !s[$3]++ { print $3 }')
   # 3. credited (the run credited them, then died or could not reach the store): the store's credit of exactly those
   # files settled (writer_admission.py settle-items, by the commit they landed in, their receipt numbers and their
   # paths), then each one the store settled marked settled (round 12: per receipt, not per commit)
   while read -r c; do
-    mapfile -t settle < <(outbox_latest | awk -F'\t' -v c="$c" '$2 == "credited" && $8 == c { print $5 " " $7 }' | sort -u)
+    mapfile -t settle < <(outbox_open | awk -F'\t' -v c="$c" '$2 == "credited" && $8 == c { print $5 " " $7 }' | sort -u)
     (( ${#settle[@]} )) || continue
     # (not reachable, or "none": the row not confirmed yet, so there is no credit to settle yet: the next replay)
     ans=$(for p in "${settle[@]}"; do printf '%s %s\n' "$c" "$p"; done | lane_cli settle-items site - 2>/dev/null) || continue
     ok=$(settle_answers_ok <<< "$ans")
     [[ -n $ok ]] || continue
-    outbox_latest | awk -F'\t' -v c="$c" '$2 == "credited" && $8 == c { print $5 "\t" $3 "\t" $4 "\t" $5 " " $6 " " $7 }' |
+    outbox_open | awk -F'\t' -v c="$c" '$2 == "credited" && $8 == c { print $5 "\t" $3 "\t" $4 "\t" $5 " " $6 " " $7 }' |
       while IFS=$'\t' read -r seq cl key rest; do
         grep -qxF -- "$c $seq" <<< "$ok" || continue
         printf '%s\n' "$rest" | outbox_put settled "$cl" "$key" "$c"
       done
-  done < <(outbox_latest | awk -F'\t' '$2 == "credited" && $8 ~ /^[0-9a-f]{40}$/ && !s[$8]++ { print $8 }')
+  done < <(outbox_open | awk -F'\t' '$2 == "credited" && $8 ~ /^[0-9a-f]{40}$/ && !s[$8]++ { print $8 }')
   # 4. compacted: only the rows still open (offered, merged, credited) are kept
   {
     flock -x 9 || return 0

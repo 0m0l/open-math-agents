@@ -1734,5 +1734,51 @@ run; grep -q "the claim holds nothing any more" "$fx/err" && (( $(grep -c "(repo
   fail "empty claim: the report was held: $(grep -E 'report' "$fx/err" | tail -3)"
 rm -f "$MOCK_SITE/report503"
 
+# The lane's overlap (tools/site_lane.sh SITE_LANE_OVERLAP=1): SITE_CHECKED_FILE written when the checks end;
+# SITE_LAND_AFTER, the previous claim's marker: nothing pushed until it exists (FIFO), the lease renewed meanwhile;
+# SITE_LANDED_FILE written once this landing is over. The previous claim's marker written 3 s after the checks ended:
+# main had not moved then, the file lands after it.
+setup
+echo "186 statements/ov1.lean alice ov1" | claim
+rm -f "$fx/ov.prev" "$fx/ov.checked" "$fx/ov.landed" "$fx/ov.main"
+( for k in $(seq 1 600); do [[ -e $fx/ov.checked ]] && break; command sleep 0.1; done
+  command sleep 3; git --git-dir="$fx/origin.git" rev-parse main > "$fx/ov.main"; : > "$fx/ov.prev" ) &
+ovw=$!
+SITE_LAND_AFTER="$fx/ov.prev" SITE_CHECKED_FILE="$fx/ov.checked" SITE_LANDED_FILE="$fx/ov.landed" SITE_LAND_AFTER_POLL=1 run ||
+  fail "overlap: $(tail -5 "$fx/err")"
+wait "$ovw"
+[[ $(cat "$fx/ov.main" 2>/dev/null) == "$main0" ]] || fail "overlap: pushed before the previous claim's landing was over"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ $tip != "$main0" && $(reported 186) == "landed $tip" ]] || fail "overlap: not landed after the previous claim: $(reported 186)"
+[[ -e $fx/ov.checked && -e $fx/ov.landed ]] || fail "overlap: the lane's markers not written"
+grep -q "the lane's previous claim is still landing: this claim lands after it (FIFO)" "$fx/err" || fail "overlap: the wait not logged"
+lw=$(sed -n "s/.*landwait: \([0-9]*\)s waiting for the lane's previous claim to land.*/\1/p" "$fx/err" | tail -1)
+[[ $lw =~ ^[0-9]+$ ]] && (( lw >= 2 )) || fail "overlap: the wait's length not logged (landwait): '$lw'"
+# The previous claim still landing when this landing's bound (SITE_LAND_WAIT_MAX) is reached: nothing pushed; the file
+# goes back keeping its place (a deferral with no keep, as the landing's bound always does); the marker written.
+setup
+echo "187 statements/ov2.lean alice ov2" | claim; rm -f "$fx/ov.prev" "$fx/ov.landed"
+SITE_LAND_AFTER="$fx/ov.prev" SITE_LANDED_FILE="$fx/ov.landed" SITE_LAND_AFTER_POLL=1 SITE_LAND_WAIT_MAX=2 run ||
+  fail "overlap bound: $(tail -5 "$fx/err")"
+[[ $(reported 187) == "defer not landed within 2s of the end of its checks"* && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] ||
+  fail "overlap bound: $(reported 187): $(grep -E 'landing|FIFO' "$fx/err" | tail -3)"
+jq -e 'select(.seq == 187 and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "overlap bound: a keep: $(jq -c 'select(.seq == 187)' "$MOCK_SITE/reports.log")"
+[[ -e $fx/ov.landed ]] || fail "overlap bound: the landed marker not written (the next claim would wait for nothing)"
+# Its own ref of main (BATCH_MAIN_REF, the lane's slot: refs/batch/main-s<slot>): fetched, read and landed on there,
+# refs/batch/main untouched (the other claim's fetch of main never moves this one's back); its claim id written to
+# SITE_OUTBOX_LIVE_FILE (the other slot's outbox replay leaves its rows alone). Anything but refs/batch/main-s<digit>
+# is refused before anything is claimed.
+setup
+echo "188 statements/ov3.lean alice ov3" | claim; rm -f "$fx/ov.live"
+git -C "$fx/ws" update-ref refs/batch/main "$main0"
+BATCH_MAIN_REF=refs/batch/main-s1 SITE_OUTBOX_LIVE_FILE="$fx/ov.live" run || fail "own ref: $(tail -5 "$fx/err")"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ $(reported 188) == "landed $tip" && $(git -C "$fx/ws" rev-parse refs/batch/main) == "$main0" && $(git -C "$fx/ws" rev-parse refs/batch/main-s1) =~ ^($tip|$main0)$ ]] ||
+  fail "own ref: $(reported 188), refs/batch/main $(git -C "$fx/ws" rev-parse refs/batch/main), -s1 $(git -C "$fx/ws" rev-parse -q --verify refs/batch/main-s1)"
+grep -qxE "c[0-9]+" "$fx/ov.live" && [[ $(jq -r 'select(.action == "claim") | .claim' "$MOCK_SITE/requests.log" | tail -1) == "$(cat "$fx/ov.live")" ]] || fail "own ref: the live-claim file: $(cat "$fx/ov.live" 2>/dev/null)"
+setup
+echo "189 statements/ov4.lean alice ov4" | claim
+BATCH_MAIN_REF=refs/heads/main run; (( RC != 0 )) && ! grep -q '"action": "claim"' "$MOCK_SITE/requests.log" || fail "own ref: a bad ref not refused (rc $RC)"
+
 echo
 if (( FAILS == 0 )); then echo "site batch: all checks passed"; else echo "site batch: $FAILS FAILED"; exit 1; fi
