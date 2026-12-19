@@ -19,6 +19,9 @@ END=$(( $(date +%s) + 600 ))
 runner first
 state_load                         # a genuine first run has no state branch
 printf 'first pending row\nsecond pending row\n' > "$ROOT/queue.tsv"
+printf '99\t%040d\t1\thttps://example.invalid/99\t0\tsuccess\tcheck-proof #7\n' 1 >> "$ROOT/queue.tsv"
+mkdir -p "$ORDER_ROWS/.credit"
+printf '7\t%040d\tproofs/example.lean\t%040d\n' 1 4 > "$ORDER_ROWS/.credit/99.1"
 touch "$ROOT/done/pr.101.head"; echo 2 > "$ROOT/remerge/102"
 echo 101 > "$CREDIT_RETRY_FILE"; echo 103 > "$ROOT/rejected.txt"
 printf '104 %040d %040d\n' 3 4 >> "$CREDIT_RETRY_FILE"
@@ -62,6 +65,7 @@ timeout() {
 sleep() { :; }
 state_load
 cmp "$tmp/first/queue.tsv" "$ROOT/queue.tsv"
+cmp "$tmp/first/review-rows/.credit/99.1" "$ORDER_ROWS/.credit/99.1"
 for i in {1..12}; do printf '%040d\treductions/p%d.R1.lean\n' "$i" "$i"; done > "$tmp/expected"
 printf '%040d\tstatements/new.lean\n' 13 >> "$tmp/expected"
 test -f "$ROOT/done/pr.13.head"
