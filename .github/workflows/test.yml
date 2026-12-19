@@ -48,7 +48,7 @@ jobs:
           bash tests/test_git_merge_race_retry.sh
           bash tests/test_git_merge_intake.sh
       - name: Backlog checkout reuse, credit owed before the merge, graceful stop
-        run: bash tests/test_backlog_checkout.sh && bash tests/test_backlog_pass_credit.sh
+        run: bash tests/test_backlog_checkout.sh && bash tests/test_backlog_pass_credit.sh && bash tests/test_backlog_pass_reserve.sh
       - name: Check idle polling, review read fallbacks and group transport
         run: |
           bash tests/test_merger_idle_reads.sh
