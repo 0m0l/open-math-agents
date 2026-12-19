@@ -201,6 +201,8 @@ jobs:
         run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh
       - name: The site gate (site-gate.yml, tools/site_lane.sh SITE_LANE_GATE=1; batch-pr.yml's job gate)
         run: bash tests/test_site_gate.sh
+      - name: The accept mirror (tools/accept_mirror.sh against a mock site and a local origin; batch-pr.yml's job accept_mirror)
+        run: bash tests/test_accept_mirror.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
   site:

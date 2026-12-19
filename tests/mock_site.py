@@ -94,7 +94,8 @@ class H(BaseHTTPRequestHandler):
         b = json.loads(raw or b"{}")
         log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
                                  "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
-                                 **({"main": b["main"]} if "main" in b else {}), **({"dead": b["dead"]} if "dead" in b else {})})
+                                 **({"main": b["main"]} if "main" in b else {}), **({"dead": b["dead"]} if "dead" in b else {}),
+                                 **({"limit": b["limit"], "after": b.get("after")} if b.get("action") == "mirror_pending" else {})})
         # (MOCK_SITE_LANE_TOKEN: the accept lane's bearer token, as lib/acceptlane.ts: a body without oidc and with an
         # Authorization header is the lane's: a wrong token 401; outside claim, renew, report, accept and main_state, 403;
         # a claim id not c<14 digits>hzl<hex>, 403. The mode: accept_mode "live" (else shadow), accept_off: off (renew and
@@ -242,6 +243,23 @@ class H(BaseHTTPRequestHandler):
             for r in b.get("results", []): log("credits.log", r)
             return self.send(200, {"ok": True, "updated": len(b.get("results", []))})
         if a == "owed": return self.send(200, {"ok": True, "files": json.loads(read("owed.json", "[]"))})
+        if a == "mirror_pending":   # (tools/accept_mirror.sh) mirror_pending.json: the accepted rows, mirror_state 'pending'
+            # unless a 'mirrored' call named them; seq ascending, seq > after, at most limit; mirror_off: 404 (an older site);
+            # mirror_kill: 409 with its text as the error (empty: accept_killed), the site's kill switch or OMA_ACCEPT_CREDIT off
+            # (app/api/queue/route.ts: 409 accept_killed / accept_credit_off; mirror_kill_403: 403 instead, an older site)
+            if os.path.exists(os.path.join(D, "mirror_off")): return self.send(404, {"error": "mirror_disabled"})
+            if os.path.exists(os.path.join(D, "mirror_kill")): return self.send(403 if os.path.exists(os.path.join(D, "mirror_kill_403")) else 409, {"error": read("mirror_kill", "").strip() or "accept_killed"})
+            done = {int(x) for x in read("mirrored.done", "").split()}
+            # (a row that is no object: served as it is, first, to test the tool's parse)
+            rows = sorted((r for r in json.loads(read("mirror_pending.json", "[]")) if not isinstance(r, dict) or (r["seq"] not in done and r["seq"] > int(b.get("after") or 0))), key=lambda r: r["seq"] if isinstance(r, dict) else 0)
+            lim = max(1, int(b.get("limit") or 100))
+            return self.send(200, {"ok": True, "files": rows[:lim], **({"more": True} if len(rows) > lim else {})})
+        if a == "mirrored":   # logged to mirrored.log; its seqs no longer pending (mirrored.done); mirror_kill as above
+            if os.path.exists(os.path.join(D, "mirror_kill")): return self.send(403 if os.path.exists(os.path.join(D, "mirror_kill_403")) else 409, {"error": read("mirror_kill", "").strip() or "accept_killed"})
+            if os.path.exists(os.path.join(D, "mirrored_fail")): return self.send(503, {"error": "unavailable"})   # (a report lost)
+            log("mirrored.log", {"seqs": b.get("seqs"), "mirror_sha": b.get("mirror_sha"), "already": b.get("already", False), "lagSeconds": b.get("lagSeconds")})
+            with open(os.path.join(D, "mirrored.done"), "a") as f: f.write(" ".join(str(x) for x in b.get("seqs", [])) + "\n")
+            return self.send(200, {"ok": True, "updated": len(b.get("seqs", []))})
         if a == "accept":   # (the shadow of credit at the checking server's accept, lib/acceptshadow.ts: logged to accepts.log;
             # accept_off: 404 as the site with OMA_ACCEPT_SHADOW off; accept_fail: 500; accept_slow: seconds before the answer)
             log("accepts.log", {"claim": b.get("claim"), "files": b.get("files"), "t": time.time()})
