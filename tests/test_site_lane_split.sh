@@ -1443,7 +1443,7 @@ mutant "a try timeout no shorter than the lane's" case_shorttry site_split.sh \
 mutant "a batch view must name its try timeout" case_shorttry site_split.sh \
   'elif ($b.try_timeout_s | type) != "number" or $b.try_timeout_s != ($b.try_timeout_s | floor) then' 'elif false then'
 mutant "a kept receipt to a hosted runner" case_refused site_split.sh 'if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then' 'if false; then'
-mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
+mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected || ${VERDICT[$i]:-} == credited ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
 mutant "release: unreadable history gives nothing back" case_release site_split.sh '      return 1
     fi
     landed=""' '      ver=""

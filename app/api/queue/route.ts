@@ -97,11 +97,10 @@ async function get(req: Request) {
  *   mirrored {seqs, mirror_sha, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state
  *          'done'); idempotent, never a credit: {ok, updated}. Both: 409 accept_killed (the kill switch) or
  *          accept_credit_off (OMA_ACCEPT_CREDIT off)
- *   pr_ledger_put {through_at, rows: [{path, filing_at, pr, merged_at?}], seed?: {gen, final}}: the PR ledger bridge
- *          (the one action that also takes the PR ingester's pr-ingest.yml@main token)
- *          (lib/acceptshadow.ts prLedgerPut): per path the earliest open pull request (filing_at and pr null: none open
- *          now) and the latest merge, in generations (a seed's chunks, then deltas): {ok, applied, throughAt, gen,
- *          seeded}; 409 pr_ledger_not_seeded (a delta before a seed is complete) or pr_ledger_seed_stale
+ *   pr_ledger_put {gen, part, parts, seed, final, through_at, rows: [{path, filing_at, pr}]} (or a probe: no gen, rows
+ *          [], final false): the PR ledger bridge (lib/acceptshadow.ts prLedgerPut; Julian's r7 contract), the one action
+ *          that also takes the PR ingester's pr-ingest.yml@main token: {ok, applied, throughAt, seeded, gen, mainSha?};
+ *          400 bad body (final must be part == parts - 1); 409 stale_gen, out_of_order or seed_required
  */
 async function post(req: Request) {
   const store = submitStore();
@@ -283,10 +282,9 @@ async function post(req: Request) {
       const sh = (await acceptEnv())?.acceptShadowEnv();
       if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
       const put = parsePrLedgerPut(b, now);
-      if (!put) return json({ error: "bad_request", hint: `through_at: ISO time (not ahead of now); rows: 0-${PR_LEDGER_MAX_ROWS} of {path, filing_at: ISO or null, pr: integer or null, merged_at?: ISO or null}, each path once; seed?: {gen, final}` }, 400);
-      await store.init();   // (sub_meta)
+      if (!put) return json({ error: "bad_request", hint: `through_at: ISO (not 5 min ahead of now); final: boolean; gen, part, parts: integers (gen > 0, 0 <= part < parts, final == (part == parts - 1)) and seed: boolean, or none of them (a probe: rows [], final false); rows: 0-${PR_LEDGER_MAX_ROWS} of {path, filing_at: ISO or null, pr: integer, null exactly when filing_at is}, each path once` }, 400);
       const r = await prLedgerPut(sh.db, put, now);
-      // (409: a delta before any seed is complete, or a seed generation not above the complete one: nothing written)
+      // (409: stale_gen, out_of_order or seed_required: nothing written)
       if ("error" in r) return json(r, 409);
       return json({ ok: true, ...r });
     }

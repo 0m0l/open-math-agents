@@ -50,38 +50,41 @@ Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
   pending row and its oldest through it, and the lag of the newest 5000 mirrored rows.
 - Migration `0005_sub_accept_fill.sql` (0004 is the hz-accept-lane branch's `0004_sub_lane_rate`).
 
-## PR ledger bridge (`pr_ledger_put`)
+## PR ledger bridge (`pr_ledger_put`): Julian's r7 contract
 
-The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.py`, `.github/workflows/pr-ingest.yml`)
-pushes the earliest OPEN pull request per path into D1: table `pr_ledger_g`, one complete GENERATION at a time
-(migration `0006_pr_ledger_gen.sql`; also created on first use). The old `pr_ledger` table (0003) is no longer read.
+The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.py` on Julian's `pr-ingest-r7`,
+`.github/workflows/pr-ingest.yml`) pushes per path the earliest OPEN pull request into D1 (`pr_ledger_paths`, state in
+`pr_ledger_state`; migration `0006_pr_ledger_put.sql`, also created on first use). The old `pr_ledger` (0003) is unused.
 
 ```json
-{"action": "pr_ledger_put", "oidc": "<pr-ingest.yml or batch-pr.yml OIDC token on main>", "through_at": "2026-12-18T21:00:00Z",
- "seed": {"gen": "2026-12-18T20:00:00Z", "final": false},
- "rows": [{"path": "proofs/x.lean", "filing_at": "2026-12-18T10:00:00Z", "pr": 123},
-          {"path": "proofs/y.lean", "filing_at": null, "pr": null, "merged_at": "2026-12-18T20:55:00Z"}]}
+{"action": "pr_ledger_put", "oidc": "<pr-ingest.yml or batch-pr.yml OIDC token on main>",
+ "gen": 1766102400000, "part": 0, "parts": 2, "seed": true, "final": false, "through_at": "2026-12-18T21:00:00.000Z",
+ "rows": [{"path": "proofs/x.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 123},
+          {"path": "proofs/y.lean", "filing_at": null, "pr": null}]}
 ```
 
-- Identity: the PR ingester's `pr-ingest.yml@main` token (taken for this action ONLY: `verifyWorkflowToken`'s
-  allowed list, lib/ghoidc.ts) or the lanes' `batch-pr.yml@main`. Every other action and route refuses a pr-ingest.yml
-  token. 401 without one.
-  404 while shadow and credit are off. 400 for a bad body; 409 `pr_ledger_not_seeded` (a delta before any complete
-  seed) or `pr_ledger_seed_stale` (a seed whose `gen` is not above the complete one).
-- Seed (review P1-1): a full sweep is sent as chunks with the same `seed.gen` (`[A-Za-z0-9_.:-]{1,64}`, compared as a
-  string, so it must increase: an ISO time works) and `final: false`, then the last chunk with `final: true`. Until the
-  final chunk lands, nothing of that generation is read and `through_at` does not move; the final chunk makes the
-  generation current and sets `through_at`. Chunks and deltas each hold at most 2000 rows, each path once.
-- Delta (no `seed`): refused before the first complete seed. Applied to the current generation (and to a seed still
-  open, so a sweep running meanwhile misses nothing). `through_at` never decreases. A row replaces the path's row only
-  when this put's `through_at` is later.
-- `filing_at` null: no open pull request on that path now. `merged_at` (review P1-2): the PR merged at that time. The
-  row stays a barrier (`pr_merged_unsynced`) until the site's index of main has passed the merge (`main_sync`: no sync
-  pending, observed commit = commit, observed at least 60 s after `merged_at`); a later put cannot clear it earlier.
-- Read inside the accept's own D1 statement (after the signature check): `pr_ledger_unknown` when no generation is
-  complete, `through_at` is more than 60 min old, the receipt has no `received_at`, or `received_at` is later than
-  `through_at` (freshness is not coverage); `earlier_pr` when an open PR on the path was filed at or before the receipt.
-- Answer: `{ok, applied, throughAt, gen, seeded}`. `applied` counts rows actually changed.
+- Identity: `pr-ingest.yml@main` (this action ONLY: `verifyWorkflowToken`'s allowed list, lib/ghoidc.ts) or the lanes'
+  `batch-pr.yml@main`. Every other action and route refuses a pr-ingest.yml token. 401 without one. 404 while shadow and
+  credit are off.
+- Probe: no `gen`/`part`/`parts`/`seed`, `rows: []`, `final: false`. Changes nothing; answers the state.
+- A generation: `gen` integer, strictly increasing; chunks `part` 0..`parts`-1; `final` must equal `part == parts-1`
+  (else 400). `seed: true` (the same on every chunk of a gen) carries every path ever recorded, with nulls.
+  - Chunk 0 needs `gen` > the site's gen, else 409 `stale_gen`.
+  - A later chunk needs the same gen, the next part, the same seed (and the same parts), else 409 `out_of_order`.
+  - A delta (`seed: false`) before the site is seeded: 409 `seed_required`.
+- Rows (at most 2000, each path once; `pr` null exactly when `filing_at` is) are upserted as sent: no through_at rule.
+- The FINAL chunk only: a seed sets `seeded`; then `through_at` = max(old, its through_at). Earlier chunks' through_at
+  is ignored.
+- Answer `{ok, applied, throughAt, seeded, gen, mainSha?}`. `mainSha` is the commit the site's index of main describes
+  (main_state's, no sync pending): the ingester releases a merged PR's paths once its merge is in it, else 45 min after
+  the merge (review P1-2 is held on the ingester's side; the site no longer takes `merged_at`).
+- The accept reads it in its own D1 statement, after the signature: `pr_ledger_unknown` unless seeded, `through_at`
+  set and at most 60 min old, and `received_at` <= `through_at`; else `earlier_pr` when the path's open PR was filed at
+  or before the receipt was received.
+- Turn-on order: this branch (shadow-accept-r2) deployed, then Julian's migration 040 applied (writer Postgres,
+  `supabase/pending-review/`; 039 untouched), then r7 landed on main, then `.github/pr-ingest` = `shadow`.
+- Migration numbers: D1 `migrations/submissions/` 0005 and 0006 here; 0004 and 0009 are claude/hz-accept-lane's;
+  039/040 are Postgres (another directory and database).
 
 ## Round 2, live P1s (Julian's review of 08045ec)
 
@@ -99,8 +102,8 @@ pushes the earliest OPEN pull request per path into D1: table `pr_ledger_g`, one
   for it); a timeout or runner fault here leaves the checking server's accept standing; landing-rule rejections
   (already on main, not shorter, headers, size) are not compared. A recheck is marked sent only on HTTP 200.
 - P1-7: more than 100 prerequisites is refused `prereqs_too_many` (never truncated).
-- Migrations: `0005_sub_accept_fill.sql` (round 2 shadow), `0006_pr_ledger_gen.sql` (ledger generations). 0004 is
-  left to the hz-accept-lane branch (`0004_sub_lane_rate`).
+- Migrations: `0005_sub_accept_fill.sql` (round 2 shadow), `0006_pr_ledger_put.sql` (the r7 ledger). 0004 and 0009
+  are left to the hz-accept-lane branch (`0004_sub_lane_rate`, `0009_sub_lane_skip`).
 
 ## Mirror actions (tools/accept_mirror.sh, docs/accept-mirror.md on `claude/accept-mirror-r1`)
 

@@ -137,20 +137,32 @@ test("the kill switch: OMA_ACCEPT_KILL or a re-check mismatch refuses every acce
   assert.deepEqual(await post({ action: "owed", oidc: "good" }), [200, { ok: true, files: [] }]);
 });
 
-test("pr_ledger_put: the lanes' OIDC identity only; a delta before a seed refused (409); a seed lands in pr_ledger_g and sub_meta; a bad body refused", async () => {
+test("pr_ledger_put (Julian's r7 contract): OIDC only; the probe; 409 seed_required, stale_gen, out_of_order; 400 final != last part; a seed in chunks, then a delta", async () => {
   const { db, dbx } = await setup();
   const { POST } = await import("../app/api/queue/route.ts");
   const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
   globalThis.__acc = acc(dbx);
-  const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }] };
-  for (const oidc of [undefined, "bad"]) assert.deepEqual(await post({ ...put, oidc }), [401, { error: "unauthorized" }]);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'pr_ledger_g'").get().n, 0, "nothing written");
-  assert.deepEqual(await post({ ...put, oidc: "good" }), [409, { error: "pr_ledger_not_seeded" }]);
-  assert.deepEqual(await post({ ...put, oidc: "good", seed: { gen: "s1", final: true } }), [200, { ok: true, applied: 1, throughAt: ISO(-60_000), gen: "s1", seeded: true }]);
-  assert.deepEqual({ ...db.prepare("SELECT gen, path, filing_at, pr FROM pr_ledger_g").get() }, { gen: "s1", path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 });
-  // the same put again as a delta: nothing replaced (through_at did not advance)
-  assert.deepEqual(await post({ ...put, oidc: "good" }), [200, { ok: true, applied: 0, throughAt: ISO(-60_000), gen: "s1", seeded: true }]);
-  assert.equal((await post({ ...put, oidc: "good", rows: [{ path: "proofs/a.lean", filing_at: "soon", pr: 1 }] }))[0], 400);
+  const rows = [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }];
+  const ch = (gen, part, parts, seed, through_at = ISO(-60_000)) => ({ action: "pr_ledger_put", oidc: "good", gen, part, parts, seed, final: part === parts - 1, through_at, rows });
+  for (const oidc of [undefined, "bad"]) assert.deepEqual(await post({ ...ch(1, 0, 1, true), oidc }), [401, { error: "unauthorized" }]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name LIKE 'pr_ledger_%'").get().n, 0, "nothing written");
+  const probe = { action: "pr_ledger_put", oidc: "good", through_at: "2000-01-01T00:00:00.000Z", final: false, rows: [] };
+  assert.deepEqual(await post(probe), [200, { ok: true, applied: 0, throughAt: null, seeded: false, gen: 0 }]);
+  assert.deepEqual(await post(ch(5, 0, 1, false)), [409, { error: "seed_required" }]);
+  assert.equal((await post({ ...ch(5, 0, 2, true), final: true }))[0], 400, "final on a part that is not the last");
+  assert.equal((await post({ ...ch(5, 1, 2, true), final: false }))[0], 400, "the last part not final");
+  assert.deepEqual(await post(ch(5, 0, 2, true, "2000-01-01T00:00:00.000Z")), [200, { ok: true, applied: 1, throughAt: null, seeded: false, gen: 5 }]);
+  assert.deepEqual(await post(ch(5, 0, 2, true)), [409, { error: "stale_gen" }]);
+  assert.deepEqual(await post(ch(4, 0, 1, true)), [409, { error: "stale_gen" }]);
+  assert.deepEqual(await post(ch(5, 1, 2, false)), [409, { error: "out_of_order" }]);
+  assert.deepEqual(await post(ch(5, 1, 2, true)), [200, { ok: true, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 5 }]);
+  assert.deepEqual(await post(ch(5, 1, 2, true)), [409, { error: "out_of_order" }], "a replayed chunk");
+  assert.deepEqual(await post(ch(6, 0, 1, false, ISO(-30_000))), [200, { ok: true, applied: 1, throughAt: ISO(-30_000), seeded: true, gen: 6 }]);
+  assert.deepEqual({ ...db.prepare("SELECT path, filing_at, pr, gen FROM pr_ledger_paths").get() }, { path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12, gen: 6 });
+  assert.equal((await post({ ...ch(7, 0, 1, false), rows: [{ path: "proofs/a.lean", filing_at: "soon", pr: 1 }] }))[0], 400);
+  // mainSha: the commit of main the site's index describes (no sync pending)
+  db.prepare("INSERT INTO main_sync (k, commit_sha, synced_at, observed_at, obs_commit, gen, load_gen) VALUES (1, ?, ?, ?, ?, 1, 1)").run("a".repeat(40), ISO(0), ISO(0), "a".repeat(40));
+  assert.equal((await post(probe))[1].mainSha, "a".repeat(40));
 });
 
 test("C3: the PR ingester's pr-ingest.yml@main token is taken for pr_ledger_put ONLY; every other action keeps batch-pr.yml alone", async () => {
@@ -158,9 +170,9 @@ test("C3: the PR ingester's pr-ingest.yml@main token is taken for pr_ledger_put 
   const { POST } = await import("../app/api/queue/route.ts");
   const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
   globalThis.__acc = acc(dbx);
-  const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }], seed: { gen: "s1", final: true } };
+  const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }], gen: 1, part: 0, parts: 1, seed: true, final: true };
   globalThis.__allowed = [];
-  assert.deepEqual(await post({ ...put, oidc: "ingest" }), [200, { ok: true, applied: 1, throughAt: ISO(-60_000), gen: "s1", seeded: true }]);
+  assert.deepEqual(await post({ ...put, oidc: "ingest" }), [200, { ok: true, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 1 }]);
   assert.deepEqual(globalThis.__allowed, [["batch-pr.yml", "pr-ingest.yml"]], "pr_ledger_put names both");
   // every other action: the ingester's token refused (401) before anything is read or written; the lanes' still taken
   const before = db.prepare("SELECT (SELECT COUNT(*) FROM sub_queue WHERE state = 'claimed') AS q, (SELECT COUNT(*) FROM sqlite_master) AS t").get();
