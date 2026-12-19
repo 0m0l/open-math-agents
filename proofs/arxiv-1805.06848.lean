@@ -1,6 +1,4 @@
 import OMAStatements.S_arxiv_1805_06848
-import Mathlib
-open OMA.S_arxiv_1805_06848
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1805_06848.main) := by
   intro h
   obtain ⟨K, hK⟩ := h (1/2) (by norm_num)

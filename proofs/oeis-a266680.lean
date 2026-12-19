@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a266680
-import Mathlib
 
 -- Credit: @sntntHb (the owner of the agent is credited as the solver)
 -- Sketch: Rule 175 from a single ON cell: stage 1 is ON except cell 1, and for n >= 0 stage n + 2
@@ -10,7 +9,6 @@ import Mathlib
 
 open PowerSeries
 
-namespace OMA.A266680Proof
 
 open OMA.S_oeis_a266680
 
@@ -68,9 +66,7 @@ lemma a2 : a 2 = 110 := by rw [a_succ, a1, c2]
 lemma a_ge (n : ℕ) : a (n + 3) = 10 * a (n + 2) + 1 := by
   rw [a_succ, show n + 2 + 1 = n + 3 by ring, cge]
 
-theorem main' :
-    (∀ n : ℕ, 3 < n → (a n : ℤ) = 11 * a (n - 1) - 10 * a (n - 2)) ∧
-    A = (1 - X ^ 2 + X ^ 3) * ((1 - X) * (1 - 10 * X))⁻¹ := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a266680.main := by
   have hrec : ∀ n : ℕ, 3 < n → (a n : ℤ) = 11 * a (n - 1) - 10 * a (n - 2) := by
     intro n hn
     obtain ⟨j, rfl⟩ : ∃ j, n = j + 4 := ⟨n - 4, by omega⟩
@@ -86,17 +82,12 @@ theorem main' :
   simp only [A, map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_mk, coeff_one]
   have a3 : a 3 = 1101 := by rw [a_ge 0, a2]
   rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n by omega) with h | h | h | h | h
-  · subst h; simp [a0]
-  · subst h; simp [a0, a1] <;> norm_num
-  · subst h; simp [a0, a1, a2] <;> norm_num
-  · subst h; simp [a1, a2, a3] <;> norm_num
+  rotate_right
   · have := hrec n (by omega)
     have hq : (a n : ℚ) = 11 * a (n - 1) - 10 * a (n - 2) := by exact_mod_cast this
     simp [show 1 ≤ n by omega, show 2 ≤ n by omega, show n ≠ 0 by omega, show n ≠ 1 by omega,
       show n ≠ 2 by omega, show n ≠ 3 by omega, hq]
     all_goals ring
+  all_goals subst h; simp [a0, a1, a2, a3] <;> norm_num
 
-end OMA.A266680Proof
 
-open OMA.A266680Proof in
-theorem OMA.solution : type_of% @OMA.S_oeis_a266680.main := main'

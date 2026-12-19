@@ -1453,6 +1453,13 @@ case "$VERDICT" in
         SITE_HOLD="held: site receipt check busy for $FPATH (the site answered 429 or is busy, or gave no answer while its live switch is not known), asked again soon"
       elif (( SITE_RC != 0 )); then
         SITE_HOLD="held: site receipt check failed for $FPATH (live switch on), asked again later"
+      elif [[ $SITE_RECEIPT == accepted\ * ]]; then
+        # (a receipt credited at the checking server's acceptance: final on the site, whatever its author or time; held,
+        # never merged beside it: once its bytes are on main this file is a duplicate, or a shorter proof, as usual)
+        read -r _ SITE_SEQ SITE_AT <<< "$SITE_RECEIPT"
+        SITE_HOLD="held: site receipt $SITE_SEQ ($SITE_AT) was credited at acceptance for $FPATH"
+        intake_live
+        site_receipt_comment_once "$PR" "Waiting: the site already accepted and credited \`$FPATH\` (receipt $SITE_SEQ, [/r/$SITE_SEQ](${OMA_SITE:-https://lefttosolve.com}/r/$SITE_SEQ)) when the checking server accepted it. Its file reaches main shortly; this pull request is not merged beside it. Nothing to do for now; this is said once." siteaccept
       elif [[ $SITE_RECEIPT == earlier\ * ]]; then
         read -r _ SITE_SEQ SITE_AT <<< "$SITE_RECEIPT"
         SITE_HOLD="held: site receipt $SITE_SEQ ($SITE_AT) has $FPATH before this pull request"
@@ -1609,6 +1616,32 @@ case "$VERDICT" in
     fi
     if jq -e '.labels | map(.name) | index("needs-human-review")' pr.json >/dev/null; then
       gh api -X DELETE "repos/$REPO/issues/$PR/labels/needs-human-review" >/dev/null 2>&1 || true
+    fi
+    # The final reservation of the path (tools/path_reserve.sh; Julian's P1, 19 Dec 13:36Z), right before the merge (by
+    # git, tools/git_merge.sh, whose push comes within its 1200 s budget, or the merge API), while .github/path-reserve
+    # is on in the merger's checkout of main: the site's receipts were read above, minutes ago (and a kept "none" serves
+    # 10 minutes); a receipt credited at acceptance since then holds the path here. Not reserved: held (order_hold.flag,
+    # asked again later), never rejected for it; no answer: held the same way. The lease (OMA_PATH_RESERVE_TTL, 2700 s
+    # here) outlasts the merge step.
+    # (the helper missing, a partial copy, while the switch file is there: held, as no answer)
+    RESERVE_SWITCH="${GITHUB_WORKSPACE:-.}/base/.github/path-reserve"
+    if (( ! ${EARLY_ON_MAIN:-0} )) && [[ -s $RESERVE_SWITCH ]] &&
+       { ! source "$(dirname "${BASH_SOURCE[0]}")/path_reserve.sh" 2>/dev/null || path_reserve_on "$RESERVE_SWITCH"; }; then
+      tick reserve
+      RESERVE_RC=0
+      OMA_PATH_RESERVE_TTL=${OMA_PATH_RESERVE_TTL:-2700} path_reserve "merger:$PR" reserve-lost.tsv "$FPATH" || RESERVE_RC=$?
+      if (( RESERVE_RC )); then
+        # (worded "held: site receipt ..." so merger_loop.sh site_hold_save waits before asking again: 600 s doubling
+        # for a reservation lost, 60 s for no answer)
+        if (( RESERVE_RC == 1 )); then
+          RESERVE_BY=$(cut -f2 reserve-lost.tsv 2>/dev/null | head -1)
+          [[ $RESERVE_BY =~ ^receipt\ [0-9]{1,18}$ ]] || RESERVE_BY="receipt (number not given)"
+          echo "held: site $RESERVE_BY was credited at acceptance for $FPATH (its final reservation holds the path)"
+        else
+          echo "held: site receipt check busy for $FPATH (its final reservation got no answer), asked again soon"
+        fi
+        touch order_hold.flag; exit 0
+      fi
     fi
     {
       MERGED=0; GMRC=1; OUT=""; MERGE_SHA=""; publication_ok=1  # only this attempt can confirm a publication

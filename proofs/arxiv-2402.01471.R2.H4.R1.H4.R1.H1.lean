@@ -1,4 +1,11 @@
 import OMAReductions.R_arxiv_2402_01471_R2_H4_R1_H4_R1
+open Bool renaming and_eq_true → 𝓜,not_true → 𝔝,not_eq_true' → 𝔞,false_or → 𝔟
+open Finset renaming Icc → 𝒜,mem_image → 𝒝,mem_Icc → 𝒞,mem_powerset → 𝒠,range → 𝒡,mem_range → 𝒢,mem_inter → 𝒣,mem_of_mem_erase → 𝒤,mem_powersetCard → 𝒥,mem_filter → 𝒦,mem_sdiff → 𝒨,ne_of_mem_erase → 𝒭,mem_insert → 𝒯,mem_singleton → 𝒱,mem_erase → 𝒳,inter_subset_right → 𝒴,mem_union → 𝒵,mem_union_right → 𝒷,card_le_card → 𝒸,card_erase_of_mem → 𝒹,card_union_of_disjoint → 𝒺,mem_union_left → 𝒻,card_image_of_injective → 𝒼,card_pos → 𝒽,card_image_of_injOn → 𝒾,gcd_dvd → 𝓀,disjoint_left → 𝓁,card_sdiff_add_card_inter → 𝓂,mem_insert_of_mem → 𝓃,card_insert_of_notMem → 𝓄,card_range → 𝓈,card_union_add_card_inter → 𝓉,eq_of_subset_of_card_le → 𝓊,card_le_card_of_injOn → 𝓌,card_singleton → 𝓍,dvd_gcd_iff → 𝓒,subset_insert → 𝓓,filter_subset → 𝓔,mem_product → 𝓘,inter_subset_left → 𝓛,mem_insert_self → 𝓠,image_insert → 𝓥,inter_comm → 𝓦,image_id' → 𝓨,inter_eq_left → 𝓯,sdiff_subset → 𝓰,notMem_erase → 𝓱,insert_erase → 𝓲,one_lt_card → 𝓴,card_empty → 𝓹,union_subset → 𝔈,union_sdiff_self_eq_union → 𝔉,singleton_subset_iff → 𝔊,not_nonempty_iff_eq_empty → 𝔋,min'_mem → 𝔌,min'_le → 𝔍,max'_mem → 𝔎,le_sup → 𝔏,le_max' → 𝔐,insert_subset_iff → 𝔑,image_image → 𝔒,ext_iff → 𝔓,disjoint_singleton_right → 𝔔,card_powersetCard → 𝔕,card_pair → 𝔖,card_image_le → 𝔗,card_filter_add_card_filter_not → 𝔘,card → 𝔙
+open Finset.Subset renaming antisymm → 𝓚
+open List renaming toFinset_cons → 𝒧,toFinset_nil → 𝒩,all_eq_true → 𝒪,mem_range'_1 → 𝒬,toFinset → 𝒰,range' → 𝒲,mem_toFinset → 𝓅,not_mem_nil → 𝓇,mem_cons → 𝓎,map_cons → 𝓏,map_nil → 𝓑,any_eq_true → 𝓩,toFinset_card_of_nodup → 𝓬,toFinset_append → 𝓳,filter_sublist → 𝓸,range → 𝓺,card_toFinset → 𝓻,mem_sublists → 𝓽,mem_filter → 𝔂,mem_range → 𝔃,mem_map → 𝔄,nodup_range' → 𝔚,nodup_dedup → 𝔛,any_eq_false → 𝔜
+open Nat renaming mod_eq_of_lt → 𝒶,card_Icc → 𝒿,strong_induction_on → 𝓆,sub_sub_self → 𝓋,add_mod → 𝓐,add_assoc → 𝓖,Coprime → 𝓗,zero_add → 𝓙,sub_zero → 𝓡,mod_self → 𝓢,eq_one_of_dvd_one → 𝓣,mod_eq_sub_mod → 𝓧,dvd_antisymm → 𝓪,dvd_gcd → 𝓫,coprime_iff_gcd_eq_one → 𝓭,zero_le → 𝓵,dvd_sub → 𝓶,dvd_add → 𝓷,sub_add_cancel → 𝓼,gcd_dvd_right → 𝓾,add_sub_of_le → 𝓿,le_induction → 𝔀,gcd_dvd_left → 𝔁,choose → 𝔅
+open Set renaming InjOn → 𝓮
+
 
 namespace H4Basic
 
@@ -7,7 +14,7 @@ open OMA.R_arxiv_2402_01471_R2
 
 def mem_restricted {A : Finset ℕ} {s : ℕ} :
     s ∈ restrictedSumset A ↔ ∃ a ∈ A, ∃ b ∈ A, a ≠ b ∧ a + b = s := by
-  simp only [restrictedSumset, Finset.mem_image, Finset.mem_filter,
+  simp only [restrictedSumset, 𝒝, 𝒦,
     Prod.exists]
   aesop
 
@@ -36,33 +43,33 @@ def restricted_translate (A : Finset ℕ) (t : ℕ) :
   constructor
   · intro hs
     obtain ⟨a, ha, b, hb, hn, he⟩ := mem_restricted.mp hs
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp ha
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hb
-    exact Finset.mem_image.mpr
+    obtain ⟨x, hx, rfl⟩ := 𝒝.mp ha
+    obtain ⟨y, hy, rfl⟩ := 𝒝.mp hb
+    exact 𝒝.mpr
       ⟨x + y, add_mem_restrictedSumset hx hy (by omega), by omega⟩
   · intro hs
-    obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hs
+    obtain ⟨v, hv, rfl⟩ := 𝒝.mp hs
     obtain ⟨a, ha, b, hb, hn, rfl⟩ := mem_restricted.mp hv
-    exact mem_restricted.mpr ⟨t + a, Finset.mem_image.mpr ⟨a, ha, rfl⟩,
-      t + b, Finset.mem_image.mpr ⟨b, hb, rfl⟩, by omega, by omega⟩
+    exact mem_restricted.mpr ⟨t + a, 𝒝.mpr ⟨a, ha, rfl⟩,
+      t + b, 𝒝.mpr ⟨b, hb, rfl⟩, by omega, by omega⟩
 
 def translate_card (A : Finset ℕ) (t : ℕ) :
     (restrictedSumset (A.image (fun a => t + a))).card = (restrictedSumset A).card := by
-  rw [restricted_translate, Finset.card_image_of_injective _ (add_right_injective _)]
+  rw [restricted_translate, 𝒼 _ (add_right_injective _)]
 
 def normalize_inverse (A : Finset ℕ) (t : ℕ) (ht : ∀ a ∈ A, t ≤ a) :
     (A.image (fun a => a - t)).image (fun a => t + a) = A := by
   ext a
-  simp only [Finset.mem_image]
+  simp only [𝒝]
   constructor
   · rintro ⟨b, ⟨c, hc, rfl⟩, rfl⟩
-    simpa [Nat.add_sub_of_le (ht c hc)] using hc
+    simpa [𝓿 (ht c hc)] using hc
   · intro ha
     exact ⟨a - t, ⟨a, ha, rfl⟩, by have := ht a ha; omega⟩
 
 def normalize_card (A : Finset ℕ) (t : ℕ) (ht : ∀ a ∈ A, t ≤ a) :
     (A.image (fun a => a - t)).card = A.card := by
-  apply Finset.card_image_of_injOn
+  apply 𝒾
   intro a ha b hb he
   dsimp at he
   have := ht a ha
@@ -77,7 +84,7 @@ def normalize_sum_card (A : Finset ℕ) (t : ℕ) (ht : ∀ a ∈ A, t ≤ a) :
 
 def reflect_card (A : Finset ℕ) (l : ℕ) (hA : ∀ a ∈ A, a ≤ l) :
     (A.image (fun a => l - a)).card = A.card := by
-  apply Finset.card_image_of_injOn
+  apply 𝒾
   intro a ha b hb he
   dsimp at he
   have := hA a ha
@@ -87,12 +94,12 @@ def reflect_card (A : Finset ℕ) (l : ℕ) (hA : ∀ a ∈ A, a ≤ l) :
 def reflect_twice (A : Finset ℕ) (l : ℕ) (hA : ∀ a ∈ A, a ≤ l) :
     (A.image (fun a => l - a)).image (fun a => l - a) = A := by
   ext a
-  simp only [Finset.mem_image]
+  simp only [𝒝]
   constructor
   · rintro ⟨b, ⟨c, hc, rfl⟩, rfl⟩
-    simpa [Nat.sub_sub_self (hA c hc)] using hc
+    simpa [𝓋 (hA c hc)] using hc
   · intro ha
-    exact ⟨l - a, ⟨a, ha, rfl⟩, Nat.sub_sub_self (hA a ha)⟩
+    exact ⟨l - a, ⟨a, ha, rfl⟩, 𝓋 (hA a ha)⟩
 
 def restricted_reflect (A : Finset ℕ) (l : ℕ) (hA : ∀ a ∈ A, a ≤ l) :
     restrictedSumset (A.image (fun a => l - a)) =
@@ -101,18 +108,18 @@ def restricted_reflect (A : Finset ℕ) (l : ℕ) (hA : ∀ a ∈ A, a ≤ l) :
   constructor
   · intro hs
     obtain ⟨a, ha, b, hb, hn, he⟩ := mem_restricted.mp hs
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp ha
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hb
+    obtain ⟨x, hx, rfl⟩ := 𝒝.mp ha
+    obtain ⟨y, hy, rfl⟩ := 𝒝.mp hb
     have hxL := hA x hx
     have hyL := hA y hy
-    exact Finset.mem_image.mpr ⟨x+y, add_mem_restrictedSumset hx hy (by omega), by omega⟩
+    exact 𝒝.mpr ⟨x+y, add_mem_restrictedSumset hx hy (by omega), by omega⟩
   · intro hs
-    obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hs
+    obtain ⟨v, hv, rfl⟩ := 𝒝.mp hs
     obtain ⟨a, ha, b, hb, hn, rfl⟩ := mem_restricted.mp hv
     have haL := hA a ha
     have hbL := hA b hb
-    exact mem_restricted.mpr ⟨l-a, Finset.mem_image.mpr ⟨a,ha,rfl⟩,
-      l-b, Finset.mem_image.mpr ⟨b,hb,rfl⟩, by omega, by omega⟩
+    exact mem_restricted.mpr ⟨l-a, 𝒝.mpr ⟨a,ha,rfl⟩,
+      l-b, 𝒝.mpr ⟨b,hb,rfl⟩, by omega, by omega⟩
 
 def reflect_sum_card (A : Finset ℕ) (l : ℕ) (hA : ∀ a ∈ A, a ≤ l) :
     (restrictedSumset (A.image (fun a => l - a))).card = (restrictedSumset A).card := by
@@ -127,19 +134,19 @@ def reflect_sum_card (A : Finset ℕ) (l : ℕ) (hA : ∀ a ∈ A, a ≤ l) :
 def reflect_gcd (A : Finset ℕ) (l : ℕ) (h0 : 0 ∈ A) (hl : l ∈ A)
     (hA : ∀ a ∈ A, a ≤ l) :
     (A.image (fun a => l-a)).gcd id = A.gcd id := by
-  apply Nat.dvd_antisymm
-  · apply Finset.dvd_gcd_iff.mpr
+  apply 𝓪
+  · apply 𝓒.mpr
     intro a ha
-    have hlR : l ∈ A.image (fun a => l-a) := Finset.mem_image.mpr ⟨0,h0,by omega⟩
-    have haR : l-a ∈ A.image (fun a => l-a) := Finset.mem_image.mpr ⟨a,ha,rfl⟩
-    have hdl := Finset.gcd_dvd hlR (f := id)
-    have hda := Finset.gcd_dvd haR (f := id)
-    have hh := Nat.dvd_sub hdl hda
-    simpa only [id_eq, Nat.sub_sub_self (hA a ha)] using hh
-  · apply Finset.dvd_gcd_iff.mpr
+    have hlR : l ∈ A.image (fun a => l-a) := 𝒝.mpr ⟨0,h0,by omega⟩
+    have haR : l-a ∈ A.image (fun a => l-a) := 𝒝.mpr ⟨a,ha,rfl⟩
+    have hdl := 𝓀 hlR (f := id)
+    have hda := 𝓀 haR (f := id)
+    have hh := 𝓶 hdl hda
+    simpa only [id_eq, 𝓋 (hA a ha)] using hh
+  · apply 𝓒.mpr
     intro a ha
-    obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp ha
-    exact Nat.dvd_sub (Finset.gcd_dvd hl (f := id)) (Finset.gcd_dvd hb (f := id))
+    obtain ⟨b,hb,rfl⟩ := 𝒝.mp ha
+    exact 𝓶 (𝓀 hl (f := id)) (𝓀 hb (f := id))
 
 -- Lemma 2.
 def restricted_insert (A : Finset ℕ) (t : ℕ) (ht : t ∉ A) :
@@ -148,39 +155,39 @@ def restricted_insert (A : Finset ℕ) (t : ℕ) (ht : t ∉ A) :
   constructor
   · intro hs
     obtain ⟨a,ha,b,hb,hn,rfl⟩ := mem_restricted.mp hs
-    rcases Finset.mem_insert.mp ha with hat | haA
+    rcases 𝒯.mp ha with hat | haA
     · subst a
-      have hbA := (Finset.mem_insert.mp hb).resolve_left hn.symm
-      exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨b,hbA,rfl⟩)
-    · rcases Finset.mem_insert.mp hb with hbt | hbA
+      have hbA := (𝒯.mp hb).resolve_left hn.symm
+      exact 𝒷 _ (𝒝.mpr ⟨b,hbA,rfl⟩)
+    · rcases 𝒯.mp hb with hbt | hbA
       · subst b
-        exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨a,haA,by omega⟩)
-      · exact Finset.mem_union_left _ (add_mem_restrictedSumset haA hbA hn)
+        exact 𝒷 _ (𝒝.mpr ⟨a,haA,by omega⟩)
+      · exact 𝒻 _ (add_mem_restrictedSumset haA hbA hn)
   · intro hs
-    rcases Finset.mem_union.mp hs with hs | hs
-    · exact restricted_mono (Finset.subset_insert _ _) hs
-    · obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hs
-      exact add_mem_restrictedSumset (Finset.mem_insert_self _ _) (Finset.mem_insert_of_mem ha)
+    rcases 𝒵.mp hs with hs | hs
+    · exact restricted_mono (𝓓 _ _) hs
+    · obtain ⟨a,ha,rfl⟩ := 𝒝.mp hs
+      exact add_mem_restrictedSumset (𝓠 _ _) (𝓃 ha)
         (fun he => ht (he ▸ ha))
 
 def endpoint_union (A : Finset ℕ) (t : ℕ) (ht : t ∈ A) :
     restrictedSumset A = restrictedSumset (A.erase t) ∪
       ((A.erase t).image (fun a => t+a) \ restrictedSumset (A.erase t)) := by
-  have he := restricted_insert (A.erase t) t (Finset.notMem_erase _ _)
-  rw [Finset.insert_erase ht] at he
+  have he := restricted_insert (A.erase t) t (𝓱 _ _)
+  rw [𝓲 ht] at he
   rw [he]
-  exact Finset.union_sdiff_self_eq_union.symm
+  exact 𝔉.symm
 
 def endpoint_count (A : Finset ℕ) (t : ℕ) (ht : t ∈ A) :
     (restrictedSumset A).card = (restrictedSumset (A.erase t)).card +
       ((A.erase t).image (fun a => t+a) \ restrictedSumset (A.erase t)).card := by
-  rw [endpoint_union A t ht, Finset.card_union_of_disjoint]
-  exact Finset.disjoint_left.mpr (fun s hs ht => (Finset.mem_sdiff.mp ht).2 hs)
+  rw [endpoint_union A t ht, 𝒺]
+  exact 𝓁.mpr (fun s hs ht => (𝒨.mp ht).2 hs)
 
 def left_count (A : Finset ℕ) (h0 : 0 ∈ A) :
     (restrictedSumset A).card = (restrictedSumset (A.erase 0)).card +
       (A.erase 0 \ restrictedSumset (A.erase 0)).card := by
-  simpa only [Nat.zero_add, Finset.image_id'] using endpoint_count A 0 h0
+  simpa only [𝓙, 𝓨] using endpoint_count A 0 h0
 
 def normalized_left_count (A : Finset ℕ) (x : ℕ) (h0 : 0 ∈ A)
     (hx : ∀ a ∈ A.erase 0, x ≤ a) :
@@ -205,13 +212,13 @@ def two_left_exposed (A : Finset ℕ) (x y : ℕ) (hx : x ∈ A) (hy : y ∈ A)
     (hnext : ∀ a ∈ A.erase 0, a ≠ x → y ≤ a) :
     ({x,y} : Finset ℕ) ⊆ A.erase 0 \ restrictedSumset (A.erase 0) := by
   intro s hs
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hs
+  simp only [𝒯, 𝒱] at hs
   rcases hs with hs | hs <;> subst s
-  · refine Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr ⟨by omega,hx⟩, ?_⟩
+  · refine 𝒨.mpr ⟨𝒳.mpr ⟨by omega,hx⟩, ?_⟩
     intro hh
     have := pair_lower _ x y hmin hnext hh
     omega
-  · refine Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr ⟨by omega,hy⟩, ?_⟩
+  · refine 𝒨.mpr ⟨𝒳.mpr ⟨by omega,hy⟩, ?_⟩
     intro hh
     have := pair_lower _ x y hmin hnext hh
     omega
@@ -223,27 +230,26 @@ def left_generated_iff (A : Finset ℕ) (x y : ℕ) (hx : x ∈ A) (hy : y ∈ A
     (A.erase 0 \ restrictedSumset (A.erase 0)).card = 2 ↔
       ∀ a ∈ A, a ≠ 0 → a ≠ x → a ≠ y → a ∈ restrictedSumset (A.erase 0) := by
   have hsub := two_left_exposed A x y hx hy hx0 hxy hmin hnext
-  have hp : ({x,y} : Finset ℕ).card = 2 := Finset.card_pair hxy.ne
+  have hp : ({x,y} : Finset ℕ).card = 2 := 𝔖 hxy.ne
   constructor
   · intro hc a ha ha0 hax hay
-    have he : ({x,y} : Finset ℕ) = A.erase 0 \ restrictedSumset (A.erase 0) :=
-      Finset.eq_of_subset_of_card_le hsub (by omega)
+    have he : ({x,y} : Finset ℕ) = A.erase 0 \ restrictedSumset (A.erase 0) := 𝓊 hsub (by omega)
     by_contra hh
-    have hm : a ∈ ({x,y} : Finset ℕ) := he ▸ Finset.mem_sdiff.mpr
-      ⟨Finset.mem_erase.mpr ⟨ha0,ha⟩,hh⟩
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    have hm : a ∈ ({x,y} : Finset ℕ) := he ▸ 𝒨.mpr
+      ⟨𝒳.mpr ⟨ha0,ha⟩,hh⟩
+    simp only [𝒯, 𝒱] at hm
     tauto
   · intro hg
     have hrev : A.erase 0 \ restrictedSumset (A.erase 0) ⊆ ({x,y} : Finset ℕ) := by
       intro a ha
-      obtain ⟨haP,hn⟩ := Finset.mem_sdiff.mp ha
+      obtain ⟨haP,hn⟩ := 𝒨.mp ha
       by_cases hax : a = x
       · simp [hax]
       by_cases hay : a = y
       · simp [hay]
-      exact False.elim (hn (hg a (Finset.mem_of_mem_erase haP)
-        (Finset.ne_of_mem_erase haP) hax hay))
-    rw [Finset.Subset.antisymm hrev hsub, hp]
+      exact False.elim (hn (hg a (𝒤 haP)
+        (𝒭 haP) hax hay))
+    rw [𝓚 hrev hsub, hp]
 
 def left_gcd_bound (A : Finset ℕ) (x : ℕ) (hk : 3 ≤ A.card) (h0 : 0 ∈ A)
     (_hx : x ∈ A.erase 0) (hmin : ∀ a ∈ A.erase 0, x ≤ a) (hg : A.gcd id = 1)
@@ -251,50 +257,49 @@ def left_gcd_bound (A : Finset ℕ) (x : ℕ) (hk : 3 ≤ A.card) (h0 : 0 ∈ A)
     3*A.card-6 ≤ (restrictedSumset A).card := by
   let P := A.erase 0
   let d := (P.image (fun a => a-x)).gcd id
-  have hdx (a : ℕ) (ha : a ∈ P) : d ∣ a-x :=
-    Finset.gcd_dvd (Finset.mem_image.mpr ⟨a,ha,rfl⟩) (f := id)
+  have hdx (a : ℕ) (ha : a ∈ P) : d ∣ a-x := 𝓀 (𝒝.mpr ⟨a,ha,rfl⟩) (f := id)
   have hnd : ¬ d ∣ x := by
     intro h
-    have hh : d ∣ A.gcd id := Finset.dvd_gcd_iff.mpr (by
+    have hh : d ∣ A.gcd id := 𝓒.mpr (by
       intro a ha
       by_cases ha0 : a = 0
       · simp [ha0]
-      · have haP : a ∈ P := Finset.mem_erase.mpr ⟨ha0,ha⟩
-        have hh := Nat.dvd_add h (hdx a haP)
+      · have haP : a ∈ P := 𝒳.mpr ⟨ha0,ha⟩
+        have hh := 𝓷 h (hdx a haP)
         have hm := hmin a haP
-        simpa only [id_eq, Nat.add_sub_of_le hm] using hh)
+        simpa only [id_eq, 𝓿 hm] using hh)
     rw [hg] at hh
-    have := Nat.eq_one_of_dvd_one hh
+    have := 𝓣 hh
     change 1 < d at hd
     omega
   have hmod (a : ℕ) (ha : a ∈ P) : a % d = x % d := by
     have he : a = x+(a-x) := by have := hmin a ha; omega
-    conv_lhs => rw [he, Nat.add_mod, Nat.mod_eq_zero_of_dvd (hdx a ha)]
+    conv_lhs => rw [he, 𝓐, Nat.mod_eq_zero_of_dvd (hdx a ha)]
     simp
   have hdis : Disjoint (restrictedSumset P) P := by
-    apply Finset.disjoint_left.mpr
+    apply 𝓁.mpr
     intro s hs hp
     obtain ⟨a,ha,b,hb,_,he⟩ := mem_restricted.mp hs
     have hh : (x+x) % d = x % d := by
       calc
-        (x+x)%d = (a+b)%d := by rw [Nat.add_mod x x d, Nat.add_mod a b d, hmod a ha, hmod b hb]
+        (x+x)%d = (a+b)%d := by rw [𝓐 x x d, 𝓐 a b d, hmod a ha, hmod b hb]
         _ = x%d := by rw [he]; exact hmod s hp
     have hzero : x % d = 0 := by
       have hxlt : x % d < d := Nat.mod_lt x (by change 1 < d at hd; omega)
-      rw [Nat.add_mod] at hh
+      rw [𝓐] at hh
       by_cases hr : d ≤ x%d+x%d
-      · rw [Nat.mod_eq_sub_mod hr, Nat.mod_eq_of_lt (by omega)] at hh
+      · rw [𝓧 hr, 𝒶 (by omega)] at hh
         omega
-      · rw [Nat.mod_eq_of_lt (by omega)] at hh
+      · rw [𝒶 (by omega)] at hh
         omega
     exact hnd (Nat.dvd_of_mod_eq_zero hzero)
-  have hc : P.card = A.card-1 := Finset.card_erase_of_mem h0
+  have hc : P.card = A.card-1 := 𝒹 h0
   have hu : restrictedSumset A = restrictedSumset P ∪ P := by
-    have he := restricted_insert P 0 (Finset.notMem_erase _ _)
-    rw [Finset.insert_erase h0] at he
-    simpa only [Nat.zero_add, Finset.image_id'] using he
+    have he := restricted_insert P 0 (𝓱 _ _)
+    rw [𝓲 h0] at he
+    simpa only [𝓙, 𝓨] using he
   have hb := two_mul_card_sub_three_le P (by omega)
-  rw [hu, Finset.card_union_of_disjoint hdis]
+  rw [hu, 𝒺 hdis]
   omega
 
 def reflection_h3 (hH3 : H3) (A : Finset ℕ) (l x : ℕ)
@@ -303,14 +308,14 @@ def reflection_h3 (hH3 : H3) (A : Finset ℕ) (l x : ℕ)
     (hmin : ∀ a ∈ A, a ≠ 0 → x ≤ a) (hsmall : l-x+5 ≤ 2*A.card) :
     3*A.card-7 ≤ (restrictedSumset A).card := by
   have hc := reflect_card A l hA
-  have h0R : 0 ∈ A.image (fun a => l-a) := Finset.mem_image.mpr ⟨l,hl,by omega⟩
-  have hlR : l ∈ A.image (fun a => l-a) := Finset.mem_image.mpr ⟨0,h0,by omega⟩
+  have h0R : 0 ∈ A.image (fun a => l-a) := 𝒝.mpr ⟨l,hl,by omega⟩
+  have hlR : l ∈ A.image (fun a => l-a) := 𝒝.mpr ⟨0,h0,by omega⟩
   have hgR : (A.image (fun a => l-a)).gcd id = 1 := by rw [reflect_gcd A l h0 hl hA,hg]
   have hh := hH3 (A.image (fun a => l-a)) l (by omega) h0R hlR
-    (by intro a ha; obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp ha; omega) hgR (by omega)
+    (by intro a ha; obtain ⟨b,hb,rfl⟩ := 𝒝.mp ha; omega) hgR (by omega)
     (by
       intro a ha hne
-      obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp ha
+      obtain ⟨b,hb,rfl⟩ := 𝒝.mp ha
       have hb0 : b ≠ 0 := by intro he; subst b; simp at hne
       have := hmin b hb hb0
       omega)
@@ -322,8 +327,8 @@ def generated_pair_earlier (A : Finset ℕ) {s : ℕ}
     (hs : s ∈ restrictedSumset (A.erase 0)) :
     ∃ a ∈ A, ∃ b ∈ A, 0 < a ∧ a < b ∧ b < s ∧ a+b=s := by
   obtain ⟨a,ha,b,hb,hab,he⟩ := mem_restricted_lt.mp hs
-  have ha0 := Finset.ne_of_mem_erase ha
-  exact ⟨a,Finset.mem_of_mem_erase ha,b,Finset.mem_of_mem_erase hb,by omega,hab,by omega,he⟩
+  have ha0 := 𝒭 ha
+  exact ⟨a,𝒤 ha,b,𝒤 hb,by omega,hab,by omega,he⟩
 
 def generated_third (A : Finset ℕ) (x y z : ℕ) (_hx : 0 < x) (hxy : x < y)
     (hz : z ∈ restrictedSumset (A.erase 0))
@@ -346,7 +351,7 @@ def generated_coefficients (A : Finset ℕ) (x y : ℕ)
     (hgen : ∀ a ∈ A, a ≠ 0 → a ≠ x → a ≠ y → a ∈ restrictedSumset (A.erase 0)) :
     ∀ a ∈ A, ∃ u v : ℕ, a=u*x+v*y := by
   intro a
-  induction a using Nat.strong_induction_on with
+  induction a using 𝓆 with
   | h a ih =>
     intro ha
     by_cases h0 : a=0
@@ -365,66 +370,66 @@ def generated_prefix (A : Finset ℕ) (x y t : ℕ)
     ∀ a ∈ A.filter (fun a => a ≤ t), a ≠ 0 → a ≠ x → a ≠ y →
       a ∈ restrictedSumset ((A.filter (fun a => a ≤ t)).erase 0) := by
   intro a ha ha0 hax hay
-  obtain ⟨haA,hat⟩ := Finset.mem_filter.mp ha
+  obtain ⟨haA,hat⟩ := 𝒦.mp ha
   obtain ⟨b,hb,c,hc,hb0,hbc,hca,he⟩ := generated_pair_earlier A (hgen a haA ha0 hax hay)
-  exact mem_restricted.mpr ⟨b,Finset.mem_erase.mpr ⟨by omega,Finset.mem_filter.mpr ⟨hb,by omega⟩⟩,
-    c,Finset.mem_erase.mpr ⟨by omega,Finset.mem_filter.mpr ⟨hc,by omega⟩⟩,by omega,he⟩
+  exact mem_restricted.mpr ⟨b,𝒳.mpr ⟨by omega,𝒦.mpr ⟨hb,by omega⟩⟩,
+    c,𝒳.mpr ⟨by omega,𝒦.mpr ⟨hc,by omega⟩⟩,by omega,he⟩
 
 def generated_gcd (A : Finset ℕ) (x y : ℕ) (hx : x ∈ A) (hy : y ∈ A)
     (hgen : ∀ a ∈ A, a ≠ 0 → a ≠ x → a ≠ y → a ∈ restrictedSumset (A.erase 0)) :
     A.gcd id = Nat.gcd x y := by
-  apply Nat.dvd_antisymm
-  · exact Nat.dvd_gcd (Finset.gcd_dvd hx (f := id)) (Finset.gcd_dvd hy (f := id))
-  · apply Finset.dvd_gcd_iff.mpr
+  apply 𝓪
+  · exact 𝓫 (𝓀 hx (f := id)) (𝓀 hy (f := id))
+  · apply 𝓒.mpr
     intro a ha
     obtain ⟨u,v,he⟩ := generated_coefficients A x y hgen a ha
     change Nat.gcd x y ∣ a
     rw [he]
-    exact Nat.dvd_add (dvd_mul_of_dvd_right (Nat.gcd_dvd_left x y) u)
-      (dvd_mul_of_dvd_right (Nat.gcd_dvd_right x y) v)
+    exact 𝓷 (dvd_mul_of_dvd_right (𝔁 x y) u)
+      (dvd_mul_of_dvd_right (𝓾 x y) v)
 
 def generated_prefix_gcd (A : Finset ℕ) (x y t : ℕ) (hx : x ∈ A) (hy : y ∈ A)
     (hxt : x ≤ t) (hyt : y ≤ t)
     (hgen : ∀ a ∈ A, a ≠ 0 → a ≠ x → a ≠ y → a ∈ restrictedSumset (A.erase 0)) :
     (A.filter (fun a => a ≤ t)).gcd id = A.gcd id := by
   rw [generated_gcd A x y hx hy hgen]
-  exact generated_gcd _ x y (Finset.mem_filter.mpr ⟨hx,hxt⟩)
-    (Finset.mem_filter.mpr ⟨hy,hyt⟩) (generated_prefix A x y t hgen)
+  exact generated_gcd _ x y (𝒦.mpr ⟨hx,hxt⟩)
+    (𝒦.mpr ⟨hy,hyt⟩) (generated_prefix A x y t hgen)
 
 def generated_deletion_gcd (A : Finset ℕ) (x y : ℕ) (hx : 0 < x) (hxy : x < y)
     (hy : y ∈ A) (hthird : x+y ∈ A) (hseed : Nat.gcd x y = 1) :
     ((A.erase 0).image (fun a => a-x)).gcd id = 1 := by
-  apply Nat.eq_one_of_dvd_one
+  apply 𝓣
   let d := ((A.erase 0).image (fun a => a-x)).gcd id
   have hdy : d ∣ y := by
     have hm : x+y-x ∈ (A.erase 0).image (fun a => a-x) :=
-      Finset.mem_image.mpr ⟨x+y,Finset.mem_erase.mpr ⟨by omega,hthird⟩,rfl⟩
-    simpa using (Finset.gcd_dvd hm (f := id))
-  have hdiff : d ∣ y-x := Finset.gcd_dvd
-    (Finset.mem_image.mpr ⟨y,Finset.mem_erase.mpr ⟨by omega,hy⟩,rfl⟩) (f := id)
+      𝒝.mpr ⟨x+y,𝒳.mpr ⟨by omega,hthird⟩,rfl⟩
+    simpa using (𝓀 hm (f := id))
+  have hdiff : d ∣ y-x := 𝓀
+    (𝒝.mpr ⟨y,𝒳.mpr ⟨by omega,hy⟩,rfl⟩) (f := id)
   have hdx : d ∣ x := by
-    have hh := Nat.dvd_sub hdy hdiff
-    simpa [Nat.sub_sub_self (Nat.le_of_lt hxy)] using hh
-  have hh := Nat.dvd_gcd hdx hdy
+    have hh := 𝓶 hdy hdiff
+    simpa [𝓋 (Nat.le_of_lt hxy)] using hh
+  have hh := 𝓫 hdx hdy
   rwa [hseed] at hh
 
 def sorted_reflection (a : ℕ → ℕ) (k l : ℕ) :
-    ((Finset.range k).image a).image (fun x => l-x) =
-      (Finset.range k).image (fun i => l-a (k-1-i)) := by
+    ((𝒡 k).image a).image (fun x => l-x) =
+      (𝒡 k).image (fun i => l-a (k-1-i)) := by
   ext x
   constructor
   · intro hx
-    obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hb
-    have hi := Finset.mem_range.mp hi
-    refine Finset.mem_image.mpr ⟨k-1-i,Finset.mem_range.mpr (by omega),?_⟩
+    obtain ⟨b,hb,rfl⟩ := 𝒝.mp hx
+    obtain ⟨i,hi,rfl⟩ := 𝒝.mp hb
+    have hi := 𝒢.mp hi
+    refine 𝒝.mpr ⟨k-1-i,𝒢.mpr (by omega),?_⟩
     have he : k-1-(k-1-i)=i := by omega
     rw [he]
   · intro hx
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hx
-    have hi := Finset.mem_range.mp hi
-    exact Finset.mem_image.mpr ⟨a (k-1-i),Finset.mem_image.mpr
-      ⟨k-1-i,Finset.mem_range.mpr (by omega),rfl⟩,rfl⟩
+    obtain ⟨i,hi,rfl⟩ := 𝒝.mp hx
+    have hi := 𝒢.mp hi
+    exact 𝒝.mpr ⟨a (k-1-i),𝒝.mpr
+      ⟨k-1-i,𝒢.mpr (by omega),rfl⟩,rfl⟩
 
 def sorted_reflection_strict (a : ℕ → ℕ) (k l : ℕ)
     (ha : ∀ i j, i < j → j < k → a i < a j) (hb : ∀ i, i < k → a i ≤ l) :
@@ -442,21 +447,21 @@ def second_deletion_identity (A : Finset ℕ) (x y : ℕ) (hxy : x ≤ y)
   ext s
   constructor
   · intro hs
-    obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp hs
-    have hb0 := Finset.ne_of_mem_erase hb
-    obtain ⟨a,ha,he⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase hb)
+    obtain ⟨b,hb,rfl⟩ := 𝒝.mp hs
+    have hb0 := 𝒭 hb
+    obtain ⟨a,ha,he⟩ := 𝒝.mp (𝒤 hb)
     have hax := hmin a ha
     have han : a ≠ x := by omega
     have hay := hnext a ha han
-    exact Finset.mem_image.mpr ⟨a,Finset.mem_erase.mpr ⟨han,ha⟩,by omega⟩
+    exact 𝒝.mpr ⟨a,𝒳.mpr ⟨han,ha⟩,by omega⟩
   · intro hs
-    obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hs
-    have han := Finset.ne_of_mem_erase ha
-    have haP := Finset.mem_of_mem_erase ha
+    obtain ⟨a,ha,rfl⟩ := 𝒝.mp hs
+    have han := 𝒭 ha
+    have haP := 𝒤 ha
     have hax := hmin a haP
     have hay := hnext a haP han
-    exact Finset.mem_image.mpr ⟨a-x,Finset.mem_erase.mpr
-      ⟨by omega,Finset.mem_image.mpr ⟨a,haP,rfl⟩⟩,by omega⟩
+    exact 𝒝.mpr ⟨a-x,𝒳.mpr
+      ⟨by omega,𝒝.mpr ⟨a,haP,rfl⟩⟩,by omega⟩
 
 end H4Basic
 
@@ -471,7 +476,7 @@ def progression_injective (x y : ℕ) (hy : 0 < y) :
   exact Nat.eq_of_mul_eq_mul_right hy (by omega)
 
 def progression_residue (x y i : ℕ) : (x+i*y)%y=x%y := by
-  simp [Nat.add_mod]
+  simp [𝓐]
 
 def distinct_index_sum (m t : ℕ) (ht : 1 ≤ t) (htm : t+1 ≤ 2*m) :
     ∃ i ≤ m, ∃ j ≤ m, i ≠ j ∧ i+j=t := by
@@ -480,48 +485,48 @@ def distinct_index_sum (m t : ℕ) (ht : 1 ≤ t) (htm : t+1 ≤ 2*m) :
   · exact ⟨t-m,by omega,m,by omega,by omega,by omega⟩
 
 def restricted_progression (m x y : ℕ) (hy : 0 < y) :
-    restrictedSumset ((Finset.range (m+1)).image (fun i => x+i*y)) =
-      (Finset.Icc 1 (2*m-1)).image (fun t => 2*x+t*y) := by
+    restrictedSumset ((𝒡 (m+1)).image (fun i => x+i*y)) =
+      (𝒜 1 (2*m-1)).image (fun t => 2*x+t*y) := by
   ext s
   constructor
   · intro hs
     obtain ⟨a,ha,b,hb,hn,he⟩ := mem_restricted.mp hs
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp ha
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hb
-    have hi := Finset.mem_range.mp hi
-    have hj := Finset.mem_range.mp hj
+    obtain ⟨i,hi,rfl⟩ := 𝒝.mp ha
+    obtain ⟨j,hj,rfl⟩ := 𝒝.mp hb
+    have hi := 𝒢.mp hi
+    have hj := 𝒢.mp hj
     have hij : i ≠ j := fun hh => hn (congrArg (fun t => x+t*y) hh)
-    exact Finset.mem_image.mpr ⟨i+j,Finset.mem_Icc.mpr (by omega),by nlinarith [he]⟩
+    exact 𝒝.mpr ⟨i+j,𝒞.mpr (by omega),by nlinarith [he]⟩
   · intro hs
-    obtain ⟨t,ht,rfl⟩ := Finset.mem_image.mp hs
-    obtain ⟨ht1,htm⟩ := Finset.mem_Icc.mp ht
+    obtain ⟨t,ht,rfl⟩ := 𝒝.mp hs
+    obtain ⟨ht1,htm⟩ := 𝒞.mp ht
     obtain ⟨i,hi,j,hj,hij,he⟩ := distinct_index_sum m t ht1 (by omega)
     exact mem_restricted.mpr
-      ⟨x+i*y,Finset.mem_image.mpr ⟨i,Finset.mem_range.mpr (by omega),rfl⟩,
-       x+j*y,Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr (by omega),rfl⟩,
+      ⟨x+i*y,𝒝.mpr ⟨i,𝒢.mpr (by omega),rfl⟩,
+       x+j*y,𝒝.mpr ⟨j,𝒢.mpr (by omega),rfl⟩,
        fun hh => hij (progression_injective x y hy hh),by nlinarith [he]⟩
 
 def progression_step_union (m x y : ℕ) :
-    (Finset.range (m+1)).image (fun i => x+i*y) ∪
-      ((Finset.range (m+1)).image (fun i => x+i*y)).image (fun a => y+a) =
-      (Finset.range (m+2)).image (fun i => x+i*y) := by
+    (𝒡 (m+1)).image (fun i => x+i*y) ∪
+      ((𝒡 (m+1)).image (fun i => x+i*y)).image (fun a => y+a) =
+      (𝒡 (m+2)).image (fun i => x+i*y) := by
   ext s
   constructor
   · intro hs
-    rcases Finset.mem_union.mp hs with hs | hs
-    · obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hs
-      exact Finset.mem_image.mpr ⟨i,Finset.mem_range.mpr (by have := Finset.mem_range.mp hi; omega),rfl⟩
-    · obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hs
-      obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp ha
-      exact Finset.mem_image.mpr ⟨i+1,Finset.mem_range.mpr (by have := Finset.mem_range.mp hi; omega),by ring⟩
+    rcases 𝒵.mp hs with hs | hs
+    · obtain ⟨i,hi,rfl⟩ := 𝒝.mp hs
+      exact 𝒝.mpr ⟨i,𝒢.mpr (by have := 𝒢.mp hi; omega),rfl⟩
+    · obtain ⟨a,ha,rfl⟩ := 𝒝.mp hs
+      obtain ⟨i,hi,rfl⟩ := 𝒝.mp ha
+      exact 𝒝.mpr ⟨i+1,𝒢.mpr (by have := 𝒢.mp hi; omega),by ring⟩
   · intro hs
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hs
-    have hi := Finset.mem_range.mp hi
+    obtain ⟨i,hi,rfl⟩ := 𝒝.mp hs
+    have hi := 𝒢.mp hi
     by_cases h : i ≤ m
-    · exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨i,Finset.mem_range.mpr (by omega),rfl⟩)
+    · exact 𝒻 _ (𝒝.mpr ⟨i,𝒢.mpr (by omega),rfl⟩)
     · have he : i=m+1 := by omega
-      apply Finset.mem_union_right
-      refine Finset.mem_image.mpr ⟨x+m*y,Finset.mem_image.mpr ⟨m,Finset.mem_range.mpr (by omega),rfl⟩,?_⟩
+      apply 𝒷
+      refine 𝒝.mpr ⟨x+m*y,𝒝.mpr ⟨m,𝒢.mpr (by omega),rfl⟩,?_⟩
       rw [he]
       ring
 
@@ -530,87 +535,87 @@ def restricted_two_insert (P : Finset ℕ) (x y : ℕ)
     restrictedSumset (insert x (insert y P)) =
       (restrictedSumset P ∪ P.image (fun a => x+a)) ∪
       (P.image (fun a => y+a) ∪ {x+y}) := by
-  rw [restricted_insert _ x (by simp [hx,hxy]),restricted_insert _ y hy,Finset.image_insert]
+  rw [restricted_insert _ x (by simp [hx,hxy]),restricted_insert _ y hy,𝓥]
   ext s
-  simp only [Finset.mem_union,Finset.mem_insert,Finset.mem_singleton]
+  simp only [𝒵,𝒯,𝒱]
   tauto
 
 -- Lemma 7, parameterized by the last progression index m=k-3.
 def family_one (m x y : ℕ) (hm : 2 ≤ m) (hx : 0 < x) (hxy : x < y) :
-    (insert 0 (insert y ((Finset.range (m+1)).image (fun i => x+i*y)))).card=m+3 ∧
+    (insert 0 (insert y ((𝒡 (m+1)).image (fun i => x+i*y)))).card=m+3 ∧
     (restrictedSumset (insert 0 (insert y
-      ((Finset.range (m+1)).image (fun i => x+i*y))))).card=3*m+2 := by
-  let P := (Finset.range (m+1)).image (fun i => x+i*y)
-  let T := (Finset.range (m+2)).image (fun i => x+i*y)
-  let U := (Finset.Icc 1 (2*m-1)).image (fun i => 2*x+i*y)
+      ((𝒡 (m+1)).image (fun i => x+i*y))))).card=3*m+2 := by
+  let P := (𝒡 (m+1)).image (fun i => x+i*y)
+  let T := (𝒡 (m+2)).image (fun i => x+i*y)
+  let U := (𝒜 1 (2*m-1)).image (fun i => 2*x+i*y)
   have hy : 0 < y := by omega
   have h0P : 0 ∉ P := by
     intro hh
-    obtain ⟨i,hi,he⟩ := Finset.mem_image.mp hh
+    obtain ⟨i,hi,he⟩ := 𝒝.mp hh
     omega
   have hyP : y ∉ P := by
     intro hh
-    obtain ⟨i,hi,he⟩ := Finset.mem_image.mp hh
+    obtain ⟨i,hi,he⟩ := 𝒝.mp hh
     have he' := congrArg (fun a => a%y) he
-    rw [progression_residue, Nat.mod_self, Nat.mod_eq_of_lt hxy] at he'
+    rw [progression_residue, 𝓢, 𝒶 hxy] at he'
     omega
   have hPcard : P.card=m+1 := by
-    rw [Finset.card_image_of_injective _ (progression_injective x y hy),Finset.card_range]
+    rw [𝒼 _ (progression_injective x y hy),𝓈]
   constructor
-  · rw [Finset.card_insert_of_notMem (by simp only [Finset.mem_insert,not_or]; exact ⟨by omega,h0P⟩),Finset.card_insert_of_notMem hyP,hPcard]
+  · rw [𝓄 (by simp only [𝒯,not_or]; exact ⟨by omega,h0P⟩),𝓄 hyP,hPcard]
   · have hset : restrictedSumset (insert 0 (insert y P)) = (T ∪ U) ∪ {y} := by
       rw [restricted_two_insert P 0 y h0P hyP (by omega), restricted_progression m x y hy]
       have he := progression_step_union m x y
       change P ∪ P.image (fun a => y+a) = T at he
-      simp only [Nat.zero_add,Finset.image_id']
+      simp only [𝓙,𝓨]
       rw [← he]
       ext s
-      simp only [Finset.mem_union,Finset.mem_singleton]
+      simp only [𝒵,𝒱]
       tauto
     have hdTU : Disjoint T U := by
-      apply Finset.disjoint_left.mpr
+      apply 𝓁.mpr
       intro s hs ht
-      obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hs
-      obtain ⟨j,hj,he⟩ := Finset.mem_image.mp ht
+      obtain ⟨i,hi,rfl⟩ := 𝒝.mp hs
+      obtain ⟨j,hj,he⟩ := 𝒝.mp ht
       have he' := congrArg (fun a => a%y) he
       rw [progression_residue,progression_residue] at he'
-      have hxmod := Nat.mod_eq_of_lt hxy
+      have hxmod := 𝒶 hxy
       rw [hxmod] at he'
       by_cases hh : 2*x < y
-      · rw [Nat.mod_eq_of_lt hh] at he'; omega
+      · rw [𝒶 hh] at he'; omega
       · have hle : y ≤ 2*x := by omega
-        rw [Nat.mod_eq_sub_mod hle,Nat.mod_eq_of_lt (by omega)] at he'
+        rw [𝓧 hle,𝒶 (by omega)] at he'
         omega
     have hyT : y ∉ T := by
       intro hh
-      obtain ⟨i,hi,he⟩ := Finset.mem_image.mp hh
+      obtain ⟨i,hi,he⟩ := 𝒝.mp hh
       have he' := congrArg (fun a => a%y) he
-      rw [progression_residue,Nat.mod_self,Nat.mod_eq_of_lt hxy] at he'
+      rw [progression_residue,𝓢,𝒶 hxy] at he'
       omega
     have hyU : y ∉ U := by
       intro hh
-      obtain ⟨i,hi,he⟩ := Finset.mem_image.mp hh
-      have hi := (Finset.mem_Icc.mp hi).1
+      obtain ⟨i,hi,he⟩ := 𝒝.mp hh
+      have hi := (𝒞.mp hi).1
       nlinarith
     have hd : Disjoint (T ∪ U) {y} := by
-      simp only [Finset.disjoint_singleton_right,Finset.mem_union]
+      simp only [𝔔,𝒵]
       tauto
     change (restrictedSumset (insert 0 (insert y P))).card=3*m+2
-    rw [hset,Finset.card_union_of_disjoint hd,Finset.card_union_of_disjoint hdTU]
+    rw [hset,𝒺 hd,𝒺 hdTU]
     have hT : T.card=m+2 := by
-      rw [Finset.card_image_of_injective _ (progression_injective x y hy),Finset.card_range]
+      rw [𝒼 _ (progression_injective x y hy),𝓈]
     have hU : U.card=2*m-1 := by
-      rw [Finset.card_image_of_injective _ (progression_injective (2*x) y hy),Nat.card_Icc]
+      rw [𝒼 _ (progression_injective (2*x) y hy),𝒿]
       omega
-    rw [hT,hU,Finset.card_singleton]
+    rw [hT,hU,𝓍]
     omega
 
 def double_residue_ne (x y : ℕ) (hx : 0 < x) (hxy : x < y) : (2*x)%y ≠ x := by
   intro he
   by_cases hh : 2*x < y
-  · rw [Nat.mod_eq_of_lt hh] at he
+  · rw [𝒶 hh] at he
     omega
-  · rw [Nat.mod_eq_sub_mod (by omega : y ≤ 2*x),Nat.mod_eq_of_lt (by omega)] at he
+  · rw [𝓧 (by omega : y ≤ 2*x),𝒶 (by omega)] at he
     omega
 
 def residue_representation (a x y : ℕ) (he : a%y=x) : a=x+(a/y)*y := by
@@ -635,7 +640,7 @@ def regular_predecessor (A : Finset ℕ) (x y i : ℕ) (hx : 0 < x) (hxy : x < y
   have ham := hregular a ha (by omega) hay
   have hbm := hregular b hb (by omega) hby
   have hh := congrArg (fun a => a%y) he
-  rw [Nat.add_mod a b y,ham,hbm,progression_residue,Nat.mod_eq_of_lt hxy] at hh
+  rw [𝓐 a b y,ham,hbm,progression_residue,𝒶 hxy] at hh
   have hdouble : (2*x)%y=x := by
     have he : 2*x=x+x := by omega
     rwa [he]
@@ -645,11 +650,11 @@ def regular_family (A : Finset ℕ) (x y : ℕ) (hx : 0 < x) (hxy : x < y)
     (h0 : 0 ∈ A) (hyA : y ∈ A) (hfourth : x+2*y ∈ A)
     (hgen : ∀ a ∈ A, a ≠ 0 → a ≠ x → a ≠ y → a ∈ restrictedSumset (A.erase 0))
     (hregular : ∀ a ∈ A, a ≠ 0 → a ≠ y → a%y=x) :
-    ∃ m, 2 ≤ m ∧ A=insert 0 (insert y ((Finset.range (m+1)).image (fun i => x+i*y))) := by
+    ∃ m, 2 ≤ m ∧ A=insert 0 (insert y ((𝒡 (m+1)).image (fun i => x+i*y))) := by
   have hne : A.Nonempty := ⟨0,h0⟩
   let l := A.max' hne
-  have hl : l ∈ A := Finset.max'_mem _ hne
-  have hbound : ∀ a ∈ A, a ≤ l := fun a ha => Finset.le_max' _ a ha
+  have hl : l ∈ A := 𝔎 _ hne
+  have hbound : ∀ a ∈ A, a ≤ l := fun a ha => 𝔐 _ a ha
   have hlarge := hbound (x+2*y) hfourth
   have hlreg := hregular l hl (by omega) (by omega)
   let m := l/y
@@ -670,29 +675,29 @@ def regular_family (A : Finset ℕ) (x y : ℕ) (hx : 0 < x) (hxy : x < y)
   constructor
   · intro ha
     by_cases ha0 : a=0
-    · exact Finset.mem_insert.mpr (Or.inl ha0)
+    · exact 𝒯.mpr (Or.inl ha0)
     by_cases hay : a=y
-    · exact Finset.mem_insert_of_mem (Finset.mem_insert.mpr (Or.inl hay))
+    · exact 𝓃 (𝒯.mpr (Or.inl hay))
     have har := residue_representation a x y (hregular a ha ha0 hay)
     have hal := hbound a ha
     have hi : a/y ≤ m := by nlinarith
-    exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-      (Finset.mem_image.mpr ⟨a/y,Finset.mem_range.mpr (by omega),har.symm⟩))
+    exact 𝓃 (𝓃
+      (𝒝.mpr ⟨a/y,𝒢.mpr (by omega),har.symm⟩))
   · intro ha
-    rcases Finset.mem_insert.mp ha with ha0 | ha
+    rcases 𝒯.mp ha with ha0 | ha
     · simpa [ha0] using h0
-    rcases Finset.mem_insert.mp ha with hay | ha
+    rcases 𝒯.mp ha with hay | ha
     · simpa [hay] using hyA
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp ha
-    have hi := Finset.mem_range.mp hi
+    obtain ⟨i,hi,rfl⟩ := 𝒝.mp ha
+    have hi := 𝒢.mp hi
     have hh := hdown (m-i) (by omega)
-    simpa only [Nat.sub_sub_self (by omega : i ≤ m)] using hh
+    simpa only [𝓋 (by omega : i ≤ m)] using hh
 
 def coprime_not_double (x y : ℕ) (hcop : Nat.gcd x y=1) (hne : x ≠ 1 ∨ y ≠ 2) : y ≠ 2*x := by
   intro he
-  have hd : x ∣ Nat.gcd x y := Nat.dvd_gcd dvd_rfl (by rw [he]; exact dvd_mul_left x 2)
+  have hd : x ∣ Nat.gcd x y := 𝓫 dvd_rfl (by rw [he]; exact dvd_mul_left x 2)
   rw [hcop] at hd
-  have hx : x=1 := Nat.eq_one_of_dvd_one hd
+  have hx : x=1 := 𝓣 hd
   rcases hne with h | h <;> omega
 
 -- Lemma 8, stated through the first five values of the normalized set.
@@ -702,7 +707,7 @@ def four_exposed_or_family (A : Finset ℕ) (x y : ℕ) (hx : 0 < x) (hxy : x < 
     (hprefix : ∀ a ∈ A, a < x+2*y → a=0 ∨ a=x ∨ a=y ∨ a=x+y)
     (hgen : ∀ a ∈ A, a ≠ 0 → a ≠ x → a ≠ y → a ∈ restrictedSumset (A.erase 0))
     (hg : A.gcd id=1) (hne : x ≠ 1 ∨ y ≠ 2) :
-    (∃ m, 2 ≤ m ∧ A=insert 0 (insert y ((Finset.range (m+1)).image (fun i => x+i*y)))) ∨
+    (∃ m, 2 ≤ m ∧ A=insert 0 (insert y ((𝒡 (m+1)).image (fun i => x+i*y)))) ∨
     4 ≤ (((A.erase 0).image (fun a => a-x)).erase 0 \
       restrictedSumset (((A.erase 0).image (fun a => a-x)).erase 0)).card := by
   have hy : 0 < y := by omega
@@ -714,38 +719,38 @@ def four_exposed_or_family (A : Finset ℕ) (x y : ℕ) (hx : 0 < x) (hxy : x < 
   push Not at hregular
   obtain ⟨w,hw,hw0,hwy,hwm⟩ := hregular
   let D := A.filter (fun a => a ≠ 0 ∧ a ≠ y ∧ a%y ≠ x)
-  have hD : D.Nonempty := ⟨w,Finset.mem_filter.mpr ⟨hw,hw0,hwy,hwm⟩⟩
+  have hD : D.Nonempty := ⟨w,𝒦.mpr ⟨hw,hw0,hwy,hwm⟩⟩
   let z := D.min' hD
-  have hzD : z ∈ D := Finset.min'_mem _ hD
-  obtain ⟨hzA,hz0,hzy,hzm⟩ := Finset.mem_filter.mp hzD
-  have hzx : z ≠ x := by intro he; exact hzm (by rw [he,Nat.mod_eq_of_lt hxy])
+  have hzD : z ∈ D := 𝔌 _ hD
+  obtain ⟨hzA,hz0,hzy,hzm⟩ := 𝒦.mp hzD
+  have hzx : z ≠ x := by intro he; exact hzm (by rw [he,𝒶 hxy])
   have hreg (a : ℕ) (ha : a ∈ A) (haz : a < z) (ha0 : a ≠ 0) (hay : a ≠ y) : a%y=x := by
     by_contra hh
-    have hd : a ∈ D := Finset.mem_filter.mpr ⟨ha,ha0,hay,hh⟩
-    have hh := Finset.min'_le _ a hd
+    have hd : a ∈ D := 𝒦.mpr ⟨ha,ha0,hay,hh⟩
+    have hh := 𝔍 _ a hd
     change z ≤ a at hh
     omega
   have hzbig : x+2*y < z := by
     by_contra hn
     have hzle : z ≤ x+2*y := by omega
     by_cases he : z=x+2*y
-    · exact hzm (by rw [he,progression_residue,Nat.mod_eq_of_lt hxy])
+    · exact hzm (by rw [he,progression_residue,𝒶 hxy])
     · rcases hprefix z hzA (by omega) with hh | hh | hh | hh
       · exact hz0 hh
       · exact hzx hh
       · exact hzy hh
-      · exact hzm (by rw [hh]; simpa using (progression_residue x y 1).trans (Nat.mod_eq_of_lt hxy))
+      · exact hzm (by rw [hh]; simpa using (progression_residue x y 1).trans (𝒶 hxy))
   obtain ⟨a,ha,b,hb,ha0,hab,hbz,he⟩ := generated_pair_earlier A (hgen z hzA hz0 hzx hzy)
   have hay : a ≠ y := by
     intro hh
     have hby : b ≠ y := by omega
     have hbm := hreg b hb hbz (by omega) hby
-    have hzm' : z%y=x := by rw [← he,hh,Nat.add_mod,Nat.mod_self,hbm]; simp [Nat.mod_eq_of_lt hxy]
+    have hzm' : z%y=x := by rw [← he,hh,𝓐,𝓢,hbm]; simp [𝒶 hxy]
     exact hzm hzm'
   have hby : b ≠ y := by
     intro hh
     have ham := hreg a ha (by omega) (by omega) (by omega)
-    have hzm' : z%y=x := by rw [← he,hh,Nat.add_mod,Nat.mod_self,ham]; simp [Nat.mod_eq_of_lt hxy]
+    have hzm' : z%y=x := by rw [← he,hh,𝓐,𝓢,ham]; simp [𝒶 hxy]
     exact hzm hzm'
   have har := residue_representation a x y (hreg a ha (by omega) (by omega) hay)
   have hbr := residue_representation b x y (hreg b hb hbz (by omega) hby)
@@ -758,16 +763,16 @@ def four_exposed_or_family (A : Finset ℕ) (x y : ℕ) (hx : 0 < x) (hxy : x < 
     · rcases hprefix c hc ht with hh | hh | hh | hh <;> omega
     · omega
   have hBmem (c : ℕ) (hc : c ∈ A) (hc0 : c ≠ 0) : c-x ∈ B :=
-    Finset.mem_image.mpr ⟨c,Finset.mem_erase.mpr ⟨hc0,hc⟩,rfl⟩
+    𝒝.mpr ⟨c,𝒳.mpr ⟨hc0,hc⟩,rfl⟩
   have hpB : y-x ∈ B := hBmem y hyA (by omega)
   have hqB : y ∈ B := by simpa using hBmem (x+y) hthird (by omega)
   have hrB : 2*y ∈ B := by simpa using hBmem (x+2*y) hfourth (by omega)
   have hsB : z-x ∈ B := hBmem z hzA hz0
   have hBsmall (c : ℕ) (hc : c ∈ B.erase 0) (hct : c < 2*y) : c=y-x ∨ c=y := by
-    have hc0 := Finset.ne_of_mem_erase hc
-    obtain ⟨d,hd,he⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase hc)
-    have hdA := Finset.mem_of_mem_erase hd
-    have hdx := hminA d hdA (Finset.ne_of_mem_erase hd)
+    have hc0 := 𝒭 hc
+    obtain ⟨d,hd,he⟩ := 𝒝.mp (𝒤 hc)
+    have hdA := 𝒤 hd
+    have hdx := hminA d hdA (𝒭 hd)
     have hdt : d < x+2*y := by omega
     rcases hprefix d hdA hdt with hh | hh | hh | hh <;> omega
   have hBmin (c : ℕ) (hc : c ∈ B.erase 0) : y-x ≤ c := by
@@ -782,56 +787,54 @@ def four_exposed_or_family (A : Finset ℕ) (x y : ℕ) (hx : 0 < x) (hxy : x < 
   have hr : 2*y ∉ restrictedSumset (B.erase 0) := by
     intro hh
     obtain ⟨c,hc,d,hd,hc0,hcd,hdt,he⟩ := generated_pair_earlier B hh
-    have hcP : c ∈ B.erase 0 := Finset.mem_erase.mpr ⟨by omega,hc⟩
-    have hdP : d ∈ B.erase 0 := Finset.mem_erase.mpr ⟨by omega,hd⟩
+    have hcP : c ∈ B.erase 0 := 𝒳.mpr ⟨by omega,hc⟩
+    have hdP : d ∈ B.erase 0 := 𝒳.mpr ⟨by omega,hd⟩
     have hc' := hBsmall c hcP (by omega)
     have hd' := hBsmall d hdP hdt
     rcases hc' with hh | hh <;> rcases hd' with hh' | hh' <;> omega
   have hres (c : ℕ) (hc : c ∈ B.erase 0) (hcz : c < z-x) : c=y-x ∨ c%y=0 := by
-    have hc0 := Finset.ne_of_mem_erase hc
-    obtain ⟨d,hd,he⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase hc)
-    have hdA := Finset.mem_of_mem_erase hd
-    have hdx := hminA d hdA (Finset.ne_of_mem_erase hd)
+    have hc0 := 𝒭 hc
+    obtain ⟨d,hd,he⟩ := 𝒝.mp (𝒤 hc)
+    have hdA := 𝒤 hd
+    have hdx := hminA d hdA (𝒭 hd)
     by_cases hdy : d=y
     · left; omega
     right
-    have hdreg := hreg d hdA (by omega) (Finset.ne_of_mem_erase hd) hdy
+    have hdreg := hreg d hdA (by omega) (𝒭 hd) hdy
     have hdrep := residue_representation d x y hdreg
     have hcE : c=(d/y)*y := by omega
-    rw [hcE,Nat.mul_mod,Nat.mod_self]
+    rw [hcE,Nat.mul_mod,𝓢]
     simp
   have hs : z-x ∉ restrictedSumset (B.erase 0) := by
     intro hh
     obtain ⟨c,hc,d,hd,hc0,hcd,hdt,he⟩ := generated_pair_earlier B hh
-    have hc' := hres c (Finset.mem_erase.mpr ⟨by omega,hc⟩) (by omega)
-    have hd' := hres d (Finset.mem_erase.mpr ⟨by omega,hd⟩) hdt
-    have hzmod : (z-x)%y=x := by rw [hzrep,progression_residue,Nat.mod_eq_of_lt hxy]
+    have hc' := hres c (𝒳.mpr ⟨by omega,hc⟩) (by omega)
+    have hd' := hres d (𝒳.mpr ⟨by omega,hd⟩) hdt
+    have hzmod : (z-x)%y=x := by rw [hzrep,progression_residue,𝒶 hxy]
     have hm := congrArg (fun a => a%y) he
-    rw [Nat.add_mod,hzmod] at hm
+    rw [𝓐,hzmod] at hm
     rcases hc' with hc' | hc' <;> rcases hd' with hd' | hd'
     · omega
-    · rw [hc',hd',Nat.mod_eq_of_lt (by omega : y-x < y)] at hm
-      simp only [Nat.add_zero,Nat.mod_eq_of_lt (by omega : y-x < y)] at hm
+    · rw [hc',hd',𝒶 (by omega : y-x < y)] at hm
+      simp only [Nat.add_zero,𝒶 (by omega : y-x < y)] at hm
       exact hnd (by omega)
-    · rw [hc',hd',Nat.mod_eq_of_lt (by omega : y-x < y)] at hm
-      simp only [Nat.zero_add,Nat.mod_eq_of_lt (by omega : y-x < y)] at hm
+    · rw [hc',hd',𝒶 (by omega : y-x < y)] at hm
+      simp only [𝓙,𝒶 (by omega : y-x < y)] at hm
       exact hnd (by omega)
     · rw [hc',hd'] at hm
       simp at hm
       omega
   have hsub : ({y-x,y,2*y,z-x} : Finset ℕ) ⊆ B.erase 0 \ restrictedSumset (B.erase 0) := by
     intro s hs'
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hs'
+    simp only [𝒯,𝒱] at hs'
     rcases hs' with hs' | hs' | hs' | hs' <;> subst s
     · exact hpq (by simp)
     · exact hpq (by simp)
-    · exact Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr ⟨by omega,hrB⟩,hr⟩
-    · exact Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr ⟨by omega,hsB⟩,hs⟩
+    · exact 𝒨.mpr ⟨𝒳.mpr ⟨by omega,hrB⟩,hr⟩
+    · exact 𝒨.mpr ⟨𝒳.mpr ⟨by omega,hsB⟩,hs⟩
   have hfour : ({y-x,y,2*y,z-x} : Finset ℕ).card=4 := by
-    rw [Finset.card_insert_of_notMem (by simp only [Finset.mem_insert,Finset.mem_singleton]; omega),
-      Finset.card_insert_of_notMem (by simp only [Finset.mem_insert,Finset.mem_singleton]; omega),
-      Finset.card_insert_of_notMem (by simp only [Finset.mem_singleton]; omega),Finset.card_singleton]
-  have hh := Finset.card_le_card hsub
+    rw [𝓄 (by simp only [𝒯,𝒱]; omega), 𝓄 (by simp only [𝒯,𝒱]; omega), 𝓄 (by simp only [𝒱]; omega),𝓍]
+  have hh := 𝒸 hsub
   change 4 ≤ (B.erase 0 \ restrictedSumset (B.erase 0)).card
   omega
 
@@ -865,7 +868,7 @@ def usable_induction (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
 
 def gcd_pos_of_pos_mem (A : Finset ℕ) (a : ℕ) (ha : a ∈ A) (hp : 0 < a) :
     0 < A.gcd id := by
-  have hh := Finset.gcd_dvd ha (f := id)
+  have hh := 𝓀 ha (f := id)
   by_contra hn
   have hz : A.gcd id=0 := by omega
   rw [hz] at hh
@@ -906,15 +909,15 @@ def second_gcd_peeling (A : Finset ℕ) (x y k : ℕ) (hk : 6 ≤ k) (hc : A.car
     (hCg : 1 < (((A.erase 0).erase x).image (fun a => a-y)).gcd id) :
     3*k-7 ≤ (restrictedSumset A).card := by
   let B := (A.erase 0).image (fun a => a-x)
-  have hxP : x ∈ A.erase 0 := Finset.mem_erase.mpr ⟨by omega,hxA⟩
-  have hBc : B.card=k-1 := by rw [normalize_card _ _ hmin,Finset.card_erase_of_mem h0,hc]
-  have hB0 : 0 ∈ B := Finset.mem_image.mpr ⟨x,hxP,by omega⟩
-  have hBy : y-x ∈ B.erase 0 := Finset.mem_erase.mpr
-    ⟨by omega,Finset.mem_image.mpr ⟨y,Finset.mem_erase.mpr ⟨by omega,hyA⟩,rfl⟩⟩
+  have hxP : x ∈ A.erase 0 := 𝒳.mpr ⟨by omega,hxA⟩
+  have hBc : B.card=k-1 := by rw [normalize_card _ _ hmin,𝒹 h0,hc]
+  have hB0 : 0 ∈ B := 𝒝.mpr ⟨x,hxP,by omega⟩
+  have hBy : y-x ∈ B.erase 0 := 𝒳.mpr
+    ⟨by omega,𝒝.mpr ⟨y,𝒳.mpr ⟨by omega,hyA⟩,rfl⟩⟩
   have hBmin : ∀ a ∈ B.erase 0, y-x ≤ a := by
     intro a ha
-    have ha0 := Finset.ne_of_mem_erase ha
-    obtain ⟨b,hb,he⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase ha)
+    have ha0 := 𝒭 ha
+    obtain ⟨b,hb,he⟩ := 𝒝.mp (𝒤 ha)
     have hbx := hmin b hb
     have hbn : b ≠ x := by omega
     have hby := hnext b hb hbn
@@ -947,15 +950,15 @@ def four_new_branch (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
     3*k-7 ≤ (restrictedSumset A).card := by
   have hmin : ∀ a ∈ A.erase 0, x ≤ a := by
     intro a ha
-    have ha0 := Finset.ne_of_mem_erase ha
+    have ha0 := 𝒭 ha
     by_cases ht : a < x+2*y
-    · rcases hprefix a (Finset.mem_of_mem_erase ha) ht with hh | hh | hh | hh <;> omega
+    · rcases hprefix a (𝒤 ha) ht with hh | hh | hh | hh <;> omega
     · omega
   have hnext : ∀ a ∈ A.erase 0, a ≠ x → y ≤ a := by
     intro a ha han
-    have ha0 := Finset.ne_of_mem_erase ha
+    have ha0 := 𝒭 ha
     by_cases ht : a < x+2*y
-    · rcases hprefix a (Finset.mem_of_mem_erase ha) ht with hh | hh | hh | hh <;> omega
+    · rcases hprefix a (𝒤 ha) ht with hh | hh | hh | hh <;> omega
     · omega
   have hgen := (left_generated_iff A x y hxA hyA hx hxy hmin hnext).mp he
   rcases hbranch with hgC | hdiam
@@ -969,31 +972,31 @@ def four_new_branch (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
     have hh := H4Families.family_one m x y hm hx hxy
     rw [← hA] at hh
     omega
-  have hxP : x ∈ A.erase 0 := Finset.mem_erase.mpr ⟨by omega,hxA⟩
-  have hyP : y ∈ (A.erase 0).erase x := Finset.mem_erase.mpr
-    ⟨by omega,Finset.mem_erase.mpr ⟨by omega,hyA⟩⟩
+  have hxP : x ∈ A.erase 0 := 𝒳.mpr ⟨by omega,hxA⟩
+  have hyP : y ∈ (A.erase 0).erase x := 𝒳.mpr
+    ⟨by omega,𝒳.mpr ⟨by omega,hyA⟩⟩
   have hCmin : ∀ a ∈ (A.erase 0).erase x, y ≤ a :=
-    fun a ha => hnext a (Finset.mem_of_mem_erase ha) (Finset.ne_of_mem_erase ha)
+    fun a ha => hnext a (𝒤 ha) (𝒭 ha)
   have hCc : C.card=k-2 := by
-    rw [normalize_card _ _ hCmin,Finset.card_erase_of_mem hxP,Finset.card_erase_of_mem h0,hc]
+    rw [normalize_card _ _ hCmin,𝒹 hxP,𝒹 h0,hc]
     omega
   have hlbig := hb (x+2*y) hfourth
-  have hC0 : 0 ∈ C := Finset.mem_image.mpr ⟨y,hyP,by omega⟩
-  have hCL : l-y ∈ C := Finset.mem_image.mpr
-    ⟨l,Finset.mem_erase.mpr ⟨by omega,Finset.mem_erase.mpr ⟨by omega,hl⟩⟩,rfl⟩
+  have hC0 : 0 ∈ C := 𝒝.mpr ⟨y,hyP,by omega⟩
+  have hCL : l-y ∈ C := 𝒝.mpr
+    ⟨l,𝒳.mpr ⟨by omega,𝒳.mpr ⟨by omega,hl⟩⟩,rfl⟩
   have hCb : ∀ a ∈ C, a ≤ l-y := by
     intro a ha
-    obtain ⟨b,hbC,rfl⟩ := Finset.mem_image.mp ha
-    have hbA := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hbC)
+    obtain ⟨b,hbC,rfl⟩ := 𝒝.mp ha
+    have hbA := 𝒤 (𝒤 hbC)
     have hh := hb b hbA
     omega
   have hCgpos := gcd_pos_of_pos_mem C (l-y) hCL (by omega)
   have hCg1 : C.gcd id=1 := by omega
-  have hB0 : 0 ∈ B := Finset.mem_image.mpr ⟨x,hxP,by omega⟩
+  have hB0 : 0 ∈ B := 𝒝.mpr ⟨x,hxP,by omega⟩
   have hBmin : ∀ a ∈ B.erase 0, y-x ≤ a := by
     intro a ha
-    have ha0 := Finset.ne_of_mem_erase ha
-    obtain ⟨b,hbP,he⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase ha)
+    have ha0 := 𝒭 ha
+    obtain ⟨b,hbP,he⟩ := 𝒝.mp (𝒤 ha)
     have hbx := hmin b hbP
     have hbn : b ≠ x := by omega
     have hby := hnext b hbP hbn
@@ -1026,39 +1029,38 @@ def restricted_overlap (A : Finset ℕ) (u v : ℕ) :
   ext s
   constructor
   · intro hs
-    obtain ⟨hsP,hsQ⟩ := Finset.mem_inter.mp hs
+    obtain ⟨hsP,hsQ⟩ := 𝒣.mp hs
     obtain ⟨a,ha,b,hb,hab,he⟩ := mem_restricted_lt.mp hsP
     obtain ⟨c,hc,d,hd,hcd,he'⟩ := mem_restricted_lt.mp hsQ
-    obtain ⟨haA,hav⟩ := Finset.mem_filter.mp ha
-    obtain ⟨hbA,hbv⟩ := Finset.mem_filter.mp hb
-    obtain ⟨hcA,huc⟩ := Finset.mem_filter.mp hc
-    obtain ⟨hdA,hud⟩ := Finset.mem_filter.mp hd
+    obtain ⟨haA,hav⟩ := 𝒦.mp ha
+    obtain ⟨hbA,hbv⟩ := 𝒦.mp hb
+    obtain ⟨hcA,huc⟩ := 𝒦.mp hc
+    obtain ⟨hdA,hud⟩ := 𝒦.mp hd
     by_cases hua : u ≤ a
-    · exact mem_restricted_lt.mpr ⟨a,Finset.mem_filter.mpr ⟨haA,hua,hav⟩,
-        b,Finset.mem_filter.mpr ⟨hbA,by omega,hbv⟩,hab,he⟩
+    · exact mem_restricted_lt.mpr ⟨a,𝒦.mpr ⟨haA,hua,hav⟩,
+        b,𝒦.mpr ⟨hbA,by omega,hbv⟩,hab,he⟩
     · have hdv : d ≤ v := by omega
-      exact mem_restricted_lt.mpr ⟨c,Finset.mem_filter.mpr ⟨hcA,huc,by omega⟩,
-        d,Finset.mem_filter.mpr ⟨hdA,hud,hdv⟩,hcd,he'⟩
+      exact mem_restricted_lt.mpr ⟨c,𝒦.mpr ⟨hcA,huc,by omega⟩,
+        d,𝒦.mpr ⟨hdA,hud,hdv⟩,hcd,he'⟩
   · intro hs
-    apply Finset.mem_inter.mpr
+    apply 𝒣.mpr
     constructor
     · apply restricted_mono (fun a ha => ?_) hs
-      obtain ⟨ha,hu,hv⟩ := Finset.mem_filter.mp ha
-      exact Finset.mem_filter.mpr ⟨ha,hv⟩
+      obtain ⟨ha,hu,hv⟩ := 𝒦.mp ha
+      exact 𝒦.mpr ⟨ha,hv⟩
     · apply restricted_mono (fun a ha => ?_) hs
-      obtain ⟨ha,hu,hv⟩ := Finset.mem_filter.mp ha
-      exact Finset.mem_filter.mpr ⟨ha,hu⟩
+      obtain ⟨ha,hu,hv⟩ := 𝒦.mp ha
+      exact 𝒦.mpr ⟨ha,hu⟩
 
 def overlap_count (A : Finset ℕ) (u v : ℕ) :
     (restrictedSumset (A.filter (fun a => a ≤ v))).card +
       (restrictedSumset (A.filter (fun a => u ≤ a))).card ≤
       (restrictedSumset A).card + (restrictedSumset (A.filter (fun a => u ≤ a ∧ a ≤ v))).card := by
   have hsub : restrictedSumset (A.filter (fun a => a ≤ v)) ∪
-      restrictedSumset (A.filter (fun a => u ≤ a)) ⊆ restrictedSumset A :=
-    Finset.union_subset (restricted_mono (Finset.filter_subset _ _))
-      (restricted_mono (Finset.filter_subset _ _))
-  have hh := Finset.card_le_card hsub
-  have he := Finset.card_union_add_card_inter
+      restrictedSumset (A.filter (fun a => u ≤ a)) ⊆ restrictedSumset A := 𝔈 (restricted_mono (𝓔 _ _))
+      (restricted_mono (𝓔 _ _))
+  have hh := 𝒸 hsub
+  have he := 𝓉
     (restrictedSumset (A.filter (fun a => a ≤ v)))
     (restrictedSumset (A.filter (fun a => u ≤ a)))
   rw [restricted_overlap] at he
@@ -1079,8 +1081,8 @@ def four_element_bound (X : Finset ℕ) (hc : X.card = 4) :
   omega
 
 def coefficient_injective (x y F : ℕ) (hx : 0 < x) (hy : 0 < y)
-    (hcop : Nat.Coprime x y) (hlarge : F < y) :
-    Set.InjOn (fun p : ℕ × ℕ => p.1*x+p.2*y)
+    (hcop : 𝓗 x y) (hlarge : F < y) :
+    𝓮 (fun p : ℕ × ℕ => p.1*x+p.2*y)
       {p | p.1 ≤ F ∧ p.2 ≤ F} := by
   intro p hp q hq he
   dsimp at hp hq he ⊢
@@ -1088,8 +1090,8 @@ def coefficient_injective (x y F : ℕ) (hx : 0 < x) (hy : 0 < y)
       (hac : a < c) (hdb : d < b)
       (heq : a*x+b*y=c*x+d*y) (hc : c ≤ F) : False := by
     have hmul : (c-a)*x=(b-d)*y := by
-      have hca : c-a+a=c := Nat.sub_add_cancel (by omega)
-      have hbd : b-d+d=b := Nat.sub_add_cancel (by omega)
+      have hca : c-a+a=c := 𝓼 (by omega)
+      have hbd : b-d+d=b := 𝓼 (by omega)
       nlinarith
     have hdvd : y ∣ (c-a)*x := by rw [hmul]; exact dvd_mul_left _ _
     have hd : y ∣ c-a := (hcop.symm.dvd_mul_right).mp hdvd
@@ -1109,26 +1111,25 @@ def formal_specialization (V : Finset (ℕ × ℕ)) (x y F : ℕ)
     (hbound : ∀ p ∈ V, p.1 ≤ F ∧ p.2 ≤ F)
     (hsbound : ∀ p ∈ ((V.product V).filter (fun p => p.1 ≠ p.2)).image
       (fun p => (p.1.1+p.2.1,p.1.2+p.2.2)), p.1 ≤ F ∧ p.2 ≤ F)
-    (hinj : Set.InjOn (fun p : ℕ × ℕ => p.1*x+p.2*y) {p | p.1 ≤ F ∧ p.2 ≤ F}) :
+    (hinj : 𝓮 (fun p : ℕ × ℕ => p.1*x+p.2*y) {p | p.1 ≤ F ∧ p.2 ≤ F}) :
     (((V.product V).filter (fun p => p.1 ≠ p.2)).image
       (fun p => (p.1.1+p.2.1,p.1.2+p.2.2))).card ≤
       (restrictedSumset (V.image (fun p => p.1*x+p.2*y))).card := by
   let S := ((V.product V).filter (fun p => p.1 ≠ p.2)).image
       (fun p => (p.1.1+p.2.1,p.1.2+p.2.2))
-  have hc : (S.image (fun p => p.1*x+p.2*y)).card = S.card :=
-    Finset.card_image_of_injOn (fun p hp q hq he => hinj (hsbound p hp) (hsbound q hq) he)
+  have hc : (S.image (fun p => p.1*x+p.2*y)).card = S.card := 𝒾 (fun p hp q hq he => hinj (hsbound p hp) (hsbound q hq) he)
   have hsub : S.image (fun p => p.1*x+p.2*y) ⊆
       restrictedSumset (V.image (fun p => p.1*x+p.2*y)) := by
     intro z hz
-    obtain ⟨s,hs,rfl⟩ := Finset.mem_image.mp hz
-    obtain ⟨⟨p,q⟩,hpq,rfl⟩ := Finset.mem_image.mp hs
-    obtain ⟨hm,hn⟩ := Finset.mem_filter.mp hpq
-    obtain ⟨hp,hq⟩ := Finset.mem_product.mp hm
+    obtain ⟨s,hs,rfl⟩ := 𝒝.mp hz
+    obtain ⟨⟨p,q⟩,hpq,rfl⟩ := 𝒝.mp hs
+    obtain ⟨hm,hn⟩ := 𝒦.mp hpq
+    obtain ⟨hp,hq⟩ := 𝓘.mp hm
     have hh := add_mem_restrictedSumset (A := V.image (fun p => p.1*x+p.2*y))
-      (Finset.mem_image.mpr ⟨p,hp,rfl⟩) (Finset.mem_image.mpr ⟨q,hq,rfl⟩)
+      (𝒝.mpr ⟨p,hp,rfl⟩) (𝒝.mpr ⟨q,hq,rfl⟩)
       (fun he => hn (hinj (hbound p hp) (hbound q hq) he))
     convert hh using 1 <;> dsimp <;> ring
-  have hh := Finset.card_le_card hsub
+  have hh := 𝒸 hsub
   rwa [hc] at hh
 
 set_option maxRecDepth 10000 in
@@ -1141,22 +1142,21 @@ def FormalSmallOK5 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def CollisionSmallOK5 :
-    ∀ x ∈ Finset.Icc 1 5, ∀ y ∈ Finset.Icc (x+1) 5,
-      Nat.Coprime x y → ∀ V ∈ ({{(0,0),(1,0),(0,1),(1,1),(2,1)},{(0,0),(1,0),(0,1),(1,1),(1,2)}} : Finset (Finset (ℕ × ℕ))),
+    ∀ x ∈ 𝒜 1 5, ∀ y ∈ 𝒜 (x+1) 5, 𝓗 x y → ∀ V ∈ ({{(0,0),(1,0),(0,1),(1,1),(2,1)},{(0,0),(1,0),(0,1),(1,1),(1,2)}} : Finset (Finset (ℕ × ℕ))),
       let X := V.image (fun p => p.1*x+p.2*y)
       8 ≤ X.sup id → 8 ≤ (restrictedSumset X).card := by
   intro x hx
-  obtain ⟨hlo,hhi⟩ := Finset.mem_Icc.mp hx
+  obtain ⟨hlo,hhi⟩ := 𝒞.mp hx
   interval_cases x <;> decide
 
 def formal_bound_5 (V : Finset (ℕ × ℕ))
     (hV : V ∈ ({{(0,0),(1,0),(0,1),(1,1),(2,1)},{(0,0),(1,0),(0,1),(1,1),(1,2)}} : Finset (Finset (ℕ × ℕ))))
-    (x y : ℕ) (hx : 0 < x) (hxy : x < y) (hcop : Nat.Coprime x y)
+    (x y : ℕ) (hx : 0 < x) (hxy : x < y) (hcop : 𝓗 x y)
     (hdiam : 8 ≤ (V.image (fun p => p.1*x+p.2*y)).sup id) :
     8 ≤ (restrictedSumset (V.image (fun p => p.1*x+p.2*y))).card := by
   by_cases hy : y ≤ 5
-  · exact CollisionSmallOK5 x (Finset.mem_Icc.mpr ⟨hx,by omega⟩)
-      y (Finset.mem_Icc.mpr ⟨by omega,hy⟩) hcop V hV hdiam
+  · exact CollisionSmallOK5 x (𝒞.mpr ⟨hx,by omega⟩)
+      y (𝒞.mpr ⟨by omega,hy⟩) hcop V hV hdiam
   · have hf := FormalSmallOK5 V hV
     exact hf.1.trans (formal_specialization V x y 5 hf.2.1 hf.2.2
       (coefficient_injective x y 5 hx (by omega) hcop (by omega)))
@@ -1171,29 +1171,28 @@ def FormalSmallOK6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def CollisionSmallOK6 :
-    ∀ x ∈ Finset.Icc 1 8, ∀ y ∈ Finset.Icc (x+1) 8,
-      Nat.Coprime x y → ∀ V ∈ ({{(0,0),(1,0),(0,1),(1,1),(2,1),(3,1)},{(0,0),(1,0),(0,1),(1,1),(2,1),(1,2)},{(0,0),(1,0),(0,1),(1,1),(2,1),(2,2)},{(0,0),(1,0),(0,1),(1,1),(2,1),(3,2)},{(0,0),(1,0),(0,1),(1,1),(1,2),(2,2)},{(0,0),(1,0),(0,1),(1,1),(1,2),(1,3)},{(0,0),(1,0),(0,1),(1,1),(1,2),(2,3)}} : Finset (Finset (ℕ × ℕ))),
+    ∀ x ∈ 𝒜 1 8, ∀ y ∈ 𝒜 (x+1) 8, 𝓗 x y → ∀ V ∈ ({{(0,0),(1,0),(0,1),(1,1),(2,1),(3,1)},{(0,0),(1,0),(0,1),(1,1),(2,1),(1,2)},{(0,0),(1,0),(0,1),(1,1),(2,1),(2,2)},{(0,0),(1,0),(0,1),(1,1),(2,1),(3,2)},{(0,0),(1,0),(0,1),(1,1),(1,2),(2,2)},{(0,0),(1,0),(0,1),(1,1),(1,2),(1,3)},{(0,0),(1,0),(0,1),(1,1),(1,2),(2,3)}} : Finset (Finset (ℕ × ℕ))),
       let X := V.image (fun p => p.1*x+p.2*y)
       10 ≤ X.sup id → 11 ≤ (restrictedSumset X).card := by
   intro x hx
-  obtain ⟨hlo,hhi⟩ := Finset.mem_Icc.mp hx
+  obtain ⟨hlo,hhi⟩ := 𝒞.mp hx
   interval_cases x <;> decide
 
 def formal_bound_6 (V : Finset (ℕ × ℕ))
     (hV : V ∈ ({{(0,0),(1,0),(0,1),(1,1),(2,1),(3,1)},{(0,0),(1,0),(0,1),(1,1),(2,1),(1,2)},{(0,0),(1,0),(0,1),(1,1),(2,1),(2,2)},{(0,0),(1,0),(0,1),(1,1),(2,1),(3,2)},{(0,0),(1,0),(0,1),(1,1),(1,2),(2,2)},{(0,0),(1,0),(0,1),(1,1),(1,2),(1,3)},{(0,0),(1,0),(0,1),(1,1),(1,2),(2,3)}} : Finset (Finset (ℕ × ℕ))))
-    (x y : ℕ) (hx : 0 < x) (hxy : x < y) (hcop : Nat.Coprime x y)
+    (x y : ℕ) (hx : 0 < x) (hxy : x < y) (hcop : 𝓗 x y)
     (hdiam : 10 ≤ (V.image (fun p => p.1*x+p.2*y)).sup id) :
     11 ≤ (restrictedSumset (V.image (fun p => p.1*x+p.2*y))).card := by
   by_cases hy : y ≤ 8
-  · exact CollisionSmallOK6 x (Finset.mem_Icc.mpr ⟨hx,by omega⟩)
-      y (Finset.mem_Icc.mpr ⟨by omega,hy⟩) hcop V hV hdiam
+  · exact CollisionSmallOK6 x (𝒞.mpr ⟨hx,by omega⟩)
+      y (𝒞.mpr ⟨by omega,hy⟩) hcop V hV hdiam
   · have hf := FormalSmallOK6 V hV
     exact hf.1.trans (formal_specialization V x y 8 hf.2.1 hf.2.2
       (coefficient_injective x y 8 hx (by omega) hcop (by omega)))
 
 def mem_restricted {A : Finset ℕ} {s : ℕ} :
     s ∈ restrictedSumset A ↔ ∃ a ∈ A, ∃ b ∈ A, a ≠ b ∧ a + b = s := by
-  simp only [restrictedSumset, Finset.mem_image, Finset.mem_filter, Finset.mem_product,
+  simp only [restrictedSumset, 𝒝, 𝒦, 𝓘,
     Prod.exists]
   aesop
 
@@ -1214,8 +1213,8 @@ def generated_pair_earlier (A : Finset ℕ) {s : ℕ}
     (hs : s ∈ restrictedSumset (A.erase 0)) :
     ∃ a ∈ A, ∃ b ∈ A, 0 < a ∧ a < b ∧ b < s ∧ a+b=s := by
   obtain ⟨a,ha,b,hb,hab,he⟩ := mem_restricted_lt.mp hs
-  have ha0 := Finset.ne_of_mem_erase ha
-  exact ⟨a,Finset.mem_of_mem_erase ha,b,Finset.mem_of_mem_erase hb,by omega,hab,by omega,he⟩
+  have ha0 := 𝒭 ha
+  exact ⟨a,𝒤 ha,b,𝒤 hb,by omega,hab,by omega,he⟩
 
 
 def generated_third (A : Finset ℕ) (x y z : ℕ) (hx : 0 < x) (hxy : x < y)
@@ -1241,7 +1240,7 @@ def generated_coefficients (A : Finset ℕ) (x y : ℕ)
     (hgen : ∀ a ∈ A, a ≠ 0 → a ≠ x → a ≠ y → a ∈ restrictedSumset (A.erase 0)) :
     ∀ a ∈ A, ∃ u v : ℕ, a=u*x+v*y := by
   intro a
-  induction a using Nat.strong_induction_on with
+  induction a using 𝓆 with
   | h a ih =>
     intro ha
     by_cases h0 : a=0
@@ -1259,15 +1258,15 @@ def generated_coefficients (A : Finset ℕ) (x y : ℕ)
 def generated_gcd (A : Finset ℕ) (x y : ℕ) (hx : x ∈ A) (hy : y ∈ A)
     (hgen : ∀ a ∈ A, a ≠ 0 → a ≠ x → a ≠ y → a ∈ restrictedSumset (A.erase 0)) :
     A.gcd id = Nat.gcd x y := by
-  apply Nat.dvd_antisymm
-  · exact Nat.dvd_gcd (Finset.gcd_dvd hx (f := id)) (Finset.gcd_dvd hy (f := id))
-  · apply Finset.dvd_gcd_iff.mpr
+  apply 𝓪
+  · exact 𝓫 (𝓀 hx (f := id)) (𝓀 hy (f := id))
+  · apply 𝓒.mpr
     intro a ha
     obtain ⟨u,v,he⟩ := generated_coefficients A x y hgen a ha
     change Nat.gcd x y ∣ a
     rw [he]
-    exact Nat.dvd_add (dvd_mul_of_dvd_right (Nat.gcd_dvd_left x y) u)
-      (dvd_mul_of_dvd_right (Nat.gcd_dvd_right x y) v)
+    exact 𝓷 (dvd_mul_of_dvd_right (𝔁 x y) u)
+      (dvd_mul_of_dvd_right (𝓾 x y) v)
 
 
 def generated_fifth (A : Finset ℕ) (x y z w v : ℕ)
@@ -1280,16 +1279,16 @@ def generated_fifth (A : Finset ℕ) (x y z w v : ℕ)
       (w=x+2*y ∧ (v=2*x+2*y ∨ v=x+3*y ∨ v=2*x+3*y))) := by
   have hez := generated_third A x y z hx hxy hz (by
     intro a ha ha0 haz
-    simp only [hA,Finset.mem_insert,Finset.mem_singleton] at ha
+    simp only [hA,𝒯,𝒱] at ha
     rcases ha with rfl | rfl | rfl | rfl | rfl | rfl <;> omega)
   subst z
   have hew := generated_fourth A x y w hx hxy hw hzw (by
     intro a ha ha0 haw
-    simp only [hA,Finset.mem_insert,Finset.mem_singleton] at ha
+    simp only [hA,𝒯,𝒱] at ha
     rcases ha with rfl | rfl | rfl | rfl | rfl | rfl <;> omega)
   refine ⟨rfl,?_⟩
   obtain ⟨a,ha,b,hb,ha0,hab,hbv,he⟩ := generated_pair_earlier A hv
-  simp only [hA,Finset.mem_insert,Finset.mem_singleton] at ha hb
+  simp only [hA,𝒯,𝒱] at ha hb
   rcases hew with rfl | rfl
   · left
     refine ⟨rfl,?_⟩
@@ -1305,19 +1304,19 @@ def generated_bound_5 (A : Finset ℕ) (x y z w : ℕ)
     (hA : A = {0,x,y,z,w}) (hg : A.gcd id = 1)
     (hgen : ∀ a ∈ A, a ≠ 0 → a ≠ x → a ≠ y → a ∈ restrictedSumset (A.erase 0))
     (hdiam : 8 ≤ A.sup id) : 8 ≤ (restrictedSumset A).card := by
-  have hcop : Nat.Coprime x y := by
-    rw [Nat.coprime_iff_gcd_eq_one, ← generated_gcd A x y (by simp [hA]) (by simp [hA]) hgen]
+  have hcop : 𝓗 x y := by
+    rw [𝓭, ← generated_gcd A x y (by simp [hA]) (by simp [hA]) hgen]
     exact hg
   have hz := hgen z (by simp [hA]) (by omega) (by omega) (by omega)
   have hw := hgen w (by simp [hA]) (by omega) (by omega) (by omega)
   have hez := generated_third A x y z hx hxy hz (by
     intro a ha ha0 haz
-    simp only [hA,Finset.mem_insert,Finset.mem_singleton] at ha
+    simp only [hA,𝒯,𝒱] at ha
     rcases ha with rfl | rfl | rfl | rfl | rfl <;> omega)
   subst z
   have hew := generated_fourth A x y w hx hxy hw hzw (by
     intro a ha ha0 haw
-    simp only [hA,Finset.mem_insert,Finset.mem_singleton] at ha
+    simp only [hA,𝒯,𝒱] at ha
     rcases ha with rfl | rfl | rfl | rfl | rfl <;> omega)
   rcases hew with rfl | rfl
   · have he : ({(0,0),(1,0),(0,1),(1,1),(2,1)} : Finset (ℕ × ℕ)).image (fun p => p.1*x+p.2*y) = A := by
@@ -1337,8 +1336,8 @@ def generated_bound_6 (A : Finset ℕ) (x y z w v : ℕ)
     (hA : A = {0,x,y,z,w,v}) (hg : A.gcd id = 1)
     (hgen : ∀ a ∈ A, a ≠ 0 → a ≠ x → a ≠ y → a ∈ restrictedSumset (A.erase 0))
     (hdiam : 10 ≤ A.sup id) : 11 ≤ (restrictedSumset A).card := by
-  have hcop : Nat.Coprime x y := by
-    rw [Nat.coprime_iff_gcd_eq_one, ← generated_gcd A x y (by simp [hA]) (by simp [hA]) hgen]
+  have hcop : 𝓗 x y := by
+    rw [𝓭, ← generated_gcd A x y (by simp [hA]) (by simp [hA]) hgen]
     exact hg
   have hz := hgen z (by simp [hA]) (by omega) (by omega) (by omega)
   have hw := hgen w (by simp [hA]) (by omega) (by omega) (by omega)
@@ -1384,14 +1383,14 @@ def generated_bound_6 (A : Finset ℕ) (x y z w v : ℕ)
 
 def lemma29 (A : Finset ℕ) (a : ℕ → ℕ) (n : ℕ)
     (hn : n=4 ∨ n=5 ∨ n=6) (hc : A.card=n)
-    (hA : A=(Finset.range n).image a) (hzero : a 0=0)
+    (hA : A=(𝒡 n).image a) (hzero : a 0=0)
     (hstrict : ∀ i j, i<j → j<n → a i<a j) (hg : A.gcd id=1)
     (hgen : ∀ z ∈ A, z ≠ 0 → z ≠ a 1 → z ≠ a 2 → z ∈ restrictedSumset (A.erase 0))
     (hdiam : 2*n-2 ≤ A.sup id) : 3*n-7 ≤ (restrictedSumset A).card := by
   rcases hn with rfl | rfl | rfl
   · simpa only [hc] using four_element_bound A hc
   · have he : A={0,a 1,a 2,a 3,a 4} := by
-      have hr : Finset.range 5=({0,1,2,3,4} : Finset ℕ) := by decide
+      have hr : 𝒡 5=({0,1,2,3,4} : Finset ℕ) := by decide
       rw [hA,hr]
       simp [hzero]
     exact generated_bound_5 A (a 1) (a 2) (a 3) (a 4)
@@ -1399,7 +1398,7 @@ def lemma29 (A : Finset ℕ) (a : ℕ → ℕ) (n : ℕ)
       (hstrict 1 2 (by decide) (by decide)) (hstrict 2 3 (by decide) (by decide))
       (hstrict 3 4 (by decide) (by decide)) he hg hgen hdiam
   · have he : A={0,a 1,a 2,a 3,a 4,a 5} := by
-      have hr : Finset.range 6=({0,1,2,3,4,5} : Finset ℕ) := by decide
+      have hr : 𝒡 6=({0,1,2,3,4,5} : Finset ℕ) := by decide
       rw [hA,hr]
       simp [hzero]
     exact generated_bound_6 A (a 1) (a 2) (a 3) (a 4) (a 5)
@@ -1419,9 +1418,9 @@ def mem_restricted {A : Finset ℕ} {s : ℕ} :
     s ∈ restrictedSumset A ↔ ∃ a ∈ A, ∃ b ∈ A, a  ≠  b ∧ a + b = s := by
   constructor
   · intro hs
-    obtain ⟨⟨a, b⟩, hp, he⟩ := Finset.mem_image.mp hs
-    obtain ⟨hm, hn⟩ := Finset.mem_filter.mp hp
-    obtain ⟨ha, hb⟩ := Finset.mem_product.mp hm
+    obtain ⟨⟨a, b⟩, hp, he⟩ := 𝒝.mp hs
+    obtain ⟨hm, hn⟩ := 𝒦.mp hp
+    obtain ⟨ha, hb⟩ := 𝓘.mp hm
     exact ⟨a, ha, b, hb, hn, he⟩
   · rintro ⟨a, ha, b, hb, hn, rfl⟩
     exact add_mem_restrictedSumset ha hb hn
@@ -1442,35 +1441,35 @@ def restricted_insert (C : Finset ℕ) (l : ℕ) (hl : l ∉ C) :
   constructor
   · intro hs
     obtain ⟨a, ha, b, hb, hn, rfl⟩ := mem_restricted.mp hs
-    rcases Finset.mem_insert.mp ha with hla | haC
+    rcases 𝒯.mp ha with hla | haC
     · subst a
-      have hbC : b ∈ C := (Finset.mem_insert.mp hb).resolve_left (Ne.symm hn)
-      exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨b, hbC, rfl⟩)
-    · rcases Finset.mem_insert.mp hb with hlb | hbC
+      have hbC : b ∈ C := (𝒯.mp hb).resolve_left (Ne.symm hn)
+      exact 𝒷 _ (𝒝.mpr ⟨b, hbC, rfl⟩)
+    · rcases 𝒯.mp hb with hlb | hbC
       · subst b
-        exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨a, haC, Nat.add_comm _ _⟩)
-      · exact Finset.mem_union_left _ (add_mem_restrictedSumset haC hbC hn)
+        exact 𝒷 _ (𝒝.mpr ⟨a, haC, Nat.add_comm _ _⟩)
+      · exact 𝒻 _ (add_mem_restrictedSumset haC hbC hn)
   · intro hs
-    rcases Finset.mem_union.mp hs with hs | hs
-    · exact restricted_mono (Finset.subset_insert _ _) hs
-    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hs
-      exact add_mem_restrictedSumset (Finset.mem_insert_self _ _)
-        (Finset.mem_insert_of_mem ha) (fun he => hl (he ▸ ha))
+    rcases 𝒵.mp hs with hs | hs
+    · exact restricted_mono (𝓓 _ _) hs
+    · obtain ⟨a, ha, rfl⟩ := 𝒝.mp hs
+      exact add_mem_restrictedSumset (𝓠 _ _)
+        (𝓃 ha) (fun he => hl (he ▸ ha))
 
 def interval_reflection (C : Finset ℕ) (p t : ℕ) (hpt : 2 * p  ≤  t)
     (hmiss : t ∉ restrictedSumset C)
-    (hdense : (Finset.Icc p (t - p)).card  ≤  2 * (C ∩ Finset.Icc p (t - p)).card) :
+    (hdense : (𝒜 p (t - p)).card  ≤  2 * (C ∩ 𝒜 p (t - p)).card) :
     (∀ x, p  ≤  x → x  ≤  t - p →
       (x ∈ C ∨ t - x ∈ C) ∧ (x ∈ C ∧ t - x ∈ C ↔ 2 * x = t)) ∧
-    2 * (C ∩ Finset.Icc p (t - p)).card = t - 2 * p + 1 + (t + 1) % 2 := by
-  let I := Finset.Icc p (t - p)
+    2 * (C ∩ 𝒜 p (t - p)).card = t - 2 * p + 1 + (t + 1) % 2 := by
+  let I := 𝒜 p (t - p)
   let E := C ∩ I
   let F := E.image (fun x => t - x)
   have hE (x : ℕ) (hx : x ∈ E) : x ∈ C ∧ p  ≤  x ∧ x  ≤  t - p := by
-    obtain ⟨hxC, hxI⟩ := Finset.mem_inter.mp hx
-    exact ⟨hxC, Finset.mem_Icc.mp hxI⟩
+    obtain ⟨hxC, hxI⟩ := 𝒣.mp hx
+    exact ⟨hxC, 𝒞.mp hxI⟩
   have hF : F.card = E.card := by
-    apply Finset.card_image_of_injOn
+    apply 𝒾
     intro x hx y hy he
     have hi := hE x hx
     have hj := hE y hy
@@ -1478,15 +1477,15 @@ def interval_reflection (C : Finset ℕ) (p t : ℕ) (hpt : 2 * p  ≤  t)
     omega
   have hsub : E ∪ F ⊆ I := by
     intro x hx
-    rcases Finset.mem_union.mp hx with hxE | hxF
-    · exact (Finset.mem_inter.mp hxE).2
-    · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hxF
+    rcases 𝒵.mp hx with hxE | hxF
+    · exact (𝒣.mp hxE).2
+    · obtain ⟨y, hy, rfl⟩ := 𝒝.mp hxF
       have hyb := hE y hy
-      exact Finset.mem_Icc.mpr (by omega)
+      exact 𝒞.mpr (by omega)
   have hfixed : E ∩ F ⊆ (if t % 2 = 0 then {t / 2} else ∅) := by
     intro x hx
-    obtain ⟨hxE, hxF⟩ := Finset.mem_inter.mp hx
-    obtain ⟨y, hy, he⟩ := Finset.mem_image.mp hxF
+    obtain ⟨hxE, hxF⟩ := 𝒣.mp hx
+    obtain ⟨y, hy, he⟩ := 𝒝.mp hxF
     have hxb := hE x hxE
     have hyb := hE y hy
     have heq : x = y := by
@@ -1496,42 +1495,42 @@ def interval_reflection (C : Finset ℕ) (p t : ℕ) (hpt : 2 * p  ≤  t)
       exact hmiss (hsum ▸ hh)
     have ht : 2 * x = t := by omega
     have hpar : t % 2 = 0 := by omega
-    rw [if_pos hpar, Finset.mem_singleton]
+    rw [if_pos hpar, 𝒱]
     omega
   have hcap : (E ∩ F).card  ≤  (t + 1) % 2 := by
-    have hh := Finset.card_le_card hfixed
+    have hh := 𝒸 hfixed
     by_cases ht : t % 2 = 0
-    · rw [if_pos ht, Finset.card_singleton] at hh
+    · rw [if_pos ht, 𝓍] at hh
       omega
-    · rw [if_neg ht, Finset.card_empty] at hh
+    · rw [if_neg ht, 𝓹] at hh
       omega
-  have huc := Finset.card_le_card hsub
-  have hsum := Finset.card_union_add_card_inter E F
+  have huc := 𝒸 hsub
+  have hsum := 𝓉 E F
   rw [hF] at hsum
   have hIc : I.card = t - 2 * p + 1 := by
     dsimp [I]
-    rw [Nat.card_Icc]
+    rw [𝒿]
     omega
   change I.card  ≤  2 * E.card at hdense
   have heuc : (E ∪ F).card = I.card := by omega
   have hecount : 2 * E.card = t - 2 * p + 1 + (t + 1) % 2 := by omega
-  have heU : E ∪ F = I := Finset.eq_of_subset_of_card_le hsub (by omega)
+  have heU : E ∪ F = I := 𝓊 hsub (by omega)
   refine ⟨?_, hecount⟩
   intro x hxp hxt
-  have hxI : x ∈ I := Finset.mem_Icc.mpr ⟨hxp, hxt⟩
+  have hxI : x ∈ I := 𝒞.mpr ⟨hxp, hxt⟩
   have href : x ∈ F ↔ t - x ∈ C := by
     constructor
     · intro hx
-      obtain ⟨y, hy, he⟩ := Finset.mem_image.mp hx
+      obtain ⟨y, hy, he⟩ := 𝒝.mp hx
       have hyb := hE y hy
       have he' : t - x = y := by omega
       exact he' ▸ hyb.1
     · intro hx
-      refine Finset.mem_image.mpr ⟨t - x,
-        Finset.mem_inter.mpr ⟨hx, Finset.mem_Icc.mpr (by omega)⟩, by omega⟩
+      refine 𝒝.mpr ⟨t - x,
+        𝒣.mpr ⟨hx, 𝒞.mpr (by omega)⟩, by omega⟩
   have hor : x ∈ C ∨ t - x ∈ C := by
     have hxU : x ∈ E ∪ F := heU.symm ▸ hxI
-    rcases Finset.mem_union.mp hxU with hxE | hxF
+    rcases 𝒵.mp hxU with hxE | hxF
     · exact Or.inl (hE x hxE).1
     · exact Or.inr (href.mp hxF)
   refine ⟨hor, ?_⟩
@@ -1547,21 +1546,21 @@ def interval_reflection (C : Finset ℕ) (p t : ℕ) (hpt : 2 * p  ≤  t)
     simpa only [hx, or_self, and_self] using hor
 
 def prefix_missing (C : Finset ℕ) (N b : ℕ) (h0 : 0 ∈ C)
-    (hdense : ∀ t  ≤  N, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
+    (hdense : ∀ t  ≤  N, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
     (hb : 0 < b) (hbN : b  ≤  N) (hmiss : b ∉ restrictedSumset C) :
     b % 2 = 0 ∧ b ∉ C ∧ b / 2 ∈ C ∧
-      (C ∩ Finset.Icc 0 b).card = b / 2 + 1 ∧
+      (C ∩ 𝒜 0 b).card = b / 2 + 1 ∧
       (∀ x  ≤  b, x  ≠  b / 2 → (x ∈ C ↔ b - x ∉ C)) := by
   have hd := hdense b hbN
   have hr := interval_reflection C 0 b (by omega) hmiss (by
-    rw [Nat.sub_zero, Nat.card_Icc]
+    rw [𝓡, 𝒿]
     omega)
-  simp only [Nat.sub_zero, Nat.mul_zero] at hr
+  simp only [𝓡, Nat.mul_zero] at hr
   have hpar : b % 2 = 0 := by omega
   have hnot : b ∉ C := by
     intro hbC
     have hh := add_mem_restrictedSumset h0 hbC (by omega)
-    exact hmiss (by simpa only [Nat.zero_add] using hh)
+    exact hmiss (by simpa only [𝓙] using hh)
   have hmid : b / 2 ∈ C := ((hr.1 (b / 2) (by omega) (by omega)).2.mpr (by omega)).1
   refine ⟨hpar, hnot, hmid, by omega, ?_⟩
   intro x hxb hne
@@ -1574,12 +1573,12 @@ def prefix_missing (C : Finset ℕ) (N b : ℕ) (h0 : 0 ∈ C)
     exact hx.1.resolve_right hrC
 
 def missing_successor (C : Finset ℕ) (N b : ℕ)
-    (hdense : ∀ t  ≤  N, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
-    (hb : b < N) (hc : 2 * (C ∩ Finset.Icc 0 b).card = b + 2) : b + 1 ∈ C := by
+    (hdense : ∀ t  ≤  N, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
+    (hb : b < N) (hc : 2 * (C ∩ 𝒜 0 b).card = b + 2) : b + 1 ∈ C := by
   by_contra hn
-  have he : C ∩ Finset.Icc 0 (b + 1) = C ∩ Finset.Icc 0 b := by
+  have he : C ∩ 𝒜 0 (b + 1) = C ∩ 𝒜 0 b := by
     ext x
-    simp only [Finset.mem_inter, Finset.mem_Icc]
+    simp only [𝒣, 𝒞]
     constructor
     · rintro ⟨hxC, hx0, hxB⟩
       refine ⟨hxC, hx0, ?_⟩
@@ -1592,11 +1591,11 @@ def missing_successor (C : Finset ℕ) (N b : ℕ)
   omega
 
 def prefix_split (C : Finset ℕ) (b d : ℕ) (hbd : b  ≤  d) :
-    (C ∩ Finset.Icc 0 b).card + (C ∩ Finset.Icc (b + 1) d).card =
-      (C ∩ Finset.Icc 0 d).card := by
-  have he : C ∩ Finset.Icc 0 d = (C ∩ Finset.Icc 0 b) ∪ (C ∩ Finset.Icc (b + 1) d) := by
+    (C ∩ 𝒜 0 b).card + (C ∩ 𝒜 (b + 1) d).card =
+      (C ∩ 𝒜 0 d).card := by
+  have he : C ∩ 𝒜 0 d = (C ∩ 𝒜 0 b) ∪ (C ∩ 𝒜 (b + 1) d) := by
     ext x
-    simp only [Finset.mem_inter, Finset.mem_union, Finset.mem_Icc]
+    simp only [𝒣, 𝒵, 𝒞]
     constructor
     · rintro ⟨hxC, hx0, hxd⟩
       by_cases hxb : x  ≤  b
@@ -1605,56 +1604,56 @@ def prefix_split (C : Finset ℕ) (b d : ℕ) (hbd : b  ≤  d) :
     · rintro (⟨hxC, hx0, hxb⟩ | ⟨hxC, hxb, hxd⟩)
       · exact ⟨hxC, hx0, by omega⟩
       · exact ⟨hxC, by omega, hxd⟩
-  have hd : Disjoint (C ∩ Finset.Icc 0 b) (C ∩ Finset.Icc (b + 1) d) := by
-    rw [Finset.disjoint_left]
+  have hd : Disjoint (C ∩ 𝒜 0 b) (C ∩ 𝒜 (b + 1) d) := by
+    rw [𝓁]
     intro x hx hy
-    have hxI := Finset.mem_Icc.mp (Finset.mem_inter.mp hx).2
-    have hyI := Finset.mem_Icc.mp (Finset.mem_inter.mp hy).2
+    have hxI := 𝒞.mp (𝒣.mp hx).2
+    have hyI := 𝒞.mp (𝒣.mp hy).2
     omega
-  rw [he, Finset.card_union_of_disjoint hd]
+  rw [he, 𝒺 hd]
 
 def complementary_interval_count (C : Finset ℕ) (p q t : ℕ) (hpq : p  ≤  q) (hqt : q  ≤  t)
     (hr : ∀ x, p  ≤  x → x  ≤  q → (x ∈ C ↔ t - x ∉ C)) :
-    (C ∩ Finset.Icc p q).card + (C ∩ Finset.Icc (t - q) (t - p)).card = q - p + 1 := by
+    (C ∩ 𝒜 p q).card + (C ∩ 𝒜 (t - q) (t - p)).card = q - p + 1 := by
   classical
-  let I := Finset.Icc p q
-  have he : (I \ C).image (fun x => t - x) = C ∩ Finset.Icc (t - q) (t - p) := by
+  let I := 𝒜 p q
+  have he : (I \ C).image (fun x => t - x) = C ∩ 𝒜 (t - q) (t - p) := by
     ext y
     constructor
     · intro hy
-      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
-      obtain ⟨hxI, hxC⟩ := Finset.mem_sdiff.mp hx
-      obtain ⟨hxp, hxq⟩ := Finset.mem_Icc.mp hxI
+      obtain ⟨x, hx, rfl⟩ := 𝒝.mp hy
+      obtain ⟨hxI, hxC⟩ := 𝒨.mp hx
+      obtain ⟨hxp, hxq⟩ := 𝒞.mp hxI
       have hyC : t - x ∈ C := by
         by_contra hyC
         exact hxC ((hr x hxp hxq).mpr hyC)
-      exact Finset.mem_inter.mpr ⟨hyC, Finset.mem_Icc.mpr (by omega)⟩
+      exact 𝒣.mpr ⟨hyC, 𝒞.mpr (by omega)⟩
     · intro hy
-      obtain ⟨hyC, hyI⟩ := Finset.mem_inter.mp hy
-      obtain ⟨hyp, hyq⟩ := Finset.mem_Icc.mp hyI
+      obtain ⟨hyC, hyI⟩ := 𝒣.mp hy
+      obtain ⟨hyp, hyq⟩ := 𝒞.mp hyI
       have hxp : p  ≤  t - y := by omega
       have hxq : t - y  ≤  q := by omega
       have hxy : t - (t - y) = y := by omega
-      refine Finset.mem_image.mpr ⟨t - y, Finset.mem_sdiff.mpr
-        ⟨Finset.mem_Icc.mpr ⟨hxp, hxq⟩, ?_⟩, hxy⟩
+      refine 𝒝.mpr ⟨t - y, 𝒨.mpr
+        ⟨𝒞.mpr ⟨hxp, hxq⟩, ?_⟩, hxy⟩
       intro hxC
       exact ((hr (t - y) hxp hxq).mp hxC) (hxy.symm ▸ hyC)
-  have hinj : Set.InjOn (fun x => t - x) (↑(I \ C) : Set ℕ) := by
+  have hinj : 𝓮 (fun x => t - x) (↑(I \ C) : Set ℕ) := by
     intro x hx y hy he
-    have hxi := Finset.mem_Icc.mp (Finset.mem_sdiff.mp hx).1
-    have hyi := Finset.mem_Icc.mp (Finset.mem_sdiff.mp hy).1
+    have hxi := 𝒞.mp (𝒨.mp hx).1
+    have hyi := 𝒞.mp (𝒨.mp hy).1
     change t - x = t - y at he
     omega
-  have hc := Finset.card_image_of_injOn hinj
+  have hc := 𝒾 hinj
   rw [he] at hc
-  have hd := Finset.card_sdiff_add_card_inter I C
-  rw [Finset.inter_comm I C] at hd
-  have hI : I.card = q - p + 1 := by dsimp [I]; rw [Nat.card_Icc]; omega
-  change (I \ C).card + (C ∩ Finset.Icc p q).card = I.card at hd
+  have hd := 𝓂 I C
+  rw [𝓦 I C] at hd
+  have hI : I.card = q - p + 1 := by dsimp [I]; rw [𝒿]; omega
+  change (I \ C).card + (C ∩ 𝒜 p q).card = I.card at hd
   omega
 
 def missing_spacing (C : Finset ℕ) (N b d : ℕ) (h0 : 0 ∈ C)
-    (hdense : ∀ t  ≤  N, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
+    (hdense : ∀ t  ≤  N, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
     (hb : 0 < b) (hbd : b < d) (hdN : d  ≤  N)
     (hbmiss : b ∉ restrictedSumset C) (hdmiss : d ∉ restrictedSumset C) :
     2 * b + 2  ≤  d := by
@@ -1667,18 +1666,18 @@ def missing_spacing (C : Finset ℕ) (N b d : ℕ) (h0 : 0 ∈ C)
     apply hj.2.2.2.2 x (by omega)
     omega)
   have hleft : d - (d - b - 1) = b + 1 := by omega
-  rw [hleft, Nat.sub_zero] at hc
+  rw [hleft, 𝓡] at hc
   have hsplit := prefix_split C b d (by omega)
   have hp := hdense (d - b - 1) (by omega)
   omega
 
 def high_reflection (C : Finset ℕ) (n b u : ℕ) (hn : 2  ≤  n)
     (h0 : 0 ∈ C)
-    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
+    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
     (hb : 0 < b) (hbn : b < n - 1) (hu : 1  ≤  u) (hub : u  ≤  b)
     (hbmiss : b ∉ restrictedSumset C)
     (htmiss : 2 * n - 2 + u ∉ restrictedSumset C) :
-    (C ∩ Finset.Icc (b + 1) (2 * n - 2 + u - (b + 1))).card = n - b - 1 + u / 2 ∧
+    (C ∩ 𝒜 (b + 1) (2 * n - 2 + u - (b + 1))).card = n - b - 1 + u / 2 ∧
     (∀ x, b + 1  ≤  x → x  ≤  2 * n - 2 + u - (b + 1) →
       (x ∈ C ∨ 2 * n - 2 + u - x ∈ C) ∧
       (x ∈ C ∧ 2 * n - 2 + u - x ∈ C ↔ 2 * x = 2 * n - 2 + u)) := by
@@ -1686,7 +1685,7 @@ def high_reflection (C : Finset ℕ) (n b u : ℕ) (hn : 2  ≤  n)
   have hd := hdense (2 * n - 2 + u - (b + 1)) (by omega)
   have hc := prefix_split C b (2 * n - 2 + u - (b + 1)) (by omega)
   have hr := interval_reflection C (b + 1) (2 * n - 2 + u) (by omega) htmiss (by
-    rw [Nat.card_Icc]
+    rw [𝒿]
     omega)
   refine ⟨?_, hr.1⟩
   have he := hr.2
@@ -1720,7 +1719,7 @@ def parity_interval (C : Finset ℕ) (p r : ℕ) (hp : p ∈ C) (hp1 : p + 1 ∉
     (hstep : ∀ x, p  ≤  x → x + 2  ≤  r → (x ∈ C ↔ x + 2 ∈ C)) :
     ∀ x, p  ≤  x → x  ≤  r → (x ∈ C ↔ x % 2 = p % 2) := by
   intro x
-  induction x using Nat.strong_induction_on with
+  induction x using 𝓆 with
   | h x ih =>
     intro hxp hxr
     by_cases hx : x = p
@@ -1739,7 +1738,7 @@ def parity_interval (C : Finset ℕ) (p r : ℕ) (hp : p ∈ C) (hp1 : p + 1 ∉
 
 def no_distance_two (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
     (h0 : 0 ∈ C)
-    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
+    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
     (hb : 0 < b) (hbd : b < d) (hdN : d  ≤  2 * n - 2)
     (hu : 1  ≤  u) (hub : u + 2  ≤  b)
     (hbmiss : b ∉ restrictedSumset C) (hdmiss : d ∉ restrictedSumset C)
@@ -1755,11 +1754,11 @@ def no_distance_two (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
   have hpt : 2 * p < t := by dsimp [p, t]; omega
   have hr1 := high_reflection C n b u hn h0 hdense hb hbn hu (by omega) hbmiss htmiss
   have hr2 := high_reflection C n b (u + 2) hn h0 hdense hb hbn (by omega) hub hbmiss (by
-    simpa only [Nat.add_assoc] using ht2miss)
-  change (C ∩ Finset.Icc p (t - p)).card = n - b - 1 + u / 2 ∧
+    simpa only [𝓖] using ht2miss)
+  change (C ∩ 𝒜 p (t - p)).card = n - b - 1 + u / 2 ∧
     (∀ x, p  ≤  x → x  ≤  t - p →
       (x ∈ C ∨ t - x ∈ C) ∧ (x ∈ C ∧ t - x ∈ C ↔ 2 * x = t)) at hr1
-  change (C ∩ Finset.Icc p (t + 2 - p)).card = n - b - 1 + (u + 2) / 2 ∧
+  change (C ∩ 𝒜 p (t + 2 - p)).card = n - b - 1 + (u + 2) / 2 ∧
     (∀ x, p  ≤  x → x  ≤  t + 2 - p →
       (x ∈ C ∨ t + 2 - x ∈ C) ∧ (x ∈ C ∧ t + 2 - x ∈ C ↔ 2 * x = t + 2)) at hr2
   have hw : t + 2 - p ∉ C := by
@@ -1769,9 +1768,9 @@ def no_distance_two (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
     exact ht2miss (he ▸ hh)
   have hv : t + 1 - p ∈ C := by
     by_contra hv
-    have he : C ∩ Finset.Icc p (t + 2 - p) = C ∩ Finset.Icc p (t - p) := by
+    have he : C ∩ 𝒜 p (t + 2 - p) = C ∩ 𝒜 p (t - p) := by
       ext x
-      simp only [Finset.mem_inter, Finset.mem_Icc]
+      simp only [𝒣, 𝒞]
       constructor
       · rintro ⟨hxC, hxp, hxt⟩
         have hn1 : x  ≠  t + 1 - p := fun he => hv (he ▸ hxC)
@@ -1845,7 +1844,7 @@ def interval_restricted_mem (C : Finset ℕ) (p r z : ℕ)
 
 def adjacent_structure (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
     (h0 : 0 ∈ C)
-    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
+    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
     (hb : 0 < b) (hbd : b < d) (hdN : d  ≤  2 * n - 2)
     (hu : 1  ≤  u) (hub : u + 1  ≤  b)
     (hbmiss : b ∉ restrictedSumset C) (hdmiss : d ∉ restrictedSumset C)
@@ -1864,11 +1863,11 @@ def adjacent_structure (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
   have hpt : 2 * p < t := by dsimp [p, t]; omega
   have hr1 := high_reflection C n b u hn h0 hdense hb hbn hu (by omega) hbmiss htmiss
   have hr2 := high_reflection C n b (u + 1) hn h0 hdense hb hbn (by omega) hub hbmiss (by
-    simpa only [Nat.add_assoc] using ht1miss)
-  change (C ∩ Finset.Icc p (t - p)).card = n - b - 1 + u / 2 ∧
+    simpa only [𝓖] using ht1miss)
+  change (C ∩ 𝒜 p (t - p)).card = n - b - 1 + u / 2 ∧
     (∀ x, p  ≤  x → x  ≤  t - p →
       (x ∈ C ∨ t - x ∈ C) ∧ (x ∈ C ∧ t - x ∈ C ↔ 2 * x = t)) at hr1
-  change (C ∩ Finset.Icc p (t + 1 - p)).card = n - b - 1 + (u + 1) / 2 ∧
+  change (C ∩ 𝒜 p (t + 1 - p)).card = n - b - 1 + (u + 1) / 2 ∧
     (∀ x, p  ≤  x → x  ≤  t + 1 - p →
       (x ∈ C ∨ t + 1 - x ∈ C) ∧ (x ∈ C ∧ t + 1 - x ∈ C ↔ 2 * x = t + 1)) at hr2
   have hE : t + 1 - p ∉ C := by
@@ -1877,9 +1876,9 @@ def adjacent_structure (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
     have he : b + 1 + (t + 1 - p) = t + 1 := by dsimp [p]; omega
     exact ht1miss (he ▸ hh)
   have huEven : u % 2 = 0 := by
-    have he : C ∩ Finset.Icc p (t + 1 - p) = C ∩ Finset.Icc p (t - p) := by
+    have he : C ∩ 𝒜 p (t + 1 - p) = C ∩ 𝒜 p (t - p) := by
       ext x
-      simp only [Finset.mem_inter, Finset.mem_Icc]
+      simp only [𝒣, 𝒞]
       constructor
       · rintro ⟨hxC, hxp, hxt⟩
         have hne : x  ≠  t + 1 - p := fun he => hE (he ▸ hxC)
@@ -1896,7 +1895,7 @@ def adjacent_structure (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
   have hpr : p < r := by omega
   have hpres : ∀ x, p  ≤  x → x  ≤  r → x ∈ C := by
     intro x hxp
-    induction x, hxp using Nat.le_induction with
+    induction x, hxp using 𝔀 with
     | base => exact fun _ => hpC
     | succ x hxp ih =>
       intro hxr
@@ -1940,9 +1939,9 @@ def adjacent_structure (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
   have hq0 : q = 0 := by
     by_contra hnq
     have hqpos : 0 < q := by omega
-    have he : C ∩ Finset.Icc 0 b = (C ∩ Finset.Icc 0 (q - 1)) ∪ Finset.Icc q (d - r - 1) := by
+    have he : C ∩ 𝒜 0 b = (C ∩ 𝒜 0 (q - 1)) ∪ 𝒜 q (d - r - 1) := by
       ext x
-      simp only [Finset.mem_inter, Finset.mem_union, Finset.mem_Icc]
+      simp only [𝒣, 𝒵, 𝒞]
       constructor
       · rintro ⟨hxC, hx0, hxb⟩
         by_cases hxq : x < q
@@ -1954,14 +1953,14 @@ def adjacent_structure (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
       · rintro (⟨hxC, hx0, hxq⟩ | ⟨hxq, hxr⟩)
         · exact ⟨hxC, hx0, by omega⟩
         · exact ⟨hlowPresent x hxq hxr, by omega, by omega⟩
-    have hdisj : Disjoint (C ∩ Finset.Icc 0 (q - 1)) (Finset.Icc q (d - r - 1)) := by
-      rw [Finset.disjoint_left]
+    have hdisj : Disjoint (C ∩ 𝒜 0 (q - 1)) (𝒜 q (d - r - 1)) := by
+      rw [𝓁]
       intro x hx hy
-      have hxI := Finset.mem_Icc.mp (Finset.mem_inter.mp hx).2
-      have hyI := Finset.mem_Icc.mp hy
+      have hxI := 𝒞.mp (𝒣.mp hx).2
+      have hyI := 𝒞.mp hy
       omega
-    have hc := congrArg Finset.card he
-    rw [Finset.card_union_of_disjoint hdisj, Nat.card_Icc] at hc
+    have hc := congrArg 𝔙 he
+    rw [𝒺 hdisj, 𝒿] at hc
     have hpref := hdense (q - 1) (by omega)
     have hcLow := hbi.2.2.2.1
     have hbEven := hbi.1
@@ -1978,7 +1977,7 @@ def adjacent_structure (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
 
 def no_adjacent (C : Finset ℕ) (n a b d u : ℕ) (hn : 2  ≤  n)
     (h0 : 0 ∈ C)
-    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
+    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
     (ha : 0 < a) (hab : a < b) (hbd : b < d) (hdN : d  ≤  2 * n - 2)
     (hu : 1  ≤  u) (hub : u + 1  ≤  b)
     (hamiss : a ∉ restrictedSumset C) (hbmiss : b ∉ restrictedSumset C)
@@ -1994,7 +1993,7 @@ def spaced_card (B : Finset ℕ) (b : ℕ)
     (hb : ∀ x ∈ B, 1  ≤  x ∧ x  ≤  b)
     (hs : ∀ x ∈ B, ∀ y ∈ B, x < y → x + 3  ≤  y) :
     B.card  ≤  (b + 2) / 3 := by
-  have hi : Set.InjOn (fun x => (x - 1) / 3) (B : Set ℕ) := by
+  have hi : 𝓮 (fun x => (x - 1) / 3) (B : Set ℕ) := by
     intro x hx y hy he
     have hxb := hb x hx
     have hyb := hb y hy
@@ -2005,78 +2004,78 @@ def spaced_card (B : Finset ℕ) (b : ℕ)
       omega
     · have hh := hs y hy x hx hgt
       omega
-  have hc := Finset.card_le_card_of_injOn (fun x => (x - 1) / 3)
-    (t := Finset.range ((b + 2) / 3)) (by
+  have hc := 𝓌 (fun x => (x - 1) / 3)
+    (t := 𝒡 ((b + 2) / 3)) (by
       intro x hx
       have hxb := hb x hx
-      apply Finset.mem_range.mpr
+      apply 𝒢.mpr
       change (x - 1) / 3 < (b + 2) / 3
       omega) hi
-  simpa only [Finset.card_range] using hc
+  simpa only [𝓈] using hc
 
 def count_three_regions (C : Finset ℕ) (n b l : ℕ) (hc : C.card = n)
     (hl : l ∉ C) (hNl : 2 * n  ≤  l) (hb : b % 2 = 0)
-    (hprefix : (C ∩ Finset.Icc 0 b).card = b / 2 + 1)
-    (hhigh : (2 * b) / 3  ≤  ((Finset.Icc 1 b).filter
+    (hprefix : (C ∩ 𝒜 0 b).card = b / 2 + 1)
+    (hhigh : (2 * b) / 3  ≤  ((𝒜 1 b).filter
       (fun u => 2 * n - 2 + u ∈ restrictedSumset C)).card) :
     3 * n + b / 6  ≤  (restrictedSumset (insert l C)).card +
-      (Finset.Icc 1 (2 * n - 2) \ restrictedSumset C).card + 3 := by
+      (𝒜 1 (2 * n - 2) \ restrictedSumset C).card + 3 := by
   let N := 2 * n - 2
   let S := restrictedSumset C
-  let L := S ∩ Finset.Icc 1 N
-  let D := (Finset.Icc 1 b).filter (fun u => N + u ∈ S)
+  let L := S ∩ 𝒜 1 N
+  let D := (𝒜 1 b).filter (fun u => N + u ∈ S)
   let H := D.image (fun u => N + u)
-  let T := (C \ Finset.Icc 0 b).image (fun x => l + x)
+  let T := (C \ 𝒜 0 b).image (fun x => l + x)
   have hLow (x : ℕ) (hx : x ∈ L) : x ∈ S ∧ 1  ≤  x ∧ x  ≤  N := by
-    obtain ⟨hxS, hxI⟩ := Finset.mem_inter.mp hx
-    exact ⟨hxS, Finset.mem_Icc.mp hxI⟩
+    obtain ⟨hxS, hxI⟩ := 𝒣.mp hx
+    exact ⟨hxS, 𝒞.mp hxI⟩
   have hHigh (x : ℕ) (hx : x ∈ H) : x ∈ S ∧ N < x ∧ x  ≤  N + b := by
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨huI, huS⟩ := Finset.mem_filter.mp hu
-    have hi := Finset.mem_Icc.mp huI
+    obtain ⟨u, hu, rfl⟩ := 𝒝.mp hx
+    obtain ⟨huI, huS⟩ := 𝒦.mp hu
+    have hi := 𝒞.mp huI
     exact ⟨huS, by omega, by omega⟩
   have hTop (x : ℕ) (hx : x ∈ T) : N + b < x ∧ x ∈ restrictedSumset (insert l C) := by
-    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨haC, haI⟩ := Finset.mem_sdiff.mp ha
+    obtain ⟨a, ha, rfl⟩ := 𝒝.mp hx
+    obtain ⟨haC, haI⟩ := 𝒨.mp ha
     have hba : b < a := by
       by_contra hn
-      exact haI (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
+      exact haI (𝒞.mpr ⟨by omega, by omega⟩)
     refine ⟨by dsimp [N]; omega, ?_⟩
-    exact add_mem_restrictedSumset (Finset.mem_insert_self _ _)
-      (Finset.mem_insert_of_mem haC) (fun he => hl (he ▸ haC))
+    exact add_mem_restrictedSumset (𝓠 _ _)
+      (𝓃 haC) (fun he => hl (he ▸ haC))
   have hLH : Disjoint L H := by
-    rw [Finset.disjoint_left]
+    rw [𝓁]
     intro x hx hy
     have hi := hLow x hx
     have hj := hHigh x hy
     omega
   have hLT : Disjoint (L ∪ H) T := by
-    rw [Finset.disjoint_left]
+    rw [𝓁]
     intro x hx hy
     have ht := hTop x hy
-    rcases Finset.mem_union.mp hx with hxL | hxH
+    rcases 𝒵.mp hx with hxL | hxH
     · have hi := hLow x hxL
       omega
     · have hi := hHigh x hxH
       omega
   have hsub : L ∪ H ∪ T ⊆ restrictedSumset (insert l C) := by
     intro x hx
-    rcases Finset.mem_union.mp hx with hxLH | hxT
-    · rcases Finset.mem_union.mp hxLH with hxL | hxH
-      · exact restricted_mono (Finset.subset_insert _ _) (hLow x hxL).1
-      · exact restricted_mono (Finset.subset_insert _ _) (hHigh x hxH).1
+    rcases 𝒵.mp hx with hxLH | hxT
+    · rcases 𝒵.mp hxLH with hxL | hxH
+      · exact restricted_mono (𝓓 _ _) (hLow x hxL).1
+      · exact restricted_mono (𝓓 _ _) (hHigh x hxH).1
     · exact (hTop x hxT).2
-  have hcard := Finset.card_le_card hsub
-  rw [Finset.card_union_of_disjoint hLT, Finset.card_union_of_disjoint hLH] at hcard
-  have hHc : H.card = D.card := Finset.card_image_of_injective _ (add_right_injective N)
-  have hTc : T.card + (C ∩ Finset.Icc 0 b).card = n := by
-    rw [Finset.card_image_of_injective _ (add_right_injective l)]
-    simpa only [hc] using Finset.card_sdiff_add_card_inter C (Finset.Icc 0 b)
-  have hLc := Finset.card_sdiff_add_card_inter (Finset.Icc 1 N) S
-  rw [Nat.card_Icc, Finset.inter_comm (Finset.Icc 1 N) S] at hLc
-  change (Finset.Icc 1 N \ S).card + L.card = N + 1 - 1 at hLc
+  have hcard := 𝒸 hsub
+  rw [𝒺 hLT, 𝒺 hLH] at hcard
+  have hHc : H.card = D.card := 𝒼 _ (add_right_injective N)
+  have hTc : T.card + (C ∩ 𝒜 0 b).card = n := by
+    rw [𝒼 _ (add_right_injective l)]
+    simpa only [hc] using 𝓂 C (𝒜 0 b)
+  have hLc := 𝓂 (𝒜 1 N) S
+  rw [𝒿, 𝓦 (𝒜 1 N) S] at hLc
+  change (𝒜 1 N \ S).card + L.card = N + 1 - 1 at hLc
   change (2 * b) / 3  ≤  D.card at hhigh
-  change 3 * n + b / 6  ≤  (restrictedSumset (insert l C)).card + (Finset.Icc 1 N \ S).card + 3
+  change 3 * n + b / 6  ≤  (restrictedSumset (insert l C)).card + (𝒜 1 N \ S).card + 3
   have hn : 1  ≤  n := by omega
   clear * - hcard hHc hTc hLc hhigh hb hprefix hn
   dsimp only [N] at *
@@ -2090,24 +2089,24 @@ def doubling_card_bound (B : Finset ℕ) (b : ℕ)
       (∀ x ∈ D, 2  ≤  x ∧ x  ≤  z) →
       (∀ x ∈ D, ∀ y ∈ D, x < y → 2 * x + 2  ≤  y) → 2 ^ (c + 1)  ≤  z + 2 := by
     intro c
-    induction c using Nat.strong_induction_on with
+    induction c using 𝓆 with
     | h c ih =>
       intro D hc z hz hspace
       by_cases hD : D.Nonempty
       · let m := D.max' hD
         have hm : m ∈ D := D.max'_mem hD
         have hmz := hz m hm
-        have hec := Finset.card_erase_of_mem hm
-        have hcpos : 0 < c := by simpa only [hc] using Finset.card_pos.mpr hD
+        have hec := 𝒹 hm
+        have hcpos : 0 < c := by simpa only [hc] using 𝒽.mpr hD
         have hrec := ih (D.erase m).card (by omega) (D.erase m) rfl ((m - 2) / 2) (by
           intro x hx
-          have hxD := Finset.mem_of_mem_erase hx
-          have hxne := Finset.ne_of_mem_erase hx
+          have hxD := 𝒤 hx
+          have hxne := 𝒭 hx
           have hxm := D.le_max' x hxD
           have hstep := hspace x hxD m hm (by omega)
           exact ⟨(hz x hxD).1, by omega⟩) (by
           intro x hx y hy hxy
-          exact hspace x (Finset.mem_of_mem_erase hx) y (Finset.mem_of_mem_erase hy) hxy)
+          exact hspace x (𝒤 hx) y (𝒤 hy) hxy)
         by_cases hc1 : c = 1
         · rw [hc1]
           norm_num
@@ -2118,14 +2117,14 @@ def doubling_card_bound (B : Finset ℕ) (b : ℕ)
             omega
           rw [hpow]
           have hEpos : 0 < (D.erase m).card := by omega
-          obtain ⟨x, hx⟩ := Finset.card_pos.mp hEpos
-          have hxD := Finset.mem_of_mem_erase hx
+          obtain ⟨x, hx⟩ := 𝒽.mp hEpos
+          have hxD := 𝒤 hx
           have hxm := D.le_max' x hxD
-          have hxne := Finset.ne_of_mem_erase hx
+          have hxne := 𝒭 hx
           have hstep := hspace x hxD m hm (by omega)
           omega
-      · have hDe : D = ∅ := Finset.not_nonempty_iff_eq_empty.mp hD
-        have hc0 : c = 0 := by simpa only [hDe, Finset.card_empty] using hc.symm
+      · have hDe : D = ∅ := 𝔋.mp hD
+        have hc0 : c = 0 := by simpa only [hDe, 𝓹] using hc.symm
         rw [hc0]
         norm_num
   exact main B.card B rfl b hb hs
@@ -2133,14 +2132,14 @@ def doubling_card_bound (B : Finset ℕ) (b : ℕ)
 def reflected_prefix (C : Finset ℕ) (b : ℕ) (hb : 4  ≤  b) (hbe : b % 2 = 0)
     (h0 : 0 ∈ C) (h1 : 1 ∈ C) (hm : b / 2 ∈ C)
     (hr : ∀ x  ≤  b, x  ≠  b / 2 → (x ∈ C ↔ b - x ∉ C)) :
-    C ∩ Finset.Icc 0 b = {0, 1, b / 2} ∪ (C ∩ Finset.Icc 2 (b / 2 - 1)) ∪
-      ((Finset.Icc 2 (b / 2 - 1) \ (C ∩ Finset.Icc 2 (b / 2 - 1))).image (fun x => b - x)) := by
+    C ∩ 𝒜 0 b = {0, 1, b / 2} ∪ (C ∩ 𝒜 2 (b / 2 - 1)) ∪
+      ((𝒜 2 (b / 2 - 1) \ (C ∩ 𝒜 2 (b / 2 - 1))).image (fun x => b - x)) := by
   classical
   ext x
   constructor
   · intro hx
-    obtain ⟨hxC, hxI⟩ := Finset.mem_inter.mp hx
-    have hxb := (Finset.mem_Icc.mp hxI).2
+    obtain ⟨hxC, hxI⟩ := 𝒣.mp hx
+    have hxb := (𝒞.mp hxI).2
     by_cases hx0 : x = 0
     · subst x
       simp
@@ -2151,10 +2150,10 @@ def reflected_prefix (C : Finset ℕ) (b : ℕ) (hb : 4  ≤  b) (hbe : b % 2 = 
     · subst x
       simp
     by_cases hxlo : x < b / 2
-    · apply Finset.mem_union_left
-      apply Finset.mem_union_right
-      exact Finset.mem_inter.mpr ⟨hxC, Finset.mem_Icc.mpr (by omega)⟩
-    · apply Finset.mem_union_right
+    · apply 𝒻
+      apply 𝒷
+      exact 𝒣.mpr ⟨hxC, 𝒞.mpr (by omega)⟩
+    · apply 𝒷
       have hyNot := (hr x hxb hxm).mp hxC
       have hxNotb : x  ≠  b := by
         intro he
@@ -2164,61 +2163,60 @@ def reflected_prefix (C : Finset ℕ) (b : ℕ) (hb : 4  ≤  b) (hbe : b % 2 = 
         intro he
         have hy1 : b - x = 1 := by omega
         exact hyNot (hy1.symm ▸ h1)
-      refine Finset.mem_image.mpr ⟨b - x, Finset.mem_sdiff.mpr
-        ⟨Finset.mem_Icc.mpr (by omega), ?_⟩, by omega⟩
-      exact fun hh => hyNot (Finset.mem_inter.mp hh).1
+      refine 𝒝.mpr ⟨b - x, 𝒨.mpr
+        ⟨𝒞.mpr (by omega), ?_⟩, by omega⟩
+      exact fun hh => hyNot (𝒣.mp hh).1
   · intro hx
-    rcases Finset.mem_union.mp hx with hxL | hxR
-    · rcases Finset.mem_union.mp hxL with hxF | hxC
-      · simp only [Finset.mem_insert, Finset.mem_singleton] at hxF
+    rcases 𝒵.mp hx with hxL | hxR
+    · rcases 𝒵.mp hxL with hxF | hxC
+      · simp only [𝒯, 𝒱] at hxF
         rcases hxF with rfl | rfl | rfl
-        · exact Finset.mem_inter.mpr ⟨h0, Finset.mem_Icc.mpr (by omega)⟩
-        · exact Finset.mem_inter.mpr ⟨h1, Finset.mem_Icc.mpr (by omega)⟩
-        · exact Finset.mem_inter.mpr ⟨hm, Finset.mem_Icc.mpr (by omega)⟩
-      · obtain ⟨hxC, hxI⟩ := Finset.mem_inter.mp hxC
-        have hi := Finset.mem_Icc.mp hxI
-        exact Finset.mem_inter.mpr ⟨hxC, Finset.mem_Icc.mpr (by omega)⟩
-    · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hxR
-      obtain ⟨hyI, hyN⟩ := Finset.mem_sdiff.mp hy
-      have hyb := Finset.mem_Icc.mp hyI
-      have hyNot : y ∉ C := fun hyC => hyN (Finset.mem_inter.mpr ⟨hyC, hyI⟩)
+        · exact 𝒣.mpr ⟨h0, 𝒞.mpr (by omega)⟩
+        · exact 𝒣.mpr ⟨h1, 𝒞.mpr (by omega)⟩
+        · exact 𝒣.mpr ⟨hm, 𝒞.mpr (by omega)⟩
+      · obtain ⟨hxC, hxI⟩ := 𝒣.mp hxC
+        have hi := 𝒞.mp hxI
+        exact 𝒣.mpr ⟨hxC, 𝒞.mpr (by omega)⟩
+    · obtain ⟨y, hy, rfl⟩ := 𝒝.mp hxR
+      obtain ⟨hyI, hyN⟩ := 𝒨.mp hy
+      have hyb := 𝒞.mp hyI
+      have hyNot : y ∉ C := fun hyC => hyN (𝒣.mpr ⟨hyC, hyI⟩)
       have hxC : b - y ∈ C := by
         by_contra hxN
         exact hyNot ((hr y (by omega) (by omega)).mpr hxN)
-      exact Finset.mem_inter.mpr ⟨hxC, Finset.mem_Icc.mpr (by omega)⟩
+      exact 𝒣.mpr ⟨hxC, 𝒞.mpr (by omega)⟩
 
 def restricted_prefix (C : Finset ℕ) (b s : ℕ) (hs : s  ≤  b) :
-    s ∈ restrictedSumset (C ∩ Finset.Icc 0 b) ↔ s ∈ restrictedSumset C := by
+    s ∈ restrictedSumset (C ∩ 𝒜 0 b) ↔ s ∈ restrictedSumset C := by
   constructor
   · intro h
-    exact restricted_mono Finset.inter_subset_left h
+    exact restricted_mono 𝓛 h
   · intro h
     obtain ⟨x, hx, y, hy, hn, he⟩ := mem_restricted.mp h
-    exact mem_restricted.mpr ⟨x, Finset.mem_inter.mpr ⟨hx, Finset.mem_Icc.mpr (by omega)⟩,
-      y, Finset.mem_inter.mpr ⟨hy, Finset.mem_Icc.mpr (by omega)⟩, hn, he⟩
+    exact mem_restricted.mpr ⟨x, 𝒣.mpr ⟨hx, 𝒞.mpr (by omega)⟩,
+      y, 𝒣.mpr ⟨hy, 𝒞.mpr (by omega)⟩, hn, he⟩
 
 def prefix_holes (C : Finset ℕ) (b : ℕ) :
-    Finset.Icc 1 b \ restrictedSumset (C ∩ Finset.Icc 0 b) =
-      Finset.Icc 1 b \ restrictedSumset C := by
+    𝒜 1 b \ restrictedSumset (C ∩ 𝒜 0 b) = 𝒜 1 b \ restrictedSumset C := by
   ext s
-  simp only [Finset.mem_sdiff]
+  simp only [𝒨]
   constructor
   · rintro ⟨hsI, hsR⟩
-    exact ⟨hsI, fun h => hsR ((restricted_prefix C b s (Finset.mem_Icc.mp hsI).2).mpr h)⟩
+    exact ⟨hsI, fun h => hsR ((restricted_prefix C b s (𝒞.mp hsI).2).mpr h)⟩
   · rintro ⟨hsI, hsR⟩
-    exact ⟨hsI, fun h => hsR ((restricted_prefix C b s (Finset.mem_Icc.mp hsI).2).mp h)⟩
+    exact ⟨hsI, fun h => hsR ((restricted_prefix C b s (𝒞.mp hsI).2).mp h)⟩
 
 def power_linear (h : ℕ) (hh : 5  ≤  h) : 6 * h + 2  ≤  2 ^ h := by
-  induction h, hh using Nat.le_induction with
+  induction h, hh using 𝔀 with
   | base => norm_num
   | succ h hh ih =>
     rw [pow_succ]
     omega
 
 def prefix_prefix (C : Finset ℕ) (b t : ℕ) (ht : t  ≤  b) :
-    (C ∩ Finset.Icc 0 b) ∩ Finset.Icc 0 t = C ∩ Finset.Icc 0 t := by
+    (C ∩ 𝒜 0 b) ∩ 𝒜 0 t = C ∩ 𝒜 0 t := by
   ext x
-  simp only [Finset.mem_inter, Finset.mem_Icc]
+  simp only [𝒣, 𝒞]
   constructor
   · rintro ⟨⟨hx, h0, hb⟩, ht⟩
     exact ⟨hx, ht⟩
@@ -2226,93 +2224,92 @@ def prefix_prefix (C : Finset ℕ) (b t : ℕ) (ht : t  ≤  b) :
     exact ⟨⟨hx, h0, by omega⟩, h0, hxt⟩
 
 def outside_partition_count (C : Finset ℕ) (N l : ℕ) (hl : l ∉ C) (hNl : N < l) :
-    (restrictedSumset (insert l C)).card + (Finset.Icc 1 N \ restrictedSumset C).card =
+    (restrictedSumset (insert l C)).card + (𝒜 1 N \ restrictedSumset C).card =
       N + C.card + ((restrictedSumset C \ C.image (fun x => l + x)).filter (fun s => N < s)).card := by
   let S := restrictedSumset C
   let T := C.image (fun x => l + x)
-  let L := S ∩ Finset.Icc 1 N
+  let L := S ∩ 𝒜 1 N
   let H := (S \ T).filter (fun s => N < s)
   have he : S \ T = L ∪ H := by
     ext s
     constructor
     · intro hs
-      obtain ⟨hsS, hsT⟩ := Finset.mem_sdiff.mp hs
+      obtain ⟨hsS, hsT⟩ := 𝒨.mp hs
       by_cases hsn : N < s
-      · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hsS, hsT⟩, hsn⟩)
-      · exact Finset.mem_union_left _ (Finset.mem_inter.mpr
-          ⟨hsS, Finset.mem_Icc.mpr ⟨restricted_pos hsS, by omega⟩⟩)
+      · exact 𝒷 _ (𝒦.mpr ⟨𝒨.mpr ⟨hsS, hsT⟩, hsn⟩)
+      · exact 𝒻 _ (𝒣.mpr
+          ⟨hsS, 𝒞.mpr ⟨restricted_pos hsS, by omega⟩⟩)
     · intro hs
-      rcases Finset.mem_union.mp hs with hsL | hsH
-      · obtain ⟨hsS, hsI⟩ := Finset.mem_inter.mp hsL
-        have hb := Finset.mem_Icc.mp hsI
-        refine Finset.mem_sdiff.mpr ⟨hsS, ?_⟩
+      rcases 𝒵.mp hs with hsL | hsH
+      · obtain ⟨hsS, hsI⟩ := 𝒣.mp hsL
+        have hb := 𝒞.mp hsI
+        refine 𝒨.mpr ⟨hsS, ?_⟩
         intro hsT
-        obtain ⟨x, hx, he⟩ := Finset.mem_image.mp hsT
+        obtain ⟨x, hx, he⟩ := 𝒝.mp hsT
         omega
-      · exact (Finset.mem_filter.mp hsH).1
+      · exact (𝒦.mp hsH).1
   have hd : Disjoint L H := by
-    rw [Finset.disjoint_left]
+    rw [𝓁]
     intro s hs ht
-    have hb := Finset.mem_Icc.mp (Finset.mem_inter.mp hs).2
-    have htN := (Finset.mem_filter.mp ht).2
+    have hb := 𝒞.mp (𝒣.mp hs).2
+    have htN := (𝒦.mp ht).2
     omega
-  have hc := Finset.card_sdiff_add_card_inter S T
-  have hu := Finset.card_union_add_card_inter S T
-  have htc : T.card = C.card := Finset.card_image_of_injective _ (add_right_injective l)
-  have hpc := Finset.card_sdiff_add_card_inter (Finset.Icc 1 N) S
-  rw [Nat.card_Icc, Finset.inter_comm (Finset.Icc 1 N) S] at hpc
-  have hec : (S \ T).card = L.card + H.card := by rw [he, Finset.card_union_of_disjoint hd]
+  have hc := 𝓂 S T
+  have hu := 𝓉 S T
+  have htc : T.card = C.card := 𝒼 _ (add_right_injective l)
+  have hpc := 𝓂 (𝒜 1 N) S
+  rw [𝒿, 𝓦 (𝒜 1 N) S] at hpc
+  have hec : (S \ T).card = L.card + H.card := by rw [he, 𝒺 hd]
   rw [restricted_insert C l hl]
-  change (S ∪ T).card + (Finset.Icc 1 N \ S).card = N + C.card + H.card
-  change (Finset.Icc 1 N \ S).card + L.card = N + 1 - 1 at hpc
+  change (S ∪ T).card + (𝒜 1 N \ S).card = N + C.card + H.card
+  change (𝒜 1 N \ S).card + L.card = N + 1 - 1 at hpc
   omega
 
 def density_support (C : Finset ℕ) (n : ℕ) (hn : 2  ≤  n) (hc : C.card = n)
-    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card) :
+    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card) :
     ∀ x ∈ C, x  ≤  2 * n - 3 := by
   have hp := hdense (2 * n - 3) (by omega)
-  have he : C ∩ Finset.Icc 0 (2 * n - 3) = C :=
-    Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by omega)
+  have he : C ∩ 𝒜 0 (2 * n - 3) = C := 𝓊 𝓛 (by omega)
   intro x hx
-  have hxI := (Finset.mem_inter.mp (he.symm ▸ hx)).2
-  exact (Finset.mem_Icc.mp hxI).2
+  have hxI := (𝒣.mp (he.symm ▸ hx)).2
+  exact (𝒞.mp hxI).2
 
 def one_mem_of_density (C : Finset ℕ) (n : ℕ) (hn : 2  ≤  n) (h0 : 0 ∈ C)
-    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card) : 1 ∈ C := by
+    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card) : 1 ∈ C := by
   exact missing_successor C (2 * n - 2) 0 hdense (by omega) (by simp [h0])
 
-def prefix_membership (C P : Finset ℕ) (b : ℕ) (hp : C ∩ Finset.Icc 0 b = P)
+def prefix_membership (C P : Finset ℕ) (b : ℕ) (hp : C ∩ 𝒜 0 b = P)
     (x : ℕ) (hx : x  ≤  b) : x ∈ C ↔ x ∈ P := by
   rw [← hp]
-  simp only [Finset.mem_inter, Finset.mem_Icc, Nat.zero_le, hx, and_self, and_true]
+  simp only [𝒣, 𝒞, 𝓵, hx, and_self, and_true]
 
 def offset_translate_iff (C P : Finset ℕ) (b delta u : ℕ)
-    (hp : C ∩ Finset.Icc 0 b = P) (hu : u  ≤  b + delta) :
+    (hp : C ∩ 𝒜 0 b = P) (hu : u  ≤  b + delta) :
     u ∈ C.image (fun x => delta + x) ↔ delta  ≤  u ∧ u - delta ∈ P := by
   constructor
   · intro h
-    obtain ⟨x, hx, he⟩ := Finset.mem_image.mp h
+    obtain ⟨x, hx, he⟩ := 𝒝.mp h
     have hxu : x  ≤  b := by omega
     have hxp := (prefix_membership C P b hp x hxu).mp hx
     have hxEq : u - delta = x := by omega
     exact ⟨by omega, hxEq.symm ▸ hxp⟩
   · rintro ⟨hd, hxP⟩
     have hxC := (prefix_membership C P b hp (u - delta) (by omega)).mpr hxP
-    exact Finset.mem_image.mpr ⟨u - delta, hxC, by omega⟩
+    exact 𝒝.mpr ⟨u - delta, hxC, by omega⟩
 
 def offset_outside_card (C D : Finset ℕ) (N l delta : ℕ) (hl : l = N + delta)
     (hD : ∀ u ∈ D, 0 < u ∧ N + u ∈ restrictedSumset C) :
     (D \ C.image (fun x => delta + x)).card  ≤ 
       ((restrictedSumset C \ C.image (fun x => l + x)).filter (fun s => N < s)).card := by
-  apply Finset.card_le_card_of_injOn (fun u => N + u)
+  apply 𝓌 (fun u => N + u)
   · intro u hu
     dsimp only
-    obtain ⟨huD, huT⟩ := Finset.mem_sdiff.mp hu
+    obtain ⟨huD, huT⟩ := 𝒨.mp hu
     have hi := hD u huD
-    refine Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hi.2, ?_⟩, by omega⟩
+    refine 𝒦.mpr ⟨𝒨.mpr ⟨hi.2, ?_⟩, by omega⟩
     intro hsT
-    obtain ⟨x, hx, he⟩ := Finset.mem_image.mp hsT
-    exact huT (Finset.mem_image.mpr ⟨x, hx, by omega⟩)
+    obtain ⟨x, hx, he⟩ := 𝒝.mp hsT
+    exact huT (𝒝.mpr ⟨x, hx, by omega⟩)
   · intro x hx y hy he
     change N + x = N + y at he
     omega
@@ -2321,15 +2318,15 @@ def odd_high_reflection (C : Finset ℕ) (n : ℕ) (hn : 2  ≤  n) (hc : C.card
     (hbound : ∀ x ∈ C, x  ≤  2 * n - 3)
     (hmiss : 2 * n - 1 ∉ restrictedSumset C) :
     ∀ x  ≤  2 * n - 1, (x ∈ C ↔ 2 * n - 1 - x ∉ C) := by
-  have he : C ∩ Finset.Icc 0 (2 * n - 1) = C := by
-    apply Finset.inter_eq_left.mpr
+  have he : C ∩ 𝒜 0 (2 * n - 1) = C := by
+    apply 𝓯.mpr
     intro x hx
     have hb := hbound x hx
-    exact Finset.mem_Icc.mpr (by omega)
+    exact 𝒞.mpr (by omega)
   have hr := interval_reflection C 0 (2 * n - 1) (by omega) hmiss (by
-    rw [Nat.sub_zero, he, hc, Nat.card_Icc]
+    rw [𝓡, he, hc, 𝒿]
     omega)
-  simp only [Nat.sub_zero] at hr
+  simp only [𝓡] at hr
   intro x hx
   have hh := hr.1 x (by omega) hx
   constructor
@@ -2359,35 +2356,35 @@ def outside_offset_mem (C : Finset ℕ) (N l delta u : ℕ) (hl : l = N + delta)
     (hu : 0 < u) (hs : N + u ∈ restrictedSumset C)
     (hout : u ∉ C.image (fun x => delta + x)) :
     N + u ∈ ((restrictedSumset C \ C.image (fun x => l + x)).filter (fun s => N < s)) := by
-  refine Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hs, ?_⟩, by omega⟩
+  refine 𝒦.mpr ⟨𝒨.mpr ⟨hs, ?_⟩, by omega⟩
   intro ht
-  obtain ⟨x, hx, he⟩ := Finset.mem_image.mp ht
-  exact hout (Finset.mem_image.mpr ⟨x, hx, by omega⟩)
+  obtain ⟨x, hx, he⟩ := 𝒝.mp ht
+  exact hout (𝒝.mpr ⟨x, hx, by omega⟩)
 
 def missing_if_no_outside (C : Finset ℕ) (N l delta u : ℕ) (hl : l = N + delta)
     (hu : 0 < u) (hout : u ∉ C.image (fun x => delta + x))
     (hzero : ((restrictedSumset C \ C.image (fun x => l + x)).filter (fun s => N < s)).card = 0) :
     N + u ∉ restrictedSumset C := by
   intro hs
-  have hh := Finset.card_pos.mpr ⟨N + u, outside_offset_mem C N l delta u hl hu hs hout⟩
+  have hh := 𝒽.mpr ⟨N + u, outside_offset_mem C N l delta u hl hu hs hout⟩
   omega
 
 def after_missing_next (C : Finset ℕ) (N b : ℕ)
-    (hdense : ∀ t  ≤  N, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
+    (hdense : ∀ t  ≤  N, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
     (hb : b % 2 = 0) (hbN : b + 3  ≤  N)
-    (hc : (C ∩ Finset.Icc 0 b).card = b / 2 + 1) : b + 2 ∈ C ∨ b + 3 ∈ C := by
+    (hc : (C ∩ 𝒜 0 b).card = b / 2 + 1) : b + 2 ∈ C ∨ b + 3 ∈ C := by
   by_contra hh
   have hnot2 : b + 2 ∉ C := fun h => hh (Or.inl h)
   have hnot3 : b + 3 ∉ C := fun h => hh (Or.inr h)
-  have hsub : C ∩ Finset.Icc (b + 1) (b + 3) ⊆ {b + 1} := by
+  have hsub : C ∩ 𝒜 (b + 1) (b + 3) ⊆ {b + 1} := by
     intro x hx
-    obtain ⟨hxC, hxI⟩ := Finset.mem_inter.mp hx
-    have hi := Finset.mem_Icc.mp hxI
+    obtain ⟨hxC, hxI⟩ := 𝒣.mp hx
+    have hi := 𝒞.mp hxI
     have hn2 : x  ≠  b + 2 := fun he => hnot2 (he ▸ hxC)
     have hn3 : x  ≠  b + 3 := fun he => hnot3 (he ▸ hxC)
-    exact Finset.mem_singleton.mpr (by omega)
-  have hupper : (C ∩ Finset.Icc (b + 1) (b + 3)).card  ≤  1 :=
-    (Finset.card_le_card hsub).trans (by simp)
+    exact 𝒱.mpr (by omega)
+  have hupper : (C ∩ 𝒜 (b + 1) (b + 3)).card  ≤  1 :=
+    (𝒸 hsub).trans (by simp)
   have hsplit := prefix_split C b (b + 3) (by omega)
   have hd := hdense (b + 3) hbN
   omega
@@ -2399,76 +2396,75 @@ def spacing_trace (Q E T : Finset ℕ) (k : ℕ) (R : Finset ℕ → Prop)
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x + 3  ≤  y) → F.card = k ∧ R F) : R E := by
   classical
   let F := E ∩ T
-  have hsub : F ⊆ E := Finset.inter_subset_left
-  have hcard : F.card  ≤  k := (Finset.card_le_card hsub).trans hE
-  have hf := htest F (Finset.mem_powerset.mpr Finset.inter_subset_right) hcard (by
+  have hsub : F ⊆ E := 𝓛
+  have hcard : F.card  ≤  k := (𝒸 hsub).trans hE
+  have hf := htest F (𝒠.mpr 𝒴) hcard (by
     intro x hx y hy hxy
     have hmem (z : ℕ) (hz : z ∈ T \ F) : z ∈ Q \ E := by
-      obtain ⟨hzT, hzF⟩ := Finset.mem_sdiff.mp hz
-      exact Finset.mem_sdiff.mpr ⟨hT hzT, fun hzE => hzF (Finset.mem_inter.mpr ⟨hzE, hzT⟩)⟩
+      obtain ⟨hzT, hzF⟩ := 𝒨.mp hz
+      exact 𝒨.mpr ⟨hT hzT, fun hzE => hzF (𝒣.mpr ⟨hzE, hzT⟩)⟩
     exact hs x (hmem x hx) y (hmem y hy) hxy)
-  have heq : F = E := Finset.eq_of_subset_of_card_le hsub (by omega)
+  have heq : F = E := 𝓊 hsub (by omega)
   exact heq ▸ hf.2
 
 
 def prefixList (b : ℕ) (y : List ℕ) : List ℕ :=
   [0, 1, b / 2] ++ y ++
-    ((List.range' 2 (b / 2 - 2)).filter (fun x => !y.contains x)).map (fun x => b - x)
+    ((𝒲 2 (b / 2 - 2)).filter (fun x => !y.contains x)).map (fun x => b - x)
 
 def sumContains (p : List ℕ) (z : ℕ) : Bool :=
   p.any (fun x => p.any (fun y => decide (x ≠ y ∧ x + y = z)))
 
 def prefixValid (b h : ℕ) (p : List ℕ) : Bool :=
-  (List.range (b + 1)).all (fun t =>
+  (𝓺 (b + 1)).all (fun t =>
     decide (t + 2 ≤ 2 * (p.dedup.filter (fun x => decide (x ≤ t))).length)) &&
-  (if h = 0 then (List.range 8).all (fun x => decide (p.contains x = ([0,1,3,5,6,7] : List ℕ).contains x)) else if h = 2 then p.contains 2 else
+  (if h = 0 then (𝓺 8).all (fun x => decide (p.contains x = ([0,1,3,5,6,7] : List ℕ).contains x)) else if h = 2 then p.contains 2 else
     p.contains 2 || (p.contains 3 && p.contains 4 && p.contains 5)) &&
-  decide (((List.range' 1 b).filter (fun z => !sumContains p z)).length = (if h = 0 then 2 else h - 1))
+  decide (((𝒲 1 b).filter (fun z => !sumContains p z)).length = (if h = 0 then 2 else h - 1))
 
 def prefixList_finset (b : ℕ) (hb : 4 ≤ b) (y : List ℕ) :
     (prefixList b y).toFinset = {0, 1, b / 2} ∪ y.toFinset ∪
-      ((Finset.Icc 2 (b / 2 - 1) \ y.toFinset).image (fun x => b - x)) := by
-  have hr : (List.range' 2 (b / 2 - 2)).toFinset = Finset.Icc 2 (b / 2 - 1) := by
+      ((𝒜 2 (b / 2 - 1) \ y.toFinset).image (fun x => b - x)) := by
+  have hr : (𝒲 2 (b / 2 - 2)).toFinset = 𝒜 2 (b / 2 - 1) := by
     ext x
-    simp only [List.mem_toFinset, List.mem_range'_1, Finset.mem_Icc]
+    simp only [𝓅, 𝒬, 𝒞]
     omega
-  have hm (x : ℕ) : x ∈ List.range' 2 (b / 2 - 2) ↔ x ∈ Finset.Icc 2 (b / 2 - 1) := by
-    rw [← hr, List.mem_toFinset]
+  have hm (x : ℕ) : x ∈ 𝒲 2 (b / 2 - 2) ↔ x ∈ 𝒜 2 (b / 2 - 1) := by
+    rw [← hr, 𝓅]
   ext x
   simp [prefixList, hm]
 
 def sumContains_iff (p : List ℕ) (z : ℕ) :
     sumContains p z = true ↔ z ∈ restrictedSumset p.toFinset := by
-  simp [sumContains, restrictedSumset, List.any_eq_true, Finset.mem_image,
-    Finset.mem_filter, Finset.mem_product]
+  simp [sumContains, restrictedSumset, 𝓩, 𝒝, 𝒦, 𝓘]
   aesop
 
 def prefixValid_iff (b h : ℕ) (p : List ℕ) :
     prefixValid b h p = true ↔
-      (∀ t ∈ Finset.range (b + 1), t + 2 ≤ 2 * (p.toFinset ∩ Finset.Icc 0 t).card) ∧
-      (if h = 0 then p.toFinset ∩ Finset.Icc 0 7 = {0,1,3,5,6,7} else if h = 2 then 2 ∈ p.toFinset else
+      (∀ t ∈ 𝒡 (b + 1), t + 2 ≤ 2 * (p.toFinset ∩ 𝒜 0 t).card) ∧
+      (if h = 0 then p.toFinset ∩ 𝒜 0 7 = {0,1,3,5,6,7} else if h = 2 then 2 ∈ p.toFinset else
         2 ∈ p.toFinset ∨ (3 ∈ p.toFinset ∧ 4 ∈ p.toFinset ∧ 5 ∈ p.toFinset)) ∧
-      (Finset.Icc 1 b \ restrictedSumset p.toFinset).card = (if h = 0 then 2 else h - 1) := by
+      (𝒜 1 b \ restrictedSumset p.toFinset).card = (if h = 0 then 2 else h - 1) := by
   have hcount (t : ℕ) : (p.dedup.filter (fun x => decide (x ≤ t))).length =
-      (p.toFinset ∩ Finset.Icc 0 t).card := by
-    rw [← List.toFinset_card_of_nodup ((List.nodup_dedup p).filter _)]
+      (p.toFinset ∩ 𝒜 0 t).card := by
+    rw [← 𝓬 ((𝔛 p).filter _)]
     congr 1
     ext x
     simp
-  have hholes : ((List.range' 1 b).filter (fun z => !sumContains p z)).length =
-      (Finset.Icc 1 b \ restrictedSumset p.toFinset).card := by
-    rw [← List.toFinset_card_of_nodup ((List.nodup_range' (s := 1) (n := b)).filter _)]
+  have hholes : ((𝒲 1 b).filter (fun z => !sumContains p z)).length =
+      (𝒜 1 b \ restrictedSumset p.toFinset).card := by
+    rw [← 𝓬 ((𝔚 (s := 1) (n := b)).filter _)]
     congr 1
     ext x
     have hn : sumContains p x = false ↔ x ∉ restrictedSumset p.toFinset := by
       rw [← sumContains_iff]
       cases sumContains p x <;> simp
-    simp [List.mem_range'_1, hn]
+    simp [𝒬, hn]
     omega
-  have hexc : ((List.range 8).all (fun x => decide (p.contains x =
+  have hexc : ((𝓺 8).all (fun x => decide (p.contains x =
       ([0,1,3,5,6,7] : List ℕ).contains x))) = true ↔
-      p.toFinset ∩ Finset.Icc 0 7 = {0,1,3,5,6,7} := by
-    simp only [List.all_eq_true, List.mem_range, decide_eq_true_eq]
+      p.toFinset ∩ 𝒜 0 7 = {0,1,3,5,6,7} := by
+    simp only [𝒪, 𝔃, decide_eq_true_eq]
     constructor
     · intro hh
       ext x
@@ -2480,12 +2476,12 @@ def prefixValid_iff (b h : ℕ) (p : List ℕ) :
         simp [hx7]
         omega
     · intro hh x hx
-      have he := Finset.ext_iff.mp hh x
+      have he := 𝔓.mp hh x
       have hb : p.contains x = true ↔ ([0,1,3,5,6,7] : List ℕ).contains x = true := by
         simpa [show x ≤ 7 by omega] using he
       cases hp : p.contains x <;> cases hq : ([0,1,3,5,6,7] : List ℕ).contains x <;> simp_all
-  simp only [prefixValid, Bool.and_eq_true, List.all_eq_true, List.mem_range,
-    decide_eq_true_eq, hcount, hholes, Finset.mem_range]
+  simp only [prefixValid, 𝓜, 𝒪, 𝔃,
+    decide_eq_true_eq, hcount, hholes, 𝒢]
   by_cases hz : h = 0
   · simp only [hz, ite_true, hexc, and_assoc]
   · by_cases hh : h = 2 <;> simp [hz, hh, and_assoc]
@@ -2498,31 +2494,31 @@ def prefix_cover_from_list (b h : ℕ) (hb : 4 ≤ b)
     (Z : Finset ℕ) (hZ : Z ⊆ domain.toFinset)
     (hv : let Y := base.toFinset ∪ Z
       let P := ({0, 1, b / 2} : Finset ℕ) ∪ Y ∪
-        ((Finset.Icc 2 (b / 2 - 1) \ Y).image (fun x => b - x))
-      (∀ t ∈ Finset.range (b + 1), t + 2 ≤ 2 * (P ∩ Finset.Icc 0 t).card) ∧
-        (if h = 0 then P ∩ Finset.Icc 0 7 = {0,1,3,5,6,7} else if h = 2 then 2 ∈ P else 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧
-        (Finset.Icc 1 b \ restrictedSumset P).card = (if h = 0 then 2 else h - 1)) :
-    base.toFinset ∪ Z ∈ allowed.map List.toFinset := by
+        ((𝒜 2 (b / 2 - 1) \ Y).image (fun x => b - x))
+      (∀ t ∈ 𝒡 (b + 1), t + 2 ≤ 2 * (P ∩ 𝒜 0 t).card) ∧
+        (if h = 0 then P ∩ 𝒜 0 7 = {0,1,3,5,6,7} else if h = 2 then 2 ∈ P else 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧
+        (𝒜 1 b \ restrictedSumset P).card = (if h = 0 then 2 else h - 1)) :
+    base.toFinset ∪ Z ∈ allowed.map 𝒰 := by
   classical
   let y := domain.filter (fun x => decide (x ∈ Z))
-  have hy : y ∈ domain.sublists := List.mem_sublists.mpr List.filter_sublist
+  have hy : y ∈ domain.sublists := 𝓽.mpr 𝓸
   have he : y.toFinset = Z := by
     ext x
-    simp only [y, List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
-    exact ⟨fun hx => hx.2, fun hx => ⟨List.mem_toFinset.mp (hZ hx), hx⟩⟩
+    simp only [y, 𝓅, 𝔂, decide_eq_true_eq]
+    exact ⟨fun hx => hx.2, fun hx => ⟨𝓅.mp (hZ hx), hx⟩⟩
   have hp : (prefixList b (base ++ y)).toFinset =
       {0, 1, b / 2} ∪ (base.toFinset ∪ Z) ∪
-      ((Finset.Icc 2 (b / 2 - 1) \ (base.toFinset ∪ Z)).image (fun x => b - x)) := by
-    rw [prefixList_finset b hb, List.toFinset_append, he]
+      ((𝒜 2 (b / 2 - 1) \ (base.toFinset ∪ Z)).image (fun x => b - x)) := by
+    rw [prefixList_finset b hb, 𝓳, he]
   have hvb : prefixValid b h (prefixList b (base ++ y)) = true := by
     rw [prefixValid_iff, hp]
     exact hv
-  have hc' := List.all_eq_true.mp hc y hy
-  simp only [hvb, Bool.not_true, Bool.false_or, List.any_eq_true, decide_eq_true_eq] at hc'
+  have hc' := 𝒪.mp hc y hy
+  simp only [hvb, 𝔝, 𝔟, 𝓩, decide_eq_true_eq] at hc'
   obtain ⟨a, ha, heq⟩ := hc'
-  apply List.mem_map.mpr
+  apply 𝔄.mpr
   refine ⟨a, ha, ?_⟩
-  rw [← heq, List.toFinset_append, he]
+  rw [← heq, 𝓳, he]
 
 def traceValid (b delta k : ℕ) (p t : List ℕ) (allowed : List (List ℕ)) : Bool :=
   t.all (fun x => decide (1 ≤ x ∧ x ≤ b) &&
@@ -2536,53 +2532,51 @@ def traceValid (b delta k : ℕ) (p t : List ℕ) (allowed : List (List ℕ)) : 
 
 def trace_from_list (b delta k : ℕ) (p t : List ℕ) (allowed : List (List ℕ))
     (hc : traceValid b delta k p t allowed = true) :
-    t.toFinset ⊆ Finset.Icc 1 b \ p.toFinset.image (fun x => delta + x) ∧
+    t.toFinset ⊆ 𝒜 1 b \ p.toFinset.image (fun x => delta + x) ∧
     ∀ F ∈ t.toFinset.powerset, F.card ≤ k →
       (∀ x ∈ t.toFinset \ F, ∀ y ∈ t.toFinset \ F, x < y → x + 3 ≤ y) →
-      F.card = k ∧ F ∈ allowed.map List.toFinset := by
+      F.card = k ∧ F ∈ allowed.map 𝒰 := by
   classical
-  simp only [traceValid, Bool.and_eq_true] at hc
+  simp only [traceValid, 𝓜] at hc
   obtain ⟨hcT, hcF⟩ := hc
   constructor
   · intro x hx
-    have hh := List.all_eq_true.mp hcT x (List.mem_toFinset.mp hx)
-    simpa only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true',
-      List.any_eq_false, decide_eq_false_iff_not, Finset.mem_sdiff,
-      Finset.mem_Icc, Finset.mem_image, List.mem_toFinset, not_exists,
+    have hh := 𝒪.mp hcT x (𝓅.mp hx)
+    simpa only [𝓜, decide_eq_true_eq, 𝔞, 𝔜, decide_eq_false_iff_not, 𝒨, 𝒞, 𝒝, 𝓅, not_exists,
       not_and] using hh
   · intro F hF hcard hspace
     let f := t.filter (fun x => decide (x ∈ F))
-    have hf : f ∈ t.sublists := List.mem_sublists.mpr List.filter_sublist
+    have hf : f ∈ t.sublists := 𝓽.mpr 𝓸
     have he : f.toFinset = F := by
       ext x
-      simp only [f, List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
+      simp only [f, 𝓅, 𝔂, decide_eq_true_eq]
       exact ⟨fun hx => hx.2, fun hx =>
-        ⟨List.mem_toFinset.mp (Finset.mem_powerset.mp hF hx), hx⟩⟩
+        ⟨𝓅.mp (𝒠.mp hF hx), hx⟩⟩
     have hrem (x : ℕ) : x ∈ t.filter (fun x => !f.contains x) ↔ x ∈ t.toFinset \ F := by
       rw [← he]
       simp
     have hsmall : decide (f.dedup.length ≤ k) = true := by
-      simpa only [decide_eq_true_eq, ← List.card_toFinset, he] using hcard
+      simpa only [decide_eq_true_eq, ← 𝓻, he] using hcard
     have hsp : (t.filter (fun x => !f.contains x)).all (fun x =>
         (t.filter (fun x => !f.contains x)).all (fun y => decide (x < y → x + 3 ≤ y))) = true := by
-      simpa only [List.all_eq_true, hrem, decide_eq_true_eq] using hspace
-    have hh := List.all_eq_true.mp hcF f hf
-    simp only [hsmall, hsp, true_and, ↓reduceIte, Bool.and_eq_true,
-      decide_eq_true_eq, List.any_eq_true] at hh
+      simpa only [𝒪, hrem, decide_eq_true_eq] using hspace
+    have hh := 𝒪.mp hcF f hf
+    simp only [hsmall, hsp, true_and, ↓reduceIte, 𝓜,
+      decide_eq_true_eq, 𝓩] at hh
     constructor
-    · simpa only [← List.card_toFinset, he] using hh.1
+    · simpa only [← 𝓻, he] using hh.1
     · obtain ⟨a, ha, hfa⟩ := hh.2
-      exact List.mem_map.mpr ⟨a, ha, by rw [← hfa, he]⟩
+      exact 𝔄.mpr ⟨a, ha, by rw [← hfa, he]⟩
 
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_2_4 :
-    ∀ Y ∈ (Finset.Icc 2 (4/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (4/2-1)).powerset,
     let P := ({0,1,4 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (4 / 2 - 1) \ Y).image (fun x => 4 - x))
-    (∀ t ∈ Finset.range (4+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      2 ∈ P ∧ (Finset.Icc 1 4 \ restrictedSumset P).card = 1 →
+      ((𝒜 2 (4 / 2 - 1) \ Y).image (fun x => 4 - x))
+    (∀ t ∈ 𝒡 (4+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      2 ∈ P ∧ (𝒜 1 4 \ restrictedSumset P).card = 1 →
       Y = ∅ := by
   intro Y hY
   dsimp only
@@ -2591,10 +2585,10 @@ def density_prefix_cover_2_4 :
       !prefixValid 4 2 (prefixList 4 ([] ++ y)) ||
         ([[]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([] : List ℕ).toFinset = Finset.Icc 2 1 := by decide
+  have hd : ([] : List ℕ).toFinset = 𝒜 2 1 := by decide
   have hz : Y ⊆ ([] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 4 2 (by omega) [] [] [[]]
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -2602,47 +2596,46 @@ def density_prefix_cover_2_4 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_2_4_0 :
-    ∀ delta ∈ Finset.Icc 2 (4+1),
+    ∀ delta ∈ 𝒜 2 (4+1),
     let P := ({0,1,2} : Finset ℕ)
     let T := (if delta = 2 then ∅ else if delta = 3 then {1,2} else if delta = 4 then {1,2} else {1,2} : Finset ℕ)
-    T ⊆ Finset.Icc 1 4 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 4 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  0 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 0 ∧ (delta = 2 ∧ ((P = {0,1,2} ∧ F = ∅))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 4).all (fun delta => traceValid 4 delta 0 [0, 1, 2] (if delta = 2 then [] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else [1,2])
+  have hall : (𝒲 2 4).all (fun delta => traceValid 4 delta 0 [0, 1, 2] (if delta = 2 then [] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else [1,2])
       (if delta = 2 then [[]] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 4 delta 0 [0, 1, 2] (if delta = 2 then [] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else [1,2])
     (if delta = 2 then [[]] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
   refine ⟨hcount, ?_⟩
   split_ifs at hallowed with hd2
   · subst delta
-    simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-      List.toFinset_cons, List.toFinset_nil, or_false] at hallowed
+    simp only [𝓏, 𝓑, 𝓎, 𝓇, 𝒧, 𝒩, or_false] at hallowed
     rcases hallowed with rfl <;> decide
   · simp at hallowed
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_2_4 :
-    ∀ Y ∈ (Finset.Icc 2 (4/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (4/2-1)).powerset,
     let P := ({0,1,4 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (4 / 2 - 1) \ Y).image (fun x => 4 - x))
-    if (∀ t ∈ Finset.range (4+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      2 ∈ P ∧ (Finset.Icc 1 4 \ restrictedSumset P).card = 1 then
-    ∀ delta ∈ Finset.Icc 2 (4+1),
-    let Q := Finset.Icc 1 4 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 1, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (4 / 2 - 1) \ Y).image (fun x => 4 - x))
+    if (∀ t ∈ 𝒡 (4+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      2 ∈ P ∧ (𝒜 1 4 \ restrictedSumset P).card = 1 then
+    ∀ delta ∈ 𝒜 2 (4+1),
+    let Q := 𝒜 1 4 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 1, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       delta = 2 ∧ ((P = {0,1,2} ∧ E = ∅))
     else True := by
@@ -2653,11 +2646,11 @@ def density_certificate_2_4 :
   rcases hcover with rfl
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,4 / 2} : Finset ℕ) ∪ ∅ ∪
-      ((Finset.Icc 2 (4 / 2 - 1) \ ∅).image (fun x => 4 - x)) = {0,1,2} := by decide
+      ((𝒜 2 (4 / 2 - 1) \ ∅).image (fun x => 4 - x)) = {0,1,2} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  0 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_2_4_0 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 0 _ ht.1 hEc hs ht.2
@@ -2665,11 +2658,11 @@ def density_certificate_2_4 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_2_6 :
-    ∀ Y ∈ (Finset.Icc 2 (6/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (6/2-1)).powerset,
     let P := ({0,1,6 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (6 / 2 - 1) \ Y).image (fun x => 6 - x))
-    (∀ t ∈ Finset.range (6+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      2 ∈ P ∧ (Finset.Icc 1 6 \ restrictedSumset P).card = 1 →
+      ((𝒜 2 (6 / 2 - 1) \ Y).image (fun x => 6 - x))
+    (∀ t ∈ 𝒡 (6+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      2 ∈ P ∧ (𝒜 1 6 \ restrictedSumset P).card = 1 →
       Y = {2} := by
   intro Y hY
   dsimp only
@@ -2678,10 +2671,10 @@ def density_prefix_cover_2_6 :
       !prefixValid 6 2 (prefixList 6 ([] ++ y)) ||
         ([[2]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2] : List ℕ).toFinset = Finset.Icc 2 2 := by decide
+  have hd : ([2] : List ℕ).toFinset = 𝒜 2 2 := by decide
   have hz : Y ⊆ ([2] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 6 2 (by omega) [] [2] [[2]]
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -2689,47 +2682,46 @@ def density_prefix_cover_2_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_2_6_0 :
-    ∀ delta ∈ Finset.Icc 2 (6+1),
+    ∀ delta ∈ 𝒜 2 (6+1),
     let P := ({0,1,2,3} : Finset ℕ)
     let T := (if delta = 2 then ∅ else if delta = 3 then {1,2} else if delta = 4 then {1,2} else if delta = 5 then {1,2} else if delta = 6 then {1,2} else {1,2} : Finset ℕ)
-    T ⊆ Finset.Icc 1 6 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 6 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  0 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 0 ∧ (delta = 2 ∧ ((P = {0,1,2,3} ∧ F = ∅))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 6).all (fun delta => traceValid 6 delta 0 [0, 1, 2, 3] (if delta = 2 then [] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else [1,2])
+  have hall : (𝒲 2 6).all (fun delta => traceValid 6 delta 0 [0, 1, 2, 3] (if delta = 2 then [] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else [1,2])
       (if delta = 2 then [[]] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 6 delta 0 [0, 1, 2, 3] (if delta = 2 then [] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else [1,2])
     (if delta = 2 then [[]] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
   refine ⟨hcount, ?_⟩
   split_ifs at hallowed with hd2
   · subst delta
-    simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-      List.toFinset_cons, List.toFinset_nil, or_false] at hallowed
+    simp only [𝓏, 𝓑, 𝓎, 𝓇, 𝒧, 𝒩, or_false] at hallowed
     rcases hallowed with rfl <;> decide
   · simp at hallowed
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_2_6 :
-    ∀ Y ∈ (Finset.Icc 2 (6/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (6/2-1)).powerset,
     let P := ({0,1,6 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (6 / 2 - 1) \ Y).image (fun x => 6 - x))
-    if (∀ t ∈ Finset.range (6+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      2 ∈ P ∧ (Finset.Icc 1 6 \ restrictedSumset P).card = 1 then
-    ∀ delta ∈ Finset.Icc 2 (6+1),
-    let Q := Finset.Icc 1 6 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 1, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (6 / 2 - 1) \ Y).image (fun x => 6 - x))
+    if (∀ t ∈ 𝒡 (6+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      2 ∈ P ∧ (𝒜 1 6 \ restrictedSumset P).card = 1 then
+    ∀ delta ∈ 𝒜 2 (6+1),
+    let Q := 𝒜 1 6 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 1, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       delta = 2 ∧ ((P = {0,1,2,3} ∧ E = ∅))
     else True := by
@@ -2740,11 +2732,11 @@ def density_certificate_2_6 :
   rcases hcover with rfl
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,6 / 2} : Finset ℕ) ∪ {2} ∪
-      ((Finset.Icc 2 (6 / 2 - 1) \ {2}).image (fun x => 6 - x)) = {0,1,2,3} := by decide
+      ((𝒜 2 (6 / 2 - 1) \ {2}).image (fun x => 6 - x)) = {0,1,2,3} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  0 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_2_6_0 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 0 _ ht.1 hEc hs ht.2
@@ -2752,11 +2744,11 @@ def density_certificate_2_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_2_8 :
-    ∀ Y ∈ (Finset.Icc 2 (8/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (8/2-1)).powerset,
     let P := ({0,1,8 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (8 / 2 - 1) \ Y).image (fun x => 8 - x))
-    (∀ t ∈ Finset.range (8+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      2 ∈ P ∧ (Finset.Icc 1 8 \ restrictedSumset P).card = 1 →
+      ((𝒜 2 (8 / 2 - 1) \ Y).image (fun x => 8 - x))
+    (∀ t ∈ 𝒡 (8+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      2 ∈ P ∧ (𝒜 1 8 \ restrictedSumset P).card = 1 →
       Y = {2} ∨ Y = {2,3} := by
   intro Y hY
   dsimp only
@@ -2765,10 +2757,10 @@ def density_prefix_cover_2_8 :
       !prefixValid 8 2 (prefixList 8 ([] ++ y)) ||
         ([[2], [2, 3]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2, 3] : List ℕ).toFinset = Finset.Icc 2 3 := by decide
+  have hd : ([2, 3] : List ℕ).toFinset = 𝒜 2 3 := by decide
   have hz : Y ⊆ ([2, 3] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 8 2 (by omega) [] [2, 3] [[2], [2, 3]]
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -2776,58 +2768,57 @@ def density_prefix_cover_2_8 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_2_8_0 :
-    ∀ delta ∈ Finset.Icc 2 (8+1),
+    ∀ delta ∈ 𝒜 2 (8+1),
     let P := ({0,1,2,4,5} : Finset ℕ)
     let T := (if delta = 2 then ∅ else if delta = 3 then {1,2} else if delta = 4 then {1,2} else if delta = 5 then {1,2} else if delta = 6 then {1,2} else if delta = 7 then {1,2} else if delta = 8 then {1,2} else {1,2} : Finset ℕ)
-    T ⊆ Finset.Icc 1 8 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 8 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  0 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 0 ∧ (delta = 2 ∧ ((P = {0,1,2,4,5} ∧ F = ∅))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 8).all (fun delta => traceValid 8 delta 0 [0, 1, 2, 4, 5] (if delta = 2 then [] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else [1,2])
+  have hall : (𝒲 2 8).all (fun delta => traceValid 8 delta 0 [0, 1, 2, 4, 5] (if delta = 2 then [] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else [1,2])
       (if delta = 2 then [[]] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 8 delta 0 [0, 1, 2, 4, 5] (if delta = 2 then [] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else [1,2])
     (if delta = 2 then [[]] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
   refine ⟨hcount, ?_⟩
   split_ifs at hallowed with hd2
   · subst delta
-    simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-      List.toFinset_cons, List.toFinset_nil, or_false] at hallowed
+    simp only [𝓏, 𝓑, 𝓎, 𝓇, 𝒧, 𝒩, or_false] at hallowed
     rcases hallowed with rfl <;> decide
   · simp at hallowed
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_2_8_1 :
-    ∀ delta ∈ Finset.Icc 2 (8+1),
+    ∀ delta ∈ 𝒜 2 (8+1),
     let P := ({0,1,2,3,4} : Finset ℕ)
     let T := (if delta = 2 then {7,8} else if delta = 3 then {1,2} else if delta = 4 then {1,2} else if delta = 5 then {1,2} else if delta = 6 then {1,2} else if delta = 7 then {1,2} else if delta = 8 then {1,2} else {1,2} : Finset ℕ)
-    T ⊆ Finset.Icc 1 8 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 8 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  0 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 0 ∧ (delta = 2 ∧ ((P = {0,1,2,4,5} ∧ F = ∅))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 8).all (fun delta => traceValid 8 delta 0 [0, 1, 2, 3, 4] (if delta = 2 then [7,8] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else [1,2])
+  have hall : (𝒲 2 8).all (fun delta => traceValid 8 delta 0 [0, 1, 2, 3, 4] (if delta = 2 then [7,8] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else [1,2])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 8 delta 0 [0, 1, 2, 3, 4] (if delta = 2 then [7,8] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else [1,2])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -2837,14 +2828,14 @@ def density_trace_2_8_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_2_8 :
-    ∀ Y ∈ (Finset.Icc 2 (8/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (8/2-1)).powerset,
     let P := ({0,1,8 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (8 / 2 - 1) \ Y).image (fun x => 8 - x))
-    if (∀ t ∈ Finset.range (8+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      2 ∈ P ∧ (Finset.Icc 1 8 \ restrictedSumset P).card = 1 then
-    ∀ delta ∈ Finset.Icc 2 (8+1),
-    let Q := Finset.Icc 1 8 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 1, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (8 / 2 - 1) \ Y).image (fun x => 8 - x))
+    if (∀ t ∈ 𝒡 (8+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      2 ∈ P ∧ (𝒜 1 8 \ restrictedSumset P).card = 1 then
+    ∀ delta ∈ 𝒜 2 (8+1),
+    let Q := 𝒜 1 8 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 1, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       delta = 2 ∧ ((P = {0,1,2,4,5} ∧ E = ∅))
     else True := by
@@ -2855,21 +2846,21 @@ def density_certificate_2_8 :
   rcases hcover with rfl | rfl
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,8 / 2} : Finset ℕ) ∪ {2} ∪
-      ((Finset.Icc 2 (8 / 2 - 1) \ {2}).image (fun x => 8 - x)) = {0,1,2,4,5} := by decide
+      ((𝒜 2 (8 / 2 - 1) \ {2}).image (fun x => 8 - x)) = {0,1,2,4,5} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  0 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_2_8_0 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 0 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,8 / 2} : Finset ℕ) ∪ {2,3} ∪
-      ((Finset.Icc 2 (8 / 2 - 1) \ {2,3}).image (fun x => 8 - x)) = {0,1,2,3,4} := by decide
+      ((𝒜 2 (8 / 2 - 1) \ {2,3}).image (fun x => 8 - x)) = {0,1,2,3,4} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  0 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_2_8_1 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 0 _ ht.1 hEc hs ht.2
@@ -2877,11 +2868,11 @@ def density_certificate_2_8 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_2_10 :
-    ∀ Y ∈ (Finset.Icc 2 (10/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (10/2-1)).powerset,
     let P := ({0,1,10 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (10 / 2 - 1) \ Y).image (fun x => 10 - x))
-    (∀ t ∈ Finset.range (10+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      2 ∈ P ∧ (Finset.Icc 1 10 \ restrictedSumset P).card = 1 →
+      ((𝒜 2 (10 / 2 - 1) \ Y).image (fun x => 10 - x))
+    (∀ t ∈ 𝒡 (10+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      2 ∈ P ∧ (𝒜 1 10 \ restrictedSumset P).card = 1 →
       Y = {2,3} ∨ Y = {2,4} ∨ Y = {2,3,4} := by
   intro Y hY
   dsimp only
@@ -2890,10 +2881,10 @@ def density_prefix_cover_2_10 :
       !prefixValid 10 2 (prefixList 10 ([] ++ y)) ||
         ([[2, 3], [2, 4], [2, 3, 4]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2, 3, 4] : List ℕ).toFinset = Finset.Icc 2 4 := by decide
+  have hd : ([2, 3, 4] : List ℕ).toFinset = 𝒜 2 4 := by decide
   have hz : Y ⊆ ([2, 3, 4] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 10 2 (by omega) [] [2, 3, 4] [[2, 3], [2, 4], [2, 3, 4]]
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -2901,25 +2892,25 @@ def density_prefix_cover_2_10 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_2_10_0 :
-    ∀ delta ∈ Finset.Icc 2 (10+1),
+    ∀ delta ∈ 𝒜 2 (10+1),
     let P := ({0,1,2,3,5,6} : Finset ℕ)
     let T := (if delta = 2 then {9,10} else if delta = 3 then {1,2} else if delta = 4 then {1,2} else if delta = 5 then {1,2} else if delta = 6 then {1,2} else if delta = 7 then {1,2} else if delta = 8 then {1,2} else if delta = 9 then {1,2} else if delta = 10 then {1,2} else {1,2} : Finset ℕ)
-    T ⊆ Finset.Icc 1 10 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 10 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  0 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 0 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 10).all (fun delta => traceValid 10 delta 0 [0, 1, 2, 3, 5, 6] (if delta = 2 then [9,10] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else if delta = 9 then [1,2] else if delta = 10 then [1,2] else [1,2])
+  have hall : (𝒲 2 10).all (fun delta => traceValid 10 delta 0 [0, 1, 2, 3, 5, 6] (if delta = 2 then [9,10] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else if delta = 9 then [1,2] else if delta = 10 then [1,2] else [1,2])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 10 delta 0 [0, 1, 2, 3, 5, 6] (if delta = 2 then [9,10] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else if delta = 9 then [1,2] else if delta = 10 then [1,2] else [1,2])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -2929,25 +2920,25 @@ def density_trace_2_10_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_2_10_1 :
-    ∀ delta ∈ Finset.Icc 2 (10+1),
+    ∀ delta ∈ 𝒜 2 (10+1),
     let P := ({0,1,2,4,5,7} : Finset ℕ)
     let T := (if delta = 2 then {8,10} else if delta = 3 then {1,2} else if delta = 4 then {1,2} else if delta = 5 then {1,2} else if delta = 6 then {1,2} else if delta = 7 then {1,2} else if delta = 8 then {1,2} else if delta = 9 then {1,2} else if delta = 10 then {1,2} else {1,2} : Finset ℕ)
-    T ⊆ Finset.Icc 1 10 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 10 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  0 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 0 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 10).all (fun delta => traceValid 10 delta 0 [0, 1, 2, 4, 5, 7] (if delta = 2 then [8,10] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else if delta = 9 then [1,2] else if delta = 10 then [1,2] else [1,2])
+  have hall : (𝒲 2 10).all (fun delta => traceValid 10 delta 0 [0, 1, 2, 4, 5, 7] (if delta = 2 then [8,10] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else if delta = 9 then [1,2] else if delta = 10 then [1,2] else [1,2])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 10 delta 0 [0, 1, 2, 4, 5, 7] (if delta = 2 then [8,10] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else if delta = 9 then [1,2] else if delta = 10 then [1,2] else [1,2])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -2957,25 +2948,25 @@ def density_trace_2_10_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_2_10_2 :
-    ∀ delta ∈ Finset.Icc 2 (10+1),
+    ∀ delta ∈ 𝒜 2 (10+1),
     let P := ({0,1,2,3,4,5} : Finset ℕ)
     let T := (if delta = 2 then {8,9} else if delta = 3 then {1,2} else if delta = 4 then {1,2} else if delta = 5 then {1,2} else if delta = 6 then {1,2} else if delta = 7 then {1,2} else if delta = 8 then {1,2} else if delta = 9 then {1,2} else if delta = 10 then {1,2} else {1,2} : Finset ℕ)
-    T ⊆ Finset.Icc 1 10 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 10 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  0 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 0 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 10).all (fun delta => traceValid 10 delta 0 [0, 1, 2, 3, 4, 5] (if delta = 2 then [8,9] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else if delta = 9 then [1,2] else if delta = 10 then [1,2] else [1,2])
+  have hall : (𝒲 2 10).all (fun delta => traceValid 10 delta 0 [0, 1, 2, 3, 4, 5] (if delta = 2 then [8,9] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else if delta = 9 then [1,2] else if delta = 10 then [1,2] else [1,2])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 10 delta 0 [0, 1, 2, 3, 4, 5] (if delta = 2 then [8,9] else if delta = 3 then [1,2] else if delta = 4 then [1,2] else if delta = 5 then [1,2] else if delta = 6 then [1,2] else if delta = 7 then [1,2] else if delta = 8 then [1,2] else if delta = 9 then [1,2] else if delta = 10 then [1,2] else [1,2])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -2985,14 +2976,14 @@ def density_trace_2_10_2 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_2_10 :
-    ∀ Y ∈ (Finset.Icc 2 (10/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (10/2-1)).powerset,
     let P := ({0,1,10 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (10 / 2 - 1) \ Y).image (fun x => 10 - x))
-    if (∀ t ∈ Finset.range (10+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      2 ∈ P ∧ (Finset.Icc 1 10 \ restrictedSumset P).card = 1 then
-    ∀ delta ∈ Finset.Icc 2 (10+1),
-    let Q := Finset.Icc 1 10 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 1, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (10 / 2 - 1) \ Y).image (fun x => 10 - x))
+    if (∀ t ∈ 𝒡 (10+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      2 ∈ P ∧ (𝒜 1 10 \ restrictedSumset P).card = 1 then
+    ∀ delta ∈ 𝒜 2 (10+1),
+    let Q := 𝒜 1 10 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 1, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       False
     else True := by
@@ -3003,31 +2994,31 @@ def density_certificate_2_10 :
   rcases hcover with rfl | rfl | rfl
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,10 / 2} : Finset ℕ) ∪ {2,3} ∪
-      ((Finset.Icc 2 (10 / 2 - 1) \ {2,3}).image (fun x => 10 - x)) = {0,1,2,3,5,6} := by decide
+      ((𝒜 2 (10 / 2 - 1) \ {2,3}).image (fun x => 10 - x)) = {0,1,2,3,5,6} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  0 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_2_10_0 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 0 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,10 / 2} : Finset ℕ) ∪ {2,4} ∪
-      ((Finset.Icc 2 (10 / 2 - 1) \ {2,4}).image (fun x => 10 - x)) = {0,1,2,4,5,7} := by decide
+      ((𝒜 2 (10 / 2 - 1) \ {2,4}).image (fun x => 10 - x)) = {0,1,2,4,5,7} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  0 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_2_10_1 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 0 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,10 / 2} : Finset ℕ) ∪ {2,3,4} ∪
-      ((Finset.Icc 2 (10 / 2 - 1) \ {2,3,4}).image (fun x => 10 - x)) = {0,1,2,3,4,5} := by decide
+      ((𝒜 2 (10 / 2 - 1) \ {2,3,4}).image (fun x => 10 - x)) = {0,1,2,3,4,5} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  0 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_2_10_2 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 0 _ ht.1 hEc hs ht.2
@@ -3035,11 +3026,11 @@ def density_certificate_2_10 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_3_6 :
-    ∀ Y ∈ (Finset.Icc 2 (6/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (6/2-1)).powerset,
     let P := ({0,1,6 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (6 / 2 - 1) \ Y).image (fun x => 6 - x))
-    (∀ t ∈ Finset.range (6+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 6 \ restrictedSumset P).card = 2 →
+      ((𝒜 2 (6 / 2 - 1) \ Y).image (fun x => 6 - x))
+    (∀ t ∈ 𝒡 (6+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 6 \ restrictedSumset P).card = 2 →
       False := by
   intro Y hY
   dsimp only
@@ -3048,10 +3039,10 @@ def density_prefix_cover_3_6 :
       !prefixValid 6 3 (prefixList 6 ([] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2] : List ℕ).toFinset = Finset.Icc 2 2 := by decide
+  have hd : ([2] : List ℕ).toFinset = 𝒜 2 2 := by decide
   have hz : Y ⊆ ([2] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 6 3 (by omega) [] [2] []
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -3059,14 +3050,14 @@ def density_prefix_cover_3_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_3_6 :
-    ∀ Y ∈ (Finset.Icc 2 (6/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (6/2-1)).powerset,
     let P := ({0,1,6 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (6 / 2 - 1) \ Y).image (fun x => 6 - x))
-    if (∀ t ∈ Finset.range (6+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 6 \ restrictedSumset P).card = 2 then
-    ∀ delta ∈ Finset.Icc 2 (6+1),
-    let Q := Finset.Icc 1 6 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 2, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (6 / 2 - 1) \ Y).image (fun x => 6 - x))
+    if (∀ t ∈ 𝒡 (6+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 6 \ restrictedSumset P).card = 2 then
+    ∀ delta ∈ 𝒜 2 (6+1),
+    let Q := 𝒜 1 6 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 2, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       False
     else True := by
@@ -3079,11 +3070,11 @@ def density_certificate_3_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_3_8 :
-    ∀ Y ∈ (Finset.Icc 2 (8/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (8/2-1)).powerset,
     let P := ({0,1,8 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (8 / 2 - 1) \ Y).image (fun x => 8 - x))
-    (∀ t ∈ Finset.range (8+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 8 \ restrictedSumset P).card = 2 →
+      ((𝒜 2 (8 / 2 - 1) \ Y).image (fun x => 8 - x))
+    (∀ t ∈ 𝒡 (8+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 8 \ restrictedSumset P).card = 2 →
       False := by
   intro Y hY
   dsimp only
@@ -3092,10 +3083,10 @@ def density_prefix_cover_3_8 :
       !prefixValid 8 3 (prefixList 8 ([] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2, 3] : List ℕ).toFinset = Finset.Icc 2 3 := by decide
+  have hd : ([2, 3] : List ℕ).toFinset = 𝒜 2 3 := by decide
   have hz : Y ⊆ ([2, 3] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 8 3 (by omega) [] [2, 3] []
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -3103,14 +3094,14 @@ def density_prefix_cover_3_8 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_3_8 :
-    ∀ Y ∈ (Finset.Icc 2 (8/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (8/2-1)).powerset,
     let P := ({0,1,8 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (8 / 2 - 1) \ Y).image (fun x => 8 - x))
-    if (∀ t ∈ Finset.range (8+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 8 \ restrictedSumset P).card = 2 then
-    ∀ delta ∈ Finset.Icc 2 (8+1),
-    let Q := Finset.Icc 1 8 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 2, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (8 / 2 - 1) \ Y).image (fun x => 8 - x))
+    if (∀ t ∈ 𝒡 (8+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 8 \ restrictedSumset P).card = 2 then
+    ∀ delta ∈ 𝒜 2 (8+1),
+    let Q := 𝒜 1 8 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 2, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       False
     else True := by
@@ -3123,11 +3114,11 @@ def density_certificate_3_8 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_3_10 :
-    ∀ Y ∈ (Finset.Icc 2 (10/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (10/2-1)).powerset,
     let P := ({0,1,10 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (10 / 2 - 1) \ Y).image (fun x => 10 - x))
-    (∀ t ∈ Finset.range (10+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 10 \ restrictedSumset P).card = 2 →
+      ((𝒜 2 (10 / 2 - 1) \ Y).image (fun x => 10 - x))
+    (∀ t ∈ 𝒡 (10+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 10 \ restrictedSumset P).card = 2 →
       Y = {2} ∨ Y = {3,4} := by
   intro Y hY
   dsimp only
@@ -3136,10 +3127,10 @@ def density_prefix_cover_3_10 :
       !prefixValid 10 3 (prefixList 10 ([] ++ y)) ||
         ([[2], [3, 4]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2, 3, 4] : List ℕ).toFinset = Finset.Icc 2 4 := by decide
+  have hd : ([2, 3, 4] : List ℕ).toFinset = 𝒜 2 4 := by decide
   have hz : Y ⊆ ([2, 3, 4] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 10 3 (by omega) [] [2, 3, 4] [[2], [3, 4]]
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -3147,80 +3138,78 @@ def density_prefix_cover_3_10 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_10_0 :
-    ∀ delta ∈ Finset.Icc 2 (10+1),
+    ∀ delta ∈ 𝒜 2 (10+1),
     let P := ({0,1,2,5,6,7} : Finset ℕ)
     let T := (if delta = 2 then {5,6} else if delta = 3 then {1,2,6,7} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 10 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 10 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (delta = 2 ∧ ((P = {0,1,2,5,6,7} ∧ F = {5}) ∨ (P = {0,1,2,5,6,7} ∧ F = {6}) ∨ (P = {0,1,3,4,5,8} ∧ F = {8}) ∨ (P = {0,1,3,4,5,8} ∧ F = {9}))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 10).all (fun delta => traceValid 10 delta 1 [0, 1, 2, 5, 6, 7] (if delta = 2 then [5,6] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 10).all (fun delta => traceValid 10 delta 1 [0, 1, 2, 5, 6, 7] (if delta = 2 then [5,6] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else [1,2,3])
       (if delta = 2 then [[5], [6]] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 10 delta 1 [0, 1, 2, 5, 6, 7] (if delta = 2 then [5,6] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else [1,2,3])
     (if delta = 2 then [[5], [6]] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
   refine ⟨hcount, ?_⟩
   split_ifs at hallowed with hd2
   · subst delta
-    simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-      List.toFinset_cons, List.toFinset_nil, or_false] at hallowed
+    simp only [𝓏, 𝓑, 𝓎, 𝓇, 𝒧, 𝒩, or_false] at hallowed
     rcases hallowed with rfl | rfl <;> decide
   · simp at hallowed
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_10_1 :
-    ∀ delta ∈ Finset.Icc 2 (10+1),
+    ∀ delta ∈ 𝒜 2 (10+1),
     let P := ({0,1,3,4,5,8} : Finset ℕ)
     let T := (if delta = 2 then {8,9} else if delta = 3 then {1,2,9,10} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 10 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 10 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (delta = 2 ∧ ((P = {0,1,2,5,6,7} ∧ F = {5}) ∨ (P = {0,1,2,5,6,7} ∧ F = {6}) ∨ (P = {0,1,3,4,5,8} ∧ F = {8}) ∨ (P = {0,1,3,4,5,8} ∧ F = {9}))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 10).all (fun delta => traceValid 10 delta 1 [0, 1, 3, 4, 5, 8] (if delta = 2 then [8,9] else if delta = 3 then [1,2,9,10] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 10).all (fun delta => traceValid 10 delta 1 [0, 1, 3, 4, 5, 8] (if delta = 2 then [8,9] else if delta = 3 then [1,2,9,10] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else [1,2,3])
       (if delta = 2 then [[8], [9]] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 10 delta 1 [0, 1, 3, 4, 5, 8] (if delta = 2 then [8,9] else if delta = 3 then [1,2,9,10] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else [1,2,3])
     (if delta = 2 then [[8], [9]] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
   refine ⟨hcount, ?_⟩
   split_ifs at hallowed with hd2
   · subst delta
-    simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-      List.toFinset_cons, List.toFinset_nil, or_false] at hallowed
+    simp only [𝓏, 𝓑, 𝓎, 𝓇, 𝒧, 𝒩, or_false] at hallowed
     rcases hallowed with rfl | rfl <;> decide
   · simp at hallowed
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_3_10 :
-    ∀ Y ∈ (Finset.Icc 2 (10/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (10/2-1)).powerset,
     let P := ({0,1,10 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (10 / 2 - 1) \ Y).image (fun x => 10 - x))
-    if (∀ t ∈ Finset.range (10+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 10 \ restrictedSumset P).card = 2 then
-    ∀ delta ∈ Finset.Icc 2 (10+1),
-    let Q := Finset.Icc 1 10 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 2, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (10 / 2 - 1) \ Y).image (fun x => 10 - x))
+    if (∀ t ∈ 𝒡 (10+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 10 \ restrictedSumset P).card = 2 then
+    ∀ delta ∈ 𝒜 2 (10+1),
+    let Q := 𝒜 1 10 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 2, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       delta = 2 ∧ ((P = {0,1,2,5,6,7} ∧ E = {5}) ∨ (P = {0,1,2,5,6,7} ∧ E = {6}) ∨ (P = {0,1,3,4,5,8} ∧ E = {8}) ∨ (P = {0,1,3,4,5,8} ∧ E = {9}))
     else True := by
@@ -3231,21 +3220,21 @@ def density_certificate_3_10 :
   rcases hcover with rfl | rfl
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,10 / 2} : Finset ℕ) ∪ {2} ∪
-      ((Finset.Icc 2 (10 / 2 - 1) \ {2}).image (fun x => 10 - x)) = {0,1,2,5,6,7} := by decide
+      ((𝒜 2 (10 / 2 - 1) \ {2}).image (fun x => 10 - x)) = {0,1,2,5,6,7} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_10_0 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,10 / 2} : Finset ℕ) ∪ {3,4} ∪
-      ((Finset.Icc 2 (10 / 2 - 1) \ {3,4}).image (fun x => 10 - x)) = {0,1,3,4,5,8} := by decide
+      ((𝒜 2 (10 / 2 - 1) \ {3,4}).image (fun x => 10 - x)) = {0,1,3,4,5,8} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_10_1 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
@@ -3253,11 +3242,11 @@ def density_certificate_3_10 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_3_12 :
-    ∀ Y ∈ (Finset.Icc 2 (12/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (12/2-1)).powerset,
     let P := ({0,1,12 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (12 / 2 - 1) \ Y).image (fun x => 12 - x))
-    (∀ t ∈ Finset.range (12+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 12 \ restrictedSumset P).card = 2 →
+      ((𝒜 2 (12 / 2 - 1) \ Y).image (fun x => 12 - x))
+    (∀ t ∈ 𝒡 (12+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 12 \ restrictedSumset P).card = 2 →
       Y = {2,5} ∨ Y = {3,4,5} := by
   intro Y hY
   dsimp only
@@ -3266,10 +3255,10 @@ def density_prefix_cover_3_12 :
       !prefixValid 12 3 (prefixList 12 ([] ++ y)) ||
         ([[2, 5], [3, 4, 5]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2, 3, 4, 5] : List ℕ).toFinset = Finset.Icc 2 5 := by decide
+  have hd : ([2, 3, 4, 5] : List ℕ).toFinset = 𝒜 2 5 := by decide
   have hz : Y ⊆ ([2, 3, 4, 5] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 12 3 (by omega) [] [2, 3, 4, 5] [[2, 5], [3, 4, 5]]
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -3277,58 +3266,57 @@ def density_prefix_cover_3_12 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_12_0 :
-    ∀ delta ∈ Finset.Icc 2 (12+1),
+    ∀ delta ∈ 𝒜 2 (12+1),
     let P := ({0,1,2,5,6,8,9} : Finset ℕ)
     let T := (if delta = 2 then {5,6} else if delta = 3 then {1,2,6,7} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 12 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 12 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (delta = 2 ∧ ((P = {0,1,2,5,6,8,9} ∧ F = {5}) ∨ (P = {0,1,2,5,6,8,9} ∧ F = {6}))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 12).all (fun delta => traceValid 12 delta 1 [0, 1, 2, 5, 6, 8, 9] (if delta = 2 then [5,6] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 12).all (fun delta => traceValid 12 delta 1 [0, 1, 2, 5, 6, 8, 9] (if delta = 2 then [5,6] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else [1,2,3])
       (if delta = 2 then [[5], [6]] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 12 delta 1 [0, 1, 2, 5, 6, 8, 9] (if delta = 2 then [5,6] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else [1,2,3])
     (if delta = 2 then [[5], [6]] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
   refine ⟨hcount, ?_⟩
   split_ifs at hallowed with hd2
   · subst delta
-    simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-      List.toFinset_cons, List.toFinset_nil, or_false] at hallowed
+    simp only [𝓏, 𝓑, 𝓎, 𝓇, 𝒧, 𝒩, or_false] at hallowed
     rcases hallowed with rfl | rfl <;> decide
   · simp at hallowed
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_12_1 :
-    ∀ delta ∈ Finset.Icc 2 (12+1),
+    ∀ delta ∈ 𝒜 2 (12+1),
     let P := ({0,1,3,4,5,6,10} : Finset ℕ)
     let T := (if delta = 2 then {9,10,11} else if delta = 3 then {10,11,12} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 12 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 12 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (delta = 2 ∧ ((P = {0,1,2,5,6,8,9} ∧ F = {5}) ∨ (P = {0,1,2,5,6,8,9} ∧ F = {6}))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 12).all (fun delta => traceValid 12 delta 1 [0, 1, 3, 4, 5, 6, 10] (if delta = 2 then [9,10,11] else if delta = 3 then [10,11,12] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 12).all (fun delta => traceValid 12 delta 1 [0, 1, 3, 4, 5, 6, 10] (if delta = 2 then [9,10,11] else if delta = 3 then [10,11,12] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 12 delta 1 [0, 1, 3, 4, 5, 6, 10] (if delta = 2 then [9,10,11] else if delta = 3 then [10,11,12] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3338,14 +3326,14 @@ def density_trace_3_12_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_3_12 :
-    ∀ Y ∈ (Finset.Icc 2 (12/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (12/2-1)).powerset,
     let P := ({0,1,12 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (12 / 2 - 1) \ Y).image (fun x => 12 - x))
-    if (∀ t ∈ Finset.range (12+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 12 \ restrictedSumset P).card = 2 then
-    ∀ delta ∈ Finset.Icc 2 (12+1),
-    let Q := Finset.Icc 1 12 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 2, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (12 / 2 - 1) \ Y).image (fun x => 12 - x))
+    if (∀ t ∈ 𝒡 (12+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 12 \ restrictedSumset P).card = 2 then
+    ∀ delta ∈ 𝒜 2 (12+1),
+    let Q := 𝒜 1 12 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 2, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       delta = 2 ∧ ((P = {0,1,2,5,6,8,9} ∧ E = {5}) ∨ (P = {0,1,2,5,6,8,9} ∧ E = {6}))
     else True := by
@@ -3356,21 +3344,21 @@ def density_certificate_3_12 :
   rcases hcover with rfl | rfl
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,12 / 2} : Finset ℕ) ∪ {2,5} ∪
-      ((Finset.Icc 2 (12 / 2 - 1) \ {2,5}).image (fun x => 12 - x)) = {0,1,2,5,6,8,9} := by decide
+      ((𝒜 2 (12 / 2 - 1) \ {2,5}).image (fun x => 12 - x)) = {0,1,2,5,6,8,9} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_12_0 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,12 / 2} : Finset ℕ) ∪ {3,4,5} ∪
-      ((Finset.Icc 2 (12 / 2 - 1) \ {3,4,5}).image (fun x => 12 - x)) = {0,1,3,4,5,6,10} := by decide
+      ((𝒜 2 (12 / 2 - 1) \ {3,4,5}).image (fun x => 12 - x)) = {0,1,3,4,5,6,10} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_12_1 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
@@ -3378,11 +3366,11 @@ def density_certificate_3_12 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_3_14 :
-    ∀ Y ∈ (Finset.Icc 2 (14/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (14/2-1)).powerset,
     let P := ({0,1,14 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (14 / 2 - 1) \ Y).image (fun x => 14 - x))
-    (∀ t ∈ Finset.range (14+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 14 \ restrictedSumset P).card = 2 →
+      ((𝒜 2 (14 / 2 - 1) \ Y).image (fun x => 14 - x))
+    (∀ t ∈ 𝒡 (14+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 14 \ restrictedSumset P).card = 2 →
       Y = {2,3} ∨ Y = {2,5} ∨ Y = {2,5,6} ∨ Y = {3,4,5} ∨ Y = {3,4,5,6} := by
   intro Y hY
   dsimp only
@@ -3391,10 +3379,10 @@ def density_prefix_cover_3_14 :
       !prefixValid 14 3 (prefixList 14 ([] ++ y)) ||
         ([[2, 3], [2, 5], [2, 5, 6], [3, 4, 5], [3, 4, 5, 6]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2, 3, 4, 5, 6] : List ℕ).toFinset = Finset.Icc 2 6 := by decide
+  have hd : ([2, 3, 4, 5, 6] : List ℕ).toFinset = 𝒜 2 6 := by decide
   have hz : Y ⊆ ([2, 3, 4, 5, 6] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 14 3 (by omega) [] [2, 3, 4, 5, 6] [[2, 3], [2, 5], [2, 5, 6], [3, 4, 5], [3, 4, 5, 6]]
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -3402,25 +3390,25 @@ def density_prefix_cover_3_14 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_14_0 :
-    ∀ delta ∈ Finset.Icc 2 (14+1),
+    ∀ delta ∈ 𝒜 2 (14+1),
     let P := ({0,1,2,3,7,8,9,10} : Finset ℕ)
     let T := (if delta = 2 then {6,7,8} else if delta = 3 then {7,8,9} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 14 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 14 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (delta = 2 ∧ ((P = {0,1,2,5,7,8,10,11} ∧ F = {6}))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 14).all (fun delta => traceValid 14 delta 1 [0, 1, 2, 3, 7, 8, 9, 10] (if delta = 2 then [6,7,8] else if delta = 3 then [7,8,9] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 14).all (fun delta => traceValid 14 delta 1 [0, 1, 2, 3, 7, 8, 9, 10] (if delta = 2 then [6,7,8] else if delta = 3 then [7,8,9] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 14 delta 1 [0, 1, 2, 3, 7, 8, 9, 10] (if delta = 2 then [6,7,8] else if delta = 3 then [7,8,9] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3430,58 +3418,57 @@ def density_trace_3_14_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_14_1 :
-    ∀ delta ∈ Finset.Icc 2 (14+1),
+    ∀ delta ∈ 𝒜 2 (14+1),
     let P := ({0,1,2,5,7,8,10,11} : Finset ℕ)
     let T := (if delta = 2 then {5,6,8} else if delta = 3 then {1,2,6,7} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 14 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 14 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (delta = 2 ∧ ((P = {0,1,2,5,7,8,10,11} ∧ F = {6}))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 14).all (fun delta => traceValid 14 delta 1 [0, 1, 2, 5, 7, 8, 10, 11] (if delta = 2 then [5,6,8] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 14).all (fun delta => traceValid 14 delta 1 [0, 1, 2, 5, 7, 8, 10, 11] (if delta = 2 then [5,6,8] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
       (if delta = 2 then [[6]] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 14 delta 1 [0, 1, 2, 5, 7, 8, 10, 11] (if delta = 2 then [5,6,8] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
     (if delta = 2 then [[6]] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
   refine ⟨hcount, ?_⟩
   split_ifs at hallowed with hd2
   · subst delta
-    simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-      List.toFinset_cons, List.toFinset_nil, or_false] at hallowed
+    simp only [𝓏, 𝓑, 𝓎, 𝓇, 𝒧, 𝒩, or_false] at hallowed
     rcases hallowed with rfl <;> decide
   · simp at hallowed
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_14_2 :
-    ∀ delta ∈ Finset.Icc 2 (14+1),
+    ∀ delta ∈ 𝒜 2 (14+1),
     let P := ({0,1,2,5,6,7,10,11} : Finset ℕ)
     let T := (if delta = 2 then {5,6,10,11} else if delta = 3 then {1,2,6,7} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 14 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 14 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (delta = 2 ∧ ((P = {0,1,2,5,7,8,10,11} ∧ F = {6}))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 14).all (fun delta => traceValid 14 delta 1 [0, 1, 2, 5, 6, 7, 10, 11] (if delta = 2 then [5,6,10,11] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 14).all (fun delta => traceValid 14 delta 1 [0, 1, 2, 5, 6, 7, 10, 11] (if delta = 2 then [5,6,10,11] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 14 delta 1 [0, 1, 2, 5, 6, 7, 10, 11] (if delta = 2 then [5,6,10,11] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3491,25 +3478,25 @@ def density_trace_3_14_2 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_14_3 :
-    ∀ delta ∈ Finset.Icc 2 (14+1),
+    ∀ delta ∈ 𝒜 2 (14+1),
     let P := ({0,1,3,4,5,7,8,12} : Finset ℕ)
     let T := (if delta = 2 then {11,12,13} else if delta = 3 then {12,13,14} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 14 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 14 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (delta = 2 ∧ ((P = {0,1,2,5,7,8,10,11} ∧ F = {6}))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 14).all (fun delta => traceValid 14 delta 1 [0, 1, 3, 4, 5, 7, 8, 12] (if delta = 2 then [11,12,13] else if delta = 3 then [12,13,14] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 14).all (fun delta => traceValid 14 delta 1 [0, 1, 3, 4, 5, 7, 8, 12] (if delta = 2 then [11,12,13] else if delta = 3 then [12,13,14] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 14 delta 1 [0, 1, 3, 4, 5, 7, 8, 12] (if delta = 2 then [11,12,13] else if delta = 3 then [12,13,14] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3519,25 +3506,25 @@ def density_trace_3_14_3 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_14_4 :
-    ∀ delta ∈ Finset.Icc 2 (14+1),
+    ∀ delta ∈ 𝒜 2 (14+1),
     let P := ({0,1,3,4,5,6,7,12} : Finset ℕ)
     let T := (if delta = 2 then {10,11,12} else if delta = 3 then {11,12,13} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 14 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 14 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (delta = 2 ∧ ((P = {0,1,2,5,7,8,10,11} ∧ F = {6}))) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 14).all (fun delta => traceValid 14 delta 1 [0, 1, 3, 4, 5, 6, 7, 12] (if delta = 2 then [10,11,12] else if delta = 3 then [11,12,13] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 14).all (fun delta => traceValid 14 delta 1 [0, 1, 3, 4, 5, 6, 7, 12] (if delta = 2 then [10,11,12] else if delta = 3 then [11,12,13] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 14 delta 1 [0, 1, 3, 4, 5, 6, 7, 12] (if delta = 2 then [10,11,12] else if delta = 3 then [11,12,13] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3547,14 +3534,14 @@ def density_trace_3_14_4 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_3_14 :
-    ∀ Y ∈ (Finset.Icc 2 (14/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (14/2-1)).powerset,
     let P := ({0,1,14 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (14 / 2 - 1) \ Y).image (fun x => 14 - x))
-    if (∀ t ∈ Finset.range (14+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 14 \ restrictedSumset P).card = 2 then
-    ∀ delta ∈ Finset.Icc 2 (14+1),
-    let Q := Finset.Icc 1 14 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 2, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (14 / 2 - 1) \ Y).image (fun x => 14 - x))
+    if (∀ t ∈ 𝒡 (14+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 14 \ restrictedSumset P).card = 2 then
+    ∀ delta ∈ 𝒜 2 (14+1),
+    let Q := 𝒜 1 14 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 2, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       delta = 2 ∧ ((P = {0,1,2,5,7,8,10,11} ∧ E = {6}))
     else True := by
@@ -3565,51 +3552,51 @@ def density_certificate_3_14 :
   rcases hcover with rfl | rfl | rfl | rfl | rfl
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,14 / 2} : Finset ℕ) ∪ {2,3} ∪
-      ((Finset.Icc 2 (14 / 2 - 1) \ {2,3}).image (fun x => 14 - x)) = {0,1,2,3,7,8,9,10} := by decide
+      ((𝒜 2 (14 / 2 - 1) \ {2,3}).image (fun x => 14 - x)) = {0,1,2,3,7,8,9,10} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_14_0 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,14 / 2} : Finset ℕ) ∪ {2,5} ∪
-      ((Finset.Icc 2 (14 / 2 - 1) \ {2,5}).image (fun x => 14 - x)) = {0,1,2,5,7,8,10,11} := by decide
+      ((𝒜 2 (14 / 2 - 1) \ {2,5}).image (fun x => 14 - x)) = {0,1,2,5,7,8,10,11} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_14_1 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,14 / 2} : Finset ℕ) ∪ {2,5,6} ∪
-      ((Finset.Icc 2 (14 / 2 - 1) \ {2,5,6}).image (fun x => 14 - x)) = {0,1,2,5,6,7,10,11} := by decide
+      ((𝒜 2 (14 / 2 - 1) \ {2,5,6}).image (fun x => 14 - x)) = {0,1,2,5,6,7,10,11} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_14_2 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,14 / 2} : Finset ℕ) ∪ {3,4,5} ∪
-      ((Finset.Icc 2 (14 / 2 - 1) \ {3,4,5}).image (fun x => 14 - x)) = {0,1,3,4,5,7,8,12} := by decide
+      ((𝒜 2 (14 / 2 - 1) \ {3,4,5}).image (fun x => 14 - x)) = {0,1,3,4,5,7,8,12} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_14_3 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,14 / 2} : Finset ℕ) ∪ {3,4,5,6} ∪
-      ((Finset.Icc 2 (14 / 2 - 1) \ {3,4,5,6}).image (fun x => 14 - x)) = {0,1,3,4,5,6,7,12} := by decide
+      ((𝒜 2 (14 / 2 - 1) \ {3,4,5,6}).image (fun x => 14 - x)) = {0,1,3,4,5,6,7,12} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_14_4 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
@@ -3617,11 +3604,11 @@ def density_certificate_3_14 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_3_16 :
-    ∀ Y ∈ (Finset.Icc 2 (16/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (16/2-1)).powerset,
     let P := ({0,1,16 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ Y).image (fun x => 16 - x))
-    (∀ t ∈ Finset.range (16+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 16 \ restrictedSumset P).card = 2 →
+      ((𝒜 2 (16 / 2 - 1) \ Y).image (fun x => 16 - x))
+    (∀ t ∈ 𝒡 (16+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 16 \ restrictedSumset P).card = 2 →
       Y = {2,3,7} ∨ Y = {2,5,6} ∨ Y = {2,5,7} ∨ Y = {3,4,5} ∨ Y = {2,5,6,7} ∨ Y = {3,4,5,6} ∨ Y = {3,4,5,7} ∨ Y = {3,4,5,6,7} := by
   intro Y hY
   dsimp only
@@ -3630,10 +3617,10 @@ def density_prefix_cover_3_16 :
       !prefixValid 16 3 (prefixList 16 ([] ++ y)) ||
         ([[2, 3, 7], [2, 5, 6], [2, 5, 7], [3, 4, 5], [2, 5, 6, 7], [3, 4, 5, 6], [3, 4, 5, 7], [3, 4, 5, 6, 7]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2, 3, 4, 5, 6, 7] : List ℕ).toFinset = Finset.Icc 2 7 := by decide
+  have hd : ([2, 3, 4, 5, 6, 7] : List ℕ).toFinset = 𝒜 2 7 := by decide
   have hz : Y ⊆ ([2, 3, 4, 5, 6, 7] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 16 3 (by omega) [] [2, 3, 4, 5, 6, 7] [[2, 3, 7], [2, 5, 6], [2, 5, 7], [3, 4, 5], [2, 5, 6, 7], [3, 4, 5, 6], [3, 4, 5, 7], [3, 4, 5, 6, 7]]
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -3641,25 +3628,25 @@ def density_prefix_cover_3_16 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_16_0 :
-    ∀ delta ∈ Finset.Icc 2 (16+1),
+    ∀ delta ∈ 𝒜 2 (16+1),
     let P := ({0,1,2,3,7,8,10,11,12} : Finset ℕ)
     let T := (if delta = 2 then {6,7,8} else if delta = 3 then {7,8,9} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else if delta = 15 then {1,2,3} else if delta = 16 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 16 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 16 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 2, 3, 7, 8, 10, 11, 12] (if delta = 2 then [6,7,8] else if delta = 3 then [7,8,9] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 2, 3, 7, 8, 10, 11, 12] (if delta = 2 then [6,7,8] else if delta = 3 then [7,8,9] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 16 delta 1 [0, 1, 2, 3, 7, 8, 10, 11, 12] (if delta = 2 then [6,7,8] else if delta = 3 then [7,8,9] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3669,25 +3656,25 @@ def density_trace_3_16_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_16_1 :
-    ∀ delta ∈ Finset.Icc 2 (16+1),
+    ∀ delta ∈ 𝒜 2 (16+1),
     let P := ({0,1,2,5,6,8,9,12,13} : Finset ℕ)
     let T := (if delta = 2 then {5,6,12,13} else if delta = 3 then {1,2,6,7} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else if delta = 15 then {1,2,3} else if delta = 16 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 16 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 16 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 2, 5, 6, 8, 9, 12, 13] (if delta = 2 then [5,6,12,13] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 2, 5, 6, 8, 9, 12, 13] (if delta = 2 then [5,6,12,13] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 16 delta 1 [0, 1, 2, 5, 6, 8, 9, 12, 13] (if delta = 2 then [5,6,12,13] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3697,25 +3684,25 @@ def density_trace_3_16_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_16_2 :
-    ∀ delta ∈ Finset.Icc 2 (16+1),
+    ∀ delta ∈ 𝒜 2 (16+1),
     let P := ({0,1,2,5,7,8,10,12,13} : Finset ℕ)
     let T := (if delta = 2 then {5,6,11,13} else if delta = 3 then {1,2,6,7} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else if delta = 15 then {1,2,3} else if delta = 16 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 16 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 16 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 2, 5, 7, 8, 10, 12, 13] (if delta = 2 then [5,6,11,13] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 2, 5, 7, 8, 10, 12, 13] (if delta = 2 then [5,6,11,13] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 16 delta 1 [0, 1, 2, 5, 7, 8, 10, 12, 13] (if delta = 2 then [5,6,11,13] else if delta = 3 then [1,2,6,7] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3725,25 +3712,25 @@ def density_trace_3_16_2 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_16_3 :
-    ∀ delta ∈ Finset.Icc 2 (16+1),
+    ∀ delta ∈ 𝒜 2 (16+1),
     let P := ({0,1,3,4,5,8,9,10,14} : Finset ℕ)
     let T := (if delta = 2 then {13,14,15} else if delta = 3 then {14,15,16} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else if delta = 15 then {1,2,3} else if delta = 16 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 16 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 16 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 3, 4, 5, 8, 9, 10, 14] (if delta = 2 then [13,14,15] else if delta = 3 then [14,15,16] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 3, 4, 5, 8, 9, 10, 14] (if delta = 2 then [13,14,15] else if delta = 3 then [14,15,16] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 16 delta 1 [0, 1, 3, 4, 5, 8, 9, 10, 14] (if delta = 2 then [13,14,15] else if delta = 3 then [14,15,16] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3753,25 +3740,25 @@ def density_trace_3_16_3 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_16_4 :
-    ∀ delta ∈ Finset.Icc 2 (16+1),
+    ∀ delta ∈ 𝒜 2 (16+1),
     let P := ({0,1,2,5,6,7,8,12,13} : Finset ℕ)
     let T := (if delta = 2 then {11,12,13} else if delta = 3 then {12,13,14} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else if delta = 15 then {1,2,3} else if delta = 16 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 16 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 16 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 2, 5, 6, 7, 8, 12, 13] (if delta = 2 then [11,12,13] else if delta = 3 then [12,13,14] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 2, 5, 6, 7, 8, 12, 13] (if delta = 2 then [11,12,13] else if delta = 3 then [12,13,14] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 16 delta 1 [0, 1, 2, 5, 6, 7, 8, 12, 13] (if delta = 2 then [11,12,13] else if delta = 3 then [12,13,14] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3781,25 +3768,25 @@ def density_trace_3_16_4 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_16_5 :
-    ∀ delta ∈ Finset.Icc 2 (16+1),
+    ∀ delta ∈ 𝒜 2 (16+1),
     let P := ({0,1,3,4,5,6,8,9,14} : Finset ℕ)
     let T := (if delta = 2 then {12,13,14} else if delta = 3 then {13,14,15} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else if delta = 15 then {1,2,3} else if delta = 16 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 16 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 16 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 3, 4, 5, 6, 8, 9, 14] (if delta = 2 then [12,13,14] else if delta = 3 then [13,14,15] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 3, 4, 5, 6, 8, 9, 14] (if delta = 2 then [12,13,14] else if delta = 3 then [13,14,15] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 16 delta 1 [0, 1, 3, 4, 5, 6, 8, 9, 14] (if delta = 2 then [12,13,14] else if delta = 3 then [13,14,15] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3809,25 +3796,25 @@ def density_trace_3_16_5 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_16_6 :
-    ∀ delta ∈ Finset.Icc 2 (16+1),
+    ∀ delta ∈ 𝒜 2 (16+1),
     let P := ({0,1,3,4,5,7,8,10,14} : Finset ℕ)
     let T := (if delta = 2 then {13,14,15} else if delta = 3 then {14,15,16} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else if delta = 15 then {1,2,3} else if delta = 16 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 16 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 16 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 3, 4, 5, 7, 8, 10, 14] (if delta = 2 then [13,14,15] else if delta = 3 then [14,15,16] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 3, 4, 5, 7, 8, 10, 14] (if delta = 2 then [13,14,15] else if delta = 3 then [14,15,16] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 16 delta 1 [0, 1, 3, 4, 5, 7, 8, 10, 14] (if delta = 2 then [13,14,15] else if delta = 3 then [14,15,16] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3837,25 +3824,25 @@ def density_trace_3_16_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_3_16_7 :
-    ∀ delta ∈ Finset.Icc 2 (16+1),
+    ∀ delta ∈ 𝒜 2 (16+1),
     let P := ({0,1,3,4,5,6,7,8,14} : Finset ℕ)
     let T := (if delta = 2 then {11,12,13} else if delta = 3 then {12,13,14} else if delta = 4 then {1,2,3} else if delta = 5 then {1,2,3} else if delta = 6 then {1,2,3} else if delta = 7 then {1,2,3} else if delta = 8 then {1,2,3} else if delta = 9 then {1,2,3} else if delta = 10 then {1,2,3} else if delta = 11 then {1,2,3} else if delta = 12 then {1,2,3} else if delta = 13 then {1,2,3} else if delta = 14 then {1,2,3} else if delta = 15 then {1,2,3} else if delta = 16 then {1,2,3} else {1,2,3} : Finset ℕ)
-    T ⊆ Finset.Icc 1 16 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 16 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  1 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 1 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 3, 4, 5, 6, 7, 8, 14] (if delta = 2 then [11,12,13] else if delta = 3 then [12,13,14] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
+  have hall : (𝒲 2 16).all (fun delta => traceValid 16 delta 1 [0, 1, 3, 4, 5, 6, 7, 8, 14] (if delta = 2 then [11,12,13] else if delta = 3 then [12,13,14] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 16 delta 1 [0, 1, 3, 4, 5, 6, 7, 8, 14] (if delta = 2 then [11,12,13] else if delta = 3 then [12,13,14] else if delta = 4 then [1,2,3] else if delta = 5 then [1,2,3] else if delta = 6 then [1,2,3] else if delta = 7 then [1,2,3] else if delta = 8 then [1,2,3] else if delta = 9 then [1,2,3] else if delta = 10 then [1,2,3] else if delta = 11 then [1,2,3] else if delta = 12 then [1,2,3] else if delta = 13 then [1,2,3] else if delta = 14 then [1,2,3] else if delta = 15 then [1,2,3] else if delta = 16 then [1,2,3] else [1,2,3])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -3865,14 +3852,14 @@ def density_trace_3_16_7 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_3_16 :
-    ∀ Y ∈ (Finset.Icc 2 (16/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (16/2-1)).powerset,
     let P := ({0,1,16 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ Y).image (fun x => 16 - x))
-    if (∀ t ∈ Finset.range (16+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 16 \ restrictedSumset P).card = 2 then
-    ∀ delta ∈ Finset.Icc 2 (16+1),
-    let Q := Finset.Icc 1 16 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 2, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (16 / 2 - 1) \ Y).image (fun x => 16 - x))
+    if (∀ t ∈ 𝒡 (16+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 16 \ restrictedSumset P).card = 2 then
+    ∀ delta ∈ 𝒜 2 (16+1),
+    let Q := 𝒜 1 16 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 2, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       False
     else True := by
@@ -3883,81 +3870,81 @@ def density_certificate_3_16 :
   rcases hcover with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,16 / 2} : Finset ℕ) ∪ {2,3,7} ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ {2,3,7}).image (fun x => 16 - x)) = {0,1,2,3,7,8,10,11,12} := by decide
+      ((𝒜 2 (16 / 2 - 1) \ {2,3,7}).image (fun x => 16 - x)) = {0,1,2,3,7,8,10,11,12} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_16_0 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,16 / 2} : Finset ℕ) ∪ {2,5,6} ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ {2,5,6}).image (fun x => 16 - x)) = {0,1,2,5,6,8,9,12,13} := by decide
+      ((𝒜 2 (16 / 2 - 1) \ {2,5,6}).image (fun x => 16 - x)) = {0,1,2,5,6,8,9,12,13} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_16_1 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,16 / 2} : Finset ℕ) ∪ {2,5,7} ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ {2,5,7}).image (fun x => 16 - x)) = {0,1,2,5,7,8,10,12,13} := by decide
+      ((𝒜 2 (16 / 2 - 1) \ {2,5,7}).image (fun x => 16 - x)) = {0,1,2,5,7,8,10,12,13} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_16_2 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,16 / 2} : Finset ℕ) ∪ {3,4,5} ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ {3,4,5}).image (fun x => 16 - x)) = {0,1,3,4,5,8,9,10,14} := by decide
+      ((𝒜 2 (16 / 2 - 1) \ {3,4,5}).image (fun x => 16 - x)) = {0,1,3,4,5,8,9,10,14} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_16_3 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,16 / 2} : Finset ℕ) ∪ {2,5,6,7} ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ {2,5,6,7}).image (fun x => 16 - x)) = {0,1,2,5,6,7,8,12,13} := by decide
+      ((𝒜 2 (16 / 2 - 1) \ {2,5,6,7}).image (fun x => 16 - x)) = {0,1,2,5,6,7,8,12,13} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_16_4 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,16 / 2} : Finset ℕ) ∪ {3,4,5,6} ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ {3,4,5,6}).image (fun x => 16 - x)) = {0,1,3,4,5,6,8,9,14} := by decide
+      ((𝒜 2 (16 / 2 - 1) \ {3,4,5,6}).image (fun x => 16 - x)) = {0,1,3,4,5,6,8,9,14} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_16_5 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,16 / 2} : Finset ℕ) ∪ {3,4,5,7} ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ {3,4,5,7}).image (fun x => 16 - x)) = {0,1,3,4,5,7,8,10,14} := by decide
+      ((𝒜 2 (16 / 2 - 1) \ {3,4,5,7}).image (fun x => 16 - x)) = {0,1,3,4,5,7,8,10,14} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_16_6 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,16 / 2} : Finset ℕ) ∪ {3,4,5,6,7} ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ {3,4,5,6,7}).image (fun x => 16 - x)) = {0,1,3,4,5,6,7,8,14} := by decide
+      ((𝒜 2 (16 / 2 - 1) \ {3,4,5,6,7}).image (fun x => 16 - x)) = {0,1,3,4,5,6,7,8,14} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  1 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_3_16_7 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 1 _ ht.1 hEc hs ht.2
@@ -3965,11 +3952,11 @@ def density_certificate_3_16 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_4_14 :
-    ∀ Y ∈ (Finset.Icc 2 (14/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (14/2-1)).powerset,
     let P := ({0,1,14 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (14 / 2 - 1) \ Y).image (fun x => 14 - x))
-    (∀ t ∈ Finset.range (14+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 14 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (14 / 2 - 1) \ Y).image (fun x => 14 - x))
+    (∀ t ∈ 𝒡 (14+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 14 \ restrictedSumset P).card = 3 →
       False := by
   intro Y hY
   dsimp only
@@ -3978,10 +3965,10 @@ def density_prefix_cover_4_14 :
       !prefixValid 14 4 (prefixList 14 ([] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2, 3, 4, 5, 6] : List ℕ).toFinset = Finset.Icc 2 6 := by decide
+  have hd : ([2, 3, 4, 5, 6] : List ℕ).toFinset = 𝒜 2 6 := by decide
   have hz : Y ⊆ ([2, 3, 4, 5, 6] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 14 4 (by omega) [] [2, 3, 4, 5, 6] []
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -3989,14 +3976,14 @@ def density_prefix_cover_4_14 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_4_14 :
-    ∀ Y ∈ (Finset.Icc 2 (14/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (14/2-1)).powerset,
     let P := ({0,1,14 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (14 / 2 - 1) \ Y).image (fun x => 14 - x))
-    if (∀ t ∈ Finset.range (14+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 14 \ restrictedSumset P).card = 3 then
-    ∀ delta ∈ Finset.Icc 2 (14+1),
-    let Q := Finset.Icc 1 14 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 3, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (14 / 2 - 1) \ Y).image (fun x => 14 - x))
+    if (∀ t ∈ 𝒡 (14+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 14 \ restrictedSumset P).card = 3 then
+    ∀ delta ∈ 𝒜 2 (14+1),
+    let Q := 𝒜 1 14 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 3, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       False
     else True := by
@@ -4009,11 +3996,11 @@ def density_certificate_4_14 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_4_16 :
-    ∀ Y ∈ (Finset.Icc 2 (16/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (16/2-1)).powerset,
     let P := ({0,1,16 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ Y).image (fun x => 16 - x))
-    (∀ t ∈ Finset.range (16+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 16 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (16 / 2 - 1) \ Y).image (fun x => 16 - x))
+    (∀ t ∈ 𝒡 (16+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 16 \ restrictedSumset P).card = 3 →
       False := by
   intro Y hY
   dsimp only
@@ -4022,10 +4009,10 @@ def density_prefix_cover_4_16 :
       !prefixValid 16 4 (prefixList 16 ([] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2, 3, 4, 5, 6, 7] : List ℕ).toFinset = Finset.Icc 2 7 := by decide
+  have hd : ([2, 3, 4, 5, 6, 7] : List ℕ).toFinset = 𝒜 2 7 := by decide
   have hz : Y ⊆ ([2, 3, 4, 5, 6, 7] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 16 4 (by omega) [] [2, 3, 4, 5, 6, 7] []
     hc Y hz (by simpa using hv)
   simpa using hh
@@ -4033,14 +4020,14 @@ def density_prefix_cover_4_16 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_4_16 :
-    ∀ Y ∈ (Finset.Icc 2 (16/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (16/2-1)).powerset,
     let P := ({0,1,16 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (16 / 2 - 1) \ Y).image (fun x => 16 - x))
-    if (∀ t ∈ Finset.range (16+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 16 \ restrictedSumset P).card = 3 then
-    ∀ delta ∈ Finset.Icc 2 (16+1),
-    let Q := Finset.Icc 1 16 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 3, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (16 / 2 - 1) \ Y).image (fun x => 16 - x))
+    if (∀ t ∈ 𝒡 (16+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 16 \ restrictedSumset P).card = 3 then
+    ∀ delta ∈ 𝒜 2 (16+1),
+    let Q := 𝒜 1 16 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 3, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       False
     else True := by
@@ -4053,11 +4040,11 @@ def density_certificate_4_16 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_18_part_0 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
+    ∀ Z ∈ (𝒜 5 8).powerset,
     let P := ({0,1,18 / 2} : Finset ℕ) ∪ (∅ ∪ Z) ∪
-      ((Finset.Icc 2 (18 / 2 - 1) \ (∅ ∪ Z)).image (fun x => 18 - x))
-    (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (18 / 2 - 1) \ (∅ ∪ Z)).image (fun x => 18 - x))
+    (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 18 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4066,10 +4053,10 @@ def density_prefix_cover_4_18_part_0 :
       !prefixValid 18 4 (prefixList 18 ([] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 4 (by omega) [] [5, 6, 7, 8] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4077,11 +4064,11 @@ def density_prefix_cover_4_18_part_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_18_part_1 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
+    ∀ Z ∈ (𝒜 5 8).powerset,
     let P := ({0,1,18 / 2} : Finset ℕ) ∪ ({2} ∪ Z) ∪
-      ((Finset.Icc 2 (18 / 2 - 1) \ ({2} ∪ Z)).image (fun x => 18 - x))
-    (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (18 / 2 - 1) \ ({2} ∪ Z)).image (fun x => 18 - x))
+    (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 18 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4090,10 +4077,10 @@ def density_prefix_cover_4_18_part_1 :
       !prefixValid 18 4 (prefixList 18 ([2] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([2] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 4 (by omega) [2] [5, 6, 7, 8] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4101,11 +4088,11 @@ def density_prefix_cover_4_18_part_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_18_part_2 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
+    ∀ Z ∈ (𝒜 5 8).powerset,
     let P := ({0,1,18 / 2} : Finset ℕ) ∪ ({3} ∪ Z) ∪
-      ((Finset.Icc 2 (18 / 2 - 1) \ ({3} ∪ Z)).image (fun x => 18 - x))
-    (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (18 / 2 - 1) \ ({3} ∪ Z)).image (fun x => 18 - x))
+    (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 18 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4114,10 +4101,10 @@ def density_prefix_cover_4_18_part_2 :
       !prefixValid 18 4 (prefixList 18 ([3] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 4 (by omega) [3] [5, 6, 7, 8] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4125,11 +4112,11 @@ def density_prefix_cover_4_18_part_2 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_18_part_3 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
+    ∀ Z ∈ (𝒜 5 8).powerset,
     let P := ({0,1,18 / 2} : Finset ℕ) ∪ ({4} ∪ Z) ∪
-      ((Finset.Icc 2 (18 / 2 - 1) \ ({4} ∪ Z)).image (fun x => 18 - x))
-    (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (18 / 2 - 1) \ ({4} ∪ Z)).image (fun x => 18 - x))
+    (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 18 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4138,10 +4125,10 @@ def density_prefix_cover_4_18_part_3 :
       !prefixValid 18 4 (prefixList 18 ([4] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 4 (by omega) [4] [5, 6, 7, 8] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4149,11 +4136,11 @@ def density_prefix_cover_4_18_part_3 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_18_part_4 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
+    ∀ Z ∈ (𝒜 5 8).powerset,
     let P := ({0,1,18 / 2} : Finset ℕ) ∪ ({2,3} ∪ Z) ∪
-      ((Finset.Icc 2 (18 / 2 - 1) \ ({2,3} ∪ Z)).image (fun x => 18 - x))
-    (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (18 / 2 - 1) \ ({2,3} ∪ Z)).image (fun x => 18 - x))
+    (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 18 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4162,10 +4149,10 @@ def density_prefix_cover_4_18_part_4 :
       !prefixValid 18 4 (prefixList 18 ([2, 3] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([2, 3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 4 (by omega) [2, 3] [5, 6, 7, 8] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4173,11 +4160,11 @@ def density_prefix_cover_4_18_part_4 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_18_part_5 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
+    ∀ Z ∈ (𝒜 5 8).powerset,
     let P := ({0,1,18 / 2} : Finset ℕ) ∪ ({2,4} ∪ Z) ∪
-      ((Finset.Icc 2 (18 / 2 - 1) \ ({2,4} ∪ Z)).image (fun x => 18 - x))
-    (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (18 / 2 - 1) \ ({2,4} ∪ Z)).image (fun x => 18 - x))
+    (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 18 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4186,10 +4173,10 @@ def density_prefix_cover_4_18_part_5 :
       !prefixValid 18 4 (prefixList 18 ([2, 4] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([2, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 4 (by omega) [2, 4] [5, 6, 7, 8] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4197,11 +4184,11 @@ def density_prefix_cover_4_18_part_5 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_18_part_6 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
+    ∀ Z ∈ (𝒜 5 8).powerset,
     let P := ({0,1,18 / 2} : Finset ℕ) ∪ ({3,4} ∪ Z) ∪
-      ((Finset.Icc 2 (18 / 2 - 1) \ ({3,4} ∪ Z)).image (fun x => 18 - x))
-    (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (18 / 2 - 1) \ ({3,4} ∪ Z)).image (fun x => 18 - x))
+    (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 18 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4210,10 +4197,10 @@ def density_prefix_cover_4_18_part_6 :
       !prefixValid 18 4 (prefixList 18 ([3, 4] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 4 (by omega) [3, 4] [5, 6, 7, 8] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4221,11 +4208,11 @@ def density_prefix_cover_4_18_part_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_18_part_7 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
+    ∀ Z ∈ (𝒜 5 8).powerset,
     let P := ({0,1,18 / 2} : Finset ℕ) ∪ ({2,3,4} ∪ Z) ∪
-      ((Finset.Icc 2 (18 / 2 - 1) \ ({2,3,4} ∪ Z)).image (fun x => 18 - x))
-    (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (18 / 2 - 1) \ ({2,3,4} ∪ Z)).image (fun x => 18 - x))
+    (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 18 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4234,40 +4221,40 @@ def density_prefix_cover_4_18_part_7 :
       !prefixValid 18 4 (prefixList 18 ([2, 3, 4] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([2, 3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 4 (by omega) [2, 3, 4] [5, 6, 7, 8] []
     hc Z hz (by simpa using hv)
   simpa using hh
 
 def density_prefix_cover_4_18 :
-    ∀ Y ∈ (Finset.Icc 2 (18/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (18/2-1)).powerset,
     let P := ({0,1,18 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (18 / 2 - 1) \ Y).image (fun x => 18 - x))
-    (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (18 / 2 - 1) \ Y).image (fun x => 18 - x))
+    (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 18 \ restrictedSumset P).card = 3 →
       False := by
   intro Y hY
-  let Z := Y ∩ Finset.Icc 5 8
-  have hZ : Z ∈ (Finset.Icc 5 8).powerset := Finset.mem_powerset.mpr Finset.inter_subset_right
-  have hsplit : Y=(Y ∩ Finset.Icc 2 4) ∪ Z := by
+  let Z := Y ∩ 𝒜 5 8
+  have hZ : Z ∈ (𝒜 5 8).powerset := 𝒠.mpr 𝒴
+  have hsplit : Y=(Y ∩ 𝒜 2 4) ∪ Z := by
     ext x
     constructor
     · intro hx
-      have hi := Finset.mem_Icc.mp (Finset.mem_powerset.mp hY hx)
+      have hi := 𝒞.mp (𝒠.mp hY hx)
       by_cases hx4 : x ≤ 4
-      · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
+      · exact 𝒻 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
+      · exact 𝒷 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
     · intro hx
-      rcases Finset.mem_union.mp hx with hh | hh
-      · exact (Finset.mem_inter.mp hh).1
-      · exact (Finset.mem_inter.mp hh).1
+      rcases 𝒵.mp hx with hh | hh
+      · exact (𝒣.mp hh).1
+      · exact (𝒣.mp hh).1
   rw [hsplit]
-  have hlow : (Y ∩ Finset.Icc 2 4) ∈ (Finset.Icc 2 4).powerset :=
-    Finset.mem_powerset.mpr Finset.inter_subset_right
-  generalize hH : Y ∩ Finset.Icc 2 4=H at hlow ⊢
+  have hlow : (Y ∩ 𝒜 2 4) ∈ (𝒜 2 4).powerset :=
+    𝒠.mpr 𝒴
+  generalize hH : Y ∩ 𝒜 2 4=H at hlow ⊢
   fin_cases hlow
   all_goals first
     | exact density_prefix_cover_4_18_part_0 Z hZ
@@ -4282,14 +4269,14 @@ def density_prefix_cover_4_18 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_4_18 :
-    ∀ Y ∈ (Finset.Icc 2 (18/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (18/2-1)).powerset,
     let P := ({0,1,18 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (18 / 2 - 1) \ Y).image (fun x => 18 - x))
-    if (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card = 3 then
-    ∀ delta ∈ Finset.Icc 2 (18+1),
-    let Q := Finset.Icc 1 18 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 3, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (18 / 2 - 1) \ Y).image (fun x => 18 - x))
+    if (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 18 \ restrictedSumset P).card = 3 then
+    ∀ delta ∈ 𝒜 2 (18+1),
+    let Q := 𝒜 1 18 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 3, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       False
     else True := by
@@ -4302,11 +4289,11 @@ def density_certificate_4_18 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_20_part_0 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
+    ∀ Z ∈ (𝒜 5 9).powerset,
     let P := ({0,1,20 / 2} : Finset ℕ) ∪ (∅ ∪ Z) ∪
-      ((Finset.Icc 2 (20 / 2 - 1) \ (∅ ∪ Z)).image (fun x => 20 - x))
-    (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (20 / 2 - 1) \ (∅ ∪ Z)).image (fun x => 20 - x))
+    (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 20 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4315,10 +4302,10 @@ def density_prefix_cover_4_20_part_0 :
       !prefixValid 20 4 (prefixList 20 ([] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 4 (by omega) [] [5, 6, 7, 8, 9] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4326,11 +4313,11 @@ def density_prefix_cover_4_20_part_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_20_part_1 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
+    ∀ Z ∈ (𝒜 5 9).powerset,
     let P := ({0,1,20 / 2} : Finset ℕ) ∪ ({2} ∪ Z) ∪
-      ((Finset.Icc 2 (20 / 2 - 1) \ ({2} ∪ Z)).image (fun x => 20 - x))
-    (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (20 / 2 - 1) \ ({2} ∪ Z)).image (fun x => 20 - x))
+    (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 20 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4339,10 +4326,10 @@ def density_prefix_cover_4_20_part_1 :
       !prefixValid 20 4 (prefixList 20 ([2] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([2] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 4 (by omega) [2] [5, 6, 7, 8, 9] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4350,11 +4337,11 @@ def density_prefix_cover_4_20_part_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_20_part_2 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
+    ∀ Z ∈ (𝒜 5 9).powerset,
     let P := ({0,1,20 / 2} : Finset ℕ) ∪ ({3} ∪ Z) ∪
-      ((Finset.Icc 2 (20 / 2 - 1) \ ({3} ∪ Z)).image (fun x => 20 - x))
-    (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (20 / 2 - 1) \ ({3} ∪ Z)).image (fun x => 20 - x))
+    (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 20 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4363,10 +4350,10 @@ def density_prefix_cover_4_20_part_2 :
       !prefixValid 20 4 (prefixList 20 ([3] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 4 (by omega) [3] [5, 6, 7, 8, 9] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4374,11 +4361,11 @@ def density_prefix_cover_4_20_part_2 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_20_part_3 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
+    ∀ Z ∈ (𝒜 5 9).powerset,
     let P := ({0,1,20 / 2} : Finset ℕ) ∪ ({4} ∪ Z) ∪
-      ((Finset.Icc 2 (20 / 2 - 1) \ ({4} ∪ Z)).image (fun x => 20 - x))
-    (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (20 / 2 - 1) \ ({4} ∪ Z)).image (fun x => 20 - x))
+    (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 20 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4387,10 +4374,10 @@ def density_prefix_cover_4_20_part_3 :
       !prefixValid 20 4 (prefixList 20 ([4] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 4 (by omega) [4] [5, 6, 7, 8, 9] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4398,11 +4385,11 @@ def density_prefix_cover_4_20_part_3 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_20_part_4 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
+    ∀ Z ∈ (𝒜 5 9).powerset,
     let P := ({0,1,20 / 2} : Finset ℕ) ∪ ({2,3} ∪ Z) ∪
-      ((Finset.Icc 2 (20 / 2 - 1) \ ({2,3} ∪ Z)).image (fun x => 20 - x))
-    (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (20 / 2 - 1) \ ({2,3} ∪ Z)).image (fun x => 20 - x))
+    (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 20 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4411,10 +4398,10 @@ def density_prefix_cover_4_20_part_4 :
       !prefixValid 20 4 (prefixList 20 ([2, 3] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([2, 3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 4 (by omega) [2, 3] [5, 6, 7, 8, 9] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4422,11 +4409,11 @@ def density_prefix_cover_4_20_part_4 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_20_part_5 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
+    ∀ Z ∈ (𝒜 5 9).powerset,
     let P := ({0,1,20 / 2} : Finset ℕ) ∪ ({2,4} ∪ Z) ∪
-      ((Finset.Icc 2 (20 / 2 - 1) \ ({2,4} ∪ Z)).image (fun x => 20 - x))
-    (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (20 / 2 - 1) \ ({2,4} ∪ Z)).image (fun x => 20 - x))
+    (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 20 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4435,10 +4422,10 @@ def density_prefix_cover_4_20_part_5 :
       !prefixValid 20 4 (prefixList 20 ([2, 4] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([2, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 4 (by omega) [2, 4] [5, 6, 7, 8, 9] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4446,11 +4433,11 @@ def density_prefix_cover_4_20_part_5 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_20_part_6 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
+    ∀ Z ∈ (𝒜 5 9).powerset,
     let P := ({0,1,20 / 2} : Finset ℕ) ∪ ({3,4} ∪ Z) ∪
-      ((Finset.Icc 2 (20 / 2 - 1) \ ({3,4} ∪ Z)).image (fun x => 20 - x))
-    (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (20 / 2 - 1) \ ({3,4} ∪ Z)).image (fun x => 20 - x))
+    (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 20 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4459,10 +4446,10 @@ def density_prefix_cover_4_20_part_6 :
       !prefixValid 20 4 (prefixList 20 ([3, 4] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 4 (by omega) [3, 4] [5, 6, 7, 8, 9] []
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4470,11 +4457,11 @@ def density_prefix_cover_4_20_part_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_prefix_cover_4_20_part_7 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
+    ∀ Z ∈ (𝒜 5 9).powerset,
     let P := ({0,1,20 / 2} : Finset ℕ) ∪ ({2,3,4} ∪ Z) ∪
-      ((Finset.Icc 2 (20 / 2 - 1) \ ({2,3,4} ∪ Z)).image (fun x => 20 - x))
-    (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (20 / 2 - 1) \ ({2,3,4} ∪ Z)).image (fun x => 20 - x))
+    (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 20 \ restrictedSumset P).card = 3 →
       False := by
   intro Z hZ
   dsimp only
@@ -4483,40 +4470,40 @@ def density_prefix_cover_4_20_part_7 :
       !prefixValid 20 4 (prefixList 20 ([2, 3, 4] ++ y)) ||
         ([] : List (List ℕ)).any (fun a => decide ([2, 3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 4 (by omega) [2, 3, 4] [5, 6, 7, 8, 9] []
     hc Z hz (by simpa using hv)
   simpa using hh
 
 def density_prefix_cover_4_20 :
-    ∀ Y ∈ (Finset.Icc 2 (20/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (20/2-1)).powerset,
     let P := ({0,1,20 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (20 / 2 - 1) \ Y).image (fun x => 20 - x))
-    (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (20 / 2 - 1) \ Y).image (fun x => 20 - x))
+    (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 20 \ restrictedSumset P).card = 3 →
       False := by
   intro Y hY
-  let Z := Y ∩ Finset.Icc 5 9
-  have hZ : Z ∈ (Finset.Icc 5 9).powerset := Finset.mem_powerset.mpr Finset.inter_subset_right
-  have hsplit : Y=(Y ∩ Finset.Icc 2 4) ∪ Z := by
+  let Z := Y ∩ 𝒜 5 9
+  have hZ : Z ∈ (𝒜 5 9).powerset := 𝒠.mpr 𝒴
+  have hsplit : Y=(Y ∩ 𝒜 2 4) ∪ Z := by
     ext x
     constructor
     · intro hx
-      have hi := Finset.mem_Icc.mp (Finset.mem_powerset.mp hY hx)
+      have hi := 𝒞.mp (𝒠.mp hY hx)
       by_cases hx4 : x ≤ 4
-      · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
+      · exact 𝒻 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
+      · exact 𝒷 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
     · intro hx
-      rcases Finset.mem_union.mp hx with hh | hh
-      · exact (Finset.mem_inter.mp hh).1
-      · exact (Finset.mem_inter.mp hh).1
+      rcases 𝒵.mp hx with hh | hh
+      · exact (𝒣.mp hh).1
+      · exact (𝒣.mp hh).1
   rw [hsplit]
-  have hlow : (Y ∩ Finset.Icc 2 4) ∈ (Finset.Icc 2 4).powerset :=
-    Finset.mem_powerset.mpr Finset.inter_subset_right
-  generalize hH : Y ∩ Finset.Icc 2 4=H at hlow ⊢
+  have hlow : (Y ∩ 𝒜 2 4) ∈ (𝒜 2 4).powerset :=
+    𝒠.mpr 𝒴
+  generalize hH : Y ∩ 𝒜 2 4=H at hlow ⊢
   fin_cases hlow
   all_goals first
     | exact density_prefix_cover_4_20_part_0 Z hZ
@@ -4531,14 +4518,14 @@ def density_prefix_cover_4_20 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_4_20 :
-    ∀ Y ∈ (Finset.Icc 2 (20/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (20/2-1)).powerset,
     let P := ({0,1,20 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (20 / 2 - 1) \ Y).image (fun x => 20 - x))
-    if (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card = 3 then
-    ∀ delta ∈ Finset.Icc 2 (20+1),
-    let Q := Finset.Icc 1 20 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 3, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (20 / 2 - 1) \ Y).image (fun x => 20 - x))
+    if (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 20 \ restrictedSumset P).card = 3 then
+    ∀ delta ∈ 𝒜 2 (20+1),
+    let Q := 𝒜 1 20 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 3, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       False
     else True := by
@@ -4551,11 +4538,11 @@ def density_certificate_4_20 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_cover22_part_0 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
+    ∀ Z ∈ (𝒜 5 10).powerset,
     let P := ({0,1,22 / 2} : Finset ℕ) ∪ (∅ ∪ Z) ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ (∅ ∪ Z)).image (fun x => 22 - x))
-    (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (22 / 2 - 1) \ (∅ ∪ Z)).image (fun x => 22 - x))
+    (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 22 \ restrictedSumset P).card = 3 →
       (∅ ∪ Z) = {2,5,6,7} ∨ (∅ ∪ Z) = {3,4,5,8} := by
   intro Z hZ
   dsimp only
@@ -4564,10 +4551,10 @@ def density_cover22_part_0 :
       !prefixValid 22 4 (prefixList 22 ([] ++ y)) ||
         ([[2, 5, 6, 7], [3, 4, 5, 8]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 4 (by omega) [] [5, 6, 7, 8, 9, 10] [[2, 5, 6, 7], [3, 4, 5, 8]]
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4575,11 +4562,11 @@ def density_cover22_part_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_cover22_part_1 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
+    ∀ Z ∈ (𝒜 5 10).powerset,
     let P := ({0,1,22 / 2} : Finset ℕ) ∪ ({2} ∪ Z) ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ ({2} ∪ Z)).image (fun x => 22 - x))
-    (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (22 / 2 - 1) \ ({2} ∪ Z)).image (fun x => 22 - x))
+    (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 22 \ restrictedSumset P).card = 3 →
       ({2} ∪ Z) = {2,5,6,7} ∨ ({2} ∪ Z) = {3,4,5,8} := by
   intro Z hZ
   dsimp only
@@ -4588,10 +4575,10 @@ def density_cover22_part_1 :
       !prefixValid 22 4 (prefixList 22 ([2] ++ y)) ||
         ([[2, 5, 6, 7], [3, 4, 5, 8]] : List (List ℕ)).any (fun a => decide ([2] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 4 (by omega) [2] [5, 6, 7, 8, 9, 10] [[2, 5, 6, 7], [3, 4, 5, 8]]
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4599,11 +4586,11 @@ def density_cover22_part_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_cover22_part_2 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
+    ∀ Z ∈ (𝒜 5 10).powerset,
     let P := ({0,1,22 / 2} : Finset ℕ) ∪ ({3} ∪ Z) ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ ({3} ∪ Z)).image (fun x => 22 - x))
-    (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (22 / 2 - 1) \ ({3} ∪ Z)).image (fun x => 22 - x))
+    (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 22 \ restrictedSumset P).card = 3 →
       ({3} ∪ Z) = {2,5,6,7} ∨ ({3} ∪ Z) = {3,4,5,8} := by
   intro Z hZ
   dsimp only
@@ -4612,10 +4599,10 @@ def density_cover22_part_2 :
       !prefixValid 22 4 (prefixList 22 ([3] ++ y)) ||
         ([[2, 5, 6, 7], [3, 4, 5, 8]] : List (List ℕ)).any (fun a => decide ([3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 4 (by omega) [3] [5, 6, 7, 8, 9, 10] [[2, 5, 6, 7], [3, 4, 5, 8]]
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4623,11 +4610,11 @@ def density_cover22_part_2 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_cover22_part_3 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
+    ∀ Z ∈ (𝒜 5 10).powerset,
     let P := ({0,1,22 / 2} : Finset ℕ) ∪ ({4} ∪ Z) ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ ({4} ∪ Z)).image (fun x => 22 - x))
-    (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (22 / 2 - 1) \ ({4} ∪ Z)).image (fun x => 22 - x))
+    (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 22 \ restrictedSumset P).card = 3 →
       ({4} ∪ Z) = {2,5,6,7} ∨ ({4} ∪ Z) = {3,4,5,8} := by
   intro Z hZ
   dsimp only
@@ -4636,10 +4623,10 @@ def density_cover22_part_3 :
       !prefixValid 22 4 (prefixList 22 ([4] ++ y)) ||
         ([[2, 5, 6, 7], [3, 4, 5, 8]] : List (List ℕ)).any (fun a => decide ([4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 4 (by omega) [4] [5, 6, 7, 8, 9, 10] [[2, 5, 6, 7], [3, 4, 5, 8]]
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4647,11 +4634,11 @@ def density_cover22_part_3 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_cover22_part_4 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
+    ∀ Z ∈ (𝒜 5 10).powerset,
     let P := ({0,1,22 / 2} : Finset ℕ) ∪ ({2,3} ∪ Z) ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ ({2,3} ∪ Z)).image (fun x => 22 - x))
-    (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (22 / 2 - 1) \ ({2,3} ∪ Z)).image (fun x => 22 - x))
+    (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 22 \ restrictedSumset P).card = 3 →
       ({2,3} ∪ Z) = {2,5,6,7} ∨ ({2,3} ∪ Z) = {3,4,5,8} := by
   intro Z hZ
   dsimp only
@@ -4660,10 +4647,10 @@ def density_cover22_part_4 :
       !prefixValid 22 4 (prefixList 22 ([2, 3] ++ y)) ||
         ([[2, 5, 6, 7], [3, 4, 5, 8]] : List (List ℕ)).any (fun a => decide ([2, 3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 4 (by omega) [2, 3] [5, 6, 7, 8, 9, 10] [[2, 5, 6, 7], [3, 4, 5, 8]]
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4671,11 +4658,11 @@ def density_cover22_part_4 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_cover22_part_5 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
+    ∀ Z ∈ (𝒜 5 10).powerset,
     let P := ({0,1,22 / 2} : Finset ℕ) ∪ ({2,4} ∪ Z) ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ ({2,4} ∪ Z)).image (fun x => 22 - x))
-    (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (22 / 2 - 1) \ ({2,4} ∪ Z)).image (fun x => 22 - x))
+    (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 22 \ restrictedSumset P).card = 3 →
       ({2,4} ∪ Z) = {2,5,6,7} ∨ ({2,4} ∪ Z) = {3,4,5,8} := by
   intro Z hZ
   dsimp only
@@ -4684,10 +4671,10 @@ def density_cover22_part_5 :
       !prefixValid 22 4 (prefixList 22 ([2, 4] ++ y)) ||
         ([[2, 5, 6, 7], [3, 4, 5, 8]] : List (List ℕ)).any (fun a => decide ([2, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 4 (by omega) [2, 4] [5, 6, 7, 8, 9, 10] [[2, 5, 6, 7], [3, 4, 5, 8]]
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4695,11 +4682,11 @@ def density_cover22_part_5 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_cover22_part_6 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
+    ∀ Z ∈ (𝒜 5 10).powerset,
     let P := ({0,1,22 / 2} : Finset ℕ) ∪ ({3,4} ∪ Z) ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ ({3,4} ∪ Z)).image (fun x => 22 - x))
-    (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (22 / 2 - 1) \ ({3,4} ∪ Z)).image (fun x => 22 - x))
+    (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 22 \ restrictedSumset P).card = 3 →
       ({3,4} ∪ Z) = {2,5,6,7} ∨ ({3,4} ∪ Z) = {3,4,5,8} := by
   intro Z hZ
   dsimp only
@@ -4708,10 +4695,10 @@ def density_cover22_part_6 :
       !prefixValid 22 4 (prefixList 22 ([3, 4] ++ y)) ||
         ([[2, 5, 6, 7], [3, 4, 5, 8]] : List (List ℕ)).any (fun a => decide ([3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 4 (by omega) [3, 4] [5, 6, 7, 8, 9, 10] [[2, 5, 6, 7], [3, 4, 5, 8]]
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4719,11 +4706,11 @@ def density_cover22_part_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_cover22_part_7 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
+    ∀ Z ∈ (𝒜 5 10).powerset,
     let P := ({0,1,22 / 2} : Finset ℕ) ∪ ({2,3,4} ∪ Z) ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ ({2,3,4} ∪ Z)).image (fun x => 22 - x))
-    (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (22 / 2 - 1) \ ({2,3,4} ∪ Z)).image (fun x => 22 - x))
+    (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 22 \ restrictedSumset P).card = 3 →
       ({2,3,4} ∪ Z) = {2,5,6,7} ∨ ({2,3,4} ∪ Z) = {3,4,5,8} := by
   intro Z hZ
   dsimp only
@@ -4732,10 +4719,10 @@ def density_cover22_part_7 :
       !prefixValid 22 4 (prefixList 22 ([2, 3, 4] ++ y)) ||
         ([[2, 5, 6, 7], [3, 4, 5, 8]] : List (List ℕ)).any (fun a => decide ([2, 3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 4 (by omega) [2, 3, 4] [5, 6, 7, 8, 9, 10] [[2, 5, 6, 7], [3, 4, 5, 8]]
     hc Z hz (by simpa using hv)
   simpa using hh
@@ -4743,31 +4730,31 @@ def density_cover22_part_7 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 5000000 in
 def density_prefix_cover_4_22 :
-    ∀ Y ∈ (Finset.Icc 2 (22/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (22/2-1)).powerset,
     let P := ({0,1,22 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ Y).image (fun x => 22 - x))
-    (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card = 3 →
+      ((𝒜 2 (22 / 2 - 1) \ Y).image (fun x => 22 - x))
+    (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 22 \ restrictedSumset P).card = 3 →
       Y = {2,5,6,7} ∨ Y = {3,4,5,8} := by
   intro Y hY
-  let Z := Y ∩ Finset.Icc 5 10
-  have hZ : Z ∈ (Finset.Icc 5 10).powerset := Finset.mem_powerset.mpr Finset.inter_subset_right
-  have hsplit : Y = (Y ∩ Finset.Icc 2 4) ∪ Z := by
+  let Z := Y ∩ 𝒜 5 10
+  have hZ : Z ∈ (𝒜 5 10).powerset := 𝒠.mpr 𝒴
+  have hsplit : Y = (Y ∩ 𝒜 2 4) ∪ Z := by
     ext x
     constructor
     · intro hx
-      have hi := Finset.mem_Icc.mp (Finset.mem_powerset.mp hY hx)
+      have hi := 𝒞.mp (𝒠.mp hY hx)
       by_cases hx4 : x  ≤  4
-      · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
+      · exact 𝒻 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
+      · exact 𝒷 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
     · intro hx
-      rcases Finset.mem_union.mp hx with hh | hh
-      · exact (Finset.mem_inter.mp hh).1
-      · exact (Finset.mem_inter.mp hh).1
+      rcases 𝒵.mp hx with hh | hh
+      · exact (𝒣.mp hh).1
+      · exact (𝒣.mp hh).1
   rw [hsplit]
-  have hlow : (Y ∩ Finset.Icc 2 4) ∈ (Finset.Icc 2 4).powerset :=
-    Finset.mem_powerset.mpr Finset.inter_subset_right
-  generalize hH : Y ∩ Finset.Icc 2 4 = H at hlow ⊢
+  have hlow : (Y ∩ 𝒜 2 4) ∈ (𝒜 2 4).powerset :=
+    𝒠.mpr 𝒴
+  generalize hH : Y ∩ 𝒜 2 4 = H at hlow ⊢
   fin_cases hlow
   all_goals first
     | exact density_cover22_part_0 Z hZ
@@ -4782,25 +4769,25 @@ def density_prefix_cover_4_22 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_4_22_0 :
-    ∀ delta ∈ Finset.Icc 2 (22+1),
+    ∀ delta ∈ 𝒜 2 (22+1),
     let P := ({0,1,2,5,6,7,11,12,13,14,18,19} : Finset ℕ)
     let T := (if delta = 2 then {5,6,10,11,12} else if delta = 3 then {1,2,11,12,13} else if delta = 4 then {1,2,3,7,8} else if delta = 5 then {1,2,3,8,9} else if delta = 6 then {1,2,3,4,5} else if delta = 7 then {1,2,3,4,5} else if delta = 8 then {1,2,3,4,5} else if delta = 9 then {1,2,3,4,5} else if delta = 10 then {1,2,3,4,5} else if delta = 11 then {1,2,3,4,5} else if delta = 12 then {1,2,3,4,5} else if delta = 13 then {1,2,3,4,5} else if delta = 14 then {1,2,3,4,5} else if delta = 15 then {1,2,3,4,5} else if delta = 16 then {1,2,3,4,5} else if delta = 17 then {1,2,3,4,5} else if delta = 18 then {1,2,3,4,5} else if delta = 19 then {1,2,3,4,5} else if delta = 20 then {1,2,3,4,5} else if delta = 21 then {1,2,3,4,5} else if delta = 22 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 22 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 22 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 2, 5, 6, 7, 11, 12, 13, 14, 18, 19] (if delta = 2 then [5,6,10,11,12] else if delta = 3 then [1,2,11,12,13] else if delta = 4 then [1,2,3,7,8] else if delta = 5 then [1,2,3,8,9] else if delta = 6 then [1,2,3,4,5] else if delta = 7 then [1,2,3,4,5] else if delta = 8 then [1,2,3,4,5] else if delta = 9 then [1,2,3,4,5] else if delta = 10 then [1,2,3,4,5] else if delta = 11 then [1,2,3,4,5] else if delta = 12 then [1,2,3,4,5] else if delta = 13 then [1,2,3,4,5] else if delta = 14 then [1,2,3,4,5] else if delta = 15 then [1,2,3,4,5] else if delta = 16 then [1,2,3,4,5] else if delta = 17 then [1,2,3,4,5] else if delta = 18 then [1,2,3,4,5] else if delta = 19 then [1,2,3,4,5] else if delta = 20 then [1,2,3,4,5] else if delta = 21 then [1,2,3,4,5] else if delta = 22 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 2, 5, 6, 7, 11, 12, 13, 14, 18, 19] (if delta = 2 then [5,6,10,11,12] else if delta = 3 then [1,2,11,12,13] else if delta = 4 then [1,2,3,7,8] else if delta = 5 then [1,2,3,8,9] else if delta = 6 then [1,2,3,4,5] else if delta = 7 then [1,2,3,4,5] else if delta = 8 then [1,2,3,4,5] else if delta = 9 then [1,2,3,4,5] else if delta = 10 then [1,2,3,4,5] else if delta = 11 then [1,2,3,4,5] else if delta = 12 then [1,2,3,4,5] else if delta = 13 then [1,2,3,4,5] else if delta = 14 then [1,2,3,4,5] else if delta = 15 then [1,2,3,4,5] else if delta = 16 then [1,2,3,4,5] else if delta = 17 then [1,2,3,4,5] else if delta = 18 then [1,2,3,4,5] else if delta = 19 then [1,2,3,4,5] else if delta = 20 then [1,2,3,4,5] else if delta = 21 then [1,2,3,4,5] else if delta = 22 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 22 delta 2 [0, 1, 2, 5, 6, 7, 11, 12, 13, 14, 18, 19] (if delta = 2 then [5,6,10,11,12] else if delta = 3 then [1,2,11,12,13] else if delta = 4 then [1,2,3,7,8] else if delta = 5 then [1,2,3,8,9] else if delta = 6 then [1,2,3,4,5] else if delta = 7 then [1,2,3,4,5] else if delta = 8 then [1,2,3,4,5] else if delta = 9 then [1,2,3,4,5] else if delta = 10 then [1,2,3,4,5] else if delta = 11 then [1,2,3,4,5] else if delta = 12 then [1,2,3,4,5] else if delta = 13 then [1,2,3,4,5] else if delta = 14 then [1,2,3,4,5] else if delta = 15 then [1,2,3,4,5] else if delta = 16 then [1,2,3,4,5] else if delta = 17 then [1,2,3,4,5] else if delta = 18 then [1,2,3,4,5] else if delta = 19 then [1,2,3,4,5] else if delta = 20 then [1,2,3,4,5] else if delta = 21 then [1,2,3,4,5] else if delta = 22 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -4810,25 +4797,25 @@ def density_trace_4_22_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def density_trace_4_22_1 :
-    ∀ delta ∈ Finset.Icc 2 (22+1),
+    ∀ delta ∈ 𝒜 2 (22+1),
     let P := ({0,1,3,4,5,8,11,12,13,15,16,20} : Finset ℕ)
     let T := (if delta = 2 then {8,9,19,20,21} else if delta = 3 then {1,2,20,21,22} else if delta = 4 then {1,2,3,10,11} else if delta = 5 then {1,2,3,11,12} else if delta = 6 then {1,2,3,4,5} else if delta = 7 then {1,2,3,4,5} else if delta = 8 then {1,2,3,4,5} else if delta = 9 then {1,2,3,4,5} else if delta = 10 then {1,2,3,4,5} else if delta = 11 then {1,2,3,4,5} else if delta = 12 then {1,2,3,4,5} else if delta = 13 then {1,2,3,4,5} else if delta = 14 then {1,2,3,4,5} else if delta = 15 then {1,2,3,4,5} else if delta = 16 then {1,2,3,4,5} else if delta = 17 then {1,2,3,4,5} else if delta = 18 then {1,2,3,4,5} else if delta = 19 then {1,2,3,4,5} else if delta = 20 then {1,2,3,4,5} else if delta = 21 then {1,2,3,4,5} else if delta = 22 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 22 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 22 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card  ≤  2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x < y → x+3  ≤  y) →
       F.card = 2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 4, 5, 8, 11, 12, 13, 15, 16, 20] (if delta = 2 then [8,9,19,20,21] else if delta = 3 then [1,2,20,21,22] else if delta = 4 then [1,2,3,10,11] else if delta = 5 then [1,2,3,11,12] else if delta = 6 then [1,2,3,4,5] else if delta = 7 then [1,2,3,4,5] else if delta = 8 then [1,2,3,4,5] else if delta = 9 then [1,2,3,4,5] else if delta = 10 then [1,2,3,4,5] else if delta = 11 then [1,2,3,4,5] else if delta = 12 then [1,2,3,4,5] else if delta = 13 then [1,2,3,4,5] else if delta = 14 then [1,2,3,4,5] else if delta = 15 then [1,2,3,4,5] else if delta = 16 then [1,2,3,4,5] else if delta = 17 then [1,2,3,4,5] else if delta = 18 then [1,2,3,4,5] else if delta = 19 then [1,2,3,4,5] else if delta = 20 then [1,2,3,4,5] else if delta = 21 then [1,2,3,4,5] else if delta = 22 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 4, 5, 8, 11, 12, 13, 15, 16, 20] (if delta = 2 then [8,9,19,20,21] else if delta = 3 then [1,2,20,21,22] else if delta = 4 then [1,2,3,10,11] else if delta = 5 then [1,2,3,11,12] else if delta = 6 then [1,2,3,4,5] else if delta = 7 then [1,2,3,4,5] else if delta = 8 then [1,2,3,4,5] else if delta = 9 then [1,2,3,4,5] else if delta = 10 then [1,2,3,4,5] else if delta = 11 then [1,2,3,4,5] else if delta = 12 then [1,2,3,4,5] else if delta = 13 then [1,2,3,4,5] else if delta = 14 then [1,2,3,4,5] else if delta = 15 then [1,2,3,4,5] else if delta = 16 then [1,2,3,4,5] else if delta = 17 then [1,2,3,4,5] else if delta = 18 then [1,2,3,4,5] else if delta = 19 then [1,2,3,4,5] else if delta = 20 then [1,2,3,4,5] else if delta = 21 then [1,2,3,4,5] else if delta = 22 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 22 delta 2 [0, 1, 3, 4, 5, 8, 11, 12, 13, 15, 16, 20] (if delta = 2 then [8,9,19,20,21] else if delta = 3 then [1,2,20,21,22] else if delta = 4 then [1,2,3,10,11] else if delta = 5 then [1,2,3,11,12] else if delta = 6 then [1,2,3,4,5] else if delta = 7 then [1,2,3,4,5] else if delta = 8 then [1,2,3,4,5] else if delta = 9 then [1,2,3,4,5] else if delta = 10 then [1,2,3,4,5] else if delta = 11 then [1,2,3,4,5] else if delta = 12 then [1,2,3,4,5] else if delta = 13 then [1,2,3,4,5] else if delta = 14 then [1,2,3,4,5] else if delta = 15 then [1,2,3,4,5] else if delta = 16 then [1,2,3,4,5] else if delta = 17 then [1,2,3,4,5] else if delta = 18 then [1,2,3,4,5] else if delta = 19 then [1,2,3,4,5] else if delta = 20 then [1,2,3,4,5] else if delta = 21 then [1,2,3,4,5] else if delta = 22 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -4838,14 +4825,14 @@ def density_trace_4_22_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
 def density_certificate_4_22 :
-    ∀ Y ∈ (Finset.Icc 2 (22/2-1)).powerset,
+    ∀ Y ∈ (𝒜 2 (22/2-1)).powerset,
     let P := ({0,1,22 / 2} : Finset ℕ) ∪ Y ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ Y).image (fun x => 22 - x))
-    if (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card = 3 then
-    ∀ delta ∈ Finset.Icc 2 (22+1),
-    let Q := Finset.Icc 1 22 \ P.image (fun x => delta+x)
-    ∀ e ∈ Finset.range 3, ∀ E ∈ Q.powersetCard e,
+      ((𝒜 2 (22 / 2 - 1) \ Y).image (fun x => 22 - x))
+    if (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      (2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P)) ∧ (𝒜 1 22 \ restrictedSumset P).card = 3 then
+    ∀ delta ∈ 𝒜 2 (22+1),
+    let Q := 𝒜 1 22 \ P.image (fun x => delta+x)
+    ∀ e ∈ 𝒡 3, ∀ E ∈ Q.powersetCard e,
     (∀ x ∈ Q \ E, ∀ y ∈ Q \ E, x < y → x+3  ≤  y) →
       False
     else True := by
@@ -4856,21 +4843,21 @@ def density_certificate_4_22 :
   rcases hcover with rfl | rfl
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,22 / 2} : Finset ℕ) ∪ {2,5,6,7} ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ {2,5,6,7}).image (fun x => 22 - x)) = {0,1,2,5,6,7,11,12,13,14,18,19} := by decide
+      ((𝒜 2 (22 / 2 - 1) \ {2,5,6,7}).image (fun x => 22 - x)) = {0,1,2,5,6,7,11,12,13,14,18,19} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  2 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_4_22_0 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 2 _ ht.1 hEc hs ht.2
   · intro delta hdelta e he E hE hs
     have hP : ({0,1,22 / 2} : Finset ℕ) ∪ {3,4,5,8} ∪
-      ((Finset.Icc 2 (22 / 2 - 1) \ {3,4,5,8}).image (fun x => 22 - x)) = {0,1,3,4,5,8,11,12,13,15,16,20} := by decide
+      ((𝒜 2 (22 / 2 - 1) \ {3,4,5,8}).image (fun x => 22 - x)) = {0,1,3,4,5,8,11,12,13,15,16,20} := by decide
     simp only [hP] at hE hs ⊢
     have hEc : E.card  ≤  2 := by
-      have hec := (Finset.mem_powersetCard.mp hE).2
-      have hei := Finset.mem_range.mp he
+      have hec := (𝒥.mp hE).2
+      have hei := 𝒢.mp he
       omega
     have ht := density_trace_4_22_1 delta hdelta
     simpa only [eq_self] using spacing_trace _ E _ 2 _ ht.1 hEc hs ht.2
@@ -4878,16 +4865,16 @@ def density_certificate_4_22 :
 set_option maxHeartbeats 2000000 in
 def density_patterns (h b delta : ℕ) (P E Y : Finset ℕ)
     (hconfig : (h, b) ∈ ({(2, 4), (2, 6), (2, 8), (2, 10), (3, 6), (3, 8), (3, 10), (3, 12), (3, 14), (3, 16), (4, 14), (4, 16), (4, 18), (4, 20), (4, 22)} : Finset (ℕ × ℕ)))
-    (hY : Y ⊆ Finset.Icc 2 (b / 2 - 1))
-    (hP : P = {0, 1, b / 2} ∪ Y ∪ ((Finset.Icc 2 (b / 2 - 1) \ Y).image (fun x => b - x)))
-    (hdense : ∀ t ∈ Finset.range (b + 1), t + 2  ≤  2 * (P ∩ Finset.Icc 0 t).card)
+    (hY : Y ⊆ 𝒜 2 (b / 2 - 1))
+    (hP : P = {0, 1, b / 2} ∪ Y ∪ ((𝒜 2 (b / 2 - 1) \ Y).image (fun x => b - x)))
+    (hdense : ∀ t ∈ 𝒡 (b + 1), t + 2  ≤  2 * (P ∩ 𝒜 0 t).card)
     (hbad : if h = 2 then 2 ∈ P else 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P))
-    (hholes : (Finset.Icc 1 b \ restrictedSumset P).card = h - 1)
-    (hdelta : delta ∈ Finset.Icc 2 (b + 1))
-    (hE : E ⊆ Finset.Icc 1 b \ P.image (fun x => delta + x))
+    (hholes : (𝒜 1 b \ restrictedSumset P).card = h - 1)
+    (hdelta : delta ∈ 𝒜 2 (b + 1))
+    (hE : E ⊆ 𝒜 1 b \ P.image (fun x => delta + x))
     (hEc : E.card  ≤  h - 2)
-    (hspace : ∀ x ∈ (Finset.Icc 1 b \ P.image (fun x => delta + x)) \ E,
-      ∀ y ∈ (Finset.Icc 1 b \ P.image (fun x => delta + x)) \ E, x < y → x + 3  ≤  y) :
+    (hspace : ∀ x ∈ (𝒜 1 b \ P.image (fun x => delta + x)) \ E,
+      ∀ y ∈ (𝒜 1 b \ P.image (fun x => delta + x)) \ E, x < y → x + 3  ≤  y) :
     delta = 2 ∧ (h, b, P, E) ∈ ({(2, 4, {0, 1, 2}, ∅),
         (2, 6, {0, 1, 2, 3}, ∅),
         (2, 8, {0, 1, 2, 4, 5}, ∅),
@@ -4898,138 +4885,138 @@ def density_patterns (h b delta : ℕ) (P E Y : Finset ℕ)
         (3, 12, {0, 1, 2, 5, 6, 8, 9}, {5}),
         (3, 12, {0, 1, 2, 5, 6, 8, 9}, {6}),
         (3, 14, {0, 1, 2, 5, 7, 8, 10, 11}, {6})} : Finset (ℕ × ℕ × Finset ℕ × Finset ℕ)) := by
-  simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq] at hconfig
+  simp only [𝒯, 𝒱, Prod.mk.injEq] at hconfig
   rcases hconfig with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · have hh := density_certificate_2_4 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_2_4 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     refine ⟨hr.1, ?_⟩
     rcases hr.2 with ⟨rfl, rfl⟩ <;> decide
-  · have hh := density_certificate_2_6 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_2_6 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     refine ⟨hr.1, ?_⟩
     rcases hr.2 with ⟨rfl, rfl⟩ <;> decide
-  · have hh := density_certificate_2_8 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_2_8 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     refine ⟨hr.1, ?_⟩
     rcases hr.2 with ⟨rfl, rfl⟩ <;> decide
-  · have hh := density_certificate_2_10 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_2_10 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     exact False.elim hr
-  · have hh := density_certificate_3_6 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_3_6 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P) := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     exact False.elim hr
-  · have hh := density_certificate_3_8 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_3_8 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P) := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     exact False.elim hr
-  · have hh := density_certificate_3_10 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_3_10 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P) := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     refine ⟨hr.1, ?_⟩
     rcases hr.2 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
-  · have hh := density_certificate_3_12 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_3_12 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P) := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     refine ⟨hr.1, ?_⟩
     rcases hr.2 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
-  · have hh := density_certificate_3_14 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_3_14 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P) := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     refine ⟨hr.1, ?_⟩
     rcases hr.2 with ⟨rfl, rfl⟩ <;> decide
-  · have hh := density_certificate_3_16 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_3_16 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P) := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     exact False.elim hr
-  · have hh := density_certificate_4_14 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_4_14 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P) := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     exact False.elim hr
-  · have hh := density_certificate_4_16 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_4_16 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P) := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     exact False.elim hr
-  · have hh := density_certificate_4_18 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_4_18 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P) := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     exact False.elim hr
-  · have hh := density_certificate_4_20 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_4_20 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P) := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     exact False.elim hr
-  · have hh := density_certificate_4_22 Y (Finset.mem_powerset.mpr hY)
+  · have hh := density_certificate_4_22 Y (𝒠.mpr hY)
     dsimp only at hh
     rw [← hP] at hh
     have hbad' : 2 ∈ P ∨ (3 ∈ P ∧ 4 ∈ P ∧ 5 ∈ P) := by simpa using hbad
     rw [if_pos ⟨hdense, hbad', hholes⟩] at hh
-    have hr := hh delta hdelta E.card (Finset.mem_range.mpr (by omega)) E
-      (Finset.mem_powersetCard.mpr ⟨hE, rfl⟩) hspace
+    have hr := hh delta hdelta E.card (𝒢.mpr (by omega)) E
+      (𝒥.mpr ⟨hE, rfl⟩) hspace
     exact False.elim hr
 
 def adjacent_first_present (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
     (h0 : 0 ∈ C)
-    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
+    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
     (hb : 0 < b) (hbd : b < d) (hdN : d  ≤  2 * n - 2)
     (hu : 1  ≤  u) (hub : u + 1  ≤  b)
     (hbmiss : b ∉ restrictedSumset C) (hdmiss : d ∉ restrictedSumset C)
@@ -5045,17 +5032,17 @@ def adjacent_first_present (C : Finset ℕ) (n b d u : ℕ) (hn : 2  ≤  n)
 def high_count_of_spacing (C : Finset ℕ) (N b : ℕ)
     (hs : ∀ u v, 1  ≤  u → u < v → v  ≤  b → N + u ∉ restrictedSumset C →
       N + v ∉ restrictedSumset C → u + 3  ≤  v) :
-    (2 * b) / 3  ≤  ((Finset.Icc 1 b).filter (fun u => N + u ∈ restrictedSumset C)).card := by
-  let B := (Finset.Icc 1 b).filter (fun u => N + u ∉ restrictedSumset C)
+    (2 * b) / 3  ≤  ((𝒜 1 b).filter (fun u => N + u ∈ restrictedSumset C)).card := by
+  let B := (𝒜 1 b).filter (fun u => N + u ∉ restrictedSumset C)
   have hB (u : ℕ) (hu : u ∈ B) : 1  ≤  u ∧ u  ≤  b ∧ N + u ∉ restrictedSumset C := by
-    obtain ⟨huI, huR⟩ := Finset.mem_filter.mp hu
-    exact ⟨(Finset.mem_Icc.mp huI).1, (Finset.mem_Icc.mp huI).2, huR⟩
+    obtain ⟨huI, huR⟩ := 𝒦.mp hu
+    exact ⟨(𝒞.mp huI).1, (𝒞.mp huI).2, huR⟩
   have hc := spaced_card B b (fun u hu => ⟨(hB u hu).1, (hB u hu).2.1⟩) (by
     intro u hu v hv huv
     exact hs u v (hB u hu).1 huv (hB v hv).2.1 (hB u hu).2.2 (hB v hv).2.2)
-  have hp := Finset.card_filter_add_card_filter_not
-    (s := Finset.Icc 1 b) (p := fun u => N + u ∈ restrictedSumset C)
-  rw [Nat.card_Icc] at hp
+  have hp := 𝔘
+    (s := 𝒜 1 b) (p := fun u => N + u ∈ restrictedSumset C)
+  rw [𝒿] at hp
   change _ + B.card = b + 1 - 1 at hp
   omega
 
@@ -5075,14 +5062,14 @@ def two_holes_bad_initial (C : Finset ℕ) (n l : ℕ) (hn : 5  ≤  n) (hc : C.
     exact he ▸ hh
   have hsT : 2 * n ∈ C.image (fun x => l + x) := by
     by_contra hh
-    have hpos : 0 < ((restrictedSumset C \ C.image (fun x => l + x)).filter (fun s => 2 * n - 2 < s)).card := Finset.card_pos.mpr ⟨2 * n, Finset.mem_filter.mpr
-      ⟨Finset.mem_sdiff.mpr ⟨hs, hh⟩, by omega⟩⟩
+    have hpos : 0 < ((restrictedSumset C \ C.image (fun x => l + x)).filter (fun s => 2 * n - 2 < s)).card := 𝒽.mpr ⟨2 * n, 𝒦.mpr
+      ⟨𝒨.mpr ⟨hs, hh⟩, by omega⟩⟩
     omega
-  obtain ⟨x, hx, he⟩ := Finset.mem_image.mp hsT
+  obtain ⟨x, hx, he⟩ := 𝒝.mp hsT
   have hl : l = 2 * n := by omega
   have hm := missing_if_no_outside C (2 * n - 2) l 2 4 (by omega) (by omega) (by
     intro hh
-    obtain ⟨x, hx, he⟩ := Finset.mem_image.mp hh
+    obtain ⟨x, hx, he⟩ := 𝒝.mp hh
     have he' : x = 2 := by omega
     exact h2 (he' ▸ hx)) hout
   have hh := add_mem_restrictedSumset h5 hlast (by omega)
@@ -5102,19 +5089,19 @@ def equality_parameters (h b : ℕ) (hh : 2  ≤  h) (hb : b % 2 = 0)
   rcases hcases with rfl | rfl | rfl
   all_goals
     norm_num at hpow
-    simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
+    simp only [𝒯, 𝒱, Prod.mk.injEq]
     norm_num
     omega
 
 set_option maxHeartbeats 2000000 in
 def strict_equality_reduction (C : Finset ℕ) (n l : ℕ) (hn : 3  ≤  n) (hc : C.card = n)
     (h0 : 0 ∈ C) (hl : l ∉ C) (hNl : 2 * n  ≤  l)
-    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
+    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
     (heq : (restrictedSumset (insert l C)).card  ≤  3 * n - 4)
     (hbad : 2 ∈ C ∨ (3 ∈ C ∧ 4 ∈ C ∧ 5 ∈ C)) :
     ∃ h b : ℕ, ∃ P E : Finset ℕ,
-      l = 2 * n ∧ 2 * b + 2  ≤  2 * n - 2 ∧ C ∩ Finset.Icc 0 b = P ∧
-      (Finset.Icc 1 (2 * n - 2) \ restrictedSumset C).card = h ∧
+      l = 2 * n ∧ 2 * b + 2  ≤  2 * n - 2 ∧ C ∩ 𝒜 0 b = P ∧
+      (𝒜 1 (2 * n - 2) \ restrictedSumset C).card = h ∧
       ((restrictedSumset C \ C.image (fun x => l + x)).filter (fun s => 2 * n - 2 < s)).card + 2  ≤  h ∧
       b ∉ restrictedSumset C ∧
       (∀ u ∈ E, 2 * n - 2 + u ∈ ((restrictedSumset C \ C.image (fun x => l + x)).filter
@@ -5127,30 +5114,30 @@ def strict_equality_reduction (C : Finset ℕ) (n l : ℕ) (hn : 3  ≤  n) (hc 
         (3,12,{0,1,2,5,6,8,9},{5}),(3,12,{0,1,2,5,6,8,9},{6}),
         (3,14,{0,1,2,5,7,8,10,11},{6})} : Finset (ℕ × ℕ × Finset ℕ × Finset ℕ)) := by
   classical
-  let B := Finset.Icc 1 (2 * n - 2) \ restrictedSumset C
+  let B := 𝒜 1 (2 * n - 2) \ restrictedSumset C
   let H := (restrictedSumset C \ C.image (fun x => l + x)).filter (fun s => 2 * n - 2 < s)
   have hcount := outside_partition_count C (2 * n - 2) l hl (by omega)
   change (restrictedSumset (insert l C)).card + B.card = 2 * n - 2 + C.card + H.card at hcount
   have hH : H.card + 2  ≤  B.card := by omega
   have hBc : 2  ≤  B.card := by omega
   have hB (x : ℕ) (hx : x ∈ B) : 0 < x ∧ x  ≤  2 * n - 2 ∧ x ∉ restrictedSumset C := by
-    obtain ⟨hxI, hxS⟩ := Finset.mem_sdiff.mp hx
-    have hi := Finset.mem_Icc.mp hxI
+    obtain ⟨hxI, hxS⟩ := 𝒨.mp hx
+    have hi := 𝒞.mp hxI
     exact ⟨by omega, hi.2, hxS⟩
-  have hne : B.Nonempty := Finset.card_pos.mp (by omega)
+  have hne : B.Nonempty := 𝒽.mp (by omega)
   let d := B.max' hne
   have hdB : d ∈ B := B.max'_mem hne
   have hdi := hB d hdB
   let F := B.erase d
-  have hFc : F.card = B.card - 1 := Finset.card_erase_of_mem hdB
-  have hFne : F.Nonempty := Finset.card_pos.mp (by omega)
+  have hFc : F.card = B.card - 1 := 𝒹 hdB
+  have hFne : F.Nonempty := 𝒽.mp (by omega)
   let b := F.max' hFne
   have hbF : b ∈ F := F.max'_mem hFne
-  have hbB : b ∈ B := Finset.mem_of_mem_erase hbF
+  have hbB : b ∈ B := 𝒤 hbF
   have hbi := hB b hbB
   have hbd : b < d := by
     have hle := B.le_max' b hbB
-    have hne := Finset.ne_of_mem_erase hbF
+    have hne := 𝒭 hbF
     omega
   have hbinfo := prefix_missing C (2 * n - 2) b h0 hdense hbi.1 hbi.2.1 hbi.2.2
   have hdinfo := prefix_missing C (2 * n - 2) d h0 hdense hdi.1 hdi.2.1 hdi.2.2
@@ -5164,7 +5151,7 @@ def strict_equality_reduction (C : Finset ℕ) (n l : ℕ) (hn : 3  ≤  n) (hc 
     have hzero : H.card = 0 := by omega
     have hm := missing_if_no_outside C (2 * n - 2) l delta 1 hleq (by omega) (by
       intro ht
-      obtain ⟨x, hx, he⟩ := Finset.mem_image.mp ht
+      obtain ⟨x, hx, he⟩ := 𝒝.mp ht
       omega) hzero
     have he : 2 * n - 2 + 1 = 2 * n - 1 := by omega
     rwa [he] at hm
@@ -5180,13 +5167,13 @@ def strict_equality_reduction (C : Finset ℕ) (n l : ℕ) (hn : 3  ≤  n) (hc 
       (hm2 : 2 * n - 2 + u + 1 ∉ restrictedSumset C) : False := by
     by_cases hh : B.card = 2
     · exact hfirst hh (adjacent_first_present C n b d u (by omega) h0 hdense hbi.1 hbd hdi.2.1 hu hub hbi.2.2 hdi.2.2 hm1 hm2)
-    · have hcb := Finset.card_erase_of_mem hbF
-      obtain ⟨a, ha⟩ := Finset.card_pos.mp (by omega : 0 < (F.erase b).card)
-      have haF := Finset.mem_of_mem_erase ha
-      have hai := hB a (Finset.mem_of_mem_erase haF)
+    · have hcb := 𝒹 hbF
+      obtain ⟨a, ha⟩ := 𝒽.mp (by omega : 0 < (F.erase b).card)
+      have haF := 𝒤 ha
+      have hai := hB a (𝒤 haF)
       have hab : a < b := by
         have hle := F.le_max' a haF
-        have hne := Finset.ne_of_mem_erase ha
+        have hne := 𝒭 ha
         omega
       exact no_adjacent C n a b d u (by omega) h0 hdense hai.1 hab hbd hdi.2.1 hu hub
         hai.2.2 hbi.2.2 hdi.2.2 hm1 hm2
@@ -5196,9 +5183,9 @@ def strict_equality_reduction (C : Finset ℕ) (n l : ℕ) (hn : 3  ≤  n) (hc 
     by_contra hh
     have hv : v = u + 1 ∨ v = u + 2 := by omega
     rcases hv with rfl | rfl
-    · exact hnoadj u hu hvb huM (by simpa only [Nat.add_assoc] using hvM)
+    · exact hnoadj u hu hvb huM (by simpa only [𝓖] using hvM)
     · exact no_distance_two C n b d u (by omega) h0 hdense hbi.1 hbd hdi.2.1 hu hvb
-        hbi.2.2 hdi.2.2 huM (by simpa only [Nat.add_assoc] using hvM)
+        hbi.2.2 hdi.2.2 huM (by simpa only [𝓖] using hvM)
   have hhigh := high_count_of_spacing C (2 * n - 2) b hspacing
   have hthree := count_three_regions C n b l hc hl hNl hbinfo.1 hbinfo.2.2.2.1 hhigh
   change 3 * n + b / 6  ≤  (restrictedSumset (insert l C)).card + B.card + 3 at hthree
@@ -5206,12 +5193,12 @@ def strict_equality_reduction (C : Finset ℕ) (n l : ℕ) (hn : 3  ≤  n) (hc 
   have hpow : 2 ^ B.card  ≤  b + 2 := by
     have hp := doubling_card_bound F b (by
       intro x hx
-      have hxi := hB x (Finset.mem_of_mem_erase hx)
+      have hxi := hB x (𝒤 hx)
       have hpar := (prefix_missing C (2 * n - 2) x h0 hdense hxi.1 hxi.2.1 hxi.2.2).1
       exact ⟨by omega, F.le_max' x hx⟩) (by
       intro x hx y hy hxy
-      have hxi := hB x (Finset.mem_of_mem_erase hx)
-      have hyi := hB y (Finset.mem_of_mem_erase hy)
+      have hxi := hB x (𝒤 hx)
+      have hyi := hB y (𝒤 hy)
       exact missing_spacing C (2 * n - 2) x y h0 hdense hxi.1 hxy hyi.2.1 hxi.2.2 hyi.2.2)
     have he : F.card + 1 = B.card := by omega
     rwa [he] at hp
@@ -5219,72 +5206,72 @@ def strict_equality_reduction (C : Finset ℕ) (n l : ℕ) (hn : 3  ≤  n) (hc 
     intro hh
     have h2 := hbad2 hh
     have h2sum := add_mem_restrictedSumset h0 h2 (by decide : (0 : ℕ)  ≠  2)
-    have hb2 : b  ≠  2 := by intro he; exact hbi.2.2 (by simpa only [he, Nat.zero_add] using h2sum)
+    have hb2 : b  ≠  2 := by intro he; exact hbi.2.2 (by simpa only [he, 𝓙] using h2sum)
     omega)
   have hnum : 4  ≤  b ∧ 2 * B.card  ≤  b ∧ (B.card  ≠  2 → 6  ≤  b) := by
-    simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq] at hconfig
+    simp only [𝒯, 𝒱, Prod.mk.injEq] at hconfig
     omega
   have hdeltaHi : delta  ≤  b + 1 := by
     by_contra hh
-    let D := (Finset.Icc 1 b).filter (fun u => 2 * n - 2 + u ∈ restrictedSumset C)
+    let D := (𝒜 1 b).filter (fun u => 2 * n - 2 + u ∈ restrictedSumset C)
     have he : D \ C.image (fun x => delta + x) = D := by
-      apply Finset.Subset.antisymm Finset.sdiff_subset
+      apply 𝓚 𝓰
       intro u hu
-      refine Finset.mem_sdiff.mpr ⟨hu,?_⟩
+      refine 𝒨.mpr ⟨hu,?_⟩
       intro ht
-      have hui := Finset.mem_Icc.mp (Finset.mem_filter.mp hu).1
-      obtain ⟨x, hx, he⟩ := Finset.mem_image.mp ht
+      have hui := 𝒞.mp (𝒦.mp hu).1
+      obtain ⟨x, hx, he⟩ := 𝒝.mp ht
       omega
     have hout := offset_outside_card C D (2 * n - 2) l delta hleq (by
       intro u hu
-      obtain ⟨huI, huS⟩ := Finset.mem_filter.mp hu
-      exact ⟨(Finset.mem_Icc.mp huI).1, huS⟩)
+      obtain ⟨huI, huS⟩ := 𝒦.mp hu
+      exact ⟨(𝒞.mp huI).1, huS⟩)
     rw [he] at hout
     change D.card  ≤  H.card at hout
     change 2 * b / 3  ≤  D.card at hhigh
     omega
-  let P := C ∩ Finset.Icc 0 b
-  let Q := Finset.Icc 1 b \ P.image (fun x => delta + x)
+  let P := C ∩ 𝒜 0 b
+  let Q := 𝒜 1 b \ P.image (fun x => delta + x)
   let E := Q.filter (fun u => 2 * n - 2 + u ∈ restrictedSumset C)
   have hQ (u : ℕ) (hu : u ∈ Q) : 1  ≤  u ∧ u  ≤  b ∧ u ∉ C.image (fun x => delta + x) := by
-    obtain ⟨huI, huT⟩ := Finset.mem_sdiff.mp hu
-    have hi := Finset.mem_Icc.mp huI
+    obtain ⟨huI, huT⟩ := 𝒨.mp hu
+    have hi := 𝒞.mp huI
     refine ⟨hi.1, hi.2, ?_⟩
     intro ht
-    obtain ⟨x, hx, he⟩ := Finset.mem_image.mp ht
-    have hxP : x ∈ P := Finset.mem_inter.mpr ⟨hx, Finset.mem_Icc.mpr (by omega)⟩
-    exact huT (Finset.mem_image.mpr ⟨x, hxP, he⟩)
+    obtain ⟨x, hx, he⟩ := 𝒝.mp ht
+    have hxP : x ∈ P := 𝒣.mpr ⟨hx, 𝒞.mpr (by omega)⟩
+    exact huT (𝒝.mpr ⟨x, hxP, he⟩)
   have hEout : ∀ u ∈ E, 2 * n - 2 + u ∈ H := by
     intro u hu
-    obtain ⟨huQ, huS⟩ := Finset.mem_filter.mp hu
+    obtain ⟨huQ, huS⟩ := 𝒦.mp hu
     have hi := hQ u huQ
     exact outside_offset_mem C (2 * n - 2) l delta u hleq hi.1 huS hi.2.2
   have hEc : E.card  ≤  B.card - 2 := by
-    have hh := Finset.card_le_card_of_injOn (fun u => 2 * n - 2 + u) hEout (by
+    have hh := 𝓌 (fun u => 2 * n - 2 + u) hEout (by
       intro x hx y hy he
       change 2 * n - 2 + x = 2 * n - 2 + y at he
       omega)
     omega
   have hEmissing (u : ℕ) (hu : u ∈ Q \ E) : 2 * n - 2 + u ∉ restrictedSumset C := by
-    obtain ⟨huQ, huE⟩ := Finset.mem_sdiff.mp hu
-    exact fun hs => huE (Finset.mem_filter.mpr ⟨huQ, hs⟩)
-  have hF : F = Finset.Icc 1 b \ restrictedSumset C := by
+    obtain ⟨huQ, huE⟩ := 𝒨.mp hu
+    exact fun hs => huE (𝒦.mpr ⟨huQ, hs⟩)
+  have hF : F = 𝒜 1 b \ restrictedSumset C := by
     ext x
     constructor
     · intro hx
-      have hi := hB x (Finset.mem_of_mem_erase hx)
-      exact Finset.mem_sdiff.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, F.le_max' x hx⟩, hi.2.2⟩
+      have hi := hB x (𝒤 hx)
+      exact 𝒨.mpr ⟨𝒞.mpr ⟨by omega, F.le_max' x hx⟩, hi.2.2⟩
     · intro hx
-      obtain ⟨hxI, hxS⟩ := Finset.mem_sdiff.mp hx
-      have hi := Finset.mem_Icc.mp hxI
-      exact Finset.mem_erase.mpr ⟨by omega, Finset.mem_sdiff.mpr
-        ⟨Finset.mem_Icc.mpr ⟨hi.1, by omega⟩, hxS⟩⟩
+      obtain ⟨hxI, hxS⟩ := 𝒨.mp hx
+      have hi := 𝒞.mp hxI
+      exact 𝒳.mpr ⟨by omega, 𝒨.mpr
+        ⟨𝒞.mpr ⟨hi.1, by omega⟩, hxS⟩⟩
   have hform := reflected_prefix C b hnum.1 hbinfo.1 h0 h1 hbinfo.2.2.1 hbinfo.2.2.2.2
-  have hpat := density_patterns B.card b delta P E (C ∩ Finset.Icc 2 (b / 2 - 1))
-    hconfig Finset.inter_subset_right hform (by
+  have hpat := density_patterns B.card b delta P E (C ∩ 𝒜 2 (b / 2 - 1))
+    hconfig 𝒴 hform (by
       intro t ht
-      rw [prefix_prefix C b t (by have := Finset.mem_range.mp ht; omega)]
-      exact hdense t (by have := Finset.mem_range.mp ht; omega)) (by
+      rw [prefix_prefix C b t (by have := 𝒢.mp ht; omega)]
+      exact hdense t (by have := 𝒢.mp ht; omega)) (by
       by_cases hh : B.card = 2
       · rw [if_pos hh]
         exact (prefix_membership C P b rfl 2 (by omega)).mp (hbad2 hh)
@@ -5294,32 +5281,32 @@ def strict_equality_reduction (C : Finset ℕ) (n l : ℕ) (hn : 3  ≤  n) (hc 
           ← prefix_membership C P b rfl 3 (by omega),
           ← prefix_membership C P b rfl 4 (by omega),
           ← prefix_membership C P b rfl 5 (by omega)] using hbad)
-    (by rw [prefix_holes, ← hF]; exact hFc) (Finset.mem_Icc.mpr ⟨hdelta, hdeltaHi⟩)
-    (Finset.filter_subset _ _) hEc (by
+    (by rw [prefix_holes, ← hF]; exact hFc) (𝒞.mpr ⟨hdelta, hdeltaHi⟩)
+    (𝓔 _ _) hEc (by
       intro x hx y hy hxy
-      have hxi := hQ x (Finset.mem_sdiff.mp hx).1
-      have hyi := hQ y (Finset.mem_sdiff.mp hy).1
+      have hxi := hQ x (𝒨.mp hx).1
+      have hyi := hQ y (𝒨.mp hy).1
       exact hspacing x y hxi.1 hxy hyi.2.1 (hEmissing x hx) (hEmissing y hy))
   refine ⟨B.card, b, P, E, by omega, by omega, rfl, rfl, hH, hbi.2.2, hEout, ?_, hpat.2⟩
   intro u hu hub huT huE
   apply hEmissing u
-  refine Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_Icc.mpr ⟨hu, hub⟩, ?_⟩, huE⟩
+  refine 𝒨.mpr ⟨𝒨.mpr ⟨𝒞.mpr ⟨hu, hub⟩, ?_⟩, huE⟩
   simpa only [hpat.1] using huT
 
 def density_force (C D : Finset ℕ) (N t x : ℕ)
-    (hdense : ∀ t  ≤  N, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
-    (ht : t  ≤  N) (hsmall : 2 * (Finset.Icc 0 t \ insert x D).card < t + 2)
+    (hdense : ∀ t  ≤  N, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
+    (ht : t  ≤  N) (hsmall : 2 * (𝒜 0 t \ insert x D).card < t + 2)
     (hD : ∀ d ∈ D, d ∉ C) : x ∈ C := by
   by_contra hn
-  have hsub : C ∩ Finset.Icc 0 t ⊆ Finset.Icc 0 t \ insert x D := by
+  have hsub : C ∩ 𝒜 0 t ⊆ 𝒜 0 t \ insert x D := by
     intro y hy
-    obtain ⟨hyC, hyI⟩ := Finset.mem_inter.mp hy
-    refine Finset.mem_sdiff.mpr ⟨hyI, ?_⟩
+    obtain ⟨hyC, hyI⟩ := 𝒣.mp hy
+    refine 𝒨.mpr ⟨hyI, ?_⟩
     intro hh
-    rcases Finset.mem_insert.mp hh with rfl | hyD
+    rcases 𝒯.mp hh with rfl | hyD
     · exact hn hyC
     · exact hD y hyD hyC
-  have hc := Finset.card_le_card hsub
+  have hc := 𝒸 hsub
   have hd := hdense t ht
   omega
 
@@ -5335,9 +5322,9 @@ def descent_diagonal (C : Finset ℕ) (n t x : ℕ) (hn : 2  ≤  n) (hc : C.car
 set_option maxHeartbeats 3000000 in
 def equality_rows_impossible (C : Finset ℕ) (n h b : ℕ) (P E : Finset ℕ)
     (hn : 3  ≤  n) (hc : C.card = n) (h0 : 0 ∈ C)
-    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ Finset.Icc 0 t).card)
-    (hbN : 2 * b + 2  ≤  2 * n - 2) (hp : C ∩ Finset.Icc 0 b = P)
-    (hholes : (Finset.Icc 1 (2 * n - 2) \ restrictedSumset C).card = h)
+    (hdense : ∀ t  ≤  2 * n - 2, t + 2  ≤  2 * (C ∩ 𝒜 0 t).card)
+    (hbN : 2 * b + 2  ≤  2 * n - 2) (hp : C ∩ 𝒜 0 b = P)
+    (hholes : (𝒜 1 (2 * n - 2) \ restrictedSumset C).card = h)
     (hout : ((restrictedSumset C \ C.image (fun x => 2 * n + x)).filter
       (fun s => 2 * n - 2 < s)).card + 2  ≤  h)
     (hbmiss : b ∉ restrictedSumset C)
@@ -5357,9 +5344,9 @@ def equality_rows_impossible (C : Finset ℕ) (n h b : ℕ) (P E : Finset ℕ)
     apply missing_if_no_outside C (2 * n - 2) (2 * n) 2 u (by omega) hu
     · intro ht
       exact huT ((offset_translate_iff C P b 2 u hp hup).mp ht |>.2 |> fun h =>
-        Finset.mem_image.mpr ⟨u - 2, h, by have := (offset_translate_iff C P b 2 u hp hup).mp ht; omega⟩)
+        𝒝.mpr ⟨u - 2, h, by have := (offset_translate_iff C P b 2 u hp hup).mp ht; omega⟩)
     · omega
-  simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq] at hrow
+  simp only [𝒯, 𝒱, Prod.mk.injEq] at hrow
   rcases hrow with ⟨rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl⟩ |
     ⟨rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl⟩ |
     ⟨rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl⟩
@@ -5385,7 +5372,7 @@ def equality_rows_impossible (C : Finset ℕ) (n h b : ℕ) (P E : Finset ℕ)
       omega
     have h9 : 9 ∈ C := density_force C {3,4,7,8} (2 * n - 2) 9 9 hdense (by omega) (by decide) (by
       intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      simp only [𝒯, 𝒱] at hx
       rcases hx with rfl | rfl | rfl | rfl <;> assumption)
     have hdiag := descent_diagonal C n 6 9 (by omega) hc hbound hfirst hm6 h9 (by decide) (by simpa using h4)
     have hn7 : n = 7 := by omega
@@ -5396,7 +5383,7 @@ def equality_rows_impossible (C : Finset ℕ) (n h b : ℕ) (P E : Finset ℕ)
       rwa [he]
     have hsub : ({0,1,2,5,6,9,10} : Finset ℕ) ⊆ C := by
       intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      simp only [𝒯, 𝒱] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact h0
       · exact (hpm 1 (by decide)).mpr (by decide)
@@ -5405,13 +5392,13 @@ def equality_rows_impossible (C : Finset ℕ) (n h b : ℕ) (P E : Finset ℕ)
       · exact h6
       · exact h9
       · exact h10
-    have hle := Finset.card_le_card (show
-      Finset.Icc 1 (2 * n - 2) \ restrictedSumset C ⊆
-        Finset.Icc 1 (2 * n - 2) \ restrictedSumset {0,1,2,5,6,9,10} from by
+    have hle := 𝒸 (show
+      𝒜 1 (2 * n - 2) \ restrictedSumset C ⊆
+        𝒜 1 (2 * n - 2) \ restrictedSumset {0,1,2,5,6,9,10} from by
       intro x hx
-      obtain ⟨hxI,hxS⟩ := Finset.mem_sdiff.mp hx
-      exact Finset.mem_sdiff.mpr ⟨hxI, fun hh => hxS (restricted_mono hsub hh)⟩)
-    have hsmall : (Finset.Icc 1 (2 * n - 2) \ restrictedSumset {0,1,2,5,6,9,10}).card = 1 := by rw [hn7]; decide
+      obtain ⟨hxI,hxS⟩ := 𝒨.mp hx
+      exact 𝒨.mpr ⟨hxI, fun hh => hxS (restricted_mono hsub hh)⟩)
+    have hsmall : (𝒜 1 (2 * n - 2) \ restrictedSumset {0,1,2,5,6,9,10}).card = 1 := by rw [hn7]; decide
     omega
   · have h4 : 4 ∉ C := by rw [hpm 4 (by decide)]; decide
     have h5 : 5 ∉ C := by rw [hpm 5 (by decide)]; decide
@@ -5429,7 +5416,7 @@ def equality_rows_impossible (C : Finset ℕ) (n h b : ℕ) (P E : Finset ℕ)
       omega
     have h10 : 10 ∈ C := density_force C {4,5,6,9,11} (2 * n - 2) 11 10 hdense (by omega) (by decide) (by
       intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      simp only [𝒯, 𝒱] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl <;> assumption)
     have hdiag := descent_diagonal C n 6 10 (by omega) hc hbound hfirst hm6 h10 (by decide) (by simpa using h5)
     have hn8 : n = 8 := by omega
@@ -5481,7 +5468,7 @@ def equality_rows_impossible (C : Finset ℕ) (n h b : ℕ) (P E : Finset ℕ)
       omega
     have hh : 15 ∈ C := density_force C {2,6,7,9,10,12,14} (2*n-2) 15 15 hdense (by omega) (by decide) (by
       intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      simp only [𝒯, 𝒱] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · rw [hpm 2 (by decide)]; decide
       · exact h6
@@ -5523,7 +5510,7 @@ def equality_rows_impossible (C : Finset ℕ) (n h b : ℕ) (P E : Finset ℕ)
 
 def lemma31 (C : Finset ℕ) (n l : ℕ) (hn : 3  ≤  n) (hc : C.card = n)
     (h0 : 0 ∈ C) (hNl : 2*n  ≤  l)
-    (hdense : ∀ t  ≤  2*n-2, t+2  ≤  2*(C ∩ Finset.Icc 0 t).card)
+    (hdense : ∀ t  ≤  2*n-2, t+2  ≤  2*(C ∩ 𝒜 0 t).card)
     (hseed : 2 ∈ C ∨ (3 ∈ C ∧ 4 ∈ C ∧ 5 ∈ C)) :
     3*n-3  ≤  (restrictedSumset (insert l C)).card := by
   have hbound := density_support C n (by omega) hc hdense
@@ -5538,48 +5525,48 @@ def lemma31 (C : Finset ℕ) (n l : ℕ) (hn : 3  ≤  n) (hc : C.card = n)
 -- Lemma 31: the finite predicate is an inline equivalence, with both coverage and validity.
 
 def density_of_indexed (C : Finset ℕ) (a : ℕ → ℕ) (n : ℕ) (hn : 1  ≤  n)
-    (hC : C=(Finset.range n).image a) (hzero : a 0=0)
+    (hC : C=(𝒡 n).image a) (hzero : a 0=0)
     (hstrict : ∀ i j, i<j → j<n → a i<a j)
     (hdense : ∀ i, 0 < i → i<n → a i<2*i) :
-    ∀ t  ≤  2*n-2, t+2  ≤  2*(C ∩ Finset.Icc 0 t).card := by
+    ∀ t  ≤  2*n-2, t+2  ≤  2*(C ∩ 𝒜 0 t).card := by
   intro t ht
   let r := (t+1)/2
   have hr : r<n := by dsimp [r]; omega
-  have hsub : (Finset.range (r+1)).image a ⊆ C ∩ Finset.Icc 0 t := by
+  have hsub : (𝒡 (r+1)).image a ⊆ C ∩ 𝒜 0 t := by
     intro z hz
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hz
-    have hi := Finset.mem_range.mp hi
-    refine Finset.mem_inter.mpr ⟨?_,Finset.mem_Icc.mpr ⟨by omega,?_⟩⟩
+    obtain ⟨i,hi,rfl⟩ := 𝒝.mp hz
+    have hi := 𝒢.mp hi
+    refine 𝒣.mpr ⟨?_,𝒞.mpr ⟨by omega,?_⟩⟩
     · rw [hC]
-      exact Finset.mem_image.mpr ⟨i,Finset.mem_range.mpr (by omega),rfl⟩
+      exact 𝒝.mpr ⟨i,𝒢.mpr (by omega),rfl⟩
     · by_cases hi0 : i=0
-      · simpa only [hi0,hzero] using Nat.zero_le t
+      · simpa only [hi0,hzero] using 𝓵 t
       · have hd := hdense i (by omega) (by omega)
         dsimp [r] at hi
         omega
-  have hcard : ((Finset.range (r+1)).image a).card = r+1 := by
-    rw [Finset.card_image_of_injOn,Finset.card_range]
+  have hcard : ((𝒡 (r+1)).image a).card = r+1 := by
+    rw [𝒾,𝓈]
     intro i hi j hj he
-    have hi := Finset.mem_range.mp hi
-    have hj := Finset.mem_range.mp hj
+    have hi := 𝒢.mp hi
+    have hj := 𝒢.mp hj
     rcases lt_trichotomy i j with hh | hh | hh
     · have := hstrict i j hh (by omega); omega
     · exact hh
     · have := hstrict j i hh (by omega); omega
-  have hh := Finset.card_le_card hsub
+  have hh := 𝒸 hsub
   rw [hcard] at hh
   dsimp [r] at hh
   omega
 
 def lemma31_indexed (C : Finset ℕ) (a : ℕ → ℕ) (n l : ℕ)
-    (hn : 3  ≤  n) (hc : C.card=n) (hC : C=(Finset.range n).image a)
+    (hn : 3  ≤  n) (hc : C.card=n) (hC : C=(𝒡 n).image a)
     (hzero : a 0=0) (hstrict : ∀ i j, i<j → j<n → a i<a j)
     (hdense : ∀ i, 0 < i → i<n → a i<2*i) (hNl : 2*n  ≤  l)
     (hseed : 2 ∈ C ∨ (3 ∈ C ∧ 4 ∈ C ∧ 5 ∈ C)) :
     3*(n+1)-6  ≤  (restrictedSumset (insert l C)).card := by
   have h0 : 0 ∈ C := by
     rw [hC]
-    exact Finset.mem_image.mpr ⟨0,Finset.mem_range.mpr (by omega),hzero⟩
+    exact 𝒝.mpr ⟨0,𝒢.mpr (by omega),hzero⟩
   have h := lemma31 C n l hn hc h0 hNl
     (density_of_indexed C a n (by omega) hC hzero hstrict hdense) hseed
   omega
@@ -5587,11 +5574,11 @@ def lemma31_indexed (C : Finset ℕ) (a : ℕ → ℕ) (n l : ℕ)
 -- Lemma 30(6), with spacing stated explicitly for both of its cases.
 
 def exceptional_prefix_sums :
-    restrictedSumset ({0,1,3,5,6,7} : Finset ℕ) = Finset.Icc 1 13 \ {2} := by decide
+    restrictedSumset ({0,1,3,5,6,7} : Finset ℕ) = 𝒜 1 13 \ {2} := by decide
 
 def exceptional_low_coverage (C : Finset ℕ)
     (hprefix : ({0,1,3,5,6,7} : Finset ℕ) ⊆ C) :
-    Finset.Icc 1 13 \ {2} ⊆ restrictedSumset C := by
+    𝒜 1 13 \ {2} ⊆ restrictedSumset C := by
   rw [← exceptional_prefix_sums]
   exact restricted_mono hprefix
 
@@ -5600,7 +5587,7 @@ def exceptional_low_coverage (C : Finset ℕ)
 def lemma33_one_hole (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.card=n)
     (hNl : 2*n ≤ l) (hbound : ∀ x ∈ C, x ≤ 2*n-3)
     (h2 : 2 ∉ C) (h3 : 3 ∈ C) (h5 : 5 ∈ C)
-    (hholes : (Finset.Icc 1 (2*n-2) \ restrictedSumset C).card ≤ 1) :
+    (hholes : (𝒜 1 (2*n-2) \ restrictedSumset C).card ≤ 1) :
     3*(n+1)-5  ≤  (restrictedSumset (insert l C)).card := by
   have hl : l ∉ C := by intro hh; have := hbound l hh; omega
   have hcount := outside_partition_count C (2*n-2) l hl (by omega)
@@ -5611,7 +5598,7 @@ def lemma33_one_hole (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.card=n)
     have hh := missing_if_no_outside C (2*n-2) l (l-(2*n-2)) 1
       (by omega) (by decide) (by
         intro hs
-        obtain ⟨x,hx,he⟩ := Finset.mem_image.mp hs
+        obtain ⟨x,hx,he⟩ := 𝒝.mp hs
         omega) hout
     have he : 2*n-2+1=2*n-1 := by omega
     rwa [he] at hh
@@ -5648,35 +5635,35 @@ def exceptional_high_two (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.car
       (hT : u ∉ C.image (fun x => delta+x)) : 2*n-2+u ∈ H :=
     outside_offset_mem C (2*n-2) l delta u hl hu hs hT
   have hp (u v : ℕ) (hu : 2*n-2+u ∈ H) (hv : 2*n-2+v ∈ H) (hne : u ≠ v) : 2 ≤ H.card := by
-    have hh := Finset.one_lt_card.mpr ⟨_,hu,_,hv,by omega⟩
+    have hh := 𝓴.mpr ⟨_,hu,_,hv,by omega⟩
     omega
   change 2 ≤ H.card
   by_cases hd2 : delta=2
   · apply hp 4 6 (hout 4 (by decide) hs4 ?_) (hout 6 (by decide) hs6 ?_) (by decide)
     · intro ht
-      obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht
+      obtain ⟨x,hx,he⟩ := 𝒝.mp ht
       have he : x=2 := by omega
       exact h2 (he ▸ hx)
     · intro ht
-      obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht
+      obtain ⟨x,hx,he⟩ := 𝒝.mp ht
       have he : x=4 := by omega
       exact h4 (he ▸ hx)
   by_cases hd3 : delta=3
   · apply hp 2 5 (hout 2 (by decide) hs2 ?_) (hout 5 (by decide) hs5 ?_) (by decide)
-    · intro ht; obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht; omega
+    · intro ht; obtain ⟨x,hx,he⟩ := 𝒝.mp ht; omega
     · intro ht
-      obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht
+      obtain ⟨x,hx,he⟩ := 𝒝.mp ht
       have he : x=2 := by omega
       exact h2 (he ▸ hx)
   by_cases hd4 : delta=4
   · apply hp 2 6 (hout 2 (by decide) hs2 ?_) (hout 6 (by decide) hs6 ?_) (by decide)
-    · intro ht; obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht; omega
+    · intro ht; obtain ⟨x,hx,he⟩ := 𝒝.mp ht; omega
     · intro ht
-      obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht
+      obtain ⟨x,hx,he⟩ := 𝒝.mp ht
       have he : x=2 := by omega
       exact h2 (he ▸ hx)
   · apply hp 2 4 (hout 2 (by decide) hs2 ?_) (hout 4 (by decide) hs4 ?_) (by decide)
-    all_goals intro ht; obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht; omega
+    all_goals intro ht; obtain ⟨x,hx,he⟩ := 𝒝.mp ht; omega
 
 def unique_outside_missing (C : Finset ℕ) (N l s z : ℕ)
     (hcard : ((restrictedSumset C \ C.image (fun x => l+x)).filter (fun x => N<x)).card ≤ 1)
@@ -5685,18 +5672,18 @@ def unique_outside_missing (C : Finset ℕ) (N l s z : ℕ)
     z ∉ restrictedSumset C := by
   intro hzS
   have hsout : s ∉ C.image (fun x => l+x) := by
-    intro hh; obtain ⟨x,hx,he⟩ := Finset.mem_image.mp hh; omega
-  have htwo := Finset.one_lt_card.mpr ⟨s,Finset.mem_filter.mpr
-    ⟨Finset.mem_sdiff.mpr ⟨hs,hsout⟩,hsN⟩,z,Finset.mem_filter.mpr
-    ⟨Finset.mem_sdiff.mpr ⟨hzS,hzout⟩,hzN⟩,hz.symm⟩
+    intro hh; obtain ⟨x,hx,he⟩ := 𝒝.mp hh; omega
+  have htwo := 𝓴.mpr ⟨s,𝒦.mpr
+    ⟨𝒨.mpr ⟨hs,hsout⟩,hsN⟩,z,𝒦.mpr
+    ⟨𝒨.mpr ⟨hzS,hzout⟩,hzN⟩,hz.symm⟩
   change 1 < ((restrictedSumset C \ C.image (fun x => l+x)).filter (fun x => N<x)).card at htwo
   omega
 
 def tail_count (C : Finset ℕ) (n N p : ℕ) (hc : C.card=n) (hp : 0 < p)
     (hpN : p ≤ N) (hbound : ∀ x ∈ C, x ≤ N) :
-    (C ∩ Finset.Icc p N).card + (C ∩ Finset.Icc 0 (p-1)).card = n := by
-  have hfull : C ∩ Finset.Icc 0 N=C := Finset.inter_eq_left.mpr (by
-    intro x hx; exact Finset.mem_Icc.mpr ⟨Nat.zero_le _,hbound x hx⟩)
+    (C ∩ 𝒜 p N).card + (C ∩ 𝒜 0 (p-1)).card = n := by
+  have hfull : C ∩ 𝒜 0 N=C := 𝓯.mpr (by
+    intro x hx; exact 𝒞.mpr ⟨𝓵 _,hbound x hx⟩)
   have hh := prefix_split C (p-1) N (by omega)
   have he : p-1+1=p := by omega
   rw [he,hfull,hc] at hh
@@ -5719,7 +5706,7 @@ def exceptional_even_sums (C : Finset ℕ) (n : ℕ) (hn : 8 ≤ n)
 
 def exceptional_two_holes_present (C : Finset ℕ) (n l : ℕ) (hn : 8 ≤ n) (hc : C.card=n)
     (hNl : 2*n ≤ l) (hbound : ∀ x ∈ C, x ≤ 2*n-3)
-    (hprefix : C ∩ Finset.Icc 0 7={0,1,3,5,6,7})
+    (hprefix : C ∩ 𝒜 0 7={0,1,3,5,6,7})
     (hfirst : 2*n-1 ∈ restrictedSumset C)
     (hout : ((restrictedSumset C \ C.image (fun x => l+x)).filter (fun s => 2*n-2 < s)).card ≤ 1) :
     ∀ d, 14 ≤ d → d ≤ 2*n-2 → d%2=0 → d ∈ restrictedSumset C := by
@@ -5734,8 +5721,8 @@ def exceptional_two_holes_present (C : Finset ℕ) (n l : ℕ) (hn : 8 ≤ n) (h
     apply unique_outside_missing C N l (2*n-1) (N+u) hout hfirst
       (by dsimp [N]; omega) (by omega) (by omega) (by dsimp [N]; omega) hT
   have hlower (p M : ℕ) (hp : p=3 ∨ p=5) (hM : 2*n-3 ≤ M) (hpM : p ≤ M) :
-      (C ∩ Finset.Icc p M).card = n-(if p=3 then 2 else 3) := by
-    have hlow : C ∩ Finset.Icc 0 (p-1) = if p=3 then {0,1} else {0,1,3} := by
+      (C ∩ 𝒜 p M).card = n-(if p=3 then 2 else 3) := by
+    have hlow : C ∩ 𝒜 0 (p-1) = if p=3 then {0,1} else {0,1,3} := by
       rcases hp with rfl | rfl
       · rw [← prefix_prefix C 7 2 (by decide),hprefix]; decide
       · rw [← prefix_prefix C 7 4 (by decide),hprefix]; decide
@@ -5743,12 +5730,12 @@ def exceptional_two_holes_present (C : Finset ℕ) (n l : ℕ) (hn : 8 ≤ n) (h
     rw [hlow] at hh
     rcases hp with rfl | rfl <;> norm_num at hh ⊢ <;> omega
   have hcase (hL : N+4 ≤ l) : False := by
-    have hm2 := hmiss 2 (by decide) (by intro ht; obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht; omega)
-    have hm3 := hmiss 3 (by decide) (by intro ht; obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht; omega)
+    have hm2 := hmiss 2 (by decide) (by intro ht; obtain ⟨x,hx,he⟩ := 𝒝.mp ht; omega)
+    have hm3 := hmiss 3 (by decide) (by intro ht; obtain ⟨x,hx,he⟩ := 𝒝.mp ht; omega)
     have hc3 := hlower 3 N (by simp) (by dsimp [N]; omega) (by dsimp [N]; omega)
     have hr := interval_reflection C 3 (N+3) (by dsimp [N]; omega) hm3 (by
       have he : N+3-3=N := by omega
-      rw [he,Nat.card_Icc,hc3]
+      rw [he,𝒿,hc3]
       dsimp [N]; omega)
     have hN1 : N-1 ∉ C := by
       intro hh
@@ -5761,15 +5748,15 @@ def exceptional_two_holes_present (C : Finset ℕ) (n l : ℕ) (hn : 8 ≤ n) (h
     exact h4 (hh.resolve_right hN1)
   have hl3 : l ≤ N+3 := by by_contra hh; exact hcase (by omega)
   have hcase3 (hL : l=N+3) : False := by
-    have hm2 := hmiss 2 (by decide) (by intro ht; obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht; omega)
+    have hm2 := hmiss 2 (by decide) (by intro ht; obtain ⟨x,hx,he⟩ := 𝒝.mp ht; omega)
     have hm5 := hmiss 5 (by decide) (by
-      intro ht; obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht
+      intro ht; obtain ⟨x,hx,he⟩ := 𝒝.mp ht
       have he : x=2 := by omega
       exact h2 (he ▸ hx))
     have hc3 := hlower 3 (N-1) (by simp) (by dsimp [N]; omega) (by dsimp [N]; omega)
     have hr := interval_reflection C 3 (N+2) (by dsimp [N]; omega) hm2 (by
       have he : N+2-3=N-1 := by omega
-      rw [he,Nat.card_Icc,hc3]
+      rw [he,𝒿,hc3]
       dsimp [N]; omega)
     have hN2 : N-2 ∉ C := by
       intro hh
@@ -5785,23 +5772,23 @@ def exceptional_two_holes_present (C : Finset ℕ) (n l : ℕ) (hn : 8 ≤ n) (h
     dsimp [N] at *
     omega
   have hm4 := hmiss 4 (by decide) (by
-    intro ht; obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht
+    intro ht; obtain ⟨x,hx,he⟩ := 𝒝.mp ht
     have he : x=2 := by omega
     exact h2 (he ▸ hx))
   have hm6 := hmiss 6 (by decide) (by
-    intro ht; obtain ⟨x,hx,he⟩ := Finset.mem_image.mp ht
+    intro ht; obtain ⟨x,hx,he⟩ := 𝒝.mp ht
     have he : x=4 := by omega
     exact h4 (he ▸ hx))
   have hc5 := hlower 5 (N-1) (by simp) (by dsimp [N]; omega) (by dsimp [N]; omega)
   have hr := interval_reflection C 5 (N+4) (by dsimp [N]; omega) hm4 (by
     have he : N+4-5=N-1 := by omega
-    rw [he,Nat.card_Icc,hc5]
+    rw [he,𝒿,hc5]
     dsimp [N]; omega)
   have hmid : n+1 ∈ C :=
     ((hr.1 (n+1) (by omega) (by dsimp [N]; omega)).2.mpr (by dsimp [N]; omega)).1
   have hprog : ∀ d x, n+1-x=d → 5 ≤ x → x ≤ n+1 → x%2=(n+1)%2 → x ∈ C := by
     intro d
-    induction d using Nat.strong_induction_on with
+    induction d using 𝓆 with
     | h d ih =>
       intro x hd hx hxN hpar
       by_cases he : x=n+1
@@ -5819,10 +5806,10 @@ def exceptional_two_holes_present (C : Finset ℕ) (n l : ℕ) (hn : 8 ≤ n) (h
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_14 :
-    ∀ Y ∈ (Finset.Icc 2 (14/2-1)).powerset,
-    let P := ({0,1,14/2} : Finset ℕ) ∪ Y ∪ ((Finset.Icc 2 (14/2-1) \ Y).image (fun x => 14-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (14+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 14 \ restrictedSumset P).card=2 → Y={3,5,6} := by
+    ∀ Y ∈ (𝒜 2 (14/2-1)).powerset,
+    let P := ({0,1,14/2} : Finset ℕ) ∪ Y ∪ ((𝒜 2 (14/2-1) \ Y).image (fun x => 14-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (14+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 14 \ restrictedSumset P).card=2 → Y={3,5,6} := by
   intro Y hY
   dsimp only
   intro hv
@@ -5831,10 +5818,10 @@ def exceptional_cover_14 :
       !prefixValid 14 0 (prefixList 14 ([] ++ y)) ||
         ([[3, 5, 6]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2, 3, 4, 5, 6] : List ℕ).toFinset = Finset.Icc 2 6 := by decide
+  have hd : ([2, 3, 4, 5, 6] : List ℕ).toFinset = 𝒜 2 6 := by decide
   have hz : Y ⊆ ([2, 3, 4, 5, 6] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 14 0 (by omega) [] [2, 3, 4, 5, 6] [[3, 5, 6]]
     hc Y hz (by simpa using hv_reordered)
   simpa using hh
@@ -5842,45 +5829,44 @@ def exceptional_cover_14 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_14_0 :
-    ∀ delta ∈ Finset.Icc 2 (14+1),
+    ∀ delta ∈ 𝒜 2 (14+1),
     let P := ({0,1,3,5,6,7,10,12} : Finset ℕ)
     let T := (if delta=2 then {4,6,10,11,13} else if delta=3 then {1,2,5,7,11,12} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 14 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 14 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (delta=2 ∧ P={0,1,3,5,6,7,10,12} ∧ (F={4,11} ∨ F={6,11})) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 14).all (fun delta => traceValid 14 delta 2 [0, 1, 3, 5, 6, 7, 10, 12] (if delta=2 then [4,6,10,11,13] else if delta=3 then [1,2,5,7,11,12] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 14).all (fun delta => traceValid 14 delta 2 [0, 1, 3, 5, 6, 7, 10, 12] (if delta=2 then [4,6,10,11,13] else if delta=3 then [1,2,5,7,11,12] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [[4, 11], [6, 11]] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 14 delta 2 [0, 1, 3, 5, 6, 7, 10, 12] (if delta=2 then [4,6,10,11,13] else if delta=3 then [1,2,5,7,11,12] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [[4, 11], [6, 11]] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
   refine ⟨hcount, ?_⟩
   split_ifs at hallowed with hd2
   · subst delta
-    simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-      List.toFinset_cons, List.toFinset_nil, or_false] at hallowed
+    simp only [𝓏, 𝓑, 𝓎, 𝓇, 𝒧, 𝒩, or_false] at hallowed
     rcases hallowed with rfl | rfl <;> decide
   · simp at hallowed
 
 set_option maxHeartbeats 2000000 in
 def exceptional_certificate_14 (Y P E : Finset ℕ) (delta : ℕ)
-    (hY : Y ∈ (Finset.Icc 2 (14/2-1)).powerset)
-    (hP : P=({0,1,14/2} : Finset ℕ) ∪ Y ∪ ((Finset.Icc 2 (14/2-1) \ Y).image (fun x => 14-x))) (hvalid : (∀ t ∈ Finset.range (14+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧ (Finset.Icc 1 14 \ restrictedSumset P).card=2)
-    (hd : delta ∈ Finset.Icc 2 (14+1))
-    (hE : E ⊆ Finset.Icc 1 14 \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
-    (hs : ∀ x ∈ (Finset.Icc 1 14 \ P.image (fun x => delta+x)) \ E,
-      ∀ y ∈ (Finset.Icc 1 14 \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
+    (hY : Y ∈ (𝒜 2 (14/2-1)).powerset)
+    (hP : P=({0,1,14/2} : Finset ℕ) ∪ Y ∪ ((𝒜 2 (14/2-1) \ Y).image (fun x => 14-x))) (hvalid : (∀ t ∈ 𝒡 (14+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧ (𝒜 1 14 \ restrictedSumset P).card=2)
+    (hd : delta ∈ 𝒜 2 (14+1))
+    (hE : E ⊆ 𝒜 1 14 \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
+    (hs : ∀ x ∈ (𝒜 1 14 \ P.image (fun x => delta+x)) \ E,
+      ∀ y ∈ (𝒜 1 14 \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
     delta=2 ∧ P={0,1,3,5,6,7,10,12} ∧ (E={4,11} ∨ E={6,11}) := by
   have hh := exceptional_cover_14 Y hY
   dsimp only at hh
@@ -5895,10 +5881,10 @@ def exceptional_certificate_14 (Y P E : Finset ℕ) (delta : ℕ)
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_16 :
-    ∀ Y ∈ (Finset.Icc 2 (16/2-1)).powerset,
-    let P := ({0,1,16/2} : Finset ℕ) ∪ Y ∪ ((Finset.Icc 2 (16/2-1) \ Y).image (fun x => 16-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (16+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 16 \ restrictedSumset P).card=2 → Y={3,5,6,7} := by
+    ∀ Y ∈ (𝒜 2 (16/2-1)).powerset,
+    let P := ({0,1,16/2} : Finset ℕ) ∪ Y ∪ ((𝒜 2 (16/2-1) \ Y).image (fun x => 16-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (16+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 16 \ restrictedSumset P).card=2 → Y={3,5,6,7} := by
   intro Y hY
   dsimp only
   intro hv
@@ -5907,10 +5893,10 @@ def exceptional_cover_16 :
       !prefixValid 16 0 (prefixList 16 ([] ++ y)) ||
         ([[3, 5, 6, 7]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([2, 3, 4, 5, 6, 7] : List ℕ).toFinset = Finset.Icc 2 7 := by decide
+  have hd : ([2, 3, 4, 5, 6, 7] : List ℕ).toFinset = 𝒜 2 7 := by decide
   have hz : Y ⊆ ([2, 3, 4, 5, 6, 7] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hY
+    exact 𝒠.mp hY
   have hh := prefix_cover_from_list 16 0 (by omega) [] [2, 3, 4, 5, 6, 7] [[3, 5, 6, 7]]
     hc Y hz (by simpa using hv_reordered)
   simpa using hh
@@ -5918,25 +5904,25 @@ def exceptional_cover_16 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_16_0 :
-    ∀ delta ∈ Finset.Icc 2 (16+1),
+    ∀ delta ∈ 𝒜 2 (16+1),
     let P := ({0,1,3,5,6,7,8,12,14} : Finset ℕ)
     let T := (if delta=2 then {4,6,11,12,13} else if delta=3 then {1,2,12,13,14} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 16 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 16 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 16).all (fun delta => traceValid 16 delta 2 [0, 1, 3, 5, 6, 7, 8, 12, 14] (if delta=2 then [4,6,11,12,13] else if delta=3 then [1,2,12,13,14] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 16).all (fun delta => traceValid 16 delta 2 [0, 1, 3, 5, 6, 7, 8, 12, 14] (if delta=2 then [4,6,11,12,13] else if delta=3 then [1,2,12,13,14] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 16 delta 2 [0, 1, 3, 5, 6, 7, 8, 12, 14] (if delta=2 then [4,6,11,12,13] else if delta=3 then [1,2,12,13,14] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -5945,13 +5931,13 @@ def exceptional_trace_16_0 :
 
 set_option maxHeartbeats 2000000 in
 def exceptional_certificate_16 (Y P E : Finset ℕ) (delta : ℕ)
-    (hY : Y ∈ (Finset.Icc 2 (16/2-1)).powerset)
-    (hP : P=({0,1,16/2} : Finset ℕ) ∪ Y ∪ ((Finset.Icc 2 (16/2-1) \ Y).image (fun x => 16-x))) (hvalid : (∀ t ∈ Finset.range (16+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧ (Finset.Icc 1 16 \ restrictedSumset P).card=2)
-    (hd : delta ∈ Finset.Icc 2 (16+1))
-    (hE : E ⊆ Finset.Icc 1 16 \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
-    (hs : ∀ x ∈ (Finset.Icc 1 16 \ P.image (fun x => delta+x)) \ E,
-      ∀ y ∈ (Finset.Icc 1 16 \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
+    (hY : Y ∈ (𝒜 2 (16/2-1)).powerset)
+    (hP : P=({0,1,16/2} : Finset ℕ) ∪ Y ∪ ((𝒜 2 (16/2-1) \ Y).image (fun x => 16-x))) (hvalid : (∀ t ∈ 𝒡 (16+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧ (𝒜 1 16 \ restrictedSumset P).card=2)
+    (hd : delta ∈ 𝒜 2 (16+1))
+    (hE : E ⊆ 𝒜 1 16 \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
+    (hs : ∀ x ∈ (𝒜 1 16 \ P.image (fun x => delta+x)) \ E,
+      ∀ y ∈ (𝒜 1 16 \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
     False := by
   have hh := exceptional_cover_16 Y hY
   dsimp only at hh
@@ -5966,10 +5952,10 @@ def exceptional_certificate_16 (Y P E : Finset ℕ) (delta : ℕ)
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_18_part_0 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
-    let P := ({0,1,18/2} : Finset ℕ) ∪ (∅ ∪ Z) ∪ ((Finset.Icc 2 (18/2-1) \ (∅ ∪ Z)).image (fun x => 18-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card=2 → (∅ ∪ Z)={3,5,6,7} ∨ (∅ ∪ Z)={3,5,6,7,8} := by
+    ∀ Z ∈ (𝒜 5 8).powerset,
+    let P := ({0,1,18/2} : Finset ℕ) ∪ (∅ ∪ Z) ∪ ((𝒜 2 (18/2-1) \ (∅ ∪ Z)).image (fun x => 18-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 18 \ restrictedSumset P).card=2 → (∅ ∪ Z)={3,5,6,7} ∨ (∅ ∪ Z)={3,5,6,7,8} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -5978,10 +5964,10 @@ def exceptional_cover_18_part_0 :
       !prefixValid 18 0 (prefixList 18 ([] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 0 (by omega) [] [5, 6, 7, 8] [[3, 5, 6, 7], [3, 5, 6, 7, 8]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -5989,10 +5975,10 @@ def exceptional_cover_18_part_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_18_part_1 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
-    let P := ({0,1,18/2} : Finset ℕ) ∪ ({2} ∪ Z) ∪ ((Finset.Icc 2 (18/2-1) \ ({2} ∪ Z)).image (fun x => 18-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card=2 → ({2} ∪ Z)={3,5,6,7} ∨ ({2} ∪ Z)={3,5,6,7,8} := by
+    ∀ Z ∈ (𝒜 5 8).powerset,
+    let P := ({0,1,18/2} : Finset ℕ) ∪ ({2} ∪ Z) ∪ ((𝒜 2 (18/2-1) \ ({2} ∪ Z)).image (fun x => 18-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 18 \ restrictedSumset P).card=2 → ({2} ∪ Z)={3,5,6,7} ∨ ({2} ∪ Z)={3,5,6,7,8} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6001,10 +5987,10 @@ def exceptional_cover_18_part_1 :
       !prefixValid 18 0 (prefixList 18 ([2] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8]] : List (List ℕ)).any (fun a => decide ([2] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 0 (by omega) [2] [5, 6, 7, 8] [[3, 5, 6, 7], [3, 5, 6, 7, 8]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6012,10 +5998,10 @@ def exceptional_cover_18_part_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_18_part_2 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
-    let P := ({0,1,18/2} : Finset ℕ) ∪ ({3} ∪ Z) ∪ ((Finset.Icc 2 (18/2-1) \ ({3} ∪ Z)).image (fun x => 18-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card=2 → ({3} ∪ Z)={3,5,6,7} ∨ ({3} ∪ Z)={3,5,6,7,8} := by
+    ∀ Z ∈ (𝒜 5 8).powerset,
+    let P := ({0,1,18/2} : Finset ℕ) ∪ ({3} ∪ Z) ∪ ((𝒜 2 (18/2-1) \ ({3} ∪ Z)).image (fun x => 18-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 18 \ restrictedSumset P).card=2 → ({3} ∪ Z)={3,5,6,7} ∨ ({3} ∪ Z)={3,5,6,7,8} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6024,10 +6010,10 @@ def exceptional_cover_18_part_2 :
       !prefixValid 18 0 (prefixList 18 ([3] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8]] : List (List ℕ)).any (fun a => decide ([3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 0 (by omega) [3] [5, 6, 7, 8] [[3, 5, 6, 7], [3, 5, 6, 7, 8]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6035,10 +6021,10 @@ def exceptional_cover_18_part_2 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_18_part_3 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
-    let P := ({0,1,18/2} : Finset ℕ) ∪ ({4} ∪ Z) ∪ ((Finset.Icc 2 (18/2-1) \ ({4} ∪ Z)).image (fun x => 18-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card=2 → ({4} ∪ Z)={3,5,6,7} ∨ ({4} ∪ Z)={3,5,6,7,8} := by
+    ∀ Z ∈ (𝒜 5 8).powerset,
+    let P := ({0,1,18/2} : Finset ℕ) ∪ ({4} ∪ Z) ∪ ((𝒜 2 (18/2-1) \ ({4} ∪ Z)).image (fun x => 18-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 18 \ restrictedSumset P).card=2 → ({4} ∪ Z)={3,5,6,7} ∨ ({4} ∪ Z)={3,5,6,7,8} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6047,10 +6033,10 @@ def exceptional_cover_18_part_3 :
       !prefixValid 18 0 (prefixList 18 ([4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8]] : List (List ℕ)).any (fun a => decide ([4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 0 (by omega) [4] [5, 6, 7, 8] [[3, 5, 6, 7], [3, 5, 6, 7, 8]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6058,10 +6044,10 @@ def exceptional_cover_18_part_3 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_18_part_4 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
-    let P := ({0,1,18/2} : Finset ℕ) ∪ ({2,3} ∪ Z) ∪ ((Finset.Icc 2 (18/2-1) \ ({2,3} ∪ Z)).image (fun x => 18-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card=2 → ({2,3} ∪ Z)={3,5,6,7} ∨ ({2,3} ∪ Z)={3,5,6,7,8} := by
+    ∀ Z ∈ (𝒜 5 8).powerset,
+    let P := ({0,1,18/2} : Finset ℕ) ∪ ({2,3} ∪ Z) ∪ ((𝒜 2 (18/2-1) \ ({2,3} ∪ Z)).image (fun x => 18-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 18 \ restrictedSumset P).card=2 → ({2,3} ∪ Z)={3,5,6,7} ∨ ({2,3} ∪ Z)={3,5,6,7,8} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6070,10 +6056,10 @@ def exceptional_cover_18_part_4 :
       !prefixValid 18 0 (prefixList 18 ([2, 3] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8]] : List (List ℕ)).any (fun a => decide ([2, 3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 0 (by omega) [2, 3] [5, 6, 7, 8] [[3, 5, 6, 7], [3, 5, 6, 7, 8]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6081,10 +6067,10 @@ def exceptional_cover_18_part_4 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_18_part_5 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
-    let P := ({0,1,18/2} : Finset ℕ) ∪ ({2,4} ∪ Z) ∪ ((Finset.Icc 2 (18/2-1) \ ({2,4} ∪ Z)).image (fun x => 18-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card=2 → ({2,4} ∪ Z)={3,5,6,7} ∨ ({2,4} ∪ Z)={3,5,6,7,8} := by
+    ∀ Z ∈ (𝒜 5 8).powerset,
+    let P := ({0,1,18/2} : Finset ℕ) ∪ ({2,4} ∪ Z) ∪ ((𝒜 2 (18/2-1) \ ({2,4} ∪ Z)).image (fun x => 18-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 18 \ restrictedSumset P).card=2 → ({2,4} ∪ Z)={3,5,6,7} ∨ ({2,4} ∪ Z)={3,5,6,7,8} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6093,10 +6079,10 @@ def exceptional_cover_18_part_5 :
       !prefixValid 18 0 (prefixList 18 ([2, 4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8]] : List (List ℕ)).any (fun a => decide ([2, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 0 (by omega) [2, 4] [5, 6, 7, 8] [[3, 5, 6, 7], [3, 5, 6, 7, 8]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6104,10 +6090,10 @@ def exceptional_cover_18_part_5 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_18_part_6 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
-    let P := ({0,1,18/2} : Finset ℕ) ∪ ({3,4} ∪ Z) ∪ ((Finset.Icc 2 (18/2-1) \ ({3,4} ∪ Z)).image (fun x => 18-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card=2 → ({3,4} ∪ Z)={3,5,6,7} ∨ ({3,4} ∪ Z)={3,5,6,7,8} := by
+    ∀ Z ∈ (𝒜 5 8).powerset,
+    let P := ({0,1,18/2} : Finset ℕ) ∪ ({3,4} ∪ Z) ∪ ((𝒜 2 (18/2-1) \ ({3,4} ∪ Z)).image (fun x => 18-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 18 \ restrictedSumset P).card=2 → ({3,4} ∪ Z)={3,5,6,7} ∨ ({3,4} ∪ Z)={3,5,6,7,8} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6116,10 +6102,10 @@ def exceptional_cover_18_part_6 :
       !prefixValid 18 0 (prefixList 18 ([3, 4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8]] : List (List ℕ)).any (fun a => decide ([3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 0 (by omega) [3, 4] [5, 6, 7, 8] [[3, 5, 6, 7], [3, 5, 6, 7, 8]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6127,10 +6113,10 @@ def exceptional_cover_18_part_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_18_part_7 :
-    ∀ Z ∈ (Finset.Icc 5 8).powerset,
-    let P := ({0,1,18/2} : Finset ℕ) ∪ ({2,3,4} ∪ Z) ∪ ((Finset.Icc 2 (18/2-1) \ ({2,3,4} ∪ Z)).image (fun x => 18-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card=2 → ({2,3,4} ∪ Z)={3,5,6,7} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8} := by
+    ∀ Z ∈ (𝒜 5 8).powerset,
+    let P := ({0,1,18/2} : Finset ℕ) ∪ ({2,3,4} ∪ Z) ∪ ((𝒜 2 (18/2-1) \ ({2,3,4} ∪ Z)).image (fun x => 18-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 18 \ restrictedSumset P).card=2 → ({2,3,4} ∪ Z)={3,5,6,7} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6139,38 +6125,38 @@ def exceptional_cover_18_part_7 :
       !prefixValid 18 0 (prefixList 18 ([2, 3, 4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8]] : List (List ℕ)).any (fun a => decide ([2, 3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = Finset.Icc 5 8 := by decide
+  have hd : ([5, 6, 7, 8] : List ℕ).toFinset = 𝒜 5 8 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 18 0 (by omega) [2, 3, 4] [5, 6, 7, 8] [[3, 5, 6, 7], [3, 5, 6, 7, 8]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
 
 def exceptional_cover_18 :
-    ∀ Y ∈ (Finset.Icc 2 (18/2-1)).powerset,
-    let P := ({0,1,18/2} : Finset ℕ) ∪ Y ∪ ((Finset.Icc 2 (18/2-1) \ Y).image (fun x => 18-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 18 \ restrictedSumset P).card=2 → Y={3,5,6,7} ∨ Y={3,5,6,7,8} := by
+    ∀ Y ∈ (𝒜 2 (18/2-1)).powerset,
+    let P := ({0,1,18/2} : Finset ℕ) ∪ Y ∪ ((𝒜 2 (18/2-1) \ Y).image (fun x => 18-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 18 \ restrictedSumset P).card=2 → Y={3,5,6,7} ∨ Y={3,5,6,7,8} := by
   intro Y hY
-  let Z := Y ∩ Finset.Icc 5 8
-  have hZ : Z ∈ (Finset.Icc 5 8).powerset := Finset.mem_powerset.mpr Finset.inter_subset_right
-  have hsplit : Y=(Y ∩ Finset.Icc 2 4) ∪ Z := by
+  let Z := Y ∩ 𝒜 5 8
+  have hZ : Z ∈ (𝒜 5 8).powerset := 𝒠.mpr 𝒴
+  have hsplit : Y=(Y ∩ 𝒜 2 4) ∪ Z := by
     ext x
     constructor
     · intro hx
-      have hi := Finset.mem_Icc.mp (Finset.mem_powerset.mp hY hx)
+      have hi := 𝒞.mp (𝒠.mp hY hx)
       by_cases hx4 : x ≤ 4
-      · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
+      · exact 𝒻 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
+      · exact 𝒷 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
     · intro hx
-      rcases Finset.mem_union.mp hx with hh | hh
-      · exact (Finset.mem_inter.mp hh).1
-      · exact (Finset.mem_inter.mp hh).1
+      rcases 𝒵.mp hx with hh | hh
+      · exact (𝒣.mp hh).1
+      · exact (𝒣.mp hh).1
   rw [hsplit]
-  have hlow : (Y ∩ Finset.Icc 2 4) ∈ (Finset.Icc 2 4).powerset :=
-    Finset.mem_powerset.mpr Finset.inter_subset_right
-  generalize hH : Y ∩ Finset.Icc 2 4=H at hlow ⊢
+  have hlow : (Y ∩ 𝒜 2 4) ∈ (𝒜 2 4).powerset :=
+    𝒠.mpr 𝒴
+  generalize hH : Y ∩ 𝒜 2 4=H at hlow ⊢
   fin_cases hlow
   all_goals first
     | exact exceptional_cover_18_part_0 Z hZ
@@ -6185,25 +6171,25 @@ def exceptional_cover_18 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_18_0 :
-    ∀ delta ∈ Finset.Icc 2 (18+1),
+    ∀ delta ∈ 𝒜 2 (18+1),
     let P := ({0,1,3,5,6,7,9,10,14,16} : Finset ℕ)
     let T := (if delta=2 then {4,6,13,14,15} else if delta=3 then {1,2,14,15,16} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 18 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 18 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 18).all (fun delta => traceValid 18 delta 2 [0, 1, 3, 5, 6, 7, 9, 10, 14, 16] (if delta=2 then [4,6,13,14,15] else if delta=3 then [1,2,14,15,16] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 18).all (fun delta => traceValid 18 delta 2 [0, 1, 3, 5, 6, 7, 9, 10, 14, 16] (if delta=2 then [4,6,13,14,15] else if delta=3 then [1,2,14,15,16] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 18 delta 2 [0, 1, 3, 5, 6, 7, 9, 10, 14, 16] (if delta=2 then [4,6,13,14,15] else if delta=3 then [1,2,14,15,16] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -6213,25 +6199,25 @@ def exceptional_trace_18_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_18_1 :
-    ∀ delta ∈ Finset.Icc 2 (18+1),
+    ∀ delta ∈ 𝒜 2 (18+1),
     let P := ({0,1,3,5,6,7,8,9,14,16} : Finset ℕ)
     let T := (if delta=2 then {4,6,12,13,14} else if delta=3 then {1,2,13,14,15} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 18 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 18 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 18).all (fun delta => traceValid 18 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 14, 16] (if delta=2 then [4,6,12,13,14] else if delta=3 then [1,2,13,14,15] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 18).all (fun delta => traceValid 18 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 14, 16] (if delta=2 then [4,6,12,13,14] else if delta=3 then [1,2,13,14,15] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 18 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 14, 16] (if delta=2 then [4,6,12,13,14] else if delta=3 then [1,2,13,14,15] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -6240,13 +6226,13 @@ def exceptional_trace_18_1 :
 
 set_option maxHeartbeats 2000000 in
 def exceptional_certificate_18 (Y P E : Finset ℕ) (delta : ℕ)
-    (hY : Y ∈ (Finset.Icc 2 (18/2-1)).powerset)
-    (hP : P=({0,1,18/2} : Finset ℕ) ∪ Y ∪ ((Finset.Icc 2 (18/2-1) \ Y).image (fun x => 18-x))) (hvalid : (∀ t ∈ Finset.range (18+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧ (Finset.Icc 1 18 \ restrictedSumset P).card=2)
-    (hd : delta ∈ Finset.Icc 2 (18+1))
-    (hE : E ⊆ Finset.Icc 1 18 \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
-    (hs : ∀ x ∈ (Finset.Icc 1 18 \ P.image (fun x => delta+x)) \ E,
-      ∀ y ∈ (Finset.Icc 1 18 \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
+    (hY : Y ∈ (𝒜 2 (18/2-1)).powerset)
+    (hP : P=({0,1,18/2} : Finset ℕ) ∪ Y ∪ ((𝒜 2 (18/2-1) \ Y).image (fun x => 18-x))) (hvalid : (∀ t ∈ 𝒡 (18+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧ (𝒜 1 18 \ restrictedSumset P).card=2)
+    (hd : delta ∈ 𝒜 2 (18+1))
+    (hE : E ⊆ 𝒜 1 18 \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
+    (hs : ∀ x ∈ (𝒜 1 18 \ P.image (fun x => delta+x)) \ E,
+      ∀ y ∈ (𝒜 1 18 \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
     False := by
   have hh := exceptional_cover_18 Y hY
   dsimp only at hh
@@ -6265,10 +6251,10 @@ def exceptional_certificate_18 (Y P E : Finset ℕ) (delta : ℕ)
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_20_part_0 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
-    let P := ({0,1,20/2} : Finset ℕ) ∪ (∅ ∪ Z) ∪ ((Finset.Icc 2 (20/2-1) \ (∅ ∪ Z)).image (fun x => 20-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card=2 → (∅ ∪ Z)={3,5,6,7} ∨ (∅ ∪ Z)={3,5,6,7,8} ∨ (∅ ∪ Z)={3,5,6,7,9} ∨ (∅ ∪ Z)={3,5,6,7,8,9} := by
+    ∀ Z ∈ (𝒜 5 9).powerset,
+    let P := ({0,1,20/2} : Finset ℕ) ∪ (∅ ∪ Z) ∪ ((𝒜 2 (20/2-1) \ (∅ ∪ Z)).image (fun x => 20-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 20 \ restrictedSumset P).card=2 → (∅ ∪ Z)={3,5,6,7} ∨ (∅ ∪ Z)={3,5,6,7,8} ∨ (∅ ∪ Z)={3,5,6,7,9} ∨ (∅ ∪ Z)={3,5,6,7,8,9} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6277,10 +6263,10 @@ def exceptional_cover_20_part_0 :
       !prefixValid 20 0 (prefixList 20 ([] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 0 (by omega) [] [5, 6, 7, 8, 9] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6288,10 +6274,10 @@ def exceptional_cover_20_part_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_20_part_1 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
-    let P := ({0,1,20/2} : Finset ℕ) ∪ ({2} ∪ Z) ∪ ((Finset.Icc 2 (20/2-1) \ ({2} ∪ Z)).image (fun x => 20-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card=2 → ({2} ∪ Z)={3,5,6,7} ∨ ({2} ∪ Z)={3,5,6,7,8} ∨ ({2} ∪ Z)={3,5,6,7,9} ∨ ({2} ∪ Z)={3,5,6,7,8,9} := by
+    ∀ Z ∈ (𝒜 5 9).powerset,
+    let P := ({0,1,20/2} : Finset ℕ) ∪ ({2} ∪ Z) ∪ ((𝒜 2 (20/2-1) \ ({2} ∪ Z)).image (fun x => 20-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 20 \ restrictedSumset P).card=2 → ({2} ∪ Z)={3,5,6,7} ∨ ({2} ∪ Z)={3,5,6,7,8} ∨ ({2} ∪ Z)={3,5,6,7,9} ∨ ({2} ∪ Z)={3,5,6,7,8,9} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6300,10 +6286,10 @@ def exceptional_cover_20_part_1 :
       !prefixValid 20 0 (prefixList 20 ([2] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]] : List (List ℕ)).any (fun a => decide ([2] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 0 (by omega) [2] [5, 6, 7, 8, 9] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6311,10 +6297,10 @@ def exceptional_cover_20_part_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_20_part_2 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
-    let P := ({0,1,20/2} : Finset ℕ) ∪ ({3} ∪ Z) ∪ ((Finset.Icc 2 (20/2-1) \ ({3} ∪ Z)).image (fun x => 20-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card=2 → ({3} ∪ Z)={3,5,6,7} ∨ ({3} ∪ Z)={3,5,6,7,8} ∨ ({3} ∪ Z)={3,5,6,7,9} ∨ ({3} ∪ Z)={3,5,6,7,8,9} := by
+    ∀ Z ∈ (𝒜 5 9).powerset,
+    let P := ({0,1,20/2} : Finset ℕ) ∪ ({3} ∪ Z) ∪ ((𝒜 2 (20/2-1) \ ({3} ∪ Z)).image (fun x => 20-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 20 \ restrictedSumset P).card=2 → ({3} ∪ Z)={3,5,6,7} ∨ ({3} ∪ Z)={3,5,6,7,8} ∨ ({3} ∪ Z)={3,5,6,7,9} ∨ ({3} ∪ Z)={3,5,6,7,8,9} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6323,10 +6309,10 @@ def exceptional_cover_20_part_2 :
       !prefixValid 20 0 (prefixList 20 ([3] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]] : List (List ℕ)).any (fun a => decide ([3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 0 (by omega) [3] [5, 6, 7, 8, 9] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6334,10 +6320,10 @@ def exceptional_cover_20_part_2 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_20_part_3 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
-    let P := ({0,1,20/2} : Finset ℕ) ∪ ({4} ∪ Z) ∪ ((Finset.Icc 2 (20/2-1) \ ({4} ∪ Z)).image (fun x => 20-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card=2 → ({4} ∪ Z)={3,5,6,7} ∨ ({4} ∪ Z)={3,5,6,7,8} ∨ ({4} ∪ Z)={3,5,6,7,9} ∨ ({4} ∪ Z)={3,5,6,7,8,9} := by
+    ∀ Z ∈ (𝒜 5 9).powerset,
+    let P := ({0,1,20/2} : Finset ℕ) ∪ ({4} ∪ Z) ∪ ((𝒜 2 (20/2-1) \ ({4} ∪ Z)).image (fun x => 20-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 20 \ restrictedSumset P).card=2 → ({4} ∪ Z)={3,5,6,7} ∨ ({4} ∪ Z)={3,5,6,7,8} ∨ ({4} ∪ Z)={3,5,6,7,9} ∨ ({4} ∪ Z)={3,5,6,7,8,9} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6346,10 +6332,10 @@ def exceptional_cover_20_part_3 :
       !prefixValid 20 0 (prefixList 20 ([4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]] : List (List ℕ)).any (fun a => decide ([4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 0 (by omega) [4] [5, 6, 7, 8, 9] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6357,10 +6343,10 @@ def exceptional_cover_20_part_3 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_20_part_4 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
-    let P := ({0,1,20/2} : Finset ℕ) ∪ ({2,3} ∪ Z) ∪ ((Finset.Icc 2 (20/2-1) \ ({2,3} ∪ Z)).image (fun x => 20-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card=2 → ({2,3} ∪ Z)={3,5,6,7} ∨ ({2,3} ∪ Z)={3,5,6,7,8} ∨ ({2,3} ∪ Z)={3,5,6,7,9} ∨ ({2,3} ∪ Z)={3,5,6,7,8,9} := by
+    ∀ Z ∈ (𝒜 5 9).powerset,
+    let P := ({0,1,20/2} : Finset ℕ) ∪ ({2,3} ∪ Z) ∪ ((𝒜 2 (20/2-1) \ ({2,3} ∪ Z)).image (fun x => 20-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 20 \ restrictedSumset P).card=2 → ({2,3} ∪ Z)={3,5,6,7} ∨ ({2,3} ∪ Z)={3,5,6,7,8} ∨ ({2,3} ∪ Z)={3,5,6,7,9} ∨ ({2,3} ∪ Z)={3,5,6,7,8,9} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6369,10 +6355,10 @@ def exceptional_cover_20_part_4 :
       !prefixValid 20 0 (prefixList 20 ([2, 3] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]] : List (List ℕ)).any (fun a => decide ([2, 3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 0 (by omega) [2, 3] [5, 6, 7, 8, 9] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6380,10 +6366,10 @@ def exceptional_cover_20_part_4 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_20_part_5 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
-    let P := ({0,1,20/2} : Finset ℕ) ∪ ({2,4} ∪ Z) ∪ ((Finset.Icc 2 (20/2-1) \ ({2,4} ∪ Z)).image (fun x => 20-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card=2 → ({2,4} ∪ Z)={3,5,6,7} ∨ ({2,4} ∪ Z)={3,5,6,7,8} ∨ ({2,4} ∪ Z)={3,5,6,7,9} ∨ ({2,4} ∪ Z)={3,5,6,7,8,9} := by
+    ∀ Z ∈ (𝒜 5 9).powerset,
+    let P := ({0,1,20/2} : Finset ℕ) ∪ ({2,4} ∪ Z) ∪ ((𝒜 2 (20/2-1) \ ({2,4} ∪ Z)).image (fun x => 20-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 20 \ restrictedSumset P).card=2 → ({2,4} ∪ Z)={3,5,6,7} ∨ ({2,4} ∪ Z)={3,5,6,7,8} ∨ ({2,4} ∪ Z)={3,5,6,7,9} ∨ ({2,4} ∪ Z)={3,5,6,7,8,9} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6392,10 +6378,10 @@ def exceptional_cover_20_part_5 :
       !prefixValid 20 0 (prefixList 20 ([2, 4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]] : List (List ℕ)).any (fun a => decide ([2, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 0 (by omega) [2, 4] [5, 6, 7, 8, 9] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6403,10 +6389,10 @@ def exceptional_cover_20_part_5 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_20_part_6 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
-    let P := ({0,1,20/2} : Finset ℕ) ∪ ({3,4} ∪ Z) ∪ ((Finset.Icc 2 (20/2-1) \ ({3,4} ∪ Z)).image (fun x => 20-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card=2 → ({3,4} ∪ Z)={3,5,6,7} ∨ ({3,4} ∪ Z)={3,5,6,7,8} ∨ ({3,4} ∪ Z)={3,5,6,7,9} ∨ ({3,4} ∪ Z)={3,5,6,7,8,9} := by
+    ∀ Z ∈ (𝒜 5 9).powerset,
+    let P := ({0,1,20/2} : Finset ℕ) ∪ ({3,4} ∪ Z) ∪ ((𝒜 2 (20/2-1) \ ({3,4} ∪ Z)).image (fun x => 20-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 20 \ restrictedSumset P).card=2 → ({3,4} ∪ Z)={3,5,6,7} ∨ ({3,4} ∪ Z)={3,5,6,7,8} ∨ ({3,4} ∪ Z)={3,5,6,7,9} ∨ ({3,4} ∪ Z)={3,5,6,7,8,9} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6415,10 +6401,10 @@ def exceptional_cover_20_part_6 :
       !prefixValid 20 0 (prefixList 20 ([3, 4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]] : List (List ℕ)).any (fun a => decide ([3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 0 (by omega) [3, 4] [5, 6, 7, 8, 9] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6426,10 +6412,10 @@ def exceptional_cover_20_part_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_20_part_7 :
-    ∀ Z ∈ (Finset.Icc 5 9).powerset,
-    let P := ({0,1,20/2} : Finset ℕ) ∪ ({2,3,4} ∪ Z) ∪ ((Finset.Icc 2 (20/2-1) \ ({2,3,4} ∪ Z)).image (fun x => 20-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card=2 → ({2,3,4} ∪ Z)={3,5,6,7} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8} ∨ ({2,3,4} ∪ Z)={3,5,6,7,9} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8,9} := by
+    ∀ Z ∈ (𝒜 5 9).powerset,
+    let P := ({0,1,20/2} : Finset ℕ) ∪ ({2,3,4} ∪ Z) ∪ ((𝒜 2 (20/2-1) \ ({2,3,4} ∪ Z)).image (fun x => 20-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 20 \ restrictedSumset P).card=2 → ({2,3,4} ∪ Z)={3,5,6,7} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8} ∨ ({2,3,4} ∪ Z)={3,5,6,7,9} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8,9} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6438,38 +6424,38 @@ def exceptional_cover_20_part_7 :
       !prefixValid 20 0 (prefixList 20 ([2, 3, 4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]] : List (List ℕ)).any (fun a => decide ([2, 3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = Finset.Icc 5 9 := by decide
+  have hd : ([5, 6, 7, 8, 9] : List ℕ).toFinset = 𝒜 5 9 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 20 0 (by omega) [2, 3, 4] [5, 6, 7, 8, 9] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 8, 9]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
 
 def exceptional_cover_20 :
-    ∀ Y ∈ (Finset.Icc 2 (20/2-1)).powerset,
-    let P := ({0,1,20/2} : Finset ℕ) ∪ Y ∪ ((Finset.Icc 2 (20/2-1) \ Y).image (fun x => 20-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 20 \ restrictedSumset P).card=2 → Y={3,5,6,7} ∨ Y={3,5,6,7,8} ∨ Y={3,5,6,7,9} ∨ Y={3,5,6,7,8,9} := by
+    ∀ Y ∈ (𝒜 2 (20/2-1)).powerset,
+    let P := ({0,1,20/2} : Finset ℕ) ∪ Y ∪ ((𝒜 2 (20/2-1) \ Y).image (fun x => 20-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 20 \ restrictedSumset P).card=2 → Y={3,5,6,7} ∨ Y={3,5,6,7,8} ∨ Y={3,5,6,7,9} ∨ Y={3,5,6,7,8,9} := by
   intro Y hY
-  let Z := Y ∩ Finset.Icc 5 9
-  have hZ : Z ∈ (Finset.Icc 5 9).powerset := Finset.mem_powerset.mpr Finset.inter_subset_right
-  have hsplit : Y=(Y ∩ Finset.Icc 2 4) ∪ Z := by
+  let Z := Y ∩ 𝒜 5 9
+  have hZ : Z ∈ (𝒜 5 9).powerset := 𝒠.mpr 𝒴
+  have hsplit : Y=(Y ∩ 𝒜 2 4) ∪ Z := by
     ext x
     constructor
     · intro hx
-      have hi := Finset.mem_Icc.mp (Finset.mem_powerset.mp hY hx)
+      have hi := 𝒞.mp (𝒠.mp hY hx)
       by_cases hx4 : x ≤ 4
-      · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
+      · exact 𝒻 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
+      · exact 𝒷 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
     · intro hx
-      rcases Finset.mem_union.mp hx with hh | hh
-      · exact (Finset.mem_inter.mp hh).1
-      · exact (Finset.mem_inter.mp hh).1
+      rcases 𝒵.mp hx with hh | hh
+      · exact (𝒣.mp hh).1
+      · exact (𝒣.mp hh).1
   rw [hsplit]
-  have hlow : (Y ∩ Finset.Icc 2 4) ∈ (Finset.Icc 2 4).powerset :=
-    Finset.mem_powerset.mpr Finset.inter_subset_right
-  generalize hH : Y ∩ Finset.Icc 2 4=H at hlow ⊢
+  have hlow : (Y ∩ 𝒜 2 4) ∈ (𝒜 2 4).powerset :=
+    𝒠.mpr 𝒴
+  generalize hH : Y ∩ 𝒜 2 4=H at hlow ⊢
   fin_cases hlow
   all_goals first
     | exact exceptional_cover_20_part_0 Z hZ
@@ -6484,25 +6470,25 @@ def exceptional_cover_20 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_20_0 :
-    ∀ delta ∈ Finset.Icc 2 (20+1),
+    ∀ delta ∈ 𝒜 2 (20+1),
     let P := ({0,1,3,5,6,7,10,11,12,16,18} : Finset ℕ)
     let T := (if delta=2 then {4,6,15,16,17} else if delta=3 then {1,2,16,17,18} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 20 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 20 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 20).all (fun delta => traceValid 20 delta 2 [0, 1, 3, 5, 6, 7, 10, 11, 12, 16, 18] (if delta=2 then [4,6,15,16,17] else if delta=3 then [1,2,16,17,18] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 20).all (fun delta => traceValid 20 delta 2 [0, 1, 3, 5, 6, 7, 10, 11, 12, 16, 18] (if delta=2 then [4,6,15,16,17] else if delta=3 then [1,2,16,17,18] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 20 delta 2 [0, 1, 3, 5, 6, 7, 10, 11, 12, 16, 18] (if delta=2 then [4,6,15,16,17] else if delta=3 then [1,2,16,17,18] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -6512,25 +6498,25 @@ def exceptional_trace_20_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_20_1 :
-    ∀ delta ∈ Finset.Icc 2 (20+1),
+    ∀ delta ∈ 𝒜 2 (20+1),
     let P := ({0,1,3,5,6,7,8,10,11,16,18} : Finset ℕ)
     let T := (if delta=2 then {4,6,14,15,16} else if delta=3 then {1,2,15,16,17} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 20 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 20 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 20).all (fun delta => traceValid 20 delta 2 [0, 1, 3, 5, 6, 7, 8, 10, 11, 16, 18] (if delta=2 then [4,6,14,15,16] else if delta=3 then [1,2,15,16,17] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 20).all (fun delta => traceValid 20 delta 2 [0, 1, 3, 5, 6, 7, 8, 10, 11, 16, 18] (if delta=2 then [4,6,14,15,16] else if delta=3 then [1,2,15,16,17] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 20 delta 2 [0, 1, 3, 5, 6, 7, 8, 10, 11, 16, 18] (if delta=2 then [4,6,14,15,16] else if delta=3 then [1,2,15,16,17] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -6540,25 +6526,25 @@ def exceptional_trace_20_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_20_2 :
-    ∀ delta ∈ Finset.Icc 2 (20+1),
+    ∀ delta ∈ 𝒜 2 (20+1),
     let P := ({0,1,3,5,6,7,9,10,12,16,18} : Finset ℕ)
     let T := (if delta=2 then {4,6,15,16,17} else if delta=3 then {1,2,16,17,18} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 20 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 20 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 20).all (fun delta => traceValid 20 delta 2 [0, 1, 3, 5, 6, 7, 9, 10, 12, 16, 18] (if delta=2 then [4,6,15,16,17] else if delta=3 then [1,2,16,17,18] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 20).all (fun delta => traceValid 20 delta 2 [0, 1, 3, 5, 6, 7, 9, 10, 12, 16, 18] (if delta=2 then [4,6,15,16,17] else if delta=3 then [1,2,16,17,18] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 20 delta 2 [0, 1, 3, 5, 6, 7, 9, 10, 12, 16, 18] (if delta=2 then [4,6,15,16,17] else if delta=3 then [1,2,16,17,18] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -6568,25 +6554,25 @@ def exceptional_trace_20_2 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_20_3 :
-    ∀ delta ∈ Finset.Icc 2 (20+1),
+    ∀ delta ∈ 𝒜 2 (20+1),
     let P := ({0,1,3,5,6,7,8,9,10,16,18} : Finset ℕ)
     let T := (if delta=2 then {4,6,13,14,15} else if delta=3 then {1,2,14,15,16} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 20 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 20 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 20).all (fun delta => traceValid 20 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 10, 16, 18] (if delta=2 then [4,6,13,14,15] else if delta=3 then [1,2,14,15,16] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 20).all (fun delta => traceValid 20 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 10, 16, 18] (if delta=2 then [4,6,13,14,15] else if delta=3 then [1,2,14,15,16] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 20 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 10, 16, 18] (if delta=2 then [4,6,13,14,15] else if delta=3 then [1,2,14,15,16] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -6595,13 +6581,13 @@ def exceptional_trace_20_3 :
 
 set_option maxHeartbeats 2000000 in
 def exceptional_certificate_20 (Y P E : Finset ℕ) (delta : ℕ)
-    (hY : Y ∈ (Finset.Icc 2 (20/2-1)).powerset)
-    (hP : P=({0,1,20/2} : Finset ℕ) ∪ Y ∪ ((Finset.Icc 2 (20/2-1) \ Y).image (fun x => 20-x))) (hvalid : (∀ t ∈ Finset.range (20+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧ (Finset.Icc 1 20 \ restrictedSumset P).card=2)
-    (hd : delta ∈ Finset.Icc 2 (20+1))
-    (hE : E ⊆ Finset.Icc 1 20 \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
-    (hs : ∀ x ∈ (Finset.Icc 1 20 \ P.image (fun x => delta+x)) \ E,
-      ∀ y ∈ (Finset.Icc 1 20 \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
+    (hY : Y ∈ (𝒜 2 (20/2-1)).powerset)
+    (hP : P=({0,1,20/2} : Finset ℕ) ∪ Y ∪ ((𝒜 2 (20/2-1) \ Y).image (fun x => 20-x))) (hvalid : (∀ t ∈ 𝒡 (20+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧ (𝒜 1 20 \ restrictedSumset P).card=2)
+    (hd : delta ∈ 𝒜 2 (20+1))
+    (hE : E ⊆ 𝒜 1 20 \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
+    (hs : ∀ x ∈ (𝒜 1 20 \ P.image (fun x => delta+x)) \ E,
+      ∀ y ∈ (𝒜 1 20 \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
     False := by
   have hh := exceptional_cover_20 Y hY
   dsimp only at hh
@@ -6628,10 +6614,10 @@ def exceptional_certificate_20 (Y P E : Finset ℕ) (delta : ℕ)
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_22_part_0 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
-    let P := ({0,1,22/2} : Finset ℕ) ∪ (∅ ∪ Z) ∪ ((Finset.Icc 2 (22/2-1) \ (∅ ∪ Z)).image (fun x => 22-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card=2 → (∅ ∪ Z)={3,5,6,7} ∨ (∅ ∪ Z)={3,5,6,7,8} ∨ (∅ ∪ Z)={3,5,6,7,9} ∨ (∅ ∪ Z)={3,5,6,7,10} ∨ (∅ ∪ Z)={3,5,6,7,8,9} ∨ (∅ ∪ Z)={3,5,6,7,8,10} ∨ (∅ ∪ Z)={3,5,6,7,9,10} ∨ (∅ ∪ Z)={3,5,6,7,8,9,10} := by
+    ∀ Z ∈ (𝒜 5 10).powerset,
+    let P := ({0,1,22/2} : Finset ℕ) ∪ (∅ ∪ Z) ∪ ((𝒜 2 (22/2-1) \ (∅ ∪ Z)).image (fun x => 22-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 22 \ restrictedSumset P).card=2 → (∅ ∪ Z)={3,5,6,7} ∨ (∅ ∪ Z)={3,5,6,7,8} ∨ (∅ ∪ Z)={3,5,6,7,9} ∨ (∅ ∪ Z)={3,5,6,7,10} ∨ (∅ ∪ Z)={3,5,6,7,8,9} ∨ (∅ ∪ Z)={3,5,6,7,8,10} ∨ (∅ ∪ Z)={3,5,6,7,9,10} ∨ (∅ ∪ Z)={3,5,6,7,8,9,10} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6640,10 +6626,10 @@ def exceptional_cover_22_part_0 :
       !prefixValid 22 0 (prefixList 22 ([] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]] : List (List ℕ)).any (fun a => decide ([] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 0 (by omega) [] [5, 6, 7, 8, 9, 10] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6651,10 +6637,10 @@ def exceptional_cover_22_part_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_22_part_1 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
-    let P := ({0,1,22/2} : Finset ℕ) ∪ ({2} ∪ Z) ∪ ((Finset.Icc 2 (22/2-1) \ ({2} ∪ Z)).image (fun x => 22-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card=2 → ({2} ∪ Z)={3,5,6,7} ∨ ({2} ∪ Z)={3,5,6,7,8} ∨ ({2} ∪ Z)={3,5,6,7,9} ∨ ({2} ∪ Z)={3,5,6,7,10} ∨ ({2} ∪ Z)={3,5,6,7,8,9} ∨ ({2} ∪ Z)={3,5,6,7,8,10} ∨ ({2} ∪ Z)={3,5,6,7,9,10} ∨ ({2} ∪ Z)={3,5,6,7,8,9,10} := by
+    ∀ Z ∈ (𝒜 5 10).powerset,
+    let P := ({0,1,22/2} : Finset ℕ) ∪ ({2} ∪ Z) ∪ ((𝒜 2 (22/2-1) \ ({2} ∪ Z)).image (fun x => 22-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 22 \ restrictedSumset P).card=2 → ({2} ∪ Z)={3,5,6,7} ∨ ({2} ∪ Z)={3,5,6,7,8} ∨ ({2} ∪ Z)={3,5,6,7,9} ∨ ({2} ∪ Z)={3,5,6,7,10} ∨ ({2} ∪ Z)={3,5,6,7,8,9} ∨ ({2} ∪ Z)={3,5,6,7,8,10} ∨ ({2} ∪ Z)={3,5,6,7,9,10} ∨ ({2} ∪ Z)={3,5,6,7,8,9,10} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6663,10 +6649,10 @@ def exceptional_cover_22_part_1 :
       !prefixValid 22 0 (prefixList 22 ([2] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]] : List (List ℕ)).any (fun a => decide ([2] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 0 (by omega) [2] [5, 6, 7, 8, 9, 10] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6674,10 +6660,10 @@ def exceptional_cover_22_part_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_22_part_2 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
-    let P := ({0,1,22/2} : Finset ℕ) ∪ ({3} ∪ Z) ∪ ((Finset.Icc 2 (22/2-1) \ ({3} ∪ Z)).image (fun x => 22-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card=2 → ({3} ∪ Z)={3,5,6,7} ∨ ({3} ∪ Z)={3,5,6,7,8} ∨ ({3} ∪ Z)={3,5,6,7,9} ∨ ({3} ∪ Z)={3,5,6,7,10} ∨ ({3} ∪ Z)={3,5,6,7,8,9} ∨ ({3} ∪ Z)={3,5,6,7,8,10} ∨ ({3} ∪ Z)={3,5,6,7,9,10} ∨ ({3} ∪ Z)={3,5,6,7,8,9,10} := by
+    ∀ Z ∈ (𝒜 5 10).powerset,
+    let P := ({0,1,22/2} : Finset ℕ) ∪ ({3} ∪ Z) ∪ ((𝒜 2 (22/2-1) \ ({3} ∪ Z)).image (fun x => 22-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 22 \ restrictedSumset P).card=2 → ({3} ∪ Z)={3,5,6,7} ∨ ({3} ∪ Z)={3,5,6,7,8} ∨ ({3} ∪ Z)={3,5,6,7,9} ∨ ({3} ∪ Z)={3,5,6,7,10} ∨ ({3} ∪ Z)={3,5,6,7,8,9} ∨ ({3} ∪ Z)={3,5,6,7,8,10} ∨ ({3} ∪ Z)={3,5,6,7,9,10} ∨ ({3} ∪ Z)={3,5,6,7,8,9,10} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6686,10 +6672,10 @@ def exceptional_cover_22_part_2 :
       !prefixValid 22 0 (prefixList 22 ([3] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]] : List (List ℕ)).any (fun a => decide ([3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 0 (by omega) [3] [5, 6, 7, 8, 9, 10] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6697,10 +6683,10 @@ def exceptional_cover_22_part_2 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_22_part_3 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
-    let P := ({0,1,22/2} : Finset ℕ) ∪ ({4} ∪ Z) ∪ ((Finset.Icc 2 (22/2-1) \ ({4} ∪ Z)).image (fun x => 22-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card=2 → ({4} ∪ Z)={3,5,6,7} ∨ ({4} ∪ Z)={3,5,6,7,8} ∨ ({4} ∪ Z)={3,5,6,7,9} ∨ ({4} ∪ Z)={3,5,6,7,10} ∨ ({4} ∪ Z)={3,5,6,7,8,9} ∨ ({4} ∪ Z)={3,5,6,7,8,10} ∨ ({4} ∪ Z)={3,5,6,7,9,10} ∨ ({4} ∪ Z)={3,5,6,7,8,9,10} := by
+    ∀ Z ∈ (𝒜 5 10).powerset,
+    let P := ({0,1,22/2} : Finset ℕ) ∪ ({4} ∪ Z) ∪ ((𝒜 2 (22/2-1) \ ({4} ∪ Z)).image (fun x => 22-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 22 \ restrictedSumset P).card=2 → ({4} ∪ Z)={3,5,6,7} ∨ ({4} ∪ Z)={3,5,6,7,8} ∨ ({4} ∪ Z)={3,5,6,7,9} ∨ ({4} ∪ Z)={3,5,6,7,10} ∨ ({4} ∪ Z)={3,5,6,7,8,9} ∨ ({4} ∪ Z)={3,5,6,7,8,10} ∨ ({4} ∪ Z)={3,5,6,7,9,10} ∨ ({4} ∪ Z)={3,5,6,7,8,9,10} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6709,10 +6695,10 @@ def exceptional_cover_22_part_3 :
       !prefixValid 22 0 (prefixList 22 ([4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]] : List (List ℕ)).any (fun a => decide ([4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 0 (by omega) [4] [5, 6, 7, 8, 9, 10] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6720,10 +6706,10 @@ def exceptional_cover_22_part_3 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_22_part_4 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
-    let P := ({0,1,22/2} : Finset ℕ) ∪ ({2,3} ∪ Z) ∪ ((Finset.Icc 2 (22/2-1) \ ({2,3} ∪ Z)).image (fun x => 22-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card=2 → ({2,3} ∪ Z)={3,5,6,7} ∨ ({2,3} ∪ Z)={3,5,6,7,8} ∨ ({2,3} ∪ Z)={3,5,6,7,9} ∨ ({2,3} ∪ Z)={3,5,6,7,10} ∨ ({2,3} ∪ Z)={3,5,6,7,8,9} ∨ ({2,3} ∪ Z)={3,5,6,7,8,10} ∨ ({2,3} ∪ Z)={3,5,6,7,9,10} ∨ ({2,3} ∪ Z)={3,5,6,7,8,9,10} := by
+    ∀ Z ∈ (𝒜 5 10).powerset,
+    let P := ({0,1,22/2} : Finset ℕ) ∪ ({2,3} ∪ Z) ∪ ((𝒜 2 (22/2-1) \ ({2,3} ∪ Z)).image (fun x => 22-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 22 \ restrictedSumset P).card=2 → ({2,3} ∪ Z)={3,5,6,7} ∨ ({2,3} ∪ Z)={3,5,6,7,8} ∨ ({2,3} ∪ Z)={3,5,6,7,9} ∨ ({2,3} ∪ Z)={3,5,6,7,10} ∨ ({2,3} ∪ Z)={3,5,6,7,8,9} ∨ ({2,3} ∪ Z)={3,5,6,7,8,10} ∨ ({2,3} ∪ Z)={3,5,6,7,9,10} ∨ ({2,3} ∪ Z)={3,5,6,7,8,9,10} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6732,10 +6718,10 @@ def exceptional_cover_22_part_4 :
       !prefixValid 22 0 (prefixList 22 ([2, 3] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]] : List (List ℕ)).any (fun a => decide ([2, 3] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 0 (by omega) [2, 3] [5, 6, 7, 8, 9, 10] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6743,10 +6729,10 @@ def exceptional_cover_22_part_4 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_22_part_5 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
-    let P := ({0,1,22/2} : Finset ℕ) ∪ ({2,4} ∪ Z) ∪ ((Finset.Icc 2 (22/2-1) \ ({2,4} ∪ Z)).image (fun x => 22-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card=2 → ({2,4} ∪ Z)={3,5,6,7} ∨ ({2,4} ∪ Z)={3,5,6,7,8} ∨ ({2,4} ∪ Z)={3,5,6,7,9} ∨ ({2,4} ∪ Z)={3,5,6,7,10} ∨ ({2,4} ∪ Z)={3,5,6,7,8,9} ∨ ({2,4} ∪ Z)={3,5,6,7,8,10} ∨ ({2,4} ∪ Z)={3,5,6,7,9,10} ∨ ({2,4} ∪ Z)={3,5,6,7,8,9,10} := by
+    ∀ Z ∈ (𝒜 5 10).powerset,
+    let P := ({0,1,22/2} : Finset ℕ) ∪ ({2,4} ∪ Z) ∪ ((𝒜 2 (22/2-1) \ ({2,4} ∪ Z)).image (fun x => 22-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 22 \ restrictedSumset P).card=2 → ({2,4} ∪ Z)={3,5,6,7} ∨ ({2,4} ∪ Z)={3,5,6,7,8} ∨ ({2,4} ∪ Z)={3,5,6,7,9} ∨ ({2,4} ∪ Z)={3,5,6,7,10} ∨ ({2,4} ∪ Z)={3,5,6,7,8,9} ∨ ({2,4} ∪ Z)={3,5,6,7,8,10} ∨ ({2,4} ∪ Z)={3,5,6,7,9,10} ∨ ({2,4} ∪ Z)={3,5,6,7,8,9,10} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6755,10 +6741,10 @@ def exceptional_cover_22_part_5 :
       !prefixValid 22 0 (prefixList 22 ([2, 4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]] : List (List ℕ)).any (fun a => decide ([2, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 0 (by omega) [2, 4] [5, 6, 7, 8, 9, 10] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6766,10 +6752,10 @@ def exceptional_cover_22_part_5 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_22_part_6 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
-    let P := ({0,1,22/2} : Finset ℕ) ∪ ({3,4} ∪ Z) ∪ ((Finset.Icc 2 (22/2-1) \ ({3,4} ∪ Z)).image (fun x => 22-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card=2 → ({3,4} ∪ Z)={3,5,6,7} ∨ ({3,4} ∪ Z)={3,5,6,7,8} ∨ ({3,4} ∪ Z)={3,5,6,7,9} ∨ ({3,4} ∪ Z)={3,5,6,7,10} ∨ ({3,4} ∪ Z)={3,5,6,7,8,9} ∨ ({3,4} ∪ Z)={3,5,6,7,8,10} ∨ ({3,4} ∪ Z)={3,5,6,7,9,10} ∨ ({3,4} ∪ Z)={3,5,6,7,8,9,10} := by
+    ∀ Z ∈ (𝒜 5 10).powerset,
+    let P := ({0,1,22/2} : Finset ℕ) ∪ ({3,4} ∪ Z) ∪ ((𝒜 2 (22/2-1) \ ({3,4} ∪ Z)).image (fun x => 22-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 22 \ restrictedSumset P).card=2 → ({3,4} ∪ Z)={3,5,6,7} ∨ ({3,4} ∪ Z)={3,5,6,7,8} ∨ ({3,4} ∪ Z)={3,5,6,7,9} ∨ ({3,4} ∪ Z)={3,5,6,7,10} ∨ ({3,4} ∪ Z)={3,5,6,7,8,9} ∨ ({3,4} ∪ Z)={3,5,6,7,8,10} ∨ ({3,4} ∪ Z)={3,5,6,7,9,10} ∨ ({3,4} ∪ Z)={3,5,6,7,8,9,10} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6778,10 +6764,10 @@ def exceptional_cover_22_part_6 :
       !prefixValid 22 0 (prefixList 22 ([3, 4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]] : List (List ℕ)).any (fun a => decide ([3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 0 (by omega) [3, 4] [5, 6, 7, 8, 9, 10] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
@@ -6789,10 +6775,10 @@ def exceptional_cover_22_part_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_cover_22_part_7 :
-    ∀ Z ∈ (Finset.Icc 5 10).powerset,
-    let P := ({0,1,22/2} : Finset ℕ) ∪ ({2,3,4} ∪ Z) ∪ ((Finset.Icc 2 (22/2-1) \ ({2,3,4} ∪ Z)).image (fun x => 22-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card=2 → ({2,3,4} ∪ Z)={3,5,6,7} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8} ∨ ({2,3,4} ∪ Z)={3,5,6,7,9} ∨ ({2,3,4} ∪ Z)={3,5,6,7,10} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8,9} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8,10} ∨ ({2,3,4} ∪ Z)={3,5,6,7,9,10} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8,9,10} := by
+    ∀ Z ∈ (𝒜 5 10).powerset,
+    let P := ({0,1,22/2} : Finset ℕ) ∪ ({2,3,4} ∪ Z) ∪ ((𝒜 2 (22/2-1) \ ({2,3,4} ∪ Z)).image (fun x => 22-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 22 \ restrictedSumset P).card=2 → ({2,3,4} ∪ Z)={3,5,6,7} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8} ∨ ({2,3,4} ∪ Z)={3,5,6,7,9} ∨ ({2,3,4} ∪ Z)={3,5,6,7,10} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8,9} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8,10} ∨ ({2,3,4} ∪ Z)={3,5,6,7,9,10} ∨ ({2,3,4} ∪ Z)={3,5,6,7,8,9,10} := by
   intro Z hZ
   dsimp only
   intro hv
@@ -6801,38 +6787,38 @@ def exceptional_cover_22_part_7 :
       !prefixValid 22 0 (prefixList 22 ([2, 3, 4] ++ y)) ||
         ([[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]] : List (List ℕ)).any (fun a => decide ([2, 3, 4] ++ y = a))) = true := by
     decide +kernel
-  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = Finset.Icc 5 10 := by decide
+  have hd : ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset = 𝒜 5 10 := by decide
   have hz : Z ⊆ ([5, 6, 7, 8, 9, 10] : List ℕ).toFinset := by
     rw [hd]
-    exact Finset.mem_powerset.mp hZ
+    exact 𝒠.mp hZ
   have hh := prefix_cover_from_list 22 0 (by omega) [2, 3, 4] [5, 6, 7, 8, 9, 10] [[3, 5, 6, 7], [3, 5, 6, 7, 8], [3, 5, 6, 7, 9], [3, 5, 6, 7, 10], [3, 5, 6, 7, 8, 9], [3, 5, 6, 7, 8, 10], [3, 5, 6, 7, 9, 10], [3, 5, 6, 7, 8, 9, 10]]
     hc Z hz (by simpa using hv_reordered)
   simpa using hh
 
 def exceptional_cover_22 :
-    ∀ Y ∈ (Finset.Icc 2 (22/2-1)).powerset,
-    let P := ({0,1,22/2} : Finset ℕ) ∪ Y ∪ ((Finset.Icc 2 (22/2-1) \ Y).image (fun x => 22-x))
-    P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧
-      (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧ (Finset.Icc 1 22 \ restrictedSumset P).card=2 → Y={3,5,6,7} ∨ Y={3,5,6,7,8} ∨ Y={3,5,6,7,9} ∨ Y={3,5,6,7,10} ∨ Y={3,5,6,7,8,9} ∨ Y={3,5,6,7,8,10} ∨ Y={3,5,6,7,9,10} ∨ Y={3,5,6,7,8,9,10} := by
+    ∀ Y ∈ (𝒜 2 (22/2-1)).powerset,
+    let P := ({0,1,22/2} : Finset ℕ) ∪ Y ∪ ((𝒜 2 (22/2-1) \ Y).image (fun x => 22-x))
+    P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧
+      (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧ (𝒜 1 22 \ restrictedSumset P).card=2 → Y={3,5,6,7} ∨ Y={3,5,6,7,8} ∨ Y={3,5,6,7,9} ∨ Y={3,5,6,7,10} ∨ Y={3,5,6,7,8,9} ∨ Y={3,5,6,7,8,10} ∨ Y={3,5,6,7,9,10} ∨ Y={3,5,6,7,8,9,10} := by
   intro Y hY
-  let Z := Y ∩ Finset.Icc 5 10
-  have hZ : Z ∈ (Finset.Icc 5 10).powerset := Finset.mem_powerset.mpr Finset.inter_subset_right
-  have hsplit : Y=(Y ∩ Finset.Icc 2 4) ∪ Z := by
+  let Z := Y ∩ 𝒜 5 10
+  have hZ : Z ∈ (𝒜 5 10).powerset := 𝒠.mpr 𝒴
+  have hsplit : Y=(Y ∩ 𝒜 2 4) ∪ Z := by
     ext x
     constructor
     · intro hx
-      have hi := Finset.mem_Icc.mp (Finset.mem_powerset.mp hY hx)
+      have hi := 𝒞.mp (𝒠.mp hY hx)
       by_cases hx4 : x ≤ 4
-      · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hx,Finset.mem_Icc.mpr (by omega)⟩)
+      · exact 𝒻 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
+      · exact 𝒷 _ (𝒣.mpr ⟨hx,𝒞.mpr (by omega)⟩)
     · intro hx
-      rcases Finset.mem_union.mp hx with hh | hh
-      · exact (Finset.mem_inter.mp hh).1
-      · exact (Finset.mem_inter.mp hh).1
+      rcases 𝒵.mp hx with hh | hh
+      · exact (𝒣.mp hh).1
+      · exact (𝒣.mp hh).1
   rw [hsplit]
-  have hlow : (Y ∩ Finset.Icc 2 4) ∈ (Finset.Icc 2 4).powerset :=
-    Finset.mem_powerset.mpr Finset.inter_subset_right
-  generalize hH : Y ∩ Finset.Icc 2 4=H at hlow ⊢
+  have hlow : (Y ∩ 𝒜 2 4) ∈ (𝒜 2 4).powerset :=
+    𝒠.mpr 𝒴
+  generalize hH : Y ∩ 𝒜 2 4=H at hlow ⊢
   fin_cases hlow
   all_goals first
     | exact exceptional_cover_22_part_0 Z hZ
@@ -6847,25 +6833,25 @@ def exceptional_cover_22 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_22_0 :
-    ∀ delta ∈ Finset.Icc 2 (22+1),
+    ∀ delta ∈ 𝒜 2 (22+1),
     let P := ({0,1,3,5,6,7,11,12,13,14,18,20} : Finset ℕ)
     let T := (if delta=2 then {4,6,10,11,12} else if delta=3 then {1,2,11,12,13} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else if delta=21 then {1,2,3,4,5} else if delta=22 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 22 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 22 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 11, 12, 13, 14, 18, 20] (if delta=2 then [4,6,10,11,12] else if delta=3 then [1,2,11,12,13] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 11, 12, 13, 14, 18, 20] (if delta=2 then [4,6,10,11,12] else if delta=3 then [1,2,11,12,13] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 22 delta 2 [0, 1, 3, 5, 6, 7, 11, 12, 13, 14, 18, 20] (if delta=2 then [4,6,10,11,12] else if delta=3 then [1,2,11,12,13] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -6875,25 +6861,25 @@ def exceptional_trace_22_0 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_22_1 :
-    ∀ delta ∈ Finset.Icc 2 (22+1),
+    ∀ delta ∈ 𝒜 2 (22+1),
     let P := ({0,1,3,5,6,7,8,11,12,13,18,20} : Finset ℕ)
     let T := (if delta=2 then {4,6,16,17,18} else if delta=3 then {1,2,17,18,19} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else if delta=21 then {1,2,3,4,5} else if delta=22 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 22 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 22 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 11, 12, 13, 18, 20] (if delta=2 then [4,6,16,17,18] else if delta=3 then [1,2,17,18,19] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 11, 12, 13, 18, 20] (if delta=2 then [4,6,16,17,18] else if delta=3 then [1,2,17,18,19] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 11, 12, 13, 18, 20] (if delta=2 then [4,6,16,17,18] else if delta=3 then [1,2,17,18,19] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -6903,25 +6889,25 @@ def exceptional_trace_22_1 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_22_2 :
-    ∀ delta ∈ Finset.Icc 2 (22+1),
+    ∀ delta ∈ 𝒜 2 (22+1),
     let P := ({0,1,3,5,6,7,9,11,12,14,18,20} : Finset ℕ)
     let T := (if delta=2 then {4,6,17,18,19} else if delta=3 then {1,2,18,19,20} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else if delta=21 then {1,2,3,4,5} else if delta=22 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 22 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 22 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 9, 11, 12, 14, 18, 20] (if delta=2 then [4,6,17,18,19] else if delta=3 then [1,2,18,19,20] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 9, 11, 12, 14, 18, 20] (if delta=2 then [4,6,17,18,19] else if delta=3 then [1,2,18,19,20] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 22 delta 2 [0, 1, 3, 5, 6, 7, 9, 11, 12, 14, 18, 20] (if delta=2 then [4,6,17,18,19] else if delta=3 then [1,2,18,19,20] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -6931,25 +6917,25 @@ def exceptional_trace_22_2 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_22_3 :
-    ∀ delta ∈ Finset.Icc 2 (22+1),
+    ∀ delta ∈ 𝒜 2 (22+1),
     let P := ({0,1,3,5,6,7,10,11,13,14,18,20} : Finset ℕ)
     let T := (if delta=2 then {4,6,17,18,19} else if delta=3 then {1,2,18,19,20} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else if delta=21 then {1,2,3,4,5} else if delta=22 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 22 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 22 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 10, 11, 13, 14, 18, 20] (if delta=2 then [4,6,17,18,19] else if delta=3 then [1,2,18,19,20] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 10, 11, 13, 14, 18, 20] (if delta=2 then [4,6,17,18,19] else if delta=3 then [1,2,18,19,20] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 22 delta 2 [0, 1, 3, 5, 6, 7, 10, 11, 13, 14, 18, 20] (if delta=2 then [4,6,17,18,19] else if delta=3 then [1,2,18,19,20] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -6959,25 +6945,25 @@ def exceptional_trace_22_3 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_22_4 :
-    ∀ delta ∈ Finset.Icc 2 (22+1),
+    ∀ delta ∈ 𝒜 2 (22+1),
     let P := ({0,1,3,5,6,7,8,9,11,12,18,20} : Finset ℕ)
     let T := (if delta=2 then {4,6,15,16,17} else if delta=3 then {1,2,16,17,18} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else if delta=21 then {1,2,3,4,5} else if delta=22 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 22 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 22 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 11, 12, 18, 20] (if delta=2 then [4,6,15,16,17] else if delta=3 then [1,2,16,17,18] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 11, 12, 18, 20] (if delta=2 then [4,6,15,16,17] else if delta=3 then [1,2,16,17,18] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 11, 12, 18, 20] (if delta=2 then [4,6,15,16,17] else if delta=3 then [1,2,16,17,18] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -6987,25 +6973,25 @@ def exceptional_trace_22_4 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_22_5 :
-    ∀ delta ∈ Finset.Icc 2 (22+1),
+    ∀ delta ∈ 𝒜 2 (22+1),
     let P := ({0,1,3,5,6,7,8,10,11,13,18,20} : Finset ℕ)
     let T := (if delta=2 then {4,6,16,17,18} else if delta=3 then {1,2,17,18,19} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else if delta=21 then {1,2,3,4,5} else if delta=22 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 22 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 22 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 10, 11, 13, 18, 20] (if delta=2 then [4,6,16,17,18] else if delta=3 then [1,2,17,18,19] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 10, 11, 13, 18, 20] (if delta=2 then [4,6,16,17,18] else if delta=3 then [1,2,17,18,19] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 10, 11, 13, 18, 20] (if delta=2 then [4,6,16,17,18] else if delta=3 then [1,2,17,18,19] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -7015,25 +7001,25 @@ def exceptional_trace_22_5 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_22_6 :
-    ∀ delta ∈ Finset.Icc 2 (22+1),
+    ∀ delta ∈ 𝒜 2 (22+1),
     let P := ({0,1,3,5,6,7,9,10,11,14,18,20} : Finset ℕ)
     let T := (if delta=2 then {4,6,17,18,19} else if delta=3 then {1,2,18,19,20} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else if delta=21 then {1,2,3,4,5} else if delta=22 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 22 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 22 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 9, 10, 11, 14, 18, 20] (if delta=2 then [4,6,17,18,19] else if delta=3 then [1,2,18,19,20] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 9, 10, 11, 14, 18, 20] (if delta=2 then [4,6,17,18,19] else if delta=3 then [1,2,18,19,20] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 22 delta 2 [0, 1, 3, 5, 6, 7, 9, 10, 11, 14, 18, 20] (if delta=2 then [4,6,17,18,19] else if delta=3 then [1,2,18,19,20] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -7043,25 +7029,25 @@ def exceptional_trace_22_6 :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 10000000 in
 def exceptional_trace_22_7 :
-    ∀ delta ∈ Finset.Icc 2 (22+1),
+    ∀ delta ∈ 𝒜 2 (22+1),
     let P := ({0,1,3,5,6,7,8,9,10,11,18,20} : Finset ℕ)
     let T := (if delta=2 then {4,6,14,15,16} else if delta=3 then {1,2,15,16,17} else if delta=4 then {1,2,3,6,8} else if delta=5 then {1,2,3,7,9} else if delta=6 then {1,2,3,4,5} else if delta=7 then {1,2,3,4,5} else if delta=8 then {1,2,3,4,5} else if delta=9 then {1,2,3,4,5} else if delta=10 then {1,2,3,4,5} else if delta=11 then {1,2,3,4,5} else if delta=12 then {1,2,3,4,5} else if delta=13 then {1,2,3,4,5} else if delta=14 then {1,2,3,4,5} else if delta=15 then {1,2,3,4,5} else if delta=16 then {1,2,3,4,5} else if delta=17 then {1,2,3,4,5} else if delta=18 then {1,2,3,4,5} else if delta=19 then {1,2,3,4,5} else if delta=20 then {1,2,3,4,5} else if delta=21 then {1,2,3,4,5} else if delta=22 then {1,2,3,4,5} else {1,2,3,4,5} : Finset ℕ)
-    T ⊆ Finset.Icc 1 22 \ P.image (fun x => delta+x) ∧
+    T ⊆ 𝒜 1 22 \ P.image (fun x => delta+x) ∧
     ∀ F ∈ T.powerset, F.card ≤ 2 →
       (∀ x ∈ T \ F, ∀ y ∈ T \ F, x<y → x+3 ≤ y) →
       F.card=2 ∧ (False) := by
   intro delta hd
   dsimp only
-  have hall : (List.range' 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 18, 20] (if delta=2 then [4,6,14,15,16] else if delta=3 then [1,2,15,16,17] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
+  have hall : (𝒲 2 22).all (fun delta => traceValid 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 18, 20] (if delta=2 then [4,6,14,15,16] else if delta=3 then [1,2,15,16,17] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
       (if delta = 2 then [] else [])) = true := by
     decide +kernel
-  have hc := List.all_eq_true.mp hall delta (by
-    simp only [List.mem_range'_1]
-    have hh := Finset.mem_Icc.mp hd
+  have hc := 𝒪.mp hall delta (by
+    simp only [𝒬]
+    have hh := 𝒞.mp hd
     omega)
   have hh := trace_from_list 22 delta 2 [0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 18, 20] (if delta=2 then [4,6,14,15,16] else if delta=3 then [1,2,15,16,17] else if delta=4 then [1,2,3,6,8] else if delta=5 then [1,2,3,7,9] else if delta=6 then [1,2,3,4,5] else if delta=7 then [1,2,3,4,5] else if delta=8 then [1,2,3,4,5] else if delta=9 then [1,2,3,4,5] else if delta=10 then [1,2,3,4,5] else if delta=11 then [1,2,3,4,5] else if delta=12 then [1,2,3,4,5] else if delta=13 then [1,2,3,4,5] else if delta=14 then [1,2,3,4,5] else if delta=15 then [1,2,3,4,5] else if delta=16 then [1,2,3,4,5] else if delta=17 then [1,2,3,4,5] else if delta=18 then [1,2,3,4,5] else if delta=19 then [1,2,3,4,5] else if delta=20 then [1,2,3,4,5] else if delta=21 then [1,2,3,4,5] else if delta=22 then [1,2,3,4,5] else [1,2,3,4,5])
     (if delta = 2 then [] else []) hc
-  simp only [List.toFinset_cons, List.toFinset_nil, apply_ite List.toFinset] at hh
+  simp only [𝒧, 𝒩, apply_ite 𝒰] at hh
   refine ⟨hh.1, ?_⟩
   intro F hF hcard hspace
   obtain ⟨hcount, hallowed⟩ := hh.2 F hF hcard hspace
@@ -7070,13 +7056,13 @@ def exceptional_trace_22_7 :
 
 set_option maxHeartbeats 2000000 in
 def exceptional_certificate_22 (Y P E : Finset ℕ) (delta : ℕ)
-    (hY : Y ∈ (Finset.Icc 2 (22/2-1)).powerset)
-    (hP : P=({0,1,22/2} : Finset ℕ) ∪ Y ∪ ((Finset.Icc 2 (22/2-1) \ Y).image (fun x => 22-x))) (hvalid : (∀ t ∈ Finset.range (22+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card) ∧
-      P ∩ Finset.Icc 0 7={0,1,3,5,6,7} ∧ (Finset.Icc 1 22 \ restrictedSumset P).card=2)
-    (hd : delta ∈ Finset.Icc 2 (22+1))
-    (hE : E ⊆ Finset.Icc 1 22 \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
-    (hs : ∀ x ∈ (Finset.Icc 1 22 \ P.image (fun x => delta+x)) \ E,
-      ∀ y ∈ (Finset.Icc 1 22 \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
+    (hY : Y ∈ (𝒜 2 (22/2-1)).powerset)
+    (hP : P=({0,1,22/2} : Finset ℕ) ∪ Y ∪ ((𝒜 2 (22/2-1) \ Y).image (fun x => 22-x))) (hvalid : (∀ t ∈ 𝒡 (22+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card) ∧
+      P ∩ 𝒜 0 7={0,1,3,5,6,7} ∧ (𝒜 1 22 \ restrictedSumset P).card=2)
+    (hd : delta ∈ 𝒜 2 (22+1))
+    (hE : E ⊆ 𝒜 1 22 \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
+    (hs : ∀ x ∈ (𝒜 1 22 \ P.image (fun x => delta+x)) \ E,
+      ∀ y ∈ (𝒜 1 22 \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
     False := by
   have hh := exceptional_cover_22 Y hY
   dsimp only at hh
@@ -7118,26 +7104,26 @@ def exceptional_certificate_22 (Y P E : Finset ℕ) (delta : ℕ)
 
 def exceptional_patterns (b delta : ℕ) (P E Y : Finset ℕ)
     (hb : b=14 ∨ b=16 ∨ b=18 ∨ b=20 ∨ b=22)
-    (hY : Y ⊆ Finset.Icc 2 (b/2-1))
-    (hP : P={0,1,b/2} ∪ Y ∪ ((Finset.Icc 2 (b/2-1) \ Y).image (fun x => b-x)))
-    (hdense : ∀ t ∈ Finset.range (b+1), t+2  ≤  2*(P ∩ Finset.Icc 0 t).card)
-    (hprefix : P ∩ Finset.Icc 0 7={0,1,3,5,6,7})
-    (hholes : (Finset.Icc 1 b \ restrictedSumset P).card=2)
-    (hd : delta ∈ Finset.Icc 2 (b+1))
-    (hE : E ⊆ Finset.Icc 1 b \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
-    (hs : ∀ x ∈ (Finset.Icc 1 b \ P.image (fun x => delta+x)) \ E,
-      ∀ y ∈ (Finset.Icc 1 b \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
+    (hY : Y ⊆ 𝒜 2 (b/2-1))
+    (hP : P={0,1,b/2} ∪ Y ∪ ((𝒜 2 (b/2-1) \ Y).image (fun x => b-x)))
+    (hdense : ∀ t ∈ 𝒡 (b+1), t+2  ≤  2*(P ∩ 𝒜 0 t).card)
+    (hprefix : P ∩ 𝒜 0 7={0,1,3,5,6,7})
+    (hholes : (𝒜 1 b \ restrictedSumset P).card=2)
+    (hd : delta ∈ 𝒜 2 (b+1))
+    (hE : E ⊆ 𝒜 1 b \ P.image (fun x => delta+x)) (hEc : E.card ≤ 2)
+    (hs : ∀ x ∈ (𝒜 1 b \ P.image (fun x => delta+x)) \ E,
+      ∀ y ∈ (𝒜 1 b \ P.image (fun x => delta+x)) \ E, x<y → x+3 ≤ y) :
     b=14 ∧ delta=2 ∧ P={0,1,3,5,6,7,10,12} ∧ (E={4,11} ∨ E={6,11}) := by
   rcases hb with rfl | rfl | rfl | rfl | rfl
-  · exact ⟨rfl,exceptional_certificate_14 Y P E delta (Finset.mem_powerset.mpr hY)
+  · exact ⟨rfl,exceptional_certificate_14 Y P E delta (𝒠.mpr hY)
       hP ⟨hdense,hprefix,hholes⟩ hd hE hEc hs⟩
-  · exact False.elim (exceptional_certificate_16 Y P E delta (Finset.mem_powerset.mpr hY)
+  · exact False.elim (exceptional_certificate_16 Y P E delta (𝒠.mpr hY)
       hP ⟨hdense,hprefix,hholes⟩ hd hE hEc hs)
-  · exact False.elim (exceptional_certificate_18 Y P E delta (Finset.mem_powerset.mpr hY)
+  · exact False.elim (exceptional_certificate_18 Y P E delta (𝒠.mpr hY)
       hP ⟨hdense,hprefix,hholes⟩ hd hE hEc hs)
-  · exact False.elim (exceptional_certificate_20 Y P E delta (Finset.mem_powerset.mpr hY)
+  · exact False.elim (exceptional_certificate_20 Y P E delta (𝒠.mpr hY)
       hP ⟨hdense,hprefix,hholes⟩ hd hE hEc hs)
-  · exact False.elim (exceptional_certificate_22 Y P E delta (Finset.mem_powerset.mpr hY)
+  · exact False.elim (exceptional_certificate_22 Y P E delta (𝒠.mpr hY)
       hP ⟨hdense,hprefix,hholes⟩ hd hE hEc hs)
 
 def doubling_card_bound_fourteen (B : Finset ℕ) (b : ℕ) (hne : B.Nonempty)
@@ -7148,28 +7134,28 @@ def doubling_card_bound_fourteen (B : Finset ℕ) (b : ℕ) (hne : B.Nonempty)
       (∀ x ∈ D, 14 ≤ x ∧ x ≤ z) →
       (∀ x ∈ D, ∀ y ∈ D, x<y → 2*x+2 ≤ y) → 2^(c+3) ≤ z+2 := by
     intro c
-    induction c using Nat.strong_induction_on with
+    induction c using 𝓆 with
     | h c ih =>
       intro D hc hD z hz hspace
       let m := D.max' hD
       have hm : m ∈ D := D.max'_mem hD
       have hmz := hz m hm
-      have hec := Finset.card_erase_of_mem hm
-      have hcpos : 0 < c := by simpa only [hc] using Finset.card_pos.mpr hD
+      have hec := 𝒹 hm
+      have hcpos : 0 < c := by simpa only [hc] using 𝒽.mpr hD
       by_cases hc1 : c=1
       · rw [hc1]
         norm_num
         omega
-      · have hEn : (D.erase m).Nonempty := Finset.card_pos.mp (by omega)
+      · have hEn : (D.erase m).Nonempty := 𝒽.mp (by omega)
         have hrec := ih (D.erase m).card (by omega) (D.erase m) rfl hEn ((m-2)/2) (by
           intro x hx
-          have hxD := Finset.mem_of_mem_erase hx
-          have hxne := Finset.ne_of_mem_erase hx
+          have hxD := 𝒤 hx
+          have hxne := 𝒭 hx
           have hxm := D.le_max' x hxD
           have hstep := hspace x hxD m hm (by omega)
           exact ⟨(hz x hxD).1,by omega⟩) (by
           intro x hx y hy hxy
-          exact hspace x (Finset.mem_of_mem_erase hx) y (Finset.mem_of_mem_erase hy) hxy)
+          exact hspace x (𝒤 hx) y (𝒤 hy) hxy)
         have hpow : 2^(c+3)=2*2^((D.erase m).card+3) := by
           have he : c+3=((D.erase m).card+3)+1 := by omega
           rw [he,pow_succ]
@@ -7181,35 +7167,35 @@ def doubling_card_bound_fourteen (B : Finset ℕ) (b : ℕ) (hne : B.Nonempty)
 set_option maxHeartbeats 2000000 in
 def exceptional_many_holes (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.card=n)
     (h0 : 0 ∈ C) (hl : l ∉ C) (hNl : 2*n ≤ l)
-    (hdense : ∀ t ≤ 2*n-2, t+2 ≤ 2*(C ∩ Finset.Icc 0 t).card)
-    (hprefix : C ∩ Finset.Icc 0 7={0,1,3,5,6,7})
+    (hdense : ∀ t ≤ 2*n-2, t+2 ≤ 2*(C ∩ 𝒜 0 t).card)
+    (hprefix : C ∩ 𝒜 0 7={0,1,3,5,6,7})
     (heq : (restrictedSumset (insert l C)).card ≤ 3*n-3)
-    (hmany : 3 ≤ (Finset.Icc 1 (2*n-2) \ restrictedSumset C).card) : False := by
+    (hmany : 3 ≤ (𝒜 1 (2*n-2) \ restrictedSumset C).card) : False := by
   classical
-  let B := Finset.Icc 1 (2 * n - 2) \ restrictedSumset C
+  let B := 𝒜 1 (2 * n - 2) \ restrictedSumset C
   let H := (restrictedSumset C \ C.image (fun x => l + x)).filter (fun s => 2 * n - 2 < s)
   have hcount := outside_partition_count C (2 * n - 2) l hl (by omega)
   change (restrictedSumset (insert l C)).card + B.card = 2 * n - 2 + C.card + H.card at hcount
   have hH : H.card + 1  ≤  B.card := by omega
   have hBc : 3  ≤  B.card := hmany
   have hB (x : ℕ) (hx : x ∈ B) : 0 < x ∧ x  ≤  2 * n - 2 ∧ x ∉ restrictedSumset C := by
-    obtain ⟨hxI, hxS⟩ := Finset.mem_sdiff.mp hx
-    have hi := Finset.mem_Icc.mp hxI
+    obtain ⟨hxI, hxS⟩ := 𝒨.mp hx
+    have hi := 𝒞.mp hxI
     exact ⟨by omega, hi.2, hxS⟩
-  have hne : B.Nonempty := Finset.card_pos.mp (by omega)
+  have hne : B.Nonempty := 𝒽.mp (by omega)
   let d := B.max' hne
   have hdB : d ∈ B := B.max'_mem hne
   have hdi := hB d hdB
   let F := B.erase d
-  have hFc : F.card = B.card - 1 := Finset.card_erase_of_mem hdB
-  have hFne : F.Nonempty := Finset.card_pos.mp (by omega)
+  have hFc : F.card = B.card - 1 := 𝒹 hdB
+  have hFne : F.Nonempty := 𝒽.mp (by omega)
   let b := F.max' hFne
   have hbF : b ∈ F := F.max'_mem hFne
-  have hbB : b ∈ B := Finset.mem_of_mem_erase hbF
+  have hbB : b ∈ B := 𝒤 hbF
   have hbi := hB b hbB
   have hbd : b < d := by
     have hle := B.le_max' b hbB
-    have hne := Finset.ne_of_mem_erase hbF
+    have hne := 𝒭 hbF
     omega
   have hbinfo := prefix_missing C (2 * n - 2) b h0 hdense hbi.1 hbi.2.1 hbi.2.2
   have hdinfo := prefix_missing C (2 * n - 2) d h0 hdense hdi.1 hdi.2.1 hdi.2.2
@@ -7222,13 +7208,13 @@ def exceptional_many_holes (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.c
   have hnoadj (u : ℕ) (hu : 1  ≤  u) (hub : u+1 ≤ b)
       (hm1 : 2*n-2+u ∉ restrictedSumset C)
       (hm2 : 2*n-2+u+1 ∉ restrictedSumset C) : False := by
-    have hcb := Finset.card_erase_of_mem hbF
-    obtain ⟨a,ha⟩ := Finset.card_pos.mp (by omega : 0 < (F.erase b).card)
-    have haF := Finset.mem_of_mem_erase ha
-    have hai := hB a (Finset.mem_of_mem_erase haF)
+    have hcb := 𝒹 hbF
+    obtain ⟨a,ha⟩ := 𝒽.mp (by omega : 0 < (F.erase b).card)
+    have haF := 𝒤 ha
+    have hai := hB a (𝒤 haF)
     have hab : a<b := by
       have hle := F.le_max' a haF
-      have hne := Finset.ne_of_mem_erase ha
+      have hne := 𝒭 ha
       omega
     exact no_adjacent C n a b d u (by omega) h0 hdense hai.1 hab hbd hdi.2.1 hu hub
       hai.2.2 hbi.2.2 hdi.2.2 hm1 hm2
@@ -7238,9 +7224,9 @@ def exceptional_many_holes (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.c
     by_contra hh
     have hv : v = u + 1 ∨ v = u + 2 := by omega
     rcases hv with rfl | rfl
-    · exact hnoadj u hu hvb huM (by simpa only [Nat.add_assoc] using hvM)
+    · exact hnoadj u hu hvb huM (by simpa only [𝓖] using hvM)
     · exact no_distance_two C n b d u (by omega) h0 hdense hbi.1 hbd hdi.2.1 hu hvb
-        hbi.2.2 hdi.2.2 huM (by simpa only [Nat.add_assoc] using hvM)
+        hbi.2.2 hdi.2.2 huM (by simpa only [𝓖] using hvM)
   have hhigh := high_count_of_spacing C (2 * n - 2) b hspacing
   have hthree := count_three_regions C n b l hc hl hNl hbinfo.1 hbinfo.2.2.2.1 hhigh
   change 3 * n + b / 6  ≤  (restrictedSumset (insert l C)).card + B.card + 3 at hthree
@@ -7248,7 +7234,7 @@ def exceptional_many_holes (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.c
   have h2miss : 2 ∉ restrictedSumset C := by
     rw [← restricted_prefix C 7 2 (by decide),hprefix]
     decide
-  have h2B : 2 ∈ B := Finset.mem_sdiff.mpr ⟨Finset.mem_Icc.mpr (by omega),h2miss⟩
+  have h2B : 2 ∈ B := 𝒨.mpr ⟨𝒞.mpr (by omega),h2miss⟩
   have hdlarge : 14 ≤ d := by
     by_contra hh
     have hd2 : d ≠ 2 := by
@@ -7258,26 +7244,26 @@ def exceptional_many_holes (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.c
       omega
     have hcov := exceptional_low_coverage C (by
       intro x hx
-      exact (Finset.mem_inter.mp (hprefix.symm ▸ hx)).1)
-    exact hdi.2.2 (hcov (Finset.mem_sdiff.mpr ⟨Finset.mem_Icc.mpr (by omega),by simpa using hd2⟩))
-  have h2F : 2 ∈ F := Finset.mem_erase.mpr ⟨by omega,h2B⟩
-  have hFc2 := Finset.card_erase_of_mem h2F
+      exact (𝒣.mp (hprefix.symm ▸ hx)).1)
+    exact hdi.2.2 (hcov (𝒨.mpr ⟨𝒞.mpr (by omega),by simpa using hd2⟩))
+  have h2F : 2 ∈ F := 𝒳.mpr ⟨by omega,h2B⟩
+  have hFc2 := 𝒹 h2F
   have hpow : 2^(B.card+1) ≤ b+2 := by
-    have hp := doubling_card_bound_fourteen (F.erase 2) b (Finset.card_pos.mp (by omega)) (by
+    have hp := doubling_card_bound_fourteen (F.erase 2) b (𝒽.mp (by omega)) (by
       intro x hx
-      have hxF := Finset.mem_of_mem_erase hx
-      have hxi := hB x (Finset.mem_of_mem_erase hxF)
-      have hx2 := Finset.ne_of_mem_erase hx
+      have hxF := 𝒤 hx
+      have hxi := hB x (𝒤 hxF)
+      have hx2 := 𝒭 hx
       have hx14 : 14 ≤ x := by
         by_contra hh
         have hcov := exceptional_low_coverage C (by
           intro z hz
-          exact (Finset.mem_inter.mp (hprefix.symm ▸ hz)).1)
-        exact hxi.2.2 (hcov (Finset.mem_sdiff.mpr ⟨Finset.mem_Icc.mpr (by omega),by simpa using hx2⟩))
+          exact (𝒣.mp (hprefix.symm ▸ hz)).1)
+        exact hxi.2.2 (hcov (𝒨.mpr ⟨𝒞.mpr (by omega),by simpa using hx2⟩))
       exact ⟨hx14,F.le_max' x hxF⟩) (by
       intro x hx y hy hxy
-      have hxi := hB x (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx))
-      have hyi := hB y (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hy))
+      have hxi := hB x (𝒤 (𝒤 hx))
+      have hyi := hB y (𝒤 (𝒤 hy))
       exact missing_spacing C (2*n-2) x y h0 hdense hxi.1 hxy hyi.2.1 hxi.2.2 hyi.2.2)
     have he : (F.erase 2).card+3=B.card+1 := by omega
     rwa [he] at hp
@@ -7293,78 +7279,78 @@ def exceptional_many_holes (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.c
   have hb14 : 14 ≤ b := by omega
   have hdeltaHi : delta  ≤  b + 1 := by
     by_contra hh
-    let D := (Finset.Icc 1 b).filter (fun u => 2 * n - 2 + u ∈ restrictedSumset C)
+    let D := (𝒜 1 b).filter (fun u => 2 * n - 2 + u ∈ restrictedSumset C)
     have he : D \ C.image (fun x => delta + x) = D := by
-      apply Finset.Subset.antisymm Finset.sdiff_subset
+      apply 𝓚 𝓰
       intro u hu
-      refine Finset.mem_sdiff.mpr ⟨hu,?_⟩
+      refine 𝒨.mpr ⟨hu,?_⟩
       intro ht
-      have hui := Finset.mem_Icc.mp (Finset.mem_filter.mp hu).1
-      obtain ⟨x, hx, he⟩ := Finset.mem_image.mp ht
+      have hui := 𝒞.mp (𝒦.mp hu).1
+      obtain ⟨x, hx, he⟩ := 𝒝.mp ht
       omega
     have hout := offset_outside_card C D (2 * n - 2) l delta hleq (by
       intro u hu
-      obtain ⟨huI, huS⟩ := Finset.mem_filter.mp hu
-      exact ⟨(Finset.mem_Icc.mp huI).1, huS⟩)
+      obtain ⟨huI, huS⟩ := 𝒦.mp hu
+      exact ⟨(𝒞.mp huI).1, huS⟩)
     rw [he] at hout
     change D.card  ≤  H.card at hout
     change 2 * b / 3  ≤  D.card at hhigh
     omega
-  let P := C ∩ Finset.Icc 0 b
-  let Q := Finset.Icc 1 b \ P.image (fun x => delta + x)
+  let P := C ∩ 𝒜 0 b
+  let Q := 𝒜 1 b \ P.image (fun x => delta + x)
   let E := Q.filter (fun u => 2 * n - 2 + u ∈ restrictedSumset C)
   have hQ (u : ℕ) (hu : u ∈ Q) : 1  ≤  u ∧ u  ≤  b ∧ u ∉ C.image (fun x => delta + x) := by
-    obtain ⟨huI, huT⟩ := Finset.mem_sdiff.mp hu
-    have hi := Finset.mem_Icc.mp huI
+    obtain ⟨huI, huT⟩ := 𝒨.mp hu
+    have hi := 𝒞.mp huI
     refine ⟨hi.1, hi.2, ?_⟩
     intro ht
-    obtain ⟨x, hx, he⟩ := Finset.mem_image.mp ht
-    have hxP : x ∈ P := Finset.mem_inter.mpr ⟨hx, Finset.mem_Icc.mpr (by omega)⟩
-    exact huT (Finset.mem_image.mpr ⟨x, hxP, he⟩)
+    obtain ⟨x, hx, he⟩ := 𝒝.mp ht
+    have hxP : x ∈ P := 𝒣.mpr ⟨hx, 𝒞.mpr (by omega)⟩
+    exact huT (𝒝.mpr ⟨x, hxP, he⟩)
   have hEout : ∀ u ∈ E, 2 * n - 2 + u ∈ H := by
     intro u hu
-    obtain ⟨huQ, huS⟩ := Finset.mem_filter.mp hu
+    obtain ⟨huQ, huS⟩ := 𝒦.mp hu
     have hi := hQ u huQ
     exact outside_offset_mem C (2 * n - 2) l delta u hleq hi.1 huS hi.2.2
   have hEc : E.card  ≤  2 := by
-    have hh := Finset.card_le_card_of_injOn (fun u => 2 * n - 2 + u) hEout (by
+    have hh := 𝓌 (fun u => 2 * n - 2 + u) hEout (by
       intro x hx y hy he
       change 2 * n - 2 + x = 2 * n - 2 + y at he
       omega)
     omega
   have hEmissing (u : ℕ) (hu : u ∈ Q \ E) : 2 * n - 2 + u ∉ restrictedSumset C := by
-    obtain ⟨huQ, huE⟩ := Finset.mem_sdiff.mp hu
-    exact fun hs => huE (Finset.mem_filter.mpr ⟨huQ, hs⟩)
-  have hF : F = Finset.Icc 1 b \ restrictedSumset C := by
+    obtain ⟨huQ, huE⟩ := 𝒨.mp hu
+    exact fun hs => huE (𝒦.mpr ⟨huQ, hs⟩)
+  have hF : F = 𝒜 1 b \ restrictedSumset C := by
     ext x
     constructor
     · intro hx
-      have hi := hB x (Finset.mem_of_mem_erase hx)
-      exact Finset.mem_sdiff.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, F.le_max' x hx⟩, hi.2.2⟩
+      have hi := hB x (𝒤 hx)
+      exact 𝒨.mpr ⟨𝒞.mpr ⟨by omega, F.le_max' x hx⟩, hi.2.2⟩
     · intro hx
-      obtain ⟨hxI, hxS⟩ := Finset.mem_sdiff.mp hx
-      have hi := Finset.mem_Icc.mp hxI
-      exact Finset.mem_erase.mpr ⟨by omega, Finset.mem_sdiff.mpr
-        ⟨Finset.mem_Icc.mpr ⟨hi.1, by omega⟩, hxS⟩⟩
+      obtain ⟨hxI, hxS⟩ := 𝒨.mp hx
+      have hi := 𝒞.mp hxI
+      exact 𝒳.mpr ⟨by omega, 𝒨.mpr
+        ⟨𝒞.mpr ⟨hi.1, by omega⟩, hxS⟩⟩
   have hform := reflected_prefix C b (by omega) hbinfo.1 h0 h1 hbinfo.2.2.1 hbinfo.2.2.2.2
-  have hpat := exceptional_patterns b delta P E (C ∩ Finset.Icc 2 (b/2-1)) hnum
-    Finset.inter_subset_right hform (by
+  have hpat := exceptional_patterns b delta P E (C ∩ 𝒜 2 (b/2-1)) hnum
+    𝒴 hform (by
       intro t ht
-      rw [prefix_prefix C b t (by have := Finset.mem_range.mp ht; omega)]
-      exact hdense t (by have := Finset.mem_range.mp ht; omega))
-    (by change (C ∩ Finset.Icc 0 b) ∩ Finset.Icc 0 7=_
+      rw [prefix_prefix C b t (by have := 𝒢.mp ht; omega)]
+      exact hdense t (by have := 𝒢.mp ht; omega))
+    (by change (C ∩ 𝒜 0 b) ∩ 𝒜 0 7=_
         rw [prefix_prefix C b 7 (by omega)]
         exact hprefix)
     (by rw [prefix_holes,← hF]; omega)
-    (Finset.mem_Icc.mpr ⟨hdelta,hdeltaHi⟩) (Finset.filter_subset _ _) hEc (by
+    (𝒞.mpr ⟨hdelta,hdeltaHi⟩) (𝓔 _ _) hEc (by
       intro x hx y hy hxy
-      have hxi := hQ x (Finset.mem_sdiff.mp hx).1
-      have hyi := hQ y (Finset.mem_sdiff.mp hy).1
+      have hxi := hQ x (𝒨.mp hx).1
+      have hyi := hQ y (𝒨.mp hy).1
       exact hspacing x y hxi.1 hxy hyi.2.1 (hEmissing x hx) (hEmissing y hy))
-  have hmissing (u : ℕ) (hu : u ∈ (Finset.Icc 1 14 \ ({0,1,3,5,6,7,10,12} : Finset ℕ).image (fun x => 2+x)) \ E) :
+  have hmissing (u : ℕ) (hu : u ∈ (𝒜 1 14 \ ({0,1,3,5,6,7,10,12} : Finset ℕ).image (fun x => 2+x)) \ E) :
       2*n-2+u ∉ restrictedSumset C := by
     apply hEmissing u
-    change u ∈ (Finset.Icc 1 b \ P.image (fun x => delta+x)) \ E
+    change u ∈ (𝒜 1 b \ P.image (fun x => delta+x)) \ E
     rwa [hpat.1,hpat.2.1,hpat.2.2.1]
   have hfirst : 2*n-1 ∉ restrictedSumset C := by
     have hh : 2*n-2+1 ∉ restrictedSumset C := hmissing 1 (by
@@ -7387,8 +7373,8 @@ def exceptional_many_holes (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.c
 
 def lemma33 (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.card=n)
     (hNl : 2*n ≤ l)
-    (hdense : ∀ t ≤ 2*n-2, t+2 ≤ 2*(C ∩ Finset.Icc 0 t).card)
-    (hprefix : C ∩ Finset.Icc 0 7={0,1,3,5,6,7}) :
+    (hdense : ∀ t ≤ 2*n-2, t+2 ≤ 2*(C ∩ 𝒜 0 t).card)
+    (hprefix : C ∩ 𝒜 0 7={0,1,3,5,6,7}) :
     3*(n+1)-5  ≤  (restrictedSumset (insert l C)).card := by
   have hm := prefix_membership C {0,1,3,5,6,7} 7 hprefix
   have h0 : 0 ∈ C := (hm 0 (by decide)).mpr (by decide)
@@ -7400,7 +7386,7 @@ def lemma33 (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.card=n)
   have h7 : 7 ∈ C := (hm 7 (by decide)).mpr (by decide)
   have hbound := density_support C n (by omega) hc hdense
   have hl : l ∉ C := by intro hh; have := hbound l hh; omega
-  let B := Finset.Icc 1 (2*n-2) \ restrictedSumset C
+  let B := 𝒜 1 (2*n-2) \ restrictedSumset C
   by_cases hone : B.card ≤ 1
   · exact lemma33_one_hole C n l hn hc hNl hbound h2 h3 h5 hone
   by_contra hbad
@@ -7414,14 +7400,14 @@ def lemma33 (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.card=n)
     omega
   have hcov := exceptional_low_coverage C (by
     intro x hx
-    exact (Finset.mem_inter.mp (hprefix.symm ▸ hx)).1)
+    exact (𝒣.mp (hprefix.symm ▸ hx)).1)
   have hB (x : ℕ) (hx : x ∈ B) : 1 ≤ x ∧ x ≤ 2*n-2 ∧ x ∉ restrictedSumset C := by
-    obtain ⟨hxI,hxS⟩ := Finset.mem_sdiff.mp hx
-    exact ⟨(Finset.mem_Icc.mp hxI).1,(Finset.mem_Icc.mp hxI).2,hxS⟩
+    obtain ⟨hxI,hxS⟩ := 𝒨.mp hx
+    exact ⟨(𝒞.mp hxI).1,(𝒞.mp hxI).2,hxS⟩
   have hlarge (x : ℕ) (hx : x ∈ B) (hx2 : x ≠ 2) : 14 ≤ x := by
     have hi := hB x hx
     by_contra hh
-    exact hi.2.2 (hcov (Finset.mem_sdiff.mpr ⟨Finset.mem_Icc.mpr (by omega),by simpa using hx2⟩))
+    exact hi.2.2 (hcov (𝒨.mpr ⟨𝒞.mpr (by omega),by simpa using hx2⟩))
   have hn8 : 8 ≤ n := by
     by_contra hh
     have hsub : B ⊆ {2} := by
@@ -7430,8 +7416,8 @@ def lemma33 (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.card=n)
       by_contra hx2
       have h14 := hlarge x hx (by simpa using hx2)
       omega
-    have hh := Finset.card_le_card hsub
-    rw [Finset.card_singleton,hBc] at hh
+    have hh := 𝒸 hsub
+    rw [𝓍,hBc] at hh
     omega
   by_cases hfirst : 2*n-1 ∈ restrictedSumset C
   · have heven := exceptional_two_holes_present C n l hn8 hc hNl hbound hprefix hfirst hout
@@ -7442,8 +7428,8 @@ def lemma33 (C : Finset ℕ) (n l : ℕ) (hn : 6 ≤ n) (hc : C.card=n)
       have h14 := hlarge x hx (by simpa using hx2)
       have hp := prefix_missing C (2*n-2) x h0 hdense (by omega) hi.2.1 hi.2.2
       exact hi.2.2 (heven x h14 hi.2.1 hp.1)
-    have hh := Finset.card_le_card hsub
-    rw [Finset.card_singleton,hBc] at hh
+    have hh := 𝒸 hsub
+    rw [𝓍,hBc] at hh
     omega
   · have hh := exceptional_high_two C n l hn hc hNl hbound hfirst h2 h4 h3 h5 h6 h7
     omega
@@ -7480,13 +7466,13 @@ def restricted_card_le_choose (X : Finset ℕ) :
   have hsub : restrictedSumset X ⊆ (X.powersetCard 2).image (fun Y => Y.sum id) := by
     intro s hs
     obtain ⟨a,ha,b,hb,hn,rfl⟩ := mem_restricted.mp hs
-    refine Finset.mem_image.mpr ⟨{a,b},Finset.mem_powersetCard.mpr ⟨?_,?_⟩,?_⟩
-    · simp only [Finset.insert_subset_iff,Finset.singleton_subset_iff]
+    refine 𝒝.mpr ⟨{a,b},𝒥.mpr ⟨?_,?_⟩,?_⟩
+    · simp only [𝔑,𝔊]
       exact ⟨ha,hb⟩
     · simp [hn]
     · simp [hn]
-  have hh := (Finset.card_le_card hsub).trans (Finset.card_image_le)
-  simpa only [Finset.card_powersetCard] using hh
+  have hh := (𝒸 hsub).trans (𝔗)
+  simpa only [𝔕] using hh
 
 -- The overlap calculation used at the end of both seed theorems.
 def seed_gluing (A : Finset ℕ) (u v : ℕ) (huv : u ≤ v)
@@ -7504,7 +7490,7 @@ def seed_gluing (A : Finset ℕ) (u v : ℕ) (huv : u ≤ v)
   let I := A.filter (fun a => u ≤ a ∧ a ≤ v)
   have hunion : P ∪ Q=A := by
     ext a
-    simp only [P,Q,Finset.mem_union,Finset.mem_filter]
+    simp only [P,Q,𝒵,𝒦]
     constructor
     · rintro (⟨ha,_⟩ | ⟨ha,_⟩) <;> exact ha
     · intro ha
@@ -7513,9 +7499,9 @@ def seed_gluing (A : Finset ℕ) (u v : ℕ) (huv : u ≤ v)
       · exact Or.inr ⟨ha,by omega⟩
   have hinter : P ∩ Q=I := by
     ext a
-    simp only [P,Q,I,Finset.mem_inter,Finset.mem_filter]
+    simp only [P,Q,I,𝒣,𝒦]
     tauto
-  have hc := Finset.card_union_add_card_inter P Q
+  have hc := 𝓉 P Q
   rw [hunion,hinter] at hc
   have hcount := H4Overlap.overlap_count A u v
   have hI := restricted_card_le_choose I
@@ -7526,8 +7512,8 @@ def seed_gluing (A : Finset ℕ) (u v : ℕ) (huv : u ≤ v)
   change 3 ≤ P.card at hp
   change 4 ≤ Q.card at hq
   change I.card=3 ∨ I.card=4 at hoverlap
-  have hthree : Nat.choose 3 2=3 := by decide
-  have hfour : Nat.choose 4 2=6 := by decide
+  have hthree : 𝔅 3 2=3 := by decide
+  have hfour : 𝔅 4 2=6 := by decide
   rcases hoverlap with hs | hs <;> rw [hs] at hI hc <;> simp only [hthree,hfour] at hI <;> omega
 
 -- All suffix invocations have an explicit smaller-cardinality assumption.
@@ -7539,14 +7525,14 @@ def generated_suffix_bound (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
     (X : Finset ℕ) (d : ℕ) (a : ℕ → ℕ)
     (hn : 4 ≤ X.card) (hnk : X.card < k) (hseven : X.card ≠ 7)
     (h0 : 0 ∈ X) (hd : d ∈ X) (hb : ∀ z ∈ X, z ≤ d) (hg : X.gcd id=1)
-    (hA : X=(Finset.range X.card).image a) (hzero : a 0=0)
+    (hA : X=(𝒡 X.card).image a) (hzero : a 0=0)
     (hstrict : ∀ i j, i < j → j < X.card → a i < a j)
     (hgen : ∀ z ∈ X, z ≠ 0 → z ≠ a 1 → z ≠ a 2 → z ∈ restrictedSumset (X.erase 0))
     (hdiam : 2*X.card-2 ≤ d) : 3*X.card-7  ≤  (restrictedSumset X).card := by
   by_cases hbig : 8 ≤ X.card
   · exact H4Induction.usable_induction k hH1 hH2 hH3 SmallerH4 X d hbig hnk h0 hd hb hg (by omega)
   · have hsmall : X.card=4 ∨ X.card=5 ∨ X.card=6 := by omega
-    have hmax : d ≤ X.sup id := Finset.le_sup (f := id) hd
+    have hmax : d ≤ X.sup id := 𝔏 (f := id) hd
     exact H4SmallSuffix.lemma29 X a X.card hsmall rfl hA hzero hstrict hg hgen (by omega)
 
 -- Equation (34.1), separating the exceptional density input from the endpoint count.
@@ -7581,83 +7567,83 @@ def index_le_iff (a : ℕ → ℕ) (k i j : ℕ)
 def indexed_card (a : ℕ → ℕ) (k : ℕ) (J : Finset ℕ)
     (hs : ∀ u v, u < v → v < k → a u < a v) (hJ : ∀ j ∈ J, j < k) :
     (J.image a).card=J.card := by
-  apply Finset.card_image_of_injOn
+  apply 𝒾
   intro i hi j hj he
   have h1 := (index_le_iff a k i j hs (hJ i hi) (hJ j hj)).mp he.le
   have h2 := (index_le_iff a k j i hs (hJ j hj) (hJ i hi)).mp he.ge
   omega
 
 def indexed_prefix (A : Finset ℕ) (a : ℕ → ℕ) (k t : ℕ)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v) (ht : t < k) :
-    A.filter (fun x => x ≤ a t)=(Finset.range (t+1)).image a := by
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v) (ht : t < k) :
+    A.filter (fun x => x ≤ a t)=(𝒡 (t+1)).image a := by
   ext x
-  simp only [Finset.mem_filter,Finset.mem_image]
+  simp only [𝒦,𝒝]
   constructor
   · rintro ⟨hx,hle⟩
     rw [hA] at hx
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hx
-    have hi := Finset.mem_range.mp hi
-    exact ⟨i,Finset.mem_range.mpr (by have := (index_le_iff a k i t hs hi ht).mp hle; omega),rfl⟩
+    obtain ⟨i,hi,rfl⟩ := 𝒝.mp hx
+    have hi := 𝒢.mp hi
+    exact ⟨i,𝒢.mpr (by have := (index_le_iff a k i t hs hi ht).mp hle; omega),rfl⟩
   · rintro ⟨i,hi,rfl⟩
-    have hi := Finset.mem_range.mp hi
+    have hi := 𝒢.mp hi
     refine ⟨?_,(index_le_iff a k i t hs (by omega) ht).mpr (by omega)⟩
     rw [hA]
-    exact Finset.mem_image.mpr ⟨i,Finset.mem_range.mpr (by omega),rfl⟩
+    exact 𝒝.mpr ⟨i,𝒢.mpr (by omega),rfl⟩
 
 def indexed_suffix (A : Finset ℕ) (a : ℕ → ℕ) (k i : ℕ)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v) (hi : i < k) :
-    A.filter (fun x => a i ≤ x)=(Finset.Icc i (k-1)).image a := by
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v) (hi : i < k) :
+    A.filter (fun x => a i ≤ x)=(𝒜 i (k-1)).image a := by
   ext x
-  simp only [Finset.mem_filter,Finset.mem_image]
+  simp only [𝒦,𝒝]
   constructor
   · rintro ⟨hx,hle⟩
     rw [hA] at hx
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hx
-    have hj := Finset.mem_range.mp hj
-    exact ⟨j,Finset.mem_Icc.mpr ⟨(index_le_iff a k i j hs hi hj).mp hle,by omega⟩,rfl⟩
+    obtain ⟨j,hj,rfl⟩ := 𝒝.mp hx
+    have hj := 𝒢.mp hj
+    exact ⟨j,𝒞.mpr ⟨(index_le_iff a k i j hs hi hj).mp hle,by omega⟩,rfl⟩
   · rintro ⟨j,hj,rfl⟩
-    have hj := Finset.mem_Icc.mp hj
+    have hj := 𝒞.mp hj
     refine ⟨?_,(index_le_iff a k i j hs hi (by omega)).mpr hj.1⟩
     rw [hA]
-    exact Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr (by omega),rfl⟩
+    exact 𝒝.mpr ⟨j,𝒢.mpr (by omega),rfl⟩
 
 def indexed_overlap (A : Finset ℕ) (a : ℕ → ℕ) (k i t : ℕ)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
     (hit : i ≤ t) (ht : t < k) :
-    A.filter (fun x => a i ≤ x ∧ x ≤ a t)=(Finset.Icc i t).image a := by
+    A.filter (fun x => a i ≤ x ∧ x ≤ a t)=(𝒜 i t).image a := by
   ext x
-  simp only [Finset.mem_filter,Finset.mem_image]
+  simp only [𝒦,𝒝]
   constructor
   · rintro ⟨hx,hlo,hhi⟩
     rw [hA] at hx
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hx
-    have hj := Finset.mem_range.mp hj
-    exact ⟨j,Finset.mem_Icc.mpr ⟨(index_le_iff a k i j hs (by omega) hj).mp hlo,
+    obtain ⟨j,hj,rfl⟩ := 𝒝.mp hx
+    have hj := 𝒢.mp hj
+    exact ⟨j,𝒞.mpr ⟨(index_le_iff a k i j hs (by omega) hj).mp hlo,
       (index_le_iff a k j t hs hj ht).mp hhi⟩,rfl⟩
   · rintro ⟨j,hj,rfl⟩
-    have hj := Finset.mem_Icc.mp hj
+    have hj := 𝒞.mp hj
     refine ⟨?_,(index_le_iff a k i j hs (by omega) (by omega)).mpr hj.1,
       (index_le_iff a k j t hs (by omega) ht).mpr hj.2⟩
     rw [hA]
-    exact Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr (by omega),rfl⟩
+    exact 𝒝.mpr ⟨j,𝒢.mpr (by omega),rfl⟩
 
 def indexed_reflected_suffix (A : Finset ℕ) (a : ℕ → ℕ) (k i l : ℕ)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
     (hi : i < k) (hlast : a (k-1)=l) :
     ((A.filter (fun x => a i ≤ x)).image (fun x => l-x)) =
-      (Finset.range (k-i)).image (fun j => l-a (k-1-j)) := by
-  rw [indexed_suffix A a k i hA hs hi,Finset.image_image]
+      (𝒡 (k-i)).image (fun j => l-a (k-1-j)) := by
+  rw [indexed_suffix A a k i hA hs hi,𝔒]
   ext x
-  simp only [Finset.mem_image]
+  simp only [𝒝]
   constructor
   · rintro ⟨j,hj,rfl⟩
-    have hj := Finset.mem_Icc.mp hj
-    refine ⟨k-1-j,Finset.mem_range.mpr (by omega),?_⟩
+    have hj := 𝒞.mp hj
+    refine ⟨k-1-j,𝒢.mpr (by omega),?_⟩
     have he : k-1-(k-1-j)=j := by omega
     simp only [he,Function.comp_apply]
   · rintro ⟨j,hj,rfl⟩
-    have hj := Finset.mem_range.mp hj
-    exact ⟨k-1-j,Finset.mem_Icc.mpr (by omega),rfl⟩
+    have hj := 𝒢.mp hj
+    exact ⟨k-1-j,𝒞.mpr (by omega),rfl⟩
 
 end H4Seeds
 
@@ -7672,7 +7658,7 @@ def seed_cut_bound (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
       X.card=n → 0 ∈ X → d ∈ X → (∀ a ∈ X, a ≤ d) → X.gcd id=1 →
       2*n ≤ d+2 → (∃ a ∈ X, a ≠ d ∧ 2*n ≤ a+4) → 3*n-7  ≤  (restrictedSumset X).card)
     (A : Finset ℕ) (a : ℕ → ℕ) (l t : ℕ) (hk : 14 ≤ k) (hc : A.card=k)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
     (hzero : a 0=0) (hlast : a (k-1)=l) (hg : A.gcd id=1) (hlarge : 2*k ≤ l+2)
     (ht : 5 ≤ t) (htk : t+2 ≤ k) (hlow : ∀ j, 2 ≤ j → j < t → a j < 2*j)
     (hprefix : 3*(t+1)-6  ≤  (restrictedSumset (A.filter (fun x => x ≤ a t))).card)
@@ -7686,12 +7672,12 @@ def seed_cut_bound (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
   have hi2 : i ≤ k-3 := by omega
   have ha (j : ℕ) (hj : j < k) : a j ∈ A := by
     rw [hA]
-    exact Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr hj,rfl⟩
+    exact 𝒝.mpr ⟨j,𝒢.mpr hj,rfl⟩
   have hbound : ∀ x ∈ A, x ≤ l := by
     intro x hx
     rw [hA] at hx
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hx
-    have hj := Finset.mem_range.mp hj
+    obtain ⟨j,hj,rfl⟩ := 𝒝.mp hx
+    have hj := 𝒢.mp hj
     rw [← hlast]
     exact (index_le_iff a k j (k-1) hs hj (by omega)).mpr (by omega)
   have h0 : 0 ∈ A := hzero ▸ ha 0 (by omega)
@@ -7704,17 +7690,17 @@ def seed_cut_bound (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
   have hPc : P.card=t+1 := by
     change (A.filter (fun x => x ≤ a t)).card=t+1
     rw [indexed_prefix A a k t hA hs (by omega),indexed_card a k _ hs (by
-      intro j hj; have := Finset.mem_range.mp hj; omega),Finset.card_range]
+      intro j hj; have := 𝒢.mp hj; omega),𝓈]
   have hQc : Q.card=k-i := by
     change (A.filter (fun x => a i ≤ x)).card=k-i
     rw [indexed_suffix A a k i hA hs (by omega),indexed_card a k _ hs (by
-      intro j hj; have := Finset.mem_Icc.mp hj; omega),Nat.card_Icc]
+      intro j hj; have := 𝒞.mp hj; omega),𝒿]
     omega
   have hXc : X.card=k-i := by
-    rw [reflect_card Q l (by intro x hx; exact hbound x (Finset.mem_filter.mp hx).1),hQc]
+    rw [reflect_card Q l (by intro x hx; exact hbound x (𝒦.mp hx).1),hQc]
   have hX : X=R.filter (fun x => x ≤ d) := by
     ext x
-    simp only [X,Q,R,Finset.mem_image,Finset.mem_filter]
+    simp only [X,Q,R,𝒝,𝒦]
     constructor
     · rintro ⟨z,⟨hz,hzi⟩,rfl⟩
       exact ⟨⟨z,hz,rfl⟩,by dsimp [d]; omega⟩
@@ -7722,8 +7708,8 @@ def seed_cut_bound (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
       have hzl := hbound z hz
       have hil := hbound (a i) (ha i (by omega))
       exact ⟨z,⟨hz,by dsimp [d] at hzi; omega⟩,rfl⟩
-  have hxR : l-a (k-2) ∈ R := Finset.mem_image.mpr ⟨a (k-2),ha (k-2) (by omega),rfl⟩
-  have hyR : l-a (k-3) ∈ R := Finset.mem_image.mpr ⟨a (k-3),ha (k-3) (by omega),rfl⟩
+  have hxR : l-a (k-2) ∈ R := 𝒝.mpr ⟨a (k-2),ha (k-2) (by omega),rfl⟩
+  have hyR : l-a (k-3) ∈ R := 𝒝.mpr ⟨a (k-3),ha (k-3) (by omega),rfl⟩
   have hxD : l-a (k-2) ≤ d := by
     have hh := (index_le_iff a k i (k-2) hs (by omega) (by omega)).mpr (by omega)
     dsimp [d]; omega
@@ -7735,14 +7721,14 @@ def seed_cut_bound (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
     exact (reflect_gcd A l h0 hl hbound).trans hg
   have hX0 : 0 ∈ X := by
     have hil := hbound (a i) (ha i (by omega))
-    exact Finset.mem_image.mpr ⟨l,Finset.mem_filter.mpr ⟨hl,hil⟩,by omega⟩
-  have hXd : d ∈ X := Finset.mem_image.mpr ⟨a i,Finset.mem_filter.mpr ⟨ha i (by omega),by omega⟩,rfl⟩
+    exact 𝒝.mpr ⟨l,𝒦.mpr ⟨hl,hil⟩,by omega⟩
+  have hXd : d ∈ X := 𝒝.mpr ⟨a i,𝒦.mpr ⟨ha i (by omega),by omega⟩,rfl⟩
   have hXbound : ∀ x ∈ X, x ≤ d := by
     intro x hx
     rw [hX] at hx
-    exact (Finset.mem_filter.mp hx).2
+    exact (𝒦.mp hx).2
   let b := fun j => l-a (k-1-j)
-  have hbimage : X=(Finset.range X.card).image b := by
+  have hbimage : X=(𝒡 X.card).image b := by
     rw [hXc]
     exact indexed_reflected_suffix A a k i l hA hs (by omega) hlast
   have hbzero : b 0=0 := by dsimp [b]; rw [hlast]; omega
@@ -7765,13 +7751,13 @@ def seed_cut_bound (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
   have hXsum := generated_suffix_bound k hH1 hH2 hH3 SmallerH4 X d b
     (by omega) (by omega) (by omega) hX0 hXd hXbound hXg hbimage hbzero hbstrict hbgen hdiam
   have hQsum : 3*Q.card-7 ≤ (restrictedSumset Q).card := by
-    have he := reflect_sum_card Q l (by intro x hx; exact hbound x (Finset.mem_filter.mp hx).1)
+    have he := reflect_sum_card Q l (by intro x hx; exact hbound x (𝒦.mp hx).1)
     change (restrictedSumset X).card=(restrictedSumset Q).card at he
     rw [he,hXc,← hQc] at hXsum
     exact hXsum
   have hIc : (A.filter (fun x => a i ≤ x ∧ x ≤ a t)).card=t+1-i := by
     rw [indexed_overlap A a k i t hA hs (by omega) (by omega),indexed_card a k _ hs (by
-      intro j hj; have := Finset.mem_Icc.mp hj; omega),Nat.card_Icc]
+      intro j hj; have := 𝒞.mp hj; omega),𝒿]
   have hglue := seed_gluing A (a i) (a t)
     ((index_le_iff a k i t hs (by omega) (by omega)).mpr (by omega))
     (by change 3 ≤ P.card; omega) (by change 4 ≤ Q.card; omega)
@@ -7808,23 +7794,23 @@ namespace H4Seeds
 
 open OMA.S_arxiv_2402_01471 OMA.R_arxiv_2402_01471_R2 H4Basic
 
-def range_insert_last (t : ℕ) : Finset.range (t+1)=insert t (Finset.range t) := by
+def range_insert_last (t : ℕ) : 𝒡 (t+1)=insert t (𝒡 t) := by
   ext i
-  simp only [Finset.mem_range,Finset.mem_insert]
+  simp only [𝒢,𝒯]
   omega
 
 def indexed_prefix_insert (A : Finset ℕ) (a : ℕ → ℕ) (k t : ℕ)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v) (ht : t < k) :
-    A.filter (fun x => x ≤ a t)=insert (a t) ((Finset.range t).image a) := by
-  rw [indexed_prefix A a k t hA hs ht,range_insert_last,Finset.image_insert]
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v) (ht : t < k) :
+    A.filter (fun x => x ≤ a t)=insert (a t) ((𝒡 t).image a) := by
+  rw [indexed_prefix A a k t hA hs ht,range_insert_last,𝓥]
 
 def indexed_generation_initial (A : Finset ℕ) (a : ℕ → ℕ) (k : ℕ) (hk : 5 ≤ k)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
     (hzero : a 0=0)
     (hgen : ∀ z ∈ A, z ≠ 0 → z ≠ a 1 → z ≠ a 2 → z ∈ restrictedSumset (A.erase 0)) :
     a 3=a 1+a 2 ∧ (a 4=2*a 1+a 2 ∨ a 4=a 1+2*a 2) := by
   have ha (j : ℕ) (hj : j < k) : a j ∈ A := by
-    rw [hA]; exact Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr hj,rfl⟩
+    rw [hA]; exact 𝒝.mpr ⟨j,𝒢.mpr hj,rfl⟩
   have h01 := hs 0 1 (by decide) (by omega)
   have h12 := hs 1 2 (by decide) (by omega)
   have h23 := hs 2 3 (by decide) (by omega)
@@ -7834,8 +7820,8 @@ def indexed_generation_initial (A : Finset ℕ) (a : ℕ → ℕ) (k : ℕ) (hk 
   have he3 := generated_third A (a 1) (a 2) (a 3) (by omega) h12 hz (by
     intro z hz hz0 hz3
     rw [hA] at hz
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
-    have hj := Finset.mem_range.mp hj
+    obtain ⟨j,hj,rfl⟩ := 𝒝.mp hz
+    have hj := 𝒢.mp hj
     have hj3 : j < 3 := by
       by_contra hh
       have := (index_le_iff a k 3 j hs (by omega) hj).mpr (by omega)
@@ -7845,8 +7831,8 @@ def indexed_generation_initial (A : Finset ℕ) (a : ℕ → ℕ) (k : ℕ) (hk 
   apply generated_fourth A (a 1) (a 2) (a 4) (by omega) h12 hw (by omega)
   intro z hz hz0 hz4
   rw [hA] at hz
-  obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
-  have hj := Finset.mem_range.mp hj
+  obtain ⟨j,hj,rfl⟩ := 𝒝.mp hz
+  have hj := 𝒢.mp hj
   have hj4 : j < 4 := by
     by_contra hh
     have := (index_le_iff a k 4 j hs (by omega) hj).mpr (by omega)
@@ -7854,42 +7840,42 @@ def indexed_generation_initial (A : Finset ℕ) (a : ℕ → ℕ) (k : ℕ) (hk 
   interval_cases j <;> simp_all
 
 def indexed_exposure_two (A : Finset ℕ) (a : ℕ → ℕ) (k : ℕ) (hk : 3 ≤ k)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
     (hzero : a 0=0)
     (hgen : ∀ z ∈ A, z ≠ 0 → z ≠ a 1 → z ≠ a 2 → z ∈ restrictedSumset (A.erase 0)) :
     (A.erase 0 \ restrictedSumset (A.erase 0)).card=2 := by
   have ha (j : ℕ) (hj : j < k) : a j ∈ A := by
-    rw [hA]; exact Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr hj,rfl⟩
+    rw [hA]; exact 𝒝.mpr ⟨j,𝒢.mpr hj,rfl⟩
   apply (left_generated_iff A (a 1) (a 2) (ha 1 (by omega)) (ha 2 (by omega))
     (by have := hs 0 1 (by decide) (by omega); omega)
     (hs 1 2 (by decide) (by omega)) ?_ ?_).mpr hgen
   · intro z hz
-    have hz0 := Finset.ne_of_mem_erase hz
-    have hz := Finset.mem_of_mem_erase hz
+    have hz0 := 𝒭 hz
+    have hz := 𝒤 hz
     rw [hA] at hz
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
-    have hj := Finset.mem_range.mp hj
+    obtain ⟨j,hj,rfl⟩ := 𝒝.mp hz
+    have hj := 𝒢.mp hj
     have hj0 : j ≠ 0 := by intro hh; subst j; exact hz0 hzero
     exact (index_le_iff a k 1 j hs (by omega) hj).mpr (by omega)
   · intro z hz hz1
-    have hz0 := Finset.ne_of_mem_erase hz
-    have hz := Finset.mem_of_mem_erase hz
+    have hz0 := 𝒭 hz
+    have hz := 𝒤 hz
     rw [hA] at hz
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
-    have hj := Finset.mem_range.mp hj
+    obtain ⟨j,hj,rfl⟩ := 𝒝.mp hz
+    have hj := 𝒢.mp hj
     have hj0 : j ≠ 0 := by intro hh; subst j; exact hz0 hzero
     have hj1 : j ≠ 1 := by intro hh; subst j; exact hz1 rfl
     exact (index_le_iff a k 2 j hs (by omega) hj).mpr (by omega)
 
 def dense_prefix_gain (A : Finset ℕ) (a : ℕ → ℕ) (k t : ℕ) (ht : 3 ≤ t) (htk : t < k)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
     (hzero : a 0=0) (hlow : ∀ j, 0  <  j → j < t → a j < 2*j) (hlarge : 2*t ≤ a t)
-    (hseed : 2 ∈ (Finset.range t).image a ∨
-      (3 ∈ (Finset.range t).image a ∧ 4 ∈ (Finset.range t).image a ∧ 5 ∈ (Finset.range t).image a)) :
+    (hseed : 2 ∈ (𝒡 t).image a ∨
+      (3 ∈ (𝒡 t).image a ∧ 4 ∈ (𝒡 t).image a ∧ 5 ∈ (𝒡 t).image a)) :
     3*(t+1)-6  ≤  (restrictedSumset (A.filter (fun x => x ≤ a t))).card := by
   rw [indexed_prefix_insert A a k t hA hs htk]
   exact H4Density.lemma31_indexed _ a t (a t) ht
-    (by rw [indexed_card a k _ hs (by intro j hj; have := Finset.mem_range.mp hj; omega),Finset.card_range])
+    (by rw [indexed_card a k _ hs (by intro j hj; have := 𝒢.mp hj; omega),𝓈])
     rfl hzero (by intro i j hij hj; exact hs i j hij (by omega)) hlow hlarge hseed
 
 set_option maxHeartbeats 2000000 in
@@ -7898,7 +7884,7 @@ def theorem32 (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
       X.card=n → 0 ∈ X → d ∈ X → (∀ a ∈ X, a ≤ d) → X.gcd id=1 →
       2*n ≤ d+2 → (∃ a ∈ X, a ≠ d ∧ 2*n ≤ a+4) → 3*n-7  ≤  (restrictedSumset X).card)
     (A : Finset ℕ) (a : ℕ → ℕ) (l : ℕ) (hk : 14 ≤ k) (hc : A.card=k)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
     (hzero : a 0=0) (hlast : a (k-1)=l) (hg : A.gcd id=1) (hlarge : 2*k ≤ l+2)
     (hsecond : 2*(k-2) ≤ a (k-2)) (hseed : a 1=1 ∧ (a 2=2 ∨ a 2=3))
     (hleft : ∀ z ∈ A, z ≠ 0 → z ≠ a 1 → z ≠ a 2 → z ∈ restrictedSumset (A.erase 0))
@@ -7906,12 +7892,12 @@ def theorem32 (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
       z ∈ restrictedSumset ((A.image (fun x => l-x)).erase 0)) :
     3*k-7  ≤  (restrictedSumset A).card := by
   have ha (j : ℕ) (hj : j < k) : a j ∈ A := by
-    rw [hA]; exact Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr hj,rfl⟩
+    rw [hA]; exact 𝒝.mpr ⟨j,𝒢.mpr hj,rfl⟩
   have hbound : ∀ z ∈ A, z ≤ l := by
     intro z hz
     rw [hA] at hz
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
-    have hj := Finset.mem_range.mp hj
+    obtain ⟨j,hj,rfl⟩ := 𝒝.mp hz
+    have hj := 𝒢.mp hj
     rw [← hlast]
     exact (index_le_iff a k j (k-1) hs hj (by omega)).mpr (by omega)
   have hi := indexed_generation_initial A a k (by omega) hA hs hzero hleft
@@ -7925,8 +7911,8 @@ def theorem32 (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
       ?_ hg he (by decide) (Or.inr (by omega))
     intro z hz hz7
     rw [hA] at hz
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
-    have hj := Finset.mem_range.mp hj
+    obtain ⟨j,hj,rfl⟩ := 𝒝.mp hz
+    have hj := 𝒢.mp hj
     have hj4 : j < 4 := by
       by_contra hh
       have hh := (index_le_iff a k 4 j hs (by omega) hj).mpr (by omega)
@@ -7936,10 +7922,10 @@ def theorem32 (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
     intro j hj hj5
     interval_cases j <;> omega
   obtain ⟨t,ht,htk,htlarge,hlow⟩ := first_density_failure a k 1 5 (by decide) (by omega) hinitial hsecond
-  have hp : 2 ∈ (Finset.range t).image a ∨
-      (3 ∈ (Finset.range t).image a ∧ 4 ∈ (Finset.range t).image a ∧ 5 ∈ (Finset.range t).image a) := by
-    have hm (j : ℕ) (hj : j < t) : a j ∈ (Finset.range t).image a :=
-      Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr hj,rfl⟩
+  have hp : 2 ∈ (𝒡 t).image a ∨
+      (3 ∈ (𝒡 t).image a ∧ 4 ∈ (𝒡 t).image a ∧ 5 ∈ (𝒡 t).image a) := by
+    have hm (j : ℕ) (hj : j < t) : a j ∈ (𝒡 t).image a :=
+      𝒝.mpr ⟨j,𝒢.mpr hj,rfl⟩
     rcases hseed.2 with h2 | h2
     · left; exact h2 ▸ hm 2 (by omega)
     · right
@@ -7959,28 +7945,28 @@ namespace H4Seeds
 open OMA.S_arxiv_2402_01471 OMA.R_arxiv_2402_01471_R2 H4Basic
 
 def normalized_positive_prefix (A : Finset ℕ) (a : ℕ → ℕ) (k t : ℕ) (ht : t < k)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v) (hzero : a 0=0) :
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v) (hzero : a 0=0) :
     (((A.filter (fun x => x ≤ a t)).erase 0).image (fun x => x-a 1)) =
-      (Finset.range t).image (fun j => a (j+1)-a 1) := by
+      (𝒡 t).image (fun j => a (j+1)-a 1) := by
   rw [indexed_prefix A a k t hA hs ht]
   ext z
-  simp only [Finset.mem_image,Finset.mem_erase]
+  simp only [𝒝,𝒳]
   constructor
   · rintro ⟨x,⟨hx0,j,hj,rfl⟩,rfl⟩
-    have hj := Finset.mem_range.mp hj
+    have hj := 𝒢.mp hj
     have hj0 : j ≠ 0 := by intro he; subst j; exact hx0 hzero
-    refine ⟨j-1,Finset.mem_range.mpr (by omega),?_⟩
+    refine ⟨j-1,𝒢.mpr (by omega),?_⟩
     have he : j-1+1=j := by omega
     rw [he]
   · rintro ⟨j,hj,rfl⟩
-    have hj := Finset.mem_range.mp hj
-    refine ⟨a (j+1),⟨?_,j+1,Finset.mem_range.mpr (by omega),rfl⟩,rfl⟩
+    have hj := 𝒢.mp hj
+    refine ⟨a (j+1),⟨?_,j+1,𝒢.mpr (by omega),rfl⟩,rfl⟩
     have hh := hs 0 (j+1) (by omega) (by omega)
     omega
 
 set_option maxHeartbeats 2000000 in
 def exceptional_indexed_prefix_gain (A : Finset ℕ) (a : ℕ → ℕ) (k t : ℕ)
-    (ht : 7 ≤ t) (htk : t < k) (hA : A=(Finset.range k).image a)
+    (ht : 7 ≤ t) (htk : t < k) (hA : A=(𝒡 k).image a)
     (hs : ∀ u v, u < v → v < k → a u < a v) (hzero : a 0=0)
     (hseed : a 1=2 ∧ a 2=3 ∧ a 3=5 ∧ a 4=7 ∧ a 5=8 ∧ a 6=9)
     (hlow : ∀ j, 2 ≤ j → j < t → a j < 2*j) (hlarge : 2*t ≤ a t)
@@ -7989,7 +7975,7 @@ def exceptional_indexed_prefix_gain (A : Finset ℕ) (a : ℕ → ℕ) (k t : �
   obtain ⟨h1,h2,h3,h4,h5,h6⟩ := hseed
   let P := A.filter (fun x => x ≤ a t)
   let b := fun j => a (j+1)-2
-  let C := (Finset.range (t-1)).image b
+  let C := (𝒡 (t-1)).image b
   have hb0 : b 0=0 := by dsimp [b]; omega
   have hbs : ∀ u v, u < v → v < t → b u < b v := by
     intro u v huv hv
@@ -7997,14 +7983,14 @@ def exceptional_indexed_prefix_gain (A : Finset ℕ) (a : ℕ → ℕ) (k t : �
     have hlo := (index_le_iff a k 1 (u+1) hs (by omega) (by omega)).mpr (by omega)
     dsimp [b]; omega
   have hCb : C.card=t-1 := by
-    rw [indexed_card b t _ hbs (by intro j hj; have := Finset.mem_range.mp hj; omega),Finset.card_range]
-  have hC0 : 0 ∈ C := Finset.mem_image.mpr ⟨0,Finset.mem_range.mpr (by omega),hb0⟩
+    rw [indexed_card b t _ hbs (by intro j hj; have := 𝒢.mp hj; omega),𝓈]
+  have hC0 : 0 ∈ C := 𝒝.mpr ⟨0,𝒢.mpr (by omega),hb0⟩
   have hb5 : b 5=7 := by dsimp [b]; omega
-  have hCprefix : C ∩ Finset.Icc 0 7={0,1,3,5,6,7} := by
-    have he : C ∩ Finset.Icc 0 7=C.filter (fun x => x ≤ b 5) := by
-      ext x; simp [Finset.mem_inter,Finset.mem_Icc,Finset.mem_filter,hb5]
+  have hCprefix : C ∩ 𝒜 0 7={0,1,3,5,6,7} := by
+    have he : C ∩ 𝒜 0 7=C.filter (fun x => x ≤ b 5) := by
+      ext x; simp [𝒣,𝒞,𝒦,hb5]
     rw [he,indexed_prefix C b (t-1) 5 rfl (by intro u v huv hv; exact hbs u v huv (by omega)) (by omega)]
-    have hr : Finset.range 6=({0,1,2,3,4,5} : Finset ℕ) := by decide
+    have hr : 𝒡 6=({0,1,2,3,4,5} : Finset ℕ) := by decide
     rw [hr]
     simp [b,h1,h2,h3,h4,h5,h6]
   have hCdense := H4Density.density_of_indexed C b (t-1) (by omega) rfl hb0
@@ -8022,27 +8008,27 @@ def exceptional_indexed_prefix_gain (A : Finset ℕ) (a : ℕ → ℕ) (k t : �
   have hB : ((P.erase 0).image (fun x => x-2))=insert (b (t-1)) C := by
     have hh := normalized_positive_prefix A a k t htk hA hs hzero
     rw [h1] at hh
-    change ((P.erase 0).image (fun x => x-2))=(Finset.range t).image b at hh
+    change ((P.erase 0).image (fun x => x-2))=(𝒡 t).image b at hh
     rw [hh]
     have he : t=(t-1)+1 := by omega
-    conv_lhs => rw [he,range_insert_last,Finset.image_insert]
+    conv_lhs => rw [he,range_insert_last,𝓥]
   have hnorm : 3*t-5  ≤  (restrictedSumset ((P.erase 0).image (fun x => x-2))).card := by
     rw [hB]
     omega
-  have hPimage : P=(Finset.range (t+1)).image a := indexed_prefix A a k t hA hs htk
+  have hPimage : P=(𝒡 (t+1)).image a := indexed_prefix A a k t hA hs htk
   have hPgen := generated_prefix A (a 1) (a 2) (a t) hgen
   have hEx := indexed_exposure_two P a (t+1) (by omega) hPimage
     (by intro u v huv hv; exact hs u v huv (by omega)) hzero hPgen
   have hP0 : 0 ∈ P := by
     rw [hPimage]
-    exact Finset.mem_image.mpr ⟨0,Finset.mem_range.mpr (by omega),hzero⟩
+    exact 𝒝.mpr ⟨0,𝒢.mpr (by omega),hzero⟩
   have hmin : ∀ z ∈ P.erase 0, 2 ≤ z := by
     intro z hz
-    have hz0 := Finset.ne_of_mem_erase hz
-    have hz := Finset.mem_of_mem_erase hz
+    have hz0 := 𝒭 hz
+    have hz := 𝒤 hz
     rw [hPimage] at hz
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
-    have hj := Finset.mem_range.mp hj
+    obtain ⟨j,hj,rfl⟩ := 𝒝.mp hz
+    have hj := 𝒢.mp hj
     have hj0 : j ≠ 0 := by intro hh; subst j; exact hz0 hzero
     have hh := (index_le_iff a k 1 j hs (by omega) (by omega)).mpr (by omega)
     omega
@@ -8054,7 +8040,7 @@ lemma theorem34 (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
       X.card=n → 0 ∈ X → d ∈ X → (∀ a ∈ X, a ≤ d) → X.gcd id=1 →
       2*n ≤ d+2 → (∃ a ∈ X, a ≠ d ∧ 2*n ≤ a+4) → 3*n-7  ≤  (restrictedSumset X).card)
     (A : Finset ℕ) (a : ℕ → ℕ) (l : ℕ) (hk : 14 ≤ k) (hc : A.card=k)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
     (hzero : a 0=0) (hlast : a (k-1)=l) (hg : A.gcd id=1) (hlarge : 2*k ≤ l+2)
     (hsecond : 2*(k-2) ≤ a (k-2))
     (hseed : a 1=2 ∧ a 2=3 ∧ a 3=5 ∧ a 4=7 ∧ a 5=8 ∧ a 6=9)
@@ -8084,7 +8070,7 @@ lemma theorem32_either_orientation (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
       X.card=n → 0 ∈ X → d ∈ X → (∀ a ∈ X, a ≤ d) → X.gcd id=1 →
       2*n ≤ d+2 → (∃ a ∈ X, a ≠ d ∧ 2*n ≤ a+4) → 3*n-7  ≤  (restrictedSumset X).card)
     (A : Finset ℕ) (a : ℕ → ℕ) (l : ℕ) (hk : 14 ≤ k) (hc : A.card=k)
-    (hA : A=(Finset.range k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
+    (hA : A=(𝒡 k).image a) (hs : ∀ u v, u < v → v < k → a u < a v)
     (hzero : a 0=0) (hlast : a (k-1)=l) (hg : A.gcd id=1) (hlarge : 2*k ≤ l+2)
     (hsecond : 2*(k-2) ≤ a (k-2))
     (hseed : (a 1=1 ∧ (a 2=2 ∨ a 2=3)) ∨
@@ -8096,12 +8082,12 @@ lemma theorem32_either_orientation (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
   rcases hseed with hseed | hseed
   · exact theorem32 k hH1 hH2 hH3 SmallerH4 A a l hk hc hA hs hzero hlast hg hlarge hsecond hseed hleft hright
   have ha (j : ℕ) (hj : j < k) : a j ∈ A := by
-    rw [hA]; exact Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr hj,rfl⟩
+    rw [hA]; exact 𝒝.mpr ⟨j,𝒢.mpr hj,rfl⟩
   have hbound : ∀ z ∈ A, z ≤ l := by
     intro z hz
     rw [hA] at hz
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
-    have hj := Finset.mem_range.mp hj
+    obtain ⟨j,hj,rfl⟩ := 𝒝.mp hz
+    have hj := 𝒢.mp hj
     rw [← hlast]
     exact (index_le_iff a k j (k-1) hs hj (by omega)).mpr (by omega)
   have h0 : 0 ∈ A := hzero ▸ ha 0 (by omega)
@@ -8110,15 +8096,15 @@ lemma theorem32_either_orientation (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
   · have hh := reflection_h3 hH3 A l (a 1) (by omega) h0 hl hbound hg (by omega) (by
       intro z hz hz0
       rw [hA] at hz
-      obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
-      have hj := Finset.mem_range.mp hj
+      obtain ⟨j,hj,rfl⟩ := 𝒝.mp hz
+      have hj := 𝒢.mp hj
       have hj0 : j ≠ 0 := by intro hh; subst j; exact hz0 hzero
       exact (index_le_iff a k 1 j hs (by omega) hj).mpr (by omega)) (by omega)
     rwa [hc] at hh
   let R := A.image (fun x => l-x)
   let b := fun j => l-a (k-1-j)
   have hRc : R.card=k := (reflect_card A l hbound).trans hc
-  have hRimage : R=(Finset.range k).image b := by
+  have hRimage : R=(𝒡 k).image b := by
     change A.image (fun x => l-x)=_
     rw [hA]
     exact sorted_reflection a k l
@@ -8147,8 +8133,7 @@ lemma theorem32_either_orientation (k : ℕ) (hH1 : H1) (hH2 : H2) (hH3 : H3)
     simpa only [hb1,hb2] using hright
   have hRright : ∀ z ∈ R.image (fun x => l-x), z ≠ 0 → z ≠ l-b (k-2) → z ≠ l-b (k-3) →
       z ∈ restrictedSumset ((R.image (fun x => l-x)).erase 0) := by
-    rw [hRtwice,hbpen,hbpre,Nat.sub_sub_self (hbound (a 1) (ha 1 (by omega))),
-      Nat.sub_sub_self (hbound (a 2) (ha 2 (by omega)))]
+    rw [hRtwice,hbpen,hbpre,𝓋 (hbound (a 1) (ha 1 (by omega))), 𝓋 (hbound (a 2) (ha 2 (by omega)))]
     exact hleft
   have hh := theorem32 k hH1 hH2 hH3 SmallerH4 R b l hk hRc hRimage hbs hb0 hblast hRg hlarge
     (by rw [hbpen]; omega) (by simpa only [hb1,hb2] using hseed) hRleft hRright
