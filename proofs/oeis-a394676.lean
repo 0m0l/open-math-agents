@@ -4,11 +4,13 @@ namespace OMA.S_oeis_a394676
 
 open List Nat Finset
 
-noncomputable def term (i) := a (i + 1)
-noncomputable def sumFour (i) :=
+noncomputable def term (i : ℕ) := a (i + 1)
+noncomputable def sumFour (i : ℕ) :=
   term i + term (i + 1) + term (i + 2) + term (i + 3)
 
-theorem term_succ (i) : term (i + 1) = next (terms (i + 1)) := by
+theorem term_zero : term 0 = 1 := rfl
+
+theorem term_succ (i : ℕ) : term (i + 1) = next (terms (i + 1)) := by
   simp only [term, a, terms, List.getLastD_concat]
 
 -- Express the finite history in sequence indices, so subsequent steps can use the greedy rule directly.
@@ -33,7 +35,7 @@ theorem greedy (n) : term (n + 1) = sInf (eligible n) := by
   intro _
   apply forall_congr'
   intro k
-  rw [history, length_ofFn, Nat.lt_succ_iff]
+  rw [history, length_ofFn, lt_succ_iff]
   apply forall_congr'
   intro hk
   unfold sumFour
@@ -44,9 +46,9 @@ theorem greedy (n) : term (n + 1) = sInf (eligible n) := by
 
 theorem chosen (n) : term (n + 1) ∈ eligible n := by
   rw [greedy]
-  apply sInf_mem
+  apply Nat.sInf_mem
   let M := (Finset.range (n + 1)).sup sumFour
-  refine ⟨max (term n) M + 1, lt_succ_of_le (le_max_left _ _), fun k hk => ?_⟩
+  refine ⟨max (term n) M + 1, Nat.lt_succ_of_le (le_max_left _ _), fun k hk => ?_⟩
   have : sumFour k ≤ M := Finset.le_sup (f := sumFour) (Finset.mem_range.mpr (by omega))
   omega
 
@@ -55,7 +57,7 @@ theorem term_mono : StrictMono term :=
 
 theorem index_le_term (i) : i + 1 ≤ term i := by
   induction i with
-  | zero => exact le_rfl
+  | zero => rw [term_zero]
   | succ i ih =>
     exact (succ_le_succ ih).trans (term_mono (lt_succ_self i))
 
@@ -84,17 +86,17 @@ theorem skipped (n m) (hm : 0 < m) (hn : m ≤ term n)
     (hne : ∀ i ≤ n, term i ≠ m) : ∃ k, k + 3 < n ∧ sumFour k = m := by
   induction n with
   | zero =>
-    change m ≤ 1 at hn
-    exact (hne 0 le_rfl (by change 1 ≠ m; omega)).elim
+    rw [term_zero] at hn
+    (hne 0 le_rfl (by rw [term_zero]; omega)).elim
   | succ n ih =>
     by_cases h : m ≤ term n
     · obtain ⟨k, hk, he⟩ := ih h (fun i hi => hne i (by omega))
-      exact ⟨k, by omega, he⟩
+      ⟨k, by omega, he⟩
     · by_contra! hall
       have hel : m ∈ eligible n := ⟨by omega, fun k hk => hall k (by omega)⟩
-      have hmin := sInf_le hel
+      have hmin := Nat.sInf_le hel
       rw [← greedy] at hmin
-      exact hne (n + 1) le_rfl (by omega)
+      hne (n + 1) le_rfl (by omega)
 
 noncomputable def used (n) := (Finset.range (n + 1)).image term
 noncomputable def missing (n x) := Icc 1 x \ used n
@@ -114,7 +116,7 @@ theorem card_missing (n x) (hx : term n ≤ x) :
 -- upper bound uses the lower bound on the summands of each skipped value.
 theorem bounds (n) :
     n + 1 + (n - 5) / 4 ≤ term n ∧ term n ≤ n + 1 + n / 4 := by
-  induction n using Nat.strong_induction_on with
+  induction n using strong_induction_on with
   | h n ih =>
     have bracket (k) (hk : k + 3 < n) :
         5 * (k + 1) ≤ sumFour k ∧ sumFour k ≤ 5 * k + 10 := by
@@ -142,7 +144,7 @@ theorem bounds (n) :
           omega
         · intro hmem
           obtain ⟨i, _, he⟩ := mem_image.mp hmem
-          exact sum_ne_term k i he.symm
+          sum_ne_term k i he.symm
       have hc := card_le_card hsub
       rw [card_image_of_injective _ sum_mono.injective, card_range, card_missing n _ hx] at hc
       have hcard := (index_le_term n).trans hx
@@ -151,13 +153,13 @@ theorem bounds (n) :
         intro m hm
         obtain ⟨hm, hmiss⟩ := mem_sdiff.mp hm
         obtain ⟨hpos, hle⟩ := mem_Icc.mp hm
-        have hne (i : ℕ) (hi : i ≤ n) : term i ≠ m := by
+        have hne i (hi : i ≤ n) : term i ≠ m := by
           intro he
-          exact hmiss (mem_image.mpr ⟨i, mem_range.mpr (by omega), he⟩)
+          exact hmiss (mem_image.mpr ⟨i, Finset.mem_range.mpr (by omega), he⟩)
         obtain ⟨k, hk, rfl⟩ := skipped n m hpos hle hne
         have hb := (bracket k hk).1
         have ht := hne n le_rfl
-        exact mem_image.mpr ⟨k, mem_range.mpr (by omega), rfl⟩
+        mem_image.mpr ⟨k, Finset.mem_range.mpr (by omega), rfl⟩
       have hc := card_le_card hsub
       rw [card_missing n _ le_rfl, card_image_of_injective _ sum_mono.injective, card_range] at hc
       omega
