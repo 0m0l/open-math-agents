@@ -26,10 +26,10 @@ theorem from_even (k : ℕ) (h : ∀ i : ℤ, state (2 * k) i = decide (i = k)) 
   rcases (show i = k - 1 ∨ i = k ∨ i = k + 1 ∨ (i ≠ k - 1 ∧ i ≠ k ∧ i ≠ k + 1) by omega)
     with e | e | e | ⟨_, _, _⟩
   · subst e
-    rw [decide_eq_false (show ¬ ((k:ℤ) - 1 - 1 = k) by simp),
+    rw [decide_eq_false (show ¬ ((k:ℤ) - 1 - 1 = k) by omega),
       decide_eq_false (show ¬ ((k:ℤ) - 1 = k) by omega),
       decide_eq_true (show ((k:ℤ) - 1 + 1 = k) by simp),
-      decide_eq_true (show ((k:ℤ) - 1 ≠ k + 1) by omega)]
+      decide_eq_true (show ((k:ℤ) - 1 ≠ k + 1) by simp)]
     rfl
   · subst e
     rw [decide_eq_false (show ¬ ((k:ℤ) - 1 = k) by omega),
@@ -38,9 +38,9 @@ theorem from_even (k : ℕ) (h : ∀ i : ℤ, state (2 * k) i = decide (i = k)) 
       decide_eq_true (show ((k:ℤ) ≠ k + 1) by omega)]
     rfl
   · subst e
-    rw [decide_eq_true (show ((k:ℤ) + 1 - 1 = k) by omega),
+    rw [decide_eq_true (show ((k:ℤ) + 1 - 1 = k) by simp),
       decide_eq_false (show ¬ ((k:ℤ) + 1 = k) by omega),
-      decide_eq_false (show ¬ ((k:ℤ) + 1 + 1 = k) by simp),
+      decide_eq_false (show ¬ ((k:ℤ) + 1 + 1 = k) by omega),
       decide_eq_false (show ¬ ((k:ℤ) + 1 ≠ k + 1) by omega)]
     rfl
   · rw [decide_eq_false (show ¬ (i - 1 = k) by omega), decide_eq_false (show ¬ (i = k) by omega),
@@ -55,7 +55,7 @@ theorem from_odd (k : ℕ) (h : ∀ i : ℤ, state (2 * k + 1) i = decide (i ≠
   rcases (show i = k ∨ i = k + 1 ∨ i = k + 2 ∨ (i ≠ k ∧ i ≠ k + 1 ∧ i ≠ k + 2) by omega)
     with e | e | e | ⟨_, _, _⟩
   · subst e
-    rw [decide_eq_true (show ((k:ℤ) - 1 ≠ k + 1) by omega),
+    rw [decide_eq_true (show ((k:ℤ) - 1 ≠ k + 1) by simp),
       decide_eq_true (show ((k:ℤ) ≠ k + 1) by omega),
       decide_eq_false (show ¬ ((k:ℤ) + 1 ≠ k + 1) by omega),
       decide_eq_false (show ¬ ((k:ℤ) = k + 1) by omega)]
@@ -116,7 +116,7 @@ theorem a_odd (k : ℕ) : 9 * (a (2 * k + 1) : ℤ) = 10 ^ (4 * k + 3) - 1 - 9 *
     apply sum_congr rfl
     intro j hj
     have hj' := mem_erase.mp hj
-    rw [hs, decide_eq_true (show ((j : ℕ) : ℤ) - ((2 * k + 1 : ℕ) : ℤ) ≠ k + 1 by
+    rw [(shapes k).2, decide_eq_true (show ((j : ℕ) : ℤ) - ((2 * k + 1 : ℕ) : ℤ) ≠ k + 1 by
       have := hj'.1; push_cast; omega)]
     simp only [if_true]
     congr 1; omega
@@ -138,27 +138,23 @@ theorem rec : ∀ n : ℕ, 5 < n →
   intro n hn
   rcases even_or_odd n with ⟨k, hk⟩ | ⟨k, hk⟩
   · obtain ⟨j, rfl⟩ : ∃ j, k = j + 3 := ⟨k - 3, by omega⟩
+    subst hk
     rw [show j + 3 + (j + 3) - 2 = 2 * (j + 2) by omega, show j + 3 + (j + 3) - 4 = 2 * (j + 1) by omega,
       show j + 3 + (j + 3) - 6 = 2 * j by omega, show j + 3 + (j + 3) = 2 * (j + 3) by omega,
       a_even, a_even, a_even, a_even]
     push_cast
     ring
   · obtain ⟨j, rfl⟩ : ∃ j, k = j + 3 := ⟨k - 3, by omega⟩
+    subst hk
     rw [show 2 * (j + 3) + 1 - 2 = 2 * (j + 2) + 1 by omega,
       show 2 * (j + 3) + 1 - 4 = 2 * (j + 1) + 1 by omega,
       show 2 * (j + 3) + 1 - 6 = 2 * j + 1 by omega]
-    have e0 := a_odd (j + 3)
-    have e1 := a_odd (j + 2)
-    have e2 := a_odd (j + 1)
-    have e3 := a_odd j
     have key : 9 * ((a (2 * (j + 3) + 1) : ℤ) - (10011 * a (2 * (j + 2) + 1) -
         110010 * a (2 * (j + 1) + 1) + 100000 * a (2 * j + 1))) = 0 := by
-      linear_combination e0 - 10011 * e1 + 110010 * e2 - 100000 * e3
-    have : ((a (2 * (j + 3) + 1) : ℤ) - (10011 * a (2 * (j + 2) + 1) -
-        110010 * a (2 * (j + 1) + 1) + 100000 * a (2 * j + 1))) = 0 := by
-      rcases mul_eq_zero.mp key with h | h
-      · norm_num at h
-      · exact h
+      linear_combination a_odd (j + 3) - 10011 * a_odd (j + 2) + 110010 * a_odd (j + 1) - 100000 * a_odd j
+    have hz : ((a (2 * (j + 3) + 1) : ℤ) - (10011 * a (2 * (j + 2) + 1) -
+        110010 * a (2 * (j + 1) + 1) + 100000 * a (2 * j + 1))) = 0 :=
+      (mul_eq_zero.mp key).resolve_left (by norm_num)
     linarith
 
 theorem small : (a 0 : ℤ) = 1 ∧ (a 1 : ℤ) = 110 ∧ (a 2 : ℤ) = 10 ∧ (a 3 : ℤ) = 1111101 ∧
@@ -189,11 +185,11 @@ end OMA.H_oeis_a266606_R1_H2
 open PowerSeries OMA.S_oeis_a266606 OMA.H_oeis_a266606_R1_H2 in
 theorem OMA.solution : OMA.R_oeis_a266606_R1.H2 := by
   unfold OMA.R_oeis_a266606_R1.H2
-  have hD : ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 - 10 * X ^ 2)) =
+  have hD : ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 - 10 * X ^ 2) : PowerSeries ℤ) =
       1 - C 10011 * X ^ 2 + C 110010 * X ^ 4 - C 100000 * X ^ 6 := by
     simp only [map_ofNat]; ring
   rw [hD]
-  have hN : (1 + 110 * X - 10001 * X ^ 2 + 9891 * X ^ 3 + 10000 * X ^ 4 - 20000 * X ^ 5) =
+  have hN : (1 + 110 * X - 10001 * X ^ 2 + 9891 * X ^ 3 + 10000 * X ^ 4 - 20000 * X ^ 5 : PowerSeries ℤ) =
       1 + C 110 * X - C 10001 * X ^ 2 + C 9891 * X ^ 3 + C 10000 * X ^ 4 - C 20000 * X ^ 5 := by
     simp only [map_ofNat]
   rw [hN]
