@@ -27,8 +27,17 @@ jobs:
   analyze:
     name: Analyze (python)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
+      # Keep Python sources and dependencies even alongside the Lean files.
       - uses: actions/checkout@v6
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/**/*.lean
+            !/statements/**/*.lean
+            !/reductions/**/*.lean
       - uses: github/codeql-action/init@v4
         with:
           languages: python

@@ -1,132 +1,102 @@
 import OMAStatements.S_mo_127878
+import Mathlib
+open Classical in
+noncomputable def S127878 (k : ℕ) : ℕ → Finset (List (Fin k × Bool))
+  | 0 => {[]}
+  | n + 1 => (((S127878 k n) ×ˢ (Finset.univ : Finset (Fin k × Bool))).filter
+      (fun p => FreeGroup.IsReduced (p.2 :: p.1))).image (fun p => p.2 :: p.1)
 
-namespace MO127878
-
-variable {α : Type} [Fintype α] [DecidableEq α]
-
--- Reduced words of length n + 1 whose first letter is x.
-def W : ℕ → (α × Bool) → Finset (List (α × Bool))
-  | 0, x => {[x]}
-  | n + 1, x => (Finset.univ.filter (fun y : α × Bool => x.1 = y.1 → x.2 = y.2)).biUnion
-      (fun y => (W n y).image (List.cons x))
-
-theorem mem_W (n : ℕ) : ∀ (x : α × Bool) (L : List (α × Bool)),
-    L ∈ W n x ↔ ∃ T, L = x :: T ∧ FreeGroup.IsReduced L ∧ T.length = n := by
+theorem memS127878 (k : ℕ) : ∀ n (L : List (Fin k × Bool)),
+    L ∈ S127878 k n ↔ FreeGroup.IsReduced L ∧ L.length = n := by
+  intro n
   induction n with
   | zero =>
-    intro x L
-    simp only [W, Finset.mem_singleton]
+    intro L
+    simp only [S127878, Finset.mem_singleton, List.length_eq_zero_iff]
     constructor
-    · rintro rfl
-      exact ⟨[], rfl, FreeGroup.IsReduced.singleton, rfl⟩
-    · rintro ⟨T, rfl, -, hT⟩
-      rw [List.length_eq_zero_iff] at hT
-      rw [hT]
+    · rintro rfl; exact ⟨FreeGroup.IsReduced.nil, rfl⟩
+    · rintro ⟨_, h⟩; exact h
   | succ n ih =>
-    intro x L
-    simp only [W, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
-      Finset.mem_image]
+    intro L
+    simp only [S127878, Finset.mem_image, Finset.mem_filter, Finset.mem_product, Finset.mem_univ,
+      and_true]
     constructor
-    · rintro ⟨y, hxy, M, hM, rfl⟩
-      obtain ⟨T, rfl, hred, hlen⟩ := (ih y M).1 hM
-      exact ⟨y :: T, rfl, FreeGroup.isReduced_cons_cons.2 ⟨hxy, hred⟩, by simp [hlen]⟩
-    · rintro ⟨T, rfl, hred, hlen⟩
-      cases T with
-      | nil => simp at hlen
-      | cons y T' =>
-        have h := FreeGroup.isReduced_cons_cons.1 hred
-        exact ⟨y, h.1, y :: T', (ih y (y :: T')).2 ⟨T', rfl, h.2, by simpa using hlen⟩, rfl⟩
-
-theorem card_filter (x : α × Bool) :
-    (Finset.univ.filter (fun y : α × Bool => x.1 = y.1 → x.2 = y.2)).card
-      = 2 * Fintype.card α - 1 := by
-  have h : Finset.univ.filter (fun y : α × Bool => x.1 = y.1 → x.2 = y.2)
-      = Finset.univ.erase (x.1, !x.2) := by
-    ext y
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, and_true, ne_eq]
-    constructor
-    · intro h hy
-      rw [hy] at h
-      have h' := h rfl
-      simp at h'
-    · intro h h1
-      by_contra h2
-      apply h
-      refine Prod.ext h1.symm ?_
-      show y.2 = !x.2
-      cases hx : x.2 <;> cases hy : y.2 <;> simp_all
-  rw [h, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_prod,
-    Fintype.card_bool, mul_comm]
-
-theorem card_W (n : ℕ) : ∀ x : α × Bool, (W n x).card = (2 * Fintype.card α - 1) ^ n := by
-  induction n with
-  | zero =>
-    intro x
-    simp [W]
-  | succ n ih =>
-    intro x
-    have h1 : ∀ y ∈ Finset.univ.filter (fun y : α × Bool => x.1 = y.1 → x.2 = y.2),
-        ((W n y).image (List.cons x)).card = (2 * Fintype.card α - 1) ^ n := by
-      intro y _
-      rw [Finset.card_image_of_injective _ List.cons_injective, ih y]
-    rw [W, Finset.card_biUnion]
-    · rw [Finset.sum_congr rfl h1, Finset.sum_const, card_filter, smul_eq_mul, pow_succ, mul_comm]
-    · intro y _ y' _ hne
-      change Disjoint _ _
-      rw [Finset.disjoint_left]
-      intro L hL hL'
-      simp only [Finset.mem_image] at hL hL'
-      obtain ⟨M, hM, rfl⟩ := hL
-      obtain ⟨M', hM', h⟩ := hL'
-      obtain ⟨T, rfl, -, -⟩ := (mem_W n y M).1 hM
-      obtain ⟨T', rfl, -, -⟩ := (mem_W n y' M').1 hM'
-      simp only [List.cons.injEq, true_and] at h
-      exact hne h.1.symm
-
-theorem count_reduced (n : ℕ) :
-    Set.ncard {L : List (α × Bool) | FreeGroup.IsReduced L ∧ L.length = n + 1}
-      = 2 * Fintype.card α * (2 * Fintype.card α - 1) ^ n := by
-  have hset : {L : List (α × Bool) | FreeGroup.IsReduced L ∧ L.length = n + 1}
-      = ↑(Finset.univ.biUnion (fun x : α × Bool => W n x)) := by
-    ext L
-    rw [Finset.mem_coe, Finset.mem_biUnion]
-    constructor
+    · rintro ⟨⟨L', a⟩, ⟨hL', hred⟩, rfl⟩
+      exact ⟨hred, by simp [((ih L').1 hL').2]⟩
     · rintro ⟨hred, hlen⟩
       cases L with
       | nil => simp at hlen
-      | cons x T =>
-        exact ⟨x, Finset.mem_univ _, (mem_W n x _).2 ⟨T, rfl, hred, by simpa using hlen⟩⟩
-    · rintro ⟨x, -, hx⟩
-      obtain ⟨T, rfl, hred, hlen⟩ := (mem_W n x L).1 hx
-      exact ⟨hred, by simp [hlen]⟩
-  rw [hset, Set.ncard_coe_finset, Finset.card_biUnion]
-  · rw [Finset.sum_congr rfl (fun x _ => card_W n x), Finset.sum_const, Finset.card_univ,
-      Fintype.card_prod, Fintype.card_bool, smul_eq_mul, mul_comm (Fintype.card α) 2]
-  · intro x _ x' _ hne
-    change Disjoint _ _
-    rw [Finset.disjoint_left]
-    intro L hL hL'
-    obtain ⟨T, rfl, -, -⟩ := (mem_W n x L).1 hL
-    obtain ⟨T', h, -, -⟩ := (mem_W n x' _).1 hL'
-    simp only [List.cons.injEq] at h
-    exact hne h.1
+      | cons a L' =>
+        refine ⟨(L', a), ⟨(ih L').2 ⟨?_, by simpa using hlen⟩, hred⟩, rfl⟩
+        exact List.IsChain.tail hred
 
-end MO127878
-
+theorem cardS127878 (k : ℕ) : ∀ n, 1 ≤ n → (S127878 k n).card = 2 * k * (2 * k - 1) ^ (n - 1) := by
+  classical
+  have hcard : Fintype.card (Fin k × Bool) = 2 * k := by simp [Fintype.card_prod]; ring
+  have step : ∀ n, (S127878 k (n + 1)).card =
+      ∑ L ∈ S127878 k n, (Finset.univ.filter (fun a : Fin k × Bool => FreeGroup.IsReduced (a :: L))).card := by
+    intro n
+    simp only [S127878]
+    rw [Finset.card_image_of_injective]
+    · rw [Finset.card_filter, Finset.sum_product]
+      apply Finset.sum_congr rfl
+      intro L _
+      rw [Finset.card_filter]
+    · rintro ⟨L1, a1⟩ ⟨L2, a2⟩ h
+      simp only [List.cons.injEq] at h
+      rw [h.1, h.2]
+  intro n hn
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    rw [step]
+    rcases Nat.eq_zero_or_pos n with h0 | hpos
+    · subst h0
+      simp only [S127878, Finset.sum_singleton]
+      rw [Finset.filter_true_of_mem (fun a _ => FreeGroup.IsReduced.singleton), Finset.card_univ, hcard]
+      simp
+    · have : ∀ L ∈ S127878 k n,
+          (Finset.univ.filter (fun a : Fin k × Bool => FreeGroup.IsReduced (a :: L))).card = 2 * k - 1 := by
+        intro L hL
+        obtain ⟨hred, hlen⟩ := (memS127878 k n L).1 hL
+        cases L with
+        | nil => simp at hlen; omega
+        | cons h t =>
+          have e : Finset.univ.filter (fun a : Fin k × Bool => FreeGroup.IsReduced (a :: h :: t)) =
+              Finset.univ.erase (h.1, !h.2) := by
+            ext a
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, and_true]
+            unfold FreeGroup.IsReduced
+            rw [List.isChain_cons_cons]
+            have : List.IsChain (fun a b : Fin k × Bool => a.1 = b.1 → a.2 = b.2) (h :: t) := hred
+            simp only [this, and_true]
+            obtain ⟨a1, a2⟩ := a
+            obtain ⟨h1, h2⟩ := h
+            simp only [ne_eq, Prod.mk.injEq, not_and]
+            cases a2 <;> cases h2 <;> simp
+          rw [e, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, hcard]
+      rw [Finset.sum_congr rfl this, Finset.sum_const, smul_eq_mul, ih hpos]
+      have : n + 1 - 1 = (n - 1) + 1 := by omega
+      rw [this, pow_succ]
+      ring
 theorem OMA.solution : type_of% @OMA.S_mo_127878.main := by
   intro k n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have himg : (FreeGroup.toWord '' {g : FreeGroup (Fin k) | g.norm = m + 1})
-      = {L : List (Fin k × Bool) | FreeGroup.IsReduced L ∧ L.length = m + 1} := by
-    ext L
+  classical
+  have himg : {g : FreeGroup (Fin k) | g.norm = n} =
+      (fun L => FreeGroup.mk L) '' (↑(S127878 k n) : Set (List (Fin k × Bool))) := by
+    ext g
+    simp only [Set.mem_setOf_eq, Set.mem_image, Finset.mem_coe]
     constructor
-    · rintro ⟨g, hg, rfl⟩
-      exact ⟨FreeGroup.isReduced_toWord, hg⟩
-    · rintro ⟨hred, hlen⟩
-      refine ⟨FreeGroup.mk L, ?_, ?_⟩
-      · show (FreeGroup.mk L).norm = m + 1
-        rw [FreeGroup.norm, FreeGroup.toWord_mk, hred.reduce_eq, hlen]
-      · rw [FreeGroup.toWord_mk, hred.reduce_eq]
-  rw [← Set.ncard_image_of_injective _ FreeGroup.toWord_injective, himg,
-    MO127878.count_reduced]
-  simp
+    · intro hg
+      refine ⟨g.toWord, (memS127878 k n _).2 ⟨FreeGroup.isReduced_toWord, hg⟩, FreeGroup.mk_toWord⟩
+    · rintro ⟨L, hL, rfl⟩
+      obtain ⟨hred, hlen⟩ := (memS127878 k n L).1 hL
+      unfold FreeGroup.norm
+      rw [FreeGroup.toWord_mk, hred.reduce_eq, hlen]
+  rw [himg, Set.ncard_image_of_injOn, Set.ncard_coe_finset, cardS127878 k n hn]
+  intro L1 h1 L2 h2 h
+  have r1 := ((memS127878 k n L1).1 h1).1
+  have r2 := ((memS127878 k n L2).1 h2).1
+  have := congrArg FreeGroup.toWord h
+  simp only [FreeGroup.toWord_mk] at this
+  rwa [r1.reduce_eq, r2.reduce_eq] at this

@@ -2,43 +2,24 @@ import OMAStatements.S_mo_382140
 import Mathlib
 
 open OMA.S_mo_382140 in
-theorem OMA.mo382140_obj (z : Fin 2 → ℝ) :
-    tvObjective ![0, 2] z 1 = (0 - z 0) ^ 2 + (2 - z 1) ^ 2 + |z 1 - z 0| := by
-  simp [tvObjective, Fin.sum_univ_two]
-
-open OMA.S_mo_382140 in
-theorem OMA.mo382140_cum (x : Fin 2 → ℝ) (k : Fin 3) :
-    cumulative x k = (if 0 < k.val then x 0 else 0) + (if 1 < k.val then x 1 else 0) := by
-  simp [cumulative, Fin.sum_univ_two]
-
-open OMA.S_mo_382140 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_382140.main) := by
   intro h
-  have hmin : ∀ z, tvObjective ![0, 2] ![1/2, 3/2] 1 ≤ tvObjective ![0, 2] z 1 := by
+  have hmin : ∀ z : Fin 2 → ℝ, tvObjective ![0, 1] ![1/8, 7/8] (1/4) ≤ tvObjective ![0, 1] z (1/4) := by
     intro z
-    rw [OMA.mo382140_obj, OMA.mo382140_obj]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    have h1 : z 1 - z 0 ≤ |z 1 - z 0| := le_abs_self _
+    simp only [tvObjective, Fin.sum_univ_two]
     norm_num
-    nlinarith [sq_nonneg (z 0 - 1/2), sq_nonneg (z 1 - 3/2)]
-  obtain ⟨-, hshort⟩ := (h 2 ![0, 2] ![1/2, 3/2] 1 (by norm_num)).1 hmin
-  have ht : tube ![0, 2] 1 ![0, 1, 2] := by
+    rcases abs_cases (z 1 - z 0) with ⟨h1, _⟩ | ⟨h1, _⟩ <;> rw [h1] <;>
+      nlinarith [sq_nonneg (z 0 - 1/8), sq_nonneg (z 1 - 7/8)]
+  have hr := ((h 2 ![0, 1] ![1/8, 7/8] (1/4) (by norm_num)).1 hmin).2
+  have hs : tube ![0, 1] (1/4) ![0, 1/4, 1] := by
     refine ⟨rfl, ?_, ?_⟩
-    · rw [OMA.mo382140_cum]
-      simp
+    · simp [cumulative, Fin.sum_univ_two, Fin.last]
     · intro k
-      rw [OMA.mo382140_cum]
-      fin_cases k <;> norm_num
-  have hl := hshort _ ht
-  simp only [length, Fin.sum_univ_two, OMA.mo382140_cum] at hl
+      fin_cases k <;> simp [cumulative, Fin.sum_univ_two]
+  have hl := hr _ hs
+  simp [length, cumulative, Fin.sum_univ_two] at hl
   norm_num at hl
-  have a1 : Real.sqrt 2 < 1.415 := by
-    rw [Real.sqrt_lt' (by norm_num)]; norm_num
-  have a2 : (2.236 : ℝ) < Real.sqrt 5 := by
-    rw [Real.lt_sqrt (by norm_num)]; norm_num
-  have a3 : (3.605 : ℝ) < Real.sqrt 13 := by
-    rw [Real.lt_sqrt (by norm_num)]; norm_num
-  have e2 : (![0, 1, 2] : Fin 3 → ℝ) 2 = 2 := rfl
-  rw [e2] at hl
-  norm_num at hl
+  have a1 : (8.06 : ℝ) < Real.sqrt 65 := (Real.lt_sqrt (by norm_num)).2 (by norm_num)
+  have a2 : (10.63 : ℝ) < Real.sqrt 113 := (Real.lt_sqrt (by norm_num)).2 (by norm_num)
+  have a3 : Real.sqrt 17 < (4.124 : ℝ) := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
   linarith

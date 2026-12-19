@@ -1,188 +1,167 @@
 import OMAStatements.S_mo_371362
-import Mathlib
 
-namespace OMA.Aux371362
 open OMA.S_mo_371362
 
-abbrev Mode := Option (Sum (List Bool) (List Bool))
+namespace OMA.P_mo_371362
 
-def readMode (r : List Bool) : Mode := some (.inl r)
-def writeMode (r : List Bool) : Mode := some (.inr r)
+def sc (a : List Bool) : ℕ := 3 * Encodable.encode a
+def wr (a : List Bool) : ℕ := 3 * Encodable.encode a + 1
 
-private lemma coding : ∃ e : Mode → ℕ, Function.Injective e ∧ e (readMode []) = 0 := by
-  classical
-  obtain ⟨f,hf⟩ := Countable.exists_injective_nat Mode
-  exact ⟨(Equiv.swap (f (readMode [])) 0) ∘ f, (Equiv.injective _).comp hf, by simp⟩
+def machine (f : List Bool → List Bool) : TM where
+  trans q s :=
+    if q % 3 = 0 then
+      let a := (Encodable.decode (α := List Bool) (q / 3)).getD []
+      match s with
+      | Sym.blank => some (wr (f a.reverse).reverse, Sym.blank, Dir.L)
+      | Sym.zero => some (sc (false :: a), s, Dir.R)
+      | Sym.one => some (sc (true :: a), s, Dir.R)
+    else if q % 3 = 1 then
+      match (Encodable.decode (α := List Bool) (q / 3)).getD [] with
+      | [] => some (2, s, Dir.R)
+      | b :: bs => some (wr bs, symOf b, Dir.L)
+    else none
 
-noncomputable def code : Mode → ℕ := coding.choose
+def rightCfg (q : ℕ) (l r : List Sym) : Cfg :=
+  match r with
+  | [] => ⟨q, l, Sym.blank, []⟩
+  | s :: ss => ⟨q, l, s, ss⟩
 
-private lemma decode (q : Mode) : Function.invFun code (code q) = q :=
-  Function.leftInverse_invFun coding.choose_spec.1 q
+def leftCfg (q : ℕ) (l r : List Sym) : Cfg :=
+  match l with
+  | [] => ⟨q, [], Sym.blank, r⟩
+  | s :: ss => ⟨q, ss, s, r⟩
 
-def command (F : List Bool → List Bool) : Mode → Sym → Option (Mode × Sym × Dir)
-  | none, _ => none
-  | some (.inl r), .blank => some (writeMode (F r.reverse).reverse, .blank, .L)
-  | some (.inl r), .one => some (readMode (true :: r), .one, .R)
-  | some (.inl r), .zero => some (readMode (false :: r), .zero, .R)
-  | some (.inr []), s => some (none, s, .R)
-  | some (.inr (b::r)), _ => some (writeMode r, symOf b, .L)
+@[simp] lemma trans_sc (f : List Bool → List Bool) (a : List Bool) (s : Sym) :
+    (machine f).trans (sc a) s =
+    match s with
+    | Sym.blank => some (wr (f a.reverse).reverse, Sym.blank, Dir.L)
+    | Sym.zero => some (sc (false :: a), s, Dir.R)
+    | Sym.one => some (sc (true :: a), s, Dir.R) := by
+  simp [machine, sc, Nat.mul_mod_right, Nat.mul_div_cancel_left]
 
-noncomputable def machine (F : List Bool → List Bool) : TM :=
-  ⟨fun n s => (command F (Function.invFun code n) s).map fun v => (code v.1,v.2)⟩
+@[simp] lemma trans_wr (f : List Bool → List Bool) (a : List Bool) (s : Sym) :
+    (machine f).trans (wr a) s =
+    match a with
+    | [] => some (2, s, Dir.R)
+    | b :: bs => some (wr bs, symOf b, Dir.L) := by
+  have h : (3 * Encodable.encode a + 1) / 3 = Encodable.encode a := by omega
+  simp [machine, wr, h, Nat.add_mod]
 
-private lemma atCode (F : List Bool → List Bool) (q : Mode) (s : Sym) :
-    (machine F).trans (code q) s = (command F q s).map (fun v => (code v.1,v.2)) := by
-  simp [machine, decode]
-
-private def cfg (q : ℕ) (l : List Sym) : List Sym → Cfg
-  | [] => ⟨q,l,.blank,[]⟩
-  | h::t => ⟨q,l,h,t⟩
-
-private lemma run_split (M : TM) (a b : ℕ) (c : Cfg) :
+lemma run_add (M : TM) (a b : ℕ) (c : Cfg) :
     run M (a+b) c = run M b (run M a c) := by
   induction a generalizing c with
   | zero => simp [run]
-  | succ a ih => simpa only [Nat.succ_add, run] using ih (step M c)
+  | succ a ih => rw [Nat.succ_add]; simp only [run]; exact ih _
 
-private lemma stay (M : TM) (c : Cfg) (hc : halted M c) (n : ℕ) : run M n c = c := by
-  have hs : step M c = c := by simp [step, show M.trans c.st c.head = none from hc]
+lemma run_halt (M : TM) (c : Cfg) (h : halted M c) (n : ℕ) :
+    run M n c = c := by
+  have hs : step M c = c := by unfold halted at h; simp [step, h]
   induction n with
   | zero => rfl
-  | succ n ih => simpa only [run, hs] using ih
+  | succ n ih => simpa [run, hs] using ih
 
-private lemma readBits (F : List Bool → List Bool) (x r : List Bool) (l tail : List Sym) :
-    run (machine F) x.length (cfg (code (readMode r)) l (symsOf x ++ tail)) =
-      cfg (code (readMode (x.reverse ++ r))) ((symsOf x).reverse ++ l) tail := by
-  induction x generalizing r l with
+lemma scan (f : List Bool → List Bool) (xs a : List Bool) (l r : List Sym) :
+    run (machine f) xs.length (rightCfg (sc a) l (symsOf xs ++ r)) =
+      rightCfg (sc (xs.reverse ++ a)) (symsOf xs.reverse ++ l) r := by
+  induction xs generalizing a l with
   | nil => rfl
-  | cons a x ih =>
-    cases a <;> simp only [symsOf, List.map_cons, List.cons_append, List.length_cons,
-      run, cfg, step, atCode, readMode, command, symOf, Option.map_some, List.reverse_cons,
-      List.append_assoc, List.singleton_append] <;>
-      exact ih _ _
+  | cons b bs ih =>
+    have hs : step (machine f) (rightCfg (sc a) l (symsOf (b :: bs) ++ r)) =
+        rightCfg (sc (b :: a)) (symOf b :: l) (symsOf bs ++ r) := by
+      cases b <;> simp [symsOf, rightCfg, step, symOf] <;>
+        cases (List.map symOf bs ++ r) <;> rfl
+    rw [List.length_cons, run, hs, ih]
+    simp [List.reverse_cons, List.append_assoc, symsOf]
 
-private lemma out_prefix (s : List Bool) (tail : List Sym) :
-    bitsOf ((symsOf s ++ Sym.blank :: tail).takeWhile nonBlank) = s := by
-  induction s with
-  | nil => rfl
-  | cons b l ih => cases b <;> exact congrArg (List.cons _) ih
-
-private lemma stopCfg (q : ℕ) (l : List Sym) (done : List Bool) (tail : List Sym) :
-    outBits (cfg q l (symsOf done ++ .blank :: tail)) = done := by
-  cases done with
-  | nil => rfl
-  | cons b d => exact out_prefix (b::d) tail
-
-private lemma writeBits (F : List Bool → List Bool) (r done : List Bool)
-    (l tail : List Sym) (s : Sym) :
-    let M := machine F
-    let c := run M (r.length + 1) ⟨code (writeMode r),l,s, symsOf done ++ .blank :: tail⟩
-    halted M c ∧ outBits c = r.reverse ++ done := by
-  induction r generalizing done l s with
+lemma writeOut (f : List Bool → List Bool) (bs : List Bool) (l r : List Sym) :
+    ∃ l', run (machine f) (bs.length + 1) (leftCfg (wr bs) l r) =
+      rightCfg 2 l' (symsOf bs.reverse ++ r) := by
+  induction bs generalizing l r with
   | nil =>
-    change halted _ (step _ _) ∧ outBits (step _ _) = _
-    have hs : step (machine F) ⟨code (writeMode []),l,s, symsOf done ++ .blank :: tail⟩ =
-        cfg (code none) (s::l) (symsOf done ++ .blank :: tail) := by
-      cases done <;> simp [step, atCode, writeMode, command, symsOf, cfg]
-    change halted _ (step (machine F) ⟨_,l,s,_⟩) ∧ outBits (step (machine F) ⟨_,l,s,_⟩) = _
-    rw [hs]
-    refine ⟨?_, stopCfg ..⟩
-    cases done <;> simp [halted, cfg, symsOf, atCode, command]
-  | cons b r ih =>
-    change halted _ (run _ ((r.length + 1)+1) _) ∧ outBits (run _ ((r.length + 1)+1) _) = _
-    have unfoldStep (c : Cfg) : run (machine F) ((r.length+1)+1) c = run (machine F) (r.length+1) (step (machine F) c) := rfl
-    simp only [unfoldStep, List.reverse_cons, List.append_assoc, List.singleton_append]
-    cases l with
-    | nil => cases s <;> simpa only [step, atCode, writeMode, command, Option.map_some, symsOf, List.map_cons, List.cons_append] using ih (b::done) [] .blank
-    | cons a l => cases s <;> simpa only [step, atCode, writeMode, command, Option.map_some, symsOf, List.map_cons, List.cons_append] using ih (b::done) l a
+    cases l <;> cases r <;>
+      simp [run, leftCfg, rightCfg, step, symsOf] 
+  | cons b bs ih =>
+    have hs : step (machine f) (leftCfg (wr (b::bs)) l r) =
+        leftCfg (wr bs) l.tail (symOf b :: r) := by
+      cases l <;> simp [leftCfg, step] <;> rfl
+    simpa [List.length_cons, run, hs, symsOf, List.reverse_cons, List.map_append,
+      List.append_assoc] using ih l.tail (symOf b :: r)
 
-private lemma afterRead (F : List Bool → List Bool) (x : List Bool) (l tail : List Sym) :
-    let M := machine F
-    let c := run M ((F x).length + 2) ⟨code (readMode x.reverse),l,.blank,tail⟩
-    halted M c ∧ outBits c = F x := by
-  have H := writeBits F (F x).reverse [] 
-  cases l with
-  | nil =>
-    simpa only [run, step, atCode, readMode, command, List.reverse_reverse, Option.map_some,
-      List.length_reverse, List.append_nil, symsOf, List.map_nil, List.nil_append] using H [] tail .blank
-  | cons s l =>
-    simpa only [run, step, atCode, readMode, command, List.reverse_reverse, Option.map_some,
-      List.length_reverse, List.append_nil, symsOf, List.map_nil, List.nil_append] using H l tail s
+lemma bits_out (q : ℕ) (l r : List Sym) (bs : List Bool) :
+    outBits (rightCfg q l (symsOf bs ++ Sym.blank :: r)) = bs := by
+  have h : ∀ as : List Bool, bitsOf ((symsOf as ++ Sym.blank :: r).takeWhile nonBlank) = as := by
+    intro as
+    induction as with
+    | nil => rfl
+    | cons b bs ih => cases b <;> simp [symsOf, bitsOf, symOf, symBit, nonBlank, List.takeWhile_cons] at ih ⊢ <;> exact ih
+  cases bs with
+  | nil => simpa [outBits, rightCfg, symsOf] using h []
+  | cons b bs => simpa [outBits, rightCfg, symsOf] using h (b :: bs)
 
-private lemma generalRun (F : List Bool → List Bool) (x : List Bool) (tail : List Sym)
-    (ht : tail = [] ∨ ∃ t, tail = .blank :: t) (T : ℕ) (hT : x.length + ((F x).length + 2) ≤ T) :
-    let M := machine F
-    let c := run M T (initCfg (symsOf x ++ tail))
-    halted M c ∧ outBits c = F x := by
-  have hi : initCfg (symsOf x ++ tail) = cfg (code (readMode [])) [] (symsOf x ++ tail) := by
-    rw [show code (readMode []) = 0 from coding.choose_spec.2]
-    cases (symsOf x ++ tail) <;> rfl
-  have H := readBits F x [] [] tail
-  simp only [List.append_nil] at H
-  let t := x.length + ((F x).length + 2)
-  have h : let c := run (machine F) t (initCfg (symsOf x ++ tail))
-      halted (machine F) c ∧ outBits c = F x := by
-    simp only [t, hi, run_split _ x.length ((F x).length+2), H]
-    rcases ht with rfl | ⟨z,rfl⟩
-    · exact afterRead F x _ []
-    · exact afterRead F x _ z
-  obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le hT
-  dsimp only
-  rw [hk, run_split _ (x.length + ((F x).length+2)) k, stay _ _ h.1 k]
-  exact h
+lemma computes (f : List Bool → List Bool) (x : List Bool) (r : List Sym)
+    (t : ℕ) (ht : x.length + (f x).length + 2 ≤ t) :
+    let c := run (machine f) t (initCfg (symsOf x ++ r))
+    (r = [] ∨ ∃ rs, r = Sym.blank :: rs) → halted (machine f) c ∧ outBits c = f x := by
+  intro c hr
+  have hinit : initCfg (symsOf x ++ r) = rightCfg (sc []) [] (symsOf x ++ r) := by
+    cases (symsOf x ++ r) <;> rfl
+  have hscan := scan f x [] [] r
+  simp only [List.append_nil] at hscan
+  have hswitch : ∃ rs, step (machine f) (rightCfg (sc x.reverse) (symsOf x.reverse) r) =
+      leftCfg (wr (f x).reverse) (symsOf x.reverse) (Sym.blank :: rs) := by
+    rcases hr with rfl | ⟨rs, rfl⟩ <;> 
+      cases (symsOf x.reverse) <;> simp [rightCfg, leftCfg, step]
+  obtain ⟨rs, hswitch⟩ := hswitch
+  obtain ⟨l, hl⟩ := writeOut f (f x).reverse (symsOf x.reverse) (Sym.blank :: rs)
+  simp only [List.length_reverse, List.reverse_reverse] at hl
+  have hrun : run (machine f) (x.length + ((f x).length + 2)) (initCfg (symsOf x ++ r)) =
+      rightCfg 2 l (symsOf (f x) ++ Sym.blank :: rs) := by
+    rw [hinit, run_add, hscan]
+    rw [show (f x).length + 2 = ((f x).length + 1) + 1 by omega, run, hswitch, hl]
+  have hh : halted (machine f) (rightCfg 2 l (symsOf (f x) ++ Sym.blank :: rs)) := by
+    cases (f x) <;> simp [rightCfg, symsOf, halted, machine]
+  have ht' : t = (x.length + ((f x).length + 2)) + (t - (x.length + ((f x).length + 2))) := by omega
+  dsimp [c]
+  rw [ht', run_add, hrun, run_halt _ _ hh]
+  exact ⟨hh, bits_out ..⟩
 
-private lemma output_choices : ∃ y : List Bool, y ∈ formulaIsoLang ∧ [] ∉ formulaIsoLang := by
-  let u := Formula.fvar 0
-  refine ⟨encIsoInst u u, ⟨u,u,rfl,Equiv.refl _,?_⟩, ?_⟩
-  · intro x
-    simp [u, Formula.eval, permAssign, isoVars, Formula.occ] <;> rfl
-  · rintro ⟨a,b,e,-⟩
-    cases a <;> simp [encIsoInst, encFormula] at e
+end OMA.P_mo_371362
 
-theorem all_sigma (L : Set (List Bool)) : InSigma2P L := by
-  classical
-  let F (x : List Bool) := if x ∈ L then [true] else [false]
-  have len (x) : (F x).length = 1 := by simp [F]; split <;> rfl
-  have ok (x y z : List Bool) :
-      let M := machine F
-      let c := run M (3 * (x.length + 1 + y.length + 1 + z.length)^1 + 3) (initCfg (tripleTape x y z))
-      halted M c ∧ outBits c = F x := by
-    simpa only [tripleTape, List.append_assoc, List.cons_append, List.nil_append] using
-      generalRun F x (.blank :: (symsOf y ++ .blank :: symsOf z)) (Or.inr ⟨_,rfl⟩)
-        (3 * (x.length + 1 + y.length + 1 + z.length)^1 + 3) (by rw [len, pow_one]; omega)
-  refine ⟨3,1,0,1,0,1,machine F,fun x y z => (ok x y z).1,?_⟩
-  intro x
-  constructor
-  · intro hx
-    refine ⟨[],by simp,fun z _ => ?_⟩
-    simpa only [accepts, F, if_pos hx] using (ok x [] z).2
-  · rintro ⟨y,_,hy⟩
-    by_contra hn
-    have eq := (ok x y []).2.symm.trans (hy [] (by simp))
-    simp [F, hn] at eq
-
-theorem all_hard : NPHard formulaIsoLang := by
-  classical
-  intro L _
-  obtain ⟨y,hy,hno⟩ := output_choices
-  let F (x : List Bool) := if x ∈ L then y else []
-  have le (x) : (F x).length ≤ y.length := by dsimp [F]; split <;> simp
-  let c := y.length + 3
-  have bound (x : List Bool) : x.length + ((F x).length + 2) ≤ c*x.length^1+c := by
-    have hl := le x
-    dsimp [c]
-    rw [pow_one]
-    nlinarith [Nat.zero_le (y.length*x.length)]
-  refine ⟨c,1,machine F,?_,?_⟩
-  · intro x
-    simpa using (generalRun F x [] (Or.inl rfl) _ (bound x)).1
-  · intro x
-    have he := (generalRun F x [] (Or.inl rfl) _ (bound x)).2
-    rw [List.append_nil] at he
-    rw [he]
-    by_cases hx : x ∈ L <;> simp [F,hx,hy,hno]
-
-end OMA.Aux371362
+open OMA.P_mo_371362
 
 theorem OMA.solution : type_of% @OMA.S_mo_371362.main := by
-  exact ⟨OMA.Aux371362.all_sigma _, OMA.Aux371362.all_hard⟩
+  classical
+  constructor
+  · let f : List Bool → List Bool := fun x => if x ∈ formulaIsoLang then [true] else [false]
+    refine ⟨3, 1, 0, 0, 0, 0, machine f, ?_, ?_⟩
+    · intro x y z
+      have hlen : (f x).length = 1 := by simp [f]; split <;> rfl
+      simpa only [tripleTape, List.append_assoc] using (computes f x ([Sym.blank] ++ symsOf y ++ [Sym.blank] ++ symsOf z) (3 * (x.length + 1 + y.length + 1 + z.length)^1 + 3) (by simp [hlen]; omega) (Or.inr ⟨_, rfl⟩)).1
+    · intro x
+      have hlen : (f x).length = 1 := by simp [f]; split <;> rfl
+      have h (y z : List Bool) : outBits (run (machine f)
+          (3 * (x.length + 1 + y.length + 1 + z.length)^1 + 3)
+          (initCfg (tripleTape x y z))) = f x := by
+        simpa only [tripleTape, List.append_assoc] using (computes f x ([Sym.blank] ++ symsOf y ++ [Sym.blank] ++ symsOf z) (3 * (x.length + 1 + y.length + 1 + z.length)^1 + 3) (by simp [hlen]; omega) (Or.inr ⟨_, rfl⟩)).2
+      simp only [accepts, h]
+      simp [f]
+  · intro L _
+    let yes := encIsoInst (Formula.fvar 0) (Formula.fvar 0)
+    have hy : yes ∈ formulaIsoLang := by
+      refine ⟨_, _, rfl, Equiv.refl _, ?_⟩
+      intro x
+      simp [Formula.eval, permAssign, Equiv.refl]
+    have hn : ([] : List Bool) ∉ formulaIsoLang := by
+      rintro ⟨a, b, hab, _⟩
+      cases a <;> simp [encIsoInst, encFormula] at hab
+    let f : List Bool → List Bool := fun x => if x ∈ L then yes else []
+    have hlen (x : List Bool) : (f x).length ≤ yes.length := by
+      simp [f]; split <;> simp
+    refine ⟨yes.length + 2, 1, machine f, ?_, ?_⟩
+    · intro x
+      simpa only [List.append_nil] using (computes f x [] ((yes.length + 2) * x.length ^ 1 + (yes.length + 2)) (by have := hlen x; simp; nlinarith) (Or.inl rfl)).1
+    · intro x
+      have h := (computes f x [] ((yes.length + 2) * x.length ^ 1 + (yes.length + 2)) (by have := hlen x; simp; nlinarith) (Or.inl rfl)).2
+      rw [List.append_nil] at h
+      rw [h]
+      by_cases hx : x ∈ L <;> simp [f, hx, hy, hn]

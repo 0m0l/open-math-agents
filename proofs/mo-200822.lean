@@ -13,16 +13,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_200822.main := by
     simp [Finset.mem_filter]
   refine ⟨key, ?_⟩
   rw [key]
-  have hc : ((colorings m n q).card : ENNReal) ≠ 0 := by
-    exact_mod_cast hn.card_pos.ne'
-  have hfin : ((colorings m n q).card : ENNReal) ≠ ⊤ := ENNReal.natCast_ne_top _
   rw [ENNReal.div_pos_iff]
-  simp only [ne_eq, hfin, not_false_eq_true, and_true, Nat.cast_eq_zero, Finset.card_eq_zero]
-  constructor
-  · intro hne
-    obtain ⟨c, hcm⟩ := Finset.nonempty_iff_ne_empty.mpr hne
-    rw [Finset.mem_filter] at hcm
-    exact ⟨c, (Finset.mem_filter.mp hcm.1).2, hcm.2⟩
-  · rintro ⟨c, hl, ha⟩
-    apply Finset.nonempty_iff_ne_empty.mp
-    exact ⟨c, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hl⟩, ha⟩⟩
+  simp [← Finset.nonempty_iff_ne_empty, Finset.Nonempty, colorings]

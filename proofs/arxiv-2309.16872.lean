@@ -1,40 +1,36 @@
 import OMAStatements.S_arxiv_2309_16872
-import Mathlib
 
-open CategoryTheory CategoryTheory.Limits Polynomial Matrix MvPolynomial
-open scoped BigOperators TensorProduct
-open OMA.S_arxiv_2309_16872
-
-lemma proj_inner_eq {n : ℕ} (W : Submodule ℝ (EuclideanSpace ℝ (Fin n)))
-    (a b : EuclideanSpace ℝ (Fin n)) (hb : b ∈ W) :
-    inner ℝ (W.starProjection a) b = inner ℝ a b := by
-  have h := Submodule.starProjection_inner_eq_zero (K := W) a b hb
-  rw [inner_sub_left] at h
-  linarith
-
-private lemma faceAt {n : ℕ} (W : Submodule ℝ (Space n)) (K : Set (Space n))
-    (u x : Space n) (hu : u ∈ W) (hx : x ∈ K) :
-    W.starProjection x ∈ exposedFace (W.starProjection '' K) u ↔ x ∈ exposedFace K u := by
-  constructor
-  · intro h
-    refine ⟨hx, ?_⟩
-    intro y hy
-    simpa only [proj_inner_eq W _ u hu] using h.2 _ ⟨y, hy, rfl⟩
-  · intro h
-    refine ⟨⟨x, hx, rfl⟩, ?_⟩
-    rintro _ ⟨y, hy, rfl⟩
-    simpa only [proj_inner_eq W _ u hu] using h.2 y hy
-
+open OMA.S_arxiv_2309_16872 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2309_16872.main := by
   intro n K _ _ _ W u hu _
+  dsimp only
+  have hinner : ∀ (x v : Space n), v ∈ W → inner ℝ (W.starProjection x) v = inner ℝ x v := by
+    intro x v hv
+    rw [Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff.2 hv]
+  -- membership in faces of the projection
+  have faceP : ∀ v ∈ W, ∀ x ∈ K,
+      W.starProjection x ∈ exposedFace (W.starProjection '' K) v ↔ x ∈ exposedFace K v := by
+    intro v hv x hx
+    constructor
+    · rintro ⟨_, hmax⟩
+      refine ⟨hx, fun y hy => ?_⟩
+      have := hmax (W.starProjection y) ⟨y, hy, rfl⟩
+      rwa [hinner y v hv, hinner x v hv] at this
+    · rintro ⟨_, hmax⟩
+      refine ⟨⟨x, hx, rfl⟩, ?_⟩
+      rintro z ⟨y, hy, rfl⟩
+      rw [hinner y v hv, hinner x v hv]
+      exact hmax y hy
   ext v
+  simp only [Set.mem_inter_iff, SetLike.mem_coe, normalCone, Set.mem_ofPred_eq]
   constructor
-  · rintro ⟨hv, h⟩
+  · rintro ⟨hv, hsub⟩
+    refine ⟨hv, fun x hx => ?_⟩
+    have h1 : W.starProjection x ∈ exposedFace (W.starProjection '' K) u :=
+      (faceP u hu x hx.1).2 hx
+    exact (faceP v hv x hx.1).1 (hsub h1)
+  · rintro ⟨hv, hsub⟩
     refine ⟨hv, ?_⟩
-    intro x hx
-    exact (faceAt W K v x hv hx.1).mp (h ((faceAt W K u x hu hx.1).mpr hx))
-  · rintro ⟨hv, h⟩
-    refine ⟨hv, ?_⟩
-    intro p hp
-    obtain ⟨x, hx, rfl⟩ := hp.1
-    exact (faceAt W K v x hv hx).mpr (h ((faceAt W K u x hu hx).mp hp))
+    rintro z hz
+    obtain ⟨x, hx, rfl⟩ := hz.1
+    exact (faceP v hv x hx).2 (hsub ((faceP u hu x hx).1 hz))

@@ -1,175 +1,105 @@
 import OMAStatements.S_oeis_a101035
-import Mathlib
-open Finset Nat
 
-open ArithmeticFunction Finset
+namespace OMA.P101035
 
-namespace A101035Aux
+open ArithmeticFunction Finset Nat
 
-def Pf : ArithmeticFunction ℤ :=
-  ⟨fun n => ∑ k ∈ Finset.Icc 1 n, ((Nat.gcd k n : ℕ) : ℤ), by simp⟩
+private def gcdSum : ArithmeticFunction ℚ :=
+  ⟨fun n => ∑ k ∈ Icc 1 n, (k.gcd n : ℚ), by simp⟩
 
-def Z : ArithmeticFunction ℤ := ((zeta : ArithmeticFunction ℕ) : ArithmeticFunction ℤ)
+private def identity : ArithmeticFunction ℚ := ⟨fun n => n, by simp⟩
+private def phi : ArithmeticFunction ℚ := ⟨fun n => n.totient, by simp⟩
+private abbrev Z : ArithmeticFunction ℚ := (zeta : ArithmeticFunction ℕ)
+private abbrev mu : ArithmeticFunction ℚ := (moebius : ArithmeticFunction ℤ)
+private def reciprocal : ArithmeticFunction ℚ := ⟨fun n => (n : ℚ)⁻¹, by simp⟩
 
-def nu : ArithmeticFunction ℤ := ⟨fun n => moebius n * n, by simp⟩
-
-def phi : ArithmeticFunction ℤ := ⟨fun n => (totient n : ℤ), by simp⟩
-
-def idZ : ArithmeticFunction ℤ := ⟨fun n => (n : ℤ), by simp⟩
-
-lemma nu_mul_id : nu * idZ = 1 := by
+private theorem gcdSum_eq : gcdSum = identity * phi := by
   ext n
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => nu x * idZ y)]
-  have h1 : ∀ d ∈ n.divisors, nu d * idZ (n / d) = (n : ℤ) * moebius d := by
-    intro d hd
-    have hdn : d ∣ n := dvd_of_mem_divisors hd
-    obtain ⟨c, rfl⟩ := hdn
-    have hd0 : 0 < d := pos_of_mem_divisors hd
-    simp only [nu, idZ, coe_mk]
-    rw [Nat.mul_div_cancel_left _ hd0]
-    push_cast; ring
-  rw [sum_congr rfl h1, ← mul_sum]
-  have h2 : ∑ d ∈ n.divisors, (moebius d : ℤ) = if n = 1 then 1 else 0 := by
-    have := congrArg (fun f : ArithmeticFunction ℤ => f n) (show (moebius : ArithmeticFunction ℤ) * Z = 1 from moebius_mul_coe_zeta)
-    simp only [mul_apply, one_apply] at this
-    rw [sum_divisorsAntidiagonal (f := fun x y => (moebius x : ℤ) * (Z y))] at this
-    rw [← this]
-    apply sum_congr rfl
-    intro d hd
-    have hdn : d ∣ n := dvd_of_mem_divisors hd
-    have : n / d ≠ 0 := by
-      have := div_pos (le_of_dvd hn hdn) (pos_of_mem_divisors hd)
-      omega
-    simp [Z, natCoe_apply, zeta_apply, this]
-  rw [h2, one_apply]
-  split_ifs with h
-  · subst h; simp
-  · simp
-
-lemma phi_mul_zeta : phi * Z = idZ := by
-  ext n
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => phi x * Z y)]
-  have : ∑ d ∈ n.divisors, phi d * Z (n / d) = ∑ d ∈ n.divisors, (totient d : ℤ) := by
-    apply sum_congr rfl
-    intro d hd
-    have hdn : d ∣ n := dvd_of_mem_divisors hd
-    have : n / d ≠ 0 := by
-      have := div_pos (le_of_dvd hn hdn) (pos_of_mem_divisors hd)
-      omega
-    simp [Z, natCoe_apply, zeta_apply, this, phi]
-  rw [this]
-  have h := sum_totient n
-  simp only [idZ, coe_mk]
-  exact_mod_cast h
-
-lemma Pf_eq : Pf = idZ * phi := by
-  ext n
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => idZ x * phi y)]
-  simp only [Pf, idZ, phi, coe_mk]
-  have h0 : ∑ k ∈ Finset.Icc 1 n, ((Nat.gcd k n : ℕ) : ℤ) = ∑ k ∈ Finset.range n, ((Nat.gcd n k : ℕ) : ℤ) := by
-    have e1 : ∑ k ∈ Finset.range (n + 1), ((Nat.gcd n k : ℕ) : ℤ)
-        = ∑ k ∈ Finset.range n, ((Nat.gcd n k : ℕ) : ℤ) + n := by
+  rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => identity x * phi y)]
+  change ∑ k ∈ Icc 1 n, (k.gcd n : ℚ) = ∑ d ∈ n.divisors, (d : ℚ) * (n / d).totient
+  have h : ∑ k ∈ Icc 1 n, (k.gcd n : ℚ) = ∑ k ∈ range n, (n.gcd k : ℚ) := by
+    have h₁ : ∑ k ∈ range (n + 1), (n.gcd k : ℚ) = ∑ k ∈ range n, (n.gcd k : ℚ) + n := by
       rw [sum_range_succ]; simp
-    have e2 : ∑ k ∈ Finset.range (n + 1), ((Nat.gcd n k : ℕ) : ℤ)
-        = ∑ k ∈ Finset.Icc 1 n, ((Nat.gcd k n : ℕ) : ℤ) + n := by
+    have h₂ : ∑ k ∈ range (n + 1), (n.gcd k : ℚ) = ∑ k ∈ Icc 1 n, (k.gcd n : ℚ) + n := by
       rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot (by omega)]
       simp only [Nat.gcd_zero_right]
       rw [add_comm]
       congr 1
-      apply sum_congr
-      · ext k; simp
-      · intro k _; rw [gcd_comm]
+      exact sum_congr (by ext k; simp) (fun k _ => by rw [gcd_comm])
     linarith
-  rw [h0]
-  rw [← Finset.sum_fiberwise_of_maps_to (g := fun k => Nat.gcd n k) (t := n.divisors)]
-  · apply sum_congr rfl
-    intro d hd
-    have hdn : d ∣ n := dvd_of_mem_divisors hd
-    rw [sum_congr rfl (g := fun _ => (d : ℤ))]
-    · rw [sum_const, totient_div_of_dvd hdn]
-      simp [mul_comm]
+  rw [h, ← sum_fiberwise_of_maps_to (g := fun k => n.gcd k) (t := n.divisors)]
+  · refine sum_congr rfl fun d hd => ?_
+    rw [sum_congr rfl (g := fun _ => (d : ℚ)), sum_const, totient_div_of_dvd (dvd_of_mem_divisors hd)]
+    · simp [mul_comm]
     · intro k hk
-      simp only [mem_filter] at hk
-      rw [hk.2]
-  · intro k _
-    simp [gcd_dvd_left, hn.ne']
+      rw [(mem_filter.mp hk).2]
+  · intro k hk
+    have hn : n ≠ 0 := by have := mem_range.mp hk; omega
+    simp [Nat.gcd_dvd_left, hn]
 
-def B : ArithmeticFunction ℤ := nu * (nu * Z)
+private theorem normalize_mul (f g : ArithmeticFunction ℚ) :
+    (f * g).pmul reciprocal = f.pmul reciprocal * g.pmul reciprocal := by
+  ext n
+  simp only [pmul_apply, mul_apply, sum_mul]
+  refine sum_congr rfl fun (i,j) hij => ?_
+  have h := (mem_divisorsAntidiagonal.mp hij).1
+  change f i * g j * (n : ℚ)⁻¹ = (f i * (i : ℚ)⁻¹) * (g j * (j : ℚ)⁻¹)
+  rw [← h, Nat.cast_mul, mul_inv]
+  ring
 
-lemma Pf_mul_B : Pf * B = 1 := by
-  have h1 : phi = idZ * moebius := by
-    have := phi_mul_zeta
-    calc phi = phi * (Z * moebius) := by rw [show Z * (moebius : ArithmeticFunction ℤ) = 1 from coe_zeta_mul_moebius, mul_one]
-      _ = idZ * moebius := by rw [← mul_assoc, this]
-  rw [Pf_eq, h1, B]
-  calc idZ * (idZ * (moebius : ArithmeticFunction ℤ)) * (nu * (nu * Z))
-      = (nu * idZ) * (nu * idZ) * ((moebius : ArithmeticFunction ℤ) * Z) := by ring
-    _ = 1 := by rw [nu_mul_id, show (moebius : ArithmeticFunction ℤ) * Z = 1 from moebius_mul_coe_zeta]; simp
+private theorem normalize_identity : identity.pmul reciprocal = Z := by
+  ext n
+  by_cases h : n = 0
+  · simp [h]
+  · have hn : (n : ℚ) ≠ 0 := by exact_mod_cast h
+    rw [pmul_apply]
+    simp [identity, reciprocal, natCoe_apply, h, hn]
 
-end A101035Aux
+end OMA.P101035
 
-open A101035Aux in
+open ArithmeticFunction Finset Nat OMA.P101035 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a101035.main := by
   intro a ha m hm
-  let A : ArithmeticFunction ℤ := ⟨fun n => if n = 0 then 0 else a n, by simp⟩
-  have hA : A * Pf = 1 := by
+  let A : ArithmeticFunction ℚ := ⟨fun n => if n = 0 then 0 else a n, by simp⟩
+  have hA : A * gcdSum = 1 := by
     ext n
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp
-    rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => A x * Pf y), one_apply, ← ha n hn]
-    apply sum_congr rfl
-    intro d hd
-    have hd0 : d ≠ 0 := (pos_of_mem_divisors hd).ne'
-    simp [A, Pf, hd0]
-  have hAB : A = B := by
-    calc A = A * (Pf * B) := by rw [Pf_mul_B, mul_one]
-      _ = (A * Pf) * B := by rw [mul_assoc]
-      _ = B := by rw [hA, one_mul]
-  have ham : a m = B m := by
-    have := congrArg (fun f : ArithmeticFunction ℤ => f m) hAB
-    have hm0 : m ≠ 0 := by omega
-    simpa only [A, coe_mk, if_neg hm0] using this
-  have hB : B m = ∑ n ∈ m.divisors, ∑ k ∈ (m / n).divisors,
-      (moebius n * n) * (moebius k * k) := by
-    rw [B, mul_apply, sum_divisorsAntidiagonal (f := fun x y => nu x * (nu * Z) y)]
-    apply sum_congr rfl
-    intro n hn
-    have hnm : n ∣ m := dvd_of_mem_divisors hn
-    have hq : 0 < m / n := div_pos (le_of_dvd hm hnm) (pos_of_mem_divisors hn)
-    rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => nu x * Z y), mul_sum]
-    apply sum_congr rfl
-    intro k hk
-    have hkq : k ∣ m / n := dvd_of_mem_divisors hk
-    have : m / n / k ≠ 0 := by
-      have := div_pos (le_of_dvd hq hkq) (pos_of_mem_divisors hk)
-      omega
-    simp [nu, Z, natCoe_apply, zeta_apply, this]
-  rw [ham, hB]
-  push_cast
-  rw [sum_div]
-  apply sum_congr rfl
-  intro n hn
-  rw [sum_div]
-  apply sum_congr rfl
-  intro k hk
-  have hnm : n ∣ m := dvd_of_mem_divisors hn
-  have hn0 : 0 < n := pos_of_mem_divisors hn
-  have hk0 : 0 < k := pos_of_mem_divisors hk
-  have hkq : k ∣ m / n := dvd_of_mem_divisors hk
-  have hnk : n * k ∣ m := by
-    obtain ⟨c, hc⟩ := hkq
-    obtain ⟨e, he⟩ := hnm
-    rw [he, Nat.mul_div_cancel_left _ hn0] at hc
-    rw [he, hc]; exact ⟨c, by ring⟩
-  rw [cast_div hnk (by positivity)]
-  have hm0 : (m : ℚ) ≠ 0 := by positivity
-  have hn0' : (n : ℚ) ≠ 0 := by positivity
-  have hk0' : (k : ℚ) ≠ 0 := by positivity
-  push_cast
-  field_simp
+    rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => A x * gcdSum y)]
+    have h := congrArg (fun x : ℤ => (x : ℚ)) (ha n hn)
+    push_cast at h
+    rw [one_apply, ← h]
+    refine sum_congr rfl fun d hd => ?_
+    simp [A, gcdSum, (pos_of_mem_divisors hd).ne']
+  have hphi : phi * Z = identity := by
+    ext n
+    rw [mul_comm, coe_zeta_mul_apply]
+    simpa [phi, identity] using congrArg (fun k : ℕ => (k : ℚ)) (sum_totient n)
+  have hright : gcdSum.pmul reciprocal * (mu * (mu * reciprocal)) = 1 := by
+    have h : phi.pmul reciprocal * reciprocal = Z := by
+      have hz : Z.pmul reciprocal = reciprocal := zeta_pmul _
+      nth_rw 2 [← hz]
+      rw [← normalize_mul, hphi, normalize_identity]
+    rw [gcdSum_eq, normalize_mul, normalize_identity]
+    calc (Z * phi.pmul reciprocal) * (mu * (mu * reciprocal)) =
+        (Z * mu) * ((phi.pmul reciprocal * reciprocal) * mu) := by ring
+      _ = 1 := by rw [h, coe_zeta_mul_coe_moebius, one_mul]
+  have hleft : A.pmul reciprocal * gcdSum.pmul reciprocal = 1 := by
+    rw [← normalize_mul, hA]
+    ext n
+    rw [pmul_apply]
+    by_cases h : n = 1 <;> simp [one_apply, h, reciprocal]
+  have h : A.pmul reciprocal = mu * (mu * reciprocal) :=
+    left_inv_eq_right_inv hleft hright
+  have e := congrArg (fun f : ArithmeticFunction ℚ => f m) h
+  rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => mu x * (mu * reciprocal) y)] at e
+  calc
+    (a m : ℚ) / m = (A.pmul reciprocal) m := by
+      rw [pmul_apply]
+      simp [A, reciprocal, Nat.ne_of_gt hm, div_eq_mul_inv]
+    _ = _ := e
+    _ = _ := by
+      refine sum_congr rfl fun n _ => ?_
+      rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => mu x * reciprocal y), mul_sum]
+      refine sum_congr rfl fun k _ => ?_
+      simp [reciprocal, intCoe_apply, div_eq_mul_inv, Nat.div_div_eq_div_mul, mul_assoc]

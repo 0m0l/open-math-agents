@@ -11,7 +11,7 @@ import {
   CONSENT_V1, MANIFEST_HEADER, NAMESPACE, LIMITS, acceptSubmission, gitBlobId, parseKeys, parseManifest, parseSshSig,
   receiptLine, sha256hex, verifyChain, verifySshSig, parseResults, parseCredits, receiptAsPr, receiptUrl, githubKeyLookup, earliestView,
   readLimited, QUEUE_BODY_MAX, parseRestoreGuard, restoreGate, checkpointState, restoreGuardReader, GUARD_KEYS, GUARD_TTL_MS, GUARD_STALE_MS,
-  kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL, openPrNumbers, openPrSet,
+  kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL, openPrNumbers, openPrSet, deadBatchSet, DEAD_BATCHES_MAX,
 } from "../lib/submitcore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
 import { D1SubmitStore, DEPENDENT_WAIT_RE, HOLD_RANGES, claimTimeBad, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
@@ -827,6 +827,9 @@ test("the queue: claims never overlap, whole submissions, leases, reports, credi
   assert.equal(db.prepare("SELECT credit FROM sub_queue WHERE seq = 1").get().credit, "ok");
   const rec = await s.receiptForCredit(2);
   assert.equal(rec.landedSha, sha);
+  // when the landing was recorded: the verdict route scores the credit at that time (lib/points.ts pointsAtMerge)
+  assert.equal(rec.landedAt, db.prepare("SELECT landed_at FROM sub_queue WHERE seq = 2").get().landed_at);
+  assert.ok(Number.isFinite(Date.parse(rec.landedAt)));
   const pr = receiptAsPr(rec, "https://lefttosolve.com/", "added");
   assert.equal(pr.url, "https://lefttosolve.com/r/2#statements/q1.lean");   // (manifest order: by path)
   assert.equal(pr.handle, "alice");
@@ -2447,6 +2450,45 @@ test("filing-order hold: the open list ([batch] included, rejected not), sibling
   assert.ok(upd.some((r) => /SEARCH sub_queue USING INTEGER PRIMARY KEY/.test(String(r.detail))) && !upd.some((r) => /CORRELATED/.test(String(r.detail))), JSON.stringify(upd));
 });
 
+test("filing-order hold: a batch the job found cannot land (dead) holds nothing at the claim; one that can still holds", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  // the claim's dead: whole numbers > 0 only, at most DEAD_BATCHES_MAX; anything else drops nothing (every hold stands)
+  assert.deepEqual([...deadBatchSet([7, 7, 9])], [7, 9]);
+  for (const bad of [undefined, null, "7", 7, {}, [7, 0], [7, -1], [7, 1.5], [7, "8"], [7, 2 ** 60], Array(DEAD_BATCHES_MAX + 1).fill(3)]) {
+    assert.deepEqual([...deadBatchSet(bad)], [], JSON.stringify(bad)?.slice(0, 40));
+  }
+  assert.equal(deadBatchSet(Array.from({ length: DEAD_BATCHES_MAX }, (_, i) => i + 1)).size, DEAD_BATCHES_MAX);
+  // the open set less the dead ones; the open list's own checks unchanged
+  assert.deepEqual([...openPrSet([5, 6, 0, 8], deadBatchSet([6, 99]))], [5, 8]);
+  assert.deepEqual([...openPrSet([5, 6], deadBatchSet("junk"))], [5, 6]);
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  // 1: behind batch #100 (has the file), 2: behind pull request #100, 3: behind batch #200, 4: behind batch #300 (closed)
+  for (const f of ["d1", "d2", "d3", "d4"]) assert.ok((await acceptSubmission(s, lookup, await body("alice", { [`proofs/${f}.lean`]: f }), ta, { live: true })).ok);
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString();
+  const set = (seq, reason) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, past, seq);
+  set(1, "an earlier open batch from another author (#100) has this file: it goes first");
+  set(2, "an earlier open pull request from another author (#100) is waiting with this problem: it goes first");
+  set(3, "an earlier open batch from another author (#200) has this file: it goes first");
+  set(4, "an earlier open batch from another author (#300) has this file: it goes first");
+  // #100 and #200 open on the merger's list; the job's map found #100 cannot land (no head, or unrelated to main)
+  const openPrs = openPrSet([100, 200], deadBatchSet([100, 300]));
+  const cid = (t, k) => `c${t.toISOString().replace(/[-:T]/g, "").slice(0, 14)}00000000${k}`;   // (a claim id the week rule reads)
+  const got = (await s.claim(200, 8e6, cid(t0, 1), 3600, t0, FAR, { openPrs })).map((f) => f.seq).sort((a, b) => a - b);
+  // 1, 2 (behind the dead #100) and 4 (behind a closed one) handed out, for the job's map to decide; 3 still held behind #200
+  assert.deepEqual(got, [1, 2, 4]);
+  assert.equal(db.prepare("SELECT state AS s FROM sub_queue WHERE seq = 3").get().s, "queued");
+  // without dead, as before: 1, 2 held too
+  db.prepare("UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL WHERE seq IN (1, 2, 4)").run();
+  set(1, "an earlier open batch from another author (#100) has this file: it goes first");
+  set(2, "an earlier open pull request from another author (#100) is waiting with this problem: it goes first");
+  set(3, "an earlier open batch from another author (#200) has this file: it goes first");
+  set(4, "an earlier open batch from another author (#300) has this file: it goes first");
+  const t1 = new Date(t0.getTime() + 60_000);
+  const got2 = (await s.claim(200, 8e6, cid(t1, 2), 3600, t1, FAR, { openPrs: openPrSet([100, 200]) })).map((f) => f.seq).sort((a, b) => a - b);
+  assert.deepEqual(got2, [4]);
+});
+
 
 test("filing-order hold: a dependent waiting on a held file of its own submission waits with it; any other due file frees it", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   assert.equal(DEPENDENT_WAIT_RE.exec("its statements/a.b_c'd-1.lean waits")[1], "statements/a.b_c'd-1.lean");
@@ -2604,7 +2646,7 @@ test("the earliest view: one cache key per set of paths and author; a 200-path r
   const db = new sqlite.DatabaseSync(":memory:");
   const inner = d1(db);
   let n = 0;
-  const counting = { ...inner, prepare: (sql) => { if (/FROM sub_receipts r JOIN sub_queue q/.test(sql)) n++; return inner.prepare(sql); } };
+  const counting = { ...inner, prepare: (sql) => { if (/FROM sub_receipts r INDEXED BY sub_receipts_path CROSS JOIN sub_queue q/.test(sql)) n++; return inner.prepare(sql); } };
   const s = new D1SubmitStore(counting);
   await s.init();
   const paths = Array.from({ length: 200 }, (_, i) => `proofs/p${i}.lean`);
@@ -3882,4 +3924,35 @@ test("D1 refuses long GLOB/LIKE patterns (\"LIKE or GLOB pattern too complex\"):
     const classes = (m[1].match(/\[[^\]]*\]/g) ?? []).length;
     assert.ok(classes <= 8, `pattern too complex for D1: ${m[1]}`);
   }
+});
+
+test("a failed first selection can retry the same claim id; a completed id cannot take another lot", { skip: !sqlite }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const base = d1(db);
+  let fail = true, replayed = 0;
+  const store = new D1SubmitStore({ ...base, prepare(sql) {
+    if (fail && sql.includes("WITH c AS MATERIALIZED")) {
+      fail = false;
+      throw new Error("simulated D1 timeout");
+    }
+    return base.prepare(sql);
+  } });
+  const now = new Date();
+  for (const id of ["one", "two"]) {
+    assert.ok((await acceptSubmission(store, lookup, await body("alice", { [`proofs/${id}.lean`]: id }), now, { live: true })).ok);
+  }
+  const acquire = () => store.claim(1, 8e6, "retrytimeout01", 3600, now, FAR, { onReplay: () => { replayed++; } });
+  await assert.rejects(acquire(), /simulated D1 timeout/);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM sub_claim_ids").get().n, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 1);
+  assert.equal(db.prepare("SELECT sum(attempts) n FROM sub_queue").get().n, 1);
+  assert.equal(db.prepare("SELECT count(*) n FROM sub_claim_files").get().n, 1);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, "2000-01-01T00:00:00Z"), []);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, FAR, { onReplay: () => { replayed++; } }), []);
+  assert.equal(replayed, 2);
+  assert.deepEqual((await store.claim(1, 8e6, "newrequest02", 3600, now, FAR)).map(f => f.seq), [2]);
+  db.close();
 });

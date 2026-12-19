@@ -42,7 +42,7 @@ ROOT=$ORDER_DIR; mkdir -p "$ROOT/base/.github" "$ROOT/done" "$ROOT/spool"
   jq -c --arg id "$id" --arg head "$head" '. + {batch:{id:$id,pr:12,head:$head,checked_at:"when"}}' \
     "$dir/verdict.json" > "$dir/order.json"
   eval "$(sed -n '/^pin_batch_verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
-  eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+  eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
   reserve_merger_turn "$row" "$id.3"
   pin_batch_verdict "$dir" "$id" "$head" when 12
   python3 -I - "$root/tools" "$OMA_ORDER_TICKET" <<'PY'
@@ -211,7 +211,7 @@ done
 # A saved batch row without its trusted verdict file (issue #150007). The real verdict() from merger_loop.sh decides:
 # acknowledged when the head is given, released to the census when no artifact can reach this runner, kept otherwise.
 (
-  eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+  eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
   ROOT="$ORDER_DIR/stranded"; ORDER_ROWS="$ROOT/review-rows"; ORDER_DIR="$ROOT/tickets"; ORDER_SEQ=0
   mkdir -p "$ROOT/done" "$ROOT/spool" "$ROOT/base/.github" "$ROOT/base_1" "$ORDER_ROWS" "$ORDER_DIR"
   START=1900000000
@@ -238,6 +238,10 @@ done
   stranded_case 12 "$recent"; kept; [[ $(grep -c "row $CASE_ID.3: batch verdict not on this runner yet" "$ROOT/vlog.txt") == 1 ]]
   # older than the reload window and no recovery entry: released to the census (the run marker stays for it)
   stranded_case 13 "$old"; released; grep -q "#13 row $CASE_ID.3: .* left to the census" "$ROOT/vlog.txt"
+  # held by the land audit's stop (done/landhold, a remote accept waiting for its stock check): never released for its
+  # age after a handover, whatever the reload window; its place (row and file turn) is kept (Phase C C1a, round 3)
+  touch "$ROOT/done/landhold.17.$(printf '%040x' 17)"
+  stranded_case 17 "$old"; kept; if grep -q "#17 row $CASE_ID.3: .* left to the census" "$ROOT/vlog.txt"; then exit 1; fi
   # an unexpired recovery entry for its run keeps it; an expired one, another run or a malformed line does not
   echo "4242 $(( $(date +%s) + 3600 ))" > "$recovery"; stranded_case 14 "$old"; kept
   for setting in "4242 $(( $(date +%s) - 60 ))" "4243 $(( $(date +%s) + 3600 ))" "4242 $(( $(date +%s) + 3600 )) extra"; do
