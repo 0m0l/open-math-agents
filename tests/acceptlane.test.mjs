@@ -43,7 +43,8 @@ const STUBS = {
       const w = { good: "batch-pr.yml", ingest: "pr-ingest.yml" }[t];
       return w && allowed.includes(w) ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/" + w + "@refs/heads/main" } : null;
     };`,
-  "@/lib/submissions": "export const getPrList = async () => null;",
+  // (globalThis.__prList: a list of open pull requests for the claim, null: none, nothing claimed)
+  "@/lib/submissions": "export const getPrList = async () => globalThis.__prList ?? null;",
   "@/lib/edgecache": "export const cachedJSON = async (k, t, f) => f();",
   "@/lib/submitenv": `export const submitStore = () => globalThis.__store; export const submitLive = async () => true;
     export const submitLiveStrict = async () => true; export const submitRestoreGuard = async () => ({});
@@ -154,6 +155,9 @@ test("policy and gate: the five actions only, lane claim ids only; the claim cap
   assert.deepEqual([...LANE_ACTIONS], ["claim", "renew", "report", "accept", "main_state"]);
   const g = G({ action: "claim", claim: CLAIM, n: 9999, needsLocalOnly: true, dead: ["x"], main: ENV, oidc: "x" });
   assert.deepEqual(g, { ok: true, action: "claim", body: { action: "claim", claim: CLAIM, n: 50, noLocal: true } });
+  // newPaths: true or 1 passed on as true; anything else dropped (the claim as before)
+  for (const v of [true, 1]) assert.deepEqual(G({ action: "claim", claim: CLAIM, n: 5, newPaths: v }).body, { action: "claim", claim: CLAIM, n: 5, noLocal: true, newPaths: true });
+  for (const v of [false, 0, "1", "true", null, {}]) assert.equal("newPaths" in G({ action: "claim", claim: CLAIM, n: 5, newPaths: v }).body, false, String(v));
   assert.equal(G({ action: "claim", claim: CLAIM }).body.n, 50);
   assert.equal(G({ action: "claim", claim: CLAIM, n: 7 }).body.n, 7);
   assert.equal(G({ action: "claim", claim: CLAIM, n: 200 }, "shadow").body.n, 8, "shadow: a sample");
@@ -547,6 +551,132 @@ test("strictN filters the starvation guard's rows too: an oversized starved subm
   const got = await store.claim(2, 1e9, "c20261218120007hzl0a1b2c43", 3600, NOW, ISO(0), { noLocal: true, laneSkip: "live", strictN: true });
   assert.deepEqual(got.map((f) => f.seq).sort((a, b) => a - b), [1005, 1006], "the fitting starved submission first");
   assert.ok(db.prepare("SELECT v FROM sub_meta WHERE k = 'starved_at'").get().v > ISO(-60_000), "the guard's turn spent on it");
+});
+
+// a store with submissions queued, each [name, handle, [path...]], receipts in that order (seq from 3000); main_files: the
+// fixture's statements/s1.lean (setup) plus `onMain` [path, load_gen] rows
+async function storePaths(subs, onMain = []) {
+  const { db, dbx } = await setup();
+  db.exec("DELETE FROM sub_queue; DELETE FROM sub_lane_skip2");
+  for (const [path, gen] of onMain) db.prepare("INSERT OR REPLACE INTO main_files (path, blob, load_gen) VALUES (?, ?, ?)").run(path, "9".repeat(40), gen);
+  let seq = 3000;
+  for (const [sub, handle, paths] of subs) {
+    db.prepare("INSERT INTO sub_submissions VALUES (?, ?, ?, 'ag', 'mo', '', '', 'k', 1, 1, 'live', '[]')").run(sub, handle, ISO(-86_400_000));
+    for (const path of paths) {
+      db.prepare("INSERT OR REPLACE INTO sub_receipts VALUES (?, ?, ?, ?, ?, ?, ?, 'd', 'p', 'h')").run(seq, ISO(-80_000_000 + seq), handle, path, blob(seq), sha(seq), sub);
+      db.prepare("INSERT INTO sub_queue (seq, submission, state, updated_at) VALUES (?, ?, 'queued', ?)").run(seq, sub, ISO(-60_000));
+      db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content) VALUES (?, ?, 1, 'x')").run(sha(seq), blob(seq));
+      seq++;
+    }
+  }
+  return { db, dbx, store: globalThis.__store };
+}
+const paths = (fs) => fs.map((f) => f.path).sort();
+let npClaim = 0;
+const npId = () => `c20261219120000hzl${(0xa000 + npClaim++).toString(16).padStart(8, "0")}`;
+
+test("newPaths: only whole submissions with no outstanding file on main (main_files at the index's load_gen); a statement never leaves without its proofs", async () => {
+  const { db, store } = await storePaths([
+    ["subA", "ha", ["statements/s1.lean", "proofs/s1.lean"]],          // statement on main (the fixture's): the proof stays with it
+    ["subB", "hb", ["statements/n1.lean", "proofs/n1.lean"]],          // both new: claimed together
+    ["subC", "hc", ["proofs/rep.lean"]],                                // a replacement (on main, another blob)
+    ["subD", "hd", ["proofs/gone.lean"]],                               // in main_files from an older load only: not on main
+    ["subE", "he", ["proofs/e1.lean", "reductions/e.lean"]],            // the reduction on main: the proof stays too
+  ], [["proofs/rep.lean", 2], ["proofs/gone.lean", 1], ["reductions/e.lean", 2]]);
+  const lane = { noLocal: true, laneSkip: "live", strictN: true };
+  const got = await store.claim(50, 1e9, npId(), 3600, NOW, ISO(0), { ...lane, newPaths: true });
+  assert.deepEqual(paths(got), ["proofs/gone.lean", "proofs/n1.lean", "statements/n1.lean"]);
+  // what was left out is still queued, untouched (no attempt spent): the GitHub lanes' claim takes it as before
+  assert.deepEqual(db.prepare("SELECT seq, state, attempts FROM sub_queue WHERE state = 'queued' ORDER BY seq").all().map((r) => [r.seq, r.state, r.attempts]),
+    [[3000, "queued", 0], [3001, "queued", 0], [3004, "queued", 0], [3006, "queued", 0], [3007, "queued", 0]]);
+  const gh = await store.claim(50, 1e9, "c20261219120001123456", 3600, NOW, ISO(0), { noLocal: true });
+  assert.deepEqual(paths(gh), ["proofs/e1.lean", "proofs/rep.lean", "proofs/s1.lean", "reductions/e.lean", "statements/s1.lean"]);
+  // once the file on main is no longer outstanding (the already-on-main purge ended it), its submission's new files are claimable
+  db.exec("UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL WHERE seq IN (3000, 3001, 3004, 3006, 3007)");
+  db.exec("UPDATE sub_queue SET state = 'rejected' WHERE seq = 3007");
+  assert.deepEqual(paths(await store.claim(50, 1e9, npId(), 3600, NOW, ISO(0), { ...lane, newPaths: true })), ["proofs/e1.lean"]);
+  // without newPaths the lane's claim is the same as before: everything left
+  assert.deepEqual(paths(await store.claim(50, 1e9, npId(), 3600, NOW, ISO(0), lane)), ["proofs/rep.lean", "proofs/s1.lean", "statements/s1.lean"]);
+});
+
+test("newPaths: nothing while no index is published (a full load in progress, an invalidation); a newer load_gen is read, not an older one", async () => {
+  const { db, store } = await storePaths([["subA", "ha", ["proofs/a.lean"]], ["subB", "hb", ["proofs/b.lean"]]], [["proofs/a.lean", 2]]);
+  const lane = { noLocal: true, laneSkip: "live", strictN: true, newPaths: true };
+  db.exec("UPDATE main_sync SET commit_sha = '', gen = gen + 1, load_gen = gen + 1");   // (lib/submitstore.ts: a reset)
+  assert.deepEqual(await store.claim(50, 1e9, npId(), 3600, NOW, ISO(0), lane), [], "no index: nothing claimed");
+  db.prepare("UPDATE main_sync SET commit_sha = ?").run(ENV);   // (the new load published: proofs/a.lean is in an older load only)
+  assert.deepEqual(paths(await store.claim(50, 1e9, npId(), 3600, NOW, ISO(0), lane)), ["proofs/a.lean", "proofs/b.lean"]);
+  db.exec("DELETE FROM main_sync");
+  db.exec("UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL");
+  assert.deepEqual(await store.claim(50, 1e9, npId(), 3600, NOW, ISO(0), lane), [], "no record: nothing claimed");
+});
+
+test("newPaths: the fair share and the order are the claim's own: with nothing on main it claims exactly what the claim without it does", async () => {
+  // one handle's bulk dump ahead of three others' (the share decides), every path new
+  const subs = [];
+  for (let i = 0; i < 30; i++) subs.push([`bulk${String(i).padStart(2, "0")}`, "bulk", [`proofs/bulk-${i}.lean`]]);
+  for (const h of ["x", "y", "z"]) for (let i = 0; i < 4; i++) subs.push([`${h}${i}`, h, [`proofs/${h}-${i}.lean`]]);
+  const seqsOf = (fs) => fs.map((f) => f.seq).sort((a, b) => a - b);
+  const runs = [];
+  for (const np of [false, true]) {
+    const { store } = await storePaths(subs);
+    const first = await store.claim(12, 1e9, npId(), 3600, NOW, ISO(0), { noLocal: true, laneSkip: "live", strictN: true, ...(np ? { newPaths: true } : {}) });
+    runs.push(seqsOf(first));
+  }
+  assert.deepEqual(runs[1], runs[0]);
+  const bulk = runs[0].filter((s) => s < 3030).length;
+  assert.ok(bulk <= 3, `the bulk handle within its share: ${bulk} of 12`);
+  // and with the bulk handle's oldest on main, the rest keep the same turns (shares among those left)
+  const { store } = await storePaths(subs, [["proofs/bulk-0.lean", 2], ["proofs/x-0.lean", 2]]);
+  const got = seqsOf(await store.claim(12, 1e9, npId(), 3600, NOW, ISO(0), { noLocal: true, laneSkip: "live", strictN: true, newPaths: true }));
+  assert.ok(!got.includes(3000) && !got.includes(3030), "the two on main left out");
+  assert.equal(got.length, 12);
+  assert.ok(got.filter((s) => s < 3030).length <= 3, "the bulk handle still within its share");
+});
+
+test("newPaths absent or false: the claim prepares exactly the same SQL (nothing added); with it, the filter is in the window and in the acquisition", async () => {
+  const sqlOf = async (o) => {
+    const { dbx, store } = await storePaths([["subA", "ha", ["proofs/a.lean"]], ["subB", "hb", ["statements/s1.lean", "proofs/s1.lean"]]]);
+    const seen = [], prep = dbx.prepare;
+    dbx.prepare = (sql) => { seen.push(sql); return prep(sql); };
+    const got = await store.claim(50, 1e9, "c20261219120009hzl0000ffff", 3600, NOW, ISO(0), o);
+    return [seen, paths(got)];
+  };
+  const [plain, f1] = await sqlOf({ noLocal: true, laneSkip: "live", strictN: true });
+  const [off, f2] = await sqlOf({ noLocal: true, laneSkip: "live", strictN: true, newPaths: false });
+  const [on, f3] = await sqlOf({ noLocal: true, laneSkip: "live", strictN: true, newPaths: true });
+  assert.deepEqual(off, plain);
+  assert.ok(plain.every((q) => !q.includes("main_sync npm")));
+  assert.deepEqual([f1, f2, f3], [["proofs/a.lean", "proofs/s1.lean", "statements/s1.lean"], ["proofs/a.lean", "proofs/s1.lean", "statements/s1.lean"], ["proofs/a.lean"]]);
+  assert.ok(on.some((q) => q.includes("WITH c AS MATERIALIZED") && q.includes("main_sync npm")), "the window");
+  assert.ok(on.some((q) => q.startsWith("UPDATE sub_queue SET state = 'claimed'") && q.includes("main_sync npm")), "the acquisition rechecks it");
+});
+
+test("newPaths: the main_files probe is by primary key (no scan of the index), the queue's by submission", async () => {
+  const { db } = await storePaths([["subA", "ha", ["proofs/a.lean"]]]);
+  const plan = db.prepare(`EXPLAIN QUERY PLAN SELECT 1 FROM sub_queue q WHERE q.submission = 'subA' AND EXISTS (SELECT 1 FROM main_sync npm WHERE npm.k = 1 AND npm.commit_sha != '')
+    AND NOT EXISTS (SELECT 1 FROM sub_queue qp JOIN sub_receipts rp ON rp.seq = qp.seq JOIN main_files mp ON mp.path = rp.path
+      WHERE qp.submission = q.submission AND qp.state IN ('queued', 'claimed') AND mp.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1))`).all().map((r) => r.detail);
+  assert.ok(plan.some((d) => /SEARCH mp USING PRIMARY KEY \(path=\?\)/.test(d)), plan.join("\n"));
+  assert.ok(plan.some((d) => /SEARCH qp USING INDEX sub_queue_submission/.test(d)), plan.join("\n"));
+  assert.ok(plan.every((d) => !/SCAN (mp|main_files)/.test(d)), plan.join("\n"));
+});
+
+test("route: a lane claim with newPaths (true or 1) is echoed and leaves out submissions with a file on main; without it, as before", async () => {
+  const { dbx } = await storePaths([["subA", "ha", ["proofs/a.lean"]], ["subB", "hb", ["statements/s1.lean", "proofs/s1.lean"]]]);
+  globalThis.__acc = accFor(dbx, new Map(), { credit: true });
+  globalThis.__lane = laneOn();
+  globalThis.__prList = { at: ISO(0), open: [] };
+  const post = await poster();
+  try {
+    const [[a, b, c]] = await quietly(async () => [
+      await post({ action: "claim", claim: npId(), n: 50, newPaths: 1 }),
+      await post({ action: "claim", claim: npId(), n: 50, newPaths: true }),
+      await post({ action: "claim", claim: npId(), n: 50 })]);
+    assert.deepEqual([a[0], a[1].newPaths, a[1].noLocal, paths(a[1].files)], [200, true, true, ["proofs/a.lean"]]);
+    assert.deepEqual([b[0], b[1].newPaths, b[1].files], [200, true, []], "nothing else is on a new path only");
+    assert.deepEqual([c[0], "newPaths" in c[1], paths(c[1].files)], [200, false, ["proofs/s1.lean", "statements/s1.lean"]]);
+  } finally { globalThis.__prList = null; }
 });
 
 test("a D1 where af4eeec's 0007 (0009 on r3) ran (sub_lane_skip without mode): the later migrations and the schema give working marks per mode", async () => {

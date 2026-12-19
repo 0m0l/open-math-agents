@@ -540,6 +540,10 @@ jobs:
           # seconds, 60 to 3600; 0: off, each step on its own budget as before): past it the heads not read are unread,
           # holding only the files they may hold (19 Dec: 45+ minutes before a claim's first file reached the checking server)
           SITE_HEADS_READ_SECONDS: ${{ vars.SITE_HEADS_READ_SECONDS || '300' }}
+          # the already_on_main purge (tools/site_batch.sh --main-sync, shard 0's sweep): rounds per run and its time bound
+          # (variables; defaults 60 and 1200 to clear the identical-blob backlog; 5 and 180 were the old defaults)
+          SITE_PURGE_ROUNDS: ${{ vars.SITE_PURGE_ROUNDS || '60' }}
+          SITE_PURGE_SECONDS: ${{ vars.SITE_PURGE_SECONDS || '1200' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
