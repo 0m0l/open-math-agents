@@ -615,8 +615,10 @@ if (( ! TOO_MANY && ! CREDIT_ONLY )); then
       [[ $code == 404 ]] && echo '{"earliest": {}}' > "$BC/receipts.json"
       [[ $code == 200 || $code == 404 ]] || die "cannot read the site's queue (filing order): tried again later" 4
     fi
-    # (a site that is not live has no queue that lands anything: its receipts hold nothing back, whatever it lists)
-    jq -r 'if .live == false then empty else ((.earliest // {}) | to_entries[] | [.key, (.value.seq | tostring), .value.handle, .value.receivedAt] | @tsv) end' "$BC/receipts.json" >> "$BC/receipts.tsv" ||
+    # (a site that is not live has no queue that lands anything: its receipts hold nothing back, whatever it lists.) The
+    # fifth column: "accepted" for a receipt credited at the checking server's acceptance (final, not on main yet)
+    jq -r 'if .live == false then empty else ((.earliest // {}) | to_entries[] | [.key, (.value.seq | tostring), .value.handle, .value.receivedAt,
+      (if .value.accepted == true then "accepted" else "" end)] | @tsv) end' "$BC/receipts.json" >> "$BC/receipts.tsv" ||
       die "the site's queue is unreadable (filing order): tried again later" 4
   }
   : > "$BC/receipts.tsv"
@@ -636,6 +638,14 @@ if (( ! TOO_MANY && ! CREDIT_ONLY )); then
     if [[ $e_pr =~ ^[0-9]+$ ]] && (( e_pr < PR )); then
       VERDICT[$i]=rejected; REASON[$i]="an earlier open pull request from another author (#$e_pr) is waiting with this problem: it goes first. Send this file again if that one is not merged"
       continue
+    fi
+    # (r3 review P1-c: a receipt credited at the checking server's acceptance is a final barrier on its path, whatever
+    # its author or time: the PR author's own one too, so the path is never credited twice, once per receipt and once
+    # per pull request)
+    r_seq=$(awk -F'\t' -v p="$p" '$1 == p && $5 == "accepted" { print $2; exit }' "$BC/receipts.tsv") || r_seq=""
+    if [[ $r_seq =~ ^[0-9]+$ ]]; then
+      VERDICT[$i]=rejected; REASON[$i]="already accepted and credited by the site (receipt $r_seq): this file is final there and reaches main shortly"
+      unset r_seq; continue
     fi
     read -r r_seq r_at < <(awk -F'\t' -v p="$p" -v me="$me" '$1 == p && tolower($3) != me { print $2, $4; exit }' "$BC/receipts.tsv") || true
     if [[ ${r_seq:-} =~ ^[0-9]+$ ]] && r_t=$(date -u -d "$r_at" +%s 2>/dev/null) && (( r_t < opened )); then
