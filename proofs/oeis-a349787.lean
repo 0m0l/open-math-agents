@@ -1,309 +1,166 @@
 import OMAStatements.S_oeis_a349787
+import Mathlib.NumberTheory.SumTwoSquares
 import Mathlib
 
-namespace OMA.DisproofA349787
+/-!
+Zhi-Wei Sun, OEIS A349787. Statement #32382. The witness 60104967 is due to
+AndrewG179 in the first disproof, #171566. It also refutes Conjecture 2 in
+the OEIS entry: neither summand needs to be restricted to a square or cube.
+We include zero and one among perfect powers and allow either summand order.
+-/
 
-private def hasOddPowAux (p m : ℕ) : ℕ → Bool
-  | 0 => false
-  | fuel + 1 =>
-    if p ≤ 1 ∨ m = 0 then false
-    else if m % p ≠ 0 then false
-    else if (m / p) % p ≠ 0 then true
-    else hasOddPowAux p (m / p / p) fuel
+namespace A349787
 
-private lemma prime_dvd_sq_add_sq {p x y : ℕ} (hp : Nat.Prime p) (hp4 : p % 4 = 3)
-    (hdvd : p ∣ x ^ 2 + y ^ 2) : p ∣ x ∧ p ∣ y := by
-  have : Fact p.Prime := ⟨hp⟩
-  have h0 : ((x : ZMod p) ^ 2 + (y : ZMod p) ^ 2) = 0 := by
-    rw [← Nat.cast_pow, ← Nat.cast_pow, ← Nat.cast_add, ZMod.natCast_eq_zero_iff]
-    exact hdvd
-  have hy0 : (y : ZMod p) = 0 := by
-    by_contra hy
-    have hsq : ((x : ZMod p) * (y : ZMod p)⁻¹) ^ 2 = -1 := by
-      rw [mul_pow, inv_pow]
-      have hy2 : (y : ZMod p) ^ 2 ≠ 0 := pow_ne_zero 2 hy
-      calc
-        (x : ZMod p) ^ 2 * ((y : ZMod p) ^ 2)⁻¹
-            = (-((y : ZMod p) ^ 2)) * ((y : ZMod p) ^ 2)⁻¹ := by
-              rw [eq_neg_of_add_eq_zero_left h0]
-        _ = -1 := by rw [neg_mul, mul_inv_cancel₀ hy2]
-    rw [sq] at hsq
-    have hne : p % 4 ≠ 3 := ZMod.exists_sq_eq_neg_one_iff.mp ⟨_, hsq.symm⟩
-    exact hne hp4
-  have hx0 : (x : ZMod p) = 0 := by
-    rw [hy0, zero_pow two_ne_zero, add_zero] at h0
-    exact sq_eq_zero_iff.mp (by simpa [sq] using h0)
-  exact ⟨(ZMod.natCast_eq_zero_iff x p).mp hx0,
-         (ZMod.natCast_eq_zero_iff y p).mp hy0⟩
+private abbrev N : ℕ := 60104967
 
-private lemma odd_vp_not_sum_two_sq {p : ℕ} (hp : Nat.Prime p) (hp4 : p % 4 = 3) :
-    ∀ fuel m x y : ℕ, hasOddPowAux p m fuel = true → x ^ 2 + y ^ 2 ≠ m
-  | 0, _, _, _, hodd, _ => by simp [hasOddPowAux] at hodd
-  | fuel + 1, m, x, y, hodd, heq => by
-    unfold hasOddPowAux at hodd
-    split_ifs at hodd with h1 h2 h3
-    · have hdvd : p ∣ m := Nat.dvd_of_mod_eq_zero (by simpa using h2)
-      rw [← heq] at hdvd
-      obtain ⟨hx, hy⟩ := prime_dvd_sq_add_sq hp hp4 hdvd
-      obtain ⟨x', rfl⟩ := hx
-      obtain ⟨y', rfl⟩ := hy
-      have hsq : p ^ 2 * (x' ^ 2 + y' ^ 2) = m := by
-        calc
-          p ^ 2 * (x' ^ 2 + y' ^ 2) = (p * x') ^ 2 + (p * y') ^ 2 := by ring
-          _ = m := heq
-      have hdiv : m / p = p * (x' ^ 2 + y' ^ 2) := by
-        rw [← hsq, pow_two, mul_assoc]
-        exact Nat.mul_div_right _ hp.pos
-      rw [hdiv, Nat.mul_mod_right] at h3
-      exact h3 rfl
-    · have hdvd : p ∣ m := Nat.dvd_of_mod_eq_zero (by simpa using h2)
-      rw [← heq] at hdvd
-      obtain ⟨hx, hy⟩ := prime_dvd_sq_add_sq hp hp4 hdvd
-      obtain ⟨x', rfl⟩ := hx
-      obtain ⟨y', rfl⟩ := hy
-      have hsq : p ^ 2 * (x' ^ 2 + y' ^ 2) = m := by
-        calc
-          p ^ 2 * (x' ^ 2 + y' ^ 2) = (p * x') ^ 2 + (p * y') ^ 2 := by ring
-          _ = m := heq
-      have hdiv2 : m / p / p = x' ^ 2 + y' ^ 2 := by
-        rw [← hsq, pow_two, mul_assoc, Nat.mul_div_right _ hp.pos, Nat.mul_div_right _ hp.pos]
-      exact odd_vp_not_sum_two_sq hp hp4 fuel (m / p / p) x' y' hodd hdiv2.symm
+-- After subtracting the two powers of two, only these remainders are possible.
+private def remainders : List ℕ :=
+  ((List.range 26).flatMap fun a => (List.range (a+1)).map fun b => 2^a + 2^b).filterMap
+    fun s => if s ≤ N then some (N-s) else none
 
-private def primesK2 : List ℕ :=
-  [3, 7, 11, 19, 23, 31, 43, 47, 59, 67, 71, 191, 199, 251, 331, 887, 983]
+private theorem in_remainders {a b r : ℕ} (hb : b ≤ a) (h : N = r + 2^a + 2^b) :
+    r ∈ remainders := by
+  have ha : a < 26 := by
+    apply (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp
+    exact ((Nat.le_add_left _ r).trans ((Nat.le_add_right _ (2^b)).trans h.symm.le)).trans_lt (by decide : N < 2^26)
+  have hs : 2^a + 2^b ≤ N := by omega
+  apply List.mem_filterMap.mpr
+  refine ⟨_, List.mem_flatMap.mpr ⟨a, List.mem_range.mpr ha,
+    List.mem_map.mpr ⟨b, List.mem_range.mpr (by omega), rfl⟩⟩, ?_⟩
+  simp [hs, show N - (2^a + 2^b) = r by omega]
 
-private lemma primesK2_spec :
-    ∀ p ∈ primesK2, Nat.Prime p ∧ p % 4 = 3 := by
-  intro p hp
-  simp only [primesK2, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    exact ⟨by norm_num, by decide⟩
+-- For exponent 2j+3 the table gives the first base whose power exceeds N.
+private def width (j : ℕ) : ℕ :=
+  [392,36,13,8,6,4,4,3,3,3,3,3][j]?.getD 0
 
-private def checkK2Pair (m : ℕ) : Bool :=
-  m % 4 == 3 || m % 8 == 6 || primesK2.any (fun p => hasOddPowAux p m 20)
+private def higher : List ℕ :=
+  (List.range 12).flatMap fun j =>
+    (List.range (width j - 2)).map fun i => (i+2)^(2*j+3)
 
-private lemma mod_4_8_not_sum_two_sq {m x y : ℕ} (h : m % 4 = 3 ∨ m % 8 = 6) :
-    x ^ 2 + y ^ 2 ≠ m := by
-  intro heq
-  rcases h with h4 | h8
-  · have hmod : ((x % 4) ^ 2 + (y % 4) ^ 2) % 4 = 3 := by
-      have : (x ^ 2 + y ^ 2) % 4 = 3 := by rw [heq, h4]
-      simpa [Nat.add_mod, Nat.pow_mod] using this
-    have hx : x % 4 < 4 := Nat.mod_lt x (by decide)
-    have hy : y % 4 < 4 := Nat.mod_lt y (by decide)
-    interval_cases a : x % 4 <;> interval_cases b : y % 4 <;> simp_all
-  · have hmod : ((x % 8) ^ 2 + (y % 8) ^ 2) % 8 = 6 := by
-      have : (x ^ 2 + y ^ 2) % 8 = 6 := by rw [heq, h8]
-      simpa [Nat.add_mod, Nat.pow_mod] using this
-    have hx : x % 8 < 8 := Nat.mod_lt x (by decide)
-    have hy : y % 8 < 8 := Nat.mod_lt y (by decide)
-    interval_cases a : x % 8 <;> interval_cases b : y % 8 <;> simp_all
+private theorem bound : ∀ j : Fin 12, N < (width j)^(2*(j:ℕ)+3) := by decide
 
-private lemma checkK2Pair_sound {m x y : ℕ} (h : checkK2Pair m = true) :
-    x ^ 2 + y ^ 2 ≠ m := by
-  unfold checkK2Pair at h
-  simp only [Bool.or_eq_true, beq_iff_eq, List.any_eq_true] at h
-  rcases h with (h4 | h8) | ⟨p, hp_mem, hp_odd⟩
-  · exact mod_4_8_not_sum_two_sq (Or.inl h4)
-  · exact mod_4_8_not_sum_two_sq (Or.inr h8)
-  · obtain ⟨hp, hp4⟩ := primesK2_spec p hp_mem
-    exact odd_vp_not_sum_two_sq hp hp4 20 m x y hp_odd
+private theorem classify {x e : ℕ} (he : 2 ≤ e) (h : x^e ≤ N) :
+    (∃ z : ℕ, x^e = z^2) ∨ x^e ∈ higher := by
+  by_cases hx : x ≤ 1
+  · left
+    interval_cases x
+    · exact ⟨0, by simp [zero_pow (by omega : e ≠ 0)]⟩
+    · exact ⟨1, by simp⟩
+  obtain ⟨k,hk | hk⟩ := Nat.even_or_odd' e
+  · exact Or.inl ⟨x^k, by rw [hk, mul_comm 2 k, pow_mul]⟩
+  have eb : e < 26 := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp
+    ((Nat.pow_le_pow_left (by omega : 2 ≤ x) e).trans_lt (h.trans_lt (by decide : N < 2^26)))
+  let j := k-1
+  have hj : j < 12 := by dsimp [j]; omega
+  have ej : 2*j+3 = e := by dsimp [j]; omega
+  have xb : x < width j := by
+    by_contra! hn
+    have hh := (bound ⟨j,hj⟩).trans_le (Nat.pow_le_pow_left hn (2*j+3))
+    rw [ej] at hh
+    omega
+  right
+  apply List.mem_flatMap.mpr
+  refine ⟨j, List.mem_range.mpr hj, List.mem_map.mpr ⟨x-2, List.mem_range.mpr (by omega), ?_⟩⟩
+  rw [ej, show x-2+2=x by omega]
 
-private def forallPow2 (f : ℕ → Bool) (lo : ℕ) : ℕ → Bool
-  | 0 => f lo
-  | k + 1 => forallPow2 f lo k && forallPow2 f (lo + 2 ^ k) k
+-- Each mask records possible residues. A set bit only permits further testing.
+private def testMasks (ms : List (ℕ × ℕ)) (v : ℕ) : Bool :=
+  ms.all fun (m,bits) => bits.testBit (v % m)
 
-private lemma forallPow2_sound {f : ℕ → Bool} :
-    ∀ k lo i : ℕ, forallPow2 f lo k = true → lo ≤ i → i < lo + 2 ^ k → f i = true
-  | 0, lo, i, h, hlo, hhi => by
-    have : i = lo := by omega
-    subst this; exact h
-  | k + 1, lo, i, h, hlo, hhi => by
-    simp only [forallPow2, Bool.and_eq_true] at h
-    by_cases hmid : i < lo + 2 ^ k
-    · exact forallPow2_sound k lo i h.1 hlo hmid
-    · have hge : lo + 2 ^ k ≤ i := by omega
-      have hlt : i < (lo + 2 ^ k) + 2 ^ k := by
-        have : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
-        omega
-      exact forallPow2_sound k (lo + 2 ^ k) i h.2 hge hlt
+private def squares : List (ℕ × ℕ) :=
+  [(256, 0x202021202020212020202120203021202020212020202130202021202030213),
+   (315, 0x402082010440290000080600482010610082000481008442002418082280410002401002010213),
+   (221, 0x12113018868c17402b011040836001b04082203500ba0c5846032213),
+   (97, 0x1eb628b476067981b8b451b5f),
+   (139, 0x30ab7730c190a4be0af82daf67cf3112af3),
+   (89, 0x1b3c3b902a6b59502770f37),
+   (73, 0x1eb22c742790b8d135f),
+   (19, 0x30af3),
+   (29, 0x13d122f3)]
 
-private def allPairsCheckK2 : Bool :=
-  forallPow2 (fun a =>
-    if a < 26 then
-      forallPow2 (fun b =>
-        if b ≤ a then
-          let s := 2 ^ a + 2 ^ b
-          if s ≤ 60104967 then checkK2Pair (60104967 - s) else true
-        else true) 0 5
-    else true) 0 5
+private def powers : List (ℕ × ℕ) :=
+  [(657, 0x103814440010800862303808020a070180a05018240c000101800020080004400480c4109800000e00204141000020000c4402008000401000060300004080602810130100010054723018040401108030717),
+   (741, 0x1022884c46c0001030810500284000090000a0c00a0840c880013022014640a14410588084002160060802408800124402408004110181001068463208c1d888203903200040c0041200810001240000a1000c2003221102c18c061102),
+   (496, 0x81030229a202008b000808aaa808032900202aab202801a30080aba98181238903022ba20a010b880809a2a9080129002022aa202809a00082abaa818103),
+   (755, 0x50c010bcc04824584ac352122412413d1a030831a1717800944891d4a686344824007a10063f430222f0010011436b092c78904900f6640c6b0600cda21a4122c7d65ad8d122900168c0181d0c011bc004a2458d2435b1a2412013f18070c),
+   (762, 0x16504c2061009802502600a08d2c82096c209c50c6813e05604c816b0a190436d041b4a10500640a4019090714328a6fba82e1430a00c8160132040c68761cdfe584c2c69409980c02640a1950c829beca09850c0813201a04e09410a190536),
+   (727, 0x7ad8a390c84a8601a5816091150c0054ac62890f2a0196c293090d840004f62648a068048147002a1ad04912833cc148830b105600e68130160513244e280823b084c941698014e00146312a08162b994601a7006152130fc5995e),
+   (258, 0x3548c34969fea908610b57d3295ea322fab42184245fe7a4b0848beb9ac6319d7),
+   (629, 0x10ac824d438564026a1d2b201350a158009a850bc804f4287648068143fa01368e159809a878ac804d5a856022eb1c2b295b50e159109e87cad806d438161326a3c2b001350a159039a873ec808d52)]
 
-private lemma allPairsCheckK2_true : allPairsCheckK2 = true := by
-  decide
 
-private def qrMasks : List (ℕ × ℕ) :=
-  [(11, 571), (13, 5659), (17, 107287),
-   (19, 199411), (23, 340831), (29, 332473075), (31, 303908791),
-   (37, 96068509339), (41, 1870503675703), (43, 3678700564051),
-   (47, 4626135339999), (53, 5310023542746835), (59, 156326468341437115),
-   (61, 1662926210933060155), (67, 61808106872519771731), (71, 20052041432995567487)]
+private def possible (n : ℕ) := testMasks squares n || testMasks powers n
 
-private lemma qrMasks_spec :
-    ∀ pm ∈ qrMasks, 0 < pm.1 ∧ ∀ x : Fin pm.1, Nat.testBit pm.2 ((x.1 * x.1) % pm.1) = true := by
-  decide
+private theorem possible_of {n : ℕ} (h : (∃ z : ℕ, n = z^2) ∨ n ∈ higher) :
+    possible n = true := by
+  rcases h with ⟨z,rfl⟩ | h
+  · simp only [possible, Bool.or_eq_true]; left
+    have tab : squares.all (fun (m,bits) => 0 < m &&
+      (List.range m).all (fun i => bits.testBit (i^2 % m))) = true := by decide +kernel
+    apply List.all_eq_true.mpr
+    rintro ⟨m,bits⟩ hm
+    have ok := List.all_eq_true.mp tab _ hm
+    change (decide (0 < m) && _) = true at ok
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at ok
+    obtain ⟨hp,hw⟩ := ok
+    have hz := List.all_eq_true.mp hw (z % m) (List.mem_range.mpr (Nat.mod_lt _ hp))
+    simpa only [← Nat.pow_mod] using hz
+  · simp only [possible, Bool.or_eq_true]; right
+    have tab : higher.all (testMasks powers) = true := by decide +kernel
+    exact List.all_eq_true.mp tab _ h
 
-private lemma not_sq_of_mask {p mask v : ℕ}
-    (hp : 0 < p) (hmask : ∀ x : Fin p, Nat.testBit mask ((x.1 * x.1) % p) = true)
-    (hv : Nat.testBit mask (v % p) = false) : ∀ x : ℕ, x ^ 2 ≠ v := by
-  intro x heq
-  have hx : x % p < p := Nat.mod_lt x hp
-  have h1 := hmask ⟨x % p, hx⟩
-  have hmod : ((x % p) * (x % p)) % p = v % p := by
-    rw [← Nat.mul_mod, ← sq, heq]
-  rw [hmod, hv] at h1
-  contradiction
+private def excludes (r : ℕ) : Bool :=
+  !decide (∃ x y : ℕ, r = x^2 + y^2) &&
+    higher.all fun u => r < u || !possible (r-u)
 
-private lemma not_sq_mod4 {v : ℕ} (hv : 2 ≤ v % 4) : ∀ x : ℕ, x ^ 2 ≠ v := by
-  intro x heq
-  have hmod : (x % 4) ^ 2 % 4 = v % 4 := by
-    rw [← Nat.pow_mod, heq]
-  have hx : x % 4 < 4 := Nat.mod_lt x (by decide)
-  interval_cases a : x % 4 <;> omega
+private def row (a : ℕ) : Bool :=
+  (List.range (a+1)).all fun b =>
+    let s := 2^a + 2^b
+    decide (N < s) || excludes (N-s)
 
-private lemma not_sq_mod3 {v : ℕ} (hv : v % 3 = 2) : ∀ x : ℕ, x ^ 2 ≠ v := by
-  intro x heq
-  have hmod : (x % 3) ^ 2 % 3 = 2 := by
-    rw [← Nat.pow_mod, heq, hv]
-  have hx : x % 3 < 3 := Nat.mod_lt x (by decide)
-  interval_cases a : x % 3 <;> omega
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 4000000 in
+private theorem rows (a : Fin 26) : row a = true := by
+  fin_cases a <;> decide +kernel
 
-private lemma not_sq_mod5 {v : ℕ} (hv : v % 5 = 2 ∨ v % 5 = 3) : ∀ x : ℕ, x ^ 2 ≠ v := by
-  intro x heq
-  have hmod : (x % 5) ^ 2 % 5 = v % 5 := by
-    rw [← Nat.pow_mod, heq]
-  have hx : x % 5 < 5 := Nat.mod_lt x (by decide)
-  interval_cases a : x % 5 <;> omega
+private theorem excluded (r : ℕ) (hr : r ∈ remainders) : excludes r = true := by
+  obtain ⟨s,hs,he⟩ := List.mem_filterMap.mp hr
+  obtain ⟨a,ha,hb⟩ := List.mem_flatMap.mp hs
+  obtain ⟨b,hbin,rfl⟩ := List.mem_map.mp hb
+  have ha' := List.mem_range.mp ha
+  split_ifs at he with h
+  · cases he
+    have hx := List.all_eq_true.mp (rows ⟨a,ha'⟩) b hbin
+    simpa [show ¬ N < 2^a+2^b by omega] using hx
 
-private lemma not_sq_mod7 {v : ℕ} (hv : v % 7 = 3 ∨ v % 7 = 5 ∨ v % 7 = 6) : ∀ x : ℕ, x ^ 2 ≠ v := by
-  intro x heq
-  have hmod : (x % 7) ^ 2 % 7 = v % 7 := by
-    rw [← Nat.pow_mod, heq]
-  have hx : x % 7 < 7 := Nat.mod_lt x (by decide)
-  interval_cases a : x % 7 <;> omega
+-- Sun's weaker conjecture also fails, for arbitrary perfect-power exponents.
+theorem no_perfect_powers (x y e f a b : ℕ) (he : 2 ≤ e) (hf : 2 ≤ f) :
+    60104967 ≠ x^e + y^f + 2^a + 2^b := by
+  change N ≠ _
+  intro eqn
+  have hr : x^e + y^f ∈ remainders := by
+    rcases le_total b a with h | h
+    · exact in_remainders h eqn
+    · exact in_remainders h (by omega)
+  have h := excluded _ hr
+  simp only [excludes, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
+    List.all_eq_true] at h
+  have hx := classify he (show x^e ≤ N by rw [eqn]; exact ((Nat.le_add_right ..).trans (Nat.le_add_right ..)).trans (Nat.le_add_right ..))
+  have hy := classify hf (show y^f ≤ N by rw [eqn]; exact ((Nat.le_add_left ..).trans (Nat.le_add_right ..)).trans (Nat.le_add_right ..))
+  have out {u v : ℕ} (hu : u ∈ higher) (hv : possible v = true)
+      (hadd : x^e + y^f = u+v) : False := by
+    have bad := h.2 u hu
+    rw [hadd, Nat.add_sub_cancel_left, hv] at bad
+    simp at bad
+  rcases hx with ⟨s,hs⟩ | hx'
+  · rcases hy with ⟨t,ht⟩ | hy'
+    · exact h.1 ⟨s,t, by rw [hs,ht]⟩
+    · exact out hy' (possible_of (Or.inl ⟨s,hs⟩)) (Nat.add_comm ..)
+  · exact out hx' (possible_of hy) rfl
 
-private def checkK3Val (v : ℕ) : Bool :=
-  let r4 := v % 4
-  if 2 ≤ r4 then true
-  else if v % 3 == 2 then true
-  else let r5 := v % 5
-  if r5 == 2 || r5 == 3 then true
-  else let r7 := v % 7
-  if r7 == 3 || r7 == 5 || r7 == 6 then true
-  else qrMasks.any fun pm => !(Nat.testBit pm.2 (v % pm.1))
-
-private lemma checkK3Val_sound {v x : ℕ} (h : checkK3Val v = true) : x ^ 2 ≠ v := by
-  unfold checkK3Val at h
-  dsimp only at h
-  by_cases h4 : 2 ≤ v % 4
-  · exact not_sq_mod4 h4 x
-  · rw [if_neg h4] at h
-    by_cases h3 : (v % 3 == 2) = true
-    · exact not_sq_mod3 (by simpa using h3) x
-    · rw [if_neg h3] at h
-      by_cases h5 : (v % 5 == 2 || v % 5 == 3) = true
-      · exact not_sq_mod5 (by simpa using h5) x
-      · rw [if_neg h5] at h
-        by_cases h7 : (v % 7 == 3 || v % 7 == 5 || v % 7 == 6) = true
-        · exact not_sq_mod7 (by simp only [Bool.or_eq_true, beq_iff_eq] at h7; tauto) x
-        · rw [if_neg h7] at h
-          simp only [List.any_eq_true, Bool.not_eq_true'] at h
-          obtain ⟨⟨p, mask⟩, hmem, hv⟩ := h
-          obtain ⟨hp, hmask⟩ := qrMasks_spec (p, mask) hmem
-          exact not_sq_of_mask hp hmask hv x
-
-private def checkK3ForY (m y : ℕ) : Bool :=
-  if y < 392 then
-    let y3 := y * y * y
-    if y3 ≤ m then checkK3Val (m - y3) else true
-  else true
-
-private def checkK3ForA (a : ℕ) : Bool :=
-  if a < 26 then
-    forallPow2 (fun b =>
-      if b ≤ a then
-        let s := 2 ^ a + 2 ^ b
-        if s ≤ 60104967 then
-          let m := 60104967 - s
-          forallPow2 (fun y => checkK3ForY m y) 0 9
-        else true
-      else true) 0 5
-  else true
-
-private lemma checkK3_chunk0 : forallPow2 checkK3ForA 0 3 = true := by decide
-private lemma checkK3_chunk1 : forallPow2 checkK3ForA 8 2 = true := by decide
-private lemma checkK3_chunk2 : forallPow2 checkK3ForA 12 2 = true := by decide
-private lemma checkK3_chunk3 : forallPow2 checkK3ForA 16 2 = true := by decide
-private lemma checkK3_chunk4 : forallPow2 checkK3ForA 20 2 = true := by decide
-private lemma checkK3_chunk5 : forallPow2 checkK3ForA 24 1 = true := by decide
-
-private lemma checkK3ForA_true (a : ℕ) (ha : a < 26) : checkK3ForA a = true := by
-  by_cases h0 : a < 8
-  · exact forallPow2_sound 3 0 a checkK3_chunk0 (Nat.zero_le a) h0
-  · by_cases h1 : a < 12
-    · exact forallPow2_sound 2 8 a checkK3_chunk1 (by omega) h1
-    · by_cases h2 : a < 16
-      · exact forallPow2_sound 2 12 a checkK3_chunk2 (by omega) h2
-      · by_cases h3 : a < 20
-        · exact forallPow2_sound 2 16 a checkK3_chunk3 (by omega) h3
-        · by_cases h4 : a < 24
-          · exact forallPow2_sound 2 20 a checkK3_chunk4 (by omega) h4
-          · exact forallPow2_sound 1 24 a checkK3_chunk5 (by omega) (by omega)
-
-end OMA.DisproofA349787
+end A349787
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a349787.main) := by
   intro h
-  obtain ⟨x, y, a, b, k, _, hba, hk, heq⟩ := h 60104967 (by decide)
-  have ha_le : 2 ^ a ≤ 60104967 :=
-    le_trans (Nat.le_add_left (2 ^ a) (x ^ 2 + y ^ k))
-      (le_trans (Nat.le_add_right _ (2 ^ b)) heq.symm.le)
-  have ha : a < 26 := by
-    by_contra ha26
-    have ha_ge : 26 ≤ a := by omega
-    have hpow : 2 ^ 26 ≤ 2 ^ a := Nat.pow_le_pow_right (by decide) ha_ge
-    have h26 : 2 ^ 26 = 67108864 := by norm_num
-    omega
-  have hb32 : b < 0 + 2 ^ 5 := by omega
-  have ha32 : a < 0 + 2 ^ 5 := by omega
-  have hs : 2 ^ a + 2 ^ b ≤ 60104967 :=
-    le_trans (by rw [add_assoc]; exact Nat.le_add_left (2 ^ a + 2 ^ b) (x ^ 2 + y ^ k)) heq.symm.le
-  rcases hk with rfl | rfl
-  · have h1 := OMA.DisproofA349787.forallPow2_sound 5 0 a OMA.DisproofA349787.allPairsCheckK2_true (Nat.zero_le a) ha32
-    simp only [ha, ↓reduceIte] at h1
-    have h2 := OMA.DisproofA349787.forallPow2_sound 5 0 b h1 (Nat.zero_le b) hb32
-    simp only [hba, ↓reduceIte, hs] at h2
-    exact @OMA.DisproofA349787.checkK2Pair_sound _ x y h2 (by omega)
-  · have hy3 : y ^ 3 ≤ 60104967 :=
-      le_trans (Nat.le_add_left (y ^ 3) (x ^ 2))
-        (le_trans (Nat.le_add_right _ (2 ^ a)) (le_trans (Nat.le_add_right _ (2 ^ b)) heq.symm.le))
-    have hy : y < 392 := by
-      by_contra hy392
-      have hy_ge : 392 ≤ y := by omega
-      have hpow : 392 ^ 3 ≤ y ^ 3 := Nat.pow_le_pow_left hy_ge 3
-      have h392 : 392 ^ 3 = 60236288 := by norm_num
-      omega
-    have hy512 : y < 0 + 2 ^ 9 := by omega
-    have h1 := OMA.DisproofA349787.checkK3ForA_true a ha
-    unfold OMA.DisproofA349787.checkK3ForA at h1
-    simp only [ha, ↓reduceIte] at h1
-    have h2 := OMA.DisproofA349787.forallPow2_sound 5 0 b h1 (Nat.zero_le b) hb32
-    simp only [hba, ↓reduceIte, hs] at h2
-    have h3 := OMA.DisproofA349787.forallPow2_sound 9 0 y h2 (Nat.zero_le y) hy512
-    unfold OMA.DisproofA349787.checkK3ForY at h3
-    have hy3m : y * y * y ≤ 60104967 - (2 ^ a + 2 ^ b) := by
-      have : y * y * y = y ^ 3 := by ring
-      omega
-    simp only [hy, ↓reduceIte, hy3m] at h3
-    exact @OMA.DisproofA349787.checkK3Val_sound _ x h3 (by
-      have : y * y * y = y ^ 3 := by ring
-      omega)
+  obtain ⟨x,y,a,b,k,_,_,hk,he⟩ := h 60104967 (by decide)
+  exact A349787.no_perfect_powers x y 2 k a b (by decide) (by omega) he

@@ -1,1157 +1,1093 @@
 import OMAStatements.S_mo_155778
-
-/-!
-# Analytic continuation without ordinary Dirichlet-series convergence
-
-Give opposite real weights to consecutive primes and extend completely
-multiplicatively. Bounded prime partial sums continue the logarithm of the
-Euler product after summing the higher prime-power terms separately. Ordinary
-convergence at 7/8 would impose a linear growth bound on the resulting
-continuation along the line with real part 15/16.
-
-The normalized real parts of the prime sums on that line form a family of
-continuous linear functionals on the bounded sequences of pair weights.
-Cosine averaging and Chebyshev's prime count show that their norms are
-unbounded. Banach–Steinhaus gives a single sequence whose prime sum forces
-the Euler product to exceed the bound.
-
-Yıldırım A. posed the question at https://mathoverflow.net/questions/155778.
-The paired primes and the use of vertical growth follow @strickvl's desk
-notes 516018 and 516072. Ralph Furman proposed the related vertical-growth
-obstruction at https://mathoverflow.net/questions/365905/convergence-of-euler-product-and-dirichlet-series-in-the-same-half-plane.
+/- References:
+Yıldırım A., Convergence of certain L-series, 2014, https://mathoverflow.net/questions/155778
+Pafnuty Chebyshev, prime-counting lower bound, 1852, https://leanprover-community.github.io/mathlib4_docs/Mathlib/NumberTheory/Chebyshev.html
+Niels Henrik Abel, summation by parts, 1826, https://kskedlaya.org/18.785/dseries.pdf
+René Baire, Baire category theorem, 1899, https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/Baire/Basic.html
 -/
 
-namespace Worker3Mo155778
+open Finset Filter Set
+open scoped Topology
 
-open Filter MeasureTheory Set
-open scoped Topology BoundedContinuousFunction
+namespace OMA.Mo155778
 
-theorem norm_cpow_neg_sub_le {x y : ℝ} (hx : 1 ≤ x) (hxy : x ≤ y) {s : ℂ}
-    {r : ℝ} (hr : 0 < r) (hrs : r ≤ s.re) :
-    ‖(x : ℂ) ^ (-s) - (y : ℂ) ^ (-s)‖ ≤
-      (‖s‖ / r) * (x ^ (-r) - y ^ (-r)) := by
-  have hx0 : 0 < x := zero_lt_one.trans_le hx
-  have hs := hr.trans_le hrs
-  have hs0 : -s ≠ 0 := neg_ne_zero.mpr (fun h ↦ by rw [h, Complex.zero_re] at hs; exact lt_irrefl _ hs)
-  have hder (z : ℝ) (hz : 0 < z) :=
-    hasDerivAt_ofReal_cpow_const hz.ne' hs0
-  have h01 : (0 : ℝ) ∉ uIcc x y := by
-    rw [uIcc_of_le hxy]
-    exact fun h ↦ hx0.not_ge h.1
-  have hpow : ContinuousOn (fun z : ℝ ↦ z ^ (-r - 1)) (uIcc x y) := by
-    intro z hz
-    rw [uIcc_of_le hxy] at hz
-    exact (Real.continuousAt_rpow_const _ _ (Or.inl (lt_of_lt_of_le hx0 hz.1).ne')).continuousWithinAt
+noncomputable abbrev primeAt (i : ℕ) : ℕ := Nat.nth Nat.Prime i
+
+theorem primeAt_strictMono : StrictMono primeAt :=
+  Nat.nth_strictMono Nat.infinite_setOfPred_prime
+
+theorem primeAt_prime (i : ℕ) : (primeAt i).Prime := Nat.prime_nth_prime i
+
+def signValue (b : Fin 3) : ℝ := if b = 0 then 0 else if b = 1 then 1 else -1
+
+theorem abs_signValue (b : Fin 3) : |signValue b| ≤ 1 := by
+  unfold signValue
+  split <;> norm_num
+  split <;> norm_num
+
+def indexWeight (b : ℕ → Fin 3) (i : ℕ) : ℝ :=
+  if i % 2 = 0 then signValue (b (i / 2)) else -signValue (b (i / 2))
+
+@[simp] theorem indexWeight_even (b : ℕ → Fin 3) (j : ℕ) :
+    indexWeight b (2*j) = signValue (b j) := by
+  simp [indexWeight, show (2*j) / 2 = j by omega]
+
+@[simp] theorem indexWeight_odd (b : ℕ → Fin 3) (j : ℕ) :
+    indexWeight b (2*j+1) = -signValue (b j) := by
+  simp [indexWeight, show (2*j+1) % 2 = 1 by omega, show (2*j+1) / 2 = j by omega]
+
+theorem abs_indexWeight (b : ℕ → Fin 3) (i : ℕ) : |indexWeight b i| ≤ 1 := by
+  unfold indexWeight
+  split <;> simpa using abs_signValue (b (i / 2))
+
+noncomputable def primeWeight (b : ℕ → Fin 3) (p : ℕ) : ℝ :=
+  if 4 ≤ p then indexWeight b (Nat.count Nat.Prime p - 2) else 0
+
+noncomputable def coeff (b : ℕ → Fin 3) (n : ℕ) : ℝ :=
+  n.factorization.prod (fun p e => primeWeight b p ^ e)
+
+theorem coeff_one (b : ℕ → Fin 3) : coeff b 1 = 1 := by
+  simp [coeff]
+
+theorem coeff_mul (b : ℕ → Fin 3) (m n : ℕ) (hm : 0 < m) (hn : 0 < n) :
+    coeff b (m*n) = coeff b m * coeff b n := by
+  unfold coeff
+  rw [Nat.factorization_mul hm.ne' hn.ne']
+  exact Finsupp.prod_add_index' (fun p => pow_zero (primeWeight b p))
+    (fun p => pow_add (primeWeight b p))
+
+theorem coeff_prime (b : ℕ → Fin 3) {p : ℕ} (hp : p.Prime) :
+    coeff b p = primeWeight b p := by
+  simp [coeff, hp.factorization]
+
+theorem abs_primeWeight (b : ℕ → Fin 3) (p : ℕ) : |primeWeight b p| ≤ 1 := by
+  unfold primeWeight
+  split
+  · exact abs_indexWeight b _
+  · norm_num
+
+theorem abs_coeff (b : ℕ → Fin 3) (n : ℕ) : |coeff b n| ≤ 1 := by
+  simp only [coeff, Finsupp.prod, abs_prod, abs_pow]
+  apply Finset.prod_le_one
+  · intro p _
+    positivity
+  · intro p _
+    exact pow_le_one₀ (abs_nonneg _) (abs_primeWeight b _)
+
+theorem primeAt_add_two_ge_four (i : ℕ) : 4 ≤ primeAt (i + 2) := by
+  have h : i+2+2 ≤ primeAt (i+2) := Nat.add_two_le_nth_prime (i+2)
+  omega
+
+@[simp] theorem primeWeight_primeAt_add_two (b : ℕ → Fin 3) (i : ℕ) :
+    primeWeight b (primeAt (i+2)) = indexWeight b i := by
+  have hcount : Nat.count Nat.Prime (primeAt (i+2)) = i+2 :=
+    primeAt_strictMono.injective (Nat.nth_count (primeAt_prime (i+2)))
+  simp [primeWeight, primeAt_add_two_ge_four, hcount]
+
+theorem primeAt_zero : primeAt 0 = 2 := by
+  have h : Nat.count Nat.Prime 2 = 0 := by decide
+  simpa only [h] using Nat.nth_count (show Nat.Prime 2 by decide)
+
+theorem primeAt_one : primeAt 1 = 3 := by
+  have h : Nat.count Nat.Prime 3 = 1 := by decide
+  simpa only [h] using Nat.nth_count (show Nat.Prime 3 by decide)
+
+theorem primesLE_as_image (N : ℕ) :
+    Nat.primesLE N = (range (Nat.primeCounting N)).image primeAt := by
+  ext p
+  simp only [Nat.mem_primesLE, Finset.mem_image, Finset.mem_range]
+  constructor
+  · rintro ⟨hle, hprime⟩
+    refine ⟨Nat.count Nat.Prime p, ?_, Nat.nth_count hprime⟩
+    change Nat.count Nat.Prime p < Nat.count Nat.Prime (N+1)
+    have hstep : Nat.count Nat.Prime (p+1) = Nat.count Nat.Prime p + 1 := by
+      simp [Nat.count_succ, hprime]
+    apply Nat.lt_of_succ_le
+    rw [Nat.succ_eq_add_one, ← hstep]
+    exact Nat.count_monotone Nat.Prime (show p+1 ≤ N+1 by omega)
+  · rintro ⟨i, hi, rfl⟩
+    exact ⟨Nat.le_of_lt_succ (Nat.nth_lt_of_lt_count hi), primeAt_prime i⟩
+
+theorem sum_indexWeight_even (b : ℕ → Fin 3) (n : ℕ) :
+    ∑ i ∈ range (2*n), indexWeight b i = 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show 2*(n+1) = 2*n+1+1 by omega, sum_range_succ, sum_range_succ, ih]
+    simp
+
+theorem abs_sum_indexWeight (b : ℕ → Fin 3) (n : ℕ) :
+    |∑ i ∈ range n, indexWeight b i| ≤ 1 := by
+  by_cases h : n % 2 = 0
+  · rw [show n = 2*(n/2) by omega, sum_indexWeight_even]
+    norm_num
+  · rw [show n = 2*(n/2)+1 by omega, sum_range_succ, sum_indexWeight_even, zero_add]
+    exact abs_indexWeight b _
+
+theorem prime_cancellation (b : ℕ → Fin 3) (N : ℕ) :
+    |∑ p ∈ Nat.primesLE N, coeff b p| ≤ 1 := by
+  rw [primesLE_as_image, sum_image primeAt_strictMono.injective.injOn]
+  have h2 : coeff b 2 = 0 := by
+    norm_num [coeff_prime b (show Nat.Prime 2 by decide), primeWeight]
+  have h3 : coeff b 3 = 0 := by
+    norm_num [coeff_prime b (show Nat.Prime 3 by decide), primeWeight]
+  have hs (j : ℕ) : (∑ i ∈ range j, coeff b (primeAt i)) =
+      ∑ i ∈ range (j-2), indexWeight b i := by
+    cases j with
+    | zero => simp
+    | succ j =>
+      cases j with
+      | zero => simp [h2]
+      | succ j =>
+        induction j with
+        | zero =>
+          norm_num [sum_range_succ, primeAt_zero, primeAt_one, h2, h3]
+        | succ j ih =>
+          rw [sum_range_succ, ih]
+          rw [show j+1+1-2 = j by omega, show j+1+1+1-2 = j+1 by omega,
+            coeff_prime b (primeAt_prime (j+2)), primeWeight_primeAt_add_two, sum_range_succ]
+  rw [hs]
+  exact abs_sum_indexWeight b _
+
+end OMA.Mo155778
+
+open Complex Filter Set Finset MeasureTheory
+open scoped Topology Interval
+
+namespace OMA.Mo155778
+
+noncomputable def wave (s : ℂ) (x : ℝ) : ℂ := Complex.exp (-s * (x : ℂ))
+
+theorem norm_wave (s : ℂ) (x : ℝ) : ‖wave s x‖ = Real.exp (-s.re * x) := by
+  rw [wave, Complex.norm_exp, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+    mul_zero, sub_zero, Complex.neg_re]
+
+theorem wave_log (s : ℂ) (n : ℕ) (hn : 0 < n) :
+    wave s (Real.log n) = (n : ℂ) ^ (-s) := by
+  rw [Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr hn.ne')]
+  simp [wave, Complex.natCast_log, mul_comm]
+
+theorem wave_re (r t x : ℝ) :
+    (wave ((r : ℂ) + (t : ℂ) * I) x).re =
+      Real.exp (-r*x) * Real.cos (t*x) := by
+  simp [wave, Complex.exp_re, Complex.mul_re, Complex.mul_im, Complex.add_re,
+    Complex.add_im, Real.cos_neg]
+
+theorem wave_deriv (s : ℂ) (x : ℝ) :
+    HasDerivAt (wave s) (-s * wave s x) x := by
+  have h := ((Complex.hasDerivAt_exp (-s * (x : ℂ))).comp (x : ℂ)
+    ((hasDerivAt_id (x : ℂ)).const_mul (-s))).comp_ofReal
+  change HasDerivAt (fun y : ℝ => Complex.exp (-s * (y : ℂ))) _ _
+  simpa [wave, mul_comm] using h
+
+theorem wave_sub_bound {d : ℝ} {s : ℂ} {u v : ℝ}
+    (hd : 0 < d) (hs : d ≤ s.re) (hu : 0 ≤ u) (huv : u ≤ v) :
+    ‖wave s u - wave s v‖ ≤
+      (‖s‖ / d) * (Real.exp (-d*u) - Real.exp (-d*v)) := by
+  let K : ℝ → ℂ := fun x => -s * wave s x
+  have hInt : IntervalIntegrable K volume u v := (by unfold K wave; fun_prop : Continuous K).intervalIntegrable _ _
+  have hsub : wave s v - wave s u = ∫ x in u..v, K x :=
+    (intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => wave_deriv s x) hInt).symm
+  let B : ℝ → ℝ := fun x => ‖s‖ * Real.exp (-d*x)
+  have hB : IntervalIntegrable B volume u v := (by unfold B; fun_prop : Continuous B).intervalIntegrable _ _
+  have hbound : ‖∫ x in u..v, K x‖ ≤ ∫ x in u..v, B x := by
+    apply intervalIntegral.norm_integral_le_of_norm_le huv _ hB
+    exact Eventually.of_forall fun x hx => by
+      change ‖-s * wave s x‖ ≤ ‖s‖ * Real.exp (-d*x)
+      rw [norm_mul, norm_neg, norm_wave]
+      exact mul_le_mul_of_nonneg_left
+        (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (neg_le_neg hs) (hu.trans hx.1.le)))
+        (norm_nonneg _)
+  have hder (x : ℝ) : HasDerivAt
+      (fun t : ℝ => -(‖s‖ / d) * Real.exp (-d*t)) (B x) x := by
+    convert (((Real.hasDerivAt_exp (-d*x)).comp x ((hasDerivAt_id x).const_mul (-d))).const_mul
+      (-(‖s‖ / d))) using 1 <;> try rfl
+    change ‖s‖ * Real.exp (-d*x) = -(‖s‖/d) * (Real.exp (-d*x) * (-d * 1))
+    field_simp
+  rw [norm_sub_rev, hsub]
   calc
-    _ = ‖(y : ℂ) ^ (-s) - (x : ℂ) ^ (-s)‖ := norm_sub_rev _ _
-    _ ≤ ∫ z in x..y, ‖s‖ * z ^ (-r - 1) := by
-      apply norm_sub_le_integral_of_norm_deriv_le_of_le hxy
-      · exact fun z hz ↦ (hder z (lt_of_lt_of_le hx0 hz.1)).continuousAt.continuousWithinAt
-      · exact fun z hz ↦ (hder z (hx0.trans hz.1)).differentiableAt.differentiableWithinAt
-      · filter_upwards with z hz
-        rw [(hder z (hx0.trans hz.1)).deriv, norm_mul, norm_neg,
-          Complex.norm_cpow_eq_rpow_re_of_pos (hx0.trans hz.1), Complex.sub_re,
-          Complex.neg_re, Complex.one_re]
-        exact mul_le_mul_of_nonneg_left
-          (Real.rpow_le_rpow_of_exponent_le (hx.trans hz.1.le) (by linarith)) (norm_nonneg _)
-      · exact (hpow.const_mul _).intervalIntegrable
+    _ ≤ ∫ x in u..v, B x := hbound
     _ = _ := by
-      rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inr ⟨by linarith, h01⟩)]
-      rw [sub_add_cancel]
-      field_simp
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hder x) hB]
       ring
 
-noncomputable def powerDrop (r : ℝ) (n : ℕ) : ℝ :=
-  ((n : ℝ) + 1) ^ (-r) - ((n : ℝ) + 2) ^ (-r)
+theorem exp_diff_summable {d : ℝ} (hd : 0 < d) {l : ℕ → ℝ} (hl : Monotone l) :
+    Summable (fun j : ℕ => Real.exp (-d * l j) - Real.exp (-d * l (j+1))) := by
+  have hm : Antitone (fun j : ℕ => Real.exp (-d * l j)) := by
+    intro i j hij
+    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_left (hl hij) (neg_nonpos.mpr hd.le))
+  apply summable_of_sum_range_le (c := Real.exp (-d * l 0))
+  · exact fun n => sub_nonneg.mpr (hm (Nat.le_succ n))
+  · intro n
+    rw [Finset.sum_range_sub']
+    exact sub_le_self _ (Real.exp_nonneg _)
 
-theorem powerDrop_nonneg {r : ℝ} (hr : 0 < r) (n : ℕ) :
-    0 ≤ powerDrop r n := by
-  apply sub_nonneg.mpr
-  exact Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (neg_nonpos.mpr hr.le)
+end OMA.Mo155778
 
-theorem hasSum_powerDrop {r : ℝ} (hr : 0 < r) : HasSum (powerDrop r) 1 := by
-  rw [hasSum_iff_tendsto_nat_of_nonneg (powerDrop_nonneg hr)]
-  have hsum (N : ℕ) : ∑ n ∈ Finset.range N, powerDrop r n =
-      1 - ((N : ℝ) + 1) ^ (-r) := by
-    simpa [powerDrop, add_assoc, one_add_one_eq_two] using
-      (Finset.sum_range_sub' (fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-r)) N)
-  simp_rw [hsum]
-  have htop : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
-    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
-  simpa using tendsto_const_nhds.sub ((tendsto_rpow_neg_atTop hr).comp htop)
+open Complex Filter Set Finset MeasureTheory
+open scoped Topology Interval
 
-noncomputable def abelTerm (A : ℕ → ℂ) (s : ℂ) (n : ℕ) : ℂ :=
-  A n * (((n : ℂ) + 1) ^ (-s) - ((n : ℂ) + 2) ^ (-s))
+namespace OMA.Mo155778
 
-noncomputable def abelExtension (A : ℕ → ℂ) (s : ℂ) : ℂ :=
-  ∑' n, abelTerm A s n
+noncomputable def term (b : ℕ → Fin 3) (s : ℂ) : ℕ →*₀ ℂ where
+  toFun n := LSeries.term (fun j => (coeff b j : ℂ)) s n
+  map_one' := by simp [coeff_one, LSeries.term_of_ne_zero]
+  map_zero' := LSeries.term_zero _ _
+  map_mul' m n := by
+    by_cases hm : m = 0
+    · simp [hm, LSeries.term_zero]
+    by_cases hn : n = 0
+    · simp [hn, LSeries.term_zero]
+    simp only [LSeries.term_of_ne_zero (mul_ne_zero hm hn),
+      LSeries.term_of_ne_zero hm, LSeries.term_of_ne_zero hn,
+      coeff_mul b m n (Nat.pos_of_ne_zero hm) (Nat.pos_of_ne_zero hn),
+      Complex.ofReal_mul, Nat.cast_mul, Complex.natCast_mul_natCast_cpow, mul_div_mul_comm]
 
-theorem norm_abelTerm_le {A : ℕ → ℂ} {C r : ℝ} (hA : ∀ n, ‖A n‖ ≤ C)
-    (hr : 0 < r) {s : ℂ} (hs : r ≤ s.re) (n : ℕ) :
-    ‖abelTerm A s n‖ ≤ (C * (‖s‖ / r)) * powerDrop r n := by
-  have hC : 0 ≤ C := (norm_nonneg _).trans (hA 0)
-  have h := norm_cpow_neg_sub_le (x := (n : ℝ) + 1) (y := (n : ℝ) + 2)
-    (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by linarith) hr hs
-  push_cast at h
-  rw [abelTerm, norm_mul, mul_assoc]
-  exact mul_le_mul (hA n) h (norm_nonneg _) hC
+noncomputable def primeLog (i : ℕ) : ℝ := Real.log (primeAt (i+2))
 
-theorem summable_norm_abelTerm {A : ℕ → ℂ} {C : ℝ} (hA : ∀ n, ‖A n‖ ≤ C)
-    {s : ℂ} (hs : 0 < s.re) : Summable (fun n ↦ ‖abelTerm A s n‖) :=
-  ((hasSum_powerDrop hs).summable.mul_left (C * (‖s‖ / s.re))).of_nonneg_of_le
-    (fun _ ↦ norm_nonneg _) (norm_abelTerm_le hA hs le_rfl)
+theorem primeLog_nonneg (i : ℕ) : 0 ≤ primeLog i := by
+  apply Real.log_nonneg
+  exact_mod_cast (show 1 ≤ primeAt (i+2) from (by norm_num : 1 ≤ 4).trans (primeAt_add_two_ge_four i))
 
-theorem norm_abelExtension_le {A : ℕ → ℂ} {C : ℝ} (hA : ∀ n, ‖A n‖ ≤ C)
-    {s : ℂ} (hs : 0 < s.re) : ‖abelExtension A s‖ ≤ C * (‖s‖ / s.re) := by
-  have hm := (hasSum_powerDrop hs).mul_left (C * (‖s‖ / s.re))
-  calc
-    _ ≤ ∑' n, ‖abelTerm A s n‖ := norm_tsum_le_tsum_norm (summable_norm_abelTerm hA hs)
-    _ ≤ ∑' n, (C * (‖s‖ / s.re)) * powerDrop s.re n :=
-      (summable_norm_abelTerm hA hs).tsum_le_tsum (norm_abelTerm_le hA hs le_rfl) hm.summable
-    _ = _ := by rw [hm.tsum_eq, mul_one]
+theorem primeLog_strictMono : StrictMono primeLog := by
+  intro i j hij
+  apply Real.log_lt_log _ (by exact_mod_cast primeAt_strictMono (show i+2 < j+2 by omega))
+  exact_mod_cast (primeAt_prime (i+2)).pos
 
-theorem differentiableOn_abelExtension {A : ℕ → ℂ} {C : ℝ} (hA : ∀ n, ‖A n‖ ≤ C) :
-    DifferentiableOn ℂ (abelExtension A) {s | 0 < s.re} := by
-  intro z hz
-  have hz' : 0 < z.re := hz
-  let r := z.re / 2
-  let R := ‖z‖ + 1
-  have hr : 0 < r := by dsimp [r]; positivity
-  have hC : 0 ≤ C := (norm_nonneg _).trans (hA 0)
-  let U : Set ℂ := {s | r < s.re} ∩ Metric.ball 0 R
-  have hU : IsOpen U := (isOpen_lt continuous_const Complex.continuous_re).inter Metric.isOpen_ball
-  have hzU : z ∈ U := by
-    refine ⟨by change r < z.re; dsimp [r]; linarith, ?_⟩
-    simp [Metric.mem_ball, dist_zero_right, R]
-  have hdiff : DifferentiableOn ℂ (abelExtension A) U := by
-    refine Complex.differentiableOn_tsum_of_summable_norm
-      ((hasSum_powerDrop hr).summable.mul_left (C * (R / r))) ?_ hU ?_
-    · intro n
-      have hn₁ : NeZero ((n : ℂ) + 1) := ⟨by exact_mod_cast Nat.succ_ne_zero n⟩
-      have hn₂ : NeZero ((n : ℂ) + 2) := ⟨by exact_mod_cast Nat.succ_ne_zero (n + 1)⟩
-      exact (Differentiable.mul (differentiable_const (c := A n))
-        (((differentiable_const_cpow_of_neZero _).comp
-        differentiable_neg).sub ((differentiable_const_cpow_of_neZero _).comp
-        differentiable_neg))).differentiableOn
-    · intro n w hw
-      have hwr : r ≤ w.re := le_of_lt hw.1
-      have hwR : ‖w‖ ≤ R := by
-        have h : w ∈ Metric.ball (0 : ℂ) R := hw.2
-        exact (by simpa [Metric.mem_ball, dist_zero_right] using h : ‖w‖ < R).le
-      exact (norm_abelTerm_le hA hr hwr n).trans
-        (mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hwR hr.le) hC)
-          (powerDrop_nonneg hr n))
-  exact (hdiff.differentiableAt (hU.mem_nhds hzU)).differentiableWithinAt
+noncomputable def primeTerm (b : ℕ → Fin 3) (s : ℂ) (i : ℕ) : ℂ :=
+  (indexWeight b i : ℂ) * wave s (primeLog i)
 
-open Finset
-
-theorem sum_mul_eq_abel (b w : ℕ → ℂ) (N : ℕ) :
-    ∑ n ∈ range N, b n * w n =
-      (∑ n ∈ range N, (∑ k ∈ range (n + 1), b k) * (w n - w (n + 1))) +
-        (∑ k ∈ range N, b k) * w N := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    simp only [sum_range_succ _ N, ih]
-    ring
-
-theorem tendsto_sum_abelExtension (b : ℕ → ℂ) {C : ℝ}
-    (hb : ∀ n, ‖∑ k ∈ range (n + 1), b k‖ ≤ C) {s : ℂ} (hs : 0 < s.re) :
-    Tendsto (fun N ↦ ∑ n ∈ range N, b n * ((n : ℂ) + 1) ^ (-s)) atTop
-      (𝓝 (abelExtension (fun n ↦ ∑ k ∈ range (n + 1), b k) s)) := by
-  let A : ℕ → ℂ := fun n ↦ ∑ k ∈ range (n + 1), b k
-  have hb' (N : ℕ) : ‖∑ k ∈ range N, b k‖ ≤ C := by
-    cases N with
-    | zero => simpa using (norm_nonneg _).trans (hb 0)
-    | succ N => exact hb N
-  have hlim : Tendsto (fun N : ℕ ↦ (∑ k ∈ range N, b k) * ((N : ℂ) + 1) ^ (-s))
-      atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    have htop : Tendsto (fun N : ℕ ↦ (N : ℝ) + 1) atTop atTop :=
-      tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
-    have hpow : Tendsto (fun N : ℕ ↦ C * ((N : ℝ) + 1) ^ (-s.re)) atTop (𝓝 0) := by
-      simpa using tendsto_const_nhds.mul ((tendsto_rpow_neg_atTop hs).comp htop)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hpow
-      (fun _ ↦ norm_nonneg _) ?_
-    intro N
-    change ‖(∑ k ∈ range N, b k) * ((N : ℂ) + 1) ^ (-s)‖ ≤
-      C * ((N : ℝ) + 1) ^ (-s.re)
-    rw [norm_mul, ← Complex.ofReal_one, ← Complex.ofReal_natCast, ← Complex.ofReal_add,
-      Complex.norm_cpow_eq_rpow_re_of_pos (by positivity), Complex.neg_re]
-    exact mul_le_mul_of_nonneg_right (hb' N) (by positivity)
-  have hts := (summable_norm_abelTerm (A := A) hb hs).of_norm.hasSum.tendsto_sum_nat
-  have htotal := hts.add hlim
-  simpa only [add_zero, abelExtension, A] using (htotal.congr fun N ↦ by
-    rw [sum_mul_eq_abel b (fun n ↦ ((n : ℂ) + 1) ^ (-s)) N]
-    simp [abelTerm, A, add_assoc, one_add_one_eq_two])
-
-theorem sum_range_succ_eq_Icc (f : ℕ → ℂ) (N : ℕ) :
-    (∑ n ∈ range N, f (n + 1)) = ∑ n ∈ Icc 1 N, f n := by
-  apply Finset.sum_bij (fun i _ ↦ i + 1)
-  · simp only [Finset.mem_range, Finset.mem_Icc]
-    omega
-  · intro i _ j _ h
-    omega
-  · intro j hj
-    simp only [Finset.mem_Icc] at hj
-    exact ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
-  · simp
-
-theorem tendsto_range_LSeries {a : ℕ → ℝ} {s : ℂ}
-    (h : LSeriesSummable (fun n ↦ (a n : ℂ)) s) :
-    Tendsto (fun N ↦ ∑ n ∈ range N, (a (n + 1) : ℂ) * ((n : ℂ) + 1) ^ (-s))
-      atTop (𝓝 (LSeries (fun n ↦ (a n : ℂ)) s)) := by
-  have ht := h.hasSum.tendsto_sum_nat.comp
-    ((tendsto_add_atTop_iff_nat 1).mpr tendsto_id)
-  refine ht.congr fun N ↦ ?_
-  simp only [Function.comp_apply, id_eq]
-  rw [Finset.sum_range_succ']
-  simp only [LSeries.term_zero, add_zero]
-  apply Finset.sum_congr rfl
-  intro n hn
-  rw [LSeries.term_of_ne_zero (by omega : n + 1 ≠ 0), Nat.cast_add, Nat.cast_one,
+theorem primeTerm_eq (b : ℕ → Fin 3) (s : ℂ) (i : ℕ) :
+    primeTerm b s i = term b s (primeAt (i+2)) := by
+  have hp := primeAt_prime (i+2)
+  change _ = LSeries.term (fun j => (coeff b j : ℂ)) s _
+  rw [LSeries.term_of_ne_zero hp.ne_zero, coeff_prime b hp,
+    primeWeight_primeAt_add_two, primeTerm, primeLog, wave_log s _ hp.pos,
     Complex.cpow_neg, div_eq_mul_inv]
 
-theorem continuation_growth_of_tendsto {a : ℕ → ℝ} {F : ℂ → ℂ} {δ β : ℝ}
-    (hδβ : δ ≤ β) (hβ : β < 1)
-    (hF : DifferentiableOn ℂ F {s | δ < s.re})
-    (hEq : ∀ s : ℂ, 1 < s.re → F s = LSeries (fun n ↦ (a n : ℂ)) s)
-    (hSummable : ∀ s : ℂ, 1 < s.re → LSeriesSummable (fun n ↦ (a n : ℂ)) s)
-    {z : ℂ} (h : Tendsto (fun N ↦ ∑ n ∈ Finset.Icc 1 N,
-      (a n : ℂ) / (n : ℂ) ^ (β : ℂ)) atTop (𝓝 z)) :
-    ∃ C : ℝ, ∀ s : ℂ, β < s.re →
-      ‖F s‖ ≤ C * (‖s - (β : ℂ)‖ / (s.re - β)) := by
-  let b : ℕ → ℂ := fun n ↦ (a (n + 1) : ℂ) / ((n : ℂ) + 1) ^ (β : ℂ)
-  let A : ℕ → ℂ := fun n ↦ ∑ k ∈ Finset.range (n + 1), b k
-  have hAeq (n : ℕ) : A n = ∑ k ∈ Finset.Icc 1 (n + 1), (a k : ℂ) / (k : ℂ) ^ (β : ℂ) := by
-    simpa [A, b] using sum_range_succ_eq_Icc (fun k ↦ (a k : ℂ) / (k : ℂ) ^ (β : ℂ)) (n + 1)
-  have hlim : Tendsto A atTop (𝓝 z) := by
-    exact ((tendsto_add_atTop_iff_nat 1).mpr h).congr fun n ↦ (hAeq n).symm
-  obtain ⟨C, hC'⟩ := (Metric.isBounded_range_of_tendsto A hlim).exists_norm_le
-  have hC (n : ℕ) : ‖A n‖ ≤ C := hC' _ ⟨n, rfl⟩
-  let G : ℂ → ℂ := fun s ↦ abelExtension A (s - (β : ℂ))
-  let U : Set ℂ := {s | β < s.re}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
-  have hg : DifferentiableOn ℂ G U := by
-    apply (differentiableOn_abelExtension hC).comp
-      (differentiable_id.sub_const (β : ℂ)).differentiableOn
-    intro s hs
-    change 0 < (s - (β : ℂ)).re
-    simpa only [Complex.sub_re, Complex.ofReal_re, sub_pos] using (show β < s.re from hs)
-  have hGL (s : ℂ) (hs : 1 < s.re) : G s = LSeries (fun n ↦ (a n : ℂ)) s := by
-    have hpos : 0 < (s - (β : ℂ)).re := by simp only [Complex.sub_re, Complex.ofReal_re]; linarith
-    have h₁ := tendsto_sum_abelExtension b hC hpos
-    have h₂ := tendsto_range_LSeries (hSummable s hs)
-    refine tendsto_nhds_unique h₁ (h₂.congr fun N ↦ Finset.sum_congr rfl fun n hn ↦ ?_)
-    have hc : (n : ℂ) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
-    dsimp only [b]
-    rw [div_eq_mul_inv, ← Complex.cpow_neg, mul_assoc, ← Complex.cpow_add _ _ hc]
-    congr 2
-    ring
-  have hconv : Convex ℝ U :=
-    convex_halfSpace_gt Complex.reLm.isLinear β
-  have hFU : DifferentiableOn ℂ F U := hF.mono fun _ hs ↦ hδβ.trans_lt hs
-  have hagree : Set.EqOn F G U := by
-    have htwo : (2 : ℂ) ∈ U := by
-      change β < (2 : ℂ).re
-      norm_num
-      linarith
-    apply hFU.analyticOnNhd hU |>.eqOn_of_preconnected_of_eventuallyEq
-      (hg.analyticOnNhd hU) hconv.isPreconnected htwo
-    have he : ∀ᶠ s : ℂ in 𝓝 (2 : ℂ), 1 < s.re :=
-      (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by norm_num)
-    filter_upwards [he] with s hs using (hEq s hs).trans (hGL s hs).symm
-  refine ⟨C, fun s hs ↦ ?_⟩
-  have hpos : 0 < (s - (β : ℂ)).re := by simpa only [Complex.sub_re, Complex.ofReal_re, sub_pos]
-  rw [hagree hs]
-  simpa only [Complex.sub_re, Complex.ofReal_re] using norm_abelExtension_le hC hpos
+theorem norm_primeTerm_le {b : ℕ → Fin 3} {s : ℂ} {d : ℝ} (hs : d ≤ s.re) (i : ℕ) :
+    ‖primeTerm b s i‖ ≤ Real.exp (-d * primeLog i) := by
+  rw [primeTerm, norm_mul, Complex.norm_real, Real.norm_eq_abs, norm_wave]
+  calc
+    _ ≤ 1 * Real.exp (-s.re * primeLog i) :=
+      mul_le_mul_of_nonneg_right (abs_indexWeight b i) (Real.exp_nonneg _)
+    _ ≤ _ := by
+      rw [one_mul]
+      exact Real.exp_le_exp.mpr
+        (mul_le_mul_of_nonneg_right (neg_le_neg hs) (primeLog_nonneg i))
 
-noncomputable def primeTerm (a : ℕ → ℝ) (s : ℂ) (p : Nat.Primes) : ℂ :=
-  (a p : ℂ) * (p.val : ℂ) ^ (-s)
+theorem exp_primeLog_eq (i : ℕ) (d : ℝ) :
+    Real.exp (-d * primeLog i) = (primeAt (i+2) : ℝ)^(-d) := by
+  rw [Real.rpow_def_of_pos (by exact_mod_cast (primeAt_prime (i+2)).pos), primeLog, mul_comm]
 
-noncomputable def eulerRemainder (a : ℕ → ℝ) (s : ℂ) (p : Nat.Primes) : ℂ :=
-  -Complex.log (1 - primeTerm a s p) - primeTerm a s p
-
-theorem norm_primeTerm_le {a : ℕ → ℝ} (ha : ∀ p : Nat.Primes, |a p| ≤ 1 / 2)
-    {r : ℝ} {s : ℂ} (hrs : r ≤ s.re) (p : Nat.Primes) :
-    ‖primeTerm a s p‖ ≤ (p.val : ℝ) ^ (-r) / 2 := by
-  have hp : 1 ≤ (p.val : ℝ) := by exact_mod_cast p.prop.one_lt.le
-  rw [primeTerm, norm_mul, Complex.norm_real, Real.norm_eq_abs, ← Complex.ofReal_natCast,
-    Complex.norm_cpow_eq_rpow_re_of_pos (zero_lt_one.trans_le hp), Complex.neg_re]
-  rw [div_eq_inv_mul, inv_eq_one_div]
-  exact mul_le_mul (ha p) (Real.rpow_le_rpow_of_exponent_le hp (neg_le_neg hrs))
-    (by positivity) (by norm_num)
-
-theorem norm_primeTerm_le_half {a : ℕ → ℝ} (ha : ∀ p : Nat.Primes, |a p| ≤ 1 / 2)
-    {s : ℂ} (hs : 0 ≤ s.re) (p : Nat.Primes) : ‖primeTerm a s p‖ ≤ 1 / 2 := by
-  simpa using norm_primeTerm_le ha hs p
-
-theorem norm_eulerRemainder_le {a : ℕ → ℝ} (ha : ∀ p : Nat.Primes, |a p| ≤ 1 / 2)
-    {r : ℝ} (hr : 0 ≤ r) {s : ℂ} (hrs : r ≤ s.re) (p : Nat.Primes) :
-    ‖eulerRemainder a s p‖ ≤ (p.val : ℝ) ^ (-r * 2) := by
-  have hz := norm_primeTerm_le_half ha (hr.trans hrs) p
-  have ht : ‖primeTerm a s p‖ < 1 := by linarith
-  have hinv : (1 - ‖primeTerm a s p‖)⁻¹ ≤ 2 := by
-    apply inv_le_of_inv_le₀ (by norm_num : (0 : ℝ) < 2)
+theorem norm_primeTerm_le_half {b : ℕ → Fin 3} {s : ℂ} (hs : 1/2 ≤ s.re) (i : ℕ) :
+    ‖primeTerm b s i‖ ≤ 1/2 := by
+  have h4 : (4:ℝ) ≤ primeAt (i+2) := by exact_mod_cast primeAt_add_two_ge_four i
+  have hpow : (4:ℝ)^(-(1/2):ℝ) = 1/2 := by
+    have he : Real.sqrt (4:ℝ) = 2 :=
+      (Real.sqrt_eq_iff_eq_sq (by norm_num) (by norm_num)).mpr (by norm_num)
+    rw [Real.rpow_neg (by norm_num), ← Real.sqrt_eq_rpow, he]
     norm_num
-    linarith
-  have hlog := Complex.norm_log_one_add_sub_self_le (z := -primeTerm a s p)
-    (by rwa [norm_neg])
-  simp only [norm_neg, ← sub_eq_add_neg] at hlog
-  have he : eulerRemainder a s p = -(Complex.log (1 - primeTerm a s p) - -primeTerm a s p) := by
-    unfold eulerRemainder
+  calc
+    _ ≤ (primeAt (i+2) : ℝ)^(-(1/2):ℝ) := by simpa only [exp_primeLog_eq] using norm_primeTerm_le (b := b) hs i
+    _ ≤ (4:ℝ)^(-(1/2):ℝ) := Real.rpow_le_rpow_of_nonpos (by norm_num) h4 (by norm_num)
+    _ = _ := hpow
+
+theorem primeTerm_sub_ne_zero {b : ℕ → Fin 3} {s : ℂ} (hs : 1/2 ≤ s.re) (i : ℕ) :
+    1 - primeTerm b s i ≠ 0 :=
+  Complex.slitPlane_ne_zero (Complex.mem_slitPlane_of_norm_lt_one (z := -primeTerm b s i)
+    (by simpa only [norm_neg] using (norm_primeTerm_le_half (b := b) hs i).trans_lt (by norm_num : (1/2:ℝ)<1)))
+
+noncomputable def logLocal (z : ℂ) : ℂ := -Complex.log (1-z) - z
+
+theorem norm_logLocal {z : ℂ} (hz : ‖z‖ ≤ 1/2) : ‖logLocal z‖ ≤ ‖z‖^2 := by
+  have h1 : ‖-z‖ < 1 := by rw [norm_neg]; linarith
+  have h2 := Complex.norm_log_one_add_sub_self_le h1
+  rw [norm_neg] at h2
+  have h3 : (1 - ‖z‖)⁻¹ ≤ 2 := by
+    have h : (1/2:ℝ) ≤ 1-‖z‖ := by linarith
+    calc
+      _ ≤ (1/2:ℝ)⁻¹ := inv_anti₀ (by norm_num) h
+      _ = 2 := by norm_num
+  have h4 : ‖z‖^2 * (1-‖z‖)⁻¹/2 ≤ ‖z‖^2 := by
+    linarith [mul_le_mul_of_nonneg_left h3 (sq_nonneg ‖z‖)]
+  have he : logLocal z = -(Complex.log (1 + -z) - -z) := by
+    rw [logLocal, ← sub_eq_add_neg]
     ring
   rw [he, norm_neg]
-  calc
-    _ ≤ ‖primeTerm a s p‖ ^ 2 * (1 - ‖primeTerm a s p‖)⁻¹ / 2 := hlog
-    _ ≤ ‖primeTerm a s p‖ ^ 2 * 2 / 2 := by gcongr
-    _ = ‖primeTerm a s p‖ ^ 2 := by ring
-    _ ≤ ((p.val : ℝ) ^ (-r)) ^ 2 := by
-      apply pow_le_pow_left₀ (norm_nonneg _)
-      have h := norm_primeTerm_le ha hrs p
-      linarith [Real.rpow_nonneg (Nat.cast_nonneg p.val) (-r)]
-    _ = _ := by rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg p.val)]; norm_num
+  exact h2.trans h4
 
-theorem summable_euler_bound {r : ℝ} (hr : 1 / 2 < r) :
-    Summable (fun p : Nat.Primes ↦ (p.val : ℝ) ^ (-r * 2)) :=
-  (Real.summable_nat_rpow.mpr (by linarith : -r * 2 < -1)).subtype Nat.Prime
+noncomputable def pairLinear (b : ℕ → Fin 3) (j : ℕ) (s : ℂ) : ℂ :=
+  primeTerm b s (2*j) + primeTerm b s (2*j+1)
 
-theorem differentiableOn_eulerRemainder {a : ℕ → ℝ}
-    (ha : ∀ p : Nat.Primes, |a p| ≤ 1 / 2) :
-    DifferentiableOn ℂ (fun s ↦ ∑' p, eulerRemainder a s p) {s | (1 / 2 : ℝ) < s.re} := by
-  intro z hz
-  obtain ⟨r, hr, hrz⟩ := exists_between (show (1 / 2 : ℝ) < z.re from hz)
-  have hr0 : 0 ≤ r := by linarith
-  let U : Set ℂ := {s | r < s.re}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
-  have hd : DifferentiableOn ℂ (fun s ↦ ∑' p, eulerRemainder a s p) U := by
-    refine Complex.differentiableOn_tsum_of_summable_norm (summable_euler_bound hr) ?_ hU ?_
-    · intro p s hs
-      have hp : NeZero (p.val : ℂ) := ⟨by exact_mod_cast p.prop.ne_zero⟩
-      have hd : Differentiable ℂ (fun w ↦ primeTerm a w p) :=
-        Differentiable.mul (differentiable_const (a p : ℂ))
-          ((differentiable_const_cpow_of_neZero _).comp differentiable_neg)
-      have hnorm : ‖-primeTerm a s p‖ < 1 := by
+noncomputable def pairLog (b : ℕ → Fin 3) (j : ℕ) (s : ℂ) : ℂ :=
+  pairLinear b j s + logLocal (primeTerm b s (2*j)) + logLocal (primeTerm b s (2*j+1))
+
+theorem pairLog_eq (b : ℕ → Fin 3) (j : ℕ) (s : ℂ) :
+    pairLog b j s =
+      -Complex.log (1-primeTerm b s (2*j)) - Complex.log (1-primeTerm b s (2*j+1)) := by
+  unfold pairLog pairLinear logLocal
+  ring
+
+theorem differentiable_primeTerm (b : ℕ → Fin 3) (i : ℕ) :
+    Differentiable ℂ (fun s => primeTerm b s i) := by
+  unfold primeTerm wave
+  fun_prop
+
+theorem differentiableAt_pairLog (b : ℕ → Fin 3) (j : ℕ) {s : ℂ} (hs : 1/2 ≤ s.re) :
+    DifferentiableAt ℂ (pairLog b j) s := by
+  change DifferentiableAt ℂ (fun z => pairLog b j z) s
+  simp_rw [pairLog_eq]
+  have h (i : ℕ) : DifferentiableAt ℂ (fun z => Complex.log (1-primeTerm b z i)) s := by
+    apply DifferentiableAt.clog
+    · exact (show DifferentiableAt ℂ (fun _ : ℂ => (1:ℂ)) s by fun_prop).sub ((differentiable_primeTerm b i) s)
+    · exact Complex.mem_slitPlane_of_norm_lt_one (z := -primeTerm b s i) (by
         rw [norm_neg]
-        exact (norm_primeTerm_le_half ha (hr0.trans (le_of_lt hs)) p).trans_lt (by norm_num)
-      have hslit := Complex.mem_slitPlane_of_norm_lt_one hnorm
-      rw [← sub_eq_add_neg] at hslit
-      have hlog := (DifferentiableAt.sub (differentiableAt_const (c := (1 : ℂ))) (hd s)).clog hslit
-      exact (hlog.neg.sub (hd s)).differentiableWithinAt
-    · exact fun p _ hs ↦ norm_eulerRemainder_le ha hr0 (le_of_lt hs) p
-  exact (hd.differentiableAt (hU.mem_nhds hrz)).differentiableWithinAt
+        exact (norm_primeTerm_le_half (b := b) hs i).trans_lt (by norm_num))
+  exact (h _).neg.sub (h _)
 
-noncomputable def primePartial (a : ℕ → ℝ) (n : ℕ) : ℂ :=
-  ∑ p ∈ Nat.primesLE (n + 1), (a p : ℂ)
-
-theorem primePartial_eq_sum (a : ℕ → ℝ) (n : ℕ) :
-    primePartial a n = ∑ k ∈ Finset.range (n + 1),
-      if (k + 1).Prime then (a (k + 1) : ℂ) else 0 := by
-  rw [sum_range_succ_eq_Icc (fun k ↦ if k.Prime then (a k : ℂ) else 0),
-    ← Finset.sum_filter]
-  refine Finset.sum_congr ?_ (fun _ _ ↦ rfl)
-  ext p
-  simp only [Nat.primesLE, Nat.primesBelow, Finset.mem_filter, Finset.mem_range, Finset.mem_Icc]
-  exact ⟨fun ⟨h, hp⟩ ↦ ⟨⟨hp.pos, by omega⟩, hp⟩, fun ⟨⟨_, h⟩, hp⟩ ↦ ⟨by omega, hp⟩⟩
-
-theorem abelExtension_prime_eq_tsum {a : ℕ → ℝ}
-    (ha : ∀ n : ℕ, 0 < n → |a n| ≤ 1)
-    {C : ℝ} (hA : ∀ n, ‖primePartial a n‖ ≤ C) {s : ℂ} (hs : 1 < s.re) :
-    abelExtension (primePartial a) s = ∑' p, primeTerm a s p := by
-  let b : ℕ → ℂ := fun k ↦ if (k + 1).Prime then (a (k + 1) : ℂ) else 0
-  have hB n : ∑ k ∈ Finset.range (n + 1), b k = primePartial a n :=
-    (primePartial_eq_sum a n).symm
-  have hB' n : ‖∑ k ∈ Finset.range (n + 1), b k‖ ≤ C := hB n ▸ hA n
-  have hs0 : 0 < s.re := zero_lt_one.trans hs
-  have h₁ := tendsto_sum_abelExtension b hB' hs0
-  simp_rw [hB] at h₁
-  let g : ℕ → ℂ := fun n ↦ (a n : ℂ) * (n : ℂ) ^ (-s)
-  have hnorm : Summable (fun n : ℕ ↦ ‖g n‖) :=
-    (summable_riemannZetaSummand hs).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ by
-      by_cases hn : n = 0
-      · subst n
-        simp [g, Complex.zero_cpow (neg_ne_zero.mpr (Complex.ne_zero_of_re_pos hs0))]
-      · change ‖(a n : ℂ) * (n : ℂ) ^ (-s)‖ ≤ ‖(n : ℂ) ^ (-s)‖
-        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-        exact mul_le_of_le_one_left (norm_nonneg _) (ha n (Nat.pos_of_ne_zero hn))
-  have h₂ : HasSum (Set.indicator (Set.ofPred Nat.Prime) g) (∑' p, primeTerm a s p) :=
-    hasSum_subtype_iff_indicator.mp (hnorm.of_norm.subtype Nat.Prime).hasSum
-  have ht := h₂.tendsto_sum_nat.comp ((tendsto_add_atTop_iff_nat 1).mpr tendsto_id)
-  refine tendsto_nhds_unique h₁ (ht.congr fun N ↦ ?_)
-  simp only [Function.comp_apply, id_eq]
-  rw [Finset.sum_range_succ']
-  have h0 : Set.indicator (Set.ofPred Nat.Prime) g 0 = 0 :=
-    Set.indicator_of_notMem Nat.not_prime_zero _
-  rw [h0, add_zero]
-  apply Finset.sum_congr rfl
-  intro n hn
-  by_cases hp : (n + 1).Prime <;> simp [Set.indicator, hp, b, g]
-
-theorem exp_prime_remainder_eq_LSeries {a : ℕ → ℝ}
-    (ha1 : a 1 = 1) (ha_mul : ∀ m n : ℕ, 0 < m → 0 < n → a (m * n) = a m * a n)
-    (ha : ∀ n : ℕ, 0 < n → |a n| ≤ 1)
-    (hap : ∀ p : Nat.Primes, |a p| ≤ 1 / 2)
-    {C : ℝ} (hA : ∀ n, ‖primePartial a n‖ ≤ C) {s : ℂ} (hs : 1 < s.re) :
-    Complex.exp (abelExtension (primePartial a) s + ∑' p, eulerRemainder a s p) =
-      LSeries (fun n ↦ (a n : ℂ)) s := by
-  let g : ℕ →*₀ ℂ :=
-    { toFun := fun n ↦ (a n : ℂ) * (n : ℂ) ^ (-s)
-      map_zero' := by simp [Complex.zero_cpow (neg_ne_zero.mpr (Complex.ne_zero_of_one_lt_re hs))]
-      map_one' := by simp [ha1]
-      map_mul' := by
-        intro m n
-        obtain rfl | hm := eq_or_ne m 0
-        · simp [Complex.zero_cpow (neg_ne_zero.mpr (Complex.ne_zero_of_one_lt_re hs))]
-        obtain rfl | hn := eq_or_ne n 0
-        · simp [Complex.zero_cpow (neg_ne_zero.mpr (Complex.ne_zero_of_one_lt_re hs))]
-        simp only [ha_mul _ _ (Nat.pos_of_ne_zero hm) (Nat.pos_of_ne_zero hn), Complex.ofReal_mul,
-          Nat.cast_mul, Complex.natCast_mul_natCast_cpow]
-        ring }
-  have hnorm : Summable (fun n : ℕ ↦ ‖g n‖) :=
-    (summable_riemannZetaSummand hs).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ by
-      by_cases hn : n = 0
-      · subst n
-        simp
-      · change ‖(a n : ℂ) * (n : ℂ) ^ (-s)‖ ≤ ‖(n : ℂ) ^ (-s)‖
-        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-        exact mul_le_of_le_one_left (norm_nonneg _) (ha n (Nat.pos_of_ne_zero hn))
-  have hr :=
-    (summable_euler_bound (show (1 / 2 : ℝ) < 1 by norm_num)).of_nonneg_of_le
-      (fun _ ↦ norm_nonneg _) (norm_eulerRemainder_le hap zero_le_one hs.le)
-  have hgp : Summable (primeTerm a s) := hnorm.of_norm.subtype Nat.Prime
-  rw [abelExtension_prime_eq_tsum ha hA hs, ← hgp.tsum_add hr.of_norm]
-  simp only [eulerRemainder, add_comm (primeTerm a _ _), sub_add_cancel]
+theorem pairLinear_norm_le {s : ℂ} {d B : ℝ} (hd : 0 < d) (hs : d ≤ s.re) (hB : ‖s‖ ≤ B)
+    (b : ℕ → Fin 3) (j : ℕ) :
+    ‖pairLinear b j s‖ ≤ B/d * (Real.exp (-d*primeLog (2*j)) - Real.exp (-d*primeLog (2*j+1))) := by
+  have hdiff := wave_sub_bound hd hs (primeLog_nonneg (2*j))
+    (primeLog_strictMono.monotone (Nat.le_succ (2*j)))
+  have heq : pairLinear b j s = (signValue (b j) : ℂ) *
+      (wave s (primeLog (2*j)) - wave s (primeLog (2*j+1))) := by
+    simp [pairLinear, primeTerm, sub_eq_add_neg]
+    ring
+  rw [heq, norm_mul, Complex.norm_real, Real.norm_eq_abs]
   calc
-    _ = ∑' n, g n := EulerProduct.exp_tsum_primes_log_eq_tsum hnorm
+    _ ≤ 1 * ‖wave s (primeLog (2*j)) - wave s (primeLog (2*j+1))‖ :=
+      mul_le_mul_of_nonneg_right (abs_signValue _) (norm_nonneg _)
+    _ ≤ _ := by
+      rw [one_mul]
+      exact hdiff.trans (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hB hd.le)
+        (sub_nonneg.mpr (Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_left
+          (primeLog_strictMono.monotone (Nat.le_succ (2*j))) (by linarith)))))
+
+theorem logLocal_norm_le {s : ℂ} {d : ℝ} (hd : 1/2 ≤ d) (hs : d ≤ s.re)
+    (b : ℕ → Fin 3) (i : ℕ) :
+    ‖logLocal (primeTerm b s i)‖ ≤ (primeAt (i+2) : ℝ)^(-2*d) := by
+  have hh := norm_logLocal (norm_primeTerm_le_half (b := b) (hd.trans hs) i)
+  have he := norm_primeTerm_le (b := b) hs i
+  refine hh.trans ?_
+  calc
+    _ ≤ Real.exp (-d*primeLog i)^2 := pow_le_pow_left₀ (norm_nonneg _) he 2
     _ = _ := by
-      apply tsum_congr
-      intro n
-      change (a n : ℂ) * (n : ℂ) ^ (-s) = LSeries.term (fun k ↦ (a k : ℂ)) s n
-      rw [LSeries.term_of_ne_zero' (Complex.ne_zero_of_one_lt_re hs), div_eq_mul_inv, Complex.cpow_neg]
+      rw [pow_two, ← Real.exp_add, show -2*d = -(2*d) by ring, ← exp_primeLog_eq]
+      congr 1
+      ring
 
-noncomputable def eulerExtension (a : ℕ → ℝ) (s : ℂ) : ℂ :=
-  Complex.exp (abelExtension (primePartial a) s + ∑' p, eulerRemainder a s p)
+theorem differentiableAt_extension (b : ℕ → Fin 3) {s : ℂ} (hs : 1/2 < s.re) :
+    DifferentiableAt ℂ (fun z => Complex.exp (∑' j, pairLog b j z)) s := by
+  apply DifferentiableAt.cexp
+  let d := (1/2 + s.re)/2
+  let B := ‖s‖ + 1
+  let U : Set ℂ := {z | d < z.re} ∩ {z | ‖z‖ < B}
+  have hd : 1/2 < d := by dsimp [d]; linarith
+  have hU : IsOpen U := (isOpen_lt continuous_const Complex.continuous_re).inter
+    (isOpen_lt continuous_norm continuous_const)
+  have hsU : s ∈ U := by
+    constructor <;> dsimp [d,B] <;> linarith
+  have hb₁ := ((exp_diff_summable (show 0 < d by linarith) primeLog_strictMono.monotone).comp_injective
+    (show Function.Injective (fun j : ℕ => 2*j) from by intro i j hij; dsimp at hij; omega)).mul_left (B/d)
+  have hb₂ := Real.summable_nat_rpow.mpr (by linarith : -2*d < -1)
+  have he := hb₂.comp_injective (show Function.Injective (fun j : ℕ => primeAt (2*j+2)) from
+    fun i j hij => by have h := primeAt_strictMono.injective hij; omega)
+  have ho := hb₂.comp_injective (show Function.Injective (fun j : ℕ => primeAt (2*j+1+2)) from
+    fun i j hij => by have h := primeAt_strictMono.injective hij; omega)
+  apply DifferentiableOn.differentiableAt _ (hU.mem_nhds hsU)
+  refine Complex.differentiableOn_tsum_of_summable_norm ((hb₁.add he).add ho)
+    (fun j z hz => (differentiableAt_pairLog b j (hd.le.trans hz.1.le)).differentiableWithinAt)
+    hU (fun j z hz => ?_)
+  exact (norm_add_le _ _).trans
+    (add_le_add ((norm_add_le _ _).trans (add_le_add
+      (pairLinear_norm_le (by linarith) hz.1.le hz.2.le b j)
+      (logLocal_norm_le hd.le hz.1.le b _)))
+      (logLocal_norm_le hd.le hz.1.le b _))
 
-theorem differentiableOn_eulerExtension {a : ℕ → ℝ}
-    (hap : ∀ p : Nat.Primes, |a p| ≤ 1 / 2)
-    {C : ℝ} (hA : ∀ n, ‖primePartial a n‖ ≤ C) :
-    DifferentiableOn ℂ (eulerExtension a) {s | (1 / 2 : ℝ) < s.re} := by
-  have hP := (differentiableOn_abelExtension hA).mono
-    (fun (s : ℂ) (hs : (1 / 2 : ℝ) < s.re) ↦ (by linarith : 0 < s.re))
-  exact (hP.add (differentiableOn_eulerRemainder hap)).cexp
+noncomputable def primeEquiv : ℕ ≃ Nat.Primes :=
+  Equiv.ofBijective (fun n => ⟨primeAt n, primeAt_prime n⟩)
+    ⟨fun i j h => primeAt_strictMono.injective (congrArg Subtype.val h), fun q => by
+      exact ⟨Nat.count Nat.Prime q.val, Subtype.ext (Nat.nth_count q.prop)⟩⟩
 
-theorem uniform_eulerRemainder {a : ℕ → ℝ}
-    (hap : ∀ p : Nat.Primes, |a p| ≤ 1 / 2) :
-    ∃ K : ℝ, ∀ s : ℂ, (3 / 4 : ℝ) ≤ s.re → ‖∑' p, eulerRemainder a s p‖ ≤ K := by
-  have hs := summable_euler_bound (show (1 / 2 : ℝ) < 3 / 4 by norm_num)
-  refine ⟨∑' p : Nat.Primes, (p.val : ℝ) ^ (-(3 / 4 : ℝ) * 2), fun s hs' ↦ ?_⟩
-  have h := norm_eulerRemainder_le hap (by norm_num) hs'
-  have hnorm := hs.of_nonneg_of_le (fun _ ↦ norm_nonneg _) h
-  exact (norm_tsum_le_tsum_norm hnorm).trans (hnorm.tsum_le_tsum h hs)
+theorem small_prime_term (b : ℕ → Fin 3) (s : ℂ) (j : ℕ) (hj : j < 2) :
+    term b s (primeAt j) = 0 := by
+  have hp := primeAt_prime j
+  change LSeries.term (fun i => (coeff b i : ℂ)) s _ = _
+  rw [LSeries.term_of_ne_zero hp.ne_zero, coeff_prime b hp, primeWeight]
+  have hlt : primeAt j < 4 := by interval_cases j <;> norm_num [primeAt_zero, primeAt_one]
+  rw [if_neg (not_le_of_gt hlt)]
+  simp
 
-theorem divergence_of_large_prime_sum {a : ℕ → ℝ}
-    (ha1 : a 1 = 1) (ha_mul : ∀ m n : ℕ, 0 < m → 0 < n → a (m * n) = a m * a n)
-    (ha : ∀ n : ℕ, 0 < n → |a n| ≤ 1)
-    (hap : ∀ p : Nat.Primes, |a p| ≤ 1 / 2)
-    {C : ℝ} (hA : ∀ n, ‖primePartial a n‖ ≤ C)
-    (hgrowth : ∀ M : ℝ, ∃ s : ℂ, s.re = 15 / 16 ∧
-      M * ‖s - (7 / 8 : ℂ)‖ < Real.exp (abelExtension (primePartial a) s).re) :
-    ¬ ∃ z : ℂ, Tendsto (fun N ↦ ∑ n ∈ Finset.Icc 1 N,
-      (a n : ℂ) / (n : ℂ) ^ (7 / 8 : ℂ)) atTop (𝓝 z) := by
-  rintro ⟨z, hz⟩
-  have hAb : LSeries.abscissaOfAbsConv (fun n ↦ (a n : ℂ)) ≤ 1 := by
-    apply LSeries.abscissaOfAbsConv_le_of_le_const
-    exact ⟨1, fun n hn ↦ by simpa using ha n (Nat.pos_of_ne_zero hn)⟩
-  have hS (s : ℂ) (hs : 1 < s.re) : LSeriesSummable (fun n ↦ (a n : ℂ)) s :=
-    LSeriesSummable_of_abscissaOfAbsConv_lt_re (hAb.trans_lt (by exact_mod_cast hs))
-  obtain ⟨B, hB⟩ := continuation_growth_of_tendsto (a := a) (F := eulerExtension a)
-    (δ := 1 / 2) (β := 7 / 8) (by norm_num) (by norm_num)
-    (differentiableOn_eulerExtension hap hA)
-    (fun s hs ↦ exp_prime_remainder_eq_LSeries ha1 ha_mul ha hap hA hs) hS
-    (by simpa using hz)
-  obtain ⟨K, hK⟩ := uniform_eulerRemainder hap
-  obtain ⟨s, hs, hlarge⟩ := hgrowth (Real.exp K * (16 * B))
-  have hσ : (7 / 8 : ℝ) < s.re := by rw [hs]; norm_num
-  have hσ' : (3 / 4 : ℝ) ≤ s.re := by rw [hs]; norm_num
-  have hu := hB s hσ
-  rw [hs, show (15 / 16 : ℝ) - 7 / 8 = 1 / 16 by norm_num] at hu
-  have hu' : ‖eulerExtension a s‖ ≤ (16 * B) * ‖s - (7 / 8 : ℂ)‖ := by
-    push_cast at hu
-    convert hu using 1
-    ring
-  have hRe := (Complex.abs_re_le_norm (∑' p, eulerRemainder a s p)).trans (hK s hσ')
-  have hlow : Real.exp (abelExtension (primePartial a) s).re ≤
-      Real.exp K * ‖eulerExtension a s‖ := by
-    rw [eulerExtension, Complex.norm_exp, ← Real.exp_add, Complex.add_re]
-    exact Real.exp_le_exp.mpr (by linarith [neg_le_of_abs_le hRe])
-  rw [mul_assoc] at hlarge
-  exact (hlarge.trans_le (hlow.trans
-    (mul_le_mul_of_nonneg_left hu' (Real.exp_pos K).le))).false
-
-noncomputable def extendPrimeWeights (w : ℕ → ℝ) (n : ℕ) : ℝ :=
-  n.factorization.prod (fun p e ↦ (w p) ^ e)
-
-theorem extendPrimeWeights_one (w : ℕ → ℝ) : extendPrimeWeights w 1 = 1 := by
-  simp [extendPrimeWeights]
-
-theorem extendPrimeWeights_mul (w : ℕ → ℝ) (m n : ℕ) (hm : 0 < m) (hn : 0 < n) :
-    extendPrimeWeights w (m * n) = extendPrimeWeights w m * extendPrimeWeights w n := by
-  simp only [extendPrimeWeights, Nat.factorization_mul hm.ne' hn.ne']
-  exact Finsupp.prod_add_index' (by simp) (fun _ _ _ ↦ pow_add _ _ _)
-
-theorem extendPrimeWeights_prime (w : ℕ → ℝ) {p : ℕ} (hp : p.Prime) :
-    extendPrimeWeights w p = w p := by
-  simp [extendPrimeWeights, hp.factorization]
-
-theorem abs_extendPrimeWeights_le_one {w : ℕ → ℝ} (hw : ∀ p, p.Prime → |w p| ≤ 1) (n : ℕ) :
-    |extendPrimeWeights w n| ≤ 1 := by
-  simp only [extendPrimeWeights, Finsupp.prod, Finset.abs_prod, abs_pow]
-  exact Finset.prod_le_one (fun p _ ↦ by positivity) fun p hp ↦
-    pow_le_one₀ (abs_nonneg _) (hw p (Nat.prime_of_mem_primeFactors hp))
-
-noncomputable def pairedWeight (v : ℕ → ℝ) (i : ℕ) : ℝ :=
-  if i % 2 = 0 then v (i / 2) else -v (i / 2)
-
-theorem sum_pairedWeight_even (v : ℕ → ℝ) (j : ℕ) :
-    ∑ i ∈ Finset.range (2 * j), pairedWeight v i = 0 := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [show 2 * (j + 1) = (2 * j + 1) + 1 by omega, Finset.sum_range_succ,
-      Finset.sum_range_succ, ih, zero_add]
-    have h₀ : 2 * j % 2 = 0 := by omega
-    have h₂ : (2 * j) / 2 = j := by omega
-    have h₃ : (2 * j + 1) / 2 = j := by omega
-    simp [pairedWeight, h₀, h₂, h₃]
-
-theorem abs_sum_pairedWeight_le {v : ℕ → ℝ} {C : ℝ} (hC : 0 ≤ C)
-    (hv : ∀ j, |v j| ≤ C) (n : ℕ) :
-    |∑ i ∈ Finset.range n, pairedWeight v i| ≤ C := by
-  obtain ⟨j, hj | hj⟩ : ∃ j, n = 2 * j ∨ n = 2 * j + 1 := ⟨n / 2, by omega⟩
-  · rw [hj, sum_pairedWeight_even, abs_zero]
-    exact hC
-  · rw [hj, Finset.sum_range_succ, sum_pairedWeight_even, zero_add]
-    have h₀ : 2 * j % 2 = 0 := by omega
-    have h₂ : (2 * j) / 2 = j := by omega
-    simpa [pairedWeight, h₀, h₂] using hv j
-
-noncomputable def pairedPrimeFunction (v : ℕ → ℝ) : ℕ → ℝ :=
-  extendPrimeWeights (fun p ↦ pairedWeight v (Nat.count Nat.Prime p))
-
-theorem pairedPrimeFunction_nth (v : ℕ → ℝ) (i : ℕ) :
-    pairedPrimeFunction v (Nat.nth Nat.Prime i) = pairedWeight v i := by
-  rw [pairedPrimeFunction, extendPrimeWeights_prime _ (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime _),
-    Nat.count_nth_of_infinite Nat.infinite_setOfPred_prime]
-
-theorem primePartial_pairedPrimeFunction (v : ℕ → ℝ) (n : ℕ) :
-    primePartial (pairedPrimeFunction v) n =
-      ((∑ i ∈ Finset.range (Nat.count Nat.Prime (n + 2)), pairedWeight v i : ℝ) : ℂ) := by
-  push_cast
-  unfold primePartial
-  symm
-  apply Finset.sum_bij (fun i _ ↦ Nat.nth Nat.Prime i)
-  · intro i hi
-    have hlt := Nat.nth_lt_of_lt_count (Finset.mem_range.mp hi)
-    have hprime := Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime i
-    simp only [Nat.primesLE, Nat.primesBelow, Finset.mem_filter, Finset.mem_range]
-    exact ⟨hlt, hprime⟩
-  · intro i _ j _ hij
-    exact (Nat.nth_strictMono Nat.infinite_setOfPred_prime).injective hij
-  · intro p hp
-    simp only [Nat.primesLE, Nat.primesBelow, Finset.mem_filter, Finset.mem_range] at hp
-    refine ⟨Nat.count Nat.Prime p, Finset.mem_range.mpr (Nat.count_strict_mono hp.2 hp.1), ?_⟩
-    exact Nat.nth_count hp.2
-  · intro i _
-    rw [pairedPrimeFunction_nth]
-
-theorem norm_primePartial_paired {v : ℕ → ℝ} {C : ℝ} (hC : 0 ≤ C)
-    (hv : ∀ i, |v i| ≤ C) (n : ℕ) :
-    ‖primePartial (pairedPrimeFunction v) n‖ ≤ C := by
-  rw [primePartial_pairedPrimeFunction, Complex.norm_real, Real.norm_eq_abs]
-  exact abs_sum_pairedWeight_le hC hv _
-
-noncomputable def pairedPartial (n : ℕ) : (ℕ →ᵇ ℝ) →ₗ[ℝ] ℂ where
-  toFun v := primePartial (pairedPrimeFunction v) n
-  map_add' v w := by
-    simp only [primePartial_pairedPrimeFunction, ← Complex.ofReal_add, ← Finset.sum_add_distrib]
-    congr 1
-    apply Finset.sum_congr rfl
-    intro i _
-    unfold pairedWeight
-    split <;> simp [add_comm]
-  map_smul' c v := by
-    simp only [primePartial_pairedPrimeFunction, RingHom.id_apply, Complex.real_smul,
-      ← Complex.ofReal_mul, Finset.mul_sum]
-    congr 1
-    apply Finset.sum_congr rfl
-    intro i _
-    unfold pairedWeight
-    split <;> simp [mul_neg]
-
-theorem summable_abelTerm_pairedPartial (v : ℕ →ᵇ ℝ) {s : ℂ} (hs : 0 < s.re) :
-    Summable (abelTerm (fun n ↦ pairedPartial n v) s) :=
-  (summable_norm_abelTerm
-    (fun n ↦ norm_primePartial_paired (norm_nonneg v) (by simpa using v.norm_coe_le_norm) n) hs).of_norm
-
-noncomputable def primeLineWeight (s : ℂ) : ℝ :=
-  Real.log (Real.exp 1 + ‖s - (7 / 8 : ℂ)‖)
-
-theorem one_le_primeLineWeight (s : ℂ) : 1 ≤ primeLineWeight s := by
-  apply (Real.le_log_iff_exp_le (by positivity)).mpr
-  exact le_add_of_nonneg_right (norm_nonneg _)
-
-noncomputable def primeLineMapAux (s : ℂ) (hs : 0 < s.re) : (ℕ →ᵇ ℝ) →ₗ[ℝ] ℝ where
-  toFun v := (abelExtension (primePartial (pairedPrimeFunction v)) s).re / primeLineWeight s
-  map_add' v w := by
-    change (∑' n, abelTerm (fun i ↦ pairedPartial i (v + w)) s n).re / primeLineWeight s = _
-    have h (n : ℕ) :
-        abelTerm (fun i ↦ pairedPartial i (v + w)) s n =
-          abelTerm (fun i ↦ pairedPartial i v) s n + abelTerm (fun i ↦ pairedPartial i w) s n := by
-      simp only [abelTerm, map_add, add_mul]
-    simp_rw [h]
-    rw [(summable_abelTerm_pairedPartial v hs).tsum_add (summable_abelTerm_pairedPartial w hs),
-      Complex.add_re, add_div]
-    rfl
-  map_smul' c v := by
-    change (∑' n, abelTerm (fun i ↦ pairedPartial i (c • v)) s n).re / primeLineWeight s = _
-    have h (n : ℕ) : abelTerm (fun i ↦ pairedPartial i (c • v)) s n =
-        (c : ℂ) * abelTerm (fun i ↦ pairedPartial i v) s n := by
-      simp only [abelTerm, map_smul, Complex.real_smul, mul_assoc]
-    simp_rw [h]
-    rw [tsum_mul_left]
-    simp only [RingHom.id_apply, smul_eq_mul, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-      zero_mul, sub_zero]
-    change c * (abelExtension (primePartial (pairedPrimeFunction v)) s).re / primeLineWeight s =
-      c * ((abelExtension (primePartial (pairedPrimeFunction v)) s).re / primeLineWeight s)
-    ring
-
-noncomputable def primeLineMap (s : ℂ) (hs : 0 < s.re) : (ℕ →ᵇ ℝ) →L[ℝ] ℝ :=
-  (primeLineMapAux s hs).mkContinuous (‖s‖ / s.re) fun v ↦ by
-    have hw : 1 ≤ primeLineWeight s := one_le_primeLineWeight s
-    change ‖(abelExtension (primePartial (pairedPrimeFunction v)) s).re / primeLineWeight s‖ ≤ _
-    rw [norm_div, Real.norm_eq_abs, Real.norm_of_nonneg (by linarith : 0 ≤ primeLineWeight s)]
+theorem extension_eq (b : ℕ → Fin 3) {s : ℂ} (hs : 1/2 < s.re)
+    (hab : Summable (fun n => ‖term b s n‖)) :
+    Complex.exp (∑' j, pairLog b j s) = LSeries (fun n => (coeff b n : ℂ)) s := by
+  let f : ℕ → ℂ := fun i => 1 - term b s (primeAt i)
+  have hf : ∀ i, f i ≠ 0 := by
+    intro i
+    by_cases hi : i < 2
+    · simp [f, small_prime_term b s i hi]
+    · have hi' : i-2+2 = i := by omega
+      simpa only [f, primeTerm_eq, hi'] using primeTerm_sub_ne_zero (b := b) hs.le (i-2)
+  have hfSum : Summable (fun i => Complex.log (f i)) := by
+    have h := Complex.summable_log_one_add_of_summable
+      (hab.of_norm.comp_injective primeAt_strictMono.injective).neg
+    simpa only [f, Function.comp_apply, sub_eq_add_neg] using h
+  have hs₂ : Summable (fun i => Complex.log (f (i+2))) :=
+    hfSum.comp_injective (fun i j h => Nat.add_right_cancel h)
+  have he : Summable (fun i : ℕ => Complex.log (f (2*i+2))) :=
+    hs₂.comp_injective (show Function.Injective (fun i : ℕ => 2*i) from
+    fun i j h => by dsimp at h; omega)
+  have ho : Summable (fun i : ℕ => Complex.log (f (2*i+1+2))) :=
+    hs₂.comp_injective (show Function.Injective (fun i : ℕ => 2*i+1) from
+    fun i j h => by dsimp at h; omega)
+  have hpair : (∑' j, pairLog b j s) = -(∑' i, Complex.log (f i)) := by
+    simp_rw [pairLog_eq, primeTerm_eq]
+    change (∑' j : ℕ, (-Complex.log (f (2*j+2)) - Complex.log (f (2*j+1+2)))) = _
     calc
-      _ ≤ |(abelExtension (primePartial (pairedPrimeFunction v)) s).re| :=
-        div_le_self (abs_nonneg _) hw
-      _ ≤ ‖abelExtension (primePartial (pairedPrimeFunction v)) s‖ := Complex.abs_re_le_norm _
-      _ ≤ ‖v‖ * (‖s‖ / s.re) :=
-        norm_abelExtension_le (fun n ↦ norm_primePartial_paired (norm_nonneg v)
-          (by simpa using v.norm_coe_le_norm) n) hs
-      _ = _ := mul_comm _ _
+      _ = -(∑' i : ℕ, Complex.log (f (i+2))) := by
+        rw [he.neg.tsum_sub ho, tsum_neg, sub_eq_add_neg, ← neg_add,
+          tsum_even_add_odd (f := fun i => Complex.log (f (i+2))) he ho]
+      _ = _ := by
+        congr 1
+        have h₀ : Complex.log (f 0) = 0 := by
+          simp only [f, small_prime_term b s 0 (by decide), sub_zero, Complex.log_one]
+        have h₁ : Complex.log (f 1) = 0 := by
+          simp only [f, small_prime_term b s 1 (by decide), sub_zero, Complex.log_one]
+        simpa only [Finset.sum_range_succ, Finset.sum_range_zero, h₀, h₁, zero_add] using
+          hfSum.sum_add_tsum_nat_add 2
+  rw [hpair, Complex.exp_neg, Complex.cexp_tsum_eq_tprod hf hfSum]
+  have hp := Complex.hasProd_of_hasSum_log hf hfSum.hasSum
+  have hp' := hp.inv₀ (Complex.exp_ne_zero _)
+  rw [Complex.cexp_tsum_eq_tprod hf hfSum] at hp'
+  rw [← hp'.tprod_eq]
+  have heuler := EulerProduct.eulerProduct_completely_multiplicative_tprod (f := term b s) hab
+  change _ = ∑' n, term b s n
+  rw [← heuler]
+  exact primeEquiv.tprod_eq (fun p : Nat.Primes => (1-term b s p.val)⁻¹)
 
-abbrev VerticalLine := {s : ℂ // s.re = (15 / 16 : ℝ)}
+theorem continues (b : ℕ → Fin 3) : OMA.S_mo_155778.Continues (coeff b) (1/2) := by
+  refine ⟨fun s => Complex.exp (∑' j, pairLog b j s), ?_, ?_⟩
+  · intro s hs
+    change 1 - (1/2:ℝ) < s.re at hs
+    exact (differentiableAt_extension b (by linarith)).differentiableWithinAt
+  · intro s hs
+    apply extension_eq b (by linarith)
+    apply summable_norm_iff.mpr
+    exact LSeriesSummable_of_bounded_of_one_lt_re (m := 1) (fun n _ => by
+      rw [Complex.norm_real, Real.norm_eq_abs]
+      exact abs_coeff b n) hs
 
-theorem verticalLine_pos (s : VerticalLine) : 0 < s.val.re := by
-  rw [s.prop]
-  norm_num
+end OMA.Mo155778
 
-noncomputable def verticalMap (s : VerticalLine) : (ℕ →ᵇ ℝ) →L[ℝ] ℝ :=
-  primeLineMap s.val (verticalLine_pos s)
+open Complex Filter Set Finset
+open scoped Topology
 
-theorem verticalMap_apply (s : VerticalLine) (v : ℕ →ᵇ ℝ) :
-    verticalMap s v = (abelExtension (primePartial (pairedPrimeFunction v)) s.val).re /
-      primeLineWeight s.val := rfl
+namespace OMA.Mo155778
 
-theorem exists_signs_of_unbounded_verticalMap
-    (hunbounded : ∀ B : ℝ, ∃ s : VerticalLine, B < ‖verticalMap s‖) :
-    ∃ v : ℕ →ᵇ ℝ, ‖v‖ ≤ 1 / 2 ∧ ∀ M : ℝ, ∃ s : VerticalLine,
-      M * ‖s.val - (7 / 8 : ℂ)‖ <
-        Real.exp (abelExtension (primePartial (pairedPrimeFunction v)) s.val).re := by
-  by_contra! h
-  have hup (v : ℕ →ᵇ ℝ) (hv : ‖v‖ ≤ 1 / 2) :
-      ∃ B : ℝ, ∀ s : VerticalLine, verticalMap s v ≤ B := by
-    obtain ⟨M, hM⟩ := h v hv
-    let K := max M 1
-    have hK1 : 1 ≤ K := le_max_right _ _
-    have hK0 : 0 < K := zero_lt_one.trans_le hK1
-    refine ⟨Real.log K + 1, fun s ↦ ?_⟩
-    let D := Real.exp 1 + ‖s.val - (7 / 8 : ℂ)‖
-    have hD : 0 < D := by dsimp [D]; positivity
-    have hd := hM s
-    have hexp : Real.exp (abelExtension (primePartial (pairedPrimeFunction v)) s.val).re ≤
-        K * D := hd.trans ((mul_le_mul_of_nonneg_right (le_max_left M 1) (norm_nonneg _)).trans
-          (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (Real.exp_pos _).le) hK0.le))
-    have hre : (abelExtension (primePartial (pairedPrimeFunction v)) s.val).re ≤
-        Real.log K + Real.log D := by
-      apply Real.exp_le_exp.mp
-      rwa [Real.exp_add, Real.exp_log hK0, Real.exp_log hD]
-    have hL : 1 ≤ Real.log D := one_le_primeLineWeight s.val
-    have hlogK : 0 ≤ Real.log K := Real.log_nonneg hK1
-    rw [verticalMap_apply, div_le_iff₀ (zero_lt_one.trans_le (one_le_primeLineWeight s.val))]
-    change (abelExtension (primePartial (pairedPrimeFunction v)) s.val).re ≤
-      (Real.log K + 1) * Real.log D
-    nlinarith [mul_nonneg hlogK (sub_nonneg.mpr hL)]
-  have hav (v : ℕ →ᵇ ℝ) (hv : ‖v‖ ≤ 1 / 2) :
-      ∃ B : ℝ, ∀ s : VerticalLine, ‖verticalMap s v‖ ≤ B := by
-    obtain ⟨B₁, hB₁⟩ := hup v hv
-    obtain ⟨B₂, hB₂⟩ := hup (-v) (by simpa using hv)
-    refine ⟨max B₁ B₂, fun s ↦ ?_⟩
-    rw [Real.norm_eq_abs, abs_le]
-    exact ⟨by simpa using neg_le_neg ((hB₂ s).trans (le_max_right B₁ B₂)),
-      (hB₁ s).trans (le_max_left B₁ B₂)⟩
-  have hall (v : ℕ →ᵇ ℝ) : ∃ B : ℝ, ∀ s : VerticalLine, ‖verticalMap s v‖ ≤ B := by
-    let k := 2 * (‖v‖ + 1)
-    have hk : 0 < k := by dsimp [k]; positivity
-    have hv : ‖k⁻¹ • v‖ ≤ 1 / 2 := by
-      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hk.le), inv_mul_eq_div, div_le_iff₀ hk]
-      dsimp [k]
-      linarith
-    obtain ⟨B, hB⟩ := hav (k⁻¹ • v) hv
-    refine ⟨k * B, fun s ↦ ?_⟩
-    have hb' := mul_le_mul_of_nonneg_left (hB s) hk.le
-    rw [map_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hk.le), ← mul_assoc,
-      mul_inv_cancel₀ hk.ne', one_mul] at hb'
-    exact hb'
-  obtain ⟨B, hB⟩ := banach_steinhaus hall
-  obtain ⟨s, hs⟩ := hunbounded B
-  exact hs.not_ge (hB s)
+theorem partialSum_eq_range (a : ℕ → ℝ) (s : ℂ) (n : ℕ) :
+    OMA.S_mo_155778.partialSum a s n =
+      ∑ j ∈ range n, (a (j+1) : ℂ) / ((j+1 : ℕ) : ℂ)^s := by
+  induction n with
+  | zero => simp [OMA.S_mo_155778.partialSum]
+  | succ n ih =>
+    rw [OMA.S_mo_155778.partialSum, Finset.sum_Icc_succ_top (by omega : 1 ≤ n+1),
+      sum_range_succ]
+    rw [← ih]
+    rfl
 
-theorem disproof_of_unbounded_verticalMap
-    (hunbounded : ∀ B : ℝ, ∃ s : VerticalLine, B < ‖verticalMap s‖) :
-    ¬ (type_of% @OMA.S_mo_155778.main) := by
-  intro h
-  obtain ⟨v, hv, hlarge⟩ := exists_signs_of_unbounded_verticalMap hunbounded
-  let a := pairedPrimeFunction v
-  have hv' (i : ℕ) : |v i| ≤ 1 / 2 := by
-    simpa using (v.norm_coe_le_norm i).trans hv
-  have hW (i : ℕ) : |pairedWeight v i| ≤ 1 / 2 := by
-    unfold pairedWeight
-    split <;> simpa using hv' (i / 2)
-  have hap (p : Nat.Primes) : |a p| ≤ 1 / 2 := by
-    change |extendPrimeWeights _ p.val| ≤ _
-    rw [extendPrimeWeights_prime _ p.prop]
-    exact hW _
-  have hOne : a 1 = 1 := extendPrimeWeights_one _
-  have hMul (m n : ℕ) (hm : 0 < m) (hn : 0 < n) : a (m * n) = a m * a n :=
-    extendPrimeWeights_mul _ m n hm hn
-  have hBound (n : ℕ) (_ : 0 < n) : |a n| ≤ 1 :=
-    abs_extendPrimeWeights_le_one (fun p _ ↦ (hW (Nat.count Nat.Prime p)).trans (by norm_num)) n
-  have hPartial (n : ℕ) : ‖primePartial a n‖ ≤ 1 / 2 :=
-    norm_primePartial_paired (by norm_num) hv' n
-  have hPrime : ∃ C : ℝ, 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
-      |∑ p ∈ Nat.primesLE N, a p| ≤ C * (N : ℝ) ^ (1 - (1 / 2 : ℝ)) := by
-    refine ⟨1 / 2, by norm_num, fun N hN ↦ ?_⟩
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N ≠ 0)
-    have h := hPartial k
-    rw [primePartial, ← Complex.ofReal_sum, Complex.norm_real, Real.norm_eq_abs] at h
-    exact h.trans (le_mul_of_one_le_right (by norm_num) (Real.one_le_rpow (by exact_mod_cast
-      (Nat.succ_pos k : 1 ≤ k + 1)) (by norm_num)))
-  have hCont : OMA.S_mo_155778.Continues a (1 / 2) := by
-    refine ⟨eulerExtension a, ?_, fun s hs ↦ exp_prime_remainder_eq_LSeries hOne hMul hBound hap hPartial hs⟩
-    norm_num [differentiableOn_eulerExtension hap hPartial]
-  have hc := h (1 / 2) (by norm_num) a hOne hMul hBound hPrime hCont (7 / 8 : ℂ) (by norm_num)
-  apply divergence_of_large_prime_sum hOne hMul hBound hap hPartial _ hc
-  intro M
-  obtain ⟨s, hs⟩ := hlarge M
-  exact ⟨s.val, s.prop, hs⟩
+theorem wave_weighted_sum_le {f : ℕ → ℂ} {M : ℝ}
+    (hM : ∀ n, ‖∑ j ∈ range n, f j‖ ≤ M) {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
+    ‖∑ j ∈ range n, wave s (Real.log ((j+1 : ℕ) : ℝ)) * f j‖ ≤ M * (1+‖s‖/s.re) := by
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  let l : ℕ → ℝ := fun j => Real.log ((j+1 : ℕ) : ℝ)
+  let w : ℕ → ℂ := fun j => wave s (l j)
+  let A : ℕ → ℂ := fun k => ∑ j ∈ range k, f j
+  have hl0 (j : ℕ) : 0 ≤ l j := by
+    apply Real.log_nonneg
+    exact_mod_cast (show 1 ≤ j+1 by omega)
+  have hl : Monotone l := fun i j hij => Real.log_le_log
+    (by exact_mod_cast (show 0 < i+1 by omega))
+    (by exact_mod_cast (show i+1 ≤ j+1 by omega))
+  have hw (j : ℕ) : ‖w j‖ ≤ 1 := by
+    change ‖wave s (l j)‖ ≤ 1
+    rw [norm_wave, Real.exp_le_one_iff]
+    exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hs.le) (hl0 j)
+  change ‖∑ j ∈ range n, w j * f j‖ ≤ _
+  cases n with
+  | zero => simp; positivity
+  | succ n =>
+    have he := Finset.sum_range_by_parts w f (n+1)
+    simp only [smul_eq_mul, Nat.add_one_sub_one] at he
+    rw [he]
+    change ‖w n * A (n+1) - ∑ j ∈ range n, (w (j+1)-w j) * A (j+1)‖ ≤ _
+    have hfirst : ‖w n * A (n+1)‖ ≤ M := by
+      rw [norm_mul]
+      exact (mul_le_mul (hw n) (hM _) (norm_nonneg _) (by norm_num)).trans_eq (one_mul _)
+    have hterm (j : ℕ) : ‖(w (j+1)-w j) * A (j+1)‖ ≤
+        (‖s‖/s.re*M) * (Real.exp (-s.re*l j) - Real.exp (-s.re*l (j+1))) := by
+      rw [norm_mul, norm_sub_rev]
+      have hh := wave_sub_bound hs le_rfl (hl0 j) (hl (Nat.le_succ j))
+      calc
+        _ ≤ (‖s‖/s.re * (Real.exp (-s.re*l j) - Real.exp (-s.re*l (j+1)))) * M :=
+          mul_le_mul hh (hM (j+1)) (norm_nonneg _) ((norm_nonneg _).trans hh)
+        _ = _ := by ring
+    calc
+      _ ≤ ‖w n * A (n+1)‖ + ‖∑ j ∈ range n, (w (j+1)-w j) * A (j+1)‖ := norm_sub_le _ _
+      _ ≤ M + ∑ j ∈ range n, (‖s‖/s.re*M) *
+          (Real.exp (-s.re*l j) - Real.exp (-s.re*l (j+1))) := by
+        exact add_le_add hfirst ((norm_sum_le _ _).trans (sum_le_sum fun j _ => hterm j))
+      _ ≤ _ := by
+        rw [← Finset.mul_sum, Finset.sum_range_sub']
+        have h0 : l 0 = 0 := by norm_num [l]
+        rw [h0, mul_zero, Real.exp_zero]
+        have hh := mul_le_mul_of_nonneg_left (sub_le_self (1:ℝ) (Real.exp_nonneg (-s.re*l n)))
+          (show 0 ≤ ‖s‖/s.re*M by positivity)
+        linarith
 
-noncomputable def frequencyPoint (t : ℝ) : VerticalLine :=
-  ⟨(15 / 16 : ℂ) + (t : ℂ) * Complex.I, by simp [Complex.add_re, Complex.mul_re]⟩
-
-noncomputable def pairDifference (j : ℕ) (s : ℂ) : ℂ :=
-  (Nat.nth Nat.Prime (2 * j) : ℂ) ^ (-s) -
-    (Nat.nth Nat.Prime (2 * j + 1) : ℂ) ^ (-s)
-
-theorem sum_pairDifference (v : ℕ → ℝ) (s : ℂ) (J : ℕ) :
-    ∑ i ∈ Finset.range (2 * J),
-        (pairedWeight v i : ℂ) * (Nat.nth Nat.Prime i : ℂ) ^ (-s) =
-      ∑ j ∈ Finset.range J, (v j : ℂ) * pairDifference j s := by
-  induction J with
-  | zero => simp
-  | succ J ih =>
-    rw [show 2 * (J + 1) = (2 * J + 1) + 1 by omega, Finset.sum_range_succ,
-      Finset.sum_range_succ, Finset.sum_range_succ _ J, ih]
-    have h₀ : 2 * J % 2 = 0 := by omega
-    have h₂ : (2 * J) / 2 = J := by omega
-    have h₃ : (2 * J + 1) / 2 = J := by omega
-    simp only [pairedWeight, h₀, h₂, h₃, if_true, show (2 * J + 1) % 2 ≠ 0 by omega,
-      if_false, Complex.ofReal_neg, pairDifference]
+theorem weighted_partialSum_le {a : ℕ → ℝ} {s₀ s : ℂ} {M : ℝ} (hs : 0 < (s-s₀).re)
+    (hM : ∀ n, ‖OMA.S_mo_155778.partialSum a s₀ n‖ ≤ M) (n : ℕ) :
+    ‖OMA.S_mo_155778.partialSum a s n‖ ≤ M * (1+‖s-s₀‖/(s-s₀).re) := by
+  rw [partialSum_eq_range]
+  have hr (j : ℕ) : (a (j+1) : ℂ) / ((j+1 : ℕ) : ℂ)^s =
+      wave (s-s₀) (Real.log ((j+1 : ℕ) : ℝ)) *
+        ((a (j+1) : ℂ) / ((j+1 : ℕ) : ℂ)^s₀) := by
+    have hj : 0 < j+1 := by omega
+    have hj' : (((j+1 : ℕ) : ℂ)) ≠ 0 := Nat.cast_ne_zero.mpr hj.ne'
+    rw [wave_log _ _ hj, div_eq_mul_inv, div_eq_mul_inv, ← Complex.cpow_neg, ← Complex.cpow_neg]
+    rw [← mul_assoc, mul_comm (_ ^ _) (a _ : ℂ), mul_assoc, ← Complex.cpow_add _ _ hj']
+    congr 2
     ring
+  simp_rw [hr]
+  exact wave_weighted_sum_le (fun j => by rw [← partialSum_eq_range]; exact hM j) hs n
 
-theorem abelExtension_paired_finite (v : ℕ →ᵇ ℝ) {J : ℕ} (hv : ∀ j ≥ J, v j = 0)
-    {s : ℂ} (hs : 0 < s.re) :
-    abelExtension (primePartial (pairedPrimeFunction v)) s =
-      ∑ j ∈ Finset.range J, (v j : ℂ) * pairDifference j s := by
-  let a := pairedPrimeFunction v
-  let b : ℕ → ℂ := fun k ↦ if (k + 1).Prime then (a (k + 1) : ℂ) else 0
-  have hb (n : ℕ) : ∑ k ∈ Finset.range (n + 1), b k = primePartial a n :=
-    (primePartial_eq_sum a n).symm
-  have hb' (n : ℕ) : ‖∑ k ∈ Finset.range (n + 1), b k‖ ≤ ‖v‖ := by
-    rw [hb]
-    exact norm_primePartial_paired (norm_nonneg v) (by simpa using v.norm_coe_le_norm) n
-  have ht := tendsto_sum_abelExtension b hb' hs
-  simp_rw [hb] at ht
-  refine tendsto_nhds_unique ht (tendsto_const_nhds.congr' ?_)
-  filter_upwards [eventually_ge_atTop (Nat.nth Nat.Prime (2 * J))] with N hN
-  have hcount : 2 * J ≤ Nat.count Nat.Prime (N + 1) := by
-    rw [← Nat.count_nth_of_infinite Nat.infinite_setOfPred_prime (2 * J)]
-    exact Nat.count_monotone Nat.Prime (Nat.le_succ_of_le hN)
-  have hsum :
-      ∑ k ∈ Finset.range N, b k * ((k : ℂ) + 1) ^ (-s) =
-        ∑ p ∈ Nat.primesLE N, (a p : ℂ) * (p : ℂ) ^ (-s) := by
-    have h := sum_range_succ_eq_Icc
-      (fun p ↦ if p.Prime then (a p : ℂ) * (p : ℂ) ^ (-s) else 0) N
-    conv_rhs at h => rw [← Finset.sum_filter]
-    convert h using 1
-    · apply Finset.sum_congr rfl
-      intro k _
-      by_cases hp : (k + 1).Prime <;> simp [b, hp]
-    · apply Finset.sum_congr _ (fun _ _ ↦ rfl)
-      ext p
-      simp only [Nat.primesLE, Nat.primesBelow, Finset.mem_filter, Finset.mem_range, Finset.mem_Icc]
-      exact ⟨fun ⟨h, hp⟩ ↦ ⟨⟨hp.pos, by omega⟩, hp⟩,
-        fun ⟨⟨_, h⟩, hp⟩ ↦ ⟨by omega, hp⟩⟩
-  rw [hsum, ← sum_pairDifference]
-  symm
-  trans (∑ i ∈ Finset.range (Nat.count Nat.Prime (N + 1)),
-    (pairedWeight v i : ℂ) * (Nat.nth Nat.Prime i : ℂ) ^ (-s))
-  · symm
-    apply Finset.sum_bij (fun i _ ↦ Nat.nth Nat.Prime i)
-    · intro i hi
-      simp only [Nat.primesLE, Nat.primesBelow, Finset.mem_filter, Finset.mem_range]
-      exact ⟨Nat.nth_lt_of_lt_count (Finset.mem_range.mp hi),
-        Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime i⟩
-    · intro i _ j _ h
-      exact (Nat.nth_strictMono Nat.infinite_setOfPred_prime).injective h
-    · intro p hp
-      simp only [Nat.primesLE, Nat.primesBelow, Finset.mem_filter, Finset.mem_range] at hp
-      exact ⟨Nat.count Nat.Prime p, Finset.mem_range.mpr (Nat.count_strict_mono hp.2 hp.1),
-        Nat.nth_count hp.2⟩
-    · intro i _
-      dsimp only [a]
-      rw [pairedPrimeFunction_nth]
-  · symm
-    apply Finset.sum_subset (Finset.range_mono hcount)
-    intro i _ hi
-    have hj : J ≤ i / 2 := by
-      simp only [Finset.mem_range, not_lt] at hi
-      omega
-    simp [pairedWeight, hv (i / 2) hj]
+theorem continuous_coeff (n : ℕ) : Continuous (fun b : ℕ → Fin 3 => coeff b n) := by
+  classical
+  unfold coeff Finsupp.prod
+  apply continuous_finsetProd
+  intro p _
+  change Continuous (fun b : ℕ → Fin 3 => primeWeight b p ^ n.factorization p)
+  apply Continuous.pow
+  by_cases hp : 4 ≤ p
+  · simp only [primeWeight, if_pos hp]
+    let j := Nat.count Nat.Prime p - 2
+    have hc : Continuous (fun b : ℕ → Fin 3 => signValue (b (j/2))) :=
+      (continuous_of_discreteTopology : Continuous signValue).comp (continuous_apply (j/2))
+    change Continuous (fun b : ℕ → Fin 3 => indexWeight b j)
+    by_cases hi : j % 2 = 0
+    · simpa only [indexWeight, if_pos hi] using hc
+    · have he : (fun b : ℕ → Fin 3 => indexWeight b j) =
+          (fun x : ℝ => -x) ∘ (fun b : ℕ → Fin 3 => signValue (b (j/2))) := by
+        funext b
+        simp [indexWeight, hi]
+      rw [he]
+      exact (show Continuous (fun x : ℝ => -x) by fun_prop).comp hc
+  · simp only [primeWeight, if_neg hp]
+    exact continuous_const
 
-theorem integral_cos_freq_le {w : ℝ} (hw : 0 < w) :
-    |∫ t in (0 : ℝ)..1, Real.cos (w * t)| ≤ w⁻¹ := by
-  rw [intervalIntegral.integral_comp_mul_left Real.cos hw.ne', integral_cos]
-  simp only [mul_zero, mul_one, Real.sin_zero, sub_zero, smul_eq_mul, abs_mul, abs_inv,
-    abs_of_pos hw]
-  simpa using mul_le_mul_of_nonneg_left (Real.abs_sin_le_one w) (inv_nonneg.mpr hw.le)
+theorem continuous_partialSum (s : ℂ) (n : ℕ) :
+    Continuous (fun b : ℕ → Fin 3 => OMA.S_mo_155778.partialSum (coeff b) s n) := by
+  unfold OMA.S_mo_155778.partialSum
+  exact continuous_finsetSum _ fun k _ =>
+    (Complex.continuous_ofReal.comp (continuous_coeff k)).div_const _
 
-theorem integral_cos_sq_freq_ge {w : ℝ} (hw : 8 ≤ w) :
-    (7 / 16 : ℝ) ≤ ∫ t in (0 : ℝ)..1, Real.cos (w * t) ^ 2 := by
-  have hw0 : 0 < w := by linarith
-  rw [intervalIntegral.integral_comp_mul_left (fun x ↦ Real.cos x ^ 2) hw0.ne', integral_cos_sq]
-  simp only [mul_zero, mul_one, Real.sin_zero, mul_zero, sub_zero, smul_eq_mul]
-  rw [← div_eq_inv_mul, le_div_iff₀ hw0]
-  have hl : (-1 : ℝ) ≤ Real.cos w * Real.sin w :=
-    (abs_le.mp (by
-      rw [abs_mul]
-      exact mul_le_one₀ (Real.abs_cos_le_one _) (abs_nonneg _) (Real.abs_sin_le_one _))).1
+theorem fixed_prefix_bound
+    (h : ∀ b : ℕ → Fin 3, ∃ M : ℕ, ∀ n,
+      ‖OMA.S_mo_155778.partialSum (coeff b) (13/16 : ℂ) n‖ ≤ M) :
+    ∃ (M K : ℕ) (b₀ : ℕ → Fin 3), ∀ (b : ℕ → Fin 3),
+      (∀ j < K, b j = b₀ j) → ∀ n, ‖OMA.S_mo_155778.partialSum (coeff b) (13/16 : ℂ) n‖ ≤ M := by
+  classical
+  let Z (M : ℕ) : Set (ℕ → Fin 3) := ⋂ n : ℕ,
+    {b | ‖OMA.S_mo_155778.partialSum (coeff b) (13/16 : ℂ) n‖ ≤ M}
+  have hc (M : ℕ) : IsClosed (Z M) :=
+    isClosed_iInter fun n => isClosed_le (continuous_partialSum _ n).norm continuous_const
+  have hi : ∃ M, (interior (Z M)).Nonempty := by
+    by_contra! hh
+    have hd (M : ℕ) : Dense ((Z M)ᶜ) := interior_eq_empty_iff_dense_compl.mp (hh M)
+    obtain ⟨b, hb⟩ := (dense_iInter_of_isOpen_nat (fun M => (hc M).isOpen_compl) hd).nonempty
+    obtain ⟨M, hM⟩ := h b
+    exact (Set.mem_iInter.mp hb M) (Set.mem_iInter.mpr hM)
+  obtain ⟨M, b₀, hb₀⟩ := hi
+  have hprefix : ∃ K : ℕ, ∀ b : ℕ → Fin 3,
+      (∀ j < K, b j = b₀ j) → b ∈ interior (Z M) := by
+    by_contra! hh
+    choose b hEq hBad using hh
+    have hlim : Tendsto b atTop (𝓝 b₀) := tendsto_pi_nhds.mpr fun j => by
+      apply Tendsto.congr' _ tendsto_const_nhds
+      filter_upwards [eventually_gt_atTop j] with K hK
+      exact (hEq K j hK).symm
+    exact (hlim.eventually (isOpen_interior.mem_nhds hb₀)).exists.elim fun k hk => hBad k hk
+  obtain ⟨K, hK⟩ := hprefix
+  exact ⟨M,K,b₀,fun b hb n => Set.mem_iInter.mp (interior_subset (hK b hb)) n⟩
+
+theorem norm_term_prime_lt_one (b : ℕ → Fin 3) {s : ℂ} (hs : 0 < s.re)
+    (p : ℕ) (hp : p.Prime) : ‖term b s p‖ < 1 := by
+  change ‖LSeries.term (fun j => (coeff b j : ℂ)) s p‖ < 1
+  rw [LSeries.term_of_ne_zero hp.ne_zero, norm_div, Complex.norm_real, Real.norm_eq_abs,
+    Complex.norm_natCast_cpow_of_pos hp.pos,
+    div_lt_one (Real.rpow_pos_of_pos (by exact_mod_cast hp.pos) _)]
+  exact (abs_coeff b p).trans_lt (Real.one_lt_rpow (by exact_mod_cast hp.one_lt) hs)
+
+theorem smooth_norm_summable (b : ℕ → Fin 3) {s : ℂ} (hs : 0 < s.re) (X : ℕ) :
+    Summable (fun n : X.smoothNumbers => ‖term b s n.val‖) := by
+  exact (EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_geometric
+    (f := (term b s).toMonoidHom) (fun {p} hp => norm_term_prime_lt_one b hs p hp) X).1
+
+theorem term_zero_of_not_smooth (b : ℕ → Fin 3) (s : ℂ) {X : ℕ}
+    (hX : ∀ p : ℕ, p.Prime → X ≤ p → primeWeight b p = 0)
+    (n : ℕ) (hn : n ∉ X.smoothNumbers) : term b s n = 0 := by
+  by_cases hn0 : n = 0
+  · simp [hn0]
+  have hex : ∃ p, p.Prime ∧ p ∣ n ∧ X ≤ p := by
+    by_contra! hh
+    exact hn (Nat.mem_smoothNumbers'.mpr fun p hp hpdiv => hh p hp hpdiv)
+  obtain ⟨p,hp,⟨m, rfl⟩, hm⟩ := hex
+  rw [map_mul]
+  have hp0 : term b s p = 0 := by
+    change LSeries.term (fun j => (coeff b j : ℂ)) s p = _
+    simp [LSeries.term_of_ne_zero hp.ne_zero, coeff_prime b hp, hX p hp hm]
+  simp [hp0]
+
+theorem finite_prime_support_summable (b : ℕ → Fin 3) {s : ℂ} (hs : 0 < s.re) {X : ℕ}
+    (hX : ∀ p : ℕ, p.Prime → X ≤ p → primeWeight b p = 0) :
+    Summable (fun n => ‖term b s n‖) := by
+  have hsum : Summable (X.smoothNumbers.indicator (fun n => ‖term b s n‖)) :=
+    summable_subtype_iff_indicator.mp (smooth_norm_summable b hs X)
+  refine hsum.congr (fun n => ?_)
+  by_cases hn : n ∈ X.smoothNumbers
+  · exact Set.indicator_of_mem hn _
+  · rw [Set.indicator_of_notMem hn, term_zero_of_not_smooth b s hX n hn, norm_zero]
+
+theorem norm_LSeries_le_of_partialSum_le {b : ℕ → Fin 3} {s : ℂ}
+    (hs : 0 < (s-(13/16 : ℂ)).re) {M : ℝ}
+    (hM : ∀ n, ‖OMA.S_mo_155778.partialSum (coeff b) (13/16 : ℂ) n‖ ≤ M)
+    (hab : Summable (fun n => ‖term b s n‖)) :
+    ‖LSeries (fun n => (coeff b n : ℂ)) s‖ ≤ M*(1+‖s-(13/16 : ℂ)‖/(s-(13/16 : ℂ)).re) := by
+  change ‖∑' n, term b s n‖ ≤ _
+  have ht := hab.of_norm.hasSum.tendsto_sum_nat
+  have hshift : Tendsto (fun n => ∑ j ∈ range (n+1), term b s j) atTop (𝓝 (∑' n, term b s n)) :=
+    ht.comp (tendsto_add_atTop_nat 1)
+  apply le_of_tendsto hshift.norm
+  refine Eventually.of_forall fun n => ?_
+  rw [sum_range_succ', map_zero, add_zero]
+  have hh (j : ℕ) : term b s (j+1) = (coeff b (j+1) : ℂ) / ((j+1:ℕ):ℂ)^s := by
+    change LSeries.term (fun k => (coeff b k : ℂ)) s (j+1) = _
+    exact LSeries.term_of_ne_zero (Nat.succ_ne_zero j) _ _
+  simp only [hh]
+  rw [← partialSum_eq_range]
+  exact weighted_partialSum_le hs hM n
+
+end OMA.Mo155778
+
+open Set Finset MeasureTheory
+open scoped Interval
+
+namespace OMA.Mo155778
+
+theorem cos_integral_bound {T f : ℝ} (hf : 0 < f) :
+    |∫ t in (0 : ℝ)..T, Real.cos (f*t)| ≤ 1/f := by
+  have h := intervalIntegral.mul_integral_comp_mul_left (f := Real.cos)
+    (a := (0 : ℝ)) (b := T) f
+  rw [mul_zero, integral_cos, Real.sin_zero, sub_zero] at h
+  rw [show (∫ t in (0 : ℝ)..T, Real.cos (f*t)) = Real.sin (f*T)/f by
+      apply (eq_div_iff hf.ne').2
+      simp [mul_comm] at h ⊢, abs_div, abs_of_pos hf]
+  exact div_le_div_of_nonneg_right (Real.abs_sin_le_one _) hf.le
+
+theorem abs_pair_integral_lower {X A B u v : ℝ}
+    (hX : 2 ≤ X) (hB : 0 < B) (hAB : B ≤ A) (hu : 1/2 ≤ u) (huv : 1/X ≤ v-u) :
+    2*X*B ≤ ∫ t in (0 : ℝ)..8*X, |A*Real.cos (u*t) - B*Real.cos (v*t)| := by
+  let T := 8*X
+  let D : ℝ → ℝ := fun t => A*Real.cos (u*t) - B*Real.cos (v*t)
+  have hXpos : 0 < X := by linarith
+  have hXA : 0 < A := hB.trans_le hAB
+  have huf : 0 < u := by linarith
+  have hvu : 0 < v-u := (one_div_pos.mpr hXpos).trans_le huv
+  have hvf : 0 < v := by linarith
+  have h1X : 1/X ≤ 1/2 := one_div_le_one_div_of_le (by norm_num) hX
+  have hcos (f : ℝ) (hf : 1/X ≤ f) : |∫ t in (0:ℝ)..T, Real.cos (f*t)| ≤ X := by
+    have hfpos := (one_div_pos.mpr hXpos).trans_le hf
+    apply (cos_integral_bound (T := T) hfpos).trans
+    rw [div_le_iff₀ hfpos]
+    exact (div_le_iff₀ hXpos).mp hf |>.trans_eq (mul_comm f X)
+  have hU := abs_le.mp (hcos (2*u) (by linarith))
+  have hV := abs_le.mp (hcos (2*v) (by linarith))
+  have hSum := abs_le.mp (hcos (u+v) (by linarith))
+  have hDiff := abs_le.mp (hcos (v-u) huv)
+  have hDcont : Continuous D := by unfold D; fun_prop
+  have hDabs (t : ℝ) : |D t| ≤ A+B := by
+    calc
+      _ ≤ |A * Real.cos (u*t)| + |B * Real.cos (v*t)| := abs_sub _ _
+      _ ≤ A+B := by
+        rw [abs_mul, abs_mul, abs_of_pos hXA, abs_of_pos hB]
+        exact add_le_add (mul_le_of_le_one_right hXA.le (Real.abs_cos_le_one _))
+          (mul_le_of_le_one_right hB.le (Real.abs_cos_le_one _))
+  have hSq :
+      (∫ t in (0 : ℝ)..T, D t ^ 2) =
+      (A^2 + B^2)/2*T +
+        A^2/2 * (∫ t in (0 : ℝ)..T, Real.cos ((2*u)*t)) +
+        B^2/2 * (∫ t in (0 : ℝ)..T, Real.cos ((2*v)*t)) -
+        A*B * (∫ t in (0 : ℝ)..T, Real.cos ((u+v)*t)) -
+        A*B * (∫ t in (0 : ℝ)..T, Real.cos ((v-u)*t)) := by
+    let f : ℝ → ℝ := fun t => (A^2 + B^2)/2 +
+      A^2/2 * Real.cos ((2*u)*t) + B^2/2 * Real.cos ((2*v)*t) -
+      A*B * Real.cos ((u+v)*t) - A*B * Real.cos ((v-u)*t)
+    have he (t : ℝ) : D t ^ 2 = f t := by
+      have hu' := Real.cos_two_mul (u*t)
+      have hv' := Real.cos_two_mul (v*t)
+      have hab := Real.cos_add (u*t) (v*t)
+      have hba := Real.cos_sub (v*t) (u*t)
+      rw [← mul_assoc] at hu' hv'
+      rw [← add_mul] at hab
+      rw [← sub_mul] at hba
+      unfold D f
+      rw [hu', hv', hab, hba]
+      ring
+    simp_rw [he]
+    unfold f
+    repeat rw [intervalIntegral.integral_sub (by exact Continuous.intervalIntegrable (by fun_prop) _ _)
+      (by exact Continuous.intervalIntegrable (by fun_prop) _ _)]
+    repeat rw [intervalIntegral.integral_add (by exact Continuous.intervalIntegrable (by fun_prop) _ _)
+      (by exact Continuous.intervalIntegrable (by fun_prop) _ _)]
+    simp only [intervalIntegral.integral_const_mul, intervalIntegral.integral_const,
+      sub_zero, smul_eq_mul, mul_comm T]
+  have hL : T/4*(A^2+B^2) ≤ ∫ t in (0 : ℝ)..T, D t^2 := by
+    rw [hSq]
+    have h1 := mul_le_mul_of_nonneg_left hU.1 (show 0 ≤ A^2/2 by positivity)
+    have h2 := mul_le_mul_of_nonneg_left hV.1 (show 0 ≤ B^2/2 by positivity)
+    have h3 := mul_le_mul_of_nonneg_left hSum.2 (mul_nonneg hXA.le hB.le)
+    have h4 := mul_le_mul_of_nonneg_left hDiff.2 (mul_nonneg hXA.le hB.le)
+    have h5 : 0 ≤ X*(A-B)^2 := by positivity
+    have h6 : 0 ≤ X*(A^2+B^2) := by positivity
+    dsimp [T] at *
+    nlinarith only [h1, h2, h3, h4, h5, h6]
+  have hUpper : (∫ t in (0 : ℝ)..T, D t^2) ≤
+      (A+B) * (∫ t in (0 : ℝ)..T, |D t|) := by
+    rw [← intervalIntegral.integral_const_mul]
+    apply intervalIntegral.integral_mono_on (by dsimp [T]; positivity)
+      ((hDcont.pow 2).intervalIntegrable _ _)
+      ((continuous_const.mul hDcont.abs).intervalIntegrable _ _)
+    intro t _
+    change D t ^ 2 ≤ (A+B) * |D t|
+    rw [← sq_abs]
+    nlinarith only [mul_le_mul_of_nonneg_right (hDabs t) (abs_nonneg (D t))]
+  have hmult : (A+B)*(T/4*B) ≤ (A+B)*(∫ t in (0 : ℝ)..T, |D t|) := by
+    have hh := mul_le_mul_of_nonneg_left (mul_nonneg hXA.le (sub_nonneg.mpr hAB))
+      (show 0 ≤ T/4 by dsimp [T]; positivity)
+    calc
+      _ ≤ T/4*(A^2+B^2) := by nlinarith only [hh]
+      _ ≤ _ := hL.trans hUpper
+  have hfinal := le_of_mul_le_mul_left hmult (add_pos hXA hB)
+  change 2*X*B ≤ ∫ t in (0:ℝ)..T, |D t|
+  rw [show 2*X*B = T/4*B by dsimp [T]; ring]
+  exact hfinal
+
+end OMA.Mo155778
+
+open Complex Filter Set Finset MeasureTheory
+open scoped Topology Interval
+
+namespace OMA.Mo155778
+
+noncomputable def evaluationPoint (t : ℝ) : ℂ := (7/8 : ℂ) + (t : ℂ) * I
+
+@[simp] theorem evaluationPoint_re (t : ℝ) : (evaluationPoint t).re = 7/8 := by
+  simp [evaluationPoint, Complex.add_re, Complex.mul_re]
+
+noncomputable def pairAmplitude (j : ℕ) (t : ℝ) : ℝ :=
+  (wave (evaluationPoint t) (primeLog (2*j)) -
+    wave (evaluationPoint t) (primeLog (2*j+1))).re
+
+theorem continuous_pairAmplitude (j : ℕ) : Continuous (pairAmplitude j) := by
+  unfold pairAmplitude wave evaluationPoint
+  fun_prop
+
+theorem primeLog_gap (i : ℕ) :
+    1/(primeAt (i+1+2) : ℝ) ≤ primeLog (i+1) - primeLog i := by
+  let u : ℝ := primeAt (i+2)
+  let v : ℝ := primeAt (i+1+2)
+  have hu : 0 < u := by
+    dsimp [u]
+    exact_mod_cast (primeAt_prime (i+2)).pos
+  have huv : u+1 ≤ v := by
+    dsimp [u,v]
+    exact_mod_cast (show primeAt (i+2)+1 ≤ primeAt (i+1+2) from
+      Nat.succ_le_of_lt (primeAt_strictMono (show i+2 < i+1+2 by omega)))
+  have hv : 0 < v := by linarith
+  have h := Real.log_le_sub_one_of_pos (div_pos hu hv)
+  rw [Real.log_div hu.ne' hv.ne'] at h
+  have hd : u/v + 1/v ≤ 1 := by rwa [← add_div, div_le_one hv]
+  change 1/v ≤ Real.log v - Real.log u
   linarith
 
-theorem integral_cos_mul_le {w v : ℝ} (hw : 8 ≤ w) (_hv : 8 ≤ v) (hd : 16 ≤ v - w) :
-    |∫ t in (0 : ℝ)..1, Real.cos (w * t) * Real.cos (v * t)| ≤ 1 / 16 := by
-  have h (t : ℝ) : Real.cos (w * t) * Real.cos (v * t) =
-      (2 : ℝ)⁻¹ * (Real.cos ((v - w) * t) + Real.cos ((v + w) * t)) := by
-    rw [sub_mul, add_mul, ← Real.two_mul_cos_mul_cos]
-    ring
-  simp_rw [h, intervalIntegral.integral_const_mul]
-  have hc (z : ℝ) : Continuous (fun t : ℝ ↦ Real.cos (z * t)) :=
-    Real.continuous_cos.comp (continuous_const.mul continuous_id)
-  rw [intervalIntegral.integral_add ((hc (v - w)).intervalIntegrable 0 1)
-    ((hc (v + w)).intervalIntegrable 0 1)]
-  have h₁ := (integral_cos_freq_le (by linarith : 0 < v - w)).trans
-    (inv_anti₀ (by norm_num : (0 : ℝ) < 16) hd)
-  have h₂ := (integral_cos_freq_le (by linarith : 0 < v + w)).trans
-    (inv_anti₀ (by norm_num : (0 : ℝ) < 16) (by linarith : 16 ≤ v + w))
-  rw [abs_mul, abs_of_nonneg (by norm_num : 0 ≤ (2 : ℝ)⁻¹)]
-  exact le_trans (mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans (add_le_add h₁ h₂))
-    (by norm_num)) (by norm_num)
+theorem primeLog_ge_half (i : ℕ) : 1/2 ≤ primeLog i := by
+  have hh : (2:ℝ) ≤ primeAt (i+2) := by exact_mod_cast (primeAt_prime (i+2)).two_le
+  exact (by linarith [Real.log_two_gt_d9] : (1/2:ℝ) ≤ Real.log 2).trans
+    (Real.log_le_log (by norm_num) hh)
 
-theorem abs_cos_diff_integral_ge {w v a b : ℝ} (hw : 8 ≤ w) (hv : 8 ≤ v)
-    (hd : 16 ≤ v - w) (ha : 0 < a) (hb : 0 ≤ b) (hba : b ≤ a) :
-    a / 8 ≤ ∫ t in (0 : ℝ)..1, |a * Real.cos (w * t) - b * Real.cos (v * t)| := by
-  let c (z t : ℝ) := Real.cos (z * t)
-  let u t := a * c w t - b * c v t
-  have hc (z : ℝ) : Continuous (c z) := Real.continuous_cos.comp (continuous_const.mul continuous_id)
-  have hu : Continuous u := ((hc w).const_mul a).sub ((hc v).const_mul b)
-  have point (t : ℝ) : |u t| ≤ 2 * a := by
-    have h₁ : |a * c w t| ≤ a := by
-      rw [abs_mul, abs_of_pos ha]
-      exact mul_le_of_le_one_right ha.le (Real.abs_cos_le_one _)
-    have h₂ : |b * c v t| ≤ b := by
-      rw [abs_mul, abs_of_nonneg hb]
-      exact mul_le_of_le_one_right hb (Real.abs_cos_le_one _)
-    exact (abs_sub _ _).trans ((add_le_add h₁ h₂).trans (by linarith))
-  have hmono : (∫ t in (0 : ℝ)..1, u t ^ 2) ≤
-      2 * a * (∫ t in (0 : ℝ)..1, |u t|) := by
-    rw [← intervalIntegral.integral_const_mul]
-    apply intervalIntegral.integral_mono_on zero_le_one ((hu.pow 2).intervalIntegrable 0 1)
-      ((hu.abs.const_mul _).intervalIntegrable 0 1)
-    intro t _
-    change u t ^ 2 ≤ 2 * a * |u t|
-    rw [← sq_abs]
-    calc
-      |u t| ^ 2 = |u t| * |u t| := sq _
-      _ ≤ (2 * a) * |u t| := mul_le_mul_of_nonneg_right (point t) (abs_nonneg _)
-  have heq : (∫ t in (0 : ℝ)..1, u t ^ 2) =
-      a ^ 2 * (∫ t in (0 : ℝ)..1, c w t ^ 2) +
-      b ^ 2 * (∫ t in (0 : ℝ)..1, c v t ^ 2) -
-      (2 * a * b) * (∫ t in (0 : ℝ)..1, c w t * c v t) := by
-    have h (t : ℝ) : u t ^ 2 = (a ^ 2 * c w t ^ 2 + b ^ 2 * c v t ^ 2) -
-        (2 * a * b) * (c w t * c v t) := by dsimp [u]; ring
-    simp_rw [h]
-    have hwc : IntervalIntegrable (fun t ↦ a ^ 2 * c w t ^ 2) volume 0 1 :=
-      (((hc w).pow 2).const_mul (a ^ 2)).intervalIntegrable 0 1
-    have hvc : IntervalIntegrable (fun t ↦ b ^ 2 * c v t ^ 2) volume 0 1 :=
-      (((hc v).pow 2).const_mul (b ^ 2)).intervalIntegrable 0 1
-    have hwvc : IntervalIntegrable (fun t ↦ (2 * a * b) * (c w t * c v t)) volume 0 1 :=
-      (((hc w).mul (hc v)).const_mul (2 * a * b)).intervalIntegrable 0 1
-    rw [intervalIntegral.integral_sub (hwc.add hvc) hwvc, intervalIntegral.integral_add hwc hvc]
-    simp only [intervalIntegral.integral_const_mul]
-  have hsq : a ^ 2 / 4 ≤ ∫ t in (0 : ℝ)..1, u t ^ 2 := by
-    have ha' := mul_le_mul_of_nonneg_left (integral_cos_sq_freq_ge hw) (sq_nonneg a)
-    have hb' := mul_le_mul_of_nonneg_left (integral_cos_sq_freq_ge hv) (sq_nonneg b)
-    have hc' := mul_le_mul_of_nonneg_left (le_abs_self _ |>.trans (integral_cos_mul_le hw hv hd))
-      (show 0 ≤ 2 * a * b by positivity)
-    have hab := mul_le_mul_of_nonneg_left hba ha.le
-    rw [heq]
-    nlinarith [sq_nonneg b]
-  change a / 8 ≤ ∫ t in (0 : ℝ)..1, |u t|
-  apply le_of_mul_le_mul_left (a := 2 * a) _ (by positivity : 0 < 2 * a)
-  convert hsq.trans hmono using 1
+theorem pairAmplitude_integral_lower {X : ℕ} (hX : 2 ≤ X) {j : ℕ}
+    (hj : 2*j+1+2 < X.primeCounting) :
+    2*(X:ℝ)*(X:ℝ)^(-(7/8):ℝ) ≤ ∫ t in (0 : ℝ)..8*(X:ℝ), |pairAmplitude j t| := by
+  let u := primeLog (2*j)
+  let v := primeLog (2*j+1)
+  have hq : primeAt (2*j+1+2) ≤ X := Nat.le_of_lt_succ (Nat.nth_lt_of_lt_count hj)
+  have hq' : (primeAt (2*j+1+2) : ℝ) ≤ X := by exact_mod_cast hq
+  have hX' : (2:ℝ) ≤ X := by exact_mod_cast hX
+  have hqu : u ≤ v := primeLog_strictMono.monotone (by omega)
+  have hqpos : 0 < (primeAt (2*j+1+2) : ℝ) := by exact_mod_cast (primeAt_prime _).pos
+  have hgap : 1/(X:ℝ) ≤ v-u :=
+    (one_div_le_one_div_of_le hqpos hq').trans (primeLog_gap (2*j))
+  have hB : 0 < Real.exp (-(7/8)*v) := Real.exp_pos _
+  have hAB : Real.exp (-(7/8)*v) ≤ Real.exp (-(7/8)*u) :=
+    Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_left hqu (by norm_num))
+  have hmass : (X:ℝ)^(-(7/8):ℝ) ≤ Real.exp (-(7/8)*v) := by
+    rw [show Real.exp (-(7/8)*v) = (primeAt (2*j+1+2) : ℝ)^(-(7/8):ℝ) from exp_primeLog_eq _ _]
+    exact Real.rpow_le_rpow_of_nonpos (by exact_mod_cast (primeAt_prime (2*j+1+2)).one_lt.le)
+      hq' (by norm_num)
+  have h := abs_pair_integral_lower hX' hB hAB (primeLog_ge_half _) hgap
+  refine (mul_le_mul_of_nonneg_left hmass (by positivity)).trans ?_
+  have hwave (t x : ℝ) :
+      (wave (evaluationPoint t) x).re = Real.exp (-(7/8)*x)*Real.cos (x*t) := by
+    simpa [evaluationPoint, mul_comm x t] using wave_re (7/8) t x
+  simpa only [pairAmplitude, Complex.sub_re, hwave, u, v] using h
+
+theorem some_large_amplitudes {K L X : ℕ} (hX : 2 ≤ X) (hKL : K < L)
+    (hL : 2*L+2 ≤ X.primeCounting) :
+    ∃ t : ℝ, t ∈ Icc 0 (8*(X:ℝ)) ∧
+      ((L-K : ℕ) : ℝ) * (X:ℝ)^(-(7/8):ℝ) / 8 ≤
+        ∑ j ∈ Ico K L, |pairAmplitude j t| := by
+  let mass := ((L-K : ℕ) : ℝ) * (X:ℝ)^(-(7/8):ℝ)
+  let F : ℝ → ℝ := fun t => ∑ j ∈ Ico K L, |pairAmplitude j t|
+  have hmass : 0 < mass := by
+    unfold mass
+    exact mul_pos (by exact_mod_cast (show 0 < L-K by omega)) (Real.rpow_pos_of_pos (by positivity) _)
+  have hF : Continuous F := continuous_finsetSum _ (fun j _ => (continuous_pairAmplitude j).abs)
+  have hlower : 2*(X:ℝ)*mass ≤ ∫ t in (0 : ℝ)..8*(X:ℝ), F t := by
+    change _ ≤ ∫ t in (0 : ℝ)..8*(X:ℝ), ∑ j ∈ Ico K L, |pairAmplitude j t|
+    rw [intervalIntegral.integral_finsetSum
+      (fun j _ => (continuous_pairAmplitude j).abs.intervalIntegrable _ _)]
+    have hh := sum_le_sum (s := Ico K L) fun j hj =>
+      pairAmplitude_integral_lower hX
+        (show 2*j+1+2 < X.primeCounting by have := (mem_Ico.mp hj).2; omega)
+    rw [sum_const, nsmul_eq_mul, Nat.card_Ico] at hh
+    simpa only [mass, mul_comm, mul_left_comm, mul_assoc] using hh
+  by_contra! hh
+  have hu : (∫ t in (0 : ℝ)..8*(X:ℝ), F t) ≤ ∫ _ in (0 : ℝ)..8*(X:ℝ), mass/8 := by
+    apply intervalIntegral.integral_mono_on (by positivity) (hF.intervalIntegrable _ _)
+      intervalIntegrable_const
+    exact fun t ht => (hh t ht).le
+  rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul] at hu
+  have hXM : 0 < (X:ℝ)*mass := mul_pos (by exact_mod_cast (show 0 < X by omega)) hmass
+  nlinarith only [hXM, hlower, hu]
+
+theorem pairLinear_re (b : ℕ → Fin 3) (j : ℕ) (t : ℝ) :
+    (pairLinear b j (evaluationPoint t)).re = signValue (b j) * pairAmplitude j t := by
+  simp [pairLinear, primeTerm, pairAmplitude, Complex.add_re, Complex.mul_re, Complex.sub_re]
   ring
 
-theorem nat_cpow_frequency_re {p : ℕ} (hp : 0 < p) (t : ℝ) :
-    ((p : ℂ) ^ (-((frequencyPoint t).val))).re =
-      (p : ℝ) ^ (-(15 / 16 : ℝ)) * Real.cos (Real.log p * t) := by
-  have hp' : (0 : ℝ) < p := by exact_mod_cast hp
-  rw [Complex.cpow_def_of_ne_zero (by exact_mod_cast hp.ne'), Complex.exp_re,
-    ← Complex.ofReal_natCast, ← Complex.ofReal_log hp'.le]
-  have hv := (frequencyPoint t).prop
-  have hi : (frequencyPoint t).val.im = t := by
-    simp [frequencyPoint, Complex.add_im, Complex.mul_im]
-  simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-    Complex.neg_re, Complex.neg_im, hv, hi, zero_mul, sub_zero, add_zero, mul_neg, Real.cos_neg]
-  rw [Real.rpow_def_of_pos hp']
-  congr 2
-  ring
-
-theorem integral_pairDifference_ge {X : ℕ} (hX : 2 ≤ X) {j : ℕ}
-    (hqX : Nat.nth Nat.Prime (2 * j + 1) ≤ X) :
-    (X : ℝ) ^ (-(15 / 16 : ℝ)) / 8 ≤
-      ∫ t in (0 : ℝ)..1, |(pairDifference j (frequencyPoint (16 * X * t)).val).re| := by
-  let p := Nat.nth Nat.Prime (2 * j)
-  let q := Nat.nth Nat.Prime (2 * j + 1)
-  have hpq : p < q := Nat.nth_strictMono Nat.infinite_setOfPred_prime (by omega)
-  have hp := (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime (2 * j)).two_le
-  have hq := (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime (2 * j + 1)).two_le
-  have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp
-  have hq2 : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
-  have hp0 : (0 : ℝ) < (p : ℝ) := by linarith
-  have hq0 : (0 : ℝ) < (q : ℝ) := by linarith
-  have hpq' : (p : ℝ) + 1 ≤ (q : ℝ) := by exact_mod_cast hpq
-  have hqX' : (q : ℝ) ≤ (X : ℝ) := by exact_mod_cast hqX
-  have hX' : (2 : ℝ) ≤ (X : ℝ) := by exact_mod_cast hX
-  have hlog2 : (1 / 2 : ℝ) ≤ Real.log 2 := by
-    have hh := Real.one_sub_inv_le_log_of_pos (show 0 < (2 : ℝ) by norm_num)
-    norm_num at hh ⊢
-    exact hh
-  have hwp : 8 ≤ (Real.log p * (16 * X : ℝ)) := by
-    have hh := mul_le_mul_of_nonneg_right (hlog2.trans
-      (Real.log_le_log (by norm_num) hp2)) (show 0 ≤ (16 * X : ℝ) by positivity)
-    linarith
-  have hwq : 8 ≤ (Real.log q * (16 * X : ℝ)) := by
-    have hh := mul_le_mul_of_nonneg_right (hlog2.trans
-      (Real.log_le_log (by norm_num) hq2)) (show 0 ≤ (16 * X : ℝ) by positivity)
-    linarith
-  have hgap : 16 ≤ Real.log q * (16 * X : ℝ) - Real.log p * (16 * X : ℝ) := by
-    have hdiff : 1 / (X : ℝ) ≤ Real.log q - Real.log p := by
-      rw [← Real.log_div hq0.ne' hp0.ne']
-      calc
-        _ ≤ 1 / (q : ℝ) := one_div_le_one_div_of_le hq0 hqX'
-        _ ≤ 1 - ((q : ℝ) / p)⁻¹ := by
-          rw [inv_div, le_sub_iff_add_le, ← add_div, div_le_one hq0]
-          linarith
-        _ ≤ _ := Real.one_sub_inv_le_log_of_pos (div_pos hq0 hp0)
-    have hmul := mul_le_mul_of_nonneg_right hdiff (show 0 ≤ (16 * X : ℝ) by positivity)
-    have hcon : 1 / (X : ℝ) * (16 * X) = 16 := by field_simp
-    rw [hcon, sub_mul] at hmul
-    exact hmul
-  have hpowp : 0 < (p : ℝ) ^ (-(15 / 16 : ℝ)) := Real.rpow_pos_of_pos hp0 _
-  have hpowq : 0 ≤ (q : ℝ) ^ (-(15 / 16 : ℝ)) := by positivity
-  have hqp : (q : ℝ) ^ (-(15 / 16 : ℝ)) ≤ (p : ℝ) ^ (-(15 / 16 : ℝ)) :=
-    Real.rpow_le_rpow_of_nonpos hp0 (by linarith) (by norm_num)
-  have hXp : (X : ℝ) ^ (-(15 / 16 : ℝ)) ≤ (p : ℝ) ^ (-(15 / 16 : ℝ)) :=
-    Real.rpow_le_rpow_of_nonpos hp0 (by linarith) (by norm_num)
-  refine (div_le_div_of_nonneg_right hXp (by norm_num)).trans ?_
-  have hh (c t : ℝ) : c * (16 * (X : ℝ) * t) = (c * (16 * (X : ℝ))) * t := by ring
-  simp_rw [pairDifference, Complex.sub_re, nat_cpow_frequency_re (zero_lt_two.trans_le hp),
-    nat_cpow_frequency_re (zero_lt_two.trans_le hq), hh]
-  exact abs_cos_diff_integral_ge hwp hwq hgap hpowp hpowq hqp
-
-theorem primeLineWeight_frequency_le {X : ℕ} (hX : 32 ≤ X) {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
-    primeLineWeight (frequencyPoint (16 * X * t)).val ≤ 2 * Real.log X := by
-  have hX' : (32 : ℝ) ≤ X := by exact_mod_cast hX
-  have hn : ‖(frequencyPoint (16 * X * t)).val - (7 / 8 : ℂ)‖ ≤ 1 + 16 * (X : ℝ) := by
-    have h₀ : ‖((15 / 16 : ℂ) - 7 / 8)‖ ≤ 1 := by
-      rw [show (15 / 16 : ℂ) - 7 / 8 = ((1 / 16 : ℝ) : ℂ) by push_cast; norm_num,
-        Complex.norm_real]
-      norm_num
-    have h₁ : ‖((16 * (X : ℝ) * t : ℝ) : ℂ) * Complex.I‖ ≤ 16 * (X : ℝ) := by
-      rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_of_nonneg (mul_nonneg (by positivity) ht.1 : 0 ≤ 16 * (X : ℝ) * t)]
-      exact mul_le_of_le_one_right (by positivity) ht.2
-    change ‖(15 / 16 : ℂ) + ((16 * (X : ℝ) * t : ℝ) : ℂ) * Complex.I - 7 / 8‖ ≤ _
-    rw [add_sub_right_comm]
-    exact (norm_add_le _ _).trans (add_le_add h₀ h₁)
-  calc
-    _ ≤ Real.log ((X : ℝ) ^ (2 : ℕ)) := by
-      apply Real.log_le_log (by positivity)
-      nlinarith [Real.exp_one_lt_three, mul_nonneg (show 0 ≤ (X : ℝ) - 32 by linarith)
-        (show 0 ≤ (X : ℝ) by positivity)]
-    _ = _ := by simp [Real.log_pow]
-
-theorem large_prime_pair_count (B : ℝ) (hB : 0 < B) :
-    ∃ X : ℕ, 32 ≤ X ∧ 2 * B * Real.log X <
-      ((Nat.primeCounting X / 2 : ℕ) : ℝ) * (X : ℝ) ^ (-(15 / 16 : ℝ)) / 8 := by
-  let L := Real.log 2
-  have hL : 0 < L := Real.log_pos (by norm_num)
-  have hE₁ := Real.isLittleO_log_id_atTop.bound (show 0 < L / 16 by positivity)
-  have hE₂ := (isLittleO_log_rpow_rpow_atTop 2 (by norm_num : 0 < (1 / 16 : ℝ))).bound
-    (show 0 < L / (256 * B) by positivity)
-  have hTop : Tendsto (fun X : ℕ ↦ (X : ℝ) + 1) atTop atTop :=
-    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
-  obtain ⟨X, hX, hlog', hpow'⟩ := (show ∀ᶠ X : ℕ in atTop, 32 ≤ X ∧
-      ‖Real.log ((X : ℝ) + 1)‖ ≤ L / 16 * ‖(X : ℝ) + 1‖ ∧
-      ‖Real.log (X : ℝ) ^ (2 : ℝ)‖ ≤ L / (256 * B) * ‖(X : ℝ) ^ (1 / 16 : ℝ)‖ by
-    filter_upwards [eventually_ge_atTop 32, hTop.eventually hE₁,
-      tendsto_natCast_atTop_atTop.eventually hE₂] with X hX ha hb
-    exact ⟨hX, ha, hb⟩).exists
-  refine ⟨X, hX, ?_⟩
-  have hXr : (32 : ℝ) ≤ X := by exact_mod_cast hX
-  have hX0 : (0 : ℝ) < X := by linarith
-  have hLog : 0 < Real.log X := Real.log_pos (by linarith)
-  have hlog : Real.log ((X : ℝ) + 1) ≤ L * X / 8 := by
-    have hh := (Real.le_norm_self _).trans hlog'
-    rw [Real.norm_of_nonneg (by positivity : 0 ≤ (X : ℝ) + 1)] at hh
-    have XX : (X : ℝ) + 1 ≤ 2 * X := by linarith
-    nlinarith [mul_le_mul_of_nonneg_left XX hL.le]
-  have hlogX : Real.log X ≤ L * X / 8 :=
-    (Real.log_le_log hX0 (le_add_of_nonneg_right zero_le_one)).trans hlog
-  have hP := (div_le_iff₀ hLog).mp (Chebyshev.pi_ge X)
-  have hP' : L * X / 2 ≤ (Nat.primeCounting X : ℝ) * Real.log X := by linarith
-  have hP2 : 2 ≤ Nat.primeCounting X := by
-    by_contra! h
-    have h' : (Nat.primeCounting X : ℝ) ≤ 1 := by exact_mod_cast (show Nat.primeCounting X ≤ 1 by omega)
-    have hh := mul_le_mul_of_nonneg_right h' hLog.le
-    have hpos : 0 < L * (X : ℝ) := mul_pos hL hX0
-    linarith
-  let J := Nat.primeCounting X / 2
-  have hJ : (Nat.primeCounting X : ℝ) ≤ 4 * (J : ℝ) := by
-    exact_mod_cast (show Nat.primeCounting X ≤ 4 * J by dsimp [J]; omega)
-  have hJ' : L * X / 8 ≤ (J : ℝ) * Real.log X := by
-    have hh := mul_le_mul_of_nonneg_right hJ hLog.le
-    linarith
-  rw [Real.rpow_two] at hpow'
-  simp only [norm_pow, Real.norm_of_nonneg hLog.le,
-    Real.norm_of_nonneg (Real.rpow_nonneg hX0.le _)] at hpow'
-  have hsc : 2 * B * Real.log (X : ℝ) ^ (2 : ℕ) ≤ L / 128 * (X : ℝ) ^ (1 / 16 : ℝ) := by
-    have hh := mul_le_mul_of_nonneg_left hpow' (show 0 ≤ 2 * B by positivity)
-    field_simp at hh ⊢
-    nlinarith
-  have hpowX : (X : ℝ) * (X : ℝ) ^ (-(15 / 16 : ℝ)) = (X : ℝ) ^ (1 / 16 : ℝ) := by
-    conv_lhs => lhs; rw [← Real.rpow_one (X : ℝ)]
-    rw [← Real.rpow_add hX0]
-    norm_num
-  apply (mul_lt_mul_iff_right₀ hLog).mp
-  calc
-    _ = 2 * B * Real.log (X : ℝ) ^ (2 : ℕ) := by ring
-    _ ≤ L / 128 * (X : ℝ) ^ (1 / 16 : ℝ) := hsc
-    _ < L / 64 * (X : ℝ) ^ (1 / 16 : ℝ) :=
-      mul_lt_mul_of_pos_right (by linarith) (Real.rpow_pos_of_pos hX0 _)
-    _ = (L * X / 8) * (X : ℝ) ^ (-(15 / 16 : ℝ)) / 8 := by rw [← hpowX]; ring
-    _ ≤ _ := by
-      have hh := mul_le_mul_of_nonneg_right hJ' (Real.rpow_nonneg hX0.le (-(15 / 16 : ℝ)))
-      dsimp [J] at hh
-      linarith
-
-theorem verticalMap_unbounded (B : ℝ) : ∃ s : VerticalLine, B < ‖verticalMap s‖ := by
-  let M := max B 1
-  have hM : 0 < M := zero_lt_one.trans_le (le_max_right _ _)
-  obtain ⟨X, hX, hbig⟩ := large_prime_pair_count M hM
-  let J := Nat.primeCounting X / 2
-  let u (j : ℕ) (t : ℝ) := (pairDifference j (frequencyPoint (16 * X * t)).val).re
-  have hu (j : ℕ) : Continuous (u j) := by
-    simp_rw [u, pairDifference, Complex.sub_re,
-      nat_cpow_frequency_re ((Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime (2 * j)).pos),
-      nat_cpow_frequency_re ((Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime (2 * j + 1)).pos)]
-    fun_prop
-  have hi (j : ℕ) (hj : j ∈ Finset.range J) :
-      (X : ℝ) ^ (-(15 / 16 : ℝ)) / 8 ≤ (∫ t in (0 : ℝ)..1, |u j t|) := by
-    apply integral_pairDifference_ge (by omega : 2 ≤ X)
-    have h := Finset.mem_range.mp hj
-    have h' : 2 * j + 1 < Nat.count Nat.Prime (X + 1) := by
-      change 2 * j + 1 < Nat.primeCounting X
-      dsimp [J] at h
-      omega
-    exact Nat.le_of_lt_succ (Nat.nth_lt_of_lt_count h')
-  have hI : (J : ℝ) * (X : ℝ) ^ (-(15 / 16 : ℝ)) / 8 ≤
-      ∫ t in (0 : ℝ)..1, ∑ j ∈ Finset.range J, |u j t| := by
-    rw [intervalIntegral.integral_finsetSum (fun j _ ↦ (hu j).abs.intervalIntegrable 0 1)]
-    calc
-      _ = ∑ _j ∈ Finset.range J, (X : ℝ) ^ (-(15 / 16 : ℝ)) / 8 := by
-        simp [mul_div_assoc]
-      _ ≤ _ := Finset.sum_le_sum hi
-  have ht : ∃ t ∈ Set.Icc (0 : ℝ) 1, 2 * M * Real.log X <
-      ∑ j ∈ Finset.range J, |u j t| := by
-    by_contra! h
-    have hc : Continuous (fun t ↦ ∑ j ∈ Finset.range J, |u j t|) :=
-      continuous_finsetSum _ (fun j _ ↦ (hu j).abs)
-    have hm := intervalIntegral.integral_mono_on (μ := volume) zero_le_one (hc.intervalIntegrable 0 1)
-      (continuous_const.intervalIntegrable 0 1) h
-    simp only [intervalIntegral.integral_const, sub_zero, one_smul] at hm
-    exact (hbig.trans_le (hI.trans hm)).false
-  obtain ⟨t, ht, htbig⟩ := ht
-  let s := frequencyPoint (16 * X * t)
-  let w (j : ℕ) : ℝ := if j < J then if 0 ≤ u j t then 1 else -1 else 0
-  have hw (j : ℕ) : ‖w j‖ ≤ 1 := by
-    dsimp only [w]
-    split
-    · split <;> simp
-    · simp
-  let v : ℕ →ᵇ ℝ := BoundedContinuousFunction.mkOfDiscrete w 2 (fun i j ↦ by
-    rw [dist_eq_norm]
-    exact (norm_sub_le _ _).trans (by linarith [hw i, hw j]))
-  have hv : ‖v‖ ≤ 1 := (BoundedContinuousFunction.norm_le zero_le_one).mpr hw
-  have hv' (j : ℕ) (hj : J ≤ j) : v j = 0 := by
-    change w j = 0
-    simp [w, not_lt.mpr hj]
-  have hvalue :
-      (abelExtension (primePartial (pairedPrimeFunction v)) s.val).re =
-        ∑ j ∈ Finset.range J, |u j t| := by
-    rw [abelExtension_paired_finite v hv' (verticalLine_pos s)]
-    simp only [Complex.re_sum, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
-    apply Finset.sum_congr rfl
+theorem finite_extension_lower {K L X : ℕ} {b₀ : ℕ → Fin 3}
+    (hX : 2 ≤ X) (hKL : K < L) (hL : 2*L+2 ≤ X.primeCounting)
+    {E : ℝ} (hE : E = ∑' i : ℕ, (primeAt (i+2) : ℝ)^(-(7/4):ℝ)) :
+    ∃ (b : ℕ → Fin 3) (t : ℝ),
+      (∀ j < K, b j = b₀ j) ∧ t ∈ Icc 0 (8*(X:ℝ)) ∧
+      Real.exp ((((L-K : ℕ) : ℝ) * (X:ℝ)^(-(7/8):ℝ) / 8) - K - E) ≤
+        ‖LSeries (fun n => (coeff b n : ℂ)) (evaluationPoint t)‖ ∧
+      Summable (fun n => ‖term b (evaluationPoint t) n‖) := by
+  obtain ⟨t, ht, hmass⟩ := some_large_amplitudes hX hKL hL
+  let b : ℕ → Fin 3 := fun j =>
+    if j < K then b₀ j else if j < L then if 0 ≤ pairAmplitude j t then 1 else 2 else 0
+  let s := evaluationPoint t
+  have hs : s.re = 7/8 := evaluationPoint_re t
+  have hb_zero (j : ℕ) (hj : L ≤ j) : b j = 0 := by
+    simp [b, not_lt_of_ge ((Nat.le_of_lt hKL).trans hj), not_lt_of_ge hj]
+  have hb_early (j : ℕ) (hj : j < K) : b j = b₀ j := by simp [b, hj]
+  have hab : Summable (fun n => ‖term b s n‖) := by
+    apply finite_prime_support_summable b (by linarith) (X := primeAt (2*L+2))
+    intro p hp hbound
+    obtain ⟨i, rfl⟩ := (show p ∈ Set.range primeAt by
+      rw [Nat.range_nth_of_infinite Nat.infinite_setOfPred_prime]; exact hp)
+    have hi : 2*L+2 ≤ i := primeAt_strictMono.le_iff_le.mp hbound
+    have hie : (i-2)+2 = i := by omega
+    conv_lhs => rw [← hie]
+    rw [primeWeight_primeAt_add_two, indexWeight, hb_zero _ (by omega)]
+    simp [signValue]
+  refine ⟨b,t,hb_early,ht,?_,hab⟩
+  rw [← extension_eq b (show 1/2 < s.re by linarith) hab, Complex.norm_exp]
+  apply Real.exp_le_exp.mpr
+  have hfinite : (∑' j, pairLog b j s) = ∑ j ∈ range L, pairLog b j s := by
+    apply tsum_eq_sum
     intro j hj
-    change w j * u j t = |u j t|
-    simp only [w, if_pos (Finset.mem_range.mp hj)]
-    by_cases h : 0 ≤ u j t
-    · simp [h, abs_of_nonneg h]
-    · simp [h, abs_of_neg (lt_of_not_ge h)]
-  have hweight : 0 < primeLineWeight s.val :=
-    zero_lt_one.trans_le (one_le_primeLineWeight s.val)
-  have htop : M < verticalMap s v := by
-    rw [verticalMap_apply, hvalue, lt_div_iff₀ hweight]
-    refine lt_of_le_of_lt ?_ htbig
-    have h := mul_le_mul_of_nonneg_left (primeLineWeight_frequency_le hX ht) hM.le
-    dsimp [s] at ⊢
+    have hj' : L ≤ j := by simpa only [Finset.mem_range, not_lt] using hj
+    simp [pairLog, pairLinear, primeTerm, logLocal, hb_zero _ hj', signValue]
+  have herror : -E ≤ ∑ j ∈ range L,
+      ((logLocal (primeTerm b s (2*j))).re + (logLocal (primeTerm b s (2*j+1))).re) := by
+    let g : ℕ → ℝ := fun i => (primeAt (i+2) : ℝ)^(-(7/4):ℝ)
+    have hg : Summable g := (Real.summable_nat_rpow.mpr (by norm_num : (-(7/4):ℝ) < -1)).comp_injective
+      (show Function.Injective (fun i : ℕ => primeAt (i+2)) from
+        fun i j hij => Nat.add_right_cancel (primeAt_strictMono.injective hij))
+    have hr (i : ℕ) : -g i ≤ (logLocal (primeTerm b s i)).re := by
+      have h := logLocal_norm_le (d := 7/8) (by norm_num) hs.ge b i
+      have he : (-2:ℝ)*(7/8) = -(7/4) := by norm_num
+      rw [he] at h
+      linarith [(abs_le.mp (Complex.abs_re_le_norm (logLocal (primeTerm b s i)))).1]
+    have hsplit (N : ℕ) : (∑ j ∈ range N, (g (2*j) + g (2*j+1))) = ∑ i ∈ range (2*N), g i := by
+      induction N with
+      | zero => simp
+      | succ N ih =>
+        rw [sum_range_succ, ih, show 2*(N+1)=2*N+1+1 by omega, sum_range_succ, sum_range_succ]
+        ring
+    have hsum := hg.sum_le_tsum (range (2*L)) (fun _ _ => by dsimp [g]; positivity)
+    rw [← hsplit] at hsum
+    have hh := sum_le_sum (s := range L) fun j _ => add_le_add (hr (2*j)) (hr (2*j+1))
+    simp only [← neg_add, sum_neg_distrib] at hh
+    rw [hE]
+    exact (neg_le_neg hsum).trans hh
+  have hlin : ((L-K : ℕ) : ℝ) * (X:ℝ)^(-(7/8):ℝ) / 8 - K ≤
+      ∑ j ∈ range L, (pairLinear b j s).re := by
+    have hc (j : ℕ) : -1 ≤ (pairLinear b j s).re := by
+      rw [pairLinear, Complex.add_re]
+      have h₁ := (abs_le.mp (Complex.abs_re_le_norm (primeTerm b s (2*j)))).1
+      have h₂ := (abs_le.mp (Complex.abs_re_le_norm (primeTerm b s (2*j+1)))).1
+      have h₃ := norm_primeTerm_le_half (b := b) (s := s) (by linarith) (2*j)
+      have h₄ := norm_primeTerm_le_half (b := b) (s := s) (by linarith) (2*j+1)
+      linarith
+    have hstart : -(K:ℝ) ≤ ∑ j ∈ range K, (pairLinear b j s).re := by
+      simpa using (sum_le_sum (s := range K) (fun j _ => hc j))
+    have hmiddle : ∑ j ∈ Ico K L, (pairLinear b j s).re = ∑ j ∈ Ico K L, |pairAmplitude j t| := by
+      apply sum_congr rfl
+      intro j hj
+      rw [show s = evaluationPoint t from rfl, pairLinear_re]
+      obtain ⟨hjK,hjL⟩ := mem_Ico.mp hj
+      by_cases hsign : 0 ≤ pairAmplitude j t
+      · simp [b, not_lt_of_ge hjK, hjL, hsign, signValue, abs_of_nonneg hsign]
+      · simp [b, not_lt_of_ge hjK, hjL, hsign, signValue, abs_of_neg (lt_of_not_ge hsign)]
+    rw [← sum_range_add_sum_Ico _ hKL.le, hmiddle]
+    linarith only [hstart, hmass]
+  rw [hfinite, Complex.re_sum]
+  simp only [pairLog, Complex.add_re]
+  simp only [sum_add_distrib] at herror ⊢
+  linarith
+
+end OMA.Mo155778
+
+open Complex Filter Set Finset MeasureTheory
+open scoped Topology Interval
+
+namespace OMA.Mo155778
+
+theorem chebyshev_lower (m : ℕ) (hm : 32 ≤ m) :
+    (m : ℝ) ≤ 4 * (m.primeCounting : ℝ) * Real.log m := by
+  have large : (32 : ℝ) ≤ m := by exact_mod_cast hm
+  have logpos : 0 < Real.log (m : ℝ) := Real.log_pos (by linarith)
+  have cheb := (div_le_iff₀ logpos).mp (Chebyshev.pi_ge m)
+  have small := Real.log_le_sub_one_of_pos (x := ((m:ℝ)+1)/8) (by positivity)
+  rw [Real.log_div (by positivity) (by norm_num)] at small
+  have log8 : Real.log 8 ≤ 3 := by
+    rw [show (8:ℝ) = 2^3 by norm_num, Real.log_pow]
+    push_cast
+    linarith [Real.log_two_lt_d9]
+  have half : (1/2 : ℝ) * m ≤ Real.log 2 * m :=
+    mul_le_mul_of_nonneg_right (by linarith [Real.log_two_gt_d9]) (by positivity)
+  nlinarith
+
+theorem exists_large_pair_block (K M : ℕ) (E : ℝ) :
+    ∃ (X L : ℕ), 2 ≤ X ∧ K < L ∧ 2*L+2 ≤ X.primeCounting ∧
+      (M:ℝ)*(2+128*(X:ℝ)) <
+        Real.exp ((((L-K : ℕ) : ℝ) * (X:ℝ)^(-(7/8):ℝ) / 8) - K - E) := by
+  have hlog := (isLittleO_log_rpow_atTop (by norm_num : (0:ℝ) < 1/16)).bound
+    (show (0:ℝ) < 1/256 by norm_num)
+  have hpow₁ : Tendsto (fun X : ℕ => (X:ℝ)^(1/16:ℝ)) atTop atTop :=
+    (tendsto_rpow_atTop (by norm_num : (0:ℝ) < 1/16)).comp tendsto_natCast_atTop_atTop
+  have hpow₂ : Tendsto (fun X : ℕ => (X:ℝ)^(15/16:ℝ)) atTop atTop :=
+    (tendsto_rpow_atTop (by norm_num : (0:ℝ) < 15/16)).comp tendsto_natCast_atTop_atTop
+  let A : ℝ := Real.log (130*((M:ℝ)+1)) + K + E
+  obtain ⟨X,hX,hlogX,hlarge₁,hlarge₂⟩ := (show ∀ᶠ X : ℕ in atTop,
+      32 ≤ X ∧ ‖Real.log (X:ℝ)‖ ≤ (1/256:ℝ)*‖(X:ℝ)^(1/16:ℝ)‖ ∧
+        256*A < (X:ℝ)^(1/16:ℝ) ∧ 16*((K:ℝ)+2) ≤ (X:ℝ)^(15/16:ℝ) from by
+        filter_upwards [eventually_ge_atTop (32:ℕ), tendsto_natCast_atTop_atTop.eventually hlog,
+          hpow₁.eventually_gt_atTop (256*A), hpow₂.eventually_ge_atTop (16*((K:ℝ)+2))]
+        with X h₁ h₂ h₃ h₄ using ⟨h₁,h₂,h₃,h₄⟩).exists
+  let P := X.primeCounting
+  let L := (P-2)/2
+  have hX' : (32:ℝ) ≤ X := by exact_mod_cast hX
+  have hXpos : (0:ℝ) < X := by linarith
+  have hXone : (1:ℝ) ≤ X := by linarith
+  rw [Real.norm_of_nonneg (Real.log_nonneg hXone), Real.norm_of_nonneg (by positivity)] at hlogX
+  have hpower : (X:ℝ)^(15/16:ℝ)*(X:ℝ)^(1/16:ℝ) = X := by
+    rw [← Real.rpow_add hXpos, show (15/16:ℝ)+1/16 = 1 by norm_num, Real.rpow_one]
+  have hlpow : Real.log (X:ℝ) ≤ (X:ℝ)^(1/16:ℝ) :=
+    hlogX.trans (mul_le_of_le_one_left (by positivity) (by norm_num))
+  have hpcount : (X:ℝ)^(15/16:ℝ) ≤ 4*(P:ℝ) := by
+    have hh : (X:ℝ)^(15/16:ℝ)*(X:ℝ)^(1/16:ℝ) ≤ (4*(P:ℝ))*(X:ℝ)^(1/16:ℝ) := by
+      rw [hpower]
+      exact (chebyshev_lower X hX).trans (mul_le_mul_of_nonneg_left hlpow (by positivity))
+    exact le_of_mul_le_mul_right hh (Real.rpow_pos_of_pos hXpos _)
+  have hPn : 4*(K+2) ≤ P := by
+    exact_mod_cast (show 4*((K:ℝ)+2) ≤ (P:ℝ) by linarith)
+  have hKL : K < L := by dsimp [L]; omega
+  have hL : 2*L+2 ≤ P := by dsimp [L]; omega
+  have hLK : P ≤ 4*(L-K) := by dsimp [L]; omega
+  have hLK' : (P:ℝ) ≤ 4*((L-K:ℕ):ℝ) := by exact_mod_cast hLK
+  have hprod : (X:ℝ)^(15/16:ℝ)*(X:ℝ)^(-(7/8):ℝ) = (X:ℝ)^(1/16:ℝ) := by
+    rw [← Real.rpow_add hXpos, show (15/16:ℝ)+ -(7/8) = 1/16 by norm_num]
+  have hmass : (X:ℝ)^(1/16:ℝ)/128 ≤ ((L-K:ℕ):ℝ)*(X:ℝ)^(-(7/8):ℝ)/8 := by
+    have hh : (X:ℝ)^(15/16:ℝ) ≤ 16*((L-K:ℕ):ℝ) := by linarith
+    have hm := mul_le_mul_of_nonneg_right hh (Real.rpow_nonneg hXpos.le (-(7/8):ℝ))
+    rw [hprod] at hm
     linarith
-  refine ⟨s, (le_max_left _ _).trans_lt (htop.trans_le ?_)⟩
-  calc
-    _ ≤ ‖verticalMap s v‖ := Real.le_norm_self _
-    _ ≤ ‖verticalMap s‖ * ‖v‖ := (verticalMap s).le_opNorm _
-    _ ≤ _ := mul_le_of_le_one_right (norm_nonneg (verticalMap s)) hv
+  have hApos : 0 < 130*((M:ℝ)+1) := by positivity
+  have hupper : (M:ℝ)*(2+128*(X:ℝ)) ≤ (130*((M:ℝ)+1))*(X:ℝ) := by
+    have hm : (0:ℝ) ≤ M := by positivity
+    nlinarith [mul_nonneg hm (sub_nonneg.mpr hXone)]
+  refine ⟨X,L,by omega,hKL,hL,hupper.trans_lt ?_⟩
+  rw [← Real.exp_log (mul_pos hApos hXpos), Real.exp_lt_exp, Real.log_mul hApos.ne' hXpos.ne']
+  dsimp only [A] at hlarge₁
+  linarith only [hlarge₁, hmass, hlogX]
 
-end Worker3Mo155778
+theorem evaluation_growth_upper {b : ℕ → Fin 3} {X M : ℕ} {t : ℝ} (ht : t ∈ Icc 0 (8*(X:ℝ)))
+    (hM : ∀ n, ‖OMA.S_mo_155778.partialSum (coeff b) (13/16 : ℂ) n‖ ≤ M)
+    (hab : Summable (fun n => ‖term b (evaluationPoint t) n‖)) :
+    ‖LSeries (fun n => (coeff b n : ℂ)) (evaluationPoint t)‖ ≤ (M:ℝ)*(2+128*(X:ℝ)) := by
+  let s := evaluationPoint t
+  have hreal : (s-(13/16:ℂ)).re = 1/16 := by
+    rw [Complex.sub_re]
+    change (evaluationPoint t).re - ((13:ℂ)/16).re = 1/16
+    rw [evaluationPoint_re]
+    norm_num [Complex.div_re, Complex.normSq_apply]
+  have h := norm_LSeries_le_of_partialSum_le (s := s) (by rw [hreal]; norm_num) hM hab
+  have hnorm : ‖s-(13/16:ℂ)‖ ≤ (1/16:ℝ)+t := by
+    have he : s-(13/16:ℂ) = (1/16:ℂ) + (t:ℂ)*I := by unfold s evaluationPoint; ring
+    rw [he]
+    calc
+      _ ≤ ‖(1/16:ℂ)‖ + ‖(t:ℂ)*I‖ := norm_add_le _ _
+      _ = _ := by
+        norm_num [norm_div, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht.1]
+  apply h.trans
+  rw [hreal]
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  linarith [ht.2]
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_155778.main) :=
-  Worker3Mo155778.disproof_of_unbounded_verticalMap Worker3Mo155778.verticalMap_unbounded
+end OMA.Mo155778
+
+open OMA.Mo155778
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_155778.main) := by
+  intro h
+  have hb (b : ℕ → Fin 3) : ∃ M : ℕ, ∀ n,
+      ‖OMA.S_mo_155778.partialSum (coeff b) (13/16 : ℂ) n‖ ≤ M := by
+    have hprime : ∃ C : ℝ, 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
+      |∑ p ∈ Nat.primesLE N, coeff b p| ≤ C * (N:ℝ)^(1-1/2:ℝ) := by
+      refine ⟨1, by norm_num, fun N hN => (prime_cancellation b N).trans ?_⟩
+      rw [one_mul]
+      exact Real.one_le_rpow (by exact_mod_cast (show 1 ≤ N by omega)) (by norm_num)
+    obtain ⟨z,hz⟩ := h (1/2) (by norm_num) (coeff b) (coeff_one b) (coeff_mul b)
+      (fun n _ => abs_coeff b n) hprime (continues b) (13/16) (by norm_num [Complex.div_re, Complex.normSq_apply])
+    obtain ⟨A,hA⟩ := isBounded_iff_forall_norm_le.mp (Metric.isBounded_range_of_tendsto _ hz)
+    obtain ⟨M,hM⟩ := exists_nat_ge A
+    exact ⟨M,fun n => (hA _ (Set.mem_range_self n)).trans hM⟩
+  obtain ⟨M,K,b₀,hM⟩ := fixed_prefix_bound hb
+  let E : ℝ := ∑' i : ℕ, (primeAt (i+2) : ℝ)^(-(7/4):ℝ)
+  obtain ⟨X,L,hX,hKL,hL,hlarge⟩ := exists_large_pair_block K M E
+  obtain ⟨b,t,hb',ht,hlower,hab⟩ := finite_extension_lower (b₀ := b₀) hX hKL hL (E := E) rfl
+  exact (hlarge.trans_le hlower).not_ge (evaluation_growth_upper ht (hM b hb') hab)

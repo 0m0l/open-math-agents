@@ -294,38 +294,8 @@ section
 namespace FelixDisk
 open Real OMA.S_mo_163893
 
-/-- A shoelace sum on a path. For a polygon the last point repeats the first. -/
-noncomputable def signedPolygonArea {n : ℕ} (p : Fin (n+1) → Point) : ℝ :=
-  (∑ i : Fin n, (p i.castSucc 0 * p i.succ 1 - p i.castSucc 1 * p i.succ 0))/2
-
 /-- Polar coordinates in the Euclidean plane of the original packing question. -/
 noncomputable def polarPoint (r a : ℝ) : Point := !₂[r*cos a, r*sin a]
-
-private theorem det_polar (r s a b : ℝ) :
-    polarPoint r a 0 * polarPoint s b 1 - polarPoint r a 1 * polarPoint s b 0 =
-    (r*s)*sin (b-a) := by
-  change r*cos a*(s*sin b) - r*sin a*(s*cos b) = _
-  rw [sin_sub]
-  ring
-
-/-- A single increasing angular turn bounds the area, even with radii below one. -/
-theorem area_of_angular_turn {n : ℕ} (hn : 3 ≤ n)
-    (r a : Fin (n+1) → ℝ) (hr : ∀ i, r i ∈ Set.Icc 0 1)
-    (ha : Monotone a) (hclose : a (Fin.last n) = a 0 + 2*π) :
-    |signedPolygonArea (fun i => polarPoint (r i) (a i))| ≤ regularArea n := by
-  let g := fun i : Fin n => a i.succ - a i.castSucc
-  let w := fun i : Fin n => r i.castSucc * r i.succ
-  have hg (i : Fin n) : 0 ≤ g i := sub_nonneg.mpr (ha Fin.castSucc_lt_succ.le)
-  have hw (i : Fin n) : w i ∈ Set.Icc 0 1 :=
-    ⟨mul_nonneg (hr _).1 (hr _).1, mul_le_one₀ (hr _).2 (hr _).1 (hr _).2⟩
-  have hsum : ∑ i, g i = 2*π := by
-    unfold g
-    rw [Finset.sum_sub_distrib]
-    linarith [Fin.sum_univ_succ a, Fin.sum_univ_castSucc a, hclose]
-  have h := weighted_gaps hn g w hg hw hsum
-  unfold signedPolygonArea
-  simp only [det_polar, abs_div, abs_of_pos (show (0:ℝ)<2 by norm_num)]
-  exact (div_le_iff₀ (by norm_num)).mpr (by simpa [w,g,mul_comm] using h)
 
 private noncomputable def asComplex (p : Point) : ℂ := ⟨p 0, p 1⟩
 
@@ -342,64 +312,6 @@ theorem polar_recover (p : Point) : polarPoint ‖p‖ (pointAngle p) = p := by
     rw [← norm_asComplex, Complex.norm_mul_cos_arg]
   · change ‖p‖ * sin (asComplex p).arg = (asComplex p).im
     rw [← norm_asComplex, Complex.norm_mul_sin_arg]
-
-private theorem polar_periodic (r a : ℝ) : polarPoint r (a+2*π) = polarPoint r a := by
-  ext i
-  fin_cases i <;> simp [polarPoint, Real.sin_add_two_pi, Real.cos_add_two_pi]
-
-/-- Close a path of vertices by appending its first vertex. -/
-noncomputable def closeVertices {n : ℕ} [NeZero n] (p : Fin n → Point) : Fin (n+1) → Point :=
-  Fin.snoc p (p 0)
-
-/-- Points of the disk listed in nondecreasing polar angle, including repeated angles
-and configurations contained in a semicircle, satisfy the regular polygon bound. -/
-theorem area_ordered_disk {n : ℕ} [NeZero n] (hn : 3 ≤ n) (p : Fin n → Point)
-    (hp : ∀ i, ‖p i‖ ≤ 1) (ho : Monotone (pointAngle ∘ p)) :
-    |signedPolygonArea (closeVertices p)| ≤ regularArea n := by
-  let a : Fin (n+1) → ℝ := Fin.snoc (pointAngle ∘ p) (pointAngle (p 0) + 2*π)
-  let r : Fin (n+1) → ℝ := Fin.snoc (fun i => ‖p i‖) ‖p 0‖
-  have hr (i : Fin (n+1)) : r i ∈ Set.Icc 0 1 := by
-    refine Fin.lastCases ?_ (fun j => ?_) i
-    · simpa [r] using And.intro (norm_nonneg (p 0)) (hp 0)
-    · simpa [r] using And.intro (norm_nonneg (p j)) (hp j)
-  have ha : Monotone a := by
-    intro i j hij
-    revert hij
-    refine Fin.lastCases ?_ (fun k => ?_) j
-    · refine Fin.lastCases ?_ (fun k => ?_) i
-      · intro _
-        exact le_rfl
-      · intro _
-        simp only [a,Fin.snoc_castSucc,Fin.snoc_last,Function.comp_apply,pointAngle]
-        linarith [Complex.arg_le_pi (asComplex (p k)), Complex.neg_pi_lt_arg (asComplex (p 0))]
-    · refine Fin.lastCases ?_ (fun l => ?_) i
-      · intro h
-        exact False.elim ((Fin.castSucc_lt_last k).not_ge h)
-      · intro h
-        simp only [a,Fin.snoc_castSucc]
-        exact ho (Fin.castSucc_le_castSucc_iff.mp h)
-  have ha0 : a 0 = pointAngle (p 0) := by
-    have he : (0:Fin (n+1)) = (0:Fin n).castSucc := Fin.ext rfl
-    rw [he]
-    simp [a]
-  have hclose : a (Fin.last n) = a 0+2*π := by simp [a,ha0]
-  have he : closeVertices p = fun i => polarPoint (r i) (a i) := by
-    funext i
-    refine Fin.lastCases ?_ (fun j => ?_) i
-    · simp [closeVertices, a, r, polar_periodic, polar_recover]
-    · simp [closeVertices, a, r, polar_recover]
-  rw [he]
-  exact area_of_angular_turn hn r a hr ha hclose
-
-/-- Polar-angle sorting produces the usual counterclockwise cyclic ordering on the
-unit circle, and a radial ordering for arbitrary disk points. -/
-noncomputable def angleSort {n : ℕ} (p : Fin n → Point) : Equiv.Perm (Fin n) :=
-  Tuple.sort (pointAngle ∘ p)
-
-theorem area_sorted_disk {n : ℕ} [NeZero n] (hn : 3 ≤ n) (p : Fin n → Point)
-    (hp : ∀ i, ‖p i‖ ≤ 1) :
-    |signedPolygonArea (closeVertices (p ∘ angleSort p))| ≤ regularArea n := by
-  exact area_ordered_disk hn _ (fun i => hp _) (Tuple.monotone_sort (pointAngle ∘ p))
 
 end FelixDisk
 end
@@ -726,38 +638,6 @@ theorem markedSeed_compatible {N : ℕ} (s : Finset (Fin N)) (w : Fin N → Fin 
       exact hsingle _ _
 
 def polygonCorners (n : ℕ) : Finset Point := univ.image (regularVertex n)
-
-theorem prepared_complex {N : ℕ} {A t : ℝ} (hA : A ∈ packingAreas N) (ht : 0 < t) (ht1 : t < 1) :
-    ∃ (n : ℕ) (s : Finset (Fin N)) (w : Fin N → Fin 3 → Point) (K : SimplicialComplex ℝ Point),
-      3 ≤ n ∧ K.faces.Finite ∧
-      (∀ i ∈ s, 0 < triangleArea (w i) ∧ triangleVerts (w i) ∈ K.faces ∧
-        convexHull ℝ (range (w i)) ⊆ interior (regularHull n)) ∧
-      (∀ j : Fin n, regularVertex n j ∈ K.vertices) ∧
-      K.vertices = (vertexCloud s w (polygonCorners n) : Set Point) ∧
-      (∀ u : Finset Point, u.Nonempty → u ⊆ vertexCloud s w (polygonCorners n) → Independent u →
-        (∀ f ∈ K.faces, Fits u f) → u ∈ K.faces) ∧ ∑ i ∈ s, triangleArea (w i) = t^2*A := by
-  obtain ⟨n,s,w,hn,hpos,hinc,hdis,hsum⟩ := prepare_in_regular_polygon hA ht ht1
-  let B := polygonCorners n
-  have hfree (b : Point) (hb : b ∈ B) (i) (hi : i ∈ s) : b ∉ convexHull ℝ (range (w i)) := by
-    obtain ⟨j,_,rfl⟩ := mem_image.mp hb
-    intro hc
-    have h := interior_mono (regularHull_subset_closedDisk n) (hinc i hi hc)
-    simp [interior_closedBall (0:Point) one_ne_zero,norm_regularVertex] at h
-  obtain ⟨K,hfin,hmark,hvertex,hmax⟩ := maximal_geometric_complex
-    _ _ (markedSeed_compatible s w B hpos hdis hfree)
-  have seed1 (x) (hx : x ∈ vertexCloud s w B) : x ∈ K.vertices := by
-    obtain ⟨u,hu,hx⟩ := mem_biUnion.mp hx
-    exact K.down_closed (hmark u hu ⟨x,hx⟩) (Finset.singleton_subset_iff.mpr hx) (singleton_nonempty _)
-  refine ⟨n,s,w,K,hn,hfin,?_,?_,?_,hmax,hsum⟩
-  · intro i hi
-    refine ⟨hpos i hi,hmark _ (mem_union_left _ (mem_image_of_mem _ hi)) ?_,hinc i hi⟩
-    exact ⟨w i 0,mem_image_of_mem _ (mem_univ 0)⟩
-  · intro j
-    apply seed1
-    exact mem_biUnion.mpr ⟨{regularVertex n j},mem_union_right _
-      (mem_image_of_mem _ (mem_image_of_mem _ (mem_univ j))),mem_singleton_self _⟩
-  · ext x
-    exact ⟨fun hx => hvertex {x} hx (mem_singleton_self _),seed1 x⟩
 
 end
 end FelixDisk.Subdivision
@@ -1542,10 +1422,6 @@ theorem color_triangle (a b c : Fin 3) :
     changes a b c = 2 * (1 - mono a b c) + |faceSign a b c| := by
   fin_cases a <;> fin_cases b <;> fin_cases c <;> decide
 
-theorem sign_reversed (a b c : Fin 3) :
-    faceSign a c b = -(faceSign a b c) := by
-  fin_cases a <;> fin_cases b <;> fin_cases c <;> decide
-
 theorem all_face_signs_nonneg {F : Type*} [Fintype F]
     (A B C : F → Fin 3) (vertices monoEdges crossEdges : ℕ)
     (euler : (vertices : ℤ) + Fintype.card F = 1 + monoEdges + crossEdges)
@@ -1628,17 +1504,6 @@ def circulation {F E : Type*} [Fintype E] (inc : F → E → ℝ) :
   toFun x f := ∑ e, inc f e * x e
   map_add' x y := by ext f; simp [mul_add,Finset.sum_add_distrib]
   map_smul' a x := by ext f; simp [Finset.mul_sum,mul_left_comm]
-
-theorem circulation_surj {F E : Type*} [Fintype F] [Fintype E] [DecidableEq F]
-    (inc : F → E → ℝ) (test : F → E → ℝ)
-    (h : ∀ f g, ∑ e, inc f e * test g e = if f=g then 1 else 0) :
-    Function.Surjective (circulation inc) := by
-  classical
-  intro x
-  refine ⟨∑ g, x g • test g,?_⟩
-  rw [map_sum]
-  ext f
-  simp [Finset.sum_apply,circulation,map_smul,h,mul_ite]
 
 end
 end FelixDisk.Planar
@@ -3772,20 +3637,6 @@ theorem edge_left_face {W : Finset Point} {K : SimplicialComplex ℝ Point}
       nlinarith [mul_pos H.1 huy]
     exact hlt.not_ge (hmaxSlope v hT)
 
-/-- The same incidence criterion on the right of a directed edge. -/
-theorem edge_right_face {W : Finset Point} {K : SimplicialComplex ℝ Point}
-    (hW : K.vertices=(W:Set Point)) (gp : GeneralPosition W)
-    (hmax : ∀u:Finset Point,u.Nonempty → u⊆W → Independent u → (∀f∈K.faces,Fits u f) → u∈K.faces)
-    {o a:Point} (ha:a∈W) (ed : supportEdge K o a) (neg : ∃p∈W,Ray.side o a p<0) :
-    ∃j∈W, Ray.side o a j<0 ∧ ({o,a,j}:Finset Point)∈K.faces := by
-  have flip (p : Point) : Ray.side a o p = -Ray.side o a p := by unfold Ray.side;ring
-  obtain ⟨p,hp,hn⟩ := neg
-  obtain ⟨j,hj,hpos,ht⟩ := edge_left_face hW gp hmax ha
-    (show supportEdge K a o from ⟨ed.1.symm,by rw [Finset.pair_comm];exact ed.2⟩)
-    ⟨p,hp,by rw [flip];linarith⟩
-  rw [flip] at hpos
-  exact ⟨j,hj,by linarith,by simpa only [Finset.insert_comm] using ht⟩
-
 end
 end FelixDisk.Ear
 end
@@ -4001,8 +3852,6 @@ open Set Finset Geometry OMA.S_mo_163893
 open scoped Classical
 noncomputable section
 variable {W : Finset Point} {K : SimplicialComplex ℝ Point} {H : Type*}
-
-def clockRim (outer : H → ↥W × ↥W) (h : H) := (outer h).swap
 
 theorem all_darts_injective (gp : GeneralPosition W) (outer : H → ↥W × ↥W)
     (oinj : Function.Injective outer)
@@ -4510,19 +4359,6 @@ open Set Finset Geometry OMA.S_mo_163893
 open scoped Classical
 noncomputable section
 
-theorem maximal_complex_weights {W : Finset Point} {K : SimplicialComplex ℝ Point}
-    (hW : K.vertices=(W:Set Point)) (gp : GeneralPosition W)
-    (hmax : ∀u : Finset Point,u.Nonempty → u⊆W → Independent u → (∀f∈K.faces,Fits u f) → u∈K.faces)
-    (B : Finset ↥W) (inside : ∀i∉B, (i:Point)∈interior (convexHull ℝ (W:Set Point))) :
-    ∃ w : ↥W → ↥W → ℝ, (∀ i,∑ j,w i j=1) ∧ (∀ i j,0≤w i j) ∧
-      (∀ i∉B,∀ j,0<w i j → ({(i:Point),(j:Point)} : Finset Point)∈K.faces) ∧
-      (∀ i,∃ b∈B, Relation.ReflTransGen (fun i j => 0<w i j) i b) ∧
-      (∀ i∉B, (i:Point)=∑ j,w i j • (j:Point)) := by
-  apply forest_weights B _ inside
-  rintro i _ L ⟨p,hp⟩
-  obtain ⟨j,hj,he,hlt⟩ := Ear.improving_neighbor hW gp hmax L.toLinearMap i.prop ⟨p,p.prop,hp⟩
-  exact ⟨⟨j,hj⟩,he,hlt⟩
-
 end
 end FelixDisk.Subdivision
 end
@@ -4986,12 +4822,6 @@ noncomputable def pt (x y : ℝ) : Point := !₂[x,y]
 noncomputable def vertices (h : ℝ → ℝ) (a b c : ℝ) : Fin 3 → Point :=
   ![pt a (h a),pt b (h b),pt c (h c)]
 
-theorem line_left {a b : ℝ} (hab : a<b) (u v : ℝ) : line a b u v a = u := by
-  unfold line; field_simp [sub_ne_zero.mpr hab.ne']; ring
-
-theorem line_right {a b : ℝ} (hab : a<b) (u v : ℝ) : line a b u v b = v := by
-  unfold line; field_simp [sub_ne_zero.mpr hab.ne']; ring
-
 theorem line_cont (a b u v : ℝ) : Continuous (line a b u v) := by unfold line; fun_prop
 
 theorem line_integral {a b : ℝ} (hab : a<b) (u v : ℝ) :
@@ -5422,90 +5252,6 @@ noncomputable def tri (u t v : ℝ) := triangleArea ![unitPoint u,unitPoint t,un
 theorem unit_period (t : ℝ) : unitPoint (t+2*π) = unitPoint t := by
   simp [unitPoint]
 
-theorem tri_cycle (u t v : ℝ) : tri u t v = tri t v u := by
-  unfold tri triangleArea
-  change |(cos t-cos u)*(sin v-sin u)-(sin t-sin u)*(cos v-cos u)|/2 =
-      |(cos v-cos t)*(sin u-sin t)-(sin v-sin t)*(cos u-cos t)|/2
-  congr 2;ring
-
-private theorem angle_cos {u t v : ℝ} (hu : u ≤ t) (hv : t ≤ v) (hspan : v-u ≤ 2*π) :
-    cos ((v-u)/2) ≤ cos (t-(u+v)/2) := by
-  rw [←cos_abs (t-(u+v)/2)]
-  exact cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith)
-    (abs_le.mpr ⟨by linarith,by linarith⟩)
-
-theorem tri_angle {u t v : ℝ} (hu : u ≤ t) (hv : t ≤ v) (hspan : v-u ≤ 2*π) :
-    tri u t v = sin ((v-u)/2)*(cos (t-(u+v)/2)-cos ((v-u)/2)) := by
-  let w := (v-u)/2
-  have hw : 0 ≤ sin w := sin_nonneg_of_nonneg_of_le_pi (by dsimp [w];linarith) (by dsimp [w];linarith)
-  have hcoef := angle_cos hu hv hspan
-  have hdet : (cos t-cos u)*(sin v-sin u)-(sin t-sin u)*(cos v-cos u) =
-      sin (t-u)+sin (v-t)-sin (v-u) := by simp only [sin_sub];ring
-  have hsum : sin (t-u)+sin (v-t) = 2*sin w*cos (t-(u+v)/2) := by
-    rw [Real.sin_add_sin]
-    rw [show ((t-u)+(v-t))/2=w by dsimp [w];ring, show ((t-u)-(v-t))/2=t-(u+v)/2 by ring]
-  have htw : sin (v-u) = 2*sin w*cos w := by
-    rw [show v-u=2*w by dsimp [w];ring, sin_two_mul]
-  change |(cos t-cos u)*(sin v-sin u)-(sin t-sin u)*(cos v-cos u)|/2 = _
-  rw [hdet,hsum,htw,abs_of_nonneg (by nlinarith [mul_nonneg hw (sub_nonneg.mpr hcoef)])]
-  dsimp [w];ring
-
-/-- On any segment of the arc opposite a fixed chord, at least one end gives an
-inscribed triangle no larger than that of a specified intermediate point. -/
-theorem slide_to_end {u l t r v : ℝ} (hul : u ≤ l) (hlt : l ≤ t) (htr : t ≤ r)
-    (hrv : r ≤ v) (hspan : v-u ≤ 2*π) :
-    tri u l v ≤ tri u t v ∨ tri u r v ≤ tri u t v := by
-  have ht := htr.trans hrv
-  have hu := hul.trans hlt
-  have hw : 0 ≤ sin ((v-u)/2) := sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
-  rw [tri_angle hul (hlt.trans ht) hspan,tri_angle hu ht hspan,
-    tri_angle (hu.trans htr) hrv hspan]
-  rcases le_total t ((u+v)/2) with h|h
-  · left
-    apply mul_le_mul_of_nonneg_left _ hw
-    apply sub_le_sub_right
-    rw [←cos_neg (l-(u+v)/2),←cos_neg (t-(u+v)/2)]
-    exact cos_le_cos_of_nonneg_of_le_pi (by linarith) (by linarith) (by linarith)
-  · right
-    apply mul_le_mul_of_nonneg_left _ hw
-    apply sub_le_sub_right
-    exact cos_le_cos_of_nonneg_of_le_pi (by linarith) (by linarith) (by linarith)
-
-private theorem tri_period1 (s t v : ℝ) : tri (s+2*π) t v = tri s t v := by unfold tri;rw [unit_period]
-private theorem tri_period2 (s t v : ℝ) : tri s (t+2*π) v = tri s t v := by unfold tri;rw [unit_period]
-private theorem tri_period3 (s t v : ℝ) : tri s t (v+2*π) = tri s t v := by unfold tri;rw [unit_period]
-
-/-- Among three consecutive vertices of a cyclic polygon one can find an ear
-whose area is at most the area of any designated three of its vertices.
-Angles are lifted monotonically to ℤ, with a turn of 2π after m vertices. -/
-theorem ear_le_triangle {m : ℤ} (_hm : 3 ≤ m) (θ : ℤ → ℝ) (ht : Monotone θ)
-    (hp : ∀ n, θ (n+m)=θ n+2*π) {i j k : ℤ} (hij : i < j) (hjk : j < k) (hk : k < i+m) :
-    ∃ n : ℤ, tri (θ n) (θ (n+1)) (θ (n+2)) ≤ tri (θ i) (θ j) (θ k) := by
-  have slide {a b c : ℤ} (hab : a < b) (hbc : b < c) (hspan : c ≤ a+m) :
-      tri (θ a) (θ (a+1)) (θ c) ≤ tri (θ a) (θ b) (θ c) ∨
-      tri (θ a) (θ (c-1)) (θ c) ≤ tri (θ a) (θ b) (θ c) := by
-    have h := ht hspan
-    rw [hp] at h
-    exact slide_to_end (ht (by omega : a ≤ a+1)) (ht (by omega : a+1 ≤ b))
-      (ht (by omega : b ≤ c-1)) (ht (by omega : c-1 ≤ c)) (by linarith)
-  have adjacent (a s : ℤ) (h : a+1 < s) (h' : s < a+m) :
-      ∃ n : ℤ, tri (θ n) (θ (n+1)) (θ (n+2)) ≤ tri (θ a) (θ (a+1)) (θ s) := by
-    have hget := slide (a:=a+1) (b:=s) (c:=a+m) h h' (by omega)
-    rw [show a+1+1=a+2 by omega,hp a,tri_period3,tri_period3,tri_period3] at hget
-    rw [tri_cycle (θ a) (θ (a+1)) (θ s)]
-    rcases hget with hh|hh
-    · exact ⟨a, (tri_cycle (θ a) (θ (a+1)) (θ (a+2))).le.trans hh⟩
-    · rw [show a+m-1=(a-1)+m by omega,hp,tri_period2] at hh
-      refine ⟨a-1,?_⟩
-      rw [show a-1+1=a by omega,show a-1+2=a+1 by omega]
-      exact (tri_cycle (θ (a+1)) (θ (a-1)) (θ a)).symm.le.trans hh
-  rcases slide hij hjk hk.le with h|h
-  · obtain ⟨n,hn⟩ := adjacent i k (by omega) hk
-    exact ⟨n,hn.trans h⟩
-  · obtain ⟨n,hn⟩ := adjacent (k-1) (i+m) (by omega) (by omega)
-    rw [show k-1+1=k by omega,hp i,tri_period3] at hn
-    exact ⟨n,hn.trans ((tri_cycle (θ i) (θ (k-1)) (θ k)).symm.le.trans h)⟩
-
 end FelixDisk.Cap
 end
 
@@ -5747,68 +5493,6 @@ namespace FelixDisk.Cap
 open Set Real Finset
 open OMA.S_mo_163893
 
-private theorem angle_arc {R x : ℝ} (hR : R∈Icc (0:ℝ) 1) (hx : x∈Icc (-R) R) :
-    pointAngle (pt (-x) (arc x)) = arccos (-x) := by
-  let z : ℂ := ⟨-x,arc x⟩
-  have h := arc_circle hR hx
-  have hn : ‖z‖=1 := by
-    rw [Complex.norm_def,Complex.normSq_apply]
-    change √((-x)*(-x)+arc x*arc x)=1
-    rw [show (-x)*(-x)+arc x*arc x=1 by nlinarith];simp
-  change z.arg=arccos (-x)
-  rw [Complex.arg_of_im_nonneg_of_ne_zero (Real.sqrt_nonneg _) (by
-    intro he;rw [he,norm_zero] at hn; norm_num at hn),hn,div_one]
-
-private theorem norm_arc {R x : ℝ} (hR : R∈Icc (0:ℝ) 1) (hx : x∈Icc (-R) R) :
-    ‖pt (-x) (arc x)‖ = 1 := by
-  rw [EuclideanSpace.norm_eq]
-  have h := arc_circle hR hx
-  simp only [Fin.sum_univ_two,pt,Matrix.cons_val_zero,Matrix.cons_val_one,Matrix.cons_val_fin_one,
-    Real.norm_eq_abs,sq_abs,neg_sq]
-  rw [h,Real.sqrt_one]
-
-/-- The exact disk upper bound holds for every packing whose ordered vertices
-lie on the boundary arc of a common minor circular segment, including a semicircle. -/
-theorem unit_cap_regular {k : ℕ} (hk : 0<k) {R : ℝ} (hR : R ∈ Icc (0:ℝ) 1)
-    (a b c : Fin k → ℝ) (ha : ∀ i,-R ≤ a i) (hab : ∀ i,a i < b i)
-    (hbc : ∀ i,b i < c i) (hc : ∀ i,c i ≤ R)
-    (hd : Pairwise (fun i j => Disjoint (interior (convexHull ℝ (range (vertices arc (a i) (b i) (c i)))))
-      (interior (convexHull ℝ (range (vertices arc (a j) (b j) (c j))))))) :
-    (∑ i, triangleArea (vertices arc (a i) (b i) (c i))) ≤ regularArea (k+2) := by
-  obtain ⟨q,hq,q0,ql,qr,_,harea⟩ := unit_cap_packing hR a b c ha hab hbc hc hd
-  let v (i : Fin (k+2)) := pt (-q i.val) (arc (q i.val))
-  have ho : Monotone (pointAngle ∘ v) := by
-    intro i j hij
-    change pointAngle (pt _ _) ≤ pointAngle (pt _ _)
-    rw [angle_arc hR (qr i).1,angle_arc hR (qr j).1]
-    exact antitone_arccos (neg_le_neg (hq hij))
-  have hh := area_ordered_disk (n:=k+2) (by omega) v (fun i => (norm_arc hR (qr i).1).le) ho
-  let E (j : Fin (k+2)) := closeVertices v j.castSucc 0 * closeVertices v j.succ 1 -
-    closeVertices v j.castSucc 1 * closeVertices v j.succ 0
-  let D (j : ℕ) := q (j+1)*arc (q j)-q j*arc (q (j+1))
-  have e (i : Fin (k+1)) : E i.castSucc=D i.val := by
-    have hf : i.castSucc.succ=i.succ.castSucc := Fin.ext rfl
-    dsimp only [E,closeVertices]
-    rw [hf,Fin.snoc_castSucc,Fin.snoc_castSucc]
-    change (-q i.val)*arc (q (i.val+1)) - arc (q i.val)*(-q (i.val+1)) = _
-    dsimp [D];ring
-  have el : E (Fin.last (k+1)) = -arc R*(2*R) := by
-    dsimp only [E,closeVertices]
-    rw [Fin.snoc_castSucc]
-    have hf : (Fin.last (k+1)).succ = Fin.last (k+2) := Fin.ext rfl
-    rw [hf,Fin.snoc_last]
-    change (-q (k+1))*arc (q 0)-arc (q (k+1))*(-q 0) = _
-    rw [q0,ql];simp [arc];ring
-  have hsho : signedPolygonArea (closeVertices v) =
-      ((∑ j ∈ Finset.range (k+1), D j)-arc R*(2*R))/2 := by
-    change (∑ j, E j)/2=_
-    rw [Fin.sum_univ_castSucc,el]
-    simp_rw [e]
-    rw [Fin.sum_univ_eq_sum_range D]
-    ring
-  rw [←hsho] at harea
-  exact harea.trans ((le_abs_self _).trans hh)
-
 end FelixDisk.Cap
 end
 
@@ -5877,42 +5561,6 @@ theorem sorted_cap_data {k : ℕ} {R : ℝ}
   intro i j hij
   rw [hs,hs]
   exact hd hij
-
-private theorem sorted_nonzero {k : ℕ} (hk : 0<k) {R : ℝ} (hR : R∈Icc (0:ℝ) 1)
-    (v : Fin k → Fin 3 → Point) (hx : ∀ i j, v i j 0 ∈ Icc (-R) R) (hy : ∀ i j, v i j 1 = arc (v i j 0))
-    (pos : ∀ i, triangleArea (v i) ≠ 0)
-    (hd : Pairwise (fun i j => Disjoint (interior (convexHull ℝ (Set.range (v i))))
-      (interior (convexHull ℝ (Set.range (v j)))))) :
-    (∑ i, triangleArea (v i)) ≤ regularArea (k+2) := by
-  obtain ⟨a,b,c,ha,hab,hbc,hc,hdis,harea⟩ := sorted_cap_data v hx hy pos hd
-  simpa only [harea] using unit_cap_regular hk hR a b c ha hab hbc hc hdis
-
-/-- Full upper bound for arbitrarily labeled packing slots in a minor circular
-segment. Repeated vertices and zero-area triangles are allowed. -/
-theorem boundary_cap_regular {k : ℕ} {R : ℝ} (hR : R∈Icc (0:ℝ) 1)
-    (v : Fin k → Fin 3 → Point) (hx : ∀ i j, v i j 0 ∈ Icc (-R) R) (hy : ∀ i j, v i j 1 = arc (v i j 0))
-    (hd : Pairwise (fun i j => Disjoint (interior (convexHull ℝ (Set.range (v i))))
-      (interior (convexHull ℝ (Set.range (v j)))))) :
-    (∑ i, triangleArea (v i)) ≤ regularArea (k+2) := by
-  classical
-  let s : Finset (Fin k) := univ.filter fun i => triangleArea (v i) ≠ 0
-  let e := s.equivFin.symm
-  have hs (i : Fin s.card) : triangleArea (v (e i).val) ≠ 0 := (mem_filter.mp (e i).property).2
-  have he : (∑ i : Fin s.card, triangleArea (v (e i).val)) = ∑ i : Fin k, triangleArea (v i) := by
-    rw [e.sum_comp (fun z : s => triangleArea (v z.val)),Finset.sum_coe_sort s (fun i => triangleArea (v i))]
-    exact Finset.sum_subset (subset_univ s) (fun i _ hi => by simpa [s] using hi)
-  rw [←he]
-  have hc : s.card ≤ k := (card_le_univ s).trans_eq (Fintype.card_fin k)
-  apply le_trans _ (regularArea_mono (n:=s.card+2) (by omega) (by omega : s.card+2≤k+2))
-  by_cases hpos : 0<s.card
-  · exact sorted_nonzero hpos hR (fun i => v (e i).val) (fun i => hx (e i).val)
-      (fun i => hy (e i).val) hs (fun i j hij => hd (by
-        intro h
-        exact hij (e.injective (Subtype.ext h))))
-  · have h0 : s.card=0 := by omega
-    have emp : IsEmpty (Fin s.card) := ⟨fun i => by have := i.isLt;omega⟩
-    rw [Finset.sum_of_isEmpty,h0]
-    norm_num [regularArea,Real.sin_pi]
 
 end FelixDisk.Cap
 end
@@ -6058,53 +5706,6 @@ namespace FelixDisk.Cap
 open Real
 open OMA.S_mo_163893
 
-def nextIndex {m : ℕ} (i : Fin m) (n : ℕ) : Fin m :=
-  ⟨(i.val+n)%m, Nat.mod_lt _ (by have := i.isLt;omega)⟩
-
-/-- In a polygon given by a finite cyclically sorted array of unit-circle
-vertices, every triangle of vertices bounds the area of some consecutive ear. -/
-theorem finite_ear {m : ℕ} (hm : 3 ≤ m) (α : Fin m → ℝ) (hmono : Monotone α)
-    (hwidth : ∀ i j, α i ≤ α j + 2*π) {i j k : Fin m} (hij : i<j) (hjk : j<k) :
-    ∃ n : Fin m, tri (α n) (α (nextIndex n 1)) (α (nextIndex n 2)) ≤ tri (α i) (α j) (α k) := by
-  have hm' : (0:ℤ) < m := by omega
-  let w (n : ℤ) : Fin m := ⟨(n % m).toNat,by
-    have hh := Int.emod_lt_of_pos n hm'
-    have h0 := Int.emod_nonneg n hm'.ne'
-    omega⟩
-  let θ (n : ℤ) := α (w n) + ((n/(m:ℤ):ℤ):ℝ)*(2*π)
-  have hw (n : ℤ) : (((w n).val:ℕ):ℤ)=n % m := Int.toNat_of_nonneg (Int.emod_nonneg n hm'.ne')
-  have wid (s : Fin m) : w (s.val:ℤ)=s := by
-    apply Fin.ext; change ((s.val:ℤ)%m).toNat=s.val
-    rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast s.isLt)];simp
-  have hwadd (n : ℤ) (t : ℕ) : w (n+(t:ℤ)) = nextIndex (w n) t := by
-    apply Fin.ext
-    apply Int.ofNat_inj.mp
-    rw [hw,show ((nextIndex (w n) t).val:ℤ) = (((w n).val:ℤ)+t)%m by simp [nextIndex]]
-    rw [hw,Int.emod_add_emod]
-  have hθ : Monotone θ := by
-    intro a b hab
-    rcases (Int.ediv_le_ediv hm' hab).eq_or_lt with he|he
-    · have e := Int.emod_add_mul_ediv a (m:ℤ)
-      rw [he] at e
-      have h := Int.emod_add_mul_ediv b (m:ℤ)
-      have hww : w a ≤ w b := by change (a%(m:ℤ)).toNat ≤ (b%(m:ℤ)).toNat;omega
-      dsimp only [θ];rw [he];linarith [hmono hww]
-    · have h : ((a/(m:ℤ):ℤ):ℝ)+1 ≤ ((b/(m:ℤ):ℤ):ℝ) := by exact_mod_cast (show a/m+1 ≤ b/m by omega)
-      change α (w a)+_*_ ≤ α (w b)+_*_
-      nlinarith [hwidth (w a) (w b),mul_le_mul_of_nonneg_right h (show 0 ≤ 2*π by positivity)]
-  have hperiod (n : ℤ) : θ (n+m)=θ n+2*π := by
-    have hwm : w (n+m) = w n := by apply Fin.ext;change ((n+m)%(m:ℤ)).toNat=(n%m).toNat;simp
-    simp only [θ,hwm,Int.add_ediv_of_dvd_right (dvd_refl (m:ℤ)),Int.ediv_self hm'.ne',Int.cast_add,Int.cast_one];ring
-  have hu (a : ℤ) : unitPoint (θ a)=unitPoint (α (w a)) := by
-    simp [θ,unitPoint,cos_add_int_mul_two_pi,sin_add_int_mul_two_pi]
-  obtain ⟨n,hn⟩ := ear_le_triangle (m:=(m:ℤ)) (by exact_mod_cast hm) θ hθ hperiod
-    (i:=(i.val:ℤ)) (j:=(j.val:ℤ)) (k:=(k.val:ℤ)) (by exact_mod_cast hij) (by exact_mod_cast hjk)
-    (by have := i.isLt; have := k.isLt; omega)
-  refine ⟨w n,?_⟩
-  unfold tri at hn ⊢
-  simp only [hu,wid] at hn
-  simpa only [show n+1 = n+((1:ℕ):ℤ) by rfl,show n+2 = n+((2:ℕ):ℤ) by rfl,hwadd] using hn
-
 end FelixDisk.Cap
 end
 
@@ -6143,81 +5744,6 @@ theorem sum_merged {m : ℕ} (hm : 4 ≤ m) (g : Fin m → ℝ)
   simp only [one_mul] at hg
   rw [hsum,add_term,hc] at hg
   linarith [le_abs_self ((∑ i, sin (g i))-sin (g a)-sin (g b)+sin (g a+g b))]
-
-noncomputable def circleGap {m : ℕ} (α : Fin m → ℝ) (i : Fin m) : ℝ :=
-  α (nextIndex i 1) - α i + if i.val+1=m then 2*π else 0
-
-private theorem nextIndex_two {m : ℕ} (i : Fin m) :
-    nextIndex (nextIndex i 1) 1 = nextIndex i 2 := by
-  apply Fin.ext
-  simp only [nextIndex,Nat.mod_add_mod]
-
-private theorem next_ne {m : ℕ} (hm : 4 ≤ m) (i : Fin m) : i ≠ nextIndex i 1 := by
-  intro h
-  have hv := congrArg Fin.val h
-  change i.val=(i.val+1)%m at hv
-  by_cases hl : i.val+1 < m
-  · rw [Nat.mod_eq_of_lt hl] at hv;omega
-  · rw [show i.val+1=m by omega, Nat.mod_self] at hv;omega
-
-private theorem sin_gap {m : ℕ} (α : Fin m → ℝ) (i : Fin m) :
-    sin (circleGap α i) = sin (α (nextIndex i 1)-α i) := by
-  unfold circleGap
-  split <;> simp
-
-private theorem sin_gap_pair {m : ℕ} (α : Fin m → ℝ) (i : Fin m) :
-    sin (circleGap α i + circleGap α (nextIndex i 1)) = sin (α (nextIndex i 2)-α i) := by
-  unfold circleGap
-  rw [nextIndex_two]
-  generalize α (nextIndex i 2)=w, α (nextIndex i 1)=v, α i=u
-  split <;> split
-  · rw [show v-u+2*π+(w-v+2*π)=(w-u+2*π)+2*π by ring];simp
-  · rw [show v-u+2*π+(w-v+0)=(w-u)+2*π by ring];simp
-  · rw [show v-u+0+(w-v+2*π)=(w-u)+2*π by ring];simp
-  · congr 1;ring
-
-theorem circle_gap_sum {m : ℕ} (hm : 0 < m) (α : Fin m → ℝ) : ∑ i, circleGap α i = 2*π := by
-  let : NeZero m := ⟨by omega⟩
-  let ell : Fin m := ⟨m-1,by omega⟩
-  have one_eq : ∀ i : Fin m, (i.val+1=m) ↔ i=ell := by
-    intro i
-    constructor
-    · intro h;apply Fin.ext;dsimp [ell];omega
-    · rintro rfl;dsimp [ell];omega
-  have he : ∀i : Fin m, nextIndex i 1=i+1 := by
-    intro i;apply Fin.ext
-    simp [nextIndex, Fin.val_add]
-  simp only [circleGap,one_eq,he,Finset.sum_add_distrib,Finset.sum_sub_distrib]
-  have hh : (∑ x, α (x+1))=∑ x,α x := Equiv.sum_comp (Equiv.addRight (1 : Fin m)) α
-  simp [hh]
-
-private theorem circle_gap_nonneg {m : ℕ} (α : Fin m → ℝ) (hmono : Monotone α)
-    (hwidth : ∀ i j, α i ≤ α j+2*π) (i : Fin m) : 0≤circleGap α i := by
-  unfold circleGap
-  split_ifs with h
-  · linarith [hwidth i (nextIndex i 1)]
-  · have hl : i.val+1 < m := by omega
-    have hii : i≤nextIndex i 1 := by
-      change i.val≤(i.val+1)%m
-      rw [Nat.mod_eq_of_lt hl];omega
-    linarith [hmono hii]
-
-/-- Subtracting the area of any triangle of vertices of a cyclic unit polygon
-bounds its remaining area by that of the regular polygon with one fewer vertex. -/
-theorem polygon_minus_triangle {m : ℕ} (hm : 4 ≤ m) (α : Fin m → ℝ) (hmono : Monotone α)
-    (hwidth : ∀i j, α i ≤ α j+2*π) {i j k : Fin m} (hij : i < j) (hjk : j < k) :
-    (∑ l, sin (α (nextIndex l 1) - α l))/2 - tri (α i) (α j) (α k) ≤ regularArea (m-1) := by
-  obtain ⟨p,hp⟩ := finite_ear (by omega) α hmono hwidth hij hjk
-  have h := sum_merged hm (circleGap α) (circle_gap_nonneg α hmono hwidth)
-    (circle_gap_sum (by omega) α) (next_ne hm p)
-  rw [sin_gap_pair] at h
-  simp only [sin_gap,nextIndex_two] at h
-  have orient (u v w : ℝ) : sin (v-u)+sin (w-v)-sin (w-u) ≤ 2*tri u v w := by
-    change _ ≤ 2*(|(cos v-cos u)*(sin w-sin u)-(sin v-sin u)*(cos w-cos u)|/2)
-    have hdet : sin (v-u)+sin (w-v)-sin (w-u) =
-       (cos v-cos u)*(sin w-sin u)-(sin v-sin u)*(cos w-cos u) := by simp only [sin_sub];ring
-    rw [hdet];linarith [le_abs_self ((cos v-cos u)*(sin w-sin u)-(sin v-sin u)*(cos w-cos u))]
-  linarith [orient (α p) (α (nextIndex p 1)) (α (nextIndex p 2))]
 
 end FelixDisk.Cap
 end
@@ -6410,27 +5936,6 @@ theorem assigned_arc_packing {n : ℕ} (hn : 0 < n) {a b c : ℝ}
     (fun i j => u (e i j).val) (fun i j h => by simpa only [(e i j).property] using hu (e i j).val h)
     (fun i j => hpos _) (fun i j l h => hd (fun q => h ((e i).injective (Subtype.ext q))))
   simpa only [hsum (fun j => triangleArea (unitPoint ∘ u j)),hcard] using H
-
-theorem laminar_packing {n : ℕ} (hn : 0 < n) (a : ℝ) (l r : Fin n → ℝ) (hl : ∀i, a≤l i)
-    (hr : ∀i,r i≤a+2*π) (hlen : ∀i,r i-l i≤π)
-    (lam : ∀i j, r i≤l j ∨ r j≤l i ∨ (l i≤l j ∧ r j≤r i) ∨ (l j≤l i ∧ r i≤r j))
-    (u : Fin n → Fin 3 → ℝ) (hu : ∀i j,u i j∈Icc (l i) (r i))
-    (hpos : ∀i,triangleArea (unitPoint ∘ u i) ≠ 0)
-    (hd : Pairwise (fun i j => Disjoint (interior (convexHull ℝ (range (unitPoint ∘ u i))))
-      (interior (convexHull ℝ (range (unitPoint ∘ u j)))))) :
-    (∑i,triangleArea (unitPoint ∘ u i)) ≤ regularArea (n+2) := by
-  obtain ⟨b,c,h1,h2,h3,h4,h5,h6,divide⟩ := laminar_partition a l r hl hr hlen lam
-  let s : Fin 3 → ℝ := ![a,b,c]
-  let t : Fin 3 → ℝ := ![b,c,a+2*π]
-  have covered (i : Fin n) : ∃ z : Fin 3,∀ j,u i j∈Icc (s z) (t z) := by
-    rcases divide i with h|h|h
-    · exact ⟨0,fun j => ⟨(hl i).trans (hu i j).1,(hu i j).2.trans h⟩⟩
-    · exact ⟨1,fun j => ⟨h.1.trans (hu i j).1,(hu i j).2.trans h.2⟩⟩
-    · exact ⟨2,fun j => ⟨h.trans (hu i j).1,(hu i j).2.trans (hr i)⟩⟩
-  choose color hc using covered
-  exact (assigned_arc_packing hn (s:=s) (t:=t) rfl rfl
-    (fun i => by fin_cases i <;> first | exact h1 | exact h2 | exact h3)
-    (fun i => by fin_cases i <;> first | exact h4 | exact h5 | exact h6) color u hc hpos hd).2
 
 end FelixDisk.Cap
 end

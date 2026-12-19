@@ -1,695 +1,618 @@
 import OMAStatements.S_mo_416568
 
--- Problem: Mutual benefits of coding theory and the reconstruction conjecture
--- Upstream: formal-conjectures statements/mo-416568.lean:0 (declaration OMA.S_mo_416568.main)
--- Credit: @LeGenAI (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+namespace OMA.Mo416568
 
-/-! Part (i) of the target and the gluing lemma for part (ii). -/
+open S_mo_416568
+open Filter Finset
+open scoped Topology
 
-namespace OMA.P416568
+private lemma code_iff {n : ℕ} (G : Graph n) (i j : Fin n) :
+    code G i j = 1 ↔ G.Adj i j := by
+  classical
+  by_cases h : G.Adj i j <;> simp [code, SimpleGraph.adjMatrix_apply, h]
 
-open OMA.S_mo_416568
+private lemma iso_code {n : ℕ} {G H : Graph n} (e : G ≃g H) (i j : Fin n) :
+    code G i j = code H (e i) (e j) := by
+  classical
+  rcases em (G.Adj i j) with h | h
+  · rw [(code_iff G i j).2 h, (code_iff H _ _).2 (e.map_rel_iff.mpr h)]
+  · have hh : ¬ H.Adj (e i) (e j) := fun hh => h (e.map_rel_iff.mp hh)
+    simp [code, SimpleGraph.adjMatrix_apply, h, hh]
 
-/-! ### Words and graph isomorphisms -/
-
-lemma code_eq_one_iff {n : ℕ} (G : Graph n) (i j : Fin n) : code G i j = 1 ↔ G.Adj i j := by
-  unfold code
-  rw [SimpleGraph.adjMatrix_apply]
-  by_cases h : G.Adj i j
-  · simp [h]
-  · simp only [h, if_false, iff_false]
-    decide
-
-lemma code_eq_code_iff {n m : ℕ} (G : Graph n) (G' : Graph m) (i j : Fin n) (i' j' : Fin m) :
-    code G i j = code G' i' j' ↔ (G.Adj i j ↔ G'.Adj i' j') := by
-  have key : ∀ x y : ZMod 2, x = y ↔ (x = 1 ↔ y = 1) := by decide
-  rw [key, code_eq_one_iff, code_eq_one_iff]
-
-lemma iso_of_receives {n : ℕ} {G G' : Graph (n + 1)} {v v' : Fin (n + 1)} {W : Word n}
-    (h : Receives G v W) (h' : Receives G' v' W) : Nonempty (card G v ≃g card G' v') := by
-  obtain ⟨e, he⟩ := h
-  obtain ⟨e', he'⟩ := h'
-  refine ⟨⟨e.symm.trans e', fun {x y} => ?_⟩⟩
-  have h1 := he (e.symm x) (e.symm y)
-  rw [he' (e.symm x) (e.symm y), Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-    code_eq_code_iff] at h1
-  simpa [Equiv.trans_apply] using h1
-
-theorem part_one (n : ℕ) :
+/-- A common transmission is equivalent to an isomorphism of decks. -/
+private lemma deck_iff_decoder (n : ℕ) :
     DeckDetermines n ↔
       ∃ decode : (Fin (n + 1) → Word n) → Graph (n + 1),
         ∀ G W, FullTransmission G W → Nonempty (decode W ≃g G) := by
   classical
   constructor
-  · intro hD
-    refine ⟨fun W => if h : ∃ G, FullTransmission G W then h.choose else ⊥, ?_⟩
+  · intro hd
+    let decode (W : Fin (n + 1) → Word n) : Graph (n + 1) :=
+      if h : ∃ G, FullTransmission G W then h.choose else ⊥
+    refine ⟨decode, ?_⟩
     intro G W hG
-    have h : ∃ G, FullTransmission G W := ⟨G, hG⟩
-    simp only [dif_pos h]
-    obtain ⟨o0, h0⟩ := h.choose_spec
-    obtain ⟨o, ho⟩ := hG
-    apply hD
-    refine ⟨o0.symm.trans o, fun v => ?_⟩
-    have := iso_of_receives (h0 (o0.symm v)) (ho (o0.symm v))
-    simpa using this
-  · rintro ⟨decode, hdec⟩ G H ⟨e, he⟩
-    let ψ : ∀ v, card G v ≃g card H (e v) := fun v => (he v).some
-    let W : Fin (n + 1) → Word n := fun v => code (card G v)
-    have hG : FullTransmission G W := ⟨1, fun i => ⟨1, fun a b => rfl⟩⟩
+    let h : ∃ K, FullTransmission K W := ⟨G, hG⟩
+    have hD : FullTransmission (decode W) W := by
+      simpa only [decode, dif_pos h] using h.choose_spec
+    obtain ⟨p, hp⟩ := hD
+    obtain ⟨q, hq⟩ := hG
+    apply hd
+    refine ⟨p.symm.trans q, ?_⟩
+    intro v
+    obtain ⟨a, ha⟩ := hp (p.symm v)
+    obtain ⟨b, hb⟩ := hq (p.symm v)
+    have hcode (x y : Fin n) :
+        code (card (decode W) v) x y =
+          code (card G ((p.symm.trans q) v)) ((a.symm.trans b) x) ((a.symm.trans b) y) := by
+      simpa using (ha (a.symm x) (a.symm y)).symm.trans (hb (a.symm x) (a.symm y))
+    refine ⟨⟨a.symm.trans b, ?_⟩⟩
+    intro x y
+    simp only [← code_iff, hcode]
+  · rintro ⟨decode, hd⟩ G H ⟨p, hp⟩
+    let W (i : Fin (n + 1)) := code (card G i)
+    obtain ⟨a⟩ := hd G W ⟨Equiv.refl _, fun _ => ⟨Equiv.refl _, fun _ _ => rfl⟩⟩
     have hH : FullTransmission H W := by
-      refine ⟨e, fun i => ⟨(ψ i).toEquiv, fun a b => ?_⟩⟩
-      rw [code_eq_code_iff]
-      exact ((ψ i).map_rel_iff).symm
-    obtain ⟨g1⟩ := hdec G W hG
-    obtain ⟨g2⟩ := hdec H W hH
-    exact ⟨g1.symm.trans g2⟩
+      refine ⟨p, ?_⟩
+      intro i
+      obtain ⟨e⟩ := hp i
+      exact ⟨e.toEquiv, iso_code e⟩
+    obtain ⟨b⟩ := hd H W hH
+    exact ⟨a.symm.trans b⟩
 
-/-! ### Gluing card isomorphisms -/
+private def Rigid {N : ℕ} (G : Graph N) : Prop :=
+  ∀ (a b : Fin N) (p : Equiv.Perm (Fin N)),
+    (∀ x y, x ≠ a → x ≠ b → y ≠ a → y ≠ b →
+      (G.Adj (p x) (p y) ↔ G.Adj x y)) →
+    ∀ x, x ≠ a → x ≠ b → p x = x
 
-/-- `G` is rigid on double deletions: every isomorphism from the subgraph induced on the
-complement of two vertices onto another induced subgraph is the identity. -/
-def Rigid {N : ℕ} (G : SimpleGraph (Fin N)) : Prop :=
-  ∀ (a b : Fin N) (τ : Fin N → Fin N), a ≠ b →
-    (∀ x y, x ≠ a → x ≠ b → y ≠ a → y ≠ b → τ x = τ y → x = y) →
-    (∀ x y, x ≠ a → x ≠ b → y ≠ a → y ≠ b → (G.Adj x y ↔ G.Adj (τ x) (τ y))) →
-    ∀ x, x ≠ a → x ≠ b → τ x = x
+private noncomputable def extendCard {n : ℕ} {G H : Graph (n + 1)} {a b : Fin (n + 1)}
+    (e : card H b ≃g card G a) : Equiv.Perm (Fin (n + 1)) := by
+  classical
+  let f (x : Fin (n + 1)) := if h : x = b then a
+    else a.succAbove (e (Fin.exists_succAbove_eq h).choose)
+  have f_apply (i : Fin n) : f (b.succAbove i) = a.succAbove (e i) := by
+    have h := Fin.succAbove_ne b i
+    simp only [f, dif_neg h, Fin.succAbove_right_inj.mp (Fin.exists_succAbove_eq h).choose_spec]
+  refine Equiv.ofBijective f ⟨?_, ?_⟩
+  · intro x y hxy
+    by_cases hx : x = b
+    · subst x
+      by_contra hy
+      obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq (Ne.symm hy)
+      subst y
+      simp only [f_apply, f, dif_pos rfl] at hxy
+      exact Fin.ne_succAbove _ _ hxy
+    · obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hx
+      by_cases hy : y = b
+      · subst y
+        simp only [f_apply, f, dif_pos rfl] at hxy
+        exact (Fin.succAbove_ne _ _ hxy).elim
+      · obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hy
+        rw [f_apply, f_apply] at hxy
+        exact congrArg b.succAbove (e.injective (Fin.succAbove_right_inj.mp hxy))
+  · intro y
+    by_cases hy : y = a
+    · subst y
+      exact ⟨b, dif_pos rfl⟩
+    · obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hy
+      exact ⟨b.succAbove (e.symm i), by rw [f_apply, e.apply_symm_apply]⟩
 
-/-- A card isomorphism extends to a permutation of all vertices. -/
-lemma extend_iso {n : ℕ} {G H : Graph (n + 1)} {u v : Fin (n + 1)} (φ : card G u ≃g card H v) :
-    ∃ Φ : Equiv.Perm (Fin (n + 1)), Φ u = v ∧
-      ∀ x y, x ≠ u → y ≠ u → (G.Adj x y ↔ H.Adj (Φ x) (Φ y)) := by
-  let f : Fin (n + 1) → Fin (n + 1) :=
-    Fin.insertNth (α := fun _ => Fin (n + 1)) u v (fun z => v.succAbove (φ z))
-  have fu : f u = v := Fin.insertNth_apply_same _ _ _
-  have fs : ∀ z, f (u.succAbove z) = v.succAbove (φ z) := fun z => Fin.insertNth_apply_succAbove _ _ _ _
-  have finj : Function.Injective f := by
-    intro x y hxy
-    by_cases hx : x = u
-    · by_cases hy : y = u
-      · rw [hx, hy]
-      · obtain ⟨z, rfl⟩ := Fin.exists_succAbove_eq hy
-        rw [hx, fu, fs] at hxy
-        exact absurd hxy.symm (Fin.succAbove_ne _ _)
-    · obtain ⟨z, rfl⟩ := Fin.exists_succAbove_eq hx
-      by_cases hy : y = u
-      · rw [hy, fu, fs] at hxy
-        exact absurd hxy (Fin.succAbove_ne _ _)
-      · obtain ⟨w, rfl⟩ := Fin.exists_succAbove_eq hy
-        rw [fs, fs] at hxy
-        rw [φ.injective (Fin.succAbove_right_injective hxy)]
-  refine ⟨Equiv.ofBijective f finj.bijective_of_finite, fu, fun x y hx hy => ?_⟩
-  obtain ⟨z, rfl⟩ := Fin.exists_succAbove_eq hx
-  obtain ⟨w, rfl⟩ := Fin.exists_succAbove_eq hy
-  simp only [Equiv.ofBijective_apply, fs]
-  exact (φ.map_rel_iff (a := z) (b := w)).symm
+private lemma extendCard_deleted {n : ℕ} {G H : Graph (n + 1)} {a b : Fin (n + 1)}
+    (e : card H b ≃g card G a) : extendCard e b = a := by
+  classical
+  exact dif_pos rfl
 
-lemma perm_eq_of_rigid {N : ℕ} {G H : SimpleGraph (Fin N)} (hG : Rigid G)
-    {Φ Ψ : Equiv.Perm (Fin N)} {u u' v v' : Fin N} (huu : u ≠ u') (hvv : v ≠ v')
-    (hΦ : Φ u = v) (hΦa : ∀ x y, x ≠ u → y ≠ u → (G.Adj x y ↔ H.Adj (Φ x) (Φ y)))
-    (hΨ : Ψ u' = v') (hΨa : ∀ x y, x ≠ u' → y ≠ u' → (G.Adj x y ↔ H.Adj (Ψ x) (Ψ y))) :
-    Φ = Ψ := by
-  set w := Ψ.symm v with hw
-  have hΨw : Ψ w = v := by rw [hw, Equiv.apply_symm_apply]
-  have hab : u' ≠ w := by
-    intro h
-    apply hvv
-    rw [← hΨ, h, hΨw]
-  have hne : ∀ x, x ≠ w → Φ.symm (Ψ x) ≠ u := by
-    intro x hx h
-    apply hx
-    have : Ψ x = v := by rw [← hΦ, ← h, Equiv.apply_symm_apply]
-    rw [hw, ← this, Equiv.symm_apply_apply]
-  have key := hG u' w (fun x => Φ.symm (Ψ x)) hab
-    (fun x y _ _ _ _ hxy => Ψ.injective (Φ.symm.injective hxy))
-    (fun x y hx1 hx2 hy1 hy2 => by
-      rw [hΨa x y hx1 hy1, hΦa _ _ (hne x hx2) (hne y hy2), Equiv.apply_symm_apply,
-        Equiv.apply_symm_apply])
-  have agree : ∀ x, x ≠ u' → x ≠ w → Ψ x = Φ x := fun x h1 h2 =>
-    (Equiv.symm_apply_eq _).1 (key x h1 h2)
-  have huw : u = w := by
-    by_contra h
-    have := agree u huu h
-    rw [hΦ] at this
-    exact h (by rw [hw, ← this, Equiv.symm_apply_apply])
-  have agree' : ∀ x, x ≠ u' → Ψ x = Φ x := by
-    intro x hx
-    by_cases h : x = w
-    · rw [h, hΨw, ← huw, hΦ]
-    · exact agree x hx h
-  refine Equiv.ext fun x => ?_
-  by_cases hx : x = u'
-  · subst hx
-    set y := Ψ.symm (Φ x) with hy
-    have hΨy : Ψ y = Φ x := by rw [hy, Equiv.apply_symm_apply]
-    by_cases h : y = x
-    · rw [← hΨy, h]
-    · have := agree' y h
-      rw [hΨy] at this
-      exact absurd (Φ.injective this).symm h
-  · exact (agree' x hx).symm
+private lemma extendCard_adj {n : ℕ} {G H : Graph (n + 1)} {a b : Fin (n + 1)}
+    (e : card H b ≃g card G a) {x y : Fin (n + 1)} (hx : x ≠ b) (hy : y ≠ b) :
+    G.Adj (extendCard e x) (extendCard e y) ↔ H.Adj x y := by
+  classical
+  change G.Adj (if h : x = b then a else a.succAbove (e (Fin.exists_succAbove_eq h).choose))
+    (if h : y = b then a else a.succAbove (e (Fin.exists_succAbove_eq h).choose)) ↔ _
+  rw [dif_neg hx, dif_neg hy]
+  have he := e.map_rel_iff (a := (Fin.exists_succAbove_eq hx).choose)
+    (b := (Fin.exists_succAbove_eq hy).choose)
+  change G.Adj (a.succAbove _) (a.succAbove _) ↔ H.Adj (b.succAbove _) (b.succAbove _) at he
+  simpa only [(Fin.exists_succAbove_eq hx).choose_spec,
+    (Fin.exists_succAbove_eq hy).choose_spec] using he
 
-lemma anyThree_of_rigid {n : ℕ} {G : Graph (n + 1)} (hG : Rigid G) : AnyThreeDetermine G := by
+/-- Rigidity makes the three card isomorphisms agree on their overlaps. -/
+private lemma rigid_anyThree {n : ℕ} {G : Graph (n + 1)} (hg : Rigid G) :
+    AnyThreeDetermine G := by
+  classical
   intro H u v h
-  obtain ⟨Φ0, h0, h0a⟩ := extend_iso (h 0).some
-  obtain ⟨Φ1, h1, h1a⟩ := extend_iso (h 1).some
-  obtain ⟨Φ2, h2, h2a⟩ := extend_iso (h 2).some
-  have hu01 : u 0 ≠ u 1 := u.injective.ne (by decide)
-  have hu02 : u 0 ≠ u 2 := u.injective.ne (by decide)
-  have hu12 : u 1 ≠ u 2 := u.injective.ne (by decide)
-  have e01 : Φ0 = Φ1 :=
-    perm_eq_of_rigid hG hu01 (v.injective.ne (by decide)) h0 h0a h1 h1a
-  have e02 : Φ0 = Φ2 :=
-    perm_eq_of_rigid hG hu02 (v.injective.ne (by decide)) h0 h0a h2 h2a
-  refine ⟨⟨Φ0, fun {x y} => ?_⟩⟩
-  by_cases A : x ≠ u 0 ∧ y ≠ u 0
-  · exact (h0a x y A.1 A.2).symm
-  by_cases B : x ≠ u 1 ∧ y ≠ u 1
-  · rw [e01]
-    exact (h1a x y B.1 B.2).symm
-  have C : x ≠ u 2 ∧ y ≠ u 2 := by
-    simp only [not_and_or, not_not] at A B
+  let e (i : Fin 3) := (h i).some.symm
+  let p (i : Fin 3) := extendCard (e i)
+  have p_del (i : Fin 3) : p i (v i) = u i := extendCard_deleted _
+  have p_adj (i : Fin 3) {x y : Fin (n + 1)} (hx : x ≠ v i) (hy : y ≠ v i) :
+      G.Adj (p i x) (p i y) ↔ H.Adj x y := extendCard_adj _ hx hy
+  have agree (i j : Fin 3) {x : Fin (n + 1)} (hi : x ≠ v i) (hj : x ≠ v j) :
+      p i x = p j x := by
+    let a := u i
+    let b := p i (v j)
+    let q := (p i).symm.trans (p j)
+    have step {z : Fin (n + 1)} (hza : z ≠ a) (hzb : z ≠ b) :
+        (p i).symm z ≠ v i ∧ (p i).symm z ≠ v j := by
+      constructor
+      · intro he
+        apply hza
+        simpa [p_del] using congrArg (p i) he
+      · intro he
+        apply hzb
+        simpa [b] using congrArg (p i) he
+    have hq : ∀ z w, z ≠ a → z ≠ b → w ≠ a → w ≠ b →
+        (G.Adj (q z) (q w) ↔ G.Adj z w) := by
+      intro z w hz hz' hw hw'
+      have hs := p_adj i (step hz hz').1 (step hw hw').1
+      rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply] at hs
+      exact (p_adj j (step hz hz').2 (step hw hw').2).trans hs.symm
+    simpa [q, b] using hg a b q hq (p i x)
+      (fun hh => hi ((p i).injective (hh.trans (p_del i).symm)))
+      (fun hh => hj ((p i).injective hh)) |>.symm
+  have common (x y : Fin (n + 1)) : ∃ i : Fin 3, x ≠ v i ∧ y ≠ v i := by
+    by_contra! h'
+    have h01 : v 0 ≠ v 1 := fun hh => (by decide : (0 : Fin 3) ≠ 1) (v.injective hh)
+    have h02 : v 0 ≠ v 2 := fun hh => (by decide : (0 : Fin 3) ≠ 2) (v.injective hh)
+    have h12 : v 1 ≠ v 2 := fun hh => (by decide : (1 : Fin 3) ≠ 2) (v.injective hh)
+    have step (i : Fin 3) : x = v i ∨ y = v i := by
+      by_cases he : x = v i
+      · exact Or.inl he
+      · exact Or.inr (h' i he)
+    rcases step 0 with h0 | h0 <;> rcases step 1 with h1 | h1 <;> rcases step 2 with h2 | h2 <;> grind
+  let f (x : Fin (n + 1)) := p ((common x x).choose) x
+  have f_eq (x : Fin (n + 1)) (i : Fin 3) (hi : x ≠ v i) : f x = p i x :=
+    agree _ _ (common x x).choose_spec.1 hi
+  have hf : Function.Injective f := by
+    intro x y he
+    obtain ⟨i, hx, hy⟩ := common x y
+    rw [f_eq x i hx, f_eq y i hy] at he
+    exact (p i).injective he
+  refine ⟨(⟨Equiv.ofBijective f ⟨hf, Finite.injective_iff_surjective.mp hf⟩, ?_⟩ : H ≃g G).symm⟩
+  intro x y
+  obtain ⟨i, hx, hy⟩ := common x y
+  change G.Adj (f x) (f y) ↔ H.Adj x y
+  rw [f_eq x i hx, f_eq y i hy]
+  exact p_adj i hx hy
+
+
+/-- Each selected arrow rules out at most three sources for the matching. -/
+private lemma select_arrows {E : Type*} [DecidableEq E] (q : Equiv.Perm E)
+    (s : Finset E) (hm : ∀ x ∈ s, q x ≠ x) :
+    ∃ t : Finset E, t ⊆ s ∧ s.card ≤ 3 * t.card ∧ ∀ x ∈ t, q x ∉ t := by
+  induction s using Finset.strongInduction with
+  | H s ih =>
+    by_cases hs : s.Nonempty
+    · obtain ⟨x, hx⟩ := hs
+      let D : Finset E := {x, q x, q.symm x}
+      let R := s \ D
+      have hxD : x ∈ D := by simp [D]
+      have hR : R ⊂ s :=
+        Finset.ssubset_iff_subset_ne.mpr
+          ⟨sdiff_subset, fun he => (mem_sdiff.mp (he ▸ hx : x ∈ R)).2 hxD⟩
+      obtain ⟨t, hts, ht, hq⟩ := ih R hR (fun z hz => hm z (sdiff_subset hz))
+      have htD (z : E) (hz : z ∈ t) : z ∉ D := (mem_sdiff.mp (hts hz)).2
+      have hxt : x ∉ t := fun hh => htD x hh hxD
+      refine ⟨insert x t, ?_, ?_, ?_⟩
+      · intro z hz
+        rcases mem_insert.mp hz with rfl | hz
+        · exact hx
+        · exact sdiff_subset (hts hz)
+      · rw [card_insert_of_notMem hxt]
+        have hD : D.card ≤ 3 := card_le_three
+        have h : s.card ≤ (s \ D).card + D.card := card_le_card_sdiff_add_card
+        change s.card ≤ R.card + D.card at h
+        omega
+      · intro z hz hqz
+        rcases mem_insert.mp hz with rfl | hz
+        · rcases mem_insert.mp hqz with he | he
+          · exact hm z hx he
+          · exact htD (q z) he (by simp [D])
+        · rcases mem_insert.mp hqz with he | he
+          · have hz' : z = q.symm x := by rw [← he, q.symm_apply_apply]
+            exact htD z hz (by simp [D, hz'])
+          · exact hq z hz he
+    · have he := not_nonempty_iff_eq_empty.mp hs
+      subst s
+      exact ⟨∅, Subset.rfl, by simp, by simp⟩
+
+private abbrev Edge (N : ℕ) := {e : Sym2 (Fin N) // ¬ e.IsDiag}
+
+private def pair {N : ℕ} (x y : Fin N) (h : x ≠ y) : Edge N :=
+  ⟨s(x,y), by simpa using h⟩
+
+private noncomputable def edgePerm {N : ℕ} (p : Equiv.Perm (Fin N)) :
+    Equiv.Perm (Edge N) where
+  toFun e := ⟨e.val.map p, fun h => e.prop ((Sym2.isDiag_map p.injective).mp h)⟩
+  invFun e := ⟨e.val.map p.symm, fun h => e.prop ((Sym2.isDiag_map p.symm.injective).mp h)⟩
+  left_inv e := Subtype.ext (by simp [Sym2.map_map])
+  right_inv e := Subtype.ext (by simp [Sym2.map_map])
+
+private noncomputable def graphBits (N : ℕ) : Graph N ≃ (Edge N → Bool) := by
+  classical
+  refine ⟨fun G e => decide (e.val ∈ G.edgeSet),
+    fun f => SimpleGraph.fromEdgeSet {e | ∃ h : ¬ e.IsDiag, f ⟨e,h⟩ = true}, ?_, ?_⟩
+  · intro G
+    ext x y
+    simp only [SimpleGraph.fromEdgeSet_adj, Set.mem_ofPred_eq, decide_eq_true_eq,
+      SimpleGraph.mem_edgeSet]
     constructor
-    · rintro rfl
-      rcases A with hA | hA
-      · exact hu02 hA.symm
-      rcases B with hB | hB
-      · exact hu12 hB.symm
-      exact hu01 (hA.symm.trans hB)
-    · rintro rfl
-      rcases A with hA | hA
-      · rcases B with hB | hB
-        · exact hu01 (hA.symm.trans hB)
-        · exact hu12 hB.symm
-      · exact hu02 hA.symm
-  rw [e02]
-  exact (h2a x y C.1 C.2).symm
+    · rintro ⟨⟨_, h⟩, _⟩
+      exact h
+    · intro h
+      exact ⟨⟨(pair x y h.ne).prop, h⟩, h.ne⟩
+  · intro f
+    funext e
+    apply Bool.eq_iff_iff.mpr
+    simp [SimpleGraph.edgeSet_fromEdgeSet, e.prop]
 
-end OMA.P416568
+private def Preserves {N : ℕ} (a b : Fin N) (p : Equiv.Perm (Fin N)) (G : Graph N) : Prop :=
+  ∀ x y, x ≠ a → x ≠ b → y ≠ a → y ≠ b → (G.Adj (p x) (p y) ↔ G.Adj x y)
 
-/-! ### Counting graphs that are not rigid -/
+private noncomputable def support {N : ℕ} (p : Equiv.Perm (Fin N)) : Finset (Fin N) :=
+  Finset.univ.filter (fun x => p x ≠ x)
 
-namespace OMA.P416568
+private lemma mem_support {N : ℕ} (p : Equiv.Perm (Fin N)) (x : Fin N) :
+    x ∈ support p ↔ p x ≠ x := by simp [support]
 
-open Finset
+private lemma support_card_bound {N : ℕ} (p : Equiv.Perm (Fin N)) (a b : Fin N)
+    (h : (support p \ {a,b}).Nonempty) :
+    (support p).card ≤ 3 * (support p \ {a,b}).card := by
+  have hc : (support p).card ≤ (support p \ {a,b}).card + ({a,b} : Finset _).card :=
+    card_le_card_sdiff_add_card
+  have hd : ({a,b} : Finset (Fin N)).card ≤ 2 := card_le_two
+  have he := h.card_pos
+  omega
 
-variable {N : ℕ}
-
-/-- Flip the adjacency of `G` on the pairs in `T`. -/
-def flipG (G : SimpleGraph (Fin N)) (T : Finset (Sym2 (Fin N))) : SimpleGraph (Fin N) where
-  Adj x y := x ≠ y ∧ (G.Adj x y ↔ s(x, y) ∉ T)
-  symm := ⟨fun x y h => ⟨h.1.symm, by rw [Sym2.eq_swap, G.adj_comm]; exact h.2⟩⟩
-  loopless := ⟨fun _ h => h.1 rfl⟩
-
-lemma mem_edgeSet_flipG (G : SimpleGraph (Fin N)) (T : Finset (Sym2 (Fin N))) (e : Sym2 (Fin N))
-    (he : ¬ e.IsDiag) : e ∈ (flipG G T).edgeSet ↔ (e ∈ G.edgeSet ↔ e ∉ T) := by
-  induction e using Sym2.ind with
-  | h x y =>
-    rw [Sym2.mk_isDiag_iff] at he
-    rw [SimpleGraph.mem_edgeSet, SimpleGraph.mem_edgeSet]
-    change (x ≠ y ∧ (G.Adj x y ↔ s(x, y) ∉ T)) ↔ _
-    exact ⟨fun h => h.2, fun h => ⟨he, h⟩⟩
-
-/-- Independent constraints halve the number of graphs, once per constraint. -/
-lemma card_mul_pow_le (S : Finset (SimpleGraph (Fin N))) (P : Finset (Sym2 (Fin N)))
-    (π : Sym2 (Fin N) → Sym2 (Fin N))
-    (hPdiag : ∀ p ∈ P, ¬ p.IsDiag) (hπdiag : ∀ p ∈ P, ¬ (π p).IsDiag)
-    (hπinj : Set.InjOn π P) (hdisj : ∀ p ∈ P, ∀ q ∈ P, π p ≠ q)
-    (hcon : ∀ G ∈ S, ∀ p ∈ P, (p ∈ G.edgeSet ↔ π p ∈ G.edgeSet)) :
-    S.card * 2 ^ P.card ≤ Fintype.card (SimpleGraph (Fin N)) := by
+private lemma card_support_perms (N k : ℕ) :
+    Nat.card {p : Equiv.Perm (Fin N) // (support p).card = k} ≤ N ^ (2 * k) := by
   classical
-  set Q := P.image π with hQ
-  have hQcard : Q.card = P.card := card_image_of_injOn hπinj
-  have hQdiag : ∀ e ∈ Q, ¬ e.IsDiag := by
-    intro e he
-    obtain ⟨p, hp, rfl⟩ := mem_image.1 he
-    exact hπdiag p hp
-  have hPQ : ∀ p ∈ P, p ∉ Q := by
-    intro p hp hq
-    obtain ⟨p', hp', hpp⟩ := mem_image.1 hq
-    exact hdisj p' hp' p hp hpp
-  rw [← hQcard, ← card_powerset, ← card_product, ← card_univ]
-  refine card_le_card_of_injOn (fun GT => flipG GT.1 GT.2) (by intro x _; exact mem_univ _) ?_
-  rintro ⟨G, T⟩ hGT ⟨G', T'⟩ hGT' hF
-  simp only [coe_product, Set.mem_prod, mem_coe, mem_powerset] at hGT hGT'
-  simp only at hF
-  have hmem : ∀ e, ¬ e.IsDiag → ((e ∈ G.edgeSet ↔ e ∉ T) ↔ (e ∈ G'.edgeSet ↔ e ∉ T')) := by
-    intro e he
-    rw [← mem_edgeSet_flipG G T e he, ← mem_edgeSet_flipG G' T' e he, hF]
-  have hnotQ : ∀ e, ¬ e.IsDiag → e ∉ Q → (e ∈ G.edgeSet ↔ e ∈ G'.edgeSet) := by
-    intro e he hq
-    have h1 : e ∉ T := fun h => hq (hGT.2 h)
-    have h2 : e ∉ T' := fun h => hq (hGT'.2 h)
-    have := hmem e he
-    tauto
-  have hGG : G = G' := by
-    apply SimpleGraph.edgeSet_inj.1
-    ext e
-    by_cases he : e.IsDiag
-    · constructor <;> intro h
-      · exact absurd he (SimpleGraph.not_isDiag_of_mem_edgeSet _ h)
-      · exact absurd he (SimpleGraph.not_isDiag_of_mem_edgeSet _ h)
-    by_cases hq : e ∈ Q
-    · obtain ⟨p, hp, rfl⟩ := mem_image.1 hq
-      rw [← hcon G hGT.1 p hp, ← hcon G' hGT'.1 p hp]
-      exact hnotQ p (hPdiag p hp) (hPQ p hp)
-    · exact hnotQ e he hq
-  subst hGG
-  have hTT : T = T' := by
-    ext e
-    by_cases he : e.IsDiag
-    · constructor <;> intro h
-      · exact absurd he (hQdiag e (hGT.2 h))
-      · exact absurd he (hQdiag e (hGT'.2 h))
-    have := hmem e he
-    tauto
-  rw [hTT]
-
-/-- A set of moved points contains a third that `τ` maps outside itself. -/
-lemma exists_indep (τ : Fin N → Fin N) :
-    ∀ A : Finset (Fin N), (∀ x ∈ A, τ x ≠ x) → Set.InjOn τ A →
-      ∃ M ⊆ A, (∀ x ∈ M, τ x ∉ M) ∧ A.card ≤ 3 * M.card := by
-  classical
-  intro A
-  induction A using Finset.strongInduction with
-  | H A ih =>
-    intro hmove hinj
-    rcases A.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
-    · exact ⟨∅, subset_refl _, by simp, by simp⟩
-    set R : Finset (Fin N) := {x, τ x} ∪ A.filter (fun y => τ y = x) with hR
-    set A' := A \ R with hA'
-    have hRcard : R.card ≤ 3 := by
-      have h1 : (A.filter (fun y => τ y = x)).card ≤ 1 := by
-        apply Finset.card_le_one.2
-        intro y hy z hz
-        simp only [mem_filter] at hy hz
-        exact hinj hy.1 hz.1 (hy.2.trans hz.2.symm)
-      calc R.card ≤ ({x, τ x} : Finset _).card + (A.filter (fun y => τ y = x)).card :=
-            card_union_le _ _
-        _ ≤ 2 + 1 := add_le_add card_le_two h1
-    have hxR : x ∈ R := by simp [hR]
-    have hτxR : τ x ∈ R := by simp [hR]
-    have hsub : A' ⊂ A := by
-      refine ⟨sdiff_subset, fun h => ?_⟩
-      have := h hx
-      simp only [hA', mem_sdiff] at this
-      exact this.2 hxR
-    obtain ⟨M, hMA', hMind, hMcard⟩ := ih A' hsub (fun y hy => hmove y (sdiff_subset hy))
-      (hinj.mono (by intro y hy; exact sdiff_subset hy))
-    have hxM : x ∉ M := fun h => by
-      have := hMA' h
-      simp only [hA', mem_sdiff] at this
-      exact this.2 hxR
-    refine ⟨insert x M, insert_subset hx (hMA'.trans sdiff_subset), ?_, ?_⟩
-    · intro y hy
-      rw [mem_insert] at hy ⊢
-      rcases hy with rfl | hy
-      · rintro (h | h)
-        · exact hmove _ hx h
-        · have := hMA' h
-          simp only [hA', mem_sdiff] at this
-          exact this.2 hτxR
-      · rintro (h | h)
-        · have hyA' := hMA' hy
-          simp only [hA', mem_sdiff] at hyA'
-          exact hyA'.2 (by simp [hR, hyA'.1, h])
-        · exact hMind y hy h
-    · rw [card_insert_of_notMem hxM]
-      have : A.card ≤ A'.card + R.card := card_le_card_sdiff_add_card
-      omega
-
-/-- The rigidity hypothesis on a map `τ` and two deleted vertices. -/
-def IsoOff (G : SimpleGraph (Fin N)) (a b : Fin N) (τ : Fin N → Fin N) : Prop :=
-  ∀ x y, x ≠ a → x ≠ b → y ≠ a → y ≠ b → (G.Adj x y ↔ G.Adj (τ x) (τ y))
-
-def InjOff (a b : Fin N) (τ : Fin N → Fin N) : Prop :=
-  ∀ x y, x ≠ a → x ≠ b → y ≠ a → y ≠ b → τ x = τ y → x = y
-
-/-- Many independent constraints for a map moving the points of `Mv`. -/
-lemma exists_P (a b : Fin N) (τ : Fin N → Fin N) (hab : a ≠ b) (hinj : InjOff a b τ)
-    (Mv : Finset (Fin N)) (hMv : ∀ x ∈ Mv, τ x ≠ x ∧ x ≠ a ∧ x ≠ b) :
-    ∃ P : Finset (Sym2 (Fin N)), (∀ p ∈ P, ¬ p.IsDiag) ∧ (∀ p ∈ P, ¬ (Sym2.map τ p).IsDiag) ∧
-      Set.InjOn (Sym2.map τ) P ∧ (∀ p ∈ P, ∀ q ∈ P, Sym2.map τ p ≠ q) ∧
-      (∀ G : SimpleGraph (Fin N), IsoOff G a b τ →
-        ∀ p ∈ P, (p ∈ G.edgeSet ↔ Sym2.map τ p ∈ G.edgeSet)) ∧
-      Mv.card * (N - 6) ≤ 9 * P.card := by
-  classical
-  set S : Finset (Fin N) := univ \ {a, b} with hS
-  have hmemS : ∀ x, x ∈ S ↔ x ≠ a ∧ x ≠ b := by
+  let enum (p : {p : Equiv.Perm (Fin N) // (support p).card = k}) :=
+    (Finset.equivFinOfCardEq p.prop).symm
+  let f (p : {p : Equiv.Perm (Fin N) // (support p).card = k}) :
+      (Fin k → Fin N) × (Fin k → Fin N) :=
+    (fun i => (enum p i).val, fun i => p.val (enum p i).val)
+  have he (p : {p : Equiv.Perm (Fin N) // (support p).card = k}) (x : Fin N) :
+      x ∈ support p.val ↔ ∃ i, (f p).1 i = x := by
+    constructor
+    · intro hx
+      exact ⟨(enum p).symm ⟨x,hx⟩, congrArg Subtype.val ((enum p).apply_symm_apply _)⟩
+    · rintro ⟨i, rfl⟩
+      exact (enum p i).prop
+  have hf : Function.Injective f := by
+    intro p q hpq
+    apply Subtype.ext
+    apply Equiv.ext
     intro x
-    simp [hS]
-  have hScard : S.card + 2 = N := by
-    have h1 : S.card = (univ : Finset (Fin N)).card - ({a, b} : Finset (Fin N)).card :=
-      card_sdiff_of_subset (subset_univ _)
-    have h2 : ({a, b} : Finset (Fin N)).card = 2 := card_pair hab
-    have h3 : ({a, b} : Finset (Fin N)).card ≤ (univ : Finset (Fin N)).card := card_le_univ _
-    rw [card_univ, Fintype.card_fin] at h1 h3
-    omega
-  have hMvS : Mv ⊆ S := fun x hx => (hmemS x).2 ⟨(hMv x hx).2.1, (hMv x hx).2.2⟩
-  have hinjS : Set.InjOn τ S := by
-    intro x hx y hy hxy
-    rw [mem_coe, hmemS] at hx hy
-    exact hinj x y hx.1 hx.2 hy.1 hy.2 hxy
-  obtain ⟨M, hMMv, hMind, hMcard⟩ :=
-    exists_indep τ Mv (fun x hx => (hMv x hx).1) (hinjS.mono (by intro x hx; exact hMvS hx))
-  set t := (Mv.card + 2) / 3 with ht
-  have htM : t ≤ M.card := by omega
-  obtain ⟨M2, hM2M, hM2card⟩ := exists_subset_card_eq htM
-  have hM2S : M2 ⊆ S := hM2M.trans (hMMv.trans hMvS)
-  have hM2ind : ∀ x ∈ M2, τ x ∉ M2 := fun x hx h => hMind x (hM2M hx) (hM2M h)
-  set Pre := S.filter (fun c => τ c ∈ M2) with hPre
-  have hPrecard : Pre.card ≤ M2.card := by
-    refine card_le_card_of_injOn τ (by intro c hc; exact (mem_filter.1 hc).2) ?_
-    intro x hx y hy hxy
-    exact hinjS (mem_filter.1 hx).1 (mem_filter.1 hy).1 hxy
-  set C := S \ (M2 ∪ Pre) with hC
-  have hCcard : S.card ≤ C.card + M2.card + Pre.card := by
-    have h1 : S.card ≤ C.card + (M2 ∪ Pre).card := card_le_card_sdiff_add_card
-    have h2 : (M2 ∪ Pre).card ≤ M2.card + Pre.card := card_union_le _ _
-    omega
-  have hCS : ∀ c ∈ C, c ∈ S ∧ c ∉ M2 ∧ τ c ∉ M2 := by
-    intro c hc
-    simp only [hC, hPre, mem_sdiff, mem_union, mem_filter, not_or] at hc
-    exact ⟨hc.1, hc.2.1, fun h => hc.2.2 ⟨hc.1, h⟩⟩
-  have hne : ∀ x ∈ M2, ∀ c ∈ C, x ≠ c := fun x hx c hc h => (hCS c hc).2.1 (h ▸ hx)
-  have hτne : ∀ x ∈ M2, ∀ c ∈ C, τ x ≠ τ c := fun x hx c hc h =>
-    hne x hx c hc (hinjS (hM2S hx) (hCS c hc).1 h)
-  set P := (M2 ×ˢ C).image (fun q => s(q.1, q.2)) with hP
-  have hPmem : ∀ p ∈ P, ∃ x ∈ M2, ∃ c ∈ C, p = s(x, c) := by
-    intro p hp
-    obtain ⟨⟨x, c⟩, hxc, rfl⟩ := mem_image.1 hp
-    rw [mem_product] at hxc
-    exact ⟨x, hxc.1, c, hxc.2, rfl⟩
-  have hPcard : P.card = M2.card * C.card := by
-    rw [hP, card_image_of_injOn, card_product]
-    rintro ⟨x, c⟩ hxc ⟨x', c'⟩ hxc' h
-    simp only [coe_product, Set.mem_prod, mem_coe] at hxc hxc'
-    simp only [Sym2.eq_iff] at h
-    rcases h with ⟨h1, h2⟩ | ⟨h1, _⟩
-    · rw [h1, h2]
-    · exact absurd h1 (hne x hxc.1 c' hxc'.2)
-  refine ⟨P, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro p hp
-    obtain ⟨x, hx, c, hc, rfl⟩ := hPmem p hp
-    rw [Sym2.mk_isDiag_iff]
-    exact hne x hx c hc
-  · intro p hp
-    obtain ⟨x, hx, c, hc, rfl⟩ := hPmem p hp
-    rw [Sym2.map_mk, Sym2.mk_isDiag_iff]
-    exact hτne x hx c hc
-  · intro p hp q hq h
-    obtain ⟨x, hx, c, hc, rfl⟩ := hPmem p (mem_coe.1 hp)
-    obtain ⟨x', hx', c', hc', rfl⟩ := hPmem q (mem_coe.1 hq)
-    rw [Sym2.map_mk, Sym2.map_mk, Sym2.eq_iff] at h
-    rcases h with ⟨h1, h2⟩ | ⟨h1, _⟩
-    · rw [hinjS (hM2S hx) (hM2S hx') h1, hinjS (hCS c hc).1 (hCS c' hc').1 h2]
-    · exact absurd h1 (hτne x hx c' hc')
-  · intro p hp q hq h
-    obtain ⟨x, hx, c, hc, rfl⟩ := hPmem p hp
-    obtain ⟨x', hx', c', hc', rfl⟩ := hPmem q hq
-    rw [Sym2.map_mk, Sym2.eq_iff] at h
-    rcases h with ⟨h1, _⟩ | ⟨_, h2⟩
-    · exact hM2ind x hx (h1 ▸ hx')
-    · exact (hCS c hc).2.2 (h2 ▸ hx')
-  · intro G hG p hp
-    obtain ⟨x, hx, c, hc, rfl⟩ := hPmem p hp
-    rw [Sym2.map_mk, SimpleGraph.mem_edgeSet, SimpleGraph.mem_edgeSet]
-    have hxS := (hmemS x).1 (hM2S hx)
-    have hcS := (hmemS c).1 (hCS c hc).1
-    exact hG x c hxS.1 hxS.2 hcS.1 hcS.2
-  · have hMvS' : Mv.card ≤ S.card := card_le_card hMvS
-    have h3t : Mv.card ≤ 3 * t := by omega
-    have h3t' : 3 * t ≤ Mv.card + 2 := by omega
-    have h3c : N - 6 ≤ 3 * C.card := by omega
-    rw [hPcard, hM2card]
-    calc Mv.card * (N - 6) ≤ (3 * t) * (3 * C.card) := Nat.mul_le_mul h3t h3c
-      _ = 9 * (t * C.card) := by ring
+    by_cases hx : x ∈ support p.val
+    · obtain ⟨i, hi⟩ := (he p x).mp hx
+      have hj : (f q).1 i = x := by rw [← hpq, hi]
+      change p.val x = q.val x
+      calc
+        p.val x = (f p).2 i := by rw [← hi]
+        _ = (f q).2 i := by rw [hpq]
+        _ = q.val x := by rw [← hj]
+    · have hy : x ∉ support q.val := by
+        rw [he p, hpq, ← he q] at hx
+        exact hx
+      exact (not_ne_iff.mp (fun hh => hx ((mem_support _ _).mpr hh))).trans
+        (not_ne_iff.mp (fun hh => hy ((mem_support _ _).mpr hh))).symm
+  simpa [Nat.card_eq_fintype_card, pow_mul', pow_two] using Nat.card_le_card_of_injective f hf
 
-/-- Maps that fix every point outside `Mv`. -/
-lemma card_fixOutside_le (Mv : Finset (Fin N)) :
-    (univ.filter (fun τ : Fin N → Fin N => ∀ x ∉ Mv, τ x = x)).card ≤ N ^ Mv.card := by
+private noncomputable def movedEdges {N : ℕ} (a b : Fin N) (p : Equiv.Perm (Fin N)) :
+    Finset (Edge N) := by
   classical
-  have h : (univ : Finset (Mv → Fin N)).card = N ^ Mv.card := by
-    rw [card_univ, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin]
-  rw [← h]
-  refine card_le_card_of_injOn (fun τ x => τ x) (by intro x _; exact mem_univ _) ?_
-  intro τ hτ τ' hτ' hττ
-  simp only [coe_filter, mem_univ, true_and] at hτ hτ'
-  funext x
-  by_cases hx : x ∈ Mv
-  · exact congrFun hττ ⟨x, hx⟩
-  · rw [hτ x hx, hτ' x hx]
+  exact univ.filter (fun e => ∃ (x y : Fin N) (h : x ≠ y), x ≠ a ∧ x ≠ b ∧ y ≠ a ∧ y ≠ b ∧
+    e = pair x y h ∧ edgePerm p e ≠ e)
 
-end OMA.P416568
-
-/-! ### The union bound and the limit -/
-
-namespace OMA.P416568
-
-open Finset Filter
-open scoped Topology
-
-variable {N : ℕ}
-
-/-- The constant `2 ^ (-1/9)`. -/
-noncomputable def cc : ℝ := (1 / 2 : ℝ) ^ ((9 : ℕ) : ℝ)⁻¹
-
-lemma cc_pos : 0 < cc := Real.rpow_pos_of_pos (by norm_num) _
-
-lemma cc_lt_one : cc < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) (by positivity)
-
-lemma cc_pow_nine : cc ^ 9 = 1 / 2 := Real.rpow_inv_natCast_pow (by norm_num) (by norm_num)
-
-/-- Graphs violating rigidity through the deleted pair `a, b` and a map `τ` moving `Mv`. -/
-noncomputable def Bad4 (a b : Fin N) (Mv : Finset (Fin N)) (τ : Fin N → Fin N) :
-    Finset (SimpleGraph (Fin N)) := by
+/-- Each moved vertex outside the two deletions yields at least `N - 4` ordered pairs. -/
+private lemma movedEdges_bound {N : ℕ} (a b : Fin N) (p : Equiv.Perm (Fin N)) :
+    (N - 4) * (support p \ {a,b}).card ≤ 2 * (movedEdges a b p).card := by
   classical
-  exact univ.filter (fun G => a ≠ b ∧ InjOff a b τ ∧ (∀ x ∈ Mv, τ x ≠ x ∧ x ≠ a ∧ x ≠ b) ∧
-    IsoOff G a b τ)
-
-lemma card_Bad4_le (a b : Fin N) (Mv : Finset (Fin N)) (τ : Fin N → Fin N) :
-    ((Bad4 a b Mv τ).card : ℝ) ≤
-      (Fintype.card (SimpleGraph (Fin N)) : ℝ) * (cc ^ (N - 6)) ^ Mv.card := by
-  classical
-  by_cases hc : a ≠ b ∧ InjOff a b τ ∧ (∀ x ∈ Mv, τ x ≠ x ∧ x ≠ a ∧ x ≠ b)
-  · obtain ⟨hab, hinj, hMv⟩ := hc
-    obtain ⟨P, h1, h2, h3, h4, h5, h6⟩ := exists_P a b τ hab hinj Mv hMv
-    have key := card_mul_pow_le (Bad4 a b Mv τ) P (Sym2.map τ) h1 h2 h3 h4
-      (fun G hG p hp => h5 G (by unfold Bad4 at hG; exact (mem_filter.1 hG).2.2.2.2) p hp)
-    have hkey : ((Bad4 a b Mv τ).card : ℝ) * 2 ^ P.card ≤ Fintype.card (SimpleGraph (Fin N)) := by
-      exact_mod_cast key
-    have hpow : (1 / 2 : ℝ) ^ P.card ≤ (cc ^ (N - 6)) ^ Mv.card := by
-      rw [← cc_pow_nine, ← pow_mul, ← pow_mul]
-      apply pow_le_pow_of_le_one cc_pos.le cc_lt_one.le
-      rw [Nat.mul_comm]
-      exact h6
-    calc ((Bad4 a b Mv τ).card : ℝ)
-        = (Bad4 a b Mv τ).card * 2 ^ P.card * (1 / 2) ^ P.card := by
-          rw [mul_assoc, ← mul_pow]; norm_num
-      _ ≤ Fintype.card (SimpleGraph (Fin N)) * (1 / 2) ^ P.card := by gcongr
-      _ ≤ _ := by gcongr
-  · have : Bad4 a b Mv τ = ∅ := by
-      unfold Bad4
-      apply filter_false_of_mem
-      intro G _ hG
-      exact hc ⟨hG.1, hG.2.1, hG.2.2.1⟩
-    rw [this, card_empty, Nat.cast_zero]
-    exact mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (pow_nonneg cc_pos.le _) _)
-
-lemma not_rigid_mem (G : SimpleGraph (Fin N)) (hG : ¬ Rigid G) :
-    ∃ a b : Fin N, ∃ Mv ∈ (univ : Finset (Fin N)).powerset.erase ∅,
-      ∃ τ ∈ univ.filter (fun τ : Fin N → Fin N => ∀ x ∉ Mv, τ x = x), G ∈ Bad4 a b Mv τ := by
-  classical
-  unfold Rigid at hG
-  push Not at hG
-  obtain ⟨a, b, τ, hab, hinj, hiso, x, hxa, hxb, hx⟩ := hG
-  set Mv : Finset (Fin N) := univ.filter (fun y => y ≠ a ∧ y ≠ b ∧ τ y ≠ y) with hMv
-  set τ' : Fin N → Fin N := fun y => if y = a ∨ y = b then y else τ y with hτ'
-  have hτ'eq : ∀ y, y ≠ a → y ≠ b → τ' y = τ y := by
-    intro y h1 h2
-    simp [hτ', h1, h2]
-  refine ⟨a, b, Mv, ?_, τ', ?_, ?_⟩
-  · rw [mem_erase, mem_powerset]
-    refine ⟨?_, subset_univ _⟩
-    intro h
-    have : x ∈ Mv := by simp [hMv, hxa, hxb, hx]
-    rw [h] at this
-    simp at this
-  · rw [mem_filter]
-    refine ⟨mem_univ _, fun y hy => ?_⟩
-    by_cases h : y = a ∨ y = b
-    · simp [hτ', h]
-    · push Not at h
-      rw [hτ'eq y h.1 h.2]
-      by_contra hne
-      exact hy (by simp [hMv, h.1, h.2, hne])
-  · unfold Bad4
-    rw [mem_filter]
-    refine ⟨mem_univ _, hab, ?_, ?_, ?_⟩
-    · intro y z hy1 hy2 hz1 hz2 h
-      rw [hτ'eq y hy1 hy2, hτ'eq z hz1 hz2] at h
-      exact hinj y z hy1 hy2 hz1 hz2 h
+  let M := support p \ {a,b}
+  let D (x : Fin N) : Finset (Fin N) := {a,b,x,p x}
+  let P := (M.product univ).filter (fun xy => xy.2 ∉ D xy.1)
+  have memP (x y : Fin N) : (x,y) ∈ P ↔ x ∈ M ∧ y ∉ D x := by simp [P]
+  have low : (N - 4) * M.card ≤ P.card := by
+    refine mul_card_image_le_card_of_maps_to (f := Prod.fst)
+      (fun xy hxy => ((memP xy.1 xy.2).mp hxy).1) _ ?_
+    intro x hx
+    have hc : N - 4 ≤ (univ \ D x).card := by
+      have hh := le_card_sdiff (D x) univ
+      have hd : (D x).card ≤ 4 := card_le_four
+      simp only [card_univ, Fintype.card_fin] at hh
+      omega
+    refine hc.trans (card_le_card_of_injOn (fun y => (x,y)) ?_ ?_)
     · intro y hy
-      simp only [hMv, mem_filter, mem_univ, true_and] at hy
-      exact ⟨by rw [hτ'eq y hy.1 hy.2.1]; exact hy.2.2, hy.1, hy.2.1⟩
-    · intro y z hy1 hy2 hz1 hz2
-      rw [hτ'eq y hy1 hy2, hτ'eq z hz1 hz2]
-      exact hiso y z hy1 hy2 hz1 hz2
+      exact mem_filter.mpr ⟨(memP _ _).mpr ⟨hx, (mem_sdiff.mp hy).2⟩, rfl⟩
+    · exact fun _ _ _ _ he => congrArg Prod.snd he
+  let T := (movedEdges a b p).image Subtype.val
+  have high : P.card ≤ 2 * T.card := by
+    let f (xy : Fin N × Fin N) : Sym2 (Fin N) := s(xy.1,xy.2)
+    refine card_le_mul_card_image_of_maps_to (f := f) ?_ 2 ?_
+    · rintro ⟨x,y⟩ hxy
+      obtain ⟨hx, hy⟩ := (memP x y).mp hxy
+      have hpx : p x ≠ x := (mem_support _ _).mp (mem_sdiff.mp hx).1
+      have hxa : x ≠ a := fun he => (mem_sdiff.mp hx).2 (by simp [he])
+      have hxb : x ≠ b := fun he => (mem_sdiff.mp hx).2 (by simp [he])
+      have hya : y ≠ a := fun he => hy (by simp [D, he])
+      have hyb : y ≠ b := fun he => hy (by simp [D, he])
+      have hyx : y ≠ x := fun he => hy (by simp [D, he])
+      have hyp : y ≠ p x := fun he => hy (by simp [D, he])
+      refine mem_image.mpr ⟨pair x y hyx.symm, ?_, rfl⟩
+      simp only [movedEdges, mem_filter, mem_univ, true_and]
+      refine ⟨x,y,hyx.symm,hxa,hxb,hya,hyb,rfl,?_⟩
+      intro he
+      have hh : s(p x,p y) = s(x,y) := congrArg Subtype.val he
+      exact (Sym2.eq_iff.mp hh).elim (fun h => hpx h.1) (fun h => hyp h.1.symm)
+    · intro e _
+      obtain ⟨x,y,rfl⟩ := Sym2.exists.mp (show ∃ z, e = z from ⟨e,rfl⟩)
+      refine le_trans (card_le_card (t := ({(x,y),(y,x)} : Finset _)) ?_) card_le_two
+      rintro ⟨z,w⟩ hz
+      have hh : s(z,w) = s(x,y) := (mem_filter.mp hz).2
+      rcases Sym2.eq_iff.mp hh with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> simp
+  rw [show T.card = (movedEdges a b p).card from card_image_of_injective _ Subtype.val_injective] at high
+  exact low.trans high
 
-open Classical in
-lemma card_not_rigid_le :
-    ((univ.filter (fun G : SimpleGraph (Fin N) => ¬ Rigid G)).card : ℝ) ≤
-      (Fintype.card (SimpleGraph (Fin N)) : ℝ) *
-        ((N : ℝ) ^ 2 * (((N : ℝ) * cc ^ (N - 6) + 1) ^ N - 1)) := by
+private lemma preserves_bits {N : ℕ} {a b : Fin N} {p : Equiv.Perm (Fin N)}
+    {G : Graph N} (h : Preserves a b p G) {e : Edge N} (he : e ∈ movedEdges a b p) :
+    graphBits N G (edgePerm p e) = graphBits N G e := by
   classical
-  set T : Finset (Fin N) → Finset (Fin N → Fin N) :=
-    fun Mv => univ.filter (fun τ : Fin N → Fin N => ∀ x ∉ Mv, τ x = x) with hT
-  set I : Finset (Finset (Fin N)) := (univ : Finset (Fin N)).powerset.erase ∅ with hI
-  set cardG : ℝ := (Fintype.card (SimpleGraph (Fin N)) : ℝ) with hcardG
-  have hsub : univ.filter (fun G : SimpleGraph (Fin N) => ¬ Rigid G) ⊆
-      univ.biUnion (fun a => univ.biUnion (fun b =>
-        I.biUnion (fun Mv => (T Mv).biUnion (fun τ => Bad4 a b Mv τ)))) := by
-    intro G hG
-    rw [mem_filter] at hG
-    obtain ⟨a, b, Mv, hMv, τ, hτ, hmem⟩ := not_rigid_mem G hG.2
-    simp only [mem_biUnion, mem_univ, true_and]
-    exact ⟨a, b, Mv, hMv, τ, hτ, hmem⟩
-  have hchain : (univ.filter (fun G : SimpleGraph (Fin N) => ¬ Rigid G)).card ≤
-      ∑ a : Fin N, ∑ b : Fin N, ∑ Mv ∈ I, ∑ τ ∈ T Mv, (Bad4 a b Mv τ).card :=
-    (card_le_card hsub).trans (card_biUnion_le.trans (sum_le_sum fun a _ =>
-      card_biUnion_le.trans (sum_le_sum fun b _ =>
-        card_biUnion_le.trans (sum_le_sum fun Mv _ => card_biUnion_le))))
-  have hstep : ∀ a b : Fin N, ∀ Mv ∈ I,
-      (∑ τ ∈ T Mv, ((Bad4 a b Mv τ).card : ℝ)) ≤ cardG * ((N : ℝ) * cc ^ (N - 6)) ^ Mv.card := by
-    intro a b Mv _
-    calc (∑ τ ∈ T Mv, ((Bad4 a b Mv τ).card : ℝ))
-        ≤ ∑ τ ∈ T Mv, cardG * (cc ^ (N - 6)) ^ Mv.card :=
-          sum_le_sum fun τ _ => card_Bad4_le a b Mv τ
-      _ = (T Mv).card * (cardG * (cc ^ (N - 6)) ^ Mv.card) := by rw [sum_const, nsmul_eq_mul]
-      _ ≤ (N : ℝ) ^ Mv.card * (cardG * (cc ^ (N - 6)) ^ Mv.card) := by
-          gcongr
-          · exact mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (pow_nonneg cc_pos.le _) _)
-          · exact_mod_cast card_fixOutside_le Mv
-      _ = cardG * ((N : ℝ) * cc ^ (N - 6)) ^ Mv.card := by rw [mul_pow]; ring
-  have hsumMv : ∑ Mv ∈ I, ((N : ℝ) * cc ^ (N - 6)) ^ Mv.card =
-      ((N : ℝ) * cc ^ (N - 6) + 1) ^ N - 1 := by
-    have h := sum_pow_mul_eq_add_pow ((N : ℝ) * cc ^ (N - 6)) 1 (univ : Finset (Fin N))
-    simp only [one_pow, mul_one, card_univ, Fintype.card_fin] at h
-    rw [← h, ← sum_erase_add _ _ (empty_mem_powerset _)]
-    simp [hI]
-  calc ((univ.filter (fun G : SimpleGraph (Fin N) => ¬ Rigid G)).card : ℝ)
-      ≤ ∑ a : Fin N, ∑ b : Fin N, ∑ Mv ∈ I, ∑ τ ∈ T Mv, ((Bad4 a b Mv τ).card : ℝ) := by
-        exact_mod_cast hchain
-    _ ≤ ∑ a : Fin N, ∑ b : Fin N, ∑ Mv ∈ I, cardG * ((N : ℝ) * cc ^ (N - 6)) ^ Mv.card := by
-        gcongr with a _ b _ Mv hMv
-        exact hstep a b Mv hMv
-    _ = cardG * ((N : ℝ) ^ 2 * (((N : ℝ) * cc ^ (N - 6) + 1) ^ N - 1)) := by
-        simp only [← mul_sum, hsumMv, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-        ring
+  simp only [movedEdges, mem_filter, mem_univ, true_and] at he
+  obtain ⟨x,y,hxy,hxa,hxb,hya,hyb,rfl,_⟩ := he
+  apply Bool.eq_iff_iff.mpr
+  simpa [graphBits, edgePerm, pair] using h x y hxa hxb hya hyb
 
-lemma tendsto_g : Tendsto (fun N : ℕ => (N : ℝ) ^ 4 * cc ^ (N - 6)) atTop (𝓝 0) := by
-  have h := (tendsto_pow_const_mul_const_pow_of_abs_lt_one 4
-    (by rw [abs_of_pos cc_pos]; exact cc_lt_one)).const_mul (cc ^ 6)⁻¹
-  rw [mul_zero] at h
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h ?_ ?_
-  · exact Eventually.of_forall fun N =>
-      mul_nonneg (pow_nonneg (Nat.cast_nonneg _) _) (pow_nonneg cc_pos.le _)
-  · filter_upwards [eventually_ge_atTop 6] with N hN
-    have h6 : cc ^ 6 ≠ 0 := pow_ne_zero _ cc_pos.ne'
-    have : cc ^ N = cc ^ (N - 6) * cc ^ 6 := by rw [← pow_add, Nat.sub_add_cancel hN]
-    rw [this]
-    apply le_of_eq
-    symm
-    rw [inv_mul_eq_iff_eq_mul₀ h6]
-    ring
-
-theorem part_two : Tendsto (fun n : ℕ =>
-      (Nat.card {G : OMA.S_mo_416568.Graph (n + 1) // OMA.S_mo_416568.AnyThreeDetermine G} : ℝ) /
-        (Nat.card (OMA.S_mo_416568.Graph (n + 1)) : ℝ)) atTop (𝓝 1) := by
+/-- After imposing the matching equalities, the source bits can be recovered from their targets. -/
+private lemma constraints_bound {N : ℕ} (a b : Fin N) (p : Equiv.Perm (Fin N))
+    (h : (support p \ {a,b}).Nonempty) (d : ℕ) (hd : 18 * d ≤ N - 4) :
+    Nat.card {G : Graph N // Preserves a b p G} * 2 ^ (d * (support p).card) ≤
+      Nat.card (Graph N) := by
   classical
-  set r : ℕ → ℝ := fun N => (N : ℝ) ^ 2 * (((N : ℝ) * cc ^ (N - 6) + 1) ^ N - 1) with hr
-  have hx0 : ∀ N : ℕ, 0 ≤ (N : ℝ) * cc ^ (N - 6) := fun N =>
-    mul_nonneg (Nat.cast_nonneg _) (pow_nonneg cc_pos.le _)
-  have hr0 : ∀ N, 0 ≤ r N := by
-    intro N
-    have h1 : (1 : ℝ) ≤ ((N : ℝ) * cc ^ (N - 6) + 1) ^ N := one_le_pow₀ (by linarith [hx0 N])
-    exact mul_nonneg (sq_nonneg _) (by linarith)
-  have hrle : ∀ N : ℕ, (N : ℝ) ^ 2 * cc ^ (N - 6) ≤ 1 →
-      r N ≤ 2 * ((N : ℝ) ^ 4 * cc ^ (N - 6)) := by
-    intro N hN
-    set x := (N : ℝ) * cc ^ (N - 6) with hx
-    have hNx : (N : ℝ) * x = (N : ℝ) ^ 2 * cc ^ (N - 6) := by rw [hx]; ring
-    have hNx0 : 0 ≤ (N : ℝ) * x := mul_nonneg (Nat.cast_nonneg _) (hx0 N)
-    have h1 : (x + 1) ^ N ≤ Real.exp (N * x) := by
-      calc (x + 1) ^ N ≤ (Real.exp x) ^ N :=
-            pow_le_pow_left₀ (by linarith [hx0 N]) (by linarith [Real.add_one_le_exp x]) N
-        _ = Real.exp (N * x) := by rw [← Real.exp_nat_mul]
-    have h2 := Real.abs_exp_sub_one_le (x := (N : ℝ) * x)
-      (by rw [abs_of_nonneg hNx0]; linarith)
-    rw [abs_of_nonneg hNx0] at h2
-    have h3 : Real.exp (N * x) - 1 ≤ 2 * (N * x) := (le_abs_self _).trans h2
-    calc r N = (N : ℝ) ^ 2 * ((x + 1) ^ N - 1) := rfl
-      _ ≤ (N : ℝ) ^ 2 * (2 * (N * x)) := by gcongr; linarith
-      _ = 2 * ((N : ℝ) ^ 4 * cc ^ (N - 6)) := by rw [hx]; ring
-  have hy : Tendsto (fun N : ℕ => (N : ℝ) ^ 2 * cc ^ (N - 6)) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds tendsto_g ?_ ?_
-    · exact Eventually.of_forall fun N =>
-        mul_nonneg (sq_nonneg _) (pow_nonneg cc_pos.le _)
-    · filter_upwards [eventually_ge_atTop 1] with N hN
-      have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
-      have : (N : ℝ) ^ 2 ≤ (N : ℝ) ^ 4 := pow_le_pow_right₀ hN1 (by norm_num)
-      exact mul_le_mul_of_nonneg_right this (pow_nonneg cc_pos.le _)
-  have hrt : Tendsto r atTop (𝓝 0) := by
-    have h2 := tendsto_g.const_mul 2
-    rw [mul_zero] at h2
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h2
-      (Eventually.of_forall hr0) ?_
-    filter_upwards [hy.eventually (ge_mem_nhds (show (0 : ℝ) < 1 by norm_num))] with N hN
-    exact hrle N hN
-  have hcardpos : ∀ n : ℕ, (0 : ℝ) < Nat.card (OMA.S_mo_416568.Graph (n + 1)) := fun n => by
-    exact_mod_cast Nat.card_pos
-  have hlow : ∀ n : ℕ, 1 - r (n + 1) ≤
-      (Nat.card {G : OMA.S_mo_416568.Graph (n + 1) // OMA.S_mo_416568.AnyThreeDetermine G} : ℝ) /
-        (Nat.card (OMA.S_mo_416568.Graph (n + 1)) : ℝ) := by
-    intro n
-    rw [le_div_iff₀ (hcardpos n)]
-    have hbad := card_not_rigid_le (N := n + 1)
-    have hsplit := card_filter_add_card_filter_not
-      (s := (univ : Finset (SimpleGraph (Fin (n + 1))))) (fun G => Rigid G)
-    have hsubset : (univ.filter (fun G : SimpleGraph (Fin (n + 1)) => Rigid G)).card ≤
-        Nat.card {G : OMA.S_mo_416568.Graph (n + 1) // OMA.S_mo_416568.AnyThreeDetermine G} := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-      apply card_le_card
-      intro G hG
-      simp only [mem_filter, mem_univ, true_and] at hG ⊢
-      exact anyThree_of_rigid hG
-    rw [card_univ] at hsplit
-    have hsplitR : ((univ.filter (fun G : SimpleGraph (Fin (n + 1)) => Rigid G)).card : ℝ) +
-        ((univ.filter (fun G : SimpleGraph (Fin (n + 1)) => ¬ Rigid G)).card : ℝ) =
-        (Fintype.card (SimpleGraph (Fin (n + 1))) : ℝ) := by exact_mod_cast hsplit
-    have hsubR : ((univ.filter (fun G : SimpleGraph (Fin (n + 1)) => Rigid G)).card : ℝ) ≤
-        (Nat.card {G : OMA.S_mo_416568.Graph (n + 1) // OMA.S_mo_416568.AnyThreeDetermine G} : ℝ) := by
-      exact_mod_cast hsubset
-    have hG : (Nat.card (OMA.S_mo_416568.Graph (n + 1)) : ℝ) =
-        (Fintype.card (SimpleGraph (Fin (n + 1))) : ℝ) := by
-      rw [Nat.card_eq_fintype_card]
-    rw [hG]
-    have hrn : r (n + 1) = ((n + 1 : ℕ) : ℝ) ^ 2 *
-        ((((n + 1 : ℕ) : ℝ) * cc ^ (n + 1 - 6) + 1) ^ (n + 1) - 1) := rfl
-    rw [hrn]
-    nlinarith [hbad, hsplitR, hsubR]
-  have hup : ∀ n : ℕ,
-      (Nat.card {G : OMA.S_mo_416568.Graph (n + 1) // OMA.S_mo_416568.AnyThreeDetermine G} : ℝ) /
-        (Nat.card (OMA.S_mo_416568.Graph (n + 1)) : ℝ) ≤ 1 := by
-    intro n
-    rw [div_le_one (hcardpos n)]
-    exact_mod_cast Finite.card_subtype_le _
-  have hlim : Tendsto (fun n : ℕ => 1 - r (n + 1)) atTop (𝓝 1) := by
-    have := (hrt.comp (tendsto_add_atTop_nat 1)).const_sub 1
-    simpa using this
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le hlim tendsto_const_nhds hlow hup
+  let s := movedEdges a b p
+  let q := edgePerm p
+  have hm : ∀ x ∈ s, q x ≠ x := by
+    intro x hx
+    simp only [s, movedEdges, mem_filter, mem_univ, true_and] at hx
+    obtain ⟨_,_,_,_,_,_,_,_,h⟩ := hx
+    exact h
+  obtain ⟨t, hts, ht, hq⟩ := select_arrows q s hm
+  have hsize : d * (support p).card ≤ t.card := by
+    let k := (support p).card
+    let m := (support p \ {a,b}).card
+    have hm' : k ≤ 3 * m := support_card_bound p a b h
+    have he : (N - 4) * m ≤ 2 * s.card := movedEdges_bound a b p
+    have hh : 18 * d * m ≤ 2 * (3 * t.card) :=
+      (Nat.mul_le_mul_right m hd).trans (he.trans (Nat.mul_le_mul_left 2 ht))
+    have hj := Nat.mul_le_mul_left d hm'
+    simp only [← mul_assoc, mul_comm d 3] at hj
+    nlinarith only [hh, hj]
+  let f (z : {G : Graph N // Preserves a b p G} × (t → Bool)) (e : Edge N) : Bool :=
+    if h : e ∈ t then z.2 ⟨e,h⟩ else graphBits N z.1.val e
+  have hf : Function.Injective f := by
+    intro z w he
+    have hG : z.1 = w.1 := by
+      apply Subtype.ext
+      apply (graphBits N).injective
+      funext e
+      by_cases h : e ∈ t
+      · have hb := congrFun he (q e)
+        simp only [f, dif_neg (hq e h)] at hb
+        rwa [preserves_bits z.1.prop (hts h), preserves_bits w.1.prop (hts h)] at hb
+      · simpa only [f, dif_neg h] using congrFun he e
+    have hBits : z.2 = w.2 := by
+      funext e
+      simpa only [f, dif_pos e.prop] using congrFun he e.val
+    exact Prod.ext hG hBits
+  have hc := Nat.card_le_card_of_injective f hf
+  rw [← Nat.card_congr (graphBits N)] at hc
+  have he : Nat.card (t → Bool) = 2 ^ t.card := by
+    simp [Nat.card_eq_fintype_card, Fintype.card_pi]
+  rw [Nat.card_prod, he] at hc
+  exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) hsize)).trans hc
 
-end OMA.P416568
+private abbrev BadPerm {N : ℕ} (a b : Fin N) (k : ℕ) :=
+  {p : Equiv.Perm (Fin N) // (support p).card = k ∧ (support p \ {a,b}).Nonempty}
 
-theorem OMA.solution : type_of% @OMA.S_mo_416568.main :=
-  ⟨fun n _ => OMA.P416568.part_one n, OMA.P416568.part_two⟩
+private abbrev Witnesses {N : ℕ} (a b : Fin N) (k : ℕ) :=
+  Σ p : BadPerm a b k, {G : Graph N // Preserves a b p.val G}
+
+private lemma slice_bound {N : ℕ} (a b : Fin N) (k d : ℕ) (hd : 18 * d ≤ N - 4)
+    (hbase : (N : ℝ)^2 / (2 : ℝ)^d ≤ 1) :
+    (Nat.card (Witnesses a b k) : ℝ) ≤
+      (Nat.card (Graph N) : ℝ) * ((N : ℝ)^2 / (2 : ℝ)^d) := by
+  classical
+  by_cases hk : k = 0
+  · subst k
+    have : IsEmpty (BadPerm a b 0) := ⟨fun p => by
+      have hh := p.prop.2.card_pos
+      have hsub := card_le_card (sdiff_subset (s := support p.val) (t := {a,b}))
+      rw [p.prop.1] at hsub
+      omega⟩
+    rw [Nat.card_of_isEmpty, Nat.cast_zero]
+    positivity
+  let : Fintype (BadPerm a b k) := Fintype.ofFinite _
+  have hp : Nat.card (BadPerm a b k) ≤ N ^ (2 * k) := by
+    let f (p : BadPerm a b k) : {p : Equiv.Perm (Fin N) // (support p).card = k} :=
+      ⟨p.val,p.prop.1⟩
+    have hf : Function.Injective f := by
+      intro p q he
+      apply Subtype.ext
+      exact congrArg (fun t : {p : Equiv.Perm (Fin N) // (support p).card = k} => t.val) he
+    exact (Nat.card_le_card_of_injective f hf).trans (card_support_perms N k)
+  have hc (p : BadPerm a b k) :
+      (Nat.card {G : Graph N // Preserves a b p.val G} : ℝ) ≤
+        (Nat.card (Graph N) : ℝ) / (2 : ℝ) ^ (d * k) := by
+    apply (le_div_iff₀ (by positivity)).mpr
+    have hh := constraints_bound a b p.val p.prop.2 d hd
+    rw [p.prop.1] at hh
+    exact_mod_cast hh
+  have hp' : (Fintype.card (BadPerm a b k) : ℝ) ≤ ((N : ℝ)^2)^k := by
+    rw [← Nat.card_eq_fintype_card, ← pow_mul]
+    exact_mod_cast hp
+  rw [Nat.card_sigma, Nat.cast_sum]
+  calc
+    _ ≤ ∑ _p : BadPerm a b k, (Nat.card (Graph N) : ℝ) / (2 : ℝ) ^ (d * k) :=
+      sum_le_sum (fun p _ => hc p)
+    _ = (Fintype.card (BadPerm a b k) : ℝ) *
+        ((Nat.card (Graph N) : ℝ) / (2 : ℝ) ^ (d * k)) := by simp
+    _ ≤ ((N : ℝ)^2)^k * ((Nat.card (Graph N) : ℝ) / (2 : ℝ) ^ (d * k)) :=
+      mul_le_mul_of_nonneg_right hp' (by positivity)
+    _ = (Nat.card (Graph N) : ℝ) * ((N : ℝ)^2 / (2 : ℝ)^d)^k := by
+      rw [div_pow, ← pow_mul]
+      ring
+    _ ≤ (Nat.card (Graph N) : ℝ) * ((N : ℝ)^2 / (2 : ℝ)^d) := by
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      simpa only [pow_one] using
+        pow_le_pow_of_le_one (by positivity : 0 ≤ (N : ℝ)^2 / (2 : ℝ)^d) hbase
+          (show 1 ≤ k by omega)
+
+/-- A graph failing rigidity has a witness indexed by two excluded vertices and a support size. -/
+private lemma bad_bound (N d : ℕ) (hd : 18 * d ≤ N - 4)
+    (hbase : (N : ℝ)^2 / (2 : ℝ)^d ≤ 1) :
+    (Nat.card {G : Graph N // ¬ Rigid G} : ℝ) ≤
+      (N : ℝ)^2 * (N + 1 : ℝ) *
+        ((Nat.card (Graph N) : ℝ) * ((N : ℝ)^2 / (2 : ℝ)^d)) := by
+  classical
+  let I := Fin N × Fin N × Fin (N + 1)
+  let W (i : I) := Witnesses i.1 i.2.1 i.2.2.val
+  have hex (G : {G : Graph N // ¬ Rigid G}) :
+      ∃ (i : I) (w : W i), w.2.val = G.val := by
+    have h := G.prop
+    simp only [Rigid, not_forall] at h
+    obtain ⟨a,b,p,hp,x,hxa,hxb,hpx⟩ := h
+    have hx : x ∈ support p \ {a,b} := by
+      exact mem_sdiff.mpr ⟨(mem_support p x).mpr hpx, by simp [hxa,hxb]⟩
+    have hk : (support p).card ≤ N := by
+      simpa using card_le_univ (s := support p)
+    exact ⟨⟨a,b,⟨(support p).card, by omega⟩⟩, ⟨⟨p,rfl,⟨x,hx⟩⟩,G.val,hp⟩,rfl⟩
+  let f (G : {G : Graph N // ¬ Rigid G}) : Σ i : I, W i :=
+    ⟨(hex G).choose, (hex G).choose_spec.choose⟩
+  have hf : Function.Injective f := by
+    intro G H he
+    apply Subtype.ext
+    have hh := congrArg (fun w : Σ i : I, W i => w.2.2.val) he
+    exact (hex G).choose_spec.choose_spec.symm.trans (hh.trans (hex H).choose_spec.choose_spec)
+  calc
+    _ ≤ (Nat.card (Σ i : I, W i) : ℝ) := by exact_mod_cast Nat.card_le_card_of_injective f hf
+    _ = ∑ i : I, (Nat.card (W i) : ℝ) := by rw [Nat.card_sigma, Nat.cast_sum]
+    _ ≤ ∑ _i : I, (Nat.card (Graph N) : ℝ) * ((N : ℝ)^2 / (2 : ℝ)^d) :=
+      sum_le_sum (fun i _ => slice_bound i.1 i.2.1 i.2.2.val d hd hbase)
+    _ = _ := by simp [I, Fintype.card_prod, pow_two, mul_assoc]
+
+private def block (N : ℕ) : ℕ := (N - 4) / 18
+
+private lemma block_atTop : Tendsto block atTop atTop := by
+  refine tendsto_atTop.mpr (fun k => ?_)
+  filter_upwards [eventually_ge_atTop (18 * k + 4)] with N hN
+  dsimp [block]
+  omega
+
+private lemma polynomial_exp : Tendsto (fun m : ℕ => ((m : ℝ) + 1)^5 / (2 : ℝ)^m)
+    atTop (𝓝 0) := by
+  have hs : Tendsto (fun m : ℕ => m + 1) atTop atTop :=
+    tendsto_atTop_mono (fun m => Nat.le_succ m) tendsto_id
+  have ht := ((tendsto_pow_const_div_const_pow_of_one_lt 5 (show (1 : ℝ) < 2 by norm_num)).comp
+    hs).const_mul 2
+  simp only [mul_zero] at ht
+  refine ht.congr (fun m => ?_)
+  change 2 * (((m + 1 : ℕ) : ℝ)^5 / (2 : ℝ)^(m + 1)) = _
+  rw [Nat.cast_add, Nat.cast_one, pow_succ]
+  ring
+
+private lemma envelope_zero : Tendsto
+    (fun N : ℕ => ((N : ℝ) + 1)^5 / (2 : ℝ) ^ block N) atTop (𝓝 0) := by
+  have ht := (polynomial_exp.comp block_atTop).const_mul ((23 : ℝ)^5)
+  simp only [mul_zero] at ht
+  refine squeeze_zero' (Eventually.of_forall (fun _ => by positivity)) ?_ ht
+  filter_upwards [eventually_ge_atTop 4] with N hN
+  have hb : N + 1 ≤ 23 * (block N + 1) := by
+    dsimp [block]
+    omega
+  have hb' : (N : ℝ) + 1 ≤ 23 * ((block N : ℝ) + 1) := by exact_mod_cast hb
+  dsimp
+  rw [← mul_div_assoc, ← mul_pow]
+  exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (by positivity) hb' _) (by positivity)
+
+private lemma nonrigid_zero : Tendsto
+    (fun N : ℕ => (Nat.card {G : Graph N // ¬ Rigid G} : ℝ) / Nat.card (Graph N))
+    atTop (𝓝 0) := by
+  refine squeeze_zero' (Eventually.of_forall (fun _ => by positivity)) ?_ envelope_zero
+  have he := (tendsto_order.mp envelope_zero).2 1 (by norm_num)
+  filter_upwards [he] with N hN
+  let d := block N
+  have hd : 18 * d ≤ N - 4 := by
+    dsimp [d, block]
+    omega
+  have hm : (N : ℝ)^2 ≤ ((N : ℝ) + 1)^2 :=
+    pow_le_pow_left₀ (by positivity) (by linarith) _
+  have hone : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) N]
+  have hm' : ((N : ℝ) + 1)^2 ≤ ((N : ℝ) + 1)^5 :=
+    pow_le_pow_right₀ hone (by norm_num)
+  have hbase : (N : ℝ)^2 / (2 : ℝ)^d ≤ 1 :=
+    (div_le_div_of_nonneg_right (hm.trans hm') (by positivity)).trans (le_of_lt hN)
+  have hpos : (0 : ℝ) < Nat.card (Graph N) := by
+    exact_mod_cast (Nat.card_pos (α := Graph N))
+  calc
+    _ ≤ (N : ℝ)^2 * ((N : ℝ) + 1) * ((N : ℝ)^2 / (2 : ℝ)^d) := by
+      apply (div_le_iff₀ hpos).mpr
+      calc
+        _ ≤ _ := bad_bound N d hd hbase
+        _ = _ := by ring
+    _ ≤ ((N : ℝ) + 1)^5 / (2 : ℝ)^d := by
+      rw [← mul_div_assoc]
+      apply div_le_div_of_nonneg_right _ (by positivity)
+      calc
+        _ = ((N : ℝ)^2 * (N : ℝ)^2) * ((N : ℝ) + 1) := by ring
+        _ ≤ (((N : ℝ) + 1)^2 * ((N : ℝ) + 1)^2) * ((N : ℝ) + 1) :=
+          mul_le_mul_of_nonneg_right (mul_le_mul hm hm (by positivity) (by positivity)) (by positivity)
+        _ = _ := by ring
+
+private lemma anyThree_full_density : Tendsto (fun n : ℕ =>
+    (Nat.card {G : Graph (n + 1) // AnyThreeDetermine G} : ℝ) /
+      Nat.card (Graph (n + 1))) atTop (𝓝 1) := by
+  classical
+  let f (n : ℕ) := (Nat.card {G : Graph (n + 1) // AnyThreeDetermine G} : ℝ) /
+    Nat.card (Graph (n + 1))
+  have hN : Tendsto (fun n : ℕ => n + 1) atTop atTop :=
+    tendsto_atTop_mono (fun n => Nat.le_succ n) tendsto_id
+  have hZ : Tendsto (fun n => 1 - f n) atTop (𝓝 0) := by
+    refine squeeze_zero' ?_ ?_ (nonrigid_zero.comp hN)
+    · apply Eventually.of_forall
+      intro n
+      have hh : Nat.card {G : Graph (n + 1) // AnyThreeDetermine G} ≤ Nat.card (Graph (n + 1)) :=
+        Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
+      have hp : (0 : ℝ) < Nat.card (Graph (n + 1)) := by
+        exact_mod_cast (Nat.card_pos (α := Graph (n + 1)))
+      have hh' : (Nat.card {G : Graph (n + 1) // AnyThreeDetermine G} : ℝ) ≤
+          (Nat.card (Graph (n + 1)) : ℝ) := by exact_mod_cast hh
+      exact sub_nonneg.mpr ((div_le_iff₀ hp).mpr (by simpa only [one_mul] using hh'))
+    · apply Eventually.of_forall
+      intro n
+      let g (G : {G : Graph (n + 1) // ¬ AnyThreeDetermine G}) :
+          {G : Graph (n + 1) // ¬ Rigid G} :=
+        ⟨G.val, fun h => G.prop (rigid_anyThree h)⟩
+      have hh := Nat.card_le_card_of_injective g (fun G H he => Subtype.ext (congrArg
+        (fun T : {G : Graph (n + 1) // ¬ Rigid G} => T.val) he))
+      have hc : Nat.card {G : Graph (n + 1) // ¬ AnyThreeDetermine G} =
+          Nat.card (Graph (n + 1)) - Nat.card {G : Graph (n + 1) // AnyThreeDetermine G} := by
+        simp only [Nat.card_eq_fintype_card, Fintype.card_subtype_compl]
+      have hp : (0 : ℝ) < Nat.card (Graph (n + 1)) := by
+        exact_mod_cast (Nat.card_pos (α := Graph (n + 1)))
+      have hs : Nat.card {G : Graph (n + 1) // AnyThreeDetermine G} ≤ Nat.card (Graph (n + 1)) :=
+        Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
+      rw [hc] at hh
+      have hh' : (Nat.card (Graph (n + 1)) : ℝ) -
+          (Nat.card {G : Graph (n + 1) // AnyThreeDetermine G} : ℝ) ≤
+          (Nat.card {G : Graph (n + 1) // ¬ Rigid G} : ℝ) := by
+        exact_mod_cast hh
+      change 1 - f n ≤ _
+      dsimp [f]
+      rw [← div_self hp.ne', ← sub_div]
+      exact div_le_div_of_nonneg_right hh' hp.le
+  have hOne : Tendsto (fun _ : ℕ => (1 : ℝ)) atTop (𝓝 1) := tendsto_const_nhds
+  simpa only [sub_zero, sub_sub_cancel] using hOne.sub hZ
+
+end OMA.Mo416568
+
+theorem OMA.solution : type_of% @OMA.S_mo_416568.main := by
+  exact ⟨fun n _ => OMA.Mo416568.deck_iff_decoder n, OMA.Mo416568.anyThree_full_density⟩
+

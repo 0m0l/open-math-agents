@@ -1,16 +1,23 @@
 import OMAStatements.S_mse_3767162
-import Mathlib
 
+/-!
+Use the prime-factor criterion on the denominator-cleared equation, as in the
+proofs by iakovnv, nerotulip90 and JustinPP142857. Taking the denominator
+product once lets the square disappear directly from the valuation parity.
+-/
 theorem OMA.solution : type_of% @OMA.S_mse_3767162.main := by
   rintro n ⟨a, b, h⟩
-  obtain rfl | hn := n.eq_zero_or_pos
-  · exact ⟨0, 0, rfl⟩
-  have : (n : ℚ) * (a.den * b.den) ^ 2 = (a.num * b.den) ^ 2 + (b.num * a.den) ^ 2 := by
-    rw [h, ← a.mul_den_eq_num, ← b.mul_den_eq_num]; ring
-  have hN := Nat.eq_sq_add_sq_iff.1 ⟨(a.num * b.den).natAbs, (b.num * a.den).natAbs, by zify; simp only [sq_abs]; exact_mod_cast this⟩
-  obtain ⟨x, y, h⟩ := Nat.eq_sq_add_sq_iff.2 fun q hq h3 => by
-    have : Fact q.Prime := ⟨Nat.prime_of_mem_primeFactors hq⟩
-    have := hN q (by rw [Nat.primeFactors_mul hn.ne' (by positivity)]; exact Finset.mem_union_left _ hq) h3
-    rw [padicValNat.mul hn.ne' (by positivity), padicValNat.pow] at this
-    simpa [parity_simps] using this
-  exact ⟨x, y, by exact_mod_cast h⟩
+  have parity := (@Nat.eq_sq_add_sq_iff (n * (a.den * b.den) ^ 2)).1
+    ⟨(a.num * b.den).natAbs, (b.num * a.den).natAbs, by
+      zify
+      simp only [sq_abs]
+      qify
+      rw [h, ← a.mul_den_eq_num, ← b.mul_den_eq_num]
+      ring⟩
+  obtain ⟨x, y, e⟩ := (@Nat.eq_sq_add_sq_iff n).2 fun p hp h3 => by
+    obtain ⟨pp, d, hn⟩ := Nat.mem_primeFactors.1 hp
+    have := Fact.mk pp
+    specialize parity p (by simp [pp, dvd_mul_of_dvd_left d, hn]) h3
+    rw [padicValNat.mul hn (by positivity)] at parity
+    simpa [parity_simps] using parity
+  exact ⟨x, y, by exact_mod_cast e⟩

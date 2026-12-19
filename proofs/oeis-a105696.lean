@@ -26,9 +26,6 @@ theorem c_zero (f : ℚ⟦X⟧) (c : ℚ) : coeff 0 (f * (1 - C c * X)) = coeff 
 theorem ode (F : ℚ⟦X⟧) (hF : F ^ 2 * (1 - 3 * X) = (1 - X) ^ 2 * (1 + X)) :
     derivative ℚ F * (1 - C 1 * X) * (1 - C (-1) * X) * (1 - C 3 * X) =
       F + F * X * X * C 3 := by
-  have h1c : (C 1 : ℚ⟦X⟧) = 1 := map_one C
-  have hm1 : (C (-1) : ℚ⟦X⟧) = -1 := by rw [map_neg, map_one]
-  have h2 : (C 2 : ℚ⟦X⟧) = 2 := map_ofNat C 2
   have h3 : (C 3 : ℚ⟦X⟧) = 3 := map_ofNat C 3
   have hF' : F * F * (1 - C 3 * X) = (1 - X) * (1 - X) * (1 + X) := by
     rw [h3]
@@ -39,14 +36,11 @@ theorem ode (F : ℚ⟦X⟧) (hF : F ^ 2 * (1 - 3 * X) = (1 - X) ^ 2 * (1 + X)) 
   have hmul : (1 - X) * (2 * (derivative ℚ F * (1 - X) * (1 + X) * (1 - 3 * X) -
       F * (1 + 3 * X ^ 2))) = 0 := by
     linear_combination F * (1 - 3 * X) * hd + (3 * F - 2 * (1 - 3 * X) * derivative ℚ F) * hF
-  have h1 : (1 - X : ℚ⟦X⟧) ≠ 0 := by
-    intro h
-    have h' := congrArg (coeff 0) h
-    simp at h'
+  have h1 : (1 - X : ℚ⟦X⟧) ≠ 0 := fun h => by simpa using congrArg (coeff 0) h
   have h2T := (mul_eq_zero.mp hmul).resolve_left h1
   have hC : C 2 * (derivative ℚ F * (1 - C 1 * X) * (1 - C (-1) * X) * (1 - C 3 * X) -
       (F + F * X * X * C 3)) = 0 := by
-    rw [h1c, hm1, h2, h3]
+    rw [map_one C, map_neg, map_one, map_ofNat C 2, h3]
     linear_combination h2T
   ext n
   have h := congrArg (coeff n) hC
@@ -57,9 +51,8 @@ theorem relA (F : ℚ⟦X⟧) (hF : F ^ 2 * (1 - 3 * X) = (1 - X) ^ 2 * (1 + X))
     3 * coeff (0 + 1 + 1 + 1) F - 7 * coeff (0 + 1 + 1) F - coeff (0 + 1) F -
       3 * coeff 0 F = 0 := by
   have h := congrArg (coeff (0 + 1 + 1)) (ode F hF)
-  simp only [c_succ, c_zero, map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X,
+  push_cast [c_succ, c_zero, map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X,
     coeff_derivative] at h
-  push_cast at h
   linear_combination h
 
 theorem relB (F : ℚ⟦X⟧) (hF : F ^ 2 * (1 - 3 * X) = (1 - X) ^ 2 * (1 + X)) (m : ℕ) :
@@ -67,9 +60,8 @@ theorem relB (F : ℚ⟦X⟧) (hF : F ^ 2 * (1 - 3 * X) = (1 - X) ^ 2 * (1 + X))
       (-3 * ((m : ℚ) + 4) + 2) * coeff (m + 1 + 1 + 1) F +
       (-((m : ℚ) + 4) + 2) * coeff (m + 1 + 1) F + 3 * (m : ℚ) * coeff (m + 1) F = 0 := by
   have h := congrArg (coeff (m + 1 + 1 + 1)) (ode F hF)
-  simp only [c_succ, map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X,
+  push_cast [c_succ, map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X,
     coeff_derivative] at h
-  push_cast at h
   linear_combination h
 
 end A105696Aux
@@ -83,10 +75,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a105696.main := by
   rw [e1, e2, e3]
   cases j with
   | zero =>
-    have r := A105696Aux.relA F hF
     push_cast
-    linear_combination r
+    linear_combination A105696Aux.relA F hF
   | succ m =>
-    have r := A105696Aux.relB F hF m
     push_cast
-    linear_combination r
+    linear_combination A105696Aux.relB F hF m

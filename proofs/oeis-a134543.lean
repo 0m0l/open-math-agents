@@ -19,12 +19,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a134543.main := by
   have hm : mertens 1 = 1 := by simp [mertens]
   have he (i : ℕ) (hi : i ∈ Finset.Icc k n) : (n / i) = 1 := by
     have hi' := Finset.mem_Icc.mp hi
-    have h1 : 1 ≤ n/i := (Nat.le_div_iff_mul_le (by dsimp [k] at hi'; omega)).2 (by omega)
-    have h2 : n/i < 2 := (Nat.div_lt_iff_lt_mul (by dsimp [k] at hi'; omega)).2 (by dsimp [k] at hi'; omega)
-    omega
+    dsimp [k] at hi'
+    exact Nat.div_eq_of_lt_le (by omega) (by omega)
   have H : T n k = ∑ i ∈ Finset.Icc k n, ((i : ℤ) + 1 - k) := by
     unfold T
-    exact Finset.sum_congr rfl (fun i hi => by rw [he i hi, hm, mul_one])
+    exact Finset.sum_congr rfl (fun i hi => by simp [he i hi, hm])
   have H' : (∑ t ∈ Finset.range (j+1), ((t : ℤ)+1)) =
       ∑ i ∈ Finset.Icc k n, ((i : ℤ) + 1 - k) := by
     refine Finset.sum_bij (fun t _ => k+t) ?_ ?_ ?_ ?_

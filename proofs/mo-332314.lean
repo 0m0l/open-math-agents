@@ -1,17 +1,16 @@
 import OMAStatements.S_mo_332314
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_332314.main := by
   intro ι _ s g y hy hg
-  rw [Finset.mul_sum, Finset.card_eq_sum_ones, Nat.cast_sum]
-  rw [← Finset.sum_filter_add_sum_filter_not s (fun i => g i ≤ y)]
-  have h2 : 0 ≤ ∑ i ∈ s.filter (fun i => ¬ g i ≤ y), y * (g i)⁻¹ :=
-    Finset.sum_nonneg (fun i hi => mul_nonneg hy (inv_nonneg.2 (hg i (Finset.mem_filter.1 hi).1).le))
-  refine le_add_of_le_of_nonneg ?_ h2
-  push_cast
-  apply Finset.sum_le_sum
-  intro i hi
-  obtain ⟨his, hiy⟩ := Finset.mem_filter.1 hi
-  have := hg i his
-  rw [← div_eq_mul_inv, le_div_iff₀ this]
-  linarith
+  calc ((s.filter fun i => g i ≤ y).card : ℝ)
+      = ∑ i ∈ s.filter (fun i => g i ≤ y), (1 : ℝ) := by simp
+    _ ≤ ∑ i ∈ s.filter (fun i => g i ≤ y), y * (g i)⁻¹ := by
+        apply Finset.sum_le_sum
+        intro i hi
+        have h := Finset.mem_filter.1 hi
+        rw [← div_eq_mul_inv, le_div_iff₀ (hg i h.1)]
+        linarith [h.2]
+    _ ≤ ∑ i ∈ s, y * (g i)⁻¹ :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+          (fun i hi _ => mul_nonneg hy (inv_nonneg.2 (hg i hi).le))
+    _ = y * ∑ i ∈ s, (g i)⁻¹ := by rw [Finset.mul_sum]

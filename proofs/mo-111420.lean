@@ -10,11 +10,9 @@ open OMA.S_mo_111420
 def bond : Fin 3 → Fin 2 × Fin 2 := fun _ => (0, 1)
 
 theorem bond_positive (σ : Equiv.Perm (Fin 3)) (e : Fin 3) : Positive bond σ e := by
-  have h0 : ∀ f, inc bond f 0 = 1 := by intro f; simp [inc, bond]
-  have h1 : ∀ f, inc bond f 1 = 1 := by intro f; simp [inc, bond]
-  simp only [Positive, deg, bond, h0, h1]
+  simp [Positive, deg, inc, bond]
 
-theorem bond_balanced (σ : Equiv.Perm (Fin 3)) : Balanced bond σ := by
+theorem za (σ : Equiv.Perm (Fin 3)) : Balanced bond σ := by
   intro L x f _ _
   simp [bond_positive]
 
@@ -29,14 +27,14 @@ theorem bond_connected : IsConnected bond := by
   · exact hadj.symm.reachable
   · exact SimpleGraph.Reachable.refl _
 
-theorem bond_not_polygon : ¬ IsPolygon bond := by
+theorem zb : ¬ IsPolygon bond := by
   rintro ⟨_, φ, _, _⟩
-  have := Fintype.card_congr φ
-  simp at this
+  simpa using Fintype.card_congr φ
 
 
 theorem OMA.solution : type_of% @OMA.S_mo_111420.main :=
   ⟨2, 3, bond, bond_connected,
-    bond_not_polygon,
-    fun σ τ => ⟨fun _ => bond_balanced τ,
-      fun _ => bond_balanced σ⟩⟩
+    zb,
+    fun σ τ => ⟨fun _ => za τ,
+      fun _ => za σ⟩⟩
+

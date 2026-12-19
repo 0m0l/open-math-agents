@@ -6,7 +6,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a158197.main := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have z (k : ℕ) [k.AtLeastTwo] : d⁄dX ℚ (OfNat.ofNat k) = 0 := Derivation.map_natCast _ k
   have hD : (-1024*X^7 + 6400*X^8)*G = -128*X^6 + 512*X^7 + (128*X^6 - 1280*X^7)*S := by
-    linear_combination (-512*X^7 + 1280*X^8 - 512*X^7*S)*h3 + (32*X^5 - 80*X^6 + (64*X^6 - 160*X^7)*c + (128*X^7 - 320*X^8)*c^2 + (256*X^8 - 640*X^9)*c^3 + (-512*X^6 + 1280*X^7)*G + (-1024*X^7 + 2560*X^8)*G*c + (-64*X^5 + 240*X^6)*S + (-64*X^6 + 320*X^7)*S*c + 320*X^8*S*c^2 + 256*X^8*S*c^3 - 1280*X^7*S*G - 1024*X^7*S*G*c - 240*X^6*S^2 + (-64*X^6 - 160*X^7)*S^2*c - 128*X^7*S^2*c^2 + 512*X^6*S^2*G + (64*X^5 + 80*X^6)*S^3 + 64*X^6*S^3*c - 32*X^5*S^4)*h2 + (-32*X^5 - 176*X^6 + 320*X^7 + (512*X^6 + 1280*X^7)*G + (96*X^5 + 192*X^6)*S - 512*X^6*S*G + (-96*X^5 - 80*X^6)*S^2 + 32*X^5*S^3)*h1
+    linear_combination 16 * X ^ 5 * ((-32 * X ^ 2 + 80 * X ^ 3 - 32 * X ^ 2 * S) * h3 + (2 - 5 * X + (4 * X - 10 * X ^ 2) * c + (8 * X ^ 2 - 20 * X ^ 3) * c ^ 2 + (16 * X ^ 3 - 40 * X ^ 4) * c ^ 3 + (-32 * X + 80 * X ^ 2) * G + (-64 * X ^ 2 + 160 * X ^ 3) * G * c + (-4 + 15 * X ^ 1) * S + (-4 * X + 20 * X ^ 2) * S * c + 20 * X ^ 3 * S * c ^ 2 + 16 * X ^ 3 * S * c ^ 3 - 80 * X ^ 2 * S * G - 64 * X ^ 2 * S * G * c - 15 * X * S ^ 2 + (-4 * X - 10 * X ^ 2) * S ^ 2 * c - 8 * X ^ 2 * S ^ 2 * c ^ 2 + 32 * X * S ^ 2 * G + (4 + 5 * X ^ 1) * S ^ 3 + 4 * X * S ^ 3 * c - 2 * S ^ 4) * h2 + (-2 - 11 * X + 20 * X ^ 2 + (32 * X + 80 * X ^ 2) * G + (6 + 12 * X ^ 1) * S - 32 * X * S * G + (-6 - 5 * X ^ 1) * S ^ 2 + 2 * S ^ 3) * h1)
   have e1 := congrArg (d⁄dX ℚ) h1
   have e2 := congrArg (d⁄dX ℚ) hD
   simp [Derivation.leibniz, Derivation.leibniz_pow, z] at e1 e2

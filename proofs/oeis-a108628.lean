@@ -8,31 +8,23 @@ theorem a108628_key (n k : ℕ) :
       + choose n (k + 1) ^ 2 * choose (n + k + 2) (k + 1)
     = choose n (k + 1) * choose (n + 1) (k + 1) * choose (n + k + 2) (k + 1)
       + choose n k ^ 2 * choose (n + k + 1) k := by
-  have hA : choose (n + 1) (k + 1) * (k + 1) = (n + 1) * choose n k :=
-    by have := add_one_mul_choose_eq n k; linarith
-  have hB : choose n (k + 1) * (k + 1) = choose n k * (n - k) := choose_succ_right_eq n k
-  have hC : choose (n + k + 2) (k + 1) * (k + 1) = (n + k + 2) * choose (n + k + 1) k :=
-    by have := add_one_mul_choose_eq (n + k + 1) k; linarith
-  apply eq_of_mul_eq_mul_right (show 0 < (k + 1) ^ 3 by positivity)
   set A := choose (n + 1) (k + 1)
   set B := choose n (k + 1)
   set C := choose (n + k + 2) (k + 1)
-  set Xc := choose n k
-  set Y := choose (n + k + 1) k
-  calc (A ^ 2 * Y + B ^ 2 * C) * (k + 1) ^ 3
-      = (A * (k + 1)) ^ 2 * Y * (k + 1) + (B * (k + 1)) ^ 2 * (C * (k + 1)) := by ring
-    _ = ((n + 1) * Xc) ^ 2 * Y * (k + 1) + (Xc * (n - k)) ^ 2 * ((n + k + 2) * Y) := by
-        rw [hA, hB, hC]
-    _ = (Xc * (n - k)) * ((n + 1) * Xc) * ((n + k + 2) * Y) + Xc ^ 2 * Y * (k + 1) ^ 3 := by
-        rcases lt_or_ge n k with h | h
-        · have : Xc = 0 := choose_eq_zero_of_lt h
-          rw [this]; ring
-        · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le h
-          rw [show k + m - k = m by omega]
-          ring
-    _ = (B * (k + 1)) * (A * (k + 1)) * (C * (k + 1)) + Xc ^ 2 * Y * (k + 1) ^ 3 := by
-        rw [hA, hB, hC]
-    _ = (B * A * C + Xc ^ 2 * Y) * (k + 1) ^ 3 := by ring
+  set U := choose n k
+  set V := choose (n + k + 1) k
+  have hp : A = U + B := choose_succ_succ' n k
+  have hA : A * (k + 1) = (n + 1) * U := (add_one_mul_choose_eq n k).symm
+  have hC : C * (k + 1) = (n + k + 2) * V := (add_one_mul_choose_eq (n + k + 1) k).symm
+  have h : (A + U) * V = U * C := by
+    apply eq_of_mul_eq_mul_right (show 0 < k + 1 by omega)
+    calc
+      _ = (A * (k + 1) + U * (k + 1)) * V := by ring
+      _ = U * (C * (k + 1)) := by rw [hA, hC]; ring
+      _ = _ := by ring
+  calc
+    _ = U ^ 2 * V + B * ((A + U) * V) + B ^ 2 * C := by rw [hp]; ring
+    _ = _ := by rw [h, hp]; ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a108628.main := by
   intro n

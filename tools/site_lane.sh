@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
-# The site's own lane (batch-pr.yml's "site-<n>" jobs): claims from the site's queue back to back while the queue is
-# long, instead of one claim per shard per pass of the batch loop (tools/batch_pr.sh site_pass, which waits behind the
-# open batches: a pass takes up to the whole run). Each claim is tools/site_batch.sh, unchanged: the same claim from the
-# site (oldest receipt first, whole submissions, lib/submitstore.ts), the same filing order against open pull requests
-# and batches, the same checks, landing, report and credit. This lane only calls it more often. Claims never overlap
-# (the site leases each receipt to one claim), so the lanes and the shards share the queue safely.
-#   site_lane.sh      for SITE_LANE_MINUTES (200), then stops (the workflow's next run starts it again)
+# The site's own lane (batch-pr.yml run with the input lane=site-<n>: the jobs "site-<n>", each lane in its own
+# concurrency group): claims from the site's queue back to back while the queue is long, instead of one claim per shard
+# per pass of the batch loop (tools/batch_pr.sh site_pass, which waits behind the open batches: a pass takes up to the
+# whole run). Each claim is tools/site_batch.sh, unchanged: the same claim from the site (oldest receipt first, whole
+# submissions, lib/submitstore.ts), the same filing order against open pull requests and batches, the same checks,
+# landing, report and credit. This lane only calls it more often. Claims never overlap (the site leases each receipt to
+# one claim), so the lanes and the shards share the queue safely.
+#   site_lane.sh      for SITE_LANE_MINUTES (200), then stops (the lane's run starts the lane's next run)
+# Why it stopped, written to the file SITE_LANE_END_FILE names (if set) for the workflow: "time" (its time ran out: the
+# run starts the lane's next run), "short" (the queue stayed short: the batch loop's next run starts the lane again) or
+# "halted" (receipt numbers reused) or "config" (SITE_NO_LOCAL_LEAN=1 without the checking server in land mode: exit 9);
+# a site gate worker also "off" (its switch) or "publisher" (the publisher's switch off, or its admission closed),
+# SITE_LANE_GATE below.
+# Nothing else changes with it.
 # Each turn: the queue's length (GET /api/queue, counts.queued); below SITE_LANE_MIN_QUEUED (500) the lane waits
 # SITE_LANE_IDLE_SECONDS (300) and looks again, and once it has stayed below for SITE_LANE_IDLE_EXIT_MINUTES (30) it
 # stops (the shards' claims are enough then, and the runner is freed). Otherwise one claim, with:
-# - the open batches listed here (tools/batch_lib.sh list_open_batches) at most every SITE_LANE_LIST_MINUTES (45) and
+# - the open batches, the list every job shares (tools/batch_lib.sh shared_open_batches), taken again once older than
+#   SITE_LANE_LIST_MINUTES (10), and
 #   handed to the claim as the loop hands its pass's list (SITE_OPEN_QUEUE, SITE_OPEN_QUEUE_AT): receipts received after
 #   that list wait for the next one (tools/site_batch.sh open_listed), exactly as in the loop. A list that cannot be
 #   completed is not handed over: the claim lists by itself (its own fallback);
@@ -21,6 +29,31 @@
 # SITE_LANE_ERROR_SECONDS (60). Receipt numbers reused (exit 5): an error annotation, and the lane stops (every claim
 # stops there until the site's log is put right, docs/site-submissions.md).
 # Needs what tools/site_batch.sh needs (REPO, WS, BC, GH_TOKEN, the OIDC token, OMA_FC, ELAN_HOME) and gh for the list.
+# SITE_LANE_GATE=1: a site gate worker (.github/workflows/site-gate.yml, many at once, each a lane of its own), the same
+# claims (tools/site_batch.sh, unchanged: claim, the filing order, the stock check in the sandbox, the landing) with two
+# switches read before every claim from main, fetched first into refs/batch/main (tools/batch_lib.sh):
+# - .github/site-gate (site_gate_on): not "use <expiry>" (absent, off, expired, unreadable): the worker stops ("off");
+# - .github/publisher-lanes (publisher_lanes_on): the gate lands ONLY through the sole publisher. Not "use": no claim,
+#   the worker stops at once ("publisher": it never holds a hosted runner the publisher may need while it cannot land).
+#   Each claim runs with SITE_PUBLISHER_ONLY=1, so a switch that goes off during a claim's landing never makes it push
+#   to main itself (tools/site_batch.sh land_accepted: the files keep their place);
+# - the publisher's admission (tools/writer_admission.py admission: 035 publisher.admit_until, which the running
+#   publisher's heartbeat keeps ahead of now): closed, unreadable or no decision store at all, the worker claims
+#   nothing and stops once it has stayed so for SITE_GATE_PUBLISHER_GRACE_SECONDS (600; a publisher's handover), looking
+#   again every SITE_LANE_ERROR_SECONDS ("publisher").
+# and, to spare GitHub and the store with many workers at once:
+# - a claim with nothing to check (exit 6) is followed by the next only SITE_LANE_EMPTY_CLAIMS (3 here) times in a row;
+#   then, and after a claim that found nothing to claim, the worker backs off: SITE_GATE_BACKOFF_SECONDS (60) doubled
+#   at each backoff in a row, at most SITE_GATE_BACKOFF_MAX_SECONDS (1800), jittered (half to whole), reset by a claim
+#   that checked something;
+# - the open batches' files (the map): built by every claim itself, never handed from one claim to the next (review
+#   round 3: a map kept for minutes misses a file an earlier open batch added since, so a later receipt for that path
+#   would go first). Each build lists every head again (one ls-remote) and reads only the heads it has not read before
+#   (tools/batch_lib.sh build_open_paths: the file lists kept by head sha, BATCH_MAP_KEEP, restored at the job's start),
+#   so a head pushed again is always read again. BATCH_OPEN_PATHS and SITE_MAP_REUSE_SECONDS are unset here;
+# - the publisher's decision waited for at most SITE_LANE_WAIT (600 here, never more), the store polled every
+#   OMA_WAIT_POLL_SECONDS (10, jittered to 15) on a connection of its own each time (OMA_WAIT_ONE_SHOT=1), not every 2 s
+#   on one held open: a decision not read in time leaves the rows pending in the store and the files keep their place.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 source "$ROOT/tools/batch_lib.sh" || { echo "cannot load tools/batch_lib.sh" >&2; exit 1; }
@@ -30,55 +63,109 @@ G=(git -C "$WS")
 num() { [[ ${1:-} =~ ^[0-9]+$ ]] && printf '%s\n' "$((10#$1))" || printf '%s\n' "$2"; }   # $1 if a whole number, else $2
 minutes=$(num "${SITE_LANE_MINUTES:-}" 200); min_queued=$(num "${SITE_LANE_MIN_QUEUED:-}" 500)
 idle=$(num "${SITE_LANE_IDLE_SECONDS:-}" 300); idle_exit=$(num "${SITE_LANE_IDLE_EXIT_MINUTES:-}" 30)
-list_every=$(num "${SITE_LANE_LIST_MINUTES:-}" 45); err_wait=$(num "${SITE_LANE_ERROR_SECONDS:-}" 60)
+list_every=$(num "${SITE_LANE_LIST_MINUTES:-}" 10); err_wait=$(num "${SITE_LANE_ERROR_SECONDS:-}" 60)
 after=$(num "${SITE_DEADLINE_AFTER_LOOP:-}" 4200)
 end=$(( $(date +%s) + $(num "${SITE_LANE_SECONDS:-}" $(( minutes * 60 ))) ))
 empty_max=$(num "${SITE_LANE_EMPTY_CLAIMS:-}" 20)
 export BATCH_PUSH_GAP="${BATCH_PUSH_GAP:-150}" BATCH_PUSH_STAMP="$BC.last-push"
 log() { echo "$(date -u +%H:%M:%S) site lane: $*" >&2; }
 mkdir -p "$BC" || exit 1
-low_since=0; list_at=0; claims=0; landed=0; empty=0
+low_since=0; list_at=0; list_checked=0; claims=0; landed=0; empty=0; why=time
+gate=0; gate_backs=0; adm_since=0
+if [[ ${SITE_LANE_GATE:-0} == 1 ]]; then
+  gate=1; export SITE_PUBLISHER_ONLY=1
+  empty_max=$(num "${SITE_LANE_EMPTY_CLAIMS:-}" 3)
+  back_base=$(num "${SITE_GATE_BACKOFF_SECONDS:-}" 60); (( back_base >= 1 )) || back_base=1
+  back_max=$(num "${SITE_GATE_BACKOFF_MAX_SECONDS:-}" 1800); (( back_max >= back_base )) || back_max=$back_base
+  adm_grace=$(num "${SITE_GATE_PUBLISHER_GRACE_SECONDS:-}" 600)
+  lane_wait_max=$(num "${SITE_LANE_WAIT:-}" 600); (( lane_wait_max <= 600 )) || lane_wait_max=600
+  export SITE_LANE_WAIT=$lane_wait_max OMA_WAIT_POLL_SECONDS="${OMA_WAIT_POLL_SECONDS:-10}" OMA_WAIT_ONE_SHOT=1
+  unset BATCH_OPEN_PATHS BATCH_OPEN_PATHS_AT SITE_MAP_REUSE_SECONDS   # (every claim builds its own map: above)
+fi
+# (the site gate) back off: SITE_GATE_BACKOFF_SECONDS doubled at each backoff in a row, capped, jittered (half to whole)
+backoff() {
+  local b=$back_base k=0 s
+  while (( k < gate_backs && b < back_max )); do b=$(( b * 2 )); k=$(( k + 1 )); done
+  (( b <= back_max )) || b=$back_max
+  s=$(( b - b / 2 + RANDOM % (b / 2 + 1) )); gate_backs=$(( gate_backs + 1 ))
+  (( s <= end - $(date +%s) )) || s=$(( end - $(date +%s) )); (( s >= 1 )) || s=1   # (never past the worker's end)
+  log "gate: $1: backing off ${s}s (backoff $gate_backs in a row)"; sleep "$s"
+}
 unset SITE_OPEN_QUEUE SITE_OPEN_QUEUE_AT
 while (( $(date +%s) < end )); do
+  # (the site gate: its switch, then the publisher's, on main as fetched now; SITE_LANE_GATE above)
+  if (( gate )); then
+    if ! timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then
+      log "gate: main could not be fetched: again in ${err_wait}s"; sleep "$err_wait"; continue
+    fi
+    gm=$("${G[@]}" rev-parse -q --verify refs/batch/main) || gm=""
+    if ! site_gate_on "$gm"; then log "gate: .github/site-gate on main (${gm:0:12}) is not \"use <expiry>\": the worker stops"; why=off; break; fi
+    plo=0; publisher_lanes_on "$gm" || plo=$?
+    if (( plo )); then
+      log "gate: .github/publisher-lanes on main (${gm:0:12}) is not \"use <expiry>\": the worker stops (it lands only through the publisher, never pushing to main itself, and frees its runner)"; why=publisher; break
+    fi
+    # the publisher's admission (035 publisher.admit_until, its heartbeat): a worker holds no runner while nothing lands
+    adm=""; publisher_store_secret && { adm=$(lane_cli admission 2>/dev/null | tail -1) || adm=""; }
+    if [[ $adm != open ]]; then
+      (( adm_since )) || adm_since=$(date +%s)
+      if (( $(date +%s) - adm_since >= adm_grace )); then
+        log "gate: the publisher's admission is ${adm:-unreadable} (for ${adm_grace}s or more): the worker stops (it lands only through the publisher, and frees its runner)"; why=publisher; break
+      fi
+      log "gate: the publisher's admission is ${adm:-unreadable}: no claim; looking again in ${err_wait}s"; sleep "$err_wait"; continue
+    fi
+    adm_since=0
+  fi
   # the queue's length (public, at most a minute old): unreadable counts as long (the claim itself then says whether
   # the site is live and has anything to give)
   queued=$(curl -sS -m 20 "$SITE/api/queue" 2>/dev/null | jq -r '.counts.queued // empty | numbers' 2>/dev/null) || queued=""
   if [[ $queued =~ ^[0-9]+$ ]] && (( queued < min_queued )); then
     (( low_since )) || low_since=$(date +%s)
-    if (( $(date +%s) - low_since >= idle_exit * 60 )); then log "the queue has stayed under $min_queued receipts for ${idle_exit} minutes ($queued now): the lane stops"; break; fi
+    if (( $(date +%s) - low_since >= idle_exit * 60 )); then log "the queue has stayed under $min_queued receipts for ${idle_exit} minutes ($queued now): the lane stops"; why=short; break; fi
     log "$queued receipts queued (under $min_queued): looking again in ${idle}s"; sleep "$idle"; continue
   fi
   low_since=0
-  # the open batches, listed again when the list is older than SITE_LANE_LIST_MINUTES (not for every claim: GitHub's
-  # search allows 30 requests a minute, and the six shards list too)
-  if (( $(date +%s) - list_at >= list_every * 60 )); then
-    q_at=$(date +%s); unset SITE_OPEN_QUEUE SITE_OPEN_QUEUE_AT; list_at=0
-    if list_open_batches "$BC.queue"; then export SITE_OPEN_QUEUE="$BC.queue" SITE_OPEN_QUEUE_AT=$q_at; list_at=$q_at
+  # the open batches, taken again when the list is older than SITE_LANE_LIST_MINUTES (10): the list every job shares
+  # (tools/batch_lib.sh shared_open_batches: one job lists for all, at most every 10 minutes; GitHub's search allows
+  # 30 requests a minute, and one list of ~8,000 batches takes ~80). Its age counts from when it was listed, by
+  # whichever job listed it
+  # (looked at once a minute at most: a list taken stale while another job lists keeps its old time)
+  if (( $(date +%s) - list_at >= list_every * 60 && $(date +%s) - list_checked >= 60 )); then
+    list_checked=$(date +%s); unset SITE_OPEN_QUEUE SITE_OPEN_QUEUE_AT; list_at=0
+    if shared_open_batches "$BC.queue"; then export SITE_OPEN_QUEUE="$BC.queue" SITE_OPEN_QUEUE_AT=$OPEN_LIST_AT; list_at=$OPEN_LIST_AT
       log "the open batches: $(wc -l < "$BC.queue") listed"
     else log "the open batches could not all be listed: the claim lists them itself"; fi
   fi
   claims=$(( claims + 1 ))
   rm -rf "$BC.site"; BC="$BC.site" SITE_DEADLINE=$(( end + after )) bash "$ROOT/tools/site_batch.sh" 2> "$BC.site.log"; src=$?
   cat "$BC.site.log" >&2
-  n=$(grep -oE 'claim c[0-9]+: [0-9]+ files, [0-9]+ landed' "$BC.site.log" | tail -1 | awk '{ print $(NF-1) }')
+  # (the claim's own log lines only, whole lines: "HH:MM:SS <message>"; a file's or the checking server's text appears
+  # inside other lines, never as one of these)
+  n=$(grep -oxE '[0-9]{2}:[0-9]{2}:[0-9]{2} claim c[0-9]+: [0-9]+ files, [0-9]+ landed' "$BC.site.log" | tail -1 | awk '{ print $(NF-1) }')
   [[ $n =~ ^[0-9]+$ ]] && landed=$(( landed + n ))
   if (( src == 5 )); then
     echo "::error title=Site queue halted::site_batch.sh: $(grep -m1 'receipt numbers are reused' "$BC.site.log" | cut -c1-300)"
-    log "receipt numbers reused: the lane stops"; break
+    log "receipt numbers reused: the lane stops"; why=halted; break
+  fi
+  if (( src == 9 )); then   # (SITE_NO_LOCAL_LEAN=1 without the checking server in land mode: nothing can be checked)
+    echo "::error title=Site lane stopped::site_batch.sh: $(grep -m1 'SITE_NO_LOCAL_LEAN=1' "$BC.site.log" | cut -c1-300)"
+    log "SITE_NO_LOCAL_LEAN=1 without the checking server in land mode: the lane stops"; why=config; break
   fi
   # nothing reached a check (all decided or deferred first): the next claim at once, up to SITE_LANE_EMPTY_CLAIMS (20)
   # in a row (then a pause: the queue's claimable head is all deferred for now)
   if (( src == 6 )); then
     empty=$(( empty + 1 )); (( empty < empty_max )) && continue
+    if (( gate )); then empty=0; backoff "$empty_max claims in a row with nothing to check"; continue; fi
     log "$empty claims in a row with nothing to check: again in ${idle}s"; empty=0; sleep "$idle"; continue
   fi
   empty=0
-  if grep -qE "the site is not live|the site's queue is empty|nothing claimed" "$BC.site.log"; then
-    log "nothing to claim now: again in ${idle}s"; sleep "$idle"
+  if grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} (the site is not live: nothing to take|the site's queue is empty|the run's deadline is too near for a claim's checks: nothing claimed|the checking server[^:]*: nothing claimed)" "$BC.site.log"; then
+    if (( gate )); then backoff "nothing to claim now"; else log "nothing to claim now: again in ${idle}s"; sleep "$idle"; fi
+  elif (( gate && src == 0 )); then gate_backs=0
   elif (( src != 0 )); then
-    (( src == 4 )) && list_at=0   # the open batches could not be read: listed again before the next claim
+    (( src == 4 )) && { list_at=0; list_checked=0; }   # the open batches could not be read: listed again before the next claim
     log "the claim failed (exit $src): again in ${err_wait}s"; sleep "$err_wait"
   fi
 done
 log "$claims claims, $landed files landed"
+[[ -z ${SITE_LANE_END_FILE:-} ]] || echo "$why" > "$SITE_LANE_END_FILE" || log "cannot write $SITE_LANE_END_FILE"
 exit 0

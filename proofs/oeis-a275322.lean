@@ -18,19 +18,6 @@ noncomputable def gauss : ℝ := 1 / (NNReal.agm 1 (NNReal.sqrt 2) : ℝ)
 /-- A096427: C = 1 / (sqrt(2) * G). -/
 noncomputable def C : ℝ := 1 / (Real.sqrt 2 * gauss)
 
-/-- Coefficient of x^n in theta_3(x) = 1 + 2 * Sum_{m >= 1} x^(m^2). -/
-noncomputable def theta3Coeff (n : ℕ) : ℤ :=
-  if n = 0 then 1 else if IsSquare n then 2 else 0
-
-/-- Coefficient of x^n in theta_3(x)^2. -/
-noncomputable def r2 (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1), theta3Coeff k * theta3Coeff (n - k)
-
-/-- A004403(n): coefficient of x^n in 1 / theta_3(x)^2, defined recursively since r2 0 = 1. -/
-noncomputable def A004403 : ℕ → ℤ
-  | 0 => 1
-  | n + 1 => - ∑ k : Fin (n + 1), A004403 k.1 * r2 (n + 1 - k.1)
-
 end A096427Defs
 
 namespace NeonProof
@@ -1098,167 +1085,6 @@ lemma θ3_exp_neg_pi_pow_four :
 
 /- Part 3: Series convergence, Cauchy products, and final solution -/
 
-lemma theta3Coeff_nonneg (n : ℕ) : (0 : ℤ) ≤ A096427Defs.theta3Coeff n := by
-  unfold A096427Defs.theta3Coeff
-  split_ifs <;> norm_num
-
-lemma r2_nonneg (n : ℕ) : (0 : ℤ) ≤ A096427Defs.r2 n := by
-  unfold A096427Defs.r2
-  exact Finset.sum_nonneg (fun k _ => mul_nonneg (theta3Coeff_nonneg k) (theta3Coeff_nonneg _))
-
-lemma theta3Coeff_zero : A096427Defs.theta3Coeff 0 = 1 := by
-  simp [A096427Defs.theta3Coeff]
-
-lemma r2_zero : A096427Defs.r2 0 = 1 := by
-  simp [A096427Defs.r2, theta3Coeff_zero]
-
-lemma hasSum_theta3Coeff {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) :
-    HasSum (fun n : ℕ => (A096427Defs.theta3Coeff n : ℝ) * q ^ n) (θ3 q) := by
-  set f : ℕ → ℝ := fun n => (A096427Defs.theta3Coeff n : ℝ) * q ^ n
-  have hsq_inj : Function.Injective (fun k : ℕ => k ^ 2) := by
-    intro i j hij
-    have : i * i = j * j := by simpa [sq] using hij
-    exact Nat.mul_self_inj.1 this
-  have hsupport : ∀ n, n ∉ Set.range (fun k : ℕ => k ^ 2) → f n = 0 := by
-    intro n hn
-    have hnsq : ¬ IsSquare n := by
-      rintro ⟨k, rfl⟩
-      exact hn ⟨k, by ring⟩
-    have hn0 : n ≠ 0 := by
-      rintro rfl
-      exact hn ⟨0, by ring⟩
-    simp [f, A096427Defs.theta3Coeff, hn0, hnsq]
-  rw [← hsq_inj.hasSum_iff hsupport]
-  have hcomp : (f ∘ fun k : ℕ => k ^ 2) = fun k : ℕ => if k = 0 then 1 else 2 * q ^ (k ^ 2) := by
-    ext k
-    cases k with
-    | zero => simp [f, theta3Coeff_zero]
-    | succ k =>
-      have hsq : IsSquare ((k + 1) ^ 2) := ⟨k + 1, by ring⟩
-      simp [f, A096427Defs.theta3Coeff, hsq]
-  rw [hcomp]
-  have hsumm : Summable (fun k : ℕ => q ^ ((k + 1) ^ 2)) := by
-    refine Summable.of_nonneg_of_le (fun k => pow_nonneg hq0 _) (fun k => ?_)
-      ((summable_geometric_of_lt_one hq0 hq1).mul_left q)
-    rw [← pow_succ']
-    exact pow_le_pow_of_le_one hq0 hq1.le (Nat.le_self_pow (by decide) (k + 1))
-  have hhs : HasSum (fun k : ℕ => 2 * q ^ ((k + 1) ^ 2)) (2 * ∑' k : ℕ, q ^ ((k + 1) ^ 2)) :=
-    (hsumm.hasSum).mul_left 2
-  rw [θ3_eq_one_add_two_tsum hq0 hq1]
-  rw [← hasSum_nat_add_iff' 1]
-  simpa using hhs
-
-lemma summable_cauchy_of_nonneg {f g : ℕ → ℝ} (hf0 : ∀ n, 0 ≤ f n) (hg0 : ∀ n, 0 ≤ g n)
-    (hf : Summable f) (hg : Summable g) :
-    Summable (fun n : ℕ => ∑ k ∈ Finset.range (n + 1), f k * g (n - k)) := by
-  refine summable_of_sum_range_le
-    (fun n => Finset.sum_nonneg (fun k _ => mul_nonneg (hf0 k) (hg0 (n - k))))
-    (c := (∑' i, f i) * (∑' j, g j)) (fun N => ?_)
-  have hsub : ∑ n ∈ Finset.range N, ∑ k ∈ Finset.range (n + 1), f k * g (n - k) ≤
-      (∑ i ∈ Finset.range N, f i) * (∑ j ∈ Finset.range N, g j) := by
-    rw [Finset.sum_mul_sum, ← Finset.sum_product', Finset.sum_sigma']
-    set S := (Finset.range N).sigma (fun n => Finset.range (n + 1))
-    set T := Finset.range N ×ˢ Finset.range N
-    set φ : (Σ _ : ℕ, ℕ) → ℕ × ℕ := fun p => (p.2, p.1 - p.2)
-    have hmap : ∑ p ∈ S, f p.2 * g (p.1 - p.2) =
-        ∑ q ∈ S.image φ, f q.1 * g q.2 := by
-      symm
-      refine Finset.sum_image (fun p₁ hp₁ p₂ hp₂ heq => ?_)
-      rcases p₁ with ⟨n₁, k₁⟩
-      rcases p₂ with ⟨n₂, k₂⟩
-      simp only [S, Finset.mem_coe, Finset.mem_sigma, Finset.mem_range] at hp₁ hp₂
-      simp only [φ, Prod.mk.injEq] at heq
-      have hk : k₁ = k₂ := heq.1
-      have hn : n₁ = n₂ := by omega
-      subst hk; subst hn; rfl
-    rw [hmap]
-    refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun q _ _ => mul_nonneg (hf0 q.1) (hg0 q.2))
-    intro q hq
-    rcases Finset.mem_image.1 hq with ⟨⟨n, k⟩, hnk, rfl⟩
-    simp only [S, Finset.mem_sigma, Finset.mem_range] at hnk
-    simp only [T, φ, Finset.mem_product, Finset.mem_range]
-    omega
-  refine hsub.trans ?_
-  exact mul_le_mul (hf.sum_le_tsum (Finset.range N) (fun i _ => hf0 i))
-    (hg.sum_le_tsum (Finset.range N) (fun j _ => hg0 j))
-    (Finset.sum_nonneg (fun j _ => hg0 j)) (tsum_nonneg hf0)
-
-lemma hasSum_r2 {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) :
-    HasSum (fun n : ℕ => (A096427Defs.r2 n : ℝ) * q ^ n) (θ3 q ^ 2) := by
-  set f : ℕ → ℝ := fun n => (A096427Defs.theta3Coeff n : ℝ) * q ^ n
-  have hf_has : HasSum f (θ3 q) := hasSum_theta3Coeff hq0 hq1
-  have hf0 : ∀ n, 0 ≤ f n := fun n =>
-    mul_nonneg (by exact_mod_cast theta3Coeff_nonneg n) (pow_nonneg hq0 n)
-  have hf_norm : Summable (fun n => ‖f n‖) := by
-    simpa [Real.norm_eq_abs, abs_of_nonneg (hf0 _)] using hf_has.summable
-  have hprod : (fun n : ℕ => (A096427Defs.r2 n : ℝ) * q ^ n) =
-      fun n => ∑ k ∈ Finset.range (n + 1), f k * f (n - k) := by
-    ext n
-    simp only [A096427Defs.r2, Int.cast_sum, Int.cast_mul, Finset.sum_mul]
-    refine Finset.sum_congr rfl (fun k hk => ?_)
-    have hkn : k ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-    simp only [f]
-    have hpow : q ^ k * q ^ (n - k) = q ^ n := by rw [← pow_add, Nat.add_sub_of_le hkn]
-    calc (A096427Defs.theta3Coeff k : ℝ) *
-          (A096427Defs.theta3Coeff (n - k) : ℝ) * q ^ n
-        = (A096427Defs.theta3Coeff k : ℝ) *
-          (A096427Defs.theta3Coeff (n - k) : ℝ) * (q ^ k * q ^ (n - k)) := by rw [hpow]
-      _ = _ := by ring
-  rw [hprod]
-  have hs := summable_cauchy_of_nonneg hf0 hf0 hf_has.summable hf_has.summable
-  have hval := tsum_mul_tsum_eq_tsum_sum_range_of_summable_norm hf_norm hf_norm
-  rw [hf_has.tsum_eq, ← sq] at hval
-  rw [hval]
-  exact hs.hasSum
-
-
-
-noncomputable def bMaj : ℕ → ℝ
-  | 0 => 1
-  | n + 1 => ∑ k : Fin (n + 1), bMaj k.1 * (A096427Defs.r2 (n + 1 - k.1) : ℝ)
-
-lemma bMaj_nonneg_and_ge_abs_a (n : ℕ) :
-    0 ≤ bMaj n ∧ |(A096427Defs.A004403 n : ℝ)| ≤ bMaj n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    cases n with
-    | zero =>
-      simp [bMaj, A096427Defs.A004403]
-    | succ n =>
-      constructor
-      · simp only [bMaj]
-        refine Finset.sum_nonneg (fun k _ => ?_)
-        exact mul_nonneg (ih k.1 k.2).1 (by exact_mod_cast r2_nonneg _)
-      · simp only [bMaj, A096427Defs.A004403, Int.cast_neg, Int.cast_sum, Int.cast_mul, abs_neg]
-        refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-        refine Finset.sum_le_sum (fun k _ => ?_)
-        have hr4 : (0 : ℝ) ≤ (A096427Defs.r2 (n + 1 - k.1) : ℝ) := by
-          exact_mod_cast r2_nonneg _
-        rw [abs_mul, abs_of_nonneg hr4]
-        exact mul_le_mul_of_nonneg_right (ih k.1 k.2).2 hr4
-
-lemma θ3_exp_neg_pi_lt_two : θ3 (Real.exp (-Real.pi)) < 2 := by
-  set x := Real.exp (-Real.pi)
-  have hx0 : 0 ≤ x := (Real.exp_pos _).le
-  have hx20 : x < 1 / 20 := exp_neg_pi_lt_inv_twenty
-  have hx1 : x < 1 := hx20.trans (by norm_num)
-  have hle : θ3 x ≤ 1 + 2 * (x / (1 - x)) := θ3_le_bound hx0 hx1
-  have hfrac : x / (1 - x) < 1 / 19 := by
-    rw [div_lt_div_iff₀ (by linarith) (by norm_num)]
-    linarith
-  linarith
-
-lemma θ3_sq_exp_neg_pi_lt_two : θ3 (Real.exp (-Real.pi)) ^ 2 < 2 := by
-  set x := Real.exp (-Real.pi)
-  have hx0 : 0 ≤ x := (Real.exp_pos _).le
-  have hx20 : x < 1 / 20 := exp_neg_pi_lt_inv_twenty
-  have hx1 : x < 1 := hx20.trans (by norm_num)
-  have hle : θ3 x ≤ 1 + 2 * (x / (1 - x)) := θ3_le_bound hx0 hx1
-  have hfrac : x / (1 - x) < 1 / 19 := by
-    rw [div_lt_div_iff₀ (by linarith) (by norm_num)]
-    linarith
-  have h1 := one_le_θ3 hx0 hx1
-  nlinarith
 lemma J_comm (a b : ℝ) : J a b = J b a := by
   unfold J
   congr 1
@@ -1313,54 +1139,6 @@ lemma J_eq_pi_div_agm {u v : NNReal} (hu : 0 < u) (hv : 0 < v) :
   have tG' := (tendsto_const_nhds (x := Real.pi)).div tG hM.ne'
   exact le_antisymm (ge_of_tendsto' tG' hhi) (le_of_tendsto' tA' hlo)
 
-lemma θ4_exp_neg_pi_eq_θodd : θ4 (Real.exp (-Real.pi)) = θodd (Real.exp (-Real.pi / 4)) := by
-  set r := Real.exp (-Real.pi / 4)
-  have hr0 : 0 ≤ r := (Real.exp_pos _).le
-  have hr1 : r < 1 := by
-    rw [Real.exp_lt_one_iff]
-    linarith [Real.pi_pos]
-  have hr4 : r ^ 4 = Real.exp (-Real.pi) := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
-  have hr16 : (r ^ 4) ^ 4 = Real.exp (-Real.pi * 4) := by
-    rw [← pow_mul, ← Real.exp_nat_mul]; congr 1; ring
-  have hmod : 2 * θ3 ((r ^ 4) ^ 4) = θ3 r := by
-    rw [hr16, θ3_exp_eq_tsum 4]
-    have h := Real.tsum_exp_neg_mul_int_sq (by norm_num : (0 : ℝ) < 4)
-    rw [h]
-    have h4half : (4 : ℝ) ^ (1 / 2 : ℝ) = 2 := by
-      rw [← Real.sqrt_eq_rpow]
-      norm_num
-    rw [h4half]
-    have hrec : ∑' n : ℤ, Real.exp (-Real.pi / 4 * (n : ℝ) ^ 2) = θ3 r := by
-      have hr_eq : r = Real.exp (-Real.pi * (1 / 4)) := by
-        simp only [r]; congr 1; ring
-      rw [hr_eq, θ3_exp_eq_tsum (1 / 4)]
-      congr 1; ext n; congr 1; ring
-    rw [hrec]
-    ring
-  have hsplit := θ3_split_parity hr0 hr1
-  have hq40 : 0 ≤ r ^ 4 := pow_nonneg hr0 4
-  have hq41 : r ^ 4 < 1 := by
-    rw [hr4, Real.exp_lt_one_iff]; linarith [Real.pi_pos]
-  have hadd := θ3_add_θ4 hq40 hq41
-  rw [hr4] at hsplit hadd hmod
-  linarith
-
-lemma θodd_eq_half_sum :
-    θodd (Real.exp (-Real.pi / 4)) =
-      ∑' n : ℤ, Real.exp (-Real.pi * ((n : ℝ) + 1 / 2) ^ 2) := by
-  unfold θodd
-  congr 1
-  ext n
-  rw [← Real.exp_nat_mul]
-  congr 1
-  have hn : (((2 * n + 1).natAbs ^ 2 : ℕ) : ℝ) = (2 * (n : ℝ) + 1) ^ 2 := by
-    rw [Nat.cast_pow, Nat.cast_natAbs, Int.cast_abs, sq_abs]
-    push_cast
-    ring
-  rw [hn]
-  ring
-
 lemma C_eq : A096427Defs.C = 1 / θ3 (Real.exp (-Real.pi)) ^ 2 ∧
     θ3 (Real.exp (-Real.pi)) ^ 2 = Real.sqrt 2 * θ4 (Real.exp (-Real.pi)) ^ 2 := by
   set x := Real.exp (-Real.pi)
@@ -1396,6 +1174,7 @@ lemma C_eq : A096427Defs.C = 1 / θ3 (Real.exp (-Real.pi)) ^ 2 ∧
   have hr : 0 < Real.sqrt 2 := by positivity
   field_simp
   linarith
+
 end NeonProof
 
 namespace A275322Proof

@@ -30,11 +30,7 @@ theorem formula (n : ℕ) :
     OMA.S_oeis_a351858.a n
       = ∑ k ∈ range (n / 2 + 1), ((3 * n).choose k : ℚ) * ((n - k).choose k : ℚ) := by
   unfold OMA.S_oeis_a351858.a
-  have hsplit : ((1 : ℚ⟦X⟧) + X + X ^ 2) ^ (3 * n)
-      = ∑ k ∈ range (3 * n + 1),
-          (X ^ 2) ^ k * ((1 : ℚ⟦X⟧) + X) ^ (3 * n - k) * ((3 * n).choose k : ℚ⟦X⟧) := by
-    rw [show ((1 : ℚ⟦X⟧) + X + X ^ 2) = X ^ 2 + (1 + X) by ring, add_pow]
-  rw [hsplit, sum_mul, map_sum]
+  rw [show ((1 : ℚ⟦X⟧) + X + X ^ 2) = X ^ 2 + (1 + X) by ring, add_pow, sum_mul, map_sum]
   have hterm : ∀ k ∈ range (3 * n + 1),
       coeff n ((X ^ 2) ^ k * ((1 : ℚ⟦X⟧) + X) ^ (3 * n - k) * ((3 * n).choose k : ℚ⟦X⟧)
           * (((1 : ℚ⟦X⟧) + X) ^ (2 * n))⁻¹)
@@ -47,10 +43,10 @@ theorem formula (n : ℕ) :
             * (((1 : ℚ⟦X⟧) + X) ^ (2 * n))⁻¹)) := by
       rw [← pow_mul]
       ring
-    have hm : k ∈ range (n / 2 + 1) ↔ 2 * k ≤ n := by simp only [mem_range]; omega
+    have hm : k ∈ range (n / 2 + 1) ↔ 2 * k ≤ n := by rw [mem_range]; omega
     rw [hre, coeff_X_pow_mul']
     simp only [hm]
-    split_ifs with h2
+    split_ifs
     · have hpow : ((1 : ℚ⟦X⟧) + X) ^ (3 * n - k) * (((1 : ℚ⟦X⟧) + X) ^ (2 * n))⁻¹
           = ((1 : ℚ⟦X⟧) + X) ^ (n - k) := by
         rw [show 3 * n - k = (n - k) + 2 * n by omega, pow_add, mul_assoc, unit_cancel, mul_one]

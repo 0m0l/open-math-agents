@@ -271,135 +271,83 @@ private lemma mantel_bound_and_eq {β : Type*} [Fintype β] [DecidableEq β]
           Disjoint A B ∧ A ∪ B = Finset.univ ∧
           A.card ≤ (Fintype.card β + 1) / 2 ∧ B.card ≤ (Fintype.card β + 1) / 2 ∧
           ∀ u v : β, H.Adj u v ↔ (u ∈ A ∧ v ∈ B) ∨ (u ∈ B ∧ v ∈ A)) := by
-  by_cases ht0 : Fintype.card β = 0
-  · have hE0 : H.edgeFinset.card = 0 := by
-      have : IsEmpty β := Fintype.card_eq_zero_iff.mp ht0
-      have : H.edgeFinset = ∅ := by
-        rw [Finset.eq_empty_iff_forall_notMem]
-        intro e _
-        induction e using Sym2.ind with
-        | _ u _ => exact IsEmpty.elim ‹IsEmpty β› u
-      simp [this]
-    exact ⟨by simp [hE0], fun h => by omega⟩
-  have hne : (Finset.univ : Finset β).Nonempty :=
-    Finset.univ_nonempty_iff.mpr (Fintype.card_pos_iff.mp (by omega))
-  obtain ⟨x, _, hx_max⟩ := Finset.exists_max_image Finset.univ (fun v => H.degree v) hne
-  let A : Finset β := H.neighborFinset x
-  let B : Finset β := Finset.univ \ A
+  have bound (K : SimpleGraph β) [DecidableRel K.Adj] (hK : K.CliqueFree 3) :
+      K.edgeFinset.card ≤ (Fintype.card β) ^ 2 / 4 := by
+    have h := SimpleGraph.CliqueFree.card_edgeFinset_le (r := 2) hK
+    dsimp only at h
+    have hm := Nat.mod_lt (Fintype.card β) (by decide : 0 < 2)
+    interval_cases Fintype.card β % 2 <;> norm_num [Nat.choose_two_right] at h ⊢ <;> omega
+  refine ⟨bound H hH, ?_⟩
+  intro _ heq
+  have hmax : H.IsTuranMaximal 2 := by
+    refine ⟨hH, ?_⟩
+    intro K _ hK
+    exact (bound K hK).trans_eq heq.symm
+  obtain ⟨e⟩ := hmax.nonempty_iso_turanGraph
+  let A : Finset β := univ.filter fun v => (e v).val % 2 = 0
+  let B : Finset β := univ \ A
   have hdisj : Disjoint A B := Finset.disjoint_sdiff
-  have hunion : A ∪ B = Finset.univ := Finset.union_sdiff_of_subset (Finset.subset_univ A)
-  have hAcard : A.card = H.degree x := rfl
-  have hBcard : B.card + A.card = Fintype.card β := by
-    rw [← Finset.card_union_of_disjoint hdisj.symm, Finset.union_comm, hunion, Finset.card_univ]
-  have hA_indep : ∀ u ∈ A, ∀ v ∈ A, ¬ H.Adj u v := by
-    intro u hu v hv huv
-    have hxu : H.Adj x u := (mem_neighborFinset H x u).mp hu
-    have hxv : H.Adj x v := (mem_neighborFinset H x v).mp hv
-    exact hH {x, u, v} (is3Clique_triple_iff.mpr ⟨hxu, hxv, huv⟩)
-  have hdeg_split : ∀ v : β,
-      H.degree v = (H.neighborFinset v ∩ A).card + (H.neighborFinset v ∩ B).card := by
-    intro v
-    rw [SimpleGraph.degree]
-    have hd : Disjoint (H.neighborFinset v ∩ A) (H.neighborFinset v ∩ B) :=
-      hdisj.mono Finset.inter_subset_right Finset.inter_subset_right
-    rw [← Finset.card_union_of_disjoint hd, ← Finset.inter_union_distrib_left, hunion,
-      Finset.inter_univ]
-  have hAA : ∑ u ∈ A, (H.neighborFinset u ∩ A).card = 0 := by
-    refine Finset.sum_eq_zero fun u hu => ?_
-    rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-    intro v hv
-    rw [Finset.mem_inter, mem_neighborFinset] at hv
-    exact hA_indep u hu v hv.2 hv.1
-  have hAB_eq : ∑ u ∈ A, (H.neighborFinset u ∩ B).card =
-      ∑ b ∈ B, (H.neighborFinset b ∩ A).card := by
-    have h1 : ∀ v : β, ∀ C : Finset β,
-        (H.neighborFinset v ∩ C).card = ∑ w ∈ C, if H.Adj v w then 1 else 0 := by
-      intro v C
-      rw [← Finset.card_filter]
-      congr 1; ext w; simp [Finset.mem_inter, mem_neighborFinset, and_comm]
-    simp_rw [h1]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun u _ => ?_
-    simp [H.adj_comm]
-  let pBA : ℕ := ∑ b ∈ B, (H.neighborFinset b ∩ A).card
-  let pBB : ℕ := ∑ b ∈ B, (H.neighborFinset b ∩ B).card
-  have h2E : 2 * H.edgeFinset.card = 2 * pBA + pBB := by
-    rw [← H.sum_degrees_eq_twice_card_edges, ← hunion, Finset.sum_union hdisj]
-    simp_rw [hdeg_split, Finset.sum_add_distrib, hAA, zero_add, hAB_eq]
-    change pBA + (pBA + pBB) = 2 * pBA + pBB
+  have hunion : A ∪ B = univ := Finset.union_sdiff_of_subset (Finset.subset_univ A)
+  have hparts (v : β) : v ∈ A ↔ (e v).val % 2 = 0 := by simp [A]
+  have hparts' (v : β) : v ∈ B ↔ (e v).val % 2 ≠ 0 := by simp [B, A]
+  have hmod (v : β) : (e v).val % 2 = 0 ∨ (e v).val % 2 = 1 := Nat.mod_two_eq_zero_or_one _
+  have hadj (u v : β) :
+      H.Adj u v ↔ (u ∈ A ∧ v ∈ B) ∨ (u ∈ B ∧ v ∈ A) := by
+    calc
+      H.Adj u v ↔ (e u).val % 2 ≠ (e v).val % 2 := by
+        simpa [SimpleGraph.turanGraph_adj] using e.map_rel_iff'.symm
+      _ ↔ (u ∈ A ∧ v ∈ B) ∨ (u ∈ B ∧ v ∈ A) := by
+        rw [hparts, hparts, hparts', hparts']
+        omega
+  have hdegA : ∀ a ∈ A, H.degree a = B.card := by
+    intro a ha
+    have hnbr : H.neighborFinset a = B := by
+      ext b
+      simp [mem_neighborFinset, hadj, ha, B]
+    rw [← H.card_neighborFinset_eq_degree, hnbr]
+  have hsumA : ∑ a ∈ A, H.degree a = A.card * B.card :=
+    (Finset.sum_congr rfl fun a ha => hdegA a ha).trans (by simp)
+  have hbipAB : H.IsBipartiteWith (A : Set β) (B : Set β) := by
+    refine ⟨disjoint_coe.mpr hdisj, ?_⟩
+    intro u v huv
+    exact (hadj u v).mp huv
+  have hedge : H.edgeFinset.card = A.card * B.card := by
+    exact (SimpleGraph.isBipartiteWith_sum_degrees_eq_card_edges hbipAB).symm.trans hsumA
+  have hN : A.card + B.card = Fintype.card β := by
+    have := Finset.card_union_of_disjoint hdisj
+    rw [hunion, Finset.card_univ] at this
     omega
-  have hsumB : ∑ b ∈ B, H.degree b = pBA + pBB := by
-    simp_rw [hdeg_split, Finset.sum_add_distrib]
-    rfl
-  have hsumB_le : ∑ b ∈ B, H.degree b ≤ B.card * A.card := by
-    calc ∑ b ∈ B, H.degree b
-        ≤ ∑ _b ∈ B, H.degree x := Finset.sum_le_sum fun b _ => hx_max b (Finset.mem_univ b)
-      _ = B.card * A.card := by rw [Finset.sum_const, smul_eq_mul, hAcard]
-  have hprod_le : B.card * A.card ≤ (Fintype.card β) ^ 2 / 4 := by
-    have h4 : 4 * (B.card * A.card) ≤ (Fintype.card β) ^ 2 := by
-      zify at hBcard ⊢
-      nlinarith [sq_nonneg ((B.card : ℤ) - (A.card : ℤ))]
-    omega
-  have hE_le : H.edgeFinset.card ≤ (Fintype.card β) ^ 2 / 4 := by omega
-  refine ⟨hE_le, fun _ hE_eq => ?_⟩
-  have hpBB0 : pBB = 0 := by omega
-  have hsumB_eq : ∑ b ∈ B, H.degree b = B.card * A.card := by omega
-  have hprod_eq : B.card * A.card = (Fintype.card β) ^ 2 / 4 := by omega
-  have hB_indep : ∀ b₁ ∈ B, ∀ b₂ ∈ B, ¬ H.Adj b₁ b₂ := by
-    intro b₁ hb₁ b₂ hb₂ hadj
-    have h0 : (H.neighborFinset b₁ ∩ B).card = 0 :=
-      (Finset.sum_eq_zero_iff.mp hpBB0) b₁ hb₁
-    have hmem : b₂ ∈ H.neighborFinset b₁ ∩ B :=
-      Finset.mem_inter.mpr ⟨(mem_neighborFinset H b₁ b₂).mpr hadj, hb₂⟩
-    have hpos : 0 < (H.neighborFinset b₁ ∩ B).card := Finset.card_pos.mpr ⟨b₂, hmem⟩
-    omega
-  have hdegB_eq : ∀ b ∈ B, H.degree b = A.card := by
-    have hsum_eq' : ∑ b ∈ B, H.degree b = ∑ _b ∈ B, A.card := by
-      rw [hsumB_eq, Finset.sum_const, smul_eq_mul]
-    exact (Finset.sum_eq_sum_iff_of_le (fun b _ => hx_max b (Finset.mem_univ b))).mp hsum_eq'
-  have hB_adj_all : ∀ b ∈ B, ∀ a ∈ A, H.Adj b a := by
-    intro b hb a ha
-    have hsub : H.neighborFinset b ⊆ A := by
-      intro u hu
-      by_contra huA
-      have huB : u ∈ B := Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, huA⟩
-      exact hB_indep b hb u huB ((mem_neighborFinset H b u).mp hu)
-    have hnb_eq : H.neighborFinset b = A :=
-      Finset.eq_of_subset_of_card_le hsub (by
-        change A.card ≤ H.degree b
-        rw [hdegB_eq b hb])
-    exact (mem_neighborFinset H b a).mp (hnb_eq ▸ ha)
-  have hA_le : A.card ≤ (Fintype.card β + 1) / 2 := by
-    by_contra hgt
-    have hdiff : (2 : ℤ) * A.card - Fintype.card β ≥ 2 := by omega
-    have h4 : 4 * (B.card * A.card) + 4 ≤ (Fintype.card β) ^ 2 := by
-      zify at hBcard ⊢
-      nlinarith [sq_nonneg ((2 : ℤ) * A.card - Fintype.card β - 2)]
-    omega
-  have hB_le : B.card ≤ (Fintype.card β + 1) / 2 := by
-    by_contra hgt
-    have hdiff : (2 : ℤ) * B.card - Fintype.card β ≥ 2 := by omega
-    have h4 : 4 * (B.card * A.card) + 4 ≤ (Fintype.card β) ^ 2 := by
-      zify at hBcard ⊢
-      nlinarith [sq_nonneg ((2 : ℤ) * B.card - Fintype.card β - 2)]
-    omega
-  refine ⟨A, B, hdisj, hunion, hA_le, hB_le, fun u v => ?_⟩
-  constructor
-  · intro huv
-    have hu : u ∈ A ∨ u ∈ B := by
-      have : u ∈ A ∪ B := by rw [hunion]; exact Finset.mem_univ u
-      exact Finset.mem_union.mp this
-    have hv : v ∈ A ∨ v ∈ B := by
-      have : v ∈ A ∪ B := by rw [hunion]; exact Finset.mem_univ v
-      exact Finset.mem_union.mp this
-    rcases hu with huA | huB <;> rcases hv with hvA | hvB
-    · exact absurd huv (hA_indep u huA v hvA)
-    · exact Or.inl ⟨huA, hvB⟩
-    · exact Or.inr ⟨huB, hvA⟩
-    · exact absurd huv (hB_indep u huB v hvB)
-  · rintro (⟨huA, hvB⟩ | ⟨huB, hvA⟩)
-    · exact (hB_adj_all v hvB u huA).symm
-    · exact hB_adj_all u huB v hvA
+  have hprod : A.card * B.card = (Fintype.card β) ^ 2 / 4 := by rw [← hedge, heq]
+  have hgap : (Fintype.card β : ℤ) ^ 2 -
+      4 * (A.card : ℤ) * (B.card : ℤ) < 4 := by
+    have hcast : (A.card : ℤ) * B.card = ((Fintype.card β)^2 / 4 : ℕ) := by exact_mod_cast hprod
+    have hdiv : 4 * ((Fintype.card β)^2 / 4) + (Fintype.card β)^2 % 4 = (Fintype.card β)^2 := by omega
+    have hmod4 : (Fintype.card β)^2 % 4 < 4 := Nat.mod_lt _ (by decide)
+    have hdivZ : 4 * ((Fintype.card β)^2 / 4 : ℤ) + ((Fintype.card β)^2 % 4 : ℤ) =
+        ((Fintype.card β)^2 : ℤ) := by exact_mod_cast hdiv
+    have hmod4Z : ((Fintype.card β)^2 % 4 : ℤ) < 4 := by exact_mod_cast hmod4
+    have hcast4 := congrArg (fun x : ℤ => 4 * x) hcast
+    nlinarith [hdivZ, hmod4Z, hcast4]
+  have part_bound (a b : ℕ) (hab : a + b = Fintype.card β)
+      (hprod : a * b = (Fintype.card β)^2 / 4) : a ≤ (Fintype.card β + 1) / 2 := by
+    have hcast : (a : ℤ) * b = ((Fintype.card β)^2 / 4 : ℕ) := by exact_mod_cast hprod
+    have hdiv : 4 * ((Fintype.card β)^2 / 4) + (Fintype.card β)^2 % 4 =
+        (Fintype.card β)^2 := by omega
+    have hmod4 : (Fintype.card β)^2 % 4 < 4 := Nat.mod_lt _ (by decide)
+    have hdivZ : 4 * ((Fintype.card β)^2 / 4 : ℤ) + ((Fintype.card β)^2 % 4 : ℤ) =
+        ((Fintype.card β)^2 : ℤ) := by exact_mod_cast hdiv
+    have hmod4Z : ((Fintype.card β)^2 % 4 : ℤ) < 4 := by exact_mod_cast hmod4
+    have hcast4 := congrArg (fun x : ℤ => 4 * x) hcast
+    have hgap : (Fintype.card β : ℤ)^2 - 4 * (a : ℤ) * (b : ℤ) < 4 := by
+      nlinarith [hdivZ, hmod4Z, hcast4]
+    by_contra! h
+    have hdiff : 2 * (a : ℤ) - Fintype.card β ≥ 2 := by omega
+    have hsquare : (2 * (a : ℤ) - Fintype.card β)^2 =
+        (Fintype.card β : ℤ)^2 - 4 * (a : ℤ) * (b : ℤ) := by nlinarith [hab]
+    nlinarith [sq_nonneg (2 * (a : ℤ) - Fintype.card β)]
+  have hA_le := part_bound A.card B.card hN hprod
+  have hB_le := part_bound B.card A.card (by omega) (by simpa [Nat.mul_comm] using hprod)
+  exact ⟨A, B, hdisj, hunion, hA_le, hB_le, hadj⟩
 
 private lemma cliqueFree_induce {α : Type*} [DecidableEq α]
     (G : SimpleGraph α) {n : ℕ} (h : G.CliqueFree n) (T : Finset α) :

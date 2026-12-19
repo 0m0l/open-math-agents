@@ -1,450 +1,205 @@
-/-
-Ported from https://github.com/VictorLiwentao/lean-oeis-proofs (LeanOeisProofs/NewProofs/A368634.lean),
-Copyright (c) 2026 Wentao Li, Apache 2.0. The proof of the parity pattern is Wentao Li's; the final
-bridge from the integer power series of the OMA statement to the rational series is added here.
--/
 import OMAStatements.S_oeis_a368634
-import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Data.ZMod.Basic
-import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.Tactic
 
-/-!
-# OEIS A368634
+namespace OeisA368634Proof
 
-OEIS name: expansion of the g.f. `A(x)` satisfying
-`A(x) = 1 + x*(3*A(x)^2 - A(-x)^2)/2`.
+open Classical
+open OMA.S_oeis_a368634
 
-Comment (Hanna): **Conjecture**: `a(n)` is odd when `n = 2^k - 1` for
-`k ≥ 0` and even elsewhere.
+private noncomputable def evenPart (A : PowerSeries ℤ) : PowerSeries ℤ :=
+  PowerSeries.mk fun n => if n % 2 = 0 then PowerSeries.coeff n A else 0
 
-Coefficient extraction of the functional equation yields the recurrence
-`a 0 = 1` and, for `n ≥ 0`,
+private noncomputable def oddPart (A : PowerSeries ℤ) : PowerSeries ℤ :=
+  PowerSeries.mk fun n => if n % 2 = 1 then PowerSeries.coeff n A else 0
 
-`a (n+1) = (if Even (n+1) then 2 else 1) * ∑_{k=0}^n a k * a (n-k)`.
+private lemma A_eq_even_add_odd (A : PowerSeries ℤ) :
+    A = evenPart A + oddPart A := by
+  ext n
+  simp only [map_add, evenPart, oddPart, PowerSeries.coeff_mk]
+  by_cases h : n % 2 = 0
+  · rw [if_pos h, if_neg (by omega), add_zero]
+  · rw [if_neg h, if_pos (by omega), zero_add]
 
-The equation is interpreted in $\mathbb{Q}[[x]]$. Its unique solution has
-natural-number coefficients given by the recurrence.
+private lemma negArg_eq_even_sub_odd (A : PowerSeries ℤ) :
+    negArg A = evenPart A - oddPart A := by
+  ext n
+  simp only [map_sub, negArg, evenPart, oddPart, PowerSeries.coeff_mk]
+  by_cases h : n % 2 = 0
+  · rw [if_pos h, if_neg (by omega), sub_zero, (Nat.even_iff.mpr h).neg_one_pow, one_mul]
+  · rw [if_neg h, if_pos (by omega), zero_sub, (Nat.odd_iff.mpr (by omega)).neg_one_pow]; ring
 
-*References:*
-- [A368634](https://oeis.org/A368634)
--/
+private lemma cancel_two_ps (F G : PowerSeries ℤ) (h : 2 * F = 2 * G) : F = G := by
+  ext k
+  have hk := congrArg (PowerSeries.coeff k) h
+  rw [show (2 : PowerSeries ℤ) = PowerSeries.C 2 from rfl, PowerSeries.coeff_C_mul,
+    PowerSeries.coeff_C_mul] at hk
+  omega
 
-open Finset Nat PowerSeries
+private lemma coeff_X_mul_ps {R : Type*} [CommRing R] (f : PowerSeries R) (n : ℕ) :
+    PowerSeries.coeff n (PowerSeries.X * f) = if n = 0 then 0 else PowerSeries.coeff (n - 1) f := by
+  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => PowerSeries.coeff i (PowerSeries.X : PowerSeries R) * PowerSeries.coeff j f)]
+  cases n with
+  | zero => simp [PowerSeries.coeff_X]
+  | succ n =>
+    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
+    rw [Finset.sum_eq_single 1]
+    · simp [PowerSeries.coeff_X]
+    · intro i _ hne; simp [PowerSeries.coeff_X, hne]
+    · intro h; exact absurd (Finset.mem_range.mpr (by omega)) h
 
-namespace A368634
-
-/-- Convolution square. -/
-def conv2 (b : ℕ → ℕ) (n : ℕ) : ℕ :=
-  ∑ k ∈ range (n + 1), b k * b (n - k)
-
-/-- Coefficient recurrence of OEIS A368634. -/
-def a : ℕ → ℕ :=
-  Nat.strongRec fun n ih =>
-    if n = 0 then 1
-    else
-      let b : ℕ → ℕ := fun m => if h : m < n then ih m h else 0
-      (if Even n then 2 else 1) * conv2 b (n - 1)
-
-lemma a_zero : a 0 = 1 := by
-  rw [a, strongRec_eq]
-  simp
-
-lemma conv2_congr {b c : ℕ → ℕ} {n : ℕ} (h : ∀ k ≤ n, b k = c k) :
-    conv2 b n = conv2 c n := by
-  refine sum_congr rfl fun k hk => ?_
-  have hk' : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-  have hnk : n - k ≤ n := Nat.sub_le _ _
-  rw [h k hk', h (n - k) hnk]
-
-lemma a_of_pos {n : ℕ} (hn : 0 < n) :
-    a n = (if Even n then 2 else 1) * conv2 a (n - 1) := by
-  have hne : n ≠ 0 := hn.ne'
-  have hrec :
-      a n =
-        (if Even n then 2 else 1) *
-          conv2 (fun m => if h : m < n then a m else 0) (n - 1) := by
-    rw [a, strongRec_eq]
-    simp [hne, a]
-  rw [hrec]
-  refine congrArg (fun t => (if Even n then 2 else 1) * t) ?_
-  refine conv2_congr fun k hk => ?_
-  have hlt : k < n := Nat.lt_of_le_of_lt hk (Nat.sub_one_lt hne)
-  simp [hlt]
-
-lemma a_succ (n : ℕ) :
-    a (n + 1) = (if Even (n + 1) then 2 else 1) * conv2 a n :=
-  a_of_pos (Nat.succ_pos _)
-
-theorem a_1 : a 1 = 1 := by
-  rw [show 1 = 0 + 1 from rfl, a_succ]
-  norm_num [conv2, a_zero]
-
-theorem a_2 : a 2 = 4 := by
-  rw [show 2 = 1 + 1 from rfl, a_succ]
-  norm_num [conv2, Finset.sum_range_succ, a_zero, a_1]
-
-theorem a_3 : a 3 = 9 := by
-  rw [show 3 = 2 + 1 from rfl, a_succ]
-  norm_num [conv2, Finset.sum_range_succ, a_zero, a_1, a_2]
-
-theorem a_4 : a 4 = 52 := by
-  rw [show 4 = 3 + 1 from rfl, a_succ]
-  norm_num [conv2, Finset.sum_range_succ, a_zero, a_1, a_2, a_3]
-
-theorem a_5 : a 5 = 138 := by
-  rw [show 5 = 4 + 1 from rfl, a_succ]
-  norm_num [conv2, Finset.sum_range_succ, a_zero, a_1, a_2, a_3, a_4]
-
-lemma a_succ_mod2_odd (n : ℕ) (h : Odd (n + 1)) :
-    (a (n + 1) : ZMod 2) =
-      ∑ k ∈ range (n + 1), (a k : ZMod 2) * (a (n - k) : ZMod 2) := by
-  have hne : ¬ Even (n + 1) := Nat.not_even_iff_odd.mpr h
-  rw [a_succ, conv2, Nat.cast_mul, Nat.cast_sum]
-  simp_rw [Nat.cast_mul]
-  simp [hne]
-
-lemma a_even_succ_even (m : ℕ) : Even (a (2 * m + 2)) := by
-  have hE : Even (2 * m + 2) := by
-    rw [show 2 * m + 2 = 2 * (m + 1) by omega]
-    exact even_two_mul _
-  rw [a_of_pos (by omega : 0 < 2 * m + 2)]
-  simp [hE]
-
-lemma conv2_even_square (f : ℕ → ZMod 2) (m : ℕ) :
-    ∑ k ∈ range (2 * m + 1), f k * f (2 * m - k) = f m ^ 2 := by
-  classical
-  let s := range (2 * m + 1)
-  have hm : m ∈ s := by
-    simp [s, mem_range]
-    omega
-  have hcancel : ∑ k ∈ s.erase m, f k * f (2 * m - k) = 0 := by
-    apply sum_involution (fun k _ => 2 * m - k)
-    · intro k hk
-      have hk' := mem_erase.mp hk
-      have hlt : k < 2 * m + 1 := mem_range.mp hk'.2
-      rw [show 2 * m - (2 * m - k) = k by omega, mul_comm (f (2 * m - k))]
-      exact CharTwo.add_self_eq_zero _
-    · intro k hk _
-      have hk' := mem_erase.mp hk
-      have hlt : k < 2 * m + 1 := mem_range.mp hk'.2
-      omega
-    · intro k hk
-      have hk' := mem_erase.mp hk
-      have hlt : k < 2 * m + 1 := mem_range.mp hk'.2
-      refine mem_erase.mpr ⟨?_, mem_range.mpr ?_⟩
-      · intro hkm
-        have : k = m := by omega
-        exact hk'.1 this
-      · omega
-    · intro k hk
-      have hk' := mem_erase.mp hk
-      have hlt : k < 2 * m + 1 := mem_range.mp hk'.2
-      omega
-  rw [← sum_erase_add _ _ hm, hcancel, zero_add]
-  have : 2 * m - m = m := by omega
-  simp [pow_two, this]
-
-lemma sq_eq_self_zmod2 (x : ZMod 2) : x ^ 2 = x :=
-  (by decide : ∀ y : ZMod 2, y ^ 2 = y) x
-
-lemma a_odd_succ_iff {m : ℕ} : Odd (a (2 * m + 1)) ↔ Odd (a m) := by
-  have hodd : Odd (2 * m + 1) := odd_two_mul_add_one m
-  have hcast : (a (2 * m + 1) : ZMod 2) = (a m : ZMod 2) := by
-    rw [a_succ_mod2_odd (2 * m) hodd,
-      conv2_even_square (fun k => (a k : ZMod 2)) m, sq_eq_self_zmod2]
-  rw [← ZMod.natCast_eq_one_iff_odd, hcast, ZMod.natCast_eq_one_iff_odd]
-
-/-- `n` is of the form `2^k - 1`. -/
-def IsMersenne (n : ℕ) : Prop := ∃ k : ℕ, n + 1 = 2 ^ k
-
-lemma isMersenne_iff_eq_pow_sub_one (n : ℕ) :
-    IsMersenne n ↔ ∃ k : ℕ, n = 2 ^ k - 1 := by
-  constructor
-  · rintro ⟨k, hk⟩
-    exact ⟨k, by omega⟩
-  · rintro ⟨k, hk⟩
-    have hpos : 0 < (2 : ℕ) ^ k := pow_pos (by decide) k
-    exact ⟨k, by omega⟩
-
-lemma not_mersenne_even_succ (m : ℕ) : ¬ IsMersenne (2 * m + 2) := by
-  rintro ⟨k, hk⟩
-  have hodd : Odd (2 * m + 3) := odd_two_mul_add_one (m + 1)
-  have : Odd (2 ^ k) := by
-    have : 2 * m + 3 = 2 * m + 2 + 1 := by omega
-    simpa [this, ← hk] using hodd
-  cases k with
-  | zero =>
-    simp at hk
-  | succ k =>
-    have : Even (2 ^ (k + 1)) := even_pow.2 ⟨even_two, succ_ne_zero k⟩
-    exact (not_odd_iff_even.2 this) ‹Odd (2 ^ (k + 1))›
-
-/-- OEIS A368634: `a(n)` is odd iff `n = 2^k - 1`. -/
-theorem a_odd_iff_mersenne (n : ℕ) : Odd (a n) ↔ IsMersenne n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    rcases n with _ | n
-    · constructor
-      · intro
-        exact ⟨0, by simp⟩
-      · intro
-        simp [a_zero]
-    obtain ⟨m, rfl | rfl⟩ := even_or_odd' n
-    · rw [a_odd_succ_iff, ih m (by omega)]
-      constructor
-      · rintro ⟨t, ht⟩
-        refine ⟨t + 1, ?_⟩
-        omega
-      · rintro ⟨t, ht⟩
-        cases t with
-        | zero =>
-          simp at ht
-        | succ t =>
-          refine ⟨t, ?_⟩
-          omega
-    · constructor
-      · intro hodd
-        exact (not_odd_iff_even.2 (a_even_succ_even m) hodd).elim
-      · intro hM
-        exact (not_mersenne_even_succ m hM).elim
-
-
-/-! ## The original generating-function definition -/
-
-/-- Hanna's defining equation $F(x)=1+x(3F(x)^2-F(-x)^2)/2$ over
-$\mathbb{Q}[[x]]$. `rescale (-1)` is the substitution $x\mapsto -x$. -/
-def SatisfiesHanna (F : ℚ⟦X⟧) : Prop :=
-  F = 1 + X * ((1 / 2 : ℚ) • ((3 : ℚ) • F ^ 2 - (rescale (-1) F) ^ 2))
-
-lemma rescale_neg_one_eq_subst (F : ℚ⟦X⟧) :
-    rescale (-1) F = subst (-X) F := by
-  simpa using rescale_eq_subst (-1 : ℚ) F
-
-/-- The rescaling formulation is exactly substitution of $-x$ in the original equation. -/
-theorem satisfiesHanna_iff_subst (F : ℚ⟦X⟧) :
-    SatisfiesHanna F ↔
-      F = 1 + X * ((1 / 2 : ℚ) • ((3 : ℚ) • F ^ 2 - (subst (-X) F) ^ 2)) := by
-  simp only [SatisfiesHanna, rescale_neg_one_eq_subst]
-
-/-- The generating function constructed from the natural-number recurrence. -/
-noncomputable def recurrenceSeries : ℚ⟦X⟧ := mk fun n => (a n : ℚ)
-
-lemma coeff_recurrenceSeries (n : ℕ) : coeff n recurrenceSeries = (a n : ℚ) := by
-  simp [recurrenceSeries, coeff_mk]
-
-lemma coeff_sq (F : ℚ⟦X⟧) (n : ℕ) :
-    coeff n (F ^ 2) = ∑ k ∈ range (n + 1), coeff k F * coeff (n - k) F := by
-  rw [pow_two, coeff_mul]
-  exact Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => coeff i F * coeff j F) n
-
-lemma coeff_neg_sq (F : ℚ⟦X⟧) (n : ℕ) :
-    coeff n ((rescale (-1) F) ^ 2) = (-1 : ℚ) ^ n * coeff n (F ^ 2) := by
-  rw [← map_pow, coeff_rescale]
-
-lemma coeff_factor (n : ℕ) :
-    (1 / 2 : ℚ) * (3 - (-1 : ℚ) ^ n) = if Even (n + 1) then 2 else 1 := by
-  by_cases h : Even n
-  · have hnp : ¬ Even (n + 1) := fun h' => Nat.even_add_one.mp h' h
-    rw [h.neg_one_pow]
-    norm_num [hnp]
-  · have hnp : Even (n + 1) := Nat.even_add_one.mpr h
-    rw [(Nat.not_even_iff_odd.mp h).neg_one_pow]
-    norm_num [hnp]
-
-lemma coeff_hanna_rhs_succ (F : ℚ⟦X⟧) (n : ℕ) :
-    coeff (n + 1) (1 + X * ((1 / 2 : ℚ) •
-      ((3 : ℚ) • F ^ 2 - (rescale (-1) F) ^ 2))) =
-      (if Even (n + 1) then 2 else 1 : ℚ) *
-        ∑ k ∈ range (n + 1), coeff k F * coeff (n - k) F := by
-  simp only [map_add, coeff_one, Nat.add_one_ne_zero, ite_false, zero_add,
-    coeff_succ_X_mul, coeff_smul, map_sub, smul_eq_mul, coeff_neg_sq]
-  rw [← coeff_sq, ← coeff_factor]
-  ring
-
-/-- The functional equation is equivalent to its complete coefficient recurrence. -/
-theorem satisfiesHanna_iff_coeff (F : ℚ⟦X⟧) :
-    SatisfiesHanna F ↔ coeff 0 F = 1 ∧ ∀ n : ℕ,
-      coeff (n + 1) F = (if Even (n + 1) then 2 else 1 : ℚ) *
-        ∑ k ∈ range (n + 1), coeff k F * coeff (n - k) F := by
-  constructor
-  · intro h
+private lemma coeff_sq_mod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
+    PowerSeries.coeff n (f ^ 2) =
+      if n % 2 = 0 then PowerSeries.coeff (n / 2) f else 0 := by
+  rw [sq, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => PowerSeries.coeff i f * PowerSeries.coeff j f)]
+  set S := Finset.range (n + 1)
+  set Slt := S.filter (fun i => i < n - i)
+  set Sgt := S.filter (fun i => n - i < i)
+  set Seq := S.filter (fun i => i = n - i)
+  have hdisj1 : Disjoint Slt Sgt := by
+    rw [Finset.disjoint_left]; intro i h1 h2
+    simp only [Slt, Sgt, Finset.mem_filter] at h1 h2; omega
+  have hdisj2 : Disjoint (Slt ∪ Sgt) Seq := by
+    rw [Finset.disjoint_left]; intro i h1 h2
+    simp only [Slt, Sgt, Seq, Finset.mem_union, Finset.mem_filter] at h1 h2; omega
+  have hunion : S = (Slt ∪ Sgt) ∪ Seq := by
+    ext i; simp only [Slt, Sgt, Seq, Finset.mem_union, Finset.mem_filter]
     constructor
-    · have h0 := congrArg (coeff 0) h
-      simpa using h0
-    · intro n
-      exact (congrArg (coeff (n + 1)) h).trans (coeff_hanna_rhs_succ F n)
-  · rintro ⟨h0, hs⟩
-    refine PowerSeries.ext fun n => ?_
-    cases n with
-    | zero => simpa using h0
-    | succ n => exact (hs n).trans (coeff_hanna_rhs_succ F n).symm
+    · intro hi; rcases lt_trichotomy i (n - i) with h | h | h
+      · exact Or.inl (Or.inl ⟨hi, h⟩)
+      · exact Or.inr ⟨hi, h⟩
+      · exact Or.inl (Or.inr ⟨hi, h⟩)
+    · rintro ((⟨hi, _⟩ | ⟨hi, _⟩) | ⟨hi, _⟩) <;> exact hi
+  have hsym :
+      ∑ i ∈ Sgt, PowerSeries.coeff i f * PowerSeries.coeff (n - i) f =
+      ∑ i ∈ Slt, PowerSeries.coeff i f * PowerSeries.coeff (n - i) f := by
+    apply Finset.sum_bij (fun i _ => n - i)
+    · intro i hi; simp only [Slt, Sgt, S, Finset.mem_filter, Finset.mem_range] at hi ⊢; omega
+    · intro a ha b hb h; simp only [Sgt, S, Finset.mem_filter, Finset.mem_range] at ha hb; omega
+    · intro i hi; simp only [Slt, Sgt, S, Finset.mem_filter, Finset.mem_range] at hi ⊢
+      exact ⟨n - i, ⟨by omega, by omega⟩, by omega⟩
+    · intro i hi
+      simp only [Sgt, S, Finset.mem_filter, Finset.mem_range] at hi
+      rw [show n - (n - i) = i by omega, mul_comm]
+  change ∑ i ∈ S, PowerSeries.coeff i f * PowerSeries.coeff (n - i) f = _
+  rw [hunion, Finset.sum_union hdisj2, Finset.sum_union hdisj1, hsym]
+  have h2z : ∀ x : ZMod 2, x + x = 0 := by decide
+  rw [h2z, zero_add]
+  by_cases hpar : n % 2 = 0
+  · rw [if_pos hpar]
+    have hSeq : Seq = {n / 2} := by
+      ext i; simp only [Seq, S, Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]; omega
+    rw [hSeq, Finset.sum_singleton, show n - n / 2 = n / 2 by omega]
+    have hsq : ∀ x : ZMod 2, x * x = x := by decide
+    exact hsq _
+  · rw [if_neg hpar]
+    have hSeq : Seq = ∅ := by
+      ext i; simp only [Seq, S, Finset.mem_filter, Finset.mem_range, Finset.notMem_empty,
+        iff_false]; omega
+    rw [hSeq, Finset.sum_empty]
 
-/-- The old recurrence constructs a solution of the original OEIS equation. -/
-theorem recurrenceSeries_satisfiesHanna : SatisfiesHanna recurrenceSeries := by
-  rw [satisfiesHanna_iff_coeff]
-  constructor
-  · simp [coeff_recurrenceSeries, a_zero]
-  · intro n
-    simp only [coeff_recurrenceSeries, a_succ, conv2, Nat.cast_mul, Nat.cast_sum]
-    split_ifs <;> norm_num
+private lemma A_eq_catalan_mod2 {A : PowerSeries ℤ} (hA : IsA368634 A) :
+    PowerSeries.map (Int.castRingHom (ZMod 2)) A =
+      1 + PowerSeries.X * (PowerSeries.map (Int.castRingHom (ZMod 2)) A) ^ 2 := by
+  have hZ : A = 1 + PowerSeries.X * (evenPart A ^ 2 + oddPart A ^ 2 + 4 * evenPart A * oddPart A) := by
+    apply cancel_two_ps
+    have h := hA
+    unfold IsA368634 at h
+    have hsplit : 3 * A ^ 2 - negArg A ^ 2 =
+        2 * (evenPart A ^ 2 + oddPart A ^ 2 + 4 * evenPart A * oddPart A) := by
+      have hN := negArg_eq_even_sub_odd A
+      have hA' := A_eq_even_add_odd A
+      generalize evenPart A = E at hN hA' ⊢
+      generalize oddPart A = O at hN hA' ⊢
+      rw [hN, hA']
+      ring
+    rw [hsplit] at h
+    calc 2 * A = 2 + PowerSeries.X * (2 * (evenPart A ^ 2 + oddPart A ^ 2 + 4 * evenPart A * oddPart A)) := h
+      _ = 2 * (1 + PowerSeries.X * (evenPart A ^ 2 + oddPart A ^ 2 + 4 * evenPart A * oddPart A)) := by ring
+  let phi : PowerSeries ℤ →+* PowerSeries (ZMod 2) := PowerSeries.map (Int.castRingHom (ZMod 2))
+  have h2z : (2 : PowerSeries (ZMod 2)) = 0 := by
+    ext k; rw [show (2 : PowerSeries (ZMod 2)) = PowerSeries.C 2 from rfl, PowerSeries.coeff_C]
+    split_ifs <;> simp [show (2 : ZMod 2) = 0 by decide]
+  have h4z : phi 4 = 0 := by
+    rw [map_ofNat, show (4 : PowerSeries (ZMod 2)) = 2 * 2 by norm_num, h2z, zero_mul]
+  have h := congrArg phi hZ
+  simp only [map_add, map_mul, map_pow, map_one, h4z, zero_mul, add_zero] at h
+  have hEO : phi (evenPart A) ^ 2 + phi (oddPart A) ^ 2 = phi A ^ 2 := by
+    have hsum : phi A = phi (evenPart A) + phi (oddPart A) := by
+      conv_lhs => rw [A_eq_even_add_odd A]
+      rw [map_add]
+    rw [hsum]
+    calc phi (evenPart A) ^ 2 + phi (oddPart A) ^ 2
+        = (phi (evenPart A) + phi (oddPart A)) ^ 2 - 2 * phi (evenPart A) * phi (oddPart A) := by ring
+      _ = (phi (evenPart A) + phi (oddPart A)) ^ 2 := by rw [h2z, zero_mul, zero_mul, sub_zero]
+  rw [hEO] at h
+  dsimp only [phi] at h
+  rw [PowerSeries.map_X] at h
+  exact h
 
-/-- Every rational solution has exactly the coefficients of the old recurrence. -/
-theorem coeff_eq_a_of_satisfiesHanna {F : ℚ⟦X⟧} (hF : SatisfiesHanna F) (n : ℕ) :
-    coeff n F = (a n : ℚ) := by
-  obtain ⟨h0, hs⟩ := (satisfiesHanna_iff_coeff F).mp hF
+private lemma coeff_A_mod2 {A : PowerSeries ℤ} (hA : IsA368634 A) :
+    ∀ n : ℕ, PowerSeries.coeff n (PowerSeries.map (Int.castRingHom (ZMod 2)) A) =
+      if ∃ k : ℕ, n = 2 ^ k - 1 then 1 else 0 := by
+  let A2 := PowerSeries.map (Int.castRingHom (ZMod 2)) A
+  have hA2 : A2 = 1 + PowerSeries.X * A2 ^ 2 := A_eq_catalan_mod2 hA
+  intro n
+  change PowerSeries.coeff n A2 = _
   induction n using Nat.strong_induction_on with
   | h n ih =>
+    rw [hA2, map_add, coeff_X_mul_ps, PowerSeries.coeff_one]
     cases n with
-    | zero => simpa [a_zero] using h0
+    | zero =>
+      simp only [↓reduceIte, add_zero]
+      rw [if_pos ⟨0, rfl⟩]
     | succ n =>
-      rw [hs n]
-      have hsum :
-          ∑ k ∈ range (n + 1), coeff k F * coeff (n - k) F = (conv2 a n : ℚ) := by
-        simp only [conv2, Nat.cast_sum, Nat.cast_mul]
-        refine sum_congr rfl fun k hk => ?_
-        have hk' : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-        rw [ih k (by omega), ih (n - k) (by omega)]
-      rw [hsum, a_succ, Nat.cast_mul]
-      split_ifs <;> norm_num
+      simp only [Nat.succ_ne_zero, ↓reduceIte, zero_add, Nat.add_sub_cancel]
+      rw [coeff_sq_mod2]
+      by_cases hpar : n % 2 = 0
+      · rw [if_pos hpar, ih (n / 2) (by omega)]
+        have hiff : (∃ k : ℕ, n / 2 = 2 ^ k - 1) ↔ (∃ k : ℕ, n + 1 = 2 ^ k - 1) := by
+          constructor
+          · rintro ⟨k, hk⟩
+            have h1 : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by decide)
+            exact ⟨k + 1, by rw [pow_succ]; omega⟩
+          · rintro ⟨k, hk⟩
+            cases k with
+            | zero => omega
+            | succ k' =>
+              have h1 : 1 ≤ 2 ^ k' := Nat.one_le_pow k' 2 (by decide)
+              rw [pow_succ] at hk
+              exact ⟨k', by omega⟩
+        by_cases hex : ∃ k : ℕ, n / 2 = 2 ^ k - 1
+        · rw [if_pos hex, if_pos (hiff.mp hex)]
+        · rw [if_neg hex, if_neg (mt hiff.mpr hex)]
+      · rw [if_neg hpar]
+        have hnot : ¬ ∃ k : ℕ, n + 1 = 2 ^ k - 1 := by
+          rintro ⟨k, hk⟩
+          cases k with
+          | zero => omega
+          | succ k' =>
+            have h1 : 1 ≤ 2 ^ k' := Nat.one_le_pow k' 2 (by decide)
+            rw [pow_succ] at hk; omega
+        rw [if_neg hnot]
 
-/-- The equation has a unique solution over the rationals; integrality is a conclusion. -/
-theorem satisfiesHanna_iff_eq_recurrenceSeries (F : ℚ⟦X⟧) :
-    SatisfiesHanna F ↔ F = recurrenceSeries := by
-  constructor
-  · intro hF
-    exact PowerSeries.ext fun n =>
-      (coeff_eq_a_of_satisfiesHanna hF n).trans (coeff_recurrenceSeries n).symm
-  · rintro rfl
-    exact recurrenceSeries_satisfiesHanna
+end OeisA368634Proof
 
-theorem existsUnique_satisfiesHanna : ∃! F : ℚ⟦X⟧, SatisfiesHanna F := by
-  exact ⟨recurrenceSeries, recurrenceSeries_satisfiesHanna,
-    fun F hF => (satisfiesHanna_iff_eq_recurrenceSeries F).mp hF⟩
-
-/-- The sequence defined by the unique solution of the OEIS generating-function equation. -/
-noncomputable def oeisSeries : ℚ⟦X⟧ := existsUnique_satisfiesHanna.exists.choose
-
-theorem oeisSeries_satisfiesHanna : SatisfiesHanna oeisSeries :=
-  existsUnique_satisfiesHanna.exists.choose_spec
-
-/-- Every coefficient of the OEIS-defined series is a natural number. -/
-theorem oeisSeries_coeff_eq_a (n : ℕ) : coeff n oeisSeries = (a n : ℚ) :=
-  coeff_eq_a_of_satisfiesHanna oeisSeries_satisfiesHanna n
-
-/-- Natural-number coefficients of the OEIS-defined series. -/
-noncomputable def oeisCoeff (n : ℕ) : ℕ :=
-  (show ∃ m : ℕ, coeff n oeisSeries = (m : ℚ) from ⟨a n, oeisSeries_coeff_eq_a n⟩).choose
-
-theorem cast_oeisCoeff (n : ℕ) : (oeisCoeff n : ℚ) = coeff n oeisSeries := by
-  exact (Exists.choose_spec (show ∃ m : ℕ, coeff n oeisSeries = (m : ℚ) from
-    ⟨a n, oeisSeries_coeff_eq_a n⟩)).symm
-
-theorem oeisCoeff_eq_a (n : ℕ) : oeisCoeff n = a n := by
-  exact_mod_cast (cast_oeisCoeff n).trans (oeisSeries_coeff_eq_a n)
-
-theorem oeisCoeff_initial :
-    oeisCoeff 0 = 1 ∧ oeisCoeff 1 = 1 ∧ oeisCoeff 2 = 4 ∧
-      oeisCoeff 3 = 9 ∧ oeisCoeff 4 = 52 ∧ oeisCoeff 5 = 138 := by
-  simp [oeisCoeff_eq_a, a_zero, a_1, a_2, a_3, a_4, a_5]
-
-/-- The coefficients of the series defined by the original OEIS equation are odd
-exactly at $n=2^k-1$, including $n=0$. -/
-theorem oeisCoeff_odd_iff_mersenne (n : ℕ) :
-    Odd (oeisCoeff n) ↔ ∃ k : ℕ, n + 1 = 2 ^ k := by
-  rw [oeisCoeff_eq_a]
-  exact a_odd_iff_mersenne n
-
-/-- Hanna's conjecture for the sequence defined by the original generating-function equation:
-$a(n)$ is odd when $n=2^k-1$ for $k\geq0$ and even elsewhere. -/
-theorem oeis_parity (n : ℕ) :
-    (Odd (oeisCoeff n) ↔ ∃ k : ℕ, n = 2 ^ k - 1) ∧
-      (Even (oeisCoeff n) ↔ ¬ ∃ k : ℕ, n = 2 ^ k - 1) := by
-  have ho : Odd (oeisCoeff n) ↔ ∃ k : ℕ, n = 2 ^ k - 1 :=
-    (oeisCoeff_odd_iff_mersenne n).trans (isMersenne_iff_eq_pow_sub_one n)
-  exact ⟨ho, by simpa only [not_odd_iff_even] using not_congr ho⟩
-
-/-- Every solution of the original equation has natural-number coefficients with
-Hanna's parity pattern. No integrality or recurrence hypothesis is assumed. -/
-theorem hanna_parity {F : ℚ⟦X⟧} (hF : SatisfiesHanna F) (n : ℕ) :
-    ∃ m : ℕ, coeff n F = (m : ℚ) ∧ (Odd m ↔ ∃ k : ℕ, n + 1 = 2 ^ k) := by
-  exact ⟨a n, coeff_eq_a_of_satisfiesHanna hF n, a_odd_iff_mersenne n⟩
-
-/-- Every rational series satisfying the source equation, written using literal
-substitution of $-x$, has natural coefficients and exactly Hanna's parity pattern. -/
-theorem original_equation_parity {F : ℚ⟦X⟧}
-    (hF : F = 1 + X * ((1 / 2 : ℚ) • ((3 : ℚ) • F ^ 2 - (subst (-X) F) ^ 2)))
-    (n : ℕ) :
-    ∃ m : ℕ, coeff n F = (m : ℚ) ∧
-      (Odd m ↔ ∃ k : ℕ, n = 2 ^ k - 1) ∧
-      (Even m ↔ ¬ ∃ k : ℕ, n = 2 ^ k - 1) := by
-  have h := (satisfiesHanna_iff_subst F).mpr hF
-  refine ⟨oeisCoeff n, ?_, oeis_parity n⟩
-  rw [oeisCoeff_eq_a]
-  exact coeff_eq_a_of_satisfiesHanna h n
-
-
-end A368634
-
-namespace OeisA368634
-
-/-- Coefficients of the square of a power series with coefficient sequence $b$. -/
-def conv2 (b : ℕ → ℕ) (n : ℕ) : ℕ :=
-  ∑ k ∈ Finset.range (n + 1), b k * b (n - k)
-
-/-- Coefficients of $A(x)=1+x(3A(x)^2-A(-x)^2)/2$. -/
-def a : ℕ → ℕ :=
-  Nat.strongRec fun n ih =>
-    if n = 0 then 1
-    else
-      let b : ℕ → ℕ := fun m => if h : m < n then ih m h else 0
-      (if Even n then 2 else 1) * conv2 b (n - 1)
-
-/-- The submitted recurrence is definitionally the proved recurrence. -/
-theorem a_eq_proved (n : ℕ) : a n = A368634.a n := rfl
-
-/-- Hanna's parity conjecture, including index zero. -/
-theorem conjecture (n : ℕ) : Odd (a n) ↔ ∃ k : ℕ, n = 2 ^ k - 1 := by
-  rw [a_eq_proved]
-  exact (A368634.a_odd_iff_mersenne n).trans (A368634.isMersenne_iff_eq_pow_sub_one n)
-
-end OeisA368634
-
-open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a368634.main := by
   intro A hA n
-  have hmap := congrArg (PowerSeries.map (Int.castRingHom ℚ)) hA
-  have hneg : PowerSeries.map (Int.castRingHom ℚ) (OMA.S_oeis_a368634.negArg A) =
-      rescale (-1 : ℚ) (PowerSeries.map (Int.castRingHom ℚ) A) := by
-    ext m
-    simp [OMA.S_oeis_a368634.negArg, coeff_rescale, coeff_map]
-  simp only [map_mul, map_add, map_sub, map_pow, hneg, map_ofNat, map_X] at hmap
-  have hF : A368634.SatisfiesHanna (PowerSeries.map (Int.castRingHom ℚ) A) := by
-    set F := PowerSeries.map (Int.castRingHom ℚ) A with hFdef
-    set G := rescale (-1 : ℚ) F with hG
-    have h2 : (C (1/2 : ℚ)) * (2 : ℚ⟦X⟧) = 1 := by
-      rw [show (2 : ℚ⟦X⟧) = C 2 from (map_ofNat C 2).symm, ← map_mul]
-      norm_num
-    have h3 : (3 : ℚ⟦X⟧) = C 3 := (map_ofNat C 3).symm
-    unfold A368634.SatisfiesHanna
-    simp only [smul_eq_C_mul]
-    have key : F = C (1/2 : ℚ) * (2 + X * (3 * F ^ 2 - G ^ 2)) := by
-      have : F = C (1/2 : ℚ) * (2 * F) := by
-        calc F = (C (1/2 : ℚ) * 2) * F := by rw [h2, one_mul]
-          _ = _ := by ring
-      calc F = C (1/2 : ℚ) * (2 * F) := this
-        _ = _ := by rw [hmap]
-    calc F = C (1/2 : ℚ) * (2 + X * (3 * F ^ 2 - G ^ 2)) := key
-      _ = _ := by
-        rw [h3]
-        linear_combination h2
-  have hc : ((PowerSeries.coeff n A : ℤ) : ℚ) = (A368634.a n : ℚ) := by
-    have := A368634.coeff_eq_a_of_satisfiesHanna hF n
-    simpa [coeff_map] using this
-  have hz : PowerSeries.coeff n A = (A368634.a n : ℤ) := by exact_mod_cast hc
-  rw [hz]
-  have hp := (A368634.a_odd_iff_mersenne n).trans (A368634.isMersenne_iff_eq_pow_sub_one n)
-  have e : ((A368634.a n : ℤ) % 2 = 1) ↔ Odd (A368634.a n) := by
-    rw [Nat.odd_iff]; omega
-  rw [e, hp]
+  have hmod : PowerSeries.coeff n A % 2 = 1 ↔ ((PowerSeries.coeff n A : ℤ) : ZMod 2) = 1 := by
+    constructor
+    · intro h
+      have h' : PowerSeries.coeff n A ≡ 1 [ZMOD ((2 : ℕ) : ℤ)] := by rw [Int.ModEq]; omega
+      simpa using (ZMod.intCast_eq_intCast_iff _ _ 2).mpr h'
+    · intro h
+      have h' : PowerSeries.coeff n A ≡ 1 [ZMOD ((2 : ℕ) : ℤ)] :=
+        (ZMod.intCast_eq_intCast_iff _ _ 2).mp (by simpa using h)
+      rw [Int.ModEq] at h'; omega
+  rw [hmod]
+  have h := OeisA368634Proof.coeff_A_mod2 hA n
+  simp only [PowerSeries.coeff_map, Int.coe_castRingHom] at h
+  rw [h]
+  split_ifs with hex
+  · simp [hex]
+  · simp [hex]

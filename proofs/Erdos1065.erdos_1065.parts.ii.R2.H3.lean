@@ -1,19 +1,20 @@
 import OMAReductions.R_Erdos1065_erdos_1065_parts_ii_R2
 import Mathlib
 
-open Filter
+/-! A nonempty set of naturals in which every element has a larger element is infinite. -/
 
-theorem OMA_iter_infinite {α : Type*} [LinearOrder α] (S : Set α) (h0 : ∃ n, n ∈ S)
-    (hs : ∀ n, n ∈ S → ∃ n', n' ∈ S ∧ n < n') : S.Infinite := by
+namespace Erdos1065Step
+
+lemma inf_of_step (S : Set ℕ) (h0 : S.Nonempty) (hs : ∀ n ∈ S, ∃ m ∈ S, n < m) :
+    S.Infinite := by
   intro hfin
-  obtain ⟨n0, hn0⟩ := h0
-  have hne : hfin.toFinset.Nonempty := ⟨n0, hfin.mem_toFinset.mpr hn0⟩
-  have hm : hfin.toFinset.max' hne ∈ S := hfin.mem_toFinset.mp (Finset.max'_mem _ hne)
-  obtain ⟨n', hn', hlt⟩ := hs _ hm
-  have hle : n' ≤ hfin.toFinset.max' hne := Finset.le_max' _ _ (hfin.mem_toFinset.mpr hn')
-  exact absurd hlt (not_lt.mpr hle)
+  obtain ⟨m, hm, hlt⟩ := hs _ (Nat.sSup_mem h0 hfin.bddAbove)
+  exact absurd (le_csSup hfin.bddAbove hm) (not_le.mpr hlt)
+
+end Erdos1065Step
 
 theorem OMA.solution : OMA.R_Erdos1065_erdos_1065_parts_ii_R2.H3 := by
-  unfold OMA.R_Erdos1065_erdos_1065_parts_ii_R2.H3
-  intro h0 hs
-  exact OMA_iter_infinite _ h0 hs
+  rintro ⟨p, hp⟩ hs
+  exact Erdos1065Step.inf_of_step _ ⟨p, hp⟩ (fun k hk => by
+    obtain ⟨m, h1, h2⟩ := hs k hk
+    exact ⟨m, h1, h2⟩)

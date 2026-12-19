@@ -653,39 +653,10 @@ theorem gf :
   ext n
   simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk,
     coeff_C_mul]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | m
-  · simp
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6, v7]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6, v7, v8]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6, v7, v8, v9]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-    all_goals norm_num
-  · simp only [show ¬ (m + 11 = 0) by omega,
+  by_cases h : n ≤ 10
+  · interval_cases n <;> simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true, if_false, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10] <;> norm_num
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
+    simp only [show ¬ (m + 11 = 0) by omega,
       show 1 ≤ m + 11 by omega,
       show m + 11 - 1 = m + 10 by omega,
       show ¬ (m + 10 = 0) by omega,

@@ -1,484 +1,421 @@
 import OMAStatements.S_mo_507023
+import Mathlib
 
-/-!
-A binary word usually has a first long run of zeros beyond its first n letters.
-Until that marker leaves the context it moves left by one place at every step.
-A shared uniform n-letter seed can therefore prescribe a cyclically shifted
-uniform target at every start while one deterministic kernel realizes all
-targets at the starts with a suitable marker.
--/
+namespace OMA.W207c
 
-open Finset
-open scoped BigOperators
+open OMA.S_mo_507023 Classical
 
-namespace OMA.S_mo_507023
+variable {m n : ℕ}
 
-variable {q m n : ℕ} {S : Type*} [Fintype S]
+def xn (x : Word 2 m) (k : ℕ) : Fin 2 := if h : k < m then x ⟨k, h⟩ else 0
 
-/-- For a uniform seed, every context and target word have the same marginal
-as a uniformly sampled word. The equality counts the seeds in each fiber. -/
-def UniformSeedTargets (Y : S → Targets q m n) : Prop :=
-  ∀ x y, (univ.filter (fun s ↦ Y s x = y)).card * Fintype.card (Word q n) = Fintype.card S
+def sx (x : Word 2 m) (y : Word 2 n) (k : ℕ) : Fin 2 :=
+  if h : k < m then x ⟨k, h⟩ else if h2 : k - m < n then y ⟨k - m, h2⟩ else 0
 
-theorem uniformSeedTargets_of_bijective (Y : S → Targets q m n)
-    (h : ∀ x, Function.Bijective (fun s ↦ Y s x)) : UniformSeedTargets Y := by
+lemma context_eq (x : Word 2 m) (y : Word 2 n) :
+    ∀ i ≤ n, ∀ r : Fin m, context x y i r = sx x y (r.val + i) := by
+  intro i
+  induction i with
+  | zero => intro _ r; simp [context, sx, r.isLt]
+  | succ i ih =>
+    intro hi r
+    have hin : i < n := by omega
+    simp only [context, hin, dite_true, shift]
+    split_ifs with h1
+    · rw [ih (by omega)]; congr 1; simp; omega
+    · simp only [sx]
+      have : ¬ (r.val + (i + 1) < m) := by omega
+      rw [dif_neg this, dif_pos (by omega)]
+      congr 2; omega
+
+def Per (x : Word 2 m) (n p : ℕ) : Prop := ∀ k, n ≤ k → k + n < m → xn x k = xn x (k + p)
+
+lemma collide (x : Word 2 m) (y : Word 2 n) (i j : Fin n) (hij : i < j)
+    (h : context x y i = context x y j) : Per x n (j.val - i.val) := by
+  intro k hk hkm
+  have h1 := congrFun h ⟨k - i.val, by omega⟩
+  rw [context_eq x y _ (by omega), context_eq x y _ (by omega)] at h1
+  simp only [sx] at h1
+  rw [dif_pos (by omega), dif_pos (by omega)] at h1
+  simp only [xn]
+  rw [dif_pos (by omega), dif_pos (by omega)]
+  convert h1 using 3 <;> omega
+
+
+lemma per_inj (x x' : Word 2 m) (p : ℕ) (hp1 : 1 ≤ p) (hp : p ≤ n) (hm : 2 * n ≤ m)
+    (hx : Per x n p) (hx' : Per x' n p)
+    (h1 : ∀ k, k < n + p → xn x k = xn x' k)
+    (h2 : ∀ k, m - n + p ≤ k → xn x k = xn x' k) : x = x' := by
+  have key : ∀ r, xn x r = xn x' r := by
+    intro r
+    induction r using Nat.strong_induction_on with
+    | _ r ih =>
+      by_cases ha : r < n + p
+      · exact h1 r ha
+      by_cases hb : m - n + p ≤ r
+      · exact h2 r hb
+      have e1 := hx (r - p) (by omega) (by omega)
+      have e2 := hx' (r - p) (by omega) (by omega)
+      rw [show r - p + p = r by omega] at e1 e2
+      rw [← e1, ← e2]
+      exact ih _ (by omega)
+  funext k
+  have := key k.val
+  simpa [xn, k.isLt] using this
+
+lemma card_per (p : ℕ) (hp1 : 1 ≤ p) (hp : p ≤ n) (hm : 2 * n ≤ m) :
+    (Finset.univ.filter (fun x : Word 2 m => Per x n p)).card ≤ 4 ^ n := by
   classical
-  intro x y
-  obtain ⟨s, rfl⟩ := (h x).surjective y
-  have h_single : univ.filter (fun t ↦ Y t x = Y s x) = {s} := by
-    ext t
-    simp [(h x).injective.eq_iff]
-  rw [h_single, card_singleton, one_mul]
-  exact (Fintype.card_congr (Equiv.ofBijective _ (h x))).symm
+  let F : Word 2 m → (Fin (n + p) → Fin 2) × (Fin (n - p) → Fin 2) :=
+    fun x => (fun k => xn x k.val, fun k => xn x (m - n + p + k.val))
+  have hinj : Set.InjOn F (Finset.univ.filter (fun x : Word 2 m => Per x n p) : Set (Word 2 m)) := by
+    intro x hx x' hx' hF
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hx hx'
+    have hF1 := congrArg Prod.fst hF
+    have hF2 := congrArg Prod.snd hF
+    refine per_inj x x' p hp1 hp hm hx hx' (fun k hk => congrFun hF1 ⟨k, hk⟩) (fun k hk => ?_)
+    by_cases hkm : k < m
+    · have := congrFun hF2 ⟨k - (m - n + p), by omega⟩
+      simp only [F] at this
+      rwa [show m - n + p + (k - (m - n + p)) = k by omega] at this
+    · simp [xn, hkm]
+  have := Finset.card_le_card_of_injOn F (fun _ _ => Finset.mem_univ _) hinj
+  refine this.trans (le_of_eq ?_)
+  simp only [Finset.card_univ, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin]
+  rw [← pow_add, show n + p + (n - p) = 2 * n by omega, pow_mul]
+  norm_num
 
-private noncomputable def seedWeight (Y : S → Targets q m n) (y : Targets q m n) : ℝ :=
-  ∑ s, if Y s = y then (Fintype.card S : ℝ)⁻¹ else 0
+def good (x : Word 2 m) (n : ℕ) : Prop :=
+  ∀ y : Word 2 n, Function.Injective (fun i : Fin n => context x y i)
 
-/-- The pushforward of the uniform seed under `Y`. -/
-noncomputable def uniformSeedLaw [Nonempty S] (Y : S → Targets q m n)
-    (hUniform : UniformSeedTargets Y) : TargetLaw q m n where
-  weight := seedWeight Y
-  nonneg y := sum_nonneg fun s _ ↦ by split <;> positivity
+lemma bad_sub (hm : 2 * n ≤ m) :
+    Finset.univ.filter (fun x : Word 2 m => ¬ good x n) ⊆
+      (Finset.Ico 1 n).biUnion (fun p => Finset.univ.filter (fun x : Word 2 m => Per x n p)) := by
+  classical
+  intro x hx
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, good, Function.Injective,
+    not_forall] at hx
+  obtain ⟨y, i, j, hij, hne⟩ := hx
+  simp only [Finset.mem_biUnion, Finset.mem_Ico, Finset.mem_filter, Finset.mem_univ, true_and]
+  rcases lt_or_gt_of_ne (fun h => hne (Fin.ext (by omega)) : i.val ≠ j.val) with h | h
+  · exact ⟨j.val - i.val, ⟨by omega, by omega⟩, collide x y i j h hij⟩
+  · exact ⟨i.val - j.val, ⟨by omega, by omega⟩, collide x y j i h hij.symm⟩
+
+lemma card_bad (hm : 2 * n ≤ m) :
+    (Finset.univ.filter (fun x : Word 2 m => ¬ good x n)).card ≤ n * 4 ^ n := by
+  classical
+  refine (Finset.card_le_card (bad_sub hm)).trans ?_
+  refine (Finset.card_biUnion_le).trans ?_
+  calc ∑ p ∈ Finset.Ico 1 n, (Finset.univ.filter (fun x : Word 2 m => Per x n p)).card
+      ≤ ∑ p ∈ Finset.Ico 1 n, 4 ^ n := by
+        apply Finset.sum_le_sum
+        intro p hp
+        simp only [Finset.mem_Ico] at hp
+        exact card_per p (by omega) (by omega) hm
+    _ ≤ n * 4 ^ n := by simp
+
+
+def w (m : ℕ) (i : Fin n) : Word 2 m := fun r => if r.val = i.val then 1 else 0
+
+lemma w_inj (hnm : n ≤ m) : Function.Injective (fun i : Fin n => w m i) := by
+  intro i j h
+  have := congrFun h ⟨i.val, by omega⟩
+  simp only [w, if_true] at this
+  by_contra hne
+  rw [if_neg (fun h' => hne (Fin.ext h'))] at this
+  exact absurd this (by decide)
+
+noncomputable def cx (x : Word 2 m) (y : Word 2 n) (i : Fin n) : Word 2 m :=
+  if good x n then context x y i else w m i
+
+lemma cx_inj (hnm : n ≤ m) (x : Word 2 m) (y : Word 2 n) : Function.Injective (cx x y) := by
+  by_cases hg : good x n
+  · intro i j h
+    simp only [cx, if_pos hg] at h
+    exact hg y h
+  · intro i j h
+    simp only [cx, if_neg hg] at h
+    exact w_inj hnm h
+
+def cons (f : Word 2 m → Fin 2) (x : Word 2 m) (y : Word 2 n) : Prop := ∀ i, f (cx x y i) = y i
+
+lemma ctx_agree (f : Word 2 m → Fin 2) (x : Word 2 m) (hg : good x n) (y y' : Word 2 n)
+    (hy : cons f x y) (hy' : cons f x y') : ∀ i ≤ n, context x y i = context x y' i := by
+  intro i
+  induction i with
+  | zero => intro _; rfl
+  | succ i ih =>
+    intro hi
+    have hin : i < n := by omega
+    have e1 := hy ⟨i, hin⟩
+    have e2 := hy' ⟨i, hin⟩
+    simp only [cx, if_pos hg] at e1 e2
+    simp only [context, dif_pos hin]
+    rw [← e1, ← e2, ih (by omega)]
+
+lemma cons_unique (f : Word 2 m → Fin 2) (x : Word 2 m) (y y' : Word 2 n)
+    (hy : cons f x y) (hy' : cons f x y') : y = y' := by
+  funext i
+  rw [← hy i, ← hy' i]
+  by_cases hg : good x n
+  · simp only [cx, if_pos hg]
+    rw [ctx_agree f x hg y y' hy hy' i (by omega)]
+  · simp only [cx, if_neg hg]
+
+def ctx (f : Word 2 m → Fin 2) (x : Word 2 m) : ℕ → Word 2 m
+  | 0 => x
+  | i + 1 => shift (ctx f x i) (f (ctx f x i))
+
+lemma cons_exists (f : Word 2 m → Fin 2) (x : Word 2 m) : ∃ y : Word 2 n, cons f x y := by
+  by_cases hg : good x n
+  · let y : Word 2 n := fun i => f (ctx f x i)
+    have key : ∀ i ≤ n, context x y i = ctx f x i := by
+      intro i
+      induction i with
+      | zero => intro _; rfl
+      | succ i ih =>
+        intro hi
+        have hin : i < n := by omega
+        simp only [context, dif_pos hin, ctx]
+        rw [ih (by omega)]
+    refine ⟨y, fun i => ?_⟩
+    simp only [cx, if_pos hg]
+    rw [key i (by omega)]
+  · refine ⟨fun i => f (w m i), fun i => ?_⟩
+    simp only [cx, if_neg hg]
+
+
+section count
+variable {α : Type} [Fintype α] [DecidableEq α]
+
+def dd (c : Fin n → α) (z : Fin n → Fin 2) (a : α) : Fin 2 :=
+  ∑ i, if c i = a then z i else 0
+
+lemma dd_apply (c : Fin n → α) (hc : Function.Injective c) (z : Fin n → Fin 2) (j : Fin n) :
+    dd c z (c j) = z j := by
+  unfold dd
+  rw [Finset.sum_eq_single j]
+  · simp
+  · intro i _ hij
+    rw [if_neg (fun h => hij (hc h))]
+  · simp
+
+lemma card_S_eq (c : Fin n → α) (hc : Function.Injective c) (z : Fin n → Fin 2) :
+    (Finset.univ.filter (fun f : α → Fin 2 => ∀ i, f (c i) = z i)).card =
+      (Finset.univ.filter (fun f : α → Fin 2 => ∀ i, f (c i) = 0)).card := by
+  refine Finset.card_nbij' (fun f => f - dd c z) (fun f => f + dd c z) ?_ ?_ ?_ ?_
+  · intro f hf
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hf ⊢
+    intro i
+    simp [hf i, dd_apply c hc]
+  · intro f hf
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hf ⊢
+    intro i
+    simp [hf i, dd_apply c hc]
+  · intro f _; simp
+  · intro f _; simp
+
+lemma card_S (c : Fin n → α) (hc : Function.Injective c) (z : Fin n → Fin 2) :
+    (Finset.univ.filter (fun f : α → Fin 2 => ∀ i, f (c i) = z i)).card * 2 ^ n =
+      Fintype.card (α → Fin 2) := by
+  rw [card_S_eq c hc z]
+  have h := Finset.card_eq_sum_card_fiberwise (s := (Finset.univ : Finset (α → Fin 2)))
+    (t := (Finset.univ : Finset (Fin n → Fin 2))) (f := fun f i => f (c i))
+    (fun _ _ => Finset.mem_univ _)
+  rw [Finset.card_univ] at h
+  rw [h]
+  have : ∀ z' : Fin n → Fin 2, ({f ∈ (Finset.univ : Finset (α → Fin 2)) | (fun i => f (c i)) = z'}).card
+      = (Finset.univ.filter (fun f : α → Fin 2 => ∀ i, f (c i) = 0)).card := by
+    intro z'
+    rw [← card_S_eq c hc z']
+    congr 1
+    ext f
+    simp [funext_iff]
+  simp only [this, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
+    smul_eq_mul]
+  ring
+
+end count
+
+
+noncomputable def Yf (f : Word 2 m → Fin 2) : Targets 2 m n :=
+  fun x => Classical.choose (cons_exists (n := n) f x)
+
+lemma P_iff (f : Word 2 m → Fin 2) (Y : Targets 2 m n) :
+    (∀ x, cons f x (Y x)) ↔ Y = Yf f := by
+  constructor
+  · intro h
+    funext x
+    exact cons_unique f x _ _ (h x) (Classical.choose_spec (cons_exists (n := n) f x))
+  · rintro rfl x
+    exact Classical.choose_spec (cons_exists (n := n) f x)
+
+lemma sum_P (f : Word 2 m → Fin 2) (g : Targets 2 m n → ℝ) :
+    ∑ Y, (if ∀ x, cons f x (Y x) then g Y else 0) = g (Yf f) := by
+  rw [Finset.sum_eq_single (Yf f)]
+  · rw [if_pos ((P_iff f _).2 rfl)]
+  · intro Y _ hY
+    rw [if_neg (fun h => hY ((P_iff f Y).1 h))]
+  · simp
+
+noncomputable def cnt (Y : Targets 2 m n) : ℝ :=
+  ∑ f : Word 2 m → Fin 2, if ∀ x, cons f x (Y x) then (1 : ℝ) else 0
+
+noncomputable def Kc (m : ℕ) : ℝ := (Fintype.card (Word 2 m → Fin 2) : ℝ)
+
+lemma Kc_pos : 0 < Kc m := by
+  unfold Kc; exact_mod_cast Fintype.card_pos
+
+noncomputable def law (hnm : n ≤ m) : TargetLaw 2 m n where
+  weight Y := cnt Y / Kc m
+  nonneg Y := by
+    apply div_nonneg _ Kc_pos.le
+    apply Finset.sum_nonneg; intro f _; split_ifs <;> norm_num
   total := by
-    have hS : (Fintype.card S : ℝ) ≠ 0 := by positivity
-    simp [seedWeight, sum_comm (s := (univ : Finset (Targets q m n))), nsmul_eq_mul, hS]
+    rw [← Finset.sum_div, div_eq_one_iff_eq Kc_pos.ne']
+    unfold cnt
+    rw [Finset.sum_comm]
+    rw [Finset.sum_congr rfl (fun f _ => sum_P f (fun _ => (1 : ℝ)))]
+    simp [Kc]
   uniform x y := by
-    have hS : (Fintype.card S : ℝ) ≠ 0 := by positivity
-    have hy : (Fintype.card (Word q n) : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Fintype.card_pos_iff.mpr ⟨y⟩).ne'
-    calc
-      (∑ a : Targets q m n, if a x = y then seedWeight Y a else 0)
-          = ∑ a : Targets q m n, ∑ s : S,
-              if Y s = a then (if a x = y then (Fintype.card S : ℝ)⁻¹ else 0) else 0 := by
-        apply sum_congr rfl
-        intro a _
-        by_cases h : a x = y <;> simp [seedWeight, h]
-      _ = ∑ s, if Y s x = y then (Fintype.card S : ℝ)⁻¹ else 0 := by
-        rw [sum_comm]
-        simp
-      _ = (Fintype.card (Word q n) : ℝ)⁻¹ := by
-        rw [← sum_filter, sum_const, nsmul_eq_mul]
-        field_simp
-        exact_mod_cast hUniform x y
+    have h1 : ∀ Y : Targets 2 m n, (if Y x = y then cnt Y / Kc m else 0) =
+        (∑ f : Word 2 m → Fin 2,
+          if ∀ x, cons f x (Y x) then (if Y x = y then (1 : ℝ) else 0) else 0) / Kc m := by
+      intro Y
+      unfold cnt
+      by_cases h : Y x = y <;> simp [h]
+    simp only [h1]
+    rw [← Finset.sum_div, Finset.sum_comm]
+    rw [Finset.sum_congr rfl (fun f _ => sum_P f (fun Y => if Y x = y then (1 : ℝ) else 0))]
+    have h2 : ∀ f : Word 2 m → Fin 2, (Yf f x = y) ↔ cons f x y := by
+      intro f
+      constructor
+      · rintro rfl; exact (P_iff f (Yf f)).2 rfl x
+      · intro h
+        exact cons_unique f x _ _ ((P_iff f (Yf f)).2 rfl x) h
+    simp only [h2]
+    rw [← Finset.natCast_card_filter]
+    have h3 := card_S (cx x y) (cx_inj hnm x y) y
+    have h4 : (Finset.univ.filter (fun f : Word 2 m → Fin 2 => cons f x y)) =
+        (Finset.univ.filter (fun f : Word 2 m → Fin 2 => ∀ i, f (cx x y i) = y i)) :=
+      Finset.filter_congr (fun f _ => Iff.rfl)
+    rw [h4]
+    have h5 : ((Finset.univ.filter (fun f : Word 2 m → Fin 2 => ∀ i, f (cx x y i) = y i)).card : ℝ)
+        * 2 ^ n = Kc m := by
+      unfold Kc; exact_mod_cast h3
+    rw [div_eq_iff Kc_pos.ne', ← h5]
+    simp only [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat]
+    field_simp
 
-theorem expectedScore_uniformSeed [Nonempty S] (Y : S → Targets q m n)
-    (hUniform : UniformSeedTargets Y) :
-    expectedScore (uniformSeedLaw Y hUniform) =
-      (∑ s, optimalScore (Y s)) / (Fintype.card S : ℝ) := by
-  simp only [expectedScore, uniformSeedLaw, seedWeight, sum_mul, ite_mul, zero_mul]
-  rw [sum_comm]
-  simp [div_eq_mul_inv, mul_comm, ← mul_sum]
 
-/-- The kernel which always emits the letter chosen by its table. -/
-noncomputable def deterministicKernel (D : Word q m → Fin q) : Kernel q m where
-  prob x a := if D x = a then 1 else 0
-  nonneg x a := by split <;> norm_num
-  row_sum x := by simp
+def Pf (f : Word 2 m → Fin 2) : Kernel 2 m where
+  prob c a := if f c = a then 1 else 0
+  nonneg c a := by split_ifs <;> norm_num
+  row_sum c := by simp
 
-private theorem pathProb_nonneg (P : Kernel q m) (x : Word q m) (y : Word q n) :
-    0 ≤ pathProb P x y := prod_nonneg fun _ _ ↦ P.nonneg _ _
+lemma pathProb_le_one (P : Kernel 2 m) (x : Word 2 m) (y : Word 2 n) : pathProb P x y ≤ 1 := by
+  unfold pathProb
+  apply Finset.prod_le_one (fun i _ => P.nonneg _ _)
+  intro i _
+  rw [← P.row_sum (context x y i)]
+  exact Finset.single_le_sum (fun b _ => P.nonneg _ b) (Finset.mem_univ _)
 
-private theorem kernelScore_le_one (P : Kernel q m) (Y : Targets q m n) :
-    kernelScore P Y ≤ 1 := by
-  have hrow (x a) : P.prob x a ≤ 1 := by
-    rw [← P.row_sum x]
-    exact single_le_sum (fun b _ ↦ P.nonneg x b) (mem_univ a)
-  have hpath (x) : pathProb P x (Y x) ≤ 1 :=
-    Finset.prod_le_one (fun i _ ↦ P.nonneg _ _) (fun i _ ↦ hrow _ _)
-  have hsum : (∑ x, pathProb P x (Y x)) ≤ (Fintype.card (Word q m) : ℝ) := by
-    simpa using (sum_le_sum (fun x _ ↦ hpath x) :
-      (∑ x, pathProb P x (Y x)) ≤ ∑ _ : Word q m, (1 : ℝ))
-  calc
-    kernelScore P Y ≤ (Fintype.card (Word q m) : ℝ) / Fintype.card (Word q m) :=
-      div_le_div_of_nonneg_right hsum (by positivity)
-    _ ≤ 1 := div_self_le_one _
+lemma card_word : (Fintype.card (Word 2 m) : ℝ) = 2 ^ m := by
+  simp [Fintype.card_fun]
 
-private theorem optimalScore_ge_card (Y : Targets q m n) (D : Word q m → Fin q)
-    (good : Finset (Word q m))
-    (hgood : ∀ x ∈ good, ∀ i : Fin n, D (context x (Y x) i) = Y x i) :
-    (good.card : ℝ) / (Fintype.card (Word q m) : ℝ) ≤ optimalScore Y := by
-  let P := deterministicKernel D
-  have h_one (x : Word q m) (hx : x ∈ good) : pathProb P x (Y x) = 1 := by
+lemma kernelScore_le_one (P : Kernel 2 m) (Y : Targets 2 m n) : kernelScore P Y ≤ 1 := by
+  unfold kernelScore
+  rw [div_le_one (by rw [card_word]; positivity)]
+  calc ∑ x, pathProb P x (Y x) ≤ ∑ _x : Word 2 m, (1 : ℝ) :=
+        Finset.sum_le_sum (fun x _ => pathProb_le_one P x (Y x))
+    _ = _ := by simp
+
+lemma opt_ge (P : Kernel 2 m) (Y : Targets 2 m n) : kernelScore P Y ≤ optimalScore Y :=
+  le_ciSup (f := fun P : Kernel 2 m => kernelScore P Y)
+    ⟨1, by rintro _ ⟨P, rfl⟩; exact kernelScore_le_one P Y⟩ P
+
+noncomputable def gfrac (m n : ℕ) : ℝ :=
+  ((Finset.univ.filter (fun x : Word 2 m => good x n)).card : ℝ) / 2 ^ m
+
+lemma score_Y (f : Word 2 m → Fin 2) (Y : Targets 2 m n) (hY : ∀ x, cons f x (Y x)) :
+    gfrac m n ≤ kernelScore (Pf f) Y := by
+  unfold gfrac kernelScore
+  rw [card_word]
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  rw [Finset.natCast_card_filter]
+  apply Finset.sum_le_sum
+  intro x _
+  split_ifs with hg
+  · apply le_of_eq
+    symm
     unfold pathProb
-    apply prod_eq_one
+    apply Finset.prod_eq_one
     intro i _
-    simp [P, deterministicKernel, hgood x hx i]
-  have hsum : (good.card : ℝ) ≤ ∑ x, pathProb P x (Y x) := calc
-    (good.card : ℝ) = ∑ _x ∈ good, (1 : ℝ) := by simp
-    _ = ∑ x ∈ good, pathProb P x (Y x) := sum_congr rfl fun x hx ↦ (h_one x hx).symm
-    _ ≤ ∑ x, pathProb P x (Y x) :=
-      sum_le_sum_of_subset_of_nonneg (subset_univ good) fun x _ _ ↦ pathProb_nonneg P x (Y x)
-  have hbdd : BddAbove (Set.range (fun P : Kernel q m ↦ kernelScore P Y)) :=
-    ⟨1, by rintro _ ⟨P, rfl⟩; exact kernelScore_le_one P Y⟩
-  exact (div_le_div_of_nonneg_right hsum (by positivity)).trans (le_ciSup hbdd P)
+    have := hY x i
+    simp only [cx, if_pos hg] at this
+    simp [Pf, this]
+  · unfold pathProb
+    exact Finset.prod_nonneg (fun i _ => (Pf f).nonneg _ _)
 
-/-- Realizing at least `k` starting contexts for each seed gives the same lower
-bound after taking the optimum and averaging over targets. -/
-theorem expectedScore_uniformSeed_ge [Nonempty S]
-    (Y : S → Targets q m n) (D : S → Word q m → Fin q) (good : S → Finset (Word q m)) (k : ℕ)
-    (hUniform : UniformSeedTargets Y) (hk : ∀ s, k ≤ (good s).card)
-    (hgood : ∀ s x, x ∈ good s → ∀ i : Fin n, D s (context x (Y s x) i) = Y s x i) :
-    (k : ℝ) / (Fintype.card (Word q m) : ℝ) ≤ expectedScore (uniformSeedLaw Y hUniform) := by
-  rw [expectedScore_uniformSeed]
-  have hS : (Fintype.card S : ℝ) ≠ 0 := by positivity
-  calc
-    (k : ℝ) / (Fintype.card (Word q m) : ℝ) =
-        (∑ _s : S, (k : ℝ) / (Fintype.card (Word q m) : ℝ)) / (Fintype.card S : ℝ) := by
-      simp [nsmul_eq_mul, mul_comm, hS]
-    _ ≤ (∑ s, optimalScore (Y s)) / (Fintype.card S : ℝ) := by
-      apply div_le_div_of_nonneg_right _ (by positivity)
-      apply sum_le_sum
-      intro s _
-      refine (div_le_div_of_nonneg_right ?_ (by positivity)).trans
-        (optimalScore_ge_card (Y s) (D s) (good s) (hgood s))
-      exact_mod_cast hk s
+lemma score_ge (hnm : n ≤ m) : gfrac m n ≤ expectedScore (law hnm) := by
+  unfold expectedScore
+  have htot := (law hnm).total
+  calc gfrac m n = ∑ Y, (law hnm).weight Y * gfrac m n := by
+        rw [← Finset.sum_mul, htot, one_mul]
+    _ ≤ _ := by
+      apply Finset.sum_le_sum
+      intro Y _
+      by_cases h0 : (law hnm).weight Y = 0
+      · rw [h0]; simp
+      · apply mul_le_mul_of_nonneg_left _ ((law hnm).nonneg Y)
+        have hc : cnt Y ≠ 0 := by
+          intro hc; apply h0; show cnt Y / Kc m = 0; rw [hc, zero_div]
+        obtain ⟨f, _, hf⟩ := Finset.exists_ne_zero_of_sum_ne_zero hc
+        have hP : ∀ x, cons f x (Y x) := by
+          by_contra hP; exact hf (if_neg hP)
+        exact (score_Y f Y hP).trans (opt_ge _ Y)
 
-end OMA.S_mo_507023
 
-namespace MarkovMarkerCount
-
-def Occurs {m : ℕ} (L i : ℕ) (x : Fin m → Fin 2) : Prop :=
-  i + L ≤ m ∧ ∀ j : Fin L, ∀ h : i + j.val < m, x ⟨i + j.val, h⟩ = 0
-
-def Good {m : ℕ} (n L : ℕ) (x : Fin m → Fin 2) : Prop :=
-  (∀ i < n, ¬ Occurs L i x) ∧ ∃ i, Occurs L i x
-
-private theorem card_occurs {m L i : ℕ} (hi : i + L ≤ m) :
-    Nat.card {x : Fin m → Fin 2 // Occurs L i x} = 2 ^ (m - L) := by
-  classical
-  let window : Fin L → Fin m := fun j => ⟨i + j.val, by omega⟩
-  have hwindow : Function.Injective window := by
-    intro j k h
-    apply Fin.ext
-    have he := congrArg Fin.val h
-    dsimp [window] at he
-    omega
-  let outside := (Set.range window)ᶜ
-  let e : {x : Fin m → Fin 2 // Occurs L i x} ≃ (outside → Fin 2) :=
-    { toFun := fun x k => x.val k.val
-      invFun := fun y => ⟨fun k => if h : k ∈ outside then y ⟨k, h⟩ else 0, hi, by
-        intro j hj
-        have hnot : window j ∉ outside := by
-          show ¬ (window j ∉ Set.range window)
-          exact not_not_intro ⟨j, rfl⟩
-        change (if h : window j ∈ outside then y ⟨window j, h⟩ else 0) = 0
-        exact dif_neg hnot⟩
-      left_inv := by
-        intro x
-        apply Subtype.ext
-        funext k
-        by_cases hk : k ∈ outside
-        · exact dif_pos hk
-        · obtain ⟨j, rfl⟩ := not_not.mp hk
-          exact (dif_neg hk).trans (x.property.2 j _).symm
-      right_inv := by
-        intro y
-        funext k
-        exact dif_pos k.property }
-  rw [Nat.card_congr e, Nat.card_fun, Nat.card_coe_set_eq]
-  dsimp only [outside]
-  rw [Set.ncard_compl, Set.ncard_range_of_injective hwindow]
-  simp
-
-private theorem card_early_le {m n L : ℕ} (hm : n + L ≤ m) :
-    {x : Fin m → Fin 2 | ∃ i < n, Occurs L i x}.ncard ≤ n * 2 ^ (m - L) := by
-  let windows : Fin n → Set (Fin m → Fin 2) := fun i => {x | Occurs L i.val x}
-  have he : {x : Fin m → Fin 2 | ∃ i < n, Occurs L i x} = ⋃ i, windows i := by
-    ext x
-    rw [Set.mem_iUnion]
-    exact ⟨fun ⟨i, hi, hx⟩ => ⟨⟨i, hi⟩, hx⟩, fun ⟨i, hx⟩ => ⟨i.val, i.isLt, hx⟩⟩
-  rw [he]
-  calc
-    _ ≤ ∑ i, (windows i).ncard := Set.ncard_iUnion_le_of_fintype windows
-    _ = _ := by
-      have hc (i : Fin n) : (windows i).ncard = 2 ^ (m - L) :=
-        card_occurs (by omega)
-      simp [hc]
-
-/-- Words with no occurrence have a nonzero word in each of the disjoint blocks
-following the prefix of length n. -/
-private theorem card_absent_le (n L R : ℕ) :
-    {x : Fin (n + L * R) → Fin 2 | ∀ i, ¬ Occurs L i x}.ncard ≤
-      2 ^ n * (2 ^ L - 1) ^ R := by
-  let positions : Fin n ⊕ (Fin R × Fin L) ≃ Fin (n + L * R) :=
-    ((Equiv.sumCongr (Equiv.refl (Fin n)) finProdFinEquiv).trans finSumFinEquiv).trans
-      (finCongr (by rw [Nat.mul_comm R L]))
-  have hpos (r : Fin R) (j : Fin L) :
-      (positions (Sum.inr (r, j))).val = n + L * r.val + j.val := by
-    change n + (j.val + L * r.val) = _
-    ac_rfl
-  have hend (r : Fin R) : (n + L * r.val) + L ≤ n + L * R := by
-    rw [Nat.add_assoc, ← Nat.mul_succ]
-    exact Nat.add_le_add_left (Nat.mul_le_mul_left L r.isLt) n
-  let read :
-      {x : Fin (n + L * R) → Fin 2 // ∀ i, ¬ Occurs L i x} →
-        (Fin n → Fin 2) × (Fin R → {y : Fin L → Fin 2 // y ≠ 0}) :=
-    fun x =>
-      (fun k => x.val (positions (Sum.inl k)),
-       fun r => ⟨fun j => x.val (positions (Sum.inr (r, j))), by
-         intro hz
-         apply x.property (n + L * r.val)
-         refine ⟨hend r, fun j hj => ?_⟩
-         have he : positions (Sum.inr (r, j)) = ⟨n + L * r.val + j.val, hj⟩ :=
-           Fin.ext (hpos r j)
-         simpa only [he, Pi.zero_apply] using congrFun hz j⟩)
-  have hinj : Function.Injective read := by
-    intro x y he
-    apply Subtype.ext
-    funext k
-    obtain ⟨p, rfl⟩ := positions.surjective k
-    rcases p with j | ⟨r, j⟩
-    · exact congrFun (congrArg Prod.fst he) j
-    · exact congrFun (congrArg Subtype.val (congrFun (congrArg Prod.snd he) r)) j
-  have hnonzero : Nat.card {y : Fin L → Fin 2 // y ≠ 0} = 2 ^ L - 1 := by
-    change ({(0 : Fin L → Fin 2)} : Set (Fin L → Fin 2))ᶜ.ncard = _
-    rw [Set.ncard_compl, Set.ncard_singleton]
-    simp
-  change Nat.card {x : Fin (n + L * R) → Fin 2 // ∀ i, ¬ Occurs L i x} ≤ _
-  calc
-    _ ≤ _ := Nat.card_le_card_of_injective read hinj
-    Nat.card ((Fin n → Fin 2) × (Fin R → {y : Fin L → Fin 2 // y ≠ 0})) = _ := by
-      rw [Nat.card_prod, Nat.card_fun, Nat.card_fun, hnonzero]
-      simp
-
-private theorem card_cover (m n L : ℕ) :
-    2 ^ m ≤ Nat.card {x : Fin m → Fin 2 // Good n L x}
-      + {x : Fin m → Fin 2 | ∃ i < n, Occurs L i x}.ncard
-      + {x : Fin m → Fin 2 | ∀ i, ¬ Occurs L i x}.ncard := by
-  classical
-  let good : Set (Fin m → Fin 2) := {x | Good n L x}
-  let early : Set (Fin m → Fin 2) := {x | ∃ i < n, Occurs L i x}
-  let absent : Set (Fin m → Fin 2) := {x | ∀ i, ¬ Occurs L i x}
-  have hu : good ∪ early ∪ absent = Set.univ := by
-    ext x
-    simp only [Set.mem_union, Set.mem_univ, iff_true]
-    by_cases he : x ∈ early
-    · exact Or.inl (Or.inr he)
-    by_cases ha : x ∈ absent
-    · exact Or.inr ha
-    refine Or.inl (Or.inl ⟨?_, ?_⟩)
-    · exact fun i hi ho => he ⟨i, hi, ho⟩
-    · simpa [absent] using ha
-  change 2 ^ m ≤ good.ncard + early.ncard + absent.ncard
-  calc
-    2 ^ m = (Set.univ : Set (Fin m → Fin 2)).ncard := by simp
-    _ = (good ∪ early ∪ absent).ncard := congrArg Set.ncard hu.symm
-    _ ≤ (good ∪ early).ncard + absent.ncard := Set.ncard_union_le _ _
-    _ ≤ good.ncard + early.ncard + absent.ncard :=
-      Nat.add_le_add_right (Set.ncard_union_le _ _) _
-
-/-- A union bound for the early windows and a disjoint-block bound for absence. -/
-theorem good_proportion_ge (n L R : ℕ) (hR : 0 < R) :
-    1 - (n : ℝ) * (1 / 2 : ℝ) ^ L - (1 - (1 / 2 : ℝ) ^ L) ^ R ≤
-      (Nat.card {x : Fin (n + L * R) → Fin 2 // Good n L x} : ℝ) /
-        (2 : ℝ) ^ (n + L * R) := by
-  let m := n + L * R
-  have hm : n + L ≤ m := by
-    exact Nat.add_le_add_left (by simpa using Nat.mul_le_mul_left L hR) n
-  have hL : L ≤ m := by omega
-  have hcover : 2 ^ m ≤ Nat.card {x : Fin m → Fin 2 // Good n L x}
-      + n * 2 ^ (m - L) + 2 ^ n * (2 ^ L - 1) ^ R :=
-    (card_cover m n L).trans
-      (Nat.add_le_add (Nat.add_le_add_left (card_early_le hm) _) (card_absent_le n L R))
-  have hpow : (1 : ℕ) ≤ 2 ^ L := Nat.succ_le_of_lt (by positivity)
-  have hreal : (2 : ℝ) ^ m ≤ (Nat.card {x : Fin m → Fin 2 // Good n L x} : ℝ)
-      + (n : ℝ) * (2 : ℝ) ^ (m - L) + (2 : ℝ) ^ n * ((2 : ℝ) ^ L - 1) ^ R := by
-    exact_mod_cast hcover
-  have htotal : (0 : ℝ) < (2 : ℝ) ^ m := by positivity
-  have hearly : (n : ℝ) * (2 : ℝ) ^ (m - L) / (2 : ℝ) ^ m =
-      (n : ℝ) * (1 / 2 : ℝ) ^ L := by
-    have hd : (2 : ℝ) ^ m = (2 : ℝ) ^ (m - L) * (2 : ℝ) ^ L := by
-      rw [← pow_add, Nat.sub_add_cancel hL]
-    rw [hd, div_pow, one_pow]
-    field_simp
-  have habsent : (2 : ℝ) ^ n * ((2 : ℝ) ^ L - 1) ^ R / (2 : ℝ) ^ m =
-      (1 - (1 / 2 : ℝ) ^ L) ^ R := by
-    have hbase : ((2 : ℝ) ^ L - 1) / (2 : ℝ) ^ L = 1 - (1 / 2 : ℝ) ^ L := by
-      rw [div_pow, one_pow]
-      field_simp
-    rw [show m = n + L * R from rfl, pow_add, pow_mul, ← hbase, div_pow]
-    field_simp
-  have hdiv := div_le_div_of_nonneg_right hreal htotal.le
-  rw [div_self htotal.ne', add_div, add_div, hearly, habsent] at hdiv
+lemma gfrac_ge (hm : 2 * n ≤ m) : 1 - (n * 4 ^ n : ℝ) / 2 ^ m ≤ gfrac m n := by
+  unfold gfrac
+  have h1 := Finset.card_filter_add_card_filter_not
+    (s := (Finset.univ : Finset (Word 2 m))) (fun x : Word 2 m => good x n)
+  have h2 := card_bad (m := m) (n := n) hm
+  have h3 : ((Finset.univ : Finset (Word 2 m)).card : ℝ) = 2 ^ m := by
+    rw [Finset.card_univ]; exact card_word
+  have h1' : ((Finset.univ.filter (fun x : Word 2 m => good x n)).card : ℝ) +
+      ((Finset.univ.filter (fun x : Word 2 m => ¬ good x n)).card : ℝ) = 2 ^ m := by
+    rw [← h3]; exact_mod_cast h1
+  have h2' : ((Finset.univ.filter (fun x : Word 2 m => ¬ good x n)).card : ℝ) ≤ n * 4 ^ n := by
+    exact_mod_cast h2
+  have hpos : (0 : ℝ) < 2 ^ m := by positivity
+  rw [sub_le_iff_le_add, ← add_div, le_div_iff₀ hpos, one_mul]
   linarith
 
-open Filter Topology in
-/-- There are arbitrarily large word lengths with a positive marker length for
-which the proportion of good words is at least `1 - ε`. -/
-theorem exists_good_proportion (n : ℕ) {ε : ℝ} (hε : 0 < ε) (m₀ : ℕ) :
-    ∃ m ≥ m₀, ∃ L > 0,
-      1 - ε ≤ (Nat.card {x : Fin m → Fin 2 // Good n L x} : ℝ) / (2 : ℝ) ^ m := by
-  have hdecay : Tendsto (fun L : ℕ => (1 / 2 : ℝ) ^ L) atTop (𝓝 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-  have hsmall : ∀ᶠ L : ℕ in atTop, (n : ℝ) * (1 / 2 : ℝ) ^ L < ε / 2 :=
-    (by simpa using hdecay.const_mul (n : ℝ) :
-      Tendsto (fun L : ℕ => (n : ℝ) * (1 / 2 : ℝ) ^ L) atTop (𝓝 0)).eventually_lt_const
-        (by positivity)
-  obtain ⟨L, hL, hfirst⟩ := ((Filter.eventually_ge_atTop (1 : ℕ)).and hsmall).exists
-  have hb_nonneg : 0 ≤ 1 - (1 / 2 : ℝ) ^ L :=
-    sub_nonneg.mpr (pow_le_one₀ (by norm_num) (by norm_num))
-  have hb_lt : 1 - (1 / 2 : ℝ) ^ L < 1 := sub_lt_self _ (by positivity)
-  have hsmallR : ∀ᶠ R : ℕ in atTop, (1 - (1 / 2 : ℝ) ^ L) ^ R < ε / 2 :=
-    (tendsto_pow_atTop_nhds_zero_of_lt_one hb_nonneg hb_lt).eventually_lt_const (by positivity)
-  obtain ⟨R, hR, hsecond⟩ := ((Filter.eventually_ge_atTop (max 1 m₀)).and hsmallR).exists
-  have hRpos : 0 < R := (le_max_left 1 m₀).trans hR
-  have hm₀ : m₀ ≤ n + L * R := calc
-    m₀ ≤ R := (le_max_right 1 m₀).trans hR
-    _ ≤ L * R := by simpa using Nat.mul_le_mul_right R hL
-    _ ≤ n + L * R := Nat.le_add_left _ _
-  refine ⟨n + L * R, hm₀, L, hL, ?_⟩
-  exact (by linarith : 1 - ε ≤
-    1 - (n : ℝ) * (1 / 2 : ℝ) ^ L - (1 - (1 / 2 : ℝ) ^ L) ^ R).trans
-      (good_proportion_ge n L R hRpos)
+end OMA.W207c
 
-end MarkovMarkerCount
-
-namespace MarkovMarkerPhase
-
-open MarkovMarkerCount
-open Fin.NatCast
-
-noncomputable def first {m : ℕ} (L : ℕ) (x : Fin m → Fin 2) : ℕ := by
-  classical
-  exact if h : ∃ i, Occurs L i x then Nat.find h else 0
-
-theorem first_spec {m L : ℕ} {x : Fin m → Fin 2} (hx : ∃ i, Occurs L i x) :
-    Occurs L (first L x) x := by
-  classical
-  simpa [first, hx] using Nat.find_spec hx
-
-theorem first_le {m L i : ℕ} {x : Fin m → Fin 2} (hi : Occurs L i x) :
-    first L x ≤ i := by
-  classical
-  have hx : ∃ k, Occurs L k x := ⟨i, hi⟩
-  simpa [first, hx] using Nat.find_min' hx hi
-
-/-- Before the end of the old word, a displaced marker is the same block of letters. -/
-theorem occurs_shift_iff {m L t i : ℕ} {x z : Fin m → Fin 2}
-    (hz : ∀ j : Fin m, ∀ h : t + j.val < m, z j = x ⟨t + j.val, h⟩)
-    (hend : t + i + L ≤ m) :
-    Occurs L i z ↔ Occurs L (t + i) x := by
-  constructor
-  · rintro ⟨_, hi⟩
-    refine ⟨hend, fun j hj ↦ ?_⟩
-    have h : i + j.val < m := by omega
-    have eqn := hz ⟨i + j.val, h⟩ (by dsimp; omega)
-    simpa [Nat.add_assoc] using eqn.symm.trans (hi j h)
-  · rintro ⟨_, hi⟩
-    refine ⟨by omega, fun j hj ↦ ?_⟩
-    have h : t + i + j.val < m := by omega
-    have eqn := hz ⟨i + j.val, hj⟩ (by dsimp; omega)
-    simpa [Nat.add_assoc] using eqn.trans (by simpa [Nat.add_assoc] using hi j h)
-
-theorem first_shift {m n L t : ℕ} {x z : Fin m → Fin 2} (hx : Good n L x)
-    (ht : t ≤ n) (hz : ∀ j : Fin m, ∀ h : t + j.val < m, z j = x ⟨t + j.val,h⟩) :
-    first L z + t = first L x := by
-  have ho := first_spec hx.2
-  have hn : n ≤ first L x := by
-    by_contra! h
-    exact hx.1 _ h ho
-  have hend := ho.1
-  have h0 : t + (first L x - t) = first L x := by omega
-  have hocc : Occurs L (first L x - t) z := by
-    apply (occurs_shift_iff hz (i := first L x - t) (L := L) (by omega)).2
-    rwa [h0]
-  have hle := first_le hocc
-  have hz0 := first_spec (show ∃ k, Occurs L k z from ⟨_, hocc⟩)
-  have hx0 := (occurs_shift_iff hz (i := first L z) (L := L) (by omega)).1 hz0
-  have hlo := first_le hx0
-  omega
-
-noncomputable def targets {m n : ℕ} [NeZero n] (L : ℕ) (s : Fin n → Fin 2)
-    (x : Fin m → Fin 2) (t : Fin n) : Fin 2 := s (t - (first L x : Fin n))
-
-noncomputable def policy {m n : ℕ} [NeZero n] (L : ℕ) (s : Fin n → Fin 2)
-    (z : Fin m → Fin 2) : Fin 2 := s (-(first L z : Fin n))
-
-theorem targets_bijective {m n : ℕ} [NeZero n] (L : ℕ) (x : Fin m → Fin 2) :
-    Function.Bijective (fun s : Fin n → Fin 2 ↦ targets L s x) := by
-  constructor
-  · intro a b h
-    funext j
-    simpa [targets] using congrFun h (j + (first L x : Fin n))
-  · intro y
-    refine ⟨fun j ↦ y (j + (first L x : Fin n)), ?_⟩
-    funext j
-    simp [targets]
-
-theorem policy_eq_target {m n L : ℕ} [NeZero n] {x z : Fin m → Fin 2} (hx : Good n L x)
-    (s : Fin n → Fin 2) (t : Fin n)
-    (hz : ∀ j : Fin m, ∀ h : t.val + j.val < m, z j = x ⟨t.val + j.val, h⟩) :
-    policy L s z = targets L s x t := by
-  have heq := first_shift hx t.isLt.le hz
-  have hcast := congrArg (fun k : ℕ ↦ (k : Fin n)) heq
-  simp only [Nat.cast_add, Fin.cast_val_eq_self] at hcast
-  unfold policy targets
-  congr 1
-  rw [← hcast]
-  abel
-
-end MarkovMarkerPhase
-
-open Filter
-
-namespace OMA.S_mo_507023
-
-theorem context_old_letters {q m n : ℕ} (x : Word q m) (y : Word q n)
-    (t : ℕ) (ht : t ≤ n) (j : Fin m) (h : t + j.val < m) :
-    context x y t j = x ⟨t + j.val, h⟩ := by
-  induction t generalizing j with
-  | zero => simp [context]
-  | succ t ih =>
-    have ht' : t < n := by omega
-    have hj : j.val + 1 < m := by omega
-    simp only [context, dif_pos ht', shift, dif_pos hj]
-    exact (ih ht'.le ⟨j.val + 1, hj⟩ (by dsimp; omega)).trans
-      (congrArg x (Fin.ext (by dsimp; omega)))
-
-theorem marker_predicts_word {m n L : ℕ} [NeZero n] {x : Word 2 m}
-    (hx : MarkovMarkerCount.Good n L x) (s : Word 2 n) (i : Fin n) :
-    MarkovMarkerPhase.policy L s (context x (MarkovMarkerPhase.targets L s x) i) =
-      MarkovMarkerPhase.targets L s x i := by
-  apply MarkovMarkerPhase.policy_eq_target hx
-  exact context_old_letters x _ i.val i.isLt.le
-
-theorem no_exponential_bound_of_high_scores
-    (hs : ∀ n : ℕ, 0 < n → ∀ ε : ℝ, 0 < ε → ∀ M : ℕ,
-      ∃ m ≥ M, ∃ law : TargetLaw 2 m n, 1 - ε ≤ expectedScore law) :
-    ¬ (type_of% @OMA.S_mo_507023.main) := by
-  intro H
-  obtain ⟨b, C, ρ, _, hb, _, hρ0, hρ1, h⟩ := H 2 (by decide)
-  let ε := (1 - b) / 4
-  have he : 0 < ε := by dsimp [ε]; linarith
-  have hpow : Tendsto (fun n : ℕ ↦ C * ρ ^ n) atTop (nhds 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hρ0.le hρ1).const_mul C
-  have hevent := hpow.eventually_lt_const he
-  obtain ⟨n, hn, hnC⟩ := (eventually_ge_atTop 1 |>.and hevent).exists
-  obtain ⟨M, hm⟩ := h n ε he
-  obtain ⟨m, hmM, law, hlaw⟩ := hs n hn ε he M
-  specialize hm m hmM law
-  dsimp [ε] at hlaw hm hnC
-  linarith
-
-end OMA.S_mo_507023
-
-open OMA.S_mo_507023 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_507023.main) := by
-  classical
-  apply no_exponential_bound_of_high_scores
-  intro n hn ε hε M
-  let _ : NeZero n := ⟨hn.ne'⟩
-  obtain ⟨m, hm, L, _, hmass⟩ := MarkovMarkerCount.exists_good_proportion n hε M
-  let Y := MarkovMarkerPhase.targets (m := m) (n := n) L
-  let G := Finset.univ.filter (MarkovMarkerCount.Good (m := m) n L)
-  have hu : UniformSeedTargets Y :=
-    uniformSeedTargets_of_bijective Y (MarkovMarkerPhase.targets_bijective L)
-  refine ⟨m, hm, uniformSeedLaw Y hu, ?_⟩
-  have hscore := expectedScore_uniformSeed_ge Y (MarkovMarkerPhase.policy L) (fun _ ↦ G)
-    G.card hu (fun _ ↦ le_rfl) (fun s x hx i ↦
-      marker_predicts_word (Finset.mem_filter.mp hx).2 s i)
-  have hc : Nat.card {x : Fin m → Fin 2 // MarkovMarkerCount.Good n L x} = G.card := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rw [hc] at hmass
-  apply le_trans hmass
-  simpa [Word, Fintype.card_fun] using hscore
+  intro h
+  obtain ⟨b, C, ρ, _, hb1, hC, hρ0, hρ1, hmain⟩ := h 2 le_rfl
+  set δ := (1 - b) / 3 with hδ
+  have hδ0 : 0 < δ := by rw [hδ]; linarith
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (div_pos hδ0 (by linarith : (0 : ℝ) < C + 1)) hρ1
+  have hCρ : C * ρ ^ n < δ := by
+    have hρn : 0 ≤ ρ ^ n := pow_nonneg hρ0.le n
+    have := (lt_div_iff₀ (by linarith : (0 : ℝ) < C + 1)).1 hn
+    nlinarith
+  obtain ⟨M, hM⟩ := hmain n δ hδ0
+  obtain ⟨K, hK⟩ := exists_nat_gt ((n * 4 ^ n : ℝ) / δ)
+  set m := M + 2 * n + K with hm
+  have hle := hM m (by omega) (OMA.W207c.law (n := n) (m := m) (by omega))
+  have hge := OMA.W207c.score_ge (n := n) (m := m) (by omega)
+  have hg := OMA.W207c.gfrac_ge (n := n) (m := m) (by omega)
+  have hKm : (K : ℝ) < 2 ^ m := by
+    have : K < 2 ^ m := lt_of_le_of_lt (by omega) (Nat.lt_two_pow_self)
+    exact_mod_cast this
+  have hsmall : (n * 4 ^ n : ℝ) / 2 ^ m < δ := by
+    rw [div_lt_iff₀ (by positivity)]
+    have := (div_lt_iff₀ hδ0).1 (hK.trans hKm)
+    linarith
+  linarith
+

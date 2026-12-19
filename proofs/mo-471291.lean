@@ -15,23 +15,6 @@ lemma mem_cubeOn {n : ℕ} {S : Finset (Fin n)} {x : Fin n → Bool} :
     x ∈ cubeOn S ↔ ∀ i, i ∉ S → x i = false := by
   simp [cubeOn]
 
-lemma setBit_mem_cubeOn {n : ℕ} {S : Finset (Fin n)} {a : Fin n} (_ha : a ∉ S)
-    (b : Bool) {x : Fin n → Bool} (hx : x ∈ cubeOn S) :
-    setBit a b x ∈ cubeOn (insert a S) := by
-  rw [mem_cubeOn] at hx ⊢
-  intro i hi
-  simp only [Finset.mem_insert, not_or] at hi
-  simp [setBit, hi.1, hx i hi.2]
-
-lemma setBit_false_eq {n : ℕ} {S : Finset (Fin n)} {a : Fin n} (ha : a ∉ S)
-    {x : Fin n → Bool} (hx : x ∈ cubeOn S) :
-    setBit a false x = x := by
-  ext i
-  by_cases hia : i = a
-  · subst hia
-    simp [setBit, (mem_cubeOn.mp hx) i ha]
-  · simp [setBit, hia]
-
 lemma cubeOn_empty {n : ℕ} : cubeOn (∅ : Finset (Fin n)) = {(fun _ => false)} := by
   ext x
   simp [mem_cubeOn, funext_iff]
@@ -197,9 +180,6 @@ noncomputable def ipGen {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n))
 noncomputable def edgeGen {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n)) (f g : (Fin n → Bool) → ℝ) : ℝ :=
   ∑ x ∈ cubeOn S, ∑ y ∈ cubeOn S, wGen isUnif S x y * f x * g y
 
-noncomputable def AOp {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n)) (g : (Fin n → Bool) → ℝ) : (Fin n → Bool) → ℝ :=
-  fun x => if x ∈ cubeOn S then ∑ y ∈ cubeOn S, (wGen isUnif S x y / μGen isUnif S x) * g y else 0
-
 noncomputable def NGen {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n)) (η : ℝ) (f : (Fin n → Bool) → ℝ) : (Fin n → Bool) → ℝ :=
   fun x => ∑ y ∈ cubeOn S, kNGen isUnif S η x y * f y
 
@@ -219,10 +199,6 @@ lemma μGen_pos {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n)) (x : Fi
 lemma μGen_nonneg {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n)) (x : Fin n → Bool) :
     0 ≤ μGen isUnif S x :=
   (μGen_pos isUnif S x).le
-
-lemma wGen_nonneg {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n)) (x y : Fin n → Bool) :
-    0 ≤ wGen isUnif S x y :=
-  Finset.prod_nonneg (fun _ _ => w₁_nonneg _ _ _)
 
 lemma wGen_symm {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n)) (x y : Fin n → Bool) :
     wGen isUnif S x y = wGen isUnif S y x :=
@@ -270,47 +246,6 @@ lemma μGen_sum_one {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n)) :
     have : ∀ x, μ₁ (isUnif a) false * μGen isUnif S x + μ₁ (isUnif a) true * μGen isUnif S x =
         (μ₁ (isUnif a) false + μ₁ (isUnif a) true) * μGen isUnif S x := fun x => by ring
     simp_rw [this, μ₁_sum, one_mul, ih]
-
-lemma EGen_one {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n)) :
-    EGen isUnif S (fun _ => 1) = 1 := by
-  simp [EGen, μGen_sum_one]
-
-lemma wGen_sum_right {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n))
-    {x : Fin n → Bool} (hx : x ∈ cubeOn S) :
-    ∑ y ∈ cubeOn S, wGen isUnif S x y = μGen isUnif S x := by
-  induction S using Finset.induction_on generalizing x with
-  | empty =>
-    rw [cubeOn_empty, Finset.mem_singleton] at hx
-    subst hx
-    simp [cubeOn_empty, wGen, μGen]
-  | insert a S ha ih =>
-    rw [cubeOn_insert ha, Finset.mem_union] at hx
-    rcases hx with hx | hx <;> rcases Finset.mem_image.mp hx with ⟨x0, hx0, rfl⟩
-    · rw [sum_cubeOn_insert ha]
-      simp_rw [wGen_insert_setBit isUnif ha, μGen_insert_setBit isUnif ha]
-      have hsum : ∀ y0,
-          w₁ (isUnif a) false false * wGen isUnif S x0 y0 +
-          w₁ (isUnif a) false true * wGen isUnif S x0 y0 =
-          (w₁ (isUnif a) false false + w₁ (isUnif a) false true) * wGen isUnif S x0 y0 :=
-        fun y0 => by ring
-      simp_rw [hsum, w₁_sum_right, ← Finset.mul_sum, ih hx0]
-    · rw [sum_cubeOn_insert ha]
-      simp_rw [wGen_insert_setBit isUnif ha, μGen_insert_setBit isUnif ha]
-      have hsum : ∀ y0,
-          w₁ (isUnif a) true false * wGen isUnif S x0 y0 +
-          w₁ (isUnif a) true true * wGen isUnif S x0 y0 =
-          (w₁ (isUnif a) true false + w₁ (isUnif a) true true) * wGen isUnif S x0 y0 :=
-        fun y0 => by ring
-      simp_rw [hsum, w₁_sum_right, ← Finset.mul_sum, ih hx0]
-
-lemma ipGen_AOp {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n)) (f g : (Fin n → Bool) → ℝ) :
-    ipGen isUnif S f (AOp isUnif S g) = edgeGen isUnif S f g := by
-  simp only [ipGen, edgeGen, AOp]
-  refine Finset.sum_congr rfl (fun x hx => ?_)
-  rw [if_pos hx, Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun y _ => ?_)
-  have hpos : μGen isUnif S x ≠ 0 := (μGen_pos isUnif S x).ne'
-  field_simp [hpos]
 
 lemma χGen_orthonormal {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n))
     {T₁ T₂ : Finset (Fin n)} (hT₁ : T₁ ⊆ S) (hT₂ : T₂ ⊆ S) :
@@ -1067,17 +1002,6 @@ lemma wGen_union {n : ℕ} (isUnif : Fin n → Bool) {S₁ S₂ : Finset (Fin n)
     have hi1 : i ∉ S₁ := Finset.disjoint_right.mp hdisj hi
     simp [merge, hi1]
 
-lemma kNGen_union {n : ℕ} (isUnif : Fin n → Bool) {S₁ S₂ : Finset (Fin n)}
-    (hdisj : Disjoint S₁ S₂) (η : ℝ) (w₁ w₂ x₁ x₂ : Fin n → Bool) :
-    kNGen isUnif (S₁ ∪ S₂) η (merge S₁ w₁ x₁) (merge S₁ w₂ x₂) =
-      kNGen isUnif S₁ η w₁ w₂ * kNGen isUnif S₂ η x₁ x₂ := by
-  rw [kNGen, Finset.prod_union hdisj, kNGen, kNGen]
-  congr 1
-  · refine Finset.prod_congr rfl (fun i hi => by simp [merge, hi])
-  · refine Finset.prod_congr rfl (fun i hi => ?_)
-    have hi1 : i ∉ S₁ := Finset.disjoint_right.mp hdisj hi
-    simp [merge, hi1]
-
 lemma EGen_split {n : ℕ} (isUnif : Fin n → Bool) {J S : Finset (Fin n)} (hJS : J ⊆ S)
     (f : (Fin n → Bool) → ℝ) :
     EGen isUnif S f =
@@ -1118,49 +1042,6 @@ lemma edgeGen_split {n : ℕ} (isUnif : Fin n → Bool) {J S : Finset (Fin n)} (
     rw [hw]; ring
   exact Finset.sum_congr rfl h1
 
-lemma EGen_NGen_restrict {n : ℕ} (isUnif : Fin n → Bool) {J S : Finset (Fin n)} (hJS : J ⊆ S)
-    (η : ℝ) (f : (Fin n → Bool) → ℝ) (w : Fin n → Bool) :
-    EGen isUnif (S \ J) (fun x => NGen isUnif S η f (merge J w x)) =
-      NGen isUnif J η (fun w' => EGen isUnif (S \ J) (fun x => f (merge J w' x))) w := by
-  simp only [EGen, NGen]
-  simp_rw [sum_cubeOn_split hJS]
-  have hdisj : Disjoint J (S \ J) := disjoint_sdiff_self_right
-  have hunion : J ∪ (S \ J) = S := Finset.union_sdiff_of_subset hJS
-  have hswap : ∀ x ∈ cubeOn (S \ J),
-      μGen isUnif (S \ J) x * ∑ w' ∈ cubeOn J, ∑ y ∈ cubeOn (S \ J),
-        kNGen isUnif S η (merge J w x) (merge J w' y) * f (merge J w' y) =
-      ∑ w' ∈ cubeOn J, ∑ y ∈ cubeOn (S \ J),
-        kNGen isUnif J η w w' * (μGen isUnif (S \ J) x * kNGen isUnif (S \ J) η x y) * f (merge J w' y) := by
-    intro x _
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun w' _ => ?_)
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun y _ => ?_)
-    have hk := kNGen_union isUnif hdisj η w w' x y
-    rw [hunion] at hk
-    rw [hk]; ring
-  rw [Finset.sum_congr rfl hswap, Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun w' _ => ?_)
-  rw [Finset.sum_comm]
-  have hinner : ∑ y ∈ cubeOn (S \ J), ∑ x ∈ cubeOn (S \ J),
-      kNGen isUnif J η w w' * (μGen isUnif (S \ J) x * kNGen isUnif (S \ J) η x y) * f (merge J w' y) =
-      kNGen isUnif J η w w' * ∑ y ∈ cubeOn (S \ J), μGen isUnif (S \ J) y * f (merge J w' y) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun y _ => ?_)
-    have hsym : ∀ x ∈ cubeOn (S \ J),
-        kNGen isUnif J η w w' * (μGen isUnif (S \ J) x * kNGen isUnif (S \ J) η x y) * f (merge J w' y) =
-        (kNGen isUnif J η w w' * μGen isUnif (S \ J) y * f (merge J w' y)) *
-          kNGen isUnif (S \ J) η y x := by
-      intro x _
-      have hs := μGen_mul_kNGen_symm isUnif (S \ J) η x y
-      calc
-        kNGen isUnif J η w w' * (μGen isUnif (S \ J) x * kNGen isUnif (S \ J) η x y) * f (merge J w' y)
-          = kNGen isUnif J η w w' * (μGen isUnif (S \ J) y * kNGen isUnif (S \ J) η y x) * f (merge J w' y) := by rw [hs]
-        _ = (kNGen isUnif J η w w' * μGen isUnif (S \ J) y * f (merge J w' y)) * kNGen isUnif (S \ J) η y x := by ring
-    rw [Finset.sum_congr rfl hsym, ← Finset.mul_sum, kNGen_sum_right, mul_one]
-    ring
-  exact hinner
-
 lemma χGen_union_merge {n : ℕ} (isUnif : Fin n → Bool) {J : Finset (Fin n)}
     {T₁ T₂ : Finset (Fin n)} (hT₁ : T₁ ⊆ J) (hT₂ : Disjoint T₂ J) (w x : Fin n → Bool) :
     χGen isUnif (T₁ ∪ T₂) (merge J w x) = χGen isUnif T₁ w * χGen isUnif T₂ x := by
@@ -1171,117 +1052,6 @@ lemma χGen_union_merge {n : ℕ} (isUnif : Fin n → Bool) {J : Finset (Fin n)}
   · refine Finset.prod_congr rfl (fun i hi => ?_)
     have hiJ : i ∉ J := Finset.disjoint_left.mp hT₂ hi
     simp [merge, hiJ]
-
-lemma EGen_InfGen_split {n : ℕ} (isUnif : Fin n → Bool) {J S : Finset (Fin n)} (hJS : J ⊆ S)
-    {i : Fin n} (hi : i ∈ S \ J) (f : (Fin n → Bool) → ℝ) :
-    EGen isUnif J (fun w => InfGen isUnif (S \ J) i (fun x => f (merge J w x))) =
-      InfGen isUnif S i f := by
-  simp only [InfGen, EGen]
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  have hterm : ∀ T₂ ∈ (S \ J).powerset,
-      (∑ w ∈ cubeOn J, μGen isUnif J w *
-        if i ∈ T₂ then (fhat isUnif (S \ J) (fun x => f (merge J w x)) T₂) ^ 2 else 0) =
-      if i ∈ T₂ then ∑ T₁ ∈ J.powerset, (fhat isUnif S f (T₁ ∪ T₂)) ^ 2 else 0 := by
-    intro T₂ hT₂
-    by_cases hi2 : i ∈ T₂
-    · simp only [hi2, ↓reduceIte]
-      have hT₂' := Finset.mem_powerset.mp hT₂
-      have hT₂_disj : Disjoint T₂ J := Finset.disjoint_of_subset_left hT₂' disjoint_sdiff_self_left
-      have hpow : ∀ (T₁ : Finset (Fin n)), T₁ ∈ J.powerset →
-          fhat isUnif S f (T₁ ∪ T₂) =
-            fhat isUnif J (fun w => fhat isUnif (S \ J) (fun x => f (merge J w x)) T₂) T₁ := by
-        intro T₁ hT₁
-        have hT₁J : T₁ ⊆ J := Finset.mem_powerset.mp hT₁
-        simp only [fhat, ipGen]
-        rw [sum_cubeOn_split hJS]
-        simp_rw [Finset.mul_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl (fun w _ => Finset.sum_congr rfl (fun x _ => ?_))
-        have hμ := μGen_union isUnif (S₁ := J) (S₂ := S \ J) disjoint_sdiff_self_right w x
-        rw [Finset.union_sdiff_of_subset hJS] at hμ
-        rw [hμ, χGen_union_merge isUnif hT₁J hT₂_disj]
-        ring
-      have hpowsq : ∑ T₁ ∈ J.powerset, fhat isUnif S f (T₁ ∪ T₂) ^ 2 =
-          ∑ T₁ ∈ J.powerset,
-            fhat isUnif J (fun w => fhat isUnif (S \ J) (fun x => f (merge J w x)) T₂) T₁ ^ 2 :=
-        Finset.sum_congr rfl (fun T₁ hT₁ => by rw [hpow T₁ hT₁])
-      have hp := parseval isUnif J
-        (fun w => fhat isUnif (S \ J) (fun x => f (merge J w x)) T₂)
-        (fun w => fhat isUnif (S \ J) (fun x => f (merge J w x)) T₂)
-      simp only [ipGen] at hp
-      calc
-        ∑ w ∈ cubeOn J, μGen isUnif J w * fhat isUnif (S \ J) (fun x => f (merge J w x)) T₂ ^ 2
-          = ∑ w ∈ cubeOn J, μGen isUnif J w *
-              fhat isUnif (S \ J) (fun x => f (merge J w x)) T₂ *
-              fhat isUnif (S \ J) (fun x => f (merge J w x)) T₂ := by
-            refine Finset.sum_congr rfl (fun w _ => by ring)
-        _ = ∑ T₁ ∈ J.powerset,
-              fhat isUnif J (fun w => fhat isUnif (S \ J) (fun x => f (merge J w x)) T₂) T₁ *
-              fhat isUnif J (fun w => fhat isUnif (S \ J) (fun x => f (merge J w x)) T₂) T₁ := hp
-        _ = ∑ T₁ ∈ J.powerset,
-              fhat isUnif J (fun w => fhat isUnif (S \ J) (fun x => f (merge J w x)) T₂) T₁ ^ 2 := by
-            refine Finset.sum_congr rfl (fun T₁ _ => (sq _).symm)
-        _ = ∑ T₁ ∈ J.powerset, fhat isUnif S f (T₁ ∪ T₂) ^ 2 := hpowsq.symm
-    · simp only [hi2, ↓reduceIte, mul_zero, Finset.sum_const_zero]
-  rw [Finset.sum_congr rfl hterm]
-  have hbi : ∑ T₂ ∈ (S \ J).powerset, (if i ∈ T₂ then ∑ T₁ ∈ J.powerset, fhat isUnif S f (T₁ ∪ T₂) ^ 2 else 0) =
-      ∑ T ∈ S.powerset, if i ∈ T then fhat isUnif S f T ^ 2 else 0 := by
-    have hsplit_sum : ∀ F : Finset (Fin n) → ℝ,
-        ∑ T ∈ S.powerset, F T =
-          ∑ T₂ ∈ (S \ J).powerset, ∑ T₁ ∈ J.powerset, F (T₁ ∪ T₂) := by
-      intro F
-      rw [← Finset.sum_product']
-      symm
-      refine Finset.sum_bij (fun p _ => p.2 ∪ p.1) ?_ ?_ ?_ ?_
-      · intro p hp
-        rcases Finset.mem_product.mp hp with ⟨hp2, hp1⟩
-        rw [Finset.mem_powerset] at hp1 hp2 ⊢
-        exact Finset.union_subset (hp1.trans hJS) (hp2.trans Finset.sdiff_subset)
-      · intro p₁ hp₁ p₂ hp₂ heq
-        rcases Finset.mem_product.mp hp₁ with ⟨hp1_rest, hp1_J⟩
-        rcases Finset.mem_product.mp hp₂ with ⟨hp2_rest, hp2_J⟩
-        rw [Finset.mem_powerset] at hp1_rest hp1_J hp2_rest hp2_J
-        ext1
-        · ext x
-          have hx : x ∈ p₁.2 ∪ p₁.1 ↔ x ∈ p₂.2 ∪ p₂.1 := by rw [heq]
-          by_cases hxJ : x ∈ J
-          · exact ⟨fun h => False.elim ((Finset.mem_sdiff.mp (hp1_rest h)).2 hxJ),
-                   fun h => False.elim ((Finset.mem_sdiff.mp (hp2_rest h)).2 hxJ)⟩
-          · have h1 : x ∉ p₁.2 := fun h => hxJ (hp1_J h)
-            have h2 : x ∉ p₂.2 := fun h => hxJ (hp2_J h)
-            simp only [Finset.mem_union, h1, h2, false_or] at hx
-            exact hx
-        · ext x
-          have hx : x ∈ p₁.2 ∪ p₁.1 ↔ x ∈ p₂.2 ∪ p₂.1 := by rw [heq]
-          by_cases hxJ : x ∈ J
-          · have h1 : x ∉ p₁.1 := fun h => (Finset.mem_sdiff.mp (hp1_rest h)).2 hxJ
-            have h2 : x ∉ p₂.1 := fun h => (Finset.mem_sdiff.mp (hp2_rest h)).2 hxJ
-            simp only [Finset.mem_union, h1, h2, or_false] at hx
-            exact hx
-          · exact ⟨fun h => False.elim (hxJ (hp1_J h)), fun h => False.elim (hxJ (hp2_J h))⟩
-      · intro T hT
-        rw [Finset.mem_powerset] at hT
-        refine ⟨⟨T \ J, T ∩ J⟩, Finset.mem_product.mpr ⟨Finset.mem_powerset.mpr
-          (fun x hx => Finset.mem_sdiff.mpr ⟨hT (Finset.mem_sdiff.mp hx).1, (Finset.mem_sdiff.mp hx).2⟩),
-          Finset.mem_powerset.mpr Finset.inter_subset_right⟩, ?_⟩
-        ext x
-        simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
-        tauto
-      · intro p _
-        rfl
-    rw [hsplit_sum (fun T => if i ∈ T then fhat isUnif S f T ^ 2 else 0)]
-    refine Finset.sum_congr rfl (fun T₂ hT₂ => ?_)
-    have hiJ : i ∉ J := (Finset.mem_sdiff.mp hi).2
-    by_cases hi2 : i ∈ T₂
-    · simp only [hi2, ↓reduceIte]
-      refine Finset.sum_congr rfl (fun T₁ _ => ?_)
-      simp [Finset.mem_union, hi2]
-    · simp only [hi2, ↓reduceIte]
-      symm
-      refine Finset.sum_eq_zero (fun T₁ hT₁ => ?_)
-      have hi1 : i ∉ T₁ := fun h => hiJ (Finset.mem_powerset.mp hT₁ h)
-      simp [Finset.mem_union, hi1, hi2]
-  exact hbi
 
 noncomputable def avgOver {n : ℕ} (isUnif : Fin n → Bool) (J : Finset (Fin n))
     (f : (Fin n → Bool) → ℝ) : (Fin n → Bool) → ℝ :=
@@ -1383,17 +1153,6 @@ lemma InfGen_avgOver_le {n : ℕ} (isUnif : Fin n → Bool) {J S : Finset (Fin n
     · simp [hdisj]
     · simp [hdisj, sq_nonneg]
   · exact le_rfl
-
-lemma InfGen_avgOver_eq_zero {n : ℕ} (isUnif : Fin n → Bool) {J S : Finset (Fin n)} (hJS : J ⊆ S)
-    {i : Fin n} (hiJ : i ∈ J) (f : (Fin n → Bool) → ℝ) :
-    InfGen isUnif S i (avgOver isUnif J f) = 0 := by
-  simp only [InfGen]
-  refine Finset.sum_eq_zero (fun T hT => ?_)
-  split_ifs with hi
-  · rw [fhat_avgOver isUnif hJS f (Finset.mem_powerset.mp hT)]
-    have hnot : ¬ Disjoint T J := fun h => Finset.disjoint_left.mp h hi hiJ
-    simp [hnot]
-  · rfl
 
 lemma fhat_sub {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin n)) (f g : (Fin n → Bool) → ℝ)
     (T : Finset (Fin n)) :
@@ -1567,156 +1326,6 @@ lemma hyper_NGen_one_third {n : ℕ} (isUnif : Fin n → Bool) (S : Finset (Fin 
           μ₁ (isUnif a) true ^ 2 * ipGen isUnif S f1 f1 ^ 2 := by
           have hc0 : 0 ≤ μ₁ (isUnif a) false := (μ₁_pos _ _).le
           have hc1 : 0 ≤ μ₁ (isUnif a) true := (μ₁_pos _ _).le
-          gcongr
-      _ = ipGen isUnif (insert a S) f f ^ 2 := by
-          rw [hrhs]; ring
-
-lemma a₁_hyper (f0 f1 : ℝ) :
-    (3 / 4 : ℝ) * ((2 / 3 : ℝ) * f0 + (1 / 3 : ℝ) * f1) ^ 4 + (1 / 4 : ℝ) * f0 ^ 4 ≤
-      ((3 / 4 : ℝ) * f0 ^ 2 + (1 / 4 : ℝ) * f1 ^ 2) ^ 2 := by
-  have hsos : 0 ≤ (f0 - f1) ^ 2 * ((7 * f0 + f1) ^ 2 + 22 * f0 ^ 2 + 22 * f1 ^ 2) := by positivity
-  have hid : ((3 / 4 : ℝ) * f0 ^ 2 + (1 / 4 : ℝ) * f1 ^ 2) ^ 2 -
-      ((3 / 4 : ℝ) * ((2 / 3 : ℝ) * f0 + (1 / 3 : ℝ) * f1) ^ 4 + (1 / 4 : ℝ) * f0 ^ 4) =
-      (1 / 432 : ℝ) * ((f0 - f1) ^ 2 * ((7 * f0 + f1) ^ 2 + 22 * f0 ^ 2 + 22 * f1 ^ 2)) := by ring
-  linarith
-
-lemma AOp_eq_prod {n : ℕ} (S : Finset (Fin n)) (f : (Fin n → Bool) → ℝ)
-    {x : Fin n → Bool} (hx : x ∈ cubeOn S) :
-    AOp (fun _ => false) S f x =
-      ∑ y ∈ cubeOn S, (∏ i ∈ S, w₁ false (x i) (y i) / μ₁ false (x i)) * f y := by
-  simp only [AOp, if_pos hx]
-  refine Finset.sum_congr rfl (fun y _ => ?_)
-  rw [wGen, μGen, ← Finset.prod_div_distrib]
-
-lemma hyper_AOp {n : ℕ} (S : Finset (Fin n)) (f : (Fin n → Bool) → ℝ) :
-    EGen (fun _ => false) S (fun x => AOp (fun _ => false) S f x ^ 4) ≤
-      ipGen (fun _ => false) S f f ^ 2 := by
-  let isUnif : Fin n → Bool := fun _ => false
-  induction S using Finset.induction_on generalizing f with
-  | empty =>
-    simp [EGen, ipGen, AOp, cubeOn_empty, μGen, wGen]
-    ring_nf; exact le_rfl
-  | insert a S ha ih =>
-    let f0 : (Fin n → Bool) → ℝ := fun y => f (setBit a false y)
-    let f1 : (Fin n → Bool) → ℝ := fun y => f (setBit a true y)
-    let g0 : (Fin n → Bool) → ℝ := AOp isUnif S f0
-    let g1 : (Fin n → Bool) → ℝ := AOp isUnif S f1
-    have ih0 := ih f0
-    have ih1 := ih f1
-    have hsplit_A : ∀ (b : Bool) {x : Fin n → Bool}, x ∈ cubeOn S →
-        AOp isUnif (insert a S) f (setBit a b x) =
-          (w₁ false b false / μ₁ false b) * g0 x + (w₁ false b true / μ₁ false b) * g1 x := by
-      intro b x hx
-      rw [AOp_eq_prod (insert a S) f (setBit_mem_cubeOn ha b hx), sum_cubeOn_insert ha]
-      have hterm : ∀ y0 ∈ cubeOn S,
-          (∏ i ∈ insert a S, w₁ false (setBit a b x i) (setBit a false y0 i) / μ₁ false (setBit a b x i)) * f (setBit a false y0) +
-          (∏ i ∈ insert a S, w₁ false (setBit a b x i) (setBit a true y0 i) / μ₁ false (setBit a b x i)) * f (setBit a true y0) =
-          (w₁ false b false / μ₁ false b) * ((∏ i ∈ S, w₁ false (x i) (y0 i) / μ₁ false (x i)) * f0 y0) +
-          (w₁ false b true / μ₁ false b) * ((∏ i ∈ S, w₁ false (x i) (y0 i) / μ₁ false (x i)) * f1 y0) := by
-        intro y0 _
-        have hp : ∀ b', ∏ i ∈ insert a S, w₁ false (setBit a b x i) (setBit a b' y0 i) / μ₁ false (setBit a b x i) =
-            (w₁ false b b' / μ₁ false b) * ∏ i ∈ S, w₁ false (x i) (y0 i) / μ₁ false (x i) := by
-          intro b'
-          rw [Finset.prod_insert ha]
-          congr 1
-          · simp [setBit]
-          · refine Finset.prod_congr rfl (fun i hi => ?_)
-            have hia : i ≠ a := fun h => ha (h ▸ hi)
-            simp [setBit, hia]
-        rw [hp false, hp true]
-        dsimp only [f0, f1]; ring
-      rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-      simp only [g0, g1]
-      congr 2
-      · rw [AOp_eq_prod S f0 hx]
-      · rw [AOp_eq_prod S f1 hx]
-    have h1d : EGen isUnif (insert a S) (fun x => AOp isUnif (insert a S) f x ^ 4) ≤
-        ∑ x ∈ cubeOn S, μGen isUnif S x * (μ₁ false false * g0 x ^ 2 + μ₁ false true * g1 x ^ 2) ^ 2 := by
-      rw [EGen, sum_cubeOn_insert ha]
-      refine Finset.sum_le_sum (fun x hx => ?_)
-      rw [μGen_insert_setBit isUnif ha false x, μGen_insert_setBit isUnif ha true x,
-        hsplit_A false hx, hsplit_A true hx]
-      have ha1 : μ₁ false false * ((w₁ false false false / μ₁ false false) * g0 x +
-          (w₁ false false true / μ₁ false false) * g1 x) ^ 4 +
-          μ₁ false true * ((w₁ false true false / μ₁ false true) * g0 x +
-          (w₁ false true true / μ₁ false true) * g1 x) ^ 4 ≤
-          (μ₁ false false * g0 x ^ 2 + μ₁ false true * g1 x ^ 2) ^ 2 := by
-        have hval := a₁_hyper (g0 x) (g1 x)
-        simp only [w₁, μ₁, Bool.false_eq_true, ↓reduceIte] at hval ⊢
-        norm_num at hval ⊢
-        linarith
-      have hmul := mul_le_mul_of_nonneg_left ha1 (μGen_nonneg isUnif S x)
-      simpa [isUnif] using by linarith
-    have hcs : (∑ x ∈ cubeOn S, μGen isUnif S x * g0 x ^ 2 * g1 x ^ 2) ^ 2 ≤
-        EGen isUnif S (fun x => g0 x ^ 4) * EGen isUnif S (fun x => g1 x ^ 4) := by
-      have hrew : ∑ x ∈ cubeOn S, μGen isUnif S x * g0 x ^ 2 * g1 x ^ 2 =
-          ∑ x ∈ cubeOn S, (Real.sqrt (μGen isUnif S x) * g0 x ^ 2) * (Real.sqrt (μGen isUnif S x) * g1 x ^ 2) := by
-        refine Finset.sum_congr rfl (fun x _ => ?_)
-        have hsq := Real.mul_self_sqrt (μGen_nonneg isUnif S x)
-        calc
-          μGen isUnif S x * g0 x ^ 2 * g1 x ^ 2
-            = (Real.sqrt (μGen isUnif S x) * Real.sqrt (μGen isUnif S x)) * g0 x ^ 2 * g1 x ^ 2 := by rw [hsq]
-          _ = (Real.sqrt (μGen isUnif S x) * g0 x ^ 2) * (Real.sqrt (μGen isUnif S x) * g1 x ^ 2) := by ring
-      rw [hrew]
-      have hsq := Finset.sum_mul_sq_le_sq_mul_sq (cubeOn S)
-        (fun x => Real.sqrt (μGen isUnif S x) * g0 x ^ 2)
-        (fun x => Real.sqrt (μGen isUnif S x) * g1 x ^ 2)
-      have hl : ∑ x ∈ cubeOn S, (Real.sqrt (μGen isUnif S x) * g0 x ^ 2) ^ 2 = EGen isUnif S (fun x => g0 x ^ 4) := by
-        refine Finset.sum_congr rfl (fun x _ => ?_)
-        rw [mul_pow, Real.sq_sqrt (μGen_nonneg isUnif S x)]; ring
-      have hr : ∑ x ∈ cubeOn S, (Real.sqrt (μGen isUnif S x) * g1 x ^ 2) ^ 2 = EGen isUnif S (fun x => g1 x ^ 4) := by
-        refine Finset.sum_congr rfl (fun x _ => ?_)
-        rw [mul_pow, Real.sq_sqrt (μGen_nonneg isUnif S x)]; ring
-      rwa [hl, hr] at hsq
-    have hcross : ∑ x ∈ cubeOn S, μGen isUnif S x * g0 x ^ 2 * g1 x ^ 2 ≤
-        ipGen isUnif S f0 f0 * ipGen isUnif S f1 f1 := by
-      have hp0 : 0 ≤ ipGen isUnif S f0 f0 :=
-        Finset.sum_nonneg (fun x _ => by have := μGen_nonneg isUnif S x; nlinarith [sq_nonneg (f0 x)])
-      have hp1 : 0 ≤ ipGen isUnif S f1 f1 :=
-        Finset.sum_nonneg (fun x _ => by have := μGen_nonneg isUnif S x; nlinarith [sq_nonneg (f1 x)])
-      have h1 : 0 ≤ EGen isUnif S (fun x => g1 x ^ 4) :=
-        Finset.sum_nonneg (fun x _ => mul_nonneg (μGen_nonneg isUnif S x) (by positivity))
-      have hsq_le : (∑ x ∈ cubeOn S, μGen isUnif S x * g0 x ^ 2 * g1 x ^ 2) ^ 2 ≤
-          (ipGen isUnif S f0 f0 * ipGen isUnif S f1 f1) ^ 2 := by
-        calc
-          (∑ x ∈ cubeOn S, μGen isUnif S x * g0 x ^ 2 * g1 x ^ 2) ^ 2
-            ≤ EGen isUnif S (fun x => g0 x ^ 4) * EGen isUnif S (fun x => g1 x ^ 4) := hcs
-          _ ≤ ipGen isUnif S f0 f0 ^ 2 * ipGen isUnif S f1 f1 ^ 2 := mul_le_mul ih0 ih1 h1 (sq_nonneg _)
-          _ = (ipGen isUnif S f0 f0 * ipGen isUnif S f1 f1) ^ 2 := by ring
-      have hnonneg : 0 ≤ ∑ x ∈ cubeOn S, μGen isUnif S x * g0 x ^ 2 * g1 x ^ 2 :=
-        Finset.sum_nonneg (fun x _ => mul_nonneg (mul_nonneg (μGen_nonneg isUnif S x) (sq_nonneg _)) (sq_nonneg _))
-      exact (sq_le_sq₀ hnonneg (mul_nonneg hp0 hp1)).mp hsq_le
-    have hrhs : ipGen isUnif (insert a S) f f =
-        μ₁ false false * ipGen isUnif S f0 f0 + μ₁ false true * ipGen isUnif S f1 f1 := by
-      rw [ipGen, sum_cubeOn_insert ha]
-      simp_rw [μGen_insert_setBit isUnif ha]
-      have : ∀ x, μ₁ (isUnif a) false * μGen isUnif S x * f (setBit a false x) * f (setBit a false x) +
-          μ₁ (isUnif a) true * μGen isUnif S x * f (setBit a true x) * f (setBit a true x) =
-          μ₁ false false * (μGen isUnif S x * f0 x * f0 x) +
-          μ₁ false true * (μGen isUnif S x * f1 x * f1 x) := fun x => by dsimp only [f0, f1, isUnif]; ring
-      simp_rw [this, Finset.sum_add_distrib, ← Finset.mul_sum]
-      rfl
-    have hexpand : ∑ x ∈ cubeOn S, μGen isUnif S x * (μ₁ false false * g0 x ^ 2 + μ₁ false true * g1 x ^ 2) ^ 2 =
-        μ₁ false false ^ 2 * EGen isUnif S (fun x => g0 x ^ 4) +
-        2 * μ₁ false false * μ₁ false true * (∑ x ∈ cubeOn S, μGen isUnif S x * g0 x ^ 2 * g1 x ^ 2) +
-        μ₁ false true ^ 2 * EGen isUnif S (fun x => g1 x ^ 4) := by
-      have : ∀ x, μGen isUnif S x * (μ₁ false false * g0 x ^ 2 + μ₁ false true * g1 x ^ 2) ^ 2 =
-          μ₁ false false ^ 2 * (μGen isUnif S x * g0 x ^ 4) +
-          2 * μ₁ false false * μ₁ false true * (μGen isUnif S x * g0 x ^ 2 * g1 x ^ 2) +
-          μ₁ false true ^ 2 * (μGen isUnif S x * g1 x ^ 4) := fun x => by ring
-      simp_rw [this, Finset.sum_add_distrib, ← Finset.mul_sum]
-      rfl
-    calc
-      EGen isUnif (insert a S) (fun x => AOp isUnif (insert a S) f x ^ 4)
-        ≤ ∑ x ∈ cubeOn S, μGen isUnif S x * (μ₁ false false * g0 x ^ 2 + μ₁ false true * g1 x ^ 2) ^ 2 := h1d
-      _ = μ₁ false false ^ 2 * EGen isUnif S (fun x => g0 x ^ 4) +
-          2 * μ₁ false false * μ₁ false true * (∑ x ∈ cubeOn S, μGen isUnif S x * g0 x ^ 2 * g1 x ^ 2) +
-          μ₁ false true ^ 2 * EGen isUnif S (fun x => g1 x ^ 4) := hexpand
-      _ ≤ μ₁ false false ^ 2 * ipGen isUnif S f0 f0 ^ 2 +
-          2 * μ₁ false false * μ₁ false true * (ipGen isUnif S f0 f0 * ipGen isUnif S f1 f1) +
-          μ₁ false true ^ 2 * ipGen isUnif S f1 f1 ^ 2 := by
-          have hc0 : 0 ≤ μ₁ false false := (μ₁_pos _ _).le
-          have hc1 : 0 ≤ μ₁ false true := (μ₁_pos _ _).le
           gcongr
       _ = ipGen isUnif (insert a S) f f ^ 2 := by
           rw [hrhs]; ring
@@ -3072,28 +2681,6 @@ lemma evalPoly_setBit {n : ℕ} (u : Fin n → Bool) (S : Finset (Fin n))
     rw [hprod]
     simp [setBit]
     ring
-
-lemma polyA_update {n : ℕ} (u : Fin n → Bool) (S : Finset (Fin n))
-    (a : Fin n) (v : Bool) (c : Finset (Fin n) → ℝ) (x : Fin n → Bool) :
-    polyA (Function.update u a v) S a c x = polyA u S a c x := by
-  unfold polyA
-  refine Finset.sum_congr rfl (fun T hT => ?_)
-  have haT : a ∉ T := (Finset.mem_filter.mp hT).2
-  congr 1
-  rw [χGen, χGen]
-  refine Finset.prod_congr rfl (fun i hi => ?_)
-  have hia : i ≠ a := fun h => haT (h ▸ hi)
-  simp [hia]
-
-lemma polyB_update {n : ℕ} (u : Fin n → Bool) (S : Finset (Fin n))
-    (a : Fin n) (v : Bool) (c : Finset (Fin n) → ℝ) (x : Fin n → Bool) :
-    polyB (Function.update u a v) S a c x = polyB u S a c x := by
-  unfold polyB
-  refine Finset.sum_congr rfl (fun T _ => ?_)
-  congr 1
-  rw [χGen, χGen]
-  refine Finset.prod_congr rfl (fun i hi => ?_)
-  simp [Function.update, (Finset.mem_erase.mp hi).1]
 
 lemma polyB_setBit {n : ℕ} (u : Fin n → Bool) (S : Finset (Fin n))
     (a : Fin n) (c : Finset (Fin n) → ℝ) (b : Bool) (x : Fin n → Bool) :
@@ -5466,9 +5053,6 @@ noncomputable def wK {n : Nat} (S : Finset (Fin n)) (x y : Fin n → Bool) : Rea
 noncomputable def EK {n : Nat} (S : Finset (Fin n)) (f : (Fin n → Bool) → Real) : Real :=
   ∑ x ∈ cubeOn S, muK S x * f x
 
-noncomputable def ipK {n : Nat} (S : Finset (Fin n)) (f g : (Fin n → Bool) → Real) : Real :=
-  ∑ x ∈ cubeOn S, muK S x * f x * g x
-
 noncomputable def edgeK {n : Nat} (S : Finset (Fin n)) (f g : (Fin n → Bool) → Real) : Real :=
   ∑ x ∈ cubeOn S, ∑ y ∈ cubeOn S, wK S x y * f x * g y
 
@@ -5558,9 +5142,6 @@ lemma mu1K_sum : mu1K false + mu1K true = 1 := by
 lemma w1K_nonneg (a b : Bool) : 0 ≤ w1K a b := by
   cases a <;> cases b <;> norm_num [w1K]
 
-lemma w1K_symm (a b : Bool) : w1K a b = w1K b a := by
-  cases a <;> cases b <;> norm_num [w1K]
-
 lemma w1K_eq_zero_iff (a b : Bool) : w1K a b = 0 ↔ a = true ∧ b = true := by
   cases a <;> cases b <;> norm_num [w1K]
 
@@ -5575,9 +5156,6 @@ lemma muK_nonneg {n : Nat} (S : Finset (Fin n)) (x : Fin n → Bool) : 0 ≤ muK
 
 lemma wK_nonneg {n : Nat} (S : Finset (Fin n)) (x y : Fin n → Bool) : 0 ≤ wK S x y :=
   Finset.prod_nonneg (fun _ _ => w1K_nonneg _ _)
-
-lemma wK_symm {n : Nat} (S : Finset (Fin n)) (x y : Fin n → Bool) : wK S x y = wK S y x :=
-  Finset.prod_congr rfl (fun _ _ => w1K_symm _ _)
 
 lemma wK_eq_zero_iff {n : Nat} (S : Finset (Fin n)) (x y : Fin n → Bool) :
     wK S x y = 0 ↔ ∃ i ∈ S, x i = true ∧ y i = true := by
@@ -5832,226 +5410,6 @@ def BipartiteDFRSpec : Prop :=
 end CoreDefs
 
 section Section3MaxMatching
-
-lemma clm_maxmatching {n : Nat} (S : Finset (Fin n)) (g : (Fin n → Bool) → Real)
-    (hg : ∀ x ∈ cubeOn S, 0 ≤ g x ∧ g x ≤ 1) :
-    ∃ f : (Fin n → Bool) → Real,
-      (∀ x ∈ cubeOn S, 0 ≤ f x ∧ f x ≤ g x) ∧
-      (∀ W ⊆ cubeOn S,
-        edgeK S (fun x => if x ∈ W then (1 : Real) else 0)
-                (fun x => if x ∈ W then (1 : Real) else 0) = 0 →
-        EK S (fun x => (if x ∈ W then (1 : Real) else 0) * f x) ≤ EK S f / 2) ∧
-      edgeK S (fun x => if x ∈ (cubeOn S).filter (fun y => f y < g y) then (1 : Real) else 0)
-              (fun x => if x ∈ (cubeOn S).filter (fun y => f y < g y) then (1 : Real) else 0) = 0 := by
-  let ind : Finset (Fin n → Bool) → (Fin n → Bool) → Real :=
-    fun W x => if x ∈ W then (1 : Real) else 0
-  let B : Set ((Fin n → Bool) → Real) :=
-    Set.pi Set.univ (fun x => if x ∈ cubeOn S then Set.Icc (0 : Real) (g x) else {0})
-  let indSet := {W : Finset (Fin n → Bool) // W ⊆ cubeOn S ∧ edgeK S (ind W) (ind W) = 0}
-  let C : Set ((Fin n → Bool) → Real) :=
-    ⋂ (W : indSet), {f | EK S (fun x => ind W.1 x * f x) ≤ EK S f / 2}
-  let F : Set ((Fin n → Bool) → Real) := B ∩ C
-  have hB_compact : IsCompact B := by
-    refine isCompact_univ_pi (fun x => ?_)
-    split_ifs
-    · exact isCompact_Icc
-    · exact isCompact_singleton
-  have hC_closed : IsClosed C := by
-    refine isClosed_iInter (fun W => ?_)
-    have hcont_lhs : Continuous (fun f : (Fin n → Bool) → Real => EK S (fun x => ind W.1 x * f x)) := by
-      unfold EK
-      refine continuous_finsetSum _ (fun x _ => ?_)
-      exact continuous_const.mul (continuous_const.mul (continuous_apply x))
-    have hcont_rhs : Continuous (fun f : (Fin n → Bool) → Real => EK S f / 2) := by
-      refine Continuous.div_const ?_ 2
-      unfold EK
-      exact continuous_finsetSum _ (fun x _ => continuous_const.mul (continuous_apply x))
-    exact isClosed_le hcont_lhs hcont_rhs
-  have hF_compact : IsCompact F := hB_compact.inter_right hC_closed
-  have hF_nonempty : F.Nonempty := by
-    refine ⟨fun _ => 0, ⟨fun x _ => ?_, ?_⟩⟩
-    · dsimp only
-      split_ifs with hx
-      · exact ⟨le_rfl, (hg x hx).1⟩
-      · rfl
-    · rw [Set.mem_iInter]
-      intro W
-      simp [EK]
-  have hEK_cont : ContinuousOn (EK S) F := by
-    refine Continuous.continuousOn ?_
-    unfold EK
-    exact continuous_finsetSum _ (fun x _ => continuous_const.mul (continuous_apply x))
-  obtain ⟨f, hfF, hfmax⟩ := hF_compact.exists_isMaxOn hF_nonempty hEK_cont
-  have hfB : f ∈ B := hfF.1
-  have hfC : f ∈ C := hfF.2
-  have hf_bounds : ∀ x ∈ cubeOn S, 0 ≤ f x ∧ f x ≤ g x := by
-    intro x hx
-    have h := hfB x (Set.mem_univ x)
-    simpa [hx] using h
-  have hf_match : ∀ W ⊆ cubeOn S, edgeK S (ind W) (ind W) = 0 →
-      EK S (fun x => ind W x * f x) ≤ EK S f / 2 := by
-    intro W hWS hWind
-    have hmem := (Set.mem_iInter.mp hfC) ⟨W, hWS, hWind⟩
-    exact hmem
-  refine ⟨f, hf_bounds, hf_match, ?_⟩
-  let I : Finset (Fin n → Bool) := (cubeOn S).filter (fun y => f y < g y)
-  by_contra hI
-  have hInot : ¬ (∀ x ∈ I, ∀ y ∈ I, x ∈ cubeOn S → y ∈ cubeOn S → wK S x y = 0) := by
-    intro h0
-    exact hI ((edgeK_ind_eq_zero_iff S I).mpr h0)
-  push Not at hInot
-  rcases hInot with ⟨a, haI, b, hbI, haS, hbS, hab_ne⟩
-  have hab_pos : 0 < wK S a b := lt_of_le_of_ne (wK_nonneg S a b) (Ne.symm hab_ne)
-  have ha_lt : f a < g a := (Finset.mem_filter.mp haI).2
-  have hb_lt : f b < g b := (Finset.mem_filter.mp hbI).2
-  by_cases hab : a = b
-  · rw [hab] at haS ha_lt
-    let f' : (Fin n → Bool) → Real := Function.update f b (g b)
-    have hf'B : f' ∈ B := by
-      intro x _
-      by_cases hxb : x = b
-      · rw [hxb]
-        simp only [f', Function.update_self, hbS, ↓reduceIte, Set.mem_Icc]
-        exact ⟨(hg b hbS).1, le_rfl⟩
-      · simpa [f', hxb] using hfB x (Set.mem_univ x)
-    have hEK_f' : EK S f' = EK S f + muK S b * (g b - f b) := by
-      unfold EK
-      have hdiff : ∑ x ∈ cubeOn S, muK S x * f' x - ∑ x ∈ cubeOn S, muK S x * f x =
-          muK S b * (g b - f b) := by
-        rw [← Finset.sum_sub_distrib]
-        have hterm : ∀ x ∈ cubeOn S, muK S x * f' x - muK S x * f x =
-            if x = b then muK S b * (g b - f b) else 0 := by
-          intro x _
-          by_cases hxb : x = b
-          · rw [hxb]; simp [f', mul_sub]
-          · simp [f', hxb]
-        rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq', if_pos hbS]
-      linarith
-    have hEK_gt : EK S f < EK S f' := by
-      rw [hEK_f']
-      have : 0 < muK S b * (g b - f b) := mul_pos (muK_pos S b) (sub_pos.mpr hb_lt)
-      linarith
-    have hf'C : f' ∈ C := by
-      rw [Set.mem_iInter]
-      intro W
-      have hbW : b ∉ W.1 := by
-        intro hbW_mem
-        have h0 := (edgeK_ind_eq_zero_iff S W.1).mp W.2.2 b hbW_mem b hbW_mem hbS hbS
-        rw [hab] at hab_pos
-        linarith
-      have hleft : EK S (fun x => ind W.1 x * f' x) = EK S (fun x => ind W.1 x * f x) := by
-        unfold EK
-        refine Finset.sum_congr rfl (fun x _ => ?_)
-        by_cases hxb : x = b
-        · rw [hxb]; simp [ind, hbW]
-        · simp [f', hxb]
-      show EK S (fun x => ind W.1 x * f' x) ≤ EK S f' / 2
-      rw [hleft]
-      exact (hf_match W.1 W.2.1 W.2.2).trans (by linarith)
-    have hf'max : EK S f' ≤ EK S f := hfmax ⟨hf'B, hf'C⟩
-    linarith
-  · let delta : Real := min (muK S a * (g a - f a)) (muK S b * (g b - f b))
-    have hdelta_pos : 0 < delta := lt_min (mul_pos (muK_pos S a) (sub_pos.mpr ha_lt))
-      (mul_pos (muK_pos S b) (sub_pos.mpr hb_lt))
-    let f' : (Fin n → Bool) → Real :=
-      fun x => if x = a then f a + delta / muK S a else if x = b then f b + delta / muK S b else f x
-    have hf'B : f' ∈ B := by
-      intro x _
-      by_cases hxa : x = a
-      · rw [hxa]
-        simp only [f', ↓reduceIte, haS, Set.mem_Icc]
-        have hle1 : delta / muK S a ≤ g a - f a := by
-          rw [div_le_iff₀ (muK_pos S a)]
-          exact (min_le_left _ _).trans (by ring_nf; rfl)
-        exact ⟨by linarith [(hf_bounds a haS).1, div_nonneg hdelta_pos.le (muK_nonneg S a)],
-               by linarith⟩
-      · by_cases hxb : x = b
-        · rw [hxb]
-          simp only [f', Ne.symm hab, ↓reduceIte, hbS, Set.mem_Icc]
-          have hle2 : delta / muK S b ≤ g b - f b := by
-            rw [div_le_iff₀ (muK_pos S b)]
-            exact (min_le_right _ _).trans (by ring_nf; rfl)
-          exact ⟨by linarith [(hf_bounds b hbS).1, div_nonneg hdelta_pos.le (muK_nonneg S b)],
-                 by linarith⟩
-        · simpa [f', hxa, hxb] using hfB x (Set.mem_univ x)
-    have hEK_f' : EK S f' = EK S f + 2 * delta := by
-      unfold EK
-      have hdiff : ∑ x ∈ cubeOn S, muK S x * f' x - ∑ x ∈ cubeOn S, muK S x * f x = 2 * delta := by
-        rw [← Finset.sum_sub_distrib]
-        have hterm : ∀ x ∈ cubeOn S, muK S x * f' x - muK S x * f x =
-            (if x = a then delta else 0) + (if x = b then delta else 0) := by
-          intro x _
-          by_cases hxa : x = a
-          · rw [hxa]
-            have hmu := (muK_pos S a).ne'
-            simp only [f', ↓reduceIte, hab]
-            field_simp [hmu]
-            ring
-          · by_cases hxb : x = b
-            · rw [hxb]
-              have hmu := (muK_pos S b).ne'
-              simp only [f', Ne.symm hab, ↓reduceIte]
-              field_simp [hmu]
-              ring
-            · simp [f', hxa, hxb]
-        rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib,
-          Finset.sum_ite_eq', Finset.sum_ite_eq', if_pos haS, if_pos hbS]
-        ring
-      linarith
-    have hf'C : f' ∈ C := by
-      rw [Set.mem_iInter]
-      intro W
-      have hnotboth : ¬ (a ∈ W.1 ∧ b ∈ W.1) := by
-        rintro ⟨haW, hbW⟩
-        have h0 := (edgeK_ind_eq_zero_iff S W.1).mp W.2.2 a haW b hbW haS hbS
-        linarith
-      have hdiff : EK S (fun x => ind W.1 x * f' x) - EK S (fun x => ind W.1 x * f x) ≤ delta := by
-        unfold EK
-        rw [← Finset.sum_sub_distrib]
-        have hterm : ∀ x ∈ cubeOn S,
-            muK S x * (ind W.1 x * f' x) - muK S x * (ind W.1 x * f x) =
-            (if x = a ∧ a ∈ W.1 then delta else 0) + (if x = b ∧ b ∈ W.1 then delta else 0) := by
-          intro x _
-          by_cases hxa : x = a
-          · rw [hxa]
-            have hmu := (muK_pos S a).ne'
-            by_cases haW : a ∈ W.1
-            · simp only [f', ind, haW, ↓reduceIte, hab, true_and, false_and]
-              field_simp [hmu]; ring
-            · simp only [f', ind, haW, ↓reduceIte, hab, true_and, false_and]
-              ring
-          · by_cases hxb : x = b
-            · rw [hxb]
-              have hmu := (muK_pos S b).ne'
-              by_cases hbW : b ∈ W.1
-              · simp only [f', ind, hbW, ↓reduceIte, Ne.symm hab, true_and, false_and]
-                field_simp [hmu]; ring
-              · simp only [f', ind, hbW, ↓reduceIte, Ne.symm hab, true_and, false_and]
-                ring
-            · simp [f', hxa, hxb]
-        rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
-        by_cases haW : a ∈ W.1
-        · have hbW : b ∉ W.1 := fun hbW => hnotboth ⟨haW, hbW⟩
-          have h1 : ∑ x ∈ cubeOn S, (if x = a ∧ a ∈ W.1 then delta else 0) = delta := by
-            simp [haW, haS]
-          have h2 : ∑ x ∈ cubeOn S, (if x = b ∧ b ∈ W.1 then delta else 0) = 0 := by
-            simp [hbW]
-          linarith
-        · have h1 : ∑ x ∈ cubeOn S, (if x = a ∧ a ∈ W.1 then delta else 0) = 0 := by
-            simp [haW]
-          by_cases hbW : b ∈ W.1
-          · have h2 : ∑ x ∈ cubeOn S, (if x = b ∧ b ∈ W.1 then delta else 0) = delta := by
-              simp [hbW, hbS]
-            linarith
-          · have h2 : ∑ x ∈ cubeOn S, (if x = b ∧ b ∈ W.1 then delta else 0) = 0 := by
-              simp [hbW]
-            linarith
-      have hmatchW := hf_match W.1 W.2.1 W.2.2
-      show EK S (fun x => ind W.1 x * f' x) ≤ EK S f' / 2
-      rw [hEK_f']
-      linarith
-    have hf'max : EK S f' ≤ EK S f := hfmax ⟨hf'B, hf'C⟩
-    linarith
 
 end Section3MaxMatching
 
@@ -6563,162 +5921,6 @@ private lemma badSet_compl_indep {n : Nat} (hDFR : BipartiteDFRSpec)
   · exact (Finset.mem_sdiff.mp hw1).2 hmem_bad
   · exact (Finset.mem_sdiff.mp hw2).2 hmem_bad
 
-lemma lem_shatterer {n : Nat} (hDFR : BipartiteDFRSpec) (S I : Finset (Fin n)) (hIS : I ⊆ S)
-    (f : (Fin n → Bool) → Real) (hf : ∀ x ∈ cubeOn S, 0 ≤ f x ∧ f x ≤ 1)
-    (hmatch : ∀ W ⊆ cubeOn S,
-      edgeK S (fun x => if x ∈ W then (1 : Real) else 0)
-              (fun x => if x ∈ W then (1 : Real) else 0) = 0 →
-      EK S (fun x => (if x ∈ W then (1 : Real) else 0) * f x) ≤ EK S f / 2)
-    {eps : Real} (heps : 0 < eps) :
-    let epsD := min (eps / 32) (1 / 2)
-    let deltaD := (hDFR epsD (lt_min (by positivity) (by norm_num)) (min_le_right _ _)).choose
-    let r := (hDFR epsD (lt_min (by positivity) (by norm_num)) (min_le_right _ _)).choose_spec.2.choose
-    edgeK S f f ≤ (1 / 4 : Real) ^ I.card * deltaD →
-    EK S f / 2 ≤ EK I (fun x => (if x ∈ badSet S I f eps r then (1 : Real) else 0) *
-      EK (S \ I) (fun z => f (merge I x z))) := by
-  intro epsD deltaD r hedge
-  let W_I : Finset (Fin n → Bool) := cubeOn I \ badSet S I f eps r
-  have hWI_indep : edgeK I (fun x => if x ∈ W_I then (1 : Real) else 0)
-      (fun x => if x ∈ W_I then (1 : Real) else 0) = 0 :=
-    badSet_compl_indep hDFR S I hIS f hf heps hedge
-  let W_S : Finset (Fin n → Bool) :=
-    (cubeOn S).filter (fun z => (fun i => if i ∈ I then z i else false) ∈ W_I)
-  have hWS_sub : W_S ⊆ cubeOn S := Finset.filter_subset _ _
-  have hWS_indep : edgeK S (fun z => if z ∈ W_S then (1 : Real) else 0)
-      (fun z => if z ∈ W_S then (1 : Real) else 0) = 0 := by
-    rw [edgeK_ind_eq_zero_iff]
-    intro z1 hz1 z2 hz2 hz1S hz2S
-    let w1 : Fin n → Bool := fun i => if i ∈ I then z1 i else false
-    let w2 : Fin n → Bool := fun i => if i ∈ I then z2 i else false
-    have hw1_WI : w1 ∈ W_I := (Finset.mem_filter.mp hz1).2
-    have hw2_WI : w2 ∈ W_I := (Finset.mem_filter.mp hz2).2
-    have hw1_I : w1 ∈ cubeOn I := (Finset.mem_sdiff.mp hw1_WI).1
-    have hw2_I : w2 ∈ cubeOn I := (Finset.mem_sdiff.mp hw2_WI).1
-    have h0 := (edgeK_ind_eq_zero_iff I W_I).mp hWI_indep w1 hw1_WI w2 hw2_WI hw1_I hw2_I
-    rw [wK_eq_zero_iff] at h0 ⊢
-    rcases h0 with ⟨i, hiI, h1t, h2t⟩
-    refine ⟨i, hIS hiI, ?_, ?_⟩
-    · simpa [w1, hiI] using h1t
-    · simpa [w2, hiI] using h2t
-  have hmatch_WS := hmatch W_S hWS_sub hWS_indep
-  have hWS_eq : EK S (fun z => (if z ∈ W_S then (1 : Real) else 0) * f z) =
-      EK I (fun x => (if x ∈ W_I then (1 : Real) else 0) * EK (S \ I) (fun z => f (merge I x z))) := by
-    rw [EK_split hIS]
-    unfold EK
-    refine Finset.sum_congr rfl (fun x hx => ?_)
-    congr 1
-    dsimp only
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun y hy => ?_)
-    have hmerge_S : merge I x y ∈ cubeOn S := merge_mem_cubeOn hIS hx hy
-    have hproj : (fun i => if i ∈ I then merge I x y i else false) = x := by
-      ext i
-      by_cases hi : i ∈ I
-      · simp [merge, hi]
-      · rw [mem_cubeOn] at hx
-        simp [hi, hx i hi]
-    have hiff : merge I x y ∈ W_S ↔ x ∈ W_I := by
-      simp only [W_S, Finset.mem_filter, hmerge_S, true_and]
-      rw [hproj]
-    by_cases hw : x ∈ W_I
-    · simp [hiff.mpr hw, hw]
-    · simp [mt hiff.mp hw, hw]
-  have hsplit_I : EK I (fun x => (if x ∈ W_I then (1 : Real) else 0) * EK (S \ I) (fun z => f (merge I x z))) +
-      EK I (fun x => (if x ∈ badSet S I f eps r then (1 : Real) else 0) *
-        EK (S \ I) (fun z => f (merge I x z))) = EK S f := by
-    rw [← EK_add, EK_split hIS]
-    unfold EK
-    refine Finset.sum_congr rfl (fun x hx => ?_)
-    congr 1
-    dsimp only
-    have hadd : (if x ∈ W_I then (1 : Real) else 0) +
-        (if x ∈ badSet S I f eps r then (1 : Real) else 0) = 1 := by
-      by_cases hb : x ∈ badSet S I f eps r
-      · have hw : x ∉ W_I := fun h => (Finset.mem_sdiff.mp h).2 hb
-        simp [hb, hw]
-      · have hw : x ∈ W_I := Finset.mem_sdiff.mpr ⟨hx, hb⟩
-        simp [hb, hw]
-    rw [← add_mul, hadd, one_mul]
-  linarith
-
-theorem thm_mainbalanced (hDFR : BipartiteDFRSpec) :
-    ∀ eps : Real, 0 < eps →
-    ∃ delta > 0,
-    ∀ (n : Nat) (S : Finset (Fin n)) (f : (Fin n → Bool) → Real),
-      (∀ x ∈ cubeOn S, 0 ≤ f x ∧ f x ≤ 1) →
-      (∀ W ⊆ cubeOn S,
-        edgeK S (fun x => if x ∈ W then (1 : Real) else 0)
-                (fun x => if x ∈ W then (1 : Real) else 0) = 0 →
-        EK S (fun x => (if x ∈ W then (1 : Real) else 0) * f x) ≤ EK S f / 2) →
-      eps ≤ EK S f →
-      delta < edgeK S f f := by
-  intro eps heps
-  let epsD := min (eps / 32) (1 / 2)
-  have hepsD_pos : 0 < epsD := lt_min (by positivity) (by norm_num)
-  have hepsD_le : epsD ≤ 1 / 2 := min_le_right _ _
-  let deltaD := (hDFR epsD hepsD_pos hepsD_le).choose
-  have hdeltaD_pos : 0 < deltaD := (hDFR epsD hepsD_pos hepsD_le).choose_spec.1
-  let r := (hDFR epsD hepsD_pos hepsD_le).choose_spec.2.choose
-  have hr_ge : 1 ≤ r := (hDFR epsD hepsD_pos hepsD_le).choose_spec.2.choose_spec.1
-  let kB := kBound eps r
-  let delta : Real := (1 / 4 : Real) ^ kB * deltaD / 2
-  refine ⟨delta, by positivity, ?_⟩
-  intro n S f hf hmatch hEK
-  by_contra hle
-  push Not at hle
-  have hedge : edgeK S f f ≤ (1 / 4 : Real) ^ kB * deltaD := by
-    dsimp only [delta] at hle
-    have : 0 < (1 / 4 : Real) ^ kB * deltaD := by positivity
-    linarith
-  rcases lem_shatteringsuffices_unnorm S f hf heps hr_ge with ⟨I, hIS, hIcard, hnot⟩
-  have hpow : (1 / 4 : Real) ^ kB ≤ (1 / 4 : Real) ^ I.card :=
-    pow_le_pow_of_le_one (by norm_num) (by norm_num) hIcard
-  have hedgeI : edgeK S f f ≤ (1 / 4 : Real) ^ I.card * deltaD :=
-    hedge.trans (mul_le_mul_of_nonneg_right hpow hdeltaD_pos.le)
-  have hshat := lem_shatterer hDFR S I hIS f hf hmatch heps hedgeI
-  apply hnot
-  refine ⟨badSet S I f eps r, Finset.filter_subset _ _, ?_, ?_⟩
-  · exact (by linarith : eps / 2 ≤ EK S f / 2).trans hshat
-  · intro x hx
-    exact (Finset.mem_filter.mp hx).2
-
-theorem thm_main (hDFR : BipartiteDFRSpec) :
-    ∀ eps : Real, 0 < eps →
-    ∃ delta > 0,
-    ∀ (n : Nat) (S : Finset (Fin n)) (g : (Fin n → Bool) → Real),
-      (∀ x ∈ cubeOn S, 0 ≤ g x ∧ g x ≤ 1) →
-      (∀ U ⊆ cubeOn S,
-        edgeK S (fun x => if x ∈ U then (1 : Real) else 0)
-                (fun x => if x ∈ U then (1 : Real) else 0) = 0 →
-        eps < EK S (fun x => (if x ∈ U then (0 : Real) else 1) * g x)) →
-      delta < edgeK S g g := by
-  intro eps heps
-  rcases thm_mainbalanced hDFR eps heps with ⟨delta, hdelta_pos, hbal⟩
-  refine ⟨delta, hdelta_pos, ?_⟩
-  intro n S g hg hfar
-  rcases clm_maxmatching S g hg with ⟨f, hf_le_g, hmatch, hU_indep⟩
-  let U : Finset (Fin n → Bool) := (cubeOn S).filter (fun y => f y < g y)
-  have hU_sub : U ⊆ cubeOn S := Finset.filter_subset _ _
-  have hf_bounds : ∀ x ∈ cubeOn S, 0 ≤ f x ∧ f x ≤ 1 := fun x hx =>
-    ⟨(hf_le_g x hx).1, (hf_le_g x hx).2.trans (hg x hx).2⟩
-  have hfar_U := hfar U hU_sub hU_indep
-  have hEK_f_ge : EK S (fun x => (if x ∈ U then (0 : Real) else 1) * g x) ≤ EK S f := by
-    refine EK_le_EK S (fun x hx => ?_)
-    by_cases hxU : x ∈ U
-    · simp [hxU, (hf_le_g x hx).1]
-    · have hfg : f x = g x := by
-        have hnotlt : ¬ f x < g x := fun h => hxU (Finset.mem_filter.mpr ⟨hx, h⟩)
-        exact le_antisymm (hf_le_g x hx).2 (not_lt.mp hnotlt)
-      simp [hxU, hfg]
-  have hbal_f := hbal n S f hf_bounds hmatch (by linarith)
-  have hedge_le : edgeK S f f ≤ edgeK S g g := by
-    unfold edgeK
-    refine Finset.sum_le_sum (fun x hx => Finset.sum_le_sum (fun y hy => ?_))
-    simpa [mul_assoc] using mul_le_mul_of_nonneg_left
-      (mul_le_mul (hf_le_g x hx).2 (hf_le_g y hy).2 (hf_le_g y hy).1 (hg x hx).1)
-      (wK_nonneg S x y)
-  exact hbal_f.trans_le hedge_le
-
 theorem thm_cube (hDFR : BipartiteDFRSpec) :
     ∀ eps : Real, 0 < eps → eps ≤ 1 →
     ∃ delta > 0, ∃ j : Nat,
@@ -7111,13 +6313,6 @@ private noncomputable def coeffUp (k : ℕ) : ℝ :=
     (Nat.choose (2 * k) a : ℝ) * (Nat.choose (2 * k - a) b : ℝ) *
       pairWeight k (k + a) (k + b) *
       (Nat.choose (k + a) k : ℝ)⁻¹ * (Nat.choose (k + b) k : ℝ)⁻¹
-
-private lemma coeffUp_nonneg (k : ℕ) : 0 ≤ coeffUp k := by
-  refine Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ => ?_
-  have hp : 0 ≤ pairWeight k (k + a) (k + b) := by
-    unfold pairWeight
-    positivity
-  positivity
 
 private lemma edges_card_pos {k : ℕ} (hk : 1 ≤ k) : 0 < (OMA.S_mo_471291.edges k).card := by
   rw [Finset.card_pos]
@@ -8572,12 +7767,6 @@ lemma muOn_sum_one {n : ℕ} (S : Finset (Fin n)) : ∑ x ∈ cubeOn S, muOn S x
 private def slice {n : ℕ} (S : Finset (Fin n)) (z : Fin n → Fin 4) (r : Fin 4) :
     Fin n → Bool :=
   fun i => decide (i ∈ S ∧ z i = r)
-
-private lemma slice_mem_cubeOn {n : ℕ} (S : Finset (Fin n)) (z : Fin n → Fin 4) (r : Fin 4) :
-    slice S z r ∈ cubeOn S := by
-  simp only [cubeOn, Finset.mem_filter, Finset.mem_univ, true_and]
-  intro i hi
-  simp [slice, hi]
 
 private def fiberFun {n : ℕ} (S : Finset (Fin n)) (r : Fin 4) (x : Fin n → Bool)
     (i : Fin n) : Finset (Fin 4) :=

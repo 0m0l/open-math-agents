@@ -1,91 +1,63 @@
 import OMAReductions.R_mo_212234_R1
 
-/-! A sharp affine test on the BV domain-constant problem, MO 212234.
-The iterated integrals use ordinary Lebesgue measure on the unit square. -/
+namespace Mo212234MomentQ30
 
-namespace BV212234
+open MeasureTheory Set OMA.S_mo_212234
 
-open MeasureTheory intervalIntegral
-
-theorem diagonal_slice (x : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) 1) :
-    (∫ y in (0 : ℝ)..1, |x + y - 1|) = x ^ 2 - x + 1 / 2 := by
-  let t := 1 - x
-  have ht0 : 0 ≤ t := by dsimp [t]; linarith [hx.2]
-  have ht1 : t ≤ 1 := by dsimp [t]; linarith [hx.1]
-  have hc : Continuous (fun y : ℝ => |x + y - 1|) := by fun_prop
-  rw [← integral_add_adjacent_intervals (hc.intervalIntegrable 0 t)
-    (hc.intervalIntegrable t 1)]
-  have left : (∫ y in (0 : ℝ)..t, |x + y - 1|) = ∫ y in (0 : ℝ)..t, t-y := by
-    apply integral_congr
-    intro y hy
-    rw [Set.uIcc_of_le ht0] at hy
-    change |x + y - 1| = t - y
-    rw [abs_of_nonpos (by dsimp [t] at hy; linarith [hy.2])]
-    dsimp [t]; ring
-  have right : (∫ y in t..1, |x + y - 1|) = ∫ y in t..1, y - t := by
-    apply integral_congr
-    intro y hy
-    rw [Set.uIcc_of_le ht1] at hy
-    change |x + y - 1| = y - t
-    rw [abs_of_nonneg (by dsimp [t] at hy; linarith [hy.1])]
-    dsimp [t]; ring
-  rw [left, right, intervalIntegral.integral_sub (f := fun _ : ℝ => t) (g := fun y : ℝ => y)
-      intervalIntegrable_const (continuous_id.intervalIntegrable _ _),
-    intervalIntegral.integral_sub (f := fun y : ℝ => y) (g := fun _ : ℝ => t)
-      (continuous_id.intervalIntegrable _ _) intervalIntegrable_const]
-  simp [integral_id, intervalIntegral.integral_const, t]
+theorem absInt (a b : ℝ) (ha : a ≤ 0) (hb : 0 ≤ b) :
+    ∫ u in a..b, |u| = (a ^ 2 + b ^ 2) / 2 := by
+  have hi : ∀ p q : ℝ, IntervalIntegrable (fun u : ℝ => |u|) volume p q :=
+    fun p q => continuous_abs.intervalIntegrable p q
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi a 0) (hi 0 b)]
+  have h1 : ∫ u in a..0, |u| = ∫ u in a..0, -u := by
+    apply intervalIntegral.integral_congr
+    intro u hu
+    rw [Set.uIcc_of_le ha] at hu
+    exact abs_of_nonpos hu.2
+  have h2 : ∫ u in (0 : ℝ)..b, |u| = ∫ u in (0 : ℝ)..b, u := by
+    apply intervalIntegral.integral_congr
+    intro u hu
+    rw [Set.uIcc_of_le hb] at hu
+    exact abs_of_nonneg hu.1
+  rw [h1, h2, intervalIntegral.integral_neg, integral_id, integral_id]
   ring
 
-theorem square_diagonal_l1 :
-    (∫ x in (0 : ℝ)..1, ∫ y in (0 : ℝ)..1, |x + y - 1|) = 1 / 3 := by
-  have h : (∫ x in (0 : ℝ)..1, ∫ y in (0 : ℝ)..1, |x + y - 1|) =
-      ∫ x in (0 : ℝ)..1, x^2 - x + 1/2 := by
-    apply integral_congr
-    intro x hx
-    apply diagonal_slice x
-    simpa [Set.uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)] using hx
-  rw [h, intervalIntegral.integral_add (f := fun x : ℝ => x^2-x) (g := fun _ : ℝ => 1/2)
-      ((by fun_prop : Continuous (fun x : ℝ => x ^ 2 - x)).intervalIntegrable _ _)
-      intervalIntegrable_const,
-    intervalIntegral.integral_sub (f := fun x : ℝ => x^2) (g := fun x : ℝ => x)
-      ((continuous_id.pow 2).intervalIntegrable _ _) (continuous_id.intervalIntegrable _ _)]
-  norm_num [integral_pow, integral_id, intervalIntegral.integral_const]
-
-theorem square_affine_family (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-    (∫ y in (0 : ℝ)..1, ∫ x in (0 : ℝ)..1, |x - 1/2 + t * (y - 1/2)|) =
-      1/4 + t^2/12 := by
-  let a := fun y : ℝ => 1/2 + t*(y-1/2)
-  have hc : (∫ y in (0 : ℝ)..1, ∫ x in (0 : ℝ)..1, |x - 1/2 + t*(y-1/2)|) =
-      ∫ y in (0 : ℝ)..1, t^2*y^2 - t^2*y + (1/4+t^2/4) := by
-    apply integral_congr
-    intro y hy
-    rw [Set.uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)] at hy
-    have ha : a y ∈ Set.Icc (0 : ℝ) 1 := by
-      dsimp [a]
-      constructor <;> nlinarith [mul_nonneg ht.1 hy.1, mul_nonneg ht.1 (sub_nonneg.mpr hy.2),
-        ht.2, hy.1, hy.2]
-    calc
-      _ = ∫ x in (0 : ℝ)..1, |a y + x - 1| := by
-        apply integral_congr
-        intro x _
-        change |x - 1/2 + t*(y-1/2)| = |a y + x - 1|
-        apply congrArg abs
-        dsimp [a]
-        ring
-      _ = _ := by rw [diagonal_slice _ ha]; dsimp [a]; ring
-  rw [hc, intervalIntegral.integral_add (f := fun y : ℝ => t^2*y^2-t^2*y)
-        (g := fun _ : ℝ => 1/4+t^2/4)
-        ((by fun_prop : Continuous (fun y : ℝ => t^2*y^2-t^2*y)).intervalIntegrable _ _)
-        intervalIntegrable_const,
-      intervalIntegral.integral_sub (f := fun y : ℝ => t^2*y^2) (g := fun y : ℝ => t^2*y)
-        ((by fun_prop : Continuous (fun y : ℝ => t^2*y^2)).intervalIntegrable _ _)
-        ((by fun_prop : Continuous (fun y : ℝ => t^2*y)).intervalIntegrable _ _)]
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
-  norm_num [integral_pow, integral_id, intervalIntegral.integral_const]
+theorem innerInt (c : ℝ) (hc1 : -(1 / 2) ≤ c) (hc2 : c ≤ 1 / 2) :
+    ∫ x in (0 : ℝ)..1, |x - 1 / 2 + c| = 1 / 4 + c ^ 2 := by
+  have he : (∫ x in (0 : ℝ)..1, |x - 1 / 2 + c|) = ∫ x in (0 : ℝ)..1, |x + (c - 1 / 2)| := by
+    congr 1
+    funext x
+    congr 1
+    ring
+  rw [he, intervalIntegral.integral_comp_add_right (fun u : ℝ => |u|)]
+  rw [absInt _ _ (by linarith) (by linarith)]
   ring
 
-end BV212234
-
-theorem OMA.solution : OMA.R_mo_212234_R1.H1 := by
+theorem moment : OMA.R_mo_212234_R1.H1 := by
   intro t ht
-  exact BV212234.square_affine_family t ht
+  obtain ⟨ht0, ht1⟩ := ht
+  unfold affineMoment
+  have hcongr : ∫ y in (0 : ℝ)..1, ∫ x in (0 : ℝ)..1, |x - 1 / 2 + t * (y - 1 / 2)| =
+      ∫ y in (0 : ℝ)..1, (1 / 4 + t ^ 2 * (y - 1 / 2) ^ 2) := by
+    apply intervalIntegral.integral_congr
+    intro y hy
+    rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at hy
+    obtain ⟨hy0, hy1⟩ := hy
+    simp only
+    rw [innerInt (t * (y - 1 / 2)) (by nlinarith) (by nlinarith)]
+    ring
+  rw [hcongr]
+  have hsq : ∫ y in (0 : ℝ)..1, (y - 1 / 2) ^ 2 = 1 / 12 := by
+    rw [intervalIntegral.integral_comp_sub_right (fun u : ℝ => u ^ 2)]
+    rw [integral_pow]
+    norm_num
+  rw [intervalIntegral.integral_add intervalIntegrable_const
+      (by apply Continuous.intervalIntegrable; fun_prop),
+    intervalIntegral.integral_const, intervalIntegral.integral_const_mul, hsq]
+  norm_num
+  ring
+
+end Mo212234MomentQ30
+
+theorem OMA.solution : OMA.R_mo_212234_R1.H1 :=
+  Mo212234MomentQ30.moment

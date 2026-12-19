@@ -357,30 +357,6 @@ lemma tab'22 :
   push_cast
   linear_combination (780 + 100 * α) * hα
 
-/-- The equation of the question also fails for the order `Z[α]` with the integral basis
-`1, 4 α + α ^ 2, 39 α + 10 α ^ 2`: the discriminant is `-108` and the discriminants of the two
-basis elements are `-108 * 62 ^ 2` and `-108 * 57319 ^ 2`, with `31` dividing `62` and `57319`. -/
-lemma second_example :
-    Algebra.discr ℤ bO' = -108 ∧
-    Algebra.discr ℤ (fun i : Fin 3 => bO' 1 ^ (i : ℕ)) = -108 * 62 ^ 2 ∧
-    Algebra.discr ℤ (fun i : Fin 3 => bO' 2 ^ (i : ℕ)) = -108 * 57319 ^ 2 ∧
-    (Algebra.discr ℤ bO').natAbs ≠
-      Finset.univ.gcd fun j : Fin 2 =>
-        (Algebra.discr ℤ fun i : Fin (2 + 1) => bO' j.succ ^ (i : ℕ)).natAbs := by
-  obtain ⟨h1, h2, h3⟩ :=
-    key bO' bO'0 16 (-604) 62 158 (-5884) 604 1560 (-57319) 5884 tab'11 tab'12 tab'22
-  have hd : Algebra.discr ℤ bO' = -108 := by rw [h1]; norm_num
-  have e2 : Algebra.discr ℤ (fun i : Fin 3 => bO' 1 ^ (i : ℕ)) = -108 * 62 ^ 2 := by
-    rw [h2, hd]; norm_num
-  have e3 : Algebra.discr ℤ (fun i : Fin 3 => bO' 2 ^ (i : ℕ)) = -108 * 57319 ^ 2 := by
-    rw [h3, hd]; norm_num
-  refine ⟨hd, e2, e3, ?_⟩
-  rw [show (Finset.univ : Finset (Fin 2)) = {0, 1} from rfl, Finset.gcd_insert,
-    Finset.gcd_singleton]
-  simp only [Fin.succ_zero_eq_one, Fin.succ_one_eq_two]
-  rw [hd, e2, e3]
-  decide
-
 end OMA.P312554
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_312554.main) := by

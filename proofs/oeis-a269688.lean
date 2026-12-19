@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a269688
+open PowerSeries
 
 -- Problem: A269688: Number of length-n 0..6 arrays with no repeated value differing from the previous repeated value by plus or minus one modulo 6+1.
 -- Upstream: formal-conjectures statements/oeis-a269688.lean:0 (declaration OMA.S_oeis_a269688.main)
@@ -207,7 +208,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269688.main := by
     omega
   refine ⟨?_, ?_⟩
   · obtain ⟨b, hb⟩ : ∃ b : ℕ → ℚ, ∀ n, b n = (a (n + 1) : ℚ) := ⟨_, fun _ => rfl⟩
-    have hmk : PowerSeries.mk (fun n => (a (n + 1) : ℚ)) = PowerSeries.mk b := by
+    have hmk : mk (fun n => (a (n + 1) : ℚ)) = mk b := by
       congr 1
       funext n
       exact (hb n).symm
@@ -232,31 +233,31 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269688.main := by
       have h' : (F (k + 3) : ℚ) + 31 * F (k + 1) + 30 * F k = 12 * F (k + 2) := by
         exact_mod_cast hrecF k
       linarith
-    have gfb : PowerSeries.mk b *
-        ((1 - 6 * PowerSeries.X) * (1 - 6 * PowerSeries.X - 5 * PowerSeries.X ^ 2)) =
-        7 * (1 - 5 * PowerSeries.X - 4 * PowerSeries.X ^ 2) := by
-      have e : PowerSeries.mk b *
-          ((1 - 6 * PowerSeries.X) * (1 - 6 * PowerSeries.X - 5 * PowerSeries.X ^ 2)) =
-          PowerSeries.mk b
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 12 * (PowerSeries.mk b * PowerSeries.X ^ 1)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 31 * (PowerSeries.mk b * PowerSeries.X ^ 2)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 30 * (PowerSeries.mk b * PowerSeries.X ^ 3) := by
-        rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 12,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 31,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 30]
+    have gfb : mk b *
+        ((1 - 6 * X) * (1 - 6 * X - 5 * X ^ 2)) =
+        7 * (1 - 5 * X - 4 * X ^ 2) := by
+      have e : mk b *
+          ((1 - 6 * X) * (1 - 6 * X - 5 * X ^ 2)) =
+          mk b
+            - (C : ℚ →+* PowerSeries ℚ) 12 * (mk b * X ^ 1)
+            + (C : ℚ →+* PowerSeries ℚ) 31 * (mk b * X ^ 2)
+            + (C : ℚ →+* PowerSeries ℚ) 30 * (mk b * X ^ 3) := by
+        rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 12,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 31,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 30]
         ring
-      have e2 : (7 * (1 - 5 * PowerSeries.X - 4 * PowerSeries.X ^ 2) : PowerSeries ℚ) =
-          (PowerSeries.C : ℚ →+* PowerSeries ℚ) 7 * PowerSeries.X ^ 0
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 35 * PowerSeries.X ^ 1
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 28 * PowerSeries.X ^ 2 := by
-        rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 7,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 35,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 28]
+      have e2 : (7 * (1 - 5 * X - 4 * X ^ 2) : PowerSeries ℚ) =
+          (C : ℚ →+* PowerSeries ℚ) 7 * X ^ 0
+            - (C : ℚ →+* PowerSeries ℚ) 35 * X ^ 1
+            - (C : ℚ →+* PowerSeries ℚ) 28 * X ^ 2 := by
+        rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 7,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 35,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 28]
         ring
       rw [e, e2]
       ext m
-      simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-        PowerSeries.coeff_mk, PowerSeries.coeff_C]
+      simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+        coeff_mk, coeff_C]
       rcases Nat.lt_or_ge m 3 with hm | hm
       · interval_cases m
         · norm_num [hb0]
@@ -265,14 +266,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269688.main := by
       · simp (disch := omega) only [if_pos, if_neg]
         linarith [hr3 m hm]
     rw [hmk]
-    calc PowerSeries.X * PowerSeries.mk b *
-          ((1 - 6 * PowerSeries.X) * (1 - 6 * PowerSeries.X - 5 * PowerSeries.X ^ 2))
-        = PowerSeries.X * (PowerSeries.mk b *
-          ((1 - 6 * PowerSeries.X) * (1 - 6 * PowerSeries.X - 5 * PowerSeries.X ^ 2))) := by
+    calc X * mk b *
+          ((1 - 6 * X) * (1 - 6 * X - 5 * X ^ 2))
+        = X * (mk b *
+          ((1 - 6 * X) * (1 - 6 * X - 5 * X ^ 2))) := by
           ring
-      _ = PowerSeries.X * (7 * (1 - 5 * PowerSeries.X - 4 * PowerSeries.X ^ 2)) := by
+      _ = X * (7 * (1 - 5 * X - 4 * X ^ 2)) := by
           rw [gfb]
-      _ = 7 * PowerSeries.X * (1 - 5 * PowerSeries.X - 4 * PowerSeries.X ^ 2) := by
+      _ = 7 * X * (1 - 5 * X - 4 * X ^ 2) := by
           ring
   · have hsq : Real.sqrt 14 ^ 2 = 14 := Real.sq_sqrt (by norm_num)
     obtain ⟨c, hc⟩ : ∃ c : ℕ → ℝ, ∀ x, c x = (-7 * 2 ^ (1 + x) * 3 ^ x + (21 - 6 * Real.sqrt 14) * (3 - Real.sqrt 14) ^ x +

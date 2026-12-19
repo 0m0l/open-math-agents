@@ -4,6 +4,10 @@ namespace OMA.S_oeis_a184033
 
 open PowerSeries Finset
 
+private abbrev arr (n : ℕ) : Finset (Fin (n + 1) → Fin 4 → Fin 4) := univ
+private abbrev pairs (K : ℕ) : Finset (Fin K → Fin 4 × Fin 4) := univ
+
+
 
 
 /-! ### Multisets of two and four values -/
@@ -330,12 +334,12 @@ lemma sum_cls_pow (e : ℕ) : ∑ p : Fin 4 × Fin 4, (cls p).card ^ e = 4 + 12 
 
 /-- The number of sequences of K >= 2 pairs whose multisets have period 2. -/
 lemma card_per2 {K : ℕ} (h2 : 2 ≤ K) :
-    ((univ : Finset (Fin K → Fin 4 × Fin 4)).filter per2).card =
+    ((pairs K).filter per2).card =
       (4 + 12 * 2 ^ ((K + 1) / 2 - 1)) * (4 + 12 * 2 ^ (K / 2 - 1)) := by
   rw [Finset.card_eq_sum_card_fiberwise (f := fun g => (g ⟨0, by omega⟩, g ⟨1, by omega⟩))
     (t := univ) (by simp)]
   have hf : ∀ q : (Fin 4 × Fin 4) × (Fin 4 × Fin 4),
-      (((univ : Finset (Fin K → Fin 4 × Fin 4)).filter per2).filter
+      (((pairs K).filter per2).filter
         (fun g => (g ⟨0, by omega⟩, g ⟨1, by omega⟩) = q)).card =
         (cls q.1).card ^ ((K + 1) / 2 - 1) * (cls q.2).card ^ (K / 2 - 1) := by
     rintro ⟨p0, p1⟩
@@ -387,8 +391,8 @@ instance {n : ℕ} : DecidablePred (@Valid n) := fun f => by unfold Valid; infer
 
 open Classical in
 lemma card_RV (n : ℕ) :
-    ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter (fun f => RP f ∧ Vc f)).card =
-      ((univ : Finset (Fin (n + 1) → Fin 4 × Fin 4)).filter per2).card := by
+    ((arr n).filter (fun f => RP f ∧ Vc f)).card =
+      ((pairs (n + 1)).filter per2).card := by
   refine Finset.card_bij' (fun f _ => fun i => (f i 0, f i 1)) (fun g _ => ofRows g) ?_ ?_ ?_ ?_
   · intro f hf
     simp only [mem_filter, mem_univ, true_and] at hf ⊢
@@ -431,8 +435,8 @@ lemma card_RV (n : ℕ) :
 
 open Classical in
 lemma card_CH (n : ℕ) (hn : 1 ≤ n) :
-    ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter (fun f => CP f ∧ Hc f)).card =
-      ((univ : Finset (Fin 4 → Fin 4 × Fin 4)).filter per2).card := by
+    ((arr n).filter (fun f => CP f ∧ Hc f)).card =
+      ((pairs 4).filter per2).card := by
   refine Finset.card_bij' (fun f _ => fun j => (f ⟨0, by omega⟩ j, f ⟨1, by omega⟩ j))
     (fun h _ => ofCols h) ?_ ?_ ?_ ?_
   · intro f hf
@@ -475,8 +479,8 @@ lemma card_CH (n : ℕ) (hn : 1 ≤ n) :
 
 open Classical in
 lemma card_RC (n : ℕ) (hn : 1 ≤ n) :
-    ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter (fun f => RP f ∧ CP f)).card = 256 := by
-  have e : ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter (fun f => RP f ∧ CP f)).card =
+    ((arr n).filter (fun f => RP f ∧ CP f)).card = 256 := by
+  have e : ((arr n).filter (fun f => RP f ∧ CP f)).card =
       (univ : Finset (Fin 4 × Fin 4 × Fin 4 × Fin 4)).card := by
     refine Finset.card_bij'
       (fun (f : Fin (n + 1) → Fin 4 → Fin 4) _ => (f ⟨0, by omega⟩ 0, f ⟨0, by omega⟩ 1,
@@ -515,12 +519,12 @@ lemma card_RC (n : ℕ) (hn : 1 ≤ n) :
 open Classical in
 /-- The number of (n+1) X 4 arrays with all subblocks carrying the same multiset. -/
 lemma count (n : ℕ) (hn : 1 ≤ n) :
-    ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter Valid).card + 256 =
+    ((arr n).filter Valid).card + 256 =
       (4 + 12 * 2 ^ ((n + 1 + 1) / 2 - 1)) * (4 + 12 * 2 ^ ((n + 1) / 2 - 1)) +
       (4 + 12 * 2 ^ ((4 + 1) / 2 - 1)) * (4 + 12 * 2 ^ (4 / 2 - 1)) := by
-  have hU : ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter Valid) =
-      ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter (fun f => RP f ∧ Vc f)) ∪
-      ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter (fun f => CP f ∧ Hc f)) := by
+  have hU : ((arr n).filter Valid) =
+      ((arr n).filter (fun f => RP f ∧ Vc f)) ∪
+      ((arr n).filter (fun f => CP f ∧ Hc f)) := by
     ext f
     simp only [mem_filter, mem_univ, true_and, mem_union, valid_iff]
     constructor
@@ -531,9 +535,9 @@ lemma count (n : ℕ) (hn : 1 ≤ n) :
     · rintro (⟨h, hv⟩ | ⟨h, hh⟩)
       · exact ⟨RP_Hc h, hv⟩
       · exact ⟨hh, CP_Vc h⟩
-  have hI : ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter (fun f => RP f ∧ Vc f)) ∩
-      ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter (fun f => CP f ∧ Hc f)) =
-      ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter (fun f => RP f ∧ CP f)) := by
+  have hI : ((arr n).filter (fun f => RP f ∧ Vc f)) ∩
+      ((arr n).filter (fun f => CP f ∧ Hc f)) =
+      ((arr n).filter (fun f => RP f ∧ CP f)) := by
     ext f
     simp only [mem_filter, mem_univ, true_and, mem_inter]
     constructor
@@ -546,7 +550,7 @@ lemma count (n : ℕ) (hn : 1 ≤ n) :
 
 /-! ### The closed forms, the recurrence and the generating function -/
 
-lemma a_valid (n : ℕ) : a n = ((univ : Finset (Fin (n + 1) → Fin 4 → Fin 4)).filter Valid).card / 16 :=
+lemma a_valid (n : ℕ) : a n = ((arr n).filter Valid).card / 16 :=
   rfl
 
 lemma closed_even' (t : ℕ) : a (2 * (t + 1)) = 9 * 2 ^ t + 9 * 2 ^ (2 * t + 1) + 34 := by
@@ -554,9 +558,9 @@ lemma closed_even' (t : ℕ) : a (2 * (t + 1)) = 9 * 2 ^ t + 9 * 2 ^ (2 * t + 1)
   rw [show (2 * (t + 1) + 1 + 1) / 2 - 1 = t + 1 by omega,
     show (2 * (t + 1) + 1) / 2 - 1 = t by omega] at h
   rw [a_valid]
-  have e : ((univ : Finset (Fin (2 * (t + 1) + 1) → Fin 4 → Fin 4)).filter Valid).card =
+  have e : ((arr (2 * (t + 1))).filter Valid).card =
       16 * (9 * 2 ^ t + 9 * 2 ^ (2 * t + 1) + 34) := by
-    generalize ((univ : Finset (Fin (2 * (t + 1) + 1) → Fin 4 → Fin 4)).filter Valid).card = c at h
+    generalize ((arr (2 * (t + 1))).filter Valid).card = c at h
     rw [show (2 : ℕ) ^ (t + 1) = 2 * 2 ^ t by ring] at h
     rw [show (2 : ℕ) ^ (2 * t + 1) = 2 * (2 ^ t * 2 ^ t) by ring]
     norm_num at h
@@ -568,9 +572,9 @@ lemma closed_odd' (t : ℕ) : a (2 * t + 1) = 9 * 2 ^ (2 * t) + 3 * 2 ^ (t + 1) 
   rw [show (2 * t + 1 + 1 + 1) / 2 - 1 = t by omega,
     show (2 * t + 1 + 1) / 2 - 1 = t by omega] at h
   rw [a_valid]
-  have e : ((univ : Finset (Fin (2 * t + 1 + 1) → Fin 4 → Fin 4)).filter Valid).card =
+  have e : ((arr (2 * t + 1)).filter Valid).card =
       16 * (9 * 2 ^ (2 * t) + 3 * 2 ^ (t + 1) + 34) := by
-    generalize ((univ : Finset (Fin (2 * t + 1 + 1) → Fin 4 → Fin 4)).filter Valid).card = c at h
+    generalize ((arr (2 * t + 1)).filter Valid).card = c at h
     rw [show (2 : ℕ) ^ (2 * t) = 2 ^ t * 2 ^ t by ring, show (2 : ℕ) ^ (t + 1) = 2 * 2 ^ t by ring]
     norm_num at h
     nlinarith [h]
@@ -653,21 +657,6 @@ theorem conjecture :
     (∀ n : ℕ, 1 ≤ n → n % 2 = 0 → a n = 9 * 2 ^ (n / 2 - 1) + 9 * 2 ^ (n - 1) + 34) ∧
     (∀ n : ℕ, n % 2 = 1 → a n = 9 * 2 ^ (n - 1) + 3 * 2 ^ ((n + 1) / 2) + 34) :=
   ⟨gf, closed_even, closed_odd⟩
-
-/-- Controls: the entry's terms a(1..12). -/
-theorem controls : a 1 = 49 ∧ a 2 = 61 ∧ a 3 = 82 ∧ a 4 = 124 ∧ a 5 = 202 ∧ a 6 = 358 ∧ a 7 = 658 ∧ a 8 = 1258 ∧ a 9 = 2434 ∧ a 10 = 4786 ∧ a 11 = 9442 ∧ a 12 = 18754 :=
-  ⟨by rw [closed_odd 1 (by norm_num)]; norm_num,
-    by rw [closed_even 2 (by norm_num) (by norm_num)]; norm_num,
-    by rw [closed_odd 3 (by norm_num)]; norm_num,
-    by rw [closed_even 4 (by norm_num) (by norm_num)]; norm_num,
-    by rw [closed_odd 5 (by norm_num)]; norm_num,
-    by rw [closed_even 6 (by norm_num) (by norm_num)]; norm_num,
-    by rw [closed_odd 7 (by norm_num)]; norm_num,
-    by rw [closed_even 8 (by norm_num) (by norm_num)]; norm_num,
-    by rw [closed_odd 9 (by norm_num)]; norm_num,
-    by rw [closed_even 10 (by norm_num) (by norm_num)]; norm_num,
-    by rw [closed_odd 11 (by norm_num)]; norm_num,
-    by rw [closed_even 12 (by norm_num) (by norm_num)]; norm_num⟩
 
 end OMA.S_oeis_a184033
 

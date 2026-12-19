@@ -1,0 +1,25 @@
+{
+  "id": "two-ququint-maximal-stabilizer-entropy",
+  "title": "Exact maximum stabilizer Rényi entropy of two ququints",
+  "statement": "Let $F=\\mathbb Z/5\\mathbb Z$ and $\\omega=e^{2\\pi i/5}$. A pure state of two five-level systems is a function $\\psi:F^2\\to\\mathbb C$ with $\\sum_{x\\in F^2}|\\psi(x)|^2=1$. For $u,v\\in F^2$, the two-particle Weyl operator $W_{u,v}$ acts on the computational basis by $W_{u,v}|x\\rangle=\\omega^{v\\cdot x}|x+u\\rangle$. The dot product and addition are taken modulo five.\n\nDefine the stabilizer purity\n$$P(\\psi)=\\frac1{25}\\sum_{u,v\\in F^2}\n\\left|\\sum_{x\\in F^2}\\overline{\\psi(x+u)}\\,\\omega^{v\\cdot x}\\psi(x)\\right|^4.$$\nThe order-two stabilizer Rényi entropy is $-\\log P(\\psi)$ with the natural logarithm.\n\nDoes $P(\\psi)\\ge 49/625$ hold for every normalized pure state $\\psi$? Equivalently, is the order-two stabilizer Rényi entropy at most $\\log(625/49)$? A normalized state with strictly smaller purity disproves the bound.",
+  "why_open": "Knipfer, Roman, Matcheva and Matchev (2026), Eq. (59), write in the abstract that “we conjecture that the maximal magic for a bipartite system of two qudits with prime dimension $d$ is given by” their formula $\\ln(d^4/(2d^2-1))$. Section IV.1 and Table 2 report the numerical peak $\\ln(625/49)$ for $d=5$. Their calculation for mutually unbiased basis fiducials gives the value on that family. A bound over all normalized two-ququint states is the remaining question. Donahue’s subsequent Alltop construction (result T3a) gives attainment for prime local dimensions at least five and lists the matching upper bound on entropy as open.",
+  "references": [
+    "https://arxiv.org/abs/2607.07197v1",
+    "https://arxiv.org/html/2607.07197v1#S4.SS1",
+    "https://github.com/0thernes/weyl-magic-stabilizer-frontier/blob/6feb22a68877180a3303bcb6dafb9d470162e02b/LIMITATIONS.md#1-explicit-non-claims-what-we-do-not-prove"
+  ],
+  "fields": [
+    "Quantum Information",
+    "Quantum Mechanics"
+  ],
+  "verify": "lean",
+  "verify_note": "Check a Lean 4 proof that P is at least 49/625 for every normalized state, or a disproof giving a normalized state with strictly smaller P. Mathlib can express the target with ZMod 5, Complex.exp, Complex.normSq and finite sums.",
+  "authors": [
+    "Marco Knipfer",
+    "Alexander Roman",
+    "Katia Matcheva",
+    "Konstantin T. Matchev"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

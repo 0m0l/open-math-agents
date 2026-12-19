@@ -227,27 +227,6 @@ private lemma abstract_bipartite_prune {α β : Type*} [DecidableEq α] [Decidab
   exact ⟨SL', SR', B', hSL'.trans hSL0_sub, hSR'.trans Finset.sdiff_subset,
     hdisj', hB'.trans (Finset.filter_subset _ _), hB'_ge, h22', hdeg'⟩
 
-private theorem h1_72506 :
-    ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
-      ∀ V W : Finset (Fin 3 → ℝ),
-        (∀ w ∈ W, w ≠ 0 ∧
-          (V.filter (fun v => w 0 * v 0 + w 1 * v 1 + w 2 * v 2 = 0)).card = 4) →
-        ε * (V.card : ℝ) ^ 2 < (W.card : ℝ) →
-        ∃ A B W' : Finset (Fin 3 → ℝ),
-          A ⊆ V ∧ B ⊆ V ∧ Disjoint A B ∧ W' ⊆ W ∧
-          δ * (V.card : ℝ) ^ 2 ≤ (W'.card : ℝ) ∧
-          (∀ w ∈ W',
-            (A.filter (fun v => w 0 * v 0 + w 1 * v 1 + w 2 * v 2 = 0)).card = 2 ∧
-            (B.filter (fun v => w 0 * v 0 + w 1 * v 1 + w 2 * v 2 = 0)).card = 2) ∧
-          (∀ v ∈ A ∪ B,
-            δ * (V.card : ℝ) ≤
-              ((W'.filter (fun w => w 0 * v 0 + w 1 * v 1 + w 2 * v 2 = 0)).card : ℝ)) := by
-  intro ε hε
-  refine ⟨3 * ε / 16, by positivity, ?_⟩
-  intro V W hW4 hWcard
-  exact abstract_bipartite_prune (fun (v w : Fin 3 → ℝ) => w 0 * v 0 + w 1 * v 1 + w 2 * v 2 = 0)
-    V W ε hε (fun w hw => (hW4 w hw).2) hWcard.le
-
 private theorem h1_85600 :
     ∀ (S : Finset ℝ²) (B : Finset (AffineSubspace ℝ ℝ²)) (η : ℝ),
       0 < η →

@@ -34,12 +34,7 @@ lemma cb_fact (m : ℕ) : Nat.centralBinom m * m.factorial = 2 ^ m * P m := by
   | succ m ih =>
     have h := Nat.succ_mul_centralBinom_succ m
     rw [Nat.factorial_succ, P_succ, pow_succ]
-    calc Nat.centralBinom (m + 1) * ((m + 1) * m.factorial)
-        = ((m + 1) * Nat.centralBinom (m + 1)) * m.factorial := by ring
-      _ = 2 * (2 * m + 1) * Nat.centralBinom m * m.factorial := by rw [h]
-      _ = 2 * (2 * m + 1) * (Nat.centralBinom m * m.factorial) := by ring
-      _ = 2 * (2 * m + 1) * (2 ^ m * P m) := by rw [ih]
-      _ = 2 ^ m * 2 * (P m * (2 * m + 1)) := by ring
+    linear_combination m.factorial * h + 2 * (2 * m + 1) * ih
 
 /-- (2m)! = 2^m * m! * P m. -/
 lemma fact_two_mul (m : ℕ) : (2 * m).factorial = 2 ^ m * m.factorial * P m := by
@@ -59,12 +54,7 @@ lemma cb_double (m : ℕ) : Nat.centralBinom (2 * m) * P m ^ 2 = Nat.centralBino
   rw [h3] at h1
   have hpos : 0 < 2 ^ m * m.factorial := by positivity
   apply Nat.eq_of_mul_eq_mul_left hpos
-  calc 2 ^ m * m.factorial * (Nat.centralBinom (2 * m) * P m ^ 2)
-      = (Nat.centralBinom (2 * m) * (2 ^ m * m.factorial * P m)) * P m := by ring
-    _ = 2 ^ (2 * m) * P (2 * m) * P m := by rw [h1]
-    _ = 2 ^ m * (2 ^ m * P m) * P (2 * m) := by rw [two_mul, pow_add]; ring
-    _ = 2 ^ m * (Nat.centralBinom m * m.factorial) * P (2 * m) := by rw [h2]
-    _ = 2 ^ m * m.factorial * (Nat.centralBinom m * P (2 * m)) := by ring
+  linear_combination P m * h1 - 2 ^ m * P (2 * m) * h2
 
 /-- A block of 16 consecutive odd numbers multiplies to 1 mod 32. -/
 lemma blk (q : ℕ) :
@@ -101,10 +91,8 @@ lemma cb_succ (n : ℕ) : Nat.centralBinom (n + 1) = 2 * (2 * n + 1) * catalan n
   apply Nat.eq_of_mul_eq_mul_left (show 0 < n + 1 by omega)
   rw [h1, ← h2]; ring
 
-lemma dvd_mul_mod (d X c : ℕ) (h : d ∣ X) : (X * c) % d = 0 := by
-  obtain ⟨t, rfl⟩ := h
-  rw [show d * t * c = d * (t * c) by ring]
-  exact Nat.mul_mod_right _ _
+lemma dvd_mul_mod (d X c : ℕ) (h : d ∣ X) : (X * c) % d = 0 :=
+  Nat.mod_eq_zero_of_dvd (h.mul_right c)
 
 lemma cb_pow (k : ℕ) :
     Nat.centralBinom (2 ^ k) + 2 * catalan (2 ^ k - 1) = 2 * 2 ^ (k + 1) * catalan (2 ^ k - 1) := by
@@ -115,12 +103,8 @@ lemma cb_pow (k : ℕ) :
 
 lemma c_step (k : ℕ) (hk : 4 ≤ k) :
     catalan (2 ^ (k + 1) - 1) % 16 = catalan (2 ^ k - 1) % 16 := by
-  have h16 : 16 ∣ 2 ^ k := by
-    have := pow_dvd_pow 2 hk
-    simpa using this
-  have h32 : 32 ∣ 2 ^ (k + 1) := by
-    have := pow_dvd_pow 2 (show 5 ≤ k + 1 by omega)
-    simpa using this
+  have h16 : 16 ∣ 2 ^ k := by have := pow_dvd_pow 2 hk; simpa using this
+  have h32 : 32 ∣ 2 ^ (k + 1) := by have := pow_dvd_pow 2 (show 5 ≤ k + 1 by omega); simpa using this
   have hA := cb_double_mod (2 ^ k) h16
   rw [show 2 * 2 ^ k = 2 ^ (k + 1) by rw [pow_succ]; ring] at hA
   have hB := cb_pow k
@@ -150,12 +134,8 @@ lemma second_part (k : ℕ) (hk : 3 ≤ k) : catalan (2 ^ k) % 16 = 6 := by
   · obtain rfl : k = 3 := by omega
     rw [show 2 ^ 3 = 8 by norm_num, catalan_eq_centralBinom_div]
     decide
-  · have h16 : 16 ∣ 2 ^ k := by
-      have := pow_dvd_pow 2 h
-      simpa using this
-    have h32 : 32 ∣ 2 ^ (k + 1) := by
-      have := pow_dvd_pow 2 (show 5 ≤ k + 1 by omega)
-      simpa using this
+  · have h16 : 16 ∣ 2 ^ k := by have := pow_dvd_pow 2 h; simpa using this
+    have h32 : 32 ∣ 2 ^ (k + 1) := by have := pow_dvd_pow 2 (show 5 ≤ k + 1 by omega); simpa using this
     have hc := first_part k hk
     have hB := cb_pow k
     have hB' : (2 * 2 ^ (k + 1) * catalan (2 ^ k - 1)) % 32 = 0 :=
@@ -165,9 +145,8 @@ lemma second_part (k : ℕ) (hk : 3 ≤ k) : catalan (2 ^ k) % 16 = 6 := by
     rw [add_mul, one_mul] at hD
     omega
 
-theorem sol : type_of% @OMA.S_oeis_a289682.main := by
-  intro n hn
-  exact ⟨first_part n hn, second_part n hn⟩
+theorem sol : type_of% @OMA.S_oeis_a289682.main := fun n hn => ⟨first_part n hn, second_part n hn⟩
+
 
 end OMA.P289682
 

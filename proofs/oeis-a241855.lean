@@ -25,10 +25,7 @@ namespace OMA.A241855Proof
 lemma xrec {a : ℕ} (ha : 1 < a) (n : ℕ) :
     (Pell.xn ha (n + 2) : ℤ) =
       2 * (a : ℤ) * Pell.xn ha (n + 1) - Pell.xn ha n := by
-  have h : (Pell.xn ha (n + 2) : ℤ) + Pell.xn ha n =
-      2 * (a : ℤ) * Pell.xn ha (n + 1) := by
-    exact_mod_cast Pell.xn_succ_succ ha n
-  linarith
+  simpa [Pell.xz] using Pell.xz_succ_succ ha n
 
 lemma expansions {a : ℕ} (ha : 1 < a) (r : ℕ) :
     ∃ u v : ℤ,
@@ -67,13 +64,8 @@ lemma odd_multiple_dvd {a : ℕ} (ha : 1 < a) (n r : ℕ) :
     ring
 
 lemma sign_not_dvd {p : ℕ} (hp : p.Prime) (r : ℕ) :
-    ¬ (p : ℤ) ∣ (-1 : ℤ) ^ r := by
-  intro h
-  have h1 : (p : ℤ) ∣ (1 : ℤ) := dvd_trans h (isUnit_neg_one.pow r).dvd
-  have h2 : p ∣ 1 := Int.natCast_dvd_natCast.mp h1
-  have := Nat.le_of_dvd (by decide : 0 < 1) h2
-  have := hp.two_le
-  omega
+    ¬ (p : ℤ) ∣ (-1 : ℤ) ^ r := fun h =>
+  hp.ne_one (by simpa using Int.natAbs_dvd_natAbs.2 h)
 
 lemma index_constraints {p k m : ℕ} (hp : p.Prime) (hk : 2 ≤ k)
     (hx : Pell.xn hp.one_lt m = p ^ k) : Odd m ∧ p ∣ m := by
@@ -86,13 +78,8 @@ lemma index_constraints {p k m : ℕ} (hp : p.Prime) (hk : 2 ≤ k)
     have hd : (p : ℤ) ∣ (Pell.xn hp.one_lt (2 * r) : ℤ) := by
       rw [hx]
       exact_mod_cast dvd_pow_self p (by omega : k ≠ 0)
-    have hd' : (p : ℤ) ∣ (p : ℤ) ^ 2 * u := by
-      exact dvd_mul_of_dvd_left (dvd_pow_self _ (by decide : 2 ≠ 0)) _
-    have hs : (p : ℤ) ∣ (-1 : ℤ) ^ r := by
-      have hh : (p : ℤ) ∣ (Pell.xn hp.one_lt (2 * r) : ℤ) - (p : ℤ) ^ 2 * u :=
-        dvd_sub hd hd'
-      simpa only [hu, add_sub_cancel_right] using hh
-    exact (sign_not_dvd hp r hs).elim
+    rw [hu] at hd
+    exact (sign_not_dvd hp r ((dvd_add_left (dvd_mul_of_dvd_left (dvd_pow_self _ two_ne_zero) _)).1 hd)).elim
   · refine ⟨ho, ?_⟩
     obtain ⟨r, hr⟩ := ho
     subst m
@@ -168,18 +155,11 @@ lemma no_power {p k m : ℕ} (hp : p.Prime) (hk : 2 ≤ k)
 
 lemma geometric_identity {p : ℕ} (hp : 1 < p) (k : ℕ) :
     (p * p - 1) * (∑ j ∈ Finset.range k, p ^ (2 * j)) + 1 = p ^ k * p ^ k := by
-  have hpp : 1 ≤ p * p := by nlinarith
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have he : p ^ (2 * k) = p ^ k * p ^ k := by
-      rw [mul_comm 2 k, pow_mul, pow_two]
-    rw [Finset.sum_range_succ, he, pow_succ]
-    calc
-      _ = ((p * p - 1) * (∑ j ∈ Finset.range k, p ^ (2 * j)) + 1) +
-          (p * p - 1) * (p ^ k * p ^ k) := by ring
-      _ = (p * p - 1 + 1) * (p ^ k * p ^ k) := by rw [ih]; ring
-      _ = _ := by rw [Nat.sub_add_cancel hpp]; ring
+  have h := geom_sum_mul_add (p * p - 1) k
+  rw [Nat.sub_add_cancel (by nlinarith)] at h
+  rw [← mul_pow, ← h]
+  simp only [pow_mul, sq]
+  ring
 
 end OMA.A241855Proof
 
@@ -189,8 +169,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a241855.main := by
   have hg := OMA.A241855Proof.geometric_identity hp.one_lt k
   rw [hy] at hg
   have hPell : p ^ k * p ^ k - (p * p - 1) * y * y = 1 := by
-    have hg' : p ^ k * p ^ k = (p * p - 1) * y * y + 1 := by
-      simpa only [mul_assoc] using hg.symm
-    omega
+    rw [mul_assoc, ← hg]; omega
   obtain ⟨m, hm, _⟩ := Pell.eq_pell hp.one_lt (x := p ^ k) (y := y) hPell
   exact OMA.A241855Proof.no_power hp hk hm.symm

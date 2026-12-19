@@ -19,8 +19,7 @@ private abbrev Board (m : ℕ) := Fin (6*m+1) × Fin (6*m+1)
 private def swapBlock (b : Fin 4) : Fin 4 :=
   ⟨if b.val < 2 then 1-b.val else 5-b.val, by fin_cases b <;> decide⟩
 
-private theorem swap_involutive : Function.Involutive swapBlock := by
-  intro b
+private theorem swap_involutive (b : Fin 4) : swapBlock (swapBlock b) = b := by
   fin_cases b <;> decide
 
 private def coord {m : ℕ} (i : Index m) : ℤ :=
@@ -35,60 +34,38 @@ private theorem coord_interval {m : ℕ} (b : Fin 4) (p : Fin 2) (t : Fin m) :
   dsimp
   omega
 
+private def indexEquiv (m : ℕ) : Index m ≃ Fin (4 * m * 2) :=
+  (Equiv.prodAssoc _ _ _).trans <|
+    ((Equiv.refl _).prodCongr (Equiv.prodComm _ _)).trans <|
+      (Equiv.prodAssoc _ _ _).symm.trans <|
+        (finProdFinEquiv.prodCongr (Equiv.refl _)).trans finProdFinEquiv
+
+private theorem coord_eq {m : ℕ} (i : Index m) :
+    coord i = (indexEquiv m i).val - 4 * (m : ℤ) := by
+  rcases i with ⟨⟨b,p⟩,t⟩
+  simp [coord, indexEquiv, finProdFinEquiv, Nat.cast_add, Nat.cast_mul]
+  ring
+
 private theorem coord_injective {m : ℕ} : Function.Injective (@coord m) := by
-  rintro ⟨⟨b,p⟩,t⟩ ⟨⟨c,q⟩,s⟩ h
-  have hb : b = c := by
-    have h₁ := coord_interval b p t
-    have h₂ := coord_interval c q s
-    fin_cases b <;> fin_cases c <;> norm_num at h h₁ h₂ ⊢ <;> omega
-  subst c
-  have hp := p.isLt
-  have hq := q.isLt
-  unfold coord at h
-  dsimp at h
-  have hpq : p = q := Fin.ext (by omega)
-  have hts : t = s := Fin.ext (by omega)
-  subst q
-  subst s
-  rfl
+  intro i j h
+  apply (indexEquiv m).injective
+  apply Fin.ext
+  rw [coord_eq, coord_eq] at h
+  omega
 
 private theorem coord_covers {m : ℕ} {x : ℤ} (lo : -4*(m : ℤ) ≤ x)
     (hi : x < 4*(m : ℤ)) : ∃ i : Index m, coord i = x := by
-  have step (b : Fin 4) (hx : 0 ≤ x + 4*m - 2*(m : ℤ)*b.val)
-      (hy : x + 4*m - 2*(m : ℤ)*b.val < 2*m) :
-      ∃ i : Index m, coord i = x := by
-    let d : ℤ := x + 4*m - 2*(m : ℤ)*b.val
-    have hd : 0 ≤ d ∧ d < 2*m := ⟨hx,hy⟩
-    have hp : (d % 2).toNat < 2 := by omega
-    have ht : (d / 2).toNat < m := by omega
-    refine ⟨((b,⟨_,hp⟩),⟨_,ht⟩), ?_⟩
-    unfold coord
-    dsimp
-    omega
-  by_cases h₁ : x < -2*(m : ℤ)
-  · apply step 0 <;> norm_num <;> omega
-  by_cases h₂ : x < 0
-  · apply step 1 <;> norm_num <;> omega
-  by_cases h₃ : x < 2*(m : ℤ)
-  · apply step 2 <;> norm_num <;> omega
-  · apply step 3 <;> norm_num <;> omega
+  let j : Fin (4*m*2) := ⟨(x + 4*m).toNat, by omega⟩
+  refine ⟨(indexEquiv m).symm j, ?_⟩
+  rw [coord_eq, Equiv.apply_symm_apply]
+  dsimp [j]
+  omega
 
-private def dest {m : ℕ} (f : Choices m) (i : Index m) : Index m :=
-  ((swapBlock i.1.1, i.1.2), f i.1 i.2)
-
-private theorem dest_inj {m : ℕ} (f : Choices m) : Function.Injective (dest f) := by
-  rintro ⟨⟨b,p⟩,t⟩ ⟨⟨c,q⟩,s⟩ h
-  have hb : b = c := swap_involutive.injective (congrArg (fun i => i.1.1) h)
-  have hp : p = q := congrArg (fun i => i.1.2) h
-  subst c
-  subst q
-  have ht : t = s := (f (b,p)).injective (congrArg Prod.snd h)
-  subst s
-  rfl
-
-private theorem dest_surj {m : ℕ} (f : Choices m) : Function.Surjective (dest f) := by
-  rintro ⟨⟨b,p⟩,t⟩
-  exact ⟨((swapBlock b,p), (f (swapBlock b,p)).symm t), by simp [dest, swap_involutive b]⟩
+private def dest {m : ℕ} (f : Choices m) : Equiv.Perm (Index m) where
+  toFun i := ((swapBlock i.1.1, i.1.2), f i.1 i.2)
+  invFun i := ((swapBlock i.1.1, i.1.2), (f (swapBlock i.1.1, i.1.2)).symm i.2)
+  left_inv i := by simp [swap_involutive]
+  right_inv i := by simp [swap_involutive]
 
 private theorem square_bounds {m : ℕ} (f : Choices m) (i : Index m) :
     let u := coord i
@@ -150,7 +127,7 @@ private theorem placement_valid {m : ℕ} (hm : 0 < m) (f : Choices m) :
       rw [← (square_coords f i).1, ← (square_coords f j).1]
       unfold sumCoord
       omega
-    · apply dest_inj f
+    · apply (dest f).injective
       apply coord_injective
       rw [← (square_coords f i).2, ← (square_coords f j).2]
       exact hd
@@ -163,7 +140,7 @@ private theorem placement_valid {m : ℕ} (hm : 0 < m) (f : Choices m) :
       omega
     by_cases h' : -4*(m : ℤ) ≤ diffCoord c ∧ diffCoord c < 4*(m : ℤ)
     · obtain ⟨j,hj⟩ := coord_covers h'.1 h'.2
-      obtain ⟨i,rfl⟩ := dest_surj f j
+      obtain ⟨i,rfl⟩ := (dest f).surjective j
       exact ⟨square f i, mem i, fun he => hc (he ▸ mem i),
         Or.inr (hj.symm.trans (square_coords f i).2.symm)⟩
     have h₁ := c.1.isLt
@@ -208,10 +185,8 @@ private theorem factorial_lower (k : ℕ) : k ^ (7*k) ≤ (8*k).factorial := by
   calc
     _ ≤ (8*k+1-7*k)^(7*k) := Nat.pow_le_pow_left hs _
     _ ≤ (8*k).descFactorial (7*k) := h
-    _ ≤ (8*k-7*k).factorial * (8*k).descFactorial (7*k) := by
-      have hp := Nat.factorial_pos (8*k-7*k)
-      simpa using Nat.mul_le_mul_right ((8*k).descFactorial (7*k))
-        (show 1 ≤ (8*k-7*k).factorial by omega)
+    _ ≤ (8*k-7*k).factorial * (8*k).descFactorial (7*k) :=
+      Nat.le_mul_of_pos_left _ (Nat.factorial_pos _)
     _ = _ := Nat.factorial_mul_descFactorial hk
 
 private theorem growth (k : ℕ) (hk : 49^7 ≤ k) :

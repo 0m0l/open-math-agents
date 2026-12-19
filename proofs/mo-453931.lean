@@ -1,158 +1,70 @@
 import OMAStatements.S_mo_453931
 import Mathlib
+open Polynomial Set Topology
+open scoped BigOperators
 
-/-!
-Sorted real roots are continuous: the map sending an antitone root vector to the values of its
-monic polynomial at the nodes `I * (j + 1)` is continuous, injective and proper (the value at `I`
-bounds every real root), hence a closed embedding; the sorted roots of `p t` are its inverse
-applied to the continuous family of values `(p t).eval (I * (j + 1))`.
--/
+private noncomputable def polyR {n : ℕ} (r : Fin n → ℝ) : ℂ[X] := ∏ i, (X - C (r i : ℂ))
 
-open Polynomial
+private lemma uniqR {n : ℕ} {r s : Fin n → ℝ} (hr : Antitone r) (hs : Antitone s) (h : polyR r = polyR s) : r = s := by
+  classical
+  let m (u : Fin n → ℝ) : Multiset ℂ := ↑(List.ofFn (fun i => (u i : ℂ)))
+  have hm (u : Fin n → ℝ) : (polyR u).roots = m u := by
+    rw [← roots_multiset_prod_X_sub_C (m u)]
+    simp [m, List.map_ofFn, List.prod_ofFn, polyR, Function.comp_def]
+  have eqm := (hm r).symm.trans ((congrArg Polynomial.roots h).trans (hm s))
+  have perm := (Multiset.coe_eq_coe.mp eqm).map Complex.re
+  simp only [List.map_ofFn, Function.comp_def, Complex.ofReal_re] at perm
+  exact List.ofFn_injective (List.Perm.eq_of_pairwise' (r := (· ≥ ·)) (List.pairwise_ofFn.mpr fun _ _ hij => hr hij.le) (List.pairwise_ofFn.mpr fun _ _ hij => hs hij.le) perm)
 
-namespace OMA.S_mo_453931.Pf
-
-noncomputable def P {n : ℕ} (r : Fin n → ℝ) : ℂ[X] := ∏ i, (X - C (r i : ℂ))
-
-noncomputable def node {n : ℕ} (j : Fin (n + 1)) : ℂ := Complex.I * (((j : ℕ) : ℂ) + 1)
-
-noncomputable def Φ (n : ℕ) (r : {r : Fin n → ℝ // Antitone r}) : Fin (n + 1) → ℂ :=
-  fun j => (P r.1).eval (node j)
-
-theorem eval_P {n : ℕ} (r : Fin n → ℝ) (z : ℂ) : (P r).eval z = ∏ i, (z - (r i : ℂ)) := by
-  simp [P, eval_prod]
-
-theorem continuous_Φ' (n : ℕ) :
-    Continuous (fun r : Fin n → ℝ => fun j : Fin (n + 1) => (P r).eval (node j)) := by
-  apply continuous_pi
-  intro j
-  simp only [eval_P]
-  apply continuous_finset_prod
-  intro i _
-  exact continuous_const.sub (Complex.continuous_ofReal.comp (continuous_apply i))
-
-theorem continuous_Φ (n : ℕ) : Continuous (Φ n) :=
-  (continuous_Φ' n).comp continuous_subtype_val
-
-theorem node_injective (n : ℕ) : Function.Injective (node (n := n)) := by
-  intro a b h
-  unfold node at h
-  have h2 := mul_left_cancel₀ Complex.I_ne_zero h
-  have h3 : ((a : ℕ) : ℂ) = ((b : ℕ) : ℂ) := by linear_combination h2
-  exact Fin.ext (by exact_mod_cast h3)
-
-theorem roots_P {n : ℕ} (q : Fin n → ℝ) :
-    (P q).roots = Multiset.map (fun x : ℝ => (x : ℂ)) (Multiset.map q Finset.univ.val) := by
-  have : P q = ((Multiset.map (fun x : ℝ => (x : ℂ)) (Multiset.map q Finset.univ.val)).map
-      (fun a => X - C a)).prod := by
-    rw [Multiset.map_map, Multiset.map_map]; rfl
-  rw [this, roots_multiset_prod_X_sub_C]
-
-theorem P_inj {n : ℕ} (r s : Fin n → ℝ) (hr : Antitone r) (hs : Antitone s) (h : P r = P s) :
-    r = s := by
-  have h1 : (P r).roots = (P s).roots := by rw [h]
-  rw [roots_P, roots_P] at h1
-  have h2 := Multiset.map_injective Complex.ofReal_injective h1
-  rw [Fin.univ_val_map, Fin.univ_val_map, Multiset.coe_eq_coe] at h2
-  exact List.ofFn_injective (List.Perm.eq_of_sortedGE hr.sortedGE_ofFn hs.sortedGE_ofFn h2)
-
-theorem natDegree_P {n : ℕ} (r : Fin n → ℝ) : (P r).natDegree = n := by
-  simp [P]
-
-theorem Φ_inj (n : ℕ) : Function.Injective (Φ n) := by
-  intro r s h
-  apply Subtype.ext
-  apply P_inj r.1 s.1 r.2 s.2
-  apply Polynomial.eq_of_degree_sub_lt_of_eval_index_eq (Finset.univ : Finset (Fin (n + 1)))
-    (v := node) (node_injective n).injOn
-  · have h1 : (P r.1).degree ≤ n := by
-      have := degree_le_natDegree (p := P r.1); rwa [natDegree_P] at this
-    have h2 : (P s.1).degree ≤ n := by
-      have := degree_le_natDegree (p := P s.1); rwa [natDegree_P] at this
-    calc (P r.1 - P s.1).degree ≤ max (P r.1).degree (P s.1).degree := degree_sub_le _ _
-      _ ≤ n := max_le h1 h2
-      _ < ((Finset.univ : Finset (Fin (n + 1))).card : WithBot ℕ) := by
-        rw [Finset.card_univ, Fintype.card_fin]; exact_mod_cast Nat.lt_succ_self n
-  · intro i _
-    exact congrFun h i
-
-theorem abs_le_norm_eval {n : ℕ} (r : Fin n → ℝ) (k : Fin n) :
-    |r k| ≤ ‖(P r).eval Complex.I‖ := by
-  rw [eval_P, norm_prod]
-  have h1 : ∀ i ∈ Finset.univ.erase k, 1 ≤ ‖Complex.I - (r i : ℂ)‖ := fun i _ => by
-    have := Complex.abs_im_le_norm (Complex.I - (r i : ℂ)); simpa using this
-  have h2 : |r k| ≤ ‖Complex.I - (r k : ℂ)‖ := by
-    have := Complex.abs_re_le_norm (Complex.I - (r k : ℂ)); simpa using this
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]
-  calc |r k| ≤ ‖Complex.I - (r k : ℂ)‖ := h2
-    _ ≤ ‖Complex.I - (r k : ℂ)‖ * ∏ i ∈ Finset.univ.erase k, ‖Complex.I - (r i : ℂ)‖ :=
-      le_mul_of_one_le_right (norm_nonneg _) (Finset.one_le_prod h1)
-
-theorem proper (n : ℕ) : IsProperMap (Φ n) := by
-  rw [isProperMap_iff_isCompact_preimage]
-  refine ⟨continuous_Φ n, fun K hK => ?_⟩
-  rw [Subtype.isCompact_iff]
-  obtain ⟨B, hB⟩ := hK.isBounded.exists_norm_le
-  have himg : ((↑) '' (Φ n ⁻¹' K) : Set (Fin n → ℝ)) =
-      {r | Antitone r} ∩ (fun r : Fin n → ℝ => fun j : Fin (n + 1) => (P r).eval (node j)) ⁻¹' K := by
-    ext r
-    constructor
-    · rintro ⟨r', hr', rfl⟩
-      exact ⟨r'.2, hr'⟩
-    · rintro ⟨h1, h2⟩
-      exact ⟨⟨r, h1⟩, h2, rfl⟩
-  apply Metric.isCompact_of_isClosed_isBounded
-  · rw [himg]
-    exact isClosed_antitone.inter (hK.isClosed.preimage (continuous_Φ' n))
-  · rw [isBounded_iff_forall_norm_le]
-    refine ⟨B, ?_⟩
-    rintro _ ⟨r, hr, rfl⟩
-    have hB' : ‖Φ n r‖ ≤ B := hB _ hr
-    refine (pi_norm_le_iff_of_nonneg (le_trans (norm_nonneg _) hB')).2 fun k => ?_
-    rw [Real.norm_eq_abs]
-    have h0 : Φ n r 0 = (P r.1).eval Complex.I := by
-      simp [Φ, node]
-    calc |r.1 k| ≤ ‖(P r.1).eval Complex.I‖ := abs_le_norm_eval _ _
-      _ = ‖Φ n r 0‖ := by rw [h0]
-      _ ≤ ‖Φ n r‖ := norm_le_pi_norm _ 0
-      _ ≤ B := hB'
-
-theorem emb (n : ℕ) : Topology.IsClosedEmbedding (Φ n) :=
-  .of_continuous_injective_isClosedMap (continuous_Φ n) (Φ_inj n) (proper n).isClosedMap
-
-theorem part1 (T : Type) [TopologicalSpace T] (n : ℕ) (p : T → ℂ[X])
-    (hc : ∀ w : ℂ, Continuous (fun t => (p t).eval w))
-    (hr : ∀ t, ∃ r : Fin n → ℝ, p t = ∏ i, (X - C (r i : ℂ))) :
-    ∃ r : T → Fin n → ℝ, Continuous r ∧
-      (∀ t, Antitone (r t)) ∧ ∀ t, p t = ∏ i, (X - C (r t i : ℂ)) := by
-  have hs : ∀ t, ∃ r : {r : Fin n → ℝ // Antitone r}, p t = P r.1 := by
-    intro t
-    obtain ⟨r, hr⟩ := hr t
-    refine ⟨⟨r ∘ Tuple.sort r ∘ Fin.rev, ?_⟩, ?_⟩
-    · exact (Tuple.monotone_sort r).comp_antitone Fin.rev_anti
-    · rw [hr, P]
-      exact (Equiv.prod_comp (Fin.revPerm.trans (Tuple.sort r)) (fun i => X - C (r i : ℂ))).symm
-  choose R hR using hs
-  have hcont : Continuous R := by
-    rw [(emb n).isInducing.continuous_iff]
-    apply continuous_pi
-    intro j
-    have : (fun t => (Φ n ∘ R) t j) = fun t => (p t).eval (node j) := by
-      funext t
-      simp only [Function.comp, Φ, ← hR t]
-    rw [this]
-    exact hc _
-  exact ⟨fun t => (R t).1, continuous_subtype_val.comp hcont, fun t => (R t).2, fun t => hR t⟩
-
-end OMA.S_mo_453931.Pf
+private lemma partR {T : Type} [TopologicalSpace T] {n : ℕ} (p : T → ℂ[X]) (hp : ∀ w, Continuous fun t => (p t).eval w) (hh : ∀ t, ∃ r : Fin n → ℝ, p t = polyR r) : ∃ r : T → Fin n → ℝ, Continuous r ∧ (∀ t, Antitone (r t)) ∧ ∀ t, p t = polyR (r t) := by
+  classical
+  choose u hu using hh
+  let e (t : T) := (Tuple.sort (fun i => OrderDual.toDual (u t i)))
+  let r (t : T) := u t ∘ e t
+  have hr (t : T) : Antitone (r t) := Tuple.monotone_sort (fun i => OrderDual.toDual (u t i))
+  have he (t : T) : p t = polyR (r t) := (hu t).trans (Equiv.prod_comp (e t) (fun i => X - C (u t i : ℂ))).symm
+  refine ⟨r, continuous_iff_continuousAt.mpr ?_, hr, he⟩
+  intro x
+  let B := ‖(p x).eval Complex.I‖ + 1
+  let U := {t | ‖(p t).eval Complex.I‖ < B}
+  have hx : x ∈ U := by simp [U, B]
+  have hopen : IsOpen U := isOpen_lt (hp _).norm continuous_const
+  let K := {v : Fin n → ℝ | Antitone v} ∩ Icc (fun _ => -B) (fun _ => B)
+  have hc : IsClosed {v : Fin n → ℝ | Antitone v} := by
+    have eq : {v : Fin n → ℝ | Antitone v} = ⋂ i, ⋂ j, ⋂ (_ : i ≤ j), {v | v j ≤ v i} := by ext; simp [Antitone]
+    rw [eq]; exact isClosed_iInter fun i => isClosed_iInter fun j => isClosed_iInter fun _ => isClosed_le (continuous_apply j) (continuous_apply i)
+  haveI : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_Icc.inter_left hc)
+  let f (v : K) (w : ℂ) := (polyR v.val).eval w
+  have cf : Continuous f := by
+    apply continuous_pi; intro w; simp only [f, polyR, eval_prod, eval_sub, eval_X, eval_C]
+    exact continuous_finsetProd _ fun i _ => continuous_const.sub (Complex.continuous_ofReal.comp ((continuous_apply i).comp continuous_subtype_val))
+  have inj : Function.Injective f := by
+    intro a b hab; apply Subtype.ext; apply uniqR a.property.1 b.property.1; apply Polynomial.funext; intro w; exact congrFun hab w
+  have memK (t : U) : r t ∈ K := by
+    have hb (i : Fin n) : |r t i| ≤ ‖(p t.val).eval Complex.I‖ := by
+      let g (j : Fin n) := ‖Complex.I - (r t j : ℂ)‖₊
+      have hg (j) : 1 ≤ g j := by
+        change (1 : ℝ) ≤ ‖_‖
+        simpa using Complex.abs_im_le_norm (Complex.I - (r t j : ℂ))
+      have h1 := Finset.single_le_prod' (s := Finset.univ) (fun j _ => hg j) (Finset.mem_univ i)
+      have h2 : |r t i| ≤ ‖Complex.I - (r t i : ℂ)‖ := by simpa using Complex.abs_re_le_norm (Complex.I - (r t i : ℂ))
+      rw [he]; simpa [polyR, eval_prod, NNReal.coe_prod, g] using h2.trans (show (g i : ℝ) ≤ ↑(∏ j, g j) by exact_mod_cast h1)
+    have ht : ‖(p t.val).eval Complex.I‖ < B := t.property
+    exact ⟨hr _, fun i => (abs_le.mp ((hb i).trans ht.le)).1, fun i => (abs_le.mp ((hb i).trans ht.le)).2⟩
+  let g (t : U) : K := ⟨r t, memK t⟩
+  have cg : Continuous g := by
+    apply (cf.isClosedEmbedding inj).isInducing.continuous_iff.mpr
+    apply continuous_pi; intro w
+    change Continuous (fun t : U => (polyR (r t.val)).eval w)
+    simp_rw [← he]
+    exact (hp w).comp continuous_subtype_val
+  apply ContinuousOn.continuousAt (s := U) _ (hopen.mem_nhds hx)
+  exact continuousOn_iff_continuous_restrict.mpr (continuous_subtype_val.comp cg)
 
 theorem OMA.solution : type_of% @OMA.S_mo_453931.main := by
   intro T _ n
-  refine ⟨OMA.S_mo_453931.Pf.part1 T n, ?_⟩
-  intro a ha hH
-  apply OMA.S_mo_453931.Pf.part1 T n (fun t => (a t).charpoly)
-  · intro w
-    simp only [Matrix.eval_charpoly]
-    exact (continuous_const.sub ha).matrix_det
-  · intro t
-    exact ⟨(hH t).eigenvalues, (hH t).charpoly_eq⟩
+  refine ⟨fun p hp hh => partR p hp hh, ?_⟩
+  intro a ha hh
+  apply partR
+  · intro w; simp only [Matrix.eval_charpoly]; fun_prop
+  · exact fun t => ⟨_, (hh t).charpoly_eq⟩

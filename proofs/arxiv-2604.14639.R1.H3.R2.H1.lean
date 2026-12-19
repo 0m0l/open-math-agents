@@ -671,13 +671,13 @@ theorem cf_of_Ck (g X Y : ℝ) (k l : ℕ) (hk : 0 < k) (hkl : k ≤ l) (hY : 1 
   linarith
 
 /-- Base inequality from the closed-form condition `C_k`, for every `l ≥ k`. -/
-theorem base_frac_k (l k a m r : ℕ) (hk : 0 < k) (hkl : k ≤ l) (ha : 0 < a) (hrm : r + 1 < m)
-    (hY : (1 : ℝ) < ((a : ℝ) * ((m : ℝ) - r) - a) / ((r : ℝ) + 2))
-    (hXY : ((a : ℝ) * ((m : ℝ) - r) - a) / ((r : ℝ) + 2) < (a : ℝ) * ((m : ℝ) - r) / ((r : ℝ) + 1))
-    (hgX : (a : ℝ) * ((m : ℝ) - r) / ((r : ℝ) + 1) < (1 + (a : ℝ)) * ((r : ℝ) + 1) / ((r : ℝ) + 2))
+theorem base_frac_k (l k a m r : ℕ) (hkl : k ≤ l) (hk : 0 < k := by norm_num) (ha : 0 < a := by norm_num) (hrm : r + 1 < m := by norm_num)
+    (hY : (1 : ℝ) < ((a : ℝ) * ((m : ℝ) - r) - a) / ((r : ℝ) + 2) := by norm_num)
+    (hXY : ((a : ℝ) * ((m : ℝ) - r) - a) / ((r : ℝ) + 2) < (a : ℝ) * ((m : ℝ) - r) / ((r : ℝ) + 1) := by norm_num)
+    (hgX : (a : ℝ) * ((m : ℝ) - r) / ((r : ℝ) + 1) < (1 + (a : ℝ)) * ((r : ℝ) + 1) / ((r : ℝ) + 2) := by norm_num)
     (hC : (a : ℝ) * ((m : ℝ) - r) / ((r : ℝ) + 1) - ((a : ℝ) * ((m : ℝ) - r) - a) / ((r : ℝ) + 2) <
       ((((a : ℝ) * ((m : ℝ) - r) - a) / ((r : ℝ) + 2)) ^ k - 1) *
-        ((1 + (a : ℝ)) * ((r : ℝ) + 1) / ((r : ℝ) + 2) - (a : ℝ) * ((m : ℝ) - r) / ((r : ℝ) + 1))) :
+        ((1 + (a : ℝ)) * ((r : ℝ) + 1) / ((r : ℝ) + 2) - (a : ℝ) * ((m : ℝ) - r) / ((r : ℝ) + 1)) := by norm_num) :
     (r + 2) ^ l * ∑ i ∈ Finset.range (r + 2), (m.choose i * a ^ i) ^ l
       < ((1 + a) * (r + 1)) ^ l * ∑ i ∈ Finset.range (r + 1), (m.choose i * a ^ i) ^ l := by
   have hl : 0 < l := by omega
@@ -702,10 +702,10 @@ theorem base_frac_k (l k a m r : ℕ) (hk : 0 < k) (hkl : k ≤ l) (ha : 0 < a) 
     (base_of_inv a m l r _ hl ha hrm hsig (inv_bound a m l hl ha r hrm hsig) hcf)
 
 /-- Base inequality when the next term is small: `t (r+1) ≤ (g - 1) t r`. Here `r = r' + 1`. -/
-theorem base_B (l a m r' : ℕ) (hl : 0 < l) (ha : 0 < a)
+theorem base_B (l a m r' : ℕ) (hl : 0 < l) (ha : 0 < a := by norm_num)
     (hB : (m.choose (r' + 1 + 1) : ℝ) * (a : ℝ) ^ (r' + 1 + 1) ≤
       ((1 + (a : ℝ)) * (((r' + 1 : ℕ) : ℝ) + 1) / (((r' + 1 : ℕ) : ℝ) + 2) - 1) *
-        ((m.choose (r' + 1) : ℝ) * (a : ℝ) ^ (r' + 1))) :
+        ((m.choose (r' + 1) : ℝ) * (a : ℝ) ^ (r' + 1)) := by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial]) :
     (r' + 1 + 2) ^ l * ∑ i ∈ Finset.range (r' + 1 + 2), (m.choose i * a ^ i) ^ l
       < ((1 + a) * (r' + 1 + 1)) ^ l * ∑ i ∈ Finset.range (r' + 1 + 1), (m.choose i * a ^ i) ^ l := by
   apply base_nat
@@ -750,14 +750,14 @@ theorem pow_dom2 (y t u : ℝ) (k l : ℕ) (hy : 0 ≤ y) (ht : 0 ≤ t) (hyu : 
       mul_le_mul_of_nonneg_left htu (pow_nonneg ht n), mul_le_mul_of_nonneg_right ih hu]
 
 /-- Base inequality when `t (r+1)^k + t r^k ≤ (g t r)^k`, for every `l ≥ k`. Here `r = r' + 1`. -/
-theorem base_Bk (l k a m r' : ℕ) (hkl : k ≤ l) (hl : 0 < l) (ha : 0 < a)
+theorem base_Bk (l k a m r' : ℕ) (hkl : k ≤ l) (hl : 0 < l) (ha : 0 < a := by norm_num)
     (hB1 : (m.choose (r' + 1 + 1) : ℝ) * (a : ℝ) ^ (r' + 1 + 1) ≤
       (1 + (a : ℝ)) * (((r' + 1 : ℕ) : ℝ) + 1) / (((r' + 1 : ℕ) : ℝ) + 2) *
-        ((m.choose (r' + 1) : ℝ) * (a : ℝ) ^ (r' + 1)))
+        ((m.choose (r' + 1) : ℝ) * (a : ℝ) ^ (r' + 1)) := by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
     (hBk : ((m.choose (r' + 1 + 1) : ℝ) * (a : ℝ) ^ (r' + 1 + 1)) ^ k +
         ((m.choose (r' + 1) : ℝ) * (a : ℝ) ^ (r' + 1)) ^ k ≤
       ((1 + (a : ℝ)) * (((r' + 1 : ℕ) : ℝ) + 1) / (((r' + 1 : ℕ) : ℝ) + 2) *
-        ((m.choose (r' + 1) : ℝ) * (a : ℝ) ^ (r' + 1))) ^ k) :
+        ((m.choose (r' + 1) : ℝ) * (a : ℝ) ^ (r' + 1))) ^ k := by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial]) :
     (r' + 1 + 2) ^ l * ∑ i ∈ Finset.range (r' + 1 + 2), (m.choose i * a ^ i) ^ l
       < ((1 + a) * (r' + 1 + 1)) ^ l * ∑ i ∈ Finset.range (r' + 1 + 1), (m.choose i * a ^ i) ^ l := by
   apply base_nat
@@ -793,33 +793,29 @@ theorem base_Bk (l k a m r' : ℕ) (hkl : k ≤ l) (hl : 0 < l) (ha : 0 < a)
 
 theorem res_1_5 (l : ℕ) (hl : 0 < l) :
     (5 : ℕ) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 5 i * 1 ^ i) ^ l <
-      ((1 + 1) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 1 ^ i) ^ l := by
-  exact base_B l 1 5 2 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 1) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 1 ^ i) ^ l :=
+  base_B l 1 5 2 hl
 
 theorem res_1_6 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 6 i * 1 ^ i) ^ l <
-      ((1 + 1) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 1 ^ i) ^ l := by
-  exact base_B l 1 6 3 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 1) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 1 ^ i) ^ l :=
+  base_B l 1 6 3 hl
 
 theorem res_1_7 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 7 i * 1 ^ i) ^ l <
-      ((1 + 1) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 1 ^ i) ^ l := by
-  exact base_B l 1 7 3 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 1) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 1 ^ i) ^ l :=
+  base_B l 1 7 3 hl
 
 theorem res_1_9 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 9 i * 1 ^ i) ^ l <
-      ((1 + 1) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 1 ^ i) ^ l := by
-  exact base_B l 1 9 4 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 1) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 1 ^ i) ^ l :=
+  base_B l 1 9 4 hl
 
 theorem res_1_20 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 20 i * 1 ^ i) ^ l <
       ((1 + 1) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 20 i * 1 ^ i) ^ l := by
   by_cases hk : 5 ≤ l
-  · exact base_frac_k l 5 1 20 8 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 5 1 20 8 hk
   · have hlt : l < 5 := by omega
     interval_cases l
     all_goals
@@ -830,7 +826,7 @@ theorem res_1_22 (l : ℕ) (hl : 0 < l) :
     (11 : ℕ) ^ l * ∑ i ∈ Finset.range 11, (Nat.choose 22 i * 1 ^ i) ^ l <
       ((1 + 1) * 10) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 22 i * 1 ^ i) ^ l := by
   by_cases hk : 4 ≤ l
-  · exact base_frac_k l 4 1 22 9 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 4 1 22 9 hk
   · have hlt : l < 4 := by omega
     interval_cases l
     all_goals
@@ -841,7 +837,7 @@ theorem res_1_23 (l : ℕ) (hl : 0 < l) :
     (11 : ℕ) ^ l * ∑ i ∈ Finset.range 11, (Nat.choose 23 i * 1 ^ i) ^ l <
       ((1 + 1) * 10) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 23 i * 1 ^ i) ^ l := by
   by_cases hk : 3 ≤ l
-  · exact base_frac_k l 3 1 23 9 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 3 1 23 9 hk
   · have hlt : l < 3 := by omega
     interval_cases l
     all_goals
@@ -852,7 +848,7 @@ theorem res_1_24 (l : ℕ) (hl : 0 < l) :
     (12 : ℕ) ^ l * ∑ i ∈ Finset.range 12, (Nat.choose 24 i * 1 ^ i) ^ l <
       ((1 + 1) * 11) ^ l * ∑ i ∈ Finset.range 11, (Nat.choose 24 i * 1 ^ i) ^ l := by
   by_cases hk : 4 ≤ l
-  · exact base_frac_k l 4 1 24 10 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 4 1 24 10 hk
   · have hlt : l < 4 := by omega
     interval_cases l
     all_goals
@@ -863,7 +859,7 @@ theorem res_1_25 (l : ℕ) (hl : 0 < l) :
     (12 : ℕ) ^ l * ∑ i ∈ Finset.range 12, (Nat.choose 25 i * 1 ^ i) ^ l <
       ((1 + 1) * 11) ^ l * ∑ i ∈ Finset.range 11, (Nat.choose 25 i * 1 ^ i) ^ l := by
   by_cases hk : 3 ≤ l
-  · exact base_frac_k l 3 1 25 10 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 3 1 25 10 hk
   · have hlt : l < 3 := by omega
     interval_cases l
     all_goals
@@ -874,7 +870,7 @@ theorem res_1_26 (l : ℕ) (hl : 0 < l) :
     (12 : ℕ) ^ l * ∑ i ∈ Finset.range 12, (Nat.choose 26 i * 1 ^ i) ^ l <
       ((1 + 1) * 11) ^ l * ∑ i ∈ Finset.range 11, (Nat.choose 26 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 26 10 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 26 10 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -885,7 +881,7 @@ theorem res_1_27 (l : ℕ) (hl : 0 < l) :
     (13 : ℕ) ^ l * ∑ i ∈ Finset.range 13, (Nat.choose 27 i * 1 ^ i) ^ l <
       ((1 + 1) * 12) ^ l * ∑ i ∈ Finset.range 12, (Nat.choose 27 i * 1 ^ i) ^ l := by
   by_cases hk : 3 ≤ l
-  · exact base_frac_k l 3 1 27 11 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 3 1 27 11 hk
   · have hlt : l < 3 := by omega
     interval_cases l
     all_goals
@@ -896,7 +892,7 @@ theorem res_1_28 (l : ℕ) (hl : 0 < l) :
     (13 : ℕ) ^ l * ∑ i ∈ Finset.range 13, (Nat.choose 28 i * 1 ^ i) ^ l <
       ((1 + 1) * 12) ^ l * ∑ i ∈ Finset.range 12, (Nat.choose 28 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 28 11 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 28 11 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -907,7 +903,7 @@ theorem res_1_29 (l : ℕ) (hl : 0 < l) :
     (13 : ℕ) ^ l * ∑ i ∈ Finset.range 13, (Nat.choose 29 i * 1 ^ i) ^ l <
       ((1 + 1) * 12) ^ l * ∑ i ∈ Finset.range 12, (Nat.choose 29 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 29 11 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 29 11 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -918,7 +914,7 @@ theorem res_1_30 (l : ℕ) (hl : 0 < l) :
     (14 : ℕ) ^ l * ∑ i ∈ Finset.range 14, (Nat.choose 30 i * 1 ^ i) ^ l <
       ((1 + 1) * 13) ^ l * ∑ i ∈ Finset.range 13, (Nat.choose 30 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 30 12 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 30 12 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -929,7 +925,7 @@ theorem res_1_31 (l : ℕ) (hl : 0 < l) :
     (14 : ℕ) ^ l * ∑ i ∈ Finset.range 14, (Nat.choose 31 i * 1 ^ i) ^ l <
       ((1 + 1) * 13) ^ l * ∑ i ∈ Finset.range 13, (Nat.choose 31 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 31 12 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 31 12 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -940,7 +936,7 @@ theorem res_1_32 (l : ℕ) (hl : 0 < l) :
     (14 : ℕ) ^ l * ∑ i ∈ Finset.range 14, (Nat.choose 32 i * 1 ^ i) ^ l <
       ((1 + 1) * 13) ^ l * ∑ i ∈ Finset.range 13, (Nat.choose 32 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 32 12 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 32 12 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -951,7 +947,7 @@ theorem res_1_33 (l : ℕ) (hl : 0 < l) :
     (15 : ℕ) ^ l * ∑ i ∈ Finset.range 15, (Nat.choose 33 i * 1 ^ i) ^ l <
       ((1 + 1) * 14) ^ l * ∑ i ∈ Finset.range 14, (Nat.choose 33 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 33 13 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 33 13 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -962,7 +958,7 @@ theorem res_1_34 (l : ℕ) (hl : 0 < l) :
     (15 : ℕ) ^ l * ∑ i ∈ Finset.range 15, (Nat.choose 34 i * 1 ^ i) ^ l <
       ((1 + 1) * 14) ^ l * ∑ i ∈ Finset.range 14, (Nat.choose 34 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 34 13 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 34 13 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -973,7 +969,7 @@ theorem res_1_35 (l : ℕ) (hl : 0 < l) :
     (15 : ℕ) ^ l * ∑ i ∈ Finset.range 15, (Nat.choose 35 i * 1 ^ i) ^ l <
       ((1 + 1) * 14) ^ l * ∑ i ∈ Finset.range 14, (Nat.choose 35 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 35 13 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 35 13 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -984,7 +980,7 @@ theorem res_1_36 (l : ℕ) (hl : 0 < l) :
     (16 : ℕ) ^ l * ∑ i ∈ Finset.range 16, (Nat.choose 36 i * 1 ^ i) ^ l <
       ((1 + 1) * 15) ^ l * ∑ i ∈ Finset.range 15, (Nat.choose 36 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 36 14 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 36 14 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -995,7 +991,7 @@ theorem res_1_37 (l : ℕ) (hl : 0 < l) :
     (16 : ℕ) ^ l * ∑ i ∈ Finset.range 16, (Nat.choose 37 i * 1 ^ i) ^ l <
       ((1 + 1) * 15) ^ l * ∑ i ∈ Finset.range 15, (Nat.choose 37 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 37 14 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 37 14 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1006,7 +1002,7 @@ theorem res_1_38 (l : ℕ) (hl : 0 < l) :
     (16 : ℕ) ^ l * ∑ i ∈ Finset.range 16, (Nat.choose 38 i * 1 ^ i) ^ l <
       ((1 + 1) * 15) ^ l * ∑ i ∈ Finset.range 15, (Nat.choose 38 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 38 14 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 38 14 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1017,7 +1013,7 @@ theorem res_1_39 (l : ℕ) (hl : 0 < l) :
     (17 : ℕ) ^ l * ∑ i ∈ Finset.range 17, (Nat.choose 39 i * 1 ^ i) ^ l <
       ((1 + 1) * 16) ^ l * ∑ i ∈ Finset.range 16, (Nat.choose 39 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 39 15 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 39 15 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1028,7 +1024,7 @@ theorem res_1_40 (l : ℕ) (hl : 0 < l) :
     (17 : ℕ) ^ l * ∑ i ∈ Finset.range 17, (Nat.choose 40 i * 1 ^ i) ^ l <
       ((1 + 1) * 16) ^ l * ∑ i ∈ Finset.range 16, (Nat.choose 40 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 40 15 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 40 15 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1039,7 +1035,7 @@ theorem res_1_41 (l : ℕ) (hl : 0 < l) :
     (17 : ℕ) ^ l * ∑ i ∈ Finset.range 17, (Nat.choose 41 i * 1 ^ i) ^ l <
       ((1 + 1) * 16) ^ l * ∑ i ∈ Finset.range 16, (Nat.choose 41 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 41 15 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 41 15 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1050,7 +1046,7 @@ theorem res_1_42 (l : ℕ) (hl : 0 < l) :
     (18 : ℕ) ^ l * ∑ i ∈ Finset.range 18, (Nat.choose 42 i * 1 ^ i) ^ l <
       ((1 + 1) * 17) ^ l * ∑ i ∈ Finset.range 17, (Nat.choose 42 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 42 16 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 42 16 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1061,7 +1057,7 @@ theorem res_1_43 (l : ℕ) (hl : 0 < l) :
     (18 : ℕ) ^ l * ∑ i ∈ Finset.range 18, (Nat.choose 43 i * 1 ^ i) ^ l <
       ((1 + 1) * 17) ^ l * ∑ i ∈ Finset.range 17, (Nat.choose 43 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 43 16 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 43 16 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1072,7 +1068,7 @@ theorem res_1_44 (l : ℕ) (hl : 0 < l) :
     (18 : ℕ) ^ l * ∑ i ∈ Finset.range 18, (Nat.choose 44 i * 1 ^ i) ^ l <
       ((1 + 1) * 17) ^ l * ∑ i ∈ Finset.range 17, (Nat.choose 44 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 44 16 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 44 16 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1081,14 +1077,14 @@ theorem res_1_44 (l : ℕ) (hl : 0 < l) :
 
 theorem res_1_45 (l : ℕ) (hl : 0 < l) :
     (19 : ℕ) ^ l * ∑ i ∈ Finset.range 19, (Nat.choose 45 i * 1 ^ i) ^ l <
-      ((1 + 1) * 18) ^ l * ∑ i ∈ Finset.range 18, (Nat.choose 45 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 45 17 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 18) ^ l * ∑ i ∈ Finset.range 18, (Nat.choose 45 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 45 17 hl
 
 theorem res_1_46 (l : ℕ) (hl : 0 < l) :
     (19 : ℕ) ^ l * ∑ i ∈ Finset.range 19, (Nat.choose 46 i * 1 ^ i) ^ l <
       ((1 + 1) * 18) ^ l * ∑ i ∈ Finset.range 18, (Nat.choose 46 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 46 17 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 46 17 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1099,7 +1095,7 @@ theorem res_1_47 (l : ℕ) (hl : 0 < l) :
     (19 : ℕ) ^ l * ∑ i ∈ Finset.range 19, (Nat.choose 47 i * 1 ^ i) ^ l <
       ((1 + 1) * 18) ^ l * ∑ i ∈ Finset.range 18, (Nat.choose 47 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 47 17 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 47 17 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1108,19 +1104,19 @@ theorem res_1_47 (l : ℕ) (hl : 0 < l) :
 
 theorem res_1_48 (l : ℕ) (hl : 0 < l) :
     (20 : ℕ) ^ l * ∑ i ∈ Finset.range 20, (Nat.choose 48 i * 1 ^ i) ^ l <
-      ((1 + 1) * 19) ^ l * ∑ i ∈ Finset.range 19, (Nat.choose 48 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 48 18 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 19) ^ l * ∑ i ∈ Finset.range 19, (Nat.choose 48 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 48 18 hl
 
 theorem res_1_49 (l : ℕ) (hl : 0 < l) :
     (20 : ℕ) ^ l * ∑ i ∈ Finset.range 20, (Nat.choose 49 i * 1 ^ i) ^ l <
-      ((1 + 1) * 19) ^ l * ∑ i ∈ Finset.range 19, (Nat.choose 49 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 49 18 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 19) ^ l * ∑ i ∈ Finset.range 19, (Nat.choose 49 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 49 18 hl
 
 theorem res_1_50 (l : ℕ) (hl : 0 < l) :
     (20 : ℕ) ^ l * ∑ i ∈ Finset.range 20, (Nat.choose 50 i * 1 ^ i) ^ l <
       ((1 + 1) * 19) ^ l * ∑ i ∈ Finset.range 19, (Nat.choose 50 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 50 18 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 50 18 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1129,19 +1125,19 @@ theorem res_1_50 (l : ℕ) (hl : 0 < l) :
 
 theorem res_1_51 (l : ℕ) (hl : 0 < l) :
     (21 : ℕ) ^ l * ∑ i ∈ Finset.range 21, (Nat.choose 51 i * 1 ^ i) ^ l <
-      ((1 + 1) * 20) ^ l * ∑ i ∈ Finset.range 20, (Nat.choose 51 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 51 19 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 20) ^ l * ∑ i ∈ Finset.range 20, (Nat.choose 51 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 51 19 hl
 
 theorem res_1_52 (l : ℕ) (hl : 0 < l) :
     (21 : ℕ) ^ l * ∑ i ∈ Finset.range 21, (Nat.choose 52 i * 1 ^ i) ^ l <
-      ((1 + 1) * 20) ^ l * ∑ i ∈ Finset.range 20, (Nat.choose 52 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 52 19 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 20) ^ l * ∑ i ∈ Finset.range 20, (Nat.choose 52 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 52 19 hl
 
 theorem res_1_53 (l : ℕ) (hl : 0 < l) :
     (21 : ℕ) ^ l * ∑ i ∈ Finset.range 21, (Nat.choose 53 i * 1 ^ i) ^ l <
       ((1 + 1) * 20) ^ l * ∑ i ∈ Finset.range 20, (Nat.choose 53 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 53 19 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 53 19 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1150,19 +1146,19 @@ theorem res_1_53 (l : ℕ) (hl : 0 < l) :
 
 theorem res_1_54 (l : ℕ) (hl : 0 < l) :
     (22 : ℕ) ^ l * ∑ i ∈ Finset.range 22, (Nat.choose 54 i * 1 ^ i) ^ l <
-      ((1 + 1) * 21) ^ l * ∑ i ∈ Finset.range 21, (Nat.choose 54 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 54 20 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 21) ^ l * ∑ i ∈ Finset.range 21, (Nat.choose 54 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 54 20 hl
 
 theorem res_1_55 (l : ℕ) (hl : 0 < l) :
     (22 : ℕ) ^ l * ∑ i ∈ Finset.range 22, (Nat.choose 55 i * 1 ^ i) ^ l <
-      ((1 + 1) * 21) ^ l * ∑ i ∈ Finset.range 21, (Nat.choose 55 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 55 20 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 21) ^ l * ∑ i ∈ Finset.range 21, (Nat.choose 55 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 55 20 hl
 
 theorem res_1_56 (l : ℕ) (hl : 0 < l) :
     (22 : ℕ) ^ l * ∑ i ∈ Finset.range 22, (Nat.choose 56 i * 1 ^ i) ^ l <
       ((1 + 1) * 21) ^ l * ∑ i ∈ Finset.range 21, (Nat.choose 56 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 56 20 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 56 20 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1171,19 +1167,19 @@ theorem res_1_56 (l : ℕ) (hl : 0 < l) :
 
 theorem res_1_57 (l : ℕ) (hl : 0 < l) :
     (23 : ℕ) ^ l * ∑ i ∈ Finset.range 23, (Nat.choose 57 i * 1 ^ i) ^ l <
-      ((1 + 1) * 22) ^ l * ∑ i ∈ Finset.range 22, (Nat.choose 57 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 57 21 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 22) ^ l * ∑ i ∈ Finset.range 22, (Nat.choose 57 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 57 21 hl
 
 theorem res_1_58 (l : ℕ) (hl : 0 < l) :
     (23 : ℕ) ^ l * ∑ i ∈ Finset.range 23, (Nat.choose 58 i * 1 ^ i) ^ l <
-      ((1 + 1) * 22) ^ l * ∑ i ∈ Finset.range 22, (Nat.choose 58 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 58 21 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 22) ^ l * ∑ i ∈ Finset.range 22, (Nat.choose 58 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 58 21 hl
 
 theorem res_1_59 (l : ℕ) (hl : 0 < l) :
     (23 : ℕ) ^ l * ∑ i ∈ Finset.range 23, (Nat.choose 59 i * 1 ^ i) ^ l <
       ((1 + 1) * 22) ^ l * ∑ i ∈ Finset.range 22, (Nat.choose 59 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 59 21 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 59 21 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1192,19 +1188,19 @@ theorem res_1_59 (l : ℕ) (hl : 0 < l) :
 
 theorem res_1_60 (l : ℕ) (hl : 0 < l) :
     (24 : ℕ) ^ l * ∑ i ∈ Finset.range 24, (Nat.choose 60 i * 1 ^ i) ^ l <
-      ((1 + 1) * 23) ^ l * ∑ i ∈ Finset.range 23, (Nat.choose 60 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 60 22 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 23) ^ l * ∑ i ∈ Finset.range 23, (Nat.choose 60 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 60 22 hl
 
 theorem res_1_61 (l : ℕ) (hl : 0 < l) :
     (24 : ℕ) ^ l * ∑ i ∈ Finset.range 24, (Nat.choose 61 i * 1 ^ i) ^ l <
-      ((1 + 1) * 23) ^ l * ∑ i ∈ Finset.range 23, (Nat.choose 61 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 61 22 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 23) ^ l * ∑ i ∈ Finset.range 23, (Nat.choose 61 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 61 22 hl
 
 theorem res_1_62 (l : ℕ) (hl : 0 < l) :
     (24 : ℕ) ^ l * ∑ i ∈ Finset.range 24, (Nat.choose 62 i * 1 ^ i) ^ l <
       ((1 + 1) * 23) ^ l * ∑ i ∈ Finset.range 23, (Nat.choose 62 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 62 22 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 62 22 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1213,19 +1209,19 @@ theorem res_1_62 (l : ℕ) (hl : 0 < l) :
 
 theorem res_1_63 (l : ℕ) (hl : 0 < l) :
     (25 : ℕ) ^ l * ∑ i ∈ Finset.range 25, (Nat.choose 63 i * 1 ^ i) ^ l <
-      ((1 + 1) * 24) ^ l * ∑ i ∈ Finset.range 24, (Nat.choose 63 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 63 23 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 24) ^ l * ∑ i ∈ Finset.range 24, (Nat.choose 63 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 63 23 hl
 
 theorem res_1_64 (l : ℕ) (hl : 0 < l) :
     (25 : ℕ) ^ l * ∑ i ∈ Finset.range 25, (Nat.choose 64 i * 1 ^ i) ^ l <
-      ((1 + 1) * 24) ^ l * ∑ i ∈ Finset.range 24, (Nat.choose 64 i * 1 ^ i) ^ l := by
-  exact base_frac_k l 1 1 64 23 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 1) * 24) ^ l * ∑ i ∈ Finset.range 24, (Nat.choose 64 i * 1 ^ i) ^ l :=
+  base_frac_k l 1 1 64 23 hl
 
 theorem res_1_65 (l : ℕ) (hl : 0 < l) :
     (25 : ℕ) ^ l * ∑ i ∈ Finset.range 25, (Nat.choose 65 i * 1 ^ i) ^ l <
       ((1 + 1) * 24) ^ l * ∑ i ∈ Finset.range 24, (Nat.choose 65 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 1 65 23 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 1 65 23 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1234,39 +1230,34 @@ theorem res_1_65 (l : ℕ) (hl : 0 < l) :
 
 theorem res_2_5 (l : ℕ) (hl : 0 < l) :
     (5 : ℕ) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 5 i * 2 ^ i) ^ l <
-      ((1 + 2) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 2 ^ i) ^ l := by
-  exact base_B l 2 5 2 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 2) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 2 ^ i) ^ l :=
+  base_B l 2 5 2 hl
 
 theorem res_2_6 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 6 i * 2 ^ i) ^ l <
-      ((1 + 2) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 2 ^ i) ^ l := by
-  exact base_B l 2 6 3 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 2) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 2 ^ i) ^ l :=
+  base_B l 2 6 3 hl
 
 theorem res_2_7 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 7 i * 2 ^ i) ^ l <
-      ((1 + 2) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 2 ^ i) ^ l := by
-  exact base_B l 2 7 3 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 2) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 2 ^ i) ^ l :=
+  base_B l 2 7 3 hl
 
 theorem res_2_8 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 8 i * 2 ^ i) ^ l <
-      ((1 + 2) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 2 ^ i) ^ l := by
-  exact base_B l 2 8 4 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 2) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 2 ^ i) ^ l :=
+  base_B l 2 8 4 hl
 
 theorem res_2_9 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 9 i * 2 ^ i) ^ l <
-      ((1 + 2) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 2 ^ i) ^ l := by
-  exact base_B l 2 9 4 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 2) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 2 ^ i) ^ l :=
+  base_B l 2 9 4 hl
 
 theorem res_2_10 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 2 ^ i) ^ l <
       ((1 + 2) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 10 i * 2 ^ i) ^ l := by
   by_cases hk : 4 ≤ l
-  · exact base_frac_k l 4 2 10 5 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 4 2 10 5 hk
   · have hlt : l < 4 := by omega
     interval_cases l
     all_goals
@@ -1275,15 +1266,14 @@ theorem res_2_10 (l : ℕ) (hl : 0 < l) :
 
 theorem res_2_11 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 11 i * 2 ^ i) ^ l <
-      ((1 + 2) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 2 ^ i) ^ l := by
-  exact base_B l 2 11 5 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 2) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 2 ^ i) ^ l :=
+  base_B l 2 11 5 hl
 
 theorem res_2_12 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 2 ^ i) ^ l <
       ((1 + 2) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 12 i * 2 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 2 12 6 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 2 12 6 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1294,7 +1284,7 @@ theorem res_2_13 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 13 i * 2 ^ i) ^ l <
       ((1 + 2) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 2 ^ i) ^ l := by
   by_cases hk : 3 ≤ l
-  · exact base_frac_k l 3 2 13 7 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 3 2 13 7 hk
   · have hlt : l < 3 := by omega
     interval_cases l
     all_goals
@@ -1305,7 +1295,7 @@ theorem res_2_14 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 14 i * 2 ^ i) ^ l <
       ((1 + 2) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 14 i * 2 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 2 14 7 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 2 14 7 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1316,7 +1306,7 @@ theorem res_2_15 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 2 ^ i) ^ l <
       ((1 + 2) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 15 i * 2 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 2 15 7 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 2 15 7 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1327,7 +1317,7 @@ theorem res_2_16 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 16 i * 2 ^ i) ^ l <
       ((1 + 2) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 16 i * 2 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 2 16 8 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 2 16 8 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1336,33 +1326,29 @@ theorem res_2_16 (l : ℕ) (hl : 0 < l) :
 
 theorem res_3_5 (l : ℕ) (hl : 0 < l) :
     (5 : ℕ) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 5 i * 3 ^ i) ^ l <
-      ((1 + 3) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 3 ^ i) ^ l := by
-  exact base_B l 3 5 2 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 3) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 3 ^ i) ^ l :=
+  base_B l 3 5 2 hl
 
 theorem res_3_6 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 6 i * 3 ^ i) ^ l <
-      ((1 + 3) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 3 ^ i) ^ l := by
-  exact base_B l 3 6 3 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 3) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 3 ^ i) ^ l :=
+  base_B l 3 6 3 hl
 
 theorem res_3_7 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 7 i * 3 ^ i) ^ l <
-      ((1 + 3) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 3 ^ i) ^ l := by
-  exact base_B l 3 7 3 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 3) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 3 ^ i) ^ l :=
+  base_B l 3 7 3 hl
 
 theorem res_3_8 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 8 i * 3 ^ i) ^ l <
-      ((1 + 3) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 3 ^ i) ^ l := by
-  exact base_B l 3 8 4 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 3) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 3 ^ i) ^ l :=
+  base_B l 3 8 4 hl
 
 theorem res_3_9 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 9 i * 3 ^ i) ^ l <
       ((1 + 3) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 3 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 3 9 5 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 3 9 5 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1373,7 +1359,7 @@ theorem res_3_10 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 10 i * 3 ^ i) ^ l <
       ((1 + 3) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 3 ^ i) ^ l := by
   by_cases hk : 3 ≤ l
-  · exact base_frac_k l 3 3 10 6 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 3 3 10 6 hk
   · have hlt : l < 3 := by omega
     interval_cases l
     all_goals
@@ -1382,51 +1368,49 @@ theorem res_3_10 (l : ℕ) (hl : 0 < l) :
 
 theorem res_3_11 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 11 i * 3 ^ i) ^ l <
-      ((1 + 3) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 3 ^ i) ^ l := by
-  exact base_frac_k l 1 3 11 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 3) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 3 ^ i) ^ l :=
+  base_frac_k l 1 3 11 6 hl
 
 theorem res_3_12 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 3 ^ i) ^ l <
-      ((1 + 3) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 12 i * 3 ^ i) ^ l := by
-  exact base_frac_k l 1 3 12 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 3) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 12 i * 3 ^ i) ^ l :=
+  base_frac_k l 1 3 12 6 hl
 
 theorem res_3_13 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 13 i * 3 ^ i) ^ l <
-      ((1 + 3) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 3 ^ i) ^ l := by
-  exact base_frac_k l 1 3 13 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 3) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 3 ^ i) ^ l :=
+  base_frac_k l 1 3 13 7 hl
 
 theorem res_3_14 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 14 i * 3 ^ i) ^ l <
-      ((1 + 3) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 14 i * 3 ^ i) ^ l := by
-  exact base_frac_k l 1 3 14 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 3) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 14 i * 3 ^ i) ^ l :=
+  base_frac_k l 1 3 14 7 hl
 
 theorem res_3_15 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 15 i * 3 ^ i) ^ l <
-      ((1 + 3) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 3 ^ i) ^ l := by
-  exact base_frac_k l 1 3 15 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 3) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 3 ^ i) ^ l :=
+  base_frac_k l 1 3 15 8 hl
 
 theorem res_3_16 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 16 i * 3 ^ i) ^ l <
-      ((1 + 3) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 16 i * 3 ^ i) ^ l := by
-  exact base_frac_k l 1 3 16 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 3) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 16 i * 3 ^ i) ^ l :=
+  base_frac_k l 1 3 16 8 hl
 
 theorem res_4_5 (l : ℕ) (hl : 0 < l) :
     (5 : ℕ) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 5 i * 4 ^ i) ^ l <
-      ((1 + 4) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 4 ^ i) ^ l := by
-  exact base_B l 4 5 2 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 4) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 4 ^ i) ^ l :=
+  base_B l 4 5 2 hl
 
 theorem res_4_6 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 6 i * 4 ^ i) ^ l <
-      ((1 + 4) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 4 ^ i) ^ l := by
-  exact base_B l 4 6 3 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 4) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 4 ^ i) ^ l :=
+  base_B l 4 6 3 hl
 
 theorem res_4_7 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 7 i * 4 ^ i) ^ l <
       ((1 + 4) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 4 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 4 7 4 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 4 7 4 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1437,7 +1421,7 @@ theorem res_4_8 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 8 i * 4 ^ i) ^ l <
       ((1 + 4) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 4 ^ i) ^ l := by
   by_cases hk : 3 ≤ l
-  · exact base_frac_k l 3 4 8 5 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 3 4 8 5 hk
   · have hlt : l < 3 := by omega
     interval_cases l
     all_goals
@@ -1446,61 +1430,59 @@ theorem res_4_8 (l : ℕ) (hl : 0 < l) :
 
 theorem res_4_9 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 9 i * 4 ^ i) ^ l <
-      ((1 + 4) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 4 ^ i) ^ l := by
-  exact base_frac_k l 1 4 9 5 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 4) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 4 ^ i) ^ l :=
+  base_frac_k l 1 4 9 5 hl
 
 theorem res_4_10 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 10 i * 4 ^ i) ^ l <
-      ((1 + 4) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 4 ^ i) ^ l := by
-  exact base_frac_k l 1 4 10 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 4) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 4 ^ i) ^ l :=
+  base_frac_k l 1 4 10 6 hl
 
 theorem res_4_11 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 11 i * 4 ^ i) ^ l <
-      ((1 + 4) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 4 ^ i) ^ l := by
-  exact base_frac_k l 1 4 11 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 4) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 4 ^ i) ^ l :=
+  base_frac_k l 1 4 11 6 hl
 
 theorem res_4_12 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 12 i * 4 ^ i) ^ l <
-      ((1 + 4) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 4 ^ i) ^ l := by
-  exact base_frac_k l 1 4 12 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 4) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 4 ^ i) ^ l :=
+  base_frac_k l 1 4 12 7 hl
 
 theorem res_4_13 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 13 i * 4 ^ i) ^ l <
-      ((1 + 4) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 4 ^ i) ^ l := by
-  exact base_frac_k l 1 4 13 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 4) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 4 ^ i) ^ l :=
+  base_frac_k l 1 4 13 7 hl
 
 theorem res_4_14 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 14 i * 4 ^ i) ^ l <
-      ((1 + 4) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 14 i * 4 ^ i) ^ l := by
-  exact base_frac_k l 1 4 14 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 4) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 14 i * 4 ^ i) ^ l :=
+  base_frac_k l 1 4 14 7 hl
 
 theorem res_4_15 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 15 i * 4 ^ i) ^ l <
-      ((1 + 4) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 4 ^ i) ^ l := by
-  exact base_frac_k l 1 4 15 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 4) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 4 ^ i) ^ l :=
+  base_frac_k l 1 4 15 8 hl
 
 theorem res_4_16 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 16 i * 4 ^ i) ^ l <
-      ((1 + 4) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 16 i * 4 ^ i) ^ l := by
-  exact base_frac_k l 1 4 16 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 4) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 16 i * 4 ^ i) ^ l :=
+  base_frac_k l 1 4 16 8 hl
 
 theorem res_5_5 (l : ℕ) (hl : 0 < l) :
     (5 : ℕ) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 5 i * 5 ^ i) ^ l <
-      ((1 + 5) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 5 ^ i) ^ l := by
-  exact base_B l 5 5 2 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 5) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 5 ^ i) ^ l :=
+  base_B l 5 5 2 hl
 
 theorem res_5_6 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 6 i * 5 ^ i) ^ l <
-      ((1 + 5) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 5 ^ i) ^ l := by
-  exact base_B l 5 6 3 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 5) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 5 ^ i) ^ l :=
+  base_B l 5 6 3 hl
 
 theorem res_5_7 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 7 i * 5 ^ i) ^ l <
       ((1 + 5) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 5 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 5 7 4 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 5 7 4 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1509,54 +1491,54 @@ theorem res_5_7 (l : ℕ) (hl : 0 < l) :
 
 theorem res_5_8 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 8 i * 5 ^ i) ^ l <
-      ((1 + 5) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 5 ^ i) ^ l := by
-  exact base_frac_k l 1 5 8 5 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 5) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 5 ^ i) ^ l :=
+  base_frac_k l 1 5 8 5 hl
 
 theorem res_5_9 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 9 i * 5 ^ i) ^ l <
-      ((1 + 5) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 5 ^ i) ^ l := by
-  exact base_frac_k l 1 5 9 5 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 5) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 5 ^ i) ^ l :=
+  base_frac_k l 1 5 9 5 hl
 
 theorem res_5_10 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 10 i * 5 ^ i) ^ l <
-      ((1 + 5) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 5 ^ i) ^ l := by
-  exact base_frac_k l 1 5 10 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 5) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 5 ^ i) ^ l :=
+  base_frac_k l 1 5 10 6 hl
 
 theorem res_5_11 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 11 i * 5 ^ i) ^ l <
-      ((1 + 5) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 5 ^ i) ^ l := by
-  exact base_frac_k l 1 5 11 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 5) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 5 ^ i) ^ l :=
+  base_frac_k l 1 5 11 6 hl
 
 theorem res_5_12 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 12 i * 5 ^ i) ^ l <
-      ((1 + 5) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 5 ^ i) ^ l := by
-  exact base_frac_k l 1 5 12 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 5) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 5 ^ i) ^ l :=
+  base_frac_k l 1 5 12 7 hl
 
 theorem res_5_13 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 13 i * 5 ^ i) ^ l <
-      ((1 + 5) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 5 ^ i) ^ l := by
-  exact base_frac_k l 1 5 13 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 5) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 5 ^ i) ^ l :=
+  base_frac_k l 1 5 13 7 hl
 
 theorem res_5_14 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 14 i * 5 ^ i) ^ l <
-      ((1 + 5) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 14 i * 5 ^ i) ^ l := by
-  exact base_frac_k l 1 5 14 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 5) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 14 i * 5 ^ i) ^ l :=
+  base_frac_k l 1 5 14 8 hl
 
 theorem res_5_15 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 15 i * 5 ^ i) ^ l <
-      ((1 + 5) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 5 ^ i) ^ l := by
-  exact base_frac_k l 1 5 15 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 5) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 5 ^ i) ^ l :=
+  base_frac_k l 1 5 15 8 hl
 
 theorem res_5_16 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 16 i * 5 ^ i) ^ l <
-      ((1 + 5) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 16 i * 5 ^ i) ^ l := by
-  exact base_frac_k l 1 5 16 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 5) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 16 i * 5 ^ i) ^ l :=
+  base_frac_k l 1 5 16 8 hl
 
 theorem res_6_5 (l : ℕ) (hl : 0 < l) :
     (5 : ℕ) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 5 i * 6 ^ i) ^ l <
       ((1 + 6) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 6 ^ i) ^ l := by
   by_cases hk : 3 ≤ l
-  · exact base_frac_k l 3 6 5 3 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 3 6 5 3 hk
   · have hlt : l < 3 := by omega
     interval_cases l
     all_goals
@@ -1565,65 +1547,64 @@ theorem res_6_5 (l : ℕ) (hl : 0 < l) :
 
 theorem res_6_6 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 6 i * 6 ^ i) ^ l <
-      ((1 + 6) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 6 ^ i) ^ l := by
-  exact base_B l 6 6 3 hl (by norm_num)
-    (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+      ((1 + 6) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 6 ^ i) ^ l :=
+  base_B l 6 6 3 hl
 
 theorem res_6_7 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 7 i * 6 ^ i) ^ l <
-      ((1 + 6) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 6 ^ i) ^ l := by
-  exact base_frac_k l 1 6 7 4 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 6) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 6 ^ i) ^ l :=
+  base_frac_k l 1 6 7 4 hl
 
 theorem res_6_8 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 8 i * 6 ^ i) ^ l <
-      ((1 + 6) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 6 ^ i) ^ l := by
-  exact base_frac_k l 1 6 8 5 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 6) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 6 ^ i) ^ l :=
+  base_frac_k l 1 6 8 5 hl
 
 theorem res_6_9 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 9 i * 6 ^ i) ^ l <
-      ((1 + 6) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 6 ^ i) ^ l := by
-  exact base_frac_k l 1 6 9 5 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 6) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 6 ^ i) ^ l :=
+  base_frac_k l 1 6 9 5 hl
 
 theorem res_6_10 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 10 i * 6 ^ i) ^ l <
-      ((1 + 6) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 6 ^ i) ^ l := by
-  exact base_frac_k l 1 6 10 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 6) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 6 ^ i) ^ l :=
+  base_frac_k l 1 6 10 6 hl
 
 theorem res_6_11 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 11 i * 6 ^ i) ^ l <
-      ((1 + 6) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 6 ^ i) ^ l := by
-  exact base_frac_k l 1 6 11 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 6) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 6 ^ i) ^ l :=
+  base_frac_k l 1 6 11 6 hl
 
 theorem res_6_12 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 12 i * 6 ^ i) ^ l <
-      ((1 + 6) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 6 ^ i) ^ l := by
-  exact base_frac_k l 1 6 12 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 6) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 6 ^ i) ^ l :=
+  base_frac_k l 1 6 12 7 hl
 
 theorem res_6_13 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 13 i * 6 ^ i) ^ l <
-      ((1 + 6) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 6 ^ i) ^ l := by
-  exact base_frac_k l 1 6 13 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 6) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 6 ^ i) ^ l :=
+  base_frac_k l 1 6 13 7 hl
 
 theorem res_6_14 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 14 i * 6 ^ i) ^ l <
-      ((1 + 6) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 14 i * 6 ^ i) ^ l := by
-  exact base_frac_k l 1 6 14 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 6) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 14 i * 6 ^ i) ^ l :=
+  base_frac_k l 1 6 14 8 hl
 
 theorem res_6_15 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 15 i * 6 ^ i) ^ l <
-      ((1 + 6) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 6 ^ i) ^ l := by
-  exact base_frac_k l 1 6 15 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 6) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 6 ^ i) ^ l :=
+  base_frac_k l 1 6 15 8 hl
 
 theorem res_6_16 (l : ℕ) (hl : 0 < l) :
     (11 : ℕ) ^ l * ∑ i ∈ Finset.range 11, (Nat.choose 16 i * 6 ^ i) ^ l <
-      ((1 + 6) * 10) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 16 i * 6 ^ i) ^ l := by
-  exact base_frac_k l 1 6 16 9 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 6) * 10) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 16 i * 6 ^ i) ^ l :=
+  base_frac_k l 1 6 16 9 hl
 
 theorem res_7_5 (l : ℕ) (hl : 0 < l) :
     (5 : ℕ) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 5 i * 7 ^ i) ^ l <
       ((1 + 7) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 7 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 7 5 3 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 7 5 3 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1634,7 +1615,7 @@ theorem res_7_6 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 6 i * 7 ^ i) ^ l <
       ((1 + 7) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 7 ^ i) ^ l := by
   by_cases hk : 3 ≤ l
-  · exact base_frac_k l 3 7 6 4 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 3 7 6 4 hk
   · have hlt : l < 3 := by omega
     interval_cases l
     all_goals
@@ -1643,59 +1624,59 @@ theorem res_7_6 (l : ℕ) (hl : 0 < l) :
 
 theorem res_7_7 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 7 i * 7 ^ i) ^ l <
-      ((1 + 7) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 7 ^ i) ^ l := by
-  exact base_frac_k l 1 7 7 4 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 7) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 7 ^ i) ^ l :=
+  base_frac_k l 1 7 7 4 hl
 
 theorem res_7_8 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 8 i * 7 ^ i) ^ l <
-      ((1 + 7) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 7 ^ i) ^ l := by
-  exact base_frac_k l 1 7 8 5 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 7) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 7 ^ i) ^ l :=
+  base_frac_k l 1 7 8 5 hl
 
 theorem res_7_9 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 9 i * 7 ^ i) ^ l <
-      ((1 + 7) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 7 ^ i) ^ l := by
-  exact base_frac_k l 1 7 9 5 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 7) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 7 ^ i) ^ l :=
+  base_frac_k l 1 7 9 5 hl
 
 theorem res_7_10 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 10 i * 7 ^ i) ^ l <
-      ((1 + 7) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 7 ^ i) ^ l := by
-  exact base_frac_k l 1 7 10 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 7) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 7 ^ i) ^ l :=
+  base_frac_k l 1 7 10 6 hl
 
 theorem res_7_11 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 11 i * 7 ^ i) ^ l <
-      ((1 + 7) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 7 ^ i) ^ l := by
-  exact base_frac_k l 1 7 11 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 7) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 7 ^ i) ^ l :=
+  base_frac_k l 1 7 11 6 hl
 
 theorem res_7_12 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 12 i * 7 ^ i) ^ l <
-      ((1 + 7) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 7 ^ i) ^ l := by
-  exact base_frac_k l 1 7 12 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 7) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 7 ^ i) ^ l :=
+  base_frac_k l 1 7 12 7 hl
 
 theorem res_7_13 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 13 i * 7 ^ i) ^ l <
-      ((1 + 7) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 7 ^ i) ^ l := by
-  exact base_frac_k l 1 7 13 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 7) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 7 ^ i) ^ l :=
+  base_frac_k l 1 7 13 7 hl
 
 theorem res_7_14 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 14 i * 7 ^ i) ^ l <
-      ((1 + 7) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 14 i * 7 ^ i) ^ l := by
-  exact base_frac_k l 1 7 14 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 7) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 14 i * 7 ^ i) ^ l :=
+  base_frac_k l 1 7 14 8 hl
 
 theorem res_7_15 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 15 i * 7 ^ i) ^ l <
-      ((1 + 7) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 7 ^ i) ^ l := by
-  exact base_frac_k l 1 7 15 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 7) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 7 ^ i) ^ l :=
+  base_frac_k l 1 7 15 8 hl
 
 theorem res_7_16 (l : ℕ) (hl : 0 < l) :
     (11 : ℕ) ^ l * ∑ i ∈ Finset.range 11, (Nat.choose 16 i * 7 ^ i) ^ l <
-      ((1 + 7) * 10) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 16 i * 7 ^ i) ^ l := by
-  exact base_frac_k l 1 7 16 9 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 7) * 10) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 16 i * 7 ^ i) ^ l :=
+  base_frac_k l 1 7 16 9 hl
 
 theorem res_8_5 (l : ℕ) (hl : 0 < l) :
     (5 : ℕ) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 5 i * 8 ^ i) ^ l <
       ((1 + 8) * 4) ^ l * ∑ i ∈ Finset.range 4, (Nat.choose 5 i * 8 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 8 5 3 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 8 5 3 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1706,7 +1687,7 @@ theorem res_8_6 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 6 i * 8 ^ i) ^ l <
       ((1 + 8) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 6 i * 8 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_frac_k l 2 8 6 4 (by norm_num) hk (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact base_frac_k l 2 8 6 4 hk
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1715,61 +1696,59 @@ theorem res_8_6 (l : ℕ) (hl : 0 < l) :
 
 theorem res_8_7 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 7 i * 8 ^ i) ^ l <
-      ((1 + 8) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 8 ^ i) ^ l := by
-  exact base_frac_k l 1 8 7 4 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 8) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 7 i * 8 ^ i) ^ l :=
+  base_frac_k l 1 8 7 4 hl
 
 theorem res_8_8 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 8 i * 8 ^ i) ^ l <
-      ((1 + 8) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 8 ^ i) ^ l := by
-  exact base_frac_k l 1 8 8 5 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 8) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 8 ^ i) ^ l :=
+  base_frac_k l 1 8 8 5 hl
 
 theorem res_8_9 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 9 i * 8 ^ i) ^ l <
-      ((1 + 8) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 8 ^ i) ^ l := by
-  exact base_frac_k l 1 8 9 5 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 8) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 9 i * 8 ^ i) ^ l :=
+  base_frac_k l 1 8 9 5 hl
 
 theorem res_8_10 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 10 i * 8 ^ i) ^ l <
-      ((1 + 8) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 8 ^ i) ^ l := by
-  exact base_frac_k l 1 8 10 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 8) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 8 ^ i) ^ l :=
+  base_frac_k l 1 8 10 6 hl
 
 theorem res_8_11 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 11 i * 8 ^ i) ^ l <
-      ((1 + 8) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 8 ^ i) ^ l := by
-  exact base_frac_k l 1 8 11 6 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 8) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 8 ^ i) ^ l :=
+  base_frac_k l 1 8 11 6 hl
 
 theorem res_8_12 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 12 i * 8 ^ i) ^ l <
-      ((1 + 8) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 8 ^ i) ^ l := by
-  exact base_frac_k l 1 8 12 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 8) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 8 ^ i) ^ l :=
+  base_frac_k l 1 8 12 7 hl
 
 theorem res_8_13 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 13 i * 8 ^ i) ^ l <
-      ((1 + 8) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 8 ^ i) ^ l := by
-  exact base_frac_k l 1 8 13 7 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 8) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 8 ^ i) ^ l :=
+  base_frac_k l 1 8 13 7 hl
 
 theorem res_8_14 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 14 i * 8 ^ i) ^ l <
-      ((1 + 8) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 14 i * 8 ^ i) ^ l := by
-  exact base_frac_k l 1 8 14 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 8) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 14 i * 8 ^ i) ^ l :=
+  base_frac_k l 1 8 14 8 hl
 
 theorem res_8_15 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 15 i * 8 ^ i) ^ l <
-      ((1 + 8) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 8 ^ i) ^ l := by
-  exact base_frac_k l 1 8 15 8 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 8) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 8 ^ i) ^ l :=
+  base_frac_k l 1 8 15 8 hl
 
 theorem res_8_16 (l : ℕ) (hl : 0 < l) :
     (11 : ℕ) ^ l * ∑ i ∈ Finset.range 11, (Nat.choose 16 i * 8 ^ i) ^ l <
-      ((1 + 8) * 10) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 16 i * 8 ^ i) ^ l := by
-  exact base_frac_k l 1 8 16 9 (by norm_num) hl (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      ((1 + 8) * 10) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 16 i * 8 ^ i) ^ l :=
+  base_frac_k l 1 8 16 9 hl
 
 theorem res_1_8 (l : ℕ) (hl : 0 < l) :
     (6 : ℕ) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 8 i * 1 ^ i) ^ l <
       ((1 + 1) * 5) ^ l * ∑ i ∈ Finset.range 5, (Nat.choose 8 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 8 3 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 8 3 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1780,9 +1759,7 @@ theorem res_1_10 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 10 i * 1 ^ i) ^ l <
       ((1 + 1) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 10 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 10 4 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 10 4 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1793,9 +1770,7 @@ theorem res_1_11 (l : ℕ) (hl : 0 < l) :
     (7 : ℕ) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 11 i * 1 ^ i) ^ l <
       ((1 + 1) * 6) ^ l * ∑ i ∈ Finset.range 6, (Nat.choose 11 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 11 4 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 11 4 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1806,9 +1781,7 @@ theorem res_1_12 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 12 i * 1 ^ i) ^ l <
       ((1 + 1) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 12 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 12 5 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 12 5 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1819,9 +1792,7 @@ theorem res_1_13 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 13 i * 1 ^ i) ^ l <
       ((1 + 1) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 13 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 13 5 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 13 5 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1832,9 +1803,7 @@ theorem res_1_14 (l : ℕ) (hl : 0 < l) :
     (8 : ℕ) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 14 i * 1 ^ i) ^ l <
       ((1 + 1) * 7) ^ l * ∑ i ∈ Finset.range 7, (Nat.choose 14 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 14 5 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 14 5 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1845,9 +1814,7 @@ theorem res_1_15 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 15 i * 1 ^ i) ^ l <
       ((1 + 1) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 15 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 15 6 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 15 6 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1858,9 +1825,7 @@ theorem res_1_16 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 16 i * 1 ^ i) ^ l <
       ((1 + 1) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 16 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 16 6 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 16 6 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1871,9 +1836,7 @@ theorem res_1_17 (l : ℕ) (hl : 0 < l) :
     (9 : ℕ) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 17 i * 1 ^ i) ^ l <
       ((1 + 1) * 8) ^ l * ∑ i ∈ Finset.range 8, (Nat.choose 17 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 17 6 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 17 6 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1884,9 +1847,7 @@ theorem res_1_18 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 18 i * 1 ^ i) ^ l <
       ((1 + 1) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 18 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 18 7 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 18 7 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1897,9 +1858,7 @@ theorem res_1_19 (l : ℕ) (hl : 0 < l) :
     (10 : ℕ) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 19 i * 1 ^ i) ^ l <
       ((1 + 1) * 9) ^ l * ∑ i ∈ Finset.range 9, (Nat.choose 19 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 19 7 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 19 7 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals
@@ -1910,9 +1869,7 @@ theorem res_1_21 (l : ℕ) (hl : 0 < l) :
     (11 : ℕ) ^ l * ∑ i ∈ Finset.range 11, (Nat.choose 21 i * 1 ^ i) ^ l <
       ((1 + 1) * 10) ^ l * ∑ i ∈ Finset.range 10, (Nat.choose 21 i * 1 ^ i) ^ l := by
   by_cases hk : 2 ≤ l
-  · exact base_Bk l 2 1 21 8 hk hl (by norm_num)
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
-      (by norm_num [Nat.choose_eq_descFactorial_div_factorial, Nat.descFactorial, Nat.factorial])
+  · exact base_Bk l 2 1 21 8 hk hl
   · have hlt : l < 2 := by omega
     interval_cases l
     all_goals

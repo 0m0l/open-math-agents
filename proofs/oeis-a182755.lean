@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a182755
 
+open OMA.S_oeis_a182755
+
 -- Problem: A182755: Expansion of (1+35*x)/(1-90*x^2).
 -- Upstream: formal-conjectures statements/oeis-a182755.lean:0 (declaration OMA.S_oeis_a182755.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
@@ -10,10 +12,8 @@ import OMAStatements.S_oeis_a182755
 -- pairs finds none. For n even (35c, 90c, 35c < 90c < h < 3150c) the same gives
 -- 126qp | 5(35q+p)(90q+p), q | 5, p | 15750, and again no pair. At h = a(n) the quotient is 130.
 
-open OMA.S_oeis_a182755 in
 theorem rec182755 (n : ℕ) : a (n + 3) = 90 * a (n + 1) := rfl
 
-open OMA.S_oeis_a182755 in
 theorem odd182755 (k : ℕ) : a (2 * k + 1) = 90 ^ k := by
   induction k with
   | zero => rfl
@@ -21,7 +21,6 @@ theorem odd182755 (k : ℕ) : a (2 * k + 1) = 90 ^ k := by
     rw [show 2 * (k + 1) + 1 = 2 * k + 3 by ring, rec182755, ih]
     ring
 
-open OMA.S_oeis_a182755 in
 theorem even182755 (k : ℕ) : a (2 * k + 2) = 35 * 90 ^ k := by
   induction k with
   | zero => rfl
@@ -29,6 +28,13 @@ theorem even182755 (k : ℕ) : a (2 * k + 2) = 35 * 90 ^ k := by
     rw [show 2 * (k + 1) + 2 = 2 * k + 1 + 3 by ring, rec182755,
       show 2 * k + 1 + 1 = 2 * k + 2 by ring, ih]
     ring
+
+theorem split182755 (c h : ℕ) (hc : 0 < c) :
+    ∃ g p q : ℕ, 0 < g ∧ Nat.Coprime p q ∧ h = p * g ∧ c = q * g := by
+  have hg := Nat.gcd_pos_of_pos_right h hc
+  exact ⟨Nat.gcd h c, h / Nat.gcd h c, c / Nat.gcd h c, hg, Nat.coprime_div_gcd_div_gcd hg,
+    (Nat.div_mul_cancel (Nat.gcd_dvd_left h c)).symm,
+    (Nat.div_mul_cancel (Nat.gcd_dvd_right h c)).symm⟩
 
 theorem finA182755 : ∀ q ∈ Nat.divisors 36, ∀ p ∈ Nat.divisors 1260,
     35 * q < p → p < 90 * q → ¬ (35 * q * p ∣ 36 * (q + p) * (35 * q + p)) := by
@@ -40,21 +46,10 @@ theorem finB182755 : ∀ q ∈ Nat.divisors 5, ∀ p ∈ Nat.divisors 15750,
 
 theorem keyA182755 (c h : ℕ) (hc : 0 < c) (h1 : 35 * c < h) (h2 : h < 90 * c)
     (hd : c * (35 * c) * h ∣ (c + 35 * c) * (c + h) * (35 * c + h)) : False := by
-  obtain ⟨g, p, q, hg, hcop, rfl, rfl⟩ :
-      ∃ g p q : ℕ, 0 < g ∧ Nat.Coprime p q ∧ h = p * g ∧ c = q * g :=
-    ⟨Nat.gcd h c, h / Nat.gcd h c, c / Nat.gcd h c, Nat.gcd_pos_of_pos_right h hc,
-      Nat.coprime_div_gcd_div_gcd (Nat.gcd_pos_of_pos_right h hc),
-      (Nat.div_mul_cancel (Nat.gcd_dvd_left h c)).symm,
-      (Nat.div_mul_cancel (Nat.gcd_dvd_right h c)).symm⟩
+  obtain ⟨g, p, q, hg, hcop, rfl, rfl⟩ := split182755 c h hc
   have hq0 : 0 < q := Nat.pos_of_ne_zero (fun h0 => by simp [h0] at hc)
-  have hl1 : 35 * q < p := by
-    by_contra hh
-    have h5 := Nat.mul_le_mul (not_lt.mp hh) (le_refl g)
-    linarith
-  have hl2 : p < 90 * q := by
-    by_contra hh
-    have h5 := Nat.mul_le_mul (not_lt.mp hh) (le_refl g)
-    linarith
+  have hl1 : 35 * q < p := (Nat.mul_lt_mul_right hg).mp (by rw [mul_assoc]; exact h1)
+  have hl2 : p < 90 * q := (Nat.mul_lt_mul_right hg).mp (by rw [mul_assoc]; exact h2)
   have e1 : q * g * (35 * (q * g)) * (p * g) = (35 * q * p) * (q * g ^ 3) := by ring
   have e2 : (q * g + 35 * (q * g)) * (q * g + p * g) * (35 * (q * g) + p * g) =
       (36 * (q + p) * (35 * q + p)) * (q * g ^ 3) := by ring
@@ -78,12 +73,7 @@ theorem keyA182755 (c h : ℕ) (hc : 0 < c) (h1 : 35 * c < h) (h2 : h < 90 * c)
 
 theorem keyB182755 (c h : ℕ) (hc : 0 < c) (h1 : 90 * c < h) (h2 : h < 90 * (35 * c))
     (hd : 35 * c * (90 * c) * h ∣ (35 * c + 90 * c) * (35 * c + h) * (90 * c + h)) : False := by
-  obtain ⟨g, p, q, hg, hcop, rfl, rfl⟩ :
-      ∃ g p q : ℕ, 0 < g ∧ Nat.Coprime p q ∧ h = p * g ∧ c = q * g :=
-    ⟨Nat.gcd h c, h / Nat.gcd h c, c / Nat.gcd h c, Nat.gcd_pos_of_pos_right h hc,
-      Nat.coprime_div_gcd_div_gcd (Nat.gcd_pos_of_pos_right h hc),
-      (Nat.div_mul_cancel (Nat.gcd_dvd_left h c)).symm,
-      (Nat.div_mul_cancel (Nat.gcd_dvd_right h c)).symm⟩
+  obtain ⟨g, p, q, hg, hcop, rfl, rfl⟩ := split182755 c h hc
   have hq0 : 0 < q := Nat.pos_of_ne_zero (fun h0 => by simp [h0] at hc)
   have hl1 : 90 * q < p := by
     by_contra hh
@@ -135,7 +125,6 @@ theorem caseB182755 (c : ℕ) (hc : 0 < c) :
   by_contra hcon
   exact keyB182755 c h hc hlt (not_le.mp hcon) hdvd
 
-open OMA.S_oeis_a182755 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a182755.main := by
   intro n hn
   obtain ⟨k, rfl | rfl⟩ : ∃ k, n = 2 * k + 3 ∨ n = 2 * k + 4 := ⟨(n - 3) / 2, by omega⟩

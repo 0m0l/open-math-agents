@@ -3,17 +3,13 @@ import Mathlib
 open OMA.S_mo_103112 MeasureTheory
 open scoped FourierTransform
 theorem OMA.solution : type_of% @OMA.S_mo_103112.main := by
-  intro β hb f hc hf cc hF hm hr
+  intro β _ f hc hf cc hF hm hr
   let m := fun q => -(symbol β q * 𝓕 f q)
   have cm : Continuous m := by
-    dsimp [m,symbol]
-    apply Continuous.neg
-    apply Continuous.mul
-    · apply Complex.continuous_ofReal.comp
-      exact continuous_abs.rpow_const (fun x => Or.inr (by positivity))
-    · exact cc
+    dsimp [m, symbol]
+    exact Continuous.neg ((Complex.continuous_ofReal.comp (continuous_abs.rpow_const fun x => Or.inr (by positivity))).mul cc)
   have hr' := hr.comp_neg
-  change Integrable (fun t : ℝ => 𝓕⁻ m (-t)) at hr'
+  change Integrable (fun t => 𝓕⁻ m (-t)) at hr'
   simp only [Real.fourierInv_eq_fourier_neg, neg_neg] at hr'
   have he : 𝓕 (riesz β f) = m := Continuous.fourier_fourierInv_eq cm hm hr'
   have nz : ∀ᵐ q : ℝ ∂volume, q ≠ 0 := by
@@ -21,7 +17,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_103112.main := by
   have ae : (fun q => 𝓕 (riesz β f) q / symbol β q) =ᵐ[volume] -(𝓕 f) := by
     filter_upwards [nz] with q hq
     rw [he]
-    change -(symbol β q * 𝓕 f q) / symbol β q = -(𝓕 f q)
+    dsimp [m]
     have hn : symbol β q ≠ 0 := by
       unfold symbol
       exact_mod_cast (Real.rpow_pos_of_pos (abs_pos.mpr hq) (2*β)).ne'
@@ -34,3 +30,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_103112.main := by
   refine ⟨H, fun a b => ?_⟩
   unfold intervalOp
   linear_combination H b - H a
+

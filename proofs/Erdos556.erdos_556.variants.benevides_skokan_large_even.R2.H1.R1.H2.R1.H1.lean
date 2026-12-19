@@ -57,23 +57,6 @@ variable {a:V} {p:G.Walk a a}
 namespace IsHamiltonianCycle
 omit [Fintype V]
 variable (b:V)
-private lemma yk (hp:p.IsHamiltonianCycle) : b ∈ p.support.tail:=by
-  classical
-  rw [← support_tail_of_not_nil p hp.not_nil]
-  exact hp.isHamiltonian_tail.mem_support b
-private lemma zj (hp:p.IsHamiltonianCycle) :
-    b ∈ p.support.dropLast:=by
-  classical
-  have hb:b ∈ p.tail.support:=by
-    simpa [support_tail_of_not_nil p hp.not_nil] using hp.yk b
-  have hb':b ∈ p.dropLast.support:=
-    (List.Perm.mem_iff (support_tail_perm_support_dropLast p)).mp hb
-  simpa [support_dropLast hp.not_nil] using hb'
-noncomputable def zf (hp:p.IsHamiltonianCycle) : G.Dart:=
-  Exists.choose <| show ∃ d ∈ p.darts,d.fst=b by
-    simpa [← Walk.map_fst_darts] using hp.zj b
-noncomputable def qk (hp:p.IsHamiltonianCycle) : V:=
-  (hp.zf b).snd
 variable {b}
 end IsHamiltonianCycle
 end Walk

@@ -6,8 +6,7 @@ namespace TotientDoubling
 open OMA.S_erdos_411 Filter
 
 private theorem from_three (l : ℕ) : g (2 ^ (l + 3) * 3) = 2 ^ (l + 5) := by
-  have hc : Nat.Coprime (2 ^ (l + 3)) 3 := (show Nat.Coprime 2 3 by decide).pow_left _
-  rw [g, Nat.totient_mul hc, Nat.totient_prime_pow Nat.prime_two (by omega),
+  rw [g, Nat.totient_mul ((show Nat.Coprime 2 3 by decide).pow_left _), Nat.totient_prime_pow Nat.prime_two (by omega),
     show Nat.totient 3 = 2 by decide, show l + 3 - 1 = l + 2 by omega]
   norm_num [pow_add]
   ring
@@ -20,12 +19,12 @@ private theorem from_power (l : ℕ) : g (2 ^ (l + 5)) = 2 ^ (l + 1 + 3) * 3 := 
 private theorem orbit (k : ℕ) :
     (∃ l : ℕ, g^[k] 24 = 2 ^ (l + 3) * 3) ∨ (∃ l : ℕ, g^[k] 24 = 2 ^ (l + 5)) := by
   induction k with
-  | zero => exact Or.inl ⟨0, by decide⟩
+  | zero => exact .inl ⟨0, rfl⟩
   | succ k ih =>
     rw [Function.iterate_succ_apply']
     rcases ih with ⟨l, h⟩ | ⟨l, h⟩
-    · exact Or.inr ⟨l, h ▸ from_three l⟩
-    · exact Or.inl ⟨l + 1, h ▸ from_power l⟩
+    · exact .inr ⟨l, h ▸ from_three l⟩
+    · exact .inl ⟨l + 1, h ▸ from_power l⟩
 
 private theorem doubles (k : ℕ) : g (g (g^[k] 24)) = 2 * g^[k] 24 := by
   rcases orbit k with ⟨l, h⟩ | ⟨l, h⟩
@@ -47,8 +46,8 @@ end TotientDoubling
 theorem OMA.disproof : ¬ (type_of% @OMA.S_erdos_411.main) := by
   intro h
   obtain ⟨_, l, p, hl, hp, he⟩ := (h 18 2 (by decide) (by decide)).1 TotientDoubling.eventual_double
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+  simp at hp
   have hp₀ : 0 < p := by omega
   have hle : l < 5 := (pow_lt_pow_iff_right₀ (by decide : 1 < 2)).1
     (((Nat.le_mul_of_pos_right _ hp₀).trans he.ge).trans_lt (by decide))
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> interval_cases l <;> norm_num at he
+  obtain rfl | rfl | rfl | rfl | rfl | rfl := hp <;> interval_cases l <;> norm_num at he

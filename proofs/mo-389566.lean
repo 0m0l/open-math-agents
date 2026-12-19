@@ -13,16 +13,11 @@ bound. Once a late period is ready, the full inequality is already secured.
 
 open OMA.S_mo_389566
 
-private theorem prefix_mono (f : ℕ → ℕ) {k n : ℕ} (h : k ≤ n) :
-    periodSum f k ≤ periodSum f n := by
-  induction h with
-  | refl => exact le_rfl
-  | step _ ih => simp only [periodSum]; omega
-
 theorem OMA.solution : type_of% @OMA.S_mo_389566.main := by
   intro n d x s y z _hn _hlast hd hbal hprod hstart
   let p := periodSum d n
   let cost := charge d y z p
+  have mono := monotone_nat_of_le_succ (f := periodSum d) fun k => by simp [periodSum]
   have balance (k : ℕ) (hk : k ≤ n) :
       periodSum d k + s k = s 0 + periodSum x k := by
     induction k with
@@ -41,9 +36,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_389566.main := by
       obtain ⟨hold, hready⟩ := ih (by omega)
       have hx := hprod k (by omega)
       have hb := balance k (by omega)
-      have hdp : periodSum d k ≤ p := prefix_mono d (by omega : k ≤ n)
+      have hdp : periodSum d k ≤ p := mono (by omega : k ≤ n)
       have hpaid : periodSum d k ≤ s 0 + periodSum cost k := by
-        rcases hold with h | h <;> omega
+        omega
       by_cases hy : y k = true
       · let extra := if z k = true then min k p - periodSum d k else 0
         have hbase : min k p ≤ s 0 + periodSum cost k + extra := by
@@ -67,7 +62,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_389566.main := by
           have hnext : min (k + 1) p = k + 1 := Nat.min_eq_left (by omega)
           simp only [periodSum, hcost, hnext]
           constructor
-          · rcases hold with h | h <;> omega
+          · omega
           · intro j hj _
             omega
         · have hcost : cost k = extra := by
@@ -83,7 +78,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_389566.main := by
       · have hx0 : x k = 0 := by simpa [hy] using hx
         simp only [periodSum, hx0, Nat.add_zero]
         constructor
-        · rcases hold with h | h <;> omega
+        · omega
         · intro j hj hjy
           have hjk : j = k := by omega
           exact (hy (hjk ▸ hjy)).elim

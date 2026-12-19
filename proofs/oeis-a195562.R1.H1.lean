@@ -1,193 +1,163 @@
 import OMAReductions.R_oeis_a195562_R1
 
--- Reused from the merged proof file proofs/oeis-a195562.lean of this repository (Apache 2.0), adapted to this step.
-import Mathlib
+open OMA.S_oeis_a195562
 
-namespace OMA.S_oeis_a195562
+theorem a195_s17 : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
+theorem a195_lo : 4 < Real.sqrt 17 := by
+  rw [show (4:ℝ) = Real.sqrt 16 by rw [show (16:ℝ) = 4^2 by norm_num, Real.sqrt_sq (by norm_num)]]
+  exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+theorem a195_hi : Real.sqrt 17 < 5 := by
+  rw [show (5:ℝ) = Real.sqrt 25 by rw [show (25:ℝ) = 5^2 by norm_num, Real.sqrt_sq (by norm_num)]]
+  exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
 
-def Sstep (q : ℕ) (p : ℕ × ℕ) : ℕ × ℕ := (q * p.1 + p.2, p.1)
+theorem a195_c0 (n : ℕ) : conv ((1 + Real.sqrt 17) / 4) (n+1) =
+    ((conv ((3 + Real.sqrt 17) / 2) n).1 + (conv ((3 + Real.sqrt 17) / 2) n).2,
+      (conv ((3 + Real.sqrt 17) / 2) n).1) := by
+  rw [conv]
+  have hf : ⌊(1 + Real.sqrt 17) / 4⌋₊ = 1 := by
+    rw [Nat.floor_eq_iff (by linarith [a195_lo])]
+    constructor <;> push_cast <;> linarith [a195_lo, a195_hi]
+  have hi : ((1 + Real.sqrt 17) / 4 - ((1:ℕ):ℝ))⁻¹ = (3 + Real.sqrt 17) / 2 := by
+    apply inv_eq_of_mul_eq_one_right
+    push_cast
+    nlinarith [a195_s17]
+  simp only [hf, hi, one_mul]
 
-def S (q0 q1 q2 : ℕ) : ℕ → (ℕ × ℕ) × (ℕ × ℕ) × (ℕ × ℕ)
-  | 0 => ((1, 0), (1, 0), (1, 0))
-  | n + 1 => (Sstep q0 (S q0 q1 q2 n).2.1, Sstep q1 (S q0 q1 q2 n).2.2, Sstep q2 (S q0 q1 q2 n).1)
+theorem a195_c1 (n : ℕ) : conv ((3 + Real.sqrt 17) / 2) (n+1) =
+    (3 * (conv ((3 + Real.sqrt 17) / 4) n).1 + (conv ((3 + Real.sqrt 17) / 4) n).2,
+      (conv ((3 + Real.sqrt 17) / 4) n).1) := by
+  rw [conv]
+  have hf : ⌊(3 + Real.sqrt 17) / 2⌋₊ = 3 := by
+    rw [Nat.floor_eq_iff (by linarith [a195_lo])]
+    constructor <;> push_cast <;> linarith [a195_lo, a195_hi]
+  have hi : ((3 + Real.sqrt 17) / 2 - ((3:ℕ):ℝ))⁻¹ = (3 + Real.sqrt 17) / 4 := by
+    apply inv_eq_of_mul_eq_one_right
+    push_cast
+    nlinarith [a195_s17]
+  simp only [hf, hi]
 
-lemma conv_S (x0 x1 x2 : ℝ) (q0 q1 q2 : ℕ) (f0 : ⌊x0⌋₊ = q0) (f1 : ⌊x1⌋₊ = q1)
-    (f2 : ⌊x2⌋₊ = q2) (r0 : (x0 - (⌊x0⌋₊ : ℝ))⁻¹ = x1) (r1 : (x1 - (⌊x1⌋₊ : ℝ))⁻¹ = x2)
-    (r2 : (x2 - (⌊x2⌋₊ : ℝ))⁻¹ = x0) :
-    ∀ n, conv x0 n = (S q0 q1 q2 n).1 ∧ conv x1 n = (S q0 q1 q2 n).2.1 ∧
-      conv x2 n = (S q0 q1 q2 n).2.2 := by
-  intro n
-  induction n with
-  | zero => simp [conv, S]
-  | succ n ih =>
-    obtain ⟨h0, h1, h2⟩ := ih
-    refine ⟨?_, ?_, ?_⟩
-    · rw [conv, r0, h1, f0]; simp [S, Sstep]
-    · rw [conv, r1, h2, f1]; simp [S, Sstep]
-    · rw [conv, r2, h0, f2]; simp [S, Sstep]
+theorem a195_c2 (n : ℕ) : conv ((3 + Real.sqrt 17) / 4) (n+1) =
+    ((conv ((1 + Real.sqrt 17) / 4) n).1 + (conv ((1 + Real.sqrt 17) / 4) n).2,
+      (conv ((1 + Real.sqrt 17) / 4) n).1) := by
+  rw [conv]
+  have hf : ⌊(3 + Real.sqrt 17) / 4⌋₊ = 1 := by
+    rw [Nat.floor_eq_iff (by linarith [a195_lo])]
+    constructor <;> push_cast <;> linarith [a195_lo, a195_hi]
+  have hi : ((3 + Real.sqrt 17) / 4 - ((1:ℕ):ℝ))⁻¹ = (1 + Real.sqrt 17) / 4 := by
+    apply inv_eq_of_mul_eq_one_right
+    push_cast
+    nlinarith [a195_s17]
+  simp only [hf, hi, one_mul]
 
-def Inv (p : ℕ × ℕ) : Prop := Nat.Coprime p.1 p.2 ∧ p.2 ≤ p.1
+def a195_step (p : ℕ × ℕ) : ℕ × ℕ := (5 * p.1 + 4 * p.2, 4 * p.1 + 3 * p.2)
 
-lemma Inv_step (q : ℕ) (hq : 1 ≤ q) (p : ℕ × ℕ) (h : Inv p) : Inv (Sstep q p) := by
-  obtain ⟨h1, h2⟩ := h
-  refine ⟨?_, by simp only [Sstep]; nlinarith [Nat.zero_le p.2]⟩
-  simp only [Sstep, Nat.Coprime] at h1 ⊢
-  rw [Nat.gcd_comm, add_comm, Nat.gcd_add_mul_right_right]
-  exact h1
-
-lemma S_inv (q0 q1 q2 : ℕ) (h0 : 1 ≤ q0) (h1 : 1 ≤ q1) (h2 : 1 ≤ q2) : ∀ n, Inv (S q0 q1 q2 n).1 ∧ Inv (S q0 q1 q2 n).2.1 ∧
-    Inv (S q0 q1 q2 n).2.2 := by
-  intro n
-  induction n with
-  | zero => simp [S, Inv]
-  | succ n ih =>
-    obtain ⟨i0, i1, i2⟩ := ih
-    exact ⟨Inv_step _ h0 _ i1, Inv_step _ h1 _ i2, Inv_step _ h2 _ i0⟩
-
-lemma red_eq (u v : ℕ) (cop : Nat.Coprime u v) (hle : v ≤ u) :
-    2 * (u * v) / Nat.gcd (2 * (u * v)) (u ^ 2 - v ^ 2) =
-      if (u + v) % 2 = 1 then 2 * (u * v) else u * v := by
-  have hsq : v ^ 2 ≤ u ^ 2 := Nat.pow_le_pow_left hle 2
-  have cu : Nat.Coprime u (u ^ 2 - v ^ 2) := by
-    apply Nat.eq_one_of_dvd_one
-    have h1 : Nat.gcd u (u ^ 2 - v ^ 2) ∣ u := Nat.gcd_dvd_left _ _
-    have h2 : Nat.gcd u (u ^ 2 - v ^ 2) ∣ u ^ 2 - v ^ 2 := Nat.gcd_dvd_right _ _
-    have h3 : Nat.gcd u (u ^ 2 - v ^ 2) ∣ v ^ 2 := by
-      have h4 : Nat.gcd u (u ^ 2 - v ^ 2) ∣ u ^ 2 := Dvd.dvd.pow h1 (by norm_num)
-      have := Nat.dvd_sub h4 h2
-      rwa [Nat.sub_sub_self hsq] at this
-    have h5 := Nat.dvd_gcd h1 h3
-    rwa [(cop.pow_right 2 : Nat.Coprime u (v ^ 2)).gcd_eq_one] at h5
-  have cv : Nat.Coprime v (u ^ 2 - v ^ 2) := by
-    apply Nat.eq_one_of_dvd_one
-    have h1 : Nat.gcd v (u ^ 2 - v ^ 2) ∣ v := Nat.gcd_dvd_left _ _
-    have h2 : Nat.gcd v (u ^ 2 - v ^ 2) ∣ u ^ 2 - v ^ 2 := Nat.gcd_dvd_right _ _
-    have h3 : Nat.gcd v (u ^ 2 - v ^ 2) ∣ u ^ 2 := by
-      have h4 : Nat.gcd v (u ^ 2 - v ^ 2) ∣ v ^ 2 := Dvd.dvd.pow h1 (by norm_num)
-      have := Nat.dvd_add h2 h4
-      rwa [Nat.sub_add_cancel hsq] at this
-    have h5 := Nat.dvd_gcd h1 h3
-    rwa [(cop.symm.pow_right 2 : Nat.Coprime v (u ^ 2)).gcd_eq_one] at h5
-  have cuv : Nat.Coprime (u * v) (u ^ 2 - v ^ 2) := Nat.Coprime.mul_left cu cv
-  rw [Nat.Coprime.gcd_mul_right_cancel 2 cuv]
-  have pu : u ^ 2 % 2 = u % 2 := by rw [Nat.pow_mod]; rcases Nat.mod_two_eq_zero_or_one u with h | h <;> simp [h]
-  have pv : v ^ 2 % 2 = v % 2 := by rw [Nat.pow_mod]; rcases Nat.mod_two_eq_zero_or_one v with h | h <;> simp [h]
-  by_cases hp : (u + v) % 2 = 1
-  · have hw : (u ^ 2 - v ^ 2) % 2 = 1 := by omega
-    have : Nat.gcd 2 (u ^ 2 - v ^ 2) = 1 := by rw [Nat.gcd_rec, hw]; rfl
-    rw [this, if_pos hp]; simp
-  · have hw : (u ^ 2 - v ^ 2) % 2 = 0 := by omega
-    have : Nat.gcd 2 (u ^ 2 - v ^ 2) = 2 := by rw [Nat.gcd_rec, hw]; simp
-    rw [this, if_neg hp]; omega
-
-
-lemma fl (x : ℝ) (q : ℕ) (h1 : (q : ℝ) ≤ x) (h2 : x < q + 1) : ⌊x⌋₊ = q :=
-  (Nat.floor_eq_iff (le_trans (Nat.cast_nonneg q) h1)).2 ⟨h1, h2⟩
-
-lemma conv_inst : ∀ n, conv ((1+Real.sqrt 17)/4) n = (S 1 3 1 n).1 ∧ conv ((3+Real.sqrt 17)/2) n = (S 1 3 1 n).2.1 ∧
-    conv ((3+Real.sqrt 17)/4) n = (S 1 3 1 n).2.2 := by
-  have h := Real.sq_sqrt (show (0:ℝ) ≤ 17 by norm_num)
-  have hl : (3:ℝ) < Real.sqrt 17 := by nlinarith [Real.sqrt_nonneg (17:ℝ)]
-  have hh : Real.sqrt 17 < 5 := by nlinarith [Real.sqrt_nonneg (17:ℝ)]
-  have f0 : ⌊((1+Real.sqrt 17)/4)⌋₊ = 1 := fl _ _ (by push_cast; linarith) (by push_cast; linarith)
-  have f1 : ⌊((3+Real.sqrt 17)/2)⌋₊ = 3 := fl _ _ (by push_cast; linarith) (by push_cast; linarith)
-  have f2 : ⌊((3+Real.sqrt 17)/4)⌋₊ = 1 := fl _ _ (by push_cast; linarith) (by push_cast; linarith)
-  apply conv_S _ _ _ 1 3 1 f0 f1 f2
-  · rw [f0]; apply inv_eq_of_mul_eq_one_right; push_cast; linear_combination (1/8) * h
-  · rw [f1]; apply inv_eq_of_mul_eq_one_right; push_cast; linear_combination (1/8) * h
-  · rw [f2]; apply inv_eq_of_mul_eq_one_right; push_cast; linear_combination (1/16) * h
-
-def aS (n : ℕ) : ℕ :=
-  if n = 0 then 0 else
-    (2 * ((S 1 3 1 n).1.1 * (S 1 3 1 n).1.2)) /
-      Nat.gcd (2 * ((S 1 3 1 n).1.1 * (S 1 3 1 n).1.2))
-        ((S 1 3 1 n).1.1 ^ 2 - (S 1 3 1 n).1.2 ^ 2)
-
-lemma aS_eq (n : ℕ) (hn : 1 ≤ n) :
-    aS n = if ((S 1 3 1 n).1.1 + (S 1 3 1 n).1.2) % 2 = 1 then
-      2 * ((S 1 3 1 n).1.1 * (S 1 3 1 n).1.2) else (S 1 3 1 n).1.1 * (S 1 3 1 n).1.2 := by
-  unfold aS
-  rw [if_neg (by omega)]
-  have := (S_inv 1 3 1 (by norm_num) (by norm_num) (by norm_num) n).1
-  exact red_eq _ _ this.1 this.2
-
-lemma S3 (n : ℕ) :
-    (S 1 3 1 (n + 3)).1.1 = 5 * (S 1 3 1 n).1.1 + 4 * (S 1 3 1 n).1.2 ∧
-    (S 1 3 1 (n + 3)).1.2 = 4 * (S 1 3 1 n).1.1 + 3 * (S 1 3 1 n).1.2 := by
-  simp only [S, Sstep]
+theorem a195_pair_step (n : ℕ) : pair (n + 3) = a195_step (pair n) := by
+  unfold pair
+  rw [a195_c0, a195_c1, a195_c2]
+  simp only [a195_step, Prod.mk.injEq]
   constructor <;> ring
 
-lemma par3 (n : ℕ) : ((S 1 3 1 (n + 3)).1.1 + (S 1 3 1 (n + 3)).1.2) % 2 =
-    ((S 1 3 1 n).1.1 + (S 1 3 1 n).1.2) % 2 := by
-  obtain ⟨a, b⟩ := S3 n
+theorem a195_pair0 : pair 0 = (1, 0) := by unfold pair; rw [conv] <;> norm_num
+theorem a195_pair1 : pair 1 = (1, 1) := by unfold pair; rw [a195_c0, conv] <;> norm_num
+theorem a195_pair2 : pair 2 = (4, 3) := by unfold pair; rw [a195_c0, a195_c1, conv] <;> norm_num
+
+def a195_Inv (p : ℕ × ℕ) : Prop :=
+  Nat.Coprime p.1 p.2 ∧ p.2 ≤ p.1 ∧ ((p.1 + p.2) % 2 = 1 ∨ (p.1 % 2 = 1 ∧ p.2 % 2 = 1))
+
+theorem a195_cop_step (u v : ℕ) (h : Nat.Coprime u v) : Nat.Coprime (5*u+4*v) (4*u+3*v) := by
+  set g := Nat.gcd (5*u+4*v) (4*u+3*v)
+  have h1 : g ∣ 5*u+4*v := Nat.gcd_dvd_left _ _
+  have h2 : g ∣ 4*u+3*v := Nat.gcd_dvd_right _ _
+  have hu : g ∣ u := by
+    have e : 4*(4*u+3*v) = 3*(5*u+4*v) + u := by ring
+    have := Dvd.dvd.mul_left h2 4
+    rw [e] at this
+    exact (Nat.dvd_add_right (Dvd.dvd.mul_left h1 3)).1 this
+  have hv : g ∣ v := by
+    have e : 4*(5*u+4*v) = 5*(4*u+3*v) + v := by ring
+    have := Dvd.dvd.mul_left h1 4
+    rw [e] at this
+    exact (Nat.dvd_add_right (Dvd.dvd.mul_left h2 5)).1 this
+  have := Nat.dvd_gcd hu hv
+  rw [h] at this
+  exact Nat.dvd_one.1 this
+
+theorem a195_inv_step (p : ℕ × ℕ) (h : a195_Inv p) : a195_Inv (a195_step p) := by
+  obtain ⟨hc, hle, hpar⟩ := h
+  refine ⟨a195_cop_step _ _ hc, by simp [a195_step]; omega, ?_⟩
+  simp only [a195_step]; omega
+
+theorem a195_inv_all (n : ℕ) : a195_Inv (pair n) := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ 3 ≤ n) with rfl | rfl | rfl | h
+    · rw [a195_pair0]; refine ⟨by norm_num, by norm_num, by norm_num⟩
+    · rw [a195_pair1]; refine ⟨by norm_num, by norm_num, by norm_num⟩
+    · rw [a195_pair2]; refine ⟨by norm_num, by norm_num, by norm_num⟩
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
+      rw [a195_pair_step]
+      exact a195_inv_step _ (ih m (by omega))
+
+theorem a195_cop_diff (u v : ℕ) (hc : Nat.Coprime u v) (hle : v ≤ u) :
+    Nat.Coprime (u * v) (u^2 - v^2) := by
+  have hle2 : v^2 ≤ u^2 := Nat.pow_le_pow_left hle 2
+  have h1 : Nat.Coprime (u^2) (u^2 - v^2) := (Nat.coprime_self_sub_right hle2).2 (Nat.Coprime.pow 2 2 hc)
+  have h2 : Nat.Coprime (v^2) (u^2 - v^2) := (Nat.coprime_sub_self_right hle2).2 (Nat.Coprime.pow 2 2 hc.symm)
+  apply Nat.Coprime.mul_left
+  · exact Nat.Coprime.coprime_dvd_left (dvd_pow_self u (by norm_num)) h1
+  · exact Nat.Coprime.coprime_dvd_left (dvd_pow_self v (by norm_num)) h2
+
+theorem a195_red_mixed (u v : ℕ) (hc : Nat.Coprime u v) (hle : v ≤ u) (hp : (u + v) % 2 = 1) :
+    reduced (u, v) = 2 * (u * v) := by
+  have hle2 : v^2 ≤ u^2 := Nat.pow_le_pow_left hle 2
+  have hodd : ¬ 2 ∣ u^2 - v^2 := by
+    intro h
+    rw [← even_iff_two_dvd, Nat.even_sub hle2, Nat.even_pow, Nat.even_pow, Nat.even_iff, Nat.even_iff] at h
+    simp at h
+    omega
+  have h2 : Nat.Coprime 2 (u^2 - v^2) := (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).2 hodd
+  have hg : Nat.Coprime (2 * (u * v)) (u^2 - v^2) := Nat.Coprime.mul_left h2 (a195_cop_diff u v hc hle)
+  simp only [reduced]
+  rw [hg, Nat.div_one]
+
+theorem a195_red_odd (u v : ℕ) (hc : Nat.Coprime u v) (hle : v ≤ u) (hu : u % 2 = 1) (hv : v % 2 = 1) :
+    reduced (u, v) = u * v := by
+  have hle2 : v^2 ≤ u^2 := Nat.pow_le_pow_left hle 2
+  obtain ⟨a, rfl⟩ : ∃ a, u = 2*a+1 := ⟨u/2, by omega⟩
+  obtain ⟨b, rfl⟩ : ∃ b, v = 2*b+1 := ⟨v/2, by omega⟩
+  have hX : (2*a+1)^2 - (2*b+1)^2 = 2 * (2*(a^2+a) - 2*(b^2+b)) := by
+    have : 2*(b^2 + b) ≤ 2*(a^2 + a) := by nlinarith
+    zify [this, hle2]; push_cast; ring
+  have hcop := a195_cop_diff _ _ hc hle
+  rw [hX] at hcop
+  have hc2 : Nat.Coprime ((2*a+1)*(2*b+1)) (2*(a^2+a) - 2*(b^2+b)) :=
+    Nat.Coprime.coprime_dvd_right (dvd_mul_left _ 2) hcop
+  simp only [reduced]
+  rw [hX, Nat.gcd_mul_left, hc2, mul_one]
   omega
 
-lemma rec9 (n : ℕ) (hn : 1 ≤ n) : aS (n + 9) + aS n = 65 * aS (n + 6) + 65 * aS (n + 3) := by
-  rw [aS_eq _ (by omega), aS_eq _ (by omega), aS_eq _ (by omega), aS_eq _ (by omega)]
-  obtain ⟨a3, b3⟩ := S3 n
-  obtain ⟨a6, b6⟩ := S3 (n + 3)
-  obtain ⟨a9, b9⟩ := S3 (n + 6)
-  have c3 := par3 n
-  have c6 := par3 (n + 3)
-  have c9 := par3 (n + 6)
-  have e6 : n + 3 + 3 = n + 6 := rfl
-  have e9 : n + 6 + 3 = n + 9 := rfl
-  rw [e6] at a6 b6 c6
-  rw [e9] at a9 b9 c9
-  rw [c9, c6, c3]
-  by_cases hp : ((S 1 3 1 n).1.1 + (S 1 3 1 n).1.2) % 2 = 1
-  · rw [if_pos hp, if_pos hp, if_pos hp, if_pos hp, a9, b9, a6, b6, a3, b3]; ring
-  · rw [if_neg hp, if_neg hp, if_neg hp, if_neg hp, a9, b9, a6, b6, a3, b3]; ring
-
-lemma aS_vals : aS 0 = 0 ∧ aS 1 = 1 ∧ aS 2 = 24 ∧ aS 3 = 40 ∧ aS 4 = 63 ∧ aS 5 = 1600 ∧ aS 6 = 2624 ∧ aS 7 = 4161 ∧ aS 8 = 105560 ∧ aS 9 = 173160 := by decide +kernel
-
-lemma a_eq (n : ℕ) : a n = aS n := by
-  unfold a aS
-  by_cases h : n = 0
-  · simp [h]
-  · simp only [if_neg h]
-    unfold pair reduced
-    rw [(conv_inst n).1]
-
-lemma rec_ok : recurrence := by
+theorem OMA.solution : OMA.R_oeis_a195562_R1.H1 := by
   intro n hn
-  simp only [a_eq]
-  exact rec9 n hn
-
-open PowerSeries in
-lemma gf_ok : generatingFunction := by
-  unfold generatingFunction
-  have h2 : ((X^9-65*X^6-65*X^3+1) : PowerSeries ℤ) * PowerSeries.mk (fun n => (a n : ℤ))
-      = PowerSeries.mk (fun n => (a n : ℤ)) - PowerSeries.C (65:ℤ) * (X^3 * PowerSeries.mk (fun n => (a n : ℤ)))
-        - PowerSeries.C (65:ℤ) * (X^6 * PowerSeries.mk (fun n => (a n : ℤ)))
-        + X^9 * PowerSeries.mk (fun n => (a n : ℤ)) := by
-    rw [map_ofNat PowerSeries.C 65]; ring
-  have h3 : (X * (X^6+24*X^5+40*X^4-2*X^3+40*X^2+24*X+1) : PowerSeries ℤ)
-      = X + PowerSeries.C (24:ℤ) * X^2 + PowerSeries.C (40:ℤ) * X^3 - PowerSeries.C (2:ℤ) * X^4
-        + PowerSeries.C (40:ℤ) * X^5 + PowerSeries.C (24:ℤ) * X^6 + X^7 := by
-    rw [map_ofNat PowerSeries.C 24, map_ofNat PowerSeries.C 40, map_ofNat PowerSeries.C 2]; ring
-  rw [h2, h3]
-  ext n
-  have hr := rec_ok
-  have hs := aS_vals
-  simp only [map_add, map_sub, PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul',
-    PowerSeries.coeff_X_pow, PowerSeries.coeff_X, PowerSeries.coeff_C_mul]
-  obtain ⟨s0, s1, s2, s3, s4, s5, s6, s7, s8, s9⟩ := hs
-  by_cases hn : n ≤ 9
-  · simp only [a_eq]
-    interval_cases n <;> simp [s0, s1, s2, s3, s4, s5, s6, s7, s8, s9]
-  · have h := hr (n - 9) (by omega)
-    rw [show n - 9 + 9 = n by omega, show n - 9 + 6 = n - 3 by omega, show n - 9 + 3 = n - 6 by omega] at h
-    have h' : (a n : ℤ) + a (n - 9) = 65 * a (n - 3) + 65 * a (n - 6) := by
-      have : a n + a (n - 9) = 65 * a (n - 3) + 65 * a (n - 6) := by
-        have := h; omega
-      exact_mod_cast this
-    clear s0 s1 s2 s3 s4 s5 s6 s7 s8 s9 hr h
-    split_ifs <;> omega
-
-end OMA.S_oeis_a195562
-
-theorem OMA.tgt_full : type_of% @OMA.S_oeis_a195562.main :=
-  ⟨OMA.S_oeis_a195562.rec_ok, OMA.S_oeis_a195562.gf_ok⟩
-
-theorem OMA.solution : OMA.R_oeis_a195562_R1.H1 := OMA.tgt_full.1
+  have hp3 : pair (n+3) = a195_step (pair n) := a195_pair_step n
+  have hp6 : pair (n+6) = a195_step (a195_step (pair n)) := by
+    rw [show n + 6 = (n+3)+3 by ring, a195_pair_step, hp3]
+  have hp9 : pair (n+9) = a195_step (a195_step (a195_step (pair n))) := by
+    rw [show n + 9 = (n+6)+3 by ring, a195_pair_step, hp6]
+  have ha : ∀ k, k ≠ 0 → a k = reduced (pair k) := fun k hk => by simp [a, hk]
+  rw [ha n (by omega), ha (n+3) (by omega), ha (n+6) (by omega), ha (n+9) (by omega), hp3, hp6, hp9]
+  obtain ⟨hc, hle, hpar⟩ := a195_inv_all n
+  set u := (pair n).1
+  set v := (pair n).2
+  have e : pair n = (u, v) := rfl
+  rw [e]
+  have i1 := a195_inv_step (u, v) ⟨hc, hle, hpar⟩
+  have i2 := a195_inv_step _ i1
+  have i3 := a195_inv_step _ i2
+  simp only [a195_step, a195_Inv] at i1 i2 i3 ⊢
+  rcases hpar with hm | ⟨hu, hv⟩
+  · rw [a195_red_mixed _ _ hc hle hm, a195_red_mixed _ _ i1.1 i1.2.1 (by omega),
+      a195_red_mixed _ _ i2.1 i2.2.1 (by omega), a195_red_mixed _ _ i3.1 i3.2.1 (by omega)]
+    ring
+  · rw [a195_red_odd _ _ hc hle hu hv, a195_red_odd _ _ i1.1 i1.2.1 (by omega) (by omega),
+      a195_red_odd _ _ i2.1 i2.2.1 (by omega) (by omega), a195_red_odd _ _ i3.1 i3.2.1 (by omega) (by omega)]
+    ring

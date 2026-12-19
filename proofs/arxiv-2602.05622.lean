@@ -1,122 +1,68 @@
 import OMAStatements.S_arxiv_2602_05622
 import Mathlib
 
-namespace OMA.S_arxiv_2602_05622
+namespace OMA.P_arxiv_2602_05622
 
-private lemma harmonic_le_nat (n : ℕ) : (harmonic n : ℝ) ≤ (n : ℝ) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [harmonic_succ]
-    push_cast
-    have h1 : (1 : ℝ) / ((n : ℝ) + 1) ≤ 1 := by
-      rw [div_le_one (by positivity)]
-      linarith
-    rw [one_div] at h1
-    linarith
+-- The logarithmic series times the geometric series has harmonic coefficients.
+private lemma harmonic_series {x : ℝ} (hx : 0 ≤ x) (hx' : x < 1) :
+    HasSum (fun n : ℕ => x ^ (n + 1) * (1 - x) * (harmonic (n + 1) : ℝ))
+      (-Real.log (1 - x)) := by
+  have hlog := Real.hasSum_pow_div_log_of_abs_lt_one (by rwa [abs_of_nonneg hx])
+  have hgeom := hasSum_geometric_of_lt_one hx hx'
+  have hlogNorm : Summable (fun n : ℕ => ‖x ^ (n + 1) / (n + 1)‖) := by
+    convert hlog.summable using 1
+    ext n
+    exact Real.norm_of_nonneg (by positivity)
+  have hgeomNorm : Summable (fun n : ℕ => ‖x ^ n‖) := by
+    convert hgeom.summable using 1
+    ext n
+    exact Real.norm_of_nonneg (pow_nonneg hx _)
+  have h := hasSum_sum_range_mul_of_summable_norm hlogNorm hgeomNorm
+  rw [hlog.tsum_eq, hgeom.tsum_eq] at h
+  have h' := h.mul_right (1 - x)
+  rw [mul_assoc, inv_mul_cancel₀ (sub_ne_zero.mpr hx'.ne'), mul_one] at h'
+  refine h'.congr_fun fun n => ?_
+  change x ^ (n + 1) * (1 - x) * (harmonic (n + 1) : ℝ) =
+    (∑ k ∈ Finset.range (n + 1), x ^ (k + 1) / (k + 1) * x ^ (n - k)) * (1 - x)
+  have hsum : (∑ k ∈ Finset.range (n + 1), x ^ (k + 1) / (k + 1) * x ^ (n - k)) =
+      x ^ (n + 1) * (harmonic (n + 1) : ℝ) := by
+    rw [harmonic, Rat.cast_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    have hk' := Finset.mem_range.mp hk
+    simp only [Rat.cast_inv, Rat.cast_add, Rat.cast_natCast, Rat.cast_one, Nat.cast_add,
+      Nat.cast_one]
+    have hexponent : k + 1 + (n - k) = n + 1 := by omega
+    rw [div_eq_mul_inv, mul_right_comm, ← pow_add, hexponent]
+  rw [hsum]
+  ring
 
-private lemma partial_sum_harmonic_geom (x : ℝ) (N : ℕ) :
-    ∑ n ∈ Finset.range N, x ^ (n + 1) * (1 - x) * (harmonic (n + 1) : ℝ) =
-      (∑ k ∈ Finset.range N, x ^ (k + 1) / ((k : ℝ) + 1)) - x ^ (N + 1) * (harmonic N : ℝ) := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [Finset.sum_range_succ, Finset.sum_range_succ, ih, harmonic_succ]
-    push_cast
-    rw [pow_succ (a := x) (N + 1)]
-    ring
+private lemma geometric_tail {x : ℝ} (hx : 0 ≤ x) (hx' : x < 1) :
+    HasSum (fun n : ℕ => x ^ (n + 1)) (x / (1 - x)) := by
+  simpa only [pow_succ', div_eq_mul_inv] using
+    (hasSum_geometric_of_lt_one hx hx').mul_left x
 
-private lemma hasSum_geom_harmonic {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
-    HasSum (fun n : ℕ => x ^ (n + 1) * (1 - x) * (harmonic (n + 1) : ℝ)) (-Real.log (1 - x)) := by
-  have hnonneg : ∀ n : ℕ, 0 ≤ x ^ (n + 1) * (1 - x) * (harmonic (n + 1) : ℝ) := by
-    intro n
-    have h1 : 0 ≤ (harmonic (n + 1) : ℝ) := by
-      have : (0 : ℚ) ≤ harmonic (n + 1) := by
-        unfold harmonic
-        exact Finset.sum_nonneg fun i _ => by positivity
-      exact_mod_cast this
-    have h2 : 0 ≤ 1 - x := by linarith
-    positivity
-  rw [hasSum_iff_tendsto_nat_of_nonneg hnonneg]
-  simp_rw [partial_sum_harmonic_geom]
-  have hlog : Filter.Tendsto (fun N : ℕ => ∑ k ∈ Finset.range N, x ^ (k + 1) / ((k : ℝ) + 1))
-      Filter.atTop (nhds (-Real.log (1 - x))) := by
-    have hs := Real.hasSum_pow_div_log_of_abs_lt_one (show |x| < 1 by rw [abs_of_pos hx0]; exact hx1)
-    exact hs.tendsto_sum_nat
-  have htail : Filter.Tendsto (fun N : ℕ => x ^ (N + 1) * (harmonic N : ℝ))
-      Filter.atTop (nhds 0) := by
-    refine squeeze_zero (g := fun N : ℕ => x * ((N : ℝ) * x ^ N)) ?_ ?_ ?_
-    · intro N
-      have h1 : 0 ≤ (harmonic N : ℝ) := by
-        have : (0 : ℚ) ≤ harmonic N := by
-          unfold harmonic
-          exact Finset.sum_nonneg fun i _ => by positivity
-        exact_mod_cast this
-      positivity
-    · intro N
-      have hle := harmonic_le_nat N
-      rw [pow_succ']
-      calc x * x ^ N * (harmonic N : ℝ) ≤ x * x ^ N * (N : ℝ) :=
-            mul_le_mul_of_nonneg_left hle (by positivity)
-        _ = x * ((N : ℝ) * x ^ N) := by ring
-    · have h1 : Filter.Tendsto (fun N : ℕ => (N : ℝ) * x ^ N) Filter.atTop (nhds 0) :=
-        tendsto_self_mul_const_pow_of_lt_one (le_of_lt hx0) hx1
-      simpa using h1.const_mul x
-  simpa using hlog.sub htail
+end OMA.P_arxiv_2602_05622
 
-lemma solution_aux : ∀ (p α τ : ℝ), 0 < p → p < 1 → 1 - α ≤ p → p ≤ α → α < 1 → 0 < τ →
-    HasSum (fun n : ℕ =>
-      τ * (p ^ (n + 1) * (1 - p) - (1 - p) ^ (n + 1) * p) * (harmonic (n + 1) : ℝ))
-      (τ * Real.log (p / (1 - p))) ∧
-    HasSum (fun n : ℕ => p ^ (n + 1) + (1 - p) ^ (n + 1))
-      (p / (1 - p) + (1 - p) / p) ∧
-    1 + (p / (1 - p) + (1 - p) / p) ≤ 1 + 1 / (1 - α) := by
-  intro p α τ hp0 hp1 h1αp hpα hα1 _
-  have hq0 : 0 < 1 - p := by linarith
-  have hq1 : 1 - p < 1 := by linarith
+open OMA.P_arxiv_2602_05622 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2602_05622.main := by
+  intro p α τ hp hp' hlo hhi hα _
+  have hq : 0 < 1 - p := sub_pos.mpr hp'
+  have hq' : 1 - p < 1 := by linarith
+  have hsub : 1 - (1 - p) = p := by ring
   refine ⟨?_, ?_, ?_⟩
-  · have h1 := hasSum_geom_harmonic hp0 hp1
-    have h2 := hasSum_geom_harmonic hq0 hq1
-    have hsub := (h1.sub h2).mul_left τ
-    have hfn : (fun n : ℕ => τ * (p ^ (n + 1) * (1 - p) * (harmonic (n + 1) : ℝ) -
-        (1 - p) ^ (n + 1) * (1 - (1 - p)) * (harmonic (n + 1) : ℝ))) =
-        (fun n : ℕ => τ * (p ^ (n + 1) * (1 - p) - (1 - p) ^ (n + 1) * p) * (harmonic (n + 1) : ℝ)) := by
-      ext n; ring
-    have hval : τ * (-Real.log (1 - p) - -Real.log (1 - (1 - p))) = τ * Real.log (p / (1 - p)) := by
-      rw [sub_sub_cancel, Real.log_div (ne_of_gt hp0) (ne_of_gt hq0)]
-      ring
-    rwa [hfn, hval] at hsub
-  · have hg1 : HasSum (fun n : ℕ => p ^ (n + 1)) (p / (1 - p)) := by
-      have h := (hasSum_geometric_of_lt_one (le_of_lt hp0) hp1).mul_left p
-      have hfn : (fun n : ℕ => p * p ^ n) = (fun n : ℕ => p ^ (n + 1)) := by
-        ext n; rw [pow_succ']
-      rw [hfn, ← div_eq_mul_inv] at h
-      exact h
-    have hg2 : HasSum (fun n : ℕ => (1 - p) ^ (n + 1)) ((1 - p) / p) := by
-      have h := (hasSum_geometric_of_lt_one (le_of_lt hq0) hq1).mul_left (1 - p)
-      have hfn : (fun n : ℕ => (1 - p) * (1 - p) ^ n) = (fun n : ℕ => (1 - p) ^ (n + 1)) := by
-        ext n; rw [pow_succ']
-      rw [hfn, sub_sub_cancel, ← div_eq_mul_inv] at h
-      exact h
-    exact hg1.add hg2
-  · have hα_pos : 0 < 1 - α := by linarith
-    have hα_half : 1 / 2 ≤ α := by linarith
-    have hprod_le : α * (1 - α) ≤ p * (1 - p) := by nlinarith
-    have h1 : p / (1 - p) + (1 - p) / p = 1 / (p * (1 - p)) - 2 := by
-      field_simp [ne_of_gt hp0, ne_of_gt hq0]
-      ring
-    have h2 : 1 / (p * (1 - p)) ≤ 1 / (α * (1 - α)) :=
-      one_div_le_one_div_of_le (by positivity) hprod_le
-    have h3 : 1 / (α * (1 - α)) - 2 ≤ 1 / (1 - α) := by
-      have hα_gt0 : 0 < α := by linarith
-      rw [sub_le_iff_le_add]
-      have hdiff : 1 / (1 - α) + 2 - 1 / (α * (1 - α)) = (2 * α - 1) / α := by
-        field_simp [ne_of_gt hα_gt0, ne_of_gt hα_pos]
-        ring
-      have hnn : 0 ≤ (2 * α - 1) / α := div_nonneg (by linarith) (le_of_lt hα_gt0)
-      linarith
-    linarith
-
-end OMA.S_arxiv_2602_05622
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2602_05622.main := OMA.S_arxiv_2602_05622.solution_aux
+  · have h := ((harmonic_series hp.le hp').sub (harmonic_series hq.le hq')).mul_left τ
+    have hlog : Real.log (p / (1 - p)) = -Real.log (1 - p) - -Real.log p := by
+      rw [Real.log_div hp.ne' hq.ne', sub_neg_eq_add]
+      exact sub_eq_neg_add _ _
+    rw [hlog]
+    rw [hsub] at h
+    exact h.congr_fun fun n => by ring
+  · have h := (geometric_tail hp.le hp').add (geometric_tail hq.le hq')
+    rwa [hsub] at h
+  · have hd := sub_pos.mpr hα
+    have h₁ := div_le_div_of_nonneg_left hp.le hd (show 1 - α ≤ 1 - p by linarith)
+    have h₂ := div_le_div_of_nonneg_left hq.le hd hlo
+    apply add_le_add_right
+    calc
+      _ ≤ p / (1 - α) + (1 - p) / (1 - α) := add_le_add h₁ h₂
+      _ = _ := by rw [← add_div]; congr 1 <;> ring

@@ -14,7 +14,6 @@ import OMAStatements.S_mo_384979
 open OMA.S_mo_384979
 
 set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem OMA.solution : type_of% @OMA.S_mo_384979.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro G P X instG instFG instMX instMP instFX instFP instDP instFixed instQuot path _hequiv

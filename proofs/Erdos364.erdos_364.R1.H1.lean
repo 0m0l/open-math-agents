@@ -1,10 +1,10 @@
 import OMAReductions.R_Erdos364_erdos_364_R1
 
-theorem OMA.solution : OMA.R_Erdos364_erdos_364_R1.H1 := by
-  rintro n h ⟨a, b, c⟩
-  have p (m) (hm : Nat.Powerful m) : m % 4 ≠ 2 := fun h => by
-    have := hm 2 (Nat.mem_primeFactors.2 ⟨Nat.prime_two, by omega, by omega⟩)
-    omega
+-- Shorter proof: @prajwalhendre (Prajwal Hendre)
+
+open Nat
+theorem OMA.solution : OMA.R_Erdos364_erdos_364_R1.H1 := fun n h ⟨a,b,c⟩ => by
+  have p m (hm : Powerful m) : m % 4 ≠ 2 := (not_full_of_prime_mod_prime_sq m 1 prime_two · hm)
   have := p _ a
   have := p _ b
   have := p _ c

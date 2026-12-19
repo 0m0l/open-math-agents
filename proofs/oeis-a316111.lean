@@ -31,18 +31,12 @@ lemma sum_Icc_eq_range {M : Type*} [AddCommMonoid M] (f : ℕ → M) (n : ℕ) :
 
 lemma zmod_sum (n m b : ℕ) [NeZero n] (hb : 0 < b) (h2 : Nat.Coprime b n)
     (hc : Nat.Coprime (b ^ m - 1) n) : ∑ x : ZMod n, x ^ m = 0 := by
-  have hu : ((ZMod.unitOfCoprime b h2 : (ZMod n)ˣ) : ZMod n) = b := by
-    rw [ZMod.coe_unitOfCoprime]
-  have h1 : ∑ x : ZMod n, (((ZMod.unitOfCoprime b h2 : (ZMod n)ˣ) : ZMod n) * x) ^ m
-      = ∑ x : ZMod n, x ^ m :=
-    Equiv.sum_comp (Units.mulLeft (ZMod.unitOfCoprime b h2)) (fun x => x ^ m)
-  simp only [mul_pow, ← mul_sum, hu] at h1
-  have hv : ((ZMod.unitOfCoprime (b ^ m - 1) hc : (ZMod n)ˣ) : ZMod n) = (b : ZMod n) ^ m - 1 := by
-    rw [ZMod.coe_unitOfCoprime, Nat.cast_sub (Nat.one_le_pow _ _ hb)]; push_cast; ring
-  have h3 : ((ZMod.unitOfCoprime (b ^ m - 1) hc : (ZMod n)ˣ) : ZMod n) * ∑ x : ZMod n, x ^ m
-      = 0 := by
-    rw [hv]; linear_combination h1
-  exact (Units.mul_right_eq_zero _).1 h3
+  have h := Equiv.sum_comp (Units.mulLeft (ZMod.unitOfCoprime b h2)) (fun x => x ^ m)
+  simp only [Units.mulLeft_apply, ZMod.coe_unitOfCoprime, mul_pow, ← mul_sum] at h
+  apply (Units.mul_right_eq_zero (ZMod.unitOfCoprime _ hc)).1
+  rw [ZMod.coe_unitOfCoprime, Nat.cast_sub (Nat.one_le_pow _ _ hb)]
+  push_cast
+  linear_combination h
 
 lemma range_sum_zmod (n : ℕ) [NeZero n] (f : ZMod n → ZMod n) :
     ∑ k ∈ range n, f (k : ZMod n) = ∑ x : ZMod n, f x := by
@@ -83,80 +77,7 @@ lemma term (n : ℕ) (hodd : Odd n) (hn : 3 ≤ n) (k : ℤ) :
   rw [e3, h, hc, hch, e1, e2]
   exact ⟨c + (-k) ^ (n - 2) * t, by ring⟩
 
-theorem cube_dvd (n b : ℕ) (hn : 1 < n) (hb : 1 < b) (hg : Nat.gcd n (b ^ n - b) = 1) :
-    n ^ 3 ∣ ∑ k ∈ Icc 1 (n - 1), k ^ n := by
-  have e2n : b ^ n - b = b * (b ^ (n - 1) - 1) := by
-    have : b ^ n = b * b ^ (n - 1) := by rw [← pow_succ']; congr 1; omega
-    rw [this, Nat.mul_sub, mul_one]
-  have hle : b ≤ b ^ n := Nat.le_self_pow (by omega) b
-  have hodd : Odd n := by
-    by_contra h
-    rw [Nat.not_odd_iff_even] at h
-    have h2 : 2 ∣ n := h.two_dvd
-    have h3 : 2 ∣ b ^ n - b := by
-      apply Even.two_dvd
-      rw [Nat.even_sub hle, Nat.even_pow]
-      constructor
-      · intro h'; exact h'.1
-      · intro h'; exact ⟨h', by omega⟩
-    have := Nat.dvd_gcd h2 h3
-    rw [hg] at this; omega
-  have h3 : 3 ≤ n := by obtain ⟨t, ht⟩ := hodd; omega
-  have hne : NeZero n := ⟨by omega⟩
-  have h2c : Nat.Coprime 2 n := Nat.coprime_two_left.2 hodd
-  rw [e2n] at hg
-  have hbc : Nat.Coprime b n := (Nat.Coprime.coprime_mul_right_right hg).symm
-  have hc : Nat.Coprime (b ^ (n - 1) - 1) n :=
-    (Nat.Coprime.coprime_mul_left_right hg).symm
-  have hS : (n : ℤ) ∣ ∑ k ∈ range n, (k : ℤ) ^ (n - 1) := by
-    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ n).1
-    push_cast
-    rw [range_sum_zmod n (fun x => x ^ (n - 1))]
-    exact zmod_sum n (n - 1) b (by omega) hbc hc
-  rw [sum_Icc_eq_range]
-  have hrefl := sum_range_reflect (fun j => (j + 1) ^ n) (n - 1)
-  have a1 : ∑ j ∈ range (n - 1), ((n : ℤ) - ((j : ℤ) + 1)) ^ n
-      = ((∑ j ∈ range (n - 1), (j + 1) ^ n : ℕ) : ℤ) := by
-    rw [← hrefl]; push_cast
-    apply sum_congr rfl
-    intro j hj
-    have hj' := mem_range.1 hj
-    have e : n - 1 - 1 - j + 1 = n - (j + 1) := by omega
-    have e' : ((n - 1 - 1 - j : ℕ) : ℤ) + 1 = (n : ℤ) - ((j : ℤ) + 1) := by
-      have := congrArg (fun x : ℕ => (x : ℤ)) e
-      simp only [Nat.cast_add, Nat.cast_one] at this
-      rw [this, Nat.cast_sub (by omega)]; push_cast; ring
-    rw [e']
-  have a3 : ∑ k ∈ range n, (k : ℤ) ^ (n - 1)
-      = ∑ j ∈ range (n - 1), ((j : ℤ) + 1) ^ (n - 1) := by
-    have e : n = (n - 1) + 1 := by omega
-    conv_lhs => rw [e, sum_range_succ']
-    have : ((0 : ℕ) : ℤ) ^ (n - 1 + 1 - 1) = 0 := by
-      rw [Nat.cast_zero]; exact zero_pow (by omega)
-    rw [this, add_zero]
-    apply sum_congr rfl
-    intro j _
-    push_cast
-    congr 1
-  have h2T : (n : ℤ) ^ 3 ∣ 2 * ((∑ j ∈ range (n - 1), (j + 1) ^ n : ℕ) : ℤ) := by
-    have e : 2 * ((∑ j ∈ range (n - 1), (j + 1) ^ n : ℕ) : ℤ)
-        = ∑ j ∈ range (n - 1), (((n : ℤ) - ((j : ℤ) + 1)) ^ n + ((j : ℤ) + 1) ^ n
-            - (n : ℤ) ^ 2 * ((j : ℤ) + 1) ^ (n - 1))
-          + (n : ℤ) ^ 2 * ∑ k ∈ range n, (k : ℤ) ^ (n - 1) := by
-      rw [sum_sub_distrib, sum_add_distrib, ← mul_sum, a1, a3]
-      push_cast; ring
-    rw [e]
-    apply dvd_add
-    · exact dvd_sum (fun j _ => term n hodd h3 _)
-    · obtain ⟨s, hs⟩ := hS
-      rw [hs]; exact ⟨s, by ring⟩
-  have hcop : IsCoprime (((n ^ 3 : ℕ) : ℤ)) ((2 : ℕ) : ℤ) :=
-    Nat.isCoprime_iff_coprime.2 (Nat.Coprime.pow_left 3 h2c.symm)
-  have h4 : ((n ^ 3 : ℕ) : ℤ) ∣ ((2 : ℕ) : ℤ) * ((∑ j ∈ range (n - 1), (j + 1) ^ n : ℕ) : ℤ) := by
-    rw [Nat.cast_pow, Nat.cast_ofNat]; exact h2T
-  exact Int.natCast_dvd_natCast.1 (hcop.dvd_of_dvd_mul_left h4)
-
-lemma anti (n k p : ℕ) (hn : 1 < n) (hk : 1 < k) (hg : Nat.gcd k (n ^ k - n) = 1)
+lemma anti (n k p : ℕ) (hk : 1 < k) (hg : Nat.gcd k (n ^ k - n) = 1)
     (hp : p.Prime) (hpk : p ∣ k) : ¬ (p - 1 ∣ k - 1) := by
   rintro ⟨j, hj⟩
   have hfp : Fact p.Prime := ⟨hp⟩
@@ -173,14 +94,52 @@ lemma anti (n k p : ℕ) (hn : 1 < n) (hk : 1 < k) (hg : Nat.gcd k (n ^ k - n) =
   rw [hg] at this
   exact hp.one_lt.ne' (Nat.dvd_one.1 this)
 
-theorem main' (n k : ℕ) (hn : 1 < n)
-    (h : IsLeast {k : ℕ | 1 < k ∧ Nat.gcd k (n ^ k - n) = 1} k) :
-    (1 < k ∧ k ^ 3 ∣ ∑ j ∈ Icc 1 (k - 1), j ^ k) ∧
-    ∀ p : ℕ, p.Prime → p ∣ k → ¬ (p - 1 ∣ k - 1) := by
-  obtain ⟨hk, hg⟩ := h.1
-  exact ⟨⟨hk, cube_dvd k n hk hn hg⟩, fun p hp hpk => anti n k p hn hk hg hp hpk⟩
+lemma cube_dvd (m b : ℕ) (hm : 0 < m) (hb : 1 < b) (ho : Odd (m + 1))
+    (hg : Nat.Coprime (m + 1) (b ^ (m + 1) - b)) :
+    (m + 1) ^ 3 ∣ ∑ j ∈ Icc 1 m, j ^ (m + 1) := by
+  have e : b ^ (m + 1) - b = b * (b ^ m - 1) := by rw [pow_succ', Nat.mul_sub, mul_one]
+  rw [e] at hg
+  obtain ⟨hbc, hc⟩ := Nat.coprime_mul_iff_right.mp hg
+  let S := ∑ j ∈ range m, ((j : ℤ) + 1) ^ m
+  have hs : ((m + 1 : ℕ) : ℤ) ∣ S := by
+    have h := zmod_sum (m + 1) m b (by omega) hbc.symm hc.symm
+    rw [← range_sum_zmod _ (fun x => x ^ m), sum_range_succ'] at h
+    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1
+    simpa [S, zero_pow hm.ne'] using h
+  rw [sum_Icc_eq_range]
+  let T := ∑ j ∈ range m, (j + 1) ^ (m + 1)
+  have hreflect : ∑ j ∈ range m, ((m + 1 : ℕ) - ((j : ℤ) + 1)) ^ (m + 1) = (T : ℤ) := by
+    dsimp [T]
+    rw [← sum_range_reflect (fun j => (j + 1) ^ (m + 1)) m]
+    push_cast
+    apply sum_congr rfl
+    intro j hj
+    have := mem_range.mp hj
+    congr 1
+    omega
+  have hterms := dvd_sum (s := range m) (fun j _ =>
+    term (m + 1) ho (by obtain ⟨t, ht⟩ := ho; omega) ((j : ℤ) + 1))
+  rw [sum_sub_distrib, sum_add_distrib, ← mul_sum, hreflect] at hterms
+  change _ ∣ (T : ℤ) + _ - _ * S at hterms
+  have ht : (T : ℤ) = ∑ j ∈ range m, ((j : ℤ) + 1) ^ (m + 1) := by simp [T]
+  rw [← ht] at hterms
+  obtain ⟨s, hs⟩ := hs
+  obtain ⟨t, ht⟩ := hterms
+  apply ((Nat.coprime_two_right.mpr ho).pow_left 3).dvd_of_dvd_mul_left
+  change (m + 1) ^ 3 ∣ 2 * T
+  apply Int.natCast_dvd_natCast.mp
+  push_cast at *
+  exact ⟨t + s, by rw [hs] at ht; linear_combination ht⟩
 
 end OMA.A316111
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a316111.main :=
-  fun n k hn h => OMA.A316111.main' n k hn h
+open OMA.A316111 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a316111.main := by
+  intro b k hb h
+  obtain ⟨hk, hg⟩ := h.1
+  have ha := fun p => anti b k p hk hg
+  have ho : Odd k := by
+    by_contra he
+    exact ha 2 Nat.prime_two (Nat.not_odd_iff_even.mp he).two_dvd (one_dvd _)
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show k ≠ 0 by omega)
+  exact ⟨⟨hk, cube_dvd m b (by omega) hb ho hg⟩, ha⟩

@@ -33,65 +33,23 @@ lemma a_recurrence (n : ℕ) : a (n + 12) = 4 * a (n + 6) + a n := by
   simpa [num_expanded, map_add, map_sub, coeff_one, coeff_X, coeff_X_pow,
     show 6 ≤ n + 12 by omega, show n + 12 - 6 = n + 6 by omega] using h
 
-@[simp] lemma a_zero : a 0 = 1 := by
-  have h := a_coeff_equation 0
-  norm_num [num_expanded, coeff_X] at h
-  exact h
-
-@[simp] lemma a_one : a 1 = 1 := by
-  have h := a_coeff_equation 1
-  norm_num [num_expanded, coeff_X] at h
-  exact h
-
-@[simp] lemma a_two : a 2 = -1 := by
-  have h := a_coeff_equation 2
-  norm_num [num_expanded, coeff_X] at h
-  exact h
-
-@[simp] lemma a_three : a 3 = 1 := by
-  have h := a_coeff_equation 3
-  norm_num [num_expanded, coeff_X] at h
-  exact h
-
-@[simp] lemma a_four : a 4 = 2 := by
-  have h := a_coeff_equation 4
-  norm_num [num_expanded, coeff_X] at h
-  exact h
-
-@[simp] lemma a_five : a 5 = 0 := by
-  have h := a_coeff_equation 5
-  norm_num [num_expanded, coeff_X] at h
-  exact h
-
-@[simp] lemma a_six : a 6 = 5 := by
-  have h := a_coeff_equation 6
-  norm_num [num_expanded, coeff_X] at h
-  exact h
-
-@[simp] lemma a_seven : a 7 = 3 := by
-  have h := a_coeff_equation 7
-  norm_num [num_expanded, coeff_X] at h
-  exact h
-
-@[simp] lemma a_eight : a 8 = -7 := by
-  have h := a_coeff_equation 8
-  norm_num [num_expanded, coeff_X] at h
-  exact h
-
-@[simp] lemma a_nine : a 9 = 3 := by
-  have h := a_coeff_equation 9
-  norm_num [num_expanded, coeff_X] at h
-  exact h
-
-@[simp] lemma a_ten : a 10 = 8 := by
-  have h := a_coeff_equation 10
-  norm_num [num_expanded, coeff_X] at h
-  exact h
-
-@[simp] lemma a_eleven : a 11 = 0 := by
-  have h := a_coeff_equation 11
-  norm_num [num_expanded, coeff_X] at h
-  exact h
+@[simp] lemma a_init : a 0 = 1 ∧ a 1 = 1 ∧ a 2 = -1 ∧ a 3 = 1 ∧ a 4 = 2 ∧ a 5 = 0 ∧ a 6 = 5 ∧
+    a 7 = 3 ∧ a 8 = -7 ∧ a 9 = 3 ∧ a 10 = 8 ∧ a 11 = 0 := by
+  have h := a_coeff_equation
+  have h0 := h 0
+  have h1 := h 1
+  have h2 := h 2
+  have h3 := h 3
+  have h4 := h 4
+  have h5 := h 5
+  have h6 := h 6
+  have h7 := h 7
+  have h8 := h 8
+  have h9 := h 9
+  have h10 := h 10
+  have h11 := h 11
+  norm_num [num_expanded, coeff_X] at h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11
+  omega
 
 end OMA.A107363
 

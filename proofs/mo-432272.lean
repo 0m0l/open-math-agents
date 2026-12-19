@@ -1,1026 +1,928 @@
 import OMAStatements.S_mo_432272
 
-section
+noncomputable section
+open MeasureTheory Set
+namespace HelfgottVariation
+
+def candidate (x : ℝ) : ℝ := max 0 (1 / max (1/2 : ℝ) |x| - 1)
+def tent (x : ℝ) : ℝ := max 0 (1 - 2 * |x|)
+
+theorem candidate_even (x : ℝ) : candidate (-x) = candidate x := by
+  simp [candidate]
+
+theorem candidate_nonneg (x : ℝ) : 0 ≤ candidate x := le_max_left _ _
+
+theorem candidate_plateau {x : ℝ} (hx : |x| ≤ 1/2) : candidate x = 1 := by
+  rw [candidate, max_eq_left hx]
+  norm_num
+
+theorem candidate_outside {x : ℝ} (hx : 1 ≤ |x|) : candidate x = 0 := by
+  rw [candidate, max_eq_right (by linarith : 1/2 ≤ |x|), max_eq_left]
+  exact sub_nonpos.mpr ((div_le_iff₀ (by linarith : 0 < |x|)).mpr (by linarith))
+
+theorem candidate_continuous : Continuous candidate := by
+  have hd : ∀ x : ℝ, max (1/2 : ℝ) |x| ≠ 0 := fun x =>
+    ne_of_gt (lt_of_lt_of_le (by norm_num : (0:ℝ) < 1/2) (le_max_left _ _))
+  unfold candidate
+  fun_prop (disch := exact hd _)
+
+theorem candidate_compact : HasCompactSupport candidate := by
+  apply HasCompactSupport.of_support_subset_isCompact (isCompact_Icc (α := ℝ) (a := -1) (b := 1))
+  intro x hx
+  by_contra h
+  have ha : 1 ≤ |x| := by
+    have hn : ¬ |x| ≤ 1 := fun he => h (abs_le.mp he)
+    linarith
+  exact hx (candidate_outside ha)
+
+theorem physical_conditions :
+    (∀ x, candidate (-x) = candidate x) ∧ (∀ x, 0 ≤ candidate x) ∧
+    (∀ x ∈ Icc (-(1/2:ℝ)) (1/2), 1 ≤ candidate x) ∧
+    Integrable candidate ∧ MemLp candidate 2 ∧ candidate 0 = 1 :=
+  ⟨candidate_even, candidate_nonneg, fun _ hx => (candidate_plateau (abs_le.mpr hx)).ge,
+   candidate_continuous.integrable_of_hasCompactSupport candidate_compact,
+   candidate_continuous.memLp_of_hasCompactSupport candidate_compact,
+   candidate_plateau (by norm_num)⟩
+
+private theorem moment_nonneg {x : ℝ} (hx : 0 ≤ x) :
+    x * candidate x = (tent (x-1/2) - tent (x+1/2))/2 := by
+  have right : tent (x+1/2) = 0 := by
+    rw [tent, abs_of_nonneg (by linarith), max_eq_left (by linarith)]
+  rw [right, sub_zero]
+  by_cases hs : x ≤ 1/2
+  · rw [candidate_plateau (by rwa [abs_of_nonneg hx]), tent,
+        abs_of_nonpos (by linarith), max_eq_right (by linarith)]
+    ring
+  · have hpos : 0 < x := by linarith
+    rw [tent, abs_of_nonneg (by linarith)]
+    by_cases hl : x ≤ 1
+    · rw [max_eq_right (by linarith), candidate, abs_of_nonneg hx,
+          max_eq_right (by linarith : (1/2 : ℝ) ≤ x),
+          max_eq_right (sub_nonneg.mpr ((le_div_iff₀ hpos).mpr (by linarith)))]
+      field_simp
+      ring
+    · rw [candidate_outside (by rw [abs_of_nonneg hx]; linarith),
+          max_eq_left (by linarith)]
+      ring
+
+theorem moment_identity (x : ℝ) :
+    x * candidate x = (tent (x-1/2) - tent (x+1/2))/2 := by
+  rcases le_or_gt 0 x with hx | hx
+  · exact moment_nonneg hx
+  · have h := moment_nonneg (x := -x) (by linarith)
+    have he (t : ℝ) : tent (-t) = tent t := by simp [tent]
+    rw [candidate_even, show -x - 1/2 = -(x+1/2) by ring, he,
+        show -x + 1/2 = -(x-1/2) by ring, he] at h
+    linarith
+
+open FourierTransform OMA.S_mo_432272
+
+theorem spectrum_hasDerivAt (s : ℝ) :
+    HasDerivAt (spectrum candidate)
+      (𝓕 (fun x : ℝ => -(Real.pi : ℂ) * Complex.I *
+          ((tent (x-1/2) : ℂ) - (tent (x+1/2) : ℂ))) s) s := by
+  have cf : Continuous (fun x : ℝ => (candidate x : ℂ)) :=
+    Complex.continuous_ofReal.comp candidate_continuous
+  have hf : HasCompactSupport (fun x : ℝ => (candidate x : ℂ)) :=
+    HasCompactSupport.comp_left candidate_compact Complex.ofReal_zero
+  have cm : Continuous (fun x : ℝ => x • (candidate x : ℂ)) := continuous_id.smul cf
+  have hm : HasCompactSupport (fun x : ℝ => x • (candidate x : ℂ)) :=
+    HasCompactSupport.smul_left (f := fun x : ℝ => x) hf
+  have equiv : (fun x : ℝ => (-2 * Real.pi * Complex.I * x) • (candidate x : ℂ)) =
+      (fun x : ℝ => -(Real.pi : ℂ) * Complex.I *
+        ((tent (x-1/2) : ℂ) - (tent (x+1/2) : ℂ))) := by
+    funext x
+    have h := congrArg (fun a : ℝ => (a : ℂ)) (moment_identity x)
+    push_cast at h
+    simp only [smul_eq_mul]
+    linear_combination (-2 * (Real.pi : ℂ) * Complex.I) * h
+  have hd := Real.hasDerivAt_fourier (cf.integrable_of_hasCompactSupport hf)
+    (cm.integrable_of_hasCompactSupport hm) s
+  rw [equiv] at hd
+  exact hd
+
+end HelfgottVariation
+end
 
 noncomputable section
 open MeasureTheory Set FourierTransform
-open scoped Convolution
-namespace OMA.S_mo_432272
+open scoped Convolution Real
+namespace HelfgottVariation
 
-def window (x : ℝ) : ℝ :=
-  (Icc (-(1/2 : ℝ)) (1/2)).indicator (fun t => 2 * Real.cos (Real.pi*t)) x
+def window : ℝ → ℂ := (Icc (-(1/4:ℝ)) (1/4)).indicator (fun _ => 1)
 
-def amplitude (x : ℝ) : ℝ := ∫ t : ℝ, window t * Real.cos (2*Real.pi*t*x)
+theorem window_integrable : Integrable window := by
+  apply (integrable_indicator_iff measurableSet_Icc).mpr
+  exact integrableOn_const isCompact_Icc.measure_ne_top
 
-def witness (x : ℝ) : ℝ := (amplitude x)^2
+theorem window_convolution (x : ℝ) :
+    (window ⋆[ContinuousLinearMap.mul ℂ ℂ] window) x = (tent x : ℂ) / 2 := by
+  rw [MeasureTheory.convolution_def]
+  let lo : ℝ := max (-(1/4:ℝ)) (x-1/4)
+  let hi : ℝ := min (1/4:ℝ) (x+1/4)
+  have combine : (fun t : ℝ => ContinuousLinearMap.mul ℂ ℂ (window t) (window (x-t))) =
+      (Icc lo hi).indicator (fun _ => (1 : ℂ)) := by
+    funext t
+    simp only [ContinuousLinearMap.mul_apply', window, indicator_apply, mem_Icc, lo, hi,
+      max_le_iff, le_min_iff]
+    split_ifs <;> norm_num <;> grind
+  rw [combine, integral_indicator measurableSet_Icc, setIntegral_const, Real.volume_real_Icc]
+  have length : max (hi-lo) 0 = tent x / 2 := by
+    dsimp [lo,hi,tent]
+    rw [abs_eq_max_neg]
+    simp only [max_def, min_def]
+    split_ifs <;> linarith
+  rw [length]
+  simp [Complex.real_smul]
 
-def kernel (x : ℝ) : ℝ := ∫ t : ℝ, window t * window (x-t)
-
-theorem continuous_window : Continuous window := by
-  apply Continuous.indicator
-  · intro a ha
-    rw [frontier_Icc (by norm_num)] at ha
-    rcases ha with h | h
-    · change a = -(1 / 2 : ℝ) at h
-      subst a
-      rw [show Real.pi * -(1/2 : ℝ) = -(Real.pi/2) by ring]
-      simp
-    · change a = 1 / 2 at h
-      subst a
-      rw [show Real.pi * (1/2 : ℝ) = Real.pi/2 by ring]
-      simp
-  · fun_prop
-
-theorem compact_window : HasCompactSupport window :=
-  HasCompactSupport.intro (K := Icc (-(1/2:ℝ)) (1/2)) isCompact_Icc
-    (fun _ hx => indicator_of_notMem hx _)
-
-theorem window_neg (x : ℝ) : window (-x) = window x := by
-  have hx : -x ∈ Icc (-(1/2:ℝ)) (1/2) ↔ x ∈ Icc (-(1/2:ℝ)) (1/2) := by
-    simp only [mem_Icc]; constructor <;> intro h <;> constructor <;> linarith [h.1,h.2]
-  simp only [window, indicator, hx, mul_neg, Real.cos_neg]
-
-theorem amplitude_neg (x : ℝ) : amplitude (-x) = amplitude x := by
-  simp only [amplitude, mul_neg, Real.cos_neg]
-
-theorem amplitude_interval (x : ℝ) :
-    amplitude x = ∫ t in (-(1/2:ℝ))..(1/2),
-      2 * Real.cos (Real.pi*t) * Real.cos (2*Real.pi*t*x) := by
-  unfold amplitude window
-  rw [intervalIntegral.integral_of_le (show -(1/2:ℝ) ≤ 1/2 by norm_num),
-    ← integral_Icc_eq_integral_Ioc, ← integral_indicator measurableSet_Icc]
+theorem spectrum_scale (c : ℂ) (f : ℝ → ℂ) (s : ℝ) :
+    𝓕 (fun x => c * f x) s = c * (𝓕 f s) := by
+  simp only [Real.fourier_real_eq_integral_exp_smul, smul_eq_mul]
+  rw [← integral_const_mul]
   congr 1
-  funext t
-  exact (Set.indicator_mul_left _ _ (fun t => Real.cos (2 * Real.pi * t * x))).symm
-
-theorem amplitude_bound (x : ℝ) : |amplitude x| ≤ 2 := by
-  rw [amplitude_interval]
-  have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := -(1/2:ℝ)) (b := (1/2:ℝ))
-    (f := fun t => 2 * Real.cos (Real.pi*t) * Real.cos (2*Real.pi*t*x))
-    (C := 2) (fun t _ => by
-      simp only [Real.norm_eq_abs, abs_mul, abs_of_nonneg (show 0 ≤ (2:ℝ) by norm_num)]
-      calc
-        _ ≤ (2:ℝ) * 1 * 1 := by gcongr <;> exact Real.abs_cos_le_one _
-        _ = 2 := by norm_num)
-  norm_num [Real.norm_eq_abs] at h ⊢
-  exact h
-
-theorem amplitude_decay (x : ℝ) : |x * amplitude x| ≤ 1 := by
-  let A := fun t : ℝ => Real.cos (Real.pi*t) * Real.sin (2*Real.pi*t*x) / Real.pi
-  let C := fun t : ℝ => 2*Real.cos (Real.pi*t)*Real.cos (2*Real.pi*t*x)
-  let S := fun t : ℝ => Real.sin (Real.pi*t)*Real.sin (2*Real.pi*t*x)
-  have hd (t : ℝ) : HasDerivAt A (x*C t-S t) t := by
-    dsimp only [A,C,S]
-    have hc := ((hasDerivAt_id t).const_mul Real.pi).cos
-    have hs := (((hasDerivAt_id t).const_mul (2*Real.pi)).mul_const x).sin
-    convert (hc.mul hs).div_const Real.pi using 1
-    all_goals first | rfl | (simp only [id_eq, mul_one]; field_simp; ring)
-  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := -(1/2:ℝ)) (b := (1/2:ℝ))
-    (fun t _ => hd t) (show IntervalIntegrable (fun t => x*C t-S t) volume _ _ from
-      (show Continuous _ by dsimp [C,S]; fun_prop).intervalIntegrable _ _)
-  rw [intervalIntegral.integral_sub (by dsimp [C]; exact (by fun_prop : Continuous _).intervalIntegrable _ _)
-    (by dsimp [S]; exact (by fun_prop : Continuous _).intervalIntegrable _ _),
-    intervalIntegral.integral_const_mul] at h
-  have ha : A (1/2) = 0 ∧ A (-(1/2)) = 0 := by
-    simp only [A, show Real.pi * (1/2:ℝ) = Real.pi/2 by ring,
-      show Real.pi * -(1/2:ℝ) = -(Real.pi/2) by ring, Real.cos_neg, Real.cos_pi_div_two, zero_mul, zero_div, and_self]
-  rw [ha.1, ha.2, sub_self, sub_eq_zero] at h
-  rw [amplitude_interval, show x * (∫ t in -(1/2:ℝ)..1/2, C t) = _ from h]
-  have hs := intervalIntegral.norm_integral_le_of_norm_le_const (a := -(1/2:ℝ)) (b := (1/2:ℝ))
-    (f := S) (C := 1) (fun t _ => by
-      simp only [S, Real.norm_eq_abs, abs_mul]
-      simpa using mul_le_mul (Real.abs_sin_le_one _) (Real.abs_sin_le_one _) (abs_nonneg _) zero_le_one)
-  norm_num [Real.norm_eq_abs] at hs ⊢
-  exact hs
-
-
-theorem fourier_window (x : ℝ) :
-    𝓕 (fun t => (window t : ℂ)) x = (amplitude x : ℂ) := by
-  let z (t : ℝ) := Complex.exp (((-2*Real.pi*t*x : ℝ) : ℂ)*Complex.I) * (window t : ℂ)
-  have hz : Integrable z := by
-    apply Continuous.integrable_of_hasCompactSupport
-    · dsimp only [z]
-      exact (by fun_prop : Continuous (fun t : ℝ => Complex.exp (((-2*Real.pi*t*x : ℝ) : ℂ)*Complex.I))).mul
-        (Complex.continuous_ofReal.comp continuous_window)
-    · exact HasCompactSupport.intro (K := Icc (-(1/2:ℝ)) (1/2)) isCompact_Icc
-        (fun t ht => by simp only [z, window, indicator_of_notMem ht, Complex.ofReal_zero, mul_zero])
-  have hr (t : ℝ) : (z t).re = window t * Real.cos (2*Real.pi*t*x) := by
-    simp only [z, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero,
-      Complex.exp_ofReal_mul_I_re, neg_mul, Real.cos_neg]
-    ring
-  have hi (t : ℝ) : (z t).im = - (window t * Real.sin (2*Real.pi*t*x)) := by
-    simp only [z, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, mul_zero, zero_add,
-      Complex.exp_ofReal_mul_I_im, neg_mul, Real.sin_neg]
-    ring
-  have ho : (∫ t : ℝ, (z t).im) = 0 := by
-    have he := integral_neg_eq_self (fun t => (z t).im) volume
-    have hodd (t : ℝ) : (z (-t)).im = -(z t).im := by
-      simp only [hi, window_neg, mul_neg, neg_mul, Real.sin_neg, neg_neg]
-    simp only [hodd, integral_neg] at he
-    linarith
-  rw [Real.fourier_real_eq_integral_exp_smul]
-  change (∫ t, z t) = _
-  apply Complex.ext
-  · change RCLike.re (∫ t, z t) = amplitude x
-    rw [← integral_re hz]
-    change (∫ t, (z t).re) = amplitude x
-    simp only [hr, amplitude]
-  · change RCLike.im (∫ t, z t) = 0
-    rw [← integral_im hz]
-    exact ho
-
-theorem continuous_amplitude : Continuous amplitude := by
-  have hi : Integrable (fun t => (window t : ℂ)) := (continuous_window.integrable_of_hasCompactSupport (μ := volume) compact_window).ofReal
-  have hft : Continuous (𝓕 (fun t => (window t : ℂ))) := by
-    rw [← Real.fourierTransform_toLp (memLp_one_iff_integrable.mpr hi)]
-    exact BoundedContinuousFunction.continuous _
-  convert Complex.continuous_re.comp hft using 1
   funext x
-  simp [fourier_window]
-
-theorem witness_integrable : Integrable witness := by
-  have hb (x : ℝ) : witness x * (1 + x^2) ≤ 5 := by
-    have h1 := sq_le_sq₀ (abs_nonneg (amplitude x)) (by norm_num : (0:ℝ)≤2) |>.mpr (amplitude_bound x)
-    have h2 := sq_le_sq₀ (abs_nonneg (x*amplitude x)) (by norm_num : (0:ℝ)≤1) |>.mpr (amplitude_decay x)
-    simp only [sq_abs] at h1 h2
-    dsimp [witness]
-    nlinarith
-  apply (integrable_inv_one_add_sq.const_mul (5:ℝ)).mono'
-    (continuous_amplitude.pow 2).aestronglyMeasurable
-  filter_upwards with x
-  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← div_eq_mul_inv]
-  exact (le_div_iff₀ (by positivity)).mpr (hb x)
-
-theorem witness_memLp_two : MemLp witness 2 := by
-  have hm : AEStronglyMeasurable witness volume := (continuous_amplitude.pow 2).aestronglyMeasurable
-  apply (memLp_two_iff_integrable_sq hm).mpr
-  simp only [sq]
-  apply witness_integrable.bdd_mul hm (c := (4:ℝ))
-  filter_upwards with x
-  rw [Real.norm_eq_abs, witness, abs_of_nonneg (sq_nonneg _)]
-  have h := sq_le_sq₀ (abs_nonneg (amplitude x)) (by norm_num : (0:ℝ)≤2) |>.mpr (amplitude_bound x)
-  norm_num [sq_abs] at h
-  exact h
-
-theorem continuous_kernel : Continuous kernel :=
-  compact_window.continuous_convolution_right (ContinuousLinearMap.mul ℝ ℝ)
-    continuous_window.locallyIntegrable continuous_window
-
-theorem compact_kernel : HasCompactSupport kernel :=
-  compact_window.convolution (μ := volume) (ContinuousLinearMap.mul ℝ ℝ) compact_window
-
-theorem kernel_integrable : Integrable kernel := continuous_kernel.integrable_of_hasCompactSupport compact_kernel
-
-theorem kernel_memLp_two : MemLp kernel 2 :=
-  continuous_kernel.memLp_of_hasCompactSupport compact_kernel
-
-theorem fourier_kernel (x : ℝ) :
-    𝓕 (fun t => (kernel t : ℂ)) x = (witness x : ℂ) := by
-  have hrepr : (fun t => (kernel t : ℂ)) = ((fun t => (window t : ℂ)) ⋆[ContinuousLinearMap.mul ℂ ℂ] (fun t => (window t : ℂ))) := by
-    funext t
-    simp [convolution, kernel, ← Complex.ofReal_mul, integral_complex_ofReal]
-  have hi : Integrable (fun t => (window t : ℂ)) := (continuous_window.integrable_of_hasCompactSupport (μ := volume) compact_window).ofReal
-  rw [hrepr, Real.fourier_mul_convolution_eq hi hi, fourier_window]
-  simp [witness, pow_two]
-
-theorem fourier_witness (x : ℝ) :
-    𝓕 (fun t => (witness t : ℂ)) x = (kernel x : ℂ) := by
-  have h : (𝓕 (fun t => (kernel t : ℂ))) = fun t => (witness t : ℂ) := funext fourier_kernel
-  have ht : Integrable (𝓕 (fun t => (kernel t : ℂ))) := h ▸ witness_integrable.ofReal
-  have hinv := kernel_integrable.ofReal.fourier_fourierInv_eq ht
-    (v := x) (Complex.continuous_ofReal.comp continuous_kernel).continuousAt
-  have hi : 𝓕⁻ (fun t => (kernel t : ℂ)) = fun t => (witness t : ℂ) := by
-    funext t
-    rw [Real.fourierInv_eq_fourier_neg, fourier_kernel]
-    simp only [witness, amplitude_neg]
-  rwa [hi] at hinv
-
-end OMA.S_mo_432272
-
-end
-
-section
-
-namespace OMA.S_mo_432272
-open MeasureTheory Set Real
-
-noncomputable def radialSection (r : ℝ) : ℝ :=
-  2 * (1-r) * Real.cos (Real.pi*r) + 2/Real.pi * Real.sin (Real.pi*r)
-
-noncomputable def radialKernel (x : ℝ) : ℝ := radialSection (min |x| 1)
-
-theorem radialSection_antitone : AntitoneOn radialSection (Icc 0 1) := by
-  have hd (r : ℝ) : HasDerivAt radialSection
-      (-(2*Real.pi*(1-r)*Real.sin (Real.pi*r))) r := by
-    unfold radialSection
-    have h := ((Real.hasDerivAt_cos (Real.pi*r)).comp r
-      ((hasDerivAt_id r).const_mul Real.pi))
-    have j := ((Real.hasDerivAt_sin (Real.pi*r)).comp r
-      ((hasDerivAt_id r).const_mul Real.pi))
-    refine (((((hasDerivAt_const r (1:ℝ)).sub (hasDerivAt_id r)).const_mul 2).mul h).add
-      (j.const_mul (2/Real.pi))).congr_deriv ?_
-    dsimp
-    field_simp
-    ring
-  apply antitoneOn_of_deriv_nonpos (convex_Icc 0 1)
-    (fun r _ => (hd r).continuousAt.continuousWithinAt)
-    (fun r _ => (hd r).differentiableAt.differentiableWithinAt)
-  intro r hr
-  rw [interior_Icc] at hr
-  rw [(hd r).deriv]
-  have hsin := Real.sin_nonneg_of_nonneg_of_le_pi (x := Real.pi*r)
-    (mul_nonneg Real.pi_pos.le hr.1.le)
-    (by nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hr.2.le)])
-  exact neg_nonpos.mpr (mul_nonneg (mul_nonneg (by positivity) (sub_nonneg.mpr hr.2.le)) hsin)
-
-@[simp] theorem radialSection_zero : radialSection 0 = 2 := by simp [radialSection]
-@[simp] theorem radialSection_one : radialSection 1 = 0 := by simp [radialSection]
-
-theorem radialKernel_variation : eVariationOn radialKernel univ = 4 := by
-  have hi (x : ℝ) : min |x| 1 ∈ Icc (0:ℝ) 1 := ⟨le_min (abs_nonneg _) (by norm_num), min_le_right ..⟩
-  have bounds (x : ℝ) : radialKernel x ∈ Icc (0:ℝ) 2 := by
-    constructor
-    · simpa [radialKernel] using
-        radialSection_antitone (hi x) (show (1:ℝ) ∈ Icc 0 1 by norm_num) (hi x).2
-    · simpa [radialKernel] using
-        radialSection_antitone (show (0:ℝ) ∈ Icc 0 1 by norm_num) (hi x) (hi x).1
-  have hm : MonotoneOn radialKernel (Iic 0) := by
-    intro a ha b hb hab
-    apply radialSection_antitone (hi b) (hi a)
-    simpa [abs_of_nonpos (show a ≤ 0 from ha), abs_of_nonpos (show b ≤ 0 from hb)]
-      using min_le_min_right (1:ℝ) (neg_le_neg hab)
-  have ha : AntitoneOn radialKernel (Ici 0) := by
-    intro a ha b hb hab
-    apply radialSection_antitone (hi a) (hi b)
-    simpa [abs_of_nonneg (show 0 ≤ a from ha), abs_of_nonneg (show 0 ≤ b from hb)]
-      using min_le_min_right (1:ℝ) hab
-  have vl : eVariationOn radialKernel (Iic 0) = 2 := by
-    apply le_antisymm
-    · simpa using eVariationOn.comp_le_of_monotoneOn (id : ℝ → ℝ) radialKernel hm
-        (s := Icc 0 2) (fun x _ => bounds x)
-    · have v := eVariationOn.edist_le radialKernel
-          (s := Iic 0) (x := (-1:ℝ)) (y := 0) (by norm_num) (by simp)
-      norm_num [radialKernel, edist_dist, Real.dist_eq] at v ⊢
-      exact v
-  have vr : eVariationOn radialKernel (Ici 0) = 2 := by
-    apply le_antisymm
-    · simpa using eVariationOn.comp_le_of_antitoneOn (id : ℝ → ℝ) radialKernel ha
-        (s := Icc 0 2) (fun x _ => bounds x)
-    · have v := eVariationOn.edist_le radialKernel
-          (s := Ici 0) (x := (1:ℝ)) (y := 0) (by norm_num) (by simp)
-      norm_num [radialKernel, edist_dist, Real.dist_eq] at v ⊢
-      exact v
-  have eq := eVariationOn.union radialKernel (isGreatest_Iic (a := (0:ℝ))) (isLeast_Ici (a := (0:ℝ)))
-  rw [Iic_union_Ici, vl, vr] at eq
-  norm_num at eq ⊢
-  exact eq
-
-theorem radialKernel_variation_bound (u : ℕ → ℝ) (hu : Monotone u) (n : ℕ) :
-    ∑ j ∈ Finset.range n, ‖(radialKernel (u (j+1)) : ℂ) - radialKernel (u j)‖ ≤ 4 := by
-  have h := eVariationOn.sum_le (f := radialKernel) (s := (univ : Set ℝ)) (n := n)
-    hu (fun _ => mem_univ _)
-  rw [radialKernel_variation] at h
-  simp only [edist_dist, Real.dist_eq] at h
-  rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => abs_nonneg _)] at h
-  have h' : (∑ j ∈ Finset.range n, |radialKernel (u (j+1))-radialKernel (u j)|) ≤ 4 := by
-    apply (ENNReal.ofReal_le_ofReal_iff (by norm_num : (0:ℝ) ≤ 4)).mp
-    simpa using h
-  simpa only [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs] using h'
-
-private theorem kernel_integral (r : ℝ) (hr : 0 ≤ r) :
-    kernel r = ∫ t in Icc (r-1/2) (1/2:ℝ), (2*Real.cos (Real.pi*t)) *
-      (2*Real.cos (Real.pi*(r-t))) := by
-  unfold kernel
-  rw [← integral_indicator measurableSet_Icc]
-  congr 1
-  funext t
-  by_cases ht : t ∈ Icc (r-1/2) (1/2:ℝ)
-  · have h1 : t ∈ Icc (-(1/2:ℝ)) (1/2) := ⟨by linarith [ht.1], ht.2⟩
-    have h2 : r-t ∈ Icc (-(1/2:ℝ)) (1/2) := ⟨by linarith [ht.2], by linarith [ht.1]⟩
-    simp only [window, indicator_of_mem ht, indicator_of_mem h1, indicator_of_mem h2]
-  · by_cases ht₁ : t ∈ Icc (-(1/2:ℝ)) (1/2)
-    · have ht₂ : r-t ∉ Icc (-(1/2:ℝ)) (1/2) := by
-        intro h
-        exact ht ⟨by linarith [h.2], ht₁.2⟩
-      simp only [window, indicator_of_notMem ht, indicator_of_notMem ht₂, mul_zero]
-    · simp only [window, indicator_of_notMem ht, indicator_of_notMem ht₁, zero_mul]
-
-private theorem kernel_inside (r : ℝ) (hr : r ∈ Icc 0 1) :
-    kernel r = radialSection r := by
-  rw [kernel_integral r hr.1, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith [hr.2])]
-  let P : ℝ → ℝ := fun t => 2*t*Real.cos (Real.pi*r) +
-    Real.sin (2*Real.pi*t-Real.pi*r)/Real.pi
-  have der (t : ℝ) : HasDerivAt P
-      (2*Real.cos (Real.pi*t)*(2*Real.cos (Real.pi*(r-t)))) t := by
-    have d1 := (((hasDerivAt_id t).const_mul (2*Real.pi)).sub_const (Real.pi*r))
-    refine ((((hasDerivAt_id t).const_mul (2:ℝ)).mul_const (Real.cos (Real.pi*r))).add
-      (((Real.hasDerivAt_sin _).comp t d1).div_const Real.pi)).congr_deriv ?_
-    have cs := Real.two_mul_cos_mul_cos (Real.pi*t) (Real.pi*(r-t))
-    rw [show Real.pi*t - Real.pi*(r-t) = 2*Real.pi*t-Real.pi*r by ring,
-      show Real.pi*t + Real.pi*(r-t) = Real.pi*r by ring] at cs
-    dsimp
-    field_simp
-    rw [show 2*π*t-π*r = π*(2*t-r) by ring] at cs
-    nlinarith [cs]
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => der t)
-    (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  dsimp [P, radialSection]
-  rw [show 2*Real.pi*(1/2)-Real.pi*r = Real.pi-Real.pi*r by ring,
-    show 2*Real.pi*(r-1/2)-Real.pi*r = Real.pi*r-Real.pi by ring,
-    Real.sin_pi_sub, Real.sin_sub_pi]
   ring
 
-theorem kernel_radial (r : ℝ) : kernel r = radialKernel r := by
-  have pos (x : ℝ) (hx : 0 ≤ x) : kernel x = radialKernel x := by
-    by_cases h : x ≤ 1
-    · simpa [radialKernel, abs_of_nonneg hx, min_eq_left h] using kernel_inside x ⟨hx,h⟩
-    · rw [kernel_integral x hx, Icc_eq_empty_of_lt (by linarith : (1/2:ℝ)<x-1/2)]
-      simp [radialKernel, radialSection, abs_of_nonneg hx, min_eq_right (le_of_not_ge h)]
-  rcases le_or_gt 0 r with hr|hr
-  · exact pos _ hr
-  · have e : kernel r = kernel (-r) := by
-      unfold kernel
-      rw [← integral_neg_eq_self (fun t : ℝ => window t * window (r-t))]
-      congr 1
-      funext t
-      rw [window_neg, show r - -t = -(-r-t) by ring, window_neg]
-    simpa [e, radialKernel] using pos (-r) (by linarith)
-
-private theorem amp_interval (x : ℝ) : amplitude x =
-    ∫ t in Icc (-(1/2:ℝ)) (1/2), 2*Real.cos (Real.pi*t)*Real.cos (2*Real.pi*t*x) := by
-  unfold amplitude
-  rw [← integral_indicator measurableSet_Icc]
-  congr 1
-  funext t
-  by_cases h : t ∈ Icc (-(1/2:ℝ)) (1/2)
-  · simp only [window, indicator_of_mem h]
-  · simp only [window, indicator_of_notMem h, zero_mul]
-
-theorem amplitude_ge_one {x : ℝ} (hx : |x| ≤ 1/2) : 1 ≤ amplitude x := by
-  have hmass := kernel_integral 0 (le_refl _)
-  rw [kernel_radial] at hmass
-  norm_num [radialKernel, radialSection] at hmass
-  rw [amp_interval]
-  have hh : ∫ t in Icc (-(1/2:ℝ)) (1/2), 2*Real.cos (Real.pi*t)*(Real.cos (Real.pi*t)) = 1 := by
-    have h : (∫ t in Icc (-(1/2:ℝ)) (1/2), 2*(2*Real.cos (Real.pi*t)*Real.cos (Real.pi*t))) =
-         2*(∫ t in Icc (-(1/2:ℝ)) (1/2), 2*Real.cos (Real.pi*t)*Real.cos (Real.pi*t)) :=
-      integral_const_mul _ _
-    simp_rw [show ∀ a : ℝ, 2*a*(2*a) = 2*(2*a*a) by intro a; ring] at hmass
-    rw [h] at hmass
-    linarith
-  nth_rw 1 [← hh]
-  apply setIntegral_mono_on
-    ((by fun_prop : Continuous (fun t : ℝ => 2*Real.cos (Real.pi*t)*Real.cos (Real.pi*t))).continuousOn.integrableOn_compact isCompact_Icc)
-    ((by fun_prop : Continuous (fun t : ℝ => 2*Real.cos (Real.pi*t)*Real.cos (2*Real.pi*t*x))).continuousOn.integrableOn_compact isCompact_Icc)
-    measurableSet_Icc
-  intro t ht
-  have ht' : |t| ≤ 1/2 := abs_le.mpr ht
-  have cospos : 0 ≤ Real.cos (Real.pi*t) :=
-    Real.cos_nonneg_of_mem_Icc ⟨by nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr ht.1)],
-      by nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr ht.2)]⟩
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  rw [← Real.cos_abs (Real.pi*t), ← Real.cos_abs (2*Real.pi*t*x)]
-  apply Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _)
-  · rw [abs_mul, abs_of_pos Real.pi_pos]
-    exact (mul_le_mul_of_nonneg_left (show |t| ≤ 1 by linarith) Real.pi_pos.le).trans_eq (mul_one _)
-  · simp only [abs_mul, abs_of_pos Real.pi_pos, abs_of_pos (by norm_num : (0:ℝ)<2)]
-    nlinarith [mul_nonneg (mul_nonneg Real.pi_pos.le (abs_nonneg t)) (sub_nonneg.mpr hx)]
-
-theorem kernel_variation_bound (u : ℕ → ℝ) (hu : Monotone u) (n : ℕ) :
-    ∑ j ∈ Finset.range n, ‖(kernel (u (j+1)) : ℂ) - kernel (u j)‖ ≤ 4 := by
-  simpa only [kernel_radial] using radialKernel_variation_bound u hu n
-
-end OMA.S_mo_432272
-
-end
-
-section
-
-open Set MeasureTheory Finset Filter
-open scoped BigOperators ComplexConjugate Topology
-namespace OMA.S_mo_432272
-noncomputable section
-
-def character (t : ℝ) : ℂ := Complex.exp (2 * (Real.pi:ℂ) * Complex.I * (t:ℂ))
-def fejer (n:ℕ) (u:ℝ) : ℝ := ‖∑ j ∈ Finset.range n, character ((j:ℝ)*u)‖^2 / n
-
-private lemma char_cont : Continuous character := by unfold character; fun_prop
-private lemma char_norm (u : ℝ) : ‖character u‖ = 1 := by simp [character, Complex.norm_exp, Complex.mul_re, Complex.mul_im]
-private lemma char_add (x y : ℝ) : character (x+y) = character x * character y := by
-  simp [character, mul_add, Complex.exp_add]
-private lemma char_nat (n : ℕ) : character n = 1 := by
-  unfold character
-  simpa only [Complex.ofReal_natCast, mul_comm (2*(Real.pi:ℂ)*Complex.I)] using Complex.exp_nat_mul_two_pi_mul_I n
-private lemma char_nmul (k : ℕ) (u : ℝ) : character ((k:ℝ)*u) = (character u)^k := by
-  induction k with
-  | zero => simp [character]
-  | succ k ih => rw [Nat.cast_succ, add_mul, one_mul, char_add, ih, pow_succ]
-private lemma char_neq_one (u : ℝ) (hu : ∀ k : ℤ, u ≠ k) : character u ≠ 1 := by
-  intro e
-  rcases Complex.exp_eq_one_iff.mp e with ⟨k,h⟩
-  have hpi : 2 * (Real.pi : ℂ) * Complex.I ≠ 0 := by exact mul_ne_zero (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero)) Complex.I_ne_zero
-  apply hu k
-  have eq : (u:ℂ) = (k:ℂ) := mul_left_cancel₀ hpi (by simpa [mul_comm (k:ℂ)] using h)
-  exact_mod_cast eq
-
-private lemma fejer_cont (n : ℕ) : Continuous (fejer n) := by
-  unfold fejer
-  (unfold character; fun_prop)
-private lemma fejer_nn (n : ℕ) (x:ℝ) : 0 ≤ fejer n x := by unfold fejer; positivity
-private lemma fejer_le_n (n : ℕ) (u : ℝ) : fejer n u ≤ n := by
-  rcases eq_or_ne n 0 with rfl|hn
-  · simp [fejer]
-  have hh := norm_sum_le (range n) (fun j : ℕ => character ((j:ℝ)*u))
-  simp [char_norm] at hh
-  apply (div_le_iff₀ (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn))).2
-  exact (sq_le_sq' (by linarith [norm_nonneg (∑ j ∈ range n, character ((j:ℝ)*u))]) hh).trans_eq (sq _)
-private lemma fejer_tail (n : ℕ) (u : ℝ) (h : character u ≠ 1) :
-    fejer n u ≤ (2 / ‖character u - 1‖) ^ 2 / n := by
-  apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg n)
-  have he := geom_sum_mul (character u) n
-  have hh := congrArg norm he
-  rw [norm_mul] at hh
-  have hnorm : ‖(character u)^n - 1‖ ≤ 2 := by
-    exact (norm_sub_le ..).trans_eq (by norm_num [char_norm])
-  simp_rw [char_nmul]
-  apply pow_le_pow_left₀ (norm_nonneg _) _ 2
-  exact (le_div_iff₀ (norm_pos_iff.mpr (sub_ne_zero.mpr h))).2 (hh.le.trans hnorm)
-private lemma char_conj (u : ℝ) : conj (character u) = character (-u) := by
-  simp [character, ← Complex.exp_conj, map_ofNat]
-private lemma char_integral (i j : ℕ) :
-    (∫ x in (0:ℝ)..1, character (((i:ℝ) - j)*x)) = if i = j then 1 else 0 := by
-  split_ifs with hij
-  · simp [hij, character]
-  let c : ℂ := 2 * (Real.pi : ℂ) * Complex.I * ((i:ℂ)-j)
-  have hc : c ≠ 0 := by
+theorem fourier_window (s : ℝ) :
+    𝓕 window s = (Real.sinc (Real.pi*s/2) : ℂ)/2 := by
+  rw [Real.fourier_real_eq_integral_exp_smul]
+  have hcut : (fun x : ℝ => Complex.exp (↑(-2*Real.pi*x*s) * Complex.I) • window x) =
+      (Icc (-(1/4:ℝ)) (1/4)).indicator
+        (fun x : ℝ => Complex.exp (↑(-2*Real.pi*x*s) * Complex.I)) := by
+    funext x
+    by_cases hx : x ∈ Icc (-(1/4:ℝ)) (1/4) <;> simp only [window, indicator_apply, if_true, if_false, hx, smul_eq_mul, mul_zero, mul_one]
+  rw [hcut, integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
+    ← intervalIntegral.integral_of_le (by norm_num)]
+  by_cases hz : s = 0
+  · subst s
+    norm_num
+  let c : ℝ := -2*Real.pi*s
+  have hc : c ≠ 0 := by dsimp [c]; exact mul_ne_zero (mul_ne_zero (by norm_num) Real.pi_ne_zero) hz
+  have hin : (fun x : ℝ => Complex.exp (↑(-2*Real.pi*x*s) * Complex.I)) =
+      (fun x : ℝ => (fun t : ℝ => Complex.exp ((t:ℂ)*Complex.I)) (x*c)) := by
+    funext x
     dsimp [c]
-    exact mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero)) Complex.I_ne_zero)
-      (sub_ne_zero.mpr (by exact_mod_cast hij))
-  have expc : Complex.exp c = 1 := by
-    convert Complex.exp_int_mul_two_pi_mul_I ((i:ℤ)-j) using 2
-    push_cast; dsimp [c]; ring
-  change (∫ x in (0:ℝ)..1, Complex.exp (2*(Real.pi:ℂ)*Complex.I * (↑(((i:ℝ)-j)*x):ℂ))) = 0
-  simp only [Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_natCast, ← mul_assoc]
-  change (∫ x in (0:ℝ)..1, Complex.exp (c * x)) = 0
-  simp [integral_exp_mul_complex hc, expc]
+    ring_nf
+  rw [hin, intervalIntegral.integral_comp_mul_right (fun t : ℝ => Complex.exp ((t:ℂ)*Complex.I)) hc]
+  have hleft : -(1/4:ℝ)*c = -((1/4:ℝ)*c) := by ring
+  rw [hleft, integral_exp_mul_I_eq_sinc]
+  have harg : (1/4:ℝ)*c = -(Real.pi*s/2) := by dsimp [c]; ring
+  simp only [harg, Real.sinc_neg, Complex.real_smul, Complex.ofReal_inv, neg_div,
+    Complex.ofReal_neg, Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_ofNat]
+  dsimp [c]
+  push_cast
+  have hsC : (s : ℂ) ≠ 0 := by exact_mod_cast hz
+  have hpiC : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  field_simp [hsC, hpiC]
+  <;> ring
 
-private lemma fejer_mass {n : ℕ} (hn : 0 < n) :
-    (∫ x in (0:ℝ)..1, fejer n x) = 1 := by
-  have f (x : ℝ) : ((‖∑ j ∈ range n, character ((j:ℝ)*x)‖ ^ 2 : ℝ) : ℂ) =
-      ∑ i ∈ range n, ∑ j ∈ range n, character (((i:ℝ)-j)*x) := by
-    rw [Complex.sq_norm, ← Complex.mul_conj, map_sum, Finset.sum_mul]
-    apply Finset.sum_congr rfl; intro i _
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl; intro j _
-    rw [char_conj, ← char_add]; congr 1; ring
-  unfold fejer
-  rw [intervalIntegral.integral_div]
-  apply (div_eq_iff (Nat.cast_ne_zero.mpr hn.ne')).2
-  rw [one_mul]
-  apply Complex.ofReal_injective
-  rw [← intervalIntegral.integral_ofReal]
-  simp_rw [f]
-  rw [intervalIntegral.integral_finsetSum (fun i _ => by apply Continuous.intervalIntegrable; (unfold character; fun_prop))]
-  have each (i : ℕ) : (∫ (x:ℝ) in 0..1, ∑ j ∈ range n, character (((i:ℝ)-j)*x)) =
-      ∑ j ∈ range n, (if i = j then (1:ℂ) else 0) := by
-    rw [intervalIntegral.integral_finsetSum (fun j _ => by apply Continuous.intervalIntegrable; (unfold character; fun_prop))]
-    simp_rw [char_integral]
-  simp [each, Finset.filter_true_of_mem (fun i (hi : i ∈ range n) => Finset.mem_range.mp hi)]
+theorem fourier_tent (s : ℝ) :
+    (𝓕 (fun x : ℝ => (tent x : ℂ)) s) = (Real.sinc (Real.pi*s/2) : ℂ)^2 / 2 := by
+  have h : (fun x : ℝ => (tent x : ℂ)) =
+      fun x => (2 : ℂ) * (window ⋆[ContinuousLinearMap.mul ℂ ℂ] window) x := by
+    funext x
+    rw [window_convolution]
+    ring
+  rw [h, spectrum_scale, Real.fourier_mul_convolution_eq window_integrable window_integrable,
+    fourier_window]
+  ring
 
-private lemma fejer_period (n:ℕ) : Function.Periodic (fejer n) 1 := by
-  intro u
-  unfold fejer
-  simp [mul_add, char_add, char_nat]
-
-private lemma fejer_periods (a : ℝ) (ha : 0<a) (n : ℕ) (hn : 0<n) :
-    (∫ x in -a..a, fejer n (x/a+1/2)) = 2*a := by
-  rw [intervalIntegral.integral_comp_div_add (fejer n) ha.ne' (1/2)]
-  simp only [neg_div, div_self ha.ne', smul_eq_mul]
-  have two := ((fejer_period n).nsmul 2).intervalIntegral_add_eq (-(1:ℝ)+1/2) 0
-  have one := (fejer_period n).intervalIntegral_add_zsmul_eq (2:ℤ) 0
-    (fun _ _ => (fejer_cont n).intervalIntegrable _ _)
-  norm_num [fejer_mass hn] at one
-  norm_num at two
-  rw [show (-(1:ℝ)+1/2) = -(1/2) by norm_num,show (1:ℝ)+1/2=3/2 by norm_num]
-  rw [two,one];ring
-
-theorem fejer_concentration (a B : ℝ) (ha : 1/2 < a) (ha' : a < 1)
-    (Φ : ℝ → ℝ) (hΦ : Integrable Φ) (hpos : ∀ x, 0 ≤ Φ x)
-    (hdom : ∀ x ∈ Set.Icc (-(1/2):ℝ) (1/2), 1 ≤ Φ x)
-    (hb : ∀ n : ℕ, (∫ x : ℝ, Φ x * fejer (2*(n+1)) (x/a + 1/2)) ≤ B) : 2*a ≤ B := by
-  have ha₀ : 0<a := by linarith
-  let K := (Set.Icc (-a) (-(1/2):ℝ)) ∪ (Set.Icc (1/2:ℝ) a)
-  have hcpt : IsCompact K := isCompact_Icc.union isCompact_Icc
-  have hne (x : ℝ) (hx : x ∈ K) : character (x/a+1/2) ≠ 1 := by
-    apply char_neq_one
-    intro k hk
-    rcases hx with ⟨hl,hr⟩ | ⟨hl,hr⟩
-    · have h1 : -1 < (k:ℝ) := by rw [← hk]; have : -1 ≤ x/a := (le_div_iff₀ ha₀).2 (by linarith); linarith
-      have h2 : (k:ℝ) < 0 := by rw [← hk]; have : x/a < -(1/2) := (div_lt_iff₀ ha₀).2 (by linarith); linarith
-      have h3 : (-1:ℤ) < k := by exact_mod_cast h1
-      have h4 : k < (0:ℤ) := by exact_mod_cast h2
-      omega
-    · have h1 : 1 < (k:ℝ) := by rw [← hk]; have : 1/2 < x/a := (lt_div_iff₀ ha₀).2 (by linarith); linarith
-      have h2 : (k:ℝ) < 2 := by rw [← hk]; have : x/a ≤ 1 := (div_le_iff₀ ha₀).2 (by linarith); linarith
-      have h3 : (1:ℤ) < k := by exact_mod_cast h1
-      have h4 : k < (2:ℤ) := by exact_mod_cast h2
-      omega
-  have hcc : ContinuousOn (fun x : ℝ => (2 / ‖character (x/a+1/2)-1‖)^2) K := by
-    apply ContinuousOn.pow
-    apply continuousOn_const.div (by (unfold character; fun_prop))
-    intro x hx
-    exact norm_ne_zero_iff.mpr (sub_ne_zero.mpr (hne x hx))
-  obtain ⟨C,hC⟩ := hcpt.bddAbove_image hcc
-  have step (n:ℕ) (hn : 0<n) (hB : (∫ x : ℝ, Φ x * fejer n (x/a+1/2)) ≤ B) :
-      2*a ≤ B + 2*(a-1/2)*C/n := by
-    let F := fun (x:ℝ) => fejer n (x/a+1/2)
-    have hf : Continuous F := (fejer_cont n).comp (by fun_prop)
-    have hc : Integrable (fun x => Φ x * F x) := hΦ.mul_bdd hf.aestronglyMeasurable
-      (c := n) (ae_of_all _ fun x => by simpa [Real.norm_of_nonneg (fejer_nn n _),F] using fejer_le_n n (x/a+1/2))
-    have tail (x:ℝ) (hx : x ∈ K) : F x ≤ C/n :=
-      (fejer_tail n _ (hne x hx)).trans (div_le_div_of_nonneg_right (hC (Set.mem_image_of_mem _ hx)) (by positivity))
-    have limL := intervalIntegral.integral_mono_on (μ := volume) (show -a ≤ -(1/2) by linarith)
-      (hf.intervalIntegrable ..) (intervalIntegrable_const) (fun x hx => tail x (Or.inl hx))
-    have limR := intervalIntegral.integral_mono_on (μ := volume) (show 1/2 ≤ a by linarith)
-      (hf.intervalIntegrable ..) (intervalIntegrable_const) (fun x hx => tail x (Or.inr hx))
-    have limM := intervalIntegral.integral_mono_on (μ := volume) (show -(1/2:ℝ) ≤ 1/2 by norm_num)
-      (hf.intervalIntegrable ..) (hc.intervalIntegrable ..)
-      (fun x hx => by exact le_mul_of_one_le_left (fejer_nn n _) (hdom x hx))
-    have full : (∫ x in -(1/2:ℝ)..1/2, Φ x * F x) ≤ B :=
-      (by rw [intervalIntegral.integral_of_le (by norm_num : -(1/2:ℝ)≤1/2)];
-          exact (setIntegral_le_integral hc (ae_of_all _ fun x => mul_nonneg (hpos x) (fejer_nn n _))).trans hB)
-    have hsplit := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
-      (hf.intervalIntegrable (-a) (-(1/2))) (hf.intervalIntegrable _ (1/2))
-    have hsplit' := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
-      (hf.intervalIntegrable (-a) (1/2)) (hf.intervalIntegrable _ a)
-    have hm : (∫ x in -a..a,F x) = 2*a := fejer_periods a ha₀ n hn
-    simp only [intervalIntegral.integral_const, smul_eq_mul] at limL limR
-    linarith only [limL,limR,limM,full,hsplit,hsplit',hm, show 2*(a-1/2)*C/(n:ℝ) = (-(1/2)- -a)*(C/n)+(a-1/2)*(C/n) by ring]
-  by_contra! hlt
-  obtain ⟨N,hN⟩ := exists_nat_gt (|2*(a-1/2)*C|/(2*a-B))
-  have hn : 0 < 2*a-B := by linarith
-  have hlarge := (div_lt_iff₀ hn).mp hN
-  have hh := step (2*(N+1)) (by omega) (hb N)
-  have hd : (0:ℝ) < (2*(N+1):ℕ) := by positivity
-  have divlt : 2*(a-1/2)*C/((2*(N+1):ℕ):ℝ) < 2*a-B := by
-    apply (div_lt_iff₀ hd).2
-    push_cast
-    nlinarith [le_abs_self (2*(a-1/2)*C), mul_nonneg (Nat.cast_nonneg N : 0 ≤ (N:ℝ)) hn.le]
-  linarith
-
-end
-end OMA.S_mo_432272
-
+end HelfgottVariation
 end
 
-section
-
-open Set MeasureTheory Finset FourierTransform
-open scoped BigOperators ComplexConjugate
-namespace OMA.S_mo_432272
 noncomputable section
+open MeasureTheory Set FourierTransform
+open scoped Real
+namespace HelfgottVariation
 
-private def phase (r x : ℝ) : ℂ := character (-(x*r))
+def phase (s x : ℝ) : ℂ := Complex.exp ((-2 * Real.pi * x * s : ℝ) * Complex.I)
 
-private lemma phase_norm (r x : ℝ) : ‖phase r x‖ = 1 := by
-  simp [phase, character, Complex.norm_exp, Complex.mul_re, Complex.mul_im]
+theorem norm_phase (s x : ℝ) : ‖phase s x‖ = 1 := Complex.norm_exp_ofReal_mul_I _
 
-private lemma phase_int (f : ℝ → ℝ) (r : ℝ) :
-    ∫ x, phase r x * (f x : ℂ) = spectrum f r := by
-  rw [spectrum, Real.fourier_real_eq_integral_exp_smul]
-  congr 1
-  funext x
-  simp only [phase, character, smul_eq_mul]
+theorem phase_continuous (s : ℝ) : Continuous (phase s) := by unfold phase; fun_prop
+
+theorem fourier_phase (f : ℝ → ℂ) (s : ℝ) :
+    𝓕 f s = ∫ x, phase s x * f x := Real.fourier_real_eq_integral_exp_smul f s
+
+theorem phase_integrable (f : ℝ → ℂ) (hf : Integrable f) (s : ℝ) :
+    Integrable (fun x => phase s x * f x) := by
+  apply (integrable_norm_iff (((phase_continuous s).aestronglyMeasurable.mul hf.aestronglyMeasurable))).mp
+  simpa only [Pi.mul_apply, norm_mul, norm_phase, one_mul] using hf.norm
+
+theorem fourier_difference {f g : ℝ → ℂ} (hf : Integrable f) (hg : Integrable g) (s : ℝ) :
+    𝓕 (fun x => f x - g x) s = 𝓕 f s - 𝓕 g s := by
+  simp only [fourier_phase,mul_sub]
+  exact integral_sub (phase_integrable _ hf s) (phase_integrable _ hg s)
+
+theorem fourier_shift (f : ℝ → ℂ) (a s : ℝ) :
+    𝓕 (fun x => f (x+a)) s = Complex.exp ((2*Real.pi*(a*s) : ℝ)*Complex.I) * 𝓕 f s := by
+  have hr (g : ℝ → ℂ) : 𝓕 g s = Fourier.fourierIntegral Real.fourierChar volume g s := by
+    rw [Real.fourier_real_eq, Fourier.fourierIntegral_def]
+  rw [hr, hr]
+  exact congrFun (Fourier.fourierIntegral_comp_add_right Real.fourierChar volume f a) s
+
+theorem tent_integrable : Integrable (fun x : ℝ => (tent x : ℂ)) := by
+  have hf : Continuous (fun x : ℝ => (tent x : ℂ)) := by unfold tent; fun_prop
+  apply hf.integrable_of_hasCompactSupport
+  apply HasCompactSupport.of_support_subset_isCompact (isCompact_Icc (α := ℝ) (a := -1) (b := 1))
+  intro x hx
+  by_contra hn
+  have h : 1 ≤ |x| := le_of_not_ge (fun he => hn (abs_le.mp he))
+  apply hx
+  simp only [tent, max_eq_left (by linarith : 1-2*|x| ≤ 0),Complex.ofReal_zero]
+
+theorem spectrum_velocity (s : ℝ) :
+    HasDerivAt (OMA.S_mo_432272.spectrum candidate)
+      (((-Real.pi * Real.sin (Real.pi*s) * Real.sinc (Real.pi*s/2)^2 : ℝ) : ℂ)) s := by
+  have hd := spectrum_hasDerivAt s
+  have hminus : Integrable (fun x : ℝ => (tent (x-1/2) : ℂ)) := by
+    simpa only [sub_eq_add_neg] using tent_integrable.comp_add_right (-(1/2 : ℝ))
+  have hplus : Integrable (fun x : ℝ => (tent (x+1/2) : ℂ)) :=
+    tent_integrable.comp_add_right (1/2 : ℝ)
+  have fm := fourier_shift (fun x : ℝ => (tent x : ℂ)) (-(1/2 : ℝ)) s
+  have fp := fourier_shift (fun x : ℝ => (tent x : ℂ)) (1/2 : ℝ) s
+  simp only [← sub_eq_add_neg] at fm
+  rw [spectrum_scale, fourier_difference hminus hplus, fm, fp, fourier_tent] at hd
+  have am : 2*Real.pi*(-(1/2)*s) = -(Real.pi*s) := by ring
+  have ap : 2*Real.pi*(1/2*s) = Real.pi*s := by ring
+  rw [am, ap] at hd
+  simp only [Complex.exp_mul_I, Complex.ofReal_neg, Complex.cos_neg, Complex.sin_neg,
+    ← Complex.ofReal_sin, ← Complex.ofReal_cos] at hd
+  convert hd using 1
+  push_cast
+  ring_nf
+  simp [Complex.I_sq]
+
+end HelfgottVariation
+end
+
+noncomputable section
+open MeasureTheory Set FourierTransform
+open scoped Real
+namespace HelfgottVariation
+
+def modWindow (s x : ℝ) : ℂ := phase s x * window x
+
+theorem modWindow_norm (s x : ℝ) :
+    ‖modWindow s x‖ = (Icc (-(1/4:ℝ)) (1/4)).indicator (fun _ => (1:ℝ)) x := by
+  by_cases h : x ∈ Icc (-(1/4:ℝ)) (1/4) <;>
+    simp only [modWindow,norm_mul,norm_phase,one_mul,window,indicator_apply,h,if_true,if_false,norm_zero,norm_one]
+
+theorem modWindow_lp (s : ℝ) : MemLp (modWindow s) 2
+    (volume.restrict (Ioc (-(1/2:ℝ)) (1/2))) := by
+  refine MemLp.of_bound ?_ 1 ?_
+  · apply (phase_continuous s).aestronglyMeasurable.mul
+    exact (stronglyMeasurable_const.indicator measurableSet_Icc).aestronglyMeasurable
+  · exact Filter.Eventually.of_forall fun x => by
+      rw [modWindow_norm, indicator_apply]; split_ifs <;> norm_num
+
+theorem window_zero_off {x : ℝ} (hx : x ∉ Ioc (-(1/2:ℝ)) (1/2)) : window x = 0 := by
+  apply indicator_of_notMem
+  intro h
+  exact hx ⟨lt_of_lt_of_le (by norm_num : -(1/2:ℝ) < -(1/4:ℝ)) h.1,
+    le_trans h.2 (by norm_num)⟩
+
+theorem window_coefficient (s : ℝ) (n : ℤ) :
+    fourierCoeffOn (by norm_num : -(1/2:ℝ) < 1/2) (modWindow s) n = 𝓕 window (s + n) := by
+  rw [fourierCoeffOn_eq_integral, fourier_phase,
+    intervalIntegral.integral_of_le (by norm_num)]
+  have len : (1/2:ℝ) - -(1/2) = 1 := by norm_num
+  simp only [fourier_coe_apply, len, Complex.ofReal_one, div_one, one_smul, smul_eq_mul]
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioc (-(1/2:ℝ)) (1/2))
+      (f := fun x => phase (s+(n:ℝ)) x * window x) (by
+        intro x hx; rw [window_zero_off hx, mul_zero])]
+  apply setIntegral_congr_fun measurableSet_Ioc
+  intro x _
+  simp only [modWindow,phase,← mul_assoc,← Complex.exp_add]
   congr 2
   push_cast
   ring
 
-private lemma sa_add (u v : ℝ) : character (u+v) = character u * character v := by
-  simp [character, mul_add, Complex.exp_add]
+theorem modWindow_mass (s : ℝ) :
+    (∫ x in -(1/2:ℝ)..1/2, ‖modWindow s x‖^2) = 1/2 := by
+  rw [intervalIntegral.integral_of_le (by norm_num),
+      setIntegral_eq_integral_of_forall_compl_eq_zero (by
+        intro x hx
+        simp only [modWindow, window_zero_off hx, mul_zero, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
+          not_false_eq_true, zero_pow])]
+  have h : (fun x => ‖modWindow s x‖^2) =
+      (Icc (-(1/4:ℝ)) (1/4)).indicator (fun _ => (1 : ℝ)) := by
+    funext x
+    rw [modWindow_norm, indicator_apply]
+    split_ifs <;> norm_num
+  rw [h, integral_indicator measurableSet_Icc, setIntegral_const,Real.volume_real_Icc]
+  norm_num
 
-private lemma sa_half (k : ℕ) : character ((k:ℝ)/2) = (-1:ℂ)^k := by
-  induction k with
-  | zero => simp [character]
-  | succ k ih =>
-    rw [Nat.cast_succ, add_div, sa_add, ih, pow_succ]
-    congr 1
-    unfold character
-    convert Complex.exp_pi_mul_I using 2
-    push_cast
+theorem sinc_periodization (s : ℝ) :
+    HasSum (fun n : ℤ => Real.sinc (Real.pi*(s+n)/2)^2) 2 := by
+  have h := hasSum_sq_fourierCoeffOn (by norm_num : -(1/2:ℝ) < 1/2) (modWindow_lp s)
+  rw [modWindow_mass s] at h
+  simp only [window_coefficient, fourier_window, norm_div, Complex.norm_real, Real.norm_eq_abs,
+    Complex.norm_ofNat] at h
+  have h4 := h.mul_left 4
+  have con : 4 * ((1/2 - -(1/2):ℝ))⁻¹ • (1/2:ℝ) = 2 := by norm_num [smul_eq_mul]
+  rw [con] at h4
+  have fun_eq : (fun i : ℤ => 4 * (|Real.sinc (Real.pi*(s+i)/2)| / 2)^2) =
+      fun i : ℤ => Real.sinc (Real.pi*(s+i)/2)^2 := by
+    funext i
+    rw [div_pow, sq_abs]
     ring
+  rw [fun_eq] at h4
+  exact h4
 
-private lemma sa_conj (u : ℝ) : conj (character u) = character (-u) := by
-  unfold character
+end HelfgottVariation
+end
+
+noncomputable section
+open MeasureTheory Set Finset
+open scoped Real
+namespace HelfgottVariation
+
+def speed (x : ℝ) := Real.pi * |Real.sin (Real.pi*x)| * Real.sinc (Real.pi*x/2)^2
+
+theorem speed_continuous : Continuous speed := by
+  unfold speed
+  fun_prop
+
+theorem speed_nonneg (x : ℝ) : 0 ≤ speed x := by unfold speed; positivity
+
+theorem norm_velocity (x : ℝ) : ‖deriv (OMA.S_mo_432272.spectrum candidate) x‖ = speed x := by
+  rw [(spectrum_velocity x).deriv,Complex.norm_real,Real.norm_eq_abs]
+  simp [speed,abs_mul,abs_of_nonneg Real.pi_pos.le, abs_of_nonneg (sq_nonneg (Real.sinc (Real.pi*x/2)))]
+
+theorem finite_speed (s : ℝ) (A : Finset ℤ) :
+    ∑ k ∈ A, speed (s+k) ≤ Real.pi * |Real.sin (Real.pi*s)| * 2 := by
+  have hz (k : ℤ) : |Real.sin (Real.pi*(s+k))| = |Real.sin (Real.pi*s)| := by
+    rw [show Real.pi*(s+k) = Real.pi*s+k*Real.pi by ring, Real.sin_add_int_mul_pi, abs_mul]
+    simp
+  simp only [speed,hz,← Finset.mul_sum]
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  have h := sinc_periodization s
+  exact (h.summable.sum_le_tsum A (fun k _ => sq_nonneg _)).trans_eq h.tsum_eq
+
+theorem single_period_integral :
+    (∫ x in (0:ℝ)..1, Real.pi * |Real.sin (Real.pi*x)| * 2) = 4 := by
+  have hpos (x : ℝ) (hx : x ∈ uIcc (0:ℝ) 1) : 0 ≤ Real.sin (Real.pi*x) := by
+    rw [Set.uIcc_of_le zero_le_one] at hx
+    exact Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le hx.1)
+      (by nlinarith [hx.2,Real.pi_pos])
+  calc
+    _ = ∫ x in (0:ℝ)..1, (2*Real.pi) * Real.sin (x*Real.pi) := by
+      apply intervalIntegral.integral_congr
+      intro x hx
+      dsimp only
+      rw [abs_of_nonneg (hpos x hx),mul_comm x Real.pi]
+      ring
+    _ = 4 := by
+      rw [intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_comp_mul_right Real.sin Real.pi_ne_zero, integral_sin]
+      simp [smul_eq_mul]
+      field_simp
+      norm_num
+
+theorem grid_variation (m : ℤ) (n : ℕ) :
+    (∫ x in (m:ℝ)..(m+n:ℝ), speed x) ≤ 4 := by
+  let shift : ℕ ↪ ℤ := ⟨fun j => m+j,fun a b h => by simpa using h⟩
+  let A := (Finset.range n).map shift
+  have step (x : ℝ) :
+      ∑ j ∈ Finset.range n, speed (x + (m+(j:ℤ):ℤ)) ≤ Real.pi * |Real.sin (Real.pi*x)| * 2 := by
+    have hshift (j : ℕ) : shift j = m+j := rfl
+    simpa only [A,Finset.sum_map,hshift] using finite_speed x A
+  have hi (j : ℕ) : IntervalIntegrable (fun x : ℝ => speed (x + (m+(j:ℤ):ℤ))) volume 0 1 :=
+    (speed_continuous.comp (continuous_id.add continuous_const)).intervalIntegrable _ _
+  have hj : IntervalIntegrable (fun x : ℝ => ∑ j ∈ Finset.range n, speed (x + (m+(j:ℤ):ℤ))) volume 0 1 :=
+    (continuous_finsetSum _ (fun j _ => speed_continuous.comp (continuous_id.add continuous_const))).intervalIntegrable _ _
+  have hc : Continuous (fun x : ℝ => Real.pi * |Real.sin (Real.pi*x)| * 2) := by fun_prop
+  have hs := intervalIntegral.integral_mono zero_le_one hj (hc.intervalIntegrable _ _) step
+  rw [single_period_integral, intervalIntegral.integral_finsetSum (fun j _ => hi j)] at hs
+  simp only [intervalIntegral.integral_comp_add_right, zero_add, Int.cast_add, Int.cast_natCast] at hs
+  have hjoint := intervalIntegral.sum_integral_adjacent_intervals (μ := volume) (f := speed) (a := fun j : ℕ => (m:ℝ)+j)
+    (n := n) (fun _ _ => speed_continuous.intervalIntegrable _ _)
+  have hsum : (∫ x in (m:ℝ)..(m+n:ℝ), speed x) =
+      ∑ j ∈ Finset.range n, ∫ x in ((m:ℝ)+j)..(1+((m:ℝ)+j)), speed x := by
+    simpa only [Nat.cast_zero, add_zero, Nat.cast_add,Nat.cast_one, add_comm, add_left_comm,
+      add_assoc] using hjoint.symm
+  exact hsum.trans_le hs
+
+theorem candidate_variation : OMA.S_mo_432272.VariationAtMost (OMA.S_mo_432272.spectrum candidate) 4 := by
+  intro u hu n
+  have hf : Differentiable ℝ (OMA.S_mo_432272.spectrum candidate) := fun x =>
+    (spectrum_velocity x).differentiableAt
+  calc
+    _ ≤ ∑ j ∈ Finset.range n, ∫ x in u j..u (j+1), speed x := by
+      apply Finset.sum_le_sum
+      intro j hj
+      apply norm_sub_le_integral_of_norm_deriv_le_of_le (hu (by omega)) hf.continuous.continuousOn hf.differentiableOn
+      · exact Filter.Eventually.of_forall fun x _ => (norm_velocity x).le
+      · exact speed_continuous.intervalIntegrable _ _
+    _ = ∫ x in u 0..u n, speed x :=
+      intervalIntegral.sum_integral_adjacent_intervals (fun _ _ => speed_continuous.intervalIntegrable _ _)
+    _ ≤ 4 := by
+      let m := ⌊u 0⌋
+      obtain ⟨k, hk⟩ := exists_nat_ge (u n - (m:ℝ))
+      exact (intervalIntegral.integral_mono_interval (Int.floor_le (u 0)) (hu (Nat.zero_le _))
+        (by linarith : u n ≤ (m:ℝ) + k) (Filter.Eventually.of_forall speed_nonneg)
+        (speed_continuous.intervalIntegrable _ _)).trans (grid_variation m k)
+
+end HelfgottVariation
+end
+
+noncomputable section
+open MeasureTheory Set FourierTransform Filter
+open scoped Real Topology
+namespace HelfgottVariation
+
+def primitive (x : ℝ) := (2*Real.cos (Real.pi*x) - Real.cos (Real.pi*x)^2)/Real.pi^2
+def oscillatory (x : ℝ) := -2*Real.sin (Real.pi*x)*(1-Real.cos (Real.pi*x))/Real.pi
+def remainder (x : ℝ) : ℂ := (OMA.S_mo_432272.spectrum candidate) x - ((primitive x/x^2 : ℝ) : ℂ)
+
+theorem primitive_bound (x : ℝ) : |primitive x| ≤ 1 := by
+  rw [primitive, abs_div, abs_of_pos (sq_pos_of_pos Real.pi_pos), div_le_one (sq_pos_of_pos Real.pi_pos), abs_le]
+  have hc := Real.abs_cos_le_one (Real.pi*x)
+  rw [abs_le] at hc
+  constructor <;> nlinarith [Real.pi_gt_three, sq_nonneg (Real.pi-3), mul_nonneg (sub_nonneg.mpr hc.2) (by linarith : 0 ≤ 1+Real.cos (Real.pi*x)),sq_nonneg (Real.cos (Real.pi*x))]
+
+theorem primitive_deriv (x : ℝ) : HasDerivAt primitive (oscillatory x) x := by
+  have ht := (Real.hasDerivAt_cos (Real.pi*x)).comp x (hasDerivAt_const_mul Real.pi)
+  have h := (((ht.const_mul 2).sub (ht.pow 2)).div_const (Real.pi^2))
+  apply h.congr_deriv
+  dsimp only [Function.comp_apply,Pi.sub_apply,Pi.mul_apply,Pi.pow_apply]
+  unfold oscillatory
+  field_simp [Real.pi_ne_zero]
+  ring
+
+theorem oscillatory_velocity {x : ℝ} (hx : x ≠ 0) :
+    -Real.pi*Real.sin (Real.pi*x)*Real.sinc (Real.pi*x/2)^2 = oscillatory x / x^2 := by
+  have h := Real.cos_two_mul_eq_one_sub (Real.pi*x/2)
+  rw [show 2*(Real.pi*x/2) = Real.pi*x by ring] at h
+  rw [Real.sinc_of_ne_zero (div_ne_zero (mul_ne_zero Real.pi_ne_zero hx) (by norm_num)), oscillatory, h]
+  field_simp [Real.pi_ne_zero,hx]
+  ring
+
+theorem remainder_deriv {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt remainder (((2*primitive x/x^3 : ℝ) : ℂ)) x := by
+  have h := ((primitive_deriv x).fun_div ((hasDerivAt_id' x).pow 2) (pow_ne_zero 2 hx)).ofReal_comp
+  have hg := spectrum_velocity x
+  rw [oscillatory_velocity hx] at hg
+  have hr := hg.sub h
+  apply hr.congr_deriv
+  simp only [Pi.pow_apply, id_eq, Nat.reduceSub, pow_one, Nat.cast_ofNat, mul_one, ← Complex.ofReal_sub, Complex.ofReal_inj]
+  field_simp [hx]
+  ring
+
+theorem majorant_deriv {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun t : ℝ => -1/t^2) (2/x^3) x := by
+  have h := (hasDerivAt_const x (-1:ℝ)).fun_div ((hasDerivAt_id' x).pow 2) (pow_ne_zero 2 hx)
+  apply h.congr_deriv
+  simp only [Pi.pow_apply, id_eq, Nat.reduceSub, pow_one, Nat.cast_ofNat, mul_one]
+  field_simp [hx]
+  ring
+
+theorem remainder_difference {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    ‖remainder b-remainder a‖ ≤ -1/b^2 - (-1/a^2) := by
+  have pos : ∀ x ∈ Icc a b, 0 < x := fun _ hx => ha.trans_le hx.1
+  have hc : ContinuousOn (fun x : ℝ => 2/x^3) (Icc a b) :=
+    continuousOn_const.div (continuous_id.pow 3).continuousOn (fun x hx => pow_ne_zero _ (pos x hx).ne')
+  have hi := ContinuousOn.intervalIntegrable_of_Icc hab hc (μ := volume)
+  rw [← intervalIntegral.integral_eq_sub_of_hasDerivAt (f' := fun x : ℝ => 2/x^3) (f := fun x : ℝ => -1/x^2)
+    (fun x hx => majorant_deriv (pos x ((uIcc_of_le hab) ▸ hx)).ne') hi]
+  apply norm_sub_le_integral_of_norm_deriv_le_of_le hab
+  · exact fun x hx => (remainder_deriv (pos x hx).ne').continuousAt.continuousWithinAt
+  · exact fun x hx => (remainder_deriv (ha.trans hx.1).ne').differentiableAt.differentiableWithinAt
+  · apply Eventually.of_forall
+    intro x hx
+    rw [(remainder_deriv (ha.trans hx.1).ne').deriv,Complex.norm_real,Real.norm_eq_abs,
+      abs_div,abs_mul,abs_of_pos (pow_pos (ha.trans hx.1) 3),abs_of_pos (by norm_num : 0 < (2:ℝ))]
+    exact div_le_div_of_nonneg_right (by nlinarith [primitive_bound x]) (pow_nonneg (ha.trans hx.1).le 3)
+  · exact hi
+
+theorem spectrum_even (x : ℝ) : (OMA.S_mo_432272.spectrum candidate) (-x) = (OMA.S_mo_432272.spectrum candidate) x := by
+  unfold OMA.S_mo_432272.spectrum
+  rw [fourier_phase, fourier_phase]
+  calc _ = ∫ t : ℝ, phase x (-t) * (candidate (-t) : ℂ) := by
+        congr 1
+        funext t
+        rw [candidate_even, phase, phase]
+        ring_nf
+       _ = _ := integral_neg_eq_self (fun t : ℝ => phase x t * (candidate t : ℂ)) volume
+
+theorem spectral_decay_pos {a : ℝ} (ha : 0 < a) : ‖(OMA.S_mo_432272.spectrum candidate) a‖ ≤ 2/a^2 := by
+  have invlim : Tendsto (fun x : ℝ => 1/x^2) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_pow_atTop (by norm_num : 2 ≠ 0))
+  have plim : Tendsto (fun x : ℝ => primitive x/x^2) atTop (𝓝 0) := by
+    apply squeeze_zero_norm' _ invlim
+    filter_upwards [eventually_gt_atTop (0:ℝ)] with x hx
+    simpa [Real.norm_eq_abs, abs_div, abs_of_pos (sq_pos_of_pos hx)] using
+      div_le_div_of_nonneg_right (primitive_bound x) (sq_nonneg x)
+  have glim : Tendsto (OMA.S_mo_432272.spectrum candidate) atTop (𝓝 0) := (Real.zero_at_infty_fourier _).mono_left atTop_le_cocompact
+  have rlim : Tendsto remainder atTop (𝓝 0) := by
+    unfold remainder
+    simpa only [Function.comp_apply, Complex.ofReal_zero, sub_zero] using glim.sub (Complex.continuous_ofReal.continuousAt.tendsto.comp plim)
+  have lb : ‖remainder a‖ ≤ 1/a^2 := by
+    have hl := (rlim.sub_const (remainder a)).norm
+    have hr := invlim.neg.sub_const (-1/a^2)
+    have hh := le_of_tendsto_of_tendsto hl hr (by
+      filter_upwards [eventually_ge_atTop a] with b hb
+      simpa only [neg_div] using remainder_difference ha hb)
+    simpa [neg_div,one_div] using hh
+  have hp : ‖((primitive a/a^2 : ℝ) : ℂ)‖ ≤ 1/a^2 := by
+    rw [Complex.norm_real,Real.norm_eq_abs,abs_div,abs_of_pos (sq_pos_of_pos ha)]
+    exact div_le_div_of_nonneg_right (primitive_bound a) (sq_nonneg a)
+  have hg : (OMA.S_mo_432272.spectrum candidate) a = remainder a + ((primitive a/a^2 : ℝ) : ℂ) := by simp [remainder]
+  rw [hg]
+  exact (norm_add_le _ _).trans ((add_le_add lb hp).trans_eq (by ring))
+
+end HelfgottVariation
+end
+
+noncomputable section
+open MeasureTheory Set FourierTransform
+namespace HelfgottVariation
+
+theorem frequency_conditions : Integrable (OMA.S_mo_432272.spectrum candidate) ∧ MemLp (OMA.S_mo_432272.spectrum candidate) 2 := by
+  let K : ℝ := ∫ x : ℝ, ‖(candidate x : ℂ)‖
+  have hk : 0 ≤ K := integral_nonneg fun _ => norm_nonneg _
+  have uniform (s : ℝ) : ‖(OMA.S_mo_432272.spectrum candidate) s‖ ≤ K := by
+    unfold OMA.S_mo_432272.spectrum
+    rw [fourier_phase]
+    simpa only [norm_mul, norm_phase,one_mul, K] using
+      (norm_integral_le_integral_norm (fun x : ℝ => phase s x * (candidate x : ℂ)))
+  have bound (s : ℝ) : ‖(OMA.S_mo_432272.spectrum candidate) s‖ ≤ (2*K+2)*(1+s^2)⁻¹ := by
+    rw [← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+    by_cases hs : |s| ≤ 1
+    · have hsq : s^2 ≤ 1 := by nlinarith [sq_abs s, mul_nonneg (by linarith : 0 ≤ 1-|s|) (by positivity : 0 ≤ 1+|s|)]
+      nlinarith [uniform s, mul_nonneg (norm_nonneg ((OMA.S_mo_432272.spectrum candidate) s)) (sub_nonneg.mpr hsq)]
+    · have ha : 0 < |s| := lt_trans zero_lt_one (lt_of_not_ge hs)
+      have eqg : (OMA.S_mo_432272.spectrum candidate) |s| = (OMA.S_mo_432272.spectrum candidate) s := by
+        rcases le_or_gt 0 s with h|h
+        · rw [abs_of_nonneg h]
+        · rw [abs_of_neg h,spectrum_even]
+      have ht := spectral_decay_pos ha
+      rw [eqg, sq_abs, le_div_iff₀ (by nlinarith [sq_pos_of_pos ha,sq_abs s])] at ht
+      nlinarith [uniform s]
+  have cg : Continuous (OMA.S_mo_432272.spectrum candidate) := continuous_iff_continuousAt.mpr fun x => (spectrum_velocity x).continuousAt
+  have hi : Integrable (OMA.S_mo_432272.spectrum candidate) := ((integrable_inv_one_add_sq).const_mul (2*K+2)).mono' cg.aestronglyMeasurable
+      (Filter.Eventually.of_forall bound)
+  refine ⟨hi,(memLp_two_iff_integrable_sq_norm cg.aestronglyMeasurable).mpr ?_⟩
+  apply (hi.norm.const_mul K).mono' (cg.norm.pow 2).aestronglyMeasurable
+  apply Filter.Eventually.of_forall
+  intro x
+  rw [Real.norm_eq_abs,abs_of_nonneg (sq_nonneg _),sq]
+  exact mul_le_mul_of_nonneg_right (uniform x) (norm_nonneg _)
+
+theorem candidate_admissible : OMA.S_mo_432272.Admissible candidate :=
+  ⟨physical_conditions.1, physical_conditions.2.1, physical_conditions.2.2.1,
+    physical_conditions.2.2.2.1, physical_conditions.2.2.2.2.1, frequency_conditions⟩
+
+theorem normalized_attainment :
+    ∃ f : ℝ → ℝ, Continuous f ∧ OMA.S_mo_432272.Admissible f ∧ f 0 = 1 ∧
+    OMA.S_mo_432272.VariationAtMost (OMA.S_mo_432272.spectrum f) 4 :=
+  ⟨candidate,candidate_continuous,candidate_admissible,physical_conditions.2.2.2.2.2,candidate_variation⟩
+
+end HelfgottVariation
+end
+
+noncomputable section
+open MeasureTheory Set FourierTransform Finset
+open scoped Real ComplexConjugate
+namespace HelfgottVariation
+
+def charTerm (j : ℕ) (x : ℝ) : ℂ := (-phase 1 x)^j
+def kernelSum (N : ℕ) (x : ℝ) : ℂ := ∑ j ∈ range N, charTerm j x
+def mass (N : ℕ) (x : ℝ) : ℝ := ‖kernelSum N x‖^2
+def testMass (N : ℕ) (x : ℝ) : ℝ := (1-(phase 1 x).re)*mass N x
+
+theorem phase_add (s t x : ℝ) : phase (s+t) x = phase s x * phase t x := by
+  unfold phase
+  rw [← Complex.exp_add]
+  congr 1
+  push_cast
+  ring
+
+theorem phase_neg (s x : ℝ) : conj (phase s x) = phase (-s) x := by
+  unfold phase
   rw [← Complex.exp_conj]
   congr 1
-  simp [map_ofNat]
-
-private lemma sa_product (j k : ℕ) (x a : ℝ) :
-    character ((k:ℝ)*(x/a+1/2)) * conj (character ((j:ℝ)*(x/a+1/2))) =
-      ((-1:ℂ)^k * (-1:ℂ)^j) * phase (((j:ℝ)-k)/a) x := by
-  rw [show (k:ℝ)*(x/a+1/2) = (k:ℝ)*x/a + (k:ℝ)/2 by ring,
-    show (j:ℝ)*(x/a+1/2) = (j:ℝ)*x/a + (j:ℝ)/2 by ring,
-    sa_add, sa_add, map_mul, sa_half, sa_half, map_pow]
-  simp only [map_neg, map_one, sa_conj]
-  unfold phase
-  rw [← show (k:ℝ)*x/a + -((j:ℝ)*x/a) = -(x*(((j:ℝ)-k)/a)) by ring, sa_add]
-  ring
-
-private def term (f : ℝ → ℝ) (a : ℝ) (k j : ℕ) (x : ℝ) : ℂ :=
-  (((-1:ℂ)^k * (-1:ℂ)^j) * phase (((j:ℝ)-k)/a) x) * (f x : ℂ)
-
-private lemma term_int {f : ℝ → ℝ} (hf : Integrable f) (a : ℝ) (k j : ℕ) :
-    Integrable (term f a k j) := by
-  apply Integrable.mono' hf.norm (by
-    unfold term phase character
-    exact ((by fun_prop : Continuous (fun x : ℝ =>
-      ((-1:ℂ)^k * (-1:ℂ)^j) * Complex.exp (2 * (Real.pi:ℂ) * Complex.I *
-        ((-(x*(((j:ℝ)-k)/a)):ℝ):ℂ))))).aestronglyMeasurable.mul hf.ofReal.aestronglyMeasurable)
-  filter_upwards [ ] with x
-  simp [term, phase_norm]
-
-private lemma sample_expansion {f : ℝ → ℝ} (hf : Integrable f) (a : ℝ) (n : ℕ) :
-    ((∫ x, f x * fejer n (x/a+1/2) : ℝ):ℂ) * n =
-      ∑ k ∈ range n, ∑ j ∈ range n, ((-1:ℂ)^k * (-1:ℂ)^j) *
-        spectrum f (((j:ℝ)-k)/a) := by
-  rcases eq_or_ne n 0 with rfl|hn
-  · simp
-  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-  rw [← integral_complex_ofReal (μ := volume) (f := fun x : ℝ => f x * fejer n (x/a+1/2)), ← integral_mul_const]
-  calc
-    _ = ∫ x : ℝ, ∑ k ∈ range n, ∑ j ∈ range n, term f a k j x := by
-      congr 1
-      funext x
-      simp only [fejer, Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_pow,
-        Complex.ofReal_natCast]
-      rw [show (‖∑ j ∈ range n, character ((j:ℝ)*(x/a+1/2))‖:ℂ)^2 = _ from
-        (Complex.mul_conj' _).symm, map_sum, Finset.sum_mul]
-      simp_rw [Finset.mul_sum, sa_product]
-      unfold term
-      simp only [← Finset.sum_mul]
-      field_simp
-    _ = _ := by
-      rw [integral_finsetSum _ (fun k _ => integrable_finsetSum _ (fun j _ => term_int hf a k j))]
-      apply Finset.sum_congr rfl
-      intro k hk
-      rw [integral_finsetSum _ (fun j _ => term_int hf a k j)]
-      apply Finset.sum_congr rfl
-      intro j hj
-      simp only [term, mul_assoc, integral_const_mul, phase_int]
-
-private lemma pair_sum (m : ℕ) (F : ℕ → ℂ) :
-    ∑ k ∈ range (2*m), F k = ∑ l ∈ range m, (F (2*l)+F (2*l+1)) := by
-  induction m with
-  | zero => simp
-  | succ m ih => simp only [Nat.mul_succ, Finset.sum_range_succ]; rw [ih]; ring
-
-private lemma paired_column {g : ℝ → ℂ} {B a : ℝ} (hB : VariationAtMost g B)
-    (ha : 0 < a) (n l : ℕ) :
-    ‖(∑ j ∈ range n, ((-1:ℂ)^(2*l) * (-1:ℂ)^j) * g (((j:ℝ)-(2*l:ℕ))/a)) +
-      (∑ j ∈ range n, ((-1:ℂ)^(2*l+1) * (-1:ℂ)^j) * g (((j:ℝ)-(2*l+1:ℕ))/a))‖ ≤ B := by
-  let u (j : ℕ) : ℝ := ((j:ℝ)-(2*l+1:ℕ))/a
-  have hmono : Monotone u := by
-    intro i j hij
-    dsimp only [u]
-    gcongr
-  have hu (j : ℕ) : u (j+1) = ((j:ℝ)-(2*l:ℕ))/a := by
-    dsimp [u]; push_cast; ring
-  have e : (-1:ℂ)^(2*l) = 1 := by rw [pow_mul]; norm_num
-  simp only [e, pow_succ, one_mul, neg_mul]
-  rw [← Finset.sum_add_distrib]
-  calc
-    _ ≤ ∑ j ∈ range n, ‖(-1:ℂ)^j * g (((j:ℝ)-(2*l:ℕ))/a) +
-      -((-1:ℂ)^j * g (((j:ℝ)-(2*l+1:ℕ))/a))‖ := norm_sum_le .. 
-    _ = ∑ j ∈ range n, ‖g (u (j+1)) - g (u j)‖ := by
-      apply Finset.sum_congr rfl
-      intro j hj
-      rw [← sub_eq_add_neg, ← mul_sub, norm_mul, hu]
-      simp [u]
-    _ ≤ B := hB u hmono n
-
-theorem integrated_fejer_le {f : ℝ → ℝ} (hf : Integrable f) {a B : ℝ} (ha : 0 < a)
-    (hB : VariationAtMost (spectrum f) B) (m : ℕ) :
-    ∫ x, f x * fejer (2*(m+1)) (x/a+1/2) ≤ B/2 := by
-  let n := 2*(m+1)
-  have h := sample_expansion hf a n
-  have hh := congrArg norm h
-  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_natCast, pair_sum] at hh
-  have hu := (norm_sum_le _ _).trans <|
-    Finset.sum_le_sum (fun l (_ : l ∈ Finset.range (m+1)) => paired_column hB ha n l)
-  rw [← hh] at hu
-  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hu
-  dsimp [n] at hu
-  push_cast at hu
-  have hm : (0:ℝ) < (m:ℝ)+1 := by positivity
-  have h2 := (mul_le_mul_iff_right₀ hm).mp (show ((m:ℝ)+1) *
-      (2*|∫ x, f x * fejer (2*(m+1)) (x/a+1/2)|) ≤ ((m:ℝ)+1)*B by linarith only [hu])
-  linarith [le_abs_self (∫ x, f x * fejer (2*(m+1)) (x/a+1/2))]
-
-end
-end OMA.S_mo_432272
-
-end
-
-section
-
-namespace OMA.S_mo_432272
-open MeasureTheory Set FourierTransform
-noncomputable section
-
-private theorem variation_lower {f : ℝ → ℝ} {B : ℝ}
-    (hf : Admissible f) (hv : VariationAtMost (spectrum f) B) : 4 ≤ B := by
-  obtain ⟨_,hpos,hbound,hi,_⟩ := hf
-  have h (a : ℝ) (ha : 1/2 < a) (ha' : a < 1) : 2*a ≤ B/2 :=
-    fejer_concentration a (B/2) ha ha' f hi hpos hbound
-      (fun m => integrated_fejer_le hi (by linarith) hv m)
-  by_contra! hsmall
-  let a : ℝ := (max (1/2) (B/4) + 1) / 2
-  have hlt : max (1/2:ℝ) (B/4) < 1 := max_lt (by norm_num) (by linarith)
-  have hl := le_max_left (1/2:ℝ) (B/4)
-  have hr := le_max_right (1/2:ℝ) (B/4)
-  have h' := h a (by dsimp [a]; linarith) (by dsimp [a]; linarith)
-  dsimp [a] at h'
-  linarith
-
-theorem witness_admissible : Admissible witness := by
-  have hs : spectrum witness = fun x => (kernel x : ℂ) := funext fourier_witness
-  refine ⟨fun x => by simp only [witness, amplitude_neg], fun x => sq_nonneg _, ?_,
-    witness_integrable, witness_memLp_two, hs ▸ kernel_integrable.ofReal, ?_⟩
-  · intro x hx
-    have h := amplitude_ge_one (abs_le.mpr hx)
-    unfold witness
-    nlinarith [sq_nonneg (amplitude x-1)]
-  · rw [hs]
-    exact (Complex.continuous_ofReal.comp continuous_kernel).memLp_of_hasCompactSupport
-      (compact_kernel.comp_left (show ((0:ℝ):ℂ) = 0 by simp))
-
-theorem witness_variation : VariationAtMost (spectrum witness) 4 := by
-  intro u hu n
-  simpa only [spectrum, fourier_witness] using kernel_variation_bound u hu n
-
-end
-end OMA.S_mo_432272
-
-end
-
-namespace OMA.S_mo_432272
-open MeasureTheory Set FourierTransform
-noncomputable section
-def modulated (a x : ℝ) : ℝ := witness x * (1 - a * Real.cos (Real.pi*x)^2)
-def modulatedKernel (a x : ℝ) : ℝ :=
-  (1-a/2)*kernel x - a/4 * (kernel (x-1) + kernel (x+1))
-
-private theorem mod_factor {a : ℝ} (ha : 0≤a) (ha' : a≤1) (x : ℝ) :
-    0 ≤ 1-a*Real.cos (Real.pi*x)^2 ∧ 1-a*Real.cos (Real.pi*x)^2 ≤ 1 := by
-  have hh : Real.cos (Real.pi*x)^2 ≤ 1 := by nlinarith [Real.sin_sq_add_cos_sq (Real.pi*x),sq_nonneg (Real.sin (Real.pi*x))]
-  constructor
-  · nlinarith [mul_nonneg ha (sub_nonneg.mpr hh)]
-  · nlinarith [mul_nonneg ha (sq_nonneg (Real.cos (Real.pi*x)))]
-
-theorem modulated_nonneg {a : ℝ} (ha : 0≤a) (ha' : a≤1) (x : ℝ) : 0 ≤ modulated a x :=
-  mul_nonneg (sq_nonneg _) (mod_factor ha ha' x).1
-theorem modulated_neg (a x : ℝ) : modulated a (-x) = modulated a x := by
-  simp [modulated,witness,amplitude_neg]
-theorem continuous_modulated (a : ℝ) : Continuous (modulated a) :=
-  (continuous_amplitude.pow 2).mul (by fun_prop)
-theorem modulated_integrable {a : ℝ} (ha : 0≤a) (ha' : a≤1) : Integrable (modulated a) := by
-  apply witness_integrable.mul_bdd (c := 1) (Continuous.aestronglyMeasurable (by fun_prop))
-  exact ae_of_all _ fun x => by rw [Real.norm_eq_abs,abs_of_nonneg (mod_factor ha ha' x).1]; exact (mod_factor ha ha' x).2
-theorem modulated_memLp_two {a : ℝ} (ha : 0≤a) (ha' : a≤1) : MemLp (modulated a) 2 := by
-  apply witness_memLp_two.mono (continuous_modulated a).aestronglyMeasurable
-  filter_upwards with x
-  simp only [Real.norm_eq_abs,abs_of_nonneg (modulated_nonneg ha ha' x),abs_of_nonneg (show 0≤witness x from sq_nonneg (amplitude x))]
-  exact (mul_le_mul_of_nonneg_left (mod_factor ha ha' x).2 (sq_nonneg (amplitude x))).trans_eq (mul_one _)
-
-private def modChar (x s : ℝ) := Complex.exp (((-2*Real.pi*x*s : ℝ) : ℂ)*Complex.I)
-private theorem modChar_add (x s t : ℝ) : modChar x (s+t) = modChar x s * modChar x t := by
-  simp [modChar, mul_add, add_mul, Complex.exp_add]
-private theorem modChar_cos (x : ℝ) :
-    modChar x (-1) + modChar x 1 = 4*(Real.cos (Real.pi*x):ℂ)^2-2 := by
-  have hc := congrArg (fun t : ℝ => (t:ℂ)) (Real.cos_two_mul (Real.pi*x))
-  push_cast at hc
-  rw [Complex.cos] at hc
-  dsimp only [modChar]
+  simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
   push_cast
-  convert (show _ from congrArg (fun z : ℂ => 2*z) hc) using 1 <;> ring_nf
-
-theorem fourier_modulated (a s : ℝ) :
-    𝓕 (fun t => (modulated a t : ℂ)) s = (modulatedKernel a s : ℂ) := by
-  let F (s x : ℝ) := modChar x s * (witness x:ℂ)
-  have hf (s : ℝ) : Integrable (F s) := by
-    apply witness_integrable.ofReal.bdd_mul (c := 1) (Continuous.aestronglyMeasurable (by dsimp [modChar];fun_prop))
-    filter_upwards with x
-    simp [modChar,Complex.norm_exp,Complex.mul_re]
-  have hft (s : ℝ) : (∫ x : ℝ, F s x) = (kernel s:ℂ) := by
-    simpa only [F,modChar,Real.fourier_real_eq_integral_exp_smul,smul_eq_mul] using fourier_witness s
-  have e (x : ℝ) : modChar x s * (modulated a x:ℂ) =
-      (1-(a:ℂ)/2)* F s x - ((a:ℂ)/4)*(F (s-1) x + F (s+1) x) := by
-    rw [sub_eq_add_neg s 1]
-    dsimp only [F,modulated]; push_cast
-    rw [modChar_add,modChar_add]
-    have ec := modChar_cos x
-    push_cast at ec
-    linear_combination (norm := ring) ((a:ℂ)/4 * modChar x s * (witness x:ℂ)) * ec
-  rw [Real.fourier_real_eq_integral_exp_smul]
-  change (∫ x, modChar x s * (modulated a x:ℂ)) = _
-  simp_rw [e]
-  rw [integral_sub (f := fun x => (1-(a:ℂ)/2)*F s x) (g := fun x => ((a:ℂ)/4)*(F (s-1) x+F (s+1) x)) ((hf s).const_mul _) (((hf (s-1)).add (hf (s+1))).const_mul _), integral_const_mul,integral_const_mul,integral_add (hf _) (hf _)]
-  simp only [hft,modulatedKernel];push_cast;ring
-
-private theorem continuous_modulatedKernel (a : ℝ) : Continuous (modulatedKernel a) := by
-  exact (continuous_const.mul continuous_kernel).sub (continuous_const.mul
-    ((continuous_kernel.comp (by fun_prop)).add (continuous_kernel.comp (by fun_prop))))
-private theorem compact_modulatedKernel (a : ℝ) : HasCompactSupport (modulatedKernel a) := by
-  have hl : HasCompactSupport (fun x : ℝ => kernel (x-1)) := compact_kernel.comp_homeomorph (Homeomorph.addRight (-1:ℝ))
-  have hr : HasCompactSupport (fun x : ℝ => kernel (x+1)) := compact_kernel.comp_homeomorph (Homeomorph.addRight (1:ℝ))
-  exact (compact_kernel.mul_left (f := fun _ => 1-a/2)).sub ((hl.add hr).mul_left (f := fun _ => a/4))
-theorem modulatedKernel_integrable (a : ℝ) : Integrable (modulatedKernel a) :=
-  (continuous_modulatedKernel a).integrable_of_hasCompactSupport (compact_modulatedKernel a)
-theorem modulatedKernel_memLp_two (a : ℝ) : MemLp (modulatedKernel a) 2 :=
-  (continuous_modulatedKernel a).memLp_of_hasCompactSupport (compact_modulatedKernel a)
-
-theorem modulated_variation_bound {a : ℝ} (ha : 0≤a) (ha' : a≤1) (u : ℕ→ℝ) (hu : Monotone u) (n : ℕ) :
-    ∑ j ∈ Finset.range n, ‖(modulatedKernel a (u (j+1)) : ℂ) - (modulatedKernel a (u j) : ℂ)‖ ≤ 4 := by
-  let d (c : ℝ) (j : ℕ) : ℂ := (kernel (u (j+1)+c):ℂ)-kernel (u j+c)
-  have h (c : ℝ) : ∑ j ∈ Finset.range n, ‖d c j‖ ≤ 4 :=
-    kernel_variation_bound (fun j => u j+c) (hu.add_const c) n
-  have hj (j : ℕ) : ‖(modulatedKernel a (u (j+1)):ℂ)-(modulatedKernel a (u j):ℂ)‖ ≤
-        (1-a/2)*‖d 0 j‖+(a/4)*‖d (-1) j‖+(a/4)*‖d 1 j‖ := by
-    have he : (modulatedKernel a (u (j+1)):ℂ)-(modulatedKernel a (u j):ℂ) =
-       ((1-a/2:ℝ):ℂ) * d 0 j - ((a/4:ℝ):ℂ)*d (-1) j - ((a/4:ℝ):ℂ)*d 1 j := by
-      simp only [modulatedKernel,d, add_zero, sub_eq_add_neg];push_cast;ring
-    rw [he]
-    calc
-      _ ≤ _ := norm_sub_le _ _
-      _ ≤ (‖((1-a/2:ℝ):ℂ)*d 0 j‖ + ‖((a/4:ℝ):ℂ)*d (-1) j‖) + ‖((a/4:ℝ):ℂ)*d 1 j‖ := by gcongr;exact norm_sub_le _ _
-      _ = _ := by simp only [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (show 0≤1-a/2 by linarith),abs_of_nonneg (show 0≤a/4 by linarith)]
-  refine (Finset.sum_le_sum (fun i _ => hj i)).trans ?_
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
-  have h0 := mul_le_mul_of_nonneg_left (h 0) (show 0≤1-a/2 by linarith)
-  have hm := mul_le_mul_of_nonneg_left (h (-1)) (show 0≤a/4 by linarith)
-  have hp := mul_le_mul_of_nonneg_left (h 1) (show 0≤a/4 by linarith)
-  linarith
-open MeasureTheory Real Set
-
-private theorem sine_chord_ratio {k t : ℝ} (hk : k ∈ Icc 0 1) (ht : t ∈ Icc 0 (π/2)) :
-    sin (k*t) ≤ sin (k*(π/2))*sin t := by
-  let W (x : ℝ) := k * cos (k*x)*sin x - sin (k*x)*cos x
-  have dw (x : ℝ) : HasDerivAt W ((1-k^2)*sin (k*x)*sin x) x := by
-    have d := (hasDerivAt_id x).const_mul k
-    refine (((((Real.hasDerivAt_cos (k*x)).comp x d).const_mul k).mul
-      (Real.hasDerivAt_sin x)).sub (((Real.hasDerivAt_sin _).comp x d).mul
-      (Real.hasDerivAt_cos x))).congr_deriv ?_
-    dsimp; ring
-  have Wmono : MonotoneOn W (Icc 0 (π/2)) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Icc ..)
-      (fun x _ => (dw x).continuousAt.continuousWithinAt)
-      (fun x _ => (dw x).differentiableAt.differentiableWithinAt)
-    intro x hx
-    rw [interior_Icc] at hx
-    rw [(dw x).deriv]
-    have sp := Real.pi_pos
-    have s1 := Real.sin_nonneg_of_nonneg_of_le_pi (x := x) hx.1.le (by linarith [hx.2])
-    have s2 := Real.sin_nonneg_of_nonneg_of_le_pi (x := k*x) (mul_nonneg hk.1 hx.1.le)
-      (by nlinarith [mul_nonneg (sub_nonneg.mpr hk.2) hx.1.le,hx.2])
-    exact mul_nonneg (mul_nonneg (by nlinarith [mul_nonneg (sub_nonneg.mpr hk.2) (add_nonneg hk.1 zero_le_one)]) s2) s1
-  have wpos {x : ℝ} (hx : x ∈ Icc 0 (π/2)) : 0 ≤ W x := by
-    have h := Wmono (show (0:ℝ) ∈ Icc 0 (π/2) from ⟨le_rfl,by positivity⟩) hx hx.1
-    simpa [W] using h
-  rcases ht.1.eq_or_lt with e | tp
-  · simp [← e]
-  have sp {x : ℝ} (hx : x ∈ Icc t (π/2)) : 0 < sin x :=
-    Real.sin_pos_of_pos_of_lt_pi (tp.trans_le hx.1) (by linarith [hx.2,Real.pi_pos])
-  have dd {x : ℝ} (hx : x ∈ Icc t (π/2)) :
-      HasDerivAt (fun z : ℝ => sin (k*z)/sin z) (W x / (sin x)^2) x := by
-    refine (((Real.hasDerivAt_sin _).comp x ((hasDerivAt_id x).const_mul k)).div
-      (Real.hasDerivAt_sin x) (sp hx).ne').congr_deriv ?_
-    dsimp [W]; ring
-  have mono : MonotoneOn (fun z : ℝ => sin (k*z)/sin z) (Icc t (π/2)) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Icc ..)
-      (fun x hx => (dd hx).continuousAt.continuousWithinAt)
-      (fun x hx => (dd (interior_subset hx)).differentiableAt.differentiableWithinAt)
-    intro x hx
-    have H : x ∈ Icc t (π/2) := interior_subset hx
-    rw [(dd H).deriv]
-    exact div_nonneg (wpos ⟨ht.1.trans H.1,H.2⟩) (sq_nonneg _)
-  have M := mono (show t ∈ Icc t (π/2) from ⟨le_rfl,ht.2⟩)
-    (show π/2 ∈ Icc t (π/2) from ⟨ht.2,le_rfl⟩) ht.2
-  simpa using (div_le_iff₀ (sp ⟨le_rfl,ht.2⟩)).mp M
-
-theorem cosine_chord {s x : ℝ} (hs : s ∈ Icc 0 1) (hx : x ∈ Icc 0 (π/2)) :
-    cos (s*(π/2)) + (1-cos (s*(π/2))) * (cos x)^2 ≤ cos (s*x) := by
-  have hk : s/2 ∈ Icc 0 1 := ⟨by linarith [hs.1],by linarith [hs.2]⟩
-  have a := sine_chord_ratio hk hx
-  have sp := Real.sin_nonneg_of_nonneg_of_le_pi (x := (s/2)*x) (mul_nonneg hk.1 hx.1)
-    (by nlinarith [mul_nonneg (sub_nonneg.mpr hk.2) hx.1,hx.2,Real.pi_pos])
-  have b := mul_self_le_mul_self sp a
-  rw [show s*(π/2)=2*(s/2*(π/2)) by ring, show s*x=2*(s/2*x) by ring,
-    Real.cos_two_mul_eq_one_sub, Real.cos_two_mul_eq_one_sub]
-  nlinarith [b, Real.sin_sq_add_cos_sq x, congrArg (fun v : ℝ => v*(sin (s/2*(π/2)))^2) (Real.sin_sq_add_cos_sq x)]
-noncomputable def normalCoeff : ℝ := 1 - 1/(amplitude 0)^2
-
-theorem normalCoeff_nonneg : 0 ≤ normalCoeff := by
-  have h := amplitude_ge_one (x := 0) (by norm_num)
-  unfold normalCoeff
-  have hp : 0 < amplitude 0 ^ 2 := by positivity
-  apply sub_nonneg.mpr
-  apply (div_le_iff₀ hp).mpr
-  nlinarith
-
-theorem normalCoeff_le_one : normalCoeff ≤ 1 := by
-  unfold normalCoeff
-  exact sub_le_self _ (by positivity)
-
-theorem modulated_normal_at_zero : modulated normalCoeff 0 = 1 := by
-  have h := amplitude_ge_one (x := 0) (by norm_num)
-  simp only [modulated, normalCoeff, witness, mul_zero, Real.cos_zero, one_pow, mul_one]
-  field_simp [show amplitude 0 ≠ 0 by linarith]
   ring
 
-private theorem amplitude_chord {x : ℝ} (hx : |x| ≤ 1/2) :
-    1 + (amplitude 0-1)*(cos (π*x))^2 ≤ amplitude x := by
-  let c : ℝ := (cos (π*x))^2
-  have c0 : 0 ≤ c := sq_nonneg _
-  have c1 : c ≤ 1 := by dsimp [c]; nlinarith [Real.sin_sq_add_cos_sq (π*x),sq_nonneg (sin (π*x))]
-  let B (t : ℝ) := 2*cos (π*t)*cos (2*π*t*(1/2))
-  let U (t : ℝ) := 2*cos (π*t)*cos (2*π*t*0)
-  let X (t : ℝ) := 2*cos (π*t)*cos (2*π*t*x)
-  have hb : IntervalIntegrable B volume (-(1/2:ℝ)) (1/2) := Continuous.intervalIntegrable (by dsimp [B]; fun_prop) _ _
-  have hu : IntervalIntegrable U volume (-(1/2:ℝ)) (1/2) := Continuous.intervalIntegrable (by dsimp [U]; fun_prop) _ _
-  have hX : IntervalIntegrable X volume (-(1/2:ℝ)) (1/2) := Continuous.intervalIntegrable (by dsimp [X]; fun_prop) _ _
-  have e (t : ℝ) (ht : t ∈ Icc (-(1/2:ℝ)) (1/2)) : (1-c)*B t+c*U t ≤ X t := by
-    have tt : |t| ≤ 1/2 := abs_le.mpr ht
-    have ss : 2*|t| ∈ Icc 0 1 := ⟨by positivity,by linarith⟩
-    have xx : π*|x| ∈ Icc 0 (π/2) := ⟨by positivity,by nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hx)]⟩
-    have e := cosine_chord ss xx
-    rw [show 2*|t| * (π/2) = |π*t| by rw [abs_mul, abs_of_pos Real.pi_pos]; ring,
-      show 2*|t| * (π*|x|) = |2*π*t*x| by simp only [abs_mul, abs_of_pos Real.pi_pos, abs_of_pos (by norm_num : (0:ℝ)<2)]; ring,
-      show π*|x| = |π*x| by simp [abs_mul,abs_of_pos Real.pi_pos],
-      Real.cos_abs, Real.cos_abs, Real.cos_abs] at e
-    have cp : 0 ≤ cos (π*t) := Real.cos_nonneg_of_mem_Icc
-      ⟨by nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr ht.1)],
-       by nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr ht.2)]⟩
-    have h := mul_le_mul_of_nonneg_left e (show 0 ≤ 2*cos (π*t) by positivity)
-    dsimp [B,U,X,c]
-    rw [show 2*π*t*(1/2) = π*t by ring, mul_zero, Real.cos_zero]
-    nlinarith [h]
-  have eb := intervalIntegral.integral_mono_on (by norm_num : -(1/2:ℝ) ≤ 1/2)
-    ((hb.const_mul (1-c)).add (hu.const_mul c)) hX e
-  rw [intervalIntegral.integral_add (hb.const_mul (1-c)) (hu.const_mul c),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul] at eb
-  change (1-c)*(∫ t in (-(1/2:ℝ))..(1/2), B t) + c*(∫ t in (-(1/2:ℝ))..(1/2), U t) ≤
-    ∫ t in (-(1/2:ℝ))..(1/2), X t at eb
-  dsimp only [B,U,X] at eb
-  rw [← amplitude_interval (1/2), ← amplitude_interval 0, ← amplitude_interval x] at eb
-  have he := amplitude_ge_one (x := 1/2) (by norm_num)
-  change 1 + (amplitude 0-1)*c ≤ amplitude x
-  nlinarith [mul_nonneg (sub_nonneg.mpr c1) (sub_nonneg.mpr he)]
+theorem term_eq (j : ℕ) (x : ℝ) : charTerm j x = (-1:ℂ)^j * phase j x := by
+  induction j with
+  | zero => simp [charTerm,phase]
+  | succ j h =>
+    rw [Nat.cast_succ, phase_add, pow_succ]
+    calc charTerm (j+1) x = charTerm j x * (-phase 1 x) := pow_succ _ _
+         _ = _ := by rw [h]; ring
 
-theorem modulated_normal_ge_one {x : ℝ} (hx : |x| ≤ 1/2) : 1 ≤ modulated normalCoeff x := by
-  let M := amplitude 0
-  let c := (Real.cos (Real.pi*x))^2
-  have hM : 1 ≤ M := amplitude_ge_one (x := 0) (by norm_num)
-  have hp : 0 < M^2 := by positivity
-  have c0 : 0 ≤ c := sq_nonneg _
-  have c1 : c ≤ 1 := by dsimp [c]; nlinarith [Real.sin_sq_add_cos_sq (π*x),sq_nonneg (sin (π*x))]
-  have e : 1+(M-1)*c ≤ amplitude x := amplitude_chord hx
-  have sq := pow_le_pow_left₀ (show 0 ≤ 1+(M-1)*c by positivity) e 2
-  have nn : 0 ≤ 1-(1-1/M^2)*c := by
-    have := normalCoeff_le_one
-    change (1-1/M^2) ≤ 1 at this
-    nlinarith [mul_nonneg (sub_nonneg.mpr this) c0]
-  change 1 ≤ (amplitude x)^2 * (1-(1-1/M^2)*c)
-  apply le_trans _ (mul_le_mul_of_nonneg_right sq nn)
-  have hh : 0 ≤ c*(1-c)*(M-1)^2*((M^2-1)*c+2*M+1) := by
-    have hm2 : 0 ≤ M^2-1 := by nlinarith
-    exact mul_nonneg (mul_nonneg (mul_nonneg c0 (sub_nonneg.mpr c1)) (sq_nonneg _)) (by positivity)
-  field_simp
-  nlinarith only [hh]
-theorem normalized_admissible : Admissible (modulated normalCoeff) := by
-  let a := normalCoeff
-  have hs : spectrum (modulated a) = fun x => (modulatedKernel a x : ℂ) := funext (fourier_modulated a)
-  refine ⟨modulated_neg a, modulated_nonneg normalCoeff_nonneg normalCoeff_le_one, ?_,
-    modulated_integrable normalCoeff_nonneg normalCoeff_le_one,
-    modulated_memLp_two normalCoeff_nonneg normalCoeff_le_one, hs ▸ (modulatedKernel_integrable a).ofReal, ?_⟩
-  · intro x hx
-    exact modulated_normal_ge_one (abs_le.mpr hx)
-  · rw [hs]
-    exact (Complex.continuous_ofReal.comp (continuous_modulatedKernel a)).memLp_of_hasCompactSupport
-      ((compact_modulatedKernel a).comp_left (show ((0:ℝ):ℂ) = 0 by simp))
+theorem pair_eq (j l : ℕ) (x : ℝ) :
+    charTerm j x * conj (charTerm l x) = (-1:ℂ)^j * (-1:ℂ)^l * phase ((j:ℝ)-l) x := by
+  rw [term_eq,term_eq,map_mul,map_pow,map_neg,map_one,phase_neg,sub_eq_add_neg,phase_add]
+  ring
 
-theorem normalized_variation : VariationAtMost (spectrum (modulated normalCoeff)) 4 := by
-  intro u hu n
-  simpa only [spectrum, fourier_modulated] using
-    modulated_variation_bound normalCoeff_nonneg normalCoeff_le_one u hu n
+theorem mass_expand (N : ℕ) (x : ℝ) : (mass N x : ℂ) =
+    ∑ l ∈ range N, ∑ j ∈ range N, (-1:ℂ)^j*(-1:ℂ)^l*phase ((j:ℝ)-l) x := by
+  simp only [← pair_eq, mass, ← Complex.normSq_eq_norm_sq, ← Complex.mul_conj]
+  unfold kernelSum
+  simp only [map_sum, Finset.mul_sum, Finset.sum_mul]
 
+theorem char_continuous (j : ℕ) : Continuous (charTerm j) := (phase_continuous 1).neg.pow j
+
+theorem kernel_continuous (N : ℕ) : Continuous (kernelSum N) :=
+  continuous_finsetSum _ (fun i _ => char_continuous i)
+
+theorem mass_continuous (N : ℕ) : Continuous (mass N) := (kernel_continuous N).norm.pow 2
+
+theorem test_continuous (N : ℕ) : Continuous (testMass N) :=
+  (continuous_const.sub (Complex.continuous_re.comp (phase_continuous 1))).mul (mass_continuous N)
+
+theorem integral_pair (j l : ℕ) :
+    (∫ x in (-1:ℝ)..1, phase ((j:ℝ)-l) x) = if j=l then (2:ℂ) else 0 := by
+  by_cases he : j=l
+  · subst l
+    norm_num [phase]
+  rw [if_neg he]
+  let c : ℂ := ((j:ℂ)-l)*(-(2*(Real.pi:ℂ)*Complex.I))
+  have hc : c ≠ 0 := mul_ne_zero (sub_ne_zero.mpr (by exact_mod_cast he)) (by dsimp; simp [Real.pi_ne_zero])
+  have harg : (fun x : ℝ => phase ((j:ℝ)-l) x) = fun x : ℝ => Complex.exp (c*x) := by
+    funext x
+    unfold phase c
+    congr 1
+    push_cast
+    ring
+  have expc : Complex.exp c = 1 := by
+    convert Complex.exp_int_mul_two_pi_mul_I ((l:ℤ)-j) using 2
+    dsimp [c]
+    push_cast
+    ring
+  rw [harg,integral_exp_mul_complex hc]
+  simp [expc, Complex.exp_neg]
+
+theorem kernel_mass (N : ℕ) :
+    (∫ x in (-1:ℝ)..1, mass N x) = 2*N := by
+  have hi (j l : ℕ) : IntervalIntegrable
+      (fun x : ℝ => (-1:ℂ)^j*(-1:ℂ)^l*phase ((j:ℝ)-l) x) volume (-1) 1 :=
+    (continuous_const.mul (phase_continuous _)).intervalIntegrable _ _
+  have hs (l : ℕ) : IntervalIntegrable
+      (fun x : ℝ => ∑ j ∈ range N, (-1:ℂ)^j*(-1:ℂ)^l*phase ((j:ℝ)-l) x) volume (-1) 1 :=
+    (continuous_finsetSum _ (fun j _ => continuous_const.mul (phase_continuous _))).intervalIntegrable _ _
+  have inter : Complex.ofReal (∫ x in (-1:ℝ)..1, mass N x) = ∫ x in (-1:ℝ)..1, (mass N x : ℂ) := by
+    simp only [intervalIntegral.integral_of_le (by norm_num : (-1:ℝ) ≤ 1), integral_complex_ofReal]
+  apply Complex.ofReal_injective
+  rw [inter]
+  simp_rw [mass_expand]
+  rw [intervalIntegral.integral_finsetSum (fun l _ => hs l)]
+  simp_rw [intervalIntegral.integral_finsetSum (fun j _ => hi j _)]
+  simp_rw [intervalIntegral.integral_const_mul,integral_pair]
+  have pw (l : ℕ) : (-1:ℂ)^l * (-1:ℂ)^l = 1 := by rw [← mul_pow]; norm_num
+  simp [mul_ite,pw,mul_comm]
+  calc _ = ∑ _j ∈ range N, (2:ℂ) := Finset.sum_congr rfl fun j hj => if_pos (Finset.mem_range.mp hj)
+       _ = _ := by simp
+
+theorem phase_re (x : ℝ) : (phase 1 x).re = Real.cos (2*Real.pi*x) := by
+  have e (a : ℝ) : (Complex.exp ((a:ℂ)*Complex.I)).re = Real.cos a := by
+    rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+    simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.I_re, Complex.I_im, mul_zero, zero_mul, sub_zero, add_zero]
+  unfold phase
+  rw [e]
+  simp
+
+theorem test_nonneg (N : ℕ) (x : ℝ) : 0 ≤ testMass N x := by
+  unfold testMass mass
+  exact mul_nonneg (sub_nonneg.mpr (by rw [phase_re]; exact Real.cos_le_one _)) (sq_nonneg _)
+
+theorem geom_product_bound (N : ℕ) (x : ℝ) : ‖1+phase 1 x‖ * ‖kernelSum N x‖ ≤ 2 := by
+  have h := geom_sum_mul (-phase 1 x) N
+  have hprod : (1+phase 1 x)*kernelSum N x = 1-(-phase 1 x)^N := by
+    unfold kernelSum charTerm
+    linear_combination -h
+  rw [← norm_mul,hprod]
+  simpa only [norm_one,norm_pow,norm_neg,norm_phase,one_pow,one_add_one_eq_two] using norm_sub_le (1:ℂ) ((-phase 1 x)^N)
+
+theorem norm_one_add_phase (x : ℝ) : ‖1+phase 1 x‖^2 = 2*(1+(phase 1 x).re) := by
+  rw [← Complex.normSq_eq_norm_sq,Complex.normSq_add]
+  have h : Complex.normSq (phase 1 x) = 1 := by rw [Complex.normSq_eq_norm_sq,norm_phase]; norm_num
+  simp [h]
+  <;> ring
+
+theorem test_mass_lower (N : ℕ) (x : ℝ) : 2*mass N x - 2 ≤ testMass N x := by
+  have hp := geom_product_bound N x
+  have hsq : (‖1+phase 1 x‖*‖kernelSum N x‖)^2 ≤ 2^2 :=
+    pow_le_pow_left₀ (by positivity) hp 2
+  rw [mul_pow,norm_one_add_phase] at hsq
+  unfold mass testMass
+  dsimp [mass]
+  linarith
+
+end HelfgottVariation
 end
-end OMA.S_mo_432272
 
-open OMA.S_mo_432272
+noncomputable section
+open Set MeasureTheory
+namespace HelfgottVariation
+
+theorem norm_one_add_cos (x : ℝ) : ‖1 + phase 1 x‖ = 2*|Real.cos (Real.pi*x)| := by
+  have h := norm_one_add_phase x
+  rw [phase_re, show 2*Real.pi*x = 2*(Real.pi*x) by ring, Real.cos_two_mul] at h
+  nlinarith [sq_abs (Real.cos (Real.pi*x)),norm_nonneg (1+phase 1 x),abs_nonneg (Real.cos (Real.pi*x)),
+    sq_nonneg (‖1+phase 1 x‖-2*|Real.cos (Real.pi*x)|)]
+
+theorem boundary_bound {h : ℝ} (hl : 1 < h) (hu : h < 2) :
+    ∃ C : ℝ, 2 ≤ C ∧ ∀ (N : ℕ) (y : ℝ), h/2 ≤ |y| → |y| ≤ 1 → 2*mass N y ≤ C := by
+  let c := -2 * Real.cos (Real.pi*(h/2))
+  have hcos : Real.cos (Real.pi*(h/2)) < 0 := by
+    have ht := Real.cos_lt_cos_of_nonneg_of_le_pi (x := Real.pi/2) (y := Real.pi*(h/2))
+      (by positivity) (by nlinarith [Real.pi_pos, mul_pos Real.pi_pos (sub_pos.mpr hu)])
+      (by nlinarith [mul_pos Real.pi_pos (sub_pos.mpr hl)])
+    rwa [Real.cos_pi_div_two] at ht
+  have cp : 0 < c := by dsimp [c]; linarith
+  refine ⟨max 2 (2*(2/c)^2), le_max_left _ _, ?_⟩
+  intro N y hy hy'
+  have boundc := Real.cos_le_cos_of_nonneg_of_le_pi (x := Real.pi*(h/2)) (y := Real.pi*|y|)
+    (by positivity) (by nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hy')])
+    (mul_le_mul_of_nonneg_left hy Real.pi_pos.le)
+  have ceq : Real.cos (Real.pi*|y|) = Real.cos (Real.pi*y) := by
+    rcases le_or_gt 0 y with hh|hh
+    · rw [abs_of_nonneg hh]
+    · rw [abs_of_neg hh,mul_neg,Real.cos_neg]
+  rw [ceq] at boundc
+  have cl : c ≤ ‖1+phase 1 y‖ := by
+    rw [norm_one_add_cos,abs_of_neg (lt_of_le_of_lt boundc hcos)]
+    dsimp [c]
+    linarith
+  have hN : ‖kernelSum N y‖ ≤ 2/c := (le_div_iff₀ cp).mpr <|
+    (mul_le_mul_of_nonneg_left cl (norm_nonneg _)).trans (by simpa [mul_comm] using geom_product_bound N y)
+  exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hN 2) (by norm_num : 0 ≤ (2:ℝ))).trans (le_max_right _ _)
+
+theorem mass_kernel_lower {f : ℝ → ℝ} (hf : OMA.S_mo_432272.Admissible f)
+    {h : ℝ} (hl : 1 < h) (hu : h < 2) :
+    ∃ C : ℝ, ∀ (N : ℕ) (y : ℝ), y ∈ Icc (-1:ℝ) 1 →
+      2*mass N y ≤ f (y/h) * testMass N y + C := by
+  obtain ⟨C,hC,hbound⟩ := boundary_bound hl hu
+  refine ⟨C, fun N y hy => ?_⟩
+  have hp : 0 < h := by linarith
+  by_cases he : |y| ≤ h/2
+  · have hr : |y/h| ≤ 1/2 := by
+      rw [abs_div,abs_of_pos hp,div_le_iff₀ hp]
+      linarith
+    have h1 := hf.2.2.1 (y/h) (abs_le.mp hr)
+    have hm := mul_le_mul_of_nonneg_right h1 (test_nonneg N y)
+    linarith [test_mass_lower N y]
+  · have hb := hbound N y (le_of_lt (lt_of_not_ge he)) (abs_le.mpr hy)
+    linarith [mul_nonneg (hf.2.1 (y/h)) (test_nonneg N y)]
+
+end HelfgottVariation
+end
+
+noncomputable section
+open Set MeasureTheory Finset FourierTransform
+namespace HelfgottVariation
+
+def frequency (h : ℝ) (j l : ℕ) : ℝ := ((j:ℝ)-l)*h
+
+def gridTerm (f : ℝ → ℝ) (h : ℝ) (j l : ℕ) (x : ℝ) : ℂ :=
+  (-1:ℂ)^j * (-1:ℂ)^l *
+    (phase (frequency h j l) x * (f x : ℂ) - phase (frequency h j l+h) x * (f x : ℂ))
+
+theorem phase_rescale (r h x : ℝ) : phase r (h*x) = phase (r*h) x := by
+  unfold phase
+  congr 1
+  push_cast
+  ring
+
+theorem sum_grid_eq (f : ℝ → ℝ) (h : ℝ) (N : ℕ) (x : ℝ) :
+    (1-phase (1:ℝ) (h*x)) * (mass N (h*x) : ℂ) * (f x : ℂ) =
+      ∑ l ∈ range N, ∑ j ∈ range N, gridTerm f h j l x := by
+  rw [mass_expand]
+  simp only [mul_sum, sum_mul,phase_rescale, one_mul]
+  apply Finset.sum_congr rfl
+  intro l _
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [gridTerm,phase_add,frequency]
+  ring
+
+theorem grid_integrable {f : ℝ → ℝ} (hf : Integrable f) (h : ℝ) (j l : ℕ) :
+    Integrable (gridTerm f h j l) := by
+  exact ((phase_integrable _ hf.ofReal _).sub (phase_integrable _ hf.ofReal _)).const_mul _
+
+theorem integral_grid {f : ℝ → ℝ} (hf : Integrable f) (h : ℝ) (j l : ℕ) :
+    (∫ x, gridTerm f h j l x) = (-1:ℂ)^j*(-1:ℂ)^l *
+      (OMA.S_mo_432272.spectrum f (frequency h j l) - OMA.S_mo_432272.spectrum f (frequency h j l+h)) := by
+  simp only [gridTerm, OMA.S_mo_432272.spectrum, fourier_phase, integral_const_mul]
+  congr 1
+  exact integral_sub (phase_integrable _ hf.ofReal (frequency h j l))
+    (phase_integrable _ hf.ofReal (frequency h j l+h))
+
+theorem physical_sum {f : ℝ → ℝ} (hf : Integrable f) (h : ℝ) (N : ℕ) :
+    Integrable (fun x : ℝ => f x * testMass N (h*x)) ∧
+    (∫ x, f x * testMass N (h*x)) =
+      (∑ l ∈ range N, ∑ j ∈ range N, ∫ x, gridTerm f h j l x).re := by
+  let term : ℝ → ℂ := fun x => ∑ l ∈ range N, ∑ j ∈ range N, gridTerm f h j l x
+  have hr (l : ℕ) : Integrable (fun x => ∑ j ∈ range N, gridTerm f h j l x) :=
+    integrable_finsetSum _ fun j _ => grid_integrable hf h j l
+  have ht : Integrable term := integrable_finsetSum _ fun l _ => hr l
+  have he : (fun x => f x * testMass N (h*x)) = fun x => (term x).re := by
+    funext x
+    rw [show term x = (1-phase (1:ℝ) (h*x)) * (mass N (h*x):ℂ) * (f x:ℂ) from (sum_grid_eq _ _ _ _).symm]
+    simp [testMass,Complex.mul_re]
+    <;> ring
+  rw [he]
+  refine ⟨ht.re, ?_⟩
+  rw [show (∫ x, (term x).re) = (∫ x, term x).re from integral_re ht]
+  unfold term
+  rw [integral_finsetSum _ (fun l _ => hr l)]
+  simp_rw [integral_finsetSum _ (fun j _ => grid_integrable hf h j _)]
+
+theorem grid_bound {f : ℝ → ℝ} (hf : Integrable f) {B : ℝ}
+    (hv : OMA.S_mo_432272.VariationAtMost (OMA.S_mo_432272.spectrum f) B)
+    {h : ℝ} (hp : 0 ≤ h) (N : ℕ) :
+    (∫ x, f x * testMass N (h*x)) ≤ N*B := by
+  rw [(physical_sum hf h N).2]
+  apply le_trans (Complex.re_le_norm _)
+  apply le_trans (norm_sum_le _ _)
+  calc
+    _ ≤ ∑ _l ∈ range N, B := by
+      apply Finset.sum_le_sum
+      intro l _
+      apply (norm_sum_le _ _).trans
+      have hu : Monotone (fun j => frequency h j l) :=
+        fun a b hab => mul_le_mul_of_nonneg_right (sub_le_sub_right (by exact_mod_cast hab) _) hp
+      have hb := hv _ hu N
+      have shift (j : ℕ) : frequency h (j+1) l = frequency h j l + h := by
+        unfold frequency
+        push_cast
+        ring
+      simpa only [integral_grid hf, norm_mul,norm_pow,norm_neg,norm_one,one_pow,one_mul,shift,
+        norm_sub_rev (OMA.S_mo_432272.spectrum f (frequency h _ l+h)) (OMA.S_mo_432272.spectrum f (frequency h _ l))] using hb
+    _ = _ := by simp
+
+end HelfgottVariation
+end
+
+noncomputable section
+open Set MeasureTheory
+namespace HelfgottVariation
+
+theorem scaled_lower {f : ℝ → ℝ} (hf : OMA.S_mo_432272.Admissible f) {B : ℝ}
+    (hv : OMA.S_mo_432272.VariationAtMost (OMA.S_mo_432272.spectrum f) B)
+    {h : ℝ} (hl : 1<h) (hu : h<2) : 4 ≤ h*B := by
+  have hp : 0<h := by linarith
+  obtain ⟨C,hC⟩ := mass_kernel_lower hf hl hu
+  have every (N : ℕ) : (4-h*B)*N ≤ 2*C := by
+    let a := (-1:ℝ)/h
+    let b := (1:ℝ)/h
+    have hab : a ≤ b := div_le_div_of_nonneg_right (by norm_num) hp.le
+    let F : ℝ → ℝ := fun x => f x * testMass N (h*x)
+    have Fint : Integrable F := (physical_sum hf.2.2.2.1 h N).1
+    have Fpos (x : ℝ) : 0 ≤ F x := mul_nonneg (hf.2.1 x) (test_nonneg N _)
+    have Fbound : (∫ x in a..b, F x) ≤ N*B := by
+      rw [intervalIntegral.integral_of_le hab]
+      apply le_trans (setIntegral_le_integral Fint (Filter.Eventually.of_forall Fpos))
+      exact grid_bound hf.2.2.2.1 hv hp.le N
+    have mc : Continuous (fun x : ℝ => 2*mass N (x*h)) :=
+      continuous_const.mul ((mass_continuous N).comp (continuous_id.mul continuous_const))
+    have cmp : (∫ x in a..b, 2*mass N (x*h)) ≤ ∫ x in a..b, F x+C := by
+      apply intervalIntegral.integral_mono_on hab (mc.intervalIntegrable _ _)
+        ((Fint.intervalIntegrable).add intervalIntegrable_const)
+      intro x hx
+      have hxy : x*h ∈ Icc (-1:ℝ) 1 :=
+        ⟨(div_le_iff₀ hp).mp hx.1, (le_div_iff₀ hp).mp hx.2⟩
+      have hh := hC N (x*h) hxy
+      rw [mul_div_cancel_right₀ x hp.ne'] at hh
+      simpa only [F,mul_comm h x] using hh
+    rw [intervalIntegral.integral_const_mul,intervalIntegral.integral_comp_mul_right (mass N) hp.ne',
+      show a*h = -1 by dsimp [a]; field_simp, show b*h = 1 by dsimp [b]; field_simp,
+      kernel_mass,intervalIntegral.integral_add Fint.intervalIntegrable intervalIntegrable_const,
+      intervalIntegral.integral_const] at cmp
+    simp only [smul_eq_mul] at cmp
+    change 2*(h⁻¹*(2*N)) ≤ (∫ x in a..b, F x) + (1/h-(-1)/h)*C at cmp
+    have aux : 2*(h⁻¹*(2*N)) ≤ N*B + (1/h-(-1)/h)*C := cmp.trans (add_le_add Fbound (le_refl _))
+    field_simp [hp.ne'] at aux
+    nlinarith
+  by_contra hn
+  have hgap : 0 < 4-h*B := by linarith
+  obtain ⟨N,hN⟩ := exists_nat_gt (2*C/(4-h*B))
+  have := (div_lt_iff₀ hgap).mp hN
+  nlinarith [every N]
+
+theorem universal_lower {f : ℝ → ℝ} (hf : OMA.S_mo_432272.Admissible f) {B : ℝ}
+    (hv : OMA.S_mo_432272.VariationAtMost (OMA.S_mo_432272.spectrum f) B) : 4 ≤ B := by
+  have t := scaled_lower hf hv (h := 3/2) (by norm_num) (by norm_num)
+  have hp : 0 < B := by linarith
+  by_contra hn
+  have hlt : (1 : ℝ) < min 2 (4/B) := lt_min (by norm_num) ((lt_div_iff₀ hp).mpr (by linarith))
+  obtain ⟨h,hl,hu⟩ := exists_between hlt
+  have hb := scaled_lower hf hv hl (lt_of_lt_of_le hu (min_le_left _ _))
+  have hc := (lt_div_iff₀ hp).mp (lt_of_lt_of_le hu (min_le_right _ _))
+  linarith
+
+end HelfgottVariation
 
 theorem OMA.solution : type_of% @OMA.S_mo_432272.main := by
-  refine ⟨⟨⟨witness, witness_admissible, witness_variation⟩, ?_⟩,
-    modulated normalCoeff, continuous_modulated _, normalized_admissible,
-    modulated_normal_at_zero, normalized_variation⟩
-  rintro B ⟨f, hf, hv⟩
-  exact variation_lower hf hv
+  obtain ⟨f,hc,hf,hz,hv⟩ := HelfgottVariation.normalized_attainment
+  refine ⟨⟨⟨f,hf,hv⟩,?_⟩,⟨f,hc,hf,hz,hv⟩⟩
+  rintro b ⟨g,hg,hb⟩
+  exact HelfgottVariation.universal_lower hg hb
+end

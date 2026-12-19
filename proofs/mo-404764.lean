@@ -1,157 +1,137 @@
 import OMAStatements.S_mo_404764
-import Mathlib
 
-namespace OMA.P404764
+open OMA.S_mo_404764 OMA.S_mo_404764.F
 
-open OMA.S_mo_404764
+namespace MALLProof
 
-/-! ## From `S` to `M` -/
+private theorem arrange {g : List F} (m : M g) (d : List F)
+    (h : g.Perm d := by
+      apply Multiset.coe_eq_coe.mp
+      simp only [← Multiset.coe_add,← Multiset.cons_coe,← Multiset.singleton_add,
+        Multiset.coe_nil,add_zero,zero_add]
+      <;> ac_rfl) : M d := M.ex h m
 
-theorem M_rot {x : F} {l : List F} (h : M (x :: l)) : M (l ++ [x]) :=
-  M.ex (List.perm_append_singleton x l).symm h
+private theorem unpackM (g : List F) : M (neg (pack g)::g) := by
+  induction g with
+  | nil => exact M.unit
+  | cons a g ih => exact M.tensor (M.id (a := a)) ih
 
-theorem M_unrot {x : F} {l : List F} (h : M (l ++ [x])) : M (x :: l) :=
-  M.ex (List.perm_append_singleton x l) h
+private theorem packM (g k : List F) (m : M (g++k)) : M (pack g::k) := by
+  induction g generalizing k with
+  | nil => exact M.bottom m
+  | cons a g ih =>
+    have t := ih (a::k) (arrange m (g++a::k))
+    exact M.parr (arrange t (a::pack g::k))
 
-theorem M_swap {x y : F} (h : M [x, y]) : M [y, x] := M_rot h
+private theorem unary {g d : List F}
+    (act : ∀ k, M (g++k) → M (d++k)) : M [neg (pack g),pack d] := by
+  let k := [neg (pack g)]
+  have u := act k (arrange (unpackM g) (g++[neg (pack g)]))
+  exact arrange (packM d k u) [neg (pack g),pack d] (List.Perm.swap ..)
 
-theorem M_unpack : ∀ g : List F, M (neg (pack g) :: g)
-  | [] => M.unit
-  | a :: g => M.tensor (a := neg a) (b := neg (pack g)) (g := [a]) (d := g) M.id (M_unpack g)
+private theorem binary {g h d : List F}
+    (act : ∀ k l, M (g++k) → M (h++l) → M (d++(k++l))) :
+    M [neg (ten (pack g) (pack h)),pack d] := by
+  have u := act [neg (pack g)] [neg (pack h)]
+    (arrange (unpackM g) _) (arrange (unpackM h) _)
+  have v := packM d _ u
+  exact M.parr (arrange v [neg (pack g),neg (pack h),pack d])
 
-theorem M_pack : ∀ (g d : List F), M (g ++ d) → M (pack g :: d)
-  | [], d, h => M.bottom h
-  | a :: g, d, h => by
-      apply M.parr
-      have h1 : M (g ++ (a :: d)) := M.ex List.perm_middle.symm h
-      exact M.ex (List.Perm.swap a (pack g) d) (M_pack g (a :: d) h1)
+private theorem axiomPack {g : List F} (h : M g) : M [neg one,pack g] := by
+  have w := packM g [] (by simpa using h)
+  exact M.bottom w
 
-theorem M_pack0 {l : List F} (h : M l) : M [pack l] :=
-  M_pack l [] (by rw [List.append_nil]; exact h)
+private theorem tensorLift {a b c d : F} (u : M [neg a,b]) (v : M [neg c,d]) :
+    M [neg (ten a c),ten b d] := by
+  have w := M.tensor (arrange u [b,neg a]) (arrange v [d,neg c])
+  exact M.parr (arrange w [neg a,neg c,ten b d])
 
-theorem M_to_pack {X : F} {h : List F} (H : M (X :: h)) : M [X, pack h] :=
-  M_swap (M_pack h [X] (M_rot H))
+private theorem withLift {a b c d : F} (u : M [neg a,b]) (v : M [neg c,d]) :
+    M [neg (conj a c),conj b d] := by
+  have l := M.left (b := neg c) u
+  have r := M.right (a := neg a) v
+  have w := M.both (arrange l [b,plus (neg a) (neg c)]) (arrange r [d,plus (neg a) (neg c)])
+  exact M.ex (List.Perm.swap ..) w
 
-theorem perm_tc (t x y : F) (g d : List F) :
-    (t :: ((g ++ [x]) ++ (d ++ [y]))).Perm (x :: y :: t :: (g ++ d)) := by
-  classical
-  rw [List.perm_iff_count]
-  intro z
-  simp only [List.count_cons, List.count_append, List.count_singleton, List.count_nil]
-  omega
-
-theorem perm_c (x y : F) (g d : List F) :
-    ((g ++ [x]) ++ (d ++ [y])).Perm (x :: y :: (g ++ d)) := by
-  classical
-  rw [List.perm_iff_count]
-  intro z
-  simp only [List.count_cons, List.count_append, List.count_singleton, List.count_nil]
-  omega
-
-theorem M_edge {a b : F} (h : Edge a b) : M [neg a, b] := by
-  induction h with
-  | id => exact M.bottom (M_pack0 M.id)
-  | unit => exact M.bottom (M_pack0 M.unit)
-  | truth => exact M.bottom (M_pack0 M.truth)
-  | @bottom g =>
-    apply M_to_pack
-    exact M.ex (List.Perm.swap _ _ _) (M.bottom (M_unpack g))
-  | @ex g d p =>
-    apply M_to_pack
-    exact M.ex (p.cons _) (M_unpack g)
-  | @parr a b g =>
-    apply M_to_pack
-    exact M_unrot (M.parr (g := g ++ [neg (pack (a :: b :: g))]) (M_rot (M_unpack (a :: b :: g))))
-  | @left a b g =>
-    apply M_to_pack
-    exact M_unrot (M.left (b := b) (g := g ++ [neg (pack (a :: g))]) (M_rot (M_unpack (a :: g))))
-  | @right a b g =>
-    apply M_to_pack
-    exact M_unrot (M.right (a := a) (g := g ++ [neg (pack (b :: g))]) (M_rot (M_unpack (b :: g))))
+private theorem edgeSound {a b : F} (e : Edge a b) : M [neg a,b] := by
+  induction e with
+  | id => exact axiomPack M.id
+  | unit => exact axiomPack M.unit
+  | truth => exact axiomPack M.truth
+  | bottom => exact unary (fun _ h => M.bottom h)
+  | ex perm => exact unary (fun k h => M.ex (perm.append_right k) h)
+  | parr => exact unary (fun _ h => M.parr h)
+  | left => exact unary (fun _ h => M.left h)
+  | right => exact unary (fun _ h => M.right h)
   | @both a b g =>
-    apply M_to_pack
-    have h1 : M (F.plus (neg (pack (a :: g))) (neg (pack (b :: g))) :: a :: g) :=
-      M.left (M_unpack (a :: g))
-    have h2 : M (F.plus (neg (pack (a :: g))) (neg (pack (b :: g))) :: b :: g) :=
-      M.right (M_unpack (b :: g))
-    exact M_unrot (M.both (M_rot h1) (M_rot h2))
+    let z := plus (neg (pack (a::g))) (neg (pack (b::g)))
+    have u := M.left (b := neg (pack (b::g))) (unpackM (a::g))
+    have v := M.right (a := neg (pack (a::g))) (unpackM (b::g))
+    have w := M.both (arrange u (a::z::g) (List.Perm.swap ..))
+      (arrange v (b::z::g) (List.Perm.swap ..))
+    have o := packM (conj a b::g) [z] (arrange w ((conj a b::g)++[z]))
+    exact M.ex (List.Perm.swap ..) o
   | @tensor a b g d =>
-    apply M_to_pack
-    apply M.parr
-    exact M.ex (perm_tc _ _ _ _ _)
-      (M.tensor (M_rot (M_unpack (a :: g))) (M_rot (M_unpack (b :: d))))
+    apply binary
+    intro k l u v
+    exact arrange (M.tensor (g := g++k) (d := d++l) u v) ((ten a b::(g++d))++(k++l))
   | @cut a g d =>
-    apply M_to_pack
-    apply M.parr
-    exact M.ex (perm_c _ _ _ _)
-      (M.cut (M_rot (M_unpack (a :: g))) (M_rot (M_unpack (neg a :: d))))
-  | forkT => exact M.bottom (M.tensor (g := []) (d := []) M.unit M.unit)
-  | forkW => exact M.bottom (M.both (g := []) M.unit M.unit)
-  | @tl a b c _ ih =>
-    apply M.parr
-    exact M_rot (M.tensor (g := [neg a]) (d := [neg c]) (M_swap ih) (M_swap M.id))
-  | @tr a b c _ ih =>
-    apply M.parr
-    exact M_rot (M.tensor (g := [neg c]) (d := [neg a]) (M_swap M.id) (M_swap ih))
-  | @wl a b c _ ih =>
-    exact M_swap (M.both (g := [F.plus (neg a) (neg c)])
-      (M_swap (M.left (g := [b]) ih)) (M_swap (M.right (g := [c]) M.id)))
-  | @wr a b c _ ih =>
-    exact M_swap (M.both (g := [F.plus (neg c) (neg a)])
-      (M_swap (M.left (g := [c]) M.id)) (M_swap (M.right (g := [b]) ih)))
+    apply binary
+    intro k l u v
+    exact arrange (M.cut (g := g++k) (d := d++l) u v) ((g++d)++(k++l))
+  | forkT => exact M.bottom (M.tensor M.unit M.unit)
+  | forkW => exact M.bottom (M.both M.unit M.unit)
+  | tl _ ih => exact tensorLift ih M.id
+  | tr _ ih => exact tensorLift M.id ih
+  | wl _ ih => exact withLift ih M.id
+  | wr _ ih => exact withLift M.id ih
 
-theorem M_of_S {g : List F} (h : S g) : M g := by
-  induction h with
+private theorem sound {g : List F} (s : S g) : M g := by
+  induction s with
   | id => exact M.id
   | seed => exact M.unit
-  | edge h => exact M_edge h
-  | unpack => exact M_unpack _
-  | cut _ _ ih1 ih2 => exact M.cut ih1 ih2
-  | ex p _ ih => exact M.ex p ih
+  | edge e => exact edgeSound e
+  | unpack => exact unpackM _
+  | cut _ _ l r => exact M.cut l r
+  | ex p _ h => exact M.ex p h
 
-/-! ## From `M` to `S` -/
+private abbrev Path := Relation.ReflTransGen Edge
 
-abbrev R := Relation.ReflTransGen Edge
+private theorem liftPath (f : F → F) (step : ∀ {a b}, Edge a b → Edge (f a) (f b))
+    {a b : F} (p : Path a b) : Path (f a) (f b) := by
+  induction p with
+  | refl => exact .refl
+  | tail _ e ih => exact ih.tail (step e)
 
-theorem S_of_chain {X : F} (h : R F.one X) : S [X] := by
+private theorem fork {u v : F} (op : F → F → F) (start : Edge one (op one one))
+    (left : ∀ {a b c}, Edge a b → Edge (op a c) (op b c))
+    (right : ∀ {a b c}, Edge a b → Edge (op c a) (op c b))
+    (p : Path one u) (q : Path one v) : Path one (op u v) :=
+  (Relation.ReflTransGen.single start).trans
+    ((liftPath (op · one) left p).trans (liftPath (op u) right q))
+
+private theorem build {g : List F} (h : M g) : Path one (pack g) := by
   induction h with
-  | refl => exact S.seed
-  | tail _ hbc ih => exact S.cut (g := []) (d := [_]) ih (S.edge hbc)
+  | id => exact .single Edge.id
+  | unit => exact .single Edge.unit
+  | truth => exact .single Edge.truth
+  | bottom _ h => exact h.tail Edge.bottom
+  | ex e _ h => exact h.tail (Edge.ex e)
+  | parr _ h => exact h.tail Edge.parr
+  | left _ h => exact h.tail Edge.left
+  | right _ h => exact h.tail Edge.right
+  | both _ _ l r => exact (fork conj Edge.forkW Edge.wl Edge.wr l r).tail Edge.both
+  | tensor _ _ l r => exact (fork ten Edge.forkT Edge.tl Edge.tr l r).tail Edge.tensor
+  | cut _ _ l r => exact (fork ten Edge.forkT Edge.tl Edge.tr l r).tail Edge.cut
 
-theorem chain_ten {P1 P2 : F} (h1 : R F.one P1) (h2 : R F.one P2) : R F.one (F.ten P1 P2) := by
-  have a : R F.one (F.ten F.one F.one) := Relation.ReflTransGen.single Edge.forkT
-  have b : R (F.ten F.one F.one) (F.ten P1 F.one) :=
-    h1.lift (fun x => F.ten x F.one) (fun _ _ h => Edge.tl h)
-  have c : R (F.ten P1 F.one) (F.ten P1 P2) :=
-    h2.lift (fun x => F.ten P1 x) (fun _ _ h => Edge.tr h)
-  exact a.trans (b.trans c)
+private theorem runPath {a b : F} (p : Path a b) (s : S [a]) : S [b] := by
+  induction p with
+  | refl => exact s
+  | tail _ e ih => exact S.cut ih (S.edge e)
 
-theorem chain_conj {P1 P2 : F} (h1 : R F.one P1) (h2 : R F.one P2) : R F.one (F.conj P1 P2) := by
-  have a : R F.one (F.conj F.one F.one) := Relation.ReflTransGen.single Edge.forkW
-  have b : R (F.conj F.one F.one) (F.conj P1 F.one) :=
-    h1.lift (fun x => F.conj x F.one) (fun _ _ h => Edge.wl h)
-  have c : R (F.conj P1 F.one) (F.conj P1 P2) :=
-    h2.lift (fun x => F.conj P1 x) (fun _ _ h => Edge.wr h)
-  exact a.trans (b.trans c)
+end MALLProof
 
-theorem chain_of_M {g : List F} (h : M g) : R F.one (pack g) := by
-  induction h with
-  | id => exact Relation.ReflTransGen.single Edge.id
-  | cut _ _ ih1 ih2 => exact (chain_ten ih1 ih2).tail Edge.cut
-  | ex p _ ih => exact ih.tail (Edge.ex p)
-  | unit => exact Relation.ReflTransGen.single Edge.unit
-  | bottom _ ih => exact ih.tail Edge.bottom
-  | truth => exact Relation.ReflTransGen.single Edge.truth
-  | tensor _ _ ih1 ih2 => exact (chain_ten ih1 ih2).tail Edge.tensor
-  | parr _ ih => exact ih.tail Edge.parr
-  | left _ ih => exact ih.tail Edge.left
-  | right _ ih => exact ih.tail Edge.right
-  | both _ _ ih1 ih2 => exact (chain_conj ih1 ih2).tail Edge.both
-
-theorem S_of_M {g : List F} (h : M g) : S g :=
-  S.cut (g := []) (d := g) (S_of_chain (chain_of_M h)) S.unpack
-
-end OMA.P404764
-
-open OMA.P404764 in
-theorem OMA.solution : type_of% @OMA.S_mo_404764.main := fun _ => ⟨S_of_M, M_of_S⟩
+open MALLProof in
+theorem OMA.solution : type_of% @OMA.S_mo_404764.main := by
+  intro g
+  exact ⟨fun h => S.cut (runPath (build h) S.seed) S.unpack,sound⟩

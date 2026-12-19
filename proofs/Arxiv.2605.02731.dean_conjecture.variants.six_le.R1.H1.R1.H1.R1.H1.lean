@@ -14,25 +14,26 @@ namespace OMAProof.Dean6H1
 open SimpleGraph Finset
 
 variable {V : Type} [Fintype V] [DecidableEq V]
+variable (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool)
 
 /-- Number of ordered monochromatic adjacent pairs. -/
-def mono (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) : ℤ :=
+def mono : ℤ :=
   ∑ u, ∑ w, if G.Adj u w ∧ c u = c w then (1 : ℤ) else 0
 
 /-- Change of the potential at a vertex. -/
-def gain (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) (v x : V) : ℤ :=
+def gain (v x : V) : ℤ :=
   (if G.Adj v x ∧ c v ≠ c x then (1 : ℤ) else 0) - (if G.Adj v x ∧ c v = c x then (1 : ℤ) else 0)
 
 /-- Neighbours of the other colour. -/
-def other (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) (v : V) : ℕ :=
+def other (v : V) : ℕ :=
   (univ.filter (fun w => G.Adj v w ∧ c v ≠ c w)).card
 
 /-- Neighbours of the same colour. -/
-def same (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) (v : V) : ℕ :=
+def same (v : V) : ℕ :=
   (univ.filter (fun w => G.Adj v w ∧ c v = c w)).card
 
 omit [Fintype V] in
-lemma pointwise (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) (v u w : V) :
+lemma pointwise (v u w : V) :
     (if G.Adj u w ∧ Function.update c v (!c v) u = Function.update c v (!c v) w then (1 : ℤ)
       else 0) =
     (if G.Adj u w ∧ c u = c w then (1 : ℤ) else 0) +
@@ -56,7 +57,7 @@ lemma pointwise (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) (v u w
         simp [ha, ha']
     · simp [hu, hw]
 
-lemma mono_update (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) (v : V) :
+lemma mono_update (v : V) :
     mono G (Function.update c v (!c v)) = mono G c + 2 * ∑ x, gain G c v x := by
   have h1 : (∑ u, ∑ w, if u = v then gain G c v w else (0 : ℤ)) = ∑ w, gain G c v w := by
     rw [Finset.sum_comm]
@@ -69,14 +70,14 @@ lemma mono_update (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) (v :
   ring
 
 omit [DecidableEq V] in
-lemma sum_gain (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) (v : V) :
+lemma sum_gain (v : V) :
     ∑ x, gain G c v x = (other G c v : ℤ) - (same G c v : ℤ) := by
   simp only [gain, other, same, Finset.sum_sub_distrib, Finset.card_filter]
   push_cast
   rfl
 
 omit [DecidableEq V] in
-lemma degree_split (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) (v : V) :
+lemma degree_split (v : V) :
     G.degree v = other G c v + same G c v := by
   rw [other, same, ← card_neighborFinset_eq_degree, neighborFinset_eq_filter, Finset.card_filter,
     Finset.card_filter, Finset.card_filter, ← Finset.sum_add_distrib]
@@ -89,12 +90,12 @@ def cutGraph (G : SimpleGraph V) (c : V → Bool) : SimpleGraph V where
   symm := ⟨fun _ _ h => ⟨h.1.symm, fun e => h.2 e.symm⟩⟩
   loopless := ⟨fun _ h => h.1.ne rfl⟩
 
-instance (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) :
+instance :
     DecidableRel (cutGraph G c).Adj :=
   fun u w => inferInstanceAs (Decidable (G.Adj u w ∧ c u ≠ c w))
 
 omit [DecidableEq V] in
-lemma cut_degree (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) (v : V) :
+lemma cut_degree (v : V) :
     (cutGraph G c).degree v = other G c v := by
   rw [other, ← card_neighborFinset_eq_degree]
   congr 1
@@ -131,3 +132,4 @@ theorem OMA.solution :
       exact_mod_cast this
     rw [hH]
     omega
+

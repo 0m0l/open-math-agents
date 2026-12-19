@@ -29,11 +29,6 @@ theorem good_cons_iff (k h : ℕ) (t : List ℕ) :
     good k (h::t) ↔ h=k ∧ (∀ a ∈ t, k ≤ a) ∧ jumps k t := by
   simp [good,jumps];aesop
 
-theorem jumps_left {p : ℕ} {w z : List ℕ} (h : jumps p (w++z)) : jumps p w := by
-  induction w generalizing p with
-  | nil => trivial
-  | cons a t ih => exact ⟨h.1,ih h.2⟩
-
 theorem jumps_append {p k : ℕ} {w z : List ℕ} (hp : k ≤ p+1)
     (lo : ∀ a ∈ w, k ≤ a) (jw : jumps p w) (gz : good k z) : jumps p (w++z) := by
   induction w generalizing p with
@@ -103,53 +98,6 @@ theorem Forest.word_injective (k : ℕ) : Function.Injective (Forest.word k) := 
       obtain ⟨eqc,eqs⟩ := split_unique (c.word_good _) (s.word_good _) (a.word_good _) (b.word_good _) hh.2
       rw [hc _ eqc,hs _ eqs]
 
-theorem good_decompose {k : ℕ} {t : List ℕ} (lo : ∀ a ∈ t, k ≤ a) (j : jumps k t) :
-    ∃ u z : List ℕ, t=u++z ∧ good (k+1) u ∧ good k z := by
-  let test := fun a : ℕ => decide (k<a)
-  let u := t.takeWhile test
-  let z := t.dropWhile test
-  have eqn : t=u++z := (List.takeWhile_append_dropWhile ..).symm
-  have all : ∀ a∈u, k+1 ≤ a := by
-    intro a ha
-    have hh : test a = true := List.mem_takeWhile_imp (p:=test) (l:=t) ha
-    exact of_decide_eq_true hh
-  have pre : jumps k u := jumps_left (eqn ▸ j : jumps k (u++z))
-  have suffix (l r : List ℕ) (p : ℕ) (h : jumps p (l++r)) : ∃ a, jumps a r := by
-    induction l generalizing p with
-    | nil => exact ⟨p,h⟩
-    | cons a l ih => exact ih _ h.2
-  refine ⟨u,z,eqn,?_,?_⟩
-  · generalize hu : u = w at all pre ⊢
-    cases w with
-    | nil => exact good_nil _
-    | cons a w =>
-      have e : a=k+1 := Nat.le_antisymm pre.1 (all _ (by simp))
-      apply (good_cons_iff ..).mpr;exact ⟨e,fun x hx => all _ (by simp [hx]),e ▸ pre.2⟩
-  · have low (a : ℕ) (ha : a ∈ z) := lo a (eqn ▸ List.mem_append_right u ha)
-    obtain ⟨p,jz⟩ := suffix u z k (eqn ▸ j)
-    have zero_head := List.head?_dropWhile_not test t
-    cases he : z with
-    | nil => exact good_nil _
-    | cons a z' =>
-      rw [show t.dropWhile test=z from rfl,he] at zero_head
-      have non : ¬ k<a := by simpa [test] using zero_head
-      have e : a=k := Nat.le_antisymm (by omega) (low a (by simp [he]))
-      rw [he] at jz
-      exact (good_cons_iff ..).mpr ⟨e,fun x hx => low _ (by simp [he,hx]),e ▸ jz.2⟩
-
-theorem good_has_forest (k : ℕ) (w : List ℕ) (h : good k w) : ∃ f : Forest, f.word k=w := by
-  match w with
-  | [] => exact ⟨.nil,rfl⟩
-  | a::t =>
-    obtain ⟨ea,lo,j⟩ := (good_cons_iff ..).mp h
-    subst a
-    obtain ⟨u,z,e,hu,hz⟩ := good_decompose lo j
-    obtain ⟨c,hc⟩ := good_has_forest (k+1) u hu
-    obtain ⟨s,hs⟩ := good_has_forest k z hz
-    exact ⟨.node c s,by simp [Forest.word,hc,hs,e]⟩
-termination_by w.length
-decreasing_by all_goals simp only [e,List.length_cons,List.length_append];omega
-
 end Conjectures.Rascoe
 
 /-! # Counting labeled forests by their total weight
@@ -166,12 +114,6 @@ noncomputable section
 def Forest.cost (b : ℕ → ℕ) (k : ℕ) : Forest → ℕ
   | .nil => 0
   | .node c s => b k+1+c.cost b (k+1)+s.cost b k
-
-theorem Forest.cost_word (f : Forest) (b : ℕ → ℕ) (k : ℕ) :
-    f.cost b k = ((f.word k).map fun a => b a+1).sum := by
-  induction f generalizing k with
-  | nil => rfl
-  | node c s hc hs => simp [cost,word,hc,hs,Nat.add_assoc]
 
 def join (p : Forest × Forest) : Forest := .node p.1 p.2
 
@@ -264,14 +206,6 @@ theorem F_fraction (b : ℕ → ℕ) (k : ℕ) : F b k = stepSeries (b k) (F b (
   linear_combination h
 
 def wordSlice (b : ℕ → ℕ) (k n : ℕ) : Finset (List ℕ) := (slice b k n).image (Forest.word k)
-
-theorem mem_wordSlice {b : ℕ → ℕ} {k n : ℕ} {w : List ℕ} :
-    w∈wordSlice b k n ↔ good k w ∧ (w.map fun a => b a+1).sum=n := by
-  constructor
-  · intro h;obtain ⟨f,hf,rfl⟩ := mem_image.mp h
-    exact ⟨f.word_good _,f.cost_word b k ▸ mem_slice.mp hf⟩
-  · rintro ⟨hw,hn⟩;obtain ⟨f,rfl⟩ := good_has_forest k w hw
-    exact mem_image.mpr ⟨f,mem_slice.mpr ((f.cost_word _ _).trans hn),rfl⟩
 
 theorem word_coefficient (b : ℕ → ℕ) (k n : ℕ) :
     coeff n (F b k) = ((wordSlice b k n).card : ℚ) := by
@@ -1375,11 +1309,6 @@ theorem rascoe_triangle (n : ℕ) :
     have jl:=((cutoff_iff n j).mp (Nat.lt_succ_iff.mp (mem_range.mp hj))).1
     have a:=(mem_paths.mp wi).1;have b:=(mem_paths.mp wj).1
     apply hne;omega
-
-/-- A level encodes its odd part and its color. Only the second color can
-move up to a strictly larger part, which then has the first color. -/
-theorem colored_rule (i j : ℕ) : j ≤ i + 1 ↔ oddPair j + 1 ≤ oddPair i + 1 ∨
-    i % 2 = 1 ∧ j % 2 = 0 ∧ oddPair j + 1 = oddPair i + 1 + 2 := by unfold oddPair; omega
 
 end
 end Conjectures.Rascoe

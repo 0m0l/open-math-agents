@@ -1,11 +1,8 @@
 import OMAStatements.S_arxiv_2604_10914
-import Mathlib
 
 open scoped MatrixGroups
 
-namespace OMA.S_arxiv_2604_10914
-
-private lemma solution_aux : type_of% @OMA.S_arxiv_2604_10914.main := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2604_10914.main := by
   intro d hd8 hdmod
   set k : ℕ := d / 2
   have hk4 : k % 4 = 0 := by omega
@@ -27,8 +24,3 @@ private lemma solution_aux : type_of% @OMA.S_arxiv_2604_10914.main := by
     rw [if_neg hnot2]
     rw [show (1 : Cardinal) = ((1 : ℕ) : Cardinal) from rfl, Nat.cast_le]
     omega
-
-end OMA.S_arxiv_2604_10914
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2604_10914.main :=
-  OMA.S_arxiv_2604_10914.solution_aux

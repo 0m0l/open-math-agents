@@ -619,112 +619,11 @@ namespace ComboBalance
 open OMA.S_mo_373131
 variable {n : ℕ} {K : Type} [Field K] {C : Pattern n} {t : Table n K}
 
-private theorem nonzeroTriangle (hC : shape C) (ht : algebraTable C t)
-    (E : Fin n → Fin n) (reach : ∀ i j, C i j = true → t i j (E i) ≠ 0)
-    (i j k : Fin n) (hij : C i j = true) (hjk : C j k = true) (hik : C i k = true) :
-    t i j k ≠ 0 := by
-  by_cases eq : i = j
-  · subst j; simp [ht.2.1 i k,hik]
-  have ltij := lt_of_le_of_ne (hC.2.2.1 i j hij) eq
-  have a := reach i j hij
-  have b := reach i k hik
-  have c := nonzeroTriangle hC ht E reach j k (E i) hjk
-    (ht.1.1 i k (E i) b).2.1 (ht.1.1 i j (E i) a).2.1
-  have h := mul_ne_zero c a
-  rw [← ht.2.2.2 i j k (E i)] at h
-  exact (mul_ne_zero_iff.mp h).1
-termination_by n - i.val
-decreasing_by
-  have := j.isLt
-  change i.val < j.val at ltij
-  omega
-
-theorem canonicalSupport (hC : shape C) (ht : algebraTable C t) (i j k : Fin n) :
-    t i j k ≠ 0 ↔ C i j = true ∧ C j k = true ∧ C i k = true := by
-  classical
-  choose E h using normalization_rowEndpoint hC ht
-  exact ⟨ht.1.1 i j k,fun ⟨a,b,c⟩ => nonzeroTriangle hC ht E
-    (fun i => (h i).2.2) i j k a b c⟩
-
-def maximalTable (C : Pattern n) : Table n Bool :=
-  fun i j k => C i j && C j k && C i k
-
-theorem matrixOnly (hC : shape C) :
-    (∃ t : Table n K, algebraTable C t) ↔ certificate C (maximalTable C) := by
-  classical
-  constructor
-  · rintro ⟨t,ht⟩
-    have he (i j k) : decide (t i j k ≠ 0) = maximalTable C i j k := by
-      apply Bool.eq_iff_iff.mpr
-      simpa only [decide_eq_true_eq,maximalTable,Bool.and_eq_true,and_assoc] using
-        canonicalSupport hC ht i j k
-    refine ⟨?_,?_,?_,?_⟩
-    · simpa only [← he,decide_eq_true_eq] using ht.1
-    · intro i j; rw [← he,ht.2.1]; cases C i j <;> simp
-    · intro i j; rw [← he,ht.2.2.1]; cases C i j <;> simp
-    · intro i j k l
-      have assoc := congrArg (fun a : K => decide (a ≠ 0)) (ht.2.2.2 i j k l)
-      simpa [mul_ne_zero_iff,he] using assoc
-  · intro h
-    exact (ComboRecognition.recognition K n C).2 ⟨_,h⟩
-
 end ComboBalance
 
 namespace ComboDirect
 open OMA.S_mo_373131
 variable {n : ℕ} (C : Pattern n)
-
-def balanced : Prop :=
-  ∀ a b c d : Fin n, C a b = true → C b c = true → C c d = true → C a d = true →
-    (C a c = true ↔ C b d = true)
-
-def terminalRows : Prop :=
-  ∀ i, ∃! j, C i j = true ∧ ∀ h, h ≠ j → ¬ (C j h = true ∧ C i h = true)
-
-def terminalCols : Prop :=
-  ∀ j, ∃! i, C i j = true ∧ ∀ h, h ≠ i → ¬ (C h i = true ∧ C h j = true)
-
-theorem readable (shapeC : shape C) :
-    certificate C (ComboBalance.maximalTable C) ↔ balanced C ∧ terminalRows C ∧ terminalCols C := by
-  classical
-  constructor
-  · rintro ⟨⟨_,cols,rows⟩,_,_,assoc⟩
-    refine ⟨?_,?_,?_⟩
-    · intro a b c d hab hbc hcd had
-      have h := assoc a b c d
-      have heq : C a c = C b d := by simpa [ComboBalance.maximalTable,hab,hbc,hcd,had] using h
-      rw [heq]
-    · intro i
-      convert rows i using 1
-      funext j
-      apply propext
-      by_cases h : C i j = true <;> simp [ComboBalance.maximalTable,h]
-    · intro j
-      convert cols j using 1
-      funext i
-      apply propext
-      by_cases h : C i j = true <;> simp [ComboBalance.maximalTable,h]
-  · rintro ⟨balance,rows,cols⟩
-    refine ⟨⟨?_,?_,?_⟩,?_,?_,?_⟩
-    · intro i j k h
-      simpa [ComboBalance.maximalTable,and_assoc] using h
-    · intro j
-      convert cols j using 1
-      funext i
-      apply propext
-      by_cases h : C i j = true <;> simp [ComboBalance.maximalTable,h]
-    · intro i
-      convert rows i using 1
-      funext j
-      apply propext
-      by_cases h : C i j = true <;> simp [ComboBalance.maximalTable,h]
-    · intro i j; simp [ComboBalance.maximalTable,shapeC.2.1]
-    · intro i j; simp [ComboBalance.maximalTable,shapeC.2.1]
-    · intro a b c d
-      by_cases hab : C a b = true <;> by_cases hbc : C b c = true <;>
-        by_cases hcd : C c d = true <;> by_cases had : C a d = true <;>
-        simp [ComboBalance.maximalTable,hab,hbc,hcd,had]
-      exact Bool.eq_iff_iff.mpr (balance a b c d hab hbc hcd had)
 
 end ComboDirect
 
@@ -732,49 +631,9 @@ end ComboDirect
 namespace ComboGrid
 open OMA.S_mo_373131
 
-def near (a b : ℕ) : Bool := decide (a ≤ b ∧ b ≤ a+1)
-def grid (i j : Fin 9) : Bool :=
-  near (i.val / 3) (j.val / 3) && near (i.val % 3) (j.val % 3)
-def keep (i j k : Fin 9) : Bool := grid i j && grid j k && grid i k
-
-theorem grid_order {i j : Fin 9} (h : grid i j = true) : i ≤ j := by
-  simp [grid, near] at h
-  omega
-
-theorem grid_shape : shape grid := by
-  refine ⟨by decide, fun i => by simp [grid, near], fun _ _ h => grid_order h, ?_⟩
-  have fromZero (i : Fin 9) : Relation.EqvGen (fun x y => grid x y = true) 0 i := by
-    have mid : ∃ j : Fin 9, grid 0 j = true ∧ grid j i = true := by
-      fin_cases i <;> first | exact ⟨0, by decide⟩ | exact ⟨1, by decide⟩ |
-        exact ⟨3, by decide⟩ | exact ⟨4, by decide⟩
-    obtain ⟨j,hj,hi⟩ := mid
-    exact .trans _ j _ (.rel _ _ hj) (.rel _ _ hi)
-  exact fun i j => .trans _ 0 _ (.symm _ _ (fromZero i)) (fromZero j)
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-theorem grid_certificate : certificate grid keep := by
-  refine ⟨⟨?_,?_,?_⟩,?_,?_,?_⟩
-  · intro i j k h; simpa [keep, and_assoc] using h
-  · intro j
-    fin_cases j <;> first | exact ⟨0, by decide, by decide⟩ |
-      exact ⟨1, by decide, by decide⟩ | exact ⟨3, by decide, by decide⟩ |
-      exact ⟨4, by decide, by decide⟩
-  · intro i
-    fin_cases i <;> first | exact ⟨4, by decide, by decide⟩ |
-      exact ⟨5, by decide, by decide⟩ | exact ⟨7, by decide, by decide⟩ |
-      exact ⟨8, by decide, by decide⟩
-  · intro i j; simp [keep,grid,near]
-  · intro i j; simp [keep,grid,near]
-  · intro i; fin_cases i <;> decide +kernel
-
 end ComboGrid
 namespace ComboGrid
 open OMA.S_mo_373131
-
-theorem grid_example (K : Type) [Field K] :
-    shape grid ∧ ∃ t : Table 9 K, algebraTable grid t :=
-  ⟨grid_shape, (ComboRecognition.recognition K 9 grid).2 ⟨keep, grid_certificate⟩⟩
 
 end ComboGrid
 theorem OMA.solution : type_of% @OMA.S_mo_373131.main := by

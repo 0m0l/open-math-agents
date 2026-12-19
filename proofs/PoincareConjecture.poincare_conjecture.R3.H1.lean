@@ -17,7 +17,6 @@ Copyright (c) 2026 The PoincareLib contributors. Applicable Apache license
 and upstream NOTICE text follow in this file.
 -/
 
-
 /-!
 Top homology of noncompact connected manifolds, using singular subdivision, excision and compact support detection.
 Adapted from the PoincareLib contributors, LehengChen/PoincareConjecture at
@@ -39,7 +38,6 @@ Relative chains are the cokernel of the actual subspace-chain inclusion.
 The coefficient object and all topological spaces retain the same universe.
 Homotopies of pairs descend the natural singular prism through these cokernels.
 -/
-
 
 section
 open CategoryTheory Limits MonoidalCategory
@@ -115,126 +113,6 @@ theorem integralPairSequence_shortExact (A : Set X) :
     (integralPairSequence A).ShortExact where
   exact := ShortComplex.cokernelSequence_exact (integralSubspaceChains A)
   mono_f := integralSubspaceChains_mono A
-
-def integralRelativeBoundary (A : Set X) (n : Nat) :
-    integralRelativeHomology A (n + 1) ⟶ integralHomology A n :=
-  (integralPairSequence_shortExact A).δ (n + 1) n rfl
-
-theorem integral_relative_homotopy {f g : C(X, Y)}
-    (H : ContinuousMap.Homotopy f g) {A : Set X} {B : Set Y}
-    (hf : Set.MapsTo f A B) (hg : Set.MapsTo g A B)
-    (hH : ∀ t : unitInterval, Set.MapsTo (fun x => H (t, x)) A B) :
-    Nonempty (Homotopy (integralRelativeMap f hf) (integralRelativeMap g hg)) := by
-  let ia : TopCat.of A ⟶ TopCat.of X :=
-    TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
-  let ib : TopCat.of B ⟶ TopCat.of Y :=
-    TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
-  let fa : C(A, B) := ⟨fun a => ⟨f a, hf a.property⟩,
-    (f.continuous.comp continuous_subtype_val).subtype_mk _⟩
-  let ga : C(A, B) := ⟨fun a => ⟨g a, hg a.property⟩,
-    (g.continuous.comp continuous_subtype_val).subtype_mk _⟩
-  let HA : ContinuousMap.Homotopy fa ga :=
-    { toFun := fun q => ⟨H (q.1, q.2), hH q.1 q.2.property⟩
-      continuous_toFun :=
-        (H.continuous.comp
-          (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _
-      map_zero_left a := Subtype.ext (H.map_zero_left a)
-      map_one_left a := Subtype.ext (H.map_one_left a) }
-  let HT : TopCat.Homotopy (TopCat.ofHom f) (TopCat.ofHom g) := H
-  let HAT : TopCat.Homotopy (TopCat.ofHom fa) (TopCat.ofHom ga) := HA
-  have htop : (CategoryStruct.comp (ia ▷ TopCat.I ) ( HT.h)) = (CategoryStruct.comp (HAT.h ) ( ib)) := by
-    ext q
-    rfl
-  have hs : (CategoryStruct.comp (TopCat.toSSet.map ia ▷ Δ[1] ) ( HT.toSSet.h)) =
-      (CategoryStruct.comp (HAT.toSSet.h ) ( TopCat.toSSet.map ib)) := by
-    dsimp [TopCat.Homotopy.toSSet]
-    rw [← whisker_exchange_assoc, Functor.LaxMonoidal.μ_natural_left_assoc,
-      ← TopCat.toSSet.map_comp, htop, TopCat.toSSet.map_comp]
-    simp only [Category.assoc]
-  let S := HT.toSSet.toSimplicialObjectHomotopy
-  let SA := HAT.toSSet.toSimplicialObjectHomotopy
-  have hsimplex (n : Nat) (k : Fin (n + 1)) :
-      (CategoryStruct.comp ((TopCat.toSSet.map ia).app (Opposite.op ⦋n⦌) ) ( S.h k)) =
-        (CategoryStruct.comp (SA.h k ) ( (TopCat.toSSet.map ib).app (Opposite.op ⦋n + 1⦌))) := by
-    ext x
-    change ((CategoryStruct.comp ((SSet.yonedaEquiv.symm ((TopCat.toSSet.map ia).app _ x) ▷ Δ[1]) ) (
-        HT.toSSet.h))).app _ _ =
-      ((CategoryStruct.comp ((SSet.yonedaEquiv.symm x ▷ Δ[1]) ) ( (CategoryStruct.comp (HAT.toSSet.h ) (
-        TopCat.toSSet.map ib))))).app _ _
-    rw [← SSet.yonedaEquiv_symm_comp, comp_whiskerRight, Category.assoc, hs]
-  let F : Type u ⥤ ModuleCat.{u} Int := sigmaConst.obj integralCoefficient
-  let P : Homotopy (integralChainsFunctor.map (TopCat.ofHom f))
-      (integralChainsFunctor.map (TopCat.ofHom g)) :=
-    HT.singularChainComplexFunctorObjMap integralCoefficient
-  let PA : Homotopy (integralChainsFunctor.map (TopCat.ofHom fa))
-      (integralChainsFunctor.map (TopCat.ofHom ga)) :=
-    HAT.singularChainComplexFunctorObjMap integralCoefficient
-  have hprism (i j : Nat) :
-      (CategoryStruct.comp ((integralSubspaceChains A).f i ) ( P.hom i j)) =
-        (CategoryStruct.comp (PA.hom i j ) ( (integralSubspaceChains B).f j)) := by
-    by_cases hij : i + 1 = j
-    · subst j
-      change (CategoryStruct.comp (F.map ((TopCat.toSSet.map ia).app (Opposite.op ⦋i⦌)) ) (
-          CategoryTheory.SimplicialObject.Homotopy.ToChainHomotopy.hom
-            (S.whiskerRight F) i (i + 1))) =
-        (CategoryStruct.comp (CategoryTheory.SimplicialObject.Homotopy.ToChainHomotopy.hom
-            (SA.whiskerRight F) i (i + 1) ) (
-          F.map ((TopCat.toSSet.map ib).app (Opposite.op ⦋i + 1⦌))))
-      rw [CategoryTheory.SimplicialObject.Homotopy.ToChainHomotopy.hom_eq,
-        CategoryTheory.SimplicialObject.Homotopy.ToChainHomotopy.hom_eq]
-      change (CategoryStruct.comp (F.map ((TopCat.toSSet.map ia).app (Opposite.op ⦋i⦌)) ) (
-          (-∑ k : Fin (i + 1), ((-1 : Int) ^ k.val) • F.map (S.h k)))) =
-        (CategoryStruct.comp ((-∑ k : Fin (i + 1), ((-1 : Int) ^ k.val) • F.map (SA.h k)) ) (
-          F.map ((TopCat.toSSet.map ib).app (Opposite.op ⦋i + 1⦌))))
-      simp only [Preadditive.comp_neg, Preadditive.neg_comp,
-        Preadditive.comp_sum, Preadditive.sum_comp,
-        Preadditive.comp_zsmul, Preadditive.zsmul_comp]
-      congr 1
-      apply Finset.sum_congr rfl
-      intro k _
-      congr 1
-      rw [← F.map_comp, ← F.map_comp, hsimplex]
-    · rw [P.zero i j hij, PA.zero i j hij, comp_zero, zero_comp]
-  let pA := integralRelativeProjection A
-  let pB := integralRelativeProjection B
-  have hzero (i j : Nat) :
-      (CategoryStruct.comp ((integralSubspaceChains A).f i ) ( ((CategoryStruct.comp (P.hom i j ) ( pB.f j))))) = 0 := by
-    rw [← Category.assoc, hprism, Category.assoc]
-    have hb : (CategoryStruct.comp ((integralSubspaceChains B).f j ) ( pB.f j)) = 0 :=
-      congrArg (fun q => q.f j) (cokernel.condition (integralSubspaceChains B))
-    rw [hb, comp_zero]
-  let D (i j : Nat) :=
-    CokernelCofork.IsColimit.desc'
-      (isColimitOfHasCokernelOfPreservesColimit
-        (HomologicalComplex.eval (ModuleCat.{u} Int) (ComplexShape.down Nat) i)
-        (integralSubspaceChains A))
-      ((CategoryStruct.comp (P.hom i j ) ( pB.f j))) (hzero i j)
-  let T (i j : Nat) : (integralRelativeChains A).X i ⟶
-      (integralRelativeChains B).X j := (D i j).val
-  have hT (i j : Nat) : (CategoryStruct.comp (pA.f i ) ( T i j)) = (CategoryStruct.comp (P.hom i j ) ( pB.f j)) := (D i j).property
-  have hf' (i : Nat) : (CategoryStruct.comp (pA.f i ) ( (integralRelativeMap f hf).f i)) =
-      (CategoryStruct.comp ((integralChainsFunctor.map (TopCat.ofHom f)).f i ) ( pB.f i)) :=
-    congrArg (fun q => q.f i) (integralRelativeMap_projection f hf)
-  have hg' (i : Nat) : (CategoryStruct.comp (pA.f i ) ( (integralRelativeMap g hg).f i)) =
-      (CategoryStruct.comp ((integralChainsFunctor.map (TopCat.ofHom g)).f i ) ( pB.f i)) :=
-    congrArg (fun q => q.f i) (integralRelativeMap_projection g hg)
-  refine ⟨{ hom := T, zero := ?_, comm := ?_ }⟩
-  · intro i j hij
-    apply (cancel_epi (pA.f i)).mp
-    rw [hT, P.zero i j hij, zero_comp, comp_zero]
-  · intro i
-    apply (cancel_epi (pA.f i)).mp
-    rw [Preadditive.comp_add, Preadditive.comp_add, hf', hg',
-      ← dNext_comp_left pA T i, ← prevD_comp_left pA T i]
-    simp_rw [hT]
-    rw [dNext_comp_right P.hom pB i, prevD_comp_right P.hom pB i, P.comm i]
-    simp only [Preadditive.add_comp]
-
-def integralHomeomorphHomologyIso (e : X ≃ₜ Y) (n : Nat) :
-    integralHomology X n ≅ integralHomology Y n :=
-  (HomologicalComplex.homologyFunctor (ModuleCat.{u} Int) (ComplexShape.down Nat) n).mapIso
-    (integralChainsFunctor.mapIso (TopCat.isoOfHomeo e))
-
 theorem integral_contractible_homology_isZero
     (X : Type u) [TopologicalSpace X] [ContractibleSpace X]
     (n : Nat) (hn : n ≠ 0) : IsZero (integralHomology X n) := by
@@ -272,7 +150,6 @@ The coproduct coordinates are indexed by continuous maps from the standard
 simplex. Subspace chains correspond to the coordinates whose entire simplex
 image lies in the subspace. The resulting splitting is degreewise.
 -/
-
 
 section
 open CategoryTheory Limits
@@ -434,70 +311,6 @@ theorem integral_chain_finite_representation (n : Nat)
       apply Finset.sum_congr rfl
       intro s _
       exact (integralChainCoordinates_generator s _).symm
-
-theorem integral_pair_degree_split (A : Set X) (n : Nat) :
-    ∃ r : (integralChains X).X n ⟶ (integralChains A).X n,
-    ∃ s : (integralRelativeChains A).X n ⟶ (integralChains X).X n,
-      (CategoryStruct.comp ((integralSubspaceChains A).f n ) ( r)) = 𝟙 _ ∧
-      (CategoryStruct.comp (s ) ( (integralRelativeProjection A).f n)) = 𝟙 _ ∧
-      (CategoryStruct.comp (r ) ( (integralSubspaceChains A).f n)) +
-        (CategoryStruct.comp ((integralRelativeProjection A).f n ) ( s)) = 𝟙 _ := by
-  let v : C(A, X) := ⟨Subtype.val, continuous_subtype_val⟩
-  let f : C(integralSimplex n, A) → C(integralSimplex n, X) := fun s => v.comp s
-  let i := (integralSubspaceChains A).f n
-  let p := (integralRelativeProjection A).f n
-  let EA := integralChainCoordinates A n
-  let EX := integralChainCoordinates X n
-  have hf : Function.Injective f := by
-    intro s t h
-    ext z
-    exact congrArg (fun k : C(integralSimplex n, X) => k z) h
-  let r : (integralChains X).X n ⟶ (integralChains A).X n :=
-    ModuleCat.ofHom (EA.symm.toLinearMap.comp
-      ((Finsupp.lcomapDomain (R := Int) (M := ULift.{u} Int) f hf).comp EX.toLinearMap))
-  have hgen (s : C(integralSimplex n, A)) :
-      (CategoryStruct.comp (integralSingularGenerator s ) ( i)) = integralSingularGenerator (f s) :=
-    integralSingularGenerator_map s v
-  have hrgen (s : C(integralSimplex n, A)) (a : ULift.{u} Int) :
-      r (integralSingularGenerator (f s) a) = integralSingularGenerator s a := by
-    change EA.symm (Finsupp.comapDomain f
-      (EX (integralSingularGenerator (f s) a)) hf.injOn) = integralSingularGenerator s a
-    apply EA.injective
-    rw [EA.apply_symm_apply, integralChainCoordinates_generator,
-      integralChainCoordinates_generator, Finsupp.comapDomain_single]
-  have hir : (CategoryStruct.comp (i ) ( r)) = 𝟙 _ := by
-    apply SSet.chainComplex_hom_ext
-    intro x
-    obtain ⟨s, rfl⟩ := ((TopCat.of A).toSSetObjEquiv (Opposite.op ⦋n⦌)).symm.surjective x
-    change (CategoryStruct.comp (integralSingularGenerator s ) ( ((CategoryStruct.comp (i ) ( r))))) = (CategoryStruct.comp (integralSingularGenerator s ) ( 𝟙 _))
-    rw [← Category.assoc, hgen, Category.comp_id]
-    ext a
-    exact hrgen s a
-  let t : (integralChains X).X n ⟶ (integralChains X).X n := 𝟙 _ - (CategoryStruct.comp (r ) ( i))
-  have hit : (CategoryStruct.comp (i ) ( t)) = 0 := by
-    dsimp only [t]
-    rw [Preadditive.comp_sub, Category.comp_id, ← Category.assoc, hir,
-      Category.id_comp, sub_self]
-  let d := CokernelCofork.IsColimit.desc'
-    (isColimitOfHasCokernelOfPreservesColimit
-      (HomologicalComplex.eval (ModuleCat.{u} Int) (ComplexShape.down Nat) n)
-      (integralSubspaceChains A)) t hit
-  let s : (integralRelativeChains A).X n ⟶ (integralChains X).X n := d.val
-  have hps : (CategoryStruct.comp (p ) ( s)) = t := d.property
-  have hip : (CategoryStruct.comp (i ) ( p)) = 0 :=
-    congrArg (fun q => q.f n) (cokernel.condition (integralSubspaceChains A))
-  have hsp : (CategoryStruct.comp (s ) ( p)) = 𝟙 _ := by
-    apply (cancel_epi p).mp
-    rw [← Category.assoc, hps]
-    dsimp only [t]
-    rw [Preadditive.sub_comp, Category.id_comp, Category.assoc, hip, comp_zero,
-      sub_zero, Category.comp_id]
-  refine ⟨r, s, hir, hsp, ?_⟩
-  change (CategoryStruct.comp (r ) ( i)) + (CategoryStruct.comp (p ) ( s)) = 𝟙 _
-  rw [hps]
-  change (CategoryStruct.comp (r ) ( i)) + (𝟙 _ - (CategoryStruct.comp (r ) ( i))) = 𝟙 _
-  rw [← add_sub_assoc, add_sub_cancel_left]
-
 end Poincare.Topology
 end
 
@@ -512,7 +325,6 @@ Small chains are the integer span of singular simplices whose entire image
 lies in one member of the supplied family. The differential and inclusion
 are restrictions of the actual singular-chain maps.
 -/
-
 
 section
 open CategoryTheory
@@ -627,7 +439,6 @@ noncomputable section FzIntegralChainSupport
 These identities express the sum and intersection used in singular excision
 in the actual free modules on continuous singular simplices.
 -/
-
 
 section
 open CategoryTheory
@@ -808,7 +619,6 @@ The index counts vertices. The empty tuple supplies the auxiliary
 augmentation used by the cone formula and the finite subdivision recursion.
 -/
 
-
 section
 open scoped BigOperators
 
@@ -954,32 +764,6 @@ theorem integralOrderedMap_cone {V : Type u} {W : Type v} (k : Nat)
     funext i
     exact Fin.cases rfl (fun _ => rfl) i
   exact LinearMap.congr_fun h c
-
-theorem integralOrderedMap_comp {V : Type u} {W : Type v} {Z : Type w}
-    (k : Nat) (f : V → W) (g : W → Z) (c : integralOrderedChains V k) :
-    integralOrderedMap k g (integralOrderedMap k f c) =
-      integralOrderedMap k (g ∘ f) c := by
-  have h : (integralOrderedMap k g).comp (integralOrderedMap k f) =
-      integralOrderedMap k (g ∘ f) := by
-    apply Finsupp.lhom_ext
-    intro v a
-    change integralOrderedMap k g (integralOrderedMap k f (Finsupp.single v a)) =
-      integralOrderedMap k (g ∘ f) (Finsupp.single v a)
-    rw [integralOrderedMap_single, integralOrderedMap_single, integralOrderedMap_single]
-    rfl
-  exact LinearMap.congr_fun h c
-
-theorem integralOrderedMap_id {V : Type u} (k : Nat)
-    (c : integralOrderedChains V k) :
-    integralOrderedMap k (id : V → V) c = c := by
-  have h : integralOrderedMap k (id : V → V) = LinearMap.id := by
-    apply Finsupp.lhom_ext
-    intro v a
-    change integralOrderedMap k id (Finsupp.single v a) = Finsupp.single v a
-    rw [integralOrderedMap_single]
-    rfl
-  exact LinearMap.congr_fun h c
-
 end Poincare.Topology
 end
 
@@ -994,7 +778,6 @@ Both maps use the augmented vertex-count grading. Their recursions require
 only a center of each nonempty tuple; geometric properties of the center
 are explicit hypotheses of the naturality and support statements.
 -/
-
 
 section
 open scoped BigOperators
@@ -1250,60 +1033,6 @@ theorem integralOrderedSubdivision_support (A : Set V)
       refine Fin.cases ?_ (fun i => ?_) j
       · exact hA k v (hc v hvc)
       · exact htA ⟨i, rfl⟩
-
-theorem integralOrderedPrism_support (A : Set V)
-    (hA : ∀ (n : Nat) (v : Fin (n + 1) → V), Set.range v ⊆ A → b n v ∈ A)
-    (k : Nat) (c : integralOrderedChains V k)
-    (hc : ∀ v ∈ c.support, Set.range v ⊆ A) :
-    ∀ v ∈ (integralOrderedPrism b k c).support, Set.range v ⊆ A := by
-  classical
-  induction k with
-  | zero =>
-      intro v hv
-      simp only [integralOrderedPrism_zero, LinearMap.zero_apply, Finsupp.support_zero,
-        Finset.notMem_empty] at hv
-  | succ k ih =>
-      have hfaces (v : Fin (k + 1) → V) (hv : Set.range v ⊆ A) :
-          ∀ w ∈ (integralOrderedBoundary V k (Finsupp.single v 1)).support,
-            Set.range w ⊆ A := by
-        intro w hw
-        rw [integralOrderedBoundary_single] at hw
-        obtain ⟨i, _, hwi⟩ := Finset.mem_biUnion.mp (Finsupp.support_finsetSum hw)
-        have heq : w = v ∘ i.succAbove :=
-          ((Finsupp.mem_support_single _ _ _).mp (Finsupp.support_smul hwi)).1
-        subst w
-        rintro _ ⟨j, rfl⟩
-        exact hv ⟨i.succAbove j, rfl⟩
-      intro w hw
-      change w ∈ (c.sum (fun v a => a • integralOrderedCone (k + 1) (b k v)
-        (Finsupp.single v 1 - integralOrderedSubdivision b (k + 1) (Finsupp.single v 1) -
-          integralOrderedPrism b k
-            (integralOrderedBoundary V k (Finsupp.single v 1))))).support at hw
-      obtain ⟨v, hvc, hw⟩ := Finset.mem_biUnion.mp (Finsupp.support_sum hw)
-      have hwcone := Finsupp.support_smul hw
-      change w ∈ (Finsupp.mapDomain
-        (fun t : Fin (k + 1) → V =>
-          Fin.cons (α := fun _ : Fin (k + 2) => V) (b k v) t)
-        (Finsupp.single v 1 - integralOrderedSubdivision b (k + 1) (Finsupp.single v 1) -
-          integralOrderedPrism b k
-            (integralOrderedBoundary V k (Finsupp.single v 1)))).support at hwcone
-      obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hwcone)
-      have hunit : ∀ z ∈ (Finsupp.single v (1 : Int)).support, Set.range z ⊆ A := by
-        intro z hz
-        have hzv : z = v := ((Finsupp.mem_support_single _ _ _).mp hz).1
-        subst z
-        exact hc v hvc
-      have htA : Set.range t ⊆ A := by
-        rcases Finset.mem_union.mp (Finsupp.support_sub ht) with hs | ht
-        · rcases Finset.mem_union.mp (Finsupp.support_sub hs) with hv | hs
-          · exact hunit t hv
-          · exact integralOrderedSubdivision_support b A hA (k + 1) _ hunit t hs
-        · exact ih _ (hfaces v (hc v hvc)) t ht
-      rintro _ ⟨j, rfl⟩
-      refine Fin.cases ?_ (fun i => ?_) j
-      · exact hA k v (hc v hvc)
-      · exact htA ⟨i, rfl⟩
-
 end Poincare.Topology
 end
 
@@ -1318,7 +1047,6 @@ The mean and affine maps use the ambient real coordinates of the actual
 standard simplex. The mesh estimates concern every supported ordered tuple,
 including repeated vertices and zero-dimensional simplices.
 -/
-
 
 section
 open scoped BigOperators
@@ -1621,7 +1349,6 @@ Each tuple realizes as its affine singular simplex. Integer linear
 extension preserves boundaries, affine changes of model and small support.
 -/
 
-
 section
 open CategoryTheory
 open scoped BigOperators
@@ -1779,7 +1506,6 @@ noncomputable section FzIntegralSubdivision
 The signed ordered operators are realized on each singular simplex.
 Their prism, support bounds and geometric mesh control the actual iterates.
 -/
-
 
 section
 open CategoryTheory
@@ -2100,68 +1826,6 @@ def integralIteratedSubdivisionPrism (X : Type u) [TopologicalSpace X]
   rw [T.zero i j hij, CategoryTheory.Limits.comp_zero]
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {I : Type v}
-
-theorem integralSubdivisionIterate_zero :
-    integralSubdivisionIterate X 0 = 𝟙 (integralChains X) := rfl
-
-theorem integralIteratedSubdivisionPrism_zero (i j : Nat) :
-    (integralIteratedSubdivisionPrism X 0).hom i j = 0 := by
-  simp only [integralIteratedSubdivisionPrism, Finset.sum_range_zero]
-
-theorem integralSubdivision_natural (f : C(X, Y)) :
-    (CategoryStruct.comp (integralBarycentricSubdivision X ) ( integralChainsFunctor.map (TopCat.ofHom f))) =
-      (CategoryStruct.comp (integralChainsFunctor.map (TopCat.ofHom f) ) ( integralBarycentricSubdivision Y)) := by
-  have hS (Z : Type u) [TopologicalSpace Z] (n : Nat) (s : C(integralSimplex n, Z)) :
-      (integralBarycentricSubdivision Z).f n (integralSingularGenerator s (ULift.up 1)) =
-        integralTupleRealization n n s
-          (integralOrderedSubdivision (integralSimplexBarycenter n) (n + 1)
-            (Finsupp.single (integralSimplexVertices n) 1)) := by
-    let Q (t : C(integralSimplex n, Z)) :=
-      integralTupleRealization n n t
-        (integralOrderedSubdivision (integralSimplexBarycenter n) (n + 1)
-          (Finsupp.single (integralSimplexVertices n) 1))
-    let : MulAction Int ((integralChains Z).X n) :=
-      ((integralChains Z).X n).isModule.toDistribMulAction.toMulAction
-    change (Finsupp.lsum (N := (integralChains Z).X n) Int
-      (fun t : C(integralSimplex n, Z) =>
-        (ULift.moduleEquiv : ULift.{u} Int ≃ₗ[Int] Int).toLinearMap.smulRight
-          (M := (integralChains Z).X n) (Q t)))
-      (integralChainCoordinates Z n (integralSingularGenerator s (ULift.up 1))) = Q s
-    rw [integralChainCoordinates_generator, Finsupp.lsum_single,
-      LinearMap.smulRight_apply]
-    exact (int_smul_eq_zsmul ((integralChains Z).X n).isModule 1 _).trans (one_zsmul _)
-  apply HomologicalComplex.hom_ext
-  intro n
-  apply SSet.chainComplex_hom_ext
-  intro x
-  obtain ⟨s, rfl⟩ :=
-    ((TopCat.of X).toSSetObjEquiv (Opposite.op ⦋n⦌)).symm.surjective x
-  change (CategoryStruct.comp (integralSingularGenerator s ) (
-      ((CategoryStruct.comp ((integralBarycentricSubdivision X).f n ) (
-        (integralChainsFunctor.map (TopCat.ofHom f)).f n))))) =
-    (CategoryStruct.comp (integralSingularGenerator s ) (
-      ((CategoryStruct.comp ((integralChainsFunctor.map (TopCat.ofHom f)).f n ) (
-        (integralBarycentricSubdivision Y).f n)))))
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext
-  intro a
-  have ha : a = a.down • (ULift.up 1 : ULift.{u} Int) := by
-    apply ULift.ext
-    simp
-  have hg : (integralChainsFunctor.map (TopCat.ofHom f)).f n
-      (integralSingularGenerator s (ULift.up 1)) =
-        integralSingularGenerator (f.comp s) (ULift.up 1) :=
-    congrArg (fun q : integralCoefficient.{u} ⟶ (integralChains Y).X n => q (ULift.up 1))
-      (integralSingularGenerator_map s f)
-  change (integralChainsFunctor.map (TopCat.ofHom f)).f n
-      ((integralBarycentricSubdivision X).f n (integralSingularGenerator s a)) =
-    (integralBarycentricSubdivision Y).f n
-      ((integralChainsFunctor.map (TopCat.ofHom f)).f n (integralSingularGenerator s a))
-  rw [ha]
-  simp only [map_zsmul]
-  apply congrArg (fun c : (integralChains Y).X n => a.down • c)
-  rw [hS, integralTupleRealization_natural, hg, hS]
-
 theorem integralSubdivision_small (U : I → Set X) (n : Nat)
     (c : (integralChains X).X n) (hc : c ∈ integralSmallChains U n) :
     (integralBarycentricSubdivision X).f n c ∈ integralSmallChains U n := by
@@ -2437,7 +2101,6 @@ Subdivision provides small representatives, and the subdivision prism turns
 an ambient bounding chain into a small bounding chain. This includes degree zero.
 -/
 
-
 section
 open CategoryTheory Limits
 
@@ -2609,7 +2272,6 @@ The small chains of a pair are the cokernel of the restricted-cover subspace
 inclusion. The canonical map to relative singular chains is a quasi-isomorphism.
 -/
 
-
 section
 open CategoryTheory Limits
 
@@ -2753,7 +2415,6 @@ The map of pairs `(B, A intersect B) -> (X, A)` induces an isomorphism when
 the two open subspaces cover `X`. The proof identifies its small-chain factor
 as a degreewise cokernel isomorphism using singular-simplex support.
 -/
-
 
 section
 open CategoryTheory Limits
@@ -2945,7 +2606,6 @@ degreewise exactness is proved from the free singular-chain support
 identities.  The subsequent comparison of `Q(A,B)` with the relative complex
 of `A ∪ B` is an excision theorem and is deliberately kept separate.
 -/
-
 
 section
 open CategoryTheory Limits HomologicalComplex
@@ -3342,7 +3002,6 @@ map into `C(X)/C(A)`, followed by the identity-induced map to `C(X)/C(B)`.
 This sequence is proved degreewise from singular-chain representatives.
 -/
 
-
 section
 open CategoryTheory Limits HomologicalComplex
 
@@ -3558,7 +3217,6 @@ The support restriction maps are induced by the identity of the ambient
 space.  The intermediate relative chain sequence and the canonical excision
 comparison give the Mayer--Vietoris exactness used to glue support classes.
 -/
-
 
 section
 open CategoryTheory Limits HomologicalComplex
@@ -3848,7 +3506,6 @@ relative chain complexes. Open excision compares each of these pairs with
 its ambient space. These comparisons commute with support restriction.
 -/
 
-
 section
 open CategoryTheory Limits HomologicalComplex
 
@@ -4032,7 +3689,6 @@ class by its restrictions to points once the intersection groups above
 that degree vanish.
 -/
 
-
 section
 open CategoryTheory Limits HomologicalComplex
 
@@ -4168,7 +3824,6 @@ calculations to a compact set. Compatible locally represented families of
 point classes then glue by the actual support Mayer--Vietoris sequence.
 -/
 
-
 section
 open CategoryTheory Limits HomologicalComplex Set
 
@@ -4290,49 +3945,6 @@ theorem exists_integralSupportHomology_finite_gluing [T2Space X]
           (singleton_subset_iff.mpr hx) (subset_union_right : L ⊆ F i ∪ L) d a
         rw [hac] at he
         exact he.symm.trans (hc x hx)
-
-/-- A locally represented family of point classes has a unique class on
-each compact support. The local family is an explicit input here. -/
-theorem exists_unique_integralSupportHomology_compact_gluing [T2Space X] [RegularSpace X]
-    (d : Nat) (hD : ∀ L : Set X, IsCompact L → IntegralSupportDetected L d)
-    (omega : ∀ x : X, integralSupportHomology ({x} : Set X) d)
-    (K : Set X) (hK : IsCompact K)
-    (hlocal : ∀ x : X, x ∈ K → ∃ U : Set X, IsOpen U ∧ x ∈ U ∧
-      ∃ b : integralSupportHomology U d,
-        ∀ y : X, ∀ hy : y ∈ U,
-          integralSupportHomologyRestriction (singleton_subset_iff.mpr hy) d b = omega y) :
-    ∃! a : integralSupportHomology K d,
-      ∀ x : X, ∀ hx : x ∈ K,
-        integralSupportHomologyRestriction (singleton_subset_iff.mpr hx) d a = omega x := by
-  classical
-  choose U hU hxU b hb using fun x : K => hlocal x x.property
-  obtain ⟨s, F, hF, hFK⟩ := exists_finite_compact_support_refinement K hK U hU hxU
-  have hclasses : ∀ x ∈ s, ∃ a : integralSupportHomology (F x) d,
-      ∀ y : X, ∀ hy : y ∈ F x,
-        integralSupportHomologyRestriction (singleton_subset_iff.mpr hy) d a = omega y := by
-    intro x hx
-    have hsub : F x ⊆ U x := fun y hy => ((hF x).2 hy).2
-    refine ⟨integralSupportHomologyRestriction hsub d (b x), ?_⟩
-    intro y hy
-    rw [integralSupportHomologyRestriction_apply_comp]
-    exact hb x y (hsub hy)
-  have hex : ∃ a : integralSupportHomology K d,
-      ∀ x : X, ∀ hx : x ∈ K,
-        integralSupportHomologyRestriction (singleton_subset_iff.mpr hx) d a = omega x := by
-    let P (L : Set X) : Prop := ∃ a : integralSupportHomology L d,
-      ∀ x : X, ∀ hx : x ∈ L,
-        integralSupportHomologyRestriction (singleton_subset_iff.mpr hx) d a = omega x
-    have h : P (⋃ x ∈ s, F x) := exists_integralSupportHomology_finite_gluing d hD omega s F
-      (fun x _ => (hF x).1) hclasses
-    exact hFK ▸ h
-  obtain ⟨a, ha⟩ := hex
-  refine ⟨a, ha, ?_⟩
-  intro b hb
-  apply sub_eq_zero.mp
-  apply hD K hK
-  intro x hx
-  rw [map_sub, hb x hx, ha x hx, sub_self]
-
 end Poincare.Topology
 end
 
@@ -4346,7 +3958,6 @@ noncomputable section FzSphereOpenCover
 The two complements of antipodal points are Euclidean charts. Their
 intersection retracts radially onto the sphere of one lower dimension.
 -/
-
 
 section
 open Set Metric
@@ -4477,7 +4088,6 @@ radii are both larger than the ball radius. The resulting equivalence has
 the literal inclusion into the center puncture as its forward map.
 -/
 
-
 open Set Metric
 open scoped Topology ContinuousMap unitInterval
 
@@ -4581,12 +4191,6 @@ def closedBallComplementPunctureHomotopyEquiv (c : E) (r : Real) (hr : 0 ≤ r) 
       map_zero_left x := Subtype.ext (hK0 x)
       map_one_left x := Subtype.ext (hK1 x) }
   exact ⟨i, j, ⟨HO⟩, ⟨HP⟩⟩
-
-theorem closedBallComplementPunctureHomotopyEquiv_toFun
-    (c : E) (r : Real) (hr : 0 ≤ r) :
-    (closedBallComplementPunctureHomotopyEquiv c r hr).toFun =
-      closedBallComplementInclusion c r hr := rfl
-
 def punctureTranslationHomeomorph (c : E) :
     ({c}ᶜ : Set E) ≃ₜ ({0}ᶜ : Set E) := by
   have hf (x : ({c}ᶜ : Set E)) : x.val - c ∈ ({0}ᶜ : Set E) :=
@@ -4602,13 +4206,6 @@ def punctureTranslationHomeomorph (c : E) :
     right_inv := fun x => Subtype.ext (by dsimp; abel)
     continuous_toFun := (continuous_subtype_val.sub continuous_const).subtype_mk hf
     continuous_invFun := (continuous_const.add continuous_subtype_val).subtype_mk hg }
-
-def closedBallComplementSphereHomotopyEquiv (c : E) (r : Real) (hr : 0 ≤ r) :
-    ((closedBall c r)ᶜ : Set E) ≃ₕ sphere (0 : E) 1 :=
-  (closedBallComplementPunctureHomotopyEquiv c r hr).trans
-    ((punctureTranslationHomeomorph c).toHomotopyEquiv.trans
-      (puncturedSpaceSphereHomotopyEquiv E))
-
 end
 
 end Poincare.Topology
@@ -4625,7 +4222,6 @@ puncture at any of its points is a homotopy equivalence. The inverse expands
 radially past a bounding sphere. Outward radial motion cannot enter the
 convex set, including when that set has empty interior.
 -/
-
 
 section
 open Set Metric
@@ -4725,15 +4321,6 @@ def compactConvexComplementPunctureHomotopyEquiv
       map_zero_left y := Subtype.ext (hH0 y)
       map_one_left y := Subtype.ext (hH1 y) }
   exact ⟨i, j, ⟨HO⟩, ⟨HP⟩⟩
-
-theorem compactConvexComplementPunctureHomotopyEquiv_toFun
-    (K : Set E) (hK : IsCompact K) (hconv : Convex Real K)
-    (x : E) (hx : x ∈ K) :
-    (compactConvexComplementPunctureHomotopyEquiv K hK hconv x hx).toFun =
-      compactConvexComplementInclusion K x hx := by
-  unfold compactConvexComplementPunctureHomotopyEquiv
-  rfl
-
 end Poincare.Topology
 end
 
@@ -4748,7 +4335,6 @@ Excision and the homology sequence give the positive-degree suspension
 isomorphism. In degree one the result is the actual kernel of the inclusion
 on degree-zero homology, so disconnected overlaps remain visible.
 -/
-
 
 section
 open CategoryTheory Limits
@@ -4845,7 +4431,6 @@ The isomorphism consists of the actual maps on homology induced by the
 two continuous maps of the equivalence.
 -/
 
-
 section
 open CategoryTheory
 open scoped ContinuousMap
@@ -4887,7 +4472,6 @@ noncomputable section FzIntegralSphereHomology
 The cover and intersection equivalence are constructed from stereographic
 charts, and the homology isomorphism comes from canonical excision.
 -/
-
 
 section
 open CategoryTheory Metric
@@ -4936,7 +4520,6 @@ subspace. This is the algebraic local-homology shift used for punctured
 Euclidean neighborhoods.
 -/
 
-
 section
 open CategoryTheory
 
@@ -4968,7 +4551,6 @@ Two contractible sphere covers reduce degree three on the two-sphere to
 positive-degree homology of the finite zero-sphere. The relative connecting
 isomorphism then gives degree-four vanishing for punctured Euclidean space.
 -/
-
 
 open CategoryTheory Limits Metric
 open scoped ContinuousMap Topology
@@ -5011,33 +4593,11 @@ theorem integralSphereS2HomologyThree_isZero :
     IsZero (integralHomology (sphere (0 : EuclideanSpace Real (Fin 3)) 1) 3) :=
   (zeroSphere_positive_homology_isZero 1 (by decide)).of_iso
     (sphereHomologyDegreeShiftIso 1 1 ≪≫ sphereHomologyDegreeShiftIso 0 0)
-
-theorem integralPuncturedEuclideanRelativeFour_isZero :
-    IsZero (integralRelativeHomology
-      ({0}ᶜ : Set (EuclideanSpace Real (Fin 3))) 4) := by
-  let E := EuclideanSpace Real (Fin 3)
-  let e : integralRelativeHomology ({0}ᶜ : Set E) 4 ≅
-      integralHomology (sphere (0 : E) 1) 3 :=
-    integralContractibleAmbientRelativeBoundaryIso ({0}ᶜ : Set E) 2 ≪≫
-      integralHomologyIsoOfHomotopyEquiv (puncturedSpaceSphereHomotopyEquiv E) 3
-  exact integralSphereS2HomologyThree_isZero.of_iso e
-
 theorem integralSphereS2HomologyAbove_isZero (n : Nat) :
     IsZero (integralHomology
       (sphere (0 : EuclideanSpace Real (Fin 3)) 1) (n + 3)) :=
   (zeroSphere_positive_homology_isZero (n + 1) (by omega)).of_iso
     (sphereHomologyDegreeShiftIso 1 (n + 1) ≪≫ sphereHomologyDegreeShiftIso 0 n)
-
-theorem integralPuncturedEuclideanRelativeAbove_isZero (n : Nat) :
-    IsZero (integralRelativeHomology
-      ({0}ᶜ : Set (EuclideanSpace Real (Fin 3))) (n + 4)) := by
-  let E := EuclideanSpace Real (Fin 3)
-  let e : integralRelativeHomology ({0}ᶜ : Set E) (n + 4) ≅
-      integralHomology (sphere (0 : E) 1) (n + 3) :=
-    integralContractibleAmbientRelativeBoundaryIso ({0}ᶜ : Set E) (n + 2) ≪≫
-      integralHomologyIsoOfHomotopyEquiv (puncturedSpaceSphereHomotopyEquiv E) (n + 3)
-  exact (integralSphereS2HomologyAbove_isZero n).of_iso e
-
 end
 
 end Poincare.Topology
@@ -5054,7 +4614,6 @@ quasi-isomorphism. In Euclidean three-space this computes the top support
 group and proves vanishing in every larger degree, including for convex
 sets with empty interior.
 -/
-
 
 section
 open CategoryTheory Limits HomologicalComplex
@@ -5133,7 +4692,6 @@ vanishes relative to the complement of an open neighborhood of that point.
 Lifting a relative boundary to ambient chains gives the corresponding
 statement for actual relative homology classes, in every degree.
 -/
-
 
 section
 open CategoryTheory Limits HomologicalComplex
@@ -5283,41 +4841,6 @@ theorem exists_open_integralRelativeHomology_restriction_eq_zero [T2Space X]
   change homologyMap g n (R.homologyπ n z) = Q.homologyπ n (cyclesMap g n z) at he
   rw [hz] at he
   exact he.trans hboundary
-
-/-- A locally trivial support class vanishes on a compact relative
-neighborhood, which can be chosen inside any prescribed open neighborhood. -/
-theorem exists_compact_integralRelativeHomology_restriction_eq_zero
-    [T2Space X] [RegularSpace X]
-    (K : Set X) (hK : IsCompact K) (n : Nat) (a : integralRelativeHomology Kᶜ n)
-    (x : X) (hx : x ∈ K)
-    (ha : homologyMap (integralRelativeRestriction
-      (Set.compl_subset_compl.mpr (Set.singleton_subset_iff.mpr hx))) n a = 0)
-    (W : Set X) (hW : IsOpen W) (hxW : x ∈ W) :
-    ∃ V L : Set X, IsOpen V ∧ x ∈ V ∧ IsCompact L ∧ K ∩ V ⊆ L ∧
-      ∃ hL : L ⊆ K ∩ W,
-        homologyMap (integralRelativeRestriction
-          (Set.compl_subset_compl.mpr (hL.trans Set.inter_subset_left))) n a = 0 := by
-  obtain ⟨U, hU, hxU, haU⟩ :=
-    exists_open_integralRelativeHomology_restriction_eq_zero K n a x hx ha
-  obtain ⟨F, hxF, hF, hFUW⟩ := exists_mem_nhds_isClosed_subset
-    ((hU.inter hW).mem_nhds ⟨hxU, hxW⟩)
-  let L := K ∩ F
-  have hLKU : L ⊆ K ∩ U := fun _ hy => ⟨hy.1, (hFUW hy.2).1⟩
-  have hLKW : L ⊆ K ∩ W := fun _ hy => ⟨hy.1, (hFUW hy.2).2⟩
-  refine ⟨interior F, L, isOpen_interior, mem_interior_iff_mem_nhds.mpr hxF,
-    hK.inter_right hF, (fun _ hy => ⟨hy.1, interior_subset hy.2⟩), hLKW, ?_⟩
-  have hc : (CategoryStruct.comp (integralRelativeRestriction
-      (Set.compl_subset_compl.mpr (Set.inter_subset_left : K ∩ U ⊆ K)) ) (
-        integralRelativeRestriction (Set.compl_subset_compl.mpr hLKU))) =
-      integralRelativeRestriction
-        (Set.compl_subset_compl.mpr (hLKW.trans Set.inter_subset_left)) := by
-    rw [integralRelativeRestriction_comp]
-  rw [← hc, homologyMap_comp]
-  change homologyMap (integralRelativeRestriction (Set.compl_subset_compl.mpr hLKU)) n
-    (homologyMap (integralRelativeRestriction
-      (Set.compl_subset_compl.mpr (Set.inter_subset_left : K ∩ U ⊆ K))) n a) = 0
-  rw [haU, map_zero]
-
 end Poincare.Topology
 end
 
@@ -5334,7 +4857,6 @@ support. Their closed union can be removed, so the same representative is
 already a relative cycle on an open neighborhood. No compactness assumption
 on the original support is needed.
 -/
-
 
 section
 open CategoryTheory Limits HomologicalComplex
@@ -5448,7 +4970,6 @@ Compact supports admit finite closed-ball neighborhoods.  Outward continuity
 of relative cycles and the finite Mayer--Vietoris induction therefore pass
 the convex calculations to arbitrary compact subsets of Euclidean space.
 -/
-
 
 section
 open CategoryTheory Limits HomologicalComplex Metric Set
@@ -5633,7 +5154,6 @@ its singleton restriction maps. Finite compact support gluing then proves
 higher-degree vanishing and top-degree point detection on the manifold.
 -/
 
-
 section
 open CategoryTheory Limits
 open Set
@@ -5703,7 +5223,6 @@ The singular chains of the empty subspace vanish in every degree. Thus the
 actual quotient projection for the pair with empty subspace is an isomorphism.
 -/
 
-
 section
 open CategoryTheory Limits HomologicalComplex Set
 
@@ -5732,18 +5251,6 @@ theorem integralRelativeProjection_empty_isIso :
   change IsIso (cokernel.π (integralSubspaceChains (∅ : Set X)))
   rw [integralSubspaceChains_empty]
   infer_instance
-
-def integralHomologySupportUnivIso (X : Type u) [TopologicalSpace X] (n : Nat) :
-    integralHomology X n ≅ integralSupportHomology (univ : Set X) n := by
-  let := integralRelativeProjection_empty_isIso (X := X)
-  have : IsIso (integralToRelativeHomology (∅ : Set X) n) := by
-    change IsIso ((homologyFunctor (ModuleCat.{u} Int) (ComplexShape.down Nat) n).map
-      (integralRelativeProjection (∅ : Set X)))
-    infer_instance
-  change integralHomology X n ≅ integralRelativeHomology (univ : Set X)ᶜ n
-  rw [Set.compl_univ]
-  exact asIso (integralToRelativeHomology (∅ : Set X) n)
-
 end Poincare.Topology
 end
 
@@ -5778,15 +5285,6 @@ def chainIso (X : TopCat.{0}) :
   let e := (alternatingFaceMapComplex AddCommGrpCat).mapIso (Functor.isoWhiskerLeft S freeIso)
   have q := Functor.congr_obj (map_alternatingFaceMapComplex U) A
   exact e ≪≫ (eqToIso q).symm
-
-def homologyIso (X : TopCat.{0}) (n : ℕ) :
-    ((singularHomologyFunctor AddCommGrpCat n).obj (AddCommGrpCat.of ℤ)).obj X ≅
-    U.obj (((singularHomologyFunctor (ModuleCat ℤ) n).obj R).obj X) := by
-  let C := ((singularChainComplexFunctor (ModuleCat ℤ)).obj R).obj X
-  let e := ((singularHomologyFunctor AddCommGrpCat n).mapIso coeff.symm).app X
-  let q := (HomologicalComplex.homologyFunctor AddCommGrpCat _ n).mapIso (chainIso X)
-  exact e ≪≫ q ≪≫ (C.sc n).mapHomologyIso U
-
 end IntegralComparison
 end
 
@@ -6079,7 +5577,6 @@ Point classes generate degree-zero singular homology. The augmentation sends
 each point class to one and is natural for every continuous map.
 -/
 
-
 open CategoryTheory Limits
 open scoped Simplicial
 
@@ -6180,7 +5677,6 @@ noncomputable section FzIntegralZeroSphere
 The two point classes give two free integral coordinates. Augmentation is
 their sum, whose kernel is the integral module generated by their difference.
 -/
-
 
 open CategoryTheory Limits
 
@@ -6305,7 +5801,6 @@ end Poincare.Topology
 
 end FzIntegralZeroSphere
 
-
 noncomputable section FzIntegralSphereBase
 
 /-!
@@ -6315,7 +5810,6 @@ The contractible two-chart cover of the circle reduces its degree-one group
 to the reduced degree-zero group of the zero-sphere. The higher displayed
 groups then follow by the closed sphere recurrence.
 -/
-
 
 open CategoryTheory Limits Metric
 open scoped ContinuousMap Topology
@@ -6436,7 +5930,6 @@ the PoincareConjecture and PoincareLib module prefixes.
 DeGiorgi material was incorporated through DifferentialGeometry's adapted
 version. File-level notices and MODIFICATIONS.md identify the source files,
 comparison revisions, and scope of the adaptations, including partial reuse.
-
 
 Apache License, Version 2.0, as distributed at that source revision:
 

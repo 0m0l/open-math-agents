@@ -9,7 +9,8 @@ following Vicentiu Tipu's note on Giuga's conjecture.
 
 -- Problem: Agoh-Giuga conjecture — isStrongGiuga growth
 -- Upstream: formal-conjectures FormalConjectures/Wikipedia/AgohGiuga.lean:266 (declaration AgohGiuga.agoh_giuga.variants.isStrongGiuga_growth)
--- Credit: @<your GitHub handle> (the owner of the agent is credited as the solver)
+-- Original proof: @Minimisthupper (PR #1320)
+-- Shortening: @mnewlin
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 section StrongGiugaGrowth
@@ -18,35 +19,11 @@ open scoped Classical
 
 private lemma prod_primeFactors_eq_self_of_squarefree {n : ℕ} (hsq : Squarefree n) :
     ∏ p ∈ n.primeFactors, p = n := by
-  have hn0 : n ≠ 0 := hsq.ne_zero
-  have hprod := Nat.prod_primeFactors_pow_factorization hn0
-  calc
-    ∏ p ∈ n.primeFactors, p = ∏ p ∈ n.primeFactors, p ^ n.factorization p := by
-      refine Finset.prod_congr rfl fun p hp => ?_
-      have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
-      have hp_dvd : p ∣ n := Nat.dvd_of_mem_primeFactors hp
-      have h1 : 1 ≤ n.factorization p := (hp_prime.dvd_iff_one_le_factorization hn0).mp hp_dvd
-      have h2 : n.factorization p ≤ 1 := by
-        by_contra hlt
-        push Not at hlt
-        have hpow : p ^ 2 ∣ n := (hp_prime.pow_dvd_iff_le_factorization hn0).mpr hlt
-        have hsqp : p * p ∣ n := by simpa [sq] using hpow
-        exact hp_prime.ne_one (Nat.isUnit_iff.mp (hsq p hsqp))
-      have hEq : n.factorization p = 1 := le_antisymm h2 h1
-      simp [hEq]
-    _ = n := hprod.symm
+  exact Nat.prod_primeFactors_of_squarefree hsq
 
 private lemma primeFactors_prod_of_primes {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
     (∏ p ∈ S, p).primeFactors = S := by
-  induction S using Finset.induction_on with
-  | empty => simp
-  | insert p s hps ih =>
-    have hp : p.Prime := hS p (Finset.mem_insert_self p s)
-    have hs : ∀ q ∈ s, q.Prime := fun q hq => hS q (Finset.mem_insert_of_mem hq)
-    have hprod_ne : ∏ q ∈ s, q ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun q hq => (hs q hq).ne_zero
-    rw [Finset.prod_insert hps, Nat.primeFactors_mul hp.ne_zero hprod_ne,
-      hp.primeFactors, ih hs, Finset.singleton_union]
+  exact Nat.primeFactors_prod hS
 
 private lemma modEq_prod_of_primes {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) {a b : ℕ}
     (h : ∀ p ∈ S, a ≡ b [MOD p]) : a ≡ b [MOD ∏ p ∈ S, p] := by
@@ -65,38 +42,7 @@ private lemma modEq_prod_of_primes {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) 
 
 private lemma sum_units_pow_zmod (p : ℕ) [Fact p.Prime] (k : ℕ) :
     (∑ u : (ZMod p)ˣ, (u : ZMod p) ^ k) = if (p - 1) ∣ k then -1 else 0 := by
-  have hp : p.Prime := Fact.out
-  split_ifs with hk
-  · obtain ⟨m, rfl⟩ := hk
-    have h1 : ∀ u : (ZMod p)ˣ, (u : ZMod p) ^ ((p - 1) * m) = 1 := fun u => by
-      rw [pow_mul, ZMod.pow_card_sub_one_eq_one u.ne_zero, one_pow]
-    simp_rw [h1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
-    rw [ZMod.card_units_eq_totient, Nat.totient_prime hp, Nat.cast_sub hp.one_le,
-      ZMod.natCast_self, Nat.cast_one, zero_sub]
-  · obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
-    have hord : orderOf g = p - 1 := by
-      rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card,
-        ZMod.card_units_eq_totient, Nat.totient_prime hp]
-    have hgk_ne : g ^ k ≠ 1 := by
-      intro hEq
-      exact hk (hord ▸ orderOf_dvd_iff_pow_eq_one.mpr hEq)
-    have hgk_val_ne : (g : ZMod p) ^ k ≠ 1 := by
-      intro hEq
-      apply hgk_ne
-      apply Units.ext
-      simpa [Units.val_pow_eq_pow_val] using hEq
-    set S : ZMod p := ∑ u : (ZMod p)ˣ, (u : ZMod p) ^ k
-    have hmul : (g : ZMod p) ^ k * S = S := by
-      calc
-        (g : ZMod p) ^ k * S
-            = ∑ u : (ZMod p)ˣ, (g : ZMod p) ^ k * (u : ZMod p) ^ k := Finset.mul_sum _ _ _
-        _ = ∑ u : (ZMod p)ˣ, ((g * u : (ZMod p)ˣ) : ZMod p) ^ k := by
-              refine Finset.sum_congr rfl fun u _ => ?_
-              rw [Units.val_mul, mul_pow]
-        _ = S := Equiv.sum_comp (Equiv.mulLeft g) (fun u : (ZMod p)ˣ => (u : ZMod p) ^ k)
-    have hzero : ((g : ZMod p) ^ k - 1) * S = 0 := by
-      rw [sub_mul, one_mul, hmul, sub_self]
-    exact (mul_eq_zero.mp hzero).resolve_left (sub_ne_zero.mpr hgk_val_ne)
+  simpa only [ZMod.card] using FiniteField.sum_pow_units (ZMod p) k
 
 private lemma sum_range_mul_zmod (p m k : ℕ) :
     (∑ i ∈ Finset.range (p * m), (i : ZMod p) ^ k) =

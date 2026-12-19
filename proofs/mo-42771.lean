@@ -1,23 +1,18 @@
 import OMAStatements.S_mo_42771
 import Mathlib
-
 theorem OMA.solution : type_of% @OMA.S_mo_42771.main := by
-  intro V G I target htarget p _ hdisj S hSI
-  classical
-  have key : ∀ s : S, ∃ d ∈ (p ⟨s.1, hSI s.2⟩).darts, d.toProd.1 ∈ S ∧ d.toProd.2 ∉ S :=
-    fun s => (p ⟨s.1, hSI s.2⟩).exists_boundary_dart S s.2 (fun h => htarget _ (hSI h))
-  choose d hd h1 h2 using key
-  refine ⟨⟨fun s => ⟨(d s).edge, (d s).toProd.1, h1 s, (d s).toProd.2, h2 s, (d s).adj, rfl⟩, ?_⟩⟩
-  intro s t hst
-  have he : (d s).edge = (d t).edge := congrArg Subtype.val hst
+  intro V G I target htarget p hpath hdisj S hS
+  have hex : ∀ v : S, ∃ d : G.Dart, d ∈ (p ⟨v.1, hS v.2⟩).darts ∧ d.fst ∈ S ∧ d.snd ∉ S :=
+    fun v => (p ⟨v.1, hS v.2⟩).exists_boundary_dart S v.2 (fun h => htarget _ (hS h))
+  choose d hd hdS using hex
+  have hmem : ∀ v : S, (d v).edge ∈ (p ⟨v.1, hS v.2⟩).edgeSet := fun v =>
+    SimpleGraph.Walk.mem_edgeSet.mpr (List.mem_map_of_mem (hd v))
+  refine ⟨⟨fun v => ⟨(d v).edge, (d v).fst, (hdS v).1, (d v).snd, (hdS v).2, (d v).adj, rfl⟩, ?_⟩⟩
+  intro v w hvw
+  have hvw' : (d v).edge = (d w).edge := congrArg Subtype.val hvw
   by_contra hne
-  have hne' : (⟨s.1, hSI s.2⟩ : I) ≠ ⟨t.1, hSI t.2⟩ :=
-    fun h => hne (Subtype.ext (Subtype.mk.inj h))
-  have hs : (d s).edge ∈ (p ⟨s.1, hSI s.2⟩).edgeSet := by
-    rw [SimpleGraph.Walk.mem_edgeSet]
-    exact List.mem_map_of_mem (hd s)
-  have ht : (d t).edge ∈ (p ⟨t.1, hSI t.2⟩).edgeSet := by
-    rw [SimpleGraph.Walk.mem_edgeSet]
-    exact List.mem_map_of_mem (hd t)
-  rw [he] at hs
-  exact Set.disjoint_left.mp (hdisj hne') hs ht
+  have hne' : (⟨v.1, hS v.2⟩ : I) ≠ ⟨w.1, hS w.2⟩ :=
+    fun h => hne (Subtype.ext (congrArg (fun z : I => (z : V)) h))
+  have h2 := hmem w
+  rw [← hvw'] at h2
+  exact Set.disjoint_left.mp (hdisj hne') (hmem v) h2

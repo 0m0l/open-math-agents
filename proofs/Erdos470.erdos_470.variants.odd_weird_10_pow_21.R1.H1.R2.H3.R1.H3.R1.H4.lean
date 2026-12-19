@@ -1689,834 +1689,527 @@ lemma holes_17_19_23 : checkHoles 17 19 23 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_2 : checkCore 17 19 23 2 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_3 : checkCore 17 19 23 3 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_4 : checkCore 17 19 23 4 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_5 : checkCore 17 19 23 5 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_6 : checkCore 17 19 23 6 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_7 : checkCore 17 19 23 7 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_8 : checkCore 17 19 23 8 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_9 : checkCore 17 19 23 9 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_10 : checkCore 17 19 23 10 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_11 : checkCore 17 19 23 11 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_12 : checkCore 17 19 23 12 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_13 : checkCore 17 19 23 13 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_14 : checkCore 17 19 23 14 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_15 : checkCore 17 19 23 15 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_16 : checkCore 17 19 23 16 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_17 : checkCore 17 19 23 17 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_18 : checkCore 17 19 23 18 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_19 : checkCore 17 19 23 19 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_20 : checkCore 17 19 23 20 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_21 : checkCore 17 19 23 21 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_22 : checkCore 17 19 23 22 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_23 : checkCore 17 19 23 23 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_23_24 : checkCore 17 19 23 24 = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma checked_17_19_23 {a : ℕ} (hlo : 2 ≤ a) (hhi : a ≤ 24) :
     checkCore 17 19 23 a = true := by
-  interval_cases a
-  · exact checked_17_19_23_2
-  · exact checked_17_19_23_3
-  · exact checked_17_19_23_4
-  · exact checked_17_19_23_5
-  · exact checked_17_19_23_6
-  · exact checked_17_19_23_7
-  · exact checked_17_19_23_8
-  · exact checked_17_19_23_9
-  · exact checked_17_19_23_10
-  · exact checked_17_19_23_11
-  · exact checked_17_19_23_12
-  · exact checked_17_19_23_13
-  · exact checked_17_19_23_14
-  · exact checked_17_19_23_15
-  · exact checked_17_19_23_16
-  · exact checked_17_19_23_17
-  · exact checked_17_19_23_18
-  · exact checked_17_19_23_19
-  · exact checked_17_19_23_20
-  · exact checked_17_19_23_21
-  · exact checked_17_19_23_22
-  · exact checked_17_19_23_23
-  · exact checked_17_19_23_24
+  interval_cases a <;> decide +kernel
 
 lemma seed_17_19_29 : checkBase 2 17 19 29 10 = true := by decide +kernel
 lemma holes_17_19_29 : checkHoles 17 19 29 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_2 : checkCore 17 19 29 2 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_3 : checkCore 17 19 29 3 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_4 : checkCore 17 19 29 4 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_5 : checkCore 17 19 29 5 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_6 : checkCore 17 19 29 6 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_7 : checkCore 17 19 29 7 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_8 : checkCore 17 19 29 8 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_9 : checkCore 17 19 29 9 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_10 : checkCore 17 19 29 10 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_11 : checkCore 17 19 29 11 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_12 : checkCore 17 19 29 12 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_13 : checkCore 17 19 29 13 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_14 : checkCore 17 19 29 14 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_15 : checkCore 17 19 29 15 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_16 : checkCore 17 19 29 16 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_17 : checkCore 17 19 29 17 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_18 : checkCore 17 19 29 18 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_19 : checkCore 17 19 29 19 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_20 : checkCore 17 19 29 20 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_21 : checkCore 17 19 29 21 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_22 : checkCore 17 19 29 22 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_23 : checkCore 17 19 29 23 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_29_24 : checkCore 17 19 29 24 = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma checked_17_19_29 {a : ℕ} (hlo : 2 ≤ a) (hhi : a ≤ 24) :
     checkCore 17 19 29 a = true := by
-  interval_cases a
-  · exact checked_17_19_29_2
-  · exact checked_17_19_29_3
-  · exact checked_17_19_29_4
-  · exact checked_17_19_29_5
-  · exact checked_17_19_29_6
-  · exact checked_17_19_29_7
-  · exact checked_17_19_29_8
-  · exact checked_17_19_29_9
-  · exact checked_17_19_29_10
-  · exact checked_17_19_29_11
-  · exact checked_17_19_29_12
-  · exact checked_17_19_29_13
-  · exact checked_17_19_29_14
-  · exact checked_17_19_29_15
-  · exact checked_17_19_29_16
-  · exact checked_17_19_29_17
-  · exact checked_17_19_29_18
-  · exact checked_17_19_29_19
-  · exact checked_17_19_29_20
-  · exact checked_17_19_29_21
-  · exact checked_17_19_29_22
-  · exact checked_17_19_29_23
-  · exact checked_17_19_29_24
+  interval_cases a <;> decide +kernel
 
 lemma seed_17_19_31 : checkBase 2 17 19 31 10 = true := by decide +kernel
 lemma holes_17_19_31 : checkHoles 17 19 31 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_2 : checkCore 17 19 31 2 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_3 : checkCore 17 19 31 3 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_4 : checkCore 17 19 31 4 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_5 : checkCore 17 19 31 5 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_6 : checkCore 17 19 31 6 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_7 : checkCore 17 19 31 7 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_8 : checkCore 17 19 31 8 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_9 : checkCore 17 19 31 9 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_10 : checkCore 17 19 31 10 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_11 : checkCore 17 19 31 11 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_12 : checkCore 17 19 31 12 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_13 : checkCore 17 19 31 13 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_14 : checkCore 17 19 31 14 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_15 : checkCore 17 19 31 15 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_16 : checkCore 17 19 31 16 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_17 : checkCore 17 19 31 17 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_18 : checkCore 17 19 31 18 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_19 : checkCore 17 19 31 19 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_20 : checkCore 17 19 31 20 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_21 : checkCore 17 19 31 21 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_22 : checkCore 17 19 31 22 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_23 : checkCore 17 19 31 23 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_31_24 : checkCore 17 19 31 24 = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma checked_17_19_31 {a : ℕ} (hlo : 2 ≤ a) (hhi : a ≤ 24) :
     checkCore 17 19 31 a = true := by
-  interval_cases a
-  · exact checked_17_19_31_2
-  · exact checked_17_19_31_3
-  · exact checked_17_19_31_4
-  · exact checked_17_19_31_5
-  · exact checked_17_19_31_6
-  · exact checked_17_19_31_7
-  · exact checked_17_19_31_8
-  · exact checked_17_19_31_9
-  · exact checked_17_19_31_10
-  · exact checked_17_19_31_11
-  · exact checked_17_19_31_12
-  · exact checked_17_19_31_13
-  · exact checked_17_19_31_14
-  · exact checked_17_19_31_15
-  · exact checked_17_19_31_16
-  · exact checked_17_19_31_17
-  · exact checked_17_19_31_18
-  · exact checked_17_19_31_19
-  · exact checked_17_19_31_20
-  · exact checked_17_19_31_21
-  · exact checked_17_19_31_22
-  · exact checked_17_19_31_23
-  · exact checked_17_19_31_24
+  interval_cases a <;> decide +kernel
 
 lemma seed_17_19_37 : checkBase 2 17 19 37 9 = true := by decide +kernel
 lemma holes_17_19_37 : checkHoles 17 19 37 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_2 : checkCore 17 19 37 2 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_3 : checkCore 17 19 37 3 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_4 : checkCore 17 19 37 4 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_5 : checkCore 17 19 37 5 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_6 : checkCore 17 19 37 6 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_7 : checkCore 17 19 37 7 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_8 : checkCore 17 19 37 8 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_9 : checkCore 17 19 37 9 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_10 : checkCore 17 19 37 10 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_11 : checkCore 17 19 37 11 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_12 : checkCore 17 19 37 12 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_13 : checkCore 17 19 37 13 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_14 : checkCore 17 19 37 14 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_15 : checkCore 17 19 37 15 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_16 : checkCore 17 19 37 16 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_17 : checkCore 17 19 37 17 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_18 : checkCore 17 19 37 18 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_19 : checkCore 17 19 37 19 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_20 : checkCore 17 19 37 20 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_21 : checkCore 17 19 37 21 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_22 : checkCore 17 19 37 22 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_23 : checkCore 17 19 37 23 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_19_37_24 : checkCore 17 19 37 24 = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma checked_17_19_37 {a : ℕ} (hlo : 2 ≤ a) (hhi : a ≤ 24) :
     checkCore 17 19 37 a = true := by
-  interval_cases a
-  · exact checked_17_19_37_2
-  · exact checked_17_19_37_3
-  · exact checked_17_19_37_4
-  · exact checked_17_19_37_5
-  · exact checked_17_19_37_6
-  · exact checked_17_19_37_7
-  · exact checked_17_19_37_8
-  · exact checked_17_19_37_9
-  · exact checked_17_19_37_10
-  · exact checked_17_19_37_11
-  · exact checked_17_19_37_12
-  · exact checked_17_19_37_13
-  · exact checked_17_19_37_14
-  · exact checked_17_19_37_15
-  · exact checked_17_19_37_16
-  · exact checked_17_19_37_17
-  · exact checked_17_19_37_18
-  · exact checked_17_19_37_19
-  · exact checked_17_19_37_20
-  · exact checked_17_19_37_21
-  · exact checked_17_19_37_22
-  · exact checked_17_19_37_23
-  · exact checked_17_19_37_24
+  interval_cases a <;> decide +kernel
 
 lemma seed_17_23_29 : checkBase 3 17 23 29 10 = true := by decide +kernel
 lemma holes_17_23_29 : checkHoles 17 23 29 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_3 : checkCore 17 23 29 3 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_4 : checkCore 17 23 29 4 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_5 : checkCore 17 23 29 5 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_6 : checkCore 17 23 29 6 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_7 : checkCore 17 23 29 7 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_8 : checkCore 17 23 29 8 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_9 : checkCore 17 23 29 9 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_10 : checkCore 17 23 29 10 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_11 : checkCore 17 23 29 11 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_12 : checkCore 17 23 29 12 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_13 : checkCore 17 23 29 13 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_14 : checkCore 17 23 29 14 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_15 : checkCore 17 23 29 15 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_16 : checkCore 17 23 29 16 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_17 : checkCore 17 23 29 17 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_18 : checkCore 17 23 29 18 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_19 : checkCore 17 23 29 19 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_20 : checkCore 17 23 29 20 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_21 : checkCore 17 23 29 21 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_22 : checkCore 17 23 29 22 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_23 : checkCore 17 23 29 23 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_29_24 : checkCore 17 23 29 24 = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma checked_17_23_29 {a : ℕ} (hlo : 3 ≤ a) (hhi : a ≤ 24) :
     checkCore 17 23 29 a = true := by
-  interval_cases a
-  · exact checked_17_23_29_3
-  · exact checked_17_23_29_4
-  · exact checked_17_23_29_5
-  · exact checked_17_23_29_6
-  · exact checked_17_23_29_7
-  · exact checked_17_23_29_8
-  · exact checked_17_23_29_9
-  · exact checked_17_23_29_10
-  · exact checked_17_23_29_11
-  · exact checked_17_23_29_12
-  · exact checked_17_23_29_13
-  · exact checked_17_23_29_14
-  · exact checked_17_23_29_15
-  · exact checked_17_23_29_16
-  · exact checked_17_23_29_17
-  · exact checked_17_23_29_18
-  · exact checked_17_23_29_19
-  · exact checked_17_23_29_20
-  · exact checked_17_23_29_21
-  · exact checked_17_23_29_22
-  · exact checked_17_23_29_23
-  · exact checked_17_23_29_24
+  interval_cases a <;> decide +kernel
 
 lemma seed_17_23_31 : checkBase 3 17 23 31 10 = true := by decide +kernel
 lemma holes_17_23_31 : checkHoles 17 23 31 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_3 : checkCore 17 23 31 3 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_4 : checkCore 17 23 31 4 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_5 : checkCore 17 23 31 5 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_6 : checkCore 17 23 31 6 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_7 : checkCore 17 23 31 7 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_8 : checkCore 17 23 31 8 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_9 : checkCore 17 23 31 9 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_10 : checkCore 17 23 31 10 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_11 : checkCore 17 23 31 11 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_12 : checkCore 17 23 31 12 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_13 : checkCore 17 23 31 13 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_14 : checkCore 17 23 31 14 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_15 : checkCore 17 23 31 15 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_16 : checkCore 17 23 31 16 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_17 : checkCore 17 23 31 17 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_18 : checkCore 17 23 31 18 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_19 : checkCore 17 23 31 19 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_20 : checkCore 17 23 31 20 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_21 : checkCore 17 23 31 21 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_22 : checkCore 17 23 31 22 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_23 : checkCore 17 23 31 23 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_17_23_31_24 : checkCore 17 23 31 24 = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma checked_17_23_31 {a : ℕ} (hlo : 3 ≤ a) (hhi : a ≤ 24) :
     checkCore 17 23 31 a = true := by
-  interval_cases a
-  · exact checked_17_23_31_3
-  · exact checked_17_23_31_4
-  · exact checked_17_23_31_5
-  · exact checked_17_23_31_6
-  · exact checked_17_23_31_7
-  · exact checked_17_23_31_8
-  · exact checked_17_23_31_9
-  · exact checked_17_23_31_10
-  · exact checked_17_23_31_11
-  · exact checked_17_23_31_12
-  · exact checked_17_23_31_13
-  · exact checked_17_23_31_14
-  · exact checked_17_23_31_15
-  · exact checked_17_23_31_16
-  · exact checked_17_23_31_17
-  · exact checked_17_23_31_18
-  · exact checked_17_23_31_19
-  · exact checked_17_23_31_20
-  · exact checked_17_23_31_21
-  · exact checked_17_23_31_22
-  · exact checked_17_23_31_23
-  · exact checked_17_23_31_24
+  interval_cases a <;> decide +kernel
 
 lemma seed_19_23_29 : checkBase 4 19 23 29 10 = true := by decide +kernel
 lemma holes_19_23_29 : checkHoles 19 23 29 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_4 : checkCore 19 23 29 4 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_5 : checkCore 19 23 29 5 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_6 : checkCore 19 23 29 6 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_7 : checkCore 19 23 29 7 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_8 : checkCore 19 23 29 8 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_9 : checkCore 19 23 29 9 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_10 : checkCore 19 23 29 10 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_11 : checkCore 19 23 29 11 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_12 : checkCore 19 23 29 12 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_13 : checkCore 19 23 29 13 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_14 : checkCore 19 23 29 14 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_15 : checkCore 19 23 29 15 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_16 : checkCore 19 23 29 16 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_17 : checkCore 19 23 29 17 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_18 : checkCore 19 23 29 18 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_19 : checkCore 19 23 29 19 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_20 : checkCore 19 23 29 20 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_21 : checkCore 19 23 29 21 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_22 : checkCore 19 23 29 22 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_23 : checkCore 19 23 29 23 = true := by decide +kernel
 
 set_option maxRecDepth 1024 in
 set_option maxHeartbeats 30000000 in
-lemma checked_19_23_29_24 : checkCore 19 23 29 24 = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma checked_19_23_29 {a : ℕ} (hlo : 4 ≤ a) (hhi : a ≤ 24) :
     checkCore 19 23 29 a = true := by
-  interval_cases a
-  · exact checked_19_23_29_4
-  · exact checked_19_23_29_5
-  · exact checked_19_23_29_6
-  · exact checked_19_23_29_7
-  · exact checked_19_23_29_8
-  · exact checked_19_23_29_9
-  · exact checked_19_23_29_10
-  · exact checked_19_23_29_11
-  · exact checked_19_23_29_12
-  · exact checked_19_23_29_13
-  · exact checked_19_23_29_14
-  · exact checked_19_23_29_15
-  · exact checked_19_23_29_16
-  · exact checked_19_23_29_17
-  · exact checked_19_23_29_18
-  · exact checked_19_23_29_19
-  · exact checked_19_23_29_20
-  · exact checked_19_23_29_21
-  · exact checked_19_23_29_22
-  · exact checked_19_23_29_23
-  · exact checked_19_23_29_24
+  interval_cases a <;> decide +kernel
 
 lemma triple_checks {r s t : ℕ} (h : (r, s, t) ∈ triples) :
     (∃ k, checkBase (minThree r s) r s t k = true) ∧ checkHoles r s t = true ∧

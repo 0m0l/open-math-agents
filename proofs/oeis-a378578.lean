@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a378578
 import Mathlib
+open PowerSeries
 
 namespace OMA.S_oeis_a378578
 
@@ -144,24 +145,24 @@ private lemma fuss_catalan_mod2 (n : ℕ) :
   exact h
 
 private lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
-    PowerSeries.coeff n (f ^ 2) =
-      if Even n then PowerSeries.coeff (n / 2) f else 0 := by
+    coeff n (f ^ 2) =
+      if Even n then coeff (n / 2) f else 0 := by
   have hsq : ∀ x : ZMod 2, x ^ 2 = x := by decide
-  have htrunc : PowerSeries.coeff n (f ^ 2) =
-      PowerSeries.coeff n ((∑ k ∈ Finset.range (n + 1),
-        PowerSeries.C (PowerSeries.coeff k f) * PowerSeries.X ^ k) ^ 2) := by
+  have htrunc : coeff n (f ^ 2) =
+      coeff n ((∑ k ∈ Finset.range (n + 1),
+        C (coeff k f) * X ^ k) ^ 2) := by
     set P : PowerSeries (ZMod 2) :=
-      ∑ k ∈ Finset.range (n + 1), PowerSeries.C (PowerSeries.coeff k f) * PowerSeries.X ^ k
-    have hdiff : ∀ k ≤ n, PowerSeries.coeff k (f - P) = 0 := by
+      ∑ k ∈ Finset.range (n + 1), C (coeff k f) * X ^ k
+    have hdiff : ∀ k ≤ n, coeff k (f - P) = 0 := by
       intro k hk
       rw [map_sub, sub_eq_zero]
-      simp only [P, map_sum, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
+      simp only [P, map_sum, coeff_C_mul, coeff_X_pow]
       rw [Finset.sum_eq_single k]
       · simp
       · intro j _ hjk; rw [if_neg (Ne.symm hjk), mul_zero]
       · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-    have hmul0 : PowerSeries.coeff n ((f - P) * (f + P)) = 0 := by
-      rw [PowerSeries.coeff_mul]
+    have hmul0 : coeff n ((f - P) * (f + P)) = 0 := by
+      rw [coeff_mul]
       refine Finset.sum_eq_zero fun ab hab => ?_
       have hsum : ab.1 + ab.2 = n := Finset.HasAntidiagonal.mem_antidiagonal.mp hab
       rw [hdiff ab.1 (by omega), zero_mul]
@@ -173,7 +174,7 @@ private lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
     intro a b
     have h2 : (2 : PowerSeries (ZMod 2)) = 0 := by
       have : (2 : ZMod 2) = 0 := by decide
-      rw [← map_ofNat PowerSeries.C 2, this, map_zero]
+      rw [← map_ofNat C 2, this, map_zero]
     calc (a + b) ^ 2 = a ^ 2 + 2 * (a * b) + b ^ 2 := by ring
       _ = a ^ 2 + b ^ 2 := by rw [h2, zero_mul, add_zero]
   have hfrob : ∀ (s : Finset ℕ) (g : ℕ → PowerSeries (ZMod 2)),
@@ -184,8 +185,8 @@ private lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
     | cons a s ha ih =>
       rw [Finset.sum_cons, Finset.sum_cons, hadd2, ih]
   rw [hfrob]
-  simp only [mul_pow, ← map_pow PowerSeries.C, ← pow_mul, map_sum, PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_X_pow]
+  simp only [mul_pow, ← map_pow C, ← pow_mul, map_sum, coeff_C_mul,
+    coeff_X_pow]
   rcases Nat.even_or_odd n with ⟨q, hq⟩ | ⟨q, hq⟩
   · rw [if_pos ⟨q, hq⟩, show n / 2 = q by omega]
     rw [Finset.sum_eq_single q]
@@ -198,34 +199,34 @@ private lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
     rw [if_neg (by omega), mul_zero]
 
 private def F_fib : PowerSeries (ZMod 2) :=
-  PowerSeries.mk fun n => if isFibbin n then 1 else 0
+  mk fun n => if isFibbin n then 1 else 0
 
-private lemma F_fib_split : F_fib = F_fib ^ 2 + PowerSeries.X * (F_fib ^ 2) ^ 2 := by
+private lemma F_fib_split : F_fib = F_fib ^ 2 + X * (F_fib ^ 2) ^ 2 := by
   ext n
   rw [map_add, coeff_sq_zmod2]
   cases n with
   | zero =>
     simp [F_fib, isFibbin]
   | succ m =>
-    rw [PowerSeries.coeff_succ_X_mul, coeff_sq_zmod2]
+    rw [coeff_succ_X_mul, coeff_sq_zmod2]
     rcases Nat.even_or_odd (m + 1) with ⟨k, hk⟩ | ⟨k, hk⟩
     · have hne : ¬ Even m := by rw [Nat.not_even_iff_odd]; exact ⟨k - 1, by omega⟩
       rw [if_pos ⟨k, hk⟩, if_neg hne, add_zero, show (m + 1) / 2 = k by omega]
-      simp only [F_fib, PowerSeries.coeff_mk, show m + 1 = 2 * k by omega, isFibbin_two_mul]
+      simp only [F_fib, coeff_mk, show m + 1 = 2 * k by omega, isFibbin_two_mul]
     · have hne : ¬ Even (m + 1) := by rw [Nat.not_even_iff_odd]; exact ⟨k, hk⟩
       have hev : Even m := ⟨k, by omega⟩
       rw [if_neg hne, zero_add, if_pos hev, show m / 2 = k by omega, coeff_sq_zmod2]
       rcases Nat.even_or_odd k with ⟨j, hj⟩ | ⟨j, hj⟩
       · rw [if_pos ⟨j, hj⟩, show k / 2 = j by omega]
-        simp only [F_fib, PowerSeries.coeff_mk, show m + 1 = 4 * j + 1 by omega,
+        simp only [F_fib, coeff_mk, show m + 1 = 4 * j + 1 by omega,
           isFibbin_four_mul_add_one]
       · have hne2 : ¬ Even k := by rw [Nat.not_even_iff_odd]; exact ⟨j, hj⟩
         rw [if_neg hne2]
-        simp only [F_fib, PowerSeries.coeff_mk, show m + 1 = 4 * j + 3 by omega,
+        simp only [F_fib, coeff_mk, show m + 1 = 4 * j + 3 by omega,
           isFibbin_four_mul_add_three]
         simp
 
-private lemma F_fib_eq : F_fib = 1 + PowerSeries.X * F_fib ^ 3 := by
+private lemma F_fib_eq : F_fib = 1 + X * F_fib ^ 3 := by
   ext n
   induction n using Nat.strong_induction_on with
   | h n ih =>
@@ -233,21 +234,21 @@ private lemma F_fib_eq : F_fib = 1 + PowerSeries.X * F_fib ^ 3 := by
     | zero =>
       simp [F_fib, isFibbin]
     | succ m =>
-      rw [map_add, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero m), zero_add,
-        PowerSeries.coeff_succ_X_mul]
-      have hcube : F_fib ^ 3 = (F_fib ^ 2 + PowerSeries.X * (F_fib ^ 2) ^ 2) * F_fib ^ 2 := by
+      rw [map_add, coeff_one, if_neg (Nat.succ_ne_zero m), zero_add,
+        coeff_succ_X_mul]
+      have hcube : F_fib ^ 3 = (F_fib ^ 2 + X * (F_fib ^ 2) ^ 2) * F_fib ^ 2 := by
         rw [← F_fib_split]; ring
       rw [hcube, add_mul, map_add, show F_fib ^ 2 * F_fib ^ 2 = (F_fib ^ 2) ^ 2 by ring]
       rcases Nat.even_or_odd m with ⟨k, hk⟩ | ⟨k, hk⟩
       · -- m = 2*k, so m+1 = 2*k+1 is odd
-        have h1 : PowerSeries.coeff m ((F_fib ^ 2) ^ 2) =
-            if Even k then PowerSeries.coeff (k / 2) F_fib else 0 := by
+        have h1 : coeff m ((F_fib ^ 2) ^ 2) =
+            if Even k then coeff (k / 2) F_fib else 0 := by
           rw [coeff_sq_zmod2, if_pos ⟨k, hk⟩, show m / 2 = k by omega, coeff_sq_zmod2]
-        have h2 : PowerSeries.coeff m (PowerSeries.X * (F_fib ^ 2) ^ 2 * F_fib ^ 2) = 0 := by
+        have h2 : coeff m (X * (F_fib ^ 2) ^ 2 * F_fib ^ 2) = 0 := by
           cases m with
           | zero => simp [mul_assoc]
           | succ m' =>
-            rw [mul_assoc, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_mul]
+            rw [mul_assoc, coeff_succ_X_mul, coeff_mul]
             refine Finset.sum_eq_zero fun ab hab => ?_
             have hsum : ab.1 + ab.2 = m' := Finset.HasAntidiagonal.mem_antidiagonal.mp hab
             by_cases ha : Even ab.1
@@ -259,25 +260,25 @@ private lemma F_fib_eq : F_fib = 1 + PowerSeries.X * F_fib ^ 3 := by
         rw [h1, h2, add_zero]
         rcases Nat.even_or_odd k with ⟨j, hj⟩ | ⟨j, hj⟩
         · rw [if_pos ⟨j, hj⟩, show k / 2 = j by omega]
-          simp only [F_fib, PowerSeries.coeff_mk, show m + 1 = 4 * j + 1 by omega,
+          simp only [F_fib, coeff_mk, show m + 1 = 4 * j + 1 by omega,
             isFibbin_four_mul_add_one]
         · have hnek : ¬ Even k := by rw [Nat.not_even_iff_odd]; exact ⟨j, hj⟩
           rw [if_neg hnek]
-          simp only [F_fib, PowerSeries.coeff_mk, show m + 1 = 4 * j + 3 by omega,
+          simp only [F_fib, coeff_mk, show m + 1 = 4 * j + 3 by omega,
             isFibbin_four_mul_add_three]
           simp
       · -- m = 2*k + 1, so m+1 = 2*(k+1) is even
-        have h1 : PowerSeries.coeff m ((F_fib ^ 2) ^ 2) = 0 := by
+        have h1 : coeff m ((F_fib ^ 2) ^ 2) = 0 := by
           rw [coeff_sq_zmod2, if_neg (by rw [Nat.not_even_iff_odd]; exact ⟨k, hk⟩)]
-        have h2 : PowerSeries.coeff m (PowerSeries.X * (F_fib ^ 2) ^ 2 * F_fib ^ 2) =
-            PowerSeries.coeff k (F_fib ^ 2 * F_fib) := by
-          rw [mul_assoc, show m = (2 * k) + 1 by omega, PowerSeries.coeff_succ_X_mul]
-          rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+        have h2 : coeff m (X * (F_fib ^ 2) ^ 2 * F_fib ^ 2) =
+            coeff k (F_fib ^ 2 * F_fib) := by
+          rw [mul_assoc, show m = (2 * k) + 1 by omega, coeff_succ_X_mul]
+          rw [coeff_mul, coeff_mul]
           -- Only even pairs (2a, 2b) contribute on LHS, matching (a, b) on RHS!
           have hfilt : ∑ ab ∈ Finset.HasAntidiagonal.antidiagonal (2 * k),
-              PowerSeries.coeff ab.1 ((F_fib ^ 2) ^ 2) * PowerSeries.coeff ab.2 (F_fib ^ 2) =
+              coeff ab.1 ((F_fib ^ 2) ^ 2) * coeff ab.2 (F_fib ^ 2) =
               ∑ ab ∈ (Finset.HasAntidiagonal.antidiagonal (2 * k)).filter (fun ab => Even ab.1),
-                PowerSeries.coeff ab.1 ((F_fib ^ 2) ^ 2) * PowerSeries.coeff ab.2 (F_fib ^ 2) := by
+                coeff ab.1 ((F_fib ^ 2) ^ 2) * coeff ab.2 (F_fib ^ 2) := by
             rw [← Finset.sum_subset
               (Finset.filter_subset (fun ab : ℕ × ℕ => Even ab.1)
                 (Finset.HasAntidiagonal.antidiagonal (2 * k)))]
@@ -313,30 +314,30 @@ private lemma F_fib_eq : F_fib = 1 + PowerSeries.X * F_fib ^ 3 := by
               coeff_sq_zmod2 F_fib ab.2, if_pos hb]
         rw [h1, zero_add, h2]
         have ihk := ih (k + 1) (by omega)
-        rw [map_add, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero k), zero_add,
-          PowerSeries.coeff_succ_X_mul, show F_fib ^ 3 = F_fib ^ 2 * F_fib by ring] at ihk
+        rw [map_add, coeff_one, if_neg (Nat.succ_ne_zero k), zero_add,
+          coeff_succ_X_mul, show F_fib ^ 3 = F_fib ^ 2 * F_fib by ring] at ihk
         rw [← ihk]
-        simp only [F_fib, PowerSeries.coeff_mk, show m + 1 = 2 * (k + 1) by omega,
+        simp only [F_fib, coeff_mk, show m + 1 = 2 * (k + 1) by omega,
           isFibbin_two_mul]
 
 private theorem main_proved :
     ∀ (A : PowerSeries ℤ),
-      (∀ n : ℕ, PowerSeries.coeff n A =
-        removeThrees (PowerSeries.coeff n (1 + PowerSeries.X * A ^ 3))) →
-      ∀ n : ℕ, PowerSeries.coeff n A % 2 = ((Nat.choose (3 * n) n / (2 * n + 1) : ℕ) : ℤ) % 2 := by
+      (∀ n : ℕ, coeff n A =
+        removeThrees (coeff n (1 + X * A ^ 3))) →
+      ∀ n : ℕ, coeff n A % 2 = ((Nat.choose (3 * n) n / (2 * n + 1) : ℕ) : ℤ) % 2 := by
   intro A hA
   set φ2 : ℤ →+* ZMod 2 := Int.castRingHom (ZMod 2)
-  set Φ2 : PowerSeries ℤ →+* PowerSeries (ZMod 2) := PowerSeries.map φ2
-  have hA_eq_mod2 : Φ2 A = 1 + PowerSeries.X * (Φ2 A) ^ 3 := by
+  set Φ2 : PowerSeries ℤ →+* PowerSeries (ZMod 2) := map φ2
+  have hA_eq_mod2 : Φ2 A = 1 + X * (Φ2 A) ^ 3 := by
     ext n
-    rw [PowerSeries.coeff_map, hA n]
-    have hpar := removeThrees_mod2 (PowerSeries.coeff n (1 + PowerSeries.X * A ^ 3))
-    have hcast : φ2 (removeThrees (PowerSeries.coeff n (1 + PowerSeries.X * A ^ 3))) =
-        φ2 (PowerSeries.coeff n (1 + PowerSeries.X * A ^ 3)) := by
+    rw [coeff_map, hA n]
+    have hpar := removeThrees_mod2 (coeff n (1 + X * A ^ 3))
+    have hcast : φ2 (removeThrees (coeff n (1 + X * A ^ 3))) =
+        φ2 (coeff n (1 + X * A ^ 3)) := by
       simp only [φ2, Int.coe_castRingHom]
       exact (ZMod.intCast_eq_intCast_iff _ _ 2).mpr hpar
-    rw [hcast, ← PowerSeries.coeff_map]
-    simp only [Φ2, map_add, map_one, map_mul, PowerSeries.map_X, map_pow]
+    rw [hcast, ← coeff_map]
+    simp only [Φ2, map_add, map_one, map_mul, map_X, map_pow]
   have hA_eq_F : Φ2 A = F_fib := by
     ext n
     induction n using Nat.strong_induction_on with
@@ -345,25 +346,25 @@ private theorem main_proved :
       cases n with
       | zero => simp
       | succ m =>
-        rw [map_add, map_add, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero m), zero_add, zero_add,
-          PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_succ_X_mul,
+        rw [map_add, map_add, coeff_one, if_neg (Nat.succ_ne_zero m), zero_add, zero_add,
+          coeff_succ_X_mul, coeff_succ_X_mul,
           show (Φ2 A) ^ 3 = (Φ2 A * Φ2 A) * Φ2 A by ring,
           show F_fib ^ 3 = (F_fib * F_fib) * F_fib by ring,
-          PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+          coeff_mul, coeff_mul]
         refine Finset.sum_congr rfl fun ab hab => ?_
         have hsum : ab.1 + ab.2 = m := Finset.HasAntidiagonal.mem_antidiagonal.mp hab
-        rw [ih ab.2 (by omega), PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+        rw [ih ab.2 (by omega), coeff_mul, coeff_mul]
         congr 1
         refine Finset.sum_congr rfl fun cd hcd => ?_
         have hsum2 : cd.1 + cd.2 = ab.1 := Finset.HasAntidiagonal.mem_antidiagonal.mp hcd
         rw [ih cd.1 (by omega), ih cd.2 (by omega)]
   intro n
-  have hn := congr_arg (PowerSeries.coeff n) hA_eq_F
-  rw [PowerSeries.coeff_map, F_fib, PowerSeries.coeff_mk] at hn
+  have hn := congr_arg (coeff n) hA_eq_F
+  rw [coeff_map, F_fib, coeff_mk] at hn
   have hfc := fuss_catalan_mod2 n
-  have hcast : ((PowerSeries.coeff n A : ℤ) : ZMod 2) =
+  have hcast : ((coeff n A : ℤ) : ZMod 2) =
       (((Nat.choose (3 * n) n / (2 * n + 1) : ℕ) : ℤ) : ZMod 2) := by
-    rw [show ((PowerSeries.coeff n A : ℤ) : ZMod 2) = φ2 (PowerSeries.coeff n A) from rfl, hn]
+    rw [show ((coeff n A : ℤ) : ZMod 2) = φ2 (coeff n A) from rfl, hn]
     have hdiv := Nat.mod_add_div (Nat.choose (3 * n) n / (2 * n + 1)) 2
     have h2 : (2 : ZMod 2) = 0 := by decide
     have hnat : ((Nat.choose (3 * n) n / (2 * n + 1) : ℕ) : ZMod 2) =
