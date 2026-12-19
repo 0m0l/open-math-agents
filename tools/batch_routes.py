@@ -145,13 +145,15 @@ def early_candidates(seed, live, catalog, limit, shards):
             if files.setdefault(head, file) != file:
                 files[head] = None
 
-    excluded = {(p.encode(), h.encode()) for p, h in batch_deferrals(seed / "census")}
+    deferred = {(p.encode(), h.encode()) for p, h in batch_deferrals(seed / "census")}
+    excluded = set()
     for filename in ("census/done.tsv", "shard/done.tsv", "census/rej.tsv",
                      "census/rej-partial.tsv", "census/reviewed.tsv", "census/recheck.tsv"):
         path = seed / filename
         if path.is_file():
             excluded.update(tuple(line.split()[:2]) for line in path.read_bytes().splitlines())
     seen = set()
+    deferred_files = set()
     for line in live:
         pr, head, merge = line.split()
         file = files.get(head)
@@ -159,7 +161,10 @@ def early_candidates(seed, live, catalog, limit, shards):
             continue
         if file not in standalone or zlib.crc32(file) % shards:
             continue
-        if file in seen or (pr, head) in excluded:
+        if file in seen or file in deferred_files or (pr, head) in excluded:
+            continue
+        if (pr, head) in deferred:
+            deferred_files.add(file)  # Keep a deferred first filing ahead without using a check slot.
             continue
         seen.add(file)
         yield b" ".join((pr, head, merge, file)) + b"\n"
