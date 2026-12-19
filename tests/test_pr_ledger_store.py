@@ -1277,6 +1277,25 @@ class LedgerStoreTest(unittest.TestCase):
         self.assertGreater(filed, claimed)                                         # r12: now - 3 h
         self.assertLessEqual(filed, self.site.through)
 
+    def test_a_whole_run_on_one_psql_session_a_cycle_seeds_after_the_first_sweep(self):
+        # sweep speed: run() reads and writes the store through one psql session a cycle (writer_admission.persistent)
+        # and keeps sweeping through the bootstrap catch-ups; the seed still waits for the catch-up after the sweep
+        now = self.now()
+        for i in range(7):
+            self.gh.add(i + 1, now - 3 * H + i * M, [(f'proofs/r{i}.lean', 'ADDED')])
+        self.gh.push_main(self.site.main_sha, MAIN)   # r12 (P1-3): the site's main contains the run's own main
+        ticks = iter(range(0, 10**6))
+        answers = ledger.run(self.root, 'o/r', 1, MAIN, read=self.gh, db=store, sender=self.sender,
+                             monotonic=lambda: next(ticks), sleep=lambda s: None)
+        self.assertEqual(answers[:2], ['catch-up-none', 'complete'])
+        self.assertNotIn('failed', answers)
+        self.assertNotIn('catch-up-unproven', answers)
+        self.assertIn('put', answers)
+        self.assertTrue(self.site.seeded)
+        got = self.site.read([f'proofs/r{i}.lean' for i in range(7)])
+        self.assertEqual(got['proofs/r0.lean'], ledger.iso_ms(now - 3 * H))
+        self.assertGreater(self.checked, 0)
+
 
 if __name__ == '__main__':
     unittest.main()
