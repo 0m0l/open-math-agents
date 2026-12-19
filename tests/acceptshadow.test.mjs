@@ -1235,3 +1235,36 @@ test("RED ALERT drill: one forced alert for a shadow row (row, counter, log line
   assert.deepEqual([sum.redAlerts, sum.redAlertDrills], [0, 1], "a drill is counted apart");
   assert.deepEqual({ d: dump(t.db), a: t.db.prepare("SELECT * FROM sub_accept ORDER BY seq").all() }, before, "nothing credited, nothing moved");
 });
+
+// Prod 19 Dec 2026 (claim c20261219161352381816038): hz1's record carries hz1's OWN result counter as "seq" (1712..1719),
+// never the site's receipt number (88023..95018), so all 55 rows read receipt_mismatch. The record is this receipt's
+// when it was made for the claim making the call (client_batch_id <claim>-r<round>-p<part>) with its path, bytes, blob.
+test("hz1's own seq: a receipt of this claim's batch credits; another claim's, another blob or a receipt of no batch does not", async () => {
+  const t = await setup([[40, "proofs/hz.lean", "claimed", CLAIM], [41, "proofs/hz2.lean", "claimed", CLAIM], [42, "proofs/hz3.lean", "claimed", CLAIM],
+    [43, "proofs/hz4.lean", "claimed", CLAIM], [44, "proofs/hz5.lean", "claimed", CLAIM]]);
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  const before = dump(t.db);
+  const f = [40, 41, 42, 43, 44].map((s) => file(s, ["proofs/hz.lean", "proofs/hz2.lean", "proofs/hz3.lean", "proofs/hz4.lean", "proofs/hz5.lean"][s - 40]));
+  const res = await run(t, [
+    { ...f[0], receipt: await receiptFor(k, f[0], { seq: 1712, client_batch_id: `${CLAIM}-r1-p1` }) },
+    { ...f[1], receipt: await receiptFor(k, f[1], { seq: 1713, client_batch_id: "c20261219000000abce-r1-p1" }) },   // (another claim)
+    { ...f[2], receipt: await receiptFor(k, f[2], { seq: 1714 }) },                                                    // (no batch named)
+    { ...f[3], receipt: await receiptFor(k, f[3], { seq: 1715, client_batch_id: `${CLAIM}-r2-p1`, git_blob: "9".repeat(40) }) },   // (another blob)
+    { ...f[4], receipt: await receiptFor(k, f[4], { seq: 44, client_batch_id: "unrelated" }) },                        // (the site's own seq: as before)
+  ]);
+  const by = Object.fromEntries(res.map((r) => [r.seq, r]));
+  assert.deepEqual(by[40], { seq: 40, wouldCredit: true, wouldCreditSansLedger: true, refuse: [], sigOk: true, credited: false });
+  for (const s of [41, 42, 43]) {
+    assert.equal(by[s].sigOk, false, String(s));
+    assert.ok(by[s].refuse.includes("receipt_mismatch"), `${s}: ${by[s].refuse}`);
+  }
+  assert.deepEqual(by[44].refuse, []);
+  assert.equal(t.db.prepare("SELECT sig_ok FROM sub_accept WHERE seq = 40").get().sig_ok, 1);
+  assert.deepEqual(dump(t.db), before, "nothing but sub_accept was written");
+  // the same receipt for the same claim's other file (another path): refused, a receipt binds one file
+  const [x] = await run(t, [{ ...f[1], receipt: await receiptFor(k, f[0], { seq: 1712, client_batch_id: `${CLAIM}-r1-p1` }) }]);
+  assert.ok(x.refuse.includes("receipt_mismatch"), String(x.refuse));
+  // another claim's call with this claim's receipt: refused at verify (and not_held in SQL)
+  const other = await acceptShadow(t.dbx, "c20261219000000abce", parseAcceptFiles([{ ...f[0], receipt: await receiptFor(k, f[0], { seq: 1712, client_batch_id: `${CLAIM}-r1-p1` }) }]), NOW, t.deps);
+  assert.ok(other[0].refuse.includes("receipt_mismatch") && other[0].refuse.includes("not_held"), String(other[0].refuse));
+});

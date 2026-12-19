@@ -94,7 +94,7 @@
  * No imports of values (types only), so node --test runs it against node:sqlite.
  */
 import type { D1Like, D1Stmt } from "@/lib/submitstore";
-import type { ReceiptCheck } from "@/lib/hzreceipt";
+import type { ReceiptCheck, ReceiptExpect } from "@/lib/hzreceipt";
 
 /** The table (also migrations/submissions/0002_sub_accept.sql; created here on first use only while the flag is on). */
 export const ACCEPT_SCHEMA = [
@@ -503,7 +503,7 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
 
 export type AcceptDeps = {
   /** lib/hzreceipt.ts verifyReceipt with the configured keys bound. */
-  verify: (receipt: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<ReceiptCheck>;
+  verify: (receipt: unknown, expect: ReceiptExpect, now: Date) => Promise<ReceiptCheck>;
   /** lib/mainindex.ts MAIN_INDEX_MAX_AGE_MS or the Worker's setting (the door's freshness window). */
   maxAgeMs: number;
   /** OMA_ACCEPT_CREDIT only (else absent: shadow): lib/submitstore.ts acceptCreditStmts, run in the same batch right after
@@ -535,7 +535,8 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
   const stmts = [];
   const sigOk = new Map<number, boolean>();
   for (const f of files) {
-    const rc = await deps.verify(f.receipt, { seq: f.seq, path: f.path, sha256: f.sha256 }, now);
+    // (claim and gitBlob: hz1's record carries its own seq, bound to this receipt by this claim's batch, path, sha256, blob)
+    const rc = await deps.verify(f.receipt, { seq: f.seq, path: f.path, sha256: f.sha256, claim, gitBlob: f.gitBlob }, now);
     const rec = rc.record as Record<string, unknown> | undefined;
     // a good receipt is authoritative for its own fields; else the lane's (still evaluated, but never credited)
     const pick = <T>(k: string, lane: T, ok: (x: unknown) => boolean): T => (rc.ok && rec && ok(rec[k]) ? (rec[k] as T) : lane);
