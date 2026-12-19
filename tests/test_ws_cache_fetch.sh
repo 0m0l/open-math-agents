@@ -5,9 +5,10 @@
 # other git call is the real one, never over the network (GIT_ALLOW_PROTOCOL=file), and its sleep takes no time.
 # Checks: the first fetch through: ok=1, main at origin's tip, ws-cache=fetch-ok; refused with a 429, a 5xx, cut off:
 # tried again after 60, 120, 240 s (+-25%), each with --negotiation-tip, then through: ws-cache=fetch-retried-ok; never
-# through (whatever the error, a bad object's included): the clone KEPT, ok=1 stale=1, main where the cache left it,
-# ws-cache=stale-kept, never a clone, within the budget; a clone that is not intact (its tip not a commit, its tree or
-# history unreadable) or not the job's (another origin, an index): ws-cache=damaged, no output, no fetch; nothing
+# through (whatever the error, a bad object's included): the clone KEPT, stale=1 then ok=1, main where the cache left it,
+# ws-cache=stale-kept, never a clone, within the budget; a clone that is not intact (its tip missing or not a commit,
+# a tree or subtree or its history unreadable) or not the job's (another origin, an index): ws-cache=damaged, no
+# output, no fetch, never a lazy fetch of the missing object from GitHub, in seconds; nothing
 # restored, over 2 days old, too many packs: ws-cache=unusable; exactly one ws-cache= line each time; and batch-pr.yml
 # runs the tool, its cache save skips a stale clone, and its clone step clones only when ok is not 1.
 # Run: bash tests/test_ws_cache_fetch.sh
@@ -52,11 +53,16 @@ M429='error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429
 fatal: expected flush after ref listing'
 # run [VAR=value...]: a fresh copy of the cached clone (PREP run on it first), the tool on it; RC, $T/out, $T/gh
 run() {
-  rm -rf "$T/ws" "$T/fetches" "$T/fetch.args" "$T/slept" "$T/clones"; cp -a "$T/cache" "$T/ws"; : > "$T/gh"; RC=0
+  rm -rf "$T/ws" "$T/fetches" "$T/fetch.args" "$T/slept" "$T/clones"; cp -a "$T/cache" "$T/ws"; : > "$T/gh"; : > "$T/trace"; RC=0
   [[ -n ${PREP:-} ]] && eval "$PREP"
+  local a; a=$(date +%s)
   env PATH="$T/bin:$PATH" WS="$T/ws" URL=https://github.com/o/r RESTORED="oma-ws-v1-$TODAY" TODAY="$TODAY" GITHUB_OUTPUT="$T/gh" \
-    "$@" bash "$here/tools/ws_cache_fetch.sh" > "$T/out" 2>&1 || RC=$?
+    GIT_TRACE="$T/trace" "$@" bash "$here/tools/ws_cache_fetch.sh" > "$T/out" 2>&1 || RC=$?
+  SECS=$(( $(date +%s) - a ))
 }
+# (git's own lazy fetch of a missing object, from a promisor clone: a child "git ... fetch" in the trace; never the
+#  stub's, so its only trace)
+lazy() { grep -c 'run_command:.*fetch' "$T/trace"; }
 fetches() { cat "$T/fetches" 2>/dev/null || echo 0; }
 sleeps() { paste -sd' ' "$T/slept" 2>/dev/null; }
 main_at() { G -C "$T/ws" rev-parse -q --verify refs/heads/main 2>/dev/null; }
@@ -87,28 +93,34 @@ for m in "124|" "128|error: RPC failed; HTTP 502 curl 22 The requested URL retur
   [[ $(gh) == ok=1 && $(fetches) == 2 && $(sleeps) =~ ^[0-9]+$ && $(main_at) == "$TIP" ]] && case_is fetch-retried-ok || fail "2b '$m': $(fetches) fetches, '$(gh)' ($(cat "$T/out"))"
 done
 # 3. never through: 4 tries (3 waits), then the clone KEPT as it is: ok=1 stale=1, main where the cache left it, a
-#    warning, ws-cache=stale-kept, never a clone; whatever the error (a 429, a timeout, a bad object, none)
+#    warning, ws-cache=stale-kept, never a clone; whatever the error (a 429, a timeout, a bad object, none); stale=1
+#    written before ok=1 (a step killed between the two never leaves ok=1 alone, which would save the stale clone)
 for m in "128|$M429" "124|" "128|fatal: bad object refs/remotes/origin/main" "128|"; do
   echo "always ${m%%|*}" > "$T/fail"; printf '%s\n' "${m#*|}" > "$T/msg"; run
-  (( RC == 0 )) && [[ $(gh) == "ok=1 stale=1" && $(main_at) == "$OLD" && $(fetches) == 4 && $(sleeps | wc -w) == 3 && ! -e $T/clones ]] &&
+  (( RC == 0 )) && [[ $(gh) == "stale=1 ok=1" && $(main_at) == "$OLD" && $(fetches) == 4 && $(sleeps | wc -w) == 3 && ! -e $T/clones ]] &&
     grep -q "::warning title=batch-pr::main's cached clone (oma-ws-v1-$TODAY) kept STALE at $OLD (3 first-parent commits): main could not be fetched in 4 tries" "$T/out" &&
     case_is 'stale-kept (4 tries)' || fail "3 '${m:0:40}': rc $RC, $(fetches) fetches, slept '$(sleeps)', '$(gh)' ($(cat "$T/out"))"
 done
 # 3b. within the budget: 110 s leave room for the first wait (60 s +-25%, and 30 s for a try) only
 echo "always 128" > "$T/fail"; printf '%s\n' "$M429" > "$T/msg"; run WS_FETCH_BUDGET=110
-[[ $(gh) == "ok=1 stale=1" && $(fetches) == 2 && $(sleeps | wc -w) == 1 ]] && case_is 'stale-kept (2 tries)' || fail "3b: $(fetches) fetches, slept '$(sleeps)' ($(cat "$T/out"))"
-run WS_FETCH_BUDGET=10; [[ $(gh) == "ok=1 stale=1" && $(fetches) == 1 && -z $(sleeps) ]] || fail "3c: $(fetches) fetches ($(cat "$T/out"))"
+[[ $(gh) == "stale=1 ok=1" && $(fetches) == 2 && $(sleeps | wc -w) == 1 ]] && case_is 'stale-kept (2 tries)' || fail "3b: $(fetches) fetches, slept '$(sleeps)' ($(cat "$T/out"))"
+run WS_FETCH_BUDGET=10; [[ $(gh) == "stale=1 ok=1" && $(fetches) == 1 && -z $(sleeps) ]] || fail "3c: $(fetches) fetches ($(cat "$T/out"))"
 # 4. not intact: no output (the next step clones afresh), no fetch, ws-cache=damaged
 echo "0 0" > "$T/fail"
 PREP='mkdir -p "$T/ws/.git/refs/remotes/origin"; printf "3333333333333333333333333333333333333333\n" > "$T/ws/.git/refs/remotes/origin/main"; rm -f "$T/ws/.git/packed-refs"' run
-[[ ! -s $T/gh && $(fetches) == 0 ]] && grep -q 'is damaged (refs/remotes/origin/main is not a commit): cloned again' "$T/out" && case_is damaged || fail "4a: $(fetches) fetches ($(cat "$T/out"))"
+[[ ! -s $T/gh && $(fetches) == 0 && $(lazy) == 0 ]] && (( SECS < 30 )) && grep -q 'is damaged (refs/remotes/origin/main is not a commit): cloned again' "$T/out" &&
+  case_is damaged || fail "4a: a missing tip: $(fetches) fetches, $(lazy) lazy fetches, ${SECS}s ($(cat "$T/out"))"
 # (the tip a commit whose tree is missing; one whose parent is missing)
 PREP='c=$(printf "tree %s\nauthor t <t@t> 1 +0000\ncommitter t <t@t> 1 +0000\n\nbroken\n" 1111111111111111111111111111111111111111 |
       G -C "$T/ws" hash-object -t commit --literally -w --stdin) && G -C "$T/ws" update-ref refs/remotes/origin/main "$c"' run
-[[ ! -s $T/gh && $(fetches) == 0 ]] && grep -q 'is damaged (the tree of [0-9a-f]* cannot be read)' "$T/out" && case_is damaged || fail "4b: $(fetches) fetches ($(cat "$T/out"))"
+[[ ! -s $T/gh && $(fetches) == 0 && $(lazy) == 0 ]] && grep -q 'is damaged (the tree of [0-9a-f]* cannot be read)' "$T/out" && case_is damaged || fail "4b: $(fetches) fetches, $(lazy) lazy ($(cat "$T/out"))"
+# (the root tree there, a subtree missing: the whole tree is read)
+PREP='r=$(printf "040000 tree 4444444444444444444444444444444444444444\tsub\n" | G -C "$T/ws" mktree --missing) &&
+      c=$(G -C "$T/ws" commit-tree "$r" -p "$OLD" -m sub) && G -C "$T/ws" update-ref refs/remotes/origin/main "$c"' run
+[[ ! -s $T/gh && $(fetches) == 0 && $(lazy) == 0 ]] && grep -q 'is damaged (the tree of [0-9a-f]* cannot be read)' "$T/out" && case_is damaged || fail "4b2: a subtree missing: $(fetches) fetches, $(lazy) lazy ($(cat "$T/out"))"
 PREP='t=$(G -C "$T/ws" rev-parse "refs/remotes/origin/main^{tree}") && c=$(printf "tree %s\nparent %s\nauthor t <t@t> 1 +0000\ncommitter t <t@t> 1 +0000\n\nbroken\n" "$t" 2222222222222222222222222222222222222222 |
       G -C "$T/ws" hash-object -t commit --literally -w --stdin) && G -C "$T/ws" update-ref refs/remotes/origin/main "$c"' run
-[[ ! -s $T/gh && $(fetches) == 0 ]] && grep -q 'is damaged (the history of [0-9a-f]* cannot be read)' "$T/out" && case_is damaged || fail "4c: $(fetches) fetches ($(cat "$T/out"))"
+[[ ! -s $T/gh && $(fetches) == 0 && $(lazy) == 0 ]] && grep -q 'is damaged (the history of [0-9a-f]* cannot be read)' "$T/out" && case_is damaged || fail "4c: $(fetches) fetches, $(lazy) lazy ($(cat "$T/out"))"
 # (not the job's clone: another origin, an index, shallow)
 PREP='G -C "$T/ws" remote set-url origin https://github.com/o/other' run
 [[ ! -s $T/gh && $(fetches) == 0 ]] && grep -q 'is damaged (not the clone the next step makes' "$T/out" && case_is damaged || fail "4d: $(cat "$T/out")"
@@ -134,12 +146,12 @@ assert clone["env"] == {"REUSED": "${{ steps.ws_reuse.outputs.ok }}"} and 'if [[
 assert "steps.ws_reuse.outputs.stale != '1'" in steps["Room for main's cached clone"]["if"], steps["Room for main's cached clone"]["if"]
 open(f"{sys.argv[2]}/clone.sh", "w").write(clone["run"].replace("${{ github.repository }}", "o/r"))
 PY
-# (the tool's budget and its reads fit the step's 17 minutes: 30 + 180 s of reads before the fetches, each cut off with
+# (the tool's budget and its reads fit the step's 17 minutes: 90 + 150 s of reads before the fetches, each cut off with
 #  10 s more to die; the fetches within 540 s, no try starting with under 30 s left and none cut off past the budget's
-#  end, 20 s more to die; 180 s of reads after)
-(( 30 + 10 + 180 + 10 + 540 + 20 + 180 + 10 < 17 * 60 )) || fail "6: the tool's budget past the step's time"
-grep -q 'num "${WS_FETCH_BUDGET:-}" 540' "$here/tools/ws_cache_fetch.sh" && grep -q 'timeout -k 10 180 git -C "$WS" rev-list' "$here/tools/ws_cache_fetch.sh" &&
-  grep -q 'timeout -k 10 30 git -C "$WS" cat-file' "$here/tools/ws_cache_fetch.sh" && grep -q 'timeout -k 20 "$ft" git' "$here/tools/ws_cache_fetch.sh" || fail "6: the tool's times changed"
+#  end, 20 s more to die; 150 s of reads after)
+(( 90 + 10 + 150 + 10 + 540 + 20 + 150 + 10 < 17 * 60 )) || fail "6: the tool's budget past the step's time"
+grep -q 'num "${WS_FETCH_BUDGET:-}" 540' "$here/tools/ws_cache_fetch.sh" && grep -q 'timeout -k 10 150 git -C "$WS" rev-list' "$here/tools/ws_cache_fetch.sh" &&
+  grep -q 'timeout -k 10 90 git -C "$WS" ls-tree -r -t --full-tree' "$here/tools/ws_cache_fetch.sh" && grep -q '^g() { GIT_NO_LAZY_FETCH=1 timeout -k 10 60 git' "$here/tools/ws_cache_fetch.sh" && grep -q 'timeout -k 20 "$ft" git' "$here/tools/ws_cache_fetch.sh" || fail "6: the tool's times changed"
 step() { rm -f "$T/clones"; RC=0; (cd "$here" && env PATH="$T/bin:$PATH" WS="$T/ws" "$@" bash -e "$T/clone.sh") > "$T/out" 2>&1 || RC=$?; }
 step REUSED=1; (( RC == 0 )) && [[ ! -e $T/clones ]] || fail "6a: cloned over a reused clone (a stale one too)"
 step REUSED=; (( RC == 0 )) && grep -q -- '--filter=blob:none --no-checkout https://github.com/o/r' "$T/clones" || fail "6b: no clone ($(cat "$T/out"))"

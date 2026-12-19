@@ -7,7 +7,7 @@
 # good clone away, and the full clones started instead timed out twice under the same 429s, exit 124):
 # 1. Is it the clone the next step makes, and intact? URL as its origin, a blob-less partial clone of main alone, not
 #    shallow, HEAD on main, no index; at most 2 days old (a skipped day's save leaves an old entry pinned) and at most 30
-#    packs (gc is off, each day's save adds one); main's tip a commit with a readable tree, main's first-parent history
+#    packs (gc is off, each day's save adds one); main's tip a commit with its whole tree readable, main's first-parent history
 #    read end to end, all with no network (GIT_NO_LAZY_FETCH: a commit or tree missing from a blob-less clone is damage,
 #    never fetched one object at a time). If not: no output, and the next step removes it and clones afresh.
 # 2. Main's new commits: an incremental fetch (protocol v2, the clone's own blob:none filter, main alone, no tags,
@@ -38,15 +38,17 @@ day=${RESTORED#oma-ws-v1-}; d0=0; d1=0
 (( d0 != 0 && d1 - d0 <= 2 * 86400 )) || unusable "over 2 days old"
 packs=$(find "$WS/.git/objects/pack" -maxdepth 1 -name '*.pack' 2>/dev/null | wc -l) || packs=999
 (( packs <= 30 )) || unusable "$packs packs"
-g() { git -C "$WS" -c gc.auto=0 -c maintenance.auto=false "$@"; }
+# (every read and ref update of the clone itself: local only, never a lazy fetch from GitHub, and bounded)
+g() { GIT_NO_LAZY_FETCH=1 timeout -k 10 60 git -C "$WS" -c gc.auto=0 -c maintenance.auto=false "$@"; }
 [[ $(g remote get-url origin 2>/dev/null) == "$URL" && $(g config remote.origin.promisor) == true &&
    $(g config remote.origin.partialclonefilter) == blob:none && $(g rev-parse --is-shallow-repository 2>/dev/null) == false &&
    $(g symbolic-ref -q HEAD) == refs/heads/main && ! -e $WS/.git/index ]] ||
   damaged "not the clone the next step makes: origin, filter, shallow, HEAD or index"
 # 1. intact, with no network
 old=$(g rev-parse -q --verify 'refs/remotes/origin/main^{commit}' 2>/dev/null) || damaged "refs/remotes/origin/main is not a commit"
-GIT_NO_LAZY_FETCH=1 timeout -k 10 30 git -C "$WS" cat-file -e "$old^{tree}" 2>/dev/null || damaged "the tree of $old cannot be read"
-history() { GIT_NO_LAZY_FETCH=1 timeout -k 10 180 git -C "$WS" rev-list --first-parent --count "$1" 2>/dev/null; }
+# (main's whole tree, every subtree read: a blob-less clone holds them all; blobs are listed, never read)
+GIT_NO_LAZY_FETCH=1 timeout -k 10 90 git -C "$WS" ls-tree -r -t --full-tree "$old" > /dev/null 2>&1 || damaged "the tree of $old cannot be read"
+history() { GIT_NO_LAZY_FETCH=1 timeout -k 10 150 git -C "$WS" rev-list --first-parent --count "$1" 2>/dev/null; }
 n=$(history "$old") && [[ $n =~ ^[0-9]+$ ]] || damaged "the history of $old cannot be read"
 # 2. main's new commits
 t0=$(date +%s); deadline=$(( t0 + $(num "${WS_FETCH_BUDGET:-}" 540) ))
@@ -71,7 +73,7 @@ done
 if (( rc != 0 )); then
   # (kept as it is: main where the cache left it, read end to end above)
   g update-ref refs/heads/main "$old" || damaged "main cannot be set to $old"
-  out ok=1; out stale=1
+  out stale=1; out ok=1   # (stale first: a step killed between the two never leaves ok=1 alone, saved as today's)
   echo "::warning title=batch-pr::main's cached clone ($RESTORED) kept STALE at $old ($n first-parent commits): main could not be fetched in $t tries over $(( $(date +%s) - t0 ))s (last: exit $rc, $line)"
   say "stale-kept ($t tries)"; exit 0
 fi
