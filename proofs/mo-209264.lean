@@ -21,20 +21,20 @@ import Mathlib
 open OMA.S_mo_209264
 
 /-- adjacency of the Groetzsch graph on 0..10: u_i = i, v_i = 5 + i, w = 10 -/
-private def gb (a b : ℕ) : Bool :=
+private def gbb (a b : ℕ) : Bool :=
   (a < 5 && b < 5 && (b == (a + 1) % 5 || a == (b + 1) % 5)) ||
   (a < 5 && 5 ≤ b && b < 10 && ((b - 5 + 1) % 5 == a || (b - 5 + 4) % 5 == a)) ||
   (b < 5 && 5 ≤ a && a < 10 && ((a - 5 + 1) % 5 == b || (a - 5 + 4) % 5 == b)) ||
   (5 ≤ a && a < 10 && b == 10) || (5 ≤ b && b < 10 && a == 10)
 
-private theorem gb_symm : ∀ a b : Fin 11, gb a.val b.val = true → gb b.val a.val = true := by decide
+private theorem gs2 : ∀ a b : Fin 11, gbb a.val b.val = true → gbb b.val a.val = true := by decide
 
-private theorem gb_irrefl : ∀ a : Fin 11, ¬ gb a.val a.val = true := by decide
+private theorem gi2 : ∀ a : Fin 11, ¬ gbb a.val a.val = true := by decide
 
-private theorem gb_triangle_free : ∀ a b c : Fin 11,
-    gb a.val b.val = true → gb b.val c.val = true → gb a.val c.val = true → False := by decide
+private theorem gt2 : ∀ a b c : Fin 11,
+    gbb a.val b.val = true → gbb b.val c.val = true → gbb a.val c.val = true → False := by decide
 
-private theorem gb_neighbour : ∀ a : Fin 11, ∃ b : Fin 11, gb a.val b.val = true := by decide
+private theorem gn2 : ∀ a : Fin 11, ∃ b : Fin 11, gbb a.val b.val = true := by decide
 
 private theorem two (e a b c : Fin 3) (h1 : a ≠ e) (h2 : b ≠ e) (h3 : c ≠ e) (h4 : a ≠ b) (h5 : b ≠ c) :
     a = c := by
@@ -54,20 +54,20 @@ private def G : SimpleGraph (Fin 12) where
 
 /-- the Groetzsch graph -/
 private def H : SimpleGraph (Fin 11) where
-  Adj a b := gb a.val b.val = true
-  symm := ⟨gb_symm⟩
-  loopless := ⟨gb_irrefl⟩
+  Adj a b := gbb a.val b.val = true
+  symm := ⟨gs2⟩
+  loopless := ⟨gi2⟩
 
-private theorem hadj (a b : Fin 11) (h : gb a.val b.val = true) : H.Adj a b := h
+private theorem hj2 (a b : Fin 11) (h : gbb a.val b.val = true := by decide) : H.Adj a b := h
 
-private theorem no_hom_GH : IsEmpty (G →g H) := by
+private theorem n1 : IsEmpty (G →g H) := by
   refine ⟨fun f => ?_⟩
   have h01 : G.Adj 0 1 := ⟨by decide, by decide, by decide⟩
   have h12 : G.Adj 1 2 := ⟨by decide, by decide, by decide⟩
   have h02 : G.Adj 0 2 := ⟨by decide, by decide, by decide⟩
-  exact gb_triangle_free _ _ _ (f.map_adj h01) (f.map_adj h12) (f.map_adj h02)
+  exact gt2 _ _ _ (f.map_adj h01) (f.map_adj h12) (f.map_adj h02)
 
-private theorem no_hom_HG : IsEmpty (H →g G) := by
+private theorem n2 : IsEmpty (H →g G) := by
   refine ⟨fun f => ?_⟩
   let g : Fin 11 → Fin 3 := fun i => ⟨(f i).val % 3, Nat.mod_lt _ (by norm_num)⟩
   have col : ∀ a b : Fin 11, H.Adj a b → g a ≠ g b := by
@@ -76,26 +76,26 @@ private theorem no_hom_HG : IsEmpty (H →g G) := by
     have h1 : (f a).val % 3 = (f b).val % 3 := congrArg Fin.val hg
     rw [Nat.mod_eq_of_lt h.2.1, Nat.mod_eq_of_lt h.2.2] at h1
     exact h.1 (Fin.ext h1)
-  have e01 := loc (g 10) (g 0) (g 5) (g 1) (g 6) (col 0 1 (hadj 0 1 rfl)) (col 5 10 (hadj 5 10 rfl))
-    (col 6 10 (hadj 6 10 rfl)) (col 5 1 (hadj 5 1 rfl)) (col 6 0 (hadj 6 0 rfl))
-  have e12 := loc (g 10) (g 1) (g 6) (g 2) (g 7) (col 1 2 (hadj 1 2 rfl)) (col 6 10 (hadj 6 10 rfl))
-    (col 7 10 (hadj 7 10 rfl)) (col 6 2 (hadj 6 2 rfl)) (col 7 1 (hadj 7 1 rfl))
-  have e23 := loc (g 10) (g 2) (g 7) (g 3) (g 8) (col 2 3 (hadj 2 3 rfl)) (col 7 10 (hadj 7 10 rfl))
-    (col 8 10 (hadj 8 10 rfl)) (col 7 3 (hadj 7 3 rfl)) (col 8 2 (hadj 8 2 rfl))
-  have e34 := loc (g 10) (g 3) (g 8) (g 4) (g 9) (col 3 4 (hadj 3 4 rfl)) (col 8 10 (hadj 8 10 rfl))
-    (col 9 10 (hadj 9 10 rfl)) (col 8 4 (hadj 8 4 rfl)) (col 9 3 (hadj 9 3 rfl))
-  have e40 := loc (g 10) (g 4) (g 9) (g 0) (g 5) (col 4 0 (hadj 4 0 rfl)) (col 9 10 (hadj 9 10 rfl))
-    (col 5 10 (hadj 5 10 rfl)) (col 9 0 (hadj 9 0 rfl)) (col 5 4 (hadj 5 4 rfl))
+  have e01 := loc (g 10) (g 0) (g 5) (g 1) (g 6) (col 0 1 (hj2 0 1)) (col 5 10 (hj2 5 10))
+    (col 6 10 (hj2 6 10)) (col 5 1 (hj2 5 1)) (col 6 0 (hj2 6 0))
+  have e12 := loc (g 10) (g 1) (g 6) (g 2) (g 7) (col 1 2 (hj2 1 2)) (col 6 10 (hj2 6 10))
+    (col 7 10 (hj2 7 10)) (col 6 2 (hj2 6 2)) (col 7 1 (hj2 7 1))
+  have e23 := loc (g 10) (g 2) (g 7) (g 3) (g 8) (col 2 3 (hj2 2 3)) (col 7 10 (hj2 7 10))
+    (col 8 10 (hj2 8 10)) (col 7 3 (hj2 7 3)) (col 8 2 (hj2 8 2))
+  have e34 := loc (g 10) (g 3) (g 8) (g 4) (g 9) (col 3 4 (hj2 3 4)) (col 8 10 (hj2 8 10))
+    (col 9 10 (hj2 9 10)) (col 8 4 (hj2 8 4)) (col 9 3 (hj2 9 3))
+  have e40 := loc (g 10) (g 4) (g 9) (g 0) (g 5) (col 4 0 (hj2 4 0)) (col 9 10 (hj2 9 10))
+    (col 5 10 (hj2 5 10)) (col 9 0 (hj2 9 0)) (col 5 4 (hj2 5 4))
   have h02 := two (g 10) _ _ _ e01.2 e12.2 e23.2 e01.1 e12.1
   have h24 := two (g 10) _ _ _ e23.2 e34.2 e40.2 e23.1 e34.1
   exact e40.1 (h02.trans h24).symm
 
-private theorem not_minor_GH : ¬ IsMinor G H := by
+private theorem m1 : ¬ IsMinor G H := by
   rintro ⟨φ, -, hdis, hedge⟩
   have key : ∀ w : Fin 11, ∃ s : Fin 12, s ∈ φ w ∧ s.val < 3 := by
     intro w
-    obtain ⟨w', hw'⟩ := gb_neighbour w
-    obtain ⟨s, hs, t, -, hst⟩ := hedge w w' (hadj w w' hw')
+    obtain ⟨w', hw'⟩ := gn2 w
+    obtain ⟨s, hs, t, -, hst⟩ := hedge w w' (hj2 w w' hw')
     exact ⟨s, hs, hst.2.1⟩
   choose s hs hs3 using key
   have inj : Function.Injective (fun w : Fin 11 => (⟨(s w).val, hs3 w⟩ : Fin 3)) := by
@@ -107,7 +107,7 @@ private theorem not_minor_GH : ¬ IsMinor G H := by
   have h := Fintype.card_le_of_injective _ inj
   simp at h
 
-private theorem not_minor_HG : ¬ IsMinor H G := by
+private theorem m2 : ¬ IsMinor H G := by
   rintro ⟨φ, hconn, hdis, -⟩
   have key : ∀ v : Fin 12, ∃ t : Fin 11, t ∈ φ v := by
     intro v
@@ -122,4 +122,4 @@ private theorem not_minor_HG : ¬ IsMinor H G := by
   simp at h
 
 theorem OMA.solution : type_of% @OMA.S_mo_209264.main :=
-  ⟨Fin 12, Fin 11, inferInstance, inferInstance, G, H, no_hom_GH, no_hom_HG, not_minor_GH, not_minor_HG⟩
+  ⟨Fin 12, Fin 11, inferInstance, inferInstance, G, H, n1, n2, m1, m2⟩

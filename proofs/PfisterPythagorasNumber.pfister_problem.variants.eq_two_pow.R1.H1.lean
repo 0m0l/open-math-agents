@@ -39,11 +39,11 @@ section QuadForms
 variable {K : Type*} [Field K] [CharZero K]
 
 /-- Evaluation of a diagonal quadratic form `∑ i, d i * (v i) ^ 2`. -/
-def evalDiag {α : Type*} [Fintype α] (d : α → K) (v : α → K) : K :=
+def q6 {α : Type*} [Fintype α] (d : α → K) (v : α → K) : K :=
   ∑ i, d i * v i ^ 2
 
 /-- Associated symmetric bilinear form `∑ i, d i * u i * v i`. -/
-def bilinDiag {α : Type*} [Fintype α] (d : α → K) (u v : α → K) : K :=
+def q14 {α : Type*} [Fintype α] (d : α → K) (u v : α → K) : K :=
   ∑ i, d i * u i * v i
 
 /-- Nondegeneracy of a diagonal form. -/
@@ -52,60 +52,60 @@ def Nondeg {α : Type*} (d : α → K) : Prop :=
 
 /-- Representation of a scalar `c` by a diagonal form `d`. -/
 def Represents {α : Type*} [Fintype α] (d : α → K) (c : K) : Prop :=
-  ∃ v : α → K, evalDiag d v = c
+  ∃ v : α → K, q6 d v = c
 
 /-- Isotropy of a diagonal form `d`. -/
-def Isotropic {α : Type*} [Fintype α] (d : α → K) : Prop :=
-  ∃ v : α → K, v ≠ 0 ∧ evalDiag d v = 0
+def q19 {α : Type*} [Fintype α] (d : α → K) : Prop :=
+  ∃ v : α → K, v ≠ 0 ∧ q6 d v = 0
 
 /-- Equivalence (isometry) of diagonal quadratic forms via a `K`-linear equivalence. -/
-def QEquiv {α β : Type*} [Fintype α] [Fintype β] (d₁ : α → K) (d₂ : β → K) : Prop :=
-  ∃ e : (α → K) ≃ₗ[K] (β → K), ∀ v, evalDiag d₂ (e v) = evalDiag d₁ v
+def q7 {α β : Type*} [Fintype α] [Fintype β] (d₁ : α → K) (d₂ : β → K) : Prop :=
+  ∃ e : (α → K) ≃ₗ[K] (β → K), ∀ v, q6 d₂ (e v) = q6 d₁ v
 
 private lemma evalDiag_add_smul {α : Type*} [Fintype α] (d u v : α → K) (t : K) :
-    evalDiag d (u + t • v) = evalDiag d u + 2 * t * bilinDiag d u v + t ^ 2 * evalDiag d v := by
-  simp only [evalDiag, bilinDiag, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+    q6 d (u + t • v) = q6 d u + 2 * t * q14 d u v + t ^ 2 * q6 d v := by
+  simp only [q6, q14, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
   rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
   ring
 
 private lemma evalDiag_smul {α : Type*} [Fintype α] (d v : α → K) (t : K) :
-    evalDiag d (t • v) = t ^ 2 * evalDiag d v := by
-  simp only [evalDiag, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+    q6 d (t • v) = t ^ 2 * q6 d v := by
+  simp only [q6, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   ring
 
-private lemma evalDiag_scale {α : Type*} [Fintype α] (c : K) (d v : α → K) :
-    evalDiag (c • d) v = c * evalDiag d v := by
-  simp only [evalDiag, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+private lemma q12 {α : Type*} [Fintype α] (c : K) (d v : α → K) :
+    q6 (c • d) v = c * q6 d v := by
+  simp only [q6, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   ring
 
-private lemma evalDiag_sumElim {α β : Type*} [Fintype α] [Fintype β]
+private lemma q13 {α β : Type*} [Fintype α] [Fintype β]
     (d₁ : α → K) (d₂ : β → K) (v : α ⊕ β → K) :
-    evalDiag (Sum.elim d₁ d₂) v =
-      evalDiag d₁ (fun a => v (Sum.inl a)) + evalDiag d₂ (fun b => v (Sum.inr b)) := by
-  simp [evalDiag, Fintype.sum_sum_type]
+    q6 (Sum.elim d₁ d₂) v =
+      q6 d₁ (fun a => v (Sum.inl a)) + q6 d₂ (fun b => v (Sum.inr b)) := by
+  simp [q6, Fintype.sum_sum_type]
 
-private lemma QEquiv.refl {α : Type*} [Fintype α] (d : α → K) : QEquiv d d :=
+private lemma q7.refl {α : Type*} [Fintype α] (d : α → K) : q7 d d :=
   ⟨LinearEquiv.refl K _, fun _ => rfl⟩
 
-private lemma QEquiv.symm {α β : Type*} [Fintype α] [Fintype β] {d₁ : α → K} {d₂ : β → K}
-    (h : QEquiv d₁ d₂) : QEquiv d₂ d₁ := by
+private lemma q7.symm {α β : Type*} [Fintype α] [Fintype β] {d₁ : α → K} {d₂ : β → K}
+    (h : q7 d₁ d₂) : q7 d₂ d₁ := by
   obtain ⟨e, he⟩ := h
   refine ⟨e.symm, fun v => ?_⟩
   have := he (e.symm v)
   simpa using this.symm
 
-private lemma QEquiv.trans {α β γ : Type*} [Fintype α] [Fintype β] [Fintype γ]
+private lemma q7.trans {α β γ : Type*} [Fintype α] [Fintype β] [Fintype γ]
     {d₁ : α → K} {d₂ : β → K} {d₃ : γ → K}
-    (h₁ : QEquiv d₁ d₂) (h₂ : QEquiv d₂ d₃) : QEquiv d₁ d₃ := by
+    (h₁ : q7 d₁ d₂) (h₂ : q7 d₂ d₃) : q7 d₁ d₃ := by
   obtain ⟨e₁, he₁⟩ := h₁
   obtain ⟨e₂, he₂⟩ := h₂
   exact ⟨e₁.trans e₂, fun v => by simp [he₂, he₁]⟩
 
-private lemma QEquiv.represents_iff {α β : Type*} [Fintype α] [Fintype β]
-    {d₁ : α → K} {d₂ : β → K} (h : QEquiv d₁ d₂) {c : K} :
+private lemma q7.represents_iff {α β : Type*} [Fintype α] [Fintype β]
+    {d₁ : α → K} {d₂ : β → K} (h : q7 d₁ d₂) {c : K} :
     Represents d₁ c ↔ Represents d₂ c := by
   obtain ⟨e, he⟩ := h
   constructor
@@ -116,9 +116,9 @@ private lemma QEquiv.represents_iff {α β : Type*} [Fintype α] [Fintype β]
     have := he (e.symm w)
     simpa [hw] using this.symm
 
-private lemma QEquiv.isotropic_iff {α β : Type*} [Fintype α] [Fintype β]
-    {d₁ : α → K} {d₂ : β → K} (h : QEquiv d₁ d₂) :
-    Isotropic d₁ ↔ Isotropic d₂ := by
+private lemma q7.isotropic_iff {α β : Type*} [Fintype α] [Fintype β]
+    {d₁ : α → K} {d₂ : β → K} (h : q7 d₁ d₂) :
+    q19 d₁ ↔ q19 d₂ := by
   obtain ⟨e, he⟩ := h
   constructor
   · rintro ⟨v, hv0, hv⟩
@@ -128,22 +128,22 @@ private lemma QEquiv.isotropic_iff {α β : Type*} [Fintype α] [Fintype β]
     have := he (e.symm w)
     simpa [hw] using this.symm
 
-private lemma QEquiv.reindex {α β : Type*} [Fintype α] [Fintype β]
-    (d : β → K) (σ : α ≃ β) : QEquiv (d ∘ σ) d := by
+private lemma q7.reindex {α β : Type*} [Fintype α] [Fintype β]
+    (d : β → K) (σ : α ≃ β) : q7 (d ∘ σ) d := by
   refine ⟨LinearEquiv.funCongrLeft K K σ.symm, fun v => ?_⟩
-  simp only [evalDiag, LinearEquiv.funCongrLeft_apply, Function.comp_apply]
+  simp only [q6, LinearEquiv.funCongrLeft_apply, Function.comp_apply]
   exact Fintype.sum_equiv σ.symm _ _ fun b => by simp
 
-private lemma QEquiv.scale {α β : Type*} [Fintype α] [Fintype β]
-    {d₁ : α → K} {d₂ : β → K} (c : K) (h : QEquiv d₁ d₂) :
-    QEquiv (c • d₁) (c • d₂) := by
+private lemma q7.scale {α β : Type*} [Fintype α] [Fintype β]
+    {d₁ : α → K} {d₂ : β → K} (c : K) (h : q7 d₁ d₂) :
+    q7 (c • d₁) (c • d₂) := by
   obtain ⟨e, he⟩ := h
-  exact ⟨e, fun v => by rw [evalDiag_scale, evalDiag_scale, he]⟩
+  exact ⟨e, fun v => by rw [q12, q12, he]⟩
 
-private lemma QEquiv.sum {α₁ β₁ α₂ β₂ : Type*} [Fintype α₁] [Fintype β₁] [Fintype α₂] [Fintype β₂]
+private lemma q7.sum {α₁ β₁ α₂ β₂ : Type*} [Fintype α₁] [Fintype β₁] [Fintype α₂] [Fintype β₂]
     {d₁ : α₁ → K} {d₁' : β₁ → K} {d₂ : α₂ → K} {d₂' : β₂ → K}
-    (h₁ : QEquiv d₁ d₁') (h₂ : QEquiv d₂ d₂') :
-    QEquiv (Sum.elim d₁ d₂) (Sum.elim d₁' d₂') := by
+    (h₁ : q7 d₁ d₁') (h₂ : q7 d₂ d₂') :
+    q7 (Sum.elim d₁ d₂) (Sum.elim d₁' d₂') := by
   obtain ⟨e₁, he₁⟩ := h₁
   obtain ⟨e₂, he₂⟩ := h₂
   let e : (α₁ ⊕ α₂ → K) ≃ₗ[K] (β₁ ⊕ β₂ → K) :=
@@ -151,14 +151,14 @@ private lemma QEquiv.sum {α₁ β₁ α₂ β₂ : Type*} [Fintype α₁] [Fint
       ((LinearEquiv.prodCongr e₁ e₂).trans
         (LinearEquiv.sumArrowLequivProdArrow β₁ β₂ K K).symm)
   refine ⟨e, fun v => ?_⟩
-  rw [evalDiag_sumElim, evalDiag_sumElim]
+  rw [q13, q13]
   have hL : (fun b => e v (Sum.inl b)) = e₁ (fun a => v (Sum.inl a)) := rfl
   have hR : (fun b => e v (Sum.inr b)) = e₂ (fun a => v (Sum.inr a)) := rfl
   rw [hL, hR, he₁, he₂]
 
-private lemma QEquiv.tensor_right {α β γ : Type*} [Fintype α] [Fintype β] [Fintype γ]
-    {d₁ : α → K} {d₂ : β → K} (h : QEquiv d₁ d₂) (g : γ → K) :
-    QEquiv (fun p : α × γ => d₁ p.1 * g p.2) (fun p : β × γ => d₂ p.1 * g p.2) := by
+private lemma q7.tensor_right {α β γ : Type*} [Fintype α] [Fintype β] [Fintype γ]
+    {d₁ : α → K} {d₂ : β → K} (h : q7 d₁ d₂) (g : γ → K) :
+    q7 (fun p : α × γ => d₁ p.1 * g p.2) (fun p : β × γ => d₂ p.1 * g p.2) := by
   obtain ⟨e, he⟩ := h
   let φ : (α × γ → K) ≃ₗ[K] (β × γ → K) :=
     { toFun := fun f p => e (fun a => f (a, p.2)) p.1
@@ -180,10 +180,10 @@ private lemma QEquiv.tensor_right {α β γ : Type*} [Fintype α] [Fintype β] [
         change e (e.symm (fun b' => f (b', c))) b = f (b, c)
         simp }
   refine ⟨φ, fun v => ?_⟩
-  simp only [evalDiag, Fintype.sum_prod_type_right]
+  simp only [q6, Fintype.sum_prod_type_right]
   refine Finset.sum_congr rfl fun c _ => ?_
   have hc := he (fun a => v (a, c))
-  simp only [evalDiag] at hc
+  simp only [q6] at hc
   calc ∑ b : β, d₂ b * g c * (φ v (b, c)) ^ 2
       = g c * ∑ b : β, d₂ b * (e (fun a => v (a, c)) b) ^ 2 := by
         rw [Finset.mul_sum]
@@ -196,8 +196,8 @@ private lemma QEquiv.tensor_right {α β γ : Type*} [Fintype α] [Fintype β] [
           refine Finset.sum_congr rfl fun a _ => by ring
 
 /-- Prop. 1a: An isotropic nondegenerate diagonal form is universal. -/
-private lemma universal_of_isotropic {α : Type*} [Fintype α] {d : α → K}
-    (hnd : Nondeg d) (hiso : Isotropic d) (c : K) : Represents d c := by
+private lemma q20 {α : Type*} [Fintype α] {d : α → K}
+    (hnd : Nondeg d) (hiso : q19 d) (c : K) : Represents d c := by
   obtain ⟨v, hv0, hv⟩ := hiso
   have hex : ∃ i : α, v i ≠ 0 := by
     by_contra hall
@@ -206,31 +206,31 @@ private lemma universal_of_isotropic {α : Type*} [Fintype α] {d : α → K}
   obtain ⟨i₀, hi₀⟩ := hex
   let w : α → K := fun j => if j = i₀ then (2 * d i₀ * v i₀)⁻¹ else 0
   have h2 : (2 : K) ≠ 0 := two_ne_zero
-  have hbw : 2 * bilinDiag d w v = 1 := by
-    simp only [bilinDiag, w]
+  have hbw : 2 * q14 d w v = 1 := by
+    simp only [q14, w]
     rw [Finset.sum_eq_single i₀]
     · simp only [↓reduceIte]
       have hd0 : d i₀ ≠ 0 := hnd i₀
       field_simp [h2, hd0, hi₀]
     · intro j _ hj; simp [hj]
     · intro h; exact (h (Finset.mem_univ i₀)).elim
-  refine ⟨w + (c - evalDiag d w) • v, ?_⟩
+  refine ⟨w + (c - q6 d w) • v, ?_⟩
   rw [evalDiag_add_smul, hv, mul_zero, add_zero]
-  have hcomm : 2 * (c - evalDiag d w) * bilinDiag d w v = (c - evalDiag d w) * (2 * bilinDiag d w v) := by
+  have hcomm : 2 * (c - q6 d w) * q14 d w v = (c - q6 d w) * (2 * q14 d w v) := by
     ring
   rw [hcomm, hbw, mul_one]
   ring
 
 /-- Prop. 1b: If `d` is anisotropic and `d ⊕ ⟨-c⟩` is isotropic, then `d` represents `c`. -/
 private lemma represents_of_anisotropic_add {α : Type*} [Fintype α] {d : α → K}
-    (haniso : ¬ Isotropic d) {c : K}
-    (hiso : Isotropic (Sum.elim d (fun _ : Unit => -c))) : Represents d c := by
+    (haniso : ¬ q19 d) {c : K}
+    (hiso : q19 (Sum.elim d (fun _ : Unit => -c))) : Represents d c := by
   obtain ⟨w, hw0, hw⟩ := hiso
-  rw [evalDiag_sumElim] at hw
-  simp only [evalDiag, Finset.univ_unique, Finset.sum_singleton] at hw
+  rw [q13] at hw
+  simp only [q6, Finset.univ_unique, Finset.sum_singleton] at hw
   let u : α → K := fun a => w (Sum.inl a)
   let t : K := w (Sum.inr ())
-  have hwu : evalDiag d u + -c * t ^ 2 = 0 := hw
+  have hwu : q6 d u + -c * t ^ 2 = 0 := hw
   have ht : t ≠ 0 := by
     intro ht0
     apply haniso
@@ -245,14 +245,14 @@ private lemma represents_of_anisotropic_add {α : Type*} [Fintype α] {d : α �
       exact hwu
   refine ⟨t⁻¹ • u, ?_⟩
   rw [evalDiag_smul]
-  have heq : evalDiag d u = c * t ^ 2 := by
+  have heq : q6 d u = c * t ^ 2 := by
     linear_combination hwu
   rw [heq]
   field_simp [ht]
 
 /-- Prop. 2: Binary equivalence `⟨a, b⟩ ≅ ⟨a + b, a * b * (a + b)⟩` when `a + b ≠ 0`. -/
 private lemma binary_equiv {a b : K} (hc : a + b ≠ 0) :
-    QEquiv (fun x : Bool => if x then b else a)
+    q7 (fun x : Bool => if x then b else a)
       (fun x : Bool => if x then a * b * (a + b) else a + b) := by
   let c := a + b
   let e : (Bool → K) ≃ₗ[K] (Bool → K) :=
@@ -269,30 +269,30 @@ private lemma binary_equiv {a b : K} (hc : a + b ≠ 0) :
         ext x; cases x <;> simp only [↓reduceIte, Bool.false_eq_true] <;>
           (dsimp only [c]; field_simp [hc]; ring) }
   refine ⟨e, fun v => ?_⟩
-  simp only [evalDiag, Fintype.sum_bool, e, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
+  simp only [q6, Fintype.sum_bool, e, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
     ↓reduceIte, Bool.false_eq_true]
   dsimp only [c]
   field_simp [hc]
   ring
 
 /-- The `n`-fold Pfister form `⟨1, a_0⟩ ⊗ ... ⊗ ⟨1, a_{n-1}⟩` indexed by `Fin n → Bool`. -/
-def pfisterForm {n : ℕ} (a : Fin n → K) (s : Fin n → Bool) : K :=
+def q5 {n : ℕ} (a : Fin n → K) (s : Fin n → Bool) : K :=
   ∏ i : Fin n, if s i then a i else 1
 
 /-- The pure subform `φ'` of an `n`-fold Pfister form (`s ≠ fun _ => false`). -/
-def pfisterPure {n : ℕ} (a : Fin n → K) (s : {s : Fin n → Bool // s ≠ fun _ => false}) : K :=
-  pfisterForm a s.1
+def q9 {n : ℕ} (a : Fin n → K) (s : {s : Fin n → Bool // s ≠ fun _ => false}) : K :=
+  q5 a s.1
 
 private lemma pfisterForm_nondeg {n : ℕ} {a : Fin n → K} (ha : ∀ i, a i ≠ 0) :
-    Nondeg (pfisterForm a) := by
+    Nondeg (q5 a) := by
   intro s
-  unfold pfisterForm
+  unfold q5
   refine Finset.prod_ne_zero_iff.mpr fun i _ => ?_
   cases s i <;> simp [ha i]
 
 private lemma pfisterForm_zero_entry {n : ℕ} (a : Fin n → K) :
-    pfisterForm a (fun _ => false) = 1 := by
-  simp [pfisterForm]
+    q5 a (fun _ => false) = 1 := by
+  simp [q5]
 
 /-- Splitting `Fin (n + 1) → Bool` by the `0`-th coordinate. -/
 private def splitFinBool (n : ℕ) : (Fin n → Bool) ⊕ (Fin n → Bool) ≃ (Fin (n + 1) → Bool) where
@@ -308,22 +308,22 @@ private def splitFinBool (n : ℕ) : (Fin n → Bool) ⊕ (Fin n → Bool) ≃ (
       simp only [↓reduceIte, Sum.elim_inr]
       ext i; refine Fin.cases ?_ ?_ i <;> simp [h, Fin.tail]
 
-private lemma pfisterForm_cons_equiv {n : ℕ} (a₀ : K) (a : Fin n → K) :
-    QEquiv (Sum.elim (pfisterForm a) (a₀ • pfisterForm a)) (pfisterForm (Fin.cons a₀ a)) := by
-  have hcomp : pfisterForm (Fin.cons a₀ a) ∘ splitFinBool n =
-      Sum.elim (pfisterForm a) (a₀ • pfisterForm a) := by
+private lemma q10 {n : ℕ} (a₀ : K) (a : Fin n → K) :
+    q7 (Sum.elim (q5 a) (a₀ • q5 a)) (q5 (Fin.cons a₀ a)) := by
+  have hcomp : q5 (Fin.cons a₀ a) ∘ splitFinBool n =
+      Sum.elim (q5 a) (a₀ • q5 a) := by
     ext x
     cases x with
     | inl s =>
-      simp [splitFinBool, pfisterForm, Fin.prod_univ_succ]
+      simp [splitFinBool, q5, Fin.prod_univ_succ]
     | inr s =>
-      simp [splitFinBool, pfisterForm, Fin.prod_univ_succ]
+      simp [splitFinBool, q5, Fin.prod_univ_succ]
   rw [← hcomp]
-  exact QEquiv.reindex (pfisterForm (Fin.cons a₀ a)) (splitFinBool n)
+  exact q7.reindex (q5 (Fin.cons a₀ a)) (splitFinBool n)
 
 /-- Splitting `pfisterForm a ≅ ⟨1⟩ ⊕ pfisterPure a`. -/
 private lemma pfisterForm_split_pure {n : ℕ} (a : Fin n → K) :
-    QEquiv (Sum.elim (fun _ : Unit => (1 : K)) (pfisterPure a)) (pfisterForm a) := by
+    q7 (Sum.elim (fun _ : Unit => (1 : K)) (q9 a)) (q5 a) := by
   let σ : Unit ⊕ {s : Fin n → Bool // s ≠ fun _ => false} ≃ (Fin n → Bool) :=
     { toFun := Sum.elim (fun _ => fun _ => false) Subtype.val
       invFun := fun s => if h : s = fun _ => false then Sum.inl () else Sum.inr ⟨s, h⟩
@@ -335,23 +335,23 @@ private lemma pfisterForm_split_pure {n : ℕ} (a : Fin n → K) :
         by_cases h : s = fun _ => false
         · simp [h]
         · simp [h] }
-  have hcomp : pfisterForm a ∘ σ = Sum.elim (fun _ : Unit => (1 : K)) (pfisterPure a) := by
+  have hcomp : q5 a ∘ σ = Sum.elim (fun _ : Unit => (1 : K)) (q9 a) := by
     ext x
     cases x with
     | inl u => simp [σ, pfisterForm_zero_entry]
     | inr s => rfl
   rw [← hcomp]
-  exact QEquiv.reindex (pfisterForm a) σ
+  exact q7.reindex (q5 a) σ
 
 private lemma pfisterForm_swap_first_two {n : ℕ} (a₀ a₁ : K) (a : Fin n → K) :
-    QEquiv (pfisterForm (Fin.cons a₀ (Fin.cons a₁ a)))
-      (pfisterForm (Fin.cons a₁ (Fin.cons a₀ a))) := by
+    q7 (q5 (Fin.cons a₀ (Fin.cons a₁ a)))
+      (q5 (Fin.cons a₁ (Fin.cons a₀ a))) := by
   let swap01 : Fin (n + 2) ≃ Fin (n + 2) := Equiv.swap 0 1
   let σ : (Fin (n + 2) → Bool) ≃ (Fin (n + 2) → Bool) := Equiv.arrowCongr swap01 (Equiv.refl Bool)
-  have hcomp : pfisterForm (Fin.cons a₁ (Fin.cons a₀ a)) ∘ σ =
-      pfisterForm (Fin.cons a₀ (Fin.cons a₁ a)) := by
+  have hcomp : q5 (Fin.cons a₁ (Fin.cons a₀ a)) ∘ σ =
+      q5 (Fin.cons a₀ (Fin.cons a₁ a)) := by
     ext s
-    simp only [Function.comp_apply, pfisterForm, σ, Equiv.arrowCongr_apply, Equiv.refl_apply,
+    simp only [Function.comp_apply, q5, σ, Equiv.arrowCongr_apply, Equiv.refl_apply,
       Equiv.symm_swap]
     rw [Fin.prod_univ_succ, Fin.prod_univ_succ, Fin.prod_univ_succ, Fin.prod_univ_succ]
     simp only [Fin.cons_zero, Fin.cons_succ]
@@ -367,28 +367,28 @@ private lemma pfisterForm_swap_first_two {n : ℕ} (a₀ a₁ : K) (a : Fin n �
       rcases Bool.eq_false_or_eq_true (s 1) with h1 | h1 <;>
       simp [h0, h1] <;> ring
   rw [← hcomp]
-  exact QEquiv.reindex _ σ
+  exact q7.reindex _ σ
 
-private lemma pfisterForm_represents_one {n : ℕ} (a : Fin n → K) :
-    Represents (pfisterForm a) 1 := by
+private lemma q18 {n : ℕ} (a : Fin n → K) :
+    Represents (q5 a) 1 := by
   refine ⟨fun s => if s = fun _ => false then 1 else 0, ?_⟩
-  simp only [evalDiag]
+  simp only [q6]
   rw [Finset.sum_eq_single (fun _ : Fin n => false)]
   · simp [pfisterForm_zero_entry]
   · intro s _ hs; simp [hs]
   · intro h; exact (h (Finset.mem_univ _)).elim
 
 /-- Prop. 3 (Pfister): Every `n`-fold Pfister form is multiplicative. -/
-private lemma pfister_multiplicative :
+private lemma q8 :
     ∀ {n : ℕ} {a : Fin n → K} (_ha : ∀ i, a i ≠ 0) {c : K} (_hc : c ≠ 0),
-      Represents (pfisterForm a) c → QEquiv (c • pfisterForm a) (pfisterForm a)
+      Represents (q5 a) c → q7 (c • q5 a) (q5 a)
   | 0, a, _, c, hc, ⟨v, hv⟩ => by
     have hcard : ∀ s : Fin 0 → Bool, s = Fin.elim0 := fun s => funext fun i => i.elim0
     have hv0 : (v Fin.elim0) ^ 2 = c := by
       rw [← hv]
-      simp only [evalDiag]
+      simp only [q6]
       rw [Finset.sum_eq_single Fin.elim0]
-      · simp [pfisterForm]
+      · simp [q5]
       · intro s _ hs; exact (hs (hcard s)).elim
       · intro h; exact (h (Finset.mem_univ _)).elim
     have hne : v Fin.elim0 ≠ 0 := by
@@ -396,10 +396,10 @@ private lemma pfister_multiplicative :
     let e : ((Fin 0 → Bool) → K) ≃ₗ[K] ((Fin 0 → Bool) → K) :=
       LinearEquiv.smulOfNeZero K _ (v Fin.elim0) hne
     refine ⟨e, fun w => ?_⟩
-    simp only [evalDiag, evalDiag_scale, e, LinearEquiv.smulOfNeZero_apply, Pi.smul_apply,
+    simp only [q6, q12, e, LinearEquiv.smulOfNeZero_apply, Pi.smul_apply,
       smul_eq_mul]
     rw [Finset.sum_eq_single Fin.elim0, Finset.sum_eq_single Fin.elim0]
-    · simp only [pfisterForm, Finset.univ_eq_empty, Finset.prod_empty, one_mul, ← hv0]
+    · simp only [q5, Finset.univ_eq_empty, Finset.prod_empty, one_mul, ← hv0]
       ring
     · intro s _ hs; exact (hs (hcard s)).elim
     · intro h; exact (h (Finset.mem_univ _)).elim
@@ -411,113 +411,113 @@ private lemma pfister_multiplicative :
     have ha₀ : a₀ ≠ 0 := ha 0
     have ha' : ∀ i, a' i ≠ 0 := fun i => ha i.succ
     have haeq : Fin.cons a₀ a' = a := Fin.cons_self_tail a
-    have hsplit : QEquiv (Sum.elim (pfisterForm a') (a₀ • pfisterForm a')) (pfisterForm a) := by
-      rw [← haeq]; exact pfisterForm_cons_equiv a₀ a'
-    have hrep' : Represents (Sum.elim (pfisterForm a') (a₀ • pfisterForm a')) c :=
+    have hsplit : q7 (Sum.elim (q5 a') (a₀ • q5 a')) (q5 a) := by
+      rw [← haeq]; exact q10 a₀ a'
+    have hrep' : Represents (Sum.elim (q5 a') (a₀ • q5 a')) c :=
       hsplit.represents_iff.mpr hrep
     obtain ⟨w, hw⟩ := hrep'
-    rw [evalDiag_sumElim, evalDiag_scale] at hw
-    let x := evalDiag (pfisterForm a') (fun s => w (Sum.inl s))
-    let y := evalDiag (pfisterForm a') (fun s => w (Sum.inr s))
+    rw [q13, q12] at hw
+    let x := q6 (q5 a') (fun s => w (Sum.inl s))
+    let y := q6 (q5 a') (fun s => w (Sum.inr s))
     have hxy : x + a₀ * y = c := hw
-    have hxrep : Represents (pfisterForm a') x := ⟨_, rfl⟩
-    have hyrep : Represents (pfisterForm a') y := ⟨_, rfl⟩
+    have hxrep : Represents (q5 a') x := ⟨_, rfl⟩
+    have hyrep : Represents (q5 a') y := ⟨_, rfl⟩
     by_cases hx0 : x = 0
     · have hy0 : y ≠ 0 := by
         intro hy; rw [hx0, hy, mul_zero, add_zero] at hxy; exact hc hxy.symm
       have hcy : c = a₀ * y := by rw [hx0, zero_add] at hxy; exact hxy.symm
-      have hyq : QEquiv (y • pfisterForm a') (pfisterForm a') :=
-        pfister_multiplicative ha' hy0 hyrep
-      have hsq : QEquiv ((a₀ * a₀) • pfisterForm a') (pfisterForm a') := by
+      have hyq : q7 (y • q5 a') (q5 a') :=
+        q8 ha' hy0 hyrep
+      have hsq : q7 ((a₀ * a₀) • q5 a') (q5 a') := by
         refine ⟨LinearEquiv.smulOfNeZero K _ a₀ ha₀, fun v => ?_⟩
-        rw [evalDiag_scale, LinearEquiv.smulOfNeZero_apply, evalDiag_smul]
+        rw [q12, LinearEquiv.smulOfNeZero_apply, evalDiag_smul]
         ring
-      have h1 : QEquiv (Sum.elim (c • pfisterForm a') (c • (a₀ • pfisterForm a')))
-          (Sum.elim (a₀ • pfisterForm a') (pfisterForm a')) := by
-        refine QEquiv.sum ?_ ?_
-        · have heq : c • pfisterForm a' = a₀ • (y • pfisterForm a') := by
+      have h1 : q7 (Sum.elim (c • q5 a') (c • (a₀ • q5 a')))
+          (Sum.elim (a₀ • q5 a') (q5 a')) := by
+        refine q7.sum ?_ ?_
+        · have heq : c • q5 a' = a₀ • (y • q5 a') := by
             ext s; simp [hcy, mul_assoc]
           rw [heq]; exact hyq.scale a₀
-        · have heq : c • (a₀ • pfisterForm a') = (a₀ * a₀) • (y • pfisterForm a') := by
+        · have heq : c • (a₀ • q5 a') = (a₀ * a₀) • (y • q5 a') := by
             ext s; simp [hcy]; ring
           rw [heq]; exact (hyq.scale (a₀ * a₀)).trans hsq
-      have hswap : QEquiv (Sum.elim (a₀ • pfisterForm a') (pfisterForm a'))
-          (Sum.elim (pfisterForm a') (a₀ • pfisterForm a')) := by
-        have hcomp : Sum.elim (pfisterForm a') (a₀ • pfisterForm a') ∘ Equiv.sumComm _ _ =
-            Sum.elim (a₀ • pfisterForm a') (pfisterForm a') := by
+      have hswap : q7 (Sum.elim (a₀ • q5 a') (q5 a'))
+          (Sum.elim (q5 a') (a₀ • q5 a')) := by
+        have hcomp : Sum.elim (q5 a') (a₀ • q5 a') ∘ Equiv.sumComm _ _ =
+            Sum.elim (a₀ • q5 a') (q5 a') := by
           ext s; cases s <;> rfl
-        rw [← hcomp]; exact QEquiv.reindex _ (Equiv.sumComm _ _)
-      have hsumc : c • Sum.elim (pfisterForm a') (a₀ • pfisterForm a') =
-          Sum.elim (c • pfisterForm a') (c • (a₀ • pfisterForm a')) := by
+        rw [← hcomp]; exact q7.reindex _ (Equiv.sumComm _ _)
+      have hsumc : c • Sum.elim (q5 a') (a₀ • q5 a') =
+          Sum.elim (c • q5 a') (c • (a₀ • q5 a')) := by
         ext s; cases s <;> simp
       exact (hsplit.symm.scale c).trans (by rw [hsumc]; exact h1.trans (hswap.trans hsplit))
     · by_cases hy0 : y = 0
       · have hcx : c = x := by rw [hy0, mul_zero, add_zero] at hxy; exact hxy.symm
-        have hxq : QEquiv (x • pfisterForm a') (pfisterForm a') :=
-          pfister_multiplicative ha' hx0 hxrep
-        have hsumc : c • Sum.elim (pfisterForm a') (a₀ • pfisterForm a') =
-            Sum.elim (c • pfisterForm a') (a₀ • (c • pfisterForm a')) := by
+        have hxq : q7 (x • q5 a') (q5 a') :=
+          q8 ha' hx0 hxrep
+        have hsumc : c • Sum.elim (q5 a') (a₀ • q5 a') =
+            Sum.elim (c • q5 a') (a₀ • (c • q5 a')) := by
           ext s; cases s <;> simp [mul_left_comm]
         exact (hsplit.symm.scale c).trans (by
           rw [hsumc, hcx]
-          exact (QEquiv.sum hxq (hxq.scale a₀)).trans hsplit)
+          exact (q7.sum hxq (hxq.scale a₀)).trans hsplit)
       · -- Both `x ≠ 0` and `y ≠ 0`: Pfister's Prop. 3 using Prop. 2!
-        have hxq : QEquiv (x • pfisterForm a') (pfisterForm a') :=
-          pfister_multiplicative ha' hx0 hxrep
-        have hyq : QEquiv (y • pfisterForm a') (pfisterForm a') :=
-          pfister_multiplicative ha' hy0 hyrep
-        have hbin : QEquiv (fun b : Bool => if b then a₀ * y else x)
+        have hxq : q7 (x • q5 a') (q5 a') :=
+          q8 ha' hx0 hxrep
+        have hyq : q7 (y • q5 a') (q5 a') :=
+          q8 ha' hy0 hyrep
+        have hbin : q7 (fun b : Bool => if b then a₀ * y else x)
             (fun b : Bool => if b then x * (a₀ * y) * c else c) := by
           simpa [hxy] using binary_equiv (a := x) (b := a₀ * y) (by rwa [hxy])
-        have hten := hbin.tensor_right (pfisterForm a')
+        have hten := hbin.tensor_right (q5 a')
         -- Equivalence between `Bool × (Fin n → Bool)` and `(Fin n → Bool) ⊕ (Fin n → Bool)`
         let σ : (Fin n → Bool) ⊕ (Fin n → Bool) ≃ Bool × (Fin n → Bool) :=
           { toFun := Sum.elim (fun s => (false, s)) (fun s => (true, s))
             invFun := fun p => if p.1 then Sum.inr p.2 else Sum.inl p.2
             left_inv := fun s => by cases s <;> simp
             right_inv := fun p => by cases p with | mk b s => cases b <;> simp }
-        have hL : (fun p : Bool × (Fin n → Bool) => (if p.1 then a₀ * y else x) * pfisterForm a' p.2) ∘ σ =
-            Sum.elim (x • pfisterForm a') ((a₀ * y) • pfisterForm a') := by
+        have hL : (fun p : Bool × (Fin n → Bool) => (if p.1 then a₀ * y else x) * q5 a' p.2) ∘ σ =
+            Sum.elim (x • q5 a') ((a₀ * y) • q5 a') := by
           ext s; cases s <;> simp [σ]
-        have hR : (fun p : Bool × (Fin n → Bool) => (if p.1 then x * (a₀ * y) * c else c) * pfisterForm a' p.2) ∘ σ =
-            Sum.elim (c • pfisterForm a') ((x * (a₀ * y) * c) • pfisterForm a') := by
+        have hR : (fun p : Bool × (Fin n → Bool) => (if p.1 then x * (a₀ * y) * c else c) * q5 a' p.2) ∘ σ =
+            Sum.elim (c • q5 a') ((x * (a₀ * y) * c) • q5 a') := by
           ext s; cases s <;> simp [σ]
-        have hmid : QEquiv (Sum.elim (x • pfisterForm a') ((a₀ * y) • pfisterForm a'))
-            (Sum.elim (c • pfisterForm a') ((x * (a₀ * y) * c) • pfisterForm a')) := by
-          have h1 := QEquiv.reindex (fun p : Bool × (Fin n → Bool) =>
-            (if p.1 then a₀ * y else x) * pfisterForm a' p.2) σ
-          have h2 := QEquiv.reindex (fun p : Bool × (Fin n → Bool) =>
-            (if p.1 then x * (a₀ * y) * c else c) * pfisterForm a' p.2) σ
+        have hmid : q7 (Sum.elim (x • q5 a') ((a₀ * y) • q5 a'))
+            (Sum.elim (c • q5 a') ((x * (a₀ * y) * c) • q5 a')) := by
+          have h1 := q7.reindex (fun p : Bool × (Fin n → Bool) =>
+            (if p.1 then a₀ * y else x) * q5 a' p.2) σ
+          have h2 := q7.reindex (fun p : Bool × (Fin n → Bool) =>
+            (if p.1 then x * (a₀ * y) * c else c) * q5 a' p.2) σ
           rw [hL] at h1; rw [hR] at h2
           exact h1.trans (hten.trans h2.symm)
-        have hxy_cancel : QEquiv ((x * (a₀ * y) * c) • pfisterForm a')
-            ((c * a₀) • pfisterForm a') := by
-          have heq1 : (x * (a₀ * y) * c) • pfisterForm a' =
-              (c * a₀) • (x • (y • pfisterForm a')) := by
+        have hxy_cancel : q7 ((x * (a₀ * y) * c) • q5 a')
+            ((c * a₀) • q5 a') := by
+          have heq1 : (x * (a₀ * y) * c) • q5 a' =
+              (c * a₀) • (x • (y • q5 a')) := by
             ext s; simp only [Pi.smul_apply, smul_eq_mul]; ring
           rw [heq1]
           exact ((hyq.scale x).trans hxq).scale (c * a₀)
-        have hleft : QEquiv (Sum.elim (pfisterForm a') (a₀ • pfisterForm a'))
-            (Sum.elim (x • pfisterForm a') ((a₀ * y) • pfisterForm a')) := by
-          refine QEquiv.sum hxq.symm ?_
-          have heq : (a₀ * y) • pfisterForm a' = a₀ • (y • pfisterForm a') := by
+        have hleft : q7 (Sum.elim (q5 a') (a₀ • q5 a'))
+            (Sum.elim (x • q5 a') ((a₀ * y) • q5 a')) := by
+          refine q7.sum hxq.symm ?_
+          have heq : (a₀ * y) • q5 a' = a₀ • (y • q5 a') := by
             ext s; simp [mul_assoc]
           rw [heq]; exact hyq.symm.scale a₀
-        have hright : QEquiv (Sum.elim (c • pfisterForm a') ((x * (a₀ * y) * c) • pfisterForm a'))
-            (c • Sum.elim (pfisterForm a') (a₀ • pfisterForm a')) := by
-          have heq : c • Sum.elim (pfisterForm a') (a₀ • pfisterForm a') =
-              Sum.elim (c • pfisterForm a') ((c * a₀) • pfisterForm a') := by
+        have hright : q7 (Sum.elim (c • q5 a') ((x * (a₀ * y) * c) • q5 a'))
+            (c • Sum.elim (q5 a') (a₀ • q5 a')) := by
+          have heq : c • Sum.elim (q5 a') (a₀ • q5 a') =
+              Sum.elim (c • q5 a') ((c * a₀) • q5 a') := by
             ext s; cases s <;> simp [mul_assoc]
           rw [heq]
-          exact QEquiv.sum (QEquiv.refl _) hxy_cancel
+          exact q7.sum (q7.refl _) hxy_cancel
         exact (hsplit.symm.trans (hleft.trans (hmid.trans (hright.trans (hsplit.scale c))))).symm
 
 /-- Pfister's pure-subform lemma: if `b₁ ≠ 0` is represented by the pure subform `φ'` of an
 `(n + 1)`-fold Pfister form `φ`, then `φ ≅ ⟨1, b₁⟩ ⊗ χ` for an `n`-fold Pfister form `χ`. -/
 private lemma pfister_pure_subform :
     ∀ {n : ℕ} {a : Fin (n + 1) → K} (_ha : ∀ i, a i ≠ 0) {b₁ : K} (_hb₁ : b₁ ≠ 0),
-      Represents (pfisterPure a) b₁ →
-      ∃ b : Fin n → K, (∀ i, b i ≠ 0) ∧ QEquiv (pfisterForm a) (pfisterForm (Fin.cons b₁ b))
+      Represents (q9 a) b₁ →
+      ∃ b : Fin n → K, (∀ i, b i ≠ 0) ∧ q7 (q5 a) (q5 (Fin.cons b₁ b))
   | 0, a, ha, b₁, hb₁, ⟨v, hv⟩ => by
     let s₁ : Fin 1 → Bool := fun _ => true
     have hs₁ : s₁ ≠ fun _ => false := by
@@ -535,9 +535,9 @@ private lemma pfister_pure_subform :
         subst hj; exact h0
     have hval : a 0 * (v ⟨s₁, hs₁⟩) ^ 2 = b₁ := by
       rw [← hv]
-      simp only [evalDiag]
+      simp only [q6]
       rw [Finset.sum_eq_single ⟨s₁, hs₁⟩]
-      · simp [pfisterPure, pfisterForm, s₁]
+      · simp [q9, q5, s₁]
       · intro s _ hs; exact (hs (huniq s)).elim
       · intro h; exact (h (Finset.mem_univ _)).elim
     let t := v ⟨s₁, hs₁⟩
@@ -553,14 +553,14 @@ private lemma pfister_pure_subform :
         left_inv := fun w => by ext s; cases hs : s 0 <;> simp [hs, ht]
         right_inv := fun w => by ext s; cases hs : s 0 <;> simp [hs, ht] }
     refine ⟨e, fun w => ?_⟩
-    simp only [evalDiag]
+    simp only [q6]
     refine Finset.sum_congr rfl fun s _ => ?_
     cases hs : s 0 with
     | false =>
-      simp [e, hs, pfisterForm]
+      simp [e, hs, q5]
     | true =>
       simp only [e, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, hs, ↓reduceIte,
-        pfisterForm, Fin.prod_univ_succ, Finset.univ_eq_empty, Finset.prod_empty, mul_one,
+        q5, Fin.prod_univ_succ, Finset.univ_eq_empty, Finset.prod_empty, mul_one,
         Fin.cons_zero]
       rw [← hval]
       change a 0 * t ^ 2 * (t⁻¹ * w s) ^ 2 = a 0 * w s ^ 2
@@ -596,66 +596,66 @@ private lemma pfister_pure_subform :
           | true =>
             simp only [↓reduceDIte, Sum.elim_inr]
             ext i; refine Fin.cases ?_ ?_ i <;> simp [h0, Fin.tail] }
-    have hcomp_p : pfisterPure a ∘ σp = Sum.elim (pfisterPure a') (a₀ • pfisterForm a') := by
+    have hcomp_p : q9 a ∘ σp = Sum.elim (q9 a') (a₀ • q5 a') := by
       ext x
       cases x with
       | inl s =>
-        simp [σp, pfisterPure, pfisterForm, ← haeq, Fin.prod_univ_succ]
+        simp [σp, q9, q5, ← haeq, Fin.prod_univ_succ]
       | inr s =>
-        simp [σp, pfisterPure, pfisterForm, ← haeq, Fin.prod_univ_succ]
-    have hpure_eq : QEquiv (Sum.elim (pfisterPure a') (a₀ • pfisterForm a')) (pfisterPure a) := by
-      rw [← hcomp_p]; exact QEquiv.reindex _ σp
+        simp [σp, q9, q5, ← haeq, Fin.prod_univ_succ]
+    have hpure_eq : q7 (Sum.elim (q9 a') (a₀ • q5 a')) (q9 a) := by
+      rw [← hcomp_p]; exact q7.reindex _ σp
     obtain ⟨w, hw⟩ := hpure_eq.represents_iff.mpr hrep
-    rw [evalDiag_sumElim, evalDiag_scale] at hw
-    let u := evalDiag (pfisterPure a') (fun s => w (Sum.inl s))
-    let v := evalDiag (pfisterForm a') (fun s => w (Sum.inr s))
+    rw [q13, q12] at hw
+    let u := q6 (q9 a') (fun s => w (Sum.inl s))
+    let v := q6 (q5 a') (fun s => w (Sum.inr s))
     have huv : u + a₀ * v = b₁ := hw
-    have hurep : Represents (pfisterPure a') u := ⟨_, rfl⟩
-    have hvrep : Represents (pfisterForm a') v := ⟨_, rfl⟩
-    have hsplit : QEquiv (Sum.elim (pfisterForm a') (a₀ • pfisterForm a')) (pfisterForm a) := by
-      rw [← haeq]; exact pfisterForm_cons_equiv a₀ a'
+    have hurep : Represents (q9 a') u := ⟨_, rfl⟩
+    have hvrep : Represents (q5 a') v := ⟨_, rfl⟩
+    have hsplit : q7 (Sum.elim (q5 a') (a₀ • q5 a')) (q5 a) := by
+      rw [← haeq]; exact q10 a₀ a'
     by_cases hu0 : u = 0
     · have hv0 : v ≠ 0 := by
         intro hv; rw [hu0, hv, mul_zero, add_zero] at huv; exact hb₁ huv.symm
       have hb1eq : b₁ = a₀ * v := by rw [hu0, zero_add] at huv; exact huv.symm
-      have hvq : QEquiv (v • pfisterForm a') (pfisterForm a') :=
-        pfister_multiplicative ha' hv0 hvrep
+      have hvq : q7 (v • q5 a') (q5 a') :=
+        q8 ha' hv0 hvrep
       refine ⟨a', ha', ?_⟩
-      have hscale : QEquiv (a₀ • pfisterForm a') (b₁ • pfisterForm a') := by
-        have heq : b₁ • pfisterForm a' = a₀ • (v • pfisterForm a') := by
+      have hscale : q7 (a₀ • q5 a') (b₁ • q5 a') := by
+        have heq : b₁ • q5 a' = a₀ • (v • q5 a') := by
           ext s; simp [hb1eq, mul_assoc]
         rw [heq]; exact hvq.symm.scale a₀
-      exact hsplit.symm.trans ((QEquiv.sum (QEquiv.refl _) hscale).trans
-        (pfisterForm_cons_equiv b₁ a'))
+      exact hsplit.symm.trans ((q7.sum (q7.refl _) hscale).trans
+        (q10 b₁ a'))
     · by_cases hv0 : v = 0
       · have hub : u = b₁ := by rw [hv0, mul_zero, add_zero] at huv; exact huv
         obtain ⟨c, hc, hcq⟩ := pfister_pure_subform ha' hb₁ (hub ▸ hurep)
         refine ⟨Fin.cons a₀ c, Fin.forall_fin_succ.mpr ⟨ha₀, hc⟩, ?_⟩
-        exact hsplit.symm.trans ((QEquiv.sum hcq (hcq.scale a₀)).trans
-          ((pfisterForm_cons_equiv a₀ (Fin.cons b₁ c)).trans
+        exact hsplit.symm.trans ((q7.sum hcq (hcq.scale a₀)).trans
+          ((q10 a₀ (Fin.cons b₁ c)).trans
             (pfisterForm_swap_first_two a₀ b₁ c)))
       · -- Both `u ≠ 0` and `v ≠ 0`
         obtain ⟨c, hc, hcq⟩ := pfister_pure_subform ha' hu0 hurep
-        have hvq : QEquiv (v • pfisterForm a') (pfisterForm a') :=
-          pfister_multiplicative ha' hv0 hvrep
+        have hvq : q7 (v • q5 a') (q5 a') :=
+          q8 ha' hv0 hvrep
         let d := a₀ * v
         have hd : d ≠ 0 := mul_ne_zero ha₀ hv0
         have hud : u * d ≠ 0 := mul_ne_zero hu0 hd
         refine ⟨Fin.cons (u * d) c, Fin.forall_fin_succ.mpr ⟨hud, hc⟩, ?_⟩
         -- `pfisterForm a ≅ pfisterForm (Fin.cons u c) ⊕ d • pfisterForm (Fin.cons u c)`
-        have hstep1 : QEquiv (pfisterForm a)
-            (Sum.elim (pfisterForm (Fin.cons u c)) (d • pfisterForm (Fin.cons u c))) := by
-          have hd_eq : QEquiv (a₀ • pfisterForm a') (d • pfisterForm (Fin.cons u c)) := by
-            have heq : d • pfisterForm a' = a₀ • (v • pfisterForm a') := by
+        have hstep1 : q7 (q5 a)
+            (Sum.elim (q5 (Fin.cons u c)) (d • q5 (Fin.cons u c))) := by
+          have hd_eq : q7 (a₀ • q5 a') (d • q5 (Fin.cons u c)) := by
+            have heq : d • q5 a' = a₀ • (v • q5 a') := by
               ext s; simp [d, mul_assoc]
             exact ((hvq.symm.scale a₀).trans (by rw [← heq]; exact hcq.scale d))
-          exact hsplit.symm.trans (QEquiv.sum hcq hd_eq)
+          exact hsplit.symm.trans (q7.sum hcq hd_eq)
         -- Express both sides as `4`-fold tensor over `pfisterForm c`
         let f₁ : Fin 4 → K := ![1, u, d, u * d]
         let f₂ : Fin 4 → K := ![1, b₁, u * d, b₁ * (u * d)]
-        have hf12 : QEquiv f₁ f₂ := by
+        have hf12 : q7 f₁ f₂ := by
           -- Swap middle two entries `u, d` via `binary_equiv` into `b₁, u * d * b₁`
-          have hbin : QEquiv (fun x : Bool => if x then d else u)
+          have hbin : q7 (fun x : Bool => if x then d else u)
               (fun x : Bool => if x then u * d * b₁ else b₁) := by
             simpa [d, huv] using binary_equiv (a := u) (b := d) (by rwa [show u + d = b₁ from huv])
           let σ₁ : Bool ⊕ Bool ≃ Fin 4 :=
@@ -684,11 +684,11 @@ private lemma pfister_pure_subform :
             ext s; cases s with
             | inl b => cases b <;> rfl
             | inr b => cases b <;> simp [f₂, σ₂, mul_comm]
-          have h1 := QEquiv.reindex f₁ σ₁
-          have h2 := QEquiv.reindex f₂ σ₂
+          have h1 := q7.reindex f₁ σ₁
+          have h2 := q7.reindex f₂ σ₂
           rw [hc1] at h1; rw [hc2] at h2
-          exact h1.symm.trans ((QEquiv.sum (QEquiv.refl _) hbin).trans h2)
-        have hten := hf12.tensor_right (pfisterForm c)
+          exact h1.symm.trans ((q7.sum (q7.refl _) hbin).trans h2)
+        have hten := hf12.tensor_right (q5 c)
         -- Identify `f₁ ⊗ pfisterForm c` with `pfisterForm (Fin.cons u c) ⊕ d • pfisterForm (Fin.cons u c)`
         let τ₁ : (Fin (n + 1) → Bool) ⊕ (Fin (n + 1) → Bool) ≃ Fin 4 × (Fin n → Bool) :=
           { toFun := Sum.elim
@@ -711,16 +711,16 @@ private lemma pfister_pure_subform :
                 · congr 1; ext i; refine Fin.cases ?_ ?_ i <;> simp [h0, Fin.tail]
             right_inv := fun ⟨i, s⟩ => by
               fin_cases i <;> simp [Fin.tail_cons] }
-        have hτ₁ : (fun p : Fin 4 × (Fin n → Bool) => f₁ p.1 * pfisterForm c p.2) ∘ τ₁ =
-            Sum.elim (pfisterForm (Fin.cons u c)) (d • pfisterForm (Fin.cons u c)) := by
+        have hτ₁ : (fun p : Fin 4 × (Fin n → Bool) => f₁ p.1 * q5 c p.2) ∘ τ₁ =
+            Sum.elim (q5 (Fin.cons u c)) (d • q5 (Fin.cons u c)) := by
           ext x
           cases x with
           | inl s =>
             cases h0 : s 0 <;>
-              simp [τ₁, f₁, pfisterForm, Fin.prod_univ_succ, h0, Fin.tail]
+              simp [τ₁, f₁, q5, Fin.prod_univ_succ, h0, Fin.tail]
           | inr s =>
             cases h0 : s 0 <;>
-              simp [τ₁, f₁, pfisterForm, Fin.prod_univ_succ, h0, Fin.tail] <;> ring
+              simp [τ₁, f₁, q5, Fin.prod_univ_succ, h0, Fin.tail] <;> ring
         -- Identify `f₂ ⊗ pfisterForm c` with `pfisterForm (Fin.cons b₁ (Fin.cons (u * d) c))`
         let τ₂ : (Fin (n + 2) → Bool) ≃ Fin 4 × (Fin n → Bool) :=
           { toFun := fun s =>
@@ -744,15 +744,15 @@ private lemma pfister_pure_subform :
                   simp [h0, h1, Fin.tail]
             right_inv := fun ⟨i, s⟩ => by
               fin_cases i <;> simp [Fin.tail_cons] }
-        have hτ₂ : (fun p : Fin 4 × (Fin n → Bool) => f₂ p.1 * pfisterForm c p.2) ∘ τ₂ =
-            pfisterForm (Fin.cons b₁ (Fin.cons (u * d) c)) := by
+        have hτ₂ : (fun p : Fin 4 × (Fin n → Bool) => f₂ p.1 * q5 c p.2) ∘ τ₂ =
+            q5 (Fin.cons b₁ (Fin.cons (u * d) c)) := by
           ext s
-          simp only [Function.comp_apply, pfisterForm, Fin.prod_univ_succ, Fin.cons_zero,
+          simp only [Function.comp_apply, q5, Fin.prod_univ_succ, Fin.cons_zero,
             Fin.cons_succ]
           cases h0 : s 0 <;> cases h1 : s 1 <;>
             simp [τ₂, f₂, h0, h1, Fin.tail] <;> ring
-        have hL := QEquiv.reindex (fun p : Fin 4 × (Fin n → Bool) => f₁ p.1 * pfisterForm c p.2) τ₁
-        have hR := QEquiv.reindex (fun p : Fin 4 × (Fin n → Bool) => f₂ p.1 * pfisterForm c p.2) τ₂
+        have hL := q7.reindex (fun p : Fin 4 × (Fin n → Bool) => f₁ p.1 * q5 c p.2) τ₁
+        have hR := q7.reindex (fun p : Fin 4 × (Fin n → Bool) => f₂ p.1 * q5 c p.2) τ₂
         rw [hτ₁] at hL; rw [hτ₂] at hR
         exact hstep1.trans (hL.trans (hten.trans hR.symm))
 
@@ -772,9 +772,9 @@ private theorem pfister_theorem_2 (n : ℕ)
     (ι : K →+* L) (I : L) (hI : I ^ 2 = -1)
     (hspan : ∀ z : L, ∃ x y : K, z = ι x + I * ι y)
     (hindep : ∀ x y : K, ι x + I * ι y = 0 → x = 0 ∧ y = 0)
-    (hiso : ∀ d : Fin (2 ^ n + 1) → L, Isotropic d) :
+    (hiso : ∀ d : Fin (2 ^ n + 1) → L, q19 d) :
     ∀ (k : ℕ) (a : Fin n → K), (∀ i, a i ≠ 0) →
-      ∀ b : K, b ≠ 0 → IsSumSqOfLength k b → Represents (pfisterForm a) b := by
+      ∀ b : K, b ≠ 0 → IsSumSqOfLength k b → Represents (q5 a) b := by
   have h1_add_sq_ne : ∀ x : K, 1 + x ^ 2 ≠ 0 := by
     intro x h0
     have hsum : (∑ i : Fin 2, (![1, x] i) ^ 2) = 0 := by
@@ -783,14 +783,14 @@ private theorem pfister_theorem_2 (n : ℕ)
     simp at this
   -- Part (a): `k = 2` (and `k = 1`)
   have hbase1 : ∀ (a : Fin n → K), (∀ i, a i ≠ 0) →
-      ∀ b : K, b ≠ 0 → IsSumSqOfLength 1 b → Represents (pfisterForm a) b := by
+      ∀ b : K, b ≠ 0 → IsSumSqOfLength 1 b → Represents (q5 a) b := by
     intro a _ b _ ⟨f, hf⟩
     simp only [Fin.sum_univ_one] at hf
-    obtain ⟨v, hv⟩ := pfisterForm_represents_one a
+    obtain ⟨v, hv⟩ := q18 a
     refine ⟨f 0 • v, ?_⟩
     rw [evalDiag_smul, hv, mul_one, hf, sq]
   have hbase2 : ∀ (a : Fin n → K), (∀ i, a i ≠ 0) →
-      ∀ b : K, b ≠ 0 → IsSumSqOfLength 2 b → Represents (pfisterForm a) b := by
+      ∀ b : K, b ≠ 0 → IsSumSqOfLength 2 b → Represents (q5 a) b := by
     intro a ha b hb ⟨f, hf⟩
     simp only [Fin.sum_univ_two] at hf
     let b₁ := f 0
@@ -798,21 +798,21 @@ private theorem pfister_theorem_2 (n : ℕ)
     have hbeq : b = b₁ ^ 2 + b₂ ^ 2 := by simpa [b₁, b₂, sq] using hf
     by_cases hb₂ : b₂ = 0
     · exact hbase1 a ha b hb ⟨fun _ => b₁, by simp [hbeq, hb₂, sq]⟩
-    by_cases hφ_iso : Isotropic (pfisterForm a)
-    · exact universal_of_isotropic (pfisterForm_nondeg ha) hφ_iso b
+    by_cases hφ_iso : q19 (q5 a)
+    · exact q20 (pfisterForm_nondeg ha) hφ_iso b
     -- Over `L = K(I)`, `ι ∘ pfisterForm a` represents `β = ι b₁ + I * ι b₂`
     let β : L := ι b₁ + I * ι b₂
-    have hrepL : Represents (ι ∘ pfisterForm a) β := by
-      by_cases hφL : Isotropic (ι ∘ pfisterForm a)
-      · exact universal_of_isotropic (fun s => by simp [pfisterForm_nondeg ha s]) hφL β
+    have hrepL : Represents (ι ∘ q5 a) β := by
+      by_cases hφL : q19 (ι ∘ q5 a)
+      · exact q20 (fun s => by simp [pfisterForm_nondeg ha s]) hφL β
       · apply represents_of_anisotropic_add hφL
         let e : (Fin n → Bool) ⊕ Unit ≃ Fin (2 ^ n + 1) :=
           (Equiv.sumCongr (Fintype.equivFinOfCardEq (by simp)) (Equiv.refl Unit)).trans
             (Equiv.sumCongr (Equiv.refl _) (Equiv.equivPUnit (Fin 1)).symm |>.trans
               finSumFinEquiv)
-        have htr : QEquiv (Sum.elim (ι ∘ pfisterForm a) (fun _ : Unit => -β))
-            ((Sum.elim (ι ∘ pfisterForm a) (fun _ : Unit => -β)) ∘ e.symm) :=
-          (QEquiv.reindex _ e.symm).symm
+        have htr : q7 (Sum.elim (ι ∘ q5 a) (fun _ : Unit => -β))
+            ((Sum.elim (ι ∘ q5 a) (fun _ : Unit => -β)) ∘ e.symm) :=
+          (q7.reindex _ e.symm).symm
         exact htr.isotropic_iff.mpr (hiso _)
     obtain ⟨w, hw⟩ := hrepL
     -- Express each `w s` in the `{1, β}` basis of `L` over `K`
@@ -833,32 +833,32 @@ private theorem pfister_theorem_2 (n : ℕ)
         _ = ι b₁ ^ 2 + 2 * ι b₁ * (I * ι b₂) + (-1) * ι b₂ ^ 2 := by rw [hI]
         _ = 2 * ι b₁ * (ι b₁ + I * ι b₂) - (ι b₁ ^ 2 + ι b₂ ^ 2) := by ring
     -- Expand `evalDiag (ι ∘ pfisterForm a) w = β`
-    have hexpand : ι (evalDiag (pfisterForm a) u - b * evalDiag (pfisterForm a) v) +
-        β * ι (2 * bilinDiag (pfisterForm a) u v + 2 * b₁ * evalDiag (pfisterForm a) v - 1) = 0 := by
-      have hcalc : evalDiag (ι ∘ pfisterForm a) w =
-          ι (evalDiag (pfisterForm a) u - b * evalDiag (pfisterForm a) v) +
-          β * ι (2 * bilinDiag (pfisterForm a) u v + 2 * b₁ * evalDiag (pfisterForm a) v) := by
-        simp only [evalDiag, bilinDiag, Function.comp_apply, map_sub, map_add, map_mul,
+    have hexpand : ι (q6 (q5 a) u - b * q6 (q5 a) v) +
+        β * ι (2 * q14 (q5 a) u v + 2 * b₁ * q6 (q5 a) v - 1) = 0 := by
+      have hcalc : q6 (ι ∘ q5 a) w =
+          ι (q6 (q5 a) u - b * q6 (q5 a) v) +
+          β * ι (2 * q14 (q5 a) u v + 2 * b₁ * q6 (q5 a) v) := by
+        simp only [q6, q14, Function.comp_apply, map_sub, map_add, map_mul,
           map_ofNat, map_sum, map_pow, mul_add, Finset.mul_sum]
         rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun s _ => ?_
         rw [huv s]
-        calc ι (pfisterForm a s) * (ι (u s) + β * ι (v s)) ^ 2
-            = ι (pfisterForm a s) * ι (u s) ^ 2 +
-              2 * ι (pfisterForm a s) * ι (u s) * ι (v s) * β +
-              ι (pfisterForm a s) * ι (v s) ^ 2 * β ^ 2 := by ring
-          _ = ι (pfisterForm a s) * ι (u s) ^ 2 +
-              2 * ι (pfisterForm a s) * ι (u s) * ι (v s) * β +
-              ι (pfisterForm a s) * ι (v s) ^ 2 * (ι (2 * b₁) * β - ι b) := by rw [hβsq]
-          _ = (ι (pfisterForm a s) * ι (u s) ^ 2 - ι b * (ι (pfisterForm a s) * ι (v s) ^ 2)) +
-              (β * (2 * (ι (pfisterForm a s) * ι (u s) * ι (v s))) +
-              β * (2 * ι b₁ * (ι (pfisterForm a s) * ι (v s) ^ 2))) := by
+        calc ι (q5 a s) * (ι (u s) + β * ι (v s)) ^ 2
+            = ι (q5 a s) * ι (u s) ^ 2 +
+              2 * ι (q5 a s) * ι (u s) * ι (v s) * β +
+              ι (q5 a s) * ι (v s) ^ 2 * β ^ 2 := by ring
+          _ = ι (q5 a s) * ι (u s) ^ 2 +
+              2 * ι (q5 a s) * ι (u s) * ι (v s) * β +
+              ι (q5 a s) * ι (v s) ^ 2 * (ι (2 * b₁) * β - ι b) := by rw [hβsq]
+          _ = (ι (q5 a s) * ι (u s) ^ 2 - ι b * (ι (q5 a s) * ι (v s) ^ 2)) +
+              (β * (2 * (ι (q5 a s) * ι (u s) * ι (v s))) +
+              β * (2 * ι b₁ * (ι (q5 a s) * ι (v s) ^ 2))) := by
                 simp only [map_mul, map_ofNat]; ring
-      have h1 : ι (evalDiag (pfisterForm a) u - b * evalDiag (pfisterForm a) v) +
-          β * ι (2 * bilinDiag (pfisterForm a) u v + 2 * b₁ * evalDiag (pfisterForm a) v) = β := by
+      have h1 : ι (q6 (q5 a) u - b * q6 (q5 a) v) +
+          β * ι (2 * q14 (q5 a) u v + 2 * b₁ * q6 (q5 a) v) = β := by
         rw [← hcalc, hw]
-      have h2 : ι (2 * bilinDiag (pfisterForm a) u v + 2 * b₁ * evalDiag (pfisterForm a) v - 1) =
-          ι (2 * bilinDiag (pfisterForm a) u v + 2 * b₁ * evalDiag (pfisterForm a) v) - 1 := by
+      have h2 : ι (2 * q14 (q5 a) u v + 2 * b₁ * q6 (q5 a) v - 1) =
+          ι (2 * q14 (q5 a) u v + 2 * b₁ * q6 (q5 a) v) - 1 := by
         rw [map_sub, map_one]
       rw [h2]
       linear_combination h1
@@ -872,21 +872,21 @@ private theorem pfister_theorem_2 (n : ℕ)
       have ht0 : t = 0 := (mul_eq_zero.mp h2).resolve_left hb₂
       exact ⟨by simpa [ht0] using h1, ht0⟩
     have hrel := (hβ_indep _ _ hexpand).1
-    have hrel' : evalDiag (pfisterForm a) u = b * evalDiag (pfisterForm a) v := sub_eq_zero.mp hrel
+    have hrel' : q6 (q5 a) u = b * q6 (q5 a) v := sub_eq_zero.mp hrel
     have hv_ne : v ≠ 0 := by
       intro hv0
       have h2 := (hβ_indep _ _ hexpand).2
-      have hb0 : bilinDiag (pfisterForm a) u v = 0 := by simp [bilinDiag, hv0]
-      have he0 : evalDiag (pfisterForm a) v = 0 := by simp [evalDiag, hv0]
+      have hb0 : q14 (q5 a) u v = 0 := by simp [q14, hv0]
+      have he0 : q6 (q5 a) v = 0 := by simp [q6, hv0]
       rw [hb0, he0] at h2
       norm_num at h2
-    have hφv_ne : evalDiag (pfisterForm a) v ≠ 0 := fun h0 => hφ_iso ⟨v, hv_ne, h0⟩
-    have hmult : QEquiv (evalDiag (pfisterForm a) v • pfisterForm a) (pfisterForm a) :=
-      pfister_multiplicative ha hφv_ne ⟨v, rfl⟩
-    have hrep_u : Represents (evalDiag (pfisterForm a) v • pfisterForm a)
-        (evalDiag (pfisterForm a) u) := hmult.represents_iff.mpr ⟨u, rfl⟩
+    have hφv_ne : q6 (q5 a) v ≠ 0 := fun h0 => hφ_iso ⟨v, hv_ne, h0⟩
+    have hmult : q7 (q6 (q5 a) v • q5 a) (q5 a) :=
+      q8 ha hφv_ne ⟨v, rfl⟩
+    have hrep_u : Represents (q6 (q5 a) v • q5 a)
+        (q6 (q5 a) u) := hmult.represents_iff.mpr ⟨u, rfl⟩
     obtain ⟨z, hz⟩ := hrep_u
-    rw [evalDiag_scale, hrel'] at hz
+    rw [q12, hrel'] at hz
     exact ⟨z, mul_left_cancel₀ hφv_ne (by linear_combination hz)⟩
   -- Part (b): induction on `k`
   intro k
@@ -901,8 +901,8 @@ private theorem pfister_theorem_2 (n : ℕ)
     · exact hbase1 a ha c hc ⟨f, hf⟩
     · exact hbase2 a ha c hc ⟨f, hf⟩
     · -- `k + 1 = k' + 3 ≥ 3`, so `k' + 2 ≥ 2`
-      by_cases hφ_iso : Isotropic (pfisterForm a)
-      · exact universal_of_isotropic (pfisterForm_nondeg ha) hφ_iso c
+      by_cases hφ_iso : q19 (q5 a)
+      · exact q20 (pfisterForm_nondeg ha) hφ_iso c
       rw [Fin.sum_univ_succ] at hf
       by_cases hf0 : f 0 = 0
       · rw [hf0, mul_zero, zero_add] at hf
@@ -918,7 +918,7 @@ private theorem pfister_theorem_2 (n : ℕ)
         congr 1
         refine Finset.sum_congr rfl fun i _ => by ring
       have hc'ne : c' ≠ 0 := mul_ne_zero (pow_ne_zero 2 (inv_ne_zero hf0)) hc
-      have hscale_back : Represents (pfisterForm a) c' → Represents (pfisterForm a) c := by
+      have hscale_back : Represents (q5 a) c' → Represents (q5 a) c := by
         rintro ⟨v, hv⟩
         refine ⟨f 0 • v, ?_⟩
         rw [evalDiag_smul, hv]
@@ -927,14 +927,14 @@ private theorem pfister_theorem_2 (n : ℕ)
       apply hscale_back
       by_cases hb0 : b = 0
       · rw [hc'eq, hb0, add_zero]
-        exact pfisterForm_represents_one a
+        exact q18 a
       -- By IH, `pfisterForm a` represents `b`
-      have hrep_b : Represents (pfisterForm a) b := ih a ha b hb0 ⟨g, rfl⟩
+      have hrep_b : Represents (q5 a) b := ih a ha b hb0 ⟨g, rfl⟩
       obtain ⟨w, hw⟩ := (pfisterForm_split_pure a).represents_iff.mpr hrep_b
-      rw [evalDiag_sumElim] at hw
-      simp only [evalDiag, Finset.univ_unique, Finset.sum_singleton, one_mul] at hw
+      rw [q13] at hw
+      simp only [q6, Finset.univ_unique, Finset.sum_singleton, one_mul] at hw
       let b₀ := w (Sum.inl ())
-      let b₂ := evalDiag (pfisterPure a) (fun s => w (Sum.inr s))
+      let b₂ := q6 (q9 a) (fun s => w (Sum.inr s))
       have hbeq : b₀ ^ 2 + b₂ = b := hw
       by_cases hb₂ : b₂ = 0
       · have hc'2 : IsSumSqOfLength 2 c' :=
@@ -947,7 +947,7 @@ private theorem pfister_theorem_2 (n : ℕ)
         · simpa using neg_ne_zero.mpr hc'ne
         · intro j; simpa using ha j
       -- Show `pfisterPure (Fin.cons (-c') a)` represents `b₂ - c' = -(1 + b₀ ^ 2)`
-      have hpure_rep : Represents (pfisterPure (Fin.cons (-c') a)) (-(1 + b₀ ^ 2)) := by
+      have hpure_rep : Represents (q9 (Fin.cons (-c') a)) (-(1 + b₀ ^ 2)) := by
         let v : {s : Fin (n + 1) → Bool // s ≠ fun _ => false} → K := fun s =>
           if h0 : s.1 0 then
             if Fin.tail s.1 = fun _ => false then 1 else 0
@@ -982,16 +982,16 @@ private theorem pfister_theorem_2 (n : ℕ)
               | true =>
                 simp only [↓reduceDIte, Sum.elim_inr]
                 ext i; refine Fin.cases ?_ ?_ i <;> simp [h0, Fin.tail] }
-        rw [evalDiag, ← Equiv.sum_comp σp, Fintype.sum_sum_type]
+        rw [q6, ← Equiv.sum_comp σp, Fintype.sum_sum_type]
         have hleft : ∑ s : {s : Fin n → Bool // s ≠ fun _ => false},
-            pfisterPure (Fin.cons (-c') a) (σp (Sum.inl s)) * (v (σp (Sum.inl s))) ^ 2 = b₂ := by
-          dsimp only [b₂, evalDiag]
+            q9 (Fin.cons (-c') a) (σp (Sum.inl s)) * (v (σp (Sum.inl s))) ^ 2 = b₂ := by
+          dsimp only [b₂, q6]
           refine Finset.sum_congr rfl fun s _ => ?_
-          simp [σp, v, pfisterPure, pfisterForm, Fin.prod_univ_succ, Fin.tail_cons]
+          simp [σp, v, q9, q5, Fin.prod_univ_succ, Fin.tail_cons]
         have hright : ∑ s : Fin n → Bool,
-            pfisterPure (Fin.cons (-c') a) (σp (Sum.inr s)) * (v (σp (Sum.inr s))) ^ 2 = -c' := by
+            q9 (Fin.cons (-c') a) (σp (Sum.inr s)) * (v (σp (Sum.inr s))) ^ 2 = -c' := by
           rw [Finset.sum_eq_single (fun _ : Fin n => false)]
-          · simp [σp, v, pfisterPure, pfisterForm, Fin.prod_univ_succ, Fin.tail_cons]
+          · simp [σp, v, q9, q5, Fin.prod_univ_succ, Fin.tail_cons]
           · intro s _ hs
             simp [σp, v, Fin.tail_cons, hs]
           · intro h; exact (h (Finset.mem_univ _)).elim
@@ -1001,31 +1001,31 @@ private theorem pfister_theorem_2 (n : ℕ)
       have hneg_ne : -(1 + b₀ ^ 2) ≠ 0 := neg_ne_zero.mpr (h1_add_sq_ne b₀)
       obtain ⟨d, hd, hψ_eq⟩ := pfister_pure_subform hψ_ha hneg_ne hpure_rep
       -- Apply `k = 2` to `χ = pfisterForm d` and `1 + b₀ ^ 2`
-      have hχ_rep : Represents (pfisterForm d) (1 + b₀ ^ 2) :=
+      have hχ_rep : Represents (q5 d) (1 + b₀ ^ 2) :=
         hbase2 d hd (1 + b₀ ^ 2) (h1_add_sq_ne b₀)
           ⟨![1, b₀], by simp [Fin.sum_univ_two, sq]⟩
       -- Hence `pfisterForm (Fin.cons (-(1 + b₀ ^ 2)) d)` is isotropic!
-      have hχ_iso : Isotropic (pfisterForm (Fin.cons (-(1 + b₀ ^ 2)) d)) := by
-        rw [← (pfisterForm_cons_equiv (-(1 + b₀ ^ 2)) d).isotropic_iff]
+      have hχ_iso : q19 (q5 (Fin.cons (-(1 + b₀ ^ 2)) d)) := by
+        rw [← (q10 (-(1 + b₀ ^ 2)) d).isotropic_iff]
         obtain ⟨u₁, hu₁⟩ := hχ_rep
-        obtain ⟨u₂, hu₂⟩ := pfisterForm_represents_one d
+        obtain ⟨u₂, hu₂⟩ := q18 d
         refine ⟨Sum.elim u₁ u₂, ?_, ?_⟩
         · intro h0
           have hu₂0 : u₂ = 0 := funext fun s => congrFun h0 (Sum.inr s)
           rw [hu₂0] at hu₂
-          simp [evalDiag] at hu₂
-        · rw [evalDiag_sumElim, evalDiag_scale]
+          simp [q6] at hu₂
+        · rw [q13, q12]
           simp only [Sum.elim_inl, Sum.elim_inr, hu₁, hu₂]
           ring
       -- Therefore `ψ = pfisterForm (Fin.cons (-c') a)` is isotropic!
-      have hψ_iso : Isotropic (Sum.elim (pfisterForm a) ((-c') • pfisterForm a)) :=
-        (pfisterForm_cons_equiv (-c') a).isotropic_iff.mpr (hψ_eq.isotropic_iff.mpr hχ_iso)
+      have hψ_iso : q19 (Sum.elim (q5 a) ((-c') • q5 a)) :=
+        (q10 (-c') a).isotropic_iff.mpr (hψ_eq.isotropic_iff.mpr hχ_iso)
       obtain ⟨z, hz0, hz⟩ := hψ_iso
-      rw [evalDiag_sumElim, evalDiag_scale] at hz
+      rw [q13, q12] at hz
       let u_vec : (Fin n → Bool) → K := fun s => z (Sum.inl s)
       let v_vec : (Fin n → Bool) → K := fun s => z (Sum.inr s)
-      have hrel : evalDiag (pfisterForm a) u_vec = c' * evalDiag (pfisterForm a) v_vec := by
-        change evalDiag (pfisterForm a) u_vec + (-c') * evalDiag (pfisterForm a) v_vec = 0 at hz
+      have hrel : q6 (q5 a) u_vec = c' * q6 (q5 a) v_vec := by
+        change q6 (q5 a) u_vec + (-c') * q6 (q5 a) v_vec = 0 at hz
         linear_combination hz
       have hv_ne : v_vec ≠ 0 := by
         intro hv0
@@ -1035,12 +1035,12 @@ private theorem pfister_theorem_2 (n : ℕ)
           apply hz0; ext s; cases s with
           | inl a => exact congrFun hu0 a
           | inr a => exact congrFun hv0 a
-        · rw [hrel, show evalDiag (pfisterForm a) v_vec = 0 by simp [evalDiag, hv0], mul_zero]
-      have hφv_ne : evalDiag (pfisterForm a) v_vec ≠ 0 := fun h0 => hφ_iso ⟨v_vec, hv_ne, h0⟩
-      have hmult : QEquiv (evalDiag (pfisterForm a) v_vec • pfisterForm a) (pfisterForm a) :=
-        pfister_multiplicative ha hφv_ne ⟨v_vec, rfl⟩
+        · rw [hrel, show q6 (q5 a) v_vec = 0 by simp [q6, hv0], mul_zero]
+      have hφv_ne : q6 (q5 a) v_vec ≠ 0 := fun h0 => hφ_iso ⟨v_vec, hv_ne, h0⟩
+      have hmult : q7 (q6 (q5 a) v_vec • q5 a) (q5 a) :=
+        q8 ha hφv_ne ⟨v_vec, rfl⟩
       obtain ⟨y, hy⟩ := hmult.represents_iff.mpr ⟨u_vec, rfl⟩
-      rw [evalDiag_scale, hrel] at hy
+      rw [q12, hrel] at hy
       exact ⟨y, mul_left_cancel₀ hφv_ne (by linear_combination hy)⟩
 
 end PfisterTheorem2
@@ -1252,7 +1252,7 @@ private lemma clear_denom_ratFunc {K : Type*} [Field K] {r m : ℕ}
       simp [MvPolynomial.coeff_monomial, hne]
     simp [hP0, hQ0]
 
-private lemma poly_coeff_isHomogeneous_mul {σ K : Type*} [CommSemiring K]
+private lemma q15 {σ K : Type*} [CommSemiring K]
     {f g : Polynomial (MvPolynomial σ K)} {d₁ d₂ : ℕ}
     (hf : ∀ ℓ, (f.coeff ℓ).IsHomogeneous d₁) (hg : ∀ ℓ, (g.coeff ℓ).IsHomogeneous d₂) :
     ∀ ℓ, ((f * g).coeff ℓ).IsHomogeneous (d₁ + d₂) := by
@@ -1260,7 +1260,7 @@ private lemma poly_coeff_isHomogeneous_mul {σ K : Type*} [CommSemiring K]
   rw [Polynomial.coeff_mul]
   exact MvPolynomial.IsHomogeneous.sum _ _ _ fun p _ => (hf p.1).mul (hg p.2)
 
-private lemma poly_coeff_isHomogeneous_pow {σ K : Type*} [CommSemiring K]
+private lemma q21 {σ K : Type*} [CommSemiring K]
     {f : Polynomial (MvPolynomial σ K)} {d : ℕ}
     (hf : ∀ ℓ, (f.coeff ℓ).IsHomogeneous d) :
     ∀ t ℓ, ((f ^ t).coeff ℓ).IsHomogeneous (t * d)
@@ -1271,7 +1271,7 @@ private lemma poly_coeff_isHomogeneous_pow {σ K : Type*} [CommSemiring K]
     · exact MvPolynomial.isHomogeneous_zero σ K 0
   | t + 1, ℓ => by
     rw [pow_succ, Nat.succ_mul]
-    exact poly_coeff_isHomogeneous_mul (poly_coeff_isHomogeneous_pow hf t) hf ℓ
+    exact q15 (q21 hf t) hf ℓ
 
 private lemma poly_coeff_isHomogeneous_prod {α σ K : Type*} [CommSemiring K]
     (S : Finset α) (f : α → Polynomial (MvPolynomial σ K)) (e : α → ℕ)
@@ -1287,8 +1287,8 @@ private lemma poly_coeff_isHomogeneous_prod {α σ K : Type*} [CommSemiring K]
   | insert a S ha ih =>
     intro ℓ
     rw [Finset.prod_insert ha, Finset.sum_insert ha]
-    have hpow := poly_coeff_isHomogeneous_pow (hf a) (e a)
-    simpa [mul_one] using poly_coeff_isHomogeneous_mul hpow ih ℓ
+    have hpow := q21 (hf a) (e a)
+    simpa [mul_one] using q15 hpow ih ℓ
 
 /-- Inductive step of Tsen-Lang: `IsCiField n K → IsCiField (n + 1) (RatFunc K)`. -/
 private lemma isCiField_ratFunc {n : ℕ} {K : Type*} [Field K] (hK : IsCiField n K) :
@@ -1376,7 +1376,7 @@ private lemma isCiField_ratFunc {n : ℕ} {K : Type*} [Field K] (hK : IsCiField 
       simp [liftC, MvPolynomial.isHomogeneous_C]
     have hprod := poly_coeff_isHomogeneous_prod Finset.univ Y μ hY_hom
     rw [hdeg_μ] at hprod
-    simpa [zero_add] using poly_coeff_isHomogeneous_mul hC0 hprod ℓ
+    simpa [zero_add] using q15 hC0 hprod ℓ
   have hRpoly_deg : ∀ j, (Rpoly j).natDegree ≤ d * s + e := by
     intro j
     have hQsum : Q j = ∑ μ ∈ (Q j).support, MvPolynomial.monomial μ ((Q j).coeff μ) :=
@@ -1662,7 +1662,7 @@ private noncomputable def mvRatFuncSuccEquiv (n : ℕ) (K : Type*) [Field K] :
   exact RingEquiv.ofBijective φ ⟨hφ_inj, hφ_surj⟩
 
 /-- Tsen-Lang theorem: `MvRatFunc (Fin n) ℂ` is a `C_n` field for every `n : ℕ`. -/
-private theorem isCiField_mvRatFunc_complex : ∀ n : ℕ, IsCiField n (MvRatFunc (Fin n) ℂ)
+private theorem q22 : ∀ n : ℕ, IsCiField n (MvRatFunc (Fin n) ℂ)
   | 0 => by
     let e0 : MvPolynomial (Fin 0) ℂ ≃+* ℂ := MvPolynomial.isEmptyRingEquiv ℂ (Fin 0)
     let φ : MvRatFunc (Fin 0) ℂ →+* ℂ :=
@@ -1675,11 +1675,11 @@ private theorem isCiField_mvRatFunc_complex : ∀ n : ℕ, IsCiField n (MvRatFun
     exact isCiField_transfer e.symm isCiField_zero_complex
   | n + 1 =>
     isCiField_transfer (mvRatFuncSuccEquiv n ℂ).symm
-      (isCiField_ratFunc (isCiField_mvRatFunc_complex n))
+      (isCiField_ratFunc (q22 n))
 
 /-- Every `(2 ^ n + 1)`-dimensional diagonal quadratic form over a `C_n` field is isotropic. -/
 private lemma isotropic_of_isCiField {n : ℕ} {K : Type*} [Field K] (hK : IsCiField n K)
-    (d : Fin (2 ^ n + 1) → K) : Isotropic d := by
+    (d : Fin (2 ^ n + 1) → K) : q19 d := by
   let Q : MvPolynomial (Fin (2 ^ n + 1)) K :=
     ∑ i : Fin (2 ^ n + 1), MvPolynomial.C (d i) * MvPolynomial.X i ^ 2
   have hQ_hom : Q.IsHomogeneous 2 := by
@@ -1693,7 +1693,7 @@ private lemma isotropic_of_isCiField {n : ℕ} {K : Type*} [Field K] (hK : IsCiF
   obtain ⟨x, hx0, hx⟩ := hK 1 (2 ^ n + 1) 2 (by norm_num) hlt (fun _ => Q) (fun _ => hQ_hom)
   refine ⟨x, hx0, ?_⟩
   have h0 := hx 0
-  simpa [Q, evalDiag] using h0
+  simpa [Q, q6] using h0
 
 end TsenLang
 
@@ -1716,7 +1716,7 @@ private lemma real_poly_eq_zero_of_eval_eq_zero (p : ℝ[X]) (h : ∀ x : ℝ, p
     (Multiset.toFinset_card_le _).trans (Polynomial.card_roots' p)
   omega
 
-private lemma mvPoly_real_eq_zero_of_eval_eq_zero :
+private lemma q17 :
     ∀ {k : ℕ} (p : MvPolynomial (Fin k) ℝ), (∀ x : Fin k → ℝ, MvPolynomial.eval x p = 0) → p = 0
   | 0, p, h => by
     have h0 := h Fin.elim0
@@ -1735,7 +1735,7 @@ private lemma mvPoly_real_eq_zero_of_eval_eq_zero :
     have hq0 : q = 0 := by
       refine Polynomial.ext fun d => ?_
       rw [Polynomial.coeff_zero]
-      apply mvPoly_real_eq_zero_of_eval_eq_zero (q.coeff d)
+      apply q17 (q.coeff d)
       intro y
       let r : ℝ[X] := q.map (MvPolynomial.eval y)
       have hr : ∀ t : ℝ, r.eval t = 0 := by
@@ -1804,7 +1804,7 @@ private lemma mvRatFunc_real_formally_real (n : ℕ) (m : ℕ)
     rw [map_pow, ← hp i, mul_pow]
   intro i
   have hpi0 : p i = 0 := by
-    apply mvPoly_real_eq_zero_of_eval_eq_zero
+    apply q17
     intro x
     have hx : ∑ j : Fin m, (MvPolynomial.eval x (p j)) ^ 2 = 0 := by
       have := congrArg (MvPolynomial.eval x) hsum_poly
@@ -1818,7 +1818,7 @@ private lemma mvRatFunc_real_formally_real (n : ℕ) (m : ℕ)
   exact (mul_eq_zero.mp hdv).resolve_left hd_ne
 
 /-- Canonical embedding `MvRatFunc (Fin n) ℝ →+* MvRatFunc (Fin n) ℂ`. -/
-private noncomputable def realToComplexRat (n : ℕ) :
+private noncomputable def q11 (n : ℕ) :
     MvRatFunc (Fin n) ℝ →+* MvRatFunc (Fin n) ℂ :=
   IsLocalization.lift (M := nonZeroDivisors (MvPolynomial (Fin n) ℝ))
     (g := (algebraMap (MvPolynomial (Fin n) ℂ) (MvRatFunc (Fin n) ℂ)).comp
@@ -1840,14 +1840,14 @@ private lemma ratI_sq (n : ℕ) : ratI n ^ 2 = -1 := by
   dsimp only [ratI]
   rw [← map_pow, ← map_pow, Complex.I_sq, map_neg, map_one, map_neg, map_one]
 
-private lemma realToComplexRat_algebraMap (n : ℕ) (p : MvPolynomial (Fin n) ℝ) :
-    realToComplexRat n (algebraMap _ _ p) =
+private lemma q16 (n : ℕ) (p : MvPolynomial (Fin n) ℝ) :
+    q11 n (algebraMap _ _ p) =
       algebraMap (MvPolynomial (Fin n) ℂ) (MvRatFunc (Fin n) ℂ)
         (MvPolynomial.map (algebraMap ℝ ℂ) p) :=
   IsLocalization.lift_eq _ p
 
 private lemma realToComplexRat_indep (n : ℕ) (x y : MvRatFunc (Fin n) ℝ)
-    (h : realToComplexRat n x + ratI n * realToComplexRat n y = 0) : x = 0 ∧ y = 0 := by
+    (h : q11 n x + ratI n * q11 n y = 0) : x = 0 ∧ y = 0 := by
   obtain ⟨d, p, hd, hp⟩ := clear_denom_tuple ![x, y]
   have hinjR : Function.Injective (algebraMap (MvPolynomial (Fin n) ℝ) (MvRatFunc (Fin n) ℝ)) :=
     IsFractionRing.injective (MvPolynomial (Fin n) ℝ) (MvRatFunc (Fin n) ℝ)
@@ -1856,11 +1856,11 @@ private lemma realToComplexRat_indep (n : ℕ) (x y : MvRatFunc (Fin n) ℝ)
   have hx := hp 0
   have hy := hp 1
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hx hy
-  have hmul : realToComplexRat n (algebraMap _ _ d * x) +
-      ratI n * realToComplexRat n (algebraMap _ _ d * y) = 0 := by
+  have hmul : q11 n (algebraMap _ _ d * x) +
+      ratI n * q11 n (algebraMap _ _ d * y) = 0 := by
     rw [map_mul, map_mul]
-    linear_combination realToComplexRat n (algebraMap _ _ d) * h
-  rw [hx, hy, realToComplexRat_algebraMap, realToComplexRat_algebraMap] at hmul
+    linear_combination q11 n (algebraMap _ _ d) * h
+  rw [hx, hy, q16, q16] at hmul
   dsimp only [ratI] at hmul
   rw [← map_mul, ← map_add] at hmul
   have hpoly0 : MvPolynomial.map (algebraMap ℝ ℂ) (p 0) +
@@ -1921,7 +1921,7 @@ private lemma mvPoly_complex_decomp {n : ℕ} (p : MvPolynomial (Fin n) ℂ) :
   apply Complex.ext <;> simp
 
 private lemma realToComplexRat_span (n : ℕ) (z : MvRatFunc (Fin n) ℂ) :
-    ∃ x y : MvRatFunc (Fin n) ℝ, z = realToComplexRat n x + ratI n * realToComplexRat n y := by
+    ∃ x y : MvRatFunc (Fin n) ℝ, z = q11 n x + ratI n * q11 n y := by
   obtain ⟨⟨p, q⟩, rfl⟩ :=
     IsLocalization.mk'_surjective (nonZeroDivisors (MvPolynomial (Fin n) ℂ)) z
   let conj : MvPolynomial (Fin n) ℂ →+* MvPolynomial (Fin n) ℂ :=
@@ -1957,7 +1957,7 @@ private lemma realToComplexRat_span (n : ℕ) (z : MvRatFunc (Fin n) ℂ) :
   refine ⟨rx, ry, ?_⟩
   dsimp only
   rw [mk'_eq_div_field]
-  simp only [rx, ry, map_div₀, realToComplexRat_algebraMap]
+  simp only [rx, ry, map_div₀, q16]
   dsimp only [ratI]
   rw [← hdenom_eq]
   have hinjC : Function.Injective (algebraMap (MvPolynomial (Fin n) ℂ) (MvRatFunc (Fin n) ℂ)) :=
@@ -2006,17 +2006,17 @@ theorem OMA.solution :
   obtain ⟨k, hk⟩ := PfisterUpperBound.isSumSq_exists_length ha
   have hrep := PfisterUpperBound.pfister_theorem_2 n
     (PfisterUpperBound.mvRatFunc_real_formally_real n)
-    (PfisterUpperBound.realToComplexRat n)
+    (PfisterUpperBound.q11 n)
     (PfisterUpperBound.ratI n)
     (PfisterUpperBound.ratI_sq n)
     (PfisterUpperBound.realToComplexRat_span n)
     (PfisterUpperBound.realToComplexRat_indep n)
-    (PfisterUpperBound.isotropic_of_isCiField (PfisterUpperBound.isCiField_mvRatFunc_complex n))
+    (PfisterUpperBound.isotropic_of_isCiField (PfisterUpperBound.q22 n))
     k (fun _ => 1) (fun _ => one_ne_zero) a ha0 hk
   obtain ⟨v, hv⟩ := hrep
   let e : Fin (2 ^ n) ≃ (Fin n → Bool) := (Fintype.equivFinOfCardEq (by simp)).symm
   refine ⟨fun i => v (e i), ?_⟩
   rw [← hv]
-  simp only [PfisterUpperBound.evalDiag, PfisterUpperBound.pfisterForm, ite_self,
+  simp only [PfisterUpperBound.q6, PfisterUpperBound.q5, ite_self,
     Finset.prod_const_one, one_mul, sq]
   exact (Equiv.sum_comp e (fun s => v s * v s)).symm

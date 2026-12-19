@@ -16,19 +16,19 @@ namespace Erd69Divisor
 
 open Finset
 
-noncomputable def roughSquarefreeSupport (y : ℝ) (U : ℕ) : Finset ℕ := by
+noncomputable def q0 (y : ℝ) (U : ℕ) : Finset ℕ := by
   classical
   exact (Icc 1 U).filter (fun j => Squarefree j ∧ ∀ p ∈ j.primeFactors, y < (p : ℝ))
 
-lemma mem_roughSquarefreeSupport (y : ℝ) (U j : ℕ) :
-    j ∈ roughSquarefreeSupport y U ↔
+lemma q1 (y : ℝ) (U j : ℕ) :
+    j ∈ q0 y U ↔
       (1 ≤ j ∧ j ≤ U) ∧ Squarefree j ∧ ∀ p ∈ j.primeFactors, y < (p : ℝ) := by
   classical
-  simp only [roughSquarefreeSupport, mem_filter, mem_Icc]
+  simp only [q0, mem_filter, mem_Icc]
 
-lemma prime_count_transform_divisor (y δ : ℝ) (U k : ℕ) (hk : 0 < k) (hkU : k ≤ U) :
+lemma q12 (y δ : ℝ) (U k : ℕ) (hk : 0 < k) (hkU : k ≤ U) :
     (1 - δ) ^ (k.primeFactors.filter (fun p : ℕ => y < (p : ℝ))).card =
-      ∑ j ∈ roughSquarefreeSupport y U, if j ∣ k then (-δ) ^ j.primeFactors.card else 0 := by
+      ∑ j ∈ q0 y U, if j ∣ k then (-δ) ^ j.primeFactors.card else 0 := by
   classical
   let S := k.primeFactors.filter (fun p : ℕ => y < (p : ℝ))
   have hpower : (1 - δ) ^ S.card = ∑ s ∈ S.powerset, (-δ) ^ s.card := by
@@ -41,7 +41,7 @@ lemma prime_count_transform_divisor (y δ : ℝ) (U k : ℕ) (hk : 0 < k) (hkU :
   have hpf (s : Finset ℕ) (hs : s ∈ S.powerset) :
       (∏ p ∈ s, p).primeFactors = s := Nat.primeFactors_prod (hprime s hs)
   change (1 - δ) ^ S.card = _
-  rw [hpower, ← Finset.sum_filter (s := roughSquarefreeSupport y U)
+  rw [hpower, ← Finset.sum_filter (s := q0 y U)
     (fun j => j ∣ k) (fun j => (-δ) ^ j.primeFactors.card)]
   refine Finset.sum_bij' (fun s _ => ∏ p ∈ s, p) (fun j _ => j.primeFactors)
     ?_ ?_ ?_ ?_ ?_
@@ -54,33 +54,33 @@ lemma prime_count_transform_divisor (y δ : ℝ) (U k : ℕ) (hk : 0 < k) (hkU :
         exact Nat.coprime_iff_isRelPrime.mp ((Nat.coprime_primes (hprime s hs p hp)
           (hprime s hs q hq)).mpr hpq)
       · exact fun p hp => (hprime s hs p hp).squarefree
-    refine mem_filter.mpr ⟨(mem_roughSquarefreeSupport y U _).mpr
+    refine mem_filter.mpr ⟨(q1 y U _).mpr
       ⟨⟨Nat.pos_of_ne_zero hsq.ne_zero, (Nat.le_of_dvd hk hdvd).trans hkU⟩, hsq, ?_⟩, hdvd⟩
     rw [hpf s hs]
     exact fun p hp => (mem_filter.mp (mem_powerset.mp hs hp)).2
   · intro j hj
     obtain ⟨hj, hjk⟩ := mem_filter.mp hj
-    have hrough := ((mem_roughSquarefreeSupport _ _ _).mp hj).2.2
+    have hrough := ((q1 _ _ _).mp hj).2.2
     exact mem_powerset.mpr fun p hp =>
       mem_filter.mpr ⟨Nat.primeFactors_mono hjk hk.ne' hp, hrough p hp⟩
   · exact hpf
   · intro j hj
     exact Nat.prod_primeFactors_of_squarefree
-      ((mem_roughSquarefreeSupport _ _ _).mp (mem_filter.mp hj).1).2.1
+      ((q1 _ _ _).mp (mem_filter.mp hj).1).2.1
   · intro s hs
     rw [hpf s hs]
 
-lemma sum_prime_count_transform_divisor {α : Type*} (y δ : ℝ) (U : ℕ)
+lemma q6 {α : Type*} (y δ : ℝ) (U : ℕ)
     (A : Finset α) (k : α → ℕ) (hk : ∀ a ∈ A, 0 < k a) (hkU : ∀ a ∈ A, k a ≤ U) :
     (∑ a ∈ A, (1 - δ) ^ ((k a).primeFactors.filter (fun p : ℕ => y < (p : ℝ))).card) =
-      ∑ j ∈ roughSquarefreeSupport y U,
+      ∑ j ∈ q0 y U,
         (-δ) ^ j.primeFactors.card * ((A.filter (fun a => j ∣ k a)).card : ℝ) := by
   classical
   calc
-    _ = ∑ a ∈ A, ∑ j ∈ roughSquarefreeSupport y U,
+    _ = ∑ a ∈ A, ∑ j ∈ q0 y U,
         if j ∣ k a then (-δ) ^ j.primeFactors.card else 0 :=
-      sum_congr rfl (fun a ha => prime_count_transform_divisor y δ U (k a) (hk a ha) (hkU a ha))
-    _ = ∑ j ∈ roughSquarefreeSupport y U, ∑ a ∈ A,
+      sum_congr rfl (fun a ha => q12 y δ U (k a) (hk a ha) (hkU a ha))
+    _ = ∑ j ∈ q0 y U, ∑ a ∈ A,
         if j ∣ k a then (-δ) ^ j.primeFactors.card else 0 := Finset.sum_comm
     _ = _ := by
       apply Finset.sum_congr rfl
@@ -88,18 +88,18 @@ lemma sum_prime_count_transform_divisor {α : Type*} (y δ : ℝ) (U : ℕ)
       rw [← Finset.sum_filter (s := A) (fun a => j ∣ k a) (fun _ => (-δ) ^ j.primeFactors.card),
         Finset.sum_const, nsmul_eq_mul, mul_comm]
 
-lemma transform_weighted_error {α : Type*} (y δ : ℝ) (U : ℕ) (A : Finset α) (k : α → ℕ)
+lemma q5 {α : Type*} (y δ : ℝ) (U : ℕ) (A : Finset α) (k : α → ℕ)
     (hk : ∀ a ∈ A, 0 < k a) (hkU : ∀ a ∈ A, k a ≤ U)
     (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) (ρ : ℕ → ℝ) (E : ℝ)
-    (herr : ∀ j ∈ roughSquarefreeSupport y U,
+    (herr : ∀ j ∈ q0 y U,
         |((A.filter (fun a => j ∣ k a)).card : ℝ) - ρ j| ≤ E) :
     |(∑ a ∈ A, (1 - δ) ^ ((k a).primeFactors.filter (fun p : ℕ => y < (p : ℝ))).card) -
-      ∑ j ∈ roughSquarefreeSupport y U, (-δ) ^ j.primeFactors.card * ρ j| ≤
-      ((roughSquarefreeSupport y U).card : ℝ) * E := by
-  rw [sum_prime_count_transform_divisor y δ U A k hk hkU, ← Finset.sum_sub_distrib]
+      ∑ j ∈ q0 y U, (-δ) ^ j.primeFactors.card * ρ j| ≤
+      ((q0 y U).card : ℝ) * E := by
+  rw [q6 y δ U A k hk hkU, ← Finset.sum_sub_distrib]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
   calc
-    _ ≤ ∑ _j ∈ roughSquarefreeSupport y U, E := by
+    _ ≤ ∑ _j ∈ q0 y U, E := by
       apply Finset.sum_le_sum
       intro j hj
       rw [← mul_sub, abs_mul]
@@ -110,18 +110,18 @@ lemma transform_weighted_error {α : Type*} (y δ : ℝ) (U : ℕ) (A : Finset �
         (mul_le_mul hpow (herr j hj) (abs_nonneg _) (by norm_num : (0 : ℝ) ≤ 1))
     _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
 
-lemma transform_ap_discrepancy {α : Type*} (y δ : ℝ) (U : ℕ) (A : Finset α) (k : α → ℕ)
+lemma q3 {α : Type*} (y δ : ℝ) (U : ℕ) (A : Finset α) (k : α → ℕ)
     (hk : ∀ a ∈ A, 0 < k a) (hkU : ∀ a ∈ A, k a ≤ U)
     (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) (E : ℝ)
-    (herr : ∀ j ∈ roughSquarefreeSupport y U,
+    (herr : ∀ j ∈ q0 y U,
         |((A.filter (fun a => j ∣ k a)).card : ℝ) - (A.card : ℝ) / j| ≤ E) :
     |(∑ a ∈ A, (1 - δ) ^ ((k a).primeFactors.filter (fun p : ℕ => y < (p : ℝ))).card) -
-      (A.card : ℝ) * (∑ j ∈ roughSquarefreeSupport y U, (-δ) ^ j.primeFactors.card / j)| ≤
-      E * ((roughSquarefreeSupport y U).card : ℝ) := by
-  have h := transform_weighted_error y δ U A k hk hkU hδ0 hδ1 (fun j => (A.card : ℝ) / j) E herr
+      (A.card : ℝ) * (∑ j ∈ q0 y U, (-δ) ^ j.primeFactors.card / j)| ≤
+      E * ((q0 y U).card : ℝ) := by
+  have h := q5 y δ U A k hk hkU hδ0 hδ1 (fun j => (A.card : ℝ) / j) E herr
   have hmain :
-      (∑ j ∈ roughSquarefreeSupport y U, (-δ) ^ j.primeFactors.card * ((A.card : ℝ) / j)) =
-        (A.card : ℝ) * (∑ j ∈ roughSquarefreeSupport y U, (-δ) ^ j.primeFactors.card / j) := by
+      (∑ j ∈ q0 y U, (-δ) ^ j.primeFactors.card * ((A.card : ℝ) / j)) =
+        (A.card : ℝ) * (∑ j ∈ q0 y U, (-δ) ^ j.primeFactors.card / j) := by
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro j _
@@ -137,7 +137,7 @@ namespace OMA69.AP
 open Finset
 
 /-- A residue class in an initial segment contains either the quotient or its successor. -/
-lemma count_index_residue (k d c : ℕ) (hd : 0 < d) :
+lemma q16 (k d c : ℕ) (hd : 0 < d) :
     |(((range k).filter fun i => i ≡ c [MOD d]).card : ℝ) - (k : ℝ) / d| ≤ 1 := by
   have hdR : 0 < (d : ℝ) := Nat.cast_pos.mpr hd
   have hl : ((k / d : ℕ) : ℝ) ≤ (k : ℝ) / d := Nat.cast_div_le
@@ -152,7 +152,7 @@ lemma count_index_residue (k d c : ℕ) (hd : 0 < d) :
   exact abs_le.2 ⟨by linarith [hIndicator.1], by linarith [hIndicator.2]⟩
 
 /-- Translating the interval to zero leaves the same one-point discrepancy bound. -/
-lemma count_modCard (L U Q b : ℕ) (hQ : 0 < Q) :
+lemma q2 (L U Q b : ℕ) (hQ : 0 < Q) :
     let I := Finset.Icc L U
     |((I.filter (fun n => n % Q = b % Q)).card : ℝ) - (I.card : ℝ) / Q| ≤ 1 := by
   intro I
@@ -182,11 +182,11 @@ lemma count_modCard (L U Q b : ℕ) (hQ : 0 < Q) :
     simp only [mem_filter]
     exact and_congr_right fun _ => hres i
   rw [hfilters, card_map, hinterval, card_map, card_range]
-  exact count_index_residue length Q residue.val hQ
+  exact q16 length Q residue.val hQ
 
 /-- The Chinese remainder theorem turns a shifted divisibility condition into one
 class modulo the product. Comparing the two interval estimates costs at most two. -/
-lemma count_dvd_shift (L U Q b d : ℕ) (r : ℤ) (hQ : 0 < Q) (hd : 0 < d)
+lemma q4 (L U Q b d : ℕ) (r : ℤ) (hQ : 0 < Q) (hd : 0 < d)
     (hc : Q.Coprime d) :
     let N := (Finset.Icc L U).filter (fun n => n % Q = b % Q)
     |((N.filter (fun n : ℕ => (d : ℤ) ∣ (n : ℤ) + r)).card : ℝ) -
@@ -212,8 +212,8 @@ lemma count_dvd_shift (L U Q b d : ℕ) (r : ℤ) (hQ : 0 < Q) (hd : 0 < d)
       exact ⟨hn, hnb.trans z.prop.1.symm, hns.trans z.prop.2.symm⟩
     · rintro ⟨hn, hb, hd⟩
       exact ⟨⟨hn, hb.trans z.prop.1⟩, hd.trans z.prop.2⟩
-  have hprod := count_modCard L U (Q * d) z.val (Nat.mul_pos hQ hd)
-  have hbase := count_modCard L U Q b hQ
+  have hprod := q2 L U (Q * d) z.val (Nat.mul_pos hQ hd)
+  have hbase := q2 L U Q b hQ
   change |((I.filter (fun n => n % (Q * d) = z.val % (Q * d))).card : ℝ) -
     (I.card : ℝ) / (↑(Q * d) : ℝ)| ≤ 1 at hprod
   rw [Nat.cast_mul] at hprod
@@ -229,7 +229,7 @@ lemma count_dvd_shift (L U Q b d : ℕ) (r : ℤ) (hQ : 0 < Q) (hd : 0 < d)
   have hhi := abs_le.mp hbaseScaled
   exact abs_le.2 ⟨by linarith [hlo.1, hhi.2], by linarith [hlo.2, hhi.1]⟩
 
-lemma progression_card_lower (x Q b : ℕ) (hQ : 0 < Q) (hlarge : 4 * Q ≤ x) :
+lemma q10 (x Q b : ℕ) (hQ : 0 < Q) (hlarge : 4 * Q ≤ x) :
     (x : ℝ) / (4 * Q) ≤ (((Icc (x / 2) x).filter (fun n => n % Q = b % Q)).card : ℝ) := by
   have hQreal : (0 : ℝ) < Q := Nat.cast_pos.mpr hQ
   have hhalf : (x : ℝ) / 2 ≤ ((Icc (x / 2) x).card : ℝ) := by
@@ -248,7 +248,7 @@ lemma progression_card_lower (x Q b : ℕ) (hQ : 0 < Q) (hlarge : 4 * Q ≤ x) :
     field_simp
     ring
   rw [hfactor] at hratio
-  have hap := (abs_le.mp (count_modCard (x / 2) x Q b hQ)).1
+  have hap := (abs_le.mp (q2 (x / 2) x Q b hQ)).1
   linarith
 
 end OMA69.AP
@@ -258,7 +258,7 @@ namespace OMA69.OnePoint
 
 open Filter
 
-lemma eventually_scale (C ε : ℝ) (hC : 0 < C) (hε : 0 < ε) :
+lemma q13 (C ε : ℝ) (hC : 0 < C) (hε : 0 < ε) :
     ∀ᶠ x : ℕ in atTop,
       let B := Real.exp (Real.sqrt (Real.log (Real.log x)))
       0 < Real.log x ∧ 8 * B + 8 ≤ (x : ℝ) ∧
@@ -335,7 +335,7 @@ namespace OMA69.OnePoint
 open Finset Filter
 
 /-- Legendre's formula and the trivial upper bound for a factorial. -/
-lemma prime_log_sum_le (n : ℕ) (hn : 0 < n) :
+lemma q11 (n : ℕ) (hn : 0 < n) :
     (∑ p ∈ Nat.primesLE n, Real.log p / (p : ℝ)) ≤ 2 * Real.log n := by
   have hnr : 0 < (n : ℝ) := by exact_mod_cast hn
   have hprod : (∏ p ∈ n.factorial.primeFactors,
@@ -429,7 +429,7 @@ lemma eventually_prime_mass :
       intro p hp _
       exact div_nonneg (Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt.le))
         (by positivity)
-    _ ≤ 2 * Real.log ((2*x : ℕ) : ℝ) := prime_log_sum_le (2*x) (by omega)
+    _ ≤ 2 * Real.log ((2*x : ℕ) : ℝ) := q11 (2*x) (by omega)
     _ ≤ Real.log (x : ℝ) / 200 * 800 := by linarith
 
 end OMA69.OnePoint
@@ -439,31 +439,31 @@ namespace Erd69Divisor
 
 open Filter Finset
 
-lemma roughSquarefree_reciprocal_le (y : ℝ) (U : ℕ) :
-    (∑ m ∈ roughSquarefreeSupport y U, (1 : ℝ) / m) ≤
+lemma q8 (y : ℝ) (U : ℕ) :
+    (∑ m ∈ q0 y U, (1 : ℝ) / m) ≤
       Real.exp (∑ p ∈ (Nat.primesLE U).filter (fun p : ℕ => y < (p : ℝ)), (1 : ℝ) / p) := by
   classical
-  let A := roughSquarefreeSupport y U
+  let A := q0 y U
   let P := (Nat.primesLE U).filter (fun p : ℕ => y < (p : ℝ))
   have hsubset : A.image Nat.primeFactors ⊆ P.powerset := by
     intro s hs
     obtain ⟨m, hm, rfl⟩ := Finset.mem_image.mp hs
-    obtain ⟨⟨hm1, hmU⟩, _, hmrough⟩ := (mem_roughSquarefreeSupport y U m).mp hm
+    obtain ⟨⟨hm1, hmU⟩, _, hmrough⟩ := (q1 y U m).mp hm
     apply Finset.mem_powerset.mpr
     intro p hp
     have hpU := (Nat.le_of_dvd (by omega) (Nat.dvd_of_mem_primeFactors hp)).trans hmU
     exact Finset.mem_filter.mpr ⟨Nat.mem_primesLE.mpr ⟨hpU, Nat.prime_of_mem_primeFactors hp⟩, hmrough p hp⟩
   have hinj : Set.InjOn Nat.primeFactors (A : Set ℕ) := by
     intro m hm n hn hmn
-    have hmsq := ((mem_roughSquarefreeSupport y U m).mp (Finset.mem_coe.mp hm)).2.1
-    have hnsq := ((mem_roughSquarefreeSupport y U n).mp (Finset.mem_coe.mp hn)).2.1
+    have hmsq := ((q1 y U m).mp (Finset.mem_coe.mp hm)).2.1
+    have hnsq := ((q1 y U n).mp (Finset.mem_coe.mp hn)).2.1
     rw [← Nat.prod_primeFactors_of_squarefree hmsq, hmn, Nat.prod_primeFactors_of_squarefree hnsq]
   calc
     _ = ∑ s ∈ A.image Nat.primeFactors, ∏ p ∈ s, (1 : ℝ) / p := by
       rw [Finset.sum_image hinj]
       apply Finset.sum_congr rfl
       intro m hm
-      have hmsq := ((mem_roughSquarefreeSupport y U m).mp hm).2.1
+      have hmsq := ((q1 y U m).mp hm).2.1
       simp only [one_div]
       rw [Finset.prod_inv_distrib, ← Nat.cast_prod, Nat.prod_primeFactors_of_squarefree hmsq]
     _ ≤ ∑ s ∈ P.powerset, ∏ p ∈ s, (1 : ℝ) / p :=
@@ -471,18 +471,18 @@ lemma roughSquarefree_reciprocal_le (y : ℝ) (U : ℕ) :
     _ = ∏ p ∈ P, (1 + (1 : ℝ) / p) := (Finset.prod_one_add P).symm
     _ ≤ _ := Real.prod_one_add_le_exp_sum P (fun _ => by positivity)
 
-lemma roughSquarefree_card_le_prime_splits (y : ℝ) (U : ℕ) :
-    (roughSquarefreeSupport y U).card ≤ 1 + ∑ m ∈ roughSquarefreeSupport y U,
+lemma q9 (y : ℝ) (U : ℕ) :
+    (q0 y U).card ≤ 1 + ∑ m ∈ q0 y U,
       ((Nat.primesLE (U / m)).filter (fun p : ℕ => y < (p : ℝ))).card := by
   classical
-  let A := roughSquarefreeSupport y U
+  let A := q0 y U
   let P (m : ℕ) := (Nat.primesLE (U / m)).filter (fun p : ℕ => y < (p : ℝ))
   let F (m : ℕ) := (P m).image (fun p => m * p)
   have hsub : A.erase 1 ⊆ A.biUnion F := by
     intro n hn
     have hn1 := (Finset.mem_erase.mp hn).1
     obtain ⟨⟨hnpos, hnU⟩, hnsq, hnrough⟩ :=
-      (mem_roughSquarefreeSupport y U n).mp (Finset.mem_of_mem_erase hn)
+      (q1 y U n).mp (Finset.mem_of_mem_erase hn)
     let p := n.minFac
     let m := n / p
     have hp : p.Prime := Nat.minFac_prime hn1
@@ -490,7 +490,7 @@ lemma roughSquarefree_card_le_prime_splits (y : ℝ) (U : ℕ) :
     have hmp : m * p = n := Nat.div_mul_cancel hpn
     have hmn : m ∣ n := ⟨p, hmp.symm⟩
     have hmpos := Nat.pos_of_dvd_of_pos hmn (show 0 < n by omega)
-    have hmA : m ∈ A := (mem_roughSquarefreeSupport y U m).mpr
+    have hmA : m ∈ A := (q1 y U m).mpr
       ⟨⟨hmpos, (Nat.le_of_dvd (by omega) hmn).trans hnU⟩,
         hnsq.squarefree_of_dvd hmn,
         fun r hr => hnrough r (Nat.primeFactors_mono hmn (by omega) hr)⟩
@@ -515,7 +515,7 @@ lemma roughSquarefree_count (M : ℝ)
     (hM : ∀ᶠ x : ℕ in Filter.atTop, ∀ y : ℝ, (x : ℝ) ^ (1 / 200 : ℝ) ≤ y →
       (∑ p ∈ (Nat.primesLE (2 * x)).filter (fun p : ℕ => y < (p : ℝ)), (1 : ℝ) / p) ≤ M) :
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ x : ℕ in Filter.atTop, ∀ y : ℝ, (x : ℝ) ^ (1 / 200 : ℝ) ≤ y →
-      ((roughSquarefreeSupport y (2 * x)).card : ℝ) ≤ C * (x : ℝ) / Real.log x := by
+      ((q0 y (2 * x)).card : ℝ) ≤ C * (x : ℝ) / Real.log x := by
   let K := Real.log 4 + 1
   have hK : 0 < K := by dsimp [K]; positivity
   refine ⟨1 + 400 * K * Real.exp M, by positivity, ?_⟩
@@ -526,7 +526,7 @@ lemma roughSquarefree_count (M : ℝ)
   filter_upwards [hM, hlim.eventually (eventually_ge_atTop (max R 2)), eventually_ge_atTop (2 : ℕ)]
     with x hMx hxR hx2
   intro y hy
-  let A := roughSquarefreeSupport y (2 * x)
+  let A := q0 y (2 * x)
   let P (m : ℕ) := (Nat.primesLE ((2 * x) / m)).filter (fun p : ℕ => y < (p : ℝ))
   have hx1 : (1 : ℝ) < (x : ℝ) := by exact_mod_cast (show 1 < x by omega)
   have hx0 : (0 : ℝ) < (x : ℝ) := by positivity
@@ -561,11 +561,11 @@ lemma roughSquarefree_count (M : ℝ)
         gcongr
         simpa [U, Nat.cast_mul] using (Nat.cast_div_le (α := ℝ) (m := 2 * x) (n := m))
       _ = (400 * K * (x : ℝ) / Real.log x) * (1 / (m : ℝ)) := by ring
-  have hmain := roughSquarefree_card_le_prime_splits y (2 * x)
+  have hmain := q9 y (2 * x)
   have hmainR : (A.card : ℝ) ≤ 1 + ∑ m ∈ A, ((P m).card : ℝ) := by
     exact_mod_cast hmain
   have hgeom : (∑ m ∈ A, (1 : ℝ) / m) ≤ Real.exp M :=
-    (roughSquarefree_reciprocal_le y (2 * x)).trans (Real.exp_le_exp.mpr (hMx y hy))
+    (q8 y (2 * x)).trans (Real.exp_le_exp.mpr (hMx y hy))
   have hone : 1 ≤ (x : ℝ) / Real.log x := by
     apply (le_div_iff₀ hlogx).mpr
     linarith [Real.log_le_sub_one_of_pos hx0]
@@ -585,7 +585,7 @@ namespace OMA69.OnePoint
 
 open Finset Filter Erd69Divisor
 
-lemma cutoff_bounds {x : ℕ} {y : ℝ} (hx : 0 < Real.log (x : ℝ))
+lemma q14 {x : ℕ} {y : ℝ} (hx : 0 < Real.log (x : ℝ))
     (hy : 2 * (x : ℝ) < y ^ (101 : ℕ)) :
     (x : ℝ) ^ (1 / 200 : ℝ) ≤ y ∧ 1 < y := by
   have hx1 : (1 : ℝ) < x := (Real.log_pos_iff (Nat.cast_nonneg x)).1 hx
@@ -604,7 +604,7 @@ lemma cutoff_bounds {x : ℕ} {y : ℝ} (hx : 0 < Real.log (x : ℝ))
   have hz1 : 1 ≤ z := Real.one_le_rpow hx1.le (by norm_num)
   exact ⟨hzy.le, hz1.trans_lt hzy⟩
 
-lemma count_le_hundred (k : ℕ) (y : ℝ) (hy : 1 < y) (hk : (k : ℝ) < y ^ 101) :
+lemma q15 (k : ℕ) (y : ℝ) (hy : 1 < y) (hk : (k : ℝ) < y ^ 101) :
     (k.primeFactors.filter fun p : ℕ => y < p).card ≤ 100 := by
   rcases Nat.eq_zero_or_pos k with rfl | hkpos
   · simp
@@ -622,7 +622,7 @@ lemma count_le_hundred (k : ℕ) (y : ℝ) (hy : 1 < y) (hk : (k : ℝ) < y ^ 10
   have hcard : 101 ≤ P.card := by omega
   exact (not_lt_of_ge ((pow_le_pow_right₀ hy.le hcard).trans (hpow.trans hle))) hk
 
-lemma shift_natAbs_bounds {x n : ℕ} {B : ℝ} {r : ℤ} (hB : 0 ≤ B)
+lemma q7 {x n : ℕ} {B : ℝ} {r : ℤ} (hB : 0 ≤ B)
     (hb : 8 * B + 8 ≤ (x : ℝ)) (hr : |(r : ℝ)| ≤ B) (hn : n ∈ Icc (x / 2) x) :
     0 < ((n : ℤ) + r).natAbs ∧ ((n : ℤ) + r).natAbs ≤ 2 * x := by
   obtain ⟨hl, hu⟩ := mem_Icc.mp hn
@@ -639,7 +639,7 @@ lemma shift_natAbs_bounds {x n : ℕ} {B : ℝ} {r : ℤ} (hB : 0 ≤ B)
   · exact Int.natAbs_pos.mpr hpos.ne'
   · exact_mod_cast hcast.trans_le hupper
 
-lemma compare_centered_means {α : Type*} (I N : Finset α) (f g : α → ℝ)
+lemma q17 {α : Type*} (I N : Finset α) (f g : α → ℝ)
     (m E : ℝ) (hI : 0 < I.card) (hNI : N ⊆ I) (hE : 0 ≤ E)
     (hplain : |(∑ n ∈ I, g n) - (I.card : ℝ) * m| ≤ E)
     (hshift : |(∑ n ∈ N, f n) - (N.card : ℝ) * m| ≤ E) :
@@ -671,22 +671,22 @@ lemma compare_centered_means {α : Type*} (I N : Finset α) (f g : α → ℝ)
 lemma onepoint_of_rough_bound
     (hrough : ∃ C : ℝ, 0 < C ∧ ∀ᶠ x : ℕ in atTop,
       ∀ y : ℝ, (x : ℝ) ^ (1 / 200 : ℝ) ≤ y →
-        ((roughSquarefreeSupport y (2*x)).card : ℝ) ≤ C * (x : ℝ) / Real.log x) :
+        ((q0 y (2*x)).card : ℝ) ≤ C * (x : ℝ) / Real.log x) :
     OMA.R_Erdos69_erdos_69_R1_H2_R1.H1 := by
   classical
   intro δ hδ hδ1 ε hε
   obtain ⟨C, hC, hrough⟩ := hrough
-  obtain ⟨X, hX⟩ := eventually_atTop.1 ((eventually_scale C ε hC hε).and hrough)
+  obtain ⟨X, hX⟩ := eventually_atTop.1 ((q13 C ε hC hε).and hrough)
   refine ⟨X, ?_⟩
   intro x hx y hy_pow
   obtain ⟨⟨hlog, hsize, hsmall, herror⟩, hR⟩ := hX x hx
-  obtain ⟨hxy, hy1⟩ := cutoff_bounds hlog hy_pow
+  obtain ⟨hxy, hy1⟩ := q14 hlog hy_pow
   let B := Real.exp (Real.sqrt (Real.log (Real.log x)))
   let w : ℤ → ℕ := fun v => (v.natAbs.primeFactors.filter (fun p : ℕ => y < p)).card
   let f : ℤ → ℝ := fun v => (1 - δ) ^ w v
   let I := Icc (x / 2) x
   let μ := (∑ n ∈ I, f n) / (I.card : ℝ)
-  let S := roughSquarefreeSupport y (2*x)
+  let S := q0 y (2*x)
   let m := ∑ j ∈ S, (-δ) ^ j.primeFactors.card / (j : ℝ)
   have hB : 0 ≤ B := (Real.exp_pos _).le
   have hBR : B < y := hsmall.trans_le hxy
@@ -694,10 +694,10 @@ lemma onepoint_of_rough_bound
   have hIr : (0 : ℝ) < I.card := by exact_mod_cast hI
   have hshift (r : ℤ) (hr : |(r : ℝ)| ≤ B) (n : ℕ) (hn : n ∈ I) :
       0 < ((n : ℤ) + r).natAbs ∧ ((n : ℤ) + r).natAbs ≤ 2 * x :=
-    shift_natAbs_bounds hB hsize hr hn
+    q7 hB hsize hr hn
   have hmax (k : ℕ) (hk : k ≤ 2*x) : (k.primeFactors.filter fun p : ℕ => y < p).card ≤ 100 := by
     have hkreal : (k : ℝ) ≤ 2 * (x : ℝ) := by exact_mod_cast hk
-    exact count_le_hundred k y hy1 (hkreal.trans_lt hy_pow)
+    exact q15 k y hy1 (hkreal.trans_lt hy_pow)
   have hi (n : ℕ) (hn : n ∈ I) : 0 < n ∧ n ≤ 2*x := by
     simpa using hshift 0 (by simpa using hB) n hn
   have hf_lo (n : ℕ) (hn : n ∈ I) : 1 - 100 * δ ≤ f n := by
@@ -719,14 +719,14 @@ lemma onepoint_of_rough_bound
     exact sum_le_sum (fun n _ => hf_hi n)
   have hS : (S.card : ℝ) ≤ C * (x : ℝ) / Real.log x := hR y hxy
   have hplain : |(∑ n ∈ I, f n) - (I.card : ℝ) * m| ≤ 2 * (S.card : ℝ) := by
-    have h := transform_ap_discrepancy y δ (2*x) I id
+    have h := q3 y δ (2*x) I id
       (fun n hn => (hi n hn).1) (fun n hn => (hi n hn).2) hδ.le hδ1.le 2 ?_
     · simpa only [f, w, id_eq, Int.natAbs_natCast] using h
     · intro j hj
-      have hj0 : 0 < j := ((mem_roughSquarefreeSupport y (2*x) j).1 hj).1.1
+      have hj0 : 0 < j := ((q1 y (2*x) j).1 hj).1.1
       simpa only [I, Nat.mod_one, filter_true, id_eq, Int.natCast_dvd_natCast,
         Int.cast_ofNat_Int, add_zero] using
-        (OMA69.AP.count_dvd_shift (x / 2) x 1 0 j 0 (by decide) hj0 (Nat.coprime_one_left j))
+        (OMA69.AP.q4 (x / 2) x 1 0 j 0 (by decide) hj0 (Nat.coprime_one_left j))
   refine ⟨hμlo, hμhi, ?_⟩
   intro Q b r hQ hQB hr
   let N := I.filter (fun n => n % Q = b % Q)
@@ -736,14 +736,14 @@ lemma onepoint_of_rough_bound
     exact_mod_cast hQ4
   have hQreal : 0 < (Q : ℝ) := by exact_mod_cast hQ
   have hN : (x : ℝ) / (4 * (Q : ℝ)) ≤ (N.card : ℝ) :=
-    OMA69.AP.progression_card_lower x Q b hQ h4Q
+    OMA69.AP.q10 x Q b hQ h4Q
   refine ⟨(fun n hn => hmax _ (hshift r hr n (hNI hn)).2), ?_⟩
   have hshifted : |(∑ n ∈ N, f ((n : ℤ) + r)) - (N.card : ℝ) * m| ≤ 2 * (S.card : ℝ) := by
-    apply transform_ap_discrepancy y δ (2*x) N (fun n : ℕ => ((n : ℤ) + r).natAbs)
+    apply q3 y δ (2*x) N (fun n : ℕ => ((n : ℤ) + r).natAbs)
       (fun n hn => (hshift r hr n (hNI hn)).1) (fun n hn => (hshift r hr n (hNI hn)).2)
       hδ.le hδ1.le 2
     intro j hj
-    obtain ⟨⟨hj0, _⟩, _, hjrough⟩ := (mem_roughSquarefreeSupport y (2*x) j).1 hj
+    obtain ⟨⟨hj0, _⟩, _, hjrough⟩ := (q1 y (2*x) j).1 hj
     have hc : Q.Coprime j := by
       by_contra hnot
       obtain ⟨p, hp, hpQ, hpj⟩ := Nat.Prime.not_coprime_iff_dvd.mp hnot
@@ -752,8 +752,8 @@ lemma onepoint_of_rough_bound
       have hpQR : (p : ℝ) ≤ Q := by exact_mod_cast Nat.le_of_dvd hQ hpQ
       exact (not_lt_of_ge ((hpQR.trans hQB).trans hBR.le)) (hjrough p hpjmem)
     simpa only [I, N, Int.natCast_dvd] using
-      (OMA69.AP.count_dvd_shift (x / 2) x Q b j r hQ hj0 hc)
-  have hD := compare_centered_means I N (fun n => f ((n : ℤ) + r)) (fun n => f n)
+      (OMA69.AP.q4 (x / 2) x Q b j r hQ hj0 hc)
+  have hD := q17 I N (fun n => f ((n : ℤ) + r)) (fun n => f n)
     m (2 * (S.card : ℝ)) hI hNI (by positivity) hplain hshifted
   change |∑ n ∈ N, (f ((n : ℤ) + r) - μ)| ≤ ε * (N.card : ℝ)
   calc

@@ -1,103 +1,74 @@
 import OMAReductions.R_Erdos396_erdos_396_R14
 import Mathlib
 
--- Step Erdos396.erdos_396.R8.H2.R1.H1: two Kummer facts for central binomials. By Kummer's theorem
--- (Nat.factorization_choose'), v_p(C(2 m, m)) counts the j in [1, b) with p ^ j <= 2 (m mod p ^ j).
--- (1) For m = p q + i with 2 i < p, m mod p ^ (j + 1) = i + p (q mod p ^ j), and since 2 i < p the
--- condition at j + 1 for m is equivalent to the condition at j for q; the condition at 1 fails for
--- m, so j -> j - 1 is a bijection between the two index sets and the valuations agree.
--- (2) If p ^ a | n + 1, then n mod p ^ j = p ^ j - 1 for 1 <= j <= a, and 2 (p ^ j - 1) >= p ^ j,
--- so all of 1, ..., a are counted and a <= v_p(C(2 n, n)).
+/-!
+# Proof of Erdos396.erdos_396.R14.H1
 
-namespace OMAStepE396Kummer
+Part 1: Using `padicValNat p n.factorial = n / p + padicValNat p (n / p).factorial`, when
+`2 * i < p` we have `(p * q + i) / p = q` and `(2 * (p * q + i)) / p = 2 * q`, so the
+linear terms cancel in `v_p((2(pq+i))!) - 2 * v_p((pq+i)!) = v_p((2q)!) - 2 * v_p(q!)`.
+Part 2: `p ^ a ∣ n + 1 ∣ n.centralBinom` by `Nat.succ_dvd_centralBinom`, so
+`a ≤ n.centralBinom.factorization p`.
+-/
 
-open Finset
-
-theorem cb_fact (p m b : ℕ) (hp : p.Prime) (hb : Nat.log p (m + m) < b) :
-    (Nat.centralBinom m).factorization p =
-      ((Ico 1 b).filter (fun j => p ^ j ≤ m % p ^ j + m % p ^ j)).card := by
-  rw [Nat.centralBinom_eq_two_mul_choose, two_mul]
-  exact Nat.factorization_choose' hp hb
-
-theorem mod_shift (p q i j : ℕ) (hp : 0 < p) (hi : i < p) :
-    (p * q + i) % p ^ (j + 1) = i + p * (q % p ^ j) := by
-  rw [pow_succ', Nat.mod_mul, Nat.mul_add_mod, Nat.mod_eq_of_lt hi, Nat.mul_add_div hp,
-    Nat.div_eq_of_lt hi, add_zero]
-
-theorem cond_shift (p q i j : ℕ) (hp : 0 < p) (hi : 2 * i < p) :
-    p ^ (j + 1) ≤ (p * q + i) % p ^ (j + 1) + (p * q + i) % p ^ (j + 1) ↔
-      p ^ j ≤ q % p ^ j + q % p ^ j := by
-  rw [mod_shift p q i j hp (by omega), pow_succ']
-  constructor
-  · intro h
-    by_contra h'
-    have h2 : p * (q % p ^ j + q % p ^ j + 1) ≤ p * p ^ j := Nat.mul_le_mul_left p (by omega)
-    nlinarith
-  · intro h
-    have h2 : p * p ^ j ≤ p * (q % p ^ j + q % p ^ j) := Nat.mul_le_mul_left p h
-    nlinarith
-
-theorem part1 (p q i : ℕ) (hp : p.Prime) (hi : 2 * i < p) :
-    (Nat.centralBinom (p * q + i)).factorization p = (Nat.centralBinom q).factorization p := by
-  have hp0 := hp.pos
-  have hqm : q + q ≤ (p * q + i) + (p * q + i) := by nlinarith [hp.two_le]
-  obtain ⟨B, hB1, hB2⟩ : ∃ B, Nat.log p ((p * q + i) + (p * q + i)) < B + 1 ∧
-      Nat.log p (q + q) < B :=
-    ⟨Nat.log p ((p * q + i) + (p * q + i)) + 1, by omega,
-      lt_of_le_of_lt (Nat.log_mono_right hqm) (Nat.lt_succ_self _)⟩
-  rw [cb_fact p (p * q + i) (B + 1) hp hB1, cb_fact p q B hp hB2]
-  refine card_nbij' (fun j => j - 1) (fun j => j + 1) ?_ ?_ ?_ ?_
-  · intro j hj
-    simp only [mem_coe, mem_filter, mem_Ico] at hj ⊢
-    obtain ⟨⟨hja, hjb⟩, hj2⟩ := hj
-    obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-    have hq := (cond_shift p q i j' hp0 hi).mp hj2
-    have hj' : j' ≠ 0 := by
-      rintro rfl
-      rw [pow_zero, Nat.mod_one] at hq
+private lemma padicValNat_factorial_rec (p n : ℕ) [Fact p.Prime] :
+    padicValNat p n.factorial = n / p + padicValNat p (n / p).factorial := by
+  have hp : p.Prime := Fact.out
+  let b : ℕ := Nat.log p n + 2
+  have hb1 : Nat.log p n < b := by omega
+  have hb2 : Nat.log p (n / p) < b - 1 := by
+    by_cases hnp : n < p
+    · rw [Nat.div_eq_of_lt hnp, Nat.log_zero_right]; omega
+    · have hlog : Nat.log p (n / p) + 1 = Nat.log p n := by
+        rw [Nat.log_div_base]
+        have hpos : 1 ≤ Nat.log p n := Nat.le_log_of_pow_le hp.one_lt (by simpa using (show p ≤ n by omega))
+        omega
       omega
-    rw [Nat.add_sub_cancel]
-    exact ⟨⟨by omega, by omega⟩, hq⟩
-  · intro j hj
-    simp only [mem_coe, mem_filter, mem_Ico] at hj ⊢
-    obtain ⟨⟨hja, hjb⟩, hj2⟩ := hj
-    exact ⟨⟨by omega, by omega⟩, (cond_shift p q i j hp0 hi).mpr hj2⟩
-  · intro j hj
-    simp only [mem_coe, mem_filter, mem_Ico] at hj
-    show j - 1 + 1 = j
-    omega
-  · intro j _
-    show j + 1 - 1 = j
-    omega
+  rw [padicValNat_factorial hb1, padicValNat_factorial hb2]
+  have hsplit : Finset.Ico 1 b = insert 1 (Finset.Ico 2 b) := by
+    ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
+  rw [hsplit, Finset.sum_insert (by simp), pow_one]
+  congr 1
+  have hbij : Finset.Ico 2 b = (Finset.Ico 1 (b - 1)).image (· + 1) := by
+    ext x
+    simp only [Finset.mem_Ico, Finset.mem_image]
+    constructor
+    · intro ⟨h1, h2⟩; exact ⟨x - 1, ⟨by omega, by omega⟩, by omega⟩
+    · rintro ⟨y, ⟨h1, h2⟩, rfl⟩; omega
+  rw [hbij, Finset.sum_image (fun a _ c _ h => by omega)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [pow_succ', Nat.div_div_eq_div_mul]
 
-theorem mod_of_dvd_succ (n m : ℕ) (hm : 1 < m) (h : m ∣ n + 1) : n % m = m - 1 := by
-  have h0 : (n + 1) % m = 0 := Nat.mod_eq_zero_of_dvd h
-  have hlt := Nat.mod_lt n (by omega : 0 < m)
-  rw [Nat.add_mod, Nat.mod_eq_of_lt hm] at h0
-  rcases Nat.lt_or_ge (n % m + 1) m with h1 | h1
-  · rw [Nat.mod_eq_of_lt h1] at h0
+private lemma centralBinom_val_eq (p n : ℕ) [Fact p.Prime] :
+    padicValNat p (2 * n).factorial =
+      n.centralBinom.factorization p + 2 * padicValNat p n.factorial := by
+  have hp : p.Prime := Fact.out
+  have hcb_eq : n.centralBinom * (n.factorial * n.factorial) = (2 * n).factorial := by
+    have h := Nat.choose_mul_factorial_mul_factorial (show n ≤ 2 * n by omega)
+    rw [show 2 * n - n = n by omega] at h
+    simpa [Nat.centralBinom, mul_assoc] using h
+  have hcb0 : n.centralBinom ≠ 0 := Nat.centralBinom_ne_zero n
+  have hf0 : n.factorial ≠ 0 := Nat.factorial_ne_zero n
+  rw [← hcb_eq, padicValNat.mul hcb0 (mul_ne_zero hf0 hf0), padicValNat.mul hf0 hf0,
+    Nat.factorization_def _ hp]
+  ring
+
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R14.H1 := by
+  constructor
+  · intro p q i hp h2i
+    have : Fact p.Prime := ⟨hp⟩
+    have hdiv1 : (p * q + i) / p = q := by
+      rw [Nat.mul_add_div hp.pos, Nat.div_eq_of_lt (by omega), add_zero]
+    have hdiv2 : (2 * (p * q + i)) / p = 2 * q := by
+      have heq : 2 * (p * q + i) = p * (2 * q) + 2 * i := by ring
+      rw [heq, Nat.mul_add_div hp.pos, Nat.div_eq_of_lt h2i, add_zero]
+    have h1 := centralBinom_val_eq p (p * q + i)
+    have h2 := centralBinom_val_eq p q
+    have hr1 := padicValNat_factorial_rec p (p * q + i)
+    have hr2 := padicValNat_factorial_rec p (2 * (p * q + i))
+    rw [hdiv1] at hr1
+    rw [hdiv2] at hr2
     omega
-  · omega
-
-theorem part2 (p a n : ℕ) (hp : p.Prime) (h : p ^ a ∣ n + 1) :
-    a ≤ (Nat.centralBinom n).factorization p := by
-  obtain ⟨B, hB1, hB2⟩ : ∃ B, Nat.log p (n + n) < B ∧ a < B :=
-    ⟨max a (Nat.log p (n + n)) + 1, Nat.lt_succ_of_le (le_max_right _ _),
-      Nat.lt_succ_of_le (le_max_left _ _)⟩
-  rw [cb_fact p n B hp hB1]
-  have hsub : Ico 1 (a + 1) ⊆ (Ico 1 B).filter (fun j => p ^ j ≤ n % p ^ j + n % p ^ j) := by
-    intro j hj
-    obtain ⟨hj1, hj2⟩ := mem_Ico.mp hj
-    refine mem_filter.mpr ⟨mem_Ico.mpr ⟨hj1, by omega⟩, ?_⟩
-    have hpj : 1 < p ^ j := Nat.one_lt_pow (by omega) hp.one_lt
-    rw [mod_of_dvd_succ n (p ^ j) hpj ((pow_dvd_pow p (by omega)).trans h)]
-    omega
-  have := card_le_card hsub
-  rw [Nat.card_Ico] at this
-  omega
-
-end OMAStepE396Kummer
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R14.H1 :=
-  ⟨fun p q i hp hi => OMAStepE396Kummer.part1 p q i hp hi,
-    fun p a n hp h => OMAStepE396Kummer.part2 p a n hp h⟩
+  · intro p a n hp hpa
+    have hdvd : p ^ a ∣ n.centralBinom := hpa.trans (Nat.succ_dvd_centralBinom n)
+    exact (hp.pow_dvd_iff_le_factorization (Nat.centralBinom_ne_zero n)).mp hdvd

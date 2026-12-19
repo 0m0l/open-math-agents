@@ -1,356 +1,542 @@
 import OMAReductions.R_oeis_a376287_R1
 
-namespace OMA_oeis_a376287_R1_H1
+-- Step oeis-a376287.R1.H1: hypothesis H1 of reduction oeis-a376287.R1
+-- Credit: @din-G-ZHen
+-- H1 := ∀ n : ℕ, n ≤ 100 → ∃ k : ℕ, 1 ≤ k ∧ c k = n
+
+namespace OMA.P_oeis_a376287_R1_H1
 
 open OMA.S_oeis_a376287
 
-private def smallPrimes : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263]
+def maxK : ℕ := 35699
+def boundM : ℕ := 71400
 
-private def M : ℕ := 4343825573072363215565699965702960859395702691913457985649917484000586881515424606782330843435957697765930
+def fastPow2Aux : ℕ → ℕ → ℕ
+  | 0, _ => 1
+  | fuel + 1, n =>
+    if n == 0 then 1
+    else
+      let h := fastPow2Aux fuel (n / 2)
+      if n % 2 == 0 then h * h else h * h * 2
 
-private lemma M_eq_prod : M = smallPrimes.prod := by decide +kernel
+def fastPow2 (n : ℕ) : ℕ := fastPow2Aux 20 n
 
-private lemma smallPrimes_bounds : ∀ p ∈ smallPrimes, 0 < p ∧ p < 269 := by decide +kernel
+lemma fastPow2Aux_eq : ∀ fuel n, n < 2 ^ fuel → fastPow2Aux fuel n = 2 ^ n := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro n hn
+    have : n = 0 := by omega
+    subst this
+    rfl
+  | succ fuel ih =>
+    intro n hn
+    unfold fastPow2Aux
+    by_cases hn0 : n = 0
+    · subst hn0; rfl
+    · have hbeq : (n == 0) = false := beq_false_of_ne hn0
+      simp only [hbeq, Bool.false_eq_true, ↓reduceIte]
+      have hhalf : n / 2 < 2 ^ fuel := by
+        have : 2 ^ (fuel + 1) = 2 ^ fuel * 2 := by rw [pow_succ]
+        omega
+      rw [ih (n / 2) hhalf]
+      by_cases heven : n % 2 = 0
+      · have hbeqm : (n % 2 == 0) = true := beq_iff_eq.mpr heven
+        simp only [hbeqm, ↓reduceIte]
+        rw [← pow_add, ← Nat.two_mul]
+        congr 1
+        omega
+      · have hbeqm : (n % 2 == 0) = false := beq_false_of_ne heven
+        simp only [hbeqm, Bool.false_eq_true, ↓reduceIte]
+        rw [← pow_add, ← pow_succ, ← Nat.two_mul]
+        congr 1
+        omega
 
-private lemma smallPrimes_spec : ∀ k : Fin 269, smallPrimes.contains k.val = true ↔ k.val.Prime := by
-  decide +kernel
+lemma fastPow2_eq {n : ℕ} (hn : n < 1048576) : fastPow2 n = 2 ^ n :=
+  fastPow2Aux_eq 20 n (by simpa using hn)
 
-private lemma dvd_M_of_prime_lt (q : ℕ) (hq : q.Prime) (hlt : q < 269) : q ∣ M := by
-  have h : ∀ k : Fin 269, k.val.Prime → M % k.val = 0 := by decide +kernel
-  exact Nat.dvd_of_mod_eq_zero (h ⟨q, hlt⟩ hq)
+def geomMask (q m : ℕ) : ℕ :=
+  (fastPow2 (q * m) - 1) / (fastPow2 q - 1)
 
-private lemma dvd_mem_of_prime_dvd_prod {p : ℕ} (hp : p.Prime) :
-    ∀ l : List ℕ, p ∣ l.prod → ∃ q ∈ l, p ∣ q
-  | [], h => absurd (Nat.dvd_one.mp h) hp.ne_one
-  | q :: qs, h => by
-    rw [List.prod_cons] at h
-    rcases hp.dvd_mul.mp h with hq | hqs
-    · exact ⟨q, List.mem_cons_self, hq⟩
-    · obtain ⟨r, hr, hpr⟩ := dvd_mem_of_prime_dvd_prod hp qs hqs
-      exact ⟨r, List.mem_cons_of_mem q hr, hpr⟩
+lemma geomMask_eq {q m : ℕ} (hq : q < 1048576) (hqm : q * m < 1048576) :
+    geomMask q m = (2 ^ (q * m) - 1) / (2 ^ q - 1) := by
+  simp only [geomMask, fastPow2_eq hq, fastPow2_eq hqm]
 
-private lemma prime_iff_gcd_M (n : ℕ) (h1 : 269 ≤ n) (h2 : n < 72361) :
-    Nat.gcd n M = 1 ↔ n.Prime := by
-  constructor
-  · intro hg
-    by_contra hn
-    have hne1 : n ≠ 1 := by omega
-    have hq : n.minFac.Prime := Nat.minFac_prime hne1
-    have hqsq : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hn
-    have hqlt : n.minFac < 269 := by nlinarith
-    have hdvd : n.minFac ∣ Nat.gcd n M :=
-      Nat.dvd_gcd (Nat.minFac_dvd n) (dvd_M_of_prime_lt _ hq hqlt)
-    rw [hg] at hdvd
-    exact hq.ne_one (Nat.dvd_one.mp hdvd)
-  · intro hn
-    by_contra hg
-    have hnc : ¬ Nat.Coprime n M := hg
-    have hdvd : n ∣ M := by
-      by_contra hnd
-      exact hnc (hn.coprime_iff_not_dvd.mpr hnd)
-    rw [M_eq_prod] at hdvd
-    obtain ⟨q, hq, hnq⟩ := dvd_mem_of_prime_dvd_prod hn smallPrimes hdvd
-    have hqb := smallPrimes_bounds q hq
-    have hle : n ≤ q := Nat.le_of_dvd hqb.1 hnq
+lemma pow_sub_one_step (q m : ℕ) :
+    2 ^ (q * (m + 1)) - 1 = (2 ^ (q * m) - 1) * 2 ^ q + (2 ^ q - 1) := by
+  have h1 : 1 ≤ 2 ^ (q * m) := Nat.one_le_two_pow
+  have h2 : 1 ≤ 2 ^ q := Nat.one_le_two_pow
+  have hmul : 2 ^ (q * (m + 1)) = 2 ^ (q * m) * 2 ^ q := by
+    rw [Nat.mul_add, Nat.mul_one, pow_add]
+  have h12 : 1 ≤ 2 ^ (q * m) * 2 ^ q := by nlinarith
+  rw [hmul]
+  zify [h1, h2, h12]
+  ring
+
+lemma dvd_pow_sub_one (q m : ℕ) : (2 ^ q - 1) ∣ (2 ^ (q * m) - 1) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rcases ih with ⟨t, ht⟩
+    refine ⟨t * 2 ^ q + 1, ?_⟩
+    rw [pow_sub_one_step, ht]
+    ring
+
+def geomMaskPure (q m : ℕ) : ℕ :=
+  (2 ^ (q * m) - 1) / (2 ^ q - 1)
+
+lemma geomMaskPure_zero (q : ℕ) : geomMaskPure q 0 = 0 := by
+  simp [geomMaskPure]
+
+lemma geomMaskPure_succ (q m : ℕ) (hq : 0 < q) :
+    geomMaskPure q (m + 1) = geomMaskPure q m * 2 ^ q + 1 := by
+  unfold geomMaskPure
+  have hpos : 0 < 2 ^ q - 1 := by
+    have : 2 ≤ 2 ^ q := Nat.le_self_pow (by omega) 2
+    omega
+  rcases dvd_pow_sub_one q m with ⟨t, ht⟩
+  have hnum : 2 ^ (q * (m + 1)) - 1 = (2 ^ q - 1) * (t * 2 ^ q + 1) := by
+    rw [pow_sub_one_step, ht]
+    ring
+  rw [hnum, ht, Nat.mul_div_cancel_left _ hpos, Nat.mul_div_cancel_left _ hpos]
+
+lemma testBit_mul_two_pow_add_one (x q r : ℕ) (hq : 0 < q) :
+    (x * 2 ^ q + 1).testBit r =
+      if r = 0 then true
+      else if r < q then false
+      else x.testBit (r - q) := by
+  by_cases hr0 : r = 0
+  · subst hr0
+    simp only [↓reduceIte, Nat.testBit_zero]
+    have heven : 2 ∣ 2 ^ q := dvd_pow_self 2 (by omega)
+    rcases heven with ⟨k, hk⟩
+    have hmod : (x * 2 ^ q + 1) % 2 = 1 := by
+      rw [hk, show x * (2 * k) + 1 = 2 * (x * k) + 1 by ring, Nat.mul_add_mod]
+    simp [hmod]
+  · simp only [hr0, ↓reduceIte]
+    by_cases hrq : r < q
+    · simp only [hrq, ↓reduceIte, Nat.testBit, Nat.shiftRight_eq_div_pow]
+      have hpow : 2 ^ q = 2 ^ r * 2 ^ (q - r) := by
+        rw [← pow_add, Nat.add_sub_of_le (by omega)]
+      have hdiv : (x * 2 ^ q + 1) / 2 ^ r = x * 2 ^ (q - r) := by
+        have hlt : 1 < 2 ^ r := Nat.one_lt_pow (by omega) (by omega)
+        have hEq : x * 2 ^ q + 1 = 2 ^ r * (x * 2 ^ (q - r)) + 1 := by rw [hpow]; ring
+        rw [hEq, Nat.mul_add_div (Nat.two_pow_pos r), Nat.div_eq_of_lt hlt, Nat.add_zero]
+      rw [hdiv]
+      have heven : 2 ∣ 2 ^ (q - r) := dvd_pow_self 2 (by omega)
+      rcases heven with ⟨k, hk⟩
+      have hmod : (x * 2 ^ (q - r)) % 2 = 0 := by
+        rw [hk, show x * (2 * k) = 2 * (x * k) by ring, Nat.mul_mod_right]
+      simp [hmod]
+    · simp only [hrq, ↓reduceIte, Nat.testBit, Nat.shiftRight_eq_div_pow]
+      have hpow : 2 ^ r = 2 ^ q * 2 ^ (r - q) := by
+        rw [← pow_add, Nat.add_sub_of_le (by omega)]
+      rw [hpow, ← Nat.div_div_eq_div_mul]
+      have hlt : 1 < 2 ^ q := Nat.one_lt_pow (by omega) (by omega)
+      have hdiv : (x * 2 ^ q + 1) / 2 ^ q = x := by
+        rw [Nat.mul_comm, Nat.mul_add_div (Nat.two_pow_pos q), Nat.div_eq_of_lt hlt, Nat.add_zero]
+      rw [hdiv]
+
+lemma testBit_geomMaskPure (q : ℕ) (hq : 0 < q) :
+    ∀ m r, (geomMaskPure q m).testBit r = true ↔ q ∣ r ∧ r < q * m := by
+  intro m
+  induction m with
+  | zero =>
+    intro r
+    simp [geomMaskPure_zero]
+  | succ m ih =>
+    intro r
+    rw [geomMaskPure_succ q m hq, testBit_mul_two_pow_add_one _ q r hq]
+    by_cases hr0 : r = 0
+    · subst hr0
+      simp only [↓reduceIte, true_iff, dvd_zero, true_and]
+      exact Nat.mul_pos hq (Nat.succ_pos m)
+    · simp only [hr0, ↓reduceIte]
+      by_cases hrq : r < q
+      · simp only [hrq, ↓reduceIte, Bool.false_eq_true, false_iff, not_and]
+        intro hdvd
+        exact absurd (Nat.le_of_dvd (by omega) hdvd) (by omega)
+      · simp only [hrq, ↓reduceIte, ih]
+        constructor
+        · rintro ⟨hdvd, hlt⟩
+          refine ⟨?_, ?_⟩
+          · rcases hdvd with ⟨k, hk⟩
+            exact ⟨k + 1, by rw [Nat.mul_add, Nat.mul_one]; omega⟩
+          · rw [Nat.mul_add, Nat.mul_one]; omega
+        · rintro ⟨hdvd, hlt⟩
+          refine ⟨?_, ?_⟩
+          · rcases hdvd with ⟨k, hk⟩
+            have hk1 : 1 ≤ k := by
+              by_contra h
+              have : k = 0 := by omega
+              subst this; omega
+            exact ⟨k - 1, by rw [Nat.mul_sub, Nat.mul_one]; omega⟩
+          · rw [Nat.mul_add, Nat.mul_one] at hlt; omega
+
+def multMask (q : ℕ) : ℕ :=
+  geomMask q ((boundM - q * q) / q + 1) * fastPow2 (q * q)
+
+lemma multMask_eq_shift {q : ℕ} (hq1 : 2 ≤ q) (hq2 : q < 268) :
+    multMask q = geomMaskPure q ((boundM - q * q) / q + 1) <<< (q * q) := by
+  unfold multMask
+  have hqq : q * q < 1048576 := by nlinarith
+  have hqm : q * ((boundM - q * q) / q + 1) < 1048576 := by
+    unfold boundM
+    have hle : q * ((71400 - q * q) / q) ≤ 71400 - q * q := Nat.mul_div_le _ _
+    have : q * ((71400 - q * q) / q + 1) = q * ((71400 - q * q) / q) + q := by ring
+    omega
+  rw [geomMask_eq (by omega) hqm, fastPow2_eq hqq, Nat.shiftLeft_eq]
+  rfl
+
+lemma testBit_multMask_imp {q p : ℕ} (hq1 : 2 ≤ q) (hq2 : q < 268)
+    (h : (multMask q).testBit p = true) :
+    q * q ≤ p ∧ q ∣ p := by
+  rw [multMask_eq_shift hq1 hq2, Nat.testBit_shiftLeft] at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨hle, htb⟩
+  rw [testBit_geomMaskPure q (by omega)] at htb
+  rcases htb.1 with ⟨k, hk⟩
+  exact ⟨hle, ⟨k + q, by rw [Nat.mul_add]; omega⟩⟩
+
+lemma testBit_multMask_of_dvd {q p : ℕ} (hq1 : 2 ≤ q) (hq2 : q < 268) (hp : p ≤ boundM)
+    (hle : q * q ≤ p) (hdvd : q ∣ p) :
+    (multMask q).testBit p = true := by
+  rw [multMask_eq_shift hq1 hq2, Nat.testBit_shiftLeft]
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨hle, ?_⟩
+  rw [testBit_geomMaskPure q (by omega)]
+  refine ⟨?_, ?_⟩
+  · rcases hdvd with ⟨k, hk⟩
+    have hkq : q ≤ k := by nlinarith
+    exact ⟨k - q, by rw [Nat.mul_sub]; omega⟩
+  · have hlt : boundM - q * q < q * ((boundM - q * q) / q + 1) := by
+      have := Nat.lt_mul_div_succ (boundM - q * q) (show 0 < q by omega)
+      linarith
     omega
 
-private def gcdFast : ℕ → ℕ → ℕ → Option ℕ
-  | 0, _, _ => none
-  | _ + 1, 0, b => some b
-  | f + 1, a, b => gcdFast f (b % a) a
+def compMaskAux : ℕ → ℕ
+  | 0 => 3
+  | n + 1 => compMaskAux n ||| multMask (n + 2)
 
-private lemma gcdFast_eq : ∀ f a b g : ℕ, gcdFast f a b = some g → Nat.gcd a b = g
-  | 0, _, _, _, h => by simp [gcdFast] at h
-  | _ + 1, 0, b, g, h => by simp [gcdFast] at h; simpa using h
-  | f + 1, a + 1, b, g, h => by
-    have ih := gcdFast_eq f (b % (a + 1)) (a + 1) g h
-    rwa [Nat.gcd_rec (a + 1) b]
+def compMask : ℕ := compMaskAux 266
 
-private lemma not_prime_of_small_mod {a d : ℕ} (ha : d < a) (hd : 1 < d) (hm : a % d = 0) :
-    ¬ a.Prime := by
-  intro hp
-  rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hm) with h | h <;> omega
-
-private def isPrimeFast (a : ℕ) : Option Bool :=
-  if a < 269 then some (smallPrimes.contains a)
-  else if a % 2 == 0 || a % 3 == 0 || a % 5 == 0 || a % 7 == 0 || a % 11 == 0 ||
-          a % 13 == 0 || a % 17 == 0 || a % 19 == 0 then some false
-  else match gcdFast 26 a M with
-    | none => none
-    | some g => some (g == 1)
-
-private lemma isPrimeFast_spec (a : ℕ) (b : Bool) (h2 : a < 72361)
-    (h : isPrimeFast a = some b) : b = true ↔ a.Prime := by
-  unfold isPrimeFast at h
-  split_ifs at h with hlt hs
-  · simp only [Option.some.injEq] at h
-    subst h
-    exact smallPrimes_spec ⟨a, hlt⟩
-  · have hb : b = false := by simpa using h.symm
-    subst hb
-    simp only [Bool.false_eq_true, false_iff]
-    simp only [Bool.or_eq_true, beq_iff_eq] at hs
-    rcases hs with ((((((hm | hm) | hm) | hm) | hm) | hm) | hm) | hm <;>
-      exact not_prime_of_small_mod (by omega) (by omega) hm
-  · cases hgf : gcdFast 26 a M with
-    | none => simp [hgf] at h
-    | some g =>
-      simp only [hgf, Option.some.injEq] at h
-      subst h
-      rw [beq_iff_eq, ← gcdFast_eq 26 a M g hgf, prime_iff_gcd_M a (by omega) h2]
-
-private def isTwinFast (p : ℕ) : Option Bool :=
-  match isPrimeFast p with
-  | some true =>
-    match isPrimeFast (p - 2) with
-    | some true => some true
-    | some false => isPrimeFast (p + 2)
-    | none => none
-  | some false => some false
-  | none => none
-
-private lemma isTwinFast_spec (p : ℕ) (b : Bool) (h2 : p + 2 < 72361)
-    (h : isTwinFast p = some b) : b = true ↔ IsTwin p := by
-  unfold isTwinFast at h
-  cases hp : isPrimeFast p with
-  | none => simp [hp] at h
-  | some bp =>
-    have hps := isPrimeFast_spec p bp (by omega) hp
-    cases bp
-    · simp only [hp, Option.some.injEq] at h
-      subst h
-      simp only [Bool.false_eq_true, false_iff]
-      intro ht
-      have := hps.mpr ht.1; simp at this
-    · simp only [hp] at h
-      have hprime : p.Prime := hps.mp rfl
-      cases hm : isPrimeFast (p - 2) with
-      | none => simp [hm] at h
-      | some bm =>
-        have hms := isPrimeFast_spec (p - 2) bm (by omega) hm
-        cases bm
-        · simp only [hm] at h
-          have hnp : ¬ (p - 2).Prime := fun hx => by have := hms.mpr hx; simp at this
-          have hps2 := isPrimeFast_spec (p + 2) b h2 h
-          constructor
-          · intro hb; exact ⟨hprime, Or.inr (hps2.mp hb)⟩
-          · intro ht; exact hps2.mpr (ht.2.resolve_left hnp)
-        · simp only [hm, Option.some.injEq] at h
-          subst h
-          exact ⟨fun _ => ⟨hprime, Or.inl (hms.mp rfl)⟩, fun _ => rfl⟩
-
-private def checkTwins : ℕ → ℕ → List ℕ → Bool
-  | _, 0, [] => true
-  | _, 0, _ :: _ => false
-  | a, n + 1, L =>
-    match isTwinFast a with
-    | none => false
-    | some true => match L with | x :: xs => (x == a) && checkTwins (a + 1) n xs | [] => false
-    | some false => checkTwins (a + 1) n L
-
-private lemma checkTwins_sound (n : ℕ) :
-    ∀ a : ℕ, ∀ L : List ℕ, a + n + 2 < 72361 → checkTwins a n L = true →
-      L.Nodup ∧ (∀ x, x ∈ L ↔ a ≤ x ∧ x < a + n ∧ IsTwin x) := by
+lemma testBit_compMaskAux :
+    ∀ n p, (compMaskAux n).testBit p = true ↔
+      p < 2 ∨ ∃ q, 2 ≤ q ∧ q < n + 2 ∧ (multMask q).testBit p = true := by
+  intro n
   induction n with
   | zero =>
-    intro a L _ h
-    cases L with
-    | nil => exact ⟨List.nodup_nil, fun x => by simp; omega⟩
-    | cons _ _ => simp [checkTwins] at h
+    intro p
+    simp only [compMaskAux]
+    constructor
+    · intro h
+      left
+      by_contra hge
+      have hp : 2 ≤ p := by omega
+      have h4 : 4 ≤ 2 ^ p := by
+        calc 4 = 2 ^ 2 := by norm_num
+          _ ≤ 2 ^ p := Nat.pow_le_pow_right (by omega) hp
+      have hdiv : 3 / 2 ^ p = 0 := Nat.div_eq_of_lt (by omega)
+      simp [Nat.testBit, Nat.shiftRight_eq_div_pow, hdiv] at h
+    · rintro (hlt | ⟨q, hq1, hq2, _⟩)
+      · interval_cases p <;> decide
+      · omega
   | succ n ih =>
-    intro a L hlt h
-    simp only [checkTwins] at h
-    cases ht : isTwinFast a with
-    | none => simp [ht] at h
-    | some b =>
-      have hts := isTwinFast_spec a b (by omega) ht
-      cases b
-      · simp only [ht] at h
-        have hnt : ¬ IsTwin a := fun hx => by have := hts.mpr hx; simp at this
-        obtain ⟨hnod, hmem⟩ := ih (a + 1) L (by omega) h
-        refine ⟨hnod, fun x => ?_⟩
-        rw [hmem x]
-        constructor
-        · rintro ⟨h1, h2, h3⟩; exact ⟨by omega, by omega, h3⟩
-        · rintro ⟨h1, h2, h3⟩
-          have hne : x ≠ a := by rintro rfl; exact hnt h3
-          exact ⟨by omega, by omega, h3⟩
-      · simp only [ht] at h
-        have hta : IsTwin a := hts.mp rfl
-        cases L with
-        | nil => simp at h
-        | cons x xs =>
-          simp only [Bool.and_eq_true, beq_iff_eq] at h
-          rcases h with ⟨hxa, hrest⟩
-          subst x
-          obtain ⟨hnod, hmem⟩ := ih (a + 1) xs (by omega) hrest
-          have hnot : a ∉ xs := fun hm => by have := (hmem a).mp hm; omega
-          refine ⟨List.nodup_cons.mpr ⟨hnot, hnod⟩, fun y => ?_⟩
-          rw [List.mem_cons, hmem y]
-          constructor
-          · rintro (rfl | ⟨h1, h2, h3⟩)
-            · exact ⟨le_rfl, by omega, hta⟩
-            · exact ⟨by omega, by omega, h3⟩
-          · rintro ⟨h1, h2, h3⟩
-            by_cases heq : y = a
-            · exact Or.inl heq
-            · exact Or.inr ⟨by omega, by omega, h3⟩
-
-private def twinChunk0 : List ℕ := [3, 5, 7, 11, 13, 17, 19, 29, 31, 41, 43, 59, 61, 71, 73, 101, 103, 107, 109, 137, 139, 149, 151, 179, 181, 191, 193, 197, 199, 227, 229, 239, 241, 269, 271, 281, 283, 311, 313, 347, 349, 419, 421, 431, 433, 461, 463, 521, 523, 569, 571, 599, 601, 617, 619, 641, 643, 659, 661, 809, 811, 821, 823, 827, 829, 857, 859, 881, 883, 1019, 1021, 1031, 1033, 1049, 1051, 1061, 1063, 1091, 1093, 1151, 1153, 1229, 1231, 1277, 1279, 1289, 1291, 1301, 1303, 1319, 1321, 1427, 1429, 1451, 1453, 1481, 1483, 1487, 1489, 1607, 1609, 1619, 1621, 1667, 1669, 1697, 1699, 1721, 1723, 1787, 1789, 1871, 1873, 1877, 1879, 1931, 1933, 1949, 1951, 1997, 1999, 2027, 2029, 2081, 2083, 2087, 2089, 2111, 2113, 2129, 2131, 2141, 2143, 2237, 2239, 2267, 2269, 2309, 2311, 2339, 2341, 2381, 2383, 2549, 2551, 2591, 2593, 2657, 2659, 2687, 2689, 2711, 2713, 2729, 2731, 2789, 2791, 2801, 2803, 2969, 2971, 2999, 3001, 3119, 3121, 3167, 3169, 3251, 3253, 3257, 3259, 3299, 3301, 3329, 3331, 3359, 3361, 3371, 3373, 3389, 3391, 3461, 3463, 3467, 3469, 3527, 3529, 3539, 3541, 3557, 3559, 3581, 3583, 3671, 3673, 3767, 3769, 3821, 3823, 3851, 3853, 3917, 3919, 3929, 3931, 4001, 4003, 4019, 4021, 4049, 4051, 4091, 4093, 4127, 4129, 4157, 4159, 4217, 4219, 4229, 4231, 4241, 4243, 4259, 4261, 4271, 4273, 4337, 4339, 4421, 4423, 4481, 4483, 4517, 4519, 4547, 4549, 4637, 4639, 4649, 4651, 4721, 4723, 4787, 4789, 4799, 4801, 4931, 4933, 4967, 4969, 5009, 5011, 5021, 5023, 5099, 5101, 5231, 5233, 5279, 5281, 5417, 5419, 5441, 5443, 5477, 5479, 5501, 5503, 5519, 5521, 5639, 5641, 5651, 5653, 5657, 5659, 5741, 5743, 5849, 5851, 5867, 5869, 5879, 5881, 6089, 6091, 6131, 6133, 6197, 6199, 6269, 6271, 6299, 6301, 6359, 6361, 6449, 6451, 6551, 6553, 6569, 6571, 6659, 6661, 6689, 6691, 6701, 6703, 6761, 6763, 6779, 6781, 6791, 6793, 6827, 6829, 6869, 6871, 6947, 6949, 6959, 6961, 7127, 7129, 7211, 7213, 7307, 7309, 7331, 7333, 7349, 7351, 7457, 7459, 7487, 7489, 7547, 7549, 7559, 7561, 7589, 7591, 7757, 7759, 7877, 7879, 7949, 7951, 8009, 8011, 8087, 8089, 8219, 8221, 8231, 8233, 8291, 8293, 8387, 8389, 8429, 8431, 8537, 8539, 8597, 8599, 8627, 8629, 8819, 8821, 8837, 8839, 8861, 8863]
-private lemma twinChunk0_ok : checkTwins 0 8925 twinChunk0 = true := by decide +kernel
-
-private def twinChunk1 : List ℕ := [8969, 8971, 8999, 9001, 9011, 9013, 9041, 9043, 9239, 9241, 9281, 9283, 9341, 9343, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463, 9629, 9631, 9677, 9679, 9719, 9721, 9767, 9769, 9857, 9859, 9929, 9931, 10007, 10009, 10037, 10039, 10067, 10069, 10091, 10093, 10139, 10141, 10271, 10273, 10301, 10303, 10331, 10333, 10427, 10429, 10457, 10459, 10499, 10501, 10529, 10531, 10709, 10711, 10859, 10861, 10889, 10891, 10937, 10939, 11057, 11059, 11069, 11071, 11117, 11119, 11159, 11161, 11171, 11173, 11351, 11353, 11489, 11491, 11549, 11551, 11699, 11701, 11717, 11719, 11777, 11779, 11831, 11833, 11939, 11941, 11969, 11971, 12041, 12043, 12071, 12073, 12107, 12109, 12161, 12163, 12239, 12241, 12251, 12253, 12377, 12379, 12539, 12541, 12611, 12613, 12821, 12823, 12917, 12919, 13001, 13003, 13007, 13009, 13217, 13219, 13337, 13339, 13397, 13399, 13679, 13681, 13691, 13693, 13709, 13711, 13721, 13723, 13757, 13759, 13829, 13831, 13877, 13879, 13901, 13903, 13931, 13933, 13997, 13999, 14009, 14011, 14081, 14083, 14249, 14251, 14321, 14323, 14387, 14389, 14447, 14449, 14549, 14551, 14561, 14563, 14591, 14593, 14627, 14629, 14867, 14869, 15137, 15139, 15269, 15271, 15287, 15289, 15329, 15331, 15359, 15361, 15581, 15583, 15641, 15643, 15647, 15649, 15731, 15733, 15737, 15739, 15887, 15889, 15971, 15973, 16061, 16063, 16067, 16069, 16139, 16141, 16187, 16189, 16229, 16231, 16361, 16363, 16451, 16453, 16631, 16633, 16649, 16651, 16691, 16693, 16829, 16831, 16901, 16903, 16979, 16981, 17027, 17029, 17189, 17191, 17207, 17209, 17291, 17293, 17387, 17389, 17417, 17419, 17489, 17491, 17579, 17581, 17597, 17599, 17657, 17659, 17681, 17683, 17747, 17749, 17789, 17791, 17837, 17839]
-private lemma twinChunk1_ok : checkTwins 8925 8925 twinChunk1 = true := by decide +kernel
-
-private def twinChunk2 : List ℕ := [17909, 17911, 17921, 17923, 17957, 17959, 17987, 17989, 18041, 18043, 18047, 18049, 18059, 18061, 18119, 18121, 18131, 18133, 18251, 18253, 18287, 18289, 18311, 18313, 18521, 18523, 18539, 18541, 18911, 18913, 18917, 18919, 19079, 19081, 19139, 19141, 19181, 19183, 19211, 19213, 19379, 19381, 19421, 19423, 19427, 19429, 19469, 19471, 19541, 19543, 19697, 19699, 19751, 19753, 19841, 19843, 19889, 19891, 19961, 19963, 19991, 19993, 20021, 20023, 20147, 20149, 20231, 20233, 20357, 20359, 20441, 20443, 20477, 20479, 20507, 20509, 20549, 20551, 20639, 20641, 20717, 20719, 20747, 20749, 20771, 20773, 20807, 20809, 20897, 20899, 20981, 20983, 21011, 21013, 21017, 21019, 21059, 21061, 21191, 21193, 21317, 21319, 21377, 21379, 21491, 21493, 21521, 21523, 21557, 21559, 21587, 21589, 21599, 21601, 21611, 21613, 21647, 21649, 21737, 21739, 21839, 21841, 22037, 22039, 22091, 22093, 22109, 22111, 22157, 22159, 22271, 22273, 22277, 22279, 22367, 22369, 22481, 22483, 22541, 22543, 22571, 22573, 22619, 22621, 22637, 22639, 22697, 22699, 22739, 22741, 22859, 22861, 22961, 22963, 23027, 23029, 23039, 23041, 23057, 23059, 23201, 23203, 23291, 23293, 23369, 23371, 23537, 23539, 23561, 23563, 23627, 23629, 23669, 23671, 23687, 23689, 23741, 23743, 23831, 23833, 23909, 23911, 24107, 24109, 24179, 24181, 24371, 24373, 24419, 24421, 24917, 24919, 24977, 24979, 25031, 25033, 25169, 25171, 25301, 25303, 25307, 25309, 25409, 25411, 25469, 25471, 25577, 25579, 25601, 25603, 25799, 25801, 25847, 25849, 25931, 25933, 25997, 25999, 26111, 26113, 26249, 26251, 26261, 26263, 26681, 26683, 26699, 26701, 26711, 26713, 26729, 26731]
-private lemma twinChunk2_ok : checkTwins 17850 8925 twinChunk2 = true := by decide +kernel
-
-private def twinChunk3 : List ℕ := [26861, 26863, 26879, 26881, 26891, 26893, 26951, 26953, 27059, 27061, 27107, 27109, 27239, 27241, 27281, 27283, 27407, 27409, 27479, 27481, 27527, 27529, 27539, 27541, 27581, 27583, 27689, 27691, 27737, 27739, 27749, 27751, 27791, 27793, 27917, 27919, 27941, 27943, 28097, 28099, 28109, 28111, 28181, 28183, 28277, 28279, 28307, 28309, 28349, 28351, 28409, 28411, 28547, 28549, 28571, 28573, 28619, 28621, 28661, 28663, 28751, 28753, 29021, 29023, 29129, 29131, 29207, 29209, 29387, 29389, 29399, 29401, 29567, 29569, 29669, 29671, 29759, 29761, 29879, 29881, 30011, 30013, 30089, 30091, 30137, 30139, 30269, 30271, 30389, 30391, 30467, 30469, 30491, 30493, 30557, 30559, 30839, 30841, 30851, 30853, 30869, 30871, 31079, 31081, 31121, 31123, 31151, 31153, 31181, 31183, 31247, 31249, 31319, 31321, 31391, 31393, 31511, 31513, 31541, 31543, 31721, 31723, 31727, 31729, 31769, 31771, 31847, 31849, 32027, 32029, 32057, 32059, 32117, 32119, 32141, 32143, 32189, 32191, 32297, 32299, 32321, 32323, 32369, 32371, 32411, 32413, 32441, 32443, 32531, 32533, 32561, 32563, 32609, 32611, 32717, 32719, 32801, 32803, 32831, 32833, 32909, 32911, 32939, 32941, 32969, 32971, 33071, 33073, 33149, 33151, 33179, 33181, 33287, 33289, 33329, 33331, 33347, 33349, 33587, 33589, 33599, 33601, 33617, 33619, 33749, 33751, 33767, 33769, 33809, 33811, 33827, 33829, 34031, 34033, 34127, 34129, 34157, 34159, 34211, 34213, 34259, 34261, 34301, 34303, 34367, 34369, 34469, 34471, 34499, 34501, 34511, 34513, 34589, 34591, 34649, 34651, 34757, 34759, 34841, 34843, 34847, 34849, 34961, 34963, 35051, 35053, 35081, 35083, 35279, 35281, 35447, 35449, 35507, 35509, 35531, 35533, 35591, 35593]
-private lemma twinChunk3_ok : checkTwins 26775 8925 twinChunk3 = true := by decide +kernel
-
-private def allTwins : List ℕ := twinChunk0 ++ twinChunk1 ++ twinChunk2 ++ twinChunk3
-
-private lemma allTwins_spec : allTwins.Nodup ∧ ∀ x, x ∈ allTwins ↔ x < 35700 ∧ IsTwin x := by
-  have ⟨hn0, hm0⟩ := checkTwins_sound 8925 0 twinChunk0 (by omega) twinChunk0_ok
-  have ⟨hn1, hm1⟩ := checkTwins_sound 8925 8925 twinChunk1 (by omega) twinChunk1_ok
-  have ⟨hn2, hm2⟩ := checkTwins_sound 8925 17850 twinChunk2 (by omega) twinChunk2_ok
-  have ⟨hn3, hm3⟩ := checkTwins_sound 8925 26775 twinChunk3 (by omega) twinChunk3_ok
-  have hdisj01 : List.Disjoint twinChunk0 twinChunk1 := fun x h0 h1 => by
-    have := (hm0 x).mp h0; have := (hm1 x).mp h1; omega
-  have hdisj01_2 : List.Disjoint (twinChunk0 ++ twinChunk1) twinChunk2 := fun x h01 h2 => by
-    have h2' := (hm2 x).mp h2
-    rcases List.mem_append.mp h01 with h0 | h1
-    · have := (hm0 x).mp h0; omega
-    · have := (hm1 x).mp h1; omega
-  have hdisj012_3 : List.Disjoint (twinChunk0 ++ twinChunk1 ++ twinChunk2) twinChunk3 := fun x h012 h3 => by
-    have h3' := (hm3 x).mp h3
-    rcases List.mem_append.mp h012 with h01 | h2
-    · rcases List.mem_append.mp h01 with h0 | h1
-      · have := (hm0 x).mp h0; omega
-      · have := (hm1 x).mp h1; omega
-    · have := (hm2 x).mp h2; omega
-  refine ⟨?_, fun x => ?_⟩
-  · unfold allTwins
-    exact ((hn0.append hn1 hdisj01).append hn2 hdisj01_2).append hn3 hdisj012_3
-  · unfold allTwins
-    simp only [List.mem_append, hm0, hm1, hm2, hm3]
+    intro p
+    simp only [compMaskAux, Nat.testBit_or, Bool.or_eq_true, ih]
     constructor
-    · rintro (((⟨_, h2, h3⟩ | ⟨_, h2, h3⟩) | ⟨_, h2, h3⟩) | ⟨_, h2, h3⟩) <;> exact ⟨by omega, h3⟩
-    · rintro ⟨hlt, ht⟩
-      by_cases h0 : x < 8925
-      · exact Or.inl (Or.inl (Or.inl ⟨by omega, h0, ht⟩))
-      · by_cases h1 : x < 17850
-        · exact Or.inl (Or.inl (Or.inr ⟨by omega, h1, ht⟩))
-        · by_cases h2 : x < 26775
-          · exact Or.inl (Or.inr ⟨by omega, h2, ht⟩)
-          · exact Or.inr ⟨by omega, by omega, ht⟩
+    · rintro ((hlt | ⟨q, hq1, hq2, hm⟩) | hm)
+      · exact Or.inl hlt
+      · exact Or.inr ⟨q, hq1, by omega, hm⟩
+      · exact Or.inr ⟨n + 2, by omega, by omega, hm⟩
+    · rintro (hlt | ⟨q, hq1, hq2, hm⟩)
+      · exact Or.inl (Or.inl hlt)
+      · by_cases hqeq : q = n + 2
+        · subst hqeq; exact Or.inr hm
+        · exact Or.inl (Or.inr ⟨q, hq1, by omega, hm⟩)
 
-private def countPairs (k : ℕ) : List ℕ → ℕ → Option ℕ
-  | [], acc => some acc
+lemma testBit_compMask_false_iff {p : ℕ} (hp : p ≤ boundM) :
+    compMask.testBit p = false ↔ p.Prime := by
+  rw [Bool.eq_false_iff]
+  unfold compMask
+  change ¬ ((compMaskAux 266).testBit p = true) ↔ p.Prime
+  rw [testBit_compMaskAux]
+  constructor
+  · intro h
+    push Not at h
+    rcases h with ⟨hp2, hqall⟩
+    by_contra hnp
+    have hsq : p.minFac * p.minFac ≤ p := by
+      have := Nat.minFac_sq_le_self (by omega) hnp
+      simpa [sq] using this
+    have hmp : p.minFac.Prime := Nat.minFac_prime (by omega)
+    have hq2 : 2 ≤ p.minFac := hmp.two_le
+    have hqlt : p.minFac < 268 := by
+      by_contra hge
+      have : 268 * 268 ≤ p.minFac * p.minFac := Nat.mul_le_mul (by omega) (by omega)
+      unfold boundM at hp
+      omega
+    have hm := testBit_multMask_of_dvd hq2 hqlt hp hsq (Nat.minFac_dvd p)
+    exact hqall p.minFac hq2 hqlt hm
+  · intro hprime h
+    rcases h with hlt | ⟨q, hq2, hqlt, hm⟩
+    · have := hprime.two_le; omega
+    · rcases testBit_multMask_imp hq2 hqlt hm with ⟨hsq, hdvd⟩
+      rcases hprime.eq_one_or_self_of_dvd q hdvd with rfl | rfl
+      · omega
+      · nlinarith
+
+def primeMask : ℕ :=
+  let full := fastPow2 (boundM + 1) - 1
+  full ^^^ (compMask &&& full)
+
+lemma testBit_two_pow_sub_one (n p : ℕ) :
+    (2 ^ n - 1).testBit p = decide (p < n) := by
+  have h := testBit_geomMaskPure 1 (by omega) n p
+  unfold geomMaskPure at h
+  simp only [Nat.one_mul, pow_one, Nat.reduceSub, Nat.div_one, one_dvd, true_and] at h
+  cases hb : (2 ^ n - 1).testBit p
+  · rw [hb] at h
+    have hnot : ¬ (p < n) := by
+      intro hlt
+      exact Bool.false_ne_true (h.mpr hlt)
+    rw [decide_eq_false hnot]
+  · rw [hb] at h
+    have hlt : p < n := h.mp rfl
+    rw [decide_eq_true hlt]
+
+lemma testBit_primeMask {p : ℕ} (hp : p ≤ boundM) :
+    primeMask.testBit p = true ↔ p.Prime := by
+  unfold primeMask
+  dsimp only
+  rw [fastPow2_eq (by unfold boundM; omega)]
+  simp only [Nat.testBit_xor, Nat.testBit_and, testBit_two_pow_sub_one]
+  have hlt : p < boundM + 1 := by omega
+  simp only [hlt, decide_true, Bool.and_true, Bool.true_xor, Bool.not_eq_true']
+  exact testBit_compMask_false_iff hp
+
+def twinMask : ℕ :=
+  primeMask &&& ((primeMask * 4) ||| (primeMask / 4))
+
+lemma testBit_twinMask {p : ℕ} (hp : p ≤ 71398) :
+    twinMask.testBit p = true ↔ IsTwin p := by
+  unfold twinMask IsTwin
+  have hmul : primeMask * 4 = primeMask <<< 2 := by rw [Nat.shiftLeft_eq]
+  have hdiv : primeMask / 4 = primeMask >>> 2 := by rw [Nat.shiftRight_eq_div_pow]
+  rw [hmul, hdiv]
+  simp only [Nat.testBit_and, Nat.testBit_or, Nat.testBit_shiftLeft, Nat.testBit_shiftRight,
+    Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]
+  have hp0 : p ≤ boundM := by unfold boundM; omega
+  have hp2 : p + 2 ≤ boundM := by unfold boundM; omega
+  have hpm : p - 2 ≤ boundM := by unfold boundM; omega
+  rw [Nat.add_comm 2 p, testBit_primeMask hp0, testBit_primeMask hpm, testBit_primeMask hp2]
+  constructor
+  · rintro ⟨h1, ⟨_, h2⟩ | h3⟩
+    · exact ⟨h1, Or.inl h2⟩
+    · exact ⟨h1, Or.inr h3⟩
+  · rintro ⟨h1, h2 | h3⟩
+    · refine ⟨h1, Or.inl ⟨?_, h2⟩⟩
+      have := h2.two_le
+      omega
+    · exact ⟨h1, Or.inr h3⟩
+
+def extractTwins (tm : ℕ) : ℕ → List ℕ → List ℕ
+  | 0, acc => acc
+  | n + 1, acc => extractTwins tm n (if tm.testBit n then n :: acc else acc)
+
+lemma mem_extractTwins (tm : ℕ) :
+    ∀ n acc x, x ∈ extractTwins tm n acc ↔ (x < n ∧ tm.testBit x = true) ∨ x ∈ acc := by
+  intro n
+  induction n with
+  | zero =>
+    intro acc x
+    simp [extractTwins]
+  | succ n ih =>
+    intro acc x
+    simp only [extractTwins, ih]
+    cases htb : tm.testBit n
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      constructor
+      · rintro (⟨hlt, hx⟩ | hacc)
+        · exact Or.inl ⟨by omega, hx⟩
+        · exact Or.inr hacc
+      · rintro (⟨hlt, hx⟩ | hacc)
+        · have hxn : x ≠ n := by rintro rfl; rw [htb] at hx; exact Bool.false_ne_true hx
+          exact Or.inl ⟨by omega, hx⟩
+        · exact Or.inr hacc
+    · simp only [↓reduceIte, List.mem_cons]
+      constructor
+      · rintro (⟨hlt, hx⟩ | rfl | hacc)
+        · exact Or.inl ⟨by omega, hx⟩
+        · exact Or.inl ⟨by omega, htb⟩
+        · exact Or.inr hacc
+      · rintro (⟨hlt, hx⟩ | hacc)
+        · by_cases hxn : x = n
+          · exact Or.inr (Or.inl hxn)
+          · exact Or.inl ⟨by omega, hx⟩
+        · exact Or.inr (Or.inr hacc)
+
+lemma pairwise_lt_extractTwins (tm : ℕ) :
+    ∀ m acc, (∀ y ∈ acc, m ≤ y) → acc.Pairwise (· < ·) →
+      (extractTwins tm m acc).Pairwise (· < ·) := by
+  intro m
+  induction m with
+  | zero =>
+    intro acc _ hpw
+    exact hpw
+  | succ m ih =>
+    intro acc hbound hpw
+    simp only [extractTwins]
+    cases htb : tm.testBit m
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      apply ih
+      · intro y hy
+        have := hbound y hy; omega
+      · exact hpw
+    · simp only [↓reduceIte]
+      apply ih
+      · intro y hy
+        simp only [List.mem_cons] at hy
+        rcases hy with hEq | hy
+        · omega
+        · have := hbound y hy; omega
+      · rw [List.pairwise_cons]
+        exact ⟨fun y hy => by have := hbound y hy; omega, hpw⟩
+
+def countPairs (tm k : ℕ) : List ℕ → ℕ → ℕ
+  | [], acc => acc
   | p :: ps, acc =>
-    if p ≤ k then
-      match isTwinFast (2 * k - p) with
-      | none => none
-      | some true => countPairs k ps (acc + 1)
-      | some false => countPairs k ps acc
-    else countPairs k ps acc
+    if Nat.ble p k then
+      countPairs tm k ps (if tm.testBit (2 * k - p) then acc + 1 else acc)
+    else acc
 
-open Classical in
-private lemma countPairs_spec (k : ℕ) (hk : 2 * k + 2 < 72361) :
-    ∀ L : List ℕ, ∀ acc res : ℕ, L.Nodup → countPairs k L acc = some res →
-      res = acc + (L.toFinset.filter (fun p => p ≤ k ∧ IsTwin (2 * k - p))).card := by
-  intro L
-  induction L with
+lemma countPairs_eq (tm k : ℕ) :
+    ∀ l acc, l.Pairwise (· < ·) →
+      countPairs tm k l acc =
+        acc + (l.filter (fun p => Nat.ble p k && tm.testBit (2 * k - p))).length := by
+  intro l
+  induction l with
   | nil =>
-    intro acc res _ h
-    simp only [countPairs, Option.some.injEq] at h
-    subst h
-    simp
+    intro acc _
+    simp [countPairs]
   | cons p ps ih =>
-    intro acc res hnod h
-    rw [List.nodup_cons] at hnod
-    rcases hnod with ⟨hpnot, hpsnod⟩
-    have hpnotF : p ∉ ps.toFinset := by simpa using hpnot
-    simp only [countPairs] at h
-    rw [List.toFinset_cons, Finset.filter_insert]
-    split_ifs at h with hpk
-    · cases ht : isTwinFast (2 * k - p) with
-      | none => simp [ht] at h
-      | some b =>
-        have hts := isTwinFast_spec (2 * k - p) b (by omega) ht
-        cases b
-        · simp only [ht] at h
-          have hnt : ¬ IsTwin (2 * k - p) := fun hx => by have := hts.mpr hx; simp at this
-          have hih := ih acc res hpsnod h
-          have hcond : ¬ (p ≤ k ∧ IsTwin (2 * k - p)) := fun hc => hnt hc.2
-          rw [if_neg hcond]
-          exact hih
-        · simp only [ht] at h
-          have htp : IsTwin (2 * k - p) := hts.mp rfl
-          have hih := ih (acc + 1) res hpsnod h
-          have hcond : p ≤ k ∧ IsTwin (2 * k - p) := ⟨hpk, htp⟩
-          rw [if_pos hcond, Finset.card_insert_of_notMem (by simp [hpnotF])]
-          omega
-    · have hih := ih acc res hpsnod h
-      have hcond : ¬ (p ≤ k ∧ IsTwin (2 * k - p)) := fun hc => hpk hc.1
-      rw [if_neg hcond]
-      exact hih
+    intro acc hpw
+    rw [List.pairwise_cons] at hpw
+    rcases hpw with ⟨hhead, htail⟩
+    simp only [countPairs]
+    cases hble : Nat.ble p k
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      have hpk : ¬ (p ≤ k) := by
+        intro h
+        have := Nat.ble_eq.mpr h
+        rw [hble] at this
+        exact Bool.false_ne_true this
+      have hnil : (List.filter (fun q => Nat.ble q k && tm.testBit (2 * k - q)) (p :: ps)) = [] := by
+        rw [List.filter_eq_nil_iff]
+        intro q hq
+        simp only [List.mem_cons] at hq
+        simp only [Bool.and_eq_true, Nat.ble_eq, not_and]
+        intro hqk
+        exfalso
+        rcases hq with rfl | hq
+        · exact hpk hqk
+        · have := hhead q hq; omega
+      rw [hnil]
+      simp
+    · simp only [↓reduceIte, ih _ htail, List.filter_cons, hble, Bool.true_and]
+      cases htb : tm.testBit (2 * k - p)
+      · simp
+      · simp; omega
 
-open Classical in
-private lemma c_eq_of_countPairs (k n : ℕ) (hk : k < 35700)
-    (h : countPairs k allTwins 0 = some n) : c k = n := by
-  have hspec := countPairs_spec k (by omega) allTwins 0 n allTwins_spec.1 h
-  rw [Nat.zero_add] at hspec
-  have hset : (Finset.range (k + 1)).filter (fun p => IsTwin p ∧ IsTwin (2 * k - p)) =
-      allTwins.toFinset.filter (fun p => p ≤ k ∧ IsTwin (2 * k - p)) := by
-    ext p
-    simp only [Finset.mem_filter, Finset.mem_range, List.mem_toFinset, allTwins_spec.2]
-    constructor
-    · rintro ⟨hlt, ht1, ht2⟩; exact ⟨⟨by omega, ht1⟩, by omega, ht2⟩
-    · rintro ⟨⟨_, ht1⟩, hle, ht2⟩; exact ⟨by omega, ht1, ht2⟩
-  rw [hspec]
+lemma countPairs_extractTwins_eq_c_aux (N : ℕ) (hN : N = maxK + 1) {k : ℕ} (hk : k ≤ maxK) :
+    countPairs twinMask k (extractTwins twinMask N []) 0 = c k := by
+  classical
+  have hpw : (extractTwins twinMask N []).Pairwise (· < ·) :=
+    pairwise_lt_extractTwins twinMask N [] (by simp) List.Pairwise.nil
+  rw [countPairs_eq twinMask k _ 0 hpw, Nat.zero_add]
+  have hnd : (extractTwins twinMask N []).Nodup :=
+    hpw.imp (fun h => ne_of_lt h)
+  have hndf : ((extractTwins twinMask N []).filter
+      (fun p => Nat.ble p k && twinMask.testBit (2 * k - p))).Nodup :=
+    hnd.filter _
+  rw [← List.toFinset_card_of_nodup hndf]
   unfold c
-  exact congrArg Finset.card hset
+  congr 1
+  ext p
+  rw [List.mem_toFinset, List.mem_filter, mem_extractTwins, Finset.mem_filter, Finset.mem_range]
+  simp only [List.not_mem_nil, or_false, Bool.and_eq_true, Nat.ble_eq]
+  constructor
+  · rintro ⟨⟨_, htp⟩, hpk, htkp⟩
+    refine ⟨by omega, ?_, ?_⟩
+    · exact (testBit_twinMask (by unfold maxK at hk; omega)).mp htp
+    · exact (testBit_twinMask (by unfold maxK at hk; omega)).mp htkp
+  · rintro ⟨hp, ht1, ht2⟩
+    refine ⟨⟨by omega, (testBit_twinMask (by unfold maxK at hk; omega)).mpr ht1⟩, by omega, ?_⟩
+    exact (testBit_twinMask (by unfold maxK at hk; omega)).mpr ht2
 
-private def checkWits (L : List (ℕ × ℕ)) : Bool :=
-  L.all (fun w => (1 ≤ w.2) && (w.2 < 35700) && (countPairs w.2 allTwins 0 == some w.1))
+lemma countPairs_extractTwins_eq_c {k : ℕ} (hk : k ≤ maxK) :
+    countPairs twinMask k (extractTwins twinMask (maxK + 1) []) 0 = c k :=
+  countPairs_extractTwins_eq_c_aux (maxK + 1) rfl hk
 
-private def witChunk0 : List (ℕ × ℕ) := [(0, 1), (1, 3), (2, 5), (3, 11), (4, 24), (5, 60), (6, 57), (7, 149), (8, 120), (9, 270), (10, 144), (11, 810), (12, 105), (13, 150), (14, 351), (15, 420), (16, 330), (17, 1156), (18, 645), (19, 2142), (20, 666)]
-private lemma witChunk0_ok : checkWits witChunk0 = true := by decide +kernel
+def witnesses : List ℕ :=
+  [1, 3, 5, 11, 24, 60, 57, 149, 120, 270, 144, 810, 105, 150, 351, 420, 330, 1156, 645, 2142,
+   666, 1290, 1035, 1050, 945, 2550, 1170, 2790, 1860, 3330, 1806, 3120, 1155, 5144, 1770, 2340,
+   2394, 2730, 2205, 2970, 3060, 5100, 2100, 2310, 1785, 5280, 2850, 8294, 2625, 11234, 3990,
+   3360, 2925, 14279, 3255, 8970, 4200, 11940, 5445, 11339, 4095, 16904, 3465, 5880, 5475, 13680,
+   5145, 10890, 5985, 8820, 5460, 17490, 7140, 19140, 5775, 17190, 8190, 11700, 8625, 19634,
+   8610, 16830, 9030, 29760, 8085, 21944, 11571, 9240, 6930, 35699, 10065, 10710, 8925, 19890,
+   8295, 27929, 12285, 11550, 11235, 26730, 14190]
 
-private def witChunk1 : List (ℕ × ℕ) := [(21, 1290), (22, 1035), (23, 1050), (24, 945), (25, 2550), (26, 1170), (27, 2790), (28, 1860), (29, 3330), (30, 1806), (31, 3120), (32, 1155), (33, 5144), (34, 1770), (35, 2340), (36, 2394), (37, 2730), (38, 2205), (39, 2970), (40, 3060), (41, 5100)]
-private lemma witChunk1_ok : checkWits witChunk1 = true := by decide +kernel
+def checkWitnesses (tm : ℕ) (twins : List ℕ) : List ℕ → ℕ → Bool
+  | [], _ => true
+  | k :: rest, idx =>
+    Nat.ble 1 k && Nat.ble k maxK &&
+    (countPairs tm k twins 0 == idx) &&
+    checkWitnesses tm twins rest (idx + 1)
 
-private def witChunk2 : List (ℕ × ℕ) := [(42, 2100), (43, 2310), (44, 1785), (45, 5280), (46, 2850), (47, 8294), (48, 2625), (49, 11234), (50, 3990), (51, 3360), (52, 2925), (53, 14279), (54, 3255), (55, 8970), (56, 4200), (57, 11940), (58, 5445), (59, 11339), (60, 4095), (61, 16904), (62, 3465)]
-private lemma witChunk2_ok : checkWits witChunk2 = true := by decide +kernel
+lemma checkWitnesses_sound (tm : ℕ) (twins : List ℕ) :
+    ∀ ws idx, checkWitnesses tm twins ws idx = true →
+      ∀ j, j < ws.length →
+        ∃ k, 1 ≤ k ∧ k ≤ maxK ∧ countPairs tm k twins 0 = idx + j := by
+  intro ws
+  induction ws with
+  | nil =>
+    intro idx _ j hj
+    simp at hj
+  | cons k rest ih =>
+    intro idx h j hj
+    simp only [checkWitnesses, Bool.and_eq_true, Nat.ble_eq, beq_iff_eq] at h
+    rcases h with ⟨⟨⟨hk1, hkm⟩, hcnt⟩, hrest⟩
+    cases j with
+    | zero =>
+      exact ⟨k, hk1, hkm, by omega⟩
+    | succ j =>
+      simp only [List.length_cons] at hj
+      rcases ih (idx + 1) hrest j (by omega) with ⟨k', hk'1, hk'm, hcnt'⟩
+      exact ⟨k', hk'1, hk'm, by omega⟩
 
-private def witChunk3 : List (ℕ × ℕ) := [(63, 5880), (64, 5475), (65, 13680), (66, 5145), (67, 10890), (68, 5985), (69, 8820), (70, 5460), (71, 17490), (72, 7140), (73, 19140), (74, 5775), (75, 17190), (76, 8190), (77, 11700), (78, 8625), (79, 19634), (80, 8610), (81, 16830), (82, 9030), (83, 29760)]
-private lemma witChunk3_ok : checkWits witChunk3 = true := by decide +kernel
+def checkAll : Bool :=
+  let tm := twinMask
+  let twins := extractTwins tm (maxK + 1) []
+  checkWitnesses tm twins witnesses 0
 
-private def witChunk4 : List (ℕ × ℕ) := [(84, 8085), (85, 21944), (86, 11571), (87, 9240), (88, 6930), (89, 35699), (90, 10065), (91, 10710), (92, 8925), (93, 19890), (94, 8295), (95, 27929), (96, 12285), (97, 11550), (98, 11235), (99, 26730), (100, 14190)]
-private lemma witChunk4_ok : checkWits witChunk4 = true := by decide +kernel
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 8000000 in
+lemma checkAll_true : checkAll = true := rfl
 
-private def allWits : List (ℕ × ℕ) := witChunk0 ++ witChunk1 ++ witChunk2 ++ witChunk3 ++ witChunk4
-
-private lemma allWits_covers : ∀ n : Fin 101, ∃ w ∈ allWits, w.1 = n.val := by decide +kernel
-
-private lemma allWits_ok : ∀ w ∈ allWits, 1 ≤ w.2 ∧ w.2 < 35700 ∧ countPairs w.2 allTwins 0 = some w.1 := by
-  have hok : checkWits allWits = true := by
-    unfold allWits checkWits
-    simp only [List.all_append, Bool.and_eq_true]
-    exact ⟨⟨⟨⟨witChunk0_ok, witChunk1_ok⟩, witChunk2_ok⟩, witChunk3_ok⟩, witChunk4_ok⟩
-  intro w hw
-  unfold checkWits at hok
-  have h := List.all_eq_true.mp hok w hw
-  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  exact ⟨h.1.1, h.1.2, h.2⟩
-
-end OMA_oeis_a376287_R1_H1
-
-theorem OMA.solution : OMA.R_oeis_a376287_R1.H1 := by
+lemma main_proof : OMA.R_oeis_a376287_R1.H1 := by
   intro n hn
-  obtain ⟨⟨n', k⟩, hmem, hn'⟩ := OMA_oeis_a376287_R1_H1.allWits_covers ⟨n, by omega⟩
-  dsimp only at hn'
-  subst hn'
-  obtain ⟨hk1, hklt, hcp⟩ := OMA_oeis_a376287_R1_H1.allWits_ok (n', k) hmem
-  exact ⟨k, hk1, OMA_oeis_a376287_R1_H1.c_eq_of_countPairs k n' hklt hcp⟩
+  have hlen : n < witnesses.length := by
+    have : witnesses.length = 101 := by decide
+    omega
+  have h := checkWitnesses_sound twinMask (extractTwins twinMask (maxK + 1) [])
+    witnesses 0 checkAll_true n hlen
+  rcases h with ⟨k, hk1, hkm, hcnt⟩
+  refine ⟨k, hk1, ?_⟩
+  rw [← countPairs_extractTwins_eq_c hkm]
+  simpa using hcnt
+
+end OMA.P_oeis_a376287_R1_H1
+
+theorem OMA.solution : OMA.R_oeis_a376287_R1.H1 :=
+  OMA.P_oeis_a376287_R1_H1.main_proof

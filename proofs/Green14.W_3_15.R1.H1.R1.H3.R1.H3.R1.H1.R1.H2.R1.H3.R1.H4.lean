@@ -1,7 +1,21 @@
 import OMAReductions.R_Green14_W_3_15_R1_H1_R1_H3_R1_H3_R1_H1_R1_H2_R1_H3_R1
 
-/- The bit-parallel progression checker is adapted from Michael Siebert’s merged Green14 certificate; the search tree and unit-propagation witnesses below are specific to this node. -/
-namespace OMA.GreenFiniteCertificate
+/-!
+# Certificate for `Green14.W_3_15.R1.H1.R1.H3.R1.H3.R1.H1.R1.H2.R1.H3.R1.H4`
+
+Every 2-colouring of `{0, ..., 216}` with no red 3-term and no blue 15-term arithmetic
+progression, with `108` blue, the next red cell at `p = 110` and all cells strictly between blue,
+plus `105` red and `99, 93, 91, 103, 97` blue, has two red cells `217 - 2d`, `217 - d`. We add a
+red cell `217` and refute the resulting colouring of `{0, ..., 217}` by a branching certificate.
+
+The checker (lane-parallel unit propagation on `Nat` bitmasks, `step` / `advance` /
+`splitLanes` / `reject3`, with its soundness proof) is copied verbatim from the merged proof of
+`Green14.W_3_15.R1.H1.R1.H1.R1.H1` by Michael Siebert and the generalized `closed_to` bridge lemma
+is copied verbatim from the merged sibling proofs `Green14.W_3_15.R1.H1.R1.H3.R1.H3.R1.H1.R1.H2.R1.H3.R1.{H1,H2,H3}`;
+the branching certificate below for `H4` is new.
+-/
+
+namespace OMA.W315FirstRed
 
 def Goal (N : Nat) (c : Nat → Bool) : Prop :=
   ∃ (b : Bool) (a d : Nat), 0 < d ∧ a + (if b then 2 else 14) * d < N ∧
@@ -897,31 +911,11 @@ lemma bit_shl_sub_self : ∀ (g h j x : Nat),
         rw [show 512 * j - S = 512 * (j - 2 ^ n) by rw [Nat.mul_sub_left_distrib]]
       rw [lhs_iff, rhs_iff]
       exact bit_shl_sub_self n h2 (j - 2 ^ n) x hh2_sub hj2 hx
-private def preferPool (g M a b : Nat) : Nat :=
-  let has := Nat.land (diffuse 8 a) (tiles g 1)
-  let full := Nat.sub (Nat.shiftLeft has 218) has
-  Nat.lor a (Nat.land b (Nat.xor M full))
-private def rankedPool (g M x : Nat) : Nat :=
-  let p0 := Nat.land x (tiles g 0x1001011050400000551000000000000000000000)
-  let p1 := Nat.land x (tiles g 0x4114044101010425800410000000000000000000)
-  let p2 := Nat.land x (tiles g 0xc20405006ac36894002e8a3880800000000000000)
-  let p3 := Nat.land x (tiles g 0x2abffff18ea8a8280280000000034c77f6aaaaa000000000)
-  Nat.land x (preferPool g M p0 (preferPool g M p1 (preferPool g M p2 (preferPool g M p3 x))))
-private def tightBands (f : Nat → Nat) : Nat → Nat × Nat × Nat
-  | 0 => (0, 0, 0)
-  | n+1 =>
-    let z := tightBands f n
-    let x := f (n+1)
-    (z.1 ||| x, z.2.1 ||| (z.1 &&& x), z.2.2 ||| (z.2.1 &&& x))
-private def preferredTight (g M u b : Nat) : Nat :=
-  let z := tightBands (fun d => two15At M u b d) 15
-  Nat.land u (preferPool g M (rankedPool g M z.2.2)
-    (preferPool g M (rankedPool g M z.2.1) (rankedPool g M z.1)))
 def pickMask (g M : Nat) (s : Nat × Nat) : Nat :=
   let u := Nat.land M (Nat.land (Nat.xor M s.1) (Nat.xor M s.2))
-  let pool2 := preferredTight g M u s.2
+  let pool2 := gatherAcc (fun d => two15At M u s.2 d) 15 0
   let m2 := firstPerLane g M pool2
-  let mu := firstPerLane g M (rankedPool g M u)
+  let mu := firstPerLane g M u
   let has2 := Nat.land (diffuse 8 m2) (tiles g 1)
   let full2 := Nat.sub (Nat.shiftLeft has2 218) has2
   Nat.lor m2 (Nat.land mu (Nat.xor M full2))
@@ -929,13 +923,13 @@ lemma pickMask_sub_M {N g : Nat} (s : Nat × Nat) {i : Nat}
     (h : Bit (pickMask g (tiles g (low N)) s) i) : Bit (tiles g (low N)) i := by
   let M := tiles g (low N)
   let u := Nat.land M (Nat.land (Nat.xor M s.1) (Nat.xor M s.2))
-  let pool2 := preferredTight g M u s.2
+  let pool2 := gatherAcc (fun d => two15At M u s.2 d) 15 0
   have hu_sub : ∀ k, Bit u k → Bit M k := fun _ hk => (bit_and.mp hk).1
   have hp_sub : ∀ k, Bit pool2 k → Bit M k := fun k hk =>
-    hu_sub k (bit_and.mp hk).1
+    hu_sub k (gatherAcc_two15_sub (fun h0 => by simp [Bit] at h0) hk)
   rcases bit_or.mp h with hm2 | hmu
   · exact hp_sub i (firstPerLane_sub hm2)
-  · exact hu_sub i (bit_and.mp (firstPerLane_sub (bit_and.mp hmu).1)).1
+  · exact hu_sub i (firstPerLane_sub (bit_and.mp hmu).1)
 lemma pickMask_props {N g : Nat} (hN : N ≤ 218) (s : Nat × Nat) :
     let M := tiles g (low N)
     let mask := pickMask g M s
@@ -944,14 +938,14 @@ lemma pickMask_props {N g : Nat} (hN : N ≤ 218) (s : Nat × Nat) :
   dsimp only
   let M := tiles g (low N)
   let u := Nat.land M (Nat.land (Nat.xor M s.1) (Nat.xor M s.2))
-  let pool2 := preferredTight g M u s.2
+  let pool2 := gatherAcc (fun d => two15At M u s.2 d) 15 0
   let m2 := firstPerLane g M pool2
-  let mu := firstPerLane g M (rankedPool g M u)
+  let mu := firstPerLane g M u
   let has2 := Nat.land (diffuse 8 m2) (tiles g 1)
   let full2 := Nat.sub (Nat.shiftLeft has2 218) has2
   have hMlt : M < 2 ^ (512 * 2 ^ g) := tiles_bound g (low_lt_512 hN)
   have hu_lt : u < 2 ^ (512 * 2 ^ g) := lt_of_le_of_lt Nat.and_le_left hMlt
-  have hp_le : pool2 ≤ u := Nat.and_le_left
+  have hp_le : pool2 ≤ u := le_of_sub_bits (fun _ h => gatherAcc_two15_sub (fun h0 => by simp [Bit] at h0) h)
   have hp_lt : pool2 < 2 ^ (512 * 2 ^ g) := lt_of_le_of_lt hp_le hu_lt
   have hmask_le : pickMask g M s ≤ M := le_of_sub_bits (fun _ h => pickMask_sub_M s h)
   have hmask_lt : pickMask g M s < 2 ^ (512 * 2 ^ g) := lt_of_le_of_lt hmask_le hMlt
@@ -987,7 +981,7 @@ lemma pickMask_props {N g : Nat} (hN : N ≤ 218) (s : Nat × Nat) :
       (bit_or.mp hby).elim (fun h => False.elim (hno_m2 y (by omega) h)) (fun h => (bit_and.mp h).1)
     have hmuz : AtBit j mu z :=
       (bit_or.mp hbz).elim (fun h => False.elim (hno_m2 z (by omega) h)) (fun h => (bit_and.mp h).1)
-    exact firstPerLane_uniq (by omega) (lt_of_le_of_lt Nat.and_le_left hu_lt) hj hy hz hmuy hmuz
+    exact firstPerLane_uniq (by omega) hu_lt hj hy hz hmuy hmuz
 def splitLanes (g M : Nat) (s : Nat × Nat) : Nat × Nat :=
   let mask := pickMask g M s
   let off := Nat.shiftLeft 512 g
@@ -1109,25 +1103,15 @@ structure Block where
   blue : Nat
   tailCode : Nat
 def leaf (s : Nat × Nat) (next : Nat) : Block := ⟨1, s.1, s.2, next⟩
-/- A prefix-code table records each branching position and the number of bits it occupies. -/
-private def positionEntry (code : Nat) : Nat :=
-  let word := code >>> 1
-  let base := (0x74706430752067d077e064d068a083307550678077c065a068108350649069307940665076a068d076206480782077606580680069506890688066b0684069b07750791068f075e068b068e0690067f07925884089a0651822106530745069d064f065406850659084006710798074a075706970841066f0686064c5987065c075f0643079c067d0874064d068a4007083d06780799065a0681074e06490693078c0665073b068d074b06480760073f06580680069506890688066b0684069b82a9077a068f4842068b068e0690067f077b08a207700651622906530796069d064f06540685065907a306710766079f076806970750066f0686064c0756065c074706430752067d077e064d068a083c07550678077c065a068148880649069307940665076a068d076206480782077606580680069506890688066b0684069b07750791068f075e068b068e0690067f079208ab61a30651084406530745069d064f065406850659084206710798074a075706976181066f0686064c0887065c075f0643079c067d8242064d068a0877828106780799065a0681074e06490693078c0665073b068d074b06480760073f06580680069506890688066b0684069b089e077a068f4802068b068e0690067f077b083a07700651083706530796069d064f06540685065907a306710766079f076806970750066f0686064c0756065c >>> (16*(word &&& 255))) &&& 65535
-  if base < 16384 then base else
-    let tag := base-16384
-    let j := (tag >>> 4) + ((word >>> 8) &&& ((1 <<< (tag &&& 15))-1))
-    (0x93e0cb9093e0b30093e100d093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0ec7093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0fb6093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0e13093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0fc3093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0ec7093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0f20093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0e13093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e11c6093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0ec7093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0fb6093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0e13093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0fc3093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0ec7093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0f20093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0e13093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e100d093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0ec7093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0fb6093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0e13093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0fc3093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0ec7093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0f20093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0e13093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e1172093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0ec7093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0fb6093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0e13093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0fc3093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0ec7093e0b27093e0caf093e0b30093e0d19093e0b27093e0cb9093e0b30093e0f20093e0b27093e0caf093e0b30093e0dbe093e0b27093e0cb9093e0b30093e0e13093e0b27093e0caf093e0b30093e0d19093e0b27093909a709a40ab509a40aad097909830d1b0a380a360b240f150a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b2410d50a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b24111e0a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b24101a0a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b240f150a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b2410cf0a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b2411100a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b2410090a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b240f150a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b2410d50a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b2411160a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b24101a0a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b240f150a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b2410cf0a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b24110e0a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0d1b0a380a360b2410090a380a360d260c220a380a360b240dc00a380a360cbb0dba0a380a360b240dc90a380a360d230c220a380a360b240dbd0a380a360cbb0bb109460aae09460bac09460aae094609a909a50b2c09310aa609310fc409310aa609310b2c09310aa609310d2809310aa609310b2c09310aa609310ebc09310aa609310b2c09310aa609310e1409310aa609310b2c09310aa609310ec509310aa609310b2c09310aa609310d2809310aa609310b2c09310aa609310e1709310aa609310b2c09310aa609310e1209310aa609310b2c09310aa609310f1c09310aa609310b2c09310aa609310d2809310aa609310b2c09310aa609310ebc09310aa609310b2c09310aa609310e1409310aa609310b2c09310aa609310ec509310aa609310b2c09310aa609310d2809310aa609310b2c09310aa609310e1709310aa609310b2c09310aa609310e1209310aa609310b3209a00cbf09a00b2e09a00b2a09a00b3209a00cb209a00b2e09a00b2a09a00e11092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0dc1092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f1005092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0dc1092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0e11092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0dc1092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0fca092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0dc1092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0e11092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0dc1092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f10d1092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0dc1092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0e11092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0dc1092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0fca092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0dc1092f0b1f092f0b25092f0bb0092f0c1d092f0b1f092f0b25092f0bb0092f0aa809aa0a2d09aa0a29092b0ab4092b0bb709b30a3409b30fc809b30a3409b30bb709b30a3409b30c2109b30a3409b30bb709b30a3409b30db809b30a3409b30bb709b30a3409b30c2109b30a3409b30bb709b30a3409b30ecb09b30a3409b30bb709b30a3409b30c2109b30a3409b30bb709b30a3409b30db809b30a3409b30bb709b30a3409b30c2109b30a3409b30bb709b30a3409b30fc209b30a3409b30bb709b30a3409b30c2109b30a3409b30bb709b30a3409b30db809b30a3409b30bb709b30a3409b30c2109b30a3409b30bb709b30a3409b30ecb09b30a3409b30bb709b30a3409b30c2109b30a3409b30bb709b30a3409b30db809b30a3409b30bb709b30a3409b30c2109b30a3409b3 >>> (16*j)) &&& 65535
-private def positionOf (code : Nat) := positionEntry code &&& 255
-private def afterPosition (code : Nat) := code >>> (1+(positionEntry code >>> 8))
 def collect : Nat → Nat → (Nat × Nat) → Block
   | 0, code, s => leaf s code
   | h + 1, code, s =>
     match Nat.beq (Nat.land code 1) 0 with
     | true => leaf s (Nat.shiftRight code 1)
     | false =>
-      let p := positionOf code
+      let p := Nat.land (Nat.shiftRight code 1) 255
       let bit := Nat.shiftLeft 1 p
-      let l := collect h (afterPosition code) (Nat.lor s.1 bit, s.2)
+      let l := collect h (Nat.shiftRight code 9) (Nat.lor s.1 bit, s.2)
       let r := collect h l.tailCode (s.1, Nat.lor s.2 bit)
       let off := Nat.mul 512 l.size
       ⟨Nat.add l.size r.size, joinBits off l.red r.red,
@@ -1143,7 +1127,7 @@ lemma collect_cover {N : Nat} (hN : N ≤ 218) {c : Nat → Bool} :
     rw [collect]
     cases hb0 : Nat.beq (Nat.land code 1) 0
     · dsimp only
-      let p := positionOf code
+      let p := Nat.land (Nat.shiftRight code 1) 255
       let bit := Nat.shiftLeft 1 p
       have hbit_uniq : ∀ x, Bit bit x → x = p := by
         intro x hx
@@ -1155,13 +1139,13 @@ lemma collect_cover {N : Nat} (hN : N ≤ 218) {c : Nat → Bool} :
             have hb1' : Nat.testBit 1 (m + 1) = true := by simpa [Bit, hd] using hb1
             simp [Nat.testBit_succ] at hb1'
         omega
-      let l := collect h (afterPosition code) (Nat.lor s.1 bit, s.2)
+      let l := collect h (Nat.shiftRight code 9) (Nat.lor s.1 bit, s.2)
       let r := collect h l.tailCode (s.1, Nat.lor s.2 bit)
       cases hcp : c p with
       | true =>
         have fr' : Fact N c true 0 (Nat.lor s.1 bit) := fun x hx h' =>
           (bit_or.mp h').elim (fr x hx) (fun hb => by rw [hbit_uniq x (by simpa using hb)]; exact hcp)
-        rcases collect_cover hN h (afterPosition code) (Nat.lor s.1 bit, s.2) fr' fb with
+        rcases collect_cover hN h (Nat.shiftRight code 9) (Nat.lor s.1 bit, s.2) fr' fb with
           ⟨hlpos, j, hj, hfrj, hfbj⟩
         refine ⟨Nat.add_pos_left hlpos _, j, lt_of_lt_of_le hj (Nat.le_add_right _ _), ?_, ?_⟩
         · intro x hx hrx
@@ -1190,14 +1174,28 @@ lemma collect_cover {N : Nat} (hN : N ≤ 218) {c : Nat → Bool} :
           exact hfbj x hx this
     · dsimp only [leaf]
       exact ⟨by decide, 0, by decide, fr, fb⟩
-def descend (N : Nat) : List Nat → Nat → (Nat × Nat) → Nat → Bool
-  | [], g, s, a =>
-    let clashes := Nat.land (Nat.land s.1 s.2) (tiles g (low N))
-    Nat.beq (Nat.land (diffuse 9 clashes) a) a
-  | r :: rs, g, s, a =>
-    let s' := advance (tiles (g+1) (low N)) r (splitLanes g (tiles g (low N)) s)
-    let a' := Nat.lor a (Nat.shiftLeft a (512 * 2^g))
-    descend N rs (g+1) s' a'
+def reject3 (N g r0 r1 r2 r3 height code : Nat) (s : Nat × Nat) : Bool :=
+  let z := collect (Nat.add height 1) code s
+  let M0 := tiles g (low N)
+  match Nat.ble z.size (Nat.shiftLeft 1 g) with
+  | false => false
+  | true =>
+    let s0 := advance M0 r0 (Nat.land z.red M0, Nat.land z.blue M0)
+    let M1 := tiles (Nat.add g 1) (low N)
+    let s1 := advance M1 r1 (splitLanes g M0 s0)
+    let M2 := tiles (Nat.add g 2) (low N)
+    let s2 := advance M2 r2 (splitLanes (Nat.add g 1) M1 s1)
+    let M3 := tiles (Nat.add g 3) (low N)
+    let s3 := advance M3 r3 (splitLanes (Nat.add g 2) M2 s2)
+    let clashes := Nat.land (Nat.land s3.1 s3.2) M3
+    let active0 := Nat.land (tiles g 1) (low (Nat.mul 512 z.size))
+    let off0 := Nat.shiftLeft 512 g
+    let active1 := Nat.lor active0 (Nat.shiftLeft active0 off0)
+    let off1 := Nat.shiftLeft 512 (Nat.add g 1)
+    let active2 := Nat.lor active1 (Nat.shiftLeft active1 off1)
+    let off2 := Nat.shiftLeft 512 (Nat.add g 2)
+    let active3 := Nat.lor active2 (Nat.shiftLeft active2 off2)
+    Nat.beq (Nat.land (diffuse 9 clashes) active3) active3
 def ClosedState (N : Nat) (s : Nat × Nat) : Prop :=
   ∀ c : Nat → Bool, ¬ Goal N c → Fact N c true 0 s.1 → Fact N c false 0 s.2 → False
 lemma active_step {off a j k : Nat} (hk : j = k ∨ j = k + off)
@@ -1208,340 +1206,11 @@ lemma active_step {off a j k : Nat} (hk : j = k ∨ j = k + off)
   · exact Or.inl h1
   · refine Or.inr ⟨by rw [Nat.mul_add]; omega, ?_⟩
     rwa [show 512 * (k + off) - 512 * off = 512 * k by rw [Nat.mul_add]; omega]
-lemma descend_sound {N : Nat} (hN : N ≤ 218) {c : Nat → Bool} (hn : ¬ Goal N c) :
-    ∀ rs g j s a, j < 2 ^ g → StateOk N g j c s → Bit a (512 * j) →
-      descend N rs g s a = true → False
-  | [], g, j, s, a, hj, hs, ha, hc => by
-    rcases hs with ⟨fr, fb, _, _, _, _⟩
-    let clashes := Nat.land (Nat.land s.1 s.2) (tiles g (low N))
-    have heq : Nat.land (diffuse 9 clashes) a = a := Nat.beq_eq.mp hc
-    have hd : Bit (diffuse 9 clashes) (512*j) := by
-      have ha' := ha
-      rw [← heq] at ha'
-      exact (bit_and.mp ha').1
-    rcases (diffuse_bit 9 clashes (512*j)).mp hd with ⟨x, hx, hc'⟩
-    obtain ⟨hp, hm⟩ := bit_and.mp hc'
-    obtain ⟨hr, hb⟩ := bit_and.mp hp
-    have hxN : x < N := bit_low.mp ((tile_bit g (low_lt_512 hN) hj (by simpa using hx)).mp hm)
-    have ht := fr x hxN hr
-    have hf := fb x hxN hb
-    rw [ht] at hf
-    exact Bool.noConfusion hf
-  | r :: rs, g, j, s, a, hj, hs, ha, hc => by
-    obtain ⟨fr, fb, hmr, hmb, hbr, hbb⟩ := hs
-    obtain ⟨j', heq, hj', hs'⟩ :=
-      splitLanes_sound hN hj ⟨fr, fb, hmr, hmb, hbr, hbb⟩ hmr hmb hbr hbb
-    exact descend_sound hN hn rs (g+1) j' _ _ hj'
-      (advance_sound hN hj' hn r _ hs') (active_step heq ha) hc
-
-structure Packed where
-  size : Nat
-  red : Nat
-  blue : Nat
-
-def packedJoin (a b : Packed) : Packed :=
-  ⟨a.size + b.size, joinBits (512 * a.size) a.red b.red,
-    joinBits (512 * a.size) a.blue b.blue⟩
-
-def squeeze (R B : Nat) : Nat → Nat → Nat → Packed
-  | 0, offset, active =>
-    if active.testBit 0 then
-      ⟨1, Nat.land (Nat.shiftRight R (512*offset)) (low 218),
-        Nat.land (Nat.shiftRight B (512*offset)) (low 218)⟩
-    else ⟨0, 0, 0⟩
-  | h+1, offset, active =>
-    if active = 0 then ⟨0, 0, 0⟩ else
-      let length := 2^h
-      packedJoin (squeeze R B h offset (Nat.land active (low (512*length))))
-        (squeeze R B h (offset+length) (Nat.shiftRight active (512*length)))
-
-lemma fact_join_left {N c b j n a d} (hN : N ≤ 218) (hj : j < n) (hf : Fact N c b j a) :
-    Fact N c b j (joinBits (512*n) a d) := by
-  intro x hx hh
-  exact hf x hx ((join_lo (by omega : 512*j+x < 512*n)).mp hh)
-
-lemma fact_join_right {N c b j n a d} (hf : Fact N c b j d) :
-    Fact N c b (n+j) (joinBits (512*n) a d) := by
-  intro x hx hh
-  have hidx : 512*(n+j)+x - 512*n = 512*j+x := by rw [Nat.mul_add]; omega
-  have hh' : Bit d (512*(n+j)+x - 512*n) :=
-    (join_hi (by rw [Nat.mul_add]; omega : 512*n ≤ 512*(n+j)+x)).mp hh
-  rw [hidx] at hh'
-  exact hf x hx hh' 
-
-lemma fact_extract {N c b k A} (h : Fact N c b k A) :
-    Fact N c b 0 (Nat.land (Nat.shiftRight A (512*k)) (low 218)) := by
-  intro x hx hh
-  have ht : Bit (Nat.shiftRight A (512*k)) x := (bit_and.mp (by simpa [AtBit] using hh : Bit (Nat.land (Nat.shiftRight A (512*k)) (low 218)) x)).1
-  apply h x hx
-  simpa [AtBit, Nat.add_comm] using bit_down.mp ht
-
-lemma squeeze_cover {N : Nat} (hN : N ≤ 218) {c : Nat → Bool} (R B : Nat) :
-    ∀ h offset active j, j < 2 ^ h → Bit active (512*j) →
-      Fact N c true (offset + j) R → Fact N c false (offset+j) B →
-      let z := squeeze R B h offset active
-      ∃ k < z.size, Fact N c true k z.red ∧ Fact N c false k z.blue
-  | 0, offset, active, j, hj, ha, hr, hb => by
-    have hj0 : j = 0 := by simpa using hj
-    subst j
-    have ht : active.testBit 0 = true := by simpa [Bit] using ha
-    simp only [squeeze, ht, if_true]
-    exact ⟨0, by decide, fact_extract (by simpa using hr), fact_extract (by simpa using hb)⟩
-  | h+1, offset, active, j, hj, ha, hr, hb => by
-    have hne : active ≠ 0 := by intro he; simp [he, Bit] at ha
-    simp only [squeeze, hne, if_false]
-    let nl := 2^h
-    let l := squeeze R B h offset (Nat.land active (low (512*nl)))
-    let r := squeeze R B h (offset+nl) (Nat.shiftRight active (512*nl))
-    change ∃ k < l.size + r.size, Fact N c true k (joinBits (512*l.size) l.red r.red) ∧ Fact N c false k (joinBits (512*l.size) l.blue r.blue)
-    by_cases hjl : j < nl
-    · have hleft : Bit (Nat.land active (low (512*nl))) (512*j) := bit_and.mpr ⟨ha,bit_low.mpr (by omega)⟩
-      rcases squeeze_cover hN R B h offset _ j hjl hleft hr hb with ⟨k, hk, hkr, hkb⟩
-      change k < l.size at hk
-      exact ⟨k, by omega, fact_join_left hN hk hkr, fact_join_left hN hk hkb⟩
-    · have hjr : j - nl < nl := by dsimp [nl] at *; rw [Nat.pow_succ] at hj; omega
-      have hoff : offset + nl + (j - nl) = offset+j := by omega
-      have hidx : 512*(j-nl) + 512*nl = 512*j := by rw [Nat.mul_sub_left_distrib]; omega
-      have hright : Bit (Nat.shiftRight active (512*nl)) (512*(j-nl)) := bit_down.mpr (hidx ▸ ha)
-      rcases squeeze_cover hN R B h (offset+nl) _ (j-nl) hjr hright (hoff ▸ hr) (hoff ▸ hb) with ⟨k, hk, hkr, hkb⟩
-      change k < r.size at hk
-      exact ⟨l.size+k, by omega, fact_join_right hkr, fact_join_right hkb⟩
-
-
-def surviving (N g : Nat) (s : Nat × Nat) (active : Nat) : Nat :=
-  let clashes := Nat.land (Nat.land s.1 s.2) (tiles g (low N))
-  Nat.land active (Nat.xor (tiles g 1) (diffuse 9 clashes))
-
-lemma surviving_sound {N g j c s a} (hN : N ≤ 218) (hj : j < 2 ^ g)
-    (hs : StateOk N g j c s) (ha : Bit a (512*j)) :
-    Bit (surviving N g s a) (512*j) := by
-  let clashes := Nat.land (Nat.land s.1 s.2) (tiles g (low N))
-  have hone : Bit (tiles g 1) (512*j) :=
-    (tile_bit g (Nat.one_lt_two_pow (by decide)) hj (by decide : 0 < 512)).mpr (by simp [Bit])
-  have hn : (diffuse 9 clashes).testBit (512*j) = false := by
-    apply Bool.eq_false_iff.mpr
-    intro ht
-    rcases (diffuse_bit 9 clashes (512*j)).mp ht with ⟨x, hx, hc⟩
-    obtain ⟨hp, hm⟩ := bit_and.mp hc
-    obtain ⟨hr, hb⟩ := bit_and.mp hp
-    have hxN : x < N := bit_low.mp ((tile_bit g (low_lt_512 hN) hj (by simpa using hx)).mp hm)
-    have htrue := hs.1 x hxN hr
-    have hfalse := hs.2.1 x hxN hb
-    rw [htrue] at hfalse
-    exact Bool.noConfusion hfalse
-  apply bit_and.mpr
-  refine ⟨ha, ?_⟩
-  change Bit (Nat.xor (tiles g 1) (diffuse 9 clashes)) (512*j)
-  rw [Bit, testBit_xor']
-  rw [show (tiles g 1).testBit (512*j) = true from hone, hn]
-  decide
-
-def squeezeLive (N g : Nat) (s : Nat × Nat) (a : Nat) : Packed :=
-  squeeze s.1 s.2 g 0 (surviving N g s a)
-
-
-def rawForce3 (r rm d : Nat) : Nat :=
-  let p := r >>> d
-  let q := r >>> (2*d)
-  ((p &&& q) ||| ((rm &&& q) <<< d)) ||| ((rm &&& p) <<< (2*d))
-
-lemma quick3eq (M d r : Nat) : force3 M d r = rawForce3 r (r &&& M) d &&& M := by
-  let p := r >>> d
-  let q := r >>> (2*d)
-  have st (z : Nat) : r &&& (z &&& M) = (r &&& M) &&& z := by ac_rfl
-  have pair : (p &&& M) &&& (q &&& M) = (p &&& q) &&& M := by
-    calc
-      _ = (p &&& q) &&& (M &&& M) := by ac_rfl
-      _ = _ := by rw [Nat.and_self]
-  change (((p &&& M) &&& (q &&& M)) ||| (((r &&& (q &&& M)) <<< d) &&& M)) |||
-          (((r &&& (p &&& M)) <<< (2*d)) &&& M) = _ 
-  rw [pair, st, st, ← Nat.and_or_distrib_right, ← Nat.and_or_distrib_right]
-  rfl
-
-lemma gather_mask_eq (f g : Nat → Nat) (M : Nat) (fg : ∀ d, f d &&& M = g d &&& M) :
-    ∀ n a b, a &&& M = b &&& M → gatherAcc f n a &&& M = gatherAcc g n b &&& M
-  | 0, _, _, h => h
-  | n+1, a, b, h => by
-    apply gather_mask_eq f g M fg n _ _
-    change (a ||| f (n+1)) &&& M = (b ||| g (n+1)) &&& M
-    rw [Nat.and_or_distrib_right, Nat.and_or_distrib_right, h, fg]
-
-def quickStep (M : Nat) (s : Nat × Nat) : Nat × Nat :=
-  let rm := s.1 &&& M
-  let b := gatherAcc (rawForce3 s.1 rm) 108 s.2 &&& M
-  let r := Nat.land (gatherAcc (fun d => force15 M d b) 15 s.1) M
-  (r, b)
-
-lemma quickStep_eq (M : Nat) (s : Nat × Nat) : step M s = quickStep M s := by
-  have hb : (gatherAcc (fun d => force3 M d s.1) 108 s.2 &&& M) =
-      (gatherAcc (rawForce3 s.1 (s.1 &&& M)) 108 s.2 &&& M) := by
-    apply gather_mask_eq _ _ M _ _ _ _ rfl
-    intro d
-    rw [quick3eq, Nat.and_assoc, Nat.and_self]
-  change ((_, gatherAcc (fun d => force3 M d s.1) 108 s.2 &&& M) : Nat × Nat) = _
-  unfold step quickStep at *
-  simp only [show ∀ x y : Nat, Nat.land x y = x &&& y from fun _ _ => rfl] at *
-  rw [hb]
-
-def downN (d a : Nat) := a >>> d
-
-def raw15 (M d b : Nat) : Nat :=
-  let d2 := 2 * d
-  let d4 := 4 * d
-  let d6 := 6 * d
-  let d7 := 7 * d
-  let d8 := 8 * d
-  let b2 := Nat.land b (downN d b)
-  let b3 := Nat.land b2 (downN d2 b)
-  let b4 := Nat.land b2 (downN d2 b2)
-  let b7 := Nat.land b4 (downN d4 b3)
-  let b8 := Nat.land b4 (downN d4 b4)
-  let st15 := shR1 M d8 (shR1 M d6 M)
-  let st7 := Nat.land st15 (downN d7 b8)
-  let st8 := shL1 M d7 (Nat.land st15 b7)
-  let st4 := Nat.lor (Nat.lor (Nat.land st8 (downN d4 b4)) (shL1 M d4 (Nat.land st8 b4)))
-                     (Nat.land st7 (downN d4 b3))
-  let st3 := shL1 M d4 (Nat.land st7 b4)
-  let st2 := Nat.lor (Nat.land st4 (downN d2 b2)) (shL1 M d2 (Nat.land st4 b2))
-  let f2 := Nat.lor (Nat.land st2 (downN d b)) (shL1 M d (Nat.land st2 b))
-  let f3 := Nat.lor (Nat.lor (Nat.land (Nat.land st3 (downN d b)) (downN d2 b))
-              (shL1 M d (Nat.land (Nat.land st3 b) (downN d2 b))))
-              (shL1 M d2 (Nat.land (Nat.land st3 b) (downN d b)))
-  Nat.lor f2 f3
-
-lemma gAnd {M a : Nat} (b : Nat) (h : Nat.land a M = a) :
-    Nat.land (Nat.land a b) M = Nat.land a b := by
-  change (a &&& b) &&& M = a &&& b
-  rw [show (a &&& b) &&& M = (a &&& M) &&& b by ac_rfl]
-  change Nat.land (Nat.land a M) b = _
-  rw [h]
-  rfl
-
-lemma gOr {M a b : Nat} (h : Nat.land a M = a) (k : Nat.land b M = b) :
-    Nat.land (Nat.lor a b) M = Nat.lor a b := by
-  change (a ||| b) &&& M = a ||| b
-  rw [Nat.and_or_distrib_right]
-  change Nat.lor (Nat.land a M) (Nat.land b M) = _
-  rw [h,k]
-  rfl
-
-lemma gShR (M d a : Nat) : Nat.land (shR1 M d a) M = shR1 M d a := by
-  change ((a >>> d) &&& M) &&& M = _
-  rw [Nat.and_assoc, Nat.and_self]
-  rfl
-
-lemma gShL (M d a : Nat) : Nat.land (shL1 M d a) M = shL1 M d a := by
-  change ((a <<< d) &&& M) &&& M = _
-  rw [Nat.and_assoc, Nat.and_self]
-  rfl
-
-lemma cutGuard {M a : Nat} (d b : Nat) (h : Nat.land a M = a) :
-    Nat.land a (shR1 M d b) = Nat.land a (downN d b) := by
-  change a &&& ((b >>> d) &&& M) = a &&& (b >>> d)
-  rw [show a &&& ((b >>> d) &&& M) = (a &&& M) &&& (b >>> d) by ac_rfl]
-  change Nat.land (Nat.land a M) _ = _
-  rw [h]
-  rfl
-
-set_option maxHeartbeats 1500000 in
-lemma quick15eq (M d b : Nat) (h : Nat.land b M = b) : force15 M d b = raw15 M d b := by
-  unfold force15 raw15
-  simp (config := { maxDischargeDepth := 50 }) only [cutGuard, gAnd, gShR, gShL, gOr, h]
-def superStep (M : Nat) (s : Nat × Nat) : Nat × Nat :=
-  let rm := s.1 &&& M
-  let b := gatherAcc (rawForce3 s.1 rm) 108 s.2 &&& M
-  (Nat.land (gatherAcc (fun d => raw15 M d b) 15 s.1) M, b)
-
-lemma superStep_eq (M : Nat) (s : Nat × Nat) : step M s = superStep M s := by
-  rw [quickStep_eq]
-  let b := gatherAcc (rawForce3 s.1 (s.1 &&& M)) 108 s.2 &&& M
-  have hb : Nat.land b M = b := by
-    change (_ &&& M) &&& M = _
-    rw [Nat.and_assoc, Nat.and_self]
-  have h : (fun d => force15 M d b) = (fun d => raw15 M d b) :=
-    funext (fun d => quick15eq M d b hb)
-  change (Nat.land (gatherAcc (fun d => force15 M d b) 15 s.1) M, b) =
-    (Nat.land (gatherAcc (fun d => raw15 M d b) 15 s.1) M, b)
-  rw [h]
-
-def untilClosed (M active : Nat) : Nat → (Nat × Nat) → Nat × Nat
-  | 0, s => s
-  | n+1, s =>
-    let clashes := Nat.land (Nat.land s.1 s.2) M
-    if Nat.beq (Nat.land (diffuse 9 clashes) active) active then s else
-      let t := superStep M s
-      if t == s then s else untilClosed M active n t
-
-lemma untilClosed_sound {N g j : Nat} (hN : N ≤ 218) (hj : j < 2 ^ g)
-    {c : Nat → Bool} (hn : ¬ Goal N c) (a : Nat) :
-    ∀ n s, StateOk N g j c s → StateOk N g j c (untilClosed (tiles g (low N)) a n s)
-  | 0, _, hs => hs
-  | n+1, s, hs => by
-    simp only [untilClosed]
-    split
-    · exact hs
-    · split
-      · exact hs
-      · exact untilClosed_sound hN hj hn a n _ (superStep_eq _ _ ▸ step_sound hN hj hn hs)
-
-def cfDescend (N : Nat) : List Nat → Nat → (Nat × Nat) → Nat → Bool
-  | [], g, s, a => descend N [] g s a
-  | r :: rs, g, s, a =>
-    let z := squeezeLive N g s a
-    if z.size = 0 then true else
-      let g' := Nat.clog 2 z.size
-      let M := tiles g' (low N)
-      let s₀ := (Nat.land z.red M, Nat.land z.blue M)
-      let a₀ := Nat.land (tiles g' 1) (low (512*z.size))
-      let a₁ := Nat.lor a₀ (Nat.shiftLeft a₀ (512*2^g'))
-      let s₁ := untilClosed (tiles (g'+1) (low N)) a₁ r (splitLanes g' M s₀)
-      cfDescend N rs (g'+1) s₁ a₁
-
-lemma cfDescend_sound {N : Nat} (hN : N ≤ 218) {c : Nat → Bool} (hn : ¬ Goal N c) :
-    ∀ rs g j s a, j < 2 ^ g → StateOk N g j c s → Bit a (512*j) →
-      cfDescend N rs g s a = true → False
-  | [], g, j, s, a, hj, hs, ha, hc => descend_sound hN hn [] g j s a hj hs ha hc
-  | r :: rs, g, j, s, a, hj, hs, ha, hc => by
-    let z := squeezeLive N g s a
-    obtain ⟨k, hk, hr, hb⟩ :=
-      squeeze_cover hN s.1 s.2 g 0 (surviving N g s a) j hj
-        (surviving_sound hN hj hs ha) (by simpa using hs.1) (by simpa using hs.2.1)
-    change k < z.size at hk
-    have hpos : z.size ≠ 0 := by omega
-    change (if z.size = 0 then true else _) = true at hc
-    rw [if_neg hpos] at hc
-    let l := Nat.clog 2 z.size
-    have hkg : k < 2 ^ l := lt_of_lt_of_le hk (Nat.le_pow_clog (by decide : 1 < 2) z.size)
-    let M := tiles l (low N)
-    have hm : M < 2 ^ (512*2^l) := tiles_bound l (low_lt_512 hN)
-    let s₀ := (Nat.land z.red M, Nat.land z.blue M)
-    have hm1 : StateOk N l k c s₀ :=
-      ⟨fact_and_left hr, fact_and_left hb, masked_and_M hN, masked_and_M hN,
-        land_lt_of_lt hm, land_lt_of_lt hm⟩
-    obtain ⟨k', he, hk', hs'⟩ :=
-      splitLanes_sound hN hkg hm1 hm1.2.2.1 hm1.2.2.2.1 hm1.2.2.2.2.1 hm1.2.2.2.2.2
-    let a₀ := Nat.land (tiles l 1) (low (512*z.size))
-    have ha₀ : Bit a₀ (512*k) := by
-      exact bit_and.mpr ⟨(tile_bit l (Nat.one_lt_two_pow (by decide)) hkg (by decide : 0 < 512)).mpr
-        (by simp [Bit]),bit_low.mpr (by omega)⟩
-    exact cfDescend_sound hN hn rs (l+1) k' _ _ hk' (untilClosed_sound hN hk' hn _ r _ hs')
-      (active_step he ha₀) hc
-
-def rejectMany (N g r0 height code : Nat) (rounds : List Nat) (s : Nat × Nat) : Bool :=
-  let z := collect (Nat.add height 1) code s
-  let M0 := tiles g (low N)
-  match Nat.ble z.size (Nat.shiftLeft 1 g) with
-  | false => false
-  | true =>
-    let active := Nat.land (tiles g 1) (low (Nat.mul 512 z.size))
-    let s0 := untilClosed M0 active r0 (Nat.land z.red M0, Nat.land z.blue M0)
-    cfDescend N rounds g s0 active
-
-lemma rejectMany_sound {N : Nat} (hN : N ≤ 218) {g r0 height code : Nat} {rounds : List Nat}
-    {s : Nat × Nat} (hchk : rejectMany N g r0 height code rounds s = true) :
+lemma reject3_sound {N : Nat} (hN : N ≤ 218) {g r0 r1 r2 r3 height code : Nat}
+    {s : Nat × Nat} (hchk : reject3 N g r0 r1 r2 r3 height code s = true) :
     ClosedState N s := by
   intro c hn fr fb
-  unfold rejectMany at hchk
+  unfold reject3 at hchk
   dsimp only at hchk
   let z := collect (height + 1) code s
   have hle_b : Nat.ble z.size (Nat.shiftLeft 1 g) = true := by
@@ -1565,14 +1234,53 @@ lemma rejectMany_sound {N : Nat} (hN : N ≤ 218) {g r0 height code : Nat} {roun
   have hs0_init : StateOk N g j0 c init0 :=
     ⟨fact_and_left hfr0, fact_and_left hfb0, masked_and_M hN, masked_and_M hN,
       land_lt_of_lt hM0lt, land_lt_of_lt hM0lt⟩
+  let s0 := advance M0 r0 init0
+  have hs0 : StateOk N g j0 c s0 := advance_sound hN hj0g hn r0 init0 hs0_init
+  rcases hs0 with ⟨fr0', fb0', hm0r, hm0b, hl0r, hl0b⟩
+  obtain ⟨j1, hj1_eq, hj1g, hs1_init⟩ :=
+    splitLanes_sound hN hj0g ⟨fr0', fb0', hm0r, hm0b, hl0r, hl0b⟩ hm0r hm0b hl0r hl0b
+  let s1 := advance (tiles (g + 1) (low N)) r1 (splitLanes g M0 s0)
+  have hs1 : StateOk N (g + 1) j1 c s1 := advance_sound hN hj1g hn r1 _ hs1_init
+  rcases hs1 with ⟨fr1', fb1', hm1r, hm1b, hl1r, hl1b⟩
+  obtain ⟨j2, hj2_eq, hj2g, hs2_init⟩ :=
+    splitLanes_sound hN hj1g ⟨fr1', fb1', hm1r, hm1b, hl1r, hl1b⟩ hm1r hm1b hl1r hl1b
+  let s2 := advance (tiles (g + 2) (low N)) r2 (splitLanes (g + 1) (tiles (g + 1) (low N)) s1)
+  have hs2 : StateOk N (g + 2) j2 c s2 := advance_sound hN hj2g hn r2 _ hs2_init
+  rcases hs2 with ⟨fr2', fb2', hm2r, hm2b, hl2r, hl2b⟩
+  obtain ⟨j3, hj3_eq, hj3g, hs3_init⟩ :=
+    splitLanes_sound hN hj2g ⟨fr2', fb2', hm2r, hm2b, hl2r, hl2b⟩ hm2r hm2b hl2r hl2b
+  let s3 := advance (tiles (g + 3) (low N)) r3 (splitLanes (g + 2) (tiles (g + 2) (low N)) s2)
+  have hs3 : StateOk N (g + 3) j3 c s3 := advance_sound hN hj3g hn r3 _ hs3_init
+  rcases hs3 with ⟨fr3', fb3', _, _, _, _⟩
+  let clashes := Nat.land (Nat.land s3.1 s3.2) (tiles (g + 3) (low N))
   let active0 := Nat.land (tiles g 1) (low (512 * z.size))
-  let s0 := untilClosed M0 active0 r0 init0
-  have hs0 : StateOk N g j0 c s0 := untilClosed_sound hN hj0g hn active0 r0 init0 hs0_init
+  let active1 := Nat.lor active0 (Nat.shiftLeft active0 (Nat.shiftLeft 512 g))
+  let active2 := Nat.lor active1 (Nat.shiftLeft active1 (Nat.shiftLeft 512 (g + 1)))
+  let active3 := Nat.lor active2 (Nat.shiftLeft active2 (Nat.shiftLeft 512 (g + 2)))
   have ha0 : Bit active0 (512 * j0) := by
     apply bit_and.mpr
     refine ⟨(tile_bit g (Nat.one_lt_two_pow (by decide)) hj0g (by decide : 0 < 512)).mpr (by simp [Bit] : Bit 1 0), bit_low.mpr ?_⟩
     omega
-  exact cfDescend_sound hN hn rounds g j0 s0 active0 hj0g hs0 ha0 hchk
+  have ha1 : Bit active1 (512 * j1) := by
+    dsimp only [active1]; rw [tiles_shift_eq]; exact active_step hj1_eq ha0
+  have ha2 : Bit active2 (512 * j2) := by
+    dsimp only [active2]; rw [tiles_shift_eq]; exact active_step hj2_eq ha1
+  have ha3 : Bit active3 (512 * j3) := by
+    dsimp only [active3]; rw [tiles_shift_eq]; exact active_step hj3_eq ha2
+  have heq : Nat.land (diffuse 9 clashes) active3 = active3 := Nat.beq_eq.mp hchk
+  have hdiff : Bit (diffuse 9 clashes) (512 * j3) := by
+    have := ha3
+    rw [← heq] at this
+    exact (bit_and.mp this).1
+  rcases (diffuse_bit 9 clashes (512 * j3)).mp hdiff with ⟨x, hx512, hcx⟩
+  have hxpow : x < 512 := by simpa using hx512
+  obtain ⟨hx12, hxm⟩ := bit_and.mp hcx
+  obtain ⟨hxr, hxb⟩ := bit_and.mp hx12
+  have hxN : x < N := bit_low.mp ((tile_bit (g + 3) (low_lt_512 hN) hj3g hxpow).mp hxm)
+  have hct : c x = true := fr3' x hxN hxr
+  have hcf : c x = false := fb3' x hxN hxb
+  rw [hct] at hcf
+  exact Bool.noConfusion hcf
 lemma branch {N : Nat} {s : Nat × Nat} (p : Nat)
     (h1 : ClosedState N (Nat.lor s.1 (Nat.shiftLeft 1 p), s.2))
     (h2 : ClosedState N (s.1, Nat.lor s.2 (Nat.shiftLeft 1 p))) :
@@ -1594,35 +1302,27 @@ lemma branch {N : Nat} {s : Nat × Nat} (p : Nat)
   | false =>
     exact h2 c hn fr (fun x hx h => (bit_or.mp h).elim (fb x hx) (fun hp => by rw [hbit_uniq x (by simpa using hp)]; exact hcp))
 
-
+lemma chk (g r0 r1 r2 r3 h c : Nat) {s : Nat × Nat}
+    (hk : reject3 218 g r0 r1 r2 r3 h c s = true) : ClosedState 218 s :=
+  reject3_sound (by decide) hk
 lemma br {s : Nat × Nat} (p : Nat)
     (h1 : ClosedState 218 (Nat.lor s.1 (Nat.shiftLeft 1 p), s.2))
     (h2 : ClosedState 218 (s.1, Nat.lor s.2 (Nat.shiftLeft 1 p))) :
     ClosedState 218 s :=
   branch p h1 h2
-lemma k (g h code : Nat) {s : Nat × Nat}
-    (hk : rejectMany 218 g 5 h code [4, 4, 20] s = true := by decide +kernel) : ClosedState 218 s :=
-  rejectMany_sound (by decide) hk
-
-end OMA.GreenFiniteCertificate
-
-namespace OMA.GreenFiniteCertificate
-set_option maxHeartbeats 0 in
-private theorem tree0 : ClosedState 218 (0x2000000000000000000000000004200000000000000000000000000,0x880294308a280000000000000000000000) :=
- (br 124 (br 139 (br 111 (br 155 (k 8 14 0xc8aec18f13e0caad1c9a4aff838e7c2a7e557f0c7e20ee284fdd1392ed7c5c67b885229c8028a84c4d6bcba479aa2b065d3e3faee3fb02e47bde73dc42ec6865a3f3ec05a45277df524403f7143e3e3171dd9ed609b19f73c9f7269359f66931fdce4f3ee8f7fb6d8d7486a8b3c26706d647be12cf93d23df143e48a7f79907e3c48c7fd896c35522b3b91e277b1d59f741896f1dd19a44c866fb07c633ef038d6127193fd7492c2bfdb545108862e37fd1172d46286b8862fbb93bc08fcc6213e342ab5d2778166778c718ab8d6c7d815708f27d4bbf65d2e21fb13f3c96216a29382ac956efde37f2a33a3cea67327d3c4c8f0ab2d9f8dfc336a623548a7999fe3c25fbc47ea327c4f4cd) (k 10 18 0x478f987bc8b268272b8f8ba1084d73f190d870d9a2d465178ce7d5930cd664c67a269db9a633167de3366f8fb797e81f190c1b278b369c82396abc31647f4d846af31d5422e6d84d1f35717f18a3c8f3132689a2f6279793f45a821d3de49926f73e69ca1a21cc48b2e455939f45934d14db262856c4f93593443bf821b2f635696b0c988fc62be6893679a2759f2d0d61271d5ad55f786da2753fcdb2028ca6a78fc5ec64cb2bd34b587dd68ef423445e8588ef79744ef3134749ff180a33546b3f3e4cdf1b3587348df49e39e193e0d19690f7b5c78937b633571ba353c49a7d9f3a1ed889c999eda9f72754fb0abd509f34fbcc8da0fdefbc932bd26f623157bcef519f3ac43dd51a693abde3207f260fd09ffb0ba7c912787ed5662c7df5449a5b55b7edadc9de631f0bc645f91ef6a278bc86e89b9fa44cfe7f7b10f8bb265e9ff602e5e57cf622f84e67d783b502e6b212f26b32aa8b13718fadcf93eba4fa06774171cf6a8624c231721ddc595e1b07e9c9f062f275460c93595dc6d7edfc19fdea33ae4d9f6ae7d7df5c58ca9e25a66869c8fcd2be4f12fdf5f5457cf24fecce43ded409534c9e4b8673c974e49e198fc467dca632e4ffa26f80cf4e7ec3dcfd39317ba2015cb59726c38427d1e69cf12e33d3ba4f7f9a2e4ffa2779b5befe022abd83fef6fdd9e08ee4049efb7f375f143fa9cb96936bfe8826231fd14676cf00cfdbfc32a3f1a744ba60c7c8eb257ef9ed61fd721905bbb8c880e0b570b8191f9577be4ff6af1a3e549926d617d26907e076cbc139a3ec8c6db9693e22fdf7826ae6c2bfd9465747cf36c7f5dfb16d1ebb3c6d7883c2bf772271b3443f28cda6855755cd105c5f3faa3fe8325e6b1b6d1d74ed9f484d50ca9fdb9387dde0091ae9df721c654f93187bc7cc88a651e15fec5747cf0bc8a8f9e272793dfcbb1ff5e4e5793949bc45c7f3bcf7020bcb678fe325e15497fbb93edfc233ee1812a3f01f49fcd2d51e1765a7c4e69f602ba8a3e00f55ab826651df75167c7b59f6a327befe9729eae156d6936cf3e013edd45ef37f0615ee4027ddc871f73e4c3771ef1f327793d440b5c9f6fe15fbc569f325e6130bd8048d0ca8fc653d92dd2139a09a1847145b4511527727713e177eee44e5b6fb02ae6e6f07e9a2f0d8bc0597ed80b2ffb23cd51e7810050a38d71e26430bd0d6cfb1d1efe05fdeb226152bc32d67cb6e8d496c336951b36cfb92acef191de042c4b534ea8b3c5c136b8f1f664ae8f1f6ae6c8662d5d1ff4024f328bdf72098263fc3fa4f7d77f527c78d716eefcb)) (br 101 (k 10 16 0xb199631cf9bf49af7591273cd2cca9f67d84fe8cb8acfc65e7d04fbf3a50cfc87d95a2cea2a92d65e35be314099dfa64cefd71dedbcfc33efd7572190d5a4db21ed98cf49507e4d7b0cda93ea9a66c9e712f3f04df72626c9e9278d72edbd72f4a2789fb7c67df146f1389e267d8273c65ec35b919573395c6b690beabd809cb4f65f2c4de5e672b4ae2acf2f1385f8daa51984eea27a1e3f713a89fc51a37f49a24f2b54552315fe5f731ef9d5e52aa1ace3d1338cf567952a8aad273c64bdec153f2f0232f0473d09048b595c9f1954b2cead1799173498d56784c3dc997cd07ed7345af0c246a8ce88c63de885eacf237bc5620afd056ac8863a2361182ae5a741a173ee4ea95ce451b8668b18f133d51472417632b3a55984a2624c28942e186c97dc05b34332e968c867d09f7ab854b606a11f87b92d32689e70a9dedb3a950f06416d9d4aaab36d2b33bae06c4c0bb1157baa5788a3f79fb3a24d46263272b44a0dd70a868ae4e5a7416d23272d28ebcaf12c7fbab9c4a360fcd667aa359d06a3e5e0bbc493195bc46acf545e955c9159d2accce6b95e2ec7de78311bf7339e4a21ab44ace46b9bf74b9340ef89b338c45cfb337bb39b9e3bf3a5aa3dcd90f440baeae64f8f71155bcad7de779b7ae22c14a4f6d8b825aaf63e3bea8fcb4554e4aaf66b5e3cb55df27446daf565ee6e7037ca594a15cdf2bbda6f94aa9a97e8ff90d75c359fbe9a2726fb45ed37dc479093af5be35d719ea9a81fd57bd13ccdf28465c52411646cf045d8c7934d14df291ef759173dc1f9a77da24668a1a1093d336ce30fb6a3e946ba21674c9cdce0c4e926315695eacb43ad36433f3a7c4f1daa2bce9f2b35660ad9e0fcad0fabfdd569188f9d2307cae238feafdb48c5fd8f9d8654694d753f348f89f90f38abf63e26108ad0f16153179f839f3a18ea9645c2397f63a4115073eae6c757de2cc7541367e1b6f870272d11c9cb1273cd3b7341d55fb24e7b52f7f) (k 10 18 0x124ab13bcdbe443493e54492a1af6a1ebb1c721a3b5df1e7d93457bd8878dc835c9da14e3f87aed2133ff10d6d115fb31dc9e4651f9ac49a4dc953e34d704c0409fd33f6ef26936097269fb4d1ae8f98f0c8ae8f09f96364968f2d535dec74bc17810aa3dff6847815ccf178846dfc8c3a9692d058f63b725e3f82f68b99e2f2f46dfc8f75a12f2d08d1f542899c5f55ecc22f3a07678bd891dc82f230a25fb408775c3615c23bd44322a7cbf4fc46217a49ae5431556151749993e8f23cda05ae94920be48aa11161596369508b06f425f8e5fd5a7793524d76b626d2a3448fc89ef246689ac5768561c77129f4aeef620552f72132184f5cf3a4f95efb691b6e40426d31de3fe226bf9249afec43fed1aeff0caab638358ded430204e51cfae3ae8823df1ecd747cc78d424f6b5d11ab089c9aed4b2a18ee64c236d04446db553921cb36fe197515348da05a42cebae332cbcdf688d9a23754d7142a339b15930ffb55c9e156ca1bda49953cca7e2715a0b3ce70cba5af1df2e4b1976d156e5ea1ecd738a247e492868a6f4449f90fcd62b1cf8d268c8641357f235c0468264f1b790227279e75d45281ec2fa304329f37393c7b35d113f4cdf31e6f95e411f69f26af4e6a9b1f66c272335457822e0e95feb0b7e58db8da9534827633115cb66bfd90a0f8f8b5f7eb93c43ae7780c771ed5a1a4f1f63ecf5cad5917ce08b7f05cd72462c7f3e2bc5a910b3cc595e6b3e12fdf175f1c869820b9ae4cf127161afa9f45d7f8acb119c6f0705e0826279b4ad5a3658323786c51f6467db38568a4615fc0986f9602c650a4b57a5f5cff8e47f34a5c8614684bae24a723bd5b2ccfc4f9b087a87cf66423045d7857f064f825cfab42c57349f4324d73d95c0e26191088e78adfb1bcc6fe6b9a5ae021636597fb8faef4a25897089b4a27479f5fc214b2f1a508852cac0e970ca9f0fe841bc7f9346c4153a979f31478965e17a54781054f866960b953e5f720ba482e844d0de8524bc42542309cdbf90de4944a0b2f310cca9882e965e041595311252cf83f2fa97dc972bd1845c5508c5aaed3ee136ffbadc7213547bcf29443fa05058859cef57d9f1d4fb102c6674c63cea3a978321bcef06179989caca9f0755c23b97a8ca857c9f62318fb91eec4549404fd45d2cbc08c43e8f92134f956626a51f134f8584aeba29b265fa7e241150dbf85e1a7ed0953e15808abc846ce2afe8f23c7d9b7faa7904685e4a9f4e42f0f957904e8f72791e4f95d2f60afee3fc3360fe915c0827b92f9634aa9a1f6aa5812a05a3b4fc8d1829b1e7962411f45c41173754df965503a5ba4ce6bfd9db))) (br 123 (br 126 (k 9 15 0xef3be18d86484177a662efd8c7bd7c233f89310ebb5926d3bd2a2105c90bed7212a335e884398d7e09ffaacf9263c6498b3feebafd8c5a5c93d4acbd2fba8a89712684165724f97a923e11b1958c656099fd20d91aefdbf924a308c1797fb0d81724ac669354095e2ed79b19fa4c8d757c0b2bd56ec99e2e038c64dd2f405dec9321f330170ef477a11b6177b275dec1089d29fc0af48ca5c26113f9f128aa27ef0de26f4f25d702386ad026ad36642f42fbad316b697d27f1c8846cd225d71934b5ccbbbc4f75a7c1b237ff89ae3e3203a5c66b8ccee7d83b5d08563e1f0e2b9b0b1a24f48c8499b028646690aff5de042c014a12fdbbe1a112697d86e784237de2436ff765863f624d5130167c5b126c52e3353893925f33cb8af6217dfae03e6c8fedfc371230c95e8493234b8fa6c2c9629a3c6066bcd822ebe4958922712508dff837f6242ffd8bfae1b07ec6d7435ec7bc0c5) (br 106 (k 9 14 0x65258933e97864b3a9f539d5f616493306cb19bfc0bfb8b067d570c924297072c90b10d9e73e740efb12e1f3b0d29fe027ef0e54ea36562ad78f6230ec4ba0e35c2d7b3fea9857a33ea7e0824cfc1daeea7e5c30c5489aa5447b05eaa6ff884c44262bd55621315e9d69fe297f958b9f9372312bcdaf418a15ec30acafaa6c55b95d922e339a1b634a4932f5465cdb1cbfb30a49852588a705ffd26d725e1309f1cecc230e36dcb3c9425cb3de9f7f01643f2d790e4c25c21c2a984adfc30d57f932f609b15edfea7f862e44e3f9b313a816c5a9fb245c336105ebcaf33619386610e3319858cfab02ebcae49f0fe6149fd813a53f959b0c2fe67e7d71187edbf270c7f3e27e4811e1360f9d61420fc31a1e585d2e5333bd9f80b66aadbf2d9261310f37490cd28784837a1b1fc373b31042b92a413d449b318e18dd79fe7f349995c9c587fc3af04f7a636693545cfa2b44e639113f90c1c21059d4a34d983ab8d171499de16231f5decf39270c119b0d0e26581) (br 101 (k 9 14 0x24b12a9b327f0c57d252cead4ffaba44b18b5d38c09dff240de847f978c1967ec72c218b40f571b51fe16331468fac72c972437e6f7f8598cec5361b2283d56bc55230f8317aa8b0419aa8a357c0b2fb38a9a4ff0b1582d46a7394b77d5e06f6aaf7b92c6e40cd519dae91dff027ecf72ae2f8a90c0f9fcb19e703a48cf5c0e93a50fd25827e22a1516c1a58d1fe344b1a1f49a60e177fc60c8b8ffb9198a0ca282694ae3424108738b637f966c7c6bcd40c8d5f49248cbd99cd3043b25aff893a58b248cbd8233357e8ab7206c8fe998a0b925abfb1fb0da279265cd312699fe5e312c82949613c5c67d92c4c238bf445788be75630e263ba635ce34678a0e3f9bf8c55a99c688b5e84215249990a2d53514b955e1b6bd558f11749bdc96265d260cb1335786648b9a6df2124c641b8c4d265813b780b57e9be1afa940757ada5e38a6e7813f1d528af156dacaf228b98bbefb6b219a66bc3427d9b9635d5e48de04ed46c04f7dacce553204dc1cd92d3f5105f0df15ac06f793c9422d9bff0d9146ba46a8a27ed64305132ad410e42624e65f7c2bdcfd9b96244b7fd3432da556f645353d9162f8df156458cb533a4bd86c33262c103916bc8b250b1ef) (k 10 19 0xe316bfebd8218b530872a159fe3e84969ade9d5de35dabd6326e4454d42457f9044314fb583e864905a69a5cc9bdd704b7ac1128fcb24c020f97a77a2b8c9b719ae7cc66bae4fcb3192ee74c75c6631f96631f2b9c699302acff55e8ac162d48a2f62c11ae02946433bf2cd87d3b805a7186c8c6995bce455fb236d1ff574dcaf836640b018a0771aa10c9b8221088c8b9b79f2aa468d7693e1b7f016d7195a4c9f009246dac36a31462193692197b0086daca3163c1aab06d55ef023119b98a5bc34c5dea221816ba52197ac4968a6dffca4b46b6a3f864fe058176f3ef107d082cae4874d21f327f9681f62640f06556fe466c014555b906bfd36c4c8abf62b7f07f2362da2a7e18b9b42b4cbbcd27c8adaceff24d20d968556fe466cdf3daa8d78bde3a8a8eb4eb9f87261942b72f6015500c98ae1e98c68418fd35fa8ad559a7e0cea3737ad82b361e22b55725a63f3bc07c336558975502b3646da21a128cdb1e2d55fc1f6c5f4d918f83ab72642a491d5e2c61b2b5b1255a12f732d1f8642b9385558c3a4d20c9b231247f0ee7e0c12e3b0cd9567c5c10c3c56971ace87c1c3170ae9d5b90927d099f8fdeebbd8250b863a0e858bd865634de5f834df56e4551285c302731efda0415c310ed7f0570c16a4ffe0c2bdf25d2d40b0970bef0aac95ac1e4eaafbd939d1b46223434b8bd64e2adbe7557bc08561ace9a755ecef1d05c2c16d586159dfe50d8b91dc9f607fa8db27553aff17fc1a450f8b9146972233fdd43f0c1e085bef3aebc562d61a8b6027f8a173f677b12a8a7f3e1c4a51ff8c5fc692a617f3f0c0d2a7f45d342350843b73fe4a05bfe623e64fe77c5863be19ed174ef42b3f8566ba462693e69ef3bcef15811ae942970faa2ffbd27b100f7858cd0d54158b9f353bc427cd682f7af77324314131ae5fc1895c941a31f7fc86c58ff558991705c6917491545cca5c927f3a7cda9af0d3cfe28ce67936bd41bc6412f7bf3a5069896f0588cf8967dde4b5e91877cbbdce2664862367046cff69e6cfb75229bc6fe12e183fd2bc1c67a3756ac48a25316af2cd8c45596abcdcf02c5f57e702cbd08d7d2efb08c234b82ebe297a4217ac5bb891842573b517a42972f42c254b872bdf612ff529b2bdd5636bdcf2fbc08056f0ea45af5887c3e0cfc162bdcebe2fabc7c63177f128f8844be7ef966c4bef189f0fe307ebc2c630d3e461c3abbe4c8c822b8c0a1f5b25c638e6897dec61c211bcef0d212a1f77cbced74855ff2f4cb517b4631d54fef22e72f4d435ff3ffd8ccce437b2d8704797bc426b9c4555602ef7ca03ef45e180b4f077bfca178a6c2a4519efd3af1885464f8042a32c6a864ce043fe7e31ff2f4cd56a2aa5c2333af69c55f0c7086469de1a54795886bde3e54f295e2b58238a6c38648a0699453ad0a868b9f064917dc53ad797bc3eef1df15f66d5e5dc89)))) (br 127 (br 126 (k 9 16 0x4c48fdeb99724ed95e9257a41a230d958be920591fb7f15c5b8f0afae54a3058afafd46fabcbe2467f7167e51647f6e8afb26dba0d8e2fabc8dfe781647a3cf098479593a40b7d84c64492a17d202f5f75a45b8f2b8d2471c570f3c5af60d3ea4e480b1fcac92b1f4d8d3271c116dbf4af267855693d23224fd2bcf7b0fe1b26df0fe6ebc69f8305469750fd834ba867af81a04fba4fe15c0b49ffec57693f958a4f8ab9f63cff3e48be2c01146ffa43e8b4cb495bec19fa57ef363f92409274864fed256693ffd805a4ae19fbde540aafc103a386442557d6c7f23974557fca0e1533f40b5a6bc0e92b3ce4af59499334c74e43e95ba137b04a3cfe49474e45784dd2bdffca17c48dab6ff9f974fe0938fe55c98bcfaa15e857a0d3204bc19253f10976792b7a4bafe5457a15e81e134e417104a29c992f4a8a22a7c19558bc9d22ba09255e2efe6c8293348210bb2712cf74ff5e2926faf0e498269c8ba54d6f60d1792193aaca8a375cfd262ebe2f81a6c0f6943f41302f48534f7c79e2106dd608505ccfda40783049e385939232e9f9f93f481782930abe126a5b50fe80b3ad65d26b77a1fcd6d276d26f6702f276cf21b4859269e0b0b5fae7ccba8c4b9478d49fc67e7f07e7f2336647f1ad24df579b0256098fb36fe7c213604c6f181082157c87be0582d7ebf7c5) (br 147 (k 9 17 0x4717f6c8b23dcb5c778947139a0984b4409c7d76a0db281b5c572a43f0aad31c27bc1b8e12653e273421826ce55a9680a7f48771aa6c1d7154295ea4ae35c1e14f84d0bafa159133cc9f4ae579f172d27c6423522e4055c676c3e246bb49f25ad266bc5c1334121726c49f4d0a4353f484dec387c14dc80cee2e0169538173faf0cd74f5793dec478ccb44736c9a22b8feb8b93e2bcf852e44cf6be49a9689e1a16a8176d8fc0d8bd5351bfe2e47e1a5bc279e24269d685d090c32d7cc795c7b2ded491865c886aa645cb97b11ee66a102baf0d108fc5d34da9022a3191269479a218fd3da8556a8f724fd2f7de541b61d0950b8b3faf36c39b0535e6cf91c15c99a52daf3621434712d11726af3657d90ee1ea8d1c9de1955083d0a421a4f4465642270b6a30299abf4d951712d1b6523f48d683c1421173e81dcf9bd31cd712d0ef459264b43b99b3342a5215af1a75c56389f36cb57f) (br 107 (k 9 14 0x7f1f19b787d0cd804b901234364e0db6afa4d50f525ac5f350d61c9ed48cd786a468c6ef362fe880893b46d1fc3d7218ce6c8dfcd1634f13eabbc090f5c0aac759ea9b23437f0a08e78ef87ae7f535e3bc7daa0cd51b727dbf8a332020a264601fd7dc9f77c31fc4b9fee66835f7ed06b1fdcbbe1eb826085ded6a42feac7faf0bb4520b429e43f359ff68144c8e7c70238e6a5f9e328a7ef04c8fb45715d6c648e78115e0e6ad6557b02b44d14f3a4624d5e6da30ee44882055f0b964cf0385ecf3ad40ba3817af933f6bd8579dd7127566a6d1d1baf9f9c5f4d0af0516817a354a26c23c15e83757e8fd22158e8c59baa36e45f3523a883ea20579522633ffb15b221baf3a578395ebe368b87e0a1ff31eacf230a26c24ef74431d78d37720e875a930bb90a6f7bf5e1dd) (br 75 (k 8 16 0x68aa164a792447a3c90d5d953834238f8bf33c521bef1f11c4cf32264f1b36fa81b1f86f94a4c183fef0bf9c1a6cc91fac12683835a84f1bb455db4d1394f1a471c0364eae89567852971d9b67c83652351d9caa059e2724b8ecdb326e4df4901f958e5f06c9173bdb62a3cb6fd6cfaa79154f6a04358600bf2d61856d8f25fda3c87e0b5871c9209f907427e525a925e4ca139b675c49b799cd9a23d0de352118847f6ed9b50c1586a411b6850ac3ab1c199205cdd535d3da98d458c83e6d97f) (br 67 (k 10 16 0x1a339baf08c327f6be98e0ded923cc70b6cf7467af7f3619d106952499ccfa6e99da5fc11a8990af368e473c67af36c9d111c8caa73549224a721c925445f499b3444742bd2a11611348a97374ffd560ffa63abd3936460d03bae1a6ebc1a1bafbd867c6acefd2118f3415bd0a4c58ddf0e08852546c736c97b0c90c6ebc1a7f158e924907a466419373ca36736e48dc41e0de6e24667440d9968a8c8caf5ec32a27bcb5e5f0bfa264fe0d2bd575452121ff3a1d783774fe2a462494e897a92564c860d363f834ac7054db381f0ef435e4f6c94e4af2f8a264fe5799c695eab3e5d11c6af4a93d9e4bd82eaf8563a12ede9185bf4bf97b74926fddaa7e34dda2c2227dd01df4bf84d24cd99aad2bdb50c9bd5e466d9e6dabf4447231fe1952e82a385fbba20650de48e38bb9d7caf559a22a26f8e57a726c5111d3937b449e891c3dba06fba9c9b1fc23ba5738537415238e07fae0fcad7c33e3caf8ef81f4443ba55ec4de5cf98f3608822a693e4f69ba05ba43e971d327c40a75fc7f791b4f98b1ff3ae0fc3afe82545b411535da4f81bc1e343a3f321d7f370ebc1fd04a8fe6e19e454cf3c2969c5aa8f9b678533b69af0ee4681b722e4fc10b7a6e8ad28993e2fe024dd7834a3e679e4519e1474dccd1949713c09fc4bdcfc195e1f9726c355595238e0aada3048b2386f6897449a29f5e84d21f012a1fba7c5fc13f7b895a64d8d182195d15f3fe0dbe84ba4f19f830caeaab37b4322a5d2e899f9d7cdf17dbe193fb5d3ebe5a2bd733dec8f1112684931534cfbb9e499c35c6748770de0ccf36bfd78ca133d1a56c67c81167da3a888cb3e9922d0657d5e33dd0be34ce88fe921febccbccfaa09b488cf65c9ee8b3c888d324159ff484f7c46666d917) (br 155 (k 9 16 0x1fcd62e12e3aa43b3cfe7ebc797b07cdd787344ba54360d4b84dd5602a936f4916689fc22e3ea8b9a22a0688b17367d357c2a1a34e89a3e456eb52e9ecd2795b3d87e5d5c85f093e922d487c5469a47b32b4c7cf0369ba48b7f1346f4bc9ac4e3804aabad16b9831e5ae3b92a991733caabe0b9ee48bba2688b7e67b58f14836a48c920bc713937544f2ee8916d5fcd16b8170b193f972522bd6f170b3da84595ebb3cd1d75f0170ab99e35bcebc713917c4774358b8f2469cc7367f68238e1ad4d79a2f60c8bb46a9de07dc9741f86858b922e3ebb45a8b90985555bd85ceb822eee88af95a8d715af08b6a2f1e68af454fb630e95aafe11af425c754875febcbdd107e1d7f2a36c36f4176a028ea9028ebfd7eb9f864788d248f5f1a63c4fbbf17b3bc2e49d1174a9767c798dfea82b6e9b096c7939ba34456ec9c906c5547757c369e1a1b7559ec7f5e57855af0c4de6f4c73f9caf07e1af6cf0a8a209b4bd8267e7827348c7b2e45c5d5cbd951b1cdf06e8a68703f2ada688a8232bd567c5d22c3222c7c8c07cfce2e3a916139abe2edc86411916efd334d3a2430d2a0985df2322e937b1ec0b856f91637ee8cdc80ed3cae40475a43226473da89) (k 10 19 0x154f61b230ac30a9fd0e8cba7fce6bb38be472bcddca19739ca99c4fef0564ee6f43623434374ba6bae87243672afe7c22d9d1e11490dbff0936119504abf443f9b15eabaa23955e91d5e5d12bd089b2f51d24126f68755ebd7af619f06c4877e9431e681bfa48c3a3a10ade99e4bd8d236d791345ae5c548238f36b39f9e6d24c1c123e6c8caf86846bb54d15ed413cd8fb22de361bbaa43e261189abe267886b899c5f133ef413b264db670743faf68b4a448f9e2bd487f0cafce4d1759d7c49cfaf3e2508133ef4124f8e471fb5953442ed7cf1ae8c786b9e08bbba2367c690467b50677cd734d12e66ffd9344693e573c904eb790ee9b50d4611a1ddc607470fc3672a5d350ac32ee7bd2788b0ae7926b9723ab781313f94d208e4fcaa74287269c736cbfab56c1a679251ac98cc7a411b9f21d1ae9432aa4269d33ab4a3723ed484ca2ecb3e9ba1b0d098555a491bda0d1b863c8d099ae9b26c82a342668c9ce64dd69a573fe0134ff950a427feb21a64b2196ee2510a7ec5373ff744854fb4fba6b8bed74fba19147381fb6490cb94f232a2d069a29f2412f2884d686cfd4ad53fd74921332155d230c899b1e17dd5091d5e6cce2fa117246ce6ee836342adcb4a19b5223e79e54294f2308c4b849b35e1d79ae7064fb92e5adaf90c99432795db9d13ceb8157678d7ff074aa7b46ee7927c9e2e9f92364935a0dd122c3476c5c6bcaf698e84470fd789f9b2311e4c1d2a375f0c23c3bd162dead26c79ae9e9b24cd97f0054ea34933f519504fd46ce51b389ccf8fa836dab2cf72471b59d374b963171010f1b7b1cfea242a17d750a4ae21a2f10d939e3c0de851c6d0d648e0eff98b13f3623a117cded06ebe1ae2471b0ded43a37f1e6e4f25c953f91834955d3f919b348ab5c2aff0ebc2a6bf91afe455ada89e2a84ba7f361b174dbfed03f2b9d7cd74f27b5f3c93ff1348c7a404ac21a949d203b6492aa91255a2ca91113864791128a960c67e02a71dc8134215b6c9a13cf1a2650dd27a1b395066cb38d3729ece4fdaf2734b6d3d72f1931e27c91b249160cd7b6cc71cdb08b8e551395c45c7aaebcd9195e579b864f1b09d6f2e457459ab6f86f26a7c93365fc921b6886f6b39a926cf26e8cebfb619c2ae5a8d39d7cce6b7559a71bc91c70da786dfc7f864f1af5f6d79f5b17))))))) (br 107 (k 10 15 0xff2e44b500bb67bfcb9131c47c76d2eb327ae448238e67f5080fc1e0cf08fb4418ecd0eb81199c7820f727c4a3d91f6843b41c8cce787dc79e267d86b8f3c08d65d663307d101c8cce7dc8526b8e0fa9c21aca4fc307d818ea4824322cd7759eb8d2e97a2a9f133263023508c0816387c5f65087e81120960dedd1e6de3ee0ae4fa04486ae5ed1f633d59f83745e78f71f9fef7170da2f74ea8fb7de9ee19c77b8fc41ba251fde85eed19c1ba19a5f7173fae04e0973fe4f3f893feecdce7f9fd0457bf8883fb5ede2be7ddda3fae42bf6cf36e8dd7881ad5fb6ecf2b15fb5aeb9f204e6e8ff5f3cf3afb49e2928ce579d7112ebde0a13e16ca74b8f1acf9af5e6121bdfdc48f7b87eeb5c1369986b4d7afee6bd7888f73fca4391143de4790c3fd71a3b428ab60dd1ae6bb3d135e1c70f9ec22875f7a14ed23df7dc35c3b901fc38229059fc35dd3bb4f847eb9ff687f02dcc8814ba7f5e1e89ae027f07e3c1784d7f76502c7b8e245eee864239fb787779c33c6c91be74265ca080b7e18be7dc11fc677c8c3bee4651d7f2331bbc63ef0202cf817dfae7f863f8c81f6bd73fc307e08080df7165011f6aac7b05fc8c2d790482745787e0f797a0fd26087457c13e36e42e60a899860beaf3f042b89f8f87e793d54c8d23144a2c3a7c33f7de27b594496377d9dd0b79de14fe1036795e0dfbb9068100bfc57c1010afe0d06814b93df626461fe177214f726b83f57b5ee609f2484c93ffdf0cef5d671c5392864e2586f3ad623ef1ded7bf74578588c1f9d0cf19f6afbe118708cbebd4b358c6ccd63792c1c9fe7f0f7dc86ae7bed5caf08c2721fd9615ef2766378cc269f87bc082337d9fd86fb27663291cf7f1234c9712d781068ae092bd18133b1bf882963784a134b8d33f6058282d0584cc8affb7f3e4b35c7e0f7fb9b) (br 111 (k 10 17 0xcdc9515da73c0bc721e11285372540bc79e37e90c758ed60231c5c6a9a36c74317828409b4e79f5b635c7d247070b89eaed6e46e306a6a7823daed9f74069199c71ab4e7dc8c22e54207aca4ad6359b1c1f49f1fd8c072fa07bc0726a267c5f1ab7d89c70644cf926f606a8826669658ef01573bd2b50d3f1325a8b04e0e5c198e5f653c84b2de7e81179e47350ce0d16330893c47dcb307acda575e2f32cd38c5c35d2357f1292e0f78ad06faa2f998b87e4f555a8fb925bffd0641bedef22e33821acf05d9e93e8441b907e5f39127752c5c3f9d6b2e213dc9c7172378d27d2b51a541a7f0ff04b996153fb4a1078dc9ffec7f06f5d3271c2ec1bd2bc2e27b043f7b1f6fe288adc9047f2c1f4fa3cadc92d0527a45d982be5b56789f8dfc259305e5e96ba24b02fa64c3eef13f491898327c698f05c4d0af8799e842a110974a13eef6a36c5cef824f3f93c2a7db6191a95b7e942ce6e717264353254d1570ce10a8571bfc97c75ce8f822e6102b040dd120cf10b09517321042e64abfdbef40dd12184ba57744b92af637d2cb095458445f79ce2d2bcff5f79aa05bccb171a76c17619f37e8572a26fd1bc6a9b0415113484ba74738ae33e94a6782f64103d0da241799e95a8d1fc4d7fdb1f6848212e7f35e44c7944b9fcd57837baf96b3cf29e357c4cff4adc8be30cf37a89ea26b63572f4661369f937ea515c03c4f480a511045cf1ab3198229626d66907b1c844e6c100ef34c8d20b9e4d134b87bec85bfa9e4b02d1c39f0967e3f7825fa9f1dfc2a7f07fc946fafe2e1f77cbb91f58b4e4cf2cd2d35c9f11ea9bf2c3e6fa5d26898d5ee444ce3e6733e2cb93e9c97415be1455ee658d0ffa62f7684656e45c51d7964cc674e42f5f542e4a919982ba42b735e7c19a5d20a9f3455ee4f836f85c95fe5a105c7c3eef96148b407ffe2e546894f8b77cbb91262e3e0c97e91d738b96ff87ec1aaf0f8461fc2af17f202c77e8510b769f77cb07d89fa8e4d5e2e1859fee4cfbafaa057e82bf717f72dfe18b285a66fe2c1c0503b7f17f659be03bfe5c740e4a7c2447eaa5efd21ac3785e682f261f2cbbc08b0f79f93319beb3766a502b7cae329f349279c56ddef9632f99e262bfc8beaf7f36c9e51993edfd4a172cc44112e738d00b7060a327339dfbb63ebfdc8be2c61fa47679eb930826355b6fea5ef0fff4b2ae0519acfd4f1971bfbd2a7202e4d5e47f27d679e3aac35fee45ea834cdf667e5505aaa8462d9858cd0e3ed9378262d559ff41388e94c5fd82d559eb9fafe5c84e4f7d9b7558bfaae2b8c72378a7c3f4ce0b25c6623e1130e4c207f94ab26cbfd4bdf2c09b) (k 10 18 0x258f77bde108646fdb26d9fe02466bc30989ed13bcadc9f5de044f689de56e49e051cd502ad10b5e35ee5de2bc1e7e0b190a26fd77ffd93bc04d1d7db969045bf5f6d98efb224c7b79a224d99a2a147965ad115db136de15efffd39cfb1ae1cf9a6359faf0741e0afd99fa07053e1f6a37c8bacd0c862abf7bd19f9d6da3bdc1dcfd26d78621da7c960a55b74f8448fee349a978419dea58cfd04e5aecc5f189a11005d2277d7c9ccdee13182e616a641bd8c7658db22ea51ee9539177aacdaf70e4e378b80aae4a0774962c92ae471ea54e4eab153160eff5245c44049ea9a2ae349e8d3f6e4a25717327bae939038cfaad5cba94656d1515c6f0c8cfa7e7fb395dfa4308c9173e490851c2aefd2ea523ae89974e92d2e51dd570c87b6f71d56755c9c3baaf2c42190a088156f6caf2b2c91f6dc95e14e2a8524390c8db78355eb38cda57c30acbb3fdc07ba48b1119b3f41a11613b215fb82bfa689a6bd0918463ef6afaf457631bc438e0afe27c61d7866ca10561bde48b66dd18871c2b09d933f6a8b8ae57b6deff46d7bcb46813fa1193907c77658231d08f4845844f427666868c9ba8e7d2bd083b5e5647132bcf48c1abd04588d08fbaad3f639fefa49bfd9382b5ebe18262b2ec91c18ac5c5d1302abcbf73f043ec2d78cfebc659307db173247a35d98465564ba6bc4b4c833a4d3fe535e5c9a7ec7c59263eca996d945856b633fe297fbed3c23129eed89c6d29c5b51884b664adc9ffb657a3cfb7d51734948233a05a47a428473c69fb720f5f594ccb9d3b6094d10ba7ec79a1534c71f7f76e587a12d653d0a06b29492dffaf0a493ee2cada6d960987a6504c3e99b1cfe13636e692964a9a29b7a6d936cbff19f4331d5e69db047655e8f725d969a6c158e7c76c9bfe072346ea5bd3dcafff0f1fb74d9f0f8d89bf47e386c9bf6c8b337fcbd0c937e9b1fdbc207e36d71af15ebd0abb266c2a0dc9fbb6c93ba7c7d5d1a577eaf4280bf58ee5b66c2efdb6fe88e17195174a8938f8caf049cae4a6f166b8d86d74a83b7529f4e44a15f18b2152eb925e55936c99511f191ca80a431d28fc016d8722af832e95647093815fa157529b6ba218eae4b609b9625344daba9454f9b51eaa4b57c6d46e77f)))))) (br 118 (br 90 (br 136 (k 9 13 0x126083f933ab4db24b6fcfc427a4f5ce08e09941fc9a48cb7fe4685bbf3bcc92ccc678415b3f2bf3e03e16599f7e332bf2208d0f86a5c3e06bb9dba5166e41c92dc3e0563029f6fe40c8d5d820521f20d92074105e4e1cf1e0706fd1941cf83f84fbff28b656d822c22e1b99910c28ac97f77304c23e8fe1bf0e6c921f7524a1fd532e92653cd359e3ed94033a9f82173bf80db90a2e6f49fde3b613f34b94b07e1ade181111aca5c0e6f846e374bc39208fb7dc8d3eb701b3799b9c17f8cc39ff21f4f186deff7f185ce0bbe7727732035fc7e0bbe59deb2cc184fdbe7873714b7868c87e483255cb984f67dbcd17cc6b63be29df54590bf77201709acb0f10f240f14f9b155f7052c788c9c2817ee4c0596d425fd1a3e3a9f4d6f27389) (br 132 (k 10 19 0x17218babfe282f6a97f631c6160a3971f96c6e22e6f0bc772c6225d165b2f0e351b6e9723cc437ef22dcb83c212b5478e0fed739ea85e0dc517b1677b91df1436ff2c3fa72968aa2c8a7f363fb56e370dbf86ade3c827601c9b1ce1449385a5ca12f1fdb8fe52c4373e25e7cfe516c43fb71fd8cde5c805bdecb9f2f3fcb18884bc387f8ee7d3fef80e7e4b74b8540ec708944924dbcf8ed7a6bfe5e7d62351abff18fbfe7568cb97a64bcc5a721fdb998c49738b85e4a0b6ef38fedf181863723b49ce412b493f16e3b496665d24e3fd182c39f706a603bb0536aed151e3edc1f6e54032e9de535d7694c64d55bb1f9c05ba45245f56c8b1221dce063f03a962f64b097f4c814a67c6e190c8732f7c5228993ec978d292cfe5c17450cceffe30a5c161d52259f530e5e116f466770c8f87e283f7f9602c518f2e7d1edefc174b0068a64dc1fa5a3a739e72e09b028940c1fe4c8f2b0a49530ed2a3cff37c1064f975281505ff2e550fe7d4c383b0a3e4117353a8197a3c6affff9c3e7b3a8ba298c1605a90fa98731624c066a8e43f3201af4d7a8930b773b11a7533fd26f1fc5fd464e0ff40ecea717e943fcdefa7f2ea63b0a8fcb1f5fc0d7f3229a693bc99f07c67ee5db8eafaa63fcd3ec9bf72f9c28dc1d97aee39c06a56ecf97035e237fa92610fa5c2db5b9cbc387da5c2751f47e767542a1db19f1da483ff9783f04dc7b0ec4366e414b3b2f4a776cef5f9f6666c6667510d6e0360b7153bcef490dc236e0b7cf1e0bb0a3c78a45279cdd886e39cc88cd5158ef7816ef7523d2247ba8b52e0d07ffb906a583f0d6e162d9) (br 112 (k 8 12 0x338c42fb1bf0ddae79111e1d3f9d9815b91905d27cd8a90df4b97832d476ccd98817ffb50fb3ce309b11b7c363c73b37060f93c667fcb707c65ffcd8bda98b9ea33e5d2866676b3b882d56f11b98bd9f1a83b9d986c2f16af8185f2f791fcd8be1917cf80d14445fd5b152193aa3c7f3a4c92055b9f47e76a208a9b08c5f889962be1b17e2e7b08b105c3eff6a19965e7505a49858a9f47e7e61469e4aa379a64148722ec27949110be2fab67ff1b8abff721379ec7e7d1ac4c8031a84637fdec329107e9f342e78f09a9232ef11014ceacdd88eac4dfc9de6e2d9) (k 10 16 0x6747892f5aa4e2a8d95121b0d8711e85f73ed8549621376bb73bb7120ac9c199d040b3593b62a86e5a2dd090d8b6c249af079c1a36352f0fb6d5619fec17876bb73bbc48f0fed884aa54488f6e53e5ec8a5212797b31675298b49d4e038d8d5906e34f8183baa940e0b249f1aa52fdb36c3e7a4b0e491d8cfd8ef157b3bc7e9380cf7383eef3549aa77c51f693b167ffb3624eb30483de720e3707125e07156d83316c86b54ef8a24d9141c0e77bb00f1b5a028d590f87ffc0e4c8647ddf1444dc121e93825b6096a6bb19f053a9b3143d03cb9d4fa6406450cfdb208b9cacb0922f626ab1175b6fe5d8a45125186839595de24bc09d74535cec4314aaa3157d779fd5809173dc98f176058b722b4f61ee4cef6c77bac9847144b7126f624ded487f6c3b19ebe1e855b7cc3d1283dcefe38307a2234bdb8cee6773073993b8702f423fb76ae79f1862239cead1c181fe81db8d1b9aac49f049ccfdcbc42f3eb1034ff512cd92f987fc585f54653f9cf40597a58c475e720b2f325911b9b73fc7ceafe3717f31b91e76a141f750deab5339e824fe329f92339eceedc4373504e34a2d8ced529f12a4fd19d6d4603e7793fd406e7c6413e7af13bcfb242f093d53b307b9cc6612ab5ce6135308d7a81effc9f6e0f1660e3c43e4f5baad45c41a544afa84f73892c8ddab0f43f2773ccd47daa753e1d8bd86f8c32b912e4fd1b83df9786e22d1b83b501b1df531247b9c07673f845fa5767d757c5b8d5be02995c918a47f0b10c48cdd9c616e4ee1c7fcf3c1b8a06fee1637231c63113cd73b72e5ba3128c621c5f3ead0db31d55a7f1e24b42c7e7db1741f39e4ef1fbf14a79773bcc7bb308f384f89f75e63db97a3bd4bb798a1ad116ac5a9fa5aa53dd84795c21cbadd8bd87429a2ee4f23a3c8fd24c9e575b6dfe86b546bd43d5fbb4a072f4ba93df9c67ef76029962054f3531796f1e37cf622e453c7d251af79d02991114b30e876e53c393c9713dec2b78b641b67fa29f2e596d8223ac46c1ad545326df50c9ac7b70a189d48cece86f38fbd4059dad9f6463dbcf0d8ec6c6a116274621c8275666a379c623147cf1b1260e8e52d336adf193c3d538dd9f2e370bf559991dade7d9e3b1dcf5f22baa3c286f14b78dd5115833d53c88538c8f2c8ffd5209bf50a7763d8a4bfa77bc4b6a4b669217d275635610ec47782d50399c508c335b4b0b67fa6cc2c60eb3258cfaab42c456b498f1d4aa4e76e7c4cd)))) (br 95 (br 111 (k 8 12 0x7926717e794c294296a33a1983b545b7de82d9928e28af1e142ecd8f459e210bc51872d77ecfb12d86646726d8f42baa31ac5e8a4d7945e728a267a89db8d43b2c4b5c9d866d051bc336adf2218b0ab7edb9258393da8a6192cd599dfb0e83babff3283c53626a29d1510e58d5e893439612cd42bdce4d259d17276193e28333a2e4ee2e5fd9b0538675f6169b51e3b8b25a8f32e3a5d47fc1cf9a7da7c56ff45c9786734d467255d73821052bb5ce34867d5cfda29b1a63714915cc78db23f6217da3d140dbe3) (br 136 (k 9 14 0x14ff69fb46601cb861f0733318872cfbb34d34fb1962cc615d18c81946ba7e1b72a452e7090db4df0f1a022977232349a4bfb27af52e1fa12bfc3d4d650954c38d7b70856cb1521debb14c4f6529e9829e5ed8634fdf88441badc6a340692cb4dfa128d4d0872cd469be309634dfa9f672ad10c43978c69ba88421ac32cfb0335679cfb3ef396c2adf6290a64730afb0f0ae0625ca2ff02e566d0aaff63edda9b91ccfbda7fb99f62bdb3b99dc8a4b9fb0e0f0691544cccdbc6b1f61275119bb0af7234ff33078b8c655f864338b1710c686d2b431aa32d3496ff078bf47367fa920b8d26a8cf132e1450da87064814566db9c2078ad63b1f7b70a2b31b41f0a91fe33656d3694c3e10a823b5d80aca33da2a36fcf9b) (br 146 (k 9 13 0x17267983c529f258fed9140d980537859c920e313f2d0f8fb1e9b07a6cfb29187d2c3ea598620517c5a593b94e5f3a853fcc3c1bb906ca5e2cc932f8a4a7b90c42cfe65622dc8227c527c585e359b1830f7edf9f0f0372d5fe2c2a3bbf3e732b62958ca1f6273df1887f4c329b3123735f34c0f36732a1a73b9f456256141507367d9ab2b621b07316a15c503c0e62538a958765599f520f7986c3ff09b969583655725fa29f66067405614c85ed3056741e32b6cc9bc58b93b856bf4a0ac2993e276586474310b7e0707e10329e8e64f3b517eca25cca653c4b994654a9f3b85f874a24f39f456c67bc4755fb30373b872b538c462315fb3fd0bc64f9fac98c4ac28a73b071566503b30a7ff0a762d30e5674f98c9ddbec4677e1929dbe3fcdb4cc431767ce9581a987c1475ca7e4b70d75662cd476fb193e1e3168a0342dd888a3f3b87d4e0d374b35450dd2e767ce873ec3a152c0d63310a7d9d6a7d81897f620928d37ea5d627f3ed) (br 151 (k 9 18 0xe5c310ae8f9aa58f467a654530788a225d96258ffd45bd07bab335ce1d30c904ed985edc94d77e853bb07e0fd4fb4fcb877e45368eeac1c05d157ee41cc59a87d160235f2b17f68be24c2e068b0e771ccadb75772450e2e8bf0afb168b80b1e3ad43d8339846be492f8ed779958d4bfb415f31b6ebaaf82b873b8462b17f6eaee4e630f3789949e4939d0a3b530f2eb08a70c39f23c4246072186417d007040f76af7e6589cc7a0e3999372b044db6fb4b93339c8a85a220154cacb97391db9cc938ae2dc599172e9b476ccba1c08ed3283ae2ae055d154a07c229b71cd94743a5611973745ce153b5391b7e26ad5c2214d77ebef9c8bef8862bf2335b0cee5c8882bbb96b6b3927104aca6732f99ed169b4cca8b9f1abb924d99723a22612e445ab1732676ccf9cd0c57666433da151ded2b6e061bb59987cbf32d59b858a33f4515f336b6e19cc32db0d442b6d0c8e9976d1583b97fb1f9976d9570e5a36d0a183a06532b45672cd80a6dd466da8774322ecb43c491f9683ed4e43110cde20c98ef6fd8db7436a3bad8636fda3c7acc0c3b7522c29cee8649a18c7685ba1515a07662b8d0b514c14660182c9fd895f6d524fb32f05b6019d20a986cfa3fdb0e5e7) (k 10 16 0x17b3816bb07b24bc5cc22597e34221b39783a32153ede33e1fa21979d739fbd194ebb4c663216725e1569ec65410cd2b8e5b96f7d7528da94651ffade7c0e49b50e89df087379b3c6a1190c2cd2fcbf0a867cc8766bab07521d9aead9cdc0d898b1b88766ceadf16698566e58c57e4a5f989d1292d5f9dfa37eb3428ad291b81e30d8cc1c67660faed3c580c33fd92bf9b3c2b1e8dfa8c286461717619bbd325cac527a6c569d59e71fecad71ac0c750a8664a589fe0e69bfc4b87c2627d680e56b885aeefcfb8317bf41be62e03e97b93987b1259cc490a5fda8772730f3624dfe7f3c101e587a4bfb3601b12f0bc46e68611b9a184605e4d079b3947249a69975cbeca70e5a430972b95becd9f65ed667e2997d0e4d9b709a97f42fcd698957a1cfe11b57a7dd9244bfb84433eeca8ec82c37b9c43965e4d430866f00cd719792d7d0a9fcedc6e0503a90cb8446db3e69f69ed402b294f0b3b68cbf61e3b50ee461d583a93e27743b907e1b7670362ad3683784ecdc361b6e2f8b056bfc582d4a118cacfee59b50c1d1e2787ae5d849cf3d1ede690c19c3b92f7380b0dbf9467821bc267627db7933380b0e440a7e430ee5d818969acdb39a60e2921f391944a657894e7285a6c679f0829f85a2aecfb493ef09462b0db8060a74b9e372ce4569db0df8dac3ab0752c4fb83ba674311f9c17b352ec4362f2b436c22f8ef2c232112ee0c232147c77193a3b8d6e0ee8845e2a155190d729f47eeab5b9fe034792d7064b618ee2f659aab73c30a1f2580c56fdb70c8a6481497e92225ccfd9b0675608b0bd09ae3b885d55add88766a151e4347818512325b5124e42f167f79f6886fa6c56bb23b95adc6d4d0a0ab059a3f0d899fbaa901c7cbc6d2a98c4764b9249e63aa3c2b5da03ec54f08dc6c6ec76cd109f4d9f68f1857a439c6db8cee211b249af351c8cff68f359dde2cc3ec919fd9b30b9811b7dae6c9d8afcfdb))))) (br 98 (br 123 (k 9 14 0xea7e771d73bc44b9abaf69850d4d5d5ced31b6196f546e3bdbb5ea3777df877b2771b9df3ba9c0b9265ed8972449d025bbd8674b3b243d8e9f25127d54c25bd7853812d572c6ab377b25c9aa49ea1d8929fb097f4684b8d3eef8a1f6845ba4512a720b6c1c0ea7aa32f2d41068346d48715cfbd76de219d473d729dde20fa95d77a9c2ea10ecef7b4cba0838eb9f6c7bef0a7aaea7d4c0d1b1d9f0e3bef07c6f686c361a7c38920838f87fbd4c76350b1b07c2e48963f5493d73ed9d66095781de23d9973123aa18876c41d48d046c453de35757febc1bff116e43972236224e924323319234f2487d8dc890da4a9148c67bbeeed5f2e4421c056a96451dcb02b55680bde6ef774968a321ff727d253357ec071d323ea4b92e432b9679be094593b990fe7625c8ef3ff851a18991d127382896169433233ff382ce9f0f8dd9cec14c87754ccefd8167f8e86d97f42d5caaa46e6218d50a641982922f46d6c6720a6659fb9124b126dd9c28ec5d97f6ff054a0533f392588caa679c53f248f677b50e0996848292099746776c5212d0fd3a137c17f926c4c8ce29f8a509d0a4b174b9467ff56b50767508bf322d7bef1d8f63acb4b95739d57114fc7782cde3bab24e25cee4b49ce4deaaec5a3b0b9a8ebdf2c2cfa9c3) (br 127 (k 9 14 0x57855f059b93eac990b566918413bc217252ef116ae2d918b0d649fcb8a4d6793c42141137af1ab8b66a91af85b22af889b82341195b08dab375f039bf51334e93b814cefab0a7c1185320cbc9dad97eb223ea7433cf7899c6a9a642bf3991573f53e164c0c8b5a85bcd56dd4e814ccddf5315ea70527ee87ef41aaf760f27c8d5f3c2bcfcf536f3b9d424db1daa8b8ed24f96628b2b6eb348c5517125b9f3566f16bce924c6092adbef81fc904c52a9df141b23089fd589f347c0911aa6416a68f8088b8f92649dc18b22297ab723aab57e2108bea25bafed24d34741aa608ef441613e8aad15c5f85172ec51a61124d45b20f85172815146cef7201f9167c613eadba23c748bdb08d757a2ec122cdb422493b2dc126d94cbd614112458569d9350b0dd1ac85876c2548d68f9aa28d0e184ec5f162b8c86539209d8bd50164429c9e99f07ed73c3) (k 10 18 0x369f1be45caf6de4b4bacfbc550bdd3f9c7b6981cce18f60733865d3beccdbf31834ff91ecb21a330cbab334ef0a7433f759e7014f8e9a93789c9e32cce1891abf612f1bbe69df0c5b0e8fcbe6efc36613fe43e6afb4783f299ec361fba34efb30f3a57614caa530b9df629853663c91999aae3a9c530a6d5f0cdd54db61a7648532314c759b502f744953269decee9b3699f9c26d0eed975d7bc19531f7bee9b02c140a6474ac33bc858486c3543dd54305fb1b5dea677853bc1a7e09df77a874d46db36dfb0ef6d647dcb1b0cd87b14d9b5096bdd533c3e443ba3bc2d44224f21853199a7a990eebbbf4a497909b073bcd90935619deb259eb9f6c1b633f63f0ea8867c2c1ee6d517b9d9cfbb1edc86193a90cc8d30a183a6a5fd10decd43ab941438ec83b352c0ae747e1cb1a12e19f6104b56957f9ffb7b24ea961947bd922927c9230a4d57d24f59e61028fc93a7d0ecf63127a9f8f9a1d2ca98559e98fb0ae31f76fa85492db15233e7421075ed2c6ab9b47b0e7ee49275825d771e126a8512d0a2706b4d227ccc36e0391f707e264553dc18f3eb49fd55c8f2d85b32412dc7dbef43afb3ed3e3c9adb0eace79513b72193921bd854eda8594a7dc1ea3d9a95423a956f8c3a9a4d336a2694dec164c821b24960ebd6b30a24a2b54160b22d306c9867f383aa41dfa9405a3a514e0b74f83a532d336a17274ab3d5caafaa49e3a154a7e1b54b90ccacf06655e4e1a77e9f922447c3f2cc63f9d2897f457290a19d5c6126599953e74daff0b924f83fb65dcc302e970c6d539e33cda0fcb86940e4b861da5e2d99dfb362437166e6fe68dd1fc89be52e165bf731c4b8e6c2cd5b99a4617ec9641ca6fc1a0f94f54f1ba53e4aa789b0f13616058f7543ea49e266b316525988f12dc48b7278a7befc35aa7921c01ea9fba52069b9f8f0f87e1f4b94a5f3b403c93e1b851f4a371b8511d9965b85f786e1b890eff3fcfd524bfc286c5ca6fbfc69de0affb211c70f964cd2d5c485dcc31da1bc87f919b39cc33ca91a14f91baf08635fff4339a8693de2b9ffde6ec98cb21f32fd5bcd2c9bc312d9bfd645f31ae59873624ec5))) (br 96 (br 111 (k 10 16 0x74a5c972f60bde11c1694b7dd362f3e1b87de2d5625db6140fd785adbcef6d40a360eb54db789eae05325c8c9faa279ab699d573fc6dbb3c0e669a74ffd921b0c60774ce95e51a4b23925975adb5692c4b8589772865a5e370dc0dde982a431dcc1b7df5a0c181c9e9b6d98940e97e51ec47710b07df2cbc5bccc93bdf5a77edb3cfc60df5adb2e928d137e736d98064a3237ca4b63208647e5c7707d28bdb932c18dbce0ffe5e0196f3225ca7e1a7e48374e4cffeed274ea9ccda370eff3e3271f6f9be55ffde1f0fbbe58ae54e8db3a66590e0fa721560dff9d2fd86778a72b86952e45b3f2457b560e26a4e7b7c63710619ef3f78dc867bb924e78f14916e7d51ed9c1cdfe9fba1ec5a2ba7819a61d059f3492b79f02b4c345f3782d4dcfc7d68bc3442cfa6f669c3aa6588b799016640edbc6926c55ee43a674a05f6fbd1564d358990a054352e70a74303b9198ec3529dc63fcf65e699a7ffab3e90cbe58351f9651cb3921a6b270325ed36e5029ed0c7f5738325e154b128c97acc7767de778320b872c2ebddeb11a6af355690d9382f86af35aa41058cb3ce47330d31927cf4b798b25fa31253e989b9d0a36e682af105930f149cf6f2486f266fd175f5b80b279d8cf0d4689af19e3c4064a0eb61573a52181e5cb232733ce07626e7719349a8e14ff8634c0b2f8619fe33da67f9785321a70ea86f0c0f2e4b12fe2d432733ce6f34ef782e4f8224ebc163421cb1712a08d2f1ac839d886b8224c29fae2af059dc49e65b81d9c4bfa3451178ee221a8996f24ff5) (br 123 (br 156 (k 8 13 0x3ff251ba39128ef575432b6dde379db3319b6a46afa556e55633c25d0daf7871b83bfcea353c959dedb3d5736d2b31dffe12fb6ff4b7e257916dda93a313b670f59fe97afa6e0b58852de5ffd2fd8cf0eefcaa679d2c31bf39b4ef52c679ebc3d31435f8b7bcc81c3d663b215277989ab25da61ea833a63bcf4bd63cc190ee4eb88645b0c5fd50ea21df773f07017e216816a99fa14bb2183b5904eef405ab9ffee46e29e605188194dc80f7e10f33d31c61e0f6f47b8de97ab899066de33a52afff79cd9cce1fac12f4458117fd7895545bde1b85b0c0f0f7eec569b475b6bfbd03d8d3b8641ee486edb93c94ec8265320e3659ccd42e69838d1a9b77e57959573856bf76dfc9f) (k 10 15 0x19c655e56373558dce739c2c980e6f844a3b6ab0ac7aa7cecc610e6e1d82ff82c3ff2e7a9738cf7a6e6618321e97193bd333cafc8666b890c5aec324333822deef6243bf764b47b255a3b491da4eac87458ed881676f2df6c799dd9c3a7a35a2fdb88a0f4fc2bd304bd41ef125a37e6164ebc1b1a1eb9a1de8877a27743bd5c4c845895ffde3fe1dfbb2de3ff6d5fde338d21def58207b84d926ddb624dbd7f9eab3e2fc3ec6bc4ef5e560aebf6849d583daacce363d739de4cf21e93bcb72e6317b7e7d941b044953f7b30a2ffb912432cffead1ff29f85ae0fbc413267ff2fdd8ed3938bf77fe4b64ab4ea8ee4eecffe34fc31e46e62edc1904df763411079e5b887de654479b9079de22321dab5573ff8dc1be5e1e31bf7a50cbc8ff86ec825fbb568bf766d8234333d0ddf9b5886c62dcaebcff55832c6b986056a71d663733171219386e0c49c30d3fce413accebbead37c1eb90ab1bff2517f262b2fde215a9c6625c55959d3f5ebb881974bbdeea37c681652aac4c82724b15d3ced9cc82cc6ab9e41e415d06e160726e437739dc92ef15ef82d2b436199513bca5545b030a4ad8b3a39dc8781a498aebcd90c7b7a08c93269985261b9e7ff17a7a1baf0f40a1b9debd710f43d5687a0bdb19828e6cdaacff36859daf9239a4ff8355e6466e6afeb04e636b7aff27c5c6e4ee3a08b56b70f50fd3abc9a6ad01f27744e0c8b8bb7249320f3610e5a22da6ad6ea236cdbbc2b1ec77037f4c86d2ab44467f8ae8330c436e955aec363a6e8ee277053233f277f10e0fe2438efb63bcaccc66745f9905fccef5e24e48cd279c3b6693d30712dbd07b260f393a3b92d1eb6e4c3569f017722e71f5192188745bc89c3d43c694333d1be27145571c35724c25861c1f8e6233790c1f041dbe67e93b828ccdb933d1b9f137323337f27656bf2fdd432c18663bc33e3658ea77ad870bb0fbcc8323786fd43a60dbe5cbb61d949e599d191aae496ac6f9d33f55ef0e33f7555ef15aaa079c5797e2d0a7390b4ab74670a3b5fde67fc0df2ba3706ce9b73852bdb73c4e0d3a8dd6c38ed5e7f9d5e72e37383d64e5fa5c0677186e0f55aafce15be7fb6cff56c3ef4a018dc17a878b558355f3b83d569cc69b63d1564bd7859336cd561ecee073accce9212f6e7731a17286e77af2b02d0705cb15b040586e24eff770cfb5)) (k 10 16 0xa1e20b55829fc21f1d0ed93d25a1dc20ebc59959ff0c3e0e16f1bbc175e9f9a338609dc4718287822740f4d27b5321ab9ead7f9f377e1d0ad7f8c6988836592d4108b33fe4863bcf9a70c1693e49cad5a4995eb20ef6699ded3ff87543d03959558c3d9e71253d5a3b1db325fd03fef2721dab496365a7d778eedc98618dd55a1b2c078eb99202b283ddd328c49f8f79355e28e786c1126ad0d93d47d1dd5ef0acd5c9821995aab2ddce3b1d819ab5785811c98ee25c77af1d89de1cb1b8b1b6fcfb3b85607df8534c1195a1b27ec3323283877a9deb4f14faa19c901e78c959df0fedd36473336f38f69ed49f8411c1076d0c80e38660669997b2088d84d357b3ba288d92d30d7bbc19939047e34ac5131fc451249e3f18ee63288dea473d8daf1af32e49dadbf885ca36a89b71c71458c8c9619cb5b5b645bb1a27b283ddbff21b6d8233c79420af7e71391db665e78d2e8efbb9ccfe4f866b3e46e2159e079e29e550a343377b6d7a8cfe7ea4f33c9998cc3bd5e77b3c879c634f27f3f56a279570835a6209f4faf67e4335692c682acebcd91da634e4ced5a1539c16669d5ce56398ef4f39a66e18f14f2e977187c7e1f669fe4da823e198fdd9b19c307e598c87c8789941cfddd3bf4adc67ea1d01bc44d3ada0ace86ee45c0e5d791bb9c24d088c887459f161377230d50eb88ab72006aa1cdce12e7e23549646f8bf3134e88838061d85daed49e79205f38749a3a2ebf4315aab9d6c2af7bb5dc3a619dd8c8d0ccf699a72469cd1e46b4d240cf89f19a77a78df7894f720724f2d03ab9f2763405ef269d3bd73bf24599aef172dc40dd74ceb3dac3d93eccd2783c05bb49b903248674c5aa2018060502f94c8d02c92e5de674333a65c8fad69bd999f549a030885911f255769372550e0199f8ac5a0543aa654ab84f83d452545ccf29ba24f781bbe8664a43252f62d0ac190b2603951b83dd036c9a6dc1ccbd8dc521e1d50d8233c49d5844e9243c86155dc21c59ef6d985667b710ef4dc2392b2666fd3c9cee45697ef606309cfbeefd30af414e6fff56610e17272dfaabb0b9c21fc836bd866549cc03fd6cb4764e4eaf108ead5a751da6a4dbbeed9349aecd4db0e082a3768b2979e6f635bcb38373b9580300dd5e33b8cfd42c99e45cf5931b81bdd7cf2bcce646ad9decaf2f59e4db97a25b7abf0ee17c3745d6ee65dc3e40a4d3a6738386ef4c5fbb17bf46abd6783d43df311afc1bc6238211affe8ee511afc0601dbcd583a9c3742391579c1736bf3208d5e6c0f6a0fe468da6d472a7338d583f98b6073d73c992647257fd1bb3f5da3ebaed9a147533b5a5635731b8ef3d7ed4d3b24fb1))) (br 94 (br 111 (k 9 19 0x114d56f1229e2aaa734decfb16f0daa3e7a1e85997258707a7cae2c1f3d18ddc781877fd9b8a75983e8accd318f37882ba62c8ae9b3aa070b266238a6c7b63ab0d9ab37635e3b49d307cabab6201a5c93d3abe0f59b9b7c1f3d73789cd9c0abdd5d39e0ae98f4461ef30b1c317f9f0cbffbc660ea4c59de640c2d0dc8f1be50f8c97948ce478df2be9487ca464bd830bd9c1ffc8a963703929715597c964b6b47e77ac9feed247b0ef9398b14f1ebad9124c51322e247c9390bb49d32f45bddf16c96496e7ec6cc3e1787b2f60fbe59de1fbac591dd24c83fffce7a7b938b7c799148bc3b1fa3e707ff06e8f17f65930ac8066c64b3164ce65e97c118ec8dbb0645caaf6499f144f11274c7b540f38ae5dfb4781b26626462827db8c5fd8dcc8fcb0a1e3f691339e80f7464f9de7dbc42f1ed50bc779c76dfaac0c3793398ab9ffe085232ffb7bbdd8b8b27a7f9e3221eb339b78a03f471a37f417c1073e05f3b93c777db7fbe5859fe03086aa5ca307ec653fffdb4cff593160ffff39df2c65c0d99e9d8600c373f2e491c3e1b9f4bfaaa4b01af8cc973b240a333bf66c1f96258d25b77897cc27da72497dcb3a24c2b86abd870ca082e77ac8d81bb209de36ec3f25b87c6eb2f61c248fea925440cf942daa1907e7d46444151e607cbccfd85e069f922dfd1f4d8cbbfca06f2f06d6c3f92faa32d970c154467990f70dcc17d58cc9864d5dd822726f258ed) (br 123 (k 9 13 0x17c64679c02d8ed1997ea8b82721b6b831ce0a49da8819f42700b866d44ee5836630c7897e7c53a8b7ab96dd9deb78c55c4b9f3234e1b990c569ec628daaa6b5f3bc85dff80a376baa55018c878430cc7695462a22fc59f7435dd191897f7a7fa176a5ec3215cc864323f79f8cb05ffbff7505fe730ccd5017d465e4f89ebe5f9ce4173b9bf2e1c50beda2e19e717cc8be2e2bbfd3c0a65eea86405f50d995100ffa64638663bf0b57965512e45cc2d3e2dd0446432f22e5d088cbd9e4fa93a844645255326ceabd1e55db89c7ff536ab8daaeffce7fa299b7805cbba078ec9bdb42ee92fcabbfc6fcb8b8cf20ca2bccdf04eac42bff3abced3e063429c3e964607d8ceedfe6188f798627db9e50ef61e0ad3b3b82325cc7b521ece81959153ba59ec624623903d4f35f00c03820fa90e2f8ef7b3af) (k 10 17 0x8dcc78ed1576b3c334c544f2bce1b5e3f6d321f38e0aced790c9de08971d2a671b79da340c28c324a1c11d5e46897738fb4e6926d39c7bf2a14ce8673430e21d52a9bef02bcee6f119cad352e25c8f9ea95ba23f791c8e7a00f6bbc1c5203670c356df1752b28f36fc823e47411b4cd5c0c6f92f43207ef6c76403f2340305aefb22e02bc8d31bbecabe7167e91fbc0190ec8fa5638ef2a8e6a8f62b6d9699e700fb40637ce117ef27c34174db243164c95eb3d739d569be429641be4f23b791b8c9bcf3b4f81b78f269b8954ad9e184dbab0752b608c5d34cb39b06f68da2f8b023fa6ea8d5a8b23439bfe26828b5183cf6850a7988d7c830c2fed3098549348b1b824e3f86e0c2f9180a466ad7f689a4598549d569a3f69c3569f17e7c1f56ff83f045b764585fa2c789f1f9374c5f6d731f9e3710f1e6da48d59e0fda7fe412d8be5fc31f8b61ffd1cc3c562fed912acf699fba356bee66add830af950e68b0c8a9b5ab07767c5f03bb739ea5ec1879c9d0e919bfcc11377b2b0dd3dec3e0a0349e61e1508e678569ea79924aaa4aa5292753c8d7ebcda01af84449ab9c9203d3649d244e6ac879d75adc40a4391fb4c5d842fbb798f00d34e0c1fb4ccabd16672d8d5a9ff135f47f742fa18fcc9b1485f053236ae5d17da691aa292eb79bf67d919c1e1852ec5574657c15b7f99bfb42b6daa9c8921574969f54afd7114bfc53f42c54230479d787526da0ab5611236d5f0c8ef3c3aa0a79af9be5f0f15d1e2fa9da29862d170c864effc825fae23fdd8be6649c3276840f2f950a1917dab07761595524114e1183672a99fb75ec3af8b08c813f190e7a882cf0c7b730f17c823b9dd9e195925e4e62f87a776783b63c02cef95e4e77e6f97cda0fe6410ccef0c393ca55eaf2270cfe576f38d5c0c61732b10c7ec2eaf27343bf0312e5fbc45f434ee4f08d458c78873b60893075797d1c97e3f79fa7d67ebf0f12b0785a53a5c60eae1ba27717f57b46d5f21d503a4bc8abc42a74acda399b5d5f9ea425f98ed24ff1442f9ed0a792739d78aaf9a66d92705c30a7c6b113e3811b2306114bcd0ac9f3497624d02d7db13ecdaf9355e79fb8e2cf92453b846684586c3ec468ef5f9256972307aa72794e1f0b788be1ea9c073e639e5785bc4910be6fec7b56e8cb8d35397fbcbf37b3540d982393ec4ef14e7cd8f65d64e07312b863771bc679253d1c6fc793f1e46e3bc42f985f331857c28d37ce6491b5fff1981d7806be888bfab62ae04ed59bb1ea4924fff7d93a07dbdd1b9dc72f4dec8e70469b34b37b25d34c2ef8d2ca72725944913f1dc19d95726f3ef102c7d1c3e34591fb4e8bff360f836ae3e36597a35a3439de0d9169b7922f6e86b7649fde8d12e2ebb5991066ae9d162cd165d3edcbd0ec61c5))) (br 101 (br 88 (k 10 17 0x91244391fb633c78bc45513c9347f3c7b719dc17cb1d924dbcb4cf93bb56d39a69a462a9c528f5f19c6f0d2fdd89634bf5100d29798b1bcd8f338568c480efbcbc502b5fa5763ed2d41cb8934d7b0ad273950a82cec47e79bb6dc61d3411ec557f6af0f1482492a24fbc412ce249c573fd699f6c1b31c23507ce561bc726b6c292c57b117b75f231882aef386adb83b15f03b3c70df5667070feafeb4518fe167db9af623db84855b73939e45e47e760c2adb924de0edbfb28c7cfb6de71f5b5e59fb0bf6d1cbc4156ac8f25afce0495e2b9cffd687fec360abbb8b579e454e370936c1cec555f1e48b5637aff20ffd6b5667db9a071ae72f7b00c25345ebecea8f24582bf2f67908ccd5e6f0878bc959e546afc23c4164e70cf5e1e5f17ea8de680f2776dcd17f9ce1671f6be463ed7cf3859decfb1188145b7bce7d3102ff5be2c37f20797d88af2d8ab3ce7c621883ad9e4f817968f6cf3e13c803d713b1172d7bcede6c78751a3db1c58bf54af2fd259a89799c69851186f2d698d69677ab7b9a2a88db9265af89308383e32f73409323e57bc524c5b2e62ccfdaf83edc40d3d839f0fd7bc4309b793ff63c4bf259c56503b6d1c4b8e4707b719dc333e338a33f7b6daac0f23d163ceea70488f8ed449b1473e148f18d1af91c52a323c6257220f7b0523d46bf27e1f4501a391c8edc67711e8accce562bd88bc3dec8f238acf850f98307d88bc3cfaa392beca4b1ec7b31fa4b01a50df171e1e09a30dbc8248a6c6fe46f9d95b645370e579f4f2ddec0593578bf0f7b2b03afb13ef1e61785f8ee4e588ec4e45f78b139f91a8f1626c6a18f9e69a0535365f33ab1d8ef56db0927c49b0ad1e8be43677c92f66356242b0d524f89363c46cef925f2cfad730862c88e0cd5fd6b9bc49a758b3b85e150ffd6eac435e0d47723beac769cc8bd85e793b985f22be1c48d50fb31842e7c15bc52bb1d5aa4978ed2492d40330b523b9e2f75ec73ed) (k 10 15 0x289e206c49df7d5027bcc65e3bea9bda10cdc52b013f63bef3186fbf686c3714ae459855c62466558612f0e2934ab0c4e5c257884bf612a115efaa0dc321c5312b916e6d9b6ef0dbbf6ab81435aacbf79df3449f62ae5c5e4315b7138dc9a242b432ac8bbef4b9c67338dc986c93ce27027ce36343336157ec562702955efbf3bb4a251552fd84df57ec32f3bf398db1c65e1e1467654c4ac4d0b0791c08b0dbf621fcc75450a0a98fd85c378848b73712b078621fcc8a1da2958cbc90b6e1a69256ec179e1a5c319a310f25a3137c21edbe70ceede5ba2b32b652457e121ca28f567625f99c5da7c5f83f0db87c9bf588507e28cbb290c6e287d895891178aebe2b9461f7d539b692d0fdfb283d57aa140c1794895f52e0bffc1b63f47c7d0a0dfbcbdaa5ab0c1f19c56507dba287ccff58d52bfb00bdf9d7e09df46d7e55329f6e0cbccf85faa550bf5887de67dbf1a7d622fd88d9286ef637052fd5fbf65e1e03d5328127f69b43336ce2f9617819cc8a63b5b8cee12e8e2be6093eb1da1418f7b29352e779ab63b77c620d6e66931a8f870ecf93b9c50bceda85e17b733c723787c142d3e934d517bc927d2e1f35fb1f837220f9b6e3bcda4c50dcf890d827bcbe58a2571f038616647d24f785562bfb0c4a8587018ed9afdd50c5a85c33c855b12b6f220be373187f754fa6f9f61b10b086569ac4bd2ab6b1d5862568e9a2d84e62fb0db85321eea89264f54abb4c22487f2d6f34289a14869267de32218fc6256442c7b18adfb636ad94554281831fb54cc1b6f6aac470c0a7e56ce47ef38be6733f9b54309de7da30b11db0e79a142899e734d2256433ccd6d5391c378e6ae6b28a3b4281864a7244ce2decacd4e374890c6566a77895fd846e63c555e6399f92e789545a3c53b82a293bb151097cea7da30ed3336c97fb346e24c7454d55615571881c30b3e673c8173ab8ab9c55ce16f402d957922f79fbc2f66df88237c9f017575ee706acc6b573f78fe11542716c270afaefce1f037ef94df194fbbf2dcb2af309c1ac81c6a49859eacb41a3ecb4a27d95e16fd2e0d3c46b22376167fb55ec173d8a2bf06bd8ca066a147b35ef0f72d28b795108b0dbf3fcc9a5795ebf546167251556a3d9c18aaf117e45245a33f82495b16f08515fccbff4f9222de2f27bf6b10f8f)) (k 8 12 0x5e96f0a795f9f1df9cda666d28d3763ee71a3efda5c32b68181bbf4b995b429f3ec01f93e035df925afb9c2c7b723d3c3e1ac9698f8bfabf429a7ff5e0865a14030394795df42e71ff040a9eae17dcc2fdbf1a2492476d3495b17371bfdc78141edd851a1abca1648f285d34f57b2c45eb3b1291fff4dc0bff9b0b78dd5fa3d893faa757ffec44dedb547b1ed44952e3d97ebe5faa85653f5e0b8aa2e7b1f525bcc47c0c4b8e7f77c4b8bf572e1d1f73d5ff0ac67fcc6cf4733f7eca553295cabf436bf3ec428d2f))))))) (br 94 (br 123 (br 130 (k 10 15 0xd4381e58ef3e77ffbb2790cfc50666d0934d5b90cddf5de356384d7144c8df518a7f96317d02c57f8aad9d98ec76d51445c6fb77cb8610b106daec6d7fceab6e80ecc778def8aa1d9b50ccf5e40c795337d9cd3aae8e50886e1113ab9fe58c58496a629ef8c3e47f1f970c0e008de872d99728d5be37dd87e5c32687d5592f387ceb356ed8c35429c5df0969177cdf9228722bb6621611e8626f847e14e376a84bd56bb863f8153dae6454322a2e0f4a9f0aa3f863d2eb10319c1ce87aaaa63786d4191f5319cf8abe240a97ac79caf8355c535df0db7c6bde62bea61081bff3ad677b6e58c4973abca1cf54794236cfcb531880a580262a263ff0308589f0f8622a105d7e54534f1ae7ceed8c60652045104d5018c1844f9562f7b3af16f762a2ffe8ff876f3217ccbc86266bc545c0ff9c9977f8871f933d7b7ceaba7390cd58619535f027c865e456ab36a7510eaae94c72990ca8853f8aa9cc86276e4de6cf2bb8d5e58f2aeff15c33ff6f057f29f775dbcbff1819fe0b9af9087fde5d9b72ce62fceb307953e193aa850ad5fb5df7318808a655e7345803df01970c32259da9ef8380b38a341f58945ae643e62ef8a0fedcbaa21927e976b42978b30f41386cb05469aaf99d5021ad7c35afa5b5a258147a557ea8d701cb068f84950384dd6674d701ae8045474aaebc3e52ba5dc61c961d0fbe731d00c2aa4352a26aafcf19f99fa9d2e3712ee7e5e999e9d3fc2aa42a97b756699c6a1c3e0f2cef3bfca33b54dff0c5a87ba02fd2a8917ad54462bf359e645ecde55350e35319fff145558c5537b) (br 139 (k 9 14 0x97be3f854c4faf84b8664a21979570a9f1a058c8ed37bc77e392597e4bdd6bbf8ab892437396164936cb25953221dfbbdd9f1bfcc3ebf5e190dbe44ec6ae6d39953e340c15491392c962d34cdfa31c857e2270a9da8f781386cb3caec6d4dfa36c771b5a8d13f9571d5880ead7513bf84979171e6787fab2bd2cef9958e72cec0a7b572c9da0226399355ec7daae6a71db0a49b5a859a35c8efd4ff2cec2de39930cfed80e62c7d475da31c49c05f5dfef02c964b0b189f10b079bd4bf05ba8872c681b0d7ea277afd899fa10fa8598dd438da1677ba87922fddeb6ec62074321a5c862b31e66adcf6a88bf7ad5e98cf320d66edb68a7630fe4f92de40e77c94b79094fe4f79df2de775b8e4ea1f3b32f3f1057e47913f51aaea618af886ad21df90cbff135c1c630eabd8bf0cc31b2c431385369d5b7d8cd26b1893346b0e26e7e434dd7791bc4e2a97decdf7db1b517cfac613c396349255037d90cdf07bf2183fde324befbddab83a1cae25a687ea35310a3aad61e37fba3d8fe196bdd022bd62557c0236620c9fc0f3af0a8f8ef2abaf65d14cab50e1f0226b36a15728cfbd8642113946c55c327dac90d6e8bb0f187b2102862be6f216bdeec0ec761bed255c4e3eeefd1a8640bec1f737a895cc9f6dfbb0fbc43fa9bc9254920777c3327e589) (br 133 (k 10 17 0xafe50c55cdf4351278630c5a7cc817633fe462313231c307313f14ef671a886d45a64318653914d719fff0a7634967ff028c7ff0e28970cd587ef48bbfee27f90cffc46a047ecb18c5cfd7e655a7d218c90cd73f37e2a895486631bda8c70e2ff85f6f8507fb1d16d60c337c3d886a030e4794ebfede018150daa5e37f3e8866515440bd52186f6a32ec70e2ff86a7a7ffd875ff6f0be7a878dfc055f6d00c3c3545830d8b8319cfbb544ef6345047548717eb11dfb486746d6a659ffd5b74e6866633198bd537ddeba5d5732e51bcabaeadeef3bde5771ff85651ed43690af6f639efed4da86ba311b50fcafe6d1a9568b51b3c3ff8205bfe496f63f2062b98dfe5ed8d599ab94917e8430f18abb4c217863f0391f35044068a3fcc3e0f872408ab927e8d5ad9f77803b5bfcc0bfd369f77c39614e3bf2efb021f4535df6c6d4eb312cd4e86bf60768693b14ef97be1c626b2180bf9de77c301967f9aa58bd6affcfc90ef7feac5c3f7a1f6b3e8f9893b7ce607be5c55f1201348c4079cee25a2b494c389de28ff2f9ef88b8df61ad1700e3e6cc6b21006871af4bd36dfe0b23791720849fc358249ef3f2c823ffa7e3131bf84bffca7d4fcdc40ea8842cbd6353ce0b9de02e0cc7b6cc29ba29f282c70602df00c7d89902f54061ae09fff0f86193be28a5b6fe11af43e8a32c58ffc35b9c9d0ca9b49e90cf38d7ad403006413f0dcffc3c1921819f3fcb36dcd99583219aa13c2fd77b1c562556329125e82ec58dab20e700c3ffc0645d246ad9fcb17fca4393fede455d4bc6fe0071445039be08556450382196ac1e2ec401c51949ef0c9aec71453d583307389dd8b187ff9f5faf15c19ff0c504cbc9f7558183d31b13eba21f30c53b99c3af0ad0cf402821bc5714aafd0a609f62be644ef0d5fe45c797eb18729f0f5f6fa146183e3ba02b53f8fd1f332c570e519872e35796636ac4b870457c307ebed5b1073e37c9e87744b86312be7af85fa436f83dbc5330cf3e6628d) (br 127 (k 10 19 0x6d97c155f08798357e3b850ef2ed1b53b0d22c846f308ba16a314d46bb8c11831f1a1fc45b50d006f67061aeefc1f0312d5fbda98a4271355580cfed8ed046de97a3ffbcffbaed0c3057fe1a0dbf0d3fdf0fe2e1f0386848a09dded47b15b15559d48a35ffef14cf81ded78466107efc53ef762287c0ef46d9d23af86d60bf837a5d770cba295d2fcc81fe96b87245c63e5d770c321bcbb0486baef687070443f2a8f6d766b5022e0ffa3b8436ac25cb74193b863424bd0a91c948330efe0bdf3034fe45a8c8663d2a3029ffa4add5fa2ceadf06f1ad5a7569db9a0f8c87fac1da06a8b49041316f48a84ef26ff849dfd563e57983b5e119aed4d0495e6aad10a97b9206f2289aa77bae906a9fdeeb041fea09ef8b7a09578ac9e2e35cfb83146249f5ed648a635af3bc481a145effd18535e13de7caaf8887bef5d6f9be1bea65d3ae0cf73648d2ba1d56cd04af476d7b5a93574341a5172d10a91bcba1ba4da2798530f8956869742469ea3545953aa8c7553d215594bdd783346354fef137a14cafff34dd1473c4ad87e5ebbd4c95fd59be3fed2e84abc5f8b5ec969457e75139d40718193b81fcb48e57ef67f98e0d7a018ff307efc321fbf53145ff75d82adec9dea80c8201de9faf863ae91d4ce55a96bd82a578b5b89d4646d504ec606057ffa816ffd19f5f1feae13b18f9d5a4ea64bf753ea649613bbb343c0a2d86ab53d11ca5bcdec7b3b248ea27778ded7683496de8f7840fed7fee8bbf6383ffef7603ffc6177bab5e9f915558f63b6a418be517bd58c7c616bde075f0c639693ea86a04618603541e2f7a853abbc0ebc20a3934e1ef1edab13e0a39eaa6550186a2222e8c412a7f99ef1201ca390fd3ca3a2e086a0fdeffdd87b0b9ded7fdf70dd5fce1c186885e5af277c30cbe3edd43cae28b0d70607eac7587b62ee2096e29eaf55ecf295c9fbe1d4f5f0b6170c65c170c5a4f1d468fed604a6fa329c1862e8930e7155faad477af80b8663533561e75a5fab9f0df0286242aaf9d34cfba5d06b3908b63ed7d54e290c6adf219ab7dc19be07eaded4ce673538576b7b148fc3db0f784df119a4eb487974376687) (k 10 17 0x3fc9ad696ce3b21b3839dbf9e449ab0708b399c5ffd08ec24ae04544245c7b1d1554425b975615493b0a602552cee8b022939fb5cce93fe2e2715619fe747fc3038fbc9202de26b9d6602dfff2e62a8bc9da2a8e62fd42cd0ffa2c4e2af9288ffabae2e2abf9e7fc3bd71c33e35a587a3386e60094d5c392492f6070884cb3fe6fd4200dd99a592f981676d5a5c90271de36a09961c9bc864b93f4114beb37bf7c4be63daaa5c32590ea870f2d768966604677fcc336a1c035d1f5ad5832ebcd161e7ffae7006af2e1e31d5986be5d5cf6897ae538aac653f9ff0ab006d41fcf5867c683392240199c37f1fcb6cfd401d1934ec3fb308c952497f934ce970dffa89c33924d2a1137d24b62aec0bc3153b269375727fce68627bc6627b5e58f63acf68667b9c49eabfe63a9cc5c0614a7248a67af7347fd53aa89d4753fe7e33d5ff1701a9c0a753a494b248bd5d7867ef4da1bcd60f0ff636a3783f39fe3b11a5c76686b5fbe4e157fede3ff63b0fdbf2d860cc373356353e3fcfa13fef64a934a19ffe4769a51b4f3d585437d447f5724df760c39dab9954b15aee8bef24874f7cc7fc973df145fe3fbff190d5e0c2a921649ff149c18862d158ee0b58fffc9f6a2e10c5c57fc3b7f1d85fff19cce6543b86e6a7348a7863fdaa4f90a715cfde5b945cd24df2792a7353eac9a4b86664376e78cfa124934a96f08f524a904e520594409e1a9ce657bffc7fd1a5ba89aa43386076f7fbddb1443ab5f27cdf0fb5ff1a87f8b5ac307fff997286a5f9234b517d9e736c45bd94fcb8829cff93b31ffa186e0c1f96660d5adcfc7fafe9ce0f8b4efdf1d82dffbd2186ad17ccc77cc66359233e6354919f31bf3f358337a5c43e2d1feed0c37b5306697de0b8f684f87d7abe17ef7debd07a747c9def5696d648ef1ff6e592f7cff3fc97b66d8b43fedbff19f424b3525eddec303e8aaac8aff1742294507a5def3af045ea5228bfccdbc14cc866a8b9ed152fe8ff538fff27fc51686653f922cb13876dbfff67e1835f2ea7cea571dbc9f531fe7957b78fb867c0f388a223ef53a9fdb3a8cfdd6de64b7ba9f530a8d47d7a1fbf32a798d2b))))) (br 127 (br 117 (k 10 15 0x6fcc07f303ce7067dd07ee6d32a08ebde4dfe679da0a26608a7cc30a798382b07f38207732af62d07e538330f5c0a431736119ec057b8ed32b5405eda7869a555b8221d6fd405559e36643ccf15421536a71679472c85107a93da6654c3dc102952cf95247735e817a2ec8535386ecd03855875fae599a731cc3e3abd34521ca81bf4b2dfc8c660c543078d8b155c4645c551f966446dd583a95b18d3d5addd86e863f11628b86a4291fd787be639a93a9170c1170cdf6ed8d58061fcc9dc1f0c6c18f2793dd88f3da654c629b6e449a11b9c72a277052ac6578a71d4fe7e21583c03289b4f126e6238e547d30b59fe41b6ac1e2eec6934a29e0cc321a3d795fab0776633161f80e7f900af605e71d34aa905ce60e4615af1b63b982b1c4f159357f3fa344d5103cade8a479d59cdb43c5dd876a724c933b0a07f24ee1f3f08ec912479e33c87e00726f11de647773c4769bd88c1f98d0f32adee9f2791c4f0fb3341c6d9e10c77e63562e6b18e79b78e224e5bb20790f5c6d8e6b3c6f9148e664a47e433ef5398ff6c00ccf336945c307b51b04520d538f26486f27c7e16cc59f1e266193c2818b21be4706d7ab238e71d6432340c1a9e143c521c35569b486f1db07e739f1dbbb57238b3351d1dc291dac06aca3bb539675e18aa14d5d786738e1dc32baf07cac93da27c984601f3af8e1a70dd0842b4d99b459649f1c546d8f464d14f1f488eec7606d6afd59343063ea78e0fa9c488ff39f743c6794e143c2310586bd48553ee877f) (br 125 (k 10 17 0x315d1ea76b88bd41690d542df6ae4b63c32358f14ed757788fc19570ae01c7bb5392d0d5b5e3575c8f2a346b011ac1669d75c23731379b5a5a01aaa7922cc52684c780326ed84f30f103da5941096b068a664da26aabcf15d1eba2b8aa7a695846d24780f30091f3dafb40b37564f6b8f403e614f7c1668882b54c2d4df14e1cd0ea4619a184aff9901e1bcad75224858e8d58191eabb2c92229c56063ad64759aa0b456a6687db590ea852aed878872fb369d1206f07aaa75d5d83147f126b98885314caa9c2279be54c873dbab0752240d4b4223227895b06a9c26f1e2abb36eb9d566d9499099e6d8a466ccd570a2cb6abe55721b9956c93dafac513843eac9c1b0deaf686e1a921e90a799e50c3ab526f68a74fd23ab2735c565a29ce73f481a647333ab1a6388a917c58348fb4195162f0c6ba95188fae64d91c360d8fb6784656a90dccaaae27b2769eb146152706498a4525cb876c8a49f38e2d8c81dcdf171151655696f666fd0dc447daf19dc0991157ea4453533b83f488687c312207530e681c55238e068b95d4583e189169c334e3f30bb22af0d86551af9c7766123bed9c1a3cd5391c49874d1a42c7230d61da60b96ecdc2014494e4cc2172edcd0a67719fcee163f30153b87237291ab0dd2e51a891ab6a34aa2dbc4163ed9e08ee8aa15ce38ab1cdc4e6db090d3bb46ad323bed80b6a34d305d780aa5a71c41123b45351b4583c3d70a71d23268a63f32a7caf3b15e8448a427ea2ccfdd56c52224711de23bb4ebcc238d299dc1b1a1f0cf853a19f7fbe2245c1d4352476d73122d61dd3695eea6b0c68d4766ae0c3e0129a98e4b5223f1459ac31830d9fda37fc529e0ee4faf0d76a18d8f0fa1b9839ab076a2609a4dab3540ee2911171ce3accdfa23e980ed45370629c75214a5a53e634e5a536a249a551707e522d02eb617642985380e3918038fb5390dfda862d20945bb23e2c2c5c86d5838466dd5838e4e416ba7d1621c74f3ed46ab8d3533e848cffbcee91e57b2dcff0914fa91c9fcc1a0d9de1b270353e38375f0ea9fe07e7c71212e538e078635ae2e3) (br 120 (k 10 16 0x4fd9458440d5ca31fe8b04ead4892a7e8be292bbb49ef104ee771543cba257c07853ceec106a3bb867cba5212294957048ed4a4f783357e88f3b937be9547e14827d83ddc33e49411b6128f04f882346c6f8b02a773e9c8ba1cbe228c2a19f009d68b00ead5cdda905241a92379ab4ee3f2c8499fbedd0f1aa3a3c0c01a2c229dcf45f9a8816ea61ef06db755d5ab52208fc0f3792ae591b8deaedc79743792baad11fb605bbeed5fa55051d8ddd04efa517ce6cbf80bba23d5aaa02ee8ffe8d621edd5911ec6fbd878f6de48ab751e037f32eaa6de7e0ddd3b863d97c29fd87458df533dead48b4827517b747ff422c037b1ed0cea176c1fd9911be6fbd878ad6f24df058dbfb973a9d7ed160535ead4a8cd3ca03cf9b1f191238fce637a81dc4894bda3f78479dd9e183cd8ff170d8a56d5ecbb0e706190c17f4e624417d873b94617cd89d59de0b7f8a2aa7df43ee8aa893aea8cb22ba1518ef3c30348e4283409647cb2573bb56d65d15ec879bbfe31b9d9bf244b4a57106f6d75082c8e6e43769277beca57c5a2e36e1a39d8346d7c8e9c8be6d9b84a24e1bd745ea82eeacdc4af975b66da39191c7f0c86165d2ea4893a7c6e2865f1fc7fa2c226f6428b530eecdd706ab6db293e7314afa6fd17db65ea4bda383611c77db3d8df46736737e08cfd5a52ab34b2a2dd9b67b47a3186683e6e0904446d8fc5d1b0ff6d22bf9e3b8ae7c43c756115b2b9f1085c4deaa228d7cd5cd6f9bfa378505bef7692413b493e2cb56149dc0dfdac1f552caf7566473157185f789fd5dd8247954c8fc9123f87d0864ff4641734deab22f9da6b989a76875651a8b6a738eb214550a5f1da48d4fbd89cb9c75903249deb264df33f9bd54c9225bcf) (br 122 (k 9 14 0x15ece3109ac6b0507d99a77a3df40d8e1112ce545f969740b64765f0aabf5f9c675f125415ddaed90a89c637caca30965c099e0eaaf9666a9ce83fdec61161a228db22ecee53e13605078f7a608c90d7221929f4c16a9c334f886b538452af016ae7fa0d4912554c354d29f0853b19b07e91293fcdb26326a9c3c28c6cae1126692316c8885f36498acbe573e911d4e0a022393da68a27d7114c040f7b03e4c1faee249b505d14a63da8c1f74af38a37f1fcd44e3e23f18511a7e08763f0c8d2685afe0d4a8d26a9c20ea68fc510fe91a1f09049caa413f47bfc10e42894bd8362f8b082a4a85d1a539fa89f1ecc31d666fda2c1f86bff921f09aa7fc241b527c39820495c20bb163e28b1fd25337e87b92470982ae0d0fe288811ffdee0a2ae916351ae38fc0182d903ebc6b8efe14cfa695c2b840de6b7b1ae3c1533bf3) (k 10 19 0x1745ac5a2974f83717168df168a3f8e4827d57a48aeaf497b16b16433e1f8bd47fae8921c91e35ec5a5dc58f878519074a1a9ff1a7fc066952fe0c80e1ab8bbf651a1ab887540c91af90e77088ba9fa4ee022cfa48c07d7f35f0a48c8e031f81e5d018fca6be19f114c90d5c5b01a90a61aaf7946ba2ecef54532bc5fa4ee03f9906bcee19f51360eb16fe49571fcaff449aa8bde472bd9d7caf07ea2d9d7e19f25a7797c8c7d839b807fefe05835646c0d5c03598f1f247be1bb02d1e6daee2c8e0d59474725135c52bc77b63ec38e5dc5a3cd6476dab9fe6a70d86d65da281568fccfdd11799076c6fe8ed74a2d25d6d8da4fc3b374586e6559172259488478f83e091e3eed16187f4ff8d2ef6c1f1b860fcb4a3cee8fc17f9e90dc307f990cddd522ebb0bf5ed26cdf1483cdc306ebd1ca4537798ed54860765ff19263e02c2d1f927abd88ac599386e0f64f051c98b0f6f11d3f2d01e1cb16a3740ab8bbe1a4d7147fabda9851995d1fba892f63e2262c7cf7ab52550edd0faaa91d5ac9dea8a357499f530e51abd74a4af316c774a357a9789143f4615bab4b4edbedc7b1f15b16bd4c5d3dd1946ea764881922d5dd6e4dec35f54a36333fea455329d2bf3c1f270fe1c8a7a4864ef3ef5826ae4a9348be51babdf3145afb989110bf94cee1e1ed86b07c6d8d7f4918a4a7e71c4b8e92437918428e4a20dea7981ffd0fbf97ac2a61dd052911fc3358653b878d2fe3b22c43325d8a3fa2c348fcc8f724ff8a221a76c7edeccd0a61c1a51aec923cba16f4528f77aea15f1746838db936e1977a9c711e8469b7ef6b01e4c56339288fb69851a868937aa0f62d55faa71c764f821a677aacf86e7fdd2787e24e9feba0fc4e9298b93df1376a3e825719e47019212d9e748e13574cea35ef209ddd1fbdafe704429b6d7c96a3b87d221125181abe27e8562bc24f804c9cf4292f6be35c7174a7a4d7342feafe25187b0f5e1f13f55a06c1f36220d2dd16cfa41106d175e045089e3fce257c1ef4af9acd02434d745b3c71705d7f47e907ccb5ebcce257c01ce6b098e4729cd821547cac38fe519f0ac76e93d254c1f87d0a4895f0ebf76cab3c27bdd53f1db918a42e8d4729694bd81ed30560f4e49242f7267c5334f8885df1e632914a8fe2fe670b537e85625c3c358e9a06158259c6a4856ff267e08249a51bbc15cb6e9f00891f89bf4ba0f1ae39fd311eebfb7e64884be9cc5faf477f1ed341275a173fcc88e9c85d35fc122fa689c13f54a11a425489a6407af038953f4d803da44fd9c69f6a7fc7946a44af697f60c0b2afd84e42e7baf0953f6e824366a049b5c5488f096a3f0dd4ca51e352ac7133fbf095))))) (br 111 (k 10 14 0x2c7e3ebcb26f7d1fcef188eead1fcec0bdf96b9ebb735c3dc93bf0950f92ddeec32519f247bca92c7f9b70e1ae35697ae1ce8db0a3f87e6ae7af93ceb5aa5bcbd473e5bcbd473f54523aaa2b49c9f0755c475f3f2fec90ae295b761f05d4455778c3c92dc767f0ae77e8167d495123ba4eb9f77cb867d0e555d71e286dfc6291a8d77dfca81f2a7438a4a2ede291fd5f1bbdd815be2b8f819ac91bec5fd0438f8b9205b8bfaae1d433eef97f6557f986de7dfd0b784762e613cac2b76f027ea31749faa4aa96071badeec6f252d44aafb3d5c7fbb12d57e95ef026cba475e95c8e45d367ef154ff34bf8bc705f4c591a45d3cf8dd98c5dc63f3ff30cc683e343f7b24ce318de1f428f2d967eb3d33bc1a77bb29eacef155ecfcb09cb7fbc3e1f43240bb2ce3953d218530f18877cda1aa5ebc31a4795c434f576a1723e282e4519a3ca75c546fd0a2cce0b520c514e1ee2c67576a7da79458463e28d015bfab07955f69eae522f8c865383f0594e0bae6db69a5379cf68529e7882cca7052a7e38ae6a1723e29e518b1a5257e80fae9e06fd0b953e06fd0cc66d4687cdb035c55c577d170df66362e3d33e9be0f1469d165bff038a80ecd1d4e730d67ed470a18c3b324b18b73f69d02e0fff122d797b619f09e7f087c65f0d55b04415027343172de2cc2631da3aa431193ce9ffaa46d6b399229ed45c6daa5b7600f30093daedd58dad61a1c1fa7896c31b2c9229cabf4088802062a80c0a7267e3a7d5c6587d8da9f635e3258f8d8acd5cdf9) (br 107 (k 9 13 0x25f33bd2ccdd8ef2471bb1e2030edde63182ee82ebb7069d8360a8b15eec35996435b9b0ec1951615fec8e6d624a9e8cdf3abbd4fa41ff4d934ef858f340fdae28fbd666d500d7599653c8e0303ccdf164dd528d5e47b7318d030c1b4d26f5b275068d99df53d31f6cbbc0bbe14e6e9974ba5ed9e676d3ce0668b67513bd4e1fffd74b21aa7633a23b87de304512bd90fac8d353b1e7ff530a2643a3f05de0198ce83f69f78a7633ffe193b1a7dffe699fa2c3f9e304573fd917b74c75e7db3ff9c3e761b2e1882b2a6413fcff6738365f3367a02233c66b8f044f8e14f37fc32735ffe317268cf1b4c67ff08e5a48dcc8f67047d63ff118e848653332199e9867a634919d47d1eaac1ac0d994d5e3cf00aae4b99863570b478fc38fae3405ca753138b3e58f26b985c1cf9cce75e039f5311e3fe211b7c69bee66fb3bb8db8faa2cb7fe7f813f5c52c6ab87584b7a5c310ebd1c366f2391d4ec65788e8b6affc0df3b94e578cc69d0e7cdf9) (k 10 20 0x3ad20edd665d35244af993ce624f9858e28c7e076b1b53318657798dc3bf0aa7a68926c491936a215b238c62c176acc9b679ea635c9334ef3ed8a6862495cf1ce6ce1f6060b8b360d8182951bb415d78e62af135c542c723a5a57a3918d798a6cc8e26eda3ed1af3338ef8e44115af0adb4c72ce5639ae4d2bb7f11048fb619cf6bed7602ed360e8191f6c14a8d1376ce61eef90ce48ac3ec9c92c95c10e8d9b9240a6c27aa1dfb840d472cb70e4b028bb564b02de62ec6d5c137c540b3caa16984469ca5ad5c1706288ec0b8405c3f58e798c5bd8c2a1d50333f10d6d47554ed807a18b8b780f1fe35b1982636e846ad458be10176f548737ed900e05ad0ac0f25ac6bcb861ad0a86ec860ef8638878c2be324fd110ab6c0b545710c0e3036e0185429e557028ebefe8062185fbc72caa6e0f23eb814dca8dc167b19f1a6cc66b9d8d3e90f6c637d82c364fb028131c31a6ca30d584d90584a8535e1c71ab3b56a386c36ec6806823e9d9b65be7da2f66b4c394394aa556e386de69fa295d03ce504648f8c12bdbc191a9bf54467f6f23fd80c1a51c73e0887f683c0798b43948486018fed5b3691f999e1ab89ba7e822ce3e3407ed07c3e1bbc66c67e6d0a3317fa18ec8b817b2b6ec3b5967c61b3e339ff886c7d6c67333ff6089213de9b4b623d1b4cee6dd59b3ec77ee12a7a0f9daccd0ec9701a9e182a86341e8770dfa153f1c4f171aef47c3a4be600ce80b335e18dd30649a86a45c0303d4c10b6542dbb57b790c516119a17e82ec2835e6d1a428f8771b45c86ae2e2295bb79b4fbb8e050b90cd585b79f44435e18b817e991f17d2a7c69bbf7f19f18b28ff6f43d0a92daf0cb7857ee9df9ae8e3dce3426ed9a767e24d15c10fbbc6de31aae5e85796b23457b433ed98e38d34717b229ef3d2a12f5c5712c6f971c30c7b60386599a565ebbcef0fdead81e63150a3bd4e62f1c34d170306967a34878bc6073eef578f7e15e38da3382a2e39f0f8066ac63f1c19e3d31b4cf19b4fc7571be5d8d702cfaa1addb476617bb734f434cdb217b36cb3fd0ff9bb626e7e0f8fde541be7088eb3ae7623bed8ff6668171961983cc494bdbd71b722475680b7cb8c6bb861ce3cb49d3bf39b392c693416abf1d939966686ffc6bcdac5b7c69cd36ce30311f99cde53b9e9a0d0a7eaf39a6f5c617cb78f))))) (br 112 (br 95 (br 123 (k 9 14 0x2fb4cc6cc1e9b313a18bb0d9e990ee790f1929f084dcf97a66964b5bc3318227cc637c49c2397017fe985fd59bb1569be024b0f3560fb780329df0102e1ffe6c05d6f3614373c33ab0c86437fe2e1ec436523fc5d2c3f18558c86daa6b8e462ad0a029d19036e26f82da24eacdd890c736ed5ed249267684a36e5449d583cdd8850c4ddd8c6285599030a8cf6a904463ab10dcd4ec61ffe7ebc36572e316f568d90d2c6f19250d8c42c66e45993525cc7378a1b30cfe1a124ceeb94499da1f8cb3e1199fc7728cc44b9f19ca8eb955adf6c9602c905c3d889722010f3100c0f9b6fbd0ae2366278ba5878463d326c76e625e98b893ab07b12298bfcd9f258648c31d191667e6376332c3b1996a3ae556864ef1cb7f7) (k 10 16 0x3b53a79cd37dc320fa666dee11ee652c687a1773f499f820883a58d921f0fc318e44641a0bdd3fee0d593d7662cd4fb1d4b91d6618970973e851c018ec373ba7d63b335b952e886c842644619b30486ba3716f5b33651f091c9a1c3ee31708e6878f28cfc57658963787fe8573e460ba592cc80e2bf4fc71a1752f558943eae3781e4bb0f8365853a47ec38831c035b3314576302227637da5cfb76371630fa5c921ab2ae461f00df6ea7e1f13f3ed5eeb7f71f456c894685114c5ec9140bfd452322fb8d36c14ffa98b435533ed53ef495c2248b9d853168b657088993e92803ee237605d37dc7dc646351fe70416997014b843cf4018d3ed911e1b090cd6bb23bbfcab6444c8341dbaf747186ebdfaaea8baf747cfd46298ed86ea53e20e34f6a1cdb471ad2ea57625088bb9f97529f1acc47359b68f84efe20733f07c62562c079ff709ddd244fa74c59f1b2cfb08e3b8460c8f91c77f710874c59f2300bb1a3501d96fb4d89a03eea19666fdbd16c0e590f42073dc3c8cd85d4a7cb28e6c3615aaf475d3e9407bb3f4c0a031fe4a7f480e7ee8657ab78143ba7ed99b845d4a0ead8b71f6f104affe4d15c5ec965fe271983ede6c12c3da432a054961d79b63a10c986de61ff367dd823c2f32ccf0f1902e57767c7d8efd732ea3e7e984b76a7860a83cf817768e64c2fa226c6df8570f7088d4c13f2bfb8151db616cd0efdc579b2f9191c8e145f6b45fafc21eeed5f27e1f9f661b7815ee8e53fb54af3b3e9b0ca8535f0d95f676cf0174b6c47034d2a59369656d08be46210bf65ad57bb9e69b98a97555167a69d014753455fb2bcebb539cf1935cce724da232ea4f35f9e3588c8e93ee691de654feac59d32f81ab28e40ad605bfe62cafa3e902b48ec8e67fb98c7a2135b0d78a70de32e927de78be2c2de32197cdd53dc8e76579d5388ef7d38c17c779dd1dfbcf3e0ab794e9ce78ec3ad3fe7f93ddd1613ceb9853364d31e6878c22343fb39813de785f064274384a9f4ae4ef84d8ae2d89d8dd91c8e451b18a73fe0c9151a9e771f6561a73540f17fec3a5225f99da9c73538caa322bfd95e74a89dcbfb609d46a62f984edd9e7c3a51cf6da3cd2786a3876bcafe61d86630114ec7f7ef14384f3ea3424dea23fdd3454211735a6846571cc77248a8d62ac74618fde7a6f55691e9e2453ca9dd51d87798e73d393e156f9ee7ba72ec0cf773084ae1172f5cc2b866dd22a4c6393459b65bb1)) (br 107 (k 10 18 0xce0947e926c3edfdc13f32867863f51620d9e87a24adb2b13a1e3ee0f137ee94371f623c5bfeecbf6331f3edb89adfcc787c333e7bb7f219f96b0dfc98ef8d59b8df3fb83f9c22c7dbb1764b67790cdda48647f4c511bbb219f91f710e4491cec4d8183e74910d6a3b8beac60dabbdce249d34d99644664eaa69b36e26b7ce15efb3a5ca1f375b0fe42337ec846dae6733e733bab2c83bcd93aab70e8a79870d6e7e69853717c5f1773ea5567e6985373f9d8cf05e379cdc1b663c98dd6e75cf8c492dec5d826f16c3913619b5595ef33c195e4b8633f38cbcf849625583c4ab04e147fdc9167623e8fdd47310f9ea89b0d9b8dcab1efa6921e9efa66c2b28558ec639e1867636f195aadf10a6715ec4299fee7e5e64e60d9e851ce49f368f7e8558cfe8faeac9cd727e1eb9b2979f436ff19dd21ab46e861ef91a7d4e05f5ec9c622f6b2eb3c67462022c3b1c7be5d0e87d8f565d630ec7997a249f421f3d632f523cb73ddfe1a7f89cd9222b48554ccf46fee2ae701ddca5d28b7f7363c5fe1a195bdd21b0999b01c6b5f936bfcd5fb88ff139a7ab1b95d72f3c1882cce979f07e09fe226fb73695af89efff9c1f7fa12f01cf8df07f77607ff378c12e36587b7a2b4373f74bdffce3ff38378697822c3de6ce3786fb9bfa9432717d5a07d9385251f8bd56bbce074f96d096f127567dd9cc6f19cc05b7b2816eac916bb739785d4adc6c6d17368d61c4e7cb7aeb4d5f8fc8169187c64debc37b249815de7d30aeb624b7f560537d32e88ebcc814dc375e7d7c6ad487daf99ab578d653cccff387633d4c1bf73dd88ccc47da9c538c4b3697dc06944dfbb7cb8c65e363dcd8df1bf72bf9b10e6f460c9c294978575315ec9c2885654b1016fb36053ec15bb28761528c4346cbfdcc876a72bcd46c633353ccbcfb7d63f23b578c6a453ab37e6730ec4e85e6233319881bd86e385bc2b100ac7e9947d9199b8ddd8ddf4a3c7cc518c8de6e7fa537ef9c08460db20fc3658337d4aa61b7d8646fed9ce0f87dd8ef9b28de68b2dc5125109bb29fce2c89c138275bd47ec51fa09c4880a5dfff528669177de2de9bd5f043c49dfec116887f4f177a5198cc8e5e2670aca7cdfb8b27a06923fe7cdffa94fa7b8cef1058e7e69f46e667cdf90f9cc053366699cb78a668dbecc8e6a4fa8935cc0a2f9fd59b87b3d1ef98eb657f3b2b119fe93c19f0cbe20eb9fafa1e7fa1afb88ce4bc39e0cfab476e6491b32778ad3f2c363be6cfdc1b1df7989910dcfbc6ce727e4a7436ff77989faf028e7f4e805f605853be627bf4c9977f989fe945f73653e34bc18e7ea313e59178b2673ec57c6ecf3429e4c462315b3aa67e9) (br 123 (br 96 (k 9 15 0x2570d74c6c6a97b63bf71d8d4a7d1d8eef4c66c763528b67d3d26f3db9e3667d00d5cf2057d4b9d86cf6f7c695bc89fe0979b4d99cc49e6d366335fb7c5bd8cc576e2b9560606889b948b63d636606fb428ee789c82f2778d298c06d5ffb51d64c365e8ad362263761db31a9659d2f4516e05cbd5fbdafb13561a24dbd7ec47bd16257fde9ab63deec24ffade6caac4089b17bcd25ec15a226c968a8d97f4cfcf749766ad886c4babffef3d32014b781c95b24e2c4bf8a519b56730da58230665db5e2f715a226975251b2c6d989950c9932483d93abff0cbb79627831102c90967833bdb7e32cf4c8922206c33dd5e1a6e599721cb442930598db6af70d4231dc6ab1a85bf90ada2c84dc341a6e2710d0bdc667996347bd16424b1a25ab435bb55e5cf26a5bdfe844b56b7c6731ef2f4c5b213793ab08493debfd59bb1767c414b5f3fc3fe52da8144abe0f72e916a48c3aa3518cfdbc67e01e35f07f0cbd4f06cfd8daffe90ee8b156615c7fe2350d7c9fb7877b564e43aa0fbab5d3ffb618af87da863f16e1e9e74c3d9dc5f4391054efff6a375f47354766d9f318d3f138fc773cdbd9bd86a7c79436bfe1bc30f83df93ece5aa391ec0a9dc2af6d47fa51fe2d330ea8d493010fb55f31283132f27c945a430f48f2c19e52e3b8c5f325b5258fb6cf5e2cc683108a4c9f50dce52ab1324902df882dd2866e64ef4b767c42193609fbc139d904ffc4dafa3b3e352821b1ef76925bc03551fef0728ab15ef51b5f069da4b5ff56e7) (k 10 16 0xea4a0ac982c62ecf8940b34dcdb73f3f5e2592ced25b9f0ed7c3c3b1a6a2b6c27ebc0597eecf8d0337cc4761b823b2a621e33f49adb1897ccdc63242c6e52d8a70328b3bd6c2bb3fee118d5b1765bcae6fa1bffec0b430efe2b7957febfbc578686f1cb732e2a65d4619f030366f2d34926ef61b00dbef9f66f0c6f3b858c487de18d79ba19f77ee2de11622f8c619f2934cbe25b274b57fcc0b1ea918bfb2f8ef4c0c696f04cf81ed5629e2a4a553e14a45f8d2fd896f0eb1bd16c7a6ffebc796e1f0cadd7ab64632836de069be5c3df94bd59f24afd8bb0e66cdf2e0d37d5af443032f4b7c97b62163d84b1b3ef1652f46cc429efb87990f9fe1d3f24319d4a6c2b413dbcf89685b3bffe7016d4ec973a8fb71dbbc354722b7abc4d58dcee5a173cd066d6487e08dd9e68947e586e4b5d6858d52c8cb781477ff3972f30f87675987d9f9db70ed5a3c9f75b7934f2c6212a7cbdebff9e181e779906589b62d554bfa1d290dbbc0d28d5ab1ab561b9dcc90dccfb63361ffe259b07648dcdb51fe6c3d6362be18a770f02d8c6c8658759c31b8df6c62c3ffc66a799faf03de65f2a4319e7825fbb07dd8f4bf54ff6d8c47a5f3e6d8ec7a3b5f3fd560617b9fa86ca20539a9fa642af233f50c9b79827c5c6dfd1936d28ca732a03fcbc32f81997499da1ed9f96671b695b833ff6f0cc22ff3c944963be5cdb15417f8b877cc11cfab3ed4681e0d6e52ef25bbcc86e634691297789b9718ad9be9a7a67e808decd3187ff8dc061b37088ddd86cb1b6de6a508649b86cdd240f374b760dc2a185b190ddeee4e458966c62434324dcbf77bb13249d93b95f0e59b69add2e0c9a7e24a11e835aaf16f10968e42c7a761799ff7d27b868f7296267191bf4679237f232a20d86c699ff03c1eff993fca76cce3c8dff991a2d063ee5f31f30f0e6776c33eecc510d0eb9ed925e44a1e0d33eedc69b9ede73381ecf8c2f879b79d88db7bfc47ba5569f635be2c6db398db6ce8cea1e293713ba962645af63bc220ee98ef9a5db0dc3b6ead6394a1b9dab716128cb70dd2bbf8fb80b79fa1cc7beff4c8973289bdbfb8776d28d961b8d19fbc6e0de33a948ee37f89971aafb61927bbd8d9a93bd8c5ef7991dfb79ffda86763f10d33f786c1ea43625cf77976dc3ace09cd8375ef76f8ccfde94c72778276e63f1290eed86cdc6e1fee1b311aae156c6318dafb4c3cdb1efbf3ff8181)) (br 127 (br 79 (k 10 16 0x6513d970814cbcc03867506df835a61d853dcf4292139fa6fdc67aa5205cd028d3e6ddf61b490f6503c8221f34dfa16a205c2c07b3c15103cdd9437911b83c6f222e309cdeedd4fa6ec7601fa65285e70cd16c2e824103fe8d34cce2eecac786c579f177eec21e611d7beac3643779c21fbbb33953de485645b8185f49d5843cc3d9cce49248d879479c5fe26700f17e6340bf36d05f3c9fa2102f9e4ad81d9c539efdccfb43d8ee7e24f38523c3f9c117ce7ab2a8e97c385f0aa3ce5f8be2f8d3db294605c59d0fc23d8aabe463b126f7a79c219a4d2f8be105caf0fcedefdc172abc295e741de79691feebf7be6de7dd208d8dc6d391b9859cda6859de30e72fd243cdc24e28fc1bb1deec9123859510798510f377662cca3dd4fcc0f379a84820d7bbbce118bf04ce3417417656ec78927606152917c0c6816cfca4da075e0d58d579b85b3c919c285bd583deddfb81fa8be6f70ee5a16e5a846c5fbfc2732f9ef275667e05779c57aab69870a99d9c8061940c5cce568ce6f7c6deecf04dbb843cdc6e26dd470ad7b719dc763b1bcd4239eace61e6f24ef14df957b154062d1b975e207d5650b6a4ab767af81ace6c079b1696f2b0cc899755ef2daf7126bbee49e79208e4cba925dce657c074f92186787f2d65bc135bce81d9d27bcbf35874642bc9e4ad5d6eca437934cee328b15f77087ba1b78a7ef5b799eec24c2839bdd1bf5368bb3c2bdcba32a5081738ba3d5324ead7cc4fc25dc4c223170f5cc230b9911187c8f2a75dc4380a87740184c5a9e6739b53308ca2a148ee6f61b3bd7e36ca0a6fd6caaf863ffe6742ac62f95ea2d230c0c39bc5ecc2be07ee6a2c70e3926209d8b98b923c63bd95e07e5545bb87ee1e0130a2dbdfbc9134289335ee391c65faad341af747472141a747692f7cc2a760de460d3df35fd58ef761d86e0ad86d27eb0dbc0533f6dafb2b18922e57fc3b15b793c57a83304ec54d8dce1913efdd82fcfdb5795147244227a135c126c9eaf227edabcafc5be9) (k 10 19 0xf0a65739742624857deac23fda909936cb69b69bcc446d26f3d59553444e832ba34261e0d990789b338b1f666ae72cb99a4043c124af7a98ec0e7f88b97401a68507e9149dbb78a7ef04f1819ce0f17064dd5218c83c0c1d07e99a1c8021e01cff182349502664192af62d02d501f8c32ec29d2026c0c69876e9de26640aef1d2ff560fd3356c075265c0b5406291489c5c69a442cd00c1dc581f34ab1cc6b4c28263baa039ba2dfb6536cd255788d48827523b67471562654c80353847aa9a43470313292bdf840f1b9d5779e30e852741e04a85dbdea2f7ae733c89cce83c6ef32efb87cf005a7a89ed3d7388ef7d273ba1e02f6ca5742ea95f02ca79cf10e445f4eea4d8c9d7e6ad4953200b4f54889e5da348f5ce3e0c2d222eafd7c915f94f31b84fde7826532a64023ec1654c9cc33ef3c3dec5a371be329098c9c6e65f703a90203d9c92f2dfae90f7568d2ff08a45c05bc436a46e92f617cd8bcf338b17e232fc86462e5f85d44c8a403d7ff94bdc5b533dc3cc9503bbc2d8752046b6cea67b839e51b3bc5d7ee999f5437c39cc3ee8bd08ac8171c4c6ac16b70b00af1e62913559f74c832796f6428d1629289b28bd59b9843e38ea0b42ccede99bf47b7f8f77b62d5449b334283525a62f876f7ef3c0cf2f7071d0680764c59ad1dbdfb8785f8b5dffe09c5b03d0db8f7818871cb6a4c8983f790a3f7ce3a0f2a6707cf1ccc8a25203c2b1dfc76d9cd24ec76ad37f71b88a68b1b1cccb38d0ef9ed9466e4f0ff71713cc8e7b6f76e1528947ef9c32b9c7399b93e4fb87bde2cf2923297c924ee7b77ee1e11d9391947b449931b08ca8dddfbe70f5a6740c08a4522932197b169e4ee5279198ce8277be70ede44e2ad8db8180713492a0462e64d8d3793732919f554d5ce69a1fe1e0e849bde540aff08bf28062d8067bd5a8b0f18c0f3d903d37bdd80f7b0e9b8180f37b337c8744b8786fd4e61e11d942affe61ef62d1ee1ece673776f38b1a7ee5915ce699d03024d27f53997ca80e719de54b6ec7d8fe476f2dc2a59779f489a15e45fbed3cb3f1170061c9de9ff1820502d05ff0e5df849e0cbdf89cd7a2fc1bf0cb866fd268c337bc79c24dbdfa599eb61e612d984eea8bd5b03f0cd0e3b00f84a82e83cc2fbde0b0bb0f08c825b51018eea8501fc12b0f3813bb0ab733b650ecbe2e0bee6affb05e4edee790c730a3eb2acb9cf0f02965ccab3b35bdd05d8b184dfec559e515c6b4c28ff62fef7c6e1562ec5f3650297ff4eabf170ab031a615f40ba6a950dc861116db899562df54db78a44a4c26e61730fd30a1bb0f901776f4113cb7b3f66998f)) (br 139 (k 10 17 0xa25dc2e61aa98faa70f6825fd6306bb53da2778ee26efabd2d5a319b62756dd2088865f4a5c9616340f3ca7899e5c09a7221cb74db44e32e0f48ab5771bbf7365d006041b672a7b41b1aba9a1b19506ebbf7ce631975319ba14fea8803a67bc111067b65d012ac5d9107cff707e670c7c7dc1303ff713ab4d90c9165fdc48b391b56883ef771bbbf0aaa603113ea88a2245ec03661a7f8d72777f111c2b6c1647df3dc53ce3f36c1406ec14c7f9c7b3376272a9ee7606966c6f8d813df4fd1a0d70998d0cdee3f197f710b325b7e06eeef91463b971e52a6ed9ee26c948b4fcb28669c8cb264899c34d2a6d0519e086cef683fb9ee6a7bbced8cfee26bdf6c1ccbe7564d077ef7ece11f9db3c87138ca0ef21e2f60e65f7fb198399535ee3283f9c77679971e23705b4371511b8a1e5c0c652a994289eedcc763b9be469b9e5cdfb878820e6c7ded83aacf1ef970701f970d87aa94e633bc7dc61788ed35ecd3470be596e992452d1aac6895744aba5d1712e3762774a1c65ee99f70d9d81b826441baefdf38c6f723aebdd0d28fc4e432b6d5abb261953ee876b249b0d91c53b55853898a7919dc9dd1c2fb92417639186eefc231ac775d01bb627630db6a8f1dc678e3433cb9a6cb7528fc538665c9d2891db8fe203f7b8e3423a9f2e4765baecd3489041ebc0e23337bdd258d37e54c7bf91346e0cde06e0fbe5cca4d579536c921fdf8ec3b9bc779d943bcfb7eead1b654db9a196dfb9b6362a1b152e4e3f30cdf3f104a193705b612bb1965f70d56ec6cd4771fc8dd27c79417743edd4a3f1ec7f99640df7b76698b2509c655167dd8ef68e7ee13d8c3c67dc33a6040d964886c10975686bb1d92c3d21227c4be7f594554bfa944b1d9fe66dbdcf0aa0fdce5fd4b0c25320fa776fc13348534cd6e9eed22afdba947b80c098f493c7bfb777c69d7a38da260502693e3423b29fbaec09b4fb8fac6264fd3643e25fb766f98f) (k 9 16 0xfa5d096ecf06b751fbca8ba8fde3d9b9c03cdba10defe93cf8df2348843f180f96abde0262f2cf889756b4f79f128b03d0d0abdd3e25c30e90cfdd01da3d02b49a87e8b3fd640fba7f9a767180b74f8b8f6137bc3da7def42f5f6f6032bdbc0bdd3e37381ef895c07c1c60d12207a47da3b29ab47db74ff91e20edbc334886ab85cfdd06396030ff779023c4353c64174f3e31c316fde474df83f09807f70f9e247fc037ba5dd03c111c1cb56ae8be33dd976d8a6912689ff8cc9a8666e9ee6521edb68b9f06684c8d21e0e434d338e40783fba1ab43291ffef00b494c91330c87a6df89e4b0b8fb1c8a9809c3960e01b6d9dd198661c70a72229809d2e94cf8dda15407744bc6a6d32202627c58272c139a640a320391607136d5312edb7483a4f84584c0995a1c828453bc10718c0c087fb9b1226c9fde072de89c91ef05cfdd2e976f5ec47dd0a627364f299f1a03748186d8c55367cffef533d2eb4c1569f742ad37f7de8687c32c59f6c59f631bc325301394325b1f177bd8c3e6f37ef9c1333069995e74964b66116132270cea7225c9ccffe0740d9ddc66769905991d72726f2aa11a23a45a622cffe48998aa8468ce3f1e9ee01c391ffd26d29866a66d9e3f339981dd3fe52bb)))))) (br 106 (br 95 (k 10 14 0x1b99ccf8ccf04b7e11659d744e3edea8dd1ccf244e4056e370d28449c7c299fa635ec78032f66c34f0fb0e6a99347f5610ab42b50c321fd109ad5c43aa699b843832ad0c72471de8c7dc21f0fa18775b87cc25d821b430c21e5c7d47563e7621f5e8659cd802866cba7dd8647c680f54a327dd3ec41b3702170ce0599471ca307378754fa49436e16d46050cdcb1378be5382c9436f344fb80aca2a0fa1bde68056334316a543e85439a616a6d4cc832a60212a98089661db3054ca986303370c03298550336437bde859b9cf4b247bec230c9231eec4e23e6fd6e25632492befe8dffb3efe9868d98c5fd84e2512ff7f4c59f6c5fd9112497ed1b71b82a18f40a6ff6187e32c1ec882cdfa64d8af0e4ec03b221cd019b03782e87169a2bd08ec8e5acfeac42216b88669ae3b885d55a4d0df65bb110cfa583563e50d58990aa7ebf5c7e1ab56acb79a15cba7c683403b20fcfbac4ddd8cafa7d32851887755acf09e5185138171d5033ca37c58d52cc9f58e47ecde7da1eade6121119b1090e5804de30a6de433bc64321c93625c24235d367d9f70f1cb9126975a72cdf14e190cb6a302d461664f0196198129b53621b534a7cd621c962b42456877fb51d65de8fb6a031a98c0f6b1123f625a0f95fe0627a1d57d80b300d04fb97b4de706c8c420191c7713792e2548ed963ed2e25db5ca51b15698b268aea396c1846673601a325b3f513891f66a55030a3b04f5409eaba859a75336fcfbadc5bdd4280ef101de2a6cc788f46e378eef719f4bc4a712ece16a81dffd668147635cec425b397556b7da415e925095429755a6a1621c69d56615ad34234d5b7b2c6d19ca8eb955ade19f2f) (br 90 (k 9 14 0x7799dbe36249e3bfa89016cc096b3c017abea2649f6e0703c981735ea291dff479feea08d9facf3ebe356be6e376b0c9bf32794e19a6186c45b23c867d886c37f58c423731eb9c4b970160af6969a640b24849eb3e3892de6bc4144a0abe7c4fb8644a7c7d4f4a0ee7af9f6e12b78616d7c220a88990d54874781d0467e89eec8654fb1bf057e2471a1d1f07c68c18fcf0a36574df1bf5ba500b344905dabc639f0389e7b3f1c6874d892381668e83f1c3b617b199bab134249e7e09fe3f849bf438e71ceb34619a7dbb1f2029f071aa59b8d4e72c3810d67897f53ce8161b0ef7f39035771608869da50e9d89961f7cfa518f87cef51f4e8cea263672e557d181097ce8c7fdc093e84ef9d4946cb1272cf8633a94ce2430cf788eb3ce9f6a1d98539252746dc4b8ea5b0210f396125eab50352cb0e31b50365fd0ff6a364b1b8df529d01beee3d4aa97f475170a7deeae6d407ff9cfb1bf53ae33ea53ca4df429f5d54c25c4a779c80eb6c2074b853ffce2daa7e180b3e539886ea7861b890273ad8c68c04cf42791693bb7430ad6a09937f99dab37f214ff50bdeac79c374b971bb097affcf462f4a4edc1d2e0adeb6f7fe7093f54a30270814a3df920786dc6ec7ecd2f) (br 92 (k 10 14 0xb58b219d0e867bd7a0e85f16aa03377e3567a9634f19df20552e08f7e98abde3b13fb9f48416767ba4df63f96e10ddeec642b9cf4322f43619d02a790c153c4eef6f7f1e6717acc331c3b24661b9ca9647d670d28ef145b99125bd18efce32fae3b476fcf6e09d1e147f4da5f83962defa524a6c23ddc31d8dc96f8b0d86cdf2e095deccd9bd18552416e7c7babbd9e7abee086746fd24c8f463a6fc890d64c2a73c580d7c69c9806be220e99716b17f41ddf9cfce2cd33a3ccf11f4cad1aba3db84f17d4bbbf14e555739f5f21c5f0beecf455420b58bfa372f8bf3da6ae8f2b9c0a8f7f853231f54aff98557c15ea7d0dea6184629c7436a070a7e954f7b168bf79d715df4d8fad7d579f8b32c428c931b7cef63d318f99b1bc8ee3dab4c2e6a444bd16c16233624aa2d82f1606bb19b064bfa9402f17f7a813892585bf4092bde07e54118996f2ae23b95a22514b46dc6e6277b4cdc5705bd58bd85689cc6df1b113b09961aac4b89fbc55cfc2dc6d4255b750480b1a1b3712aaae02d8c69266cdd2cb18d98538e1b5cb9ded337157ab13184e336f8ae6c443611b7132caa77b1b31974bb1c36b461c31876b5f92cc6f60d2395f806a798aaf631ad9dec7d5a821634a346eef132c3c992d246353cc6a034bd30c78b967db1b50fbe3118d53bceb8da81d24ea4a9712bbddb723b95a2b95528d12bb3bc8ee93544cb8604e378efc7252221a371b8d764924b16f61b089d46cb06d5fa0f4ec4e09cab2a811361e8d97f4113b0a81cdff2cb751a06cb378d28fa233b37cf619de361c4b33a77aa89224adfc5442a247693fe32700d440977b06789dfff555c2f7ffbc0d97f4517fe3eb0c0afc54424f898b1a778d895714434ef13d59e72f) (br 96 (k 10 14 0x860aef324b3a7a0883d1dc60d3f2fc835139b01d08226f1bbcf727ab5fe7efc7d1656c4e7d512a612cf5f202d1d44f2221ef3ccc4eef777e3acd3b2380bc294e69af888f3df18ee471bd7c89296f31c8e794a3f11e784aad96d629d3c9e43f8ab48e35ddf9f6e19cdfacf1226d28d4eadcc849eadc6c36488a73aef6f0f68959f8514f23a53e671287c7d40e1ae79f57c97a3e699d97a54e964d3cfde1f59d9794a7a24ff277057eaf9230cbf47436a0aa8afdec5a7907abf657628bdf99f0a8f44deb6ea32944f74cea08ed3567b26685fce0b4b7a3cd324d2699fa3e334ce7b99168b691aaae3e85fd716ccf5dabf0367734c388f1ddbf93f3cfae69e573e2d40f60f50f648d30e6fe4799bc1a9f7eecf9d07bfa2d3ecd2fcf8f66a3e0f555bccd0f9d112687a6a745b109eafcfeac0afd0b7e55ea8fa56698d7e7c3a962052d5a6ef1886d39a05b5ef056fd4aef6e551ee7b107bc3963b306d52835663586946aa43e5c5703e304bbd761b3d1380e341ecb364b2126a5c16dfe90c97a607436a21cb21b51a35378d2984ae05b1875322734d7d268259ab8da3ab59bfe0d593ffadf7e70342709ea0f598cfa65f97f8c697edf16f60934d0d290c4aef3d04e7d1a3713d7e21289cea058f52fd3e20f5299afc6e3c5cb0d7f898f17d47367f8b17fe1e9486eefeacd5c3b1e89c79ea4b3a877325c342369e9bc695a9d3bc350a1983b5125e8ec3ea6bafc6b3cfbde5fa7e2c3516e1eb8f7f894fde31c9cfeb2c9bc672b794d503a1df8b7949e90eff161d77ffbb154284954d5a587b5e87d6f4520767b793fab119cbbd557e35c17f114e9e27ab7924b6710872a8133e58c6843b510e590f39d438d0eb7f207330ad432c7625d525df934f68b0750f190f2e73d5a16a33730d7a873a998c1845fbcb86347bcb259e8ef66439754f8dfbade9ae4b97e161a0d1086c77f276dd29f2f) (k 10 16 0xf2bf3c88ef21d877e7db934779cbf6ec41b21b7138f6ec86366ece911a3a8a72df7e751126772c0d1b3acc86ef6e94bc35ce17d9a38ccbfef7e0b9d99e6f9077c98cc67efc17d57defc3be5ba517c3c768519f99f85db9c5f0e1ddf9465fb2aac74d6e57a4816bf24f9e65f0a854fb70f97c3fb73934be1feb11b83789c911a4d6237d343893d73a892c3a9a1cfaef1543be8d1b6619d51d6e94be797e4d251d8659e7efdb93432f307b9fcd0f13385da37bf9e7c361e3cc2e50fefcbe144fed9e36cf3685cdfac4c97a1a1ad0cf9510cfdf867e775678f41def4d2b84155ee46788f3f4d0db80ff6f34d2682736856b44fdb5fab0ed5e1dd50b3c7a02afa195ce3eabd0ca870bf3dbb18f218a90c86341f6b432a2a8ef93f2d9d877e43109a81cd7bc0eefbd1bfb55e866efcd596c116ac7e59218d97e52bb3ed0c05a88440eb30bfef3c4e4fef777e7ba687bc3b51fc92534ec54c292053fdbdc976e67b89ef726389ec2f675550b37c9f248176afe2b334ec0edbf23b46f97c7f3fdc4f5fd32447d42746b3bab0efe3db84f122f62f9f8f6e7d1f2a8c8eceb78624aaa59d2537b41b0d8cf39ba1fb0dfa99c6fd4f90496fb26f56e6648969618fb242dbacf0f85e70f8be92872c96764f5f4342de3fdc678e7de10fc91ce68f71da86c1a7c1c06d53b9e1f9123714f1d0c79da110e95d1edc4f47432a37db9c373ea13ead92484dc43f57f69923c7ba3b6cfce322d1723c8fce795786f5e2e7453c733838aeface6e37173b0ea8e6f75393c9e093a557caa793b0c3247379e673cbab75386f97049bcf5f433cb56ce79756e7769f0ea39546ef2761b50f9d4927d755214c85f1d4fc7b724925e216dd6772fcf33b66b12a893ee69d51a75649dec2dd185bfbd4a32d8df39dabbc40996752efd8d0dbbcce0b3ed4bf493163e76bb2602fab5e6355f87c2509d9d73aee99d12c96cc9f9c1d2bf9256f84bd15fe5b92cdfd8977a3cbd92ce877a83fd7bdbc9092a73e04d51f3ac7692cc72dc25cf87dbb3851ee7cdc3e488f89c0973bf7967ef43e3b5d97f75528ed5e3e1f1a1f0fa10ff7b50dbec1bf5de1ac93552e555b3f2c04f2fe85bea7c3ed662cd6fc924bbedf47eab70f8145bfffa8c1828d7ed5c3cb06b6ff753f573954ef9625096a67293896b7b07556cfb33b0c6ebd3caee13aaf649d46e3c59d56a3ab707620150da9f15415aa1b704e7f9fbd4a17b9cde1be8dc4162452e17af7cd2fd7))))) (br 127 (br 85 (br 117 (k 8 12 0x1ab2aa6813536a1c53489345f35c6261e489ef3c4d0e5fd4299f04c3c9109948707d222f56b72aa68a6539f0b65101dd6f189878ae9107cd56cae265787d4cbc3ffbb07d7c53349fd58c247fa16fff491c0899ee19feac4e3cf0f0535ef7d2d71f669f6aa9870f91c53fb8e443030273e389ff54fe2dca9ee30958e7b8ee3ab8f6479aaa01ab84ee5f06b963b82e14cbc546f3ea803f704d3e3ab8262f03e79f5691d2211cae135ce65f2be395424d0a21eaeec4c2ac3a6038d46e7711c10d6bc6c47842bdac117d3bb561ddd97ff817572a82337e89ed58039e1eaeeec99) (br 113 (k 10 18 0x571ac4984c237862b894223b27693664348908fde786b429f67a9a185337d58be1f91b0c7ce67612394c69b27130caf23caeefdc3c0129e7078ce3a074cce09878536ecedc4ce010fb78534c8edc128e5197d1fdc3c532efbe79e37d4c29995d699c8edf0f03cd5b7d4c24f6f0659c099d4c2f83899ef243dad194a6f7290f939f10abe8ed312074881c5b7df70f8f0644d5e78b5ec03e3d3ee829e6153d4c5314ffc0f8faf0c99e3c0f0767578e07af46c1137ce24e6c228f9eacdc573702593a5a2e7f85d2dc39fe21a67af8d769ce09020b8630e7078e2ba797a5e6e027fec9da73a99cc5769a4a8804a6d6494fd21e2d6a7d0985ea615d7c5f3a225d690bd3c879751a98713c0ef6a60a602d6856980fe0b0b5a7b926245c016b5ee7822c2d57c3710a2ac536b4c2d4ba3f69c3046af422fabe08ff13c31f3814f3d4d77e8261953570536e2d68ab0d71e7811ced44b70486dee142ac09a4855f7bb5a43488575f13496a430c897be987d50270c3a5e992f12428d6aa37fb3c4f0ea5ec9e0dc4d0991a8bc6f3d4cd589f1e1e0e6fa448aa8f4f130393db83d4e38d2c196c5b16f08785ebd1a56f08704e2acffadeecd10f38c80fc26993c7eaf4d6e33898bcbd6ea221dd058cba16e24c0a1e7f88905ea6610f1344c532f33fe4891d4653ce309aa38deaa789991bb18d58738ff131af4d2638f66756bfdd87ab8187fe92bf5c28ce535e3275511dd044484721f96f383fbcf348dc0e6fa448241cdeecd0afce6e376b428dc16aad4ce5d6fa70c28dd57826d386156ba730b0d5ecaf4721fc7890bf3cae27c7fd0a22619575bf70f1940b1b818cf540ff79f745102cc81e0b8f0f607bdc5bab698475f3c4c869e3704ca2f7ce175e39f) (k 10 17 0x798559e07a8bd1b0f1057f384997e79ffa6f9be3db7ebcbf3dbdd2f485bee6675732358dc514ca29133f6b80cf00a1e0404ec879bb3ab8a4033c359abb21e260de3bdf5cf71b8bfef3ca54cf99d220f3dd1f5c063d6c3e35488535b4d130f1aa44279ffdd8dc57eacdf5c353a062853ff14ec876040b15dda9878ec6bf943dab91e3e22d5aef1c8a6578094e78a6f7d7f8b705dae35a6aef3c90be57bb42289dde8a7052f9b2bcffcfc5b0a751274194f899f6487c0c6a0b1e1e33f9eff33f078b93c6d6c558f04d3cfe115f3fee7ba07756ce2bbe8780b5c7e1455594cbeb82af7cd66898ae2a815122b2b5e4806371255fa00cdc6bc55baf637095f2e853e2cd796756174ab55af132a818b3cced06b0d4c34fede568adffaf15a1affdd17c6bfedfaf7b9b092a4496a45d717f4ffd787d344dffea1aff94c9532286b6bd449fe121184b78303bbfe49ee6cc888495b09ba2926ffabf5c57afa6e91fe12d4756b9aa62fb5c9ba44d9204d57fdda99f3dc760b53092bc57bbff22abeec9368ffbabe6cceac2909020d35baf055effb84624085b533e28be2fa1c50ab4f7baa0094ffc86eee22bc2409554f3f049d9acba6f18d3fe3cbfe57aa34dd09298a75a836be1adac33e34c9ed37b53248d2b686e8d62668714c84643df1c8fb5819f73ead7615c00c16b6a67f1c8eaa6f715cea7c0fe32409d089a8429bd8f7364fdbadc34d456c6d92ea75193e127e2047c0c35d721e9006aba600dd82325a81ffaf2496f3249ea190f6558f73e4fd1ed5c1f5f432bdcc3e55b5a69026aabe1455eac325577a60be0356aa95fa5d8d756aab4c96bfea66ac5f0a398157e0f50ae378ff5f3783826448dc5f82138ec35923dbbdaa20cb48f285ac9c92ad69536a43014d61b6990be2d1ae153abfe6d3085ea8a65532f7f6ee72f0c226ca4db24d0a75e5f7a0fc0205532f360ff0b34d54cc6041b099874c14ffeecbcf7053bd852f92a67cfa57094d08dee1ed4cbcab345a28c0a68a65ea205090af254c8eda26ca67564904d25ad7d83dbb132cc98e4dd30df9237b4af1f18eefdc01f88f603be20898846fec7e647733b3fc7cde15c45eacdd04d4c7f84e08106fe91c4da6667704c238e9edd89b4cb3254c927d36619a64055d9778c6c0eac3cd20beeed06ccb48785e1f4916d84af0fad9a70b5a7fa4eacbc28c37461ff760b64b53080aad5577a6a669b18559af304df4d86a1affafd78062aff9442bd86abe24bc0e73d))) (br 88 (br 129 (k 9 13 0x2d8e617d20bebf52a80c133e647b05c937b8e37410bafdd00c247d0e371a9d1a976285d31d5774c8e555ed4cba2b818f6d683807a61e0dba9ed4c3669f50dbaa99140ebc2bc51901526dec7d449145182d5fa7d2bd26dfd43b13bfdd5f2f0f7032635a0e3b15c0f4cd43c3e197b35108ec2e43a6416b7dc6b4f7173d9aa986c7b824771b1708cf6072d335b544dfae7d0893e8d5fc13bec7893170164e096f767eeaf8f6fa7f0e727c4cfaa65d35018462e393b270420536a33e2653569042315f1617c4a8c14f8b8ae06356048375efdc6e1fcfc5d3f46019ab4dae14af24c5cd4f626ac72a7b9768c2f6e2c9e3ab175ac8851460abe8e6f042335a6bc71b87f910a32d6482d351a9adcfcdc026bef17beac92f7910aec0b6280655ba3fb272e9fdf4c806457dba271fc3dfdbb466acab1c8ad428fc51bf83fd54c6a0606b5ba5e0f8b4323e148b65dd7ed) (br 104 (k 9 15 0x4229c65fb763c8eae6310a3bb18f8ca3223bab89853e95edf1c514786e3f26dffb747d1fbb84c202b5808cabd9f210b7c5c655734b9fd1d8f66abe0cbb3fd907cfe199a29fc87d6f74fca777ce38516f826e7562c41e76f05c4efe0f3cc5f160b45ca20f3177b0170af66fd1dbe2398d5efd2685ca30a1971614e1c85e8d0e1238762e32c9f36e7ee8b7b1f311f99923875a517641b79d3fc626309bdd1ceeb28be76267c0efc02321f6f8657c13d3af1d95c5702059d99033a8c8645a1942d0e3e32d5ff37b0ccd16f6500c1c345b93d41a76378d44af0b47735fee97867210e7e93d2be2b63884fb74670809abdbcd2ea7dacea3237c0eeb4cbabe2ee7e3334bc3e619a0982b81a39e6c9c477b15c2e4731dd83cd44635723c0b587d1cc67dea3f374f912755d05828a7058e67e76be498a9742ef349932f9791e572a2f8b1241769c9c719f8389a3a9c131fe4c493b138e1447e9882540aefaaca32386e7e933b175f3e2ee99271c1f8e47753214d347025f85eae6312be060b416b4a120abcef99f4857c2a2ba3e4892245748af0b3257dd6b45d0e032144a10844c7aec90337eae3eef562720af7eef56499df3126274c77bf7) (br 134 (k 8 15 0x35a16f87fc254a33e9fbf15cfa1beacd3be54325e0aab8afbe21d37b15e3cd017cdec33b97dfcbf19fa17bcabd51d509db18ddbee657f3143dd7b49d5bafc8e6ed3f27d4c013dc70aef68bbe14dab6fbdf30694f08f2c7834adfa5708f5ef3f709518504edec3657618f7e75351d0e808eb177ebc8a3429d0887aafc327da302f65ea46f91b09bee6478fe12e50eb7c4d8f14cfe15b07f093476be61df5683f863985d4bef77e07dbbd8ad5e9be57ab7e87db9182727baf37fb84a816aabd9be297b9a3d8d5377d442b55ed41d56cd7f1373f3ae9085ec33bf5f14bee9be8e7df295c193e95ca8aad26572f7bc5815fabe477baa3d8212ad68563af9ff7) (br 139 (k 9 16 0x5d1b62f504ab9e4af6f811f2bf8f1dc42bf569e6c9644916e99177a8f66ac25766955f964ea575309da740be48a8902af2071dee12492395791314e8ea6af46154504a29188a1542256c593dc5508932790abc8de3c8c8de8492092af2b63dbdddab94614d0aced157f0425e212a246449212f7fba693fae974ec789c3c9198b45e62fda17974aaf82f15ba155d13342117a0bced0bc5b530a890beeaf81556a10a8bee855744cdd596483ee592291a991454482d4d3f8ff973c97def225f99bbbe17e2e2f1514c64feb6851e3dc32f68abe178acdbba614d77a855fc2e8b537a855fe8c2abda6f0a5fa997f74cc7fa2fdd9b5fc2bdf951d508bd7e212bf10a603f364f7108d7af14754254485391247160ac7aa0ab2e5f34424121f7269095123b21157f45bb8cf704cd0a75ef73afc4af56925ae27697e1ddfab4bfba178bbae33ee257c0329bdc5357bdfe201bdca6ad26dd0ca8c1f97c5fd716d4faae89d5806f7090add056e8544cd3ca69e64cb63fbce33b2feea9e98067c55e5fab54c3da98bf7e2b7415eaa35d12d4bf1514e0aa375022c8dcd4fc8ae3914725d57e2bf10c69dd93f306e327cc7b31916eefc232b746b2f8d724ead7da2a2639f) (k 10 16 0x9bcc5392f60a895f0f7b45d9dcbaf7342489233b5d5f0f7b49de697492257d7711e4796e2537895fb51c80ff876d7c79dc8e13037bc84cd04c7ba537b0544afa116813349b247be61fde27953854fe79539ce77360ab71298bbe54e9dcf68638d2a574bf531e292257fe8ea35d748fc8f63ffb951eefef24ee363da1777f1c73ba277bf8e24972a39cfde0c482e108b80ee94dee6915d4762605d393c6e8ed5e472ffb48a2a2ec98f6e6ede292be142a737bdd6b9fc2ff9dd9a1d97afd7c213f9d9785f7fbf53d30f7be2ebd94f4ce67b7d9177cbb2424897b2a353ddfaf86b2f150c2f1490adf3485ef10bf7d5b748a1e45da67d16e8557ea6f614f524dd08cf7e424f55324b0dd2a26695e2f89166bdfc57a1209dabc288467e7c2bc4b2afdfba3b5781334d5e22cabe2efa9ed2c8beaf590a0bd7c7d3e2fc5da17847e668917e522a9512be34dae266898b23a918d71899a228d5908d483e544afe90490de13d7e9e55e6924e6d3f27cc6f216fe95c5b3e2fe3db154c44e8be9a015187f76842856dd7b857f73dbb2eaf8de5d3b4d6b45f5e876df8b66bc6b40baf3dca4fb764845fb74d978a6527dba2efd14d74f85185068b1da39b6b6fc7b23b51fc0c47539a7b9f2a11c3bd1aeac89a8aa35d5b2ba10556c92b246457bdd138147b9aad8b417add510a4cd0be2dbceaba2e857b8aa13e24da8e6d13316aa552aa95705aaa24086fc15118428b6c2f67c236f87d576a6fdbbe410bda3d18e774c31c9b65ad1857c3e239298bcce77a0b876a5083fdf5537c0ecd78d69463c5bfd6bcaf6d16cfb757cd97974c31c8e219a215f4126b4cd31df38eaac28a2cba1a8708348c572efdb2d6df830add795e7b0a0f1aab6a6be9a3e96f7fc31ca8e69adb74e635c2a6002f71d480428e60bdfc70513fcd646f696437866ddfa00bd883ce380428a2aaa6afe67706cbdb4f36445025f8197e45daa61f7915126f96451872276bc8755f12f72ab6842f8d3c819b54c56a5a2405d4cfb390bef6af0dfb8d42f92256c8c9a597ddf0a5ee13ccf76dfa042c21f28a7bbc89028a7b4524d53bffa046a7e40af37e7e38899))))) (k 10 16 0x7faf0c9fee8327faf01739fe643713bfddaa3382d78636bfe7529e2ddd26324dd5217a3c339657f0d9177c539ae7d27a293d79a4fe8fba7b14774a4f8196bf5585ebc1fcbf39bdd174bcff0fddced68a32fd3aa5435a2e5a4e06889a5eea8a574f974bbae5dc6d6fc7f5187f5195ce3fcfeca2ad7320a9efaf1e1bd20dfe8f9532171cf23ed5105f6adfeb91c26557ba3bf951ad6f87b6b4f98c63c58f97b50f9a5ec17dd6a1607cbf48545efe3aaf5cec5ed68ba5e7f0bc6f6b5438d302da8d42d78480c326b4faf6031a7fcfed6e80a03699ad7848031f35b04031edad35c374569447faebfd58e57385d765dd7bf0fe77ee12019add2f0ff1c24357f2a9fba55bc307dd8591bcbeca579799125e4f96445b2a4df6aceadc49d17cc720bfd682ebf545f3e675caa3e30a2d7b2851716c8d6bc42362ceb8bc16aa2990d71c47423bbfaf3fab3dc31d56aecbb178b28f55ee6f383b8e84f7eab2ddff692459f2bb7918b42354361f254863e5f98b3b65208bf7b670fc3fa19cb16abf70958fba0f5ecc26f8b1ed547dd90c1f13826e17e27ff8423efc16bc7b219f8ff4a886c27c4717fa6c1bc580d541dbdb077e249b8901a880b5e05af621df9bd5bbf42892e06127cbcc8dfc23ff0afa18838c54c63e265d3288e64dfdbf11efab30c6fbdafc6f64fb0e3f92498b1bfa7a17ee8be127c18bffbabe2e5fa423e1596505d54d46b1d85af1a8d5bb1bab67687cb28e5947539b17c3f1d96fc2f8b864865f6997713e25c7abac62f5e5efe1e048ac3693afb8f78a1c7f21bdfab73e8482fc0cac70924fbab82bee7deb9c1efbf154e5f3dcbeae1a97b17d43d195e12631782aa4ce3d138b7b0f4fe0399ebcbffcd712d4df2fbc8fe3b53b629d2fcc5b28c5fd2a090284bd81b0db40cbc01951e71824a8065ed61a62f2b0db4f38b511d91ca8befd5cda57a39b45a2e6afe1e1e57e1a9d57ef61c97ff9ae09ca9465e2417c3690bdefe8b46d195af843660cbffcf2242ffb8b36946365f14c81))) (br 130 (k 10 17 0xfe099fba04e03133fd90267c0be3b2084d44d99b03393eb74fa3e0bb2e8493c6359ee389b71200e718c7e3c1f8f5b015fd5dd86ebe2fe5c05930f724ee3884ed26cc09a13b495f2a3f8dd757d95be27dcb2df0100a355c94ba3e251b863c3635c69a09a9c35533a4d33a9b281d57637d1b641ab3d7094af8c6c1bf44ca88f353a32190fdf12072e31ab2c21b5b16f09c79c0a1959dd19ccf1a9c889acc0d66536514ae89af6a61cfc500f0247b21425131eea34a040c1a1f0d650759533dc0ed9fd9f47b291f641eeb7f23dd773f3587c64742834064b075328c6465073f1c25d1fd0e8159fb28be1cfddc23188974534a0b220885ddf0a346cc895e40af2ca611b0e7e286774535dfa0a88e31d54d7467223ec75d3314660f6540c2a16397a1941d5b8c65078ea60cd2b58ccbf2d13b82c7332fb28be8e1c7b498f71cccadd3e1997eec7b7bf0ab7c3213023da9009be035e0605298a6271975309fa038780ff7021d5357044ae12bd5bc5301fbd41332e6514ecbb561d4cf8cb8ea992625fc138a6ebf4014a7f7d3dc96672eaa67d5a01e28a9f22bfdbc01138fa90ccde69bf5e65dab5ec9895b42790ce4a6f44e2299114cdedbc53611ee1b2c42ce44c5686abe28f75ffb3eec021a0a80b33d82a1e02340c2a7f078ea2665155f124997c453fbaab4cc7baaca12ab43f6f0e9ec68753ce191282f89953abf855f10ecb4a276e3ec1b15294851336f361edce592c3314d9f64b751384b70645a1485a65ec42169297e665922076f998a37edd034a9946fd781e340c76df1d9565fdc67e8bd5e47567edceca890f9d4777c538ab229d50c8870e8759896741a1f7c756a25bf04c55fcb8cec5a462813c509eacaa60ab709c0f7dbb137818d135b9346d2c4e1971637e86f898786c3a882f9b8981849b7139a0ab76a2432b306878b74ba1217e4fec5304d56a0fd784c57f069465183ebc4a0f1a0617db8061fee078f61d481c65e0ce06ee78860617c4c771f3ee8dcc817c4d0847383e0f671703d2c7d6c96aa5d3eae00d5c4bb2e84712261f0e80c4dd6f34a88607d92c808ad2aff98eca9e703c57e7031eec33094ed4c3c66651343d299b21aa98a826516a6ef38910cdc53d23c3292bd1111c4402c79e7f080fe28884953f89f47b7bf0aa24e915be1badb187dbf5e060ebb19ff519ce246fbbf79e37194d194cce837671251130dc4f51dc59f7428ca39c1fff3a299f5e670d52fece9449bfe1bab55eeee8ec673fdf5c49a2bfe8ca428e7191449345a3032903b381e9381eaffd78ec8b463b33ee040e6e0d50ffe7038f63ffa7eead7381c3ba52f4cc120b9b8df9cc8fbd47c73a528884ad0750e39110226e3aad12a4dae256733f13f2c3ace510dc1f2e351bcd3a32240ecfff744d12f719c4bddaac01a5898f7561f33fc534743e0ffbaafc534766fbd0ad091121fbb70d583ffb831ad787fdd0bb532fef) (k 10 17 0x535d027644e298899cf8b2dd848e4793f5fc1f1759382fd9217c75f5b2d488d69ae9aa5d1187c9dbe765a17a9fe37ad527d22624491f73817f0fa6f752dcb8ec17bcd723bc425ebb3538930b5af1c2951bef8a32e8a9f8edffb0ae07fd35c8e14f9501e2ecd6ed560acb243ffd0efbc0c6e6be7aa044fb8e0d1d641f198e34839f538a1d9d08ceec86123d583f874c77f24464033e0100850f0fb715c3f1c2b9f76ffef7e30e7488065330dd3e7bb1ef82d48875238c11defab1689afcf8503f7ea60b5af1c0adf01d5b7e03ee610cdfd9ef18c4c19021402063389afd4c29c060ad7f70c694644c777ea67db9ee673b19b237167251aba5d02d0a3502e1bb55f67c436fcf8fb6a038c4708d1e4a99640d3e46ce2ff56e71c283f1ce0c149133079377e97e3bc25d3a3ef56640fc733fbb859847a3822eb5e10f6f7f1da3946768efe1d356967ee896747cb7b1bfb51ae7cb7ae8ae3faf54379a28dfe582b5859dd3ff6492c9724911d7ffb0fe8496931c4609caeef6e044ed14c538ee6d1a7361ba108d5d3dd8c7dda530929f44237ab8fb53a5c88faa43cdf7d2494c33ab7769d1776985a8cc3acb2429c776b4aefd9f12730dc6f0d6661094a1d03a911aa61d5c0e0c36e8766084cb86e84cd0d61ce70639f8be4078268bbe379fc45016633194043dad1146f3fefd7804ef02d9c0b301594043c0fdf120640b32080878c6032d177c68d59d15a1b970687599177f18cf39e47cd5489631cb3e998a34aaff74387d740465c1c4c9217bf085e20a03261e32bbc1c0e2bb2bc44b0eef5389331f903047aee0c0b30644c044205838c8994632065effb804038a03cb0e8a67e299f8383ea71677c64b01a492c07148a03017f228d0ca0324fe8a248c453e7f2281816abcf9a8221919629f13530ca02ef962739f61332eefd71de762897f4e509bd2898c67455fa6628d04dae3bcec5123ec3bfdd5f0413f9c4c4b4a4bf23400ad8048c172c3e5b35c8c172448460e03bf84b5259af55f6481c644eeed2f))))))))
-set_option maxHeartbeats 0 in
-private theorem tree1 : ClosedState 218 (0x2000000000000000000000000004200000000000000000000000000,0x80004308a280000000000000000000000) :=
- (br 119 (br 121 (br 95 (k 10 18 0xdf6de2d0636da39c0be2d078cc726f8d02e54fd7a834a13cf8c58b5b569f412fb8e089edbc5827e8121cbee33117672846213d957dac2fa39188f05b6cf44626db347e636d8f7cc7cc330f29e88e78ce71d727310e8e79e17ba6cdeee66f9be858d0601ce949e106b99ed62933ae67a8904ddf718d366f77318e78fa0c039d2fee513dada24f316df3cfe4c014a339e14f6cf7339fbe1d24d4f44db5c9733c376b6f07cc38e6cfb66f808508fe683679e147ec47e73cce2bb3b312e8ecfcd2e5c0a9e74d1733f77ea68b7c8f11fbedbc58b88ecc7de8e737dafee3481e78cdf4725a75c9fb91f9a50df186697ec8eeb8f09813c689391d9eee09be263173733908cfad2c989bc87ec3e2675a3c7ebbb94329ccf8980a9ff409a68e4fbb9d68faf1ece4d135b98e6cdd68e9c9ccce8f29f8d67291c2e8426eb9323dd68ecf77eb2c5b254123884fa6e83930ccd5068f77041ab51def26bbcf0d59eee7bc7d71f882316e47a5c631413767201cc4391be39e20cc61d2f56b0278ceb47f831f6262b9bb28a62980fba514def3e4c231b8cd2a0d1eee31b73ed2ebef83d471a8f45aaf4a7b926c51dbf3b25c8ce78d65cf36f9ca6ff588fee759193798fed901d2f473815f66519fecf194c73ce50cc7e277f7dfeb0232b447ad5e83cf36c674a1473cf3e49cfb5c91d733ce5579bfd7d64cf7676999f98ae2acc7d7f626239f573cc8b1acae50efd426f67a6e622c6867a2e79c569d5ac8fbee764f49bc09e32513d5ce53198d2cdf2c9e259bec8673cd607df03b3e893c65c5a94df9f56a1af9834236e33cf306ae11b9a919e78eb4a7fa458dcfa09e357b207b388c0efcc5715adecf563e5012830ee20c466685645302506cc62f2a4fdcbd11f7acc9304a1418b8832981ecc0a13efbe090491e833a53108843b30263fddae780e23c38a71ef5991c8c6a8f25abb83f533f0736c5cc6fb050a0f4447f733f0523c1b218c723d718845c78d14191ed7d420c45c787bd7e23a988d18d957005b6835eacfde76f) (br 94 (k 9 16 0x1c0b93083af69878460d2c8720cc3a6757c52118b27aa76f03b4cc2a4fc73380283148fbbf0b3b3936d5f04b229fbc0448cfc41893c57c13d72d1a635cb5099ebcea83057eb642fd6740fc8ac41cea835f11f641c2fd631109570e88598af63f8fa48ed31641d07d48eb20f14cec2c54e7814d57b11878f71c6996639e8f6c54c20c41815f3399dec5fd2230f1654b4c7c6070f5a61e011e2a6be3dc7538315f18c7d22ab4524d8a99262120d7e5a33906be0e3bf4c77b9eec1bac907d6740e0ec7f58b20e3f3cc2a46152978ef60c42a923d70ef752aca588c4f41e8514cc26b3fbcc21ec2cf6c83e0b57851ee7b10af3c8329031c78a78af6214310b20c289485e88ea729073d4c4b75c6016255e781933a8633e3c4198872013bd8907841a025331bacf8a29814267abaff3) (br 98 (k 9 15 0x22ef81d5a5dc8c01c64b9f403163883119e5d80639a9f8fc6f87eec1d935522967ecfc607f26970c7f429a4a67909e73e3fd69f161016c7beeb3ed3d8e3c51f063a1619cf9c7f54e0d347b7a98357b8eeb2cbafdc0853e94cb241964efdc0ed97703c74b4df759d11f0a99be59eb07130252d024763ef3d6c25b734c48af31bc4779bdfccf1b63ed06d4357bd3aa6b43569bd883698d6c9d690e557907ce7ddccfcdc0bfb009ee1c6b6fd99fd60381cc74853a905f30498fbcf3dfee3c791c41b4cd40b5de3c1ad33dfad77399561a6750655f702f9e31e5060e4782f9fd03b60497747c354c66fcb37c1d2c52c765b94dff31e471cfeb437871f79efc511dec2149859462151be84efbc7dc3c71883fa2585a3b3d1f3033cbba39a88ef65311f7d67de28fa4b99638830d6bdc753107cc8eeb0de2f5b95e508b23f1082dd72e4fdc0851d6ca65d460584584cfdf01727e05cdfd649c7f7fb4a03c5038983a26410e878a02dbd8c9985cc357dd1904556af7e506ce39ed87785974eee30b28d49e1fc57dc1278714cf2a734a785631c8e376b1b8ddaf094661f283eb3e13c0b70ed2bee4c1f9d83f116de280a6fbec46227e9358e5dd8c168f05cc5271db8948f15d88f45f7229ac797ccbb853fa5ea95de3918a6733ed164cd6380327ee7d1f409ac1251beff5822c6e0beed1df02a29bc763643182479467b8502b60d66f02973868efb114f4c64e568a39fa4173b16fcaa6384b5beff5e1ef) (br 96 (k 9 15 0x34cf4969ad89d0eb7c63cda3d4230c74449b175e61631762cbb689ea90ec08833d0f77604767abe10810cd650f534c833d9310884e6160584d13dfa943169d10d36b3eb4fdd9469b45aceab88b6f0f5f4310b1ea8f30edb6b6faca166dedb3d6137ceb26c745483d1699dee41fd1eeebf48a796501d36e23ce1677307f64d37befb5a1eb380f7e22d21d3027bd90ef4c0bf7df1a2ca1052fb27eed30269aae103f69907267b9daf9eeda50a23d1bc87b2d308f76c2f83eadb62bb0e983da307bb60fd52b591432dbd09eedb9631f2ec1ee5cd3098f594157ab0edb24d1cca292fa3a9d8f31a68f8403f29c31de8c8f2c0bea7a14eeaf69363a27c5f070268319e9915a22b92ef87116de45fa20c5cdb0e4ae03b59f37d641cd3c2956d09a65eb4e28ae3e26592b9e4fb1761b62eb6313dc390c7dfcbf4750e4ecf8e631d1f2914c5dab88be575074b9ce6c265cc26614e5f9ef99f9bd937c3c51a6e6a71b819cfab18f3cce23cf6f91d9f9c939e5289ca0b072bb34c4b9d56ee5a674725d182e4d28117c08bb8e12e3f498a72577a623b4dd91da6940e10fb6c07b3698cc3f84b7d98fa24707e3b3291992f0e9bb076c2d6986de3f1f99e8c9dcc05efe88c3cced4877ee239c93a8cee9837df738e0be737c06ee7b1ef) (br 92 (k 10 16 0x557034f7b7851ad6feda9072fb80fb7b6d48f70fd32de372acd345611eb5acfbc676fb5a28c3ddf6b4fa51b1618e14ce29698a5a7bed685599dad6665d471fbf9874261d09a0c793751abb6c79d33ec39d09b322b6c9333139dedc1caae00d5fe0db7e40edb291bf7d1841c982c934b9262617dcf896d1409a9556702c746bdb665903cde5ade05f94397cfbab9a45960c2c7807d569394662d05f7bb3aa3c05b2fd51ff439416a35708351fd3704d5c28cc976914b4e5c0b3a3ecba3efe78c2ad6f15dd9145d683abb58be0863fbef9ee137649a3f31cda6bbc78f0cfd7d6df514347beff5a90aca1d7e51a55d339ddc6ed320dccea1d99ee667ba5c16333d127e16b376126973b1efb8fc20dd82f9e5c0e49af8761c1ffbd905aa305f32ca8de5062139cb2590bb1083d928d06cf18b2419d02fdc073acc37f769946831f841e34782f9fd0bbbb2eed7a4df37cab1adbe344b77da8ec3fd2656619a3b4fc673b8d3963ae4fc2ac35e26db39df7c2196030ce49c66843d0b60c9bde5cbbb02cd39302c7a094217d0f5947b6cdafdfecd316c1e7a470a6393be9ad8531c3d2e698a63b29b62120ec87b0f22af9a726d61b7263465d3297634cb3d62941c98419567b8e0d0bdff719e4d1c522d20c3d0be6143d8d59c71bacfb8f7332acd73825fac165e9bd1fbef937803667ac22ab35de49c662d05bb3e924e1682fe0cfa351682f2e4b6998e412db97f577a3e7de941d87db0b6ce5f74c41838fba60f7724c1cd378af8c377eb9680f2f838b48ece2da0f4ceb18e8f4c1e5aca20c1c76ce7541e9899148ac26a65fb03f12bb41af847b796befac7db6f7c75db6b0e19fa549a284e7712c79e4266a8fdf15c0f79259dc4af31eec2542257dbb05e3c21571e50bd80f5713c6d7a6cc3b5f31c992677be14ec18dc256c661dabc9e5c3b9310b31e2f83df64e3b35998ee4f3fdb0d676499d9df9f8bad8151ff4477b3ca9d5cc68f051981814ec53b5e7e974c573acbe252bef9a9f805b1d1a51d81f182d5dafefdc3e2a6283b8a9147d739d42c7880aa73f32e3fa3ae5d8cc60b5205896d586381bef52f3d1a50e55187284dd924ea3ce451ca7965c4c089bcba3c665c5d69ee585ab853f53bd5cf24bf4c728aeb6f1be378835dc8ebd663f31cbf831f6591ec97a8f6f60e3f9cf) (k 9 14 0x328381fecdfeb06fe7ecb2df3285bb95e4ee63a61a72dcb9a6cab21a78ded3b8ead6f32c8ae85d876631a9478168faf3aa0c762d92f19dab88b8fa8ee3f4c65c2c76cba902ced5c0b3b8ff711f27e3debd6c7593f2ddbcaf51a90fbe3aa0d648a571f4237071f4cfe5a51ea8337ece30dd9564b2df0f1fd73c7b9075e75b3128c719de4b9cea327db7798c7af8ef8a77e1318e3bdabec55418be67f68f77199f677c7bca02e78abe6720c218f2520d7eee2cfd966288af6d48ac63cf1f8147c62dd146e098584a298d4875826f8c167c0e1bd907eb5dc594183afc7cf30bc9b66e1e92f67dc7d8781e9ebe2fddd0675451e67c793c9ebe59bb9b6cd0874ad60d7a8581e3c6a8b9c9edb3a6d98c31cfc1d163e7af8c3b617b9e2cfbb8c3771831f311b89ad1f3d350a5ea5ac9de8b8425ef6a633e3f307a94c2310fc78f420fe16dcb22b0905851549b6459e61f2a5b227b31bb999ddc6a631fc8f79e1d667b98878cca45392cf8ebbf7bb30a288f424f1adb3143883128ce0fb71e8514fb339fc27d1f257910871ab6c7d0674213ad271aa90e5182c8f25439cf21f8a54e2103b5ea839ecc5dd988678753cd46db3421c92708e8c84e73d8af8eaefbd3b07b82dcecef96d5614aeb4d6965df3c82ef3f8464e51f52501e7b5a846e23e330b3d1e2520a2cbbd98bf97079ed63e8e9)))))) (br 127 (br 85 (k 9 16 0x348a28f25e38d18f7daa2793fe0c16634de13bb5b030c6842392ad8a1eff50afc1db7423b5ee10afbaff4c217b0aef77e2fe380c5fc753c22155019a6f7ef3c45017b35cef688e49f43f27fa7d8f172f064105db8a784fa45afcee227ae4a704f77311727ca34d0b988507dc7d2ba1bf2b1dc23cfc20ed5e7b4efc6b8ae574c2b9dc4572b3d0853d10fa2eb9b4572dfbb0cf34b5c055b1680653395d91611679422dded0ae54d2ec3e1f8bafef255b8e46995678ce51ed9e28ea88cd38655ce38068bee0486219f24c5f736846e75e7bb9853eb4e1c7d735da23b16caeee51d5fe98061f018b87c793b98bfd0ad51152a80ddabc9144f6672bd50ef08bf0aa38e7cf83193b5f81cf53b795e0245d71175c55b9696b9afee698e3ffa1175fde4457a3dc8ecf7e6048fae056ba9e98d47c066d018b8e62ff46a68d508c0d5c14fafe58b27fc172b8863f822891dcc5c17c26392a80c533eae693dc5764583e0322c2bd55bbda00f68b8da1fe62ff44f7368a88a845bb571da78e62e77aed3164985f47716f549ae6d9e6d16823516314a7bb037d24b198c4400e4a891663318de3b22dd4fcd113dd8183f6aad35c56bcac7a200c1dc5a42ef75aae2b9fe9efa1dc4f6be51ec529e06ef08458aa032ac0a039e01678ded47edc4f57053aed6ade299ff435bf53c9e13be97830ee02d9e044f9271ca6d43168235fafe50559ad1fa49b6783b9a48643df14b4b5ab65722c5742ee2d9) (br 79 (k 9 17 0x11dee47b96d91dee47b91b82edfc4db31f5ffeb9a5d83b89ded1db6f08dcd73b531ac29a476170b39ae0589fbfc679ae0bb5fddcc3454cc3ae2e09a8e71ce4b3950d5cc5a3f94dc188f1eb57315b242b58f6bd13dab58ec7b0329a3b448f7ddbe620b5c3344036d955b69ea6d7843b8f79e7bb6c75c38fae0a2a748cf16d84a7454c470ee2db58e6464f8e2efe458fe1561c7d70fe54af7b90e3ebf58cff69fc0aa7b62b9d60baf8981745af14d7c0b1f682e2b9c3baf03b58d676170cf436f17ca63735c36702f1cd2f6470fda39db67836c7f728e4f0a69f722e36ee4a7f46adea28f24af429c90ab6b171fda229cf02e5135c77635edcc10a6c6d6bd6ff1e611c8c7f87a3f3b93fcf77343f8e92bd44719fc7e63fca619fe53cf1b4414c7e6471a8ddb3ee402c4724fbcc57f353b40a3ac2d7c3068148cfb15428154dcc32e4533f9c7d7238dcd41f848fcc5cb9e323ebc3d23b3af35c8f6293d918f787448e57ed2ae19ea7e40581614a6bcce0bf704c8f3cd111c27ef3fe215ff3ea2a9d223cf1513dac868e57e21b5ce3cfb782bf152fe24f982ece01ba9d79c79e277059308d9decc2ce756b87a2a74615edb30c715ea715f18d29b9e6693f86e23738f72547b8994c69db17fdc42c31c6b53f89ccdad4be3d92785b43f1507fce38d2e58d7ac2a6788e29fb14cfd20694cf1314e5bca52203199ea600c7e43914f02ac7f117219d56331d5c691cc70d4dcbbbf) (br 88 (k 10 19 0xdb298a6b9035100c27eceda01806dec80bb9b71e74850094f7e38f705d2021605ce6d369a5a9a5b716aa14a637d1db42c0ee544e6592fe90d7b451e6a717a80bd536daf519faafcdabf438b7f1e516805b7545b512e4db6a696dbdc5a796dbdeaf58f016b9c5833546e2b9c58ecdc44773bfb903c725f9a81685aa7503b205a7542f605818f653d2723b817d429c76705d1c1f8ab8dd142d99fe346fe4503798b2a2dccffe237ecc5b9368066e29c5b2b62d8a7173f500d14796cad8dc45163567caec5553ce36c06f2736db48aa666e55c79755fab8bf2fee55dd964527b37276b6a44e05be204e0f556c01ad9bee7154c410b238ef6813010be714f70be2dda75019b62a9985eedbae1aec82c4d6d482d1ee0b13c59cc26530339c52a86b5c040b131b615ae3d86a984fe27c62c12fd148aa60589b2ab81e16dec5a6d6a33f4eeb754da57bcc7d72bc5782fc4b2b6a40f0ae1e2d10e2fdc4e3c6ddf37e08843b5309d93dc59ff314ca39e29914db48242b65901a458bfb8676b9c71acdb547bafa3b98b9b5ac7bfdbc0b4723a980875a4da43b66fa9dc9eebf572f40402b9698e0b8a85a933f150084fcb1e17db76ca63ffb8f2a717f4a917e752fe9db2988fd213f711eb95117cbf798e922e5f9552f62d248dd8439112707f2984a84590afcd257190e413f28a42655ec5f8ce1c9ff48511e7fd233f35f1ff6ed99f82cd31e7ff7126def2bf1dc4bf2aa45f161eebe698e3f68984a805b4f7eb07e2b1d3923d9cdb29b92e5a638a7a2217b86738a77e55ecda6d94deedc525323fdd7cd77957eb7853b4e17f1914ea638bd50b31f48dbbe69e6a609faa944c814a6ae17ec851e61673146cc75317e99c5b6d0ee7b8df6a15f801fb84e8cdb39c70766bf2b16adf7bf3ca6d857defe3c03476d8f79305813dce617a7afc45f7336b9c739ed95407ee413463f5ce6af7b898d6ff6f007723385fc4ce42c5fd45105150bc80bf2887177eae2b4aefe341af6f93ca1caae1cbf6fd48f2b7368dc863bac6ef7548f2d95c672a4edda876b6059dbcab816f2dc0ece3) (k 10 18 0x590d6aca38e918d452070dee0401d97f17e89386f368fe2f8b0c7ee06298b552c94b4c56b652c9143f699941e7ff1fc4ae8aa408be09c33e28aa7495514cbb3ea3cb7afdfcd2215fbfe2c51fd1d75e0f1330e3a72478436f5fbf8bd50283c34238ed403ebe183b57020ae86183586fdfe381950175e6d8e3de1a38b30c0ff3bfc1c38e9cd5148c3d6db5e5f845afdffdc29b7bcc711cbff78f21b6a3a9168af7bc30a7b7bcc7aa2e3182c0b795fd78ff66181f9fe1c76a7b8e965f063aa62eb8dc93a43dd55318447d63716e48c59d5fd223918f769c9a3d5019a87bfc5564ca3378ef6042b94afa38a4be14af8a63bd8b47b14c7aaa6540fc0b699d7c7fc591c931bc70b4087d82a4ae69292b8b54dec4ee8e05a8fe3fde638103e61bbc8a763d2022d4bdb5abe02a9355593020b76f522b83caddbd495c5af616caea6aa9bb1ef1c8fda759ccdc0b8e49a39bbdfac5f16148115f1e14d79dda67ef23fa9cf2063d523b5d7db23afc533a1831a92168f11445f94570ae323f6e8b6414811f83c5257072077e02e901a4925f1372ba289cbf595e80b1716a2fdea0d6b2bf1a92168a1e8181616816b17f59dec0b29a3c5ea07e92f6037d8f3fa9f99ccb3be59eb24c6aa41f6a990a4179535e1905a2d9866d87317dbc5835650eaed2bcabe40bccc5aa9bed0ae33fe2a990a530e3eb83211c7a1157e91e3cfe23fd537e02ffe346f245b1388425dec5a1dc5fdea540da6bc5ffc7a108a35ac0d420efdce540ee0061e3738dd15af9f534c8f69ff90db435da4586ae342bef9d8aed6a7c9a636c7ed3f89f1016877e7f40a03571a6d3cb0d45bca9bf1a80c7f5b7d0062d1ec7063d6a031a79549e57f5700cd4037f6f671dc8e6147f292ce5c57918f766adc9b6c23df31d62d9d2036aaf835a849a9d27fc2118174852c60ba5a81b5493d2f767ac5229d22e48b17cd2163da2c9851a7a818d066a80c706faea0fccc51aa2eb83f1922a93e26e3fee62f5d36618b2037b1d40f99fc3c522bb485c8bf3435234cc80b9fbea916bd8290b85930c9654bd864a4751b730ea8a5e47b6fa1f50353d1)))) (br 124 (br 85 (k 9 16 0x25611502708177a5e4f06625ba4954e46fa53ddb654438e47ab2617ddd644adf06fe5498fd3ccca85dd2e0b6e5e2658bb84a5126cef8c2866e24a8dc374223125ed46604cb5ea53df7c0712f72f8a046ec21babd7bee4bc914bdc14c6170c430a477db5dc4a4b9ef1e2d10f446fbe516d16f8b6ccb066dfb25274af594786d430c71863fd9257827f714c7866d82aa7f75dcbdb78d1bd531e7cbd0b61fff97aa6bc0ff6a199c703f922517cbf78bae178f6a714849b65237127c1314e985248eb247132c0f05e25bb504a39fda1254e49b29723acff8fa91d1108172cbc4965254c307b6e8e2492826e0a439b89239affe12a1f48cfa930e39253ec80f2d038911fb77b3ea461893eb0a9d11486af6865ea5ca7e25c317d5edfaad8c481cdd276cbeadc9652c926a962d309f30a18289416d91b899619a7d927c727896a04cb491491e26f4f9b6bb91edb24aeec69705b225cc24afb1cdc497749ffaba2056d927fc4a6e9e6624c2a4a849b71230f559f24a1801f836e2658a4216e25a97e9) (br 145 (k 9 15 0x12c3dc0a11947fc4321ff463c487b20d28f641c7d927b6c96b2525932970b29441993e28bd7ec12d9099eb609457ecca5d0804196e41851fc2a64153297fb2300becd14198649e864b2ff6df530b4c1c2feab2a6e44e2a907a4da55d2091574e24e7a128bc5408324aeba3a52e6bb4807a9a4c85854252d6459aa97e58ffb1d6c848a677007a8c9b53ba90b1eeda04fe7bb6eb9ae55d1d31c0bacfc47bfc441d90a2c8de5b3934d8427e512531f3c0542fc5ff1c4b6724bf28927d9157ca11857f0d217cab264a47fe88bcd1154b883453adbd6e7e80b47d735c0b36c79e0417c90d6d1095bc26122d66e416e7813e8f64197a2915090514af6d97addcf5278a93c4dae5784955ec15aa4635db72347fc4fc224b98a17a08f117a30d70d96722e67b45ae0ce38ba0b095426466137b8544ee5e212a2f542f616a5c877445e837f1068a6b0d608270a2813be41616b394077f789651e779e0f65941fdb93fe891dee7b3545d78fb7815f88942f1578890945ff1128bc3975ffc2f12ce509ae0fc2e6892b3905ece775bf13dc671c68d13b942f673a407ef6238e41dc89966daee1a36ee4b7a6610e07af14eef68305446db727f6bc71143a391c2fb99249455b11585484c791607e6b9e611ca9df5c0ee419ff24bc171725ffe12550dbc21058963eb80b23a5f891ffca749777b98638f5fe8cdadb0e85fb43254db5dcdb1d727f89772d8ff1c2f69a3eeb6de1eae44bb6c71a14f725cb4e8972d257ffa9f) (br 79 (k 9 16 0x10d1c8b34cb986c251baa0dac02f5cb93bb62e6791eb9059475f68aa8dd43f9b6da2b736f34d19ffd5e3246bc7ae42f616d9dcd2133084c8fb6770a8f7dadb6726df57891f8fe247431731d0de2265841a191f6eb8dbc28e864793a4dad14fb9f21776dbf9e5ad28240907a0e09eeb791c4b291f680941b2f04136523ed1f8418934fbb5cf02894da2e6bf710623a4ab596ee4792b0ed865d9a0dee5dc871def04f7da7d91e395e64edfc4db7b91f68e519f92ee8f86de20c09cee3970ffeb82ee72d1872dbd3cf8bfd2eb8cada07bbb6dfc07bbb6c0edb4b977569976dfc435672ebfe13a40749ff24ed8970c4dc97824b9b7973d4f71562b638db2f3947f6978c907f87f1091f156886ad2f096e5965508695cf56b21972be4590d14ccd70ae983b5425c92d6d2e629160fc6d860ed6699776d872f43849ed135ffc54865ced0ee228fc8ad62a85d649b4cd0c5cc32f125c19afa643b917097d73f882db0ee47f2c36cfb918744c24ad7a40e47664723c9da0587afe46832971ee22bae325ddfd08dbd78f0656d170fc575c2aff1c6d8e17eddc9b40b1c7f19f71fd73b7bad0ab689216386442a34bd7f70b941eeead0ab69aeda2a436d150b1cd7416df712ccf5eee478544961772928cbae8e923ee76fe230f93dca4b4f78261db1f8ad4b752a2110b3934ae7a978459a7ab58d082659e260aa10bc565dc88430bc45cd72c9e35d1eba44b7) (k 10 18 0x4341eb90420eee12b21c8bf482afe02d72ae923ac9a448aa41bf9674e24e7a0bc5408975c7fe8e90b025d4bc54942a6475d1d2970a84ac87fd16bdbc190e497cc7fd8c23f096a95049784b993fd652964f8883ff5967230bddbe3f5c32919252d54172541b335f6bf841c1611863a49e5062e7f84aca51297e9db025d6f7f9196f7fc3820f1c41895936c86db1d675c8e923f83e1592a752fb9127dc6d8e69bbbdfe25ddee6d796120e3dbc7b20ec8be1a32cbf863ac8fe2d82a541899e1ae6432526a8a04d1157ffb15c2bed7bbf8fece44502173c6d9ed162cea3fcc9ff08d786db245c09da2ad73a97985ae6d2ffb27b5e3b53ab4c13b5c53a30cc31c5792f60cc30bc8e2dc8fe62d5748546405aed225a28112f474a5c557f0125e93d04b2d140833a3a42fec923dc76588e5256a8104a87ed85245fa42305d2e38f5ff6ccfc92fe3474825b585fd9c853ae328114e90b9e03e125c308e15eceb2ec8d1b20bed9e32721b6a89f5a208bf953ae04bd88cc2852c14bac76fbda5d92a0ff0b07d7c322872fb9fa34070886fea254504c1f223a3bc11b9546ad9623f5c83a404831cd70132e09819fee0759cc7ed85e8a0731e7fb785f8f22f5ff2e5a468c17f1283106138a8d141f501da8aab4bb8d4ac1b200573a65cc3ea2be1a3f910805b7d48e47d75de3e5804d769db47807a91e5ddfede47baff869eb3c489ebb84f56b37c949eb9ebe5062e0048c8b73d47b03c52e5a5aa11c190aee8a00fb93db6cf4cd757bde19b46bc31fdafee3f0bc79636848734814ae52d7b9865cb48cd0f5e3f9128041dcab4435e96b86b6fc3b97b0d79309fba180213f71ef2d87bf2c68c137da2ae156fa7b452b5b23719ae2cc7e90b3af1e12fbb486696a81db0976a28992ee0a05ff1d3b6212eef7f89ee142c6dd736f4c74a04a5a1106971dfcf2be2126b9aed6d1b31ff61295d09f602bb8042859f6aa55028b1c339f88ae2407fb6f80fa746cc7cf05eaf5904eee6bfb8d3930cd789fb0ff5e3ffb897f630fde901db0bcd3a2143275db672460bba4daec9d449779de782303b6b613bed816b835fb02ae00ed879df4ad115fb3297048c8b2d62f57024e32af1aec85fb7d6e44e25bc8b82e8412d1baa1f7110950d14346f225c03b64bbbab92c42ce5e63c213b885eae28f5da2f264ea325775bf11ae975c89dc2c46b9df105ee521a89852e89852ca8420b5ccb2f1a0271eb927741fd8f696548f3dc748aa4185b9d1b22590604212f68e904b8fdbeaa0443f2dcab80bc75ccf02f2c87441f72db911cb212afe3cb3c0e56487463c4fd08c4f0b1cdf01bb9aed21aeaedb2c08d713108272c0cff708cd18637e5803f19fee1e59fda7ddc6a253fd545008178adca7953fea00f95e55fe2146813f719b520cbb9ae1678351a16e442ea03c4e3cbb82cf13cae16e5ac3f8d67852a7d8978f24c14bba5f48153ee746c8d2d64785efe0cb1679fc9bccba7a9a4aa123d72df348d5fca88fd2b96bb2271b7)))) (br 94 (br 139 (k 10 16 0xbe588b5f855b6770a8540ebc289534cff8c8a559b4f854559b6790c7f419b67e3369f0a431f038e6d345b7160bc56fcc9a61adf5073c1f87a22bd54c6d21e8f510d3790c5ece65856fcd13695ea7cbf10e3850172c96df81e3569d4db2fc53f14d0ab81569f1c28654c961543b7f49bcce48684862fea22f36d17f93e0b8a8532a761c0329c32fd24bfbc8a05af12eef39cf36a19f8e7d2b817dffd32430b77e5fde22f321e890cbcfa98a649f31ac22f987368afcfc906070830fbe35da5fb71dc2acda7c1421f7bb2199033a8afde03c901cbc49ef07d1867d4d5b8e469b3f1945ea197521baa99a617f9db570542a9f1c28459f1dc0be7df992ba98d3bf0bd5c2f0574c5f1dfa9a71fb7f48f1ad004abd334d3c2c701fa62f34dad0bda8af3c0f183b8c299f63c38221c7da00da8068f7e540eb7b3d4c538fa62fdb3ff101c12714efcfe35c5ea698a70de4c86a64f216aaed9d54c6df206ae5f90a59b62d074ae2cf2c51445fbd937cb2f5717c8bd42a2f0be1dfbc9925bffd05e42ce41461e88a3cc14c39cad62a432fea6db68e7a656fc6d761aed2ff27ce60b43e16df9a28618e7a675316eb7f0c6d23f2064b62ce62f43514521bf80b62efde55c2e31a346a9fc437b570a8c9a62f15c623fe9ae5e979f0ae3672843b3ca5eae8f0bd8b3b946b97b393f2c6d913e88b344772c847f0c020e6fbec298b4ecf285cb1da1865e0bf0886183b430d1593877563c4342d74fbc48d1733ab1b58700e322d3bc2c477b019d62a9c16806178f991d8c20f1890c8ff8c2eb88a323f3a8c857978c6e8c311e57f29be7301cf03d1c7f8fcd9) (br 130 (k 9 15 0x4878553d7c20c542841a96b0a83513de0e244644959ebe77b6c3f106ff35a13ae338527892a150acfd18e2fca85e2aa385359502977b0d6f6db035ac1be441ad4fd2d25a6bb57b9fbe2a8913c4cb41214f54bc61aba224cab6c1e7bdaf9d0498d7bb6ef0f19e4b2e53d8b88aa58d1dfb60a851b2604788f6498d3a1876c2453f19fed849cb3d7c77c786bd412f8c0c08d0f093df24f6ccfd27df3c15fac265c56fc2854a722e33c40c7e67f8dfbf418b78eaf345a9c0fc7fe7c7feb8bc07978775cf95e0105ede20ffe38ec83138d0954512bb1be81735120396e5c526b9926ffa29c6499d1480c3f7c1f78926742894e5ed16b9085ed7afaa29cfb8c3ffc63034505ff649caa8a22e3035c42f6ba1023496551d891d85e3c938ab1c3b53b189421dd507d7f7c31485e64217b01ab864df079f149e512aa916caf8a3fcbd144fd6f4ea5257944c874a798a4df433ba20838bf15f8272e0e2fe8b0ca1db9ff4672f27325a5fd4e677b63b68871cf6c1d44aaea2f64d1efc35b45ec3cf3e4f21e890cbc86f938b61fd130afe782bd4e7abe2105ebe197b27ef53) (k 10 18 0x39ccf820cbcf6f4150ee6398703260f23f3b9e108502bcd53cf52f6a0bc8c7917005bd8b43a757b9e7dde5ed6498c02f56a5fcf6883075a67882c33ef738d43af9b45ebbf6802b88570a12163505e4fff32f20ce7e441816739e20d4dec3ef8753fcfa0c418ebfeef2fe62cd520c1a1f08ef03fd93be0f9e262dec9257751f0b9c3ecfc3c9a98a6af1bea623926f83e7af6833c9e63cdf9237c28a5ed643e5234f798787fb2fce491483492f0f6743af8964b532f290bca4488914a98b425892f290b14c12b216d3f01745eff785375ff14c1267ea62d1c18fb2c485f78b82564b247896b43b20c4ace32aac80b965bea890bcd681f7a10ca2914b890c991492b89088b972de6714fd7100d0b5a74ff077751711716b649c3dd93fc3224b2a5ad16806ea3286a83252f63b197f819d4590aea64b2a7e8faebfe0e7d4cff1495dfe06752aabc50072d171852ea2e598a97f4ff073e16361e882ad13a94a9b6905851799e8461c8a7891eeb3f381ebdd52aff92544d18a2799cdaf5a9ff15108757453e2f503df8a8a9038d61bf8d43d0336b9cf117eb486f23f3feb8f639c32a9e818c9c87562e8ab8d37cda2e02f496faa167ae99fa2073d9e7688307ed1ab0f5cc27b070b79904c7d5ce541ee1e73acb164b27a7fe7eaa7369cc2f9c1e799c4b86f3be02e1bc8970f3c11ec0af235b0e28f68b9f88ec83e89b4297b451fc59aa67cb0c43aa433253e75cc261dae62fcc985654bd8aa65d738f62ca9aa1ca8d1d41620c294e35a591ba20830a0be625aa8509da33f32a654f48a1cd173cf7bf468c7b6b4813a4cfb678836441897f0a8838211c5fa03f3fc3967343418faa7c884f8cb3ea7f5ce2e288ff4f51f881ea1fc7481616a8fd453ea919d6609652febf8e6ce872c12fa43648643aa53e47b7306b4f5dc308fcdfab8dc6184d73edb69b6da3f0f47d53863faf486366f127a847e7fcc21f440a7b6d0282cb7ff8f2961a3f05ed87ae5e99c684fbff3b63ae705fcff97e25a89e8d796c30f6f330b99cfc80d4229f30618385fbc40bc6d7867343f3b5d80589072deeb9ea88c059e80b3d83cc73071273670bb4a9f01f9512d1249658744c2554da42a616313b4d25f8ab451f59614bfa2f60b0a9e65511855a23ea6da3bd21c2bb535da32449f3416139abcf1a45cb2132c92c27c1768824ad5fb9cb241ce412984cb04594c2659042e05dad1fd1ce6be1fa5fb08f66b65487c01b5a3fa229c17af261f7c7))) (br 130 (br 85 (k 9 16 0x1aa5b085e2ac77bd1806545cfa4a8ac22f4218528be8c543b17ca7e2b4581fa5116acf1517a15687a73158f1cf6c7659b68f844a2f490bf0a10e926970bcdb2a844baa82c747b71088fab3cbd1e97825bd23b74e4bd325775a1d496105f9f8ea48970a1278bc8e55bab71c8068a22a9f99b6f73385ceeacf02d5b17b57e95b780fbd1ee85d9eeaa14e71e398eaaedaeed7fcc24791f842aec5c0a731bc1f7aa408945e28d2ab4d12f4bc1701bbb787baa0b5e4e3943d03125f80e84435699e71e9791d24970c7ba22a95b8e4394076f01f544bb7c9c37866d9e866fc197f9790dd8ed393e9d4875ef779387abf3ffaf558b9f0ec2ea7278dc5d7c212f11d83d13b87544a12c99de39964f6f864bfff2f0127aaad56436eec0d93804197fdf87abf9bcbf5bdfe52045a17afc4b378a29e32ffea7c36cf59cec5a257fa13febc092b99024bfa85fffd56616da7984df4421934b3d97ca7f542a98bbfb97786372df7ea66124fb95e6792a6f62ee534726621ad92ab461425699399893ee017d53478b71ccb042769777865182aee52052bfc19d6a11fec9198eaef1e0a7faa629333b0cf91cb7fb8a6791cca32f1fdc2c5d7) (br 106 (k 9 14 0x4b8c20f1fd31af63c0ddabc67706b8de247b399f1d57b6f876ce67636b54c77e106966ff44e4fb1c79d662ae13de4c7106c224ce8fa2e671399ef58eabd97e8fe777013beaa4949fb91d1fcc556a678f0cfc5e3d7c5ec7efb39e07e6baa7547f3bbbf8554b9d8ccf4327f4796c9e47ebe1b7de8cb954071d5c4bf7554a2397ff18ef1e251552f3b9d89db954aa419d24dbfee67e554acc13a39cccc5a2b8752cb2399d51a3324d2e3df2e4985598ba11cfa8837b986aa58e7963dbfd0d45ed628c57e32cec49d19277e830aad2946f2ea8f2a8e8be77ee25eb9db34bf115ede1d7bffa10035c55c525e0559d54a3ca93ddcc15aacd2fc18abee66ce01a5f3cb9772fa4c1382b2d2b33a3718119c6612874bdec29e802aa2e19757b0ca0edf7a00a539c72fcec4edc4a3d0bf39ae1fb9b703b9ae1dc678b80feae124cc3af2c79384bfd069407ea4b20d297a1fa1e73cf14e0a94ce05e7c70f73eac923b984a974793ea09cbfd28ff4a852e128fe3df8611a49bfdad28bdff0ec9978852dd9e9f53) (k 10 17 0xddf8621fdddce61e095dc1496af5dcf9d7f06343fe052b0c15862966775ca37923a9066ac912dcbbfe19259c0f1fa81d86431d96e5dfe51a5b29e9260e9f8675172ff8bd3d0f639564d9421fbbe154c7f30b4413b58bd5c45327c4dc55dd80584ae01005ed5ce715dca451ff0d162b1c2f0bca26402af9c2d807e2191284214a52ec17a58d09ce3b35c063813f894422c76862990271402b7d42f472dbf87f5b6100c58fb7de8098ea27f1f15196d09d9863a51ee22b1cf2bfdd697e768e345fa8c08afc4255c02f884c7896808b8ae074ad6252b807a97866061254c7275122281aef3bad8f2ab8cbb13b714aee228a7a2d70ee070684efb452864fe65c042528b82402ae01ea5e7b8f624a8830edbc2401c721294feb6846ef7731995e75124aa63fe5f7c6fb30e750bea66390d0a20c4bfb28f10a506ca612bd50200bd99958e3f857e2152b8cdbc3fb28a891458cdbc26f42f0b82f4592ca8dce04a51940f022e7b84953e2477bdbc15614224a6f4f884b78ffa674717df272ff997fee0789977358bc5dd0ad89626ed9e5a23e2c91aa17b39dc55f88f46c725f8d7f17a51afc4efb5f0d6760652cc4d9411d2b45461ac5e871cab4761ac5e271ef568e857b6f32e33768ece354c77772fc34c37aa43828c5d1eb782fb8bd4224a44c479dade26098186713428f120d52cc570250ada3cec3c57333dc72a7c1a0966093a09737be5c0d521c8e355fb32a6faee03051b8d738d0280c4883b7bf8f61d849480caa9c1a1274761d66cb878aa3f9f92c859e4c42ec1c522d9d81b2af893419ef2cecf71d8942050192d141cbcec6ef8985fc9a0c06332f9d907ee1077f1c5fa0eee33906142f0304c0a83675691d7712b392683179dfbfc45745b7a12ee730a28818bb817de4fc03135691cf2b5cefdc3dfbddfe2dc8a14bd97ef2ae49f99799ca006cc03f75700cf74a4b25f837b6742050194807971e40c3c4c0cfe354a52951a071cf))) (br 118 (br 95 (k 8 11 0x15c2171f70e581c8129709b6416fc3174182b9c2e498ce4bfdc3960702a183c9b78d19fec427a1eb3f51f128c4a0fe85e1783b50bc0cbbb7cbbb34741dbef4bba39a906084489cbc41bb89624341afb048e542c36e107045e21cb238b77741ab56f339050624ea7d9a857430e58d086ee2590c31a21a112df1835e12f7e85648d61d0d931dc0d8645dbccfdf422c938e5b812fc56f291c9cf6f68c86ce7da1ab41586bdf88ce4830c6cb0bbcb72e13e4d4ccf1e08bb97977cfb65dc860dcea68e1fa9f) (br 96 (k 9 13 0x674b2de0a6eefaa0373fd37c5837e68fe47b1bbc4397a1a06d7cf25ce7cf277e707ddf9d98ae3e33ef8e29d7712895b86ea7ef7b0f842bdbc97de0146dbc935dcdb668e370e7c2bb3470533ddfbea8157a0503b73e2b8cf7703338ff0b672f3fdfd4ef259065777a10851d3920c3965fe3291f6cffef17019db662e84171b9fec916575a28bfc52f6416facfd1a250bc4e156591bf5b827293f48eeb39fb5a290527229e628b486f642ac4cb9bc0b2114848b8e62f6f19399957f45a4b164ab6e12a11505f5031ec2e03bdca7e031ec4b81dbc124b95c33f4ababde3be38efeab1703bbdb96f4b1a370d06e70deee372f97378ef4792208b86e726f28e098e40b13df2fe9459de49ff171fe16342e2419de1677102ca29265bf53f0c19106a6de19106943dc71bf4598649ed8322e297b31696473fe1d5fa34691d6bd061794f37b4986e2bad0d5be3de85017b6288cfe8d6b6e582f51333ebfd4bd8b43b337b490cdee392529fadf0ea8ce92cc3b954f1cf71355c303ef1b62e0be724b5883358cb243b80ef249236e3a4877bda32485e92141ace4114fff7bf7a91ceafa679c1dbd0e8bc9ef094cadb77a24e04f7b6c2c96b6ddeecef36d29964e59f3d) (k 10 16 0xe64ee7b0e0d59ce4911eeaf5a75a4f9c497a77a9d48ce77876ac27d1f9220c7ad0f8d5f7df49f397aef0e24c63e0638336fe89317bd49d07ddf245e1dc535210e1ecbd0d521e7af81fdb77b319a0c3fcfbbe29de9349ebcc1fe2ff6482f1e10ab4ef12215ed9308d679c75173707df6359f915483968836619ccea98df506863c62e7883fb291bc78fe1184f9072447266377d9e0ee938eb5a59739fde51bbc1b257a7e287bb83249ea3404ed8b92a127733052acfef0d56db568d524492dd468c21c9d45c97fcf8831e4b0ff59312b5c6192c92514684bb687e8a4416dbc42c2319c9bb9fe739dc8b970a7c961fea7547a120b5c7e43e94a0cefc33b835dec63ec9d9704a871814f859e8ef8a613e55353a9f0b0d59954a77b07f0ddc77e1533c3c71663c114cc122d91bf44a8f165ad05d2c6fdfb1492c2e076f7712e0bfe3805c19620cde0e0b7ffa8d3e01c57a8bbcb35f88bbd166b65b88f5690457e275ff177ea5c9eca13aac82d32eb2172c07597fa54237189252ab1c769633ff94d160727f94a9c75ad249d46477f948b4fddcbb9a7e6e2783a2c8ede49cbb8f6d3f37168bbbd80cd50d9ef87a403b3bd97ace075778810bda4d57d87e3f38900b1abd0ea431a1ce455e871ec8306f2db502cbc571f5510bbe3f3ed9e492058d5e87527598432d77885060b98d0832466655c2fb19b7d663db8b23787d4f27c91e931eea825aa1f3bf6218f679eee0cd51970a8ff20a43d57b2782c14879e077b33ddeab30360ac83eef8fce0fa6382132d4b2bba381637e91e59bbb716575a37d67e8d129be2ab265b850ec149dc5c0a3a36de24ff8a9bd181a3b045659f12c7d4a20e3ecb70e971156cb48b49616346f839d3fb2ff4a5520acbfeef1e8718299dc5266171c248596336a378b64fac72b24128e58750b514b48ea49d467cfb08d4e0a2dbbf7c3d7))) (br 139 (k 9 15 0x1de693e1f3fa0c0b1d7794c42237fda00b4fc46df8c770753ff19dc2c1ada49812334895de05df32f35c967f2fb685f9e3deba18f02bc78ff7c4bdf3ebbdef69de05aedde59fa9496aa9f5307b763dcf8e27bb5fd37e1dfbad7b3311eef7b8e3d87b9f1c9ebfa40bc77f0178ea7052fa9c92fd461392487e89eec5e8f2509c1717fd11d2fc1cb147f50627b5c2e2577bb8e6b8b62bc7cf67540fb8c23b3dae1386bbf0f892f654ed097e35a5c4a3e5dcbc5508563c77c72129d8a8ae3e5e1f7d672844e402f66bd468c21f92a60be8dd5de0448d61ee395b21cbf011dfd93d55f6530bc2f1a3b17fc40bb2055c69fb02d1c1aec0a50094cae5dcc96c530094d5c7da89923068355c65d89c25d1cc965285e24faf307e2549f38fa4932139a5ce6166fb9c703f45dc931ca78e492557dddd1ce68fa4bf53f887b8e29978a63dc77634ff9) (k 10 17 0x1e7dcbe1f54f91497f33c89fee83d7106fe0be48381c0bde40a547fba0c0e47a0c418830fae077fc6842f14c25f32f07022d01f78831a405d79f91b63f385e7907bb8ea1d98b2ccbfa40fae1b4bf3bfa113c393c1d7c67dabbbf8749255f377d73e258971d28bfe497825ccbf9c178eef9becc383bbb99f367146cc3eb84f5fce1d05ece787d3ded4cef23d3c9efa6fc3d3cdfef803e57e013dfa3cc14b0f5d83d89967976d3f14e7b1e75eee7914efc7a6714ebbc914efc7ad3f16841df8f524ce30cf15788f79ebe29a9cf2cf773ee524c7abf24dbda7ff45cf99de425d3ee692ca51f8af09799e3f81d4d2ef81c6b427dc4be75c535799c2ec22407c294a9e453f76702f9dee20d28fcf25dc7e7b8d527c8beb9e45ff925531060ef7d2ec337bcf3f953e09eaafdd29be77e4ce33cf1f81c099feeef48830ae77f1ee4fce24f74a7d80f9d7c6841573ce494b0ae119cab9b5b460b4d4679e7bb395aa2455660e593bf74a1a83d792eb87d2a7a02f273854ec772c12eab4ee2e7a2d28c24c294f8594a3f0cdef2c1707c261ce542564e3eeeaa98a3aa3e090fdcf393cd5547c3e9ef8e793ce133c93a9e866fc79179d0eab8168e3d5267793200ef81d2a445266156753693df5cc8b5ec73087de38133bf80b679e732f27b5c67e65eae677ff89a4ae7f0f528b658f31c43f623b38b99cac92491fc8befc2a2f3f9ee2c150e6b87a3f016f70256380bd717ab88e3d53056cbc815233928fdae33472aff542aa5423383d56a7bdf86b3cbb97ce97ea4073a5dc9687ec5f476a9748843944e0a4707f23ed90befc0e8fe548cc1c0fa447abee4be6942f7fbe821f78e0e4b0717f34bf06472aab81c965fcd9f2e79671a873a04020065fb8d43d9238a8d79e77fc61d43bc4759ee6740ebe08efde4c39cc21eee412507ee7f4768638771d246a932c9249bb87b6b1fceb8ce842a49f79633cf73eafe7305a3b091dd4cff6491efc762f253d533e34bf1a87038e604e6fe73ea5e460befc6400fbcb3dc1efd2bb25ac85e7f920a429eccd4d067a0bfae73dd042dbb75538171247bae79e752a3d985061953c5eb6a405abd54c8f23dec47075b017123f6105d6e3ea99c1daeb8d4831e8aa2e0ba0fdcbb97bfdbc788e93d7c219f1c730e2fdd799997ddc33cf05f24ed5338863fd88edaf63b1fae11e48f6a82f92251786cbbf19e781d29ccbfaa98253d532790c733dddfcf88f16875a8ed1d1e7c5209256615920e5dcaab2133f38246697dc2909e6ce5e043d416717f3b87acdec132cf70712c7aa24d55f93cff2fea7d4c9e1393e6a1c170fad8bf9e97dc6673bb97e9efbd)))))))) (br 135 (br 137 (br 145 (k 9 16 0x4db90313ab6543bac511355a5bd47e863a2c2242efa74628c4fa5bdfec68d2cbcc86468ad8904c516dfe6889a30cc485ca327ad834fdf5ae68ffcbcd1098a844563745b7fa2dfa9228ac24ebff19bac1284c9840f76d99efd62e19baf6cbe8c42ba03b9097d1b1064cdd609436f0575e53bf05c9ea6f73444d1fd7f0556c00b46321e1dd5bf412c3bab7e833f45dfcb97fade29808a773f4b912d43eebbf58e0d5e4b6efa2089267b7587714c0ff742c4bfa97e5fcf2eafd6fdb16fdbd12e97544db0427bdb7b86dbdd55587736dee1a7b8676d09efd43db5f6ee8bf59d49a688a8781e6faabeb56b18f1b7343ba2156543ded8e9d92c23a224cf76f12e3bd4a81ef6e6b44d2b92a97344ec7b2a75715b17254290e75622ab89d61d9a7592d863a13a204dc9556fd10f441bd6ff3443c50f5b29a2540deb1a5ec75cd9ed8b834a1eda1b78db75a5cb79d09ab49abbb5651baf5ff9460fed28747b6696284dbbf525e758ffa2ba68df90da2eb0e709f) (k 10 19 0xa32f36c5929ee668b37221bcc7fdeb9e4fe8b3c4301692e50da59b7d497f59148a1dc7f17d30ea2db3bf873ee24784a28771a76c1119b219b9edbf8b89ed729ddceb6b8cdafb66fa9a92fd135666ce3dee893f7822e7aafc3d7b9460b9ee950f59c3dbdf4f95f985cca3ce3b776c1799e7ed87bb9199eb3956a56330ce5aad17cb79471dd7ecf6c36cf59d78537566cf77d127bfc5dd5b3b297ecfb65f83a5b672b07dd2ba65d32866d7bb04bbb63f9776d8771fe8dd49f75e21ff6dd49f74ac5ced93e4cbbb5f3d61e75d3fac5dfac6ae4cad94539e75c67f4539953cee26b9ccf33cacf2d43935666ef6c36d97ac652b0ac17bb8ca0fd73cd33e2397af5d5a2ee0725dc5e78a472bcebf5809872179a7bf33b2b825dc29eac4bf75de09cc0efa496d5a99abb9db2b3dc49e9bb92697b7d65e84f83ea279fa1fcf45f4d16dee5ba5e0ef5456b0c19a266c860ee47be4b79fe32f7285f3dabce9517d34f5e451bf89f5e7caee8b81413d5e4298ad7eebde09b6fa7f344c85f2b3e0bc11a3ee26b8a7b837bd97a13fd647579ff5914fc1f9489aa7c97245328fb2c1926b20f95b455a8a11a4cbd0889a60adc8f73c4fea7f032635450bc085ff60bc55eca621bb3f7c0ab1f535db9042a575ee7b6e686baf4d07f9e2a74064c45535ddf2b0e0ac987a1ab93ba111ff745caaf89e532ead8ab3e4121ea579c8eeb7834dbd6e789049a53fdca7f48227dbcbcea4fb7fd32356be3565f2605ebdeeb264baf70efe5c8b3a22bf65d68bccf8f17d2623bf5155ddaf3abc8af1741bbab0133e4d082d954f7b6a7c3c9e47721b90ad266510cfd214ba9d44e41de3c4468dca79a29ff4c8b885261105d260ba132adb21eee47c13690e84da42ac8d45102c5e3d15ee793c0f8579173ad3ae691d1abd8f7f60ed18c9ee797dd03f930764e5a0bccb27a45c9674cd17bded86942ba5f2f0194215a64f5c67936ac3e67fa867fbf5b11779e17583673fa2cfeb1fcac32306ce67d2331e0e4e32fe75c5d10d1eb4791e225dce67f88b8f2758aeea889e3d15dd791701f74ac11fceb35a9344cc5623ac459c5979eb8f3a8bf8a64cefe1d6857efe217513f3ae70e7dc48f310cab5844b327584bfc50ad4f320ce8b0bf8b92e6799298a5e0c3f87bacea27e2b514447bbadfe58721dc3233dbfa9a2522407998f1d7723d670cb3ab468a5dcd9e0bfa899ca4f2640eeb2bf8f1d664b222fe2e23c3c62f70e47cb672bf4758eb3e89d7ae07951731dc2b03cf59dd7757e5cb3f90ad1e159e8eaf2c48f692a1e79eb67f88b8bf194243be8b5cbf1d61cc43bae2758b8f30a67f0efa23afabceb87201cc7a8f2c5b66571511d72d11dfabcb11afe76c5c1eb44fe560f2bf4692b1e7ac145895aefcc7583ee99fc8bcf1e76c9321bcf39ebd711c8a25c8ae3bf50ccb3afce88621e755d3dd765959582339599f45d63cf5cb4eb68870395f82e6bbbb784f8d)) (br 129 (br 87 (k 8 15 0x176312af4c62e254c61595824a365812e8856546fd05469f1b904820287e22efa2413280f58d1a86ffe3f2057049685f6db80a56d70ae782ec2057d3f60e0956226f074a2f8bffedb311702e9585df4e188c851de115e5b0a33040cc1176e7ee832848251186ee2e3a717e636ef668c3d3bbba1171a118f446f9b78e9d9404c4b91fd74d16f83a274eddc4620d7f9a36f8241427fa09d3b1ba2e23bfc758af4abda23446f90e4d179f8c120bcba76e8b8ca2c2e6279c6544f1388e055de78d74f8d2f5) (br 83 (k 9 15 0x26010fb1c4c09fa04afb81abb048b973181bb84b932a1765b97073e81bbe992d7d25baaebf9466651fbb18119432b7138278f5cbac583d460ccb44e0125a8235fe693f89fa4bc66c5562f4ba347ec3260ff4c5dc6a25765b972e86caac372737825772f0405fa3e3ef8c0cf28de42b7dcf234d224d71feeef7093addcb9946bdd79ff968d7cba4c1f8d26b70650bcae8b85f6156bfc8e3574dc13fd620c75e91e58822406cc51cf1f1467f48273fcf337a8cfeb85deaebb4fde10d85339467c8cda7eccb8a6541fab50edfda4651e5838234dec179a14ff15c6a67ba2208a83fb9770f8188ef215c5baa5cf20634c5977c6a32eefac7e7ff489bc6977028d3cfffd0d8e6dfe21bffc6041f65c6e365407e21f51bc9f4827d8b5181ce337fe25fd3c9f25bcb061f7dc59f4857bd46a98f29be08386dee549a15139973cb28eb2654f8181475820e7d4ee9587d02f1dc865a54ff161ca0a9f81c5e3316364283460dc6f020de1c3e9ca7dbd1bd05bc184fe61c0767050f50f4561cac2ff3ec56ca32817c397a305cbd1f997a8d7139ae153e6f969d3f07251ba9f82733b0f77a7) (k 10 20 0xd376f068e3824235a7d469eb1d38ac5f98b787f2220f58ac69b11cd4135f171835bdd5784add28c7bb6ca27bcfeb3af44a302a6f05c727b7953674e412b1d610c9944438fa71bc2117833c1bc631c9c860e893cde0caf5fa34d881cfd86e27028ec37e25bb7991075c2bf62090e318eb862a22a4121c6fbd3a274e6e3a74df04041262f6f631c9c8285881c9d8d895f88a22a21c6b60c45c638d0a5bc86e393bc95fb3fa890378ca8834a8d72ac1bd5ed11f9776cc42b099ee5310da58d2a4f5d2884f1315cb5d361d3899b763b0ae59525ae8a7e1915268ddd7b956c3602d8bd2b9199625cf25dc95faad0b6c42469b117d086284bb9b32698adfedb24c558be3f622ef3c5de7a8977364fcfd6ee8de1583f09af93da5a2b66898a8c5fba2fa4cc4db77113c26566a090f6ebeb31bca854ff1bd75d926759e81a9f1dd6d41d94eeffe4fba151a57e45c19362ee24ebf3ae790367b5fadd38d7eb74e51b49bfb93134d174ecee44dd11986f5e93a76d83534cf454cf4ba5b2bcbbd6191a67ebaf8fc7b27f58ba2638d620ce3e882a37c86e52dcf037cf0af3744b19f5d103744efca98ff153696217f89bf44546f91d3cf398a8d398ab3eba4ac327bba79eaf35c060deaf9e146315193615b79d6e9fae923937add38913823174e108dab4c81f96c9ef736fad7717194d8df7417069b1d625d3f51885c2be6377608d2ea17cac831eeb10bb3cac2734a92d0aca8ccc6b93fc4144af4462da4aca8d5df2dc2efae9b74ba26a1f226f97b943906dddc6fba35e5a073b7e45c32a7ddcff0673f056531ba23bddd76581f9a4a777ff192ee1e85bb04d9d3aee2effe32f72a59d3dd36fcbbc27ceb6887bb62a688ab10a3d7a7177a7312e8871ba73156ad81b306c7fc6886cbc6689a27cc43957487a7ea01332a33e6c5d3eebd38a336519563f107a026c36bbd397468ffae9b62b7046211f447fc7eb1940ad369eb099f1fbbb9b17736ecfe11d5445dfb022498de07a71f6ca7dc13e6c023a702438b0490f5c604d191d36e956e37410d1569a23718acb1a3fe127da7824e6e7fe124d772ee93e9dff07a7e209f7b7f104c0468044cb12634fb12ff2a004e51209926c4682602220564c7a3424e5dc3b894d771affc204fd825d3816f8b0d326346e378023658ae30b8b7298b0ab728d7f99364b157c42aad054089a30b8de9d3af484391cda234249fd3a89fe1bd046e688e58284688d978fafd7f189ae331d37d6f22ef58f75deb1f8ff62d8c026532bbd608d7bd6c4d9dfd8130a4b04faa68d892f4eb06e8c6ca76e604ae808ffacc64101326eeef33c6914d72d3cfa95c5))) (br 124 (br 126 (k 10 18 0x5b9c8f91e09033c2300397594a018a167a83e7dd6b155b2e3ae95d0b0842f6c027f2b033f609e955609e5e7ef8bd59e725d0b027be7b9fae1c5b1646f0fc0b9165d47f6197ef6cbd3e7d8acea28c7fb631d1fd8ac423609e9d7ab237a50ae2813ec7c6f95b6c4215b6f7d646f4a3afdddd2210274918b38c0f0b2cc7012856718042c6f4a6f8ebbe247b8b1efaca51fbb3c0d918db1fc716c138fa5bb7a4f6b80dfaf7a6defa5454206c4efa96c9902b7c460264b3baeef88fa706d6d1c1f4a319f76f419d70452d97f933e87c28d707848fd09d40fb783054be934f4e090afa79e7531017b893c4b58fe8a03cccde0faee903cca5cd919d574692f09b117732e379c9f1245478e4c010de7293db1d749591e04c5c35f528344cf4232fce47f9339c9f60327b63f8c694ffa4ac7f259e6c0ff2fa34204261b6940a79fe4c013faea52be9f7c23cf1f8dfbbd381f826791c4fa89e7d8eeb587f23094af7cdb704cfa556471324d0c4b8109a5365dc26d67394f02e1a38341aff27af6608fe2b4f6310eb9772e8fcf366391ba3baafc4fbba5e3ec1e6406b4d2ef81a07e9a5366dbeb18cba9781128d8bf4886951e21c99fd71af771be074ccb927a464d256196b9f2f9c9d2e05e6437df079f744a6bd2279d6b4c7d82f6e4f5decdf1671e91ae3c360ca5d1ff40e4bb37aca471fd8c62cc7630a1be3ba9425fa03b27c71f3c1f93f2e1b279d693f2f04569ac39f130d9f5a46436ffb63e37ee9ab02fec083e75a476fe5c4c367d027d3fefc9cf132c3a9974bae051e02d27499ee26b651b88652e3fe31fee978488d0be323b700a4fa74a2ec9b2e09c7d7fb24cca193fa3f5ccba4d1e3ea11f50c98fa872e8e052ed85e24d0a5eb813d28f6b3e3ee4c04327f62590052a19bc02625d47935560cb1011218d28a7ba5214ad8f85d71c1e9128f8cfd89cf5f) (br 121 (k 10 15 0x48b8c73c7fe8df0bc7b70385b5189ffc0ee6fa1fa5e0f5ae17113f19ad813623c391ac37185e63471eae227e071f67ebad8d70e7fa88f05b28599321ea8f3a2da8cdcbb87b2d6504ec65951fd2ee2f2b3a049dcb265e8c7d086edcadd680b0af8f748de94a309318d4bc6137a4a3d73e16d6f16da71cf026b68e1f81a75a48e27ae7c0a3d6dcadec66bb48172bb95103b94687e8fbb91acbfaed27cbfa86f8bd0d184baab0bf55912d6f959fe8e7ac26cea25a6dd56c36eadc427d3efde3975a30216cdd4605f64ee428fd75d2c1008b73c2dcfea0fb23826c32cb48f04c2d7a46bae7cc21f9221d03be6337d5593d1ceb5675e3c611ebab587a6c28fed4e51f5df14e3d32e3a27e0eef8db713d4e25d1fa8f68c08426bd43fd74be41328fa97249fe9ff107fc099dd716c3f1f6742604fae5e09aef21e79f0df1f933a3d905becc0e2def81f0eebdead44df22567678c1a8ccbb51ee94a1f1e77c1e78c19be0edb5b1e77db60edd2c7dd0f42b1ee90bcc1918112da11e93c931eb2919973065b03f936ecc074232f8d72055f2b1ee90a23ede295991d644a0a85d45b4702129b3d6504304ac047ba44fd558eaba94667b8b28412b93f01d3be69d70650f3e6e5f37977073724c28b215941f80acb2632701c96f18fbe85826c0b6a42c9eb9a6051f07d241072ec9fd978981eaf9b179be08c7d933d36ca04d6c93b9d717c6ac8e097850465f0729cbcbb3dafa43acf6b8b8bc49e2df4db70dbe86b740f1f3c60cb62ddd478f4286cfa53a499d4ea947e1190ef85c4de4cd897f) (br 106 (k 10 17 0x2b7cbcd63625ccc5e638f960c5f71a9f21d0f842c726944134c5e3782f7d3f2e4c1f96414bfaccec33192fd98c379ff04633b6410bdb085886ccecb8fd717717a8d08c4d815ada3e2cc5c7cb0c3779ad110c3e56b611c6b153a9f25dcfffa4765c1649ac85e67463e12e5f9742017f72e2102fcb065dcce8f0fd8939619becd8fa13e8dd7adf5b1ee5858b6665f4bc656498345f2cfa7d4b89379fa3eb6841786cb590eb3c62731e19f5047d0bb2971e9748626cd709f225ebc793788e0b96cd770cd872ea4bd5917cda3c367a273c8df3b2cdf79596e4305dab3a7def87fcde747e65df65e846923c34b8ff9bca547842dc997ccb91e4e58912679176ad08939681fc9a5b30b219e9d37f417e925a6faa17f4a1a5c1bd2aab63ea0bca9a31992ccbeba3d8bfa49926cf4c6656771a502634d18978f84b3783e758821373e77ef5cdf37c60d0a519949263a5f0c1a372f63a4290ad202b4dea892c1589dba507ceebc7dd2eac8ca31d1084f96589dc43b87a66d24d651885f0b1fa223fe887e4f8fac4bc1eb8b9746b8de3db26bf9512de1f2762c5a5124c775fe9b3ec023d2cc79970df4df270c2dd1384b8cba3a5c0c30ce3ccb9ae8f6e562c09d2382cfb68a69a9f9f6878b25acc7e9fa19429f4a643d05bc66c6362fb6f5dd23ed94fb011580457041d27a48c55fb258631857d9ae02fb663edbe35d9a159826f8702bedbe2f6bc9c318e08640b27f624c8d89462529cb829eb2815979199857be553115cd070dd7a5edf0c99731852b7d9b93d220c983297c9999ba11a4ac06ee49c72098f5dbf644fd5582f93126ad178775eac866233ef7c3b9b9f15d4a7d994bc1fa30bedf7a6b8966d95561f190de6fa508cbd7a25b3ee3378d1b79458c84d43323e1dc5c51fd35cfa54211cfa5961954633f4168154f6f3784650f6690c414297f7a27d80ef84a970c49919468e94a4092fecd897f) (br 141 (k 9 14 0x1e479171a7d8981a170de64c65b0de6fe7e817553f20b7c67d808b6149df7071b731fd9fd4411704edcc891743d17bd0b7742ec45e988770ca88b606e89917fa4d13fc90744690a4bcd511f608b92dadb84bb73cff8790a3ca59cb776fd71c7864c6be960874fd00a1c9a71ad8cb19a2ee0bf58f5cd70d084390d10c2667e9b820ae68df620321577557a427eaf8236faf823a2e68de17dcab627fd33045cc6d702ff45561309c7341bcfa2ab0986fc72697be05c93fb19fa0906fbb8cdb77f10f5c6a4b862af391ac733295df4e32e91fe8df1a6fb7c6692e9d2ed515453a5ec37ba765b1e01f1e13b71fd1e5d6982f5c6d4042f44e09c2b712774d85b47a923d1c2fd12c7b0ba3b7ba3c88a93cb4c5bd70b8c4e781dd74d1288971e77cd7744edc057feb84b89796b7df68fd24574115166f37975f4c9b23c664f13d704aebff48fad7884e471fda5) (br 136 (k 9 13 0xa529ff4e312b487d426dfdaff61ae90489cf0d9a7187f3d1a426846d7c25d3e7ec365f1fe6837cdcff9a58c4a6e6b88c2543ab131fcf4965fc3f625a3c4c7fc33c24f4b5fc81f51ab5843baf409fd00b267f09b7ff716502604f2e14431fdc8d3a7e234d6e197d10fb2fae34936e3d834dd28ea7d8c48bf912a3c9e5d17fa899f3488c3f6ed63abec4823d2d5898263e0909cf1f84627aee47a427340bdc9f67dc332bf9ee2c219e313a744fa6921fb8cde1fe3f86970fe1278170fc29f13d7423488d0dfcbba7821e9ff3fee3379aeb90f4521b0f4a5c1fdf63dcbe90ffa618a53c34fd1f0afe4784057f6ac3f4f108bab7a1168c9daff47f250a7c4cdc114b5c01ffd4b0d2e3562337a4237393365fb2de33aa6ad941f9ac197066dae273c08d2fe5502f4a9148a7e8baa719b07fae413cae82f91947e992dec65cd16697d32997f3607f0c27aff60fc264309eb80d4bebf920b58823f037cae91827237ce9148557f584699743078999034462635e4c3835c60e17f367c21ba6517c79498d4e46b6ba4822ab0baf9a86443746fe47e264114e0901ea1ff93e82608d04e286d7c8e7b1) (br 111 (k 9 15 0x7a25993f8c7a837ea846f1e912b444a126771ef96f754bd13ca59bd2119ac6ccfc96420b1efd4a04c663df07a3782852f442e2636f26966dffec79ff0845e09943292a14b9ad10844c3491296505de0bc4eb8d08de5885d4c2c7ccd25e8934be32e0b4a09e2e59f663e4de93e3f8fb828b74ba8ad60d3329f208cf94a597c3cb13ea722805fc7d8fc9cb5107e5b4537dfc1fb7ccfc97f19b25999051e0d5580effaa75a2fa08be8dc8c432bd139f4a4789f193b887cfe1c826023e9445fa4a52313e6c7d4b1b3a1f190ff51304bd581653c8cba8f898a4fe35947ae95b231b8d83793fb258b7262797055176a7d89b2e7c1735b7820da4cd7ec7d9d8a1b8db8325bd8289ef9042e098dc7e410cc5df0ba107f7a1f36c6e88337b7caaf25232c406e416e4e08059383a46ff524c4d28d5f6fe07f0465e4d8882d77ee8df5b20a6d165d6f142f8964ccbc516c974f51bb7cd3cbdd6b37df6627f250cafe31bb14d9723eb1d235828999926fbdf32e1f9a77c2ed7ce30fb78b33280de47e43ff61964c1f2363d7485cf) (br 116 (k 9 14 0x4117431fa407c50cdece3f5c3743a718ddbe636b015bdd05e3675fc2f3318e5ad3653e85e378ce81036584a97059b12e5a23bd02e5e5f1fe4c285f4a7f05a0bdfc5f49a50e44a274200fc5b9d44b57cccdbc8be3d256071865afe11f865a0447c134c38372d32e0fa6fe32fd51fae74d33fb28bbbec226f4a637f2b194847d425564d2fb7ceb66f1be75a177b3cadf863f4cf01b2fa8c86544eaba33fe039d190e818a19713b7199b0fa57a437fa652e690b03f327941076e37c4e6ee813d73ce9489a41d3789703478d296f0dca26978c9bda40ddf130144f2e4f3b75fc320f385043b9045c950fd0a2cdcac1a17906cbc606c10737e5bcaeb78ffb02664137f35fc813361a3459aab06af64c3ba66910990d90bf9a61b2c11b0e9f2ca31bfaeaf4bd613608f4f9ff0c8743a65d37dbf83bd5f613d7cbcb43a2ecf1f8c3a44ad227347dbf8cf4978196e55d13478263bf7ae0d3706f0d37cbcb1ff8d2d746bafe46193096e92b24c4d7cdc10ff84d27f2f34413cbb4e5af439f) (k 10 17 0xc60a2914df26a4d943bde81c0e7c0e9435cf126350f8f5e2a11286febc5c66b9f065c27c5c6155617498179e26c7c914fe07ea6b31894c895fc2b358ffa31435c3b8bc968b191f828403b9f7f1be1dcc82fe96b9fcf8cc1363a7e15a7a531c79af15713ea29f42b4a8bbe66224f47929902333d14fb902b6136d13d07e92799eb9ff265c5560ebfef8119d7f360ca0a2a10658809978a6d7c1fcbf94be721ce4d86d7d55904c3e45c13d39e0052eca0cbe708652e46194aac2e65ec118657fa58ffb1e63e7898782f9f0107cbe463d7f3625812f23c173cacea00ce13ec67b1dc8641e617f9dc194fbf8c9e9b0559b129fc7e2f010e84f7e58966e6dbe5ccff205573f7e3b8d7822ab43dffb3143261469be08d88b9143ebe2184c56b633bf048a3f9581d040f5f9e08cbd3c6bc53fe3a32293d8991fc37b7219348c66620e1bc36d782740e1bc1f8cf5e0899f421584c0de46c41b627a12ade0f3fef9aec64c9a3e4edf7f0f7a1b1a694ff8c364b8fe74053e27970d297129d13895147f426f8f7c37c609b5cf871ae7c213e6e0cb1fd142e4b0f517185cd98cfedc82171838de41791a16217dbec452251d7f365641790fe8b04253ad21d080e85e479df0713882df133f83bbe0f171b70ac2b1289ef82b1f16f171c1373c130ee24e4f788d4bffe1b04e7b5c09cf6be5c1b5fff826bbc826f24204c2c12f9b62259ace873ee0c20f9664df543717fdc31bf2682414229c7be4d6e0c2324c49c142bd86211e97c7f93d214375ec30bc8c17ff929ff73a52e370c865baf6181e327f4f233fcfe49fbca7a5d3ee2178274a1ff18652b5e4ccc366bc9999f0a494da3cac963a8c89e2905be0e946260c621f1e3102c13f3c4cbd3586cfe8f18f5c6cfc101e781f5cfe8f6e3fc35f3933fbd70d6322747cf0ccf1b91b84f3f1c517260c67fcbc6edf208386d5a1fb8320b7c28dc6cacff35e0839f4a74683496f28f6eff11509144e4aef48f21c506f171f4fcc7a72c45c613c6f8adfcef9bef231cb1a6f9bf2cd6de092c2f79278f87d171b5b70d39efb6e27a5126d39f17189adc94fa10e104eb526179e4f1785edc0ef3be844f04c1f453ad9eaad2736f58bddd)))))))) (br 121 (br 83 (k 10 16 0x299262cd549bf9277435ea2fdf8ca7aa614e6731ea9926011ddfa9afed9a25d3f9df301468bda9587f5b20c7003f3a482db7f2b17ce7260be74272f043b3d15afd94bfdb533e32ea6105ae3105befe2db1812acac0ab7627e05a089cb7ddad85f1ee320fd5317f49a409c0cab2fda71dddb2fd1e14f19d4bf15e3ba27e1fcad1ec18d39314dfc5fbab73c16dbe6c41c6d4adf618ce819fc09c6a7b606dd7916fabe8fb13f2de31d9a65fbab259f2c1cf910867b6c0f71ceda7811a3b63b95d67a980b1e9ca2980a141f20eb4ed9b60be317cdfea6f958733eed18d17661f231f9d21d7f30dd4de3f94c03baca07e03f279ea633468dd54cfe21308feec102be7776cfb30ac559273c9e15e391174ad7f970fa9742f27675ba10df8354237f53add2f05d6877c614cafc9057b7e1979fd6eae227e479d8bd54fd65e41a0af2ebf758314c6a3f89702559581cbeac8edae7d1ed8bc6a77ef2bbb62eb324fdcea52aac5902ba35537b35c14c9f515a98d6bdba767ad89e85e4c1b193c3343e4015fed85fcba4e7c10e4754282f3f68c356b1aeb97e35dd7f0adae5580bcec9a9876a77e27f51585febaf756c5389353ebe4f8700e75fcbf12e0fd546043628cd8112efff4699d0bed3df32984933d1a36596aa60ac893a7237d71931498376fe12e1b5c44fc6ab60428306ca66fe0da8d94080e277d1657469ab061b35a3d3f601004397d788566981f71d96cdf07ba7457a7223bde0859d83e99e3b1d995a421bf7f3fcff6b194c1bbbb2d2387ac28e7d53a324fa8fe210fd8351badd822fcfe9eb62ac39f0f23b801e7266c93b2598f318bc3f00e937b7559cabdeab236ad0ac9e0439c773942dfdbdea0af7ce604d93eccee7d37c07198ec8556e67291f7bd5fc025ff5518d43656753e759eb60dac9f6ffa7e2c9cabfeb8c35b2bf2ca8cc77fd3f0b0ae3c11847e25dae24fa8ad4cea53819dc1d1b1e418fe4c21ce4f7cdfc25dc3065fe3df9e2da8f6c5c5fcf1713fefc18ee30fd80653634de566c75933ab0eeb505acaf499261ef6eb7) (br 95 (k 10 17 0x13fadbc0a31c6077ea2ff16077ea74c5ba8787218dbcb781e3a1ce2c1743c1d8dbc3a2fdc83873d468a1358ce442bb9c65e294116f634203bc1bffa01f168434e34374c5df9780acfbf69e1fbe5c83d88b8db07425f8ba758ff9771978e4ec193da2126f91ebe2ffd9a25629da204a9da265fb20cf6674127cd88b8bc755f478201bd46ceafa39a2e657ab05c341204176909db23b460b3b9104d65efa1c62ca4bd0ab4f6bea1c8c41c8a4366b0e609d4bede35867fa3f48ffec5df85e17ffdd60c3d7124c35d717e6d957cd12b05646344ac65f5da29ebe74230abae53af8aceeaee4419bc745566fa09dd10e8966037a3f4ff3459429d0aa1cdf9a372a44de3b26fb3c3c04dcb6d48571e6885f7274ba5bc6bbaaac2b47be9d9e1d6c016df3126dfc5857fe74ff62dd43c62c390d196838737e17fa2290f0e55a5c8bf521e346fc6cd1df593a2eb6056537eea1cc105c0ee1c8930de778b6e524d04d80e43bbfc499b3450e2efcc60781ee439ea5e1d71870826fed3c3c17344562dcf0e4821ea087762cd9dfa222fdd83f9bcd768b16d937856bf07313a03bb1300f7eec3bbfd156ad80ef7e346fc0efd43925a6fe97a756b0388ee1efc9343d3f0235e5f0be1f261dcb78290eec5cb41efdd9782da3bb178782dbb17a1b79ae077d1347181cb58be07876b98e4c5587e5fd477743575e1d5f1bc8ed58be8e1e847f8beb6756ffa6e09f1f4cbe38215ef80815fd0adf71c123105b65663037206f1ca6ffa2477c6f1d91cc893e34de279238f7c112f0bc7709dc24e394391261ca0e5718ef05ac4f6f9ace5177df0b9ac46c9f437def5013c7be2f0ac7c65cca37e336bd0933e07c6b8807935c507aa3daeeb7) (k 10 15 0x5c8beacd10f0d75e9f51632e25ca3c5d6c24f4cd32e21c9e510f623ff4639e23be33e591bf1dd67185e3db9776f926c407dc9bed314e4e78728cb6078aee42fdce35bffc18cf113dc035e5f0f0465b0e5a314c477df62233c38025595e2d91cf755b7fa5e00f11ff2ddf803c09b5b120b7ffdc804842ac07fce8bb084f132ceb9d072aa7a38ac9e0ed9d16772b71e23d6c0f0aede328cc1ea70a11485e84c3fe0380ef6bdd15336c0f0f72b77e2e468adab467865a6cfbb00f426b89f37dc9b3e2f844d228f6c0870786d47725181e6c159782fe895a39bb90bcb98ebbeb9fff0680f0ee211f86fd318bf7213fe8703fdc44b903cf0565bd7ee7fc1d530103cffab617c5f0a9e1c8033c4f3950fda32f3e2315b1468c23cf5111ece3319cadc48f70b0397c138ed64f0ad991f48661d4f441aaf8be6a5772d23443a99781d266ac931ab565eb61faf8271f5cff582293198d04381e0e4a24fc7d7e8f710bec70f071ce7b327a8c9eb7d449771946a8f3c3c1e9ae8b3344a20ae09bfa079059e10a23531c7a231e636dc1b2bc1f440f3cac0366fd1820ecc33831ee4070e53d311ec74ac0733d1eb0403b5ea1d3d8d9593d8b71a21e1b6e32a0b3c2a618c71bddf5cf9be6b37dd81ee33a5b1ffa5c83eed9e109f223ea21ca1a158df8dbc7f913c3ae403cf5b1ae8fa85e0e0707e90f3ab61e6310797dcff81e03b586d7aad5b0f20f42ec07a1367d988c5ecf2748e660e273cd583ebc1188d79315a3eac539943a659e1e3b6784e6057d4380f2d04f5e0b58be65e0813158dec2ca6db9f1ccac5f3a79488fb33c9ac385f5e8b9adbc7dd))) (br 118 (br 98 (k 9 17 0x3329972e72532e59c3129793db68f459a108922bedfc16d0a3bd8868a84167529f669cf8f048430cc814db4b81d0a54789db82a7408bed7277fc7dd189a14ea50e9ff72a409527f90d353df72d0cddeda5139b096a837727429050dbceda51ffef086452ccbe298a6db5b36d2e334d0b4a27a9bfdf904544de2a742a665946fad156e05fd89620b74b07428e94057f33b60d0923bfdcc33a82c3bf611c6c11294d90a1294d9079f14bbae40fb6bf0e839bd912233b6bf128cd99a5f856ce98dfcc7fd17304ea1c1d53df036fed33a9e4fb24f12db9a17216a9f60a2c856de5c5229fb1d4bca42d53a056dcd0179c9b60a3a8c85aa46d33d7d88869514457b03b8926f0936096ef379ec6da13ecd8991663d8fe65d2a3d2e65cfb7f12dc339e9a35315302ca70c389b54cc29aa0b877229835a7fe4d35073337125784c5048c62a934cb2dc666c9a296714bb8a598ccdb50d9bb4cf61b4b1a334b37b30d2887b6596d9bdde3cee33c86ed39633365dccfc8bebb8ccefda3f09d466fb36471bddc41bbb3f2d4076b23952f447660e568c1f824f77a0fe3937838d14d7a1a29c73ad26af43555b4e59770d7f89dceeee1a8f04668e54dc314c6c119d616d84cd01678155e126d7d89f) (br 96 (k 10 17 0x7c4a3792e7e22f5715b522d8ce986c379a5e9541ea0dae2436fb6c146b4c2a3dcd9e67e97a2df901a860bc8fa843582c57ab66e0d13f2ff65f51482c2d0dafd441eb137fe850c7ecf325e5dc15ff98dc81b7e621e0d0e1917e37cb70c9dbc8350c572c310f07b78bf2fcd990acc7cb75c9cdb2881dd85ebbf90655a9683cb9c9c0bffe09d80ee5e777a37278773bbf1b868bd0d3d650721edcb3a9d4f40332bfcac37db07bf0de7b1f2f61d4bc2b7d3704159b16efdd8bb83f515abd0bdbadcb07b2f37bf1ecccf41ac41e8d195ec0f5e57e4e8ff3eb28cc3609e8f2f6c4759657cc5dcd8650a6e41ffe6dd8329bc5cb0ccf403bda699872777e5dc0b67546e9632a0b32770e57e709f3ea7815bfab31870781c3167eea7c1b2ff4297e62653e64966e069707cac6fd7b1199ef3065a36e0e0f01c660f7e967712ee6cbf767f08b64b9d89711822667bf4bd03dfffa626c6affcc41efc2302e3656ec0e97538777e3d653e15fcc110790f3f3d32e0f374b8721e8ab93f33f6f9f66b28501d98856c6246773cebf91c21476f0c114b2aba878c822965faa878c9b08f5456c193b8cab2844edc281cec5e9a06ac96d0a3b71d9b9e03c39165b8a100f197b3d431a26a19d12ee664d81e9d1a0f4e9b2b0dc6efc4b2c87428f0c3a7bb6479ff4f2bbb983de632ff16f462ee86a34bb9873fd3cd5b659019676d77270381daa5acaeb44b863cb33d1a19df90fe8acd886542b43cbb73b8c41363c8db2f04aabfdbf89d52c1d826cc261824b5fedfc55a02c6456872c9665413665c1d87c8d0fa75cd84d8eefc320fe7fcfa50383694f9a8944abbb4ea81f960e97e86e0f8ccb9feb0c1f06bdeac197ea7c3ff46cb0828718db967d99e864323432829b3d889) (br 95 (k 9 16 0x11dc256cbbb6c3716090d9602b6f1c84d1855b6bb849b65b03b979d4df320f140f03ddc5a2e70afcad7285b179d07872150a91e8bb92eecc6fd7878b82bf1450e8ffb92b20879e882cc2b0f0c6dbc6527e90577a4f43770910ed817252bc24a9d27b2e98543396874ade8240f1adb427a5e9f684fb5cc7172741572fec48370e4950afc2ab825103a5963412b707422597b70fe80dfa1dd461d610ae8caf173ff1fab59f43d12c3a325a0fd6f42b4dc34ac56896ab6f4361cb1a47ad3a2c96543fc3cf5a75e03b878cf4d0c6df9f0de8c2b0d03427ab76b10cad6e23aef0c6cb13c38ad6e371ba7dcc71990c3ed9771ea18d21999b89438c056e57ce8073c5feac1cac2182215f0f1725cf33560e074b4473b807be74ac5f990bf0e4ca3294f2d3a23eff9ff87d780e850c51b7079bb6c42db0864ce2dbc7632a47da9bb897f624434d1221cb193ed9dde5a0ac1e34694b83f720fc219e71c6e7d99bb823434b9720fc27c56fe61583c2b032778e34e63b3b77cbc12285c8a0f2bce872c60b8bc0f39a9f09f172569b2d35630b9c7b91f616fd32730ed787c64687c1ff1986638667d8e7f0819e729ebe9a671407d7852ffa2e3df95e07c73d65198dd2cccac86246608d3967eff2b1a7310dce77324396671ca8560eb9ff878292b3e32d593b8157c3c6b12190d22ccfa236e097730bf4ced9b) (k 10 19 0x1ec729189785e4617b28f6315faa14c9f994e834fb1e731685eca34c4e0a9bfa9428625e4b3c521a1ec71448c62f8301854c42bd8520bc5a4a15eea8f2f6315f2787a5e1594f9fe0bcccad3e28c4c8d3ea31bf1a77b6f8f056970ace9f0857a6442ec34c5cf8be00efff55f17235b6135b12aa417ff8ff864b98cec501ffe8a6415797892e33159d3e0eb310e0bc958bed3790f8f22bedcc414ee4597ce61a78f62311ebfcc3c286c0e1dc3e18af8bb086c640ac7abe6cffd2a6f83a1d9f95234736f8325ef61e27e7e328abe0882a2f541b08fc8d077c97959465518a5fa9cc64d87ff8c4f25e3c8d3cb1e9f86c6f95f90543be4ac36bec45da6a42fcbc3e52569ef617949ce57ce82f0f4fe61f479e6091e55981d78fa6437fbe42181d503406ff0e4e9f6972a829352e66290c4303218521cdeaac03cf5a63715bd3e6d51bc37b052d37b9a3b0726b786971a6a73a8534cf2cc0cd3ff3b1f647d1a69a7733b7a79547d1a14ab3cc86f8c591d914cd177b6f1ccf4830c557e468d3b33e3cc2731566bd9ccf41a3c54999595198f60de67ac23fcf61c13f1c333d07a56085f473d2083c396146441448c30b4f320771b190b66dda913725c91e4b3c198fdb23cbf15a5c600f3d6fa814c8599f72331e4f4b7a0923c47bdddc26791fb6dc12cb47e12ee8e562947bf3e06a93e8680d5991c6de3cdb3fcdcdb4f158dfa19a92cb70dc6942b296d8deee328ce09b77e6b1cbb896b0ddd983dc16ab1aaefcd638d3fe452b21a1ee682b1abe3cff836c8360c7b907bbd1f9a598e64bd17c3cc13f1c6cb0ca2a1db2a4037c959f03197153a2599e972196e051642bfee40ea464688459b937071b83ce4e971168b19228cb7166a877b01b736fc31e146b2bf4bfbb62eedc1adbfbf60eb32c8701e58d2c86b7c694db1b83b594607eb7a3707bf36d772ef7a416dc71ec4a746cb3f0cfb05dd39b25dc5a650a47196eff6646e37fb177299e272ee1282b219fdafc670f6fe84b4243fa2b3a437d8ad9965776f8d28be41866619995ff45887f5860c70072cccff12e3b061865666f86ee4b35127cd83f346e561206f0a2b430c8ad7c5f092fde57af6b8a90e7275bf645fac889e5bbd813546ac23fe8a32757c6f0c7e0881e185fd5958d06e244507523712b2f7340e298abf3d890c8a329ebe18f52b0be0f15e548658c792b3e061d077ec0f3e281cff3b0c31b319f3651f6477caeee3ed981c3e334a761ed97e9)))) (br 112 (br 87 (k 9 14 0x1ae7917981c962ea50e777e690ee78781d6dd4a1fdcd245ba296ddc9e8bf269eaddbef415b2bf0af912897980987fb8f4b9f256582d95b21e816058783fbcb0aa5dfdefd0f49a3db907abbd95f9d349e44c0274f37287184ef2dadcc911ececd5f934d606cb591cd366f0687131d77d64cba44a2513dd910f613cf7d0ff7144945cfc56718559767cdf2dc513597eb7bb08d34d65bdde2c05c13dc3f50f47682ca4d3306cb05cd6df6c61426e1ee8c24d9be08f6c2ca4107b91941eef91d57ead291e7e8d2ba7a3dae7cc11a1390583dac1e85f526df8b953e2f56df42e0f8b8b885da6b7d4579b83d3910ee41ffe5f877f02cd60980f070ee3509b6af1fe1e36fe095e20ade171e63428215ea72b73cbf213e1e21410ae10e4d2c8bb7ba06fd2784c2a36080e4d62ab63f84639adfcb1) (br 95 (k 9 14 0x1f7d1b67e586dcdb8943eec38159614fa3e171baf2ebea5106e41e199043cda9c0e9654213e961df8978d721baf55a3562e25bd707746e35b9dcc73fc1ec8427c69b93fc54fc72defb66fc10508d9f962f4e9473c38db59936fb7bbcd0e8f86f8c82ff3ead3fc33cfc37ff046f260fa17624d55b9cbdb2fd8c0fbd36d26ff2e629b37af21b98d98c9bdccfb309736413e74df6390fab5bddcbc4b02c724b56ae98c9dfe9be9a5d82de441a1ad2becbb3db870d82fbd0db78e72c026fe8794651ae81fab59fe636e6c56825ba54d8ad36eeb705638d967fdc2bc931a94fbe8d629a10b3f47ca8d62afa94eeacaf137b0ff9854e91263b24fe4ebca9d1ff5e1a4711e7725185cba343b4ac6842afb7ab2cc168fa6d44ba0dc1933b4a1e7a39d7a695f1ce60a9190d186c85674af8be4d23056bcb334e85f57a68bd4e57e3873b8462fe9730beaf755df9cc5e84d67cba9373174a9ea69dd59ee15ebe7cf72f4d16837fe39e7e5f8dffc10ecd538499d0af79e1e470fed98e442ada32f4d7d4e69abdba63b2dc6b4d084392ded73c438c4f477a35d0a7f4afc37e543b1) (br 83 (k 9 17 0x29099349b8efc5e9d0764d165926ccf4361b0f22b70cba6133fee1be6d986d35bf90a80c1f030a83fdfe2058d03a90aa583aee070faa8bd7065ebd9d2abbcd269bedccc1fc83f2cbd4de1e6fb6db9be5ec987f7bb3c3a5fed9ef3c36fe21a851cf20b74ba32974a856d89db814055d29913ca7b7c764b3ddb3a27361e54bfc3dd5a59d1cf6d99e5ee1c3d6acd31eb3173fd2c156d9d666c1ee6f2e17bc95f8854f2d46eeb7c62fc0d1d966e5e9dd2e0da97fe347034ce44bd259b3a7bf42f7bbc92cf2bb9d0ccf7098798368b319e7ac1cb9770dab43704f234499ebdde6eb2945bc85ebfd5ff82f421d97bde592ceefc0d966fe76c73f7790e7d4cdb2fc6de7fcc6bd1b52791a3997bdc1a15fff26336cbdcd34eeac098bd08066cfa130f97e3913e4482db1b3ff11ccf45e3df91ef3bc88e8d961aaee7477cc3e1a197438d4f907f980ca4f5986c178187b1c5b47f73e7b8826d487b858f4dfffd0f05e49efcb1517e6df637eeef79e3cc1153e518ccfedfc49637e5fb884168fe46b7d20a43fdc25cf70f970f42ee22966c5ddbe2cab3a06ebc34bcff3d028d9bfb8789c0f4ef907a533a0f960165f2c3be5b97729238f7a9ee178d977a4ee0b1bd187af70f34c7a74dfd3e27c417527c5bd19ee6e1c355dcbc96171ab7f882f4237fe1e5aa1199b5277181) (k 10 16 0x17e1b05d1dc8395044863db92bc343f92c83608a504dc341a1dcf729de951beb886a7f9ea31f9022c21a6de4a86de45306dc953a15790e2f5710a8d69f5038a32e2a41b5c46dcddff2e57a62c6b790453034094e4c1654df2ee0427ddf7c4ef7702dc3d05aee3658bbbddb8832c6f9fa636acfb3c810f20af41a57de9506f9b9ff3983c518695b90b65cd1951461136088df3f42ac60257bca9834a7ab1e4cbf4043c1b822a631df373fea4bc663cef9e43a127bdcdff2dc10b79ed362ff0c6780bcc79c8cf1e77dcc1abd1cf56c4bcea985c67869ccf5e40d4117d8818bddf1ad8a997dc93cd631e65de686fcb1abd356c4bf4f51cd885342f38c4f6279c7ab0e9e77dcd98f2636b3df9a99e4d6e6043a98a288521bf88ba09517d1d94421393d7bb5923e75634cd86cb3cb3269e4db703cdc6234635e16cca352a5e62142aa42a3dcb15aefdc6e07bb81c0e6f770d8f65b6e56680e84966cdb2db7f7184df6c6af7820fe45f57873651dc5a8f088285e7561d2f8717d049ab6c2f2dd8dd9e39a7a445185e38da903c1efe681c2a43707b643af0d8d4a8d2199c7f206bd9379ecc2ed98d5bec681b5e1cb18151b5e66a73a151091cdfff33d2e9e4545d3615f2b8a903c0fba29fc853e141e617c5c9de09d41ef3f4a8d1ec743a1cbe18508ddde73d88ff4b8e949fe41f27952345b79291a8d8d50fcffd7816761bcb5b1aa692e1f9022d5f9ffdb2fb924c1de4f21736d04f265c285d8dd7262c4c826233375ca9c6ecb84ff34d9417579988d4e74d8dc6a7fafdc8ed2c6e53e5ec96264b36fc9ab36cc6bd4e33653a5e03dd0d6c45f721e95e5e62632bd4e2e233bcc07bb904ecbce7ee39a11b17c75cfab1039ec0f87ccf5313d885e31dc83cd9345e316beb0416cbd082f437e63196dec5bfcdbb2082f41f7cb85fb60659bd6cde3916c36eb05b7f10bdd46cb14aee14c1313632e972f05397314b80f826f378cbb6d2e5e372df37cd510bc9a3617c77f886704db2fb784b8e97ff86d4e3068366f06eb6978bdb319e0deef37977c223b59d937cd7b65f226ed86fdc1a5bcea360835b9fef70d2fa2c1acfdb2799d7bdc96663db525fb8df24f751884ffc31799e431d2fdb12cd89627abf75b1a86988c68c63e4626c6a35110dbf525749f)))) (br 106 (k 10 18 0xfd0639febe413eaf9b17c6d86685447958214d0e68bda32a36b6519666864fe6fe9e87c868f1f337e21fd2794e6bc34d3fe4362a761dc31dcd3e7f2f036c6683b9af6533d1ddf885be1ecd2f1345ff429e39ff2310a5a657c7b13cafcfad81e9b1397e7d2934367a57df8349ac4bf011ea5f3f4c9e4c5a61f34cd529e97ee6068da5128bcf86fe9e84a5e17e98193004bc4a12694097e9ef8af692a0db5589469eaf91ef2352f0bf484a6c25d3fa06ee74444ff21089f72fc040903efbe179cfdc61090a4884a6fe8bce8379dbd9ea98e6532a0089f23d0f43f0d18bde787aa63dde4533dfa04c8e6c2a71dbd9f8e415782eaf05c4951226ab1ec6825fd4cf57c1b0fdd17987cb1478c37412a65d299914ee4f66eac7f07b8e4252886758e4bc7f5d0a6974c2fb90bc5d4ba67718250dae126a67a745c958f3f854153d1a639bf0fca53214d2bc9ae538647dc82f14cf52a3cee31a3dd773197bf861533d35ca70c432f14cf4e87aba2b43d1bf4ca5360b71e6b94c642f1e9d4a27bd17e3d5687a86241f9e679fc86f3774229bdc4a4d17ab443c24b750e9879838c9e5f2a7ba18a67a9469bb8534b0cbc697429afd777634e1a695568533d2edfa5244a65dc7b86ad0d2fbd3f2cba25961d1f0fa5af1ae02aacfac62a3e578dfc76529d8635d55894eddc8f4317b0d1f779a011ab4c7f0b9f12d752848d0ff6f1fbd2a2110e39f76095ed4c867bbd9a7a0097af6e6faa401556e6fe1a7e378c01526b9bfa2ab35ca6f72206b7c3b0253d3c62983777698110c31efd3a94e66b94decd37712b49d26f2e4a651eb9d867cbd9815bf5689be6c9ee24190be589c17cb0d2ef67e9773065dd37e95a165dc4b2f7960c01d35f81b2cbde7ea11eff68600e392fde72e3c8d3eec99fb1cfb269a81619bef71097fdb062eff62f5f637c305ead177f22f7e27ba9402dd8662f704a7070e6ddcc725697748a8c96e97bf93d1c96919a25e99bf0efe3c05ed71dca837a0a12ee08e197cb04b8f9b77ba398a65f2c8ed2540fdcc574d0eedf8d20bdd13eec9ddc538341b3dec5dbfbbc72e98cdf27db8bf2f792ff4c37f4cd3bb8a7ca50bad3f4a2b5a64325dabf97853e401f224c094d297806f6f8ad9604bd2e9fd086b65ddfcbcbbe99f4204fb886d62a155a4d2eff93c94e2a02c84038d284b0cfcb2f1a5dd7e5fae25fe12eebf3dd775f9f4b7a3f85e612126a73752a3c4b0adbfba951e2712c541615a1a5e8529eefe8ffa732ee4b865e479270e69f6e698f22a745b3f8193037c8fe5435955d04685fcbe18e77e077349bd16557c538a618d642f2e615c2f735887) (br 94 (br 123 (k 9 15 0x388d0b13712e198e281e33fe6cbf2109e157caa670cd9bb8337c1bdf8a00fa90cdcc4c81cc4fa5cd30d8de69c30fb73a37cc9be5f17cd833f47dba5c43ea7f9b03b73ae0d4c08af9d4ea077a4321f56b1057b0efc02bd35998bad6f87833bf2c0a1f01cde29a5865fe1e9705dab334b3abe0a73abe0f3d0c45cbad12c0eff336299546b0f4b861b67a61fd741f7cccbedebc6e3a3522e9a8b4be7201ffd2e457f9d5339a790da7ce4f216a2b9ca9ef8966c8b3c1ea183a29d73535f0dae948df99142a7ceb31490cf16921bec9faab1f47cc8c7fcbe0e43d34b8be0c9481dfe61e345215456b1fe54643b9087caf0d21d1666fcaf15e6a1b1dca8035b16c4e579f636b1147c0ef40e4d8a87a834ff2a26c543740deaf66228c8f545a5d586258de4b0a6b9a070d75ec4bd35ffa9e98540dc72c64324b2fcca9fd17e54872cfb77b) (k 10 16 0x7c8efe2dbe8f9fc7f6b8ee3997ce71cf91dfc3b83a5317610f6e67c3c1c07ff8fdedd09dd07e96c35471a7e3b8af1716c441f187b0f14c7fd78fc8207fd1abe078dea88c2983cca71e8b3fc1a8e7dac373e29fdbdea0240c987c3c03e0f33fdf54e381d177fbf9fe12a47fc6049f12d9d17155b98a574ec13e0795a299ab3a2e398e8507c1fabe6c37ba738e0baf429faa61d14a9b830f85fa2d49a6531ad4f52f6ebd81e826e756b8ec429ff3fa3f0cd278d2e73e3c0f1a42fd7f1cc283cf81ed2828e198a3e6cd718ddc70bd0a0266290f19eb94efe3e6e18379e645163ea02abc53c3b783ae68617ebf81db3343b5e86736f1e097342876bc734f8edca9fd315e541a0d0ee29de8341de0f51458da924c681e0a4f530ee1446d487e1b04520a71c3c69532149b288de781c4b9271f9984857b36e8235ecd05c0f1b1ca9f1f6693473578d8e544d291f81e360c79be029f3830eb4d99a5788da639340bae0f0c7c1b3f07539a6787bfb1bf39a68a8834583224a8d2092c094e5ecd0268b02848d2bf4289fea7820d4ee0966050286c1e654f8ff09224e095b82094542410481427e951a00f32cbb02599517c622e30f7fe29c0bf58eccd135ec02cc7d05f18254eccb334e95d3145c714745af8a4354c0d29277935328b215f078a3a2c7f22f56b07e45c6863f3309c1841ea42a5eca33ab59fe522ac7d0c7108ff7a5eeac1f748a1ee8bd2531db33588a4538c0d2a03d4c53cfd34cfd35641c6432cbea8998a08e164fd87480aaac93fc62ab0f867d2381015443f99340e57cebf91d0cd23fe0c39bc418629a9f08930f17c693b94e150b1f983534861ad3538d3af0dc674f9b3d01a546ac48343cf930343ef86a1d3ea90b55d7861f45d16ccd1d4831e09522960d88a4d599bac506a79994890352ee60d8b1f8c148b73d88a8b93dee2290d4b887ae2a241e8fccf9c13e1f156302e533cd334665555814d7026bc3694b8541a175224422922cf6209189f17e7f638a58c1a357a55e431aa7e84303e8fe90d6d48916dff146ae799abc7a06b10091a893a4d88a8b8534b83d1ff3831d341a06c19bc2385e8b1f86ff8af471f8123fa2c6a5387b1867cd88e140e9ae64f27be21b8fac5268c41a5639f0df738e9b8e3dbf9)) (k 10 17 0x3fb4feb0951fcba5e14ae97b524c17be1c5d0e8217c9b71b8380f55a974221fcd9e97417ddcb86c5d0baf56fc051a35ead786ee953abe3ab70485e1e8c59ff093f8bed5838572e2288c9a93a4522dbc1b2f34cdca82bee163dfa64082611854873be145145ae1fe772bf4c9f4fe695da33e9902cfb78e3fd1c1de77c693e0271fe9910a38f5fcd8fa64fba6070b0277fb7e6e266638ffd374fad247f21fbb1e54191a3fb4c163daf0c95eff74bc3c2925239f1322ddc5dc75fc0b1d89d8d286165158ebb9fbf00d6b858e7c1ab8e54f8937d77fb01efe1907a503ee1f43d49740a6f80a1c60929fa946e1d4b146a2bcd6ee7d8ff67fc8bbbe24d2d077c680467e8aadc64b4348c6fb1a5318cc5babe07809260213dff71f47fc63edc0b5d3215ee0cd6095ee6ca76ee5e1f478c7742f5eeea39f2f63c6e244c49c76f802899f930f37c05930f13ee0194805ec037b926250ea6038dca64d2d4deeb68452b7884fbb05694d181129b8268acaa78c1bcbc607376a1b04e07c6944c1d7ffb1be6e2dd2f07ee9343a4796aac29644bb21d53c68f054fc712c2f8c2a0e7eea5053c603a9dd9307e0267cac9c76f7e02ebd1bc2876bc3a94428e23d6ce8891e15aba37abcfa2cb14c1fba29d16ca7b95e5d7b3a53b2479cfe9478c0b70f9fc05543725ba747396fe112aeb1bda987bbe981e6e3735f50a2dcc87fa306bdc537b3188cef5117a934161def46ffb95e1abe6c531261fdcf71f8203a987b5b1d5314fe84d583c077f4374bc7b0d028d0e10f373f7403c2fd035743cdcf9909341d5850f83e916f1fba0164f9c70f7fbf0be7435fc46b5b16cc879d5b8046ea61b0752298a6f7233dc2c0aaf079bc733f451dd15eb68e1bd58f72347fa64dc06fd23637bae877f02c0ef7ba09975ec26682efa5165d0937ab04cf612d57c0d04ebc3624d7ab02b4d37bdc0aca1e35b78e7cf88f814a56c537e01cf8770fdedd8f2a6f8fa1fb7c3c48dc0f9c9c852645030cfee94cf827e8bbd87b0ddf03ee85b520dea3ea61c23612eeadbe1397b2e878937eccd104b614d7fa1f0f6a417e99014f96cea5be3c7e09be5f8dfa1e31d90dc4a67eeb78fe58cf))))))))) (br 116 (br 92 (k 10 16 0x7c73aa8de8f003ce95d832a34ac7147605630ab4add2437033f84a6f971bd18510b3314d84b256f7e3b038ebf9ce29bd31f10d6e51f50ec7f90b7a89b0ecdab836061128868517f8fc07143a7b998678ce819deb6ed29cc6eef63771f9c77a111b18cc9667246a663fcbe67435117f9cdde0d7d779b0b3bc8cc8cc07f9719f7fb1ad4b351d1f42ccd78cba887f169a91909df36e7c44bfa34ebfe1b3e2a27625fd1acf3979587337a6047980fc81c04e6cab3ce33aec6ed3318df5f3c781ce61d86e3379dfc63e69200d2a4844fe6c5b25c977a25c17f61fd259816ad92f0c258eef88946f3cbb701606b77633c6ae65c2ac4ec694c5892dea872844365fd3a65cea3a375b7b0e816b5b0cc6cda9d41aae7f961c28ad87b5b01ff84b1bf4c6fbffd4363c9d25e5c6ab98dff397ed82411f302cd978a2aa8a731b2f091e4448ea215d6d7afb632f0dbf8fe0b13460ae0d81e393fe600c2756df69fbe5db97e1dada29b5eecb96fa37f362d82c538c64eabb65e1c49510295d9385b8f3fd50ed1fee1bc78dcca8f9958a24b5948f1fcee5b547b3b479ffdf4c0eaf0ff2d650263b92d11e6da0198dd89449f5ffdcde79e0998c768ef2945ecc25d295cd677b312a2dff3319284bb51565e1db32b016aa5e3b1097b3db0bcdb17d5148ca2ddb3cc69e779df8d3e28a61dbfb30edfdd79a539a78aee7b6fb2fcb8711ff41792d7894ffcc28ea5ed7db0fedbaf32b691e2557e73c9edb0fecd27edc7f27c7e7e17acafe8f1fe3b4c291e0bc2bf8789b77bb4ab60afcc7f66dc3ff30a0729b98ecfecd2e5f398c01bb1971add29d46b37571d439ba52f12ade329b6af1ff9a52ac33a53633f32ffa1b371780601ab9e63dde32b06e28968a2722bb0d4ec3b3ff97f781b658a6312ec61d9cbfece8e66d9c03f533aba0888676fd465c38dd9faa51bc0ecffe5e0bc44319a7f2fbc4e16c3b3ffc5a3e9c79fa27cbe9c552ae734f4e37874e3fcf05e4f20999f4f1edc667d92dd3cfce6934e17b8b33be32a9982e97850984ce39552c5725a136982336fd3e736fe49108b791cfce1d0989712d78934bb2ea3fb77fb8a27f0d666e282d1eff5291d944b12c537de0de70968b5e461b96b2954af6fef3c497a09a5a8a4b44bb1f3997be16d8d082d98163a76527d5969547791717dcc60b675e30cb4aa74eab2daf144fe4b1a12cf3874f8e4cee9fa836a2646f1b72610adb39d3e3af7f04caff734b6c8e5b70a32c8a25e589c35a97cb8271d11ed95f3c420bfb1156ce9fa8ddfce9c365e30e22945ffde14c50d7bdd7fd08ef3bd5aa277ff85b3c92feb) (br 95 (br 121 (k 9 15 0x56db14c8a5e578ad1e464795f176cf0a656db1fe5e32e7e1959e8fd845aa651955508ca2dcfda33c2b6d8e77f3c2add66dbf69425cac0a26c58729a9ccad28aad447e7167866ed741c2ad3e3fdb7cb85d5c4ec863c1974906bda73e284c1b34c65af9f149e6e59771eb64f27c5098be32aab36d128ccbd0a284fef2f9c4b04d6e09b9045ec507e832d656906e6fec4f38af9efb24d946e260df195e92f05fa4af1151f5eca1b95e99e46690accbb633978ba8ece972ff6cfacd333f39114d86cbc2f34dd9145f3444362f9645ce846a26259b9b0bcb2dbab68e769d789a379c4633c13297f584259eb9a7fac9b12e1b3443d78af12b30fccab1a21cb26f346fe95834966f748f45ce375d32f9d1c8eceb0bdd65dd01c69dc78d3151f9db94ce2e533c123ccbe7b223dd73f34ea8ac3c9f8b31ece559975e8b2ee3c59af8a7d6966bcad6e782976d1055a5cbc38a4b7bea5c6774db4c68a390bcfa6db946655e7fb3a631b2f59c4408b54b319186ba2bd6625b19b5dcf044a45113455c074b9cf18da94ad2bdd04f3a390dbac13ce3f06d997798279cab1a0abba0ce65ad928de19ccb9bcda34c12566841b1ad68b4cb0e33820450a5ed8a15c9453365a291ad2536258fb445af69250f7eec34f308ddcb08ccdcee897a80fcccc765bda6db81d9cd102b4a134c59620c53dc9c9699b4e3316a40ad2ce509b06d09d8ef16415e9de39b78761dc0e03a1378b399a43cbbf2f4236e4bce25c979c7e2afa979f) (k 10 20 0xfa2274476f98e6cfeb398bb45b283f57d90c3a41fb7c8def3fac4522d16ca826fb2e47b2850822ecc0f0fec66866b1d6ca5d1cb050e3d16e0d01d4d1c0e073f77087da78734d34ede8940e53a781d2cd2183bb3e577e1587db545d10e3eeef59f61df312b9b52b39e8832b6b6fdc9d5a75f897e734323c22e55730743259d9042b71cb8625d7f32b128aad974b0fd684f8336f07d2e334b87a2219fdb75de85628e581d081db425c3d1db3e3efac0fa38c2b1a27f6eb955a11817114204e846f0ecfab71c90cd2fbeb127d867f7d67d9f66b13eddd6e5e0c2fb49f397bb28538b64018961968fc1fbab2ec8bcc6317cb0f8fdc2378f9a04b2c50133c947e372ffb01435feca6196832852cf8bfe8d7609feb3169a65dfe7c827dff08547a4a303c6635d2ec938379c8de8cfc30d31c6b09b97a42dd687ec20e832c32060ee5a825d65667fe912d33bb84764b5d820f0cffd98d34071fa23272ca5c17d10718838c965ff6844bc62f208033e5f7a1f399dcb3992dd818d209d904866b7862f44e68a6fd12cbcecfe1dbce01b8e5fecba48e41cb8a5942f610e268a6703f5d93aa5d473cac5e71333a3896eb31998638832d173993eb1610a9ee9d3fd746933422d19b3aefd30e998e575b9ffb0e9fe34cd630a724ea33f07e8d6660290a5cece85b3b473fa6298b25a0e4b456566378620c325cc23ee1969f4dd9b28fb1d49f49f10d2e7fe732293b2e84071bb3966ec4b6b4cf39dfbd1319cdbbac7469215b47326923993efeb77cc26675dbc632f5219e1ba215d0a7197974684a0dd13aee5a5f90d390b66417b0e8cb75cb48fce09f7bf97042b68e643b113ea9ce861afaa699bd76442215b345d82f61215b3463991858f48ef5ff83e94c625d3184fe8a9935a21f422512e89a2852eba555f998fbb3a698cf445719f7fb0e56551543b6b391856cab97f28b67608bed1738cbfdddc58b6ce6442cf46272fb05e754651ab872ea3f586d42b68e66de1a6df85b42f32e6517efc9e72708a9b4e13ef68b7e16d5b420d0c3f6f70f6f7636fc5463262c33f1fb317173806b2e167d2e630d55fed8e159f66dab86e9f2de15a2d96d01d57097fb40996a2ada1356da194ffd8c21ce7f5a57745181cca7f4b98ab857fb638595dd3352cba2ec197f634e24efb8b9fe8da8404a98df6d56a73597d6958cea61941d396ff38b8e79fe52da4b9ff9cec2ec7708e716d4694ce7ff599e8f4fd3aede00d9b50d39c4ad2dea8cfa497ec30c851378666069e193096f4217e3ebd256758fba2aa7d65663b5d212ae78643316df6882c31c979cb7bea5ccfded9b)) (br 111 (k 10 15 0xbb2dcbbbcbbb496bbd646afbda3b113a77914d2b60b34c70c3276bbee9f96453b1a8d5c535c63f75b8c49d9564bbf79cef01ea9f3386e2f1692c3fb01cf87c329fcff71e2bf399dec9a6e49a4e7650c87cd9273f39e18ec8ccb2f6de68953c663343f6209f920fcb4c6863f38944b72eb2cc359692dff12d93a6c76668f2f4c8aa0afb322f4873cdf04761fbdff154e86477ec4a911dc7661eb86f346ee6679c02d74d9fc22ccd25a8cba7cd8dc4b0e5fd5a955d5f4968cb3cce9f55d4fc90cf066f25a839720b9a4ff8970e593b3337069b87c65d1b9f0959cbaaaa7239c773985a9cfe4e2567e0fddaac18bd0fffdf0d4c488ef7b1a4809e2f7b19ab087ac98ecf309f6e371f1df263208e2ba9fe60efbe2872f12cf87c657ffd92778168e7e281ccc6677ecd81bd2d083f27f60b87c69050c79f4844988d95bc9cfa7441d8a2ae892fd87c745392fdc783648abdbf79f7971aa6d905ecfdeb21aa4dba08fb9335b2f6671b96d50dfed1fef3c6e3389748b79a5e9f6dcbfbc33245bcd1b88d9cbcf9347c376b6ffdc78986ef619aa3e19551f82471bf21d69be2f2cce0d77d91342f9c8364964d82dd0c785f33ce3bd2d91df75b86c7deadc3f1fee4c24cbc6c660e16cdaa178c8efd8dc0e5e25367c4c2c9bc7cf23c7467ec109b96a086caac39fc3a7ac3287d29909b1fde74ce33a3ecb27229bb28ef0b5ec36ef329ff71859e5a1f650de3fbc6b4d1ad2d6b64ecf06e3366199d9718eaa6d93a7b922e67392abd9db2df9fae24e70ecde1e316cec4996b7d675622925b89164c77559435bb65b826faaca17d93d98a939e78dc568eea9bc31bb5ef53d3) (br 87 (k 10 17 0x7583744f83fa5a633ebef924d1b45da67b1e71ccdf17963ece73c38d39a6898b33c9a0f22073fa7a734b4c6bc33495df85696633a349590744ff90f87c098569ef174f8d2b05c17251a0a75702c5cfdd086cc689a2fdfafa215d14fb5f4f3865db25b3c9e5392a4fcce53a5956f274d379249c179e446d7783c5698caae7c4a8a7782927ef33e4411d55878a7f48ef5b1f1a335e4e82e4b9f5c330ace8fcd36c70b7de2b9f15fec38ef6d591725acc5ce27d3bb1a29f9c49b2247458bba4b42699a668a7894adec6f9fa6d0d0db1721b78ec0a6de88bddce1af5b4cd11be4f96f12f58df599f22195d9f07e6b9815f63b3eca2619ecbb0daecff90fa6f1afc9b7172f5cd334ce80596ecf81faf8345c656d3ecde94da6996ef3dde9f08650cdf4d6326994ff9076ca349b6738733b1ab39f6c3a8d20d9ce4887b1a6491c649329ff3a209ccdb2594d31eff9eb3a92de587ac592b5f9652f08b257e64476eaf2078a7fa71deb6689f01ffb4ff72b19465db398e8fcfd3bf07f444f8b3789e0fd5fa355149f36c82319e1d12a95537e929f8e53e56ca3b0fc905f09543b66aa7d943da3d59e3b0fcd22bd582f866ed9a29a764d3b87df9c4adf1224d5bf28ca9a97e876ca7fc9d661758fcd0ea447c5b1f3ecea44b941f9bb6cadf3acd7bc4f6b1182ac8be61fa7ba3b2ccd06ae9956738d6df1df22d337acda7d871d43bbd445dfa75f7828f8a7fb651be9a1e2df911d1f96f3d46d961def8b8fa71303ecab3d659d101743223ea13a02ff76ddfa77e779dfd65d5977e8886a262c86ef9a5d1d3ecc92ba138fd5dbce3caeb3936e2d7e7588dcda83bde27d3ebb7) (br 107 (k 10 16 0x6c288f8fd2f39ee3eefeb04bc37333362fd10ace81bc4e3dcca6da27c362f1bf6070379b3217b3ac97a1d939483b60c38c1e7da4deef59073ac3f9d379d38bfbd646b370e462bf3922af0fb6a8e66c5b0b7d38db5abc1fe7a21c28c88c8e7a673367e58e67c73e9c4fc62cfe16e15e14fe7650f87f38ec9ae67fa71de270d11b3f584d3f85640e5f57f3907d939af99b3b3c0dd185136dcaa95de199b370dae8ef1f97eaa53fd626104dd18559ab71a606ea0db547235698fc6d6ad3c29416876dd9c63394cfc95087911b9481daf9848872c83e74a1de7af0bd3ec6ca0eb2df4c733e578dcdf1a947ee8af5f9f5976356af2f0f9af9e3398645a19af27277623b89ccb9543a53f9cdcf1ccefdc655910e8b9619610e199f105bedc1d28fa37904f99f73648ac9ab231accca798cc67ccdf4e634b194833c192f19f248d9d192f1da1b98e67d987ee54b3e6c0c1f362f3267e736f3c3e41cb8a3cb84e08fd65399d8718b5f615effa5ce56a614e1c9bfebbc0e2d82cbc03e2d5a3ec1f176fce7c336528c77cb3e7d96cc9b0c89fdfab3707db9b9a144f8fb33be1ccfcb336507f57fe07db89189193f248d9d5b25c9177de5e08e7cdcde26f3f6f28b2f45f3336ad0a2d04d9f75b7b285177bd42f309b17d2924c26d94fff9f5cc6cfae69fd6ce72b0281151259e590df793428a7fb1dcf3a77828efe65e879f224b3285eb78dfd8cffe1415a5d1fbe8cce669a0e1b28a792c73bc15ab0a43fd8761ddf1c2b19d7c1fec0f1e3c1aab194ce67b791cdc1148ec6e38723f7d728d59599b9904a24b1c0cff4e77ade77cf1f01cf83e2d29fbe18dccc6e41779f8e4f0fb3246c87e9c77b36f9fe0fcbef864f3fc4b23653e25a5d74efbf9874e9e79cc5274f5b6ab16cecef78ecf872f13d29641b8db21466b3f6645d4e5f607ff122cd0ddf78ca374b1792f08df9c1258bdcccfbc6e2f33730e7cde8e9) (br 123 (br 90 (k 10 14 0xef174b16cbe49967c673e1f9677a581def17499f8624ffbc7c073f84191fff07007fe6e50e8ffbe1d50ff1bccef03ffc305b5116fffbc2df7bfcfc9ea671d0cf38e8b834a32c3b5f3325873ff7a24f63318183e460dce6425a6fd32137ec88cfd6ef96f192919fafd250676f13f26e12692d41679c24dde2c649799f652492617e6490ff32687f9889d16cc85bbd0c92e12f4826d7c3fcc1724a15ecdcffe17ccf39fe2e331456f18c2a1ffe7030effc5e91992de493bffcf343bf8cb12896273616d44975667119de89fef2b033dea21944e24ef99d9544ce159b0adf727fc5c2e8704fde1270344f7c2d839df0732bbd46586e0f3c495e9ba8927ffbe6904bb8856ea5b969a19c10ca0f5586684de6aab1f5a495b2fa5b2937fc3e3bad6e520a5a4ad94f7c98926461326792ca1b0ae4ff8b9feb1cc1c0e4682b6507778dfd41398c6dd3bc147cd95dfd4ad446577a5128eb1e0d5581cef4b5ca32bbc0cf9cd3436e64d73113a10709beb0ecbe561057cac7e253eeee1ce0fffd38ddd39246367ea49ba3789c01e5f4fd44425ba73bd46893d40eb6158ef9b27ac6e670374f46a255490af99cc444d93d6579da4926e9cd27ae70537fd398e687ff39822516e4d2d870dc1fa74deb00c61fbd39d4a5e9256cf23f2bcd163667f8700ffff5a6733371f8dd6eb97a7e39c17901efdd99e48fb6e0e931e0c5fa4bffeb476666e3f1bb456eb955580d2e25bea0dc5cb399bf90b684ffce357cd5e6617245c218d964b92ff16c3f4a2d8952ec7d64c332b19e198c17cccfa819fdb) (k 10 17 0x1b84a225e8226c036ea221bca8928d1b929f0b1cd0d44bdff02fe8dcf918830c117f8faf8c9c82a296f3ce06d47bcce94fb3ed447dbf5946eb1df246ed3f139d468db6e374d06f6a2714e5f763081cddad51a9401d83aad57e1b92a20d1267895fff7d64f2ac906c30686c37ffef44cdd0aa7c6ab684fa1b759c3655057db72f4aa6ffc4bfd064eab2caadd2e1a9bc35b2f492df39f05b6ff46e2fdbbb6757155b8a74b763cb75b24e73f3c3eee89cec1b13fd28d44cffe437f84bc9ea7fbc73d586c3774ed9897217904e1b741f90d6ddb74bb63bc4c6cd44a12cf898dfaada1029974a3adb0be2609b53fc864f7a5cdb1b9b6199d1a89f78de272886ffc6e36e874cb8959b286727d46e0fc9af8987c3effef939fac6633d575930d8cf395433ce77ef0811edf91b6a0973e741f7f999686432ff3f04673bdf24661f321f25db0f99d286ab1b4de7ccc106cab7a3f9ffc5b156fb12e14963ea7199def87a22a857dba9485fa5fafd0b72cecf8e67351ea1aadba9f9e0889676dc3b13cea20991dc23d4f8ec3b3bab758279fffbcdb1d9f7589739995df74edb81f90fd85b2fd5c39d2f4fae2512bc9f3e946eb1b399f8aedc73df6739874a09b38047a898767cb9f4ef792c5fbb6e3abc4c33c8276d529fe9c28c920d79976a49350e0387f8de1fab500b5160c3bce0fff0c65cba65440335ff93de671cc1bd2c3f56a10a5ccbf3398b61e3249c167316837045b960b7de164bcf27e8167602cd83b53bc6ad5667f89bc935c1682d2f0ea8ffe602f983b525c31b8a4fde1677bff3c9ea7f44f277af4de18bf2fe59bb567c793e1ba59f8604c74fc95b4273075de7e587dba5c108df96632bcb73bc74e3b97329f978c37c6573ffbc43968970de68b2def3044affef3eec7061f98b0fc8209f7ead7c41d5b31a24b079e72b53)) (k 10 17 0x36eb937a9b4bec2784d801e1d3e474eef6de90da9df97ed316ca701f917ffe6cf22ff5da4266c44e9357e1e30df6f3a207d4cf7d26c3ed26903f256104fb7d4c1f2b7de9e9d98bf74ea6d2057d3a9b4ad83e4d53a99374ba71bc3e6a4fbf17e33732b5369e9d7c384df0d3f4c0a3e0187f0fd836c6ef7de90fbbdfea60fcef5bd787a229b4acae9ae69c3f7d39740feebc8e9f9b799bd8b4f104dbce303f3e7badf7a99d3835d3c10f97ffcca0fc5f912df7e92bce2886c69a4649bf5de5943c643351a22bc6a60b8a33407a67713bb1e929858d45933f104e394655a11426b8532b651afa2183197de19f65b40989c7deb84fe24309d9efce67613503959d63c7399fecd5875c7de1d3d38de74e7d8af38bf8ee675fd91100c4315bd80f3857d38d3a714d7ee9d2e692985a3856d709e751827b9a98669f609f7e739f4e15d9935ee86ad269befb6b6468a7d904d0fbf3ba70adb6e9da7e273ac2bce730fdecd4cec3d38dba298acf8dd0b609859a4271da7ea265db4132ab4e15fd9112cb0bdc2b099a70bdba72cb50a69f54c242f6e9d4e7bac9a4a7a2dfea4f6909818df27da6b68df2bf720b6bbcfbdb860ad7270cc0c6aef9082efd1861303576095e71e50da5776c63536927dd2bbf1a8a6ba5607bfe9dd86524ef26b47a887a2649ad19276ad0945624f7e8a98fb09f5b6893d7bc3205cad93d76f5fe20679a136db527a8d0a7a29e689d8edec39cf2b170cf449c864ae2f9782129ccca7958fb3257cfd1650ce49561897ac9287a7de0cbb3fb553a15becc8ca3a3dd59fb7742a9476f1c9d6da55dbf89258423336a344132bae884a34ca68abe095a99a208f4648c7f10d0efe20fc6cde563b2580f459411b9fc48e1f9d8ddbd20aea6567593cac15919a2cdef978230e889464f79e56ca7d9cd93825c33eaedddf21eee6ca0f75de0a6e7a6695df7651779872b0e7e6790f4eddf93bb397e0b679e34ceece5605e390570c339c2be66bed0d18667badeff881db4692b2fe7823deec6d1bd8b0afdcef872c2e534876d0ab2df7c92bd240300e49ee872f75a1110fbc4bf70eda3799568f206736b97299c970c1599e704e6c21cd7da34321929e89ef3ccee7044a09becc8a7a2677b98defce7b293c555309e1730e7333157461f7dd360ac6d9a730fd4639a372d042b1ab0f7eec2bf2a62fd2894dbea4179f783ae50bf1f97d2ba987caab105b65647bf0981e936a5bec08fcd5c22884755a9deea27ae2a9d2083a98cf54674dabb65f871ccad857ecb3c6b898cdaf7dde9cfb7))))))) (br 121 (br 125 (br 87 (k 9 14 0x9889f5b98cf1ba68b2dc282584c6de78d39ebad75beb0ddd6143ddbb0cd0673b5b84ec6ecac372b0dcafe935d6146e07616e56312fd9fa41393c4fcb66f74344f7df6eebfb37db4df310e293a8beb1b775cfd7910966f3718ae4f734d8ac2d631cd33763319e37d021b8c9d2851bfd8b66f3ee811cefb273983ac98b59b6acf3ac6e77b7ef5ce92d1865accdc3377b46e1c0e6ec4370e620b18cf34d3ce8ca631dd62acf7d2913dbe318b08b751308c4353dbbbdbae1591c036eca376223cf7d12edc3e93e055c2a75c6d1a0efa2398730ed346c8b6c6787218ab8570e0275b3146385ac62d882373330e3303146d25acf453496b480422cf9b7c66d25a15a6b59b6a8564ddab262ce78d3c0b35700598cede6900b300b59b65e2cda9aa7080467b5bbbb9) (k 10 18 0x63531b6e7ec7b99cf123a29e231a2770477b59dc8cc9e3f244d8cdee8eed4c36761b34679183f3b3465acf495972489a2db6d9e46e60d17745360b36a18b69fcd7313eafb88a76b866aa2d4f29823abafb4ca6f086eda09ff271a5134ff80230f3b9ff0383a919ea66f9d73dcc096401e8a6b31accf9dc889a64f27efb4438053d2cd8d570680eb6cba881aac46382adea23e8d0289ceeb81a69b2e11c8a8cf533e9fe745191d206870343b37309e563d5393428cced9b9ea06b323b5c07ac3451e7b2723d92c8de1593fa98c6f82118a7c6343a907598ce08e6cf6833358d37fad2d87105b598191dcc25c18ee66fb47337c610d79bb0f58d585f4a669dd73986c1baa6b231ba6b38248a7b9857538e73de204719d661ee46611b7198d9eedc2923338f044f1479cb13d4535bed1233b98d1dec337353dc8f64753a913c35aca4cce875302b336e7b99c71a9b8d59cd82118f5949a4f7d88cd1b9661193d9c70fa4fc53566a8e005ee784c9a45b727abd26456b02b6cd7693fab3561108e7dae29d43f088531cf55ee40e4df14f17187cc73d7209abb58713fe93c1bc23f7a8939e0fc446d47d59167c1ca4585ced5dbf308b0988ba4e66a77561ab9a3eac6a0bf39dee4130d0d7538c22c26d60eef8d8a045a9e381b3f7e08736be87e0de2b8b8ec5168889d4ae2ef9388ee223f1a58ca27cae45cf13d5c4db918572d8b82f147d3ef58a058084d5c449dc9a2208c5135c19ccf55ee4630d3760572c189e2eb65ca78b78c455c3cd228837847ecf004e531ad84f394b78c4409ad8babb7b22e43bb9bbfe079b81e6ea607816dc09266e359e35379ae6699ab1aceeb6eee55c6a6e37737b94e6d6136e5ae4dd3ab27b4c3dd9fc2c482624d6ac1f5c8a0d89f8a2c1fdd23b3e9b3af6c0f0a11cdfd9e041e98addc841766ab21e6629fac0d3114b6b0a7496673d4c75bed9436820f75cf0229c53e9814a7e67d80a29b08f6628933336e5f3023988b19f72ae03a9b4809a43baff626d947730a398ecb00ac9a878d5a628a2c7eb319ac349a34fe3c1673fa984c3f6078a6de655319e0ecd2e7980f54d91ce6418f2cce7a993c336b35f420cf8e35339b146b1bc3a473da1ab378496d6690484d4c63eb9f124b758359f8e4b0e2587f72780607ba4d533ecd6609fe2eb3348cda7461ed2c2c7b379ca7f08c201666ceb00b3d33dd3b82bf74229b6dd0e3475fd86bd647973c338e1ac27c8e4d3a0e352130ae4f2f5c7db30c32cdf583811cc9f1cf847827d987c3a98900803d27c2b0fcfb030827cf456a61365a7f480b302b6d646db19faa3319e1472b1abef5c3a736d9fd2032dd98cae6b94d4451ed9f3dcd58415e31ab0ed8613f34f72b4be918466f7df1a049133122153d4433829665da384f9641fe3058d539dc395262b24cd2567e38688d22c209f2bf77308b09a45d19fc37425bee6656331d02edba5)) (br 87 (br 94 (k 9 14 0x1e449a0f3c06ae22fd8b0601ab8ead88722e164d61cb15b0d6c45fb06ce355c26e305c9b8c6fb236c97d72c87eaddfc9a6973b78d3ce1de7d40467aab0bb4ce9fe13acc669a4e919adfbc9e67e63319def5dcd7c08ccd74fce27afc7022fe11b4caad322118e96fd33cce49c9e37331bceea72f8b41735a19b641adec47ae471581222158e8d67a2346c9a5fe3fb4d2e226f34914f27af8423598a2293d96b332be61e28d34e40463b4fbc8f6628b2db8d9cdaaf698e33d3172c8b3a63b4c8e1dac476e07ea04ab91dbbf85669f786b2b0e27ab97e678c0c5e6279fdbcd1d6738f142da2b5e10f6dbd6618e9adc4f8e275e59b466db1c668a27afab871b602cc2933db1c33db346668aba2871b64f02cc66db1c66db341fd9aba287b7a108e855588fae9e45c675a01269984ed17398f49e6b67a627b5d711b84cde3334c12cc3c5244576b0937c580247db49ccc338e25fdb965866962911170e81bdce55ac3378c2c1a90c2a5833699a736f5b07bab676116d9edffe09f869ab2699e8a3cde0f4cd8319adb3dbe2d90aefe689bed1cc7628d6b455d99cc6fb589649ec4661bc5e60452733c59ff6c715474eb4ae3f99d914a78c1bfb10d5b3d105db36fcda25db433d33a9c9b4da3acc449a4d4e4698e229127ac83a68961d3445f6cc0167a7149126e9fff7bb) (br 79 (k 8 13 0x601bb0e69b2dbf533923344f8e48cdef0a4755571e7878a39a6b709e1dac079e8fcc35846f4db844bb79b14098e379a23c5e61d4171fbc6e121dae586784db14650702ed9645ef76263723944d6d35b1b4be4f25adf347bcf5f473ad0ee9adbb1a735d63ae593ede1c2ab04b39960d7396add6cf6fda1564f5393645a7df144b27870265af4376c5051db148ebd96dfaeb8beef6d1cc67a26b0e342b41e681d086b12395738cc68e997ad122e69df1daf08e0cce514ae0e5ce5faf57108b8a0fd35ee50e4030aae784c5b750eb88aacae4fdb35d3c391d965b5b7186bcc3a25e91e5b701fc5da664f0fe398b48afaab19f6815a384656e063be28cc66b8e1d31dea71bbed1d949169816cf455dddd) (br 84 (k 9 16 0x4d7303a519aff4457f31be892fd3a821ff319a67dba210cb0452efc9aeb672ca1407359db286b0ecfa3f63d6a938287ad0e3bd3e721a32314d396688ab67313ecc52f4dd96f0f24e3b68af405d9bbd331671ac7694776f0e8435d33107af03a699fa28bf5cf19b4cb3f433778c2bcdd4e3172d7e94ab0dd9e315fcfe958ec8b8fbc081d9f9defbaf3399dfc4b9ba6140e9adce66e0ab75b31de9f78efed4e09cb60389d8334f6c9a04f3795eeb60f38c3374c2a50ce2e39871b14c4259a96cf840e0792739d79de0fd6dc313ad699a78b1859b3dbddcfba1f76c3b4c0f3c762ad7e71a21afa6ff634495b94b73c3ed0ec279ca49ce9f896ca12bc1c76dd89f605c2593826acfce35a3ffeea896855f3f4d7c116d34230e9f7862e4412c5adf5649cc24ad12cbab3a589433e689685db84b969ab7b24b738ef8a049cd64b2f0f5eb8d3079e06bcf6b6f2cd7149dafed3c3f58779dd635abcbadc39582afec762b1bfdb28ecfb8b8c12af1774dd99fabcaf761e7b3318c7ffa65eb1f598cab39803766b139b958c37a62753ad270c4abbadcea267cd13) (k 10 17 0x12bfbe81b8bb130b14b4c0e41369bbd703de0ed281db0955595c02d3bd1a84e3b445ea3b4d66bcbd155dc7cfcb3a3145d59bd4768b71d876aacafeec6780bcb0730bb6ab116de7783dd039dedcee05cee78113e2832bbd645c482f865c700dae0b3bd4e6d9154e332394725e125a0e61db7881d4ed56076d9b6cc0ff6779e7d4f3e8968bcfba5d63757f0b3436ee8fb3748fe0429146e8b8c6ec29496d71956628b84bce4c58b5dcf5f0d1c26f7417d674cf8a3bf484c0a3332b768dd76566b8febb3433f6b97dbdd4b155ae67fa73e28b89e4d0b14453fcd6ea212dbadcd735eee14a1fc269bc2860c5c65096e59e4f27cde0bb5edf640de7fb9981008289f7bb5bce3e8045caedc24094de278bb4ddcb2c0196c206cb6f65284b2c9e07df27eb8d0176d9688e5b77f3683438c5cf67225154099f89cf27ebcb02e0ef3cfbd7b7c51b5297a19e7ed170d8a7d0b9f59ccd2b7ba03ef89c83cf6b89a67f3dfc7f1fd947f9f2c0501db2c896d9d2033d2892784cb2944f18ec89f512df74b2c4d4e59f83b5dfc7783cf04f5eeb70d74b2f0832810a6bf78c2ce265d23006bd9cf8ac9cef0515fb40bd79ae58daa20517cf3c024d250a2f5643b89626d64b3c49ae0177b593c69cf136bc52cb5d2e12e8139ad7174ee2fa19ccb755d0e678b89e26d704daf149f75ac8a3060b898db3f5e5a8817dac2b2ea37c1e7dd4add6fac6bb7309d5b8133f4a52c9881becb5dbbf8699ecc05b39cea2df7860e7bbc16cb78a1fe688a56cc30e99bd67a2fdfc9e0c57f27e5b9eff9f87f5debff2fcc5340b4867e714e9fd7aebe7d183674a15aeb11fc6a944809d9ea75597f129aeeb71f7b5d62b39b5d49c6f767c50e671ce5a249aeb097dcadb824ce1b5bcfebf834e46b73cfc0afa9ab7090e7d9a6ce0f3e28e7a6ce0e4f05f38384b3f9c512b4f093c0b2b3ddccd61dd6dee80bfa6fac85779be62d9f82e68b2958517383295b7f72e879fa43adb83ef8df98076e57344c3ac5cf7dfda26d51b5b85ed985b46e17de691c1bea53ae289708df0e619a6deb6e674d133f5e5835c2d57bc6edb690b341b81851beb84c0925db3317fb65b156dfdcc4fb350e0518363b2ef3bc16ee7da19cafc0b645a07427b8d438ccf71692c2f3dd1acce145b5d6e261ae377e92b1982b44350ecfae0767ba19b6c9385a4d0742bf2fcfe4debedf04edd717b2d7eb3a4d21452fb8be289d69b45f38cf4eeb0637452b8ce5eeb7de1ca19a545438e7bb91)))) (br 127 (br 95 (k 9 16 0x17cbc1eadd93a2c9acd0acafaa579d5f2317d346b8fcc5f732cb9a3b5829235f73d1da26ebbecbad1ce6becab09829768b66bc1e8722ac6d1717ed905142b2eed2f2e8e4ec185f2f23ed02b44dbd3cd7104635daa42ad5e756ee4e61d0a5df3da2b0da2d2176051d6a69e734763448bda1ca22cbc1162d2123229daf4879af9cd04ec56a2b5c73fab0ab351953d7c8e16d5c573eedac0eef287fa87393b6f2de85744f5b3562acfcd762deea1dc1d6ae73f1711fff49c106b43bf3976be5e07c84348b4b57c57416bb4d21dafa3cff718cc73c5c053a9eb7643c42822b9487d72b6ec1f57416b10afc758a393874cfd5f3d6c9a416b2ebb3e466f83f0515ac575d77ee278fade8413f1feafa358c18fe8abf303f1dc706696adf22e096f26a0df87fab586b699a1d0f24c082ac07ec2ac04b7adcfdf425e1c10a0af85579b47522fb887215df429ee1fe52c8455c9caebe8e84b35f8e78fc3e086bde2d33c8edb2f67a2fd2bf318e78d43db744e6ea22f5bd1757e09782e4e3797b163e15aaf65de731af4c7be2e3141187e9f826395f4cef757823b18c4fc5f03efab48c76dff708be617cdf9a458be4f0f8cbee8175737c465e24c7dc9e32f41ce7945f7a456bea63358f285fe95c22d261bf1cd05ebecb7) (br 101 (k 9 14 0x3a85307878277bb0be5ee6731dd58753c39eedce6730bceeac4d1565b42bd0e6e5ee7ea11b985b3bab16c3822e788e43ba79bddbf7c50b6a30bcbdf70f1043915e3797af5b82f6e1a28dee728c2f7b8785f233df7dbe39e472f59c1e8c2fcf9101cdd9e78783063504382f9185f3ee57defcf6f8f485b82610f171278bf09a22f839c9a03a6917be1171c5586555f28be39719be5f3dbf7fd05faf33a6853a05ebe8e1c8f9c762f7787e93441a4617d1c5d07686777f106c5e668aa99c5cef085fda0f309a5dcd2fb9ff1b869dca9c6733c6ec3aff10681d0c523afc8bcc3b8d1789ae74654d1cde3a2065e9150914695e5fc25e81e3505ee52fdcc3bcf0e42dab5143447d782a21ce8d5f14daaa342aaf88f4609a29ae6df1914dc68c537030781e67823389b706c52ac821a97e08bf17aac847e07720a18e15fab1830f4385d9f) (k 10 16 0x35d35a97c6ace83c5fce078219ebf9c48b8d62f8b8f7d3339f0cf3d4c4e32f4242ea2b633af47ec6dcb207846b2dc4f5fce2e074d6b81d4d4473074227b7b22f9cc09cc1cbea79f1fd07ff35781e1f38d3fd7257e70081e4d29f31a4b669b4d1cfdffa1d0875ab03c536a6901df0ed65c8dad53fbcaf3491fd24caf3ec98e4f9db978d4672f5f0273639a27d0389cd3397f7811afa3eac1d49ee35b28d415e6b0b4efbe6bde1cbc091c6ae6846be748f9c0df3453c70480af87d706838ef5f47d73681f91b6c885117c77cb46d2a669de0e4346bf79f36822cd646d335a8be1cbee4376b670aed607471111dbfb8dc23b4471f6e263b91c1c3b8675f6dd735d49eedace3e4737133d710d4be1e1ac2dbb3805e79e04dad10bfb40b3f3ee43182e873af972cf1f5c7e07109f671a5eb564eec60fb1ffdc8797b9c9e498793cfb021d6e9df1f68c7cb90eecebe1c1bcbf0f83bed1103beac69a313447bccb9f1ec3b8043d9f536b0ed4bfac112601af520ded64dd26d5797b347a11b6c16a14da48b09a78f40a13264fafb23587b8e17afe928ce6062fe9532bc93e629b68a31f53699ad45c546af14a15f3bab11f3f0efcbb44be74239fae1adccaca339959d3a96ce79fcf5317c849e464f8fa4f7179ccad3ca35718cbd7a29cf75b6bef021c05fa50e2c4ff293c0ab864e032f0174dce781f2f3a17c491db6be7eb82b1f9cc2f3c5f2fd3d7394607ed6f731b5c0b48028e4d6aa47d33fbc1a934be7f48fc736d5108ea9cd4c0b17f387e3e99fd5b95e27c72f896934c739a2b2fa3339cc3b813f96c8c9ce6d746ae07e119e69874be2f9a6938733ec83ace408b4cf1f8be348c058a6115279ef652707069ea9c9e74ff5fe61581d6b6a34cfdecd3387ef57cbfa9ccd4538ae44e7a60d275acd0faf57cbc5795e4754e62fd79d0fe99fdf7314db593eefcb314ffb909eb7146901ffbf0e45074a65eb68e298f65fd27b8bc383c522f02a991cf65fd273178707dbd0803c3b81949222f29b95b1841cdf4984dee7177e7c2f0283c09ee0109cbd6c5b16cf80f5b422106b4d953c0dbc021a27babb91e50160cd30ac0ae4b7cf5b0f02e5c80ab7cb9ec8dc0f05e82d6dc5203e697ad9a20e6e474d7078bb90141ec182f0f075b3ca0584d8b6b6e06fd5cb901302d62b49f673ab9ee73903c5a1eda26e9c83ee42f4f1af9c8e5021adee021d6cf0f08d7e795adb89ab8ee505ed78e42f0184c0a3a5fd79c9cd727a98f60a269c86ea6d7f713c4c3cfad8ae5c839786db907fc5845f9d692f5c41dc62f31ade6a1787d7008d6d107ed149db95b0a45f72538579b884ceeac1f5cf8d791699b44c1ade9fade3797e7ff3ed720e5c89e46f70eb60773268acbc236d4e5ee7c358987ede2f7bb))) (br 111 (br 95 (k 10 16 0x33827aa648ed035714b290699adaf1aad4eb3d06aec38cda47bd60bfae703b60d84c3b360d90bb3ad99a226d1d5acd967445d20201c887734eb71cec9cc089272196964f4c586d64ec50ef59a109e9a9646ba54cc58d649c4a3684e9e5751f529956c36e79702be250de5e3e70f45e650d6a86c4dd54876b27a33d5756a945f0976ad7cdbdc14b289bde3810f00738df7cce8a19d2819319c0a2cb365e9ba086cde5835d39c46be5e3287a0f65b9ce9547ba4794ca743dd24737ac280e8e14fa5981238f129c3ed0ed2cd8a70f2210a5ef92cbc67632f2ca5839b910941c11e2e59b0936e0e4649e72fcbf580fbe1b3397f596f75688ed9d4ecc119d8712c8cecded3a1b81d977cf8333c983a51099ec89bd2cb76127d6dc77a61acdfa9d72c39781337e4d5e965e4a6724cef1b71babc6e1d2fe9b0ffb369984406d239ceb9d00ecffe66eb3b1414e7598230b1c6e76961d0e358fb4966d5bcdaaf07c66fafecd1733d1483a2bb336e6a7258d8be3be5077cbfe1b525e06e496ce3bd3338ecca1f1c6fe98353fc7d68e3acdf19cc226e4607c70bceb96886098d37d9cfd64ceb2ce74de4bae531c9ce5bcac1ade147399eb956fea370860e7198df6f5e30e8971db805e5c7da3291f59d65f4d0d9b93446ce7fb14794459c9173966f9d7b7187696ae69c7f626fce19c992ddab8dd9c93ebc75447966e17896b958f3f56a15667aa3ac1f1c651b73cff407c73985f279fa8936d127d63b5f3ad96b6ccff61d72f9cf2b6a397d26477773cd5c0cf) (br 83 (k 10 15 0x1d0719350a381b643e051cbdf2c1f64e2f85839c6987998ec6d1cfa72cbc2339b72d064c5f0e3bc3dd8c61cb39c6747933bc39de7293ddeaf2c960e8f07ab520ac9d860f6c7e5926330ee3bc3dde98b235a6bde1e77a09f8e08e4934b3baa16c8eccc7c0fea858207c28ffbf39e92c173b41ce4b2399447265ead9ce143acd19c78223cbda67470e7e284b37d64137e59dc7097e57539a3d9ceef7d842ce8e45f1f8670639f8a19e703dd7de758832e39f1d71d9fecf41b1dcbdeb891c6cf9dec593d14393caeffa1b779f13facf28eb3deffa72cbc2453b2cb06477506f367cef03f5450f7deef3922ea45073e7d8fa5e5b5d205029b699d496b69b3e7d885833997fe8f75f17c6b35082c7520b0ed9f1cf8b938d9d9631a39f1e3f62ce31d4fb1bed5a4b418f26319d1467d4da872c9641b071904f8bd967631d90fcbead4a3751eebe8e148e3ad729e560eccf8afbcfae0db96163de649a289edb7dcb0b363ebec6ac33e58fb57cf831c66fa742136bddd9b04f4e59c10c1ae25b7627fc47b336ab971c3cdb7781a153d08be2dabcc23d6b39616068397d965227cba3426c6633363bf692ddefbf7331f86a57e1daf79f1fac4b6b7b82eb65acfd056cbfb2616760de473b665182cecbfbca30fb472c2c7d96831c330f77f61c1b45f285ef2b065901e0b75cbf2bafd0ce8c33b233a360ca3fbf63ae5a4b48f5eccfb0d9dd78be8fafee65c170df47ce784b4d86f2b95f4bc39f97e8bcb02e3f17c10cce519707f940e65cdeefbf381) (k 10 17 0xeb4d08cb6be11870844fc7c69cd5e0e11004bc4981e60bafa1ce2683899442f644e42167a667e6778df7d664d5e1f14738b2351bd59bcd17f3863d10a57da9f7d873bae038b6dad4558df3270bdae6853a33372ce71d6cb7e4c6ebf3d4c9e4d073a9129244231e9def35617e73283d9a4f8fde11b3a3873fa40a9e2fb38cbf60cf9e79eae05946538afeb9f1fbc091c0bd7c36cce98ca7530e2f8e6be045fb21b75bec0d36743ab8916998403f939d63a9cbed99b00bacd583bac057cbc01d51a7564c8eebf3fbee628a22f5644546475ca8d8db8c6dfe3de1083bdbcc734626fd24f17dcf79f06ac84f331759f2e75708e221ee7ef19e6b445f2f3e0d4397dc8ce172f025c80ef6f519fd7ff17c299f0e1ae7c38d36c57ef1163a88bc48a78b93c2f1c34fe6b442e012f668739b6ef22a889eeb1f4535e4e3b581fb4bdc1c8c1f9e931ae7c07e96bcf138f1ddb91c1ecd07e671c447591a3b71b7a453d133f05a4d1678261f86ebe7b3d6081b17cb4d7db842f1a7ecdfd0f49e266bb0be8f4cb80b9ed7820e26ce4b9350cb3c4cdad9460d78ea2ce547046b9d35ca7530e0a31e7853c753db14fb06ee46517819bc7d81fa5ca787a130dcd9b65e066f0bc026d0ad867479ea627afa391ec8743dc99c2fb928ccbf67319f9b55cf03155c8e1b0d858a73ae7c702118f51f48610bb3362b8058939b75cf03b993c057caa37d65f73de26919ee9a162cf5a6b9e7015d7de57c1591b9f6af83bf1c0e0a3e031443f3301739785ed44766fa7a4d1789f78939a73ce0ff38f3d4c07fc4a2457d89c511b8bda8f517bc488ec51e8c9c15440713452ffa1785f3c4df05de0ea27f484df041cf9f49a141970e8e4f7277c56cbcf9d7d86fee16c8c1734730bdacd2fe717dbe29cbedfcbc79fae670732896e7339ce3c991d9dd6173c238be709cdb4f5b23fdd70db0ff4840eef0b069ccae2e2bf78e7260ff739781eb2c09384f13016e7280789b70b8cb33c1f8cde4b0d81f2c09cd1b1113e10e503cd22387fc023334cf6e910044e746e334e5f62783b4ea88dcc502716ede04378b71411ef01e13adeb684c23fd8bc2220982702b66d4863477b82fa7e50f25a2de99d045fe963642074de2fec0f0ee98cdce39e90474739ebe7327b38f16e49eef076781fde26592c88a58ef6601bbeae73d0386b3a14114b679f154cb90503c8acca7bc9604f2fca7fa2f79791c2fcefb650355cbe71c1e7c5b79c36ef6f3c0abbb))) (br 123 (br 92 (k 10 17 0x1cc166d87962b59dee2dfa86ec7460df5843b61f1c8fa838c3eede5cfb8c0e356e5d690b3fdd198cdcb0ad6e25c210f2d9fe9544b87c7d5292c821a76c3cb1bb5c426e4bce1c4ffa8ce6d99dd43977c98859c38073d6e46bdb7d9cb2d5c35a6b571ac69fbed19d6a4e58a222f493070f65c0e505ae32ff6db0e27fd40df1cee42ce370b3ec39f67d8737eb2d5c6b0454c51e560cdc059581ff6c621631cb378db0f06581cb37cb03c1ce9468c6dc5b03e301d6cea37f79de4983f50d57960d0ac4256cdf2c1089f897fb2c5236d2f37b19b01e596d8fa9d7de37a51d60d9697630c1a58d570386d69b1ab53bae658dfdf144e12c52b61fbc0f03c381c7438333c67b84f3787cb03c653184e1ca8aad6f06639be5f940b05595a787877980f9e07fd87bf04bad8767ef4a74fc6dbecee2c379684c8a2234dad07a1960776c663a0bb904e9bfee5f946e25b7f6c0ffb0e35a6fcefc139b81d9d282739c525e727b972270efdc938dc4fbd5dd877cc5f6985f8a77bbe77214694d8ef4c3c9dc6b2545d33bd8cef455b04f466fac6382633184f3bb59d8a3751bc42cb8d6af35c70409d6dded81b04ef8a77727d03c44bf60c6ba3fb0e51946ae518be77fb945f073bf2f78fa37f5cffe32fb6079b8519b6cf197db03c28d30944edb0f2cdd5a9709f2f6c934f34b995adf2e04f4c1c65294eecb9b1a4ad0adfac278737ea3733f4999e993c3cb17df62b27cee6c3f1893bd01e3ace59a63a4b4cc675fd66dcc06f6b12f2fec33cb96cd6256997b61d0831f4fcdbc58718b0ece508d30f1d36c3cb055a787bf76755a28ae31849c6f45963394231b48726e6cbd1a77a1e759ae5fa8afc59976303d5e598c859c8cb8df1e2cd81c9b83f59e31bab3db195a4da66d21e3ff4e5c6677ef38521cce6a369ebe67294feb0af5fe7274d37d949c03ab8cd36707ea1b0e8752cc18e5acc4bfb6b9cfb3333f7faf9b3ec52ea970fb476963b3acbda0f1c75eccbd15dd65aff3b97f) (br 94 (k 9 16 0x2de26c1f2bb3bcaf74d20e875f0eb37583e522727e7e25c2ed7f35cce04e2d0fb43583b3847681574ed048c1fe99aebff01477192ef44b3e696d1d7f0d66f8c97ab1fef71279c9c7f04e379463e7f6b0ff2cda7f1bdbc7725a09d7ae3559ec339bca67413b1f5871107439a60fd6368eb5b3cd1ac357fffa80f2ee719e9bb1a72cf9e5673ac1e6cec0baf8d8d66ddffc23fb4cff33361d6ff27e521c55d7333a9fc3fd5ffeb053fe7f1bcea7f259b6b1deedbed6a17ee977ff0fd95e2f86ff99c69ce0c9faebc9bc37af9a9bff820dc2cf81600c2cff59636af92f989adc5f579b730b66c57756f5e0fca1222ffded6d9b25b6f9e7e1af3086bcdffbf9fe96691adab7b11cd15cfe77fff376561d8ff2c962eedbbddb3e625b3d302c967c789a754966b531f6ecea7cfb7314d7bf9d660aed6a715d983e2dabbb4b15dadec3c3875513f8fe14b060f5b08bb8208b48f61e693487cb0edec3e337f3ad61e6df8d5b9987399cadd6be3566ae6746ba669ab0eb6b5fff08e5938967748ff64e4fd2be67cc66ebd33fc7d7a1d06f5f6b3b9bde3507f4b5623996be2bc6bfb23eb28c1faa143effd208d7ccfaf381d1add3fe613ebe691199b52fc22ee6c11ada4571afac9387e8caad33c5739abde257d5691a4d6f3037cb5e759904cfc37b4bb1ec66636a75ae6806a59f13b5a12e747dac138fe9531ac1a35cb7b09757beea8d6748fac3c5) (br 90 (k 10 17 0x36ce53ac4637e73afec2fe773ea3f9d894cffe37825f2cb394ff39a5fa17f39b6af2ff3ea56351ab9ff937bc35eb27fd87131b8fe4b3e1c3b6e562f9f61c3c076b4d66df8cc651757e0e71767877445ffb0f145781f7e7f95a29b228715e962ec55f3635379a0defb75046fd1439d005efcb579b1fc16dc9a1f0f0e26038d2eb7228ac1dea34c6fe3fa280cfcbe6333fc5ffb6a18b6b344c3aed85907fcac2fff9f61e2e71e50d83ffc1f197e8a0722ee8d12f9b22873a1aa5abcd9b9f61c4c071a076e452f8d59827341f0b2b97cc665d03cb3acbfd5f6d49a2636c2dfe560e0d7e083c5cf37274721352d073f6b83f518c15de2774410ac6fea318dbbf473df33b28381bc4fdf146e2f8970e36288be47227967333f2b6e378975d01e5c11a940e09ba81dcc26eace48c0e823ec3cb37ba071b622dccac266ccfc1dbe33ec45cb82bedb78b01da84f1e77f6e50144c07135ffd1f7d60f1db0635cffe0550f7f979edb36c6bfbff3ac261b3fcef7db6578dfcce4522873be4503d23f594352f57f3ff93c69f9acff3bf61fa9be0e455fe5db633fd37c1b83977f9d7b78cacf299dd60e1e5d3afcb97fb4a0bffe5615f58fb5f8ad2a282bcfff971d6273b1f7affe444b13917e9d6111a8af3ff9def93f0cb828d4fafa98ec795ff8c166c0b0fbb1d852ff31a9e23b350a3b77a5a1b82bf9cac7d98d9cad7c3c41ce1bb395ae21295904f8580a413f9e2cd1f8edcc82077f452a7e22ade03dddf87703b80f777fe560c0e3abd1ba308aef981dd62887a5cfa9051a589fbe29f6758ef3f786dcdce0fbbfe51a58cd2f99469734ef05836eb728d3c41eb2eaffd8ed47df9d28235f673acd99c6d28be1728147e5f9b14ceec3b9ed71db299fb5cdb0b3b4a738b2cfe1) (br 95 (k 10 16 0x3722a694366608cdb70300c032bdcceef875e33704ab2b03697bf15bacda8249b5c82db55a9976d2b0be361387dfa5369e23695b70aad76e703398b66cab9c62e29a6e77eca14872359a75cf04af1764faa29cc4f7cce4a12f55a8af32e78a732bda7428966e9452199492cd02edaad4370edb854a0db7032bdb2281476a5082b394131072ec656840ef71418a6c131ca9bc5316de6b8acc607a5c78e79301ce713727ce8e4ef50a717a0fddcde965a2f9a6e684460539796cd7376ca62c2216c973aead60b674d153c5bb076bea625cecb0f7e7c0e7b9cd9c9180e659bdd2597cdc6f3787cdf9e32f422c6088723f9c16d9dd78c7f3f258d8c72d9eea536c77b428ce4c775b8116ba4f399cdf93472047388e454fccb8e8732db94c6ce55f56a1cd0ba8db334c6e5836c614119bafeb1adccaf231cf3f530ddbc398ceb35a1f62c3fd6bf3f18b651aed0b9e28da6c0b8f9b73424536e4c8c7396416d6d9b36b7c636cb765625e98d8386c1ce6ce48c9112d5c3c0ee727e2add860dd8df933b1aac3cbbb7f3ceb01fbe21bd01e2b84fae5a1964d177e580987cb4333bbeef4c422f8b86684af33bab8846822211ae83a4be2c4e6d195b43f1cb2295e844582467cd813a1027c588846427cdf2f84bafed027be5f0f055a5d74eb59e535ae8cdb50bb01edb8c3646766d49f8ab4b937a0dd6dcb0e1272fac130e074b86dd43782b437f5c9b5c1e5919d8eb6a0725f5c9dd6e0701de25383c7598ca1b0f209d5f19fb5cbe5e9bc981e3f5f2d17cce0b6fac5f6ac846c936e04504d98d5ca753f2f75a2bc443704af42351b04c779ccb472450dbae4c66864ff6e7fb) (k 10 17 0x1a9b80f966e07e71a0dc29d3ec3d9dd92634fcd5f6270db37a0c98d2fdf6ed2866cfb629cd9c3bcf341b0a1ea275955b9f6c3f43ac3b58e714ceeb6a37a880f1ca1caf1fa03e581f9d44079e2abf47396bf3551c603fb892d9e0872cde35514a3407bbd4415674c33780ecf157ea295d81c07371bf407b7c0f2dbc4386a0fa7d6a204575448aefbc08c983823146e36b70b0364fcb61ce53ec1e1971a1ee875c9f8703a5b7c6730b259e2cb9768c1f9c37dad2c3937bbd2dbada8f50d6f70507816365a281eed5cc67641ea058a6d02faa2a39369d8162e125aaf2be3b86fd56fc6cbad9f139e371dfd4eb044409bacb5d1a673bf4c916a778999dee56ec4fea68f780fd6080b0703cfea8237fadd1a5d17c4f96ce130e1ca1305b7ea37fd1d8eb3c0b09f7974abd72e1c1cbd4065322050f51053cf3f0773f35959a61deac6ceb3858a01e7b6da98c37db1bcf93ea31b7672b39a68397478b9e70c7d76c25d8e5b3959ca33e7e8a2d0568bbe0e846f1397a6e35805856a0f07967792e0b6e37a886a8b3c56f712e9b8ba0b91199d1a87318e83c59607cf3792d9e08d1e28225e9b3e13392e7c51e2f7672b1b6dc973463db123979e05f787bf769405c98161a421cc6673515f799c16350fd6097e36eff190856a5c1ca1356e3671ac1e2de88897e4fea754a364c674721d2ac047ab50984276fd6c38d5b4d10edb0d528a7ebde172c4ac22177899dee6f72b0614b2d9a14e88d69b83c6b7456c5b4a1efdd97e039d6b20b6852083afc0e92721ea9629f53339ee0f3b81de26d9cc372cf9cdb8ce557385023b6e609c6fab0e7435d30767e5bcc6e1f6d89cdb795a7ab0a4947ce521d10ef657894edb92cd9de344e9292cefbc422596af9f1465e789874dca4f2c7b77f61c2ac973c2ad3d27d79ed1bb3948bf65413a0ec54773b15ea328c3b39dffef1d8ff4b9ccefa67ff3bf6096e8d00f7eef4aee799c3477f6c2070edec4674eaa6d4354b88cec77ab2bc34ee58d34f64e0551ab457cfab9e29f5f184d52865dbb3a50835411bfff3a140728c1739ba8948dc6ecea232f757eed2cf25aea29ee9411257628db881676dc6a13cea23505a8ca3111d8767ffef259fe4ad43762e58986ac8d9cb946ac1fbd6c35d5afc504e0970a413ad4be6eb605252afa9f9a09813c514e376d7be5e774b89728dd1abec6e414b0a279c37daf70b1b908dc4bef6b9c6a6f7443ee2f8debf6cf0dcf9ce46daf8a371364e1744fde2116eeff8167dac4b82d49d01f820e747b6503ed17fde28961cbe5ea7273c40fef261d6bd404ef1ba370b12d28bff3ed32fda5ebd7))))) (br 95 (br 139 (k 10 20 0x5927c707e6ddfeb3acbacbb30e5578ae651deb2312c8c2f9caebb91dae72e7d0e575e383b4d9d62fb2a0822821bc1bd07eed27a6f329a306e9d61fd9ce3ef3a39b5ccb99a738e5dce36d29b7ee53f3945cf34739e75c4df6747af269bf65b4460fd359f5f5238dca1bc35a5c3a3ed2441e1dead1cffb9b49ea76f83774ef33983bf53ba6a3c99746dd874535dfad0f939d4bb6c37f6344ff30e6d731ccfc71dfb9ce684a3e37977e9b94fc473e0f3dd1d998b1d88b35877ba3ed0df3b751ceb73cd7192713dadbee600f3ba56b01e477dcfdc65f49f6e6558d2d635a5733f1c0e69b2e734030ae078c7ded7ba5ce62bb5dd00c4b83c7fec8c23318fed0d35b726ce527720dd3b1d9f0787675da7e389136cffbb9cd2e4da6dc639dcf957108d341f23829c904bf9f86623daecd9cc9411b9decf097daf7fb0e2d1d8f9b6b26d1c6d36d4556784ba9dbff61a2975d96aa9d0f5e16549c155b8c0b8db30ae3e527c66f6dc9be128fc6dbecee9b43f2781ea9055c4e748e9b3483ef91f5959d667af071d63f35c12e51cac766b36d3c252b4f0f75fb973ce593795c159ce4fcbf4eb33f072b3ae4c0e9637e3b219d72dcaae20a4f3fd0392e766d73b924c57289f8446fcf8b1cf2e25c3cdaecaf759cd5f3df79c736b3355b9c66c75b39728e57e50179a383f6ff5c985ce36b730fd40972ce25c46cff4672adc9d4fff270970e4f65d73044718359d4ff163dc4645b393ca665e78ff2701bd7c1c8b2e446d60d61f167c4fc7d876f8839fe8ebfb0cfae7e3513600df7f939be476d7d8b55e11f5a882351fa119b7983a1c8fb5acfcb09747671113f2e9151b24739dc97a476711dae49c4fd7127af44fb225c39b5660888cbbecf51168c67c0f72673b5e3337c8d9fafac51992e731b76ba00c99de701ee86cf9346e536aeb938d1da6d25cc666e73b8bf72bb3463533373279b7ec8c12e071dcae9b1d51668d71bd7f39ca05646db0411646be11bb11599d51768179cd1b575d846bf9c00a5f687168db9ebc1d02e9b266331f8db8d745f23dfeb6a7d0d86e440c7433ed4703107af48746ff5a3e9fa1d570e80f50a0376fb8df1a6a1c2ae383f0db8d742eff580a4b9e5cebbf4513ac1ca4e2390a4bed0fc66fecd7634de4d75b288ed676759a33963370436ba35b9a392da38714e4b86c0f69f13) (br 143 (k 10 19 0x5c83c5ccf040f68888d4fb13ba01f24e6d6bf635a4b43cda1efe5570f9270b408ced683df6272c2b7b8afa607d986a52b9b055b50e87e732acaee867d1572503c15b1b34aee515c03b37bb995a5badcbd562ca93728f796ce526db69f56813088021feece6c06e78fed1d2b03b18106c289cb318521e2f656c0160c7078c6df7736e5039483e53b7dc3d0163ce6c03fdcaee8023dc76528de15eb77212e30f07d5ede306038d5c415a51568e1dc4a49fd84f3dd15c4f022b4a15cf74b528103cad710b67cd13ec3d5c7bcb4f77062395b34b24e19d28108ecd2958b45713963fe08ce961eae4f25b3fda5b33783f2d07f566b769723572d357b4fab41f96b8307ea90564af9c84b3a15c956ca43c2855cf15a35bb4d1555ea91567c2d8f94ed19c1b9927199a53c3c9dca7b90a769f1682acf8993c4f4acc26a9250a2bcf0f0bf2d6d3fee05b1159527ba50a33fb15e78d58cdacf797b4f8049e1e2673b82e8edb98e023f7a2026b641fb522e217294a1e2bc5c66b880bd90ab605026156c44e8b641088f5ab6a40a33d102b456d5ee46898bda2262c355c94f9b056a9b91ac0f15e7744445399497a2ad3e2e54c10973a023ca535d5c4535d973c9bc97156e92e1e91fb14c25ab56e6f3e943a6894dc9a268dbe78476b60c4bcbfb12c3c527ad1ad6f44fab87bf0f80e276b0e86d67385148ca7f48741d9c670a6b3edb5cc66b93e8ab80ff6a43391b1ada5a37e1c3704339961ad53a7dfed3f24e2d8067b81f6fda7c88da36b21738fbc668abdc836bf0e339b8219ccb039a20b1eff69f1699fb4bec3e3a6dce144c1bce339b293a0de3b901cd9b6fcfd7c535607cd2093df63e9407be4e32b83570e00c70f95ebab8876b2e47c2e62c7e2888d6b45348207b455c38af0e16c7c3ae63b586b41f7e0b8d6b455cd93c7cae0723f143972053f1c4768743adbd113c56fbd107ed04c0f25fb06efb6c4f1db903a617ea494b727fc9c57c10764fcbf914a298a27e294511344912d976ab833454cfb1281db570e0781db6e0e69a4abf64f5b14e03722926f4a6fa0ab87904afda7e3b31280fd347174509407e98ba28e4e2b92e3903d149469fabf4fd6c0728bd3f11b225590930eb3b903a60af6809b4fc7194a411c63e328be1ab2d61586e8ab85619ed8e814a1f9a1) (k 10 17 0x1cb907e63f271aab50e71eee78c230ffbb5cb12c3b8cff544d764153fc5a58c72fdc02472d2039f6b31cbe6b26c3615bec9b3d987f89f965f58b5736743a0db315f9811d57ccc3a5bd5d6cd39766e466bd3695f49cf76d0b2fac5c35897c7a24feb016f9bfa65cb4defccd11c1874052e1f536b0e39ff809d7be5f944795d6fdee53ab587bd1b42b495e1feb86ba669a79e71723a962e33cf0f59c2805d24d3bd6e4390e8adf634a999c2cffb6444199d75813e98ddcfc4e61eae7e20756c5075983d5d67d61086b67755a1d2807affb825454225bacc3ab9bfd30afd3f128956f574225ba1d832fc1e9b1cf19cfaa104663e6d10fd3f0dacb9877fa0fc736b41ed19334436b88757172ebd32e5be3ed0acb5887443c51100f5ff70665caca968cf6f4c423d5d24ccc7ded5f5725194af14d88a6c57ba2b4ae7d453625ba8e48aa436f7732ac39f278fbdd64666d3649a2fbcee3459838d3223e0ff7568041e03fde7701f640ff70756a5c07df0af8b15f19b0ae6f6afc62cd928223e0f8f9a11be250e36cc3a361584c3f3ba1a2cc67cf4c1c01e6da6ee659ae1fd10cc078ed799ae26c6636fdc98f7440267cfe8e6141e126cfec667a4b6ba2ae330f81cebb33cb2140f07eb3d649fedfb933ac0a9eaafb472732ac568fda85587e398565593d1ccf5a039e35591b730a052e71a3335fac11cf0f258f804c717ac0a49cf0f5f07a1d6ab9661593cbf6baf2cfa1bcff02ebd53f2e41e9f56e3be5cb97583f181cbede88a5d99a27e92fd29729e2e6ca5e92c8d58c865a59a3482b9697dc53122976d988f7c6a277cbb1888b95d6b413336a03956aeefcb2775c83e96edeb58d62535cb07c8b0bfce4d72f683ad2a63529edb3d10e37c1dc441167d72d608915ac75c51f9f62b22ceb132304a7c1e57ee172d6d107fdabc22c27a5987dd607fab58443ccef43d553f24cb669eb34dc89e57ea1e222e41ed65d98e194742754fc69070f4efd1106b093845a1aa7e0684d085675d78271fe8af4728f148ec65245915acfa58d107e304ca4aedca0ae3fd11230444aae516f6b3e3ec3ae4fbd1253ec3c24e7285b2b011aa58056ee46a6bba378a4d687dab4b0ad100a056c3d084aaa12afcb4ac264b03f768565d04c4aaf02b7d6047d7be1588d743c885598d28a4942a78788a971c0f15d79ff70383c0f5cd7815725ceeb56c02a90e40ee5b59fa237e6c0a2fa3d789efb934a012e491578523e98a23850863e9d7008f528fc75cf0517d6435b7210a3fd9e3fa629d4ccb96dd93d09cd0f815f68e1ed7811027d89a2cb3eeefd2289409e5c774b6d3c47d23bf7f7ca1e84d14578cbfdd24a45f940de0df2d02057d89837c5978cd8953c9ef10523b5c6646056d93fb01e3accf7473c1))) (br 107 (br 92 (k 8 15 0x693dd2f97518c6fa74d21b98e5bcaf17df71db3cba8cac7fe7017f2e971bee7ddbd61473cb8eeacf0e656250ef3f5b9e1cc212fa60e37ad4856139cc6e8c767b95665d47f67599ddcf4a0df5834672c3855b195a78e78d3ee5ac2f8dfb91f6ae4ffce155c073998c4da63789c5b0ddf75d3e3ae46e579bcf1a69394eb8c746b9e672888361b5b630463873dc3787acd3b9ff39998d8d713f70f5ab79ca731685796262b99fa95b0e732ab3b904c666cebbef) (br 94 (k 9 14 0x134eb49a73835224634958ef302335d612e11d5023e529f4cd08fae4448abea8ec6dd6743708cd1d8fc7d33cc2e7a61391391b6e7cd23afb7629da6eb07d49e6bacb94459f78ae693e4887e7cd1fe4f3fa44de7d4cd87736fc9a470d9173ceb4d0d8dc233e38fceb1a467db483f788053ed3364408a8b195c5ea3e906e5cde7e7e70160fe957cf1def635b455ddc71de715c2277bb356d29e69913f359c107f489eee69d4764f6e7d4c4f531d27e9ce298fb36d71a6babc91531d23e99e461d1de5653910d675a468ec57dd685727e2b944ab9fcc964d3e293e8b987ef4442b9d3451c85d573b27e342d9a639f0ef782717d74a6d65bd77455ddb30e7f9344522338f66e502f340b1c3911519e474d661446f02abc474cd31a088272dbb34fffbc0b09c369a69cf0a1b4f1db30d6b25868445f1d64e33044ee781c6b591c2e8abd9) (k 10 17 0x2af8cc48b7f71226707395904ec13779f8e04c579f671c3e252f4fbbcfb44b6715638d8946f3c12a8b674e60e73ce9acadc4d67da33edaa4d3a35934ccdb2e13e12811b9b733653e6c3365d30e9d43a964fdbad2443ed7b46e52307dd599d5af9871a1ca1cbde244db9ea8ea519ccdcd7c6dce3f06627fb55638cf09f764b671b65b38de334b25871b244375f9e080e3079d28ce3f0af67b639f76a20e96c389636a3d61d3693bc73e671d93faf14e3a1496c3b3b681fac6f06d1c1c4e7ac5a1fe6d61aac3b4db43712ebc4fc7afcfc7600c27e221d2dbbef0688f972da8f514e23f5793997cfc822d87ba033edc0fc7ce0fcbeb23d7b4c289cf0f7b42eb382fdfac679117fff6fd9ee3ac8ed1ee8ff4d39b546d913dfe859f07dec06c16ff5fb850a3133705223131bfb9f0b1c3ab5bddb8dc2cd03fef2c3b6b0d6271c6b47fddb8136e25f1472252a70fb408cb0267c6b116e088232c09b5b7da3272b49112e8e26d636c75387afbc0d778a4fe88527fed9cef149f0dad634a7ec399ffa1f1a6d9d7c763fc4c1db513cb8a747bc5fc894851971302a93f340d6b371082f087f3f59d0a453f45272888966cfa2eed4a1cc3d6343941ad6cef78db54752868ad8752ec3acd6e752531c88a56c381cdfac16d9778bec0a23d420dd4b60d2e75123b08748f5738369bce88c53cfbce61ccfc6760ea8ec678276c1a88cb9d11d9faaea8bd699fb46de0d75a9da7e7eb82b9ca48a8871481a87ae7e4b0dabdba259cb8c692dd872a924e16bc73a50ec4c72828eb997e627d4e65c4e691394916716a56e244cf19f4778ce86c910f3c730ea4138911f81d9bb01e46786ea20f59bdcad1bf529586d3cb248b4dda7e701b78bee5c28cd02fde452b70a4279a0d2fdd9b3a14c26e2599e98ccde6fe4e7305371117fdc3ddd97f564d2fe726b7f7117cdc1f92dde72797c379e52ee389f9c53ab379bb41b962467e7268789d37467b9ef2c911167d3c47e0fe7e723a6bdd9a50ec158fd2fb9d66846f7366ac759faf1dbc10558d098a68c1316d1e7b70ebeb46a2b69a3934e3a50e7d4c37e666ce37e8d223bd4a40dc74dce2fa3b443ff38fe6f5290a37d1e586c771db8ed1c6691ba1c5d05aa6ef391c4a341103995e29151ea11f2e1d4cf33836567c67a5290ae8cd14f671b3bf61dcf0ba279a3b9edc088edbcd0ece52b910de68ae8c6630bb7f9b198231151ff9dcd3bde23eacd725ce3b1db706e7616684a6e763f615fce308147f9cb9594f71848c7a61773425b7125afcf27858fde61309b885db30351c87ec26cd592c134f6e4668937bc59c703b2b1fb72f8d71ae6b73b1b8fee23cf3aa53acd3b1fea35bfa7e966f3c127b443a2e5661db3cf5f0f14d333a534720d14c743793ca6beed4866b7a7719b3bc46eea96f611b3afcf8e1cfe9))) (br 139 (k 10 15 0x277277911359dd06c36eb1ffd86735ebae0d73f78af4c88a66dbef08dff728dd74958dbf7758f7619dcdaad36ce07e803b453697bb9e30af2b40fb8c347a42cfa36f773bb3cceb236ba730e53635d2ebbd6499d7ae3ffa36c2d533df5c6a2bd322271bc1a85a3c112e0b1bc7d85b3904ce8e9c9b61657a473671bce6ced405fbdfeba880e6d6415fbcb36838b2da05afd615fbcee0de93350ebf796adc6736103d90d6cc12cbddce5858e764eb3635fad782b81159b839c35f5b995e650ae0e761ba3477e73399f5cd7ec65199b0ccde9123ee676619e35326f9f74ac559e667312d35b8332fbcb3dc6ffbb6cb40d5718b2b56b33604db14d99b62ae443835f1477cc722010f9e14d7c0f0b8af83e4fc5580cf0e3c46b6669733487cf8e1223fdf0a7229f2d33377eec017370d50d95856059df9f0e91a89f46efc3ae28b38cf3c262ae68132af98936be724c976c25cfde3fea19b514cac269444ef42391c8c4fdc5ac7b89e131f91fb8813f712e27c4e56b09367346bed35c4c0e4b6f72b588c77eb0430b58d584dfd92d6d949cda6ee4039b449df54cace64f2e2278769fb5df826f7633dd7ec63f02785de5cdf985a7ed66b84cf7611bcdad8f79ae6bd5f8f79a527e78c1f8ad9e36b8341132440f3cbf70611c169fb5f50d86f1837273b97e167334fe39b6e60747bf3bdb60b47c3a4e66a23fde1d74b2c2dd270ac26ca16c6f6723e2513dd7113ef0ac667b998fc55a505735f2e29c771cf135b36129b426b6a60ff493c94135b1561c4a17db55a6d11c59b1984c0eda4b3e3dfbb33955a8f13ee79585b9e0339a5aca16e78716d1c9f3b955edd7de26279d7f648a7959d608bef4b6689e71b657cc914f2089fb8de0271c20b589fb81f9882973849cce13f27ed957bce61ce51ac66949ae6416b13bdea23a6b9898ac9bde1cd9745de5532fd9b33b989307532b4bf4e627b2b6dda3891b9398bed61afee3cf0f7e2fb446b04fbe3865131aedb9e2b195de26d63301f57ea59a02637cd399a3359409becdef3786e9f) (k 9 15 0x399a67469e17b878f7910d69cb1ee8e564dbf03fed9815f60d332bce6d0ffb87efc633e03878fdf98c0e1e56f12b947c3e9b7e74617b9b0e9351cfb31ec3ebe1c511fcf56792cd3ce1f78837a6698534cf878d30f676a0577a786784f9de3f1c3a050f1f3636d3e446dcde4fda7fdc16db78d492d48b6d99b6919e1efc0578878e123fb9f2441f9a784fb6d665878bdcfb31de6985b39cb20d4b5041b64292d413e0523b302d5382d0ba7de1e7a4723bde591d998c84915eb46787c69cc967598727aa9982d319ca1bfdf395a98f63603fbc4d910db33e474d3c67e102f83c3e3247bd710c6e0e7cb0cb8783cf06f0c89fbf33867a24b338e7c9133ef3d238e91c9f847bf70f3dc65e648a7e19647308e9b661865a6c7fafa49c910fb3397bf39593c2bce47239997cdafcf86c35ce3453cf2a93d4ecc3fef486c9eff3c709ee1b3a3bd7c5f52488911d7072e787bf0ce0fb6445f6d3ff7ae05a427f8a64f52a75c4b2c1af8b2f77063610ed9b6a6ce58562fb4c5f67b6299eb62933398cbafa918d7d9870df66855fa61b61d9959d2797c157ee788d69aa94f0a6d2d68f19ece39b48ead3564f5bb2294fc236df8e9b71b336293ed98a678714c77a9e11ad5e0ce0c6fdcaafb4f67a61e5728e50c1ab9708e5f293cfb60c0a9f8ec8aac5cf028720b55e7fcde39719b01ccde4b40faad3841ed5d34f0d69ca67e6abc2cfbf381))))))))) tree0))))
-set_option maxHeartbeats 0 in
-private theorem closed : ClosedState 218 (0x2000000000000000000000000004200000000000000000000000000, 0x308a280000000000000000000000) :=
- (br 114 (br 94 (br 130 (k 10 16 0x18fd019a7077c7bec4d5eb189de37ce747d1ab2048f3f91e27afca1d1fc1a69e3c0877b4f1e7feb93f062f6a47fe9c496224b103149e47115df58851a029db179b21dec4c9fc4ef8b2343234e12dddf1dcb2752a3eb42811714749cf60922f5010b7bd60ddeda71e54569fac13d3869efcdfcb3016d4fc9dc319dc2d537c12f1938f3cbf293948bf523564d383564d3951b021a704f4ecc3178c70b6d6a31889df9e1b35a22beb19e3a8d3dff3557dc718bfcec6e185049ded387db88ad3a49b1a70900859fd6a206ac9728148f3112115ec2819e3a7e7247ba8772e15cdd502be3ef9c8bf547b739552a4b554df033fac62ef0e82e5c778904bbab0c69dd38be1b1569fac571a70900f4f1e3fe598aefb1d8bffa563c24e7e54fa78133eac7538a72aa4e3893031fca713be3137290ce3cf2ae67ef2a46883b24796c38a8de55fa73a723cafe4a31c57da702590e2d681b20c6ac813aa2b59e65cd687ad1fd55f0563c2a9f545fa28d0adbfee38503588e21ad1ab29fbe0904e72a9acdc1424e2be745fbe8d1b311d8dab43601bbe59dc52fd393b1273c5b9e41249b7e63c893631370e225651dda124c6ced067965c13cc6e8e18b2241ad387db8479501a4e0122b50b3c122c99ab8119c5433605c0d6717c90d14d8d69683dfebc61068bbe20ca8dc53e12e52793c62315163cfc2a635428833558fa7f3f054c5acdeaa9e391454bf614514f1fde0dfeeac059e3f6218b58d68c5af3f1ad868c3a17fda7055fed398588de7271459f8d388f69f3f53b5593e4decbf0eb4df3db71622b8cbbe28628aa7291915c63fe773f1ac8ad68a73c9d22851f914febe6756ccd) (br 139 (k 10 18 0x57ec2fceefc5149fa7090a857ca74e62ec2a9a6346552ab10a9d92e5951518145c6064b5d3174e5d2ac4b8eb2a2ac4fd1ae67f288ad3b589c3aca89fb4674da1d38110edc6ec7dce6224fe8b3278cfac777acafdbf9d634e8e9a472a1a7eb3a23cf4dd21b880cf510a1561a703d69706d69e495097fbcc34e0b790a0374f3ce226850180bd77302c430abba66fd00d9964c46b20f596669677c280e7c518b3f451f58ec98da74b8935279ee7d3936ebff53ac13957ac139258a5c0714759d656a9cc1f9b3acaa0b1f95fa009574e34fb59803d6ce0135476235017d68ec5a7053d5eb8b3c4835e18fec925a7278190c493fa738f78e9c8e14775c6c8f3474fd678766d3c511a8262cf83378923ac98f9de45380fe4feca3926b745f47350a499a89eb2e91c7b1d67bb26695268179e13d6104eceb4eb933ad59e74efe755184c98ec44f0d031897d24ee3904372448f3cc6cefa7da0e22a241529eadd14e5daacc3888aa712039e018546c2b9c61ab36ec9ef3e3198d2ed3ba73cac624a4ee9c0262247e293b4e12e9dac758e633a9d78c2b4e3bda74b1236cb3af5fa7069d89e50214efe9c4bf2a28904ba7663f189d3b31a7778d381eb6b9e18bc915e718518bc818c7d662277c622789c7f169bc34fb4c484e9e58c6fc6d67e71bb3c9bf0c310b1c51da74e74e74ec7e40b6b3e65514eea14da7562497def69cf207363c02db5d803dbbf8c6d058905d70ecd5bfb434e17ae78eb9e6d1273d1cf33abcef964d3aecd1d7ae796bef9e4c48e34ef33d1cf31a79bee23bf5c6de67d77efcf1f5dec66f948e34eba13ae356d3aecd1d38177ba9f5dfe59e2e3bcf29fe6f7d861fe6f7d620502cf8fc6310125aeab403278596bb1b5d604426a4b3b869224867cdb27017ac35da0b63817ac5c31865f028fe25745f5cda5f24c321c776595d1df25a79a759aa490ce9d7dd624ef3e6ea81f926630be67da4bb1b8634e3bda7e6771cbbbf7e779fc7c4936eb120b86ad3bcf33b1d848d57ed39be9cbf1a7f25505e32fc69fa7799e34f340d98024def69c5fbb1a75c453f1a73943e4962166d759f60b01d91d9a725b259dd66c5380fbc4837b42d00c2dd7d384986ebaa04ae20939413d6049aa74b87c0934e6d710e29ae9c38d91aa1a69b0b17124a385df8d389e265a4f5855157) (br 121 (k 8 12 0x1896768521d7fea0b9ac7f58fe290d3fa0cea7f47b4ebe07d8853fc71fcae3f9040326833bc3fd78169fac4b796bb48f3084a0d995e1241e7218f515ec63d7e2e20a4dfcd3b5c79e15e78cf1e626bb4ce69c3f815399cd3ebaf9b415ae7f2fd1e29c16acf8e2f8fe8f0223c0a9c8f106067b3760e3d48f420123d4e513d5f89f1c7fdac43f811fcf57e016d8f23b6b1f89de14854f6223c0b31ad5f08ef2752763b5a7068cd4e19c7cfc229c057938044cf33f3c813acf5202c7bf27b6a8801f902cd5f98cc8f0433fb010049ed55dd8d5df2c4862ddf8444f2ecf23414afcb47a6ac3fed39b) (br 133 (k 10 16 0x3ad1c472a349b6428d3f79e59f8b2f5abd5b1a71c95fe40aeb922a1606abc5d9759026fabc11922a69f1608fad0c875e8eb26548cc3bbe3126f5d7d8b45bdf42d44137ed50b3cc892430363df147d864543eb069aed003b5d6d38be69ca3920a8143eb2491da762317970b9d622212bc5e8fcfd2185edbd8ea8095ca4f43cbfddaeb3185524d3fd62b6a4f885f02eb00e731fa75b3dd13ca32d610748d1d8811623cbf70f5b4e579f4aacd3fae2f7893e9e64934240b78817f413f1a4d9314620145121a56da716e28af8a6969c3a7585b6891ffd1a437ad9b68c224d759a63abd886beb16d47362c9ef11cf11a92ef35d9fa6fd322caeb41dfb7ad690a96fbd8c57c1497921ebb195e57e8af7969620b55f2436bac24e3da3ef19713f12edab6492ad7fa1d67ef38da72482e75b4ec469fbd8c236bb182e63cb89f82b975bfa254ff87724cc9243771cfaff028170ddd935d3ceb79fa4bc634356df0bb40067b6ef85eb006fa66180b758518ddc3b21d8a77d9228e0847263b85069dc38ec45bc2dc3c6ecfaef9665d1df7241a0fe5a397f38477dfd23f7cbeb1f76a3b102c026adaeb9e29d8e5a0d6bb866b545b52068448d9f805bb878d9f9122699badeb497074163402112da96b461331be8c625f25a8f68c7ac9ada2ff58de4d30ed05a8c526b8deb6b42853cdd600c0b3f21453e5a4b9200b3f208e3b10c48ccfac4b4eae047e4510bb47661f30c67eaa9eaacc22e7f94806170ebc9a35c6a7d78431bff04051a54c22986ec67eaaeb0b26381b1d34678f3c1a0d8f3793d0c931c057335c700e18d6224dbc063349bbde75a39355ca476913f922aeb94ff40b23a9d8de3ff146a436722f5d790d157c06b9cfd05aba5b5716c1aaeb8b0ed923533115986b635fd60586ac75caaff538371c3f22405c37588627e82a14622a5d3a31135548860bf5f390f43d43820f57e14ac71a20b14d75cf33419f) (br 136 (k 10 15 0x1a7358c44bd83dbd1f1ec7d8bc43c46269fe8d0e262a618867134e35b1da0f98a90d3aefd478d0a0f6c852160ac4fb13bc329389a71ad658ed1a70fbc4120f9e975a778869de2fa34ea618583d35a8ffa34eba03478d2ea90bcc38988770c8a7ab78e6af8673579e8d0bbf8c19ffc29eac43ece2962d61d51ec0bd79afac527f871ef31af14f38616730fd79a72aa4e71a720fac117e51da4d907e4f562175c77893bca57c5184afd5033f63e69c487dade2146af7f3fda7186bc3ed6c40dceb226af59d6a3358934631525ebeb18f6c47393493ef124d847a63d6242cbf1067a631f0fb152090bf38a9339899fa19ff3fcc6f281c79757e7c6875de91e37e99cf6c462d73f242950921067e8c7f497958f4af892d61f7794d18d3989fe62fe93a7aea875d19d7a7e8d2c4aea42c678a69cc683189161d7a6f43df5b10c75c54fc91a70ab758ecfb15216698c7cc43fae1565ce6458ae37c54f59c762afa34e2b8d8c797efa7c68558b78ac78d0c59ca9f921469cbf491f4379c3388ab247d87cc099257381f82b2efe63bc4953d1e204ab8d055ee4b10b33f3ca17860930aab0f5241ac7ca1fe48fec45d64af58aac69cc441b55e9188c462aac284b9f6b3e8c7af4c90673f460b74d57f9aa718bac4dee6c462df056dfd727f5e610fa0c7f69c52c68c756214f35d624f514f373dbc62c5baa9d277927688bcc5469c55ec456ab24abeaa9f38c35453c7a2f589215930b1464664aaa762245911b11151f7a674d6dfa45c64d67353f6ab33937ac8af5b691eea752b8e27ceb8d8b50c4f19bceb7a2d857e0dd59384563623fd5eb4c62ba6f636207542cf) (k 10 17 0x6a2f924c1749d27334185dce37ddf764c52f47cba356506058670ec8cc0b68575213853e449795e45fa7ebbf4b7867e40b6e31a3fdb45c05fff9566f428de89745af47e14deb5f7b4fae5781a59fb9c4964172e7eb2c2691b25fc7d797bc3549ef24f5ff0cdf7cba9f57bdf1ed395064056448011b14a64814df148112b283228d4cd5e040071c795fc8db1e7f3cabdbc68db6f794fe523fa28fe8b6f22fdeb7a2918405154e0b13ded3cf12483ba18f4bfd90f43ec1ff1559bd04e45a2c7fb5b4acdef7b4f34b21a018073c52544824291207ab3fc3dad8f62e3fc12ba9104b6a49eae4fef12d4731249b712cafd971242abf9c8264c59e6e727a34926b8a414a91718255fce693964ef13972bc5689936a0ae0612dc4af3e88faf64e143fd271fddf040c52495712043257a904206aec6264c38866c91e57fa9f833648a57fa9f89cb38c3dc795d48ae79c6292bbbc09e565de644b59fbe24891ada70645c0b5707ed5b4f6479b269c1c1c9593a241ade5484eaf9852277f5c7d1a8d34fe54611b7c0c69d65cc7601e7ab0163565a81b2d3ab5df0a1ab02b26be45d6b9865a8677e4803ab1ec8da7133cf2002bad6b69f982bf91a12d47f8d3bfb58afe426ce3da3590606f93fd91e63c23ea23cafe4ef69c57553224b269c5903be058c8fa3cea3354328f035e478d3bcab9d4644e3cc775e9f3ae36a1406a0d67c9e47dde41c10f95e3bf4af24791f9ada7533c1a1f2909827977e105c75170d0a2d84482f6a64808b0d52acff29d45cea7b616a05826791b4e540a4915ca5af9057f3be35c9d902bcb4e3cb55907c294cf3fca42c33f3a0bff2ca993afd7eb05cd39713682c7e016af640bbf1a07e7391aae3e65d55fccb8f617cd4e00c264c12498dcb927b4af058fe848ad65f9f5fd14d38de602c8b126e0ec834f2a9bf15d5e0c7391a52e0fcbbc61d9ab7efc6be4aa350b0a1fc17d5de751f154c8d0a010d4ed505a9af0147eda293fb393ca1a527f3212e3f6f926afebfb641d0285b6cb4c205b51842fac7ed39f46a3f067ca356ff91a1a9be37ca913af0c519d546ad23c7dae4a79cceb02d3f1c89fd545df24ed485b923ac5d4865df141986f279929e1e90cca9573bc6445112d95c9e6428419d69778cff8750ad32417f2a7e9458a46618a74bfd908d1e14f78dc55452939ff52f68c6f1df245ef5a927bbe28a53e3c5e94f46fed65eb097a461f6cf5bd93f57a47b055a97061fc369e6b1)))))) (br 121 (br 85 (k 9 16 0x1ac1bede3b3c1016938ecf2c4f502c6e0f5769c076e3711dbf596016a3cc579b8285cf69e3c623dec9b9c4622933388a5a70cf7da6a7e60904c104cb15c3364e5b8f69c49b533198b92667cc51e305b1fbe719e338de09dfed38d3736fb5a5ddcdbed4a39e7101c2c6afa739f9c4a504e089463511ff69c096fd4f979cc2169449b021444b4d7acb209f6e4f37d1e0b1238ce975ca1aceb793d78311dadc1be9d695e2ad1c5e3c8f23cc26b8e47bc9d8d6c0a1765c8f5ca12eb6558895e0b9c1ace561135fd1ffb4e06f3289c7cbf5104e517fb4e949e65c0131c68f9fbe4788f6ad3ddc02cf631ce3ae4b1f27892793feb11845c188bc7d7389ae23b1fa1f64679d68e48cfd78f69c93f65d1c2388a8da736dfff1a71c57e04edc71096a01759e87c242e352faee3fce75837d6ccbf9ebbc74ba41aeb92f9c78268f5706f351ac4b5ad178f23d5ce6353635faa3dacfb70cfc16ca05ebc7bfc1b6e7f0dd) (br 79 (k 9 13 0xebccc2ec6e1b91d06d704d303b33881e0abf1b773c04d94668f05064104d95b828ede6731b91d5ddb2c7dd2b94e777351d8e31cf3d65dcbe107776a106d46abe1424e5a828337eb3a413b30f9309addc6b3b03989c6386f05e7ae78831adb82fdde3e112d0da3e1bbbab54bae3ab712d6d933aafeee9457dbc0773a20cdd2f5d706f260e947d8d43b4d7ce8c768458c769b4ecf6b1941db4d32fb69d1b92cfe6411a894dc6f1f6950dd0a75b13787ab81c4337a5bf107e20eb15fad95edeedfc418e65d7c3ac1256a621dc02daed4c609ae9f8482dc66f2eabf4ad635332f89e832797f3ddc7e671e8381a9496e137f25dc05cde948e3d35ff37826c4f7b1f61eee1a86fec3d7c7b0de166199fe6f3d88377c31dde9) (br 76 (k 9 18 0x243bdf3889bc4f50ef7db51c76f26f9c71875a3899bcb7b116f63b56c8e6d4764e16ae4f196ee328effe38d6871759e8fbe6f92c57f2ef6c78df2f93cb38fe9c41c7e8ed6c48dac7ccbb8c9fe9f44cfea3df7de46982ddb9b4e5dcbedf733885f10efbae9383db594dad332e0fdf1a7eb5399cecbb9efbe7102cb624da1c5e4ef7d8cf5734cbebb8bedbcc20cdfcef8da6ebf5b2fffdd9d60379cefbae939d7b54e3689f8d6aa9c45fb4ffe5fb6f5c64b34ef20b9ab9ed1a865d317633d6ddc5dce2259c5d8ae636fe77e7c783d058912d2f9b767b9c47665cd6aaf5806cb9f93b5bbe0f0e21beab1ee7b37b0f9468be75eb1bbdc83df36907cc3d0498d06972bcbf54dfd1063b20c4fc69d831d8eda720d6c6fb538a90389defbadad3aea8f277d12e6c3f4c57b4dad39abda63455d302d9f983796ebcd883372bdbf87ac35b27e1baadad6ee1071e0b14e7d6fd1723deb4df2a81e39e940876247d476227ef81388049e8ec4359e5bd2e38057c4f51beebb2ea31d965cd85dddadb3cb4ce763eaf891c5088f5708a4f2897bb937c7aa14a0c27ab50b6d55e20f7c4184b4dddddafdfa5d707fdddd5aafd291cbeda1db4c3d1db52819b4da6d76a737cc3b528736f9d89c76d3ec4b138f77658fba23975e77c6fabcdf8f77761c67c7977471884eb84134ec6386f1e3513bf3fa91e413cfd122f8d639c54e9) (br 88 (k 10 17 0x3b196c730bfacca3df389f4511c4ed6c49a60594ecc075bdf3398db9beb26737e3c1f889688f0545ac8e6fbeb62cb27fa27a8389e576c4665fa5bb69c6d2d9182366167633389b58f93c80fbee671a30cc2c20b36d75b4e46016a2e6d3c73ca9633f236edb867e4710d8dfeb1e59a605c776255c0b7536a3b0875bf27f5e03f56e23cb3b1275b6f98f1e50f37039a331a8d48c6f13e34605b1a918de27c68ca58fd0b67d0b3985f3f512371b83c686b4d5b87296c3dd9466e16d093b9ae3df32ecec7ccd37b98fc9e5bbb388ec1fb98dddc9b6871791bbbdf62792d9cc2c388d65e71bbb12ae20c2e03cb50841c987152337590bd6820de2f5bf6371c4219bd06078c0bd50aec1a9c175b198f6af527ad041fc5e3f629cae7bd503c6ecc586b77cb834f47f13dc25e3f6168585df2e307f6c7f124cae75d57ad127a6079d2864f54173ce3650aaedad350714f3da1bb5a4e45eb4e160e35f91946e2eed986f2c6ed3869ebc5c173ce9b5f59e5d4960738825dbcb28d37637250e6985a3d698b27f2a7df8f020068ce27d37db51d6c48c73beda8e3559b8dc62d423e7be1bb1da6f9b956f37cdfae57d971c4f511c8f849bc0bb7bab4e3ac2c8ebbd51a7eb27f5e316c6a4e6d076732d7e31cbeadc4b3b8e2437df1a7245eb5aac419a7293b7c62bdad3eb09befb1f31e0eadf7e3d9c078f36858918f3ae77ad6ab1f15b39c79d9eeaf778323c05eb45c418482cdf763ac0bae7cb9ee017335bb977578d8eaf1f7df00a3fadb420dd6f1478ece777bf041fb8839378817ad0da057ef11e26ab6a71841c9b091eaad63a5d736926631cfb2388b7393df01e3ceb7f773ab7ce955d45b34f8c091c5b62825bdd5a711c5cce766742048233b2aa81930b71c651ddf6327f5e1bf1d89a91e3b0249c9fcb0f2d27fa3149f8c4026327f49c0257b103c7648e18c74797773ce47b39271eb9449f319e4cc64ff1bd691c318ecfe506bb247df9335bbd27eadc6e37761c4de38fb656cfb1d537b729b7ee3cd320d6cfbce26f6a935fc7f899c4199ebdcce6761eee1d731666f1d734191fefbe3aa0c37c764751fe7eb3ec82d4fb31f5935fc77ad12d650842ae498d376cea815f81a511d392fcc7ca6737e3c986a62aeec758e755fa88ebd691cd3334719cafd71f831a88d9c631fca0b48421038ddd270d3e30e2a21de9839d0ec5a69a383a157b78786769c7cb4e6698ad20e3a7247d711fbe41a3bb42416b92ddb50ce4df9bcca75d9fb08c35bc5d66befc739e71be3ea3b399de7032625fc3b7f11f2e67b20e948e47fbc231a511d8d2d51ae0efe3712673c9aff1c697ab52ee07df1a78e075dc1be377be4b6398e96fc2bfacccbb9dc7651f6ecccbf358e1ceb790aae6f6141829efddc7128defcd43efc78d6883ae763efd8723daef869c16d7a9c6b3b7b1f6fe77bf1d8e9) (k 9 14 0x20d7f2ee3b1e3fae86badb88e49dd23aeb4efe1d2eb78ffc9c0f5dc935f0fe1e32eff7719b4c93ce7551a0c0b515504ca5d33ddf2efe7b8cbf52ef468304b303d62ee0f353fc6797ebd22f8458cacba5eee23b5dafe03f196467e5e4e1b9078c41858f5a8cd27e6531d182427634bf5816b4a014781ec5a3db4a4edbd7f41887bf80f35389881571fd8b47b68fe55805b468dafe3f816a016deb6e0ff1c93ba5de3db80f7f009d6ff8b6d3e0c763fe98b6d07b8b021d8f576523c8e539751f2e2397e1cab350f6d0854ecbf5bf8d4cbf5e93ac78b53dccba4da99724fdfad2e3d02977c34e6e412fda7ff7f1a71561fc3c25b947fb7a903b69b44e696d7c18fe76df1e23c5c028f1ce4622d0f7f69c09bfaeb706ddf2f87bf869d499afcdc6d52f733f2055f180f7f34e3c8f0d6e18afcddfcda5faeb78ffc9c37097f0e5212fc6ade055d94bb805992d49804f7560780e997710b31ef263dd58853bbc83efbc9c8f37c43777f2ac6faeedafe07e907a132cd3f205aa576090df7067ad027ec70f1ce4699f58cc7889f816c747774a3b09198bfc6dc255c3d025adee3741afd2e17e1e971e89c3d04bfc2cf74bfd1983c0f4b99c97ffc69408ae09d8d2ae819b))))) (br 124 (br 79 (k 9 16 0x24c4bb9d9a096d0c6399c6d28cf344d532068502c70c628c8cf14ce66099c946fd64c4cf106779066d346e2b1f74bb9229e2bf687297469d4f1ee3ad498720fc85afbe495e4120c31be46b3fc0b65e0a54f2bcafc22eb5bde0f79b8a35219a852183535242c721a4d257bee00b863ffa4519478ec93cbbc4b851d5229059f5ec4210592456388f4f93ee79bbe390949e4a1639df770dba92fbfc463361442f91a0772f044dce19e5cdf78faae493a56eb727813babb9d036eef79bcba4a33fe11f777bcb594eaf2c41727e5c7c52a8c5f367ff58e372ffb9fe1dcbdd0a3746de46c141eb80b490d679e49e5ca4f0b1a1422c743b5e4f7b520d7506c69908b3db3c98e5e91e4d5e24c8b3db3c9f7624135268be5738ced7c8c431f384d893c99e48c25561726c9ddc324df2265a4d26991a86f93de4b116dd4a33dfabceb817bb99e3cd18b58623d232ef84be6e0a0c7582927c6ee4d0d8939fd4a891ae1305241be46e2ce0b2a15be93dd7708ec76f7562106ee8506cfae0bd86c6de3137a315d9c1a6e76e95319479c62bbcf2dea30dfeee9510575065dc6f773a51f896825134305063730b3e9258e0ea0eecd7f) (br 88 (k 10 17 0xd38d5ba524fd0a2f70aea291b8a6bc2cf72905c68ff58857dbda70c7e50a3d45caed42924d39067957b15314af1897a1f8c45cd6f36f69c106366f1a7efbb924833bdb95ec7dc22c69dec7969f6a98f1d465318f1891fe6ded39461658ad8c718c63fc9658c6d2a911d288e959c914476e4736d38b295067d7786ddeb7abb15b10618d9f38c31921a05f698b4e3cb74a3bda7eb1e141b315b3ce318b1ab834ece6f318f164ee27924de50e32cb3f78d391fbc69d2fe8df93c6dfa964b234ce8e6cdf3cd9c66324f3f7a50575b2318a6c7188ef6a3f4dce644899ee041f9faa4fbd448a6297720cb2c4298a5eddda7106778eff757622914dde286cdc366f2d15e2894206c4a9228d3b10a1885571eec40abbc50a8d89b53f2286d5f1646b634e251a1296da7455120c652b835655e15884a833bda9d5b8b3f4c4dc5c15fbdaac8aff29664db9525abcd89ce7b8eb43dd47bc115202a98a1b77a51b8d8dc0b6f62aec9c0eb55fdc04c9fabd27fb29382aee757d89026f548b47d1231a4e752bdbc8a12a5942c550a05294195e5220eef14af0d55eb3e54bdd886a63e437772bc46cf149bcbad0cd5db55a20ca39f5c30749fec8a33576569f18ce8ac324451fb7db924931415d93eff9151a490af957a901fe7796e3272da0eee3120c65250685dbe7f70c5a829fbe28d72db890ef7553b18f22daa75a128fc555c378a6b15d318fa8d649fb6d784dbc5da78f0225bac789a45b3e31d63d8ebc51b118d8863e56bb7339958ebe93fb86e3f1bcd28c59a4edd0608cd5bb4f7723c8f5191e276e01451f78638c72dd649a2b1c0e5f1cece48e32813cb156c61f2c7fd1be2adc8f4560c8f459e0c459301cc99a7fb37c55ad27c62422e35e906c9a71208ce8bd69d263d8ebedefe083933ef0ddca43bd2c718d2b50c73f58d2fd859faef0f5a2af93bedbc98c726d7a891267de1bb8c2672dc9fd3abef18916d8edefe5bd8c0b595de57a3c78355625b346bef24827cef869fbd8ca9d6877deb4e37c4b717aef69cdf08779569d9cdda8de4f9430a4f94eb7724a5a16ca2a2f1e29238b6156f262db1858b7e7a813f16c5b0bb78465996851a77913d4795b3ce3135ec24830b53f4b7b18b6ea753ed4f1e0d558b7b4e247bca817d45213e4eb45bcf2763ea2f1e127ee49b5e3dbdfd8e9) (k 10 16 0xa4e8e1dc5949ccd4e6d63df319b9b54e946e17ad3fd2b7423c5253625ba6448d504b2977cb8bbb706f774198e33197741a5df2e8489219b3f468488db38c61862a99b37a47624987e49d923cb19ca5a47ab75b957f1067b9ee3fd9a4ec409455234cce4fc4b86ec718f693efb2867777b965eec43d16597fac42549ee664529382b4cdda7c624b1453702c463d67cba8ab9b3dc03c1a6f517b94b4eae07eebf46aa448ce24a4e6793f77f2a33a892e5192e84138128467f5a6d561b7ee705e7e6cfa7ba1097fb9c0af707e6b770b6e0d3a4d0669fbb6a5c4bd1e34a0416fff177963c6e947f03934f7a34f8c3fb5496205096e548e053ffc7144cfd62122ee128469ccb89fa5d6e94d81759120d8d3fa483a02f5ad685caf7933dd9c9f97414bbef97dfd2670cee95e7d48ebff8ba8fae35c791f095e216b119314492a7f8ae9057fc75a25dd309ae702c7570d31f0998a2d266d72eb3ae151acfa525409346657481113897051aacaba88e9f9d683a277df295e3c45cbb1824e7d1783452acfa97ff5e8b06b7ca7a2a1783049c55eb8ffd78a1443b9ac2dfd2a0f27d786d21e4faff49a2a2db589fca35e9c7de8924de4a2227289a65232ed35bfbfe0892422270940a2ffeb8491e9161e9d2470ffe936d38541abe95021d68cf2fa68b1a4ade88442545f9b9c1eb0e90646f4bdf1980b5d90a8551466136e24665c2a4bd5665c4a85e4e9717a541151b4eaf2ee65fecb0b0ae719c091f0e936247c189c0aa21b15026734dd0286d9eee65daf74d3f138d74b9ae144469cce04da7d70a3ae747f8a8a504e111a70314f2975ac9b9c0b2380b475dd7f2b4dac4b828d36bbb35a78f134144c29e297a0ffe9995026f893eb346c66574896e1a73a55320a6bcb22f5484c8d5ed3a49b06abad5e890dd7a25eff46aa457fbc92a04fa4505921915e4d904c57a9e4c702cbd35c788f0938abff0271c28c9c8e64e02f94aeb2a329fb1a5da72f4dc69c6e3ffa5ec8926af93ee5902c7575a20d7a9c8a059e58f69ef54eb8ff4d6bb4e1b34e0d71b4e45c88369ad38aa90a5558eb41bb794fd1449b1e8ecfff274b1ef))) (br 130 (k 10 17 0x1fc0d7bc9812a49193f82a97114fe571af759c6077c42f231dbc438e84c765fc3a6505cd3a2a914bdd5c08cbb04984b212f71f573dfeb103dbe19cee31df031889ca29def851140e6faf66b1522b8f8c56ce66f8c0dec794918c0c15dab81628ec6e29f18182a5b22c9d33062b68fdf92151d336fbb319dbc8773c98642a0fb5e5c3b88a9ad8ad9be9335e31bb1bb1ba49dc7cd121355c95d80ac4cc15bd2dec66c7b4e0ac98d3cee34e5912f67d0250e3df15c0a7cc63e96fc92e624d060fc9b72b9c3e07a8c69cec2e2c571f0328c9224cb18e260e22bb10f5181e6e3b3a19b58c43eded38eccc7693dff7146c6631cdc49a2ab78ea70d6a363be061ae698526383b6f34e97a199247931291476871cd24fdf7c48d63b120912a1fa451ac42254749c6b59b7e316f6b127f44de94633e5c1d29f069a701848fb04c9d270192c84b95941c21fac765bdddfc1066eee62193f80b7ef7570a58ac86ecbee129c46eeeb68431e66e1c46efe4a3564419e5881be62a93eb4521c40c52cbbe149dc032b59b4e795e441c9fb8573c9e4fd9703f49b7aa377905fad1ed49fec1a34efe3773388b71596ef8c6b0e252cc6fb1b23369c7f2b928977c2522c93215767ee250d9bab8659c9c2b819964fc20e4eae3bbbb1e77c8a62791aa4f26b407bf7966d38cfdc60caa1405c4edc69cc1e365bbc780601b5a4ee257b124ef17ef26553ec650a22b7f8fd1066e368af894749c1718d6a8c5747f9b7ddf3819e21631a7098e3734f7e0511e481b123e72485ea3850f69c4f28c7ce4f0d3893b363c2a0ddad84286b6e1ad6b69cecd093139d340ee88f55745d219a0557c115ec98be7123882475544215ce2cb0cd8e1ec4c8f837f948672c429f249f7bee5e87e5eef93f9ddce225c859c15427113eef1edc4f1fb7dccdf23f991f3efc379f24e655ff37140501cf49ac8bd2a9feec429d983cbbcf1ac050fe6052b1e3587f9b56e5c0b3c966baa65d557cb2966b0f14b3c65dc1f9ad0ab1afe5c0747e6eef552ed381ef) (br 127 (br 85 (k 9 17 0x7d06e2155df4c24757133cfa57924d104d41c67830d34481f5e028781d042e39502a163c91acda35c76502e691c8e558510f6a55a71a7057f2c70a34e57a913448a469c4956f66d26f1f8e2389452ac2858e62385f2ab848afda372a858f140e78a2aa218b9f4523aaa5c47574503268aff8d49e2a32aafe4f84b31442b2ae24c899cc8a144953b405b5860ae46143bb40ddfe38c10b6b0da70710a1569e37dfda3fd142cd1484c38856f88a3885b587648f2b8bd6f8587ee0ab5788269c4ca618595e37df9e21a91b8dcd7b64a7a9c1c5448a2b8ac11ada7130e2132cc552358a2577ad15d4e4a7e7e4858fae498432b6f219b2de361bdbab114544cbd6d52d6850a61869d276a19bfb3dc121e9304d244592a76b85789f32be495b782645c659d739a1956b4fa8af7590937be1c40b5e15124107591142d78541ed389964d3c90556cc74638b6a4c9304e5f7d4b53ca4e465ee196a0e2cc90d84817cda70c9a72ac51b9a7d5915ad7ed04bdc1216ab260501849e6531f5e6314b5b247890716bb707f7df9e044993dec3c8a1bfa5992090f2283857de7ef8a72c9a7c6fa3d98cea9860277f2e2914b5a09df0a59318163da731899f343e36389a70da69ae6a7f80cd859252079be450bd4d7452de0adc5554f3e3e9) (br 88 (k 10 16 0x48c9fc4912146ae06518a55c4f307426314847d448397beff4dc01805eda719c08d6f6248f3f8bf573fd904c98ae8f1903718263c0bdeac389da3c38967c9dab8757e64fe3b11c8aea39c0b1e01e302d68bd3b02124dd940eac03261b8cbdb5bee0fed6b4e1cc623c5b6f0cef62d0cfd64db8916c4eec9c55ab8f9e4b795dd810f8c9d7eae642b50f06bb25ca093c89bd81b69cb9476f6088f269d390885a26175607f640aec0fc48db5cfed3b5a35a7f02d2e501878844b94110bab194065e856b40f311ff4faea8f3c8f898506fd51e0448022df144eca92f55ca47c772721107448054eb9fcb226d6d785b16c5585851145a415795e220d1d89cfad0b6df2429251e2409fdaed06e7c4c35a8421922d8fbbd2a41324f48f21dd2a445d215adb23e81605c5ea5be3f48742beac2eb945a8cddfda7055cc8361591b864eb5a260eadf56527233a1082c1691eac2eb984460b228a9261635a47d420c8d485bb2156f8c6f1fa44cd318ecc9e52426da3b796b1e0e38c64118f1a00fd1ac5190c96c13c6af64a316f73538523c47f95187092467615a81039ae9023f48aecf22a8a38e30463c6829c4c0428d407cb4d903b680f1509d82bf517180e84d7ea41f31f5ea45704cff8c2cabad8ef19ff6876b2267f9a060afd2b8a35732452b9afd4b265b56cf22dbd802dc55c82926ad769ea2484f467516c2dbcc919ae1aebf91506a5ca4d0aafd7eb8c16ff8304fcab66f2401e66be63c48b61517a22c3f519fa19125937071bbb571963c768f1169bcea3224596eafae24d07a86fd4481c54ee3f48d649d9039181e3cb2d26eedffdf7c03dfc2adcf89fcde49a7d583edbc3cddfc75ce9a096bd326105065443cc42d75e2928c1e8249436f0481cd382e49436fd2461484d5af0d3eac5bf4869d275c49183fae7faf4726b806fe3e0184e36e3724abc49fc8a55d71b0d3a691abd1ce9faa70ff460f2bcfa1ed3f0d61acf17fc735e3fd187c579bc574de3ef129c3d086d46a4af518f10f039dc42fa091a7e1e0784fd124061e0ac912841f41121f036e2614b4e1b9f0f1aa281f2649b592737a8b20ff6a7d2f61154fa46eaf04b1eb98caf494507eba5b8801b707bf924b794871fdde9fb01ea328cd606f77f6b914a4f77fd326478c864480ca3095227be4d5f83f14ec45eb54928f1c452eb14edae91a7490713e2ca4f5516e22bd3b8883fd64b53182d449c7d3337b49d4ebf5a7eaeb91436bf69cab242d83f1bb18deb469c16f6a4b782e3c8a45af0db5c172436bf767c4c2c7) (k 9 14 0x9c635b7cd3871be0dc6ecf2561834d38377f68ca2b1c09471b1d8632ed11f7c6c1a5404872261b930409b2813ff092b8437cdc7fa1e647d0e496ab269c2487ef8116a428925232141ef60d07efbb149b8e478f73ef11e4dfd0558cea987a421593dd677e18866fb4ff1f0f8e0737c6fa5dfea78e06ea76b8e29dfdaca1f37c4742b2ef68d635b4e3734f643f185f8ed0c78655fc7bc998b293dd9405bf136b4ffe8a03dfbdcdaa55c42b2ff8dd81a418132756096b26192fdeeae35527f8654fa09fa8f696514b3f4c8a36786ae6c360e364f2388dc63160a35d8f611890e0495068ff671b51ace720f7b048af8da864ae6c2b87d93d0d87d323425e1bf81c1a7f7749f9c86c54aeeb970a3c76f3169dc6c9fbef81))) (k 9 15 0x4e07285b1b4e0a70247e413f5195fa0742a77bf344c2a7e1189c09e4049680c9fab60104c67fa04af78248e9a662806bb8ab0060b37827b4059c80576261ded02b6368522ddf39a402b608c7238168ed3a91064885827ce09c70a4d0e60769779e0d342c459b1c64e0b9c4fd2ee69cbb91da71100a392f389ef2ee8a34f7e350a5ddfe90dd4e3b52796d0a1ae6891303777b3aaa303051a71972df3976a40e34a0905448588ed3a49776b5434eeefc69caa14b226b3df13145963768a29c05a148f68de6834963b4e35f7d6453b7d99ae460ab3f2244c0a67bb8f75df1bb451d8dfdcc663fa1180dbf90e73be33e85814dddddc3b032ee1dcc37033c82cec291ed69c6ba105391fdf216f77efbe3b67bb86ab60b1abb01593a8c0ab647b44815703b680b1988e2899a0a890af47bb82a504f93cb5146de4d511f3a68991e2eb87882aee83453233125144cd096aaeae6916bc33c55b0f7712925156c1f1f49f)))))) (br 131 (br 85 (br 94 (br 129 (k 8 13 0x15bad746f0add72457de9d7243795ea4e23d48ee9ce2794d4ddd6351e9ca758de24aad70f54e6375151543a9cf53ac7aa7f2b30e9f19c46a172a759a8ac6eddc4db52711eb3c795b5bc90ebf28ab3219b8e57c7a9d675f52a9ca2a27918f02d1e17de8e6718e090242d2cbc617b2a47cdeb368ab7fa1ca1ca4d6b73f519d4711e98c5e56d409e68d4bc2f4da2fac91178ec22275189176c21fd3934e9f9c7076d7a71ded6eae0ad5579d70c3d26f4fa4247589c13f4e17027bdea75af4e9fbcbd3e12f1a668a8d45e48d79682d03d0ff2cd15aad3225e85c55ccd23af49d61e87566fdff) (br 107 (k 8 13 0xd6d3cd0c35bd88e5f9e461b27a45ac91d3cc077dbb13f1270aca71d4e5f71e15ed33eb94459f4e518443aa35f0d6beddb324af4378e0ce9d982cbdaf763488ff9589b55cc09aacf4c5f28f7cd26fd1ff9b2f024ae4bb5934ff092faa632a97a78093b7ce8d6360e6357ca4b1b35ab918ff2f44979f75e1813a3cbd1b1249db9387830271ae3e938d62424e09d1e13becfac5382f6b017b079fa8e6d50a79ba5ec3bc61d95978d6d3359a184795cb23ba767ccf44774e016cfdfa4e4bb78f1d38dad845b7763a71dc7579bbd89f1c8cdf2b97a701b311bf) (br 71 (k 9 15 0x12486db7a436d399ec7249b4f4d9226d432ac0907ed36c42a3b732acd2156a42bf52639b49769eb1842ac58319fb4eac1e31eb5bf8bd9a66d51611368b9b218aceb15bd9782e093ad1cc5a6f6311760c173895aa3121f5a482ac40ff2e98d73095eb399e893cdae2a715225da408c5a56ac88172f70a4b0605f2ec6495e89d6cbd3897b503dd3530bcadb42ae9a997db448c5b43ce62f51638c3033e85ea2298ea905a6d39457542f28875491c46db55ad249a6d5a8b759e8558dbad8b5954a408a8b239aa2f7ad4b5a3acf4c5ac4e2c88ea879566a9ea989163b43ceb30d160bbac56758dc9c442a2f3ab50ea49cb3d67a3d95ade90ac2ac56c42ba2e1cd1d9ac13ed2446b1389ad5bafcba7086cd20fdf728771639268d98f97e0cf2d728dae0c0fdf7285f5ca31bcb49c2f83f0637271108c15979d14a446b4d62707ed5b1c7a7065d8e39364d3a7fcd44eb6dd71a984acc4a955af226b848c79e981736411b45cdfe4e2f46c3b856bd2b84bc623d0acbc2f0bf36b94daa6221ef5c9a3) (k 10 18 0x1bfd6f42b75c914595751d7244bb68bad8de02e4897bf17f45950df940595bac0595b4c5dd3f5113a728b74e37afdd946967944425e7e564b5ee99257a499a97d6271cd0efc37b42a05d7ab33c55b9d6696d29cf16bd8f28b9466c6e56a81e86c214c3c4448e7e73430ba336badbcd63f4db1e89a6f6803da03f0f4e224b12f7e18a36192b2564be9c9a2feb24badd3afdb8bbd6158b9d60f642f92379b62b36c565e25db7d617b0f4e22270ac1792bf3a853c93957afca6baebcad627092d3f5b4b0aceb922205a29cd5b1bc5b16c6f1d4ad2445af3f278d3aa536d9a15f30f0d52fae1803926d80efc4bf5ba76ea21e967f728661efb0d86f1acaf68f4e5258965f458d813cb25b589f2c3fa7c210e385d8305d6c9e916f7eec92d3219566aeb3689c9db560e298b5d6d60f14c35b39a69d6d60f1109e76077e4fe9dd6dc361bcfc1e8d8ab8e9ce9d4c9d2ed26d691dfc9cd70ac8822b38d49a4a469433175a97b193b4cb00897d65e612b57e8d2f61785e46d25fa99af0e4fc8e530bfacd786972199fed97bd6626b8a8564803df9edf687ad33733f4f148781e8616d42ac2f24fe9394859b62f4fea1f4e50be9f85e538c5a1e81e9c90c2c0c8fd3f3511ab4dd6e9c75979d3f3398df9f85fc731e61e6b86bafd659630cd736b5d8f7cbf74e01ba75100f1f36eae7109786e623e90e3ce783c911b8107ed2387ba66d15bd1832db13ac976e2d8d271bd398ab4f1727b1348e2da4bb703d3fac5af62914e9c97e29eb6b11efc716d17072df8f5d91d7a6269a3871bd3ad8bd97eda2e56a91c7a24b7da6d4f6bf58496fb43d43368e22f8c1deb6dd7db35c3ec363d7eb1bed4bcb01c16f33bc6399c407eb7e18eff5cf278eafc3bd7ae119a4aaa5ec31ab845263cc2b4b956a6d056b6b891c5a490adaca8d26b110ef59d697296248948562eb2d305354979160cdb2ef466432a93993b5bcd14ee6330ebd6e98a714e57223181524b2d98caa2d75e7e30b324fc779d78220bcb1c7498cae75f89d544dab6de7f4f1e1a8f2dee19e155abd91f0951aac9221f8dd1e7cbe627b70edf51ee73d1c1bcd810f69f1c4bfa6f0a1ed12c090ef402d4fa6ac26c09df70e9978bd2a1b89cdecf150e9f8e2568b02ef70a1bd8dd7a02c25e978dcb37c96bd2f0aaf6716991f7a55af591da6593bc63525ef8a7a65e0abfa6be67a01f467d113631c807e511139476fb79e3d035b75185aaaf66b3c6facc228c4e22089b1a6f77a4f0fda6d655889)))) (br 96 (k 9 16 0xdabf04b323e70df793b9c923df8f4e20e31cff1c4cf462f543d08895d85e3d120bc8ff6485e7a71967f9feb643491ed1cd1ff9c2de7199d2f12bfefcce3a7ad4cfd770f55c554718cf5aab8225eb2eed285e9ecbc56a8545e061ce4bcf5affe7259776a1c7fb5033ced55dfff13a5613eab50777e9425b8225dd5c2405edb717ed43d19fef88265a69d079b19c6f289b5859cce0f1381c97460f5101799adf3905876707bb4a0cdacb33a5e10d5ba881e07a886e041ff467139acdfa89ce1110d43c4a09b707cde3583d9f0bb5704a53cf08c3ccf4e3d380ec31c5674ed76b4479a55934d88e4ddf0f03b5602f7c4849c4ddf47269d368e9c2f7d1db95603c069a2201d19b17ffe12d44cdf14ed7110db977c1a72734d15cfdae3b6bab82b9f896e39f4e74eae1cda309171ce33cfa4dff3a7113a70e30f3595e9c548d534226d2b879cc0f2b4a5a5ed544e416ff03388ae38bdc01a6a8ed6f2588120f54e9cfc1b5c6696334bf88ff053d9a1dabf4e7412e6ab9284aed9f4e4d0ed28da6e15902668d6a8b76ccf43cbf0482719ddddb82f0e85e97f836a1466b11bfe9c092fcd8bf1a38041eeea871f4f77e6fe12fd9b985e7a30afd28bdcd2e71d3) (br 98 (k 10 19 0xdb744e09c442fdbaba2bb339b4e223c53dfed1bb3c379390f197708895d8bd377c4e8deef1e23e4b085a719651891bbc3071515fa5c638f25a662ff89d6a4332702c5e3591eceef2243a39bb61ad6618ee52bf3fc209b0b4fc478e5f28e2794717729e5591c73fbd1ef22fa479be719205136e5904e4a24a1b5c7b7f888604df4ce1a5510d888160fe390f1816793b18b4e209c09fcb54fcfa710f276386c22d2190c5b7a31ef85786b2d6de3e58577f99e8c944c7461a4e47830cbace8fa4ce395980b8633a889b49a598b2a2178de09e3c17c36938b72852670c51293313029473c13cbe916d161ed0e08ff8749c4a388278f677a24b31ec8f679c634967be332adda85123abbfe48d267d5a8cc5e7fe747131ad64827b5931b36f1f346b2907e1bd8cbd1ac6fba2706bcbca7e1bc62f4eb5970b1b50cab8ffe049c12ebaaed627027f2de8cc43f2b5b78f8bd6088bb9ae7026d2d7ad44f28162322cd64d758d6a3371bc4e37c2296746fad844393cdb22dddc530b39759c4e51122dc1d9dda5146462dbb1776d6f918db7ec2ec446d0b053876c7eb1d61daf04ed675e9112fd5e2fdd89d6c6d2347a30e1fb944c6f013af69bdea04c72cb5a70e7ff0759c452cbf3af3f33e91ac91763aada89d71b71d8af3aeb67112bda6599cceedcc96bddf6fef0675a6704ed6923a4eb2fd3c2676bcc676dfa7e36b9b715e2273966db73a25adda738bc79cce72d11fcda88fcf09c7a73ac710711774e4b0bba713b5a3ac5a9a6173e9dac33eb1daf0e235f583bf14dbbb719564cdee5d69d3a59aceb1c73f2938ab6f1f8ceb1d62f6627027d6a274e1bb37bf5c7dd3999c71ef225dcffe9cebbd31d3af8777f34af183cff6935149e23e6b5e9c4443bf45044be0891823cfa70e15a8ed635fba1822c22dc36a5e9ac1b5b08e19bd64f36c89d65fabb5097db3435bdf6c511c8cdfe637e476f4edc8649da290521bad1e9397b042d6a73002c9d97e71fa738b1) (br 90 (k 10 15 0x8a925e113b288d51448d4517faf4bc7fddcbd2f25875b0d678be0702cc49bdbb8b71ce216d4494156697aef9ffc01665eddce71ce3461fe5ed4867fddea9ddb1771104d448e4d046dc6f138dc139d48bb8a2ef9c962ef9c6f138df9e0f1ea897e4dec32c02c39dda50391d22633b3a630f110f51e8c9689b6f131e82f1bdd5a8f2cd17e1cffe013acf124e5729cb3e463c30cf1f81bc08cda8f4668f8799c7a70f8e7e47bba5452ee2ee9718f436e9c1b5b8aec5b8f12827110e50b7ce472c5762ef3c7284e3e5c897712e3d0bd3ddc50bc558c5b7625d8c36ec47fce8f71ef941981fbba77655008cab62e7bdec78220ab1ae322154786b7ef774e2d9bc6633d520aada3c4ffc3c4975015105ecdeab60f2f5d3c8c7954cb8a347d3811f297b7732e91760648b2e513b4ba52938f40f1d356bdf839a178304c5c0f512502ed4bc56a88f54fc9a2ad3f0bef4178ac9170317ac3345f352f1ec26ec77cfa7ffce5637fa74d16c5396fca29f2ea265c6efb64223309aee5dfe974971229711f284b97e5c4e04fe265c26bba5d45282727d91aa5ef8a4c33ccca9be2d9526d914e520aa6ad89c9bf7cb7a37ceb46f9d6c8f4e2f67977c624a1f9565acf2998d577b335bc789a2604dec4a47efcb32e7963e6cb48f23dec25a2c8e6e5e137c8e65e8b9a7a674b0972e1399b668b5e935bb5120f4d8aabba5157b0a9857a5ed4c21e8be8b31a38891e13277632317ad8c34591f7a1e9783ce08c7ab6ce2eeb6cf7a5dc6f1d933f246a924ce7bf44ba389e5e6826a328c3623845e08b0827971297e7e9ffc9249557b2499b5097636a5e71eb22856b6a317ce9c8c44917d7f91e8c917fafd8546b89229e5f8a848d7fe3c09cfc13ff8e221e04fed1cd411b9f4e8bef062d9d3b98a88f4fc096a737ff4e8b970e2388a8c552ab2f627a4956a12213ff057ff084e5cff08d99bd6247a96c27275a3e7f3c35a6f5c88909fcfa78a5f8df37f9f4ebf9eebfadc6acd48f9e4f8fcc9ebd08e49538b1) (br 101 (k 9 13 0xf70765290e7d3b2aab71d63b6a75c9512f006feb6a2b1399d22eea8d3eb027d6d45b3dc3cad4528178dc6b1bface85e179971bfaea89c911bf4e2f765e8d9656ceb6ec6285ec26a8a3517bdf4cf281bc5ad34e44b658d697373f1d55539136ae7ed41ae8bbd1ecd6dccb8e872d59717ac7bac856f5bb1123dc4914d3f3b090ae13bb0996436f221dab8ec7694ac3b571f6ed2f4f9c3a751f2937b6987a7761584b9bd85df4eae0276ec4487818d595a39a7ee6fb99e92dbe2289dac7d8257ac3a8e1eb53dc7ba64b0f5b4e8e67a29da7ee1e0f4283f3958b9224b3a3d12e7aafb8d58f43e689f9c74651591db0f5efa669bca6b0ad152f7cced316d9eccd02760c9a6ab657aef4794bddf25a927962b5896ac99b5cdeb6e490a922aa510f08b0e5915eb60c0785a6b3c145943e6856b0de955b1be9bd6dd88cc1705d7aa2779c1334d4e1ad9ede9be79d05cd607515b1acda37669cb7c8a76a70569c8df7d9647a78f) (k 10 17 0x2b2cf589cda2f511f70b6b102203c5ea3d38510f45eb315b231540c1c74f28c3d3ad9ee242ad7e943dd8d351b7128718afc69abf4e1e0918ad8189ca2462b62dd5f5c71ab04f31284d1b73a725090f3a73a7e61c2c75513ad28cffa9289ce02878315e87f58621e561afac5a670b03c9e458af7ac6b2b3b344d62670ab3a91e9c0f4b247a729399c5245d77c2b149d8af4e9221f37ad9462ce02d895b68d6ce3bd38a2454dcfc513a734dbb271debd73c35af6683b374c9a7d9e28b5269d0762563cdb69851e71ddb0aa7b101fee67a73b9b633d30e2c718dc1e332f739ccaacce3b665c9e7f898784649e671620e20fe7a62d0ae3adc2a737bcf0f1b4261e28d90a79924a9b679c45a0e33ea8bd2f68f38cffdc3c2a74ac089776e1787a312e35a6f54e263553ba6f615670ccada6ae1223a895497d32938f589c4d31eee7a67167ff05615e98d357621e15e7766d89425976e3dcaf39a671bb81833739e73923d0e8ff760f0c0b07665e12e17d53890c9755a315719dbbed9cc3adf31b32f1e86e3bceefa63305f9c1fccc674ac4a5dd277c92cea2cff096984671bd2f25a231997a46de0c25ce21657ac73512cb4f180be6eb9e496991e1676558b5095acd315f3049b048bd4a712f3ac2b6dc786c48228f5b39824d85eb79fae20d8f7388eefa3ed837f41c49689da49f79e1c4bd125fd627c795859be6109713126c37ee049bda0fb976d929b125e1c15b4f981203f76d049aeacf3ac565e35a126eee6997a6f1e6d891b6d35727c7ad83d394ce0f9bc37852bb9631699a62b312ab7cb827027c61cffd303b1a30678c524ba9cace92cd5abda6df32ed73c11b128d9729d3c49b0234b82c497bfe5fd7143ac1fb7fcaa699d6701671478d915d88aeeab3148e83cff37b4666b0db1167f4a31c54f3c623caeec8a761d9d7add30d80f5b76518e3cd483a66da6ccecb9a6779fd538730ebb9978a2239e5c6e0987abbb03c1d89d633bb5b8f3095599468f2bf338cf1a7e2b889d616c443a5c5bc64b045beb6ec6397580bc721d6cc720ba33f72bae7ff2f01eedcc76ffda0e2ffe6db461c4fbccbbbeed4b8271a61eeccffe2ee3f38d54bd381)))))) (br 94 (br 77 (br 127 (k 9 16 0x2fdb437dabf9a11b6eb83ad6794a349c7bcc33f92293a3f36d67e0f3d4486da3cb1dc29e7458b91dfe20d29e9ffc7ee5821c5e4f451c3379a37d703954fdbbc8160e02c0ca6e9db846dae7e60cf570682373a4f3e29d3ae875a40a7c73f078217dd67693cf1d75e866fae379afe1c8e6569a7322efbfd4cda118ea1924ffb668ab8317c8aa67c514e87bbf2a3fd15ec74ffdb342fe96d1ed4c174b77c4d29b6a89b4a6a438e95d68ff389fe8f1123e749cd23fdaf69a48ad653a6f33d138dc2b7a006397f99af0c2b1674b6cf157b1680b512902cac7a43bf3995369ba19657eebd22d10ef4b2bd6ff19a1ebc88c0fe6c32c8f5e79c53697ef29253f324afe68bf3a5717f4da2a430451f5f7e28b49cfc8b64dfa0ad5224f1f7f458be5b0d1cfc9cf48882e436dd74d0479b722c8e9aeb23efc4d7938ff06191f68113700b69c69393cff04111c4f79b5838fc4912abfb833fc16f349c1fdae68ffccf428b48b475b79bf6ce3) (k 10 18 0x864b85ef21c6ff995e7f858ab526b98540678bee7b6453994c419d13a1817a5e77cf25f12e099c33fce80b52b1a4d3f7fc01bf158f10fea79c46b1c5fe38f3cccc5fbd99d797eb28312e793a574c8f16405fe168f8600c9f85e8b9ea8b2db7f9167fbd9ff9f49fe62fec2fd24302970e26f8f4ce83ff35dff1e7fc53bd635bfd148b751e5f867d7ae2a45ba4f3af5e3d71219b47ad66ba2df8a89e06ff479af144fe8b23ab94e20b53c546a5e3fcbcac86daf29ee62b1f3843cf6f0bd5cb2c0deafe615e90e2cf0c09dad6935dd62b86f613eea892e17e9962d038db2456bf9e2b8b05e27e17cb67418f2731d97beff0bc3c5fa2ff99997c3dda008b453af862880be567ef31e1c5e5a8ff0a0269df3d3cc511f45a58e26f871ffe66dd7871c47f300a5c675403530cc67e47b1eff3ba63ce74b259c433d33f8e38b219a42cda4b81168710d4ac79fea88f3a0e10677fe2f5e31a65db60279da65c5fdb011700766ae561fd1e1d1efc23338ad6068706ed008389e4ed66d1bd5603c79fd1693847ae2a36b0e80cb67f938db1e36b71055103b6c054f8938db012b6d23d16938d4567f4547b3009e8898c29cade4e6d0ad4e3fe3a4e3dffe639b503b3af877ac8fdbae35dfc66e7b6da1ac135ffcd14d340fd629a6df8db9f9b42cac4b5fae265db6db9f8d75c6a1dbf0efe1a888565f076b570fe741abe1deb249d4e28b6ce4d6d158ab20c4e2ddbd8ffcbfa73ca8af217dd7458b80675e7e5f87456b3c97c1cb267d679dbbe17ea3d562fde77c56db49cdaf2cf9874eb027f21b6bae3c5775dd05d71394336ccfecf5cd15caa254964b3893ceb7f34b6c97388b4df28b173c97f3f98ae2c2b439a4f12fcdd603cf12ebbcefe2fd0139d28ef8a21c6ba2ef8083bbe03e46b81eb057e497cd376c783f6ba6b381497dafe7c51e25f3f2a9cd2e1c28cf02fd0b38e33acbe2ba5b38fcbf330acffb5ac11b6c79b5ff5c0ae3d14fe01793f5580f1e8a457fa4e6d0167cc66822b459bd3b71fd1423e18b5175c7fad9ff9e68cfa4cd0cf4d77fed0eb6952296c624efb517fe72f0f675b4ff0ead951247ab6ce5e711442e6d6b0e28a7971272736f106236dd7369b7fe68d2fe672ddbcbfa71fd14ce716d1b49cf94db9f82343f2bf9bf14a30eb6b3f97fe69d6dbae0d1c4cefe3fae26dcfc419ff5c3b14759d6d3ac835b369c59ffcbc497f9ffa4a6f615ed2a2715e865e17cb369b75cda547f95978b438b5c5475c32f4190cfe05ab669cfff343a693d37cbe2fdbd)) (br 87 (k 10 17 0x715f8b79eafe38ac3d34dfed9b43d6dff2debf02156565511efc08f2df95ed8b436d9acbb731c4df011db5dcf6efebcb2bf419641db52b472bf4efca8565921eb9a66ff82b969ad7db2bdb4863bbe43d7020d444679ec95eb1b7d667737590f69166d804d7dbeb21ed966d35dbe8605fe33b52a69451e9bf0e3b4fc8a700f69cc3f430207bc8893b0603d83a2ca80432766574c86316d6af437ad36aeb5a76efc6722c37faf6cb041efe318bce4195f235f7db49121ebed88e92c1a8b2b7ff43b73023b00f33d057666bc3a2d9fc9e47b87b4023d145b3f3a6437336cf2b066db45f900b6cf1f17b21b545d7ebb78d1cdfc3f0d025ec2be69c9af0435f392268a7e30879f6184ae236878485baa2b1c618b411cdeb22c2af58f4ebd760c75d1638e331fb939346d0f090e30c5a4f1e8aebc2aa733d35afd7e5b22d81ce0c8ef49c44a4e534581e8652c5fd029b75c57550535157341a07d164d0d69b59560c690a7eb88dbf29b78b168e6fad6df94df73c5d7856730f0e3a4ae3bf00d54552a9f8b29278a8c256afd1b68b089b4b8846a887458440c7386d71f9626b9d8cfc1d1678c75cfa54a6c8da56026456f6c0eda2db3cd05cad91d62bdb2c2a07a1cd0256d644ec46d0a55d70aca846da1199b687b4a1cdfbe50d41c306935408f63d9d38b6cf0e954e20b90db7576eb9ae6911ffb6c1d66866933431d5b673d02ed9b6fbd0ebb24a7eafbf049b66613224f0ab626ed80cdb6612ae2736d7a316d8fcf885bbe4b0b4dbabae0b79863d65eed9bf427ed5fbc89c2ff6e79b737ee2c47df1c46be4f2fad03b7ff5b49c2439d6796c9f5a4fc5df8a2f166be5892cdf4bf279628662c72df875efcb2cb13ae19be156eefdecbf730e5270195ed0edcf6ac89f2d140d52701fb898e2efc3b969aa2f9038db8cc33f6bb5ae238f30aeedae1587103cc3896a68af999edb68d2f10b8f37fff35d34e6d6c2671a4593d1c76e6560df9958d735886f3ce657b6039bf31ab37e71cc663e6359bcf66040d08b5a3178dbedbf02bc5cf6b9d63b2bc63333f31c5e63334dacdddb5c086966edcc384da4e66d693ce62b5fe36fb6587a2b47198cf6e3368031d4fcce673026219bbdb3c18e3dbafe7a7) (br 81 (k 10 17 0x1e61871bf1e4095ef37fa620ceab6a2cfd87d6144eb13ab9fcf3fe5630f90aefcfe3cab9aeffd3f2fcfed3760f4e50c190e8b28b38abdf8388de1c4af7fa62b9fcbaf272f5e308e2e41f90ada669e3bf3162fbbf4686dfb1ddf9257e2e09516d44fc2b2695f080ad60f0992078eb167651bf110eb923ae4b0ab7fc925689a30cbd50149ff197aa256c35dfc243d0b9abb13f04d1865d1ea895bb78fb2f00c379a8115c2f6d7f3cff959646f81a6ed04407ccf57f8c6d9236b9ff95afc5765d3c54122f8b3fc92c226a85bff9bf4d9a50c73a2c75b6b5abcdd18459ccaf9029657f0c11f2ae0dae257b4d16fe0a7ea2ce601ed007b7ed54d891dae80b6a0e30db6aeb82add6d61566aa2e1cd60c111c46b27d914fcba36d5d7174ab75cd60cba75abd0d76c90efe8b139e43600c47c8eb41a2e1f94057e5b2d65fc314fcad86c75a8b772bcb640188f9ff21ae8d95f6546fe4f02c5a031a97ea8915cb61eebd0fca43bf38e32eafcbb642cf5e32cafe8b1d6467faef33c8462769b18f9976797e55ec5a15056db972b8b609115162e6f160fc17d70b35e12f2b6a33651bc9e6fcad5016ea8c08b23eb5161bf48c345c39bf588b782ff45a009abda24b20eb6dbd6ce33c6a419648eb6713ac862e0e31cc6aedd708c0bd28643023eba35913beff87a2b7f9a65c2bda0af682bdaff13f947d491779405816d7f9599fb5dffa7462d957e9b2fbd0a3da564103c3df9aee67108b029b16efc22c5b36d61e560cb77e1e6318cff2ae268226be6458561acac7ab8844d95e578e4e01dd83761ab88234b88b1d11bf7f348561dc2f4d73a303d46c66c6d1b73c7e7ffa7) (br 75 (br 82 (k 8 12 0x91a5c74f280438c7c896621c8085c302ba2d1fca0721602c0637ced0e501dbdf90c860564f5d39459bb11bf7e3d3f809fcac5dfb3daecaa3af7d5598eb2f87831e80b034bdfda3ac8ceb556608fddc47adf02e97255a5bdded5100554748c0e1ddf660d0fedcf2120a1e0fddc46e9603df1eedc66cf2eb1d68acce80b1cbf5405998d1e46c72a8d428e2eb6e23b504d5630c9602ffc462d3feaedd71f5a03d6333ca9607bbd601ddec068b6f2b1a5f915476f28fa7e4bba17c8cdf661eedc66cda2f9876837adac2b5f9d7843fa72f) (k 10 16 0x5648b4fac138dfa734c28c44bd8e9de63923d64628cd98b317b77e09f21bbc9ca6d8b547d38036f00892acd375a39d625b635837cb6ceb12f1df6636cc5afe52691449bfb67c18abe9d4e315bdb78b031dfc5b711237e8ad4df2b316db050327e229175fca4b0974ea728cdb16e2de3cc4931aabf1f58afc120bf0615ef82417eb5fc3615677236f97f6c62240e5617ad2b5f98f4f220f17c5bdf989463c7c9be563c5bf7fb6b79d6171616faa24d5b98574e076863f31524f2c6a36274e0e74fccac04ed61231f3e50ae8e4415ed1c40d662b0e5abe716a60521ed9b77ef215baede6b8d7aa9be5518c5cf36d47ae9bf5b97e75afc5ca37ad3179717edcad62c8b47f49a2e2a3cbdbcd8e6565bc7960c9f6f9277582f13d1e1146c19cd34e65e278a5bc138292cb7ae2d66f24ea3bfe9ceb795f9e57fae1bcd74e43738a453779093949bd7e53af160db5afc36a73eafc1de67d1b106f1e8fa272b451d8e37e4d18c517edc6d7114fc5334cc44e6e317b574456b3353f2229b127288a62d674e1b8acc637f463170cdbaa6d9596f028a0d158da69ef5e33a06dd811b50d8958369c8c4ddddf86cc62837db6d073d39d389c310e42b13ca7e3cabf9a36cf4de9d839271b8cdcce7fe0bd9b98130aff6f4e17fe50e4f25bb79b17fb619dfed1d9e46f07aeefce7140e31b41cf4e1e70a2f4e27198cf9a7856bf9ac1c9388a3bbfc62ff1b71fc1424c6dcd8a7eb88121c9744e74e072c40f9f8b01fd3b0673794ed1474f744e01369589cdfb7008ad7e1e1b138ce53c8270918b713d0d94e37799e6d310fbf1b6cc139bbca98be2fcfda0bdac32b3fd6423734363145a14ec433634f17f9020c4e5f28dc2731f2ff2b09cbcb1bf3a71b0db18b46062debabf51238db78a795bb3ca868a24eb299e76c96cf749ecb88bafd64f22aaebc7b780ae7f4d47a8a65c06fc3d0291fcdfed9b7d78c697e510284cf1b649d6db0d7fae9a4f6b838ebb99a8ac392e84e5c071b7014678b05fff4784a3371b55a221ebac69b44c92698b2b444f2a897ef292cdee8d008a8e5ed9227e8da15e4f20bbb095b51dbc96aa6a6d732b0378fc72be9e9cc0628ec6e36ff19b3985602d4db010df995802ccf7aac17ed3ced9ccac53a69e80e13989fcc0c503c6e2916e4b31b75103d2c35c5b1b71b7fd398cc66c1f9db5c0d7d53a7e2c4f6b06a7b2755c7e44f6efa289220eed8316df4a2cdc7e371c678711b8efc929e35a8b1b13f1f06f30425b8e24d2695afcd74d2ff7ca7049a7ac19ae3d33f06d50e438945f909dbc60902b064338814e69bb6dfef9460cdd0c1fa4a9c4b5147f8c2491892475ca49dfda410974efac7ce7d1b10b)) (k 9 15 0x863d06b4dd3df896346cf217fa716379a51965bd59e3d8a26dd560d464f75b70b1ed64eb2343fb63f4eb7da19f4f40fcaad722e087ba2ec822cdfb3d6dd88906d448606b5bd8dc6c48dc060be60f45ed6bf3a3c41eb320d7e77eb407acd7e74eb72fbe2982be6f1557d86ce9c4e20d6ce8706dd3bc918dca3cd0d8c5188a73ee38e23aa9b17f58c2ce4bd573439a0af6b4aa841baf48db394e9d06ebab8b17e1c92df7d24b7da634622a3bad2dd27d55233e946079879649dd7f431f2d1ed0a3a7e6aa05da673ac49540b53495e01eb661b33f0701e9f98e9deb46bdbda562decc021b2fe7146974e4657b4a8f980adf6b1c73c1b36c72cdaa0504e31af20eabb18b98d831aa27f28c62d190c56023b15a8c3d4357a8eab72837da566f809e9ca15a8cda875588518d97810f77cc62e31d391b985ecf0c518459c0947576ff8185fe2d89ffd39d62caffeb32dec5ed18afcb7ff8973af4e2d4e23ba7759199892bf74f8b5bf6a89b06fcab7978ab0cabb46dabffae18d517d1da463548cd2aacc09376e57d2cb1867585a4b86c0272bea880e76d7772d5db8fecda6231395d631056cc0e2be65580e63a5a75678dceb36579068bd38033940f5e527eb62a708dd396f361d3e992775cd3cab7a9c75ac8c1917e55bf5ffc317d6bf363adb4288be512b7cf16f5384bd26cc4dadfcb341c439769ffd7e55bf5fe9e51e9fe7f89cbcdafadc539575c9bf4d9542b6b5f8c1a9ca4e0efb3d8d19d7f))))) (br 121 (br 82 (k 10 18 0xa314638df3f51d86346310187c70cbb732e1f1db407c7790e16ae0ef90e22ef6f6f9d9d6515f6f1df99f1e18fd2fc764b43d54a0ed7c2fa0b6eab34a0df773787ab81894334a9f220ed834de1b6cebde6df3c3b4dec18cc6b0ecf6f653b1f746512c3f6a5e119b0cf565a671c4ce15cb8eecc03cb2b5fed4a0bcca14cb76f586c36ca199563193f9e49f8ab292f3b5e2fd835bc2b6d1382bb309958ed8f6c88c1ade1597cb7abdab09b393f0ad7723d9956527466716b3a98cd81b6ff5aa8e9584cd6e83abe1beb27c723279de71acdf3b35cb2391f7fa8266f6b717e2acbf4a9ed65d0f52dbf1953c8c3acc5fc9f94eddf044636f15ee86b37cb2de5c42b9487735b0611137a5977eecda5d67eb15823df2fdf978a467f40766566a3d1711d88df9b0f7f128965817b7db941e9b18e30467acfff27e1a9199c77f19afc6531ffae21b5f8bc5fe3ff111c5492c6c66d46fb33d05cdc772efc9638e14a1e2799cbfa87a4bb1a902e83199c42f0bd9d44717fd72817418e38c1ea89b6831c7ea5a30fe6c7f7d9e7d0a43bf8ed9ffcbcea12ea7ff19d02f6e50fc1b6e55be393c3d37f42fff7f1946c97525f9d74661962f99fae5a2b96391eeb6d9a5cbe932e65fac17bf8ed28784183b3d19beeb071db3af87b2876a72fdd4aeca3ffa95f19d03c0ebf03d5b8cec5f20f382b07a503f181eec7615a5cfa42fdfdd97ecf8c76ca765a1062f0ece2fd285e17a5d5c3c34c83dfc6653a979d7b1e6797701a50ae8a2241d18a34a710ae8b8ce914762f1b7f0d5d7f13d6947b69748eafe09cdc1ef2ae1e55e93ddc7907abdbc3d52cacc636b178ca5783a5d9c29d5bb0f18dac0b2f12845fe6e8c763b6503a8dd6afc677681067ebe723af0c76523aee673fa3fac4c8f16f8f5135948fe3714f98f01efd2c88517fa5a33e9fccebf4b97da29cf60a1edaddc4f5fb7096a59f9d7c1ec399d7e444b97db544fd311ed6ee28ea84b44ea36b0e28c8db88330d5cebe2ea0d84969079facce2bf1a93f8abe63f69dd7) (br 76 (k 10 17 0x36c5ea07aed4ce69bae94dad2138f0ac773477b5fc5d4a5d652eeb8ba5e299fd95ae106fe638f772ae22ea98975cdb5e3995a0c651360c4d1963ee8ec2641a9841afa6aefaeb622a9b4915ffaf4637e29fe20fef518b535717eecea157f52e4d3d7f47888945711116e8f468ba13571a8279274aecc5ba915833a89c5fa5febf8272bdd5fc65138f96746fcf350fe762a3c6b7718b2f1c7f2b82d05a511fbe3ac78260bfac6443fb1158ba575e2ba3c4ce81398abd1f3117a8bbbb4a4f0157348ec7df83bbf4a13010e88f913b95e59636eaffb5b8f286596b6bb4a1b8d2fd2cdddab89457139e0ee5a6b5715d4897e50597e3d76954c32a78bc5b7fbb570651ecb1b76940974136d04c8311b6f55b729b483fa62356ec1aeab35ae922eab35bb60c6b5d15dd84fd7132ef289c8a213bb52223547977efe1e0ca055c96b5d292e3c04c08a74a5c65194095e026ba7182c1fe0b5ba5e0109827ae2f027be0ecb57c5c02d25d7fcb803d48fbba6830ae265d8f3fc7f8bc7e906dd56266fc51d608bc6fbed460c36227afe4604d442defa2f3c271e254f0995e565787edf17c57f0bcd591437a5b5e2e0dead5c0edeb0fa7a7d130dd95b62bfade478fb8b23d14d71bf914178f35ced2bb943b4a09a2bff965a8cd27f9fe0883cb80c256e0bef4340c0237db171c9c476b403af97d4352f07aa20e5f4d76d13a50340fb79b44e06ae36da9ccf5fc4d4fdb05f179e9a48bbda1597c2b47d59356cb79d658fbb9c359169623aee4a3f6be704d466ff5418ea04c48f0594cff6b946ea9616077c62c2be33a3e79a4042eee32b7d2c96d422ceaa311621291697863f31d6df6511f491dfc4e59f82d4f9862ffae4671) (br 106 (k 9 16 0x1a7e99c532b00efc0b794a61dbf32ed3020708dbb1fa4f1a80f33882f0fde7480ece5e05b3f303ffd4510ea44682b3a91760e26346316ef2371b98fccb46eccead6754c3ae5df54e5f92e8cc58e2d6f38c327e61bbb673c0ab85606b337f28dfc860d987659bbb1cc3866c7cdb68c3b660f547607419d9e245d83f1781ce60f3ba5c6e4e5d8f72e03a5c163dfa1d906b60d37ddcb0cd07478d4c756a3b14dbe1c772c76deff5c733a25d8e8c159d20dcc1c7182d9b519bad2c71c21ba59d51dfe91be1dd628ffc3aeefcf2058f68d065dd2c3ee5e8fac9671c20e38ccb93b9d1c42c6e3aef98710e21c53bddc1c55a1f18f42f68d06519c42c3adf1bb7cda5bb66052820f19c5d6ce39a539b7758c73cda07225612d2b4b39d5be5c9e7302711b8cd2c8b519f9d90694f4756e911c58bf8d64a69c5895a718dd8cc2e6da966f056fe4dec3ae578562f3c02eb19b9b5b499f83b5ebf1bb94d77596c3167ed67135d84eb1c5ac8bb79ae11b9b58912dcf510eb6b9a527bac69979d22013b8fa873bb8dd7c4725bda746b894830aebf19d02d37e3aaacf1441d6c17da6ce78976c8bac19bb138762760ccab78c1adf3cedd8f) (br 112 (k 10 16 0x3b20d997e6b0fc07bf25a83083059d51f3bb92caeea5e1d90694791b76ae1abacec7b328c20c3bdf9bfe4ff36a40891ea0ebac45d7fc1bc3617cb67766741bfd28cd9c7ff58df418cbd6dc6463f483a18b5d1b5a0943ddc5725662f6e220cece714e6ae2f6a3b089b53128d4d26db836942fed36b303107a64420f4f58cc3dfc73913c89874ff02d9cbc5c65339799fffca0bcc675d62275a3520db3f5dc6f02c7a75ce341e77fae8d9d06ff4a7597e6ff9918fd2751468312a3d984b47cca32f3fcdf4fc36f2a3399772fea2e3ff4906790bdfe6d49cfae5c66519bf33c869b0697ab811758c0e977c671a0d6991095b8822d6d18ef30e8e7d7397837868ae226d4c25df1b122023a97686c96fc83244779bffd0de5babc857660ece946aecfca37f6c899dd636a5739101c4e60cc5a6f33dbd4e653b1f74478980c39dd1cd7e275be3d4e03c790665f9afd28bcebf81e7392ff7c2fc6071ea9ce81ea57895e31bb3d3acc579d2bb18d8bceb47072bd9a5da03a5d2d0ed99eb28bf3b259e98b19d3a82262af4612b5cbf3023cf51986fbed51c0c489779ab9fce8e61c7f668ea54cab0a241a536bf8830b15f38cf5ca37e44c1b78f1ccbace4441b68f37645461c8f05aef5b381cca130f15c7f1da0b7c1d2dd058e653014a57ce6d37fa7e37578f7ad6ab06be66d67221daf87833971e23f6ddeb15d1f9cce106be488ef36539810bb5fd6579ddaef066702cec2bbb47fd6ef8ae8f1da3dff69b40bd68b91e47cb51935b6e8eb671bdd4b8f5b9381a7694ffe53385e47b3df02d14d31eca0233f059da515f763f68b86d4b222ea5a30781de8ec0e831dc50eb4db5ee6041069644418ea8f9a995e6d3767e4b225787bf92c911f8fe9be08163a39c88efd6875af2cdfbe65d38c4b4beaf5f9bea31d9de6dc5f0f1ac5d3aa3e61d8cf) (k 10 18 0xbf022dbb1fa3065b1d79fcb0c7e2de299703b389afca334abc4d7e28c75e502d44a38ebd6e6bafc11e61d8fd19c08cfe513016ce26a202d9c4cc7e9c4666e535c3919cbfe83a91ae51a5d0473811df6d6734c3ad8ebdf913ac53f235e3b3b7cba886b6d11b71e565f9876317a8e61cc641944bc67e35f95b1d423f2b6c674af044a3e7ae282662c628c2d8fe82641b0ad9c5499c6641cde06b320e08bad32f3b1b0e6741106d207bacfa83b675dcba09afb6ae128c71319db3cb469e10bc6c1cee5acc1a77b40167120e8fe267793b030e20b53cc08161ae8d2ee81d70600b583d9cb3160e40bc6ddd82080e7e0b660f4683bf4a79037cc528c77e4eadda9d40e6fe4969ae8d89d471311cc3bac7677c805e583bbfad2381dd8b4768fa61e119d836ee5a23b7c2f9b7132ee07bb319db0afc2b71a398ddb3d30260b6e476331a328f397707146b7b2732859c798157083d32b84aee55bcc6172bf519f97d941ee817cfcdcbafa956f39a65731b4cafbe0e0999812bc17d2ca36a52efd05edeb657928d66eee5127ed7af1af3fb781707ab7583eb18aa97e793beed137ef9379eb71af4c4653117d275b681c67b5d69c85eed4a076ec18da2e7ad5e98efdd9131baafcc7e4af6775dbc9bc0ab5b7ad5eb062f46327f5e75e7ef36fba03bd69d6f4c44ce86577281d5cac7d462af3984daf9fdbce31e4de527c663256e5095b94a4f8fa82e74fc2ef5abdba758e36f0e20f1939cce31e57bae7258dbb022533e937122e0cce6f15c74966f37c1339061b661c5725ef83c7846911d33f5ddbf49ccfc9cb7cdf0ecccb95c760f53399b9816a489222d1bf223a0b73f6b04660fac7ad3b5e1d1973e9197c623f988e58e78cd88fe647dacfd5bc51aee6cfdac9695a4d25bdae444ad225a56992720ce81c652b9192c96aeed1c3efc5c41e11875cee846bd35f56e4738b17f))))) (br 106 (br 127 (k 8 12 0xbf5f6d0adb44401690ae2d37e87491518ea9954749f46055cd71d57d0c2bbb231e48a8c16beacbaa4547b5fdb805ebc78087f362ba4d20d8106a4e908dfc5f16145a8dfcd9a49204ad51874cdeb2381604a600c094d5c477581698f31a3822f68b9ac47a39ae7fcc8eebd77f388fe43d2118fe532b0df5876187963ca6d2546c8e86ed39aa17f081baf0da87) (br 145 (k 8 12 0x1e55dccba48ecebb3c11a19e93979577030f4361d9ffdfc0ee901ff0e2fe1eb69fe743fcd6b8a6d25f9c4fd4da4b023b864b04d19b3ca5dceb69646c5330ab7ca9705edb2dd9d63887105a41e5d4c04f475a5cebda6d1e9dba274a12cb59097aee8d2b6253492f965806c830617ac2acce156cce4f6bed91055a53b74da3cb35af9c77a89c7505ee87ac9f3937acd73a19bf8d75ce36f8f) (k 10 16 0x90f44425111b7ebfcb1fdac5457bf1d90da92e4791eef6975a63f9597e1ad35bf95ed0967225f8f4d420d28e69749770220d4cacbf731e97db420c0b4958882f1dae9eb6ef853573ca76bba54795841dd478ecf45fa6cc4a34de5b47a9444577615b5e3e59d0e8ec0b5c79ff02d6a27a9a63f380a3b1e1d2ff9a52fc124b4b1fae1cefe3e923c7a96fe711be87ae15e566bc3966bd97f0545f0c4a757fc79fcaf484a575b12eaad3970974a7fa30be678b553ca3d06740f58bfdf14ca8fe1e80b49d34aef5805a48fbb9c4a5fe93f9c47f3684fcf223d6755dce755f9c45a2e1160bf3dd5f838eb8ebba553919fca67ba2f547f29b48fe65e63f95c35b223b1f3cba57875bf0e3f5c076b5e50c3d00e75dea5e059d71e6d7b82c1de4ac7a070eebc34b2cbf3087a77ca0c759167595faed32c019d790e9772bfae59d7e65a0496f2199d53157abf83a0774f43aeb6733818f3d679ce2e79419cdae05aedcda7e3b0ef30a36f59ce4794a8f969ddf970c66860def27987221dcb1eaee43f274863d15d1fce715ed32ce2d47f9ae5562c0ab8063ce805a4e37f8c68910bfa366350e19b6d53bae5183dc59d53038fa75d61d6a790d3b09978b1f5a676a879c6740c0ab98c3485cee5de388804480b0d093b536b877ae6dbace441988868bfd29cd535c6fe353696a3515cb0e5dc6b2b2e9560a25c7af285601e72afc58563dba270df2f5dc08da0735cee2208bbbf1e9fe0194da4445dd9bb2bc6008f716696bd5fa7419cb4d0bcccaf48ccae55016cf162e33610e8d099607ad2867771b4ac46309adde38566a1e8c28f1a52498c66f7ba563d6b318991123f615b08f5285692c3a7adfcd8350337806fc5fddc2b1a36aff2e5f9d7694fe1ddf8ec73f2d44f772cf27606042b01530168ea61cdaa585a39d815d4a16f568e4b2ac865fb503cbfb04b2f568e042ddf937aeec790c5675c78ae2b88fdb22ec75c7a5963592d1aebfb062d9ae5b3af38933afc67aa74672b1d5300ee8973c9ae9f77233cafd37bb02ae245d8ec9736ba67ea25d759e8dfc6602d22ee05a4fe4b62c7ff2ab52e32e91f76d0917f43db2ce7e45dd3f2e044d9d48dfbb0ccac670c66777f7528bb975aeb79c59da5fdd36aefaf22013ef5ce80fe59a48775ad2b5c0b37ae3c4e12e93f84b8f2571d2d18eb8fba6b87109d27f0ad250c0f53cafcbf4a5fbcef8fe6c5405a50dbc810e20e31c3885a547e923ee9e55d491b7f17c59e551ae9775c5c5e5772efae159ee677e94ba8e5df5c33bf4a9c8fc044342d29fcebba6c014a56a91e1c4249286fe34f95763c5c3995a18d11efce236bfab41f9b77dce3d2824dcb1fcd25625d75a61974d7913482767d71f37eb7))) (br 82 (br 127 (k 9 15 0x4711c3c71030fade8c1e388591d490d24d622c35e2c0f9f6f0173ceec8ecd60395911a9df31e119466e2e4883ded54f747165ecd557ac4964759d238a450303c6507b6e13ef220aede76782b5f9d2de1eec05eb0781c1ff461557bd169bc07baeafd60cac7dd10c3c36f3d6796e4f056741f8b7b3503c71031b437efd63b14c615113c847fec5b198e290daf58f314d439fe033538a911c173c54792b9701f166a77a810e8dc6f47f45dcb8d4ffa3eb02f8b35453a3538a902dfa8a62d14ef517e3ceffd1d6bf599e776f630f8fd2316aa8bb4eb2fd833697e2f8b4512238d9c7be47adebab2bf03f69b57eca0f4abb43f1bb229857a07dfae20383efdd6db458237bf5b6b71eedb6f470076719c67914c5b18c58ba289fae20787bd6fa07b830383cae8b36fe1bfb409c7c31231fefd62923edebf388eb1317cc3d674911c452bf3b0da86e87220fbf06918f867108d7e5d0b9ac31c195e2fb4ed507677681635e37bf5c5d7) (k 10 21 0x1fddae8ec1f1e07a3c9107ddfa475d0e31f7a12f917ece39775fc79ef74f209c797ef7ba271983f8f2fdef77eb71eead1f5a9bceb5451aa2dd3f8caf7038c2b9483c573a245295db8bb14dd0e949a6911d5751dbc52a307896246e9151ab859220fbbf4bf354883c096a8a7719b020ceb536928833b0c333b175c11195b6590c1f65fc1aa1ef878968cfa774843fa8ab228bffcb062b92a2d18b26b9fbfde43cff20d8b453a048f34a3f7c47ae8e291079a7e2d6991e47dddf9e478e29123d223af63323bcc3676a337bc5d733978a838b2fae2a07f3cd25e2b9c3fb4ef9e894ce5e2a17e94b99723ebb4858d33c60c66f797ae4883d44f294563c03c4e7997d21573958f12bfddfa2536a1f902c871d9f5c527218596fe3fdd086aedb2ce221c7b3ae8d69b61bfc8883673eb4c082ffba48b74e8d52d74fe437dd21f8c68cfd5743d5d7f1068ad26d0d9ed78f1fc4ad2971fc94f4d73f8152e701e32b07e501c4cff649bda5af2e3c8f456b8a954cf970791ec1a5ba270bc51a445a4ff8a2f502849aed5628c0b5f3f4a21ebb38f5fc22c3fcf6bdbc20f7c55af649e03bfefb5e5c79251416aaa522eb8598faa56efdbd248cc27a608c4cfa3fc907afe3303a62f8b349843da2c3d63117faa04cd36905113e894a02b2ec5816b874684ab80f8e07bac6ff2c1dd71ef463a043b7463911d7f8a6c024a7f11d9f5c6a960467d7338106dd4a5d7f35c4a251336ebcb06b77d7b203f9bd2dd8f60c7f1a52a5cd71fdae3f15ce092b9fcaa2ab36a8696e8a207b28a3ae5d19c883d2c789cd70fc54968947e2b9c02ea4a1612cb450de94b8554b3da4099b7fba5168ed7128132d947e597914413434b2f7e3fe9bed2d70ff8b0e27f96041f9648f3fcbdf151ec517bcbd786010eeb937808fcd2f22eececef9a4ab523c046d917f0cce83dd8b8dbf580e0f0b00697396f3dc7b20d2faef475f9416bd80c7ba537fecb6f1e5188351bc49175d501fae28cbafdd8dfc8372237a35706fde2818ca764f2515fa32bdc4a2bd77a3dd94157ee946f83a51383f03c4bd7bff5bc7dd0459676c890c3caa03451e50e83edf1ebb3c969468ba8f9e306964bfa943d2fbd04ba50e3dee822fddb71c885e661e3b5d1e9d362add59431971d6687772e9649bee937e391f71e545df0c7223b2dd8ecded6efe79451fe585f20faccc17ff8974b7a4b450733360445dc0d4528f625c0d5dbd182515ce00f7d2fef970958cf466961ebd81c5a2541b2878ca2a328acee2bbb14e653d673fcae8b8ce8117b6f6302fdff286ffd28c65e63eb199ebf8378b2f506a48e3d633e9bf5097fa20f1a5a30bc3d5204efbfe7d17cda5d2e5cce6f999e9ff8cee92b)) (br 112 (br 90 (k 9 17 0x19c1d09ffc54671397de9b989481b2f3aeb1db77f134dd6c2dcdeb18c8c78ce96a31704df78f6515f288fcf645dd2891df32977b31edcd584fd9c7f03c65eb8fbdb7894d8bf3aedf1ec6799d223a4d244747b149dc7a45ce45f297de8cf64cecadc471d758bacb113ce86c16a6a5c369aff2f46cbc2c7bd605bcbfc3d489de6a38a27afe37e6936bc1b3f26f0e528f942c2f1bf23179fa986c02cbe7ef2a4f2ce7946c9ade8c02749a6591bb97acebf7913444dffa5279ff359c4f066fbe599a05e7a6e75b1489fe57fbe1eb3a59ff7fccff9a1e792a8bbbadbcdf28fad32dddff8b918ffa5fb382f79faeabfa2cfa6625acfd1fe77aafc396b4bb9220f67f70294d77e6dc4b26519a3cacf13f99cd99cc2f4b87895fe777cce335dd1e7f6e31c1ebc8cb9d07dfa53cbaff9fc2cff87c7b502733a8f51d44e7537fca0d285dccec9c5bd7fc17916fe15136cff9e57f87854eab3fec9e3fac22dd47953018899faee272fcf2cdd9e5d625c061e1ca5dc9bd63bf337996463ca35ddd6fedc351a87baffc258b40b6a13888dff704496b7bf76134ebac47fd29fee6736e52cb9fd7f360bacbfc1bff0f62d4deb523fdf53c3cf2eb37918f167aceab2ddfd8e3) (br 95 (k 9 14 0x1cc9a30696943d2f268bedf7a299657e1e9794e742589cea8c0c2b9ca3bbf0ec452c4e94d8ba94138f09476ef5804a30323cedddb81ebacdce90c0c2d9a7591eeadd4ec43dc7a1fcc2f7f80ac934ff2fb7de8769674b2794ed28e87bacd8733a1eeb6226b15923cc798eceab31fee1b09658dbbdadc28622ea336988632231a3449d391b46ec4e9d69547e53682ec73f069b9efbe31e625361c1bda626b371b9895c6e3694e9ee570f761ad7e741e7bde8f76d96ba736d13b7165b936dec63e78079e9d2fc0f96624b6e313cabbb79b1e518dbd6146e4de9cb3f079115e0f96bd3117705f29eee775bc7cf1a7ee5deb2e9b8ded28cdccb8df68b8de68a39bdb5974e7ca733166f3f3dd7ee6475d361c8ebf239bbba5fa65c8a05b44fda6d67227fb56479e8bc3c826d964fb3d64f00396b337c881c068c030048b4ba3bb8032ccf9123d1ed269b659be9b67adb87bcffa82764f03946dc8b756b19fb7b2c414d280f2e03a53694678dadc0e4403a9a536cf1b9b51d981d195e6662c2f966bcc3cde3) (br 92 (k 9 15 0x1d66cc5942a53818539d75af462d9425d776513b73ad8c7896035dcbf13b71fe25c744f8b36940e6eb798f50bbabb29d60fb40e2dfb7ac2c0f2576312f413b731eb0c9d5c1694adeca1f1e7951adf9e791e23fdef46c8f6247a5a18eac968b5fee059152e3f6f597b9c3eb7562773bf7d31478b35e6ae4f1de9aee943b790f07e6beb8f6e14f2759cf3f50a73f79a32ee14d7869b36b3f9c58dc74f21e095bd183c5a3c9d07be43f16f63c8d02c1c4bf94a0afdaf7eb0b075dd65e63e583bd40f65c2f3be45df7c5425a3752fbd419642ff23c8d1b578bf45714e7e8a7512bce5c20d2d1e72eeaf736f8ff35adc48f5f957a65dc41f96a74bf67e7b91e4b7eedfe3b3529f21e739106743acc22a5ebc83f719abf6f581c6a8a34d9819d7582d12e169dcb35076cce83c0d283a7f87818cdaa9360ad139e4f66a03111e598cc0ff736ed28f2558a27bc58dacc9fab03f4c0c7966d55c1d83dfbc879a64b9ceee763db9eebf1b7ac5a316749e1ef634db83c0ce653158e3) (k 10 15 0xbdea1ee1e161d761cc280dbe74a2dec4310f04e3662b6ec620e18f30f0b5712820f395f239a88cad76f2c99fa8f76d9e9b6f10627f9658961f37ede832b6cb590a592ac0ebd67591df9138f60fcbbef8f2ddf9cb25accdfadc6e2eb4f0dc8bfa27f94f60327cdb23ebd80fc81ad67987badec069b6f631e7331c889bcdee1e1be17afda2442d7b62d57dfacaa1c7615419e466cfd6342a3caf667174bda7b836581eaa6fdbd00fee661bc4e1a5f99bb6e67e0b1b658d123b58dd9b4a2cb13ac0ec548cdcc7663b71c5338d9b83bf71d361bfee276e559463609cedbe317a557eda368d1b46a73e50cadff7198eb3ed761b1ef37afdbf94a4f1eedb2c36ccf76f8e28187607f30a1061eda6ac1f7e6deb9e19cad50f5d72c67f282de67830e6ca732a1f7ff4f7244a8b63a35b23b47c769220613369d2acda14457bb28ef6dbc2bfad23b44a3f1f17b4bdf1ecf7055adf5d52a15758cb9e6fdbd19522aa252ac174d25eb12e796efca4e59660ea6fdf59072ac144e1942c3d85c17ab3c7b05f16aaca75cdf297e328b81e5aa9d7352fd6e26852de1eefc06aa4f9a141697ec38b552f66fd0f034eea872bdeeb21eef50caa6f581d652ac270caf69a5fac8bfd6ec63ee86d918a33978ba3120f1c8883cf17a8c4ed8c48b9b7ceae333ddb8621b90722cf8e2bffa8dc3634f1b7a30279ec79d5c0c3115c8bf6ea386f187521b1078c43bd1d9b0de307bf4378d9c8922360d1bfa354bc61c41883cfcbb225d7507e2ffb7a7d75c79c79ce157e81de71888db1d468cce60c60c28ba2d55fa13b889ddf8039bfdf1c88272e9b316965deafd3dc6a3944416bbc7976e945de7bfc3d2ef3d287c58b2fc289d2827576e050961528068aae2736018ca739f15889433fdbab1575e4f259112896774b86ebdeb9c752f731b3dfa369944e2ba2bb0552a0cf21ab271a60683ebfe3cb31ddf9e55d15b85fbb4a0f40d5c0188ffa29b0ae06738ac719d53)))) (br 127 (k 10 17 0xf26511f58bdba5d3a240b36ad9e5d717a91d746e73389b4d745e2dfca3071d03c078994f5603dfd392fc380a6e2653f21c75e380fa2cbf796eec3ad0e3cc071c79810e3ae16ae752915f08a768023a240980b75736bf813d4f29e4a8dabad918a2c03c4fcab66eaeec59122f7ad497e527ea5ed1bfdd36bc9745a794887176fdb4e825225b0486562d6e3baf77c59ba48f94abe428d6ba796cbcb7eb13574ffe52ebccde2fd97161f1e270aa48f1159a3c768e6f6099bbe35b4a8c51eff9150e470581cec08730adf6901bf16c765b6ac5f98f23cae47a37f0f027a9fcea7f03d5cea5705ae8570f2cbdc25b4056e3d7711685913d46dbafe6bab87b8796c5a2de98f0a3d9a8f31eb8813571afe530ae31eb63fd1eff5964ae027500b5d5c2c30917ce381e39b58b9a86b49c4e445c17f0b3cc3d5e0bb16d62657ebc79c6de04f51cc27a95e8c7bef97e445f8891e0be6710dfbfe62ffb87834226ad5f64b259b78d9191e0b2d4fd9f84eefbf58ba1e07858dde54df2228f48b691bbd4ae2ca8fac8f059c548914e41c7991e573f2ef943689809c4d3d6152b8785fc5eca2d84dc38e903dd6261c5fc6e15a2c389e70a4dbdec156e38855e68b0e2936f3acd8be2c1bf5dd06e8e3838c7570361de56cf20f754838aef95e4bf167ad397945c488eed47d72e838e2563ea91e11a3c448f156e1768efc3c0f0923af4a32e8936463d8f72d11d9eb9a7508ce874dfc8b60b5d2e892f46c8fae2fd0ed5fb4c59a94735e21ae6a2ef9148a9baed222795f8eab3b57e45f272813742c54ea454dd7695d3a17efc9a127f394162b225d3fd1b737cbaf66a0ea8efdef546b1bf38a1c7335f2f70bfe6f7c5a6fd268bfc5a6fd47e917fcc7bf7027f0f0d825b7c9ac7fb2691b796d09316abee3caf3545b9b67e8027ffad4887f17d205f4892a9fc07698b55f704734355bab6428d73dc6b0b91f55191606a2e4645dd08b6df205da95e6baa6f9ee6d96fd600c01f30eed601aab5c520ba6fc6bd501d938e3) (k 10 16 0x164eb97156a250e21c72e2bae53bf45033bf7b2597ed7cce23cf37b8781026910e2eefe5dde63ce85e1e388bf3883c9107c78f3220fbbf4663cc55fc89aeba74021e17e728a8138e31a3b3de3d742da92ef502e718fb7837f09c638718f5dfb7a11c08ed751c4d28f2ec92bf8eae5dc02bb7f1e0cc97cbb3cafe3c4af77923efee89c7314efe3813f2bcafe3c47df8addfa2cbca5a040151f30ab36a8a450aaf7770738a8c56eb88e954d76ff1b71be0ba5b4d2545dea964ea5eca28ebf68ae59ce37811f5b6455d25404aac19a51e03be750f3a7afd688fd254042874bacf4da828a3f6eb92dfc6665183da0628ae752b8580502af9c7fba497908b7913f34dbf4581738cf5e6b60cdf3167faf69b5ce802656b6f87c79244a7fce476935c7165c0858d722c174907cb30f98f0571615aa674b132bd9e48a62ddfa6f92d9f5c9bc5748458cf5e0f96551bc08aac191e03be551d02c71d21467a6d46d47d72bdfc09cbc83bb1718d22812042c8bd4bafe359156471df0e214d7328a29dc082768b8d664e0f1b45c2b4c6c79a44605a0bd73964f2ac8b4ea15f2ac853a82bd45cda3fb2baa5f95677c5b039fc06ca5e9c795433a2d9c4c2492fe072a8292f7f69b424ac78df05da35f58b744e252692917ae734824a34aea056c1964e90a59408582412458ca023daaa69176f149c16bc176f8996099548396b0d98f25aa84d4a3784899b6486d6f895316efdbd1aed302471317702134a34c26d796359ae794944c5d7b663cce12cb8f7f137c7dd0ae462505d7bd7382e6df28d635b558045ca4e0b7bd4551399b2d177df1a7cabb808bb5b26ff98f19849fcf2a6f078f1999caacda99d64df662696e89c9269ce0509255b349ae042c6d04a489e582f65e63c9bc67594a26928b77e949c15a5ae15ed30b5465556d9604095d6604ddaa092aa3c2e96a0cc8b4b7f04dd8b8dbf585729022fe8c53015700a03a31328c480312a56c8cbf6d00806ee61f2028898b6f7e943a376e2f2ab808df9d07813f2ada97606f379d8689a504fc12b6a6e81d62735556c48075baa0775c52382c4c1aefb4c3917ac0ab88b458255cda0e058f46ff6f0a408046101dafe5b231970128c4d5cc58265a6a50b2a946ae554d33f4d135fa503c75d54926dfd1bfc70b7d64d0f6104fcb6a492ff77e9e577039781e67ebb838a72e0bd1d52ef2c6d795de8c1e06735dc5ed4083bd7570a675b4539dd1c0a6eed2df8b61d533af5c09663311f58b6965f742f12247d6ff1719b)))))))) tree1))
-set_option maxHeartbeats 0 in
-private theorem redBits : ∀ x : Fin 218, Bit 0x2000000000000000000000000004200000000000000000000000000 x.val → x.val = 110 ∨ x.val = 105 ∨ x.val = 217 := by dsimp only [Bit]; decide +kernel
-
-set_option maxHeartbeats 0 in
-private theorem blueBits : ∀ x : Fin 218, Bit 0x308a280000000000000000000000 x.val → x.val = 99 ∨ x.val = 93 ∨ x.val = 91 ∨ x.val = 103 ∨ x.val = 97 ∨ x.val = 108 ∨ x.val = 109 := by dsimp only [Bit]; decide +kernel
-theorem solved : ∀ r : Fin 217 → Bool, r 108 = false → r (Fin.ofNat 217 110) = true → (∀ i : Fin 217, 108 < i.val → i.val < 110 → r i = false) → r (Fin.ofNat 217 99) = false → r (Fin.ofNat 217 93) = false → r (Fin.ofNat 217 105) = true → r (Fin.ofNat 217 91) = false → r (Fin.ofNat 217 103) = false → r (Fin.ofNat 217 97) = false → (∀ a d : Fin 217, 0 < d.val → a.val + 2 * d.val < 217 → ¬ ∀ t : Fin 3, r (Fin.ofNat 217 (a.val + t.val * d.val)) = true) → (∀ a d : Fin 217, 0 < d.val → a.val + 14 * d.val < 217 → ¬ ∀ t : Fin 15, r (Fin.ofNat 217 (a.val + t.val * d.val)) = false) → ∃ d : Fin 109, 0 < d.val ∧ ∀ t : Fin 2, r (Fin.ofNat 217 (217 - (2 - t.val) * d.val)) = true := by
-  intro r h108 h110 hmid h99 h93 h105 h91 h103 h97 h3 h15
+lemma closed_to (p : Nat) (hp : p < 217) (xr xb : List Nat) (hlt : ∀ q ∈ xr ++ xb, q < 217) {r_init b_init : Nat}
+    (hr_bits : ∀ x : Fin 218, Bit r_init x.val → x.val = p ∨ x.val = 217 ∨ x.val ∈ xr)
+    (hb_bits : ∀ x : Fin 218, Bit b_init x.val → (108 ≤ x.val ∧ x.val < p) ∨ x.val ∈ xb)
+    (hclosed : ClosedState 218 (r_init, b_init))
+    (r : Fin 217 → Bool) (hr108 : r 108 = false) (hrp : r (Fin.ofNat 217 p) = true)
+    (hmid : ∀ i : Fin 217, 108 < i.val → i.val < p → r i = false)
+    (hxr : ∀ q ∈ xr, r (Fin.ofNat 217 q) = true) (hxb : ∀ q ∈ xb, r (Fin.ofNat 217 q) = false)
+    (h3 : ∀ a d : Fin 217, 0 < d.val → a.val + 2 * d.val < 217 →
+      ¬ ∀ t : Fin 3, r (Fin.ofNat 217 (a.val + t.val * d.val)) = true)
+    (h15 : ∀ a d : Fin 217, 0 < d.val → a.val + 14 * d.val < 217 →
+      ¬ ∀ t : Fin 15, r (Fin.ofNat 217 (a.val + t.val * d.val)) = false) :
+    ∃ d : Fin 109, 0 < d.val ∧ ∀ t : Fin 2,
+      r (Fin.ofNat 217 (217 - (2 - t.val) * d.val)) = true := by
   by_contra hno
   let c : Nat → Bool := fun x => if hx : x < 217 then r ⟨x, hx⟩ else true
   have hn : ¬ Goal 218 c := by
@@ -1671,42 +1371,2186 @@ theorem solved : ∀ r : Fin 217 → Bool, r 108 = false → r (Fin.ofNat 217 11
         have : t.val * d ≤ 14 * d := Nat.mul_le_mul_right d ht
         omega
       simpa [c, hlt, Fin.ofNat, Nat.mod_eq_of_lt hlt] using hct
-  apply closed c hn
+  apply hclosed c hn
   · intro x hx hbx
-    rcases redBits ⟨x,hx⟩ (by simpa [AtBit] using hbx) with h | h | h
-    · change x = 110 at h
-      subst x
-      exact h110
-    · change x = 105 at h
-      subst x
-      exact h105
-    · change x = 217 at h
-      subst x
-      simp [c]
+    rcases hr_bits ⟨x, hx⟩ (by simpa [AtBit] using hbx) with hxp | h217 | hxm
+    · dsimp only at hxp; subst hxp
+      have hidx : Fin.ofNat 217 x = ⟨x, hp⟩ := Fin.ext (Nat.mod_eq_of_lt hp)
+      simp only [c, hp, dite_true]
+      rw [← hidx]; exact hrp
+    · dsimp only at h217; subst h217; simp [c]
+    · dsimp only at hxm
+      have hx7 : x < 217 := hlt x (List.mem_append_left _ hxm)
+      have hidx : Fin.ofNat 217 x = ⟨x, hx7⟩ := Fin.ext (Nat.mod_eq_of_lt hx7)
+      simp only [c, hx7, dite_true]
+      rw [← hidx]; exact hxr x hxm
   · intro x hx hbx
-    rcases blueBits ⟨x,hx⟩ (by simpa [AtBit] using hbx) with h | h | h | h | h | h | h
-    · change x = 99 at h
-      subst x
-      exact h99
-    · change x = 93 at h
-      subst x
-      exact h93
-    · change x = 91 at h
-      subst x
-      exact h91
-    · change x = 103 at h
-      subst x
-      exact h103
-    · change x = 97 at h
-      subst x
-      exact h97
-    · change x = 108 at h
-      subst x
-      exact h108
-    · change x = 109 at h
-      subst x
-      exact hmid 109 (by decide) (by decide)
+    rcases hb_bits ⟨x, hx⟩ (by simpa [AtBit] using hbx) with ⟨hlo, hhi⟩ | hxm
+    · dsimp only at hlo hhi
+      simp only [c, show x < 217 by omega, dite_true]
+      by_cases h108 : x = 108
+      · subst h108; exact hr108
+      · exact hmid ⟨x, by omega⟩ (by dsimp only; omega) hhi
+    · dsimp only at hxm
+      have hx7 : x < 217 := hlt x (List.mem_append_right _ hxm)
+      have hidx : Fin.ofNat 217 x = ⟨x, hx7⟩ := Fin.ext (Nat.mod_eq_of_lt hx7)
+      simp only [c, hx7, dite_true]
+      rw [← hidx]; exact hxb x hxm
 
-end OMA.GreenFiniteCertificate
+lemma k (g h c : Nat) {s : Nat × Nat}
+    (hk : reject3 218 g 3 2 2 5 h c s = true := by decide +kernel) : ClosedState 218 s :=
+  reject3_sound (by decide) hk
 
-theorem OMA.solution : OMA.R_Green14_W_3_15_R1_H1_R1_H3_R1_H3_R1_H1_R1_H2_R1_H3_R1.H4 := OMA.GreenFiniteCertificate.solved
+def rootR110 : Nat := 0x2000000000000000000000000004200000000000000000000000000
+def rootB110 : Nat := 0x308a280000000000000000000000
+
+lemma r_bits110 : ∀ x : Fin 218, Bit rootR110 x.val → x.val = 110 ∨ x.val = 217 ∨ x.val ∈ ([105] : List Nat) := by
+  dsimp only [Bit]
+  decide +kernel
+
+lemma b_bits110 : ∀ x : Fin 218, Bit rootB110 x.val → (108 ≤ x.val ∧ x.val < 110) ∨ x.val ∈ ([99, 93, 91, 103, 97] : List Nat) := by
+  dsimp only [Bit]
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+theorem closed110 : ClosedState 218 (rootR110, rootB110) :=
+(br 121
+(br 92
+(br 88
+(br 87
+(br 114
+(k 6 11 0x9720c2b899c1d0f5382730d94a24912ed64748c5448a38f85b096ab4388abbd1f3dd1c6fa2e45d1221d074c96741d1f48c8c8fa2a8e96747c30c3443a2efb94bfc7d9323094e4889d3ecf693)
+(br 94
+(k 6 11 0x37c2a82a9f6320ef116fce4819474360e6fa2e51c93415ae415f649493c4492c163f2123e47c8d24cfa2fdbe7d932f10d720d2e234894d8731ed325183898b3e9de7d9e4f12652715)
+(br 119
+(k 7 12 0x555050fb451f22931d41462c36729121a20a9943652cd0a7888829f50d8c8932248d1ec99414fb94bf4445be8b93686a0a11a4398c9b539051aa7b26e663541da5663499f72112e28c36aad0e1125751d3653c3ed049eb7cfb28e7fcccf64ac7da36959652715)
+(k 7 13 0x4143ea2f5d29d1b061ae99b3325c398a74193b3d8574d9564ac6ba0e53d1c2b29098e562bafd4855641c7cef03095cf4ea45d8a4f511484fd45e4a5751b5392e828892227d9375d46c97416661072b41424e779596c538a7419073b92c3a4c536a6c91a4a8da6693a5e7ba388314e7d46d26f9))))
+(br 75
+(br 143
+(k 7 13 0xd520a8aaf42f8f6ef1fa8a91581846c557a4747fca5ca990da0da48b561a2ad3b3f5de2522455a93294812846d72a9c958d642c5faab115e9ca45495c6606df1be908989219da4dca126a717c6b1eddefb1119586b4985f58d3f7d9fe5cc0c25f40cac631add60811897ccd55c5c9daaa12679112338d6cd8294a3ad4714656a4cfb1acff2943b9edcad1)
+(br 119
+(k 7 11 0x10740d1941498a2efd257111fa88a066ac84728873fc4b9d8fd50882c86222927da1a88a0f2126243676fd49ca486a0a7f9453b83ca95425e917236ff58cd710d7dced2733256409fe5e86b3fe0635d3f46ca4c9e222647dc852f1ec3c8e23dccd2715)
+(br 95
+(k 6 9 0x13745cff129728f742cef3b1fa29e1a225ca0d7578b86b1eda29309d7ca1a68c44488ca475aa82899256df3fcb3c5e2a72af42b9ee4ac39b7cd1258bd2564ac929bcf4d624c6f92e1703)
+(br 127
+(k 5 7 0x355033950d25288875cce1b0710281b5c83929729a28e9298ba1afb)
+(k 7 13 0x20c774dc4d9f621d2788a0649c1cacb5c6b0bd1cd1668a6e04a515268b23a90c5c93bed3383899bedae5f1aa6b8fb17e0e0c28120ad139440bed2635c99344fb5e90b26e060bd75c1c53bec9b1ad5740e2f2f11728a98c0e6e2be4b20640c1e8891540cce6aa9c988d61f86788a6d1721e560890f7312057b156b9371fa2765ecfe2a1adcb59355f6df)))))
+(br 83
+(br 72
+(k 7 11 0x1d4729cc671167c8df77c449b9de49521445be8286718a72b7cbf21c9a21a7518b85a0c205de8b21c7f0315a40c17d5ae5314d54085f394c62b47b95a5f4586b0ae2e8cf2121dde931ca24dee21b391269ca1a1f878fd40d0f42d0d3dd7e29249984484cf0377813702734e4f149c85c0e3e1cb3b18b033e462c45be77)
+(br 60
+(k 7 10 0x5d25605d1d9dcc68907635a34818ee6f9de9b22240d5a284a50d24dca7116fa2c889de1f7213bcd1395be8723e879de4ec8dc7c45c9e81c3cef33847e0677206ef24a77c84d10fd3be7687a0692b94ba93)
+(k 7 11 0x43c49be4d1087a4d0243906e5093858d620d3677096338d64dbbc99a2a3e4f1838773f62e28436a2a4b11530a4d110af031263ba06e58788cb54908ee49b943e93ba5a7246a06fd12b5092381926438a71577825315909a442e42949f2a109290a2b033c40d33b7e892a2b213f53136c45be8b)))
+(br 95
+(k 7 11 0x1051b4a529e0434cc0e4686a740ee610ca9948945465111ee889fe52c0d1f4353a83102102798884f0f26715e064c892984995ea6c194819dcc21cc571dce20ca5164af93bcd14c85d047388babd266ef2763942b9ee663946aaf64a611fa878229dc471ace3170e5388bad13c8fd1025d1ec3e86545d5a2e9aa6124a4168a5ea652293)
+(br 67
+(k 7 12 0x8392b1b5de8b10377a44689be3fc368777b9271706d33b4488bec81b7cf23c435bf43b94281898d1e76ef262df53d072768692b37e06274a550bdd169b29e4ddee42df64982fbde0e3fc6fbe5ae1dcdf3443b8a1446b67d8bc3ee6e02e5e8da4ddea3)
+(k 7 10 0x1dc6c8b1ac45bfc514d72708b3490d0f245ce49e41435d159a34435cf6069b13248412e8efd49d16ab1fa4c49883cd1cd7030da1ad219b9df11285360fd111170f71156cd67ba6ceedf081498810cebd488789dc93082a4a7d3bc34828678a84997c7790bbd46d7))))))
+(br 83
+(br 85
+(br 119
+(k 6 10 0x88a14489d4f92068d92345dfa3e5119392910ad516a36c462a8723a8a9f2e92064c51f7ec1445a4e23b111270341e7a23b1140ca124cd52362a2ce892448d0d524a5e3f21)
+(k 7 10 0x484f72571711721d0a499224cc3bc9d032062d46d43923172fd3c8a9038390322dee8f0accad0e9e87cb941cd0e8b205427a8d11f28724e55c8ea4e5f95c85158893d31ef72b3471eb3710b43d3e06df0fa448f74286b21415c8d359b50581895bdc938fd2fc0c489fa8ac5c4b81f97e0609f7742e2f2140840ad43f616911c2468eb3ac847e90b48c15a31f))
+(br 82
+(br 69
+(k 7 11 0x214e92d4819e299c1c92a328e93b86a1678bdc34a764cc07bdcc68f117358f2438b593a063f57721ad54764272bbc439297e8878590d40c43c2e42df0ce7d8490d25322e82a3a85a14fb25875246733546524d0f0f)
+(br 49
+(k 6 10 0x491294089230bf48e92f22e8d7e8ef076691f68d12e49c746b909e279262689ca125113d5f290a743c9421de67348a11848f8e90e435aa49cdf3ddf2b5)
+(k 7 12 0x762590e37bf44992f2117e2849321e62748398ce939087c8d6216871acbfa898442bc49590b8fa2e7cc849ee50d24a433921399d47b97e8909e875a89921d034e86942c4983392c6f2ecbc8690349afc3a8b2870bf8ba0640e3e77a226b4150ad11d6384f77e8fd19ceb1ea6f21cf243c097293590e26cc2fd42841a8414d0a8723d6a81)))
+(br 76
+(br 114
+(k 7 11 0x20e8ccd48f9f68791b3ecfd9acbc7d86b81a2a94d044651f22c141886b43cdf3b89181868c650521e30a2f294294245c7ea071f0a394c3d270b25e1266b3a477415221b4214294218cef41d0f51c7409719475be4152f83a366052949d3b4bd032861e40d1d4a62ef9)
+(br 104
+(k 7 10 0x650f936bf44491f1acca1cc6b20ceac120a40c8588e4d32860c2cea478750eb393e5ea91049506653b89a3a9ea3f443c0c43a731135a74929032173d4963247d0f45dfa7892f1ee43927313bd297c835dd4aabf435a3f398883aa449da62fd10e85c3e0a85)
+(br 124
+(k 7 11 0xbf0c73d22e0946d2883710a828ee4d1be26cf47a8ca81a7523452361849ba865245d1b9286298442a06328292b42d0f25f1b48c879be7ba5f3b21687c0e624dc8da8cbf88bf418d265093d42e06578d723e22f1)
+(k 7 11 0x2448a9d485a3a8ac3d1109b2b90f244e64b8ce3584f09e2fcd687216244d6573b837d2f2fcae6b26e9b368770df958ec3692e4e9acc703206989ea88a52878358c7190919e84551c44958d625c16724c4a09827543ca0c44518d6a18a81de52c1244a4a0624e1e176773110a988d6a11ea359429dc45faef))))
+(br 112
+(br 73
+(k 7 11 0x44448656d742c999333ed1595a9e81c1c515f23e63290a06f708742e9e1750b24a855fa2a819d6494f957c5c3f50b68952869e28a879204409aa974548588d86a2e8aaa64217c90cae071f21659c46a2b172170340885a32b57c8a33e413dab210653bc749ba2b1740d525ccfb21d213dd170f)
+(k 7 11 0x21ac125e7baa487a3efd14654a2f153d44b9ea20e3f210ee40c3ecc6977e86f0ba771ae813c88f4e86b1746f1e43dcd65f9dc47d2f7ea050a13c33a047490a10b15249bc8a90d959217d9ee8198c455218f942819ad5245c8b9072bc3d168d09e4e90a0e642cbcd61ee81cbcbf1dc3ba2e81c3d361530f3f5f63dcbf07e4f45cad8a3a797e770d7038589592d23204919f28594f6ac3d1687))
+(br 64
+(br 144
+(k 6 10 0x17ef72168784dc9b79454d33b0c17b93b979814561e5e547455de930aa49cef5aa8435bd4778a2aa46d268f5aa91727661545fa3d44ae1b3b49cc71f)
+(k 7 11 0x504914550d10fa885fa1e7bc3582a28df23687bbdfa45c0f61b3b47cef2862b3110f47d524f62e8285a666c125628e6751868ef17f0d3031f8a860c7d3113b51c349ec5dfb1926a3dc3de7751232abd14acbd55249c8ccccf75aa7a4653d27aef37cf745dfaf9))
+(br 73
+(k 7 10 0x41c878759f49597e87bf41547a3aa44ef0d07a3dcc61470f45be44de5e2432b1de0e214a8984a1454910ba48c863e104c12849121a8b11a8d9172187aa445a1e474a9a08822a4b53f5423d52207d2abf48fa2ab52a447cc23aa4642ef)
+(k 7 12 0x770d3310ee7483bba552a11527ea7a4f4bf416624f5d2911f21887725dfa4349d9eaf94884892d160d68f9dc8a9ea6f22d532115e2850aac84b42d222844f523212d43096a857c886a2e8dbf47dc3d274844295f1577827a3412d0f3b9ea579b44894750a14398774d8d63150b1a54244975522844850d6fa0e8b88394e1e7b92d1687)))))))
+(br 73
+(br 95
+(br 104
+(k 6 10 0x7fcbc0e2e546c85529174cca412e568d91b4b851a5d479dc7c5448d9fa994e96a9095b1ad470b24a40d2b8c9652f61a7e91a2660a40c9296b17435f2384f154521304fd33616f7)
+(br 94
+(k 6 10 0x28c37bdd1f0c257a2e25c569ea6126d23210853e879085869866622285a14914c919485458bbc499931879e290b942a8c20b6855685b4cd112150f1842b4c23cc855e0be97217073dd4715)
+(k 7 12 0x21b2b0a5a765640d6af712b948998a8fd24333243152cbbc244d58190f15d6ac34ef518910fd85a068da2e87be4ef4e9dc454c213b86985aa3d42d8f948a6c8da8d323bc8ba3247a648fb8435ca4358615547bca532f94356a810f1999573c62e439f2e5)))
+(br 107
+(k 7 13 0x31447d5622d4685bdc3d92f0345c868bd8f8af8ba16eb3ec4352e1dc7fa2d2b7b831be455aa48b3fd177895f330be0ed1633517256379fe8b869651f71143517335de81897c64b5cad110d71742d4f7cbf42d8a34591722cef1df2b0de8baa55625c3855e79414f75e9f7151565cc4cd572b14afb22b179f8294c697978ab1524557a82a2f4140e3e47caea66a57791d28282af4f93bd5f21)
+(br 119
+(k 7 11 0xaf0d69715681a1e15ef94463666b140be775182fc5c4757a7623288c6c35c0c354be66bf53b1a217d2f5289dccdab214bc7c3ba3e8692e8b8cd16c7f99aa38d8d51ca99879391e487a2f3d1327da67050414bcbc87a0acd7e8175ab412773323b170a952b444cd454bbee43291368ba36959f6668b0ccc3a47933537474788dcfc4ca9f2b4845acbd1743d0e1f647242a115a5e9465f3352f15)
+(br 87
+(k 7 9 0x2a43852b54a6c95af44862e3861efb23c5e83dccc5e99d0627ebd7d897a0e2e81c7c2f843dd27890e99728d52449d1c2958e94d9bc4dc5c8fbed524fc8ac144fde32f384889e2790f27d92b2acfb8fc857b07)
+(br 75
+(k 7 11 0x17c7715f3b86897cd60ee68c3441c55d71f0c63ad1b1d75b3b91b19a772831740cd69d875ab6779b90520a66ccc5ea8df6ff10e1fe3f21ab39678f9f61d3e50626445c3aeb4ccff3b91647c35506eb4fccea2c12d1dc5921439d72b0a528e7e99becbf07)
+(k 7 13 0x53c156a926ce5bdace4567f4719a3ad4687cdd03105549ca5e83bba5560af1531efb42c3190d9fbad4681c1c6897a2a43093368a6c9e47c99a1e9b0ff51aacee1a25b818c6f705a90d560dd36464e50fb8da1f290a94d9f71545cd17f9032064ec92a330343e9e9b1634da170722c37837aa48121ad14dcadee87))))))
+(br 123
+(br 85
+(k 7 11 0x1022067f9252f1f06d278506072b45dbe5e8de9b0de12e4d5488ebe443aa50a508df1bd161126f0df9092299a5d7ad71ae8b93f26ca322cde4cc92a6dfe53c42aa41f6664c9418ba5e3e7720e20b074de928f8989dc3fcef730a21dd33409377fd245ccb635c7e1a48c429bdf211999aa51523ef12447fa2d7a2caaca833720f4753ca7c7e068f)
+(br 77
+(k 7 13 0x6b4ecc58df9ba5c98891a650d4753145e06bf2324b9dc23d1a0dad55f8d12151545c4de068f4c95c4c8774ac44afe766f18a3a9170756ac344ca1e6aa1a8bd250a20445a6430a94779d8d5153172943aa2e8150891cfc86a433716b0722e4c62a4be1a47d3e06871024692e4acd10ea59d2b25717454d6bf09922e328ea2a8f2b90f1ac47afcdebd)
+(br 95
+(k 7 10 0x454ad22a5a92e46b541aca0a75a210f3bcedf223a6b256ac9fe8381a6412ef168a42275f28b8359a475a15524848ea7698a428312f0b23e06a510d99a162d9325049904b35a952e56c5b42c91937859ad46bd)
+(k 7 11 0x13f11643b5c56d4a43a3c21a816a9074c9dc1166b42d1ebd22a3448b45d1a08330a048b21ca16a89d464d1455170d68ba071f4c86120e8b21a8ea5656424d6ceb8f9ac258ded75e9371170747c27e8b6b8634798447c6f45d7a50a06689ad4a97))))
+(br 98
+(br 87
+(k 6 10 0x3ba849b3e452ce93daa443a44298de6a8fa1dd1240ce520aa920ef9222ef4785711eef43881b34f146aac464f1979151f21ee222ba15468283dbc437e32a30b7054891abd)
+(br 85
+(k 7 11 0x26c1aca39b919146778f874a0aa919a45a851107682af42d4f966c0e0e8f111448a3838a306b9cc444cc14f9262fd3b90d142fd16b1143bbc45cf9428a111e46a150e1860a11145c5c8aaa493aae7ebe59a24ef90faef22d46d7)
+(k 6 11 0x354a914a5e8bd2065e95e0e8f10e3ba2e1dc3bc5c8cb953252b7c3f4ee3bcff4383bb948886b47d05237113b87743bbd323e42daa54a414f909b83a3c318de47cee77b7d7aa3)))
+(br 78
+(br 82
+(k 6 11 0x10720e41d0e6ba8c3ad1f35d060df074793616c264b6d121668a232943afc3edfa909a28b92188890bbc45a1477a0ef52fd171a27ca2f119988b2af072fe1617e6317c6f0c6689ac549a2819ee3e97)
+(br 76
+(k 7 12 0xf547c29e7b7790e47dae859dc7d8cd0fafb21dbe3e4d13952f40e0e216f96b9194ed0345c7ec44f977888b4468cd44d62272b3481c163e9720a8a87b1d2949dc8f9f68f728fb35c8284b958b67dccdf248c8fa447485743c45deaf06b4392e4d4ef15e41c7c9a84b26b4f3bc2e060ea92c6492bd5033f4759233f5652b85725c9643c45a21e33b3d44d6230315e87ca5f2bf)
+(k 5 9 0x454e94360e6ba5c0de4f9091574a06af22e3fd366b88f28c90a5c6b35e523d5118588f4ad5e87)))
+(br 68
+(br 143
+(br 85
+(k 6 9 0x40cdf2d4811be4bb442bcee6b85e8965d0bd249ad174bc846093341d1e1cc5f1ad2e929af0511e2f8ae3bcd14150b354eea3)
+(k 7 15 0x6fa427b20c41b8416d9a990df385521ec734dd4a81932114991ca1ed528b9faa5418909ece1264709bd5ebf02b4c6e1468a91aae10df1bcfb5655a3385498cba40c85115e8829ca78ab53266a5c999be2fcf637c4b89abf4f15fb444b95b3d896ef4c84f35c3d99c97a3d4aa3))
+(k 7 12 0x26425af43790e978b7a7eab47c1c4f452c8556d743c5a8f1428a33b8a58886ba0c484d152a1c97818ad0ae3daa57abf051d3719818af3542bd528770895a0e26d0e57c0c0daaf949e2e515e2bdf615d1e26d0335bbd326b90d1032be0e871ac5785a90c57479270928745cd695bbc4590a57b5d561ac67121828273cabc3ecd67090735cdf45e4277a5c56897548f64c90f37c9947afd7b15))
+(k 5 8 0x384bd29e5eb7c0ba439470747888b351523c40ad5aeab0ad478df4385b43430af546bf))))))))
+(br 88
+(br 95
+(br 127
+(br 139
+(k 6 10 0x7521c3aa5c7740c56ace93075359790772949a4aa3c6c2534b1325741947207574393d4fa3e59d26cb11bab95735897a39ee4980fceb074de669b)
+(k 7 12 0x33a6c3895e7b0b646da232e1a93136498832be1a1a4b57291f26c39cec4d9159d9ec2770d7ba1e72a4c9f6708a2d887a74a946da213b25344a925dca15c4a596931527b25e1a77169549224b8a2c6525415112228fbf5a24eccb0b6771fb1186899952d172a7c496524cd117e82f99c4ca5e362633346e2aef2ae16e3655c9f21d9611c7e9a29b95c92a6ef74d8cb233230994bc6cd703))
+(br 107
+(br 120
+(k 6 11 0x931bf0106a1f52b0727ca692590c444aa222549dc543bccd113e87b1de4a58caca2a8c975db0d20e4ee4a86be4a4a563e477969018da3e4551b4cc1f91595d6623172323ea3a174934764a8fa2f03)
+(br 134
+(k 6 9 0x236a90ef2d444b54549292548a2a455253c84f2049f5a9ec92a52496621f2912a47725e5a5d12a498a93ea2e2062a1069f2556ac1)
+(k 7 12 0x46453e069fc953311785a0a809174551981959216ed46503909217cd84a3a422d51f45e02204f92a61625cb512f218889e8b69dc645ac449696b0b16b21256196772581cdc5a901548b58a9514b5217c89b1532d09383c562e4ce232925640642233054048a96b115e84dc044dc462e2e73f55c446db3749485d3d3b47e071b)))
+(br 117
+(br 79
+(k 5 6 0x13b26295cbc4e86af7434ab93d419211230d276231f)
+(br 149
+(k 7 12 0x6311f3387d2d499344a3aa60e47c689525751d3b7ba0c339a241d0d204e53f515444ae9b12a5e91f4c880c7c8fc352f7688099c99267113f5a2971290aecb8390d0548669a909acaf9520cf212b9ce3e21acb9ba9c62b0e41d4e87)
+(k 7 12 0x41c7d3b17a8d94f4712987854c844a6b6d13950d8fa4647c4050d2df118fa5c870f190a1a44529435a30721a8793321b1f3952f37c798c455e2445ca4444652f1f6893b23e9da5f4521683bc44ba1f374464232c3dc1d0f4ec4086b0e64f5387b18d2f1f0d68786d9ca391f21a7886131c1c549224e9ca5741896cdd0d41d3641d214450d4dd0f3f)))
+(br 112
+(br 134
+(k 7 11 0xfc87454971ec9f0f28aa4c4ad4e83895454a9438ed4b9253b454b4485a5d151e2609528aa9f2a4b0fd4a5f24549120c875482e9fc9b0fe9320c6aa1d2a610f62bc957e9228a8cb1da3dabc87549828d2364a8610da48a4cc1ae89524aed788ed20c87a9c8727d5242c933b52e77)
+(br 120
+(k 6 9 0x4543ec84aacbc4a6173712a8a97b194942547d90a521f5f232e4b0725a2325d5e8ad254f9265269295f1710b0ea9dc852a42d7a29f0b8ba4a175531f)
+(k 7 11 0x40454a168fcb44dc3c1f60f210f78389dc7e1e1daa92f62a2433d3dc5ec551f8b89ec850147c4d9970f13d8bbf66e730757e8635a91f15547e2e5a9cd2a255a21cc6b1ee8acc52d47d532923e51c97126879f93795849cdd1f25cee057a3a6ca51ccbc96b989d2938bc6c7b94a4ac910978cc852a474acc544f8938ac857ad5)))
+(br 142
+(br 77
+(k 7 12 0x81bbc3b5339784b4adbe97133455de4ee062a3032a4f14565e27d0d4a61ea714f9da665149f9f53111b0d95bdc81854d5d03958b52667f0725615c9ecacb7a7c46bdce64c490c352e3b49f1f5e21ec7792c87b9553371ee29c819ac7e32d2d27f153c4a940cae484e52aedf4cd034552717)
+(br 87
+(k 6 10 0x20686b2c47e9a6fcac3d9962d4df9592677d5c4a476658e63dc1ca592d4565677c5c868a737d1f25a5c779be12b38a4e2f1b)
+(br 72
+(k 7 11 0xa5a564b0a492c5f46cd6a70a781a568b854cecae1e2992d448656a725a0c3b8791dcb69f13e37cee7b2a27c9ee3547ba1aa74b83735425a770d46e0603ba2a04889f31b355be27d1f40cf9434e578a4c9583f1f506204608ba7d1f2df4983ba3e6b10286a2e7c9ca9304dc791b484f79592d4e2d45b4f8f673)
+(k 6 9 0x1291a429d061f3213952679106398793547b49ad40dc4699d0741aa4446f24350345d1f7896937d526891f0f67f485ca97))))
+(br 87
+(br 157
+(k 6 9 0xb7d9c485de3b87795d5c12ece40d2b4ba4c44642434570ae95e1d2f1f25247e421ce1e4150f6aa368191523f2140d0f21e1aa709b7784d876df9591b3946aa2294c863e3a529232a94561f47)
+(k 7 12 0x24294cbd1b48c4d93395c1c4a65680a1b170b259dfa2660a74a060a9a392e0212c52b7c8fbb523908e945ced869249485d47d194a60e4851f45d2381854b2ce986a372528e97a364f5473b642535478c8e509b53aa6530f18a41c7d90a3251e1e1cd551f6463144996c9b32e2e3bca7c5d2f8da1af9))
+(br 152
+(br 77
+(br 129
+(k 5 9 0x1173dd3f2826862e8794f919db450ae1e65e87a469fc34c3a2eabc6c46d11628909e5da4edef37)
+(k 7 12 0x1cb0f21a6ac851b10d879ca8da2e13f0f4351b0ae7c9ef172dcb41e416cfe4693dca434ae85d6fb948ba1f15408734fc44878f70770fb393e8aa8e0aef73f65655c46bdd0f4ce2ecb25655d3f8b86d04f909e41852ac11194a9a27ca7491396ba46c2fc5d213ddbe183173bc328730d2549927e2a93117185227286540505435521fe2abd))
+(k 7 14 0x121126349fc6f861124fefd2067793e4349f3e64225c8724d0d40dca790cb3092620c574d64ba049f254498931d9cd4e3d89724dbe92a447b8714f87120c6b4b8d54387ba049f65a7440c8bb2d0620a869a52e40d0ea9))
+(k 6 10 0x1112168fcdcaf90d47d063e5264fbdc8d87327c93436420f29327c909cd035a84ac967320d22a71112430b2c8346224b42e3e818979ed331761a972b646ccb5386726e7b14e163552687))))))))
+(br 83
+(br 101
+(br 87
+(k 6 9 0x8bb54574ef0d3c43695249cee530fa154a5259cc4a92f21a83a1e9525ea3c0cfe35521222f12bb0d3b98c40cf983a2e869273992b1e2f9434a687)
+(br 135
+(k 7 13 0x5298c259d69329a889fa90a3a1d72129af93f4d13a43193703a2a04408814d82baa4ee18c1e5c245dd657458ff291314a519459313851929642d51075288b7085f345d60ca77152571fc9f4dc3418eb63dc86c7ebe14a4898e5e4dc948c74f8b91f49d370eb45cecae73)
+(br 143
+(k 7 10 0x9ba241ba44a91021f4c6671022056a20552434a94884fb5c33bacf29316a5483f17cf21af0322e5f489aca29079486bc853e2732b868fd688489ae7898e067f117408eb2a46095293264248ea9540c9e1c2953f8139fd2273)
+(k 7 11 0x4ac12301939fb1741d153c4788f22448b8ad0206e9345c4090f034ac7e0ae9329435d6a18ca5242813ca1c9e204408373c8535a83d3693ce72f21a9792f4de3a29e86bc431c844ac549195997c74b79a2eb838f71e2f9435036b9fc1fc86a232149e6e12188a073745488c9de2558c112303266a5a0281c84869c2fd10e21691a28f327202a91163cc562e9f))))
+(br 96
+(br 129
+(k 6 10 0x1051df1b27c3a92f8da0f1d21a97888a2ec54549543e629b12a86a2a55b843c5364ae3e1b5be7787328e6b47e36d7)
+(br 73
+(k 7 10 0x8e9aef73ac2d4a9a6c7d112629789ba6dbe4c4d546cfb879ae2a4455c27335e3f210be4fa9e1365f27dee838952444fa56eb35e3e1853b384409671da6e1f0d11613ea7b84812f90e6b90d01b2fc7dd626d0d53e1f17)
+(k 7 11 0x48476c5d191ee8bc351b3bc0af1d4e53693c3c7b898b7c54c3c9f908f713ed78690f3f50d779373ec8ccac3684b7bc351b0d5435364bbbcef3b10652489408eb2ad3e2a482a4482b5ce110249ceb39a7c9a3dc90c9c4aa2e86b84ef1f1d649cd723a6ba3f2b4f8fb13eeb4c51b49d0f8b88db5c32a0aeb868ab22a9b1129ca4e55e36d7435df11)))
+(br 90
+(br 87
+(k 6 9 0x964d95428f11449477c8931752b290930766d7c893779360967321d2b1b13b778ef26d470d25620c963f936d5)
+(br 73
+(k 6 14 0x791ca6720d0d0599088c9f27d1221f6367320c6d1f68ca3e812e88318a910d6a5284cf1d0d53e8f21546b39b848728c9b98f9585727c7293e6704fa6cacd528e3eeb)
+(k 7 14 0x6720c769cd290732ad3e449073a5194891521f371a245ca4d546c8c9faef3a4458a53bdab0d9d9a41ce6e8da1a52507121339be698e88ba6e9f3bd394351b6b84493f1f43dd647c77c6c318d645cdc408914f916ab93c449e8698e807e812ac7f35906911cc9f0fa358e68b09e4f9569b2ec0c14c89408734184f99c93b545345a363f8df43844bbc9540c9f6b82e91673355c212d1f27dd6a1)))
+(br 87
+(k 6 13 0xa2c6c43656446367e9e2771ca19d1aa30ee2e9cc869de0d51dd36567da0ceb0fa3a8d72a4df258772b8e63ca6c22aef3c9aa7c9e27295246ce69322e4ec9620e56399f687)
+(br 72
+(k 6 10 0xf743cf123b232564650f3bceca2a56205ca7e92b78a1b1f1fa87a2e728e66f9e2930ed4f86b9fd2f43c4da7cce4e46b9fb196fc0c1953e525ca43cdf819de869fb11)
+(k 7 11 0x10f43487c0c888f222df240d0d092ef3e662a523eeb136818d74a48dc451d3f832bbd4622d1740cdf3bcf31509f4584aa067f6b88fc5dd651a1af10fe408f245c79252939890e24dd6e51034f9be0e5ada4c6940e1e13e9bc3d3337e3a47d0320c174da9328c876b88310d49c3dd6a9))))))
+(br 87
+(br 101
+(br 139
+(k 6 11 0x1742ac8c5ccce1127321d2326cae0fca548e9f6f0ce4ace64f523446bb1f13e15cee26c7711a5729483aeccc4386720e8c8bd2a14a83549f21ff2d43c66bf5210ae7cd14913ba3f47)
+(k 7 13 0x7707721ccc469131f15d0f1338391f7da329515d3564e35d198fa1e9f12a51e4e51c4c96a2531599a560e57505445472d63f2b04dcbc8ca7dae0fd3316a99a560e879292470f3bc3451e5a90897a46999550507f92ad747839294361ef90639790791a1e53e4e768a548d074bced20e3e3544c93a6a96b070fa4eb5cab29f273b4ff0259b4f631c7e8f03))
+(br 77
+(br 163
+(k 6 11 0xab0ab36ad47b18a6baf48b8dacd0dfa7a568b8669ed3a37daa152d737cef558b57f8bc2f4991ec9d839550cd62994ab3387b2adae9332eb3881c6ca9495194a5ae3e4ff3470377a1e57)
+(br 73
+(k 6 11 0x43c2f8cd2ae7497c94a67674565617d2b3edde0ec7da648d9d26720271a7c5c4fd7a1d2671c4aa254a91e47e435df071225499a334a91e61a45c7cb36523e4399eca97893ad7)
+(k 7 10 0x6721a57e220fe36d743cff1de4b90735c974183eaacff339073bcf7330ce46dde25e550fc91bbc1ce7eff8395f17a25cfcef18a0a71186a7dae16cd51daf13fc949dea79290baac9f97a13e5da78fe2e7f2520ee5d99870c5c8bbfd2b7d886ccd3d3fd193a486ca5de48d332aa94a571707386cbc7d90dac8ef918cd0dab5234892449988cfdae57)))
+(br 107
+(br 90
+(k 5 8 0x2449520e0e76181a7477a061fd2a3dc6c4887f23277ccd063bd124ac343f90729)
+(k 7 13 0x24a910ed4ce42792a40b69548a2a54a4b1b20a549221b43da44a93e92aab0932562a23415cf69125448aa4a38d9113b4a94561a3ec4cca177c5495949f222e9f2328bbe428cee41c34499bea90ce8aa56819f286a55e2c509380921818a994a2224281a7de23c47d265053ec9d7c890a7c194fa7d9529325c294937da261acd))
+(br 125
+(k 7 12 0x1de5b02862f6f2b84b3fa4e2424b27d1b8f9cc938be839ec2f62e4b90e21cef17d3b6288e9c52a9320a29e3f8b85e8fe0e4388fbc44cdfe78b352e83167ad890946f18f8fe999279493a47cad95d331fdfe77)
+(br 119
+(k 7 11 0x266949945708774a523ba42d51260ee8ba0c94a4e565154f19b578d9fe3b0669dcae5150e49a4e49d0f10f2911993a52ff46d0d9d894c5d0549d15237119596c86a364843ec34728b2295432966840daae91fe93c44445bf29629ec1dd27448a324c29a556a24a2256b113e4fd09529ca58aab)
+(br 131
+(k 7 11 0x871265f1ca1f41fc5cff2d57a8304a8ecee4b90e267470fc998bda38875a87d061744c96a4b3988907e8349caca587c98ca618d5b2d4aca8e49af50618a99d6cee0ee067b12e4acfe07e7d1c5263d8c54fc7596a8725ca63944aaf447caaa3b14eeab)
+(k 7 12 0x4b0c6114c51f92f1714262a661fca3b1444a1acd8b85b087336f9dc3386aa566745d03a392b1d63dbb5174b89718b4705751d8a5b1172d863a38df258bd4a6224ecac4485b18d8a40d9b1b1aa8d876c34df40d8a7b0a9448f151494a8a892358a6693a4caacef1f)))))))
+(br 79
+(br 107
+(br 90
+(k 7 11 0x3ec34d8452c0c8ea0645d2147c39c760218d6b42e333707b47e0285902ab0bd4b6025ad4b4ee32ff0f67491f4ed038c838c852d7d83f51c34408874ad4254485a67191e4fa13b32c348fc65061cc439ff5b0d21e61a7f0553fccd3711)
+(br 120
+(k 7 11 0x4ad110fb8aa031747c9940c888ad8b8fa1ec9945e4acd1158ba4a8c9f21fc9347d3386a0645c730694d8df958f67c9fc3da46221f644c3546c51f6496429587f47c8f9f60619488cdc8cc7e1a47c7f4ae2acb)
+(br 134
+(k 6 9 0x20c388ef1709129c44a88f73b9398898aed28c66996494cb3b865c85034b5338887b519f49c933808913149daa2c14465a4fc4ce7ec132c95cde42fb)
+(k 7 13 0x3d8f93eb348b90b3e90ea910b1ccfa4d9214aa4490a2e45c7da4d8249501414419db150654e4a9466c32165a7448824e5b172bb25475f26092d47d0345e022a4913044daa260b16322043e8c53290252a447915a1f499628815287992b362232c5ec042054b1140d190cd88a068cc9643371822731d45496a2a88983495e919779194dc7b8b73b27b1f818df23288cb43fad2a5c544dcce2eff))))
+(br 101
+(br 139
+(k 7 12 0x42e9e9112699a6c6a96b0bf0b4cc91528b595cb3a1f334dcc42fa2a3f4912a51f4354a52cbfc550376b8426d5618a80a068a0dc2ba6c873f66e444999de1acd1fa4cd118689d2230d55e3eeb2d620c4893a70c050f99881a7874a74a0a3a8185c9c499114667a8aa024064e40e3eff)
+(k 6 10 0x4b491b450d293370bfc7d119bc0d152768c9678fc9c4e5333b8b3bfc9d484d593833a943ee7693205111c2336232722268bfc3467a474a999a6e6f0f))
+(br 77
+(br 123
+(k 6 9 0x812ce529022ac5a99a5716efe3520a8b891a64ed8e9dd0d1038c90f4651d10f8ea428c87ed246454c74c124acd40cee1e47d3461b37)
+(br 139
+(k 7 12 0x9ecdcb5a7e81dbcb79378182846a88dddda1491ad3cfb8a87fd3c969fe98dacef4acfb9e9d67f2d643dda3ee2a779e20ca3991d7683fcfe036b9b8714365693156565e2b39aa8693124286d244f4e5b5cb4206d6b3ac7119b81e97ddf33)
+(k 7 12 0x8e90f574cc59d23a7c3c9d933182772067f21e9eff2069987f4387ed5cceef1f688a061271d2767d8609fe5711465be2b6a4c75193bce5575031ca81c35fe0733ee773d3b48edad3117a88866a867a4fcf94658b5b22266840d65398ecce1f37)))
+(br 125
+(k 7 9 0xdf9b8e987b1487a3a3bcb3ced6aa50d11de6e868c126eb53562ee122e8e9170d562a05222e8f1106b552c9c8f9159985ea5e5e4951147ca49cb1d9b85ec55054753f93852e5a9cdc480d051f0833fdae2eff)
+(br 119
+(k 6 11 0x11f2ac951dc24f1162c74a2899a2d6aa50f62760a90a2e7ea2a16e3e5088b1de1acd2068a91d6889cc7d5b888910b6b530632ff)
+(k 7 10 0x17f3ac758be3ac87bf8d43485eb39432729e5290e455d625b0b9389d88c5c9587fc9e768594f8b9150b59da572725c868815a9aa529ff1775c7c8e9c20e717858a0c2c8bd14398817baad9a434aa9a2ab1ed030a6a7ac7177f9331ff5b15987c2c515ee3361e90a4f3b9b88596cf718237d2762c743c4935eb84929324dd450b693b162e1cc39a05be82b365677))))))
+(br 75
+(br 94
+(k 7 12 0x11f22a236431726447cbf113448fbdc23b170befb2660e1f288c9dde465be91051caf1722c93242fb3460ee10a19f88bcbc86a2a45e3b3f8393720654a2b3177a6c36a4242c4e4c30d446661e49106782a2b212a5da44519414449198dc55be4cb5c399de6b9f62ac979338ba3286c1c55a36d704f7594755c7c49a2e2bbec8a116fb6f89b2730143426de2809531d1e272c443a9455593645c666eff)
+(br 102
+(br 143
+(k 6 9 0x3fcef15d729529922a485ca4155288b7c1caa175895b94a9358f13fdf7171fe0ad95c1c38becbe09a89284a5298790df25a2547052ff2acd646c7f9ac57e768d92c7faaceed1)
+(k 7 15 0x8b4188b3bcaca3abe45c869027da8f3f0f17d932395a252916699688ac8440a9529345424dc4ce2f6f2b22862e4850d7d896d652768a3b3f88c1c3a8930eef92a5f6d70812a50d0d6d1222e583868c6c54c55111ca8ac5df6ff142486222a5ae4dd1b47472bfd157d8859dca1137395366bc44459cb1595b7c2df0d9986b3fcee08b266531539542394fd2430512b94c547dc3526ef))
+(k 7 10 0x10545cfb12b1d15940c8b1aa9383b84df13f3ba061dd2d23b036f899ced037791588a6c22afb41d1f86829a2c3fbed1f8b8ad81927063154cc34c7ddeff12188a368a90586875818655481fb7c35bed2ad7)))
+(br 107
+(br 85
+(k 6 11 0x1bebd11aa93fc26d6a2d523170f96684157a731ed22519de0bd4a9cc7b5a97c6f87fad4a132e2e126811bea92567e1b4b577a1c7c8f932d3a4c92a5244492b1f092435179299aff549de77)
+(br 81
+(k 6 10 0x2d43fd0746cef3f07f4094f09e4cd9b3f266ff0c23ec7cee18a7749c34223653ba0a3c49362be46691b8f899c34ff3b87b26cfb182aea428ac6e224a526ef)
+(br 77
+(br 63
+(k 7 11 0x32ccd126f93bd1540c14a8ac450366c5c1e4f9498b55090d13d9648c0ee564966e8b9e44ca4b3f819b462a06499969529e99a1a07da69bef1628969be2b9258241d1140c7c91199a530d0c594a1b17669dc778f9868569a489304f920660a667ebd)
+(k 7 11 0x65a74948f70b7035aa546089dad4d2304932d8b4bfe06a908e276061ac60a33037f9de30481ad41a56a658bc4fe764fe0665bdc9e6d1035492a4acf94165e5ec9ba671727688a7a8ac0dfe3fc5e96b3d4a42d5ff154cdde671327da2e2f6660aec1888c120b217791118b1740c8185f1b6f82750e5b1299da468b843b0636276a9969b4305be910a96284960ccdfe77))
+(k 5 7 0x24278c7c95a2e1230d2765e5f2ce2462eff12a3b892af4953e6567f))))
+(br 67
+(br 101
+(k 7 10 0x11726c4da956f106344bfc359a75a0e464988da335030d455174dcbcab24a4c6327b84daaf3b0f73b917374be1a2928ccdd672ae7ba8e9b818c110735a749107bd3ed60ef8391a6ca0919434fd949da7da4e2eff)
+(br 77
+(br 127
+(k 7 11 0x11b43c49c54498a3408c13b8c14dd161f4c52d4fb54c348887744494a658ae516a1151fd1e0e21f6b9b8fb077178753fdad232869f170179dd8245622ef21a4de2250b444c69e8690f8a8889f4a7c356b03)
+(k 7 13 0x40c4c63687a329319afb18a2859a4a451c8e1b6233135cad1719a81a1a434306f61de7e45c3d0725f030e114a8e9890317a788b27e689170f48d034be6e2049ba4d034ec509d29887786cfc4a716335032862a8c8cd86d3c81a7666b7e56f71aa2733b12b0344515609450fd90c0c194ce9311594a859aef))
+(k 6 10 0xc5284a65ccbe24cfe49462c5cd135c1c1c44698ac17fbbcdf0ee7b906275291ca3bbfdf656c4e9027fa849b84393a631108e4fc1645a3655a4ddea3)))
+(br 111
+(br 77
+(k 7 11 0x5ac88cac7ca42f72ae21e7ccb4b5a9a98c45639b855cbeab95a071719a8d91d1de46606689f347a798f13b6a92955a374716b2fc5e5647477c3c4765a7fc5c459670dacd7283fb35a31113b46d9a1fb194458a90c0e6e672667ba3681a1e25503206989037f9378bb14999021d4793fb353b1f8fb46ccbcac5966e4dcff3325af74ec963dcabcec90901819a240dfe7ccdcef039dad1d9bc5d2677)
+(k 4 6 0xd10d1669fc779110d71f2b6fb3fceea3))
+(br 119
+(k 7 11 0x11713f8ac1c56a442d54a1ec9322a676697aa322a4444f67241e2a81c756a4453741c98a22373457a0ae8bca4671f24ca4c90c0d9a9b04f628c560939464408c254926912924a526a390d475fe93b35463e48da44869da82a227ea0640d337fb04485ca525f282835a4ca1948f945c8bca61a81b353677)
+(k 7 12 0x4ac819f2cd252ff0eea31fe818773e4988774ae1a4363ecd25e95a2a87bacb48eeff49b2c56e1e9784f57d2f19a8eab73f23b258392919b0541c3b9ff0f0c32f2628ec0c6697a86a624a486dad8b49c5e9e4a49c9e2bd57445a7e8ebe4204ee4588b25c34b9b17039b8610772dcfc8192a3b97a689574be2e0ba389861a93102689370e2a13a5319fa1a571157494553e6262898e54778692e569b))))))))))
+(br 94
+(br 123
+(br 107
+(br 85
+(k 6 10 0x14b0d454868b5a08694750227d2227e43192842a6664fe822253e3fd73458a92256b0110b8ca3a595352d6029084d4fc5aa3d218ab8419dbe4793e4cc85484de24c959bd22f9)
+(k 7 11 0x12f1030b22d271c44563292a16e11278ea2a2a647010daf90a94b63224b2d7c92129e2b5be5664a3856b19818a926c8b23a99a3e5aa7e033711f29e4fe671d80a4a52c47b2d235ae32ff13348844a7e020fe449be9f608810c14d9bcbf0fa459369f12230982809f2970b507e3280a3d530d))
+(br 77
+(br 71
+(k 6 10 0x434929e2152572b69f4bd238cbfc928a4bb61e4f5258a8ad93f374be32e1141404f948a2a4c9195a8771aca3548cb4dc37d3de31d)
+(k 7 14 0xff1dd172662d49baa57f6716a2d5f219552096a9789074646f15d3f2acff4b9234dd0345c70cac2791d81a2f793f8e13fca91168d0579b9dd3e7d26e9086b0257095c9329eff1ecfe35487cdd1d4fa849597e7c87f9fc9ba7e0245d1978b141ad6a1cc6f1ed52224509a4a5122f93f89bbac9592b4de668bc748c97eff4b8a917e911825a9521dc8d489553f0d))
+(br 71
+(k 7 13 0x1271a2b50718caa42a61a4de3283bc47c95125ac520ea7a6ef926e53e6691a77011638f99627e6e978ab28e9e9dbc63a2ac2347c1f90b0fe0e8f9ac1f91d80a16cb93a4455877489464589ca44b56891f2666b4ec48a2c2d64ecb4fe0222b012924de6a9dc7c9b99627d5645c65e2ff0892d94627c27ce75b3d92524a76cdca7ab71f5582d6333724f0b1562fc1c9f9571f3585f49d16e1)
+(br 95
+(k 7 10 0x12548c449f32112b86bc486a42a29aa24cad1aca97890d12b25899b4946f152c743da6e4ce0213f0d688d14cbac688a9454b5808d79ac9778946ff27e529a28aa2e3c430ab4b51ed2610aeb1ed3e20e8ca0485bc5253fd46e1)
+(k 7 12 0x37c20a912d880c35d69f216ab27e244a5559be294a0a7f2b56c45d56ff09e95a2e7fbad2e3ac4ec7b489fe15ad12a5d697316ad91d48501073adb45d69f1120e6eb9faacef1f2ce2f84597c2b96b379ae4e868a9284e1405d658cab202eb0d6a33fc1c8f831a4dfe1e5d647cd1404c0ad63c9d668a4468a327ca952ecb)))))
+(br 128
+(br 95
+(k 7 13 0x68a44891aeaf0612664fb84d128c125fe99428436826f26442b45232d15e45d5944c543fcd2518a33fe321aa6f5795a07f8eabc9ea44694cbc4205a23889bc6447a1af93fd223ac45d36d7449034b4aea3b1b3fc44c5532b51553d91a2b89f18b1d0f18fa0f413786935c30a6c7593646dae7a9fe6b4c8384d7479ac37a6d6a46d314851d3fe2e3c51f26f214ad17385daa9)
+(br 107
+(k 7 9 0x17d0b2aa9f9559ba1a9f3e454a7e5a84fd1e9b16a1dd12ab9e9ac248869753e283394848b55c145595e384a5cb47095739429210c6af0c2ab0c68f91e9f42d220fe379329f608ab4747b42c31a7d6a95)
+(br 87
+(k 6 10 0x7713b505531f41c3f8b50c67f4c83490b1527eb544a422cf0729e838ab8fcfc31a3d229520e1d63d9dc55c1c9b3ecf94883fa5532a3)
+(k 7 10 0x9ba6c2463a70a4e9516a38419cd6914aa0a4745d4d9393d455a449b3c54620690a4435666f51364ce2ae11393c6823d52168c9c47d2178a6eeb4bc1c1574b4a8957d91f49d3f4560a4dcfb265464e422d529c897264ab9e9aca486922d569506d709e215d52474d548a8d1e26b2726e8f8c5225f675a543ae3e264a97da8d3eff))))
+(br 98
+(br 120
+(k 6 11 0x146a91fe910979f48cbb4797fa3c8c92729546df22e3fe3e8889124df64d851a447d9e60eaf0955794a3fd0b40d0d48902839f241c859fe839f48cbb4df5485b0e3313fc99a6e2ebf)
+(k 7 13 0x23c97847a657e519be4bc4dafcdf20cc44bd1e0de8f26c479ae571ed7e6fa04af0318de8f518ff828830ee811ca8f28c7fa7c730ee7b2943b9ca6f5fa4437e7224446d224da8c8eb9533111122bdca21e9f236bf0adafe629b0f28ba3282a1a87abc93b5d52f9))
+(br 118
+(br 107
+(k 6 9 0x13f0b1252e96a52c34408d63c840c557eac852c36431913d3c89ecdd1b4cc44549195a89e9ac7fafca99689ca32ff12f4c6d30d2ae2a0794fc450b2ea92a2a54c3642e1)
+(br 95
+(k 7 13 0xb523290b4427e3211f195a91f12f0d909191029727e89113178ab8485847c961e47d0f4551786852cdc2ba2aff436322164b21f370494ba6f0d90aa44f89da566fa7e9729b37869331c29f88a8e27c991653c8d2e126e35aa40d64b1ec9f4ba96160f25f15216d3e88b849b2be2e47d31276a5c65fef1)
+(br 79
+(k 7 10 0x77b04d10ad3c953210fb87a3c908c1445de579c2ab1de2bc8fb84ee4c4e14462f0d10d98a32255c243d278887747c1962e8fb853149e433712248d3149d1545d824951528dc243c51aa52734632ff24e21a88c7d5e1e49512a832069b14b2ba3e1e526fb8b91547c219268fc65fef1)
+(k 7 11 0x119196691a20bb374d9e251a7f2f24e28622122a32ada219c49ceea360bbc938ef1e28f55b7c3c92123703445ea46481bd415cf693c45de4f4a30a4bee966920a788ef8a8ef8ccbdfe9711e144505f72128b2f5487f8953b92f47c7c87a421a62e88bedc23fc1de1a90a2281c7c9791f7dc5de2af))))
+(br 133
+(br 107
+(k 6 11 0x4347f13e454bf54c648693e5252a434b5454a95f956e11375a91b4b4ab9ec450512612a5fa44a926f2f96be43e9112944baa4b586854c7c7cb7d5721)
+(br 95
+(k 7 11 0x3c44fa4d112d446d6a8abd43c8773fbac891e28c85907e9f9f4d15182720e4f5a91247c9ba4cf14fb844c85a92d0225e3610b1725d218689f47845cfe5192c9ba7c3e4798b8911e52e9378a943e94aa9)
+(k 7 12 0x7d91e971261dc9fc7e3a93a443592a395153c52751803e4b9fa5a97d8c23d3f2ba5f271478fa5e4c952eb4bc1d0f1ea4ad4a7588b9493c66a88a441f2fb78a1a28d1ea53acea3d447c9ce13ad1229e97cdc489064852f7d9971737d269f)))
+(br 143
+(br 68
+(k 7 12 0x14512f0d09182a1ad1051552bf4bcc15661a184a0aa46a9564fd662ae110a4890f998a515e7749d0f5492f13e796096a4cc6427d828a860d048d27c7ac567a4557f111f62a6368699607b41aa57e4351b12e82905868bf1de36a9578cb1d66bc353e2aa689be970a625ceeaf12254b5d5721)
+(br 73
+(br 84
+(k 5 9 0xad23c6b9153fd5137de2455518ccbc8a8ef052c645dd66f8d5434fb578a0dfdaf21)
+(k 7 12 0x4f48eb85151c22fdfe7dbc4b50509ac78a567a4346f9a311305473915e408bf1bef1488df1f4b56085aa144bb04a30ea4b8d66f8ee9168c643fc734f8611969ea7ca523247ad4fb709391fe9f688771a28b9f69f0ea7d9bea50fb419beaf7882b9aa8e93d3edfe70a5c9bb5c8f0ff9ea2243e426ba7d42791ea246322d4ff88a2a28cd76087fd445fceca1146eb1119dabde299))
+(k 5 9 0x13d2ac6b9fe55b048886facbc4bf2bc4a92e2bc7fa7cab9cb8451e2245de299)))
+(br 68
+(k 6 12 0x1454349f2fcf524e6b97e7fc64235fe49c7f839f63fcb5485aec111a3fcbf3e893b0557111fe52d2f2ac8f32d2e4bc954848f6ba1e1847b5f90d1af1b3fc4aaad5e4353ee1)
+(k 7 11 0x1050bf0713641e72ff1424fb5c10751a867213ea13c88f3fd072bc9f4cc44579fe1c44852eeb2be0ef12562fcf24b8b52849f6b959266a322e4951f3983b845f8fb7f9de2846fa5c8c97e9b0cee1232779e270abe8e0ec9f32c78bec4fa6c98a924cafcef8b88330455c44285d61e55ef1464506321063dabcf24855250b860e3fc4a88b434f2e12921e61ac11829095647aa5ae93))))))))
+(br 95
+(br 82
+(br 84
+(br 98
+(k 6 10 0x2bd1f25a4c61e868f78b91d42e071921e4c50f8195ef913b2be1a19e161ee4b8ba0e519358f90ef1)
+(br 78
+(k 6 10 0x258d73dcde9b07e1178592c9e45cf93dd0b37a0c3dcde31a3c45ce610745484eb258691acf931a5c6581a96dae3ad2e4edee9f12f8c9e23d4af216522065b2161687)
+(k 7 11 0x345514943da172d40c4aa6f211027891945dfe828c1a161a19c9721e066b1d6398671cd3608f6593cf65188f10612d2e479a42792e47b2c4852e47c0ca3214d6f70f61ed5e8190a26e7fb2c857b94920e41c84a315e31a2f2f1460cf67579ec758f665a7e3e28c258e412d2d2da1c7b2161689)))
+(br 104
+(br 78
+(k 7 9 0x4522e88c2c96871908872173b3fe2289085868f183842964909c489468eb07af73d51725a879e28785ca44350a4c90312643cc51785842964811f47b92e714fc6485a2e49498a76994993126e9ec2e06335318892d46deaf9)
+(br 120
+(k 7 12 0x9691725dff290d62b31d818854ee1aed41c4ce1a2632d8b88b9a60683a76f7126434ea44890c0cac93294cb54921b4f3acfe564498c32926675c650a2ce4f51c2c85ab22b291216323ac42c2e520ff2942d124a50b4c93e42c6b4ed471f)
+(br 102
+(k 6 9 0x237054849592e0fe3990b1725e529311121e520fe8146df245c83102872261b0b0851fe524b525215318692d4344cca48f48df2f7)
+(k 7 12 0x14912676c644fa17111c2acc3439a1a75a7609c8785ca48ea1a349f22371f4989920649be5ee4150d449490d649c648926e86be51d9690b2b30d27a7b9ce429120e45c43a2f293fd262970721a8727d0345e1626e8dc65113e49990b0d21ea2a427ca3b295398908f7593e20dff192c24364af9485eeb51fe9490d25c399ff294991126e2ca1488a244692f42ca54ee5))))
+(br 124
+(br 123
+(k 7 10 0x43c95c3492a6f2107f4c8d54c50242c7b18c9f257172dcb453c9e16b0b4f8c627c9d1cd4f9585b2632d8b8d6932328ba4a3363a5a91d28a92cee424ad1d45ca5c95e30312b45cf22248f5a9fa1458ba0522cb)
+(br 133
+(k 6 12 0x13148c5cdf1fa991be5262ea7bc4a720e53e2e41c35a9d1740c7f0d265a5c96224f66b8a7c0c9fc449684ccb62e889be3c6565b43a049694e819ae4b4a7b2e2e06b177892e9f)
+(k 7 12 0x9d081a2a630312257bf4b992343eba6f8cb81c847093b909ea4850f25d960a7908c2af3c5313d496a053a25453a2f2119b3112e6f9c435ce17e8e166a5a3864272984a29fa55c998bbc5272923645e0653ca745c66c45254e91720688a65fa20e44c94a3c5d03445e2c5)))
+(br 120
+(br 79
+(k 6 10 0x1f43c8fa14e2e929d442d119984196e2e9d26688a4ac50a3053111a50228ca4c443da4cf2ed1111d9334d9d6a707d0b7178888fa7f11769ee89)
+(k 7 11 0x693f42d9270b2523546ac6dfa12c9385cac3c8d253a3a449db0d2b24ac9b9792b4b51f6aa3a26e5b1329385c5c266162663e53a3a0f31d4b5db032424acb623c51ba47ba3e85a152d14e8e95f76a77118690d4a4355fe10f7f85a1b2d0971f137118b89b2a276cbcd51da3aaa31d4ec5fd06474d688c2e068111734869498ff4a51d8f8abc352f53a06e5))
+(br 112
+(k 7 12 0x22e9114d90c34f50720938bca4a73ca924ac66c5d124cbf4ed19612242c6485bb5118b917214ed11a91869ea811d21946f3b4f24891f10a488f33723c9099b0d3a8b52450d3f46aa1a85538ff33486a15129f)
+(br 116
+(k 7 14 0xcd10d9da2281c8487a063b50d2750390a22590989c53a544cd88a1a35c3aad4a714d17489513b49d9d4a71c432a450b3348902b859ee3892e42dda9d90a7c4dd0d8b90343477a1a40e1694a74cda286f10b658d58fc5c4e911a58259a4cb3990d4b93181a9c4c6f61ab312073b4ebb6428122e41ca2a4266a263e2d41b92f98c5c8725d3a484289298893e7923a9108546a3a878c647d3e8140d4ee5)
+(k 3 4 0x593fc49a744ee1681)))))))
+(br 79
+(br 83
+(k 7 13 0x55d4f17c911e2488571589db85070b2961dd5210a54cc47d40d157a842902c10c6f12b431aa48770b2c9087ec7c2ccddc27326234982628e90f587b052126272aa5023144ad2fb4b04386d2a9868c11fa856a90323a81c5c7e9199ecbde24848e8a88d4ed98da48d39498c447296b40cfd44662c54f66e9b073a289dcae1a4d8b7a6b3b8782d1530d152f1274729419590d91ab6244f1889ce3eeb)
+(br 73
+(k 6 9 0x3a485b5c275824ae2e449bc38489788f13fd82ed076d6cf62cf5b85a8c1d90f858694d8ad16c8a9232b1f47090d76a6cf98b9371c27496c7b3fc489d247a6deeb5)
+(br 78
+(k 7 12 0xad35c4c9524d4ed6b95b4041de1f1f45533102d726a7c9fef79d96c3b8ed59d524b93728af753d1709940a1c976683ba42a92d2829f25b6bc2c25d327a8230dc8fbfd52cb22a1f483548ff3b92e6ba469592f9989da8c3466a888a9615da3c451d5d3f43d327726a1cd52978f81dc8346aa4b53a43ba3e518b6991a28cbb5eeeb)
+(br 98
+(k 7 11 0x9bad44dd9a47cf15497321f5b1af334ac78a6f1f1f2f79d96c7f8ffad854bfe6648d337b8ada8c9daa63e7b26e45e8a0ee811830d16b11669194444b4b6a96b9e30b1f224499889d240d173e51526248902204ed0fda440b95529b)
+(br 68
+(k 6 11 0x25c609bc8bbfc8a92b3ade290bb4991fe344ff10ae13e48110e4951f7582d215c26bbb4ee1dc47dd66322ecb46aa43d85756d2f75922668fa4dc40bde162a4ad9f43eb5c3b93282b34918fa8c9b)
+(k 7 12 0x1ae205d6f12648e9ea1032b26dc275ad47f90e4d8ad215d6c1344524d7859ea3e8e62433f48d2f1332b27e20e1a9aa4a8aa431f75840e4a4ce1e354daa4608773ae167b9da4848520223eed9bb04102ed6b919709fe66bc442e2e76ba4248cd3ca655a304e91157fb845b6468ba5626e06758eb8fc041ee6e1ed0f0b25a8188f3fceb24474a6e7a51bdd6a75))))))
+(br 76
+(br 84
+(br 78
+(k 6 10 0x1e46b0ee25c7131a3c8508a3fcae15cee25c4bbac967c9f4415827492d7c9053e5154bb3483a1615c9735b5c25c8f1d6879dcc62d9f2af0862065b8595b8d8429574fdea81a2a1b9ae4687)
+(br 98
+(k 7 10 0x1ecf9232439f23e49abac1aa6e8a8123a475d25148fd750f9a9f242d3b26e068f13627ea32029b3e4ae4d4f64eccd4c434be50f1b0eb4c4d7b49466688f10a87334ef290614d90f405299a883819deff)
+(br 83
+(k 6 11 0xeb1c26310f9a9ea4d4ed455033d4f9a2a042b90e1855e7a82b9dd2b21dd72912226ef5358853d5034d95f1b2ce3ba568b936579f2818c640d0ef1)
+(br 118
+(k 6 9 0xe94052925a34c64858d2819670fa6b925023dd0b78842d24f547d1740dfe6b2524bde2858af3851f0e1578962a1349b40c695a870a02ff10e4d8773ebc435ca50a21f2d4949ac65154a5ea57)
+(k 7 10 0x7fd052919635c874296a82d4496a2e1468527f15a0967949314ae0a1fe7727ea38e9249b9c26b92346dea8bbe43d841b34699487732d034793540c7b7f9031dc23e4a8092d8ecdc3e59a47dae4dca42449b9290a8abc44764a45e2a5450382bfcd6f7)))))
+(br 104
+(k 7 10 0x448ca3ad3a789f47a91d8f8f1358eb4ea44415118f8a3a6e4f126778583595c859dc7a9bd3acd1ee9b2627a84b3d4ca21498a36f528b1d11142bad8216488a631b7e840d0ef54e91706d1d5231d23e65bade2a7)
+(br 124
+(k 7 10 0x709e2d511b43dc27a82b8ee7aca43bc6d9a6ba8ca8a2e3c48b93a7aca48dc05aaaf22e26ef58ca4a88841e16cd20ef54765240c8dc7441e066fbd4e180951236816288ca4d2d23c47c749492b40b35eeb5)
+(br 119
+(k 5 8 0x454cd2d49d0ee8ca524d9292771b5396ac127646d297a86b2531b7f93711)
+(k 7 13 0x14546c9693657a2b011c28e89353b04cd1c218d4e37c3bc7d5e6b90ef1042b854e29cad3343bc7d5e202ff5a9013c45abfc5aa1e475e296a2ae135d1108a3856acd1aa87a6d031713a1e29318dae12ce94459a7f8f71ac4192c7481d809fe9348945106124d6f5098a3b1b60a6cf15386b936c123a6b92335d0e6a9370113785a3b115a89d19a6a9226d12b8fbc447cc647e5635537014455f03)))))
+(br 106
+(k 7 12 0x912543cabca728c3495e1e4a489357c0d0d13a57a55222d5130113625a909da8aabdde0259b5274581a1ae90937f89b232869127d51834a0448c74a489d8cbd54ec1036923214a87d08aa25023dd0b3f50f4aa9d825ab844d84f49153bd47494e3ea2eaf4e8575029320270abd6af9)
+(br 112
+(br 84
+(k 7 11 0x83ad51722a1755e23cee8911e8a86b869364b61695bb47a89b42a9c8a8d24a44294d8fc04d6454772023dabc4acff8aa02cb449ea2d64851540d14a2a1e8aa432921c1dc6343d9643d0a47ccb8a9470d538ff26e8fc348fc2c758f6ae93b86c3c1af3b86a567ac543d83d9dcaf86a527ac85da8d)
+(k 7 12 0x1150b4a84aa4d0ac121a911ea26e951158689585b04d149a8c37a2e43a1aaf10a3b4754987122e1b5e2909470b19a7e9a47b0fe60a352aad0955788bb45364ac466168eab439929304798590b174d27f8f69514e405ee7fa36d109e46d29204ba52d4626cf747be526b5))
+(k 5 7 0x184514ef74ad43ddae2258af1040c363a40dfe243377ab0426d0ad1))))))
+(br 96
+(br 79
+(br 83
+(br 136
+(k 6 10 0x3bc55c9d0f35c7a9552045a5129c9766e1761b2109bab8ab32e4e879514e50f4c52149e6e870eba5a3e42ca8a733d52d35434a4aaa8ea6b219b8d72571747de279)
+(br 147
+(k 7 11 0x87b2ceb42cab354299964147aa2c873ac2b231ea4885f3c6162441dc565f7d8829cdd624485559bc4743d49182d14e62251d264eb558f5245aa5d2020ba5f85873245f64dc98bd4e14591f759963844c8de9129244a1d56ed29274a1e68a063b44d0ca79556423848fc763209a3ca44d7828d78a951525152064ce0b2111f82c65ea81)
+(br 125
+(k 5 9 0x4343c6571d1c243e3b1711743c754563a82a3e45c9cc7dc321)
+(br 158
+(k 6 11 0x51481c5cd54ec7ba0674a1e202f743d0509b0348c74989424de3e3bdaaf520a4650b8fa1eeb1324849aa651d9b899475157890382b5c81a42465157b9210ce49c0e3e1dd214549bc0e2ee1)
+(br 59
+(k 6 12 0x9b3d43989dc151940c98c35360e6b38edc7cadd6f70c53a536709d6515ef173bc8e9373148e9ef0d3b4e94d9d70f2763d6ce4855613b011d2506430d43dd71f)
+(k 7 11 0x45e6afd41475a570d0a4bdea24368b1d1fa6f9de385318ba668fc549d87397a66a4a3e0daa96a93b4ac9b9bc843f4d5909ea80a0a12305136d53b476b861a2032b29f1743d0312f4cd36406570d8e90b20285a3a82b7c558eb50a769bbdcef27626c879bc3c35e1680a667bc5c3f69))))))
+(br 107
+(k 7 12 0x404f7314759418a9eead28c5a88149d2d3f456c46161a48d44602405113c4fd62cdc78a222d6021fca928c9fbed198a917414a38f89ba329b7bbfc4598a2348922ae10693363ac5548695aa0b0d1121bccd1151dd5244a32819a8cd202a34c91945c9bc2c8fc345ac55c20ee992628cab60a9d)
+(br 77
+(k 7 11 0x889fc9322224e3b172eeff2ee514559fe2e59dff1525e6f8f577a1e7d9234451d27a90c3e6e7486a9e4a2c8450a1c3ccc50d156e98bbb44091d4161e2a5057fa562a446a22cd3a62ec51318e9038c9da0a976c761a2144ca84748d11dd525aa4c4ccee36898a65175596ac522656f7)
+(br 101
+(k 6 10 0x4cd151023353a62aa42aa6e868ed19a9d4dd5a2223bb355717105809da4be3e8aa2e4048bab5156682f4392aff)
+(br 125
+(k 6 7 0x1a29bc3c3b4f24a8d1242ef51a442266e1de4e484891524ac7e2ee11498ea2249e2a4163e2562eff)
+(br 119
+(k 6 9 0x1314344a92266933156d12651744c7c4c941668ab22d337fc5447c51cc5fe4159ac52222428fc150f4541ce6e93c45ea2aca34c5feed)
+(k 7 11 0x53c87cec4ce1a2d61e2353d15b338bbac5496a26b0d277057599a53d0d3dc499faeb21d118b9be7acac16d521d73324e2e38486bac8b90eab7b93322ead1daab24e6e1ee371ee28d323dcb73b1ee54cac40d670a6f77f8f709a7ec5c8ba644eb459aab2564ccab378a34c8225463b26a8ea235b6895b4849ca42f776bae3e77)))))))
+(br 85
+(br 119
+(k 6 10 0x2224cbb5190777694e456529b22a14d8a35915768870f67751888c9c3bc7e0aff13249c8d9ec51d6b90c0cff415da25c7ea1d218a834a832128cff2070520682b563ef5)
+(br 83
+(k 6 10 0x1d6e93f51121c3de3e22e8e97d0223e5f70c3490a4e75a2cf50f7108be5dd474dc5721dbe3d51d414a0c84f73a63f0329e3d60e475030d28ebd5be7583ac1485cf53911d3587582a442ebae3ed1)
+(k 7 11 0x12b11668a663852737cfc669333b9ea7f19a40cee5486b15980b34a368c7c3460a4759a2f60fe999dd9ad18fa0640c9b9296882f8bb2c91880b467e5062f0722d0eff23e225028188b8de9b12940b2d0e19a9b3f826e7e26ccb439bc4d850a6e2e7f21a8b9371430d4dbfc548a1334ff1f3bbdc54881a5d276891b1ee8187f68cdc21e0686901668a9205ee8acad36df)))
+(br 83
+(br 76
+(br 119
+(k 5 7 0x46cd510f94a369b22e9a8698290588b5d152c210f654be364c51b47c9ac3daaf5)
+(k 7 11 0x1eb1f37d051013790e97a2a4906d498fa4651d3b945275eb0f1017b90b97a2a4ee0a4744dbdc8db5ca784b7a8fd85a371f0c6df4acac1b596149409d4de204fe4aceb42cd74763e35d1f509273ec9b3ae1f1726a8290543d361fc6f21c94c3d0b7584da55058e90743c51c7d1b4bca0c151d7ab447088e9b65e42c15e7a97c6c97bc4de257371397a92f98c6c98c75be26e1f03))
+(br 106
+(k 7 11 0x913bc1253656dd73b232979be879de851da75a841252a549def521a839de0cb3121cef262869de779d8eb1528ca6c9142917484a946475a54a38f83bd533115947ddf1910554a33217aa049b87ec7cafa1e6fc852a4e440a6c4aa423788387bac28e1e90b861a474f541c4add61de431f29e4392120dd67ac3d5293)
+(k 7 12 0x9110a5f10243d525a874c342fa052b345231d0578d89cb44a98f88b87bd45151b484a93de3e4348187916eb27621681a782f9f474a14b51d5033c40e72185a563e2a4949294863a810858ec361e1a44e90a21a8b3488540c9522e1654d3c45e1634c3c4a92942886a059609e9b18c6b81cbd0ee1)))
+(br 81
+(k 7 10 0x5754a6c9b9f624c9983a5c47e7e10e99136d53bbdc8e8954988948417c7d49c35c2d71da0878ace48fc65fe46c9d7a8cd1ff192b7053b49b07f669371512246dae3fd0e4dc449792d76a2a88a824bd5b8fbd532ef)
+(br 75
+(k 6 10 0x22d6f1214588fbfdda9320e0ee89468777b870a246920c83906870f67b9da99a6daa334788e135d3a83106cb0df418594926b4ea027b9f5320e70721c6fb3425efb1b93383bfc56b5d26a9)
+(k 7 14 0x15f1531f70b5c4c952ff1be3a44ab5dc20fed73dc5710e930ff43b5480887458ff3dd1d1fd2a3d5de995a87b87ba04eedf09e808ff3dc9bbb50145dbe77a648e8ff709691a24f1bd171518ea328ba1e909ddbe931fea78ff21ec53b4f54550121e8ca2af74c921434f53b5c277836b147fbb476a2e8abdc896aa1d529b))))))
+(br 90
+(br 79
+(br 83
+(br 116
+(k 6 8 0x534649e9157693745622d71118fa2eeb2428789d4de2e44481cf63ee122e4550344491c65163ee1642dd727)
+(k 7 11 0xce791025d23d3d11d4f4f29c8206925910a9aa23191038ea7255d4b889e523010d7408f70f276c9ce58c91d404509eaed90aa449e3247e1a7a893809fa27a872b6439367988b443ee1e80a228192f3d6168b8f522c80cac90c2e4e142a51031d7bbe424d02204d288885c3c1fc5d0e0e4499565910a8c9a4f94a88342c47a2c9b12742aadee40440cdc0b2734097327a85a066e6726a8f9f281a3cf2e1))
+(br 107
+(k 7 12 0x10b116b393621c5d62c648190d23e9d528b0c550d76ba48c82ea863a0299ad747aa0532214af435210bf1f13d9ba84f576c049fa2e7f8818aa424d49a90274cdc7ba2aff28d213a9150fd8ba4a8ea43373f8794e43cc7ce92072110b52d3b81a6a51a5690c653ae121a4fd219b8f2939012033d3351f28d212de8f927859de8aba4ea1a4993a5211230d3fd153f8994f44ad32cd28d8b11)
+(br 119
+(k 5 8 0x3446a83d49e224ed271f11788a4f151277c92728e22c51168c9277487913743a64e9889feed)
+(br 125
+(k 6 13 0xff1db2f20223ad1444f93a5212ba549d2ed3161e4053347dff371fe8e8d113b213161e314e98a8aca427ca930f85c9c444a4c85da4862a23b154852780870d25218591d25a9cb863f17)
+(br 77
+(k 6 9 0x88c5d0d21e3fd0e4545acff3d8bd3c8b9fe0739ea071722eff8084cc450162cdc748e1475aa8688ec84668b5bfe335d43e6ef7)
+(k 7 12 0xeb4048ccf4a30ead10a69d8ffb9a172720624d5b7fa1e1a2ff9985b56cab8f888c9c29a1d1d3d49385855ab71943d0b3b50d294509c27cc75ef371c280a224846293b279d872a7b17858a9ad86296c759aa5a53da29d31710ba2c9c13a8092745408358694217ceb6abde5683))))))
+(br 85
+(br 124
+(k 6 10 0x474c7a6643c9c91a4f031c22430744a4eaf19a49917275294db7c475174a96790a0e74a9c66a7e27e8723a7f4da4e0df8ea05275385766ee12ef1d10a62e072747bdcef)
+(br 104
+(k 6 11 0x10719a47d113d503272cd4a60e8f252489174d89349d0b4790edf1ea8ebbc47c75a091f11e95484df8590345c8ca55218e90b47c8924329434d2a7)
+(br 84
+(k 6 10 0x8f9366f1fe1acc51f49511652a24de51b5c384df4d9fe202ed3d5ae0aeed77a1c669ae51c86d9c839ee8fc0c76bbc40a2e32206f73b49fc7cf57092d2042147d7093210f034092462a2e028f)
+(k 7 12 0x1070aeef45ce50d74a91e3d47f9ae7aa048b1ea4d5024c95e95448954748ca0511264d548c048b8551ae994a8f725688b5ca7458d5116d777ba49f82fc7caf23e53c856b95f2b4a843a6c83a3e5acd602c839ac9b7ba7274a1645a3c0930b4094f45a9e06e1))))
+(br 73
+(br 83
+(k 7 11 0xf52248da568ba430110f9089b0ba56c863a43dd6a91de47e76e913745857a2e7323dd224333143293dc27a3df21cc94a172121cf73e419ccb2f68a94318878c8eb7495e244f72bdf280b5445d021f3175791e8592114f85c5c85a6626d1941e5247be50387895902572423ee8a6940ca2a430b8f842c3d212164861e83aa5aae1)
+(br 87
+(k 6 9 0x4abb4d522220e9b81a643a60e8f9170be33a0e694ab84911f60e69b8b89d3549b0f27da3e0ef910e2648fb54ed45511749f2ef)
+(k 7 12 0x7d93c8ec5cce9b22e244709d24aa6dee335de3dce17f9fc529d63f946194758952a5c268bdd36202689c26aa6c8bb2dfe3ec7a9aa9b77a1c7c9464a480a0511136d13849bc0dfe11927aa53f25286a32f908352b450b21a6462b037b88c9c2a92b6f90eb68854a533f70a8e0e21cff0ed889d27ca6dde8f)))
+(br 76
+(br 87
+(k 6 13 0x2523a4878089e9d266b2c4eb5c87224454fe2ba6e066d2220896591ee94eb9476a8218c7491e57476227cbbc34843c051223d1d3e4fe95)
+(k 7 10 0xf710edf35c2587fa09aa7cbbc7f9036a86f444f96f82ba2c4a4dea9202956b9ca3a515778f73bc7c88b2bca4404922bc6c358fed52063b5522a60288bfd0e9b23262a02505017b9fe1ef1940552475197c88e9b47aaa47f9ae768e13e5197ba030322a10e6d88bbc83b95368f))
+(br 82
+(br 83
+(k 7 11 0x3bc8b42c8714242c43ca4d540b8472897bbcd232c25a2e16709274844490748a1a8b6aba4279de659ee429361225908597a049092787a2c21502f72583554265a2c6590a814392f3a4e1204978839da2e45a573314257596f731be48d91f444819f2868972f358df1749ea16739092923e42c649dc35ee20e4524ef921e6f91f0b3ad0ed1)
+(k 7 9 0x2a43fda2465f2748f94ce1af71de344fe3edbe10ea96b877b4430aa48fa2431bdd1ea311235c8745822b44f94e90d21a125f29093c909a28b23a1be0634aa5ee9b11e41d174e8ed285de4ac44ca5f2af))
+(k 7 14 0xd71ee7ca3c404a922c956b947344a9405fe4650722d152a4ff45c8c89d95c0dee9b1017c92b4aabd0b10a10a68917292b835974af214e622d3a1d64f40d1e1bcf923c4a6170f0f94ae52908959ae068ccbd02a711e8ca427c880935549f28ca42a7708eb1f215d529b127818c6af3d83cc0c57be42454e202f9509467f98c20ef77084890734a854e65a2c509f265a04708e120e69142eb53aa50ed5))))))
+(br 98
+(br 84
+(br 79
+(br 140
+(k 6 11 0xd4b4a6d27256538f116dae87a1c81a4e1ca9126e1ee91336b9fe4889bc0ed22ae4e8791f21cff2441749a9b3bbdc8192b939273fdef051fe2951e1dc7d6b906a3)
+(k 7 11 0x11f2168bc942063a8bc54528cd40aa2294b9b56630f2629394f0510a2baf785a064360a266cd3de2e778a8c343b99628a774dcc61ef90ed8b9ee1f6a585843be443bb47688f4dbdca31261a5ee43a961a12457b562af115e7f91514f277484dcee9b49d1f1338ea3ed77b94549c0badf40a2f1d6681cbb47f9ae995187fc9ca4bdc9b29e0b01))
+(br 82
+(k 7 10 0x47e32979f22ac4d9031925e7cbc4ded706b0f29b1c52687093518ed3dc4750248cd487923038c887b2d0341df24bd03136f742c92c1de28f20a23d220de3da46321274ae67517ca5245d1f0894ab5c21d0749bede2af)
+(br 76
+(k 7 10 0x3349b90343c7bc0536df1ee4d9be0df2b9dd460de9b09aab0aea38c8cb26ca37cb5c56cee6a87bc64a0bfce93e536870f78087f9a432a46327c91f232ff06174b3422e027cb5d562ceff1fe87a06f735c499f307119414ef014da3c4bc49be503878de25e9b93cdf1be3a4e445e033328dae13b8ca031f1318cc3d2b758f710e7b947190c6e91bcef41522a7)
+(br 106
+(k 7 10 0x7b146770f6495d67f8ff40cdf4d9f28f3bc759e21b474bac9140a9c8b81ba9e4e28cf7758f74648ca8dfe7ca1c7c8953b94240c83be4f120a91284f63c52653905282ef4642ae4a8bc1c82a8a83cad0eaf)
+(k 7 15 0xe926cb3bfc28d0f53baca7a328fa1e77abc959178089b9788728c86cbe328eb5c205fe828eb334809027684fdd63f8ebdc23e775060278a5292941405daff478a0c6420e93c14d3013c55e4cc8b175a4a3e8c9e2810ae8eab285bb5ae77866bdc7b8cb2aef74e4de9fb5cef24e49cfa5162e9292799abdf2ab)))))
+(br 85
+(br 120
+(k 7 11 0x953aca526a8888d1ae76d24d52c8af35ca54441fd4a4951788b34d21167fa56523dc36a22d728df2a123e47c86a2ef76680849f98bdd3675945116cd3ad1783917117a4a7dfe26a6910d42d2429e1a8bbe5191ee49a2dae8107745c51c9d5e45dd626b1f45c72c1dfe116ed295114a486a22f906ba5c5dae89)
+(br 116
+(k 6 8 0x8b9fc8a89d8bcc487080a768aaf2944760eeb23e4755e2651d3e50b0773fc5dee4acf9132e545e0ecd)
+(br 124
+(k 6 11 0xaf2069911a4cc7420a51a255e539ee143396ba744f8895793251b94778a798898cad0b4449fa67176bbf41bdae14498c44cb4f87f4784ca4e91996f714f7b9971711da499649e2249b5d02cd)
+(k 7 9 0x1feef27ca0885a4bf51739445a0649cd747d2b26d3ecd102565274383d90eef51830abc9922cd724a4587f8ba3e9f66a846b91f255054fa065187f1b495a72850c28ba744ae62fd12b459391fb298bb354301))))
+(br 83
+(br 76
+(k 7 13 0x4748bbac24c3193d3ca94a39883fbe4a33bdae4f9d6fd08ec052a26e06204d70e621e1f397c9de354fd205114fa146594a0c7037c8f988a7410f40badd288b943de062049dbbe22748873a4f726cfd4f95913e3791e4eba5ca91)
+(br 72
+(k 7 12 0xfd27c45c9cc35aa254f721cfd4fc048ba5e3dc4be328108f8691f8ca554a1fb176a89b21a4da329511665a1d114f946f13bce51458f8254d2d5262f18b821daa8ece5de1969f24a1a49f8ca96061f629c9dcae9)
+(k 7 10 0x1453ac299290c6f93392774a9472874a741954a3cbf5f21aa8537c7b9267eb5c47daaeb49c254e98f83c99e06a578a041de87256eb6a8fd1fc7ea1d3e3c84a9fc8724e791021a4797884598430a7a797cbf54aa1)))
+(k 7 11 0x9140475bc43b86124d2a1ec8aa344991a4a9e5d227481bc4f93bd422550120e24e06e943522d5103748d54648b8fd6b90e25e49c5df622f2b83bc52a0d750bf5511478ba361ae7931bc5f2a50ae8691f6691d3548c91d4a927828fb43a46023548b9052a2514ea25f210f6f14b4525a8b90341522d57492b12a97a2a88b5cff1da95887455f7172df270cd958f676895659177dc7de29f))))
+(br 101
+(br 87
+(br 83
+(k 7 10 0x11749c2e90a3b8f14a9f28d0631ccf9508f11dcf92564492e3b84a9bce91e4c6a946b8443929096f14a9ca12c749dc3c9e26f5491e2b4e521ea2a0248aa48192a7c90ef131a643c83aa448686594c852a1cca17293aa5)
+(br 118
+(k 6 9 0x8ca2a828569ab1f4be429f13a50c34978952b63e19e9f0314a7489cb560247c4aba54223e9f2564317)
+(br 78
+(k 7 10 0x1010cd8b9f68d043b95424843ba355270aac748831ed524a8793bb54468a98088d8b8868e4ff70a321e2ad889d29f22e3846ba2ee94663e27c1444b419073daa666a524e41632709e2405d20a980a3278cd44cd9b114f88745451dd266a0b1f446063a5291530516199917948e98fc45ca99)
+(k 7 12 0x13e43a84e109b81855c0e0e9914212acd7095645d2b1c290aad520fef126aff4f83b0e717242828da4aaac40d9a992327e9ca45c839ce4255a95111f6888677f95682a7e3e8919a5691f117509d445dfe894f8d50ea6ba2e9f3e53222e9f11f74aad5301))))
+(br 79
+(k 6 9 0x7f214a53ac9b91f5494214f3719a9d688a713acd484a970c3c54a2a445d6528a2c85c21c288a75372259b1720649cd13f4f18fa2a19b273c602ff0668f2a188a322232140dc229c88c8490c55e2d7)
+(br 83
+(k 7 10 0x10f2428f8f30120e859679091626cd7819caf123e45e5e123453f5294a9031129da1e9522e42e11322651d1571f4887f7584ad1449c84853f5c226e1ae8a9152b44359213791d23e95498911ee82a048d2524d9e53249c8fc84eb22a485c30f3ddaaa9)
+(k 6 12 0x2069b3fd0120a85b444c95210317117211e27faa5261e26f55b5c808f73f8952a4d1132789c28cc1cd7978d509e465aa70aa46bc0ce5444ed294528e11ccf12ae0e81b463e97))))
+(br 128
+(k 6 9 0x49d1f4ad0341ca39f6498f92a5368f95b1723a1bdc245d4214c9b35d52ab13d8ba4e26cab415ae444ab8f9fe9f)
+(br 73
+(k 6 8 0x22b171c24ca2b2b15238a82ef1618abec748a0ca5f278a22d708e6b8ef544fb74a225049945cfb788993edc31f)
+(k 7 11 0x4ad1b2823fe5270a6449df63bc4abeca946c96a512b86a7c30a5241c9b1edc24f91722ee13bc4a53641d1e585de993ecff150a9909e20faa910346a85560fb3d92974c8430896d452138be44fbc5115288d21a45e57070a0aacde8bc7c9b266fb708a08e2f924a45e52f13844fc4470a220e288ccdf281a3d329d)))))))))))
+(br 79
+(br 124
+(br 101
+(br 139
+(br 113
+(k 7 11 0xdd4714a4c52f89a3ae50e21e4a3aa44296249a2ce4249ca1b55d54cb43689727aa95fc241f5524590510b135e9623c92f331424d925272989be795888b6290922c588ca2058a82a4a7d2f2449aae154c8429a0617444a14df1123cce411cde438cf035e87d37c1dcb20f4fb3926f031253bcc50d5892e91)
+(br 153
+(k 6 9 0x18a9b44cd72165287744c5361e6fd15628108162a02579da3349cc3d630d17a2a62635d1362843056df58aac6294ed5)
+(br 133
+(k 6 9 0x314a2c252514a689632d2322c65a849fa16c52a9c4c59a52b14528a5488eeb1a2a04958abde4b196c34a797b84a267ea423152124676ab)
+(br 128
+(k 5 8 0x10d15798d1455d5d98c0c314b148e1e819cb3914e44d3d3550321)
+(br 118
+(k 6 8 0x51c988ff9ca44509a20574724d232d2964bcae2be464dd4e49a57090df23a659b8a2cde266a95721)
+(k 7 11 0x35c54bfd0f28a879fa9da122a454bfc87a07065714a40a4c7f837a46ba54881a049b95d9dbfc40eba5161e1e4877edbcae0a4810a924676ff49ac4b992140c5ae074540891559aa95a9c2961e48c54c3d3904df26a9cbc84fd62890c94c51223c90f4524296a0627b0337e8a8103381a5a7ea4a40ca2c4e727dbfd6347))))))
+(br 127
+(br 163
+(k 7 11 0x9b9c72d494cd3f42c4df968c5819fa26ab1316971925a26458cb491978990771bac5e31d09ec0e32928851555897a52c44489672508392aa65b0b2d65486322dc6629da5151d52ca2c6476cc5e222cabc95fb132266687dcb43baccbf85842946993ed8a23337474abcc4fb4b44c626245f69dce5630f)
+(br 155
+(k 7 11 0x297130f4453925afd4943ede2879fa23a889555d84b1424c2be971d4e5e252e5a8192384bb484a4a8ca3a2e70389b8c24b557e897c9612494cd2fd2f818594644295325968a925e5cd6b4c9f72d4461f0b)
+(k 7 13 0x14b2e22a64a8998b3b1faa5a1f23145858b1c2e124bc6265f2d88898bc626162fd52d3991a1c8e8eda5858c4c9690f9ac649694689a125fa729ec96765fc9cc0428e6b0b1e27e98a71a029ca128725a3553976a163c539589523c4a9629094e5c67791881c9481a5b554e65f5725a3b48cced231fd1358a128192325f0940d8a13d92c249da5e54cb4fd44e16d7)))
+(br 135
+(k 7 13 0x7f1099dd14959399188596249d146ab150dab9dc7a8a940626224a7af43889940b14218a526e0ab12be8b470d159901152b11beb331521385023f52f0c50ccecbf86885315aaa72765f9131f629d033b14e334ea07a4ca442baa470b352d344cb47588a39f7131332f2943e932cd13d97c24af629091c266c644b50a4b552425112568166cee1737)
+(br 111
+(k 6 10 0x9989cd1e6eb111e1116bcdc815891d163212bdda8089094f2be574714e43cbdc70314725b3b52895415216b9e229455a1c99b5d630b)
+(k 7 13 0x668893b5094bc2cabade71c0c9d95790889849fa29d3d38e0644c465e3450ca929ea4a94b0912e14e772d23243c0e173718a86a424bc4e53388ac5217893b05ec26de3c4b199cbc4cdca2aa554ea9cac492a6690b15e27ed1e262429ecdc29c4cac65689913117212423fa9e6e47a0347819562142daa484aad0d07b8191149491d74a9848a17e96f11f2f334a996cdc54c8616d7)))))
+(br 98
+(br 151
+(br 125
+(k 6 12 0x58435d0f7293b6928a4fdca81a1ea91ae43562509ab3921e93a27511463fcaf3887350c24ae97a499176abc4a2a0626eaf51c848e8ff878ff35caf788b7d1c50a5e1311)
+(br 133
+(k 7 13 0x49c3ebc4959273c57e87a2e275faa522220699284852267ec46d22fca338d13548bd445e2ff29c40a2e4c5217e841c0d322c48188946cd13228cb5acdfe21ea739838aa4a153d1e78a270926225d32335094ce22205fad7)
+(br 77
+(k 6 10 0x162fd1fa448fd409634926258a4278af4789ee8ea1e84a42a11fa4351d485ee8ba263fc95bf4e987cec54a1e7fa8e4ad25475ee2649ca42d58bc0c40d518795151c877f8ed44d0f38e2f11)
+(k 7 12 0x3f61289a42ef45c2154f0f2ae8188545d0321298c3e7a44e8e2642059a6ba15ee53d1326e538a9499e33d1ae44c77330d26b88553bdc55e26819eee39d92c4453b5ae4e1faef08649afcd72cdfe21d23718add5c9bcec56e12ef5fcd77b95e1eeb3819090a36bc9c93a6e6bdaca88ff71ab699cee267b))))
+(br 81
+(k 7 14 0x57222868ab2233b51cbf2a626d715e2bd27899277d92111344bc4cd3f4a991926ef38ca3a2642484a1489af64638c2fc4c22e268723a434eed79d94af71de4dcbf16c3ea2c934ce7651c29677277dc3c494fa3de2624cbd528e966c2c425327894b1333b44d337e8b116b2713285109128871f485aeaa41dc939da4699bc64a20d253ec8c8a3c264a890b621d0a44d9a6ba6622ff)
+(br 71
+(k 7 13 0x13b24a4445497e26d714e415094ce4e2765f89bbce30bd9990115250c94e9317032cafd9182a6124e96b253f4496670d2d29cc4e76f711354a12214b523240d7e9ea3a89aa64a2d481226a17e99a2749fad50949d3388bfc335328487d2951145923285114cd370f0d742484ad62221289c8dfa5493111239bdc4250e5757eff1425753154b5e4b0b)
+(br 61
+(k 7 12 0x494aec4c21737276fb8891342dfad7123888b7a662f9f73b48c2bca1339f74789bbc4966e09971c9519476660ef093a4d540e462ccd785881136bd1aa4da85030a93f4bf3b89bdc54931848a9998b315d89aa5096a8992d48ec2478cce2244438e6e5ae8f19171a38873dcb19dc94216ae81c8dfaff2263dcbf7f8ef44cf72fcfb6a8fb40d1342dd26b94b2fd1313a2f22643135b49e284a430b4ce2327)
+(br 51
+(br 126
+(k 6 8 0x9e83b7180ba3bbc5594242d3b89a32f714595a32354a3cded70f14e3c55e4de12204f1668af26c999ee5f89c5c10b31899478c858ced0b44e4aff)
+(k 7 9 0x4d45496ae31cc285134287354bfc899fe21c735a8733fd9a424e33fc7789b5596b1321ecd42c4477881b34a540903153132d42650288b34c9abe6e44d3b1dc9595781c5d56e910a2be262fc9b143132bde251451226121c7173ecef2123ba4ef710eff10a5788150c4d52d5))
+(br 41
+(br 116
+(k 6 8 0x4ec42a168111787a56516167ba744adee77aac889564ed137b8958d590a633b42e1e2a43e8fb5799a9d0ed77aae2f6b)
+(k 7 12 0xab1cc9d15755b5c3f8f74293aff1fe3993a5f9ae44cff6690b0c67fa1c578d755a167fa8f1343d0b1115e55947111aba8f13277237792510b1315723085abcad1951dee263572472b8797755c9dc643993d42a7e99c9444eaf237f89d222811424f6224ad5e7110257a2644d0b3bd56858bbf471a1e7f9f62f48baa6265290f5797e44c899fa90c5c57c9c8995eff14984a2654bdefed5))
+(k 6 8 0xa725643942424d722eaf38bf4a2a6e1025d6695657ba49d916538e3849030e70f2be56d51aa48ce6438a921ea72ad9a2de73275ae3dc4187392c2c5b2fdfe99)))))))
+(br 90
+(br 123
+(br 81
+(k 5 9 0x16671a267b1c68516693a270b2ac930653a8815f90d71a273b)
+(br 111
+(k 6 11 0x3fe335b1674b0b307dfe25a4e43aac8191f3b2c70b04b5288766921476765087745c96c364f2b0ff8ea1a9594b4ae2e51d3781898c0c3baba9fc5e769b)
+(br 116
+(k 6 11 0x33490b851322e85a1a8992355dfc215036a9568699a29c70afe6e55e264b25610b2b40dc22ac8f45d9a9188533503899dc9d8ce979473da0647a2727)
+(k 7 11 0x98967372742d9368f23ae321226eba2c92d275660b5425c4386ba350d13a93a7709da3c9d1f251369d9c6898ea494558f44992e9623277127314359a26f2d14726c947fc6426c4cbccc50d1228ca1a969d50afd0833d89324e81a44fa1da8149d01868429234befe4b49ca59221355277406624952724698c4d1e22f69136899dc76c843dc9d42d5))))
+(br 133
+(br 111
+(k 6 8 0x12a9107543a0c1d64efb10e869114359a5293546676a725a92a62889a2ff0a79d851a5f1948dfee3)
+(br 127
+(k 7 11 0xb11632742451a4ebf40c5093a14cb33ec8cb8d464dca0c945fc6487a07314ca272f25e1e4a3599194dd9a4b54b7d96213c66cb44ca0258a1b27425035f92589c44ab94109997c466e44626504b144cbf928a5a74338eeb154662fd)
+(k 7 10 0x12d25b1109e66bf44c9fa8194b889472f26e3da22405373a88f10147ba43ea8c4ccbd3a53c9c3b87b4464e3854728e93cc4a49739893195cbe8a21470a6299212fd07770a56e949c9692b848a6a15ea4ed9a2674d5452d93c466f0f256748e9166fd3390f4b5454349d979c717)))
+(br 113
+(k 7 10 0x12f232898fd90946ef0ce465624aa66385195192524b032f22666efd898f526e9b3ee5eff09b01ad1cbb218190125ea3c0e3a9186725f37163677fb7c2e875339339784dc0d094c92b2acb183bac5019da6dbf17)
+(br 118
+(k 7 11 0x9b2bc19d2f958a3d2e267d8a2d1c89b55232ae4eef272889d2485390fb9bc444395e7db568e49c88a6c89a8a3d66e6abee5f0f0853387d93699978b7c9dd214e9899c98cbc33c4d096ac5c7d92d5a4fb49c49df6a39794b2fd033eca144daaff26e2ad66a594e266ff43ca291da5a071729d3629c43d1c8ec5d0d43c8bc9e56df)
+(br 128
+(k 7 12 0x11e93c0c4ea6e4dcb5cc4b2d749691e4ed1dd2464a2ad7270ea4997e938e153cedaa2fd37354cd88c3ca28d5514cf171627a91927689c3daa126a3a6652df72d16622d7f2788bfc257478c93b8e9379089b11e4ad4e4dcee1e1623349326d1f372cdfe2762ba9988d0d4dcdc65e8b2b8b92d2b690ced3121f471719ba7690c75f6df)
+(k 7 12 0x12f0ea6f9462230f137030fb538a54db7ca332cdc5f906518f643cdf7da74339114ed7e4947ed2d0329edf4d903132fd8992f4444db7ca37dbfc899274dcff3bd4625468a0c409ddbe6a9134c8f5294994789b4ac4d94b9bbfc20d46444f6fb1fe20d46ef25615c777d89ba2eff4d956df5884ec3cd545cb125e77a4686b7d4f33))))))
+(br 94
+(br 111
+(br 113
+(k 6 11 0x1234ec9d9f64ac97474dc8192b1724c42e6240e3a1252d28d3388843a173104d39cee2ea52567d890cde06af26e829191124f543218190591bd491a2e2a49528c23a1d564b52548e16475f6ff)
+(k 7 11 0x10321a8ba1e84bbca5acc978ef3fe9690b5c878951e4fe99a8e78cac398ab7788ea8e7fa456625aff166f17d95d3ec728e64acdc549caab415aeb1109276777793b0ab7f9479dcdd1e1cd4b0972b1034ad22ab5993d12384cdc84aac96a32ff11295c35aef70738492128b094188f27647a948694178a42a2c9cb384797a4a25a929d4a3a264eff7d9694cc99a62ab2228c93d2c64aff4ac54c34c0c85af0b))
+(br 106
+(k 6 10 0x11323e1e9117e50c844edfe12f48bfce128cbf9684edc3172671390b8c868ff71a6e7790f49e569085740427c954507b50c84f18983851244cbf489f4245128f43612f7)
+(br 136
+(k 7 14 0x7aa5a910ff44d168b932e53446bbec848a59e93d1cb4b0913aacc244f12265e98bed137f9253c5215f88f0732acf647a447a90a22dca4ba243fd12996bc2c6b858616f584a4e89a4a246421a3374e50944d0a2952778bb4399e22464a1ec8ea65cab122e2249c8e621ced42a465a1128520699a5eff2fdca3bd1778a42e3)
+(br 146
+(k 7 10 0x26f0b2c48595224e83589daff16b42d66f71170d7589966e226912a4ae9ee7f1428915228cca195cab17f8b311798c0c2c5fee571a64a2a0649c93a5b6f226244d149c86ff0f21e4913a9dad785957085d5c86ff7189e9e41c5121d48970a14586baa0942a928e224b21d4e681a45ee8f)
+(k 7 11 0xb3246ef2770f24e3fd621d4ab22cd17bc4c4cabe7fb8c3b4f73d8849d4ed24cb1153138587b9edc649ced1230f1fe72ac5f6474ff0ff0b22e215ee2633d789cae325a988e38287f4a92d474d772ac448a1244de21461962e93d16628cbb5332f)))))
+(br 95
+(br 133
+(k 7 13 0x51cb6912cc4e9daa92064c46d2747d1ed529915213e6e7ba4ea34849389d20d5213b2d24e8499b031a22753154bd5324dc9396c9351cbc20727a2882a752128d4a38525484a294b03548a55950366ba443d4a2c525425229093b1668f4e87a9d546274258ba910f551b34d74cc4423d2652d1721c6935e5a3c4b1296223fc9914a6723e06fd)
+(br 113
+(k 5 10 0x990e6819522ba81a945886d54a64a39d92c589137e9468b23c899114c83ea5cf7529527b)
+(k 7 13 0x12149cf12224dccd7489d6a9fb0f0cd4c93b74c0c969fe498ff4b5211fefd43e222441dd117fa1e990937fa26fd12f4c5330311d2961e49ca581ba67ab104c93153ced23878e508b48b362229c996ac043d89d3d4a9425de5ed4b7f9261ed2b2a61e2242b94e993a48f81bb44c8a0ced4a8b91707b3ba5a1fe6781a129914a5493a8f48489a4ea39289b28f2b48dfa2742da8c43d26a544cb8c0daaf7)))
+(br 102
+(br 88
+(k 7 10 0x75344b310b43cff44cea4b5032bd3197a6419dde4f536598f12ad4e7b895a2e750e7053bbf42770f3b87fa65ae1dcd124cfd77a1659a8c22f3712b9aa0a7d6b8772bdde42c1f4d795c0c7721693539010a73bc3d110a59ba231725622ca59bc0d360b63bcec8cbfc4f69e0af5f9b8f70534795c0d66df)
+(k 7 12 0x773bc8bb7d11112255d2112d76f93701102444854889b10a40b7c77344ab7b89545d118586fa152d1d3031be445170799b9fedf48c04889221bdd233c2cea3847491168a946f8df40cab23e7a4f52b7b842d5d114be1677a454e42c505fe29e2f1110b8b90f42d4ee910380917959452ac917bb7d3ab3))
+(k 7 12 0xf2f704da449d4b5ee85887a4e914b49695e9d97a643f87f9789d578969edeea321e2765a0f47fa2e8584c4428d3a2767a0ea7928d05718ff588a126c4dcadeedf11358919445c614258bfd138593752c50c4c849c32b7b95efd)))))))
+(br 127
+(br 132
+(br 98
+(br 76
+(k 6 10 0x6aa147bb043185b6a9fa6f997171057193d4bca4cc5db032961fc7325556ef0cd88b945187da0263429520ce7d1467723cbf26c3ec9b0532d22bd)
+(k 7 14 0x44455a8cd509b6f8b3494fb08f2fe931137d175289b0a6bf6a90d11776acd96394fb1f651cf747c9421d1e23e5351c44cb89bb585347b548591d445f647b7c298fb4a95d51b2d7a9128265898aacef88888b7ccb5ea844190d45cbd414fb6f85d0e305659712e21f5467baf440e62a8c164a28c4dbdd2f41443946fb6aaa42e966519f6488f711f1d4455621c44afd1f2aca33bd2f768ef49455cc60ac1))
+(br 68
+(br 94
+(k 7 14 0x13915acb37c4566e809de7d8fb88996344aba22798fd2c24ae147aae659da32ceb8f9debf1c28f8516f996569323ecef47e233d1326448f9452221c76a65821a51568949304cb23ed512aad7093752c3ca6e72c2c9eabb1f88cbc22caeaad1e42d7e455ae1834735536f72327da4a304cb2463f05)
+(k 7 13 0x47c2963e22293c7e0a5551f35c2ca3f1756b2c81893b2c97a8c45ab5c210a8fc943463f2f42d031058fc451722247da276b2d4a47c32d4b17435aabf18b47a4a6b98b8f8ed0a665c7c9b35e2e26cbf28c5f9dcfb35e1a47c8ba3eed779a2c1))
+(br 58
+(br 96
+(k 6 10 0xab3ac688f740e6e155468f14b76bbc0b6f75eb5c9792a66a0a47d46cb22a52616809a2fb0a326e8785a024051f7691f48d0b4dc55c0deeb3)
+(br 94
+(k 7 12 0xf728e9c88f9e89ea0cef1f6cb23251a3de27910a9985949892a7a7911e65a1c77256168092f2168f47deed10ee658b31f5461be493552a4bd360ce872548f88585a02a335429937a3bdd1147a443864a2d622659751fd5aa1)
+(k 7 13 0x20ce31c635438a96ba3443b4e323a4b551da97a849e9a2106798ba4f1f3ecd756b2c3d8a51da9109143a850565852cf438d4acd1230514242bdc79688a14c9aab314b8fa7a26cce1c32f4e52544606295ca494d5868ed778ad1659ebf4a54741e67a97c45a2b5)))
+(br 73
+(k 7 11 0x8fb846593d344975294642c7b48afcaf0a1528636a9a247c9ba3e3d925b3b45c23f4ad8bad45f9f61971728dc220b1776942c110b3accb42847a141052a4553651608a3414f72943dd1e9b20d52254b3bdd421ae519f4bf2849b3dd22284771a2495065fa143ba8c6713747df62b698c452585a3c13e6e2fcae338ee4ee2e87b2cf2bd)
+(br 63
+(k 7 12 0x38c266ba4943b53d9bc0d5acb222294e13d8710f697ab4df6893725466a1d05659466aacc7b8f7529da42e5e519aa217370f64beced145dc2b51564d9230eb7b9464ad256625f15778df4451f8b91168b042b50651dd61a2eb778532968b6b8d10362167b80dd72f1eedf07975a8d6610ac12447ba02994d8ed2970147d2f01f444a38acdc9b8918f9333d41596bd)
+(k 7 10 0x8f296df11740daab51239b8eb599dec123ea58ef2a6bd4d9d72f1368589b1330b979aabf1462ba60a157a2148b28d5a4dd1f528ad2f542cb0e12027ebdd6a3847ec2d9a51866ab5962d4992a454b2d0b5f82160b1733466a0aaf1ee10ea566acc21465a454a5692528d52bf24a345c23dd0d6aad49ae3))))))
+(br 140
+(br 88
+(br 101
+(k 7 14 0x19a48b8c81bc4a3bf41e5162a4569e5a2384e3266062a50f454eb9acc40ee793492d5299a132f13b5227e9d61e2993b4d143acc338573c935768eb49da31f12f7692768a3e9bc349692d7696b44de2d72764e5c61168fc0cb638d03206c12a4da2cced21ae347d224ec9dce52747dd638d3b8789147dfb17)
+(br 111
+(k 6 14 0x3450b1ee3f66240d3f2ba7bc4d8a9b16a6882f0da5153968da468c443d9dcfa989032653b4d9464d43d9379dc0d8ae329685a064d8c59db5c334d25e9ee3de064b93b1829b3b8aeb3)
+(br 81
+(k 6 11 0x791d69da0c51e6a7bc4c4bd118595620dd67e83baa4979db8c66956458cd75926ef24a96a7e7bb5c788cd2d8f125d7ab3)
+(br 61
+(k 7 14 0xb31b43bd352a46bc0c9d2d4d19293517e66b465e991c61e57e454a940d6a4ea72d51ee7793b26e0689a6a3bc89bdd1f3bb0431441bad9a60a5a28f257896b1106690c9377888b34c518b0371887599ee2d459b463efd)
+(br 151
+(k 6 12 0x4fcef47c2d57a2f532499399da22568b5b8e1e28eef434f77ea6cb48d110687cd49a96d3243c3556a230b0d24d57e779358f84c9a56657926eb)
+(br 51
+(k 6 11 0x3347905b31462a6e4a3acf12d4c588a648b8fa8198a499c68f9d6d52ce4d8b53c8a3c0cf71de268f926c12064c42dd1d15779ee26d234edc616c3eaae3efd)
+(k 7 11 0xd11c6b517e245c626cbf136e30bd48ace4a4ecaec15fa992cead8710ef774d8b6599d6d51d65f92d459366bab4788f70e691454f12d64a1b55a16a5b26c4593a4356b6b6a8bd25b113dc559dd2747d823dd411df1138c8b11f77a7e86cedfa53)))))))
+(br 96
+(k 7 11 0xd52f428daa5ebd5053ac26459b553a204994493643cb528d27151037085332e2e27452d26e15a8eb6889d35ccd4cc7ca5966899153c57a2cc5ead50d2a681b5d257097f0b16a3ad6626e2e2251f0ea9ba3c48e4e14ceeb3558499568f0b6d7156b347c9b5ebdc21dbe2924de068fbdd56c5)
+(br 98
+(k 6 11 0x524812a248c046a93a528bf45ced35512166ed1964fdbebd45d22f1021522bd4c8518674d8b63da4428bc64a1330b2269b21e2daf5be1da7b0da9b6a83ba2e6fb8d96a9)
+(br 94
+(br 68
+(k 5 9 0xe107d8089da265a4832d70a1445a4a7924a6faa49399637c37945525960291)
+(br 73
+(k 6 8 0x3c4a31b42d88538b447b8a316b0b709962230b32de2791be518ad4948f37ca2a91a22fd9621acb5193691)
+(k 7 13 0x43d514fc1e5974b1524fcd13c65e6f8f165c2c0f251b856a146990aa40ea244ca337e6271405524946fad46fd143c93665ce52208b2496a8525a9c94a42d2f5ab84a296a990208467a4de2a31725354cb37ca338a02a9146494df859133dd36912bb8c2e3394290b5aa220f242d466aad44fe2a2d271968839ca15c25946d16c76a8de23447691692a8c719e31116a78b7c9e8a3a168f78b2d2275)))
+(br 90
+(k 7 11 0x26aed4448b86a9354a1aa4d95c932b5da55aa44e9c647c49bdd4ad10b36f9456a92d47c7689147b8d5242e22990b68590b4ecae4bcaf4ec8f3a8aea143aab48fc45a223f391db2d1d69dc3c4995e9d8d3153de6a53cb347c71a3e678b89b454872b459c4606e1)
+(k 7 12 0xe12649b90e4ab8c718eb6895229466c5ca913a38ce2d18f8e1272ed059709da22f57759fa51c7c709dad756b2c28d9614acd718222a542ce47915a688f252b2c6f94f708e12171132da2cd3f4ea3c456b84708ad4cb2c658997b9c23859a888cb454f2d14eacc768ad1eea522eed788e34943ea4a38e2e76a946690aad7082db5445ab53221432d3a889e2a5688d12a28fa5a7acbc42e4a659c68ba9552bf))))))
+(br 156
+(br 88
+(br 101
+(br 163
+(k 7 11 0x26f152228ea2a8f91d4550f59d249d95b8fa1e5bcfb89cd41f66e5ae1e3c6261ee3f031d6178e1416062af053ec7dc3e7647d3da585160b3147537496a68991f067137ec5ca29d68790f88a3a47cb3a3f4b44c758fe43bee2a0eb2547dfad1)
+(br 130
+(k 5 8 0x454fb44d032969dc5d0d1158b81545f5b93c042a62e9aa4a97a46e3)
+(k 7 11 0x3ad1124efb3b50d49468c7c3f63e8b88ba273554e0245d1f4be223f447e03353b45ea6a4dda3151be68957111f692a264d602495c624c898fc5f12551124d546334499a53a1bc710b275459230d33735c8fb84fe3f5014551105641c5cf2ad0952658245c2c9f4712550d3453a454a51c5524047d1aae3488bd1540957a4e8673ec548ba94f331)))
+(br 96
+(k 7 11 0x3ecd70f639a643d9f6456768f8bd1226926495b08298f69125c7f3b9d6b30f6275263ec7b24ceb22cb222cfb3cab4669350bef1899150f73313255c7dde1947b6b9d615477a45f6892261dc86ad4339c4d21fc771115a89a690ee651ed321550d3ec48c151228f0324c98a2a869f73b2924cc44f29b)
+(br 94
+(k 6 12 0x136f11e25a9ca48c4432856338a61128b718ee444f11f53659b54328ea12469728832ccf2ad1e222dc6df10e38cad2cdd645956a3)
+(br 90
+(k 6 11 0x13f4d48bc948f8e32ca62fd1c287a4e0b68f95e70a0d461cb131c689c5d156fc0472a2a28e8f9e43d965317eb4433bbc3e9134ccb3a63474da7a1d49d9e5a311)
+(k 7 11 0x1427f1563da7426d3b978fb6f8b621cf6791a2448ee3843ab444591568c44f6284ef0d288a3e8322a8923e1764a829dd321d47d47c78a24d70b2b33bd464ec5091644b8c29b5c48acdbe10622932eb22250911349ec891124ecf23aa2d5acd)))))
+(br 96
+(br 118
+(k 6 12 0xef32c8a8ad7d97a869e4a5a468ea1e8f9d69391d7dcbc7aa1a2b48965966439dea30ebad90f24e6e11eab3ad4b8fbdc4969e49dde3ac92c8d9645df705)
+(k 7 11 0x45cab1c27d9a23851111e88bd4d14e8ab2f48bc44fb44c7c97899a25de26533708ab0a68d297533f8ef2f47aa4d4645df7150b3af52a3d449af5463c4bd17b17446263d59a2f5333ee0b011155587b07547aae3e264bd13219c86c951d3baacd18985b6b8e10f66f8a6ab598bd1324dd13b49fd36f7))
+(br 94
+(k 7 13 0x8ba4476c34b511e144b89f50a32c991d665cf4f3150897588910a874140573fcc5d67a9e4a38a88b085988cb3e9ea991d613d75cbd0ad10258282bb7d429171c4422656c95ea4b51f8891335489b2d114f46a91e1fce344d967925498a8e9ba8e2ae10f247c6fc4dee76bc47b95b26d2226de28a96a26448c14394a71388870924891a55a12289a2a82a1d961655314f38c929107f6592a992a54701)
+(br 90
+(k 6 9 0x22aa113550917769352ac3cbb4954ca23012220e29d52b449a89dbf63e4fc1a27789bf5c676854c4d2726b1f21f1780903254d145c8989b9788726d1e2994f51d1e2ae1)
+(k 7 12 0xab4040774cb8d56d11163b4a1808fd2068ba4ae322f0110aed709e2445132541c9e49d2a4a5688a53c476a229912d4ca2e929f6e10ad415139aa3f01071a65563ad013ec71c7dc248d1f434a3c5d1d76b455ecb20222eab8887b1232528dc223e78a229d2840d29d708e1488851469d4cc059611771a947e922e1122ed1155687f4890a2b5da222cd4e964558913b5ee43a642662a89a027b9e5a2b3)))))
+(br 164
+(br 136
+(br 76
+(k 7 10 0x38cbf1628787517eb1156c593a06c10c538d7a18a912971d58a0ae518255bf4518bf0da8931473296519fd7a0e71f2d71d0cb311661e596690ca1ecda518ce7d58c54708d7589ea47c65a848306955b14bf23dc6cd)
+(br 60
+(k 6 11 0x1172f4928b36aa2e3ed1f4557a56bc50123e8ab04978a12b47f8ab44cd07b68927459ae344eb166fb1f632da233ced0e0cac1244671f4e55e9254551f4ce0a0b667033bae2a93b2e2eb1)
+(br 68
+(k 6 8 0x1253449d20a97bf45e97e124b59b5627ac542be6a25e7d26afb45d8a2c428d4a7d45d7ef10fb488bf709ea2f65ec1)
+(k 7 11 0x13d0bf315e281099b8d42cd1176299a529175e916910fa4953a22eeb66881c948b89193d546acfde2b112232c7794e2e156ad458b9a8df697b043be963860a274939830118315156c521e4562e99b8d9a49459b457e0c41d97e3e9167d849689ec8a8f11b94a68b2c988a645df645b056269))))
+(br 96
+(br 138
+(k 5 7 0x1373444d8a34ced6d50bdb28f7217317693ba0c94938ed929aafb146fd)
+(br 142
+(k 5 8 0x3ed2f079a58bf3a8d197bb44c893e0e02b10ed2a32598bdccd)
+(k 7 11 0x1170deabc7c3bcccfb13a9890f2fc51876c9e5f3185bd49a9350eee14c63e87bf485a662fe1ea2a962fccb8b94f45d6b5366247c8fa9a51a96ed5acfb96c041faab8ba165ea1e3dc2f5eb0b3edc247d624c52d3ecf72cc5fa4e3edc30f40c819967dc5ddb2523e7da4e49caec8dda53cfb40437a2ef722e93bb66249c93ccd1717e58c7c4493649cee47d0f5fbb5c30d)))
+(br 104
+(k 6 11 0xaf8e97a990ed4791fa2891395664159a5e9e32517e55899588691e57b151c68089ec04ed939d63363a2f5e259493bb492a462c64f618ab2c4c83363ecb23eb32fdc2fd)
+(br 120
+(k 6 9 0x1310a0b2e5a2c6032715d21757969fa99c7c14c9d936c52fdab171275ea8276933224a945c65a663cdadaa18ad57ec5476854b562a2fe2e27428d8a21d971517f26dab17589c325)
+(k 7 12 0x2cc28b038fc14768aec9d176588fcb5ab0d21a2f485c365a3b487b8cf72c415d0b7690d47d1258afc869c682b2d5232d1f1c699c359b2515e43444c7d0b65852c7c7bc5d7efd17e49d3a3dc28d7b6b2c62a4742661ea91471f335171f645ec315117448795899a628b15754133517abc9d9701)))))
+(br 84
+(br 128
+(k 7 12 0x1311c72347c708d75ecb5151162f5f64c8c4cd441562d1abc9c36aae87c5c5883d916b126b1726e8ea3e21e5a8bbb6ae3d47b912ab2468ba3eeda6a2a7db044b61e28298ac6261f72744e6a868b1277313b49b9c689cd62e15cc515e65ac63adf)
+(br 120
+(k 7 13 0x27498a663ed37858a0cbe3e2c4c12751f42ce5312609aac532e272d0fb5e9323bd3f126bd45daa1f4ef2645ebb53f3944cb465f15132534998797daf5174991747cd518265bed631d15a0eeb4a67131131f1361ee26f728d823b50345d7e40d170fb6a9da55a2f13628e126c8993619e2ec518abf1f43eb2d6325)
+(br 152
+(k 6 10 0xf515e1e4bca9dc62ae10bd92a2a4bda2216f517b154bd0560a4c3d4ad15af7345825fa744bcd52f492afdc21947b22e4c9167d9be9b608c10fa991c50d47426e7d275c31535596b11ee28e2ac5)
+(k 7 12 0x14b0d18305474b12b4cb13232d63151ee24f1f4f60a33465b5e1a2d4d5136c12e2a3a1acb47c759c651c962a183350cb8fa4e7dc144ddaa44c71a3f630a165a268fd1cd797c548f92d658fb6aa9b0d1f63d476a3f731483edc70f0db0b22715a391f2fccb82c96a2e1))))
+(br 76
+(br 136
+(br 188
+(br 88
+(k 7 10 0x45c718c54ce2e77e145a90392d745aa3a968fabd3448f8b0a44a0b364a4cd378e8d73351396b9447dd64e9332fceb5a8fa40c65c3ceb6685ac9c9bc3d3352c99a97137296744c7dd2e5a0e385cbc98d2d1747d3354dfb35)
+(k 6 9 0x4eacc6890556b2c349a2bf30423e7f2029d2fe6ab523e32cba628972664f316261de7d518b50ee9d3144095e5095ae323d9aab0da1ea72c2c8b9319bc54fe12f9ba2f150ff51718489f58abd))
+(br 113
+(k 5 8 0xabc9458cdc2c4cd9bc3cfd28f3107766a6f3312f9b8aaaf66315)
+(k 7 13 0x4fc24cb47d955a599b371ca97c4c93a5a7e9de819a33126e4d6262c44ee6f4796a6226e4a5fa4ec50ad928cb52c97a74c52a6a5859b44bf14c9b1668eb19888ba5f472cf5b1de688bd7da2f4b9bc5451df64c66e0a172ac6262c57f332a2a0a9a8ea5a2cf2d25f377d91d4d46698ae5898b11624b503b98a64a13f70a747d85b5faa66bac6630b)))
+(br 128
+(k 7 10 0x23af13446ac54475e232cabcc68a197618ac5cb528a17ad58a83d91f39b069a45d334b5271f70f455bf3518a96b942451d5a8a32c5e25849fcc62a2c48e8b1968e38b9cab5345be13b2d17a68a3af126a215a243e2f15659515345357b2d2d611553ab93f8bcc42752da688e916ae87ac28acd58389)
+(br 120
+(k 7 11 0x344a0c7d5e28e56b462acb09b2249d89a3e21d46c110e32e26518cb1a3134eacc8aa4a4d51228d3a3aafc51e5e22e5a2a265c2ced0d54d9674d53165a3f153faf46691f2447d3348b90b356264be3e72e265a17b612b41f57b698a90332d2f2a2bd3bc1426d1957a8185ce6b3765da63a64489d7489899d76c2306837927e3de2655ced8ba2a99da64ab1)
+(br 112
+(k 7 11 0x44c96a3f31055e2ec1988b1a88cb45c97a6a93a67798fc1426b314b4a39c703898f78b885cc444ea3358fbf45891743cb54ce6a3f53f0cd7eb471325068cdc599c70319681c4e5e939532c72f8f947929375a45997e974151f2067a8d12cd1fc4d1e823f4818699a9aa8bad48bafc5c7123fb0445c3e9e5625f94660b2e6315)
+(k 7 12 0xbd1665fa7421daac51d626dfa3be2a8eac482a2a8f9ae7abdc29846c0d2d4556613c93a1d1e4151320b0352c2ba971d3b90b40c24a4a695f9030db1d28a0ae5b1717b154dbb47b8f54158287a3a58892af41d93d718ad768cb2f4651063e8cb89589e458a744e8fec18a81e566b17e8af3f485a2ac12743e91f1df15668b31f5fa8eac682d1)))))
+(br 68
+(br 180
+(k 7 11 0x2acbf0557eac453cfd9687d3462a196b11fa9695b1309ecd5fb1749e82e10a635497b2cad8a8ef22a4ecb8d3541ab93f7bc4c2a99a5fc5e4af120a33517658cb6aa9a60c043267da1b35197138b9374064e3f422a7da09bf3718afb4365e2f44fecf0d1536f8df162fbb3cdd332ba4ddbea0a7e8b8e13066713968fb56ce52bae33c4aac5551414aea5e82cce4b11)
+(k 7 11 0x19afd4544ce2e8fa4a938198a84ce3efd23e7db0457c5493aa6869224159b25a8b848b9aa708bf282b13b4628b160c5e5a5049dc0d470d5608f71ab1fa0c5ccb92bc42f5626893a34462c5c9acbdfa21a7293525d0348ac425d22bd968972fcaf2b4c58a947162558b144e2ec50ef3ea2ebf7892513785c9c349f72d2971524e7ea2b1f3448297a68a2e3f52d89ccd8311))
+(br 136
+(k 7 12 0x1426889d4bdc30b09d2f6624bcad508b31963aa4abd68c5498c047097e555373957ae313f10e8b9973738c8abed339a9558e9374548aced511f733928fb454d10fa42dfa609ca1ed7e809c6870678a9821cd5a71af444dbe3459671c5e62b1)
+(k 7 12 0xa2c3459d0397c545a92f11a58c5596126b52fdfa3f4b50a18aae270af42f52f025176eacb8a83544dfab1688e126e93a2e89bb489a2ef70ee14737e2e6d82a6626cbd8e9fab160cc44ee2e2c54522ed5938cb276c198a9a434609bf178e9cb01)))))))))
+(br 118
+(br 139
+(br 101
+(br 132
+(k 7 10 0x206e11663a58a912b44490a45b049b88725566142850f28b5683ac9aa7136ad60a042b9ae2f4a17591360c344c95a0eb13608858c68550885b04a148aac4089115e99224ad81b544b88923e50a144da42795698ae3)
+(br 96
+(k 6 11 0x27490c2c51dd2ab4344ca7226e55c0d0b4ce2640c44aac85c364e910748f33144e069b20a51642103217d8aba429d2ab3781a669290b86b8452e1a4e88922298a750d4e60aeb)
+(br 144
+(k 7 10 0x11325c315d2810beab0c581b8c62a02d50af49d8a38d4270903112810b2ab08b81b8cd5589b4708fb58829305a9ac54540893ac5aa17428eb181c4c20b3958b84eb719e49a8ad38e0a24ca5aa71f7d91525ca9c9e1624e89ac444ab42fabe069d)
+(k 7 9 0xfb384d117a689d2851c251dd22cd1f7da168ca440ad82a7491708acac4c52b281a7603452023ae0a749a29695749c7092758c0cd74e91113b0114ed51d251ce380c0d0d48ce4579d62644c9f6eb49e2215e275af697493903f859a29d435c315))))
+(br 111
+(br 77
+(k 6 9 0x2223fa444452278ac4869e2af3a4899c63548138c6721aa4509c6869034dd451c69ec4cd7809032730d35e22b50f25cc77ccc49c0d2d988ab1d2b38491129695d9c789aa44a852522e26c1)
+(k 7 10 0x10b0b63fc245e8a2af612834dc5e884aae96528bd1568795bbc8184ba591518d7b9ce56b31625283721e12e31822d4bd55c961ef454ccb638c509063eaa471af4ad4588b12d5aa0cc12aa84af6171321a2ae125aa5a4845e90e16d7))
+(br 151
+(br 96
+(k 7 13 0x12753c8fd8c5b10f3dd1f7090b27b574451f84cac3694f1ccfe5aa729395390a1e47e8a227113a52123f394c444c9d22fb0ce2171f21313419794f4aecb49085b44d24a2883a5c7df63dc572af6f42c338af1f59bac4adde758bfcadee4850f223391ef452dea2a3b2d7da662ab2d55e2626efb3850f44e069b)
+(br 116
+(k 5 7 0x9b20618b098593abf2c288a42fb21a898b0c26564b44ec85f60e70943616b5)
+(k 7 12 0x385391f6b521a5fbc44ad4b9bc2488839af4f2272d14e8fb161a4a32e15a85ac84bf35caf5488511f7083cad542730bf708d750a06122070b15284885a0cfb3ca32bd78ab47ba7210abf081cc62a9cad5c21670b38d0f8c89b11396a72fb2ba48b8e220f23faf42b8b39b8b320d02b5136c58491538c7da6c49e164dafde29920689862c26964448fc26567d931465d6d5)))
+(br 171
+(br 96
+(k 7 10 0x12140d2b1de3be572721c3985355a161cc77dac82d54bf95c242ce16a790543cf195b845148785833c2cb64344ec2d1617c33a1d571321285a0a35545898b37895912645a9c8f9dc731329590b8facc7eeb1ee3c606a99097790907eeb43d0d3c6563547ba1a850a6a92f70326299bc6269b)
+(k 7 11 0x216f741459bc50317a629032856a789033c4eb4145ea265f98b0942c4481854c96423bc70b8cb3274ab9c8e312b3984881ce52578ab4819ee7887b99e2640ce344cb38492107f033dc549554d967095a8b13c4399362d8ad7ed51de3550d3bd364c6262d498c255621c9ead61642d0f18a6ac2656e9))
+(br 51
+(br 96
+(k 7 10 0x5152d40c87111488ee4ddde20a912168759c243991f43e56458730ad39d14a5bc5f6e10b33ec77969372ae06166bfa463f1328e35656495114852d7d9254e49cbc4559e37f8fbac29279485f657dee3161e4ac7ba12d525699bc4ab4dc7da6e89c0efe9b)
+(k 7 11 0x21485af4c51523ec849523caf442accb19cab47596b166fb44d21243039b875af4c5425c60eb7daf5e3110fb42c3294a89e4e6e3dc42f26385f7375aba487a5a9088b3ec9b819133ede24ac9b226e34cd4b8488f9c70943d013ec4d8e97dc456ad5))
+(br 181
+(br 31
+(k 7 12 0x85b44f11a25493a789091c3033c4f72c672ad242788f1848811e56a52c7da569ea1c4ce9a9ec4c45afd0a384d738ceb44c5ac248abc48796abf4cc44b989bb85098590b142f7446562f5114dd03899252c4794348128a9ca22917d8bd4b454e4a96a4251672fb758429f67f1e21bbac40a1b0f4db043165a60a128a90f18a262735abec8aa1f0b9b9132930b4ad3a30460d261ae9)
+(k 7 10 0x1eebd1a25e8bf2f5332513612309404f13ed8ad510a2127dcb58ae92264951326284e057a26c90bdd0f4cc7d9457bb86929388997f0b16616d362c5c2fb96b0478896b14c14e61287a9644c5e91360cb51543df711))
+(k 6 10 0x1eebd1c6a29e2244e13c533251e290a1262d7ed514f49c8fd8c70a43137d9563ecc0bdd1f4ce561cd250e69185b045edde42533385c64d8e117b1345456c85f711)))))))
+(br 133
+(br 107
+(k 7 10 0xe13a48c8979bebda8aa4809199790d525d24aceb17a4c9d32788ad42c596494cb37e3254d2f708911572b88cb49583cac4df8c92b8884e966cb222b574c544456a50888a4e8f2ac3c895479bf535e88f9beab2ae3dd5797a233795c244f456aad2f8891f10d3aad5d254c1f556bd4b5be2f4ad1154e92786956b12859721)
+(br 111
+(k 7 11 0x111484f109fcace30ea58b2d231d2ae5cd57446b63c450aa4809d2b530448af4ab958790b12f5e24e8535597386a459727121659237188710e71b14ad29421d963b8733de8abd95c24285c6444ab85b9593acb588a90f2285d254c34e35a88691e44a1d82568a2a1c8ca3d0d12d1432b4392220d553ebc57b13)
+(br 123
+(k 7 13 0x4dc9baf4c5132bf434454bd68a3c3d50e2b54e959252ff277d8514e14c9a287599d72f2ca47a3a24d314751511e429272570927142b329abf7592513b4929a5164ae111592a065f8a793a569fcc5ea49c91acd210a29ceaf2b8494d24b5742450c853189b041d63a4354a5f83bcac4286743accbf8488ea434955cb325703285c20c542d5e26e9)
+(br 135
+(k 7 10 0xa325e871eb35384b31d615e8e4869e1579e92582a3d4e4ad4d4d42657e444e147c964f5309d9087db847ac265e25b571d72129a92b84a4c25823852f062d5e132b40c40d0e16b2170a0b2774d14429524adc2589673d45a8a4a1d46e1979093852f1a24b57b4788b8c96a4e1eb01426ae1515fb864a0e14c90960a1e5e1cc4b5c284a1d1d454959a22047b23ecf27888b316b95c9d1d2ba54a2a81b85d337)
+(br 95
+(br 147
+(k 7 11 0xbd3d460d24e11c2b1c3509131828c18695526295cb5e25150d90a134d1d60f24ca75376890d9093722aa8c352170c944356a759a2908d12272b16b0da68792257a2950d21a5ebc486b043aad5c22d4f53ace11467d4cc4447d52484ea2065b2a521438a2a04609530d70a12e9)
+(k 7 12 0x51ca3d15093a503092928ce71a23213c4b18ce3ac5e98f75cfc4544ba7a26146f17599ca7a3878d1c4c54a435c27ad8cc79478fbac3ac4d2e153671ea4fdd69d1965ea9295d1470c350310a54b8c8c8976597389a2290bc50f2f0f1709190e970c547097b094969e4b44ccbcc1425111833f898f5494c14447ac0c7a90d709a260a9274c5444ed24ae8af1097599459591181c250f37))
+(k 6 9 0x25ee111d70bc42b454b05c3213d4479823a52fa79114bcc139c24515d242456d356a20a55a450906739b85820b66765c9c19c92d1582eb))))))
+(br 151
+(br 125
+(k 7 11 0xc17088eb85318fc0c40d2d779af132268e860c75a22d49cc741c7454dd7b2570c3c578cb688f74e5830d0b644d96029b2d62d78697af127249d96608b517aad10d54deec132e06092cb2b49fa72c13460a2a454bdc60a9c53c9c60a073787c84aea5a90890abe3e3acbd14f53274d50bd709ea90cde1e3bceb21a9bc8443bc5af11)
+(br 117
+(k 6 11 0x264689825ec442757e59919485c689c3c95921718b1226c1242a925d7e57915485af0504295c4092b2bd157e65a262052b5985fbc5ae47c244e9155a97a1cd5313b5b608b53063ef7)
+(br 101
+(k 6 11 0x1095be1a9aa66969a293c4c7aa1a71a26848473d5131329b9b8319f54e53c219f4318992b922af8f94f27b6f93871a1cab85b4da9c9d14f2725d7f03)
+(br 149
+(br 123
+(k 6 10 0x5ac25051aa4c6c75323462909384873d5062d5ae20ac1434c5539371cc48a6e6718a7d5992c708c53066e315e286843c24f56aa0a49887cf57a9b)
+(k 7 11 0x549450b6d784c4c4e62a908bd828749834518a5f8a15a9833784bbc21d7e424d59e8f59b91a21ce30ae60a6eef1e289a124c90ebf2586fb550d09649cdcf14d9c3031668695304384d6c5ea4e6e2f9371ea4b71911166204b36095af517e3558a86c254f0f))
+(k 7 12 0x4250f28a38e6a6887f4ce1b130ce43e26598c149ddf033dc53dde07f274cc5991e849aef743e46274aaa130d3c6263bd3712187a1dc75b1be58d5b0971f16686b5dee40ca3c9cd777d2c26f7b8885fef61fcb5a5c5452e9277c243a97b0d7b9675ac4457a82b8e1e5548722b471c686c3cf1898c123abf0ff4f2225095e13311486633738454e9e54d45355de38447b04a6c244ca13119b90f89dee069b)))))
+(br 145
+(br 101
+(k 6 9 0x1211093060658c8b0634ea1aeb93afc53a1a51c52a9cbf8190971c7caba8e434416434775b5c24582889d24dca721e1238c95a1b575be26df)
+(br 111
+(k 7 11 0x93c1471c3cf742421905aba6a7bc4c869097bb5c24f573de26435de81d2c2f6262073753889b15c64b5110a77ab05de8b26e2cd378189ca42f518311475de152bd6b91171aac9c9038e8c115321465ea29c628775ebdd478483bcfc59d5ce389913424a9435af2b)
+(br 123
+(k 7 14 0x5ec54a4a62d1132f121e41525628f54257a75ce42a5139098b484315572b84b548e890a72673548f7a899898875497e23cc091f5b44c548871ceaf2b8497f23b032630512b199430943c605427a97b134d9092ce9b26284c4dd6c121e4da4e6b9214dc59c0d1f182599ae5c57f2b848c50ce9fd5d2d48626e9)
+(br 135
+(k 6 12 0x2034d2b6525d64354984a5622693c8495d24a2c2503abb0496a8b2520284a1a9f88fd5e56e90c14c847d4e9274a1208571d5e57111ea4d882bbd1e8f9d648480bd4d1425c60ebb3a4274d5e5739)
+(k 7 10 0x11118284a6c10e2668ecf272222ccbf818bf40509434338b396e56a775c7c2f49b4ae22928909d2ab1d30d3c626d70d516ae986a0a928adc9e724e48a8e64e66f212922b7059ca832788a5a5fc90a8a6727a74a3e06ef)))))
+(br 163
+(br 135
+(k 7 11 0xbf439c225b8c19f0649c8ccd6d71316b998bd2a5097195e938aecf480a12305372f6436b899ec9b888a049ba3cdf998c189ab63152515b2116adf71a6c54d8290a2249ca94085ea43391eb2544d1f71859bd5aaeb23e38d453064a49d2d475157491d40481b848e9c27ab06722c53d3a471a8e22fb)
+(br 137
+(k 7 12 0x47662f714584bbd2147c7b898bbe128fd348a9278c8e160915688c1156f7909c6152a13ede32523e3dd821ea8714d5a97e799090349d1f84a32d52ae939f62972b24219d56a17b909405152a33113a6aa6f2181ba4425ae8f871adf092bb277786bcade2206ef38d3735e431107aa572775919405ae7d94d0abb5c9e06cb)
+(br 129
+(k 6 10 0x439623dd4b8a93915f4b2ac57b2e433709621d824446099dde0ab8ed64a93a4b08456297b096fcac66ee61ee67959397d850c8597270ea1edf6958a7559631d228642809e2af55d971f)
+(k 7 12 0x1112a62df114eafcf120a64c305575726e62b7ce3848a5c445ac254593bbc8899630460c24a9cace37782059628d5b0bf3a97b5778c040ce5ebc6229c9ab09495d71f212416b61279c9ab099986fa6e3a68a7897e6a9d7150674ddd25acbf6a88726ed7315bf0995bdc93a728e84ad36c13a4d78a8f10fe95bbc58a56d73ae22fb))))
+(br 169
+(br 135
+(k 7 14 0x101222499d239cac3cc7c3d5367d8e375d9cb89822d45a91137d7b2125460afdea2d4bd849d211590c447aafdc33718a4d9d622c92bed1f4792b6fa9c8e9f618357959d2f72ce526b6137272ef2feb67b9994e29c446d63f2b653b7e5727)
+(br 143
+(k 6 11 0x84a4e819ee6bd2c7b849d1e23819ae8895771aac445de20a3f7bcac82a4a7484babca0bdcf6fb10d4255e48470a5df614a244c63fa9c06e4e9babe06cb)
+(k 7 10 0xcb196f188cdc999110bd37e128a8fe56ef02fe5b114543ca63213ee6f0305fc866640e6e8c8b190d21b05356ae3f23a21b4184b7e56f72de5a97a5bc65983051e260c046893386a5655d4f115f9331d2a5c243d66695c15de16b5fa9e062e739424a4c75192121dd096fcadef27)))
+(k 6 9 0x1210a788c2438e1a35ce384a031f11f27182a58d799a2af723a9f9114866e3bcf719e3e32e4f03057425de52c4b8ce3babe3e257111e30d197016b8fe2b244952c11ded54241dee2569ae4dba5ef13)))))))
+(br 112
+(br 123
+(br 96
+(br 73
+(k 6 11 0x90c2c99afcb99354dcdd170b541a9620dd71f0d72fc40a9eae12c25a16a726cce4ecac4a9025388ecad0328b2147c9ec5cce4743bc8447677033d8a95188fc0d0b43d1efb)
+(br 154
+(k 6 9 0x495194749dc54bf9194866f0345c979038c9038aa1e1dcbd8bcac5594bb58fd4e4e945e7611e997a97b1311725ab6758a996c7b4cd399d95323c9bc4d571f)
+(br 64
+(k 7 12 0x484abc7c84957a3cac426425acb5d1e5699a7e81a3f1d0a7958548cf2b7a87529e067ec2c29e564ac90becb37a91d485378192b3acfb24247d663f2f22a49c53c760619c8ea136b23b57958a2a25331eaa2becb50a633a5eb5a9e433b22a4ad13989668183ac74fd7d9454be3f17)
+(br 55
+(k 6 10 0x10b4848bafcd740c4bd7a13b3b2f62e3c48f8189d90becab1522fcce1f653b583997c4ab5c4c6b2a720e5e55cac478fb23e5f1f)
+(k 7 12 0xad0d59296ab12ac1dd320cb3f42a9c8f93f20b2b6aa24818992147745e564c517898531ee3e9d0cebface7482f09d989dd67958d55f94959889275ae23b7f4bc9d7d8958d58b97f310a69b97ee92f49b8f15e9ea55acc12f2dcdcca495e2d71ae598d5418fe3b93a51bec3a8bd9f92f4653181a3c7347)))))
+(br 94
+(k 7 12 0x3ec525f64d6274727284cec4987968c2c3b87f4a9665f92f0de7da127524c5b2ad1ea31121a43a9b6120d275544894050a202e32255247cfb0de58ce5e2ad2024062e928891334968e8bce62617c50a6cbf1268f8aa4224c4bcd63e2a448c94a289354c75f6072952fc7da6c0a6fb2fc9b47e768ba24449033791f49a3e12d5)
+(br 90
+(br 151
+(k 7 10 0x12d352948522b0307d09941d4cea53a04819327e91f0a6e92662a1d6329d2928c8f55995247e6a21d2726e068f0c647ceb12d0647842c3d03257092b5f64ac8540c8bbed36d5132909592a52187a2e2767b2628fbac9b8a851c3e32e3)
+(br 106
+(k 6 10 0x55ca9aa5212268f9f70312d47e2a4dcfb47e062074789cd489961939529282dcd52b8a92555e122a48fc550949e423ed130eb094851581cec8fa0644d1f1f88ad9c5f29c7747ccf17)
+(k 7 11 0x25b2b1359888599e57131319dc7d212769085395a3f1512bab93b17059cae1629c852a535558fd19b1d21254a2b3b7190921f3542d1f250ea7ea2a92942909260cab5cac9ea2b030a54e87b49c867640d274543a9139da8e8f13b89a568faae6a55e2ee9)))
+(br 95
+(k 7 11 0x12b44d154851f03f95c5c4ae162b4e62a44ed3251c4d097893121eeb22c7b4adc6294d124ca947c949b96b25735a98ad2a495c25159d92b24d218592d8bba449e028aa2643c48c251f2151595859424e99081f96c5322e2ed5)
+(k 7 10 0x65272754948911f3a871c151597882a167716ca147e4a991c64966a19c3ba66564153b8fa2efd05342484a055a47d2b5242055b1742dfa8193749439a9c8f275d242d094540fead8bce4929324893a7a9472f22e7a8a2c5c8fd4d4b9a91f26b171331540bf5a2b3)))))
+(br 139
+(br 101
+(br 113
+(k 5 6 0x10a9548454e72549552a49d56c148490354a22152b12f6722f62b01)
+(br 78
+(k 7 10 0x29cad0f2b32c493216878af4462a4845792c90a9481446064e51580ba4515034e60a4449342e4296a1a5a43cd150f80bec4488957903112fb2055a52869589665142dabc9c92eb33c8b1242a5455d2fd)
+(k 7 11 0x1211f649c7c495fb0b2071515281ac5330a93acfd4493d266a2bad0313d9bbf54e21290ba49e95afd858fd80a048fa1619b0b3a8fb3f5622b2fd8a885b35095151580c34489fa2b515449212fd4e26b0111d48a5afb41533092294911f4959cbf562d5)))
+(br 151
+(k 7 10 0x88cac88c0ceb14f81a26958fd40ca9b04528b56aac5f73d0b189ccc22425d3a6a9e2fd75888d5444963594ad1d13a889e3397dc7c5696a5f883166959ccde11f2dbf50312d4558220d7ef1ac8a496afd16639ab478af49d52c2c57532569d625b1d484f17da0ae3)
+(br 51
+(k 7 10 0x14e80bf459a3e4acb375890a4df67321e85895c3c336762deb385dfdfa224608fd9ea9cbfc2c7e8935a9d3017dcdc2d44aa9d0575a0612aa77db549d82931f60bf5d63f6160eac17da2af1040accb15690a40daa21f013ad6ae3)
+(br 41
+(k 6 10 0xbf35486ba4c122251616f114e2ff3b1832d2848585860d64d78f95efd16244c4ecdeb124ab5c2d8248496b557afb)
+(br 171
+(k 7 10 0x16aa70b1758fd8597b2b0fd85a06b30b37e8e9818a2bf4f1212d575c7c9dafc788bf88a4a2fceb6ab8c9592b27695d1d621632b2270d9985e9674b0ea58cad138f844dd303808a9ad5253a4275d220e3e899e286b061640cf11e311212d5495c63f)
+(k 6 10 0x458bd88c043f9119ea8e445c6fb42c818bd45622f119a203375a87da167f598954e8859f6c12154e4dd2d5f8759f63929562fd1825385abeca4c2ca79b915868a7a27034ac59c2d3ae9))))))
+(br 135
+(br 163
+(br 113
+(k 6 10 0x89bf5254445acbc5e90a4955281a2c7a92d7ea5e51c2c4460a49612eb1aa28e5a254a30674dcbd6afb082bf5a24942c672fd3ad019a8f54e642116ad262b12be06cb)
+(k 7 11 0x1f6bd3452109b97c0c455ea4d5facb1fa4ddf627e81a9cabc7d82242f54bce95f8a940c759f681a1690d15968126e8593540cfb10e21df6bd44874ad474bed094990b27e7db048b32d4e8f2769b96b53a3e0875396d1e26a88a0674ad5f63ac993d4a795e4594f034cc589d6d10fd9aa22fb65a743a5013f6767593911703484eb6589d2070132c8ea5e47e06b10a958af5f6d5))
+(br 133
+(k 7 11 0x34456b2c4e91e2fece53840caeaf530775aa4a49c19dd27795890a75f62044ec9d965f83991eb52fc49c52c105340b2d4f4529a929092cf314b5fa125aba1c14a9e5ee317a1a2858891132c689835912b5a97b2f14e3aafdea2d6024ac5acbcb12fc8f95d4b5a35911168a07497e884a02889972b2328ac0dd337)
+(br 151
+(k 6 10 0xfb1f665a9cad90d8988140d2b56e6e9992b0b4bf6564332d4e75c54898af2d6564dd362a44da56b52fc57b2d337a911758a91aa88cdc2582bcddfa8ead5f6e3)
+(br 157
+(k 7 11 0x344759f674c051510121cac9ca0a84877485f71f1fa126b5ad4bd2fcac97f118088f26afb445218fcdc6596a4c52b2b7372b8e917f3749d5c2fdea748fb444e91aa60dacce2fc58caeae47cb53ed1e47cbf2c4fb1fb373a48f1d67ec3596a7)
+(k 6 11 0x1014fd3347c609574dd271d26e4943f6d7377184e5fa80d5e569394e75854b5459cf6b57dcd44cd373ed2b8089b4ae2a4ae3e4dc7d91651af45eafcad7189bd949aa3d4f11)))))
+(br 143
+(br 133
+(k 7 11 0xc12d47ecdcab0a7bf56a9d4344fd09749c67a90d445e225c909e3474dd3f7eafc66975608c127ee94464e3a5d62d4a4beceb8490516ae932e4212c73294242ad6591d42583571d690c45e24c462ece81a7f37196426574519721149c4c3498ab2888cd90bc5faa7)
+(br 125
+(k 6 10 0x1051ed111c64493a7496282cec9c92156852a752f2f24cac85b12e8e424a2c84779daa6484849353ca3cb9909bbcbc398eee95a882a433d2c70320a81ab596a7)
+(k 7 12 0x3c5471d27ea4b3b2ae7aa5e257477e90915651cb59592e0ce37ced4754d96fd3d55ee32ae16e5e19ca3a3d563d8f1163411d225c74d1d3241612af26a0c72f54de27ea9d97030cd88a1a938671ec74a2280afc20d1e6583ca3c59b2dfa242670ce47d9e12a79d89ab2c2bda25aa4afd0bf9586aa9cbf256e32accf09a39572bc4457e84bf65eeb)))
+(br 107
+(k 7 11 0x55c65bc478860d5c465168f2428eb2d4f3d12774c047ea6e435379dc54658b51fa891fd058a9471e2cb5889d24e51d6ae980c4c90860cbc8488f4bd8240d973d5393920b134845e9970d5890d2228ead4bd80becab892cf5059390396a2a979250f639cdd2b2d2292c193c3449e1b217d8b516686a2b051524c52b4dd82425154656b03197217489d0e697cad492fc8496a55c844492560c35fb0b)
+(k 7 12 0x95c044866632e02fb1019b9fa9f8fd55c4466615340a1aa78294543447a1acb135344ea53c4603277596f19c4492b789624848771d1c3aa1a9725665a9c499117195343465cad3f14e44e6711789d2434d14054752486966a4cadfb3711e80853a042a60b0d445d2344599d5ea0facb2b24c9d460996892d68688896d967aa9d0978c9e16bf))))))
+(br 106
+(br 139
+(br 101
+(k 6 10 0x40c3c912a51475890f0129e49d1d44d2d7d9472728094f8fc4c80c251581ba48e9139093a84b8c224e38493a7d8a774897c44a992191897c56230511f8cbf562eb)
+(br 117
+(k 6 10 0x105079588ef48c44f11323ac247d847e32fd23efb58a127187524a98a12e97bad48292d7ea264bc33c1448bf67a2f2852f50d123112866629c53cc4fb434a17b9114351922639c263ec1)
+(br 125
+(k 6 11 0x8eac49cb148997b471e2273130a7276296a3cc043387f1f444d5253a458ae905ec06d6a39392023c9031d22a7bcc536c109240d3f52c62cb627111622773d889392728fa92f120688ba58aa5)
+(br 77
+(k 7 12 0x7f4cc80a321fc48abd8afd1139e913a395716fabbc4df80c0c908b5285337e9314762aef22219c6fa424ed0389a12b580b8c86860cac80d250d25ae98e83e96a5ec042258a5ebc4a91bf0d17f33ba6260cf2b59c62c4cdf4be121fc44d525394ac52fc9fa2ab527254ac662f7)
+(br 85
+(k 5 7 0xa147c8fa267708759a270324e17af7b5bbc5e9097bb8c49ddedf)
+(br 69
+(k 6 8 0x17d2b08962906f70675a889112a11f58aef093c45de285eea70a6539090a7137bafc3de26818c58494ae3)
+(k 7 11 0x2b93ab32fca717ef747c3054e132c12a4f162bbc16a6389862bde1252b8c488c510703748f1202b36f9470e962abc90a228fa44f17793f23aef1622d50e529065fc4cb1c7dee5b0af7883c5fa8cd1c8c9e333779d24163e0962d61301718810ee44ca65a94e9108929d23091e284a94528f1153092958a4056a244f15e85b10a9147cbd6092def2b)))))))
+(br 123
+(br 145
+(k 7 11 0x13b4cc151311329d22244eb4c60a47447c1537391227a84da847740d623d4c554c847a9368a8a1256c51225495d37e72bd89bc428f395e85fc4c2d5331d48844af44c94ec17a88ea2a98db505484ae9ea98ce53701085a084dc556a5f8c54564a81ba44d8c19093147c29ceeb5958428ef2b40d7e26d2d073ab93b6fa5e52cac3e94b0328d8a3144ca2431a443ea269b0911be9256ea639a3d7b09)
+(br 151
+(k 7 11 0x5354c248f8a5749e21cca78492c81885849429b21a21a9b5492713695bad0f3ed0d74875152a720649a6cad84ad43d51f8189138e421261cca6fb15251d2290a6e12bd1f62663a4150f262fb7a895c3dd617afb29c4890e4ed072b84850a071d263211f70d2d225925434bd7dc2536c1)
+(br 142
+(br 157
+(k 7 10 0x1011e24d8f184a4ce30bd789d21d49b4cafc1d43cda6021c480aa29184ad44894980828d1c7126612154909029b28ca554b1481931548bd31501b490d16b01a494a316724b496b15d2b11f61d53220a9b26501b494d2576ba48993d47928e759c8b0d1cb0a829320612c1)
+(k 7 12 0x15b4dc1ed37133bce3212265095e9425a84b49d030972b29281a56fb1e240df7134894d0f2bf529091f6bd758fb2a2a2a64988f32125709152e90ee479f631542c14dd1c908fb4ad825f89923e4095a738492b18a53b7ca317c5896a6297e7b18a74877849c68f48831c24bf3a54a484c14add753))
+(k 6 9 0x758f32127698b149d90d3edd64d82cc85ea8a89dbd63ec123e18b1f2fe42273258191f18262d5e5709))))
+(br 119
+(br 136
+(k 7 11 0x7497b1f1d27597a44c543cb8c5e94e15f39225e23c51574b14449223ecb58f844a4433bac9b53b047e897c0d0f484f18e87e9f63d1f6f125dd638d3d08b7888b2d6067dd1e260f23ec7d9c8f47e9579cb7c92bc4b793d9b8c11beb5a3c0e7615d9cd1d1f2d4f14564eb1)
+(k 7 12 0x10f15e608c178bf45898b0315e78a071543499a1e81c9c758c14861a47cf57ea9c26662a72f14c62647c7ac4e3212d1f3ee1a26ca3c0e2b2f2765493b0af90ccce3869ea7d8b58a850a3e51e2abd78c74818b12c3155e85564e2a63ac59089d081ce52257b15d251c26d3d53a1443936bd227153149cc0d1f14e9e89117c9b99bd58305))
+(br 135
+(k 7 12 0x11321b0909184a220778995f2380b8c32e429595e4449babc9bcecc8c4e0640d2b256af4260a8eba410e797195115ecb549324eca738e1232c40e469920a8942521286024cd3b2722257a5fa448709097c879d93b17c8710f2f49e56a760bd429d824c871c8492b04e98292b484e38496aeb21a81903262c121b09978a3bad1d14a958b19acecf5424454f284af41e56a629d284a1e22fb)
+(k 7 11 0x5892380b2cb32d42166e276c5132e32121f5d271cdd2781afc5e92b25e42622af7e89716c3eb2c558f651ce949cfd65abe063f471c24232c13391e48d96a775c7c848c1829ea3c460c265e9fbec598b162890ad425b15c609b5892b19c8762bf490bd481a6a90c062609189a8e8ab049aa070108ecbc81a0b4762a0271c249589b4e63a989127a848af61289c45f6df)))))
+(br 94
+(br 136
+(br 113
+(k 7 10 0xf13d5151e221d1645532bf162788f52268ec0d3248c4adea878abbc3ee3a4e53225701494fb247157588b0ae3ef32a10e61b62a997ac3c4ec4cb9606788af7d842de277a1d37899151378a9ca4de4248e26a11329187f89a8e90bc5eadf2023f8a13ed4a3bcf137ccb207018992d394f113182c55d717)
+(br 120
+(k 6 9 0x256ef1422bc7d3cc247a9691e5be1dcff0b25e2863e5f91f22aef3acaf3ca4c6f94a37cef3ec859de2ccdf1fe7b0948b1457a3a999be1e5f68b88ba8efb7593939626b1)
+(br 134
+(k 4 5 0x79182d7524ab901939398fbac62962ef)
+(k 7 11 0x35c50bd442e8e97bec48e2aef20285859c3dea18a7b26dde1128735df7531129c9538a897c3cbf859be42d1537c8989b58a1703065899624ceb25fc05ca52d57042a64a184b144d8c510e7f39c54b1778c122a11f15498af22ad7589e42d4b4c5562992028a89732a24498a515e938f92f0e70f858909227362c25f737099c4caf2031737dca21317084c4cf6d77589cc4c44943151be1f62ab1315deab))))
+(br 133
+(br 111
+(k 6 9 0x109086cacee23cab425aef70933061a262c16b8a523a92a5a98a3e12fb38c659210954a3c93238e324c48ea4efb2ce9ecac7724e12132872a4939f51710e93c8ca68e354a9626f1)
+(br 96
+(k 6 9 0x8724e757aa3c166eb28b13788737d9971710d14df6524f1167a3c243dc65661d42d8a3c24733a8e439a4d1ef726eb791e4990920347212909ee937d87912a731093a9268f7a9d6d7)
+(k 7 12 0x17ef53ec5691d1228f8c8f5435a2f70d73455a2453212687bec3abd4d128e4dda2f747c248a8998ca421cc3a9617d95d7ba064ca3ceb84a1a424fb0c54257e89a8c9f8fe2fd3558a65e32f11e54c4d62eab809271ae32c24d1485f67184cc2487c0484b45ea464a922699425e2cb)))
+(br 139
+(k 7 12 0x3dcd123284909788e37dcbc3ad197ba0624ce57d893194ac8ab50ce6124c4e5809153dcfb20684a033978ab42c61a0b68ac34ab779457d88fac5157884dbc60210929bbc14e1a21d56789dc75bec58a3a2c5d689acc788f12c5667d9574be1a9b7bb0495895b8e1a3c50d27271a2b0577a064ec436567703912e1252acce314286967137bb7c849d67d8a3b9602127051622c6420dd03486268ec05c6cb)
+(k 7 13 0x37cd10fb60a4c759beb10bf265ee548f510a24af748c2449612d121e1226f28a9b7bb044d885b0c051247c2dbdcd1125849aefb49a3ca287bc8552242a358939808b1272ef2721d6899a8d749bdd830d0b37b8c10a9425de95bdcd740512244a90c18e9aef7394eb5898aab24637dee3dcad37e4237cf54bcf71120ce43bd5be5199721548338a39cc3e021be913dda2e3))))
+(br 88
+(br 133
+(br 107
+(k 7 12 0x414292998cc942760221b2114e937b9052930d405f61ed6b81a3ec10f64061a33495bee6e55c4449a624e9561de32df086c9e0222a9d29a97c364288a6ecb0835f852a0acba893b21a55d1f82c9c40a1a3da6e6fc0d821cc306069d20660c35515a84ea6f03729565249dbdc1bc0e2ae9)
+(br 117
+(k 6 8 0x3a497acc3de5b1344478b8c4ed2f349fa21c3d90d78c9d0f19e22bf1270997899d7e15a748ac809d27e99d4e1d2fd8b9471f)
+(br 102
+(k 6 10 0xe31be2af0f25a90a3adf445c7012b24484cc45010da8892b629114cb7c98c7dc6fd3063f532888ac84c9de6afd4b51d13560c662ef113768a1a788538df3b95b2b15ab344e32f7)
+(br 82
+(k 6 12 0xe521a7e97e49d97211be7d8fb196df3ac451917e39832e4f051970321d521454364ecb4e898c0cbf5a8c50919da0513435fa72ba4959fa74a220d233ba4fd1ed7ef1)
+(br 137
+(k 6 9 0x1471334366e32d1193bc4245217d8fb7e8a949dd24b52f3a5e3170ee0f6cb3a5114e957315c644493becb3a4e95b2c9d887959dd1778b7c418be5f8ee344df96868a1d42f7)
+(k 7 12 0x485012070d3945ac443b8bf888772fc3aa1c90a1b4d2ac3aa6596f113a2fd0203ab515da4c3486a6e7d93b254c6b214c3c6076b22f559a8fb23e81afe0a2d465c0c9abc622e910517f1960a224ace36f9ca1ede237c0aabf1bbc59624c7706fced05a2c9c5ad555fbc50f395d31d))))))
+(br 113
+(k 7 10 0x2432f1273919a47e5e81a648fa2657a8c1e6625a466ce4eb909031a33b3dc51d9b1f8cbf45f862c4d0f7ea4243dd648ceb0ad4bdd7172771f66c444e47ec644da3b216295b40c8989b8ba073b22680c459adf29e56ceb3f43ea7a88c8e1e334989bf2128b0f10e4e90d2763290bae2e81a3ecb)
+(br 85
+(k 6 11 0xfacb1d222ee965c0cd709945d9aeb2425989b21d1723e91608eb22323519beef19a29e0618f959dec1404899d88cb363e759aef7)
+(br 134
+(k 6 11 0x116ef47c80939778a92cdf675a8c3483bc9e6612e3e8889b11797cac3b9121ec539c9473b7b87b927392a5f6233110937b9eca375b044050f60ba449dd249dae1170f272abccdd6cb)
+(br 78
+(k 7 11 0x13b2957ee9182df0ee2648cab59a5fbdc8991116691609252648cab4b31f59aef0ad28c996683dce491a32f76090345cbf74b5c24d824657e24e97afce92cd1788bac24dae48a068fa22fb22e43c239af031be6b94789c5dd249c49c5d2147df62bb27132d74cc21883498c643a331743dd6cb)
+(k 7 14 0x1830137c49a06e92b6264ad3f656f70f248dfa1f5d297c7c77a424ad1f4ed823adfa3dcb36f96919a909278cbad96206a719660c3ca0c7d1321edf748cd1d67dc44669d6fd0779f67945ed21de7d9d7315492f1dea71ec8b8cb04689aea31263bd52448b380b7c6b8d714799c5dd67eb2c37d8aa389745cd7499032b51532d4e43cfb8fba6a681))))))
+(k 7 10 0x1a29920644a3e4055acb12737d9a3d4df68acce90f71aefd4c88faa49d2bd1174a02c516fab90913644e1648c5dd24550b6f9d6122990914487353c7c39c540d30943b14eb7792324e436775b1597a947819094c50d9d98aef28a3d4ce2cecd22f311fb093d6af2b0a6338a7134e693a762033b47c7deec1))))))))
+(br 85
+(br 127
+(br 107
+(br 88
+(br 90
+(k 5 9 0x4666b670ed6fcfc80c5c44b9419d3711232ef2024d5257b9c27790b3be2277)
+(k 7 11 0x11b13a3e47cb34e524d5c5093246c3c572993b52e0fab34e9b4669be1126f24c46de244dee869dd1765aa4868cd41cdf548772b53a88ccc78a323962224b113d84bc4532272f924d113c4b36f92d125438e6b32964e5f3173dd96910cd36891d9de21f427b2d52172df265ca454f12e5de2e436be44c8faa9274cd12644b94eea3))
+(br 90
+(k 6 9 0x8ebb44c94144ae455d1f77c248f98b1115244909276df769eb012824d53ae10ee495728088cb2d253855284bdc5c9fa4b4fd9a827a64b972a130b)
+(br 98
+(br 126
+(k 5 8 0x11178a12ef434e52924a6128ba644fd324a67644e4a84a2e4a4a4c5e66f9)
+(k 7 11 0x10b27f1b28292c4d1114b848cb768b9226f992a2245c2a51f251f30746c84c46f66d1ee4c5723ddf2282e5889250d2a924a83be5e227ae5434f9296ef84d5c1ddf21f294aa4f1478f14f5138d854bc492be509838474f966a7a8588ccc225e252e120a6a10f61de3a9972a1a0ee9913f769323c64a42d055252d13494bdccc88cfdf2a3))
+(br 92
+(k 7 11 0x21c914248da0ee510e446263f48541511216bd8a90d2361ed46ef8fa244792255c45d2d0b7e87c91ecd998a5ca422e833b47d4693123122bd9291923a3ba2aa92ce7e266df131a7c94fd86845ca494a4652d338eb7c146429335d244c24fc3bcccd649c95f2f7)
+(k 7 12 0x2044894254a2245cdf8084c942851eea90e64f41f3dd0e9111a9d84caa4ee9d65acc848977293d42483ce5f21171512a7ba4a89a15c242ce523d4237d572166f8bec6ccb494df35cf43e667130d613d336f8f965a02f75491f19701112848ad7b9be691c299a2284c2c9ca122ce16256664fe26494cb7bbe522bd)))))
+(br 114
+(br 88
+(br 111
+(k 6 10 0x85a2eb9202892551122280a84446624545066f175ca369b1679695e5ea224d9720fef127ef93f49cc4543070e34ed1b4ba4eb3)
+(k 7 13 0x8aa1cf10f944cf13455e992b45791d5c87f0fe75a5d5a0eab921c86a253351ce44a532264ef132b34b90f1b24a4484dc94d113ab525c894ccf61a244a5d5a2d468abc89966974cc4462a623144cc5d5e29630b14b32e5174391722eb93452efd1a244e221dd552f49ba5ac54352e4e43b9ec298eea3133689475a8595ca655e858a92d45c9428b1726717244942a345d0f07))
+(br 98
+(k 7 10 0x4f498ae44f51347be42cdf2f1080a7a9ba79312124ccf5de3c4f925e271b27a45d322049bc251345df2fd11e5c91a2a489cd6024f44cd061223735247414f4409431d0af898f19ec95f30724a1c74966a2e518a0a1d0223c7ca8c9f96a23e6713448ef11e4bc4c2385d4bb353311)
+(br 92
+(k 7 12 0x21c51bbc4294644c8728d052ce364a64a094b366e7f6f8d1127054760f1510e1ae4a3f48f598fd89851cb43b90e9fbe4d144d1d83c2c265f22b451d051d9c8f942c689f31325dfa10ef933505838f91d4a3a66919ac83a8c42a06969ea50b35bee3)
+(br 89
+(k 5 7 0x11e471dc508de122d12a51ecd0e344da21f29166a5c808f992842a8480a4622549fa87)
+(k 7 11 0x819fc8ba4b1324611aa126667071be255321d4a528241e3a99688a09a4338ef1d23542e31f22bc7c9dd1226452d26f9274893bd2a37c23df3072224488f40c050e22480ce4a92644451b80a1628dc6f989ad489a0e404134929ac7f47be509489071c60d63ec060e8f5488f10e38dbf3d44c22d1e24c7f38d0ea35090b20e469398990f0110f3d20e0d68f898df43be512bd)))))
+(br 86
+(br 71
+(k 7 11 0x25a518a349ae42e4ed51a0ac126e7ba222d47ac54b6c2c47e3a70bdd7245484a26e33b44d51d369225abdd83031263bd823ad01107404d2e31dc9b91f3ba4d9ad1085769012924a9d72771a1622acd44cfe0593a91ac10c29123a6f9a4997bacc445726887bae50a234693dc50c75018487f1be68c2d013b446bdde2384125ee9b4148924e1dd017b9a5821fd010763f9a44fd09358d30b3b522bd)
+(br 75
+(br 89
+(k 6 11 0x11589a0a66b44ab9133fa16c12148e85ec251a85a444b4fe37d2270905689a440cde22d2a0735e9251a46cdf3a875244d2b112299)
+(k 7 11 0x4daf4445c7031c7170d64a845c5c40e7ad1718cd1d678a1645af60e40c45d7a6b898b1304e31e244cb160851b8c935c965df551a23dc8aa6d721fc358fe9b5e86891658a0a42ae5c7312123062e0d2cd0f666a0ab91d6b16891328c8d946b977835b44309138b9a28d10189a0a7b9a50b22e0e6757891748ac57b1f))
+(k 7 12 0x12658d54253134158228d6b1f116488e322cb16889b162719eecb8b884b2c9c972e38193b1da7bc5c4157a8193124b3b4ce2ee319638e2e38d7b070e32381bb8e2eb337b7c9c93559da2262678190359850c1cb3266e38b8a137c458f19292d659be84c0c3b8778991f45dc640d964d9166faf4a492544d3f48cdf96a2eb37b92905982c1c3060ea31ed371822e5fa0fc5ec1d178a91778ac5de7f)))
+(br 128
+(br 89
+(k 7 12 0x244f68715d669275aa2a4ca3d172721ec969ef4d26e3dca63dce53f4392e06705272f70d284b351ec1127478fe4b52723d227bb2c3f8cd9395b2824a5db47438a4c7cae94924499a3d6d2e8bc6c49c10e4e6f28a36a5e7656e36df)
+(br 101
+(k 7 11 0x37d0d2f4f923e336f659d1f8382f6ce8f938bd1095e9325aa3cdf0fef97b98c21e269187ccec3fc8d139682755ed116af98da1229e5ac4dee3dc1ad5e5308d28a5aa3c6f67939dc409ee24458a6ca1338f95789aad6f714b7cc6c589eea5c9d154250f17)
+(br 131
+(k 7 14 0x4a448cb451e723c66a7d18246a1658917332aa9a92747ad49ec248aa0a1dcbda2c1a57a1dd833350499116df1c6b59a88f05f4f37c992d496b15414767ea918211e7711ac166962514952c5139a91123a8aa235511d66a0a8f9f83591f1f4a49a93f85a832744d23b3b442366a91a829991571c5ca2a3622c4ce368bce57a08f55491d9d2a58abc99b148b6684790a21cee8114ba29ea96c6d6af9)
+(k 7 14 0xa922623d1abd334b108488d7b9de1a4d5052261a48d478bc7b99d1754894b351368850a8c99bdd174257a28c99bdc4796538cd2bd344cd0774dac5050a92f5ee789167a9a3139cb048a95b45533478aeb44eb28e3e33445af460b44f912f17718e189c444b8d1c794f16a41582d13e4ee0af4b90f139f8f98bc6c254489ee59d9a60a3e6e4fc60c3460a6659e76d10c651be42c4c19dc5dc6df))))
+(br 72
+(br 88
+(k 7 13 0x25c2fc1d1f1be3e51740e4a2f60ae31943793232bbc14d0e3d946458f92ce81a2282b8dbe8920e0d63219c7b5aa546090326ef93692a5497a9b1f28684726edf27a8749d1f1fe060677ca3298b7c06f494aa1e2ecb0f97b9be7ea3644488a728cb049c9393dd0b0cb47929478bb2d0e1a45ea76df4b932b3)
+(br 123
+(br 71
+(k 7 11 0xa905464e6d81b04369034b4a93d8e1304d2b3266848674b46abd2e4b188cd25670b0c238d16425631823ad25352a4f15985eae45eb04a99f892accb52a46b11f92ae4750d6505393ab06071d10d5e90328c5ec949bb2e3af9)
+(k 6 11 0xb57c86384b7cfd25c4097ac1226819325189fccc9bc0dbe6b20645d2e5ea6c0bc21b050e42489ce4fe45c8ecddbeb31033393b8b889a8e93c0c7cc5d0e18d09226b332e4e51d9bbe4fecb))
+(br 133
+(k 7 10 0x931168199c7187f224959fa5c34450d560e37caa92a8b71893a6ea7cf596872264a9f244c8897a689f2279f841cea89af4b53051652c424d15e96b3d81a3c938bd3352e13796be50923692a1288d1d0eb3)
+(br 113
+(k 7 13 0x2d51306765983032e440c5d051054b90eb30e18c9554e4fd898b35959a2ce0a3341d58341889a451885445722e5a28690944505598b9494c12ca82a271124a88c9e067b1a22ccb97e866c9cfd4ce22868d112f052be128d08796a321ad1117a91d5445e4699ce67a27f3b518cb067aac0e26f90f65243459b2741d1e4250349d5e4f4cd40dbe40d13166cd414a32552f1d)
+(k 7 12 0x26c578d10d6973bd261df05444bd44c7c549276096744d9651913254ef2cc6090965a1c9728cf626459c24cb4693d44cb53063a26e4db7d1b44c93a8c3f8af44cce37e2e4f49cc5d1b44d0e51b2df2ed)))))
+(br 142
+(br 51
+(k 7 12 0x23c66b4476aa46091122acd688b13dd537b0c123da2508e35ca2c7b865a4af738c24b7b7bb04b15e860bac47c8d0b46da3492ae62a6646d334793932dee28c71a46f73342126fd2e6e9193ef61dc9324af745be4628f53b447a4ef7658cb19b47718b128b4718262d5e260d1a3b2d270bd3151e1ea66a3cd160d5e3f031d626d0a40dee3b42f4fef760894a5c58bae0e47d964dd3d41ca5b2dbf17)
+(br 44
+(br 75
+(k 6 10 0x77ae4779667698a44d631b17a59881ae4b171b7c548e33e5095c89368868b35630709338d155c8ef62966344b3668772ccf1315631118a4797a689ea83917345c62367f19ae359a06c1)
+(br 59
+(k 7 12 0x117070e35c98a8518a38cf75c9525899aa30e37796a3459a7b89ebbd8a991322643fac55ecb2cc50946c10e3898b98285ca4c50b8d460512d64ab92a4551a43e8ea5a90a1d4692ab05ee30492bdd9a8f)
+(k 7 11 0x32c58a548b2cc3e91a4991b24c8eaf1de3be6e1ecc1166df0d6a308d81966cb7b8b92bc44e2a5aa12ef334cb3060e7f27a898e30c1335c6379385eb04b93e4d12a60e0b56fa0430aa4a10b5299eab917a2f6f61fc75598e34653981b05ee8f)))
+(br 75
+(k 5 8 0x11119ad10f966a643459a78ac438d13688f759a3281946c1)
+(br 59
+(k 6 9 0x77a8c51943390aa1858a255a2444f71f277a8d730911f779ee3bcf75e8b165bc44a8993451e7b946cd19a3bd115c899205f223da21f29958ad4a48933ad0509368b345a9f51ec1)
+(k 7 10 0x22ee3217071f238e2e1622852d89c1dde21a59b7ca31425edf259b2dee7f1de1cc6f99737238a1142f92f4d11269583abc4b59a8988b304b511c71b364e4fc7caf4d1254cd3ac8292d89bbe0e2d4c140c8b1255c9e27ca0618cb36091dee8f)))))
+(br 58
+(br 156
+(br 88
+(k 7 13 0x2d42266ac12544e982448afacdfa5a954465823dd96518957ea1a7c97a4650d3e56b6d13a5a8b3455827c87cb45fa3e44eb44bd0b27c9deb511288b07527d10e459be37ca34d5e2b9099658f90de991dda28692e1fc873ad66cd)
+(br 124
+(k 5 8 0xf51074999b2913ab51a25abb41ad9628d6a5eb8cf7)
+(k 7 11 0xb918278c0c23d8250acc7890960af4951422f5e23d50933483c1583770598894b415827888cd1cef1ac9768830ae442a84f10719dc7f779eec115e38d9a89b46ee7b0615e9093dcf15c876a3eef29eb311584912bd608c1274cd68a347b99a37c7bc0c495eeb320a52e3e8abbcada3e7bc35722270310e7189920ee351a0aef02b75acd336092908a9513a719fa5aa2b131d68a9ea9ba26789fa86b35a341)))
+(br 132
+(k 6 10 0x24ceb3f48291f5e91146d67491199b9578fa370341c9ea3e38cf737d07a0c5cb283bc1487889fa495825a91f51a0eef)
+(br 140
+(k 7 11 0x334b519a37dc6505ee8b94677ae45ca268f9fa66996f11e2ab86d669275a9417eb4423c7dbb87d3bcb3c5c5aaae7ec0e8222c66c0cd111eb385b046f8cd306ae22cc122297368b91e2bd518ef1f49b5a91f1bf173bdfab1)
+(br 148
+(k 6 10 0xcb29682b04cd0c1669e2d12e48abdc508eb3d4f1689de46c77c4d827eddc8d8f744cfd8b94b44dde1df153c4b4bd5a3412a219a99b8e2224af78a85578834bc51541dde31450a3e77c5dfab1)
+(k 7 11 0x40d2515efd49d1b20a3d4eb8a99a5a917525157ed04969de454bccb53d83896c6c68bf63e89913182ef92bc4999359ba263443ebc4439461f52ec118251ad6f23447ecdc659056088fb459a5a9460bacd25a6958de53230443b348f45483bc4a322a93a5aef5c8fd40d2746c71ccca342c78982598c11fdde65ac69311)))))
+(k 7 13 0x5cb84ed0fa46b04a10414d2e35c8e35492a76c5c1ad132227eb8d7238d824ac0c6092a152788c2f7b2870c5494bc43062a84a2ef746af43e881b8c7f229da172e33d8b93051ad122e265da32dee838a92f485226b5265c666be438d7240c32df2af25cee2847d26af1304b55e844cfa9b1dd523e4a91524cc5432d1a8f942fd22eb56891507ea1c8d1dc6157b2c37e2e688877cad52ab1))))))))
+(br 119
+(br 124
+(br 107
+(k 6 8 0x3dc969099ec448886f848738b926df242748b14246fc84fd9e913424fd7bae49e93249d46242f14e50988a2e4c494cadfac5)
+(br 72
+(k 7 12 0x12adf1173f5be4cae44242052e53959379190d444a308786b7d139385799b93d4c579732323e0e44c4394caca7284a4295b7e2ee32b2829622e64244488cad1749cd19ea9c88a2659d0a21d1e4c8af44dd23a48745d6646c91c9d094ac4e5556fc5d135ebb4958d52990745dbe478b594540a4683a5a85256a124d7248c9da4695b7cd52763fc952d23c83a7695a4a496467684d8bce57af7)
+(br 142
+(k 6 11 0x45c7d06d4857251a36242889858b090b9719ee22f3b48d2b6fa36f120e1ae225849dbc5ee74a3645d095e85cc258a850429dd8a1dd26a91c6aca2628e422729958889ac531485eeb5)
+(k 7 12 0x1092122860e4f517262f76fa3674ae43a642494d57887f2e50a4c89310e49a143ea6612c518a3a64244dee8bad48b91345d29788a115783b1488a7adf46e12749092bec590839943097e889bdc4cb156a45cb2923ada529ec9c9b0fd438fa5997a4ed6b13222518fd28c852d5124c9a3093d67275))))
+(br 118
+(br 96
+(k 7 11 0xa2a1c225aaf514e4b87722c242d5211f68e445050f72146c4ba8d137a8a725c28e2aaaa26909f41ed27a3a2e3165687849d44a4ae184812563a62e829ce1244c573dd057aab44f5ea40e2223ca0bd4f74150d4484b90b1374853911486061534495e1b2723e6a8578d83595c8788bd4e99c84121c369eca0953a388dce6fa54d415695e1291)
+(br 90
+(k 6 10 0x89464245be6a90d4e4d58caa444889c74b14cc444b53b899391ee2a63690b5e1a295474acad2be06e90a62949ca24ea2568da2ee96b888b5d325693b2768bc6d112b5221331122f1b2a63b09)
+(k 7 13 0x2a91588ac48a9419c962a90a39fcc223d524e49da3e8d88788a268ba8e44d5a5748c249c86d8ab445892d4291d07d8e9af21548505431b1471d085a486bc4d2150c4446d524845490b1d2c861113213aba612c5)))
+(br 130
+(br 96
+(k 7 12 0x5393253275073d421ca64ed724847f44d2727a7bbaca324647a7af59c8d504a899ea87242838fe8aae46284553966eba39d46f9360949dbddea89853c1d7258847bddd6ad1be539072faa79e87ac9c81c8d17272bd1312994e47ced2b7b89745d0924e84a4af729e3e91)
+(br 92
+(br 139
+(k 5 10 0x3acfd273154842bed64ec3f50a3ba9c6b9e8372bc7729248a9e8e2b4d541d15719313f5ee53)
+(br 163
+(k 7 13 0x44c34a3c23f573acabc9d0a2c47b48a431108789a0621e5691ba43a8bd4862a165523dc45a9d22d50ee3e91e11ea7568a721d2229c9122daefd1d6688fd45509898af2164e3a63ea31419c9fa2bd2b8a9d64ad4b4564307)
+(k 7 11 0x11522248a427ed7443a0ed120e90a2b4f26a21cf729e461aaf731515938f725ca749cd78f8719ef5747e5623b3f2532727295c54fd83d4c25c8655d03499393ad21256fd1cc37a454e1236707f57718fd8f9213f447ab5ef3b)))
+(k 6 9 0x8f1ee83847492f74961291222475aa4655a92927122af2a4e56f946b109da4e1223b078ab446b94174a2a0b26d226fd475624ad1d15d23f4945cc2998483b9072cc7474c2552c5)))
+(br 94
+(br 136
+(k 7 14 0xdf42a3ab90fed12aed7304b50ae4e5c6911726290950836ae4a122471b0444ad4ea1edca6b9033d52287272848af2448f1fdc651c84a2e50d5d8a5ac4ca388fbad2649d477183aae58aa31728b9be49c98c0e2a3ad821bf07729030d7174948e912df48814c6448a256ab1)
+(k 7 10 0x2a43a94181bc40b2f778a0e40e3286c8c284a90ea8ebde2a4761a7a87537de260ca4948e36fa36304912724762adf7b843b0494c6c5662a15b4b23e1fd432b7b926df316123c48cb8d1d4240eb137888784ca451656759598e9354269660c560f17))
+(br 142
+(k 6 11 0x8aba457aa5111d229e22a28914e4245ef0d40d114290d1d2f7548e917536952f78a8a3c0c868a73e9b42caa43d50d0da4642b91034357240e223ad190ea3ea6d62b5)
+(br 72
+(k 6 8 0x13b7bc345cbf4608c189921838c10bf217ea1b2316227a8f24e7aa9c9b22659547938598fa258241c7e939a3ac41b54e2c5be8bc7c18d216f89ea1d168bb8d7311)
+(k 7 11 0x22f072d47196b41e2ab940c50927628855c95e53c4448d117e95915f172b244a53137890d26c7bba4995a9211431122f070fa21e229ca53136092b484a39bf1f242a72267ba43237a9191498aca5173a451c348193929d0a5aa2b1111a8b96a285174462b215c9d43a48fa07153d57229e22ad)))))))
+(br 111
+(br 133
+(br 107
+(k 7 12 0x4141267d7c82a72148be44aa4aa965ac426a3f54a6914ea124448a127e93566c4466a1298a227ea2e96a15f2b91227b92a2c495ba48f90a47aa5dab52962a64288a122c4459625cc8499a8f19257097b854a9658cb5094c452a12910ce5dd1e4bccca7911c0a5276848c1d2552c85f2bd)
+(br 92
+(k 7 11 0xf117a7eab48f10e1cc3a94248a1d471f25091e74b94a61420fef15eb94142f93a68a2e68793cad1d2fc1c90843bdcf115afd589030da850a64288b484ac9acae29442a447d2850f2b7c8f10815090af972a9c28511085244359d50ebd78903395fa2c4aba5c35c5d2741ca3131b1919729572b34f59e5683a1df2e3)
+(br 102
+(k 6 8 0xfed165ab48296a818a9246a77b868c7c56a6445ca5fa29d0372ac44acfa2560e12a915390324c7d29e8b8814888795b2d62f9)
+(k 7 13 0x24254bb43dcb154bc4ac95265c04d122221ec64448f41d6af90ed86a2e45a4241ca712ae35a88f5e8f11e2b1206ed22ee93959668c7455ce627ac0bb4e92a4f720b174852b609574c52b0d178c7d7b090f947921539a210794bc424e9171be4f74257a11f7697b09242a93949593145c2a92f2b5ebe454ba596a5))))
+(br 139
+(br 107
+(k 6 12 0x40448a124059625437d4d6a8e91aed2429c9254b6de1b49293d48bb490c069691a529593a2aab10a980962cd1222448549af481122b999be4fd)
+(br 113
+(k 7 14 0x30488868af4de27b0343478bdc90c1407d6a5897765be63a2ce12910bd344f1378fe5aa944ed661b53d484955a8b5bb582304aaad482902245f33158a6c8189984b4467a6b102928deb17c8a9206bd1362046fb1a76f97bae476901096f948898a4493bc4a952a123dcf128a9e88548dca4f656f95ca1c8c91140d622c59692a3ecd)
+(br 101
+(k 7 11 0x9721e570923f030af2b5fa7293999a3a23ac1424a5c65ee0cef739487112af80c1460901488955794a24c3695e122642054b091224c936c112240ac63aed10e16a912bd1d4adda06b99abc35926cd8088d21c48e8a9da568eabc4988ea626f9990e915894b08f3b4cc2f4e64250e9dcadeef9)
+(br 89
+(k 6 10 0x16f41437901b7be44292b8493b8e94aed1d240c66ac4e93b51d9b8749f266e5e567f0cda5876cb41ceff5703f9ce1259d721ce4ebd95bdc6a91d769fa6694b0fe5c9cdef1f)
+(k 7 13 0x1ef1d4240e6f740d7ab93343c57a1155c8a6359cabd12b06f99abd6224e02f94168a2d4e53a63a2022d52af966c1c2c43a8af4460294b34b97c840c843fad5da08160bb42366694be4355525ccb57cbde560cd58a52f90e557a23014260e9b)))))
+(br 124
+(br 131
+(k 7 14 0x49c4966f030b59fd2c2156a4fe531b2228ea520ff97808a14f54f2b13390a361633338d273dc2e6bd93a367a9d67227f21103334f4cb445ca4a4a728b33424a2996f749e560b31b27ee31d33d26e93bde3a4ac204957aad4818999f596cd80859cdf3323a93bdc936bd4c578630d66599a5ccf5290c6d75892724f1d35dee1550b90f531728b7181ae7ab10e9438bd6bbde5723)
+(br 123
+(k 6 11 0x27249e3ae3122cb2cd3735c8190d8ea4e599af5f17240c8f29e3a6b9973b059c26b611f096b9c72316a26e1221ec60df1d08b21172598d70b6a71bd0a59c7335d970da98539af574de472b)
+(k 7 11 0xe309fc65c690a3b3b0abb2ddb2313bab8a7b8d2e4f49fc054f2b2a648472cec88c0490c8cae10166c443b70721afcdc498b11367f1da26eee972a6404f5af90e2c59a5ca9e9e3b4adacc8f93890ce52b2765ac7426ebf331660b524622cd486bf0152e6f1b)))
+(br 118
+(br 129
+(k 7 11 0x11d098b2d331113215e58cdc8729d6b011622471f4151506344c85ea4f4245622cdee998eb0447817e42f56094a4395ea90572666257ba45985747d534892b0ad8fd4c9b90f236587b94f4f38c749477bcaca78e71f27a23def371365393b47a1d8309)
+(k 7 10 0x4850d414972124ac74a1ab54a84dc046b86b7aad55232d052568f91f092c415d22245629fb5d7a5dc95a3ea72773726c908e9a78f54dd1c3686b4893b132f55a952d759c6c658b3609524e51d1965eb5c9b8a859c7cd726f2115a34ea3acd822cc1fd666bd4d7b2b8486bccc122bd849524758247d4e1af7))
+(br 130
+(br 131
+(k 6 12 0x3dc58c844066610157ccc5ee431b394d7319162bcbd9fd1c479962a5c6202a909922582d17a9fa72d4ce9)
+(k 7 12 0xc12a6cb27e2f64286c9c5e953ad9af2313da380cef559d1eb64345990190bd4e5a79013a5af1b27e394b1a7923659ea14f3b7b8d11ea2f4b1989ef3b71c0c338b34fdee6b9212431b1215ebde7640c2b5c69749cd708f8496690a52589ae33602f7a98cd3d43453554deb1b262122d1305ea74c0e8f1f))
+(k 7 11 0x153172b14248f9ae24c46887a9a260e49d4771bd471c0c84a022f454a1c29d7254c84a3255ea41dfa30448ac50109dc75c72121e062a44d836c7606c122a5092b548a78683691f1d81ae490a1a48c878a891a3e1253d2723c8783af5eed5))))))
+(br 107
+(br 133
+(br 143
+(k 6 10 0xb512246d259691784913222a590952ed16292a124ca0e8bbac52a6a0eeed90a12e905aacd4b435c2fd)
+(k 7 11 0x404f92a27299b0714a54a2a4859a12a772cc8b5aba4f51ee266f754901729223e4769f355848952c4a98a905049b0a9a92be4e93b642cb21a12e45c1572658b2c95074449ecb4496defd24a44dca1432544612495fac57c81ddd30d5a865c4d110b5438d6f512384916f9213051225a835cf55221d1384a2a82bb40aee110ab992a0e24aa95a8a948bdd7a8f))
+(br 139
+(k 6 11 0x32d1312951d3324d1f83bac2bd628098a8aa3e65c148891d89bb4f106d1bede60415c4e5ac273babe669f96f13d57d2c11242b143eb345557cce0ef9)
+(br 131
+(k 7 11 0x47dd72144ca39cab11154990d7e890aa5ee5881d0f554abc2f8de1bd2ab165857a3e1bc5f2c656950379adee58aa56a4cca9454b507e91891d7cde4fcb547bdd7ae1162334a0b95724598a1ea7ba449ca15155ec1489929478adcacde2bc62d5c5ce7f4ba989142466a3d4f0c2099c79bcd6af9183b9bc8f2de1c44652f4f27a92dbcf73d4de2bd4e66f9)
+(br 123
+(k 7 10 0x55d21454a33f42435f3787ea54a98f86b47ad42432556af484891152c5929095695f2142ba3c9dc7dd20973bd7c9c8b186a1289c7c8f65bb42f4de49d1e65966434b348e3f05084c9462a66fdaf89e2b7332129dd3d961dccb52c4950d5c91362cec9f85cdfe4a74c8d1ef9)
+(k 7 11 0x1092bc8fa4a162a380a1228cb32a5095a850c44b15ebb41dd25a3923404b1264e99fc1455ccba39052f45ea12ed18a22cfd9bbe51e2d44045e35c149394732e429abb4fd26611135d7e4ef9578225fae11d680c14f124a2bca8c452562a0207751aaf5f99be4548bd11da3c6e0211ef17c94174bb67e0f69fb8478c3505090c6d118083312b2184bb63f13)))))
+(br 123
+(br 71
+(br 124
+(k 6 10 0x41d374fd570de40cb593d4c89a7e494e937cec52889d3c83c8cce0e25090e66b14bd3a88941c81c8cb348ce462a265a865b344b4de40a46a62bb3912d5ac1e4701)
+(br 94
+(br 128
+(k 5 7 0x91ce4468fa42436bd51247d1d2070948942d51419c94783907277034e6122068ac1d6ae1)
+(k 7 11 0x9dd2491c0d052125c8ed42c41e16f12d43b5825090309a39d40da42a4b0970939205e211a9b20a6960ab4858a58487120572355e2414859f4696094710a6f10983a04819072ca4dc31d105379da2a41ac6f1289b1d3b5c24e496b55e241d2527a44a4ae115245c2c9cbb6324dd4744ccb07f59a3f494349ba468fd4d0714a37c761291))
+(br 129
+(k 7 13 0x41cbdd1d634ec5698a2a47d6088fc25731d1828a88cc04b3305154e66a4e443ba4d528e80c1d3b9192751d4f2731322653d1360cee3ae113b60859d3e4e26c91929278fa470518221260d1cea54cb55684cb04cb15d2213689b050947e3aed0b3a793793a3a51d1d465970b)
+(k 7 10 0xa33391336b0466ad47a90f012447087d309075a9262d52241c9ca0f0580cfc9fa4ea3871d1cae901a49358f9eb23708e92127aa272347dda4dd3f0c1768c14963a48d1c48ab616b327260875244c16a8c18083bb05da23ec127307252244b93063ad511d8fbb6a62e42cb06170d))))
+(br 63
+(br 139
+(k 6 9 0x52c609036a9f3131f24d5aa56850e4c7c8b913cacee539253e4bfc0cc14d8b121276a0ac1162214a57cba5674f2be958a55e8772f46ac4eaf1f)
+(br 124
+(k 6 8 0x10744c2047899e5632d072ef1da9d3c81909919098ea1a4844c51d25ccd965ac8ecdc5a85e98b1d35c8e0e29e99b2d03125429d2122b36592181c76275f)
+(br 94
+(k 7 12 0x273131c290a162664a61292b8495a3eed9cab459a0a24b4f84a1a8587b15a51b850b899c62bf134a5054fca38fb04af93640e460e66b246778f83ec04ad2249b1233da462685b542e62a26c8b40e420d31d23f058094f788c59c87d49480a3b3f0773e9434f29f1f709531372311d1debe8fb86130715f2863a8289176a1623f531432942e12cb)
+(br 89
+(k 6 10 0x2b465b043387b19ca574866ba52247c5919d8224a7ac4d0347c8e91b0956b84568924e4b248d3984913424916591542460a7f13434afb2dd2ed2ba284338871da3fabba489c9494b2e9f0b)
+(k 7 9 0x20f4f1aaa71e23d626772528f9291171d6a94f20f1f11f3bb543063eeda981ac591f9473f85c3422dc2173059282d5c27727f0b748770f6b522657d2333ae5aa404afc8c9a91d48d1f5a972e18390b44c8ea1248626ed4159703)))))
+(br 55
+(br 143
+(k 6 9 0x954148692a6a9d670a0757182425da6ab2c207078e8a565850657071473b8289cb2dda44c48a94fd8b9c297)
+(br 167
+(k 7 12 0x3e4474a62f626772768990d354e9b5a6c5e8bda3aa685c1c959172126a886d6224bd2a461898bd9484905ea9529462cf1348b2c314a36a98255c3f17b133b8e10972a4ced53053654d3951d0b83844b1474ad41d626b13044aa4596871723350142dd240d5a2e4b56a9570698ba041b6d685c0d820a70b40e0e26252cac40e3a6694b174cc4b891588a55abe596a7)
+(k 7 10 0xa37ca068bb8c2584dd6c4da1b6799a06cb029c04ee3e4809f28eb2d2f1325238d130f9161b5a5cd7039390310ef991c1c3b88688729dae560ac35a8e264ec12c7f2b07ead83f4365674dad4e3a459ce99ab845ea4b05206f91d649c62d052f1d0a7a0c2e0f3f)))
+(k 7 12 0x43c9475913284b9439d48bab4214a58499a3b55f24699abeb1aa717bf81964b35d4d2318249ea6774ec7e5fc81d7c2b6523a45ea0652d7e3a2a4bd9db54998a319620277c7d4c7f05153bf8ad15d5fa695f206cb9cbb4408ed0e6bd178bb92b3392ceb266b1aa62fbfc5d2f1f))))
+(br 131
+(br 87
+(br 139
+(k 7 12 0xb922449a02136b124dd6449c44c977358b92c5d67e8eb1cab974a3f05162488c5252b12a5d647c9b256c5788a142602d52423572324e72958b92846b33495ca48ea9690a4688a560e33949b167a13d81dbd1b4842656a93808754048516b3594a88c4c5bd3d3593994c24284e5628914e4e55896b80d1666f9)
+(br 163
+(k 7 10 0x525227b23478ae41f4b5759e2b112e476060fa95789211e2b138d7a32c49c752354b54718e3092914957a4042f602eb3a5526690153c8099b333a5ca1ca4cc0472bf51568c14359626693920335474ee1bc199c68ead440e02cd4a84c8decb335521136723a78b8c44c957a07f9c99c49c74228694a91254933011fa80a45a2e1)
+(br 169
+(k 7 12 0xf116256d4f484fa48c62c9eb27a8c549be4689e2314930d7097c9fa14578b5458a3e49b848da6656d33c788749be4b32b12a1acb5588f95e9051c3778f8bd17a82ddc37a4688a0b5571a44749623148abd4eb24253c4ef938eee47c62ba47193d4252135a36f937c7444895ab648d27b7926c50de4392365946e30c52c4df337c8bd162b93460ae5)
+(k 7 13 0x344f120a1ad7a62c0499b951d2ce1237f3594b49c2e6677bbbbe4316ee2c4bd2ce1ad625fdc63f93af90fb059c893c147eb8459eb690a9ea5be60205e71977485330df6735be499a4f05729dc52e7a8f8d516a50509a59ae03030f1bd8fdbb8f124af90e19297f47e12a09326b0feb72b))))
+(br 71
+(br 124
+(k 7 11 0xbd2270b01d57b277192714a5099a7562a2649ce43a9252d5c65391b44c4286966a067562c744757a4154e918f544c87152938c2b5027438a321d3f4b525cdae61647489a8c951acafa22cd48c9aa224096a91a1d8ae51118999a44c4993391ce48ecb57a0fa48a54a306b7aa0713145938777aa5a81a1c689222151140b356b01)
+(br 94
+(k 7 13 0x26688844c4e165053908742f37274553371c044163e49d1d8a9391239ca932723b1540d35266e529709809010c1cd96b2746c68a231585bd44a5c249d478886b314e3919290eea31a2a7a1c99a7f131ae16f1)
+(k 6 12 0xe9888e991c0c74aa481a54499524d50316a669ea819663a1eb030fd81ad52233453a4e89c0d5a1ac718a37ab4444ce99a8f521e470380b848e9a224480aa44d602d16098b0510e2050a42d26e5)))
+(br 75
+(br 143
+(k 6 12 0x1114142a5d26f15c4ccbe24e6bc7b847491d4ae520994060735474cd708a5af6235f1c25e95b23b03a7d1c4052b2f4f50eeeb51e823a458bc4bda79330b11d425d25e8816689335485af5d717)
+(br 63
+(k 7 12 0x13f04c5ecac7717a0ae9b21d039f8f132d0346c77a7d4c68967345035c9966a98a6090322670bc4e53ad095ed1c2b52170890c4cd1889032f4eb8ea567285ae7f1d4844765280c6c6590a4c88553cadf35f0ee498c51d272ae4c1829aa81888b14b91d262c752b7c8ad10142e26f109b42be43bbad7b17)
+(br 55
+(k 7 11 0xbd40ca299a345037097b470cd7c97a5cc5c8b917669c2166268ea4f0b1ea4d52170a3a6a91b819331d3051018da66f9a988da26f935481af62e4a499a4c0eee95cd24f512a62b2e174f101899d63c5173ad0d3a48ecadaa485150bd56ca47a9d71d70893c4c5ecace30b303485f35f)
+(k 7 9 0x11d1ab012825ebe52919b93845ab5c2394e38e99b532269597a19a5799c2c296e940e3a3e50b8992d42d9b171268989324ee31e333a99553a4669ea48e3c878591d3c4e31d266a26f91ca8e99666c2e2f4f))))
+(br 143
+(k 6 9 0x3c5050ea8e92b3a5030d12b70a4e758b566a54f527e484cd25685bf5c2122f53360ad10e9a98671fe4703)
+(br 63
+(k 7 12 0xa4c14588c5508eb8893f1d262c4475a86428b1728e87775a730d3d4334cb70b44888b9292e982b949e831c8e9e9fc0c3a572668475d2b9222cd4c9aa5a8c521ce141435b35963945c9d28146c7ec150af9)
+(k 7 11 0x7ecac32d2ad5090ca53dab895a164e339eaf9067658d57883bc5dd22175707d3391baba4e177c833be6067ad3c36860d543e304734989541495be52742887386073f1537a9264a5963a471b5471b4445c3482b945c949829971711b748cd24596f91d232df303a789d1161cdaab916274ad4d13350321a8090d22dd67499b81b067e5f))))))
+(br 83
+(br 143
+(br 117
+(k 5 7 0xab9dab11da354ef0d18a5891e950fe42cb15a982d11da285aa092fd66932264fd40562b3)
+(k 7 12 0x1972754cabba4c58912d4be39c8c48d477a8c174a4e8ec14489a258953414b16092149c91b84a6a2f092c59630477245d2ed084b45825c8c12e4e18196a24486c9c68a0303254528c170c8432d4a1b51f097684aa442fa42ad435013351d74884bb4b1109568d666982252cb304d558d5c93a1a66c4458ba5e23c4f5256abb849f89e33cec8da122c4952cd221fcd115d175697732d17959cdfb0b))
+(br 63
+(k 5 8 0x5cdcc5b2e7372167c88541426d72e9a7c0ceb57ca48f90f9a797e0640dc6259d667)
+(k 7 13 0xeb2770b2064f4eda7c6c3b87729973216b994e6e0d33b0b9245d23448160c2c244ed7488ebb5830323a48921748873460223b03236cd7c9cacba797c768536a8d527e19a59cee3633927304cd256f1abd3e164353b7589916642d826710b474b1768cd7cc6c166ed3e6373f818f91a27c8ad33501454e514a91858426168e962ed19a4896f5abe6074f659bd11)))
+(br 139
+(k 6 11 0x90c243b8d533817b14a713033b54ef1f1aa5bdf2484e924e9e3e4e93b45f1263166e9b3392124e35444ac4d180a128e86b3454748bb4768edb7be59703)
+(br 143
+(k 7 10 0x35462a3c226722f602146bd354fda39dc7689717a51996f186847af5ea1d44a99dfa4acab99c6a847abad17ed1e0ae31ea32e4638c33bf4a0ba433c6dc20eaf506768bf5258288f0a962b5525272808b5a3a431b0b133901368f14848ea45a274b2ddb03)
+(k 6 11 0x5ebd50d21a9cc04e54ac14ab624b2bafbe446cd63b51e5bcc194135c044048b478986b12a90b5505077b7858c0513a3a42ed6583bd1c2d511c3a3c6a9478e836a451d484774046776b2dc703))))))))))
+(br 127
+(br 88
+(br 67
+(br 101
+(br 156
+(br 89
+(k 6 10 0x1d6a5075a94ea8b0d2c114a40ca5419e4d722a3ecea809fc938651da711dc8c9f6752b89194cfe7ba8c254591ac92465171ace63b9323e4ed1db1906ef74450d1fcca91)
+(br 69
+(k 6 8 0xc10aa7927424c7a7d09b17ad45a91a454e21a4594a85901b34a6cfa6720a5e9117c8f9434349f5474d9d4868552d52691)
+(k 7 11 0x7d2c2831d44d830d1d061e49333844d1cea4522a154a528e41a755e5904f3f8eb1d64f5a833ad4a29646093d261d553518d6bd1c68a8e316a3fa6c33a4c9e1fa89a6e060ea48a326b106933dce38ba546b82f35c9da0d3a0c2575a8750e368a1a164d69d0569957859184fd4991346c808eabd1f6719da7bc3546154a3be435a2e8195d86abc5a8555ea4d2277)))
+(br 128
+(k 6 11 0x12d434445f224ce626494ad64e6f8af688c1465e27722a524bd3e65a8c8bd13abf4664e8b0f24b5234a47dc9cf95193b09b35524f94c9a2b31be2d294ad6364a59a3349dd14e33064e24f695162b17)
+(br 107
+(k 6 9 0x232f71137889da8e5af90f74daf51b14b368ed4dc5c92894bc63646492be5291e29996878d25198aa2eb31ee3f8b59b4911fd6703)
+(br 72
+(k 7 10 0x12559a06f13f47d92778a5a51e06449fb11037028e3aaa230d17a1dd0322e1a24e6b3dd6604f1717f31314ae9e20ac1b8b45eb3a3c648ba628d88304d96995322ab1b2a6a3a2f2d889450e614a61a9cb49da36f13dc85967039291922cb3c9531255172cdfaf9)
+(k 7 11 0x4951521757058e5a7593ece59cbc2f49e28cee7882f345672713a4462a3ee527ec5c578b51eed13e4ee11c85a2a93a8d664644ec9c96a334b232fd2761e5f7158b9318190326f170af8195168a249391b40e227088b78d243ee22284b5a8c958a9e27eca47e98a1c2a359c648d9253ee5a24aa37882ccb5294648dc95fa3ec8b66be4eb47)))))
+(br 81
+(br 89
+(k 7 13 0xb2cd2723eae4792646ba6e2e61a22c9ebec619c9323f2324b6262737b91a1e0c2e30754595c4353ced9d821d3c6b9ee364b4669cb253f51b446160a6cd7d9dc248c2184495118a9d572a10ea80885a6472bee5e45501464f16a8ed28e998d860a3327136299cb1592a22394651727515439516790f2911f48316672bd)
+(br 119
+(k 6 11 0x1233aca7a231b1362f4ea284bd445ca0b2a16b9fc2227b899394644c4a14dc4453a58331427f7d8b7470f64bea6e30e375a3693)
+(br 59
+(k 7 12 0x12d3b482bed190916290124462a0c5ab5cda2d4aa3ecd47b9da20c792d6328893741de246d0f49df660af4314a3c2e0e244c571a365749cad626768df495ae42c9cbb48594cd77dbe4419f625a83aa8a9808304c2f76b894dac6bcecd524efb878f916afb3b4304d79dbde730d086718718592529f1b48c50c4e8a1c67dcec89a4a94c2d2346ca649888a6cfb28f132725ac6d2324daee5)
+(br 69
+(k 6 9 0x21efb0f980885c1d137294c72b8c839470eafb29898b95c6b9222869f21d4e55c9825491529612673012d69dc3d233c488a7291b957a9b)
+(k 7 10 0x2da228326cd719a16d6a6b85b35c9b1112da0cdaf90be6b9064d8eb20c9b0b6578715089e7e46c92a0c5a93b88a6c4db8c9328e4990b1fc939fbec9ee509ba988326cd727926a910b8387293c13d1df6395c61477d89c2d5f68393d061f44567691d9c4c90f3949b532463de26a787f4c5ca7dcfd36bd)))))
+(br 89
+(br 96
+(k 6 10 0x53ced0fd22d324a9645e92e751e2758f78b87d235da0ee7d1cc952466d4cc0492a2240d3b42c78c6d173689b3fa1ed722e11c818e3889953291)
+(k 7 14 0x2fc3ec8b52cb47d136335423e83f43c8340c45a8437a4a68b94e2fd1ae4462a2031517a833c94f10f419af2521e81cbd523e51b4e4514b4a93ad010d31172871a2c68b94831f5fa1e282afcc5444730359c877889e296af4858bf14e369c8534e6226548a645c8bd43c994062a0ff017892f4e4889d51918b0143cf243d52d5))
+(br 77
+(br 96
+(k 7 12 0x114952a48b915aaa52bd23254a2e28f318193526e89ce4435c31908f2922e4150d4fd033f4c33117b111ec3ca99079fa2219d111c7534586d3bc0427e77cecd245d261f4e13bcdf24af743cee4e48aa36e13bd534057a8890d4546fcfe06d7)
+(br 126
+(k 7 11 0x4553b3bce30b57c92a4ba062d5a20fab5252c53ad1c3e47ca2c508aed1434955ace48da2e1a3134de762d471868a39f49ea8f31436070f17215511508f96283dc8cb54453998a1a4dd1111b9da233143652e5)
+(br 106
+(k 6 10 0x22ef10f24656a464444f3153ad0341d1c7887522688af5032a50d5a973392361e51b3c5398ba1b01)
+(br 111
+(k 6 9 0x25487aa480a22e51138b90f819f20d26d1fd0f0fe78cb55772ae47c91780a0e7d8a96b92d43d1724c83be4528d235d2998c45cab5)
+(k 7 11 0x1b41dc4f7290f7cad43962250896ad4ee1fc6d1e494aa54507e5ca22e512d0cf155e911869524b5cab538c1c41e2a1a46d7291525411d7a6d1f4fe454f219d012026baf4c51c63dd0397a370f236e52624942296cfb39385523e4a122641e2a8ca0c819191e8cf0f1ded70c2e5272a292d8391798c0451dca77833be419cc2bd35d0398c456a99)))))
+(br 95
+(br 61
+(k 5 8 0x99444a912e4c95226522ef24a38c549a65a88a2c30848984f13bd324a9253055277)
+(k 7 10 0x1caef04bc6cd71724e4065a8b1061a2973590324d1625c45a54cefd2168d925818917795746e2e2f5171df1b40cd649c48af471c5d0d2770f40d16d50d63bc4e9528b3489da2cef1c7172d8359644e9d4913b845c5d2638c8b24606c110f85a365ac7722605c5c49e17030464c4ef1b2d87cc04d72ae773f50321638cf940e462a5c288a44d638c6aa0e88c0433c3c918918d4d5489ad1699))
+(br 75
+(k 7 13 0x2e419c36459f69320e24df62f4df4598244472a84f6471f64a91b3ece61d6808e27ea84954594c75937859012ae9b982331ee26445177d8991aa9118b111727e8f739305de3954125a45b7cd13ec729c60ce8e94a024c869224959caa717839ac7d8591b4c115281b7d073584f3bd033db5c688c51d6bd4c93f42cfb3ae0e1d7173b45e9d6fb6a8d145dfa83)
+(k 7 13 0x1cadf1225707d159ec6f8e55c9019f91b8186f9162e6b1fa359033da0c8a9262a683093d6c86773da3646c3d9224c9a27710151e3640480dc56b50547a591ba9c5cd7070ce51c836a9263b85cc8c4552783d2cd64a523465d617249ce43596e3634525444d5115a3bf51b1a24890766ce4eb3dbbc938ef4c872a02776fa1a265d635b8c3b8771067292671838b50ef0f25a4a64ae54c8929ddbefb)))))))
+(br 73
+(br 107
+(br 101
+(k 6 11 0x3f97b2d4e4a90f917e16a58919dd9c7d9ee146f717a7ca3294cb494c3cf19da9677071a992d2f66d3070f9d87ca469717)
+(k 7 12 0x25d2925a7899a72843d522f5229b9286d2f44daa4e597a643d97e2457a859f61dd9aad0bd1d8f11ecfb3b8f71ef2581a2ec107f4b87f1e2914769625e16ab8971dca5c5d533e45fb9667070ee3ee3a88a2a7c83b8183c932e51e233aa5032760a27754b0536df1f23b90d19af9394d61be7b9d93b07f729033f24aef2a4948c5928718e9ddf6a3))
+(br 75
+(br 125
+(k 6 10 0x4cb148aae48d982314c128c7b0122e4c8448eedf369d63141d8beb951b94a499b28d124c97277a2e9117217b074c8f64bc7cccceb38a2e8303fae5a2335de0e7153057a345014a5caad)
+(br 65
+(k 6 9 0x2299c17a678f9df170ce979c6779ac9791f7ec2c394ef4c9da818779c5a27b153358ad1c5d64a6162e53307)
+(br 113
+(k 5 7 0x4749cd6d1f119395324fe530b07794a32869398fcec13266ce5d717)
+(k 7 12 0x10d18250a2d1b3ac4ce1a50891629dc132e53e58a15aeb37c915e9a26b0cd1323db44a90ad3051248af4d62448da16bd2a5030b90bacd4cb948d8b972b45173bc7c11707ad89b85f979ac2451d35ccdd646539394abc467611f388ec22917265ca6b8dbbc689163e48393237809072f5033bc7b568fd06b8dc5c83a2dca2933317a7ca6522bf))))
+(br 95
+(br 131
+(k 6 9 0x13c3f66e157a3c5e5a8fa5f4b0b523b25a992d4f4abca62f1b1e2434ef394bda994b8ba5239427bc51733)
+(k 7 11 0xef1a33728e279dc86c3c85916f727626e2e5dc9da2cee06199d6c7ba2f4b1de819938b8ef3b1f8f71faf93bc7cbc4e53dd5ca58e352d039bcbc0dd1d9b91543dee55c832b4309e29122292a1b0f3b86121e3dd0faea2b3b21a8fa028aa234b8bb2c13ea62f4e51de1c5f272a07573b9731ac94c04809f272cc62f1b))
+(br 87
+(k 7 11 0x4cd1b4949b2968195b1329b719337791f2b64f266ef33d1c56cd62ceeb4edde0fad50ce358fa993f4df4d83f09e519be577dcdcaba3e26c17c6d326fc5c7186e238239ae022e4314d6bd4888a9aabd2d438becef418bd1ac5e91dca38c92ccc35c5ccf07)
+(br 111
+(br 59
+(k 7 12 0x91123073ec54a2e0f945e62b516a81b148eb44ce45c1aad4c140d2253c2ea2eb518b077295a9b1254895a0af4b8ea1e42d192447cc3e763e6364c49124a17e729ea333b4dcfd0fd9b8f9808fb4b43e2ecb)
+(k 7 12 0x688fb8385941c917cb2c83a6c3dc9c8f98d82b85f7f59e7717659f6ad88ba6c1a27cc6ea6cb22e0e6f1fa4c6764ecd12f49e137ae973aacec1ae72b3a0f4b8b850cdcc527672d9c3293b988d6509c7170f21fb1962c0d3667))
+(k 6 9 0xcf4b15b032a62528ecde963c4f9858eb8fb2c1d88b0d672c6cee20498a1a489dc26267394ad3faf45e91b354fd3bad536ef))))))
+(br 61
+(br 89
+(br 107
+(k 7 14 0x124cb17288919609f432d4230546334791a5192e53a3e83b9f5365f91b4ec5c8ea5f9c2611722f9f523252329c9227cbb48995f4a646a9a8e4a6360ee9d244a39db7c4d8fa0ca770fb254e8b9518f20ad22398911cca343e0a4a8df4e5ca99)
+(k 7 11 0x1444d44734c9c94a3e4a47d89d3e4263e44593b2923b7e6e1d4e119668a068f94468c05ee7f122445320b75725b372b8997bafc1a5822a5164649aa6489aa4fd4886acec459521a2a980942519643453a2759a609d4948a94594625ab94c936e51323dd37818b1d6ce39d90188a45be77))
+(br 75
+(br 129
+(k 5 10 0x38448b04d7122454d53942b9949d5c9829927627719475c6414e5898f9465aedf0ced1)
+(br 119
+(k 6 10 0x2b42536f72ae49ca0c8db5c9ea327c931466762971588857c548da5e34b94a9306524ec728e51d9d6b9276cd9c9c4a594b4c872a2b4b3ae52719119d91547e6737)
+(k 7 11 0xf9344bf2549b0d266ab4d711113e762846297e6d7c84cafd524a87120efb1525cb7c888b950a65ca05538afc728fd336223963e508eda3530e22aa3eda2ad888e521a14dcacd50a2c609068e922236bf334fb0cd889fac57c8cd445393049d8fb9ba44aabf4d78681acfb6f9eecd15a9cbf5a2236d122d0b20afb13794a3a8db7c4b48e9ca65ca77)))
+(br 87
+(br 59
+(k 7 14 0x3bc5a855226b520edf3eced51a243882a9d4fa9b2a47e8c53954237c7d54a343a9f620b0d3bd1f418fa34a7417a6e80949236f14043edf2869526fa06405ca2d9d8690faf9434289bf033ecea40cb9828bf2a465c0dc2912262fc2d99a7d9fa7505228636a3ad49d7c8f10eacd7793747ca4d1e06404671d4fd688d12848ea3e3a8cab9142b53edca99)
+(br 119
+(k 6 9 0x2771123efd4cc3ca2b252223362a8ca3a1d6733718a35c9c549ca7ea723f5a22fca92d8d139448c451d173399b99c449424d8fa489294e8711226b0ce7d2853307)
+(k 7 12 0x59c5f8fdb38ec99a8e4f23a09cea48c1c8e875a0c3ad32769be7d8eece38452a445743ea6a91368996a7d89b6f8fd5f882d4e0e1b49b4cb94758cb9b91f51ece0bf9b8eea628553274a988a93cea72a660ed12324e62632e3e47c1fef69b0b257cda54932cb4ee6f03)))
+(br 95
+(k 6 9 0x3dc1855272cb4408d13949f110cea39eecb0674d87d29438a6d6a0b7530c2773bd221a433c1c42cee27b2d52830d51aa691ee86a4e78b2d2a3bc3bae4d14c83eb0487a8e55dee17b2d528b)
+(br 77
+(k 7 10 0x12d28e839131fb3b2764fb39413dc3f46d3cd1e06671ca39434c1c676f9ee05e610d14c66e7bb7cef819fc6583fb2df246d3b222b5729117788105a9fc6f3c9b606d70a37b911405ca274b5819f27884ca443395a6bb05de3ec4e96ad12aa8ea1e8dbe43a9ee4ec570335c4895223a990d3295ab95be77)
+(k 6 9 0x9b8b67c846dde592fb5c778371ae411ac2c9165f509fc38df225345729f63dcb5a969cbe49c99a1b49d4c82bcec6b6fb95ae3149389eb926e4e93294bc4a9094c6d27a4b35de77))))))
+(br 43
+(br 75
+(br 157
+(k 7 11 0x76fb23673197ab8569465f0985f8d80d97cc38ec737da8eb3202728ce51849568c10e71748a6c88a2e4bca3598bf2f5364bceb23ea37da0c3045f9b88899dde2b70117f9b8fd664cdf61ca5f0e5369fa56acdbe8b)
+(br 169
+(k 7 12 0x5e9ac9122c71a36b30ea223173860e1f2e520dfa712363488fa22b33bcea07e8dacc8b0698a94b118b9ca4b5191f6459373711f8d9f6b35eab447d7a9ba8c398bd47d0625e2b19a34879488e71b20c889425ec1cd655c5c9430745a642cd164bdf6df)
+(br 181
+(k 7 12 0x2229b0da548666b1de418d73f1a27289bcb466c46ae8b236898b9345423ec1fc6cd525eeb88acc49cbf35c0c8d9064d8d60fd162e43c8d10d9acb30ad1fa2cfb508ef26d5e4f47c91659d1c999ab3917ee5226c1a8e839f63947ee0e6e71d562281c5c419f6728e53ad3322c061328bd2cbf8ce9b3ac0989b1fa2cfb9b82fc4d333edbe8d8ef4dc01c4c9ba7ea3bec9889177c6d66bd)
+(k 7 12 0xf2711cc72a6cb328c8bb7cada0e8b0d677868c7d3d599131b06f4dd361bc9d4dcd659899cdcb34594613759a2d1b6f8ef41c4d877966d175d6d0309ba0e779ad321cc1ce0e779ad378b8ef45d2c1e50315e6f99cd71b083779668bbec3783))))
+(br 87
+(br 77
+(k 7 11 0x112d12f4a90991f45f0116a7e97a11ca3a24a3369e23e899197033c4ee750992d57a43dfa09e36cdd47688bd1b5de0d5526707144867285113ed321bcb53ed46e51aa3e835c0cda5482da369918a7da8cee91)
+(k 7 12 0xbd32c2fd1b246df489121474ccec8ca0248a3e7dc6c8c891899ca8bb7cb60fe9921a8d1ad9677132ad86b3f63e45c6f9ddf65f82651287b4444c048791aa909d809dd967303b7193f23e893ecd60ea896591f44c66bed1b18a404b2cb2f4eea3))
+(br 77
+(br 107
+(k 7 11 0x1f672ad4a908a62933418bd3f8bf152c52cd222a48ca36bd1de4edcb1140d6a991ca1c4e53fab45492278a2a0eee52a56aa3102266f177a2a968179dd2d5483bced1b59a0638511404b59de7dca43391b155eb0470877868773b57a788997c85b3e62e2a64d51e06cb)
+(k 7 14 0x22c53226a32cd034bc44c36cb1163c57a6095a20d0313d6a3442d6622d5423ea64b9939888fdabc5d1b2624c66692a268191378a1a8daf47e88bab4b599cfd41e2a919e260a37293fbbc3988132d3a54897a644f0b58bb2cd53f503418fd7298213c5ebbd033948d338810d2d515216d7a81a64fd2cd22bf))
+(br 81
+(k 7 10 0x2268b0b9509476597a4ecfb166cb378911c61cb3b89a2c5ad9afb1ac7cb2ceedf167278659acbe07efb11b59b2cfe05391b2c24466fb47c4493f48c6c2d9f68d8fb16cb941902125149be5b48ceceed7)
+(k 7 14 0xd71fa1249183883a74910dd2ca5bac59c8aa5e5b4ccec45cf28191d43ca9d1d5254d3b1dcf14eb2c276548fd7e51cad23654817aa5821eea9659fa8d1826b88db5c7316cfa9920cfb0cd1ca78cfe361c27cc6d7e17a8bc6c98cedbe7da44ee56d132263def6ada46569f656c80b942ac9d179d9dc2c8a93bb2d161eeeb0c16bc6cfb116d517a2b66e51df6df20622e268da463dd1b51d2350b2cfeb3)))))
+(br 75
+(br 89
+(k 6 10 0x669fc8b10b0d9173b0d66a9be771ab8da7685c0ceb28c514a33acd63bcd73fa76bd053608eb9c90b23aeb978d17e94928ce50e6993f41753935ab6371f)
+(k 7 13 0x56af4629f6771ae4fdf6732261be60964ad3b9f68b1525ea060ed3f3bd0322cbdc18b5c1c6f91f2f6675b0d76f912388cd2f55b1b3ac660fb0bcbc5c9a257a068bc6c2663e57c1ca31aa4655abda9872916691fa22532709dc60c0e166b1161c6c55786b35c911d4ee54e06202c1206ad3148ca26df35e763057a9b))
+(br 87
+(k 7 11 0x1cc4da066717e27638a0d964dc5cada5e137832b7232787d89b3af061b0cc39536df9f8a3a669b32c4dc8d633ee2e47438b94a30757ca6c4d9f683a9c1c6f8992032771a3e106a37d9018d87d27f0737d3628c9d1645f91b6a88dc8dbe51a44e53593b0b72340c4a922430f10ec491d465489ad9677)
+(br 81
+(k 5 8 0x8b01bbed7a54d9659b7c78bbc4593646eae8f88b1da6b3ec72c2c87a023dd27489ca45cedbe77)
+(br 77
+(k 7 11 0x2af1708b4545e67276899478b9faf72cd03236839293396b32dee11e067f2760b66b8da0e77262a3a3646c41c67333ec4c62f533de5a316a3d4e0651c4f5fa1229fa0317719dc670e38b88bc0626f79db7c9785ed6c3fb2e460d72d32c80854bbd1794af6360f27f51e067b8a90c1359dc265523be52bd99838c8c456b62f196918ee87bdd1946e76d7)
+(k 7 12 0xed327ea066a95b0b276eb10b3ba0612a54de62ecb15b938bd15325339131ee99ab7250d6c140eae7e9172461ace2bd8390745c4cc0c9da2f4713b44e62f7435968b1725f8eb0e36fa2ccb8b8459a47d037358992d86913ae31ad16df3b87889d3fb04adb7c709154ab2c5484965a65aeb3)))))))))
+(br 94
+(br 73
+(br 81
+(br 125
+(k 6 10 0x1070ae9fabc2bc9e0c671204ae3ca3cef0e2728e3a3a2a59c9798d834ee1e8d88b80a1c508fa0ec4f3a9de1f47aa84a9304be971824451b8093759e1e3e42ed15ca568eb47d2237c9721260d3e3a77)
+(br 101
+(k 6 9 0x2fc5f17e6f8be570df31bdc4799c3882bc04c64889e870c24f4eb4a43c46f0b9ba1e2b4792a4991f43e64a8c89a919d88f5dd072463677)
+(k 7 12 0x1dd4b1334dd1e5f9162f88c41d1641cef25c53cee63e0f8b8d8eca5977129848b999a5caf8f84b9ef0b26625e134b46d7e4244bc6dde6f8e13e4228977582292f53a5c248a8a115cf98dccc8b37c4b9bf0b839ac508ef21dd616e764642d4ee8f0eebf19c11a1e16e3)))
+(br 151
+(br 107
+(k 5 8 0x17e8512ea11f6ad26c8894a508bf85936912663bd3643d9642487ca5f62da16a921e7da7ec1)
+(br 75
+(k 7 11 0x10317f1b10a18c50c1d06eb2b6244eb354427121b65299ab42947350a663e394f10c5a9bacf942e0e4ccad9d699355de6b1224455e3e44ca942e906a1a386b1aa790da1adf2993063a23e94a65ca106a1112754155afb)
+(br 67
+(k 6 12 0x285112228aad4b910a8189e52ceb1f73f3bd0341d1c445d619c85304a90ef33ad5360d4791d5968dce4718e36590775a1650a367da4454d033ae6e4ddf613cc171c3c88a0e7897ee5)
+(k 7 12 0x42e1ecb0d117536358878edf618dd6af17c659033bd22444cb0f2af1f22d622bf8788f122bf569be15a56dc6af296444ad4da3ccb2962968dabc7677afcdfa395c9b835c7c568d7372791b819151372ea3c3ae6e0db372d51e4f0da5a91b3fbbd36672164fcef3acfb4d8888753e6966b109688b54cd0988a52eb2a66884f78bed5e65c1c9b92520737478a12a68f21e3f98d96f7))))
+(br 95
+(k 7 11 0x154709b4929a216d0f5ca1479147449a240ad49982da3e764cc8b2b65b2d480a6e223dcaacb50f3c51f6ad5c9691747d2d4269615c578f1a99ad0b1ca8b99c1c4ee121f31748917424879e284a455a224911a2a50617c9ee8aa12995ab2c579331b4ea4c61e252a5728af1e272c7c4bc2d228091539470c24f12628fa455a4548f1f30147c309dce540d6b1b)
+(br 123
+(k 6 13 0x1be6b060c74f9354ce0d52d66f4b2ae16e4b3b18210e4a9f90a78ccd1e9b153438d7c647cb5ea99d71d35e6e0ff4b0ff398fa4a878a896a77859452451529f0f1f243a72479af2547e76cb)
+(br 130
+(k 6 10 0x22aaf11f57a64d13050111b41d2e4795ea913956a02609292be1265931404c154a348ba0e8d9299292938e723ed2960c744293154931848ad80982d5)
+(br 158
+(br 101
+(k 6 8 0x2b4f52945087745cd69106736a1e3f96a8f0da3f8b4aa485a44d64a898be61ed725a848a2c2433c5418df2915093554d175aa1687)
+(br 141
+(k 6 10 0x10311d33bbc7791e8ec1c8ba3afb0fb238993b8ef2b45291275109a29da6fa06a1544d6971de22f073bc773582b90780d4c83b550e9b)
+(k 7 12 0x35c3550e9b1d6af38c3bca9a1d36445d685a3e3f27635d5a1152e35c71be50b22cb53ee222bd252d477bad0b3edaa671de87899d2cd621f257d86d0e2a91531de66819ad368f2b6385173e4f1a5835c04f1444f9998adc44f140442a3f09758f94451523a99c25297d95b53e170715b35925475f635d5b1e26bc2c8b4ecb4a8a8abed2edf)))
+(k 7 13 0x2b51a7cabc8fb548a8874a62e78a3ecb22a5aa1f0b0fe35d962ce7cc1c8eab4d537c8f1555e1f6af37d6a0ce8f3ec830478dcea339f30713255cd6355062226746df64d5091d739464f983a5c33b2c8aa3e18252b7d074bb5cf21fd0127259535809af191114792d8389ca85971525a466a71710d9d9451fcdf7cca46fa0f0b22e7d91783c6d0f4b)))))))
+(br 67
+(br 133
+(br 81
+(br 89
+(k 6 11 0xe31d4eb30e93a9e832121b42690a7748a2a524f924ab90ae278fb1926e7da7ab39d7093ad1c9b8ba59d6a919ee7d8c14269f0f1221753278b942656a4292e729e259e123064e4f63701)
+(k 7 11 0x1f3073ece310f22675478be3ece341d063c5976720e37dc641997530b6395be5a9da4c90125a7521e3e5ca4f7d87dc445abe51941cfc3ea1e4881fe0e530fe5f50a2c59dda25ae348870b8e1e72925086e3418fb10680aa4f11c67db943c5969b9c649df691628e520451e5ab9232911f66f9daf11f70949cea77))
+(br 89
+(k 7 14 0x968ea39a948497e788fb25e9ea962234496d264a850849d52e454793c542d5015d1cea3e4e16b92f0a57c9478ccb52249e02cb0a61fc8b14e8e25509465ae8091ec104652548bb4ae16af93b44b5ef09454f125e8346ce530841c251117288a458a444cb46e02184852126d2ce84c04aabac8da5ee522614a2e91c97969d65f93d524cb80a44d699)
+(k 6 8 0xe62d922a11ae48a947711235c3aa4447997535283e89192a3c38e4a97a650754afc44cd6a986b9ae067d89e35c89c051697)))
+(br 113
+(br 156
+(k 7 12 0x304d52d69920a2229997a4eeb22219cd548a0226f07264d57592f35abc34542cb1aa1ee92cdd2f2bb27a99110eecb099494ee5b9da8c509462665e1fca3265ca29487a22b90e4692029919d0a05b33a8432a8d8241830a8c9930451c04d50b6519428799d529b)
+(k 7 14 0x384409c3194a449d46c124a8192596870a8e2a831c225e88a648f3562a265521528cd4cb1bed466f876bac185651ea6d830f1023acaf116a38a84dbdc4ca4ea360851b0553011464c54228f511170f548b32768c96c6b20650b2e8a23ca34bccb3545ca5f1125e51d176591628df683be65a911137c8a7c550f5192d808f928c2cd3235cbe22e5))
+(br 123
+(k 7 11 0x89a5ed70a11f25f9d8ed47a8cab8c14be463e4a34590921287a2a80cddd6b32761428b9b830c9444d47393a89ba27652472f464f9878adb04d507551cee024243889981c94b592594894cfe5ec16ba6ca5a76304a3292948c18ca2e78d1cea2ccb9c351744cf124e89a2f194889b424a11f3136b86aad48ca4ea32ce02cb)
+(br 128
+(br 106
+(k 5 8 0x4dc9da2b172770943c98bec8b99632d5b9d8b5225f72727a8ca123147f988b52b6b344e731b)
+(br 124
+(k 5 8 0x9b17e52d3689c4435c1cfb23283b2ca794b7d94f8395d07f5ace531898992d57f1b)
+(k 7 12 0x9b3ac78b2c548992a50994c6c579661fd473930475927838af0d6a98d9962454628484acd173fe24899374fc972cca36084ed092ba8d232d596424d12d53f838fb17e519675d2624e53d84d24386528aa622d6733f8dd94b58a112d4ca329b888988e1265ae9b11754afc5f93dadaccfb8d86b2842d51b9ca6a9b838a107744ad47f658c10a15a9164c95d4753)))
+(br 118
+(br 124
+(k 6 11 0x56ca29094e4910c30f0c6fb97a64899137da8cdf22e84a72389a244de24351746522cb1297da32928a989a624645994731495231b)
+(k 7 12 0x8cbc465a370934451889b2c9ac6cc6e13044c61237e32a4a4a608b32a4c19c9a4659e27592d15b8cd8d222531b0da0d8f141c5493c25252968d96665c668e20ccb1de4c9829b122759a260ace72385294dcbf3ac4258268accfb8781ad8435a369ec2447a365ab85af2f))
+(br 138
+(k 7 11 0x4a46b9ca50c24849731125e354a332d06f14648392e3ac615096a25c878d6995786baa46099c389326aa3219d82b54da243bd5e14cd5598d7658b31c283bac458eacb518572d72f17203657408b5509d475a230f222e52d6d73c5367f)
+(k 7 12 0x2a672a64968fb4c522b905b46cfb878a124aa35444cc45caf92371914645d322e3251f2879ae72cc4c222451a66223e48f05d2a68e3fa8ccb508af27a8f25ea337cfb0d29932c92a5a9ec4457b5523090fb88884c6c84c1d1172909489171ad1b252eb44d4f1aa1661b51bec48b2e8ef1)))))))
+(br 43
+(br 81
+(br 169
+(k 7 14 0x125b994797afc3b8f759c2c65d0b479be59d017b8fecb11e8485c9c24b97e7585897a23092658a4cc9ea128f809be42c4bbacbf7bcdc7ca3223c4dcccfe11f2537d8a2fc2f9224da3e030712d3b509858f14250123280bb63665c7c8783ba6c9bbad5e4044b49ca2dc260c64592844b522f91c2791c22951676922a9478eb4451514acb5f91d2443fa5f114c5bee3)
+(br 133
+(k 7 14 0x25c2e68e8f1062125ab84b947d9c1acbe3f86b83919384b91f2384b97d96a2747cfc3b49149c52923092d5014797e359321e5093ec2f9d52eb31be05570a043dce13c4eab908cb8ced4086fc64ea912851e8b11e4950939572205be2fc80c348cbdd2277)
+(br 157
+(k 7 13 0xe124438922f90a709464c11365952e1e248c257e3c51e16dbe3e5093ba1a65b144fd2e2a448c650f4048fc2465ce6ca494973eccb2fdf2ed1ca8a891579be2cc670b665c9d1e1425c9d4e526459e7249e1a9120ceee317e434ee27f13435095cd3743d1e32e3ef7)
+(br 181
+(k 6 10 0x14b11e51d977b202938993b6268d8af7d8f7999dc9ba4e8080d9329b3ee262fced8d9c6b322a03652e6e8f9988f0f99b86c18df34789a2c2daf79b8768ef477dacf3f)
+(k 7 12 0x10183ccd1b2defb59cab8abc06661fc77a59ee4cd1b52c8dcfc99a2cf72cc37830f714acb8993f51d072028f37df657c83cfc598e17da26838ed65d1e362e45f2121f684a451e579965fc042293247df64dc3584dbec51498f97eb3bb69663)))))
+(br 95
+(br 77
+(k 6 9 0x579d48335ce511243c72d5e2e59c0423d228b932c51134cd3b9287565bdc4950623dae1532f87a02ed)
+(k 7 13 0x15a9110a46c568b691234eeaf202659072168fb2cad52883a9430a12ad488ad08cb8d52cb224659121a503719aeb54ca0c384b60d6893c4e33b50a2130352cf13dd2238cb54c889212b91e29118d5a454426966b15344c6d5e38c9294776a0c51e4a3951276a026592f7196cf71c67b9451ef2555e12379da46d25999ad528f2161a442a255e5496610948b1459c0532769090e63ac050b1e2ed3dd5a97))
+(br 123
+(br 77
+(k 6 11 0x23d332731332cbf93f899ae11686d2ca5c0d170b947c4c378319621b0f466b6122f92b6266b89ba2c4fc6aa4a8b478ce661c6b397a2f6b18252489ce43562b472530119697c3d1e32d2f495af3b)
+(k 7 10 0x719a26912f6b90f348673eaa48493d68a7216a7154a946086b3ad221ae49542df22685ab51637d322645694c51d324955a8b32d1eb3153a5a068595b355164e437c666b42e264e499cbe3e7589786c6b22c8abad6697))
+(br 137
+(br 75
+(k 6 10 0x20c9989b3fc547d86b4c8e53c5bec522c7c8912531ba3898c551956a5aed132969e260a2a1a263838f511eb38d8ff0125e2789923d66839be26672d5d170b)
+(k 7 12 0x1ae80aa42fa8413c79479ae23d229c88f37ccb244feb320e41c8a974fe0cc39517571154589fc04ad549e24050f488ed265153f97406f062b6764f47a6c27676a6444a728d8ad809aa913b872a2a992a48f9da7da444cc051e1c49cc44ad344f107735c047c847cbdc64e6026a84162a4536af))
+(br 151
+(br 75
+(k 7 11 0x14c859d683119769f660acc9b91b3edda62a6c4781b1cc4cace16314a4a0c68acdd601b50a0cb325288ab4a8c75f67922223e12284914c8fb6f87da671f15e9c9ca5691454e1252ed73737d1237c9930498a6e26566910a98f9f6ad769092cc8fa650727efb2b6166b)
+(k 7 11 0x3042da94418e335aa47f093a4438d3279479ae6facc43dc623e893987d96c489e455e3e4566e6b47abc5984f19c9140d1e3b5156b8b322b3108a9fcea1fca9338ed38e1e4651128e7da06ed48a3cad8ce4ed039b848d1d667dabc629294254b4e53176b5cba9b))
+(br 158
+(br 53
+(k 7 12 0x5f1c6429aea520256dbeb308b297371538aa3b3340d1e1db538d8036a948a64852b5ae75a6c988752a5e21e4569d542689720daa12a4e5449070eaa12cc99808df20f013ec569beed0ad44c7c8d8fb9f9670b48a5c3c8a9214794790138d3254cad4e51539501448ed475194447dc7c75a32e30f58f90159c6d22af)
+(k 6 7 0xd514a8593247acc529320b6629dd22276672cd1eaf20e8d8e61d51f3bd06106c53b456a25f637cad23d6697))
+(k 6 10 0x2a419d063b45377888dad1b7d9be122a12a51e142890d6c507535c2c8b83a5c7686b2463e244737d89147abcd7)))))))
+(br 49
+(br 75
+(br 117
+(k 6 10 0x5fd6d2f2031b2768dbecf723a9c83f8d67bc565e80cdc46e021de6e3c5294058b07044c1e9641d4641d7e225096a9da7b8f14442cda315394c79de689121fd5aa3c265f1f)
+(br 125
+(k 6 8 0x25b2f262556526b9f31b2361a4d58a8ad4bc56c463e7ca247c8a35090210ae57889bc25222e4a325a9122622c51222558251c6b8d8f94562301)
+(br 69
+(k 4 8 0x6b90741ccc229091eaad11ea9809da6f9acf7)
+(br 53
+(k 7 13 0x12f4e53f2fe354569e27b9151e24e94915378388eda48ad565f3312d898ad4443e62260a648fb451e315014cced51895264adbbc28b3784a665bda272c7c628eabf979112a68acccd10c3916a70983854c4d076fd2c54d666f8898f844bd4b31da68c7cf92f64fe268fc04dfa388aa02b33d47accc76b7daf1b)
+(k 6 8 0x8914c44b5c8f09162acc41c86394f58f9da6f94d0ef1329b1f29e2363e89accdfa38a111997bb46fa264c9fdae3b)))))
+(br 81
+(k 7 12 0x254478a3a45f2771de478bf9799c3b8911827091d3e50748a3cbf3a81f2913ba3c354f93babcd7010995f91b4787899c5f9ac8f32e0e15e851f49921a48d098ea44eec50efa390115eeb32d1d3b8eb23675c541ec04cb839167f0ea44c87afd164351f7593943d13305191d69cc040eb3b47a4596f7)
+(br 87
+(k 7 10 0x59dbe7724e48a3c889aac50ea091404771f16b13a38f91d47c9fe0f1b1060fe793b97e23e6a99d2a8d901345152a4f118b0916771a660eeb106184ee6f8eb1fc794c8bf91349e366f9dc6f967356030738d2206a850163b4df28a451e6b)
+(k 7 12 0x11d1154a9c64f4d11ccf17b8d6a10d142844bdd6a31428bdc6b48a94448d671a4e338e322444a1e809b4b509a62912a9a45eea90ad4288965844b2c7b9ad5222432d1e4c912a92d415a3793a0ea535d06089479326bab43386b47889202349f2e36591535e0ea945afc658768ed8097e7b9d699284ee16c97c9cf7478a1304911dc7589ea5596f723cfeb3))))
+(br 81
+(k 7 12 0x47c7106660c1ce11c2244c18e93f4e5aa266913edf25ad072ba356467725cd62bcff0109741d3623f0941dd66f8df1aa9741df665b14289523bc671de97978ef11ecb3ed130d6971fdf2ed2a62fc9d953879de8e306fb2327ca1b3b938978cc7ca035383b8c4588b4fe7675aa654c3bccd3b71a329188f26c7cdac4e5f33b3c6264763ef7)
+(br 77
+(k 7 13 0x16708ba3afd171124aa0a628bf48982d71aa898b50b56b95e4bc55122fd1711654922d725dda35caf25d8a1b0af203133b85695f0183a5e404c12b4914b8a92ae4915a9116cc16b9ac45e2a578b34b9822b4c16b9394a50915a89c04c5839967f2ce47a2e12ac1384e515f0183b8c7c884b5d5a09ad76093f44daa24454a724cdaa8b116358b64b9dc4e67703478d71a35b0ef1340d176594f40e5ef7)
+(br 75
+(k 7 11 0x3b4750c536bec29932eb0d71dea9c7c7f8d9d6731663ddae8b1aa7b8ad474df2cf0627f1320e4e5be4fc8993f97e6e675b1aaeb40c226afe6dea6f92f59c6c6645475cbc1d50a478b93455a2a4f760916a66b)
+(k 7 12 0xf948845cf5537ba9444d058090f628a9c0deea920e207171dd9614a3b96c7bc0cad0b3c8eb62a636819ad1e08384f01358f9449daa911e6b9122666b80a62385c676ab516bf1da1fc40982d74a86b2d6e331501084bb4c2d74c8e30377198b2747acc37ceb3b91f8d86f9258fc9df61c682bee0e41c808e11a479569be6aa548b95a72a647d91b3f8d516cdf3ba44d6af))))))))
+(br 82
+(br 95
+(br 104
+(k 7 13 0x1314a5190a976c74318f70f11342d068e89d8787b24d2210e84a0c3ac74f7166819ee911ee26dda51c8585c3d1f2524e2ce160b3a395d3a8b91d28e9145d271b21223c47a16164cca3b95264b90f28ecd08d94a66e54ec44a385718d1e28e630aca3a52889ad3a2b678a131f4a52654c41c9e170724e3e4ed16b0b418938e8631ee572be1e40d273dc9345d22cb)
+(br 84
+(br 101
+(k 5 8 0xf738c378f71f237c5c6741d1c20c7b7190d7b9f30f2a681a2f1d)
+(k 7 14 0x8521e8718a7193a35aa685a0c71a3a4d5ee879ecc7875bdc7c9e3474191f314e33e5030e6f748891425313861e3dcf143c1adef036ba3ca383d8f8f93390a20daea315742e8e99a3a8187b4c50b879576b8630ed9696ca8bd444a15462322d4ef41d1c40d8b1d0eb318f685c3c1addad74ccbc43a1e3c5ca4a50b11f1f448ef43d1735d8b1b135395178f878b5ce54e92d1e284a458b07))
+(br 124
+(br 72
+(k 6 9 0x40d1749497946478fd44430c944467692c9cf635884a0596e30c23a89dd4c2bc0d09408f721d670b)
+(k 7 15 0x40d2925f2d49465a5a5ac5c4a9661ecb615ca996cf732d461eccb23c9341d115a8e318b4b46d0b7e9170ed57d14cb24a89a228b9119396c2ccaea32623d99688ad48ca268bbf507471264083c9c51184a5a38ca5bb56a296ed3dde31d0a3969ee8194b42dfad70c6aba2e16681a17514265e18c93658c58d8b340c9345dfa2643349d0eab540c2e230f1314985b28dc6e5))
+(br 114
+(k 6 10 0x1272ce9d9268bc7c99882cbd1b8f89347c849464bcbc49c6d1794a0eb911e7a93323741475178f84bd131f0de8ba7652f1)
+(br 89
+(k 6 11 0x3ace30e623c7b43887629ee44442bb48790e44522e33dd33090a314992932912d4fd719da3f5eee1043a458a264914e9eef1)
+(k 7 12 0x1e4911417ec5c419222646ab862e32cf72660709112246167b9da16d1b8bbc4424ed709ae8886b0539d936d546c8f98a71c44438e141b2cad8b83dd223dd07090574cc44355114186f265226b95af181a04575c6629261c72d2757220c1e5061378896522c516b0933b889d692b8e1220c910afa3922c524d1d789daef))))))
+(br 89
+(br 67
+(br 98
+(k 4 5 0x812643d9e220d52af16344522cb)
+(br 113
+(k 6 9 0x172a33ac3d88f68ce45262210a4d252611d57223d390af889323d965a30f2123ada24c946e513988857c95a291)
+(k 7 13 0x6126451e26759236b9a28521e68bd44bcf70313235c9ece5f251c89a5e9120da2cb03f456616b89987838a846b9ca853845aa44f1344fe16a479724d284fd2327c8f91738b208a334692853a86b51c27891424d1aaa8e75659ab0b0abb5d0a43c7c9d5395a8eb6886b0e18dad486a32689321852d46c8bce5f2cb4886b23c488e2b5549e2ed)))
+(br 107
+(k 6 10 0x1c2ed0f666a749b2a4245962e465946e13c53a5adee2e43db2e168897c9499a1ee223dc42c2d727f)
+(br 123
+(k 6 10 0x20c4195a17dbe571c27c9eca389bb2d1f758d12168309930964b889954a4475384ad3d8d13d50344c459367a99647dd73924a849965c5f2949e31d2b4ae8f)
+(k 7 11 0x113a3a3c4b4ea1fd0b44d1e7b18a4e871b34c54144f53a2a5c67b478459bc7b2b637b140b6632767b47b8c65c2c6b23c9c59c6e1df1b3ecfe3bc76b7c458fee347cdf1725e8999a3ec46b8d1328e9b9fdbe1d41a29d3da64ad1324458a51a455e51ce51193ac3ac2cc5979741dacb408a39d572549ca2a522a3102489253ad3a4449d9532771b351e57))))
+(br 87
+(br 98
+(k 6 10 0x13d84a4446ca33c47948942630cb41e2e778e308a87509133bca0c1cfb78a54788893c450863789d68e1863a87be4494e22547ca52718e8cb1c61e44de251c4aa0a43c24478f676c6522a9)
+(k 7 11 0x5098c1ee2243b949b84e98cf68d9de7dbe4e112911ee32e841a750ed111b779a239454a0c3191ed1099728adc1d07294e91b0574495b49903272d18d9ac4a89345da254bee3e3447520c8f0931da7efb1a26b71b3420d17688912a4425523ada2898f9510ce50a44438a325a8748a542c91220d3a2068745c9548b45da25a8720c378f90de9140d0e951062baa41072731a6e3784f19a6340d0ed128dc6cb))
+(br 92
+(br 81
+(k 7 13 0x6bbdc4dd1e7b89b4392638449ccdae8b04623c8720c672d85938cf70c19d51e43a2c7b98d0a38c33a3d261ef2d0d67da4cc5445aef91ea42d1f4498a20dc62525919d260e2932151f6baa43191d3151e17ce34b93a22d0e47c934cdaeef0ae4ed0e84a0e47422de32d1674384f4bca6164e86735d073c49742e3e4a5310ce4b90e839c41fe3ef121e8fb5d26e5)
+(br 75
+(k 7 13 0x68a0c6ba74c513a35aa41360a22e263c9522a43598c54916497b9091524d628318251888b272d142a0d3a41cd72b46b939689de459522549ccc0d6f9318ef6b8359eed15690747c71c4c27c2c49c6dca7f1c6689ee828d18f939869de41ce34a50572bac24d5a226f91c68b41a1a3e49342c349268ca228b6b88ba17290e384c7dcafd)
+(k 6 9 0x4a4e30de33b7c3449e728e51d53a62a3c9786899c49ab449c0c21516754793b6fbdc7b8df3a86a96cb5418fe7e88ba0433a2c1e8f6a940e1e3f44e927293e5ca87)))
+(br 98
+(k 6 10 0x7dc247ca0623281b2d0628c3087198b2c818786ac0c0de07190c665a8d228f11e1270f4da1c41e3a23232a45267c86b464e337e064da5c878f743c936592d32c18d96f724e3241c49a8de2d7)
+(br 90
+(k 7 11 0x632724e5a245a1c8ba3a2450ef714d0aee38191238c475ef0384a2244c31a1ccd1022531d43cc2f7445f238c548ce44b3449a1c81ac64a61ef768a3c7c879458e345c4e9ca87688df23ce511e6b9c2ed38d520d44c91e3e63a25f196baa46f91ed11d5ee9b19638c61065659d51e4e8fe13b111be438832d9ea8144843912f93945935d3220dc21da20dc643d12499ca8f08f879ca41a1c46d0d76b5d52a3)
+(k 3 3 0x1bf17122d1)))))))
+(br 106
+(br 89
+(br 67
+(k 7 11 0x495171f284a33474443c4b54c8690c2b554942ed2a260a1228420a2ab93f888c2ceb3ec28d2f608f5c63b5174248dbe45195241cc460c458b0f093a8d020e18ad1c88949455c6205151f2858598aa35c8b52168aae422dea951a58243c419693f5f30b16a5257260c54ed509d43c421596491966d28d0f4c8750bd4222b311371712a3d617272271b608751f31b1c32742426a656b01)
+(br 61
+(k 7 10 0x11312b0b1367f06e3c55e8188fab73d44c2611b579e49da8c78a068dc4c3c55ebfa395c8084ac04751970f2d51e2025acf55e25480a657f270995789db8c4c972af518789f2ed28a87c0626404e382a160ea184d24055e78a657e77)
+(br 43
+(k 6 10 0x1d451b04832e4ad28ebf2a42a42fe8e9d4189b17e9d474a125cea3c4e15683c57e9d2d4a180a043b88d57857a3c3aa5e5e45436c75391bf0120e262e4835188f0d6af0ea9b40c7d20d7e99)
+(k 7 11 0x4712a8f20c43e367f1be37ccb89862a74e38296f1fd463597e7713d3a8d6719d6972365790344dbe65a3e08b4c8bf40c6e8f0b6a32be4e26cc12a42a9524d86b4ea04479da35887a8dc68fa160fa6b22d7e993b851e5ec14052e6f))))
+(br 95
+(br 124
+(k 7 11 0xaf2b6212e33dd46b926c7e8f13e9363c55e54484bdc094753bc2d2249e0262a644984ca45013ba1e31823a6480a450f57a744c5c6858f72332d10b3863292a2275a38613b42666f0b13a42d2731878af49c4381ea4e7722d034cc2ca38f649bdd222470f1328895f2746e02b5)
+(k 7 11 0x1c28e92748b0440ad4af11d7ba1eb913215d5a32d5e5ca364b8b94d8912e416532b521d17172161dab52bc5c8f748ab6122b622244a2881488f747d26ad78c0c1f5720fab98c88eae6621469d0fa57b15e2ef))
+(br 87
+(k 7 14 0x10940436b844c876a3d073da362643d9dd36f90f127444dda8f89571a64a181a1a80884a644dd131e2489d53250bb43a8878dc05f246487922e354b2c11f1f4982d62315778e1222ef1228493635be50371ae48ba1a40d72509de46c92c0d17465e2256020a141bc44dae50f7c8eb3c4911da58de27c9ec8d9698ca1283a1d52c5)
+(br 92
+(br 75
+(k 6 10 0x9db8cfb41d1f08750c5c40c871a68e195269caa48e88bb8e722249db8cf7818549c69ece5de38d197c99c7b8eb3b939445de24ee33ddf281a2e20709216f954a4449a0647dde70a12ad)
+(k 7 10 0x870f7a7912811277ba163de3e770f23391546509409196f8e13dc8cb8d0ea906b21e1649842bdcc5898489065868f0b7d86f152849fa93a1dc6f922a12681479c6182719ec8da4c8b3b814e731538d0eef09dc0cf606b489dc67778851173930509206fd43849c1c571526745ca48675488b9de7520e8e878a8a3b7c40a1d8a21c709fa84c5c9ca5a92a3b0312643c34488e189be5ee9b))
+(br 90
+(k 7 11 0x10b2168da1c3de064355226489a1df28f0933b8f91267722d1e778e144d5226f094350128ef945dee3e44cbb5151264c506a9444c10f7459f28dc050e9b13b608931f68780a324bc4090f1938552077284aa8f126205ee7d1ee9b26442cea3ed1341a3259d1387847c9d1b32d1980a1df2444c13e4509118aa1ddea3)
+(k 7 12 0x47c438774bc244994640e123c49b24c691f28b8a38ca1d07472a254536546331d11338cfb43c3c40d1d3e51919d1ecb22e24c874d887164899394661e8ecd4255014b83ec3d012451e4d80bd12489dca922c9b43c348c8e388844a1c52e3e770878aa222263e679c8754e4992728748bbd46c1))))))
+(br 118
+(br 73
+(k 7 16 0x52c7bc5c44922244f11468e9096b9f678cbc4b63286a1e84a2e859c681b7c7ca3a77c6d52c5132424f156afc3395a4e44dcbccb1430d28e1255d377087d8794daa451c34cb2fe020f243a6c87942989232f0f78ea2e80b2c436ba989df3914f8b9471b7cad48b9034d9175f9092fc6f9315fc5c20b2934b455a11277245463ec7d8dc7da3e2f90ea320a7b88ecdcce43d5a37e027da6d52c1)
+(br 76
+(br 89
+(br 67
+(k 7 10 0x32c87c94abab66bc8ca3c6c9c842c05828a8f119691928834e4c118a65a4460a031bcda3448946244f744cd76594718b138dbe444e02405232033535d9626b3d8d8833449192c2c185194fd6a689093e4d1878bf26ab51adae3d50911ac116f98be475a329cb45232f)
+(br 43
+(k 7 10 0x48b44c512e2a448ad51e6b8d11a29735cbc3d55251d824dd478a8d12b5e240cc53c523131366f89b6b92ea32d6ad9391371d16a4bc4a912b51e44ceb4b9aef70f5476ae3dc752b4c19291d1a31520d0335e5ebf)
+(k 7 12 0x12234848badee8f08d475d6518d61f3134ed9620b4735cf928e367d9dc968bf4e5d65147aa3e2ea44a38da5c11c4195a3a93548a3dee6b91b28e6fa8c4d636879be81c4cb3a1e9cc1460a1ebf13d4dd478992d85847c3cad244d7918dfa9bdcee7b1165f9050f682abc8f28c1e8fa40e4abf3b8608d67d1cc694b8b512b1b4246b43dae6f)))
+(br 95
+(k 6 10 0x12f232b0a4b152ae55e3af128c1662e81819e5f317ca02b518a3e93545c1f8f70f0af1dab8f128ceb22e68c3c42c7496b5e4a2d4972a681c74688d120c7681c3c1ae6ad797aa420e12809e2ad)
+(br 87
+(k 6 10 0x142953bc50a02898878d9de22f1b7dbe415b09818f1424a3a2e8da268cad5f23c4474ee631ec3da744dc9d2165e24af1456265721c3d53d3b8f643a45a2cb)
+(k 7 10 0x137392443387b0ee4795d36518779dc1f4913ba5c4745751b5c849358c90e7c93b3e6029b62aa43fab44b487849133ddf246cbb8af1727225f3784c0c464de43bbc6f8f62b87b4c5ee0df314050ef94d82baa4549de9b10644c91b2df277a1d46b5))))
+(k 6 10 0xa2ab4788b357b2c35cad28d52bf2062eb09415254556611e4dd25a4ab55286b04488a8a75390ea24566a1658d743d7e27eb30815985754c6d6a24426c7a43ccea9122b345d8287)))
+(br 73
+(br 95
+(k 6 8 0x204255a245e365cabc4ca4a2548ca44b943e1aa30ea8089b46e2e1330b45d0f1013bc6df2b5252424fd65a36ad)
+(br 90
+(k 6 8 0x12507783899344a940d368708338c9b688fb45d2a81abc8093626e8246c08a6d525060685939494a7c6c3bc2df28f)
+(k 7 12 0x954a4a914b4cc45c55ae3dc2553665c5d5a23c2c90d43c3c7a91f82ab44252a7aa4a28e2ad754b048d90146d1e12f1b5690623f1b4b5257dabc3467226d06838e3569163f4870af68952869e696152e32eb1f2229ca0f1582847a1e9b7b87b2a4f96b8fb153074343d9077c952d738d46b9)))
+(br 67
+(br 89
+(k 7 13 0x952849b1ec4692a2d5428b9d6751ae524a4a45422442331132e8ea30d72a96a3ca8446582953ac2ca48990a15261675c968e2844ca4672819511ea756090b2d442deac1217036bbdc609394a8cd152993f511232a33051748b8c5090b334a13ecd1266223ec2067ab51fc998d83ca12a12659701)
+(br 90
+(k 6 8 0x46e064aa6c4a87b688831a29b272a394a748395388888a6e2e41c969f689c6df301092b45172a4a3c0d36f71133ec50c1df30b)
+(k 7 12 0x4951542c4d8e31c67b8ce9b25f138788aa6c7aa8daea9106237078087cc6df604f2f7186728e753e41d67228ee341a54455067d8758ba74255a2912648ba4e669430165abc809324890b45d1546c35cee892a63b8af4c88b6090a8bb8d52bf1a2419ae879fa2241fd367528c4dd365fc3c54a06d78a86ba5c19d039ca1e9b7b89c9fa9710f8b9135acce7c9529b28c87bedc6206d7085a3a1ea32fe16b9)))
+(br 70
+(br 89
+(k 7 13 0x44cae7ba3c772fc939051c6c10ae92c242e4c12b92f15a38fd454898f675bde727507b718c14b8bf3f5ee4ea4468a2e2fe16212bf2724fe4a8b95deead05488f66b2e4e32e2a5692a5fa1244c3bb2c4c922bf20a254eacd1fe367bc0465911425153a8bf23ec140dee47c8ab2cad3f90522a8b1bc2bc5d3ad7)
+(k 7 11 0x3b8a92255a9728c47b2c15dee2a4819a254ab52eb91528ba1a3e481aa48292b176588bb2d1f1ec7cbec8366abc518cd7c9a21ec22ee33dd07470f53086744c3cd71d625e368b89ec9d0f46d1565c055222d0147d1b3dd5abf))
+(br 61
+(k 7 9 0x2b47aafcaf0ee5ac044790f4055e3355a22454553015fb44659073dd6a5c89116b552c6f71965ac057e6bbe44555e454e342cc14b9367bc0c8284f4792729256b8d7e0f2cb2fc49e6ab58094117f0b2af016b8c116a1855a8f2469290b56afdeeb3)
+(br 43
+(k 7 13 0x35c2067f7b88ac5d033e52eb90776ba8c1257ba3cd74dad4cb0cb2230f368759d49cae44ea3e7db35a27c922569521a2cb80abc5684566ae33dd520ce891530168a163dca33d49b32d012bc54c6df2bf1824896a3c81f25d7e518830f28f2bc912b43bb5ca34e82be4f2f28c8495abf455c62bc54e7a7944c22a758dafe022477b11f5b2b697bac1ea92d1d1e23d7f0b35deeb3)
+(br 49
+(k 7 12 0x1a2971a23aabcbf1ee4895eb31164bc81ab4a94b8b94796a5184f0e6f72fcd7598478ee59a74345393a8ce87b8c5496701579142b52e2742a51565b8c54c055e5a8359059aaa4d15f9012fc4ea3c1dc9775bdd666911b2d6022bccb719094057e28c45afdeef9)
+(k 6 11 0x40c971a2af22ab30b58b9a212a8957a024e85fc8c60bdc9d5488dc0566691c62bd6a2fc83ad6021d42fd1eb57bbe412d5a8f754afdf268a0625471afca48d6d725d670b))))))))))))
+(br 73
+(br 139
+(br 94
+(br 101
+(k 7 10 0x21b2f15a5090e488ad2854a4a427c24af8a99492b8fbae0e971ee1cdf2132185224bbe54a21424562f9708f72450f4051b39612bf27a435ee1c638d379d8d14f448b8e62f95289ebdca2bb612df0650f9029b85f4cc8fadeeb9490926e5ae52f96f93315229e9c9e5f275ca49e879255f275cde1ed7)
+(br 111
+(k 6 11 0xb51ef0923a2d67694912122590c276a3731435f242c13cee12a510b56962434ad418771ac295e30b8f90383825c6dde9720e769f24de521e2bf1f286bbe36316ef2b676af1297c9094355ed7)
+(br 131
+(k 7 12 0x3c4f93bc5095a60c747d96356b841b8ad3f90e2b52290ae4508333590a21690bc452ae55a86bac2a4ce4a5093f85099c339dc589722c532489fdde9b1226ba12424ef5c8f95aa1a70858a2ab917242845d155ae178afc7ca121a2eb242fb0eb8eb84779d6b1328f9237090838a98a1c32b0ff3994d14b125ea382f9c4ad16bade24ac9b3c4e5244c547cd72524862afb2423c4e53893242a0a3cbad72af)
+(br 96
+(k 3 4 0xfb0677d83fcbdee9b)
+(br 86
+(k 7 13 0x1ee43e22bf25c879de579ee3ec7d9ae5cabc54e226bafc973ded63f0b11ae721fc9bb5d3635c6b222fb579c66742c778fb0f11cdd6ef4b895bbc858d6f15f8ed26c5ca6eeb0d65165276a7afb578a91727dabdaf2f12e1e28aa02af7d881bc478d557f1b)
+(br 66
+(k 7 10 0x109779c67ca94b535c8f8eb1366bdac7e3e4f1338f93c50947e5eaf0677796b6b9535f9c62e4579ae9b2aebf3de4a1e2bf0674dbbc730ae4e4914acd65fabc57b5e5e9927a8093d0bc7cd3d364b84dc240fe674dcbdde3bce543d0b4057f1b)
+(k 7 11 0x9890933bbc81afc7597257ac49ca1233b5c7b8fb26c7bafc7e22409dde6ba6ccf250ce03335bacfb1524cc913fa6dde0e57d9226b5790f424848652e4e315be4ef2062e6168ebc57e0a94dc3ceb3ed0b6bcbca287d0fafb4d93d879151f7830fe21c398eceb4bcbc84cf5de3145aa1671be50126248bc57f1b)))))))
+(br 112
+(br 101
+(k 7 9 0x1a2a7a027eab494a3e1faad1f27da6eb187b5caba662447ca2a5fa78fb26e58bf49c95a688ad40c863e2c44c6033b4cc4ddae9da9e71c2e1ea70f93c90d38d161cd222c49109583bf4858e99dc3d4e0e671be468c2d4a16484bb55abf)
+(br 95
+(k 7 12 0x26484a427bba4398f710ab9a4bf4af444958fd3a4813c5ee4ac8b2c5c63dce92227e8f774cac36d2d3315d5c588954d862e7a99a028b26c90be6961628fa52fd404348ae58d627cbc4469631595825bc4434b97e92b2b52178d26170721a51d0f7e892a65317c8998095a162f91dcb52b5d31b)
+(br 87
+(k 6 10 0xeb0ca5c9a2fb35c5c8952d4b97d9ae40ceb16292972fb1fdac3e656344a975d5c868cd2a5d215cad28a9c9459eb34b93b5f71b252748ad26e8da3e953993a514589fa7db4478883759f2a92d57307)
+(br 83
+(k 7 11 0x819a2fd116ad1528a83c64a74aa55a455324fd053dd1522b0b21d0a4ecad11a8b0d1339e485a2a949498fa72857eae45c88ea16ad3a443d0b569d22bab91f23e850ad5c8e6e92c60e4248fc1c8f90f9b9f6fd23ea7ba51133ad44a88b42c5b2f837c2c85bac3ab8eae0e387a3ea91c68b3ac1fa738fa1e951f68e895bf61681338fd10d75cfd030defb2af0b4cd2b1fa495d67dc7e0ec1)
+(k 6 8 0x60bec8f9827199c8f9f63ed0b418eb3c4fd569454563a2742aab4851d583072061bd0f4a9020de2e47fa799dee9b)))))
+(br 118
+(br 101
+(k 7 12 0x3ac9d8b595a1c4768a1f71d13e3623b2f2174f47e428a897b0485a5ea5ad4c5848b11f684c7dd6a71d62b6124ea5a8ab5c5283bc7522205ae609092126ba2c9556840c7486be4a55ab7c3e63a3dcb54854a294ad10e39ad612bf)
+(br 96
+(k 7 12 0x1ee90a728f8fb81a9c81902879ee958f719df61027f09dcbe067d85f7ba9c97afc4dc8181b7e629b0ee1ddbe23e670864ecdf1b25631a5287cbd4e55cdf14f2f26d7f09085b8d372d68dbec958fb33c7d4eeb)
+(br 95
+(k 6 13 0xd1153889e2207113c6ae23a78a56a543c52a1f0935caf97a642572f9ba1a589022d53a6bba48a9e2528e912a40cbe12ad132076632554a214995789db5ca52bd5a3e48e95f0143c3e5e290b5d62df)
+(k 7 10 0xc481a4497909779c6a9087489e226c4dc6d524449157a142954e29e123bc429955ee90d61e4814d8831029b38d5235d3b21a9b57b7c1b65e19c8da64852b5de42511404779364de1286ba44be124c5d280ab54e3e45892a80a6417c6720e7646d36e9578ef20c38e3a4043b8daf9989d286a6dbeb5))))
+(br 88
+(br 124
+(br 101
+(k 7 11 0x1e45499c831be910735a859489520e70f0f26720c37cc6912a676a511617c7304d48aa4bf5386724aaa87da2a45bf1d08da4443536a785d3994b0f538439ac8d903316fb340dcbe494aaa05be21acd26e52aa46d2461ed7)
+(br 76
+(k 6 11 0xca488e33bcbab52fc4a8d6af0ef1fcbf2bd6a629e31d26e2457ed70910df253292f3f60aaa8a77298ab915e3e9de2e58a415ae729f6cd)
+(k 7 10 0x2d5314748e8815cb953935c4ed4a4b81bc6e1b4d873578e53c5aedf11b17f2f7295220c4bcac9b7e81155ebf0a5728e54eae45fa66d72a60e26ed73949d86d9886d1e63a485296bafdbe711ae15c98ad499ae5d25148dcec7353c529363588962ae5fa13737052cdce34dad5be67)))
+(br 133
+(k 7 14 0x40cc6b7cfb196f7102e93c4e51a2748e9549e272a944b8e54a5013f50d46c4c95af125271b2d4e394408a971b2dbecd0a7728e51294bbf4e20e645a5c0dd16bf345322048b06f45a5c17d4e771d28a9e2bf56ae4418e58f9c61fa6126e3060f3f43d4eeb20641e2a538fb43d96d7)
+(br 101
+(k 5 10 0x276f743d33152a51d260c74fd23243d4e2b50f19deecd095c3d4eeb21ad7)
+(br 96
+(k 5 8 0x10d98a6c26e5e83a36fb2a643e3a40d156bba4fd11b43d4eeb)
+(k 7 12 0x95c6c2352222c4edd3394851947dfab9206e31d64355e5153b0d74eba44edd31b38d7e033a6dc68f9aedf668bf2bc88a3aa28fb909af071ca888979c89774a32fd5c9c4232cd2a4e57193a19c65a29ae15e7d194611163ba74e55ca644e68a779be8d8a7265c66b87f061458e52627da3f2148a9c839de7b92f41df675a5c66b5d7246c8aa063a63640e76b94749db5d7ead)))))
+(k 7 11 0x132952768da9c838f74d82eba446da285538df71ad49099a78867548839e27157b147783dcce2163aef28a4863a42dcb074b8753c48b1a2849e27ea154e1fa8b6bae49887934430cc5116f90f12b7eca4f737c2cb8d0b3884ea0f3d37c1e30795ca437e76e31224a9bf0b12a606531b4cafc9099a43d5225e1d4e67b9c6a725271a62df5a889252729c6791d21c6527325c2ca457ecb)))))
+(br 133
+(br 95
+(br 107
+(k 6 10 0x1945c922bd1251ef095e9da749827eab49d06d968ed90861495ee4ae2a17b29275be53c878fe06b1)
+(br 67
+(k 7 11 0x2e4e11079fa9411f3fb3888cfdbe8390737e8e8326e46cee4dd168186b38e5e1f35b2330726ea3c6c5eb7e7e91070c6c8f9b9bf011c2b5857528a72e4a525432df278af4cd9793f1e2b1b860f2b256334df7c8f5236a537d7a478f507e47ae53781874ae5170f)
+(br 157
+(k 7 12 0x8f0dedf02ba132b9793f1de3e19613c7c2b4763e65681cbece9707e9f8b995e1e8fa1a3a4f5172668d584be65ea72421ea9fc7cdf5e8a70aedf7c91695d1c489464bc019465f46d4e1172d1a27ca57093a45a4f9c7c6d0343cee3b4e129429ca5708a72d52b334a54cbe42b52e5561e1e4b52b4a31baf4af3729e1dece4191d2f4f52b4b109ea533596458bd2630933656f7)
+(br 167
+(k 7 10 0x384f911e3e4ed879bf672b2a590d74a562d59a81cdca384f6590d518de16c83978a51ab09335bea71725888dc05022123b1632f81858cbc3bb7df2a39163e4e10df25c257a9728e3855a23ee63d4df41813e12bd3e59645a0625ccd0a598b2e56f7)
+(br 47
+(k 6 12 0x38cf11ee789d2b11f23dda2a51216aa1e7ca063a9a2514d54952f5eae47c9072457a1225c9a2bd3b4c1bbbd482b340ee6e9597fa98f91fa83a8d1b9f92b0f12b667071338394687cdc9bcfeeee1)
+(br 177
+(k 7 10 0xa7115a9c1cb38d194f53bb8bbd4e0f1f20e0d6dfbbcfc6f9eeb996749413e43538384baf4d18fd1c7c9ea529a266cbc8fa7e718d543ca5c7d2f84887a56f725d07528771625ecbcf743c1a46fa2c1d724ad3f2ca2563f1bde30752d1f25dc237)
+(k 6 11 0x1d2d508b2e56237c425225c8fdaa2c54b4d14e5894a84ca43c54a4be061aab9424a51966fc3df2991be38ca58e9075c94728a8acdd1f7a91f43cdf28d4b84af4cd)))))))
+(br 107
+(br 94
+(k 6 10 0x60ca4569fc8f0ae2b4ff53152464b148666a3a12879dc92905a7a5e2130f1ea7f9baa686a3f2b07641ccba78f53b4cb3ae3e3ec7d1579ba5290a1b2b979314cca79ee97ca49089152c35be97)
+(k 7 13 0xfd2a4ed19a2044461290a1aa776b142572f4b91f11f0f1fa459529770ae407f035382f8e647a9d2a368a747c8797c8f54b040acde1f299cbc7f2b52e3e46f2a49bc3d9615272ca5be25c998e6df43c728cb55e4229c72ca4736fa1e3ba98811575384a52a7f65d3c2a5ee1297bb2cc1909332f0fe378f7196f953c3e5626a7cb7d474ac2a6570f0fe334e56fa3e973b94f37c378c18fa9e06b1))
+(br 111
+(k 7 12 0x2d41b4b54354e65bb435552728a3a9e064d596b12427b8cb78af4d10e35494e83838dcaa741d6a244a93959623c33b2c20e7a3295a973dd075ea9453c8faa5da2b59609781bb58259d4f07715c879da5ecb0ed142fb3c53b4b8a13c4ef1f5ec240467305d7cd6c72c7c548809cc817cb2c4392e32d3afb1fa1f6d180890bedca1f53181b8d62cd)
+(br 123
+(br 101
+(k 6 10 0x6a9f26f21294a3a7f0753ba3c5897a354f93bc3cb1a6f2f22a3b612529521fd7a7a8ad2524eac468a94a91522fb54398bebda78a51295e9fe1f2b)
+(k 7 11 0x1ac21c4608735cfd2f4bc1c4ec8fa785f2b4118d643c1c8f9f963978b9d3e1ea7087878bd47a5e29c94a430f51e7e68bec3b85f0e65157ab1c1e7e122a91b483af65e1ab571163397c39aae354b59aab93347f3f0cf0f094c258240cf966853552d55ccbd4f2b))
+(br 135
+(k 7 11 0xb522cc523646e4297a2223c9bc449fc6d6a42471c850360bb44c8439728b9088529464d0ab9315f2244eb3d43e53182ae521242849310ba47ae5f2465ea8754b54cd1164bca35c8e940e3a22294b94fd0cb288894cbe59a09d474ddd628cc11f232b350343ac45a9822d4cb4a83b8856a8ce7ead4b132df22ae718ac678187ad3451aaed52572524247ba47cb2d52e1)
+(br 131
+(br 71
+(k 5 7 0x455331722a5d64dd29405c272cfc474f553d7a4dc68cfc05d3dc2a3)
+(br 75
+(k 7 12 0xf514f43932e518a758e911721242f93ac8726572d511f7584c9dc1fc348ea2ca0882c851fa7a3a75b957260ac451d723a51f1f73f548cb869f2e106e20d0e1467d2fa3a8f87aa1df64587dc54f923a7cc869e51ca0cbdd6bd)
+(k 6 9 0xe6b922a2e4ef4f06aae68b2f3ac3792b0f154c84d13ae3ee122c7a88e922c12d47ca4275ae5aa3f4f10c120d521bce6eb5891f1464f2423c521958fb56ae4548eb86a427db05c33f)))
+(k 7 11 0x8ea06529e2c50ea46dea84b043aa76b51ea305d60e70384894749d61fa7ab052a2e4f148482c2552d50b57289115a51b94fb3c57240c94bc59a51ca6a773f75ac481860e4e424ac76ad4cd3c42fc0c40d2b2447ec1ab90d27f033445abf51e30476caca4bf596e1)))))))
+(br 151
+(br 118
+(br 107
+(k 6 10 0xf1314629f695090b16224246fafe1e7bbe44d909959f6a90f5948cb06f84a328acadee0c6af212216569b1ed0d87888c8487be50d7daf486a56425150d67da5d7aef)
+(br 123
+(k 7 11 0x29e7daa4eb0fb549a29b0d6245f64eccbbec8f4dc0c4d95a1370d3d4d1539d72b0877d852a1b3b2c7094654e4350f3ec8ec0c264d58ebbd3612cf521c21daa4665286a6e56b51f61d71f3ed2e212ad4e50f0ff2b434fb4daf42f6724ed094563a284c10c739252bd94aad2786895a5ec545a9a152a3b0d048ab57a5ac2656cb)
+(br 119
+(k 6 10 0xb54ac910915a8919090543448c0e76a5272488aea73115a952f5152277214891b55d37455035a97e68c742c69b81853b145194e9dce6365f87f0914c95a9712262a9e5709)
+(br 135
+(k 7 11 0x1371c623c3ec8e3eca8ced1b5e8ec2b677039babc7aa0695a125689b2bb2b43afc4ca122c490be4816290909e1eafb3193695be4479d3035a9372369b3ed2b136356567d962b55484261a810fb7a90d84aa582a7)
+(k 7 12 0x31c2421d962a4f94351f538639bb7c8fb8c3589d96cb19ad4e4186095a418ce43d3c2046d53cdd36555390a72bcd74b17f60cace38f8a7cec40a971d2b53723a277113a54a568a71326aa9439ab6132b5fc0c81878c445ec0d5efb)))))
+(br 106
+(br 119
+(br 92
+(k 7 11 0x1ad2b0fe40bf419dfa8ea2215788946592f6728512e3e9f679262ae88698e728191b4aceb21e2ab50de339155a9057d8610ce812848753aa4829d2869f20857ea9c9ca5cb5889050de9721cb520a4fcea4387319c979da9e4291)
+(k 6 9 0x3a4a928c8d86388a0678a942652eeb1151323fc7536222f146dea3c43e92f1175af453843c6d0352a8e8391b40d158eafcaaa5688839a4454a2a9b989032a450c45198e854a6dd6b5))
+(br 129
+(k 7 11 0x1328323a2b6125c9ad3b17a589097b982fb15a1ea87122b90c18ea3dee1f6c16fa6c258be8f8b920d073a4f9358f97191e3c4e94dabc24b638f91f38e3612c9bb8e7641d3626412cdae908771be44b8798ac2656bf)
+(br 94
+(k 7 11 0x71afc71856a570975c7c38dd615ef95fc3c2a71d4bbeca292b12b57ca5f22433312f2b7aa3a719097d9294552b48454c247d1628a8b9909e24c862d4c8384abdd7072a651858bacf514656c25962e44bc24f17d91d2667dcfd3619c759f684a5e56f7)
+(br 124
+(k 6 11 0x1844456adf1334d98a7d9964942bd8b092d6570712b8484b83892c256af71461b484a52b50731a50e8295d2a4fb40ae54e6f85298b3b5f8b92fc8f41d5f0f)
+(k 7 10 0x60bdc0cd0f60c248f9f612153cac8ea6d0f7bae4bf162242b13c55e242f15f87bc744adee1cdf70928c7e939878a190bd4eb60a54868fb84884abc8488712ac17a9d2a7878c132c95a12e914e57bc48e92b84bec4ad2e34eb957996eb8390726c539538f894ab5964dd37210b99d8b543df6659370d136989257da3b3f24a6091f1f6b93052e484f51cc3d582872128290d90a1eb953cadeea9)))))
+(br 124
+(br 94
+(br 123
+(k 5 7 0x28c41d2b3f91d1d51e9b2a6294918e8a195a1ecb08523d3643d5324596d7)
+(k 7 12 0x11171a64588a7d1c878d92124271a6f55474a7d1df6df131948e6818bf4ac8da22fb578bf32dbe99c3c4cdf613729848a32627dca5338dbbc578a5a3cf184a423ec8f26d7212e909e2b9589214750f3d53924232e5687c265224278abc8e937033bdc70718a13394c24415bf214448f7d89492f33266a5c84852460e1324790a65b1495871575f66fca61ed7))
+(br 82
+(br 148
+(k 7 10 0xdf21a2d5befb10d6590d4756a0973b52c9b5cbdc4345cbee3a232a2bf52195aaa3f5336bbbc4255e212fb4acfd5c85d5f8b16583ab456b0715537d623ec74cad079091e4c9074dd2ba88bf56c53cad3759cd72bafb37e630f)
+(br 130
+(k 5 8 0x3dcdf66ac44e91b71afc87a128d8a990b1443d21729073dca735cc63dd21549a2b9)
+(k 7 12 0x2fcef19627a5d8790f339de47a9c5892b3ed8ad70d75c96a11eb565bdc6b8b921f1b18aef538a77b92e29ce35f90320e23cb90ed4f331e22854ec5103838b56fb8c5390d23d6af7c19d4445f68d8df1f6cb212b99e895bbc389f70f2a3076288db7cef41dc62e442a0f2b16acb43dee870f74790e3dc3dc1cfb40d1b43d7218477b8d7e38d1b3ed5e29c1c4c6790e29d20e87aa58a99)))
+(br 107
+(k 6 8 0x53c349f92da58cb99c1cef37c27f079091d8696f32b3f4ce22fb0f62763b4d9296584cb349db14cb7d8cd3ee570f)
+(k 7 12 0xdf40c4356af719c32d4e6f93f40d7f0f0f152e0e4960641d2b87a1a122df18b0f9dabc8694638d7e1e32b779f640c9293345838918792b276fb2fdcab920a3960632c4dabca2a528689fd6d2b4f6625ca9e1e4c495c350f7b88ccad1b77b3453e061726696a65a9cbf878bf43c3354efb223376f9212231b778cd1deb93a418e1a82b2dee4fcd11226315296ca472a43051365797277a660f1d))))
+(br 94
+(br 136
+(br 107
+(k 5 8 0x4a44da0e40909454975cbac4ac56c252eef37c3a894ac4b990889608975744bb16124250afb)
+(br 119
+(k 6 9 0x4ac9591b2b90383a6c3ea8eeb3ecdf0d619c850ceb54d87d46cfb51a1c1ea56a84e62f8a123e919d8991639ec24e54b4519424cc55d697)
+(k 7 9 0x9b4ad371c664e6efb072c842784f4bbd5d64844295a977dc7c9d89971afc848bf47ce37aa06294a9c749ed1d0f7db7c9096a4f53311d57bec3c58b03848971e29cabc579e3291324093347973157a840c551f2a7291f6b915a3ecca2c5154f57211c13da27d9336771abdd707)))
+(k 7 10 0x8f1c6819d6af15e5f8f58789b77a1ca097e6f85898284b7df64acb3beceb455de9726615f292e5d62c24a4e357c85f64a5eb070972b4d607356b2d2b8f8b98689d8be977d90913356a6ccb43d1ef710f57839ca582263294653945499588f7484eb43d72d7))
+(br 119
+(k 6 9 0x994ec548d7408d786a4ac50df9493a5193286b347d9ae4acd12728ebecbe2aea73dc671f64c8ad3da5e761129723aa326c8f9f6ad66ae49d90e6f866cedeee3)
+(k 7 12 0x43cdf21e3a4e55f9f68719a5f8fb6fa5c8690f7e91b47c4ccac4ae62e3476062431d26290c7df6a726623b217d872ae5fa525d7070fb60a421f64db04cb38d5229e065c871a3ecd19a3c946b96886690ecb23a7d94ec186bdc32cc19089d21a94b04e94a9213a50f37dcad7))))))
+(br 163
+(br 112
+(br 131
+(br 124
+(k 6 10 0x14e8714e29e9e6f1f6658d74d9fc9991d7dc3c424b52e5364f5f68f084af5aa3a4d75c93a7194b479015e44aba636af12b27f25a594110f534ae36bf)
+(br 129
+(k 4 6 0x4d49fa2cfb26c23c5aabe6b1b15f2b)
+(br 149
+(k 6 9 0x2c40b9c593e7e52d215de3ea70fef71ae47d154a88752d15909a2bf0fd5f8b3a12eb3c57a47567689671eb25549d2af)
+(k 7 13 0x10f14ec11ae21d6b2923e7ac749f8a787a3e6b85cbed1b4789d57cd44e51b8ea523dcf14e50f11f1b4554b9a89747c8f266bf2121ad6a78abea63ac3ae3a7ad048ca2b3329675c947abee7ebd0964951f7ea127b91d7d9052a6af8d9114751b2c68da971f75b44ad87f1ea54a6e66748f113a6acfe962fc3ea5ce98d95f0d6f709e5ca9cb386f425254ccb95eabccb758f714927a9d3332cbf35d1721))))
+(k 7 12 0x109172ab89b3ed1f032129285ec6cd6445050977ea0b1b7199320c6696b1b818950b580a2255e12eb12b57c0d4e6bc7c7ca3ebf0de05c9ab4f3f99d365196755c3e8d71aa748aeaf2b5f8a6ced3747bdc2f5f617b3b3ed3654d3b26e9b0c69fc6d5e3ace30774d9c67d99c4eeb69b8f97d90571a8c15e5b9da3c759ea3d6427cb2d4e13c45bdc4596b7bc845aa9e32c8b46e76f93f57f0f))
+(br 106
+(br 119
+(k 7 12 0x1051d67dac422b29759154e63aa720a4a511589e27c8f914f0554abc81a2a4b50f3c48cc0d155794622ab13c5d6bd1ee0913dcee1e83a2abf266839038e81b5d2eb1f6b127a8fa073b88ad42a49993f54c85398292b25696a1429e3f39889214aceb839532228714e2c433a9eb73b13182bac8ea22fb8791d446061d3332b70f1468ea62a7bed0314eb5a0e57cae2ab9)
+(br 129
+(k 6 7 0x1f680a3c3dd823ed62df0fe1f34f47e0e2c4474d6bd4edbe970f926dbe18af98392142480c763eaf)
+(br 124
+(k 6 10 0x92c242bc9fb7d7f1b3ec548bf2d61246e9e14e6f1fc8f296bf5c85ea37452e4b5091a9c24848bdb296b2b57c1c22c62d6c45cdcad9bebf9d8b93d636172877d9970f)
+(br 94
+(k 6 9 0xbf0bf719d6486131f2a6fb276579d70f23a4a45c9526fc85ea2fd211e2af84894c7c71a56b387d8888fcad6784abdd7070489f642173071730f426524dc65c3c3fa970704f47bee3a2e43e9be56f7)
+(k 7 11 0x78c1c2be3f093ec98bdc8395e87a120fac1538c1415be32c65cccb1909439e2a79d70715d718f541dd67bc3d172103ae43098f8972673f37dee1ea57c8490a7f1d1f69fa3a26dea4855e284afa7e8375ca60e15f05125829ea658c557bacf726afb3a61ea9)))))
+(br 124
+(br 94
+(k 7 11 0x444af1297db7c82a22ef132519966b9bef72fc2be226f852b7d970f10e7aa3a4cdae315212c48ea122d64329329e20d6af7185495f3309b92a3b4b28cfb4796b1429b16222e6e9fa434b40c35d5e5f8614dcac51bed730726e1bc1c5368f10371862d2d0547abe0e3154f38cf125d7e19cbf12952a1d0901797ee3aa8e347abdbf1b)
+(br 82
+(k 7 12 0xab95c3390565892ae4cb35e66f712d888479bf1199a56fb14e2c5be57a570320a40d6a4dd7f1b23a53c71abcef23c47aa49d62871c2457ca47bc756a18c90a5c4253290d2c94a131b5f96353cbf08b3fb5c8f26c9f9f68d89b2fe56875cc1c2fd0629c94a2eb623ce525536162df23df61be4798d9615c8f314af2fc6fb2e370f)
+(k 7 13 0x3290743d4ecb23683a1ebf1bf0540c5a9523f9f6819de13233995be19c65bdcbf3bc5fb7e629b2524a59646cfb32cae21f317b93b7789b13a3526e7d1ac1f54f1b0ae43bedbecd0ce7ba3614e6728d1b3ee1e818e50995fa064b9374512e81d3e0eb914f16ae36f9117793b2749fc6cb9879250515ab8c4ca7448a563d9ca4dae60eaf1961bf3388a56102df818f129a94b2c4ca749fa4a99ae60ed7)))
+(br 130
+(br 88
+(br 92
+(k 6 10 0x14f1f1caaf14e7ea4281c3c122eb5e9fa47d2172c1c5f97a2b5a26b9f681bdc8789b1170f3ec5ac632b3dc7e29d110af22e56878318fbf4ce21c53bad1f5193924299bae0eef)
+(k 7 14 0x6e9729cdf0ee3f851596f798a6c4d8a953a3665bac778cb19dbe4bb347d91f40ea6d706a569d259c3343ccd19acba98e94e499b7ccb49507152fb242839d272bac87a3ecd9487db7d0f47caf2fe36651d637cef6697e1fcbf6591547d03495ae57a749c8ef32d4a484bf8e8e52067da02df27651bbc81bdd9a4ed1b09977cad5e29d0746c5eabd2b3ddd6e3))
+(k 7 12 0x49490b8c514851860e88a36b94247590e6b92938ca93455e3bcf715a879cb071d6d75cd4c77a76568990ef47aa53641d4a579ae2430720eef3ecd75c9ec4d891848e357841abc8f54875abc4b95e852a5728d10926290aa65225cbf21eef2a6d7408fb3dcef41d0f4051e37dc6494e33bc71a5692c1d731d))
+(k 7 13 0x10140c9082b8f4d671c7c97043ad5362853f47d2e424949948f272f1272e357c1c8f84bc7ca138dea8183b23acb28d097db7c9d9c61534c972f58788b23e99bd60ebf1534ac57578672d475a1e8497b8196aaf9e884cad7e5088fc24fb51875c1c48c0c75bc562ef0205d7532e60e819f64a4b9779153bcfb5897ed7)))))
+(br 123
+(br 106
+(k 7 13 0x14e6f91f1f152fb10d7dc3c2c537030be8fcac9fa0695a3e7783ed4633a9e1e204a93e4ef40d1eb51f615afb4ad2e4d87da6d1ebd25628e3e0fe7e21c7da8e1e55d0343c3f778a326d1eb90a98f85a87f8f12a4255286d7d4e21eb54790ecb133568918f92147e0221b4f21232d7b1f1be47c0e3a63c5723a7cb2e1e3e4bd4344594a3f13652b2d1f45656bf)
+(br 124
+(k 6 8 0x37d0924aa7c74136659be9e1ecdf35ddf3329e132bfab857334f1090ca4df4f65cac1588f16afd4d946294434deb12d5962deb995d7f0f)
+(br 112
+(k 6 10 0x486666f23b3f16b1726f53cad3708b518c111d54ae54f0f0b9548c14bc7c58a4a74a2a51afc9f89b1f6575e9a20b560c76068f)
+(br 130
+(k 7 9 0x2fd090a990a1a879098fb0432e72346424a4d19288ec25be23c9b24a8735d82bd0918686fb04b99089fcc4758695cc8460c36664c460c34ef878fd131568bf608fc929827e99c36931a7b2e562f2df49454b05292e45cbf63eb1)
+(k 6 10 0xc12fc7d9e31d1d23d4d72f64a4ac75c7e725ac549c9d22c52b14abf2d59607ea723cbf60c345e9961531f40d8247c56bbe3a0aebf47cef95c2426c6bafdd21f68f23ebf4dd574ad830f)))))
+(br 135
+(br 107
+(k 7 11 0x3a494972e54ad03172ef196609be32c8f0f240d625f95c8788af4429393358a5797e6f8612a4abb7d394357a18c28caf111cae925694b2ca9a6e4e652df58be48a8455830d7ea025e929202cb2fdf28185cc7488ca5017db847c952152c52f5be37d5a4a49ca3c81456223e5d2ed)
+(br 83
+(br 106
+(k 7 12 0x3ec56a0a74b2c7cafcada4255e6ea31823b509548eb3ee1a9e9d210c889d397779be4152b3b4f54053d90d7c76874ab7093f49bbee1a1c2a316abf7c86711ee97791f1f27a877519de639095c11737b99397d888a8c464ae4fcb675d5eb6314a93b50195a3687)
+(br 124
+(k 6 10 0x4dc62bf4853a4bf8b644462a64abae6e92b99c2fc7610e8bad9292e5f6a31da445f68f157ad8cd7d936df1c220a86ac4de3152929a2c532708a4ae47902cb30e0766f1da9ba79964866e3b5df1b)
+(k 7 12 0x4ad3139440bbd1b47c2b4e9729deb906a51c346fa42435462448ec85d22373d484a1242a321a2b642e95a8df4457e19d1b2d4a337d6226a94a4243aa447a370d4ad0360bb43b69a1832923c90ae6723ec80d3557658a2c25d2889fa2ae57818abb049bba4759fa7db2e1ae1)))
+(k 7 14 0x659dc7c91616e062327cd6d4f3bafc3e43e13226612571da2bad53b456875fcac458ed2f53633bbc8d9463bc67116bf1da47e9c7e5ac7d856e52cb7cb7c11ef91d847bedde81a56af16a84a02818f54349b40cc17688f40c9b0e69eb2ccd2744cab6df28d1b7cafcae5cc5a9fa23d5eef0f9c98b11f91e8dafd0f37)))
+(br 119
+(br 118
+(k 6 9 0x1f66a9bf214b41fa6e37ca78fc244b62227b578e8d519c98a6edf1ee430313653854c850914e4bb163a212b55690e2c6731b)
+(k 7 11 0x4ac9ec0c71c6d39206b120659e1275a6640c88c85334fcfd1199e939242fd1724a54e338fe575714e7da3edf58c14bd8fd446ae74909444df7d8a526757223378dbe441490c0d2e1d240e428dc45299b8fd092c44cf2b18a71c0d33ab921257971111f98f94d5c4753986c6d4ed5))
+(br 143
+(k 6 11 0x1874dc38d1b2b8e346d2eaf07d9bc8298f6a997874b838ef6579bb7c404ae3841a36727c25012ce33cadd61c32127e709aa84a56a97d9caa71963d57ad7)
+(br 111
+(k 7 11 0x3b603212422c5f28095c0bee631ef93b69e2fee31aa2a5da749ca3b5f34f539019be1c3b9ae2448ac74d527a80be66efb15f55e9e2227692e6e27b056b94e3a49ebe4d510e5fbb480993446bf374d9151ae90d3c6bcddf646d1914e43d3c90a3266d5c4b9f257d2256cddc703)
+(k 6 8 0x17b25617c58c06361aa9115f012b6222124265656d5ddb031d22bd113f492a3df221a6f14e8f709151035ec448191e8a9fb4f0575191e76cfdf6d7))))))))))
+(br 133
+(br 67
+(br 95
+(br 82
+(br 89
+(k 5 9 0x19cd706b3f874c0d52132e11272662247be5224d13238c8f489e21e4febd0a9265da6a9e285)
+(br 94
+(k 7 13 0x11737ced1324acc265a37090e1425da85033cddda7a8491e444915f2b5145909320fa71b7d0719c44c6c8f7c9ea75aa47a9c61968d9316fb8d0d10335a3df29122e264df4187520c849326b488850ce992ba3e85d41b7e56f1)
+(br 84
+(k 5 7 0xdf4ad0f19c43c6776a14f5097bb53212c7696c85748749c65b35dbe1ae3703)
+(k 7 14 0xcb1c28520e9137c4192b2d9da658e1429e2452064450311e912682740c3d5326a91e4d0ea22ee148a06853592713aa3c5c2f8a69119c484ae33cad9646c6a9be14c48a648537c273f25e429e225af96f8df65cac84a424884cbe4a2bc4df968593a50b172deb584ca4433cad0f97893d552b659314adbe47a362c5af032da043c5be4c9aa3d85d3548f22e58cb430bd48ba063f656cb4892e95))))
+(br 88
+(br 101
+(k 5 7 0xa71e4c1117808e34dd4f95c4c4a83bbc62614ef13a5179386ac0480ba60691)
+(br 129
+(k 5 7 0x14f19c6ac6c74cbc12e563f52f8784b3a46b6f9aab9095dadd2d7)
+(br 136
+(k 5 9 0x10105322c815abe4908df3c5227eae44c89d3c5f2275a2869671321a435162d57a59bac2d532d7)
+(k 7 13 0x24f1b15246e4e78ba445de2d51be7588b748eb37dda3552948489b7d0d788f11da789ec3a64e78c6c78893bc4f9489aedf3bcec4c8c1789aa7e86f709be6b897274df355da5c8eb2a4899be769fa950b97c9163552a992d8f11278da6470bf4276266bb7cef2d17337d2a1e307548814d5aa929da194a2b8c5c922f104778bb532bd))))
+(br 94
+(k 7 11 0xf92626bbb49127e7c9037a9db01212385aa3c4914b81d6b5424d7010d743e6e47bb4e31478dbc532b31c67688f122e3151425da4d4ed78cbd321325b1314c98a91109428c526e8b9ad3244c0475b5e36404f9202f13d60e35c449725abe448889a8e911758a9abc5bea9)
+(br 112
+(k 7 10 0x16e023bbe49512224f1b354418c26bbb4e34c8592652ab321a265a220cb54098210b494a8851821fea70714d0f458669a29119a9530596a711e2648f76a0223c4ca4a8286d3b5d2772120ee6b38e027892b35dda85a490111ed120e92be49ba0e60cfdeaa9)
+(k 7 13 0xeb4bcdf06d608e323e1e4bacc849ea25687c25be1eb0f1f345979513464a7489d6baa4cb040c25013a68a5b459c3d011d2d74c66eb51167c91e24ef98993110981c044b50193a06f94c9722043e4b611148be572849dc42a543a522cb0c18497274a0e429e28b09193bd54e3144090f7aa542d67616b0120c76c3c6784893b8ced7aa6566d5)))))
+(br 89
+(br 135
+(k 7 12 0x2e4a726281ba45c8a753d0afd10a39c448f28d1b16a1ce36548c526e8482b8da9c97b5d32ed08da8622445326089b8c1cde5ea321262a64b7a52c17baf42e532749820ad1b1723ba8cc1539312644c946b93a4c17bac44ae12948813ac1a5f27dae501304a59d87c9fab91f3098882d4a97cae5424449fb0441aa5ead5)
+(br 107
+(k 7 10 0x588bd29d84748caa5102f52060f2e16584d7686d18303588b5292a52c4bd1fac1058d24a639b2cff4f1ee65a422d52d3f5111eef570839a64849294c984508cb7c9ea759d57a484425115aa2b372228ca131b132a97685ebdce93b486a428db2c7bbad632f)
+(k 7 11 0x2840a6cb214be214fe910f1a78cd7ca4f2b20c70c0429aae588bd0fee1609030fee1748588f5036bd608a12c5fa5f053708435e94a7f0ce163532fb2e9e33450856a52ca2d5d24c93751606e1182f52124892938582bd1223b6125754acb978e9494cb05e74cfcad89e3844f2123fa6b6b0ca51b44a59bcbc348617a8a901b70984c5488308535ea8c4890aa53aa3e8ef7)))
+(br 83
+(br 88
+(br 101
+(k 6 9 0x11720e7b9e32b26e8db5d270e641cea0de7720527488cd8091540cf96bd3c988fd0e6f93459a3364e46daedf)
+(k 7 12 0x45922b909eb52a44544f458939dd223f92188a1ed50c5334733b9a221e5b0912d8d6b936837b35524aa643ad024588b8891b38d2f43e06c10e52f8c227f0717266c3cee1dc5c8f966c3e22a318a3e439b95724059a1a44892a731724d4533b92c2e516810eeed35ca59d9231255cbe47eb445a93f80b94d7356220dc2b0fd3953254a026b96c4ca7e6b22e06df))
+(br 106
+(br 92
+(k 7 10 0x1bf3f22e3b911117213ad1c9793f3e64e1f2df3de420e6851de2e911ee22cb5c1c5b9f8f7102739787bc34a93ec849fa20642f912f485f3116fcac55ce64ed1630247c9c2d5424ad3188b7c20662889459ea32857c9052b69ba569a9f73b1477c9f6a110a36bd5530f)
+(k 7 12 0x87a0487a85010d2405098ba1a196e9426429105d9092120dd605193c850948aa41a52222c49cde225be913b8da45d0d4051913f939094294a4794265be5021dc9fa0c8f3163693b41c3cdf54ad48b88f5490f4fc911c284cad0a116915090f4362243c1073f87aa5eac1))
+(br 112
+(k 7 11 0x48497a0c1fa594450b2b1fa81a42d728a22e857ea2a0ac8f81a423a442c95530f1524bd032e81fcfc4c52b29c3c7e92b2f0de97c1d0a51c549197c93768c3d464550f21e4f40cd747ad442a2e4fe8e2047bcc5674365621454cbd0323dae4c4a4c5c29cad1111e41c0e1ec1)
+(k 6 10 0xa291f090ee911093d6064255243cf568b04889174356a04945b7c9923c4e90f205fa45c61285ca78a14574e52787d197174083aa1516b515940b15f2a5))))
+(br 81
+(br 111
+(k 7 11 0x418eed520e2a5da405aab50ea395c63ec888eaf91ddaab908971827ae5f62d4a3ae4c53962220417e0e71b94d15093b223013ed130a2ad62671b94ee3343bbe596b112123d724c490c4c8a9e2b90fb53d7284a7f47418a946451d526abc4458eef9425223554553ce38783c5c64a5217da46b907755d2378c4c3ec25cabd)
+(k 6 10 0x32c44cee658bd0f15e9d51f472de23c85142b9405c222ca1589964fc65a5c13cea1e24f0d80b7d8ce8f5ec1c159aa5e92926b25484d14bdf70f))
+(br 75
+(br 111
+(k 7 10 0x3b4c502ccac71b954ab90d77c86b935ca2048b348e38192a3f48bb34b94441c4fd90b94f940d42b118a7c945768ed4c5110ed3de56a565895a9435916b920d317d88b8393f45c8b917551571426b22ccb78a9f2b899532951b2a43f9f64588b7bae5aebd)
+(k 7 10 0x14f4bc3f8a12f46b17207e1f58a0e5f2b1179794acb08b528a1549c233472ae497a1b1122e2e74f62838b948b66a856226420c6ac84bf4f1721076727848b84a58b9d72f099ab83f41cfd7b071962e67fb7839ac460af4418cb909d67e93e5e81916d7))
+(k 5 7 0xd713c4c9eea51135e9097b8c128501142ed6b9f2b5))))))
+(br 55
+(br 88
+(br 83
+(br 101
+(k 6 11 0x1e495a2e3c92b39811c0c1fd2af18f946252a29cce387b8426424ca4e3468e320a7314cad44b340a6776694a708fd2335d4a8139ce061f278d55529129e2342da56521cc8bbb6362361ad7)
+(br 129
+(k 6 8 0x60acc918e39796e9e2312f1584cb8cb647d1b35c9c5acb574932d710f339574bc80c6d821b42db055a1fb4546c60b8cb335d3273)
+(k 7 11 0xd1146b927e5f9ee494e9354a393a4443eae2fe367b90f518e91d6c11229525cb32a4599295492a9934cec575da0b554c9dd2244e98d8e9202c121a334d307758eb35476922c19091b2e45aba4eb7293b1ca59a7eeb384394ad4bae486b35fa4650d39460a3a5cc5c66a3b291aa22582e10eb5492a72a65e31f)))
+(br 75
+(k 6 9 0x2528bae444972812a44cacc132e5202ad668e32765317c6b5c905599a4719af030f63de3a45d1f2f644b7cf76687b29e8b07edf20e6fc5c6b5c91f1727b6b96677)
+(k 7 12 0x87932f91524ea06e93aced09393e3e44c8f9a2992048f972913b88d1dd96334fea3034a64f63f92a41c52aa44a952434969fa952a5226915224b272a6fe7716b14b2f489af031ee3388ea44e18bb2d0609e7b1be2747bae4ef3b24a6aa2e2b5be75cb4a786793c0c75c1d16bf)))
+(br 106
+(br 95
+(k 7 12 0x2cc125325395a690c17a92b106b32d6127d25a598cb2d45ac5d2b23e38d0193acd3212a7f0968b28d5ae104b64ef909d93c0d3206e45c5c95081789017492b49e13035681eb2744cee990ee96c850d5188ba04515ea65be54e910f728d02434e9458910754c91f2d7c96f7aae448441c5d223c823e074d1e232df2e119641c5d0247cf52072745d66a5)
+(br 83
+(k 7 12 0x1734f0a3314b59fbdc408829ef4f8b840ae4c18391751e5e4648bc750125f0d1724258a35cac4661e95aceae8510f54a124acb31ee59a0582f50eb3f4909d235c5d022444265621502c14a9312048790f4cb0470a423a46b28d02b92d5523f4525830949c425eab9484f11fa78b8487899518e1a3bad671f0a52d50210f4bd6656c25322b4849c3173e5220c510a4440bd478b8552cb)
+(k 6 9 0xf90b5a38a95197256a1e8f18a3dc7cbed72df07329e4b22e8293291548fb153075687ba45070fb54ab57297)))
+(br 82
+(br 112
+(k 6 10 0x8329c71b44838fd4854e2752e78952b9048a554e6bb2c5a89d8186bb2c9923d4eb31324796a2051f2d8b5236f93c4a97a847b4486a8c35912a94294745d96bf)
+(br 124
+(k 7 12 0x2d4899476f9477ba8c4a5ae35c852433b3d57297079818789ca853d5723f50723d6a092811a240e5eb565a9c428854bd72658e92748793a85109879fa993c48f53acc2a62e83927495954150d45c4ca0e4f45b8bd55221073b22ecb2cc93bd68e49c819be65a0cb395881a0c54a3daebf)
+(k 6 9 0x73488496296aa712ea93c454842b44e953acc5196623c51c844ed0a81ba55220ca323ce349e1227451cbccb689174ec8b87f53cbde2bf)))
+(br 112
+(br 70
+(k 7 11 0xa91eead097c1d5acb12a8195278868a1449cee9d3c42164a27e8574a0ea925d72a728c7e8e940d823a447d52cb23d4eb30c210ab953885518fd11660c9c48a155a4fcf513b869274fd1eed0d613d4633a9c892527abdc33b2d52bf)
+(k 7 13 0x7d5495a9728a789611ee82c5c51cea24f2ba29037191e9505b95a7e8791e819aea9608fd1faf922ad15ca9c549724bd1b5a94528b171e2fd35d4eb30fe5a8489e2a722e2e32c92a36b528eb929df228da229c3594e7aa0ef146c459228f18552204e33c515182808eb2735d66bf))
+(k 6 10 0x15a971be8f15a204cb488a97a9d61a3271ef0920aeb04d84a6243da2f560a9c54a5e4bc80b05ea27460a8d2b12f41a3a479d292aa4fabf1d24e9965a89ac6d09599f2d7)))))
+(br 43
+(br 94
+(br 95
+(br 81
+(k 7 10 0x4cced27e99a6e768993b448acc6f9eb3f25ddc37e8eb38e3454f19ba1213347385da4dd5b7bcec1d4ee25d6648448be68e838f73b4df3e67f13166405a220e1220d6a3b925425721ee62c2522237093c4ed1db1140532eb)
+(br 75
+(k 6 9 0x474e141c97917659176f8911e2df32c65bd497770ea789ea44490b2dda7b9bf3b2f612e2e47a7e0772f59997131018d89951cb39784f2660eeb)
+(k 7 14 0x4242947b8491aad1ee5a8b5244f73da64789ea40483a4471b7d5215284bb4a3be4848f96fa0e9152871a95092e46fa452b41c87a5e659eb3b27e3e4f18ba0f132d6b387f83bac3b56a54b5d328309e9f9663c4df48a120dc5b14c7709e87d1cdf21e56bde7609eb5425032e4f9202205377b9134bdda29aa5ae8f)))
+(br 75
+(k 7 12 0x304911f6899ab3f1728488fa3cbc3588b0a3c7cfc78a431f30413ece72cbd01939454acabcfd213944bde317898b9106a923ead28dd7072122773f7d8a93ece50b990a5ef128e3e0b998a3b9f23e425973b0b92fbde568391f22e95bdc95bb476a0e3dd1620c6b9f8a51525f41cb995bc626df)
+(k 7 10 0x18a1a4d6d72d4a11a235d521ad6aa50ed90a263c87b2465e40ca53f91615a7f32c44e8e17d5a8f7bacc97913838b94bc5697c84a4a97a450f1f638516117274096a27f1349cf152c1d1e51c13ce23aa3c424f92a51655c86c9cf73ba449392744d0754de249d137b93f7dae5bea3)))
+(br 82
+(br 95
+(br 89
+(k 5 7 0x19c6b9093e5227f1aa8b9ae7ba0ca38913c49a7b13b9b8f1a39d68f)
+(br 84
+(k 6 10 0x5128c84ac26892b78a64264a29e2df41c5c979d26fa3620d2b43ca335d3219d0f35e524b5031aedf276a2b2c6f996978bbe4a993b35d1e4bcd73dd1741ccb4192ee1)
+(k 7 12 0x21475a3c92a224450a8b947659558385f6fa0ca3a1e8482dc3df213ddaa30b57aa124b4f1768f11e276b861a4ac669d49fa5689a6547226e11462d8973dd073b242d77c86b0d26f87925c9d65a0e2e0ce65a0c2762e4b92c6b35e0681)))
+(k 7 13 0x1beb50f93d4215f307479071da4a5f265a3dbea30f7268f96588f1528e9cb071fa4ad077cb7d729735c3588522f2f20ee15a95a05f37cf27495a73121279d2831962b50a4e92220ea123d6a6b4086b204204e63591eb57286b20e90cfc5a8abad4b97493d47c3ccd2063a572df2b516a715a51d0347891067709aa47c7d4e2642f0839797c1edc27f22daeb3))
+(br 106
+(br 95
+(k 6 11 0x2742e5463d54ef9172244b9384a344df2819dc2e48bced063e4cb1229da0d3f3d54e184a75693a2e45a8775c87748be5468115a5193a1b4919f43d496e12d532b3)
+(k 7 13 0x1c6f95c82dae42b626773d4fb7ba8c4891d6095a20ea903f2455251a057297060aa4d62a5d20ee910857c9211acf55492e1ace943d16b932d1a2d495ae451a2a76907789be84aa470851c3c93b7d7262be4708ee3861e4ec776f826b8495c363e509972120e1ae3e0d6b949e5e65890ae4ad74c5d02a70ba23475973210b940a8e3e554f545e5eb3))
+(br 112
+(br 70
+(k 7 10 0x107182cb0850a683ba43c9a28f09e2d9af2f5ca9ca323a5095a7a92f0d61d51f1f538cb1fb2f6bacc5c8cd3e5465688f0fead244a3335153d5661da8311e328ed929a47ba36479dc518f638d068520287b2c9fa368abd552bf)
+(k 7 10 0x2e48b9969711d20c8f2068b8f56ba05821cc39cbca35ca9c3f5175391b2b2fd4bdae2041dcf593a26f747acc568b9096b57c8b909e3b99aa36887b9d66b2568bb8c43c9675a9c84a2a609d292bb55212d1b091269af111064b9a4f713b8f9aef511b9f9fa23dee789dd66bf))
+(k 6 12 0xc132c40a120eee94f52f5489dcf493cbd8256a9c8b28c51a5e1968f7b8672a5aeb322e3046d599093ac8525ef53c5526583ad66c12126888f809e2a92b4b53487b0e954a0c8f3e5aebf)))))
+(br 95
+(br 94
+(br 163
+(k 7 13 0x2a44cad4f123a4761242513549627d09993883a04d57b90124f09345ea25c11e4ee324ed50b393a3df218a569dc8395a88a2c8f0d6a90c2b378a445a9ee5261290a362a5370971b7c9c60d7531d4b378a26a50fe244a97c92710635a5c7778ae433921444f146d2e54d46222a33c4b9224ee2e493c445488f0745bac1bf5340827a5e363d4f94251e2c444a2d72d7)
+(br 151
+(k 5 8 0x913ac4b9ea7ca136343c1b52ed70ce35df2428feb3)
+(br 187
+(k 6 9 0x48bd4b59359bbc47abdcb92ce338a9478ed2952ecb21a44d2e7b9ae84b7c03cd7879313d4f14250193851c5476c252d11676a12f19bc4409ece0eea6122b12b4589a29989d1707)
+(k 7 10 0xf526ef735c9bc05071c6525ee15ab131516598f53dc6fdad07a9a04839017a9193ad1335dee3d448a2cb33ade3352a624ea992bb4889be58448c44eb9b8f13ae0e3ac3bc4dee1331141d1b23cb96b90f23e9718a12e363acf59285f25e23372366fb5c868d76fbdc75ac6adc1c4f8f))))
+(br 82
+(k 6 11 0x12f530d26593cf509e658e13b61a41cdf09e8286b93e77471af2f7c90a8111e32d2e2c4f709e67418f787a3aa909e28e4f4191e33b447c9ea1d44d3d4a3bc4853392d484b5215ae4b5eeb3)
+(br 88
+(k 7 10 0x23ae10f2d7234950fa1347c9dd32910fa264ce2f9ae254ee3c84a99c928f94c9dd22831c6569aa0ea70a4433bac3457299968f1354b926e9385344dee3f9d878a46228b1da2e5165488b4a9f23f41fb843a95290a1a913ba5e97)
+(k 7 10 0x1dc8ea1eb318231552689a45ab5cb7a4e35c7e41da2205f23447a8eea906b54a5c45ab40fceeb335d1ae1102258898fcb92223b9025cc848789d9de8ef95182c9728b5687512733c244d5327c9e2f509513b8566d5))))
+(br 75
+(br 111
+(k 7 11 0xfc5489dbe54ab93041ca4d3883b0fc71c0c8b5c853572e53e5424a91f2e4669726b9ca3f3bac453df6314ed1f672a84a384883244a9394f152a0e0ec3f12d78c7c29a9efb5c88ea2c1f9de261f2b94a47b9da729f22e52990a8472a95aebd)
+(k 7 10 0x2b5771af071f60fe0e2e4b10ad84af5af4f2125289d5c95a6082ea84ed294a95e8a132cc11f2b923656a221e34783945245eebdb7a3c484b1384ee06eb93ae8e40cb118ae511b589215088da86125c982bd6bc7c5c9ee242bd2e5ae3e452af426562284993ad7a4f0d7589ca11ee535ceb5e8e123eb10fe94a1a1b572bd1dc1ece49e072f))
+(br 71
+(k 6 8 0x12f29e3f12d39a9e1f68e89bb41b55a494fe4caf47681bacc4c8e95ab54398b32a522bd25e4668e27a95ee0d60bd03508f952af5aecb)
+(k 7 13 0x2f451e0e0beb10e51d5622a57b8f1525c82c9f493a26913957a668fceedf292162529ce1e196b10cebd51c474cea5a78bd2c48da42ed11b5e81fa75630f122244b12848b2057a4bc4ddeebd12f9abb4f9236b14c94a671199785ca848d95a9120a7ca764a32dda4597cac8e97690921ef7122f55e8a1245c27c9fdaeb3)))))))
+(br 139
+(br 67
+(br 106
+(br 128
+(k 7 10 0xb5ac42fa62b54dbdc6090d5a92edf1ee1be4e20eb570a1e17342d5c7ba366f1fe12a71f245927819965e878c4c49e26e310737b856238c93c0d661fb2b236e321f3b52d4ebf14e2d8539bced51e3659887a9e5637c5154b5ac1d133b4d626a59c0c28e6b819dd96af)
+(br 163
+(br 101
+(k 4 7 0x4bafc5bcdea71fa9c9f20e9589ae068a966af)
+(br 95
+(k 6 9 0x41c1c2f183857b7df34b38c5ec58bc52d4560e2c43ca94af245bf2b21e3e5be71cec7c8e14260e14a5b719671b)
+(k 7 14 0x1be6b0b96fa0c7f0b7bdcde0aef73f8bd0c17b9fa3f56a672de1f8b92f5152760b3accf7f29e5ac1dde0679dae48cc244ecc5076fa6c1fdf63ed0918aeb20d454ae0e71a9e5ac88c1d27778fd46e1ea70de8796b034c85158287f7d96a6743ddeb30a7628c520e4b18aeb41862942eb37c7ca4e95bbce10775ac1cd6a78a73b475b1566af)))
+(br 135
+(k 6 10 0x1d6af0fe71afd0317f3b3eca98531fa7bcbc4beae88cf515958aba56f726e95a9eed2325ce6290cf6764f53b18b117d91122284a42ed2627da23292227ecf636a7)
+(br 149
+(k 7 12 0xa93bc2f5621d73962abc93982989f23ae221c27cd154f4c488a96eb4265215e88bbce11de65bae2aa72123e57e4b5de829f6e3276588ef5e982276abcbc1c294d5e9e55dbf8b4d8fd0fc531312d50a2d54262cbd4e29c5ac2596f7)
+(br 156
+(k 7 12 0xeb222ef172fb32c779be37cb37e9f2819f73d1662234b46dde2d5f71511b306cb2cd5e6fbb4608c12e49177b8c5c90d8d894a7a75244ed758ef2e5c61d71b293274eccb7da9c608b97d85b4bca59d94b3ac2a572fb4b8a92e428572671d4494cebd4d875116b12f596f7)
+(k 6 11 0x75a76f70b675b8d4f41c7bbec3ad4e578ee224e91d290c44ed3e67a3e4c1424529729712d7cafdc644497bc4f9485091f6385fa949f29d8fd4854f3d296849d681bb4102bf37df2779f675b8d0755))))))
+(br 88
+(br 101
+(k 7 12 0xcd1169114e205364893af710509f1b0e6fd4854e7b84f40c27b5c489394a536f7a79bc16c919ca563349b14e488a739ce5ee29daf2f075718cedf206538d6a3880c84c14b50371afc7587c92522254749d67db844a54af90e94de067dbb6721fb079594b514b7a465728a94a1aa78086b1c2a2be4179373599446e065720c3845e3b495164d62da768eaf)
+(br 111
+(k 7 10 0xee5b0f920b07406962f6566b182668f95c907158c5236af2e4d6970d7514997c96b54c2b8d92744d164ace39d837abd0310148a572717b313b496a06d735afcaa903a29053172b46e625ac889f3536ba2644c40a374728ef71524c5ca80b8e769b)
+(br 96
+(k 6 12 0x29cbf0e35f9de414e153a2c95a0a709033854e5b2f440840bb6223bd053dced59bac5ea76889531da2f808ef43ceb3dc98c0c7741c7592ebd41878af5371c277b8cce22aef10f5ebad033c5ae9b)
+(br 76
+(br 118
+(k 5 10 0x12f22a0fc792451532cdc2d95e9d17e88b8c4bd255fbc426d522bcd75e9015a9c31b)
+(br 136
+(k 6 9 0xc5394229ca6289c5fad424572669cb050bf3bd6a5c88dbae2a26d29729554a4e578af4489ca8797ee3)
+(br 145
+(k 6 8 0x7787cc94a63dd7b7f14e5f9c75706735d362f55e4b57f0720a7c8f9539c238c80af5035f8ef41d5f1b)
+(k 7 12 0x11540426c6b5c8bd8dc1481a3657b8457a0605346e76772bc959367d95e336374d7c9492bce31731b0b913a719a6762e636336062e55f6b829294045cc5423a7280bc473122e33dd7a6f1426ba5a5f89157a1e3c5ee718fd8089d1d27d9fab93dc81a369db8d01828eb3ed1b019d3e0ef1404e33dd7b35))))
+(k 7 11 0x314cd385032a64362213c7f2048896aef5eaae9b0f96b9c2bf0f9434d628a6b39abc969477785ca85ee1f26b20cb9578690b94ba8482c4503222bf039cacd6295f675abce2fd18a0d770ad5361cab94b88daa48b1fd7e2e4a52d55e3b47e94e7b922b9236bf17e9d9f676abca64444ad2eb91c24a56a9b0a695a7675abccee9)))))
+(br 94
+(br 113
+(k 6 10 0x13d262df48be4e10b6265f2f143c979033c53240cf113d48be4836fa02a91326092f3adee5fa36b325e879963c4670cf2f07f758cf0746dde9b)
+(br 123
+(k 6 9 0x21aeb25c808ce9b2567d8670feb94d8a99df2f25f0f59a029925617e26df0a5c35139c8869cc3ae5eb326e561be02cb)
+(br 118
+(k 6 10 0x16d0f296215af1b32c579ae89b7c578576b83a9829b3acfe32c57b7c9b9de899f6958ccd72f1a24894b28b252772f3c5571f64e5df1b4c8af46d2b12b52afc4cb5dbe12edf35d96f9)
+(k 7 12 0x2a49911b172b34a4a184a1aef05788bec8495226e0e17f478d99690be45487183825cd70720cb3a3bc42cde2549423ad32212a10e51ad5e5aa64a92362db04e1448730d6af3c475acc4246bb048393236ae5de505e281a6cff1513243dca4f426e1e992fe363942bde31316a5fb5ce1838b56598301))))
+(br 112
+(br 101
+(k 6 9 0x3f476c0ceb10353acc7e9093b5c680afc9592b0cb3d1fa254fb3aca54e14f3951dda284cd809151a2fd3b4e90d19cbec68c053aaf)
+(br 87
+(k 6 8 0xed52e06b32fc2030f53cac16435cf54e2132b0d71b8089528f1b52e2a275d70710a9e8a71adda11b6b46e02fb)
+(k 7 13 0x17cab9cc22aae4ae5e3a52f83a143ddd21950a1d2a7839322a6369b1d243ca95093117c4f1027f42a063b94f20d074b91120e4cc0c4583ee5e9b8783ddfb29456566ba154eb9081b5c33a06f74d9073b878a1e4c5ef2b52c8888b4fea6a0baca5a0f0353b04898fb2654e25e671dc9683aae54281ba4a9a65ee22281a9d8245636b31fa788f18a884c3dda3a51b29288bf60210d78b04609e285405c6bf)))
+(br 118
+(br 76
+(k 7 12 0xa91d64db0438d52bf0d677a1e7b94eb305965abc1b4ae35a22b506121ec132d66548e343cd737d115f95e8d122548f70c998e1265a9d822a56a14a83424d75f8cb5786ba066b21ea73ec95bdc4e6067b9ae5714ae359cbc21ed15992512b2d95ea532d7e16ca92130f6291b28e46cd665abcdf1296f996bf3dd6af9)
+(k 6 9 0x2bcbf344245d26f8b365ddc508af2723bcaeb5749a22770f35d7e1a2831ef2b35c9165cbc29c46ccee937d6a16c4d89e924b6df5f98a4243c9a3391ef2b51c5995e9135d96f9))
+(k 7 14 0x593445b214879d221f2b25efd0eb1b3950a4ad9655c2e6223355e81a646890944450bf57257a1462e57073ec2be06cb9ea9c8d8a7508fd0ae71578a742596c50ef4c8394feb9428976f884c4451d3b2db7d7e264a71114092a9165b8c3a65625cb33384c92c5b2569b9788b20dbe2d495acd96f7))))))
+(br 55
+(br 94
+(br 77
+(br 123
+(k 5 8 0x7f304d50b923a972b4a6354fb33dac7da76958ef3fcbc468d54352ecb)
+(br 113
+(k 4 5 0x41cf1304689f241d1b789827f)
+(k 7 12 0x3bcd71ae5f8fb405aa769821b0c52025d908d751dda3b497899de41ccb5f8fb226af25e75a0687b5cbf20e8dbbd62570970fa5f98a1b83838a62b13046777876c248ac34bfc0475c1daf3315280916488d711a78a44b522d3235c48abd5a2c45bd22af2a448bbdaa6b21e425ae23680b5cbf20a84bbc81bc532455036a8989d694a12ef608949de81ac462ae44891b72c04c115a3897980bc60e7f)))
+(br 75
+(k 7 10 0x1071ee771ee758768d91f276224bef77d9cc758e647d5a70879488ed0ad39bdd4acb2563bc2b6a8458d817a4425b841e48522abc9490aeb838ad4844bd5307658b1899c4d5258cad1b256af6f9ac569093c4f96f9de47dd63fa02b3)
+(k 7 11 0x4ca36ed11b3fbbc1ae89a65da62962718995cb7c6b83b4a84c9093e5be4051583cac23ae3488ed52b2d062b4b58fc819eecb0ad489ee3b4f754b7c8086b78c1d16bf1be20e6fac50112f3f8916fbc65641c3587f80be4a7bb63623f090713f91541c1dd6264568ad3b9ac494ce83c7df6af)))
+(br 88
+(br 87
+(br 101
+(k 6 9 0x6d2a4591523ec4d8a94495df329105749fa8390f0d7074adf2123537dc6c1dd5246a2a255fa00c3b6725b4899b0d09b748917e9d6d5)
+(k 7 12 0x22483a56f9254759368991b7d97e14ad12544a9d680c14869723353af9839c42fc7eae5c235c35c1c3597f1b7c9154a5f676a64898a98ee0e3f4b5cad134d8b62d5d6818b97d8275c2b52fca93b636e90362fcd78da764cc9b95a268fb7c8386fa550f958368d45a9dd360ea9575972d5))
+(br 101
+(k 7 13 0xa513241b5c399ee308d58187b9be81a4516bf0364ac617ba061f24aea6811cc819531e60a2442fcc5f2e36f8a910286be5476ba6c609521d68107a3390f2b460915026d4d8709aec12a52a07382b348fb849b3a487a7aeb21ed71d69dbed1222ae1414248ae7190d345364086743dd63e5ae79469331cce312a1ce06ed0f7869c69083ad35024753b2f2a58dbe43edc274a6280b5522a7)
+(br 77
+(k 7 12 0x55c6ac850f0c125daa7c9c26bc6cf70fb2370f3bd4e43dae5f8b94bc977b90105e7b9c7056f89f9c63f1f2749df1b3dca29da5fe664c4ed7bb7cef3b0b9838689fcbf7b8f70cefd0cd3a8cef96f8f941daf2d1072732fbd876d3c6ba8f079183e54e315bf1d14fbd9f68dcc460b5ea68989f9c6568e360a9cd70ed3e5c689b7e7703)
+(br 83
+(k 7 10 0xfc5341c53d274899b1b2ee3351d838abbdc12e4d39c1e563dcc12528c85370bf4cd0e119c1dd71f1d67d839c14e91d68da023b0e61dbecd21da7d8acee1db1b07760c346691b60b8cb73b166a79071c678cbdf649456a9460c74d73363703)
+(k 7 10 0x4ed82d710f9588b9da366bb7cfb0d61ad0646cfe12b968919d8fd031f240d22df41d16bf276759077d8e341c7d9671f0e3399673b3487db84a58191f2e51b0fb669c246d722b0b938e0eab9be8b226939acee97)))))
+(br 106
+(br 87
+(k 6 9 0x950e29d29c4b9e23ad22c509d5f8f9628b3316567891f12a78b15d6384e91d2a965a344e8e965884a9df2474f97690747de22cc81afc59a8a8ab2e0299)
+(br 83
+(k 7 13 0x9e94f7bcacfb1824897f1b2d47b883408a99fbac489c6808ef49c979faf795840ac6b92cdf626440c14f77594f41d0110f609096296a1ee6b5c94a59cac3a5de8388182baeae851fab195d20f631e35702dc25fa948b94254af7958e92e69e9d357555210b7632cdd71f10216675a15322cc87bacad5496a2fc10aa4e1404fd14a5a98a5fc2522cb)
+(k 7 10 0x8d294b92061ad4795b7c2e65a38cb513214a69304ff2d779092cc1fa695c87bb155260cb5be9b077408ce2049b4889b19d824e44db7d66132f7568851dce3030a965af707731966758d71f5ca5c10a7f8d91d54c3b8df5a862a454a5993b2b418aba642765a81996912cd1640d01106a525ab32e536bf)))
+(br 112
+(br 70
+(k 7 10 0x25eb591f152c183a5c42952274a9276e91e4b58412a51541a1572a70e31f6cb538cb81acc9594e719165993614f5765a36bf09d7da364bc9d3a441e67054f474c55723e57e2531f1530114a43552a73b596af)
+(k 7 16 0x47c44abce329cf7054b2d127b9fa4e9142157e19c85538952fcb35792e122af1daa72a4e365cbc388af27a8792e48b2c85538cb719eef90b95693616c549632c6979fa334aa0a40882cbd3ac109d9d86b2050ab95396a1577bae47ba3ef114e65b8d7e2e47d96c713e43bc0466907359f69d578d727460972659e2a70eb53b8d6699))
+(br 118
+(k 7 12 0xe92cc9b045cec9b6fb14d11364255a0968306938a6dbebf15a46dd215a91408b52fcaf15e911c5f225c57a45a2cb1a225c918483a502a962865873828f78e8ae0c7094749b97a9d821dc40dc6df3dd6a4eccb0c664e7665a0c8b2523e478c0eee9b5f860c24abafc6594ea513b6fa6c4aa1eeb1095aa36d759851602b52fc46d6675a1e48b4459bc55e99)
+(k 7 12 0x38cbf0957197e2629b25dee274a72d4bf2cc53b1676690a73c58a5a8f75f8b32fca771c0c599c6132d120a7b8d67eae4b553a144486b689227892b2fc95cf4fb4e8831d2fb19d8aaf2a657881102b3242c50e62cc812496a729fb295390d2d44d90648afdee3dc48afdc6cb))))))
+(br 88
+(br 87
+(br 101
+(k 6 9 0x1fa447c8ed4a84a99cd7469cc14e274687caa52a768a2bb53a35492a02ed3e50d489dc41d1f6aa1a40c8fbad3a83)
+(k 7 12 0x1de674bc768951db7c354ee539064150f14f2f1f22e5ca3be2a2447f788cd4d470d1dfb072663bb7c772b0d57785fa64d52449d839be3e41fc0c6691d6a9064ec1c768f93b4eedfa59ac3585cdd30f5390f7691d23a14f477c8ec5cb846a9ae0e48c9dccc83a1a88b54245f2ed7790d40d0541daf1b23e8384f52ad51aa4c9cab93f8fd41c6aae52eeb))
+(br 75
+(br 117
+(k 5 6 0x1f97c1fc88e3e5f070699d844942b96abbc689ee22507106c56a9db1f)
+(k 7 12 0x998e98fa8f0738c2e5aa0eb117cb7cafa5e1a4ed2fa4e40c6697c6fa0f1338527a59ac7188317ee31caef298cd2951133820542b9444cd3850383911276a544dbe8b26e40676538df8387740e9e93893c44284be53e763b779c31b1663f4912f9494ec3b8d550bdca653c9fa9e368f87f30f1f06948a3e355fa90a9c669aa60a4253dfaf7978d525e17d1fa7ae44454982b34474ee5085d81b860efb))
+(br 83
+(br 101
+(k 6 8 0x8b0e6a51aa3ba44708709ccea1cdae4f1c61ae489ce5e5fc9c4092a6713b2f86abece3938d51aa3ee42a529e9db85164e4cd0bae11f2949ee7da946ac44e70f)
+(k 7 11 0x5b1aa91a4f1b122fb1d21fdaa2d4fd0fe2fb84d7336e6a120ea58d51cdf633c7c3fa963996b1324bd5a737d9ae2947d9cc3fb5d278dc0c6a85f3e59a4557221f2b1df1b52e4e30482a65af1122a0567719b0f8d8174c12b49939cbdf602377c6c3bc466ba0c1aa892665e732d82bade532428899c5f4fd0f1cd173b))
+(k 7 11 0x1da8896443d9696b84889114eae42fa22818b63848b9d8d52d4a91fd4a3b8a91122d8f22a5274ea95966ba0cb591f32dae2760f27d4c8cd2e53a1ac82c451f48b7cee2b448b7c778cd358b67d9d69d0ce2fe5a950ce6ba84feb3))))
+(br 106
+(br 87
+(k 7 9 0xb527477a9c5fbb47694ecb1be297036596701074b2d3a3f93511b77ae415b2d4e13acb768951d321272b928a7594ef110577a1a65a458a8d0a7418fe4ed2b29d7e20ca7658a1256f12a45494253d3978a0c4a9093ca7a88a458aa5)
+(br 83
+(k 7 12 0x182ef1235cc6cb51c2fb2fc14afd245723ec90a056a1f23dd02b522a7d9fa95922b9b9a84415079587352dee1fa52ae4b57da9f1f087b04b57085acc5220e72b8489143e4f11116398a107dbdd02c1708e92641a502c10eeb54888320a5a88d7ebbc82bec2452b40a46f75c9391728b42450867448f740ad474a454b3b15a2d499848b322c40ad54a3143f2429397d22cb)
+(k 7 11 0x28450a949523e5c93b8994a4ab7c16a5ca0d322e5164ad3a13c628cb44a427909a2d9969d2147f52afc20c99548832cd825f8e15685d1d27dab4245c61432b3ac91628fe44a0572107031de184ce2050671ae4b1878c7496bf2b54a97)))
+(br 82
+(br 124
+(k 7 12 0x1ac5b0b73b16a4485f71b2c6f8fb25e6f96cfeb31331c71d13a3fa0ce51ad722653b38c9dbdd7e971de276a16292140d722e48dad4fb41cc51f68dc0cbf748731de87c44a140c8d9727f4c8b51ee1ce530f12abf65a9c2fc7f948cd13a94a64e927acb53853ced1b0e6cb768972a4a132c38bc58aaf)
+(k 7 10 0x1c6bf2cc8b0ce3a52ef708a59abc598b3748957e833bf440ba4ae2fc40dfab9468fb3f596a70b537ce93f848a648fb2cad0fe2cd326595b2f5385aba4df2b44890d418e6cb578a72bd114b874d4c298ef74c744b9093c51195b7c8488329d0f9d88fc26572f05741a3a5ab2d7eed))
+(br 112
+(k 7 13 0x1427bae48a89d7e9e21032f1fd820e6ad65a9c7b868bdcd78facc8b2d44de1e2e5ee4bc95c45c68f91f29e0e152a765afc359074e83f65707539963a4bf809d65991f0d6cb2cddaaf1ee41c56ae48facd2e0ba99932569e21f65527e8b1e49d7eae448b2ccd5393d15a8515b1f09756c449283b92ca69792f3b12a3a552cb5f8ad1431520e20d9643d0766a742659a5c8fd65a9c65bb55e8d)
+(k 6 12 0x9106590544d226bb7cee4b462c24eb4bacc608e63f84be7681b044de12c532d221fdaea722c4596a4743594ea93eafc5f87c9ddbe37c5a92e763a49ebbe36758d140453a44d73ad96af)))))))
+(br 67
+(br 145
+(br 112
+(br 123
+(k 7 12 0x4788583ad4959fa8391eb907e40cd6549d6c12fe41c589943ba75030c268a068f5a8e91e2f90ced120f032a57243c348ee9faa46bc0d821ac3ac1c1ae0e670ee54a3d015ea6c1630f4584dc3c74a0f0135d6a0fd8220eb92057aa322680a0617a532f6a31ae7e0fe848d78ad6d4b16d818e37a97b2b9786716a7540c52d22809ed1eb3)
+(br 107
+(k 5 8 0x78ac50107b55d662cd971320246dda7a9f30f23615374ad4c14d94e14eabd3d9703)
+(br 135
+(k 6 10 0x28c2027bada56424bd345c6af15e46cb5808772bd072f5621830d4ad11768af304f544486bf51b71afc7195741cf53e6b65fca9a8d2f16286a07074d95904b71cbc94c1e567591ea7)
+(k 7 12 0x24435878ace9165c0c1a516959371ea80ace361c70542465a1a4bc67246133749cab9577e91132e4f0175afc579a23f47e932196f19296a3c541959a2af589031d25e4d63e4a165cf4659361ac9b3b89e51cbf459d46593daa8f9868fb2b5382786b1f26357b2cb92f5c63f42c5a240d2b66abc8daf4939fabf26a4adfa52c9b818fd8dad60307))))
+(br 118
+(br 107
+(k 6 9 0x3a4bf21aa93c426dde5f8a4c250f549962fc573bcf759a64868bf3c6266f90d879ee21ab577ac45992f4c90d889136f87f142b38d8cb13242a6d1ebd)
+(br 135
+(k 7 12 0xaf1be50929485d2b53448d9a31124a888f974a12bf14a84877a6c7592f4da9d8226cef5a8ef579293e4e944501424e35f92f514a744c62a772942566990df40911226b39492537e1a304f94bd11478bba6caf718b33be36bd12b1d3134968a3ad254be1a889012bdc64ee36b1)
+(k 7 13 0x5aa42cb222978d19de36e30a91d73721303958c11962f53f75a072780afcc58f5424f928f034353f8da26306565fb7c609455983aacc919b8609d626212c109b9ae5eb326e56f71664a5464556a3e4d15784e97b5ed1c47ad4ea484979645f99e56415191d32118290a5b112627cc6d2b20a2f56658d0557ce522ef)))
+(br 94
+(br 124
+(k 7 11 0x15e1b4a347c1c2fc8f84c3c549e2ef1ae2fd1187a264e4f1778b534432973258391b21e83ae4d76fac446e4e4449cabe1e6b99646c81a3696a3d2183c0428a995f89946d2577835abe0e65857bbc8dc9d076fb8c24f2f4c833c949e972a2c1cd74d90927739404629e247c1d461d5bef7)
+(k 7 13 0x75c5460bbc578a983c045c9463bd1e2df2f18b25599bef721e5c9de83915688f56fb8c839c60e65ca3671a64cbae907688af6f89cbbe4ab1129838a3394f1778af1d6d74dc099789025c9fdea6bbbe2a0ff0f14223d324095ee509b6bbae021665fb94809aeeb37c9ba363065237d72395e249e2aef58860a6c7aa65072fc43c8aa5eeb49cf146d32af07ac6d2b57b7dc711))
+(br 124
+(br 82
+(k 7 12 0xb92fc5f8b2af35c9599610f59d6412ae429a566f996bf23e7aa704d599ae244b55f829b7d4e1c46b1255f9ec77a0edf28d5e15e66c1c40a36df65ac4929421f47b28d5e2059654b1418ce537d96959664bc8d92c7b32d7ee312b41c4290f33a6c96a8d7221468a6c5b40c915a9253f52f25a4bd398791e8511f035998af7)
+(br 101
+(k 5 7 0x1fa38c95bc55e3c59b071075794795b7c78a6e1e2a383a26d7)
+(k 7 10 0x37c9b2361be9981a9c5abbc8186b9ac9296b115f86bc0c689af114d8bf2441ad330353934928b5538f66b8fd226938e38da657e56c87a9c62bbc77b5d4612b539c6444d6b9129adb5dbe7716a2d5366b94e0ea6107d51a7572a11be3be761de41e8e339c72b258773bd0f38c83b7cbf8d8a1027ada2677122bf3d8e349c7ebbc4ca4b071229594783a4adf44cd6af)))
+(k 7 15 0x9135c9d2fca913a749fa8d9d614d4e719ee0e6a76f8f729cef37cbf1eee33bcec758a70ca4ebbeba688bf7191313b5fbbdbe92c443bd366b9471acf68d9be26d1b4ad7f0321e6fa0e2743e8d6b937d0d778eb0d6fd41cdf71abc579ae81a0e3f5becb)))))
+(br 151
+(br 118
+(br 135
+(br 89
+(k 6 10 0xd126ce314e266126b8a94dcac4a656102639b885719aaeb0d1719ee53bec8487ccde8e1cd4eb78b55496260c6c6bade2d4018553992d4f3b)
+(k 7 13 0xd72fc7d9839f8d71377bced362c46bcec54c6d4e7193c909678982df372bafcf71ae2b7372da9e762b69b9c6bf27f13759091eb3744ce38d894bdc384d55aa9df6632762be267d9c7030b64a42a4ae5bad8a9718bf0996b91135e6e6fd6c4a4812a53215dd286bdd36264a12a5031325fa14f5384d11ea84b054f2b))
+(br 107
+(k 7 11 0x254f944c52851bc491272ef5888554b14296228a834a22b186854a6612b52767596abf099848e9162cb7b9de2c47a9deb58dacc4b9292cdee242a12c59625647c250d4b62626d217d86309226542428da54a5c2d5de9b0c25a8eb48a1a90ace36bd)
+(br 149
+(k 7 12 0x15c86c0d1b2c4a398a58a6c9e8b588a9c122a2af4d6588a92c48d9aab54d850c24d54ed4e71bbc29596609621e4a918a609aa671d44ed5231b15338eab53ad362d484b044ee1ac53ed4e2c4bfb05254644c8eb6591b150a584c3566f72224ee423c4a3aaf094fe2614e446a29ea942235771c4e06bf)
+(br 156
+(k 6 9 0x17a34597031965e93f38c48b2e36df095658c181a7e23d7a22b3723d2943566f722229c8d932f54258246cd53ed6a6884462b0349ca312e1ed664dc6d7aef)
+(k 7 10 0x24e6fc4cfb2967da26ef16a8a8af939ea70a27030bd38e061971b1525ec4dbe16b11414f92230d7793b0133be4232d25a5bdc5e94e598f729cb365c0cebb1a447c88308e9bd2dee49ce38d9f631e8349c3dad67dbbe26294e313123e9e4566ef70f65ed362d5f6ef1c60bd47c4ce393abe0747)))))
+(br 106
+(br 135
+(k 7 11 0x4a94aa744d030575f2a79ba264b0955f895539ee2fc4a9297c93d1c6c17aa2aa717254bdc972b0b15f84dd8af90b69ebd54e07aa759c6c2f50941d5eeb031cfdee21454a8462be4f54454e213112573b3d566fb)
+(br 149
+(br 123
+(k 6 9 0x62af425ae4b11fafb0f240d8209703106815c83ac0d6a1b490942675488516a7d99d7a9b212988a18a9f616b0914125ae61aa7)
+(k 7 11 0x671de9716bb38fb40d2edf1064e98aaf1fa18c88a2b37779094542f58a58bad6b83d6c4da36818b9424222c535996af8387c97b075f9112228186d7ea429b77d1c819625c9663d51b206bf57b8c2a462abde27e9ea3e4f58d90917286b7df60b345172444912dcc49e972f54eddea7))
+(br 156
+(k 6 11 0x29f1b1037a94e314957d9f2df13626cfe4e90d13703589f644c50a22fb62a7646c75a8c8d9526fa6dc61f6b91232726d4eef13b9089b5e833af4a98a8a92c4bd1064d9f6b93061af7)
+(k 7 12 0x297111c694c1c575de6f9e3134845f95f0317e4860e3bca714e5ec44f99e87ea1a7cc6d0715eeb24a8d933033edc61d70714ee3121445c7034248389729e4224e6340d96f7b1a445fa0e7586b1c67da2683548e314e13e0efb3ddf244cf71064f17e7d89d7a598a72cc898f741a6c899368abac5a8b189bedde2bc71c6c1630757b2c425722266d5a8df3dcef41a6c4dace0747))))
+(br 112
+(br 123
+(k 7 11 0x12e4dd2c6bcfc2d5a2eb1a241e4282a12fb04f4d94641d0f7daf43d835d1e967dc0c7e8a960a065082b9ea4ca06b50a942a06c10fb2a50a3ee0650ae460866bd4dcac7d88f1a4a117b2b848f54ae322d65d4d43ad1cd71d24c88360cae2a4dce33ec7183f4ccae06b3)
+(br 113
+(k 6 10 0x3ec489f65acfb2c4d187a9c418f9272eb65a3602583b2e06598b91070f54cb37d8fb0e68526656af22629e4cc6e56132a98794ebf)
+(br 83
+(k 6 9 0x214a90a91fa758a8cb24a94a2b5543657071e249e7a4dc7e937078ac0c1030f7ca424f50f2e55286966fb)
+(k 7 15 0xb5839117dabcd7304549d62f454a225e97e57d2c78b2c57aa69cbac7597e4d9525ecae0e256af2f4f527e3fa6e1e0f64b88f4d99707819671512b78a967e89eabe061155e9a30775895a7aaf7d8959f6af87966152fb3e5ae3acf12962762a1f2cb1f32b789d27ec1c8dbec4d835b2d5f032ce8eb1))))
+(br 124
+(br 88
+(br 101
+(k 5 9 0x226e324251ca788392d155e1d627070e34c6067db7c279f66fb5c9894b5161a83a06f7)
+(k 7 12 0x753dc6fa9c972cc87afc838976b96a26dbe7194e0e39da444ca74b55fc446f8df889c619a87b7cef35d360de990993ec454e4ec9ea271128eef1be43d33035f96c14d4e3152e26cf2314f1395463953a2629b5aa842fdbe26d4617e4da64a30bf46d325198c6fcecde44d25122d7132e5136b588af44ae065cd3b20c7b8790389825c944ed2ca7d6ca783840d7f2b4edc660ca74a46b1ca95b8df6af))
+(br 82
+(k 7 13 0x10f11ebf2d48790f5fabc87a76778a9afc4ccac256bf2d8d64dc0cef3ee7aa71028788341c54ce4aec3cd75e83faf4a75086711b84c3c87bed5e4ac7365b1440dbe2e5de6299659859bec6b10731b2d2b579132230308996d326fcac2d85b258f71b088c0d22cb5fb8c2869613357958425674b9692d136b521a50cae763a495c250781826e128ca64a307b4dc1d7a24b0d40d092422ccb5accad96f7)
+(k 6 12 0x1270a9359093d9970735c92a4e90beca3c3d1b1ca7d8a32861290a1f112b68d8995f8b96f9f68392737d2b16c72a56fb57b8c959ae26ca314632d2e4d976b20d6b924a95c268ef7)))
+(br 94
+(br 136
+(k 7 11 0x4a4305d70526e5cc0c72bc4519be8792d6bbec5f89b2bca595e879fdea41e064ac1b4d6971311d4fe35d6a9b0fea3778519fc98ac4af1473fbc5d715095c1e12214992845992e5094b519127b778c1cec28e8f0910948b5d0f2bdf6c512534487a655e2366724e48acc89a3656e4ea3778a51ea995f91b0b70f40cef6f96943df6e3)
+(k 6 10 0xeb2e45c9d7090897786172c546b92228dca1bc4ae53414c5d62526b51df6b12969da1e21475b06567d96f3acfb23d226589921ab12e4a56bbdc7b93946e5298a1e819d63ecbf2e49b90867455a2e3))
+(k 7 12 0x9b136f729c75886539f637dc61529b7b9bc89894bace359a0e7da1a19c9cd4c5fbac90b8ddf11087a654e4b96612c66d4c59b8d0d779134ace34ed7f031fa7588339435cadd22e5f6869033ed3b3adc6af28e7589b2cca52043cb45ee6f8993dc95205aecb))))))
+(br 118
+(br 135
+(br 106
+(k 7 12 0x8f20cef0f977b1407790bde26a30da8490d4ad214893727f0d2328b24eef17f299bf2b3ed6a143212730d4a582a718256ca1578a323cfb53a56b30af1de5aa949d7ca564592a51d66868534ac8b3054ebf)
+(k 7 12 0x18ab32ea3a532bf29284860d160213a9974a328690d3be37651ae13796a52b516a50a95d22d44ad7f456f8991939e9ea5bd515a94e62aab37889133bcb329e36f92268c9014e47ca56e9a294d2562fe5ae914a40d6a8ac466e0af90a8c93b061a5bc6ba9cb33be36b1))
+(br 123
+(k 6 10 0x4353740c3b93632d1e819be305df471de588b99df0d93ce432cb189b5c19daa03e6f659d224ea711a9b32d8226c62c24a7c4dbf2b)
+(k 7 11 0x4e61afb12b71878d542f623017592b1c64054f033ae6ebf05b4b45fc8515898b32df138db5c12e5398e8e1aea79f89a8e335643014241529badcae262629b1ab2b44c529135897ae381a4edf2121825897e3556b2b8894516ba39bf214b62625a84a731128f13272136c137e8f21819190af90c4509514424ea29d06b517a415093543d8a70d3ed5e494aac35094654e919389fa9e086a7aaa4474b5e36ef)))
+(br 106
+(br 123
+(k 7 12 0x1210f947a4220dde65d1c485363bc92c164e23cc79de5eca62698ce49887cc4cbe6f90993c040ce9b29d72529968990529c4dd5e7e1054d99dde143296fcac4157220ab92d439aa6ae4785c902a72721dd1713272fb3d5470f)
+(br 135
+(k 7 10 0x8b1162649d5f95c4322677909446b6af1017c9662fd03202b3578b12ccb5779f74721a48460c15d6485ea7e8c54f44f6534777851a229eca5f613aa51b5092ae529312a5215767ab91222e4a594ad42293d485725297384b15f2a7)
+(k 7 10 0x3e45b09d7c81de36f91f32771afc10e9ea3947719212b72b899010754d95ee381927137033e5017db7c8da561119c95c4467281b8ece46c9fc454e2570509cd6e22e34f4aaca64e29c29e43273f415ec578a43133ec71c0c116b14d9220b6df5789b5a8aec8495a4b2753c468eef)))
+(br 124
+(br 88
+(k 7 11 0x3ec80888cddc6bf29e5f996d721a53c28ebe9f9be2681bdc3c4fd4c9052bb11338e9227113f4f68dbbc4453209ae9444af3385aa8e7dba4399aea3c44f73d8f74dc25b5c939118c902a726e94bed4617ea730653cde370f0a77d92b8ca0a2fd2b3eca7d1c3d936e3818772aea3afc9cca4a3a6c1ca2240a9e1e2334727f0149e36df)
+(k 7 11 0x8dabca922223d1b879ae909d451d5e6b88d9474787b149392d778b38d94f49d1b2a5be4d946e319651837a8e8e879216fbdc87939579f66f91b43c818636f9de465114852712cf54e222d70e9908a17ebbc4255e5089ec262251c3ccb628fb1368db7c81a36bf24e3da36ef7188b0f69b2268f0bd899aea32125eb7c2f65686b2deea5))
+(br 130
+(k 7 12 0x2bc46d1d1b1d66b9de10dbe8913665880c9d46f72ce206916f9eee30e55196637dde1ec749de9b2ba4a5de6b84c9af1128e1e2fad91b262df1825cbbceb1d287a067d89d585451676f779962fa39033ec4c9014ad7f272027db7c129b5b047e1d36f29bbc32a36262d75188160c3d4e16f89bbc6f89b3dc0dc6136c112e539972713250432a9d8265cac29d827ec3deeb1)
+(k 6 9 0x54cadbec5f95e7d92e35c6bc3c8f3ac042b7097795b51d0f7da02c51be206d72be027894735df63ed0d2d5deb112249e0644d036f859a64a126ddee3)))))))
+(br 145
+(br 55
+(br 106
+(br 83
+(k 7 13 0xfd08ed25de5560e57c9c3c4f71317bd5d0a5260e1c30f1727085b84bdc84c1e3e244ae84a92d32c120aa97a8f11f27ac3ce357cac5f92155e1e1dd0d3d60e304939eb4977c6c3c60e305de244f52bd529b0af95833b049faa484c363e4648fc3d0d047ae5eb05454f177bac849c290895314ad78a027190975854baca6c34f540480acce915e7094a59d225abe61ecb)
+(br 87
+(k 6 10 0x25e6f9038fd1c5ca5611a5738d965985ebac7b8f8ed6f9dc80a9e2cd13adc9c86a02818f538e422a52b0a958a02cb0c5424d68daf5e25550127478b15f307)
+(br 95
+(k 6 12 0x38c7187b7c8771ea6faf49387735bbd4637d675b32d2b0997a8f72c4cb28dc21dd130ad2c5137baf4f52ef0332d221dcad2f4f55ca2c8a8bd455ee3d60e2131d406069b)
+(k 7 11 0x35c0ca907fa385999c75a263b4c53ae4e77518f522abd40c58c1d3695bbc1eb270b15e9eaef47eb644d1f113252f53e6b72759b7c4164ebd86b7593f8f8ad0f577a7eb923a1f290a026bad9d6bd316265ed3f59d5b0bd15b3540ede9fa3c4765a2e5ea3e4f14757a98a06ef4ad36f7))))
+(br 112
+(br 107
+(k 6 10 0x29f1b434a788983bc4b9274808f97ba3c4c8b15850d43d965c96aa713a788b53e4bd3d61e152c12d43baf5ee3a51b3c4f781a6c769e24e94729d5747e06b3)
+(br 123
+(k 6 9 0x4fc27ebd89a3c7a87d5e8a92e4569825a9dd1e14b0781a6c7a9071aeb63ae3e818ad0954cb04fd41e56a70f6514939eeb6474a37593626444e4a8f3f426cd647c1ce3458399a4852f47738e56bf)
+(br 131
+(k 7 10 0x136b108daf503809c68f47cc48732592b0b27740d0d6590d38d368d824562f146c58c34484ee5eb8c1b8ee9d35abc18ef61827728f034d8719e2869453c50d3be3c08b1f78c0d961f35543461d097ec7e56a7)
+(k 7 12 0x1dc80acd1f2568fbac658bfa3a4e718b3080b2cae435c70f1d62c6af1f3babc30484a022c61aeb2ae0fd11d3c58abe06cb8f82a60a7c946b92d4c10e671946b12c638d372f0af345fa809ea2c5f22a45751a48ac61a81b2e1ea7))))
+(br 94
+(br 124
+(k 7 12 0x46c38e4ebf2b678a5e8dbbc8d8e377a56df1222e448a3c45b154656c5ca5678ac501579c66591b434a940cf123c9c9e2e34dc1c83907869726f887b2d0147b5c928914583bc9d3b11e7897313518910ff07252a305e488ea8f35d36f7)
+(k 7 11 0x8497e719df47071ce55e2b50f6f9dc24636232ef5197f2721e5f9468f9d689bdc204a9246125890f809133dcef47b5c4d9d671a363ad275f94523c47c9c589dd25778ef0ef1332cb32bce36f8b10af90a7301838c140484abc4953639532b12e5ae49cadbbc90a4a345be58afc1ad7271a522c5ae28cb92a52f47a6def05))
+(br 118
+(br 88
+(k 6 10 0x37ccb26c3e8f74dafc7b8991de3a276c520693b05225286975831c7d96a709b5a8eb6597ed71c6435968d9056fa1eaf)
+(k 7 13 0xa9122a314e8fba47ca064d8df5995e6bad4d110237ca3548ef749a256afc749be345226bb2c51d665184db04819f2b57786fc15093e43bc0d0122675c9d7e43cbf37ccb20a809e31f5790923a122cb8fc0d2720a8abbc26d8297a3674a1275c3d4e23c94ad44ac84aa5035390f3bd36c111e294ea29e5656afdee4e447afcaf21eb332d1b3bdae99))
+(br 88
+(br 130
+(k 7 12 0xa32fd0735c938f7458d74d8f743c33bbcb3538879dea737c60b5cef3b1be6b8775189dbdc9dbbcb353c7c338d73dd368d84dcbd1b53a3f0312115232c3ce3539076f9d633440bad1537daecb0a7c1ca7ccc39a9d0337c86b2df241cfd37dca4e46737c3f596a77190f35dd6af)
+(k 7 11 0x5cb7c265223bd462649dbbd36898996b9dc4d8bf7b89953a366fc0c899137e8e38da4a6b9be0fe9b1ec35c6c950e67189126d7235dc43351b359369983abc2525709b8692940a728da9e1e15246d9aa714546c921853971abc8b8390f0915799b076f840a272925b0d092abe0e89bc5aecb))
+(k 7 12 0xf12fc4da06d73bc87859d1dde4144797e4dca4c583a062e44dafdae9d17e93a0e57b8c4d887a66560b39499c8f9d8ef2ccbf8d8b506335abc9ec0e0e314af27a2ce530f38d0365a9c5ca5a23d034d9034ed4e25292a6d7ef7))))))
+(br 87
+(br 118
+(k 7 11 0x56c81b2c9b1036f88dd1e1eb30b33568eef22677c9c3d4a95f8aac4dbe1ac9bb2e0656e1e51c48b14d17795c518ef2f4d62fc89b7c9bbbd0f2b8f140c47882d25326ac3c5fa42efa39dc4ca26133137c8890b31dd231b21e52994730f989a3c9b5e84caf5ded7)
+(br 88
+(k 7 11 0x11b4344cb945e91f6fbc49393932c9b879be35d1b18a99a0b2f2aaa48df7893a334f137d734783be42b9ca54bac838f9a3a1e46c2caef0747cd60eea3bc597032362654783a4a6f89143dfa2e45c9ca78a2abd888df31430a0eb91369d4360a2fc7f2229120ea3b7c8a9fa78a65aaef)
+(k 7 10 0xd709e1d50f2b9ae9d2ce2663e2651f81880a3e7735e1e1529d40465c0c7783b844c9e23bc839df1106e6bc55124e459c6c8fc0c729d644636d71f247a0a5f865b3c1e02122ef122d740435ce57ca0248835c45e30762af47794740cce26c2bb2c81acd3a12c5c8ef509d4818bd838b90f3213c5de91628299dcb31093c57b071320aeb53cc0e02d5)))
+(br 95
+(br 94
+(k 7 14 0x1052b70137cef28e519deed14a22d3254b8c599da809aa8f8b94ddd68d8f9264a38cb93a2dc64544dc3dde672263b61e202991f27aaa5c621ea9759de771ea2530f7690f7c8b175b5c54890be5623953326d0980a3f071227c8d78488f28af941468c264a116812128f83884ab422d224ca8cb126daaf7)
+(br 106
+(k 6 10 0x41c51c3c3d546202ad28c77146f745c84aa8914787751936f904ac6dc63e480a64b187acc2cdd228d7226d6243cb9608b9568e9444b138d22ef)
+(k 7 12 0x3bcd714759b8c92bdd0f0f27c82bc3d523e50d849ae28ab304b59952569a4599ee779a2a50b3329021523b3bcb32ba6c5256ad74cbb434449522b31328b8893b28e1df3b4d95745c14d23e4548fa8b658549f29112a415228b3bac43b880c6d664585719d1f1a27775847c9c7713256c4e8b878ed485ae0a368c060e22c3f3d42b517210eef920e1dd1ed12ae89a5a809fa524fd8facdeee1)))
+(br 71
+(k 7 12 0x1be265eeb3166b91be3dc9b629961deb318a2d439a45135990f60bdcd74cbb40f7819ae995a982136a595c938b51fd6cadcbd66e10ee1d4ae15cc5778e3152c5838aead4c17bb549ba4e3b47f5986b0c526c9dde314ed25e5aa6dae38c819fc41602a90d6b583875314ad3c4c112f709f2609fd012f6779478187f40475206919e8a59b448aa4ee46a6deebd)
+(br 107
+(k 7 11 0xe10997c94b7782e5df051bef93bac486bb4b51da52827c3c928cb7c96a769fc772063bbbd6219c278c133bbca796710303af947779fd2f5ea6c6688a9fcf95e92553ca9a2681c7d2f709411037ca0a2f5ee87c944150f339058fa643f9964a57a1ac33d6d473ddf2df588b511b1dd223faf4ef2368aac44b5be87897a448fad4ce993c5dab3)
+(br 111
+(k 7 12 0x44c5ec1c8f96a56c9bb557243413ac4ed212f70ed48973135e9dc47e96416b60a57695cf79ba8e15b7cbdc60888c9d37414f75eb8c4a6124a5ea6a895414f752a26ed24e265723449552840904b920ae33c4fd3dd22b133890b8c898992bbb4245f27e91d81ac47aa1289bdceeb3)
+(k 7 12 0x23e6b10f5e858d7c52a96bd81a6c508aba1ef92b54a33562494ed15ae1405133e57ab30a3a1e2a922d56088547d72184414c2b944d620bf113e424572b1226f711b48bb57a3543e9223d5da82b04549e241d334150f71947768e31f2d53c5eebd4d84cae4b106730af4f93b46a9035890351c1fc1c78bdced5ea6c5e8f92228ba394b17b4776accfeef)))))))
+(br 112
+(br 107
+(k 5 11 0x44cb12e49d304ad2bcb53dc48426e370f44dda589f24dc83a5deebd0ce8a8e93e626b3)
+(br 123
+(k 6 10 0xa91d62a6ad7d8a6bd2969d8304bd47c7521296069b0c6a315384a0626d038e92717456a04ed23e81a951eb3)
+(k 7 13 0x122bd0bd8e8a940d3a3ec7d9749cae4cd58a5c86a067684eaa6fb15a59ddb032f64851b7d8cb2d448a12ed5660686cdd578f8fb206769f7371f667878b94a47490d224f1275965caa4869721f70f244ad4e91ed122a3e4f15895abd0e932e2a2f4cb4763f0383abc425675552775a262bc20e3e4cd5e890eb5491d689595eac4f98386113775a77154cc2bcc6b3bb433b8e1e3d566bf)))
+(br 94
+(br 118
+(br 107
+(k 6 8 0x91277392427a8f2a11be3de324dd0d88966b121e9c90a86be47ba1e77a262cdf20c6b30b3a9a1aaf2268f488a9a361b5de972cd4309)
+(k 7 11 0x8799e6eb328e40c8d99d3651bbc28e67418eb44d5a1d767153939d6632ce1ebf15a46d2246d1e4d96647cfb2aa818b3213038fa442fcc6819f70f9b88f3ee4e0d6b32fc8192184c7c4de7afb33abc4dca314b84accfe2b440e7a93a44a93ed0f479d6f705fa131f758cb26d1f7b9677d8ad49d1f0a165a26df1ea6891f56abc84a6e062451946c45506345113e52254d5454946938992a5ea58ce5de97))
+(br 136
+(k 7 11 0x19c8391b759f6af142579722e47306746dde9b0aa4dbac759e2af3fc548388f172972fc50b5df21727d0cb9bc24df788aaa5caf0914852ed77d848a5c41e26a32124cafcd777b1403d4dbbcfe1d6676b8912d4f13bce55f889a36f920ef14149bc0c8386b6ba06fb57809c5e9912975b450326e90bec818d77db7d2eb12762664e2ccb5a0eef3f92741d1e1669128c78a657ee3)
+(br 130
+(k 7 10 0x83a06af10726dde7589b2bd131513241cef5c91d4848f5490242451ae48f48b14759de44c7cc1d030d74ba0efb0fe4b9beef378b328c9b0fb90a5d02b11de83b8c939d62067f4d9531ac54c34ad4b838ccedf0ced7598a9aa4b3152c13451ef7)
+(k 7 12 0xa12e4a939521129839f6af242d70b36f97e1ac7f2fe0e15efb37d2e395216bac4839be5fb8c4d9274b9aef70a3778a92e60e6b8af1f6df2fc99a2677a070710772a42d7588df41dc628c489ae9b7b9bc6f9135fa0e146ef2121d5e23fc1cd76284d9fc23acb489528f0a14da5c86b5deea5))))
+(br 118
+(br 76
+(k 7 10 0xbf304f104bbdd961378798d7ed119689a1e56c6bc4d7ef90ce32c47a6e9b7ba1e194590ca68b2d5f0314619c41c9d7e344bf2c52e56bbc6f87cabe8e238e35f8ef236207099bb7cfb43cce18273252677b9092d5aeb3)
+(k 7 11 0x9b44c59a26829fc41a0abf04d6283f18b3b4d9d6971527ca1e26ccb81abc44477a8caf6296a25d7e59b5c408c54d946435ae21a81ac52e6890f23e47aa481b44d7579de54c909a27895b7c98c8488328e4eef5f8ef20637cafa395c40dbe5f8917799c6f8754160687bdc5ab5d66a5))
+(br 124
+(br 82
+(k 7 13 0x41c548c6af3bc1bdbe4ba0e44cb35796f6bca48193d599f64452e2e4b36b9964ed135f9133ed0320c86c1c31b5d5e77ac4818b92fc35abca983911285de2fcfb2bdaec506f6f91b15d7e83b8c4ed6a62818d6a8f25d961fc68a074b32d66f7)
+(k 7 10 0x10313228e4d28536670a13dd66206a126ecb3bd367f2225986f87a26d70918893d4d87f65afc838df1aec5508c537d333be22970bf26d3735e1e1a3530d6d77d92923aacbed4b0f1a5d1c88a1a344634e95265cce0e26c65c1c839974720e06af))
+(k 7 11 0x244cd20640cce9b081bbcf732d36519fc4a889a8dde43c8fbbcf759b5c2cd22548913f4e588a3e65afc7b8c6334adae5de5fa1a2deb92fc409ca6897e4d8f899c344e49a75bbe222e4672a4f734606970eb3ed723a57e43441df72147c67548fd688e939606af))))))))))))))
+
+
+end OMA.W315FirstRed
+
+
+theorem OMA.solution : OMA.R_Green14_W_3_15_R1_H1_R1_H3_R1_H3_R1_H1_R1_H2_R1_H3_R1.H4 :=
+  fun r h108 hp hmid e1 e2 e3 e4 e5 e6 h3 h15 =>
+    OMA.W315FirstRed.closed_to 110 (by decide) [105] [99, 93, 91, 103, 97] (by decide) OMA.W315FirstRed.r_bits110 OMA.W315FirstRed.b_bits110
+      OMA.W315FirstRed.closed110 r h108 hp hmid
+      (fun q hq => by
+        simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+        rcases hq with rfl
+        · exact e3)
+      (fun q hq => by
+        simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+        rcases hq with rfl | rfl | rfl | rfl | rfl
+        · exact e1
+        · exact e2
+        · exact e4
+        · exact e5
+        · exact e6) h3 h15

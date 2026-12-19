@@ -14,7 +14,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a182532.main := by
     simp [ZMod.unitsMap] at this
     rw [ZMod.natCast_val, this, ← Nat.div_add_mod (C - 1) d, pow_add, pow_mul, h1, one_pow, one_mul] at hk
     exact Nat.dvd_of_mod_eq_zero (hs _ (Nat.mod_lt _ hd) hk)
-  have : 48 ∣ C - 1 := Nat.lcm_dvd (L 7 6 3 h7 (by decide) (by decide) (by decide) (by decide))
-    (L 17 16 3 h17 (by decide) (by decide) (by decide) (by decide))
-  obtain ⟨m, rfl⟩ := Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide : Nat.Coprime 7 17) h7 h17
+  have : 48 ∣ C - 1 := by
+    refine Nat.lcm_dvd (L 7 6 3 h7 ?_ ?_ ?_ ?_) (L 17 16 3 h17 ?_ ?_ ?_ ?_) <;> decide
+  obtain ⟨m, rfl⟩ := Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide) h7 h17
   refine ⟨?_, ?_, ?_, ?_⟩ <;> intro h <;> exact ⟨m / 120, by omega⟩
+

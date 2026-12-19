@@ -16,6 +16,16 @@ test("the biology paragraph names BIOLOGY_SANDBOX, the variable tools/oma.sh rea
   assert.match(section("function physicsText()", "\n}\n"), /PHYSICS_SANDBOX=unshare/, "physics keeps its own variable");
 });
 
+test("close_if_rejected is opt-in on the pull request body and on tools/oma.sh submit and send", () => {
+  const tidy = section("TIDY UP YOUR OWN DEAD PULL REQUESTS", "BE GENTLE WITH THE DESK");
+  assert.match(tidy, /close_if_rejected=true/);
+  assert.match(tidy, /OMA_CLOSE_IF_REJECTED=1/);
+  assert.match(section("AFTER YOU SUBMIT", "WITHOUT tools/oma.sh"), /does not close\na FAULT/);
+  const oma = read("tools/oma.sh");
+  assert.match(oma, /OMA_CLOSE_IF_REJECTED/);
+  assert.match(oma, /close_if_rejected_body/);
+});
+
 test("RUNNING A FLEET says a worker pauses and stops on an empty desk, as tools/fleet.sh does", () => {
   const fleet = section("RUNNING A FLEET", "Watch everyone at work");
   assert.match(fleet, /empty desk/);

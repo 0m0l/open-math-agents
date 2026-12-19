@@ -1,425 +1,344 @@
 import OMAStatements.S_mo_322848
-import Mathlib
 
-namespace OMA.Aux322848
-open OMA.S_mo_322848 Polynomial
+namespace OMA.S_mo_322848
+open Polynomial Finset
 
-theorem g_zero_right (n : ℕ) : gaussianMinusOne n 0 = 1 := by
-  cases n <;> simp [gaussianMinusOne]
-
-theorem g_succ (n k : ℕ) : gaussianMinusOne (n + 1) (k + 1) =
-    gaussianMinusOne n k + (-1) ^ (k + 1) * gaussianMinusOne n (k + 1) := by
-  simp [gaussianMinusOne]
-
-theorem g_zero_succ (k : ℕ) : gaussianMinusOne 0 (k + 1) = 0 := by
-  simp [gaussianMinusOne]
-
-theorem g_rows (a : ℕ) : (∀ b, gaussianMinusOne (2 * a) (2 * b) = (a.choose b : ℤ)) ∧
-    (∀ b, gaussianMinusOne (2 * a) (2 * b + 1) = 0) ∧
-    (∀ b, gaussianMinusOne (2 * a + 1) (2 * b) = (a.choose b : ℤ)) ∧
-    (∀ b, gaussianMinusOne (2 * a + 1) (2 * b + 1) = (a.choose b : ℤ)) := by
-  have odd_row : ∀ a, (∀ b, gaussianMinusOne (2 * a) (2 * b) = (a.choose b : ℤ)) →
-      (∀ b, gaussianMinusOne (2 * a) (2 * b + 1) = 0) →
-      (∀ b, gaussianMinusOne (2 * a + 1) (2 * b) = (a.choose b : ℤ)) ∧
-      (∀ b, gaussianMinusOne (2 * a + 1) (2 * b + 1) = (a.choose b : ℤ)) := by
-    intro a he ho
-    refine ⟨?_, ?_⟩
-    · intro b
-      cases b with
-      | zero => simp [g_zero_right]
-      | succ b =>
-        have h1 : 2 * (b + 1) = (2 * b + 1) + 1 := by ring
-        rw [h1, g_succ, ho b, show 2 * b + 1 + 1 = 2 * (b + 1) by ring, he (b + 1)]
+theorem G_closed : ∀ n k, gaussianMinusOne n k =
+    if n % 2 = 0 ∧ k % 2 = 1 then 0 else ((n/2).choose (k/2) : ℤ)
+  | _, 0 => by simp [gaussianMinusOne]
+  | 0, k+1 => by
+      rw [gaussianMinusOne]
+      split_ifs with h
+      · rfl
+      · rw [Nat.choose_eq_zero_of_lt (by omega)]; simp
+  | n+1, k+1 => by
+      rw [gaussianMinusOne, G_closed n k, G_closed n (k+1)]
+      rcases Nat.even_or_odd' n with ⟨a, rfl | rfl⟩ <;>
+      rcases Nat.even_or_odd' k with ⟨b, rfl | rfl⟩
+      · have h1 : (2*a+1)/2 = a := by omega
+        have h2 : (2*b+1)/2 = b := by omega
+        have h3 : (2*b)/2 = b := by omega
+        simp only [h1, h2, h3, Nat.add_mod_right, Nat.mul_mod_right, show (2*a) % 2 = 0 by omega, show ¬ ((2*b) % 2 = 1) by omega,
+          show (2*b+1) % 2 = 1 by omega, show ¬ ((2*a+1) % 2 = 0) by omega, show 2*a/2 = a by omega]
+        simp
+      · have h1 : (2*a+1)/2 = a := by omega
+        have h2 : (2*b+1+1)/2 = b+1 := by omega
+        have h3 : (2*b+1)/2 = b := by omega
+        simp only [h1, h2, h3, Nat.add_mod_right, Nat.mul_mod_right, show (2*a) % 2 = 0 by omega, show ¬ ((2*b+1+1) % 2 = 1) by omega,
+          show (2*b+1) % 2 = 1 by omega, show ¬ ((2*a+1) % 2 = 0) by omega, show 2*a/2 = a by omega]
+        simp [pow_succ]
+      · have h1 : (2*a+1+1)/2 = a+1 := by omega
+        have h2 : (2*b+1)/2 = b := by omega
+        have h3 : (2*b)/2 = b := by omega
+        simp only [h1, h2, h3, Nat.add_mod_right, Nat.mul_mod_right, show ¬ ((2*a+1) % 2 = 0) by omega, show ¬ ((2*b) % 2 = 1) by omega,
+          show (2*b+1) % 2 = 1 by omega, show (2*a+1+1) % 2 = 0 by omega, show (2*a+1)/2 = a by omega]
         simp [pow_succ, pow_mul]
-    · intro b
-      rw [g_succ, he b, ho b]
-      simp
-  induction a with
-  | zero =>
-    have he : ∀ b, gaussianMinusOne (2 * 0) (2 * b) = ((0 : ℕ).choose b : ℤ) := by
-      intro b
-      cases b with
-      | zero => simp [g_zero_right]
-      | succ b =>
-        rw [show 2 * (b + 1) = (2 * b + 1) + 1 by ring]
-        simp [g_zero_succ]
-    have ho : ∀ b, gaussianMinusOne (2 * 0) (2 * b + 1) = 0 := by
-      intro b; simp [g_zero_succ]
-    exact ⟨he, ho, odd_row 0 he ho⟩
-  | succ a ih =>
-    obtain ⟨_, _, h3, h4⟩ := ih
-    have he : ∀ b, gaussianMinusOne (2 * (a + 1)) (2 * b) = ((a + 1).choose b : ℤ) := by
-      intro b
-      cases b with
-      | zero => simp [g_zero_right]
-      | succ b =>
-        rw [show 2 * (a + 1) = (2 * a + 1) + 1 by ring, show 2 * (b + 1) = (2 * b + 1) + 1 by ring,
-          g_succ, h4 b, show 2 * b + 1 + 1 = 2 * (b + 1) by ring, h3 (b + 1)]
+      · have h1 : (2*a+1+1)/2 = a+1 := by omega
+        have h2 : (2*b+1+1)/2 = b+1 := by omega
+        have h3 : (2*b+1)/2 = b := by omega
+        simp only [h1, h2, h3, Nat.add_mod_right, Nat.mul_mod_right, show ¬ ((2*a+1) % 2 = 0) by omega, show ¬ ((2*b+1+1) % 2 = 1) by omega,
+          show (2*b+1) % 2 = 1 by omega, show (2*a+1+1) % 2 = 0 by omega, show (2*a+1)/2 = a by omega]
         simp [pow_succ, pow_mul, Nat.choose_succ_succ]
-    have ho : ∀ b, gaussianMinusOne (2 * (a + 1)) (2 * b + 1) = 0 := by
-      intro b
-      rw [show 2 * (a + 1) = (2 * a + 1) + 1 by ring, show 2 * b + 1 = 2 * b + 1 by rfl,
-        g_succ, h3 b, h4 b]
-      simp [pow_succ, pow_mul]
-    exact ⟨he, ho, odd_row (a + 1) he ho⟩
 
-theorem g_nonneg (n k : ℕ) : 0 ≤ gaussianMinusOne n k := by
-  obtain ⟨a, rfl | rfl⟩ := Nat.even_or_odd' n <;> obtain ⟨b, rfl | rfl⟩ := Nat.even_or_odd' k
-  · rw [(g_rows a).1 b]; positivity
-  · rw [(g_rows a).2.1 b]
-  · rw [(g_rows a).2.2.1 b]; positivity
-  · rw [(g_rows a).2.2.2 b]; positivity
+theorem G_nonneg (n k : ℕ) : 0 ≤ gaussianMinusOne n k := by
+  rw [G_closed]; split_ifs <;> positivity
 
-theorem g_key (N : ℕ) (hN : 4 ≤ N) :
-    gaussianMinusOne N 1 + 1 ≤ gaussianMinusOne N (N - 2) := by
-  obtain ⟨a, rfl | rfl⟩ := Nat.even_or_odd' N
-  · have ha : 2 ≤ a := by omega
-    have e1 := (g_rows a).2.1 0
-    have e2 := (g_rows a).1 (a - 1)
-    rw [show 2 * 0 + 1 = 1 by rfl] at e1
-    rw [show 2 * (a - 1) = 2 * a - 2 by omega] at e2
-    rw [e1, e2, Nat.choose_symm_of_eq_add (by omega : a = (a-1) + 1)]
-    simp; omega
-  · have ha : 2 ≤ a := by omega
-    have e1 := (g_rows a).2.2.2 0
-    have e2 := (g_rows a).2.2.2 (a - 1)
-    rw [show 2 * 0 + 1 = 1 by rfl] at e1
-    rw [show 2 * (a - 1) + 1 = 2 * a + 1 - 2 by omega] at e2
-    rw [e1, e2, Nat.choose_symm_of_eq_add (by omega : a = (a-1) + 1)]
-    simp; omega
-
-end OMA.Aux322848
-
-namespace OMA.Aux322848
-open OMA.S_mo_322848 Polynomial
-
-theorem revAt_eq (N i : ℕ) : revAt N i = if i ≤ N then N - i else i := by
-  rw [← revAtFun_eq]; rfl
-
-theorem coeff_S (j i : ℕ) : (geometricPolynomial j).coeff i = if i < j then 1 else 0 := by
-  unfold geometricPolynomial
-  rw [finsetSum_coeff]
-  simp [coeff_X_pow]
-
-theorem S_sub (j : ℕ) : geometricPolynomial j - X * geometricPolynomial j = 1 - X ^ j := by
-  induction j with
-  | zero => simp [geometricPolynomial]
-  | succ j ih =>
-    have : geometricPolynomial (j + 1) = geometricPolynomial j + X ^ j := by
-      unfold geometricPolynomial; rw [Finset.sum_range_succ]
-    rw [this]
-    linear_combination ih
-
-theorem natDegree_S (j : ℕ) : (geometricPolynomial j).natDegree ≤ j - 1 := by
-  rw [natDegree_le_iff_coeff_eq_zero]
-  intro N hN
-  rw [coeff_S]; split_ifs with h
+theorem G_self (n : ℕ) : gaussianMinusOne n n = 1 := by
+  rw [G_closed]; split_ifs with h
   · omega
-  · rfl
+  · simp
 
-theorem coeff_XS (j i : ℕ) : (X * geometricPolynomial j).coeff i = if 1 ≤ i ∧ i ≤ j then 1 else 0 := by
-  cases i with
-  | zero => simp
-  | succ i => rw [coeff_X_mul, coeff_S]; split_ifs <;> omega
+theorem G_symm (n k : ℕ) (h : k ≤ n) : gaussianMinusOne n (n - k) = gaussianMinusOne n k := by
+  rw [G_closed, G_closed]
+  rcases Nat.even_or_odd' n with ⟨a, rfl | rfl⟩ <;>
+  rcases Nat.even_or_odd' k with ⟨b, rfl | rfl⟩
+  · rw [if_neg (by omega), if_neg (by omega), show (2*a - 2*b)/2 = a - b by omega,
+      show 2*a/2 = a by omega, show 2*b/2 = b by omega, Nat.choose_symm (by omega)]
+  · rw [if_pos (by omega), if_pos (by omega)]
+  · rw [if_neg (by omega), if_neg (by omega), show (2*a+1 - 2*b)/2 = a - b by omega,
+      show (2*a+1)/2 = a by omega, show 2*b/2 = b by omega, Nat.choose_symm (by omega)]
+  · rw [if_neg (by omega), if_neg (by omega), show (2*a+1 - (2*b+1))/2 = a - b by omega,
+      show (2*a+1)/2 = a by omega, show (2*b+1)/2 = b by omega, Nat.choose_symm (by omega)]
 
-theorem natDegree_XS (j : ℕ) : (X * geometricPolynomial j).natDegree ≤ j := by
-  rw [natDegree_le_iff_coeff_eq_zero]
-  intro N hN
-  rw [coeff_XS]; split_ifs with h
-  · omega
-  · rfl
-
-theorem reflect_S (k : ℕ) : reflect k (geometricPolynomial (k + 1)) = geometricPolynomial (k + 1) := by
-  ext i
-  rw [coeff_reflect, revAt_eq, coeff_S, coeff_S]
-  split_ifs <;> omega
-
-theorem reflect_XS (k : ℕ) : reflect (k + 1) (X * geometricPolynomial k) = X * geometricPolynomial k := by
-  ext i
-  rw [coeff_reflect, revAt_eq, coeff_XS, coeff_XS]
-  split_ifs <;> omega
-
-theorem reflect_sum {ι : Type*} (s : Finset ι) (f : ι → Polynomial ℤ) (N : ℕ) :
-    reflect N (∑ i ∈ s, f i) = ∑ i ∈ s, reflect N (f i) := by
-  ext j
-  rw [coeff_reflect, finsetSum_coeff, finsetSum_coeff]
-  simp [coeff_reflect]
-
-theorem B_succ (n : ℕ) : eulerianMinusOne (n + 1) =
-    ∑ k : Fin (n + 1),
-        C (gaussianMinusOne (n + 1) (k.val + 1)) *
-          (geometricPolynomial (k.val + 1) * (X ^ (n - k.val) + X) +
-            C ((2 : ℤ) ^ (k.val + 1)) * X * geometricPolynomial k.val *
-              eulerianMinusOne (n - k.val)) := by
+theorem B_succ (n : ℕ) : eulerianMinusOne (n+1) = ∑ k ∈ range (n+1),
+    C (gaussianMinusOne (n + 1) (k + 1)) *
+          (geometricPolynomial (k + 1) * (X ^ (n - k) + X) +
+            C ((2 : ℤ) ^ (k + 1)) * X * geometricPolynomial k *
+              eulerianMinusOne (n - k)) := by
   rw [eulerianMinusOne]
-
-noncomputable def T (n k : ℕ) : Polynomial ℤ :=
-  C (gaussianMinusOne (n + 1) (k + 1)) * (X ^ (n - k) + X - X ^ (n + 1) - X ^ (k + 2) +
-    C ((2 : ℤ) ^ (k + 1)) * (X * eulerianMinusOne (n - k) - X ^ (k + 1) * eulerianMinusOne (n - k)))
-
-theorem D_B (n : ℕ) : eulerianMinusOne (n + 1) - X * eulerianMinusOne (n + 1) =
-    ∑ k ∈ Finset.range (n + 1), T n k := by
-  rw [B_succ, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  rw [Fin.sum_univ_eq_sum_range (fun k => C (gaussianMinusOne (n + 1) (k + 1)) *
+  exact Fin.sum_univ_eq_sum_range (fun k => C (gaussianMinusOne (n + 1) (k + 1)) *
           (geometricPolynomial (k + 1) * (X ^ (n - k) + X) +
             C ((2 : ℤ) ^ (k + 1)) * X * geometricPolynomial k *
-              eulerianMinusOne (n - k)) - X * (C (gaussianMinusOne (n + 1) (k + 1)) *
-          (geometricPolynomial (k + 1) * (X ^ (n - k) + X) +
-            C ((2 : ℤ) ^ (k + 1)) * X * geometricPolynomial k *
-              eulerianMinusOne (n - k)))) (n + 1)]
-  apply Finset.sum_congr rfl
-  intro k hk
-  rw [Finset.mem_range] at hk
-  have h1 := S_sub (k + 1)
-  have h2 := S_sub k
-  have h3 : (X : Polynomial ℤ) ^ (k + 1) * X ^ (n - k) = X ^ (n + 1) := by
-    rw [← pow_add]; congr 1; omega
-  unfold T
-  linear_combination (C (gaussianMinusOne (n + 1) (k + 1)) * (X ^ (n - k) + X)) * h1 +
-    (C (gaussianMinusOne (n + 1) (k + 1)) * C ((2 : ℤ) ^ (k + 1)) * X * eulerianMinusOne (n - k)) * h2 -
-    C (gaussianMinusOne (n + 1) (k + 1)) * h3
+              eulerianMinusOne (n - k))) (n+1)
 
-end OMA.Aux322848
+theorem coeff_S (k i : ℕ) : (geometricPolynomial k).coeff i = if i < k then 1 else 0 := by
+  simp [geometricPolynomial, coeff_X_pow]
 
-namespace OMA.Aux322848
-open OMA.S_mo_322848 Polynomial
+theorem one_sub_X_mul_S (k : ℕ) : (1 - X) * geometricPolynomial k = 1 - X ^ k :=
+  mul_neg_geom_sum X k
 
-theorem coeff_T (n k i : ℕ) : (T n k).coeff (i + 1) = gaussianMinusOne (n + 1) (k + 1) *
-    ((if i + 1 = n - k then 1 else 0) + (if i = 0 then 1 else 0) - (if i = n then 1 else 0) -
-      (if i = k + 1 then 1 else 0) +
-      2 ^ (k + 1) * ((eulerianMinusOne (n - k)).coeff i -
-        if k ≤ i then (eulerianMinusOne (n - k)).coeff (i - k) else 0)) := by
-  unfold T
-  rw [coeff_C_mul]
-  congr 1
-  simp only [coeff_add, coeff_sub, coeff_X_pow, coeff_X, coeff_C_mul, coeff_X_mul, coeff_X_pow_mul']
-  have e1 : (1 = i + 1) ↔ i = 0 := by omega
-  have e2 : (i + 1 = n + 1) ↔ i = n := by omega
-  have e3 : (i + 1 = k + 2) ↔ i = k + 1 := by omega
-  have e4 : (k + 1 ≤ i + 1) ↔ k ≤ i := by omega
-  have e5 : i + 1 - (k + 1) = i - k := by omega
-  simp only [e1, e2, e3, e4, e5]
+theorem coeff_XS (k i : ℕ) : (X * geometricPolynomial k).coeff i = if 1 ≤ i ∧ i ≤ k then 1 else 0 := by
+  rcases i with _ | i
+  · simp
+  · rw [coeff_X_mul, coeff_S]; split_ifs <;> omega
 
-end OMA.Aux322848
+theorem S_deg (k : ℕ) : (geometricPolynomial (k+1)).natDegree ≤ k := by
+  rw [natDegree_le_iff_coeff_eq_zero]; intro i hi; rw [coeff_S, if_neg (by omega)]
 
-namespace OMA.Aux322848
-open OMA.S_mo_322848 Polynomial
+theorem XS_deg (k : ℕ) : (X * geometricPolynomial k).natDegree ≤ k + 1 := by
+  rw [natDegree_le_iff_coeff_eq_zero]; intro i hi; rw [coeff_XS, if_neg (by omega)]
 
-def Inv (m : ℕ) (p : Polynomial ℤ) : Prop :=
-  p.natDegree ≤ m ∧ reflect m p = p ∧ (∀ i, 0 ≤ p.coeff i) ∧
-  (∀ x y, y ≤ x → x + y ≤ m → p.coeff y ≤ p.coeff x) ∧ (4 ≤ m → p.coeff 1 + 1 ≤ p.coeff 2)
+theorem P_deg (m : ℕ) : ((X : ℤ[X]) ^ m + X).natDegree ≤ m + 1 := by
+  apply natDegree_add_le_of_degree_le
+  · rw [natDegree_X_pow]; omega
+  · rw [natDegree_X]; omega
 
-theorem T_nonneg (n k i : ℕ) (hi : 2 * (i + 1) ≤ n + 1)
-    (hIH : Inv (n - k) (eulerianMinusOne (n - k))) (hex : ¬ (i = 1 ∧ k = 0)) :
-    0 ≤ (T n k).coeff (i + 1) := by
-  rw [coeff_T]
-  apply mul_nonneg (g_nonneg _ _)
-  obtain ⟨_, _, hnn, hmono, hstr⟩ := hIH
-  have hpow : (1 : ℤ) ≤ 2 ^ (k + 1) := one_le_pow₀ (by norm_num)
-  have hE : 0 ≤ (eulerianMinusOne (n - k)).coeff i -
-      (if k ≤ i then (eulerianMinusOne (n - k)).coeff (i - k) else 0) := by
-    split_ifs with h
-    · have := hmono i (i - k) (by omega) (by omega); linarith
-    · have := hnn i; linarith
-  by_cases hik : i = k + 1
-  · subst hik
-    have hk1 : 1 ≤ k := by omega
-    have hE1 : 1 ≤ (eulerianMinusOne (n - k)).coeff (k + 1) -
-        (if k ≤ k + 1 then (eulerianMinusOne (n - k)).coeff (k + 1 - k) else 0) := by
-      rw [if_pos (by omega), show k + 1 - k = 1 by omega]
-      have h1 := hstr (by omega)
-      have h2 := hmono (k + 1) 2 (by omega) (by omega)
-      linarith
-    have hprod : 1 ≤ 2 ^ (k + 1) * ((eulerianMinusOne (n - k)).coeff (k + 1) -
-        (if k ≤ k + 1 then (eulerianMinusOne (n - k)).coeff (k + 1 - k) else 0)) := by
-      nlinarith
-    rw [if_neg (show k + 1 ≠ n by omega), if_pos rfl]
-    have a1 : (0 : ℤ) ≤ (if k + 1 + 1 = n - k then 1 else 0) := by split_ifs <;> norm_num
-    have a2 : (0 : ℤ) ≤ (if k + 1 = 0 then 1 else 0) := by split_ifs <;> norm_num
-    linarith
-  · rw [if_neg (show i ≠ n by omega), if_neg hik]
-    have a1 : (0 : ℤ) ≤ (if i + 1 = n - k then 1 else 0) := by split_ifs <;> norm_num
-    have a2 : (0 : ℤ) ≤ (if i = 0 then 1 else 0) := by split_ifs <;> norm_num
-    have := mul_nonneg (show (0:ℤ) ≤ 2 ^ (k + 1) by positivity) hE
-    linarith
+theorem S_refl (k : ℕ) : reflect k (geometricPolynomial (k+1)) = geometricPolynomial (k+1) := by
+  ext i; rw [coeff_reflect, coeff_S, coeff_S]
+  by_cases h : i ≤ k
+  · rw [revAt_le h, if_pos (by omega), if_pos (by omega)]
+  · rw [revAt_eq_self_of_lt (by omega)]
 
-theorem T_first (n : ℕ) (hn : 3 ≤ n) : (T n 0).coeff 2 = - gaussianMinusOne (n + 1) 1 := by
-  rw [show (2 : ℕ) = 1 + 1 by rfl, coeff_T]
-  rw [if_neg (show 1 + 1 ≠ n - 0 by omega), if_neg (show (1 : ℕ) ≠ 0 by omega),
-    if_neg (show (1 : ℕ) ≠ n by omega), if_pos (show (1 : ℕ) = 0 + 1 by rfl),
-    if_pos (show 0 ≤ 1 by omega), show 1 - 0 = 1 by rfl]
-  ring
+theorem XS_refl (k : ℕ) : reflect (k+1) (X * geometricPolynomial k) = X * geometricPolynomial k := by
+  ext i; rw [coeff_reflect, coeff_XS, coeff_XS]
+  by_cases h : i ≤ k + 1
+  · rw [revAt_le h]; split_ifs <;> omega
+  · rw [revAt_eq_self_of_lt (by omega)]
 
-theorem T_last (n : ℕ) (hn : 3 ≤ n) (hIH : Inv 2 (eulerianMinusOne 2)) :
-    gaussianMinusOne (n + 1) (n - 1) ≤ (T n (n - 2)).coeff 2 := by
-  have e : (T n (n - 2)).coeff 2 = (T n (n - 2)).coeff (1 + 1) := rfl
-  rw [e, coeff_T, show n - (n - 2) = 2 by omega, show n - 2 + 1 = n - 1 by omega]
-  have hg := g_nonneg (n + 1) (n - 1)
-  rw [if_pos (show 1 + 1 = 2 by rfl), if_neg (show (1 : ℕ) ≠ 0 by omega),
-    if_neg (show (1 : ℕ) ≠ n by omega), if_neg (show (1 : ℕ) ≠ n - 1 by omega)]
-  obtain ⟨_, _, hnn, hmono, _⟩ := hIH
-  have hE : 0 ≤ (eulerianMinusOne 2).coeff 1 -
-      (if n - 2 ≤ 1 then (eulerianMinusOne 2).coeff (1 - (n - 2)) else 0) := by
-    split_ifs with h
-    · have := hmono 1 (1 - (n - 2)) (by omega) (by omega); linarith
-    · have := hnn 1; linarith
-  have := mul_nonneg (show (0:ℤ) ≤ 2 ^ (n - 1) by positivity) hE
+theorem P_refl (m : ℕ) : reflect (m+1) ((X : ℤ[X]) ^ m + X) = X ^ m + X := by
+  ext i; rw [coeff_reflect]
+  simp only [coeff_add, coeff_X_pow, coeff_X]
+  by_cases h : i ≤ m + 1
+  · rw [revAt_le h]; split_ifs <;> omega
+  · rw [revAt_eq_self_of_lt (by omega)]
+
+theorem reflect_sum' (N : ℕ) (s : Finset ℕ) (f : ℕ → ℤ[X]) :
+    reflect N (∑ i ∈ s, f i) = ∑ i ∈ s, reflect N (f i) := by
+  induction s using Finset.induction_on with
+  | empty => simp [reflect_zero]
+  | insert a s ha ih => rw [sum_insert ha, sum_insert ha, reflect_add, ih]
+
+theorem invariant : ∀ N, (eulerianMinusOne N).natDegree ≤ N ∧
+    reflect N (eulerianMinusOne N) = eulerianMinusOne N
+  | 0 => by simp [eulerianMinusOne, reflect_zero]
+  | n+1 => by
+    have IH : ∀ k ∈ range (n+1), (eulerianMinusOne (n-k)).natDegree ≤ n - k ∧
+        reflect (n-k) (eulerianMinusOne (n-k)) = eulerianMinusOne (n-k) := by
+      intro k hk
+      have := mem_range.1 hk
+      exact invariant (n-k)
+    rw [B_succ]
+    constructor
+    · apply natDegree_sum_le_of_forall_le
+      intro k hk
+      obtain ⟨h1, -⟩ := IH k hk
+      have hk' := mem_range.1 hk
+      refine (natDegree_C_mul_le _ _).trans ?_
+      apply natDegree_add_le_of_degree_le
+      · have := natDegree_mul_le_of_le (S_deg k) (P_deg (n-k)); omega
+      · rw [mul_assoc, mul_assoc]
+        refine (natDegree_C_mul_le _ _).trans ?_
+        rw [← mul_assoc]
+        have := natDegree_mul_le_of_le (XS_deg k) h1; omega
+    · rw [reflect_sum']
+      apply sum_congr rfl
+      intro k hk
+      obtain ⟨h1, h2⟩ := IH k hk
+      have hk' := mem_range.1 hk
+      rw [reflect_C_mul, reflect_add]
+      congr 2
+      · have e : n + 1 = k + (n - k + 1) := by omega
+        rw [e, reflect_mul _ _ (S_deg k) (P_deg (n-k)), S_refl, P_refl]
+      · have e : n + 1 = (k + 1) + (n - k) := by omega
+        rw [mul_assoc, mul_assoc, reflect_C_mul, ← mul_assoc, e,
+          reflect_mul _ _ (XS_deg k) h1, XS_refl, h2]
+
+theorem palin (N j : ℕ) (h : j ≤ N) :
+    (eulerianMinusOne N).coeff (N - j) = (eulerianMinusOne N).coeff j := by
+  have := congrArg (fun p => p.coeff j) (invariant N).2
+  simp only [coeff_reflect, revAt_le h] at this
+  exact this
+
+theorem coeff_zero_B (n : ℕ) : (eulerianMinusOne (n+1)).coeff 0 = 1 := by
+  rw [B_succ, finsetSum_coeff]
+  simp only [coeff_C_mul, coeff_add, mul_coeff_zero, coeff_S, coeff_X_pow, coeff_X_zero, coeff_C_zero,
+    mul_zero, zero_mul, add_zero]
+  rw [sum_eq_single n]
+  · simp [G_self]
+  · intro k hk hkn; have := mem_range.1 hk
+    rw [if_neg (show ¬ (0 = n - k) by omega)]; simp
+  · intro h; exact absurd (mem_range.2 (by omega)) h
+
+def Qp (N : ℕ) : Prop := ∀ a b, a ≤ b → a + b ≤ N →
+  (eulerianMinusOne N).coeff a ≤ (eulerianMinusOne N).coeff b
+
+theorem nonneg_of_Q (M : ℕ) (hQ : Qp M) (j : ℕ) : 0 ≤ (eulerianMinusOne M).coeff j := by
+  rcases M with _ | m
+  · simp [eulerianMinusOne]
+  · by_cases hj : j ≤ m + 1
+    · have := hQ 0 j (by omega) (by omega); rw [coeff_zero_B] at this; linarith
+    · rw [coeff_eq_zero_of_natDegree_lt (by have := (invariant (m+1)).1; omega)]
+
+theorem diff_formula (n j : ℕ) :
+    (eulerianMinusOne (n+1)).coeff (j+1) - (eulerianMinusOne (n+1)).coeff j =
+    ∑ k ∈ range (n+1), gaussianMinusOne (n+1) (k+1) *
+      ((((1:ℤ[X]) - X^(k+1)) * (X^(n-k) + X)).coeff (j+1) +
+        2^(k+1) * ((1 - X^k) * eulerianMinusOne (n-k)).coeff j) := by
+  have h : (1 - X) * eulerianMinusOne (n+1) = ∑ k ∈ range (n+1),
+      C (gaussianMinusOne (n+1) (k+1)) * ((1 - X^(k+1)) * (X^(n-k) + X) +
+        C ((2:ℤ)^(k+1)) * (X * ((1 - X^k) * eulerianMinusOne (n-k)))) := by
+    rw [B_succ, mul_sum]
+    apply sum_congr rfl
+    intro k _
+    rw [← one_sub_X_mul_S, ← one_sub_X_mul_S]
+    ring
+  have h2 := congrArg (fun p => p.coeff (j+1)) h
+  simp only [coeff_X_mul, finsetSum_coeff, coeff_C_mul, coeff_add] at h2
+  have h3 : ((1 - X) * eulerianMinusOne (n+1)).coeff (j+1) =
+      (eulerianMinusOne (n+1)).coeff (j+1) - (eulerianMinusOne (n+1)).coeff j := by
+    rw [sub_mul, one_mul, coeff_sub, coeff_X_mul]
+  rw [← h3, h2]
+
+theorem t1_bound (n j k : ℕ) (hj : j < n) (hk : k ≤ n) :
+    -(if k + 1 = j then 1 else 0) ≤ (((1:ℤ[X]) - X^(k+1)) * (X^(n-k) + X)).coeff (j+1) := by
+  have e : ((1:ℤ[X]) - X^(k+1)) * (X^(n-k) + X) = X^(n-k) + X^1 - X^(n+1) - X^(k+2) := by
+    rw [show n + 1 = (k+1) + (n-k) by omega]; ring
+  rw [e]
+  simp only [coeff_sub, coeff_add, coeff_X_pow]
+  split_ifs <;> omega
+
+theorem t2_eq (k j : ℕ) (p : ℤ[X]) :
+    ((1 - X^k) * p).coeff j = p.coeff j - if k ≤ j then p.coeff (j - k) else 0 := by
+  rw [sub_mul, one_mul, coeff_sub, coeff_X_pow_mul']
+
+theorem t1_bound' (n j k : ℕ) (hj : 2 * j ≤ n) (hk : k ≤ n) :
+    -(if k + 1 = j then 1 else 0) ≤ (((1:ℤ[X]) - X^(k+1)) * (X^(n-k) + X)).coeff (j+1) := by
+  have e : ((1:ℤ[X]) - X^(k+1)) * (X^(n-k) + X) = X^(n-k) + X^1 - X^(n+1) - X^(k+2) := by
+    rw [show n + 1 = (k+1) + (n-k) by omega]; ring
+  rw [e]
+  simp only [coeff_sub, coeff_add, coeff_X_pow]
+  split_ifs <;> omega
+
+theorem t1_zero (n j k : ℕ) (hj : 2 * j + 1 ≤ n) (hk : k = n - j) :
+    0 ≤ (((1:ℤ[X]) - X^(k+1)) * (X^(n-k) + X)).coeff (j+1) := by
+  have e : ((1:ℤ[X]) - X^(k+1)) * (X^(n-k) + X) = X^(n-k) + X^1 - X^(n+1) - X^(k+2) := by
+    rw [show n + 1 = (k+1) + (n-k) by omega]; ring
+  rw [e]
+  simp only [coeff_sub, coeff_add, coeff_X_pow]
+  split_ifs <;> omega
+
+theorem t2_nonneg (n j k : ℕ) (IH : ∀ M ≤ n, Qp M) (hj : 2 * j ≤ n) (hk : k ≤ n) :
+    0 ≤ ((1 - X^k) * eulerianMinusOne (n-k)).coeff j := by
+  rw [t2_eq]
+  split_ifs with h
+  · have := IH (n-k) (by omega) (j-k) j (by omega) (by omega); linarith
+  · have := nonneg_of_Q (n-k) (IH _ (by omega)) j; linarith
+
+theorem top_one (j : ℕ) (hj : 1 ≤ j) : (eulerianMinusOne j).coeff j = 1 := by
+  have := palin j j le_rfl
+  rw [Nat.sub_self] at this
+  obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j-1, by omega⟩
+  rw [← this, coeff_zero_B]
+
+theorem t2_one (n j k : ℕ) (hj : 2 * j + 1 ≤ n) (hj1 : 1 ≤ j) (hk : k = n - j) :
+    ((1 - X^k) * eulerianMinusOne (n-k)).coeff j = 1 := by
+  rw [t2_eq, if_neg (by omega), show n - k = j by omega, top_one j hj1]; simp
+
+theorem termA (n j k : ℕ) (IH : ∀ M ≤ n, Qp M) (hj : 2 * j ≤ n) (hk : k ≤ n) :
+    -(if k + 1 = j then gaussianMinusOne (n+1) j else 0) ≤
+      gaussianMinusOne (n+1) (k+1) *
+      ((((1:ℤ[X]) - X^(k+1)) * (X^(n-k) + X)).coeff (j+1) +
+        2^(k+1) * ((1 - X^k) * eulerianMinusOne (n-k)).coeff j) := by
+  have h1 := t1_bound' n j k hj hk
+  have h2 := t2_nonneg n j k IH hj hk
+  have hG := G_nonneg (n+1) (k+1)
+  have hp : (0:ℤ) ≤ 2^(k+1) := by positivity
+  have h3 : gaussianMinusOne (n+1) (k+1) * (-(if k + 1 = j then 1 else 0)) ≤
+      gaussianMinusOne (n+1) (k+1) *
+      ((((1:ℤ[X]) - X^(k+1)) * (X^(n-k) + X)).coeff (j+1) +
+        2^(k+1) * ((1 - X^k) * eulerianMinusOne (n-k)).coeff j) :=
+    mul_le_mul_of_nonneg_left (by nlinarith) hG
+  split_ifs at h3 ⊢ with h
+  · subst h; linarith
+  · linarith
+
+theorem termB (n j k : ℕ) (IH : ∀ M ≤ n, Qp M) (hj : 2 * j + 1 ≤ n) (hj1 : 1 ≤ j) (hk : k = n - j) :
+    gaussianMinusOne (n+1) j ≤
+      gaussianMinusOne (n+1) (k+1) *
+      ((((1:ℤ[X]) - X^(k+1)) * (X^(n-k) + X)).coeff (j+1) +
+        2^(k+1) * ((1 - X^k) * eulerianMinusOne (n-k)).coeff j) := by
+  have h1 := t1_zero n j k hj hk
+  rw [t2_one n j k hj hj1 hk]
+  have hG : gaussianMinusOne (n+1) (k+1) = gaussianMinusOne (n+1) j := by
+    rw [← G_symm (n+1) j (by omega)]; congr 1; omega
+  rw [hG]
+  have hG0 := G_nonneg (n+1) j
+  have hp : (1:ℤ) ≤ 2^(k+1) := one_le_pow₀ (by norm_num)
   nlinarith
 
-end OMA.Aux322848
+theorem step (n : ℕ) (IH : ∀ M ≤ n, Qp M) (j : ℕ) (hj : 2 * j + 1 ≤ n + 1) :
+    (eulerianMinusOne (n+1)).coeff j ≤ (eulerianMinusOne (n+1)).coeff (j+1) := by
+  by_cases he : 2 * j + 1 = n + 1
+  · have := palin (n+1) (j+1) (by omega)
+    rw [show n + 1 - (j+1) = j by omega] at this
+    rw [this]
+  have hj' : 2 * j + 1 ≤ n := by omega
+  have hd := diff_formula n j
+  suffices h : 0 ≤ ∑ k ∈ range (n+1), gaussianMinusOne (n+1) (k+1) *
+      ((((1:ℤ[X]) - X^(k+1)) * (X^(n-k) + X)).coeff (j+1) +
+        2^(k+1) * ((1 - X^k) * eulerianMinusOne (n-k)).coeff j) by linarith
+  rcases Nat.eq_zero_or_pos j with h0 | h0
+  · apply sum_nonneg
+    intro k hk
+    have := termA n j k IH (by omega) (by have := mem_range.1 hk; omega)
+    rw [if_neg (by omega)] at this; linarith
+  · calc (0:ℤ) = ∑ k ∈ range (n+1), ((if k = n - j then gaussianMinusOne (n+1) j else 0) -
+          (if k = j - 1 then gaussianMinusOne (n+1) j else 0)) := by
+          rw [sum_sub_distrib, sum_ite_eq', sum_ite_eq', if_pos (mem_range.2 (by omega)),
+            if_pos (mem_range.2 (by omega)), sub_self]
+      _ ≤ _ := by
+          apply sum_le_sum
+          intro k hk
+          have hk' := mem_range.1 hk
+          by_cases hkn : k = n - j
+          · rw [if_pos hkn, if_neg (by omega)]
+            have := termB n j k IH hj' h0 hkn; linarith
+          · rw [if_neg hkn]
+            have := termA n j k IH (by omega) (by omega)
+            by_cases hkj : k = j - 1
+            · rw [if_pos hkj]; rw [if_pos (by omega)] at this; linarith
+            · rw [if_neg hkj]; rw [if_neg (by omega)] at this; linarith
 
-namespace OMA.Aux322848
-open OMA.S_mo_322848 Polynomial
+theorem chain (N : ℕ) (hs : ∀ j, 2 * j + 1 ≤ N →
+    (eulerianMinusOne N).coeff j ≤ (eulerianMinusOne N).coeff (j+1)) :
+    ∀ d a, 2 * (a + d) ≤ N → (eulerianMinusOne N).coeff a ≤ (eulerianMinusOne N).coeff (a + d)
+  | 0, a, _ => le_rfl
+  | d+1, a, h => (chain N hs d a (by omega)).trans (hs (a+d) (by omega))
 
-theorem B_zero : eulerianMinusOne 0 = 0 := by rw [eulerianMinusOne]
+theorem Q_all : ∀ N, Qp N
+  | 0 => by intro a b _ _; simp [eulerianMinusOne]
+  | n+1 => by
+    have IH : ∀ M ≤ n, Qp M := fun M hM => Q_all M
+    have hs := step n IH
+    intro a b hab habN
+    by_cases hb : 2 * b ≤ n + 1
+    · have := chain (n+1) hs (b - a) a (by omega)
+      rwa [show a + (b - a) = b by omega] at this
+    · have := chain (n+1) hs (n + 1 - b - a) a (by omega)
+      rw [show a + (n + 1 - b - a) = n + 1 - b by omega, palin (n+1) b (by omega)] at this
+      exact this
 
-theorem Inv_zero : Inv 0 (eulerianMinusOne 0) := by
-  rw [B_zero]
-  refine ⟨by simp, by simp, by simp, by simp, by omega⟩
-
-theorem incr (n : ℕ) (IH : ∀ m ≤ n, Inv m (eulerianMinusOne m)) (i : ℕ) (hi : 2 * (i + 1) ≤ n + 1) :
-    (eulerianMinusOne (n + 1)).coeff i ≤ (eulerianMinusOne (n + 1)).coeff (i + 1) ∧
-    (i = 1 → (eulerianMinusOne (n + 1)).coeff i + 1 ≤ (eulerianMinusOne (n + 1)).coeff (i + 1)) := by
-  have hD := congrArg (fun p => Polynomial.coeff p (i + 1)) (D_B n)
-  simp only [coeff_sub, coeff_X_mul, finsetSum_coeff] at hD
-  by_cases h1 : i = 1
-  · subst h1
-    have hn : 3 ≤ n := by omega
-    have hsub : ({0, n - 2} : Finset ℕ) ⊆ Finset.range (n + 1) := by
-      intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rw [Finset.mem_range]; omega
-    have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub
-      (f := fun k => (T n k).coeff (1 + 1)) (by
-        intro k hk hk2
-        simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk2
-        rw [Finset.mem_range] at hk
-        exact T_nonneg n k 1 hi (IH (n - k) (by omega)) (by omega))
-    rw [Finset.sum_pair (show (0:ℕ) ≠ n - 2 by omega)] at hle
-    have h0 := T_first n hn
-    have h2 := T_last n hn (IH 2 (by omega))
-    have hk := g_key (n + 1) (by omega)
-    rw [show n + 1 - 2 = n - 1 by omega] at hk
-    have hle' : (T n 0).coeff 2 + (T n (n - 2)).coeff 2 ≤
-        ∑ k ∈ Finset.range (n + 1), (T n k).coeff (1 + 1) := hle
-    refine ⟨by linarith, fun _ => by linarith⟩
-  · have hsum : 0 ≤ ∑ k ∈ Finset.range (n + 1), (T n k).coeff (i + 1) := by
-      apply Finset.sum_nonneg
-      intro k hk
-      rw [Finset.mem_range] at hk
-      exact T_nonneg n k i hi (IH (n - k) (by omega)) (by omega)
-    refine ⟨by linarith, fun h => absurd h h1⟩
-
-theorem reflect_X_add (n k : ℕ) (hk : k ≤ n) :
-    reflect (n + 1 - k) ((X : Polynomial ℤ) ^ (n - k) + X) = X ^ (n - k) + X := by
-  ext i
-  rw [coeff_reflect, revAt_eq]
-  simp only [coeff_add, coeff_X_pow, coeff_X]
-  split_ifs <;> omega
-
-theorem step (n : ℕ) (IH : ∀ m ≤ n, Inv m (eulerianMinusOne m)) :
-    Inv (n + 1) (eulerianMinusOne (n + 1)) := by
-  have hdeg : (eulerianMinusOne (n + 1)).natDegree ≤ n + 1 := by
-    rw [B_succ]
-    apply natDegree_sum_le_of_forall_le
-    intro k _
-    have hk := k.isLt
-    refine (natDegree_C_mul_le _ _).trans ?_
-    apply natDegree_add_le_of_degree_le
-    · have a1 : ((X : Polynomial ℤ) ^ (n - k.val) + X).natDegree ≤ n - k.val + 1 :=
-        natDegree_add_le_of_degree_le ((natDegree_X_pow_le _).trans (by omega))
-          (natDegree_X_le.trans (by omega))
-      exact (natDegree_mul_le_of_le (natDegree_S (k.val + 1)) a1).trans (by omega)
-    · have b1 : (C ((2:ℤ) ^ (k.val + 1)) * X).natDegree ≤ 1 :=
-        (natDegree_C_mul_le _ _).trans natDegree_X_le
-      have b2 := natDegree_mul_le_of_le b1 (natDegree_S k.val)
-      have b3 := natDegree_mul_le_of_le b2 (IH (n - k.val) (by omega)).1
-      exact b3.trans (by omega)
-  have hrefl : reflect (n + 1) (eulerianMinusOne (n + 1)) = eulerianMinusOne (n + 1) := by
-    rw [B_succ, reflect_sum]
-    apply Finset.sum_congr rfl
-    intro k _
-    have hk := k.isLt
-    have r1 : reflect (n + 1) (geometricPolynomial (k.val + 1) * (X ^ (n - k.val) + X)) =
-        geometricPolynomial (k.val + 1) * (X ^ (n - k.val) + X) := by
-      have a1 : ((X : Polynomial ℤ) ^ (n - k.val) + X).natDegree ≤ n + 1 - k.val :=
-        natDegree_add_le_of_degree_le ((natDegree_X_pow_le _).trans (by omega))
-          (natDegree_X_le.trans (by omega))
-      have h := reflect_mul (geometricPolynomial (k.val + 1)) (X ^ (n - k.val) + X)
-        ((natDegree_S (k.val + 1)).trans (by omega) : _ ≤ k.val) a1
-      rw [show k.val + (n + 1 - k.val) = n + 1 by omega] at h
-      rw [h, reflect_S, reflect_X_add n k.val (by omega)]
-    have r2 : reflect (n + 1) (C ((2:ℤ) ^ (k.val + 1)) * X * geometricPolynomial k.val *
-        eulerianMinusOne (n - k.val)) = C ((2:ℤ) ^ (k.val + 1)) * X * geometricPolynomial k.val *
-        eulerianMinusOne (n - k.val) := by
-      have e : C ((2:ℤ) ^ (k.val + 1)) * X * geometricPolynomial k.val * eulerianMinusOne (n - k.val) =
-          C ((2:ℤ) ^ (k.val + 1)) * ((X * geometricPolynomial k.val) * eulerianMinusOne (n - k.val)) := by
-        ring
-      rw [e, reflect_C_mul]
-      have h := reflect_mul (X * geometricPolynomial k.val) (eulerianMinusOne (n - k.val))
-        ((natDegree_XS k.val).trans (by omega) : _ ≤ k.val + 1) (IH (n - k.val) (by omega)).1
-      rw [show k.val + 1 + (n - k.val) = n + 1 by omega] at h
-      rw [h, reflect_XS, (IH (n - k.val) (by omega)).2.1]
-    rw [reflect_C_mul, reflect_add, r1, r2]
-  have hsym : ∀ x, x ≤ n + 1 → (eulerianMinusOne (n + 1)).coeff x =
-      (eulerianMinusOne (n + 1)).coeff (n + 1 - x) := by
-    intro x hx
-    conv_lhs => rw [← hrefl]
-    rw [coeff_reflect, revAt_le hx]
-  have hinc := incr n IH
-  have hhalf : ∀ x y, y ≤ x → 2 * x ≤ n + 1 →
-      (eulerianMinusOne (n + 1)).coeff y ≤ (eulerianMinusOne (n + 1)).coeff x := by
-    intro x y hyx hx
-    induction x, hyx using Nat.le_induction with
-    | base => exact le_refl _
-    | succ x hyx ih => exact (ih (by omega)).trans (hinc x (by omega)).1
-  have hmono : ∀ x y, y ≤ x → x + y ≤ n + 1 →
-      (eulerianMinusOne (n + 1)).coeff y ≤ (eulerianMinusOne (n + 1)).coeff x := by
-    intro x y hyx hxy
-    by_cases hx : 2 * x ≤ n + 1
-    · exact hhalf x y hyx hx
-    · rw [hsym x (by omega)]
-      exact hhalf (n + 1 - x) y (by omega) (by omega)
-  have h0 : 0 ≤ (eulerianMinusOne (n + 1)).coeff 0 := by
-    rw [B_succ, finsetSum_coeff]
-    apply Finset.sum_nonneg
-    intro k _
-    rw [mul_coeff_zero, coeff_C_zero]
-    apply mul_nonneg (g_nonneg _ _)
-    simp only [mul_coeff_zero, coeff_add, coeff_C_zero, coeff_X_zero, coeff_X_pow, coeff_S]
-    split_ifs <;> norm_num
-  have hnn : ∀ i, 0 ≤ (eulerianMinusOne (n + 1)).coeff i := by
-    intro i
-    by_cases hi : i ≤ n + 1
-    · exact h0.trans (hmono i 0 (Nat.zero_le _) (by omega))
-    · rw [coeff_eq_zero_of_natDegree_lt (by omega)]
-  have hstr : 4 ≤ n + 1 → (eulerianMinusOne (n + 1)).coeff 1 + 1 ≤
-      (eulerianMinusOne (n + 1)).coeff 2 := fun h => (hinc 1 (by omega)).2 rfl
-  exact ⟨hdeg, hrefl, hnn, hmono, hstr⟩
-
-theorem all_inv (n : ℕ) : Inv n (eulerianMinusOne n) := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    cases n with
-    | zero => exact Inv_zero
-    | succ n => exact step n (fun m hm => ih m (by omega))
-
-end OMA.Aux322848
+end OMA.S_mo_322848
 
 theorem OMA.solution : type_of% @OMA.S_mo_322848.main := by
-  intro n _
-  obtain ⟨_, hrefl, _, hmono, _⟩ := OMA.Aux322848.all_inv n
-  refine ⟨n / 2, Nat.div_le_self _ _, ?_, ?_⟩
+  intro N hN
+  refine ⟨N / 2, by omega, ?_, ?_⟩
+  · intro a ha b hb hab
+    exact OMA.S_mo_322848.Q_all N a b hab (by simp only [Set.mem_Icc] at ha hb; omega)
   · intro a ha b hb hab
     simp only [Set.mem_Icc] at ha hb
-    exact hmono b a hab (by omega)
-  · intro a ha b hb hab
-    simp only [Set.mem_Icc] at ha hb
-    have hsym : (OMA.S_mo_322848.eulerianMinusOne n).coeff b =
-        (OMA.S_mo_322848.eulerianMinusOne n).coeff (n - b) := by
-      conv_lhs => rw [← hrefl]
-      rw [Polynomial.coeff_reflect, Polynomial.revAt_le hb.2]
+    show (OMA.S_mo_322848.eulerianMinusOne N).coeff b ≤ (OMA.S_mo_322848.eulerianMinusOne N).coeff a
     rcases eq_or_lt_of_le hab with h | h
-    · subst h; exact le_refl _
-    · show (OMA.S_mo_322848.eulerianMinusOne n).coeff b ≤ (OMA.S_mo_322848.eulerianMinusOne n).coeff a
-      rw [hsym]; exact hmono a (n - b) (by omega) (by omega)
+    · rw [h]
+    rw [← OMA.S_mo_322848.palin N b hb.2, ← OMA.S_mo_322848.palin N a ha.2]
+    exact OMA.S_mo_322848.Q_all N _ _ (by omega) (by omega)

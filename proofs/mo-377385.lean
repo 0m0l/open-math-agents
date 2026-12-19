@@ -13,8 +13,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_377385.main := by
   conv_lhs => rw [← hm, ← limsup_comp]
   congr 1
   funext y
-  simp only [Function.comp_apply, h, Homeomorph.coe_pointReflection, dist_left_pointReflection]
+  simp [h]
   congr 3
-  change L x + c - (L ((x - y) + x) + c) = _
+  change L x - L ((x - y) + x) = _
   rw [map_add, map_sub]
   ring
