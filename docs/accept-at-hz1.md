@@ -148,8 +148,8 @@ creates it on first use), shared by the accept and every publisher:
   in the same statement that decides the credit; credited, it writes the path's row `kind = 'accept'` in the same D1
   batch (one transaction; batches are serialized).
 - **Every publisher**, right before its push (`tools/batch_pr.sh` single and group landings, `tools/verdict_one.sh`
-  before `git_merge.sh` or the merge API, `tools/site_batch.sh` direct landings, `tools/writer_publish.py`'s
-  SolePublisher `final_check` and the durable writer), takes `kind = 'publish'` leases through POST `/api/queue`
+  before `git_merge.sh` or the merge API, `tools/backlog_pass.sh` before its merge API call, `tools/site_batch.sh`
+  direct landings, `tools/writer_publish.py`'s SolePublisher `final_check` and the durable writer), takes `kind = 'publish'` leases through POST `/api/queue`
   `{action: "path_reserve"}` (`tools/path_reserve.sh`). A path whose accepted receipt is not yet mirrored is refused:
   that path is held (not pushed, not rejected, tried again later), never dropped; nothing is revoked. A site receipt's
   own landing (`path#seq`) is never held by its own acceptance.
@@ -277,3 +277,28 @@ creates it on first use), shared by the accept and every publisher:
   says how. **Go-live exit criterion: the audit exits 0 over the trial's rows** (each violation explained by hand
   otherwise), in addition to `redAlerts` 0 and `wouldDoubleCredit` 0 or explained. Tests: `tests/acceptaudit.test.mjs`.
   Its PR side is the PR ledger (`pr_ledger_c9_rows`, one row per path), not the KV credit ledger (lib/ledger.ts).
+
+## Round 7 (Julian's conditions of 19 Dec 2026 for path reservation in shadow; branch `claude/reserve-writers`)
+
+- **Writers of a proof path on main, and where each reserves.** `tools/batch_pr.sh` (batch-pr.yml: single landing,
+  group landing), `tools/site_batch.sh` (batch-pr.yml, its lanes and site-gate.yml, called from batch-pr.yml, whose
+  OIDC `workflow_ref` is batch-pr.yml's), `tools/verdict_one.sh` (backlog.yml: before `tools/git_merge.sh` and the merge
+  API), `tools/writer_publish.py` (backlog.yml, started by the merger), and now `tools/backlog_pass.sh` (backlog.yml: the
+  merge API, right before each merge; held, left open with its label, when not reserved or unanswered; fail closed
+  when the helper is missing). `tools/git_merge.sh` group pushes carry only requests its slots' `verdict_one.sh`
+  reserved first (2700 s leases; a request lives at most its worker's 1200 s). Not proof writers:
+  `tools/physics_merge.py` (only `evidence/physics/...` and `content/physics/results.json`), `tools/proposal_vote.py`
+  (only `content/proposals/*.json`, `content/papers/*.md`), `tools/review_vote.py`, status-sync.yml (`data/catalog.json`),
+  land-audit.yml (`.github/land-audit-stop`). rented-lane.yml pushes nothing. Not covered by code: a maintainer's merge
+  by hand in GitHub's interface (verdict.yml credits it): do not merge proof pull requests by hand while the switch is on.
+  Tests: `tests/test_backlog_pass_reserve.sh`.
+- **The recheck outbox whose 3 uploads all failed is now recorded** (`tools/site_batch.sh --recheck-lost`, the batch
+  job's ALERT step): first the site once more (on HTTP 200 the mismatches are on their rows and the kill switch, D1
+  `sub_meta 'accept_kill'`, blocks every accept write until an operator removes it), else a tag
+  `refs/tags/oma-recheck-lost/<run>-<attempt>-<shard>` holding the outbox (a parentless commit, one file), which every
+  later run pulls (`SITE_RECHECK_LOST_REF`) like the artifacts: its mismatches go first and no acceptance is made while
+  any is left; a tag that cannot be listed or read holds every acceptance; deleted once the site took them. The step
+  still fails the job, and says which record holds the mismatches, or "NOT durable" when neither took them (then send
+  them by hand). **Go-live gate: no tag under `refs/tags/oma-recheck-lost/`** (`git ls-remote origin
+  'refs/tags/oma-recheck-lost/*'` prints nothing) **and no red "recheck outbox not uploaded" job since the last check.**
+  Tests: `tests/test_site_batch_remote.sh` case 103i.

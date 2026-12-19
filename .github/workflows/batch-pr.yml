@@ -94,6 +94,9 @@ jobs:
       # later run of any shard or lane (SITE_RECHECK_ARTIFACTS): a hosted runner's checkout does not outlive its job
       SITE_RECHECK_OUTBOX: /mnt/oma/oma-recheck-outbox.jsonl
       SITE_RECHECK_ARTIFACTS: "oma-recheck-outbox-0 oma-recheck-outbox-1 oma-recheck-outbox-2 oma-recheck-outbox-3 oma-recheck-outbox-4 oma-recheck-outbox-5 oma-recheck-outbox-site-0 oma-recheck-outbox-site-1"
+      # an outbox whose 3 uploads all failed, kept by the job's last step as a tag under this prefix when the site would
+      # not take it either (tools/site_batch.sh recheck_outbox_lost); pulled by every later run like the artifacts
+      SITE_RECHECK_LOST_REF: refs/tags/oma-recheck-lost
       LANES: "3"
       # a site file behind an earlier open pull request or batch from another author is asked about again after 6 hours,
       # not 2 (tools/site_batch.sh; the same rule: that one still goes first, and the week's bound is unchanged). The
@@ -852,17 +855,32 @@ jobs:
             timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && dropped=$(( dropped + 1 ))
           done
           echo "older open-batch map saves dropped: $dropped"
-      # (Julian 19 Dec P1) the recheck outbox's 3 uploads all failed: the mismatches it held reach no later run and the
-      # hosted runner's disk goes with the job. The job fails here (the last step: nothing above changes), with an error
-      # annotation and the seqs in the log and the step summary, for an operator to send them to the site by hand
+      # (Julian 19 Dec P1) the recheck outbox's 3 uploads all failed: the mismatches it held reach no later run that way
+      # and the hosted runner's disk goes with the job. Before live (Julian 19 Dec, live-prep-3): a durable record first
+      # (tools/site_batch.sh --recheck-lost): the site once more (on HTTP 200 its kill switch, D1 sub_meta 'accept_kill',
+      # holds every accept write until an operator removes it), else a tag refs/tags/oma-recheck-lost/<run>-<attempt>-<shard>
+      # holding the outbox, which every later run pulls (no acceptance until the site took it). The job fails here either
+      # way (the last step: nothing above changes), with an error annotation and the seqs in the log and the step summary,
+      # saying which record holds them, or that none does (then: send them by hand)
       - name: The recheck outbox was not uploaded (ALERT)
         if: ${{ always() && steps.outbox_up3.outcome == 'failure' }}
-        timeout-minutes: 1
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SITE_RECHECK_LOST_NAME: ${{ matrix.shard }}
         run: |
           f=/mnt/oma/oma-recheck-outbox.jsonl
           n=$(jq -s length "$f" 2>/dev/null || echo "?"); seqs=$(jq -r '.seq' "$f" 2>/dev/null | tr '\n' ' ')
-          echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) the site has not taken (seqs: $seqs) are not durable: send them by hand"
-          { echo "### ALERT: the recheck outbox was not uploaded"; echo; echo "$n mismatch(es), seqs: \`$seqs\`"; } >> "$GITHUB_STEP_SUMMARY"
+          rc=0; timeout -k 10 240 bash tools/site_batch.sh --recheck-lost 2> recheck-lost.txt || rc=$?
+          cat recheck-lost.txt >&2
+          kept=$(grep -m1 -o 'ALERT recheck lost: .*' recheck-lost.txt | cut -c1-400) || kept=""
+          if (( rc == 0 )); then
+            echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) (seqs: $seqs) recorded elsewhere: ${kept:-see the log}"
+          else
+            echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) the site has not taken (seqs: $seqs) are NOT durable (no tag either): send them by hand. ${kept}"
+          fi
+          { echo "### ALERT: the recheck outbox was not uploaded"; echo; echo "$n mismatch(es), seqs: \`$seqs\`"; echo; echo "${kept:-no durable record: send them by hand}"; } >> "$GITHUB_STEP_SUMMARY"
           exit 1
   # The site gate (the input lane=gate: a run of its own, group batch-pr-gate, named "batch-pr site lane gate"): N
   # persistent site check workers, stock Lean, landing only through the publisher (.github/workflows/site-gate.yml says
