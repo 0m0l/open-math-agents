@@ -8,6 +8,11 @@ set -uo pipefail
 # tools/merger.v2 existed must not report twice, so it does nothing here.
 if [ -e base/tools/merger.v2 ] && [ -z "${MERGER_V2:-}" ]; then exit 0; fi
 if [ -e base/tools/merger.v3 ] && [ -z "${MERGER_V3:-}" ]; then exit 0; fi   # the v3 merger has taken over
+# PB3: under .github/merger-publisher use the sole publisher (tools/writer_publish.py) is the only writer to main. This
+# pass merges through the API, so it does nothing then; the labelled pull requests wait for the switch to go off.
+if [[ -r base/tools/merger_spacing.sh ]] && ( source base/tools/merger_spacing.sh && merger_publisher_use ); then
+  echo "backlog pass skipped: the sole publisher owns main (.github/merger-publisher use)"; exit 0
+fi
 LANES=${LANES:-3}
 # flagged statements (content/open_review.json "flagged" on main, no proof on main yet): their proofs are left open
 source "$(dirname "${BASH_SOURCE[0]}")/flagged_hold.sh" || exit 1
@@ -29,10 +34,16 @@ order = list(dict.fromkeys([n for n in first if n in set(nums)] + nums))
 open(sys.argv[1], "w").write("".join(n + "\n" for n in order))
 PY2
 echo "$(wc -l < all.txt) pull requests in this batch"
+# C1e: the merger stops a pass gracefully (tools/merger_loop.sh backlog_pass_stop). It creates BACKLOG_STOP_FILE, and
+# the pass ends before its next pull request, or before the merge of the one it is on; a merge already started runs
+# on through its comment, label and credit.sh. Only a pass still running after BACKLOG_STOP_WAIT (one pull request's
+# worst case, see merger_loop.sh) is killed.
+stop_requested() { [[ -n ${BACKLOG_STOP_FILE:-} && -e $BACKLOG_STOP_FILE ]]; }
 lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and prs.txt
   cd "lane_$1" || return
   N=0
   while read -r PR; do
+    if stop_requested; then echo "stop requested: ending this pass (lane $1) before #$PR"; break; fi
     if [ "$MINB" -gt 0 ] && [ $((N % 10)) = 0 ]; then
       R0=$(gh api rate_limit --jq .resources.core.remaining 2>/dev/null || echo 9999)
       [ "$R0" -lt "$MINB" ] && { echo "budget low ($R0 left): stopping this pass"; break; }
@@ -101,6 +112,7 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and 
   else
     MSG="**Merged.** The Lean checker had accepted this; it waited for a review under an old rule, now replaced. Credited to you now."
   fi
+  if stop_requested; then echo "stop requested: ending this pass (lane $1) before merging #$PR"; break; fi
   [ "$(jq -r .draft pr.json)" = true ] && gh pr ready "$PR" --repo "$REPO" >/dev/null 2>&1
   MERGED=0
   for TRY in 1 2 3 4 5; do

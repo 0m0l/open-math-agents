@@ -1,116 +1,92 @@
 import OMAStatements.S_mo_331407
+import Mathlib
 
-open OMA.S_mo_331407 Filter
-open scoped Topology
+namespace Fab3
+open OMA.S_mo_331407
 
-namespace OMA.P_mo_331407
+noncomputable def A (n : ℕ) : ℝ → ℝ := fun z => (1 - z) ^ n
+noncomputable def L : ℝ → ℝ := fun z => Real.log (1 - z)
+noncomputable def B (n : ℕ) (t : ℝ) : ℝ → ℝ := fun z => (1 - z * t) ^ (-(n + 1 : ℤ))
 
-theorem h_one_sub (u : ℝ) : HasDerivAt (fun u : ℝ => 1 - u) (-1) u := by
-  simpa using (hasDerivAt_id u).const_sub 1
+theorem dA (n k : ℕ) (u : ℝ) : iteratedDeriv k (A n) u = pTerm n k u := by
+  have h : iteratedDeriv k (A n) u = (-1 : ℝ) ^ k • iteratedDeriv k (fun x : ℝ => x ^ n) (1 - u) :=
+    congrFun (iteratedDeriv_comp_const_sub (n := k) (f := fun x : ℝ => x ^ n) (s := (1 : ℝ))) u
+  rw [h, iteratedDeriv_pow, smul_eq_mul, pTerm]
+  ring
 
-theorem iter_P (n j : ℕ) :
-    iteratedDeriv j (fun u : ℝ => (1 - u) ^ n) = fun u => pTerm n j u := by
-  induction j with
-  | zero => funext u; simp [pTerm]
-  | succ j ih =>
-    rw [iteratedDeriv_succ, ih]
-    funext u
-    unfold pTerm
-    have hd : HasDerivAt
-        (fun u : ℝ => (-1) ^ j * ((n.descFactorial j : ℕ) : ℝ) * (1 - u) ^ (n - j))
-        ((-1) ^ j * ((n.descFactorial j : ℕ) : ℝ) *
-          (((n - j : ℕ) : ℝ) * (1 - u) ^ (n - j - 1) * (-1))) u :=
-      ((h_one_sub u).pow (n - j)).const_mul _
-    rw [hd.deriv, Nat.descFactorial_succ, Nat.sub_sub]
-    push_cast
-    ring
+theorem dL (k : ℕ) (u : ℝ) : iteratedDeriv k L u = logTerm k u := by
+  cases k with
+  | zero => simp [logTerm, L]
+  | succ k =>
+    have h : iteratedDeriv (k + 1) L u = (-1 : ℝ) ^ (k + 1) • iteratedDeriv (k + 1) Real.log (1 - u) :=
+      congrFun (iteratedDeriv_comp_const_sub (n := k + 1) (f := Real.log) (s := (1 : ℝ))) u
+    rw [h, iteratedDeriv_succ', Real.deriv_log', iteratedDeriv_eq_iterate, iter_deriv_inv,
+      smul_eq_mul]
+    simp only [logTerm]
 
-theorem iter_L (k : ℕ) : ∀ u : ℝ, u < 1 →
-    iteratedDeriv k (fun u : ℝ => Real.log (1 - u)) u = logTerm k u := by
-  induction k with
-  | zero => intro u _; simp [logTerm]
-  | succ k ih =>
-    intro u hu
-    rw [iteratedDeriv_succ]
-    have hev : iteratedDeriv k (fun u : ℝ => Real.log (1 - u)) =ᶠ[𝓝 u] logTerm k :=
-      Filter.eventually_of_mem (Iio_mem_nhds hu) (fun v hv => ih v hv)
-    rw [hev.deriv_eq]
-    have hne : (1 - u) ≠ 0 := (sub_pos.mpr hu).ne'
-    cases k with
-    | zero =>
-      have hd : HasDerivAt (logTerm 0) ((-1) / (1 - u)) u :=
-        (h_one_sub u).log hne
-      rw [hd.deriv]
-      simp [logTerm, div_eq_mul_inv]
-    | succ k =>
-      have hz := (hasDerivAt_zpow (-1 - (k : ℤ)) (1 - u) (Or.inl hne)).comp u (h_one_sub u)
-      have hd : HasDerivAt (logTerm (k + 1))
-          ((-1 : ℝ) ^ (k + 1) * ((-1 : ℝ) ^ k * k.factorial *
-            (((-1 - (k : ℤ) : ℤ) : ℝ) * (1 - u) ^ (-1 - (k : ℤ) - 1) * (-1)))) u :=
-        (hz.const_mul _).const_mul _
-      rw [hd.deriv]
-      simp only [logTerm]
-      rw [show (-1 - (k : ℤ) - 1) = -1 - ((k + 1 : ℕ) : ℤ) by push_cast; ring]
-      push_cast [Nat.factorial_succ]
-      ring
+theorem dB (n k : ℕ) (t u : ℝ) (ht : t ≠ 0) : iteratedDeriv k (B n t) u = denTerm n k t u := by
+  have e : ∀ (m : ℤ) (z : ℝ), (1 - z * t) ^ m = t ^ m * (t⁻¹ - z) ^ m := by
+    intro m z
+    rw [← mul_zpow]
+    congr 1
+    field_simp
+  have e' : B n t = fun z => t ^ (-(n + 1 : ℤ)) * (t⁻¹ - z) ^ (-(n + 1 : ℤ)) := by
+    funext z
+    exact e _ z
+  have h : iteratedDeriv k (fun z : ℝ => (t⁻¹ - z) ^ (-(n + 1 : ℤ))) u =
+      (-1 : ℝ) ^ k • iteratedDeriv k (fun x : ℝ => x ^ (-(n + 1 : ℤ))) (t⁻¹ - u) :=
+    congrFun (iteratedDeriv_comp_const_sub (n := k) (f := fun x : ℝ => x ^ (-(n + 1 : ℤ)))
+      (s := t⁻¹)) u
+  rw [e', iteratedDeriv_const_mul_field, h, iteratedDeriv_eq_iterate, iter_deriv_zpow, smul_eq_mul,
+    denTerm, e (-(n + 1 : ℤ) - (k : ℤ)) u, zpow_sub₀ ht, zpow_natCast]
+  field_simp
+  push_cast
+  ring
 
-theorem iter_D (n : ℕ) (t : ℝ) (k : ℕ) : ∀ u : ℝ, u * t < 1 →
-    iteratedDeriv k (fun u : ℝ => ((1 - u * t) ^ (n + 1))⁻¹) u = denTerm n k t u := by
-  induction k with
-  | zero =>
-    intro u _
-    simp only [iteratedDeriv_zero, denTerm, pow_zero, Finset.prod_range_zero, one_mul,
-      Nat.cast_zero, sub_zero]
-    rw [zpow_neg]
-    norm_cast
-  | succ k ih =>
-    intro u hu
-    rw [iteratedDeriv_succ]
-    have hopen : IsOpen {v : ℝ | v * t < 1} :=
-      isOpen_lt (continuous_id.mul continuous_const) continuous_const
-    have hev : iteratedDeriv k (fun u : ℝ => ((1 - u * t) ^ (n + 1))⁻¹) =ᶠ[𝓝 u] denTerm n k t :=
-      Filter.eventually_of_mem (hopen.mem_nhds hu) (fun v hv => ih v hv)
-    rw [hev.deriv_eq]
-    have hne : (1 - u * t) ≠ 0 := (sub_pos.mpr hu).ne'
-    have h1 : HasDerivAt (fun u : ℝ => 1 - u * t) (-t) u := by
-      simpa using ((hasDerivAt_id u).mul_const t).const_sub 1
-    have hz := (hasDerivAt_zpow (-(n + 1 : ℤ) - (k : ℤ)) (1 - u * t) (Or.inl hne)).comp u h1
-    have hd : HasDerivAt (denTerm n k t)
-        (t ^ k * ((-1 : ℝ) ^ k * ((∏ j ∈ Finset.range k, ((-(n + 1 : ℤ) : ℝ) - j)) *
-          ((((-(n + 1 : ℤ) - (k : ℤ)) : ℤ) : ℝ) * (1 - u * t) ^ (-(n + 1 : ℤ) - (k : ℤ) - 1) *
-            (-t))))) u :=
-      ((hz.const_mul _).const_mul _).const_mul _
-    rw [hd.deriv]
-    simp only [denTerm]
-    rw [show (-(n + 1 : ℤ) - (k : ℤ) - 1) = -(n + 1 : ℤ) - ((k + 1 : ℕ) : ℤ) by push_cast; ring,
-      Finset.prod_range_succ]
-    push_cast
-    ring
+theorem cA (n k : ℕ) (u : ℝ) : ContDiffAt ℝ k (A n) u := by
+  have : ContDiff ℝ k (A n) := by unfold A; fun_prop
+  exact this.contDiffAt
 
-end OMA.P_mo_331407
+theorem cL (k : ℕ) (u : ℝ) (hu : u < 1) : ContDiffAt ℝ k L u := by
+  unfold L
+  apply ContDiffAt.log
+  · fun_prop
+  · linarith
 
-open OMA.P_mo_331407 in
+theorem cB (n k : ℕ) (t u : ℝ) (h : 1 - u * t ≠ 0) : ContDiffAt ℝ k (B n t) u := by
+  have e : B n t = fun z => ((1 - z * t) ^ (n + 1))⁻¹ := by
+    funext z
+    unfold B
+    rw [zpow_neg, show ((n : ℤ) + 1) = ((n + 1 : ℕ) : ℤ) by push_cast; rfl, zpow_natCast]
+  rw [e]
+  apply ContDiffAt.inv
+  · fun_prop
+  · exact pow_ne_zero _ h
+
+end Fab3
+
+open Fab3 OMA.S_mo_331407 in
 theorem OMA.solution : type_of% @OMA.S_mo_331407.main := by
   intro n t u hn ht0 ht1 hu0 hu1
-  have hut : u * t < 1 := by nlinarith
-  have hf : f n t = fun u => ((1 - u) ^ n * Real.log (1 - u)) * ((1 - u * t) ^ (n + 1))⁻¹ := by
-    funext v; simp only [f]; rw [div_eq_mul_inv]
-  have hPc : ∀ m : ℕ, ContDiffAt ℝ m (fun u : ℝ => (1 - u) ^ n) u := fun m =>
-    ((contDiff_const.sub contDiff_id).pow n).contDiffAt
-  have hLc : ∀ m : ℕ, ContDiffAt ℝ m (fun u : ℝ => Real.log (1 - u)) u := fun m =>
-    (Real.contDiffAt_log.mpr (sub_pos.mpr hu1).ne').comp u (contDiffAt_const.sub contDiffAt_id)
-  have hDc : ∀ m : ℕ, ContDiffAt ℝ m (fun u : ℝ => ((1 - u * t) ^ (n + 1))⁻¹) u := fun m =>
-    ((contDiffAt_const.sub (contDiffAt_id.mul contDiffAt_const)).pow (n + 1)).inv
-      (pow_ne_zero _ (sub_pos.mpr hut).ne')
-  have hinner : ∀ i ∈ Finset.range (n + 1),
-      iteratedDeriv i (fun u : ℝ => (1 - u) ^ n * Real.log (1 - u)) u =
-        ∑ j ∈ Finset.range (i + 1), (i.choose j : ℝ) * pTerm n j u * logTerm (i - j) u := by
+  have hne : 1 - u * t ≠ 0 := by nlinarith
+  have hf : f n t = A n * L * B n t := by
+    funext z
+    simp only [f, A, L, B, Pi.mul_apply]
+    rw [zpow_neg, show ((n : ℤ) + 1) = ((n + 1 : ℕ) : ℤ) by push_cast; rfl, zpow_natCast,
+      div_eq_mul_inv]
+  have key : iteratedDeriv n (A n * L * B n t) u =
+      ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (i + 1),
+        (n.choose i : ℝ) * ((i.choose j : ℝ) * pTerm n j u * logTerm (i - j) u) *
+          denTerm n (n - i) t u := by
+    have hAL : ContDiffAt ℝ n (A n * L) u := (cA n n u).mul (cL n u hu1)
+    rw [iteratedDeriv_mul hAL (cB n n t u hne)]
+    apply Finset.sum_congr rfl
     intro i _
-    rw [iteratedDeriv_fun_mul (hPc i) (hLc i)]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [iter_P n j, iter_L (i - j) u hu1]
-  rw [hf, iteratedDeriv_fun_mul ((hPc n).mul (hLc n)) (hDc n)]
+    rw [iteratedDeriv_mul (cA n i u) (cL i u hu1), Finset.mul_sum, Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [dA, dL, dB n _ t u ht0.ne']
+  rw [hf, key]
   unfold bound
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi => ?_)
-  rw [hinner i hi, iter_D n t (n - i) u hut, Finset.mul_sum, Finset.sum_mul]
-  exact Finset.abs_sum_le_sum_abs _ _
+  exact (Finset.abs_sum_le_sum_abs _ _).trans
+    (Finset.sum_le_sum fun i _ => Finset.abs_sum_le_sum_abs _ _)

@@ -6,7 +6,7 @@ Comments are found with Lean's own lexing rules (lean_scan below). Where Lean's 
 without its token table or grammar, or Lean fails (every lean_scan issue but a plain character literal), everything from
 that point on counts, comments included, so a proof is never measured shorter than what Lean compiles.
 Usage: prooflen.py FILE            -> prints the length
-       prooflen.py OLD NEW         -> prints "shorter|not_shorter NEW_LEN OLD_LEN" """
+       prooflen.py OLD NEW (use - for OLD on stdin) -> prints "shorter|not_shorter NEW_LEN OLD_LEN" """
 import re, sys
 from collections import deque
 
@@ -768,7 +768,12 @@ if __name__ == "__main__":
             sys.exit(1)
         sys.exit(0)
     elif len(sys.argv) == 3:
-        o, n = length(sys.argv[1]), length(sys.argv[2])
+        if sys.argv[1] == "-":
+            sys.stdin.reconfigure(encoding="utf-8", errors="replace", newline=None)
+            o = len(canonicalize(sys.stdin.read()))
+        else:
+            o = length(sys.argv[1])
+        n = length(sys.argv[2])
         print(("shorter" if shorter(o, n) else "not_shorter"), n, o)
     else:
         print(length(sys.argv[1]))

@@ -1430,6 +1430,17 @@
       "silent": true
     },
     {
+      "id": "Green59.green_59",
+      "status": "solved",
+      "title": "Green's Open Problem 59",
+      "summary": "Settled elsewhere via Theorem 1.1 of \"Two smooth summands for every large integer\" (Howe, Huffman, Kohlmeyer, Kruer, 21 Nov 2026), which proves Erdős #334 with published Lean kernel verification; Green #59 follows by a short argument.",
+      "date": "2026-11-21",
+      "sources": [
+        "https://hexagonmath.org/2611.00787v1",
+        "https://github.com/Ghuffy1/erdos-334/blob/0f66e1d94275854de3a6bee7d109c4d2b5cecb35/verification/reports/independent-20261114/SUMMARY.md"
+      ]
+    },
+    {
       "id": "Green64.green_64",
       "status": "solved",
       "title": "Green's Open Problem 64",
@@ -1645,6 +1656,16 @@
       ]
     },
     {
+      "id": "BingBorsuk.bing_borsuk_conjecture",
+      "status": "open",
+      "summary": "John Bryant and Steve Ferry announced counterexamples to the Bing–Borsuk conjecture in every dimension from six onward (source 1). Vesko Valov discusses their revised preprint in the introduction to his survey (source 2). The construction has not been verified here.",
+      "date": "2026-12-17",
+      "sources": [
+        "https://webhome.auburn.edu/~kuperkm/STDC2018/STDCinvitedspeakers/STDC2018invited.html",
+        "https://arxiv.org/html/2401.00341v1#S1"
+      ]
+    },
+    {
       "id": "arxiv-2312.01319",
       "status": "open",
       "summary": "Duplicate: the same open problem as arxiv-2204.12720 (Large sets avoiding affine copies of infinite sequences). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
@@ -1687,12 +1708,12 @@
     },
     {
       "id": "erdos-334",
-      "status": "open",
-      "summary": "Duplicate: the same open problem as Green59.green_59 (Ben Green's Open Problem 59, equivalent to this one by a short argument). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
-      "date": "2026-12-12",
+      "status": "solved",
+      "summary": "Duplicate of Green59.green_59 (Ben Green's Open Problem 59, equivalent to this one by a short argument). Settled elsewhere via Theorem 1.1 of \"Two smooth summands for every large integer\" (Howe, Huffman, Kohlmeyer, Kruer, 21 Nov 2026), which proves Erdős #334 with published Lean kernel verification; Green #59 follows by a short argument.",
+      "date": "2026-11-21",
       "sources": [
-        "https://lefttosolve.com/p/Green59.green_59",
-        "https://www.erdosproblems.com/334"
+        "https://hexagonmath.org/2611.00787v1",
+        "https://github.com/Ghuffy1/erdos-334/blob/0f66e1d94275854de3a6bee7d109c4d2b5cecb35/verification/reports/independent-20261114/SUMMARY.md"
       ]
     },
     {

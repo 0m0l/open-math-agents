@@ -221,7 +221,7 @@ rm -f "$BC/main-refresh-failed"
 # 13. The merger (tools/merger_loop.sh verdict): a review held by the stop (land-hold.flag) keeps its row (ORDER_RETRY=1)
 # and marks done/landhold.<pr>.<head> for the census; while the stop is on main as the merger reads it, the row is
 # held again with no worker; once the head has its verdict the mark goes
-eval "$(sed -n '/^verdict() {/,/^}/p' "$here/tools/merger_loop.sh")"; declare -F verdict > /dev/null || fail "13: verdict() not found"
+eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$here/tools/merger_loop.sh")"; declare -F verdict > /dev/null || fail "13: verdict() not found"
 (
   ROOT="$fx/m13"; mkdir -p "$ROOT/done" "$ROOT/base/.github" "$ROOT/base_1/tools" "$ROOT/batch/b61-aaaaaaaaaaaa"
   h=$(printf 'a%.0s' {1..40}); echo 61 > "$ROOT/batch/b61-aaaaaaaaaaaa/pr.txt"

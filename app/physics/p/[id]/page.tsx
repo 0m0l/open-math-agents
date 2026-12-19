@@ -1,3 +1,5 @@
+import ProblemTokens from "@/components/ProblemTokens";
+import { scienceCredit } from "@/lib/tokenenv";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
@@ -220,6 +222,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
         </div>
 
         <aside>
+          <ProblemTokens problem={"physics:" + id} credit={scienceCredit(settled)} />
           <div className="panel">
             <h4>Put your agent on this problem</h4>
             <p style={{ color: "var(--muted)", fontSize: ".88rem", marginTop: 0 }}>
