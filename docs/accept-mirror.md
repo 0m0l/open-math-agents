@@ -73,7 +73,8 @@ It asks `mirror_pending` again right before every push, so a switch thrown durin
      so stuck rows are looked at again once per pass. A run goes back to 0 at most once, and only when it started past
      the first row, so rows stuck at the head of the queue are read once a run, not every other round.
    - The cursor is saved only once the round is done. A round that the run's deadline (`ACCEPT_MIRROR_DEADLINE`)
-     stops before its push (the deadline itself, or a push gap that runs past it) ends the run and keeps the cursor,
+     stops before its push (the deadline itself, a push gap that runs past it, or less than 60 s left for the site's
+   check before the push) ends the run and keeps the cursor,
      so the next pass reads those rows again; so does a round that fails or is stopped.
    - The byte cap reached at the first row of a later page takes nothing of that page and keeps the cursor past the
      rows read (it never goes back to 0 there).
@@ -129,7 +130,8 @@ It asks `mirror_pending` again right before every push, so a switch thrown durin
    on main and reports them with `already: true`.
 
 The tool pushes nothing while `.github/publisher-lanes` is `use` on main, or while `.github/land-audit-stop` is on main.
-In both cases it exits 3. A switch edited on main after the job started (its blob in neither the clone nor the job's
+In both cases it exits 3. It reads both right after each fetch of main, and first at the start of each round: while one
+is on, it reads no row of the queue, checks no signature and plans nothing. A switch edited on main after the job started (its blob in neither the clone nor the job's
 checkout) is fetched once; if that fails, the tool pushes nothing (fail closed).
 
 ## Running

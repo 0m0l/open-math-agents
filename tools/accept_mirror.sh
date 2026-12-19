@@ -46,7 +46,8 @@
 # (ls-remote, or the next fetch) and counts as pushed. Nothing pushed while .github/publisher-lanes on main is "use"
 # (the sole publisher lands everything then) or cannot be read (its blob fetched once when not in the clone; failing
 # that: nothing pushed), nor while .github/land-audit-stop is on main (the checking server's accepts may not land
-# without the stock check), nor past ACCEPT_MIRROR_DEADLINE.
+# without the stock check), nor past ACCEPT_MIRROR_DEADLINE. Those switches are read right after each fetch of main,
+# the first one at a round's start: while one is on, no row is read, checked or planned (exit 3).
 #
 # Needs: WS (a blob-less clone of main, shallow is fine (--depth 500; every fetch of main is --depth=500 too, so a
 # merged pull request that forked long ago never brings its whole history), `origin` = GitHub; its refs move, never a
@@ -260,6 +261,10 @@ round() {
   local rc
   # (nothing of the previous round's is used again: a lost push of the previous round is found on main as "already")
   SEQ=(); PATHS=(); BLOB=(); SHA=(); ENV=(); ACC=(); ADD=(); ALREADY=(); CONFLICT=(); C=""; PUSHED=""; MORE=0; GOT=0; DEFERRED=0
+  # (the switches on main first: while one is on, nothing of the queue is read, checked or planned (a 5-minute pass was
+  # its page reads, signature checks, plan and lookups for no push); exit 3 at once, the cursor kept. A fetch that fails
+  # here: the rows read as before, and mirror()'s fetches (their tries) and its switch check decide before any push)
+  if fetch_main; then rc=0; switches_ok || rc=$?; (( rc == 0 )) || return "$rc"; fi
   rc=0; read_rows || rc=$?; (( rc == 0 )) || return "$rc"
   rc=0; round_rows || rc=$?
   # (the cursor saved only after a clean round: rows the run's deadline left unpushed (DEFERRED), or a failed or
@@ -437,6 +442,9 @@ mirror() {
     if [[ -n ${PUSHED:-} ]] && "${G[@]}" merge-base --is-ancestor "$PUSHED" "$LIVE" 2>/dev/null; then
       log "the push of ${PUSHED:0:12} is on main (its answer was lost)"; landed "$PUSHED"; return 0
     fi
+    # the switches on main as just fetched, before the plan, the conflicts' lookups and the reports (a lost push of
+    # this round, above, is still found and reported first)
+    rc=0; switches_ok || rc=$?; (( rc == 0 )) || return "$rc"
     # (the plan (main's ~156k-entry index read, the commit built) made once per commit of main: the waits below (the
     # merger's turn, the push gap) fetch again and reuse it while main has not moved; drop_done has taken out what was
     # reported or noted, so C and ADD still hold for LIVE)
@@ -465,7 +473,6 @@ mirror() {
     (( ! KILL_STOP )) || return 4
     (( ! REPORT_FAILED )) || { log "a report failed: nothing more pushed in this call"; return 0; }
     [[ -n $C ]] || { log "nothing to commit"; return 0; }
-    rc=0; switches_ok || rc=$?; (( rc == 0 )) || return "$rc"
     # the merger's turn, then the push gap (tools/batch_lib.sh), as a [site] landing
     if ! yield_capped; then
       w=$(merger_yield_for "$LIVE")
@@ -475,7 +482,9 @@ mirror() {
     if (( w > 0 && waits < 90 )); then time_left "$w" || { log "the push gap runs past the deadline: left pending"; MORE=0; DEFERRED=1; return 0; }
       log "push gap: in ${w}s"; waits=$(( waits + 1 )); sleep "$w"; continue; fi
     # the kill switch, right before the push (it may have been thrown since the rows were read): refused, nothing pushed;
-    # the site not answering: not pushed either (a try spent, tried again)
+    # the site not answering: not pushed either (a try spent, tried again). Not started within 60 s of the run's
+    # deadline (one try's time): left pending, as at the deadline itself
+    time_left 60 || { log "the run's deadline is too close for the site's check before the push: not pushed, left pending"; MORE=0; DEFERRED=1; return 0; }
     rc=0; queue_api '{"action": "mirror_pending", "limit": 1}' > /dev/null || rc=$?
     if (( rc == 4 )); then log "the site refuses the mirror (kill switch: $(killed)): stopped before the push, nothing pushed"; return 4; fi
     if (( rc )); then

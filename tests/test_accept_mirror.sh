@@ -13,7 +13,9 @@
 # mirror lag; the fetch of main 500 deep (a merged pull request forked long before the clone's boundary brings 500
 # commits at most, not its whole history); the run's deadline before a push (no more rounds, the cursor kept); main's
 # index read once while main does not move; the byte cap at a later page's first row (the cursor kept); exactly MAX
-# stuck rows (one wrap a run); the conflicts' provenance under one budget; batch-pr.yml's job (its loop and its clone
+# stuck rows (one wrap a run); the conflicts' provenance under one budget; the switches on main read first in a round
+# (nothing read, checked or planned while one is on) and right after each fetch; no site check before the push within
+# 60 s of the deadline; batch-pr.yml's job (its loop and its clone
 # run with stubs; every run block through bash -n).
 # Run: bash tests/test_accept_mirror.sh
 set -uo pipefail
@@ -332,14 +334,17 @@ touch "$MOCK_SITE/mirror_kill_403"; run
 { [[ $RC == 0 && $(omain) == "$main0" ]] && grep -q 'HTTP 403 accept_credit_off' "$fx/err"; } || fail "kill (403): exit $RC or pushed"
 rm -f "$MOCK_SITE/mirror_kill" "$MOCK_SITE/mirror_kill_403"; touch "$MOCK_SITE/mirror_off"; run   # (an older site: 404)
 [[ $RC == 0 && $(omain) == "$main0" ]] || fail "mirror_off: exit $RC or pushed"
-# thrown while the run builds its commit (at its fetch of main): the check right before the push refuses
+# thrown while the run builds its commit (at its fetch of main, the round's second: the first, at the round's start,
+# reads the switches on main before the rows): the check right before the push refuses
 setup; row 1 proofs/p1.lean "p1"; publish; mkdir -p "$fx/bin"
 cat > "$fx/bin/git" <<EOF
 #!/usr/bin/env bash
-[[ " \$* " == *" fetch "* ]] && echo accept_killed > "$MOCK_SITE/mirror_kill"
+if [[ " \$* " == *" fetch "*"refs/batch/main"* ]]; then
+  echo x >> "$fx/fetches"; [[ \$(wc -l < "$fx/fetches") -ge 2 ]] && echo accept_killed > "$MOCK_SITE/mirror_kill"
+fi
 exec "$REALGIT" "\$@"
 EOF
-chmod +x "$fx/bin/git"
+chmod +x "$fx/bin/git"; rm -f "$fx/fetches"
 PATH="$fx/bin:$PATH" run
 [[ $RC == 0 && $(omain) == "$main0" && ! -s $MOCK_SITE/mirrored.log ]] || fail "kill mid-run: exit $RC, or pushed"
 grep -q 'stopped before the push, nothing pushed' "$fx/err" || fail "kill mid-run: not logged: $(tail -3 "$fx/err")"
@@ -444,6 +449,64 @@ t1=$(( $(date +%s) - t0 ))
 [[ $(grep -c 'mirror_conflict' "$fx/err") -ge 3 && $(grep -c '^::warning title=Accept mirror conflict' "$fx/out") == 3 ]] || fail "origin budget: a conflict not noted: $(cat "$fx/out")"
 grep -q "not looked up" "$fx/out" || fail "origin budget: not said: $(cat "$fx/out")"
 rm -rf "${fx:?}/bin"
+
+# --- 20. a switch on main read first in each round: while it is on, no row read, checked or planned -------------------
+for sw in "publisher-lanes:use 99999999999" "land-audit-stop:stop"; do
+  setup; mkdir -p "$fx/seed/.github"; echo "${sw#*:}" > "$fx/seed/.github/${sw%%:*}"
+  git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm switch; git -C "$fx/seed" push -q "file://$fx/origin.git" main 2>/dev/null; main0=$(omain)
+  row 1 proofs/p1.lean "p1"; row 2 proofs/p2.lean "p2"; publish
+  mkdir -p "$fx/bin"
+  cat > "$fx/bin/git" <<EOF
+#!/usr/bin/env bash
+[[ " \$* " == *" read-tree "* ]] && echo x >> "$fx/readtree"
+exec "$REALGIT" "\$@"
+EOF
+  chmod +x "$fx/bin/git"; rm -f "$fx/readtree"
+  PATH="$fx/bin:$PATH" ACCEPT_MIRROR_ROUNDS=20 run
+  [[ $RC == 3 && $(omain) == "$main0" && ! -s $MOCK_SITE/mirrored.log ]] || fail "switch first (${sw%%:*}): exit $RC, or pushed / reported"
+  [[ $(calls mirror_pending) == 0 ]] || fail "switch first (${sw%%:*}): the queue read with the switch on ($(calls mirror_pending) mirror_pending)"
+  ! grep -q 'match their receipts' "$fx/err" || fail "switch first (${sw%%:*}): the receipts checked with the switch on"
+  [[ ! -s $fx/readtree ]] || fail "switch first (${sw%%:*}): main's index read (planned) with the switch on"
+  [[ $(cat "$fx/bc/mirror.cursor" 2>/dev/null || echo 0) == 0 ]] || fail "switch first (${sw%%:*}): the cursor moved"
+  rm -rf "${fx:?}/bin"
+done
+# (thrown during the round, after the rows were read: found at the next fetch of main, before the plan; nothing pushed)
+setup; row 1 proofs/p1.lean "p1"; publish
+mkdir -p "$fx/bin"
+cat > "$fx/bin/git" <<EOF
+#!/usr/bin/env bash
+[[ " \$* " == *" read-tree "* ]] && echo x >> "$fx/readtree"
+if [[ " \$* " == *" fetch "*"refs/batch/main"* ]]; then
+  echo x >> "$fx/fetches"
+  if [[ \$(wc -l < "$fx/fetches") == 2 ]]; then
+    mkdir -p "$fx/seed/.github"; echo "use 99999999999" > "$fx/seed/.github/publisher-lanes"
+    "$REALGIT" -C "$fx/seed" add -A; "$REALGIT" -C "$fx/seed" commit -qm "publisher lanes: use"
+    "$REALGIT" -C "$fx/seed" push -q "file://$fx/origin.git" main > /dev/null 2>&1
+  fi
+fi
+exec "$REALGIT" "\$@"
+EOF
+chmod +x "$fx/bin/git"; rm -f "$fx/readtree" "$fx/fetches"
+PATH="$fx/bin:$PATH" run
+[[ $RC == 3 && $(landed_files "$main0" "$(omain)") == ".github/publisher-lanes " && ! -s $MOCK_SITE/mirrored.log ]] || fail "switch thrown in the round: exit $RC, or pushed / reported: $(tail -3 "$fx/err")"
+grep -q '1 of 1 pending files match their receipts' "$fx/err" || fail "switch thrown in the round: the rows were not read before it"
+[[ ! -s $fx/readtree ]] || fail "switch thrown in the round: main's index read (planned) after the switch was on main"
+rm -rf "${fx:?}/bin"
+
+# --- 21. the site's check before the push not started within 60 s of the run's deadline: deferred, nothing pushed -----
+setup; row 1 proofs/p1.lean "p1"; publish
+cat >> "$fx/repo/tools/batch_lib.sh" <<EOF
+# (test: the merger's turn takes 8 s to look at, then is open)
+merger_yield_for() { sleep 8; echo 0; }
+merger_push_ok() { merger_push_s=150; return 0; }
+EOF
+ACCEPT_MIRROR_DEADLINE=$(( $(date +%s) + 65 )) ACCEPT_MIRROR_ROUNDS=20 run
+[[ $RC == 0 && $(omain) == "$main0" && ! -s $MOCK_SITE/mirrored.log ]] || fail "deadline, site's check: ($RC) pushed / reported"
+[[ $(calls mirror_pending) == 1 ]] || fail "deadline, site's check: the check before the push started anyway ($(calls mirror_pending) mirror_pending)"
+grep -q "the run's deadline is too close for the site's check before the push: not pushed, left pending" "$fx/err" || fail "deadline, site's check: not logged: $(tail -3 "$fx/err")"
+[[ $(cat "$fx/bc/mirror.cursor" 2>/dev/null || echo 0) == 0 ]] || fail "deadline, site's check: the cursor moved past rows not pushed"
+run   # (the next pass, with no deadline: pushed)
+[[ $RC == 0 && $(landed_files "$main0" "$(omain)") == "proofs/p1.lean " ]] || fail "deadline, site's check, next pass: ($RC) $(landed_files "$main0" "$(omain)")"
 
 # --- 13. batch-pr.yml: lane=mirror runs the job accept_mirror alone, off unless SITE_ACCEPT_MIRROR=1 -------------------
 python3 -I - "$here/.github/workflows/batch-pr.yml" <<'PY' || fail "the workflow"
