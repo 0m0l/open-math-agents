@@ -1,9 +1,7 @@
 import OMAStatements.S_mo_178688
-import Mathlib
 
 open scoped BigOperators
 
-open OMA.S_mo_178688
 
 
 
