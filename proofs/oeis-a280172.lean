@@ -83,16 +83,16 @@ lemma xor_of_sum_pow (e i j : ℕ) (h : i + j = 2 ^ e - 1) :
     i ^^^ j = 2 ^ e - 1 := by
   induction e generalizing i j with
   | zero =>
-    rcases i with _ | i <;> rcases j with _ | j <;> norm_num at h ⊢ <;> omega
+    rcases i with _ | i <;> rcases j with _ | j <;> norm_num at h ⊢ <;> try omega
   | succ e ih =>
-    have hpos := Nat.two_pow_pos e
+    have := Nat.two_pow_pos e
     rw [pow_succ] at h ⊢
     have hodd : (i + j) % 2 = 1 := by omega
     have hhalf : i / 2 + j / 2 = 2 ^ e - 1 := by omega
     rw [xor_of_odd_sum i j hodd, ih (i / 2) (j / 2) hhalf]
     omega
 
-lemma xorTable_double (n k : ℕ) (hk : 1 ≤ k) (hkn : k ≤ 2 * n) :
+lemma xorTable_double (n k : ℕ) (hn : 1 ≤ n) (hk : 1 ≤ k) (hkn : k ≤ 2 * n) :
     T xorTable (2 * n) k = 2 * T xorTable n ((k + 1) / 2) := by
   unfold T xorTable
   have hodd : ((k - 1) + (2 * n - k)) % 2 = 1 := by omega
@@ -107,12 +107,12 @@ open OMA.A280172Proof
 theorem OMA.solution : type_of% @OMA.S_oeis_a280172.main := by
   refine ⟨⟨xorTable, xorTable_greedy⟩, ?_⟩
   intro G hG
-  have hEq : G = xorTable := funext fun i j => greedy_eq G hG i j
+  have hEq : G = xorTable := by ext i j; apply greedy_eq G hG
   subst G
   constructor
   · intro e i j h
     unfold xorTable
     rw [xor_of_sum_pow e i j h]
-    have hpos := Nat.two_pow_pos e
+    have := Nat.two_pow_pos e
     omega
   · exact xorTable_double
