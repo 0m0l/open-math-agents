@@ -175,3 +175,22 @@ test("site queue: another author's receipt counts (for the twin too), your own n
   assert.equal(v.a.since, t);
   assert.equal(v["oeis-a212210"].twin, "oeis-a212211");
 });
+
+test("site queue, r2 review P2: a receipt credited at acceptance (accepted) is answered whatever its age, author or cap, passed", () => {
+  const m = buildTaken(takenRows([]), NOW, NOW, [], NOW);
+  const old = new Date(NOW - SUBMIT_HOLD_MS - 3600_000).toISOString();
+  const q = new Map([
+    ["proofs/old.lean", { seq: 8, handle: "bob", receivedAt: old, accepted: true }],          // past the 2 hours
+    ["proofs/mine.lean", { seq: 6, handle: "Alice", receivedAt: old, accepted: true }],       // the asker's own
+    ["proofs/g.lean", { seq: 10, handle: "Griefer", receivedAt: old, accepted: true }],       // a capped handle
+    ["proofs/oeis-a212211.lean", { seq: 7, handle: "bob", receivedAt: old, accepted: true }], // through the twin
+    ["proofs/plain.lean", { seq: 11, handle: "bob", receivedAt: old }],                        // not accepted: 2 hours only
+  ]);
+  const v = takenView(["old", "mine", "g", "oeis-a212210", "plain"], "alice", m, new Set(), "o/r", q, NOW, new Set(["griefer"]));
+  assert.deepEqual(Object.keys(v).sort(), ["g", "mine", "oeis-a212210", "old"]);
+  for (const k of ["old", "mine", "g", "oeis-a212210"]) {
+    assert.equal(v[k].why, "site"); assert.equal(v[k].passed, true); assert.equal(v[k].accepted, true);
+    assert.match(v[k].hint, /accepted and credited/);
+  }
+  assert.equal(v["oeis-a212210"].twin, "oeis-a212211");
+});

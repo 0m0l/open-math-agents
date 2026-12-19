@@ -150,14 +150,63 @@ map "$T/ws3" "$T/m4" "$T/q4" || fail "4: map failed: $(cat "$T/m4.log")"
 grep -q $'^proofs/c.lean\t300\t' "$T/m4" || fail "4: #300's file not mapped: $(files "$T/m4")"
 [[ ! -s $T/m4.nohead && ! -s $T/m4.missing ]] || fail "4: nohead/missing: $(cat "$T/m4.nohead" "$T/m4.missing")"
 
-# 5. a batch with no head on GitHub (#999): the fetch by name fails, listed here as before (#999 cannot land), and not
-# shared again (young shared heads seen)
+# 5. a batch with no head on GitHub (#999, as #160638 on 19 Dec): the fetch of its chunk fails, each ref fetched again
+# alone, #999's "couldn't find remote ref": nohead (it cannot land), the shared heads still taken, no full listing (was:
+# listed here, the one ls-remote that times out when GitHub is slow, every batch then unread and #160638 holding every
+# receipt); #101 beside it in the same fetch still read; not shared again (young shared heads seen)
 printf '101 alice 2026-12-01T00:00:00Z\n999 dave 2026-12-04T00:00:00Z\n' > "$T/q5"
+echo 101 > "$T/q5.updated"
 map "$T/ws3" "$T/m5" "$T/q5" || fail "5: map failed: $(cat "$T/m5.log")"
-[[ $(full) == 2 ]] || fail "5: $(full) full listings, want 2"
-grep -qx 999 "$T/m5.nohead" || fail "5: #999 not in nohead"
-grep -q "could not be fetched: listed here" "$T/m5.log" || fail "5: log: $(cat "$T/m5.log")"
+[[ $(full) == 1 ]] || fail "5: $(full) full listings, want 1 (none here)"
+grep -qx 999 "$T/m5.nohead" && [[ ! -s $T/m5.missing && $(files "$T/m5") == "proofs/a.lean	101 " ]] ||
+  fail "5: nohead $(cat "$T/m5.nohead"), missing $(cat "$T/m5.missing"), map $(files "$T/m5")"
+grep -q "open batches map: no head on GitHub (cannot land): #999" "$T/m5.log" && grep -q "2 read again by name" "$T/m5.log" ||
+  fail "5: log: $(cat "$T/m5.log")"
+grep -q "listed here" "$T/m5.log" && fail "5: listed here: $(cat "$T/m5.log")"
 [[ $(tags | wc -l) == 1 ]] || fail "5: shared again beside young heads: $(tags | tr '\n' ' ')"
+# (5d) the fetches one by one past BATCH_HEADS_SHARE_FETCH_SECONDS (#101's alone takes 7 s here): listed here, as
+# before (fail closed), not #999 fetched past it; each fetch by name negotiated from main as here (--negotiation-tip)
+rg=$(sed -n 's/^exec \(.*\) "\$@"$/\1/p' "$T/bin/git")
+cat > "$T/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in
+  *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
+  *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
+  *" fetch "*"refs/pull/"*) echo x >> "$T/byname"; echo "\$*" >> "$T/byname.args"
+    [[ " \$* " == *"refs/pull/101/head:"* && " \$* " != *"refs/pull/999/head:"* ]] && sleep 7 ;;
+esac
+exec $rg "\$@"
+SH
+rm -f "$T/byname.args"; f0=$(full)
+BATCH_HEADS_SHARE_FETCH_SECONDS=10 map "$T/ws3" "$T/m5d" "$T/q5" || fail "5d: map failed: $(cat "$T/m5d.log")"
+[[ $(full) == $(( f0 + 1 )) ]] && grep -q "ERROR BUDGET EXHAUSTED: .*not all fetched one by one within BATCH_HEADS_SHARE_FETCH_SECONDS (10 s): listed here" "$T/m5d.log" && grep -q "::warning title=open heads budget exhausted::" "$T/m5d.log" ||
+  fail "5d: $(( $(full) - f0 )) listings: $(cat "$T/m5d.log")"
+[[ $(grep -c . "$T/byname.args") == 2 ]] || fail "5d: $(grep -c . "$T/byname.args") fetches by name (want 2: the chunk, #101 alone)"
+[[ $(grep -c -- '--negotiation-tip=' "$T/byname.args") == 2 ]] || fail "5d: fetches by name without --negotiation-tip: $(cat "$T/byname.args")"
+sed -i '$d' "$T/full"   # (5d's listing not counted: the counts below as they were)
+rm -f "$T/q5.updated"
+# (5c) a fetch failing otherwise (the network): listed here, as before
+rg=$(sed -n 's/^exec \(.*\) "\$@"$/\1/p' "$T/bin/git")   # (the real git, as the stub has it)
+cat > "$T/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in
+  *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
+  *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
+  *" fetch "*"refs/pull/"*) echo x >> "$T/byname"; echo "fatal: unable to access (test): Operation timed out" >&2; exit 128 ;;
+esac
+exec $rg "\$@"
+SH
+map "$T/ws3" "$T/m5c" "$T/q5" || fail "5c: map failed: $(cat "$T/m5c.log")"
+[[ $(full) == 2 ]] && grep -q "could not be fetched: listed here" "$T/m5c.log" || fail "5c: $(full) full listings: $(cat "$T/m5c.log")"
+cat > "$T/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in
+  *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
+  *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
+  *" fetch "*"refs/pull/"*) echo x >> "$T/byname" ;;
+esac
+exec $rg "\$@"
+SH
 # 5b. #999 without a head in the shared listing too ("nohead"): taken as such, not read again, no full listing
 clear_tags; map "$T/ws1" "$T/m5b1" "$T/q5" || fail "5b: map failed"; [[ $(full) == 3 ]] || fail "5b: $(full) full listings, want 3"
 git -C "$T/origin.git" cat-file blob "$(tags):nohead" | grep -qx 999 || fail "5b: #999 not shared as nohead"
@@ -333,6 +382,77 @@ pulls_json "1:$t" "2:$(( t - 5 ))" "3:$(( t - 8 ))" "7:$(( t - 10 ))" "8:$(( t -
 pulls_json "10:$(( t + 3 ))" "11:$(( t + 2 ))" "7:$(( t + 1 ))" "1:$t" "2:$(( t - 5 ))" "3:$(( t - 8 ))" "8:$(( t - 12 ))" "9:$(( a17 - 900 ))" > "$T/pulls.swap"
 PP3 "$a17" > /dev/null && fail "17b: the first page read again does not reach back"
 noupd; rm -f "$T/pulls.swap"
+
+# 18. (19 Dec) a site claim (build_open_paths with $3, the claim's paths): only the heads of the batches that may hold its
+# files are fetched (those whose description lists one of its paths, or none), the others left unread (not fetched at
+# all: <map>.missing, the map partial; each holds only the files its description lists, none of the claim's); and the
+# whole heads read ends by SITE_HEADS_READ_SECONDS. #401 lists proofs/s1.lean (the claim's), #402 proofs/s2.lean, #403
+# nothing, #404 proofs/s4.lean; all four new since the shared heads, their heads on GitHub only (not in the checkout)
+mkdir -p "$T/s18"; git clone -q "$T/origin.git" "$T/s18/c" 2>/dev/null
+for n in 1 2 3 4; do
+  ( cd "$T/s18/c"; git checkout -q -B "b40$n" origin/main; mkdir -p proofs; echo "$n" > "proofs/s$n.lean"; git add -A
+    git commit -qm "pr 40$n"; git push -q origin "HEAD:refs/pull/40$n/head" ) || fail "18: test batch #40$n"
+done
+printf '%s\n' "401 eve 2026-12-05T00:00:00Z" "402 fay 2026-12-05T00:00:01Z" "403 gus 2026-12-05T00:00:02Z" "404 hal 2026-12-05T00:00:03Z" > "$T/q18"
+printf '401\tproofs/s1.lean\n402\tproofs/s2.lean\n404\tproofs/s4.lean\n' > "$T/q18.paths"
+echo proofs/s1.lean > "$T/need18"
+cat > "$T/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in
+  *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
+  *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
+  *" fetch "*"refs/pull/"*) echo x >> "$T/byname"; echo "\$*" >> "$T/byname.args"
+    [[ -e "$T/hang18" && " \$* " == *"refs/pull/401/head:"* ]] && sleep 200 ;;
+esac
+exec $rg "\$@"
+SH
+map18() {  # $1 ws, $2 out, $3 queue: build_open_paths for a site claim (the paths of $T/need18)
+  WS=$1 BATCH_MAP_KEEP=$1.keep build_open_paths "$3" "$2" "$T/need18" 2> "$2.log"
+}
+clear_tags; put_heads "$(now)"; noupd; rm -f "$T/byname.args"; f0=$(full)
+mkws "$T/ws18"
+map18 "$T/ws18" "$T/m18" "$T/q18" || fail "18: map failed: $(cat "$T/m18.log")"
+[[ $(full) == "$f0" ]] || fail "18: listed here ($(( $(full) - f0 )))"
+grep -oE 'refs/pull/[0-9]+/head:' "$T/byname.args" | sort -u | tr '\n' ' ' | grep -qx 'refs/pull/401/head: refs/pull/403/head: ' ||
+  fail "18: heads fetched: $(grep -oE 'refs/pull/[0-9]+/head:' "$T/byname.args" | sort -u | tr '\n' ' ')"
+[[ $(files "$T/m18") == "proofs/s1.lean	401 proofs/s3.lean	403 " ]] || fail "18: map: $(files "$T/m18")"
+[[ $(sort -n "$T/m18.missing" | tr '\n' ' ') == "402 404 " && -e $T/m18.partial && ! -s $T/m18.nohead ]] ||
+  fail "18: missing $(cat "$T/m18.missing" | tr '\n' ' '), partial $([[ -e $T/m18.partial ]] && echo yes || echo no)"
+grep -q "heads read for this claim in [0-9]* s (SITE_HEADS_READ_SECONDS 300 s): 2 of 4 batches may hold its files, 2 heads fetched, 0 of them left unread (each holds only the files it may hold); 2 others not read" "$T/m18.log" ||
+  fail "18: log: $(cat "$T/m18.log")"
+grep -q "::warning" "$T/m18.log" && fail "18: a warning: $(cat "$T/m18.log")"
+# 18b. the same without the claim's paths (the loop's map): every head fetched, as before
+rm -f "$T/byname.args"; mkws "$T/ws18b"
+WS=$T/ws18b BATCH_MAP_KEEP=$T/ws18b.keep build_open_paths "$T/q18" "$T/m18b" 2> "$T/m18b.log" || fail "18b: map failed: $(cat "$T/m18b.log")"
+[[ $(files "$T/m18b") == "proofs/s1.lean	401 proofs/s2.lean	402 proofs/s3.lean	403 proofs/s4.lean	404 " && ! -s $T/m18b.missing ]] ||
+  fail "18b: map: $(files "$T/m18b"), missing $(cat "$T/m18b.missing" | tr '\n' ' ')"
+grep -q "heads read for this claim" "$T/m18b.log" && fail "18b: logged as a claim's"
+# 18c. SITE_HEADS_READ_SECONDS=0: off, every head fetched, as before
+mkws "$T/ws18c"
+SITE_HEADS_READ_SECONDS=0 map18 "$T/ws18c" "$T/m18c" "$T/q18" || fail "18c: map failed: $(cat "$T/m18c.log")"
+[[ $(files "$T/m18c") == "proofs/s1.lean	401 proofs/s2.lean	402 proofs/s3.lean	403 proofs/s4.lean	404 " && ! -s $T/m18c.missing ]] ||
+  fail "18c: map: $(files "$T/m18c"), missing $(cat "$T/m18c.missing" | tr '\n' ' ')"
+# 18d. the deadline reached in the shared heads' chunk fetches (GitHub slow: the fetch of #401's chunk hangs; #403 lists
+# proofs/s3.lean here, so only #401 may hold the claim's file): the claim's map is built by SITE_HEADS_READ_SECONDS (60,
+# the least) and returns (the claim goes on), not listed here (no ls-remote of every head); #401 left unread (it holds
+# proofs/s1.lean, the receipts of that file wait); the others hold none of the claim's files; a warning
+printf '401\tproofs/s1.lean\n402\tproofs/s2.lean\n403\tproofs/s3.lean\n404\tproofs/s4.lean\n' > "$T/q18d.paths"; cp "$T/q18" "$T/q18d"
+clear_tags; put_heads "$(now)"; touch "$T/hang18"; f0=$(full); mkws "$T/ws18d"; s0=$(now)
+SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18d" "$T/m18d" "$T/q18d" || fail "18d: map failed: $(cat "$T/m18d.log")"
+rm -f "$T/hang18"; e18=$(( $(now) - s0 ))
+(( e18 <= 75 )) || fail "18d: $e18 s for a 60 s deadline"
+[[ $(full) == "$f0" ]] || fail "18d: listed here ($(( $(full) - f0 )))"
+[[ ! -s $T/m18d && $(sort -n "$T/m18d.missing" | tr '\n' ' ') == "401 402 403 404 " && -e $T/m18d.partial ]] ||
+  fail "18d: map $(files "$T/m18d"), missing $(cat "$T/m18d.missing" | tr '\n' ' ')"
+grep -q "ERROR BUDGET EXHAUSTED: .*not all fetched by the claim's deadline.*1 batches left unread" "$T/m18d.log" &&
+  grep -q "1 of 4 batches may hold its files, 0 heads fetched, 1 of them left unread (each holds only the files it may hold); 3 others not read" "$T/m18d.log" &&
+  grep -q "::warning title=open heads deadline::.*SITE_HEADS_READ_SECONDS (60 s): 1 batches that may hold this claim's files left unread" "$T/m18d.log" ||
+  fail "18d: log: $(cat "$T/m18d.log")"
+# (per file, as tools/site_batch.sh reads <map>.missing: a receipt of proofs/s1.lean waits behind #401, one of any other
+# file is held by none of the unread batches, each of which lists its files)
+held() { awk -F'\t' -v p="$1" 'FILENAME == ARGV[1] { listed[$1] = 1; has[$1 SUBSEP $2] = 1; next }
+  (!($1 in listed) || (($1, p) in has)) { print $1 }' "$T/q18d.paths" "$T/m18d.missing" | tr '\n' ' '; }
+[[ $(held proofs/s1.lean) == "401 " && -z $(held proofs/other.lean) ]] || fail "18d: held: s1 '$(held proofs/s1.lean)', other '$(held proofs/other.lean)'"
 
 if (( FAILS )); then echo "$FAILS failures"; exit 1; fi
 echo "ok: shared open-batch heads"

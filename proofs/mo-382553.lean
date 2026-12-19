@@ -1,9 +1,4 @@
 import OMAStatements.S_mo_382553
-import Mathlib
-
-open OMA.S_mo_382553
-
-
 theorem OMA.solution : type_of% @OMA.S_mo_382553.main := by
   intro r hr
   refine ⟨Metric.mem_ball_self hr, (r:ℂ), -(r:ℂ), ?_, ?_, ?_, ?_, ?_⟩
