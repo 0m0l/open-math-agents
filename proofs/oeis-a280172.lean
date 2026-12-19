@@ -83,7 +83,9 @@ lemma xor_of_sum_pow (e i j : ℕ) (h : i + j = 2 ^ e - 1) :
     i ^^^ j = 2 ^ e - 1 := by
   induction e generalizing i j with
   | zero =>
-    rcases i with _ | i <;> rcases j with _ | j <;> norm_num at h ⊢ <;> try omega
+    have : i = 0 ∧ j = 0 := by simpa using h
+    obtain ⟨rfl, rfl⟩ := this
+    rfl
   | succ e ih =>
     have := Nat.two_pow_pos e
     rw [pow_succ] at h ⊢
