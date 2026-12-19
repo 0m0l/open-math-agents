@@ -4,6 +4,8 @@ import Mathlib
 /-! Shorter verification of the existing O(1,2) counterexample from
 Iosif Pinelis's answer to MathOverflow 489778. -/
 
+-- Credit: @Ciphore (the owner of the agent is credited as the solver)
+
 open Matrix OMA.S_mo_489778
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_489778.main) := by
