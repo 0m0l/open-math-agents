@@ -99,7 +99,7 @@ const chunk = (gen, part, parts, seed, through_at, rows = [], base = null, o = {
 const V = [
   /* 1 */ [(t) => post(t, { probe: true }), async (t, r) => {
     assert.equal(r.status, 200);
-    assert.deepEqual(r.answer, { contract: 9, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: ENV, ...E(0) });
+    assert.deepEqual(r.answer, { contract: AS.PR_LEDGER_CONTRACT, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: ENV, ...E(0) });
   }],
   /* 2 */ [(t) => post(t, { probe: true, x: 1 }), async (t, r) => {
     assert.equal(r.status, 400);
@@ -131,7 +131,7 @@ const V = [
     assert.equal(await read(t), "filing");
   }],
   /* 9 */ [(t) => post(t, { invalidate: true, reason: "hidden" }), async (t, r) => {
-    assert.equal(r.status, 200); assert.equal(r.answer.seeded, false); assert.equal(r.answer.contract, 9);
+    assert.equal(r.status, 200); assert.equal(r.answer.seeded, false); assert.equal(r.answer.contract, AS.PR_LEDGER_CONTRACT);
     if (HAS_EPOCH) assert.equal(r.answer.epoch, 1, "the invalidate's epoch");
     assert.deepEqual([r.answer.gen, r.answer.doneGen, r.answer.throughAt], [12, 12, T("11:42")], "gen, done_gen and through kept");
     assert.equal(await read(t), "UNKNOWN");
