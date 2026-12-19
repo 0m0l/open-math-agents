@@ -8,7 +8,6 @@ finite and `Nat.digits` is cheap for the kernel, so one `decide +kernel` over `F
 settles it; `15 < n` supplies the lower bound.
 -/
 
-open OMA.S_oeis_a351927
 
 theorem OMA.solution : OMA.R_oeis_a351927_R1.H1 := by
   intro n h1 h2
