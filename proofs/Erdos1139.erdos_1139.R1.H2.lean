@@ -4187,3 +4187,5 @@ theorem OMA.solution : OMA.R_Erdos1139_erdos_1139_R1.H2 := by
     exact_mod_cast h3
   · have := hhole j (𝔉.2              ⟨hj1, hjy⟩)
     omega
+
+-- checker infrastructure retry marker; removed in the next commit
