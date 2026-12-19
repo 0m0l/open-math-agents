@@ -1,45 +1,54 @@
 #!/usr/bin/env python3
-"""PR ledger, listing only, and its sender to the site's pr_ledger_put (r8). Run from a trusted main checkout:
+"""PR ledger, listing only, and its sender to the site's pr_ledger_put (r9). Run from a trusted main checkout:
 
     python3 -I tools/pr_ledger.py ROOT OWNER/REPO [--minutes N] [--main SHA] [--no-put]
 
 ROOT/base is main's checkout (only .github/pr-ingest and tools/ are read). .github/pr-ingest 'shadow' records and
 puts; anything else does nothing here ('blobs' is tools/pr_ingest.py's blob mode on the merger, 'use' is refused).
-Needs migrations 039 and r8's 040 (pr_ingest_gone, pr_ingest_ledger, listed_at, the 120 s sweep margin).
-The put/probe contract the site must implement is docs/pr-ledger-put.md.
+Needs migrations 039 and r9's 040 (revision 3). The put/probe/invalidate contract the site must implement is
+docs/pr-ledger-put.md.
 
-The one invariant: a site file path is never read as ledger-free while an open or unsettled (merged, not yet in the
-site's main) PR may still land it. When in doubt the ledger reads UNKNOWN (no put, or no new through_at), never free.
+The one invariant: a site file path is never read as ledger-free while an open PR, a closed PR the ledger saw (a
+reopen is always possible) or a merged PR whose final blobs the site's usable main does not have may land it. When
+in doubt the site reads UNKNOWN (the sender invalidates the site's copy), never free.
 
-Record (039 tables, no git, no blob). Per open PR into main: number, createdAt, head, base, draft and its changed
-paths of the proofs|statements|reductions shape (every change type), from the GraphQL API alone.
-  - Filing time of a path (r8): the PR's createdAt for every path of its first complete observation (and after a
-    too-many-files / unreadable one); a path that appears later is filed at greatest(createdAt, the previous complete
-    listing's request time - MARGIN): the earliest the push can have been. Never later than the push.
-  - Sweep: 039's page API (pr_ingest_begin / pr_ingest_page), ascending CREATED_AT, resumable. A read error is not
-    counted (pr_ingest_fail is never called here): never lenient, never a cursor reset; the page is retried later.
-    040's pr_ingest_page ends a complete sweep at through_at = scan_started (whole second) - 120 s = MARGIN. Only
-    sweeps from pr_ingest_ledger.from_sweep on count (040 invalidates what was recorded before it).
-  - Catch-up, every ~5 min and right after a complete sweep: a light listing (number, updatedAt, state) of OPEN and
-    MERGED PRs into main by UPDATED_AT descending, keeping every PR with updatedAt >= the whole second of
-    (bound - MARGIN), in passes until one pass is a single request; the PRs kept are then read in full by number
-    (batched). through_at = that pass's start - MARGIN, raised only by the last write. A PR opened and merged
-    between two catch-ups is recorded with its merge and held (below).
-  - Visibility assumption (GitHub): a creation, push, reopen, retarget or merge shows in the listing (and moves
+r9 has ONE release rule, and the site applies it, not the sender: a path held only by merged PRs reads free once the
+site's usable main has that path at the blob the last of those merges left (or lacks it, for a deletion). The sender
+never releases a hold on a PR's state, a timeout, an ancestry read or its own idea of the site's main. A closed PR
+keeps its holds (only an operator's pr_ingest_gone.released_at, documented in docs/pr-ledger-put.md, ends one).
+
+Record (039 tables, no git, no blob content). Per PR: number, createdAt, head, base, draft and its changed paths of
+the proofs|statements|reductions shape (every change type), from the GraphQL API alone; for a merged PR also the
+git blob id of each such path at its merge commit (read after the merge: the PR's final blobs).
+  - Filing time of a path: the PR's createdAt for every path of its first observation (and after a too-many-files /
+    unreadable one). A path that appears later in a PR seen with a complete list (or reappears after a complete list
+    did not show it) is filed at greatest(createdAt, that listing's request time - MARGIN, the store's watermark
+    when it is publishable): the earliest the push can have been, and never before a time the ledger already
+    claimed (no retroactive priority over a receipt it covered).
+  - Sweep: 039's page API (pr_ingest_begin / pr_ingest_page), ascending CREATED_AT, resumable; a read error is not
+    counted (never lenient, never a cursor reset). 040's pr_ingest_page ends a complete sweep at through_at =
+    scan_started (whole second) - 120 s = MARGIN. Only sweeps from pr_ingest_ledger.from_sweep on count.
+  - Catch-up, every ~5 min and right after a complete sweep: a light listing (number, updatedAt, state) of PRs into
+    main in every state by UPDATED_AT descending, keeping every PR with updatedAt >= the whole second of (bound -
+    MARGIN), in passes until one pass is a single request (a pass of several pages waits PASS_PAUSE before the next);
+    every kept PR (open; merged and not yet final; closed and known) is then read in full by number. A PR the read
+    cannot return fails the catch-up. through_at = that pass's start - MARGIN; the last write also records
+    caught_up_sweep: nothing is put after a complete sweep until a catch-up begun after it has committed.
+  - Visibility assumption (GitHub): a creation, push, close, reopen, retarget or merge shows in the listing (and moves
     updatedAt) within MARGIN = 120 s, the local clock is within that of GitHub's, and listing cursors are keyset
-    cursors (an item that leaves the listing does not shift a later one past the cursor). A larger lag needs a
-    larger MARGIN. A PR's file pages are pinned to one head AND one base commit (baseRefOid).
-  - Vanished PRs (not listed by the last complete sweep) and merged PRs: held, paths and filing kept, until their
-    state is read from the API (040 pr_ingest_gone). CLOSED releases once the store's through_at has passed the
-    reading (a later catch-up did not list the PR again). MERGED releases only on proof that the main the site
-    reports (mainSha, this or the last cycle) contains the merge commit; 45 min after mergedAt without it the
-    ledger reads unknown (no put, ALERT). OPEN (retargeted, reopened) and unreadable stay held.
-Send (docs/pr-ledger-put.md): every put is a generation (gen) of 1..n chunks; only the last is final and carries the
-claim (capped at now - MARGIN: the store's clock may be ahead); a delta names the completed generation it builds on
-(base_gen). Seeds after anything uncertain. Nothing is put before a complete sweep, while a live PR's files are
-unknown, or while the store's through_at is behind the site's.
-GitHub's 429 / secondary limits / gitmon refusals stop the run (exit 3), the request budget or points reserve stop it
-(exit 4), 5 failed cycles in a row stop it (exit 5); ROOT/pr-ledger-reset-at holds the GraphQL rateLimit.resetAt.
+    cursors. A PR's file pages are pinned to one head AND one base commit (baseRefOid).
+  - Vanished PRs (not listed by the last complete sweep): read by number with their files; until then the ledger is
+    unknown (their last list may miss a push made just before the close or merge). Recorded with their state
+    (pr_ingest_gone, at the PR's observed_at): OPEN elsewhere and CLOSED hold; MERGED holds with its final blobs.
+Send: every put is a generation (gen) of 1..n chunks; only the last is final and carries the claim (min(store
+watermark, now - MARGIN)); a delta names the completed generation it builds on (base_gen) and is refused by the site
+while another generation is in flight. Seeds after anything uncertain. Whenever the store cannot be published (no
+complete sweep from from_sweep, no catch-up after it, a live PR's files unknown, a vanished PR unread) or a step of
+the cycle failed (catch-up, by-number read, store write), the sender posts {"invalidate": true}: the site reads
+unknown until a later seed completes.
+GitHub's 429 / secondary limits / abuse detection / gitmon refusals stop the run (exit 3), the request budget or points
+reserve stop it (exit 4), 5 failed cycles in a row stop it (exit 5), a missing or unusable 040 (exit 6);
+ROOT/pr-ledger-reset-at holds the GraphQL rateLimit.resetAt.
 """
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -53,6 +62,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -69,11 +79,11 @@ LIST_QUERY = '''query($owner:String!,$name:String!,$cursor:String,$n:Int!,$field
     }
   }
 }'''
-# r8: the catch-up's light listing (no files), OPEN and MERGED (a PR opened and merged between two catch-ups)
+# the catch-up's light listing (no files): every state (r9: CLOSED too, so a push just before a close is read)
 CATCHUP_QUERY = '''query($owner:String!,$name:String!,$cursor:String,$n:Int!) {
   rateLimit { remaining resetAt cost }
   repository(owner:$owner,name:$name) { nameWithOwner
-    pullRequests(states:[OPEN,MERGED],baseRefName:"main",first:$n,after:$cursor,
+    pullRequests(states:[OPEN,CLOSED,MERGED],baseRefName:"main",first:$n,after:$cursor,
                  orderBy:{field:UPDATED_AT,direction:DESC}) {
       pageInfo { hasNextPage endCursor }
       edges { cursor node { number updatedAt state baseRefName } }
@@ -92,32 +102,51 @@ REQUESTS = 1500         # GraphQL requests per run
 POINTS_RESERVE = 300    # stop listing when the token's remaining GraphQL points fall below this
 MARGIN = 120            # seconds: GitHub listing lag + clock skew (+ whole-second updatedAt); 040's sweep tail too
 CATCHUP_EVERY = 300     # seconds between catch-ups
+CATCHUP_RETRY = 60      # seconds before a catch-up that did not settle is tried again (the ledger reads unknown)
 CATCHUP_PASSES = 6      # passes before a catch-up gives up (nothing proven, nothing written)
+PASS_PAUSE = 60         # seconds between passes when a pass took several requests (a burst of updates moves on)
 CATCHUP_REQUESTS = 400  # listing and node requests one catch-up may spend
 CHUNK = 100             # PRs per catch-up write (one transaction each; the last raises through_at)
 NODE_BATCH = 10         # PRs per node read (each with its first 100 files)
-MERGE_LOOKBACK = 3600   # seconds: the catch-up's first pass also lists PRs merged this long before its bound
-GONE_BATCH = 20         # vanished PRs per state query
-GONE_PER_CYCLE = 200    # vanished PRs read per cycle
-GONE_RECHECK = 1800     # seconds before a held OPEN/UNKNOWN PR is read again
-FALLBACK_FAILS = 3      # single reads that fail in a row before the rest of a failed batch reads UNKNOWN
-MERGE_HOLD = 45 * 60    # seconds after mergedAt a held merged PR may stay unproven before the ledger reads unknown
-COMPARES = 30           # ancestry reads (REST compare) per cycle, least recently compared first
-MAIN_FRESH = 2 * CATCHUP_EVERY   # seconds a site's mainSha answer is used for (older: no ancestry release)
+BLOB_BATCH = 50         # paths per merge-commit blob read
+MAIN_USABLE = 1800      # seconds: the site's main is usable only if confirmed equal to GitHub's main this recently
+MERGE_LOOKBACK = 3600   # seconds: the catch-up's first pass also lists merges this long before its bound (bootstrap:
+                        # covers every merge a usable site main may lack, MAIN_USABLE + 2 MARGIN; asserted below)
+GONE_PER_CYCLE = 200    # vanished PRs read (by number, with their files) per cycle
 ROWS_MAX = 2000         # lib/acceptshadow.ts PR_LEDGER_MAX_ROWS
 BODY_MAX = 400_000      # bytes of rows per put (the queue reads at most 512,000 bytes, token included)
 MAX_LAG = 3600          # seconds: the site reads the ledger as unknown past this (PR_LEDGER_MAX_LAG_MS)
 FUTURE = 300            # seconds: the site refuses a through_at further ahead than this
+CONTRACT = 9            # docs/pr-ledger-put.md: every answer carries contract = 9 (r9); anything else stops the puts
 EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
 SITE = 'https://lefttosolve.com'
 AUDIENCE = 'lefttosolve.com'         # lib/ghoidc.ts OIDC_AUDIENCE
+SITE_URL = re.compile(r'https://[A-Za-z0-9.-]+(:[0-9]{1,5})?')
 PATH_SQL = r"^(proofs|statements|reductions)/[A-Za-z0-9_.''-]+\.lean$"
 READ_ERRORS = (RuntimeError, ValueError, OSError, subprocess.SubprocessError)
 RESET_FILE = 'pr-ledger-reset-at'
 EXIT = {'throttled': 3, 'budget': 4, 'read-errors': 5, 'no-040': 6}   # pr-ingest.yml waits before the next run
-NEEDS_040 = ("SELECT to_regclass('merger_handoff.pr_ingest_gone') IS NOT NULL "
-             "AND to_regclass('merger_handoff.pr_ingest_ledger') IS NOT NULL;")   # r8's 040
-LEDGER_STATE = ("SELECT row_to_json(x) FROM (SELECT s.*, l.from_sweep FROM merger_handoff.pr_ingest_state s "
+assert MERGE_LOOKBACK >= MAIN_USABLE + 2 * MARGIN
+# r9 (P2): 040 revision 3 present AND usable by this role (a missing grant is exit 6, not a loop of read errors)
+NEEDS_040 = """SELECT CASE
+    WHEN to_regclass('merger_handoff.pr_ingest_ledger') IS NULL OR to_regclass('merger_handoff.pr_ingest_gone') IS NULL
+        OR to_regclass('merger_handoff.pr_ingest_path') IS NULL THEN false
+    WHEN NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_ledger')
+                     AND attname = 'caught_up_sweep' AND NOT attisdropped)
+        OR NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_path')
+                       AND attname = 'absent_at' AND NOT attisdropped) THEN false
+    WHEN has_table_privilege('merger_handoff.pr_ingest_ledger', 'SELECT, UPDATE')
+        AND has_table_privilege('merger_handoff.pr_ingest_gone', 'SELECT, INSERT, UPDATE')
+        AND has_table_privilege('merger_handoff.pr_ingest_state', 'SELECT, UPDATE')
+        AND has_table_privilege('merger_handoff.pr_ingest_pr', 'SELECT, INSERT, UPDATE')
+        AND has_table_privilege('merger_handoff.pr_ingest_path', 'SELECT, INSERT, UPDATE')
+        AND has_table_privilege('merger_handoff.pr_ingest_file', 'SELECT, INSERT, UPDATE')
+        AND has_function_privilege('merger_handoff.pr_ingest_page(jsonb)', 'EXECUTE')
+        AND has_function_privilege('merger_handoff.pr_ingest_begin(bigint)', 'EXECUTE')
+    THEN true ELSE false END;"""
+REVISION_040 = ("SELECT coalesce((SELECT revision >= 3 FROM merger_handoff.pr_ingest_ledger WHERE singleton), false);")
+LEDGER_STATE = ("SELECT row_to_json(x) FROM (SELECT s.*, l.from_sweep, l.caught_up_sweep "
+                "FROM merger_handoff.pr_ingest_state s "
                 "LEFT JOIN merger_handoff.pr_ingest_ledger l ON l.singleton) x;")
 
 
@@ -193,12 +222,12 @@ class Pager:
 
 
 def checked_node(edge, light=False):
-    """A listing edge's node: a PR into main (OPEN in the sweep; OPEN or MERGED in the catch-up's light listing)."""
+    """A listing edge's node: a PR into main (OPEN in the sweep; any state in the catch-up's light listing)."""
     node = edge.get('node') if isinstance(edge, dict) else None
     if (not isinstance(node, dict) or not isinstance(edge.get('cursor'), str) or not edge['cursor']
             or type(node.get('number')) is not int or not 0 < node['number'] < 10**9
             or node.get('baseRefName') != 'main'
-            or node.get('state', 'OPEN') not in (('OPEN', 'MERGED') if light else ('OPEN',))):
+            or node.get('state', 'OPEN') not in (('OPEN', 'CLOSED', 'MERGED') if light else ('OPEN',))):
         raise ValueError('invalid PR listing')
     ingest.timestamp(node.get('updatedAt') if light else node.get('createdAt'))   # ValueError, never KeyError
     return node
@@ -232,7 +261,8 @@ def pr_row(repo, node, root, budget, read, listed_at, sleep=time.sleep):
     """The 039 page row of one PR: its ledger paths ('listing-only': no blob is read) or a PR-level reason.
     The ledger is never lenient: a PR whose files cannot be read now fails the page (retried), except a PR over
     GitHub's 3,000-file cap, which is recorded as too-many-files (it blocks every put: ALERT). The file pages are
-    pinned to one head and one base commit; when either moves, the PR is read again by number (PIN_TRIES).
+    pinned to one head and one base commit; when either moves, the PR is read again by number (PIN_TRIES). Any
+    state and base (r9: a closed, merged or retargeted PR read by number is recorded with its final list too).
     listed_at: when the listing that gave this node was requested (the filing rule of 040)."""
     created = node.get('createdAt')
     ingest.timestamp(created)   # a missing createdAt is a read error (ValueError), never a KeyError
@@ -253,12 +283,69 @@ def pr_row(repo, node, root, budget, read, listed_at, sleep=time.sleep):
             if excluded.reason != 'changed-while-read' or attempt + 1 == PIN_TRIES:
                 raise RuntimeError(f'PR files not read ({excluded.reason})') from None   # page not acknowledged
         fresh = read_nodes(repo, [node['number']], root, budget, read, sleep)[node['number']]
-        if (fresh is None or fresh.get('state') != state or fresh.get('baseRefName') != 'main'
-                or fresh.get('createdAt') != created):
+        if (fresh is None or fresh.get('state', 'OPEN') != state
+                or fresh.get('baseRefName') != node.get('baseRefName', 'main') or fresh.get('createdAt') != created):
             raise RuntimeError('PR changed while read (state, base or creation)')
         node = fresh
     row['files'] = [dict(path=f['path'], reason='listing-only') for f in listed if PATH.fullmatch(f['path'])]
     return row
+
+
+def blob_query(count):
+    names = ''.join(f',$e{i}:String!' for i in range(count))
+    body = ' '.join(f'b{i}: object(expression:$e{i}) {{ oid }}' for i in range(count))
+    return (f'query($owner:String!,$name:String!,$c:String!{names}) {{ rateLimit {{ remaining resetAt cost }} '
+            f'repository(owner:$owner,name:$name) {{ nameWithOwner c: object(expression:$c) {{ oid }} {body} }} }}')
+
+
+def merged_blobs(repo, merge_oid, paths, root, budget, read):
+    """{path: git blob id at the merge commit | None (no such path there: a deletion)}. Only ids are read, never a
+    blob's content. Every answer must name the merge commit itself (else a read error: never guessed absent)."""
+    blobs = {}
+    for i in range(0, len(paths), BLOB_BATCH):
+        part = paths[i:i + BLOB_BATCH]
+        got = read(repo, blob_query(len(part)), dict({f'e{j}': f'{merge_oid}:{p}' for j, p in enumerate(part)},
+                                                     c=merge_oid), root, budget)
+        commit = got.get('c')
+        if not isinstance(commit, dict) or commit.get('oid') != merge_oid:
+            raise RuntimeError('merge commit unreadable')
+        for j, path in enumerate(part):
+            value = got.get(f'b{j}', 'missing')
+            if value is None:
+                blobs[path] = None
+            elif isinstance(value, dict) and isinstance(value.get('oid'), str) and OID.fullmatch(value['oid']):
+                blobs[path] = value['oid']
+            else:
+                raise RuntimeError('merge commit blob unreadable')
+    return blobs
+
+
+def by_number(repo, number, node, root, budget, read, listed_at, sleep):
+    """The record of a PR read by number (catch-up, vanished PRs): its row with its current (or final) file list, and
+    for a PR that is not open into main its state (row['gone']). r9 (P1-8): a PR the read did not return, or returned
+    malformed, is a read error (the step fails and the site is invalidated), never an absence. r9 (P1-3): a merged
+    PR's list and blobs are read after the merge (final); it is recorded at its merge commit's blobs."""
+    if not isinstance(node, dict) or node.get('number') != number or node.get('state') not in (
+            'OPEN', 'CLOSED', 'MERGED') or not isinstance(node.get('baseRefName'), str):
+        raise RuntimeError(f'PR #{number} unreadable by number')
+    row = pr_row(repo, node, root, budget, read, listed_at, sleep)
+    if node['state'] == 'OPEN' and node['baseRefName'] == 'main':
+        return row
+    if node['state'] == 'MERGED' and node['baseRefName'] == 'main':
+        state, merged_at, oid = pr_state(node, number)
+        if state != 'MERGED':
+            raise RuntimeError(f'merged PR #{number} without its merge commit')
+        gone = dict(state='MERGED', merged_at=iso_ms(merged_at), merge_oid=oid)
+        if row.get('reason') is None:
+            blobs = merged_blobs(repo, oid, [f['path'] for f in row['files']], root, budget, read)
+            # recorded at the merge commit (head = merge oid): the blob of (pr, head, path) is that commit's
+            row['head'] = oid
+            row['files'] = [dict(path=f['path'], blob=blobs[f['path']],
+                                 reason='merged-present' if blobs[f['path']] else 'merged-absent')
+                            for f in row['files']]
+    else:   # closed, open into another branch, or merged into another branch: held as it is
+        gone = dict(state='CLOSED' if node['state'] != 'OPEN' else 'OPEN', merged_at=None, merge_oid=None)
+    return dict(row, gone=gone)
 
 
 # --- sweep (039's own page API) ---------------------------------------------------------------------------------------
@@ -301,113 +388,172 @@ def sweep_page(root, repo, budget, read, db, pager, main, clock=utc_now):
     return answer, [r['pr'] for r in rows]
 
 
-# --- catch-up (UPDATED_AT descending down to the watermark) -----------------------------------------------------------
-# pr_ingest_page's row rules (040: listed_at and the filing rule) for PRs read by number, without its cursor (which
-# belongs to the sweep). Under the state row's lock; the generation moves (a page read before this is refused by 039,
-# never interleaved). through_at only rises. Only on a complete sweep from pr_ingest_ledger.from_sweep on.
-# r8 (P1-1): a merged PR (never listed open, or merged since) is recorded at its merge head with sweep below the last
-# complete sweep and a MERGED pr_ingest_gone row at its new observed_at: held until the site's main has the merge.
-# A PR already recorded as MERGED is left as it is (a later comment moves updatedAt, not the merge).
-CATCHUP_SQL = '''DO $ledger$
+# --- catch-up (UPDATED_AT descending down to the watermark) and by-number records ------------------------------------
+# One write path for every PR read by number (the catch-up and the vanished-PR reads): pr_ingest_page's row rules
+# (040: listed_at, the filing rule, absent paths) without its cursor (which belongs to the sweep). Under the state
+# row's lock; the generation moves (a sweep page read before this is refused by 039, never interleaved). through_at
+# only rises. Only on a complete sweep from pr_ingest_ledger.from_sweep on.
+#   - gone (absent: open into main): the PR's state when it is not open into main, recorded at its new observed_at
+#     with its files of the same read (r9, P1-3: for MERGED, its final list and merge-commit blobs). A PR the ledger
+#     never recorded is recorded only when MERGED (opened and merged between two catch-ups; the bootstrap lookback): a
+#     closed or retargeted PR it never saw holds nothing (a reopen or retarget is listed and recorded like a new PR).
+#     A PR already recorded final as MERGED is left as it is (a later comment moves updatedAt, not the merge).
+#   - filing (r9, P1-7): new PR: createdAt, but not before the store's watermark once it is publishable (a retarget
+#     or reopen of a PR never seen began after it); a path new to a PR seen with a complete list, or back after a
+#     complete list did not show it: greatest(createdAt, that listing - 120 s, the publishable watermark).
+#   - sweep (catch-up's last chunk): caught_up_sweep rises to it (r9, P1-2: no put after a complete sweep until a
+#     catch-up begun after it has committed).
+RECORD_SQL = '''DO $ledger$
 DECLARE
     s merger_handoff.pr_ingest_state;
-    from_sweep bigint;
+    l merger_handoff.pr_ingest_ledger;
     old merger_handoff.pr_ingest_pr;
     page jsonb := %s::jsonb;
     p jsonb;
     f jsonb;
+    gstate text;
+    known boolean;
     seen timestamptz := clock_timestamp();
     created timestamptz;
     filed timestamptz;
-    merged boolean;
+    bound timestamptz;
 BEGIN
     SELECT * INTO s FROM merger_handoff.pr_ingest_state WHERE singleton FOR UPDATE;
-    SELECT l.from_sweep INTO from_sweep FROM merger_handoff.pr_ingest_ledger l WHERE l.singleton;
-    IF s.through_at IS NULL OR from_sweep IS NULL OR s.complete_sweep < greatest(1, from_sweep) THEN
+    SELECT * INTO l FROM merger_handoff.pr_ingest_ledger WHERE singleton FOR UPDATE;
+    IF s.through_at IS NULL OR l.from_sweep IS NULL OR s.complete_sweep < greatest(1, l.from_sweep) THEN
         RAISE EXCEPTION 'no watermark to extend';
     END IF;
-    IF coalesce(page->>'main', '') !~ '^[0-9a-f]{40}$' THEN RAISE EXCEPTION 'invalid catch-up'; END IF;
+    IF coalesce(page->>'main', '') !~ '^[0-9a-f]{40}$' OR jsonb_typeof(page->'prs') IS DISTINCT FROM 'array' THEN
+        RAISE EXCEPTION 'invalid record';
+    END IF;
+    IF l.caught_up_sweep >= s.complete_sweep THEN
+        bound := s.through_at;   -- publishable: a claim up to it may be on the site
+    END IF;
     FOR p IN SELECT value FROM jsonb_array_elements(page->'prs') LOOP
         created := (p->>'created_at')::timestamptz;
-        merged := p ? 'merged';
+        gstate := CASE WHEN jsonb_typeof(p->'gone') = 'object' THEN p->'gone'->>'state' END;
         IF created IS NULL OR (p->>'pr')::integer IS NULL OR jsonb_typeof(p->'files') IS DISTINCT FROM 'array'
            OR jsonb_typeof(p->'draft') IS DISTINCT FROM 'boolean' OR p->>'head' IS NULL AND p->>'reason' IS NULL
            OR (p->>'listed_at')::timestamptz IS NULL
-           OR merged AND ((p->'merged'->>'merged_at')::timestamptz IS NULL
-                          OR coalesce(p->'merged'->>'merge_oid', '') !~ '^[0-9a-f]{40}$') THEN
-            RAISE EXCEPTION 'invalid catch-up PR';
+           OR p ? 'gone' AND gstate IS DISTINCT FROM 'OPEN' AND gstate IS DISTINCT FROM 'CLOSED'
+              AND gstate IS DISTINCT FROM 'MERGED'
+           OR gstate = 'MERGED' AND ((p->'gone'->>'merged_at')::timestamptz IS NULL
+                                     OR coalesce(p->'gone'->>'merge_oid', '') !~ '^[0-9a-f]{40}$') THEN
+            RAISE EXCEPTION 'invalid record PR';
         END IF;
-        CONTINUE WHEN merged AND EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g
-                                         WHERE g.pr = (p->>'pr')::integer AND g.state = 'MERGED');
         SELECT * INTO old FROM merger_handoff.pr_ingest_pr WHERE pr = (p->>'pr')::integer;
-        IF NOT FOUND OR old.reason IS NOT NULL OR old.head IS NULL OR old.listed_at IS NULL THEN
+        known := FOUND;
+        CONTINUE WHEN gstate IN ('OPEN', 'CLOSED') AND NOT known;
+        CONTINUE WHEN gstate = 'MERGED' AND known AND EXISTS (
+            SELECT FROM merger_handoff.pr_ingest_gone g
+            WHERE g.pr = old.pr AND g.observed_at = old.observed_at AND g.state = 'MERGED');
+        IF NOT known THEN
+            filed := greatest(created, bound);
+        ELSIF old.reason IS NOT NULL OR old.head IS NULL OR old.listed_at IS NULL THEN
             filed := created;
         ELSE
-            filed := greatest(created, old.listed_at - interval '120 seconds');
+            filed := greatest(created, old.listed_at - interval '120 seconds', bound);
         END IF;
         INSERT INTO merger_handoff.pr_ingest_pr(pr, created_at, first_seen, observed_at, head, draft, sweep, reason,
                                                 listed_at)
             VALUES ((p->>'pr')::integer, created, seen, seen, (p->>'head')::merger_handoff.oid, (p->>'draft')::boolean,
-                    CASE WHEN merged THEN s.complete_sweep - 1 ELSE s.sweep END, p->>'reason',
-                    (p->>'listed_at')::timestamptz)
+                    CASE WHEN gstate IS NULL THEN s.sweep ELSE least(s.sweep, s.complete_sweep - 1) END,
+                    p->>'reason', (p->>'listed_at')::timestamptz)
             ON CONFLICT (pr) DO UPDATE SET observed_at = excluded.observed_at, head = excluded.head,
                 draft = excluded.draft, sweep = excluded.sweep, reason = excluded.reason,
                 listed_at = excluded.listed_at;
         FOR f IN SELECT value FROM jsonb_array_elements(p->'files') LOOP
-            IF p->>'head' IS NULL OR coalesce(f->>'path', '') = '' OR f->>'reason' IS NULL THEN
-                RAISE EXCEPTION 'invalid catch-up file';
+            IF p->>'head' IS NULL OR coalesce(f->>'path', '') = ''
+               OR f->>'reason' IS DISTINCT FROM 'listing-only' AND gstate IS DISTINCT FROM 'MERGED'
+               OR gstate = 'MERGED' AND NOT (f->>'reason' = 'merged-present' AND coalesce(f->>'blob', '') ~ '^[0-9a-f]{40}$'
+                                             OR f->>'reason' = 'merged-absent' AND f->>'blob' IS NULL) THEN
+                RAISE EXCEPTION 'invalid record file';
             END IF;
+            -- a path new to the PR, or back after a complete list did not show it, is filed now (r9, P1-7)
             INSERT INTO merger_handoff.pr_ingest_path(pr, path, first_seen, filing_at)
                 VALUES ((p->>'pr')::integer, f->>'path', seen, filed)
-                ON CONFLICT DO NOTHING;
+                ON CONFLICT (pr, path) DO UPDATE SET filing_at = excluded.filing_at, first_seen = excluded.first_seen,
+                    absent_at = NULL
+                WHERE merger_handoff.pr_ingest_path.absent_at IS NOT NULL;
             INSERT INTO merger_handoff.pr_ingest_file(pr, head, path, blob, mode, reason, observed_at, main)
-                VALUES ((p->>'pr')::integer, (p->>'head')::merger_handoff.oid, f->>'path', NULL, NULL, f->>'reason',
-                        seen, (page->>'main')::merger_handoff.oid)
+                VALUES ((p->>'pr')::integer, (p->>'head')::merger_handoff.oid, f->>'path',
+                        (f->>'blob')::merger_handoff.oid, NULL, f->>'reason', seen, (page->>'main')::merger_handoff.oid)
                 ON CONFLICT (pr, head, path) DO UPDATE SET
+                    blob = CASE WHEN excluded.reason LIKE 'merged-%%' THEN excluded.blob
+                                ELSE merger_handoff.pr_ingest_file.blob END,
                     reason = excluded.reason, observed_at = excluded.observed_at, main = excluded.main;
         END LOOP;
-        IF merged THEN
+        IF p->>'reason' IS NULL THEN   -- a complete list: what it does not show is absent (a re-add is filed anew)
+            UPDATE merger_handoff.pr_ingest_path a SET absent_at = seen
+                WHERE a.pr = (p->>'pr')::integer AND a.absent_at IS NULL
+                  AND a.path NOT IN (SELECT x->>'path' FROM jsonb_array_elements(p->'files') x);
+        END IF;
+        IF gstate IS NOT NULL THEN
             INSERT INTO merger_handoff.pr_ingest_gone(pr, observed_at, state, merged_at, merge_oid, checked_at,
-                                                      released_at, compared_at)
-                VALUES ((p->>'pr')::integer, seen, 'MERGED', (p->'merged'->>'merged_at')::timestamptz,
-                        (p->'merged'->>'merge_oid')::merger_handoff.oid, (p->>'listed_at')::timestamptz, NULL, NULL)
+                                                      released_at)
+                VALUES ((p->>'pr')::integer, seen, gstate, (p->'gone'->>'merged_at')::timestamptz,
+                        (p->'gone'->>'merge_oid')::merger_handoff.oid, (p->>'listed_at')::timestamptz, NULL)
                 ON CONFLICT (pr) DO UPDATE SET observed_at = excluded.observed_at, state = excluded.state,
                     merged_at = excluded.merged_at, merge_oid = excluded.merge_oid, checked_at = excluded.checked_at,
-                    released_at = NULL, compared_at = NULL;
+                    released_at = NULL;
         END IF;
     END LOOP;
     UPDATE merger_handoff.pr_ingest_state SET generation = generation + 1,
         through_at = greatest(through_at, (page->>'through_at')::timestamptz) WHERE singleton;
+    IF page->>'sweep' IS NOT NULL THEN
+        UPDATE merger_handoff.pr_ingest_ledger
+            SET caught_up_sweep = greatest(caught_up_sweep, least((page->>'sweep')::bigint, s.complete_sweep))
+            WHERE singleton;
+    END IF;
 END $ledger$;'''
-KNOWN_MERGED = ("SELECT coalesce(json_agg(g.pr), '[]') FROM merger_handoff.pr_ingest_gone g "
-                "WHERE g.state = 'MERGED';")
+# {pr: recorded final as MERGED} of the PRs listed (a PR not in the store is absent)
+KNOWN_SQL = ("SELECT coalesce(json_object_agg(r.pr, coalesce(g.state = 'MERGED', false)), '{}') "
+             'FROM merger_handoff.pr_ingest_pr r LEFT JOIN merger_handoff.pr_ingest_gone g '
+             'ON g.pr = r.pr AND g.observed_at = r.observed_at '
+             'WHERE r.pr IN (SELECT value::integer FROM json_array_elements_text(%s::json));')
 
 
 def ledger_state(db):
-    """039's state row with 040's from_sweep; complete_sweep reads 0 until a sweep from from_sweep on completed."""
+    """039's state row with 040's from_sweep and caught_up_sweep; complete_sweep reads 0 until a sweep from
+    from_sweep on completed."""
     state = json.loads(db(LEDGER_STATE))
     if state.get('from_sweep') is None or int(state.get('complete_sweep') or 0) < max(1, int(state['from_sweep'])):
         state['complete_sweep'] = 0
     return state
 
 
+def record(db, main, rows, through_at=None, sweep=None):
+    """Write by-number records (RECORD_SQL), CHUNK PRs per transaction; through_at and sweep go with the last."""
+    chunks = [rows[i:i + CHUNK] for i in range(0, len(rows), CHUNK)] or [[]]
+    for i, part in enumerate(chunks):
+        last = i + 1 == len(chunks)
+        page = dict(main=main, prs=part, through_at=iso_ms(through_at) if last and through_at else None,
+                    sweep=sweep if last else None)
+        db('SET synchronous_commit = on;\n' + RECORD_SQL % literal(json.dumps(page)), timeout=60)
+
+
 def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=CATCHUP_REQUESTS, sleep=None):
-    """Every open PR updated, and every PR merged, since the store's watermark. Returns (claim, [PR numbers]) once
-    written, None when nothing could be proven (no complete sweep yet, no settled pass within the passes or
-    requests, the budget).
+    """Every PR into main updated, and every PR merged, since the store's watermark. Returns (claim, [PR numbers])
+    once written, None when nothing could be proven (no complete sweep yet, no settled pass within the passes or
+    requests, the budget): the caller treats None as a failed step (the site is invalidated). A read error raises.
 
     Pass k keeps every PR with updatedAt >= floor_s(bound_k - MARGIN), where bound_1 is the store's through_at (and
-    the first pass also lists down to MERGE_LOOKBACK before that, for merges) and bound_k the start of pass k-1. A PR
-    listed by several passes is read once, by number, after the last pass."""
+    the first pass also lists down to MERGE_LOOKBACK before that, for merges) and bound_k the start of pass k-1. A pass
+    of several requests is followed, PASS_PAUSE later, by another (r9, P2: a burst of more than 100 updates moves out
+    of the window instead of stalling every pass). A PR listed by several passes is read once, by number, after the
+    last pass: open ones; merged ones not recorded final yet; closed ones the store knows (a push before the close)."""
     sleep = sleep or pager.sleep
     state = ledger_state(db)
     if not state.get('through_at') or not state.get('complete_sweep'):
         return None
+    sweep = int(state['complete_sweep'])
     floor = ingest.timestamp(state['through_at'])
     open_lower = floor_s(floor - timedelta(seconds=MARGIN))
     merged_lower = floor_s(floor - timedelta(seconds=MARGIN + MERGE_LOOKBACK))
     lower, found, spent, claim = merged_lower, {}, 0, None
-    for _ in range(CATCHUP_PASSES):
+    for attempt in range(CATCHUP_PASSES):
+        if attempt:
+            sleep(PASS_PAUSE)
         start, cursor, pages = clock(), None, 0
         while True:
             if spent >= requests:
@@ -433,10 +579,11 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
     if claim is None:
         print('PR ledger: catch-up did not settle: watermark kept', flush=True)
         return None
-    known_merged = set(json.loads(db(KNOWN_MERGED)))
+    known = json.loads(db(KNOWN_SQL % literal(json.dumps(sorted(found))))) if found else {}
     wanted = sorted(n for n, node in found.items()
-                    if node['state'] == 'OPEN' and ingest.timestamp(node['updatedAt']) >= open_lower
-                    or node['state'] == 'MERGED' and n not in known_merged)
+                    if node['state'] == 'MERGED' and known.get(str(n)) is not True
+                    or node['state'] in ('OPEN', 'CLOSED') and ingest.timestamp(node['updatedAt']) >= open_lower
+                    and (node['state'] == 'OPEN' or str(n) in known))
     rows = []
     try:
         for i in range(0, len(wanted), NODE_BATCH):
@@ -447,63 +594,29 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
             listed_at = clock()
             nodes = read_nodes(repo, part, root, budget, read, sleep)
             spent += 1
-            for n in part:
-                node = nodes[n]
-                if node is None or node.get('baseRefName') != 'main':
-                    continue   # gone or retargeted since: not open into main (a held PR stays held)
-                if node.get('state') == 'OPEN':
-                    rows.append(pr_row(repo, node, root, budget, read, listed_at, sleep))
-                elif node.get('state') == 'MERGED':
-                    state_, merged_at, oid = pr_state(node, n)
-                    if state_ != 'MERGED':
-                        raise RuntimeError(f'merged PR #{n} without its merge commit')
-                    rows.append(dict(pr_row(repo, node, root, budget, read, listed_at, sleep),
-                                     merged=dict(merged_at=merged_at.isoformat(), merge_oid=oid)))
+            rows += [by_number(repo, n, nodes[n], root, budget, read, listed_at, sleep) for n in part]
     except ingest.OverBudget:
         print('PR ledger: catch-up over budget: watermark kept', flush=True)
         return None
-    chunks = [rows[i:i + CHUNK] for i in range(0, len(rows), CHUNK)] or [[]]
-    for i, part in enumerate(chunks):
-        last = i + 1 == len(chunks)
-        page = dict(main=main, prs=part, through_at=iso_ms(claim if last else floor))
-        db('SET synchronous_commit = on;\n' + CATCHUP_SQL % literal(json.dumps(page)), timeout=60)
-    merged = sum(1 for r in rows if 'merged' in r)
+    record(db, main, rows, through_at=claim, sweep=sweep)
+    merged = sum(1 for r in rows if r.get('gone', {}).get('state') == 'MERGED')
     print(f'PR ledger: catch-up: {len(rows)} PRs ({merged} merged), watermark {iso_ms(max(claim, floor))}',
           flush=True)
     return claim, [r['pr'] for r in rows]
 
 
-# --- vanished and merged PRs: held until their state is read (040 pr_ingest_gone) ------------------------------------
-# A PR is live (its paths are in the ledger) when the last complete sweep or a later read listed it open, or when it
-# is not, unless a reading of its state at its current observed_at released it.
-LIVE_SQL = '''SELECT r.* FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s
-WHERE r.sweep >= s.complete_sweep OR NOT EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g
+# --- vanished PRs: read by number, with their files, before anything is put (040 pr_ingest_gone) ---------------------
+# r9: no automatic release. A PR is live unless an operator released it (pr_ingest_gone.released_at at its current
+# observed_at; docs/pr-ledger-put.md section 8). A merged PR stays live: the SITE frees its paths once its usable main
+# has the PR's final blobs.
+LIVE_SQL = '''SELECT r.* FROM merger_handoff.pr_ingest_pr r WHERE NOT EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g
     WHERE g.pr = r.pr AND g.observed_at = r.observed_at AND g.released_at IS NOT NULL)'''
-# r8: a reading never releases by itself (released_at stays NULL); see confirm_gone
-GONE_SQL = '''INSERT INTO merger_handoff.pr_ingest_gone(pr, observed_at, state, merged_at, merge_oid, checked_at,
-    released_at, compared_at)
-SELECT (x->>'pr')::integer, (x->>'observed_at')::timestamptz, x->>'state', (x->>'merged_at')::timestamptz,
-    (x->>'merge_oid')::merger_handoff.oid, (x->>'checked_at')::timestamptz, NULL, NULL
-FROM jsonb_array_elements(%s::jsonb) x
-ON CONFLICT (pr) DO UPDATE SET observed_at = excluded.observed_at, state = excluded.state,
-    merged_at = excluded.merged_at, merge_oid = excluded.merge_oid, checked_at = excluded.checked_at,
-    released_at = NULL, compared_at = NULL;'''
-# r8 (P1-3): a CLOSED reading takes effect only once the store's through_at has passed it: a catch-up (or sweep) that
-# started at least MARGIN after the reading then ran without listing the PR open again. A PR that had reopened before
-# the reading (a stale read) or reopens before that is listed again first, which moves its observed_at.
-CLOSED_SQL = '''UPDATE merger_handoff.pr_ingest_gone g SET released_at = %s::timestamptz
-FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s
-WHERE r.pr = g.pr AND r.observed_at = g.observed_at AND r.sweep < s.complete_sweep AND g.state = 'CLOSED'
-    AND g.released_at IS NULL AND s.through_at >= g.checked_at
-RETURNING g.pr;'''
-
-
-def gone_query(count):
-    names = ''.join(f',$n{i}:Int!' for i in range(count))
-    body = ' '.join(f'p{i}: pullRequest(number:$n{i}) {{ number state merged mergedAt mergeCommit {{ oid }} '
-                    'baseRefName }' for i in range(count))
-    return (f'query($owner:String!,$name:String!{names}) {{ rateLimit {{ remaining resetAt cost }} '
-            f'repository(owner:$owner,name:$name) {{ nameWithOwner {body} }} }}')
+# a PR the last complete sweep did not list, whose state and files were not read since (no gone row at observed_at)
+UNREAD_SQL = ('r.sweep < s.complete_sweep AND NOT EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g '
+              'WHERE g.pr = r.pr AND g.observed_at = r.observed_at)')
+VANISHED_SQL = ("SELECT coalesce(json_agg(x.pr ORDER BY x.pr), '[]') FROM (SELECT r.pr "
+                'FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s '
+                f'WHERE s.complete_sweep >= 1 AND {UNREAD_SQL} ORDER BY r.pr LIMIT {GONE_PER_CYCLE}) x;')
 
 
 def pr_state(value, number):
@@ -524,148 +637,85 @@ def pr_state(value, number):
     return value['state'], None, None
 
 
-def read_states(repo, numbers, root, budget, read, sleep=None):
-    """{number: (state, merged_at, merge_oid)}. A batch that fails is read one PR at a time after a 15-30 s pause;
-    after FALLBACK_FAILS single reads fail in a row, the rest of that batch is UNKNOWN (held) without a read.
-    Throttled and OverBudget propagate."""
-    sleep, states = sleep or time.sleep, {}
-    for i in range(0, len(numbers), GONE_BATCH):
-        part = numbers[i:i + GONE_BATCH]
-        try:
-            got = read(repo, gone_query(len(part)), {f'n{j}': n for j, n in enumerate(part)}, root, budget)
-            states.update({n: pr_state(got.get(f'p{j}'), n) for j, n in enumerate(part)})
-            continue
-        except (RuntimeError, ValueError, subprocess.TimeoutExpired):
-            sleep(retry_delay())   # r8: no zero-sleep retry burst
-        fails = 0
-        for n in part:
-            if fails >= FALLBACK_FAILS:
-                states[n] = ('UNKNOWN', None, None)
-                continue
-            try:
-                states[n] = pr_state(read(repo, gone_query(1), dict(n0=n), root, budget).get('p0'), n)
-                fails = 0
-            except (RuntimeError, ValueError, subprocess.TimeoutExpired):
-                states[n] = ('UNKNOWN', None, None)
-                fails += 1
-    return states
-
-
-def compare_contains(repo, ancestor, descendant, root, budget):
-    """True when commit `descendant` contains `ancestor` (REST compare: ahead or identical). False when unsure."""
-    ingest.paused(root)
-    budget.request()
-    try:
-        run = subprocess.run(['bash', '-c', 'gh api "repos/$1/compare/$2...$3" --jq .status', '_', repo, ancestor,
-                              descendant], capture_output=True, text=True, timeout=30)
-    except subprocess.TimeoutExpired as timed_out:
-        ingest.note_github(root, timed_out.stderr)
-        return False
-    ingest.note_github(root, run.stderr)
-    return run.returncode == 0 and run.stdout.strip() in ('ahead', 'identical')
-
-
-def confirm_gone(root, repo, budget, read, db, site_main=None, clock=utc_now, contains=compare_contains,
-                 sleep=None):
-    """Read the state of vanished PRs and release the holds the rules allow. Returns the released PR numbers.
-    site_main: the main the site reported in this cycle (None: no ancestry release; never an older answer's)."""
-    candidates = json.loads(db(
-        "SELECT coalesce(json_agg(json_build_object('pr', x.pr, 'observed_at', x.observed_at) ORDER BY x.n), '[]') "
-        'FROM (SELECT r.pr, r.observed_at, row_number() OVER (ORDER BY g.checked_at NULLS FIRST, r.pr) AS n '
-        'FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s '
-        'LEFT JOIN merger_handoff.pr_ingest_gone g ON g.pr = r.pr '
-        'WHERE s.complete_sweep >= 1 AND r.sweep < s.complete_sweep AND (g.pr IS NULL '
-        'OR g.observed_at IS DISTINCT FROM r.observed_at '
-        "OR g.released_at IS NULL AND g.state IN ('OPEN', 'UNKNOWN') "
-        f"AND g.checked_at < clock_timestamp() - interval '{GONE_RECHECK} seconds') "
-        f'ORDER BY n LIMIT {GONE_PER_CYCLE}) x;'))
-    writes = []
-    if candidates:
-        states = read_states(repo, [c['pr'] for c in candidates], root, budget, read, sleep)
-        read_at = clock()   # after the reads: a reopen before it is listed by a catch-up that starts MARGIN later
-        for c in candidates:
-            state, merged_at, oid = states[c['pr']]
-            writes.append(dict(pr=c['pr'], observed_at=c['observed_at'], state=state,
-                               merged_at=merged_at.isoformat() if merged_at else None, merge_oid=oid,
-                               checked_at=read_at.isoformat()))
-        db('SET synchronous_commit = on;\n' + GONE_SQL % literal(json.dumps(writes)), timeout=60)
-    now = clock()
-    out = db('SET synchronous_commit = on;\n' + CLOSED_SQL % literal(now.isoformat()), timeout=60)
-    released = [int(x) for x in (out or '').split() if x.strip().isdigit()]
-    # merged and held: released ONLY when the site's main contains the merge commit (r8, P1-4: no timeout)
-    merged = json.loads(db(
-        "SELECT coalesce(json_agg(json_build_object('pr', g.pr, 'observed_at', g.observed_at, "
-        "'merge_oid', g.merge_oid) ORDER BY g.compared_at NULLS FIRST, g.pr), '[]') "
-        'FROM merger_handoff.pr_ingest_gone g JOIN merger_handoff.pr_ingest_pr r ON r.pr = g.pr AND r.observed_at = g.observed_at '
-        "WHERE g.state = 'MERGED' AND g.released_at IS NULL;"))
-    compared, proven = [], []
-    if site_main and OID.fullmatch(site_main):
-        for m in merged[:COMPARES]:
-            compared.append(m)
-            if contains(repo, m['merge_oid'], site_main, root, budget):
-                proven.append(m)
-    if compared:
-        marks = [dict(m, proven=m in proven) for m in compared]
-        db('SET synchronous_commit = on;\n'
-           f'UPDATE merger_handoff.pr_ingest_gone g SET compared_at = {literal(now.isoformat())}::timestamptz, '
-           f"released_at = CASE WHEN (x->>'proven')::boolean THEN {literal(now.isoformat())}::timestamptz END "
-           f'FROM jsonb_array_elements({literal(json.dumps(marks))}::jsonb) x '
-           "WHERE g.pr = (x->>'pr')::integer AND g.observed_at = (x->>'observed_at')::timestamptz "
-           "AND g.state = 'MERGED' AND g.released_at IS NULL;", timeout=60)
-        released += [m['pr'] for m in proven]
-    if candidates or released or merged:
-        print(f'PR ledger: vanished PRs: {len(candidates)} read, {len(released)} released, '
-              f'{len(merged) - len(proven)} merged held ({len(compared)} compared'
-              f'{"" if site_main else ", no site mainSha this cycle"})', flush=True)
-    return released
+def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None):
+    """Read the PRs the last complete sweep did not list (GONE_PER_CYCLE a cycle) by number, with their files, and
+    record them with their state. Returns their numbers. Any read that fails raises (the step fails: the site is
+    invalidated); until every vanished PR is read the store is not publishable (store_view: vanished-unread)."""
+    sleep = sleep or time.sleep
+    if not ledger_state(db).get('complete_sweep'):
+        return []
+    numbers = json.loads(db(VANISHED_SQL))
+    if not numbers:
+        return []
+    listed_at = clock()
+    nodes = read_nodes(repo, numbers, root, budget, read, sleep)
+    rows = [by_number(repo, n, nodes.get(n), root, budget, read, listed_at, sleep) for n in numbers]
+    record(db, main, rows)
+    states = {}
+    for r in rows:
+        key = r.get('gone', {}).get('state', 'OPEN into main')
+        states[key] = states.get(key, 0) + 1
+    print(f'PR ledger: vanished PRs read: {len(rows)} ({states})', flush=True)
+    return [r['pr'] for r in rows]
 
 
 # --- what the store proves ----------------------------------------------------------------------------------------
-def store_view(db, now=None):
-    """(through_at | None, complete_sweep, [hidden PRs]). complete_sweep is 0 until a sweep from 040's from_sweep on
-    completed. Hidden: a live PR (open, or vanished and held) whose files are not recorded hides paths; and a merged
-    PR the ledger saw merge after 040 was applied, still without the proof MERGE_HOLD after mergedAt, makes the
-    ledger unknown (r8, P1-4). Nothing may be put while there is one."""
-    now = now or utc_now()
-    got = json.loads(db(
-        "SELECT json_build_object('through_at', s.through_at, 'complete_sweep', s.complete_sweep, "
-        "'from_sweep', l.from_sweep, "
-        "'hidden', coalesce((SELECT json_agg(json_build_object('pr', r.pr, 'reason', r.reason) ORDER BY r.pr) "
-        f"FROM ({LIVE_SQL}) r WHERE r.reason IS NOT NULL OR r.head IS NULL), '[]'), "
-        "'unproven', coalesce((SELECT json_agg(json_build_object('pr', g.pr, 'reason', 'merged-unproven') "
-        'ORDER BY g.pr) FROM merger_handoff.pr_ingest_gone g JOIN merger_handoff.pr_ingest_pr r '
-        "ON r.pr = g.pr AND r.observed_at = g.observed_at WHERE g.state = 'MERGED' AND g.released_at IS NULL "
-        f"AND g.merged_at < {literal(now.isoformat())}::timestamptz - interval '{MERGE_HOLD} seconds' "
-        "AND g.merged_at >= l.applied_at), '[]')) "
-        'FROM merger_handoff.pr_ingest_state s LEFT JOIN merger_handoff.pr_ingest_ledger l ON l.singleton;'))
-    through = ingest.timestamp(got['through_at']) if got.get('through_at') else None
+STORE_VIEW = ("SELECT json_build_object('through_at', s.through_at, 'complete_sweep', s.complete_sweep, "
+              "'from_sweep', l.from_sweep, 'caught_up_sweep', l.caught_up_sweep, "
+              "'hidden', coalesce((SELECT json_agg(json_build_object('pr', r.pr, 'reason', coalesce(r.reason, "
+              "CASE WHEN r.head IS NULL THEN 'no-head' ELSE 'vanished-unread' END)) ORDER BY r.pr) "
+              f'FROM ({LIVE_SQL}) r WHERE r.reason IS NOT NULL OR r.head IS NULL OR {UNREAD_SQL}), \'[]\')) '
+              'FROM merger_handoff.pr_ingest_state s LEFT JOIN merger_handoff.pr_ingest_ledger l ON l.singleton;')
+
+
+def store_view(db):
+    """What the store can publish: dict(through (None), complete_sweep (0 until a sweep from 040's from_sweep on
+    completed), caught_up (a catch-up begun after that sweep committed), hidden [live PRs whose paths are not all
+    known: a PR-level reason, no head, or vanished and not read since]). Only a store with through, complete_sweep,
+    caught_up and nothing hidden is put; anything else invalidates the site's copy."""
+    got = json.loads(db(STORE_VIEW))
     complete = int(got['complete_sweep'])
     if got.get('from_sweep') is None or complete < max(1, int(got['from_sweep'])):
         complete = 0
-    return through, complete, got['hidden'] + got['unproven']
+    return dict(through=ingest.timestamp(got['through_at']) if got.get('through_at') else None,
+                complete_sweep=complete,
+                caught_up=complete > 0 and int(got.get('caught_up_sweep') or 0) >= complete,
+                hidden=got['hidden'])
 
 
 def ledger_rows(db, prs=None):
-    """Per path (every ledger-shaped path ever recorded, or those of PRs prs): the earliest filing of a live PR whose
-    latest listing has it (pr_ingest_path.filing_at, 040's rule), and that PR; or None when no live PR has it."""
+    """Per path (every ledger-shaped path ever recorded, or those of PRs prs): the earliest filing among the live PRs
+    whose current list has it, and that PR; merged = every such PR is merged (then blob: the path's blob at the merge
+    commit of the latest of them, None for a deletion: the site frees the path once its usable main matches).
+    filing None: no live PR has it."""
     scope = '' if prs is None else (f' AND pr IN (SELECT value::integer FROM '
                                      f'json_array_elements_text({literal(json.dumps(sorted(prs)))}::json))')
     got = json.loads(db(
         f'WITH live AS ({LIVE_SQL}), '
-        'open AS (SELECT DISTINCT ON (f.path) f.path, coalesce(a.filing_at, r.created_at) AS filing_at, r.pr '
+        'hold AS (SELECT f.path, coalesce(a.filing_at, r.created_at) AS filing_at, r.pr, g.merged_at, f.blob, '
+        "coalesce(g.state = 'MERGED' AND f.reason IN ('merged-present', 'merged-absent'), false) AS merged "
         'FROM live r JOIN merger_handoff.pr_ingest_file f ON f.pr = r.pr AND f.head = r.head '
         'AND f.observed_at = r.observed_at '
         'LEFT JOIN merger_handoff.pr_ingest_path a ON a.pr = r.pr AND a.path = f.path '
-        'WHERE r.reason IS NULL ORDER BY f.path, coalesce(a.filing_at, r.created_at), r.pr), '
+        'LEFT JOIN merger_handoff.pr_ingest_gone g ON g.pr = r.pr AND g.observed_at = r.observed_at '
+        'WHERE r.reason IS NULL), '
+        'best AS (SELECT path, (array_agg(filing_at ORDER BY filing_at, pr))[1] AS filing_at, '
+        '(array_agg(pr ORDER BY filing_at, pr))[1] AS pr, bool_and(merged) AS merged, '
+        '(array_agg(blob ORDER BY merged_at DESC NULLS LAST, pr DESC))[1] AS blob FROM hold GROUP BY path), '
         f"paths AS (SELECT DISTINCT path FROM merger_handoff.pr_ingest_path WHERE path ~ '{PATH_SQL}'{scope}) "
-        "SELECT coalesce(json_agg(json_build_object('path', a.path, 'filing_at', o.filing_at, 'pr', o.pr) "
-        "ORDER BY a.path), '[]') FROM paths a LEFT JOIN open o ON o.path = a.path;", timeout=120))
+        "SELECT coalesce(json_agg(json_build_object('path', a.path, 'filing_at', o.filing_at, 'pr', o.pr, "
+        "'merged', coalesce(o.merged, false), 'blob', CASE WHEN o.merged THEN o.blob END) "
+        "ORDER BY a.path), '[]') FROM paths a LEFT JOIN best o ON o.path = a.path;", timeout=120))
     rows = []
     for x in got:
         if not PATH.fullmatch(x['path']):
             continue
         filed = ingest.timestamp(x['filing_at']) if x['filing_at'] else None
-        rows.append(dict(path=x['path'], filing_at=filed, pr=x['pr'] if filed else None))
+        merged = bool(filed) and x.get('merged') is True
+        blob = x.get('blob') if merged else None
+        if blob is not None and not (isinstance(blob, str) and OID.fullmatch(blob)):
+            raise ValueError('invalid merged blob')
+        rows.append(dict(path=x['path'], filing_at=filed, pr=x['pr'] if filed else None, merged=merged, blob=blob))
     return rows
 
 
@@ -674,15 +724,30 @@ def oidc_token():
     url, bearer = os.environ.get('ACTIONS_ID_TOKEN_REQUEST_URL'), os.environ.get('ACTIONS_ID_TOKEN_REQUEST_TOKEN')
     if not url or not bearer:
         raise SiteRefused('no GitHub Actions OIDC token (id-token: write)')
-    req = urllib.request.Request(f'{url}&audience={AUDIENCE}', headers={'Authorization': f'bearer {bearer}'})
+    req = urllib.request.Request(audience_url(url), headers={'Authorization': f'bearer {bearer}'})
     with urllib.request.urlopen(req, timeout=20) as answer:
         return json.load(answer)['value']
 
 
+def audience_url(url):
+    """The token request URL with audience=AUDIENCE as its only audience (r9, P2: not a blind '&audience=')."""
+    parts = urllib.parse.urlsplit(url)
+    query = [(k, v) for k, v in urllib.parse.parse_qsl(parts.query, keep_blank_values=True) if k != 'audience']
+    return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query + [('audience', AUDIENCE)])))
+
+
+def site_url(site=None):
+    """https://host[:port] only (r9, P2: OMA_SITE cannot send the OIDC token over plain http or to a path)."""
+    site = site or os.environ.get('OMA_SITE') or SITE
+    if not SITE_URL.fullmatch(site):
+        raise SiteRefused('OMA_SITE must be https://host[:port]')
+    return f'{site}/api/queue'
+
+
 def site_post(body, site=None, token=oidc_token):
     """POST {action: pr_ledger_put, oidc, ...body} to /api/queue; the answer's JSON, or SiteOff / SiteRefused /
-    SiteConflict / SiteBusy (docs/pr-ledger-put.md section 4)."""
-    url = f"{site or os.environ.get('OMA_SITE') or SITE}/api/queue"
+    SiteConflict / SiteBusy (docs/pr-ledger-put.md section 5)."""
+    url = site_url(site)
     try:
         data = json.dumps(dict(body, action='pr_ledger_put', oidc=token())).encode()
     except (OSError, ValueError, KeyError) as error:
@@ -706,24 +771,27 @@ def site_post(body, site=None, token=oidc_token):
     return got
 
 
+ANSWER = ('ok', 'contract', 'applied', 'throughAt', 'seeded', 'gen', 'doneGen', 'mainSha')
+
+
 def answer_state(got):
-    """The site's state from a 200 answer (docs/pr-ledger-put.md section 3): (through_at | None, seeded, gen, done_gen,
-    main_sha | None, contract). contract is True only when the answer carries seeded, gen and doneGen (the r8
-    receiver; otherwise seeds only). A field that is present but malformed raises SiteBusy: never guessed."""
-    at = got.get('throughAt')
+    """The site's state from a 200 answer (docs/pr-ledger-put.md section 4): dict(through, seeded, gen, done_gen,
+    main, applied). Every field is required. contract != 9 (an older receiver, which cannot be invalidated) raises SiteRefused:
+    no put at all; a malformed field raises SiteBusy: never guessed."""
+    if not isinstance(got, dict) or got.get('contract') != CONTRACT:
+        raise SiteRefused(f'the site is not on the r9 pr_ledger_put contract (contract {got.get("contract")!r})')
+    if any(k not in got for k in ANSWER):
+        raise SiteBusy('answer: a field is missing')
+    at, seeded, gen, done, main = got['throughAt'], got['seeded'], got['gen'], got['doneGen'], got['mainSha']
     try:
         at = ingest.timestamp(at) if at is not None else None
     except ValueError:
         raise SiteBusy('answer: throughAt') from None
-    seeded, gen, done = got.get('seeded'), got.get('gen'), got.get('doneGen')
-    if ('seeded' in got and type(seeded) is not bool or 'gen' in got and (type(gen) is not int or gen < 0)
-            or 'doneGen' in got and (type(done) is not int or done < 0 or type(gen) is not int or done > gen)
-            or type(got.get('applied', 0)) is not int):
-        raise SiteBusy('answer: seeded / gen / doneGen / applied')
-    contract = all(k in got for k in ('seeded', 'gen', 'doneGen'))
-    main = got.get('mainSha')
-    main = main if isinstance(main, str) and OID.fullmatch(main) else None
-    return at, seeded is True, gen if type(gen) is int else 0, done if contract else None, main, contract
+    if (type(seeded) is not bool or type(gen) is not int or type(done) is not int or not 0 <= done <= gen
+            or type(got['applied']) is not int or got['applied'] < 0
+            or main is not None and not (isinstance(main, str) and OID.fullmatch(main))):
+        raise SiteBusy('answer: seeded / gen / doneGen / applied / mainSha')
+    return dict(through=at, seeded=seeded, gen=gen, done_gen=done, main=main, applied=got['applied'])
 
 
 def parts_of(rows):
@@ -741,111 +809,55 @@ def parts_of(rows):
 
 
 def wire(row):
-    return dict(path=row['path'], filing_at=iso_ms(row['filing_at']) if row['filing_at'] else None,
-                pr=row['pr'] if row['filing_at'] else None)
+    held = row['filing_at'] is not None
+    merged = held and row.get('merged') is True
+    return dict(path=row['path'], filing_at=iso_ms(row['filing_at']) if held else None,
+                pr=row['pr'] if held else None, merged=merged, blob=row.get('blob') if merged else None)
 
 
 class Sender:
-    """The site's copy of the ledger (contract: docs/pr-ledger-put.md). site_through: the through_at the site holds."""
+    """The site's copy of the ledger (contract: docs/pr-ledger-put.md). site: the state the site last answered."""
     def __init__(self, post=site_post, clock=utc_now):
         self.post, self.clock = post, clock
-        self.site_through = None   # None: not probed yet this run (or re-probe after a conflict)
-        self.site_gen = 0
-        self.done_gen = None       # the site's last completed generation (doneGen); None: unknown / older site
-        self.seeded = False
-        self.contract = False      # the site answers seeded, gen and doneGen (r8 contract): deltas allowed
-        self.site_main = None      # the site's main_state commit (mainSha) from its LAST answer, else None
-        self.site_main_at = None
+        self.site = None           # None: not probed yet this run (or re-probe after a conflict or a lost answer)
         self.full_sent = False     # False: the next put is a seed (every path)
-        self.dirty = set()         # PRs re-recorded or released since the last put
+        self.dirty = set()         # PRs re-recorded since the last put
         self.stopped = None        # why puts stopped for this run
+        self.invalid = False       # the site acknowledged an invalidate and nothing was put since
+
+    @property
+    def site_main(self):
+        return self.site['main'] if self.site else None
 
     def uncertain(self, why):
-        """A store write may have landed without its answer (or the site's state is unclear): the next put is a seed,
-        so nothing the lost answer would have told us is missing from it."""
+        """A store write may have landed without its answer: the next put is a seed."""
         if self.full_sent:
             print(f'PR ledger: {why}: the next put carries every path', flush=True)
         self.full_sent = False
 
     def forget(self):
-        """The site's state is unknown (a lost answer, a conflict): probe again, seed next, no stale mainSha."""
-        self.full_sent, self.site_through, self.site_main, self.site_main_at = False, None, None, None
+        """The site's state is unknown (a lost answer, a conflict): probe again and seed next."""
+        self.full_sent, self.site = False, None
 
     def absorb(self, got):
-        at, seeded, gen, done, main, contract = answer_state(got)
-        at = at or EPOCH
-        self.site_through = at if self.site_through is None else max(self.site_through, at)
-        self.site_gen = max(self.site_gen, gen)
-        self.seeded, self.done_gen, self.contract = seeded, done, contract
-        # r8 (P1-4): an answer without mainSha clears the old one; a held merge is only proven against the main the
-        # site reports now
-        self.site_main, self.site_main_at = main, self.clock() if main else None
-
-    def fresh_main(self):
-        """The site's mainSha, if its answer is recent (this cycle or the last): else None (no ancestry release)."""
-        if self.site_main and self.site_main_at and (self.clock() - self.site_main_at).total_seconds() <= MAIN_FRESH:
-            return self.site_main
-        return None
+        self.site = answer_state(got)
+        return self.site
 
     def probe(self):
-        self.site_through = None
-        self.absorb(self.post(dict(probe=True)))
+        self.site = None
+        return self.absorb(self.post(dict(probe=True)))
 
-    def send(self, db, full=False):
-        """One put (one generation, possibly chunked). Returns what happened, for the log and the tests."""
-        if self.stopped:
-            return self.stopped
-        if full:
-            self.full_sent = False
-        now = self.clock()
-        through, complete_sweep, hidden = store_view(db, now)
-        if complete_sweep < 1 or through is None:
-            return 'no-complete-sweep'
-        if hidden:
-            shown = ', '.join(f"#{h['pr']} ({h['reason'] or 'no head'})" for h in hidden[:5])
-            print(f'ALERT PR ledger: {len(hidden)} live PR(s) with unrecorded files or an unproven merge: nothing '
-                  f'put ({shown})', flush=True)
-            return 'hidden'
-        # r8 (P1-8): never past now - MARGIN, whatever the store's (PostgreSQL's) clock says
-        claim = floor_ms(min(through, now - timedelta(seconds=MARGIN)))
+    def guard(self, action):
+        """Run one exchange with the site; the outcome name, or None when it went through."""
         try:
-            if self.site_through is None:
-                self.probe()
-            if claim < self.site_through:
-                print(f'ALERT PR ledger: the store\'s through_at {iso_ms(claim)} is behind the site\'s '
-                      f'{iso_ms(self.site_through)}: nothing put until it passes it', flush=True)
-                return 'behind-site'
-            seed = not self.full_sent or not self.seeded or not self.contract or self.done_gen is None
-            dirty = set(self.dirty)
-            if not seed and not dirty and claim <= self.site_through:
-                return 'not-newer'
-            rows = ledger_rows(db, None if seed else dirty)
-            parts = parts_of(rows)
-            gen = max(self.site_gen + 1, int(self.clock().timestamp() * 1000))
-            base, before = None if seed else self.done_gen, self.done_gen
-            for i, part in enumerate(parts):
-                final = i + 1 == len(parts)
-                got = self.post(dict(gen=gen, part=i, parts=len(parts), seed=seed, base_gen=base, final=final,
-                                     through_at=iso_ms(claim) if final else None, rows=[wire(r) for r in part]))
-                self.absorb(got)
-                self.site_gen = max(self.site_gen, gen)
-                if got.get('applied') != len(part) or self.contract and self.done_gen != (gen if final else before):
-                    self.forget()
-                    print(f'ALERT PR ledger: the site applied {got.get("applied")} of {len(part)} rows (doneGen '
-                          f'{got.get("doneGen")}, gen {gen}): the next put carries every path', flush=True)
-                    return 'partial'
-            if not self.seeded or not self.contract:
-                self.full_sent = False
-                print('ALERT PR ledger: the site does not report itself seeded (or no doneGen) after a final put',
-                      flush=True)
-                return 'not-seeded'
+            action()
         except SiteOff as error:
             self.stopped = 'site-off'
             print(f'PR ledger: {error}: recording goes on', flush=True)
             return self.stopped
         except SiteRefused as error:
             self.stopped = 'refused'
-            print(f'ALERT PR ledger: {error}: no more puts this run (pr-ingest.yml allowed by the queue?)', flush=True)
+            print(f'ALERT PR ledger: {error}: no more puts this run', flush=True)
             return self.stopped
         except SiteConflict as error:
             self.forget()
@@ -853,13 +865,92 @@ class Sender:
             return 'conflict'
         except SiteBusy as error:
             self.forget()   # a chunk (even the final) may have landed unanswered
-            print(f'PR ledger: put not made ({error}); a seed next cycle', flush=True)
+            print(f'PR ledger: site exchange not made ({error}); a seed next cycle', flush=True)
             return 'busy'
-        self.full_sent = True
-        self.dirty -= dirty
+        return None
+
+    def invalidate(self, why):
+        """r9 (P1-4): make the site read unknown now. Kept until a later seed completes (docs section 3.3)."""
+        if self.stopped:
+            return self.stopped
+        if self.invalid:
+            return why   # already acknowledged, nothing put since
+        print(f'ALERT PR ledger: {why}: the site is invalidated (reads unknown until the next complete seed)',
+              flush=True)
+
+        def post():
+            got = self.absorb(self.post(dict(invalidate=True, reason=why)))
+            if got['seeded']:
+                raise SiteBusy('invalidate answered seeded')
+        failed = self.guard(post)
+        if failed:
+            return failed
+        self.invalid, self.full_sent = True, False
+        return why
+
+    def send(self, db, full=False, doubt=None):
+        """One put (one generation, possibly chunked), or an invalidate when the store cannot be published or a step of
+        this cycle failed (doubt). Returns what happened, for the log and the tests."""
+        if self.stopped:
+            return self.stopped
+        if full:
+            self.full_sent = False
+        view = store_view(db)
+        if doubt:
+            return self.invalidate(doubt)
+        if view['complete_sweep'] < 1 or view['through'] is None:
+            return self.invalidate('no-complete-sweep')
+        if not view['caught_up']:
+            return self.invalidate('not-caught-up')
+        if view['hidden']:
+            shown = ', '.join(f"#{h['pr']} ({h['reason']})" for h in view['hidden'][:5])
+            print(f"PR ledger: {len(view['hidden'])} live PR(s) whose paths are not all known: {shown}", flush=True)
+            return self.invalidate('hidden')
+        # never past now - MARGIN, whatever the store's (PostgreSQL's) clock says
+        claim = floor_ms(min(view['through'], self.clock() - timedelta(seconds=MARGIN)))
+        state = dict(rows=[], parts=[], seed=True, dirty=set())
+
+        def put():
+            site = self.site or self.probe()
+            # r9 (P1-1): a delta only on top of a completed generation with none in flight; a claim behind the site's
+            # (a reset store) is a seed, which sets the site's through_at to its own claim
+            seed = (not self.full_sent or not site['seeded'] or site['gen'] != site['done_gen']
+                    or site['through'] is None or claim < site['through'])
+            dirty = set(self.dirty)
+            if not seed and not dirty and claim <= site['through']:
+                state['result'] = 'not-newer'
+                return
+            rows = ledger_rows(db, None if seed else dirty)
+            parts = parts_of(rows)
+            gen = max(site['gen'] + 1, int(self.clock().timestamp() * 1000))
+            base, before = None if seed else site['done_gen'], site['done_gen']
+            for i, part in enumerate(parts):
+                final = i + 1 == len(parts)
+                got = self.absorb(self.post(dict(gen=gen, part=i, parts=len(parts), seed=seed, base_gen=base,
+                                                 final=final, through_at=iso_ms(claim) if final else None,
+                                                 rows=[wire(r) for r in part])))
+                if (got['applied'] != len(part) or got['gen'] != gen
+                        or got['done_gen'] != (gen if final else before)
+                        or final and not got['seeded']):
+                    self.forget()
+                    print(f'ALERT PR ledger: the site applied {got["applied"]} of {len(part)} rows (gen '
+                          f'{got["gen"]}, doneGen {got["done_gen"]}, our gen {gen}): the next put is a seed',
+                          flush=True)
+                    state['result'] = 'partial'
+                    return
+            state.update(rows=rows, parts=parts, seed=seed, dirty=dirty, result='put')
+        failed = self.guard(put)
+        if failed:
+            return failed
+        if state['result'] != 'put':
+            return state['result']
+        self.full_sent, self.invalid = True, False
+        self.dirty -= state['dirty']
         lag = (self.clock() - claim).total_seconds()
-        print(f'PR ledger: put {len(rows)} rows ({"seed" if seed else "delta"}) in {len(parts)} request(s), through '
-              f'{iso_ms(claim)}{" (ALERT: older than 60 min, the site reads unknown)" if lag > MAX_LAG else ""}',
+        print(f'PR ledger: put {len(state["rows"])} rows ({"seed" if state["seed"] else "delta"}) in '
+              f'{len(state["parts"])} request(s), through {iso_ms(claim)}'
+              f'{" (ALERT: older than 60 min, the site reads unknown)" if lag > MAX_LAG else ""}'
+              f'{"" if self.site_main else " (ALERT: the site has no usable main: merged paths stay held)"}',
               flush=True)
         return 'put'
 
@@ -876,7 +967,7 @@ def guarded(sender, why, fn, *args, **kwargs):
 
 
 def run(root, repo, minutes, main, read=ingest.graphql, db=store, sender=None, clock=utc_now,
-        monotonic=time.monotonic, sleep=time.sleep, budget=None, contains=compare_contains):
+        monotonic=time.monotonic, sleep=time.sleep, budget=None):
     budget = budget or LedgerBudget()
     pager, light, answers = Pager(sleep=sleep), Pager(LIGHT_START, sleep, LIGHT_MIN, LIGHT_MAX), []
     end = monotonic() + minutes * 60
@@ -885,33 +976,37 @@ def run(root, repo, minutes, main, read=ingest.graphql, db=store, sender=None, c
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return ['busy']
-        if db(NEEDS_040).strip() != 't':
-            print('ALERT PR ledger: migration 040 (r8: pr_ingest_gone, pr_ingest_ledger) is not applied: nothing runs',
+        if db(NEEDS_040).strip() != 't' or db(REVISION_040).strip() != 't':
+            print('ALERT PR ledger: migration 040 (r9, revision 3) is not applied or not granted: nothing runs',
                   flush=True)
             return ['no-040']
 
-        def catch_up_and_confirm():
+        def catch_up_and_read():
+            """The catch-up, then the vanished PRs. False when the catch-up proved nothing (a failed step)."""
             got = guarded(sender, 'catch-up not acknowledged', catch_up, root, repo, budget, read, db, light, main,
                           clock, sleep=sleep)
             answers.append('catch-up' if got else 'catch-up-none')
             if got and sender:
                 sender.dirty.update(got[1])
-            released = guarded(sender, 'vanished-PR states not acknowledged', confirm_gone, root, repo, budget,
-                               read, db, sender.fresh_main() if sender else None, clock, contains, sleep)
+            read_prs = guarded(sender, 'vanished-PR records not acknowledged', read_vanished, root, repo, budget,
+                               read, db, main, clock, sleep)
             if sender:
-                sender.dirty.update(released)
+                sender.dirty.update(read_prs)
+            return got is not None
 
         next_catch, failures, listing = 0.0, 0, True
         try:
             while monotonic() < end:
-                full = False
+                full, doubt = False, None
                 if listing:
                     try:
                         ingest.paused(root)
                         if monotonic() >= next_catch:
-                            catch_up_and_confirm()
-                            next_catch = monotonic() + CATCHUP_EVERY
-                        while monotonic() < min(end, next_catch):
+                            if catch_up_and_read():
+                                next_catch = monotonic() + CATCHUP_EVERY
+                            else:
+                                doubt, next_catch = 'catch-up-unproven', monotonic() + CATCHUP_RETRY
+                        while not doubt and monotonic() < min(end, next_catch):
                             answer, prs = guarded(sender, 'sweep page not acknowledged', sweep_page, root, repo,
                                                   budget, read, db, pager, main, clock)
                             answers.append(answer)
@@ -919,33 +1014,37 @@ def run(root, repo, minutes, main, read=ingest.graphql, db=store, sender=None, c
                                 sender.dirty.update(prs)
                             if answer == 'complete':
                                 full = True
-                                # r8 (P1-7): the seed after a complete sweep is put only after a catch-up (and the
-                                # vanished-PR readings) that ran after it: what moved during the sweep is in it
-                                catch_up_and_confirm()
-                                next_catch = monotonic() + CATCHUP_EVERY
+                                # the seed after a complete sweep waits for a catch-up begun after it (r9, P1-2:
+                                # required to succeed, and persisted as caught_up_sweep)
+                                if catch_up_and_read():
+                                    next_catch = monotonic() + CATCHUP_EVERY
+                                else:
+                                    doubt, next_catch = 'catch-up-unproven', monotonic() + CATCHUP_RETRY
                                 break
                         failures = 0
                     except ingest.OverBudget as error:
                         print(f'PR ledger: listing stops ({error})', flush=True)
                         answers.append('budget')
-                        listing = False
+                        listing, doubt = False, 'budget'
                     except ingest.Throttled:
                         print('PR ledger: stopped (rate limited, refused or paused)', flush=True)
                         answers.append('throttled')
-                        listing = False
+                        listing, doubt = False, 'throttled'
                     except READ_ERRORS as error:
                         failures += 1
-                        print(f'PR ledger: page not acknowledged ({type(error).__name__})', flush=True)
+                        print(f'PR ledger: step failed ({type(error).__name__})', flush=True)
                         answers.append('failed')
+                        doubt = 'step-failed'
                         if failures >= 5:
                             print('ALERT PR ledger: 5 failed cycles in a row: the run stops', flush=True)
                             answers.append('read-errors')
                             listing = False
                 if sender:
-                    answers.append(sender.send(db, full))
+                    # r9 (P1-4): a failed step, or a store that cannot be published, invalidates the site's copy
+                    answers.append(sender.send(db, full, doubt))
                 if not listing:
                     break
-                if answers[-2:-1] == ['failed'] or answers[-1:] == ['failed']:
+                if doubt:
                     sleep(retry_delay())   # no tight retry after a failed cycle
                 elif 'complete' in answers[-3:] and monotonic() < next_catch:
                     sleep(max(0.0, min(next_catch, end) - monotonic()))   # a new sweep waits for the next cycle

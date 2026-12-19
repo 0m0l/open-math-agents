@@ -44,6 +44,12 @@ SET LOCAL search_path = merger_handoff, pg_catalog;
 TRUNCATE merger_handoff.pr_ingest_pr CASCADE;
 UPDATE pr_ingest_state SET generation = 0, sweep = 0, complete_sweep = 0, cursor = NULL, scan_started = NULL,
     last_created = NULL, through_at = NULL, progress_at = NULL, failures = 0;
+DO $r$ BEGIN   -- 040 (r9): no publishable watermark unless a case makes one
+    IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_ledger')
+               AND attname = 'caught_up_sweep') THEN
+        EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET from_sweep = 1, caught_up_sweep = 0';
+    END IF;
+END $r$;
 
 CREATE FUNCTION pg_temp.require(ok boolean, message text) RETURNS void
 LANGUAGE plpgsql AS $$ BEGIN
@@ -248,6 +254,7 @@ class IngestStoreTest(unittest.TestCase):
         # 040 (r8, review P1-9): a path new to a known PR whose previous file list was complete AND carried
         # listed_at (the ledger's own reads) is filed at greatest(createdAt, that listed_at - 120 s); otherwise
         # (a new PR, the blob mode's pages without listed_at, a PR first listed behind the watermark) at createdAt.
+        # r9: the watermark here is not publishable (no catch-up certified the sweep), so it bounds nothing.
         # 039 filed such paths when first seen (later than the push: not conservative).
         if not self.with_040:
             self.skipTest('040 not applied')
@@ -268,6 +275,41 @@ class IngestStoreTest(unittest.TestCase):
                                'after a complete listing: that listing - 120 s, not createdAt: ' || filing_at)
             FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b2.lean';
         SELECT pg_temp.require(listed_at = '2026-12-18T12:10:00Z', 'listed_at kept') FROM pr_ingest_pr WHERE pr = 8;
+        """)
+
+    def test_040_r9_files_nothing_before_a_publishable_watermark_and_refiles_a_re_added_path(self):
+        # 040 (r9, review P1-7): once the watermark is publishable (a catch-up certified the complete sweep), a PR
+        # never listed before and a path new to a listed PR are filed no earlier than it (no retroactive priority
+        # over a receipt a published claim covered); a path a complete list stopped showing is filed anew when it
+        # comes back (r8 kept its first filing: ON CONFLICT DO NOTHING)
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        listed = '2026-12-18T12:00:00Z'
+        self.check(f"""
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12), file('proofs/r.lean', 12)],
+                                        listed_at=listed)])});
+        UPDATE pr_ingest_ledger SET caught_up_sweep = 100;   -- catch-ups certified every sweep: publishable
+        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:30:00Z';
+        SELECT pg_temp.ingest({wire([pr(41, 41, [file('proofs/old.lean', 41)]),
+                                     pr(8, 13, [file('proofs/b.lean', 12), file('proofs/n.lean', 13)],
+                                        listed_at='2026-12-18T12:40:00Z')])});
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00Z', 'a PR never listed: not before the watermark: '
+                               || filing_at) FROM pr_ingest_path WHERE pr = 41;
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00Z', 'a late path: not before the watermark: '
+                               || filing_at) FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/n.lean';
+        SELECT pg_temp.require(filing_at = '{FILED}' AND absent_at IS NULL, 'a kept path keeps its filing')
+            FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
+        SELECT pg_temp.require(absent_at IS NOT NULL, 'a path the complete list no longer shows is absent')
+            FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/r.lean';
+        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:50:00Z';
+        SELECT pg_temp.ingest({wire([pr(8, 14, [file('proofs/b.lean', 12), file('proofs/n.lean', 13),
+                                                file('proofs/r.lean', 14)], listed_at='2026-12-18T13:00:00Z')])});
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:50:00Z' AND absent_at IS NULL,
+                               're-added: filed anew, not its first filing: ' || filing_at)
+            FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/r.lean';
+        SELECT pg_temp.ingest({wire([pr(8, 15, [file('proofs/b.lean', 12)])])});   -- blob mode: no listed_at
+        SELECT pg_temp.require(absent_at IS NULL, 'blob mode marks nothing absent')
+            FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/r.lean';
         """)
 
     def test_ledger_leaves_the_publisher_untouched(self):

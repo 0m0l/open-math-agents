@@ -1,11 +1,26 @@
--- Rollback of 040_pr_ledger_holds.sql. PENDING REVIEW, NOT APPLIED. Idempotent.
--- Drops pr_ingest_gone, pr_ingest_ledger and pr_ingest_pr.listed_at, and restores 039's pr_ingest_page (5 s sweep
--- tail), byte for byte from 039. Filing times 040 reset to createdAt stay (earlier: conservative).
--- Switch .github/pr-ingest to off (and let a running pr-ingest.yml end) first: tools/pr_ledger.py (r8) needs 040.
+-- Rollback of 040_pr_ledger_holds.sql (revision 3). PENDING REVIEW, NOT APPLIED. Idempotent.
+-- Restores the filing times 040 first reset (pr_ingest_path_040_backup: 039's own, or r7's / r8's 040's when 040 was
+-- upgraded from those), drops pr_ingest_gone, pr_ingest_ledger, the backup, pr_ingest_pr.listed_at and
+-- pr_ingest_path.absent_at, and restores 039's pr_ingest_page (5 s sweep tail), byte for byte from 039. A path
+-- recorded after 040 keeps its 040 filing (no earlier one exists). through_at stays as it is (NULL right after 040:
+-- 039's readers read unknown until a sweep completes).
+-- Switch .github/pr-ingest to off (and let a running pr-ingest.yml end) first: tools/pr_ledger.py (r9) needs 040.
 begin;
+lock table merger_handoff.pr_ingest_state, merger_handoff.pr_ingest_pr, merger_handoff.pr_ingest_path,
+    merger_handoff.pr_ingest_file in access exclusive mode;
+do $$
+begin
+    if to_regclass('merger_handoff.pr_ingest_path_040_backup') is not null then
+        update merger_handoff.pr_ingest_path a set filing_at = b.filing_at
+            from merger_handoff.pr_ingest_path_040_backup b
+            where b.pr = a.pr and b.path = a.path and a.filing_at is distinct from b.filing_at;
+    end if;
+end $$;
+drop table if exists merger_handoff.pr_ingest_path_040_backup;
 drop table if exists merger_handoff.pr_ingest_gone;
 drop table if exists merger_handoff.pr_ingest_ledger;
 alter table merger_handoff.pr_ingest_pr drop column if exists listed_at;
+alter table merger_handoff.pr_ingest_path drop column if exists absent_at;
 create or replace function merger_handoff.pr_ingest_page(page jsonb)
 returns text language plpgsql set search_path = merger_handoff, pg_catalog as $$
 declare

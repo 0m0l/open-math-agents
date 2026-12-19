@@ -1,14 +1,15 @@
 name: pr-ingest
-# PR ledger, listing only (tools/pr_ledger.py, r8): every open PR's proofs/statements/reductions paths, from the
-# GraphQL listing alone (no git, no blob), recorded in the writer Postgres (migrations 039 + 040), and the earliest open
-# (or held: vanished, merged not yet on the site's main) PR per path put to the site's queue (action pr_ledger_put,
+# PR ledger, listing only (tools/pr_ledger.py, r9): every open PR's proofs/statements/reductions paths, from the
+# GraphQL listing alone (no git, no blob contents; a merged PR's blob ids only), recorded in the writer Postgres
+# (migrations 039 + 040), and the earliest open (or held: closed, vanished, merged with its blobs not yet on the site's
+# usable main) PR per path put to the site's queue (action pr_ledger_put,
 # contract in docs/pr-ledger-put.md), which the credit-at-acceptance path reads ('earlier_pr', 'pr_ledger_unknown').
 # Gated on .github/pr-ingest on main: shadow = record + put; anything else = nothing runs ('blobs' is the merger's blob
 # mode, tools/merger_intake.sh; never both). Separate from the merger: its own concurrency group, its own GraphQL
 # budget (tools/pr_ledger.py REQUESTS, POINTS_RESERVE). One run at a time, ~45 min each, re-dispatched by the `next`
 # job (the half-hourly schedule is the backstop): at once after a clean run; after a 429 / secondary limit / gitmon
 # refusal (exit 3) or the budget or points reserve (exit 4) it first waits until the GraphQL rateLimit.resetAt (at
-# least 5 min, at most 30); after read errors (exit 5) or a failure, 5 min; without migration 040 (exit 6) it does
+# least 5 min, at most 30); after read errors (exit 5) or a failure, 5 min; without migration 040 rev 3 or its grants (exit 6) it does
 # not dispatch (the schedule retries).
 # The site must accept this workflow's OIDC token (pr-ingest.yml@refs/heads/main) for pr_ledger_put only: the Worker
 # change of PR-INGEST-R6.md section 4 (shadow-accept-r2 C3). Until then every put is refused (401, ALERT).

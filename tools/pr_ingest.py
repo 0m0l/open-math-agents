@@ -68,7 +68,7 @@ OVERFLOW = MAX_FILES // 100 - 1
 LENIENT_AFTER = 3      # from the 3rd failed attempt at one cursor, what cannot be read is recorded as excluded
 ALERT_LAG = 3600       # seconds; pr_ingest_through()'s default max_lag
 # merger_intake.sh INTAKE_LIMITED, and Git's own wording of a 429 ('The requested URL returned error: 429')
-LIMITED = r'HTTP 429|returned error: 429|gitmon|secondary rate limit|API rate limit exceeded'
+LIMITED = r'HTTP 429|returned error: 429|gitmon|secondary rate limit|API rate limit exceeded|abuse detection'
 FAILFAST = r'gitmon refuses to schedule us|fail-fast:network'
 GONE = r"couldn't find remote ref|not our ref"
 OWN = ((LIMITED, 'pr-ingest-429'), (FAILFAST, 'pr-ingest-failfast.tsv'))   # written here only
