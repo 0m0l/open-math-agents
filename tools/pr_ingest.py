@@ -55,7 +55,7 @@ QUERY = '''query($owner:String!,$name:String!,$cursor:String) {
 }'''
 FILE_QUERY = '''query($owner:String!,$name:String!,$number:Int!,$cursor:String) {
   repository(owner:$owner,name:$name) { nameWithOwner
-    pullRequest(number:$number) { number headRefOid state
+    pullRequest(number:$number) { number headRefOid baseRefName state
       files(first:100,after:$cursor) { totalCount pageInfo { hasNextPage endCursor } nodes { path changeType } }
     }
   }
@@ -205,6 +205,8 @@ def graphql(repo, query, variables, root, budget):
     rate = envelope.get('rateLimit') if isinstance(envelope, dict) else None
     if isinstance(rate, dict) and type(rate.get('remaining')) is int:
         budget.points = rate['remaining']   # read by tools/pr_ledger.py (its points reserve)
+        if isinstance(rate.get('resetAt'), str):
+            budget.reset_at = rate['resetAt']   # tools/pr_ledger.py: the workflow waits for it when over budget
     data = envelope.get('repository') if isinstance(envelope, dict) else None
     if not isinstance(data, dict) or str(data.get('nameWithOwner', '')).casefold() != repo.casefold():
         raise ValueError('PR intake repository mismatch')
@@ -224,7 +226,12 @@ def connection(value, items='nodes'):
 
 
 def all_files(repo, node, root, budget, read, max_files=MAX_FILES):
-    """Every changed file of the listed head, or Excluded. Transport errors and OverBudget propagate."""
+    """Every changed file of the listed head, or Excluded. Transport errors and OverBudget propagate.
+
+    Every overflow page must still show the listed head AND base (main; the listing reads baseRefName "main"): a
+    push or a retarget between pages changes the list, so the PR is Excluded (changed-while-read), never recorded
+    from a mix of two lists. baseRefOid is not pinned: main moves with every landing, and the three-dot file list
+    (merge base to head) does not change unless the head or the base branch does."""
     files, cursors, value, total = [], set(), node.get('files'), None
     while True:
         try:
@@ -254,7 +261,8 @@ def all_files(repo, node, root, budget, read, max_files=MAX_FILES):
         other = read(repo, FILE_QUERY, dict(number=node['number'], cursor=page['endCursor']), root, budget)
         other = other.get('pullRequest')
         if (not isinstance(other, dict) or other.get('number') != node['number']
-                or other.get('headRefOid') != node['headRefOid'] or other.get('state') != 'OPEN'):
+                or other.get('headRefOid') != node['headRefOid'] or other.get('state') != 'OPEN'
+                or other.get('baseRefName') != node.get('baseRefName', 'main')):
             raise Excluded('changed-while-read')
         value = other.get('files')
 

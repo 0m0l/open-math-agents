@@ -108,7 +108,9 @@ class IngestStoreTest(unittest.TestCase):
         UPDATE pr_ingest_state SET scan_started = '2026-12-17T12:00:00.5Z', sweep = 1;
         SELECT pr_ingest_page(jsonb_build_object('generation', 0, 'cursor', NULL, 'main', '{oid(1)}',
             'prs', '[]'::jsonb, 'complete', true, 'next_cursor', NULL));
-        SELECT pg_temp.require(through_at = '2026-12-17T11:59:55Z', 'trunc(scan second) - 5 s: ' || through_at)
+        SELECT pg_temp.require(through_at = CASE WHEN to_regclass('merger_handoff.pr_ingest_gone') IS NULL
+                                    THEN '2026-12-17T11:59:55Z' ELSE '2026-12-17T11:58:00Z' END::timestamptz,
+                               'trunc(scan second) - 5 s (039) or - 120 s (040): ' || through_at)
             FROM pr_ingest_state;
         """)
 

@@ -172,7 +172,7 @@ class ClientTest(unittest.TestCase):
         files = [dict(path=f'proofs/p{i}.lean', changeType='ADDED') for i in range(130)]
         first = node(2, 'c' * 40)
         first['files'] = connection(files[:100], True, 'f100', 150)
-        rest = dict(number=2, headRefOid='c' * 40, state='OPEN', files=connection(files[100:], total=150))
+        rest = dict(number=2, headRefOid='c' * 40, baseRefName='main', state='OPEN', files=connection(files[100:], total=150))
         self.github = GitHub(listing([first]), {(2, 'f100'): rest})
         self.assertEqual(self.page(), 'complete')
         self.assertEqual(self.recorded()[0]['reason'], 'files-incomplete')
@@ -181,13 +181,19 @@ class ClientTest(unittest.TestCase):
         files = [dict(path=f'proofs/p{i}.lean', changeType='ADDED') for i in range(101)]
         first = node(2, 'c' * 40)
         first['files'] = connection(files[:100], True, 'f100', 101)
-        rest = dict(number=2, headRefOid='c' * 40, state='OPEN', files=connection(files[100:], total=101))
+        rest = dict(number=2, headRefOid='c' * 40, baseRefName='main', state='OPEN', files=connection(files[100:], total=101))
         self.github = GitHub(listing([first]), {(2, 'f100'): rest})
         self.page()
         self.assertEqual(len(self.recorded()[0]['files']), 101)
         rest['headRefOid'] = 'e' * 40
         self.page()
         self.assertEqual(self.recorded()[0]['reason'], 'changed-while-read')
+        # r7: the base is pinned too: a retarget between file pages (or an answer without the base) is not one list
+        rest['headRefOid'] = 'c' * 40
+        for base in ('dev', None):
+            rest['baseRefName'] = base
+            self.page()
+            self.assertEqual(self.recorded()[0]['reason'], 'changed-while-read')
 
     def test_invalid_head_and_unfetchable_head_are_recorded(self):
         # Blocker 1: a deleted PR's ref, or one head of the page that cannot be fetched, is an exclusion.
@@ -228,7 +234,7 @@ class ClientTest(unittest.TestCase):
             nodes.append(first)
             for k in range(9):
                 more = k < 8
-                files[n, f'f{k}'] = dict(number=n, headRefOid=f'{n:x}' * 40, state='OPEN', files=connection(
+                files[n, f'f{k}'] = dict(number=n, headRefOid=f'{n:x}' * 40, baseRefName='main', state='OPEN', files=connection(
                     [dict(path=f'proofs/p{n}_{100 * (k + 1) + i}.lean', changeType='ADDED')
                      for i in range(100 if more else 50)], more, f'f{k + 1}' if more else None, 950))
         self.github = GitHub(listing(nodes, True, 'c3'), files)
