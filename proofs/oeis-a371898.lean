@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a371898
 
-open PowerSeries Nat Finset
+open PowerSeries
 
 -- Problem: A371898: Triangle read by rows: T(n, k) = n * k * (T(n-1, k-1) + T(n-1, k)) for k > 0 with initial values T(n, 0) = 1 and T(i, j) = 0 for j > i.
 -- Upstream: formal-conjectures statements/oeis-a371898.lean:0 (declaration OMA.S_oeis_a371898.main)
@@ -43,9 +43,9 @@ theorem coef (a b c f m : ℚ) (hm : m + 1 ≠ 0) :
   ring
 
 theorem step (k : ℕ) :
-    mk (cf (k + 1)) * (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * PowerSeries.X) =
-      ((k + 1 : ℕ) : PowerSeries ℚ) * (mk (cf k) * PowerSeries.X ^ 1) := by
-  rw [← map_natCast (PowerSeries.C : ℚ →+* PowerSeries ℚ) (k + 1)]
+    mk (cf (k + 1)) * (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * X) =
+      ((k + 1 : ℕ) : PowerSeries ℚ) * (mk (cf k) * X ^ 1) := by
+  rw [← map_natCast (C : ℚ →+* PowerSeries ℚ) (k + 1)]
   have e : mk (cf (k + 1)) *
       (1 - (C : ℚ →+* PowerSeries ℚ) ((k + 1 : ℕ) : ℚ) * X) =
       mk (cf (k + 1)) - (C : ℚ →+* PowerSeries ℚ) ((k + 1 : ℕ) : ℚ) *
@@ -66,13 +66,13 @@ theorem step (k : ℕ) :
         ((m : ℚ) + 1) * ((k + 1 : ℕ) : ℚ) * ((T m k : ℚ) + (T m (k + 1) : ℚ)) := by
       exact_mod_cast T_rec m k
     have hF : ((m + 1).factorial : ℚ) = ((m : ℚ) + 1) * (m.factorial : ℚ) := by
-      exact_mod_cast factorial_succ m
+      exact_mod_cast Nat.factorial_succ m
     rw [if_pos (show 1 ≤ m + 1 by omega), if_pos (show 1 ≤ m + 1 by omega),
       show m + 1 - 1 = m by omega, hT, hF]
     exact coef _ _ _ _ _ hm
 
 theorem egf (k : ℕ) :
-    mk (cf k) * ∏ i ∈ range (k + 1), (1 - (i : PowerSeries ℚ) * X) =
+    mk (cf k) * ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * X) =
       (k.factorial : PowerSeries ℚ) * X ^ k * exp ℚ := by
   induction k with
   | zero =>
@@ -84,20 +84,20 @@ theorem egf (k : ℕ) :
     simp
   | succ k ih =>
     rw [Finset.prod_range_succ]
-    calc mk (cf (k + 1)) * ((∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * PowerSeries.X)) *
-          (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * PowerSeries.X))
-        = (mk (cf (k + 1)) * (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * PowerSeries.X)) *
-          ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * PowerSeries.X) := by ring
+    calc mk (cf (k + 1)) * ((∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * X)) *
+          (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * X))
+        = (mk (cf (k + 1)) * (1 - ((k + 1 : ℕ) : PowerSeries ℚ) * X)) *
+          ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * X) := by ring
       _ = ((k + 1 : ℕ) : PowerSeries ℚ) * (mk (cf k) * X ^ 1) *
-          ∏ i ∈ range (k + 1), (1 - (i : PowerSeries ℚ) * X) := by
+          ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * X) := by
         rw [step k]
       _ = ((k + 1 : ℕ) : PowerSeries ℚ) * X *
-          (mk (cf k) * ∏ i ∈ range (k + 1), (1 - (i : PowerSeries ℚ) * X)) := by
+          (mk (cf k) * ∏ i ∈ Finset.range (k + 1), (1 - (i : PowerSeries ℚ) * X)) := by
         ring
       _ = ((k + 1 : ℕ) : PowerSeries ℚ) * X *
           ((k.factorial : PowerSeries ℚ) * X ^ k * exp ℚ) := by
         rw [ih]
-      _ = (((k + 1).factorial : ℕ) : PowerSeries ℚ) * PowerSeries.X ^ (k + 1) *
+      _ = (((k + 1).factorial : ℕ) : PowerSeries ℚ) * X ^ (k + 1) *
           exp ℚ := by
         rw [Nat.factorial_succ, Nat.cast_mul]
         ring
@@ -111,8 +111,8 @@ theorem sgn (n k : ℕ) (hk : k ≤ n) : (-1 : ℤ) ^ (n - k) = (-1) ^ n * (-1) 
   linear_combination (-(-1 : ℤ) ^ m) * sq_one k
 
 theorem alt (n : ℕ) :
-    ∑ k ∈ range (n + 1 + 1), (-1 : ℤ) ^ k * (T (n + 1) k : ℤ) =
-      1 - ((n : ℤ) + 1) * ∑ k ∈ range (n + 1), (-1 : ℤ) ^ k * (T n k : ℤ) := by
+    ∑ k ∈ Finset.range (n + 1 + 1), (-1 : ℤ) ^ k * (T (n + 1) k : ℤ) =
+      1 - ((n : ℤ) + 1) * ∑ k ∈ Finset.range (n + 1), (-1 : ℤ) ^ k * (T n k : ℤ) := by
   obtain ⟨f, hf⟩ : ∃ f : ℕ → ℤ, ∀ j, f j = (-1 : ℤ) ^ j * (j : ℤ) * (T n j : ℤ) :=
     ⟨_, fun _ => rfl⟩
   have key : ∀ k, (-1 : ℤ) ^ (k + 1) * (T (n + 1) (k + 1) : ℤ) =
@@ -121,15 +121,15 @@ theorem alt (n : ℕ) :
     rw [hf, hf, T_rec n k]
     push_cast
     ring
-  rw [sum_range_succ' (fun k => (-1 : ℤ) ^ k * (T (n + 1) k : ℤ)) (n + 1),
-    sum_congr rfl (fun k _ => key k), sum_add_distrib, sum_neg_distrib,
-    ← mul_sum, ← mul_sum, sum_range_sub, hf, hf,
+  rw [Finset.sum_range_succ' (fun k => (-1 : ℤ) ^ k * (T (n + 1) k : ℤ)) (n + 1),
+    Finset.sum_congr rfl (fun k _ => key k), Finset.sum_add_distrib, Finset.sum_neg_distrib,
+    ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_range_sub, hf, hf,
     T_vanish n (n + 1) (by omega), T_zero_right (n + 1)]
   push_cast
   ring
 
 theorem alt_closed (n : ℕ) :
-    ∑ k ∈ range (n + 1), (-1 : ℤ) ^ k * (T n k : ℤ) =
+    ∑ k ∈ Finset.range (n + 1), (-1 : ℤ) ^ k * (T n k : ℤ) =
       (-1 : ℤ) ^ n * (numDerangements n : ℤ) := by
   induction n with
   | zero => simp [T_zero_right, numDerangements_zero]
@@ -138,11 +138,11 @@ theorem alt_closed (n : ℕ) :
     linear_combination (-1 : ℤ) * sq_one n
 
 theorem der (n : ℕ) :
-    ∑ k ∈ range (n + 1), (-1 : ℤ) ^ (n - k) * (T n k : ℤ) = (numDerangements n : ℤ) := by
-  have e : ∑ k ∈ range (n + 1), (-1 : ℤ) ^ (n - k) * (T n k : ℤ) =
-      (-1 : ℤ) ^ n * ∑ k ∈ range (n + 1), (-1 : ℤ) ^ k * (T n k : ℤ) := by
-    rw [mul_sum]
-    apply sum_congr rfl
+    ∑ k ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - k) * (T n k : ℤ) = (numDerangements n : ℤ) := by
+  have e : ∑ k ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - k) * (T n k : ℤ) =
+      (-1 : ℤ) ^ n * ∑ k ∈ Finset.range (n + 1), (-1 : ℤ) ^ k * (T n k : ℤ) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
     intro k hk
     have hk' : k ≤ n := by
       have := Finset.mem_range.mp hk
