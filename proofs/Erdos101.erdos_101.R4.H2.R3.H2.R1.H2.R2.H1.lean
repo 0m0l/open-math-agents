@@ -13,7 +13,7 @@ point, so it still meets each part in exactly one point.
 -/
 
 open EuclideanGeometry Nat Finset
-open scoped Classical Finset
+open scoped Classical
 
 namespace OMA.Erdos101R4H2R3H2R1H2R2H1
 
@@ -61,7 +61,7 @@ lemma peel (c base : ℝ) (hc : 0 ≤ c) :
   obtain ⟨p, hp, hlow⟩ := hall
   set A2 := A'.filter (fun L => p ∉ L) with hA2
   have hsplit : (A'.filter (fun L => p ∈ L)).card + A2.card = A'.card :=
-    Finset.card_filter_add_card_filter_not _
+    card_filter_add_card_filter_not _
   set m' := (W0.erase p).card + (W1.erase p).card + (W2.erase p).card + (W3.erase p).card
     with hm'
   have hlt : m' + 1 ≤ m := by
@@ -81,7 +81,7 @@ lemma peel (c base : ℝ) (hc : 0 ≤ c) :
       ((W2.erase p).filter (fun q => q ∈ L)).card = 1 ∧
       ((W3.erase p).filter (fun q => q ∈ L)).card = 1 := by
     intro L hL
-    rw [hA2, Finset.mem_filter] at hL
+    rw [hA2, mem_filter] at hL
     obtain ⟨hLA, hpL⟩ := hL
     rw [filter_erase_card _ L p hpL, filter_erase_card _ L p hpL, filter_erase_card _ L p hpL,
       filter_erase_card _ L p hpL]
