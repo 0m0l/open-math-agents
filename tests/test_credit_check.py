@@ -248,6 +248,71 @@ out = subprocess.run([sys.executable, "-I", TOOL, "awards-sql", "--from", "table
 if out.returncode != 0 or "public.oma_reductions" not in out.stdout or "'origin'" in out.stdout:
     fail(f"awards-sql --from tables: {out.returncode} {out.stdout} {out.stderr}")
 
+# --- --since as milliseconds on both sides (Julian, 20 Dec): a --since without seconds never drops same-minute rows ---
+def check_since(db, aw, since, extra=()):
+    out = subprocess.run([sys.executable, "-I", TOOL, "check", "--since", since, "--mode", "live", *extra, "--awards", aw,
+                          "--json"], capture_output=True, text=True, timeout=60)
+    return out.returncode, [json.loads(x) for x in out.stdout.splitlines() if x.strip()], out.stderr
+
+
+def seqs(rows):
+    return sorted(r["seq"] for r in rows if r["scope"] == "receipt")
+
+
+dbm, awm = os.path.join(tmp, "d1m.sqlite"), os.path.join(tmp, "awm.csv")
+d1(dbm, [(1, "proofs/m1.lean", 1, "2026-12-19T14:42:59.999Z", None, "accepted", "ok"),
+         (2, "proofs/m2.lean", 1, "2026-12-19T14:43:00.000Z", None, "accepted", "ok"),
+         (3, "proofs/m3.lean", 1, "2026-12-19T14:43:05.000Z", None, "accepted", "ok"),
+         (4, "proofs/m4.lean", 1, "2026-12-19T14:43:59.999Z", None, "accepted", "ok")])
+awards_csv(awm, [(f"log:{i}", "solution", f"m{i}", rcpt(i, f"proofs/m{i}.lean")) for i in (1, 2, 3, 4)])
+djson = os.path.join(tmp, "d1m.json")   # (the same rows as a wrangler --json export, unfiltered: the in-memory check's own filter)
+con = sqlite3.connect(dbm); con.row_factory = sqlite3.Row
+with open(djson, "w") as f:
+    json.dump([{"results": [dict(r) for r in con.execute(
+        "SELECT a.seq, a.path, a.would_credit, a.accepted_at, NULL AS credit_at, q.state, q.credit FROM sub_accept a "
+        "JOIN sub_queue q ON q.seq = a.seq ORDER BY a.seq")]}], f)
+con.close()
+for since, want in (("2026-12-19T14:43Z", [2, 3, 4]), ("2026-12-19T14:43:05Z", [3, 4]),
+                    ("2026-12-19T14:43:05.000Z", [3, 4]), ("2026-12-19T14:43:05.001Z", [4]), ("2026-12-19T14:43:5.1Z", None)):
+    for src, extra in (("D1 SELECT", ["--d1-sqlite", dbm]), ("in-memory check", ["--d1-json", djson])):
+        rc, rows, err = check_since(dbm, awm, since, extra)
+        if want is None:
+            if rc != 2 or rows:
+                fail(f"since {since} ({src}): a malformed --since must stop the check (exit 2): rc {rc}; {err}")
+        elif rc != 0 or seqs(rows) != want:
+            fail(f"since {since} ({src}): rc {rc}, receipts {seqs(rows)} (want {want}); {err}")
+print("ok: --since compared as milliseconds (minutes, seconds, ms forms), in D1's SELECT and in the in-memory check:"
+      " same-minute rows are in, earlier ones out")
+for since in ("2026-12-19 14:43", "2026-12-19T14:43", "2026-13-19T14:43Z", "2026-12-19T24:43Z", "yesterday", ""):
+    rc, rows, err = check_since(dbm, awm, since, ["--d1-sqlite", dbm])
+    if rc != 2 or rows:
+        fail(f"bad --since {since!r}: rc {rc} (want 2, red); {err}")
+print("ok: a bad --since is an error (exit 2), never a window")
+# a D1 row whose credit time does not parse: returned by the SELECT anyway, and the check stops naming its seq
+dbu = os.path.join(tmp, "d1u.sqlite")
+d1(dbu, [(1, "proofs/m1.lean", 1, "2026-12-19T15:00:00.000Z", None, "accepted", "ok"),
+         (8, "proofs/m2.lean", 1, "not a time", None, "accepted", "ok")])
+rc, rows, err = check_since(dbu, awm, "2026-12-19T14:43Z", ["--d1-sqlite", dbu])
+if rc != 2 or rows or "seq 8" not in err:
+    fail(f"a D1 row with an unparsable credit time: rc {rc}, {rows}; {err}")
+else:
+    print("ok: a D1 row whose credit time does not parse stops the check (exit 2), its seq named")
+
+# --- one award row credit_check cannot read: still red (exit 2), its award_id and the reason printed, nothing else ----
+dbr, awr = os.path.join(tmp, "d1r.sqlite"), os.path.join(tmp, "awr.csv")
+d1(dbr, [(1, "proofs/clean.lean", 1, IN, IN, "accepted", "ok")])
+for bad_row, why in ((("log:77", "bogus", "clean", "https://example.invalid/PRIVATE-LINK-1"), "unknown award source"),
+                     (("log:78", "solution", "clean", "https://example.invalid/r/9#notes/PRIVATE-LINK-2.txt"), "names no file")):
+    awards_csv(awr, [("log:1", "solution", "clean", rcpt(1, "proofs/clean.lean")), bad_row])
+    rc, rows, err = check(dbr, awr, "live")
+    if rc != 2 or rows or bad_row[0] not in err or why not in err or "PRIVATE-LINK" in err or "example.invalid" in err:
+        fail(f"an unreadable award row ({bad_row[0]}): rc {rc}, {rows}; {err!r}")
+awards_csv(awr, [("log:1", "solution", "clean", rcpt(1, "proofs/clean.lean")), ("", "solution", "clean", "PRIVATE-LINK-3")])
+rc, rows, err = check(dbr, awr, "live")
+if rc != 2 or "no award_id" not in err or "PRIVATE-LINK" in err:
+    fail(f"an award row without an id: rc {rc}; {err!r}")
+print("ok: an award row credit_check cannot read stops the check (exit 2), printing its award_id and the reason only")
+
 if FAILS:
     print(f"{len(FAILS)} failure(s)", file=sys.stderr)
     sys.exit(1)

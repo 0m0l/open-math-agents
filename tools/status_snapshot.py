@@ -75,11 +75,11 @@ def utc_now():
 
 
 def parse_since(s, now):
-    """--since (ISO UTC, credit_check's own pattern), normalized to milliseconds (D1 compares the text: '...14:43Z'
-    would sort after '...14:43:05.000Z'); default: DEFAULT_WINDOW_HOURS before now."""
+    """--since (ISO UTC, credit_check's own pattern), normalized to milliseconds for the snapshot (credit_check itself
+    compares as milliseconds since 1970 on both sides); default: DEFAULT_WINDOW_HOURS before now."""
     if not s:
         return iso(now - dt.timedelta(hours=DEFAULT_WINDOW_HOURS))
-    if not cc.ISO.match(s):
+    if cc.ms_of(s) is None:
         raise ValueError(f"since: not an ISO UTC time: {s[:40]!r}")
     return iso(dt.datetime.fromisoformat(s.replace("Z", "+00:00")))
 
@@ -216,7 +216,7 @@ def psql(sql, env, what, csv_out=False):
 
 # --- credit_check_last ----------------------------------------------------------------------------------------------
 def read_d1_expected(since):
-    return d1_query(cc.D1_SQL.format(since=since))
+    return d1_query(cc.d1_sql(since))   # (credit_check compares the times as milliseconds, never as text)
 
 
 def credit_env():

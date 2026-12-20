@@ -50,15 +50,21 @@ How to run (docs/accept-live-runbook.md, "Credited exactly once"):
   2. Supabase (read only): python3 tools/credit_check.py awards-sql --since <ISO> --d1 remote > awards.sql
      prints ONE SELECT over the award log (--from tables: the award tables, which never pass), limited to the problems
      of the expected paths. Run it in the Supabase SQL
-     editor (Run, then export the result as CSV) or with psql (`psql "$URL" --csv -v ON_ERROR_STOP=1 -f awards.sql >
-     awards.csv`; the file starts with SET TRANSACTION READ ONLY). Pass the CSV (or a JSON array of the same rows) as
-     --awards.
+     editor (Run, then export the result as CSV) or with psql (`psql "$URL" -X -q -1 --csv -v ON_ERROR_STOP=1 -f
+     awards.sql > awards.csv`; the file starts with SET TRANSACTION READ ONLY, which applies only inside the one
+     transaction -1 opens). Pass the CSV (or a JSON array of the same rows) as --awards.
+
+--since: compared as milliseconds since 1970 on both sides (D1's timestamps through julianday, the same expression in
+the in-memory check), never as text: '...T14:43Z' sorts after '...T14:43:05.000Z' as text, which dropped same-minute
+rows. A D1 row whose credit time does not parse is returned anyway and stops the check (exit 2, its seq printed); so
+does an award row credit_check cannot read (its award_id and the reason printed, nothing else of the row).
 """
-import argparse, csv, json, os, re, sqlite3, subprocess, sys
+import argparse, csv, datetime as dt, json, os, re, sqlite3, subprocess, sys
 
 ISO = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$")
 RECEIPT_URL = re.compile(r"/r/(\d{1,18})#(.+)$")
 PR_URL = re.compile(r"^https://github\.com/[^/]+/[^/]+/pull/(\d+)(?:#(.+))?$")
+EPOCH = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
 PROBLEM_ID = re.compile(r"^[A-Za-z0-9_.'-]{1,200}$")   # (lib/submitcore.ts PATH_RE's name)
 PATH_RE = {
     "proofs": re.compile(r"^proofs/(.+)\.lean$"),
@@ -66,11 +72,18 @@ PATH_RE = {
     "reductions": re.compile(r"^reductions/(.+\.R\d{1,2})\.lean$"),
 }
 
+# A row's credit time (first eligible evaluation, else its acceptance when it would credit) and that time in ms since
+# 1970 (SQLite's julianday: D1 and the in-memory check alike; NULL when the text does not parse).
+CREDIT_AT = "COALESCE({d}.credit_at, CASE WHEN {a}.would_credit = 1 THEN {a}.accepted_at END)"
+MS = "CAST(ROUND((julianday({x}) - 2440587.5) * 86400000) AS INTEGER)"
+
 # D1 (oma-submissions): the accept's decisions, read only. sub_accept and sub_accept_double are ACCEPT_SCHEMA's
-# (lib/acceptshadow.ts; both created together); sub_queue is the store's.
+# (lib/acceptshadow.ts; both created together); sub_queue is the store's. {since_ms}: an integer (since_ms()). A row
+# whose credit time is set but does not parse is returned too (fail closed: run_check stops on it, naming its seq).
 D1_SQL = """SELECT a.seq, a.path, a.would_credit, a.accepted_at, d.credit_at, q.state, q.credit
 FROM sub_accept a LEFT JOIN sub_accept_double d ON d.seq = a.seq LEFT JOIN sub_queue q ON q.seq = a.seq
-WHERE COALESCE(d.credit_at, CASE WHEN a.would_credit = 1 THEN a.accepted_at END) >= '{since}'
+WHERE """ + MS.format(x=CREDIT_AT.format(d="d", a="a")) + """ >= {since_ms}
+   OR (""" + CREDIT_AT.format(d="d", a="a") + """ IS NOT NULL AND julianday(""" + CREDIT_AT.format(d="d", a="a") + """) IS NULL)
 ORDER BY a.seq"""
 
 # Julian's SQL (19 Dec 21:09Z) with real_credits bound to the award rows and each row's status (ok, bad, pending,
@@ -80,7 +93,7 @@ WITH expected AS (
   SELECT a.seq, a.path, x.state, x.credit, x.seq IS NULL AS unknown,
          COALESCE(x.state IN ('queued', 'claimed') OR (x.state IN ('landed', 'accepted') AND COALESCE(x.credit, '') NOT IN ('ok', 'refused')), 0) AS pending
   FROM exp_accept a LEFT JOIN exp_double d ON d.seq = a.seq LEFT JOIN exp_queue x ON x.seq = a.seq
-  WHERE COALESCE(d.credit_at, CASE WHEN a.would_credit = 1 THEN a.accepted_at END) >= :since
+  WHERE """ + MS.format(x=CREDIT_AT.format(d="d", a="a")) + """ >= :since_ms
 ), credits AS (
   SELECT award_id, receipt_seq, path FROM real_credits WHERE kind = 'new'
 ), per_receipt AS (
@@ -116,15 +129,41 @@ def die(msg):
     sys.exit(2)
 
 
+def ms_of(s):
+    """An ISO UTC time (ISO: minutes, seconds or milliseconds, then Z) -> milliseconds since 1970; None if it is not one."""
+    s = s if isinstance(s, str) else ""
+    if not ISO.match(s):
+        return None
+    try:
+        t = dt.datetime.fromisoformat(s[:-1] + "+00:00")
+    except ValueError:   # (a month 13, a 25th hour: the pattern alone lets them through)
+        return None
+    return (t - EPOCH) // dt.timedelta(milliseconds=1)
+
+
+def since_ms(s):
+    """--since as milliseconds since 1970 (an int passes through); not an ISO UTC time: die (exit 2, red)."""
+    if isinstance(s, int) and not isinstance(s, bool):
+        return s
+    ms = ms_of(s)
+    if ms is None:
+        die(f"--since: not an ISO UTC time: {str(s)[:40]!r}")
+    return ms
+
+
+def d1_sql(since):
+    """D1_SQL for this --since (ISO text or ms)."""
+    return D1_SQL.format(since_ms=since_ms(since))
+
+
 def since_arg(s):
-    if not ISO.match(s or ""):
-        die(f"--since: not an ISO UTC time: {s!r}")
+    since_ms(s)
     return s
 
 
 def d1_rows(args):
     """The D1 export: rows of D1_SQL, from wrangler (--d1 remote), a saved wrangler --json file, or a SQLite file."""
-    sql = D1_SQL.format(since=args.since)
+    sql = d1_sql(args.since)
     if args.d1_sqlite:
         con = sqlite3.connect(f"file:{args.d1_sqlite}?mode=ro", uri=True)
         con.row_factory = sqlite3.Row
@@ -211,7 +250,7 @@ def award_row(r):
     derived = {"solution": f"proofs/{pid}.lean", "shorter": f"proofs/{pid}.lean", "closed": f"proofs/{pid}.lean",
                "formalized": f"statements/{pid}.lean", "reduction": f"reductions/{pid}.lean"}.get(src)
     if derived is None:
-        raise ValueError(f"unknown award source {src!r}")
+        raise ValueError("unknown award source")
     seq, path = None, derived
     if src != "closed":
         m = RECEIPT_URL.search(link)
@@ -222,7 +261,7 @@ def award_row(r):
             if m and m.group(2):
                 path = m.group(2)
     if not problem_of(path):
-        raise ValueError(f"award {r.get('award_id')!r}: its link names no file the store credits: {link!r}")
+        raise ValueError("its link names no file the store credits")
     return (str(r["award_id"]), seq, path, "shorter" if src == "shorter" else "new", link)
 
 
@@ -235,10 +274,30 @@ def load_awards(path):
         with open(path, newline="") as f:
             rows = list(csv.DictReader(f))
     from_log = any(str(r.get("source")) == "origin" and str(r.get("problem_id")) == "log" for r in rows)
-    return [award_row(r) for r in rows if str(r.get("source")) != "origin"], from_log
+    out = []
+    for r in rows:
+        if str(r.get("source")) == "origin":
+            continue
+        # (one row credit_check cannot read stops the check, fail closed: the error names the row's award_id and the
+        # reason, never its link or any other field)
+        rid = str(r.get("award_id"))[:80] if r.get("award_id") not in (None, "") else "(no award_id)"
+        try:
+            if r.get("award_id") in (None, ""):
+                raise ValueError("no award_id")
+            out.append(award_row(r))
+        except (ValueError, KeyError, TypeError) as e:
+            raise ValueError(f"award row {rid!r}: {e}") from None
+    return out, from_log
 
 
 def run_check(d1, awards, since):
+    """since: ISO text or ms. Every D1 row's credit time must parse (a row that does not stops the check: die, exit 2,
+    its seq named)."""
+    since = since_ms(since)
+    for r in d1:
+        at = r.get("credit_at") if r.get("credit_at") is not None else (r.get("accepted_at") if r.get("would_credit") == 1 else None)
+        if at is not None and ms_of(at) is None:
+            die(f"D1 row seq {str(r.get('seq'))[:20]}: its credit time is not an ISO UTC time")
     con = sqlite3.connect(":memory:")
     con.executescript("""
       CREATE TABLE exp_accept (seq INTEGER PRIMARY KEY, path TEXT NOT NULL, would_credit INTEGER, accepted_at TEXT);
@@ -259,7 +318,7 @@ def run_check(d1, awards, since):
     except sqlite3.IntegrityError as e:
         die(f"the awards export repeats an award_id: {e}")
     con.row_factory = sqlite3.Row
-    return [dict(x) for x in con.execute(CHECK_SQL, {"since": since})]
+    return [dict(x) for x in con.execute(CHECK_SQL, {"since_ms": since})]
 
 
 def main(argv=None):
@@ -281,7 +340,7 @@ def main(argv=None):
             p.add_argument("--json", action="store_true", help="print the rows as JSON lines")
     a = ap.parse_args(argv)
     if a.cmd == "d1-sql":
-        print(D1_SQL.format(since=a.since) + ";")
+        print(d1_sql(a.since) + ";")
         return 0
     d1 = d1_rows(a)
     if a.cmd == "awards-sql":

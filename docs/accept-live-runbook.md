@@ -397,7 +397,8 @@ never passes).
 ```
 since=<window start, ISO>
 python3 tools/credit_check.py awards-sql --since $since --d1 remote > awards.sql   # ONE read-only SELECT
-#   run awards.sql in the Supabase SQL editor (export CSV) or: psql "$URL" --csv -v ON_ERROR_STOP=1 -f awards.sql > awards.csv
+#   run awards.sql in the Supabase SQL editor (export CSV) or: psql "$URL" -X -q -1 --csv -v ON_ERROR_STOP=1 -f awards.sql > awards.csv
+#   (-1: the file runs in ONE transaction, so its SET TRANSACTION READ ONLY really applies; --since is compared in ms)
 python3 tools/credit_check.py check --since $since --mode shadow --d1 remote --awards awards.csv   # live: --mode live
 ```
 `--d1 remote` runs `npx --no-install wrangler d1 execute oma-submissions --remote --json` (D1 read token); or pass a saved
