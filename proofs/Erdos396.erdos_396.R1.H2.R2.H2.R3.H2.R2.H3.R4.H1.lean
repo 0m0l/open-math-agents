@@ -36,7 +36,7 @@ private lemma padicValNat_sub_le {p n i L : ℕ} (hp : p.Prime) (hi : i < n)
   have hdvd_n1 : p ^ (v + 1) ∣ n + 1 := (pow_dvd_pow p (by omega)).trans hdvd
   have hsum : (n - i) + (i + 1) = n + 1 := by omega
   have hdvd_i1 : p ^ (v + 1) ∣ i + 1 :=
-    (dvd_add_right hdvd_sub).mp (hsum.symm ▸ hdvd_n1)
+    (Nat.dvd_add_right hdvd_sub).mp (hsum.symm ▸ hdvd_n1)
   have hle : v + 1 ≤ padicValNat p (i + 1) :=
     (padicValNat_dvd_iff_le (succ_ne_zero i)).mp hdvd_i1
   omega
@@ -50,7 +50,7 @@ private lemma legendre_term_eq_one_of_dvd_succ {d n : ℕ} (hd2 : 2 ≤ d) (hn :
     rw [this, mul_zero] at hq; omega
   have hn_eq : n = d * (q - 1) + (d - 1) := by
     have : d * (q - 1) + d = d * q := by
-      rw [← mul_succ, succ_eq_add_one, sub_add_cancel hq1]
+      rw [← Nat.mul_succ, Nat.succ_eq_add_one, Nat.sub_add_cancel hq1]
     omega
   have hdiv_n : n / d = q - 1 := by
     rw [hn_eq, mul_add_div (by omega : 0 < d), div_eq_of_lt (by omega : d - 1 < d), add_zero]
