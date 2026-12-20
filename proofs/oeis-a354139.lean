@@ -36,7 +36,7 @@ theorem F_congr {p e n x y : ℕ} (he : 1 ≤ e) (hn : p ^ (e - 1) ∣ n)
   obtain ⟨c, rfl⟩ := hn
   have h1 : (p : ℤ) ∣ (x : ℤ) - (y : ℤ) := Nat.modEq_iff_dvd.mp hxy.symm
   have h2 := dvd_sub_pow_of_dvd_sub h1 (e - 1)
-  rw [sub_add_cancel he] at h2
+  rw [Nat.sub_add_cancel he] at h2
   have h3 : (((x : ℤ) ^ p ^ (e - 1) : ℤ) : ZMod (p ^ e)) =
       (((y : ℤ) ^ p ^ (e - 1) : ℤ) : ZMod (p ^ e)) := by
     rw [eq_comm, ZMod.intCast_eq_intCast_iff_dvd_sub]
@@ -113,8 +113,8 @@ theorem S_caseA {p e n : ℕ} [hp : Fact p.Prime] (he : 1 ≤ e) (hn : p ^ (e - 
     have hl := F_congr he (dvd_refl (p ^ (e - 1))) hm
     rw [hc, pow_mul, pow_mul]
     simpa [F] using congrArg (fun z : ZMod (p ^ e) => z ^ c) hl
-  rw [sum_congr rfl hterm, sum_const, card_erase_of_mem (mem_univ _),
-    card_univ, ZMod.card, nsmul_eq_mul, mul_one]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
+    Finset.card_univ, ZMod.card, nsmul_eq_mul, mul_one]
 
 /-- The period sum when `(p - 1)` does not divide `n` vanishes modulo `p ^ e`. -/
 theorem S_caseB {p e n : ℕ} [hp : Fact p.Prime] (he : 1 ≤ e) (hn : p ^ (e - 1) ∣ n)
@@ -164,7 +164,7 @@ theorem dvd_of_valid {n p m : ℕ} (hp : p.Prime) (hn0 : n ≠ 0)
   simp_rw [cast_window] at hwin
   have h1 := hwin (p - 1) (by have := hp.two_le; omega)
   have h2 := hwin p hp.pos
-  rw [sub_add_cancel hp.one_le] at h1
+  rw [Nat.sub_add_cancel hp.one_le] at h1
   have hs := shift_sum (F p n) p m
   rw [h1, h2] at hs
   simp only [F, cast_add, ZMod.natCast_self, zero_add, add_zero, zero_pow hn0] at hs
@@ -195,8 +195,8 @@ theorem valid_p_iff {n p e : ℕ} (hp : p.Prime) (he : 1 ≤ e) (hpe : p ^ e ∣
       (t : ZMod (p ^ e)) * (∑ y : ZMod p, F (p ^ e) n y.val) = 0 from
       ⟨fun h => h 1 one_pos, fun h _ _ => h⟩]
     by_cases hpn : (p - 1) ∣ n
-    · rw [if_pos hpn, S_caseA he hpe1 hpn hn0, ← cast_mul, ZMod.natCast_eq_zero_iff,
-        hcop.dvd_mul_right, pow_succ', mul_dvd_mul_iff_left hp.pos]
+    · rw [if_pos hpn, S_caseA he hpe1 hpn hn0, ← Nat.cast_mul, ZMod.natCast_eq_zero_iff,
+        hcop.dvd_mul_right, pow_succ', Nat.mul_dvd_mul_iff_left hp.pos]
     · simp [hpn, S_caseB he hpe1 hpn]
   · have hnwin : ¬ (∀ k, 0 < k → p ^ e ∣ ∑ i ∈ Icc 1 m, (k + i) ^ n) :=
       fun h => hm (dvd_of_valid hp hn0 fun k hk => hpd.trans (h k hk))
@@ -207,7 +207,7 @@ theorem valid_p_iff {n p e : ℕ} (hp : p.Prime) (he : 1 ≤ e) (hpe : p ^ e ∣
 
 theorem prod_dvd_iff {n : ℕ} (c : ℕ → ℕ) (m : ℕ) :
     (∏ p ∈ n.primeFactors, p ^ c p) ∣ m ↔ ∀ p ∈ n.primeFactors, p ^ c p ∣ m := by
-  rw [← lcm_eq_prod, lcm_dvd_iff]
+  rw [← Finset.lcm_eq_prod, Finset.lcm_dvd_iff]
   intro p hp q hq hpq
   exact ((coprime_primes (prime_of_mem_primeFactors hp)
     (prime_of_mem_primeFactors hq)).mpr hpq).pow _ _
@@ -255,7 +255,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a354139.main := by
     prod_pos fun p hp => pow_pos (prime_of_mem_primeFactors hp).pos _
   rw [OMA.S_oeis_a354139.a, OMA.S_oeis_a354139.A007947, OMA.A354139Proof.D_eq]
   apply le_antisymm
-  · exact sInf_le ⟨hDpos, (hiff _).mpr dvd_rfl⟩
+  · exact Nat.sInf_le ⟨hDpos, (hiff _).mpr dvd_rfl⟩
   · refine le_csInf ⟨_, hDpos, (hiff _).mpr dvd_rfl⟩ ?_
     rintro m ⟨hm, hV⟩
     exact le_of_dvd hm ((hiff m).mp hV)
