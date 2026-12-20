@@ -1,39 +1,39 @@
 import OMAStatements.S_oeis_a290408
 import Mathlib
-open Real
+open Real Set Complex
 
 namespace OMA.A290408Proof
 
 /-- A fixed point `z = (i + z)^(-i)` with `Re z > 1` lies on the spiral: `z = e^((1+i)t) - i` with
 `t ∈ (0, π/2)` and `e^t sin t = 1/2`. -/
-theorem core (z : ℂ) (hz : (Complex.I + z) ^ (-Complex.I) = z) (h1 : 1 < z.re) :
+theorem core (z : ℂ) (hz : (I + z) ^ (-I) = z) (h1 : 1 < z.re) :
     ∃ t : ℝ, 0 < t ∧ t < π / 2 ∧ exp t * sin t = 1 / 2 ∧
       z.re = exp t * cos t ∧ z.im = -(exp t * sin t) := by
-  obtain ⟨w, hw⟩ : ∃ w, w = Complex.I + z := ⟨_, rfl⟩
+  obtain ⟨w, hw⟩ : ∃ w, w = I + z := ⟨_, rfl⟩
   rw [← hw] at hz
-  have hwre : w.re = z.re := by rw [hw, Complex.add_re, Complex.I_re, zero_add]
-  have hwim : w.im = z.im + 1 := by rw [hw, Complex.add_im, Complex.I_im]; ring
+  have hwre : w.re = z.re := by rw [hw, add_re, I_re, zero_add]
+  have hwim : w.im = z.im + 1 := by rw [hw, add_im, I_im]; ring
   have hw0 : w ≠ 0 := by
     intro h
-    have h' := congrArg Complex.re h
-    rw [hwre, Complex.zero_re] at h'
+    have h' := congrArg re h
+    rw [hwre, zero_re] at h'
     linarith
-  rw [Complex.cpow_def_of_ne_zero hw0] at hz
-  have hre : z.re = exp (Complex.arg w) * cos (log ‖w‖) := by
-    rw [← hz, Complex.exp_re]
-    simp [Complex.log_re, Complex.log_im]
-  have him : z.im = -(exp (Complex.arg w) * sin (log ‖w‖)) := by
-    rw [← hz, Complex.exp_im]
-    simp [Complex.log_re, Complex.log_im]
+  rw [cpow_def_of_ne_zero hw0] at hz
+  have hre : z.re = exp (arg w) * cos (log ‖w‖) := by
+    rw [← hz, exp_re]
+    simp [log_re, log_im]
+  have him : z.im = -(exp (arg w) * sin (log ‖w‖)) := by
+    rw [← hz, exp_im]
+    simp [log_re, log_im]
   have hr : 0 < ‖w‖ := norm_pos_iff.mpr hw0
   have hexpl : exp (log ‖w‖) = ‖w‖ := exp_log hr
-  have hℓpos : 0 < log ‖w‖ := log_pos (by linarith [Complex.re_le_norm w])
-  have hnorm_le := Complex.norm_le_abs_re_add_abs_im w
-  have hcosθ := Complex.norm_mul_cos_arg w
-  have hsinθ := Complex.norm_mul_sin_arg w
-  have hθpi := Complex.arg_le_pi w
+  have hℓpos : 0 < log ‖w‖ := log_pos (by linarith [re_le_norm w])
+  have hnorm_le := norm_le_abs_re_add_abs_im w
+  have hcosθ := norm_mul_cos_arg w
+  have hsinθ := norm_mul_sin_arg w
+  have hθpi := arg_le_pi w
   rw [← hexpl] at hcosθ hsinθ hnorm_le
-  obtain ⟨θ, hθ⟩ : ∃ θ, Complex.arg w = θ := ⟨_, rfl⟩
+  obtain ⟨θ, hθ⟩ : ∃ θ, arg w = θ := ⟨_, rfl⟩
   rw [hθ] at hre him hcosθ hsinθ hθpi
   obtain ⟨ℓ, hℓ⟩ : ∃ ℓ, log ‖w‖ = ℓ := ⟨_, rfl⟩
   rw [hℓ] at hre him hcosθ hsinθ hnorm_le hℓpos hexpl
@@ -138,25 +138,25 @@ theorem g_inj {t s : ℝ} (ht0 : 0 < t) (ht1 : t < π / 2) (hs0 : 0 < s) (hs1 : 
     linarith
 
 /-- Two fixed points with real part `> 1` coincide. -/
-theorem fix_unique {z y : ℂ} (hz : (Complex.I + z) ^ (-Complex.I) = z) (hz1 : 1 < z.re)
-    (hy : (Complex.I + y) ^ (-Complex.I) = y) (hy1 : 1 < y.re) : z = y := by
+theorem fix_unique {z y : ℂ} (hz : (I + z) ^ (-I) = z) (hz1 : 1 < z.re)
+    (hy : (I + y) ^ (-I) = y) (hy1 : 1 < y.re) : z = y := by
   obtain ⟨t, ht0, ht1, hgt, hzre, hzim⟩ := core z hz hz1
   obtain ⟨s, hs0, hs1, hgs, hyre, hyim⟩ := core y hy hy1
   have hts := g_inj ht0 ht1 hs0 hs1 hgt hgs
   subst hts
-  exact Complex.ext (hzre.trans hyre.symm) (hzim.trans hyim.symm)
+  exact ext (hzre.trans hyre.symm) (hzim.trans hyim.symm)
 
 /-- Existence: `z₀ = e^((1+i)t₀) - i` with `e^t₀ sin t₀ = 1/2`, `t₀ ∈ (0, 1/2]`. -/
-theorem exists_fix : ∃ z : ℂ, (Complex.I + z) ^ (-Complex.I) = z ∧ 1 < z.re := by
-  have hcont : ContinuousOn (fun t : ℝ => exp t * sin t) (Set.Icc 0 (1 / 2)) :=
+theorem exists_fix : ∃ z : ℂ, (I + z) ^ (-I) = z ∧ 1 < z.re := by
+  have hcont : ContinuousOn (fun t : ℝ => exp t * sin t) (Icc 0 (1 / 2)) :=
     (continuous_exp.mul continuous_sin).continuousOn
   have hhalf : 1 / 2 < exp (1 / 2) * sin (1 / 2) := by
     have h1 : (1 / 2 : ℝ) - (1 / 2) ^ 3 / 6 < sin (1 / 2) := sin_gt_sub_cube (by norm_num)
     have h2 : (1 / 2 : ℝ) + 1 ≤ exp (1 / 2) := add_one_le_exp (1 / 2)
     nlinarith
-  have hmem : (1 / 2 : ℝ) ∈ Set.Icc ((fun t : ℝ => exp t * sin t) 0)
+  have hmem : (1 / 2 : ℝ) ∈ Icc ((fun t : ℝ => exp t * sin t) 0)
       ((fun t : ℝ => exp t * sin t) (1 / 2)) := by
-    simp only [Set.mem_Icc, sin_zero, mul_zero]
+    simp only [mem_Icc, sin_zero, mul_zero]
     exact ⟨by norm_num, hhalf.le⟩
   obtain ⟨t, ⟨ht0, ht1⟩, hgt⟩ := intermediate_value_Icc (by norm_num : (0 : ℝ) ≤ 1 / 2) hcont hmem
   have hgt' : exp t * sin t = 1 / 2 := hgt
@@ -165,15 +165,15 @@ theorem exists_fix : ∃ z : ℂ, (Complex.I + z) ^ (-Complex.I) = z ∧ 1 < z.r
     · exact h
     · rw [← h] at hgt'
       norm_num at hgt'
-  have harg : (↑t + ↑t * Complex.I) * -Complex.I = (↑t - ↑t * Complex.I : ℂ) := by
-    linear_combination (-(t : ℂ)) * Complex.I_sq
-  refine ⟨Complex.exp (↑t + ↑t * Complex.I) - Complex.I, ?_, ?_⟩
-  · have hI : Complex.I + (Complex.exp (↑t + ↑t * Complex.I) - Complex.I) =
-        Complex.exp (↑t + ↑t * Complex.I) := by ring
-    rw [hI, Complex.cpow_def_of_ne_zero (Complex.exp_ne_zero _), Complex.log_exp, harg]
-    · apply Complex.ext
-      · simp [Complex.exp_re]
-      · simp [Complex.exp_im] <;> linarith
+  have harg : (↑t + ↑t * I) * -I = (↑t - ↑t * I : ℂ) := by
+    linear_combination (-(t : ℂ)) * I_sq
+  refine ⟨exp (↑t + ↑t * I) - I, ?_, ?_⟩
+  · have hI : I + (exp (↑t + ↑t * I) - I) =
+        exp (↑t + ↑t * I) := by ring
+    rw [hI, cpow_def_of_ne_zero (exp_ne_zero _), log_exp, harg]
+    · apply ext
+      · simp [exp_re]
+      · simp [exp_im] <;> linarith
     · simp
       linarith [pi_pos]
     · simp
@@ -183,8 +183,8 @@ theorem exists_fix : ∃ z : ℂ, (Complex.I + z) ^ (-Complex.I) = z ∧ 1 < z.r
     have hcpos : 0 < cos t :=
       cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], by linarith [pi_gt_three]⟩
     have hq : 0 < 1 - t / 2 - t ^ 2 / 2 := by nlinarith
-    have hre : (Complex.exp (↑t + ↑t * Complex.I) - Complex.I).re = exp t * cos t := by
-      simp [Complex.exp_re]
+    have hre : (exp (↑t + ↑t * I) - I).re = exp t * cos t := by
+      simp [exp_re]
     rw [hre]
     nlinarith [mul_le_mul_of_nonneg_right he hcpos.le,
       mul_le_mul_of_nonneg_left hc (by linarith : (0 : ℝ) ≤ t + 1), mul_pos htpos hq]
