@@ -9,7 +9,7 @@ def S (m : ℕ) : ℕ := (m + 1) * ∏ k ∈ Icc 1 m, (k ^ 2 + (m + 1) ^ 2)
 lemma v_succ (m : ℕ) (hm : 1 ≤ m) :
     v (m + 1) = v m * ∏ j ∈ Icc 1 m, ((j / 2) ^ 2 + ((m + 1) / 2) ^ 2) := by
   unfold v
-  rw [prod_Icc_succ_top (show 2 ≤ m + 1 by omega), add_sub_cancel]
+  rw [Finset.prod_Icc_succ_top (show 2 ≤ m + 1 by omega), Nat.add_sub_cancel]
 
 lemma v_pos (m : ℕ) : 0 < v m := by
   unfold v
@@ -19,7 +19,7 @@ lemma v_pos (m : ℕ) : 0 < v m := by
   intro j _
   have hk2 : 2 ≤ k := (Finset.mem_Icc.mp hk).1
   have h1 : 0 < k / 2 := by omega
-  exact add_pos_right _ (pow_pos h1 2)
+  exact Nat.add_pos_right _ (pow_pos h1 2)
 
 /-- The factors for j = 2k and j = 2k + 1 are equal. -/
 lemma pair_prod (N : ℕ) : ∀ m : ℕ, ∏ j ∈ Icc 1 (2 * m + 1), ((j / 2) ^ 2 + N ^ 2) =
@@ -82,8 +82,8 @@ lemma ne_neg (m k : ℕ) : -(I * ((m + 1 : ℕ) : ℂ)) + (k : ℂ) ≠ 0 := by
   have h3 : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
   linarith
 
-lemma sinh_ne (m : ℕ) : sinh (((m + 1 : ℕ) : ℂ) * (pi : ℂ)) ≠ 0 := by
-  have e : ((m + 1 : ℕ) : ℂ) * (pi : ℂ) = ((((m + 1 : ℕ) : ℝ) * pi : ℝ) : ℂ) := by
+lemma sinh_ne (m : ℕ) : Complex.sinh (((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ)) ≠ 0 := by
+  have e : ((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ) = ((((m + 1 : ℕ) : ℝ) * Real.pi : ℝ) : ℂ) := by
     push_cast
     ring
   rw [e, ← ofReal_sinh]
@@ -93,9 +93,9 @@ lemma sinh_ne (m : ℕ) : sinh (((m + 1 : ℕ) : ℂ) * (pi : ℂ)) ≠ 0 := by
 lemma gamma_one (m : ℕ) :
     Gamma (I * ((m + 1 : ℕ) : ℂ) + 1) *
       Gamma (-(I * ((m + 1 : ℕ) : ℂ)) + 1) =
-      I * ((m + 1 : ℕ) : ℂ) * ((pi : ℂ) /
-        (sinh (((m + 1 : ℕ) : ℂ) * (pi : ℂ)) * I)) := by
-  have hne : I * ((m + 1 : ℕ) : ℂ) ≠ 0 := by
+      Complex.I * ((m + 1 : ℕ) : ℂ) * ((Real.pi : ℂ) /
+        (Complex.sinh (((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ)) * Complex.I)) := by
+  have hne : Complex.I * ((m + 1 : ℕ) : ℂ) ≠ 0 := by
     have := ne_pos m 0
     simpa using this
   rw [Gamma_add_one _ hne,
@@ -120,8 +120,8 @@ lemma S_cast (m : ℕ) : (((S m : ℕ) : ℝ) : ℂ) =
 
 theorem prove_main : ∀ n : ℕ, 1 ≤ n →
     ((a n : ℝ) : ℂ) = Gamma ((1 - I) * (n : ℂ)) *
-      Gamma ((1 + I) * (n : ℂ)) *
-      sinh ((n : ℂ) * (pi : ℂ)) / (pi : ℂ) := by
+      Complex.Gamma ((1 + Complex.I) * (n : ℂ)) *
+      Complex.sinh ((n : ℂ) * (Real.pi : ℂ)) / (Real.pi : ℂ) := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   have hA := gamma_shift (I * ((m + 1 : ℕ) : ℂ)) (ne_pos m) m
