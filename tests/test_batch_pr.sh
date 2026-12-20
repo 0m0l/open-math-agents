@@ -849,9 +849,23 @@ sleep 2; [[ $(wc -l < "$fx/observe.log") == "$k" ]] || fail "17b: main observed 
 rm -f "$fx/observe.log" "$fx/observe.pid"; t0=$(date +%s)
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_MAIN_OBSERVE_SECONDS=1 OBS_SLEEP=60 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop, stalled observe: $(tail -5 "$fx/err")"
 (( $(date +%s) - t0 <= 15 )) && [[ -s $fx/observe.log ]] || fail "17b: a stalled observation held the loop: $(( $(date +%s) - t0 ))s, $(cat "$fx/observe.log" 2> /dev/null)"
-p=$(cat "$fx/observe.pid" 2> /dev/null); [[ $p =~ ^[0-9]+$ ]] && kill "$p" 2> /dev/null
+p=$(cat "$fx/observe.pid" 2> /dev/null); [[ $p =~ ^[0-9]+$ ]] && { kill "$p" 2> /dev/null || true; }   # (gone with the loop now: below)
 # (and the loop gone, here before its time (no new pass): no observation after it)
 sleep 2; rm -f "$fx/observe.log"; sleep 2; [[ ! -s $fx/observe.log ]] || fail "17b: main observed after the loop ended: $(cat "$fx/observe.log")"
+# (20 Dec review) the loop's exit ends the observer, its sleep and the observation it runs: neither holds the loop's
+# output pipe (batch-pr.yml's `| tee`) open after it. A stalled observation (60 s), then a loop gone before its time
+# (no pass: under BATCH_PASS_MIN_LEFT) whose observer sleeps 20 s before its first observation
+rm -f "$fx/observe.log" "$fx/observe.pid"; t0=$(date +%s)
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_MAIN_OBSERVE_SECONDS=1 OBS_SLEEP=60 bash "$fx/repo/tools/batch_pr.sh" --loop 2>&1 | cat > "$fx/out"
+(( $(date +%s) - t0 <= 15 )) && [[ -s $fx/observe.log ]] || fail "17b: a stalled observation held the loop's output pipe: $(( $(date +%s) - t0 ))s"
+sleep 1; p=$(cat "$fx/observe.pid" 2> /dev/null); [[ $p =~ ^[0-9]+$ ]] && ! kill -0 "$p" 2> /dev/null || { kill "$p" 2> /dev/null; fail "17b: the observation outlived the loop"; }
+t0=$(date +%s)
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=60 BATCH_IDLE_SLEEP=1 BATCH_MAIN_OBSERVE_SECONDS=20 bash "$fx/repo/tools/batch_pr.sh" --loop 2>&1 | cat > "$fx/out"
+(( $(date +%s) - t0 <= 10 )) || fail "17b: the observer's sleep held the loop's output pipe: $(( $(date +%s) - t0 ))s"
+# (wired in batch-pr.yml from the repository variable, the default kept in the script: unset or empty, 300)
+grep -qF "BATCH_MAIN_OBSERVE_SECONDS: \${{ vars.BATCH_MAIN_OBSERVE_SECONDS || '' }}" "$here/.github/workflows/batch-pr.yml" ||
+  fail "17b: batch-pr.yml does not pass BATCH_MAIN_OBSERVE_SECONDS"
+grep -q 'obs_every=${BATCH_MAIN_OBSERVE_SECONDS:-300}' "$fx/repo/tools/batch_pr.sh" || fail "17b: the script's default is not 300"
 # (another shard, or BATCH_MAIN_OBSERVE_SECONDS=0: never)
 rm -f "$fx/observe.log"
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_MAIN_OBSERVE_SECONDS=1 BATCH_SHARDS=2 BATCH_SHARD=1 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || true

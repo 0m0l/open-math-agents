@@ -940,8 +940,12 @@ ms_invalidate() {
     { log "main index: the site's ${R:0:12} could not be invalidated: $(jq -r '.result // ""' <<< "$ans" 2> /dev/null)"; return 1; }
   log "main index: main (${C:0:12}) is an ancestor of the site's ${R:0:12}, observed after it (main rolled back): the index invalidated"
 }
+# ms_left <record> <main> <cap>: a delta from the site's commit to main's left to --main-sync as too long (more than
+# <cap> calls), noted for --main-observe (MS_LEFT_FILE, in its own work dir): the next observations of the same two
+# commits ask nothing more of GitHub for it, and log nothing again (it is --main-sync's)
+ms_left() { [[ -z ${MS_LEFT_FILE:-} ]] || echo "$1 $2 $3" > "$MS_LEFT_FILE" 2> /dev/null || true; }
 main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
-  local mode=$1 round st R P PA OBS OC GEN SID SSEQ pa C obs rel base expect esync eseq n k ans res sid s fetched=0 f full_min idx bf m
+  local mode=$1 round st R P PA OBS OC GEN SID SSEQ pa C obs rel base expect esync eseq n k ans res sid s fetched=0 f full_min idx bf m rc
   full_min=${SITE_MAIN_SYNC_FULL_MIN:-300}; [[ $full_min =~ ^[0-9]+$ ]] || full_min=300; full_min=$(( 10#$full_min ))
   rm -rf "${MS_DIR:?}"; mkdir -p "$MS_DIR" || return 1
   C=$("${G[@]}" rev-parse --verify -q "$MAIN_REF") || return 1; obs=$MAIN_OBSERVED
@@ -1044,9 +1048,19 @@ main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
     rm -rf "${MS_DIR:?}/chunks"
     # (the blobs' fetches stop halfway for a full load, 25 s before the end for a delta: the calls have the rest)
     f=$(( s - 25 )); (( f < 0 )) && f=0; [[ $base == - ]] && f=$(( s / 2 ))
-    n=$(MAIN_SYNC_DEADLINE=$(( $(date +%s) + f )) MAIN_SYNC_ADDED_INDEX="$idx" MAIN_SYNC_BACKFILL="$bf" run_grp "$s" 3 \
-        python3 -I "$ROOT/tools/main_sync.py" "${GD:-$WS}" "$C" "$base" "$MS_DIR/chunks" "$sid" "$(date -u -d "@$obs" +%Y-%m-%dT%H:%M:%SZ)" "$expect" "$esync" "$eseq") ||
-      { log "main index: the sync could not be planned in time"; return 1; }
+    # (a delta in delta mode is sized first, before any blob is read or fetched: past MS_MAX_CALLS calls even with every
+    # length unknown, main_sync.py exits 4 with that count and nothing is fetched; 20 Dec review: 10,001 missing proofs
+    # fetched 11 blob batches, then the 7 chunks were refused, every observation)
+    m=${MS_MAX_CALLS:-5}; [[ $m =~ ^[1-9]$ ]] || m=5
+    rc=0
+    n=$(MAIN_SYNC_MAX_CALLS="$([[ $mode == delta && $base != - ]] && echo "$m")" \
+        MAIN_SYNC_DEADLINE=$(( $(date +%s) + f )) MAIN_SYNC_ADDED_INDEX="$idx" MAIN_SYNC_BACKFILL="$bf" run_grp "$s" 3 \
+        python3 -I "$ROOT/tools/main_sync.py" "${GD:-$WS}" "$C" "$base" "$MS_DIR/chunks" "$sid" "$(date -u -d "@$obs" +%Y-%m-%dT%H:%M:%SZ)" "$expect" "$esync" "$eseq") || rc=$?
+    if (( rc == 4 )) && [[ $mode == delta && $base != - && $n =~ ^[1-9][0-9]{0,5}$ ]] && (( n > m )); then
+      log "main index: a delta of $n calls: left to the next --main-sync run (sized before any blob was fetched: $n at least)"
+      ms_left "$R" "$C" "$m"; return 0
+    fi
+    (( rc == 0 )) || { log "main index: the sync could not be planned in time"; return 1; }
     [[ $n =~ ^[1-9][0-9]{0,5}$ && $(find "$MS_DIR/chunks" -maxdepth 1 -name '*.json' | wc -l) == "$n" ]] ||
       { log "main index: the plan is not readable: nothing sent"; return 1; }
     # (calls begun only when they can all end in time: a sync cut short leaves the site's index pending, unusable,
@@ -1055,8 +1069,7 @@ main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
     if [[ $base == - ]]; then
       (( s >= n * 3 + 30 )) || { log "main index: no time left to send a full load of $n calls: nothing sent"; return 0; }
     elif (( n > 1 )); then
-      m=${MS_MAX_CALLS:-5}; [[ $m =~ ^[1-9]$ ]] || m=5
-      if [[ $mode == delta ]] && (( n > m )); then log "main index: a delta of $n calls: left to the next --main-sync run"; return 0; fi
+      if [[ $mode == delta ]] && (( n > m )); then log "main index: a delta of $n calls: left to the next --main-sync run"; ms_left "$R" "$C" "$m"; return 0; fi
       (( s >= n * 8 + 10 )) || { log "main index: no time left to send $n calls: nothing sent"; return 0; }
     fi
     for (( k = 1; k <= n; k++ )); do
@@ -1270,7 +1283,7 @@ purge_bounded() {
 # --main-sync running, or another observation's delta, leaves it to that one). Within SITE_MAIN_OBSERVE_SECONDS (180)
 # and before SITE_DEADLINE. SITE_MAIN_SYNC=0: nothing.
 ms_observe() {  # $1: its budget (s)
-  local b=$1 end T st R P sid ans res t wsg
+  local b=$1 end T st R P sid ans res t wsg m
   end=$(( $(date +%s) + b )); ms_end=$(( end - 6 ))
   rm -rf "${MS_DIR:?}"; mkdir -p "$MS_DIR" || return 1
   t=$(ms_secs 20) || { log "main observe: no time left"; return 1; }
@@ -1300,6 +1313,10 @@ ms_observe() {  # $1: its budget (s)
   fi
   # (main moved: the site's commit is not main's tip; its files are confirmed only by a delta to a fetched main, in
   # --main-sync's git dir under its lock)
+  # (a delta from R to T already found too long for MS_MAX_CALLS calls: --main-sync's; no lock, no fetch, no new line)
+  MS_LEFT_FILE="$BC/main-observe.left"; m=${MS_MAX_CALLS:-5}; [[ $m =~ ^[1-9]$ ]] || m=5
+  [[ $(cat "$MS_LEFT_FILE" 2> /dev/null) != "$R $T $m" ]] || return 0
+  rm -f "$MS_LEFT_FILE"
   wsg=$("${G[@]}" rev-parse --absolute-git-dir 2> /dev/null) || { log "main observe: no git dir"; return 1; }
   exec 9> "$wsg/oma-main-sync.flock" || { log "main observe: cannot open --main-sync's lock"; return 1; }
   flock -n 9 || { log "main observe: main moved (${R:0:12} -> ${T:0:12}); a --main-sync (or another observation) runs on this checkout: left to it"; return 0; }
