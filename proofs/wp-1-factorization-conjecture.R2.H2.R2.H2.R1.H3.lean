@@ -1,6 +1,7 @@
 import OMAReductions.R_wp_1_factorization_conjecture_R2_H2_R2_H2_R1
 import Mathlib
 /-
+Proof of step `wp-1-factorization-conjecture.R2.H2.R2.H2.R1.H3`: the assembly step (H3) of its parent reduction.
 Vizing's theorem (upper bound), vendored into the h25 clean-room project.
 
 Attribution. This file is copied from Apache-2.0 licensed code by Juan Pablo Traverso Gianini
