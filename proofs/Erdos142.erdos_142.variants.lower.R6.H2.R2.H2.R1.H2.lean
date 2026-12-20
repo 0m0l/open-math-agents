@@ -31,7 +31,7 @@ theorem greedy_step_aux : ∀ (N : ℕ) (S U : Finset ℕ), 0 < N → S ⊆ Icc 
       · rintro ⟨b, hb, h⟩
         have hb' := mem_Icc.mp (hS hb)
         exact ⟨by omega, b, hb, by omega⟩
-    rw [he, card_image_of_injOn]
+    rw [he, Finset.card_image_of_injOn]
     intro b hb b' hb' h
     have h1 := mem_Icc.mp (hS hb)
     have h2 := mem_Icc.mp (hS hb')
@@ -122,18 +122,18 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H2_R1.H2
     exact_mod_cast (by omega : A.card ≤ N)
   have hx0 : 0 ≤ 2 * (N : ℝ) * Real.log N / A.card :=
     div_nonneg (mul_nonneg (by linarith) hlog0) hAR.le
-  obtain ⟨q, hq⟩ : ∃ q : ℕ, q = ⌈2 * (N : ℝ) * log N / A.card⌉₊ + 1 := ⟨_, rfl⟩
-  have hq1 : 2 * (N : ℝ) * log N / A.card < q := by
+  obtain ⟨q, hq⟩ : ∃ q : ℕ, q = ⌈2 * (N : ℝ) * Real.log N / A.card⌉₊ + 1 := ⟨_, rfl⟩
+  have hq1 : 2 * (N : ℝ) * Real.log N / A.card < q := by
     rw [hq]
     push_cast
-    have := le_ceil (2 * (N : ℝ) * log N / A.card)
+    have := Nat.le_ceil (2 * (N : ℝ) * Real.log N / A.card)
     linarith
-  have hq2 : (q : ℝ) ≤ 2 * (N : ℝ) * log N / A.card + 2 := by
+  have hq2 : (q : ℝ) ≤ 2 * (N : ℝ) * Real.log N / A.card + 2 := by
     rw [hq]
     push_cast
-    have := ceil_lt_add_one hx0
+    have := Nat.ceil_lt_add_one hx0
     linarith
-  obtain ⟨T, hT, hR⟩ := iterate_cover_aux N A hN0 hA q (Icc 1 N) (subset_refl _)
+  obtain ⟨T, hT, hR⟩ := iterate_cover_aux N A hN0 hA q (Finset.Icc 1 N) (subset_refl _)
   have hIcc : ((Icc 1 N).card : ℝ) = N := by
     rw [card_Icc]
     simp
@@ -145,9 +145,9 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H2_R1.H2
   have hδ0 : 0 ≤ 1 - (A.card : ℝ) / (2 * N) := by
     rw [sub_nonneg, div_le_one (by linarith)]
     linarith
-  have hqδ : log N < q * ((A.card : ℝ) / (2 * N)) := by
+  have hqδ : Real.log N < q * ((A.card : ℝ) / (2 * N)) := by
     have h := mul_lt_mul_of_pos_right hq1 hδpos
-    have e : 2 * (N : ℝ) * log N / A.card * ((A.card : ℝ) / (2 * N)) = log N := by
+    have e : 2 * (N : ℝ) * Real.log N / A.card * ((A.card : ℝ) / (2 * N)) = Real.log N := by
       field_simp
     linarith
   have hsmall : (((Icc 1 N).filter
@@ -157,9 +157,9 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H2_R1.H2
         ≤ N * (1 - (A.card : ℝ) / (2 * N)) ^ q := hR
       _ ≤ N * exp (-((A.card : ℝ) / (2 * N))) ^ q :=
           mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hδ0 hδle q) (by linarith)
-      _ = N * exp (q * (-((A.card : ℝ) / (2 * N)))) := by rw [exp_nat_mul]
-      _ < N * exp (-log N) :=
-          mul_lt_mul_of_pos_left (exp_lt_exp.mpr (by linarith)) (by linarith)
+      _ = N * Real.exp (q * (-((A.card : ℝ) / (2 * N)))) := by rw [Real.exp_nat_mul]
+      _ < N * Real.exp (-Real.log N) :=
+          mul_lt_mul_of_pos_left (Real.exp_lt_exp.mpr (by linarith)) (by linarith)
       _ = 1 := by
           rw [exp_neg, exp_log (by linarith)]
           exact mul_inv_cancel₀ hNne
@@ -175,8 +175,8 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H2_R1.H2
     have h2 : (2 : ℝ) ≤ 2 * N / A.card := by
       rw [le_div_iff₀ hAR]
       linarith
-    have e : 2 * (N : ℝ) / A.card * (1 + log N)
-        = 2 * N * log N / A.card + 2 * N / A.card := by ring
+    have e : 2 * (N : ℝ) / A.card * (1 + Real.log N)
+        = 2 * N * Real.log N / A.card + 2 * N / A.card := by ring
     rw [e]
     linarith
   · by_contra hcon
@@ -186,7 +186,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H2_R1.H2
         (fun x => ∀ t ∈ T, x + N ∉ A.image (fun b => t + b)) := by
       refine mem_filter.mpr ⟨hx, fun t ht hin => ?_⟩
       obtain ⟨b, hb, hbe⟩ := mem_image.mp hin
-      exact hcon (2 * N - t) (mem_image.mpr ⟨t, ht, rfl⟩) b hb (by omega)
-    rw [card_eq_zero] at hzero
+      exact hcon (2 * N - t) (Finset.mem_image.mpr ⟨t, ht, rfl⟩) b hb (by omega)
+    rw [Finset.card_eq_zero] at hzero
     rw [hzero] at hmem
     simp at hmem
