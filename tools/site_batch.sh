@@ -2128,7 +2128,7 @@ site_commits() {
   "${G[@]}" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' -E --grep='^Receipt: [0-9]+ ' "$1" -- 2>/dev/null |
     awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" \
       '$2 ~ /^[0-9a-f]+$/ && length($2) == 40 && $3 == n && $4 == e && $5 == n && $6 == e &&
-       $7 ~ /^\[site\] [0-9]+ files \(claims? c[0-9]+( c[0-9]+)*\)$/ { cl = $7; sub(/^.*\(claims? /, "", cl); sub(/\)$/, "", cl); gsub(/ /, ",", cl); print "@" $1 " " cl }'
+       $7 ~ /^\[(site|land)\] [0-9]+ files \(claims? c[0-9]+( c[0-9]+)*\)$/ { cl = $7; sub(/^.*\(claims? /, "", cl); sub(/\)$/, "", cl); gsub(/ /, ",", cl); print "@" $1 " " cl }'
 }
 changed_in() {  # <commit> <path>: 0 when the commit holds the file and changed it against its first parent (round 12)
   local at pa

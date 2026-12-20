@@ -163,6 +163,12 @@ jobs:
           psql -Xq -1 -v ON_ERROR_STOP=1 -d publisher_widen -f supabase/pending-review/035_publisher.sql
           psql -Xq -1 -v ON_ERROR_STOP=1 -d publisher_widen -f supabase/pending-review/036_publisher_widen.sql
           PGDATABASE=publisher_widen OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_publisher_widen.py
+          # Server-side batching step 3 (038 on top of 035): one-commit landings + PR seals, shadow, rollback, readers.
+          createdb landing_batch
+          psql -Xq -v ON_ERROR_STOP=1 -d landing_batch -f supabase/pending-review/028_merger_handoff.sql
+          psql -Xq -1 -v ON_ERROR_STOP=1 -d landing_batch -f supabase/pending-review/035_publisher.sql
+          psql -Xq -1 -v ON_ERROR_STOP=1 -d landing_batch -f supabase/pending-review/038_landing_batch.sql
+          PGDATABASE=landing_batch OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_landing_batch.py
           createdb publisher_migration
           PGDATABASE=publisher_migration bash tests/test_publisher_migration.sh
           createdb credit_queue_migration

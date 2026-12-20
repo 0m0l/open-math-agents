@@ -234,11 +234,12 @@ split_claim_time() {
 # split_site_commits: the fetched main's landings by the job's identity, "<commit> <claim it names>" a line: first-parent,
 # not a merge (the oldest fetched shows no parent: the fetch's shallow edge), authored and committed by the job's identity,
 # its subject "[site] N files (claim c...)" (as split_landed_here and "landed earlier" believe them), or the publisher's
-# aggregated "[site] N files (claims c1 c2 ...)" of a turn (.github/publisher-lanes): one line for each claim it names
+# aggregated "[site] N files (claims c1 c2 ...)" of a turn (.github/publisher-lanes; "[land] ..." the same under
+# .github/landing-batch): one line for each claim it names
 split_site_commits() {
   git -C "$BC/rel.git" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' refs/heads/main 2> /dev/null |
     awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" \
-      'length($1) == 40 && $2 !~ / / && $3 == n && $4 == e && $5 == n && $6 == e && $7 ~ /^\[site\] [0-9]+ files \(claims? c[0-9]+( c[0-9]+)*\)$/ {
+      'length($1) == 40 && $2 !~ / / && $3 == n && $4 == e && $5 == n && $6 == e && $7 ~ /^\[(site|land)\] [0-9]+ files \(claims? c[0-9]+( c[0-9]+)*\)$/ {
          cl = $7; sub(/^.*\(claims? /, "", cl); sub(/\)$/, "", cl)
          if ($7 ~ /\(claim c/ && cl ~ / /) next   # ("(claim" names one claim only)
          k = split(cl, all, " "); for (i = 1; i <= k; i++) print $1, all[i] }'
@@ -690,9 +691,10 @@ split_landed_here() {
   done < <("${G[@]}" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' "$SPLIT_START..${BATCH_MAIN_REF:-refs/batch/main}" -- 2> /dev/null |
     awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" -v s="[site] " -v t=" files (claim $CLAIM)" -v cl="$CLAIM" \
       '$2 ~ /^[0-9a-f]+$/ && length($2) == 40 && $3 == n && $4 == e && $5 == n && $6 == e {
-         if (index($7, s) == 1 && substr($7, length($7) - length(t) + 1) == t) { print $1; next }
-         # (the publisher'"'"'s aggregated [site] commit of a turn, .github/publisher-lanes: "(claims c1 c2 ...)" naming this claim)
-         if ($7 ~ /^\[site\] [0-9]+ files \(claims c[0-9]+( c[0-9]+)*\)$/) { x = $7; sub(/^.*\(claims /, "", x); sub(/\)$/, "", x)
+         if ((index($7, s) == 1 || index($7, "[land] ") == 1) && substr($7, length($7) - length(t) + 1) == t) { print $1; next }
+         # (the publisher'"'"'s aggregated [site] commit of a turn, .github/publisher-lanes: "(claims c1 c2 ...)" naming this claim;
+         # its [land] commit under .github/landing-batch, the same subject after "[land]")
+         if ($7 ~ /^\[(site|land)\] [0-9]+ files \(claims c[0-9]+( c[0-9]+)*\)$/) { x = $7; sub(/^.*\(claims /, "", x); sub(/\)$/, "", x)
            k = split(x, a, " "); for (j = 1; j <= k; j++) if (a[j] == cl) { print $1; break } } }')
   return 1
 }

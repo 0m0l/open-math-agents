@@ -91,6 +91,15 @@ jobs:
       # later run of any shard or lane (SITE_RECHECK_ARTIFACTS): a hosted runner's checkout does not outlive its job
       SITE_RECHECK_OUTBOX: /mnt/oma/oma-recheck-outbox.jsonl
       SITE_RECHECK_ARTIFACTS: "oma-recheck-outbox-0 oma-recheck-outbox-1 oma-recheck-outbox-2 oma-recheck-outbox-3 oma-recheck-outbox-4 oma-recheck-outbox-5 oma-recheck-outbox-site-0 oma-recheck-outbox-site-1"
+      # the landing reports still owed (tools/batch_lib.sh notify_sweep; restored and saved around the work below)
+      BATCH_NOTIFY_STATE: /mnt/oma/batch-notify
+      # r11 (Codex/Neon c): a FIXED floor for the reports landings from before r8 (no Unlanded: line) owe, the same on
+      # every job and every catch-up (r10: unset, "now - 72 h", so a catch-up dropped older ones): 2026-12-18 00:00 UTC,
+      # the maintainer's report policy; the repository variable BATCH_NOTIFY_SINCE (epoch seconds) overrides it.
+      # r12 (Codex 2): INTENDED, not a gap. No landing before this date owes a report (landing-batch was never live
+      # before it). The variable bounds only landings from before r8, never how far back main is read: r14, a catch-up
+      # ends at its stop or main's first commit, never at a date (tools/batch_lib.sh notify_sweep).
+      BATCH_NOTIFY_SINCE: ${{ vars.BATCH_NOTIFY_SINCE || '1797552000' }}
       LANES: "3"
       # a site file behind an earlier open pull request or batch from another author is asked about again after 6 hours,
       # not 2 (tools/site_batch.sh; the same rule: that one still goes first, and the week's bound is unchanged). The
@@ -489,6 +498,23 @@ jobs:
           find "$BATCH_MAP_KEEP" -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{40}' -printf '%f\n' \
             | sort -u > "$RUNNER_TEMP/open-map-restored"
           echo "open-batch map restored: $(wc -l < "$RUNNER_TEMP/open-map-restored") entries (${MATCHED:-no save matched})"
+      # The landing reports still owed (r9, tools/batch_lib.sh notify_sweep: the set of unresolved reports, the newest
+      # landing read, the rotating cursor), kept across jobs in a cache of their own: restored and saved by the jobs that
+      # sweep (the loop's shard 0, a maintainer's credit_only run; one at a time: the concurrency group batch-pr), on main
+      # only. r10: a missed restore (a first run, an evicted cache) catches up from main's history, resumably (never r9's
+      # 72-hour window); a failed one is not saved over (below). r11: the catch-up reads back from main's tip, a chunk a
+      # sweep, while new landings are read and reported first (tools/batch_lib.sh notify_sweep). r12 (Codex 1): the key
+      # is v2, so no v1 cache is ever restored: r10's state held joins in <state>/pending that r11 on no longer reads
+      # (r10 was never deployed). The first v2 job catches up from main's history.
+      - uses: actions/cache/restore@v4
+        id: notify_restore
+        if: ${{ github.ref == 'refs/heads/main' && format('{0}', matrix.shard) == '0' && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.site_release }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          path: /mnt/oma/batch-notify
+          key: oma-batch-notify-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: oma-batch-notify-v2-
       - name: Check and land the batch
         id: work
         if: ${{ steps.stagger.outputs.past != '1' }}
@@ -650,6 +676,18 @@ jobs:
           path: /mnt/oma/oma-recheck-outbox.jsonl
           if-no-files-found: ignore
           overwrite: true
+      # (the reports still owed, for the next job that sweeps: saved after the work, also after a failure or a cancel.
+      # r10 (Codex/Neon 1): only when the restore step succeeded: a restore that failed or timed out (continue-on-error)
+      # left no state, and its save would replace the durable one. A restore that matched nothing (a first run, an
+      # evicted cache) does succeed: the sweep then catches up from main's history (tools/batch_lib.sh notify_sweep), so
+      # what it saves loses no report either.)
+      - uses: actions/cache/save@v4
+        if: ${{ always() && steps.notify_restore.outcome == 'success' && steps.work.outcome != 'skipped' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          path: /mnt/oma/batch-notify
+          key: oma-batch-notify-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Start the next loop
         # After work that really ran (not after a failed setup or a cancellation): unless a loop ended within 30
         # minutes (something is wrong: the schedule starts the next), or another run of this workflow is queued or

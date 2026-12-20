@@ -304,7 +304,13 @@ begin
         drop column if exists final_paths;
     if not exists (select from pg_constraint where conname = 'credit_merge_key'
                    and conrelid = 'merger_handoff.credit'::regclass) then
-        alter table merger_handoff.credit add constraint credit_merge_key unique (merge);
+        -- (038, .github/landing-batch: PR rows landed in one commit S share credit.merge = S. Those credits are kept, so
+        -- 028's unique (merge) is restored only when no two credits share a merge; else it stays off, with a notice)
+        if exists (select from merger_handoff.credit group by merge having count(*) > 1) then
+            raise notice '035 rollback: credits share a merge (038 landings): unique (merge) is not restored';
+        else
+            alter table merger_handoff.credit add constraint credit_merge_key unique (merge);
+        end if;
     end if;
 end;
 $do$;

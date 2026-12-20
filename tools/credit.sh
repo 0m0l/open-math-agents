@@ -14,26 +14,94 @@ trap 'if (( $? != 0 )); then echo "$PR" >> "${CREDIT_RETRY_FILE:-/dev/null}"; fi
 SITE="${OMA_SITE:-https://lefttosolve.com}"
 # The caller may pass the pull request it already read (CREDIT_PR) and the merge commit it just made (MERGE_SHA):
 # then no API call is needed here (the GitHub API budget is shared by every job of the repository).
+# r7: every GitHub read of the expected-merge path (the pull request, S, the seal chain) ends by the caller's deadline:
+# CREDIT_PREPARE_UNTIL_US (epoch microseconds, tools/writer_credit.py prepare) or CREDIT_DEADLINE (epoch seconds), each
+# read GH_READ_SECONDS (15) at most, none started within a second of the deadline (exit 1: retried later, nothing
+# credited). Before, each link of a seal chain was a fresh call without a limit: a 4-seal chain took 84 s of a 90 s pass.
+deadline_us=""
+if [[ ${CREDIT_PREPARE_UNTIL_US:-} =~ ^[0-9]{1,20}$ ]]; then deadline_us=$CREDIT_PREPARE_UNTIL_US
+elif [[ ${CREDIT_DEADLINE:-} =~ ^[0-9]{1,12}$ ]]; then deadline_us=$(( CREDIT_DEADLINE * 1000000 )); fi
+gh_read() {  # gh_read <api path> [<seconds> [<gh args>...]]: the answer, within the deadline; 1 when no time is left or the read fails
+  local t=${2:-${GH_READ_SECONDS:-15}} us
+  [[ $t =~ ^[1-9][0-9]?$ ]] || t=15
+  if [[ -n $deadline_us ]]; then
+    us=$(( deadline_us - ${EPOCHREALTIME//[!0-9]/} - 1000000 ))
+    (( us >= 1000000 )) || { echo "#$PR: no time left for a GitHub read ($1)" >&2; return 1; }
+    (( us / 1000000 >= t )) || t=$(( us / 1000000 ))
+  fi
+  # (r9: through bash, so that an exported gh function (the merger's token wrapper, the sweep's budget) is the gh used)
+  timeout -k 2 "$t" bash -c 'gh api "$@"' _ "$1" "${@:3}"
+}
+# r9: every other GitHub read here goes through gh_read too (the pull request, the merge commit, its files, the
+# compare): each ends by the caller's deadline, GH_LONG_READ_SECONDS (60) at most; before, they had no limit at all, so
+# a credit child of the sweep could outlive the sweep. left_seconds <cap>: the cap, or the time left before the
+# deadline less a second (0: none left).
+left_seconds() {
+  local us
+  [[ -n $deadline_us ]] || { echo "$1"; return; }
+  us=$(( deadline_us - ${EPOCHREALTIME//[!0-9]/} - 1000000 )); (( us > 0 )) || us=0
+  (( us / 1000000 < $1 )) && echo $(( us / 1000000 )) || echo "$1"
+}
+long=${GH_LONG_READ_SECONDS:-60}; [[ $long =~ ^[1-9][0-9]?$ ]] || long=60
 if [[ -n ${CREDIT_EXPECT_HEAD:-}${CREDIT_EXPECT_MERGE:-} ]]; then
   # Recover only the merge that the atomic writer published. GitHub may
   # still show an open PR or a synthetic merge SHA while processing the push.
-  pr=$(gh api "repos/$REPO/pulls/$PR")
-  jq -e --argjson number "$PR" --arg head "$CREDIT_EXPECT_HEAD" --arg sha "$CREDIT_EXPECT_MERGE" \
+  pr=$(gh_read "repos/$REPO/pulls/$PR")
+  if ! jq -e --argjson number "$PR" --arg head "$CREDIT_EXPECT_HEAD" --arg sha "$CREDIT_EXPECT_MERGE" \
     '.number == $number and .merged == true and .base.ref == "main" and
      .head.sha == $head and .merge_commit_sha == $sha and .changed_files == 1' \
-    <<< "$pr" >/dev/null || exit 1
+    <<< "$pr" >/dev/null; then
+    # .github/landing-batch: the publisher landed it in ONE content commit (the merge it expects: S, one parent, subject
+    # "[land] ...") and GitHub names a seal of S as the merge commit: any seal pushed with S, as GitHub may name a later
+    # one than the one with the head as a parent. r6: that seal and every commit down its first-parent chain to S are
+    # seals of S (authored AND committed by the bot, at least two parents, S's tree, subject "[seal] <k> pull requests
+    # landed in <S>"), 32 reads at most. Then S is the merge commit credited (the file is read at S), never
+    # the seal; anything else is not this landing.
+    jq -e --argjson number "$PR" --arg head "$CREDIT_EXPECT_HEAD" \
+      '.number == $number and .merged == true and .base.ref == "main" and .head.sha == $head and .changed_files == 1
+       and (.merge_commit_sha // "" | test("^[0-9a-f]{40}$"))' <<< "$pr" >/dev/null || exit 1
+    landing=$(gh_read "repos/$REPO/git/commits/$CREDIT_EXPECT_MERGE") || exit 1
+    bot='41898282+github-actions[bot]@users.noreply.github.com'   # (tools/writer_publish.py BOT)
+    # (r7: S itself is the publisher's: authored AND committed by the bot, one parent, its subject "[land] N files (...")
+    jq -e -n --argjson landing "$landing" --arg s "$CREDIT_EXPECT_MERGE" --arg bot "$bot" '
+      ($s | test("^[0-9a-f]{40}$"))
+      and ($landing.message // "" | split("\n")[0] | test("^\\[land\\] [0-9]+ files \\("))
+      and $landing.author.email == $bot and $landing.committer.email == $bot
+      and ($landing.parents | length) == 1 and ($landing.tree.sha // "" | test("^[0-9a-f]{40}$"))' >/dev/null || exit 1
+    link=$(jq -r .merge_commit_sha <<< "$pr"); chained=0
+    for (( k = 0; k < 32; k++ )); do
+      seal=$(gh_read "repos/$REPO/git/commits/$link") || exit 1
+      jq -e -n --argjson seal "$seal" --argjson landing "$landing" --arg s "$CREDIT_EXPECT_MERGE" --arg bot "$bot" '
+        $seal.author.email == $bot and $seal.committer.email == $bot and ($seal.parents | length) >= 2
+        and $seal.tree.sha == $landing.tree.sha
+        and ($seal.message // "" | split("\n")[0] | test("^\\[seal\\] [0-9]+ pull requests landed in " + $s + "$"))' \
+        >/dev/null || exit 1
+      link=$(jq -r '.parents[0].sha // ""' <<< "$seal")
+      [[ $link == "$CREDIT_EXPECT_MERGE" ]] && { chained=1; break; }
+      [[ $link =~ ^[0-9a-f]{40}$ ]] || exit 1
+    done
+    (( chained )) || exit 1
+    # (r4: and at S's own time, its committer date, not the pull request's merged_at)
+    pr=$(jq --arg sha "$CREDIT_EXPECT_MERGE" --argjson landing "$landing" \
+      '.merge_commit_sha = $sha | .merged_at = ($landing.committer.date // .merged_at)' <<< "$pr")
+  fi
 elif [ -n "${CREDIT_PR:-}" ] && [ -s "${CREDIT_PR}" ] && [ -n "${MERGE_SHA:-}" ]; then
   # When the merge reached main (the site scores the credit at that time, lib/points.ts pointsAtMerge, as the ledger
   # does): the pull request's merged_at when the caller has it, else the merge commit's time from this checkout, else
   # now (as tools/ledger_entry.py would). The pull request the merger read before merging has no merged_at.
-  at=$(timeout 20 git -C "$(dirname "$0")/.." log -1 --format=%ct "$MERGE_SHA" 2>/dev/null) || at=""
+  # (r4: a [land] commit, .github/landing-batch, is credited at its OWN time: a pull request may land files in several,
+  # and its merged_at is GitHub's one time for all of them, so a recovered S1 would score at S2's time)
+  info=$(timeout 20 git -C "$(dirname "$0")/.." log -1 --format='%ct%x09%P%x09%s' "$MERGE_SHA" 2>/dev/null) || info=""
+  at=${info%%$'\t'*}; own=false
+  [[ $info =~ ^[0-9]+$'\t'[0-9a-f]{40}$'\t''[land] ' ]] && own=true
   if [[ $at =~ ^[0-9]+$ ]]; then at=$(date -u -d "@$at" +%Y-%m-%dT%H:%M:%SZ); else at=$(date -u +%Y-%m-%dT%H:%M:%SZ); fi
-  pr=$(jq --arg sha "$MERGE_SHA" --arg at "$at" '.merged = true | .merge_commit_sha = $sha | .merged_at = (.merged_at // $at)' "$CREDIT_PR")
+  pr=$(jq --arg sha "$MERGE_SHA" --arg at "$at" --argjson own "$own" \
+    '.merged = true | .merge_commit_sha = $sha | .merged_at = (if $own then $at else (.merged_at // $at) end)' "$CREDIT_PR")
 else
   # right after a merge through GraphQL (gh pr merge) the REST API can still say merged=false for a few seconds, and
   # the site then refuses the credit (not_merged): wait for GitHub to agree, then send
   for TRY in 1 2 3; do
-    pr=$(gh api "repos/$REPO/pulls/$PR") || pr=""
+    pr=$(gh_read "repos/$REPO/pulls/$PR" "$long") || pr=""
     if jq -e '.merged == true' <<< "$pr" >/dev/null 2>&1; then break; fi
     if [[ $TRY == 3 ]]; then
       echo "#$PR: GitHub has not confirmed the merge" >&2
@@ -47,7 +115,7 @@ merge_sha=$(jq -r '.merge_commit_sha // ""' <<< "$pr"); head_sha=$(jq -r '.head.
 [[ $merge_sha =~ ^[0-9a-f]{40}$ ]] || merge_sha=""; [[ $head_sha =~ ^[0-9a-f]{40}$ ]] || head_sha=""
 commit=""
 # The merge commit as GitHub describes it (parents, and each changed file with its blob id and patch): read once.
-merge_commit() { [ -n "$commit" ] || { [ -n "$merge_sha" ] && commit=$(gh api "repos/$REPO/commits/$merge_sha"); } || commit=""; [ -n "$commit" ]; }
+merge_commit() { [ -n "$commit" ] || { [ -n "$merge_sha" ] && commit=$(gh_read "repos/$REPO/commits/$merge_sha" "$long"); } || commit=""; [ -n "$commit" ]; }
 
 # --- Default mode only (no CREDIT_PR/MERGE_SHA, no CREDIT_EXPECT_*): the pull request needs a merge commit of its own.
 # GitHub's merged flag follows the head commit: it is also true for a pull request that only reuses the head of another
@@ -65,7 +133,7 @@ if [[ ${own_merge_check:-} == 1 ]]; then
       | ($count == 1 and $merge != $head and $numbered)
         or ($count == 2 and $head != "" and $parents[1].sha == $head
             and ($numbered or ($subject | startswith("Merge pull request #\($n) from "))))' <<< "$commit" >/dev/null; then
-    on_main=$(gh api "repos/$REPO/compare/main...$merge_sha" --jq .status 2>/dev/null) || on_main=""
+    on_main=$(gh_read "repos/$REPO/compare/main...$merge_sha" "$long" --jq .status 2>/dev/null) || on_main=""
     if [[ $on_main == behind || $on_main == identical ]]; then
       echo "#$PR: not credited: merge commit $merge_sha is not this pull request's own merge (its head was merged by another pull request)"
       exit 0
@@ -76,13 +144,15 @@ fi
 # --- end of the default-mode check
 # the caller may pass the file list it already fetched for this same pull request (saves an API call)
 if [ -n "${CREDIT_FILES:-}" ] && [ -s "${CREDIT_FILES}" ]; then files=$(cat "$CREDIT_FILES")
-elif ! files=$(gh api "repos/$REPO/pulls/$PR/files"); then
+elif ! files=$(gh_read "repos/$REPO/pulls/$PR/files" "$long"); then
   # Since 30 Nov GitHub answers most /pulls/N/files calls with 500/502, and every retried credit stopped here. The
   # change the merge put on main is the merge commit's change against its first parent: the same file list, taken only
   # from a squash commit (one parent) or from a merge commit whose second parent is the pull request's head.
   merge_commit || exit 1
+  # (a [land] commit, .github/landing-batch: its change is every row of the turn, not this pull request's: retried)
   files=$(jq -ce --arg head "$head_sha" '
-    select((.parents | length) == 1 or ((.parents | length) == 2 and $head != "" and .parents[1].sha == $head))
+    select(.commit.message // "" | startswith("[land] ") | not)
+    | select((.parents | length) == 1 or ((.parents | length) == 2 and $head != "" and .parents[1].sha == $head))
     | [.files[] | {filename, status}]' <<< "$commit") || exit 1
 fi
 # The merged file itself, for the site when it cannot read GitHub (lib/mergedsource.ts): only a new proof or reduction
@@ -161,10 +231,12 @@ if [[ ${OMA_CREDIT_BATCH:-0} == 1 && -n ${CREDIT_PREPARE:-} ]]; then
   done_ledger=not_needed
   if [ -n "${LEDGER_FILE:-}" ]; then
     left=40 read_until=""
-    if [[ -z $blob && ${CREDIT_PREPARE_UNTIL_US:-} =~ ^[0-9]{1,20}$ ]]; then
-      us=$(( CREDIT_PREPARE_UNTIL_US - ${EPOCHREALTIME//[!0-9]/} - 1000000 ))
+    # (r11: the caller's deadline, either form (deadline_us above: CREDIT_PREPARE_UNTIL_US, else CREDIT_DEADLINE); r10
+    # read CREDIT_PREPARE_UNTIL_US only, so a retry pass's or the sweep's child gave the raw read its whole 40 s)
+    if [[ -z $blob && -n $deadline_us ]]; then
+      us=$(( deadline_us - ${EPOCHREALTIME//[!0-9]/} - 1000000 ))
       if (( us >= 40000000 )); then left=40; elif (( us >= 100000 )); then left=$(printf '%d.%06d' $(( us / 1000000 )) $(( us % 1000000 ))); else left=""; fi
-      read_until=$(( CREDIT_PREPARE_UNTIL_US - 2000000 ))
+      read_until=$(( deadline_us - 2000000 ))
     fi
     if [ -z "$left" ]; then echo '{"prepared":false,"ledger":"no time"}'; exit 75; fi
     status=0; ledger "$left" prepare "$read_until" || status=$?
@@ -177,7 +249,8 @@ if [[ ${OMA_CREDIT_BATCH:-0} == 1 && -n ${CREDIT_PREPARE:-} ]]; then
   echo '{"prepared":true}'
   exit 0
 fi
-ledger 40 || true
+# (r9: its raw read ends by the deadline too; no time left, no line: the ledger never holds up the credit)
+lt=$(left_seconds 40); (( lt < 2 )) || ledger "$lt" || true
 if [[ ${OMA_CREDIT_BATCH:-0} != 1 && -n ${ACTIONS_ID_TOKEN_REQUEST_URL:-} ]]; then
   oidc=$(curl -sS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" | jq -r '.value // ""')
 fi

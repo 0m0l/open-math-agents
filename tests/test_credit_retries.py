@@ -19,6 +19,25 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 
+def live(pids):
+    """The pids (one per line in the file) still running (a zombie is not)."""
+    alive = []
+    for pid in (int(p) for p in pids.read_text().split()):
+        try:
+            os.kill(pid, 0)
+            if Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z":
+                alive.append(pid)
+        except (OSError, IndexError):
+            pass
+    return alive
+
+
+def capped(run):
+    """r10: child_run goes through run_capped(command, seconds, **options) (a session of its own, killed whole): the
+    mocks written for subprocess.run(command, timeout=seconds, **options) see the same call."""
+    return lambda command, seconds, **options: run(command, timeout=seconds, **options)
+
+
 class RetryRecovery(unittest.TestCase):
     def test_interrupted_batch_and_handoff(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -512,7 +531,8 @@ class RetryRecovery(unittest.TestCase):
                 self.assertIsNone(module.merged_input(repo, number, {**row, **change}))
         reply = {"data": {"rateLimit": {"remaining": 4000},
                           "repository": {"nameWithOwner": repo, "p17": row}}}
-        with mock.patch.dict(os.environ, REPO=repo), mock.patch.object(module.subprocess, "run") as gh:
+        # (r11: the read goes through run_capped, a session of its own killed whole at its time)
+        with mock.patch.dict(os.environ, REPO=repo), mock.patch.object(module, "run_capped") as gh:
             gh.return_value.stdout = json.dumps(reply)
             self.assertEqual(module.batch_inputs([number]), {number: (pr, files)})
             exact = {number: ("b" * 40, "a" * 40)}
@@ -549,7 +569,7 @@ class RetryRecovery(unittest.TestCase):
             inbox = root / "credit_retry.txt"
             numbers = [str(i).encode() for i in range(1, 51)]
             inbox.write_bytes(b"\n".join(numbers) + b"\n")
-            def inputs(chunk):
+            def inputs(chunk, **_):
                 return {n: ({"merge_commit_sha": "a" * 40}, []) for n in chunk if n != b"8"}
             env = {"ROOT": tmp, "CREDIT_RETRY_FILE": str(inbox)}
             with mock.patch.dict(os.environ, env), mock.patch.object(module.time, "sleep"), \
@@ -593,7 +613,7 @@ class BulkPolicy(unittest.TestCase):
             inbox.write_bytes(b"\n".join(waiting) + b"\n")
             prepared, sizes, lookups = [], [], []
 
-            def inputs(chunk):
+            def inputs(chunk, **_):
                 lookups.append(chunk)
                 return {n: ({"number": int(n), "merge_commit_sha": "b" * 40},
                             [{"filename": f"proofs/{int(n)}.lean", "status": "added"}])
@@ -628,7 +648,7 @@ class BulkPolicy(unittest.TestCase):
 
             with mock.patch.dict(os.environ, {"OMA_CREDIT_BATCH": "1", "CREDIT_RETRY_FILE": str(inbox)}), \
                     mock.patch.object(module, "batch_inputs", side_effect=inputs), \
-                    mock.patch.object(module.subprocess, "run", side_effect=run), mock.patch.object(module.time, "sleep"):
+                    mock.patch.object(module, "run_capped", side_effect=capped(run)), mock.patch.object(module.time, "sleep"):
                 module.retry(root, waiting)
                 pending = set(module.pending(root))
             return prepared, sizes, lookups, pending
@@ -742,6 +762,189 @@ class CarriedTries(unittest.TestCase):
         self.assertIn("credit retry pass: 5 waiting, 5 attempted: step_not_registered_yet=2 final=1 no_answer=1 ok=1", line)
         self.assertEqual(self.snapshot(), ["3", "4", "5"])
 
+
+class ChildDeadline(unittest.TestCase):
+    """r9 (Codex/Neon 5): a retry pass and every credit.sh it starts end by the pass's deadline (CREDIT_RETRY_SECONDS):
+    each child is cut at the time left (60 s at most) and told it (CREDIT_DEADLINE), none starts with under 5 s left, a
+    child that outlives its time is "no answer" and stays owed; and credit.sh's own GitHub reads end by CREDIT_DEADLINE
+    (they had no limit: the merge commit and the file list)."""
+
+    def run_pass(self, seconds, hang=()):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "base/tools").mkdir(parents=True)
+            inbox = root / "credit_retry.txt"
+            inbox.write_text("1\n2\n3\n")
+            calls = []
+
+            def run(args, **kw):
+                calls.append((int(args[2]), kw.get("timeout"), int(kw["env"]["CREDIT_DEADLINE"])))
+                if int(args[2]) in hang:
+                    raise subprocess.TimeoutExpired(args, kw["timeout"])
+                return subprocess.CompletedProcess(args, 0, stdout=b'{"ok":true}')
+
+            with mock.patch.dict(os.environ, {"CREDIT_RETRY_FILE": str(inbox), "CREDIT_RETRY_SECONDS": str(seconds)}), \
+                    mock.patch.object(module, "run_capped", side_effect=capped(run)), mock.patch.object(module.time, "sleep"):
+                started = time.time()
+                module.retry(root, module.pending(root))
+                return calls, started, set(module.pending(root))
+
+    def test_children_end_by_the_pass_deadline(self):
+        calls, started, pending = self.run_pass(270, hang={2})
+        self.assertEqual([n for n, _, _ in calls], [1, 2, 3])
+        for _, timeout, deadline in calls:
+            self.assertTrue(0 < timeout <= 60)
+            self.assertTrue(started < deadline <= time.time() + 61)
+        self.assertEqual(pending, {b"2"})   # (cut at its time: no answer, still owed)
+        calls, _, pending = self.run_pass(4)
+        self.assertEqual(calls, [])         # (under 5 s left: nothing started)
+        self.assertEqual(pending, {b"1", b"2", b"3"})
+        calls, _, _ = self.run_pass(30)
+        self.assertTrue(all(timeout <= 30 for _, timeout, _ in calls))
+
+    def test_a_child_cut_at_its_time_takes_its_descendants_with_it(self):
+        """r10 (Codex/Neon 4): a child that outlives its time is stopped WHOLE: the git or gh it started under GNU
+        timeout (a process group of its own) and a descendant in a session of its own included. r9's
+        subprocess.run(timeout=) killed the bash only, and they read on past the pass's deadline."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pids = Path(tmp) / "pids"
+            script = ('timeout 60 bash -c \'echo $$ >> "$1"; exec sleep 60\' _ "$0" & '
+                      'setsid bash -c \'echo $$ >> "$1"; exec sleep 60\' _ "$0" & sleep 60')
+            began = time.monotonic()
+            try:
+                result = module.child_run(["bash", "-c", script, str(pids)], time.monotonic() + 7, cap=2,
+                                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                self.assertEqual(result.returncode, 124)
+                self.assertLess(time.monotonic() - began, 2 + 8)
+                time.sleep(0.3)
+                self.assertEqual(len(pids.read_text().split()), 2)
+                self.assertEqual(live(pids), [])   # (both ran on under r9's child_run)
+            finally:
+                for pid in (pids.read_text().split() if pids.exists() else ()):
+                    try:
+                        os.kill(int(pid), signal.SIGKILL)
+                    except OSError:
+                        pass
+
+    def test_the_sweep_session_runner(self):
+        """r10: `credit_retries.py session <seconds> <command...>` (tools/batch_lib.sh sweep_child): the command's own
+        status when it ends in time; 124 when cut, its whole session gone (a nested GNU timeout's group included)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pids = Path(tmp) / "pids"
+            ok = subprocess.run([sys.executable, "-I", HELPER, "session", "5", "bash", "-c", "exit 3"], timeout=20)
+            self.assertEqual(ok.returncode, 3)
+            began = time.monotonic()
+            cut = subprocess.run([sys.executable, "-I", HELPER, "session", "1", "bash", "-c",
+                                  'timeout 60 bash -c \'echo $$ >> "$1"; trap "" TERM; exec sleep 60\' _ "$0"; sleep 60',
+                                  str(pids)], timeout=40)
+            self.assertEqual(cut.returncode, 124)
+            self.assertLess(time.monotonic() - began, 1 + 10 + 8)
+            time.sleep(0.3)
+            self.assertEqual(len(pids.read_text().split()), 1)
+            self.assertEqual(live(pids), [])
+
+    def test_credit_sh_reads_end_by_the_deadline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pr = dict(number=17, merged=True, base={"ref": "main"}, head={"sha": "a" * 40}, merge_commit_sha="b" * 40,
+                      user={"login": "author"}, html_url="https://github.com/owner/repo/pull/17")
+            (root / "pull").write_text(json.dumps(pr))
+            # (the merge commit's read and the file list's never answer)
+            (root / "gh").write_text('#!/bin/sh\ncase "$2" in */pulls/17) cat "$PULL";; *) exec /bin/sleep 60;; esac\n')
+            (root / "gh").chmod(0o755)
+            env = {"PATH": f"{root}:{os.environ['PATH']}", "REPO": "owner/repo", "OMA_SITE": "https://desk.invalid",
+                   "CREDIT_RETRY_FILE": os.devnull, "PULL": str(root / "pull")}
+            for extra in ({"CREDIT_DEADLINE": str(int(time.time()) + 4)}, {"GH_LONG_READ_SECONDS": "2"}):
+                with self.subTest(extra=extra):
+                    began = time.monotonic()
+                    result = subprocess.run(["bash", HELPER.with_name("credit.sh"), "17"], cwd=root,
+                                            env={**env, **extra}, capture_output=True, text=True, timeout=50)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertLess(time.monotonic() - began, 12, result.stderr)
+
+
+
+class Round11(unittest.TestCase):
+    """r11 (landing-batch r10 review): the bulk flush with nothing mocked (P1), the GraphQL read killed whole at its
+    time, and credit.sh's ledger read ending by CREDIT_DEADLINE."""
+
+    def test_a_bulk_pass_flushes_through_the_real_run_capped(self):
+        """P1 (Codex/Neon, reproduced): retry_bulk's flush called child_run(..., check=False), and run_capped handed
+        check to Popen: a TypeError on every flush, so no bulk credit was ever sent. Nothing mocked here: the real
+        child_run and run_capped run a real (stub) credit.sh, once per number and once with --batch."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "base/tools").mkdir(parents=True)
+            (root / "base/tools/credit.sh").write_text(
+                '#!/usr/bin/env bash\n'
+                'echo "$*" >> "$CALLS"\n'
+                'if [[ $1 == --batch ]]; then jq -c \'{id, state: "ok"}\' "$2" > "$3"; exit 0; fi\n'
+                'printf \'{"pr": %s}\\n\' "$1" > "$CREDIT_PREPARE"; echo \'{"prepared":true}\'\n')
+            inbox = root / "credit_retry.txt"
+            inbox.write_text("1\n2\n3\n")
+            calls = root / "calls"
+            with mock.patch.dict(os.environ, {"OMA_CREDIT_BATCH": "1", "CREDIT_RETRY_FILE": str(inbox),
+                                              "CALLS": str(calls), "CREDIT_RETRY_SECONDS": "60"}):
+                module.retry(root, module.pending(root))
+                left = set(module.pending(root))
+            lines = calls.read_text().splitlines()
+            self.assertEqual(lines[:3], ["1", "2", "3"])
+            self.assertEqual(len(lines), 4)
+            self.assertTrue(lines[3].startswith("--batch "), lines)
+            self.assertEqual(left, set())   # (all three confirmed by the flush; r10: TypeError, none sent)
+
+    def test_the_graphql_read_is_killed_whole_at_its_time(self):
+        """Partly closed in r10 (Codex): graphql() still used subprocess.run(timeout=), which killed the gh only;
+        what it had started read on (and held the pipe, so the read itself ran past its time)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pids = root / "pids"
+            (root / "gh").write_text('#!/usr/bin/env bash\nsleep 60 & echo $! >> "$PIDS"\nwait\n')
+            (root / "gh").chmod(0o755)
+            module._throttled_until[0] = 0   # (an earlier case's backoff: this read must be sent)
+            began = time.monotonic()
+            try:
+                with mock.patch.dict(os.environ, {"PATH": f"{root}:{os.environ['PATH']}", "PIDS": str(pids)}):
+                    with self.assertRaises(module.Throttled):
+                        module.graphql({"query": "{}"}, deadline=time.monotonic() + 2)
+                self.assertLess(time.monotonic() - began, 12)
+                time.sleep(0.3)
+                self.assertEqual(len(pids.read_text().split()), 1)
+                self.assertEqual(live(pids), [])
+            finally:
+                module._throttled_until[0] = 0
+                for pid in (pids.read_text().split() if pids.exists() else ()):
+                    try:
+                        os.kill(int(pid), signal.SIGKILL)
+                    except OSError:
+                        pass
+
+    def test_the_ledger_read_ends_by_credit_deadline(self):
+        """Partly closed in r10 (Codex): credit.sh's preparation gave ledger_entry.py's raw read the time left before
+        CREDIT_PREPARE_UNTIL_US only; a child of the retry pass or of the sweep (CREDIT_DEADLINE) gave it 40 s."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools/credit.sh").write_bytes(HELPER.with_name("credit.sh").read_bytes())
+            (root / "tools/ledger_entry.py").write_text("import time\ntime.sleep(30)\n")
+            (root / "gh").write_text("#!/bin/sh\nexit 1\n")
+            (root / "gh").chmod(0o755)
+            pr = dict(number=17, merged=True, base={"ref": "main"}, head={"sha": "a" * 40}, merge_commit_sha="b" * 40,
+                      user={"login": "author"}, html_url="https://github.com/owner/repo/pull/17", body="")
+            (root / "pr.json").write_text(json.dumps(pr))
+            (root / "files.json").write_text(json.dumps([{"filename": "proofs/x.lean", "status": "added"}]))
+            env = {**os.environ, "PATH": f"{root}:{os.environ['PATH']}", "REPO": "owner/repo",
+                   "OMA_CREDIT_BATCH": "1", "CREDIT_PREPARE": str(root / "item.json"), "CREDIT_PR": str(root / "pr.json"),
+                   "CREDIT_FILES": str(root / "files.json"), "MERGE_SHA": "b" * 40, "LEDGER_FILE": str(root / "ledger"),
+                   "CREDIT_RETRY_FILE": os.devnull, "GIT_CEILING_DIRECTORIES": str(root),
+                   "CREDIT_DEADLINE": str(int(time.time()) + 5)}
+            env.pop("CREDIT_PREPARE_UNTIL_US", None)
+            began = time.monotonic()
+            result = subprocess.run(["bash", root / "tools/credit.sh", "17"], cwd=root, env=env, capture_output=True,
+                                    text=True, timeout=60)
+            self.assertLess(time.monotonic() - began, 12, result.stderr)   # (r10: the whole 30 s read)
+            self.assertEqual(result.returncode, 75, result.stdout + result.stderr)
+            self.assertFalse((root / "item.json").exists())
 
 if __name__ == "__main__":
     unittest.main()

@@ -3010,7 +3010,8 @@ class SolePublisherTest(PublisherTest):
         pr = 500 + n
         return dict(id=1000 + n, lane='batch', ref_key=str(pr), head=f'{pr:040x}', parents=[f'{pr:040x}'],
                     files=[dict(path=f'proofs/lane{n}.lean', blob=f'{n + 7000:040x}', mode='new')],
-                    landing=dict(message=f'[batch] 1 file from @someone (#{pr})', objects_ref=f'refs/pull/{pr}/head'),
+                    landing=dict(message=f'[batch] 1 file from @someone (#{pr})', author='someone',
+                                 objects_ref=f'refs/pull/{pr}/head'),
                     checked_base=f'{n + 9000:040x}', path=f'proofs/lane{n}.lean', offered_at=f'offer {at}',
                     filing_at=f'2026-12-13T12:{n // 60:02d}:{n % 60:02d}+00:00', disposition=None)
 

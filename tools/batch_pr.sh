@@ -409,7 +409,9 @@ case "${1:-}" in
       # a push GitHub took without answering: that attempt's chain is on main already
       late=0; group_took_late "$live" || late=$?
       (( late == 0 )) && { merged=1; break; }
-      (( late == 2 )) && { members=(); lost=1; break; }   # on main, its records lost: left for a later pass (files on main then)
+      # on main, its records lost: left for a later pass (files on main then). r7: said where the owner sees it; r8:
+      # each member's [batch] commit on main names the report it owes (Unlanded:), which the sweep posts
+      (( late == 2 )) && { members=(); lost=1; echo "::warning title=Batch group records lost::a group push of #${*// / #} is on main but its records are lost: the sweep reports the landed members from their landings"; break; }
       # (.github/publisher-lanes on main, read again at every attempt (after the look for a push of its own that landed):
       # once the lanes go through the publisher, every member goes to it as its own row, below, and this group never
       # pushes again, however long it has waited)
@@ -518,7 +520,11 @@ case "${1:-}" in
       elif (( nothing )) && grep -qx 'NOTHING_LEFT=1' "$d/land.sh"; then :   # nothing of it can land: reported, closed
       elif [[ $held == *" $n "* ]]; then printf 'PUSH_FAILED=1\nRESERVE_HELD=1\n' >> "$d/land.sh"   # (the site's reservation: left open)
       else echo "PUSH_FAILED=1" >> "$d/land.sh"; fi   # not landed (the push failed): left open, tried again later
-      BC="$d" BATCH_RESUME=1 bash "$0" "$n" || true
+      # (r7: a resume that stopped before its report (it writes resume.done after it) is said where the owner sees it;
+      # a landed member's report is then posted by the sweep from its landing)
+      rm -f "$d/resume.done"; rrc=0
+      BC="$d" BATCH_RESUME=1 bash "$0" "$n" || rrc=$?
+      [[ -f $d/resume.done ]] || echo "::warning title=Batch report not finished::#$n: its resume stopped before its report (exit $rrc)$( [[ -n $c ]] && echo ": it landed in $c, the sweep posts its report from its landing")"
     done
     exit 0 ;;
   --sweep)  # credit still owed: every batch of the last week (HOLD_HOURS + 7 days) without its "paid" marker
@@ -526,9 +532,33 @@ case "${1:-}" in
             # workflow runs on them) written once all its credit went through. A batch marked
             # refs/tags/batch-credit/ok/<PR>/<due> (credited at merge but for held files) is visited once that time has come,
             # for the held files only.
-    git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" || { echo "cannot fetch main" >&2; exit 1; }
-    markers=$(timeout 60 git -C "$WS" ls-remote origin 'refs/tags/batch-credit/*') || { echo "cannot read the credit markers" >&2; exit 1; }
     now=$(date +%s)
+    sweep_calls=${BATCH_SWEEP_CALLS:-400}; [[ $sweep_calls =~ ^[1-9][0-9]{0,4}$ ]] || sweep_calls=400
+    sweep_secs=${BATCH_SWEEP_SECONDS:-3600}; [[ $sweep_secs =~ ^[1-9][0-9]{0,5}$ ]] || sweep_secs=3600
+    child_secs=${BATCH_SWEEP_CHILD_SECONDS:-300}; [[ $child_secs =~ ^[1-9][0-9]{0,4}$ ]] || child_secs=300
+    sweep_until=${SWEEP_DEADLINE:-$(( now + sweep_secs ))}; [[ $sweep_until =~ ^[0-9]{1,12}$ ]] || sweep_until=$(( now + sweep_secs ))
+    # (r11: the fetch of main ends by the sweep's deadline too, 300 s at most: r10's had no limit)
+    fetch_secs=$(( sweep_until - now - 5 )); (( fetch_secs <= 300 )) || fetch_secs=300
+    (( fetch_secs >= 5 )) && timeout -k 10 "$fetch_secs" git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" ||
+      { echo "cannot fetch main (by the sweep's deadline)" >&2; exit 1; }
+    # (r8: ONE GitHub budget for the whole sweep, the credit children included (tools/batch_lib.sh gh_budget_install):
+    # BATCH_SWEEP_CALLS (400) gh calls, the deadline (SWEEP_DEADLINE, else BATCH_SWEEP_SECONDS (3600) from now), checked
+    # before every call, and a shared cooldown after an HTTP 403 or 429)
+    gh_budget_install "$(git -C "$WS" rev-parse --absolute-git-dir)/batch-sweep-gh" || { echo "cannot set the sweep's GitHub budget" >&2; exit 1; }
+    export GH_BUDGET_CAP=$sweep_calls GH_BUDGET_UNTIL=$sweep_until
+    # (r8: the landing reports still owed (tools/batch_lib.sh notify_sweep) go first, within their own share of the
+    # budget: the credit below can take every call that is left, never theirs)
+    (( DRY_RUN )) || notify_sweep
+    # (r12, Codex 4: every git read of the sweep from here on ends by its deadline, and none starts with under 5 s left
+    # (tools/batch_lib.sh capped): r11's listings of main's last week and its [land] files had no limit, and started
+    # after the deadline too. A read cut short settles or credits less now; the next sweep reads it again)
+    sweep_git() { capped "$sweep_until" 300 git -C "$WS" "$@"; }
+    # (r13, Codex r12 P2-2: the publisher-history reads of the window's commits (publisher_landings_load: their messages
+    # and the store's question) end by the same deadline; one cut short is unknown: settled by the next sweep)
+    PUB_READ_UNTIL=$sweep_until
+    # (r9: the credit markers are listed after the reports: a slow or failed listing holds up the credit only)
+    if (( $(date +%s) + 10 > sweep_until )); then echo "the sweep's deadline: the credit waits for the next sweep" >&2; exit 0; fi
+    markers=$(capped "$sweep_until" 60 git -C "$WS" ls-remote origin 'refs/tags/batch-credit/*') || { echo "cannot read the credit markers" >&2; exit 1; }
     # (through the publisher: a batch whose credit all went through ("paid") has every file settled in the decision
     # store too, whatever happened to the run that credited it (a crash between the credit and its settle, a store not
     # reachable then, a landing not confirmed yet): one settle-items call for the window's paid batches, every sweep,
@@ -538,41 +568,81 @@ case "${1:-}" in
     # CREDIT_ONLY children below read (PUBLISHER_LANDINGS_FILE), so they ask nothing again. A line-carrying commit whose
     # owner is unknown (no secret, the store not readable, not 035 rev >= 7) settles nothing now (the next sweep)
     export PUBLISHER_LANDINGS_FILE="$BC.landings"; : > "$PUBLISHER_LANDINGS_FILE"
-    git -C "$WS" log --first-parent --since="$(( HOLD_HOURS + 168 )) hours ago" --format='%H %s' refs/batch/main |
+    sweep_git log --first-parent --since="$(( HOLD_HOURS + 168 )) hours ago" --format='%H %s' refs/batch/main |
       sed -nE 's/^([0-9a-f]{40}) \[batch\] [0-9]+ files from @[^ ]+ \(#([1-9][0-9]*)\)$/\1 \2/p' > "$BC.sweep-batches"
+    # (.github/landing-batch: a [land] commit (one parent, the bot's, "[land] N files (" its subject) lands [batch] rows
+    # too, one "File: ... @<author> pr#<PR>" line per file; each such pull request of it, once, marked L: its markers are
+    # the landing's own, paid/<PR>@<S> (a pull request may land files in several S: paying one never settles another)
+    sweep_git log --first-parent --since="$(( HOLD_HOURS + 168 )) hours ago" --format='%x01%H %P %ae %ce%n%B' -E \
+        --grep='^\[land\] [0-9]+ files \(' refs/batch/main | land_sweep_awk '{ print c, n, "L" }' >> "$BC.sweep-batches"
     jr=0; mapfile -t cs < <(cut -d' ' -f1 "$BC.sweep-batches")
     (( ${#cs[@]} == 0 )) || publisher_landings_load "${cs[@]}" || jr=1
     if (( jr )); then
       echo "whose landings some of the window's batches are could not be read (the decision store): those are settled by the next sweep" >&2
       export PUBLISHER_STORE=down   # (its CREDIT_ONLY children ask nothing either: the next sweep)
     fi
-    while read -r c n; do
-      [[ $n =~ ^[1-9][0-9]*$ ]] && grep -qE "[[:space:]]refs/tags/batch-credit/paid/$n\$" <<< "$markers" || continue
+    while read -r c n l; do
+      key=$n; [[ $l == L ]] && key="$n@$c"
+      [[ $n =~ ^[1-9][0-9]*$ ]] && grep -qE "[[:space:]]refs/tags/batch-credit/paid/$key\$" <<< "$markers" || continue
       [[ ${PUB_LANDING[$c]:-1} == 0 ]] || continue
-      git -C "$WS" diff --name-only --no-renames "$c^1" "$c" | sed "s/^/$c $n /"   # (round 12: by the batch's row, its PR)
+      # (r4: a [land] commit whose first parent is not readable here (status 2) settles nothing now: never its whole diff)
+      lr=0; lf=$(capped "$sweep_until" 120 land_files_of "$WS" "$c" "$n") || lr=$?
+      case $lr in
+        0) cut -f2 <<< "$lf" ;;   # (a [land] commit: its File: lines for that PR)
+        1) [[ $l == L ]] || sweep_git diff --name-only --no-renames "$c^1" "$c" ;;
+        *) echo "the [land] commit ${c:0:12} cannot be read here: #$n's store credit is settled by the next sweep" >&2 ;;
+      esac | sed "s/^/$c $n /"   # (round 12: by the batch's row, its PR)
     done < "$BC.sweep-batches" > "$BC.sweep-settle"
     if [[ -s $BC.sweep-settle ]]; then
-      ans=$(lane_cli settle-items batch - < "$BC.sweep-settle" 2>/dev/null) || ans=""
+      # (r14, Codex/Neon r13 P2-2: the settle ends by the sweep's deadline too (pub_capped: PUB_READ_UNTIL, 120 s at
+      # most, none started with under 5 s left): r13's had only the CLI's own limits and ran on past it. One cut short
+      # or not started is unknown: nothing counted settled, the next sweep settles again)
+      ans=$(pub_capped lane_cli settle-items batch - < "$BC.sweep-settle" 2>/dev/null) || ans=""
       ok=$(settle_answers_ok <<< "$ans")
       for c in $(cut -d' ' -f1,2 "$BC.sweep-settle" | sort -u | tr ' ' ':'); do
         grep -qxF "${c/:/ }" <<< "$ok" || echo "the store's credit of the paid batch landed in ${c:0:12} is not settled (not reachable, or not confirmed yet): the next sweep" >&2
       done
     fi
     rm -f "$BC.sweep-settle" "$BC.sweep-batches"
-    git -C "$WS" log --first-parent --since="$(( HOLD_HOURS + 168 )) hours ago" --format='%ct %s' refs/batch/main |
-      while read -r ct subject; do
-        n=$(sed -nE 's/^\[batch\] [0-9]+ files from @[^ ]+ \(#([0-9]+)\)$/\1/p' <<< "$subject")
+    # (a [batch] commit: "<PR> -", its markers the pull request's, paid/<PR>; a [land] commit (.github/landing-batch,
+    # by its File: lines): "<PR> <S>", every landing of the pull request on its own, its markers paid/<PR>@<S> and
+    # ok/<PR>@<S>/<due>, its child told the landing (LAND_COMMIT): a pull request whose files landed in S1 and S2 (a new
+    # head) has both credited, and paying S2 never settles S1)
+    { sweep_git log --first-parent --since="$(( HOLD_HOURS + 168 )) hours ago" --format='%s' refs/batch/main |
+        sed -nE 's/^\[batch\] [0-9]+ files from @[^ ]+ \(#([1-9][0-9]*)\)$/\1 -/p'
+      sweep_git log --first-parent --since="$(( HOLD_HOURS + 168 )) hours ago" --format='%x01%H %P %ae %ce%n%B' -E \
+          --grep='^\[land\] [0-9]+ files \(' refs/batch/main | land_sweep_awk '{ print n, c }'
+    } |
+      while read -r n s; do
         [[ $n =~ ^[1-9][0-9]*$ ]] || continue
-        grep -qE "[[:space:]]refs/tags/batch-credit/paid/$n\$" <<< "$markers" && continue
-        # ok/<PR>/<due>: credited at merge but for held files, the earliest due then (the latest marker counts)
-        due=$(sed -nE "s#.*[[:space:]]refs/tags/batch-credit/ok/$n/([0-9]+)\$#\1#p" <<< "$markers" | sort -n | tail -1)
+        key=$n; [[ $s == - ]] || key="$n@$s"
+        grep -qE "[[:space:]]refs/tags/batch-credit/paid/$key\$" <<< "$markers" && continue
+        # ok/<key>/<due>: credited at merge but for held files, the earliest due then (the latest marker counts)
+        due=$(sed -nE "s#.*[[:space:]]refs/tags/batch-credit/ok/$key/([0-9]+)\$#\1#p" <<< "$markers" | sort -n | tail -1)
         ok=0; [[ -n $due ]] && ok=1
         (( ok && due > now )) && continue   # nothing of it is due yet
-        printf '%s %s\n' "$n" "$ok"
-      done | sort -un -k1,1 |
-      while read -r n ok; do
+        printf '%s %s %s\n' "$n" "$s" "$ok"
+      done | sort -u -k1,1n -k2,2 |
+      while read -r n s ok; do
         (( $(date +%s) < ${SWEEP_DEADLINE:-9999999999} )) || break   # the loop's end
-        BC="$BC.$n" CREDIT_ONLY=1 SWEEP=1 SWEEP_SKIP_NONHELD=$ok bash "$0" "$n" || true
+        # (r8: the sweep's GitHub budget, its cooldown included: the rest of the credit waits for the next sweep)
+        if gh_budget_blocked; then echo "the sweep's GitHub budget is spent, or GitHub throttles it: the credit of #$n and the rest wait for the next sweep" >&2; break; fi
+        # (r4: a [batch] commit's child looks for [batch] commits only (BATCH_ONLY): an unpaid legacy [batch] of an
+        # older head is never stood in for by a [land] landing, which has its own child and markers)
+        # (r9: each child ends by the sweep's deadline, its git and raw reads included, and its credit.sh reads end by it
+        # (CREDIT_DEADLINE); none started with under 30 s left. r10 (Codex/Neon 4): each child has BATCH_SWEEP_CHILD_SECONDS
+        # (300) at most, not the whole budget (its fetch of the head included), its gh calls and credit.sh reads end by
+        # its own deadline (GH_BUDGET_UNTIL, CREDIT_DEADLINE), and it runs in a session of its own that is stopped WHOLE
+        # at that time (sweep_child: tools/credit_retries.py run_session; GNU timeout's own process groups, and a
+        # descendant that started a session of its own, included: timeout's process group missed them))
+        left=$(( GH_BUDGET_UNTIL - $(date +%s) ))
+        if (( left < 30 )); then echo "the sweep's deadline: the credit of #$n and the rest wait for the next sweep" >&2; break; fi
+        (( left <= child_secs )) || left=$child_secs
+        cu=$(( $(date +%s) + left ))
+        if [[ $s == - ]]; then BC="$BC.$n" BATCH_ONLY=1 CREDIT_ONLY=1 SWEEP=1 SWEEP_SKIP_NONHELD=$ok CREDIT_DEADLINE=$cu GH_BUDGET_UNTIL=$cu \
+            sweep_child "$left" bash "$0" "$n" || true
+        else BC="$BC.$n.$s" LAND_COMMIT=$s CREDIT_ONLY=1 SWEEP=1 SWEEP_SKIP_NONHELD=$ok CREDIT_DEADLINE=$cu GH_BUDGET_UNTIL=$cu \
+            sweep_child "$left" bash "$0" "$n" || true; fi
       done
     exit 0 ;;
 esac
@@ -627,9 +697,19 @@ fi
 START=$("${G[@]}" rev-parse refs/batch/main)
 MB=$("${G[@]}" merge-base "$START" "$HEAD_SHA") || die "the pull request shares no history with main"
 declare -a PATHS=() STATUS=() KIND=() VERDICT=() REASON=() BLOB=()
+# (r7: the head's whole inventory, read into a file and its status checked: a diff cut short (a lazy fetch that failed,
+# a killed git) listed fewer files, and the head could be landed and sealed on part of its files, the rest never
+# reported. An incomplete inventory stops here: nothing checked, landed, sealed or reported; tried again later.)
+"${G[@]}" diff --name-status --no-renames -z "$MB" "$HEAD_SHA" > "$BC/inventory.z" ||
+  die "#$PR: the list of the pull request's files could not be read whole: nothing checked or landed, tried again later"
+if [[ -s $BC/inventory.z && $(tail -c 1 "$BC/inventory.z" | od -An -tx1 | tr -d ' \n') != 00 ]]; then
+  die "#$PR: the list of the pull request's files is cut short: nothing checked or landed, tried again later"
+fi
 while IFS= read -r -d '' st && IFS= read -r -d '' path; do
   PATHS+=("$path"); STATUS+=("$st"); BLOB+=(""); KIND+=(""); VERDICT+=(""); REASON+=("")
-done < <("${G[@]}" diff --name-status --no-renames -z "$MB" "$HEAD_SHA")
+done < "$BC/inventory.z"
+(( $(tr -cd '\0' < "$BC/inventory.z" | wc -c) == 2 * ${#PATHS[@]} )) ||
+  die "#$PR: the list of the pull request's files could not be read whole: nothing checked or landed, tried again later"
 N=${#PATHS[@]}
 (( N > 0 || CREDIT_ONLY )) || die "#$PR changes no file" 3   # a credit-only run reads the batch commit on main instead
 if (( N > BATCH_MAX )); then
@@ -881,6 +961,7 @@ fi
 # --- land the accepted files -----------------------------------------------------------------------------------------
 index_of() { local q=$1 j; for (( j = 0; j < N; j++ )); do [[ ${PATHS[$j]} == "$q" ]] && { echo "$j"; return 0; }; done; return 1; }
 MERGED=""; PUSH_FAILED=0; HEAD_MOVED=0; NOTHING_LEFT=0; RESERVE_HELD=0; declare -a LANDED=() NEWPRE=()
+LANE_UNDECIDED=0; LANDED_UNKNOWN=0   # (r7: an offer not decided or whose answer was lost; a landing whose files cannot be read)
 # The pull request must still be open at the head that was checked (a contributor may update it meanwhile): read once
 # before landing (and again after ten attempts), not on every attempt; main moves every minute or two here, and each
 # attempt is kept short so it lands between other pushes.
@@ -963,9 +1044,20 @@ plan_landing() {
   done
 }
 batch_commit() {  # $1 parent: the commit of the landed files on it, the pull request's head as second parent
-  local tree msg
+  local tree msg un i
+  local -A landed_now=()
   tree=$(with_files "$1" "${LANDED[@]}") || return 1
-  msg=$(printf '[batch] %d files from @%s (#%s)\n\n' "${#LANDED[@]}" "$AUTHOR" "$PR"; for i in "${LANDED[@]}"; do printf '%s\n' "${PATHS[$i]}"; done)
+  for i in "${LANDED[@]}"; do landed_now[$i]=1; done
+  # (r8: the report this landing owes is named by the landing itself, so it exists the moment the landing does: its
+  # "Unlanded: #<PR> <head> <count> <sha256>" line, the head's files NOT in it (tools/batch_lib.sh report_py digest);
+  # the report sweep derives the files from the head and the landing and checks them against it. Through the
+  # publisher this message is the row's, and its [land] commit copies the line (tools/writer_publish.py land_message).
+  # r9: "Unlanded: #<PR> <head> <count> <sha256> <merge base>": the merge base the head's files were listed from (MB),
+  # so the sweep lists the same files even after a commit of the head landed on main in between.)
+  un=$(for (( i = 0; i < N; i++ )); do [[ -n ${landed_now[$i]:-} ]] || printf '%s\0' "${PATHS[$i]}"; done |
+       report_py digest) && [[ $un =~ ^[0-9]+\ [0-9a-f]{64}$ ]] || return 1
+  msg=$(printf '[batch] %d files from @%s (#%s)\n\n' "${#LANDED[@]}" "$AUTHOR" "$PR"; for i in "${LANDED[@]}"; do printf '%s\n' "${PATHS[$i]}"; done
+        printf '\nUnlanded: #%s %s %s%s\n' "$PR" "$HEAD_SHA" "$un" "$( [[ ${MB:-} =~ ^[0-9a-f]{40}$ ]] && printf ' %s' "$MB")")
   "${G[@]}" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
     commit-tree "$tree" -p "$1" -p "$HEAD_SHA" -m "$msg"
 }
@@ -996,19 +1088,28 @@ lane_fetch_merged() {  # $1 the publisher's commit: fetched into this clone with
   local t                # and the comment below read both); 1 when it still cannot be read
   for t in 1 2 3; do
     if "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && "${G[@]}" cat-file -e "$1^1^{commit}" 2>/dev/null; then return 0; fi
-    "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "+refs/heads/main:$LANE_MAIN_REF" 2>/dev/null ||
-      "${G[@]}" fetch -q --no-tags origin "$1" 2>/dev/null || sleep $(( 3 * t ))
+    # (r7: main first, then the commit itself when main does not hold it: before, a main fetched fine meant the
+    # commit was never asked for, and a commit the publisher landed elsewhere (or that main has moved past) never came)
+    "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "+refs/heads/main:$LANE_MAIN_REF" 2>/dev/null
+    "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && "${G[@]}" cat-file -e "$1^1^{commit}" 2>/dev/null && return 0
+    "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "$1" 2>/dev/null || sleep $(( 3 * t ))
   done
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && "${G[@]}" cat-file -e "$1^1^{commit}" 2>/dev/null
 }
 lane_landed_from() {  # $1 the publisher's commit: LANDED becomes exactly the files it adds or replaces (as CREDIT_ONLY)
-  local st p i out
-  out=$("${G[@]}" diff --name-status --no-renames "$1^1" "$1") || return 1
+  local st p i out r=0
+  # (a [land] commit (.github/landing-batch) holds every row of the turn: only this pull request's files, by its File:
+  # lines; any other commit: its change against its first parent, as before. r4: a [land] commit whose first parent
+  # cannot be read here (status 2) is not read at all: nothing credited, the sweep)
+  out=$(land_files_of "$WS" "$1" "$PR") || r=$?
+  (( r != 2 )) || return 1
+  (( r == 0 )) || out=$("${G[@]}" diff --name-status --no-renames "$1^1" "$1") || return 1
   LANDED=()
   while IFS=$'\t' read -r st p; do
     [[ -n $p ]] || continue
     i=$(index_of "$p") || { PATHS+=("$p"); STATUS+=("$st"); KIND+=("${p%%/*}"); VERDICT+=(accepted); REASON+=(""); i=$(( ${#PATHS[@]} - 1 )); N=${#PATHS[@]}; }
-    VERDICT[$i]=accepted; REASON[$i]=""; LANDED+=("$i")
+    # (r7: the status the landing gave the file, as CREDIT_ONLY: not the head's diff)
+    VERDICT[$i]=accepted; STATUS[$i]=$st; REASON[$i]=""; LANDED+=("$i")
   done <<< "$out"
   for (( i = 0; i < N; i++ )); do   # (planned and accepted, but not in the stored row the publisher landed)
     if [[ ${VERDICT[$i]} == accepted ]] && ! printf '%s\n' "${LANDED[@]}" | grep -qx "$i"; then
@@ -1056,19 +1157,32 @@ lane_land() {  # sets MERGED, or HEAD_MOVED / NOTHING_LEFT (the caller sets PUSH
     # (checked_base: START, the main the files were checked on (the original checked environment), not the main the
     # landing was planned on now: the publisher compares prerequisites and the lint's inputs against what the check read)
     lane_request "$START" "$c" || die "cannot write the publisher's request"
+    # (r8: an offer is a landing the publisher may make after this run stopped waiting: looked for after the run)
+    : > "$BC/landing.tried"
     log "#$PR: ${#LANDED[@]} files offered to the publisher (lane batch, planned on ${live:0:12})"
     res=$(lane_offer_wait batch "$PR" "$HEAD_SHA" "$at" "$BC/lane.request.json" "${BATCH_LANE_WAIT:-1200}")
     case $res in
       "merged "*) MERGED=${res#merged }; log "#$PR: merged by the publisher in $MERGED"
         # (the publisher built that commit on its own clone: fetched here before the credit and holds read it)
-        lane_fetch_merged "$MERGED" || die "#$PR: merged by the publisher in $MERGED, but that commit could not be fetched: the credit sweep pays it"
+        # (r7: a read that fails now no longer ends the run before its report: the report says the batch merged and
+        # that its files follow; the credit is left to the sweep, and the sweep posts the full report from the landing)
+        if ! lane_fetch_merged "$MERGED"; then
+          echo "::warning::#$PR: merged by the publisher in $MERGED, but that commit could not be fetched: the credit sweep pays it, the report sweep lists its files" >&2
+          LANDED_UNKNOWN=1; return 0
+        fi
         # (what landed is what the stored row held, which an offer answered conflict may differ from this plan: the
         # credit, the holds and the report read the commit's own files)
-        lane_landed_from "$MERGED" || die "#$PR: the files of $MERGED could not be read: the credit sweep pays it"
+        if ! lane_landed_from "$MERGED"; then
+          echo "::warning::#$PR: the files of $MERGED could not be read: the credit sweep pays it, the report sweep lists them" >&2
+          LANDED_UNKNOWN=1; return 0
+        fi
         return 0 ;;
       returned*) log "#$PR: returned whole by the publisher (${res#returned }): planned again on main"
         lane_returned_file "$res" && again=1 ;;   # (one file named: offered again at once without it; this ends)
-      timeout) log "#$PR: offered, not merged within ${BATCH_LANE_WAIT:-1200}s: left open (its row stays in the store)"; return 0 ;;
+      # (r7: no decision yet, or an offer whose answer may be lost: the publisher may still land it, so the report
+      # does not say "nothing was merged"; a late landing is found below, or reported by the sweep from the landing)
+      timeout) LANE_UNDECIDED=1; log "#$PR: offered, not merged within ${BATCH_LANE_WAIT:-1200}s: left open (its row stays in the store)"; return 0 ;;
+      "refused error") LANE_UNDECIDED=1; log "#$PR: the publisher's answer to the offer was lost: left open, tried again later"; return 0 ;;
       *) log "#$PR: the publisher took no row (${res#refused }): left open, tried again later"; return 0 ;;
     esac
   done
@@ -1089,12 +1203,15 @@ if [[ -n $LAND_ONE ]]; then   # one member of a group: its commit on the chain s
     plan_landing "$L_LIVE" "$L_CHAIN"
     if (( FLAGS_UNKNOWN )); then log "#$PR: the review flags could not be read: not landed this time"; echo none; exit 0; fi
     if (( ${#LANDED[@]} )); then
+      : > "$BC/landing.tried"   # (r8: this head may land in the group's push: looked for after it)
       C=$(batch_commit "$L_PARENT") || die "cannot commit the batch"
       : > "$BC/land.paths"
       for i in "${LANDED[@]}"; do printf '%s\n' "${PATHS[$i]}" >> "$L_CHAIN"; printf '%s\n' "${PATHS[$i]}" >> "$BC/land.paths"; done
     else NOTHING_LEFT=1; fi
   fi
-  { declare -p VERDICT REASON LANDED NEWPRE; printf 'NOTHING_LEFT=%s\nHEAD_MOVED=%s\n' "$NOTHING_LEFT" "$HEAD_MOVED"; } > "$BC/land.try.sh"
+  # (r8: PATHS, STATUS, KIND and N too: lane_landed_from may add a file of the landing and sets each landed file's
+  # STATUS from it; the resume (land.sh) must keep them, as it keeps the verdicts)
+  { declare -p PATHS STATUS KIND VERDICT REASON LANDED NEWPRE; printf 'N=%s\nNOTHING_LEFT=%s\nHEAD_MOVED=%s\nLANE_UNDECIDED=%s\nLANDED_UNKNOWN=%s\n' "$N" "$NOTHING_LEFT" "$HEAD_MOVED" "$LANE_UNDECIDED" "$LANDED_UNKNOWN"; } > "$BC/land.try.sh"
   echo "${C:-none}"
   exit 0
 fi
@@ -1103,17 +1220,26 @@ if (( LANE_ONE )); then   # one member of a group, through the publisher: its ow
   LANE_MAIN_REF="refs/batch/lane/$PR"   # (members run in parallel in one clone: a main ref each)
   lane_land
   "${G[@]}" update-ref -d "$LANE_MAIN_REF" 2>/dev/null || :
-  { declare -p VERDICT REASON LANDED NEWPRE; printf 'NOTHING_LEFT=%s\nHEAD_MOVED=%s\n' "$NOTHING_LEFT" "$HEAD_MOVED"; } > "$BC/land.try.sh"
+  # (r8: PATHS, STATUS, KIND and N too: lane_landed_from may add a file of the landing and sets each landed file's
+  # STATUS from it; the resume (land.sh) must keep them, as it keeps the verdicts)
+  { declare -p PATHS STATUS KIND VERDICT REASON LANDED NEWPRE; printf 'N=%s\nNOTHING_LEFT=%s\nHEAD_MOVED=%s\nLANE_UNDECIDED=%s\nLANDED_UNKNOWN=%s\n' "$N" "$NOTHING_LEFT" "$HEAD_MOVED" "$LANE_UNDECIDED" "$LANDED_UNKNOWN"; } > "$BC/land.try.sh"
   echo "${MERGED:-none}"
   exit 0
 fi
-if (( RESUME )); then source "$BC/land.sh" || die "no landing record for #$PR"; fi
+if (( RESUME )); then
+  source "$BC/land.sh" || { echo "::warning::#$PR: no landing record to resume from: the sweep reports a landing from the landing itself" >&2; die "no landing record for #$PR"; }
+fi
 if (( accepted_any && ! DRY_RUN && ! CREDIT_ONLY && ! SAVED )); then
   head_still_checked; hs=$?
   land_yield_t0=0   # (this landing's own cap on the merger's turn: tools/batch_lib.sh land_yield_capped)
   lanes_seen=0; LANES_USE=0; lane_rounds=0
   while :; do   # (twice at most: the lanes' switch going off between two offers brings the landing back here once)
   for (( try = 1; try <= 20 && hs == 0; try++ )); do
+    # (r7: a push of this run whose answer was lost is looked for FIRST: once it landed, GitHub shows the pull request
+    # merged (closed), and the head checks below took that for a moved or closed head: HEAD_MOVED, or PUSH_FAILED,
+    # reported over a landing)
+    if [[ -n ${C:-} ]] && "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" &&
+       "${G[@]}" merge-base --is-ancestor "$C" refs/batch/main 2>/dev/null; then MERGED=$C; break; fi
     if (( try == 11 )); then head_still_checked || break; fi
     # The head again before every attempt, through git (fast here, unlike the API): a pull request updated meanwhile
     # is neither landed nor closed on the old verdicts.
@@ -1180,6 +1306,34 @@ if (( accepted_any && ! DRY_RUN && ! CREDIT_ONLY && ! SAVED )); then
   [[ -n $MERGED || $HEAD_MOVED == 1 || $NOTHING_LEFT == 1 ]] || PUSH_FAILED=1
   [[ -z $MERGED || -z ${BATCH_PUSH_STAMP:-} ]] || date +%s > "$BATCH_PUSH_STAMP"
 fi
+# r7: a landing this run did not see: a push of its own whose answer was lost, an offer the publisher merged after the
+# run stopped waiting or whose answer was lost, a group push its members' resume did not find. Before the report says
+# "nothing was merged" or "changed while it was checked", the head on main (one fetch, then local reads) is a landing.
+# Only a head this run pushed or offered (r8: $BC/landing.tried, a local file) is looked for. HEAD_LANDED: 1 on main,
+# but its landing cannot be read here (the report says so; the sweep reports it from the landing's Unlanded: line);
+# 2 (r8) on main by another way, no landing of this batch (status 3): reported as such, never as "nothing was merged",
+# and nothing is owed by a landing of it.
+HEAD_LANDED=0
+if [[ -z $MERGED ]] && (( ! CREDIT_ONLY && ! DRY_RUN && (PUSH_FAILED || HEAD_MOVED) )) && [[ -f $BC/landing.tried || -n ${C:-} ]] &&
+   "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then
+  if [[ -n ${C:-} ]] && "${G[@]}" merge-base --is-ancestor "$C" refs/batch/main 2>/dev/null; then
+    MERGED=$C
+  else
+    nl=0; late=$(notify_landing "$WS" refs/batch/main "$PR" "$HEAD_SHA") || nl=$?
+    if (( nl == 0 )); then
+      MERGED=$(head -1 <<< "$late")
+      lane_landed_from "$MERGED" || { LANDED_UNKNOWN=1; echo "::warning::#$PR: landed in $MERGED, but its files could not be read: the sweeps report and credit it" >&2; }
+    elif (( nl == 2 )); then
+      HEAD_LANDED=1; echo "::warning::#$PR: its head is on main, but its landing could not be read here: the report sweep lists its files" >&2
+    elif (( nl == 3 )); then
+      HEAD_LANDED=2; echo "::warning::#$PR: its head is on main, but not by a landing of this batch: reported as merged another way" >&2
+    fi
+  fi
+  if [[ -n $MERGED ]] || (( HEAD_LANDED )); then
+    log "#$PR: its head landed after all${MERGED:+ (in $MERGED)}: reported as landed"
+    PUSH_FAILED=0; HEAD_MOVED=0; LANE_UNDECIDED=0
+  fi
+fi
 
 # --- credit ----------------------------------------------------------------------------------------------------------
 # Each landed file under its own link (the pull request's URL with "#<path>": the site keeps one solution or reduction
@@ -1223,32 +1377,71 @@ credit_file() {  # $1 index, $2 merge commit; sets CREDIT[$1] to ok or the site'
 }
 if (( CREDIT_ONLY )); then
   # The batch's own commit on main: its subject ends with (#PR), its second parent is the head.
-  MERGED=$("${G[@]}" log --first-parent --format='%H %P %s' refs/batch/main |
+  # (LAND_COMMIT: the sweep's child for one [land] landing of this pull request: that landing, checked as below, and
+  # no other)
+  if [[ -n ${LAND_COMMIT:-} ]]; then
+    lr=1; lf=""
+    [[ $LAND_COMMIT =~ ^[0-9a-f]{40}$ ]] && "${G[@]}" merge-base --is-ancestor "$LAND_COMMIT" refs/batch/main 2>/dev/null &&
+      { lf=$(land_files_of "$WS" "$LAND_COMMIT" "$PR"); lr=$?; }
+    # (r4: its first parent not readable here: nothing credited, settled or marked; the next sweep)
+    (( lr != 2 )) || die "${LAND_COMMIT:0:12} (#$PR's [land] landing) cannot be read here: nothing credited, the next sweep" 3
+    [[ $lr == 0 && -n $lf ]] && MERGED=$LAND_COMMIT
+    [[ -n $MERGED ]] || die "${LAND_COMMIT:0:12} is no [land] commit of #$PR on main" 3
+  fi
+  [[ -n $MERGED ]] || MERGED=$("${G[@]}" log --first-parent --format='%H %P %s' refs/batch/main |
            awk -v h="$HEAD_SHA" -v pr="(#$PR)" '$3 == h && $4 == "[batch]" && $NF == pr {print $1; exit}')
+  # (.github/landing-batch: the sole publisher's [land] commit S naming this pull request on a [batch] row's File: line
+  # ("@<author> pr#<PR>": a PR row's "-" line is not this lane's) whose seal sealed THIS head (r6: the bot's [seal] on
+  # main's first-parent history with HEAD_SHA as a parent other than its first, followed down its first-parent chain of
+  # seals to S: seal_landings_of; before r6 the newest [land] commit naming #PR was taken once the head was anywhere in
+  # main's history, so another head's landing could be credited for this one); its files are the ones those lines
+  # name. land_files_of checks S itself: one parent, the bot's)
+  if [[ -z $MERGED && ${BATCH_ONLY:-0} != 1 ]] && "${G[@]}" merge-base --is-ancestor "$HEAD_SHA" refs/batch/main 2>/dev/null; then
+    # (r4: a [land] commit of this pull request whose first parent is not readable here stops the search: nothing
+    # credited, never an older landing in its place; r6: so does a seal whose chain cannot be read)
+    MERGED=$(seal_landings_of "$WS" refs/batch/main "$HEAD_SHA" | while read -r c; do
+               [[ $c == unreadable ]] && { echo unreadable; break; }
+               lr=0; lf=$(land_files_of "$WS" "$c" "$PR") || lr=$?
+               (( lr == 2 )) && { echo unreadable; break; }
+               [[ $lr == 0 && -n $lf ]] && { echo "$c"; break; }; done)
+    [[ $MERGED != unreadable ]] || die "#$PR's [land] landing cannot be read here: nothing credited, the next sweep" 3
+  fi
   [[ -n $MERGED ]] || die "no batch commit of #$PR on main" 3
+  lr=0; lf=$(land_files_of "$WS" "$MERGED" "$PR") || lr=$?
+  (( lr != 2 )) || die "${MERGED:0:12} (#$PR's [land] landing) cannot be read here: nothing credited, the next sweep" 3
+  (( lr == 0 )) || lf=$("${G[@]}" diff --name-status --no-renames "$MERGED^1" "$MERGED") || die "cannot read the files of ${MERGED:0:12}" 3
   LANDED=()
   while IFS=$'\t' read -r st p; do
+    [[ -n $p ]] || continue
     i=$(index_of "$p") || { PATHS+=("$p"); STATUS+=("$st"); KIND+=("${p%%/*}"); VERDICT+=(accepted); REASON+=(""); i=$(( ${#PATHS[@]} - 1 )); N=${#PATHS[@]}; }
-    VERDICT[$i]=accepted; LANDED+=("$i")
-  done < <("${G[@]}" diff --name-status --no-renames "$MERGED^1" "$MERGED")
+    # (r6: the status the landing gave the file, not the pull request's current head's diff: a head that touches the
+    # file again after it landed shows it M, while the landing added it)
+    VERDICT[$i]=accepted; STATUS[$i]=$st; LANDED+=("$i")
+  done <<< "$lf"
 fi
 flagged() { flagged_on refs/batch/main "$1"; }
-if [[ -n $MERGED ]]; then
+# (r7: a landing whose files could not be read here is credited by the sweep, never from this run's plan)
+if [[ -n $MERGED ]] && (( ! LANDED_UNKNOWN )); then
   # Held: a proof or reduction whose statement (or reduction) reached main less than HOLD_HOURS before it, in this same
   # batch or any other way (an earlier batch, a single pull request): credited once that statement is HOLD_HOURS old and
   # not flagged; the sweep (--sweep) sends it then. An easy statement and its own proof earn nothing until the statement
   # has stood review, however they were sent.
-  merged_at=$("${G[@]}" log -1 --format=%ct "$MERGED"); now=$(date -u +%s)
+  hold_unread=0; merged_at=$("${G[@]}" log -1 --format=%ct "$MERGED" 2>/dev/null); now=$(date -u +%s)
+  [[ $merged_at =~ ^[0-9]+$ ]] || { merged_at=$now; hold_unread=1; echo "::warning::#$PR: $MERGED could not be read: its credit is left to the sweep" >&2; }
   # statements and reductions added on main in the HOLD_HOURS before this batch (one pass over that history), and by it
   # (this batch's own first, then the history newest first: the first match is the latest addition; both reads checked,
   # a failure credits nothing and writes no marker, the sweep tries again)
   added_at="$BC/added-at.tsv"
-  "${G[@]}" diff --no-renames --name-only --diff-filter=A "$MERGED^1" "$MERGED" | awk -v t="$merged_at" '{ print $0 "\t" t }' > "$added_at" ||
-    die "cannot read this batch's own statements"
-  "${G[@]}" log --no-renames --first-parent --diff-merges=first-parent --diff-filter=A --name-only --format='@%ct' \
+  # (r7: a failed read no longer ends the run before its report: nothing is credited now (no marker: the credit sweep
+  # sends it), and the report is posted)
+  { "${G[@]}" diff --no-renames --name-only --diff-filter=A "$MERGED^1" "$MERGED" | awk -v t="$merged_at" '{ print $0 "\t" t }' > "$added_at"; } ||
+    { hold_unread=1; echo "::warning::#$PR: this batch's own statements could not be read: its credit is left to the sweep" >&2; }
+  { "${G[@]}" log --no-renames --first-parent --diff-merges=first-parent --diff-filter=A --name-only --format='@%ct' \
       --since="$(date -u -d "@$(( merged_at - HOLD_HOURS * 3600 ))" +%Y-%m-%dT%H:%M:%SZ)" "$MERGED^1" -- statements reductions |
-      awk '/^@/ { t = substr($0, 2); next } NF { print $0 "\t" t }' >> "$added_at" || die "cannot read the recent statements on main"
+      awk '/^@/ { t = substr($0, 2); next } NF { print $0 "\t" t }' >> "$added_at"; } ||
+    { hold_unread=1; echo "::warning::#$PR: the recent statements on main could not be read: its credit is left to the sweep" >&2; }
   for i in "${LANDED[@]}"; do
+    if (( hold_unread )); then CREDIT[$i]="pending: main could not be read here (sent by the sweep)"; continue; fi
     p=${PATHS[$i]}; held=0; root=""; due=0
     if [[ $p == proofs/* || $p == reductions/* ]]; then
       root=$(root_of "$(basename "$p" .lean)")
@@ -1294,7 +1487,13 @@ if [[ -n $MERGED ]]; then
     if [[ -n $mark ]]; then
       auth=()
       [[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
-      ref="refs/tags/batch-credit/$mark/$PR"; [[ $mark == ok ]] && ref="$ref/$next_due"
+      # (a [land] landing's markers are its own: <PR>@<S>; a [batch] commit's the pull request's, as before)
+      # (r4: status 2, a [land] commit not readable here, is never the PR-wide key; such a run stopped before this. A
+      # PR-wide paid/<PR> for a [land] landing (only r2 under "use" wrote one, and it never ran so) is not read for it:
+      # that landing would be credited again, the site's credit being idempotent per file and merge)
+      lr=0; land_files_of "$WS" "$MERGED" "$PR" > /dev/null || lr=$?
+      key=$PR; (( lr == 1 )) || key="$PR@$MERGED"
+      ref="refs/tags/batch-credit/$mark/$key"; [[ $mark == ok ]] && ref="$ref/$next_due"
       # the tag points at an empty commit of its own: GitHub refuses the workflow's token a new ref to any commit that
       # carries workflow files (every commit of main does); the sweep reads only the tags' names
       empty=$("${G[@]}" hash-object -t tree -w /dev/null) &&
@@ -1338,7 +1537,7 @@ fi
 # the BATCH_OOM_MAX-th (3) for the same head closes the batch. A new push is a new head: sent again, it counts from 0.
 # (a file not checked again alone keeps "not checked again alone (...)" before its reason: not counted.)
 OOM_ONLY=0; OOM_STOP=0; OOM_MARK="<!-- batch-oom head=$HEAD_SHA -->"
-if (( ! CREDIT_ONLY && ! TOO_MANY && ! DRY_RUN && ! SWEEP && ! HEAD_MOVED && ! PUSH_FAILED )) && [[ -z $MERGED ]]; then
+if (( ! CREDIT_ONLY && ! TOO_MANY && ! DRY_RUN && ! SWEEP && ! HEAD_MOVED && ! PUSH_FAILED && ! HEAD_LANDED )) && [[ -z $MERGED ]]; then
   for (( i = 0; i < N; i++ )); do
     case ${VERDICT[$i]:-} in
       accepted) OOM_ONLY=0; break ;;
@@ -1383,14 +1582,24 @@ pending=0; held_any=0
     printf '**Batch #%s**: %d files, more than the %d a batch may hold. Nothing was checked; split it into smaller batches.\n' "$PR" "$N" "$BATCH_MAX"
   else
     n_ok=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted ]] && n_ok=$((n_ok + 1)); done
-    if [[ -n $MERGED ]]; then
+    if [[ -n $MERGED ]] && (( LANDED_UNKNOWN )); then
+      printf '**Batch #%s**: %d files, merged in %s, but which of them landed could not be read here yet. A follow-up comment lists the files merged and the ones to send again.\n\n' "$PR" "$N" "$MERGED"
+    elif [[ -n $MERGED ]]; then
       printf '**Batch #%s**: %d files, %d merged in %s, %d not merged.\n\n' "$PR" "$N" "${#LANDED[@]}" "$MERGED" $(( N - ${#LANDED[@]} ))
+    elif (( HEAD_LANDED == 2 )); then
+      # (r8: on main another way (status 3): said so, never "nothing was merged"; no landing of this batch owes more)
+      printf '**Batch #%s**: %d files; this pull request'"'"'s head is on main, merged another way than by this batch, so this run merged none of its files itself.\n\n' "$PR" "$N"
+    elif (( HEAD_LANDED )); then
+      printf '**Batch #%s**: %d files; this pull request'"'"'s head is on main, but its landing could not be read here yet. A follow-up comment lists the files merged and the ones to send again.\n\n' "$PR" "$N"
     elif (( DRY_RUN )); then
       printf '**Batch #%s (dry run)**: %d files, %d would be merged.\n\n' "$PR" "$N" "$n_ok"
     elif (( HEAD_MOVED )); then
       printf '**Batch #%s**: the pull request changed while it was checked; nothing was merged. A maintainer can run the batch again.\n\n' "$PR"
     elif (( PUSH_FAILED && RESERVE_HELD )); then
       printf '**Batch #%s**: %d files passed, but the site credited one of them at acceptance (a submission received by the site, checked meanwhile) before this batch could land; nothing was merged now. The batch is tried again, without that file.\n\n' "$PR" "$n_ok"
+    elif (( PUSH_FAILED && LANE_UNDECIDED )); then
+      # (r7: the publisher may still land it: never "nothing was merged"; r8: a later landing names the report it owes)
+      printf '**Batch #%s**: %d files passed and were offered to the publisher, which has not decided yet: nothing has landed so far. If they land later, a follow-up comment lists the files merged and the ones to send again; otherwise the batch is tried again.\n\n' "$PR" "$n_ok"
     elif (( PUSH_FAILED )); then
       printf '**Batch #%s**: %d files passed, but GitHub refused the push to main or could not be read; nothing was merged. A maintainer can run the batch again.\n\n' "$PR" "$n_ok"
     elif (( TOO_SLOW )); then
@@ -1403,14 +1612,14 @@ pending=0; held_any=0
     printf '| File | Verdict | Reason |\n|---|---|---|\n'
     for (( i = 0; i < N; i++ )); do
       v=${VERDICT[$i]:-not checked}
-      if [[ -n $MERGED ]] && printf '%s\n' "${LANDED[@]}" | grep -qx "$i"; then
+      if [[ -n $MERGED ]] && (( ! LANDED_UNKNOWN )) && printf '%s\n' "${LANDED[@]}" | grep -qx "$i"; then
         if [[ ${CREDIT[$i]:-} == ok ]]; then v=merged
         elif [[ ${CREDIT[$i]:-} == held* || ${CREDIT[$i]:-} == withheld* ]]; then v="merged, credit ${CREDIT[$i]}"; held_any=1
         else v="merged, credit pending (${CREDIT[$i]:-not sent})"; pending=1; fi
       fi
       printf '| `%s` | %s | %s |\n' "$(md_cell "${PATHS[$i]}")" "$(md_cell "$v")" "$(md_cell "${REASON[$i]:0:300}")"
     done
-    if [[ -n $MERGED ]] && (( ${#LANDED[@]} < N )); then
+    if [[ -n $MERGED ]] && (( ! LANDED_UNKNOWN && ${#LANDED[@]} < N )); then
       printf '\nFiles not merged can be sent again, in a new batch or on their own.\n'
     fi
     if (( held_any )); then
@@ -1429,7 +1638,7 @@ CLOSE_MOVED=0
 if (( HEAD_MOVED )) && [[ -n ${BATCH_MOVED_DIR:-} ]]; then
   mkdir -p "$BATCH_MOVED_DIR"
   moved=$(( $(cat "$BATCH_MOVED_DIR/$PR" 2>/dev/null || echo 0) + 1 )); echo "$moved" > "$BATCH_MOVED_DIR/$PR"
-  if (( moved < 3 )); then log "#$PR changed while it was checked ($moved): tried again later, no comment"; exit 1; fi
+  if (( moved < 3 )); then log "#$PR changed while it was checked ($moved): tried again later, no comment"; (( ! RESUME )) || : > "$BC/resume.done"; exit 1; fi
   CLOSE_MOVED=1
   printf '\nThis batch changed three times while it waited, so it is closed: please send a new batch and do not push to it while it waits.\n' >> "$BC/report.md"
 fi
@@ -1440,7 +1649,7 @@ fi
 FLAG_CLOSE=0
 if [[ -r $BC/pr.json ]] && jq -e '(.body // "") | test("(?i)(^|[^A-Za-z0-9_])close_if_rejected[[:space:]]*=[[:space:]]*true([^A-Za-z0-9_]|$)")' "$BC/pr.json" >/dev/null 2>&1; then
   FLAG_CLOSE=1
-  if (( TOO_MANY || HEAD_MOVED || PUSH_FAILED || CREDIT_ONLY || N == 0 )); then FLAG_CLOSE=0; fi
+  if (( TOO_MANY || HEAD_MOVED || PUSH_FAILED || CREDIT_ONLY || N == 0 || HEAD_LANDED || LANDED_UNKNOWN )); then FLAG_CLOSE=0; fi
   for (( i = 0; i < N; i++ )); do
     if (( ${#LANDED[@]} )) && printf '%s\n' "${LANDED[@]}" | grep -qx "$i"; then continue; fi
     [[ ${VERDICT[$i]} == rejected ]] || FLAG_CLOSE=0
@@ -1449,32 +1658,21 @@ if [[ -r $BC/pr.json ]] && jq -e '(.body // "") | test("(?i)(^|[^A-Za-z0-9_])clo
     printf '\nClosed: this pull request set `close_if_rejected=true`, and nothing left in it can merge (every file was merged or rejected). Send a rejected file again in a new pull request if you fix it.\n' >> "$BC/report.md"
   fi
 fi
-# A timeout or a lost response may follow a successful POST. Give this publication a
-# unique receipt so an older identical report cannot stand in for the missing reply.
-receipt=$(python3 -I -c 'import uuid; print(uuid.uuid4().hex)') || die "cannot identify the report"
-jq -n --rawfile b "$BC/report.md" --arg id "$receipt" '{body: ($b + "\n<!-- batch-report " + $id + " -->")}' \
-  > "$BC/comment.json" || die "cannot prepare the report"
-comments="repos/$REPO/issues/$PR/comments"
-for t in 1 2 3 4; do
-  timeout 60 gh api --include -X POST "$comments" --input "$BC/comment.json" > "$BC/response" 2>/dev/null && break
-  # Only an explicit refusal is safe to retry. Match gh's status line, never text in the body.
-  if [[ $(head -n 1 "$BC/response") =~ ^HTTP/[0-9.]+[[:space:]]+(400|401|403|404|413|422|429)([[:space:]]|$) ]]; then
-    if (( t == 4 )); then echo "::warning::#$PR report refused after $t attempts" >&2; break; fi
-    sleep $(( 10 * t )); continue
-  fi
-  if id=$(timeout 60 gh api --paginate "$comments?per_page=100" 2>/dev/null |
-      jq -r --slurpfile sent "$BC/comment.json" '.[] | select(.user.login == "github-actions[bot]" and
-        (.body | gsub("\r\n"; "\n")) == $sent[0].body) | .id') && [[ $id =~ ^[0-9]+$ ]]; then
-    log "#$PR: found comment $id after a failed POST"
-  else
-    echo "::warning::#$PR report delivery uncertain ($receipt). Check comments before resending." >&2
-  fi
-  break
-done
+# A timeout or a lost response may follow a successful POST: each part of the report carries a unique receipt, so an
+# older identical report cannot stand in for the missing reply (tools/batch_lib.sh post_report). r7: in parts under
+# GitHub's limit, a part whose POST failed and that is not found is posted again. r8: a landed report carries its part
+# manifest (<!-- batch-landed <head> <landing> <M> part k/n <hash> -->), which confirms the report its landing owes;
+# the parts go in order and the first that fails stops it. A report that says less than the landing (LANDED_UNKNOWN,
+# HEAD_LANDED) carries none: the sweep posts the whole one from the landing.
+landed_head=""; [[ -n $MERGED ]] && (( ! LANDED_UNKNOWN && ! CREDIT_ONLY )) && landed_head=$HEAD_SHA
+if ! post_report "$REPO" "$PR" "$BC/report.md" "$BC" "$landed_head" "${landed_head:+$MERGED}" && [[ -n $landed_head ]]; then
+  echo "::warning::#$PR: its report was not posted whole: the sweep posts it from its landing" >&2
+fi
+(( ! RESUME )) || : > "$BC/resume.done"
 # Closed only when every file was turned away for a reason of its own: never after a refused push, a moved head, or a
 # checker fault, which a maintainer can retry. TOO_SLOW (above) deliberately overrides the fault rule: its faults are
 # files the run had no time for, and checking it again would take a shard's run again and again.
-if (( CLOSE_MOVED || FLAG_CLOSE )) || [[ -z $MERGED && $CREDIT_ONLY == 0 && $HEAD_MOVED == 0 && $PUSH_FAILED == 0 ]]; then
+if (( CLOSE_MOVED || FLAG_CLOSE )) || [[ -z $MERGED && $CREDIT_ONLY == 0 && $HEAD_MOVED == 0 && $PUSH_FAILED == 0 && $HEAD_LANDED == 0 ]]; then
   # (defer: the checker could not read main, tools/batch_check.sh prepare: as a fault, tried again)
   faults=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == fault || ${VERDICT[$i]} == defer ]] && faults=1; done
   if (( ! faults || CLOSE_MOVED || TOO_SLOW || FLAG_CLOSE )); then   # (OOM_STOP: closed before its report, oom_close)

@@ -33,6 +33,8 @@ if [[ \$args == *" -X PATCH "* ]]; then echo closed >> "$fx/closed"; echo '{}'; 
 if [[ \$args == *"search/issues"* ]]; then cat "$fx/search.txt" 2>/dev/null || echo 7; exit 0; fi
 if [[ \$args == *"repos/o/r/pulls/7 "* ]]; then cat "$fx/pr.json"; exit 0; fi
 if [[ \$args == *"repos/o/r/pulls/8 "* ]]; then cat "$fx/pr8.json"; exit 0; fi
+# (r7, r8: the comments, read by the report sweep, page by page: none)
+if [[ \$args == *"repos/o/r/issues/"*"/comments?"* ]]; then echo '[]'; exit 0; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 chmod +x "$fx/bin/gh"
@@ -139,7 +141,7 @@ EOF
   [[ -z ${PARTIAL:-} ]] || git -C "$fx/ws" config remote.origin.uploadpack "$fx/upload-pack"
   git -C "$fx/ws" checkout -q main
   mkdir -p "$fx/repo/.github" "$fx/repo/tools"
-  cp "$here/tools/batch_pr.sh" "$here/tools/batch_lib.sh" "$here/tools/gh_get.sh" "$here/tools/writer_admission.py" "$fx/repo/tools/"
+  cp "$here/tools/batch_pr.sh" "$here/tools/batch_lib.sh" "$here/tools/gh_get.sh" "$here/tools/credit_retries.py" "$here/tools/writer_admission.py" "$fx/repo/tools/"
 }
 run() { WS="$fx/ws" BC="$fx/bc" LANES=2 bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err"; }
 export PUB="$fx/pub" PUB_ORIGIN="$fx/origin.git" PUBLISHER_CLI="python3 -I $here/tests/publisher_stub.py" LANE_WAIT_SLICE=1
@@ -204,8 +206,33 @@ setup; lanes "$ON"
 rc=0; BATCH_LANE_WAIT=2 run || rc=$?
 [[ $rc == 1 ]] || fail "P3: left open is exit 1, as a refused push: rc $rc"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" && ! -e $fx/closed ]] || fail "P3: merged or closed"
-grep -q '#7: offered, not merged within 2s: left open' "$fx/err" && grep -qF 'nothing was merged' <<< "$(body)" || fail "P3: $(grep '#7' "$fx/err") / $(body)"
+# (r7, Codex/Neon B2: the publisher may still land it: the report never says "nothing was merged")
+grep -q '#7: offered, not merged within 2s: left open' "$fx/err" && grep -qF 'offered to the publisher, which has not decided yet' <<< "$(body)" &&
+  ! grep -qF 'nothing was merged' <<< "$(body)" || fail "P3: $(grep '#7' "$fx/err") / $(body)"
 [[ ! -s $fx/credits.log ]] || fail "P3: credited"
+# P3b (r7, Codex/Neon B2; r8). The publisher lands the row after the run stopped waiting: the head is sealed as merged,
+# and the run's report said nothing had landed. r8: nothing was written before the offer (no ref, no push: the
+# obligation is the landing's own "Unlanded:" line, carried by the row's message); the sweep derives the report from
+# the landing (the files merged, the others, "send again"), and a second sweep posts nothing.
+[[ -z $(git --git-dir="$fx/origin.git" for-each-ref refs/tags/batch-credit/notify refs/tags/batch-credit/notified) ]] ||
+  fail "P3b: a report record ref was written"
+echo publish > "$PUB/answers"; WS="$fx/ws" $PUBLISHER_CLI wait batch 7 "$head" 5 > /dev/null || fail "P3b: the late landing"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ $(git --git-dir="$fx/origin.git" rev-parse "$tip^2") == "$head" ]] || fail "P3b: not landed by the publisher"
+want=$(printf '%s\0' README.md proofs/orphan.lean statements/bad.lean statements/old.lean | (source "$here/tools/batch_lib.sh"; report_py digest))
+# (r9: with the merge base the check listed the head's files from)
+mb=$(git --git-dir="$fx/origin.git" merge-base "$tip^1" "$head")
+git --git-dir="$fx/origin.git" log -1 --format=%B "$tip" | grep -qxF "Unlanded: #7 $head $want $mb" ||
+  fail "P3b: the landing names the report it owes: $(git --git-dir="$fx/origin.git" log -1 --format=%B "$tip" | tail -3) / $want"
+rm -f "$fx/comment.json"
+WS="$fx/ws" BC="$fx/bc.sweep" BATCH_NOTIFY_GRACE=0 bash "$fx/repo/tools/batch_pr.sh" --sweep > "$fx/out" 2> "$fx/err" || fail "P3b: sweep: $(tail -5 "$fx/err")"
+for want in "3 merged in $tip" '`proofs/s2.lean` | merged |' '`proofs/orphan.lean` | not merged | not in this landing' 'Files not merged can be sent again' \
+            "<!-- batch-landed $head $tip "; do
+  grep -qF -- "$want" <<< "$(body)" || fail "P3b: the sweep's report lacks $want: $(body) $(tail -3 "$fx/err")"
+done
+rm -f "$fx/comment.json"
+WS="$fx/ws" BC="$fx/bc.sweep" BATCH_NOTIFY_GRACE=0 bash "$fx/repo/tools/batch_pr.sh" --sweep > "$fx/out" 2> "$fx/err" || fail "P3b: sweep 2"
+[[ ! -e $fx/comment.json ]] || fail "P3b: the second sweep posted again: $(body)"
 
 # P4. The offer refused (admission closed): not waited for, left open.
 setup; lanes "$ON"; echo closed > "$PUB/offer_answer"
@@ -233,6 +260,11 @@ PATH="$fx/gitshim:$PATH" WS="$fx/ws" BC="$fx/bc" LANES=2 bash "$fx/repo/tools/ba
 tip=$(git --git-dir="$fx/origin.git" rev-parse main)
 [[ $(wc -l < "$PUB/offers.log") == 1 && $(git --git-dir="$fx/origin.git" log -1 --format=%P "$tip") == "$main0 $head" ]] || fail "P5: $(cat "$PUB/offers.log") $(tail -5 "$fx/err")"
 grep -qx "MERGED=$tip" "$fx/bc.7/land.sh" && grep -q 'publisher lanes: 1 batches offered' "$fx/err" || fail "P5: land.sh: $(cat "$fx/bc.7/land.sh" 2>/dev/null)"
+# (r8: the member's land.try.sh keeps PATHS, STATUS, KIND and N, which lane_landed_from sets from the landing: the resume
+# sources them, so the STATUS the landing gave each file (r7's fix) survives into its credit and report)
+for v in PATHS STATUS KIND; do grep -q "^declare -a $v=" "$fx/bc.7/land.sh" || fail "P5: land.sh lacks $v: $(cat "$fx/bc.7/land.sh")"; done
+grep -qx 'N=7' "$fx/bc.7/land.sh" || fail "P5: land.sh N: $(grep '^N=' "$fx/bc.7/land.sh")"
+(source "$fx/bc.7/land.sh"; [[ ${#PATHS[@]} == "$N" && ${#STATUS[@]} == "$N" && ${#KIND[@]} == "$N" ]]) || fail "P5: land.sh arrays"
 grep -qF "7 proofs/s2.lean https://github.com/o/r/pull/7#proofs/s2.lean $tip" "$fx/credits.log" && grep -qF '3 merged in' <<< "$(body)" || fail "P5: credit / comment"
 # a member the publisher does not decide in time: left open (PUSH_FAILED), nothing merged
 setup; lanes "$ON"

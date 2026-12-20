@@ -31,9 +31,10 @@ def token():
     url = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL")
     if not url:
         return ""
-    result = subprocess.run(["curl", "-fsS", "-m", "30", "-H",
+    seconds = seconds_left(30)   # (r10: within the caller's deadline too)
+    result = subprocess.run(["curl", "-fsS", "-m", str(seconds), "-H",
                              "Authorization: bearer " + os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN", ""),
-                             url + "&audience=lefttosolve.com"], capture_output=True, check=True, timeout=35)
+                             url + "&audience=lefttosolve.com"], capture_output=True, check=True, timeout=seconds + 5)
     return json.loads(result.stdout).get("value", "")
 
 
@@ -161,9 +162,30 @@ def submit(entries, send=post, single=post_single):
     return list(iter_submit(entries, send, single))
 
 
+def deadline_from_env():
+    """r10 (Codex/Neon 4): the caller's CREDIT_DEADLINE (epoch seconds: tools/credit_retries.py child_run, the sweep's
+    children, tools/writer_credit.py) as DEADLINE, so that no call starts that could not end by it. Unset or malformed:
+    no deadline, as before."""
+    value = os.environ.get("CREDIT_DEADLINE", "")
+    if value.isdigit() and len(value) <= 12:
+        return time.monotonic() + (int(value) - time.time())
+    return None
+
+
 def main():
+    global DEADLINE
     if os.environ.get("OMA_CREDIT_BATCH") != "1":
         raise SystemExit("batch credit requires OMA_CREDIT_BATCH=1")
+    if DEADLINE is not None:
+        return run_main()
+    DEADLINE = deadline_from_env()
+    try:
+        return run_main()
+    finally:
+        DEADLINE = None   # (an in-process caller, a test, keeps its own)
+
+
+def run_main():
     mode = sys.argv[1]
     if mode == "single":
         answers = submit([{"id": "0", "item": json.loads(Path(sys.argv[2]).read_text())}])

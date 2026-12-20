@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -16,6 +17,12 @@ def module(name):
     return loaded
 batch = module("credit_batch")
 retry = module("credit_retries")
+
+def capped(run):
+    """r10: credit_retries.child_run goes through run_capped(command, seconds, **options) (a session of its own, killed
+    whole): the mocks written for subprocess.run(command, timeout=seconds, **options) see the same call."""
+    return lambda command, seconds, **options: run(command, timeout=seconds, **options)
+
 
 class Transport(unittest.TestCase):
     def test_10400_rows_chunked_30_and_correlated_by_index(self):
@@ -146,6 +153,7 @@ class Transport(unittest.TestCase):
 
                 with mock.patch.dict(os.environ, {"OMA_CREDIT_BATCH": "1", "CREDIT_RETRY_FILE": str(inbox)}), \
                         mock.patch.object(retry.subprocess, "run", side_effect=run), \
+                    mock.patch.object(retry, "run_capped", side_effect=capped(run)), \
                         mock.patch.object(batch, "token", return_value="fixture-token"):
                     waiting = retry.pending(root)
                     self.assertEqual(list(waiting), [b"2", b"1"])
@@ -232,7 +240,8 @@ class Transport(unittest.TestCase):
                     Path(env["CREDIT_PREPARE"]).write_text(json.dumps({"pr": int(args[2])}))
                 return subprocess.CompletedProcess(args, 0, stdout=b'{"prepared":true}')
             with mock.patch.dict(os.environ, {"OMA_CREDIT_BATCH": "1", "CREDIT_RETRY_FILE": str(inbox)}), \
-                    mock.patch.object(retry.subprocess, "run", side_effect=run):
+                    mock.patch.object(retry.subprocess, "run", side_effect=run), \
+                    mock.patch.object(retry, "run_capped", side_effect=capped(run)):
                 retry.retry(root, waiting)
                 self.assertEqual(set(retry.pending(root)), {b"3", record})
             self.assertEqual((root / "credit_attempts.log").read_bytes().count(b"try "), 4)
@@ -246,7 +255,8 @@ class Transport(unittest.TestCase):
                 Path(kw["env"]["CREDIT_PREPARE"]).write_text('{"pr":1}')
                 return subprocess.CompletedProcess(args, 0, stdout=b'{"prepared":true}')
             with mock.patch.dict(os.environ, OMA_CREDIT_BATCH="1"), \
-                    mock.patch.object(retry.subprocess, "run", side_effect=run):
+                    mock.patch.object(retry.subprocess, "run", side_effect=run), \
+                    mock.patch.object(retry, "run_capped", side_effect=capped(run)):
                 with self.assertRaises(KeyboardInterrupt):
                     retry.retry(root, {b"1": 0})
             self.assertEqual((root / "credit_attempts.log").read_bytes(), b"try 1\n")
@@ -266,11 +276,37 @@ class Transport(unittest.TestCase):
                     Path(kw["env"]["CREDIT_PREPARE"]).write_text(json.dumps({"pr": int(args[2])}))
                 return subprocess.CompletedProcess(args, 0, stdout=b'{"prepared":true}')
             with mock.patch.dict(os.environ, OMA_CREDIT_BATCH="1"), \
-                    mock.patch.object(retry.subprocess, "run", side_effect=run):
+                    mock.patch.object(retry.subprocess, "run", side_effect=run), \
+                    mock.patch.object(retry, "run_capped", side_effect=capped(run)):
                 with self.assertRaises(KeyboardInterrupt):
                     retry.retry(root, {str(i).encode(): 0 for i in range(1, 101)})
             self.assertEqual(batches, [10, 10])
             self.assertEqual((root / "credit_attempts.log").read_bytes().count(b"done "), 10)
+
+
+class CallerDeadline(unittest.TestCase):
+    def test_send_reads_the_callers_credit_deadline(self):
+        """r10 (Codex/Neon 4): `credit_batch.py send` takes its caller's CREDIT_DEADLINE (credit_retries child_run, the
+        sweep's children): with less time left than a chunk call needs, nothing is sent and every item stays owed
+        (batch_unsent). r9 ignored it: the chunk was sent (here, to no server: batch_unconfirmed)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            source, output, calls = Path(tmp) / "in.jsonl", Path(tmp) / "out.jsonl", Path(tmp) / "calls"
+            source.write_text("".join(json.dumps({"id": str(i), "item": {"pr": i}}) + "\n" for i in range(3)))
+            (Path(tmp) / "curl").write_text(f'#!/bin/sh\necho curl >> "{calls}"\nexit 7\n')
+            (Path(tmp) / "curl").chmod(0o755)
+            env = {**os.environ, "OMA_CREDIT_BATCH": "1", "PATH": f"{tmp}:{os.environ['PATH']}",
+                   "OMA_SITE": "http://127.0.0.1:9"}
+            env.pop("CREDIT_BATCH_OIDC", None); env.pop("SITE_OIDC", None); env.pop("ACTIONS_ID_TOKEN_REQUEST_URL", None)
+            for deadline, error, sent in ((str(int(time.time()) + 3), "batch_unsent", False),
+                                          ("", "batch_unconfirmed", True)):
+                with self.subTest(deadline=deadline):
+                    calls.unlink(missing_ok=True)
+                    subprocess.run(["python3", "-I", ROOT / "tools/credit_batch.py", "send", source, output],
+                                   env={**env, "CREDIT_DEADLINE": deadline}, check=True, timeout=60)
+                    answers = [json.loads(line) for line in output.read_text().splitlines()]
+                    self.assertEqual([a["state"] for a in answers], ["owed"] * 3)
+                    self.assertEqual({a["body"].get("error") for a in answers}, {error})
+                    self.assertEqual(calls.exists(), sent)
 
 
 class ShellIntegration(unittest.TestCase):

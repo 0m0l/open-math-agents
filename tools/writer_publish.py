@@ -477,6 +477,46 @@ def _pr_plan(repo, tips, tip, receipt, merged):
 
 
 PUBLISHED = re.compile(r"(statements|reductions)/[A-Za-z0-9_.'-]+\.lean")
+SEAL_SUBJECT = re.compile(r'\[seal\] [0-9]+ pull requests landed in [0-9a-f]{40}')
+# r10: a [land] commit's subject (landing_message), to read a reconciled plan's landing back from main (_recover)
+LAND_SUBJECT = re.compile(r'\[land\] [0-9]+ files \(.*')
+PUBLISHER_EMAIL = '41898282+github-actions[bot]@users.noreply.github.com'
+
+
+def recovered_landing(repo, plan):
+    """r10 (Codex/Neon, r8's item 7 still open): the landing a plan reconciled by _recover pushed, read back from main:
+    the store's plan (028's attempt row) keeps no "landing", but main does. Between main_before and main_after (first
+    parent) exactly one [land] commit S by the publisher, then its seals ("[seal] N pull requests landed in <S>", by
+    the publisher): {"commit": S, "seals": [...]}. None for a chain plan (no [land] commit), or when the range cannot
+    be read here even after one fetch of main (then it is not counted, as r8, and said so)."""
+    if isinstance(plan.get('landing'), dict):
+        return plan['landing']
+    before, after = plan.get('main_before'), plan.get('main_after')
+    if not (OID.fullmatch(before or '') and OID.fullmatch(after or '')) or before == after:
+        return None
+    for fetch in (False, True):
+        try:
+            if fetch:
+                fetch_refs(repo, [MAIN], depth=FIRST_DEPTH, timeout=25)
+            git(repo, 'merge-base', '--is-ancestor', before, after)
+            lines = git(repo, 'log', '--first-parent', '--format=%H %P%x09%ae%x09%ce%x09%s', f'{before}..{after}').splitlines()
+            break
+        except (OSError, subprocess.SubprocessError):
+            if fetch:
+                return False
+    commits = []
+    for line in lines:
+        head, _, rest = line.partition('\t')
+        oids, (author, committer, subject) = head.split(), (rest.split('\t', 2) + ['', '', ''])[:3]
+        commits.append((oids[0], oids[1:], author == committer == PUBLISHER_EMAIL, subject))
+    if not commits or commits[-1][1][:1] != [before]:
+        return False
+    lands = [oid for oid, _, bot, subject in commits if bot and LAND_SUBJECT.fullmatch(subject)]
+    if len(lands) != 1:
+        return None
+    seals = [oid for oid, _, bot, subject in commits
+             if bot and SEAL_SUBJECT.fullmatch(subject) and subject.endswith(f' landed in {lands[0]}')]
+    return {'commit': lands[0], 'seals': seals}
 
 
 def record_publications(root, repo, plan, now=None):
@@ -487,12 +527,22 @@ def record_publications(root, repo, plan, now=None):
     The merges are the plan's own commits (built in this repository); a path is the one its merge changed against its
     first parent. Returns the lines written; any failure returns None and must not stop the settle."""
     published = []
-    for merge in dict.fromkeys(member.get('merge') for member in plan['members']):
+    merges = list(dict.fromkeys(member.get('merge') for member in plan['members']))
+    for merge in merges:
         if not OID.fullmatch(merge or ''):
             return None
         changed = git(repo, 'diff-tree', '-r', '-z', '--no-renames', '--name-only', '--diff-filter=AM',
                       f'{merge}^1', merge)
         published.extend((merge, path) for path in changed.split('\0') if PUBLISHED.fullmatch(path))
+    # (.github/landing-batch: every member's merge is S, and main_after is S's last seal. GitHub names a seal as a
+    # sealed pull request's merge commit (verdict_one.sh prerequisite_reached reads it), so each path S landed is
+    # recorded under every seal of S too: the same landing, the same time)
+    if published and len(merges) == 1 and OID.fullmatch(plan.get('main_after') or '') and plan['main_after'] != merges[0]:
+        seals = [line.split(' ', 1)[0] for line in git(
+            repo, 'log', '--first-parent', '--format=%H %s', f"{merges[0]}..{plan['main_after']}").splitlines()
+            if SEAL_SUBJECT.fullmatch(line.split(' ', 1)[-1]) and line.endswith(f' landed in {merges[0]}')]
+        landed = [path for _, path in published]
+        published.extend((seal, path) for seal in seals for path in landed)
     if not published:
         return []
     fd = os.open(Path(root) / 'publications.tsv', os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o666)
@@ -1497,6 +1547,12 @@ LEGACY_MEMBERS = 500      # The members of a plan up to CHAIN_WIDTH (035's stage
 PUSH_KILL_MAX = 300       # MERGER_PUSH_KILL's own maximum; 035 release_fenced holds a sole attempt >= 310 s.
 TURN_BYTES = 40_000_000   # C1e default per-turn cap on new blob bytes (1,500 [site] files are about 84 MB).
 GUARD_READS = 8           # C1e: GraphQL eligibility reads sent together under the main lock (1: one after another).
+# Server-side batching step 3 (.github/landing-batch): a turn lands as ONE single-parent content commit S, then seals
+# (tree(S), parents [previous, up to SEAL_PARENTS pull request heads]) so GitHub marks those pull requests merged.
+LANDING_CONTROL = '.github/landing-batch'
+TURN_BYTES_LANDING = 80_000_000   # The per-turn byte cap while turns land as one commit (one new tree, not a chain).
+SEAL_PARENTS = 64         # Pull request heads per seal: 65 parents (a 64-head seal push was canaried: all merged).
+LANDING_SCHEMA = 1        # schema_version ('038', >= this): stage() takes a landing plan.
 
 
 def member_cap(width):
@@ -1515,9 +1571,10 @@ def _knob(name, default):
     return int(value) if re.fullmatch(r'[0-9]{1,12}', value) else default
 
 
-def turn_bytes():
-    """OMA_PUBLISHER_TURN_BYTES: new blob bytes per turn (default TURN_BYTES; 0: no cap)."""
-    return _knob('OMA_PUBLISHER_TURN_BYTES', TURN_BYTES)
+def turn_bytes(landing=False):
+    """OMA_PUBLISHER_TURN_BYTES: new blob bytes per turn (default TURN_BYTES; 0: no cap). landing: the turn lands as
+    one content commit (.github/landing-batch use): default TURN_BYTES_LANDING."""
+    return _knob('OMA_PUBLISHER_TURN_BYTES', TURN_BYTES_LANDING if landing else TURN_BYTES)
 
 
 def guard_reads():
@@ -1840,7 +1897,13 @@ def frontier(limit=LEGACY_MEMBERS, lanes=None):
 # settle-items`); the publisher never calls /api/queue.
 BOT = ('-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com')
 BATCH_SUBJECT = re.compile(r'\[batch\] ([1-9][0-9]*) files? from @\S+ \(#([1-9][0-9]*)\)')
+BATCH_AUTHOR = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,38}(\[bot\])?')   # (tools/writer_admission.py landing_fields)
 RECEIPT_LINE = re.compile(r'Receipt: ([0-9]+) (\S+) \S+( [0-9a-f]{64})?')
+# r8 (tools/batch_pr.sh batch_commit): a [batch] row's "Unlanded: #<PR> <head> <count> <sha256>" line names the report its
+# landing owes (the head's files not in it); S carries it for each [batch] row whose line names that row's own pull
+# request and head (tools/batch_lib.sh notify_sweep reads it there); any other such line is dropped, never copied.
+# r9: an optional 5th field, the merge base the check listed the head's files from (the 4-field r8 line is still copied).
+UNLANDED_LINE = re.compile(r'Unlanded: #([1-9][0-9]*) ([0-9a-f]{40}) [0-9]{1,6} [0-9a-f]{64}( [0-9a-f]{40})?')
 SUBMITTED_LINE = re.compile(r'Submitted-by: [^\n]{1,300}')
 # The land audit (tools/land_audit.py): a [site] file the checking server's accept lands with no stock check is named on
 # its landing's "Land-audit: leanfast <path> <env commit>" line (tools/site_batch.sh message(), kept per file by
@@ -1899,8 +1962,13 @@ def lane_problem(row):
     if row['lane'] == 'batch':
         subject = BATCH_SUBJECT.fullmatch(lines[0]) if lines else None
         parents = row.get('parents') or []
+        # (r6: landing.author is the [batch] row's File: lines' "@<author>" (land_message): a GitHub login, the one its
+        # subject names; missing or malformed, the row is refused, never landed with "-" or a broken File: line)
+        author = landing.get('author')
         if (not subject or subject[2] != row.get('ref_key') or int(subject[1]) != len(files)
-                or parents[:1] != [row['head']] or landing['objects_ref'] != f"refs/pull/{row['ref_key']}/head"):
+                or parents[:1] != [row['head']] or landing['objects_ref'] != f"refs/pull/{row['ref_key']}/head"
+                or not isinstance(author, str) or not BATCH_AUTHOR.fullmatch(author)
+                or lines[0].split(' from @', 1)[1].rsplit(' (#', 1)[0] != author):
             return 'invalid'
     else:
         receipts = [RECEIPT_LINE.fullmatch(line) for line in lines if line.startswith('Receipt: ')]
@@ -2042,6 +2110,156 @@ def lane_commit(repo, parent, files, message, second=None):
                 or status != ('A' if item['mode'] == 'new' else 'M')):
             raise ValueError('lane commit differs from its files')
     return commit
+
+
+# --- Server-side batching step 3: one-commit landings + PR seals (.github/landing-batch) ------------------------------
+# Off (absent, "off", expired, malformed): the chain path above, unchanged. "shadow <expiry>": exactly the off path (the
+# chain plan object itself is staged and pushed); beside it, and never able to change it, the landing is built from the
+# same members in this repository (unreferenced objects only), its tree compared with the chain's and logged. "use
+# <expiry>" (with migration 038, schema_version ('038', >= LANDING_SCHEMA); a store that answers it has none: shadow; a
+# store that does not answer: no push this turn): the members the chain path accepted (every check ran on it:
+# group_commits' rules for PR rows, lane_rows / landed_problems for [batch] and [site] rows) land as ONE single-parent
+# commit S on main: tree = main + every file, message "[land] N files (...)" with one "File:" line per file and the
+# [batch]/[site] rows' Receipt: / Land-audit: / Submitted-by: lines, then the Published-by line. Then the seals: tree =
+# tree(S) exactly, parents [previous, up to SEAL_PARENTS pull request heads], one parent per distinct head of the plan's
+# PR and [batch] members: exactly the heads the chain makes second parents (a PR row's merge, a [batch] commit), so
+# GitHub sees after the push what it sees after the chain's, in the same push as S. Nothing else decides a seal (no
+# store read, no other turn): a pull request is never landed in one push and sealed in another. If S or a seal cannot be
+# built, or S's tree is not the chain tip's, the turn pushes nothing (the members stay undecided for the next turn): the
+# chain is never pushed instead under use. The journal is ONE lane receipt (version 2: no PR credit request; the
+# store's credit queue is the record) naming S and the seals. stage() (038) checks the plan's heads under its lock.
+LANDING_LINE = re.compile(rb'(use|shadow) ([1-9][0-9]{9})')
+
+
+def landing_batch_mode(root):
+    """'use' or 'shadow' while root/base/.github/landing-batch's first line is exactly "use <expiry>" or "shadow
+    <expiry>" (single spaces, a 10-digit unix time in the future); None otherwise (absent, off, expired, malformed: the
+    chain path)."""
+    try:
+        first = (Path(root) / 'base' / LANDING_CONTROL).read_bytes().split(b'\n', 1)[0]
+    except OSError:
+        return None
+    line = LANDING_LINE.fullmatch(first)
+    if line and int(line[2]) > time.time():
+        return line[1].decode()
+    return None
+
+
+def landing_store_ready():
+    """Migration 038 is applied (stage() takes a landing plan): True or False as the store answers; None when it does
+    not answer (under use: no push this turn, never the chain)."""
+    try:
+        answer = store("SELECT coalesce(max(revision), 0) FROM merger_handoff.schema_version WHERE migration = '038';")
+        return int(answer) >= LANDING_SCHEMA
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+        return None
+
+
+def land_files(row):
+    """The files a member lands: a PR row its one file, a [batch] or [site] row its files."""
+    if row.get('lane', 'pr') == 'pr':
+        return [dict(path=row['path'], blob=row['blob'], mode=row['mode'])]
+    return row['files']
+
+
+def land_number(row):
+    """The pull request a PR or [batch] member belongs to; None for a [site] member."""
+    lane = row.get('lane', 'pr')
+    return row['pr'] if lane == 'pr' else int(row['ref_key']) if lane == 'batch' else None
+
+
+def land_message(rows, audit=None):
+    """S's message (before the Published-by line, landing_message): "[land] N files (claims ...)" when [site] rows land
+    (the lanes' sweeps find their receipts' landing by it), else "(rows <first>..<last>)"; one "File: <row id> <path>
+    <blob> <@author or -> <pr#N | site#<receipt>>" line per file (a [batch] row's author, "-" for a PR row: the lanes
+    read only "@" lines as theirs); the rows' Receipt: lines, then Land-audit: lines (a PR row's from audit, {(pr,
+    head): env}, as the chain names it), then the sorted unique Submitted-by: lines, then (r8) each [batch] row's own
+    Unlanded: line (UNLANDED_LINE)."""
+    audit = audit or {}
+    trailers, receipts, audited, submitted, unlanded = [], [], [], set(), []
+    for row in rows:
+        lane = row.get('lane', 'pr')
+        lines = (row.get('landing') or {}).get('message', '').splitlines() if lane != 'pr' else []
+        by_path = {m[2]: m for m in map(RECEIPT_LINE.fullmatch, lines) if m}
+        for item in land_files(row):
+            if lane == 'site':
+                receipt = by_path.get(item['path'])
+                author = f'@{receipt.group(0).split()[3]}' if receipt else '-'
+                origin = f'site#{receipt[1]}' if receipt else f"site#{row['ref_key']}"
+            else:
+                # (a [batch] row's author is checked by lane_problem: r6)
+                author = f"@{row['landing']['author']}" if lane == 'batch' else '-'
+                origin = f'pr#{land_number(row)}'
+            trailers.append(f"File: {row['id']} {item['path']} {item['blob']} {author} {origin}")
+        if lane == 'pr' and (row['pr'], row['head']) in audit:
+            env = audit[row['pr'], row['head']]
+            audited.append(f"Land-audit: leanfast {row['path']}" + (f' {env}' if env else ''))
+        for line in lines:
+            if line.startswith('Receipt: '):
+                receipts.append(line)
+            elif line.startswith('Land-audit: '):
+                audited.append(line)
+            elif line.startswith('Submitted-by: '):
+                submitted.add(line)
+            elif lane == 'batch' and (m := UNLANDED_LINE.fullmatch(line)) and m[1] == str(row['ref_key']) \
+                    and m[2] == row['head'] and line not in unlanded:
+                unlanded.append(line)
+    claims = list(dict.fromkeys(row['landing']['claim'] for row in rows if row.get('lane') == 'site'))
+    if claims:
+        named = f'claim {claims[0]}' if len(claims) == 1 else 'claims ' + ' '.join(claims)
+    else:
+        named = f"rows {min(row['id'] for row in rows)}..{max(row['id'] for row in rows)}"
+    return (f'[land] {len(trailers)} files ({named})\n\n'
+            + ''.join(f'{line}\n' for line in trailers + receipts + audited + sorted(submitted) + unlanded))
+
+
+def land_heads(rows):
+    """[(pr, head)] of the PR and [batch] members, in plan order, each pair once: the chain's second parents."""
+    return list(dict.fromkeys((land_number(row), row['head']) for row in rows if land_number(row) is not None))
+
+
+def seal_commits(repo, landing, heads):
+    """The seals after S (landing): [(seal, [(pr, head), ...]), ...], each with S's tree exactly and parents [previous,
+    up to SEAL_PARENTS distinct heads] (a head shared by two pull requests is one parent; both are named on Sealed:
+    lines). heads: land_heads."""
+    tree = git(repo, 'rev-parse', f'{landing}^{{tree}}')
+    distinct = list(dict.fromkeys(head for _, head in heads))
+    seals, previous = [], landing
+    for start in range(0, len(distinct), SEAL_PARENTS):
+        part = distinct[start:start + SEAL_PARENTS]
+        named = [(pr, head) for pr, head in heads if head in part]
+        message = (f'[seal] {len(named)} pull requests landed in {landing}\n\n'
+                   + ''.join(f'Sealed: #{pr} {head}\n' for pr, head in named))
+        parents = [arg for head in part for arg in ('-p', head)]
+        seal = git(repo, *BOT, 'commit-tree', tree, '-p', previous, *parents, '-F', '-', data=message,
+                   timeout=scaled(25, len(part)))
+        # Read it back: S's tree exactly, the previous commit first, then exactly these heads.
+        if git(repo, 'log', '-1', '--format=%T %P', seal).split() != [tree, previous, *part]:
+            raise ValueError('seal differs from its parents')
+        seals.append((seal, named))
+        previous = seal
+    return seals
+
+
+def land_plan(repo, tips, merged, audit=None):
+    """The landing for the members the chain path accepted (merged, in its order): (plan, merged, seals). Every PR and
+    [batch] member's head is sealed in this push (land_heads). Raises when S or a seal cannot be built."""
+    main = tips[MAIN]
+    files = [item for row in merged for item in land_files(row)]
+    landing = lane_commit(repo, main, files, land_message(merged, audit))
+    heads = land_heads(merged)
+    seals = seal_commits(repo, landing, heads)
+    tip = seals[-1][0] if seals else landing
+    lanes = [[row.get('lane', 'pr'), str(land_number(row)) if row.get('lane', 'pr') == 'pr' else row['ref_key'],
+              row['head'], landing] for row in merged]
+    journal = group_receipt.write_lane_receipt(str(repo), main, tip, lanes, tips[JOURNAL],
+                                               seals=[seal for seal, _ in seals], landing=landing)
+    plan = dict(main_before=main, main_after=tip, journal_before=tips[JOURNAL], journal_after=journal,
+                owner_before=tips[OWNER], owner_after=owner_commit(repo, tips[OWNER]),
+                members=[dict(id=row['id'], head=row['head'], merge=landing) for row in merged],
+                landing=dict(commit=landing, seals=[seal for seal, _ in seals],
+                             heads=list(dict.fromkeys(head for _, head in heads))))
+    return plan, merged, seals
 
 
 class TreeCache:
@@ -2741,6 +2959,8 @@ class SolePublisher:
         self.dropped_lane_waits = {}   # wait_key -> wall time this process ended it (not taken back from disk).
         self.lane_waits_read_at = 0.0  # The last store read for the lane waits (expire_lane_waits).
         self.load_fetch_waits()
+        self.landing = None       # This turn's .github/landing-batch mode: None (the chain), 'shadow' or 'use'.
+        self.landing_stats = {}   # Landings, seals, shadow comparisons (publisher-status.json while the switch is set).
 
     def log(self, message):
         print(f'{datetime.now(timezone.utc):%H:%M:%S} sole publisher: {message}', flush=True)
@@ -2931,6 +3151,7 @@ class SolePublisher:
                 and current_plan() is None and landed(self.repo, plan, tips, True)):  # (deep)
             self.owner = tips[OWNER]
             self.log('confirmation reply was lost; the landing is confirmed on main and the journal')
+            self.count_landing(plan)   # (r7: a landing pushed and only recovered here counts too)
             self.settled(plan)
 
     def barrier(self, on):
@@ -2960,12 +3181,16 @@ class SolePublisher:
                 raise
 
     def _recover(self, plan):
+        # (r8: the plan comes from the store (current_plan, 028's attempt row), which keeps no "landing" (038 checks
+        # plan.landing in stage() and stores only the 028 columns). r10: a landing reconciled here is counted in
+        # landing_stats all the same, its landing and seals read back from main (recovered_landing, count_recovered).)
         repo, root = self.repo, self.root
         self.inflight = plan
         self.tips = None
         tips = remote_tips(repo, require_owner=False)
         if reconcile(repo, plan, tips, True):  # (deep: the sole publisher's window)
             self.owner = tips[OWNER]
+            self.count_recovered(plan)
             self.settled(plan)
             return
         if tips[OWNER] in (plan['owner_before'], plan['owner_after']):
@@ -2973,6 +3198,7 @@ class SolePublisher:
                 raise RuntimeError('publisher lost ownership')
             self.owner = fence(repo, tips)
             if reconcile(repo, plan, remote_tips(repo), True):
+                self.count_recovered(plan)
                 self.settled(plan)
                 return
         elif self.owner not in (None, tips[OWNER], plan['owner_before']):
@@ -3640,6 +3866,11 @@ class SolePublisher:
             self.rebuilds += 1
             self.log(f'main moved by another writer ({self.tips[MAIN][:12]} -> {tips[MAIN][:12]}): plan rebuilt')
         self.tips = tips
+        self.landing = self.landing_mode()
+        if self.landing == 'unknown':
+            self.log('landing-batch use: the store did not say whether 038 is applied: nothing is pushed this '
+                     'turn')
+            return
         self.drain_unknown_filing()
         rows = self.land_audit_rows(tips[MAIN], self.prepare(width, refresh=True))
         lanes = self.lanes
@@ -3670,7 +3901,9 @@ class SolePublisher:
             plan, merged = built
             # C1e: the push kill (MERGER_PUSH_KILL, 150 s) for up to BASE_WIDTH commits, linear above, at most
             # PUSH_KILL_MAX (300 s: 035 release_fenced holds a sole attempt >= 310 s, kill + 10 s of the clock stamp).
-            push_kill = turn_kill(kill, len({member['merge'] for member in plan['members']}))
+            # (a landing: one commit S, but every member's files and heads in it: scaled by the members)
+            push_kill = turn_kill(kill, len(plan['members']) if 'landing' in plan
+                                  else len({member['merge'] for member in plan['members']}))
             transport = self.transport or push_transport(self.repo, push_kill)
             started = time.monotonic()
             self.inflight = plan
@@ -3688,6 +3921,7 @@ class SolePublisher:
                 self.pushes.append((len(merged), round(time.monotonic() - started, 1)))
                 self.last_push_at = time.time()
                 self.note_published()
+                self.count_landing(plan)
                 self.status(len(merged))
                 self.settled(plan)
                 return
@@ -4146,7 +4380,7 @@ class SolePublisher:
         - The first unit of the turn always goes, however large: a single row over the cap lands alone (its lane goes
           first once it has waited), never waits forever.
         (rows, batch, site, capped)."""
-        cap = turn_bytes()
+        cap = turn_bytes(getattr(self, 'landing', None) == 'use')
         lanes = {'pr': list(rows), 'batch': list(batch), 'site': list(site)}
         waits = getattr(self, 'cap_waits', None)
         if waits is None:
@@ -4272,7 +4506,7 @@ class SolePublisher:
             lost = lost or bool(returned or failed)
             problems = self.landed_problems(main, plan, merged, recheck=lost)
             if not problems:
-                return plan, merged
+                return self.land(tips, plan, merged)
             for reason, group in problems.items():
                 return_lane(group, reason)
             gone = {row['id'] for group in problems.values() for row in group}
@@ -4283,6 +4517,81 @@ class SolePublisher:
             lost = True
             if not rows and not batch and not site:
                 return None
+
+    def landing_mode(self):
+        """The turn's landing mode: .github/landing-batch. "use" on a store without migration 038 is shadow (logged
+        once); on a store that does not answer, 'unknown': the turn pushes nothing (turn())."""
+        mode = landing_batch_mode(self.root)
+        if mode == 'use':
+            ready = landing_store_ready()
+            if ready is None:
+                return 'unknown'
+            if not ready:
+                if not self.landing_stats.get('store_warned'):
+                    self.log('landing-batch use needs migration 038 (schema_version 038): shadow until it is applied')
+                    self.landing_stats['store_warned'] = True
+                return 'shadow'
+        return mode
+
+    def land(self, tips, plan, merged):
+        """The push for a built and checked chain plan. Off and shadow: the chain plan itself, the very object the
+        chain path built (shadow also builds the landing beside it, compares and logs: nothing it does can change or
+        stop the chain's turn). use: the same members as ONE content commit and its seals (land_plan), or None (no push
+        this turn, the members stay undecided) when the landing cannot be built or its tree is not the chain tip's."""
+        mode = getattr(self, 'landing', None)
+        if mode not in ('shadow', 'use'):
+            return plan, merged
+        stats = self.landing_stats
+        try:
+            landing, members, seals = land_plan(self.repo, tips, merged, self.audit_marks)
+            same = (git(self.repo, 'rev-parse', f"{landing['landing']['commit']}^{{tree}}")
+                    == git(self.repo, 'rev-parse', f"{plan['main_after']}^{{tree}}"))
+            files, sealed = sum(len(land_files(row)) for row in merged), sum(len(heads) for _, heads in seals)
+        except Exception as error:  # noqa: BLE001 (shadow: never the chain's turn; use: no push, never the chain)
+            stats['failed'] = stats.get('failed', 0) + 1
+            self.log(f'landing-batch {mode}: the landing could not be built ({type(error).__name__}): '
+                     + ('the chain is pushed (shadow)' if mode == 'shadow' else 'nothing is pushed this turn'))
+            return (plan, merged) if mode == 'shadow' else None
+        stats['last'] = dict(mode=mode, files=files, seals=len(seals), sealed=sealed, same_tree=same)
+        if mode == 'shadow':
+            key = 'shadow_same' if same else 'shadow_differ'
+            stats[key] = stats.get(key, 0) + 1
+            self.log(f"landing-batch shadow: one commit and {len(seals)} seals ({sealed} pull requests) built beside "
+                     f"the chain, tree {'identical' if same else 'DIFFERENT'}; the chain is pushed")
+            return plan, merged
+        if not same:
+            stats['differ'] = stats.get('differ', 0) + 1
+            self.log('landing-batch: the landing\'s tree is not the chain\'s: nothing is pushed this turn')
+            return None
+        # (r6: landings and seals are counted once the push succeeded (landed), not here: a landing built but not
+        # pushed (the gate, the final read, a refused push) counted before)
+        self.log(f"landing-batch: {stats['last']['files']} files in one commit, {len(seals)} seals ({sealed} pull "
+                 'requests) built')
+        return landing, members
+
+    def count_landing(self, plan):
+        """r6: a pushed plan that was a landing (use) counts one landing and its seals. r7: also one only recovered as
+        landed after a lost confirmation reply (adopt_confirmed). r10: and one _recover reconciles (count_recovered:
+        its landing read back from main, the store's plan having none)."""
+        if not isinstance(plan, dict) or not isinstance(plan.get('landing'), dict):
+            return
+        stats = self.landing_stats
+        stats['landings'] = stats.get('landings', 0) + 1
+        stats['seals'] = stats.get('seals', 0) + len(plan['landing'].get('seals') or [])
+
+    def count_recovered(self, plan):
+        """r10: a plan _recover reconciled counts as the landing it pushed (recovered_landing, from main); one whose
+        landing cannot be read here is not counted, and said (landing_stats['recovered_unread'])."""
+        try:
+            landing = recovered_landing(self.repo, plan)
+        except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+            landing = False
+        if landing is False:
+            stats = self.landing_stats
+            stats['recovered_unread'] = stats.get('recovered_unread', 0) + 1
+            self.log('a reconciled plan\'s landing could not be read from main: not counted in the landing stats')
+        elif landing:
+            self.count_landing(dict(plan, landing=landing))
 
     def landed_problems(self, main, plan, merged, recheck):
         """{reason: [lane rows]} that cannot land in this plan. recheck: members were left out since lane_rows checked
@@ -4462,7 +4771,9 @@ class SolePublisher:
         write(self.root / 'publisher-status.json', json.dumps(dict(
             at=int(time.time()), turns=self.turns, rebuilds=self.rebuilds, last_merges=merged,
             last_push_seconds=self.pushes[-1][1], checks_cached=len(self.checks), lane_merges=self.lane_merges,
-            admission_beats=self.heartbeat.beats, admission_failures=self.heartbeat.failures)) + '\n')
+            admission_beats=self.heartbeat.beats, admission_failures=self.heartbeat.failures,
+            **({'landing_batch': {k: v for k, v in self.landing_stats.items() if k != 'store_warned'}}
+               if getattr(self, 'landing', None) else {}))) + '\n')
 
     def hand_off_credit(self):
         """Credit runs beside the next turn (writer_credit.py claims with skip locked; the dispatcher runs it too)."""

@@ -91,14 +91,27 @@ def write_receipt(repo, main, tip, members, previous):
 LANES = ('batch', 'site')
 
 
-def write_lane_receipt(repo, base, tip, lanes, previous):
+def write_lane_receipt(repo, base, tip, lanes, previous, seals=None, landing=None):
     """Journal the sole publisher's [batch]/[site] commits (PB4), after any PR receipts of the same push. Version 2:
-    [[lane, ref_key, head, commit], ...]. read_receipt gives no PR credit request for it: lanes credit themselves."""
+    [[lane, ref_key, head, commit], ...]. read_receipt gives no PR credit request for it: lanes credit themselves.
+    landing (.github/landing-batch, tools/writer_publish.py land_plan): the turn's ONE content commit S, which every
+    entry names (PR rows too, lane "pr": their credit is the store's queue, as for the sole publisher's chain), and
+    seals, the commits after it (tip the last; S when there is none). Still version 2, so a reader that predates it
+    (a rollback) reads it as it reads every lane receipt: no credit request."""
+    if landing is not None:
+        seals = list(seals or [])
+        if (not OID.fullmatch(landing) or any(not OID.fullmatch(seal) for seal in seals)
+                or (seals[-1] if seals else landing) != tip
+                or any(lane not in LANES + ('pr',) or sha != landing for lane, _, _, sha in lanes)):
+            raise ValueError('invalid landing receipt')
     if (not OID.fullmatch(base) or not OID.fullmatch(tip) or base == tip or not 1 <= len(lanes) <= 10000
-            or any(lane not in LANES or not OID.fullmatch(head) or not OID.fullmatch(sha)
-                   for lane, _, head, sha in lanes) or lanes[-1][3] != tip):
+            or any((lane not in LANES and landing is None) or not OID.fullmatch(head) or not OID.fullmatch(sha)
+                   for lane, _, head, sha in lanes) or (lanes[-1][3] != tip and landing is None)):
         raise ValueError('invalid lane receipt')
-    body = json.dumps(dict(version=2, base=base, tip=tip, lanes=lanes), separators=(',', ':'))
+    fields = dict(version=2, base=base, tip=tip, lanes=lanes)
+    if landing is not None:
+        fields.update(landing=landing, seals=seals)
+    body = json.dumps(fields, separators=(',', ':'))
     blob = git(repo, 'hash-object', '-w', '--stdin', data=body.encode('utf-8')).strip()
     tree = git(repo, 'mktree', data=b'100644 blob ' + blob + b'\tgroup.json\n').decode('ascii').strip()
     parents = ['-p', previous] if previous is not None else []

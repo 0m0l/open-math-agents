@@ -27,7 +27,6 @@ import json
 import os
 from pathlib import Path
 import re
-import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -36,7 +35,7 @@ import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import credit_batch
-from credit_retries import batch_inputs, credit_acknowledged
+from credit_retries import RATE_FLOOR, batch_inputs, credit_acknowledged, kill_session, run_capped, session_members  # noqa: F401
 from writer_admission import OID, literal, persistent, store
 
 # Today's claim, kept exactly while the bulk switch is off.
@@ -238,79 +237,24 @@ def credit_env(row, inputs, work, source=None):
     return env
 
 
-def settle(root, row, inputs):
+def settle(root, row, inputs, deadline=None):
+    """credit.sh for one row (the per-row path). r8: with deadline (time.monotonic()), the row ends by it: credit.sh is
+    cut at the time left (60 s at most) and its own GitHub reads end by it (CREDIT_DEADLINE); none starts within a
+    second of it."""
+    seconds = 60 if deadline is None else min(60, deadline - time.monotonic())
+    if seconds < 1:
+        return False
     with TemporaryDirectory(prefix='writer-credit-', dir=root) as work:
         env = credit_env(row, inputs, work)
+        if deadline is not None:
+            env['CREDIT_DEADLINE'] = str(int(time.time() + seconds))
         try:
-            result = subprocess.run(['bash', root / 'base/tools/credit.sh', str(row['pr'])], cwd=work,
-                                    env=env, capture_output=True, timeout=60)
+            # (r10: in a session of its own, killed whole at its time (run_capped): subprocess.run's timeout killed
+            # credit.sh only, and its git, gh, curl or python read on)
+            result = run_capped(['bash', root / 'base/tools/credit.sh', str(row['pr'])], seconds, cwd=work, env=env)
         except (OSError, subprocess.SubprocessError):
             return False
         return credit_acknowledged(result)
-
-
-def session_members(session):
-    """The live processes of this session (/proc), and their descendants: GNU timeout (credit.sh's `timeout 20 git`,
-    `timeout 40 python3 ledger_entry.py`) moves itself and its command to a process group of its own, which a killpg of
-    the script's group misses, but it stays in the session the script was started in. Children whose parent was killed
-    keep the session too. Empty where there is no /proc."""
-    stats = {}
-    try:
-        entries = os.listdir('/proc')
-    except OSError:
-        return set()
-    for entry in entries:
-        if not entry.isdigit():
-            continue
-        try:
-            fields = Path(f'/proc/{entry}/stat').read_text().rsplit(')', 1)[1].split()
-            stats[int(entry)] = (fields[0], int(fields[1]), int(fields[3]))   # state, parent, session
-        except (OSError, ValueError, IndexError):
-            continue
-    members = {pid for pid, (state, _, sid) in stats.items() if sid == session and state != 'Z'}
-    grew = True
-    while grew:   # (a descendant that started a session of its own is still found through its parent)
-        more = {pid for pid, (state, parent, _) in stats.items()
-                if parent in members and pid not in members and state != 'Z'}
-        members |= more
-        grew = bool(more)
-    return members
-
-
-def kill_session(leader):
-    """SIGKILL the process group and session `leader` heads (start_new_session) and every descendant, until none is
-    left (a process that forked while the first kills went out is found on the next round)."""
-    try:
-        os.killpg(leader, signal.SIGKILL)
-    except OSError:
-        pass
-    for _ in range(10):
-        members = session_members(leader) - {os.getpid()}
-        if not members:
-            return
-        for pid in members:
-            try:
-                os.kill(pid, signal.SIGKILL)
-            except OSError:
-                pass
-
-
-def run_capped(command, seconds, **options):
-    """subprocess.run in its own session, killed whole after `seconds`: a timeout must also stop the curl, gh, git or
-    python a script started (subprocess.run's timeout kills only the script, and its children read on), including the
-    ones GNU timeout put in a process group of their own (round 3: kill_session)."""
-    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                          start_new_session=True, **{k: v for k, v in options.items() if k != 'input'}) as process:
-        try:
-            stdout, stderr = process.communicate(options.get('input'), timeout=seconds)
-        except subprocess.TimeoutExpired:
-            kill_session(process.pid)
-            try:
-                process.communicate(timeout=5)
-            except subprocess.TimeoutExpired:
-                pass   # a child that left the group holds the pipes: give up on its output
-            raise
-    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
 
 
 def prepare(root, row, inputs, deadline=None, source=None):
@@ -423,26 +367,55 @@ def unresolved(root):
     return len(lines)
 
 
-def inputs_for(rows):
+def inputs_for(rows, deadline=None, report=None):
+    """r7: deadline (time.monotonic()) ends every GraphQL read, the seal chains' included; report["throttled"] when
+    GitHub throttled one (credit_retries.batch_inputs): then no further chunk is read."""
     by_number = {str(row['pr']).encode('ascii'): (row['head'], row['merge']) for row in rows}
     numbers = list(by_number)
     if len(numbers) <= INPUT_CHUNK:
-        return batch_inputs(numbers, exact=by_number)
+        return batch_inputs(numbers, exact=by_number, deadline=deadline, report=report)
     inputs = {}
     for start in range(0, len(numbers), INPUT_CHUNK):
+        if report is not None and report.get('throttled'):
+            break
         part = numbers[start:start + INPUT_CHUNK]
-        inputs.update(batch_inputs(part, exact={number: by_number[number] for number in part}))
+        inputs.update(batch_inputs(part, exact={number: by_number[number] for number in part}, deadline=deadline,
+                                   report=report))
     return inputs
 
 
 SOURCE_PATH = re.compile(r"(proofs|statements|reductions)/[A-Za-z0-9_.'-]+\.lean")
 
 
-def merged_sources(rows, inputs):
+# r8: GitHub's own word that it throttles (an HTTP 403 or 429, "rate limit"): the merged files' read then counts as
+# throttled. A read that timed out or failed otherwise is "no answer", as before (credit.sh reads that file itself).
+SOURCE_THROTTLED = re.compile(r'HTTP (403|429)|rate limit', re.I)
+
+
+def throttled_answer(output):
+    """r8: a GraphQL answer (a finished `gh api graphql`) GitHub throttled: HTTP 403 or 429, "rate limit", a
+    RATE_LIMITED error, or fewer than RATE_FLOOR points left."""
+    if output.returncode:
+        return bool(SOURCE_THROTTLED.search((getattr(output, 'stderr', b'') or b'').decode('utf-8', 'replace')
+                                            + ' ' + (output.stdout or b'').decode('utf-8', 'replace')))
+    try:
+        response = json.loads(output.stdout)
+        errors = response.get('errors') if isinstance(response, dict) else None
+        if isinstance(errors, list) and any(isinstance(e, dict) and e.get('type') == 'RATE_LIMITED' for e in errors):
+            return True
+        return response['data']['rateLimit']['remaining'] < RATE_FLOOR
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
+def merged_sources(rows, inputs, deadline=None, report=None):
     """The merged file of each row with GraphQL inputs, read for up to INPUT_CHUNK rows in one GraphQL query (the blob
     at <merge>:<path>): {number: (path, blob id, bytes)}, kept only when the bytes hash to the blob id. Everything else
     (no answer, a binary or truncated blob, a hash that differs) is left out, and credit.sh reads GitHub for it as
-    before. This replaces credit.sh's REST read of the merge commit and ledger_entry.py's raw.githubusercontent read."""
+    before. This replaces credit.sh's REST read of the merge commit and ledger_entry.py's raw.githubusercontent read.
+    r8: a read GitHub throttled (throttled_answer: HTTP 429 or 403, RATE_LIMITED, too few points) is not "no answer":
+    report["throttled"] is set and no further chunk is read (the caller then sends none of the rows to credit.sh's REST
+    reads)."""
     repo = os.environ.get('REPO', '')
     wanted = []
     for row in rows:
@@ -465,9 +438,20 @@ def merged_sources(rows, inputs):
                  + '){ rateLimit{remaining} repository(owner:$owner,name:$name){ nameWithOwner '
                  + ' '.join(f's{i}:object(expression:$e{i}){{ ... on Blob {{ oid text isBinary isTruncated }} }}'
                             for i in range(len(part))) + ' }}')
+        # (r7: within the reads' deadline, as the inputs' reads)
+        seconds = GRAPHQL_SECONDS if deadline is None else min(GRAPHQL_SECONDS, deadline - time.monotonic())
+        if seconds < 1:
+            break
         try:
-            output = run_capped(['bash', '-c', 'gh api graphql --input -'], GRAPHQL_SECONDS,
+            output = run_capped(['bash', '-c', 'gh api graphql --input -'], seconds,
                                 input=json.dumps({'query': query, 'variables': variables}).encode())
+        except (OSError, ValueError, subprocess.SubprocessError):
+            continue
+        if throttled_answer(output):
+            if isinstance(report, dict):
+                report['throttled'] = True
+            break
+        try:
             if output.returncode:
                 continue
             response = json.loads(output.stdout)
@@ -514,6 +498,7 @@ class Pass:
         self.inputs, self.sources = {}, {}
         self.read = 0            # rows of the claim read from GitHub (round 8: read_inputs)
         self.used = [0]          # REST fallbacks so far (bounded)
+        self.throttled = False   # r7: a GraphQL read of this pass was throttled: no REST fallback
         self.memo = {}           # credit_batch's server switch, kept across chunks (and passes: MODE_FILE)
         self.carried = read_mode(root)
         if self.carried is not None:
@@ -578,10 +563,27 @@ class Pass:
             if sum(1 for row in self.rows[:self.read] if self.needs_read(row)) >= READ_AHEAD:
                 break   # enough rows that need a read for every slot: reading more would only release them
             group = self.rows[self.read:self.read + (READ_AHEAD if self.read == 0 else INPUT_CHUNK)]
-            inputs = inputs_for(group)
+            # (r7: the group's reads end by read_end, the budget checked above, the seal chains' reads included:
+            # before, each chain step was a fresh GRAPHQL_SECONDS call, and a 4-seal chain used 84 s of the 90)
+            report = {}
+            inputs = inputs_for(group, deadline=read_end, report=report)
             self.inputs.update(inputs)
-            self.sources.update(merged_sources(group, inputs))
             self.read += len(group)
+            if report.get('throttled'):
+                # (r7: GitHub throttled a read: the rows it did not answer are not "missing", and none of them goes
+                # to credit.sh's REST reads this pass (up to REST_PER_PASS walks of 32 calls each, all throttled too);
+                # nothing more is read, their merged files neither (credit.sh's one REST read of the merge commit
+                # for a row with inputs is bounded as before); the rows read keep what was verified)
+                self.throttled = True
+                self.used[0] = REST_PER_PASS
+                break
+            self.sources.update(merged_sources(group, inputs, deadline=read_end, report=report))
+            if report.get('throttled'):
+                # (r8: the merged files' read throttled (HTTP 429 or 403 included): as a throttled inputs read, no
+                # row goes to credit.sh's REST reads this pass, and nothing more is read)
+                self.throttled = True
+                self.used[0] = REST_PER_PASS
+                break
         if self.read == 0:
             self.read = min(len(self.rows), READ_AHEAD)
 
@@ -607,6 +609,9 @@ class Pass:
         Round 8: the oldest slow rows go first. Before, the fast rows always did: with enough of them to fill the pass,
         the slow rows were never reached, and the oldest of them was released in its place pass after pass."""
         read = self.rows[:self.read]
+        if self.throttled:
+            # (r7: GitHub throttled this pass's reads: only the rows that read nothing more from it are prepared)
+            return [row for row in read if not self.needs_read(row)]
         picked, rest = [], REST_PER_PASS - self.used[0]
         for row in read:
             if len(picked) >= NO_SOURCE_PER_PASS:
@@ -783,10 +788,21 @@ def process(root):
         rows = claim(token, SERIAL_CLAIM)
         if not rows:
             return 0, 0
-        work = bounded(rows, inputs_for(rows))
+        # (r8: the per-row path within an absolute deadline too, SEND_SECONDS from here: its GraphQL reads by
+        # 2 x GRAPHQL_SECONDS, every credit.sh by the deadline; a throttled read sends no row to the REST fallback)
+        deadline = time.monotonic() + SEND_SECONDS
+        report = {}
+        inputs = inputs_for(rows, deadline=min(deadline, time.monotonic() + 2 * GRAPHQL_SECONDS), report=report)
+        if report.get('throttled'):
+            # (r10, Codex/Neon: GitHub throttled the inputs' read: no row is settled this pass. r9 still settled the
+            # rows it had inputs for, and each credit.sh then read its sources from GitHub (the merge commit by REST,
+            # ledger_entry.py's raw read) while GitHub throttled. The rows stay claimed for a later pass.)
+            print('writer credit: GitHub throttled the inputs read; this pass settles no row', file=sys.stderr, flush=True)
+            return len(rows), 0
+        work = bounded(rows, inputs)
         settled = 0
         with ThreadPoolExecutor(max_workers=8) as pool:
-            results = pool.map(lambda item: settle(root, *item), work)
+            results = pool.map(lambda item: settle(root, *item, deadline=deadline), work)
             for (row, _), success in zip(work, results, strict=True):
                 if success and store(f"SELECT merger_handoff.acknowledge_credit({row['id']}, {literal(token)}::uuid);") == 't':
                     settled += 1
