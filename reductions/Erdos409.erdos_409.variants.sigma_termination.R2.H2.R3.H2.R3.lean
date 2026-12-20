@@ -12,7 +12,9 @@ as the minima. Unique factorization converts a recovered state to its next
 signed difference. The lemma multiples_iff gives an equivalent form
 of H1 involving divisibility by the minima for entries in a list of integers.
 The optional lemma pair_iff transfers H1 to two observations given
-a corresponding inverse estimate. The reduction below uses only H1 and H2.
+a corresponding inverse estimate. The optional lemma large_products_iff
+restricts H1 to large products given a bounded-gap state estimate.
+The reduction below uses only H1 and H2.
 -/
 
 namespace OMA.R_Erdos409_erdos_409_variants_sigma_termination_R2_H2_R3_H2_R3
@@ -279,6 +281,104 @@ lemma pair_iff (inverse :
   · exact g _ _ _ _ _ _ _ pq pa pr pb ps pc nq na nr nb ns nc w w' w'' tr ts e e' rfl rfl
   unfold tri
   rw [eq _ _ _ _ pr pb e,eq _ _ _ _ ps pc e']
+
+/-- A common exponent for a union of two lists with different savings. -/
+lemma merge_size {ι : Type} [DecidableEq ι] {U V : Finset ι} {N d e k : ℕ}
+    (a : U.card^(d+1) ≤ N^d) (b : V.card^(e+1) ≤ N^e)
+    (t : k=d+e+1) (g : 2^(2*k) ≤ N) :
+    (U∪V).card^(2*k) ≤ N^(2*k-1) := by
+  have n : 0 < N := lt_of_lt_of_le (by positivity) g
+  have relax (x u : ℕ) (l : u < k) (s : x^(u+1) ≤ N^u) : x^k ≤ N^(k-1) := by
+    have w : x ≤ N := (Nat.pow_le_pow_iff_left (Nat.succ_ne_zero u)).mp
+      (s.trans (Nat.pow_le_pow_right n (by omega)))
+    rw [show k=u+1+(k-(u+1)) by omega, pow_add,
+        show u+1+(k-(u+1))-1=u+(k-(u+1)) by omega, pow_add N]
+    exact Nat.mul_le_mul s (Nat.pow_le_pow_left w _)
+  have y : (U∪V).card ≤ 2*max U.card V.card := (card_union_le _ _).trans (by omega)
+  have u : (max U.card V.card)^k ≤ N^(k-1) := by
+    rcases le_total U.card V.card with l|l
+    · rw [max_eq_right l]
+      exact relax _ e (by omega) b
+    rw [max_eq_left l]
+    exact relax _ d (by omega) a
+  apply (Nat.pow_le_pow_left y _).trans
+  rw [mul_pow,mul_comm 2 k,pow_mul (max _ _)]
+  rw [mul_comm 2 k] at g
+  apply (Nat.mul_le_mul g (Nat.pow_le_pow_left u 2)).trans
+  rw [←pow_mul,←pow_succ',show (k-1)*2+1=k*2-1 by omega]
+
+/-- A bounded-gap list of states allows us to test H1 on chains with all
+cofactor products large. One extra edge supplies two more rows even if the
+state is hit at the last permitted index. The external state estimate for
+α < β is SigmaOak.cover, with reproduction details at
+https://github.com/SeokhunEom/open-math-agents/blob/4a253fda9e52e4fd79de0f482243e1bb635812e0/research/Erdos409Sigma/OAK.md
+This lemma keeps the estimate as an explicit premise. -/
+lemma large_products_iff {α β : ℕ} (marks :
+  ∀ h : ℕ, ∃ M e T : ℕ, h < M ∧
+    ∀ N ≥ T, ∃ E : Finset ℕ, E.card^(e+1) ≤ N^e ∧
+    ∀ a q : ℕ → ℕ,
+      (∀ i ≤ M, (a i).Prime ∧ (q i).Prime ∧ a i ≠ q i ∧
+        a i % 12 = 1 ∧ q i % 3 = 2 ∧ N < a i ∧ N < q i ∧ a i * q i^2 ≤ N^5) →
+      (∀ i < M, a (i+1) * q (i+1)^2+1 = (a i+1)*(q i^2+q i+1)) →
+      (∀ i, i+h < M → ∃ j ≤ h, (a (i+j)*a (i+j+1))^β ≤ N^(2*(β+α))) →
+      ∃ i < M, a i*q i^2 ∈ E) :
+    H1 ↔
+  ∃ L d T : ℕ, 2 ≤ L ∧ 0 < d ∧
+    ∀ N ≥ T, ∃ U : Finset (ℕ × ℕ × ℕ), U.card^(d+1) ≤ N^d ∧
+    ∀ a q : ℕ → ℕ,
+      (∀ i ≤ L, (a i).Prime ∧ (q i).Prime ∧ a i ≠ q i ∧
+        a i % 12 = 1 ∧ q i % 3 = 2 ∧ N < a i ∧ N < q i ∧ a i * q i^2 ≤ N^5) →
+      (∀ i < L, a (i+1) * q (i+1)^2+1 = (a i+1)*(q i^2+q i+1)) →
+      (∀ i < L, N^(2*(β+α)) < (a i*a (i+1))^β) →
+      ∃ i, i+2 ≤ L ∧ (min (q i) (a i),min (q (i+1)) (a (i+1)),min (q (i+2)) (a (i+2))) ∈ U := by
+  constructor
+  · rintro ⟨L,d,T,l,p,m⟩
+    refine ⟨L,d,T,l,p,?_⟩
+    intro N n
+    obtain ⟨U,b,h⟩ := m N n
+    exact ⟨U,b,fun a q box step _ => h a q box step⟩
+  rintro ⟨L,d,T,l,p,m⟩
+  obtain ⟨M,e,V,_,u⟩ := marks L
+  let k := d+e+1
+  have kp : 0 < k := Nat.succ_pos _
+  refine ⟨M+1,2*k-1,max (max T V) (2^(2*k)),by omega,by omega,?_⟩
+  intro N n
+  obtain ⟨U,b,h⟩ := m N (by omega)
+  obtain ⟨E,c,w⟩ := u N (by omega)
+  let row (z : ℕ) (y : ℕ × ℕ) := y.1.Prime ∧ y.2*y.1^2=z
+  let get (z : ℕ) := if f : ∃ y, row z y then f.choose else (0,0)
+  have eq (q a : ℕ) (pq : q.Prime) (pa : a.Prime) : get (a*q^2)=(q,a) := by
+    unfold get
+    split
+    · rename_i f
+      obtain ⟨s,t⟩ := unique_pair pq pa f.choose_spec.1 f.choose_spec.2
+      exact Prod.ext s t
+    · rename_i f
+      exact (f ⟨(q,a),pq,rfl⟩).elim
+  let obs (z : ℕ) := min (get z).1 (get z).2
+  let nxt (z : ℕ) := ((get z).2+1)*((get z).1^2+(get z).1+1)-1
+  let tri (z : ℕ) := (obs z,obs (nxt z),obs (nxt (nxt z)))
+  refine ⟨U ∪ E.image tri,?_,?_⟩
+  · rw [show 2*k-1+1=2*k by omega]
+    exact merge_size b ((Nat.pow_le_pow_left card_image_le _).trans c) rfl (by omega)
+  intro a q box step
+  by_cases s : ∀ i, i+L < M → ∃ j ≤ L, (a (i+j)*a (i+j+1))^β ≤ N^(2*(β+α))
+  · obtain ⟨i,r,t⟩ := w a q (fun i hi => box i (by omega)) (fun i hi => step i (by omega)) s
+    have f (j : ℕ) (hj : j ≤ M+1) := eq (q j) (a j) (box j hj).2.1 (box j hj).1
+    have g (j : ℕ) (hj : j < M+1) : nxt (a j*q j^2)=a (j+1)*q (j+1)^2 := by
+      unfold nxt
+      rw [f j hj.le]
+      exact congrArg (· - 1) (step j hj).symm
+    refine ⟨i,by omega,mem_union_right _ (mem_image.mpr ⟨_,t,?_⟩)⟩
+    unfold tri obs
+    rw [g i (by omega),g (i+1) (by omega),f i (by omega),f (i+1) (by omega),f (i+2) (by omega)]
+  push Not at s
+  obtain ⟨i,r,t⟩ := s
+  obtain ⟨j,wj,tj⟩ := h (fun j => a (i+j)) (fun j => q (i+j))
+    (fun j hj => box (i+j) (by omega))
+    (fun j hj => by simpa only [← Nat.add_assoc] using step (i+j) (by omega))
+    (fun j hj => by simpa only [← Nat.add_assoc] using t j hj.le)
+  exact ⟨i+j,by omega,mem_union_left _ (by simpa only [← Nat.add_assoc] using tj)⟩
 
 theorem main : H1 → H2 → OMA.R_Erdos409_erdos_409_variants_sigma_termination_R2_H2_R3.H2 := by
   rintro ⟨L,d,T,l,_,m⟩ inv
