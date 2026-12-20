@@ -7,7 +7,7 @@ import OMAStatements.S_oeis_a094287
 values. -/
 def kB094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n k : ℕ) :
     Finset (Fin (n + 1) → ℕ) :=
-  (Fintype.piFinset fun _ : Fin (n + 1) => Finset.Icc lo hi).filter
+  (Fintype.piFinset fun _ : Fin (n + 1) => Icc lo hi).filter
     (fun s => s 0 = a ∧ s (Fin.last n) = k ∧ ∀ i : Fin n, R (s i.castSucc) (s i.succ))
 
 theorem kmem094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n k : ℕ)
@@ -15,16 +15,16 @@ theorem kmem094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (
     s ∈ kB094287 lo hi a R n k ↔ (∀ i, lo ≤ s i ∧ s i ≤ hi) ∧ s 0 = a ∧ s (Fin.last n) = k ∧
       ∀ i : Fin n, R (s i.castSucc) (s i.succ) := by
   unfold kB094287
-  rw [Finset.mem_filter, Fintype.mem_piFinset]
-  simp only [Finset.mem_Icc]
+  rw [mem_filter, Fintype.mem_piFinset]
+  simp only [mem_Icc]
 
 theorem kstep094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n k : ℕ)
     (hk1 : lo ≤ k) (hk2 : k ≤ hi) :
-    kB094287 lo hi a R (n + 1) k = ((Finset.Icc lo hi).filter (fun j => R j k)).biUnion
+    kB094287 lo hi a R (n + 1) k = ((Icc lo hi).filter (fun j => R j k)).biUnion
       (fun j => (kB094287 lo hi a R n j).image
         (fun t => (Fin.snoc t k : Fin (n + 1 + 1) → ℕ))) := by
   ext s
-  rw [Finset.mem_biUnion]
+  rw [mem_biUnion]
   constructor
   · intro hs
     obtain ⟨hr, h0, hl, hst⟩ := (kmem094287 lo hi a R (n + 1) k s).1 hs
@@ -32,9 +32,9 @@ theorem kstep094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
     have hlast := hst (Fin.last n)
     rw [e1, hl] at hlast
     refine ⟨s (Fin.last n).castSucc, ?_, ?_⟩
-    · rw [Finset.mem_filter, Finset.mem_Icc]
+    · rw [mem_filter, mem_Icc]
       exact ⟨hr _, hlast⟩
-    · rw [Finset.mem_image]
+    · rw [mem_image]
       refine ⟨Fin.init s, ?_, ?_⟩
       · rw [kmem094287]
         refine ⟨fun i => hr i.castSucc, ?_, rfl, fun i => ?_⟩
@@ -49,8 +49,8 @@ theorem kstep094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
         rw [← hl]
         exact Fin.snoc_init_self s
   · rintro ⟨j, hj, hs⟩
-    rw [Finset.mem_filter, Finset.mem_Icc] at hj
-    rw [Finset.mem_image] at hs
+    rw [mem_filter, mem_Icc] at hj
+    rw [mem_image] at hs
     obtain ⟨t, ht, rfl⟩ := hs
     obtain ⟨hr, h0, hl, hst⟩ := (kmem094287 lo hi a R n j t).1 ht
     rw [kmem094287]
@@ -74,11 +74,11 @@ theorem kstep094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
 theorem kcard094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n k : ℕ)
     (hk1 : lo ≤ k) (hk2 : k ≤ hi) :
     (kB094287 lo hi a R (n + 1) k).card =
-      ∑ j ∈ (Finset.Icc lo hi).filter (fun j => R j k), (kB094287 lo hi a R n j).card := by
-  rw [kstep094287 lo hi a R n k hk1 hk2, Finset.card_biUnion]
-  · apply Finset.sum_congr rfl
+      ∑ j ∈ (Icc lo hi).filter (fun j => R j k), (kB094287 lo hi a R n j).card := by
+  rw [kstep094287 lo hi a R n k hk1 hk2, card_biUnion]
+  · apply sum_congr rfl
     intro j _
-    apply Finset.card_image_of_injective
+    apply card_image_of_injective
     intro t t' h
     have h' : Fin.init (Fin.snoc t k : Fin (n + 1 + 1) → ℕ) =
         Fin.init (Fin.snoc t' k : Fin (n + 1 + 1) → ℕ) := congrArg Fin.init h
@@ -99,10 +99,10 @@ theorem kbase094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
     (kB094287 lo hi a R 0 k).card = if k = a ∧ lo ≤ a ∧ a ≤ hi then 1 else 0 := by
   split_ifs with h
   · obtain ⟨hka, h1, h2⟩ := h
-    rw [Finset.card_eq_one]
+    rw [card_eq_one]
     refine ⟨fun _ => k, ?_⟩
     ext s
-    rw [kmem094287, Finset.mem_singleton]
+    rw [kmem094287, mem_singleton]
     constructor
     · rintro ⟨-, h0, -, -⟩
       funext i
@@ -113,7 +113,7 @@ theorem kbase094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
       refine ⟨fun _ => ?_, hka, rfl, fun i => i.elim0⟩
       show lo ≤ k ∧ k ≤ hi
       omega
-  · rw [Finset.card_eq_zero]
+  · rw [card_eq_zero]
     apply Finset.subset_empty.1
     intro s hs
     exfalso
@@ -146,27 +146,27 @@ theorem kr094287 (m : ℕ) :
       (kB094287 1 6 1 kR094287 m 5).card + (kB094287 1 6 1 kR094287 m 6).card := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [kcard094287 1 6 1 kR094287 m 1 (by norm_num) (by norm_num),
-      show (Finset.Icc 1 6).filter (fun j => kR094287 j 1) = {1, 2} by decide,
-      Finset.sum_pair (show (1 : ℕ) ≠ 2 by decide)]
+      show (Icc 1 6).filter (fun j => kR094287 j 1) = {1, 2} by decide,
+      sum_pair (show (1 : ℕ) ≠ 2 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 2 (by norm_num) (by norm_num),
-      show (Finset.Icc 1 6).filter (fun j => kR094287 j 2) = {1, 2, 3} by decide,
-      Finset.sum_insert (show (1 : ℕ) ∉ ({2, 3} : Finset ℕ) by decide),
-      Finset.sum_pair (show (2 : ℕ) ≠ 3 by decide)]
+      show (Icc 1 6).filter (fun j => kR094287 j 2) = {1, 2, 3} by decide,
+      sum_insert (show (1 : ℕ) ∉ ({2, 3} : Finset ℕ) by decide),
+      sum_pair (show (2 : ℕ) ≠ 3 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 3 (by norm_num) (by norm_num),
-      show (Finset.Icc 1 6).filter (fun j => kR094287 j 3) = {2, 3, 4} by decide,
-      Finset.sum_insert (show (2 : ℕ) ∉ ({3, 4} : Finset ℕ) by decide),
-      Finset.sum_pair (show (3 : ℕ) ≠ 4 by decide)]
+      show (Icc 1 6).filter (fun j => kR094287 j 3) = {2, 3, 4} by decide,
+      sum_insert (show (2 : ℕ) ∉ ({3, 4} : Finset ℕ) by decide),
+      sum_pair (show (3 : ℕ) ≠ 4 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 4 (by norm_num) (by norm_num),
-      show (Finset.Icc 1 6).filter (fun j => kR094287 j 4) = {3, 4, 5} by decide,
-      Finset.sum_insert (show (3 : ℕ) ∉ ({4, 5} : Finset ℕ) by decide),
-      Finset.sum_pair (show (4 : ℕ) ≠ 5 by decide)]
+      show (Icc 1 6).filter (fun j => kR094287 j 4) = {3, 4, 5} by decide,
+      sum_insert (show (3 : ℕ) ∉ ({4, 5} : Finset ℕ) by decide),
+      sum_pair (show (4 : ℕ) ≠ 5 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 5 (by norm_num) (by norm_num),
-      show (Finset.Icc 1 6).filter (fun j => kR094287 j 5) = {4, 5, 6} by decide,
-      Finset.sum_insert (show (4 : ℕ) ∉ ({5, 6} : Finset ℕ) by decide),
-      Finset.sum_pair (show (5 : ℕ) ≠ 6 by decide)]
+      show (Icc 1 6).filter (fun j => kR094287 j 5) = {4, 5, 6} by decide,
+      sum_insert (show (4 : ℕ) ∉ ({5, 6} : Finset ℕ) by decide),
+      sum_pair (show (5 : ℕ) ≠ 6 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 6 (by norm_num) (by norm_num),
-      show (Finset.Icc 1 6).filter (fun j => kR094287 j 6) = {5, 6} by decide,
-      Finset.sum_pair (show (5 : ℕ) ≠ 6 by decide)]
+      show (Icc 1 6).filter (fun j => kR094287 j 6) = {5, 6} by decide,
+      sum_pair (show (5 : ℕ) ≠ 6 by decide)]
 
 namespace A094287Transfer
 
@@ -186,18 +186,18 @@ def counts (n : ℕ) (i : Fin 6) : ℤ :=
 theorem advance (n : ℕ) : counts (n + 1) = step.mulVec (counts n) := by
   funext i
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := kr094287 n
-  fin_cases i <;> norm_num [counts, step, Matrix.mulVec, dotProduct, Fin.sum_univ_succ] <;> omega
+  fin_cases i <;> norm_num [counts, step, mulVec, dotProduct, Fin.sum_univ_succ] <;> omega
 
 theorem column (n : ℕ) : counts n = fun i => (step ^ n) i 0 := by
   induction n with
   | zero =>
     funext i
-    simp only [counts, kbase094287, pow_zero, Matrix.one_apply]
+    simp only [counts, kbase094287, pow_zero, one_apply]
     fin_cases i <;> decide
   | succ n ih =>
     rw [advance, ih]
     funext i
-    rw [pow_succ', Matrix.mul_apply]
+    rw [pow_succ', mul_apply]
     rfl
 
 theorem entry (n : ℕ) : (OMA.S_oeis_a094287.a n : ℤ) = (step ^ n) 0 0 :=
@@ -210,7 +210,7 @@ theorem initial :
 
 end A094287Transfer
 
-open OMA.S_oeis_a094287 A094287Transfer in
+open OMA.S_oeis_a094287 A094287Transfer in Nat Finset Matrix PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a094287.main := by
   obtain ⟨v1, v2, v3, v4, v5, v6⟩ := initial
   rw [← entry 1] at v1
@@ -223,14 +223,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a094287.main := by
       2 * a (n - 5) - a (n - 6) := by
     intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    simp only [Nat.reduceSubDiff, Nat.add_sub_cancel, entry]
+    simp only [reduceSubDiff, add_sub_cancel, entry]
     have split (r : ℕ) : (step ^ (m + r)) 0 0 = ∑ i, (step ^ r) 0 i * (step ^ m) i 0 := by
-      rw [Nat.add_comm, pow_add, Matrix.mul_apply]
+      rw [add_comm, pow_add, mul_apply]
     have split_zero := split 0
-    rw [Nat.add_zero] at split_zero
+    rw [add_zero] at split_zero
     rw [split 6, split 5, split 4, split 2, split 1, split_zero]
     simp only [recurrence_row, pow_zero, pow_one, sub_mul, add_mul, mul_assoc,
-      Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+      sum_sub_distrib, sum_add_distrib, ← mul_sum]
   refine ⟨hrec, ?_⟩
   have q1 : (a 1 : ℚ) = 1 := by exact_mod_cast v1
   have q2 : (a 2 : ℚ) = 2 := by exact_mod_cast v2
@@ -238,42 +238,42 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a094287.main := by
   have q4 : (a 4 : ℚ) = 9 := by exact_mod_cast v4
   have q5 : (a 5 : ℚ) = 21 := by exact_mod_cast v5
   have q6 : (a 6 : ℚ) = 51 := by exact_mod_cast v6
-  have e : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-      ((PowerSeries.X ^ 3 + 3 * PowerSeries.X ^ 2 - 4 * PowerSeries.X + 1) *
-        (PowerSeries.X ^ 3 - PowerSeries.X ^ 2 - 2 * PowerSeries.X + 1)) =
-      PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
-        - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6 *
-          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 1)
-        + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 10 *
-          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 2)
-        - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 9 *
-          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 4)
-        + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 5)
-        + PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 6 := by
-    rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 10,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 9,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
+  have e : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
+      ((X ^ 3 + 3 * X ^ 2 - 4 * X + 1) *
+        (X ^ 3 - X ^ 2 - 2 * X + 1)) =
+      mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
+        - (C : ℚ →+* PowerSeries ℚ) 6 *
+          (mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 1)
+        + (C : ℚ →+* PowerSeries ℚ) 10 *
+          (mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 2)
+        - (C : ℚ →+* PowerSeries ℚ) 9 *
+          (mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 4)
+        + (C : ℚ →+* PowerSeries ℚ) 2 *
+          (mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 5)
+        + mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 6 := by
+    rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 6,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 10,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 9,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 2]
     ring
-  have e2 : (-PowerSeries.X * (-1 + 4 * PowerSeries.X - 2 * PowerSeries.X ^ 2 -
-      5 * PowerSeries.X ^ 3 + 2 * PowerSeries.X ^ 4 + PowerSeries.X ^ 5) : PowerSeries ℚ) =
-      PowerSeries.X ^ 1
-        - PowerSeries.X ^ 2 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4
-        + PowerSeries.X ^ 3 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2
-        + PowerSeries.X ^ 4 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 5
-        - PowerSeries.X ^ 5 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2
-        - PowerSeries.X ^ 6 := by
-    rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 5]
+  have e2 : (-X * (-1 + 4 * X - 2 * X ^ 2 -
+      5 * X ^ 3 + 2 * X ^ 4 + X ^ 5) : PowerSeries ℚ) =
+      X ^ 1
+        - X ^ 2 * (C : ℚ →+* PowerSeries ℚ) 4
+        + X ^ 3 * (C : ℚ →+* PowerSeries ℚ) 2
+        + X ^ 4 * (C : ℚ →+* PowerSeries ℚ) 5
+        - X ^ 5 * (C : ℚ →+* PowerSeries ℚ) 2
+        - X ^ 6 := by
+    rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 4,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 2,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 5]
     ring
   refine e.trans (Eq.trans ?_ e2.symm)
   ext m
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_C,
-    PowerSeries.coeff_X_pow]
-  rcases Nat.lt_or_ge m 7 with hm | hm
+  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+    coeff_mk, coeff_X_pow_mul', coeff_C,
+    coeff_X_pow]
+  rcases lt_or_ge m 7 with hm | hm
   · interval_cases m
     · norm_num
     · norm_num [q1]
