@@ -27,7 +27,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
           ((r (n + 1 - (k + 1)) : ℕ) : ℚ) = ((r (n - k) : ℕ) : ℚ) := by
         intro k _
         rw [Nat.add_sub_add_right]
-      rw [sum_congr rfl e, ih, sub_zero, hrs n]
+      rw [Finset.sum_congr rfl e, ih, Nat.sub_zero, hrs n]
       ring
   have Tb : ∀ n : ℕ, ∑ k ∈ range (n + 1), (k : ℚ) * ((r (n - k) : ℕ) : ℚ) =
       2 ^ n - 1 := by
