@@ -266,8 +266,8 @@ private lemma aleph0_le_beth : ∀ n, aleph0 ≤ beth n
   | 0 => le_rfl
   | n + 1 => le_trans (aleph0_le_beth n) (cantor (beth n)).le
 
-private lemma card_nonempty_set {α : Type} (hinf : aleph0 ≤ mk α) :
-    mk {s : Set α // s.Nonempty} = 2 ^ mk α := by
+private lemma card_nonempty_set {α : Type} (hinf : aleph0 ≤ Cardinal.mk α) :
+    Cardinal.mk {s : Set α // s.Nonempty} = 2 ^ Cardinal.mk α := by
   classical
   let e : Set α ≃ Option {s : Set α // s.Nonempty} :=
     { toFun := fun s => if h : s.Nonempty then some ⟨s, h⟩ else none
@@ -280,15 +280,15 @@ private lemma card_nonempty_set {α : Type} (hinf : aleph0 ≤ mk α) :
         cases o with
         | none => simp
         | some s => simp [s.2] }
-  have hsum : mk {s : Set α // s.Nonempty} + 1 = 2 ^ mk α := by
-    calc mk {s : Set α // s.Nonempty} + 1
-        = mk (Option {s : Set α // s.Nonempty}) := Cardinal.mk_option.symm
-      _ = mk (Set α) := (mk_congr e).symm
-      _ = 2 ^ mk α := mk_set
-  have hge : aleph0 ≤ mk {s : Set α // s.Nonempty} := by
+  have hsum : Cardinal.mk {s : Set α // s.Nonempty} + 1 = 2 ^ Cardinal.mk α := by
+    calc Cardinal.mk {s : Set α // s.Nonempty} + 1
+        = Cardinal.mk (Option {s : Set α // s.Nonempty}) := Cardinal.mk_option.symm
+      _ = Cardinal.mk (Set α) := (mk_congr e).symm
+      _ = 2 ^ Cardinal.mk α := mk_set
+  have hge : aleph0 ≤ Cardinal.mk {s : Set α // s.Nonempty} := by
     by_contra hlt
     rw [not_le] at hlt
-    have hlt1 : mk {s : Set α // s.Nonempty} + 1 < aleph0 :=
+    have hlt1 : Cardinal.mk {s : Set α // s.Nonempty} + 1 < aleph0 :=
       add_lt_aleph0 hlt one_lt_aleph0
     rw [hsum] at hlt1
     have h2 : aleph0 ≤ 2 ^ mk α := le_trans hinf (cantor _).le
@@ -296,16 +296,16 @@ private lemma card_nonempty_set {α : Type} (hinf : aleph0 ≤ mk α) :
   rw [add_one_eq hge] at hsum
   exact hsum
 
-private lemma beth_le_card_Idx : ∀ k, beth k ≤ mk (Idx k)
+private lemma beth_le_card_Idx : ∀ k, beth k ≤ Cardinal.mk (Idx k)
   | 0 => by simp [beth, Idx]
   | k + 1 => by
     have ih := beth_le_card_Idx k
-    have hinf : aleph0 ≤ mk (Idx k) := le_trans (aleph0_le_beth k) ih
+    have hinf : aleph0 ≤ Cardinal.mk (Idx k) := le_trans (aleph0_le_beth k) ih
     change 2 ^ beth k ≤ mk {s : Set (Idx k) // s.Nonempty}
     rw [card_nonempty_set hinf]
     exact power_le_power_left (by norm_num) ih
 
-private lemma beth_le_card_H (k : ℕ) : beth k ≤ mk (H k HilbertSpace) := by
+private lemma beth_le_card_H (k : ℕ) : beth k ≤ Cardinal.mk (H k HilbertSpace) := by
   have hinj : Injective (embEquidist k).1 := by
     intro i j hij
     by_contra hne
@@ -314,13 +314,13 @@ private lemma beth_le_card_H (k : ℕ) : beth k ≤ mk (H k HilbertSpace) := by
     linarith [sqrt2_pos]
   exact le_trans (beth_le_card_Idx k) (mk_le_of_injective hinj)
 
-private lemma card_H_le_beth : ∀ k, mk (H (k + 1) HilbertSpace) ≤ beth (k + 1)
+private lemma card_H_le_beth : ∀ k, Cardinal.mk (H (k + 1) HilbertSpace) ≤ beth (k + 1)
   | 0 => card_H1_le
   | k + 1 => by
     have ih := card_H_le_beth k
-    have hsub : mk (H (k + 2) HilbertSpace) ≤
-        mk (Set (H (k + 1) HilbertSpace)) :=
-      mk_le_of_injective val_injective
+    have hsub : Cardinal.mk (H (k + 2) HilbertSpace) ≤
+        Cardinal.mk (Set (H (k + 1) HilbertSpace)) :=
+      mk_le_of_injective Subtype.val_injective
     calc mk (H (k + 2) HilbertSpace)
         ≤ 2 ^ mk (H (k + 1) HilbertSpace) := by rwa [mk_set] at hsub
       _ ≤ 2 ^ beth (k + 1) := power_le_power_left (by norm_num) ih
@@ -344,7 +344,7 @@ private lemma not_separable_H1 : ¬ TopologicalSpace.SeparableSpace (H 1 Hilbert
       rw [hAB, dist_comm]; exact hg B
     linarith
   have : Countable S := hS_count.to_subtype
-  have hle : mk (Idx 1) ≤ aleph0 :=
+  have hle : Cardinal.mk (Idx 1) ≤ aleph0 :=
     le_trans (mk_le_of_injective hg_inj) mk_le_aleph0
   have hgt : aleph0 < mk (Idx 1) :=
     lt_of_lt_of_le (cantor aleph0) (beth_le_card_Idx 1)
@@ -362,8 +362,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_117893.main) := by
       e.surjective.denseRange.separableSpace e.continuous
     exact not_separable_H1 hsep1
   | succ k =>
-    have hcard_eq : mk (H (k + 1) HilbertSpace) =
-        mk (H (k + 2) HilbertSpace) := mk_congr e.toEquiv
+    have hcard_eq : Cardinal.mk (H (k + 1) HilbertSpace) =
+        Cardinal.mk (H (k + 2) HilbertSpace) := Cardinal.mk_congr e.toEquiv
     have hle : beth (k + 2) ≤ beth (k + 1) := by
       calc beth (k + 2)
           ≤ mk (H (k + 2) HilbertSpace) := beth_le_card_H (k + 2)
