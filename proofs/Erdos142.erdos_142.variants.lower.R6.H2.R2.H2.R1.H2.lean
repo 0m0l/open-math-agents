@@ -113,14 +113,14 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H2_R1.H2
   have hN0 : 0 < N := by omega
   have hNR : (2 : ℝ) ≤ N := by exact_mod_cast hN
   have hNne : (N : ℝ) ≠ 0 := by linarith
-  have hlog0 : (0 : ℝ) ≤ log N := log_nonneg (by linarith)
+  have hlog0 : (0 : ℝ) ≤ Real.log N := log_nonneg (by linarith)
   have hAR : (0 : ℝ) < A.card := by exact_mod_cast hApos
   have hAne : (A.card : ℝ) ≠ 0 := hAR.ne'
   have hAle : (A.card : ℝ) ≤ N := by
     have h0 := card_le_card hA
     rw [card_Icc] at h0
     exact_mod_cast (by omega : A.card ≤ N)
-  have hx0 : 0 ≤ 2 * (N : ℝ) * log N / A.card :=
+  have hx0 : 0 ≤ 2 * (N : ℝ) * Real.log N / A.card :=
     div_nonneg (mul_nonneg (by linarith) hlog0) hAR.le
   obtain ⟨q, hq⟩ : ∃ q : ℕ, q = ⌈2 * (N : ℝ) * log N / A.card⌉₊ + 1 := ⟨_, rfl⟩
   have hq1 : 2 * (N : ℝ) * log N / A.card < q := by
