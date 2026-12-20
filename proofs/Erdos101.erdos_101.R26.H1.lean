@@ -44,7 +44,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R26.H1 := by
     if h : good p then Classical.choose h else a
   have spec {p} (hp : p ∈ E) : g p ∈ p.1 ∧ g p ∈ p.2 ∧ g p ∉ S := by
     have h := (mem_filter.mp hp).2
-    simpa only [g, dif_pos h] using choose_spec h
+    simpa only [g, dif_pos h] using Classical.choose_spec h
   have few : off.card ≤ Ba.card := by
     apply card_le_card_of_injOn Prod.fst
     · intro p hp
