@@ -9,7 +9,7 @@ open scoped Classical
 open OMA.R_Erdos101_erdos_101_R5 (four_points line_through)
 
 private lemma ranked (V : Finset ℝ²) :
-    ∃ f : ℝ² →ₗ[ℝ] ℝ, ∃ r : ℝ² → ℕ, InjOn r V ∧
+    ∃ f : ℝ² →ₗ[ℝ] ℝ, ∃ r : ℝ² → ℕ, Set.InjOn r V ∧
       (∀ x ∈ V, r x < V.card) ∧ ∀ x ∈ V, ∀ y ∈ V, r x < r y → f x < f y := by
   classical
   let I := {p : V × V // p.1 ≠ p.2}
@@ -57,7 +57,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R2.H1 := by
   have hb x (hx : x ∈ V) : (b x).val = r x / m := by
     simp [b, (div_lt_iff_lt_mul hm).mpr ((hrlt x hx).trans hnlt)]
   let T (L : AffineSubspace ℝ ℝ²) := V.filter (fun x => x ∈ L)
-  let A := F.filter (fun L => InjOn b (T L))
+  let A := F.filter (fun L => Set.InjOn b (T L))
   let B := F \ A
   have pair (L) (h : L ∈ B) : ∃ x ∈ T L, ∃ y ∈ T L, b x = b y ∧ x ≠ y := by
     have hh := mem_sdiff.mp h
@@ -79,7 +79,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R2.H1 := by
     have er := mod_add_div (r (y L L.2)) m
     rw [em, ed, mod_add_div] at er
     have ey := hr hyL.1 hyM.1 er.symm
-    apply ext
+    apply Subtype.ext
     rw [← line_through (hF _ (mem_sdiff.mp L.2).1)
       (mem_filter.mp (hx L L.2)).2 hyL.2 (hne L L.2), ex, ey]
     exact line_through (hF _ (mem_sdiff.mp M.2).1)
@@ -110,7 +110,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R2.H1 := by
   let key L := if h : L ∈ A then t L h else fun _ => (⟨0, hkpos⟩ : Fin k)
   let d := ε * (V.card : ℝ)^2
   have cost : ((univ : Finset (Fin 4 → Fin k)).card : ℝ) * d ≤ A.card := by
-    simp only [card_univ, Fintype.card_fun, Fintype.card_fin, cast_pow]
+    simp only [Finset.card_univ, Fintype.card_fun, Fintype.card_fin, cast_pow]
     dsimp [d, ε]
     calc
       _ = δ / 2 * (V.card : ℝ)^2 := by field_simp
@@ -138,7 +138,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R2.H1 := by
     apply hord u hu' v hv'
     have h : (b u).val < (b v).val := by rw [heu, hev]; exact mono hij
     rw [hb _ hu', hb _ hv'] at h
-    exact lt_of_not_ge (fun hn' => h.not_ge (div_le_div_right hn'))
+    exact lt_of_not_ge (fun hn' => h.not_ge (Nat.div_le_div_right hn'))
   · exact (filter_subset _ _).trans (filter_subset _ _)
   · choose z hz hbz using fun L (hL : L ∈ G) => (spec L hL).2
     refine ⟨fun i L => if h : L ∈ G then z L h i else 0, ?_⟩
