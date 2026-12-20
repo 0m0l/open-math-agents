@@ -20,7 +20,9 @@ arithmetic bound on the image in the Tate-Shafarevich group.
 For the stronger general finiteness claim see the December 19, 2026
 OpenAI preprint on Tate-Shafarevich groups and its companion Lean project:
 https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/docs/386.md
-This file does not import that library or assume the general rank equality.
+The main reduction does not need general rank equality. The additional
+theorem of_weakBSD proves H3 directly when given the exact rank statement
+as an explicit argument. No external library is imported.
 
 At just one prime p and level e+1, suppose the locally trivial classes lose a
 factor of p in their orders when mapped to the Weil-Châtelet group. Take a
@@ -3226,6 +3228,99 @@ theorem twisted_coefficients (k : ℕ) (hk : Squarefree k) (m : ℕ) :
 
 open WeierstrassCurve WeierstrassCurve.Affine
 open scoped Classical
+
+open Filter Topology
+
+/-- A meromorphic continuation can be redefined at an isolated point.
+Transfer the germ on the punctured neighborhood, not the point value. -/
+theorem germ_uniqueness {f g : ℂ → ℂ} (hf : Meromorphic f) (hg : Meromorphic g)
+    (h : ∀ z : ℂ, 2 < z.re → f z = g z) (w : ℂ) :
+    f =ᶠ[𝓝[≠] w] g := by
+  let S := {z : ℂ | f =ᶠ[𝓝[≠] z] g}
+  have hop : IsOpen S := by
+    refine isOpen_iff_mem_nhds.mpr fun z hz => ?_
+    have he : ∀ᶠ x in 𝓝[≠] z, f x = g x := hz
+    have hm : S ∈ 𝓝[≠] z :=
+      (eventually_nhdsNE_eventually_nhds_iff.mpr he).mono
+        fun _ hx => hx.filter_mono nhdsWithin_le_nhds
+    simpa only [Set.insert_eq_of_mem hz] using insert_mem_nhds_iff.mpr hm
+  have hcl : IsClosed S := by
+    refine isOpen_compl_iff.mp (isOpen_iff_mem_nhds.mpr fun z hz => ?_)
+    have he : ∀ᶠ x in 𝓝[≠] z, f x ≠ g x := not_frequently.mp
+      fun h' => hz (((hf z).frequently_eq_iff_eventuallyEq (hg z)).mp h')
+    have hm : Sᶜ ∈ 𝓝[≠] z := by
+      refine (eventually_nhdsNE_eventually_nhds_iff.mpr he).mono fun x hx hx' => ?_
+      have heq : ∀ᶠ t in 𝓝[≠] x, f t = g t := hx'
+      exact (not_frequently.mpr (hx.filter_mono nhdsWithin_le_nhds)) heq.frequently
+    simpa only [Set.insert_eq_of_mem hz] using insert_mem_nhds_iff.mpr hm
+  have hne : S.Nonempty := by
+    refine ⟨3, ?_⟩
+    have h3 : ∀ᶠ z in 𝓝 (3 : ℂ), 2 < z.re :=
+      (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by norm_num)
+    exact (h3.mono h).filter_mono nhdsWithin_le_nhds
+  have hs : S = Set.univ := IsClopen.eq_univ ⟨hcl, hop⟩ hne
+  change w ∈ S
+  rw [hs]
+  trivial
+
+/-- With no point of nonzero ordinate, every rational point is killed by 2. -/
+theorem point_of_rank_ne_zero (k : ℕ) (E : WeierstrassCurve.Affine ℚ)
+    (he : E = ⟨0, 0, 0, -(k : ℚ)^2, 0⟩) (hr : Module.finrank ℤ E.Point ≠ 0) :
+    ∃ x y : ℚ, y ≠ 0 ∧ y^2 = x^3 - (k:ℚ)^2*x := by
+  by_contra h
+  apply hr
+  apply Module.IsTorsion.finrank_eq_zero
+  intro P
+  refine ⟨⟨2, mem_nonZeroDivisors_iff_ne_zero.mpr (by norm_num)⟩, ?_⟩
+  change (2 : ℤ) • P = 0
+  refine (two_zsmul P).trans ?_
+  rcases P with _ | ⟨x, y, hxy⟩
+  · rw [← Affine.Point.zero_def, add_zero]
+  · have hy : y = 0 := by
+      by_contra hy
+      exact h ⟨x, y, hy, by
+        simpa [Affine.equation_iff, he, sub_eq_add_neg] using hxy.1⟩
+    apply Affine.Point.add_self_of_Y_eq
+    simp [he, hy, Affine.negY]
+
+/-- Apply the exact meromorphic order formulation of the rank theorem to a
+congruent-number twist. Only the order is transferred to the given entire L.
+
+The sole argument is WeierstrassCurve.Affine.Rat.weakBSD from OpenAI with
+NumberField.WeakBSD and HasseWeil.HasMeromorphicContinuation unfolded.
+Source: https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/WeakBSD.lean#L64-L109
+This separate conditional proof uses neither H1 nor H2. No external module
+or additional axiom is imported. The reduction below remains independent. -/
+theorem of_weakBSD
+    (weakBSD : ∀ (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic],
+      ∃ F : ℂ → ℂ, (Meromorphic F ∧ ∀ s : ℂ, 3 / 2 < s.re → F s = E.LSeries s) ∧
+        meromorphicOrderAt F 1 = Module.finrank ℤ E.Point) :
+    OMA.R_oeis_a003273_R1.H3 := by
+  intro k hk X a cont L hL hz
+  let E : WeierstrassCurve.Affine ℚ := ⟨0, 0, 0, -(k : ℚ)^2, 0⟩
+  have : E.IsElliptic := by
+    rw [WeierstrassCurve.isElliptic_iff]
+    have hΔ : E.Δ = 64 * (k : ℚ) ^ 6 := by
+      simp [E, WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄,
+        WeierstrassCurve.b₆, WeierstrassCurve.b₈]
+      ring
+    rw [hΔ]
+    exact isUnit_iff_ne_zero.mpr
+      (mul_ne_zero (by norm_num) (pow_ne_zero 6 (Nat.cast_ne_zero.mpr hk.ne_zero)))
+  obtain ⟨F, ⟨hF, hFs⟩, hr⟩ := weakBSD E
+  have hh : ∀ s : ℂ, 2 < s.re → L s = F s := by
+    intro s hs
+    rw [hL.2 s hs, hFs s (by linarith)]
+    have hf : (fun m ↦ (a m : ℂ)) = (Int.cast ∘ ⇑E.LFunction) := by
+      funext m
+      exact congrArg (Int.cast : ℤ → ℂ) (twisted_coefficients k hk m).symm
+    rw [hf]
+    rfl
+  have hord := meromorphicOrderAt_congr
+    (germ_uniqueness (fun z => (hL.1.analyticAt z).meromorphicAt) hF hh 1)
+  refine point_of_rank_ne_zero k E rfl fun h0 => ?_
+  have hvan : meromorphicOrderAt L 1 = 0 := by rw [hord, hr, h0]; simp
+  exact ((hL.1.analyticAt 1).meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.mp hvan) hz
 
 /-- Finite-level consequence of the CM rank-zero p-converse (Burungale and Tian,
 Ann. of Math. 203 (2026), Theorem 1.1, https://arxiv.org/abs/2506.03465).
