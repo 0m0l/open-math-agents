@@ -98,7 +98,7 @@ theorem count_eq (K m : ℕ) (hm : m ≤ (iter K).length) :
     rw [count_succ, ih (by omega), take_add_one, getElem?_eq_getElem hlt,
       Option.toList_some, count_append, count_singleton]
     have hag := agree K (m + 1) (by omega) (by omega)
-    rw [add_sub_cancel, getD_eq_getElem (iter K) 0 hlt] at hag
+    rw [Nat.add_sub_cancel, getD_eq_getElem (iter K) 0 hlt] at hag
     by_cases h : (iter K)[m] = 0
     · simp [h, hag]
     · simp [h, hag]
@@ -131,7 +131,7 @@ theorem infinite_zeros : (ofPred (fun i => 1 ≤ i ∧ A284935 i = 0)).Infinite 
     show 1 ≤ t.length + 1 ∧ A284935 (t.length + 1) = 0
     refine ⟨by omega, ?_⟩
     rw [agree (2 * N + 2) (t.length + 1) (by omega) (by rw [ht]; simp), ht,
-      add_sub_cancel, getD_append_right _ _ _ _ le_rfl]
+      Nat.add_sub_cancel, getD_append_right _ _ _ _ le_rfl]
     simp
   have := hN hmem
   omega
@@ -148,7 +148,7 @@ theorem conjecture : ∀ n : ℕ, 1 ≤ n → (a n : ℤ) - 2 * n + 1 ∈ ({0, 1
   have h1 := count_eq (m + 1) (m + 1) (by omega)
   rw [count_succ, hc, if_pos hp] at h1
   have hag := agree (m + 1) (m + 1) (by omega) (by omega)
-  rw [add_sub_cancel] at hag
+  rw [Nat.add_sub_cancel] at hag
   have hw : (iter (m + 1)).getD m 0 = 0 := by rw [← hag]; exact hp.2
   rw [iter_succ] at hw h1 hlen
   have hk := key (iter m) m (by omega) hw
