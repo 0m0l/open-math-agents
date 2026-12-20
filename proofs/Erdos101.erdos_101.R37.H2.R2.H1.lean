@@ -14,7 +14,7 @@ private lemma pair_bound {V I : Type} {A : Finset I} {E : I → Finset V}
   apply Finset.card_le_card_of_injective (f := fun i : D => (⟨f i, (hf i).1⟩ : T))
   intro i j eq
   have h : f i = f j := congrArg Subtype.val eq
-  apply ext
+  apply Subtype.ext
   exact linear i (sub i.property) j (sub j.property) _ (hf i).2.1 _
     (hf i).2.2.1 (hf i).2.2.2 (h ▸ (hf j).2.1) (h ▸ (hf j).2.2.1)
 
