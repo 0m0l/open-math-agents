@@ -576,6 +576,17 @@ OUT="$(tools/oma.sh resubmit 2>&1)"; RC=$?
 check "resubmit: nothing closed says so" '[ $RC -eq 0 ] && [[ "$OUT" == *"no closed, unmerged pull request of yours"* ]]'
 rm -f proofs/r-7.lean proofs/r-1.lean proofs/r-2.lean statements/r-2.lean proofs/r-bad.lean proofs/r-8.lean
 
+# GitHub opened the PR but its response was lost during resubmit.
+pr_head 111 proofs/r-lost.lean 'theorem lost : True := trivial'
+echo '{"total_count":1,"incomplete_results":false,"items":[{"number":111,"title":"r-lost"}]}' > "$T/lost.json"
+OUT="$(SEARCH_FILE="$T/lost.json" CREATE_LOST=1 PR_NUMBER=193 tools/oma.sh resubmit 2>&1)"; RC=$?
+check "resubmit: check for delivery before retrying an unconfirmed send" \
+  '[[ $RC != 0 && "$OUT" == *"HTTP 502"*"batch delivery unconfirmed"*"existing PR or live site receipt before"*"tools/oma.sh send"* && "$OUT" != *"run tools/oma.sh send again"* ]]'
+: > "$GH_LOG"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "resubmit: retry finds the original PR without creating another" '[[ $RC == 0 && "$OUT" == *"/pull/193"* && ! -s "$GH_LOG" ]]'
+rm -f "$OPEN_PR_FILE" proofs/r-lost.lean
+
 # 21. OMA_SUBMIT: the batch also goes to the site, signed with the owner's SSH key; the pull request still goes out
 # unless the site says it lands files itself; any failure falls back to the pull request.
 if command -v ssh-keygen > /dev/null 2>&1; then   # (skipped where ssh-keygen is missing)
