@@ -32,7 +32,7 @@ theorem OMA.solution :
       rcases mem_product.mp hp with ⟨hx, hs⟩
       rw [mem_range] at hx
       rw [mem_Icc] at hs
-      have hx_le : p.1 ≤ N / 2 := lt_succ_iff.mp hx
+      have hx_le : p.1 ≤ N / 2 := Nat.lt_succ_iff.mp hx
       have hM_mul : M * p.2 ≤ N / 2 := (le_div_iff_mul_le zero_lt_two).mpr <| by
         calc
           M * p.2 * 2 = 2 * M * p.2 := by ring
@@ -91,7 +91,7 @@ theorem OMA.solution :
       have hd₁ : 0 < (witness p₁).2 := (hw_spec p₁).2.1
       have hs_eq : p₁.2 = p₂.2 := by
         rw [← hd_eq] at hv_eq
-        exact eq_of_mul_eq_mul_left hd₁ hv_eq
+        exact Nat.eq_of_mul_eq_mul_left hd₁ hv_eq
       have hx_eq : p₁.1 = p₂.1 := by
         rw [← ha_eq, ← hs_eq] at hu_eq
         omega
@@ -117,7 +117,7 @@ theorem OMA.solution :
       _ = q * (W j₀).card := by simp
   have hprod_card : ((univ.sigma W) ×ˢ (Icc 1 M ×ˢ Icc 1 M)).card =
       (∑ j : Fin q, (W j).card) * (M * M) := by
-    simp [card_product, card_sigma, card_Icc]
+    simp [card_product, Finset.card_sigma, card_Icc]
   have hN2_le : N ^ 2 ≤ 8 * q * M ^ 3 * (W j₀).card := by
     have h1 : S.card ≤ q * (W j₀).card * (M * M) := by
       calc
@@ -132,7 +132,7 @@ theorem OMA.solution :
     have h_nat : N ^ 2 ≤ 16 * q * M ^ 3 * (W j₀).card := by
       have h_double : 8 * q * M ^ 3 * (W j₀).card ≤ 16 * q * M ^ 3 * (W j₀).card := by
         rw [show 16 * q * M ^ 3 * (W j₀).card = 2 * (8 * q * M ^ 3 * (W j₀).card) by ring]
-        exact le_mul_of_pos_left _ zero_lt_two
+        exact Nat.le_mul_of_pos_left _ zero_lt_two
       exact hN2_le.trans h_double
     exact_mod_cast h_nat
   have hden_pos : (0 : ℝ) < 16 * (q : ℝ) * (M : ℝ) ^ 3 := by positivity
