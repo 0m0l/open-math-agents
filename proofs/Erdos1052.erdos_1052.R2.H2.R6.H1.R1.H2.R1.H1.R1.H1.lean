@@ -93,7 +93,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R6_H1_R1_H2_R1_H1_R1.H1 
         have hp3 := (mem_filter.mp hp).2.2
         exact prime_three.factorization_pos_of_dvd (succ_ne_zero p) (by omega)
       _ ≤ ∑ p ∈ S, v p 3 := sum_le_sum_of_subset (filter_subset _ _)
-      _ ≤ _ := (hbudget 3 (by decide)).trans (Nat.add_le_add_left (by split <;> omega) _)
+      _ ≤ _ := (hbudget 3 (by decide)).trans
+        (Nat.add_le_add_left (by split_ifs <;> omega) _)
   have hpoint (p : ℕ) (hp : p ∈ B) :
       1 ≤ (∑ r ∈ A, v p r) + ∑ r ∈ T, v p r := by
     obtain ⟨_, hp3, r, hr, hbad⟩ := mem_filter.mp hp
