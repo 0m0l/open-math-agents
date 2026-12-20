@@ -16,7 +16,7 @@ namespace OMA.E101E0
 lemma col_sub (p q : ℝ²) (A : Finset ℝ²) (h : ∀ x ∈ A, x ∈ line[ℝ, p, q]) :
     Collinear ℝ ((A : Set ℝ²) ∪ {p, q}) := by
   classical
-  induction A using induction_on with
+  induction A using Finset.induction_on with
   | empty => simpa using collinear_pair ℝ p q
   | insert a A ha ih =>
     rw [coe_insert, insert_union]
@@ -33,7 +33,7 @@ lemma le4 (U : Finset ℝ²) (hU : NonCollinearFor 5 (U : Set ℝ²)) (x y : ℝ
   push Not at h
   obtain ⟨A, hA, hc⟩ := exists_subset_card_eq (show 5 ≤ (U.filter (fun z => z ∈ line[ℝ, x, y])).card by omega)
   apply hU (A : Set ℝ²) (fun z hz => (mem_filter.1 (hA hz)).1) A.finite_toSet
-    (by rw [ncard_coe_finset]; exact hc)
+    (by rw [Set.ncard_coe_finset]; exact hc)
     exact (col_sub x y A (fun z hz => (mem_filter.1 (hA hz)).2)).subset Set.subset_union_left
 
 lemma uniq (U : Finset ℝ²) (hU : NonCollinearFor 5 (U : Set ℝ²)) (χ : ℝ → Fin 4) (x y : ℝ²)
@@ -76,7 +76,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R1_H2_R2_H2_R1.H3 := by
     rw [← hU']
     apply card_le_card_of_injOn (fun t => t.2.2) (fun _ _ => mem_coe.2 (mem_univ _))
     intro t ht t' ht' he
-    simp only [coe_filter, mem_ofPred_eq] at ht ht'
+    simp only [coe_filter, Finset.mem_ofPred_eq] at ht ht'
     obtain ⟨htS, hLt, e⟩ := ht
     obtain ⟨htS', hLt', e'⟩ := ht'
     have hall : ∀ i : Fin 4, ∃ p : U, χ (p.val 0) = i ∧ p.val ∈ line[ℝ, t.1.val, t.2.1.val] := by
@@ -91,7 +91,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R1_H2_R2_H2_R1.H3 := by
     rw [← hU']
     apply card_le_card_of_injOn (fun t => t.2.1) (fun _ _ => mem_coe.2 (mem_univ _))
     intro t ht t' ht' he
-    simp only [coe_filter, mem_ofPred_eq] at ht ht'
+    simp only [coe_filter, Finset.mem_ofPred_eq] at ht ht'
     obtain ⟨htS, hLt, e⟩ := ht
     obtain ⟨htS', hLt', e'⟩ := ht'
     have hall : ∀ i : Fin 4, ∃ p : U, χ (p.val 0) = i ∧ p.val ∈ line[ℝ, t.1.val, t.2.2.val] := by
@@ -106,7 +106,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R1_H2_R2_H2_R1.H3 := by
     rw [← hU']
     apply card_le_card_of_injOn (fun t => t.1) (fun _ _ => mem_coe.2 (mem_univ _))
     intro t ht t' ht' he
-    simp only [coe_filter, mem_ofPred_eq] at ht ht'
+    simp only [coe_filter, Finset.mem_ofPred_eq] at ht ht'
     obtain ⟨htS, hLt, e⟩ := ht
     obtain ⟨htS', hLt', e'⟩ := ht'
     have hall : ∀ i : Fin 4, ∃ p : U, χ (p.val 0) = i ∧ p.val ∈ line[ℝ, t.2.1.val, t.2.2.val] := by
