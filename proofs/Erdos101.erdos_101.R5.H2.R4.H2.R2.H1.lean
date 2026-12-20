@@ -15,7 +15,7 @@ private lemma ranked (V : Finset ℝ²) :
   let I := {p : V × V // p.1 ≠ p.2}
   obtain ⟨f, hf⟩ := Module.exists_dual_forall_apply_ne_zero (K := ℝ)
     (fun i : I => (i.1.1 : ℝ²) - i.1.2)
-    (fun i => sub_ne_zero.mpr (fun h => i.2 (ext h)))
+    (fun i => sub_ne_zero.mpr (fun h => i.2 (Subtype.ext h)))
   have inj : InjOn f V := by
     intro x hx y hy he
     by_contra hn
@@ -103,7 +103,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R2.H1 := by
       ∀ i, ∃ z ∈ T L, b z = t i := by
     obtain ⟨hl, hi⟩ := mem_filter.mp hL
     have hc : ((T L).image b).card = 4 :=
-      (card_image_of_injOn hi).trans (four_points (hF L hl))
+      (Finset.card_image_of_injOn hi).trans (four_points (hF L hl))
     let e := ((T L).image b).orderEmbOfFin hc
     exact ⟨e, e.strictMono, fun i => mem_image.mp (orderEmbOfFin_mem _ _ i)⟩
   choose t ht hp using pattern
