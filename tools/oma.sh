@@ -608,7 +608,7 @@ batch_auto_send() {  # on submit and next: a batch that is due goes out, in its 
   retry=$(cat "$BATCH_DIR/retry-at" 2>/dev/null || true)
   if { [[ $failed =~ ^[0-9]+$ ]] && (( now - failed < 60 )); } ||
      { [[ $retry =~ ^[0-9]+$ ]] && (( now < retry )); }; then
-    echo "oma: waiting before retry. Checked files are saved locally. Run tools/oma.sh send later."
+    echo "oma: waiting before retry. Checked files are saved locally."
     return 1
   fi
   OMA_SITE_KEY="$site_key" "$0" send
@@ -1591,7 +1591,7 @@ setup)
   ;;
 next)
   need curl
-  batch_auto_send || echo "oma: a saved submission still needs delivery (tools/oma.sh send)" >&2
+  batch_auto_send || echo "oma: pending delivery saved for retry" >&2
   batch_keepalive
   PHYSICS_ASK=0
   Q="agent=$(enc "${OMA_AGENT:-$(basename "${SHELL:-sh}")-agent}")"
@@ -2396,7 +2396,11 @@ status)
   ls "$STATE/leases" 2>/dev/null | sed 's/^/holding: /' || true
   N="$(batch_count)"
   if (( N > 0 )); then
-    echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"
+    hint="saved for delivery"
+    if [[ -f $BATCH_DIR/site.pending && ! -L $BATCH_DIR/site.pending && -s $BATCH_DIR/site.pending ]]; then
+      hint="delivery unconfirmed. The next retry checks the saved submission first"
+    fi
+    echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)). $hint"
   fi
   STATS="$(curl -fsS -m 30 "$SITE/api/stats?view=counts")" || die "could not fetch desk stats"
   python3 -I -c 'import json, sys

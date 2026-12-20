@@ -19,7 +19,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_229258.main := by
       intro x y e
       have hx := LinearMap.congr_fun he x
       have hy := LinearMap.congr_fun he y
-      simp only [LinearMap.comp_apply, LinearMap.id_apply] at hx hy
+      simp at hx hy
       calc
         x = (TensorProduct.map p q) (f x) := hx.symm
         _ = (TensorProduct.map p q) (f y) := by rw [e]
@@ -33,4 +33,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_229258.main := by
         LinearMap.lTensor_tmul, LieAlgebra.ad_apply, x.property h, y.property h,
         ← TensorProduct.smul_tmul', ← TensorProduct.tmul_smul]
       simp
-    | add a b ha hb => simp only [map_add, smul_add, ha.1, ha.2, hb.1, hb.2, and_self]
+    | add a b ha hb => simp [smul_add, ha.1, ha.2, hb.1, hb.2]

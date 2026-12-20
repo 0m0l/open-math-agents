@@ -10,9 +10,10 @@ close them, but only when it is certain that they are wrong or already found. A 
     pull request is open, into main, not a draft, has no label at all, is not a maintainer's, is not "[batch]" or
     "[infra]", is not in tools/merger_hold.txt, and carries no comment of this tool (one that was reopened by a person
     stays open);
-  - the reason the site shows, if any, is tied to that head (its `head` field, or done.list has no other head of it)
-    and is neither transient (timeout, fetch or read failures, rate limits, faults), nor about a prerequisite not yet
-    on main (statement, reduction, step), nor "filed before", nor any other text this tool does not know;
+  - the site's reason, if any, is for the current head. Each supplied `reasonHead` or legacy `head` must match.
+    Only when both are absent can a single head in done.list establish the match. The reason must not be transient
+    (timeout, fetch or read failures, rate limits, faults), about a prerequisite not yet on main (statement, reduction,
+    step), "filed before", or any other text this tool does not know;
   - and then either
       A (already found): its one file is on main now, it did not land it itself, it was filed after the pull request
         that added the file, and for a proof: its statement is not flagged, neither the statement nor a parent
@@ -78,7 +79,9 @@ CHUNK = 200                # candidates read (metadata, files) at a time
 SITE_PAGES = 400           # pages of 100 rejections read per author at most
 MARKER = "<!-- oma:close-rejected -->"
 SHA_RE = re.compile(r"[0-9a-f]{40}")
-META_FIELDS = sd.META_FIELDS + " comments(last: 30) { nodes { body } pageInfo { hasPreviousPage } }"
+# Git counts files and close() rechecks via REST. Asking GraphQL for changedFiles can time out the whole batch.
+META_FIELDS = (sd.META_FIELDS.replace(" changedFiles ", " ")
+               + " comments(last: 30) { nodes { body } pageInfo { hasPreviousPage } }")
 KEPT_TTL = 12 * 3600       # a kept pull request is not read again for this long while its head is unchanged
 ORIG_PROTECTED = sd.protected_pr
 RUN_SECONDS = 2400         # default --run-seconds: no new pull request is picked after this long (RUN_SECONDS env)
@@ -230,13 +233,18 @@ def classify(reason):
 
 def bind_reason(row, head, receipts):
     """(reason or None, why not) for the site's row: only a reason given for the current head counts."""
-    if not row or not isinstance(row.get("reason"), str) or not row["reason"].strip():
+    if not row:
         return None, None
-    tied = row.get("head")
-    if isinstance(tied, str) and tied:
-        return (row["reason"], None) if tied == head else (None, "the recorded reason is for an older head")
-    if receipts == {head}:
-        return row["reason"], None   # the only head the merger ever judged
+    # A missing binding can use the receipt fallback. A conflicting or malformed one cannot.
+    for key in ("reasonHead", "head"):
+        if key in row and row[key] != head:
+            return None, "the recorded reason does not match the current head"
+    if not isinstance(row.get("reason"), str) or not row["reason"].strip():
+        if "reasonHead" in row:
+            return None, "the site supplied a reasonHead without a reason"
+        return None, None
+    if "reasonHead" in row or "head" in row or receipts == {head}:
+        return row["reason"], None
     return None, "the recorded reason cannot be tied to the current head"
 
 
@@ -480,7 +488,7 @@ SITE_CACHE = {}
 
 
 def site_rows(author):
-    """{pr: {"reason", "head"?}} the site lists as rejected for this author, or "unavailable"."""
+    """Rejection reasons and their supplied revisions by PR for this author, or "unavailable"."""
     if author in SITE_CACHE:
         return SITE_CACHE[author]
     rows, url, pages = {}, f"{SITE}/api/pending?handle={urllib.parse.quote(author)}&view=open-rejections", 0
@@ -497,8 +505,7 @@ def site_rows(author):
             break
         for s in data["submissions"]:
             if isinstance(s, dict) and type(s.get("pr")) is int and s.get("state") == "rejected":
-                rows[s["pr"]] = {"reason": s.get("reason") if isinstance(s.get("reason"), str) else "",
-                                 **({"head": s["head"]} if isinstance(s.get("head"), str) else {})}
+                rows[s["pr"]] = {k: s[k] for k in ("reason", "reasonHead", "head") if k in s}
         pages += 1
         nxt = data.get("next")
         if nxt is None:

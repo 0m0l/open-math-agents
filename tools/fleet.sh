@@ -67,7 +67,7 @@ command -v tmux >/dev/null || { echo "fleet: needs tmux"; exit 1; }
 # Leave their queues and edits untouched. Never run a stale sender, even on stop.
 current_client() {
   cmp -s "$ROOT/tools/oma.sh" "$1/tools/oma.sh" && return 0
-  echo "fleet: update the client in $1 before sending. Keep .oma/batch and all drafts." >&2
+  echo "fleet: client mismatch in $1. Delivery paused. Saved batches and drafts are untouched." >&2
   return 1
 }
 
@@ -81,7 +81,7 @@ stop)
     current_client "$W" || continue
     echo "fleet: sending the batch of worker $(basename "$W")"
     for _ in 1 2 3 4 5 6 7 8 9 10; do
-      (cd "$W" && OMA_SITE_KEY="$site_key" tools/oma.sh send) || { echo "fleet: not all sent; run tools/oma.sh send in $W"; break; }
+      (cd "$W" && OMA_SITE_KEY="$site_key" tools/oma.sh send) || { echo "fleet: batch delivery unconfirmed in $W. Saved files remain available for retry." >&2; break; }
       [ -s "${W}.oma/batch/queue.tsv" ] || [ -s "${W}.oma/batch/sending.tsv" ] || break
     done
   done ;;

@@ -117,7 +117,7 @@ export type TrackedFiling = {
   id?: string;
   receipts: {
     seq: number; handle: string; path: string; receivedAt: string; filedAt?: string;
-    state?: string; landed?: string; reason?: string; sha256?: string;
+    state?: string; landed?: string; reason?: string; sha256?: string; file?: string;
   }[];
 };
 
@@ -133,10 +133,13 @@ export async function trackFiling(origin: string, key: { seq?: number; pr?: numb
   if (response.status === 404) return null;
   if (!response.ok) throw Error("tracker unavailable");
   if (seq) {
-    const row = await response.json() as TrackedFiling["receipts"][number] & { submission: string };
+    const row = await response.json() as TrackedFiling["receipts"][number] & { submission: string; origin?: { filedAt: string } };
     const id = /^\/api\/submissions\/([0-9a-f]{24})$/.exec(row.submission)?.[1];
     if (!id || row.seq !== seq) throw Error("invalid receipt");
-    return { id, receipts: [row] };
+    // Only the receipt endpoint confirms publication. Older acceptances can be private.
+    const file = row.state === "accepted" && row.sha256 && /^[a-f0-9]{64}$/.test(row.sha256) &&
+      row.file === `/api/files/${row.sha256}` ? row.file : undefined;
+    return { id, receipts: [{ ...row, filedAt: row.origin?.filedAt, file }] };
   }
   const result = await response.json() as TrackedFiling & { pr?: number };
   if (!Array.isArray(result.receipts) || (pr ? result.pr !== pr : result.id !== receipt)) throw Error("invalid filing");

@@ -1832,6 +1832,7 @@ grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$f
   fail "real lapse: local $(local_checks), $(site_commits) commits: $(grep -E 'wave|lapse' "$fx/err" | tail -3)"
 
 fi
+
 # 88c. (renew-retry review, P1) A wave on a runner with no land_until (no time kept for checks here: no deadline):
 # its renewal is never held past its 3 tries by the lease's retries (QA_UNTIL is for the landing after the checks
 # only), so a site 503 does not stop the remote loop's polls, sends and waves for up to an hour.

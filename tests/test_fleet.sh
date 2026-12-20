@@ -93,6 +93,17 @@ check "mathematics: the prompt shares the formal-conjectures checkout and asks f
 check "  and, off the preview, says nothing of a preview key" "! grep -q 'X-Preview-Key' '$STUB_LOG' && [ ! -e .oma/fleet/preview-key ]"
 bash tools/fleet.sh stop > /dev/null
 
+# Simulate a lost reply using the same client in the controller and worker.
+mkdir -p .oma/fleet/1/.oma/batch
+echo pending > .oma/fleet/1/.oma/batch/sending.tsv
+cp tools/oma.sh "$T/original-client"
+printf '#!/bin/sh\necho "HTTP 502" >&2\nexit 1\n' > tools/oma.sh
+cp tools/oma.sh .oma/fleet/1/tools/oma.sh
+OUT=$(bash tools/fleet.sh stop 2>&1)
+check "stop: report an unconfirmed delivery and retain the queue" \
+  '[[ "$OUT" == *"HTTP 502"*"batch delivery unconfirmed in $T/repo/.oma/fleet/1/"* && "$OUT" != *"existing PR"* && -s .oma/fleet/1/.oma/batch/sending.tsv ]]'
+cp "$T/original-client" tools/oma.sh
+
 # Reused worktrees predate the change to site-only submissions.
 printf '#!/bin/sh\ntouch "%s"\n' "$T/old-client-ran" > .oma/fleet/1/tools/oma.sh
 mkdir -p .oma/fleet/1/.oma/batch

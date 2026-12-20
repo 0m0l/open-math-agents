@@ -45,7 +45,7 @@ async function pull(pr: number) {
       <p>{credit === undefined ? "Credit lookup unavailable." : "No ledger entry found. Check GitHub for merge status."}</p>
       {s && !other && (s.state === "rejected" ?
         <SnapshotAdvice at={!stale && credit !== undefined && (s.reason || s.blocker) ? at : undefined}>
-          {s.reason && <p>{s.reason}</p>}
+          {s.reason && <p>{s.blocker ? <>The original rejection said <q>{s.reason}</q></> : s.reason}</p>}
           <p>{s.blocker ?? submissionMeaning(s)}</p>
         </SnapshotAdvice> : <>
           {!stale && (s.blocker || s.line) && <p>{s.blocker ?? s.line}</p>}
@@ -91,8 +91,8 @@ async function result(q: string) {
       <a href={`/r/${x.seq}`}>Receipt {x.seq}</a> · {x.path} by @{x.handle}
       <p>Received {utc(x.receivedAt)} · {x.state ?? "received"} {x.reason}</p>
       {x.landed && <a href={`${REPO_URL}/commit/${x.landed}`}>View landing commit</a>}
-      {x.state === "accepted" && x.sha256 && /^[a-f0-9]{64}$/.test(x.sha256) && <a href={`/api/files/${x.sha256}`}>View accepted file</a>}
-      {x.state === "queued" && <p>Filed {pendingFor(x.filedAt ?? x.receivedAt, Date.now())} ago. Wait for processing. No verdict time is available.</p>}
+      {key.seq && x.file && <a href={x.file}>View accepted file</a>}
+      {x.state === "queued" && <p>{x.filedAt ? "Filed" : "Received"} {pendingFor(x.filedAt ?? x.receivedAt, Date.now())} ago. Wait for processing. No verdict time is available.</p>}
     </li>)}</ol>
     <p>A receipt confirms filing. Verification and filing order determine credit.</p>
     {sub.receipts[0] && <p><a href={`/a/${encodeURIComponent(sub.receipts[0].handle)}`}>Check profile credit</a></p>}

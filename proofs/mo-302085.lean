@@ -29,13 +29,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_302085.main := by
     have k2 := e _ h2
     have k3 := e _ h3
     simp only [Matrix.mul_apply, Fintype.sum_sum_type, Fin.sum_univ_two, tau, fromBlocks,
-      Matrix.of_apply, Sum.elim_inl, Sum.elim_inr, G1, G2, G3, r2, Sum.forall, Fin.forall_fin_two,
-      and_assoc] at k1 k2 k3
+      Matrix.of_apply, Sum.elim_inl, Sum.elim_inr, G1, G2, G3, r2, Sum.forall,
+      Fin.forall_fin_two] at k1 k2 k3
     refine ⟨M (Sum.inl 0) (Sum.inl 0), M (Sum.inr 0) (Sum.inl 0), ?_⟩
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := k1
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := k2
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := k3
     clear h1 h2 h3 h e
+    casesm* _ ∧ _
     simp at *
     ext i j
     rcases i with i | i <;> rcases j with j | j <;> fin_cases i <;> fin_cases j <;>

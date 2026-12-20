@@ -168,6 +168,9 @@ echo 408 > "$T/submit_mode"
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "timeout: original signed request saved" '[ $RC -ne 0 ] && [ -s .oma/batch/site.pending ]'
 cp .oma/batch/site.pending "$T/previous-request"
+OUT="$(tools/oma.sh status 2>&1)"
+check "status: a lost response preserves the signed request, checked bytes and lease" \
+  '[[ "$OUT" == *"delivery unconfirmed"*"checks the saved submission first"* && "$OUT" != *"existing PR"* ]] && cmp -s "$T/previous-request" .oma/batch/site.pending && cmp -s "$T/bound" .oma/batch/sending.tsv && [ -f .oma/leases/s-bound ]'
 test_binding "after timeout" sending.tsv
 check "timeout: wrong account or site cannot replace the signed request" 'cmp -s "$T/previous-request" .oma/batch/site.pending'
 echo live > "$T/submit_mode"
@@ -217,7 +220,7 @@ rm -f proofs/p-z.lean proofs/p-r.lean .oma/leases/p-z .oma/leases/p-r
 
 # 5. status shows the batch; next tells the desk this client batches, and does not send a batch that is not due.
 OUT="$(tools/oma.sh status 2>&1)"
-check "status: lists the waiting files" '[[ "$OUT" == *"batch: 3 files waiting"* ]]'
+check "status: lists the waiting files" '[[ "$OUT" == *"batch: 3 files waiting"*"saved for delivery"* && "$OUT" != *"unconfirmed"* ]]'
 : > "$MOCK_LOG"; : > "$GH_LOG"
 OUT="$(tools/oma.sh next --problem q1 2>&1)"; RC=$?
 check "next: tells the desk it batches" 'grep -q "\"batch\": \"1\"" "$MOCK_LOG"'
