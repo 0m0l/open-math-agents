@@ -77,9 +77,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2.H1 := by
     refine ⟨(a.val,b.val,c.val), ⟨a.property,b.property,c.property,L,L.property,M,M.property,
       K,K.property,?_,?_,?_,Subtype.val_injective.ne nab,Subtype.val_injective.ne nbc,
       Subtype.val_injective.ne nac.symm,inc al,inc bl,inc bm,inc cm,inc ck,inc ak⟩, ?_⟩
-    · intro h; cases Subtype.ext h; exact impossible L al bl cm
-    · intro h; cases Subtype.ext h; exact impossible M ak bm cm
-    · intro h; cases Subtype.ext h; exact impossible K ak bl ck
+    · intro h; have e : L = M := Subtype.ext h; subst M; exact impossible L al bl cm
+    · intro h; have e : M = K := Subtype.ext h; subst K; exact impossible M ak bm cm
+    · intro h; have e : K = L := Subtype.ext h; subst L; exact impossible K ak bl ck
     · simp [he]
   choose f hf rep using good
   have fi : Injective f := by
