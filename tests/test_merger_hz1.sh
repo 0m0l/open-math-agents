@@ -23,6 +23,11 @@
 #   7 the land audit stop on main: hz1's accept recorded, no row
 #   8 the poller: rows reach the spool, each as its verdict comes (not held for a straggler of its batch); stopped while a
 #     batch runs: the batch cancelled (DELETE), no process left
+#   9 hz1's slots (hz1 mode): of the heads with the same bytes or the same path only the oldest is sent (5 pull requests,
+#     one file's bytes: one sent); a head whose path or bytes hz1 accepted for a pull request still open is not sent
+#     again (that one closed: the next oldest is); a path on main and a file importing a merged module main does not
+#     hold are not sent (one whose import is on main is; the prerequisite merged: it is); each left to check-proof,
+#     counted in the summary, never a file's text in the log
 # Run: bash tests/test_merger_hz1.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -271,7 +276,7 @@ ok "4b a receipt from a newer main: fetched and verified; from a main before bas
 
 # --- 5 -----------------------------------------------------------------------------------------------------------------
 fresh 5
-declare -A HB=()
+declare -A HB=() HD=()
 for n in $(seq 31 55); do HB[$n]=$(pr "$n" 1 "proofs/q$n.lean=theorem q$n : True := trivial"); done
 echo '{"lts-merger-1": [20, 150]}' > "$MOCK_LF/keycaps"
 load hz1 "$MERGER_SECRET"
@@ -336,6 +341,48 @@ grep -q '"method": "DELETE"' "$MOCK_LF/calls.log" || fail "8: the batch in fligh
 ! pgrep -f "$R/base/tools/merger_hz1.py" > /dev/null || fail "8: a pass still runs"
 [[ -z $HZ1PID && ! -e $R/hz1/inflight ]] || fail "8: stop"
 ok "8 the poller: rows spooled; stopped, its batch cancelled"
+
+# --- 9 -----------------------------------------------------------------------------------------------------------------
+fresh 9
+S9='theorem s9 : True := sorry'
+for n in 90 91 92 93 94; do HD[$n]=$(pr "$n" 1 "statements/s9.lean=$S9"); done   # (5 pull requests, the same bytes)
+H95=$(pr 95 1 statements/s95.lean='theorem s95 : True := sorry')
+H96=$(pr 96 1 statements/s95.lean='theorem s95b : True := sorry')   # (the same path, other bytes)
+H97=$(pr 97 1 statements/a.lean='theorem a2 : True := trivial')     # (a path on main: statements/a.lean)
+H99=$(pr 99 1 proofs/p99.lean=$'import OMAStatements.S_missing\n\ntheorem OMA.solution : True := trivial')
+H100=$(pr 100 1 proofs/p100.lean=$'-- import OMAStatements.S_missing\n/- import OMAReductions.R_none -/\nimport OMAStatements.«S_a»\nimport Mathlib\n\ntheorem OMA.solution : True := trivial')
+H101=$(pr 101 1 proofs/p101.lean=$'import Mathlib\nimport OMAReductions.R_missing_R1\n\ntheorem OMA.solution : True := trivial')
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 1 ]] && jq -e '([.files[].id] | sort) == ["s100","s90","s95"]' "$MOCK_LF/posts.log" > /dev/null ||
+  fail "9: sent $(jq -c '[.files[].id]' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc) $(cat "$fx/err")"
+[[ $(wc -l < "$fx/rows") == 3 ]] || fail "9: rows $(cat "$fx/rows")"
+[[ $(awk -F'\t' '{print $2 ":" $4}' "$R/hz1/held.tsv" | sort -n | tr '\n' ' ') == "91:duplicate 92:duplicate 93:duplicate 94:duplicate 96:duplicate 99:prerequisite 101:prerequisite " ]] ||
+  fail "9: held $(cat "$R/hz1/held.tsv" 2>/dev/null)"
+grep -qP "^97\t$H97\tpath on main$" "$R/hz1/skip.tsv" || fail "9: #97 (path on main) $(cat "$R/hz1/skip.tsv" 2>/dev/null)"
+grep -q 'held back, left to check-proof: duplicate 5, prerequisite 2' "$fx/err" || fail "9: not logged: $(cat "$fx/err")"
+! grep -qE 'theorem|sorry' "$fx/err" "$R/hz1/held.tsv" || fail "9: a file's text in the log"
+# across passes (no hold: looked at at once): #90 and #95 accepted, still open: their bytes and paths are not sent again
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 3 && $(posts) == 1 && ! -s $fx/rows ]] || fail "9: sent again (rc $rc, $(posts) POSTs) $(cat "$fx/err")"
+# within the hold (default 900 s): not even looked at
+merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
+[[ $rc == 3 && $(posts) == 1 ]] && ! grep -q 'held back' "$fx/err" || fail "9: the held heads looked at again within the hold"
+# #90 closed (no merge ref): the next oldest of its bytes is sent, the others still held
+G -C "$O" update-ref -d refs/pull/90/merge; rm -f "$R/hz1/refs.txt"
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 2 ]] && jq -se '.[1].files | map(.id) == ["s91"]' "$MOCK_LF/posts.log" > /dev/null ||
+  fail "9: after #90 closed: $(jq -sc '.[1].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc)"
+# the prerequisite merged on main (base/ = main): #99 sent; #101's still missing
+G -C "$W" checkout -q --detach "$MAIN"; printf 'theorem m : True := sorry\n' > "$W/statements/missing.lean"
+G -C "$W" add -A; G -C "$W" commit -qm missing; G -C "$W" push -q "$O" HEAD:refs/heads/main; G -C "$R/base" pull -q --ff-only
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 3 ]] && jq -se '.[2].files | map(.id) == ["s99"]' "$MOCK_LF/posts.log" > /dev/null ||
+  fail "9: after the prerequisite merged: $(jq -sc '.[2].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc) $(cat "$fx/err")"
+GITHUB_STEP_SUMMARY="$fx/summary9.md" merger_hz1_summary > /dev/null
+grep -q 'hz1 slots saved, heads left to check-proof: duplicate 5, prerequisite not on main 2, path on main 1' "$fx/summary9.md" ||
+  fail "9: summary: $(cat "$fx/summary9.md")"
+ok "9 hz1's slots: duplicates (oldest only, across passes too), paths on main, prerequisites not on main: left to check-proof"
 
 if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "all merger hz1 cases passed"
