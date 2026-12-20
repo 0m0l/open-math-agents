@@ -161,8 +161,8 @@ export const ACCEPT_HZ_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS sub_accept_hz_
  * (0 while none has), first_decided_at the time of the first that would (NULL while none has), and neither changes after
  * (ACCEPT_UPSERT); the same for first_would_credit_sans_ledger. A row from before them takes its stored decision as known
  * on its next evaluation (positive: at its updated_at, the best known). The view sub_accept_vs_outcome and the scorecard compare the FIRST decision with the
- * outcome (would_credit there is COALESCE(first_would_credit, would_credit); last_would_credit the newest). Also
- * migration 0020 (three ALTERs and the view); ensureAcceptSchema adds them on first use, each only when missing.
+ * outcome (would_credit there is COALESCE(first_would_credit, would_credit); last_would_credit the newest).
+ * ensureAcceptSchema adds them on first use, each only when missing (migration 0020 is a no-op: r14 item 17).
  */
 export const ACCEPT_FIRST_ALTERS = [
   "ALTER TABLE sub_accept ADD COLUMN first_would_credit INTEGER",

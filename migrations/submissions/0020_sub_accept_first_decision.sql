@@ -1,8 +1,7 @@
 -- The submissions database (production: oma-submissions, binding SUBMISSIONS): each sub_accept row's FIRST decision, and
 -- the scorecard's view on it (the live-prep review of a4ebb677, P1 5: would_credit is the newest evaluation's, so a row
--- eligible at first (credited at once, live) and refused later read as agreement once rejected). lib/acceptshadow.ts
--- ACCEPT_FIRST_ALTERS, ACCEPT_VIEW_FIRST and ACCEPT_DOUBLE_INDEXES state the same (tests/acceptshadow.test.mjs checks
--- that they agree):
+-- eligible at first (credited at once, live) and refused later read as agreement once rejected), as lib/acceptshadow.ts
+-- ACCEPT_FIRST_ALTERS, ACCEPT_VIEW_FIRST and ACCEPT_DOUBLE_INDEXES add them:
 --   first_would_credit, first_would_credit_sans_ledger, first_decided_at   the FIRST POSITIVE decision (the live-reserve
 --     review P1 4: live credits at the first evaluation that would credit, not at the first evaluation): 1 and its time
 --     once an evaluation would credit, never changed after; 0 and NULL while none has (ACCEPT_UPSERT);
@@ -10,26 +9,16 @@
 --     falls back to would_credit meanwhile;
 --   sub_accept_vs_outcome   would_credit and agree on the first decision; last_would_credit the newest;
 --   sub_accept_double_at    the would-have-double-credited cases by the time they were recorded.
--- Numbered 0020: 0019 is sub_accept_credited_path. Needs 0002 and 0011 applied first.
--- The accept action also adds the columns, the view and the index on first use (each only when missing), so applying this
--- is optional; run it ONCE (ALTERs: a second run fails with "duplicate column name", harmlessly, changing nothing).
--- Additive only (no data dropped; the view is replaced). Apply (owner, once):
---   npx wrangler d1 execute oma-submissions --remote --file migrations/submissions/0020_sub_accept_first_decision.sql
--- It belongs to the submissions database only: never run it against oma-catalog or lts-bio-desk.
-ALTER TABLE sub_accept ADD COLUMN first_would_credit INTEGER;
-ALTER TABLE sub_accept ADD COLUMN first_would_credit_sans_ledger INTEGER;
-ALTER TABLE sub_accept ADD COLUMN first_decided_at TEXT;
-DROP VIEW IF EXISTS sub_accept_vs_outcome;
-CREATE VIEW sub_accept_vs_outcome AS
-     SELECT a.seq, a.path, COALESCE(a.first_would_credit, a.would_credit) AS would_credit,
-       COALESCE(a.first_would_credit_sans_ledger, a.would_credit_sans_ledger) AS would_credit_sans_ledger, a.refuse_reason, a.accepted_at,
-       COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END) AS outcome,
-       COALESCE(a.outcome_sha, CASE WHEN q.state = 'landed' THEN q.landed_sha END) AS outcome_sha,
-       CASE COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END)
-         WHEN 'landed' THEN COALESCE(a.first_would_credit, a.would_credit) = 1 WHEN 'rejected' THEN COALESCE(a.first_would_credit, a.would_credit) = 0 END AS agree,
-       CASE COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END)
-         WHEN 'landed' THEN COALESCE(a.first_would_credit_sans_ledger, a.would_credit_sans_ledger) = 1
-         WHEN 'rejected' THEN COALESCE(a.first_would_credit_sans_ledger, a.would_credit_sans_ledger) = 0 END AS agree_sans_ledger,
-       a.would_credit AS last_would_credit, COALESCE(a.first_decided_at, a.accepted_at) AS first_decided_at
-     FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq;
-CREATE INDEX IF NOT EXISTS sub_accept_double_at ON sub_accept_double (double_at) WHERE double_at IS NOT NULL;
+-- Numbered 0020: 0019 is sub_accept_credited_path.
+--
+-- A NO-OP, on purpose, like 0012, 0015, 0017 and 0018 (r14 item 17: no migration adds a column the Worker may already
+-- have added; D1 (SQLite) has no ADD COLUMN IF NOT EXISTS). This file used to ALTER TABLE sub_accept ADD COLUMN
+-- first_would_credit / first_would_credit_sans_ledger / first_decided_at, replace the view and create the index, and
+-- failed with "duplicate column name: first_would_credit" when the accept action had already added them (the r2 review
+-- of 7d8c50f, P2). The columns, the view and the index are now added ONLY by the code: lib/acceptshadow.ts
+-- ensureAcceptSchema (ACCEPT_FIRST_ALTERS, each only when missing, "duplicate column" ignored; then ACCEPT_VIEW_FIRST
+-- when the view has no last_would_credit yet; then ACCEPT_DOUBLE_INDEXES). Until the accept action first runs, the
+-- scorecard skips the statements that need them (tools/shadow_scorecard.sh: "no such column"). Applying this file, in
+-- any order, any number of times, changes nothing and never fails (tests/acceptshadow.test.mjs). The statement below
+-- reads nothing and writes nothing (a file of comments alone is not an executable migration).
+SELECT 1 WHERE 0;

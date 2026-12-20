@@ -1111,13 +1111,20 @@ test("the live-reserve review P1 4: the FIRST POSITIVE decision: a row refused f
   assert.deepEqual(row(336), { would_credit: 0, first_would_credit: 1, first_decided_at: at(30).toISOString() });
 });
 
-test("P1 5 (a4ebb677 review): migration 0020 and the code agree (columns, view, index); an old table gets them on first use", async () => {
+test("P1 5 (a4ebb677 review) + r2 review P2 (7d8c50f): migration 0020 is a no-op (no duplicate column, in either order); the code's columns, view and index on first use", async () => {
   const MIG20 = readFileSync(new URL("../migrations/submissions/0020_sub_accept_first_decision.sql", import.meta.url), "utf8");
   const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8");
   const shape = (sqls) => { const db = new DatabaseSync(":memory:"); db.exec("CREATE TABLE sub_queue (seq INTEGER PRIMARY KEY, state TEXT, landed_sha TEXT)"); for (const q of sqls) db.exec(q);
     return [db.prepare("PRAGMA table_info(sub_accept)").all().map((x) => ({ ...x })), db.prepare("PRAGMA table_info(sub_accept_vs_outcome)").all().map((x) => x.name),
       db.prepare("SELECT name FROM sqlite_master WHERE name = 'sub_accept_double_at'").all().length]; };
-  assert.deepEqual(shape([MIG, MIG11, MIG20]), shape([...ACCEPT_SCHEMA, ...ACCEPT_FIRST_ALTERS, ...ACCEPT_VIEW_FIRST, ...ACCEPT_DOUBLE_INDEXES]));
+  assert.doesNotMatch(MIG20.replace(/^--.*$/gm, ""), /ALTER|UPDATE|DELETE|INSERT|CREATE|DROP/i, "0020 changes nothing");
+  const code = [...ACCEPT_FIRST_ALTERS, ...ACCEPT_VIEW_FIRST, ...ACCEPT_DOUBLE_INDEXES];
+  assert.deepEqual(shape([MIG, MIG11, MIG20]), shape([MIG, MIG11]), "0020 first: nothing");
+  const full = shape([...ACCEPT_SCHEMA, ...code]);
+  assert.deepEqual(shape([MIG, MIG11, MIG20, ...code]), full, "0002 + 0011 + 0020 + the code's ALTERs, view and index = the code's table");
+  // (7d8c50f: the code's ALTERs first, then 0020 failed with "duplicate column name: first_would_credit")
+  assert.deepEqual(shape([MIG, MIG11, ...code, MIG20, MIG20]), full, "the code first, then 0020 twice: no duplicate column");
+  assert.ok(full[1].includes("last_would_credit") && full[2] === 1, "the view on the first decision and the index");
   // an old sub_accept (0002 only) and its old view: the first accept call adds the columns and replaces the view
   const t = await setup([[340, "proofs/g.lean", "claimed", CLAIM]]); t.db.exec(MIG); const { k, deps: dp } = await deps(); t.deps = dp;
   const f = file(340, "proofs/g.lean");

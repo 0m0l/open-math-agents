@@ -82,9 +82,10 @@ keys) is contract 11 plus:
 - **item 16** a seeded head with `from_at` NULL reads UNKNOWN (`ledgerKnown`); it answers `seeded` and takes a delta,
   which never sets `from_at` (vectors 54-55; c11 answered it unseeded and refused the delta);
 - **item 17** no column add fails on an existing column: migrations `0012` (epoch), `0015` (hz receipt ids), `0017`
-  (from_at) and `0018` (c12_gen) are no-ops; the columns are added only by the code, which checks first and ignores
-  "duplicate column" (lib/acceptshadow.ts `ensurePrLedgerSchema` and `ensureAcceptSchema`, lib/submitstore.ts
-  `ensureLedgerHead`); a fresh database gets them from the DDL. Either order of a migration and the Worker is safe;
+  (from_at), `0018` (c12_gen) and `0020` (sub_accept's first decision, its view and index; the r2 review of 7d8c50f,
+  P2) are no-ops; the columns are added only by the code, which checks first and ignores "duplicate column"
+  (lib/acceptshadow.ts `ensurePrLedgerSchema` and `ensureAcceptSchema`, lib/submitstore.ts `ensureLedgerHead`); a
+  fresh database gets them from the DDL. Either order of a migration and the Worker is safe;
 - **item 18** vectors 1-66 pass against the route;
 - **item 19** coverage bound to its writer (replaces r14's one-time rollout invalidation and its mark table, which a
   rollback then a re-upgrade, an older Worker still draining, or a backup restore could get past): the head's
@@ -116,7 +117,7 @@ keys) is contract 11 plus:
 Rollout (r15, in this order): (1) `.github/pr-ingest` to `off` and a green off-mode run; (2) deploy the contract-12
 Worker; confirm probes show contract 12 for 10 min (no invalidation by the Worker: older coverage reads UNKNOWN via
 `c12_gen`, and the r15 sender reseeds); (3) apply 040 revision 9 and re-run its grants; (4) land r15 and dispatch.
-0012, 0015, 0017 and 0018 need no applying (harmless in any order, any number of times).
+0012, 0015, 0017, 0018 and 0020 need no applying (harmless in any order, any number of times).
 
 ## PR ledger bridge: contract 11 (pr-ingest r12, receiver first)
 

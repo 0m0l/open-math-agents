@@ -19,15 +19,33 @@ root, path = sys.argv[1], sys.argv[2]
 con = sqlite3.connect(path)
 for mig in ("0002_sub_accept.sql", "0010_main_sync_hist.sql", "0011_pr_ledger_c9.sql", "0020_sub_accept_first_decision.sql"):
     con.executescript(open(os.path.join(root, "migrations", "submissions", mig)).read())
-# (since contract 12, 0012 and 0015 are no-ops: the epoch, from_at, c12_gen and hz receipt columns are the Worker's runtime
-# ADD COLUMNs, lib/acceptshadow.ts PR_LEDGER_EPOCH_ALTER, PR_LEDGER_FROM_ALTER, PR_LEDGER_C12_ALTER, ACCEPT_HZ_ALTERS,
-# applied here as its first use applies them)
+# (since contract 12, 0012 and 0015 are no-ops, and 0020 since the r2 review of 7d8c50f: the epoch, from_at, c12_gen, hz
+# receipt and first-decision columns, the view on the first decision and its index are the Worker's runtime schema,
+# lib/acceptshadow.ts PR_LEDGER_EPOCH_ALTER, PR_LEDGER_FROM_ALTER, PR_LEDGER_C12_ALTER, ACCEPT_HZ_ALTERS,
+# ACCEPT_FIRST_ALTERS, ACCEPT_VIEW_FIRST, ACCEPT_DOUBLE_INDEXES, applied here as its first use applies them)
 con.executescript("""
 ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE pr_ledger_c9_head ADD COLUMN from_at TEXT;
 ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER;
 ALTER TABLE sub_accept ADD COLUMN hz_key_id TEXT;
-ALTER TABLE sub_accept ADD COLUMN hz_seq INTEGER;""")
+ALTER TABLE sub_accept ADD COLUMN hz_seq INTEGER;
+ALTER TABLE sub_accept ADD COLUMN first_would_credit INTEGER;
+ALTER TABLE sub_accept ADD COLUMN first_would_credit_sans_ledger INTEGER;
+ALTER TABLE sub_accept ADD COLUMN first_decided_at TEXT;
+DROP VIEW IF EXISTS sub_accept_vs_outcome;
+CREATE VIEW sub_accept_vs_outcome AS
+     SELECT a.seq, a.path, COALESCE(a.first_would_credit, a.would_credit) AS would_credit,
+       COALESCE(a.first_would_credit_sans_ledger, a.would_credit_sans_ledger) AS would_credit_sans_ledger, a.refuse_reason, a.accepted_at,
+       COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END) AS outcome,
+       COALESCE(a.outcome_sha, CASE WHEN q.state = 'landed' THEN q.landed_sha END) AS outcome_sha,
+       CASE COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END)
+         WHEN 'landed' THEN COALESCE(a.first_would_credit, a.would_credit) = 1 WHEN 'rejected' THEN COALESCE(a.first_would_credit, a.would_credit) = 0 END AS agree,
+       CASE COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END)
+         WHEN 'landed' THEN COALESCE(a.first_would_credit_sans_ledger, a.would_credit_sans_ledger) = 1
+         WHEN 'rejected' THEN COALESCE(a.first_would_credit_sans_ledger, a.would_credit_sans_ledger) = 0 END AS agree_sans_ledger,
+       a.would_credit AS last_would_credit, COALESCE(a.first_decided_at, a.accepted_at) AS first_decided_at
+     FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq;
+CREATE INDEX IF NOT EXISTS sub_accept_double_at ON sub_accept_double (double_at) WHERE double_at IS NOT NULL;""")
 con.executescript("""
 CREATE TABLE sub_queue (seq INTEGER PRIMARY KEY, submission TEXT NOT NULL, state TEXT NOT NULL, claim TEXT, claim_until TEXT,
   attempts INTEGER NOT NULL DEFAULT 0, reason TEXT, landed_sha TEXT, landed_at TEXT, credit TEXT, credit_due TEXT, retry_at TEXT,
