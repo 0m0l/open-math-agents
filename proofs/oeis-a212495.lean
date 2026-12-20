@@ -13,9 +13,8 @@ open OMA.S_oeis_a212495 Finset Set Nat List
 
 theorem a212495_digits_cons (d m : ℕ) (hd : d < 11) (h : d + 11 * m ≠ 0) :
     digits 11 (d + 11 * m) = d :: digits 11 m := by
-  apply digits_add 11 (by norm_num) d m hd
-  by_contra hc
-  push_neg at hc
+  apply digits_add 11 (by decide) d m hd
+  by_contra! hc
   apply h; rw [hc.1, hc.2]
 
 theorem a212495_even_step (d m : ℕ) (hd : d < 11) (hde : Even d) (hm : evenDigits m) :
@@ -98,12 +97,12 @@ theorem a212495_odd_card (k : ℕ) : 4 * #{x ∈ range (11 ^ k) | oddDigits x} +
       obtain ⟨hlt, hpos, hod⟩ := hn
       rw [Finset.mem_image]
       refine ⟨(n % 11, n / 11), ?_, by simp only; omega⟩
-      rw [mem_product]
-      have hdig := digits_def' (b := 11) (by norm_num) hpos
+      rw [Finset.mem_product]
+      have hdig := Nat.digits_def' (b := 11) (by decide) hpos
       have hodd : Odd (n % 11) := hod _ (by rw [hdig]; exact mem_cons_self)
       constructor
       · simp [D]
-        have : n % 11 < 11 := mod_lt _ (by norm_num)
+        have : n % 11 < 11 := mod_lt _ (by decide)
         obtain ⟨j, hj⟩ := hodd
         omega
       · rw [mem_insert]
@@ -112,7 +111,7 @@ theorem a212495_odd_card (k : ℕ) : 4 * #{x ∈ range (11 ^ k) | oddDigits x} +
         · right
           simp [O]
           refine ⟨?_, pos_of_ne_zero h0, fun d hd => hod d ?_⟩
-          · rw [pow_succ] at hlt; exact (div_lt_iff_lt_mul (by norm_num)).2 hlt
+          · rw [pow_succ] at hlt; exact (div_lt_iff_lt_mul (by decide)).2 hlt
           · rw [hdig]; exact mem_cons_of_mem (n % 11) hd
     have h1 := Finset.card_le_card hsub
     have h2 := Finset.card_image_le (s := D ×ˢ (insert 0 O)) (f := fun p : ℕ × ℕ => p.1 + 11 * p.2)
@@ -127,7 +126,7 @@ theorem a212495_ineq (k : ℕ) (hk : 11 ≤ k) : 5 ^ (k + 2) ≤ 4 * 6 ^ k := by
   | succ k hk ih =>
     rw [pow_succ, pow_succ 6]
     calc 5 ^ (k + 2) * 5 ≤ 4 * 6 ^ k * 5 := mul_le_mul_right 5 ih
-      _ ≤ 4 * (6 ^ k * 6) := by rw [← mul_assoc]; exact mul_le_mul_left _ (by norm_num)
+      _ ≤ 4 * (6 ^ k * 6) := by rw [← mul_assoc]; exact mul_le_mul_left _ (by decide)
 
 open Classical in
 theorem a212495_count (x : ℕ) (hx : 11 ^ 11 ≤ x) :
@@ -135,9 +134,9 @@ theorem a212495_count (x : ℕ) (hx : 11 ^ 11 ≤ x) :
   set k := log 11 x with hk
   have hx0 : x ≠ 0 := by positivity
   have h1 : 11 ^ k ≤ x := pow_log_le_self 11 hx0
-  have h2 : x < 11 ^ (k + 1) := lt_pow_succ_log_self (by norm_num) x
+  have h2 : x < 11 ^ (k + 1) := lt_pow_succ_log_self (by decide) x
   have hk11 : 11 ≤ k := by
-    rw [hk]; exact le_log_of_pow_le (by norm_num) hx
+    rw [hk]; exact le_log_of_pow_le (by decide) hx
   have hE : count evenDigits (11 ^ k) ≤ count evenDigits x := count_monotone _ h1
   have hO : count oddDigits x ≤ count oddDigits (11 ^ (k + 1)) :=
     count_monotone _ h2.le
@@ -158,12 +157,12 @@ theorem a212495_odd_infinite : (ofPred oddDigits).Infinite := by
     induction m with
     | zero => exact ⟨by
         show oddDigits 1
-        have := a212495_odd_step 1 0 (by norm_num) (by decide) (Or.inl rfl)
+        have := a212495_odd_step 1 0 (by decide) (by decide) (Or.inl rfl)
         simpa using this, by simp [r]⟩
     | succ m ih =>
       have e : r (m + 1) = 1 + 11 * r m := rfl
       rw [e]
-      exact ⟨a212495_odd_step 1 (r m) (by norm_num) (by decide) (Or.inr ih.1), by omega⟩
+      exact ⟨a212495_odd_step 1 (r m) (by decide) (by decide) (Or.inr ih.1), by omega⟩
   apply infinite_of_forall_exists_gt
   intro a
   exact ⟨r a, (hr a).1, (hr a).2⟩
@@ -173,8 +172,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a212495.main := by
   apply (finite_lt_nat (11 ^ 11)).subset
   intro i hi
   simp only [mem_setOf_eq] at hi ⊢
-  by_contra hge
-  push_neg at hge
+  by_contra! hge
   have hinf := a212495_odd_infinite
   have hle : i ≤ nth oddDigits i := le_nth (fun hf => absurd hf hinf)
   have hc : Nat.count oddDigits (nth oddDigits i + 1) = i + 1 := by
