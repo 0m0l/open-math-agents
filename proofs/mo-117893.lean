@@ -75,7 +75,7 @@ private lemma denseRange_ratSeq : DenseRange ratSeq := by
     have hg_sum : Summable g := hilbert_summable_sq (f - ratSeq q)
     have hdiff_supp : ∀ i ∉ range N, g i - (f i) ^ 2 = 0 := by
       intro i hi
-      have hge : ¬ i < N := by simpa [mem_range] using hi
+      have hge : ¬ i < N := by simpa [Finset.mem_range] using hi
       have hq0 : q i = 0 := by simp [q, hge]
       rw [hg_eq, hq0, Rat.cast_zero, sub_zero, sub_self]
     have htsum_diff : (∑' i, g i) - (∑' i, (f i) ^ 2) =
@@ -88,7 +88,7 @@ private lemma denseRange_ratSeq : DenseRange ratSeq := by
     have hhead : ∑ i ∈ range N, g i ≤ (N : ℝ) * δ ^ 2 := by
       calc ∑ i ∈ range N, g i
           ≤ ∑ _i ∈ range N, δ ^ 2 := by
-            apply sum_le_sum
+            apply Finset.sum_le_sum
             intro i hi
             have hlt : i < N := Finset.mem_range.mp hi
             rw [hg_eq]
@@ -140,7 +140,7 @@ private lemma card_H1_le : mk (H 1 HilbertSpace) ≤ (2 : Cardinal) ^ aleph0 := 
         _ < r := by linarith
     exact hst hmem_s (Metric.mem_ball.mpr hq)
   have hψ_inj : Injective ψ := fun s t hst =>
-    Set.ext (compl_injective (Set.Subset.antisymm (hsub s t hst.le) (hsub t s hst.ge)))
+    Subtype.ext (compl_injective (Set.Subset.antisymm (hsub s t hst.le) (hsub t s hst.ge)))
   calc Cardinal.mk (HausdorffHyperspace HilbertSpace)
       ≤ mk (Set ((ℕ →₀ ℚ) × ℕ)) := mk_le_of_injective hψ_inj
     _ = (2 : Cardinal) ^ mk ((ℕ →₀ ℚ) × ℕ) := mk_set
@@ -155,7 +155,7 @@ private noncomputable def liftEquidist {X ι : Type} [MetricSpace X] {r : ℝ} (
     by
       rw [← closure_subset_iff_isClosed]
       intro x hx
-      rw [mem_closure_iff] at hx
+      rw [Metric.mem_closure_iff] at hx
       obtain ⟨y, hy, hxy⟩ := hx (r / 2) (by linarith)
       rcases hy with ⟨a, ha, rfl⟩
       by_cases hxeq : x = f a
@@ -202,7 +202,7 @@ private lemma liftEquidist_dist {X ι : Type} [MetricSpace X] {r : ℝ} (hr : 0 
       · subst h; rw [dist_self]; exact hr.le
       · rw [hf b a h]
   have hge : r ≤ hausdorffDist (f '' A.1) (f '' B.1) := by
-    have hne : A.1 ≠ B.1 := fun h => hAB (Set.ext h)
+    have hne : A.1 ≠ B.1 := fun h => hAB (Subtype.ext h)
     have hdiff : (∃ a ∈ A.1, a ∉ B.1) ∨ (∃ b ∈ B.1, b ∉ A.1) := by
       by_contra h
       push Not at h
@@ -258,7 +258,7 @@ private noncomputable def embEquidist :
     let prev := embEquidist k
     ⟨liftEquidist sqrt2_pos prev.1 prev.2, liftEquidist_dist sqrt2_pos prev.1 prev.2⟩
 
-private noncomputable def beth : ℕ → {0}
+private noncomputable def beth : ℕ → Cardinal.{0}
   | 0 => aleph0
   | n + 1 => 2 ^ beth n
 
@@ -366,7 +366,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_117893.main) := by
         Cardinal.mk (H (k + 2) HilbertSpace) := Cardinal.mk_congr e.toEquiv
     have hle : beth (k + 2) ≤ beth (k + 1) := by
       calc beth (k + 2)
-          ≤ mk (H (k + 2) HilbertSpace) := beth_le_card_H (k + 2)
-        _ = mk (H (k + 1) HilbertSpace) := hcard_eq.symm
+          ≤ Cardinal.mk (H (k + 2) HilbertSpace) := beth_le_card_H (k + 2)
+        _ = Cardinal.mk (H (k + 1) HilbertSpace) := hcard_eq.symm
         _ ≤ beth (k + 1) := card_H_le_beth k
-    exact not_lt_of_ge hle (cantor (beth (k + 1)))
+    exact not_lt_of_ge hle (Cardinal.cantor (beth (k + 1)))
