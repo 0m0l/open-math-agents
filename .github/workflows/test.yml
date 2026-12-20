@@ -198,7 +198,7 @@ jobs:
       - name: The site's queue landed by the batch job (tools/site_batch.sh against a mock site)
         run: bash tests/test_site_batch.sh
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
-        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh
+        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh
       - name: The site gate (site-gate.yml, tools/site_lane.sh SITE_LANE_GATE=1; batch-pr.yml's job gate)
         run: bash tests/test_site_gate.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
