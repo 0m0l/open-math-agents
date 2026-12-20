@@ -318,7 +318,9 @@ recheck_outbox_add() {  # <result JSON>: 0 once it is in the outbox (a seq alrea
   s=$(jq -r '.seq' <<< "$1" 2>/dev/null) && [[ $s =~ ^[0-9]+$ ]] || return 1
   {
     flock -x 9 || return 1
-    if [[ -s $f ]] && jq -e --argjson s "$s" 'select(.seq == $s)' "$f" > /dev/null 2>&1; then return 0; fi
+    # (the seq counts as there only on a line that is itself a mismatch: a malformed line with the same seq (kept,
+    # never sent) does not stand for it, and a line that is not JSON does not stop the check (the r2 review, P2))
+    if [[ -s $f ]] && jq -R -e --argjson s "$s" 'fromjson? | select(type == "object" and .seq == $s and .match == false)' "$f" > /dev/null 2>&1; then return 0; fi
     printf '%s\n' "$1" >> "$f" || return 1
   } 9>> "$f.lock"
 }
@@ -521,11 +523,19 @@ recheck_outbox_send() {
       log "ALERT recheck: the site answered HTTP 200 but did not confirm $(( ${#part[@]} - $(wc -w <<< "$taken") )) of ${#part[@]} mismatch(es) (seqs not confirmed: $(printf '%s\n' "${part[@]}" | jq -r '.seq' 2>/dev/null | grep -vxF -f <(printf '%s\n' $taken) | tr '\n' ' ')): kept, no acceptance until it does (a seq the site does not know stays: docs/accept-at-hz1.md, retiring a lost outbox)"
     fi
     if [[ -n $f && -e $f && -n $taken ]]; then
+      # (the live-reserve r2 review, Codex P2: the ack dropped EVERY line whose seq the site took, so a malformed
+      # {"seq":71,"match":"false"} next to a valid seq 71 went with it, the outbox emptied and --recheck-lost said
+      # "nothing lost". Now an ack removes only the records this call SENT (each a well-formed mismatch, recheck_mismatch)
+      # whose seq the answer confirmed, matched record for record (compact JSON); any other line stays where it is)
+      local acked
+      acked=$(printf '%s\n' "${part[@]}" | jq -sc --argjson took "[$(tr '\n' ',' <<< "$taken" | sed 's/,$//')]" \
+        '[.[] | select(type == "object" and (.seq | type) == "number" and (.seq | IN($took[]))) | tojson] | unique' 2>/dev/null) &&
+        [[ $acked == \[* ]] || { rm -f "$ans"; return 1; }
       {
         flock -x 9 || { rm -f "$ans"; return 1; }
         # (line by line, raw: a line that is not JSON is kept as it is, never the cause of a failed rewrite)
-        jq -Rr --argjson took "[$(tr '\n' ',' <<< "$taken" | sed 's/,$//')]" 'select(test("[^[:space:]]")) as $l
-          | ($l | try fromjson catch null) as $o | if ($o | type) == "object" and ($o.seq | type) == "number" and ($o.seq | IN($took[]))
+        jq -Rr --argjson acked "$acked" 'select(test("[^[:space:]]")) as $l
+          | ($l | try fromjson catch null) as $o | if ($o | type) == "object" and (($o | tojson) | IN($acked[]))
             then empty else $l end' "$f" > "$f.tmp" 2>/dev/null &&
           mv -f "$f.tmp" "$f" || { rm -f "$f.tmp" "$ans"; return 1; }
       } 9>> "$f.lock"
@@ -672,6 +682,8 @@ recheck_outbox_lost() {
     log "ALERT recheck lost: $n mismatch(es) (seqs: ${seqs% }) taken by the site at the last try: its kill switch (D1 sub_meta 'accept_kill') holds every accept write until an operator removes it"
     return 0
   fi
+  # (an ack removes only the well-formed records it confirmed (recheck_outbox_send): a line that is not a well-formed
+  # mismatch never leaves the outbox here, so it is still there below, counted, and takes the kill path)
   [[ -s $f ]] || { log "recheck lost: the recheck outbox emptied meanwhile: nothing lost"; return 0; }
   # (the site did not take them: its shared hold first, whatever else works)
   why="recheck outbox lost: mismatches the site has not taken (seqs: ${seqs% })"

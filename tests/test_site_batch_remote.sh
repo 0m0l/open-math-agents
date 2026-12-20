@@ -2838,6 +2838,31 @@ if want 103i; then
   recheck_outbox_send 1 && { echo "corrupt middle: send 0"; FAILS=1; }
   jq -se 'map(.results[].seq) == [75, 76]' "$BC/rbody" > /dev/null 2>&1 || { echo "corrupt middle: sent $(cat "$BC/rbody" 2>/dev/null)"; FAILS=1; }
   [[ $(cat "$SITE_RECHECK_OUTBOX") == '{"seq": ' ]] || { echo "corrupt middle: the outbox $(cat "$SITE_RECHECK_OUTBOX")"; FAILS=1; }
+  # (the live-reserve r2 review, Codex P2) a malformed {"seq": 71, "match": "false"} then a valid seq 71: the site takes
+  # the valid one; before, the ack dropped every line with seq 71, the outbox emptied and the step answered 0 ("nothing
+  # lost"). Now the ack drops only the records sent and confirmed: the malformed line stays, is counted, kept raw, the kill
+  # row is asked for, and the step answers 1
+  git -C "$r/origin.git" for-each-ref --format='delete %(refname)' refs/tags/ | git -C "$r/origin.git" update-ref --stdin
+  rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=710
+  printf '%s\n' '{"seq":71,"match":"false"}' '{"seq": 71, "match": false, "detail": "a"}' '{"seq": 72, "match": false}' > "$SITE_RECHECK_OUTBOX"
+  rc=0; recheck_outbox_lost || rc=$?
+  [[ $rc == 1 ]] || { echo "malformed twin: rc $rc (want 1)"; FAILS=1; }
+  jq -se 'map(.results[].seq) == [71, 72]' "$BC/rbody" > /dev/null 2>&1 || { echo "malformed twin: sent $(cat "$BC/rbody" 2>/dev/null)"; FAILS=1; }
+  [[ $(cat "$SITE_RECHECK_OUTBOX") == '{"seq":71,"match":"false"}' ]] || { echo "malformed twin: the outbox $(cat "$SITE_RECHECK_OUTBOX" 2>&1)"; FAILS=1; }
+  [[ $(tags) == refs/tags/oma-recheck-lost/710-2-3-raw ]] || { echo "malformed twin: tags $(tags)"; FAILS=1; }
+  [[ -s $BC/kbody ]] || { echo "malformed twin: no shared hold asked"; FAILS=1; }
+  ! grep -q "nothing lost" "$BC/log" || { echo "malformed twin: said nothing lost"; FAILS=1; }
+  git -C "$r/origin.git" for-each-ref --format='delete %(refname)' refs/tags/ | git -C "$r/origin.git" update-ref --stdin
+  # (the same in the plain send: the valid twin dropped, the malformed one kept, 1)
+  rm -rf "$BC"; mkdir -p "$BC"
+  printf '%s\n' '{"seq": 80, "match": false}' '{"seq": 80, "match": "false"}' > "$SITE_RECHECK_OUTBOX"
+  recheck_outbox_send 1 && { echo "malformed twin send: 0"; FAILS=1; }
+  [[ $(cat "$SITE_RECHECK_OUTBOX") == '{"seq": 80, "match": "false"}' ]] || { echo "malformed twin send: the outbox $(cat "$SITE_RECHECK_OUTBOX" 2>&1)"; FAILS=1; }
+  # (a malformed line does not stand for its seq in the outbox: the valid mismatch of that seq still joins it)
+  rm -rf "$BC"; mkdir -p "$BC"; printf '%s\n' '{"seq": 81, "match": "false"}' 'garbage{' > "$SITE_RECHECK_OUTBOX"
+  recheck_outbox_add '{"seq": 81, "match": false, "detail": "x"}' && recheck_outbox_add '{"seq": 81, "match": false, "detail": "x"}' ||
+    { echo "malformed twin add: 1"; FAILS=1; }
+  [[ $(grep -c '"match": false' "$SITE_RECHECK_OUTBOX") == 1 && $(grep -c . "$SITE_RECHECK_OUTBOX") == 3 ]] || { echo "malformed twin add: the outbox $(cat "$SITE_RECHECK_OUTBOX")"; FAILS=1; }
   # (16, P1 3) the site took nothing: the SHARED hold (the kill row) is asked for, with the seqs, whatever else works
   rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=703; two
   rc=0; CODE=503 SITE_RECHECK_LOST_REMOTE=$r/none.git recheck_outbox_lost || rc=$?

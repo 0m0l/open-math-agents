@@ -9,7 +9,10 @@ its re-check mismatches past its runner, and no restart runs before they are dur
   (site_land) or with the gate's restart waiting on the workers (next).
 """
 import os
+import re
+import subprocess
 import sys
+import tempfile
 
 import yaml
 
@@ -60,7 +63,41 @@ def main():
     last = w["steps"][-1]
     assert "--recheck-lost" in last["run"] and last["if"] == "${{ always() }}", last
     assert "needs.worker.result != 'failure'" in sg["jobs"]["next"]["if"], sg["jobs"]["next"]["if"]
+    # (the live-reserve r2 review, Neon P1) each of the three steps that run --recheck-lost reads the seqs first: under the
+    # Actions default shell (bash -eo pipefail) a line jq cannot parse made that read fail and the step exit before
+    # --recheck-lost ran (no retry of the good lines, no kill row, no tag). Run each step's script as Actions would, on an
+    # outbox with a corrupt line, a valid one and a malformed one: --recheck-lost runs; its answer decides durable
+    lost_steps = [("batch-pr batch", steps[lost]), ("batch-pr site_land", land[k]), ("site-gate worker", last)]
+    for label, step in lost_steps:
+        for stub_rc in (0, 1):
+            run_step(label, step, stub_rc)
     print("recheck outbox workflows: all checks passed")
+
+
+def run_step(label, step, stub_rc):
+    script = re.sub(r"\$\{\{[^}]*\}\}", "x", step["run"])
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "tools"))
+        box = os.path.join(d, "outbox.jsonl")
+        with open(box, "w") as f:
+            f.write('{"seq": 71, "match": false}\ngarbage{\n{"seq":72,"match":"false"}\n')
+        script = script.replace("/mnt/oma/oma-recheck-outbox.jsonl", box)
+        with open(os.path.join(d, "tools", "site_batch.sh"), "w") as f:
+            f.write('[[ $1 == --recheck-lost ]] || exit 9\necho ran > "$MARK"\necho "ALERT recheck lost: stub" >&2\nexit %d\n' % stub_rc)
+        out, summ, mark = (os.path.join(d, x) for x in ("out", "summary", "mark"))
+        for x in (out, summ):
+            open(x, "w").close()
+        env = dict(os.environ, SITE_RECHECK_OUTBOX=box, GITHUB_OUTPUT=out, GITHUB_STEP_SUMMARY=summ, RUNNER_TEMP=d, MARK=mark)
+        r = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script], cwd=d, env=env,
+                           capture_output=True, text=True, timeout=60)
+        where = "%s (stub rc %d): rc %d, stdout %r, stderr %r" % (label, stub_rc, r.returncode, r.stdout[-400:], r.stderr[-400:])
+        assert os.path.exists(mark), "--recheck-lost did not run: " + where
+        assert r.returncode == 1, where
+        assert "71" in r.stdout and "?" in r.stdout, "the seqs not in the ALERT: " + where
+        with open(out) as f:
+            durable = "durable=1" in f.read()
+        if "durable=1" in step["run"].split("--recheck-lost", 1)[1]:
+            assert durable == (stub_rc == 0), "durable=%s: %s" % (durable, where)
 
 
 if __name__ == "__main__":

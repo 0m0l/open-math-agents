@@ -683,7 +683,7 @@ jobs:
           SITE_RECHECK_LOST_NAME: ${{ matrix.shard }}
         run: |
           f=/mnt/oma/oma-recheck-outbox.jsonl
-          n=$(jq -s length "$f" 2>/dev/null || echo "?"); seqs=$(jq -r '.seq' "$f" 2>/dev/null | tr '\n' ' ')
+          n=$(grep -c . "$f" 2>/dev/null) || n="${n:-?}"; seqs=$(jq -R -r '(fromjson? | (.seq? // "?")) // "?"' "$f" 2>/dev/null | tr '\n' ' ') || seqs="${seqs:-?}"
           rc=0; timeout -k 10 240 bash tools/site_batch.sh --recheck-lost 2> recheck-lost.txt || rc=$?
           cat recheck-lost.txt >&2
           kept=$(grep -m1 -o 'ALERT recheck lost: .*' recheck-lost.txt | cut -c1-400) || kept=""
@@ -1409,7 +1409,7 @@ jobs:
         run: |
           f=$SITE_RECHECK_OUTBOX
           if [[ ! -s $f ]]; then echo "durable=1" >> "$GITHUB_OUTPUT"; echo "the recheck outbox is empty"; exit 0; fi
-          n=$(jq -s length "$f" 2>/dev/null || echo "?"); seqs=$(jq -r '.seq' "$f" 2>/dev/null | tr '\n' ' ')
+          n=$(grep -c . "$f" 2>/dev/null) || n="${n:-?}"; seqs=$(jq -R -r '(fromjson? | (.seq? // "?")) // "?"' "$f" 2>/dev/null | tr '\n' ' ') || seqs="${seqs:-?}"
           rc=0; WS=$RUNNER_TEMP/split/ws BC=$RUNNER_TEMP/split/bc timeout -k 10 240 bash tools/site_batch.sh --recheck-lost 2> recheck-lost.txt || rc=$?
           cat recheck-lost.txt >&2
           kept=$(grep -m1 -o 'ALERT recheck lost: .*' recheck-lost.txt | cut -c1-400) || kept=""
