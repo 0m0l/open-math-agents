@@ -82,6 +82,15 @@ test("filed-early advice checks for a reopening or replacement before refiling",
   assert.doesNotMatch(row.blocker, /not merged until|It will not be merged|Open a new pull request once/i);
 });
 
+test("a filed-early verdict can omit the path, but quoting one is not a verdict", () => {
+  const reason = "filed before its statement/reduction was merged; open a new pull request once it is on main";
+  const pr = { pr: 11, id: "Gold", by: "sam", since: at, st: "rejected", kind: "proof", reason };
+  assert.match(queuePlace(list([pr]), pr, now).blocker, /reopened.*no replacement is pending/i);
+
+  const other = { ...pr, reason: "lint: unexpected text: filed before its prerequisite `statements/Gold.lean`" };
+  assert.equal(queuePlace(list([other]), other, now).blocker, undefined);
+});
+
 test("a nested reduction depends on the step it was cut from, not a statement", () => {
   const step = { pr: 20, id: "X.R1.H2", by: "a", since: "2026-12-02T00:00:00.000Z", kind: "step" };
   const statement = { pr: 21, id: "X.R1.H2", by: "a", since: "2026-12-01T00:00:00.000Z", kind: "statement" };
