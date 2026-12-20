@@ -48,7 +48,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R5_H2_R1_H1_R1.H3 := by
   have hspos : 0 < s := succ_pos _
   set L : α → ℕ := fun v => rk v / s with hL
   have L_mono : ∀ u v, x u ≤ x v → L u ≤ L v :=
-    fun u v h => div_le_div_right (rk_mono u v h)
+    fun u v h => Nat.div_le_div_right (rk_mono u v h)
   have L_lt : ∀ v ∈ V, L v < K := by
     intro v hv
     have h1 := rk_lt v hv
@@ -106,7 +106,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R5_H2_R1_H1_R1.H3 := by
       simp only [bad, mem_filter] at hw
       have hni : ¬ Set.InjOn L (P w : Set α) := by
         intro hi
-        rw [card_image_of_injOn hi] at hw
+        rw [Finset.card_image_of_injOn hi] at hw
         exact hw.2 (hfour w hw.1)
       simp only [Set.InjOn, not_forall] at hni
       obtain ⟨u, hu, v, hv, huv, hne⟩ := hni
@@ -142,14 +142,14 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R5_H2_R1_H1_R1.H3 := by
         (t := Ico (L u * s) (L u * s + s)) ?_ ?_) (by simp)
       · intro p hp
         simp only [pairs, mem_filter, mem_product, coe_filter,
-          mem_setOf_eq] at hp
+          Set.mem_ofPred_eq] at hp
         obtain ⟨⟨⟨_, _⟩, _, hl⟩, rfl⟩ := hp
         simp only [coe_Ico, mem_Ico]
         rw [hl]
         exact ⟨div_mul_le_self _ _, lt_div_mul_add hspos⟩
       · intro p hp q hq hpq
         simp only [pairs, mem_filter, mem_product, coe_filter,
-          mem_setOf_eq] at hp hq
+          Set.mem_ofPred_eq] at hp hq
         have := rk_inj _ hp.1.1.2 _ hq.1.1.2 hpq
         exact Prod.ext (hp.2.trans hq.2.symm) this
   have hpairsR : (pairs.card : ℝ) ≤ δ / 2 * (n:ℝ)^2 := by
@@ -227,7 +227,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R5_H2_R1_H1_R1.H3 := by
       positivity
     exact lt_of_lt_of_le this hTfib
   obtain ⟨w0, hw0⟩ : S.Nonempty := by
-    rw [← card_pos]; exact_mod_cast hSpos
+    exact Finset.card_pos.mp (by exact_mod_cast hSpos)
   refine ⟨S, fun w hw => (mem_filter.1 (mem_filter.1 hw).1).1,
     fun i => cut (j i), ?_, hTfib, ?_⟩
   · rw [Fin.strictMono_iff_lt_succ]
