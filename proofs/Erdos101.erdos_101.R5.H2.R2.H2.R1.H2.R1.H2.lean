@@ -35,7 +35,6 @@ theorem bezout_const {R : Type*} [CommRing R] [IsDomain R] [UniqueFactorizationM
     · apply map_injective (algebraMap R (FractionRing R))
         (IsFractionRing.injective R (FractionRing R))
       simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, hs, ht]
-      rw [Polynomial.map_mul, Polynomial.C_mul]
       linear_combination (C (algebraMap R (FractionRing R) s) *
         C (algebraMap R (FractionRing R) t)) * hab
 
@@ -53,8 +52,8 @@ theorem uni_roots (h : MvPolynomial (Fin 1) ℝ) (hh : h ≠ 0) :
     (MvPolynomial.finSuccEquiv ℝ 0 h), ?_, ?_⟩
   · intro h0
     apply hh
-    have h1 := map_injective _ hinj (h0.trans (map_zero _).symm)
-    exact (MvPolynomial.finSuccEquiv ℝ 0).injective (h1.trans (map_zero _).symm)
+    have h1 := map_injective _ hinj (h0.trans (Polynomial.map_zero _).symm)
+    exact (MvPolynomial.finSuccEquiv ℝ 0).injective (h1.trans (Polynomial.map_zero _).symm)
   · intro w
     have hw : w = Fin.cons (w 0) (Fin.elim0 : Fin 0 → ℝ) := by
       funext i
