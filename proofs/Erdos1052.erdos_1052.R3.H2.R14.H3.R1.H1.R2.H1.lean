@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R14_H3_R1_H1_R2
+import Mathlib
 
 /-! Finiteness of unitary perfect numbers with a bounded number of distinct prime factors. -/
 
@@ -11,7 +12,7 @@ private lemma upy_sum_all (n : ℕ) (hn : 0 < n) :
   have hset : n.divisors.filter (fun d => d.Coprime (n / d))
       = insert n (Erdos1052.properUnitaryDivisors n) := by
     ext d
-    simp only [Finset.mem_filter, mem_divisors, Finset.mem_insert,
+    simp only [mem_filter, mem_divisors, Finset.mem_insert,
       Erdos1052.properUnitaryDivisors, Finset.mem_Ico]
     constructor
     · rintro ⟨⟨hd, -⟩, hc⟩
@@ -20,7 +21,7 @@ private lemma upy_sum_all (n : ℕ) (hn : 0 < n) :
       · left; exact h
     · rintro (rfl | ⟨⟨_, _⟩, hd, hc⟩)
       · refine ⟨⟨dvd_rfl, hn.ne'⟩, ?_⟩
-        rw [Nat.div_self hn.ne']; exact coprime_one_right _
+        rw [Nat.div_self hn]; exact coprime_one_right _
       · exact ⟨⟨hd, hn.ne'⟩, hc⟩
   rw [hset, sum_insert, add_comm]
   simp [Erdos1052.properUnitaryDivisors]
@@ -144,7 +145,7 @@ private lemma finite_tuples (r : ℕ) :
       exact mul_pos (by omega) (apos i)
     · intro i _
       simp only [add_mul, one_mul, mul_comm (b i) (a i)]
-      exact add_le_add (hle i) le_rfl
+      exact Nat.add_le_add (hle i) le_rfl
     · refine ⟨j, mem_univ _, ?_⟩
       simpa only [add_mul, one_mul, mul_comm (b j) (a j), add_lt_add_iff_right] using hj
   rw [prod_mul_distrib, prod_mul_distrib, aeq, beq] at hlt
