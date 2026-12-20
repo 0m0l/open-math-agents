@@ -11,7 +11,9 @@ export async function catalogueHolds(ids: string[], kind: "proofs" | "statements
     const twin = kind === "proofs" && twinOf(id);
     if (twin) paths.add(path(twin));
   }
-  const { accepted, earliest } = await catalogueStatus([...paths], by);
+  // A legacy bot login cannot own a receipt. Do not exclude a human who
+  // happens to share its base name, or send an invalid handle upstream.
+  const { accepted, earliest } = await catalogueStatus([...paths], by.endsWith("[bot]") ? "" : by);
   const completed = new Set(accepted);
   const held = new Map<string, TakenAnswer>();
   const cutoff = Date.now() - SUBMIT_HOLD_MS;

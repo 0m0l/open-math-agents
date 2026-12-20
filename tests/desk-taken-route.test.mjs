@@ -90,3 +90,23 @@ test("site-only taken checks accepted twins and provisional receipts in one boun
   assert.deepEqual(await failed.json(), { by: "alice", sources: [], taken: {} });
   assert.equal(globalThis.__reads, 0);
 });
+
+test("a legacy bot handle still sees accepted and pending files from human contributors", async t => {
+  const prior = process.env.OMA_HETZNER_ORIGIN;
+  process.env.OMA_HETZNER_ORIGIN = "https://example.invalid";
+  t.after(() => {
+    if (prior === undefined) delete process.env.OMA_HETZNER_ORIGIN;
+    else process.env.OMA_HETZNER_ORIGIN = prior;
+    delete globalThis.__catalogueStatus;
+  });
+  globalThis.__catalogueStatus = async (paths, by) => {
+    assert.equal(by, "");
+    return { accepted: ["proofs/a.lean"],
+      earliest: { "proofs/b.lean": { seq: 1, handle: "alice", receivedAt: new Date().toISOString() } } };
+  };
+  const res = await GET(new Request("https://x/api/desk/taken?ids=a,b&by=alice%5Bbot%5D"));
+  const body = await res.json();
+  assert.equal(body.by, "alice[bot]");
+  assert.equal(body.taken.a.why, "on_main");
+  assert.equal(body.taken.b.why, "site");
+});

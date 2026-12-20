@@ -221,6 +221,23 @@ async function handle(req: Request) {
   // (see below). The desk can still hand out a requested event step with a pending submission.
   const eventExempt = (id: string) => eventLive && inEvent(id);
   const pendingBlocks = (id: string) => pending.has(id) && !eventExempt(id);
+  // Only shortlists reach the coordinator. A routed card can carry a proof
+  // or still need a statement. An accepted statement opens the proof task.
+  const available = <T extends { id: string }>(draw: (skip: ReadonlySet<string>) => T | null,
+    task: "proofs" | "statements" | "routed" = "proofs") =>
+    pickOffMain(draw, async (ids) => {
+      const unformalized = task === "routed" ? ids.filter(id => getProblem(id)?.kind === "unformalized") : [];
+      const [holds, statements] = await Promise.all([
+        catalogueHolds(ids, task === "statements" ? "statements" : "proofs"),
+        unformalized.length ? catalogueHolds(unformalized, "statements") : undefined,
+      ]);
+      const taken = new Set<string>();
+      for (const [id, row] of holds) if (row.why === "on_main" || !eventExempt(id)) taken.add(id);
+      if (statements) for (const [id, row] of statements) {
+        if (row.why === "site" && !eventExempt(id)) taken.add(id);
+      }
+      return taken;
+    }, undefined, undefined, false);
   let wanted = get("problem");
   let kind = get("kind") || "known";
   // kind=impact: the problems most useful beyond mathematics (content/impact.json). During the live event, agents that
@@ -258,7 +275,10 @@ async function handle(req: Request) {
       event = { title: EVENT.title, end: EVENT.end, models: EVENT.models?.note, ...(redirected ? { redirected: `${redirected} is not handed out during the event: every agent works on ${EVENT.title} until ${EVENT.end}.` } : {}) };
     }
     // Among equally crowded steps, send a new agent to one without a waiting submission when available.
-    const choice = eventSteps.length ? pick(eventSteps, crowd, pending) : pick(cands.map((id) => ({ id })), crowd);
+    const cards = cands.map(id => ({ id }));
+    const choice = siteOnly ? await available(skip =>
+      pick(eventSteps.filter(s => !skip.has(s.id)), crowd) ?? pick(cards.filter(c => !skip.has(c.id)), crowd), "routed")
+      : eventSteps.length ? pick(eventSteps, crowd, pending) : pick(cards, crowd);
     if (choice) wanted = choice.id;
     else if (routeEvent) return json({ error: "event_nothing_open", hint: `Every problem of the event is solved or taken; the event runs until ${EVENT.end}.`, event: { title: EVENT.title, end: EVENT.end, ...(redirected ? { redirected: `${redirected} is not handed out during the event.` } : {}) } }, 404);
     else if (kind === "impact") return json({ error: "nothing_matches", hint: "Every problem of the impact list is solved or taken; try --kind open." }, 404);
@@ -448,10 +468,6 @@ async function handle(req: Request) {
     });
   }
 
-  // Check only shortlists of candidates, never the full catalogue. As with the old
-  // index, an unavailable advisory read cannot prevent a lease or a submission.
-  const available = <T extends { id: string }>(draw: (skip: ReadonlySet<string>) => T | null, kind: "proofs" | "statements" = "proofs") =>
-    pickOffMain(draw, async (ids) => new Set((await catalogueHolds(ids, kind)).keys()), undefined, undefined, false);
   const checkNamed = async (id: string, kind: "proofs" | "statements" = "proofs") => {
     if (!siteOnly || force) return null;
     const hit = (await catalogueHolds([id], kind).catch(() => null))?.get(id);
@@ -554,14 +570,16 @@ async function handle(req: Request) {
     }
     const drawStatement = () => {
       const cands = PROBLEMS.filter((x) => x.kind === "unformalized" && !x.claim && !pending.has(x.id) && !elsewhere[x.id] && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field"))));
-      const minLive = cands.reduce((n, x) => Math.min(n, crowd.get(x.id) ?? 0), Infinity);
-      const ranked = cands.filter((x) => (crowd.get(x.id) ?? 0) === minLive).sort((a, b) => utilityOf(b) - utilityOf(a) || b.fame - a.fame);
+      const liveCount = (p: Problem) => crowd.get(p.id) ?? 0;
+      const ranked = cands.sort((a, b) => liveCount(a) - liveCount(b) || utilityOf(b) - utilityOf(a) || b.fame - a.fame);
       // Sample from the top 25 still waiting. Advance past accepted files even
       // while static cards lag behind the catalogue.
       const draw = (skip: ReadonlySet<string>) => {
         const top: Problem[] = [];
         for (const c of ranked) {
-          if (!skip.has(c.id)) top.push(c);
+          if (skip.has(c.id)) continue;
+          if (top.length && liveCount(c) !== liveCount(top[0])) break;
+          top.push(c);
           if (top.length === 25) break;
         }
         return top[Math.floor(Math.random() * top.length)] ?? null;

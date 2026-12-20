@@ -86,6 +86,22 @@ test("PR imports preserve earlier filing, chain order, numeric owner and bytes w
   await assert.rejects(load("pr", []), /import_closed/);
 });
 
+test("an expired historical hold does not hide a fresh filing or lose queue priority", async t => {
+  const { db, store, load } = await setup(t);
+  set(db, "history", JSON.stringify(await store.head()));
+  const old = { ...pr, ...await file() };
+  const fresh = { ...old, handle: "Bob", userId: 8, pr: 92, receivedAt: new Date().toISOString() };
+  await load("pr", [old, fresh]);
+  const api = handler({ db, store });
+  const holds = async by => (await (await api(new Request("https://site.test/api/catalogue/status", {
+    method: "POST", body: JSON.stringify({ paths: [old.path], by }),
+  }))).json()).earliest;
+  assert.equal((await holds(""))[old.path].seq, 2);
+  assert.deepEqual(await holds("bob"), {});
+  const queue = await api(new Request("https://site.test/api/queue?view=earliest&paths=" + old.path));
+  assert.equal((await queue.json()).earliest[old.path].seq, 1);
+});
+
 test("interrupted batch can only resume the originally approved export", async t => {
   const { db, load } = await setup(t);
   const row = { kind: "catalogue", commit, ...await file() };

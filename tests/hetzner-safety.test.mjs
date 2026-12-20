@@ -254,9 +254,18 @@ test("armed writer requires a trusted ingress reading the exact fence before acc
     headers: { "x-oma-handoff": random(32) },
   }), { OMA_HANDOFF_KEY:secret, OMA_HANDOFF_ORIGIN:"https://coordinator.test", SUBMISSIONS:d1(db) }, () => assert.fail());
   assert.equal(response.status,200);
+  const { receipts } = await response.json();
+  assert.deepEqual(receipts.head, head);
+  assert.equal(receipts.open, true);
+  assert.equal(receipts.closed, false);
   assert.equal(setting(db,"promoted"),checkpoint);
   assert.equal(setting(db,"handoff"),undefined);
   assert.equal((await api(new Request(url))).status,200);
+  control(db, "stop-intake");
+  const paused = await (await api(new Request(url))).json();
+  assert.equal(paused.receipts.open, false);
+  assert.equal(paused.receipts.closed, true);
+  assert.deepEqual(paused.receipts.head, head);
 });
 
 for (const action of ["pause", "revoke"]) test("a concurrent " + action + " vetoes the final receipt transaction", async t => {

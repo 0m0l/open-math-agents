@@ -38,7 +38,7 @@ const STUBS = {
     export const addNote = async () => {}, touchProblem = async () => {}, getBioExisting = async () => new Set(),
       getBioPending = async () => new Map(), deskOnlineFor = () => true;
     export const deskOnline = true, deskDown = () => false, hashIp = () => "h";
-    export const getElsewhereReports = async () => ({}), getLiveMap = async () => new Map();
+    export const getElsewhereReports = async () => ({}), getLiveMap = async () => new Map(globalThis.__deskStub.crowd);
     export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
     export const getSteps = async (id) => [step(${JSON.stringify(FLAGGED)}), step(${JSON.stringify(OK)})].filter((s) => !id || s.id === id);`,
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
@@ -46,8 +46,11 @@ const STUBS = {
   "@/lib/points": `export const points = () => 10, quotePoints = points, utilityOf = () => 1;`,
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "example/test";`,
   "@/lib/collab": `export const teamFields = () => ({});`,
-  "@/content/event.json": `export default { title: "ended", start: "2000-01-01T00:00:00Z", end: "2000-01-02T00:00:00Z", problems: [] };`,
-  "@/lib/event": `export const guideFor = () => null, inEvent = () => false, isEventStep = () => false, valueOnly = () => false, routeAll = false;`,
+  "@/content/event.json": `export default { title: "test", start: "2000-01-01T00:00:00Z", problems: [${JSON.stringify(OK)}],
+    get end() { return globalThis.__deskStub.live ? "2099-01-01T00:00:00Z" : "2000-01-02T00:00:00Z"; } };`,
+  "@/content/impact.json": `export default { groups: [{ items: ${JSON.stringify([{ id: OK }, { id: FORMALIZE }])} }] };`,
+  "@/lib/event": `export const guideFor = () => null, inEvent = () => !!globalThis.__deskStub.live,
+    isEventStep = () => !!globalThis.__deskStub.live, valueOnly = () => false, routeAll = false;`,
   "@/lib/pendingprs": `export const getPending = async () => {
     if (globalThis.__deskStub.status) throw new Error("legacy PR index read");
     return new Map();
@@ -174,4 +177,31 @@ test("site-only handouts use the catalogue for proofs and steps even with no PR 
   assert.equal(available.status, 200);
   assert.match(available.body.next.submit, /tools\/oma\.sh submit/);
   assert.doesNotMatch(available.body.next.submit, /pull request|github/i);
+});
+
+test("site shortlists skip obsolete cards, preserve pending event steps and fall back to open problems", async t => {
+  const prior = process.env.OMA_HETZNER_ORIGIN;
+  process.env.OMA_HETZNER_ORIGIN = "https://example.invalid";
+  const { PROBLEMS, getProblem } = await import("@/lib/catalog");
+  const extra = "Fine.fine_3";
+  PROBLEMS.push({ ...getProblem(FORMALIZE), id: extra });
+  t.after(() => {
+    PROBLEMS.pop();
+    if (prior === undefined) delete process.env.OMA_HETZNER_ORIGIN;
+    else process.env.OMA_HETZNER_ORIGIN = prior;
+    for (const key of ["status","live","crowd","formalized"]) delete state[key];
+  });
+  const held = { seq: 2, handle: "bob", receivedAt: new Date().toISOString() };
+  state.crowd = [[extra,1],[FORMALIZE,1]];
+  state.status = async () => ({ accepted: [], earliest: { [`proofs/${OK}.lean`]: held } });
+  assert.equal((await ask("kind=impact")).body.problem.id, FORMALIZE);
+  state.crowd = [[extra,1]];
+  state.formalized = FORMALIZE;
+  state.status = async () => ({ accepted: [`statements/${FORMALIZE}.lean`], earliest: {} });
+  assert.equal((await ask("kind=formalize")).body.problem.id, extra);
+  state.live = true;
+  state.status = async () => ({ accepted: [], earliest: { [`proofs/${STEP_OK}.lean`]: held } });
+  assert.equal((await ask("kind=open")).body.problem.id, STEP_OK);
+  state.status = async () => ({ accepted: [`proofs/${STEP_OK}.lean`], earliest: {} });
+  assert.equal((await ask("kind=open")).body.problem.id, OK);
 });

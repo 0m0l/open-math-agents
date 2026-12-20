@@ -4,7 +4,7 @@ import { timingSafeEqual } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { Readable } from "node:stream";
 import { acceptSubmission, parseSshSig, HANDLE_RE, PATH_RE, PROTOCOL, readLimited, receiptLine, SUBMIT_BODY_MAX } from "../../lib/submitcore.ts";
-import { HANDLE_CAP, SUBMIT_HOURS } from "../../lib/taken-core.ts";
+import { HANDLE_CAP, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../../lib/taken-core.ts";
 import { audit, set, digest, entry, generation, manageKeys, open, Refusal, requireThat, setting, siteKey, sshKeys } from "./store.mjs";
 import { transaction } from "./sqlite.mjs";
 import { authenticate, pool } from "./pool.mjs";
@@ -44,12 +44,12 @@ function catalogue(db, query) {
     ORDER BY c.id LIMIT 501`).all(after, gen, query.has("since") ? since : -1, Number(query.get("library") === "1"));
   return json({ generation: gen, entries: rows.slice(0, 500), next: rows.length > 500 ? rows[499].id : null });
 }
-function status(db, paths, by = "") {
+function status(db, paths, by = "", filedSince = "") {
   requireThat(Array.isArray(paths) && paths.length <= 200 && paths.every(p => typeof p === "string" && PATH_RE.test(p))
     && typeof by === "string" && (!by || HANDLE_RE.test(by)));
   const first = db.prepare(`SELECT p.seq,r.handle,p.filed_at AS receivedAt
     FROM hz_pending p JOIN sub_receipts r USING(seq)
-    WHERE p.path=? AND r.handle!=? COLLATE NOCASE ORDER BY p.filed_at,p.seq LIMIT 1`);
+    WHERE p.path=? AND p.filed_at>=? AND r.handle!=? COLLATE NOCASE ORDER BY p.filed_at,p.seq LIMIT 1`);
   const accepted = [], earliest = {};
   // Keep the existing desk abuse limit on provisional holds. Accepted work
   // is authoritative regardless of the contributor's filing volume.
@@ -60,7 +60,7 @@ function status(db, paths, by = "") {
   const gen = generation(db);
   for (const path of paths) {
     if (entry(db, path, gen)) accepted.push(path);
-    const row = first.get(path, by);
+    const row = first.get(path, filedSince, by);
     if (row) {
       if (!over.has(row.handle)) over.set(row.handle, cap.get(row.handle, since, HANDLE_CAP));
       if (!over.get(row.handle)) earliest[path] = row;
@@ -153,7 +153,9 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
         }
         if (path === "/api/catalogue/status") {
           const { paths, by } = await read(req, 50_000);
-          return json(status(db, paths, by));
+          // Ignore expired holds before selecting the earliest desk filing.
+          // The public queue and worker priority still include the full backlog.
+          return json(status(db, paths, by, new Date(Date.now() - SUBMIT_HOLD_MS).toISOString()));
         }
         const action = /^\/api\/pool\/(claim|renew|verdict|release)$/.exec(path);
         if (action) return json(pool(db, auth, action[1], await read(req)));
@@ -181,8 +183,10 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
         enabled: live, mode: live ? "live" : "paused", manifest: PROTOCOL.manifest,
         limits: { ...PROTOCOL.limits, dbMaxBytes, siteBytesPerDay }, paths: PROTOCOL.paths,
         sign: "Sign with a registered SSH key in namespace lefttosolve-submit, or use Authorization Bearer with a submit-only key and an empty signature.",
-        post: PROTOCOL.post, receipts: PROTOCOL.receipts, rejected: PROTOCOL.rejected,
-        status: "GET /r/<seq> or /api/submissions/<id>", head: await store.head(),
+        post: PROTOCOL.post, receiptLog: PROTOCOL.receipts, rejected: PROTOCOL.rejected,
+        // Existing clients and monitors read these fields on both sides of the handoff.
+        receipts: { open: live, closed: !live, head: await store.head() },
+        status: "GET /r/<seq> or /api/submissions/<id>",
       });
       const imported = /^\/api\/imports\/([1-9]\d*)$/.exec(path);
       if (imported) {
