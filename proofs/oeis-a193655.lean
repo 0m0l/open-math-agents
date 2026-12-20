@@ -27,7 +27,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193655.main := by
           ((r (n + 1 - (k + 1)) : ℕ) : ℚ) = ((r (n - k) : ℕ) : ℚ) := by
         intro k _
         rw [Nat.add_sub_add_right]
-      rw [sum_congr rfl e, ih, sub_zero, hrs n]
+      rw [Finset.sum_congr rfl e, ih, Nat.sub_zero, hrs n]
       ring
   have Tb : ∀ n : ℕ, ∑ k ∈ range (n + 1), (k : ℚ) * ((r (n - k) : ℕ) : ℚ) =
       2 ^ n - 1 := by
@@ -162,5 +162,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193655.main := by
   rcases lt_or_ge m 7 with hm | hm
   · interval_cases m <;> norm_num [vq]
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 7 ≤ m)
-    simp (disch := omega) only [if_pos, if_neg, add_sub_assoc, reduceSub, add_zero]
+    simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
     linear_combination hrec k
