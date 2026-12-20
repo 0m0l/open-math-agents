@@ -41,14 +41,12 @@ theorem cr (z : ℂ) (zz : (I + z) ^ (-I) = z) (a1 : 1 < z.re) :
   have e0 := exp_pos θ
   have e1 := exp_pos ℓ
   have cl : 0 < Real.cos ℓ := by
-    by_contra h
-    push_neg at h
+    by_contra! h
     have h' := mul_le_mul_of_nonneg_left h e0.le
     rw [mul_zero] at h'
     linarith
   have c0 : 0 < Real.cos θ := by
-    by_contra h
-    push_neg at h
+    by_contra! h
     have h' := mul_le_mul_of_nonneg_left h e1.le
     rw [mul_zero] at h'
     linarith
@@ -56,8 +54,7 @@ theorem cr (z : ℂ) (zz : (I + z) ^ (-I) = z) (a1 : 1 < z.re) :
     have a2 : Real.exp θ * Real.cos ℓ ≤ Real.exp θ :=
       mul_le_of_le_one_right e0.le (cos_le_one ℓ)
     have a3 : 1 < Real.exp θ := by linarith
-    by_contra h
-    push_neg at h
+    by_contra! h
     have a4 := exp_le_exp.mpr h
     rw [Real.exp_zero] at a4
     linarith
@@ -92,8 +89,7 @@ theorem cr (z : ℂ) (zz : (I + z) ^ (-I) = z) (a1 : 1 < z.re) :
     rw [q3]
     linarith
   have lh : ℓ < π / 2 := by
-    by_contra h
-    push_neg at h
+    by_contra! h
     have := cos_nonpos_of_pi_div_two_le_of_le h (by linarith)
     linarith
   -- injectivity of x ↦ e^(-x) Real.cos x: θ = ℓ
@@ -170,9 +166,9 @@ theorem ef : ∃ z : ℂ, (I + z) ^ (-I) = z ∧ 1 < z.re := by
   refine ⟨exp (↑t + ↑t * I) - I, ?_, ?_⟩
   · have hI : I + (exp (↑t + ↑t * I) - I) =
         exp (↑t + ↑t * I) := by ring
-    rw [hI, cpow_def_of_ne_zero (exp_ne_zero _), Complex.log_exp, ag]
-    · apply ext
-      · simp [exp_re]
+    rw [hI, Complex.cpow_def_of_ne_zero (Complex.exp_ne_zero _), Complex.log_exp, ag]
+    · apply Complex.ext
+      · simp [Complex.exp_re]
       · simp [exp_im] <;> linarith
     · simp
       linarith [pi_pos]
