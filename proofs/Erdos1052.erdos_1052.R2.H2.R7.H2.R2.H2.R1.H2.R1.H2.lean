@@ -170,7 +170,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R7_H2_R2_H2_R1_H2_R1.H2 
     have hcT : (insert 0 (insert 1 (T.image (fun p => p + 2)))).card ≤ m + 2 := by
       have a1 := card_insert_le (0:ℕ) (insert 1 (T.image (fun p => p + 2)))
       have a2 := card_insert_le (1:ℕ) (T.image (fun p => p + 2))
-      have a3 := card_image_le (s := T) (f := fun p => p + 2)
+      have a3 := Finset.card_image_le (s := T) (f := fun p => p + 2)
       omega
     have hall := hN _ q hcT hposT (by rw [hP1, hP2]; exact heq)
     have h := hall 0 (mem_insert_self _ _)
@@ -207,14 +207,14 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R7_H2_R2_H2_R1_H2_R1.H2 
     have h1 : ∏ p ∈ T, (1 + p) ≤ ∏ p ∈ T, (2 * p) :=
       prod_le_prod (fun _ _ => zero_le _) (fun p hp => by have := hT p hp; omega)
     rw [prod_mul_distrib, prod_const] at h1
-    exact le_trans h1 (mul_le_mul_right _ (pow_le_pow_right (by norm_num) hc))
+    exact le_trans h1 (mul_le_mul_right _ (Nat.pow_le_pow_right (by norm_num) hc))
   obtain ⟨x, hx⟩ : ∃ x : ℕ, x = 2 ^ n := ⟨_, rfl⟩
   have hxpos : 0 < x := by
     rw [hx]
     positivity
   have hnx : n < x := by
     rw [hx]
-    exact lt_two_pow_self
+    exact Nat.lt_two_pow_self
   rw [← hx] at hE1
   obtain ⟨u, hu⟩ : ∃ u : ℕ, u = 2 * x := ⟨_, rfl⟩
   obtain ⟨w, hw⟩ : ∃ w : ℕ, w = 8 * x ^ 2 + 4 * x := ⟨_, rfl⟩
@@ -235,7 +235,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R7_H2_R2_H2_R1_H2_R1.H2 
     omega
   have hLle : (1 + u) * ((1 + w) * P1) ≤ 2 ^ (m + 2) * (u * (w * P0)) := by
     calc (1 + u) * ((1 + w) * P1) ≤ (2 * u) * ((2 * w) * (2 ^ m * P0)) :=
-          mul_le_mul (by omega) (mul_le_mul (by omega) hP1le)
+          Nat.mul_le_mul (by omega) (Nat.mul_le_mul (by omega) hP1le)
       _ = 2 ^ (m + 2) * (u * (w * P0)) := by ring
   have hfin : u ≤ ∑ A ∈ range (D + 1), ∑ B ∈ range (D + 2 ^ (m + 2) + 1), N A B := by
     rcases le_total s (2 * n + 3) with hs | hs
@@ -261,7 +261,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R7_H2_R2_H2_R1_H2_R1.H2 
         have h2 : 2 ^ j * (u * (w * P0)) < 2 ^ j * ((1 + u) * ((1 + w) * P1)) := mul_lt_mul_of_pos_left hRL hjpos
         omega
       have h3 := hN (2 ^ j - 1) d T u w hc hu0 hw0 hT (by
-        rw [sub_add_cancel hjpos, ← hP1, ← hP0]
+        rw [Nat.sub_add_cancel hjpos, ← hP1, ← hP0]
         exact key)
       exact le_trans h3 (hbound _ _ (by omega) (lt_succ_of_le (le_trans hd (le_add_right _ _))))
     · obtain ⟨j, hj⟩ : ∃ j, s = 2 * n + 3 + j := ⟨s - (2 * n + 3), by omega⟩
