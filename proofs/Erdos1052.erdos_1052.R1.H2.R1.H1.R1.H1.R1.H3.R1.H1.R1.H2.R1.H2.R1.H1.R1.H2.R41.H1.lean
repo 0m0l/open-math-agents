@@ -86,7 +86,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_
   have he : Even a := by
     apply even_iff.mpr
     by_contra h
-    have hd := three_dvd_two_pow_add_one (by omega)
+    have hd := three_dvd_two_pow_add_one (by omega : a % 2 = 1)
     exact hsucc 2 h2 (by simpa [add_comm] using hd)
   refine ⟨he, ?_, fun p hp _ => hmod p hp⟩
   change 50 ≤ a
@@ -130,12 +130,12 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_
     apply pos_of_ne_zero
     intro hz
     exact hn0 (hself.symm.trans (show 2 ^ a * t = 0 by rw [hz, mul_zero]))
-  have hbalance : (1 + 2 ^ a) * (∏ p ∈ P, (1 + f p)) = (2 * 2 ^ a) * t := by
+  have hbal : (1 + 2 ^ a) * (∏ p ∈ P, (1 + f p)) = (2 * 2 ^ a) * t := by
     rw [hprod, ← hself, mul_assoc]
   apply lt_irrefl ((2 * 2 ^ a) * t * FreiEstimate.strideProd (a + 1) 7)
   calc
     _ = (1 + 2 ^ a) * ((∏ p ∈ P, (1 + f p)) * FreiEstimate.strideProd (a + 1) 7) := by
-      rw [← hbalance, mul_assoc]
+      rw [← hbal, mul_assoc]
     _ ≤ (1 + 2 ^ a) * (t * FreiEstimate.strideProd (a + 1) 8) := mul_le_mul_left _ hb
     _ = ((1 + 2 ^ a) * FreiEstimate.strideProd (a + 1) 8) * t := by ac_rfl
     _ < ((2 * 2 ^ a) * FreiEstimate.strideProd (a + 1) 7) * t :=
