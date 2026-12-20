@@ -61,7 +61,7 @@ theorem OMA.solution :
         (⟨q a.val i, hq a.val a.property i⟩ : ↥W) =
           ⟨q b.val j, hq b.val b.property j⟩ :=
       emb.injective h
-    exact congrArg val he
+    exact congrArg Subtype.val he
 
   have hpair (a b : ↥F) (i j : Fin 4)
       (hij : i ≠ j)
@@ -172,7 +172,7 @@ theorem OMA.solution :
 
   have hfar :
       (graph T).FarFromTriangleFree ε :=
-    TripartiteFromTriangles.farFromTriangleFree T ht
+    farFromTriangleFree T ht
 
   let C := (graph T).cliqueFinset 3
 
