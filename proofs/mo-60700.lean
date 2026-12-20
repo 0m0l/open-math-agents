@@ -212,3 +212,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_60700.main := by
       ring
     rw [E]
     exact H
+-- refresh: shorter proof of the same statement (comment only)
