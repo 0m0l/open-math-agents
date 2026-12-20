@@ -273,7 +273,7 @@ djson = os.path.join(tmp, "d1m.json")   # (the same rows as a wrangler --json ex
 con = sqlite3.connect(dbm); con.row_factory = sqlite3.Row
 with open(djson, "w") as f:
     json.dump([{"success": True, "results": [dict(r) for r in con.execute(
-        "SELECT a.seq, a.path, a.would_credit, a.accepted_at, NULL AS credit_at, q.state, q.credit, COUNT(*) OVER () AS n_total FROM sub_accept a "
+        "SELECT a.seq, a.path, a.would_credit, a.accepted_at, NULL AS credit_at, q.state, q.credit, COUNT(*) OVER () AS n_total, 3 AS base_tables FROM sub_accept a "
         "JOIN sub_queue q ON q.seq = a.seq ORDER BY a.seq")]}], f)
 con.close()
 for since, want in (("2026-12-19T14:43Z", [2, 3, 4]), ("2026-12-19T14:43:05Z", [3, 4]),
@@ -390,6 +390,26 @@ for name, data in ENVELOPES.items():
         fail(f"D1 envelope ({name}): rc {rc} (want 2, d1_unreadable, codes only), {rows}; {err}")
 print("ok: a D1 error beside success:true (top level or per statement), no or a false success flag, a bare row list or two "
       "statements stop the check (exit 2, d1_unreadable), never a clean partial window")
+
+# --- review round 3 follow-up: a view swapped in for a D1 source never reads green (exit 2, d1_rows_partial) ----------------
+dbv = os.path.join(tmp, "d1v.sqlite")
+d1(dbv, [(1, "proofs/p1.lean", 1, IN, IN, "accepted", "ok"), (2, "proofs/p2.lean", 1, IN, IN, "accepted", "ok")])
+con = sqlite3.connect(dbv)
+con.executescript("ALTER TABLE sub_accept_double RENAME TO sad_base; "
+                  "CREATE VIEW sub_accept_double AS SELECT * FROM sad_base WHERE seq <> 2;")
+con.commit(); con.close()
+rc, rows, err = check_since(dbv, awd if os.path.exists(awd) else awp, SINCE, ["--d1-sqlite", dbv])
+if rc != 2 or rows or "d1_rows_partial" not in err or "base tables" not in err:
+    fail(f"a view in place of sub_accept_double must stop the check: rc {rc}; {rows} {err}")
+else:
+    print("ok: a view swapped in for a D1 source stops the check (exit 2, d1_rows_partial: not all base tables)")
+cut_bt = [{**r, "base_tables": 2} for r in full]
+pj = os.path.join(tmp, "d1bt.json")
+with open(pj, "w") as f:
+    json.dump([{"success": True, "results": cut_bt}], f)
+rc, rows, err = check_since(dbp, awp, SINCE, ["--d1-json", pj])
+if rc != 2 or "d1_rows_partial" not in err:
+    fail(f"an export whose base_tables is not 3 must stop the check: rc {rc}; {err}")
 
 # --- review round 2, P1 2: a partly visible award log never counts as complete (exit 2, award_log_incomplete) -----------
 two = [("log:1", "solution", "p1", rcpt(1, "proofs/p1.lean")), ("log:2", "solution", "p2", rcpt(2, "proofs/p2.lean"))]

@@ -77,7 +77,10 @@ RECEIPT_URL = re.compile(r"/r/(\d{1,18})#(.+)$")
 PR_URL = re.compile(r"^https://github\.com/[^/]+/[^/]+/pull/(\d+)(?:#(.+))?$")
 EPOCH = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
 # the columns of every D1_SQL row (n_total: how many rows the statement returned, COUNT(*) OVER ())
-D1_COLUMNS = ("seq", "path", "would_credit", "accepted_at", "credit_at", "state", "credit", "n_total")
+# (base_tables: how many of the three sources are base tables in sqlite_master, review round 3 follow-up: a view swapped
+# in for one of them could hide rows; anything but 3 stops the check)
+D1_COLUMNS = ("seq", "path", "would_credit", "accepted_at", "credit_at", "state", "credit", "n_total", "base_tables")
+D1_SOURCES = ("sub_accept", "sub_accept_double", "sub_queue")
 
 
 class CheckInputError(ValueError):
@@ -104,7 +107,8 @@ MS = "CAST(ROUND((julianday({x}) - 2440587.5) * 86400000) AS INTEGER)"
 # (lib/acceptshadow.ts; both created together); sub_queue is the store's. {since_ms}: an integer (since_ms()). A row
 # whose credit time is set but does not parse is returned too (fail closed: run_check stops on it, naming its seq).
 # n_total (the same statement's row count) lets the reader prove it got every row (check_d1_rows).
-D1_SQL = """SELECT a.seq, a.path, a.would_credit, a.accepted_at, d.credit_at, q.state, q.credit, COUNT(*) OVER () AS n_total
+D1_SQL = """SELECT a.seq, a.path, a.would_credit, a.accepted_at, d.credit_at, q.state, q.credit, COUNT(*) OVER () AS n_total,
+       (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('sub_accept', 'sub_accept_double', 'sub_queue')) AS base_tables
 FROM sub_accept a LEFT JOIN sub_accept_double d ON d.seq = a.seq LEFT JOIN sub_queue q ON q.seq = a.seq
 WHERE """ + MS.format(x=CREDIT_AT.format(d="d", a="a")) + """ >= {since_ms}
    OR (""" + CREDIT_AT.format(d="d", a="a") + """ IS NOT NULL AND julianday(""" + CREDIT_AT.format(d="d", a="a") + """) IS NULL)
@@ -218,6 +222,8 @@ def check_d1_rows(rows):
             raise CheckInputError("d1_rows_partial", f"D1 row seq {seq}: a column of the wrong type")
         if not (isinstance(n, int) and not isinstance(n, bool) and n == len(rows)):
             raise CheckInputError("d1_rows_partial", f"D1 export: {len(rows)} rows, the statement counted {str(n)[:20]}")
+        if r["base_tables"] != len(D1_SOURCES) or isinstance(r["base_tables"], bool):
+            raise CheckInputError("d1_rows_partial", f"D1 export: {', '.join(D1_SOURCES)} are not all base tables (a view could hide rows)")
         if seq in seen:
             raise CheckInputError("d1_rows_partial", f"D1 row seq {seq}: twice")
         seen.add(seq)

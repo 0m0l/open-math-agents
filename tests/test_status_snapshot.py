@@ -36,7 +36,7 @@ def ok(cond, msg, detail=""):
 def exp(seq, path, state="landed", credit="ok"):
     """a D1_SQL row: a receipt credited at acceptance inside the window"""
     return {"seq": seq, "path": path, "would_credit": 1, "accepted_at": IN, "credit_at": IN, "state": state, "credit": credit,
-            "n_total": None}
+            "n_total": None, "base_tables": 3}
 
 
 def win(rows):
@@ -94,7 +94,7 @@ ok(not s["red"] and s["bad_count"] == 0 and pend == 6 and s["rows_checked"] == 6
    "landed with credit 'owed', claimed and queued: pending, not bad (green)", (s, pend))
 ok(any("6 pending" in x for x in ss.credit_summary(s, pend)), "the summary shows the pending count", ss.credit_summary(s, pend))
 s, _, _ = snap_of([{"seq": 9, "path": "proofs/theta.lean", "would_credit": 1, "accepted_at": IN, "credit_at": None,
-                    "state": None, "credit": None, "n_total": 1}], [])
+                    "state": None, "credit": None, "n_total": 1, "base_tables": 3}], [])
 ok(s["red"] and s["bad_count"] == 2, "a receipt with no sub_queue row (unknown) counts bad", s)
 
 # --- read failures: red, counts null, never "0 bad" ------------------------------------------------------------------
