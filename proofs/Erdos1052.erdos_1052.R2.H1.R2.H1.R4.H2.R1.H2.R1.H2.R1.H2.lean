@@ -19,7 +19,7 @@ private lemma ratioEstimate (a : List ℕ) (M : ℕ) (h : ∀ x ∈ a, M ≤ x) 
       _ ≤ (x + 1) * ((M + (2 ^ xs.length - 1)) * xs.prod) :=
         mul_le_mul_left _ hi
       _ ≤ _ := by
-        have ht := mul_le_mul_right (2 ^ xs.length - 1) (show 1 ≤ x by omega)
+        have ht := Nat.mul_le_mul_right (2 ^ xs.length - 1) (show 1 ≤ x by omega)
         have hh : (x + 1) * (M + (2 ^ xs.length - 1)) ≤
             (M + (2 * (2 ^ xs.length - 1) + 1)) * x := by nlinarith
         simpa only [mul_assoc] using mul_le_mul_right xs.prod hh
