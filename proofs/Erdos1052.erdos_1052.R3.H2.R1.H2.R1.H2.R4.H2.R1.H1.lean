@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R1_H2_R4_H2_R1
-import Mathlib
 
 open Nat Finset
 -- Step Erdos1052.erdos_1052.R3.H2.R1.H2.R1.H2.R4.H2.R1.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R3.H2.R1.H2.R1.H2.R4.H2.R1
@@ -7,7 +6,7 @@ open Nat Finset
 -- The unitary divisor sum lemmas below (renamed wb1052_*) are copied from the merged reduction
 -- Erdos1052.erdos_1052.R3.H2.R2 (credit Salofe).
 
-theorem wb1052_sum_all (n : ℕ) (hn : 0 < n) :
+theorem wb1052_sum (n : ℕ) (hn : 0 < n) :
     ∑ d ∈ n.divisors.filter (fun d => d.Coprime (n / d)), d
       = (∑ i ∈ Erdos1052.properUnitaryDivisors n, i) + n := by
   have hset : n.divisors.filter (fun d => d.Coprime (n / d))
@@ -124,7 +123,7 @@ theorem wb1052_sum_eq_prod (n : ℕ) (hn : 0 < n) :
 
 theorem wb1052_formula (n : ℕ) (h : Erdos1052.IsUnitaryPerfect n) :
     ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n := by
-  rw [← wb1052_sum_eq_prod n h.2, wb1052_sum_all n h.2, h.1]
+  rw [← wb1052_sum_eq_prod n h.2, wb1052_sum n h.2, h.1]
   ring
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R1_H2_R4_H2_R1.H1 := by
@@ -134,7 +133,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R1_H2_R4_H2_R1.H1 
   rw [← factorization_def n prime_two]
   have key : (∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p)).factorization 2 =
       n.factorization 2 + 1 := by
-    rw [hf, Nat.factorization_mul (by norm_num : (2 : ℕ) ≠ 0) hn0, Finsupp.add_apply,
+    rw [hf, Nat.factorization_mul (by decide : (2 : ℕ) ≠ 0) hn0, Finsupp.add_apply,
       prime_two.factorization_self]
     ring
   rw [factorization_prod (fun _ _ => by positivity), Finsupp.finsetSum_apply] at key
