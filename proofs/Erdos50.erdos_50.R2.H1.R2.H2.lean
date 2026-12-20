@@ -1,41 +1,30 @@
 import OMAReductions.R_Erdos50_erdos_50_R2_H1_R2
-import Mathlib
 
-/-!
-# Erdos50.erdos_50.R2.H1.R2.H2
-
-Take `r` the radical of `d` (the product of its prime factors): it is squarefree, divides `d`, has
-the same prime factors, and `φ n / n` depends only on the prime factors
-(`Nat.totient_mul_prod_primeFactors`).
--/
-
-namespace OMAe50H2
-
-lemma ratio_eq (n : ℕ) (hn : 0 < n) :
-    (Nat.totient n : ℝ) / n
-      = (∏ p ∈ n.primeFactors, ((p - 1 : ℕ) : ℝ)) / ∏ p ∈ n.primeFactors, (p : ℝ) := by
-  have h := Nat.totient_mul_prod_primeFactors n
-  have hP : (0 : ℝ) < ∏ p ∈ n.primeFactors, (p : ℝ) :=
-    Finset.prod_pos fun p hp => by
-      have := (Nat.prime_of_mem_primeFactors hp).pos
-      exact_mod_cast this
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have h' : (Nat.totient n : ℝ) * ∏ p ∈ n.primeFactors, (p : ℝ)
-      = (n : ℝ) * ∏ p ∈ n.primeFactors, ((p - 1 : ℕ) : ℝ) := by
-    have := congrArg (fun x : ℕ => (x : ℝ)) h
-    simpa only [Nat.cast_mul, Nat.cast_prod] using this
-  rw [div_eq_div_iff hn'.ne' hP.ne']
-  linarith
-
-end OMAe50H2
+-- Step Erdos50.erdos_50.R2.H1.R2.H2
+-- r = the product of the distinct primes of d is squarefree, divides d, and by Euler's product
+-- formula φ(r)/r = ∏(p-1)/∏p = φ(d)/d.
+open UniqueFactorizationMonoid in
 
 theorem OMA.solution : OMA.R_Erdos50_erdos_50_R2_H1_R2.H2 := by
   intro d hd
-  have hpr : ∀ p ∈ d.primeFactors, p.Prime := fun p hp => Nat.prime_of_mem_primeFactors hp
-  have hr0 : 0 < ∏ p ∈ d.primeFactors, p := Finset.prod_pos fun p hp => (hpr p hp).pos
-  refine ⟨∏ p ∈ d.primeFactors, p, ?_, hr0, Nat.le_of_dvd hd (Nat.prod_primeFactors_dvd d), ?_⟩
-  · refine Finset.squarefree_prod_of_pairwise_isCoprime (fun p hp q hq hpq => ?_)
-      fun p hp => (hpr p hp).squarefree
-    simp only [Function.onFun, ← Nat.coprime_iff_isRelPrime]
-    exact (Nat.coprime_primes (hpr p hp) (hpr q hq)).mpr hpq
-  · rw [OMAe50H2.ratio_eq _ hr0, OMAe50H2.ratio_eq _ hd, Nat.primeFactors_prod_primeFactors]
+  set r := ∏ p ∈ d.primeFactors, p with hr
+  have hsq : Squarefree r := by
+    have := squarefree_radical (a := d)
+    rwa [Nat.radical_eq_prod_primeFactors] at this
+  have hr0 : 0 < r := Finset.prod_pos fun p hp => (Nat.prime_of_mem_primeFactors hp).pos
+  have hrd : r ≤ d := Nat.le_of_dvd hd (Nat.prod_primeFactors_dvd d)
+  refine ⟨r, hsq, hr0, hrd, ?_⟩
+  have e1 := Nat.totient_mul_prod_primeFactors d
+  have e2 := Nat.totient_mul_prod_primeFactors r
+  rw [Nat.primeFactors_prod_primeFactors] at e2
+  rw [← hr] at e1 e2
+  -- e2 : φ r * r = r * Q ; e1 : φ d * r = d * Q
+  have e1' : (Nat.totient d : ℝ) * r = d * (∏ p ∈ d.primeFactors, (p - 1) : ℕ) := by exact_mod_cast e1
+  have e2' : (Nat.totient r : ℝ) * r = r * (∏ p ∈ d.primeFactors, (p - 1) : ℕ) := by exact_mod_cast e2
+  have hrR : (0:ℝ) < r := by exact_mod_cast hr0
+  have hdR : (0:ℝ) < d := by exact_mod_cast hd
+  rw [div_eq_div_iff hrR.ne' hdR.ne']
+  have : (Nat.totient r : ℝ) = (∏ p ∈ d.primeFactors, (p - 1) : ℕ) := by
+    have h := e2'; rw [mul_comm (r:ℝ) _] at h; exact mul_right_cancel₀ hrR.ne' h
+  rw [this]
+  nlinarith [e1']
