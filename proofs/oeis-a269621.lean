@@ -17,7 +17,7 @@ import OMAStatements.S_oeis_a269621
 -- 0, 28, 54, 42, 2, -6, 0.
 
 namespace OMA.A269621
-open OMA.S_oeis_a269621 Nat Finset List
+open OMA.S_oeis_a269621 Finset
 
 /-- The indicator `[x = y]`. -/
 def δ (x y : ℕ) : ℚ := if x = y then 1 else 0
