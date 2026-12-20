@@ -2160,3 +2160,4 @@ theorem OMA.solution : OMA.R_Erdos1100_erdos_1100_variants_normal_order_R1.H3 :=
     _ = (N : ℝ) * x ^ (-(1 / 2 : ℝ) + δ) := by
         rw [sqrt_eq_rpow, ← rpow_sub hx0]
         congr 2; ring
+-- refresh: shorter proof of the same statement (comment only)
