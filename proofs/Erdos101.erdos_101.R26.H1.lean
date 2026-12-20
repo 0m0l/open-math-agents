@@ -41,7 +41,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R26.H1 := by
   let off := P.filter (fun p => ¬ cross p)
   let onS := P.filter (fun p => ∃ z ∈ S, z ∈ p.1 ∧ z ∈ p.2)
   let g (p : AffineSubspace ℝ ℝ² × AffineSubspace ℝ ℝ²) : ℝ² :=
-    if h : good p then choose h else a
+    if h : good p then Classical.choose h else a
   have spec {p} (hp : p ∈ E) : g p ∈ p.1 ∧ g p ∈ p.2 ∧ g p ∉ S := by
     have h := (mem_filter.mp hp).2
     simpa only [g, dif_pos h] using choose_spec h
