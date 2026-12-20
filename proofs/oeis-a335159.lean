@@ -75,7 +75,7 @@ theorem a335159_xsplit (q r q' r' : ℕ) (hr : r < 16) (hr' : r' < 16) :
 theorem a335159_notin (c : ℕ) (hc : c < 5) : ∀ b d s, d < c → s < b →
     a335159_M c b ≠ a335159_M d b ^^^ a335159_M c s ^^^ a335159_M d s := by
   intro b
-  induction b using strong_induction_on with
+  induction b using Nat.strong_induction_on with
   | _ b ih =>
     intro d s hd hs heq
     have hd5 : d < 5 := by omega
@@ -101,7 +101,7 @@ theorem a335159_notin (c : ℕ) (hc : c < 5) : ∀ b d s, d < c → s < b →
 theorem a335159_below (c : ℕ) (hc : c < 5) : ∀ b m, m < a335159_M c b →
     ∃ d < c, ∃ s < b, m = a335159_M d b ^^^ a335159_M c s ^^^ a335159_M d s := by
   intro b
-  induction b using strong_induction_on with
+  induction b using Nat.strong_induction_on with
   | _ b ih =>
     intro m hm
     obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 16 ∧ b = 16 * q + r :=
@@ -142,7 +142,7 @@ theorem a335159_below (c : ℕ) (hc : c < 5) : ∀ b m, m < a335159_M c b →
 /-- Conway's product agrees with the digit table for a left factor at most 4. -/
 theorem a335159_nim : ∀ n c b, c + b = n → c < 5 → nimMul c b = a335159_M c b := by
   intro n
-  induction n using strong_induction_on with
+  induction n using Nat.strong_induction_on with
   | _ n ih =>
     intro c b hn hc
     have h1 : ∀ d < c, ∀ s < b, nimMul d b ^^^ nimMul c s ^^^ nimMul d s
