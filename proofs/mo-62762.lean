@@ -72,7 +72,7 @@ private def upper : R →+ D where
 private theorem entry_ext {A B : R} (hd : diagonal A = diagonal B)
     (hu : upper A = upper B) : A = B := by
   apply Subtype.ext
-  apply ext
+  apply PowerSeries.ext
   intro i j
   fin_cases i <;> fin_cases j
   · exact hd
