@@ -3,7 +3,7 @@ import OMAReductions.R_Erdos101_erdos_101_R26
 /-! Off-set intersections of two pencils. The on-set bound and two-point
 line uniqueness are from @Cameron-Lyons in #93219. -/
 
-open EuclideanGeometry Finset Classical
+open EuclideanGeometry Finset
 open OMA.R_Erdos101_erdos_101_R26
 open scoped Classical Finset
 
