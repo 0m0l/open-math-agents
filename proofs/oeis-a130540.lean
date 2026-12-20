@@ -37,7 +37,7 @@ lemma evenSum (n : ℕ) (hn : 1 ≤ n) (f : ℕ → ℕ) :
       simp only [mem_filter, mem_divisors, even_iff_two_dvd, mem_image]
       constructor
       · rintro ⟨⟨hk, -⟩, j, rfl⟩
-        exact ⟨j, ⟨(mul_dvd_mul_iff_left (by decide : 0 < 2)).mp hk, by omega⟩, rfl⟩
+        exact ⟨j, ⟨(Nat.mul_dvd_mul_iff_left (by decide : 0 < 2)).mp hk, by omega⟩, rfl⟩
       · rintro ⟨j, ⟨hj, hm0⟩, rfl⟩
         exact ⟨⟨mul_dvd_mul_left 2 hj, by omega⟩, ⟨j, rfl⟩⟩
     rw [this, sum_image]
@@ -112,7 +112,7 @@ lemma altT (n : ℕ) (hn : 1 ≤ n) :
     ← Finset.sum_filter]
   have h2 := congrArg (Nat.cast : ℕ → ℤ) (evenT n hn)
   have h3 := congrArg (Nat.cast : ℕ → ℤ) (allT n hn)
-  have h4 := congrArg (cast : ℕ → ℤ) (A288417_eq n hn)
+  have h4 := congrArg (Nat.cast : ℕ → ℤ) (A288417_eq n hn)
   push_cast at h2 h3 h4
   rw [h2, h3, h4]
   ring
@@ -146,9 +146,9 @@ lemma cond_iff (n k : ℕ) (hk : 1 ≤ k) :
   · rintro ⟨⟨q, rfl⟩, hq⟩
     rw [Nat.mul_div_cancel_left _ (by omega)] at hq
     obtain ⟨c, rfl⟩ := hq
-    refine ⟨le_mul_of_pos_right _ (by omega), c, ?_⟩
+    refine ⟨Nat.le_mul_of_pos_right _ (by omega), c, ?_⟩
     have : k * (2 * c + 1) = 2 * k * c + k := by ring
-    rw [this, add_sub_cancel]
+    rw [this, Nat.add_sub_cancel]
 
 lemma coeff_gf (n N : ℕ) (hn : 1 ≤ n) (hN : n ≤ N) :
     coeff n (gf N)
