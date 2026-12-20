@@ -56,11 +56,11 @@ lemma m_kd (k d : ℕ) (hd : d ≤ 2 * k) : m (k * k + d) = 2 * f k d := by
   · unfold f
     split_ifs with h
     · refine ⟨⟨d / 2, by omega⟩, k, ?_⟩
-      unfold dist; rw [sq]; omega
+      unfold Nat.dist; rw [sq]; omega
     · refine ⟨⟨(2 * k + 1 - d) / 2, by omega⟩, k + 1, ?_⟩
-      unfold dist; rw [sq]; omega
+      unfold Nat.dist; rw [sq]; omega
   · rintro y ⟨⟨r, hr⟩, s, hs⟩
-    unfold dist at hs; rw [sq] at hs
+    unfold Nat.dist at hs; rw [sq] at hs
     unfold f
     rcases lt_or_ge s k with h | h
     · have h3 := mul_le_mul (le_sub_one_of_lt h) (le_sub_one_of_lt h)
