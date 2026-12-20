@@ -153,7 +153,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H3_R1.H2 := by
             linarith
         _ = (8 / 7 : ℚ) ^ (n.primeFactors.erase 2).card := by rw [prod_const]
     have hpow4 : (8 / 7 : ℚ) ^ (n.primeFactors.erase 2).card ≤ (8 / 7 : ℚ) ^ 4 :=
-      Nat.pow_le_pow_right₀ (by norm_num) hle4
+      _root_.pow_le_pow_right₀ (by norm_num) hle4
     have hprod_pos : (0 : ℚ) ≤ ∏ p ∈ n.primeFactors.erase 2,
         ((1 : ℚ) + ((p : ℚ) ^ n.factorization p)⁻¹) :=
       prod_nonneg fun _ _ => by positivity
