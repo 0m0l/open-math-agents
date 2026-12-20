@@ -1,3 +1,12 @@
+import { DatabaseSync } from "node:sqlite";
+
+// Inspections must never create a database, migrate tables or change journal mode.
+export function openReader(path) {
+  const db = new DatabaseSync(path, { readOnly: true });
+  db.exec("PRAGMA busy_timeout=5000; PRAGMA query_only=ON; PRAGMA trusted_schema=OFF");
+  return db;
+}
+
 // Reuse the site's transactional receipt store unchanged on a local SQLite database.
 // Only synchronous operations belong inside a write transaction.
 export function transaction(db, work) {

@@ -7,7 +7,7 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { HANDLE_RE, PATH_RE } from "../../lib/submitcore.ts";
 import { signingBytes } from "./pool.mjs";
-import { transaction } from "./sqlite.mjs";
+import { openReader, transaction } from "./sqlite.mjs";
 import { requireThat, set, setting } from "./store.mjs";
 
 const hash = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
@@ -91,7 +91,7 @@ function legacyDecision(row) {
 export async function prepare(source, directory, phase, first, last) {
   const dir = mkdtempSync(join(directory, "parity-")), copy = join(dir, "trial.sqlite");
   try {
-    const original = new DatabaseSync(source, { readOnly: true });
+    const original = openReader(source);
     try { await backup(original, copy, { rate: 512 }); } finally { original.close(); }
     const db = new DatabaseSync(copy);
     try {
@@ -190,7 +190,7 @@ function evidence(db, phase) {
 // Read the entire range under one snapshot. Do not output a partial file
 // when a claim, missing signature, or failed credit check blocks export.
 export function results(file, legacy = null) {
-  const db = new DatabaseSync(file, { readOnly: true });
+  const db = openReader(file);
   try {
     db.exec("BEGIN");
     const { phase, first, last } = legacy ?? JSON.parse(setting(db, "parity") ?? "{}");

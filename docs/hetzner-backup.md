@@ -30,6 +30,14 @@ node tools/hetzner/admin.mjs "$DB" pause
 node tools/hetzner/admin.mjs "$DB" stop-intake
 ```
 
+## Recovering a replicated disk
+
+1. Stop the old writer. Prevent automatic restarts. Keep public routes, workers, key refresh and credit delivery off. Keep the failed disk and replication logs for review.
+2. Confirm that the surviving disk has every acknowledged change. Rebuild a second independent copy. Require completed synchronization before promotion. Stop if either copy is stale, incomplete or unverified. Never force promotion.
+3. Before release, test the loss of the second disk on a disposable replica set. A quorum vote alone is insufficient. In a test with two data disks and a diskless voter, the writer confirmed a write with only one data disk connected. Reject any setup that does this.
+4. Recover the entire filesystem on an isolated owner-controlled machine. Keep the database with its own write-ahead log (WAL). The raw copy can still accept submissions and deliver credit if started. Never start the service on this copy.
+5. Use the capture command above on the recovered database. Capture pauses intake and checking and expires leases in the archive copy only. Restore the archive to a new path. Keep the original writer fenced. Check the digest and all acknowledged changes against independent records. The same receipt head can occur before and after a key revocation or a credit change.
+
 ## Restore rehearsal and failover
 
 Run a periodic drill on a disposable recovery host with no public traffic, enrollment, worker or projection access. Supply the trusted archive digest and its exact recorded sequence and hash. Use a fresh private destination. The command refuses an existing file or sidecar.

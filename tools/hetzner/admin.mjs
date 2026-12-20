@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { audit, digest, manageKeys, open, requireThat, set, setting } from "./store.mjs";
 import { register, reviewStatement } from "./pool.mjs";
-import { transaction } from "./sqlite.mjs";
+import { openReader, transaction } from "./sqlite.mjs";
 import { checkContinuity } from "./continuity.mjs";
 import { checkHolders } from "./provenance.mjs";
 import { checkChain, syncHistory } from "./history.mjs";
@@ -25,6 +25,20 @@ export function reviews(db, paths) {
     set(db, "reviews", digest(JSON.stringify([...flags].sort())));
     audit(db, "reviews", { count: flags.size, checksum: setting(db,"reviews") });
   });
+}
+
+function receiptHead(db) {
+  return db.prepare(`SELECT seq,entry_hash AS hash,received_at AS receivedAt
+    FROM sub_receipts ORDER BY seq DESC LIMIT 1`).get() ?? { seq: 0, hash: "0".repeat(64) };
+}
+
+function inspect(path) {
+  const db = openReader(path);
+  const store = {
+    head: () => receiptHead(db),
+    receiptHash: seq => db.prepare("SELECT entry_hash FROM sub_receipts WHERE seq=?").get(seq)?.entry_hash,
+  };
+  return { db, store };
 }
 
 export async function verifyHistory({ db, store }, seq, hash) {
@@ -101,11 +115,10 @@ export function verifyContinuity(db, file, sha256) {
 // verifyHistory allows a prefix. A writer must resume at exactly the witnessed tip.
 function requireLiveHead(db, action, args) {
   const [seq, hash] = args;
-  const tip = db.prepare("SELECT seq,entry_hash AS hash FROM sub_receipts ORDER BY seq DESC LIMIT 1").get()
-    ?? { seq: 0, hash: "0".repeat(64) };
+  const tip = receiptHead(db);
   requireThat(args.length === 2 && Number.isSafeInteger(tip.seq) && tip.seq >= 0 &&
     seq === String(tip.seq) && hash === tip.hash && /^[a-f0-9]{64}$/.test(hash), "live_head_mismatch");
-  audit(db, "live_head", { action, ...tip });
+  audit(db, "live_head", { action, seq: tip.seq, hash: tip.hash });
 }
 
 export function control(db, action, args = []) {
@@ -191,9 +204,11 @@ export function control(db, action, args = []) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.umask(0o077);
   const [path,action,...args] = process.argv.slice(2);
-  const svc = await open(path, action === "init");
+  const readOnly = ["verify","coverage","links","fence","statements","statement-file"].includes(action);
+  const svc = readOnly ? inspect(path) : await open(path, action === "init");
   const { db, store } = svc;
   try {
+    if (readOnly) requireThat(db.prepare("SELECT 1 FROM sqlite_schema WHERE name='hz_settings'").get(), "initialize_first");
     if (action === "fence") console.log(fence(db));
     else if (action === "statements") {
       for (const row of db.prepare(`SELECT seq,handle,path,sha256 FROM sub_queue
@@ -230,13 +245,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       await syncHistory(db, args[0], args[1], args[2] === "final");
     } else if (action === "verify") console.log(JSON.stringify(await verifyHistory(svc, Number(args[0]), args[1])));
     else if (action === "reviews") reviews(db, args);
-    else if (action === "links") {
+    else if (action === "coverage") {
+      requireThat(args.length === 2, "need_full_inventory_and_digest");
+      const { coverage } = await import("./import.mjs");
+      console.log(JSON.stringify(coverage(db, ...args)));
+    } else if (action === "links") {
       db.exec("BEGIN");
       requireThat(!setting(db,"loading"), "incomplete_import");
       for (const row of db.prepare("SELECT pr,head,path,seq,filed_at FROM hz_imports ORDER BY pr,path").iterate())
         console.log(JSON.stringify({ ...row, url: "https://lefttosolve.com/r/" + row.seq }));
       db.exec("ROLLBACK");
     } else if (action !== "init") control(db,action,args);
-    if (!["verify","links","fence","key","statements","statement-file","continuity","refresh-keys"].includes(action)) console.log(JSON.stringify(await store.head()));
+    if (!readOnly && !["key","continuity","refresh-keys"].includes(action)) console.log(JSON.stringify(await store.head()));
   } finally { db.close(); }
 }

@@ -1,9 +1,9 @@
 /** Daily public export. Run as a separate read-only process. See docs/hetzner-snapshot.md. */
+import { openReader } from "./sqlite.mjs";
 import { immutableFields, validBody } from "./history.mjs";
 import { closeSync, fsyncSync, linkSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync,
   realpathSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { LIMITS, PATH_RE, receiptLine } from "../../lib/submitcore.ts";
@@ -102,10 +102,9 @@ export function publishSnapshot(database, directory) {
   mkdirSync(root, { recursive: true });
   requireThat(lstatSync(root).isDirectory() && !realpathSync(database).startsWith(realpathSync(root) + sep),
     "unsafe_snapshot_directory");
-  const db = new DatabaseSync(database, { readOnly: true });
+  const db = openReader(database);
   let staging;
   try {
-    db.exec("PRAGMA busy_timeout=5000; PRAGMA query_only=ON; PRAGMA trusted_schema=OFF");
     const bound = cut(db);
     if (lstatSync(latest, { throwIfNoEntry: false })) {
       const old = JSON.parse(readFileSync(latest, "utf8"));

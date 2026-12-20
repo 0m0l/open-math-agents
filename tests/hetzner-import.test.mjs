@@ -338,3 +338,39 @@ test("one PR can retain its original path and file a second path after a competi
   assert.ok(await verifyChain(receipts));
   assert.equal(JSON.parse((await store.submission(receipts[2].submission)).manifest).filedAt, later.receivedAt);
 });
+
+test("owner compares every preactivation PR filing with a fresh full inventory without changing intake", async t => {
+  const { spawnSync } = await import("node:child_process");
+  const f = await setup(t, true);
+  set(f.db, "history", JSON.stringify(await f.store.head()));
+  const first = { ...pr, ...await file("reductions/a.R1.lean") };
+  const fallback = { ...first, pr: 92, userId: 8, handle: "Bob", path: "reductions/a.R2.lean" };
+  const unrelated = { ...pr, pr: 93, ...await file("proofs/b.lean") };
+  const check = (rows, expected) => {
+    const bytes = rows.map(r => JSON.stringify(r) + "\n").join("");
+    writeFileSync(f.path, bytes);
+    const out = spawnSync(process.execPath, ["tools/hetzner/admin.mjs", f.file, "coverage", f.path,
+      expected ?? digest(bytes)], { encoding: "utf8" });
+    if (out.status) { assert.equal(out.stdout, ""); return out.stderr; }
+    assert.deepEqual(JSON.parse(out.stdout), { rows: rows.length, sha256: digest(bytes) });
+    return "ok";
+  };
+  await f.load("pr", [first]);
+  assert.match(check([first, fallback]), /missing_or_changed_filing/);
+  const last = await f.load("pr", [fallback, unrelated]);
+  const head = await f.store.head();
+  assert.equal(check([unrelated, first, fallback]), "ok");
+  assert.match(check([fallback, first, unrelated]), /duplicate_or_reordered_filing/);
+  assert.match(check([first, first, unrelated]), /duplicate_or_reordered_filing/);
+  assert.match(check([first, fallback]), /stale_import/);
+  assert.match(check([], digest("wrong")), /checksum_mismatch/);
+  for (const edit of [{ head: commit }, { userId: 9 }, { content: "changed" },
+    { receivedAt: "2025-01-01T10:00:00.000Z" }])
+    assert.match(check([first, unrelated, { ...fallback, ...edit }]), /missing_or_changed_filing/);
+  assert.equal(setting(f.db, "pr"), last.sha256);
+  assert.deepEqual(await f.store.head(), head);
+  f.db.exec("UPDATE sub_submissions SET manifest='{}' WHERE key_type='github-pr-v1'");
+  assert.match(check([first, fallback, unrelated]), /missing_or_changed_filing/);
+  set(f.db, "activated", "1");
+  assert.match(check([first, fallback, unrelated]), /need_completed_paused_import/);
+});

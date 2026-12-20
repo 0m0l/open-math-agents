@@ -1,9 +1,9 @@
 /** Review-only retirement plan. Never writes the checkout, index or refs. See docs/hetzner-freeze.md. */
+import { openReader } from "./sqlite.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -112,10 +112,9 @@ export async function plan(repo, backup, published, pin, output, treeReader = in
     requireThat(isDeepStrictEqual(snapshot, rebuilt), "restored_snapshot_mismatch");
     publicCopy(published, rebuilt);
     const files = treeReader(repo, snapshot.base, head);
-    const db = new DatabaseSync(file, { readOnly: true });
+    const db = openReader(file);
     let packed;
     try {
-      db.exec("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON");
       packed = projection(db, files, snapshot);
     } finally { db.close(); }
     const pointer = { ...snapshot, archive, projection: digest(packed) };

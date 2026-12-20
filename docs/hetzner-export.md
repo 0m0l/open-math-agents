@@ -147,6 +147,14 @@ node tools/hetzner/admin.mjs "$DB" verify "$OLD_SEQ" "$OLD_HASH"
 
 An imported PR has a JSON manifest with key type `github-pr-v1`, no SSH signature, and a digest over its provenance. Its receipt appends to the chain at import time. Filing priority and the PR's credit timestamp use each path’s ledger filing time. Compare the links, author IDs and original filing times with the approved inventory. Use disjoint filing windows for additional imports before activation. A changed head or an older reopened filing requires reconciliation before proceeding. Resolve old quarantines by receipt number. Do not start the pool until the remaining review, parity and worker checks in the cutover plan pass. After a new receipt is issued, preserve the new writer and pause checking if necessary. Switching to the stale snapshot would fork the public log.
 
+Before first activation, repeat the complete PR inventory with a certified fresh ledger, new inventory state, a current cutoff, no `--after` and no unresolved exclusions. An unchanged client can still send a fallback PR or update an earlier one. Pin the new export digest independently. On a private owner-controlled copy with the checking pool paused, run
+
+```sh
+node tools/hetzner/admin.mjs "$COPY" coverage "$FULL_PRS" "$FULL_PRS_SHA"
+```
+
+A failure blocks activation. Reconcile all missing, changed or reordered filings. This check compares the entire inventory to all imported PRs through that snapshot. It cannot cover subsequent arrivals, prove a client has migrated or replace roster checks. Keep existing PR delivery available while any installation still relies on it. Use the last **import** digest for activation, even when it differs from the full comparison digest.
+
 For **first activation** after a restore, use the [recovery form of the command](hetzner-backup.md#restore-rehearsal-and-failover) with the two additional live head arguments. In all cases reconcile the roster again and pin its digest independently. Keep every numeric ID and handle approved before fencing and add all new contributors. Use the digest of the final imported PR file for `PRS_SHA`, including when the final file is empty. Keep the supervised key refresh running. Once all other release gates pass, run the activation step in the cutover plan once.
 
 ```sh

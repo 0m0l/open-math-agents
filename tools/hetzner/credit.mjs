@@ -76,7 +76,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!process.argv[2]) throw Error("pass the Hetzner submission database path");
   const db = new DatabaseSync(process.argv[2]);
   try {
-    db.exec("PRAGMA busy_timeout=5000");
+    db.exec("PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL");
     const result = await drainCredits(db, {
       url: process.env.OMA_PROJECTION_URL, key: process.env.OMA_PROJECTION_KEY,
       onFailure: detail => console.error(JSON.stringify(detail)),

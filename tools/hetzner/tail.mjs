@@ -1,7 +1,7 @@
 // Append only arrivals after the verified snapshot. The legacy site is still
 // taking submissions. No local writer or legacy checker may run during replay.
+import { openReader } from "./sqlite.mjs";
 import { readFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { attachLegacy, checkedBody, checkChain, immutableFields, submissionVerifier } from "./history.mjs";
 import { audit, requireThat, set, setting } from "./store.mjs";
@@ -194,7 +194,7 @@ function loadPage(db, path) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const db = new DatabaseSync(process.argv[2], { readOnly: true });
+  const db = openReader(process.argv[2]);
   try { console.log(tailQuery(db, Number(process.argv[3] ?? 2))); }
   finally { db.close(); }
 }

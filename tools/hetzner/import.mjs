@@ -65,7 +65,17 @@ function catalogue(db, row) {
   db.prepare("INSERT INTO hz_catalogue(path,sha256,generation) VALUES(?,?,0)").run(row.path, row.sha256);
 }
 
-function filing(db, { pr, head, handle, userId, receivedAt: filedAt, path, gitBlob, sha256 }) {
+function provenance({ pr, head, handle, userId, receivedAt: filedAt, path, gitBlob, sha256 }) {
+  // This is a digest of migration provenance, never an SSH signature.
+  const source = "github-pr-v1";
+  const manifest = JSON.stringify({ source, repository: "lefttosolve2/open-math-agents",
+    pr, head, handle, userId, filedAt, path, gitBlob, sha256 });
+  const sigDigest = digest(manifest), submission = sigDigest.slice(0, 24);
+  return { source, manifest, sigDigest, submission };
+}
+
+function filing(db, row) {
+  const { pr, head, handle, userId, receivedAt: filedAt, path, gitBlob, sha256 } = row;
   const now = new Date().toISOString();
   requireThat(Number.isSafeInteger(pr) && pr > 0 && typeof head === "string" && OID.test(head) &&
     typeof filedAt === "string" && Number.isFinite(Date.parse(filedAt)) &&
@@ -75,11 +85,7 @@ function filing(db, { pr, head, handle, userId, receivedAt: filedAt, path, gitBl
     WHERE i.pr=? LIMIT 1`).get(pr);
   requireThat(!old || (old.head === head && old.user_id === userId), "pr_changed");
 
-  // This is a digest of migration provenance, never an SSH signature.
-  const source = "github-pr-v1";
-  const manifest = JSON.stringify({ source, repository: "lefttosolve2/open-math-agents",
-    pr, head, handle, userId, filedAt, path, gitBlob, sha256 });
-  const sigDigest = digest(manifest), submission = sigDigest.slice(0, 24);
+  const { source, manifest, sigDigest, submission } = provenance(row);
   const last = db.prepare("SELECT seq,entry_hash,received_at FROM sub_receipts ORDER BY seq DESC LIMIT 1").get();
   const seq = (last?.seq ?? 0) + 1, prevHash = last?.entry_hash ?? "0".repeat(64);
   const receivedAt = last?.received_at > now ? last.received_at : now;
@@ -95,6 +101,50 @@ function filing(db, { pr, head, handle, userId, receivedAt: filedAt, path, gitBl
   db.prepare("INSERT INTO sub_queue(seq,submission,state,updated_at) VALUES(?,?,'queued',?)").run(seq, submission, receivedAt);
   requireThat(db.prepare("UPDATE hz_pending SET filed_at=?,site_rank=0 WHERE seq=? AND user_id=?").run(filedAt, seq, userId).changes);
   claimImports(db, seq);
+}
+
+// Compare all PR import windows to one newly certified, complete export.
+// Preserve the full-precision ordering encoded by the exporter within each millisecond.
+export function coverage(db, file, expected) {
+  requireThat(!db.isTransaction && db.prepare("PRAGMA query_only").get().query_only === 1, "need_read_only_copy");
+  const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    db.exec("BEGIN");
+    requireThat(setting(db,"pr") && !setting(db,"loading") && !setting(db,"activated") &&
+      setting(db,"pool") !== "live", "need_completed_paused_import");
+    const lookup = db.prepare(`SELECT i.seq,p.filing_group FROM hz_imports i JOIN hz_pending p USING(seq)
+      JOIN sub_receipts r USING(seq) JOIN sub_queue q USING(seq) JOIN sub_submissions s ON s.id=r.submission
+      JOIN hz_accounts a ON a.user_id=p.user_id AND a.handle=r.handle
+      JOIN sub_blobs b ON b.sha256=r.sha256 AND b.git_blob=r.git_blob
+      WHERE i.pr=? AND i.head=? AND i.path=? AND i.filed_at=? AND p.user_id=? AND r.handle=?
+        AND r.sha256=? AND r.git_blob=? AND b.content=? AND p.path=i.path AND r.path=i.path
+        AND p.filed_at=i.filed_at AND p.site_rank=0 AND q.state='queued' AND q.submission=s.id
+        AND s.signature='' AND s.received_at=i.filed_at AND s.handle=r.handle AND b.store='d1'
+        AND s.key_type=? AND s.id=? AND s.manifest=? AND r.sig_digest=?`);
+    let rows = 0, last = "";
+    const order = new Map();
+    for (const line of records(fd, expected)) {
+      let row;
+      try { row = JSON.parse(line); } catch { requireThat(false, "bad_inventory"); }
+      const { pr, head, path, receivedAt, userId, handle, sha256, gitBlob, content } = row ?? {};
+      requireThat(row?.kind === "pr" && JSON.stringify(row) === line && Number.isSafeInteger(pr) && Number.isSafeInteger(userId) &&
+        typeof receivedAt === "string" && receivedAt >= last, "bad_inventory");
+      const { source, manifest, sigDigest, submission } = provenance(row);
+      const hit = lookup.get(pr, head, path, receivedAt, userId, handle, sha256, gitBlob, content,
+        source, submission, manifest, sigDigest);
+      requireThat(hit, "missing_or_changed_filing");
+      if (last !== receivedAt) order.clear();
+      requireThat(hit.seq > (order.get(hit.filing_group) ?? 0), "duplicate_or_reordered_filing");
+      order.set(hit.filing_group, hit.seq);
+      last = receivedAt;
+      rows++;
+    }
+    requireThat(rows === db.prepare("SELECT count(*) n FROM hz_imports").get().n, "stale_import");
+    return { rows, sha256: expected };
+  } finally {
+    closeSync(fd);
+    if (db.isTransaction) db.exec("ROLLBACK");
+  }
 }
 
 // A redacted roster is sufficient for offline receipt replay. Install the

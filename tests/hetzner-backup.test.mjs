@@ -166,3 +166,28 @@ test("incomplete handoff, damaged bodies and chain corruption never publish an a
   await assert.rejects(create(), /invalid_receipt_chain/);
   assert.equal(existsSync(archive), false);
 });
+
+test("CLI verify cannot initialize a missing path or modify a paused recovery image", async t => {
+  const { db, file, dir, output, create, restore, seq, hash } = await setup(t);
+  const check = (file, expected) => spawnSync(process.execPath, ["tools/hetzner/admin.mjs",
+    file, "verify", String(seq), expected], { encoding:"utf8" });
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.exec("UPDATE sub_receipts SET handle='uncommitted'");
+    assert.equal(check(file, hash).status, 0);
+  } finally { db.exec("ROLLBACK"); }
+  await restore((await create()).sha256);
+  const before = digest(readFileSync(output));
+  const result = check(output, hash);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).hash, hash);
+  assert.equal(digest(readFileSync(output)), before);
+  assert.match(check(output, digest("different")).stderr, /checkpoint_mismatch/);
+  assert.equal(digest(readFileSync(output)), before);
+  for (const action of ["verify","coverage","links","statements","statement-file","fence"]) {
+    const missing = join(dir, "absent.sqlite");
+    const result = spawnSync(process.execPath, ["tools/hetzner/admin.mjs", missing, action]);
+    assert.notEqual(result.status, 0);
+    assert.equal(existsSync(missing), false, action);
+  }
+});

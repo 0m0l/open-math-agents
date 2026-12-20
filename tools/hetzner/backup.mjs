@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { createGunzip, createGzip } from "node:zlib";
 import { inspectArchive } from "./provenance.mjs";
 import { checkChain, checkedBody } from "./history.mjs";
-import { transaction } from "./sqlite.mjs";
+import { openReader, transaction } from "./sqlite.mjs";
 import { audit, importingPRs, requireThat, set, setting } from "./store.mjs";
 
 async function sha256(path) {
@@ -43,9 +43,9 @@ async function publish(output, build) {
 }
 
 function inspect(file) {
-  const db = new DatabaseSync(file, { readOnly: true });
+  const db = openReader(file);
   try {
-    db.exec("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; BEGIN");
+    db.exec("BEGIN");
     requireThat(db.prepare("PRAGMA main.integrity_check").get().integrity_check === "ok" &&
       !db.prepare("PRAGMA main.foreign_key_check").get(), "invalid_database");
     const head = checkChain(db);
@@ -92,9 +92,9 @@ function suspend(file) {
 export function createBackup(source, output) {
   return publish(output, async dir => {
     const copy = join(dir, "snapshot.sqlite"), file = join(dir, "archive");
-    const db = new DatabaseSync(source, { readOnly: true });
+    const db = openReader(source);
     try {
-      db.exec("PRAGMA busy_timeout=5000; PRAGMA query_only=ON; BEGIN");
+      db.exec("BEGIN");
       // Pin the read snapshot so concurrent commits don't restart a large copy.
       requireThat(setting(db, "promoted"), "handoff_incomplete");
       await backup(db, copy, { rate: 256 });
