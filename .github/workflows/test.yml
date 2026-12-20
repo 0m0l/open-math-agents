@@ -220,6 +220,7 @@ jobs:
         run: |
           node --experimental-strip-types --test tests/hetzner*.test.mjs tests/desk-taken-route.test.mjs tests/deskonmain.test.mjs
           python3 -I tests/test_hetzner_export.py
+          python3 -I tests/test_hetzner_refresh.py
           python3 -I tests/test_hetzner_worker.py
           python3 -I tests/test_hetzner_lanes.py
           python3 -I tests/test_proof_history.py

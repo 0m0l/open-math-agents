@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only migration export for the Hetzner service. See docs/hetzner-export.md."""
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -10,6 +11,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import main_sync
@@ -67,7 +69,7 @@ def publish(path, rows):
             os.link(out.name, path)
         finally:
             os.unlink(out.name)
-    print(json.dumps(dict(output=str(path), rows=count, sha256=digest.hexdigest())))
+    return dict(output=str(path), rows=count, sha256=digest.hexdigest())
 
 
 class Objects:
@@ -241,20 +243,71 @@ def prs(args):
                     yield fields | git.body(path, objects[path])
 
 
-def read_users(handles):
+def read_users(handles, *, partial=False):
     # The login, immutable ID and its authorized keys come from the same User object.
     queries = [f'u{i}:user(login:{json.dumps(h)}) {{ login databaseId publicKeys(first:100) '
                '{ totalCount nodes { key } } }' for i, h in enumerate(handles)]
-    response = subprocess.run(['gh', 'api', 'graphql', '--input', '-'],
-                              input=encode(dict(query='query { ' + ' '.join(queries) + ' }')),
-                              stdout=subprocess.PIPE, timeout=60, check=True)
-    reply = json.loads(response.stdout)
-    if reply.get('errors'):
-        raise ValueError('could not resolve all GitHub accounts')
-    return [reply['data'][f'u{i}'] for i in range(len(handles))]
+    try:
+        response = subprocess.run(['gh', 'api', '--hostname', 'github.com', 'graphql', '--input', '-'],
+                                  input=encode(dict(query='query { ' + ' '.join(queries) + ' }')),
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60)
+        reply = json.loads(response.stdout)
+        if not isinstance(reply, dict) or not isinstance(reply.get('data'), dict):
+            raise ValueError('missing GitHub accounts')
+        aliases = [f'u{i}' for i in range(len(handles))]
+        failed = set()
+        errors = reply.get('errors', [])
+        # gh can exit 1 with a valid GraphQL partial result. Only trust aliases
+        # outside every reported error path. Unscoped errors taint the group.
+        if (not isinstance(errors, list) or response.returncode not in (0, 1)
+                or (response.returncode and not errors) or (errors and not partial)):
+            raise ValueError('could not resolve all GitHub accounts')
+        for error in errors:
+            path = error.get('path') if isinstance(error, dict) else None
+            if not isinstance(path, list) or not path or path[0] not in aliases:
+                raise ValueError('unknown GraphQL error scope')
+            failed.add(path[0])
+        return [None if alias in failed else reply['data'].get(alias) for alias in aliases]
+    except (subprocess.TimeoutExpired, ValueError):
+        if not partial:
+            raise
+        return [None] * len(handles)
 
 
-def keys(args):
+def account_keys(user, handle, expected, observed_at, refresh):
+    row = dict(kind='keys', handle=handle, userId=expected, observedAt=observed_at)
+    valid = (isinstance(user, dict) and identity(user.get('login'), user.get('databaseId'))
+             and user['login'].lower() == handle.lower())
+    if not valid or user['databaseId'] != expected:
+        if refresh is None:
+            raise ValueError(f'{handle}: identity changed')
+        if valid:
+            # Positive evidence of reassignment. Never adopt the new owner's keys.
+            refresh['mismatched'] += 1
+            return row | dict(keys=[])
+        return row | dict(unavailable=True)
+    try:
+        public = user['publicKeys']
+        nodes, total = public['nodes'], public['totalCount']
+        if not isinstance(nodes, list) or type(total) is not int or total != len(nodes) or total > 100:
+            raise ValueError
+        lines = [node['key'] for node in nodes]
+        credentials = set()
+        for line in lines:
+            match = re.fullmatch(r'\S+ ([A-Za-z0-9+/]+=*)(?: [^\r\n]*)?', line)
+            if not match:
+                raise ValueError
+            credentials.add(base64.b64decode(match[1], validate=True))
+        if len(credentials) != total:
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        if refresh is None:
+            raise ValueError(f'{handle}: incomplete or invalid public keys') from None
+        return row | dict(unavailable=True)
+    return row | dict(handle=user['login'], keys=lines)
+
+
+def keys(args, *, refresh=None):
     accounts, ids = {}, set()
     with args.accounts.open(encoding='utf-8') as source:
         for line in source:
@@ -262,23 +315,18 @@ def keys(args):
             handle, user_id = row['handle'], row['userId']
             if not identity(handle, user_id) or handle.lower() in accounts or user_id in ids:
                 raise ValueError('invalid or ambiguous account roster')
-            accounts[handle.lower()] = user_id
+            accounts[handle.lower()] = (handle, user_id)
             ids.add(user_id)
     if not accounts:
         raise ValueError('empty account roster')
     handles = sorted(accounts)
     for start in range(0, len(handles), 25):
         group = handles[start:start + 25]
-        users = read_users(group)
+        # Timestamp the start, so a slow query never extends the trust window.
+        observed_at = time.time_ns() // 1_000_000
+        users = read_users(group, partial=refresh is not None)
         for handle, user in zip(group, users, strict=True):
-            if (not user or user['login'].lower() != handle or not positive(user['databaseId'])
-                    or user['databaseId'] != accounts[handle]):
-                raise ValueError(f'{handle}: identity changed')
-            public = user['publicKeys']
-            lines = [node['key'] for node in public['nodes']]
-            if public['totalCount'] != len(lines) or any(not re.fullmatch(r'\S+ [A-Za-z0-9+/]+=*(?: [^\r\n]*)?', k) for k in lines):
-                raise ValueError(f'{handle}: incomplete or invalid public keys')
-            yield dict(kind='keys', handle=user['login'], userId=accounts[handle], keys=lines)
+            yield account_keys(user, *accounts[handle], observed_at, refresh)
 
 
 def main():
@@ -302,7 +350,7 @@ def main():
     args = parser.parse_args()
     os.umask(0o077)
     os.environ.update(GIT_NO_REPLACE_OBJECTS='1', GIT_NO_LAZY_FETCH='1', GIT_ALLOW_PROTOCOL='')
-    publish(args.output, args.run(args))
+    print(json.dumps(publish(args.output, args.run(args))))
 
 
 if __name__ == '__main__':

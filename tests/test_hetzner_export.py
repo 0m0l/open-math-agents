@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 TOOL = Path(__file__).resolve().parents[1] / 'tools' / 'hetzner_export.py'
@@ -33,7 +34,8 @@ class Export(unittest.TestCase):
         stub.write_text("""#!/usr/bin/env python3
 import json, pathlib, sys
 query = json.load(sys.stdin)
-assert sys.argv[1:] == ['api','graphql','--input','-']
+host = ['--hostname','github.com'] if 'u0:user(' in query['query'] else []
+assert sys.argv[1:] == ['api',*host,'graphql','--input','-']
 with open('log', 'a') as log:
     print(json.dumps(query), file=log)
 p = pathlib.Path('replies')
@@ -158,8 +160,13 @@ print(json.dumps({'data':reply} if reply is not None else {'errors':[{'type':'FA
         user = dict(login='Alice', databaseId=912, publicKeys=dict(totalCount=1, nodes=[dict(key=key)]))
         self.check(args, [dict(u0=user | dict(databaseId=1))], error='identity changed')
         self.check(args, [dict(u0=user | dict(publicKeys=dict(totalCount=2, nodes=[])))], error='incomplete')
-        self.assertEqual(self.check(args, [dict(u0=user)]),
-                         [dict(kind='keys', handle='Alice', userId=912, keys=[key])])
+        start = time.time_ns() // 1_000_000
+        rows = self.check(args, [dict(u0=user)])
+        observed = rows[0].pop('observedAt')
+        self.assertIs(type(observed), int)
+        self.assertLessEqual(start, observed)
+        self.assertLessEqual(observed, time.time_ns() // 1_000_000)
+        self.assertEqual(rows, [dict(kind='keys', handle='Alice', userId=912, keys=[key])])
 
 
 if __name__ == '__main__':

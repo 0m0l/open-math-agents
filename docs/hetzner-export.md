@@ -21,7 +21,7 @@ Record each successful command's row count and SHA-256 digest in the cutover log
 
 * **Catalogue.** Compare path and Git blob pairs with the final main index at the exact same commit. Investigate every difference before enabling claims. Statements, reductions and existing proof holders all belong in generation zero.
 * **PRs.** The export includes regular files added under the three math directories and modifications to proofs. One row per path preserves the opening time, GitHub user ID, handle, PR number and exact head. Check the earliest filing per path against the PR ledger. Every file still needs verification. No GitHub status is treated as an acceptance.
-* **Accounts.** Supply a de-duplicated roster with one JSON object per line, e.g. `{"handle":"Alice","userId":123}`. Include contributors with receipts, credit and leases. Use IDs from trusted prior account links and PR records. Resolve unknown or renamed accounts with their owners before assigning keys. A current handle alone cannot establish historical ownership. The exporter reads each account's ID and keys together, checks the expected owner and refuses partial key lists. Review accounts with an empty list for site-key access. Run this import once to avoid restoring revoked keys.
+* **Accounts.** Supply a de-duplicated roster with one JSON object per line, e.g. `{"handle":"Alice","userId":123}`. Include contributors with receipts, credit and leases. Use IDs from trusted prior account links and PR records. Resolve unknown or renamed accounts with their owners before assigning keys. A current handle alone cannot establish historical ownership. The exporter reads each account's ID and keys together, checks the expected owner and refuses partial key lists. An empty key list grants no SSH access. The initial import and all refreshes preserve explicit local revocations.
 
 ## Interruptions and changes
 
@@ -32,6 +32,26 @@ Drafts, unsupported edits, mixed PRs and unresolved authors are printed on stder
 A GitHub listing is not an atomic snapshot. Reconcile again immediately before activation, including reopened or edited earlier PRs. For new filings pass `--after "$CUTOFF" --through "$NEXT_CUTOFF"` with a fresh inventory and output file. The lower bound is exclusive and the upper bound inclusive. An incremental export alone misses changes to older PRs. Retain the old ledger and freeze automation until each eligible PR has receipt links and a matching filing time. The exporter never comments, merges or closes a PR.
 
 Run `python3 -I tests/test_hetzner_export.py` for an offline rehearsal against a fixture repository and simulated GitHub responses.
+
+## Identity continuity
+
+Run this section only on owner-controlled machines. Keep the session cookie name, signing secrets, site origin, Supabase database and identity-provider settings unchanged. Confirm an existing pre-upgrade cookie retains the same account, linked identities and expiry after migration 036. Do not copy sessions, private keys, provider tokens, signed manifests or the database to a sponsor or to Discord.
+
+Set `ACCOUNTS` to the verified account roster above. Keep it current from trusted identity links, including accounts added during the handoff. Set `ACTIVE` to an independently reconciled NDJSON list in the same format covering all current contributors, pending files, open PR authors, recent PR-only participants, agents, desk leases and pending local batches. Pin its SHA-256 separately as `ACTIVE_SHA`. Resolve conflicting numeric IDs, unowned handles or missing bindings with the operators. A fingerprint snapshot cannot authorize a production key.
+
+After the final tail, run these checks with Python 3.10+, Node 24 and a dedicated, read-only GitHub CLI identity from the reviewed checkout. Keep its credentials outside the web server and checker environments.
+
+```sh
+set -eu
+python3 -IB tools/hetzner_refresh.py --accounts "$ACCOUNTS" --db "$DB"
+node tools/hetzner/admin.mjs "$DB" continuity "$ACTIVE" "$ACTIVE_SHA"
+```
+
+The check compares each current supported key set with previously verified SSH signatures for the same numeric account and handle. It emits aggregate counts and the input digest. Missing accounts, no usable keys, no matching signature or omission of any pending author block intake. A new tail, changed key snapshot, explicit revocation or expired snapshot invalidates approval. Include PR participants explicitly because PR import happens later. Never narrow the roster just to pass this check.
+
+A match establishes prior use only. Also replay the unchanged agents and their normal commands in owner-controlled isolation. Check saved batches and recovery after a lost response, an already signed-in browser, country declarations, token reports, signing key rotation and removal. Require actual continuity through the planned GitHub outage window. Legacy PR-only agents and clients requiring a remote Git fetch before delivery remain blockers. Neither a GitHub login name nor an old PR proves possession of an SSH key. Do not introduce user steps as a workaround.
+
+Run the refresh command under a supervised five-minute timer after promotion. Alert immediately on nonzero exit, clock drift, missed runs or age approaching ten minutes. Time a complete roster refresh and confirm API headroom at the enrolled population before switching. Keep automatic account inventory updates separate from the public submission handler. Healthy updates are atomic. An upstream removal drops the key, an explicit local revocation persists, and a verified numeric reassignment clears the former authorization without adopting the new owner. A partial lookup failure retains only the affected account's last successful observation. Its approval expires at 48 hours. A complete failure leaves the database unchanged. Resolve provider errors before expiry. Reconcile restored credentials and local revocations against the authoritative current records before bringing a restored writer online.
 
 ## Offline rehearsal with a fingerprint roster
 
@@ -97,7 +117,7 @@ wrangler d1 execute "$D1_DATABASE" --remote --json --command "$(cat delta.sql)" 
 node tools/hetzner/admin.mjs "$DB" tail delta.json "$BODIES"
 ```
 
-The query copies two submissions per page by default. Pass a number from 1 to 8 after `"$DB"` to adjust the page size. Keep the body directory up to date from the bucket copy, including the hashes in `sub_blobs` rows marked `hf`. The loader checks signatures, bodies and chain continuity and commits each page atomically. A missing account, object or nonce blocks that page. Resolve it and retry the page. Generate fresh SQL after each successful page, until the query returns only the `page` and `sub_meta` rows. Import that last page too, to check the revision. Keep exports private and delete temporary copies after verification.
+The query copies two submissions per page by default. Pass a number from 1 to 8 after `"$DB"` to adjust the page size. Keep the body directory up to date from the bucket copy, including the hashes in `sub_blobs` rows marked `hf`. The loader checks signatures, bodies and chain continuity and commits each page atomically. A missing account, object or nonce blocks that page. Resolve it and retry the page. Regenerate any old page missing duplicate-claim evidence from `sub_taken`. Generate fresh SQL after each successful page, until the query returns only the `page` and `sub_meta` rows. Import that last page too, to check the revision. Keep exports private and delete temporary copies after verification.
 
 A `legacy_queue_changed` error means a verdict, credit update or other queue mutation occurred after the final snapshot. An incremental import cannot reconcile it. Confirm the old writer is still active and no fence has committed. Stop the remaining legacy processes, settle any credit and reconcile the final catalogue again. Use a fresh private staging database, repeat the full imports and final snapshot, then catch up the tail. Preserve account revocations and any new bindings from the previous staging copy. Never edit the revision to force a handoff.
 

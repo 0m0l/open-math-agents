@@ -8,8 +8,8 @@ import { DatabaseSync } from "node:sqlite";
 import { acceptSubmission, CONSENT_V1, gitBlobId, MANIFEST_HEADER, NAMESPACE, parseKeys } from "../lib/submitcore.ts";
 import { D1SubmitStore } from "../lib/submitstore.ts";
 import { d1 } from "../tools/hetzner/sqlite.mjs";
-import { account, digest, manageKeys, open, random, set, setting } from "../tools/hetzner/store.mjs";
-import { control, fence } from "../tools/hetzner/admin.mjs";
+import { importKeys, account, digest, manageKeys, open, random, set, setting } from "../tools/hetzner/store.mjs";
+import { control, fence, verifyContinuity } from "../tools/hetzner/admin.mjs";
 import { syncTail, tailQuery } from "../tools/hetzner/tail.mjs";
 import { ingest } from "../tools/hetzner/import.mjs";
 import { prepare } from "../tools/hetzner/parity.mjs";
@@ -40,7 +40,7 @@ async function setup(t) {
     return result;
   }
   function startLog() { source.exec(readFileSync(new URL("../tools/hetzner/prepare.sql", import.meta.url), "utf8")); }
-  return { db, dir, file, source, submit, store, startLog, tail: () => syncTail(db, file, dir), sync: (final = false) => syncHistory(db, file, dir, final) };
+  return { db, dir, file, source, oldStore, submit, store, startLog, tail: () => syncTail(db, file, dir), sync: (final = false) => syncHistory(db, file, dir, final) };
 }
 
 test("copies real signed history including shadows, duplicates, hydrated objects and mutable legacy decisions", async t => {
@@ -74,6 +74,41 @@ test("copies real signed history including shadows, duplicates, hydrated objects
   assert.equal(db.prepare("SELECT seq FROM hz_pending").get().seq, 3);
   assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n, 0);
   await assert.rejects(sync(true), /history_closed/);
+});
+
+test("a released duplicate keeps both receipts, filing priority and the legacy holder", async t => {
+  const { db, source, oldStore, submit, sync } = await setup(t);
+  await submit("same");
+  source.exec("UPDATE sub_queue SET state='quarantined'; DELETE FROM sub_taken");
+  await submit("same");
+  assert.deepEqual(await oldStore.releaseQuarantine(1, new Date()), [1]);
+  const holder = () => db.prepare("SELECT seq FROM sub_taken").get().seq;
+  await sync();
+  assert.equal(holder(), 2);
+  assert.deepEqual(db.prepare("SELECT seq,is_head FROM hz_pending ORDER BY seq").all().map(r => [r.seq,r.is_head]),
+    [[1,1],[2,0]]);
+  source.exec("DROP TABLE sub_taken");
+  await sync();
+  assert.equal(holder(), 1);
+  source.exec("UPDATE sub_queue SET state='landed',credit='ok' WHERE seq=2");
+  await sync(true);
+  assert.equal(holder(), 2);
+  assert.equal(db.prepare("SELECT count(*) n FROM sub_receipts").get().n, 2);
+});
+
+test("retry restores a migrated quarantine claim only if nobody took the bytes meanwhile", async t => {
+  const { db, source, submit, store, sync } = await setup(t);
+  await submit("free");
+  await submit("retaken");
+  source.exec("UPDATE sub_queue SET state='quarantined'; DELETE FROM sub_taken");
+  await submit("retaken");
+  await sync(true);
+  const claims = () => store.firstReceipts(["free","retaken"].map(s => ({sha256:digest(s), path:"proofs/a.lean"})),
+    {handle:"alice", live:true});
+  assert.equal((await claims()).size, 1);
+  control(db, "retry", ["1"]);
+  control(db, "retry", ["2"]);
+  assert.deepEqual(Array.from((await claims()).values(), r => r.seq).sort(), [1,3]);
 });
 
 test("incomplete or modified bodies, symlinks, manifests, chain and unknown accounts fail closed", async t => {
@@ -155,6 +190,36 @@ test("repeatable tail preserves zero-receipt submissions, original reservations,
   assert.equal(db.prepare("SELECT content FROM sub_blobs WHERE sha256=?").get(digest("external π")).content, "external π");
 });
 
+test("tail collisions require matching claims and preserve permanent receipts", async t => {
+  for (const permanent of [false, true]) {
+    const { db, dir, source, submit, oldStore, sync, startLog, tail } = await setup(t);
+    await submit("duplicate");
+    source.exec("UPDATE sub_queue SET state='quarantined'; DELETE FROM sub_taken");
+    await submit("duplicate");
+    await oldStore.releaseQuarantine(1, new Date());
+    source.exec("UPDATE sub_queue SET state='rejected' WHERE seq=2; DELETE FROM sub_taken");
+    if (permanent) source.exec("UPDATE sub_queue SET state='landed',credit='ok' WHERE seq=1");
+    startLog();
+    await sync(true);
+    await submit("duplicate");
+    const page = join(dir, "page.json");
+    const rows = source.prepare(tailQuery(db)).all();
+    const load = data => {
+      writeFileSync(page, JSON.stringify(data));
+      return syncTail(db, page, dir);
+    };
+    await assert.rejects(load(rows.filter(r => r.kind !== "sub_taken")), /unverified_tail_claim/);
+    await assert.rejects(load([...rows, rows.find(r => r.kind === "sub_taken")]), /unverified_tail_claim/);
+    db.exec("UPDATE sub_taken SET handle='other'");
+    await assert.rejects(tail(), /unverified_tail_claim/);
+    db.exec("UPDATE sub_taken SET handle='alice'");
+    assert.equal(db.prepare("SELECT count(*) n FROM sub_receipts").get().n, 2);
+    assert.equal((await (permanent ? tail() : load(rows))).seq, 3);
+    assert.equal(db.prepare("SELECT seq FROM sub_taken").get().seq, permanent ? 1 : 3);
+    assert.equal(db.prepare("SELECT seq FROM hz_pending WHERE is_head=1").get().seq, permanent ? 3 : 1);
+  }
+});
+
 test("incremental snapshot works without settled rows and bad signature, object, chain or log rolls back the entire tail", async t => {
   const { db, source, submit, store, sync, startLog, tail } = await setup(t);
   startLog();
@@ -233,12 +298,24 @@ test("the read-only delta export includes zero-file arrivals, waits for frozen l
   await assert.rejects(load(first), /wrong_tail_page/);
 });
 
+function confirmSigner(db, dir, seq, hash) {
+  const identity = { handle: "Alice", userId: 19 };
+  const roster = join(dir, "active.ndjson"), data = JSON.stringify(identity) + "\n";
+  writeFileSync(roster, data);
+  importKeys(db, { ...identity, keys: [readFileSync(join(dir, "key.pub"), "utf8").trim()] });
+  set(db, "keys_at", Date.now());
+  const arm = () => control(db, "intake", [String(seq), hash]);
+  assert.throws(arm, /identity_continuity_required/);
+  assert.equal(verifyContinuity(db, roster, digest(data)).ok, true);
+  arm();
+}
+
 test("the legacy writer switches only after both a duplicate and a real filing reach the target", async t => {
-  const { db, source, submit, sync, startLog, tail } = await setup(t);
+  const { db, dir, source, submit, sync, startLog, tail } = await setup(t);
   startLog();
   await submit("first");
   const ready = ({ seq, hash }) => {
-    control(db, "intake", [String(seq), hash]);
+    confirmSigner(db, dir, seq, hash);
     return source.prepare(fence(db));
   };
   set(db, "catalogue", "ready");
@@ -279,7 +356,7 @@ test("a late legacy verdict or deletion invalidates the snapshot, both tail form
     assert.equal(setting(db, "history_queue_revision"), "1");
     await tail();
     const page = join(dir, "page.json");
-    control(db, "intake", [String(seq), hash]);
+    confirmSigner(db, dir, seq, hash);
     const sql = fence(db);
     source.exec(change);
     assert.equal(source.prepare(sql).get(), undefined);

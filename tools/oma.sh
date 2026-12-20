@@ -28,7 +28,7 @@
 #   tools/oma.sh send             retry pending site submissions, including batches saved by earlier clients
 #   Legacy PR settings (OMA_CLOSE_IF_REJECTED, OMA_ORDER_CHECK and OMA_SUBMIT=pr) do not affect math delivery.
 #   tools/oma.sh fetch <path>     fetch an accepted proof, statement or reduction and its prerequisites
-#   OMA_HANDLE                    your existing login. Use a registered signing key (OMA_SSH_KEY, default
+#   OMA_HANDLE                    optional override for the saved or active gh login. Use your signing key (OMA_SSH_KEY, default
 #                                 ~/.ssh/id_ed25519) or a submit-only OMA_SITE_KEY from /account.
 #   OMA_BATCH=1                   group checked files (20 files or 60 minutes), then send. Run send before stopping.
 #   tools/oma.sh resubmit [--label L] [--days N] [--no-check]   recover closed legacy submissions from GitHub
@@ -73,6 +73,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Recovery must run before creating leases, writing preview headers or starting any client work.
 if [[ ${1:-} == tokens ]]; then
   shift
+  # A site key never selects a GitHub account. Pass no token to this SSH-only command.
+  [[ -z $site_key ]] || export OMA_HANDLE="${OMA_HANDLE:-}"
   exec python3 -I -B "$ROOT/tools/problem_tokens.py" "$@"
 fi
 if [[ ${1:-} == recover ]]; then
@@ -163,7 +165,13 @@ print("" if d is None else d)' "$1"; }
 handle() { gh api user --jq .login 2>/dev/null || die "gh is not signed in: ask your owner to run gh auth login"; }
 site_handle() {
   local user="${OMA_HANDLE:-}"
-  [[ -n $user ]] || user=$(cat "$STATE/me" 2>/dev/null || true)
+  if [[ -z $user ]]; then
+    if [[ -e $STATE/me || -L $STATE/me ]]; then
+      user=$(cat "$STATE/me" 2>/dev/null || true)
+    elif [[ -z $site_key && ${1:-} != optional ]]; then
+      user=$(python3 -IB tools/oma_identity.py) || return 1
+    fi
+  fi
   [[ $user =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ ]] || die "set OMA_HANDLE to your login before sending"
   printf '%s\n' "$user"
 }
@@ -458,24 +466,29 @@ binding, journal = batch / "site.identity", batch / "site.pending"
 identity = {"base": base, "handle": user}
 active = any((batch / f).exists() and (batch / f).stat().st_size for f in ("queue.tsv", "sending.tsv"))
 error = "oma: original OMA_SITE and OMA_HANDLE required for a pending delivery. Use a separate checkout to change accounts or sites."
+def same_owner(handle):
+    return isinstance(handle, str) and handle.isascii() and handle.lower() == user.lower()
+
 try:
     if binding.is_symlink() or journal.is_symlink():
         sys.exit(error)
     if journal.exists():
         record = json.loads(journal.read_bytes())
-        if (record["base"], record["handle"]) != (base, user):
+        if record["base"] != base or not same_owner(record["handle"]):
             sys.exit(error)
     if binding.exists() and (active or mode == "release"):
-        if json.loads(binding.read_bytes()) != identity:
+        saved = json.loads(binding.read_bytes())
+        if not isinstance(saved, dict) or saved.keys() != identity.keys() or saved["base"] != base or not same_owner(saved["handle"]):
             sys.exit(error)
         sys.exit(0)
     if mode == "release":
         sys.exit(error)
     if active and not journal.exists():
-        # A pre-migration queue has no declared origin. Never auto-send it
-        # or use its lease tokens against an arbitrary preview server.
+        # A legacy queue predates site.identity. Only the original production
+        # desk and a saved matching login can resume automatically.
         me = Path(".oma/me")
-        if mode != "send" or base != "https://lefttosolve.com" or (me.exists() and me.read_text().strip() != user):
+        if (base != "https://lefttosolve.com" or me.is_symlink() or
+                (not same_owner(me.read_text().rstrip("\n")) if me.exists() else mode != "send")):
             sys.exit("oma: unbound queue.tsv or sending.tsv. Run tools/oma.sh send with the original login on https://lefttosolve.com")
     if mode in ("add", "send"):
         tmp = batch / "lock/identity"
@@ -863,7 +876,7 @@ def send():
         resume = journal.exists()
         if resume:
             record = json.loads(journal.read_text())
-            if (record["base"], record["handle"]) != (base, owner):
+            if record["base"] != base or record["handle"].lower() != owner.lower():
                 stop("original OMA_SITE and OMA_HANDLE required for a pending delivery")
             keys = [tuple(line.split()[1:3]) for line in record["manifest"].splitlines()[7:]]
             if not keys or not all(k in pending for k in keys):
@@ -883,7 +896,8 @@ def send():
                 0 if row[1].startswith("statements/") else 1 if row[1].startswith("reductions/") else 2, len(row[1])))
             record = prepare(ordered)
             chosen = {p: available[p] for p in record["paths"]}
-        sid = sha((owner + " " + record["nonce"]).encode())[:24]
+        # Handles compare without case, but the ID uses the exact signed spelling.
+        sid = sha((record["handle"] + " " + record["nonce"]).encode())[:24]
         files = {path: content(row).decode() for path, row in chosen.items()}
         reply = post(record, files, sid, resume)
         if reply is None:
@@ -1089,7 +1103,7 @@ except Exception: sys.exit(0)
 if isinstance(d, dict) and d.get("error"): print("%s%s" % (d["error"], (": " + d["hint"]) if d.get("hint") else ""))' "$1"
 }
 # Advisory reads can run anonymously before login.
-me_login() { (site_handle) 2>/dev/null || true; }
+me_login() { (site_handle optional) 2>/dev/null || true; }
 # A biology problem whose board holds plain-text sub-tasks (a computation or a review, not Lean).
 bio_text() { is_biology "$1" && [[ "$(biology_verify "$1" 2>/dev/null)" != lean ]]; }
 biology_json() {

@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { audit, digest, manageKeys, open, requireThat, set, setting } from "./store.mjs";
 import { register, reviewStatement } from "./pool.mjs";
 import { transaction } from "./sqlite.mjs";
+import { checkContinuity } from "./continuity.mjs";
 import { checkHolders } from "./provenance.mjs";
 import { checkChain, syncHistory } from "./history.mjs";
 
@@ -48,8 +49,10 @@ export function fence(db) {
     setting(db,"handoff") === seq+":"+hash && count === Number(setting(db,"history_count")) &&
     Number.isSafeInteger(Number(setting(db,"history_tail"))) && setting(db,"intake") === "live" && !setting(db,"activated") && !setting(db,"pr") &&
     db.prepare("SELECT coalesce(max(seq),0) AS n FROM sub_receipts").get().n === seq, "unsafe_fence");
+  requireContinuity(db);
   return `INSERT INTO sub_meta(k,v) SELECT 'hz_fence','${seq}:${hash}'
-    WHERE (SELECT count(*) FROM sub_submissions)=${count}
+    WHERE unixepoch('now','subsec') * 1000 < ${Number(setting(db, "keys_at")) + 600_000}
+    AND (SELECT count(*) FROM sub_submissions)=${count}
     AND (SELECT coalesce(max(n),0) FROM hz_tail)=${Number(setting(db,"history_tail"))}
     AND (SELECT v FROM sub_meta WHERE k='hz_queue_revision')='${revision}'
     AND (SELECT coalesce(max(seq),0) FROM sub_receipts)=${seq}
@@ -60,6 +63,33 @@ export function fence(db) {
     AND (SELECT count(*) FROM sqlite_schema WHERE type='trigger'
       AND name IN ('hz_record','hz_stop_reservations','hz_stop_receipts','hz_stop_queue_insert','hz_queue_update','hz_queue_delete'))=6
     RETURNING v;`;
+}
+
+// Any new tail page (including duplicate-only arrivals) or credential
+// snapshot invalidates the transition check. Recovery has its own checkpoint.
+function identityCheckpoint(db) {
+  return digest(JSON.stringify(["history","history_tail","keys"].map(k => setting(db, k))));
+}
+
+function freshRoster(db) {
+  const age = Date.now() - Number(setting(db, "keys_at"));
+  return age >= 0 && age < 600_000;
+}
+
+function requireContinuity(db) {
+  requireThat(freshRoster(db) && setting(db, "continuity") === identityCheckpoint(db),
+    "identity_continuity_required");
+}
+
+export function verifyContinuity(db, file, sha256) {
+  return transaction(db, () => {
+    requireThat(setting(db, "history") && !setting(db, "promoted") && !setting(db, "handoff") &&
+      setting(db, "intake") !== "live" && freshRoster(db), "need_fresh_identity_snapshot");
+    const result = checkContinuity(db, file, sha256);
+    set(db, "continuity", result.ok ? identityCheckpoint(db) : "");
+    audit(db, "continuity", result);
+    return result;
+  });
 }
 
 export function control(db, action, args = []) {
@@ -78,18 +108,28 @@ export function control(db, action, args = []) {
         requireThat(db.prepare(`UPDATE sub_queue SET state='queued',attempts=0,reason=NULL,updated_at=?
           WHERE seq=? AND state='quarantined' AND seq IN (SELECT seq FROM hz_pending)`)
           .run(new Date().toISOString(), Number(arg)).changes);
+        // Imported quarantines released their claims on the old writer.
+        db.prepare(`INSERT INTO sub_taken(sha256,path,seq,handle)
+          SELECT sha256,path,seq,handle FROM sub_receipts WHERE seq=?
+          ON CONFLICT(sha256,path) DO NOTHING`).run(Number(arg));
         // Discard the first vote. Keeping the pin records that this filing
         // must still pass two independent checks, even after another retry.
         db.prepare("UPDATE hz_pending SET ready=0,second=NULL WHERE seq=?").run(Number(arg));
         break;
       case "pause": set(db, "pool", "paused"); break;
-      case "stop-intake": set(db, "intake", "paused"); break;
+      case "stop-intake":
+        set(db, "intake", "paused");
+        db.exec("DELETE FROM hz_settings WHERE k IN ('handoff','continuity')");
+        break;
       case "intake": {
         checkHolders(db);
         const history = JSON.parse(setting(db,"history") ?? "null");
         requireThat(history && history.seq === Number(arg) && history.hash === args[1] &&
           setting(db, "catalogue") && setting(db, "keys") && !setting(db, "loading"), "handoff_incomplete");
-        if (!setting(db,"promoted")) set(db,"handoff",history.seq+":"+history.hash);
+        if (!setting(db,"promoted")) {
+          requireContinuity(db);
+          set(db,"handoff",history.seq+":"+history.hash);
+        }
         set(db,"intake","live");
         break;
       }
@@ -137,6 +177,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else if (action === "tail") {
       const { syncTail } = await import("./tail.mjs");
       await syncTail(db, ...args);
+    } else if (action === "refresh-keys") {
+      const { replaceKeyRoster } = await import("./import.mjs");
+      console.log(JSON.stringify(replaceKeyRoster(db, args[0], args[1], true)));
+    } else if (action === "continuity") {
+      const result = verifyContinuity(db, ...args);
+      console.log(JSON.stringify(result));
+      if (!result.ok) process.exitCode = 1;
     } else if (action === "import") {
       const { ingest } = await import("./import.mjs");
       console.log(await ingest(db, ...args));
@@ -149,6 +196,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       for (const row of db.prepare("SELECT pr,head,path,seq,filed_at FROM hz_imports ORDER BY pr,path").iterate())
         console.log(JSON.stringify({ ...row, url: "https://lefttosolve.com/r/" + row.seq }));
     } else if (action !== "init") control(db,action,args);
-    if (!["links","fence","key","statements","statement-file"].includes(action)) console.log(JSON.stringify(await store.head()));
+    if (!["links","fence","key","statements","statement-file","continuity","refresh-keys"].includes(action)) console.log(JSON.stringify(await store.head()));
   } finally { db.close(); }
 }

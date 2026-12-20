@@ -38,6 +38,27 @@ function copyBodies(db, bodyDir, after) {
   }
 }
 
+// A released filing can outlive the rejection of the duplicate that held
+// its claim. The snapshot repairs that gap, but D1 may still take another
+// copy. Require evidence for both claims before resolving a collision.
+function appendClaims(db, after) {
+  const insert = db.prepare(`INSERT INTO main.sub_taken(sha256,path,seq,handle) VALUES(?,?,?,?)
+    ON CONFLICT(sha256,path) DO NOTHING`);
+  for (const r of db.prepare(`SELECT r.sha256,r.path,r.seq,r.handle FROM main.sub_receipts r
+      JOIN main.sub_queue q USING(seq) WHERE r.seq>? ORDER BY r.seq`).iterate(after)) {
+    if (insert.run(r.sha256,r.path,r.seq,r.handle).changes) continue;
+    const old = db.prepare(`SELECT q.state FROM main.sub_taken t
+      JOIN main.sub_receipts p USING(seq,sha256,path,handle) JOIN main.sub_queue q USING(seq)
+      WHERE t.sha256=? AND t.path=? AND t.seq<=?`).get(r.sha256,r.path,after);
+    const claims = db.prepare("SELECT seq,handle FROM legacy.sub_taken WHERE sha256=? AND path=? LIMIT 2")
+      .all(r.sha256, r.path);
+    requireThat(old && ["queued","landed","accepted"].includes(old.state) && claims.length === 1 &&
+      claims[0].seq === r.seq && claims[0].handle === r.handle, "unverified_tail_claim");
+    if (old.state === "queued") db.prepare("UPDATE main.sub_taken SET seq=?,handle=? WHERE sha256=? AND path=?")
+      .run(r.seq,r.handle,r.sha256,r.path);
+  }
+}
+
 async function append(db, bodyDir) {
   const { prior, tail, count, received } = checkpoint(db);
   requireThat(!db.prepare("SELECT 1 FROM legacy.sub_queue WHERE state='claimed' LIMIT 1").get(), "legacy_claim");
@@ -83,9 +104,7 @@ async function append(db, bodyDir) {
   db.prepare(`INSERT INTO main.sub_queue(seq,submission,state,updated_at)
     SELECT q.seq,q.submission,'queued',q.updated_at FROM legacy.sub_queue q
     JOIN legacy.sub_receipts r USING(seq) WHERE q.seq>?`).run(prior.seq);
-  db.prepare(`INSERT INTO main.sub_taken(sha256,path,seq,handle)
-    SELECT r.sha256,r.path,r.seq,r.handle FROM main.sub_receipts r
-    JOIN main.sub_queue q USING(seq) WHERE r.seq>?`).run(prior.seq);
+  appendClaims(db, prior.seq);
   db.prepare(`INSERT INTO main.sub_reserve_hours(hour,bytes)
     SELECT substr(v.at,1,13),sum(v.bytes) FROM legacy.hz_tail t JOIN main.sub_reserve v ON v.key=t.id
     WHERE t.n>? GROUP BY 1 ON CONFLICT(hour) DO UPDATE SET bytes=bytes+excluded.bytes`).run(tail);
@@ -121,6 +140,7 @@ const fields = {
   ...immutableFields,
   sub_reserve: "key,token,handle,at,bytes,state",
   sub_queue: "seq,submission,state,claim,claim_until,credit,landed_sha,updated_at",
+  sub_taken: "sha256,path,seq,handle",
   sub_blobs: "sha256,git_blob,size,store",
 };
 export function tailQuery(db, limit = 2) {
@@ -135,6 +155,7 @@ export function tailQuery(db, limit = 2) {
     sub_reserve: "delta d JOIN sub_reserve r ON r.key=d.id",
     sub_receipts: "files r",
     sub_queue: "files f JOIN sub_queue r USING(seq)",
+    sub_taken: "files f JOIN sub_taken r USING(seq)",
     sub_blobs: "(SELECT DISTINCT sha256 FROM files) f JOIN sub_blobs r USING(sha256)",
   };
   return `WITH delta AS (SELECT n,id FROM hz_tail WHERE n>${tail} ORDER BY n LIMIT ${limit}),

@@ -165,6 +165,11 @@ function reconcile(db, final) {
     }
   }
 
+  // A quarantine releases the bytes. A later filing can hold the claim
+  // even after the first rejoins the queue. Prefer a permanent receipt,
+  // then the source's matching claim, then the earliest receipt number.
+  // Some projected snapshots omit this derived index.
+  const claims = db.prepare("SELECT 1 FROM legacy.sqlite_schema WHERE type='table' AND name='sub_taken'").get();
   // A decision may change without advancing the head. Rebuild only the
   // mutable projection. hz_enqueue binds each queued filing to its account.
   db.exec(`
@@ -180,8 +185,11 @@ function reconcile(db, final) {
       FROM main.sub_receipts r JOIN main.sub_queue q USING(seq) JOIN main.hz_accounts a ON a.handle=r.handle
       WHERE q.state='quarantined';
     INSERT INTO main.sub_taken(sha256,path,seq,handle)
-      SELECT sha256,path,r.seq,handle FROM main.sub_receipts r JOIN main.sub_queue q USING(seq)
-      WHERE q.state IN ('queued','claimed','landed','accepted');
+      SELECT r.sha256,r.path,r.seq,r.handle FROM main.sub_receipts r JOIN main.sub_queue q USING(seq)
+      ${claims ? "LEFT JOIN legacy.sub_taken t ON t.sha256=r.sha256 AND t.path=r.path AND t.seq=r.seq AND t.handle=r.handle" : ""}
+      WHERE q.state IN ('queued','claimed','landed','accepted')
+      ORDER BY q.state IN ('landed','accepted') DESC, ${claims ? "t.seq IS NOT NULL DESC," : ""} r.seq
+      ON CONFLICT(sha256,path) DO NOTHING;
     DELETE FROM main.sub_reserve;
     DELETE FROM main.sub_reserve_hours;
     INSERT INTO main.sub_reserve(key,token,handle,at,bytes,state)

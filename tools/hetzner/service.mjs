@@ -6,7 +6,7 @@ import { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
 import { acceptSubmission, parseSshSig, HANDLE_RE, PATH_RE, PROTOCOL, readLimited, receiptLine, SUBMIT_BODY_MAX } from "../../lib/submitcore.ts";
 import { HANDLE_CAP, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../../lib/taken-core.ts";
-import { MAX_IN_FLIGHT, audit, set, digest, entry, generation, manageKeys, open, Refusal, requireThat, setting, siteKey, sshKeys } from "./store.mjs";
+import { MAX_IN_FLIGHT, audit, set, digest, entry, generation, manageKeys, keysCurrent, open, Refusal, requireThat, setting, siteKey, sshKeys } from "./store.mjs";
 import { transaction } from "./sqlite.mjs";
 import { attribution } from "./provenance.mjs";
 import { authenticate, pool } from "./pool.mjs";
@@ -137,6 +137,7 @@ function promote(db, req, secret) {
 // Connection-local so offline history import can run on a separate connection.
 // Recheck the pause switch and the exact credential under the write lock.
 function guardWrites(db) {
+  db.function("keys_current", handle => Number(keysCurrent(db, handle)));
   db.function("ssh_credential", signature => Buffer.from(parseSshSig(signature).publicKey).toString("base64"));
   db.exec(`CREATE TEMP TRIGGER IF NOT EXISTS require_live_key BEFORE INSERT ON main.sub_submissions
     WHEN NEW.key_type != 'github-pr-v1' BEGIN
@@ -147,7 +148,7 @@ function guardWrites(db) {
       SELECT 1 FROM hz_keys k JOIN hz_accounts a USING(user_id)
       WHERE a.handle=NEW.handle AND k.revoked_at IS NULL AND CASE NEW.key_type
         WHEN 'site-key-v1' THEN k.type='site' AND NEW.signature='site-key-v1 ' || k.id
-        ELSE k.type='ssh' AND k.credential=ssh_credential(NEW.signature) END);
+        ELSE k.type='ssh' AND keys_current(NEW.handle) AND k.credential=ssh_credential(NEW.signature) END);
   END`);
 }
 
@@ -174,9 +175,9 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
             requireThat(typeof handle === "string" && HANDLE_RE.test(handle) &&
               typeof publicKey === "string" && publicKey.length > 0 &&
               Buffer.from(publicKey, "base64").toString("base64") === publicKey);
-            const registered = !!db.prepare(`SELECT 1 FROM hz_keys k JOIN hz_accounts a USING(user_id)
-              WHERE k.type='ssh' AND k.credential=? AND k.revoked_at IS NULL AND a.handle=?`)
-              .get(publicKey, handle);
+            const current = await keys(handle);
+            requireThat(current, "keys_unavailable", 503);
+            const registered = current.some(key => key.toString("base64") === publicKey);
             return json({ registered });
           }
           return json(manageKeys(db, await read(req)));
@@ -201,7 +202,7 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
           live, dbMaxBytes, siteBytesPerDay, siteKey: auth ? siteKey(db, auth) : undefined,
         });
         if (answer.error === "key_not_on_github") return json({ error: "unregistered_key",
-          hint: "Use a registered SSH key or create a submission key at /account." }, 401);
+          hint: "The signing key does not match the current account snapshot." }, 401);
         return json(answer, code);
       }
       requireThat(req.method === "GET", "method_not_allowed", 405);

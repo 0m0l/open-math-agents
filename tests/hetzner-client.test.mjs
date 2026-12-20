@@ -123,13 +123,42 @@ printf '{"file":"%s","verdict":"accepted","reason":"fixture"}' "$1" > "$2"
   importKeys(db, { ...user, keys: [readFileSync(env.OMA_SSH_KEY + ".pub", "utf8").trim()] });
   // Switching credentials after a maintenance window keeps the manifest.
   set(db, "intake", "paused");
+  delete env.OMA_HANDLE;
+  writeFileSync(file(".oma/me"), "TesTer\n");
   writeFileSync(file("proofs/C.lean"), proof);
   await assert.rejects(client("submit", "C"), e => e.code === 1 && e.stderr.includes("HTTP 503"));
-  const { manifest } = JSON.parse(readFileSync(file(".oma/batch/site.pending"), "utf8"));
+  const { manifest, nonce } = JSON.parse(readFileSync(file(".oma/batch/site.pending"), "utf8"));
+  assert.match(manifest, /handle TesTer/);
+  const before = calls.length;
+  env.OMA_HANDLE = "different";
+  await assert.rejects(client("send"), e => e.stderr.includes("original OMA_SITE and OMA_HANDLE"));
+  assert.equal(calls.length, before);
+  delete env.OMA_HANDLE;
+  await client("login");
+  assert.equal(readFileSync(file(".oma/me"), "utf8").trim(), user.handle);
   delete env.OMA_SITE_KEY;
   set(db, "intake", "live");
   assert.match((await client("send")).stdout, /\/r\/3/);
-  assert.equal(db.prepare("SELECT manifest FROM sub_submissions WHERE manifest=?").get(manifest).manifest, manifest);
+  const original = digest("TesTer " + nonce).slice(0, 24);
+  assert.equal(db.prepare("SELECT manifest FROM sub_submissions WHERE id=?").get(original).manifest, manifest);
+  assert.ok(calls.some(([method, path]) => method === "GET" && path === "/api/submissions/" + original));
   assert.equal(db.prepare("SELECT count(*) n FROM sub_receipts").get().n, 3);
   assert.equal(existsSync(file("unexpected-gh")), false);
+
+  // A fresh checkout with the original gh account and default key path.
+  delete env.OMA_HANDLE;
+  delete env.OMA_SSH_KEY;
+  rmSync(file(".oma/me"));
+  mkdirSync(file(".ssh"));
+  copyFileSync(file("signing"), file(".ssh/id_ed25519"));
+  copyFileSync(new URL("../tools/oma_identity.py", import.meta.url), file("tools/oma_identity.py"));
+  writeFileSync(file("gh"), `#!/bin/sh
+[ "$*" = "config get user --host github.com" ] && [ "$GH_PROMPT_DISABLED" = 1 ] || exit 99
+echo tester
+`);
+  writeFileSync(file("proofs/D.lean"), proof);
+  assert.match((await client("submit", "D")).stdout, /\/r\/4/);
+  assert.deepEqual(calls.at(-1), ["POST", "/api/submit", 200]);
+  assert.equal(db.prepare("SELECT handle FROM sub_receipts WHERE seq=4").get().handle, user.handle);
+  assert.equal(db.prepare("SELECT key_type FROM sub_submissions WHERE id=(SELECT submission FROM sub_receipts WHERE seq=4)").get().key_type, "ssh-ed25519");
 });

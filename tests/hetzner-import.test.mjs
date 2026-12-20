@@ -5,12 +5,12 @@ import { join } from "node:path";
 import test from "node:test";
 import { gitBlobId, verifyChain } from "../lib/submitcore.ts";
 import { handler } from "../tools/hetzner/service.mjs";
-import { ingest } from "../tools/hetzner/import.mjs";
-import { digest, entry, open, set, setting, sshKeys } from "../tools/hetzner/store.mjs";
+import { ingest, replaceKeyRoster } from "../tools/hetzner/import.mjs";
+import { digest, manageKeys, siteKey, entry, open, set, setting, sshKeys } from "../tools/hetzner/store.mjs";
 
 const commit = "a".repeat(40);
 const filed = "2024-01-01T10:00:00.000Z";
-const keys = { kind: "keys", handle: "Alice", userId: 7, keys: ["ssh-ed25519 AAAA"] };
+const keys = { kind: "keys", observedAt: Date.now(), handle: "Alice", userId: 7, keys: ["ssh-ed25519 AAAA"] };
 const pr = { kind: "pr", handle: "Alice", userId: 7, pr: 91, head: "b".repeat(40), receivedAt: filed };
 async function file(path = "proofs/a.lean", content = "theorem π : True := by trivial\n") {
   return { path, content, sha256: digest(content), gitBlob: await gitBlobId(Buffer.from(content)) };
@@ -26,7 +26,12 @@ async function setup(t) {
     writeFileSync(path, bytes);
     return ingest(db, kind, path, expected ?? digest(bytes));
   };
-  return { db, store, load };
+  const refresh = rows => {
+    const bytes = rows.map(r => JSON.stringify(r) + "\n").join("");
+    writeFileSync(path, bytes);
+    return replaceKeyRoster(db, path, digest(bytes), true);
+  };
+  return { db, store, load, refresh };
 }
 
 test("checksum, both file hashes and a single immutable catalogue commit are required", async t => {
@@ -215,4 +220,41 @@ test("the desk hold cap never hides an actual filing from the public queue", asy
   assert.deepEqual((await desk.json()).earliest, {});
   const queue = await api(new Request("https://site.test/api/queue?view=earliest&paths=" + path));
   assert.equal((await queue.json()).earliest[path].seq, 1);
+});
+
+test("an atomic refresh tracks rotations and removals, never local revocation or a recycled handle", async t => {
+  const { db, load, refresh } = await setup(t);
+  const alice = { ...keys, observedAt: Date.now() - 3000 };
+  const bob = { ...alice, userId: 8, handle:"Bob", keys:["ssh-ed25519 AQID"] };
+  await load("keys", [alice, bob]);
+  const { keys: list, token } = manageKeys(db, { ...alice, action:"create" });
+  set(db, "intake", "live");
+  set(db, "promoted", "verified");
+  set(db, "continuity", "approved");
+  manageKeys(db, { ...alice, action:"revoke", id:list.find(k => k.type === "ssh").id });
+  assert.equal(setting(db, "continuity"), undefined);
+  const tick = alice.observedAt + 1;
+  const rotated = { ...alice, observedAt:tick, keys:[...alice.keys, "ssh-ed25519 AQIF"] };
+  const removed = { ...bob, observedAt:tick, keys:[] };
+  assert.throws(() => refresh([rotated]), /incomplete_key_roster/);
+  assert.throws(() => refresh([rotated, rotated]), /duplicate_account/);
+  assert.throws(() => refresh([rotated, {...removed, userId:99}]), /identity_conflict/);
+  assert.deepEqual(sshKeys(db, "Alice"), []);
+  assert.equal(sshKeys(db, "Bob").length, 1);
+  refresh([rotated, removed]);
+  assert.deepEqual(sshKeys(db, "alice"), [Buffer.from("AQIF", "base64")]);
+  assert.deepEqual(sshKeys(db, "Bob"), []);
+  assert.throws(() => refresh([alice,bob]), /key_snapshot_rollback/);
+  assert.throws(() => refresh([{ ...alice, observedAt: Date.now() + 60_000 }]), /stale_key_snapshot/);
+  assert.throws(() => refresh([{ ...bob, observedAt: Date.now() - 601_000 }]), /stale_key_snapshot/);
+  assert.deepEqual(sshKeys(db, "Bob"), []);
+  refresh([{ ...rotated, observedAt:tick+1 }, { ...bob, observedAt:tick+1 }]);
+  assert.equal(sshKeys(db, "Bob").length, 1);
+  db.prepare("UPDATE hz_ssh_freshness SET observed_at=? WHERE user_id=8").run(Date.now() - 48 * 3600_000);
+  const outage = { ...bob, keys:undefined, observedAt:tick+2, unavailable:true };
+  assert.equal(refresh([{ ...rotated, observedAt:tick+2 }, outage]).unavailable, 1);
+  assert.equal(setting(db, "keys_at"), "0");
+  assert.deepEqual(sshKeys(db, "Alice"), [Buffer.from("AQIF", "base64")]);
+  assert.equal(sshKeys(db, "Bob"), null);
+  assert.equal(siteKey(db, "Bearer " + token).handle, "Alice");
 });

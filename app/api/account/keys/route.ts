@@ -1,4 +1,4 @@
-import { accountFromCookies, authSettings, claimedHandle, notFound } from "@/lib/auth";
+import { accountFromCookies, authSettings, claimedHandle, keyViewer, notFound } from "@/lib/auth";
 import { keyService } from "@/lib/hetzner";
 import { sameOrigin } from "@/lib/authcore";
 import { readLimited } from "@/lib/submitcore";
@@ -23,8 +23,11 @@ export async function POST(req: Request): Promise<Response> {
 
   const text = await readLimited(req, 256);
   if (text === null) return reply({ error: "too_large" }, 413);
-  let action: unknown, id: unknown;
-  try { ({ action, id } = JSON.parse(text)); } catch { return reply({ error: "bad_request" }, 400); }
+  let action: unknown, id: unknown, viewer: unknown;
+  try { ({ action, id, viewer } = JSON.parse(text)); } catch { return reply({ error: "bad_request" }, 400); }
+  // The account page may still show a previous login after a switch in another tab.
+  // Existing callers without a viewer continue to use only the authenticated cookie.
+  if (viewer !== undefined && viewer !== await keyViewer(me)) return reply({ error: "account_changed" }, 409);
   if (action === "revoke" ? typeof id !== "string" || !KEY_ID.test(id)
     : (action !== "create" && action !== "list") || id !== undefined) return reply({ error: "bad_request" }, 400);
 

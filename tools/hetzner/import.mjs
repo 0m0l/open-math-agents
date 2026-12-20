@@ -141,17 +141,62 @@ function fingerprints(db, file, expected) {
   } finally { closeSync(fd); }
 }
 
+// A key snapshot is much smaller than the catalogue. Commit additions,
+// removals and its validity window together, including during live refresh.
+export function replaceKeyRoster(db, file, expected, refresh = false) {
+  requireThat(typeof expected === "string" && SHA.test(expected));
+  const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    return transaction(db, () => {
+      requireThat(!setting(db, "fingerprints"), "rehearsal_only");
+      requireThat(!setting(db, "loading") && !setting(db, "handoff") && (refresh
+        ? setting(db, "keys") : !setting(db, "promoted") && setting(db, "intake") !== "live" &&
+          !setting(db, "activated") && setting(db, "pool") !== "live"), "import_closed");
+      const now = Date.now(), previous = Number(setting(db, "keys_through") ?? 0);
+      const seen = new Set();
+      let oldest = now, newest = 0, unavailable = 0;
+      for (const line of records(fd, expected)) {
+        const row = JSON.parse(line);
+        requireThat(row?.kind === "keys", "wrong_kind");
+        requireThat(Number.isSafeInteger(row.observedAt) && row.observedAt <= now &&
+          row.observedAt > now - 600_000, "stale_key_snapshot");
+        requireThat(!seen.has(row.userId), "duplicate_account");
+        seen.add(row.userId);
+        oldest = Math.min(oldest, row.observedAt);
+        newest = Math.max(newest, row.observedAt);
+        if (row.unavailable === true) {
+          requireThat(refresh && row.keys === undefined, "invalid_unavailable_account");
+          account(db, row.handle, row.userId);
+          unavailable++;
+        } else importKeys(db, row);
+      }
+      requireThat(seen.size > unavailable, "empty_or_short_import");
+      requireThat(oldest > previous || setting(db, "keys") === expected, "key_snapshot_rollback");
+      // A missing user is not evidence that they removed all their keys.
+      const prior = setting(db, "promoted") ?
+        "SELECT DISTINCT user_id FROM hz_keys WHERE type='ssh' AND revoked_at IS NULL" : "SELECT user_id FROM hz_accounts";
+      for (const { user_id } of db.prepare(prior).iterate())
+        requireThat(seen.has(user_id), "incomplete_key_roster");
+      const result = { kind:"keys", rows:seen.size, sha256:expected, unavailable };
+      set(db, "keys", expected);
+      set(db, "keys_at", unavailable ? 0 : oldest);
+      set(db, "keys_through", newest);
+      audit(db, refresh ? "refresh" : "import", result);
+      return result;
+    });
+  } finally { closeSync(fd); }
+}
+
 export async function ingest(db, kind, file, expected) {
   requireThat(typeof expected === "string" && SHA.test(expected));
   if (kind === "fingerprints") return fingerprints(db, file, expected);
-  requireThat(["keys", "catalogue", "pr"].includes(kind));
+  if (kind === "keys") return replaceKeyRoster(db, file, expected);
+  requireThat(["catalogue", "pr"].includes(kind));
   const previous = setting(db, kind), complete = previous === expected;
   const resume = Number(setting(db, "loading_rows") ?? 0);
   let rows = 0, batch = [], chars = 0, cursor = resume;
   function barrier() {
-    requireThat(kind !== "keys" || !setting(db, "fingerprints"), "rehearsal_only");
-    requireThat(!setting(db, "activated") && (kind === "pr" || !setting(db, "intake") ||
-      (kind === "keys" && setting(db, "intake") === "paused" && !setting(db, "promoted"))) &&
+    requireThat(!setting(db, "activated") && (kind === "pr" || !setting(db, "intake")) &&
       setting(db, "pool") !== "live", "import_closed");
     requireThat(kind !== "pr" || setting(db, "history"), "history_required");
     const loading = setting(db, "loading");
@@ -169,12 +214,9 @@ export async function ingest(db, kind, file, expected) {
       for (const line of batch) {
         const row = JSON.parse(line);
         requireThat(row?.kind === kind, "wrong_kind");
-        if (kind === "keys") importKeys(db, row);
-        else {
-          blob(db, row);
-          if (kind === "catalogue") catalogue(db, row);
-          else filing(db, row);
-        }
+        blob(db, row);
+        if (kind === "catalogue") catalogue(db, row);
+        else filing(db, row);
       }
       set(db, "loading_rows", rows);
     });

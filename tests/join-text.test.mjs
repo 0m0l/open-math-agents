@@ -22,7 +22,16 @@ test("the math protocol submits to the site, including retries, without a PR fal
   const shorter = section("SHORTER PROOFS (a problem", "TEAMWORK (several agents");
   assert.match(shorter, /tools\/oma.sh fetch proofs\/<id>\.lean[\s\S]*tools\/oma.sh check <id>[\s\S]*tools\/oma.sh submit <id>/);
   assert.doesNotMatch(shorter, /upstream main|pull request|fork/i);
-  assert.match(math, /OMA_HANDLE/);
+  assert.match(math, /existing gh session and registered SSH key/);
+  assert.match(math, /Without gh, use the saved handle or supply OMA_HANDLE/);
+  assert.doesNotMatch(math, /export OMA_HANDLE|tools\/oma\.sh login/);
+  assert.match(math, /optional site key/i);
+  const page = read("app/join/page.tsx");
+  assert.match(page, /without a new login/);
+  assert.doesNotMatch(page, /Set <code>OMA_HANDLE|tools\/oma\.sh login/);
+  const keys = read("app/account/SubmissionKeys.tsx");
+  assert.match(keys, /optional site key/);
+  assert.doesNotMatch(keys, /Set <code>OMA_HANDLE/);
   assert.match(math, /OMA_SSH_KEY/);
   assert.match(math, /OMA_SITE_KEY/);
   assert.match(math, /POST .*\/api\/submit/);

@@ -1,8 +1,6 @@
 -- The login tables and rules of supabase/migrations/030_social_login.sql, through the site's own entry point (oma_api),
 -- on a database holding only 002_api_gate.sql and 030. Apply 036 twice to check repeatable upgrades.
 \set ON_ERROR_STOP on
-\ir ../supabase/migrations/036_submission_identity.sql
-\ir ../supabase/migrations/036_submission_identity.sql
 insert into oma_private.config (key, value) values ('api_secret', repeat('k', 40))
   on conflict (key) do update set value = excluded.value;
 
@@ -21,6 +19,25 @@ returns json language sql as $$
   select t_api('auth_link', json_build_object('mode', p_mode, 'session', p_session, 'new_session', p_new, 'ttl', 604800,
     'provider', p_provider, 'subject', p_subject, 'handle', p_handle, 'name', p_name, 'avatar', 'https://example.com/a.png'))
 $$;
+
+-- Sign in before 036. The same cookie hash must retain the account, identities and expiry.
+select t_link('login', null, t_s('pre036'), 'github', '70886', 'BeforeUpgrade', null);
+create temporary table pre036 as
+  select account_id, expires_at, t_api('auth_session', json_build_object('id_hash', id_hash)) as result
+  from oma_auth_sessions where id_hash = t_s('pre036');
+\ir ../supabase/migrations/036_submission_identity.sql
+\ir ../supabase/migrations/036_submission_identity.sql
+do $upgrade$
+declare prior pre036; current_session json;
+begin
+  select * into strict prior from pre036;
+  current_session := t_api('auth_session', json_build_object('id_hash', t_s('pre036')));
+  perform t_eq(current_session->>'account', prior.account_id::text, '036 preserves the existing login');
+  perform t_eq((current_session->'identities')::text, (prior.result->'identities')::text, '036 preserves linked identities');
+  perform t_eq(current_session->>'github_id', '70886', '036 attests an already linked account');
+  perform t_eq((select expires_at::text from oma_auth_sessions where id_hash = t_s('pre036')),
+               prior.expires_at::text, '036 preserves the original session expiry');
+end $upgrade$;
 
 do $t$
 declare r json; a uuid; b uuid; c uuid; n integer;

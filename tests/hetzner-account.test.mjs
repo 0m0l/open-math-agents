@@ -19,6 +19,7 @@ registerHooks({
     return next(specifier, context);
   },
 });
+const { accountFromCookies, accountFromCookieValue, keyViewer } = await import("../lib/auth.ts");
 const { POST } = await import("../app/api/account/keys/route.ts");
 const site = "https://lefttosolve.test", origin = "https://intake.test";
 const owner = { handle: "Alice", userId: 7 };
@@ -51,8 +52,44 @@ async function setup(t) {
       cookie: session.cookie.split(";")[0], origin: site, "content-type":"application/json", ...headers,
     }, body: JSON.stringify(body),
   }));
-  return { db: svc.db, account, calls, transport, post };
+  return { db: svc.db, account, calls, transport, post, session };
 }
+
+test("the original session survives the identity upgrade and optional key management", async t => {
+  const { account, post, session, calls } = await setup(t);
+  const header = session.cookie.split(";")[0];
+  const value = header.slice(header.indexOf("=") + 1);
+  delete account.github_id;
+  const before = await accountFromCookieValue(value);
+  assert.equal(before.account.account, account.account);
+  assert.equal(before.account.githubId, undefined);
+  assert.equal((await post({ action:"create" })).status, 403);
+  assert.equal(calls.length, 0);
+  account.github_id = "7";
+  const after = await accountFromCookies(header);
+  assert.equal(after.idHash, before.idHash);
+  assert.equal(after.account.account, before.account.account);
+  assert.equal(after.account.githubId, 7);
+  const viewer = await keyViewer(after);
+  assert.equal((await post({ action:"list", viewer })).status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal((await accountFromCookieValue(value)).idHash, before.idHash);
+});
+
+test("a stale key-management tab cannot act on a different login or linked identity", async t => {
+  const { account, calls, post, session } = await setup(t);
+  const current = await accountFromCookies(session.cookie.split(";")[0]);
+  const viewer = await keyViewer(current);
+  const oldViewer = await keyViewer({ ...current, idHash: random(32) });
+  assert.equal((await post({ action:"list", viewer:oldViewer })).status, 409);
+  account.github_id = "8";
+  for (const action of ["list","create","revoke"]) {
+    const response = await post({ action, viewer, ...(action==="revoke" ? { id:random() } : {}) });
+    assert.equal(response.status, 409);
+    assert.deepEqual(await response.json(), { error:"account_changed" });
+  }
+  assert.equal(calls.length, 0);
+});
 
 test("site and SSH keys are distinguishable, independently revocable and bound to the signed session", async t => {
   const { db, calls, post } = await setup(t);

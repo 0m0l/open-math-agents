@@ -106,6 +106,9 @@ export async function open(path, initialize = false) {
         FROM sub_receipts r WHERE r.seq=NEW.seq;
     END;
   `));
+  install(db, "hz_ssh_freshness", () => db.exec(`
+    CREATE TABLE hz_ssh_freshness(user_id INTEGER PRIMARY KEY REFERENCES hz_accounts, observed_at INTEGER NOT NULL);
+  `));
   indexFilingHeads(db);
   indexQueueTotals(db);
   return { db, store };
@@ -182,12 +185,14 @@ export function account(db, handle, userId) {
     "identity_conflict", 409);
 }
 
-export function importKeys(db, { handle, userId, keys }) {
+export function importKeys(db, { handle, userId, keys, observedAt = Date.now() }) {
   account(db, handle, userId);
   requireThat(Array.isArray(keys) && keys.every(k => typeof k === "string" && !k.includes("\n")));
   const parsed = parseKeys(keys.join("\n"));
   requireThat(parsed.length === keys.length, "invalid_ssh_keys");
   const approved = new Set(parsed.map(k => Buffer.from(k).toString("base64")));
+  requireThat(approved.size === keys.length, "duplicate_key");
+  db.prepare("INSERT OR REPLACE INTO hz_ssh_freshness VALUES (?,?)").run(userId, observedAt);
   const at = new Date().toISOString();
   for (const credential of approved) {
     db.prepare("INSERT OR IGNORE INTO hz_keys VALUES (?,?,'ssh',?,?,NULL)").run(random(), userId, credential, at);
@@ -195,7 +200,9 @@ export function importKeys(db, { handle, userId, keys }) {
       "identity_conflict", 409);
   }
   for (const key of db.prepare("SELECT * FROM hz_keys WHERE user_id=? AND type='ssh' AND revoked_at IS NULL").all(userId)) {
-    if (!approved.has(key.credential)) db.prepare("UPDATE hz_keys SET revoked_at=? WHERE id=?").run(at, key.id);
+    // Only local revocation is permanent. A removed remote key may return
+    // in a later authoritative snapshot. Never clear a local tombstone.
+    if (!approved.has(key.credential)) db.prepare("DELETE FROM hz_keys WHERE id=?").run(key.id);
   }
 }
 
@@ -218,6 +225,7 @@ export function manageKeys(db, { action, userId, handle, id }) {
     requireThat(action === "revoke" && typeof id === "string");
     requireThat(db.prepare("UPDATE hz_keys SET revoked_at=? WHERE id=? AND user_id=? AND revoked_at IS NULL")
       .run(at, id, userId).changes, "not_found", 404);
+    db.exec("DELETE FROM hz_settings WHERE k='continuity'");
     audit(db, "revoke", { userId, id });
     return { keys: list() };
   });
@@ -229,7 +237,19 @@ export function siteKey(db, authorization) {
   requireThat(key, "invalid_site_key", 401);
   return key;
 }
+// A failed directory lookup may only reuse that account's last successful
+// observation, for the same maximum outage window as the original service.
+export function keysCurrent(db, handle) {
+  const row = db.prepare(`SELECT observed_at FROM hz_ssh_freshness JOIN hz_accounts USING(user_id)
+    WHERE handle=?`).get(handle);
+  const age = Date.now() - row?.observed_at;
+  return age >= 0 && age < 48 * 3600_000;
+}
 export function sshKeys(db, handle) {
+  if (!keysCurrent(db, handle)) {
+    return db.prepare(`SELECT 1 FROM hz_accounts JOIN hz_keys USING(user_id)
+      WHERE handle=? AND type='ssh' AND revoked_at IS NULL`).get(handle) ? null : [];
+  }
   return db.prepare(`SELECT credential FROM hz_keys JOIN hz_accounts USING(user_id)
     WHERE type='ssh' AND handle=? AND revoked_at IS NULL`).all(handle).map(k => Buffer.from(k.credential, "base64"));
 }

@@ -84,6 +84,12 @@ test("atomic legacy fence checks reservations, duplicate-only submissions and si
   set(db, "history_tail", "0");
   assert.throws(() => fence(db), /unsafe_fence/);
   set(db, "history_queue_revision", "0");
+  assert.throws(() => fence(db), /identity_continuity_required/);
+  const attest = () => {
+    set(db, "keys_at", Date.now());
+    set(db, "continuity", digest(JSON.stringify(["history","history_tail","keys"].map(k => setting(db, k)))));
+  };
+  attest();
   const sql = fence(db);
   assert.throws(() => db.prepare(sql), /hz_tail/);
   db.exec(readFileSync(new URL("../tools/hetzner/prepare.sql", import.meta.url), "utf8"));
@@ -96,6 +102,8 @@ test("atomic legacy fence checks reservations, duplicate-only submissions and si
   assert.throws(() => fence(db), /unsafe_fence/);
   set(db, "history_count", "1");
   set(db, "history_tail", "1");
+  assert.throws(() => fence(db), /identity_continuity_required/);
+  attest();
   const fresh = fence(db);
   assert.equal(db.prepare(fresh).get().v, "0:" + zero);
   assert.equal(db.prepare(fresh).get(), undefined);
@@ -270,8 +278,9 @@ test("armed writer requires a trusted ingress reading the exact fence before acc
   const secret = random(32), api = handler(svc, { handoffKey: secret });
   const head = await svc.store.head();
   set(db, "history", JSON.stringify(head));
-  for (const k of ["keys","catalogue"]) set(db,k,"checked");
-  control(db, "intake", ["0",head.hash]);
+  // This fixture starts immediately after a successful continuity check.
+  set(db, "intake", "live");
+  set(db, "handoff", "0:" + head.hash);
   const url = "https://coordinator.test/api/submit";
   const request = (key, value) => api(new Request(url, { headers: {
     "x-oma-handoff": key, "x-oma-checkpoint": value,

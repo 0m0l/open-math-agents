@@ -36,8 +36,10 @@ def publish(site, problem, model, incoming, outgoing):
         try:
             handle = (ROOT / ".oma/me").read_text(encoding="utf-8").rstrip("\n")
         except FileNotFoundError:
-            handle = ""
-    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", handle):
+            if "OMA_HANDLE" not in os.environ and not os.environ.get("OMA_SITE_KEY"):
+                import runpy
+                handle = runpy.run_path(str(ROOT / "tools/oma_identity.py"))["legacy_handle"]()
+    if not handle or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", handle):
         raise ValueError("run tools/oma.sh login or set OMA_HANDLE before publishing")
     key = os.environ.get("OMA_SSH_KEY") or str(Path.home() / ".ssh/id_ed25519")
     manifest = json.dumps(dict(problem=problem, model=model, handle=handle, input=incoming,

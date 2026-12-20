@@ -77,7 +77,10 @@ function suspend(file) {
       db.exec(`UPDATE hz_attempts SET result='expired' WHERE result IS NULL;
         UPDATE hz_pending SET ready=0 WHERE seq IN (SELECT seq FROM sub_queue WHERE state='claimed');
         UPDATE sub_queue SET state='queued',claim=NULL,claim_until=NULL WHERE state='claimed';
-        DELETE FROM sub_reserve WHERE state='held'`);
+        DELETE FROM sub_reserve WHERE state='held';
+        DELETE FROM sub_reserve_hours;
+        INSERT INTO sub_reserve_hours(hour,bytes)
+          SELECT substr(at,1,13),sum(bytes) FROM sub_reserve GROUP BY 1;`);
       audit(db, "backup_paused", {});
     });
   } finally { db.close(); }

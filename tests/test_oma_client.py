@@ -19,12 +19,19 @@ class SiteClient(unittest.TestCase):
         tools = self.root / "tools"
         tools.mkdir()
         (self.root / ".oma").mkdir()
-        for name in ("oma.sh", "problem_tokens.py"):
+        for name in ("oma.sh", "problem_tokens.py", "oma_identity.py"):
             shutil.copyfile(Path(__file__).resolve().parents[1] / "tools" / name, tools / name)
         self.env = dict(HOME=str(self.root), PATH=str(tools) + os.pathsep + os.environ["PATH"],
                         OMA_SITE="https://desk.invalid", GIT_ALLOW_PROTOCOL="")
         for name, body in {
-            "gh": 'touch unexpected-gh; exit 99',
+            "gh": """cd "$HOME" || exit 99
+echo "$*" >> gh.calls
+[ "$GH_PROMPT_DISABLED" = 1 ] && [ -z "$OMA_SITE_KEY" ] || exit 99
+case "$*" in
+  "config get user --host github.com") cat gh.active ;;
+  "api --hostname github.com user --jq .login") echo overrides ;;
+  *) touch unexpected-gh; exit 99 ;;
+esac""",
             "curl": """echo "$*" >> requests
 case "$*" in
   *api/desk/taken*) echo '{"taken":{}}' ;;
@@ -48,10 +55,49 @@ esac""",
     def test_anonymous_reads_and_missing_identity(self):
         self.assertIn("OMA_HANDLE", self.cli("next", "--kind", "known").stderr)
         self.assertFalse((self.root / "requests").exists())
+        (self.root / "gh.calls").unlink()
         for action in ("brief", "taken"):
             result = self.cli(action, "A")
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("ids=A&by=", (self.root / "requests").read_text())
+        self.assertFalse((self.root / "gh.calls").exists())
+
+    def test_existing_gh_account(self):
+        (self.root / "gh.active").write_text("ada\n")
+        self.cli("next", "--problem", "Example")
+        self.assertIn("/api/desk/next?handle=ada&", (self.root / "requests").read_text())
+        self.assertEqual((self.root / ".oma/me").read_text(), "ada\n")
+        (self.root / ".oma/me").unlink()
+        self.cli("next", "--problem", "Example", GH_TOKEN="test-only")
+        self.assertIn("/api/desk/next?handle=overrides&", (self.root / "requests").read_text())
+        self.assertNotIn("test-only", (self.root / "requests").read_text())
+
+    def test_no_gh_with_explicit_or_site_key(self):
+        self.cli("next", "--problem", "Example", OMA_SITE_KEY="lts_mock")
+        self.cli("tokens", "A", "--withdraw", OMA_SITE_KEY="lts_mock")
+        self.assertFalse((self.root / "requests").exists())
+        self.cli("next", "--problem", "Example", OMA_HANDLE="ada")
+        self.assertFalse((self.root / "gh.calls").exists())
+
+    def test_legacy_queue_requires_saved_production_identity_for_auto_send(self):
+        batch = self.root / ".oma/batch"
+        batch.mkdir()
+        queue = batch / "queue.tsv"
+        row = "1\tproofs/A.lean\t" + "0"*40 + "\tA\tnone\n"
+        queue.write_text(row)
+        production = "https://lefttosolve.com"
+        for saved, site in [(None, production), ("other", production), ("ada", self.env["OMA_SITE"])]:
+            if saved:
+                (self.root / ".oma/me").write_text(saved + "\n")
+            result = self.cli("next", "--problem", "Example", OMA_SITE=site, OMA_HANDLE="ada")
+            self.assertIn("unbound queue", result.stderr)
+            self.assertFalse((self.root / "requests").exists())
+            self.assertEqual(queue.read_text(), row)
+        # Stop at the missing local blob. No network request is made by send.
+        (self.root / "tools/oma.sh").chmod(0o700)
+        self.cli("next", "--problem", "Example", OMA_SITE=production)
+        self.assertEqual(json.loads((batch / "site.identity").read_text()), {"base": production, "handle": "ada"})
+        self.assertFalse((self.root / "gh.calls").exists())
 
     def test_saved_handle_and_explicit_override(self):
         (self.root / ".oma/me").write_text("ada\n")
@@ -65,6 +111,7 @@ esac""",
         result = self.cli("country", "FR", OMA_SSH_KEY=str(key))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("\nhandle ada\n", (self.root / "declaration").read_text())
+        self.assertFalse((self.root / "gh.calls").exists())
 
     def test_token_reports_still_require_a_signature_and_handle(self):
         publish = runpy.run_path(str(self.root / "tools/problem_tokens.py"))["publish"]
@@ -74,7 +121,7 @@ esac""",
                 publish(self.env["OMA_SITE"], "A", "withdraw", 0, 0)
             sign.assert_not_called()
             send.assert_not_called()
-            (self.root / ".oma/me").write_text("ada\n")
+            (self.root / "gh.active").write_text("ada\n")
             publish(self.env["OMA_SITE"], "A", "withdraw", 0, 0)
             self.assertEqual(sign.call_count, 1)
             self.assertEqual(sign.call_args.args[0][:3], ["ssh-keygen", "-Y", "sign"])

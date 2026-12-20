@@ -73,6 +73,23 @@ test("online WAL backup captures only committed rows and restores paused under a
   } finally { loaded.db.close(); }
 });
 
+test("restore releases held bytes from hourly quotas and preserves committed bytes", async t => {
+  const { db, output, create, restore } = await setup(t);
+  const totals = connection => connection.prepare("SELECT hour,bytes FROM sub_reserve_hours ORDER BY hour").all();
+  const committed = totals(db);
+  assert.equal(committed.length, 1);
+  db.exec(`INSERT INTO sub_reserve SELECT 'pending','token',handle,at,100,'held' FROM sub_reserve WHERE state='done';
+    UPDATE sub_reserve_hours SET bytes=bytes+100`);
+  const { sha256 } = await create();
+  await restore(sha256);
+  const loaded = await open(output);
+  try {
+    assert.equal(loaded.db.prepare("SELECT count(*) n FROM sub_reserve WHERE state='held'").get().n, 0);
+    assert.deepEqual(totals(loaded.db), committed);
+    assert.equal(totals(db)[0].bytes, committed[0].bytes + 100);
+  } finally { loaded.db.close(); }
+});
+
 test("rejects overwrites, leftover sidecars and a mismatched independently saved head", async t => {
   const { dir, file, archive, output, create, restore, seq } = await setup(t);
   const { sha256 } = await create();

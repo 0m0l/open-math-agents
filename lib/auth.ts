@@ -2,7 +2,7 @@ import "server-only";
 import { deskCall, deskOnline } from "@/lib/db";
 import {
   authConfig, claimedHandle, decodeJwt, idTokenClaims, identityFromProfile, PROVIDERS, readCookie, redirectUri, sessionIdHash,
-  socialFromDb, tokenRequest, SESSION_COOKIE, type AuthConfig, type EnabledProvider, type Flow, type Identity, type Social,
+  socialFromDb, tokenRequest, sha256Hex, SESSION_COOKIE, type AuthConfig, type EnabledProvider, type Flow, type Identity, type Social,
   type StoredIdentity,
 } from "@/lib/authcore";
 
@@ -22,6 +22,11 @@ export function authSettings(): AuthConfig {
 export const authEnabled = () => authSettings().providers.length > 0;
 
 export type Account = { account: string; identities: StoredIdentity[]; githubId?: number };
+
+/** An opaque stale-tab check. It conveys no authorization and reveals no session or provider ID. */
+export function keyViewer(me: { idHash: string; account: Account }) {
+  return sha256Hex(JSON.stringify(["submission-keys", me.idHash, me.account.githubId, claimedHandle(me.account.identities)]));
+}
 
 type DbAccount = { account?: string; identities?: StoredIdentity[]; github_id?: string | null; error?: string };
 
