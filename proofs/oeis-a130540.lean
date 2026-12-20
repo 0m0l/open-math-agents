@@ -31,7 +31,7 @@ lemma evenSum (n : ℕ) (hn : 1 ≤ n) (f : ℕ → ℕ) :
       = if Even n then ∑ j ∈ (n / 2).divisors, f (2 * j) else 0 := by
   split_ifs with h
   · obtain ⟨m, rfl⟩ := even_iff_two_dvd.mp h
-    rw [mul_div_cancel_left _ (by decide : 0 < 2)]
+    rw [Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
     have : (2*m).divisors.filter (fun k => Even k) = m.divisors.image (fun j => 2*j) := by
       ext k
       simp only [mem_filter, mem_divisors, even_iff_two_dvd, mem_image]
@@ -97,7 +97,7 @@ lemma A288417_eq (n : ℕ) (hn : 1 ≤ n) :
     · rw [A007429_eq]
       apply sum_congr rfl
       intro j _
-      rw [mul_div_cancel_left j (by norm_num)]
+      rw [Nat.mul_div_cancel_left j (by norm_num)]
     · rfl
 
 lemma altT (n : ℕ) (hn : 1 ≤ n) :
@@ -109,9 +109,9 @@ lemma altT (n : ℕ) (hn : 1 ≤ n) :
     · rw [Odd.neg_one_pow h.add_one]; ring
     · rw [Even.neg_one_pow (Nat.not_even_iff_odd.1 h).add_one]; ring
   rw [sum_congr rfl (fun k _ => h1 k), sum_sub_distrib, ← mul_sum,
-    ← sum_filter]
-  have h2 := congrArg (cast : ℕ → ℤ) (evenT n hn)
-  have h3 := congrArg (cast : ℕ → ℤ) (allT n hn)
+    ← Finset.sum_filter]
+  have h2 := congrArg (Nat.cast : ℕ → ℤ) (evenT n hn)
+  have h3 := congrArg (Nat.cast : ℕ → ℤ) (allT n hn)
   have h4 := congrArg (cast : ℕ → ℤ) (A288417_eq n hn)
   push_cast at h2 h3 h4
   rw [h2, h3, h4]
@@ -141,10 +141,10 @@ lemma cond_iff (n k : ℕ) (hk : 1 ≤ k) :
       have : n = (n - k) + k := by omega
       rw [this, hc]; ring
     refine ⟨⟨_, hn⟩, ?_⟩
-    rw [hn, mul_div_cancel_left _ (by omega)]
+    rw [hn, Nat.mul_div_cancel_left _ (by omega)]
     exact ⟨c, rfl⟩
   · rintro ⟨⟨q, rfl⟩, hq⟩
-    rw [mul_div_cancel_left _ (by omega)] at hq
+    rw [Nat.mul_div_cancel_left _ (by omega)] at hq
     obtain ⟨c, rfl⟩ := hq
     refine ⟨le_mul_of_pos_right _ (by omega), c, ?_⟩
     have : k * (2 * c + 1) = 2 * k * c + k := by ring
@@ -179,11 +179,11 @@ lemma coeff_gf (n N : ℕ) (hn : 1 ≤ n) (hN : n ≤ N) :
 lemma oddT (n : ℕ) (hn : 1 ≤ n) :
     ∑ k ∈ (Icc 1 n).filter (fun k => Odd k), T n k
       = ∑ k ∈ n.divisors.filter (fun k => Odd (n / k)), sigma k := by
-  rw [sumT n hn, sum_filter, sum_filter,
+  rw [sumT n hn, Finset.sum_filter, Finset.sum_filter,
     ← sum_div_divisors n (fun k => if Odd k then sigma (n / k) else 0)]
   apply sum_congr rfl
   intro d hd
-  rw [div_div_self (dvd_of_mem_divisors hd) (by omega)]
+  rw [Nat.div_div_self (Nat.dvd_of_mem_divisors hd) (by omega)]
 
 end A130540P
 
