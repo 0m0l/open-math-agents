@@ -126,13 +126,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
     rw [vq (k + 7), vq (k + 6), vq (k + 5), vq (k + 4), vq (k + 3), vq (k + 1), vq k]
     push_cast
     ring
-  have e1 : mk (fun n => a n) *
+  have e1 : PowerSeries.mk (fun n => a n) *
       ((1 + X) * (2 * X + 1) * (X - 1) ^ 2 *
         (2 * X - 1) ^ 3) =
       (C : ℚ →+* PowerSeries ℚ) 5 *
-          (PowerSeries.mk (fun n => a n) * X ^ 1)
+          (mk (fun n => a n) * X ^ 1)
         + (C : ℚ →+* PowerSeries ℚ) 36 *
-          (PowerSeries.mk (fun n => a n) * X ^ 4)
+          (mk (fun n => a n) * X ^ 4)
         + (C : ℚ →+* PowerSeries ℚ) 16 *
           (mk (fun n => a n) * X ^ 7)
         - mk (fun n => a n)
