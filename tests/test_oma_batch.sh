@@ -77,6 +77,10 @@ if [[ "$1 $2" == "api graphql" ]]; then
   [[ ${PREFLIGHT_UNAVAILABLE:-} != 1 ]] || exit 1
   filter="${!#}"
   if [[ -n ${REVISION_CALLS:-} && $PR_OWNER != missing && "$*" == *"viewer { login }"* ]]; then
+    if [[ $PR_OWNER == denied ]]; then
+      echo '{"errors":[{"path":["viewer"],"message":"Resource not accessible"}],"data":{"viewer":null,"repository":{"main":{"target":{"oid":"abc"}},"object":null}}}' | jq -r "$filter"
+      exit 1
+    fi
     echo '{"data":{"viewer":{"login":"tester"},"repository":{"main":{"target":{"oid":"abc"}},"object":null}}}' | jq -r "$filter"
     exit $?
   fi
@@ -474,6 +478,10 @@ OUT="$(PENDING_MODE=reply REVISION_CALLS="$T/calls" PR_OWNER=failed tools/oma.sh
 check "revision: filing order survives an unavailable PR lookup" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"@PreviousAccount already has it waiting in #600"* ]] && [ ! -s .oma/batch/queue.tsv ]'
 check "revision: no optional query after an order hold" '[ "$(wc -l < "$T/calls")" -eq 1 ]'
+lease p-k; : > "$T/calls"
+OUT="$(PENDING_MODE=reply REVISION_CALLS="$T/calls" PR_OWNER=denied tools/oma.sh submit p-k 2>&1)"; RC=$?
+check "revision: viewer error retries repository checks and preserves filing order" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"@PreviousAccount already has it waiting in #600"* ]] && [ ! -s .oma/batch/queue.tsv ] && grep -qx "api user" "$T/calls"'
 echo tester > .oma/me
 # 17. At most OMA_BATCH_SEND_LIMIT files go in one pull request; a proof goes with its statement; the rest waits.
 for x in l m; do echo "theorem $x : True := trivial" > "proofs/p-$x.lean"; lease "p-$x"; tools/oma.sh submit "p-$x" > /dev/null 2>&1; done

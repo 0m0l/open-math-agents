@@ -243,10 +243,12 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
     return
   fi
 
-  # Use the contributor's token and the canonical main ref for both lookups.
+  # Ask for the login only on the first attempt. If viewer is unavailable,
+  # retry the required repository checks alone and use the normal login fallback.
+  local viewer='viewer { login }'
   for attempt in 1 2 3; do
     result=$(gh api graphql -f query='query($owner:String!, $name:String!, $path:String!, $parent:String!, $checkParent:Boolean!, $checkFile:Boolean!, $proof:Boolean!) {
-      viewer { login }
+      '"$viewer"'
       repository(owner:$owner,name:$name) {
         main:ref(qualifiedName:"refs/heads/main") { target { oid } }
         object(expression:$path) @include(if:$checkFile) { __typename oid ... on Blob { isTruncated text @include(if:$proof) } }
@@ -266,6 +268,7 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
           and (.object.isTruncated == true or .object.text == null)
           and (.main.target.oid | test(\"^[0-9a-f]{40}$\")) then \"git:\" + .main.target.oid
         else empty end | (\$login // \"\") + \"\\n\" + ." 2>/dev/null) || result=""
+    viewer=""
     PREFLIGHT_LOGIN=${result%%$'\n'*}
     result=${result#*$'\n'}
     case "$result" in
