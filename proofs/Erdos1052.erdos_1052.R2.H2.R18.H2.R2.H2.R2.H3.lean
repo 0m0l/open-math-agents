@@ -17,7 +17,7 @@ lemma tele (M : ℕ) (T : Finset ℕ) :
       intro p hp
       exact mem_Ico.mpr ⟨h p (mem_insert_of_mem hp), hmax p hp⟩
     have hcard : s.card ≤ a - (M + 1) := by
-      have := card_le_card hsub
+      have := Finset.card_le_card hsub
       simpa using this
     have ha : M + 1 ≤ a := h a (mem_insert_self a s)
     have hle : M + 1 + s.card ≤ a := by omega
@@ -27,7 +27,7 @@ lemma tele (M : ℕ) (T : Finset ℕ) :
       _ ≤ (1 + a) * ((M + 1 + s.card) * ∏ p ∈ s, p) := mul_le_mul_left _ ih'
       _ = ((1 + a) * (M + 1 + s.card)) * ∏ p ∈ s, p := by ring
       _ ≤ ((M + 1 + (s.card + 1)) * a) * ∏ p ∈ s, p := by
-          apply mul_le_mul_right
+          apply Nat.mul_le_mul_right
           nlinarith
       _ = (M + 1 + (s.card + 1)) * (a * ∏ p ∈ s, p) := by ring
 
@@ -52,8 +52,8 @@ lemma small_elt (A B K a : ℕ) (T : Finset ℕ) (hA : 0 < A) (hT : T.card ≤ K
             rw [← heq]; ring
         _ ≤ (1 + P) * A * ((4 * K * A + 1 + T.card) * Y) := mul_le_mul_left _ ht
         _ ≤ (1 + P) * A * ((4 * K * A + 1 + K) * Y) := by
-            apply mul_le_mul_left
-            apply mul_le_mul_right
+            apply Nat.mul_le_mul_left
+            apply Nat.mul_le_mul_right
             omega
     have h2 : (4 * K * A + 1) * (P * B) ≤ (1 + P) * A * (4 * K * A + 1 + K) := by
       apply le_of_mul_le_mul_right _ hY
@@ -66,7 +66,7 @@ lemma small_elt (A B K a : ℕ) (T : Finset ℕ) (hA : 0 < A) (hT : T.card ≤ K
     have hKA : 0 ≤ K * A := zero_le _
     have hKAP : K * A * (2 * A) ≤ K * A * P := mul_le_mul_left _ ha
     nlinarith
-  · have h1 : P * B * Y ≤ P * A * X := mul_le_mul (mul_le_mul_left _ hBA) hYX
+  · have h1 : P * B * Y ≤ P * A * X := Nat.mul_le_mul (Nat.mul_le_mul_left _ hBA) hYX
     have h2 : 0 < A * X := mul_pos hA hX
     nlinarith
 
@@ -81,13 +81,13 @@ lemma ratio_finite : ∀ (K A B : ℕ), 0 < A → 0 < B →
     rintro a ⟨T, hT, hpos, heq⟩
     by_contra hlt
     have hge : 2 * A ≤ a := not_lt.mp hlt
-    have h2 : 2 * A ≤ 2 ^ a := hge.trans (lt_two_pow_self).le
+    have h2 : 2 * A ≤ 2 ^ a := hge.trans (Nat.lt_two_pow_self).le
     obtain ⟨p, hp, -⟩ := small_elt A B 0 a T hA hT hpos h2 heq
     have : T = ∅ := card_eq_zero.mp (le_zero.mp hT)
     simp [this] at hp
   | succ K ih =>
     intro A B hA hB
-    have hfin : (Iio (2 * A) ∪ ⋃ p ∈ ((Icc 1 (4 * (K + 1) * A) : Finset ℕ) : Set ℕ),
+    have hfin : (Set.Iio (2 * A) ∪ ⋃ p ∈ ((Icc 1 (4 * (K + 1) * A) : Finset ℕ) : Set ℕ),
         {a : ℕ | ∃ T : Finset ℕ, T.card ≤ K ∧ (∀ q ∈ T, 0 < q) ∧
           (1 + 2^a) * (A * (1 + p)) * (∏ q ∈ T, (1+q)) = 2^a * (B * p) * ∏ q ∈ T, q}).Finite := by
       apply (finite_Iio (2 * A)).union
@@ -101,7 +101,7 @@ lemma ratio_finite : ∀ (K A B : ℕ), 0 < A → 0 < B →
     · exact Or.inl hlt
     · right
       have hge : 2 * A ≤ a := not_lt.mp hlt
-      have h2 : 2 * A ≤ 2 ^ a := hge.trans (lt_two_pow_self).le
+      have h2 : 2 * A ≤ 2 ^ a := hge.trans (Nat.lt_two_pow_self).le
       obtain ⟨p, hp, hple⟩ := small_elt A B (K + 1) a T hA hT hpos h2 heq
       refine mem_biUnion (x := p) (mem_coe.mpr (mem_Icc.mpr ⟨hpos p hp, hple⟩)) ?_
       refine ⟨T.erase p, ?_, fun q hq => hpos q (mem_of_mem_erase hq), ?_⟩
