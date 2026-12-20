@@ -348,7 +348,7 @@ theorem OMA.solution :
         _root_.add_le_add
           (mul_le_mul_left d hFcard) hRscaled
       _ ≤ n^3 + n^3 :=
-        by simpa [Nat.add_comm] using Nat.add_le_add_right hdn _
+        by simpa [Nat.add_comm] using Nat.add_le_add_right hdn (n ^ 3)
       _ = 2 * n^3 := by ring
 
   have hloSmall :
