@@ -1,5 +1,14 @@
 # pr_ledger_put: the PR ledger's probe, invalidate and put contract (r10, contract 10)
 
+> **Site status (contract 12).** This file is r10's contract 10, kept because `tests/test_pr_ledger.py` runs it against
+> this repository's r10 sender (`tools/pr_ledger.py`, `CONTRACT = 10`). The site's receiver no longer implements it: it
+> answers `contract: 12` (pr-ingest r14 and r15, julianibarz/open-math-agents `pr-ingest-r15` `8c72779`: every chunk and
+> invalidate must carry `"contract": 12`), so this sender stops at its first probe (`refused`) and its chunks and
+> invalidates are 400 besides. The receiver's current contract: `lib/acceptshadow.ts`
+> (`PR_LEDGER_CONTRACT`), `docs/accept-at-hz1.md` ("contract 12") and `tests/acceptledger12.test.mjs`. Rolling it
+> out, step 2 is: deploy; confirm probes show contract 12 for 10 min (no invalidation by the Worker: older coverage
+> reads UNKNOWN via `c12_gen`, and the r15 sender reseeds).
+
 The sender is `tools/pr_ledger.py` (workflow `.github/workflows/pr-ingest.yml`). The site's receiver is the queue
 Worker's `pr_ledger_put` action and its accept-time reader. `tests/test_pr_ledger.py` `FakeSite` implements the
 site's side of this contract strictly, and the sender's tests run against it: it is the reference implementation,
