@@ -10,19 +10,19 @@ exponential power series modulo 3, scaling by the primitive cube root of unity
 character table of `C_3`.
 -/
 
-namespace OMA.P_mo_412168
+namespace OMA.P
 
 open Complex Finset Real
 
-private noncomputable def tFun (k : ℕ) (z : ℂ) : ℂ :=
+noncomputable def tFun (k : ℕ) (z : ℂ) : ℂ :=
   ∑' n : ℕ, z ^ (3 * n + k) / ((3 * n + k).factorial : ℂ)
 
-private lemma hasSum_exp_series_ℂ (z : ℂ) :
+lemma hasSum_exp_series_ℂ (z : ℂ) :
     HasSum (fun m : ℕ => z ^ m / (m.factorial : ℂ)) (exp z) := by
   rw [exp_eq_exp_ℂ]
   exact NormedSpace.expSeries_div_hasSum_exp z
 
-private lemma tFun_hasSum (k : ℕ) (z : ℂ) :
+lemma tFun_hasSum (k : ℕ) (z : ℂ) :
     HasSum (fun n : ℕ => z ^ (3 * n + k) / ((3 * n + k).factorial : ℂ)) (tFun k z) := by
   have hsum : Summable (fun m : ℕ => z ^ m / (m.factorial : ℂ)) :=
     (hasSum_exp_series_ℂ z).summable
@@ -31,7 +31,7 @@ private lemma tFun_hasSum (k : ℕ) (z : ℂ) :
     omega
   exact (hsum.comp_injective hinj).hasSum
 
-private lemma sum_range_three_mul (f : ℕ → ℂ) (N : ℕ) :
+lemma sum_range_three_mul (f : ℕ → ℂ) (N : ℕ) :
     ∑ m ∈ range (3 * N), f m =
       (∑ n ∈ range N, f (3 * n)) +
       (∑ n ∈ range N, f (3 * n + 1)) +
@@ -45,7 +45,7 @@ private lemma sum_range_three_mul (f : ℕ → ℂ) (N : ℕ) :
       sum_range_succ]
     ring
 
-private lemma exp_eq_tFun_sum (z : ℂ) :
+lemma exp_eq_tFun_sum (z : ℂ) :
     exp z = tFun 0 z + tFun 1 z + tFun 2 z := by
   have h_tendsto_lhs :
       Filter.Tendsto
@@ -74,7 +74,7 @@ private lemma exp_eq_tFun_sum (z : ℂ) :
   rw [h_eq] at h_tendsto_lhs
   exact tendsto_nhds_unique h_tendsto_lhs h_tendsto_rhs
 
-private lemma tFun_mul_root (k : ℕ) (r z : ℂ) (hr : r ^ 3 = 1) :
+lemma tFun_mul_root (k : ℕ) (r z : ℂ) (hr : r ^ 3 = 1) :
     tFun k (r * z) = r ^ k * tFun k z := by
   unfold tFun
   have hterm :
@@ -85,9 +85,9 @@ private lemma tFun_mul_root (k : ℕ) (r z : ℂ) (hr : r ^ 3 = 1) :
     ring
   rw [hterm, tsum_mul_left]
 
-end OMA.P_mo_412168
+end OMA.P
 
-open OMA.S_mo_412168 OMA.P_mo_412168 Complex in
+open OMA.S_mo_412168 OMA.P Complex in
 theorem OMA.solution : type_of% @OMA.S_mo_412168.main := by
   intro x y
   dsimp only
@@ -104,13 +104,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_412168.main := by
     exact exp_two_pi_mul_I
   have hω_ne_one : ω ≠ 1 := by
     intro h
-    have him : ω.im = (1 : ℂ).im := congr_arg im h
-    have hω_im : ω.im = sin (2 * Real.pi / 3) := by
+    have him : ω.im = (1 : ℂ).im := congr_arg Complex.im h
+    have hω_im : ω.im = Real.sin (2 * Real.pi / 3) := by
       dsimp [ω]
       rw [show (2 * ↑Real.pi * I / 3 : ℂ) = ↑(2 * Real.pi / 3) * I by
-        push_cast; ring, exp_ofReal_mul_I_im]
-    rw [hω_im, one_im] at him
-    have hpos : 0 < sin (2 * Real.pi / 3) :=
+        push_cast; ring, Complex.exp_ofReal_mul_I_im]
+    rw [hω_im, Complex.one_im] at him
+    have hpos : 0 < Real.sin (2 * Real.pi / 3) :=
       sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [pi_pos])
     linarith
   have hω2 : ω ^ 2 + ω + 1 = 0 := by
