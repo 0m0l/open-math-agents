@@ -63,6 +63,10 @@ async function site() {
 // site without it, to show which new tests fail there)
 const HAS_EPOCH = AS.PR_LEDGER_SCHEMA[0].includes("epoch");
 const E = (n) => HAS_EPOCH ? { epoch: n } : {};
+// (r16 item 25; Codex + Neon review of c12 9c9cae7, P1: an invalidate sets epoch = max(epoch + 1, now in ms), never one
+// issued before, even after a backup restore. These tests number epochs as contract 9 did, 0 then each invalidate + 1;
+// at the one clock they use (NOW) the k-th epoch is NOW + k - 1, k >= 1: EPN)
+const EPN = (k) => (k === 0 ? 0 : NOW.getTime() + k - 1);
 /** One request: {status, answer | error}. */
 // (contract 11, r12: a chunk without from_at is sent as an r12 sender would send it: from_at on a seed's final chunk
 // (C11_FROM, before every receipt read here), null on every other; a seed's base_gen (null under contract 9) the
@@ -143,7 +147,7 @@ const V = [
   }],
   /* 9 */ [(t) => post(t, { invalidate: true, reason: "hidden" }), async (t, r) => {
     assert.equal(r.status, 200); assert.equal(r.answer.seeded, false); assert.equal(r.answer.contract, AS.PR_LEDGER_CONTRACT);
-    if (HAS_EPOCH) assert.equal(r.answer.epoch, 1, "the invalidate's epoch");
+    if (HAS_EPOCH) assert.equal(r.answer.epoch, EPN(1), "the invalidate's epoch");
     assert.deepEqual([r.answer.gen, r.answer.doneGen, r.answer.throughAt], [12, 12, T("11:42")], "gen, done_gen and through kept");
     assert.equal(await read(t), "UNKNOWN");
   }],
@@ -215,34 +219,34 @@ test("r3 review 08:09Z: the invalidation epoch: a seed prepared before an invali
   const free = [{ ...R, filing_at: null, pr: null }];
   assert.equal((await post(t, { ...chunk(2, 0, 2, true, null, free), epoch: e0 })).status, 200);
   const inv = await post(t, { invalidate: true, reason: "hidden" });
-  assert.deepEqual([inv.answer.epoch, inv.answer.seeded], [1, false]);
+  assert.deepEqual([inv.answer.epoch, inv.answer.seeded], [EPN(1), false]);
   // the late parts of that seed, and a whole new seed prepared under epoch 0: refused, nothing written
   assert.deepEqual(await post(t, { ...chunk(2, 1, 2, true, T("11:44"), []), epoch: e0 }), { status: 409, error: "stale_epoch" });
   assert.deepEqual(await post(t, { ...chunk(3, 0, 1, true, T("11:44"), free), epoch: e0 }), { status: 409, error: "stale_epoch" });
   const st = (await post(t, { probe: true })).answer;
-  assert.deepEqual([st.gen, st.doneGen, st.seeded, st.epoch], [2, 1, false, 1], "nothing written");
+  assert.deepEqual([st.gen, st.doneGen, st.seeded, st.epoch], [2, 1, false, EPN(1)], "nothing written");
   assert.equal(await read(t), "UNKNOWN", "still unknown: the invalidate holds");
   // (an epoch from the future is no better)
-  assert.deepEqual(await post(t, { ...chunk(3, 0, 1, true, T("11:44"), free), epoch: 2 }), { status: 409, error: "stale_epoch" });
+  assert.deepEqual(await post(t, { ...chunk(3, 0, 1, true, T("11:44"), free), epoch: EPN(2) }), { status: 409, error: "stale_epoch" });
   // a seed prepared after it (epoch 1): readable again, its rows
-  assert.equal((await post(t, { ...chunk(3, 0, 1, true, T("11:44"), free), epoch: 1 })).status, 200);
+  assert.equal((await post(t, { ...chunk(3, 0, 1, true, T("11:44"), free), epoch: EPN(1) })).status, 200);
   assert.equal(await read(t), "free");
   // the race: an invalidate between the sender's read and the write is caught by the write's own guard
   // (the first two batches are the schema's, for this new db object (contract 11: the tables, then the rollout's
   // check); the third is the put's)
   let n = 0;
   const raw = t.dbx, racy = { prepare: raw.prepare.bind(raw), batch: async (s) => { if (++n === 3) t.db.exec("UPDATE pr_ledger_c9_head SET epoch = epoch + 1, seeded = 0"); return raw.batch(s); } };
-  assert.deepEqual(await AS.prLedgerPut(racy, AS.parsePrLedgerPut({ ...chunk(4, 0, 1, true, T("11:44"), [R]), base_gen: 3, from_at: C11_FROM, epoch: 1, contract: 12 }, NOW), NOW), { error: "stale_epoch" });
+  assert.deepEqual(await AS.prLedgerPut(racy, AS.parsePrLedgerPut({ ...chunk(4, 0, 1, true, T("11:44"), [R]), base_gen: 3, from_at: C11_FROM, epoch: EPN(1), contract: 12 }, NOW), NOW), { error: "stale_epoch" });
   assert.equal(n, 3, "refused by the write, not the read before it");
   assert.equal(t.db.prepare("SELECT gen FROM pr_ledger_c9_head").get().gen, 3, "nothing written");
 });
 
 test("r3 review 08:09Z: an invalidate on an empty site opens epoch 1: a seed prepared before it (epoch 0) is refused", async () => {
   const t = await site();
-  assert.equal((await post(t, { invalidate: true, reason: "hidden" })).answer.epoch, 1);
+  assert.equal((await post(t, { invalidate: true, reason: "hidden" })).answer.epoch, EPN(1));
   assert.deepEqual(await post(t, { ...chunk(1, 0, 1, true, T("11:40"), [R]), epoch: 0 }), { status: 409, error: "stale_epoch" });
   assert.equal(await read(t), "UNKNOWN");
-  assert.equal((await post(t, { ...chunk(1, 0, 1, true, T("11:40"), [R]), epoch: 1 })).status, 200);
+  assert.equal((await post(t, { ...chunk(1, 0, 1, true, T("11:40"), [R]), epoch: EPN(1) })).status, 200);
   assert.equal(await read(t), "filing");
 });
 
@@ -254,10 +258,10 @@ test("r3 review 08:09Z: a head created by 0011 alone (no epoch column) gets it o
   assert.equal(t.db.prepare("PRAGMA table_info(pr_ledger_c9_head)").all().some((c) => c.name === "epoch"), false);
   assert.equal((await post(t, { probe: true })).answer.epoch, 0);
   assert.equal(t.db.prepare("PRAGMA table_info(pr_ledger_c9_head)").all().some((c) => c.name === "epoch"), true);
-  assert.equal((await post(t, { invalidate: true, reason: "hidden" })).answer.epoch, 1);
+  assert.equal((await post(t, { invalidate: true, reason: "hidden" })).answer.epoch, EPN(1));
   // (a second isolate's first use: the column is there, nothing to add)
   AS.resetPrLedgerSchema();
-  assert.equal((await post(t, { probe: true })).answer.epoch, 1);
+  assert.equal((await post(t, { probe: true })).answer.epoch, EPN(1));
 });
 
 // --- c11: the receiver's fixes for the Codex + Neon review of the ledger pair (Julian, 19 Dec 2026, 20:12Z) -------------
@@ -297,25 +301,25 @@ test("c11 P1-2: main rewound (main_invalidate, then the full load of the older t
   // main rolled back to OLD, observed after the record: the index invalidated, and the ledger with it
   const at = T("11:45");
   assert.equal(await store.mainInvalidate({ commit: ENV, gen: 3, main: OLD, observedAt: at }, NOW), "ok");
-  assert.deepEqual(headOf(t), { seeded: 0, epoch: 1, next_part: null, invalid_reason: "main-rewind" });
+  assert.deepEqual(headOf(t), { seeded: 0, epoch: EPN(1), next_part: null, invalid_reason: "main-rewind" });
   // (a retry of the same invalidate: "ok", the ledger not reset again; a refused one, an older observation: nothing)
   assert.equal(await store.mainInvalidate({ commit: ENV, gen: 3, main: OLD, observedAt: at }, NOW), "ok");
   assert.equal(await store.mainInvalidate({ commit: ENV, gen: 3, main: OLD, observedAt: T("11:43") }, NOW), "base_mismatch");
-  assert.equal(headOf(t).epoch, 1, "one reset per invalidation");
+  assert.equal(headOf(t).epoch, EPN(1), "one reset per invalidation");
   // the older tip loaded in full (a lacks: the merge is gone with the rewind)
   assert.equal(await store.mainSync(mainLoad(OLD, "sync-rewind-1", at, [{ path: STMT, blob: STMT_BLOB, normLen: null, addedAt: null }]), NOW), "ok");
-  assert.deepEqual(headOf(t), { seeded: 0, epoch: 2, next_part: null, invalid_reason: "main-reload" });
+  assert.deepEqual(headOf(t), { seeded: 0, epoch: EPN(2), next_part: null, invalid_reason: "main-reload" });
   assert.equal(await read(t), "UNKNOWN", "main usable again, a free on main: the retired row must not read free (it did before c11)");
   // (the full load retried: "ok", nothing reset again)
   assert.equal(await store.mainSync(mainLoad(OLD, "sync-rewind-1", at, [{ path: STMT, blob: STMT_BLOB, normLen: null, addedAt: null }]), NOW), "ok");
-  assert.equal(headOf(t).epoch, 2);
+  assert.equal(headOf(t).epoch, EPN(2));
   // the sender: anything prepared before is stale (a delta of epoch 0, a seed of epoch 1); a seed of the new epoch, read
   // against this main (the PR's merged row, its merge not on it), makes the ledger readable again
   assert.deepEqual(await post(t, { ...chunk(2, 0, 1, false, T("11:44"), [], 1), epoch: 0 }), { status: 409, error: "stale_epoch" });
-  assert.deepEqual(await post(t, { ...chunk(3, 0, 1, true, T("11:44"), []), epoch: 1 }), { status: 409, error: "stale_epoch" });
+  assert.deepEqual(await post(t, { ...chunk(3, 0, 1, true, T("11:44"), []), epoch: EPN(1) }), { status: 409, error: "stale_epoch" });
   const p = (await post(t, { probe: true })).answer;
-  assert.deepEqual([p.seeded, p.epoch, p.mainSha], [false, 2, OLD]);
-  assert.equal((await post(t, { ...chunk(3, 0, 1, true, T("11:44"), [{ ...R, merged: true, blob: B }]), epoch: 2 })).status, 200);
+  assert.deepEqual([p.seeded, p.epoch, p.mainSha], [false, EPN(2), OLD]);
+  assert.equal((await post(t, { ...chunk(3, 0, 1, true, T("11:44"), [{ ...R, merged: true, blob: B }]), epoch: EPN(2) })).status, 200);
   assert.equal(await read(t), "filing");
 });
 
@@ -325,13 +329,13 @@ test("c11 P1-2: every full load resets the ledger in its own transaction; a refu
   // (no ledger table yet: the full load creates the head, unseeded, epoch 1: a first seed read before it is refused)
   assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'pr_ledger_c9_head'").get().n, 0);
   assert.equal(await store.mainSync({ ...mainLoad(OLD, "sync-full-01", T("11:45"), []), expect: ENV }, NOW), "ok");
-  assert.deepEqual(headOf(t), { seeded: 0, epoch: 1, next_part: null, invalid_reason: "main-reload" });
+  assert.deepEqual(headOf(t), { seeded: 0, epoch: EPN(1), next_part: null, invalid_reason: "main-reload" });
   assert.deepEqual(await post(t, { ...chunk(1, 0, 1, true, T("11:44"), [R]), epoch: 0 }), { status: 409, error: "stale_epoch" });
-  assert.equal((await post(t, { ...chunk(1, 0, 1, true, T("11:44"), [R]), epoch: 1 })).status, 200);
+  assert.equal((await post(t, { ...chunk(1, 0, 1, true, T("11:44"), [R]), epoch: EPN(1) })).status, 200);
   assert.equal(await read(t), "filing");
   // a full load that does not apply (an older observation than the record's): base_mismatch, the ledger untouched
   assert.equal(await store.mainSync({ ...mainLoad(ENV, "sync-full-02", T("11:30"), []), expect: OLD }, NOW), "base_mismatch");
-  assert.deepEqual(headOf(t), { seeded: 1, epoch: 1, next_part: null, invalid_reason: "main-reload" });
+  assert.deepEqual(headOf(t), { seeded: 1, epoch: EPN(1), next_part: null, invalid_reason: "main-reload" });
   assert.equal(await read(t), "filing");
   // a delta (not a full load; here one that keeps OLD and adds a file): the ledger untouched
   assert.equal(await store.mainSync({ ...mainLoad(OLD, "sync-delta-1", T("11:45"), [{ path: "statements/s2.lean", blob: B, normLen: null, addedAt: null }]),
@@ -339,12 +343,12 @@ test("c11 P1-2: every full load resets the ledger in its own transaction; a refu
   assert.equal(headOf(t).seeded, 1);
   // a full load while a seed is in flight (part 0 of 2 staged): that seed is dead (staged rows dropped, its last part
   // stale_epoch), the ledger unknown
-  assert.equal((await post(t, { ...chunk(2, 0, 2, true, null, [{ ...R, path: "proofs/z.lean" }]), epoch: 1 })).status, 200);
+  assert.equal((await post(t, { ...chunk(2, 0, 2, true, null, [{ ...R, path: "proofs/z.lean" }]), epoch: EPN(1) })).status, 200);
   assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_stage").get().n, 1);
   assert.equal(await store.mainSync({ ...mainLoad(OLD, "sync-full-03", T("11:45"), []), expect: OLD }, NOW), "ok");
-  assert.deepEqual(headOf(t), { seeded: 0, epoch: 2, next_part: null, invalid_reason: "main-reload" });
+  assert.deepEqual(headOf(t), { seeded: 0, epoch: EPN(2), next_part: null, invalid_reason: "main-reload" });
   assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_stage").get().n, 0, "the seed in flight: its staged rows dropped");
-  assert.deepEqual(await post(t, { ...chunk(2, 1, 2, true, T("11:44"), []), epoch: 1 }), { status: 409, error: "stale_epoch" });
+  assert.deepEqual(await post(t, { ...chunk(2, 1, 2, true, T("11:44"), []), epoch: EPN(1) }), { status: 409, error: "stale_epoch" });
   assert.equal(await read(t), "UNKNOWN");
 });
 
