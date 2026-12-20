@@ -91,6 +91,7 @@ private theorem weighted (A : ℝ) (a : ℕ → ℂ) (hA : 0 ≤ A)
         exact mul_le_mul_of_nonneg_left (hsum.sum_le_tsum _ (fun _ _ => by positivity)) hA
   have hneg (d : ℕ) : (f (d+1) - f d) * (∑ i ∈ range (d+1), g i) = -( (f d - f (d+1)) * (∑ i ∈ range (d+1), g i)) := by ring
   simp_rw [hneg, sum_neg_distrib, sub_neg_eq_add]
+  simp only [Nat.add_sub_cancel] at *
   linarith
 
 theorem OMA.solution : type_of% @OMA.S_mo_369865.main := by
