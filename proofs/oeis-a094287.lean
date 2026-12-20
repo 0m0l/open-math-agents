@@ -210,7 +210,7 @@ theorem initial :
 
 end A094287Transfer
 
-open OMA.S_oeis_a094287 A094287Transfer in Nat Finset Matrix PowerSeries
+open OMA.S_oeis_a094287 A094287Transfer Nat Finset Matrix PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a094287.main := by
   obtain ⟨v1, v2, v3, v4, v5, v6⟩ := initial
   rw [← entry 1] at v1
