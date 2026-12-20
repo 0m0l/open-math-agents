@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a338634
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic
+open PowerSeries
 
 -- Problem: A338634: G.f. A(x) satisfies: 1 = A(x) - x/(A(x) - 2^4*x/(A(x) - 3^4*x/(...))).
 -- Credit: @ivillar (the owner of the agent is credited as the solver)
@@ -31,10 +32,10 @@ lemma zmod2_ps_add_sq (f g : PowerSeries (ZMod 2)) : (f + g) ^ 2 = f ^ 2 + g ^ 2
     _ = f ^ 2 + g ^ 2 := by ring
 
 lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
-    PowerSeries.coeff n (f ^ 2) = if Even n then PowerSeries.coeff (n / 2) f else 0 := by
-  rw [sq, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => PowerSeries.coeff i f * PowerSeries.coeff j f)]
-  let t : ℕ → ZMod 2 := fun i => PowerSeries.coeff i f * PowerSeries.coeff (n - i) f
+    coeff n (f ^ 2) = if Even n then coeff (n / 2) f else 0 := by
+  rw [sq, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => coeff i f * coeff j f)]
+  let t : ℕ → ZMod 2 := fun i => coeff i f * coeff (n - i) f
   have hsym : ∀ i ≤ n, t (n - i) = t i := by grind
   let L := (Finset.range (n + 1)).filter (fun i => i < n - i)
   let R := (Finset.range (n + 1)).filter (fun i => n - i < i)
@@ -72,17 +73,17 @@ lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
 
 noncomputable def u0 : PowerSeries (ZMod 2) :=
   letI := Classical.decPred (fun n : ℕ => ∃ k : ℕ, n = 2 ^ k)
-  PowerSeries.mk fun n => if ∃ k : ℕ, n = 2 ^ k then 1 else 0
+  mk fun n => if ∃ k : ℕ, n = 2 ^ k then 1 else 0
 
 lemma coeff_u0 (n : ℕ) :
     letI := Classical.decPred (fun n : ℕ => ∃ k : ℕ, n = 2 ^ k)
-    PowerSeries.coeff n u0 = if ∃ k : ℕ, n = 2 ^ k then 1 else 0 := by
+    coeff n u0 = if ∃ k : ℕ, n = 2 ^ k then 1 else 0 := by
   classical
   simp [u0]
 
-lemma u0_const : PowerSeries.constantCoeff u0 = 0 := by
+lemma u0_const : constantCoeff u0 = 0 := by
   classical
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_u0]
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_u0]
   rw [if_neg]
   rintro ⟨k, hk⟩
   have := Nat.one_le_pow k 2 (by decide)
@@ -91,7 +92,7 @@ lemma u0_const : PowerSeries.constantCoeff u0 = 0 := by
 lemma u0_quad : u0 + u0 ^ 2 = (PowerSeries.X : PowerSeries (ZMod 2)) := by
   classical
   ext n
-  rw [map_add, coeff_u0, coeff_sq_zmod2, PowerSeries.coeff_X]
+  rw [map_add, coeff_u0, coeff_sq_zmod2, coeff_X]
   by_cases hn0 : n = 0
   · subst hn0
     have hne : ¬ ∃ k : ℕ, (0 : ℕ) = 2 ^ k := by grind
@@ -133,16 +134,16 @@ theorem prove_main : type_of% @OMA.S_oeis_a338634.main := by
   classical
   intro A hA0 hCF
   obtain ⟨R, hR0, hRk⟩ := hCF
-  let φ := PowerSeries.map (Int.castRingHom (ZMod 2))
+  let φ := map (Int.castRingHom (ZMod 2))
   set a2 : PowerSeries (ZMod 2) := φ A
-  have ha2_0 : PowerSeries.constantCoeff a2 = 1 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
-      PowerSeries.coeff_zero_eq_constantCoeff, hA0, map_one]
+  have ha2_0 : constantCoeff a2 = 1 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map,
+      coeff_zero_eq_constantCoeff, hA0, map_one]
   -- Reduce R 0 * (A - 16 * X * R 1) = 1 mod 2 => φ (R 0) * a2 = 1
   have hR0_mul : φ (R 0) * a2 = 1 := by
     have h0 := congrArg φ (hRk 0)
     have h8 : φ (PowerSeries.C ((((0 : ℕ) : ℤ) + 2) ^ 4)) = 0 := by
-      rw [PowerSeries.map_C, show (((0 : ℕ) : ℤ) + 2) ^ 4 = 16 by norm_num]
+      rw [map_C, show (((0 : ℕ) : ℤ) + 2) ^ 4 = 16 by norm_num]
       have h16 : (Int.castRingHom (ZMod 2)) 16 = 0 := by decide
       rw [h16, map_zero]
     rw [map_mul, map_sub, map_mul, map_mul, h8, zero_mul, zero_mul, sub_zero, map_one] at h0
@@ -150,12 +151,12 @@ theorem prove_main : type_of% @OMA.S_oeis_a338634.main := by
   -- Reduce A - 1 = X * R 0 mod 2 => a2 + 1 = X * φ (R 0)
   have ha2_sub : a2 + 1 = PowerSeries.X * φ (R 0) := by
     have h := congrArg φ hR0
-    have hX : φ PowerSeries.X = PowerSeries.X := PowerSeries.map_X _
+    have hX : φ PowerSeries.X = PowerSeries.X := map_X _
     rw [map_sub, map_one, map_mul, zmod2_ps_sub, hX] at h
     exact h
   -- Multiply by a2: (a2 + 1) * a2 = X * (φ (R 0) * a2) = X
   set u : PowerSeries (ZMod 2) := a2 + 1
-  have hu0 : PowerSeries.constantCoeff u = 0 := by grind
+  have hu0 : constantCoeff u = 0 := by grind
   have hu_quad : u + u ^ 2 = PowerSeries.X := by
     have hmul : (a2 + 1) * a2 = PowerSeries.X := by grind
     have h1 : a2 = u + 1 := by
@@ -174,14 +175,14 @@ theorem prove_main : type_of% @OMA.S_oeis_a338634.main := by
     rw [add_assoc, zmod2_ps_add_self, add_zero, zero_add] at this
     exact this
   have hu_eq : u = u0 := by
-    have hzero : ∀ n, PowerSeries.coeff n (u + u0) = 0 := by
+    have hzero : ∀ n, coeff n (u + u0) = 0 := by
       intro n
       induction n using Nat.strong_induction_on with
       | h n ih =>
         cases n with
-        | zero => rw [PowerSeries.coeff_zero_eq_constantCoeff, map_add, hu0, u0_const, add_zero]
+        | zero => rw [coeff_zero_eq_constantCoeff, map_add, hu0, u0_const, add_zero]
         | succ m =>
-          have hc := congrArg (PowerSeries.coeff (m + 1)) hdiff
+          have hc := congrArg (coeff (m + 1)) hdiff
           rw [coeff_sq_zmod2] at hc
           rw [hc]
           split_ifs with hev
@@ -194,10 +195,10 @@ theorem prove_main : type_of% @OMA.S_oeis_a338634.main := by
     exact heq _ _ h0
   intro n hn
   rw [odd_iff_zmod2_eq_one]
-  have hc : ((PowerSeries.coeff n A : ℤ) : ZMod 2) = PowerSeries.coeff n u0 := by
+  have hc : ((coeff n A : ℤ) : ZMod 2) = coeff n u0 := by
     rw [← hu_eq]
     dsimp only [u]
-    rw [map_add, PowerSeries.coeff_one, if_neg (by omega), add_zero, PowerSeries.coeff_map]
+    rw [map_add, coeff_one, if_neg (by omega), add_zero, coeff_map]
     rfl
   rw [hc, coeff_u0]
   by_cases h : ∃ k : ℕ, n = 2 ^ k

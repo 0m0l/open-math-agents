@@ -20,8 +20,8 @@ def h : ℕ → ℚ
 
 open PowerSeries
 abbrev PS := PowerSeries ℚ
-noncomputable def cSeries : PS := PowerSeries.mk c
-noncomputable def hSeries : PS := PowerSeries.mk h
+noncomputable def cSeries : PS := mk c
+noncomputable def hSeries : PS := mk h
 noncomputable def t : PS := X-15*X^2+64*X^3
 noncomputable def G : PS := 1-48*t
 noncomputable def delta : PS := X^4*(1-16*X)^3*(3-64*X)^2
@@ -150,16 +150,16 @@ end OMA.A318245
 namespace OMA.A318245
 open PowerSeries
 
-private noncomputable abbrev liftInt := PowerSeries.map (Int.castRingHom ℚ)
+private noncomputable abbrev liftInt := map (Int.castRingHom ℚ)
 
 private def ThreeSeries (f : PS) := ∃ b : PowerSeries ℤ, f = 1 + C (3:ℚ)*liftInt b
 
 private theorem threeSeries_mk (f : ℕ → ℚ) (hf : f 0=1)
-    (positive : ∀ n : ℕ, 0<n → ∃ z : ℤ, f n=3*z) : ThreeSeries (PowerSeries.mk f) := by
+    (positive : ∀ n : ℕ, 0<n → ∃ z : ℤ, f n=3*z) : ThreeSeries (mk f) := by
   classical
-  let b := PowerSeries.mk (fun n => if h : 0<n then (positive n h).choose else (0:ℤ))
-  refine ⟨b,PowerSeries.ext fun n => ?_⟩
-  rw [PowerSeries.coeff_mk,map_add,coeff_C_mul,coeff_map]
+  let b := mk (fun n => if h : 0<n then (positive n h).choose else (0:ℤ))
+  refine ⟨b,ext fun n => ?_⟩
+  rw [coeff_mk,map_add,coeff_C_mul,coeff_map]
   by_cases h : 0<n
   · simpa [b,h,coeff_one, h.ne'] using (positive n h).choose_spec
   · obtain rfl : n=0 := by omega
@@ -176,7 +176,7 @@ private theorem ThreeSeries.mul {f g : PS} (hf : ThreeSeries f) (hg : ThreeSerie
   obtain ⟨a,rfl⟩ := hf
   obtain ⟨b,rfl⟩ := hg
   refine ⟨a+b+C (3:ℤ)*a*b,?_⟩
-  simp only [map_add,map_mul,PowerSeries.map_C]
+  simp only [map_add,map_mul,map_C]
   change (1+C (3:ℚ)*liftInt a)*(1+C (3:ℚ)*liftInt b)=
     1+C (3:ℚ)*(liftInt a+liftInt b+C (3:ℚ)*liftInt a*liftInt b)
   ring
@@ -188,8 +188,8 @@ private theorem ThreeSeries.substitute {f : PS} (hf : ThreeSeries f) (a : PowerS
   have ha := HasSubst.of_constantCoeff_zero' h0
   have hb : HasSubst (liftInt a) := HasSubst.of_constantCoeff_zero' (by
     rw [←coeff_zero_eq_constantCoeff_apply,coeff_map,coeff_zero_eq_constantCoeff_apply,h0,map_zero])
-  have hm : liftInt (b.subst a) = (liftInt b).subst (liftInt a) := PowerSeries.map_subst ha _
-  rw [hm,← PowerSeries.coe_substAlgHom hb,map_add,map_mul,map_one]
+  have hm : liftInt (b.subst a) = (liftInt b).subst (liftInt a) := map_subst ha _
+  rw [hm,← coe_substAlgHom hb,map_add,map_mul,map_one]
   congr 2
   norm_num only [map_ofNat]
 
@@ -201,11 +201,11 @@ theorem candidate_multiple (n : ℕ) (hn : 0<n) : ∃ k : ℤ, coeff n candidate
   have ti0 : constantCoeff ti=0 := by simp [ti]
   have gi0 : constantCoeff gi=1 := by simp [gi,ti0]
   have zi0 : constantCoeff zi=0 := by simp [zi,di]
-  have hti : liftInt ti=t := by simp only [ti,t,map_add,map_sub,map_mul,map_pow,map_ofNat,PowerSeries.map_X]
+  have hti : liftInt ti=t := by simp only [ti,t,map_add,map_sub,map_mul,map_pow,map_ofNat,map_X]
   have hgi : liftInt gi=G := by simp only [gi,G,map_sub,map_mul,map_one,map_ofNat,hti]
-  have hdi : liftInt di=delta := by simp only [di,delta,map_mul,map_sub,map_pow,map_one,map_ofNat,PowerSeries.map_X]
-  have iq : G*G.invOfUnit 1=1 := PowerSeries.mul_invOfUnit _ _ (by simp [G,t])
-  have iz := congrArg liftInt (PowerSeries.invOfUnit_mul gi 1 (by simpa using gi0))
+  have hdi : liftInt di=delta := by simp only [di,delta,map_mul,map_sub,map_pow,map_one,map_ofNat,map_X]
+  have iq : G*G.invOfUnit 1=1 := mul_invOfUnit _ _ (by simp [G,t])
+  have iz := congrArg liftInt (invOfUnit_mul gi 1 (by simpa using gi0))
   rw [map_mul,hgi,map_one] at iz
   have hi : liftInt (gi.invOfUnit 1)=G.invOfUnit 1 := left_inv_eq_right_inv iz iq
   have hzi : liftInt zi=z := by simp [zi,z,hdi,hi]
@@ -223,20 +223,20 @@ open PowerSeries
 noncomputable def W : PS := X*(3-112*X+1024*X^2)
 noncomputable def b : PS := 3-224*X+3072*X^2
 noncomputable def k : PS := 960*X-36
-noncomputable def U : PS := G*(PowerSeries.derivative ℚ) delta-3*(PowerSeries.derivative ℚ) G*delta
-noncomputable def V : PS := G*(PowerSeries.derivative ℚ) U-4*(PowerSeries.derivative ℚ) G*U
-noncomputable def E : PS := W*(5*((PowerSeries.derivative ℚ) G)^2-4*G*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) G))-4*b*G*(PowerSeries.derivative ℚ) G+16*k*G^2
+noncomputable def U : PS := G*(derivative ℚ) delta-3*(derivative ℚ) G*delta
+noncomputable def V : PS := G*(derivative ℚ) U-4*(derivative ℚ) G*U
+noncomputable def E : PS := W*(5*((derivative ℚ) G)^2-4*G*(derivative ℚ) ((derivative ℚ) G))-4*b*G*(derivative ℚ) G+16*k*G^2
 
 private theorem derivative_number (n : ℕ) [n.AtLeastTwo] :
-    (PowerSeries.derivative ℚ) (OfNat.ofNat n : PS) = 0 := by
-  simpa only [Nat.cast_ofNat] using (Derivation.map_natCast (PowerSeries.derivative ℚ) (OfNat.ofNat n : ℕ))
+    (derivative ℚ) (OfNat.ofNat n : PS) = 0 := by
+  simpa only [Nat.cast_ofNat] using (Derivation.map_natCast (derivative ℚ) (OfNat.ofNat n : ℕ))
 
-private theorem G_deriv_poly : (PowerSeries.derivative ℚ) G = -48+1440*X-9216*X^2 := by
+private theorem G_deriv_poly : (derivative ℚ) G = -48+1440*X-9216*X^2 := by
   simp [G,t,Derivation.leibniz,smul_eq_mul,nsmul_eq_mul]
   simp only [derivative_number 48, derivative_number 15, derivative_number 64]
   ring
 
-private theorem G_deriv2_poly : (PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) G) = 1440-18432*X := by
+private theorem G_deriv2_poly : (derivative ℚ) ((derivative ℚ) G) = 1440-18432*X := by
   rw [G_deriv_poly]
   simp [Derivation.leibniz,smul_eq_mul,nsmul_eq_mul]
   simp only [derivative_number 48, derivative_number 1440, derivative_number 9216]
@@ -259,7 +259,7 @@ theorem pullback_polynomial_one :
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 8192 in
 theorem pullback_polynomial_two :
-    60*(16*W*G^3*V-8*W*G^3*(PowerSeries.derivative ℚ) G*U+16*b*G^4*U)+E*G^3*(G^3-2592*delta)=0 := by
+    60*(16*W*G^3*V-8*W*G^3*(derivative ℚ) G*U+16*b*G^4*U)+E*G^3*(G^3-2592*delta)=0 := by
   rw [V,E,G_deriv2_poly,G_deriv_poly,U_poly]
   unfold W b k G t delta
   simp [Derivation.leibniz,smul_eq_mul,nsmul_eq_mul]
@@ -282,10 +282,10 @@ private lemma moncoeff (j k : ℕ) (w : ℚ) (y : PS) :
     coeff j (C w * X^k * y) = w * (if k ≤ j then coeff (j-k) y else 0) := by
   rw [mul_assoc,coeff_C_mul,coeff_X_pow_mul']
 
-private lemma c_ode : X*(1-1728*X)*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) cSeries)+(1-2592*X)*(PowerSeries.derivative ℚ) cSeries-60*cSeries=0 := by
-  have e : X*(1-1728*X)*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) cSeries)+(1-2592*X)*(PowerSeries.derivative ℚ) cSeries-60*cSeries =
-      C 1 * X^1 * (PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) cSeries) - C 1728 * X^2 * (PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) cSeries) +
-      C 1 * X^0 * (PowerSeries.derivative ℚ) cSeries - C 2592 * X^1 * (PowerSeries.derivative ℚ) cSeries - C 60 * X^0 * cSeries := by
+private lemma c_ode : X*(1-1728*X)*(derivative ℚ) ((derivative ℚ) cSeries)+(1-2592*X)*(derivative ℚ) cSeries-60*cSeries=0 := by
+  have e : X*(1-1728*X)*(derivative ℚ) ((derivative ℚ) cSeries)+(1-2592*X)*(derivative ℚ) cSeries-60*cSeries =
+      C 1 * X^1 * (derivative ℚ) ((derivative ℚ) cSeries) - C 1728 * X^2 * (derivative ℚ) ((derivative ℚ) cSeries) +
+      C 1 * X^0 * (derivative ℚ) cSeries - C 2592 * X^1 * (derivative ℚ) cSeries - C 60 * X^0 * cSeries := by
     simp only [map_one,map_ofNat]
     ring
   rw [e]
@@ -301,9 +301,9 @@ private lemma c_ode : X*(1-1728*X)*(PowerSeries.derivative ℚ) ((PowerSeries.de
       simp [coeff_derivative,cSeries,coeff_mk] at recurrence ⊢
       linear_combination recurrence
 
-private lemma h_ode : (1-48*X)*(PowerSeries.derivative ℚ) hSeries=12*hSeries := by
-  have e : (1-48*X)*(PowerSeries.derivative ℚ) hSeries-12*hSeries =
-      C 1*X^0*(PowerSeries.derivative ℚ) hSeries-C 48*X^1*(PowerSeries.derivative ℚ) hSeries-C 12*X^0*hSeries := by simp only [map_one,map_ofNat]; ring
+private lemma h_ode : (1-48*X)*(derivative ℚ) hSeries=12*hSeries := by
+  have e : (1-48*X)*(derivative ℚ) hSeries-12*hSeries =
+      C 1*X^0*(derivative ℚ) hSeries-C 48*X^1*(derivative ℚ) hSeries-C 12*X^0*hSeries := by simp only [map_one,map_ofNat]; ring
   apply sub_eq_zero.mp
   rw [e]
   ext n
@@ -322,15 +322,15 @@ open PowerSeries
 
 private noncomputable def pref : PS := hSeries.subst t
 private noncomputable def F0 : PS := cSeries.subst z
-private noncomputable def F1 : PS := ((PowerSeries.derivative ℚ) cSeries).subst z
-private noncomputable def F2 : PS := ((PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) cSeries)).subst z
+private noncomputable def F1 : PS := ((derivative ℚ) cSeries).subst z
+private noncomputable def F2 : PS := ((derivative ℚ) ((derivative ℚ) cSeries)).subst z
 
 private theorem subst_t : HasSubst t := by
-  change IsNilpotent (PowerSeries.constantCoeff t)
+  change IsNilpotent (constantCoeff t)
   simp [t]
 
 private theorem subst_z : HasSubst z := by
-  change IsNilpotent (PowerSeries.constantCoeff z)
+  change IsNilpotent (constantCoeff z)
   simp [z,delta]
 
 private lemma gd : G^3*z=delta := by
@@ -339,33 +339,33 @@ private lemma gd : G^3*z=delta := by
     _ = delta*(G*G.invOfUnit 1)^3 := by unfold z; ring
     _ = _ := by rw [inv]; ring
 
-private lemma zu : G^4*(PowerSeries.derivative ℚ) z=U := by
-  have eq := congrArg (PowerSeries.derivative ℚ) gd
+private lemma zu : G^4*(derivative ℚ) z=U := by
+  have eq := congrArg (derivative ℚ) gd
   simp only [Derivation.leibniz,smul_eq_mul,derivative_pow] at eq
   unfold U
-  linear_combination G*eq-3*((PowerSeries.derivative ℚ) G)*gd
+  linear_combination G*eq-3*((derivative ℚ) G)*gd
 
-private lemma zv : G^5*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) z)=V := by
-  have eq := congrArg (PowerSeries.derivative ℚ) zu
+private lemma zv : G^5*(derivative ℚ) ((derivative ℚ) z)=V := by
+  have eq := congrArg (derivative ℚ) zu
   simp only [Derivation.leibniz,smul_eq_mul,derivative_pow] at eq
   unfold V
-  linear_combination G*eq-4*((PowerSeries.derivative ℚ) G)*zu
+  linear_combination G*eq-4*((derivative ℚ) G)*zu
 
-private theorem pref_one : 4*G*(PowerSeries.derivative ℚ) pref = -((PowerSeries.derivative ℚ) G)*pref := by
+private theorem pref_one : 4*G*(derivative ℚ) pref = -((derivative ℚ) G)*pref := by
   have eq := congrArg (substAlgHom (R := ℚ) subst_t) h_ode
   simp only [map_mul,map_sub,map_one,map_ofNat,substAlgHom_X,coe_substAlgHom] at eq
-  have dG : (PowerSeries.derivative ℚ) G = -(48*(PowerSeries.derivative ℚ) t) := by
+  have dG : (derivative ℚ) G = -(48*(derivative ℚ) t) := by
     unfold G
     simp [Derivation.leibniz,smul_eq_mul,derivative_number 48]
-  change 4*G*(PowerSeries.derivative ℚ) (hSeries.subst t)=-((PowerSeries.derivative ℚ) G)*hSeries.subst t
+  change 4*G*(derivative ℚ) (hSeries.subst t)=-((derivative ℚ) G)*hSeries.subst t
   rw [derivative_subst subst_t,dG]
   unfold G
-  linear_combination 4*((PowerSeries.derivative ℚ) t)*eq
+  linear_combination 4*((derivative ℚ) t)*eq
 
-private theorem pref_two : 16*G^2 * (PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) pref) = (5*((PowerSeries.derivative ℚ) G)^2-4*G*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) G))*pref := by
-  have eq := congrArg (PowerSeries.derivative ℚ) pref_one
+private theorem pref_two : 16*G^2 * (derivative ℚ) ((derivative ℚ) pref) = (5*((derivative ℚ) G)^2-4*G*(derivative ℚ) ((derivative ℚ) G))*pref := by
+  have eq := congrArg (derivative ℚ) pref_one
   simp [Derivation.leibniz,smul_eq_mul,derivative_number 4] at eq
-  linear_combination 4*G*eq - 5*((PowerSeries.derivative ℚ) G)*pref_one
+  linear_combination 4*G*eq - 5*((derivative ℚ) G)*pref_one
 
 private theorem transformed_hypergeom :
     delta*(G^3-1728*delta)*F2+G^3*(G^3-2592*delta)*F1-60*G^6*F0=0 := by
@@ -375,45 +375,45 @@ private theorem transformed_hypergeom :
   unfold F0 F1 F2
   linear_combination G^6*eq
 
-private lemma deriv_candidate : (PowerSeries.derivative ℚ) candidate=(PowerSeries.derivative ℚ) pref*F0+pref*F1*(PowerSeries.derivative ℚ) z := by
-  change (PowerSeries.derivative ℚ) (pref*F0)=_
+private lemma deriv_candidate : (derivative ℚ) candidate=(derivative ℚ) pref*F0+pref*F1*(derivative ℚ) z := by
+  change (derivative ℚ) (pref*F0)=_
   rw [Derivation.leibniz]
-  change pref*(PowerSeries.derivative ℚ) (cSeries.subst z)+F0*(PowerSeries.derivative ℚ) pref=_
+  change pref*(derivative ℚ) (cSeries.subst z)+F0*(derivative ℚ) pref=_
   rw [derivative_subst subst_z]
   unfold F1
   ring
 
 private lemma deriv_two_candidate :
-    (PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) candidate)=(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) pref)*F0+(2*(PowerSeries.derivative ℚ) pref*(PowerSeries.derivative ℚ) z+pref*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) z))*F1+pref*((PowerSeries.derivative ℚ) z)^2*F2 := by
+    (derivative ℚ) ((derivative ℚ) candidate)=(derivative ℚ) ((derivative ℚ) pref)*F0+(2*(derivative ℚ) pref*(derivative ℚ) z+pref*(derivative ℚ) ((derivative ℚ) z))*F1+pref*((derivative ℚ) z)^2*F2 := by
   rw [deriv_candidate]
-  have df0 : (PowerSeries.derivative ℚ) F0=F1*(PowerSeries.derivative ℚ) z := derivative_subst subst_z
-  have df1 : (PowerSeries.derivative ℚ) F1=F2*(PowerSeries.derivative ℚ) z := derivative_subst subst_z
+  have df0 : (derivative ℚ) F0=F1*(derivative ℚ) z := derivative_subst subst_z
+  have df1 : (derivative ℚ) F1=F2*(derivative ℚ) z := derivative_subst subst_z
   simp only [map_add,Derivation.leibniz,smul_eq_mul,df0,df1]
   ring
 
 private lemma cleared :
-    16*G^8*(W*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) candidate)+b*(PowerSeries.derivative ℚ) candidate+k*candidate) =
-      pref*(G^6*E*F0+(16*W*G^3*V-8*W*G^3*(PowerSeries.derivative ℚ) G*U+16*b*G^4*U)*F1+16*W*U^2*F2) := by
+    16*G^8*(W*(derivative ℚ) ((derivative ℚ) candidate)+b*(derivative ℚ) candidate+k*candidate) =
+      pref*(G^6*E*F0+(16*W*G^3*V-8*W*G^3*(derivative ℚ) G*U+16*b*G^4*U)*F1+16*W*U^2*F2) := by
   rw [deriv_two_candidate,deriv_candidate]
-  change 16*G^8*(W*((PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) pref)*F0+(2*(PowerSeries.derivative ℚ) pref*(PowerSeries.derivative ℚ) z+pref*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) z))*F1+pref*((PowerSeries.derivative ℚ) z)^2*F2)+
-    b*((PowerSeries.derivative ℚ) pref*F0+pref*F1*(PowerSeries.derivative ℚ) z)+k*(pref*F0))=_
+  change 16*G^8*(W*((derivative ℚ) ((derivative ℚ) pref)*F0+(2*(derivative ℚ) pref*(derivative ℚ) z+pref*(derivative ℚ) ((derivative ℚ) z))*F1+pref*((derivative ℚ) z)^2*F2)+
+    b*((derivative ℚ) pref*F0+pref*F1*(derivative ℚ) z)+k*(pref*F0))=_
   calc
-    _ = W*G^6*(16*G^2*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) pref))*F0+
-        8*W*G^3*(4*G*(PowerSeries.derivative ℚ) pref)*(G^4*(PowerSeries.derivative ℚ) z)*F1+16*W*G^3*pref*(G^5*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) z))*F1+
-        16*W*pref*(G^4*(PowerSeries.derivative ℚ) z)^2*F2+4*b*G^7*(4*G*(PowerSeries.derivative ℚ) pref)*F0+
-        16*b*G^4*pref*(G^4*(PowerSeries.derivative ℚ) z)*F1+16*k*G^8*pref*F0 := by ring
+    _ = W*G^6*(16*G^2*(derivative ℚ) ((derivative ℚ) pref))*F0+
+        8*W*G^3*(4*G*(derivative ℚ) pref)*(G^4*(derivative ℚ) z)*F1+16*W*G^3*pref*(G^5*(derivative ℚ) ((derivative ℚ) z))*F1+
+        16*W*pref*(G^4*(derivative ℚ) z)^2*F2+4*b*G^7*(4*G*(derivative ℚ) pref)*F0+
+        16*b*G^4*pref*(G^4*(derivative ℚ) z)*F1+16*k*G^8*pref*F0 := by ring
     _ = _ := by rw [pref_two,pref_one,zu,zv]; unfold E; ring
 
 theorem candidate_ode :
-    X*(3-112*X+1024*X^2)*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) candidate)+(3-224*X+3072*X^2)*(PowerSeries.derivative ℚ) candidate+
+    X*(3-112*X+1024*X^2)*(derivative ℚ) ((derivative ℚ) candidate)+(3-224*X+3072*X^2)*(derivative ℚ) candidate+
       (960*X-36)*candidate=0 := by
-  change W*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) candidate)+b*(PowerSeries.derivative ℚ) candidate+k*candidate=0
+  change W*(derivative ℚ) ((derivative ℚ) candidate)+b*(derivative ℚ) candidate+k*candidate=0
   have gne : G≠0 := fun he => by
-    have z0 := congrArg PowerSeries.constantCoeff he
+    have z0 := congrArg constantCoeff he
     simp [G,t] at z0
   have nz_literal (n : ℕ) [n.AtLeastTwo] : (OfNat.ofNat n : PS) ≠ 0 := by
     intro he
-    have e := congrArg PowerSeries.constantCoeff he
+    have e := congrArg constantCoeff he
     simp only [map_ofNat, map_zero] at e
     exact (OfNat.ofNat_ne_zero n) e
   apply mul_left_cancel₀ (show (60:PS)*(16*G^8)≠0 by
@@ -448,13 +448,13 @@ open PowerSeries
 
 /-- The differential equation determines all coefficients from its constant term. -/
 theorem ode_coeff_unique (y : PS) (hy : constantCoeff y = 1)
-    (hode : X*(3-112*X+1024*X^2)*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) y) +
-      (3-224*X+3072*X^2)*(PowerSeries.derivative ℚ) y + (960*X-36)*y = 0) :
+    (hode : X*(3-112*X+1024*X^2)*(derivative ℚ) ((derivative ℚ) y) +
+      (3-224*X+3072*X^2)*(derivative ℚ) y + (960*X-36)*y = 0) :
     ∀ n, coeff n y = S_oeis_a318245.a n := by
   have polynomial_identity :
-      C (3:ℚ)*(X^1*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) y)) - C (112:ℚ)*(X^2*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) y)) +
-      C (1024:ℚ)*(X^3*(PowerSeries.derivative ℚ) ((PowerSeries.derivative ℚ) y)) + C (3:ℚ)*(PowerSeries.derivative ℚ) y -
-      C (224:ℚ)*(X^1*(PowerSeries.derivative ℚ) y) + C (3072:ℚ)*(X^2*(PowerSeries.derivative ℚ) y) +
+      C (3:ℚ)*(X^1*(derivative ℚ) ((derivative ℚ) y)) - C (112:ℚ)*(X^2*(derivative ℚ) ((derivative ℚ) y)) +
+      C (1024:ℚ)*(X^3*(derivative ℚ) ((derivative ℚ) y)) + C (3:ℚ)*(derivative ℚ) y -
+      C (224:ℚ)*(X^1*(derivative ℚ) y) + C (3072:ℚ)*(X^2*(derivative ℚ) y) +
       C (960:ℚ)*(X^1*y) - C (36:ℚ)*y = 0 := by
     simp only [map_ofNat]
     convert hode using 1
