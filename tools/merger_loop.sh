@@ -1347,6 +1347,8 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     fi
   fi
   if [[ -n $close_count ]]; then
+    # A close-only retry has no new check-proof verdict. Keep hz1's original comparison for this head.
+    local MERGER_HZ1_ON=0
     mkdir -p "$W/artifact" && printf '%s\n' "$close_pr" > "$W/artifact/pr.txt" &&
       printf '%s\n' "$why" > "$W/close-retry" || return 1
   elif [ -n "$GREEN_PR" ]; then
