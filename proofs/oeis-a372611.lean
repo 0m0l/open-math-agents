@@ -147,7 +147,7 @@ private lemma a372611_centralBinom_self_zmod (p : ℕ) [Fact p.Prime] :
   have h1 : 2 * p % p = 0 := Nat.mul_mod_left 2 p
   have h2 : 2 * p / p = 2 := Nat.mul_div_cancel 2 hp.pos
   have h3 : p % p = 0 := Nat.mod_self p
-  have h4 : p / p = 1 := div_self hp.pos
+  have h4 : p / p = 1 := Nat.div_self hp.pos
   rw [h1, h2, h3, h4] at h
   rw [centralBinom_eq_two_mul_choose, (ZMod.natCast_eq_natCast_iff _ _ _).mpr h]
   norm_num [choose]
@@ -176,7 +176,7 @@ private lemma a372611_key (p m : ℕ) [Fact p.Prime] (hpm : p = 2 * m + 1) :
           intro k hk
           have hk' : k < p := Finset.mem_range.mp hk
           have e1 : (2 : ZMod p) ^ (p - 1 - k) * 2 ^ k = 1 := by
-            rw [← pow_add, sub_add_cancel (by omega), h2]
+            rw [← pow_add, Nat.sub_add_cancel (by omega), h2]
           have e : (2 : ZMod p) ^ (p - 1 - k) * (-4) ^ k = (-2) ^ k := by
             calc (2 : ZMod p) ^ (p - 1 - k) * (-4) ^ k
                 = ((2 : ZMod p) ^ (p - 1 - k) * 2 ^ k) * (-2) ^ k := by
@@ -201,7 +201,7 @@ private lemma a372611_key (p m : ℕ) [Fact p.Prime] (hpm : p = 2 * m + 1) :
       _ = (-1) ^ m := by norm_num
   rw [ha, a372611_coeff_B]
   push_cast
-  rw [a372611_centralBinom_self_zmod p, sub_add_cancel hp.one_le, hsum]
+  rw [a372611_centralBinom_self_zmod p, Nat.sub_add_cancel hp.one_le, hsum]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a372611.main := by
   refine ⟨?_, ?_⟩
