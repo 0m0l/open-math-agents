@@ -242,6 +242,18 @@ OUT="$(LOCAL_PARENT=statements/s1.lean tools/oma.sh submit s1 2>&1)"; RC=$?
 check "submit: once its statement is queued, the id means the proof" '[ $RC -eq 0 ] && grep -q "proofs/s1.lean" .oma/batch/queue.tsv'
 check "submit: a proof whose statement waits in the batch is not told to wait" '[[ "$OUT" != *"Wait for"* ]] && [[ "$OUT" == *"(3 files)"* ]]'
 
+# A prerequisite near the front of an unconfirmed send must still be found with a large queue behind it.
+mv .oma/batch "$T/small-batch"; mkdir .oma/batch
+awk -F'\t' '$2 == "statements/s1.lean"' "$T/small-batch/queue.tsv" > .oma/batch/sending.tsv
+awk -v at="$(date +%s)" -v b="$A_BLOB" 'BEGIN {
+  for (i=1; i<=20000; i++) printf "%s\tproofs/queued-%d.lean\t%s\tqueued-%d\tnone\n", at, i, b, i
+}' > .oma/batch/queue.tsv
+lease s1
+OUT="$(OMA_BATCH_MAX=30000 LOCAL_PARENT=statements/s1.lean tools/oma.sh submit s1 2>&1)"; RC=$?
+check "submit: finds an early prerequisite across a large pending batch" \
+  '[[ $RC == 0 && -f .oma/leases/s1 ]] && grep -qF "proofs/s1.lean" .oma/batch/queue.tsv'
+rm -rf .oma/batch; mv "$T/small-batch" .oma/batch
+
 # 3. A proof whose statement is neither on main nor in the batch still waits, as before.
 echo 'theorem o : True := trivial' > proofs/p-o.lean; lease p-o
 OUT="$(LOCAL_PARENT=statements/elsewhere.lean tools/oma.sh submit p-o 2>&1)"; RC=$?
@@ -425,6 +437,8 @@ rm -f statements/s4.lean
 lease p-b
 OUT="$(tools/oma.sh submit p-b 2>&1)"; RC=$?
 check "submit: the same file already sent is not queued again" '[ $RC -eq 0 ] && [[ "$OUT" == *"was sent in https://github.com/lefttosolve2/open-math-agents/pull/78 less than 6 hours ago"* ]] && ! grep -q p-b .oma/batch/queue.tsv 2>/dev/null && [ ! -f .oma/leases/p-b ]'
+check "submit: check the prior submission before overriding the resend guard" \
+  '[[ "$OUT" == *"Check the PR or site receipt"*"pending"*"accepted"*"do not resend"*"OMA_BATCH_RESEND=1 tools/oma.sh submit p-b"* ]]'
 OUT="$(OMA_BATCH_RESEND=1 tools/oma.sh submit p-b 2>&1)"; RC=$?
 check "submit: OMA_BATCH_RESEND=1 sends it again" '[ $RC -eq 0 ] && grep -q p-b .oma/batch/queue.tsv'
 PR_NUMBER=90 tools/oma.sh send > /dev/null 2>&1
@@ -569,7 +583,7 @@ check "resubmit: batch titles are not resubmitted" '[[ "$OUT" != *"#106"* ]]'
 check "resubmit: no refs left behind" '[ -z "$(git for-each-ref refs/oma/resubmit/)" ]'
 echo 'theorem r10s : True := by sorry' > statements/r-10.lean   # someone else's statement, only in this checkout
 OUT="$(SEARCH_FILE="$T/search2.json" PR_NUMBER=95 tools/oma.sh resubmit --no-check 2>&1)"; RC=$?
-check "resubmit --no-check: unchecked files go too; what just went out is not sent twice" '[ $RC -eq 0 ] && [[ "$OUT" == *"#101 left out: proofs/r-1.lean went out in a batch less than 6 hours ago"* ]] && [[ "$OUT" == *"1 files queued again"* ]] && [[ "$OUT" == *"/pull/95"* ]]'
+check "resubmit --no-check: unchecked files go too; what just went out is not sent twice" '[ $RC -eq 0 ] && [[ "$OUT" == *"#101 left out: proofs/r-1.lean went out in a batch less than 6 hours ago"*"https://github.com/lefttosolve2/open-math-agents/pull/94"* ]] && [[ "$OUT" == *"1 files queued again"* ]] && [[ "$OUT" == *"/pull/95"* ]]'
 check "resubmit: a proof whose statement is neither on main nor in the batch is left out" '[[ "$OUT" == *"#110 left out: its statements/r-10.lean is neither on main nor in your batch"* ]] && [ ! -e proofs/r-10.lean ]'
 rm -f statements/r-10.lean
 OUT="$(tools/oma.sh resubmit 2>&1)"; RC=$?
@@ -1032,10 +1046,15 @@ echo 'theorem swh : True := trivial' > proofs/sw.R1.H1.lean; lease sw.R1.H1 "$LC
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "2-hop: within the day of S's batch, R and H wait" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"reductions/sw.R1.lean waits until statements/sw.lean"* ]] && [ "$(cut -f2 .oma/batch/queue.tsv | sort | paste -sd" " -)" = "proofs/sw.R1.H1.lean reductions/sw.R1.lean" ] && [ ! -s "$GH_LOG" ]'
+check "2-hop: the wait points to the statement's PR" '[[ "$OUT" == *"https://github.com/lefttosolve2/open-math-agents/pull/153"* ]]'
+# A later send of the same prerequisite went through the site.
+receipt="$OMA_SITE/api/submissions/aaaaaaaaaaaaaaaaaaaaaaaa"
+printf '%s\t%s\tstatements/sw.lean\t%s\tsw\n' "$(date +%s)" "$receipt" "$(git hash-object statements/sw.lean)" >> .oma/batch/sent.tsv
 awk -F'\t' -v OFS='\t' '$3 == "statements/sw.lean" { $1 = $1 - 86401 } { print }' .oma/batch/sent.tsv > s.tmp && mv s.tmp .oma/batch/sent.tsv
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "2-hop: a day after S's batch, R is left out and H with it, both problems handed back" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"left out reductions/sw.R1.lean: statements/sw.lean, sent a day ago"* ]] && [[ "$OUT" == *"left out proofs/sw.R1.H1.lean: reductions/sw.R1.lean"* ]] && released "$LB" && released "$LC" && [ ! -e .oma/batch/queue.tsv ] && [ "$(cut -f2 .oma/batch/dropped.tsv)" = reductions/sw.R1.lean ] && [ ! -s "$GH_LOG" ]'
+check "2-hop: expiry points to the later site receipt" '[[ "$OUT" == *"$receipt"* && "$OUT" != *"/pull/153"* ]]'
 land statements/sw.lean
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "2-hop: once S lands, nothing is left waiting for R" '[ $RC -eq 0 ] && [[ "$OUT" == *"no file waits"* ]] && [ ! -s "$GH_LOG" ]'

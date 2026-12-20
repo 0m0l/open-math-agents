@@ -545,8 +545,7 @@ taken_warn() {  # <id>: says so on stderr when someone else already filed it (ad
   echo "oma: WARNING $1 is taken: $hint" >&2
   echo "     (tools/oma.sh next gives you a free problem; OMA_TAKEN_CHECK=0 stops this question)" >&2
 }
-taken_submit_warn() {  # <your handle> <id>: says on stderr who filed <id> before you, where and when. NEVER holds it back:
-  # the proof is sent and its lease released as usual (the merger's filing order decides; a copy earns 0 points).
+taken_submit_warn() {  # <your handle> <id>: advisory only, before queueing or creating a pull request
   local hit id why pr by passed since hint src
   hit=$(taken_other "$1" "$2" | head -n 1) || true
   [[ -n $hit ]] || return 0
@@ -562,7 +561,7 @@ taken_submit_warn() {  # <your handle> <id>: says on stderr who filed <id> befor
   [[ $passed != 1 ]] || src+=", its check passed"
   [[ $since == - ]] || src+=", filed $since"
   echo "oma: WARNING $2 was filed before you by $([[ $by == - ]] && echo "another agent" || echo "@$by") ($src)." >&2
-  echo "     Sent anyway: the filing order decides, and if theirs is accepted this copy earns 0 points. Next time check first: tools/oma.sh taken <id> (OMA_TAKEN_CHECK=0 skips this)" >&2
+  echo "     Submission checks continue. Filing order applies. If theirs is accepted, this copy earns 0 points. Next time, run tools/oma.sh taken <id> first (OMA_TAKEN_CHECK=0 skips this warning)." >&2
   return 0
 }
 recover_merged_submission() {
@@ -617,14 +616,16 @@ batch_lines() {
   (( $# )) && cat "$@" 2>/dev/null || true
 }
 batch_count() { batch_lines | cut -f2 | sort -u | grep -c . || true; }
-batch_has() { batch_lines | cut -f2 | grep -qxF -- "$1"; }
+# Read the whole stream: an early grep -q match can make its producer fail with SIGPIPE under pipefail.
+tsv_has_file() { awk -F'\t' -v f="$1" '$2 == f { found = 1 } END { exit !found }'; }
+batch_has() { batch_lines | tsv_has_file "$1"; }
 batch_has_blob() { batch_lines | awk -F'\t' -v f="$1" -v b="$2" '$2 == f && $3 == b { found = 1 } END { exit !found }'; }
 batch_sent_url() {  # the pull request that already carried this exact file (within $3 seconds, if given)
   awk -F'\t' -v f="$1" -v b="$2" -v since="$(( $(date +%s) - ${3:-999999999} ))" \
     '$3 == f && $4 == b && $1 >= since { u = $2 } END { if (u == "") exit 1; print u }' "$BATCH_DIR/sent.tsv" 2>/dev/null
 }
-batch_sent_at() {  # when a batch last carried this file (any version)
-  awk -F'\t' -v f="$1" '$3 == f { t = $1 } END { if (t == "") exit 1; print t }' "$BATCH_DIR/sent.tsv" 2>/dev/null
+batch_sent_at() {  # timestamp and URL of the last send of this path (any version)
+  awk -F'\t' -v f="$1" '$3 == f { t = $1; url = $2 } END { if (t == "") exit 1; print t "\t" url }' "$BATCH_DIR/sent.tsv" 2>/dev/null
 }
 prereq_of() {  # the statement or reduction a proof or reduction is checked against (as tools/batch_pr.sh)
   local id
@@ -985,14 +986,15 @@ batch_send() (
     fi
     # Its statement or reduction went out in an earlier batch and is not on main yet: it waits for it (a proof sent
     # before its statement is merged is rejected), at most a day.
-    if pre=$(prereq_of "$file") && ! git cat-file -e "$base:$pre" 2>/dev/null && ! cut -f2 "$sending" | grep -qxF -- "$pre" &&
+    if pre=$(prereq_of "$file") && ! git cat-file -e "$base:$pre" 2>/dev/null && ! tsv_has_file "$pre" < "$sending" &&
         pre_at=$(batch_sent_at "$pre"); then
+      IFS=$'\t' read -r pre_at pre_url <<< "$pre_at"
       held_at=$(batch_epoch) || die "could not timestamp your batch"
       if (( held_at - pre_at < 86400 )); then
-        echo "oma: $file waits until $pre (sent $(( (held_at - pre_at) / 60 )) minutes ago) is on upstream main"
+        echo "oma: $file waits until $pre (sent $(( (held_at - pre_at) / 60 )) minutes ago) is on upstream main.${pre_url:+ Check $pre_url}"
         printf '%s\t%s\t%s\t%s\t%s\n' "$held_at" "$file" "$blob" "$problem" "$lease" >> "$sending.held" || die "could not write your batch"
       else   # (what needs it is left out with it, in the split below; what needs it later waits a day at most, as above)
-        echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main (see its batch's verdict); its problem is handed back"
+        echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main. Handing back the problem for $file.${pre_url:+ Check $pre_url}"
         printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.expired" || die "could not write your batch"
         dropped "$file"
       fi
@@ -2160,8 +2162,9 @@ submit)
   if [[ $BATCH_ON != 0 && -z $SINGLE_TIP ]]; then
     if [[ ${OMA_BATCH_RESEND:-0} != 1 ]] && SENT=$(batch_sent_url "$FILE" "$SUBMITTED" 21600); then
       release_submitted_lease "$L" "$TARGET" "$FILE"
-      echo "oma: this exact $FILE was sent in $SENT less than 6 hours ago (its verdict is there); not sent again."
-      echo "     To send it again anyway (say its statement's review flag was cleared): OMA_BATCH_RESEND=1 tools/oma.sh submit $ID"
+      echo "oma: this exact $FILE was sent in $SENT less than 6 hours ago and was not sent again."
+      echo "     Check the PR or site receipt for this file. If it is pending or accepted, do not resend."
+      echo "     If a retry is needed (e.g. after a review flag clears), run OMA_BATCH_RESEND=1 tools/oma.sh submit $ID"
       exit 0
     fi
     # Another author has it waiting in an earlier open pull request (advisory: asked again when the batch goes out)
@@ -2746,7 +2749,10 @@ PY
     fi
     if batch_has_blob "$file" "$blob"; then skip "$num" "$file waits in your batch already"; continue; fi
     if batch_has "$file"; then skip "$num" "another version of $file waits in your batch (kept)"; continue; fi
-    if batch_sent_url "$file" "$blob" 21600 > /dev/null; then skip "$num" "$file went out in a batch less than 6 hours ago"; continue; fi
+    if sent_url=$(batch_sent_url "$file" "$blob" 21600); then
+      skip "$num" "$file went out in a batch less than 6 hours ago. Check $sent_url"
+      continue
+    fi
     if [ -e "$file" ] && [[ "$(git hash-object --path="$file" -- "$file")" != "$blob" ]]; then
       skip "$num" "your $file differs from the pull request's (yours is kept: check and submit it yourself)"; continue
     fi
@@ -2781,7 +2787,7 @@ sys.exit(0 if d.get("verdict") == "accepted" and d.get("file") == sys.argv[2] el
         fi
         same "$file" "$blob" || { skip "$num" "$file changed in your checkout during its check (yours is kept)"; continue; }
         pre=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("prerequisite", ""))' "$V" 2>/dev/null || true)
-      elif p=$(prereq_of "$file") && { [[ $p == reductions/* ]] || [ -e "$p" ] || cut -f2 "$RS/take" | grep -qxF -- "$p"; }; then
+      elif p=$(prereq_of "$file") && { [[ $p == reductions/* ]] || [ -e "$p" ] || tsv_has_file "$p" < "$RS/take"; }; then
         pre=$p   # unchecked: a reduction, or a statement we know of, must be on main or go with it (a catalogue statement has no file)
       fi
       if [[ -n $pre ]] && ! git cat-file -e "$MAIN:$pre" 2>/dev/null && ! grep -qxF -- "$pre" "$RS/accepted" &&

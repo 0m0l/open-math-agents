@@ -1,367 +1,225 @@
-import OMAStatements.S_mo_342663
-import Mathlib
-
--- Disproof in type B3: for w = (1,-3,-2), x = s0, y = s2 s0 one has #{r : r x <= w} = 7 = l(w)
--- but #{r : r y <= w} = 8. All facts are reduced to finite checks on the 48 group elements.
 -- Credit: @t1c1
 -- Author: Thomas Ciszek
+import OMAStatements.S_mo_342663
 
-namespace OMA.P_mo_342663
-open OMA.S_mo_342663 Equiv
+open Equiv OMA.S_mo_342663
 
-/-- A permutation of Fin 6 as its list of values. -/
-def tab (g : Perm (Fin 6)) : List (Fin 6) := [g 0, g 1, g 2, g 3, g 4, g 5]
+private def evalWord (l : List (Fin 3)) : Perm (Fin 6) :=
+  (l.map gen).prod
 
-/-- The product of the generators along a word. -/
-def wp (l : List (Fin 3)) : Perm (Fin 6) := (l.map gen).prod
+private def b3Len (u : Perm (Fin 6)) : ℕ :=
+  ((Finset.univ.filter fun p : Fin 6 × Fin 6 => p.1 < p.2 ∧ u p.2 < u p.1).card +
+   (Finset.univ.filter fun i : Fin 3 => u ⟨i.1 + 3, by omega⟩ < 3).card) / 2
 
-/-- The 48 elements of W as value lists, each with a reduced word. -/
-def LT : List (List (Fin 6) × List (Fin 3)) :=
-  [([0, 1, 2, 3, 4, 5], []),
-    ([0, 1, 3, 2, 4, 5], [0]),
-    ([0, 2, 1, 4, 3, 5], [1]),
-    ([1, 0, 2, 3, 5, 4], [2]),
-    ([0, 3, 1, 4, 2, 5], [0, 1]),
-    ([0, 2, 4, 1, 3, 5], [1, 0]),
-    ([2, 0, 1, 4, 5, 3], [1, 2]),
-    ([1, 0, 3, 2, 5, 4], [2, 0]),
-    ([1, 2, 0, 5, 3, 4], [2, 1]),
-    ([0, 3, 4, 1, 2, 5], [0, 1, 0]),
-    ([3, 0, 1, 4, 5, 2], [0, 1, 2]),
-    ([0, 4, 2, 3, 1, 5], [1, 0, 1]),
-    ([2, 0, 4, 1, 5, 3], [1, 2, 0]),
-    ([2, 1, 0, 5, 4, 3], [1, 2, 1]),
-    ([1, 3, 0, 5, 2, 4], [2, 0, 1]),
-    ([1, 2, 5, 0, 3, 4], [2, 1, 0]),
-    ([3, 0, 4, 1, 5, 2], [0, 1, 2, 0]),
-    ([3, 1, 0, 5, 4, 2], [0, 1, 2, 1]),
-    ([0, 4, 3, 2, 1, 5], [1, 0, 1, 0]),
-    ([4, 0, 2, 3, 5, 1], [1, 0, 1, 2]),
-    ([2, 4, 0, 5, 1, 3], [1, 2, 0, 1]),
-    ([2, 1, 5, 0, 4, 3], [1, 2, 1, 0]),
-    ([1, 3, 5, 0, 2, 4], [2, 0, 1, 0]),
-    ([1, 5, 2, 3, 0, 4], [2, 1, 0, 1]),
-    ([3, 4, 0, 5, 1, 2], [0, 1, 2, 0, 1]),
-    ([3, 1, 5, 0, 4, 2], [0, 1, 2, 1, 0]),
-    ([4, 0, 3, 2, 5, 1], [1, 0, 1, 2, 0]),
-    ([4, 2, 0, 5, 3, 1], [1, 0, 1, 2, 1]),
-    ([2, 4, 5, 0, 1, 3], [1, 2, 0, 1, 0]),
-    ([2, 5, 1, 4, 0, 3], [1, 2, 1, 0, 1]),
-    ([1, 5, 3, 2, 0, 4], [2, 1, 0, 1, 0]),
-    ([5, 1, 2, 3, 4, 0], [2, 1, 0, 1, 2]),
-    ([3, 4, 5, 0, 1, 2], [0, 1, 2, 0, 1, 0]),
-    ([3, 5, 1, 4, 0, 2], [0, 1, 2, 1, 0, 1]),
-    ([4, 3, 0, 5, 2, 1], [1, 0, 1, 2, 0, 1]),
-    ([4, 2, 5, 0, 3, 1], [1, 0, 1, 2, 1, 0]),
-    ([2, 5, 4, 1, 0, 3], [1, 2, 1, 0, 1, 0]),
-    ([5, 1, 3, 2, 4, 0], [2, 1, 0, 1, 2, 0]),
-    ([5, 2, 1, 4, 3, 0], [2, 1, 0, 1, 2, 1]),
-    ([3, 5, 4, 1, 0, 2], [0, 1, 2, 1, 0, 1, 0]),
-    ([4, 3, 5, 0, 2, 1], [1, 0, 1, 2, 0, 1, 0]),
-    ([4, 5, 2, 3, 0, 1], [1, 0, 1, 2, 1, 0, 1]),
-    ([5, 3, 1, 4, 2, 0], [2, 1, 0, 1, 2, 0, 1]),
-    ([5, 2, 4, 1, 3, 0], [2, 1, 0, 1, 2, 1, 0]),
-    ([4, 5, 3, 2, 0, 1], [1, 0, 1, 2, 1, 0, 1, 0]),
-    ([5, 3, 4, 1, 2, 0], [2, 1, 0, 1, 2, 0, 1, 0]),
-    ([5, 4, 2, 3, 1, 0], [2, 1, 0, 1, 2, 1, 0, 1]),
-    ([5, 4, 3, 2, 1, 0], [2, 1, 0, 1, 2, 1, 0, 1, 0])]
+private def W_words : List (List (Fin 3)) :=
+  [[], [0], [1], [2], [1, 0], [2, 0], [0, 1], [2, 1], [1, 2], [0, 1, 0], [2, 1, 0], [1, 2, 0],
+   [1, 0, 1], [2, 0, 1], [1, 2, 1], [0, 1, 2], [1, 0, 1, 0], [2, 0, 1, 0], [1, 2, 1, 0],
+   [0, 1, 2, 0], [2, 1, 0, 1], [1, 2, 0, 1], [0, 1, 2, 1], [1, 0, 1, 2], [2, 1, 0, 1, 0],
+   [1, 2, 0, 1, 0], [0, 1, 2, 1, 0], [1, 0, 1, 2, 0], [1, 2, 1, 0, 1], [0, 1, 2, 0, 1],
+   [1, 0, 1, 2, 1], [2, 1, 0, 1, 2], [1, 2, 1, 0, 1, 0], [0, 1, 2, 0, 1, 0], [1, 0, 1, 2, 1, 0],
+   [2, 1, 0, 1, 2, 0], [0, 1, 2, 1, 0, 1], [1, 0, 1, 2, 0, 1], [2, 1, 0, 1, 2, 1],
+   [0, 1, 2, 1, 0, 1, 0], [1, 0, 1, 2, 0, 1, 0], [2, 1, 0, 1, 2, 1, 0], [1, 0, 1, 2, 1, 0, 1],
+   [2, 1, 0, 1, 2, 0, 1], [1, 0, 1, 2, 1, 0, 1, 0], [2, 1, 0, 1, 2, 0, 1, 0],
+   [2, 1, 0, 1, 2, 1, 0, 1], [2, 1, 0, 1, 2, 1, 0, 1, 0]]
 
-/-- Length read off the table. -/
-def f (u : List (Fin 6)) : ℕ := ((LT.lookup u).map List.length).getD 0
+private def W_elems : List (Perm (Fin 6)) := W_words.map evalWord
 
-/-- Conjugating words for the nine reflections. -/
-def TW : List (List (Fin 3) × Fin 3) := [([], 0), ([1], 0), ([2, 1], 0), ([], 1), ([1], 2), ([], 2), ([0], 1), ([0, 1], 2), ([1, 0, 1], 2)]
+private def refl_wit : List (List (Fin 3) × Fin 3) :=
+  [([], 0), ([], 1), ([], 2), ([0], 1), ([1], 0), ([1], 2), ([2, 0], 1), ([2, 1], 0), ([1, 2, 0], 1)]
 
-/-- The nine reflections. -/
-def T9 : List (Perm (Fin 6)) := TW.map fun q => wp q.1 * gen q.2 * (wp q.1)⁻¹
+private def refl_elems : List (Perm (Fin 6)) :=
+  refl_wit.map (fun p => evalWord p.1 * gen p.2 * (evalWord p.1)⁻¹)
 
-/-- The nine reflections as value lists. -/
-def T9t : List (List (Fin 6)) := [[0, 1, 3, 2, 4, 5], [0, 4, 2, 3, 1, 5], [5, 1, 2, 3, 4, 0], [0, 2, 1, 4, 3, 5], [2, 1, 0, 5, 4, 3], [1, 0, 2, 3, 5, 4], [0, 3, 4, 1, 2, 5], [3, 1, 5, 0, 4, 2], [4, 5, 2, 3, 0, 1]]
+private def wTarget : Perm (Fin 6) := evalWord [1, 0, 1, 2, 1, 0, 1]
 
-/-- The k-th reflection. -/
-def tr (k : ℕ) : Perm (Fin 6) := T9.getD k 1
+private def belowW_words : List (List (Fin 3)) :=
+  [[], [0], [1], [2], [1, 0], [2, 0], [0, 1], [2, 1], [1, 2], [0, 1, 0], [2, 1, 0], [1, 2, 0],
+   [1, 0, 1], [2, 0, 1], [1, 2, 1], [0, 1, 2], [1, 0, 1, 0], [2, 0, 1, 0], [1, 2, 1, 0],
+   [0, 1, 2, 0], [2, 1, 0, 1], [1, 2, 0, 1], [0, 1, 2, 1], [1, 0, 1, 2], [2, 1, 0, 1, 0],
+   [1, 2, 0, 1, 0], [0, 1, 2, 1, 0], [1, 0, 1, 2, 0], [1, 2, 1, 0, 1], [0, 1, 2, 0, 1],
+   [1, 0, 1, 2, 1], [1, 2, 1, 0, 1, 0], [1, 0, 1, 2, 1, 0], [0, 1, 2, 1, 0, 1],
+   [1, 0, 1, 2, 0, 1], [1, 0, 1, 2, 1, 0, 1]]
 
-/-- Left action of the k-th reflection on value lists. -/
-def act (k : ℕ) (u : List (Fin 6)) : List (Fin 6) :=
-  u.map fun a : Fin 6 => (T9t.getD k []).getD a.val 0
+private def belowW : List (Perm (Fin 6)) := belowW_words.map evalWord
 
-/-- The witness: x = s0, y = s2 s0, w = s1 s0 s1 s2 s1 s0 s1. -/
-def X : Perm (Fin 6) := wp [0]
-def Y : Perm (Fin 6) := wp [2, 0]
-def Wd : Perm (Fin 6) := wp [1, 0, 1, 2, 1, 0, 1]
+private lemma evalWord_mem_W (l : List (Fin 3)) : evalWord l ∈ W := by
+  induction l with
+  | nil => exact W.one_mem
+  | cons i t ih =>
+    simpa [evalWord] using W.mul_mem (Subgroup.subset_closure ⟨i, rfl⟩) ih
 
-/-- Reflections r with r x <= w, each with a chain of reflections from r x up to w. -/
-def FX : List (ℕ × List ℕ) := [(0, [0, 3, 0, 3, 4, 5, 6]), (1, [4, 5, 6]), (3, [0, 3, 4, 5, 6]), (4, [0, 3, 7]), (5, [3, 0, 3, 4, 7]), (6, [1, 3, 4, 5, 6]), (7, [1, 3, 4])]
+private lemma mem_W_of_mem_W_elems {u : Perm (Fin 6)} (hu : u ∈ W_elems) : u ∈ W := by
+  rcases List.mem_map.mp hu with ⟨l, _, rfl⟩
+  exact evalWord_mem_W l
 
-/-- Reflections r with r y <= w, each with a chain from r y up to w. -/
-def FY : List (ℕ × List ℕ) := [(0, [0, 3, 0, 3, 4, 7]), (1, [4, 7]), (2, [3, 6]), (3, [0, 3, 4, 7]), (4, [0, 3, 5, 6]), (5, [3, 0, 3, 4, 5, 6]), (6, [1, 3, 4, 7]), (7, [2, 3, 5, 6])]
+private lemma gen_mul_mem_W_elems : ∀ i : Fin 3, ∀ v ∈ W_elems, gen i * v ∈ W_elems := by
+  decide +kernel
 
-/-- The other reflections, each with an up-closed set containing r x but not w. -/
-def GX : List (ℕ × List (List (Fin 6))) := [(2, [[5, 1, 3, 2, 4, 0], [5, 3, 1, 4, 2, 0], [5, 2, 4, 1, 3, 0], [5, 3, 4, 1, 2, 0], [5, 4, 2, 3, 1, 0], [5, 4, 3, 2, 1, 0]]), (8, [[4, 5, 3, 2, 0, 1], [5, 4, 3, 2, 1, 0]])]
+private lemma gen_inv_eq : ∀ i : Fin 3, (gen i)⁻¹ = gen i := by
+  decide +kernel
 
-/-- The other reflection, with an up-closed set containing r y but not w. -/
-def GY : List (ℕ × List (List (Fin 6))) := [(8, [[5, 4, 3, 2, 1, 0]])]
+private lemma one_mem_W_elems : (1 : Perm (Fin 6)) ∈ W_elems := by
+  decide +kernel
 
-/-- A chain of reflections (by index) applied on the left, each step raising the length. -/
-def chk : List ℕ → List (Fin 6) → List (Fin 6) → Bool
-  | [], u, v => decide (u = v)
-  | k :: ks, u, v => decide (k < 9) && decide (f u < f (act k u)) && chk ks (act k u) v
+private lemma mem_W_elems_of_mem_W {u : Perm (Fin 6)} (hu : u ∈ W) : u ∈ W_elems := by
+  let H : Subgroup (Perm (Fin 6)) :=
+    { carrier := {g | ∀ v ∈ W_elems, g * v ∈ W_elems ∧ g⁻¹ * v ∈ W_elems}
+      one_mem' := fun v hv => by simpa using hv
+      mul_mem' := fun ha hb v hv =>
+        ⟨by rw [mul_assoc]; exact (ha _ (hb v hv).1).1,
+         by rw [mul_inv_rev, mul_assoc]; exact (hb _ (ha v hv).2).2⟩
+      inv_mem' := fun ha v hv => ⟨(ha v hv).2, by simpa using (ha v hv).1⟩ }
+  have hle : W ≤ H := (Subgroup.closure_le H).mpr (by
+    rintro _ ⟨i, rfl⟩ v hv
+    exact ⟨gen_mul_mem_W_elems i v hv, by rw [gen_inv_eq i]; exact gen_mul_mem_W_elems i v hv⟩)
+  simpa using (hle hu 1 one_mem_W_elems).1
 
-lemma tab_mul (h g : Perm (Fin 6)) : tab (h * g) = (tab g).map h := rfl
+private lemma b3Len_gen_mul_le : ∀ i : Fin 3, ∀ v ∈ W_elems, b3Len (gen i * v) ≤ b3Len v + 1 := by
+  decide +kernel
 
-lemma tab_inj {g h : Perm (Fin 6)} (e : tab g = tab h) : g = h := by
-  ext a
-  simp only [tab, List.cons.injEq] at e
-  obtain ⟨e0, e1, e2, e3, e4, e5, -⟩ := e
-  fin_cases a <;> simp_all
+private lemma W_words_len_exact : ∀ l ∈ W_words, l.length = b3Len (evalWord l) := by
+  decide +kernel
 
-lemma wp_cons (i : Fin 3) (l : List (Fin 3)) : wp (i :: l) = gen i * wp l := by
-  simp [wp]
+private lemma b3Len_one : b3Len 1 = 0 := by
+  decide +kernel
 
-lemma gen_inv : ∀ i : Fin 3, (gen i)⁻¹ = gen i := by decide
+private lemma b3Len_evalWord_le (l : List (Fin 3)) :
+    evalWord l ∈ W_elems ∧ b3Len (evalWord l) ≤ l.length := by
+  induction l with
+  | nil => exact ⟨one_mem_W_elems, by simp [evalWord, b3Len_one]⟩
+  | cons i t ih =>
+    refine ⟨gen_mul_mem_W_elems i (evalWord t) ih.1, ?_⟩
+    have hstep := b3Len_gen_mul_le i (evalWord t) ih.1
+    simpa [evalWord] using Nat.le_trans hstep (Nat.add_le_add_right ih.2 1)
 
-lemma wp_inv (l : List (Fin 3)) : (wp l)⁻¹ = wp l.reverse := by
-  have h : (fun x : Perm (Fin 6) => x⁻¹) ∘ gen = gen := funext gen_inv
-  simp only [wp, List.prod_inv_reverse, List.map_map, h, List.map_reverse]
+private lemma len_eq_b3Len {u : Perm (Fin 6)} (hu : u ∈ W) : len u = b3Len u := by
+  have huE : u ∈ W_elems := mem_W_elems_of_mem_W hu
+  rcases List.mem_map.mp huE with ⟨l, hl, rfl⟩
+  apply le_antisymm
+  · have hmem : l.length ∈ {n | ∃ l' : List (Fin 3), l'.length = n ∧ (l'.map gen).prod = evalWord l} :=
+      ⟨l, rfl, rfl⟩
+    have hle : len (evalWord l) ≤ l.length := Nat.sInf_le hmem
+    rwa [W_words_len_exact l hl] at hle
+  · have hne : {n | ∃ l' : List (Fin 3), l'.length = n ∧ (l'.map gen).prod = evalWord l}.Nonempty :=
+      ⟨l.length, l, rfl, rfl⟩
+    apply le_csInf hne
+    rintro n ⟨l', rfl, heq⟩
+    have := (b3Len_evalWord_le l').2
+    rwa [evalWord, heq] at this
 
-lemma wp_mem : ∀ l : List (Fin 3), wp l ∈ W
-  | [] => by simp [wp, W, one_mem]
-  | i :: l => by
-    rw [wp_cons]
-    exact mul_mem (Subgroup.subset_closure ⟨i, rfl⟩) (wp_mem l)
+private lemma mem_refl_of_mem_refl_elems {r : Perm (Fin 6)} (hr : r ∈ refl_elems) : r ∈ refl := by
+  rcases List.mem_map.mp hr with ⟨⟨gw, i⟩, _, rfl⟩
+  exact ⟨evalWord gw, evalWord_mem_W gw, i, rfl⟩
 
-lemma word_of_mem {g : Perm (Fin 6)} (hg : g ∈ W) : ∃ l, wp l = g := by
-  induction hg using Subgroup.closure_induction with
-  | mem x hx =>
-    obtain ⟨i, rfl⟩ := hx
-    exact ⟨[i], by simp [wp]⟩
-  | one => exact ⟨[], rfl⟩
-  | mul x y _ _ ihx ihy =>
-    obtain ⟨l1, rfl⟩ := ihx
-    obtain ⟨l2, rfl⟩ := ihy
-    exact ⟨l1 ++ l2, by simp [wp]⟩
-  | inv x _ ih =>
-    obtain ⟨l, rfl⟩ := ih
-    exact ⟨l.reverse, (wp_inv l).symm⟩
+private lemma conj_mem_refl_elems : ∀ g ∈ W_elems, ∀ i : Fin 3, g * gen i * g⁻¹ ∈ refl_elems := by
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-lemma D1 : ∀ p ∈ LT, tab (wp p.2) = p.1 ∧ f p.1 = p.2.length := by decide
+private lemma mem_refl_iff {r : Perm (Fin 6)} : r ∈ refl ↔ r ∈ refl_elems := by
+  constructor
+  · rintro ⟨g, hg, i, rfl⟩
+    exact conj_mem_refl_elems g (mem_W_elems_of_mem_W hg) i
+  · exact mem_refl_of_mem_refl_elems
 
-set_option maxRecDepth 20000 in
-lemma D2a : ∀ p ∈ LT, p.1.map (gen 0) ∈ LT.map Prod.fst ∧
-    f (p.1.map (gen 0)) ≤ f p.1 + 1 := by decide
+private lemma b3Len_le_nine : ∀ u ∈ W_elems, b3Len u ≤ 9 := by
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-lemma D2b : ∀ p ∈ LT, p.1.map (gen 1) ∈ LT.map Prod.fst ∧
-    f (p.1.map (gen 1)) ≤ f p.1 + 1 := by decide
+private lemma belowW_step :
+    ∀ u ∈ belowW, u = wTarget ∨ ∃ t ∈ refl_elems, b3Len u < b3Len (t * u) ∧ t * u ∈ belowW := by
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-lemma D2c : ∀ p ∈ LT, p.1.map (gen 2) ∈ LT.map Prod.fst ∧
-    f (p.1.map (gen 2)) ≤ f p.1 + 1 := by decide
+private lemma belowW_sub_W_elems : ∀ u ∈ belowW, u ∈ W_elems := by
+  decide +kernel
 
-lemma D2 : ∀ p ∈ LT, ∀ i : Fin 3, p.1.map (gen i) ∈ LT.map Prod.fst ∧
-    f (p.1.map (gen i)) ≤ f p.1 + 1 := by
-  intro p hp i
-  fin_cases i
-  exacts [D2a p hp, D2b p hp, D2c p hp]
+private lemma bruhat_of_mem_belowW {u : Perm (Fin 6)} (hu : u ∈ belowW) : bruhat u wTarget := by
+  suffices ∀ k : ℕ, ∀ v ∈ belowW, 9 - b3Len v ≤ k → bruhat v wTarget from
+    this (9 - b3Len u) u hu le_rfl
+  intro k
+  induction k with
+  | zero =>
+    intro v hv hk
+    rcases belowW_step v hv with rfl | ⟨t, _, hlt, htv⟩
+    · exact Relation.ReflTransGen.refl
+    · have hle9 := b3Len_le_nine (t * v) (belowW_sub_W_elems (t * v) htv)
+      omega
+  | succ k ih =>
+    intro v hv hk
+    rcases belowW_step v hv with rfl | ⟨t, ht, hlt, htv⟩
+    · exact Relation.ReflTransGen.refl
+    · have hvW : v ∈ W := mem_W_of_mem_W_elems (belowW_sub_W_elems v hv)
+      have htvW : t * v ∈ W := mem_W_of_mem_W_elems (belowW_sub_W_elems (t * v) htv)
+      have hstep : bruhat v (t * v) := Relation.ReflTransGen.single
+        ⟨t, mem_refl_of_mem_refl_elems ht, rfl, by rw [len_eq_b3Len hvW, len_eq_b3Len htvW]; exact hlt⟩
+      have hle9 := b3Len_le_nine (t * v) (belowW_sub_W_elems (t * v) htv)
+      exact Relation.ReflTransGen.trans hstep (ih (t * v) htv (by omega))
 
-set_option maxRecDepth 20000 in
-lemma D3 : tab 1 ∈ LT.map Prod.fst ∧ f (tab 1) = 0 := by decide
+private lemma wTarget_mem_belowW : wTarget ∈ belowW := by
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-lemma hT9 : T9.map tab = T9t := by decide
+private lemma not_belowW_closed :
+    ∀ u ∈ W_elems, u ∉ belowW → ∀ t ∈ refl_elems, b3Len u < b3Len (t * u) → t * u ∉ belowW := by
+  decide +kernel
 
-lemma hlen9 : T9.length = 9 := rfl
+private lemma mem_belowW_of_bruhat {u : Perm (Fin 6)} (hu : u ∈ W) (hb : bruhat u wTarget) :
+    u ∈ belowW := by
+  by_contra hnot
+  have hprop : ∀ a c : Perm (Fin 6), bruhat a c → a ∈ W → a ∉ belowW → c ∈ W ∧ c ∉ belowW := by
+    intro a c hac
+    induction hac with
+    | refl => intro ha hna; exact ⟨ha, hna⟩
+    | @tail b d _ hstep ih =>
+      intro ha hna
+      obtain ⟨hbW, hnb⟩ := ih ha hna
+      rcases hstep with ⟨t, ht, rfl, hlt⟩
+      have htW : t ∈ W := by
+        rcases ht with ⟨g, hg, i, rfl⟩
+        exact W.mul_mem (W.mul_mem hg (Subgroup.subset_closure ⟨i, rfl⟩)) (W.inv_mem hg)
+      have htbW : t * b ∈ W := W.mul_mem htW hbW
+      rw [len_eq_b3Len hbW, len_eq_b3Len htbW] at hlt
+      exact ⟨htbW, not_belowW_closed b (mem_W_elems_of_mem_W hbW) hnb t (mem_refl_iff.mp ht) hlt⟩
+  exact (hprop u wTarget hb hu hnot).2 wTarget_mem_belowW
 
-set_option maxRecDepth 20000 in
-lemma D4 : ∀ k < 9, ∀ a : Fin 6, (T9t.getD k []).getD a.val 0 = tr k a := by decide
+private lemma refl_elems_nodup : refl_elems.Nodup := by
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-lemma D6 : ∀ k < 9, ∀ j : Fin 3,
-    (tab (gen j)).map (fun b : Fin 6 => gen j ((T9t.getD k []).getD b.val 0)) ∈ T9t := by decide
-
-set_option maxRecDepth 20000 in
-lemma D6b : ∀ i : Fin 3, tab (gen i) ∈ T9t := by decide
-
-lemma lemA : ∀ l : List (Fin 3), tab (wp l) ∈ LT.map Prod.fst ∧ f (tab (wp l)) ≤ l.length
-  | [] => ⟨D3.1, D3.2.le⟩
-  | i :: l => by
-    obtain ⟨hm, hle⟩ := lemA l
-    obtain ⟨p, hp, hpe⟩ := List.mem_map.1 hm
-    have h2 := D2 p hp i
-    rw [hpe] at h2
-    rw [wp_cons, tab_mul]
-    refine ⟨h2.1, ?_⟩
-    simp only [List.length_cons]
-    omega
-
-lemma len_eq {g : Perm (Fin 6)} (hg : g ∈ W) : len g = f (tab g) := by
-  obtain ⟨l, rfl⟩ := word_of_mem hg
-  refine le_antisymm ?_ ?_
-  · obtain ⟨p, hp, hpe⟩ := List.mem_map.1 (lemA l).1
-    obtain ⟨h1, h2⟩ := D1 p hp
-    unfold len
-    apply Nat.sInf_le
-    refine ⟨p.2, ?_, ?_⟩
-    · rw [← h2, hpe]
-    · exact tab_inj (h1.trans hpe)
-  · have hne : {n | ∃ l' : List (Fin 3), l'.length = n ∧ (l'.map gen).prod = wp l}.Nonempty :=
-      ⟨_, l, rfl, rfl⟩
-    obtain ⟨l', hl', hw'⟩ := Nat.sInf_mem hne
-    have h3 := (lemA l').2
-    rw [show wp l' = wp l from hw', hl'] at h3
-    exact h3
-
-lemma mem_T9_of_tab {t : Perm (Fin 6)} (ht : tab t ∈ T9t) : t ∈ T9 := by
-  rw [← hT9] at ht
-  obtain ⟨t', h', e⟩ := List.mem_map.1 ht
-  rwa [← tab_inj e]
-
-lemma tr_mem {k : ℕ} (hk : k < 9) : tr k ∈ T9 := by
-  rw [tr, List.getD_eq_getElem _ _ (by rw [hlen9]; exact hk)]
-  exact List.getElem_mem _
-
-lemma T9_tr {t : Perm (Fin 6)} (ht : t ∈ T9) : ∃ k < 9, tr k = t := by
-  obtain ⟨k, hk, e⟩ := List.mem_iff_getElem.1 ht
-  refine ⟨k, hlen9 ▸ hk, ?_⟩
-  rw [tr, List.getD_eq_getElem _ _ hk, e]
-
-lemma act_tab {k : ℕ} (hk : k < 9) (a : Perm (Fin 6)) : act k (tab a) = tab (tr k * a) := by
-  rw [tab_mul, act]
-  exact List.map_congr_left fun b _ => D4 k hk b
-
-lemma conj_T9 {t : Perm (Fin 6)} (ht : t ∈ T9) (j : Fin 3) : gen j * t * (gen j)⁻¹ ∈ T9 := by
-  obtain ⟨k, hk, rfl⟩ := T9_tr ht
-  apply mem_T9_of_tab
-  have e : tab (gen j * tr k * (gen j)⁻¹) =
-      (tab (gen j)).map (fun b : Fin 6 => gen j ((T9t.getD k []).getD b.val 0)) := by
-    rw [gen_inv, tab_mul]
-    refine List.map_congr_left fun b _ => ?_
-    rw [Perm.mul_apply, D4 k hk b]
-  rw [e]
-  exact D6 k hk j
-
-lemma conj_mem : ∀ (l : List (Fin 3)) (i : Fin 3), wp l * gen i * (wp l)⁻¹ ∈ T9
-  | [], i => by simpa [wp] using mem_T9_of_tab (D6b i)
-  | j :: l, i => by
-    have h := conj_T9 (conj_mem l i) j
-    rw [wp_cons]
-    have e : gen j * wp l * gen i * (gen j * wp l)⁻¹ =
-        gen j * (wp l * gen i * (wp l)⁻¹) * (gen j)⁻¹ := by group
-    rw [e]
-    exact h
-
-lemma refl_sub {r : Perm (Fin 6)} (hr : r ∈ refl) : r ∈ T9 := by
-  obtain ⟨g, hg, i, rfl⟩ := hr
-  obtain ⟨l, rfl⟩ := word_of_mem hg
-  exact conj_mem l i
-
-lemma T9_sub {t : Perm (Fin 6)} (ht : t ∈ T9) : t ∈ refl := by
-  obtain ⟨q, -, rfl⟩ := List.mem_map.1 ht
-  exact ⟨wp q.1, wp_mem _, q.2, rfl⟩
-
-lemma T9_W {t : Perm (Fin 6)} (ht : t ∈ T9) : t ∈ W := by
-  obtain ⟨g, hg, i, rfl⟩ := T9_sub ht
-  exact mul_mem (mul_mem hg (Subgroup.subset_closure ⟨i, rfl⟩)) (inv_mem hg)
-
-/-- An up-closed set of value lists contains everything above its members. -/
-lemma up_sound (U : List (List (Fin 6)))
-    (hU : ∀ v ∈ U, ∀ k < 9, f v < f (act k v) → act k v ∈ U)
-    {a b : Perm (Fin 6)} (ha : a ∈ W) (h0 : tab a ∈ U) (h : bruhat a b) : b ∈ W ∧ tab b ∈ U := by
-  induction h with
-  | refl => exact ⟨ha, h0⟩
-  | tail _ hbc ih =>
-    obtain ⟨hb, hbU⟩ := ih
-    obtain ⟨t, ht, rfl, hlt⟩ := hbc
-    obtain ⟨k, hk, rfl⟩ := T9_tr (refl_sub ht)
-    have hcW : tr k * _ ∈ W := mul_mem (T9_W (tr_mem hk)) hb
-    rw [len_eq hb, len_eq hcW, ← act_tab hk] at hlt
-    exact ⟨hcW, by rw [← act_tab hk]; exact hU _ hbU k hk hlt⟩
-
-lemma chk_sound : ∀ (ks : List ℕ) (a b : Perm (Fin 6)), a ∈ W →
-    chk ks (tab a) (tab b) = true → bruhat a b
-  | [], a, b, _, h => by
-    have e : tab a = tab b := of_decide_eq_true h
-    rw [tab_inj e]
-    exact Relation.ReflTransGen.refl
-  | k :: ks, a, b, ha, h => by
-    simp only [chk, Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨hk, hlt⟩, hr⟩ := h
-    have hcW : tr k * a ∈ W := mul_mem (T9_W (tr_mem hk)) ha
-    rw [act_tab hk] at hlt hr
-    refine Relation.ReflTransGen.head ⟨tr k, T9_sub (tr_mem hk), rfl, ?_⟩
-      (chk_sound ks (tr k * a) b hcW hr)
-    rw [len_eq ha, len_eq hcW]
-    exact hlt
-
-lemma count {Z : Perm (Fin 6)} (hZ : Z ∈ W) (F : List (ℕ × List ℕ))
-    (G : List (ℕ × List (List (Fin 6))))
-    (hF : ∀ q ∈ F, q.1 < 9 ∧ chk q.2 (act q.1 (tab Z)) (tab Wd) = true)
-    (hG : ∀ q ∈ G, q.1 < 9 ∧ act q.1 (tab Z) ∈ q.2 ∧ tab Wd ∉ q.2 ∧
-      ∀ v ∈ q.2, ∀ k < 9, f v < f (act k v) → act k v ∈ q.2)
-    (hN : ∀ k < 9, k ∈ F.map Prod.fst ∨ k ∈ G.map Prod.fst)
-    (hnd : ((F.map Prod.fst).map fun k => act k (tab Z)).Nodup) :
-    {r | r ∈ refl ∧ bruhat (r * Z) Wd}.ncard = F.length := by
-  have hS : {r | r ∈ refl ∧ bruhat (r * Z) Wd} = ↑((F.map Prod.fst).map tr).toFinset := by
+private lemma ncard_filter_belowW (z : Perm (Fin 6)) (hz : z ∈ W) :
+    {r | r ∈ refl ∧ bruhat (r * z) wTarget}.ncard =
+      (refl_elems.filter (fun r => decide (r * z ∈ belowW))).length := by
+  have hset : {r | r ∈ refl ∧ bruhat (r * z) wTarget} =
+      ((refl_elems.filter (fun r => decide (r * z ∈ belowW))).toFinset : Set (Perm (Fin 6))) := by
     ext r
-    simp only [Set.mem_ofPred_eq, List.coe_toFinset]
+    simp only [Set.mem_ofPred_eq, Finset.mem_coe, List.mem_toFinset, List.mem_filter,
+      decide_eq_true_eq, mem_refl_iff]
     constructor
     · rintro ⟨hr, hb⟩
-      obtain ⟨k, hk, rfl⟩ := T9_tr (refl_sub hr)
-      rcases hN k hk with h | h
-      · exact List.mem_map.2 ⟨k, h, rfl⟩
-      · obtain ⟨q, hq, rfl⟩ := List.mem_map.1 h
-        obtain ⟨-, h1, h2, h3⟩ := hG q hq
-        rw [act_tab hk] at h1
-        exact absurd (up_sound q.2 h3 (mul_mem (T9_W (tr_mem hk)) hZ) h1 hb).2 h2
-    · intro hr
-      obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hr
-      obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hk
-      obtain ⟨h1, h2⟩ := hF q hq
-      rw [act_tab h1] at h2
-      exact ⟨T9_sub (tr_mem h1), chk_sound _ _ _ (mul_mem (T9_W (tr_mem h1)) hZ) h2⟩
-  have hnd' : ((F.map Prod.fst).map tr).Nodup := by
-    refine List.Nodup.of_map (fun r => tab (r * Z)) ?_
-    have e : ((F.map Prod.fst).map tr).map (fun r => tab (r * Z)) =
-        (F.map Prod.fst).map fun k => act k (tab Z) := by
-      rw [List.map_map]
-      refine List.map_congr_left fun k hk => ?_
-      obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hk
-      exact (act_tab (hF q hq).1 Z).symm
-    rw [e]
-    exact hnd
-  rw [hS, Set.ncard_coe_finset, List.toFinset_card_of_nodup hnd', List.length_map, List.length_map]
+      have hrW : r ∈ W := by
+        rcases mem_refl_of_mem_refl_elems hr with ⟨g, hg, i, rfl⟩
+        exact W.mul_mem (W.mul_mem hg (Subgroup.subset_closure ⟨i, rfl⟩)) (W.inv_mem hg)
+      exact ⟨hr, mem_belowW_of_bruhat (W.mul_mem hrW hz) hb⟩
+    · rintro ⟨hr, hmem⟩
+      exact ⟨hr, bruhat_of_mem_belowW hmem⟩
+  rw [hset, Set.ncard_coe_finset, List.toFinset_card_of_nodup (refl_elems_nodup.filter _)]
 
-set_option maxRecDepth 20000 in
-lemma CX : ∀ q ∈ FX, q.1 < 9 ∧ chk q.2 (act q.1 (tab X)) (tab Wd) = true := by decide
+private lemma counterexample_counts :
+    (refl_elems.filter (fun r => decide (r * evalWord [0] ∈ belowW))).length = b3Len wTarget ∧
+    (refl_elems.filter (fun r => decide (r * evalWord [2, 0] ∈ belowW))).length ≠ b3Len wTarget ∧
+    evalWord [2, 0] = gen 2 * evalWord [0] ∧
+    b3Len (evalWord [0]) < b3Len (evalWord [2, 0]) ∧
+    evalWord [2, 0] ∈ belowW := by
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-lemma CY : ∀ q ∈ FY, q.1 < 9 ∧ chk q.2 (act q.1 (tab Y)) (tab Wd) = true := by decide
-
-set_option maxRecDepth 20000 in
-lemma UX : ∀ q ∈ GX, q.1 < 9 ∧ act q.1 (tab X) ∈ q.2 ∧ tab Wd ∉ q.2 ∧
-    ∀ v ∈ q.2, ∀ k < 9, f v < f (act k v) → act k v ∈ q.2 := by decide
-
-set_option maxRecDepth 20000 in
-lemma UY : ∀ q ∈ GY, q.1 < 9 ∧ act q.1 (tab Y) ∈ q.2 ∧ tab Wd ∉ q.2 ∧
-    ∀ v ∈ q.2, ∀ k < 9, f v < f (act k v) → act k v ∈ q.2 := by decide
-
-theorem solution : ¬ (∀ x y w : Perm (Fin 6), x ∈ W → y ∈ W → w ∈ W →
-    bruhat x y → bruhat y w →
-    {r | r ∈ refl ∧ bruhat (r * x) w}.ncard = len w →
-    {r | r ∈ refl ∧ bruhat (r * y) w}.ncard = len w) := by
-  intro h
-  have hx : X ∈ W := wp_mem _
-  have hy : Y ∈ W := wp_mem _
-  have hw : Wd ∈ W := wp_mem _
-  have hlen : len Wd = 7 := by rw [len_eq hw]; decide
-  have hcx := count hx FX GX CX UX (by decide) (by decide)
-  have hcy := count hy FY GY CY UY (by decide) (by decide)
-  have := h X Y Wd hx hy hw (chk_sound [5] X Y hx (by decide))
-    (chk_sound [3, 0, 3, 4, 7] Y Wd hy (by decide)) (by rw [hcx, hlen]; rfl)
-  rw [hcy, hlen] at this
-  exact absurd this (by decide)
-
-end OMA.P_mo_342663
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_342663.main) := OMA.P_mo_342663.solution
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_342663.main) := by
+  intro hmain
+  let x := evalWord [0]
+  let y := evalWord [2, 0]
+  have hxW : x ∈ W := evalWord_mem_W [0]
+  have hyW : y ∈ W := evalWord_mem_W [2, 0]
+  have hwW : wTarget ∈ W := evalWord_mem_W [1, 0, 1, 2, 1, 0, 1]
+  obtain ⟨hcx, hcy, hyx, hlt, hyb⟩ := counterexample_counts
+  have hxy : bruhat x y := Relation.ReflTransGen.single
+    ⟨gen 2, ⟨1, W.one_mem, 2, by simp⟩, hyx, by rw [len_eq_b3Len hxW, len_eq_b3Len hyW]; exact hlt⟩
+  have hyw : bruhat y wTarget := bruhat_of_mem_belowW hyb
+  have hcardx : {r | r ∈ refl ∧ bruhat (r * x) wTarget}.ncard = len wTarget := by
+    rw [ncard_filter_belowW x hxW, len_eq_b3Len hwW, hcx]
+  have hcardy := hmain x y wTarget hxW hyW hwW hxy hyw hcardx
+  rw [ncard_filter_belowW y hyW, len_eq_b3Len hwW] at hcardy
+  exact hcy hcardy

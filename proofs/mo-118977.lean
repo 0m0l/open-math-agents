@@ -1,74 +1,64 @@
 import OMAStatements.S_mo_118977
-import Mathlib
-
-/-!
-The statement is false. Take f = 0 and g the indicator of trace = 2. Then logFn f = 0, while
-logFn g is the indicator of the point 0 (on the fundamental interval, cos x = 1 only at x = 0).
-Both vanish almost everywhere, so their Fourier transforms agree (both are 0), both supports are
-convex (empty and a singleton), but the supports differ.
--/
-
+open OMA.S_mo_118977 MeasureTheory Matrix
+noncomputable section
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/fc73e42dabf8cba661cbd40a28b141e14c078953/proofs/mo-196362.lean#L606-L620 (via LTS Wiki)
+private lemma exp_I_eq_one_iff (t : ℝ) :
+    Complex.exp (Complex.I * (t : ℂ)) = 1 ↔ ∃ n : ℤ, t = n * (2 * Real.pi) := by
+  have h : Complex.I * (t : ℂ) = (t : ℂ) * Complex.I := mul_comm _ _
+  rw [h, Complex.exp_eq_one_iff]
+  constructor
+  · rintro ⟨n, hn⟩
+    refine ⟨n, ?_⟩
+    have h1 : (t : ℂ) = ((n * (2 * Real.pi) : ℝ) : ℂ) := by
+      have hi : Complex.I ≠ 0 := Complex.I_ne_zero
+      apply mul_right_cancel₀ hi
+      simpa [mul_assoc] using hn
+    exact Complex.ofReal_injective h1
+  · rintro ⟨n, rfl⟩
+    refine ⟨n, ?_⟩
+    push_cast; ring
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_118977.main) := by
   classical
   intro h
-  have hpi := Real.pi_pos
-  have h0mem : (0:ℝ) ∈ Set.Ioc (-Real.pi) Real.pi := ⟨by linarith, hpi.le⟩
-  have L1 : ∀ x : ℝ, OMA.S_mo_118977.logFn (fun A => if A.trace = 2 then 1 else 0) x
-      = if x = 0 then 1 else 0 := by
-    intro x
-    simp only [OMA.S_mo_118977.logFn]
-    by_cases hx : x ∈ Set.Ioc (-Real.pi) Real.pi
-    · have key : Matrix.trace !![Complex.exp (x * Complex.I), 0; 0,
-          Complex.exp (-(x : ℂ) * Complex.I)] = 2 ↔ x = 0 := by
-        rw [Matrix.trace_fin_two_of, ← Complex.two_cos, ← Complex.ofReal_cos,
-          ← Real.cos_eq_one_iff_of_lt_of_lt (by linarith [hx.1]) (by linarith [hx.2])]
-        constructor
-        · intro h2
-          have h3 : (2:ℝ) * Real.cos x = 2 := by exact_mod_cast h2
-          linarith
-        · intro h2
-          rw [h2]
-          norm_num
-      rw [if_pos hx]
-      by_cases h0 : x = 0
-      · rw [if_pos (key.2 h0), if_pos h0]
-      · rw [if_neg (mt key.1 h0), if_neg h0]
-    · have h0 : x ≠ 0 := fun e => hx (by rw [e]; exact h0mem)
-      rw [if_neg hx, if_neg h0]
-  have L0 : OMA.S_mo_118977.logFn (fun _ => (0:ℂ)) = fun _ => 0 := by
-    funext x
-    simp only [OMA.S_mo_118977.logFn, ite_self]
-  have S1 : tsupport (OMA.S_mo_118977.logFn (fun _ => (0:ℂ))) = ∅ := by
-    rw [L0, tsupport, (Function.support_eq_empty_iff (f := fun _ : ℝ => (0:ℂ))).2 rfl, closure_empty]
-  have S2 : tsupport (OMA.S_mo_118977.logFn (fun A => if A.trace = 2 then 1 else 0)) = {0} := by
-    have hs : Function.support (OMA.S_mo_118977.logFn (fun A => if A.trace = 2 then 1 else 0))
-        = {0} := by
-      ext x
-      rw [Function.mem_support, L1, Set.mem_singleton_iff]
-      by_cases hx : x = 0 <;> simp [hx]
-    rw [tsupport, hs, closure_singleton]
-  have hg : OMA.S_mo_118977.ClassFn (fun A => if A.trace = 2 then 1 else 0) := by
+  let f : M → ℂ := fun a => if a = 1 then 1 else 0
+  have hf : ClassFn f := by
     intro a _ b _
-    simp only [Matrix.trace_mul_comm a b]
-  have F : OMA.S_mo_118977.ft (OMA.S_mo_118977.logFn (fun _ => (0:ℂ)))
-      = OMA.S_mo_118977.ft (OMA.S_mo_118977.logFn (fun A => if A.trace = 2 then 1 else 0)) := by
+    simp only [f, mul_eq_one_comm (a := a) (b := b)]
+  have hlog : logFn f = fun x => if x = 0 then 1 else 0 := by
+    funext x
+    by_cases hx : x = 0
+    · subst x
+      have hm : (!![(1:ℂ), 0; 0, 1] : M) = 1 := by ext i j; fin_cases i <;> fin_cases j <;> simp
+      simp [logFn, f, Real.pi_pos, Real.pi_pos.le, hm]
+    · simp only [if_neg hx]
+      unfold logFn
+      split_ifs with hi
+      · apply if_neg
+        intro he
+        have hh := congrArg (fun m : M => m 0 0) he
+        change Complex.exp ((x : ℂ) * Complex.I) = 1 at hh
+        rw [mul_comm, exp_I_eq_one_iff] at hh
+        obtain ⟨n, hn⟩ := hh
+        rcases hi with ⟨hl,hu⟩
+        rcases lt_trichotomy n 0 with hneg|hz|hpos
+        · have hle : (n:ℝ) ≤ -1 := by exact_mod_cast (show n ≤ -1 by omega)
+          nlinarith [mul_nonpos_of_nonpos_of_nonneg (show (n:ℝ)+1 ≤ 0 by linarith) Real.pi_pos.le, Real.pi_pos]
+        · simp_all
+        · have hle : (1:ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+          nlinarith [mul_nonneg (show 0 ≤ (n:ℝ)-1 by linarith) Real.pi_pos.le, Real.pi_pos]
+      · rfl
+  have hg : logFn (fun _ => 0) = 0 := by funext x; simp [logFn]
+  have hs : tsupport (logFn f) = {0} := by
+    rw [hlog, tsupport]
+    have : Function.support (fun x : ℝ => if x = 0 then (1:ℂ) else 0) = {0} := by
+      ext x; by_cases hx : x = 0 <;> simp [Function.mem_support, hx]
+    simp [this]
+  have heq : ft (logFn f) = ft (logFn (fun _ => 0)) := by
     funext ξ
-    unfold OMA.S_mo_118977.ft
-    rw [L0]
-    simp only [mul_zero, MeasureTheory.integral_zero]
-    symm
-    apply MeasureTheory.integral_eq_zero_of_ae
-    filter_upwards [(Set.countable_singleton (0:ℝ)).ae_notMem MeasureTheory.volume] with x hx
-    rw [Set.mem_singleton_iff] at hx
-    simp [L1, hx]
-  have C1 : Convex ℝ (tsupport (OMA.S_mo_118977.logFn (fun _ => (0:ℂ)))) := by
-    rw [S1]
-    exact convex_empty
-  have C2 : Convex ℝ
-      (tsupport (OMA.S_mo_118977.logFn (fun A => if A.trace = 2 then 1 else 0))) := by
-    rw [S2]
-    exact convex_singleton 0
-  have key := h (fun _ => (0:ℂ)) (fun A => if A.trace = 2 then 1 else 0) (fun _ _ _ _ => rfl)
-    hg C1 C2 F
-  rw [S1, S2] at key
-  exact Set.singleton_ne_empty (0:ℝ) key.symm
+    apply integral_congr_ae
+    filter_upwards [volume.ae_ne (0:ℝ)] with x hx
+    simp [hg, hlog, hx]
+  have hbad := h f (fun _ => 0) hf (by intro a ha b hb; rfl)
+    (by rw [hs]; exact convex_singleton _) (by simpa [hg] using (convex_empty : Convex ℝ (∅ : Set ℝ))) heq
+  simp [hs, hg] at hbad
+
