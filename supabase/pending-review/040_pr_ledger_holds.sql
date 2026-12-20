@@ -23,7 +23,10 @@
 --    pace_site, the hour's request reservations of every ledger runner together (tools/pr_ledger.py RESERVE_SQL: one
 --    atomic UPDATE before each GitHub request or site exchange, refused past 1,500 / 3,000 an hour). Additive columns
 --    (add column if not exists), no trigger: a reservation never moves store_gen. The rollback drops them with the
---    table.
+--    table. On revision 9 (sweep speed r15, still no revision bump and no reset): pace_page_at, the earliest start of
+--    the next sweep page (tools/pr_ledger.py PAGE_SQL, written before each page: kept across runs and restarts), also
+--    a pace column (pr_ingest_ledger_gen ignores it); RESERVE_SQL takes the row lock before it reads the clock, and a
+--    reservation's hour never moves back (greatest(the clock's hour, pace_hour)).
 -- r13: pr_ingest_page refuses a ledger page (one with listed_at) after the first complete sweep from from_sweep and
 --    before the bootstrap catch-up committed (caught_up_sweep < from_sweep) (P1-1): such a page raised through_at,
 --    the bootstrap catch-up's floor and the coverage start, past PRs closed in between that no sweep page lists. The
@@ -148,6 +151,7 @@ alter table merger_handoff.pr_ingest_ledger add column if not exists store_gen b
 alter table merger_handoff.pr_ingest_ledger add column if not exists pace_hour timestamptz;           -- sweep speed
 alter table merger_handoff.pr_ingest_ledger add column if not exists pace_github integer not null default 0;
 alter table merger_handoff.pr_ingest_ledger add column if not exists pace_site integer not null default 0;
+alter table merger_handoff.pr_ingest_ledger add column if not exists pace_page_at timestamptz;   -- sweep speed r15
 alter table merger_handoff.pr_ingest_ledger add column if not exists main_tip merger_handoff.oid;     -- r15
 create table if not exists merger_handoff.pr_ingest_path_040_backup (
     pr integer not null,
@@ -342,14 +346,14 @@ begin
     return null;
 end $$;
 -- r15 (review P1-2, P2): the ledger row itself. Any change of a column other than store_gen and the hourly pace
--- reservations (pace_hour, pace_github, pace_site: RESERVE_SQL, never a store write) is a store write: the
--- transaction's one bump (coverage_from, caught_up_through, caught_up_sweep, verified_main, from_sweep, main_tip,
--- revision, ... set by hand included). An explicit bump (store_gen + 1: RECORD_SQL, BIND_SQL, pr_ingest_page, the
+-- reservations (pace_hour, pace_github, pace_site: RESERVE_SQL; pace_page_at: PAGE_SQL; never a store write) is a
+-- store write: the transaction's one bump (coverage_from, caught_up_through, caught_up_sweep, verified_main,
+-- from_sweep, main_tip, revision, ... set by hand included). An explicit bump (store_gen + 1: RECORD_SQL, BIND_SQL, pr_ingest_page, the
 -- statement triggers) is that bump too, once: a second one in the same transaction is kept at the first.
 create or replace function merger_handoff.pr_ingest_ledger_gen()
 returns trigger language plpgsql set search_path = merger_handoff, pg_catalog as $$
 declare
-    pace constant text[] := array['store_gen', 'pace_hour', 'pace_github', 'pace_site'];
+    pace constant text[] := array['store_gen', 'pace_hour', 'pace_github', 'pace_site', 'pace_page_at'];
 begin
     if new.store_gen is not distinct from old.store_gen and (to_jsonb(new) - pace) = (to_jsonb(old) - pace) then
         return new;   -- a pace reservation (or no change): not a store write

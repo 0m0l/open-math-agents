@@ -523,11 +523,19 @@ Until step 4 completes the site reads UNKNOWN, which is the safe answer.
   invalidate, chunk) is reserved in the store before it is made (`pr_ingest_ledger.pace_hour`, `pace_github`,
   `pace_site`: one atomic UPDATE shared by every runner, kept across crashes); past 1,500 GitHub requests or 3,000
   site exchanges in the hour the reservation is refused: no more GitHub requests (exit 4, retried the next hour) or
-  no more posts (a doubt then stays owed, exit 7). A cap never delays an invalidate: a cycle whose store cannot be
-  published (no complete sweep, or none caught up) first posts its own invalidate, an owed one is retried first, and
-  until the site acknowledges it the cycle reads nothing (it pauses 15-30 s and retries). A complete sweep starts one
-  hour after the previous one started (`sweep_listed_at`), whatever its length; bootstrap sweep pages start at least
-  6 s apart (r10's own rate or less); catch-ups every 5 min from each one's start.
+  no more puts. An invalidate (and the probe it needs) is safety-critical: it is reserved too (also on the no-040 path
+  and in the off mode's shutdown) but counted past the cap, never refused, and a store that cannot be read does not
+  stop it (fail safe). The reservation takes the ledger row's lock before it reads the hour, and its hour never moves
+  back (the hour returned is the one the request counts in). A cap never delays an invalidate: a cycle whose store
+  cannot be published (no complete sweep, or none caught up) first posts its own invalidate, an owed one is retried
+  first, and until the site acknowledges it the cycle reads nothing (it pauses 15-30 s and retries); a 404 to it (the
+  site takes no puts) goes on at once, a refusal stops the listing (owed, exit 7). A complete sweep starts one hour
+  after the previous one started (`sweep_listed_at`), whatever its length; EVERY sweep page (steady state too) starts
+  at least 6 s after the previous one, also across runs (`pace_page_at`); GitHub request starts are paced by the wall
+  clock (a bucket of 3, one per 5 s: at most 723 an hour) and back off after a failed read (429, timeout); after a
+  busy site answer (429, 5xx, none) no put is tried for 30 s, doubling to 15 min; catch-ups every 5 min from each
+  one's start. Simulated at 59k open PRs: about 590 GitHub / 1,160 site requests an hour in the steady state, 580 /
+  580 in the bootstrap (801094f: 730 / 1,436 steady).
 
 ## 10. What the receiver must implement (contract 12, vs c11 on main `32a6736` and c11b `c3baa0a`)
 

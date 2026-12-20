@@ -51,8 +51,8 @@ receiver is refused).
 Sweep speed (r14): the caps are hard ceilings, never a target. Every GitHub request and site exchange is first
 reserved in the store (pr_ingest_ledger.pace_*, RESERVE_SQL: one atomic UPDATE shared by every runner and kept across
 crashes), and refused once the hour holds HOURLY_GITHUB (1,500) / HOURLY_SITE (3,000): a refused GitHub request ends
-the run as out of budget (exit 4, reset_at the next hour), a refused site exchange stops the posts (a doubt then stays
-owed: exit 7). Nothing waits on the pace and pacing never delays an invalidate: a bootstrap cycle (no complete sweep,
+the run as out of budget (exit 4, reset_at the next hour), a refused site exchange stops the puts (r15 review: never
+an invalidate). Nothing waits on the pace and pacing never delays an invalidate: a bootstrap cycle (no complete sweep,
 or not caught up) first posts its own invalidate, and an owed one is retried first; until it is acknowledged the
 cycle reads nothing. A complete sweep starts SWEEP_EVERY after the previous one STARTED (pr_ingest_ledger
 sweep_listed_at, across runs); bootstrap pages are BOOTSTRAP_PAGE_EVERY apart (at most r10's own request rate); the
@@ -67,6 +67,16 @@ and stops (exit 6; docs section 8: a rewind of main is an incident). A claim ear
 runner's clock behind the one that set it) invalidates instead of seeding. A persistent doubt (the same store reason
 again) posts one acknowledged invalidate, then pauses 15-30 s, and after that posts again only when a probe shows the
 site could have been seeded since (seeded, another epoch, a generation moved); a new doubt always posts.
+Sweep speed on r15 (review): EVERY sweep page starts PAGE_EVERY (6 s) after the previous one's start, the steady
+state's too, and across runs (pr_ingest_ledger.pace_page_at, written before each page): at 59k PRs about 590 GitHub /
+1,160 site requests an hour (801094f: 730 / 1,436; r14 sweep speed: 1,196 / 2,369). GitHub request STARTS are paced by
+the wall clock (Spacing: GITHUB_BURST, one per GITHUB_EVERY = 5 s, so at most 723 an hour whatever the answers'
+speed) and back off after each failed read (a 429, a timeout: the spacing doubles, up to GITHUB_BACKOFF); a busy site
+(429, 5xx, no answer) gets no put for SITE_BACKOFF (30 s, doubling to 15 min). An invalidate (and its probe) never
+waits and is never refused: it is reserved too (the no-040 path and the off mode's shutdown included), counted past
+the cap (fail safe). RESERVE_SQL takes the row lock before it reads the hour (the reservation's hour is
+authoritative and never moves back). gate(): a 404 to the bootstrap invalidate goes on at once (the site takes no
+puts); a refusal stops the listing (owed, exit 7). A catch-up over budget stops the run (exit 4).
 
 Record (039 tables, no git, no blob content). Per PR: number, createdAt, head, base, draft and its changed paths of
 the proofs|statements|reductions shape (every change type), from the GraphQL API alone; for a merged PR also the
@@ -192,8 +202,16 @@ HOURLY_GITHUB = 1500    # GitHub requests an hour, every run together: each one 
 HOURLY_SITE = 3000      # site exchanges (probe, invalidate, chunk) an hour, every run together, reserved the same way
 SWEEP_EVERY = 3600      # seconds from one sweep's START (its first page) to the next's, across runs (sweep_listed_at):
                         # a faster cycle never makes sweeps more frequent
-BOOTSTRAP_PAGE_EVERY = 6   # seconds from one bootstrap page's start to the next (no complete sweep yet): at most 600
-                           # pages an hour, below the r10 tools' own bootstrap rate (628-1,284 requests an hour)
+PAGE_EVERY = 6          # seconds from one sweep page's start to the next, EVERY page (r15 review P1: the steady state
+                        # too): at most 600 pages an hour, in a run and across runs (pr_ingest_ledger.pace_page_at)
+BOOTSTRAP_PAGE_EVERY = PAGE_EVERY   # (the sweep-speed r14 name)
+GITHUB_EVERY = 5.0      # seconds between GitHub request STARTS on average (wall clock, a token bucket of GITHUB_BURST):
+GITHUB_BURST = 3        # at most 3600 / 5 + 3 = 723 requests an hour, whatever the responses' speed (r10: 730 at 59k)
+GITHUB_BACKOFF = 300    # the spacing doubles after each failed GitHub read (a 429, a timeout), up to this; halves back
+SITE_BACKOFF = (30, 900)   # seconds a non-urgent site exchange waits after a busy one (429, 5xx, no answer): doubles
+                           # up to the second; an invalidate (and its probe) never waits
+URGENT_SITE_CAP = 10 ** 9  # an invalidate (and its probe) is reserved against this, not HOURLY_SITE: always counted,
+                           # never refused (safety first: the site must be able to read unknown)
 EXIT = {'throttled': 3, 'budget': 4, 'read-errors': 5, 'no-040': 6,   # pr-ingest.yml waits before the next run
         'main-rewound': 6,   # r15: a main that does not descend from the last one verified (docs section 8)
         'unacked': 7}   # r11 (P1-E): an invalidate the site did not acknowledge (it may still read the last seed)
@@ -213,7 +231,9 @@ NEEDS_040 = """SELECT CASE
         OR NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_path')
                        AND attname = 'absent_at' AND NOT attisdropped)
         OR NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_ledger')
-                       AND attname = 'pace_site' AND NOT attisdropped) THEN false
+                       AND attname = 'pace_site' AND NOT attisdropped)
+        OR NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_ledger')
+                       AND attname = 'pace_page_at' AND NOT attisdropped) THEN false
     WHEN """ + '\n        AND '.join(f"has_table_privilege('merger_handoff.{t}', '{p}')"
                                      for t, ps in _PRIVS for p in ps.split()) + """
         AND has_function_privilege('merger_handoff.pr_ingest_page(jsonb)', 'EXECUTE')
@@ -239,12 +259,17 @@ END $gen$;
 '''
 GEN_AFTER = ("SELECT json_build_object('store_gen_before', nullif(current_setting('pr_ledger.store_gen'), '')::bigint, "
              "'store_gen', (SELECT store_gen FROM merger_handoff.pr_ingest_ledger WHERE singleton));\n")
-# sweep speed (review): the hourly caps of every run together, enforced BEFORE each request. One statement reserves
+# sweep speed (review): the hourly caps of every run together, enforced BEFORE each request. One transaction reserves
 # `github` GitHub requests and `site` site exchanges in the current hour (one clock value: the CTE n), and only when
-# the hour's totals stay within the caps; ok false: refused, nothing reserved. The row lock makes it atomic across
-# runners (a concurrent reservation re-checks the caps on the row it waited for), and a reservation is never lost
-# (a crash after it counts the request as made).
-RESERVE_SQL = '''WITH n AS MATERIALIZED (SELECT date_trunc('hour', clock_timestamp()) AS hour),
+# the hour's totals stay within the caps; ok false: refused, nothing reserved. A reservation is never lost (a crash
+# after it counts the request as made). r15 review (P2): the row lock is taken FIRST and the clock read under it (r14
+# read the hour when the statement began: one that waited for the lock across the hour boundary reset the new hour's
+# count and moved pace_hour back, 1,502 requests made for 1,500 recorded); the hour never moves back (greatest with
+# pace_hour). The hour returned is the reservation's, and authoritative: the request counts in that hour.
+RESERVE_SQL = '''BEGIN;
+DO $pace$ BEGIN PERFORM FROM merger_handoff.pr_ingest_ledger WHERE singleton FOR UPDATE; END $pace$;
+WITH n AS MATERIALIZED (SELECT greatest(date_trunc('hour', clock_timestamp()),
+                                        (SELECT pace_hour FROM merger_handoff.pr_ingest_ledger WHERE singleton)) AS hour),
 u AS (UPDATE merger_handoff.pr_ingest_ledger l SET
         pace_github = CASE WHEN l.pace_hour = n.hour THEN l.pace_github ELSE 0 END + %(github)d,
         pace_site = CASE WHEN l.pace_hour = n.hour THEN l.pace_site ELSE 0 END + %(site)d,
@@ -255,9 +280,14 @@ u AS (UPDATE merger_handoff.pr_ingest_ledger l SET
         AND CASE WHEN l.pace_hour = n.hour THEN l.pace_site ELSE 0 END + %(site)d <= %(site_cap)d
     RETURNING l.pace_github, l.pace_site)
 SELECT json_build_object('ok', EXISTS (SELECT FROM u), 'hour', (SELECT hour FROM n),
-                         'github', (SELECT pace_github FROM u), 'site', (SELECT pace_site FROM u));'''
+                         'github', (SELECT pace_github FROM u), 'site', (SELECT pace_site FROM u));
+COMMIT;'''
+# r15 review (P2, d): the earliest start of the next sweep page, written (certified time + PAGE_EVERY) BEFORE each page:
+# a restarted run (or another runner) keeps the spacing. A pace column: not a store write (no store_gen bump).
+PAGE_SQL = ("UPDATE merger_handoff.pr_ingest_ledger SET pace_page_at = greatest(pace_page_at, %s::timestamptz) "
+            "WHERE singleton RETURNING 't';")
 LEDGER_STATE = ("SELECT row_to_json(x) FROM (SELECT s.*, l.from_sweep, l.caught_up_sweep, l.caught_up_through, "
-                "l.sweep_of, l.sweep_listed_at "
+                "l.sweep_of, l.sweep_listed_at, l.pace_page_at "
                 "FROM merger_handoff.pr_ingest_state s "
                 "LEFT JOIN merger_handoff.pr_ingest_ledger l ON l.singleton) x;")
 
@@ -294,7 +324,12 @@ class LedgerBudget(ingest.Budget):
 
 
 class SiteCapped(SiteBusy):
-    """The hour's site exchanges are all reserved (HOURLY_SITE, every run together): no more posts this run."""
+    """The hour's site exchanges are all reserved (HOURLY_SITE, every run together): no more puts this run."""
+
+
+class SiteBackoff(SiteBusy):
+    """r15 review (P2, c): the site answered busy (429, 5xx, no answer) lately: no put is attempted before the back-off
+    ends (a seed every cycle into a busy site multiplied the site's requests). No request was made."""
 
 
 class Pace:
@@ -302,16 +337,18 @@ class Pace:
     the store (pr_ingest_ledger.pace_*): each request is reserved there BEFORE it is made (RESERVE_SQL: atomic, shared
     by every runner, kept across crashes and restarts), and refused once the hour's cap is reached. A refused GitHub
     request stops the listing (OverBudget, exit 4; reset_at: the next hour, the workflow's wait); a refused site
-    exchange stops the run's posts (SiteCapped: a doubt then stays owed, exit 7 first). Nothing waits on the pace:
-    it is a hard ceiling, never a target (the cadence is SWEEP_EVERY / CATCHUP_EVERY / BOOTSTRAP_PAGE_EVERY)."""
+    exchange stops the run's puts (SiteCapped). r15 review (P2, a): an invalidate (and the probe it needs) is
+    safety-critical: it is reserved too (counted, so later puts see it), against URGENT_SITE_CAP, never refused, and
+    a store that cannot be read does not stop it. Nothing waits on the pace: it is a hard ceiling, never a target (the
+    cadence is SWEEP_EVERY / CATCHUP_EVERY / PAGE_EVERY / GITHUB_EVERY)."""
     def __init__(self, db, budget=None, github_cap=HOURLY_GITHUB, site_cap=HOURLY_SITE):
         self.db, self.budget, self.github_cap, self.site_cap = db, budget, github_cap, site_cap
 
-    def reserve(self, github=0, site=0):
+    def reserve(self, github=0, site=0, site_cap=None):
         """True when reserved; False when the hour's cap refuses it (reset_at moves to the next hour). A store error
         raises (READ_ERRORS)."""
         got = json.loads(self.db(RESERVE_SQL % dict(github=github, site=site, github_cap=self.github_cap,
-                                                     site_cap=self.site_cap)))
+                                                     site_cap=self.site_cap if site_cap is None else site_cap)))
         if got.get('ok') is True:
             return True
         reset = iso_ms(ingest.timestamp(got['hour']) + timedelta(hours=1))
@@ -324,10 +361,11 @@ class Pace:
             raise ingest.OverBudget(f'the hour\'s {self.github_cap} GitHub requests are all reserved')
 
     def site(self, urgent=False):
-        """Reserve one site exchange. urgent (an invalidate, or the probe it needs): a store that cannot be read does
-        not stop it (the store failing is itself a reason to invalidate); a cap reached does."""
+        """Reserve one site exchange. urgent (an invalidate, or the probe it needs): counted past the cap (r15 review
+        P2: fail safe, never refused), and a store that cannot be read does not stop it (the store failing is itself a
+        reason to invalidate)."""
         try:
-            reserved = self.reserve(site=1)
+            reserved = self.reserve(site=1, site_cap=URGENT_SITE_CAP if urgent else None)
         except READ_ERRORS as error:
             if urgent:
                 print(f'PR ledger: site exchange not reserved (store unreadable: {type(error).__name__}); an invalidate '
@@ -336,6 +374,51 @@ class Pace:
             raise SiteBusy(f'site exchange not reserved (store unreadable: {type(error).__name__})') from None
         if not reserved:
             raise SiteCapped(f'the hour\'s {self.site_cap} site exchanges are all reserved')
+
+
+class Spacing:
+    """r15 review (P2, c): GitHub request STARTS, by the wall clock (monotonic): a token bucket of `burst` requests
+    refilled one per `every` seconds; a request that comes early sleeps the remainder. However fast or slow the
+    answers (a 10 s response does not make the next one come sooner, nor a fast one later), at most 3600 / every +
+    burst requests start in any hour. Each failed read (a 429, a timeout, an error) doubles `every` (up to
+    GITHUB_BACKOFF) and holds the next start that long; each success halves it back towards GITHUB_EVERY."""
+    def __init__(self, monotonic, sleep, every=GITHUB_EVERY, burst=GITHUB_BURST):
+        self.monotonic, self.sleep, self.base, self.every, self.burst = monotonic, sleep, every, every, burst
+        self.due = None     # the bucket's theoretical start time of the next request (GCRA)
+        self.hold = None    # after a failure: no start before this
+
+    def wait(self):
+        now = self.monotonic()
+        if self.due is None:
+            self.due = now
+        start = max(self.due - (self.burst - 1) * self.every, self.hold or now)
+        if start > now:
+            self.sleep(start - now)
+            now = start
+        self.due = max(self.due, now) + self.every
+
+    def failed(self):
+        self.every = min(GITHUB_BACKOFF, self.every * 2)
+        self.hold = self.monotonic() + self.every
+
+    def succeeded(self):
+        self.every, self.hold = max(self.base, self.every / 2), None
+
+
+def spaced(read, spacing):
+    """read, each call started through spacing (Spacing): the run's every GitHub request."""
+    def paced(repo, query, variables, root, budget):
+        spacing.wait()
+        try:
+            got = read(repo, query, variables, root, budget)
+        except ingest.OverBudget:   # refused before any request was made
+            raise
+        except (ingest.Throttled, RuntimeError, ValueError, OSError, subprocess.SubprocessError):
+            spacing.failed()
+            raise
+        spacing.succeeded()
+        return got
+    return paced
 
 
 def utc_now():
@@ -894,9 +977,9 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
             nodes = read_nodes(repo, part, root, budget, read, sleep)
             spent += 1
             rows += [by_number(repo, n, nodes[n], root, budget, read, listed_at, sleep) for n in part]
-    except ingest.OverBudget:
-        print('PR ledger: catch-up over budget: watermark kept', flush=True)
-        return None
+    except ingest.OverBudget:   # r15 review (P2, f): the run's budget (or the hour's cap) is spent: the run stops,
+        print('PR ledger: catch-up over budget: watermark kept', flush=True)   # exit 4 (r14 swallowed it: exit 0)
+        raise
     record(db, main, rows, through_at=claim, sweep=sweep, owner=owner)
     merged = sum(1 for r in rows if r.get('gone', {}).get('state') == 'MERGED')
     print(f'PR ledger: catch-up: {len(rows)} PRs ({merged} merged), watermark {iso_ms(max(claim, floor))}',
@@ -1237,15 +1320,33 @@ class Sender:
     contains(ancestor, descendant): GitHub ancestry (REST compare), bound by run(); None: nothing can be verified.
     anchor (r12, P1-3): the run's own main (its trusted checkout), bound by run(): the first verified site main must
     contain it. reserve (sweep speed, bound by run() once 040 is usable: Pace.site): every post is reserved in the
-    store's hourly site cap before it is made."""
-    def __init__(self, post=site_post, clock=utc_now, contains=None, anchor=None, reserve=None):
+    store's hourly site cap before it is made. monotonic (bound by run()): the clock of the busy back-off (r15 review
+    P2, c: after a busy answer a put waits SITE_BACKOFF, doubling; an invalidate never waits)."""
+    def __init__(self, post=site_post, clock=utc_now, contains=None, anchor=None, reserve=None, monotonic=None):
         self.clock, self.contains, self.anchor, self.reserve = clock, contains, anchor, reserve
+        self.monotonic = monotonic
         self.urgent = False        # an invalidate (and the probe it needs) is in progress: see Pace.site
+        self.backoff, self.backoff_until = 0.0, None   # the busy back-off (seconds, monotonic end)
 
         def reserved(body):
+            urgent = self.urgent
+            if (not urgent and self.backoff_until is not None and self.monotonic is not None
+                    and self.monotonic() < self.backoff_until):
+                raise SiteBackoff(f'the site was busy: no put for {self.backoff:.0f} s')
             if self.reserve is not None:
-                self.reserve(urgent=self.urgent)
-            return post(body)
+                self.reserve(urgent=urgent)
+            try:
+                got = post(body)
+            except SiteCapped:
+                raise
+            except SiteBusy:
+                self.backoff = min(SITE_BACKOFF[1], max(SITE_BACKOFF[0], self.backoff * 2))
+                if self.monotonic is not None:
+                    self.backoff_until = self.monotonic() + self.backoff
+                raise
+            if 'probe' not in body:   # a probe answered says nothing of the put after it: only a chunk (or an
+                self.backoff, self.backoff_until = 0.0, None   # invalidate) that went through ends the back-off
+            return got
         self.post = reserved
         self.site = None           # None: not probed yet this run (or re-probe after a conflict or a lost answer)
         self.full_sent = False     # False: the next put is a seed (every held path)
@@ -1338,7 +1439,9 @@ class Sender:
         0 of a seed included). Nothing is cached: every such doubt reads the site's state first. Any other doubt
         posts as r14. run_cycles pauses 15-30 s after a cycle that ended on a persistent store doubt (no post per
         sweep page)."""
-        if self.stopped:   # r12 (P1-7): puts stopped (refused) does not pay a doubt: it stays owed (exit 7)
+        # r12 (P1-7): puts stopped (refused) does not pay a doubt: it stays owed (exit 7). r15 review (P2, a): the
+        # hour's site cap (site-cap) stops puts only: an invalidate is still posted (counted past the cap, Pace.site)
+        if self.stopped and self.stopped != 'site-cap':
             if self.stopped != 'site-off':
                 self.owed = self.owed or why
             return self.stopped
@@ -1595,6 +1698,9 @@ def run(root, repo, minutes, main, read=github, db=store, sender=None, clock=utc
     sleep = paused_sleep(sleep)   # sweep speed: no psql session is held open through a wait
     pager, light, answers = Pager(sleep=sleep), Pager(LIGHT_START, sleep, LIGHT_MIN, LIGHT_MAX), []
     end = monotonic() + minutes * 60
+    read = spaced(read, Spacing(monotonic, sleep))   # r15 review (P2, c): every GitHub request start, by wall clock
+    if sender and sender.monotonic is None:
+        sender.monotonic = monotonic
     if sender and sender.contains is None:   # r10: the sender's ancestry reads share this run's budget and pauses
         sender.contains = lambda a, d: contains(read, repo, root, budget, a, d)
     if sender and sender.anchor is None:     # r12 (P1-3): the first verified site main must contain this run's main
@@ -1612,10 +1718,14 @@ def run(root, repo, minutes, main, read=github, db=store, sender=None, clock=utc
             print('ALERT PR ledger: migration 040 (r15, revision 9) is not applied or not granted, or the store is '
                   'unreadable: nothing runs', flush=True)
             if sender:   # r10 (P1-2): the site must not stay readable on a store this run cannot vouch for
+                # r15 review (P2, a): reserved too when the pace columns exist (never refused; without them, or the
+                # store unreadable, the invalidate goes out anyway: Pace.site, urgent)
+                if sender.reserve is None:
+                    sender.reserve = Pace(db, budget).site
                 answers.append(sender.send(db, doubt='no-040' if usable is False else 'store-unreadable'))
             return answers + ['no-040' if usable is False else 'read-errors'] + unacked(sender)
         # sweep speed (review): every GitHub request and every site exchange from here on is reserved in the store's
-        # hourly caps before it is made (the no-040 invalidate above is not: the pace columns are 040's)
+        # hourly caps before it is made
         pace = Pace(db, budget)
         if hasattr(budget, 'pace'):
             budget.pace = pace
@@ -1692,6 +1802,16 @@ def sweep_rest(state, now):
     return max(0.0, SWEEP_EVERY - (now - began).total_seconds())
 
 
+def page_rest(state, now):
+    """r15 review (P2, d): seconds before the next sweep page may start: pr_ingest_ledger.pace_page_at (written before
+    each page, so a restarted run or another runner keeps the spacing) - now, at most PAGE_EVERY (a clock ahead
+    elsewhere never stops the listing for longer)."""
+    at = state.get('pace_page_at') if state else None
+    if not at:
+        return 0.0
+    return max(0.0, min(float(PAGE_EVERY), (ingest.timestamp(at) - now).total_seconds()))
+
+
 def unacked(sender):
     """r11 (P1-E): ['unacked'] (exit 7) when the run ends owing the site an acknowledged invalidate."""
     if sender and sender.owed:
@@ -1730,17 +1850,25 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
         complete_sweep 1, caught_up_sweep 0, before its whole first catch-up), or an invalidate this run still owes,
         posts its invalidate (r14: its own, needing a new epoch). (the store's reason or None, acknowledged): until the
         site acknowledges it, the cycle reads nothing (it pauses and retries, as r10 did; owed: exit 7). A store
-        hidden-only is send()'s (its probe and main binding may retire what hides it)."""
+        hidden-only is send()'s (its probe and main binding may retire what hides it).
+        r15 review (P2, e): the outcome is 'acked' (go on), 'held' (no answer, busy: pause and retry) or 'stop'. A 404
+        (site-off: the site takes no ledger puts and reads unknown) is no failure: recording goes on at once, no pause.
+        A refusal (the receiver answered 400/401/403/413 or off the contract: SiteRefused) can never be acknowledged
+        in this run: the invalidate stays owed (ALERT), nothing more is read, the run ends (exit 7)."""
         if not sender or sender.stopped:
-            return None, True
+            return None, 'acked'
         why = unpublishable(store_view(db))
         why = why if why in ('no-complete-sweep', 'not-caught-up') else None
         if not (why or sender.owed):
-            return None, True
+            return None, 'acked'
         reason = why or sender.owed
         got = sender.invalidate(reason)
         answers.append(got)
-        return why, got == reason
+        if got == reason or got == 'site-off':
+            return why, 'acked'
+        if got == 'refused':
+            return why, 'stop'
+        return why, 'held'
 
     next_catch, next_page, failures, listing = 0.0, 0.0, 0, True
     try:
@@ -1753,9 +1881,13 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                 if listing:
                     try:
                         ingest.paused(root)
-                        gated, acked = gate()
-                        held = not acked
-                        if held:
+                        gated, status = gate()
+                        held = status != 'acked'
+                        if status == 'stop':   # r15 review (P2, e): a refused invalidate: owed (exit 7), nothing read
+                            print('ALERT PR ledger: the site refused the invalidate: the listing stops (exit 7)',
+                                  flush=True)
+                            listing = False
+                        elif held:
                             pass   # nothing is read while the site may still read an older seed: pause, retry
                         elif monotonic() >= next_catch:
                             started = monotonic()   # review: the cadence is anchored to each catch-up's START
@@ -1782,13 +1914,21 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                             answers.append('sweep-rest')
                             wait = True
                         elif due:
-                            bootstrap, started = not swept(state), monotonic()
+                            # r15 review (P1, d): EVERY page (the steady state too, r14 spaced the bootstrap's only)
+                            # starts PAGE_EVERY after the previous one's start, also the previous run's: its slot is
+                            # in the store (pace_page_at), claimed before the page's first request
+                            now = certified_now(db, clock)
+                            rest = page_rest(state, now)
+                            if rest > 0:
+                                sleep(rest)
+                                now = now + timedelta(seconds=rest)
+                            db(PAGE_SQL % f"'{iso_ms(now + timedelta(seconds=PAGE_EVERY))}'")
+                            started = monotonic()
                             answer, prs = guarded(sender, 'sweep page not acknowledged', sweep_page, root, repo,
                                                   budget, read, db, pager, main, clock, owner=sender)
                             answers.append(answer)
                             stepped = True
-                            if bootstrap:   # review: the first sweep stays within r10's own request rate
-                                next_page = started + BOOTSTRAP_PAGE_EVERY
+                            next_page = started + PAGE_EVERY
                             if sender:
                                 sender.dirty.update(prs)
                             if answer == 'complete':
@@ -1839,7 +1979,7 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
             if held or doubt or lasting:
                 sleep(retry_delay())   # no tight retry after a failed cycle or an unacknowledged invalidate
             elif monotonic() < next_page:
-                sleep(max(0.0, min(next_page, end) - monotonic()))   # the bootstrap's page spacing
+                sleep(max(0.0, min(next_page, end) - monotonic()))   # the page spacing (PAGE_EVERY)
             elif wait and monotonic() < next_catch:
                 sleep(max(0.0, min(next_catch, end) - monotonic()))   # a new sweep waits for the next cycle
     finally:
@@ -1853,6 +1993,16 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
         except Exception:   # pylint: disable=broad-except
             print('ALERT PR ledger: coverage lag unknown (store unreadable)', flush=True)
     return answers
+
+
+def shutdown_off(db=store, sender=None):
+    """The workflow's off mode (r11, P1-E): the site invalidated, acknowledged. r15 review (P2, a): its probe and
+    invalidate are reserved in the store's hourly site count too (urgent: never refused; a store without 040 or
+    unreadable does not stop them)."""
+    sender = sender or Sender()
+    if sender.reserve is None:
+        sender.reserve = Pace(db).site
+    return sender.shutdown('ledger-off')
 
 
 def exit_code(answers):
@@ -1877,7 +2027,7 @@ def main():
     if current != 'shadow':
         print(f"PR ledger: {current}: nothing runs (shadow records and puts)")
         # r11 (P1-E): a stop (and the step before a 040 reset) leaves the site reading unknown, acknowledged
-        if not args.no_put and not Sender().shutdown('ledger-off'):
+        if not args.no_put and not shutdown_off():
             print('ALERT PR ledger: the site did not acknowledge the invalidate: it may read the last seed until it '
                   'ages out', flush=True)
             return EXIT['unacked']

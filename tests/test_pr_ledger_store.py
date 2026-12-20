@@ -64,6 +64,10 @@ DO $r$ BEGIN
             EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET pace_hour = NULL, pace_github = 0, pace_site = 0';
         END IF;
         IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'merger_handoff.pr_ingest_ledger'::regclass
+                   AND attname = 'pace_page_at') THEN   -- sweep speed r15: the next page's slot
+            EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET pace_page_at = NULL';
+        END IF;
+        IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'merger_handoff.pr_ingest_ledger'::regclass
                    AND attname = 'main_tip') THEN   -- r15: the main-tip fence
             EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET main_tip = NULL';
         END IF;
@@ -1342,7 +1346,10 @@ class LedgerStoreTest(unittest.TestCase):
         with self.assertRaises(ingest.OverBudget):
             pace.github()
         with self.assertRaises(ledger.SiteCapped):
-            pace.site(urgent=True)                               # a cap reached stops even an invalidate
+            pace.site()                                          # a put's exchange
+        pace.site(urgent=True)   # r15 review (P2-a): an invalidate is never refused, and it is counted
+        got = store('SELECT pace_site FROM merger_handoff.pr_ingest_ledger;').strip()
+        self.assertEqual(got, str(ledger.HOURLY_SITE + 1))
         self.assertTrue(str(budget.reset_at).endswith(':00:00.000Z'), budget.reset_at)
 
     def test_concurrent_runners_never_reserve_past_the_cap(self):
@@ -1352,6 +1359,41 @@ class LedgerStoreTest(unittest.TestCase):
             got = list(pool.map(lambda i: self.reserve(github=1, github_cap=20)['ok'], range(48)))
         self.assertEqual(got.count(True), 20)
         self.assertEqual(store('SELECT pace_github FROM merger_handoff.pr_ingest_ledger;').strip(), '20')
+
+    def test_a_reservation_that_waits_for_the_lock_across_the_hour_counts_in_the_new_hour(self):
+        # r15 review (P2-b, Neon): r14 read the hour when its statement began, then waited for the row lock; the
+        # runner holding it moved the row to the next hour (its count 1,500); r14 then saw an hour that was not the
+        # row's, reset the count to its own 1 and moved pace_hour BACK: 1,502 requests made for 1,500 recorded. The
+        # hour is now read under the lock and never moves back: the waiting reservation is refused (the cap is full)
+        holder = subprocess.Popen(PSQL, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  text=True, env=database_environment())
+        self.addCleanup(lambda: holder.poll() is None and holder.kill())
+        holder.stdin.write('BEGIN;\nSELECT FROM merger_handoff.pr_ingest_ledger WHERE singleton FOR UPDATE;\n')
+        holder.stdin.flush()
+        time.sleep(0.5)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(1) as pool:
+            waiting = pool.submit(self.reserve, 1)   # this hour, as its statement begins; then waits for the lock
+            time.sleep(1.0)
+            self.assertFalse(waiting.done(), 'the reservation did not wait for the lock')
+            holder.stdin.write("UPDATE merger_handoff.pr_ingest_ledger SET pace_hour = date_trunc('hour', "
+                               "clock_timestamp()) + interval '1 hour', pace_github = %d WHERE singleton;\nCOMMIT;\n"
+                               % ledger.HOURLY_GITHUB)
+            holder.stdin.close()
+            got = waiting.result(timeout=30)
+        holder.wait(timeout=30)
+        self.assertIs(got['ok'], False)
+        row = store('SELECT pace_github, pace_hour > clock_timestamp() FROM merger_handoff.pr_ingest_ledger;').strip()
+        self.assertEqual(row, '%d|t' % ledger.HOURLY_GITHUB)   # nothing lost, the hour not moved back
+
+    def test_the_page_slot_is_a_pace_column(self):
+        # r15 review (P2-d): PAGE_SQL keeps the next page's slot in the store (across runs), never a store write
+        gen = store('SELECT store_gen FROM merger_handoff.pr_ingest_ledger;').strip()
+        at = '2030-01-01T00:00:06.000Z'
+        self.assertEqual(store(ledger.PAGE_SQL % f"'{at}'").strip(), 't')
+        self.assertEqual(store(ledger.PAGE_SQL % "'2030-01-01T00:00:01.000Z'").strip(), 't')   # never moves back
+        self.assertEqual(ingest.timestamp(ledger.ledger_state(store)['pace_page_at']), ingest.timestamp(at))
+        self.assertEqual(store('SELECT store_gen FROM merger_handoff.pr_ingest_ledger;').strip(), gen)
 
     def test_one_clock_value_per_reservation(self):
         # P2: RESERVE_SQL reads clock_timestamp() once (an hour boundary inside the statement cannot split it)
