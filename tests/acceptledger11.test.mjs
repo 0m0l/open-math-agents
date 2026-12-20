@@ -1,7 +1,7 @@
-// Contract 11 (pr-ingest r12, julianibarz/open-math-agents pr-ingest-r12 ccc130d, docs/pr-ledger-put.md section 10, the
-// receiver checklist): the site's receiver (POST /api/queue {action: "pr_ledger_put"}, lib/acceptshadow.ts) and its
+// Contract 11 (pr-ingest r12, julianibarz/open-math-agents pr-ingest-r12 ccc130d; r13, pr-ingest-r13 4d4dc7b:
+// docs/pr-ledger-put.md section 10, the receiver checklist, items 1-12): the site's receiver (POST /api/queue {action: "pr_ledger_put"}, lib/acceptshadow.ts) and its
 // accept-time reader (ledgerKnown + ledgerFiling), on the D1 store's real tables (node:sqlite).
-//  - section 11's 34 vectors (the block after "<!-- contract-11-vectors -->", copied verbatim into
+//  - section 11's 41 vectors (r13) (the block after "<!-- contract-11-vectors -->", copied verbatim into
 //    tests/pr_ledger_c11_vectors.jsonl), run through the route as tests/acceptledger10.test.mjs runs contract 10's;
 //  - each receiver change on its own: the contract the answer names, from_at required, a seed's base_gen (the pre-check
 //    and the write's own guard, the empty head's INSERT too), the coverage start read, from_at IS NOT NULL in
@@ -122,7 +122,7 @@ const c11 = (gen, part, parts, seed, base_gen, epoch, rows = [], through_at = T(
   };
   const results = [];
   for (const v of V) {
-    test(`contract 11 vector ${v.n} (docs/pr-ledger-put.md section 11, r12)`, async () => {
+    test(`contract 11 vector ${v.n} (docs/pr-ledger-put.md section 11, r13)`, async () => {
       try {
         if (v.now) NOW_MS = RealDate.parse(v.now);
         if (v.main?.blobs) for (const [p, b] of Object.entries(v.main.blobs)) {
@@ -154,8 +154,8 @@ const c11 = (gen, part, parts, seed, base_gen, epoch, rows = [], through_at = T(
       } catch (e) { results.push([v.n, "FAIL"]); throw e; }
     });
   }
-  test("all 34 contract 11 vectors ran", () => {
-    assert.equal(V.length, 34);
+  test("all 41 contract 11 vectors ran (r13: 35-41 new)", () => {
+    assert.equal(V.length, 41);
     console.log(`contract 11 vectors: ${results.filter((x) => x[1] === "pass").length}/${V.length} pass`, JSON.stringify(results));
   });
 }
@@ -249,20 +249,48 @@ test("c11 10.3 (Neon): the empty head's INSERT takes only a seed on base_gen 0 (
   AS.resetPrLedgerSchema();
   const { db, dbx } = await site();
   await AS.ensurePrLedgerSchema(dbx);
-  // (the pre-check reads a head (doneGen 4) that is not in the table: the write's own guard alone decides)
-  const lying = { prepare: (sql) => /FROM pr_ledger_c9_head WHERE k = 1/.test(sql) && /^\s*SELECT gen, next_part/.test(sql)
+  // (the pre-check reads a head (doneGen 4) that is not in the table, once: the write's own guard alone decides; the
+  // answer after the refused write reads the real, empty, head)
+  let lies = 1;
+  const lying = { prepare: (sql) => /FROM pr_ledger_c9_head WHERE k = 1/.test(sql) && /^\s*SELECT gen, next_part/.test(sql) && lies-- > 0
     ? { bind: () => lying.prepare(sql), first: async () => ({ gen: 4, next_part: null, gen_parts: 1, gen_seed: 1, gen_base: 0, done_gen: 4, seeded: 1, through_at: T("11:00"), epoch: 0 }) }
     : dbx.prepare(sql), batch: dbx.batch };
   await AS.ensurePrLedgerSchema(lying);
   const body = { throughAt: T("11:50"), fromAt: T("09:00"), rows: [{ path: "proofs/a.lean", filingAt: T("10:00"), pr: 5, merged: false, blob: null }], invalidate: null,
     chunk: { gen: 5, part: 0, parts: 1, seed: true, final: true, base: 4, epoch: 0 } };
   const r = await AS.prLedgerPut(lying, body, new Date());
-  assert.ok(r.error, `refused: ${JSON.stringify(r)}`);
+  assert.deepEqual(r, { error: "base_gen" }, "409 base_gen, as against an existing head (r13 item 9)");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_head").get().n, 0, "no head inserted");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_rows").get().n, 0, "no row");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_stage").get().n, 0, "nothing staged");
+  // (and through the pre-check, an empty site: base_gen 3 is a 409 base_gen, no head created)
+  assert.deepEqual((await put(dbx, c11(5, 0, 1, true, 3, 0, [row("proofs/a.lean", T("10:00"))]))).body, { error: "base_gen" });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_head").get().n, 0, "no head inserted");
   // the same seed on base_gen 0 is the first head
   assert.equal((await AS.prLedgerPut(dbx, { ...body, chunk: { ...body.chunk, base: 0 } }, new Date())).doneGen, 5);
+});
+
+test("c11 (Julian, r13 answers): a seed's from_at after its own through_at is a 400 (equal allowed); missing or unparsable fails closed; nothing written", async () => {
+  NOW_MS = RealDate.parse("2026-12-18T12:00:00.000Z");
+  AS.resetPrLedgerSchema();
+  const { db, dbx } = await site();
+  const now = new Date();
+  const A = [row("proofs/a.lean", T("10:00"))];
+  assert.equal(AS.parsePrLedgerPut(c11(1, 0, 1, true, 0, 0, A, T("11:50"), "2026-12-18T11:50:00.001Z"), now), null, "1 ms after through_at");
+  assert.equal(AS.parsePrLedgerPut(c11(1, 0, 2, true, 0, 0, [], T("11:50"), T("11:51")) && c11(1, 1, 2, true, 0, 0, [], T("11:50"), T("11:51")), now), null, "a multi-part seed's final chunk");
+  for (const bad of [undefined, null, "", "soon", "2026-12-18T11:00:00Z", "2026-02-30T11:00:00.000Z", 0]) {
+    const b = c11(1, 0, 1, true, 0, 0, A);
+    if (bad === undefined) delete b.from_at; else b.from_at = bad;
+    assert.equal(AS.parsePrLedgerPut(b, now), null, `from_at ${JSON.stringify(bad)}`);
+  }
+  const before = state(db);
+  assert.equal((await put(dbx, c11(1, 0, 1, true, 0, 0, A, T("11:50"), T("11:51")))).status, 400);
+  assert.deepEqual(state(db), before, "nothing written");
+  const eq = await put(dbx, c11(1, 0, 1, true, 0, 0, A, T("11:50"), T("11:50")));
+  assert.deepEqual([eq.status, eq.body.seeded], [200, true], "from_at == through_at is allowed");
+  assert.equal(head(db).from_at, T("11:50"));
+  assert.deepEqual(await AS.prLedgerRead(dbx, ["proofs/a.lean"], T("11:50"), new Date()), { "proofs/a.lean": T("10:00") });
+  assert.equal(await AS.prLedgerRead(dbx, ["proofs/a.lean"], "2026-12-18T11:49:59.999Z", new Date()), null);
 });
 
 test("c11 10.4: a seed's final chunk stores from_at; the reader is UNKNOWN for a receipt received before it; a delta never moves it", async () => {
@@ -410,4 +438,58 @@ test("c11 10.5 rollout: migration 0017 on a contract-10 database gives the code'
   // 0017 a second time: the ALTER fails, nothing applied (run as one transaction, as wrangler's file import is)
   assert.throws(() => { db.exec("BEGIN"); try { db.exec(mig("0017_pr_ledger_c11_from.sql")); db.exec("COMMIT"); } catch (e) { db.exec("ROLLBACK"); throw e; } }, /duplicate column/);
   assert.equal(head(db).epoch, 3);
+});
+
+test("c11 r13 item 8 (one schema): the head created by the code's DDL, by lib/submitstore.ts's DDL, by the migrations (0011 + 0012 + 0016 + 0017), and by the Worker's runtime upgrade of every older shape (0011 alone, 0011 + 0012, + 0016) is the same table", async () => {
+  NOW_MS = RealDate.parse("2026-12-18T12:00:00.000Z");
+  const cols = (db) => db.prepare("SELECT name, type, \"notnull\", dflt_value, pk FROM pragma_table_info('pr_ledger_c9_head') ORDER BY name").all().map((x) => ({ ...x }));
+  const want = (() => { const d = new DatabaseSync(":memory:"); for (const q of AS.PR_LEDGER_SCHEMA) d.exec(q); return cols(d); })();
+  for (const n of ["from_at", "epoch", "gen_base"]) assert.ok(want.some((c) => c.name === n), n);
+  const ss = new DatabaseSync(":memory:"); ss.exec(SS.PR_LEDGER_HEAD_DDL);
+  assert.deepEqual(cols(ss), want, "PR_LEDGER_HEAD_DDL");
+  const migrated = new DatabaseSync(":memory:");
+  for (const m of ["0011_pr_ledger_c9.sql", "0012_pr_ledger_epoch.sql", "0016_pr_ledger_rows_gen.sql", "0017_pr_ledger_c11_from.sql"]) migrated.exec(mig(m));
+  assert.deepEqual(cols(migrated), want, "migrated");
+  for (const shape of [["0011_pr_ledger_c9.sql"], ["0011_pr_ledger_c9.sql", "0012_pr_ledger_epoch.sql"], ["0011_pr_ledger_c9.sql", "0012_pr_ledger_epoch.sql", "0016_pr_ledger_rows_gen.sql"]]) {
+    AS.resetPrLedgerSchema();
+    const { db, dbx } = await site();
+    for (const m of shape) db.exec(mig(m));
+    db.prepare(`INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at)
+      VALUES (1, 4, NULL, 1, 1, NULL, 4, 1, ?, ?)`).run(T("11:40"), T("11:40"));
+    const p = await put(dbx, { probe: true });
+    assert.deepEqual(cols(db), want, shape.join(" + ") + ", upgraded by the Worker");
+    assert.deepEqual([p.body.seeded, p.body.epoch], [false, 1], shape.join(" + ") + ": invalidated");
+    assert.equal(await AS.prLedgerRead(dbx, ["proofs/a.lean"], T("11:00"), new Date()), null);
+  }
+  // (the r5 name collision's class: an ALTER applied twice fails as a whole, changing nothing; the Worker never fails on it)
+  assert.throws(() => migrated.exec(mig("0012_pr_ledger_epoch.sql")), /duplicate column/);
+  assert.throws(() => migrated.exec(mig("0017_pr_ledger_c11_from.sql")), /duplicate column/);
+  assert.deepEqual(cols(migrated), want);
+});
+
+test("c11 r13 item 12 (rollback): tools/pr_ledger_c11_rollback.sql invalidates (epoch + 1, seeded 0, no generation open, stage emptied) and clears from_at; a contract-10 reader then reads unknown; rolled forward, a seed a contract-10 sender made meanwhile is invalidated again", async () => {
+  NOW_MS = RealDate.parse("2026-12-18T12:00:00.000Z");
+  AS.resetPrLedgerSchema();
+  const { db, dbx } = await site();
+  const A = "proofs/a.lean";
+  assert.equal((await put(dbx, c11(1, 0, 1, true, 0, 0, [row(A, T("10:00"))], T("11:50"), T("11:00")))).status, 200);
+  assert.equal((await put(dbx, c11(2, 0, 2, true, 1, 0, [row("proofs/b.lean", T("10:00"))]))).status, 200, "a seed in flight, staged");
+  // contract 10's reader (no from_at) would read the c11 seed for a receipt at 10:30, before its coverage start
+  const c10known = (at) => db.prepare(`SELECT EXISTS (SELECT 1 FROM pr_ledger_c9_head h WHERE h.k = 1 AND h.seeded = 1 AND h.gen = h.done_gen
+    AND h.through_at IS NOT NULL AND julianday(h.through_at) >= julianday(?)) AS k`).get(at).k;
+  db.exec("UPDATE pr_ledger_c9_head SET gen = done_gen, next_part = NULL");   // (as if the seed in flight were not there)
+  assert.equal(c10known(T("10:30")), 1, "a contract-10 reader would read it");
+  db.exec("UPDATE pr_ledger_c9_head SET gen = 2, next_part = 1");
+  db.exec(readFileSync(new URL("../tools/pr_ledger_c11_rollback.sql", import.meta.url), "utf8"));
+  const h = head(db);
+  assert.deepEqual([h.seeded, h.next_part, h.epoch, h.from_at, h.invalid_reason], [0, null, 1, null, "contract-11-rollback"]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_stage").get().n, 0, "staged rows deleted");
+  assert.equal(c10known(T("10:30")), 0, "a contract-10 reader: unknown");
+  // a contract-10 sender seeds against the rolled-back Worker (seeded 1, from_at not set) ...
+  db.exec("UPDATE pr_ledger_c9_head SET gen = 3, done_gen = 3, seeded = 1, op = 'c10'");
+  // ... then the contract-11 Worker again: unknown, and invalidated on its first use, acknowledged
+  AS.resetPrLedgerSchema();
+  const p = await put(dbx, { probe: true });
+  assert.deepEqual([p.body.seeded, p.body.epoch, p.body.contract], [false, 2, 11]);
+  assert.equal(await AS.prLedgerRead(dbx, [A], T("11:30"), new Date()), null);
 });

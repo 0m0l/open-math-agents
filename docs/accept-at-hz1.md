@@ -71,8 +71,8 @@ Contract 11 (`docs/pr-ledger-put.md` section 10 on Julian's `pr-ingest-r12`, `cc
 places (lib/acceptshadow.ts; tests/acceptledger11.test.mjs runs section 11's 34 vectors and each change):
 - every answer says `contract: 11` (`PR_LEDGER_CONTRACT`). An r10/r11 sender checks for 10 in every answer, its probe's
   first, so it stops there; its chunks are refused besides (400: no `from_at`, and a seed's `base_gen` null);
-- `from_at` is a required key on every chunk: an ISO time on a seed's final chunk (the coverage start), null on every
-  other chunk;
+- `from_at` is a required key on every chunk: an ISO time on a seed's final chunk (the coverage start, not after
+  that chunk's `through_at`: equal is allowed, later is a 400), null on every other chunk;
 - a seed's `base_gen` is the `doneGen` it replaces: part 0 on another base is 409 `base_gen` (after `stale_epoch` and
   `stale_gen`), also inside the write (the head's conditional upsert, and the empty head's INSERT only on base 0);
 - the head keeps the last complete seed's `from_at` (column `from_at`, migration `0017_pr_ledger_c11_from.sql`); the
@@ -87,6 +87,10 @@ the Worker already added the column). (3) Then switch on the r12+ sender: its fi
 `doneGen`, the new epoch, `from_at`) makes the ledger readable again. Policy (20 Dec 2026): a closed PR holds nothing and
 a reopened or released PR is filed anew at its reopen time; both are the sender's rows (a closed PR's paths sent with
 `filing_at` null, the reopen's filing later than any receipt before it), so the receiver needs nothing for it.
+r13 (`pr-ingest-r13`, `4d4dc7b`) leaves the wire unchanged and adds vectors 35-41 (41 in all, run verbatim) and section
+10 items 7-12, all implemented above; the receiver's rollback (item 12): switch `.github/pr-ingest` to `off`, wait for
+a green run in that mode, run `tools/pr_ledger_c11_rollback.sql` once (invalidates, deletes the staged rows, clears
+`from_at`), then deploy the contract-10 Worker.
 
 ## PR ledger bridge (`pr_ledger_put`): Julian's contract 9 (pr-ingest r9)
 

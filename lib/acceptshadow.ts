@@ -830,7 +830,10 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  * chunk; part 0 of a seed on another base is 409 base_gen, after stale_epoch and stale_gen, checked in the write too);
  * the head keeps the last complete seed's from_at and the reader is UNKNOWN while it is unset or the receipt was
  * received before it. Rollout: the column's first use (or migration 0017) invalidates every contract-10 coverage
- * (prLedgerC11Rollout).
+ * (prLedgerC11Rollout). r13 (pr-ingest-r13 4d4dc7b, section 10 items 7-12) adds nothing to the wire; its items are
+ * here: from_at IS NOT NULL in ledgerKnown (7), one head DDL (8, lib/submitstore.ts PR_LEDGER_HEAD_DDL), the empty
+ * head's INSERT on base_gen 0 only (9), the stage DELETE at rollout (10), and the rollback's invalidation
+ * (12, tools/pr_ledger_c11_rollback.sql).
  * Each request is handled in ONE D1 batch; on any 400 or 409 nothing is written. The sender never releases a hold: the site does, by one
  * rule (a merged row reads free only on its usable main's exact blob, below).
  *  - the PROBE {probe: true} (no other field): changes nothing, answers the state.
@@ -841,7 +844,7 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  *    the answer's epoch the sender read before preparing it (an integer >= 0; r3 review 08:09Z, an addition to contract 9's
  *    section 3.1 the sender must send); gen an
  *    integer 1..2^53-1; 0 <= part < parts; final == (part == parts - 1); base_gen an integer >= 0 (contract 11: a seed's too);
- *    from_at (contract 11) an ISO time on a seed's final chunk, null on every other;
+ *    from_at (contract 11) an ISO time on a seed's final chunk, not after its through_at, null on every other;
  *    through_at an ISO time at most 5 min ahead on the final chunk, null on any other; rows at most 2,000 of exactly
  *    {path, filing_at, pr, merged, blob}, each path once: filing_at (ISO) and pr (integer > 0) both set or both null;
  *    merged a boolean, true only with a filing; blob 40 lowercase hex or null, set only when merged (merged with blob
@@ -1061,7 +1064,9 @@ export function parsePrLedgerPut(b: Record<string, unknown>, now: Date): PrLedge
   // (contract 11: from_at on every chunk, the key required (a contract-10 chunk has none: 400); a seed's final chunk:
   // its coverage start, ISO; every other chunk, a delta's final one too: null)
   if (b.seed && b.final) {
-    if (!isoOk(b.from_at)) return null;
+    // (fail closed: missing or not strict ISO is a 400; and (Julian, 21 Dec 2026) a coverage start after the seed's own
+    // claim is a 400 too: equal is allowed)
+    if (!isoOk(b.from_at) || throughAt === null || Date.parse(b.from_at) > Date.parse(throughAt)) return null;
     fromAt = iso(b.from_at);
   } else if (b.from_at !== null) return null;
   if (!Array.isArray(b.rows) || b.rows.length > PR_LEDGER_MAX_ROWS) return null;
