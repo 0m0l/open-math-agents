@@ -40,18 +40,18 @@ private theorem pairing_pos (A : Mat 2) (hA : A ≠ 0) : 0 < (pairing A A).re :=
   have h11i : (A 1 1).im = 0 := hparts _ (by nlinarith)
   apply hA
   funext i j
-  fin_cases i <;> fin_cases j <;> apply ext <;>
+  fin_cases i <;> fin_cases j <;> apply Complex.Complex.Complex.Complex.ext <;>
     assumption
 
 private def form : HermitianForm 2 where
   pair := pairing
   add_right := by
     intro A B C
-    simp [pairing, add_apply]
+    simp [pairing, Matrix.add_apply]
     ring
   smul_right := by
     intro z A B
-    simp [pairing, smul_apply, smul_eq_mul]
+    simp [pairing, Matrix.smul_apply, smul_eq_mul]
     ring
   conjugate_symmetry := by
     intro A B
