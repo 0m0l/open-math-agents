@@ -1510,6 +1510,29 @@ grep -q "wave: the push of 1 files cut (found on main later if it landed): the t
 
 # --- rebased on main (shared open-batch map, lane groups, timing logs) ---------------------------------------------------
 fi
+# 104. (20 Dec, unread verdicts) A wave that runs past the wait's end (SITE_REMOTE_WAIT_MAX) while a verdict comes in
+# on the checking server: read right after the wave (r_drain), before the wait's end routes the files still in flight,
+# the file lands in the final landing, exactly once. Before: the wait's end gave it back ("no verdict from the checking
+# server within 20s") while its verdict waited unread on the server (20 Dec 07:14-09:06Z, three batches).
+if want 104; then
+setup; echo 8 > "$MOCK_LF/delay"
+printf '%s\n' "1041 statements/e1.lean alice fine-e1" "1042 statements/e2.lean bob straggler-e2" | claim
+cat > "$fx/origin.git/hooks/pre-receive" <<EOH
+#!/usr/bin/env bash
+if [[ -e "$fx/slowpush" ]]; then rm -f "$fx/slowpush"; sleep 30; fi
+exit 0
+EOH
+chmod +x "$fx/origin.git/hooks/pre-receive"; touch "$fx/slowpush"; t0=$(date +%s)
+SITE_DEADLINE=$(( t0 + 240 )) SITE_CHECK_MAX=20 SITE_CLAIM_REMOTE_MIN=0 SITE_HEADS_READ_SECONDS=0 SITE_REMOTE_WAIT_MAX=20 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 BATCH_WAVE_SECONDS=2 SITE_REMOTE_ACCEPT=land run ||
+  fail "drain: $(tail -5 "$fx/err")"
+rm -f "$fx/origin.git/hooks/pre-receive"
+[[ $(reported 1041) == landed* && $(reported 1042) == landed* ]] ||
+  fail "drain: $(reported 1041) / $(reported 1042): $(grep -E 'wave|verdict|wait' "$fx/err" | tail -6)"
+(( $(jq -s '[.[] | select(.seq == 1042)] | length' "$MOCK_SITE/reports.log") == 1 )) ||
+  fail "drain: 1042 reported $(jq -s '[.[] | select(.seq == 1042)] | length' "$MOCK_SITE/reports.log") times (want 1)"
+(( $(git --git-dir="$fx/origin.git" log -p --format=%H "$main0..main" -- statements/e2.lean | grep -c '^+++ b/statements/e2.lean') == 1 )) ||
+  fail "drain: statements/e2.lean not committed exactly once"
+fi
 # 70. Timing logs: each verdict from the checking server is followed by the times of its check there, as a check here
 # is by its `check times:` line (tools/site_batch.sh log_times), in its key=value form: wall (elapsed_ms), lint, build,
 # lean (lts-check's lint_ms, build_ms, lean_ms), each only as a whole number; none, no line. Never a line of the
