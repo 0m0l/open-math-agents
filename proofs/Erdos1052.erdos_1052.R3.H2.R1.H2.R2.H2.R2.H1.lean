@@ -1,11 +1,10 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2
-import Mathlib
 
-open Set Nat Finset
+open Nat Finset
 
-namespace OMA.Helpers
+namespace H
 
-theorem upk1052_sum_all (n : ℕ) (hn : 0 < n) :
+theorem upk1052_sum (n : ℕ) (hn : 0 < n) :
     ∑ d ∈ n.divisors.filter (fun d => d.Coprime (n / d)), d
       = (∑ i ∈ Erdos1052.properUnitaryDivisors n, i) + n := by
   have hset : n.divisors.filter (fun d => d.Coprime (n / d))
@@ -25,7 +24,7 @@ theorem upk1052_sum_all (n : ℕ) (hn : 0 < n) :
   rw [hset, sum_insert, add_comm]
   simp [Erdos1052.properUnitaryDivisors]
 
-theorem upk1052_prod_ne_zero (n : ℕ) (T : Finset ℕ) (hT : T ⊆ n.primeFactors) :
+theorem upk1052_prod_ne (n : ℕ) (T : Finset ℕ) (hT : T ⊆ n.primeFactors) :
     (∏ p ∈ T, p ^ n.factorization p) ≠ 0 :=
   prod_ne_zero_iff.2 fun _ hp =>
     pow_ne_zero _ (mem_primeFactors.1 (hT hp)).1.ne_zero
@@ -37,7 +36,7 @@ theorem upk1052_sub_mem (n : ℕ) (hn : 0 < n) (T : Finset ℕ) (hT : T ⊆ n.pr
     rw [prod_sdiff hT]
     exact (prod_primeFactors_pow_factorization hn.ne').symm
   have hd0 : 0 < ∏ p ∈ T, p ^ n.factorization p :=
-    pos_of_ne_zero (upk1052_prod_ne_zero n T hT)
+    pos_of_ne_zero (upk1052_prod_ne n T hT)
   have hdiv : n / (∏ p ∈ T, p ^ n.factorization p)
       = ∏ p ∈ n.primeFactors \ T, p ^ n.factorization p := by
     exact Nat.div_eq_of_eq_mul_left hd0 hn'.symm
@@ -72,7 +71,7 @@ theorem upk1052_pf_prod (n : ℕ) (T : Finset ℕ) (hT : T ⊆ n.primeFactors) :
     exact hq
   · intro hp
     have hpP := mem_primeFactors.1 (hT hp)
-    refine ⟨hpP.1, ?_, upk1052_prod_ne_zero n T hT⟩
+    refine ⟨hpP.1, ?_, upk1052_prod_ne n T hT⟩
     exact dvd_trans (dvd_pow_self p (upk1052_fact_ne n p (hT hp)))
       (dvd_prod_of_mem _ hp)
 
@@ -122,7 +121,7 @@ theorem upk1052_sum_eq_prod (n : ℕ) (hn : 0 < n) :
 
 theorem upk1052_formula (n : ℕ) (h : Erdos1052.IsUnitaryPerfect n) :
     ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n := by
-  rw [← upk1052_sum_eq_prod n h.2, upk1052_sum_all n h.2, h.1]
+  rw [← upk1052_sum_eq_prod n h.2, upk1052_sum n h.2, h.1]
   ring
 
 theorem upk1052_pow_bound (x : ℚ) (h0 : 0 ≤ x) (h1 : x ≤ 1) (k : ℕ) :
@@ -163,7 +162,7 @@ theorem upk1052_finite (r : ℕ) : ∀ ρ : ℚ,
     have hrest1 : (1 : ℚ) ≤ ∏ q ∈ s.erase (s.min' hne), (1 + 1 / (q : ℚ)) := by
       have := prod_le_prod (s := s.erase (s.min' hne)) (f := fun _ : ℕ => (1 : ℚ))
         (g := fun q : ℕ => 1 + 1 / (q : ℚ)) (fun _ _ => zero_le_one)
-        (fun q _ => by simp only [le_add_iff_nonneg_right]; positivity)
+        (fun q _ => by positivity)
       simpa using this
     have hupper : ρ ≤ (1 + 1 / ((s.min' hne : ℕ) : ℚ)) ^ (r + 1) := by
       rw [← hprod, ← hs, ← prod_const]
@@ -248,8 +247,8 @@ theorem upk1052_main : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2.H1 := by
     simp only at hnm
     rw [← hprodQ n hn.1.2.ne', ← hprodQ m hm.1.2.ne', hnm]
 
-end OMA.Helpers
+end H
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2.H1 :=
-  OMA.Helpers.upk1052_main
+  H.upk1052_main
 -- Re-run after the statement or reduction merged upstream.
