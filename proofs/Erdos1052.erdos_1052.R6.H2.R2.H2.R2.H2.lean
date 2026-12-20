@@ -11,8 +11,8 @@ theorem upn1052_sum_all (n : ℕ) (hn : 0 < n) :
   have hset : n.divisors.filter (fun d => d.Coprime (n / d))
       = insert n (Erdos1052.properUnitaryDivisors n) := by
     ext d
-    simp only [mem_filter, mem_divisors, mem_insert,
-      Erdos1052.properUnitaryDivisors, mem_Ico]
+    simp only [Finset.mem_filter, mem_divisors, Finset.mem_insert,
+      Erdos1052.properUnitaryDivisors, Finset.mem_Ico]
     constructor
     · rintro ⟨⟨hd, -⟩, hc⟩
       rcases (le_of_dvd hn hd).lt_or_eq with h | h
@@ -20,7 +20,7 @@ theorem upn1052_sum_all (n : ℕ) (hn : 0 < n) :
       · left; exact h
     · rintro (rfl | ⟨⟨_, _⟩, hd, hc⟩)
       · refine ⟨⟨dvd_rfl, hn.ne'⟩, ?_⟩
-        rw [div_self hn]; exact coprime_one_right _
+        rw [Nat.div_self hn]; exact coprime_one_right _
       · exact ⟨⟨hd, hn.ne'⟩, hc⟩
   rw [hset, sum_insert, add_comm]
   simp [Erdos1052.properUnitaryDivisors]
@@ -40,7 +40,7 @@ theorem upn1052_sub_mem (n : ℕ) (hn : 0 < n) (T : Finset ℕ) (hT : T ⊆ n.pr
     pos_of_ne_zero (upn1052_prod_ne_zero n T hT)
   have hdiv : n / (∏ p ∈ T, p ^ n.factorization p)
       = ∏ p ∈ n.primeFactors \ T, p ^ n.factorization p := by
-    exact div_eq_of_eq_mul_left hd0 hn'.symm
+    exact Nat.div_eq_of_eq_mul_left hd0 hn'.symm
   simp only [mem_filter, mem_divisors]
   refine ⟨⟨Dvd.intro_left _ hn', hn.ne'⟩, ?_⟩
   rw [hdiv]
@@ -48,7 +48,7 @@ theorem upn1052_sub_mem (n : ℕ) (hn : 0 < n) (T : Finset ℕ) (hT : T ⊆ n.pr
   intro p hp
   apply Coprime.prod_right
   intro q hq
-  rw [mem_sdiff] at hq
+  rw [Finset.mem_sdiff] at hq
   have hpP := (mem_primeFactors.1 (hT hp)).1
   have hqP := (mem_primeFactors.1 hq.1).1
   apply Coprime.pow
@@ -87,16 +87,16 @@ theorem upn1052_right_inv (n : ℕ) (hn : 0 < n) (d : ℕ)
   apply prod_congr rfl
   intro p hp
   have hp' := mem_primeFactors.1 hp
-  have hnd : n = d * (n / d) := (mul_div_cancel' hd).symm
+  have hnd : n = d * (n / d) := (Nat.mul_div_cancel' hd).symm
   have hz : (n / d).factorization p = 0 := by
     apply factorization_eq_zero_of_not_dvd
     intro h
-    have := dvd_gcd hp'.2.1 h
+    have := Nat.dvd_gcd hp'.2.1 h
     rw [Coprime.gcd_eq_one hc] at this
     exact hp'.1.not_dvd_one this
   have h2 : n.factorization p = d.factorization p := by
     conv_lhs => rw [hnd]
-    rw [factorization_mul hd0 hq0, Finsupp.add_apply, hz, add_zero]
+    rw [Nat.factorization_mul hd0 hq0, Finsupp.add_apply, hz, add_zero]
   rw [h2]
 
 theorem upn1052_sum_eq_prod (n : ℕ) (hn : 0 < n) :
@@ -106,14 +106,14 @@ theorem upn1052_sum_eq_prod (n : ℕ) (hn : 0 < n) :
   symm
   apply sum_nbij' (fun T => ∏ p ∈ T, p ^ n.factorization p) (fun d => d.primeFactors)
   · intro T hT
-    rw [mem_powerset] at hT
+    rw [Finset.mem_powerset] at hT
     exact upn1052_sub_mem n hn T hT
   · intro d hd
     simp only [mem_filter, mem_divisors] at hd
-    rw [mem_powerset]
+    rw [Finset.mem_powerset]
     exact primeFactors_mono hd.1.1 hn.ne'
   · intro T hT
-    rw [mem_powerset] at hT
+    rw [Finset.mem_powerset] at hT
     exact upn1052_pf_prod n T hT
   · intro d hd
     exact upn1052_right_inv n hn d hd
@@ -130,7 +130,7 @@ from the product of the factors by a controlled multiplicative amount. -/
 private theorem tail_product (T : Finset ℕ) (x : ℕ → ℕ) (m : ℕ)
     (least : ∀ i ∈ T, m + 1 ≤ x i) :
     (m + 1) * (∏ i ∈ T, (x i + 1)) ≤ (m + 2 ^ T.card) * (∏ i ∈ T, x i) := by
-  induction T using induction_on with
+  induction T using Finset.induction_on with
   | empty => simp
   | @insert i T hi ih =>
     have h := ih fun j hj => least j (mem_insert_of_mem hj)
@@ -152,7 +152,7 @@ private theorem product_bound (T : Finset ℕ) (x : ℕ → ℕ) (a b C : ℕ)
     (ha : 0 < a) (hc : 2 ^ T.card ≤ C) (pos : ∀ i ∈ T, 0 < x i)
     (balance : a * (∏ i ∈ T, (x i + 1)) = b * (∏ i ∈ T, x i)) :
     b * (∏ i ∈ T, x i) * C ≤ (a * C) ^ (2 ^ T.card) := by
-  induction T using strongInductionOn generalizing a b with
+  induction T using Finset.strongInductionOn generalizing a b with
   | _ T ih =>
     rcases T.eq_empty_or_nonempty with rfl | hT
     · simp_all
@@ -170,7 +170,7 @@ private theorem product_bound (T : Finset ℕ) (x : ℕ → ℕ) (a b C : ℕ)
     have tail : (m + 1) * Q ≤ (m + 2 ^ T.card) * P :=
       tail_product T x m fun i hi => by simpa only [hm] using least i hi
     have ratio : (m + 1) * b ≤ a * (m + 2 ^ T.card) :=
-      (mul_le_mul_right_iff (prod_pos pos)).mp (calc
+      (Nat.mul_le_mul_right_iff (prod_pos pos)).mp (calc
         ((m + 1) * b) * P = (m + 1) * (b * P) := by ring
         _ = a * ((m + 1) * Q) := by rw [← balance]; ring
         _ ≤ a * ((m + 2 ^ T.card) * P) := mul_le_mul_left _ tail
@@ -186,7 +186,7 @@ private theorem product_bound (T : Finset ℕ) (x : ℕ → ℕ) (a b C : ℕ)
         mul_prod_erase T x hs]
       exact balance
     have rem := ih (T.erase s) (erase_ssubset hs) (a * (x s + 1)) (b * x s)
-      (by positivity) ((pow_le_pow_right (by decide) (card_le_card (erase_subset s T))).trans hc)
+      (by positivity) ((Nat.pow_le_pow_right (by decide) (card_le_card (erase_subset s T))).trans hc)
       (fun j hj => pos j (mem_of_mem_erase hj)) split
     have square : a * (x s + 1) * C ≤ (a * C) ^ 2 := by
       simpa only [pow_two, mul_assoc, mul_left_comm, mul_comm] using
@@ -195,7 +195,7 @@ private theorem product_bound (T : Finset ℕ) (x : ℕ → ℕ) (a b C : ℕ)
       _ = (b * x s) * (∏ j ∈ T.erase s, x j) * C := by
         rw [mul_assoc b (x s), mul_prod_erase T x hs]
       _ ≤ _ := rem
-      _ ≤ ((a * C) ^ 2) ^ (2 ^ (T.erase s).card) := pow_le_pow_left square _
+      _ ≤ ((a * C) ^ 2) ^ (2 ^ (T.erase s).card) := Nat.pow_le_pow_left square _
       _ = _ := by rw [← pow_mul, ← card_erase_add_one hs, pow_succ' 2]
 
 theorem valuation_bound (K n : ℕ) (h : Erdos1052.IsUnitaryPerfect n)
@@ -204,7 +204,7 @@ theorem valuation_bound (K n : ℕ) (h : Erdos1052.IsUnitaryPerfect n)
   have pos (p : ℕ) (hp : p ∈ n.primeFactors) : 0 < x p :=
     pow_pos (prime_of_mem_primeFactors hp).pos _
   have form := upn1052_formula n h
-  have hc := pow_le_pow_right (by decide : 0 < 2) card
+  have hc := Nat.pow_le_pow_right (by decide : 0 < 2) card
   have eqn : 1 * (∏ p ∈ n.primeFactors, (x p + 1)) = 2 * (∏ p ∈ n.primeFactors, x p) := by
     simpa only [one_mul, x, add_comm _ 1, ← prod_primeFactors_pow_factorization h.2.ne'] using form
   have bound := product_bound n.primeFactors x 1 2 (2 ^ K) (by decide) hc pos eqn
@@ -214,7 +214,7 @@ theorem valuation_bound (K n : ℕ) (h : Erdos1052.IsUnitaryPerfect n)
     _ ≤ 2 * n * 2 ^ K := by
       have := le_mul_of_pos_right (2 * n) (by positivity : 0 < 2 ^ K)
       omega
-    _ ≤ _ := bound.trans (pow_le_pow_right (by positivity) hc)
+    _ ≤ _ := bound.trans (Nat.pow_le_pow_right (by positivity) hc)
 
 end OMA.BoundedPrimeComponents
 
