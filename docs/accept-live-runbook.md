@@ -275,7 +275,11 @@ it), then the queue's `mirrored`. Mirroring never credits.
 - Check: `@mirror` `done` rising and `pending` oldest < ~1 h; the job log's lag (median, max); no
   `mirror_conflict` annotation (main holds other bytes at a credited path: the row stays pending, a RED ALERT
   `credited_on_main` is raised; a person decides); land audit (`tools/land_audit.py`) accepts the commits.
-- Rollback: `SITE_ACCEPT_MIRROR=0` (the job exits 0 at its next pass; credited rows wait, paths stay held). The mirror
+- Rollback: `SITE_ACCEPT_MIRROR=0` **and** a commit adding `.github/accept-mirror-stop` to main. The variable is read
+  at the job's start only: a job already running (up to ~2 h) does not see it. The stop file is read after every fetch
+  of main (each round's start, before every push): the running job stops at once (exit 6, nothing more pushed, not
+  started again); the job also re-reads the variable (best effort: GITHUB_TOKEN may not be allowed to, then it is
+  ignored and logged). Credited rows wait, paths stay held. Remove the file to turn it back on. The mirror
   also stops by itself on the kill switch, on `.github/publisher-lanes` = `use` or unreadable, and on
   `.github/land-audit-stop`.
 

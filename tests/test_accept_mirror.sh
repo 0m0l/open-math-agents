@@ -31,7 +31,7 @@ fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 : > "$fx/gitconfig"; export GIT_CONFIG_GLOBAL="$fx/gitconfig" GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export OMA_SITE="http://127.0.0.1:$PORT" SITE_OIDC=test-oidc
-unset BATCH_PUSH_GAP BATCH_PUSH_STAMP ACCEPT_MIRROR_ALLOW_TEST_KEYS ACCEPT_MIRROR_MAX ACCEPT_MIRROR_PAGE ACCEPT_MIRROR_MB SITE_LAND_YIELD_CAP
+unset GITHUB_REPOSITORY ACCEPT_MIRROR_VAR_CHECK BATCH_PUSH_GAP BATCH_PUSH_STAMP ACCEPT_MIRROR_ALLOW_TEST_KEYS ACCEPT_MIRROR_MAX ACCEPT_MIRROR_PAGE ACCEPT_MIRROR_MB SITE_LAND_YIELD_CAP
 for i in $(seq 1 30); do curl -s -o /dev/null "$OMA_SITE/api/queue" && break; sleep 0.2; done
 REALGIT=$(command -v git)
 # the pinned key: a production-style id (the first 16 hex of the raw key's sha256), as hz1's production keys
@@ -254,6 +254,57 @@ for sw in "publisher-lanes:use 99999999999" "land-audit-stop:stop"; do
   row 1 proofs/p1.lean "p1"; publish; run
   [[ $RC == 3 && $(omain) == "$main0" && ! -s $MOCK_SITE/mirrored.log ]] || fail "switch ${sw%%:*}: exit $RC, or pushed / reported"
 done
+# --- 7b. the mirror switched off mid-run (the a4ebb677 review, P1 6): SITE_ACCEPT_MIRROR=0 does not reach a running
+# job, so .github/accept-mirror-stop on main stops it (exit 6, nothing pushed or reported), at a round's start and when
+# it reaches main between the fetch and the push; the variable read again as not 1 stops it too; an unreadable variable
+# is ignored (logged once), the files mirrored
+setup; mkdir -p "$fx/seed/.github"; echo stop > "$fx/seed/.github/accept-mirror-stop"
+git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm "accept mirror: stop"; git -C "$fx/seed" push -q "file://$fx/origin.git" main 2>/dev/null; main0=$(omain)
+row 1 proofs/p1.lean "p1"; publish; run
+[[ $RC == 6 && $(omain) == "$main0" && ! -s $MOCK_SITE/mirrored.log ]] || fail "mirror stop: exit $RC, or pushed / reported: $(tail -3 "$fx/err")"
+grep -q 'the mirror.s stop (.github/accept-mirror-stop) is on main' "$fx/err" || fail "mirror stop: not said: $(cat "$fx/err")"
+# (put on main by another push between the mirror's fetch and its push: the push refused, main fetched again, stopped)
+setup; row 1 proofs/p1.lean "p1"; publish
+mkdir -p "$fx/bin"
+cat > "$fx/bin/git" <<EOF2
+#!/usr/bin/env bash
+if [[ " \$* " == *" push "* && " \$* " == *":refs/heads/main "* && ! -e "$fx/moved" ]]; then
+  : > "$fx/moved"
+  rm -rf "${fx:?}/other"; "$REALGIT" clone -q "file://$fx/origin.git" "$fx/other" 2>/dev/null
+  mkdir -p "$fx/other/.github"; echo stop > "$fx/other/.github/accept-mirror-stop"
+  "$REALGIT" -C "$fx/other" add -A; "$REALGIT" -C "$fx/other" commit -qm "accept mirror: stop"; "$REALGIT" -C "$fx/other" push -q origin main 2>/dev/null
+fi
+exec "$REALGIT" "\$@"
+EOF2
+chmod +x "$fx/bin/git"; m0=$main0
+PATH="$fx/bin:$PATH" run
+[[ -e $fx/moved ]] || fail "mirror stop mid-run: the race was not staged"
+[[ $RC == 6 && $(git --git-dir="$fx/origin.git" log -1 --format=%s main) == "accept mirror: stop" && ! -s $MOCK_SITE/mirrored.log ]] ||
+  fail "mirror stop mid-run: exit $RC, or pushed / reported: $(tail -3 "$fx/err")"
+! git --git-dir="$fx/origin.git" cat-file -e main:proofs/p1.lean 2>/dev/null || fail "mirror stop mid-run: the file pushed"
+rm -rf "${fx:?}/bin" "${fx:?}/moved"
+# (the variable read again: 0 -> stopped; 1 -> mirrored; unreadable -> ignored, said once, mirrored)
+mkdir -p "$fx/gh"; cat > "$fx/gh/gh" <<EOF2
+#!/usr/bin/env bash
+echo "\$*" >> "$fx/gh.log"
+[[ \$* == "api repos/o/r/actions/variables/SITE_ACCEPT_MIRROR --jq .value" ]] || exit 9
+[[ -e $fx/gh.fail ]] && { echo "HTTP 403: Resource not accessible by integration" >&2; exit 1; }
+cat "$fx/gh.value"
+EOF2
+chmod +x "$fx/gh/gh"
+setup; row 1 proofs/p1.lean "p1"; publish; echo 0 > "$fx/gh.value"; rm -f "$fx/gh.fail" "$fx/gh.log"
+PATH="$fx/gh:$PATH" GITHUB_REPOSITORY=o/r run
+[[ $RC == 6 && $(omain) == "$main0" && ! -s $MOCK_SITE/mirrored.log ]] || fail "variable 0: exit $RC, or pushed: $(tail -3 "$fx/err")"
+grep -q "SITE_ACCEPT_MIRROR now reads '0', not 1" "$fx/err" || fail "variable 0: not said: $(cat "$fx/err")"
+setup; row 1 proofs/p1.lean "p1"; publish; echo 1 > "$fx/gh.value"
+PATH="$fx/gh:$PATH" GITHUB_REPOSITORY=o/r run
+[[ $RC == 0 ]] && git --git-dir="$fx/origin.git" cat-file -e main:proofs/p1.lean || fail "variable 1: exit $RC, or not mirrored: $(tail -3 "$fx/err")"
+setup; row 1 proofs/p1.lean "p1"; publish; : > "$fx/gh.fail"
+PATH="$fx/gh:$PATH" GITHUB_REPOSITORY=o/r run
+[[ $RC == 0 ]] && git --git-dir="$fx/origin.git" cat-file -e main:proofs/p1.lean || fail "variable unreadable: exit $RC, or not mirrored: $(tail -3 "$fx/err")"
+[[ $(grep -c 'SITE_ACCEPT_MIRROR could not be read mid-run' "$fx/err") == 1 ]] || fail "variable unreadable: not said once: $(cat "$fx/err")"
+rm -rf "${fx:?}/gh" "$fx/gh.value" "$fx/gh.fail" "$fx/gh.log"
+
 # (turned on after the clone was made and the job's checkout taken: its blob in neither; fetched, and nothing pushed)
 setup; row 1 proofs/p1.lean "p1"; publish
 mkdir -p "$fx/seed/.github"; echo "use 99999999999" > "$fx/seed/.github/publisher-lanes"
@@ -582,6 +633,7 @@ txt = yaml.safe_dump(m)
 assert "ACCEPT_MIRROR_ALLOW_TEST_KEYS" not in txt and "bash tools/accept_mirror.sh" in txt, "test keys or no tool"
 st = {s.get("name"): s for s in m["steps"]}
 assert 'if [[ -z ${ACCEPT_MIRROR_KEYS:-} ]]; then' in st["The job's start"]["run"], "keys not required at the start"
+assert "steps.mirror.outputs.off != '1'" in st["Start this lane again"]["if"], "restarted after the mirror was switched off"
 c = [s for s in m["steps"] if s.get("name", "").startswith("Main with history")]
 assert len(c) == 1 and "--depth 500" in c[0]["run"] and "--filter=blob:none" in c[0]["run"] and "timeout -k 10 420 git clone" in c[0]["run"], c
 start = [s for s in J["batch"]["steps"] if s.get("name") == "Start the site lanes"][0]
@@ -598,11 +650,13 @@ PY
 wf=$fx/wf; rm -rf "$wf"; mkdir -p "$wf/tools" "$wf/bin"
 printf '%s\n' 'echo call >> "$WFLOG"; exit "${STUB_RC:-0}"' > "$wf/tools/accept_mirror.sh"
 { echo 'clock=1000000000; date() { echo "$clock"; }; sleep() { echo "sleep $1" >> "$WFLOG"; clock=$(( clock + $1 )); }'; step "Mirror the accepted files"; } > "$wf/loop.sh"
-for rc in 0 3 5 1; do
-  rm -f "$wf/log"; got=0
-  (cd "$wf" && WFLOG="$wf/log" STUB_RC=$rc MIRROR_T0=1000000000 RUNNER_TEMP="$wf/rt" timeout 30 bash --noprofile --norc -eo pipefail loop.sh) > /dev/null 2>&1 || got=$?
+# (6: switched off mid-run: one call, the job ends cleanly with off=1, and "Start this lane again" does not run)
+for rc in 0 3 5 1 6; do
+  rm -f "$wf/log" "$wf/out"; got=0
+  (cd "$wf" && WFLOG="$wf/log" GITHUB_OUTPUT="$wf/out" STUB_RC=$rc MIRROR_T0=1000000000 RUNNER_TEMP="$wf/rt" timeout 30 bash --noprofile --norc -eo pipefail loop.sh) > /dev/null 2>&1 || got=$?
   n=$(grep -c '^call$' "$wf/log"); z=$(grep -c '^sleep 300$' "$wf/log")
-  if (( rc == 1 )); then [[ $got == 1 && $n == 1 && $z == 0 ]] || fail "loop rc 1: exit $got, $n calls, $z sleeps"
+  if (( rc == 6 )); then [[ $got == 0 && $n == 1 && $z == 0 && $(cat "$wf/out" 2>/dev/null) == off=1 ]] || fail "loop rc 6: exit $got, $n calls, $z sleeps, output $(cat "$wf/out" 2>/dev/null)"
+  elif (( rc == 1 )); then [[ $got == 1 && $n == 1 && $z == 0 ]] || fail "loop rc 1: exit $got, $n calls, $z sleeps"
   else [[ $got == 0 && $n -ge 20 && $z == "$n" ]] || fail "loop rc $rc: exit $got, $n calls, $z sleeps (a tight loop, or a failure)"; fi
 done
 cat > "$wf/bin/git" <<EOF

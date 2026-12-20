@@ -145,6 +145,13 @@ In both cases it exits 3. It reads both right after each fetch of main, and firs
 is on, it reads no row of the queue, checks no signature and plans nothing. A switch edited on main after the job started (its blob in neither the clone nor the job's
 checkout) is fetched once; if that fails, the tool pushes nothing (fail closed).
 
+The mirror's own off switch mid-run: `SITE_ACCEPT_MIRROR` is read once, at the job's start, so `0` does not reach a
+running job. After every fetch of main the tool also reads `.github/accept-mirror-stop` on main: present, it stops at
+once with exit 6 (nothing more pushed, the cursor kept), and the job ends with `off=1` and does not start itself again.
+It also reads the repository variable again (`gh api .../actions/variables/SITE_ACCEPT_MIRROR`, at most once a minute):
+a value read that is not `1` stops it the same way; a read that fails is logged once and ignored (the stop file is the
+reliable switch).
+
 ## Running
 
 - In `batch-pr.yml`, the `lane=mirror` input runs the `accept_mirror` job, only when `SITE_ACCEPT_MIRROR=1`.

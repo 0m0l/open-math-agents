@@ -74,7 +74,8 @@
 # once, nothing pushed; checked again right before every push.
 # Mirror lag: accepted_at (the row's acceptedAt) -> on main, logged per report (min, median, max) and sent with it.
 # Exit: 0 done (or off, or nothing pending, or stopped by the kill switch); 1 an error (or no pinned keys); 3 stopped by
-# a switch on main (publisher lanes on or unreadable, land audit stop); 5 a 'mirrored' report failed (the files are on
+# a switch on main (publisher lanes on or unreadable, land audit stop); 6 the mirror switched off mid-run
+# (.github/accept-mirror-stop on main, or the variable SITE_ACCEPT_MIRROR read again as not 1); 5 a 'mirrored' report failed (the files are on
 # main; the cursor is back at 0, so the next pass finds them there and reports them as already on main).
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -205,7 +206,26 @@ mirror_publisher_lanes() {
   [[ $mode == use && $exp =~ ^[0-9]{1,12}$ ]] && (( 10#$exp > $(date +%s) )) && return 0
   return 1
 }
-# switches on main as fetched: 0 the mirror may push, 3 it may not (and why, logged)
+# The mirror's own off switch mid-run. SITE_ACCEPT_MIRROR is read once, at the job's start (the env of a job that runs
+# for up to 2 hours): setting it to 0 does not reach a running job. So, after every fetch of main (each round's start,
+# before every push): .github/accept-mirror-stop on main stops the run at once (exit 6, nothing more pushed, the
+# cursor kept; the workflow does not start the job again) -- the reliable mid-run switch; and, best effort, the
+# repository variable itself is read again (gh api, GITHUB_REPOSITORY, at most once a minute): a value read that is not
+# 1 stops the run the same way. A read that fails (GITHUB_TOKEN may not read variables) is logged once and ignored.
+VAR_AT=0; VAR_WARNED=0
+mirror_var_off() {   # 0: the variable reads other than 1 now; 1: it reads 1, or could not be read, or not checked
+  local v now
+  [[ ${ACCEPT_MIRROR_VAR_CHECK:-1} == 1 && -n ${GITHUB_REPOSITORY:-} ]] || return 1
+  now=$(date +%s); (( now - VAR_AT < 60 )) && return 1
+  if v=$(timeout -k 5 20 gh api "repos/$GITHUB_REPOSITORY/actions/variables/SITE_ACCEPT_MIRROR" --jq .value 2>/dev/null); then
+    VAR_AT=$now
+    [[ $v == 1 ]] && return 1
+    log "the repository variable SITE_ACCEPT_MIRROR now reads '${v:0:20}', not 1: the mirror stops (nothing more pushed)"; return 0
+  fi
+  (( VAR_WARNED )) || log "the repository variable SITE_ACCEPT_MIRROR could not be read mid-run (ignored; .github/accept-mirror-stop on main is the mid-run switch)"
+  VAR_WARNED=1; VAR_AT=$now; return 1
+}
+# switches on main as fetched: 0 the mirror may push, 3 it may not (and why, logged), 6 the mirror is switched off
 switches_ok() {
   local o p=0
   mirror_publisher_lanes "$LIVE" || p=$?
@@ -213,6 +233,9 @@ switches_ok() {
   if (( p == 2 )); then log ".github/publisher-lanes on main could not be read: nothing pushed"; return 3; fi
   o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$LIVE" -- .github/land-audit-stop 2>/dev/null) || { log "main's tree could not be read: nothing pushed"; return 3; }
   [[ -z $o ]] || { log "the land audit stop (.github/land-audit-stop) is on main: no checking server's accept lands without the stock check"; return 3; }
+  o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$LIVE" -- .github/accept-mirror-stop 2>/dev/null) || { log "main's tree could not be read: nothing pushed"; return 3; }
+  [[ -z $o ]] || { log "the mirror's stop (.github/accept-mirror-stop) is on main: the mirror stops (nothing more pushed)"; return 6; }
+  mirror_var_off && return 6
   return 0
 }
 
@@ -604,6 +627,7 @@ for (( r = 1; r <= ROUNDS; r++ )); do
   time_left 60 || { log "the run's deadline"; break; }
   rc=0; round || rc=$?
   if (( rc == 4 || KILL_STOP )); then log "stopped by the site's kill switch ($(killed)): exit 0, nothing more pushed"; exit 0; fi
+  if (( rc == 6 )); then log "switched off mid-run: exit 6, nothing more pushed (the cursor kept)"; exit 6; fi
   (( rc == 0 )) || exit "$rc"
   if (( REPORT_FAILED )); then log "a 'mirrored' report failed: no more rounds now (exit 5; the next pass reports them)"; exit 5; fi
   (( MORE )) || break

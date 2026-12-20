@@ -976,18 +976,21 @@ jobs:
           end=$(( MIRROR_T0 + 115 * 60 ))
           # (rounds back to back while a full batch is pending; else a pass every 5 minutes until the run's end. 3: a switch
           # on main stops it (publisher lanes, the land audit stop); 5: a 'mirrored' report failed (the next pass reports
-          # it): not failures, the same 5-minute pause, never a restart of the job (a new clone) in a tight loop)
+          # it): not failures, the same 5-minute pause, never a restart of the job (a new clone) in a tight loop. 6: the
+          # mirror switched off mid-run (.github/accept-mirror-stop on main, or the variable SITE_ACCEPT_MIRROR read again
+          # as not 1; the variable in this job's env is the job start's): the job ends, off=1, and is not started again)
           while (( $(date +%s) + 600 < end )); do
             rc=0
             WS="$D/ws" BC="$D/bc" ACCEPT_MIRROR_ROUNDS=20 ACCEPT_MIRROR_DEADLINE=$end BATCH_STARVED_GAP=0 BATCH_PUSH_GAP=150 \
               BATCH_PUSH_STAMP="$D/last-push" bash tools/accept_mirror.sh || rc=$?
+            if (( rc == 6 )); then echo "off=1" >> "$GITHUB_OUTPUT"; echo "the mirror was switched off mid-run: not started again"; rc=0; break; fi
             (( rc == 0 || rc == 3 || rc == 5 )) || break
             sleep 300
           done
           (( rc == 3 || rc == 5 )) && rc=0
           exit "$rc"
       - name: Start this lane again
-        if: ${{ !cancelled() && steps.on.outputs.on == '1' && steps.mirror.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.on.outputs.on == '1' && steps.mirror.outcome == 'success' && steps.mirror.outputs.off != '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
