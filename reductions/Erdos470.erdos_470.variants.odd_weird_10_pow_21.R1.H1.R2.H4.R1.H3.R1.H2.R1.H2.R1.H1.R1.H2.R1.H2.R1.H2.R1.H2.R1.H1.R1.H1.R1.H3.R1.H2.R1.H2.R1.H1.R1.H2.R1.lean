@@ -138,8 +138,8 @@ private lemma covers_greedy {S : Finset ℕ} {lo hi : ℕ} {ds : List ℕ}
     simpa [List.sum_cons, Nat.add_assoc] using hres
 
 set_option maxHeartbeats 800000 in
-private lemma L0_covers :
-    ∀ k, 50 ≤ k → k ≤ 246 →
+private lemma L0_covers_a :
+    ∀ k, 50 ≤ k → k ≤ 115 →
       ∃ T ⊆ ([1, 3, 5, 13, 15, 19, 23, 39, 43, 57, 59] : List ℕ).toFinset, ∑ x ∈ T, x = k := by
   intro k hk1 hk2
   interval_cases k
@@ -209,6 +209,13 @@ private lemma L0_covers :
   · exact ⟨{1, 3, 13, 15, 19, 23, 39}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
   · exact ⟨{5, 13, 15, 19, 23, 39}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
   · exact ⟨{1, 5, 13, 15, 19, 23, 39}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
+
+set_option maxHeartbeats 800000 in
+private lemma L0_covers_b :
+    ∀ k, 116 ≤ k → k ≤ 180 →
+      ∃ T ⊆ ([1, 3, 5, 13, 15, 19, 23, 39, 43, 57, 59] : List ℕ).toFinset, ∑ x ∈ T, x = k := by
+  intro k hk1 hk2
+  interval_cases k
   · exact ⟨{3, 13, 15, 19, 23, 43}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
   · exact ⟨{3, 5, 13, 15, 19, 23, 39}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
   · exact ⟨{1, 3, 5, 13, 15, 19, 23, 39}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
@@ -274,6 +281,13 @@ private lemma L0_covers :
   · exact ⟨{3, 5, 13, 15, 19, 23, 43, 57}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
   · exact ⟨{1, 3, 5, 13, 15, 19, 23, 43, 57}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
   · exact ⟨{1, 3, 5, 13, 19, 39, 43, 57}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
+
+set_option maxHeartbeats 800000 in
+private lemma L0_covers_c :
+    ∀ k, 181 ≤ k → k ≤ 246 →
+      ∃ T ⊆ ([1, 3, 5, 13, 15, 19, 23, 39, 43, 57, 59] : List ℕ).toFinset, ∑ x ∈ T, x = k := by
+  intro k hk1 hk2
+  interval_cases k
   · exact ⟨{3, 5, 15, 19, 39, 43, 57}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
   · exact ⟨{1, 3, 5, 15, 19, 39, 43, 57}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
   · exact ⟨{3, 5, 13, 23, 39, 43, 57}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
@@ -340,6 +354,16 @@ private lemma L0_covers :
   · exact ⟨{3, 5, 15, 23, 39, 43, 57, 59}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
   · exact ⟨{13, 15, 19, 39, 43, 57, 59}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
   · exact ⟨{1, 13, 15, 19, 39, 43, 57, 59}, by intro x hx; simp at hx ⊢; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp, by rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton]; norm_num⟩
+
+private lemma L0_covers :
+    ∀ k, 50 ≤ k → k ≤ 246 →
+      ∃ T ⊆ ([1, 3, 5, 13, 15, 19, 23, 39, 43, 57, 59] : List ℕ).toFinset, ∑ x ∈ T, x = k := by
+  intro k hk1 hk2
+  by_cases h1 : k ≤ 115
+  · exact L0_covers_a k hk1 h1
+  · by_cases h2 : k ≤ 180
+    · exact L0_covers_b k (by omega) h2
+    · exact L0_covers_c k (by omega) hk2
 
 set_option maxHeartbeats 800000 in
 private lemma base_M_covers :
