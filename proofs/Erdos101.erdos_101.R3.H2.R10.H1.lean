@@ -25,9 +25,10 @@ lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
     (S.filter (fun p => p ∈ L)).card = 4 := by
   rw [← ncard_coe_finset]
-  convert hL.2 using 1
-  ext p
-  simp [and_comm]
+  have he : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
+    ext p
+    simp [and_comm]
+  rwa [he]
 
 lemma line_through {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
@@ -52,7 +53,7 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
     have hV' : ((V G).card : ℤ) ≤ (T.card : ℤ) := by
       exact_mod_cast (Finset.card_le_card (show V G ⊆ T from filter_subset _ _))
     have a : (T.card : ℤ) * ((V G).card : ℤ) ≤ (T.card : ℤ) * (T.card : ℤ) :=
-      mul_le_mul_of_nonneg_left hV' (by positivity)
+      by gcongr
     have b : (0 : ℤ) ≤ (T.card : ℤ) * ((V Ls).card : ℤ) := by positivity
     have hgoal : (m : ℤ) * (G.card : ℤ) ≤ (m : ℤ) * (Ls.card : ℤ) + (T.card : ℤ) * (T.card : ℤ) := by
       linarith
@@ -89,7 +90,7 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
       exact_mod_cast hsplit
     have hT : (T.card : ℤ) * (((V (Ls.filter (fun L => ¬ p ∈ L))).card : ℤ) + 1)
         ≤ (T.card : ℤ) * ((V Ls).card : ℤ) :=
-      mul_le_mul_of_nonneg_left hVc' (by positivity)
+      by gcongr
     have e : (m : ℤ) * (Ls.card : ℤ) = (m : ℤ) * ((Ls.filter (fun L => p ∈ L)).card : ℤ)
         + (m : ℤ) * ((Ls.filter (fun L => ¬ p ∈ L)).card : ℤ) := by
       rw [← hsplit']
