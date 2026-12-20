@@ -2,8 +2,7 @@ import OMAReductions.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2
 
 /-! Triangle removal for the graph formed by choosing three points per block. -/
 
-open Finset Subtype
-open scoped Classical
+open Finset Subtype SimpleGraph
 
 set_option maxHeartbeats 2000000 in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2.H1 := by
