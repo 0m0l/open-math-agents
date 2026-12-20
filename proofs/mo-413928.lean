@@ -30,9 +30,6 @@ def tau (v : Fin n → ZMod 4) : Fin n → ZMod 4 := fun j => 2 * sh v j
 lemma tau_add (v w : Fin n → ZMod 4) : tau (v + w) = tau v + tau w := by
   funext j; simp only [tau, sh, Pi.add_apply]; split_ifs <;> ring
 
-lemma tau_sub (v w : Fin n → ZMod 4) : tau (v - w) = tau v - tau w := by
-  funext j; simp only [tau, sh, Pi.sub_apply]; split_ifs <;> ring
-
 lemma tau_tau (v : Fin n → ZMod 4) : tau (tau v) = 0 := by
   funext j
   have h4 : ∀ x : ZMod 4, 2 * (2 * x) = 0 := by decide
@@ -42,7 +39,7 @@ lemma tau_tau (v : Fin n → ZMod 4) : tau (tau v) = 0 := by
 lemma two_tau (v : Fin n → ZMod 4) : 2 • tau v = 0 := by
   funext j
   have h4 : ∀ x : ZMod 4, 2 • (2 * x) = 0 := by decide
-  simp only [tau, Pi.smul_apply, Pi.zero_apply, h4]
+  tauto
 
 /-- `σ = 1 + τ`. -/
 def sig (v : Fin n → ZMod 4) : Fin n → ZMod 4 := v + tau v
@@ -61,8 +58,6 @@ def sigE : (Fin n → ZMod 4) ≃+ (Fin n → ZMod 4) where
 
 /-- `σ` as an additive endomorphism. -/
 def sigEnd : AddMonoid.End (Fin n → ZMod 4) := (sigE (n := n)).toAddMonoidHom
-
-lemma sigEnd_apply (v : Fin n → ZMod 4) : sigEnd v = sig v := rfl
 
 lemma sigEnd_sq : (sigEnd (n := n)) * sigEnd = 1 := by
   ext1 v; exact sig_sig v
@@ -83,7 +78,7 @@ lemma smul_def (a : Multiplicative (ZMod 2)) (v : Fin n → ZMod 4) :
     a • v = if Multiplicative.toAdd a = 0 then v else sig v := by
   change (phi (n := n) a) v = _
   by_cases h : Multiplicative.toAdd a = 0
-  · simp only [phi, MonoidHom.coe_mk, OneHom.coe_mk, if_pos h]; rfl
+  · simp_all
   · simp only [phi, MonoidHom.coe_mk, OneHom.coe_mk, if_neg h]; rfl
 
 lemma sig_single (hn : 2 ≤ n) :
@@ -111,7 +106,7 @@ lemma Zr_two_of_tau {x : Fin n → ZMod 4} (hx : tau x = 0) : Zr (n - 1) (2 • 
   simp only [Pi.smul_apply]
   have e : (⟨j.val + 1 - 1, by omega⟩ : Fin n) = j := by ext; simp
   rw [e] at this
-  rw [two_nsmul, ← two_mul]; exact this
+  grind
 
 lemma half {i : ℕ} {x : Fin n → ZMod 4} (hx : 2 • x = 0) (hz : Zr i x) :
     ∃ y, 2 • y = x ∧ Zr i y := by
@@ -131,7 +126,7 @@ lemma tau_of_two {k : Fin n → ZMod 4} (hk : 2 • k = 0) : tau k = 0 := by
   split_ifs
   · have := congrFun hk ⟨j.val - 1, by omega⟩
     simp only [Pi.smul_apply, Pi.zero_apply] at this
-    rw [two_nsmul, ← two_mul] at this; exact this
+    grind
   · rw [mul_zero]
 
 end Construction
@@ -143,7 +138,7 @@ lemma uu_ne (n : ℕ) (hn : 0 < n) : uu n hn ≠ 0 := by
   intro h
   have := congrFun h ⟨n - 1, by omega⟩
   simp [uu] at this
-  exact absurd this (by decide)
+  grind
 
 lemma uu_of_Zr (n : ℕ) (hn : 0 < n) {x : Fin n → ZMod 4} (hx : x ≠ 0) (hz : Zr (n - 1) x) :
     uu n hn = x ∨ uu n hn = 2 • x := by
@@ -191,8 +186,7 @@ lemma indec (n : ℕ) (hn : 2 ≤ n) :
         obtain ⟨x, hxP, hx0, hxz⟩ := ih (by omega)
         by_contra hno
         push Not at hno
-        have kill : ∀ y ∈ P, Zr (i + 1) y → y = 0 := by
-          intro y hy hz; by_contra h; exact hno y hy h hz
+        have kill : ∀ y ∈ P, Zr (i + 1) y → y = 0 := by grind
         have htx : tau x = 0 := kill _ (hP x hxP) (Zr_tau hxz)
         have h2x : 2 • x = 0 :=
           kill _ (P.nsmul_mem hxP 2) (Zr_mono hi (Zr_two_of_tau htx))
@@ -201,7 +195,7 @@ lemma indec (n : ℕ) (hn : 2 ≤ n) :
         obtain ⟨h, hh, k, hk, hhk⟩ := AddSubgroup.mem_sup.mp hyt
         have h2k : 2 • k = 0 := by
           have hkP : 2 • k ∈ P := by
-            have : 2 • k = x - 2 • h := by rw [← hyx, ← hhk, smul_add]; abel
+            have : 2 • k = x - 2 • h := by grind
             rw [this]; exact P.sub_mem hxP (P.nsmul_mem hh 2)
           have : 2 • k ∈ P ⊓ Q := ⟨hkP, Q.nsmul_mem hk 2⟩
           rw [hPQ] at this; exact this
@@ -235,7 +229,7 @@ lemma red_surj (n : ℕ) : Function.Surjective (red n) := by
     decide
   intro w
   choose f hf using key
-  exact ⟨fun j => f (w j), funext fun j => hf (w j)⟩
+  aesop
 
 lemma red_ker (n : ℕ) : (red n).ker = (nsmulAddMonoidHom 2 : (Fin n → ZMod 4) →+ _).range := by
   ext v
@@ -261,7 +255,7 @@ lemma rank_eq (n : ℕ) : rank (Fin n → ZMod 4) = n := by
   unfold rank
   rw [← red_ker n, Nat.card_congr (QuotientAddGroup.quotientKerEquivOfSurjective _
     (red_surj n)).toEquiv, Nat.card_fun]
-  simp [Nat.card_eq_fintype_card, ZMod.card]
+  simp
 
 end OMA.P413928
 
@@ -282,22 +276,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_413928.main := by
     simp only [smul_def, toAdd_ofAdd] at h1
     fin_cases a <;> fin_cases b
     · rfl
-    · simp only [Fin.zero_eta, Fin.isValue, if_pos rfl, Fin.mk_one, one_ne_zero,
-        if_false, h0, hs] at h1
-      exact absurd h1.symm h20
-    · simp only [Fin.zero_eta, Fin.isValue, if_pos rfl, Fin.mk_one, one_ne_zero,
-        if_false, h0, hs] at h1
-      exact absurd h1 h20
+    · tauto
+    · tauto
     · rfl
   have h2grp : ∀ g : Fin (N + 2) → ZMod 4, ∃ k : ℕ, 2 ^ k • g = 0 := by
     intro g
     refine ⟨2, funext fun j => ?_⟩
     have key : ∀ a : ZMod 4, 2 ^ 2 • a = 0 := by decide
     exact key (g j)
-  have hcard : Nat.card (Multiplicative (ZMod 2)) = 2 := by
-    simp [Nat.card_eq_fintype_card, ZMod.card]
+  have hcard : Nat.card (Multiplicative (ZMod 2)) = 2 := by simp
   have := hN (Fin (N + 2) → ZMod 4) (Multiplicative (ZMod 2)) h2grp inferInstance hcard
     (indec (N + 2) (by omega))
   rw [rank_eq] at this
   omega
-
