@@ -168,11 +168,11 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R6_H2_R2_H2_R2_H1
   intro k M x hk hM hx hlocal p inst T hd
   by_cases small : p ≤ M
   · exact VarnavidesCounting.small_modulus k M p T x hM hx small hd
-  let good := (univ : Finset (ZMod p × ZMod p)).filter (fun z =>
-    (M : ℝ) ≤ x * (((range M).filter
+  let good := (Finset.univ : Finset (ZMod p × ZMod p)).filter (fun z =>
+    (M : ℝ) ≤ x * (((Finset.range M).filter
       (fun (i : ℕ) => z.1 + (i : ZMod p) * z.2 ∈ T)).card : ℝ))
-  let progressions := (univ : Finset (ZMod p × ZMod p)).filter
-    (fun z => ∀ i ∈ range k, z.1 + (i : ZMod p) * z.2 ∈ T)
+  let progressions := (Finset.univ : Finset (ZMod p × ZMod p)).filter
+    (fun z => ∀ i ∈ Finset.range k, z.1 + (i : ZMod p) * z.2 ∈ T)
   have sample : (p : ℝ)^2 ≤ x * good.card := VarnavidesCounting.good_count M p T x hM hx hd
   have mult : (good.card : ℝ) ≤ (M : ℝ)^2 * (progressions.card : ℝ) := by
     exact_mod_cast VarnavidesCounting.good_le_progressions k M p T x hk (by omega) hlocal
