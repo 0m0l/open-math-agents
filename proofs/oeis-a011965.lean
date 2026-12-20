@@ -186,8 +186,8 @@ private lemma Rbell (n : ℕ) : R n 0 = Nat.bell n := by
       apply sum_congr rfl
       intro k hk
       have hk' := Finset.mem_range.mp hk
-      simp only [add_sub_cancel]
-      rw [choose_symm (by omega), ih _ (by omega)]
+      simp only [Nat.add_sub_cancel]
+      rw [Nat.choose_symm (by omega), ih _ (by omega)]
 
 private lemma first (n : ℕ) : (∑ k ∈ range (2^n), (b k:ℤ)) = a n := by
   suffices hx : X n 0 = a n by simpa [X,Fzero] using hx
