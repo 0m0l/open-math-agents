@@ -8,6 +8,8 @@ open scoped BigOperators
 
 namespace OMA.Mo327958
 
+open Nat Finset Polynomial
+
 def Q0 (H : ℚ) : Fin 4 → ℚ := ![H, 3, 4, 5]
 
 noncomputable def Q11 : Fin 4 → Polynomial ℚ :=
@@ -291,7 +293,7 @@ lemma Q19 (H : ℕ) :
 
 end OMA.Mo327958
 
-open OMA.Mo327958 Nat Finset Polynomial
+open OMA.Mo327958
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_327958.main) := by
   intro h
