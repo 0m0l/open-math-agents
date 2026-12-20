@@ -178,22 +178,19 @@ private lemma h4_aux
       Algebra.IsQuadraticExtension.finrank_eq_two F K]
   have hfin_Z_OF : Module.finrank ℤ (𝓞 F) = d := by
     exact NumberField.RingOfIntegers.rank F
-  have hIp_max : ∀ p : {p // p ∈ S_Q}, (Ideal.span {(p.1 : ℤ)} : Ideal ℤ).IsMaximal := fun p =>
-    have hp : p.1.Prime := (hSQ p.1 p.2).1
-    have hne : (Ideal.span {(p.1 : ℤ)} : Ideal ℤ) ≠ ⊥ := by
-      rw [Ne, Ideal.span_singleton_eq_bot]
-      exact Int.natCast_ne_zero.mpr hp.ne_zero
-    ((Ideal.span_singleton_prime (Int.natCast_ne_zero.mpr hp.ne_zero)).mpr
-      (Nat.prime_iff_prime_int.mp hp)).isMaximal hne
+  have hspan_ne : ∀ p : {p // p ∈ S_Q}, (Ideal.span {(p.1 : ℤ)} : Ideal ℤ) ≠ ⊥ := by
+    intro p
+    rw [Ne, Ideal.span_singleton_eq_bot]
+    exact Int.natCast_ne_zero.mpr (hSQ p.1 p.2).1.ne_zero
   let Idx := Σ p : {p // p ∈ S_Q}, ((Ideal.span {(p.1 : ℤ)}).primesOver (𝓞 F))
+  have hIp_max : ∀ p : {p // p ∈ S_Q}, (Ideal.span {(p.1 : ℤ)} : Ideal ℤ).IsMaximal := fun p =>
+    ((Ideal.span_singleton_prime (Int.natCast_ne_zero.mpr (hSQ p.1 p.2).1.ne_zero)).mpr
+      (Nat.prime_iff_prime_int.mp (hSQ p.1 p.2).1)).isMaximal (hspan_ne p)
   have h_pair : ∀ x : Idx,
       ∃ (q₁ q₂ : (x.2.1).primesOver (𝓞 K)),
         q₁ ≠ q₂ ∧ (q₁.1.inertiaDeg (𝓞 F) = 1 ∧ q₂.1.inertiaDeg (𝓞 F) = 1) := by
     intro x
-    have hp_prime : x.1.1.Prime := (hSQ x.1.1 x.1.2).1
-    have hIp_ne : (Ideal.span {(x.1.1 : ℤ)} : Ideal ℤ) ≠ ⊥ := by
-      rw [Ne, Ideal.span_singleton_eq_bot]
-      exact Int.natCast_ne_zero.mpr hp_prime.ne_zero
+    have hIp_ne := hspan_ne x.1
     have h𝔭_prime : x.2.1.IsPrime := x.2.2.1
     have h𝔭_ne : x.2.1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver hIp_ne x.2.2
     have h𝔭_max : x.2.1.IsMaximal := h𝔭_prime.isMaximal h𝔭_ne
@@ -230,51 +227,29 @@ private lemma h4_aux
       nlinarith
     exact ⟨q₁, q₂, hq_ne, hf1, hf2⟩
   choose q₁ q₂ hq_ne hq_inert using h_pair
-  have hrelNorm_q1 : ∀ x : Idx, Ideal.relNorm (𝓞 F) (q₁ x).1 = x.2.1 := by
-    intro x
-    have hp_prime : x.1.1.Prime := (hSQ x.1.1 x.1.2).1
-    have hIp_ne : (Ideal.span {(x.1.1 : ℤ)} : Ideal ℤ) ≠ ⊥ := by
-      rw [Ne, Ideal.span_singleton_eq_bot]
-      exact Int.natCast_ne_zero.mpr hp_prime.ne_zero
+  have hrelNorm_q : ∀ (q : ∀ x : Idx, (x.2.1).primesOver (𝓞 K)),
+      (∀ x, (q x).1.inertiaDeg (𝓞 F) = 1) →
+      ∀ x : Idx, Ideal.relNorm (𝓞 F) (q x).1 = x.2.1 := by
+    intro q hq x
+    have hIp_ne := hspan_ne x.1
     have h𝔭_ne : x.2.1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver hIp_ne x.2.2
     have h𝔭_max : x.2.1.IsMaximal := x.2.2.1.isMaximal h𝔭_ne
-    have hq1_ne : (q₁ x).1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver h𝔭_ne (q₁ x).2
-    have hq1_max : (q₁ x).1.IsMaximal := (q₁ x).2.1.isMaximal hq1_ne
-    have hlo : (q₁ x).1.LiesOver x.2.1 := (q₁ x).2.2
-    rw [Ideal.relNorm_eq_pow_of_isMaximal (R := 𝓞 F) (q₁ x).1 x.2.1,
-      (hq_inert x).1, pow_one]
-  have hrelNorm_q2 : ∀ x : Idx, Ideal.relNorm (𝓞 F) (q₂ x).1 = x.2.1 := by
-    intro x
-    have hp_prime : x.1.1.Prime := (hSQ x.1.1 x.1.2).1
-    have hIp_ne : (Ideal.span {(x.1.1 : ℤ)} : Ideal ℤ) ≠ ⊥ := by
-      rw [Ne, Ideal.span_singleton_eq_bot]
-      exact Int.natCast_ne_zero.mpr hp_prime.ne_zero
-    have h𝔭_ne : x.2.1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver hIp_ne x.2.2
-    have h𝔭_max : x.2.1.IsMaximal := x.2.2.1.isMaximal h𝔭_ne
-    have hq2_ne : (q₂ x).1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver h𝔭_ne (q₂ x).2
-    have hq2_max : (q₂ x).1.IsMaximal := (q₂ x).2.1.isMaximal hq2_ne
-    have hlo : (q₂ x).1.LiesOver x.2.1 := (q₂ x).2.2
-    rw [Ideal.relNorm_eq_pow_of_isMaximal (R := 𝓞 F) (q₂ x).1 x.2.1,
-      (hq_inert x).2, pow_one]
+    have hq_ne : (q x).1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver h𝔭_ne (q x).2
+    have hq_max : (q x).1.IsMaximal := (q x).2.1.isMaximal hq_ne
+    rw [Ideal.relNorm_eq_pow_of_isMaximal (R := 𝓞 F) (q x).1 x.2.1, hq x, pow_one]
+  have hrelNorm_q1 : ∀ x : Idx, Ideal.relNorm (𝓞 F) (q₁ x).1 = x.2.1 :=
+    hrelNorm_q q₁ fun x => (hq_inert x).1
+  have hrelNorm_q2 : ∀ x : Idx, Ideal.relNorm (𝓞 F) (q₂ x).1 = x.2.1 :=
+    hrelNorm_q q₂ fun x => (hq_inert x).2
   let G := ∀ x : Idx, Fin (k x.1.1 + 1)
   let Jfun : G → Ideal (𝓞 K) := fun g =>
     ∏ x : Idx, (q₁ x).1 ^ (g x : ℕ) * (q₂ x).1 ^ (k x.1.1 - (g x : ℕ))
   let L : Finset (Ideal (𝓞 K)) := Finset.univ.image Jfun
   have hL_ne : L.Nonempty := Finset.Nonempty.image Finset.univ_nonempty Jfun
-  have hq1_ne_bot : ∀ x : Idx, (q₁ x).1 ≠ ⊥ := fun x => by
-    have hp_prime : x.1.1.Prime := (hSQ x.1.1 x.1.2).1
-    have hIp_ne : (Ideal.span {(x.1.1 : ℤ)} : Ideal ℤ) ≠ ⊥ := by
-      rw [Ne, Ideal.span_singleton_eq_bot]
-      exact Int.natCast_ne_zero.mpr hp_prime.ne_zero
-    exact Ideal.ne_bot_of_mem_primesOver
-      (Ideal.ne_bot_of_mem_primesOver hIp_ne x.2.2) (q₁ x).2
-  have hq2_ne_bot : ∀ x : Idx, (q₂ x).1 ≠ ⊥ := fun x => by
-    have hp_prime : x.1.1.Prime := (hSQ x.1.1 x.1.2).1
-    have hIp_ne : (Ideal.span {(x.1.1 : ℤ)} : Ideal ℤ) ≠ ⊥ := by
-      rw [Ne, Ideal.span_singleton_eq_bot]
-      exact Int.natCast_ne_zero.mpr hp_prime.ne_zero
-    exact Ideal.ne_bot_of_mem_primesOver
-      (Ideal.ne_bot_of_mem_primesOver hIp_ne x.2.2) (q₂ x).2
+  have hq1_ne_bot : ∀ x : Idx, (q₁ x).1 ≠ ⊥ := fun x =>
+    Ideal.ne_bot_of_mem_primesOver (Ideal.ne_bot_of_mem_primesOver (hspan_ne x.1) x.2.2) (q₁ x).2
+  have hq2_ne_bot : ∀ x : Idx, (q₂ x).1 ≠ ⊥ := fun x =>
+    Ideal.ne_bot_of_mem_primesOver (Ideal.ne_bot_of_mem_primesOver (hspan_ne x.1) x.2.2) (q₂ x).2
   have hJ_ne_bot : ∀ g : G, Jfun g ≠ ⊥ := fun g => by
     change (∏ x : Idx, (q₁ x).1 ^ (g x : ℕ) * (q₂ x).1 ^ (k x.1.1 - (g x : ℕ))) ≠ 0
     rw [Finset.prod_ne_zero_iff]
@@ -416,15 +391,12 @@ private lemma h4_aux
     have hx_norm : ∀ x : Idx, Ideal.absNorm x.2.1 = x.1.1 ^ (x.2.1.inertiaDeg ℤ) := by
       intro x
       have hp_prime : x.1.1.Prime := (hSQ x.1.1 x.1.2).1
-      have hIp_ne : (Ideal.span {(x.1.1 : ℤ)} : Ideal ℤ) ≠ ⊥ := by
-        rw [Ne, Ideal.span_singleton_eq_bot]
-        exact Int.natCast_ne_zero.mpr hp_prime.ne_zero
+      have hIp_ne := hspan_ne x.1
       have hIp_max : (Ideal.span {(x.1.1 : ℤ)} : Ideal ℤ).IsMaximal :=
         ((Ideal.span_singleton_prime (Int.natCast_ne_zero.mpr hp_prime.ne_zero)).mpr
           (Nat.prime_iff_prime_int.mp hp_prime)).isMaximal hIp_ne
       have h𝔭_ne : x.2.1 ≠ ⊥ := Ideal.ne_bot_of_mem_primesOver hIp_ne x.2.2
       have h𝔭_max : x.2.1.IsMaximal := x.2.2.1.isMaximal h𝔭_ne
-      have hlo : x.2.1.LiesOver (Ideal.span {(x.1.1 : ℤ)}) := x.2.2.2
       rw [← Ideal.absNorm_relNorm (R := ℤ) (I := x.2.1),
         Ideal.relNorm_eq_pow_of_isMaximal (R := ℤ) x.2.1 (Ideal.span {(x.1.1 : ℤ)}),
         map_pow, Ideal.absNorm_span_natCast, Module.finrank_self, pow_one]
@@ -436,10 +408,6 @@ private lemma h4_aux
   have hfsum_eq : ∀ p : {p // p ∈ S_Q},
       e p.1 * (∑ 𝔭 : (Ideal.span {(p.1 : ℤ)}).primesOver (𝓞 F), 𝔭.1.inertiaDeg ℤ) = d := by
     intro p
-    have hp_prime : p.1.Prime := (hSQ p.1 p.2).1
-    have hIp_prime : (Ideal.span {(p.1 : ℤ)} : Ideal ℤ).IsPrime :=
-      (Ideal.span_singleton_prime (Int.natCast_ne_zero.mpr hp_prime.ne_zero)).mpr
-        (Nat.prime_iff_prime_int.mp hp_prime)
     have hsum := Ideal.sum_ramification_inertia_eq_finrank (Ideal.span {(p.1 : ℤ)}) (𝓞 F)
     rw [hfin_Z_OF] at hsum
     rw [← hsum, Finset.mul_sum]
@@ -462,10 +430,6 @@ private lemma h4_aux
     have hk_ge : (1 : ℝ) ≤ (k p.1 : ℝ) + 1 := by
       have : (0 : ℝ) ≤ k p.1 := Nat.cast_nonneg _
       linarith
-    have hp_prime : p.1.Prime := (hSQ p.1 p.2).1
-    have hIp_prime : (Ideal.span {(p.1 : ℤ)} : Ideal ℤ).IsPrime :=
-      (Ideal.span_singleton_prime (Int.natCast_ne_zero.mpr hp_prime.ne_zero)).mpr
-        (Nat.prime_iff_prime_int.mp hp_prime)
     have hsum := Ideal.sum_ramification_inertia_eq_finrank (Ideal.span {(p.1 : ℤ)}) (𝓞 F)
     rw [hfin_Z_OF] at hsum
     have hd_le_nat :

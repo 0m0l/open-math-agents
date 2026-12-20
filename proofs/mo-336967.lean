@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_336967
 import Mathlib
-
 /-!
 # Disproof of mo-336967 (Homogeneous regular sequence)
 
@@ -466,56 +465,6 @@ private lemma P_eq_ker_piY : P = RingHom.ker piY := by
 private instance P_isPrime : P.IsPrime := by
   rw [P_eq_ker_piY]
   exact RingHom.ker_isPrime piY
-
-private lemma not_mem_ofList_sup_sq_of_isRegular {A : Type*} [CommRing A] [IsLocalRing A]
-    {l : List A} {a : A}
-    (hreg : RingTheory.Sequence.IsRegular A (l ++ [a]))
-    (hgen : Ideal.ofList (l ++ [a]) = IsLocalRing.maximalIdeal A)
-    (ha : a ∈ Ideal.ofList l ⊔ IsLocalRing.maximalIdeal A * IsLocalRing.maximalIdeal A) :
-    False := by
-  set J : Ideal A := Ideal.ofList l
-  set m : Ideal A := IsLocalRing.maximalIdeal A
-  have hm_eq : m = J ⊔ Ideal.span {a} := by
-    rw [← hgen, Ideal.ofList_append, Ideal.ofList_singleton]
-  have hmsq : m * m ≤ J ⊔ Ideal.span {a * a} := by
-    rw [Ideal.mul_le]
-    intro u hu v hv
-    rw [hm_eq, Submodule.mem_sup] at hu hv
-    rcases hu with ⟨j1, hj1, u', hu', rfl⟩
-    rcases hv with ⟨j2, hj2, v', hv', rfl⟩
-    rw [Ideal.mem_span_singleton] at hu' hv'
-    rcases hu' with ⟨r1, rfl⟩
-    rcases hv' with ⟨r2, rfl⟩
-    rw [Submodule.mem_sup]
-    refine ⟨j1 * j2 + j1 * (a * r2) + a * r1 * j2, ?_, (a * a) * (r1 * r2), ?_, by ring⟩
-    · exact J.add_mem (J.add_mem (J.mul_mem_right _ hj1) (J.mul_mem_right _ hj1))
-        (J.mul_mem_left _ hj2)
-    · exact Ideal.mem_span_singleton.mpr ⟨r1 * r2, rfl⟩
-  have ha' : a ∈ J ⊔ Ideal.span {a * a} :=
-    (sup_le le_sup_left hmsq) ha
-  rw [Submodule.mem_sup] at ha'
-  rcases ha' with ⟨j, hj, t, ht, hjt⟩
-  rw [Ideal.mem_span_singleton] at ht
-  rcases ht with ⟨r, rfl⟩
-  have hprod : a * (1 - r * a) = j := by linear_combination -hjt
-  have hweak := (RingTheory.Sequence.isWeaklyRegular_append_iff A l [a]).mp hreg.toIsWeaklyRegular
-  have hsmul : IsSMulRegular (A ⧸ (J • ⊤ : Submodule A A)) a :=
-    (RingTheory.Sequence.isWeaklyRegular_singleton_iff _ a).mp hweak.2
-  have hJtop : (J • ⊤ : Submodule A A) = J := by simp
-  have hzero : a • Submodule.Quotient.mk (p := (J • ⊤ : Submodule A A)) (1 - r * a) = a • 0 := by
-    rw [smul_zero, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, hJtop]
-    simpa [smul_eq_mul, hprod] using hj
-  have h1ra : 1 - r * a ∈ J := by
-    have := hsmul hzero
-    rwa [Submodule.Quotient.mk_eq_zero, hJtop] at this
-  have hJle : J ≤ m := by
-    rw [hm_eq]; exact le_sup_left
-  have ham : a ∈ m := by
-    rw [hm_eq]; exact Submodule.mem_sup_right (Ideal.subset_span rfl)
-  have h1m : (1 : A) ∈ m := by
-    have := m.add_mem (hJle h1ra) (m.mul_mem_left r ham)
-    simpa using this
-  exact IsLocalRing.maximalIdeal.isMaximal A |>.ne_top (Ideal.eq_top_of_isUnit_mem m h1m isUnit_one)
 
 private lemma length_le_two_of_isRegular_two_gen {A : Type*} [CommRing A] [IsLocalRing A]
     [IsNoetherianRing A] {x' z' : A}

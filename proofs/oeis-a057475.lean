@@ -127,18 +127,6 @@ theorem omitted (n : ℕ) : a n ∉ missing := by
     have := bound _ e
     omega
 
-/-- Two bits per value select a search interval for a preimage. The finite
-existence check verifies a witness inside the selected interval. -/
-private abbrev bands : ℕ := 0x3bf8238c389f86b2b1596ad40897a30d084e59c8a888f651650146454561008006051524859540411154050410050114010000000000000000000000000000000
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-theorem represented (i : Fin 257) (hi : i.val ∉ missing) : ∃ n, a n = i.val := by
-  suffices ∃ n ∈ List.range' (2*i.val-1+160*((bands >>> (2*i.val))%4)) 170, count n = i.val by
-    obtain ⟨n,_,e⟩ := this
-    exact ⟨n, (fast n).symm.trans e⟩
-  fin_cases i <;> first | exact (hi (by decide)).elim | decide +kernel
-
 end CommonCoprimes
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a057475.main) := by

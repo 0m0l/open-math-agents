@@ -1,89 +1,94 @@
 import OMAStatements.S_mo_98876
 import Mathlib
 
-namespace OMA.P98876
+open scoped BigOperators
 open OMA.S_mo_98876
 
-def hist {t : ℕ} (x : Fin t → ℕ) : ℕ → ℚ := fun r => ((Finset.univ.filter fun i => x i = r).card : ℚ)
+noncomputable def mo98876hist {t : ℕ} (x : Fin t → ℕ) (r : ℕ) : ℚ :=
+  ∑ i, if x i = r then (1:ℚ) else 0
 
-theorem card_active {t : ℕ} (x : Fin t → ℕ) : ((active x).card : ℚ) = (t : ℚ) - hist x 0 := by
-  have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin t)))
-    (fun i => 0 < x i)
-  have e : (Finset.univ.filter fun i => ¬ 0 < x i) = Finset.univ.filter fun i => x i = 0 := by
-    ext i; simp
-  rw [e, Finset.card_univ, Fintype.card_fin] at h
-  unfold active hist
-  rw [eq_sub_iff_add_eq]
-  exact_mod_cast h
+lemma mo98876_card {t : ℕ} (x : Fin t → ℕ) :
+    ((active x).card : ℚ) = (t : ℚ) - mo98876hist x 0 := by
+  have h1 : ((active x).card : ℚ) = ∑ i, if 0 < x i then (1:ℚ) else 0 := by
+    unfold active
+    rw [Finset.sum_boole]
+  have h2 : (∑ i, if 0 < x i then (1:ℚ) else 0) + mo98876hist x 0 = (t:ℚ) := by
+    unfold mo98876hist
+    rw [← Finset.sum_add_distrib]
+    have h3 : ∀ i : Fin t,
+        ((if 0 < x i then (1:ℚ) else 0) + (if x i = 0 then (1:ℚ) else 0)) = 1 := by
+      intro i
+      by_cases h : x i = 0
+      · simp [h]
+      · have : 0 < x i := Nat.pos_of_ne_zero h
+        simp [h, this]
+    rw [Finset.sum_congr rfl (fun i _ => h3 i)]
+    simp
+  linarith
 
-theorem hist_update {t : ℕ} (x : Fin t → ℕ) (i : Fin t) :
-    hist (Function.update x i (x i - 1)) = move (hist x) (x i) := by
+lemma mo98876_update {t : ℕ} (x : Fin t → ℕ) (i : Fin t) :
+    mo98876hist (Function.update x i (x i - 1)) = move (mo98876hist x) (x i) := by
   funext j
-  unfold hist move
-  simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-  rw [Fintype.sum_eq_add_sum_compl i, Fintype.sum_eq_add_sum_compl i (fun k => if x k = j then (1:ℚ) else 0)]
-  have hc : ∑ k ∈ ({i} : Finset (Fin t))ᶜ, (if Function.update x i (x i - 1) k = j then (1:ℚ) else 0)
-      = ∑ k ∈ ({i} : Finset (Fin t))ᶜ, (if x k = j then (1:ℚ) else 0) := by
-    apply Finset.sum_congr rfl
-    intro k hk
-    have : k ≠ i := by simpa using hk
-    rw [Function.update_of_ne this]
-  rw [hc, Function.update_self]
+  unfold move mo98876hist
+  have h : ∀ l : Fin t,
+      (if Function.update x i (x i - 1) l = j then (1:ℚ) else 0) =
+        (if x l = j then (1:ℚ) else 0) +
+          (if l = i then ((if x i - 1 = j then (1:ℚ) else 0) - (if x i = j then (1:ℚ) else 0)) else 0) := by
+    intro l
+    by_cases hl : l = i
+    · subst hl
+      rw [Function.update_self, if_pos rfl]
+      ring
+    · rw [Function.update_of_ne hl, if_neg hl, add_zero]
+  rw [Finset.sum_congr rfl (fun l _ => h l), Finset.sum_add_distrib,
+    Finset.sum_ite_eq' Finset.univ i]
+  rw [if_pos (Finset.mem_univ i)]
   ring
 
-theorem sum_by_size {t : ℕ} (s : ℕ) (x : Fin t → ℕ) (hx : ∀ i, x i ≤ s) (F : ℕ → ℚ) :
-    ∑ i ∈ active x, F (x i) = ∑ r ∈ Finset.Icc 1 s, hist x r * F r := by
-  rw [← Finset.sum_fiberwise_of_maps_to (g := x) (t := Finset.Icc 1 s)]
-  · apply Finset.sum_congr rfl
-    intro r hr
-    have hr1 : 1 ≤ r := (Finset.mem_Icc.mp hr).1
-    rw [Finset.sum_congr rfl (g := fun _ => F r) (fun i hi => by rw [(Finset.mem_filter.mp hi).2])]
-    rw [Finset.sum_const, nsmul_eq_mul]
-    unfold hist
-    congr 1
-    norm_cast
-    congr 1
-    ext i
-    simp only [active, Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · exact fun h => h.2
-    · intro h; exact ⟨by omega, h⟩
-  · intro i hi
-    have : 0 < x i := (Finset.mem_filter.mp hi).2
-    exact Finset.mem_Icc.mpr ⟨this, hx i⟩
+lemma mo98876_sum {t s : ℕ} (x : Fin t → ℕ) (hx : ∀ i, x i ≤ s) (F : ℕ → ℚ) :
+    ∑ r ∈ Finset.Icc 1 s, mo98876hist x r * F r = ∑ i ∈ active x, F (x i) := by
+  unfold mo98876hist active
+  simp only [Finset.sum_mul, ite_mul, one_mul, zero_mul]
+  rw [Finset.sum_comm, Finset.sum_filter]
+  refine Finset.sum_congr rfl (fun i _ => ?_)
+  rw [Finset.sum_ite_eq]
+  refine if_congr ?_ rfl rfl
+  rw [Finset.mem_Icc]
+  have := hx i
+  omega
 
-theorem key {t : ℕ} (s : ℕ) (payoff : ℚ → ℚ) : ∀ (k : ℕ) (x : Fin t → ℕ), (∀ i, x i ≤ s) →
-    labeled payoff k x = bySize t s payoff k (hist x) := by
-  intro k
+lemma mo98876_main {t s : ℕ} (payoff : ℚ → ℚ) (k : ℕ) :
+    ∀ x : Fin t → ℕ, (∀ i, x i ≤ s) →
+      labeled payoff k x = bySize t s payoff k (mo98876hist x) := by
   induction k with
   | zero =>
     intro x _
     simp only [labeled, bySize]
-    rw [card_active]
+    rw [mo98876_card]
   | succ k ih =>
     intro x hx
     simp only [labeled, bySize]
-    rw [card_active]
+    rw [mo98876_sum x hx (fun r => bySize t s payoff k (move (mo98876hist x) r)),
+      mo98876_card]
     congr 1
-    have : ∀ i ∈ active x, labeled payoff k (Function.update x i (x i - 1)) =
-        bySize t s payoff k (move (hist x) (x i)) := by
-      intro i _
-      rw [ih, hist_update]
-      intro j
-      by_cases hj : j = i
-      · subst hj; rw [Function.update_self]; exact le_trans (Nat.sub_le _ _) (hx j)
-      · rw [Function.update_of_ne hj]; exact hx j
-    rw [Finset.sum_congr rfl this]
-    exact sum_by_size s x hx (fun r => bySize t s payoff k (move (hist x) r))
-
-end OMA.P98876
+    refine Finset.sum_congr rfl (fun i _ => ?_)
+    rw [← mo98876_update]
+    apply ih
+    intro l
+    by_cases hl : l = i
+    · subst hl
+      rw [Function.update_self]
+      have := hx l
+      omega
+    · rw [Function.update_of_ne hl]
+      exact hx l
 
 theorem OMA.solution : type_of% @OMA.S_mo_98876.main := by
   intro t s k _ payoff
-  rw [OMA.P98876.key s payoff k _ (fun _ => le_refl s)]
+  rw [mo98876_main (s := s) payoff k (fun _ : Fin t => s) (fun _ => le_rfl)]
   congr 1
   funext r
-  unfold OMA.P98876.hist
+  unfold mo98876hist
   by_cases h : s = r
-  · subst h; simp
+  · simp [h]
   · simp [h]

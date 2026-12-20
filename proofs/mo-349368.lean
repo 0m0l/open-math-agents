@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_349368
-import Mathlib
 
-open CategoryTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_349368.main := by
   intro H E Q B p q hq

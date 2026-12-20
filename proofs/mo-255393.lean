@@ -1,22 +1,20 @@
 import OMAStatements.S_mo_255393
 import Mathlib
 
-/-!
-The exponential has modulus one, so the norm of the integrand is (t^2)⁻¹ = t^(-2) for
-t > 0. If the integrand were integrable on (0, 1), so would be its norm, hence
-t ↦ t^(-2) on (0, 1), which fails since -2 ≤ -1.
--/
+open MeasureTheory
+open OMA.S_mo_255393
+
+private lemma norm_formula (Y L t : ℝ) (ht : 0 < t) : ‖integrand Y L t‖ = t ^ (-2 : ℝ) := by
+  rw [integrand, norm_mul, mul_comm Complex.I, Complex.norm_exp_ofReal_mul_I, mul_one]
+  simp [abs_of_pos ht]
 
 theorem OMA.solution : type_of% @OMA.S_mo_255393.main := by
   intro Y L
-  have h1 : ∀ t : ℝ, 0 < t → ‖OMA.S_mo_255393.integrand Y L t‖ = t^(-2:ℝ) := by
-    intro t ht
-    unfold OMA.S_mo_255393.integrand
-    rw [norm_mul, Complex.norm_exp_I_mul_ofReal, mul_one, norm_div, norm_one, norm_pow,
-      Complex.norm_of_nonneg ht.le, Real.rpow_neg ht.le, Real.rpow_two, one_div]
-  refine ⟨h1, fun hI => ?_⟩
-  have h2 : MeasureTheory.IntegrableOn (fun t : ℝ => t ^ (-2:ℝ)) (Set.Ioo (0:ℝ) 1) :=
-    MeasureTheory.IntegrableOn.congr_fun (MeasureTheory.Integrable.norm hI)
-      (fun t ht => h1 t ht.1) measurableSet_Ioo
-  rw [intervalIntegral.integrableOn_Ioo_rpow_iff zero_lt_one] at h2
-  norm_num at h2
+  refine ⟨norm_formula Y L, ?_⟩
+  intro h
+  have hi : IntegrableOn (fun t : ℝ => t ^ (-2 : ℝ)) (Set.Ioo (0 : ℝ) 1) := by
+    apply h.norm.congr
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+    exact norm_formula Y L t ht.1
+  have := (intervalIntegral.integrableOn_Ioo_rpow_iff (by norm_num : (0 : ℝ) < 1)).mp hi
+  norm_num at this

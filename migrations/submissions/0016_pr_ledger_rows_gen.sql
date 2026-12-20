@@ -1,0 +1,13 @@
+-- The submissions database (production: oma-submissions, binding SUBMISSIONS): an index of the PR ledger's rows by their
+-- generation (lib/acceptshadow.ts PR_LEDGER_ROWS_GEN_INDEX, in PR_LEDGER_SCHEMA, states the same; tests/acceptshadow.test.mjs
+-- checks that 0011 + 0012 + 0016 and the code agree). A seed's final chunk replaces the ledger (contract 10, section
+-- 3.5): it deletes the rows of every other generation, now PR_LEDGER_MAX_ROWS (2,000) a batch, and completes only when
+-- none is left; this index finds those rows (two ranges, gen < the seed's and gen > it) instead of a scan of the whole
+-- ledger in each batch (review P2, 19 Dec 2026: the seed-replace DELETE was unbounded and had no gen index).
+-- Numbered 0016: 0015 is sub_accept's hz1 receipt id. Needs 0011 applied first (pr_ledger_c9_rows).
+-- The pr_ledger_put action also creates the index on first use (CREATE INDEX IF NOT EXISTS), so applying this is
+-- optional; it may be run more than once (IF NOT EXISTS: a second run changes nothing). Additive only (no DROP, no
+-- data). Apply (owner, once):
+--   npx wrangler d1 execute oma-submissions --remote --file migrations/submissions/0016_pr_ledger_rows_gen.sql
+-- It belongs to the submissions database only: never run it against oma-catalog or lts-bio-desk.
+CREATE INDEX IF NOT EXISTS pr_ledger_c9_rows_gen ON pr_ledger_c9_rows (gen);

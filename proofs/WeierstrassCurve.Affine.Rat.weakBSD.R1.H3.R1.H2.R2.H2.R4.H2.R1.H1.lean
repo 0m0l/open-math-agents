@@ -1,5 +1,21 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R2_H2_R4_H2_R1
 import Mathlib
+open ArithmeticFunction renaming IsMultiplicative → 𝓒,ofPowerSeries → 𝓗,one_apply_ne → 𝓘,mul_apply → 𝓡,isMultiplicative_one → 𝔜,isMultiplicative_ofPowerSeries_of_isPrimePow → 𝔝,isMultiplicative_eulerProduct → 𝔞
+open Filter renaming eventually_ge_atTop → 𝓹
+open Finite renaming card_option → 𝔎
+open Finset renaming sum_congr → 𝒞,mul_sum → 𝒦,mem_singleton → 𝒧,sum_sub_distrib → 𝒨,mem_image → 𝒪,mem_filter → 𝒬,mem_insert → 𝒭,sum_add_distrib → 𝒰,mem_univ → 𝒵,sum_ite_eq' → 𝒸,mem_range → 𝒼,mem_product → 𝒿,sum_insert → 𝓁,univ → 𝓃,sum_image → 𝓄,sum_empty → 𝓅,sum_comm → 𝓇,sum_mul → 𝓋,sum_const → 𝓌,induction_on → 𝓎,card_univ → 𝓖,Icc → 𝓙,range → 𝓚,sum_neg_distrib → 𝓜,mem_insert_self → 𝓠,sum_singleton → 𝓥,card_filter_add_card_filter_not → 𝓦,sum_mul_sum → 𝓪,eq_empty_of_forall_notMem → 𝓯,card_eq_sum_card_image → 𝓳,singleton_subset_iff → 𝓵,natCast_card_filter → 𝓸,mem_singleton_self → 𝓼,mem_insert_of_mem → 𝓿,mul_prod_erase → 𝔉,sum_eq_single → 𝔋,sum_product → 𝔌,prod_insert → 𝔍,sum_boole → 𝔒,mem_erase → 𝔓,card_pair → 𝔔,mem_coe → 𝔙,mem_Icc → 𝔚,sum_sdiff → 𝔺,sum_nbij' → 𝔾,sum_map → 𝔿,sum_eq_zero → 𝕀,sum_const_nat → 𝕁,prod_ne_zero_iff → 𝕂,prod_eq_one → 𝕃,mem_sdiff → 𝕄,mem_map → 𝕅,eq_empty_iff_forall_notMem → 𝕆,dvd_sum → 𝕇,card_eq_zero → 𝕈,card_eq_three → 𝕉,card_eq_four → 𝕊
+open Fintype renaming card → 𝒠,card_subtype → 𝓣,one_lt_card → 𝓧,sum_prod_type → 𝔇,ofFinite → 𝔸,card_option → 𝔹
+open Function renaming extend_apply' → 𝓾,Injective → 𝔶
+open Int renaming castRingHom → 𝒝,emod_two_eq_zero_or_one → 𝒩,natCast_dvd_natCast → 𝒯,cast_one → 𝒲,cast_neg → 𝒳,cast_natCast → 𝒴,le_self_sq → 𝒾,natCast_natAbs → 𝓀,natCast_dvd → 𝓊,cast_ofNat → 𝓐,cast_dvd_cast → 𝓔,natAbs_natCast → 𝓰,cast_pow → 𝓲,natAbs_mul → 𝔀,natAbs_dvd → 𝔁,eq_zero_of_abs_lt_dvd → 𝔆,gcd_natCast_natCast → 𝔊,natAbs_ne_zero → 𝔗,modEq_iff_dvd → 𝔘,cast → 𝔡,natAbs_pos → 𝔣,natAbs_odd → 𝔤,mul_emod → 𝔧,cast_mul → 𝔨,cast_add → 𝔩,odd_iff → 𝔫
+open Nat renaming prime_dvd_prime_iff_eq → 𝒡,Primes → 𝒢,card → 𝒤,prime_two → 𝒱,prime_iff_prime_int → 𝒶,cast_mul → 𝒻,card_congr → 𝒽,Prime → 𝓂,card_eq_fintype_card → 𝓉,succ_ne_zero → 𝓍,one_lt_pow → 𝓏,eq_zero_or_pos → 𝓑,support_factorization → 𝓓,cast_one → 𝓢,le_of_dvd → 𝓬,mul_pos → 𝓶,lt_succ_iff → 𝓺,sum_divisorsAntidiagonal → 𝓻,dvd_of_mem_primeFactors → 𝓽,sum_divisors_prime_pow → 𝔂,isCoprime_iff_coprime → 𝔄,eq_of_mul_eq_mul_left → 𝔅,card_zmod → 𝔈,odd_iff → 𝔏,twoStepInduction → 𝔑,sub_add_cancel → 𝔖,cast_ne_zero → 𝔟,sub_self → 𝔥,even_iff → 𝔦,pow_div → 𝔪
+open Nat.Prime renaming eq_one_or_self_of_dvd → 𝓫,coprime_iff_not_dvd → 𝓮,sq_add_sq → 𝔴,dvd_mul → 𝔵
+open Polynomial renaming X → 𝒹,C → 𝒺,coe_one → 𝔃,coe_sub → 𝔮,coe_pow → 𝔯,coe_mul → 𝔰,coe_add → 𝔱,coe_X → 𝔲,coe_C → 𝔳
+open Rat.HeightOneSpectrum renaming primesEquiv → 𝒜
+open Rat.HeightOneSpectrum.adicCompletionIntegers renaming padicIntEquiv → 𝒣
+open Ring renaming two_ne_zero → 𝓛,eq_self_iff_eq_zero_of_char_ne_two → 𝓨
+open Set renaming InjOn → 𝓴,finite_Iic → 𝔢
+open ZMod renaming intCast_zmod_eq_zero_iff_dvd → 𝒥,card → 𝒷,ringChar_zmod_n → 𝓆,natCast_eq_zero_iff → 𝓈,euler_criterion → 𝓩,pow_div_two_eq_neg_one_or_one → 𝓭,pow_card_sub_one_eq_one → 𝓷,natCast_self → 𝔕,isUnit_prime_iff_not_dvd → 𝕌,exists_sq_eq_neg_one_iff → 𝕍
+
 
 /-
 The arithmetic half of the modularity of the curves y^2 = x^3 + A x: the coefficients of the
@@ -44,26 +60,26 @@ theorem isMultiplicative_localEulerFactor (R : Type*) [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
     (W : WeierstrassCurve K) : (W.localEulerFactor R).IsMultiplicative := by
   unfold WeierstrassCurve.localEulerFactor
-  by_cases h : 1 < Nat.card (IsLocalRing.ResidueField R)
+  by_cases h : 1 < 𝒤 (IsLocalRing.ResidueField R)
   · have hfin : Finite (IsLocalRing.ResidueField R) := Nat.finite_of_card_ne_zero (by omega)
-    have hpp : IsPrimePow (Nat.card (IsLocalRing.ResidueField R)) := by
-      have := Fintype.ofFinite (IsLocalRing.ResidueField R)
-      rw [Nat.card_eq_fintype_card]
+    have hpp : IsPrimePow (𝒤 (IsLocalRing.ResidueField R)) := by
+      have := 𝔸 (IsLocalRing.ResidueField R)
+      rw [𝓉]
       exact FiniteField.isPrimePow_card _
-    exact ArithmeticFunction.isMultiplicative_ofPowerSeries_of_isPrimePow _ hpp _
+    exact 𝔝 _ hpp _
       (constantCoeff_localPowerSeries R W)
-  · have h1 : ArithmeticFunction.ofPowerSeries (Nat.card (IsLocalRing.ResidueField R))
+  · have h1 : 𝓗 (𝒤 (IsLocalRing.ResidueField R))
         (W.localPowerSeries R) = 1 := by
       ext n
-      simp [ArithmeticFunction.ofPowerSeries, h, constantCoeff_localPowerSeries]
+      simp [𝓗, h, constantCoeff_localPowerSeries]
     rw [h1]
-    exact ArithmeticFunction.isMultiplicative_one
+    exact 𝔜
 
 /-- The L-function of a Weierstrass curve over a number field is multiplicative. -/
 theorem isMultiplicative_LFunction {K : Type*} [Field K] [NumberField K] (W : WeierstrassCurve K) :
     W.LFunction.IsMultiplicative := by
   unfold WeierstrassCurve.LFunction
-  exact ArithmeticFunction.isMultiplicative_eulerProduct _
+  exact 𝔞 _
     fun p ↦ isMultiplicative_localEulerFactor _ _
 end OMAHecke
 
@@ -75,27 +91,26 @@ open IsDedekindDomain NumberField ArithmeticFunction
 /-- The Dirichlet product of two arithmetic functions at a prime power. -/
 theorem mul_apply_prime_pow {R : Type*} [CommSemiring R] (f g : ArithmeticFunction R)
     {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    (f * g) (p ^ k) = ∑ x ∈ Finset.range (k + 1), f (p ^ x) * g (p ^ (k - x)) := by
-  rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal (fun a b ↦ f a * g b),
-    Nat.sum_divisors_prime_pow hp]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  rw [Nat.pow_div (Nat.lt_succ_iff.mp (Finset.mem_range.mp hx)) hp.pos]
+    (f * g) (p ^ k) = ∑ x ∈ 𝓚 (k + 1), f (p ^ x) * g (p ^ (k - x)) := by
+  rw [𝓡, 𝓻 (fun a b ↦ f a * g b), 𝔂 hp]
+  refine 𝒞 rfl fun x hx ↦ ?_
+  rw [𝔪 (𝓺.mp (𝒼.mp hx)) hp.pos]
 
 /-- The unit arithmetic function at a prime power. -/
 theorem one_apply_prime_pow {R : Type*} [CommSemiring R] {p : ℕ} (hp : p.Prime) (j : ℕ) :
     (1 : ArithmeticFunction R) (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
+  rcases 𝓑 j with rfl | hj
   · simp
-  · rw [ArithmeticFunction.one_apply_ne (Nat.one_lt_pow hj.ne' hp.one_lt).ne', if_neg hj.ne']
+  · rw [𝓘 (𝓏 hj.ne' hp.one_lt).ne', if_neg hj.ne']
 
 /-- A product with a factor that looks like the unit on the powers of `p`. -/
 theorem mul_apply_prime_pow_of_trivial {R : Type*} [CommSemiring R] (f g : ArithmeticFunction R)
     {p : ℕ} (hp : p.Prime) (hg : ∀ j, g (p ^ j) = if j = 0 then 1 else 0) (k : ℕ) :
     (f * g) (p ^ k) = f (p ^ k) := by
-  rw [mul_apply_prime_pow f g hp, Finset.sum_eq_single k]
-  · rw [Nat.sub_self, hg 0, if_pos rfl, mul_one]
+  rw [mul_apply_prime_pow f g hp, 𝔋 k]
+  · rw [𝔥, hg 0, if_pos rfl, mul_one]
   · intro b hb hbk
-    have hlt : b < k + 1 := Finset.mem_range.mp hb
+    have hlt : b < k + 1 := 𝒼.mp hb
     rw [hg, if_neg (by omega), mul_zero]
   · intro h
     simp at h
@@ -106,62 +121,61 @@ theorem prod_apply_prime_pow_of_trivial {R : Type*} [CommSemiring R] {ι : Type*
     (h : ∀ i ∈ s, ∀ j, f i (p ^ j) = if j = 0 then 1 else 0) (j : ℕ) :
     (∏ i ∈ s, f i) (p ^ j) = if j = 0 then 1 else 0 := by
   classical
-  induction s using Finset.induction_on generalizing j with
+  induction s using 𝓎 generalizing j with
   | empty => simpa using one_apply_prime_pow (R := R) hp j
   | insert i s hi ih =>
-    rw [Finset.prod_insert hi, mul_apply_prime_pow_of_trivial _ _ hp
-      (fun j ↦ ih (fun i' hi' ↦ h i' (Finset.mem_insert_of_mem hi')) j)]
-    exact h i (Finset.mem_insert_self i s) j
+    rw [𝔍 hi, mul_apply_prime_pow_of_trivial _ _ hp
+      (fun j ↦ ih (fun i' hi' ↦ h i' (𝓿 hi')) j)]
+    exact h i (𝓠 i s) j
 
 /-- A local factor at a prime `q` looks like the unit on the powers of another prime `p`. -/
 theorem ofPowerSeries_apply_prime_pow_of_ne {R : Type*} [CommSemiring R] {p q : ℕ}
     (hp : p.Prime) (hq : q.Prime) (hne : q ≠ p) (F : PowerSeries R)
     (hF : F.constantCoeff = 1) (j : ℕ) :
     ofPowerSeries q F (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
+  rcases 𝓑 j with rfl | hj
   · simp [hF]
-  · rw [if_neg hj.ne', ofPowerSeries_apply hq.one_lt, Function.extend_apply']
+  · rw [if_neg hj.ne', ofPowerSeries_apply hq.one_lt, 𝓾]
     · rfl
     · rintro ⟨t, ht⟩
       have ht' : q ^ t = p ^ j := ht
       have ht0 : t ≠ 0 := by
         rintro rfl
         rw [pow_zero] at ht'
-        exact (Nat.one_lt_pow hj.ne' hp.one_lt).ne ht'
+        exact (𝓏 hj.ne' hp.one_lt).ne ht'
       have hdvd : q ∣ p ^ j := ht' ▸ dvd_pow_self q ht0
-      exact hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow hdvd))
+      exact hne ((𝒡 hq hp).mp (hq.dvd_of_dvd_pow hdvd))
 
 /-- The residue field at a finite place of the rationals has as many elements as the prime. -/
 theorem card_residueField (v : HeightOneSpectrum (𝓞 ℚ)) :
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) =
-      ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) := by
-  have : Fact (Nat.Prime ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) :=
-    ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
-  rw [Nat.card_congr ((IsLocalRing.ResidueField.mapEquiv
-    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toAlgEquiv.toRingEquiv).trans
-      PadicInt.residueField).toEquiv, Nat.card_zmod]
+    𝒤 (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) =
+      ((𝒜 v : 𝒢) : ℕ) := by
+  have : Fact (𝓂 ((𝒜 v : 𝒢) : ℕ)) :=
+    ⟨(𝒜 v).2⟩
+  rw [𝒽 ((IsLocalRing.ResidueField.mapEquiv
+    (𝒣 v).toAlgEquiv.toRingEquiv).trans
+      PadicInt.residueField).toEquiv, 𝔈]
 
 /-- Only finitely many finite places of the rationals have a residue field of bounded size. -/
 theorem northcott_card : Northcott (fun v : HeightOneSpectrum (𝓞 ℚ) ↦
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))) := by
+    𝒤 (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))) := by
   simp only [card_residueField]
   refine ⟨fun n ↦ ?_⟩
-  exact (Set.finite_Iic n).preimage (f := fun v : HeightOneSpectrum (𝓞 ℚ) ↦
-    ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ))
-    (fun v _ w _ h ↦ Rat.HeightOneSpectrum.primesEquiv.injective (Subtype.ext h))
+  exact (𝔢 n).preimage (f := fun v : HeightOneSpectrum (𝓞 ℚ) ↦
+    ((𝒜 v : 𝒢) : ℕ))
+    (fun v _ w _ h ↦ 𝒜.injective (Subtype.ext h))
 
 /-- The coefficients of the inverse of `1 - a T + c T ^ 2`. -/
 theorem coeff_of_quadratic_mul_eq_one (a c : ℤ) (S : PowerSeries ℤ)
-    (h : ((1 - Polynomial.C a * Polynomial.X + Polynomial.C c * Polynomial.X ^ 2 :
+    (h : ((1 - 𝒺 a * 𝒹 + 𝒺 c * 𝒹 ^ 2 :
       Polynomial ℤ) : PowerSeries ℤ) * S = 1) :
     PowerSeries.coeff 0 S = 1 ∧ PowerSeries.coeff 1 S = a ∧
       ∀ k, PowerSeries.coeff (k + 2) S =
         a * PowerSeries.coeff (k + 1) S - c * PowerSeries.coeff k S := by
-  have hcoe : ((1 - Polynomial.C a * Polynomial.X + Polynomial.C c * Polynomial.X ^ 2 :
+  have hcoe : ((1 - 𝒺 a * 𝒹 + 𝒺 c * 𝒹 ^ 2 :
       Polynomial ℤ) : PowerSeries ℤ) =
         1 - PowerSeries.C a * PowerSeries.X + PowerSeries.C c * PowerSeries.X ^ 2 := by
-    simp only [Polynomial.coe_add, Polynomial.coe_sub, Polynomial.coe_mul, Polynomial.coe_C,
-      Polynomial.coe_X, Polynomial.coe_pow, Polynomial.coe_one]
+    simp only [𝔱, 𝔮, 𝔰, 𝔳, 𝔲, 𝔯, 𝔃]
   have h'' : (1 - PowerSeries.C a * PowerSeries.X + PowerSeries.C c * PowerSeries.X ^ 2) * S
       = 1 := by
     rw [← hcoe]
@@ -174,7 +188,7 @@ theorem coeff_of_quadratic_mul_eq_one (a c : ℤ) (S : PowerSeries ℤ)
     intro n
     conv_lhs => rw [hS]
     rw [map_add, PowerSeries.coeff_succ_X_mul, map_sub, PowerSeries.coeff_C_mul,
-      PowerSeries.coeff_C_mul, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero n), zero_add]
+      PowerSeries.coeff_C_mul, PowerSeries.coeff_one, if_neg (𝓍 n), zero_add]
   have h0 : PowerSeries.coeff 0 S = 1 := by
     conv_lhs => rw [hS]
     rw [map_add, PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_one, if_pos rfl, add_zero]
@@ -192,35 +206,35 @@ theorem constantCoeff_localPowerSeries (R : Type*) [CommRing R] [IsDomain R]
 
 /-- The coefficient of the L-function at a prime power is the coefficient of the local power
   series at that prime. -/
-theorem LFunction_prime_pow (E : WeierstrassCurve ℚ) (p : Nat.Primes) (k : ℕ) :
+theorem LFunction_prime_pow (E : WeierstrassCurve ℚ) (p : 𝒢) (k : ℕ) :
     E.LFunction ((p : ℕ) ^ k) = PowerSeries.coeff k
-      ((E.baseChange ((Rat.HeightOneSpectrum.primesEquiv.symm p :
+      ((E.baseChange ((𝒜.symm p :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localPowerSeries
-          ((Rat.HeightOneSpectrum.primesEquiv.symm p :
+          ((𝒜.symm p :
             HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ)) := by
   classical
-  set v₀ : HeightOneSpectrum (𝓞 ℚ) := Rat.HeightOneSpectrum.primesEquiv.symm p with hv₀
+  set v₀ : HeightOneSpectrum (𝓞 ℚ) := 𝒜.symm p with hv₀
   let q : HeightOneSpectrum (𝓞 ℚ) → ℕ := fun v ↦
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))
+    𝒤 (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))
   let F : HeightOneSpectrum (𝓞 ℚ) → PowerSeries ℤ := fun v ↦
     (E.baseChange (v.adicCompletion ℚ)).localPowerSeries (v.adicCompletionIntegers ℚ)
   have : Northcott q := northcott_card
   have hF : ∀ v, (F v).constantCoeff = 1 := fun v ↦ constantCoeff_localPowerSeries _ _
   have hev := tendsTo_eulerProduct_ofPowerSeries q F hF ((p : ℕ) ^ k)
-  obtain ⟨s, hs, hv₀s⟩ := (hev.and (Filter.eventually_ge_atTop {v₀})).exists
-  have hmem : v₀ ∈ s := Finset.singleton_subset_iff.mp hv₀s
+  obtain ⟨s, hs, hv₀s⟩ := (hev.and (𝓹 {v₀})).exists
+  have hmem : v₀ ∈ s := 𝓵.mp hv₀s
   have hL : E.LFunction ((p : ℕ) ^ k) =
       (∏ i ∈ s, ofPowerSeries (q i) (F i)) ((p : ℕ) ^ k) := hs.symm
-  have hq : ∀ v, q v = ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) :=
+  have hq : ∀ v, q v = ((𝒜 v : 𝒢) : ℕ) :=
     fun v ↦ card_residueField v
-  rw [hL, ← Finset.mul_prod_erase s _ hmem, mul_apply_prime_pow_of_trivial _ _ p.2
+  rw [hL, ← 𝔉 s _ hmem, mul_apply_prime_pow_of_trivial _ _ p.2
     (prod_apply_prime_pow_of_trivial _ p.2 _ ?_)]
   · have hq₀ : q v₀ = (p : ℕ) := by rw [hq, hv₀, Equiv.apply_symm_apply]
     rw [hq₀, ofPowerSeries_apply_pow p.2.one_lt]
   · intro i hi j
-    have hne : i ≠ v₀ := (Finset.mem_erase.mp hi).1
+    have hne : i ≠ v₀ := (𝔓.mp hi).1
     rw [hq i]
-    refine ofPowerSeries_apply_prime_pow_of_ne p.2 (Rat.HeightOneSpectrum.primesEquiv i).2
+    refine ofPowerSeries_apply_prime_pow_of_ne p.2 (𝒜 i).2
       (fun h ↦ hne ?_) _ (hF i) j
     rw [hv₀, Equiv.eq_symm_apply]
     exact Subtype.ext h
@@ -623,7 +637,7 @@ lemma exists_integral_variableChange_of_isMinimal {W : WeierstrassCurve K} [hE :
 /-- Bijection on affine nonsingular points induced by a `VariableChange` over a field. -/
 lemma card_point_variableChange_eq {F : Type*} [Field F] (W : WeierstrassCurve F)
     (C : VariableChange F) :
-    Nat.card (C • W).toAffine.Point = Nat.card W.toAffine.Point := by
+    𝒤 (C • W).toAffine.Point = 𝒤 W.toAffine.Point := by
   have hns : ∀ (C : VariableChange F) (W : WeierstrassCurve F) (x y : F),
       (C • W).toAffine.Nonsingular x y →
         W.toAffine.Nonsingular (C.u ^ 2 * x + C.r) (C.u ^ 3 * y + C.s * C.u ^ 2 * x + C.t) := by
@@ -652,7 +666,7 @@ lemma card_point_variableChange_eq {F : Type*} [Field F] (W : WeierstrassCurve F
         intro h4
         exact ha4 (by rw [h3, h4]; ring)
       · exact Or.inl h3
-  refine Nat.card_congr
+  refine 𝒽
     { toFun := fun P => match P with
         | .zero => .zero
         | .some x y h => .some _ _ (hns C W x y h)
@@ -683,8 +697,7 @@ lemma card_point_variableChange_eq {F : Type*} [Field F] (W : WeierstrassCurve F
 lemma goodReduction_of_isMinimal {W : WeierstrassCurve K} [hE : W.IsElliptic]
     {C : VariableChange K} [hW : IsMinimal R W] [hCW : IsMinimal R (C • W)] :
     (W.HasGoodReduction R ↔ (C • W).HasGoodReduction R) ∧
-      Nat.card ((C • W).reduction R).toAffine.Point =
-        Nat.card (W.reduction R).toAffine.Point := by
+      𝒤 ((C • W).reduction R).toAffine.Point = 𝒤 (W.reduction R).toAffine.Point := by
   obtain ⟨CR, hCR⟩ := exists_integral_variableChange_of_isMinimal (R := R) (W := W) (C := C)
   have hIM : integralModel R (C • W) = CR • integralModel R W := by
     apply WeierstrassCurve.map_injective (IsFractionRing.injective R K)
@@ -695,8 +708,7 @@ lemma goodReduction_of_isMinimal {W : WeierstrassCurve K} [hE : W.IsElliptic]
   set Cκ : VariableChange (ResidueField R) := CR.map (residue R)
   have hred : (C • W).reduction R = Cκ • W.reduction R := by
     simp only [reduction, hIM, ← WeierstrassCurve.map_variableChange, Cκ]
-  have hcard : Nat.card ((C • W).reduction R).toAffine.Point =
-      Nat.card (W.reduction R).toAffine.Point := by
+  have hcard : 𝒤 ((C • W).reduction R).toAffine.Point = 𝒤 (W.reduction R).toAffine.Point := by
     rw [hred]
     exact card_point_variableChange_eq (W.reduction R) Cκ
   have hu : valuation K (IsDiscreteValuationRing.maximalIdeal R) (C.u : K) = 1 :=
@@ -751,9 +763,8 @@ theorem localPolynomial_of_isUnit_disc (V : WeierstrassCurve K) [V.IsElliptic]
     (W₀ : WeierstrassCurve R) (hΔ : IsUnit W₀.Δ) (D : VariableChange K)
     (h : D • V = W₀.map (algebraMap R K)) :
     V.localPolynomial R =
-      1 - Polynomial.C ((Nat.card (ResidueField R) : ℤ) + 1 -
-          (Nat.card (W₀.map (residue R)).toAffine.Point : ℤ)) * Polynomial.X +
-        Polynomial.C (Nat.card (ResidueField R) : ℤ) * Polynomial.X ^ 2 := by
+      1 - 𝒺 ((𝒤 (ResidueField R) : ℤ) + 1 -
+          (𝒤 (W₀.map (residue R)).toAffine.Point : ℤ)) * 𝒹 + 𝒺 (𝒤 (ResidueField R) : ℤ) * 𝒹 ^ 2 := by
   obtain ⟨hmin, hval⟩ := isMinimal_of_isUnit_disc (K := K) W₀ hΔ
   have hgood : (W₀.map (algebraMap R K)).HasGoodReduction R := ⟨hval⟩
   have hell : (W₀.map (algebraMap R K)).IsElliptic := by
@@ -765,8 +776,7 @@ theorem localPolynomial_of_isUnit_disc (V : WeierstrassCurve K) [V.IsElliptic]
     rfl
   have key : ∀ (W₂ : WeierstrassCurve K) [IsMinimal R W₂],
       W₂ = ((V.exists_isMinimal R).choose * D⁻¹) • W₀.map (algebraMap R K) →
-      W₂.HasGoodReduction R ∧ Nat.card (W₂.reduction R).toAffine.Point =
-        Nat.card ((W₀.map (algebraMap R K)).reduction R).toAffine.Point := by
+      W₂.HasGoodReduction R ∧ 𝒤 (W₂.reduction R).toAffine.Point = 𝒤 ((W₀.map (algebraMap R K)).reduction R).toAffine.Point := by
     intro W₂ _ hW₂
     subst hW₂
     obtain ⟨h1, h2⟩ := goodReduction_of_isMinimal (R := R) (W := W₀.map (algebraMap R K))
@@ -781,26 +791,26 @@ section Rationals
 open IsDedekindDomain NumberField
 
 /-- The residue field at the place of the rationals attached to a prime `p` is `ZMod p`. -/
-lemma nonempty_residueField_equiv (P : Nat.Primes) :
+lemma nonempty_residueField_equiv (P : 𝒢) :
     Nonempty (IsLocalRing.ResidueField
-      ((Rat.HeightOneSpectrum.primesEquiv.symm P :
+      ((𝒜.symm P :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) ≃+* ZMod (P : ℕ)) := by
   have key : ∀ v : HeightOneSpectrum (𝓞 ℚ),
       Nonempty (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ) ≃+*
-        ZMod ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) := by
+        ZMod ((𝒜 v : 𝒢) : ℕ)) := by
     intro v
-    have : Fact (Nat.Prime ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) :=
-      ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
+    have : Fact (𝓂 ((𝒜 v : 𝒢) : ℕ)) :=
+      ⟨(𝒜 v).2⟩
     exact ⟨(IsLocalRing.ResidueField.mapEquiv
-      (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toAlgEquiv.toRingEquiv).trans
+      (𝒣 v).toAlgEquiv.toRingEquiv).trans
         PadicInt.residueField⟩
-  have h := key (Rat.HeightOneSpectrum.primesEquiv.symm P)
+  have h := key (𝒜.symm P)
   rwa [Equiv.apply_symm_apply] at h
 
 /-- A Weierstrass curve over the integers, mapped to a ring and then along a ring homomorphism:
   there is only one ring homomorphism from the integers to a ring. -/
 lemma map_intCast_map {A B : Type*} [CommRing A] [CommRing B] (W : WeierstrassCurve ℤ)
-    (f : A →+* B) : (W.map (Int.castRingHom A)).map f = W.map (Int.castRingHom B) := by
+    (f : A →+* B) : (W.map (𝒝 A)).map f = W.map (𝒝 B) := by
   rw [WeierstrassCurve.map_map]
   congr 1
   exact RingHom.ext_int _ _
@@ -809,8 +819,8 @@ lemma map_intCast_map {A B : Type*} [CommRing A] [CommRing B] (W : WeierstrassCu
   construction of the bijection is adapted from the reduction file quoted above. -/
 lemma card_point_map_ringEquiv {A B : Type*} [CommRing A] [CommRing B] (e : A ≃+* B)
     (V : WeierstrassCurve A) :
-    Nat.card (V.map (e : A →+* B)).toAffine.Point = Nat.card V.toAffine.Point := by
-  refine Nat.card_congr
+    𝒤 (V.map (e : A →+* B)).toAffine.Point = 𝒤 V.toAffine.Point := by
+  refine 𝒽
     { toFun := fun P => match P with
         | .zero => .zero
         | .some x y h => .some (e.symm x) (e.symm y) <| by
@@ -832,31 +842,29 @@ lemma card_point_map_ringEquiv {A B : Type*} [CommRing A] [CommRing B] (e : A �
   of points of `W` modulo `p`. -/
 theorem localPolynomial_at_prime (E : WeierstrassCurve ℚ) [E.IsElliptic]
     (W : WeierstrassCurve ℤ) (D : WeierstrassCurve.VariableChange ℚ)
-    (h : D • E = W.map (Int.castRingHom ℚ)) (P : Nat.Primes)
+    (h : D • E = W.map (𝒝 ℚ)) (P : 𝒢)
     (hgood : ¬ ((P : ℕ) : ℤ) ∣ W.Δ) :
-    (E.baseChange ((Rat.HeightOneSpectrum.primesEquiv.symm P :
+    (E.baseChange ((𝒜.symm P :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localPolynomial
-          ((Rat.HeightOneSpectrum.primesEquiv.symm P :
+          ((𝒜.symm P :
             HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) =
-      1 - Polynomial.C (((P : ℕ) : ℤ) + 1 -
-          (Nat.card (W.map (Int.castRingHom (ZMod (P : ℕ)))).toAffine.Point : ℤ)) *
-            Polynomial.X +
-        Polynomial.C ((P : ℕ) : ℤ) * Polynomial.X ^ 2 := by
-  set v : HeightOneSpectrum (𝓞 ℚ) := Rat.HeightOneSpectrum.primesEquiv.symm P
+      1 - 𝒺 (((P : ℕ) : ℤ) + 1 -
+          (𝒤 (W.map (𝒝 (ZMod (P : ℕ)))).toAffine.Point : ℤ)) * 𝒹 + 𝒺 ((P : ℕ) : ℤ) * 𝒹 ^ 2 := by
+  set v : HeightOneSpectrum (𝓞 ℚ) := 𝒜.symm P
   obtain ⟨e⟩ := nonempty_residueField_equiv P
-  have hP : Fact (Nat.Prime (P : ℕ)) := ⟨P.2⟩
-  have hunit : IsUnit (W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).Δ := by
+  have hP : Fact (𝓂 (P : ℕ)) := ⟨P.2⟩
+  have hunit : IsUnit (W.map (𝒝 (v.adicCompletionIntegers ℚ))).Δ := by
     rw [WeierstrassCurve.map_Δ, ← IsLocalRing.residue_ne_zero_iff_isUnit]
     intro h0
     apply hgood
     have h1 : e (IsLocalRing.residue _
-        (Int.castRingHom (v.adicCompletionIntegers ℚ) W.Δ)) = 0 := by
+        (𝒝 (v.adicCompletionIntegers ℚ) W.Δ)) = 0 := by
       rw [h0, map_zero]
     rw [eq_intCast, map_intCast, map_intCast] at h1
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h1
+    exact (𝒥 _ _).mp h1
   have hE : (D.map (algebraMap ℚ (v.adicCompletion ℚ))) •
       E.baseChange (v.adicCompletion ℚ) =
-        (W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).map
+        (W.map (𝒝 (v.adicCompletionIntegers ℚ))).map
           (algebraMap (v.adicCompletionIntegers ℚ) (v.adicCompletion ℚ)) := by
     change (D.map (algebraMap ℚ (v.adicCompletion ℚ))) •
       E.map (algebraMap ℚ (v.adicCompletion ℚ)) = _
@@ -864,11 +872,10 @@ theorem localPolynomial_at_prime (E : WeierstrassCurve ℚ) [E.IsElliptic]
   have hell : (E.baseChange (v.adicCompletion ℚ)).IsElliptic :=
     inferInstanceAs (E.map (algebraMap ℚ (v.adicCompletion ℚ))).IsElliptic
   rw [localPolynomial_of_isUnit_disc _ _ hunit _ hE]
-  have hq : Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) = (P : ℕ) := by
-    rw [Nat.card_congr e.toEquiv, Nat.card_zmod]
-  have hpts : Nat.card ((W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).map
-      (IsLocalRing.residue (v.adicCompletionIntegers ℚ))).toAffine.Point =
-        Nat.card (W.map (Int.castRingHom (ZMod (P : ℕ)))).toAffine.Point := by
+  have hq : 𝒤 (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) = (P : ℕ) := by
+    rw [𝒽 e.toEquiv, 𝔈]
+  have hpts : 𝒤 ((W.map (𝒝 (v.adicCompletionIntegers ℚ))).map
+      (IsLocalRing.residue (v.adicCompletionIntegers ℚ))).toAffine.Point = 𝒤 (W.map (𝒝 (ZMod (P : ℕ)))).toAffine.Point := by
     rw [map_intCast_map, ← card_point_map_ringEquiv e, map_intCast_map]
   rw [hq, hpts]
 
@@ -876,25 +883,24 @@ theorem localPolynomial_at_prime (E : WeierstrassCurve ℚ) [E.IsElliptic]
   of an integral model: the coefficient at `p` is given by the point count of the model modulo `p`
   and the coefficients at the powers of `p` satisfy the usual recurrence of order two. -/
 theorem LFunction_of_not_dvd_disc (E : WeierstrassCurve ℚ) [E.IsElliptic] (W : WeierstrassCurve ℤ)
-    (D : WeierstrassCurve.VariableChange ℚ) (h : D • E = W.map (Int.castRingHom ℚ))
+    (D : WeierstrassCurve.VariableChange ℚ) (h : D • E = W.map (𝒝 ℚ))
     (p : ℕ) (hp : p.Prime) (hgood : ¬ (p : ℤ) ∣ W.Δ) :
     E.LFunction p = (p : ℤ) + 1 -
-        (Nat.card (W.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) ∧
+        (𝒤 (W.map (𝒝 (ZMod p))).toAffine.Point : ℤ) ∧
       ∀ k : ℕ, E.LFunction (p ^ (k + 2)) =
         E.LFunction p * E.LFunction (p ^ (k + 1)) - (p : ℤ) * E.LFunction (p ^ k) := by
   have hpoly := localPolynomial_at_prime E W D h ⟨p, hp⟩ hgood
   have hpow : ∀ k, E.LFunction (p ^ k) = PowerSeries.coeff k
-      ((E.baseChange ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes) :
+      ((E.baseChange ((𝒜.symm (⟨p, hp⟩ : 𝒢) :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localPowerSeries
-          ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes) :
+          ((𝒜.symm (⟨p, hp⟩ : 𝒢) :
             HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ)) :=
     fun k ↦ LFunction_prime_pow E ⟨p, hp⟩ k
-  have hmul : ((1 - Polynomial.C ((p : ℤ) + 1 -
-      (Nat.card (W.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ)) * Polynomial.X +
-        Polynomial.C (p : ℤ) * Polynomial.X ^ 2 : Polynomial ℤ) : PowerSeries ℤ) *
-      (E.baseChange ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes) :
+  have hmul : ((1 - 𝒺 ((p : ℤ) + 1 -
+      (𝒤 (W.map (𝒝 (ZMod p))).toAffine.Point : ℤ)) * 𝒹 + 𝒺 (p : ℤ) * 𝒹 ^ 2 : Polynomial ℤ) : PowerSeries ℤ) *
+      (E.baseChange ((𝒜.symm (⟨p, hp⟩ : 𝒢) :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localPowerSeries
-          ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes) :
+          ((𝒜.symm (⟨p, hp⟩ : 𝒢) :
             HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) = 1 := by
     unfold WeierstrassCurve.localPowerSeries
     rw [hpoly]
@@ -902,7 +908,7 @@ theorem LFunction_of_not_dvd_disc (E : WeierstrassCurve ℚ) [E.IsElliptic] (W :
     simp
   obtain ⟨-, h1, hrec⟩ := coeff_of_quadratic_mul_eq_one _ _ _ hmul
   have hp1 : E.LFunction p = (p : ℤ) + 1 -
-      (Nat.card (W.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) := by
+      (𝒤 (W.map (𝒝 (ZMod p))).toAffine.Point : ℤ) := by
     have h2 := hpow 1
     rw [pow_one] at h2
     rw [h2, h1]
@@ -916,10 +922,10 @@ namespace OMAAE
 
 /-- Good reduction: at a prime not dividing the discriminant of an integral model, the local factor of Mathlib's L-function is given by the point count of that model modulo p. -/
 theorem bridge (E : WeierstrassCurve ℚ) [E.IsElliptic] (W : WeierstrassCurve ℤ)
-    (C : WeierstrassCurve.VariableChange ℚ) (h : C • E = W.map (Int.castRingHom ℚ))
+    (C : WeierstrassCurve.VariableChange ℚ) (h : C • E = W.map (𝒝 ℚ))
     (p : ℕ) (hp : p.Prime) (hgood : ¬ (p : ℤ) ∣ W.Δ) :
     E.LFunction p = (p : ℤ) + 1 -
-        (Nat.card (W.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) ∧
+        (𝒤 (W.map (𝒝 (ZMod p))).toAffine.Point : ℤ) ∧
       ∀ k : ℕ, E.LFunction (p ^ (k + 2)) =
         E.LFunction p * E.LFunction (p ^ (k + 1)) - (p : ℤ) * E.LFunction (p ^ k) :=
   OMABridge.LFunction_of_not_dvd_disc E W C h p hp hgood
@@ -936,7 +942,7 @@ abbrev W4 : WeierstrassCurve ℤ := ⟨0, 0, 0, -4, 0⟩
 /-- The coefficients of the theta series: the sum of `a` over the pairs of integers `(a, b)` with
 `a ^ 2 + b ^ 2 = n`, `a ≡ 1 (mod 4)` and `b` even. -/
 noncomputable def cmCoeff (n : ℕ) : ℤ :=
-  ∑ v ∈ ((Finset.Icc (-(n : ℤ)) n) ×ˢ (Finset.Icc (-(n : ℤ)) n)).filter
+  ∑ v ∈ ((𝓙 (-(n : ℤ)) n) ×ˢ (𝓙 (-(n : ℤ)) n)).filter
     (fun v : ℤ × ℤ ↦ v.1 ^ 2 + v.2 ^ 2 = n ∧ v.1 % 4 = 1 ∧ v.2 % 2 = 0), v.1
 end OMACM
 
@@ -962,18 +968,18 @@ namespace OMACM
 
 /-- For a natural number `p` different from two, the characteristic of `ZMod p` is not two. -/
 theorem cmB_ringChar_ne_two (p : ℕ) (hp2 : p ≠ 2) : ringChar (ZMod p) ≠ 2 := by
-  rwa [ZMod.ringChar_zmod_n]
+  rwa [𝓆]
 
 /-- Over `ZMod p` with `p` an odd prime, the nonsingular points of the reduction of `W4` are
 exactly the solutions of `y ^ 2 = x ^ 3 - 4 * x`. -/
 theorem cmB_nonsingular_iff (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) (x y : ZMod p) :
-    (W4.map (Int.castRingHom (ZMod p))).toAffine.Nonsingular x y ↔ y ^ 2 = x ^ 3 - 4 * x := by
-  have h2 : (2 : ZMod p) ≠ 0 := Ring.two_ne_zero (cmB_ringChar_ne_two p hp2)
-  have e1 : (W4.map (Int.castRingHom (ZMod p))).toAffine.a₁ = 0 := by simp [WeierstrassCurve.map]
-  have e2 : (W4.map (Int.castRingHom (ZMod p))).toAffine.a₂ = 0 := by simp [WeierstrassCurve.map]
-  have e3 : (W4.map (Int.castRingHom (ZMod p))).toAffine.a₃ = 0 := by simp [WeierstrassCurve.map]
-  have e4 : (W4.map (Int.castRingHom (ZMod p))).toAffine.a₄ = -4 := by simp [WeierstrassCurve.map]
-  have e6 : (W4.map (Int.castRingHom (ZMod p))).toAffine.a₆ = 0 := by simp [WeierstrassCurve.map]
+    (W4.map (𝒝 (ZMod p))).toAffine.Nonsingular x y ↔ y ^ 2 = x ^ 3 - 4 * x := by
+  have h2 : (2 : ZMod p) ≠ 0 := 𝓛 (cmB_ringChar_ne_two p hp2)
+  have e1 : (W4.map (𝒝 (ZMod p))).toAffine.a₁ = 0 := by simp [WeierstrassCurve.map]
+  have e2 : (W4.map (𝒝 (ZMod p))).toAffine.a₂ = 0 := by simp [WeierstrassCurve.map]
+  have e3 : (W4.map (𝒝 (ZMod p))).toAffine.a₃ = 0 := by simp [WeierstrassCurve.map]
+  have e4 : (W4.map (𝒝 (ZMod p))).toAffine.a₄ = -4 := by simp [WeierstrassCurve.map]
+  have e6 : (W4.map (𝒝 (ZMod p))).toAffine.a₆ = 0 := by simp [WeierstrassCurve.map]
   rw [WeierstrassCurve.Affine.nonsingular_iff', WeierstrassCurve.Affine.equation_iff, e1, e2, e3,
     e4, e6]
   constructor
@@ -1003,7 +1009,7 @@ variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 /-- The number of square roots of `a`, written as a sum of indicators, is `χ a + 1`. -/
 theorem cmB_sum_ite_sq_eq (hF : ringChar F ≠ 2) (a : F) :
     ∑ y : F, (if y ^ 2 = a then (1 : ℤ) else 0) = quadraticChar F a + 1 := by
-  rw [← quadraticChar_card_sqrts hF a, Finset.sum_boole]
+  rw [← quadraticChar_card_sqrts hF a, 𝔒]
   congr 2
   ext y
   simp
@@ -1015,9 +1021,9 @@ theorem cmB_sum_char_odd (hneg : quadraticChar F (-1) = -1) (f : F → F)
     calc ∑ x : F, quadraticChar F (f x) = ∑ x : F, quadraticChar F (f (-x)) :=
           (Equiv.sum_comp (Equiv.neg F) (fun x => quadraticChar F (f x))).symm
       _ = ∑ x : F, -quadraticChar F (f x) := by
-          refine Finset.sum_congr rfl (fun x _ => ?_)
+          refine 𝒞 rfl (fun x _ => ?_)
           rw [hf, ← neg_one_mul, map_mul, hneg, neg_one_mul]
-      _ = -∑ x : F, quadraticChar F (f x) := Finset.sum_neg_distrib _
+      _ = -∑ x : F, quadraticChar F (f x) := 𝓜 _
   omega
 
 /-- The square of the quadratic character is the indicator of the nonzero elements. -/
@@ -1029,9 +1035,8 @@ theorem cmB_quadraticChar_sq_eq (a : F) :
 
 /-- The sum of the squares of the values of the quadratic character is `card F - 1`. -/
 theorem cmB_sum_quadraticChar_sq :
-    ∑ a : F, quadraticChar F a ^ 2 = (Fintype.card F : ℤ) - 1 := by
-  simp only [cmB_quadraticChar_sq_eq, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    Finset.sum_ite_eq', Finset.mem_univ, if_true, nsmul_eq_mul, mul_one]
+    ∑ a : F, quadraticChar F a ^ 2 = (𝒠 F : ℤ) - 1 := by
+  simp only [cmB_quadraticChar_sq_eq, 𝒨, 𝓌, 𝓖, 𝒸, 𝒵, if_true, nsmul_eq_mul, mul_one]
 
 /-- The sum of `χ (k * (k + c))` over `k` is `-1` for nonzero `c`: for `k ≠ 0` the summand is
 `χ (1 + c / k)`, and `k ↦ 1 + c / k` is a bijection of `F` (with `1 / 0 = 0`) sending `0`
@@ -1050,25 +1055,25 @@ theorem cmB_sum_char_mul_add (hF : ringChar F ≠ 2) {c : F} (hc : c ≠ 0) :
     rw [← quadraticChar_sum_zero hF]
     exact Equiv.sum_comp ((Equiv.inv F).trans ((Equiv.mulLeft₀ c hc).trans (Equiv.addLeft 1)))
       (fun k => quadraticChar F k)
-  rw [Finset.sum_congr rfl (fun k _ => h1 k), Finset.sum_sub_distrib, h2, Finset.sum_ite_eq']
+  rw [𝒞 rfl (fun k _ => h1 k), 𝒨, h2, 𝒸]
   simp
 
 /-- The sum of `χ ((k + a) * (k + b))` over `k` is `card F - 1` if `a = b` and `-1`
 otherwise. -/
 theorem cmB_sum_char_add_mul_add (hF : ringChar F ≠ 2) (a b : F) :
     ∑ k : F, quadraticChar F ((k + a) * (k + b)) =
-      if a = b then (Fintype.card F : ℤ) - 1 else -1 := by
+      if a = b then (𝒠 F : ℤ) - 1 else -1 := by
   split_ifs with hab
   · subst hab
     rw [← cmB_sum_quadraticChar_sq,
       ← Equiv.sum_comp (Equiv.addRight a) (fun k => quadraticChar F k ^ 2)]
-    refine Finset.sum_congr rfl (fun k _ => ?_)
+    refine 𝒞 rfl (fun k _ => ?_)
     rw [map_mul, sq]
     rfl
   · have hc : b - a ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
     rw [← cmB_sum_char_mul_add hF hc,
       ← Equiv.sum_comp (Equiv.addRight a) (fun k => quadraticChar F (k * (k + (b - a))))]
-    refine Finset.sum_congr rfl (fun k _ => ?_)
+    refine 𝒞 rfl (fun k _ => ?_)
     have : (k + a) * (k + b) = (Equiv.addRight a) k * ((Equiv.addRight a) k + (b - a)) := by
       simp only [Equiv.coe_addRight]
       ring
@@ -1079,9 +1084,9 @@ theorem cmB_sum_char_add_mul_add (hF : ringChar F ≠ 2) (a b : F) :
 theorem cmB_jac_scale (k : F) {t : F} (ht : t ≠ 0) :
     ∑ x : F, quadraticChar F (x * (x ^ 2 + k * t ^ 2)) =
       quadraticChar F t * ∑ x : F, quadraticChar F (x * (x ^ 2 + k)) := by
-  rw [Finset.mul_sum,
+  rw [𝒦,
     ← Equiv.sum_comp (Equiv.mulLeft₀ t ht) (fun x => quadraticChar F (x * (x ^ 2 + k * t ^ 2)))]
-  refine Finset.sum_congr rfl (fun z _ => ?_)
+  refine 𝒞 rfl (fun z _ => ?_)
   have : (Equiv.mulLeft₀ t ht) z * ((Equiv.mulLeft₀ t ht) z ^ 2 + k * t ^ 2) =
       t ^ 2 * (t * (z * (z ^ 2 + k))) := by
     simp only [Equiv.mulLeft₀_apply]
@@ -1092,7 +1097,7 @@ theorem cmB_jac_scale (k : F) {t : F} (ht : t ≠ 0) :
 theorem cmB_jac_zero (hF : ringChar F ≠ 2) :
     ∑ x : F, quadraticChar F (x * (x ^ 2 + 0)) = 0 := by
   rw [← quadraticChar_sum_zero hF]
-  refine Finset.sum_congr rfl (fun x _ => ?_)
+  refine 𝒞 rfl (fun x _ => ?_)
   by_cases hx : x = 0
   · simp [hx]
   · have : x * (x ^ 2 + 0) = x ^ 2 * x := by ring
@@ -1142,32 +1147,32 @@ theorem cmB_jac_sq_of_neg_one {g k : F} (hg : quadraticChar F g = -1)
 `2 * card F * (card F - 1)` when `χ (-1) = 1`. -/
 theorem cmB_sum_jac_sq (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1) :
     ∑ k : F, (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
-      2 * (Fintype.card F : ℤ) * ((Fintype.card F : ℤ) - 1) := by
+      2 * (𝒠 F : ℤ) * ((𝒠 F : ℤ) - 1) := by
   have h1 : ∀ k : F, (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 = ∑ x : F, ∑ y : F,
       quadraticChar F x * quadraticChar F y * quadraticChar F ((k + x ^ 2) * (k + y ^ 2)) := by
     intro k
-    rw [sq, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun y _ => ?_))
+    rw [sq, 𝓪]
+    refine 𝒞 rfl (fun x _ => 𝒞 rfl (fun y _ => ?_))
     rw [add_comm k, add_comm k]
     simp only [map_mul]
     ring
   have h2 : ∀ x : F, ∑ k : F, ∑ y : F,
       quadraticChar F x * quadraticChar F y * quadraticChar F ((k + x ^ 2) * (k + y ^ 2)) =
       ∑ y : F, quadraticChar F x * quadraticChar F y *
-        (if x ^ 2 = y ^ 2 then (Fintype.card F : ℤ) - 1 else -1) := by
+        (if x ^ 2 = y ^ 2 then (𝒠 F : ℤ) - 1 else -1) := by
     intro x
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun y _ => ?_)
-    rw [← Finset.mul_sum, cmB_sum_char_add_mul_add hF]
+    rw [𝓇]
+    refine 𝒞 rfl (fun y _ => ?_)
+    rw [← 𝒦, cmB_sum_char_add_mul_add hF]
   have h3 : ∀ x y : F, quadraticChar F x * quadraticChar F y *
-      (if x ^ 2 = y ^ 2 then (Fintype.card F : ℤ) - 1 else -1) =
-      (Fintype.card F : ℤ) * (quadraticChar F x *
+      (if x ^ 2 = y ^ 2 then (𝒠 F : ℤ) - 1 else -1) =
+      (𝒠 F : ℤ) * (quadraticChar F x *
         (((if y = x then 1 else 0) + (if y = -x then 1 else 0)) * quadraticChar F y)) -
       quadraticChar F x * quadraticChar F y := by
     intro x y
     by_cases hx : x = 0
     · simp [hx]
-    · have hxx : -x ≠ x := fun h => hx ((Ring.eq_self_iff_eq_zero_of_char_ne_two hF).mp h)
+    · have hxx : -x ≠ x := fun h => hx ((𝓨 hF).mp h)
       by_cases hy1 : y = x
       · subst hy1
         rw [if_pos rfl, if_pos rfl, if_neg hxx.symm]
@@ -1183,26 +1188,22 @@ theorem cmB_sum_jac_sq (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1)
             · exact hy2 (by rw [h, neg_neg])
           rw [if_neg hne, if_neg hy1, if_neg hy2]
           ring
-  have h4 : ∀ x : F, ∑ y : F, ((Fintype.card F : ℤ) * (quadraticChar F x *
+  have h4 : ∀ x : F, ∑ y : F, ((𝒠 F : ℤ) * (quadraticChar F x *
         (((if y = x then 1 else 0) + (if y = -x then 1 else 0)) * quadraticChar F y)) -
       quadraticChar F x * quadraticChar F y) =
-      2 * (Fintype.card F : ℤ) * quadraticChar F x ^ 2 -
+      2 * (𝒠 F : ℤ) * quadraticChar F x ^ 2 -
         quadraticChar F x * ∑ y : F, quadraticChar F y := by
     intro x
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum]
+    rw [𝒨, ← 𝒦, ← 𝒦, ← 𝒦]
     have h5 : ∑ y : F, ((if y = x then (1 : ℤ) else 0) + (if y = -x then 1 else 0)) *
         quadraticChar F y = 2 * quadraticChar F x := by
-      simp only [add_mul, Finset.sum_add_distrib, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
-        Finset.mem_univ, if_true]
+      simp only [add_mul, 𝒰, ite_mul, one_mul, zero_mul, 𝒸, 𝒵, if_true]
       rw [← neg_one_mul x, map_mul, hneg]
       ring
     rw [h5]
     ring
-  rw [Finset.sum_congr rfl (fun k _ => h1 k), Finset.sum_comm,
-    Finset.sum_congr rfl (fun x _ => h2 x),
-    Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun y _ => h3 x y)),
-    Finset.sum_congr rfl (fun x _ => h4 x), Finset.sum_sub_distrib, ← Finset.mul_sum,
-    ← Finset.sum_mul, cmB_sum_quadraticChar_sq, quadraticChar_sum_zero hF]
+  rw [𝒞 rfl (fun k _ => h1 k), 𝓇, 𝒞 rfl (fun x _ => h2 x), 𝒞 rfl (fun x _ => 𝒞 rfl (fun y _ => h3 x y)), 𝒞 rfl (fun x _ => h4 x), 𝒨, ← 𝒦,
+    ← 𝓋, cmB_sum_quadraticChar_sq, quadraticChar_sum_zero hF]
   ring
 
 /-- Jacobsthal: if `χ (-1) = 1` and `g` is a non-square, then
@@ -1210,7 +1211,7 @@ theorem cmB_sum_jac_sq (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1)
 theorem cmB_jac_main (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1) {g : F}
     (hg : quadraticChar F g = -1) :
     (∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
-      (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2 = 4 * (Fintype.card F : ℤ) := by
+      (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2 = 4 * (𝒠 F : ℤ) := by
   have key : ∀ k : F, 2 * (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
       (quadraticChar F k ^ 2 + quadraticChar F k) *
         (∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
@@ -1227,19 +1228,19 @@ theorem cmB_jac_main (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1) {
       · rw [h, cmB_jac_sq_of_neg_one hg h]
         ring
   have hsum : 2 * ∑ k : F, (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
-      ((Fintype.card F : ℤ) - 1) * ((∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
+      ((𝒠 F : ℤ) - 1) * ((∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
         (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2) := by
-    rw [Finset.mul_sum, Finset.sum_congr rfl (fun k _ => key k), Finset.sum_add_distrib,
-      ← Finset.sum_mul, ← Finset.sum_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    rw [𝒦, 𝒞 rfl (fun k _ => key k), 𝒰,
+      ← 𝓋, ← 𝓋, 𝒰, 𝒨,
       cmB_sum_quadraticChar_sq, quadraticChar_sum_zero hF]
     ring
   rw [cmB_sum_jac_sq hF hneg] at hsum
-  have hq : ((Fintype.card F : ℤ) - 1) ≠ 0 := by
-    have := Fintype.one_lt_card (α := F)
+  have hq : ((𝒠 F : ℤ) - 1) ≠ 0 := by
+    have := 𝓧 (α := F)
     omega
-  have h : ((Fintype.card F : ℤ) - 1) * ((∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
+  have h : ((𝒠 F : ℤ) - 1) * ((∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
         (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2) =
-      ((Fintype.card F : ℤ) - 1) * (4 * (Fintype.card F : ℤ)) := by
+      ((𝒠 F : ℤ) - 1) * (4 * (𝒠 F : ℤ)) := by
     linarith
   exact mul_left_cancel₀ hq h
 end CharSum
@@ -1270,16 +1271,16 @@ are integers `A` and `B` with `A ^ 2 + B ^ 2 = card F` such that the sum of
 `χ (x ^ 3 - 4 * x)` over `x` equals `-(2 * A)`. -/
 theorem cmB_exists_sq_add_sq {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1) :
-    ∃ A B : ℤ, A ^ 2 + B ^ 2 = (Fintype.card F : ℤ) ∧
+    ∃ A B : ℤ, A ^ 2 + B ^ 2 = (𝒠 F : ℤ) ∧
       ∑ x : F, quadraticChar F (x ^ 3 - 4 * x) = -(2 * A) := by
   obtain ⟨g, hg⟩ := quadraticChar_exists_neg_one hF
   have hmain := cmB_jac_main hF hneg hg
   have h4 : quadraticChar F (-4) = 1 := by
     have : (-4 : F) = -1 * 2 ^ 2 := by ring
-    rw [this, map_mul, hneg, quadraticChar_sq_one' (Ring.two_ne_zero hF), mul_one]
+    rw [this, map_mul, hneg, quadraticChar_sq_one' (𝓛 hF), mul_one]
   have hS : ∑ x : F, quadraticChar F (x ^ 3 - 4 * x) =
       ∑ x : F, quadraticChar F (x * (x ^ 2 + -4)) := by
-    refine Finset.sum_congr rfl (fun x _ => ?_)
+    refine 𝒞 rfl (fun x _ => ?_)
     congr 1
     ring
   rw [← cmB_jac_sq_of_one h4, ← hS] at hmain
@@ -1293,30 +1294,29 @@ theorem cmB_exists_sq_add_sq {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 /-- The number of points of the reduction of `W4` modulo an odd prime `p` is
 `p + 1` plus the sum of `χ (x ^ 3 - 4 * x)` over `x`. -/
 theorem cmB_card_point_eq (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) :
-    (Nat.card (W4.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) =
+    (𝒤 (W4.map (𝒝 (ZMod p))).toAffine.Point : ℤ) =
       p + 1 + ∑ x : ZMod p, quadraticChar (ZMod p) (x ^ 3 - 4 * x) := by
   have hF : ringChar (ZMod p) ≠ 2 := cmB_ringChar_ne_two p hp2
-  have e : (W4.map (Int.castRingHom (ZMod p))).toAffine.Point ≃
+  have e : (W4.map (𝒝 (ZMod p))).toAffine.Point ≃
       Option {xy : ZMod p × ZMod p // xy.2 ^ 2 = xy.1 ^ 3 - 4 * xy.1} :=
     (WeierstrassCurve.Affine.nonsingularPointEquiv _).trans
       (Equiv.optionCongr (Equiv.subtypeEquivRight (fun xy => cmB_nonsingular_iff p hp2 xy.1 xy.2)))
-  rw [Nat.card_congr e, Finite.card_option, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  rw [𝒽 e, 𝔎, 𝓉, 𝓣]
   push_cast
-  rw [Finset.natCast_card_filter, Fintype.sum_prod_type]
+  rw [𝓸, 𝔇]
   have h1 : ∀ x : ZMod p, ∑ y : ZMod p, (if y ^ 2 = x ^ 3 - 4 * x then (1 : ℤ) else 0) =
       quadraticChar (ZMod p) (x ^ 3 - 4 * x) + 1 := fun x => cmB_sum_ite_sq_eq hF _
-  rw [Finset.sum_congr rfl (fun x _ => h1 x), Finset.sum_add_distrib, Finset.sum_const,
-    Finset.card_univ, ZMod.card, nsmul_eq_mul, mul_one]
+  rw [𝒞 rfl (fun x _ => h1 x), 𝒰, 𝓌, 𝓖, 𝒷, nsmul_eq_mul, mul_one]
   ring
 
 theorem card_point_mod (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) :
-    (p % 4 = 3 → Nat.card (W4.map (Int.castRingHom (ZMod p))).toAffine.Point = p + 1) ∧
+    (p % 4 = 3 → 𝒤 (W4.map (𝒝 (ZMod p))).toAffine.Point = p + 1) ∧
     (p % 4 = 1 → ∃ A B : ℤ, A ^ 2 + B ^ 2 = p ∧
-      (Nat.card (W4.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) = p + 1 - 2 * A) := by
+      (𝒤 (W4.map (𝒝 (ZMod p))).toAffine.Point : ℤ) = p + 1 - 2 * A) := by
   have hF : ringChar (ZMod p) ≠ 2 := cmB_ringChar_ne_two p hp2
   have hcard := cmB_card_point_eq p hp2
   have hχ : quadraticChar (ZMod p) (-1) = ZMod.χ₄ p := by
-    rw [quadraticChar_neg_one hF, ZMod.card]
+    rw [quadraticChar_neg_one hF, 𝒷]
   constructor
   ·
     intro h3
@@ -1331,7 +1331,7 @@ theorem card_point_mod (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) :
     have hneg : quadraticChar (ZMod p) (-1) = 1 := by
       rw [hχ, ZMod.χ₄_nat_one_mod_four h1]
     obtain ⟨A, B, hAB, hS⟩ := cmB_exists_sq_add_sq hF hneg
-    rw [ZMod.card] at hAB
+    rw [𝒷] at hAB
     refine ⟨A, B, hAB, ?_⟩
     rw [hcard, hS]
     ring
@@ -1352,13 +1352,13 @@ theorem cmC_dvd_card_of_blocks (s : Finset α) (orb : α → Finset α) (k : ℕ
     (hsub : ∀ x ∈ s, orb x ⊆ s)
     (heq : ∀ x ∈ s, ∀ y ∈ orb x, orb y = orb x)
     (hcard : ∀ x ∈ s, k ∣ (orb x).card) : k ∣ s.card := by
-  rw [Finset.card_eq_sum_card_image orb s]
-  apply Finset.dvd_sum
+  rw [𝓳 orb s]
+  apply 𝕇
   intro b hb
-  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hb
+  obtain ⟨x, hx, rfl⟩ := 𝒪.mp hb
   have key : s.filter (fun a => orb a = orb x) = orb x := by
     ext y
-    simp only [Finset.mem_filter]
+    simp only [𝒬]
     constructor
     · rintro ⟨hy, hyx⟩
       rw [← hyx]
@@ -1378,11 +1378,11 @@ theorem cmC_four_dvd_card_filter (s : Finset α) (n t : α → α)
     4 ∣ (s.filter (fun x => ¬ t x = x)).card := by
   apply cmC_dvd_card_of_blocks _ (fun x => {x, n x, t x, n (t x)})
   · intro x _
-    exact Finset.mem_insert_self _ _
+    exact 𝓠 _ _
   · intro x hx y hy
-    rw [Finset.mem_filter] at hx ⊢
+    rw [𝒬] at hx ⊢
     obtain ⟨hxs, hxt⟩ := hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+    simp only [𝒭, 𝒧] at hy
     rcases hy with rfl | rfl | rfl | rfl
     · exact ⟨hxs, hxt⟩
     · refine ⟨hns _ hxs, ?_⟩
@@ -1402,23 +1402,23 @@ theorem cmC_four_dvd_card_filter (s : Finset α) (n t : α → α)
       rw [hn, hn] at h'
       exact h'.symm
   · intro x _ y hy
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+    simp only [𝒭, 𝒧] at hy
     rcases hy with rfl | rfl | rfl | rfl
     · rfl
     · ext z
-      simp only [hn, hnt, Finset.mem_insert, Finset.mem_singleton]
+      simp only [hn, hnt, 𝒭, 𝒧]
       tauto
     · ext z
-      simp only [ht, Finset.mem_insert, Finset.mem_singleton]
+      simp only [ht, 𝒭, 𝒧]
       tauto
     · ext z
-      simp only [hn, hnt, ht, Finset.mem_insert, Finset.mem_singleton]
+      simp only [hn, hnt, ht, 𝒭, 𝒧]
       tauto
   · intro x hx
-    rw [Finset.mem_filter] at hx
+    rw [𝒬] at hx
     obtain ⟨hxs, hxt⟩ := hx
     have e : ({x, n x, t x, n (t x)} : Finset α).card = 4 := by
-      rw [Finset.card_eq_four]
+      rw [𝕊]
       refine ⟨x, n x, t x, n (t x), ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩
       · exact fun h => h1 x hxs h.symm
       · exact fun h => hxt h.symm
@@ -1449,8 +1449,8 @@ variable (p : ℕ) [Fact p.Prime]
 theorem cmC_two_ne_zero (hp : p % 4 = 1) : (2 : ZMod p) ≠ 0 := by
   intro h
   have h2 : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
-  rw [ZMod.natCast_eq_zero_iff] at h2
-  have h3 := Nat.le_of_dvd (by norm_num) h2
+  rw [𝓈] at h2
+  have h3 := 𝓬 (by norm_num) h2
   have h4 := (Fact.out : p.Prime).two_le
   omega
 
@@ -1463,7 +1463,7 @@ theorem cmC_four_ne_zero (hp : p % 4 = 1) : (4 : ZMod p) ≠ 0 := by
 
 /-- There is a square root of `-1` modulo a prime `p` with `p % 4 = 1`. -/
 theorem cmC_exists_sq_eq_neg_one (hp : p % 4 = 1) : ∃ i : ZMod p, i ^ 2 = -1 ∧ i ≠ 0 := by
-  have h := (ZMod.exists_sq_eq_neg_one_iff (p := p)).mpr (by omega)
+  have h := (𝕍 (p := p)).mpr (by omega)
   obtain ⟨r, hr⟩ := h
   have hr2 : r ^ 2 = -1 := by rw [hr]; ring
   refine ⟨r, hr2, ?_⟩
@@ -1473,12 +1473,11 @@ theorem cmC_exists_sq_eq_neg_one (hp : p % 4 = 1) : ∃ i : ZMod p, i ^ 2 = -1 �
 
 /-- Over `ZMod p` every solution of the equation is a nonsingular point. -/
 theorem cmC_nonsingular_iff (hp : p % 4 = 1) (x y : ZMod p) :
-    (W4.map (Int.castRingHom (ZMod p))).toAffine.Nonsingular x y ↔ y ^ 2 = x ^ 3 - 4 * x := by
+    (W4.map (𝒝 (ZMod p))).toAffine.Nonsingular x y ↔ y ^ 2 = x ^ 3 - 4 * x := by
   have h2 : (2 : ZMod p) ≠ 0 := cmC_two_ne_zero p hp
   rw [WeierstrassCurve.Affine.nonsingular_iff, WeierstrassCurve.Affine.equation_iff]
   simp only [WeierstrassCurve.map_a₁, eq_intCast, Int.cast_zero, zero_mul, add_zero,
-    WeierstrassCurve.map_a₃, WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₄, Int.reduceNeg,
-    Int.cast_neg, Int.cast_ofNat, neg_mul, WeierstrassCurve.map_a₆, mul_zero, ne_eq, sub_zero]
+    WeierstrassCurve.map_a₃, WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₄, Int.reduceNeg, 𝒳, 𝓐, neg_mul, WeierstrassCurve.map_a₆, mul_zero, ne_eq, sub_zero]
   constructor
   · rintro ⟨h, _⟩
     rw [h]
@@ -1501,9 +1500,9 @@ theorem cmC_nonsingular_iff (hp : p % 4 = 1) (x y : ZMod p) :
 /-- The points of the curve over `ZMod p` are the point at infinity and the solutions of the
 equation: the number of points is one more than the number of solutions. -/
 theorem cmC_card_point_eq (hp : p % 4 = 1) :
-    Nat.card (W4.map (Int.castRingHom (ZMod p))).toAffine.Point =
-      (Finset.univ.filter (fun v : ZMod p × ZMod p => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1)).card + 1 := by
-  have e : (W4.map (Int.castRingHom (ZMod p))).toAffine.Point ≃
+    𝒤 (W4.map (𝒝 (ZMod p))).toAffine.Point =
+      (𝓃.filter (fun v : ZMod p × ZMod p => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1)).card + 1 := by
+  have e : (W4.map (𝒝 (ZMod p))).toAffine.Point ≃
       Option {v : ZMod p × ZMod p // v.2 ^ 2 = v.1 ^ 3 - 4 * v.1} :=
     { toFun := fun P => match P with
         | .zero => none
@@ -1515,7 +1514,7 @@ theorem cmC_card_point_eq (hp : p % 4 = 1) :
         rintro (_ | _) <;> rfl
       right_inv := by
         rintro (_ | _) <;> rfl }
-  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_subtype]
+  rw [𝒽 e, 𝓉, 𝔹, 𝓣]
 
 /-- The first coordinate of a solution with nonzero second coordinate is nonzero. -/
 theorem cmC_ne_zero_of_sq_eq {x y : ZMod p} (hy : y ^ 2 = x ^ 3 - 4 * x) (hy0 : y ≠ 0) :
@@ -1527,14 +1526,13 @@ theorem cmC_ne_zero_of_sq_eq {x y : ZMod p} (hy : y ^ 2 = x ^ 3 - 4 * x) (hy0 : 
 
 /-- There are exactly three solutions with second coordinate zero. -/
 theorem cmC_card_filter_zero (hp : p % 4 = 1) :
-    ((Finset.univ.filter (fun v : ZMod p × ZMod p => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1)).filter
+    ((𝓃.filter (fun v : ZMod p × ZMod p => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1)).filter
       (fun v => v.2 = 0)).card = 3 := by
   have h2 : (2 : ZMod p) ≠ 0 := cmC_two_ne_zero p hp
-  have key : (Finset.univ.filter (fun v : ZMod p × ZMod p => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1)).filter
+  have key : (𝓃.filter (fun v : ZMod p × ZMod p => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1)).filter
       (fun v => v.2 = 0) = {((0 : ZMod p), (0 : ZMod p)), (2, 0), (-2, 0)} := by
     ext ⟨x, y⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-      Finset.mem_singleton, Prod.mk.injEq]
+    simp only [𝒬, 𝒵, true_and, 𝒭, 𝒧, Prod.mk.injEq]
     constructor
     · rintro ⟨h, rfl⟩
       have h3 : x * ((x - 2) * (x + 2)) = 0 := by linear_combination -h
@@ -1549,7 +1547,7 @@ theorem cmC_card_filter_zero (hp : p % 4 = 1) :
           right
           exact ⟨eq_neg_of_add_eq_zero_left h5, rfl⟩
     · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> refine ⟨?_, rfl⟩ <;> ring
-  rw [key, Finset.card_eq_three]
+  rw [key, 𝕉]
   refine ⟨_, _, _, ?_, ?_, ?_, rfl⟩
   · intro h
     exact h2 (Prod.mk.inj h).1.symm
@@ -1565,14 +1563,14 @@ theorem cmC_card_filter_zero (hp : p % 4 = 1) :
 coordinate. Here `S` is the set of the solutions with nonzero second coordinate. -/
 theorem cmC_card_sol_eq (hp : p % 4 = 1) (S : Finset (ZMod p × ZMod p))
     (hS : ∀ v : ZMod p × ZMod p, v ∈ S ↔ v.2 ^ 2 = v.1 ^ 3 - 4 * v.1 ∧ v.2 ≠ 0) :
-    (Finset.univ.filter (fun v : ZMod p × ZMod p => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1)).card =
+    (𝓃.filter (fun v : ZMod p × ZMod p => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1)).card =
       3 + S.card := by
-  have hSeq : (Finset.univ.filter (fun v : ZMod p × ZMod p => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1)).filter
+  have hSeq : (𝓃.filter (fun v : ZMod p × ZMod p => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1)).filter
       (fun v => ¬ v.2 = 0) = S := by
     ext v
-    rw [hS, Finset.mem_filter, Finset.mem_filter]
-    simp only [Finset.mem_univ, true_and, ne_eq]
-  rw [← Finset.card_filter_add_card_filter_not (fun v : ZMod p × ZMod p => v.2 = 0),
+    rw [hS, 𝒬, 𝒬]
+    simp only [𝒵, true_and, ne_eq]
+  rw [← 𝓦 (fun v : ZMod p × ZMod p => v.2 = 0),
     cmC_card_filter_zero p hp, hSeq]
 
 /-- Each first coordinate comes from exactly two solutions with nonzero second coordinate. Here
@@ -1585,21 +1583,21 @@ theorem cmC_card_solS_eq (hp : p % 4 = 1) (S : Finset (ZMod p × ZMod p)) (X : F
   have h2 : (2 : ZMod p) ≠ 0 := cmC_two_ne_zero p hp
   have hXeq : X = S.image Prod.fst := by
     ext x
-    rw [hX, Finset.mem_image]
+    rw [hX, 𝒪]
     constructor
     · rintro ⟨y, hy, hy0⟩
       exact ⟨(x, y), (hS (x, y)).mpr ⟨hy, hy0⟩, rfl⟩
     · rintro ⟨v, hv, rfl⟩
       exact ⟨v.2, (hS v).mp hv⟩
-  rw [hXeq, Finset.card_eq_sum_card_image Prod.fst S, mul_comm]
-  apply Finset.sum_const_nat
+  rw [hXeq, 𝓳 Prod.fst S, mul_comm]
+  apply 𝕁
   intro x hx
-  obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hx
+  obtain ⟨v, hv, rfl⟩ := 𝒪.mp hx
   rw [hS] at hv
   obtain ⟨hv1, hv2⟩ := hv
   have key : S.filter (fun a => a.1 = v.1) = {v, (v.1, -v.2)} := by
     ext ⟨a, b⟩
-    simp only [Finset.mem_filter, hS, Finset.mem_insert, Finset.mem_singleton]
+    simp only [𝒬, hS, 𝒭, 𝒧]
     constructor
     · rintro ⟨⟨h1, _⟩, h3⟩
       subst h3
@@ -1616,7 +1614,7 @@ theorem cmC_card_solS_eq (hp : p % 4 = 1) (S : Finset (ZMod p × ZMod p)) (X : F
         rw [← hv1]
         ring
   rw [key]
-  apply Finset.card_pair
+  apply 𝔔
   intro h
   have h5 : v.2 = -v.2 := congrArg Prod.snd h
   have h6 : 2 * v.2 = 0 := by linear_combination h5
@@ -1626,21 +1624,21 @@ theorem cmC_card_solS_eq (hp : p % 4 = 1) (S : Finset (ZMod p × ZMod p)) (X : F
 theorem cmC_isSquare_iff_mod_eight (hp : p % 4 = 1) (i : ZMod p) (hi : i ^ 2 = -1)
     (hi0 : i ≠ 0) : IsSquare i ↔ p % 8 = 1 := by
   have h2 : (2 : ZMod p) ≠ 0 := cmC_two_ne_zero p hp
-  rw [ZMod.euler_criterion p hi0]
+  rw [𝓩 p hi0]
   have hk : p / 2 = 2 * (p / 4) := by omega
   rw [hk, pow_mul, hi]
   constructor
   · intro h
     by_contra hne
     have hodd : Odd (p / 4) := by
-      rw [Nat.odd_iff]
+      rw [𝔏]
       omega
     rw [hodd.neg_one_pow] at h
     apply h2
     linear_combination -h
   · intro h
     have heven : Even (p / 4) := by
-      rw [Nat.even_iff]
+      rw [𝔦]
       omega
     exact heven.neg_one_pow
 
@@ -1657,7 +1655,7 @@ theorem cmC_card_fixed (hp : p % 4 = 1) (X : Finset (ZMod p))
   have hmem : ∀ x : ZMod p, x ∈ X.filter (fun x => -4 / x = x) ↔
       (x = 2 * i ∨ x = -(2 * i)) ∧ IsSquare i := by
     intro x
-    rw [Finset.mem_filter, hX]
+    rw [𝒬, hX]
     constructor
     · rintro ⟨⟨y, hy, hy0⟩, hx⟩
       have hx0 : x ≠ 0 := cmC_ne_zero_of_sq_eq p hy hy0
@@ -1697,16 +1695,16 @@ theorem cmC_card_fixed (hp : p % 4 = 1) (X : Finset (ZMod p))
     have key : X.filter (fun x => -4 / x = x) = {2 * i, -(2 * i)} := by
       ext x
       rw [hmem]
-      simp only [Finset.mem_insert, Finset.mem_singleton]
+      simp only [𝒭, 𝒧]
       exact ⟨fun h => h.1, fun h => ⟨h, hs⟩⟩
     rw [key]
-    apply Finset.card_pair
+    apply 𝔔
     intro h
     have h5 : 2 * (2 * i) = 0 := by linear_combination h
     exact hi0 ((mul_eq_zero.mp ((mul_eq_zero.mp h5).resolve_left h2)).resolve_left h2)
   · rw [if_neg h8]
     have hs : ¬ IsSquare i := fun h => h8 (hsq.mp h)
-    rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+    rw [𝕈, 𝕆]
     intro x hx
     exact hs ((hmem x).mp hx).2
 
@@ -1761,16 +1759,16 @@ theorem cmC_four_dvd_card_not_fixed (hp : p % 4 = 1) (X : Finset (ZMod p))
 end Field
 
 theorem card_point_mod_eight (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) :
-    ((Nat.card (W4.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) - ((p : ℤ) - 1)) % 8 = 0 := by
+    ((𝒤 (W4.map (𝒝 (ZMod p))).toAffine.Point : ℤ) - ((p : ℤ) - 1)) % 8 = 0 := by
   obtain ⟨S, hS⟩ : ∃ S : Finset (ZMod p × ZMod p), ∀ v : ZMod p × ZMod p,
       v ∈ S ↔ v.2 ^ 2 = v.1 ^ 3 - 4 * v.1 ∧ v.2 ≠ 0 :=
-    ⟨Finset.univ.filter (fun v => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1 ∧ v.2 ≠ 0), fun v => by
-      rw [Finset.mem_filter]
-      exact and_iff_right (Finset.mem_univ v)⟩
+    ⟨𝓃.filter (fun v => v.2 ^ 2 = v.1 ^ 3 - 4 * v.1 ∧ v.2 ≠ 0), fun v => by
+      rw [𝒬]
+      exact and_iff_right (𝒵 v)⟩
   obtain ⟨X, hX⟩ : ∃ X : Finset (ZMod p), ∀ x : ZMod p,
       x ∈ X ↔ ∃ y : ZMod p, y ^ 2 = x ^ 3 - 4 * x ∧ y ≠ 0 :=
     ⟨S.image Prod.fst, fun x => by
-      rw [Finset.mem_image]
+      rw [𝒪]
       constructor
       · rintro ⟨v, hv, rfl⟩
         exact ⟨v.2, (hS v).mp hv⟩
@@ -1781,7 +1779,7 @@ theorem card_point_mod_eight (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) :
   have h3 := cmC_card_solS_eq p hp S X hS hX
   have h4 := cmC_four_dvd_card_not_fixed p hp X hX
   have h5 := cmC_card_fixed p hp X hX
-  have h6 := Finset.card_filter_add_card_filter_not (s := X) (fun x => -4 / x = x)
+  have h6 := 𝓦 (s := X) (fun x => -4 / x = x)
   obtain ⟨m, hm⟩ := h4
   split_ifs at h5 with h8 <;> omega
 end OMACM
@@ -1831,7 +1829,7 @@ lemma cmD_mod_norm {a b : ℤ} (ha : a % 4 = 1) (hb : b % 2 = 0) :
 
 /-- The set of the Gaussian integers of norm n with real part 1 mod 4 and even imaginary part. -/
 noncomputable def cmDSet (n : ℕ) : Finset GaussianInt :=
-  (((Finset.Icc (-(n : ℤ)) n) ×ˢ (Finset.Icc (-(n : ℤ)) n)).filter
+  (((𝓙 (-(n : ℤ)) n) ×ˢ (𝓙 (-(n : ℤ)) n)).filter
     (fun v : ℤ × ℤ ↦ v.1 ^ 2 + v.2 ^ 2 = n ∧ v.1 % 4 = 1 ∧ v.2 % 2 = 0)).image
     (fun v : ℤ × ℤ ↦ (⟨v.1, v.2⟩ : GaussianInt))
 
@@ -1839,7 +1837,7 @@ noncomputable def cmDSet (n : ℕ) : Finset GaussianInt :=
 lemma cmD_mem_set {n : ℕ} {α : GaussianInt} :
     α ∈ cmDSet n ↔ α.norm = n ∧ α.re % 4 = 1 ∧ α.im % 2 = 0 := by
   unfold cmDSet
-  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, Prod.exists]
+  simp only [𝒪, 𝒬, 𝒿, 𝔚, Prod.exists]
   constructor
   · rintro ⟨a, b, ⟨-, h1, h2, h3⟩, rfl⟩
     refine ⟨?_, h2, h3⟩
@@ -1848,13 +1846,13 @@ lemma cmD_mem_set {n : ℕ} {α : GaussianInt} :
     linarith
   · rintro ⟨h1, h2, h3⟩
     rw [Zsqrtd.norm_def] at h1
-    have ha : α.re ≤ α.re ^ 2 := Int.le_self_sq _
+    have ha : α.re ≤ α.re ^ 2 := 𝒾 _
     have ha' : -α.re ≤ α.re ^ 2 := by
-      have h := Int.le_self_sq (-α.re)
+      have h := 𝒾 (-α.re)
       rwa [neg_sq] at h
-    have hb : α.im ≤ α.im ^ 2 := Int.le_self_sq _
+    have hb : α.im ≤ α.im ^ 2 := 𝒾 _
     have hb' : -α.im ≤ α.im ^ 2 := by
-      have h := Int.le_self_sq (-α.im)
+      have h := 𝒾 (-α.im)
       rwa [neg_sq] at h
     have hra : 0 ≤ α.re ^ 2 := sq_nonneg _
     have hrb : 0 ≤ α.im ^ 2 := sq_nonneg _
@@ -1864,7 +1862,7 @@ lemma cmD_mem_set {n : ℕ} {α : GaussianInt} :
 /-- The coefficient is the sum of the real parts of the elements of the set. -/
 lemma cmD_coeff_eq_sum (n : ℕ) : cmCoeff n = ∑ α ∈ cmDSet n, α.re := by
   unfold cmCoeff cmDSet
-  rw [Finset.sum_image]
+  rw [𝓄]
   intro x _ y _ h
   exact Prod.ext (congrArg Zsqrtd.re h) (congrArg Zsqrtd.im h)
 
@@ -1875,9 +1873,9 @@ noncomputable def cmDSum (n : ℕ) : GaussianInt := ∑ α ∈ cmDSet n, α
 lemma cmD_re_sum {ι : Type*} (s : Finset ι) (f : ι → GaussianInt) :
     (∑ i ∈ s, f i).re = ∑ i ∈ s, (f i).re := by
   classical
-  induction s using Finset.induction_on with
-  | empty => rw [Finset.sum_empty, Finset.sum_empty, Zsqrtd.re_zero]
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Zsqrtd.re_add, ih]
+  induction s using 𝓎 with
+  | empty => rw [𝓅, 𝓅, Zsqrtd.re_zero]
+  | insert a s ha ih => rw [𝓁 ha, 𝓁 ha, Zsqrtd.re_add, ih]
 
 /-- The coefficient is the real part of the sum of the elements of the set. -/
 lemma cmD_sum_re (n : ℕ) : (cmDSum n).re = cmCoeff n := by
@@ -1893,7 +1891,7 @@ lemma cmD_star_mem {n : ℕ} {α : GaussianInt} (h : α ∈ cmDSet n) : star α 
 
 /-- The set is empty unless n is 1 mod 4. -/
 lemma cmD_set_eq_empty {n : ℕ} (h : n % 4 ≠ 1) : cmDSet n = ∅ := by
-  apply Finset.eq_empty_of_forall_notMem
+  apply 𝓯
   intro α hα
   rw [cmD_mem_set] at hα
   obtain ⟨h1, h2, h3⟩ := hα
@@ -1903,7 +1901,7 @@ lemma cmD_set_eq_empty {n : ℕ} (h : n % 4 ≠ 1) : cmDSet n = ∅ := by
 
 /-- The coefficient vanishes unless n is 1 mod 4. -/
 lemma cmD_coeff_eq_zero {n : ℕ} (h : n % 4 ≠ 1) : cmCoeff n = 0 := by
-  rw [cmD_coeff_eq_sum, cmD_set_eq_empty h, Finset.sum_empty]
+  rw [cmD_coeff_eq_sum, cmD_set_eq_empty h, 𝓅]
 
 /-- A Gaussian integer is a unit exactly when its norm is one. -/
 lemma cmD_norm_eq_one_iff (u : GaussianInt) : u.norm = 1 ↔ IsUnit u :=
@@ -1957,18 +1955,18 @@ lemma cmD_eq_of_associated {α β : GaussianInt} (h : Associated α β) (ha1 : �
 /-- The only element of norm 1 in the sets is 1. -/
 lemma cmD_set_one : cmDSet 1 = {1} := by
   ext α
-  rw [cmD_mem_set, Finset.mem_singleton]
+  rw [cmD_mem_set, 𝒧]
   constructor
   · rintro ⟨h1, h2, h3⟩
-    have hu : IsUnit α := (cmD_norm_eq_one_iff α).mp (by rw [h1, Nat.cast_one])
+    have hu : IsUnit α := (cmD_norm_eq_one_iff α).mp (by rw [h1, 𝓢])
     exact cmD_eq_of_associated (α := α) (β := 1) (associated_one_iff_isUnit.mpr hu) h2 h3
       rfl rfl
   · rintro rfl
-    exact ⟨by rw [Zsqrtd.norm_one, Nat.cast_one], rfl, rfl⟩
+    exact ⟨by rw [Zsqrtd.norm_one, 𝓢], rfl, rfl⟩
 
 /-- The sum over the elements of norm 1 is 1. -/
 lemma cmD_sum_one : cmDSum 1 = 1 := by
-  rw [cmDSum, cmD_set_one, Finset.sum_singleton]
+  rw [cmDSum, cmD_set_one, 𝓥]
 
 /-- The sets are closed under multiplication. -/
 lemma cmD_mul_mem {m n : ℕ} {β γ : GaussianInt} (hβ : β ∈ cmDSet m) (hγ : γ ∈ cmDSet n) :
@@ -1978,7 +1976,7 @@ lemma cmD_mul_mem {m n : ℕ} {β γ : GaussianInt} (hβ : β ∈ cmDSet m) (hγ
   obtain ⟨k1, k2, k3⟩ := hγ
   have h4 := cmD_mod_mul h2 h3 k2 k3
   refine ⟨?_, ?_, ?_⟩
-  · rw [Zsqrtd.norm_mul, h1, k1, Nat.cast_mul]
+  · rw [Zsqrtd.norm_mul, h1, k1, 𝒻]
   · rw [Zsqrtd.re_mul]
     exact h4.1
   · rw [Zsqrtd.im_mul]
@@ -1998,7 +1996,7 @@ lemma cmD_mem_of_mul_mem {k m : ℕ} {β γ : GaussianInt} (hβ : β ∈ cmDSet 
   rw [Zsqrtd.im_mul] at k3
   have hM := cmD_mod_cancel h2 h3 k2 k3
   refine ⟨?_, hM.1, hM.2⟩
-  rw [Zsqrtd.norm_mul, h1, Nat.cast_mul] at k1
+  rw [Zsqrtd.norm_mul, h1, 𝒻] at k1
   exact mul_left_cancel₀ hk0 k1
 
 /-- The sets are closed under powers. -/
@@ -2007,7 +2005,7 @@ lemma cmD_pow_mem {n : ℕ} {β : GaussianInt} (hβ : β ∈ cmDSet n) (k : ℕ)
   induction k with
   | zero =>
     rw [pow_zero, pow_zero, cmD_set_one]
-    exact Finset.mem_singleton_self 1
+    exact 𝓼 1
   | succ k ih =>
     rw [pow_succ, pow_succ]
     exact cmD_mul_mem ih hβ
@@ -2025,12 +2023,12 @@ lemma cmD_prime_of_norm {p : ℕ} (hp : p.Prime) {w : GaussianInt} (h : w.norm =
   · intro a b hab
     have hn : a.norm * b.norm = p := by rw [← Zsqrtd.norm_mul, ← hab, h]
     have hn' : a.norm.natAbs * b.norm.natAbs = p := by
-      rw [← Int.natAbs_mul, hn, Int.natAbs_natCast]
-    rcases Nat.Prime.eq_one_or_self_of_dvd hp _ (Dvd.intro _ hn') with h1 | h1
+      rw [← 𝔀, hn, 𝓰]
+    rcases 𝓫 hp _ (Dvd.intro _ hn') with h1 | h1
     · exact Or.inl (Zsqrtd.norm_eq_one_iff.mp h1)
     · right
       rw [h1] at hn'
-      have h2 : b.norm.natAbs = 1 := Nat.eq_of_mul_eq_mul_left hp.pos (by rw [hn', mul_one])
+      have h2 : b.norm.natAbs = 1 := 𝔅 hp.pos (by rw [hn', mul_one])
       exact Zsqrtd.norm_eq_one_iff.mp h2
 
 /-- An element of the sets whose norm is a prime number is not divisible by its conjugate. -/
@@ -2055,7 +2053,7 @@ lemma cmD_not_star_dvd {p : ℕ} (hp : p.Prime) {w : GaussianInt} (hw : w ∈ cm
   have hnorm := hw.1
   rw [Zsqrtd.norm_def, him] at hnorm
   have hsq : IsSquare (p : ℤ) := ⟨w.re, by linarith⟩
-  exact (Nat.prime_iff_prime_int.mp hp).not_isSquare hsq
+  exact (𝒶.mp hp).not_isSquare hsq
 
 /-- The elements of norm p ^ (k + 1) are w ^ (k + 1) and star w times the elements of norm p ^ k. -/
 lemma cmD_set_succ {p : ℕ} (hp : p.Prime) {w : GaussianInt} (hw : w ∈ cmDSet p) (k : ℕ) :
@@ -2066,9 +2064,9 @@ lemma cmD_set_succ {p : ℕ} (hp : p.Prime) {w : GaussianInt} (hw : w ∈ cmDSet
   have hwpow : w ^ (k + 1) ∈ cmDSet (p ^ (k + 1)) := cmD_pow_mem hw (k + 1)
   have hws : w * star w = (p : GaussianInt) := by
     rw [← Zsqrtd.norm_eq_mul_conj, (cmD_mem_set.mp hw).1]
-    exact Int.cast_natCast p
+    exact 𝒴 p
   ext α
-  rw [Finset.mem_insert, Finset.mem_image]
+  rw [𝒭, 𝒪]
   constructor
   · intro hα
     by_cases hdvd : star w ∣ α
@@ -2113,14 +2111,14 @@ lemma cmD_sum_succ {p : ℕ} (hp : p.Prime) {w : GaussianInt} (hw : w ∈ cmDSet
   have hs : star w ∈ cmDSet p := cmD_star_mem hw
   have hsprime : Prime (star w) := cmD_prime_of_norm hp (cmD_mem_set.mp hs).1
   have hnotin : w ^ (k + 1) ∉ (cmDSet (p ^ k)).image (fun β => star w * β) := by
-    rw [Finset.mem_image]
+    rw [𝒪]
     rintro ⟨β, -, hβ⟩
     exact cmD_not_star_dvd hp hw (hsprime.dvd_of_dvd_pow ⟨β, hβ.symm⟩)
-  have hinj : Set.InjOn (fun β => star w * β) (cmDSet (p ^ k) : Set GaussianInt) := by
+  have hinj : 𝓴 (fun β => star w * β) (cmDSet (p ^ k) : Set GaussianInt) := by
     intro x _ y _ hxy
     exact mul_left_cancel₀ hsprime.ne_zero hxy
   unfold cmDSum
-  rw [cmD_set_succ hp hw k, Finset.sum_insert hnotin, Finset.sum_image hinj, Finset.mul_sum]
+  rw [cmD_set_succ hp hw k, 𝓁 hnotin, 𝓄 hinj, 𝒦]
 
 /-- The sum for a prime p is the trace of any element of the sets of norm p. -/
 lemma cmD_sum_prime {p : ℕ} (hp : p.Prime) {w : GaussianInt} (hw : w ∈ cmDSet p) :
@@ -2276,13 +2274,13 @@ open IsDedekindDomain NumberField
   of Mathlib. -/
 lemma maximalIdeal_adicCompletionIntegers (v : HeightOneSpectrum (𝓞 ℚ)) :
     IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ) =
-      Ideal.span {((((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) : ℕ) :
+      Ideal.span {((((𝒜 v : 𝒢) : ℕ) : ℕ) :
         v.adicCompletionIntegers ℚ)} := by
-  have : Fact (Nat.Prime ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) :=
-    ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
+  have : Fact (𝓂 ((𝒜 v : 𝒢) : ℕ)) :=
+    ⟨(𝒜 v).2⟩
   set e : v.adicCompletionIntegers ℚ ≃+*
-      ℤ_[((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)] :=
-    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toAlgEquiv.toRingEquiv
+      ℤ_[((𝒜 v : 𝒢) : ℕ)] :=
+    (𝒣 v).toAlgEquiv.toRingEquiv
   ext x
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, Ideal.mem_span_singleton,
     ← MulEquiv.isUnit_map (f := e), ← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal,
@@ -2290,22 +2288,22 @@ lemma maximalIdeal_adicCompletionIntegers (v : HeightOneSpectrum (𝓞 ℚ)) :
 
 /-- The maximal ideal of the completed integers at the place of the rationals attached to a
   prime number `p` is generated by `p`. -/
-lemma maximalIdeal_adicCompletionIntegers_symm (P : Nat.Primes) :
+lemma maximalIdeal_adicCompletionIntegers_symm (P : 𝒢) :
     IsLocalRing.maximalIdeal
-      ((Rat.HeightOneSpectrum.primesEquiv.symm P :
+      ((𝒜.symm P :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) =
-      Ideal.span {(((P : ℕ) : ℕ) : (Rat.HeightOneSpectrum.primesEquiv.symm P :
+      Ideal.span {(((P : ℕ) : ℕ) : (𝒜.symm P :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ)} := by
-  have h := maximalIdeal_adicCompletionIntegers (Rat.HeightOneSpectrum.primesEquiv.symm P)
+  have h := maximalIdeal_adicCompletionIntegers (𝒜.symm P)
   rwa [Equiv.apply_symm_apply] at h
 
 /-- The maximal ideal of the completed integers at the place `2` of the rationals is generated
   by `2`. -/
 lemma maximalIdeal_two :
     IsLocalRing.maximalIdeal
-      ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨2, Nat.prime_two⟩ : Nat.Primes) :
+      ((𝒜.symm (⟨2, 𝒱⟩ : 𝒢) :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) = Ideal.span {2} := by
-  have h := maximalIdeal_adicCompletionIntegers_symm ⟨2, Nat.prime_two⟩
+  have h := maximalIdeal_adicCompletionIntegers_symm ⟨2, 𝒱⟩
   rw [h, Nat.cast_ofNat]
 end Rationals
 end OMACME
@@ -2313,7 +2311,7 @@ end cmE_piece
 
 namespace OMACM
 
-theorem W4_map_eq : W4.map (Int.castRingHom ℚ) = E4 := by
+theorem W4_map_eq : W4.map (𝒝 ℚ) = E4 := by
   ext <;> simp [W4]
 
 theorem W4_Δ : W4.Δ = 4096 := by
@@ -2325,8 +2323,8 @@ theorem not_dvd_W4_Δ {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) : ¬ (p : ℤ) �
   intro h
   have h' : p ∣ 2 ^ 12 := by
     have : (p : ℤ) ∣ ((2 ^ 12 : ℕ) : ℤ) := by simpa using h
-    exact Int.natCast_dvd_natCast.mp this
-  exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow h'))
+    exact 𝒯.mp this
+  exact hp2 ((𝒡 hp 𝒱).mp (hp.dvd_of_dvd_pow h'))
 
 /-- The coefficient of the L-function of `E4` at an odd prime. -/
 theorem LFunction_E4_prime {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) : E4.LFunction p = cmCoeff p := by
@@ -2349,11 +2347,11 @@ theorem LFunction_E4_prime {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) : E4.LFuncti
     have hB2 : B % 2 = 0 := by
       have hA2 : A % 2 = 1 := by omega
       have hsq : (A ^ 2 + B ^ 2) % 2 = 1 := by rw [hAB]; omega
-      rcases Int.emod_two_eq_zero_or_one B with hB | hB
+      rcases 𝒩 B with hB | hB
       · exact hB
       · exfalso
-        have e1 : A ^ 2 % 2 = 1 := by rw [pow_two, Int.mul_emod, hA2]; norm_num
-        have e2 : B ^ 2 % 2 = 1 := by rw [pow_two, Int.mul_emod, hB]; norm_num
+        have e1 : A ^ 2 % 2 = 1 := by rw [pow_two, 𝔧, hA2]; norm_num
+        have e2 : B ^ 2 % 2 = 1 := by rw [pow_two, 𝔧, hB]; norm_num
         omega
     rw [hb, hN, cmCoeff_prime_one hp h1 A B hA4 hB2 hAB]
     ring
@@ -2383,9 +2381,9 @@ theorem cm2B_sum_char_odd (hneg : quadraticChar F (-1) = -1) (f : F → F)
     calc ∑ x : F, quadraticChar F (f x) = ∑ x : F, quadraticChar F (f (-x)) :=
           (Equiv.sum_comp (Equiv.neg F) (fun x => quadraticChar F (f x))).symm
       _ = ∑ x : F, -quadraticChar F (f x) := by
-          refine Finset.sum_congr rfl (fun x _ => ?_)
+          refine 𝒞 rfl (fun x _ => ?_)
           rw [hf, ← neg_one_mul, map_mul, hneg, neg_one_mul]
-      _ = -∑ x : F, quadraticChar F (f x) := Finset.sum_neg_distrib _
+      _ = -∑ x : F, quadraticChar F (f x) := 𝓜 _
   omega
 
 /-- The square of the quadratic character is the indicator of the nonzero elements. -/
@@ -2397,9 +2395,8 @@ theorem cm2B_quadraticChar_sq_eq (a : F) :
 
 /-- The sum of the squares of the values of the quadratic character is `card F - 1`. -/
 theorem cm2B_sum_quadraticChar_sq :
-    ∑ a : F, quadraticChar F a ^ 2 = (Fintype.card F : ℤ) - 1 := by
-  simp only [cm2B_quadraticChar_sq_eq, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    Finset.sum_ite_eq', Finset.mem_univ, if_true, nsmul_eq_mul, mul_one]
+    ∑ a : F, quadraticChar F a ^ 2 = (𝒠 F : ℤ) - 1 := by
+  simp only [cm2B_quadraticChar_sq_eq, 𝒨, 𝓌, 𝓖, 𝒸, 𝒵, if_true, nsmul_eq_mul, mul_one]
 
 /-- The sum of `χ (k * (k + c))` over `k` is `-1` for nonzero `c`: for `k ≠ 0` the summand is
 `χ (1 + c / k)`, and `k ↦ 1 + c / k` is a bijection of `F` (with `1 / 0 = 0`) sending `0`
@@ -2418,25 +2415,25 @@ theorem cm2B_sum_char_mul_add (hF : ringChar F ≠ 2) {c : F} (hc : c ≠ 0) :
     rw [← quadraticChar_sum_zero hF]
     exact Equiv.sum_comp ((Equiv.inv F).trans ((Equiv.mulLeft₀ c hc).trans (Equiv.addLeft 1)))
       (fun k => quadraticChar F k)
-  rw [Finset.sum_congr rfl (fun k _ => h1 k), Finset.sum_sub_distrib, h2, Finset.sum_ite_eq']
+  rw [𝒞 rfl (fun k _ => h1 k), 𝒨, h2, 𝒸]
   simp
 
 /-- The sum of `χ ((k + a) * (k + b))` over `k` is `card F - 1` if `a = b` and `-1`
 otherwise. -/
 theorem cm2B_sum_char_add_mul_add (hF : ringChar F ≠ 2) (a b : F) :
     ∑ k : F, quadraticChar F ((k + a) * (k + b)) =
-      if a = b then (Fintype.card F : ℤ) - 1 else -1 := by
+      if a = b then (𝒠 F : ℤ) - 1 else -1 := by
   split_ifs with hab
   · subst hab
     rw [← cm2B_sum_quadraticChar_sq,
       ← Equiv.sum_comp (Equiv.addRight a) (fun k => quadraticChar F k ^ 2)]
-    refine Finset.sum_congr rfl (fun k _ => ?_)
+    refine 𝒞 rfl (fun k _ => ?_)
     rw [map_mul, sq]
     rfl
   · have hc : b - a ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
     rw [← cm2B_sum_char_mul_add hF hc,
       ← Equiv.sum_comp (Equiv.addRight a) (fun k => quadraticChar F (k * (k + (b - a))))]
-    refine Finset.sum_congr rfl (fun k _ => ?_)
+    refine 𝒞 rfl (fun k _ => ?_)
     have : (k + a) * (k + b) = (Equiv.addRight a) k * ((Equiv.addRight a) k + (b - a)) := by
       simp only [Equiv.coe_addRight]
       ring
@@ -2447,9 +2444,9 @@ theorem cm2B_sum_char_add_mul_add (hF : ringChar F ≠ 2) (a b : F) :
 theorem cm2B_jac_scale (k : F) {t : F} (ht : t ≠ 0) :
     ∑ x : F, quadraticChar F (x * (x ^ 2 + k * t ^ 2)) =
       quadraticChar F t * ∑ x : F, quadraticChar F (x * (x ^ 2 + k)) := by
-  rw [Finset.mul_sum,
+  rw [𝒦,
     ← Equiv.sum_comp (Equiv.mulLeft₀ t ht) (fun x => quadraticChar F (x * (x ^ 2 + k * t ^ 2)))]
-  refine Finset.sum_congr rfl (fun z _ => ?_)
+  refine 𝒞 rfl (fun z _ => ?_)
   have : (Equiv.mulLeft₀ t ht) z * ((Equiv.mulLeft₀ t ht) z ^ 2 + k * t ^ 2) =
       t ^ 2 * (t * (z * (z ^ 2 + k))) := by
     simp only [Equiv.mulLeft₀_apply]
@@ -2460,7 +2457,7 @@ theorem cm2B_jac_scale (k : F) {t : F} (ht : t ≠ 0) :
 theorem cm2B_jac_zero (hF : ringChar F ≠ 2) :
     ∑ x : F, quadraticChar F (x * (x ^ 2 + 0)) = 0 := by
   rw [← quadraticChar_sum_zero hF]
-  refine Finset.sum_congr rfl (fun x _ => ?_)
+  refine 𝒞 rfl (fun x _ => ?_)
   by_cases hx : x = 0
   · simp [hx]
   · have : x * (x ^ 2 + 0) = x ^ 2 * x := by ring
@@ -2510,32 +2507,32 @@ theorem cm2B_jac_sq_of_neg_one {g k : F} (hg : quadraticChar F g = -1)
 `2 * card F * (card F - 1)` when `χ (-1) = 1`. -/
 theorem cm2B_sum_jac_sq (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1) :
     ∑ k : F, (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
-      2 * (Fintype.card F : ℤ) * ((Fintype.card F : ℤ) - 1) := by
+      2 * (𝒠 F : ℤ) * ((𝒠 F : ℤ) - 1) := by
   have h1 : ∀ k : F, (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 = ∑ x : F, ∑ y : F,
       quadraticChar F x * quadraticChar F y * quadraticChar F ((k + x ^ 2) * (k + y ^ 2)) := by
     intro k
-    rw [sq, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun y _ => ?_))
+    rw [sq, 𝓪]
+    refine 𝒞 rfl (fun x _ => 𝒞 rfl (fun y _ => ?_))
     rw [add_comm k, add_comm k]
     simp only [map_mul]
     ring
   have h2 : ∀ x : F, ∑ k : F, ∑ y : F,
       quadraticChar F x * quadraticChar F y * quadraticChar F ((k + x ^ 2) * (k + y ^ 2)) =
       ∑ y : F, quadraticChar F x * quadraticChar F y *
-        (if x ^ 2 = y ^ 2 then (Fintype.card F : ℤ) - 1 else -1) := by
+        (if x ^ 2 = y ^ 2 then (𝒠 F : ℤ) - 1 else -1) := by
     intro x
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun y _ => ?_)
-    rw [← Finset.mul_sum, cm2B_sum_char_add_mul_add hF]
+    rw [𝓇]
+    refine 𝒞 rfl (fun y _ => ?_)
+    rw [← 𝒦, cm2B_sum_char_add_mul_add hF]
   have h3 : ∀ x y : F, quadraticChar F x * quadraticChar F y *
-      (if x ^ 2 = y ^ 2 then (Fintype.card F : ℤ) - 1 else -1) =
-      (Fintype.card F : ℤ) * (quadraticChar F x *
+      (if x ^ 2 = y ^ 2 then (𝒠 F : ℤ) - 1 else -1) =
+      (𝒠 F : ℤ) * (quadraticChar F x *
         (((if y = x then 1 else 0) + (if y = -x then 1 else 0)) * quadraticChar F y)) -
       quadraticChar F x * quadraticChar F y := by
     intro x y
     by_cases hx : x = 0
     · simp [hx]
-    · have hxx : -x ≠ x := fun h => hx ((Ring.eq_self_iff_eq_zero_of_char_ne_two hF).mp h)
+    · have hxx : -x ≠ x := fun h => hx ((𝓨 hF).mp h)
       by_cases hy1 : y = x
       · subst hy1
         rw [if_pos rfl, if_pos rfl, if_neg hxx.symm]
@@ -2551,26 +2548,22 @@ theorem cm2B_sum_jac_sq (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1
             · exact hy2 (by rw [h, neg_neg])
           rw [if_neg hne, if_neg hy1, if_neg hy2]
           ring
-  have h4 : ∀ x : F, ∑ y : F, ((Fintype.card F : ℤ) * (quadraticChar F x *
+  have h4 : ∀ x : F, ∑ y : F, ((𝒠 F : ℤ) * (quadraticChar F x *
         (((if y = x then 1 else 0) + (if y = -x then 1 else 0)) * quadraticChar F y)) -
       quadraticChar F x * quadraticChar F y) =
-      2 * (Fintype.card F : ℤ) * quadraticChar F x ^ 2 -
+      2 * (𝒠 F : ℤ) * quadraticChar F x ^ 2 -
         quadraticChar F x * ∑ y : F, quadraticChar F y := by
     intro x
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum]
+    rw [𝒨, ← 𝒦, ← 𝒦, ← 𝒦]
     have h5 : ∑ y : F, ((if y = x then (1 : ℤ) else 0) + (if y = -x then 1 else 0)) *
         quadraticChar F y = 2 * quadraticChar F x := by
-      simp only [add_mul, Finset.sum_add_distrib, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
-        Finset.mem_univ, if_true]
+      simp only [add_mul, 𝒰, ite_mul, one_mul, zero_mul, 𝒸, 𝒵, if_true]
       rw [← neg_one_mul x, map_mul, hneg]
       ring
     rw [h5]
     ring
-  rw [Finset.sum_congr rfl (fun k _ => h1 k), Finset.sum_comm,
-    Finset.sum_congr rfl (fun x _ => h2 x),
-    Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun y _ => h3 x y)),
-    Finset.sum_congr rfl (fun x _ => h4 x), Finset.sum_sub_distrib, ← Finset.mul_sum,
-    ← Finset.sum_mul, cm2B_sum_quadraticChar_sq, quadraticChar_sum_zero hF]
+  rw [𝒞 rfl (fun k _ => h1 k), 𝓇, 𝒞 rfl (fun x _ => h2 x), 𝒞 rfl (fun x _ => 𝒞 rfl (fun y _ => h3 x y)), 𝒞 rfl (fun x _ => h4 x), 𝒨, ← 𝒦,
+    ← 𝓋, cm2B_sum_quadraticChar_sq, quadraticChar_sum_zero hF]
   ring
 
 /-- Jacobsthal: if `χ (-1) = 1` and `g` is a non-square, then
@@ -2578,7 +2571,7 @@ theorem cm2B_sum_jac_sq (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1
 theorem cm2B_jac_main (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1) {g : F}
     (hg : quadraticChar F g = -1) :
     (∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
-      (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2 = 4 * (Fintype.card F : ℤ) := by
+      (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2 = 4 * (𝒠 F : ℤ) := by
   have key : ∀ k : F, 2 * (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
       (quadraticChar F k ^ 2 + quadraticChar F k) *
         (∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
@@ -2595,19 +2588,19 @@ theorem cm2B_jac_main (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1) 
       · rw [h, cm2B_jac_sq_of_neg_one hg h]
         ring
   have hsum : 2 * ∑ k : F, (∑ x : F, quadraticChar F (x * (x ^ 2 + k))) ^ 2 =
-      ((Fintype.card F : ℤ) - 1) * ((∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
+      ((𝒠 F : ℤ) - 1) * ((∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
         (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2) := by
-    rw [Finset.mul_sum, Finset.sum_congr rfl (fun k _ => key k), Finset.sum_add_distrib,
-      ← Finset.sum_mul, ← Finset.sum_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    rw [𝒦, 𝒞 rfl (fun k _ => key k), 𝒰,
+      ← 𝓋, ← 𝓋, 𝒰, 𝒨,
       cm2B_sum_quadraticChar_sq, quadraticChar_sum_zero hF]
     ring
   rw [cm2B_sum_jac_sq hF hneg] at hsum
-  have hq : ((Fintype.card F : ℤ) - 1) ≠ 0 := by
-    have := Fintype.one_lt_card (α := F)
+  have hq : ((𝒠 F : ℤ) - 1) ≠ 0 := by
+    have := 𝓧 (α := F)
     omega
-  have h : ((Fintype.card F : ℤ) - 1) * ((∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
+  have h : ((𝒠 F : ℤ) - 1) * ((∑ x : F, quadraticChar F (x * (x ^ 2 + 1))) ^ 2 +
         (∑ x : F, quadraticChar F (x * (x ^ 2 + g))) ^ 2) =
-      ((Fintype.card F : ℤ) - 1) * (4 * (Fintype.card F : ℤ)) := by
+      ((𝒠 F : ℤ) - 1) * (4 * (𝒠 F : ℤ)) := by
     linarith
   exact mul_left_cancel₀ hq h
 end CharSum
@@ -2639,7 +2632,7 @@ characteristic with `χ (-1) = 1`, for every nonzero `k` there are integers `A` 
 over `x`, equals `-(2 * A)`. -/
 theorem cm2B_exists_sq_add_sq_jac {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     (hF : ringChar F ≠ 2) (hneg : quadraticChar F (-1) = 1) {k : F} (hk : k ≠ 0) :
-    ∃ A B : ℤ, A ^ 2 + B ^ 2 = (Fintype.card F : ℤ) ∧
+    ∃ A B : ℤ, A ^ 2 + B ^ 2 = (𝒠 F : ℤ) ∧
       ∑ x : F, quadraticChar F (x * (x ^ 2 + k)) = -(2 * A) := by
   rcases quadraticChar_dichotomy hk with h | h
   ·
@@ -2669,25 +2662,25 @@ namespace OMACM2
 
 /-- For a natural number `p` different from two, the characteristic of `ZMod p` is not two. -/
 theorem cm2C_ringChar_ne_two (p : ℕ) (hp2 : p ≠ 2) : ringChar (ZMod p) ≠ 2 := by
-  rwa [ZMod.ringChar_zmod_n]
+  rwa [𝓆]
 
 /-- Over `ZMod p` with `p` an odd prime not dividing `d`, the nonsingular points of the reduction
 of `y ^ 2 = x ^ 3 - d * x` are exactly the solutions of this equation. -/
 theorem cm2C_nonsingular_iff (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) (d : ℤ)
     (hd : (d : ZMod p) ≠ 0) (x y : ZMod p) :
-    ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map (Int.castRingHom (ZMod p))).toAffine.Nonsingular
+    ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map (𝒝 (ZMod p))).toAffine.Nonsingular
       x y ↔ y ^ 2 = x ^ 3 - (d : ZMod p) * x := by
-  have h2 : (2 : ZMod p) ≠ 0 := Ring.two_ne_zero (cm2C_ringChar_ne_two p hp2)
+  have h2 : (2 : ZMod p) ≠ 0 := 𝓛 (cm2C_ringChar_ne_two p hp2)
   have e1 : ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.a₁ = 0 := map_zero (Int.castRingHom (ZMod p))
+      (𝒝 (ZMod p))).toAffine.a₁ = 0 := map_zero (𝒝 (ZMod p))
   have e2 : ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.a₂ = 0 := map_zero (Int.castRingHom (ZMod p))
+      (𝒝 (ZMod p))).toAffine.a₂ = 0 := map_zero (𝒝 (ZMod p))
   have e3 : ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.a₃ = 0 := map_zero (Int.castRingHom (ZMod p))
+      (𝒝 (ZMod p))).toAffine.a₃ = 0 := map_zero (𝒝 (ZMod p))
   have e4 : ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.a₄ = -(d : ZMod p) := Int.cast_neg d
+      (𝒝 (ZMod p))).toAffine.a₄ = -(d : ZMod p) := 𝒳 d
   have e6 : ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.a₆ = 0 := map_zero (Int.castRingHom (ZMod p))
+      (𝒝 (ZMod p))).toAffine.a₆ = 0 := map_zero (𝒝 (ZMod p))
   rw [WeierstrassCurve.Affine.nonsingular_iff', WeierstrassCurve.Affine.equation_iff, e1, e2, e3,
     e4, e6]
   constructor
@@ -2715,76 +2708,74 @@ theorem cm2C_nonsingular_iff (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) (d : ℤ)
 theorem cm2C_sum_ite_sq_eq {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     (hF : ringChar F ≠ 2) (a : F) :
     ∑ y : F, (if y ^ 2 = a then (1 : ℤ) else 0) = quadraticChar F a + 1 := by
-  rw [← quadraticChar_card_sqrts hF a, Finset.sum_boole]
+  rw [← quadraticChar_card_sqrts hF a, 𝔒]
   congr 2
   ext y
-  rw [Finset.mem_filter, Set.mem_toFinset]
-  exact ⟨fun h => h.2, fun h => ⟨Finset.mem_univ y, h⟩⟩
+  rw [𝒬, Set.mem_toFinset]
+  exact ⟨fun h => h.2, fun h => ⟨𝒵 y, h⟩⟩
 
 /-- The number of points of the reduction of `y ^ 2 = x ^ 3 - d * x` modulo an odd prime `p` not
 dividing `d` is `p + 1` plus the sum of `χ (x ^ 3 - d * x)` over `x`. -/
 theorem cm2C_card_point_eq (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) (d : ℤ)
     (hd : (d : ZMod p) ≠ 0) :
-    (Nat.card ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) =
+    (𝒤 ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
+      (𝒝 (ZMod p))).toAffine.Point : ℤ) =
       p + 1 + ∑ x : ZMod p, quadraticChar (ZMod p) (x ^ 3 - (d : ZMod p) * x) := by
   have hF : ringChar (ZMod p) ≠ 2 := cm2C_ringChar_ne_two p hp2
   have e : ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.Point ≃
+      (𝒝 (ZMod p))).toAffine.Point ≃
       Option {xy : ZMod p × ZMod p // xy.2 ^ 2 = xy.1 ^ 3 - (d : ZMod p) * xy.1} :=
     (WeierstrassCurve.Affine.nonsingularPointEquiv _).trans
       (Equiv.optionCongr (Equiv.subtypeEquivRight
         (fun xy => cm2C_nonsingular_iff p hp2 d hd xy.1 xy.2)))
-  rw [Nat.card_congr e, Finite.card_option, Nat.card_eq_fintype_card, Fintype.card_subtype,
-    Nat.cast_add, Nat.cast_one, Finset.natCast_card_filter, Fintype.sum_prod_type]
+  rw [𝒽 e, 𝔎, 𝓉, 𝓣,
+    Nat.cast_add, 𝓢, 𝓸, 𝔇]
   have h1 : ∀ x : ZMod p,
       ∑ y : ZMod p, (if y ^ 2 = x ^ 3 - (d : ZMod p) * x then (1 : ℤ) else 0) =
       quadraticChar (ZMod p) (x ^ 3 - (d : ZMod p) * x) + 1 := fun x => cm2C_sum_ite_sq_eq hF _
-  rw [Finset.sum_congr rfl (fun x _ => h1 x), Finset.sum_add_distrib, Finset.sum_const,
-    Finset.card_univ, ZMod.card, nsmul_eq_mul, mul_one]
+  rw [𝒞 rfl (fun x _ => h1 x), 𝒰, 𝓌, 𝓖, 𝒷, nsmul_eq_mul, mul_one]
   ring
 
 /-- The sum of `x ^ k` over a finite field of cardinality `q`, for a positive exponent `k`, is
 `-1` if `q - 1` divides `k` and `0` otherwise. -/
 theorem cm2C_sum_pow_eq {F : Type*} [Field F] [Fintype F] (k : ℕ) (hk : k ≠ 0) :
-    ∑ x : F, x ^ k = if Fintype.card F - 1 ∣ k then -1 else 0 := by
+    ∑ x : F, x ^ k = if 𝒠 F - 1 ∣ k then -1 else 0 := by
   classical
   let φ : Fˣ ↪ F := ⟨fun x ↦ x, Units.val_injective⟩
-  have hφ : Finset.univ.map φ = Finset.univ \ {(0 : F)} := by
+  have hφ : 𝓃.map φ = 𝓃 \ {(0 : F)} := by
     ext x
-    simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_sdiff,
-      Finset.mem_singleton, φ, Function.Embedding.coeFn_mk]
+    simp only [𝕅, 𝒵, true_and, 𝕄, 𝒧, φ, Function.Embedding.coeFn_mk]
     exact isUnit_iff_ne_zero
-  calc ∑ x : F, x ^ k = ∑ x ∈ Finset.univ \ {(0 : F)}, x ^ k := by
-        rw [← Finset.sum_sdiff ({0} : Finset F).subset_univ, Finset.sum_singleton, zero_pow hk,
+  calc ∑ x : F, x ^ k = ∑ x ∈ 𝓃 \ {(0 : F)}, x ^ k := by
+        rw [← 𝔺 ({0} : Finset F).subset_univ, 𝓥, zero_pow hk,
           add_zero]
     _ = ∑ x : Fˣ, (x ^ k : F) := by
-        rw [← hφ, Finset.sum_map]
+        rw [← hφ, 𝔿]
         rfl
-    _ = if Fintype.card F - 1 ∣ k then -1 else 0 := FiniteField.sum_pow_units F k
+    _ = if 𝒠 F - 1 ∣ k then -1 else 0 := FiniteField.sum_pow_units F k
 
 /-- In a finite field with `4 * e + 1` elements, the sum of `(x ^ 3 - D * x) ^ (2 * e)` over `x`
 is `-(2 * e choose e) * (-D) ^ e`. -/
 theorem cm2C_sum_cubic_pow {F : Type*} [Field F] [Fintype F] (D : F) (e : ℕ)
-    (hq : Fintype.card F = 4 * e + 1) :
+    (hq : 𝒠 F = 4 * e + 1) :
     ∑ x : F, (x ^ 3 - D * x) ^ (2 * e) = -(((2 * e).choose e : ℕ) : F) * (-D) ^ e := by
   have he : 0 < e := by
-    have := Fintype.one_lt_card (α := F)
+    have := 𝓧 (α := F)
     omega
-  have h1 : ∀ x : F, (x ^ 3 - D * x) ^ (2 * e) = ∑ j ∈ Finset.range (2 * e + 1),
+  have h1 : ∀ x : F, (x ^ 3 - D * x) ^ (2 * e) = ∑ j ∈ 𝓚 (2 * e + 1),
       (((2 * e).choose j : ℕ) : F) * (-D) ^ (2 * e - j) * x ^ (2 * e + 2 * j) := by
     intro x
     have hx : x ^ 3 - D * x = x * (x ^ 2 + -D) := by ring
-    rw [hx, mul_pow, add_pow, Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun j _ => ?_)
+    rw [hx, mul_pow, add_pow, 𝒦]
+    refine 𝒞 rfl (fun j _ => ?_)
     rw [pow_add, pow_mul x 2 j]
     ring
-  have h2 : ∀ j ∈ Finset.range (2 * e + 1), ∑ x : F,
+  have h2 : ∀ j ∈ 𝓚 (2 * e + 1), ∑ x : F,
       (((2 * e).choose j : ℕ) : F) * (-D) ^ (2 * e - j) * x ^ (2 * e + 2 * j) =
       if j = e then -(((2 * e).choose e : ℕ) : F) * (-D) ^ e else 0 := by
     intro j hj
-    have hj' : j ≤ 2 * e := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    rw [← Finset.mul_sum, cm2C_sum_pow_eq _ (by omega), hq, Nat.add_sub_cancel]
+    have hj' : j ≤ 2 * e := 𝓺.mp (𝒼.mp hj)
+    rw [← 𝒦, cm2C_sum_pow_eq _ (by omega), hq, Nat.add_sub_cancel]
     by_cases hje : j = e
     · subst hje
       have hdvd : 4 * j ∣ 2 * j + 2 * j := ⟨1, by omega⟩
@@ -2799,44 +2790,43 @@ theorem cm2C_sum_cubic_pow {F : Type*} [Field F] [Fintype F] (D : F) (e : ℕ)
         · have : 4 * e * 2 ≤ 4 * e * (c + 1 + 1) := Nat.mul_le_mul_left _ (by omega)
           omega
       rw [if_neg hje, if_neg hdvd, mul_zero]
-  rw [Finset.sum_congr rfl (fun x _ => h1 x), Finset.sum_comm, Finset.sum_congr rfl h2,
-    Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr (by omega))]
+  rw [𝒞 rfl (fun x _ => h1 x), 𝓇, 𝒞 rfl h2, 𝒸, if_pos (𝒼.mpr (by omega))]
 
 /-- The trace of Frobenius of `y ^ 2 = x ^ 3 - d * x` modulo a prime `p = 1 mod 4` not dividing
 `d`, read in `ZMod p`: it is `(2 * e choose e) * (-d) ^ e` with `e = (p - 1) / 4`. -/
 theorem cm2C_trace_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) (d : ℤ) (hd : (d : ZMod p) ≠ 0) :
-    ((((p : ℤ) + 1 - (Nat.card ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) : ℤ) : ZMod p)) =
+    ((((p : ℤ) + 1 - (𝒤 ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
+      (𝒝 (ZMod p))).toAffine.Point : ℤ) : ℤ) : ZMod p)) =
       (((2 * ((p - 1) / 4)).choose ((p - 1) / 4) : ℕ) : ZMod p) *
         (-(d : ZMod p)) ^ ((p - 1) / 4) := by
   have hp2 : p ≠ 2 := by omega
   have hF : ringChar (ZMod p) ≠ 2 := cm2C_ringChar_ne_two p hp2
-  have hq : Fintype.card (ZMod p) = 4 * ((p - 1) / 4) + 1 := by
-    rw [ZMod.card]
+  have hq : 𝒠 (ZMod p) = 4 * ((p - 1) / 4) + 1 := by
+    rw [𝒷]
     omega
   have hsum : ((∑ x : ZMod p, quadraticChar (ZMod p) (x ^ 3 - (d : ZMod p) * x) : ℤ) : ZMod p) =
       -(((2 * ((p - 1) / 4)).choose ((p - 1) / 4) : ℕ) : ZMod p) *
         (-(d : ZMod p)) ^ ((p - 1) / 4) := by
     rw [Int.cast_sum, ← cm2C_sum_cubic_pow (d : ZMod p) ((p - 1) / 4) hq]
-    refine Finset.sum_congr rfl (fun x _ => ?_)
-    rw [quadraticChar_eq_pow_of_char_ne_two' hF, ZMod.card]
+    refine 𝒞 rfl (fun x _ => ?_)
+    rw [quadraticChar_eq_pow_of_char_ne_two' hF, 𝒷]
     congr 1
     omega
   have hsub : (p : ℤ) + 1 - ((p : ℤ) + 1 +
       ∑ x : ZMod p, quadraticChar (ZMod p) (x ^ 3 - (d : ZMod p) * x)) =
       -∑ x : ZMod p, quadraticChar (ZMod p) (x ^ 3 - (d : ZMod p) * x) := by ring
-  rw [cm2C_card_point_eq p hp2 d hd, hsub, Int.cast_neg, hsum]
+  rw [cm2C_card_point_eq p hp2 d hd, hsub, 𝒳, hsum]
   ring
 
 /-- The trace of Frobenius of `y ^ 2 = x ^ 3 - 4 * x` modulo a prime `p = 1 mod 4`, read in
 `ZMod p`: it is `(2 * e choose e) * (-4) ^ e` with `e = (p - 1) / 4`. -/
 theorem cm2C_trace_W4 (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) :
-    ((((p : ℤ) + 1 - (Nat.card (W4.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) : ℤ) :
+    ((((p : ℤ) + 1 - (𝒤 (W4.map (𝒝 (ZMod p))).toAffine.Point : ℤ) : ℤ) :
         ZMod p)) =
       (((2 * ((p - 1) / 4)).choose ((p - 1) / 4) : ℕ) : ZMod p) * (-4) ^ ((p - 1) / 4) := by
   have hp2 : p ≠ 2 := by omega
-  have h2 : (2 : ZMod p) ≠ 0 := Ring.two_ne_zero (cm2C_ringChar_ne_two p hp2)
-  have hc : ((4 : ℤ) : ZMod p) = 4 := Int.cast_ofNat 4
+  have h2 : (2 : ZMod p) ≠ 0 := 𝓛 (cm2C_ringChar_ne_two p hp2)
+  have hc : ((4 : ℤ) : ZMod p) = 4 := 𝓐 4
   have h4 : (4 : ZMod p) ≠ 0 := by
     have h22 : (4 : ZMod p) = 2 * 2 := by norm_num
     rw [h22]
@@ -2882,9 +2872,9 @@ theorem cm2D_mod_four (p : ℕ) (A B : ℤ) (hA : A % 4 = 1) (hB : B % 2 = 0)
 /-- If `A ^ 2 + B ^ 2 = p` then the sum of the two squares vanishes in `ZMod p`. -/
 theorem cm2D_cast_sq_add_sq (p : ℕ) (A B : ℤ) (h : A ^ 2 + B ^ 2 = p) :
     (A : ZMod p) ^ 2 + (B : ZMod p) ^ 2 = 0 := by
-  have h' := congrArg (Int.cast : ℤ → ZMod p) h
+  have h' := congrArg (𝔡 : ℤ → ZMod p) h
   push_cast at h'
-  rw [h', ZMod.natCast_self]
+  rw [h', 𝔕]
 
 /-- If `p = A ^ 2 + B ^ 2` is prime then `p` does not divide `A`. -/
 theorem cm2D_intCast_ne_zero (p : ℕ) [Fact p.Prime] (A B : ℤ) (h : A ^ 2 + B ^ 2 = p) :
@@ -2895,8 +2885,8 @@ theorem cm2D_intCast_ne_zero (p : ℕ) [Fact p.Prime] (A B : ℤ) (h : A ^ 2 + B
   have hB0 : (B : ZMod p) = 0 := by
     rw [hA0] at hsum
     simpa using hsum
-  have hdA : (p : ℤ) ∣ A := (ZMod.intCast_zmod_eq_zero_iff_dvd A p).mp hA0
-  have hdB : (p : ℤ) ∣ B := (ZMod.intCast_zmod_eq_zero_iff_dvd B p).mp hB0
+  have hdA : (p : ℤ) ∣ A := (𝒥 A p).mp hA0
+  have hdB : (p : ℤ) ∣ B := (𝒥 B p).mp hB0
   have hd : (p : ℤ) ^ 2 ∣ A ^ 2 + B ^ 2 :=
     dvd_add (pow_dvd_pow_of_dvd hdA 2) (pow_dvd_pow_of_dvd hdB 2)
   rw [h] at hd
@@ -2909,8 +2899,8 @@ theorem cm2D_two_ne_zero (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 1) : (2 : ZMod 
   intro h2
   have hp : p.Prime := Fact.out
   have h2' : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h2
-  rw [ZMod.natCast_eq_zero_iff] at h2'
-  have hle := Nat.le_of_dvd (by norm_num) h2'
+  rw [𝓈] at h2'
+  have hle := 𝓬 (by norm_num) h2'
   have := hp.two_le
   omega
 
@@ -2945,8 +2935,8 @@ theorem cm2D_jacobiSym_eq_one {c y : ℤ} {n : ℕ} (hc : c % n = y ^ 2 % n) (hg
 the Legendre symbol `(N / p)` is the Jacobi symbol `(p / |N|)`. -/
 theorem cm2D_legendreSym_eq_jacobiSym (p : ℕ) [Fact p.Prime] (hp4 : p % 4 = 1) (N : ℤ)
     (hN : N % 2 = 1) : legendreSym p N = jacobiSym p N.natAbs := by
-  have hodd : Odd N.natAbs := Int.natAbs_odd.mpr (Int.odd_iff.mpr hN)
-  have hpodd : Odd p := Nat.odd_iff.mpr (by omega)
+  have hodd : Odd N.natAbs := 𝔤.mpr (𝔫.mpr hN)
+  have hpodd : Odd p := 𝔏.mpr (by omega)
   rw [jacobiSym.legendreSym.to_jacobiSym,
     ← jacobiSym.quadratic_reciprocity_one_mod_four' hodd hp4]
   rcases Int.natAbs_eq N with h | h
@@ -2964,12 +2954,12 @@ theorem cm2D_legendreSym_left (p : ℕ) [Fact p.Prime] (A B : ℤ) (hA : A % 4 =
   refine cm2D_jacobiSym_eq_one (y := B) ?_ ?_
   · have hd : (A.natAbs : ℤ) ∣ (p : ℤ) - B ^ 2 := by
       rw [← h, add_sub_cancel_right]
-      exact Int.natAbs_dvd.mpr (dvd_pow_self A two_ne_zero)
-    exact (Int.modEq_iff_dvd.mpr hd).symm
-  · rw [Int.gcd_natCast_natCast]
-    refine (Nat.Prime.coprime_iff_not_dvd hp).mpr fun hd ↦ ?_
+      exact 𝔁.mpr (dvd_pow_self A two_ne_zero)
+    exact (𝔘.mpr hd).symm
+  · rw [𝔊]
+    refine (𝓮 hp).mpr fun hd ↦ ?_
     exact cm2D_intCast_ne_zero p A B h
-      ((ZMod.intCast_zmod_eq_zero_iff_dvd A p).mpr (Int.natCast_dvd.mpr hd))
+      ((𝒥 A p).mpr (𝓊.mpr hd))
 
 /-- If `p = A ^ 2 + B ^ 2` is prime with `A ≡ 1 (mod 4)` and `B` even, then the Legendre symbol
 of `A + B` modulo `p` is the value of `χ₈` at `|A + B|`: it is `(p / |A + B|)`, and
@@ -2979,7 +2969,7 @@ theorem cm2D_legendreSym_add (p : ℕ) [Fact p.Prime] (A B : ℤ) (hA : A % 4 = 
     legendreSym p (A + B) = ZMod.χ₈ ((A + B).natAbs : ZMod 8) := by
   have hp : p.Prime := Fact.out
   have hp4 := cm2D_mod_four p A B hA hB h
-  have hodd : Odd (A + B).natAbs := Int.natAbs_odd.mpr (Int.odd_iff.mpr (by omega))
+  have hodd : Odd (A + B).natAbs := 𝔤.mpr (𝔫.mpr (by omega))
   rw [cm2D_legendreSym_eq_jacobiSym p hp4 (A + B) (by omega), ← jacobiSym.at_two hodd]
   have h1 : jacobiSym (2 * (p : ℤ)) (A + B).natAbs = 1 := by
     refine cm2D_jacobiSym_eq_one (y := A - B) ?_ ?_
@@ -2988,14 +2978,14 @@ theorem cm2D_legendreSym_add (p : ℕ) [Fact p.Prime] (A B : ℤ) (hA : A % 4 = 
           rw [← h]
           ring
         rw [e]
-        exact Int.natAbs_dvd.mpr (dvd_pow_self _ two_ne_zero)
-      exact (Int.modEq_iff_dvd.mpr hd).symm
+        exact 𝔁.mpr (dvd_pow_self _ two_ne_zero)
+      exact (𝔘.mpr hd).symm
     · have e : (2 * (p : ℤ)) = ((2 * p : ℕ) : ℤ) := by norm_cast
-      rw [e, Int.gcd_natCast_natCast]
+      rw [e, 𝔊]
       refine Nat.Coprime.mul_left (Nat.coprime_two_left.mpr hodd)
-        ((Nat.Prime.coprime_iff_not_dvd hp).mpr fun hd ↦ ?_)
+        ((𝓮 hp).mpr fun hd ↦ ?_)
       exact cm2D_add_ne_zero p hp4 A B h
-        ((ZMod.intCast_zmod_eq_zero_iff_dvd (A + B) p).mpr (Int.natCast_dvd.mpr hd))
+        ((𝒥 (A + B) p).mpr (𝓊.mpr hd))
   rw [jacobiSym.mul_left] at h1
   rcases jacobiSym.trichotomy 2 (A + B).natAbs with h2 | h2 | h2 <;>
     rcases jacobiSym.trichotomy p (A + B).natAbs with h3 | h3 | h3 <;>
@@ -3065,10 +3055,10 @@ theorem two_pow_quarter (p : ℕ) [Fact p.Prime] (A B : ℤ) (hA : A % 4 = 1) (h
   have ha := cm2D_intCast_ne_zero p A B h
   have hab := cm2D_cast_sq_add_sq p A B h
   have h2 : (A : ZMod p) ^ (2 * ((p - 1) / 4)) = 1 := by
-    rw [← hpe, ← legendreSym.eq_pow, cm2D_legendreSym_left p A B hA hB h, Int.cast_one]
+    rw [← hpe, ← legendreSym.eq_pow, cm2D_legendreSym_left p A B hA hB h, 𝒲]
   have h1 : ((A : ZMod p) + (B : ZMod p)) ^ (2 * ((p - 1) / 4)) =
       ((ZMod.χ₈ ((A + B).natAbs : ZMod 8) : ℤ) : ZMod p) := by
-    rw [← hpe, ← Int.cast_add, ← legendreSym.eq_pow, cm2D_legendreSym_add p A B hA hB h]
+    rw [← hpe, ← 𝔩, ← legendreSym.eq_pow, cm2D_legendreSym_add p A B hA hB h]
   obtain ⟨c0, c2, c1, c3⟩ := cm2D_field ha hab h1 h2
   have h16 := cm2D_emod_sixteen p A B h
   have hchi := cm2D_chi_eight (A + B)
@@ -3077,31 +3067,31 @@ theorem two_pow_quarter (p : ℕ) [Fact p.Prime] (A B : ℤ) (hA : A % 4 = 1) (h
   · rcases hA8 with hA8 | hA8
     · rw [hA8, hB8] at h16
       norm_num at h16
-      rw [c0 (by omega), hchi.1 (by omega), Int.cast_one]
+      rw [c0 (by omega), hchi.1 (by omega), 𝒲]
     · rw [hA8, hB8] at h16
       norm_num at h16
-      rw [c2 (by omega), hchi.2 (by omega), Int.cast_neg, Int.cast_one, neg_neg]
+      rw [c2 (by omega), hchi.2 (by omega), 𝒳, 𝒲, neg_neg]
   · rcases hA8 with hA8 | hA8
     · rw [hA8, hB8] at h16
       norm_num at h16
-      rw [c0 (by omega), hchi.2 (by omega), Int.cast_neg, Int.cast_one]
+      rw [c0 (by omega), hchi.2 (by omega), 𝒳, 𝒲]
     · rw [hA8, hB8] at h16
       norm_num at h16
-      rw [c2 (by omega), hchi.1 (by omega), Int.cast_one]
+      rw [c2 (by omega), hchi.1 (by omega), 𝒲]
   · rcases hA8 with hA8 | hA8
     · rw [hA8, hB8] at h16
       norm_num at h16
-      rw [c1 (by omega), hchi.2 (by omega), Int.cast_neg, Int.cast_one, neg_neg, one_mul]
+      rw [c1 (by omega), hchi.2 (by omega), 𝒳, 𝒲, neg_neg, one_mul]
     · rw [hA8, hB8] at h16
       norm_num at h16
-      rw [c3 (by omega), hchi.1 (by omega), Int.cast_one, one_mul]
+      rw [c3 (by omega), hchi.1 (by omega), 𝒲, one_mul]
   · rcases hA8 with hA8 | hA8
     · rw [hA8, hB8] at h16
       norm_num at h16
-      rw [c1 (by omega), hchi.1 (by omega), Int.cast_one, neg_mul, one_mul]
+      rw [c1 (by omega), hchi.1 (by omega), 𝒲, neg_mul, one_mul]
     · rw [hA8, hB8] at h16
       norm_num at h16
-      rw [c3 (by omega), hchi.2 (by omega), Int.cast_neg, Int.cast_one, neg_mul, one_mul]
+      rw [c3 (by omega), hchi.2 (by omega), 𝒳, 𝒲, neg_mul, one_mul]
 end OMACM2
 end cm2D_piece
 
@@ -3113,8 +3103,8 @@ namespace OMACM2
 theorem cm2K_two_ne_zero (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) : (2 : ZMod p) ≠ 0 := by
   intro h
   have h2 : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
-  rw [ZMod.natCast_eq_zero_iff] at h2
-  have h3 := Nat.le_of_dvd (by norm_num) h2
+  rw [𝓈] at h2
+  have h3 := 𝓬 (by norm_num) h2
   have h4 := (Fact.out : p.Prime).two_le
   omega
 
@@ -3132,7 +3122,7 @@ theorem cm2K_eq_of_dvd_sub {p : ℕ} (hp5 : 5 ≤ p) {x y u v : ℤ} (hx : x ^ 2
   have hlt : (x - u) ^ 2 < (p : ℤ) ^ 2 := by
     nlinarith [sq_nonneg (x + u), sq_nonneg y, sq_nonneg v]
   have habs : |x - u| < (p : ℤ) := abs_lt_of_sq_lt_sq hlt hp0
-  have h0 : x - u = 0 := Int.eq_zero_of_abs_lt_dvd hd habs
+  have h0 : x - u = 0 := 𝔆 hd habs
   linarith
 
 /-- If `x ^ 2 + y ^ 2 = p = u ^ 2 + v ^ 2` with `p ≥ 5` and `x`, `u` have the same image in
@@ -3140,26 +3130,26 @@ theorem cm2K_eq_of_dvd_sub {p : ℕ} (hp5 : 5 ≤ p) {x y u v : ℤ} (hx : x ^ 2
 theorem cm2K_eq_of_intCast_eq {p : ℕ} (hp5 : 5 ≤ p) {x y u v : ℤ} (hx : x ^ 2 + y ^ 2 = p)
     (hu : u ^ 2 + v ^ 2 = p) (hd : (x : ZMod p) = (u : ZMod p)) : x = u := by
   apply cm2K_eq_of_dvd_sub hp5 hx hu
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, hd, sub_self]
+  rw [← 𝒥, Int.cast_sub, hd, sub_self]
 
 /-- If `x ^ 2 + y ^ 2 = p` with `p ≥ 5` and `y ≠ 0`, then `y` is nonzero modulo `p`:
 indeed `y ^ 2 ≤ p < p ^ 2`. -/
 theorem cm2K_intCast_ne_zero {p : ℕ} (hp5 : 5 ≤ p) {x y : ℤ} (hx : x ^ 2 + y ^ 2 = p)
     (hy : y ≠ 0) : (y : ZMod p) ≠ 0 := by
   intro h0
-  rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h0
+  rw [𝒥] at h0
   have hp5' : (5 : ℤ) ≤ p := by exact_mod_cast hp5
   have hp0 : (0 : ℤ) ≤ p := by linarith
   have hlt : y ^ 2 < (p : ℤ) ^ 2 := by
     nlinarith [sq_nonneg x]
   have habs : |y| < (p : ℤ) := abs_lt_of_sq_lt_sq hlt hp0
-  exact hy (Int.eq_zero_of_abs_lt_dvd h0 habs)
+  exact hy (𝔆 h0 habs)
 
 /-- If `A ^ 2 + B ^ 2 = p` then `A ^ 2 + B ^ 2 = 0` in `ZMod p`. -/
 theorem cm2K_sq_add_sq_eq_zero {p : ℕ} {A B : ℤ} (h : A ^ 2 + B ^ 2 = p) :
     (A : ZMod p) ^ 2 + (B : ZMod p) ^ 2 = 0 := by
   have e : ((A ^ 2 + B ^ 2 : ℤ) : ZMod p) = ((p : ℤ) : ZMod p) := by rw [h]
-  rw [Int.cast_add, Int.cast_pow, Int.cast_pow, Int.cast_natCast, ZMod.natCast_self] at e
+  rw [𝔩, 𝓲, 𝓲, 𝒴, 𝔕] at e
   exact e
 end OMACM2
 end cm2K_piece
@@ -3222,8 +3212,8 @@ lemma cm2E_mod_norm {a b : ℤ} (ha : a % 4 = 1) (hb : b % 2 = 0) :
 /-- If a ^ 2 + b ^ 2 is odd then exactly one of a, b is odd. -/
 lemma cm2E_mod_parity {a b : ℤ} (h : (a * a - -1 * b * b) % 2 = 1) :
     (a % 2 = 1 ∧ b % 2 = 0) ∨ (a % 2 = 0 ∧ b % 2 = 1) := by
-  rcases Int.emod_two_eq_zero_or_one a with ha | ha <;>
-    rcases Int.emod_two_eq_zero_or_one b with hb | hb
+  rcases 𝒩 a with ha | ha <;>
+    rcases 𝒩 b with hb | hb
   · exfalso
     obtain ⟨a', rfl⟩ : ∃ k, a = 2 * k := ⟨a / 2, by omega⟩
     obtain ⟨b', rfl⟩ : ∃ k, b = 2 * k := ⟨b / 2, by omega⟩
@@ -3275,7 +3265,7 @@ lemma cm2E_unit_mul_star (b : ℤ) : cm2E_unit b * star (cm2E_unit b) = 1 := by
 
 /-- The set of the Gaussian integers of norm n with real part 1 mod 4 and even imaginary part. -/
 noncomputable def cm2E_Set (n : ℕ) : Finset GaussianInt :=
-  (((Finset.Icc (-(n : ℤ)) n) ×ˢ (Finset.Icc (-(n : ℤ)) n)).filter
+  (((𝓙 (-(n : ℤ)) n) ×ˢ (𝓙 (-(n : ℤ)) n)).filter
     (fun v : ℤ × ℤ ↦ v.1 ^ 2 + v.2 ^ 2 = n ∧ v.1 % 4 = 1 ∧ v.2 % 2 = 0)).image
     (fun v : ℤ × ℤ ↦ (⟨v.1, v.2⟩ : GaussianInt))
 
@@ -3283,7 +3273,7 @@ noncomputable def cm2E_Set (n : ℕ) : Finset GaussianInt :=
 lemma cm2E_mem_set {n : ℕ} {α : GaussianInt} :
     α ∈ cm2E_Set n ↔ α.norm = n ∧ α.re % 4 = 1 ∧ α.im % 2 = 0 := by
   unfold cm2E_Set
-  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, Prod.exists]
+  simp only [𝒪, 𝒬, 𝒿, 𝔚, Prod.exists]
   constructor
   · rintro ⟨a, b, ⟨-, h1, h2, h3⟩, rfl⟩
     refine ⟨?_, h2, h3⟩
@@ -3292,13 +3282,13 @@ lemma cm2E_mem_set {n : ℕ} {α : GaussianInt} :
     linarith
   · rintro ⟨h1, h2, h3⟩
     rw [Zsqrtd.norm_def] at h1
-    have ha : α.re ≤ α.re ^ 2 := Int.le_self_sq _
+    have ha : α.re ≤ α.re ^ 2 := 𝒾 _
     have ha' : -α.re ≤ α.re ^ 2 := by
-      have h := Int.le_self_sq (-α.re)
+      have h := 𝒾 (-α.re)
       rwa [neg_sq] at h
-    have hb : α.im ≤ α.im ^ 2 := Int.le_self_sq _
+    have hb : α.im ≤ α.im ^ 2 := 𝒾 _
     have hb' : -α.im ≤ α.im ^ 2 := by
-      have h := Int.le_self_sq (-α.im)
+      have h := 𝒾 (-α.im)
       rwa [neg_sq] at h
     have hra : 0 ≤ α.re ^ 2 := sq_nonneg _
     have hrb : 0 ≤ α.im ^ 2 := sq_nonneg _
@@ -3309,9 +3299,9 @@ lemma cm2E_mem_set {n : ℕ} {α : GaussianInt} :
 lemma cm2E_im_sum {ι : Type*} (s : Finset ι) (f : ι → GaussianInt) :
     (∑ i ∈ s, f i).im = ∑ i ∈ s, (f i).im := by
   classical
-  induction s using Finset.induction_on with
-  | empty => rw [Finset.sum_empty, Finset.sum_empty, Zsqrtd.im_zero]
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Zsqrtd.im_add, ih]
+  induction s using 𝓎 with
+  | empty => rw [𝓅, 𝓅, Zsqrtd.im_zero]
+  | insert a s ha ih => rw [𝓁 ha, 𝓁 ha, Zsqrtd.im_add, ih]
 
 /-- The set is stable under complex conjugation. -/
 lemma cm2E_star_mem {n : ℕ} {α : GaussianInt} (h : α ∈ cm2E_Set n) : star α ∈ cm2E_Set n := by
@@ -3323,7 +3313,7 @@ lemma cm2E_star_mem {n : ℕ} {α : GaussianInt} (h : α ∈ cm2E_Set n) : star 
 
 /-- The set is empty unless n is 1 mod 4. -/
 lemma cm2E_set_eq_empty {n : ℕ} (h : n % 4 ≠ 1) : cm2E_Set n = ∅ := by
-  apply Finset.eq_empty_of_forall_notMem
+  apply 𝓯
   intro α hα
   rw [cm2E_mem_set] at hα
   obtain ⟨h1, h2, h3⟩ := hα
@@ -3413,14 +3403,14 @@ lemma cm2E_exists_unit {α : GaussianInt} (h : α.norm % 2 = 1) :
 /-- The only element of norm 1 in the sets is 1. -/
 lemma cm2E_set_one : cm2E_Set 1 = {1} := by
   ext α
-  rw [cm2E_mem_set, Finset.mem_singleton]
+  rw [cm2E_mem_set, 𝒧]
   constructor
   · rintro ⟨h1, h2, h3⟩
-    have hu : IsUnit α := (cm2E_norm_eq_one_iff α).mp (by rw [h1, Nat.cast_one])
+    have hu : IsUnit α := (cm2E_norm_eq_one_iff α).mp (by rw [h1, 𝓢])
     exact cm2E_eq_of_associated (α := α) (β := 1) (associated_one_iff_isUnit.mpr hu) h2 h3
       rfl rfl
   · rintro rfl
-    exact ⟨by rw [Zsqrtd.norm_one, Nat.cast_one], rfl, rfl⟩
+    exact ⟨by rw [Zsqrtd.norm_one, 𝓢], rfl, rfl⟩
 
 /-- The sets are closed under multiplication. -/
 lemma cm2E_mul_mem {m n : ℕ} {β γ : GaussianInt} (hβ : β ∈ cm2E_Set m) (hγ : γ ∈ cm2E_Set n) :
@@ -3430,7 +3420,7 @@ lemma cm2E_mul_mem {m n : ℕ} {β γ : GaussianInt} (hβ : β ∈ cm2E_Set m) (
   obtain ⟨k1, k2, k3⟩ := hγ
   have h4 := cm2E_mod_mul h2 h3 k2 k3
   refine ⟨?_, ?_, ?_⟩
-  · rw [Zsqrtd.norm_mul, h1, k1, Nat.cast_mul]
+  · rw [Zsqrtd.norm_mul, h1, k1, 𝒻]
   · rw [Zsqrtd.re_mul]
     exact h4.1
   · rw [Zsqrtd.im_mul]
@@ -3450,7 +3440,7 @@ lemma cm2E_mem_of_mul_mem {k m : ℕ} {β γ : GaussianInt} (hβ : β ∈ cm2E_S
   rw [Zsqrtd.im_mul] at k3
   have hM := cm2E_mod_cancel h2 h3 k2 k3
   refine ⟨?_, hM.1, hM.2⟩
-  rw [Zsqrtd.norm_mul, h1, Nat.cast_mul] at k1
+  rw [Zsqrtd.norm_mul, h1, 𝒻] at k1
   exact mul_left_cancel₀ hk0 k1
 
 /-- The sets are closed under powers. -/
@@ -3459,7 +3449,7 @@ lemma cm2E_pow_mem {n : ℕ} {β : GaussianInt} (hβ : β ∈ cm2E_Set n) (k : �
   induction k with
   | zero =>
     rw [pow_zero, pow_zero, cm2E_set_one]
-    exact Finset.mem_singleton_self 1
+    exact 𝓼 1
   | succ k ih =>
     rw [pow_succ, pow_succ]
     exact cm2E_mul_mem ih hβ
@@ -3484,7 +3474,7 @@ lemma cm2E_norm_gcd {m n : ℕ} (h : m.Coprime n) {α : GaussianInt}
     rw [← hm, hc, Zsqrtd.norm_mul]
     exact Dvd.intro _ rfl
   have h5 : g.norm ∣ (m : ℤ) := by
-    obtain ⟨u, v, huv⟩ := Nat.isCoprime_iff_coprime.mpr h
+    obtain ⟨u, v, huv⟩ := 𝔄.mpr h
     have e : (m : ℤ) = u * ((m : ℤ) * m) + v * ((m : ℤ) * n) := by
       linear_combination (-(m : ℤ)) * huv
     rw [e]
@@ -3507,7 +3497,7 @@ lemma cm2E_exists_factor {m n : ℕ} (h : m.Coprime n) {α : GaussianInt}
     (hα : α ∈ cm2E_Set (m * n)) : ∃ β ∈ cm2E_Set m, ∃ γ ∈ cm2E_Set n, β * γ = α := by
   have hα' := cm2E_mem_set.mp hα
   obtain ⟨h1, h2, h3⟩ := hα'
-  have h1' : α.norm = (m : ℤ) * n := by rw [h1, Nat.cast_mul]
+  have h1' : α.norm = (m : ℤ) * n := by rw [h1, 𝒻]
   have hnorm4 : α.norm % 4 = 1 := by
     rw [Zsqrtd.norm_def]
     exact cm2E_mod_norm h2 h3
@@ -3519,7 +3509,7 @@ lemma cm2E_exists_factor {m n : ℕ} (h : m.Coprime n) {α : GaussianInt}
     rw [← h1']
     exact hnorm4
   have hm2 : (m : ℤ) % 2 = 1 := by
-    rcases Int.emod_two_eq_zero_or_one (m : ℤ) with hm | hm
+    rcases 𝒩 (m : ℤ) with hm | hm
     · exfalso
       obtain ⟨k, hk⟩ : ∃ k, (m : ℤ) = 2 * k := ⟨m / 2, by omega⟩
       rw [hk] at hmn
@@ -3539,11 +3529,11 @@ lemma cm2E_exists_factor {m n : ℕ} (h : m.Coprime n) {α : GaussianInt}
 /-- Gaussian integers with coprime norms are coprime. -/
 lemma cm2E_isCoprime {m n : ℕ} (h : m.Coprime n) {β γ : GaussianInt} (hβ : β.norm = m)
     (hγ : γ.norm = n) : IsCoprime β γ := by
-  obtain ⟨u, v, huv⟩ := Nat.isCoprime_iff_coprime.mpr h
+  obtain ⟨u, v, huv⟩ := 𝔄.mpr h
   refine ⟨(u : GaussianInt) * star β, (v : GaussianInt) * star γ, ?_⟩
   have h1 : β * star β = ((m : ℤ) : GaussianInt) := by rw [← Zsqrtd.norm_eq_mul_conj, hβ]
   have h2 : γ * star γ = ((n : ℤ) : GaussianInt) := by rw [← Zsqrtd.norm_eq_mul_conj, hγ]
-  have h3 : ((u * m + v * n : ℤ) : GaussianInt) = 1 := by rw [huv, Int.cast_one]
+  have h3 : ((u * m + v * n : ℤ) : GaussianInt) = 1 := by rw [huv, 𝒲]
   push_cast at h1 h2 h3
   linear_combination (u : GaussianInt) * h1 + (v : GaussianInt) * h2 + h3
 
@@ -3578,12 +3568,12 @@ lemma cm2E_prime_of_norm {p : ℕ} (hp : p.Prime) {w : GaussianInt} (h : w.norm 
   · intro a b hab
     have hn : a.norm * b.norm = p := by rw [← Zsqrtd.norm_mul, ← hab, h]
     have hn' : a.norm.natAbs * b.norm.natAbs = p := by
-      rw [← Int.natAbs_mul, hn, Int.natAbs_natCast]
-    rcases Nat.Prime.eq_one_or_self_of_dvd hp _ (Dvd.intro _ hn') with h1 | h1
+      rw [← 𝔀, hn, 𝓰]
+    rcases 𝓫 hp _ (Dvd.intro _ hn') with h1 | h1
     · exact Or.inl (Zsqrtd.norm_eq_one_iff.mp h1)
     · right
       rw [h1] at hn'
-      have h2 : b.norm.natAbs = 1 := Nat.eq_of_mul_eq_mul_left hp.pos (by rw [hn', mul_one])
+      have h2 : b.norm.natAbs = 1 := 𝔅 hp.pos (by rw [hn', mul_one])
       exact Zsqrtd.norm_eq_one_iff.mp h2
 
 /-- An element of the sets whose norm is a prime number is not divisible by its conjugate. -/
@@ -3608,7 +3598,7 @@ lemma cm2E_not_star_dvd {p : ℕ} (hp : p.Prime) {w : GaussianInt} (hw : w ∈ c
   have hnorm := hw.1
   rw [Zsqrtd.norm_def, him] at hnorm
   have hsq : IsSquare (p : ℤ) := ⟨w.re, by linarith⟩
-  exact (Nat.prime_iff_prime_int.mp hp).not_isSquare hsq
+  exact (𝒶.mp hp).not_isSquare hsq
 
 /-- The elements of norm p ^ (k + 1) are w ^ (k + 1) and star w times the elements of norm p ^ k. -/
 lemma cm2E_set_succ {p : ℕ} (hp : p.Prime) {w : GaussianInt} (hw : w ∈ cm2E_Set p) (k : ℕ) :
@@ -3619,9 +3609,9 @@ lemma cm2E_set_succ {p : ℕ} (hp : p.Prime) {w : GaussianInt} (hw : w ∈ cm2E_
   have hwpow : w ^ (k + 1) ∈ cm2E_Set (p ^ (k + 1)) := cm2E_pow_mem hw (k + 1)
   have hws : w * star w = (p : GaussianInt) := by
     rw [← Zsqrtd.norm_eq_mul_conj, (cm2E_mem_set.mp hw).1]
-    exact Int.cast_natCast p
+    exact 𝒴 p
   ext α
-  rw [Finset.mem_insert, Finset.mem_image]
+  rw [𝒭, 𝒪]
   constructor
   · intro hα
     by_cases hdvd : star w ∣ α
@@ -3663,7 +3653,7 @@ lemma cm2E_set_succ {p : ℕ} (hp : p.Prime) {w : GaussianInt} (hw : w ∈ cm2E_
 /-- A prime p = 1 mod 4 is the norm of an element of the sets. -/
 lemma cm2E_exists_mem_prime {p : ℕ} (hp : p.Prime) (h1 : p % 4 = 1) : ∃ w, w ∈ cm2E_Set p := by
   have hfact : Fact p.Prime := Fact.mk hp
-  obtain ⟨a, b, hab⟩ := Nat.Prime.sq_add_sq (p := p) (by omega)
+  obtain ⟨a, b, hab⟩ := 𝔴 (p := p) (by omega)
   have hnorm : (⟨(a : ℤ), (b : ℤ)⟩ : GaussianInt).norm = p := by
     rw [Zsqrtd.norm_def]
     simp only
@@ -3689,28 +3679,27 @@ open IsDedekindDomain NumberField ArithmeticFunction
 /-- The Dirichlet product of two arithmetic functions at a prime power. -/
 theorem cm2F_mul_apply_prime_pow {R : Type*} [CommSemiring R] (f g : ArithmeticFunction R)
     {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    (f * g) (p ^ k) = ∑ x ∈ Finset.range (k + 1), f (p ^ x) * g (p ^ (k - x)) := by
-  rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal (fun a b ↦ f a * g b),
-    Nat.sum_divisors_prime_pow hp]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  rw [Nat.pow_div (Nat.lt_succ_iff.mp (Finset.mem_range.mp hx)) hp.pos]
+    (f * g) (p ^ k) = ∑ x ∈ 𝓚 (k + 1), f (p ^ x) * g (p ^ (k - x)) := by
+  rw [𝓡, 𝓻 (fun a b ↦ f a * g b), 𝔂 hp]
+  refine 𝒞 rfl fun x hx ↦ ?_
+  rw [𝔪 (𝓺.mp (𝒼.mp hx)) hp.pos]
 
 /-- The unit arithmetic function at a prime power. -/
 theorem cm2F_one_apply_prime_pow {R : Type*} [CommSemiring R] {p : ℕ} (hp : p.Prime) (j : ℕ) :
     (1 : ArithmeticFunction R) (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
+  rcases 𝓑 j with rfl | hj
   · simp
-  · rw [ArithmeticFunction.one_apply_ne (Nat.one_lt_pow hj.ne' hp.one_lt).ne', if_neg hj.ne']
+  · rw [𝓘 (𝓏 hj.ne' hp.one_lt).ne', if_neg hj.ne']
 
 /-- A product with a factor that looks like the unit on the powers of `p`. -/
 theorem cm2F_mul_apply_prime_pow_of_trivial {R : Type*} [CommSemiring R]
     (f g : ArithmeticFunction R) {p : ℕ} (hp : p.Prime)
     (hg : ∀ j, g (p ^ j) = if j = 0 then 1 else 0) (k : ℕ) :
     (f * g) (p ^ k) = f (p ^ k) := by
-  rw [cm2F_mul_apply_prime_pow f g hp, Finset.sum_eq_single k]
-  · rw [Nat.sub_self, hg 0, if_pos rfl, mul_one]
+  rw [cm2F_mul_apply_prime_pow f g hp, 𝔋 k]
+  · rw [𝔥, hg 0, if_pos rfl, mul_one]
   · intro b hb hbk
-    have hlt : b < k + 1 := Finset.mem_range.mp hb
+    have hlt : b < k + 1 := 𝒼.mp hb
     rw [hg, if_neg (by omega), mul_zero]
   · intro h
     simp at h
@@ -3721,49 +3710,49 @@ theorem cm2F_prod_apply_prime_pow_of_trivial {R : Type*} [CommSemiring R] {ι : 
     (h : ∀ i ∈ s, ∀ j, f i (p ^ j) = if j = 0 then 1 else 0) (j : ℕ) :
     (∏ i ∈ s, f i) (p ^ j) = if j = 0 then 1 else 0 := by
   classical
-  induction s using Finset.induction_on generalizing j with
+  induction s using 𝓎 generalizing j with
   | empty => simpa using cm2F_one_apply_prime_pow (R := R) hp j
   | insert i s hi ih =>
-    rw [Finset.prod_insert hi, cm2F_mul_apply_prime_pow_of_trivial _ _ hp
-      (fun j ↦ ih (fun i' hi' ↦ h i' (Finset.mem_insert_of_mem hi')) j)]
-    exact h i (Finset.mem_insert_self i s) j
+    rw [𝔍 hi, cm2F_mul_apply_prime_pow_of_trivial _ _ hp
+      (fun j ↦ ih (fun i' hi' ↦ h i' (𝓿 hi')) j)]
+    exact h i (𝓠 i s) j
 
 /-- A local factor at a prime `q` looks like the unit on the powers of another prime `p`. -/
 theorem cm2F_ofPowerSeries_apply_prime_pow_of_ne {R : Type*} [CommSemiring R] {p q : ℕ}
     (hp : p.Prime) (hq : q.Prime) (hne : q ≠ p) (F : PowerSeries R)
     (hF : F.constantCoeff = 1) (j : ℕ) :
     ofPowerSeries q F (p ^ j) = if j = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
+  rcases 𝓑 j with rfl | hj
   · simp [hF]
-  · rw [if_neg hj.ne', ofPowerSeries_apply hq.one_lt, Function.extend_apply']
+  · rw [if_neg hj.ne', ofPowerSeries_apply hq.one_lt, 𝓾]
     · rfl
     · rintro ⟨t, ht⟩
       have ht' : q ^ t = p ^ j := ht
       have ht0 : t ≠ 0 := by
         rintro rfl
         rw [pow_zero] at ht'
-        exact (Nat.one_lt_pow hj.ne' hp.one_lt).ne ht'
+        exact (𝓏 hj.ne' hp.one_lt).ne ht'
       have hdvd : q ∣ p ^ j := ht' ▸ dvd_pow_self q ht0
-      exact hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow hdvd))
+      exact hne ((𝒡 hq hp).mp (hq.dvd_of_dvd_pow hdvd))
 
 /-- The residue field at a finite place of the rationals has as many elements as the prime. -/
 theorem cm2F_card_residueField (v : HeightOneSpectrum (𝓞 ℚ)) :
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) =
-      ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) := by
-  have : Fact (Nat.Prime ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) :=
-    ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
-  rw [Nat.card_congr ((IsLocalRing.ResidueField.mapEquiv
-    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toAlgEquiv.toRingEquiv).trans
-      PadicInt.residueField).toEquiv, Nat.card_zmod]
+    𝒤 (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) =
+      ((𝒜 v : 𝒢) : ℕ) := by
+  have : Fact (𝓂 ((𝒜 v : 𝒢) : ℕ)) :=
+    ⟨(𝒜 v).2⟩
+  rw [𝒽 ((IsLocalRing.ResidueField.mapEquiv
+    (𝒣 v).toAlgEquiv.toRingEquiv).trans
+      PadicInt.residueField).toEquiv, 𝔈]
 
 /-- Only finitely many finite places of the rationals have a residue field of bounded size. -/
 theorem cm2F_northcott_card : Northcott (fun v : HeightOneSpectrum (𝓞 ℚ) ↦
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))) := by
+    𝒤 (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))) := by
   simp only [cm2F_card_residueField]
   refine ⟨fun n ↦ ?_⟩
-  exact (Set.finite_Iic n).preimage (f := fun v : HeightOneSpectrum (𝓞 ℚ) ↦
-    ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ))
-    (fun v _ w _ h ↦ Rat.HeightOneSpectrum.primesEquiv.injective (Subtype.ext h))
+  exact (𝔢 n).preimage (f := fun v : HeightOneSpectrum (𝓞 ℚ) ↦
+    ((𝒜 v : 𝒢) : ℕ))
+    (fun v _ w _ h ↦ 𝒜.injective (Subtype.ext h))
 
 /-- The constant coefficient of the local power series. -/
 theorem cm2F_constantCoeff_localPowerSeries (R : Type*) [CommRing R] [IsDomain R]
@@ -3774,35 +3763,35 @@ theorem cm2F_constantCoeff_localPowerSeries (R : Type*) [CommRing R] [IsDomain R
 
 /-- The coefficient of the L-function at a prime power is the coefficient of the local power
   series at that prime. -/
-theorem cm2F_LFunction_prime_pow (E : WeierstrassCurve ℚ) (p : Nat.Primes) (k : ℕ) :
+theorem cm2F_LFunction_prime_pow (E : WeierstrassCurve ℚ) (p : 𝒢) (k : ℕ) :
     E.LFunction ((p : ℕ) ^ k) = PowerSeries.coeff k
-      ((E.baseChange ((Rat.HeightOneSpectrum.primesEquiv.symm p :
+      ((E.baseChange ((𝒜.symm p :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localPowerSeries
-          ((Rat.HeightOneSpectrum.primesEquiv.symm p :
+          ((𝒜.symm p :
             HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ)) := by
   classical
-  set v₀ : HeightOneSpectrum (𝓞 ℚ) := Rat.HeightOneSpectrum.primesEquiv.symm p with hv₀
+  set v₀ : HeightOneSpectrum (𝓞 ℚ) := 𝒜.symm p with hv₀
   let q : HeightOneSpectrum (𝓞 ℚ) → ℕ := fun v ↦
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))
+    𝒤 (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))
   let F : HeightOneSpectrum (𝓞 ℚ) → PowerSeries ℤ := fun v ↦
     (E.baseChange (v.adicCompletion ℚ)).localPowerSeries (v.adicCompletionIntegers ℚ)
   have : Northcott q := cm2F_northcott_card
   have hF : ∀ v, (F v).constantCoeff = 1 := fun v ↦ cm2F_constantCoeff_localPowerSeries _ _
   have hev := tendsTo_eulerProduct_ofPowerSeries q F hF ((p : ℕ) ^ k)
-  obtain ⟨s, hs, hv₀s⟩ := (hev.and (Filter.eventually_ge_atTop {v₀})).exists
-  have hmem : v₀ ∈ s := Finset.singleton_subset_iff.mp hv₀s
+  obtain ⟨s, hs, hv₀s⟩ := (hev.and (𝓹 {v₀})).exists
+  have hmem : v₀ ∈ s := 𝓵.mp hv₀s
   have hL : E.LFunction ((p : ℕ) ^ k) =
       (∏ i ∈ s, ofPowerSeries (q i) (F i)) ((p : ℕ) ^ k) := hs.symm
-  have hq : ∀ v, q v = ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) :=
+  have hq : ∀ v, q v = ((𝒜 v : 𝒢) : ℕ) :=
     fun v ↦ cm2F_card_residueField v
-  rw [hL, ← Finset.mul_prod_erase s _ hmem, cm2F_mul_apply_prime_pow_of_trivial _ _ p.2
+  rw [hL, ← 𝔉 s _ hmem, cm2F_mul_apply_prime_pow_of_trivial _ _ p.2
     (cm2F_prod_apply_prime_pow_of_trivial _ p.2 _ ?_)]
   · have hq₀ : q v₀ = (p : ℕ) := by rw [hq, hv₀, Equiv.apply_symm_apply]
     rw [hq₀, ofPowerSeries_apply_pow p.2.one_lt]
   · intro i hi j
-    have hne : i ≠ v₀ := (Finset.mem_erase.mp hi).1
+    have hne : i ≠ v₀ := (𝔓.mp hi).1
     rw [hq i]
-    refine cm2F_ofPowerSeries_apply_prime_pow_of_ne p.2 (Rat.HeightOneSpectrum.primesEquiv i).2
+    refine cm2F_ofPowerSeries_apply_prime_pow_of_ne p.2 (𝒜 i).2
       (fun h ↦ hne ?_) _ (hF i) j
     rw [hv₀, Equiv.eq_symm_apply]
     exact Subtype.ext h
@@ -3906,13 +3895,13 @@ open IsDedekindDomain NumberField
   of Mathlib. -/
 lemma cm2F_maximalIdeal_adicCompletionIntegers (v : HeightOneSpectrum (𝓞 ℚ)) :
     IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ) =
-      Ideal.span {((((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) : ℕ) :
+      Ideal.span {((((𝒜 v : 𝒢) : ℕ) : ℕ) :
         v.adicCompletionIntegers ℚ)} := by
-  have : Fact (Nat.Prime ((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)) :=
-    ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
+  have : Fact (𝓂 ((𝒜 v : 𝒢) : ℕ)) :=
+    ⟨(𝒜 v).2⟩
   set e : v.adicCompletionIntegers ℚ ≃+*
-      ℤ_[((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ)] :=
-    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toAlgEquiv.toRingEquiv
+      ℤ_[((𝒜 v : 𝒢) : ℕ)] :=
+    (𝒣 v).toAlgEquiv.toRingEquiv
   ext x
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, Ideal.mem_span_singleton,
     ← MulEquiv.isUnit_map (f := e), ← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal,
@@ -3920,13 +3909,13 @@ lemma cm2F_maximalIdeal_adicCompletionIntegers (v : HeightOneSpectrum (𝓞 ℚ)
 
 /-- The maximal ideal of the completed integers at the place of the rationals attached to a
   prime number `p` is generated by `p`. -/
-lemma cm2F_maximalIdeal_adicCompletionIntegers_symm (P : Nat.Primes) :
+lemma cm2F_maximalIdeal_adicCompletionIntegers_symm (P : 𝒢) :
     IsLocalRing.maximalIdeal
-      ((Rat.HeightOneSpectrum.primesEquiv.symm P :
+      ((𝒜.symm P :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) =
-      Ideal.span {(((P : ℕ) : ℕ) : (Rat.HeightOneSpectrum.primesEquiv.symm P :
+      Ideal.span {(((P : ℕ) : ℕ) : (𝒜.symm P :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ)} := by
-  have h := cm2F_maximalIdeal_adicCompletionIntegers (Rat.HeightOneSpectrum.primesEquiv.symm P)
+  have h := cm2F_maximalIdeal_adicCompletionIntegers (𝒜.symm P)
   rwa [Equiv.apply_symm_apply] at h
 end cm2F_Rationals
 end OMACM2
@@ -3948,9 +3937,9 @@ theorem cm8CntA_chi8Z_eq_neg_one_pow (p : ℕ) (hp : p % 4 = 1) :
     chi8Z p = (-1) ^ ((p - 1) / 4) := by
   have h8 : p % 8 = 1 ∨ p % 8 = 5 := by omega
   rcases h8 with h8 | h8
-  · have he : Even ((p - 1) / 4) := Nat.even_iff.mpr (by omega)
+  · have he : Even ((p - 1) / 4) := 𝔦.mpr (by omega)
     rw [he.neg_one_pow, chi8Z, if_pos (Or.inl h8)]
-  · have ho : Odd ((p - 1) / 4) := Nat.odd_iff.mpr (by omega)
+  · have ho : Odd ((p - 1) / 4) := 𝔏.mpr (by omega)
     rw [ho.neg_one_pow, chi8Z, if_neg (by omega), if_pos (Or.inr h8)]
 
 /-- `chi8Z` is the character `χ₈` of Mathlib. -/
@@ -3970,7 +3959,7 @@ theorem cm8CntA_chi8Z_eq_or (p : ℕ) (hp : p % 4 = 1) : chi8Z p = 1 ∨ chi8Z p
 /-- `(-1) ^ ((p - 1) / 4) = chi8Z p` in `ZMod p`, for `p % 4 = 1`. -/
 theorem cm8CntA_neg_one_pow (p : ℕ) (hp : p % 4 = 1) :
     (-1 : ZMod p) ^ ((p - 1) / 4) = ((chi8Z p : ℤ) : ZMod p) := by
-  rw [cm8CntA_chi8Z_eq_neg_one_pow p hp, Int.cast_pow, Int.cast_neg, Int.cast_one]
+  rw [cm8CntA_chi8Z_eq_neg_one_pow p hp, 𝓲, 𝒳, 𝒲]
 
 /-- `4 ^ ((p - 1) / 4) = chi8Z p` in `ZMod p`, for a prime `p` with `p % 4 = 1`: Euler's criterion
 and the value of the Legendre symbol of `2`. -/
@@ -3979,7 +3968,7 @@ theorem cm8CntA_four_pow (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) :
   have hp2 : p ≠ 2 := by omega
   have hF : ringChar (ZMod p) ≠ 2 := OMACM2.cm2C_ringChar_ne_two p hp2
   have h := FiniteField.two_pow_card hF
-  rw [ZMod.card] at h
+  rw [𝒷] at h
   have h4 : (4 : ZMod p) = 2 ^ 2 := by norm_num
   have he : 2 * ((p - 1) / 4) = p / 2 := by omega
   rw [h4, ← pow_mul, he, h, cm8CntA_chi8Z_eq_chi8]
@@ -3988,22 +3977,22 @@ theorem cm8CntA_four_pow (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) :
 theorem cm8CntA_neg_four_pow (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) :
     (-4 : ZMod p) ^ ((p - 1) / 4) = 1 := by
   have h4 : (-4 : ZMod p) = -1 * 4 := by ring
-  rw [h4, mul_pow, cm8CntA_neg_one_pow p hp, cm8CntA_four_pow p hp, ← Int.cast_mul]
+  rw [h4, mul_pow, cm8CntA_neg_one_pow p hp, cm8CntA_four_pow p hp, ← 𝔨]
   rcases cm8CntA_chi8Z_eq_or p hp with h | h <;> rw [h] <;> norm_num
 
 /-- The number of points of `y² = x³ - d x` modulo an odd prime `p` not dividing `d`: it is
 `p + 1` if `p % 4 = 3`, and `p + 1 - 2 * A` with `A ^ 2 + B ^ 2 = p` if `p % 4 = 1`. -/
 theorem cm8CntA_card_point_gen (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) (d : ℤ)
     (hd : (d : ZMod p) ≠ 0) :
-    (p % 4 = 3 → (Nat.card ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) = p + 1) ∧
+    (p % 4 = 3 → (𝒤 ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
+      (𝒝 (ZMod p))).toAffine.Point : ℤ) = p + 1) ∧
     (p % 4 = 1 → ∃ A B : ℤ, A ^ 2 + B ^ 2 = p ∧
-      (Nat.card ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
-        (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) = p + 1 - 2 * A) := by
+      (𝒤 ((⟨0, 0, 0, -d, 0⟩ : WeierstrassCurve ℤ).map
+        (𝒝 (ZMod p))).toAffine.Point : ℤ) = p + 1 - 2 * A) := by
   have hF : ringChar (ZMod p) ≠ 2 := OMACM2.cm2C_ringChar_ne_two p hp2
   have hcard := OMACM2.cm2C_card_point_eq p hp2 d hd
   have hχ : quadraticChar (ZMod p) (-1) = ZMod.χ₄ p := by
-    rw [quadraticChar_neg_one hF, ZMod.card]
+    rw [quadraticChar_neg_one hF, 𝒷]
   constructor
   ·
     intro h3
@@ -4018,11 +4007,11 @@ theorem cm8CntA_card_point_gen (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) (d : ℤ
       rw [hχ, ZMod.χ₄_nat_one_mod_four h1]
     obtain ⟨A, B, hAB, hS⟩ :=
       OMACM2.cm2B_exists_sq_add_sq_jac hF hneg (neg_ne_zero.mpr hd)
-    rw [ZMod.card] at hAB
+    rw [𝒷] at hAB
     refine ⟨A, B, hAB, ?_⟩
     have hS' : ∑ x : ZMod p, quadraticChar (ZMod p) (x ^ 3 - (d : ZMod p) * x) = -(2 * A) := by
       rw [← hS]
-      refine Finset.sum_congr rfl (fun x _ => ?_)
+      refine 𝒞 rfl (fun x _ => ?_)
       congr 1
       ring
     rw [hcard, hS']
@@ -4070,7 +4059,7 @@ lemma cm8P2b_two_pow_dvd_of_intCast (h2 : IsLocalRing.maximalIdeal R = Ideal.spa
       have hodd : Odd n := Int.not_even_iff_odd.mp (fun he => hn (even_iff_two_dvd.mp he))
       obtain ⟨t, rfl⟩ := hodd
       have h2d : (2 : R) ∣ ((2 * t + 1 : ℤ) : R) :=
-        (dvd_pow_self 2 (Nat.succ_ne_zero k)).trans h
+        (dvd_pow_self 2 (𝓍 k)).trans h
       have h1 : (2 : R) ∣ 1 := by
         have e : (1 : R) = ((2 * t + 1 : ℤ) : R) - 2 * (t : R) := by
           push_cast
@@ -4096,8 +4085,8 @@ lemma cm8P2b_two_pow_dvd_of_intCast (h2 : IsLocalRing.maximalIdeal R = Ideal.spa
 lemma cm8P2b_two_pow_dvd_intCast_iff (h2 : IsLocalRing.maximalIdeal R = Ideal.span {(2 : R)})
     (k : ℕ) (n : ℤ) : (2 : R) ^ k ∣ (n : R) ↔ (2 : ℤ) ^ k ∣ n := by
   refine ⟨cm8P2b_two_pow_dvd_of_intCast h2 k n, fun h => ?_⟩
-  have h' := Int.cast_dvd_cast (α := R) ((2 : ℤ) ^ k) n h
-  rwa [Int.cast_pow, Int.cast_ofNat] at h'
+  have h' := 𝓔 (α := R) ((2 : ℤ) ^ k) n h
+  rwa [𝓲, 𝓐] at h'
 
 /-- Over a discrete valuation ring with uniformizer `2`, a variable change between two integral
   Weierstrass equations whose parameter `u` has valuation smaller than `1` divides the
@@ -4198,12 +4187,12 @@ theorem not_dvd_two_pow {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) {d : ℤ} (k : 
     rcases h with h | h
     · rw [h] at hd; simpa using hd
     · rw [h] at hd; simpa using (dvd_neg.mp hd)
-  exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp
-    (hp.dvd_of_dvd_pow (Int.natCast_dvd_natCast.mp h')))
+  exact hp2 ((𝒡 hp 𝒱).mp
+    (hp.dvd_of_dvd_pow (𝒯.mp h')))
 
 /-- The trace of Frobenius of `y² = x³ - 4x` at an odd prime. -/
 theorem trace_W4 (p : ℕ) [hp : Fact p.Prime] (hp2 : p ≠ 2) :
-    (p : ℤ) + 1 - (Nat.card (OMACM.W4.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) =
+    (p : ℤ) + 1 - (𝒤 (OMACM.W4.map (𝒝 (ZMod p))).toAffine.Point : ℤ) =
       OMACM.cmCoeff p := by
   haveI := OMACM.isElliptic_E4
   have hb := (OMAAE.bridge OMACM.E4 OMACM.W4 1 (by rw [one_smul, OMACM.W4_map_eq]) p hp.out
@@ -4240,9 +4229,9 @@ lemma tw4A1_pow_dvd_of_pow_dvd_cube {R : Type*} [CommRing R] [IsDomain R] {π : 
 lemma tw4A1_dvd_of_intCast {R : Type*} [CommRing R] {p : ℕ} (hp : p.Prime)
     (hπ : ¬ IsUnit ((p : ℕ) : R)) (n : ℤ) (h : ((p : ℕ) : R) ∣ (n : R)) : (p : ℤ) ∣ n := by
   by_contra hn
-  obtain ⟨x, y, hxy⟩ := (Nat.prime_iff_prime_int.mp hp).coprime_iff_not_dvd.mpr hn
+  obtain ⟨x, y, hxy⟩ := (𝒶.mp hp).coprime_iff_not_dvd.mpr hn
   refine hπ (isUnit_of_dvd_one ?_)
-  have e := congrArg (Int.cast : ℤ → R) hxy
+  have e := congrArg (𝔡 : ℤ → R) hxy
   push_cast at e
   rw [← e]
   exact dvd_add (dvd_mul_left _ _) (dvd_mul_of_dvd_right h _)
@@ -4352,7 +4341,7 @@ lemma tw4A1_pow_dvd_of_intCast {p : ℕ} (hp : p.Prime)
   | succ k ih =>
     obtain ⟨m, rfl⟩ : (p : ℤ) ∣ n :=
       tw4A1_dvd_of_intCast hp (tw4A1_not_isUnit hπ) n
-        ((dvd_pow_self _ (Nat.succ_ne_zero k)).trans h)
+        ((dvd_pow_self _ (𝓍 k)).trans h)
     obtain ⟨d, hd⟩ := h
     have hm : ((p : ℕ) : R) ^ k ∣ (m : R) := by
       refine ⟨d, mul_left_cancel₀ (tw4A1_ne_zero hπ) ?_⟩
@@ -4373,7 +4362,7 @@ namespace OMATW
 
 /-- An integer that is not divisible by `p` is nonzero in `ZMod p`. -/
 theorem tw4A2_intCast_ne_zero {p : ℕ} {d : ℤ} (h : ¬ (p : ℤ) ∣ d) : ((d : ℤ) : ZMod p) ≠ 0 :=
-  fun h0 ↦ h ((ZMod.intCast_zmod_eq_zero_iff_dvd d p).mp h0)
+  fun h0 ↦ h ((𝒥 d p).mp h0)
 
 /-- The discriminant of `y² = x³ + a x`. -/
 theorem tw4A2_Δ (a : ℤ) : (⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).Δ = -64 * a ^ 3 := by
@@ -4382,14 +4371,14 @@ theorem tw4A2_Δ (a : ℤ) : (⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).Δ = -
   ring
 
 /-- The integral model over the rationals: the curve literals differ by a cast. -/
-theorem tw4A2_map_eq (a : ℤ) : (⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).map (Int.castRingHom ℚ) =
+theorem tw4A2_map_eq (a : ℤ) : (⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).map (𝒝 ℚ) =
     (⟨0, 0, 0, (a : ℚ), 0⟩ : WeierstrassCurve ℚ) := by
   ext
-  · exact map_zero (Int.castRingHom ℚ)
-  · exact map_zero (Int.castRingHom ℚ)
-  · exact map_zero (Int.castRingHom ℚ)
-  · exact eq_intCast (Int.castRingHom ℚ) a
-  · exact map_zero (Int.castRingHom ℚ)
+  · exact map_zero (𝒝 ℚ)
+  · exact map_zero (𝒝 ℚ)
+  · exact map_zero (𝒝 ℚ)
+  · exact eq_intCast (𝒝 ℚ) a
+  · exact map_zero (𝒝 ℚ)
 
 /-- The curve `y² = x³ + a x` is elliptic for `a ≠ 0`. -/
 theorem tw4A2_isElliptic (a : ℤ) (ha : a ≠ 0) :
@@ -4462,7 +4451,7 @@ lemma leadH_sum_im {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ) (
     (leadH_Sum ψ n).im = 0 := by
   rw [leadH_Sum, cm2E_im_sum]
   have h : ∑ α ∈ cm2E_Set n, (ψ (star α)).im = ∑ α ∈ cm2E_Set n, (ψ α).im := by
-    refine Finset.sum_nbij' (fun α => star α) (fun α => star α) ?_ ?_ ?_ ?_ ?_
+    refine 𝔾 (fun α => star α) (fun α => star α) ?_ ?_ ?_ ?_ ?_
     · intro a ha
       exact cm2E_star_mem ha
     · intro a ha
@@ -4474,20 +4463,20 @@ lemma leadH_sum_im {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ) (
     · intro a _
       rfl
   have h2 : ∑ α ∈ cm2E_Set n, (ψ (star α)).im = -∑ α ∈ cm2E_Set n, (ψ α).im := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun α hα => ?_
+    rw [← 𝓜]
+    refine 𝒞 rfl fun α hα => ?_
     rw [hψ.star α (cm2E_mem_set.mp hα).2.1 (cm2E_mem_set.mp hα).2.2, Zsqrtd.im_star]
   omega
 
 /-- The sum vanishes unless `n` is `1` modulo `4`. -/
 lemma leadH_sum_eq_zero (ψ : GaussianInt → GaussianInt) {n : ℕ} (h : n % 4 ≠ 1) :
     leadH_Sum ψ n = 0 := by
-  rw [leadH_Sum, cm2E_set_eq_empty h, Finset.sum_empty]
+  rw [leadH_Sum, cm2E_set_eq_empty h, 𝓅]
 
 /-- The sum over the elements of norm `1` is `1`. -/
 lemma leadH_sum_one {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ) :
     leadH_Sum ψ 1 = 1 := by
-  rw [leadH_Sum, cm2E_set_one, Finset.sum_singleton, hψ.one]
+  rw [leadH_Sum, cm2E_set_one, 𝓥, hψ.one]
 
 /-- The sums are multiplicative for coprime arguments. -/
 lemma leadH_sum_mul {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ) {m n : ℕ}
@@ -4495,23 +4484,23 @@ lemma leadH_sum_mul {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ) 
   have himg : cm2E_Set (m * n) = (cm2E_Set m ×ˢ cm2E_Set n).image
       (fun q : GaussianInt × GaussianInt => q.1 * q.2) := by
     ext α
-    simp only [Finset.mem_image, Finset.mem_product, Prod.exists]
+    simp only [𝒪, 𝒿, Prod.exists]
     constructor
     · intro hα
       obtain ⟨β, hβ, γ, hγ, e⟩ := cm2E_exists_factor h hα
       exact ⟨β, γ, ⟨hβ, hγ⟩, e⟩
     · rintro ⟨β, γ, ⟨hβ, hγ⟩, rfl⟩
       exact cm2E_mul_mem hβ hγ
-  have hinj : Set.InjOn (fun q : GaussianInt × GaussianInt => q.1 * q.2)
+  have hinj : 𝓴 (fun q : GaussianInt × GaussianInt => q.1 * q.2)
       ((cm2E_Set m ×ˢ cm2E_Set n : Finset (GaussianInt × GaussianInt)) :
         Set (GaussianInt × GaussianInt)) := by
     rintro ⟨β, γ⟩ hq ⟨β', γ'⟩ hq' he
-    rw [Finset.mem_coe, Finset.mem_product] at hq hq'
+    rw [𝔙, 𝒿] at hq hq'
     obtain ⟨e1, e2⟩ := cm2E_factor_unique h hq.1 hq'.1 hq.2 hq'.2 he
     exact Prod.ext e1 e2
   unfold leadH_Sum
-  rw [himg, Finset.sum_image hinj, Finset.sum_product, Finset.sum_mul_sum]
-  exact Finset.sum_congr rfl fun β hβ => Finset.sum_congr rfl fun γ hγ =>
+  rw [himg, 𝓄 hinj, 𝔌, 𝓪]
+  exact 𝒞 rfl fun β hβ => 𝒞 rfl fun γ hγ =>
     leadH_psi_mul_mem hψ hβ hγ
 
 /-- For a prime `p = 3 mod 4` the elements of norm `p ^ (j + 2)` are `-p` times those of norm
@@ -4525,7 +4514,7 @@ lemma leadH_sum_three {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ
   have hpp : -(p : GaussianInt) ∈ cm2E_Set (p * p) := by
     rw [cm2E_mem_set]
     refine ⟨?_, ?_, ?_⟩
-    · rw [Zsqrtd.norm_neg, Zsqrtd.norm_natCast, Nat.cast_mul]
+    · rw [Zsqrtd.norm_neg, Zsqrtd.norm_natCast, 𝒻]
     · rw [Zsqrtd.re_neg, Zsqrtd.re_natCast]
       omega
     · rw [Zsqrtd.im_neg, Zsqrtd.im_natCast]
@@ -4534,7 +4523,7 @@ lemma leadH_sum_three {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ
   have himg : cm2E_Set (p ^ (j + 2)) =
       (cm2E_Set (p ^ j)).image (fun β => -(p : GaussianInt) * β) := by
     ext α
-    rw [Finset.mem_image]
+    rw [𝒪]
     constructor
     · intro hα
       have hα' := cm2E_mem_set.mp hα
@@ -4545,7 +4534,7 @@ lemma leadH_sum_three {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ
       have hdvd' : (p : GaussianInt) ∣ α := by
         rcases hprime.dvd_or_dvd hdvd with hd | hd
         · exact hd
-        · have e : ((p : ℤ) : GaussianInt) = (p : GaussianInt) := Int.cast_natCast p
+        · have e : ((p : ℤ) : GaussianInt) = (p : GaussianInt) := 𝒴 p
           rw [← e, Zsqrtd.intCast_dvd] at hd ⊢
           rw [Zsqrtd.re_star, Zsqrtd.im_star, dvd_neg] at hd
           exact hd
@@ -4557,13 +4546,13 @@ lemma leadH_sum_three {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ
     · rintro ⟨β, hβ, rfl⟩
       rw [hpow]
       exact cm2E_mul_mem hpp hβ
-  have hinj : Set.InjOn (fun β => -(p : GaussianInt) * β)
+  have hinj : 𝓴 (fun β => -(p : GaussianInt) * β)
       (cm2E_Set (p ^ j) : Set GaussianInt) := by
     intro x _ y _ hxy
-    exact mul_left_cancel₀ (neg_ne_zero.mpr (Nat.cast_ne_zero.mpr hp.ne_zero)) hxy
+    exact mul_left_cancel₀ (neg_ne_zero.mpr (𝔟.mpr hp.ne_zero)) hxy
   unfold leadH_Sum
-  rw [himg, Finset.sum_image hinj, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun β hβ => ?_
+  rw [himg, 𝓄 hinj, 𝒦]
+  refine 𝒞 rfl fun β hβ => ?_
   rw [leadH_psi_mul_mem hψ hpp hβ]
 
 /-- The formula for the sums at the powers of a prime that is the norm of an element `w` of the
@@ -4574,17 +4563,17 @@ lemma leadH_sum_succ {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ)
   have hs : star w ∈ cm2E_Set p := cm2E_star_mem hw
   have hsprime : Prime (star w) := cm2E_prime_of_norm hp (cm2E_mem_set.mp hs).1
   have hnotin : w ^ (k + 1) ∉ (cm2E_Set (p ^ k)).image (fun β => star w * β) := by
-    rw [Finset.mem_image]
+    rw [𝒪]
     rintro ⟨β, -, hβ⟩
     exact cm2E_not_star_dvd hp hw (hsprime.dvd_of_dvd_pow ⟨β, hβ.symm⟩)
-  have hinj : Set.InjOn (fun β => star w * β) (cm2E_Set (p ^ k) : Set GaussianInt) := by
+  have hinj : 𝓴 (fun β => star w * β) (cm2E_Set (p ^ k) : Set GaussianInt) := by
     intro x _ y _ hxy
     exact mul_left_cancel₀ hsprime.ne_zero hxy
   unfold leadH_Sum
-  rw [cm2E_set_succ hp hw k, Finset.sum_insert hnotin, Finset.sum_image hinj, Finset.mul_sum,
+  rw [cm2E_set_succ hp hw k, 𝓁 hnotin, 𝓄 hinj, 𝒦,
     leadH_psi_pow hψ hw]
   congr 1
-  refine Finset.sum_congr rfl fun β hβ => ?_
+  refine 𝒞 rfl fun β hβ => ?_
   rw [leadH_psi_mul_mem hψ hs hβ, hψ.star w (cm2E_mem_set.mp hw).2.1 (cm2E_mem_set.mp hw).2.2]
 
 /-- The sum for a prime `p` is the trace of the twist of any element of the sets of norm `p`. -/
@@ -4612,7 +4601,7 @@ lemma leadH_sum_rec {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ) 
 lemma leadH_sum_pow_eq_zero {ψ : GaussianInt → GaussianInt} (hψ : leadH_IsTwist ψ) {p : ℕ}
     (hp : p.Prime) {w : GaussianInt} (hw : w ∈ cm2E_Set p) (h0 : ψ w = 0) (k : ℕ) :
     leadH_Sum ψ (p ^ (k + 1)) = 0 := by
-  rw [leadH_sum_succ hψ hp hw k, h0, star_zero, zero_mul, add_zero, zero_pow (Nat.succ_ne_zero k)]
+  rw [leadH_sum_succ hψ hp hw k, h0, star_zero, zero_mul, add_zero, zero_pow (𝓍 k)]
 
 /-- The pair `(A, B)` as an element of the set of norm `A ^ 2 + B ^ 2`. -/
 lemma leadH_mk_mem {p : ℕ} {A B : ℤ} (hA : A % 4 = 1) (hB : B % 2 = 0)
@@ -4714,7 +4703,7 @@ lemma leadH_coeff_prime_pow_of_dvd {a : ℤ} {ε : GaussianInt → GaussianInt} 
       rw [(hε.inert p hp h3).1 hpa, zero_mul]
     have hall : ∀ k : ℕ, leadH_Sum (leadH_psi ε) (p ^ (k + 1)) = 0 := by
       intro k
-      induction k using Nat.twoStepInduction with
+      induction k using 𝔑 with
       | zero =>
         rw [zero_add, pow_one]
         exact leadH_sum_eq_zero _ (by omega)
@@ -4748,7 +4737,7 @@ lemma leadH_coeff_prime_pow {a : ℤ} {ε : GaussianInt → GaussianInt} (hε : 
     have hu := ((hε.split p hp h1 A B hA hB hAB).2 hpa).1
     have hnorm : (⟨A, B⟩ : GaussianInt) * star (⟨A, B⟩ : GaussianInt) = (p : GaussianInt) := by
       rw [← Zsqrtd.norm_eq_mul_conj, (cm2E_mem_set.mp hw).1]
-      exact Int.cast_natCast p
+      exact 𝒴 p
     have h3 : leadH_psi ε ⟨A, B⟩ * star (leadH_psi ε ⟨A, B⟩) = (p : GaussianInt) := by
       unfold leadH_psi
       rw [star_mul']
@@ -4777,25 +4766,25 @@ theorem leadH_trace_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) (a : ℤ)
     (ha : (a : ZMod p) ≠ 0) (A B : ℤ) (hA : A % 4 = 1) (hB : B % 2 = 0)
     (hAB : A ^ 2 + B ^ 2 = p) (x y : ℤ) (hxy : x ^ 2 + y ^ 2 = 1)
     (hres : ((x * A + y * B : ℤ) : ZMod p) * (a : ZMod p) ^ ((p - 1) / 4) = (A : ZMod p)) :
-    (p : ℤ) + 1 - (Nat.card ((⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) = 2 * (x * A - y * B) := by
+    (p : ℤ) + 1 - (𝒤 ((⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).map
+      (𝒝 (ZMod p))).toAffine.Point : ℤ) = 2 * (x * A - y * B) := by
   have hp2 : p ≠ 2 := by omega
   have h2 : (2 : ZMod p) ≠ 0 := cm2K_two_ne_zero p hp
   have hp5 : 5 ≤ p := cm2K_five_le p hp
   have hd : (((-a : ℤ) : ℤ) : ZMod p) ≠ 0 := by
-    rw [Int.cast_neg]
+    rw [𝒳]
     exact neg_ne_zero.mpr ha
   obtain ⟨A', B', hAB', hN⟩ := (OMACM8.cm8CntA_card_point_gen p hp2 (-a) hd).2 hp
   rw [neg_neg] at hN
   have ht := cm2C_trace_eq p hp (-a) hd
-  rw [neg_neg, Int.cast_neg, neg_neg] at ht
-  have e1 : (p : ℤ) + 1 - (Nat.card ((⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) = 2 * A' := by
+  rw [neg_neg, 𝒳, neg_neg] at ht
+  have e1 : (p : ℤ) + 1 - (𝒤 ((⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).map
+      (𝒝 (ZMod p))).toAffine.Point : ℤ) = 2 * A' := by
     rw [hN]
     ring
   rw [e1] at ht ⊢
   have ht4 := cm2C_trace_W4 p hp
-  have e4 : (p : ℤ) + 1 - (Nat.card (W4.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) =
+  have e4 : (p : ℤ) + 1 - (𝒤 (W4.map (𝒝 (ZMod p))).toAffine.Point : ℤ) =
       2 * A := by
     have h4 := OMACM8.trace_W4 p hp2
     rw [OMACM.cmCoeff_prime_one (Fact.out : p.Prime) hp A B hA hB hAB] at h4
@@ -4829,8 +4818,8 @@ theorem leadH_trace_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) (a : ℤ)
 /-- The coefficient at an odd prime not dividing `a` is the trace of Frobenius. -/
 lemma leadH_coeff_prime {a : ℤ} {ε : GaussianInt → GaussianInt} (hε : leadH_Good a ε)
     (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) (hpa : ¬ (p : ℤ) ∣ a) :
-    (p : ℤ) + 1 - (Nat.card ((⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).map
-      (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) = leadH_coeff ε p := by
+    (p : ℤ) + 1 - (𝒤 ((⟨0, 0, 0, a, 0⟩ : WeierstrassCurve ℤ).map
+      (𝒝 (ZMod p))).toAffine.Point : ℤ) = leadH_coeff ε p := by
   have hp : p.Prime := Fact.out
   have ha : (a : ZMod p) ≠ 0 := OMATW.tw4A2_intCast_ne_zero hpa
   rcases OMACM8.cm8CntA_mod_four p hp2 with h1 | h3
@@ -4843,7 +4832,7 @@ lemma leadH_coeff_prime {a : ℤ} {ε : GaussianInt → GaussianInt} (hε : lead
     rw [leadH_coeff_prime_one hε hp hA hB hAB]
     exact leadH_trace_eq p h1 a ha A B hA hB hAB _ _ hxy hres
   · have hd : (((-a : ℤ) : ℤ) : ZMod p) ≠ 0 := by
-      rw [Int.cast_neg]
+      rw [𝒳]
       exact neg_ne_zero.mpr ha
     have hN := (OMACM8.cm8CntA_card_point_gen p hp2 (-a) hd).1 h3
     rw [neg_neg] at hN
@@ -4853,7 +4842,7 @@ lemma leadH_coeff_prime {a : ℤ} {ε : GaussianInt → GaussianInt} (hε : lead
 /-- A prime does not divide `1`. -/
 lemma leadH_not_dvd_one {p : ℕ} (hp : p.Prime) : ¬ (p : ℤ) ∣ 1 := by
   intro h
-  have h1 : p ∣ 1 := Int.natCast_dvd_natCast.mp (by exact_mod_cast h)
+  have h1 : p ∣ 1 := 𝒯.mp (by exact_mod_cast h)
   exact hp.one_lt.ne' (Nat.dvd_one.mp h1)
 
 /-- The trivial character is the quartic Hecke character of `1`. -/
@@ -4879,7 +4868,7 @@ theorem leadH_good_mul {a b : ℤ} {ε₁ ε₂ : GaussianInt → GaussianInt} (
     rw [h₁.conj α ha hb, h₂.conj α ha hb, star_mul']
   · obtain ⟨M₁, hM₁, hp₁⟩ := h₁.periodic
     obtain ⟨M₂, hM₂, hp₂⟩ := h₂.periodic
-    refine ⟨M₁ * M₂, Nat.mul_pos hM₁ hM₂, fun u v k ↦ ?_⟩
+    refine ⟨M₁ * M₂, 𝓶 hM₁ hM₂, fun u v k ↦ ?_⟩
     have e1 : ((M₁ * M₂ : ℕ) : ℤ) * k = (M₁ : ℤ) * (M₂ * k) := by
       push_cast
       ring
@@ -4894,7 +4883,7 @@ theorem leadH_good_mul {a b : ℤ} {ε₁ ε₂ : GaussianInt → GaussianInt} (
         ε₁ ⟨u, v⟩ * ε₂ ⟨u, v⟩
       rw [e1, (hp₁ u v _).2, ← e1, e2, (hp₂ u v _).2]
   · intro p hp h3
-    have hpZ : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
+    have hpZ : Prime (p : ℤ) := 𝒶.mp hp
     constructor
     · intro hdvd
       show ε₁ (-(p : GaussianInt)) * ε₂ (-(p : GaussianInt)) = 0
@@ -4906,7 +4895,7 @@ theorem leadH_good_mul {a b : ℤ} {ε₁ ε₂ : GaussianInt → GaussianInt} (
       rw [(h₁.inert p hp h3).2 (fun h ↦ hdvd (Dvd.dvd.mul_right h b)),
         (h₂.inert p hp h3).2 (fun h ↦ hdvd (Dvd.dvd.mul_left h a)), one_mul]
   · intro p hp h1 A B hA hB hAB
-    have hpZ : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
+    have hpZ : Prime (p : ℤ) := 𝒶.mp hp
     constructor
     · intro hdvd
       show ε₁ ⟨A, B⟩ * ε₂ ⟨A, B⟩ = 0
@@ -4981,7 +4970,7 @@ theorem leadH_good_neg_one : leadH_Good (-1) leadH_epsNegOne := by
     refine ⟨fun h ↦ absurd (dvd_neg.mp h) (leadH_not_dvd_one hp), fun _ ↦ ?_⟩
     haveI : Fact p.Prime := ⟨hp⟩
     have hpow : ((-1 : ℤ) : ZMod p) ^ ((p - 1) / 4) = ((OMATW.tw4REP_chi B : ℤ) : ZMod p) := by
-      rw [Int.cast_neg, Int.cast_one, OMACM8.cm8CntA_neg_one_pow p h1,
+      rw [𝒳, 𝒲, OMACM8.cm8CntA_neg_one_pow p h1,
         OMATW.tw4REP_chi8Z hAB hA hB]
     rw [hpow]
     unfold leadH_epsNegOne OMATW.tw4REP_chi
@@ -5001,8 +4990,8 @@ def leadH_epsTwo (α : GaussianInt) : GaussianInt := cm2E_unit (-α.im)
 theorem leadH_good_two : leadH_Good 2 leadH_epsTwo := by
   have hnd : ∀ p : ℕ, p.Prime → p % 4 = 1 ∨ p % 4 = 3 → ¬ (p : ℤ) ∣ 2 := by
     intro p hp hp4 h
-    have h1 : p ∣ 2 := Int.natCast_dvd_natCast.mp (by exact_mod_cast h)
-    have h2 := Nat.le_of_dvd (by norm_num) h1
+    have h1 : p ∣ 2 := 𝒯.mp (by exact_mod_cast h)
+    have h2 := 𝓬 (by norm_num) h1
     have h3 := hp.two_le
     omega
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -5041,7 +5030,7 @@ theorem leadH_good_two : leadH_Good 2 leadH_epsTwo := by
     have hA0 : (A : ZMod p) ≠ 0 := cm2K_intCast_ne_zero hp5 hswap (by omega)
     have hABp : (A : ZMod p) ^ 2 + (B : ZMod p) ^ 2 = 0 := cm2K_sq_add_sq_eq_zero hAB
     obtain ⟨t0, t4, t2, t6⟩ := two_pow_quarter p A B hA hB hAB
-    have hc : ((2 : ℤ) : ZMod p) = 2 := Int.cast_ofNat 2
+    have hc : ((2 : ℤ) : ZMod p) = 2 := 𝓐 2
     rw [hc]
     show ((((cm2E_unit (-B)).re * A + (cm2E_unit (-B)).im * B : ℤ) : ZMod p)) *
       (2 : ZMod p) ^ ((p - 1) / 4) = (A : ZMod p)
@@ -5262,7 +5251,7 @@ lemma leadH_isRoot_pow (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) {f : ZMod p} (h
     rw [← pow_mul]
     have e : (p - 1) / 4 * 4 = p - 1 := by omega
     rw [e]
-    exact ZMod.pow_card_sub_one_eq_one hx
+    exact 𝓷 hx
 
 /-- The quartic residue character modulo the Gaussian prime attached to a square root `f` of
 `-1` in `ZMod p`. -/
@@ -5311,7 +5300,7 @@ lemma leadH_chi_mul_star {x : ZMod p} (hx : x ≠ 0) :
   have hp5 : 5 ≤ p := cm2K_five_le p hp
   have e : (p - 1) / 4 * 4 = p - 1 := by omega
   rw [e]
-  exact ZMod.pow_card_sub_one_eq_one hx
+  exact 𝓷 hx
 
 /-- The fourth power of a value of the character at a nonzero element is `1`. -/
 lemma leadH_chi_pow_four_apply {x : ZMod p} (hx : x ≠ 0) :
@@ -5336,15 +5325,15 @@ lemma leadH_chi_sq_ne_one : leadH_chi p hp f hf ^ 2 ≠ 1 := by
   intro h
   have h2 : (2 : ZMod p) ≠ 0 := cm2K_two_ne_zero p hp
   have hF : ringChar (ZMod p) ≠ 2 := by
-    rw [ZMod.ringChar_zmod_n]
+    rw [𝓆]
     omega
   obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare hF
   have ha0 : a ≠ 0 := by
     rintro rfl
     exact ha ⟨0, by ring⟩
   have h1 : a ^ (p / 2) = -1 := by
-    rcases ZMod.pow_div_two_eq_neg_one_or_one p ha0 with h1 | h1
-    · exact absurd ((ZMod.euler_criterion p ha0).mpr h1) ha
+    rcases 𝓭 p ha0 with h1 | h1
+    · exact absurd ((𝓩 p ha0).mpr h1) ha
     · exact h1
   have h3 : (leadH_chi p hp f hf ^ 2) a = 1 := by
     rw [h]
@@ -5362,15 +5351,15 @@ lemma leadH_chi_exists_sq_eq_neg_one :
     ∃ a : ZMod p, a ≠ 0 ∧ leadH_chi p hp f hf a ^ 2 = -1 := by
   have h2 : (2 : ZMod p) ≠ 0 := cm2K_two_ne_zero p hp
   have hF : ringChar (ZMod p) ≠ 2 := by
-    rw [ZMod.ringChar_zmod_n]
+    rw [𝓆]
     omega
   obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare hF
   have ha0 : a ≠ 0 := by
     rintro rfl
     exact ha ⟨0, by ring⟩
   have h1 : a ^ (p / 2) = -1 := by
-    rcases ZMod.pow_div_two_eq_neg_one_or_one p ha0 with h1 | h1
-    · exact absurd ((ZMod.euler_criterion p ha0).mpr h1) ha
+    rcases 𝓭 p ha0 with h1 | h1
+    · exact absurd ((𝓩 p ha0).mpr h1) ha
     · exact h1
   refine ⟨a, ha0, ?_⟩
   have h4 : leadH_hom f hf (leadH_chi p hp f hf a ^ 2) = -1 := by
@@ -5409,18 +5398,18 @@ end chi
 lemma leadH_sum_pow_mul_pow (p : ℕ) [Fact p.Prime] (e : ℕ) (he : 2 * e < p - 1) :
     ∑ x : ZMod p, x ^ e * (1 - x) ^ e = 0 := by
   have h1 : ∀ x : ZMod p, x ^ e * (1 - x) ^ e =
-      ∑ m ∈ Finset.range (e + 1), ((-1) ^ m * (e.choose m : ZMod p)) * x ^ (e + m) := by
+      ∑ m ∈ 𝓚 (e + 1), ((-1) ^ m * (e.choose m : ZMod p)) * x ^ (e + m) := by
     intro x
     have e1 : (1 - x) = (-x + 1) := by ring
-    rw [e1, add_pow, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun m _ ↦ ?_
+    rw [e1, add_pow, 𝒦]
+    refine 𝒞 rfl fun m _ ↦ ?_
     rw [one_pow, neg_pow, pow_add]
     ring
-  rw [Finset.sum_congr rfl (fun x _ ↦ h1 x), Finset.sum_comm]
-  refine Finset.sum_eq_zero fun m hm ↦ ?_
-  have hm' := Finset.mem_range.mp hm
-  rw [← Finset.mul_sum, FiniteField.sum_pow_lt_card_sub_one (ZMod p) (e + m) (by
-    rw [ZMod.card]
+  rw [𝒞 rfl (fun x _ ↦ h1 x), 𝓇]
+  refine 𝕀 fun m hm ↦ ?_
+  have hm' := 𝒼.mp hm
+  rw [← 𝒦, FiniteField.sum_pow_lt_card_sub_one (ZMod p) (e + m) (by
+    rw [𝒷]
     omega), mul_zero]
 
 /-- `i` is a primitive fourth root of unity in the Gaussian integers. -/
@@ -5448,7 +5437,7 @@ lemma leadH_jacobiSum_inv :
   rw [leadH_chi_inv]
   unfold jacobiSum
   rw [star_sum]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  refine 𝒞 rfl fun x _ ↦ ?_
   rw [MulChar.pow_apply' _ (by norm_num), MulChar.pow_apply' _ (by norm_num),
     leadH_chi_pow_three_apply, leadH_chi_pow_three_apply, star_mul']
 
@@ -5456,10 +5445,10 @@ lemma leadH_jacobiSum_inv :
 lemma leadH_jacobiSum_mul_star :
     jacobiSum (leadH_chi p hp f hf) (leadH_chi p hp f hf) *
       star (jacobiSum (leadH_chi p hp f hf) (leadH_chi p hp f hf)) = (p : GaussianInt) := by
-  have hinj : Function.Injective GaussianInt.toComplex := fun x y h ↦
+  have hinj : 𝔶 GaussianInt.toComplex := fun x y h ↦
     GaussianInt.toComplex_inj.mp h
   have hchar : ringChar ℂ ≠ ringChar (ZMod p) := by
-    rw [ZMod.ringChar_zmod_n, ringChar.eq_zero]
+    rw [𝓆, ringChar.eq_zero]
     exact (Fact.out : p.Prime).ne_zero.symm
   have h1 : (leadH_chi p hp f hf).ringHomComp GaussianInt.toComplex ≠ 1 :=
     (MulChar.ringHomComp_ne_one_iff hinj).mpr (leadH_chi_ne_one p hp f hf)
@@ -5468,7 +5457,7 @@ lemma leadH_jacobiSum_mul_star :
     rw [← MulChar.ringHomComp_mul, ← pow_two]
     exact (MulChar.ringHomComp_ne_one_iff hinj).mpr (leadH_chi_sq_ne_one p hp f hf)
   have h3 := jacobiSum_mul_jacobiSum_inv hchar h1 h1 h2
-  rw [MulChar.ringHomComp_inv, jacobiSum_ringHomComp, jacobiSum_ringHomComp, ZMod.card,
+  rw [MulChar.ringHomComp_inv, jacobiSum_ringHomComp, jacobiSum_ringHomComp, 𝒷,
     ← map_mul, leadH_jacobiSum_inv] at h3
   apply hinj
   rw [h3, map_natCast]
@@ -5480,7 +5469,7 @@ lemma leadH_jacobiSum_parity :
   have hp5 : 5 ≤ p := cm2K_five_le p hp
   obtain ⟨z, -, hz⟩ := exists_jacobiSum_eq_neg_one_add (n := 4) (by norm_num)
     (leadH_chi_pow_four p hp f hf) (leadH_chi_pow_four p hp f hf)
-    (by rw [ZMod.card]; omega) leadH_isPrimitiveRoot_I
+    (by rw [𝒷]; omega) leadH_isPrimitiveRoot_I
   have e : ((⟨0, 1⟩ : GaussianInt) - 1) ^ 2 = ⟨0, -2⟩ := by decide
   rw [hz, e]
   simp only [Zsqrtd.re_add, Zsqrtd.im_add, Zsqrtd.re_mul, Zsqrtd.im_mul, Zsqrtd.re_neg,
@@ -5509,7 +5498,7 @@ lemma leadH_dvd_of_hom_eq_zero (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) {A B : 
     apply mul_left_cancel₀ hA0
     linear_combination (-(B : ZMod p)) * (A : ZMod p) * hz + (z.im : ZMod p) * hABp +
       (z.im : ZMod p) * (B : ZMod p) * hfA
-  rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h1 h2
+  rw [𝒥] at h1 h2
   obtain ⟨c, hc⟩ := h1
   obtain ⟨d, hd⟩ := h2
   have hπ0 : star (⟨A, B⟩ : GaussianInt) ≠ 0 := by
@@ -5543,7 +5532,7 @@ theorem leadH_jacobiSum (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) {A B : ℤ} (h
     constructor
     · linear_combination hAB
     · ring
-  have hp0 : (p : GaussianInt) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  have hp0 : (p : GaussianInt) ≠ 0 := 𝔟.mpr (Fact.out : p.Prime).ne_zero
   have hw1 : w * star w = 1 := by
     apply mul_left_cancel₀ hp0
     rw [hw, star_mul'] at hnorm
@@ -5574,13 +5563,13 @@ variable {p q : ℕ} [Fact p.Prime] [Fact q.Prime] {K : Type*} [Field K] [CharP 
 lemma leadH_natCast_ne_zero (hpq : p ≠ q) : ((p : ℕ) : K) ≠ 0 := by
   intro h
   rw [CharP.cast_eq_zero_iff K q p] at h
-  exact hpq ((Nat.prime_dvd_prime_iff_eq (Fact.out : q.Prime) (Fact.out : p.Prime)).mp h).symm
+  exact hpq ((𝒡 (Fact.out : q.Prime) (Fact.out : p.Prime)).mp h).symm
 
 /-- The prime `q` is a unit in `ZMod p`. -/
 lemma leadH_isUnit_natCast (hpq : p ≠ q) : IsUnit ((q : ℕ) : ZMod p) := by
-  rw [ZMod.isUnit_prime_iff_not_dvd (Fact.out : q.Prime)]
+  rw [𝕌 (Fact.out : q.Prime)]
   intro h
-  exact hpq ((Nat.prime_dvd_prime_iff_eq (Fact.out : q.Prime) (Fact.out : p.Prime)).mp h).symm
+  exact hpq ((𝒡 (Fact.out : q.Prime) (Fact.out : p.Prime)).mp h).symm
 
 /-- The fourth power of a quartic Gauss sum. -/
 theorem leadH_gaussSum_pow_four (χ : MulChar (ZMod p) K) (hχ4 : χ ^ 4 = 1) (hχ2 : χ ^ 2 ≠ 1)
@@ -5593,7 +5582,7 @@ theorem leadH_gaussSum_pow_four (χ : MulChar (ZMod p) K) (hχ4 : χ ^ 4 = 1) (h
   have h2 := gaussSum_sq hχ2 hq hψ
   have h3 : (χ ^ 2) (-1) = 1 := by
     rw [MulChar.pow_apply' _ two_ne_zero, ← map_pow, neg_one_sq, MulChar.map_one]
-  rw [h3, one_mul, ZMod.card] at h2
+  rw [h3, one_mul, 𝒷] at h2
   have h1' : gaussSum (χ ^ 2) ψ * jacobiSum χ χ = gaussSum χ ψ * gaussSum χ ψ := by
     rw [pow_two]
     exact h1
@@ -5624,7 +5613,7 @@ theorem leadH_gauss_one (hpq : p ≠ q) (hq : q % 4 = 1) (χ : MulChar (ZMod p) 
   have hfrob := leadH_gaussSum_frob hpq χ ψ
   rw [hχq] at hfrob
   have hg0 : gaussSum χ ψ ≠ 0 := gaussSum_ne_zero_of_nontrivial (by
-    rw [ZMod.card]
+    rw [𝒷]
     exact leadH_natCast_ne_zero hpq) hχ1 hψ
   rw [← leadH_gaussSum_pow_four χ hχ4 hχ2 ψ hψ, ← pow_mul]
   have e : 4 * ((q - 1) / 4) = q - 1 := by omega
@@ -5656,7 +5645,7 @@ theorem leadH_gauss_three (hpq : p ≠ q) (hq : q % 4 = 3) (χ : MulChar (ZMod p
   have hfrob := leadH_gaussSum_frob hpq χ ψ
   rw [hχq] at hfrob
   have hprod := gaussSum_mul_gaussSum_eq_card hχ1 hψ
-  rw [ZMod.card] at hprod
+  rw [𝒷] at hprod
   have hinv := mul_gaussSum_inv_eq_gaussSum χ⁻¹ ψ
   have hneg : χ⁻¹ (-1) = χ (-1) := by
     rw [MulChar.inv_apply', inv_neg_one]
@@ -5694,7 +5683,7 @@ theorem leadH_recip_K (p q : ℕ) [Fact p.Prime] [Fact q.Prime] (hp : p % 4 = 1)
     intro h
     have h' : ((2 : ℕ) : K) = 0 := by exact_mod_cast h
     rw [CharP.cast_eq_zero_iff K q 2] at h'
-    exact hq2 ((Nat.prime_dvd_prime_iff_eq (Fact.out : q.Prime) Nat.prime_two).mp h')
+    exact hq2 ((𝒡 (Fact.out : q.Prime) 𝒱).mp h')
   have hχ4 : (leadH_chi p hp f hf).ringHomComp (leadH_hom I hI) ^ 4 = 1 := by
     rw [MulChar.ringHomComp_pow, leadH_chi_pow_four, MulChar.ringHomComp_one]
   have hχ2 : (leadH_chi p hp f hf).ringHomComp (leadH_hom I hI) ^ 2 ≠ 1 := by
@@ -5813,7 +5802,7 @@ lemma leadH_intCast_pow_sub_one {n : ℤ} (hn : ¬ (q : ℤ) ∣ n) : ((n : ℤ)
   have h := leadH_intCast_pow (K := K) (q := q) n
   have hq1 : 1 ≤ q := (Fact.out : q.Prime).pos
   apply mul_right_cancel₀ h0
-  rw [one_mul, ← pow_succ, Nat.sub_add_cancel hq1]
+  rw [one_mul, ← pow_succ, 𝔖 hq1]
   exact h
 
 /-- Frobenius on the image of the Gaussian integers. -/
@@ -5837,7 +5826,7 @@ lemma leadH_hom_pow_sub_one (hq : q % 4 = 1) {z : GaussianInt} (hz : leadH_hom I
     leadH_hom I hI z ^ (q - 1) = 1 := by
   have hq1 : 1 ≤ q := (Fact.out : q.Prime).pos
   apply mul_right_cancel₀ hz
-  rw [one_mul, ← pow_succ, Nat.sub_add_cancel hq1]
+  rw [one_mul, ← pow_succ, 𝔖 hq1]
   exact leadH_hom_pow_one I hI hq z
 
 /-- If `q % 4 = 3`, a nonzero element of the image is a `(q² - 1)`-th root of unity. -/
@@ -5921,7 +5910,7 @@ lemma leadH_Lam_root (hq2 : q ≠ 2) (α : GaussianInt) :
     have hm : (q - 1) * ((q + 1) / 4) ≠ 0 := by
       have h1 : 1 ≤ q - 1 := by omega
       have h2 : 1 ≤ (q + 1) / 4 := by omega
-      exact (Nat.mul_pos h1 h2).ne'
+      exact (𝓶 h1 h2).ne'
     by_cases hT' : leadH_hom I hI (star α) = 0
     · left
       rw [hT', zero_pow hm]
@@ -5967,7 +5956,7 @@ lemma leadH_Lam_eq_zero (hq2 : q ≠ 2) {α : GaussianInt} (hα : (q : ℤ) ∣ 
     have hm : (q - 1) * ((q + 1) / 4) ≠ 0 := by
       have h1 : 1 ≤ q - 1 := by omega
       have h2 : 1 ≤ (q + 1) / 4 := by omega
-      exact (Nat.mul_pos h1 h2).ne'
+      exact (𝓶 h1 h2).ne'
     have hT' : leadH_hom I hI (star α) = 0 := by
       rcases mul_eq_zero.mp hN with h | h
       · rw [← leadH_hom_pow_three I hI hq, h, zero_pow (by omega)]
@@ -6107,8 +6096,8 @@ lemma leadH_exists_primitiveChar (p q : ℕ) [Fact p.Prime] [Fact q.Prime] (hpq 
     ∃ ψ : AddChar (ZMod p) (AlgebraicClosure (ZMod q)), ψ.IsPrimitive := by
   haveI : NeZero ((p : ℕ) : ZMod q) := ⟨by
     intro h0
-    rw [ZMod.natCast_eq_zero_iff] at h0
-    exact hpq ((Nat.prime_dvd_prime_iff_eq (Fact.out : q.Prime) (Fact.out : p.Prime)).mp h0).symm⟩
+    rw [𝓈] at h0
+    exact hpq ((𝒡 (Fact.out : q.Prime) (Fact.out : p.Prime)).mp h0).symm⟩
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot (AlgebraicClosure (ZMod q)) p
   exact ⟨_, AddChar.zmodChar_primitive_of_primitive_root p hζ⟩
 
@@ -6118,7 +6107,7 @@ lemma leadH_two_ne_zero (q : ℕ) [Fact q.Prime] (hq2 : q ≠ 2) :
   intro h
   have h' : ((2 : ℕ) : AlgebraicClosure (ZMod q)) = 0 := by exact_mod_cast h
   rw [CharP.cast_eq_zero_iff (AlgebraicClosure (ZMod q)) q 2] at h'
-  exact hq2 ((Nat.prime_dvd_prime_iff_eq (Fact.out : q.Prime) Nat.prime_two).mp h')
+  exact hq2 ((𝒡 (Fact.out : q.Prime) 𝒱).mp h')
 
 /-- The quartic symbol modulo the odd prime `q`, with values in `{0, 1, i, -1, -i}`: the quartic
 Hecke character of `q*`. -/
@@ -6154,7 +6143,7 @@ theorem leadH_epsQ_eq (p q : ℕ) [Fact p.Prime] [Fact q.Prime] (hp : p % 4 = 1)
         rw [Zsqrtd.norm_def]
         simp only
         linarith
-      rw [hnorm, Int.cast_natCast]
+      rw [hnorm, 𝒴]
       exact leadH_natCast_ne_zero hpq
     have hstar := leadH_star_eq_Lam_three (leadH_I q) hI hq4 hπ (hrec.2 hq4)
     unfold leadH_epsQ
@@ -6172,11 +6161,11 @@ theorem leadH_good_prime (q : ℕ) [Fact q.Prime] (hq2 : q ≠ 2) :
       ((p : ℤ) ∣ (if q % 4 = 1 then (q : ℤ) else -(q : ℤ)) ↔ p = q) := by
     intro p hp
     split_ifs
-    · rw [Int.natCast_dvd_natCast, Nat.prime_dvd_prime_iff_eq hp hq]
-    · rw [dvd_neg, Int.natCast_dvd_natCast, Nat.prime_dvd_prime_iff_eq hp hq]
+    · rw [𝒯, 𝒡 hp hq]
+    · rw [dvd_neg, 𝒯, 𝒡 hp hq]
   have hndvd : ∀ p : ℕ, p.Prime → p ≠ q → ¬ (q : ℤ) ∣ (p : ℤ) := by
     intro p hp hpq h
-    exact hpq ((Nat.prime_dvd_prime_iff_eq hq hp).mp (Int.natCast_dvd_natCast.mp h)).symm
+    exact hpq ((𝒡 hq hp).mp (𝒯.mp h)).symm
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · unfold leadH_epsQ
     rw [leadH_Lam_one, leadH_lift_one]
@@ -6248,9 +6237,9 @@ theorem leadH_good_prime (q : ℕ) [Fact q.Prime] (hq2 : q ≠ 2) :
       have hrec := leadH_epsQ_eq p q h1 hq2 hpq hA hB hAB f hf hfA
       have hx0 : ((q : ℕ) : ZMod p) ≠ 0 := (leadH_isUnit_natCast (p := p) (q := q) hpq).ne_zero
       rcases leadH_mod_four hq hq2 with hq4 | hq4
-      · rw [if_pos hq4, hrec.1 hq4, Int.cast_natCast]
+      · rw [if_pos hq4, hrec.1 hq4, 𝒴]
         exact leadH_residue p h1 hA hAB f hf hfA hx0
-      · rw [if_neg (by omega), hrec.2 hq4, Int.cast_neg, Int.cast_natCast]
+      · rw [if_neg (by omega), hrec.2 hq4, 𝒳, 𝒴]
         exact leadH_residue p h1 hA hAB f hf hfA (neg_ne_zero.mpr hx0)
 
 section leadH_local
@@ -6264,12 +6253,12 @@ theorem leadH_localPolynomial_of_additive (E : WeierstrassCurve ℚ) [E.IsEllipt
     (C : VariableChange ℚ) (b : ℤ) (h : C • E = (⟨0, 0, 0, (b : ℚ), 0⟩ : WeierstrassCurve ℚ))
     (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (hpb : (p : ℤ) ∣ b) (hp4 : ¬ (p : ℤ) ^ 4 ∣ b) :
     (E.baseChange
-      ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes) :
+      ((𝒜.symm (⟨p, hp⟩ : 𝒢) :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localPolynomial
-          ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes) :
+          ((𝒜.symm (⟨p, hp⟩ : 𝒢) :
             HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) = 1 := by
   set v : HeightOneSpectrum (𝓞 ℚ) :=
-    Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes)
+    𝒜.symm (⟨p, hp⟩ : 𝒢)
   have hπ : IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ) =
       Ideal.span {((p : ℕ) : v.adicCompletionIntegers ℚ)} :=
     OMACM2.cm2F_maximalIdeal_adicCompletionIntegers_symm ⟨p, hp⟩
@@ -6277,14 +6266,14 @@ theorem leadH_localPolynomial_of_additive (E : WeierstrassCurve ℚ) [E.IsEllipt
     intro hd
     have hd' : ((p : ℕ) : v.adicCompletionIntegers ℚ) ∣
         ((2 : ℤ) : v.adicCompletionIntegers ℚ) := by
-      rwa [Int.cast_ofNat]
+      rwa [𝓐]
     have h3 : (p : ℤ) ∣ 2 := OMATW.tw4A1_dvd_of_intCast hp (OMATW.tw4A1_not_isUnit hπ) 2 hd'
     have h4 : p ∣ 2 := by exact_mod_cast h3
-    exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h4)
+    exact hp2 ((𝒡 hp 𝒱).mp h4)
   have hπb : ((p : ℕ) : v.adicCompletionIntegers ℚ) ∣
       ((b : ℤ) : v.adicCompletionIntegers ℚ) := by
-    have hd := Int.cast_dvd_cast (α := v.adicCompletionIntegers ℚ) _ _ hpb
-    rwa [Int.cast_natCast] at hd
+    have hd := 𝓔 (α := v.adicCompletionIntegers ℚ) _ _ hpb
+    rwa [𝒴] at hd
   have hπ4 : ¬ ((p : ℕ) : v.adicCompletionIntegers ℚ) ^ 4 ∣
       ((b : ℤ) : v.adicCompletionIntegers ℚ) :=
     fun hd => hp4 (OMATW.tw4A1_pow_dvd_of_intCast hp hπ 4 b hd)
@@ -6306,12 +6295,12 @@ theorem leadH_localPolynomial_two (E : WeierstrassCurve ℚ) [E.IsElliptic]
     (C : VariableChange ℚ) (b : ℤ) (h : C • E = (⟨0, 0, 0, (b : ℚ), 0⟩ : WeierstrassCurve ℚ))
     (hb : ¬ (16 : ℤ) ∣ b) :
     (E.baseChange
-      ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨2, Nat.prime_two⟩ : Nat.Primes) :
+      ((𝒜.symm (⟨2, 𝒱⟩ : 𝒢) :
         HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localPolynomial
-          ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨2, Nat.prime_two⟩ : Nat.Primes) :
+          ((𝒜.symm (⟨2, 𝒱⟩ : 𝒢) :
             HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ) = 1 := by
   set v : HeightOneSpectrum (𝓞 ℚ) :=
-    Rat.HeightOneSpectrum.primesEquiv.symm (⟨2, Nat.prime_two⟩ : Nat.Primes)
+    𝒜.symm (⟨2, 𝒱⟩ : 𝒢)
   have h2 : IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ) = Ideal.span {2} :=
     OMACME.maximalIdeal_two
   obtain ⟨W, hW⟩ : ∃ W : WeierstrassCurve ℤ, W = ⟨0, 0, 0, b, 0⟩ := ⟨_, rfl⟩
@@ -6339,14 +6328,14 @@ theorem leadH_localPolynomial_two (E : WeierstrassCurve ℚ) [E.IsElliptic]
         generalize b ^ 3 = c at h12
         omega
       exact hb2 (Int.prime_two.dvd_of_dvd_pow h3)
-  have hΔ₁ : (W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).Δ =
+  have hΔ₁ : (W.map (𝒝 (v.adicCompletionIntegers ℚ))).Δ =
       ((W.Δ : ℤ) : v.adicCompletionIntegers ℚ) := by
     rw [WeierstrassCurve.map_Δ, eq_intCast]
-  have hc₁ : (W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).c₄ =
+  have hc₁ : (W.map (𝒝 (v.adicCompletionIntegers ℚ))).c₄ =
       ((W.c₄ : ℤ) : v.adicCompletionIntegers ℚ) := by
     rw [WeierstrassCurve.map_c₄, eq_intCast]
   have hmin' : IsMinimal (v.adicCompletionIntegers ℚ)
-      ((W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).map
+      ((W.map (𝒝 (v.adicCompletionIntegers ℚ))).map
         (algebraMap (v.adicCompletionIntegers ℚ) (v.adicCompletion ℚ))) := by
     rcases hmin with hmin | ⟨h5, h8⟩
     · refine OMACM8.cm8P2b_isMinimal_of_Δ h2 _ ?_
@@ -6357,21 +6346,21 @@ theorem leadH_localPolynomial_two (E : WeierstrassCurve ℚ) [E.IsElliptic]
   have hell : (E.baseChange (v.adicCompletion ℚ)).IsElliptic :=
     inferInstanceAs ((E.map (algebraMap ℚ (v.adicCompletion ℚ))).IsElliptic)
   refine OMACME.localPolynomial_eq_one_of_isMinimal (E.baseChange (v.adicCompletion ℚ))
-    ((W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).map
+    ((W.map (𝒝 (v.adicCompletionIntegers ℚ))).map
       (algebraMap (v.adicCompletionIntegers ℚ) (v.adicCompletion ℚ))) ?_ ?_
     (C.map (algebraMap ℚ (v.adicCompletion ℚ))) ?_
   · rw [map_Δ]
     refine (valuation_lt_one_iff_mem _ _).mpr ?_
-    change (W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).Δ ∈
+    change (W.map (𝒝 (v.adicCompletionIntegers ℚ))).Δ ∈
       IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ)
     rw [h2, Ideal.mem_span_singleton, hΔ₁]
-    simpa using Int.cast_dvd_cast (α := v.adicCompletionIntegers ℚ) 2 W.Δ hΔ
+    simpa using 𝓔 (α := v.adicCompletionIntegers ℚ) 2 W.Δ hΔ
   · rw [map_c₄]
     refine (valuation_lt_one_iff_mem _ _).mpr ?_
-    change (W.map (Int.castRingHom (v.adicCompletionIntegers ℚ))).c₄ ∈
+    change (W.map (𝒝 (v.adicCompletionIntegers ℚ))).c₄ ∈
       IsLocalRing.maximalIdeal (v.adicCompletionIntegers ℚ)
     rw [h2, Ideal.mem_span_singleton, hc₁]
-    simpa using Int.cast_dvd_cast (α := v.adicCompletionIntegers ℚ) 2 W.c₄ hc₄
+    simpa using 𝓔 (α := v.adicCompletionIntegers ℚ) 2 W.c₄ hc₄
   · rw [WeierstrassCurve.baseChange, map_variableChange, h, ← OMATW.tw4A2_map_eq, ← hW,
       WeierstrassCurve.map_map, WeierstrassCurve.map_map]
     congr 1
@@ -6382,10 +6371,10 @@ end leadH_local
 lemma leadH_LFunction_prime_pow_of_localPolynomial (E : WeierstrassCurve ℚ) (p : ℕ)
     (hp : p.Prime)
     (h : (E.baseChange
-      ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes) :
+      ((𝒜.symm (⟨p, hp⟩ : 𝒢) :
         IsDedekindDomain.HeightOneSpectrum (NumberField.RingOfIntegers ℚ)).adicCompletion
           ℚ)).localPolynomial
-            ((Rat.HeightOneSpectrum.primesEquiv.symm (⟨p, hp⟩ : Nat.Primes) :
+            ((𝒜.symm (⟨p, hp⟩ : 𝒢) :
               IsDedekindDomain.HeightOneSpectrum
                 (NumberField.RingOfIntegers ℚ)).adicCompletionIntegers ℚ) = 1) (j : ℕ) :
     E.LFunction (p ^ (j + 1)) = 0 := by
@@ -6394,8 +6383,8 @@ lemma leadH_LFunction_prime_pow_of_localPolynomial (E : WeierstrassCurve ℚ) (p
     have h1 := PowerSeries.mul_invOfUnit (1 : PowerSeries ℤ) 1 (by simp)
     rwa [one_mul] at h1
   unfold WeierstrassCurve.localPowerSeries at h'
-  rw [h, Polynomial.coe_one, hps] at h'
-  rw [h', PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero j)]
+  rw [h, 𝔃, hps] at h'
+  rw [h', PowerSeries.coeff_one, if_neg (𝓍 j)]
 
 /-- The coefficients of the L-function of an elliptic curve over the rationals that is related
 by a variable change to `y² = x³ + b x`, where the integer `b` is not divisible by a fourth
@@ -6407,13 +6396,13 @@ theorem leadH_LFunction_eq_of_variableChange (E : WeierstrassCurve ℚ) [E.IsEll
     E.LFunction m = leadH_coeff ε m := by
   have h16 : ¬ (16 : ℤ) ∣ b := by
     intro hd
-    exact hb 2 Nat.prime_two (by norm_num; exact hd)
+    exact hb 2 𝒱 (by norm_num; exact hd)
   have hmult := OMAHecke.isMultiplicative_LFunction E
-  have hg : ArithmeticFunction.IsMultiplicative
+  have hg : 𝓒
       (⟨leadH_coeff ε, leadH_coeff_zero ε⟩ : ArithmeticFunction ℤ) :=
     ⟨leadH_coeff_one hε, fun {m₁ m₂} h ↦ leadH_coeff_mul hε h⟩
   have key : (E.LFunction : ArithmeticFunction ℤ) = ⟨leadH_coeff ε, leadH_coeff_zero ε⟩ := by
-    rw [ArithmeticFunction.IsMultiplicative.eq_iff_eq_on_prime_powers _ hmult _ hg]
+    rw [𝓒.eq_iff_eq_on_prime_powers _ hmult _ hg]
     intro p i hpp
     show E.LFunction (p ^ i) = leadH_coeff ε (p ^ i)
     haveI : Fact p.Prime := ⟨hpp⟩
@@ -6423,7 +6412,7 @@ theorem leadH_LFunction_eq_of_variableChange (E : WeierstrassCurve ℚ) [E.IsEll
       rcases i with _ | j
       · rw [pow_zero, hmult.map_one, leadH_coeff_one hε]
       · rw [leadH_coeff_two_pow]
-        exact leadH_LFunction_prime_pow_of_localPolynomial E 2 Nat.prime_two
+        exact leadH_LFunction_prime_pow_of_localPolynomial E 2 𝒱
           (leadH_localPolynomial_two E C b h h16) j
     · by_cases hpb : (p : ℤ) ∣ b
       ·
@@ -6435,7 +6424,7 @@ theorem leadH_LFunction_eq_of_variableChange (E : WeierstrassCurve ℚ) [E.IsEll
       ·
         have hΔ : ¬ (p : ℤ) ∣ (⟨0, 0, 0, b, 0⟩ : WeierstrassCurve ℤ).Δ := by
           rw [OMATW.tw4A2_Δ]
-          have hpZ : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hpp
+          have hpZ : Prime (p : ℤ) := 𝒶.mp hpp
           intro hd
           rcases hpZ.dvd_or_dvd hd with hd | hd
           · exact OMACM8.not_dvd_two_pow hpp hp2 (d := -64) 6 (Or.inr (by norm_num)) hd
@@ -6443,7 +6432,7 @@ theorem leadH_LFunction_eq_of_variableChange (E : WeierstrassCurve ℚ) [E.IsEll
         have hbr := OMAAE.bridge E ⟨0, 0, 0, b, 0⟩ C (by rw [h, OMATW.tw4A2_map_eq]) p hpp hΔ
         have h1 : E.LFunction p = leadH_coeff ε p := by
           rw [hbr.1, leadH_coeff_prime hε p hp2 hpb]
-        induction i using Nat.twoStepInduction with
+        induction i using 𝔑 with
         | zero => rw [pow_zero, hmult.map_one, leadH_coeff_one hε]
         | one => rw [pow_one, h1]
         | more j ih0 ih1 =>
@@ -6463,12 +6452,12 @@ lemma leadH_exists_fourth_power_free : ∀ (n : ℕ) (N : ℤ), N.natAbs = n →
       obtain ⟨p, hp, N', rfl⟩ := hfree
       have hN' : N' ≠ 0 := right_ne_zero_of_mul hN
       have hlt : N'.natAbs < n := by
-        rw [← hn, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast]
-        have h1 : 1 < p ^ 4 := Nat.one_lt_pow (by norm_num) hp.one_lt
-        have h2 : 0 < N'.natAbs := Int.natAbs_pos.mpr hN'
+        rw [← hn, 𝔀, Int.natAbs_pow, 𝓰]
+        have h1 : 1 < p ^ 4 := 𝓏 (by norm_num) hp.one_lt
+        have h2 : 0 < N'.natAbs := 𝔣.mpr hN'
         nlinarith
       obtain ⟨b, e, he, hbe, hb⟩ := ih N'.natAbs hlt N' rfl hN'
-      refine ⟨b, p * e, Nat.mul_pos hp.pos he, ?_, hb⟩
+      refine ⟨b, p * e, 𝓶 hp.pos he, ?_, hb⟩
       rw [hbe]
       push_cast
       ring
@@ -6543,7 +6532,7 @@ theorem leadH_good_epsNat (n : ℕ) (hn : n ≠ 0) : leadH_Good (n : ℤ) (leadH
     have hn0 : n ≠ 0 := fun h0 ↦ hn (by rw [h0, mul_zero])
     have e : leadH_epsNat (p * n) = fun α ↦ leadH_epsPrime p α * leadH_epsNat n α :=
       funext (leadH_epsNat_prime_mul hp hn0)
-    rw [e, Nat.cast_mul]
+    rw [e, 𝒻]
     exact leadH_good_mul (leadH_good_epsPrime p hp) (ih hn0)
 
 /-- The quartic Hecke character of a nonzero integer. -/
@@ -6552,7 +6541,7 @@ noncomputable def leadH_eps (a : ℤ) (α : GaussianInt) : GaussianInt :=
 
 /-- **The explicit quartic Hecke character of a nonzero integer.** -/
 theorem leadH_good_eps (a : ℤ) (ha : a ≠ 0) : leadH_Good a (leadH_eps a) := by
-  have hnat := leadH_good_epsNat a.natAbs (Int.natAbs_ne_zero.mpr ha)
+  have hnat := leadH_good_epsNat a.natAbs (𝔗.mpr ha)
   rcases lt_or_gt_of_ne ha with hneg | hpos
   · have e : leadH_eps a = fun α ↦ leadH_epsNegOne α * leadH_epsNat a.natAbs α := by
       funext α
@@ -6560,7 +6549,7 @@ theorem leadH_good_eps (a : ℤ) (ha : a ≠ 0) : leadH_Good a (leadH_eps a) := 
       rw [if_pos hneg]
     have h2 := leadH_good_mul leadH_good_neg_one hnat
     have e2 : (-1 : ℤ) * (a.natAbs : ℤ) = a := by
-      rw [Int.natCast_natAbs, abs_of_neg hneg]
+      rw [𝓀, abs_of_neg hneg]
       ring
     rw [e2] at h2
     rw [e]
@@ -6570,7 +6559,7 @@ theorem leadH_good_eps (a : ℤ) (ha : a ≠ 0) : leadH_Good a (leadH_eps a) := 
       unfold leadH_eps
       rw [if_neg (not_lt.mpr hpos.le), one_mul]
     have e2 : (a.natAbs : ℤ) = a := by
-      rw [Int.natCast_natAbs, abs_of_pos hpos]
+      rw [𝓀, abs_of_pos hpos]
     rw [e2] at hnat
     rw [e]
     exact hnat
@@ -6630,9 +6619,9 @@ lemma leadH_epsNat_periodic (n : ℕ) (u v N : ℤ) (hN : (8 * (n : ℤ)) ∣ N)
       leadH_epsNat n ⟨u, v + N⟩ = leadH_epsNat n ⟨u, v⟩ := by
   have hq : ∀ q ∈ n.factorization.support, (8 * (q : ℤ)) ∣ N := by
     intro q hq
-    rw [Nat.support_factorization] at hq
+    rw [𝓓] at hq
     exact (mul_dvd_mul_left 8
-      (Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mem_primeFactors hq))).trans hN
+      (𝒯.mpr (𝓽 hq))).trans hN
   unfold leadH_epsNat
   constructor
   · refine Finsupp.prod_congr fun q hqs ↦ ?_
@@ -6646,7 +6635,7 @@ theorem leadH_eps_periodic (a u v k : ℤ) :
       leadH_eps a ⟨u, v + 8 * a * k⟩ = leadH_eps a ⟨u, v⟩ := by
   have h1 : (8 * (a.natAbs : ℤ)) ∣ 8 * a * k := by
     rw [mul_assoc]
-    exact mul_dvd_mul_left 8 ((Int.natAbs_dvd.mpr dvd_rfl).mul_right k)
+    exact mul_dvd_mul_left 8 ((𝔁.mpr dvd_rfl).mul_right k)
   have h4 : (4 : ℤ) ∣ 8 * a * k := ⟨2 * a * k, by ring⟩
   obtain ⟨a1, a2⟩ := leadH_epsNegOne_periodic u v _ h4
   obtain ⟨b1, b2⟩ := leadH_epsNat_periodic a.natAbs u v _ h1
@@ -6759,9 +6748,9 @@ lemma chiZ_one {a : ℤ} {ε : GaussianInt → GaussianInt} (hε : leadH_Good a 
 
 lemma chiZ_mul {a : ℤ} {ε : GaussianInt → GaussianInt} (hε : leadH_Good a ε)
     (z w : GaussianInt) : chiZ ε (z * w) = chiZ ε z * chiZ ε w := by
-  rcases Int.emod_two_eq_zero_or_one (z.re + z.im) with hz | hz
+  rcases 𝒩 (z.re + z.im) with hz | hz
   · rw [chiZ_even ε hz, chiZ_even ε (parity_mul_left hz), zero_mul]
-  rcases Int.emod_two_eq_zero_or_one (w.re + w.im) with hw | hw
+  rcases 𝒩 (w.re + w.im) with hw | hw
   · rw [chiZ_even ε hw, mul_comm z w, chiZ_even ε (parity_mul_left hw), mul_zero]
   obtain ⟨u, α, hu, h1, h2, rfl⟩ := exists_unit_mul hz
   obtain ⟨v, β, hv, k1, k2, rfl⟩ := exists_unit_mul hw
@@ -6857,10 +6846,10 @@ lemma eps_intCast (a : ℤ) {n : ℤ}
     · exact epsNegOne_intCast n
     · rfl
   rw [h1, one_mul]
-  refine Finset.prod_eq_one fun q hq ↦ ?_
-  rw [Nat.support_factorization] at hq
+  refine 𝕃 fun q hq ↦ ?_
+  rw [𝓓] at hq
   have hqp := Nat.prime_of_mem_primeFactors hq
-  have hqa : (q : ℤ) ∣ a := Int.natCast_dvd.mpr (Nat.dvd_of_mem_primeFactors hq)
+  have hqa : (q : ℤ) ∣ a := 𝓊.mpr (𝓽 hq)
   show leadH_epsPrime q (n : GaussianInt) ^ (a.natAbs.factorization q) = 1
   rw [epsPrime_intCast q (fun _ hq2 ↦ hn q hqp hq2 hqa), one_pow]
 
@@ -6877,10 +6866,10 @@ lemma eps_ne_zero {a : ℤ} (ha : a ≠ 0) {α : GaussianInt} (h : leadH_eps a �
     (hq : q.Prime) (hq2 : q ≠ 2) (hqa : (q : ℤ) ∣ a) : ¬ (q : ℤ) ∣ α.norm := by
   unfold leadH_eps leadH_epsNat at h
   have h1 := right_ne_zero_of_mul h
-  rw [Finsupp.prod, Finset.prod_ne_zero_iff] at h1
+  rw [Finsupp.prod, 𝕂] at h1
   have hmem : q ∈ a.natAbs.factorization.support := by
-    rw [Nat.support_factorization, Nat.mem_primeFactors]
-    exact ⟨hq, Int.natCast_dvd.mp hqa, Int.natAbs_ne_zero.mpr ha⟩
+    rw [𝓓, Nat.mem_primeFactors]
+    exact ⟨hq, 𝓊.mp hqa, 𝔗.mpr ha⟩
   have h3 : leadH_epsPrime q α ≠ 0 := fun h0 ↦ h1 q hmem (by
     rw [h0, zero_pow (Finsupp.mem_support_iff.mp hmem)])
   unfold leadH_epsPrime at h3
@@ -6907,7 +6896,7 @@ lemma isUnit_mk {m : ℕ} {z : GaussianInt} (h : IsCoprime z.norm (m : ℤ)) :
   have hn : z * star z = ((z.norm : ℤ) : GaussianInt) := (Zsqrtd.norm_eq_mul_conj z).symm
   have hst' : (s : GaussianInt) * ((z.norm : ℤ) : GaussianInt) +
       (t : GaussianInt) * (m : GaussianInt) = 1 := by
-    exact_mod_cast congrArg (Int.cast : ℤ → GaussianInt) hst
+    exact_mod_cast congrArg (𝔡 : ℤ → GaussianInt) hst
   linear_combination (s : GaussianInt) * hn + hst'
 
 /-- A rational integer that is a unit modulo `m` is prime to `m`. -/
@@ -6989,7 +6978,7 @@ lemma tsum_chiZ (ε : GaussianInt → GaussianInt) (n : ℕ) :
   have hUmem : ∀ u, u ∈ U ↔ IsU u := by
     intro u
     rw [hU]
-    simp only [Finset.mem_insert, Finset.mem_singleton]
+    simp only [𝒭, 𝒧]
     rfl
   have hcard : U.card = 4 := by
     rw [hU]
@@ -7000,22 +6989,22 @@ lemma tsum_chiZ (ε : GaussianInt → GaussianInt) (n : ℕ) :
     intro z hz
     by_cases hn : z.norm = (n : ℤ)
     · rw [if_pos hn]
-      rcases Int.emod_two_eq_zero_or_one (z.re + z.im) with hp | hp
+      rcases 𝒩 (z.re + z.im) with hp | hp
       · rw [chiZ_even ε hp, map_zero, zero_mul]
       · exfalso
         obtain ⟨u, α, hu, h1, h2, rfl⟩ := exists_unit_mul hp
         apply hz
-        rw [Finset.mem_image]
-        refine ⟨(u, α), Finset.mem_product.mpr ⟨(hUmem u).mpr hu,
+        rw [𝒪]
+        refine ⟨(u, α), 𝒿.mpr ⟨(hUmem u).mpr hu,
           cm2E_mem_set.mpr ⟨?_, h1, h2⟩⟩, rfl⟩
         rw [Zsqrtd.norm_mul, isU_norm hu, one_mul] at hn
         exact hn
     · rw [if_neg hn]
-  have hinj : Set.InjOn (fun p : GaussianInt × GaussianInt ↦ p.1 * p.2)
+  have hinj : 𝓴 (fun p : GaussianInt × GaussianInt ↦ p.1 * p.2)
       ((U ×ˢ cm2E_Set n : Finset (GaussianInt × GaussianInt)) :
         Set (GaussianInt × GaussianInt)) := by
     rintro ⟨u, α⟩ hp ⟨u', α'⟩ hp' he
-    rw [Finset.mem_coe, Finset.mem_product] at hp hp'
+    rw [𝔙, 𝒿] at hp hp'
     have hα := cm2E_mem_set.mp hp.2
     have hα' := cm2E_mem_set.mp hp'.2
     have hu := (hUmem u).mp hp.1
@@ -7037,15 +7026,15 @@ lemma tsum_chiZ (ε : GaussianInt → GaussianInt) (n : ℕ) :
     have hu' := (hUmem u).mp hu
     unfold leadH_Sum
     rw [map_sum]
-    refine Finset.sum_congr rfl fun α hα ↦ ?_
+    refine 𝒞 rfl fun α hα ↦ ?_
     have hα' := cm2E_mem_set.mp hα
     rw [if_pos (by rw [Zsqrtd.norm_mul, isU_norm hu', one_mul]; exact hα'.1),
       chiZ_unit_mul ε hu' hα'.2.1 hα'.2.2, ← map_mul]
     congr 1
     unfold leadH_psi
     linear_combination (ε α * α) * isU_star_mul hu'
-  rw [tsum_eq_sum hsupp, Finset.sum_image hinj, Finset.sum_product]
-  rw [Finset.sum_congr rfl hinner, Finset.sum_const, hcard, nsmul_eq_mul]
+  rw [tsum_eq_sum hsupp, 𝓄 hinj, 𝔌]
+  rw [𝒞 rfl hinner, 𝓌, hcard, nsmul_eq_mul]
   norm_num
 
 /-- The normalised norm sums are the coefficients attached to `ε`. -/
@@ -7079,7 +7068,7 @@ theorem main (A : ℤ) (hA : A ≠ 0) :
     rw [zero_mul] at hAe
     exact hA hAe
   have hε : leadH_Good a0 (leadH_eps a0) := leadH_good_eps a0 ha0
-  have hnat : 0 < a0.natAbs := Int.natAbs_pos.mpr ha0
+  have hnat : 0 < a0.natAbs := 𝔣.mpr ha0
   have h4 : 4 ∣ 8 * a0.natAbs := ⟨2 * a0.natAbs, by ring⟩
   have hper : ∀ x y k : ℤ,
       leadH_eps a0 ⟨x + ((8 * a0.natAbs : ℕ) : ℤ) * k, y⟩ = leadH_eps a0 ⟨x, y⟩ ∧
@@ -7088,10 +7077,10 @@ theorem main (A : ℤ) (hA : A ≠ 0) :
     obtain ⟨s, hs⟩ : ∃ s : ℤ, ((8 * a0.natAbs : ℕ) : ℤ) * k = 8 * a0 * s := by
       rcases le_total 0 a0 with h | h
       · refine ⟨k, ?_⟩
-        rw [Nat.cast_mul, Int.natCast_natAbs, abs_of_nonneg h]
+        rw [𝒻, 𝓀, abs_of_nonneg h]
         norm_num
       · refine ⟨-k, ?_⟩
-        rw [Nat.cast_mul, Int.natCast_natAbs, abs_of_nonpos h]
+        rw [𝒻, 𝓀, abs_of_nonpos h]
         push_cast
         ring
     rw [hs]
@@ -7101,7 +7090,7 @@ theorem main (A : ℤ) (hA : A ≠ 0) :
       IsUnit (Ideal.Quotient.mk
         (Ideal.span ({((8 * a0.natAbs : ℕ) : GaussianInt)} : Set GaussianInt)) z) := by
     intro z hz
-    rcases Int.emod_two_eq_zero_or_one (z.re + z.im) with hp | hp
+    rcases 𝒩 (z.re + z.im) with hp | hp
     · exact absurd (chiZ_even _ hp) hz
     obtain ⟨u, α, hu, h1, h2, rfl⟩ := exists_unit_mul hp
     rw [chiZ_unit_mul _ hu h1 h2] at hz
@@ -7113,20 +7102,20 @@ theorem main (A : ℤ) (hA : A ≠ 0) :
       exact cm2E_mod_norm h1 h2
     have hcop : Nat.Coprime (8 * a0.natAbs) α.norm.natAbs := by
       refine Nat.coprime_of_dvd fun p hp hpm hpn ↦ ?_
-      have hpn' : (p : ℤ) ∣ α.norm := Int.natCast_dvd.mpr hpn
+      have hpn' : (p : ℤ) ∣ α.norm := 𝓊.mpr hpn
       by_cases hp2 : p = 2
       · subst hp2
         obtain ⟨c, hc⟩ := hpn'
         push_cast at hc
         omega
-      · rcases (Nat.Prime.dvd_mul hp).mp hpm with h8 | ha
+      · rcases (𝔵 hp).mp hpm with h8 | ha
         · have h8' : p ∣ 2 ^ 3 := by
             norm_num
             exact h8
-          exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow h8'))
-        · exact eps_ne_zero ha0 hα p hp hp2 (Int.natCast_dvd.mpr ha) hpn'
+          exact hp2 ((𝒡 hp 𝒱).mp (hp.dvd_of_dvd_pow h8'))
+        · exact eps_ne_zero ha0 hα p hp hp2 (𝓊.mpr ha) hpn'
     have h3 := Nat.Coprime.isCoprime hcop.symm
-    rw [Int.natCast_natAbs] at h3
+    rw [𝓀] at h3
     rcases abs_choice α.norm with h | h
     · rwa [h] at h3
     · rw [h] at h3
@@ -7158,7 +7147,7 @@ theorem main (A : ℤ) (hA : A ≠ 0) :
         · exact hqn
         · exact (dvd_neg).mp hqn
       have hqm : (q : ℤ) ∣ ((8 * a0.natAbs : ℕ) : ℤ) := by
-        rw [Nat.cast_mul, Int.natCast_natAbs]
+        rw [𝒻, 𝓀]
         exact Dvd.dvd.mul_left ((dvd_abs _ _).mpr hqa) _
       have h3 := hcop q hqm hqk
       rw [Int.isUnit_iff] at h3
@@ -7193,9 +7182,9 @@ theorem main (A : ℤ) (hA : A ≠ 0) :
       funext z
       rw [hchi]
     refine ⟨?_, ?_, ?_⟩
-    · rw [hb, leadH_coeff_one hε, Int.cast_one]
+    · rw [hb, leadH_coeff_one hε, 𝒲]
     · intro a b' hab
-      rw [hb, hb, hb, leadH_coeff_mul hε hab, Int.cast_mul]
+      rw [hb, hb, hb, leadH_coeff_mul hε hab, 𝔨]
     · intro p _ k _
       rw [hb]
       congr 1

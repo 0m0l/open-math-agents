@@ -1,509 +1,326 @@
 import OMAStatements.S_mo_302509
-
-/-!
-# Proof of OMA.S_mo_302509.main
-
-Proves all three extension properties for modules of finiteness type `FP_n` over an arbitrary
-unital associative ring `R`:
-1. `IsFP R n M` and `IsFP R (m + 1) M''` implies `IsFP R (min n m) M'`.
-2. `IsFP R n M'` and `IsFP R m M''` implies `IsFP R (min n m) M`.
-3. `IsFP R n M'` and `IsFP R m M` implies `IsFP R (min (n + 1) m) M''`.
-
-The proof establishes invariance under isomorphism, downward monotonicity (`m ≤ n → IsFP R n → IsFP R m`),
-`IsFP` for subsingletons and finitely generated projectives, and Schanuel's lemma via the fiber
-product `W = { (p₀, p₁) | f₀ p₀ = f₁ p₁ }`. It then runs a simultaneous induction on `k` over:
-- `B(k)`: extension closure `IsFP R k M' → IsFP R k M'' → IsFP R k M` (Horseshoe Lemma),
-- `D(k)`: quotient closure `IsFP R k M' → IsFP R (k + 1) M → IsFP R (k + 1) M''` (kernel SES),
-- `A(k)`: presentation independence `IsFP R (k + 1) M → IsFP R k (ker f)` for any FG projective `f ↠ M`,
-- `C(k)`: kernel closure `IsFP R k M → IsFP R (k + 1) M'' → IsFP R k M'`.
--/
-
-namespace OMA.P_mo_302509
-
 open OMA.S_mo_302509
 
-private lemma isFP_iso_of_equiv {R : Type} [Ring R] :
-    ∀ (n : ℕ) {M₁ M₂ : Type} [AddCommGroup M₁] [AddCommGroup M₂] [Module R M₁] [Module R M₂]
-      (φ : M₁ → M₂), Function.Bijective φ →
-      (∀ x y, φ (x + y) = φ x + φ y) → (∀ (c : R) x, φ (c • x) = c • φ x) →
-      IsFP R n M₁ → IsFP R n M₂
-  | 0, M₁, M₂, _, _, _, _, φ, hbij, hadd, hsmul, ⟨P, _, _, hfin, hproj, f, hf⟩ => by
-    let φL : M₁ →ₗ[R] M₂ := { toFun := φ, map_add' := hadd, map_smul' := hsmul }
-    exact ⟨P, inferInstance, inferInstance, hfin, hproj, φL ∘ₗ f, hbij.surjective.comp hf⟩
-  | n + 1, M₁, M₂, _, _, _, _, φ, hbij, hadd, hsmul, ⟨P, _, _, hfin, hproj, f, hf, hker⟩ => by
-    let φL : M₁ →ₗ[R] M₂ := { toFun := φ, map_add' := hadd, map_smul' := hsmul }
-    refine ⟨P, inferInstance, inferInstance, hfin, hproj, φL ∘ₗ f, hbij.surjective.comp hf, ?_⟩
-    have hkeq : LinearMap.ker (φL ∘ₗ f) = LinearMap.ker f := by
-      ext x
-      simp only [LinearMap.mem_ker, LinearMap.coe_comp, Function.comp_apply]
-      constructor
-      · intro hx
-        exact hbij.injective (by change φL (f x) = φL 0; rw [hx, map_zero])
-      · intro hx
-        change φ (f x) = 0
-        rw [hx]
-        exact map_zero φL
-    let eker : LinearMap.ker f ≃ₗ[R] LinearMap.ker (φL ∘ₗ f) :=
-      LinearEquiv.ofEq _ _ hkeq.symm
-    exact isFP_iso_of_equiv n eker eker.bijective (fun a b => map_add eker a b)
-      (fun c a => map_smul eker c a) hker
+namespace FPProof
 
-private lemma isFP_mono {R : Type} [Ring R] :
-    ∀ {m n : ℕ}, m ≤ n → ∀ {M : Type} [AddCommGroup M] [Module R M],
-      IsFP R n M → IsFP R m M
-  | 0, 0, _, _, _, _, h => h
-  | 0, _ + 1, _, _, _, _, ⟨P, _, _, hfin, hproj, f, hf, _⟩ =>
-    ⟨P, inferInstance, inferInstance, hfin, hproj, f, hf⟩
-  | _ + 1, _ + 1, hmn, _, _, _, ⟨P, _, _, hfin, hproj, f, hf, hker⟩ =>
-    ⟨P, inferInstance, inferInstance, hfin, hproj, f, hf,
-      isFP_mono (Nat.le_of_succ_le_succ hmn) hker⟩
+variable {R : Type} [Ring R]
+variable {A B C P Q : Type} [AddCommGroup A] [Module R A]
+  [AddCommGroup B] [Module R B] [AddCommGroup C] [Module R C]
+  [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R Q]
 
-private lemma isFP_of_subsingleton {R : Type} [Ring R] :
-    ∀ (n : ℕ) (M : Type) [AddCommGroup M] [Module R M] [Subsingleton M], IsFP R n M
-  | 0, M, _, _, _ => by
-    refine ⟨Fin 0 → R, inferInstance, inferInstance, inferInstance, inferInstance, 0, ?_⟩
-    intro _
-    exact ⟨0, Subsingleton.elim _ _⟩
-  | n + 1, M, _, _, _ => by
-    refine ⟨Fin 0 → R, inferInstance, inferInstance, inferInstance, inferInstance, 0, ?_, ?_⟩
-    · intro _
-      exact ⟨0, Subsingleton.elim _ _⟩
-    · have : Subsingleton (LinearMap.ker (0 : (Fin 0 → R) →ₗ[R] M)) := inferInstance
-      exact isFP_of_subsingleton n _
+def kerMap (p : A →ₗ[R] B) (q : C →ₗ[R] P) (u : A →ₗ[R] C)
+    (h : ∀ x, p x = 0 → q (u x) = 0) : p.ker →ₗ[R] q.ker :=
+  (u.comp p.ker.subtype).codRestrict q.ker
+    (fun x => LinearMap.mem_ker.mpr (h x (LinearMap.mem_ker.mp x.property)))
 
-private lemma isFP_of_projective_finite {R : Type} [Ring R]
-    (P : Type) [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
-    (n : ℕ) : IsFP R n P := by
+@[simp] lemma kerMap_val (p : A →ₗ[R] B) (q : C →ₗ[R] P) (u : A →ₗ[R] C)
+    (h : ∀ x, p x = 0 → q (u x) = 0) (x : p.ker) :
+    (kerMap p q u h x : C) = u x := rfl
+
+lemma kerMap_inj (p : A →ₗ[R] B) (q : C →ₗ[R] P) (u : A →ₗ[R] C)
+    (h : ∀ x, p x = 0 → q (u x) = 0) (hu : Function.Injective u) :
+    Function.Injective (kerMap p q u h) :=
+  fun _ _ e => Subtype.ext (hu (congrArg Subtype.val e))
+
+lemma kerEquiv (p : A →ₗ[R] B) (q : C →ₗ[R] P) (e : A ≃ₗ[R] C)
+    (h : ∀ x, p x = 0 ↔ q (e x) = 0) : Nonempty (p.ker ≃ₗ[R] q.ker) :=
+  ⟨LinearEquiv.ofBijective (kerMap p q e.toLinearMap (fun x => (h x).mp))
+    ⟨kerMap_inj _ _ _ _ e.injective, fun y =>
+      ⟨⟨e.symm y, (h _).mpr (by simp [LinearMap.mem_ker.mp y.property])⟩,
+        Subtype.ext (e.apply_symm_apply y)⟩⟩⟩
+
+lemma fpEquiv (n : ℕ) (e : A ≃ₗ[R] B) (h : IsFP R n A) : IsFP R n B := by
   cases n with
-  | zero => exact ⟨P, inferInstance, inferInstance, inferInstance, inferInstance, LinearMap.id, Function.surjective_id⟩
+  | zero =>
+    obtain ⟨P, _, _, hF, hP, p, hp⟩ := h
+    exact ⟨P, ‹_›, ‹_›, hF, hP, e.toLinearMap.comp p, e.surjective.comp hp⟩
   | succ n =>
-    refine ⟨P, inferInstance, inferInstance, inferInstance, inferInstance, LinearMap.id,
-      Function.surjective_id, ?_⟩
-    have hker : LinearMap.ker (LinearMap.id : P →ₗ[R] P) = ⊥ := LinearMap.ker_id
-    have : Subsingleton (LinearMap.ker (LinearMap.id : P →ₗ[R] P)) := by
-      rw [hker]
-      infer_instance
-    exact isFP_of_subsingleton n _
+    obtain ⟨P, _, _, hF, hP, p, hp, hk⟩ := h
+    refine ⟨P, ‹_›, ‹_›, hF, hP, e.toLinearMap.comp p, e.surjective.comp hp, ?_⟩
+    rwa [LinearMap.ker_comp_of_ker_eq_bot p (LinearMap.ker_eq_bot.mpr e.injective)]
 
-private lemma isFP_zero_of_surj {R : Type} [Ring R] {M M'' : Type}
-    [AddCommGroup M] [AddCommGroup M''] [Module R M] [Module R M'']
-    (g : M →ₗ[R] M'') (hg : Function.Surjective g) :
-    IsFP R 0 M → IsFP R 0 M'' := by
-  rintro ⟨P, _, _, hfin, hproj, π, hπ⟩
-  exact ⟨P, inferInstance, inferInstance, hfin, hproj, g ∘ₗ π, hg.comp hπ⟩
-
-private lemma schanuel {R : Type} [Ring R] {M P₀ P₁ : Type}
-    [AddCommGroup M] [AddCommGroup P₀] [AddCommGroup P₁]
-    [Module R M] [Module R P₀] [Module R P₁]
-    [Module.Projective R P₀] [Module.Projective R P₁]
-    (f₀ : P₀ →ₗ[R] M) (hf₀ : Function.Surjective f₀)
-    (f₁ : P₁ →ₗ[R] M) (hf₁ : Function.Surjective f₁) :
-    ∃ (φ : LinearMap.ker f₀ × P₁ → LinearMap.ker f₁ × P₀),
-      Function.Bijective φ ∧ (∀ x y, φ (x + y) = φ x + φ y) ∧
-      (∀ (c : R) x, φ (c • x) = c • φ x) := by
-  rcases Module.projective_lifting_property f₁ f₀ hf₁ with ⟨u, hu⟩
-  rcases Module.projective_lifting_property f₀ f₁ hf₀ with ⟨v, hv⟩
-  let W : Type := { x : P₀ × P₁ // f₀ x.1 = f₁ x.2 }
-  let to₀ : W → LinearMap.ker f₀ × P₁ := fun x =>
-    (⟨x.1.1 - v x.1.2, by
-      rw [LinearMap.mem_ker, map_sub]
-      have hvx := LinearMap.congr_fun hv x.1.2
-      simp only [LinearMap.coe_comp, Function.comp_apply] at hvx
-      rw [hvx, x.2, sub_self]⟩, x.1.2)
-  let inv₀ : LinearMap.ker f₀ × P₁ → W := fun y =>
-    ⟨(y.1.1 + v y.2, y.2), by
-      rw [map_add]
-      have h0 : f₀ y.1.1 = 0 := LinearMap.mem_ker.mp y.1.2
-      have hvy := LinearMap.congr_fun hv y.2
-      simp only [LinearMap.coe_comp, Function.comp_apply] at hvy
-      rw [h0, zero_add, hvy]⟩
-  let to₁ : W → LinearMap.ker f₁ × P₀ := fun x =>
-    (⟨x.1.2 - u x.1.1, by
-      rw [LinearMap.mem_ker, map_sub]
-      have hux := LinearMap.congr_fun hu x.1.1
-      simp only [LinearMap.coe_comp, Function.comp_apply] at hux
-      rw [hux, x.2, sub_self]⟩, x.1.1)
-  let inv₁ : LinearMap.ker f₁ × P₀ → W := fun y =>
-    ⟨(y.2, y.1.1 + u y.2), by
-      rw [map_add]
-      have h1 : f₁ y.1.1 = 0 := LinearMap.mem_ker.mp y.1.2
-      have huy := LinearMap.congr_fun hu y.2
-      simp only [LinearMap.coe_comp, Function.comp_apply] at huy
-      rw [h1, zero_add, huy]⟩
-  let φ : LinearMap.ker f₀ × P₁ → LinearMap.ker f₁ × P₀ := fun y => to₁ (inv₀ y)
-  let ψ : LinearMap.ker f₁ × P₀ → LinearMap.ker f₀ × P₁ := fun y => to₀ (inv₁ y)
-  have hleft : Function.LeftInverse ψ φ := fun y => by
-    apply Prod.ext
-    · apply Subtype.ext
-      dsimp [φ, ψ, to₀, inv₀, to₁, inv₁]
-      simp [sub_add_cancel]
-    · dsimp [φ, ψ, to₀, inv₀, to₁, inv₁]
-      simp
-  have hright : Function.RightInverse ψ φ := fun y => by
-    apply Prod.ext
-    · apply Subtype.ext
-      dsimp [φ, ψ, to₀, inv₀, to₁, inv₁]
-      simp [sub_add_cancel]
-    · dsimp [φ, ψ, to₀, inv₀, to₁, inv₁]
-      simp
-  refine ⟨φ, ⟨hleft.injective, hright.surjective⟩, ?_, ?_⟩
-  · intro x y
-    apply Prod.ext
-    · apply Subtype.ext
-      dsimp [φ, to₁, inv₀]
-      simp only [map_add, sub_eq_add_neg]
-      abel
-    · dsimp [φ, to₁, inv₀]
-      simp only [map_add]
-      abel
-  · intro c x
-    apply Prod.ext
-    · apply Subtype.ext
-      dsimp [φ, to₁, inv₀]
-      simp only [map_add, map_smul, smul_sub, smul_add]
-    · dsimp [φ, to₁, inv₀]
-      simp only [map_smul, smul_add]
-
-private lemma horseshoe_setup {R : Type} [Ring R]
-    {M' M M'' P' P'' : Type}
-    [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M''] [AddCommGroup P'] [AddCommGroup P'']
-    [Module R M'] [Module R M] [Module R M''] [Module R P'] [Module R P'']
-    [Module.Projective R P'']
-    (f : M' →ₗ[R] M) (hf : Function.Injective f)
-    (g : M →ₗ[R] M'') (hg : Function.Surjective g) (hex : LinearMap.range f = LinearMap.ker g)
-    (π' : P' →ₗ[R] M') (hπ' : Function.Surjective π')
-    (π'' : P'' →ₗ[R] M'') (hπ'' : Function.Surjective π'') :
-    ∃ (π : P' × P'' →ₗ[R] M) (ι : LinearMap.ker π' →ₗ[R] LinearMap.ker π)
-      (ρ : LinearMap.ker π →ₗ[R] LinearMap.ker π''),
-      Function.Surjective π ∧ Function.Injective ι ∧ Function.Surjective ρ ∧
-      LinearMap.range ι = LinearMap.ker ρ := by
-  rcases Module.projective_lifting_property g π'' hg with ⟨σ, hσ⟩
-  let π : P' × P'' →ₗ[R] M :=
-    { toFun := fun x => f (π' x.1) + σ x.2
-      map_add' := fun x y => by simp [map_add]; abel
-      map_smul' := fun c x => by simp [map_smul] }
-  have hπ_surj : Function.Surjective π := by
-    intro m
-    rcases hπ'' (g m) with ⟨p'', hp''⟩
-    have hker : m - σ p'' ∈ LinearMap.ker g := by
-      rw [LinearMap.mem_ker, map_sub]
-      have hgp : g (σ p'') = π'' p'' := LinearMap.congr_fun hσ p''
-      rw [hgp, hp'', sub_self]
-    rw [← hex] at hker
-    rcases hker with ⟨m', hm'⟩
-    rcases hπ' m' with ⟨p', hp'⟩
-    refine ⟨(p', p''), ?_⟩
-    simp only [π, LinearMap.coe_mk, AddHom.coe_mk, hp', hm']
-    abel
-  let ι : LinearMap.ker π' →ₗ[R] LinearMap.ker π :=
-    { toFun := fun x => ⟨(x.1, 0), by
-        rw [LinearMap.mem_ker]
-        have hx : π' x.1 = 0 := LinearMap.mem_ker.mp x.2
-        simp [π, hx]⟩
-      map_add' := fun x y => by ext <;> simp
-      map_smul' := fun c x => by ext <;> simp }
-  have hι_inj : Function.Injective ι := by
-    intro x y hxy
-    ext
-    exact congr_arg (fun z => z.1.1) hxy
-  let ρ : LinearMap.ker π →ₗ[R] LinearMap.ker π'' :=
-    { toFun := fun x => ⟨x.1.2, by
-        rw [LinearMap.mem_ker]
-        have hx : f (π' x.1.1) + σ x.1.2 = 0 := LinearMap.mem_ker.mp x.2
-        have hgfx : g (f (π' x.1.1)) = 0 := by
-          rw [← LinearMap.mem_ker, ← hex]
-          exact LinearMap.mem_range_self f _
-        have hgp : g (σ x.1.2) = π'' x.1.2 := LinearMap.congr_fun hσ x.1.2
-        have := congr_arg g hx
-        rw [map_add, map_zero, hgfx, zero_add, hgp] at this
-        exact this⟩
-      map_add' := fun x y => by ext; rfl
-      map_smul' := fun c x => by ext; rfl }
-  have hρ_surj : Function.Surjective ρ := by
-    rintro ⟨p'', hp''⟩
-    have hσker : σ p'' ∈ LinearMap.ker g := by
-      rw [LinearMap.mem_ker]
-      have hgp : g (σ p'') = π'' p'' := LinearMap.congr_fun hσ p''
-      rw [hgp]
-      exact LinearMap.mem_ker.mp hp''
-    rw [← hex] at hσker
-    rcases hσker with ⟨m', hm'⟩
-    rcases hπ' (-m') with ⟨p', hp'⟩
-    refine ⟨⟨(p', p''), ?_⟩, ?_⟩
-    · rw [LinearMap.mem_ker]
-      simp [π, hp', hm']
-    · ext; rfl
-  have hex_ker : LinearMap.range ι = LinearMap.ker ρ := by
-    ext ⟨⟨p', p''⟩, hp⟩
-    simp only [LinearMap.mem_range, LinearMap.mem_ker, ι, ρ, LinearMap.coe_mk, AddHom.coe_mk]
-    constructor
-    · rintro ⟨x, hx⟩
-      have h2 := congr_arg (fun z => z.1.2) hx
-      ext
-      exact h2.symm
-    · intro hp''0
-      have hp''_eq : p'' = 0 := congr_arg Subtype.val hp''0
-      have hfp : f (π' p') = 0 := by
-        have hx := LinearMap.mem_ker.mp hp
-        simp [π, hp''_eq] at hx
-        exact hx
-      have hp'_ker : p' ∈ LinearMap.ker π' := by
-        rw [LinearMap.mem_ker]
-        exact hf (by simpa using hfp)
-      refine ⟨⟨p', hp'_ker⟩, ?_⟩
-      ext <;> simp [hp''_eq]
-  exact ⟨π, ι, ρ, hπ_surj, hι_inj, hρ_surj, hex_ker⟩
-
-private lemma kernel_ses_setup {R : Type} [Ring R]
-    {M' M M'' P : Type}
-    [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M''] [AddCommGroup P]
-    [Module R M'] [Module R M] [Module R M''] [Module R P]
-    (f : M' →ₗ[R] M) (hf : Function.Injective f)
-    (g : M →ₗ[R] M'') (hg : Function.Surjective g) (hex : LinearMap.range f = LinearMap.ker g)
-    (π : P →ₗ[R] M) (hπ : Function.Surjective π) :
-    let π'' := g ∘ₗ π
-    ∃ (ι : LinearMap.ker π →ₗ[R] LinearMap.ker π'') (ρ : LinearMap.ker π'' →ₗ[R] M'),
-      Function.Surjective π'' ∧ Function.Injective ι ∧ Function.Surjective ρ ∧
-      LinearMap.range ι = LinearMap.ker ρ := by
-  intro π''
-  let e : M' ≃ₗ[R] LinearMap.range f := LinearEquiv.ofInjective f hf
-  have hπ''_surj : Function.Surjective π'' := hg.comp hπ
-  let ι : LinearMap.ker π →ₗ[R] LinearMap.ker π'' :=
-    { toFun := fun x => ⟨x.1, by
-        rw [LinearMap.mem_ker]
-        have hx : π x.1 = 0 := LinearMap.mem_ker.mp x.2
-        simp [π'', hx]⟩
-      map_add' := fun x y => by ext; rfl
-      map_smul' := fun c x => by ext; rfl }
-  have hι_inj : Function.Injective ι := fun x y hxy => by
-    ext; exact congr_arg (fun z => z.1) hxy
-  have hmem : ∀ x : LinearMap.ker π'', π x.1 ∈ LinearMap.range f := fun x => by
-    rw [hex, LinearMap.mem_ker]
-    exact LinearMap.mem_ker.mp x.2
-  let ρ : LinearMap.ker π'' →ₗ[R] M' :=
-    { toFun := fun x => e.symm ⟨π x.1, hmem x⟩
-      map_add' := fun x y => by
-        apply hf
-        have h1 : f (e.symm ⟨π (x + y).1, hmem (x + y)⟩) = π (x + y).1 :=
-          congr_arg Subtype.val (e.apply_symm_apply ⟨π (x + y).1, hmem (x + y)⟩)
-        have h2 : f (e.symm ⟨π x.1, hmem x⟩) = π x.1 :=
-          congr_arg Subtype.val (e.apply_symm_apply ⟨π x.1, hmem x⟩)
-        have h3 : f (e.symm ⟨π y.1, hmem y⟩) = π y.1 :=
-          congr_arg Subtype.val (e.apply_symm_apply ⟨π y.1, hmem y⟩)
-        change f (e.symm ⟨π (x + y).1, hmem (x + y)⟩) =
-          f (e.symm ⟨π x.1, hmem x⟩ + e.symm ⟨π y.1, hmem y⟩)
-        rw [h1, map_add, AddSubmonoid.coe_add, map_add, h2, h3]
-      map_smul' := fun c x => by
-        apply hf
-        have h1 : f (e.symm ⟨π (c • x).1, hmem (c • x)⟩) = π (c • x).1 :=
-          congr_arg Subtype.val (e.apply_symm_apply ⟨π (c • x).1, hmem (c • x)⟩)
-        have h2 : f (e.symm ⟨π x.1, hmem x⟩) = π x.1 :=
-          congr_arg Subtype.val (e.apply_symm_apply ⟨π x.1, hmem x⟩)
-        change f (e.symm ⟨π (c • x).1, hmem (c • x)⟩) = f (c • e.symm ⟨π x.1, hmem x⟩)
-        rw [h1, SetLike.val_smul, map_smul, map_smul, h2] }
-  have hρ_surj : Function.Surjective ρ := by
-    intro m'
-    rcases hπ (f m') with ⟨p, hp⟩
-    have hp'' : p ∈ LinearMap.ker π'' := by
-      rw [LinearMap.mem_ker]
-      simp only [π'', LinearMap.coe_comp, Function.comp_apply, hp]
-      rw [← LinearMap.mem_ker, ← hex]
-      exact LinearMap.mem_range_self f m'
-    refine ⟨⟨p, hp''⟩, ?_⟩
-    apply hf
-    have hfe : ∀ z : LinearMap.ker π'', f (ρ z) = π z.1 := fun z =>
-      congr_arg Subtype.val (e.apply_symm_apply ⟨π z.1, hmem z⟩)
-    rw [hfe ⟨p, hp''⟩, hp]
-  have hex_ker : LinearMap.range ι = LinearMap.ker ρ := by
-    ext ⟨p, hp''⟩
-    simp only [LinearMap.mem_range, LinearMap.mem_ker, ι]
-    have hfe : f (ρ ⟨p, hp''⟩) = π p :=
-      congr_arg Subtype.val (e.apply_symm_apply ⟨π p, hmem ⟨p, hp''⟩⟩)
-    constructor
-    · rintro ⟨x, hx⟩
-      have hx' : x.1 = p := congr_arg Subtype.val hx
-      apply hf
-      rw [hfe, map_zero, ← hx']
-      exact LinearMap.mem_ker.mp x.2
-    · intro hρ0
-      have hp0 : π p = 0 := by
-        rw [← hfe, hρ0, map_zero]
-      exact ⟨⟨p, LinearMap.mem_ker.mpr hp0⟩, rfl⟩
-  exact ⟨ι, ρ, hπ''_surj, hι_inj, hρ_surj, hex_ker⟩
-
-private lemma split_prod_ses (R A B : Type)
-    [Ring R] [AddCommGroup A] [AddCommGroup B] [Module R A] [Module R B] :
-    let ι : A →ₗ[R] B × A := LinearMap.inr R B A
-    let ρ : B × A →ₗ[R] B := LinearMap.fst R B A
-    Function.Injective ι ∧ Function.Surjective ρ ∧ LinearMap.range ι = LinearMap.ker ρ := by
-  refine ⟨LinearMap.inr_injective, Prod.fst_surjective, ?_⟩
-  ext ⟨b, a⟩
-  simp only [LinearMap.mem_range, LinearMap.mem_ker, LinearMap.inr_apply, LinearMap.fst_apply]
+lemma fpZero : IsFP R 0 A ↔ Module.Finite R A := by
   constructor
-  · rintro ⟨a', ha'⟩
-    exact (congr_arg Prod.fst ha').symm
-  · intro hb0
-    exact ⟨a, Prod.ext hb0.symm rfl⟩
+  · rintro ⟨P, _, _, hF, _, p, hp⟩
+    exact Module.Finite.of_surjective p hp
+  · intro h
+    obtain ⟨k, v, hv⟩ := Module.Finite.exists_fin (R := R) (M := A)
+    exact ⟨Fin k →₀ R, inferInstance, inferInstance, inferInstance, inferInstance,
+      Finsupp.linearCombination R v,
+      LinearMap.range_eq_top.mp ((Finsupp.range_linearCombination (R := R)).trans hv)⟩
 
-private lemma induction_step_bundle (R : Type) [Ring R] :
-    ∀ k : ℕ,
-      (∀ (M' M M'' : Type) [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M'']
-        [Module R M'] [Module R M] [Module R M'']
-        (f : M' →ₗ[R] M) (g : M →ₗ[R] M''),
-        Function.Injective f → Function.Surjective g → LinearMap.range f = LinearMap.ker g →
-        IsFP R k M' → IsFP R k M'' → IsFP R k M) ∧
-      (∀ (M' M M'' : Type) [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M'']
-        [Module R M'] [Module R M] [Module R M'']
-        (f : M' →ₗ[R] M) (g : M →ₗ[R] M''),
-        Function.Injective f → Function.Surjective g → LinearMap.range f = LinearMap.ker g →
-        IsFP R k M' → IsFP R (k + 1) M → IsFP R (k + 1) M'') ∧
-      (∀ (M P : Type) [AddCommGroup M] [AddCommGroup P] [Module R M] [Module R P]
-        [Module.Finite R P] [Module.Projective R P]
-        (f : P →ₗ[R] M), Function.Surjective f → IsFP R (k + 1) M → IsFP R k (LinearMap.ker f)) ∧
-      (∀ (M' M M'' : Type) [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M'']
-        [Module R M'] [Module R M] [Module R M'']
-        (f : M' →ₗ[R] M) (g : M →ₗ[R] M''),
-        Function.Injective f → Function.Surjective g → LinearMap.range f = LinearMap.ker g →
-        IsFP R k M → IsFP R (k + 1) M'' → IsFP R k M')
-  | 0 => by
-    have hB0 : ∀ (M' M M'' : Type) [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M'']
-        [Module R M'] [Module R M] [Module R M'']
-        (f : M' →ₗ[R] M) (g : M →ₗ[R] M''),
-        Function.Injective f → Function.Surjective g → LinearMap.range f = LinearMap.ker g →
-        IsFP R 0 M' → IsFP R 0 M'' → IsFP R 0 M := by
-      intro M' M M'' _ _ _ _ _ _ f g hf hg hex ⟨P', _, _, hfin', hproj', π', hπ'⟩
-        ⟨P'', _, _, hfin'', hproj'', π'', hπ''⟩
-      rcases horseshoe_setup f hf g hg hex π' hπ' π'' hπ'' with
-        ⟨π, _, _, hπ, _, _, _⟩
-      exact ⟨P' × P'', inferInstance, inferInstance, inferInstance, inferInstance, π, hπ⟩
-    have hD0 : ∀ (M' M M'' : Type) [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M'']
-        [Module R M'] [Module R M] [Module R M'']
-        (f : M' →ₗ[R] M) (g : M →ₗ[R] M''),
-        Function.Injective f → Function.Surjective g → LinearMap.range f = LinearMap.ker g →
-        IsFP R 0 M' → IsFP R 1 M → IsFP R 1 M'' := by
-      intro M' M M'' _ _ _ _ _ _ f g hf hg hex hM' ⟨P, _, _, hfin, hproj, π, hπ, hker⟩
-      rcases kernel_ses_setup f hf g hg hex π hπ with ⟨ι, ρ, hπ''_surj, hι, hρ, hex'⟩
-      refine ⟨P, inferInstance, inferInstance, hfin, hproj, g ∘ₗ π, hπ''_surj, ?_⟩
-      exact hB0 _ _ _ ι ρ hι hρ hex' hker hM'
-    have hA0 : ∀ (M P : Type) [AddCommGroup M] [AddCommGroup P] [Module R M] [Module R P]
-        [Module.Finite R P] [Module.Projective R P]
-        (f : P →ₗ[R] M), Function.Surjective f → IsFP R 1 M → IsFP R 0 (LinearMap.ker f) := by
-      intro M P₁ _ _ _ _ _ _ f₁ hf₁ ⟨P₀, _, _, hfin₀, hproj₀, f₀, hf₀, hker₀⟩
-      rcases schanuel f₀ hf₀ f₁ hf₁ with ⟨φ, hbij, hadd, hsmul⟩
-      have hP₁ : IsFP R 0 P₁ := isFP_of_projective_finite P₁ 0
-      have hprod₀ : IsFP R 0 (LinearMap.ker f₀ × P₁) := by
-        exact hB0 _ _ _ (LinearMap.inl R (LinearMap.ker f₀) P₁)
-          (LinearMap.snd R (LinearMap.ker f₀) P₁)
-          LinearMap.inl_injective Prod.snd_surjective (by
-            ext ⟨a, b⟩
-            simp [LinearMap.mem_range, LinearMap.mem_ker, eq_comm])
-          hker₀ hP₁
-      have hprod₁ : IsFP R 0 (LinearMap.ker f₁ × P₀) :=
-        isFP_iso_of_equiv 0 φ hbij hadd hsmul hprod₀
-      exact isFP_zero_of_surj (LinearMap.fst R (LinearMap.ker f₁) P₀) Prod.fst_surjective hprod₁
-    have hC0 : ∀ (M' M M'' : Type) [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M'']
-        [Module R M'] [Module R M] [Module R M'']
-        (f : M' →ₗ[R] M) (g : M →ₗ[R] M''),
-        Function.Injective f → Function.Surjective g → LinearMap.range f = LinearMap.ker g →
-        IsFP R 0 M → IsFP R 1 M'' → IsFP R 0 M' := by
-      intro M' M M'' _ _ _ _ _ _ f g hf hg hex ⟨P, _, _, hfin, hproj, π, hπ⟩ hM''
-      rcases kernel_ses_setup f hf g hg hex π hπ with ⟨ι, ρ, hπ''_surj, hι, hρ, hex'⟩
-      have hK'' : IsFP R 0 (LinearMap.ker (g ∘ₗ π)) := hA0 M'' P (g ∘ₗ π) hπ''_surj hM''
-      exact isFP_zero_of_surj ρ hρ hK''
-    exact ⟨hB0, hD0, hA0, hC0⟩
-  | k + 1 => by
-    have ih := induction_step_bundle R k
-    rcases ih with ⟨hBk, hDk, hAk, hCk⟩
-    have hBk1 : ∀ (M' M M'' : Type) [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M'']
-        [Module R M'] [Module R M] [Module R M'']
-        (f : M' →ₗ[R] M) (g : M →ₗ[R] M''),
-        Function.Injective f → Function.Surjective g → LinearMap.range f = LinearMap.ker g →
-        IsFP R (k + 1) M' → IsFP R (k + 1) M'' → IsFP R (k + 1) M := by
-      intro M' M M'' _ _ _ _ _ _ f g hf hg hex
-        ⟨P', _, _, hfin', hproj', π', hπ', hker'⟩
-        ⟨P'', _, _, hfin'', hproj'', π'', hπ'', hker''⟩
-      rcases horseshoe_setup f hf g hg hex π' hπ' π'' hπ'' with
-        ⟨π, ι, ρ, hπ, hι, hρ, hex'⟩
-      refine ⟨P' × P'', inferInstance, inferInstance, inferInstance, inferInstance, π, hπ, ?_⟩
-      exact hBk _ _ _ ι ρ hι hρ hex' hker' hker''
-    have hDk1 : ∀ (M' M M'' : Type) [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M'']
-        [Module R M'] [Module R M] [Module R M'']
-        (f : M' →ₗ[R] M) (g : M →ₗ[R] M''),
-        Function.Injective f → Function.Surjective g → LinearMap.range f = LinearMap.ker g →
-        IsFP R (k + 1) M' → IsFP R (k + 2) M → IsFP R (k + 2) M'' := by
-      intro M' M M'' _ _ _ _ _ _ f g hf hg hex hM' ⟨P, _, _, hfin, hproj, π, hπ, hker⟩
-      rcases kernel_ses_setup f hf g hg hex π hπ with ⟨ι, ρ, hπ''_surj, hι, hρ, hex'⟩
-      refine ⟨P, inferInstance, inferInstance, hfin, hproj, g ∘ₗ π, hπ''_surj, ?_⟩
-      exact hBk1 _ _ _ ι ρ hι hρ hex' hker hM'
-    have hAk1 : ∀ (M P : Type) [AddCommGroup M] [AddCommGroup P] [Module R M] [Module R P]
-        [Module.Finite R P] [Module.Projective R P]
-        (f : P →ₗ[R] M), Function.Surjective f → IsFP R (k + 2) M → IsFP R (k + 1) (LinearMap.ker f) := by
-      intro M P₁ _ _ _ _ _ _ f₁ hf₁ ⟨P₀, _, _, hfin₀, hproj₀, f₀, hf₀, hker₀⟩
-      rcases schanuel f₀ hf₀ f₁ hf₁ with ⟨φ, hbij, hadd, hsmul⟩
-      have hP₁ : IsFP R (k + 1) P₁ := isFP_of_projective_finite P₁ (k + 1)
-      have hprod₀ : IsFP R (k + 1) (LinearMap.ker f₀ × P₁) := by
-        exact hBk1 _ _ _ (LinearMap.inl R (LinearMap.ker f₀) P₁)
-          (LinearMap.snd R (LinearMap.ker f₀) P₁)
-          LinearMap.inl_injective Prod.snd_surjective (by
-            ext ⟨a, b⟩
-            simp [LinearMap.mem_range, LinearMap.mem_ker, eq_comm])
-          hker₀ hP₁
-      have hprod₁ : IsFP R (k + 1) (LinearMap.ker f₁ × P₀) :=
-        isFP_iso_of_equiv (k + 1) φ hbij hadd hsmul hprod₀
-      have hs := split_prod_ses R P₀ (LinearMap.ker f₁)
-      have hP₀ : IsFP R k P₀ := isFP_of_projective_finite P₀ k
-      exact hDk _ _ _ (LinearMap.inr R (LinearMap.ker f₁) P₀)
-        (LinearMap.fst R (LinearMap.ker f₁) P₀) hs.1 hs.2.1 hs.2.2 hP₀ hprod₁
-    have hCk1 : ∀ (M' M M'' : Type) [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M'']
-        [Module R M'] [Module R M] [Module R M'']
-        (f : M' →ₗ[R] M) (g : M →ₗ[R] M''),
-        Function.Injective f → Function.Surjective g → LinearMap.range f = LinearMap.ker g →
-        IsFP R (k + 1) M → IsFP R (k + 2) M'' → IsFP R (k + 1) M' := by
-      intro M' M M'' _ _ _ _ _ _ f g hf hg hex ⟨P, _, _, hfin, hproj, π, hπ, hker⟩ hM''
-      rcases kernel_ses_setup f hf g hg hex π hπ with ⟨ι, ρ, hπ''_surj, hι, hρ, hex'⟩
-      have hK'' : IsFP R (k + 1) (LinearMap.ker (g ∘ₗ π)) := hAk1 M'' P (g ∘ₗ π) hπ''_surj hM''
-      exact hDk _ _ _ ι ρ hι hρ hex' hker hK''
-    exact ⟨hBk1, hDk1, hAk1, hCk1⟩
-
-theorem main :
-    ∀ (R : Type) [Ring R]
-      (M' M M'' : Type) [AddCommGroup M'] [AddCommGroup M] [AddCommGroup M'']
-      [Module R M'] [Module R M] [Module R M'']
-      (f : M' →ₗ[R] M) (g : M →ₗ[R] M''),
-      Function.Injective f →
-      Function.Surjective g →
-      LinearMap.range f = LinearMap.ker g →
-      (∀ n m : ℕ, IsFP R n M → IsFP R (m + 1) M'' → IsFP R (min n m) M') ∧
-      (∀ n m : ℕ, IsFP R n M' → IsFP R m M'' → IsFP R (min n m) M) ∧
-      (∀ n m : ℕ, IsFP R n M' → IsFP R m M → IsFP R (min (n + 1) m) M'') := by
-  intro R _ M' M M'' _ _ _ _ _ _ f g hf hg hex
-  refine ⟨?_, ?_, ?_⟩
-  · intro n m hM hM''
-    let r := min n m
-    have hMr : IsFP R r M := isFP_mono (Nat.min_le_left n m) hM
-    have hM''r : IsFP R (r + 1) M'' :=
-      isFP_mono (Nat.succ_le_succ (Nat.min_le_right n m)) hM''
-    exact (induction_step_bundle R r).2.2.2 M' M M'' f g hf hg hex hMr hM''r
-  · intro n m hM' hM''
-    let r := min n m
-    have hM'r : IsFP R r M' := isFP_mono (Nat.min_le_left n m) hM'
-    have hM''r : IsFP R r M'' := isFP_mono (Nat.min_le_right n m) hM''
-    exact (induction_step_bundle R r).1 M' M M'' f g hf hg hex hM'r hM''r
-  · intro n m hM' hM
+lemma fpDown {n m : ℕ} (hm : m ≤ n) (h : IsFP R n A) : IsFP R m A := by
+  induction n generalizing m A with
+  | zero =>
+    obtain rfl : m = 0 := by omega
+    exact h
+  | succ n ih =>
+    obtain ⟨P, _, _, hF, hP, p, hp, hk⟩ := h
     cases m with
-    | zero =>
-      simp only [Nat.min_zero]
-      exact isFP_zero_of_surj g hg hM
-    | succ m =>
-      let r := min n m
-      have hr : min (n + 1) (m + 1) = r + 1 := by omega
-      rw [hr]
-      have hM'r : IsFP R r M' := isFP_mono (Nat.min_le_left n m) hM'
-      have hMr : IsFP R (r + 1) M :=
-        isFP_mono (Nat.succ_le_succ (Nat.min_le_right n m)) hM
-      exact (induction_step_bundle R r).2.1 M' M M'' f g hf hg hex hM'r hMr
+    | zero => exact ⟨P, ‹_›, ‹_›, hF, hP, p, hp⟩
+    | succ m => exact ⟨P, ‹_›, ‹_›, hF, hP, p, hp, ih (by omega) hk⟩
 
-end OMA.P_mo_302509
+lemma exactEquiv (i : A →ₗ[R] B) (g : B →ₗ[R] C) (hi : Function.Injective i)
+    (he : i.range = g.ker) : Nonempty (A ≃ₗ[R] g.ker) :=
+  ⟨(LinearEquiv.ofInjective i hi).trans (LinearEquiv.ofEq _ _ he)⟩
 
-theorem OMA.solution : type_of% @OMA.S_mo_302509.main :=
-  OMA.P_mo_302509.main
+lemma splitEquiv (i : A →ₗ[R] B) (g : B →ₗ[R] C) (hi : Function.Injective i)
+    (hg : Function.Surjective g) (he : i.range = g.ker) [Module.Projective R C] :
+    Nonempty ((A × C) ≃ₗ[R] B) := by
+  obtain ⟨s, hs⟩ := g.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hg)
+  have hs' (z : C) : g (s z) = z := LinearMap.congr_fun hs z
+  have hz (x : A) : g (i x) = 0 :=
+    LinearMap.mem_ker.mp (he ▸ LinearMap.mem_range_self i x)
+  refine ⟨LinearEquiv.ofBijective (i.coprod s) ⟨?_, ?_⟩⟩
+  · intro x y h
+    change i x.1 + s x.2 = i y.1 + s y.2 at h
+    have h₂ : x.2 = y.2 := by simpa [hz, hs'] using congrArg g h
+    exact Prod.ext (hi (add_right_cancel (by simpa only [h₂] using h))) h₂
+  · intro y
+    have hy : y - s (g y) ∈ i.range := by
+      rw [he, LinearMap.mem_ker, map_sub, hs', sub_self]
+    obtain ⟨x, hx⟩ := LinearMap.mem_range.mp hy
+    exact ⟨(x, g y), by simp [hx]⟩
+
+def compIncl (p : P →ₗ[R] B) (g : B →ₗ[R] C) : p.ker →ₗ[R] (g.comp p).ker :=
+  kerMap p (g.comp p) LinearMap.id (by intro x hx; simp [hx])
+
+def compProj (p : P →ₗ[R] B) (g : B →ₗ[R] C) : (g.comp p).ker →ₗ[R] g.ker :=
+  kerMap (g.comp p) g p (fun _ hx => hx)
+
+lemma compIncl_inj (p : P →ₗ[R] B) (g : B →ₗ[R] C) :
+    Function.Injective (compIncl p g) :=
+  kerMap_inj _ _ _ _ fun _ _ h => h
+
+lemma compProj_surj (p : P →ₗ[R] B) (g : B →ₗ[R] C) (hp : Function.Surjective p) :
+    Function.Surjective (compProj p g) := by
+  intro y
+  obtain ⟨x, hx⟩ := hp (y : B)
+  refine ⟨⟨x, ?_⟩, Subtype.ext hx⟩
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, hx]
+  exact LinearMap.mem_ker.mp y.property
+
+lemma comp_exact (p : P →ₗ[R] B) (g : B →ₗ[R] C) :
+    (compIncl p g).range = (compProj p g).ker := by
+  ext x
+  rw [LinearMap.mem_range, LinearMap.mem_ker]
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact Subtype.ext (LinearMap.mem_ker.mp y.property)
+  · intro hx
+    exact ⟨⟨x, LinearMap.mem_ker.mpr (congrArg Subtype.val hx)⟩, Subtype.ext rfl⟩
+
+lemma fstKer : Nonempty (P ≃ₗ[R] (LinearMap.fst R A P).ker) := by
+  apply exactEquiv (LinearMap.inr R A P) (LinearMap.fst R A P)
+  · intro x y h
+    exact congrArg Prod.snd h
+  · ext x
+    rw [LinearMap.mem_range, LinearMap.mem_ker]
+    change (∃ y, (0, y) = x) ↔ x.1 = 0
+    exact ⟨fun ⟨_, h⟩ => (congrArg Prod.fst h).symm,
+      fun h => ⟨x.2, Prod.ext h.symm rfl⟩⟩
+
+lemma prodIdKer (p : Q →ₗ[R] A) :
+    Nonempty ((p.prodMap (LinearMap.id : P →ₗ[R] P)).ker ≃ₗ[R] p.ker) := by
+  let l := p.prodMap (LinearMap.id : P →ₗ[R] P)
+  have hl (x : Q × P) (hx : l x = 0) : p x.1 = 0 := congrArg Prod.fst hx
+  refine ⟨LinearEquiv.ofBijective (kerMap l p (LinearMap.fst R Q P) hl) ⟨?_, ?_⟩⟩
+  · intro x y h
+    have hz (z : l.ker) : (z : Q × P).2 = 0 :=
+      congrArg Prod.snd (LinearMap.mem_ker.mp z.property)
+    exact Subtype.ext (Prod.ext (congrArg Subtype.val h) ((hz x).trans (hz y).symm))
+  · intro x
+    refine ⟨⟨(x, 0), ?_⟩, Subtype.ext rfl⟩
+    exact LinearMap.mem_ker.mpr (Prod.ext (LinearMap.mem_ker.mp x.property) rfl)
+
+lemma fpStable (n : ℕ) [Module.Finite R P] [Module.Projective R P] :
+    IsFP R n (A × P) ↔ IsFP R n A := by
+  induction n generalizing A with
+  | zero =>
+    rw [fpZero, fpZero]
+    constructor
+    · intro h
+      exact Module.Finite.of_surjective (LinearMap.fst R A P) (fun x => ⟨(x, 0), rfl⟩)
+    · intro h
+      infer_instance
+  | succ n ih =>
+    constructor
+    · rintro ⟨Q, _, _, hF, hP, q, hq, hk⟩
+      let g := LinearMap.fst R A P
+      obtain ⟨e⟩ := fstKer (R := R) (A := A) (P := P)
+      have : Module.Projective R g.ker := Module.Projective.of_equiv e
+      obtain ⟨d⟩ := splitEquiv (compIncl q g) (compProj q g) (compIncl_inj q g)
+        (compProj_surj q g hq) (comp_exact q g)
+      refine ⟨Q, ‹_›, ‹_›, hF, hP, g.comp q, ?_, ?_⟩
+      · exact (show Function.Surjective g from fun x => ⟨(x, 0), rfl⟩).comp hq
+      · exact fpEquiv n ((LinearEquiv.prodCongr (LinearEquiv.refl R _) e).trans d)
+          (ih.mpr hk)
+    · rintro ⟨Q, _, _, hF, hP, q, hq, hk⟩
+      obtain ⟨e⟩ := prodIdKer (P := P) q
+      refine ⟨Q × P, inferInstance, inferInstance, inferInstance, inferInstance,
+        q.prodMap (LinearMap.id : P →ₗ[R] P), ?_, fpEquiv n e.symm hk⟩
+      exact hq.prodMap Function.surjective_id
+
+lemma coprodKer (p : P →ₗ[R] A) (q : Q →ₗ[R] A)
+    (hp : Function.Surjective p) [Module.Projective R Q] :
+    Nonempty ((p.ker × Q) ≃ₗ[R] (p.coprod q).ker) := by
+  let l := p.coprod q
+  let i := kerMap p l (LinearMap.inl R P Q) (by intro x hx; simp [l, hx])
+  let g := (LinearMap.snd R P Q).comp l.ker.subtype
+  apply splitEquiv i g (kerMap_inj _ _ _ _ (fun x y h => congrArg Prod.fst h))
+  · intro y
+    obtain ⟨x, hx⟩ := hp (-q y)
+    exact ⟨⟨(x, y), LinearMap.mem_ker.mpr (by simp [l, hx])⟩, rfl⟩
+  · ext x
+    rw [LinearMap.mem_range, LinearMap.mem_ker]
+    constructor
+    · rintro ⟨y, rfl⟩
+      rfl
+    · intro hx
+      change (x : P × Q).2 = 0 at hx
+      have hk := LinearMap.mem_ker.mp x.property
+      change p (x : P × Q).1 + q (x : P × Q).2 = 0 at hk
+      rw [hx, map_zero, add_zero] at hk
+      exact ⟨⟨_, LinearMap.mem_ker.mpr hk⟩, Subtype.ext (Prod.ext rfl hx.symm)⟩
+
+lemma fpKernel (n : ℕ) (p : P →ₗ[R] A) (hp : Function.Surjective p)
+    [Module.Finite R P] [Module.Projective R P] (h : IsFP R (n + 1) A) :
+    IsFP R n p.ker := by
+  obtain ⟨Q, _, _, hF, hP, q, hq, hk⟩ := h
+  obtain ⟨e⟩ := coprodKer p q hp
+  obtain ⟨d⟩ := coprodKer q p hq
+  obtain ⟨c⟩ := kerEquiv (q.coprod p) (p.coprod q) (LinearEquiv.prodComm R Q P)
+    (by intro x; simp [add_comm])
+  exact (fpStable n).mp (fpEquiv n (d.trans (c.trans e.symm)) ((fpStable n).mpr hk))
+
+structure SES (i : A →ₗ[R] B) (g : B →ₗ[R] C) : Prop where
+  inj : Function.Injective i
+  surj : Function.Surjective g
+  exactness : i.range = g.ker
+
+lemma compSES (p : P →ₗ[R] B) (g : B →ₗ[R] C) (hp : Function.Surjective p) :
+    SES (compIncl p g) (compProj p g) :=
+  ⟨compIncl_inj p g, compProj_surj p g hp, comp_exact p g⟩
+
+lemma horseshoe (i : A →ₗ[R] B) (g : B →ₗ[R] C) (s : SES i g)
+    (p : P →ₗ[R] A) (q : Q →ₗ[R] C) (hp : Function.Surjective p)
+    (hq : Function.Surjective q) [Module.Projective R Q] :
+    ∃ h : P × Q →ₗ[R] B, Function.Surjective h ∧
+      ∃ (j : p.ker →ₗ[R] h.ker) (k : h.ker →ₗ[R] q.ker), SES j k := by
+  obtain ⟨l, hl⟩ := Module.projective_lifting_property g q s.surj
+  have hl' (x : Q) : g (l x) = q x := LinearMap.congr_fun hl x
+  have hz (x : A) : g (i x) = 0 :=
+    LinearMap.mem_ker.mp (s.exactness ▸ LinearMap.mem_range_self i x)
+  let h := (i.comp p).coprod l
+  have hh (x : P × Q) : g (h x) = q x.2 := by
+    simp [h, hz, hl']
+  refine ⟨h, ?_, ?_⟩
+  · intro y
+    obtain ⟨z, hz'⟩ := hq (g y)
+    have hy : y - l z ∈ i.range := by
+      rw [s.exactness, LinearMap.mem_ker, map_sub, hl', hz', sub_self]
+    obtain ⟨a, ha⟩ := LinearMap.mem_range.mp hy
+    obtain ⟨x, hx⟩ := hp a
+    exact ⟨(x, z), by simp [h, hx, ha]⟩
+  · let j := kerMap p h (LinearMap.inl R P Q) (by intro x hx; simp [h, hx])
+    let k := kerMap h q (LinearMap.snd R P Q) (by
+      intro x hx
+      change q x.2 = 0
+      rw [← hh x, hx, map_zero])
+    refine ⟨j, k, kerMap_inj _ _ _ _ (fun x y e => congrArg Prod.fst e), ?_, ?_⟩
+    · intro z
+      have hy : -l z ∈ i.range := by
+        rw [s.exactness, LinearMap.mem_ker, map_neg, hl', LinearMap.mem_ker.mp z.property,
+          neg_zero]
+      obtain ⟨a, ha⟩ := LinearMap.mem_range.mp hy
+      obtain ⟨x, hx⟩ := hp a
+      exact ⟨⟨(x, z), LinearMap.mem_ker.mpr (by simp [h, hx, ha])⟩, Subtype.ext rfl⟩
+    · ext x
+      rw [LinearMap.mem_range, LinearMap.mem_ker]
+      constructor
+      · rintro ⟨y, rfl⟩
+        rfl
+      · intro hx
+        have hx' : (x : P × Q).2 = 0 := congrArg Subtype.val hx
+        have hzero := LinearMap.mem_ker.mp x.property
+        change i (p (x : P × Q).1) + l (x : P × Q).2 = 0 at hzero
+        rw [hx', map_zero, add_zero, ← map_zero i] at hzero
+        exact ⟨⟨_, LinearMap.mem_ker.mpr (s.inj hzero)⟩,
+          Subtype.ext (Prod.ext rfl hx'.symm)⟩
+
+def KernelAt (R : Type) [Ring R] (n : ℕ) : Prop :=
+  ∀ {A B C : Type} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    [AddCommGroup C] [Module R C] {i : A →ₗ[R] B} {g : B →ₗ[R] C},
+    SES i g → IsFP R n B → IsFP R (n + 1) C → IsFP R n A
+
+def ExtensionAt (R : Type) [Ring R] (n : ℕ) : Prop :=
+  ∀ {A B C : Type} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    [AddCommGroup C] [Module R C] {i : A →ₗ[R] B} {g : B →ₗ[R] C},
+    SES i g → IsFP R n A → IsFP R n C → IsFP R n B
+
+def QuotientAt (R : Type) [Ring R] (n : ℕ) : Prop :=
+  ∀ {A B C : Type} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    [AddCommGroup C] [Module R C] {i : A →ₗ[R] B} {g : B →ₗ[R] C},
+    SES i g → IsFP R (n - 1) A → IsFP R n B → IsFP R n C
+
+set_option maxHeartbeats 1000000 in
+lemma allRules (n : ℕ) : KernelAt R n ∧ ExtensionAt R n ∧ QuotientAt R n := by
+  induction n with
+  | zero =>
+    refine ⟨?_, ?_, ?_⟩
+    · intro A B C _ _ _ _ _ _ i g s hB hC
+      obtain ⟨P, _, _, hF, hP, p, hp⟩ := hB
+      obtain ⟨e⟩ := exactEquiv i g s.inj s.exactness
+      have hk := fpKernel 0 (g.comp p) (s.surj.comp hp) hC
+      have hfin := fpZero.mp hk
+      exact fpEquiv 0 e.symm (fpZero.mpr
+        (Module.Finite.of_surjective (compProj p g) (compProj_surj p g hp)))
+    · intro A B C _ _ _ _ _ _ i g s hA hC
+      obtain ⟨P, _, _, hF, hP, p, hp⟩ := hA
+      obtain ⟨Q, _, _, hF', hP', q, hq⟩ := hC
+      obtain ⟨h, hh, _⟩ := horseshoe i g s p q hp hq
+      exact ⟨P × Q, inferInstance, inferInstance, inferInstance, inferInstance, h, hh⟩
+    · intro A B C _ _ _ _ _ _ i g s _ hB
+      obtain ⟨P, _, _, hF, hP, p, hp⟩ := hB
+      exact ⟨P, ‹_›, ‹_›, hF, hP, g.comp p, s.surj.comp hp⟩
+  | succ n ih =>
+    have extend : ExtensionAt R n := ih.2.1
+    have quotient : QuotientAt R (n + 1) := by
+      intro A B C _ _ _ _ _ _ i g s hA hB
+      obtain ⟨P, _, _, hF, hP, p, hp, hk⟩ := hB
+      obtain ⟨e⟩ := exactEquiv i g s.inj s.exactness
+      have hk' : IsFP R n (g.comp p).ker :=
+        extend (i := compIncl p g) (g := compProj p g) (compSES p g hp) hk (fpEquiv n e hA)
+      exact ⟨P, ‹_›, ‹_›, hF, hP, g.comp p, s.surj.comp hp, hk'⟩
+    refine ⟨?_, ?_, quotient⟩
+    · intro A B C _ _ _ _ _ _ i g s hB hC
+      obtain ⟨P, _, _, hF, hP, p, hp, hk⟩ := hB
+      obtain ⟨e⟩ := exactEquiv i g s.inj s.exactness
+      exact fpEquiv (n + 1) e.symm
+        (quotient (i := compIncl p g) (g := compProj p g) (compSES p g hp) hk
+          (fpKernel (n + 1) (g.comp p) (s.surj.comp hp) hC))
+    · intro A B C _ _ _ _ _ _ i g s hA hC
+      obtain ⟨P, _, _, hF, hP, p, hp, hk⟩ := hA
+      obtain ⟨Q, _, _, hF', hP', q, hq, hk'⟩ := hC
+      obtain ⟨h, hh, j, k, hs⟩ := horseshoe i g s p q hp hq
+      exact ⟨P × Q, inferInstance, inferInstance, inferInstance, inferInstance, h, hh,
+        extend hs hk hk'⟩
+
+end FPProof
+
+theorem OMA.solution : type_of% @OMA.S_mo_302509.main := by
+  intro R _ A B C _ _ _ _ _ _ i g hi hg he
+  let s : FPProof.SES i g := ⟨hi, hg, he⟩
+  refine ⟨?_, ?_, ?_⟩
+  · intro n m hB hC
+    exact (FPProof.allRules (min n m)).1 s
+      (FPProof.fpDown (Nat.min_le_left n m) hB)
+      (FPProof.fpDown (Nat.succ_le_succ (Nat.min_le_right n m)) hC)
+  · intro n m hA hC
+    exact (FPProof.allRules (min n m)).2.1 s
+      (FPProof.fpDown (Nat.min_le_left n m) hA)
+      (FPProof.fpDown (Nat.min_le_right n m) hC)
+  · intro n m hA hB
+    exact (FPProof.allRules (min (n + 1) m)).2.2 s
+      (FPProof.fpDown (by have := Nat.min_le_left (n + 1) m; omega) hA)
+      (FPProof.fpDown (Nat.min_le_right (n + 1) m) hB)
