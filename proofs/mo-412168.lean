@@ -111,7 +111,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_412168.main := by
         push_cast; ring, Complex.exp_ofReal_mul_I_im]
     rw [hω_im, Complex.one_im] at him
     have hpos : 0 < Real.sin (2 * Real.pi / 3) :=
-      sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [pi_pos])
+      Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
     linarith
   have hω2 : ω ^ 2 + ω + 1 = 0 := by
     have hfac : (ω - 1) * (ω ^ 2 + ω + 1) = ω ^ 3 - 1 := by ring
