@@ -238,19 +238,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a094287.main := by
   have q4 : (a 4 : ℚ) = 9 := by exact_mod_cast v4
   have q5 : (a 5 : ℚ) = 21 := by exact_mod_cast v5
   have q6 : (a 6 : ℚ) = 51 := by exact_mod_cast v6
-  have e : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
+  have e : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
       ((X ^ 3 + 3 * X ^ 2 - 4 * X + 1) *
         (X ^ 3 - X ^ 2 - 2 * X + 1)) =
-      mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
+      PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
         - (C : ℚ →+* PowerSeries ℚ) 6 *
-          (mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 1)
+          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 1)
         + (C : ℚ →+* PowerSeries ℚ) 10 *
-          (mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 2)
+          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 2)
         - (C : ℚ →+* PowerSeries ℚ) 9 *
-          (mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 4)
+          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 4)
         + (C : ℚ →+* PowerSeries ℚ) 2 *
-          (mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 5)
-        + mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 6 := by
+          (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 5)
+        + PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 6 := by
     rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 6,
       map_ofNat (C : ℚ →+* PowerSeries ℚ) 10,
       map_ofNat (C : ℚ →+* PowerSeries ℚ) 9,
