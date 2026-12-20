@@ -105,6 +105,8 @@ exit "$code"
 '''
 
 
+MAX_FAILURES = 12   # (tools/credit_backfill.py)
+
 class Backfill(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -294,14 +296,46 @@ class Backfill(unittest.TestCase):
         (self.base / "tools/credit.sh").write_text(CREDIT_STUB)
         head, merge = self.merged(201, "proofs/B201.lean", "theorem g : True := trivial\n")
         self.control("cut", [(201, head, merge)])
-        # an attempt left "trying" by a restart: 11 counted, one more allowed
+        # an attempt left "trying" by a restart: 11 counted, one more allowed (a failure: not a 503 hold, below)
+        self.responses = {"201": [1, {"error": "desk_offline"}]}
         (self.root / "run/credit_backfill.state").write_text("id cut\n201 pending 11 trying\n")
         self.run_pass()
-        self.assertEqual(self.state().splitlines(), ["id cut", "201 gaveup 12 github_unavailable"])
+        self.assertEqual(self.state().splitlines(), ["id cut", "201 gaveup 12 desk_offline"])
         (self.root / "run/credit_backfill.state").write_text("id cut\n201 pending 12 trying\n")
         self.run_pass()
         self.assertEqual(self.calls()[1:], [])
         self.assertEqual(self.state().splitlines(), ["id cut", "201 gaveup 12 trying"])
+
+    def test_kill_hold_is_never_a_failure_and_the_credit_stays_owed(self):
+        # Julian Ibarz, Codex re-review of r2 7d8c50f, P1: 503 accept_killed (with Retry-After) counted as a failure, so
+        # MAX_FAILURES passes under the kill switch made the pull request "gaveup" and it was never sent again.
+        (self.base / "tools/credit.sh").write_text(CREDIT_STUB)
+        head, merge = self.merged(211, "proofs/B211.lean", "theorem k : True := trivial\n")
+        h2, m2 = self.merged(212, "proofs/B212.lean", "theorem l : True := trivial\n")
+        self.control("kill", [(211, head, merge)])
+        self.responses = {"211": [1, {"error": "accept_killed"}]}
+        # already 11 failures of another kind: one more failure would give it up; the holds never do
+        (self.root / "run/credit_backfill.state").write_text("id kill\n211 pending 11 desk_offline\n")
+        for _ in range(MAX_FAILURES + 3):
+            out = self.run_pass()
+        self.assertIn("accept kill switch is set", out)
+        self.assertEqual(self.state().splitlines(), ["id kill", "211 pending 11 accept_killed"])
+        self.assertEqual(len(self.calls()), MAX_FAILURES + 3)
+        # (the switch holds every credit: a pass ends at the first accept_killed, 212 is not sent after 211)
+        self.control("kill", [(211, head, merge), (212, h2, m2)])
+        self.responses = {"211": [1, {"error": "accept_killed"}], "212": [0, {"ok": True}]}
+        self.run_pass()
+        self.assertEqual([c["n"] for c in self.calls()[MAX_FAILURES + 3:]], ["211"])
+        self.assertEqual(self.state().splitlines(), ["id kill", "211 pending 11 accept_killed"])
+        # the other 503 holds with Retry-After (GitHub unreadable): owed, uncounted, and the pass goes on to 212
+        for error in ("github_unavailable", "step_check_unavailable"):
+            self.responses = {"211": [1, {"error": error}], "212": [0, {"ok": True}]}
+            self.run_pass()
+            self.assertEqual(self.state().splitlines(), ["id kill", f"211 pending 11 {error}", "212 done 1 ok"])
+        # the operator removed the switch: a 200 credits it (that attempt counted, as every attempt is)
+        self.responses = {"211": [0, {"ok": True}]}
+        self.run_pass()
+        self.assertEqual(self.state().splitlines(), ["id kill", "211 done 12 ok", "212 done 1 ok"])
 
     def test_own_ledger_line_after_a_failed_attempt_is_not_a_credit(self):
         # The real credit.sh writes the ledger line before its POST; ledger_post.sh then sends it even though the site

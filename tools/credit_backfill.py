@@ -22,7 +22,11 @@ credited before the steps it defines), and is skipped while the API budget is lo
      CREDIT_RETRY_FILE=/dev/null: the merger's own retry inbox (credit_retry.txt, credit_todo.txt and their snapshot)
      is never touched. credit.sh appends the ledger line itself ($LEDGER_FILE), as at merge time.
 A site answer {"ok":true} marks the pull request done, a final refusal (credit.sh exits 0 without ok) marks it final,
-anything else is one transient failure; after 12 the pull request is given up. A failure is counted before credit.sh
+a HOLD (HOLD_ERRORS: the site's 503 answers with Retry-After, accept_killed while the accept kill switch is set among
+them) leaves it owed and costs it nothing, anything else is one transient failure; after 12 the pull request is given
+up. (Julian Ibarz, Codex re-review of r2 7d8c50f, P1: a kill hold counted as failures, so 12 passes under the switch
+made the pull request terminal "gaveup" and removing the switch never sent it again, a lost credit; every other caller
+keeps a held credit owed. An accept_killed answer also ends the pass: the switch holds every other one too.) A failure is counted before credit.sh
 starts, so an attempt cut off by a restart counts too. A GitHub read that fails, or that comes back with errors for
 some pull requests only, costs those pull requests nothing.
 
@@ -53,6 +57,10 @@ SHA_RE = re.compile(r"[0-9a-f]{40}")
 # ledger check of step 1 would mark every one done without sending it. 2026-12-11-parents-registered: the 12 receipts
 # of 2026-12-01-merged-first given up on step_not_registered_yet, whose parent reductions the site registered since.
 NO_LEDGER_CHECK = frozenset({"2026-12-11-parents-registered"})
+# The site's answers that are a hold, not a failure: app/api/verdict/route.ts answers each with 503 and Retry-After
+# (accept_killed: the kill switch, killHold; github_unavailable and step_check_unavailable: GitHub could not be read).
+# credit.sh shows the backfill the answer's error only (and exits 1, a retry), not the status or its headers.
+HOLD_ERRORS = frozenset({"accept_killed", "github_unavailable", "step_check_unavailable"})
 
 
 def log(message):
@@ -307,6 +315,8 @@ def run_credit(root, store, work, number, merge, pr, files, content):
     # credit.sh's own test for success (grep '"ok":true'), so a pretty-printed answer is not mislabelled final
     if result.returncode == 0 and (answer.get("ok") is True or b'"ok":true' in result.stdout):
         return "done", "ok"
+    if answer.get("error") in HOLD_ERRORS:   # (a hold: owed, never final and never a failure)
+        return "held", answer["error"]
     if result.returncode == 0:
         return "final", answer.get("error", "refused")
     return "transient", answer.get("error", f"exit{result.returncode}")
@@ -336,8 +346,8 @@ def run_pass(root):
     started = time.monotonic()
     open_.sort(key=lambda n: (state.get(n, ["pending", 0])[1], n))
 
-    def mark(number, status, note, charge=False):
-        failures = state.get(number, ["pending", 0, "-"])[1] + int(charge)
+    def mark(number, status, note, charge=False, refund=False):
+        failures = max(0, state.get(number, ["pending", 0, "-"])[1] + int(charge) - int(refund))
         if status == "pending" and note != "trying" and failures >= MAX_FAILURES:
             status = "gaveup"
         state[number] = [status, failures, note]
@@ -400,6 +410,13 @@ def run_pass(root):
             mark(number, "pending", "trying", charge=True)
             outcome, note = run_credit(root, store, root / "credit_backfill_work", number, merge, *built,
                                        changes[number][3])
+            if outcome == "held":
+                # (the failure counted before the attempt is given back: a hold is not one)
+                mark(number, "pending", note, refund=True)
+                if note == "accept_killed":
+                    log("the site's accept kill switch is set: no credit until an operator removes it, pass ends")
+                    break
+                continue
             mark(number, "pending" if outcome == "transient" else outcome, note)
     left = [n for n in receipts if state.get(n, ["pending"])[0] not in TERMINAL]
     counts = {s: sum(1 for n in receipts if state.get(n, ["pending"])[0] == s) for s in TERMINAL}
