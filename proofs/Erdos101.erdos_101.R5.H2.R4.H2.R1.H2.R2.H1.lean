@@ -68,7 +68,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2.H1 := by
     obtain ⟨nab,L,al,bl⟩ := hab
     obtain ⟨nac,K,ak,ck⟩ := hac
     obtain ⟨nbc,M,bm,cm⟩ := hbc
-    have impossible (J : A) (aa : a ∈ t J) (bb : b ∈ t J) (cc : c ∈ t J) : False := by
+    have imp (J : A) (aa : a ∈ t J) (bb : b ∈ t J) (cc : c ∈ t J) : False := by
       have hsub : s.val ⊆ t J := by
         rw [he]; intro v hv
         simp only [mem_insert, mem_singleton] at hv
@@ -77,9 +77,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2.H1 := by
     refine ⟨(a.val,b.val,c.val), ⟨a.property,b.property,c.property,L,L.property,M,M.property,
       K,K.property,?_,?_,?_,Subtype.val_injective.ne nab,Subtype.val_injective.ne nbc,
       Subtype.val_injective.ne nac.symm,inc al,inc bl,inc bm,inc cm,inc ck,inc ak⟩, ?_⟩
-    · intro h; have e : L = M := Subtype.ext h; subst M; exact impossible L al bl cm
-    · intro h; have e : M = K := Subtype.ext h; subst K; exact impossible M ak bm cm
-    · intro h; have e : K = L := Subtype.ext h; subst L; exact impossible K ak bl ck
+    · intro h; have : L = M := Subtype.ext h; subst M; exact imp L al bl cm
+    · intro h; have : M = K := Subtype.ext h; subst K; exact imp M ak bm cm
+    · intro h; have : K = L := Subtype.ext h; subst L; exact imp K ak bl ck
     · simp [he]
   choose f hf rep using good
   have fi : Injective f := by
