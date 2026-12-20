@@ -41,13 +41,13 @@ theorem P_irr :
     simp at hx
     nlinarith [sq_nonneg (14 * x + 5)]
 
-theorem sqrt3_sq : ((sqrt 3 : ℝ) : ℂ) ^ 2 = 3 := by
+theorem sqrt3_sq : ((Real.sqrt 3 : ℝ) : ℂ) ^ 2 = 3 := by
   rw [← ofReal_pow, sq_sqrt (by norm_num)]
   norm_num
 
 theorem root_a :
     ((C 7 * X ^ 2 + C 5 * X + C 1 : ℤ[X]).map (castRingHom ℂ)).IsRoot
-      ((-5 + I * ((sqrt 3 : ℝ) : ℂ)) / 14) := by
+      ((-5 + I * ((Real.sqrt 3 : ℝ) : ℂ)) / 14) := by
   rw [IsRoot.def, eval_map]
   simp only [eval₂_add, eval₂_mul, eval₂_C, eval₂_X, eval₂_pow]
   simp only [eq_intCast]
@@ -56,7 +56,7 @@ theorem root_a :
 
 theorem root_b :
     ((C 7 * X ^ 2 + C 5 * X + C 1 : ℤ[X]).map (castRingHom ℂ)).IsRoot
-      ((-5 - I * ((sqrt 3 : ℝ) : ℂ)) / 14) := by
+      ((-5 - I * ((Real.sqrt 3 : ℝ) : ℂ)) / 14) := by
   rw [IsRoot.def, eval_map]
   simp only [eval₂_add, eval₂_mul, eval₂_C, eval₂_X, eval₂_pow]
   simp only [eq_intCast]
@@ -64,26 +64,26 @@ theorem root_b :
   linear_combination (7 / 196 * I ^ 2) * sqrt3_sq + (21 / 196) * I_sq
 
 theorem ab_sub :
-    ((-5 + I * ((sqrt 3 : ℝ) : ℂ)) / 14 : ℂ)
-        - ((-5 - I * ((sqrt 3 : ℝ) : ℂ)) / 14)
-      = ((sqrt 3 / 7 : ℝ) : ℂ) * I := by
+    ((-5 + I * ((Real.sqrt 3 : ℝ) : ℂ)) / 14 : ℂ)
+        - ((-5 - I * ((Real.sqrt 3 : ℝ) : ℂ)) / 14)
+      = ((Real.sqrt 3 / 7 : ℝ) : ℂ) * I := by
   push_cast
   ring
 
 theorem norm_ab :
-    ‖((-5 + I * ((sqrt 3 : ℝ) : ℂ)) / 14 : ℂ)
-        - ((-5 - I * ((sqrt 3 : ℝ) : ℂ)) / 14)‖
-      = sqrt 3 / 7 := by
+    ‖((-5 + I * ((Real.sqrt 3 : ℝ) : ℂ)) / 14 : ℂ)
+        - ((-5 - I * ((Real.sqrt 3 : ℝ) : ℂ)) / 14)‖
+      = Real.sqrt 3 / 7 := by
   rw [ab_sub, norm_mul, norm_I, mul_one, norm_real,
     norm_of_nonneg (by positivity)]
 
 theorem a_ne_b :
-    ((-5 + I * ((sqrt 3 : ℝ) : ℂ)) / 14 : ℂ)
-      ≠ (-5 - I * ((sqrt 3 : ℝ) : ℂ)) / 14 := by
+    ((-5 + I * ((Real.sqrt 3 : ℝ) : ℂ)) / 14 : ℂ)
+      ≠ (-5 - I * ((Real.sqrt 3 : ℝ) : ℂ)) / 14 := by
   intro h
   have h2 := norm_ab
   rw [h, sub_self, norm_zero] at h2
-  have h3 : 0 < sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
+  have h3 : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
   linarith
 
 /-- Route A: the Mahler measure is at most the sum of the coefficient norms, 7 + 5 + 1. -/
@@ -98,20 +98,20 @@ theorem mahler_pos :
   apply mahlerMeasure_pos_of_ne_zero
   exact ne_zero_of_natDegree_gt (n := 1) (by rw [P_natDegree_C]; norm_num)
 
-/-- If 0 < M <= 13 and d = 2 then sqrt 3 / 7 < 1 / (M^(1/d))^(d-1), because 3 * 13 < 49. -/
+/-- If 0 < M <= 13 and d = 2 then Real.sqrt 3 / 7 < 1 / (M^(1/d))^(d-1), because 3 * 13 < 49. -/
 theorem key (M : ℝ) (d : ℕ) (hd : d = 2) (hM0 : 0 < M) (hM : M ≤ 13) :
-    sqrt 3 / 7 < 1 / ((M ^ (1 / (d : ℝ))) ^ (d - 1)) := by
+    Real.sqrt 3 / 7 < 1 / ((M ^ (1 / (d : ℝ))) ^ (d - 1)) := by
   subst hd
-  have h1 : M ^ (1 / (((2 : ℕ) : ℝ))) = sqrt M := by
+  have h1 : M ^ (1 / (((2 : ℕ) : ℝ))) = Real.sqrt M := by
     rw [sqrt_eq_rpow]
     norm_num
   rw [h1]
-  have hsM : 0 < sqrt M := Real.sqrt_pos.mpr hM0
-  have h2 : sqrt M ^ (2 - 1) = sqrt M := by norm_num
+  have hsM : 0 < Real.sqrt M := Real.sqrt_pos.mpr hM0
+  have h2 : Real.sqrt M ^ (2 - 1) = Real.sqrt M := by norm_num
   rw [h2, lt_div_iff₀ hsM]
-  have h3 : sqrt 3 * sqrt M < 7 := by
+  have h3 : Real.sqrt 3 * Real.sqrt M < 7 := by
     rw [← sqrt_mul (by norm_num)]
-    calc sqrt (3 * M) < sqrt (7 ^ 2) :=
+    calc Real.sqrt (3 * M) < Real.sqrt (7 ^ 2) :=
           sqrt_lt_sqrt (by positivity) (by linarith)
       _ = 7 := sqrt_sq (by norm_num)
   linarith
