@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_147221
 
+/-! Retain the gauge argument from #32641 and #82219. For unit directions the
+squared chord is 2(1 − cos θ), bounded directly by θ². -/
+
 open Metric Set InnerProductGeometry OMA.S_mo_147221
 
 private lemma quant {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -43,17 +46,12 @@ private lemma quant {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
           rw [sq]; exact mul_le_mul hlip (mul_le_mul h2u h2v (hr.le.trans h1v) hR.le) hnn (by positivity)
       _ = R ^ 2 / r * dist u v := by ring
   have hca : dist u v ≤ angle u v := by
-    let t := angle u v / 2
-    have ht : 0 ≤ t := by positivity [angle_nonneg u v]
-    have hcos : Real.cos (2 * t) = inner ℝ u v := by
-      rw [show 2 * t = angle u v by ring]; simpa [hu, hv] using cos_angle u v
+    have hcos : Real.cos (angle u v) = inner ℝ u v := by
+      simpa [hu, hv] using cos_angle u v
     have hsq := norm_sub_sq_real u v
-    rw [hu, hv, ← hcos, Real.cos_two_mul] at hsq
-    have hsin := Real.sin_nonneg_of_nonneg_of_le_pi ht (by dsimp [t]; linarith [angle_le_pi u v, Real.pi_pos])
-    have hn : ‖u - v‖ = 2 * Real.sin t :=
-      (sq_eq_sq₀ (norm_nonneg _) (by positivity)).mp (by nlinarith [Real.sin_sq_add_cos_sq t])
-    rw [dist_eq_norm, hn, show angle u v = 2 * t by ring]
-    exact mul_le_mul_of_nonneg_left (Real.sin_le ht) zero_le_two
+    rw [hu, hv, ← hcos] at hsq
+    rw [dist_eq_norm, ← sq_le_sq₀ (norm_nonneg _) (angle_nonneg u v)]
+    linarith [Real.one_sub_sq_div_two_le_cos (x := angle u v)]
   exact ⟨hch, hch.trans (mul_le_mul_of_nonneg_left hca (by positivity))⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_147221.main := by
