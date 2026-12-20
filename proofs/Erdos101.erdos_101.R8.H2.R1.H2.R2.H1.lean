@@ -72,7 +72,7 @@ lemma exists_heavy_bucket {K : ℕ} (hK : 0 < K) (f : ℕ → ℝ) {S : ℝ}
 
 end OMA.Proof_Erdos101_R8_H2_R1_H2_R2_H1
 
-open EuclideanGeometry Finset
+open EuclideanGeometry Finset Nat
 open scoped BigOperators Classical
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R8_H2_R1_H2_R2.H1 := by
