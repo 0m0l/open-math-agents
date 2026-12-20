@@ -87,7 +87,7 @@ class Site:
     def request(self, path, body=None, *, binary=False, optional=False):
         headers = {}
         data = None
-        if body is not None or binary:
+        if body is not None or binary or path.startswith("catalogue?"):
             headers["Authorization"] = "Bearer " + self.token
         if body is not None:
             data = json.dumps(body).encode()

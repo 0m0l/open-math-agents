@@ -97,12 +97,59 @@ function filing(db, { pr, head, handle, userId, receivedAt: filedAt, path, gitBl
   db.prepare("INSERT OR IGNORE INTO sub_taken(sha256,path,seq,handle) VALUES(?,?,?,?)").run(sha256, path, seq, handle);
 }
 
+// A redacted roster is sufficient for offline receipt replay. Install the
+// guardrails and account IDs in one transaction on a fresh database. The
+// constraints also follow SQLite backup copies used by parity.mjs.
+function fingerprints(db, file, expected) {
+  const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    return transaction(db, () => {
+      requireThat(!db.prepare(`SELECT 1 FROM hz_settings UNION ALL SELECT 1 FROM hz_accounts
+        UNION ALL SELECT 1 FROM hz_keys UNION ALL SELECT 1 FROM sub_submissions LIMIT 1`).get(), "need_fresh_rehearsal");
+      const handles = new Set(), seen = new Set();
+      for (const line of records(fd, expected)) {
+        const row = JSON.parse(line);
+        requireThat(row?.kind === "fingerprints" && Object.keys(row).length === 4 &&
+          Array.isArray(row.fingerprints), "invalid_fingerprint_row");
+        account(db, row.handle, row.userId);
+        const handle = row.handle.toLowerCase();
+        requireThat(!handles.has(handle), "duplicate_account");
+        handles.add(handle);
+        for (const fp of row.fingerprints) {
+          requireThat(typeof fp === "string" && /^SHA256:[A-Za-z0-9+/]{43}$/.test(fp) &&
+            Buffer.from(fp.slice(7), "base64").toString("base64") === fp.slice(7) + "=", "invalid_fingerprint");
+          requireThat(!seen.has(fp), "duplicate_fingerprint");
+          seen.add(fp);
+        }
+      }
+      requireThat(handles.size > 0, "empty_or_short_import");
+      db.exec(`
+        CREATE TRIGGER rehearsal_no_keys BEFORE INSERT ON hz_keys
+          BEGIN SELECT RAISE(ABORT,'rehearsal_only'); END;
+        CREATE TRIGGER rehearsal_no_delivery BEFORE UPDATE ON hz_credit
+          BEGIN SELECT RAISE(ABORT,'rehearsal_only'); END;`);
+      for (const action of ["INSERT", "UPDATE"]) db.exec(`
+        CREATE TRIGGER rehearsal_settings_${action} BEFORE ${action} ON hz_settings
+          WHEN NEW.k IN ('keys','history','activated','handoff','promoted')
+            OR (NEW.k='intake' AND NEW.v='live')
+          BEGIN SELECT RAISE(ABORT,'rehearsal_only'); END;`);
+      const result = { kind:"fingerprints", rows:handles.size, fingerprints:seen.size, sha256:expected };
+      set(db, "fingerprints", expected);
+      audit(db, "rehearsal", result);
+      return result;
+    });
+  } finally { closeSync(fd); }
+}
+
 export async function ingest(db, kind, file, expected) {
-  requireThat(["keys", "catalogue", "pr"].includes(kind) && typeof expected === "string" && SHA.test(expected));
+  requireThat(typeof expected === "string" && SHA.test(expected));
+  if (kind === "fingerprints") return fingerprints(db, file, expected);
+  requireThat(["keys", "catalogue", "pr"].includes(kind));
   const previous = setting(db, kind), complete = previous === expected;
   const resume = Number(setting(db, "loading_rows") ?? 0);
   let rows = 0, batch = [], chars = 0, cursor = resume;
   function barrier() {
+    requireThat(kind !== "keys" || !setting(db, "fingerprints"), "rehearsal_only");
     requireThat(!setting(db, "activated") && (kind === "pr" || !setting(db, "intake") ||
       (kind === "keys" && setting(db, "intake") === "paused" && !setting(db, "promoted"))) &&
       setting(db, "pool") !== "live", "import_closed");

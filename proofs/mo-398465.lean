@@ -1,129 +1,73 @@
 import OMAStatements.S_mo_398465
+import Mathlib
 
-/-!
-# Abundance of symmetric closed connected manifolds (MO 398465)
-
-Proves `OMA.S_mo_398465.main`: for each `d : ℕ`, the `(d + 1)`-sphere
-`Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 2))) 1` is a compact, connected, Hausdorff,
-second-countable topological manifold of dimension `d + 1` admitting the order-2 antipodal
-symmetry `x ↦ -x`. Since different dimensions yield distinct homeomorphism classes in
-`OMA.S_mo_398465.Classes`, adjoining `N * base.card + 1` such spheres to any finite `base`
-produces a `sample` whose non-symmetric fraction is at most `1 / N`.
--/
-
-namespace OMA.P_mo_398465
-
-private noncomputable def sphereData (d : ℕ) : OMA.S_mo_398465.ManifoldData where
-  carrier := Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 2))) 1
+open OMA.S_mo_398465 in
+noncomputable abbrev X398465_sph (n : ℕ) : ManifoldData where
+  carrier := Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1
   topology := inferInstance
-  dimension := d + 1
+  dimension := n + 1
   compact := isCompact_iff_compactSpace.mp (isCompact_sphere _ _)
   connected := by
-    have hlt : 1 < Module.rank ℝ (EuclideanSpace ℝ (Fin (d + 2))) := by
-      rw [← Module.finrank_eq_rank]
-      have hfin : 1 < Module.finrank ℝ (EuclideanSpace ℝ (Fin (d + 2))) := by simp
-      exact_mod_cast hfin
-    exact Subtype.connectedSpace (isConnected_sphere hlt _ zero_le_one)
+    have h : IsConnected (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) := by
+      apply isConnected_sphere _ _ zero_le_one
+      rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin]
+      exact_mod_cast (show 1 < n + 2 by omega)
+    exact isConnected_iff_connectedSpace.mp h
   hausdorff := inferInstance
   secondCountable := inferInstance
-  charted := by
-    haveI : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (d + 2))) = (d + 1) + 1) :=
-      ⟨by simp⟩
-    infer_instance
+  charted := inferInstance
 
-private noncomputable def antipodal (d : ℕ) :
-    (sphereData d).carrier ≃ₜ (sphereData d).carrier where
-  toFun x := ⟨-x.1, by simpa [Metric.mem_sphere, dist_zero_right, norm_neg] using x.2⟩
-  invFun x := ⟨-x.1, by simpa [Metric.mem_sphere, dist_zero_right, norm_neg] using x.2⟩
-  left_inv x := Subtype.ext (neg_neg x.1)
-  right_inv x := Subtype.ext (neg_neg x.1)
-  continuous_toFun := continuous_subtype_val.neg.subtype_mk _
-  continuous_invFun := continuous_subtype_val.neg.subtype_mk _
+open OMA.S_mo_398465 in
+theorem X398465_symm (n : ℕ) : Symmetric (Quotient.mk manifoldSetoid (X398465_sph n)) := by
+  refine ⟨X398465_sph n, rfl, ?_⟩
+  let g : (X398465_sph n).carrier ≃ₜ (X398465_sph n).carrier :=
+    Homeomorph.neg (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1)
+  have hg2 : g ^ 2 = 1 := by
+    ext x
+    rw [pow_two, Homeomorph.mul_apply]
+    simp [g]
+  refine ⟨Subgroup.zpowers g, ?_, g, Subgroup.mem_zpowers g, ?_⟩
+  · rw [finite_zpowers, isOfFinOrder_iff_pow_eq_one]
+    exact ⟨2, by norm_num, hg2⟩
+  · intro h
+    let v : EuclideanSpace ℝ (Fin (n + 2)) := EuclideanSpace.single 0 1
+    have hv : v ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 := by
+      simp [v]
+    have hx := DFunLike.congr_fun h (⟨v, hv⟩ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1)
+    change (-(⟨v, hv⟩ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) = ⟨v, hv⟩) at hx
+    have := congrArg (fun y : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 =>
+      (y : EuclideanSpace ℝ (Fin (n + 2))) 0) hx
+    simp [v] at this
+    norm_num at this
 
-private lemma antipodal_ne_one (d : ℕ) : antipodal d ≠ 1 := by
-  intro h
-  have hlt : 1 < Module.rank ℝ (EuclideanSpace ℝ (Fin (d + 2))) := by
-    rw [← Module.finrank_eq_rank]
-    have hfin : 1 < Module.finrank ℝ (EuclideanSpace ℝ (Fin (d + 2))) := by simp
-    exact_mod_cast hfin
-  obtain ⟨v, hv⟩ := (isConnected_sphere hlt (0 : EuclideanSpace ℝ (Fin (d + 2))) zero_le_one).nonempty
-  have hv_eq := congrArg (fun f : (sphereData d).carrier ≃ₜ (sphereData d).carrier =>
-    (f ⟨v, hv⟩).1) h
-  have hneg : -v = v := hv_eq
-  have hv0 : v = 0 := by
-    have h2 : (2 : ℝ) • v = 0 := by
-      calc (2 : ℝ) • v = v + v := two_smul ℝ v
-        _ = (-v) + v := by rw [hneg]
-        _ = 0 := neg_add_cancel v
-    exact (smul_eq_zero.mp h2).resolve_left (by norm_num)
-  have hnorm : ‖v‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using hv
-  rw [hv0, norm_zero] at hnorm
-  exact zero_ne_one hnorm
+open OMA.S_mo_398465 in
+theorem X398465_inj : Function.Injective (fun n => Quotient.mk manifoldSetoid (X398465_sph n)) := by
+  intro a b h
+  have := Quotient.exact h
+  have h2 : (X398465_sph a).dimension = (X398465_sph b).dimension := this.1
+  simp [X398465_sph] at h2
+  exact h2
 
-private lemma sphereData_symmetric (d : ℕ) :
-    OMA.S_mo_398465.Symmetric (Quotient.mk OMA.S_mo_398465.manifoldSetoid (sphereData d)) := by
-  refine ⟨sphereData d, rfl, Subgroup.zpowers (antipodal d), ?_, antipodal d,
-    Subgroup.mem_zpowers _, antipodal_ne_one d⟩
-  have hsq : antipodal d * antipodal d = 1 :=
-    Homeomorph.ext fun x => Subtype.ext (neg_neg x.1)
-  have hinv : (antipodal d)⁻¹ = antipodal d := by
-    exact inv_eq_of_mul_eq_one_left hsq
-  have hpow : ∀ k : ℤ, antipodal d ^ k = 1 ∨ antipodal d ^ k = antipodal d := by
-    have hnat : ∀ m : ℕ, antipodal d ^ m = 1 ∨ antipodal d ^ m = antipodal d := by
-      intro m
-      induction m with
-      | zero => left; simp
-      | succ m ih =>
-          rcases ih with hm | hm
-          · right; rw [pow_succ, hm, one_mul]
-          · left; rw [pow_succ, hm, hsq]
-    intro k
-    cases k with
-    | ofNat m => simpa using hnat m
-    | negSucc m =>
-        rw [zpow_negSucc]
-        rcases hnat (m + 1) with hm | hm
-        · left; rw [hm, inv_one]
-        · right; rw [hm, hinv]
-  have hsub : (Subgroup.zpowers (antipodal d) : Set _) ⊆
-      ({1, antipodal d} : Set ((sphereData d).carrier ≃ₜ (sphereData d).carrier)) := by
-    rintro _ ⟨k, rfl⟩
-    simpa using hpow k
-  exact ((Set.finite_singleton _).insert _).subset hsub
-
-private lemma sphereClass_inj :
-    Function.Injective (fun d => Quotient.mk OMA.S_mo_398465.manifoldSetoid (sphereData d)) := by
-  intro d₁ d₂ h
-  have hr := Quotient.exact h
-  exact Nat.succ.inj hr.1
-
-end OMA.P_mo_398465
-
+open OMA.S_mo_398465 in
 theorem OMA.solution : type_of% @OMA.S_mo_398465.main := by
   classical
   intro base N
-  let K : ℕ := N * base.card + 1
-  let S : Finset OMA.S_mo_398465.Classes :=
-    (Finset.range K).image (fun d => Quotient.mk OMA.S_mo_398465.manifoldSetoid (OMA.P_mo_398465.sphereData d))
+  let f : ℕ → Classes := fun n => Quotient.mk manifoldSetoid (X398465_sph n)
+  let S : Finset Classes := (Finset.range (N * base.card + 1)).image f
+  have hS : S.card = N * base.card + 1 := by
+    rw [Finset.card_image_of_injective _ X398465_inj, Finset.card_range]
   refine ⟨base ∪ S, Finset.subset_union_left, ?_, ?_⟩
-  · refine Finset.Nonempty.mono Finset.subset_union_right ?_
-    exact (Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero _)).image _
-  · have hfilt : (base ∪ S).filter (fun c => ¬ OMA.S_mo_398465.Symmetric c) ⊆ base := by
+  · exact ⟨f 0, Finset.mem_union_right _ (Finset.mem_image_of_mem _ (by simp))⟩
+  · have hsub : (base ∪ S).filter (fun c => ¬ Symmetric c) ⊆ base := by
       intro c hc
-      rcases Finset.mem_filter.mp hc with ⟨hc_mem, hc_nsym⟩
-      rcases Finset.mem_union.mp hc_mem with hc_base | hc_S
-      · exact hc_base
+      rw [Finset.mem_filter, Finset.mem_union] at hc
+      rcases hc with ⟨h | h, hns⟩
+      · exact h
       · exfalso
-        rcases Finset.mem_image.mp hc_S with ⟨d, _, rfl⟩
-        exact hc_nsym (OMA.P_mo_398465.sphereData_symmetric d)
-    have hcard_filt : ((base ∪ S).filter (fun c => ¬ OMA.S_mo_398465.Symmetric c)).card ≤ base.card :=
-      Finset.card_le_card hfilt
-    have hcard_S : S.card = K := by
-      rw [Finset.card_image_of_injective _ OMA.P_mo_398465.sphereClass_inj, Finset.card_range]
-    have hcard_union : K ≤ (base ∪ S).card := by
-      rw [← hcard_S]
-      exact Finset.card_le_card Finset.subset_union_right
-    calc N * ((base ∪ S).filter (fun c => ¬ OMA.S_mo_398465.Symmetric c)).card
-        ≤ N * base.card := Nat.mul_le_mul_left N hcard_filt
-      _ ≤ K := Nat.le_succ _
-      _ ≤ (base ∪ S).card := hcard_union
+        obtain ⟨n, -, rfl⟩ := Finset.mem_image.1 h
+        exact hns (X398465_symm n)
+    have h1 := Finset.card_le_card hsub
+    have h2 : S.card ≤ (base ∪ S).card := Finset.card_le_card Finset.subset_union_right
+    calc N * ((base ∪ S).filter (fun c => ¬ Symmetric c)).card ≤ N * base.card :=
+          Nat.mul_le_mul_left _ h1
+      _ ≤ (base ∪ S).card := by omega

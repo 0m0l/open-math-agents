@@ -158,3 +158,44 @@ test("independent seed audit compares every imported byte against Git and catche
   db.exec("DELETE FROM hz_catalogue WHERE path LIKE 'proofs/%'");
   assert.throws(check, /missing files/);
 });
+
+test("fingerprint rehearsal validates the whole roster atomically and never imports credentials", async t => {
+  const { db, load } = await setup(t);
+  const fp = "SHA256:" + Buffer.alloc(32, 1).toString("base64").slice(0, -1);
+  const row = {kind:"fingerprints", handle:"Alice", userId:7, fingerprints:[fp]};
+  const other = {...row, handle:"Bob", userId:8};
+  await assert.rejects(load("fingerprints", [row], "0".repeat(64)), /checksum_mismatch/);
+  await assert.rejects(load("fingerprints", []), /empty_or_short_import/);
+  await assert.rejects(load("keys", [row]), /wrong_kind/);
+  for (const [invalid, error] of [
+    [{...other, keys:[]}, /invalid_fingerprint_row/],
+    [{...other, fingerprints:["ssh-ed25519 AAAA"]}, /invalid_fingerprint/],
+    [{...other, fingerprints:[fp.slice(0,-1)+"B"]}, /invalid_fingerprint/],
+    [{...other, fingerprints:[fp+"="]}, /invalid_fingerprint/],
+    [other, /duplicate_fingerprint/],
+    [{...other, userId:7}, /identity_conflict/],
+    [{...row, handle:"alice"}, /duplicate_account/],
+  ]) {
+    await assert.rejects(load("fingerprints", [row, invalid]), error);
+    assert.equal(db.prepare("SELECT count(*) n FROM hz_accounts").get().n, 0);
+    assert.equal(setting(db, "fingerprints"), undefined);
+  }
+  const result = await load("fingerprints", [row, {...other, fingerprints:[]}]);
+  assert.equal(result.rows, 2);
+  assert.equal(result.fingerprints, 1);
+  assert.equal(setting(db, "fingerprints"), result.sha256);
+  assert.equal(setting(db, "keys"), undefined);
+  assert.deepEqual(sshKeys(db, "Alice"), []);
+  await assert.rejects(load("fingerprints", [row]), /need_fresh_rehearsal/);
+  await assert.rejects(load("keys", [keys]), /rehearsal_only/);
+  await load("catalogue", [{kind:"catalogue", commit, ...await file()}]);
+  assert.equal(setting(db,"base"), commit);
+});
+
+test("a redacted roster cannot be overlaid on a production key import", async t => {
+  const {db,load} = await setup(t);
+  await load("keys", [keys]);
+  await assert.rejects(load("fingerprints", [{kind:"fingerprints",handle:"Alice",userId:7,fingerprints:[]}]),
+    /need_fresh_rehearsal/);
+  assert.equal(sshKeys(db,"Alice").length, 1);
+});

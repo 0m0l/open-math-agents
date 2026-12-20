@@ -21,6 +21,8 @@ permissions:
   pull-requests: read
 env:
   LIMIT_MODE: ${{ vars.OMA_PR_LIMIT_MODE }}
+  MIGRATION_VERIFIED: ${{ vars.OMA_PR_MIGRATION_VERIFIED }}
+  DRAIN_ENABLED: ${{ vars.OMA_PR_DRAIN_ENABLED }}
   LIMIT_CUTOFF: ${{ vars.OMA_PR_LIMIT_CUTOFF }}
   LIMIT_SHA256: ${{ vars.OMA_PR_LIMIT_LINKS_SHA256 }}
   LIMIT_MAINTAINERS: ${{ vars.OMA_PR_MAINTAINERS }}
@@ -84,5 +86,4 @@ jobs:
           REVIEW_TOKEN: ${{ secrets.OMA_PR_ROLE_READER }}
           LIMIT_STEP: reconcile
           LIMIT_JOB: ${{ toJSON(matrix.author) }}
-          DRAIN_ENABLED: ${{ vars.OMA_PR_DRAIN_ENABLED }}
         run: python3 -I -B tools/pr_limit.py

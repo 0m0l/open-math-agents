@@ -168,11 +168,16 @@ def current(call, uid, item):
 def eligible(call, pr, cutoff, index, drain=False):
     # The migration window is inclusive. New PRs never had historical filing priority.
     created = instant(pr["created_at"])
+    n = pr["number"]
+    # Never reclassify a known import as an ordinary code PR after a force
+    # push, a base change or a diff against main that no longer shows math.
+    if n in index and (created > cutoff or index[n][0] != (pr["head"]["sha"], created)):
+        return False
     if created > cutoff:
         return not drain
     if drain and (pr.get("draft") is not False or pr["number"] not in index):
         return False
-    n, count = pr["number"], pr["changed_files"]
+    count = pr["changed_files"]
     if type(count) is not int or not 1 <= count <= 3000:
         return False
     paths = set()
@@ -185,7 +190,7 @@ def eligible(call, pr, cutoff, index, drain=False):
             if name.startswith(MATH):
                 paths.add(name)
     if not paths:
-        return not drain
+        return not drain and n not in index
     pin, imported = index.get(n, (None, {}))
     return (pin == (pr["head"]["sha"],created) and paths == set(imported)
             and pr["base"]["ref"] == "main")
@@ -302,14 +307,19 @@ def plan(call,event,drain,raw,index,window):
 def main():
     mode = os.environ.get("LIMIT_MODE","off")
     require(mode in {"audit","apply"} and os.environ["GITHUB_REPOSITORY"] == REPO, "disabled or not upstream")
-    cutoff = instant(os.environ["LIMIT_CUTOFF"])
-    require(cutoff <= datetime.now(timezone.utc), "future cutoff")
-    exempt = maintainers(os.environ.get("LIMIT_MAINTAINERS",""))
-    index = receipts(Path(".github/pr-limit-receipts.ndjson"), os.environ["LIMIT_SHA256"])
     trigger = os.environ["GITHUB_EVENT_NAME"]
     action = os.environ.get("LIMIT_ACTION") or "limit"
     drain = action in {"audit-imports","drain-imports"}
     require(action == "limit" or (trigger == "workflow_dispatch" and drain), "manual drain only")
+    apply = mode == "apply" and action != "audit-imports"
+    if apply:
+        require(os.environ.get("MIGRATION_VERIFIED") == "1", "parity, capacity and recovery not confirmed")
+    if action == "drain-imports":
+        require(apply and os.environ.get("DRAIN_ENABLED") == "1", "manual drain disabled")
+    cutoff = instant(os.environ["LIMIT_CUTOFF"])
+    require(cutoff <= datetime.now(timezone.utc), "future cutoff")
+    exempt = maintainers(os.environ.get("LIMIT_MAINTAINERS",""))
+    index = receipts(Path(".github/pr-limit-receipts.ndjson"), os.environ["LIMIT_SHA256"])
     if os.environ["LIMIT_STEP"] == "plan":
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()) if trigger == "pull_request_target" else None
         jobs = plan(api,event,drain,os.environ.get("LIMIT_PRS",""),index,int(time.time()//7200))
@@ -320,9 +330,6 @@ def main():
         require(bool(job["ids"]) == drain, "mode changed")
         if drain:
             require(set(job["ids"]) <= set(selection(os.environ["LIMIT_PRS"])), "selection changed")
-        apply = mode == "apply" and action != "audit-imports"
-        if action == "drain-imports":
-            require(apply and os.environ.get("DRAIN_ENABLED") == "1", "manual drain disabled")
         reconcile(api,job["uid"],job["login"],exempt,cutoff,index,apply,3 if not drain else 5,job["ids"])
 
 

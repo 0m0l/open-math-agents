@@ -99,7 +99,7 @@ class CheckStagingTest(unittest.TestCase):
         self.check_proof()
         self.assertEqual(self.staged_statement.stat().st_mtime_ns, before)
 
-    def test_isolated_kernel_replay_and_readback(self):
+    def test_isolated_guarded_compilation_and_kernel_replay(self):
         self.check_proof(OMA_REPLAY="1", OMA_LINT_MERGED="1")
         self.assertTrue(json.loads((self.repo / "verdict.json").read_text())["replayed"])
         self.assertTrue((self.fc / ".lake/build/lib/lean/OMAHZSubmission.olean").is_file())

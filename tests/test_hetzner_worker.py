@@ -237,7 +237,7 @@ print(%r)
                          [dict(path=[p], generation=["15"]) for p in
                           ["reductions/a.R1.H2.R3.lean", "reductions/a.R1.lean", "statements/a.lean"]])
         for url, q, body, auth in self.requests:
-            self.assertEqual(auth, None if url == "/api/catalogue" else "Bearer secret")
+            self.assertEqual(auth, "Bearer secret")
 
     def test_blob_or_generation_mismatch_faults(self):
         self.responses["/api/files/" + SHA] = b"wrong bytes"
@@ -355,7 +355,7 @@ print(%r)
 
 
 class Replay(unittest.TestCase):
-    def test_real_lint_compilation_replay_readback(self):
+    def test_real_lint_guarded_compilation_then_replay(self):
         fake = runpy.run_path(str(ROOT / "tests/test_check.py"))
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
@@ -389,21 +389,24 @@ if [[ $2 == leanchecker ]]; then
   [[ $3 == OMAHZSubmission && -s .lake/build/lib/lean/OMAHZSubmission.olean ]]
   exit "$REPLAY_STATUS"
 fi
-if [[ $4 == -o ]]; then
-  cmp "$6" ../proofs/Foo.x.lean
-  if [[ $REPLAY_STATUS == 124 ]]; then exit 124; fi
-  echo 'compiled' > "$5"
-  exit 0
-fi
-grep -q '^import OMAHZSubmission$' "$4"
-grep -q '^#oma_guard proof OMA.solution @Foo.x' "$4"
-python3 -I ../bin/fake_lean.py "$4" ../log
+[[ $4 == -o ]]
+grep -q '^#oma_guard proof OMA.solution @Foo.x' "$6"
+grep -q '^theorem OMA.solution ' "$6"
+if [[ $REPLAY_STATUS == 124 ]]; then exit 124; fi
+echo 'compiled' > "$5"
+python3 -I ../bin/fake_lean.py "$6" ../log
 """)
             lake.chmod(0o700)
             for status, log, verdict in ((0, fake["NO_AXIOMS"], "accepted"),
                                          (0, "'OMA.solution' depends on axioms: [sorryAx]\n", "rejected"),
                                          (124, "", "rejected"),
                                          (1, fake["NO_AXIOMS"], "fault")):
+                for name in ("OMAStatements", "OMAReductions"):
+                    dest = fc / name
+                    if dest.is_symlink():
+                        dest.unlink()
+                    elif dest.exists():
+                        shutil.rmtree(dest)
                 (fc / ".lake/build/lib/lean/OMAHZSubmission.olean").unlink(missing_ok=True)
                 (root / "log").write_text(log)
                 env = dict(os.environ, PATH=str(root / "bin") + os.pathsep + os.environ["PATH"],

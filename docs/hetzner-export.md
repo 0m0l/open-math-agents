@@ -33,6 +33,29 @@ A GitHub listing is not an atomic snapshot. Reconcile again immediately before a
 
 Run `python3 -I tests/test_hetzner_export.py` for an offline rehearsal against a fixture repository and simulated GitHub responses.
 
+## Offline rehearsal with a fingerprint roster
+
+For a [verifier rehearsal](hetzner-parity.md), the owner can supply a private UTF-8 NDJSON roster and an independently verified file SHA-256 instead of exporting current SSH keys. Include one newline-terminated object per trusted account, with exactly `kind`, `handle`, `userId` and `fingerprints`. Use the same verified numeric IDs and handles as the production roster. Each fingerprint is the OpenSSH `SHA256:` prefix followed by 43 unpadded standard base64 characters. Use an empty array only for an account with no current keys. The importer rejects repeated handles, IDs and fingerprints.
+
+```json
+{"kind":"fingerprints","handle":"Alice","userId":123,"fingerprints":[]}
+```
+
+Use a new private database per baseline. Run the fingerprint import immediately after initialization. The import runs atomically without network access.
+
+```sh
+umask 077
+node tools/hetzner/admin.mjs "$DB" init
+node tools/hetzner/admin.mjs "$DB" import fingerprints fingerprints.ndjson "$FINGERPRINTS_SHA"
+node tools/hetzner/admin.mjs "$DB" import catalogue catalogue.ndjson "$CATALOGUE_SHA"
+node tools/hetzner/admin.mjs "$DB" history "$SNAPSHOT" "$BODIES"
+node tools/hetzner/admin.mjs "$DB" reviews content/open_review.json content/community_review.json
+```
+
+Keep the original signed manifests, SSH signatures and bodies intact in the snapshot and body directory described below. Each signature embeds the public key needed for historical verification. Current fingerprints cannot establish historical ownership because keys rotate. The audit records the roster digest and counts. Only account bindings are imported. No fingerprints become credentials.
+
+Proceed directly to [parity](hetzner-parity.md). The rehearsal database and its trial copies cannot import active keys, seal final history, authorize intake or deliver credits. Keep them isolated and discard them after the trial. For production, start again with a fresh database and the full verified key export.
+
 ## Stage and hand off the receipt log
 
 Use a private, newly initialized database. During warm-up keep all traffic on the old service. Capture a consistent export of the original submissions D1 database and restore it into a **separate local SQLite file**. Save each external body from a trusted bucket backup as the raw bytes in `$BODIES/<sha256>`. Keep the snapshot immutable for the duration of a run. Make space for staged objects, the journal and another copy for rollback. Supply the verified digests recorded above.

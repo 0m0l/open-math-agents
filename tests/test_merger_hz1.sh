@@ -13,13 +13,28 @@
 #   4 hz1: one row only for the accept whose receipt verifies against the head's bytes (sha256, git blob), in
 #     tools/batch_verdicts.sh's form (canonical identity, order.json = verdict.json + batch, checker remote, env_commit),
 #     read by tools/verdict_one.sh's decision as accepted; a fault, a rejection, a forged receipt, a receipt for other
-#     bytes, no receipt: no row, never an accept; heads not one new file, already decided, or closed: not sent
+#     bytes, no receipt: no row, never an accept, recorded as unverified (its code) and not sent again; heads not one
+#     new file, already decided, or closed: not sent
+#   4b the receipt's env_commit: a main newer than base/'s (base/ shallow, not fetched there): fetched and verified, a
+#     row; one unknown to main or one before base's: unverified, no row, recorded, not sent again; main read 1000 deep
+#     by default; no path found: the log tells "not in the fetched window", "history cut by the fetched window" (too
+#     shallow) and "both present, not descendant" apart (ids only)
 #   5 batches of at most 20 files (MERGER_HZ1_BATCH=40 clamped; the key capped at 20 open in the mock), oldest first;
 #     within /v1/capacity's room (no room, or a 429: nothing sent, exit 4: asked again later, never an error)
 #   6 hz1 unreachable (no answer) and a batch hz1 lost (404): no row, no recorded verdict, exit 2 / tried again later
 #   7 the land audit stop on main: hz1's accept recorded, no row
 #   8 the poller: rows reach the spool, each as its verdict comes (not held for a straggler of its batch); stopped while a
 #     batch runs: the batch cancelled (DELETE), no process left
+#   9 hz1's slots (hz1 mode): of the heads with the same bytes or the same path only the oldest is sent (5 pull requests,
+#     one file's bytes: one sent); a head whose path or bytes hz1 accepted for a pull request still open is not sent
+#     again (that one closed: the next oldest is); a path on main and a file importing a merged module main does not
+#     hold are not sent (one whose import is on main is; the prerequisite merged: it is); each left to check-proof,
+#     counted in the summary, never a file's text in the log; the first missing import named (a module name only); an
+#     import oma_stage.lean can never stage (A.B.C, a key no file name maps to): skip.tsv once, never held again
+#  10 main's modules indexed by the rule of tools/oma_stage.lean, read from its own text (prefixes, hidden and non-.lean
+#     files, direct children only, each non-ASCII-alphanumeric character as _, a shared key left out) on representative
+#     file names; the header's import names mapped to the same keys
+#  11 hz1/held.tsv rewritten at the start of a pass: its last hour (the hold, if longer), well-formed rows only
 # Run: bash tests/test_merger_hz1.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -203,39 +218,93 @@ printf '{"problems":[]}' > "$fx/v4/base/data/catalog.json"; printf '[{"filename"
 sed -n "/^tick refs; REST_FILES=/,/^PY$/p" "$here/tools/verdict_one.sh" | sed '1d;$d' > "$fx/decide.py"
 [[ $(cd "$fx/v4" && python3 -I "$fx/decide.py" | sed -n '1p;2p' | tr '\n' ' ') == "accepted proofs/p21.lean " ]] || fail "4: verdict_one.sh does not read it as accepted"
 for p in 22 23 24 25 29; do ! grep -qP "^b$p-" "$fx/rows" || fail "4: a row for #$p"; done
-jq -se 'map({(.pr|tostring): .hz1}) | add == {"21":"accepted","22":"fault","25":"rejected","30":"accepted"}' "$R/hz1/results.jsonl" > /dev/null ||
+jq -se 'map({(.pr|tostring): [.hz1, .receipt]}) | add == {"21":["accepted","ok"],"22":["fault","none"],"23":["unverified","bad_sig"],
+  "24":["unverified","receipt_mismatch"],"25":["rejected","none"],"29":["unverified","unsigned"],"30":["accepted","ok"]}' "$R/hz1/results.jsonl" > /dev/null ||
   fail "4: results $(jq -sc 'map([.pr,.hz1,.receipt])' "$R/hz1/results.jsonl")"
+[[ $(ls "$R/batch" | sort | cut -d- -f1 | tr '\n' ' ') == "b21 b30 " ]] || fail "4: batch files: $(ls "$R/batch")"
+jq -se 'map(select(.hz1 == "unverified")) | all(.[]; (keys | sort) == ["batch_id","env_commit","head","hz1","mode","oma_commit","path","pr","receipt","sha256","t"])' \
+  "$R/hz1/results.jsonl" > /dev/null || fail "4: an unverified line with more than codes"
+! grep -qiE 'compiles|theorem' "$R/hz1/results.jsonl" || fail "4: hz1's text in results.jsonl"
 grep -q '#23 proofs/p23.lean: accept with a receipt refused here (bad_sig)' "$fx/err" && grep -q '#24 proofs/p24.lean: accept with a receipt refused here (receipt_mismatch)' "$fx/err" &&
   grep -q '#29 proofs/p29.lean: accept with a receipt refused here (unsigned)' "$fx/err" || fail "4: refusals not logged: $(cat "$fx/err")"
 grep -qP "^26\t$H26\tnot one new file" "$R/hz1/skip.tsv" || fail "4: #26 not skipped"
 [[ -e $R/hz1/receipts/21.$H21.json ]] || fail "4: the receipt is not kept"
-# again: the unverified accepts asked again (at most MERGER_HZ1_TRIES), never a row; the others not
-merger_hz1_py pass > "$fx/rows2" 2>/dev/null
-[[ ! -s $fx/rows2 ]] && jq -se '.[1] | ([.files[].id] | sort) == ["s23","s24","s29"]' "$MOCK_LF/posts.log" > /dev/null || fail "4: second pass: $(jq -sc '.[1].files | map(.id)' "$MOCK_LF/posts.log")"
-for _ in 1 2; do merger_hz1_py pass > /dev/null 2>&1; done
-[[ $(posts) == 3 ]] || fail "4: asked more than MERGER_HZ1_TRIES times ($(posts) POSTs)"
+# again: nothing sent (the unverified accepts are recorded answers: hz1 would answer the same bytes the same way)
+merger_hz1_py pass > "$fx/rows2" 2>/dev/null; rc=$?
+[[ $rc == 3 && ! -s $fx/rows2 && $(posts) == 1 ]] || fail "4: second pass: rc $rc, $(posts) POSTs"
+GITHUB_STEP_SUMMARY="$fx/summary4.md" merger_hz1_summary > /dev/null
+grep -q 'did not verify here (no row): bad_sig 1, receipt_mismatch 1, unsigned 1' "$fx/summary4.md" || fail "4: summary: $(cat "$fx/summary4.md")"
 ok "4 hz1: a row only for a verified receipt of the head's bytes"
 
 # --- 4b: the receipt's main must be base's main or after it (hz1 review, 20 Dec, P2-1) -------------------------------
+# base/ as a shallow clone (depth 1) of main; main moves on after it (hz1 checks at its newest main at or after oma)
+shallow_base() { rm -rf "$R/base"; G clone -q --depth=1 "file://$O" "$R/base"; mkdir -p "$R/base/tools"
+  cp "$here/tools/merger_hz1.py" "$here/tools/merger_hz1.sh" "$here/tools/accept_lane.py" "$here/tools/leanfast.py" "$R/base/tools/"; }
+main_moves() {  # $1 commits on main after base/'s: prints the newest
+  local i; G -C "$W" checkout -q --detach "$(G -C "$W" ls-remote "$O" refs/heads/main | cut -f1)"
+  for i in $(seq 1 "$1"); do printf 'm%s\n' "$i" >> "$W/README.md"; G -C "$W" commit -qam "main $i"; done
+  G -C "$W" push -q "$O" HEAD:refs/heads/main; G -C "$W" rev-parse HEAD; }
+fresh 4b; H40=$(pr 40 1 proofs/p40.lean='theorem p40 : True := trivial'); shallow_base
+NEW=$(main_moves 3); printf '%s' "$NEW" > "$MOCK_LF/env"
+! G -C "$R/base" cat-file -e "$NEW" 2>/dev/null && [[ $(G -C "$R/base" rev-parse --is-shallow-repository) == true ]] || fail "4b: the setup"
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+row=$(grep -P '^b40-' "$fx/rows"); id=${row%%$'\t'*}
+[[ $(wc -l < "$fx/rows") == 1 && -n $row ]] && jq -e --arg n "$NEW" '.checker == "remote" and .env_commit == $n' "$R/batch/$id/verdict.json" > /dev/null &&
+  jq -e --arg n "$NEW" --arg m "$MAIN" '.hz1 == "accepted" and .receipt == "ok" and .env_commit == $n and .oma_commit == $m' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "4b: a newer main not fetched and verified: $(cat "$fx/err" "$fx/rows")"
+! G -C "$R/base" cat-file -e "$NEW" 2>/dev/null && G -C "$R/hz1/env" merge-base --is-ancestor "$MAIN" "$NEW" || fail "4b: base/ changed, or main not read into hz1/env"
 fresh 4b; H41=$(pr 41 1 proofs/p41.lean='theorem p41 : True := trivial')
 printf 'e%.0s' $(seq 40) > "$MOCK_LF/env"
 load hz1 "$MERGER_SECRET"
 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
-[[ ! -s $fx/rows ]] && grep -q '#41 proofs/p41.lean: accept with a receipt refused here (env_unknown)' "$fx/err" || fail "4b: unknown env_commit: $(cat "$fx/err" "$fx/rows")"
-OLD=$(G -C "$R/base" rev-parse -q --verify HEAD~1 2>/dev/null || :)
-if [[ -n $OLD ]]; then
-  fresh 4c; H42=$(pr 42 1 proofs/p42.lean='theorem p42 : True := trivial')
-  OLD=$(G -C "$R/base" rev-parse HEAD~1); printf '%s' "$OLD" > "$MOCK_LF/env"
-  load hz1 "$MERGER_SECRET"
-  merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
-  [[ ! -s $fx/rows ]] && grep -q '#42 proofs/p42.lean: accept with a receipt refused here (env_before_base)' "$fx/err" || fail "4b: older env_commit: $(cat "$fx/err" "$fx/rows")"
-fi
+[[ ! -s $fx/rows && ! -e $R/batch ]] && grep -q '#41 proofs/p41.lean: accept with a receipt refused here (env_unknown)' "$fx/err" &&
+  jq -e '.hz1 == "unverified" and .receipt == "env_unknown" and .env_commit == ("e" * 40)' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "4b: unknown env_commit: $(cat "$fx/err" "$fx/rows")"
+grep -q "env_commit eeeeeeeeeeee not placed against oma ${MAIN:0:12}: env not in the fetched window (depth 1000, or not on main)" "$fx/err" ||
+  fail "4b: the gap not told: $(cat "$fx/err")"
+merger_hz1_py pass > /dev/null 2>&1; rc=$?
+[[ $rc == 3 && $(posts) == 1 ]] || fail "4b: env_unknown sent again (rc $rc, $(posts) POSTs)"
+fresh 4c; H42=$(pr 42 1 proofs/p42.lean='theorem p42 : True := trivial')
+OLD=$MAIN; MAIN=$(main_moves 2); G -C "$R/base" pull -q --ff-only; printf '%s' "$OLD" > "$MOCK_LF/env"
+H43=$(pr 43 1 proofs/p43.lean='theorem p43 : True := trivial')
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+[[ ! -s $fx/rows && ! -e $R/batch ]] && grep -q '#43 proofs/p43.lean: accept with a receipt refused here (env_before_base)' "$fx/err" &&
+  jq -se --arg o "$OLD" 'map(select(.pr == 43)) | length == 1 and .[0].hz1 == "unverified" and .[0].receipt == "env_before_base" and .[0].env_commit == $o' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "4b: older env_commit: $(cat "$fx/err" "$fx/rows")"
+# base/ shallow at the newest main, the receipt's main before it and not in base/: read from main, refused
+fresh 4c; OLD=$MAIN; MAIN=$(main_moves 2); shallow_base; printf '%s' "$OLD" > "$MOCK_LF/env"
+H44=$(pr 44 1 proofs/p44.lean='theorem p44 : True := trivial')
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+[[ ! -s $fx/rows && ! -e $R/batch ]] && jq -e '.hz1 == "unverified" and .receipt == "env_before_base"' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "4b: older env_commit, shallow base/: $(cat "$fx/err" "$fx/rows")"
+# a main that is not after base's, both read whole: a real non-descendant, said so
+fresh 4d; H45=$(pr 45 1 proofs/p45.lean='theorem p45 : True := trivial')
+X=$(G -C "$W" commit-tree "$(G -C "$W" rev-parse "$MAIN^{tree}")" -m unrelated); G -C "$W" push -q "$O" "$X:refs/heads/side"
+printf '%s' "$X" > "$MOCK_LF/env"
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+[[ ! -s $fx/rows ]] && jq -e '.hz1 == "unverified" and .receipt == "env_unknown"' "$R/hz1/results.jsonl" > /dev/null &&
+  grep -q "env_commit ${X:0:12} not placed against oma ${MAIN:0:12}: both present, not descendant$" "$fx/err" ||
+  fail "4b: unrelated env_commit: $(cat "$fx/err" "$fx/rows")"
+# a newer main past the window (MERGER_HZ1_ENV_DEPTH 10, main 15 ahead of base's): too shallow, said so
+fresh 4e; H46=$(pr 46 1 proofs/p46.lean='theorem p46 : True := trivial'); shallow_base
+NEW=$(main_moves 15); printf '%s' "$NEW" > "$MOCK_LF/env"
+load hz1 "$MERGER_SECRET"
+MERGER_HZ1_ENV_DEPTH=10 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+[[ ! -s $fx/rows ]] && jq -e '.hz1 == "unverified" and .receipt == "env_unknown"' "$R/hz1/results.jsonl" > /dev/null &&
+  grep -q "env_commit ${NEW:0:12} not placed against oma ${MAIN:0:12}: both present, history cut by the fetched window (too shallow: depth 10)" "$fx/err" ||
+  fail "4b: too shallow: $(cat "$fx/err" "$fx/rows")"
+! grep -qiE 'theorem|trivial' "$fx/err" || fail "4b: a file's text in the log"
+grep -q '"MERGER_HZ1_ENV_DEPTH", 1000, 10, 5000' "$here/tools/merger_hz1.py" || fail "4b: the depth's default is not 1000"
 rm -f "$MOCK_LF/env"
-ok "4b a receipt from a main before base's, or unknown to base: unverified, no row${OLD:+ (both cases)}"
+ok "4b a receipt from a newer main: fetched and verified; from a main before base's, or unknown: unverified, recorded, not sent again"
 
 # --- 5 -----------------------------------------------------------------------------------------------------------------
 fresh 5
-declare -A HB=()
+declare -A HB=() HD=()
 for n in $(seq 31 55); do HB[$n]=$(pr "$n" 1 "proofs/q$n.lean=theorem q$n : True := trivial"); done
 echo '{"lts-merger-1": [20, 150]}' > "$MOCK_LF/keycaps"
 load hz1 "$MERGER_SECRET"
@@ -300,6 +369,122 @@ grep -q '"method": "DELETE"' "$MOCK_LF/calls.log" || fail "8: the batch in fligh
 ! pgrep -f "$R/base/tools/merger_hz1.py" > /dev/null || fail "8: a pass still runs"
 [[ -z $HZ1PID && ! -e $R/hz1/inflight ]] || fail "8: stop"
 ok "8 the poller: rows spooled; stopped, its batch cancelled"
+
+# --- 9 -----------------------------------------------------------------------------------------------------------------
+fresh 9
+S9='theorem s9 : True := sorry'
+for n in 90 91 92 93 94; do HD[$n]=$(pr "$n" 1 "statements/s9.lean=$S9"); done   # (5 pull requests, the same bytes)
+H95=$(pr 95 1 statements/s95.lean='theorem s95 : True := sorry')
+H96=$(pr 96 1 statements/s95.lean='theorem s95b : True := sorry')   # (the same path, other bytes)
+H97=$(pr 97 1 statements/a.lean='theorem a2 : True := trivial')     # (a path on main: statements/a.lean)
+H99=$(pr 99 1 proofs/p99.lean=$'import OMAStatements.S_missing\n\ntheorem OMA.solution : True := trivial')
+H100=$(pr 100 1 proofs/p100.lean=$'-- import OMAStatements.S_missing\n/- import OMAReductions.R_none -/\nimport OMAStatements.«S_a»\nimport Mathlib\n\ntheorem OMA.solution : True := trivial')
+H101=$(pr 101 1 proofs/p101.lean=$'import Mathlib\nimport OMAReductions.R_missing_R1\n\ntheorem OMA.solution : True := trivial')
+H102=$(pr 102 1 proofs/p102.lean=$'import OMAStatements.S_a.sub\n\ntheorem OMA.solution : True := trivial')   # (never stageable)
+H103=$(pr 103 1 proofs/p103.lean=$'import OMAStatements.«S_a-b»\n\ntheorem OMA.solution : True := trivial')   # (no file maps to it)
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 1 ]] && jq -e '([.files[].id] | sort) == ["s100","s90","s95"]' "$MOCK_LF/posts.log" > /dev/null ||
+  fail "9: sent $(jq -c '[.files[].id]' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc) $(cat "$fx/err")"
+[[ $(wc -l < "$fx/rows") == 3 ]] || fail "9: rows $(cat "$fx/rows")"
+[[ $(awk -F'\t' '{print $2 ":" $4}' "$R/hz1/held.tsv" | sort -n | tr '\n' ' ') == "91:duplicate 92:duplicate 93:duplicate 94:duplicate 96:duplicate 99:prerequisite 101:prerequisite " ]] ||
+  fail "9: held $(cat "$R/hz1/held.tsv" 2>/dev/null)"
+grep -qP "^97\t$H97\tpath on main$" "$R/hz1/skip.tsv" || fail "9: #97 (path on main) $(cat "$R/hz1/skip.tsv" 2>/dev/null)"
+grep -q 'held back, left to check-proof: duplicate 5, prerequisite 2 (first missing import: OMAStatements.S_missing)$' "$fx/err" || fail "9: not logged: $(cat "$fx/err")"
+grep -qP "^102\t$H102\timport not stageable$" "$R/hz1/skip.tsv" && grep -qP "^103\t$H103\timport not stageable$" "$R/hz1/skip.tsv" ||
+  fail "9: not stageable: $(cat "$R/hz1/skip.tsv")"
+! grep -qE 'theorem|sorry' "$fx/err" "$R/hz1/held.tsv" || fail "9: a file's text in the log"
+# across passes (no hold: looked at at once): #90 and #95 accepted, still open: their bytes and paths are not sent again
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 3 && $(posts) == 1 && ! -s $fx/rows ]] || fail "9: sent again (rc $rc, $(posts) POSTs) $(cat "$fx/err")"
+# within the hold (default 900 s): not even looked at
+merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
+[[ $rc == 3 && $(posts) == 1 ]] && ! grep -q 'held back' "$fx/err" || fail "9: the held heads looked at again within the hold"
+# #90 closed (no merge ref): the next oldest of its bytes is sent, the others still held
+G -C "$O" update-ref -d refs/pull/90/merge; rm -f "$R/hz1/refs.txt"
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 2 ]] && jq -se '.[1].files | map(.id) == ["s91"]' "$MOCK_LF/posts.log" > /dev/null ||
+  fail "9: after #90 closed: $(jq -sc '.[1].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc)"
+# the prerequisite merged on main (base/ = main): #99 sent; #101's still missing
+G -C "$W" checkout -q --detach "$MAIN"; printf 'theorem m : True := sorry\n' > "$W/statements/missing.lean"
+G -C "$W" add -A; G -C "$W" commit -qm missing; G -C "$W" push -q "$O" HEAD:refs/heads/main; G -C "$R/base" pull -q --ff-only
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 3 ]] && jq -se '.[2].files | map(.id) == ["s99"]' "$MOCK_LF/posts.log" > /dev/null ||
+  fail "9: after the prerequisite merged: $(jq -sc '.[2].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc) $(cat "$fx/err")"
+grep -q '(first missing import: OMAReductions.R_missing_R1)$' "$fx/err" || fail "9: the missing import: $(cat "$fx/err")"
+[[ $(grep -c 'import not stageable' "$R/hz1/skip.tsv") == 2 ]] && ! grep -qP '^\d+\t10[23]\t' "$R/hz1/held.tsv" ||
+  fail "9: a head not stageable looked at again: $(cat "$R/hz1/skip.tsv")"
+GITHUB_STEP_SUMMARY="$fx/summary9.md" merger_hz1_summary > /dev/null
+grep -q 'hz1 slots saved, heads left to check-proof: duplicate 5, prerequisite not on main 2 (held in the last hour), path on main 1, import not stageable 2' "$fx/summary9.md" ||
+  fail "9: summary: $(cat "$fx/summary9.md")"
+ok "9 hz1's slots: duplicates (oldest only, across passes too), paths on main, prerequisites not on main: left to check-proof"
+
+# --- 10: the prerequisite index against tools/oma_stage.lean's own rule ---------------------------------------------------
+fresh 10
+mkdir -p "$fx/m10/statements/sub" "$fx/m10/reductions"
+for f in foo-bar a.b "x'y" $'\xc3\xa9t\xc3\xa9' 'with space' 9lives .hidden dup-a dup_a S_ sub/deep; do printf 'x\n' > "$fx/m10/statements/$f.lean"; done
+mkdir -p "$fx/m10/statements/dir.lean"; printf 'x\n' > "$fx/m10/statements/dir.lean/inner.lean"; printf 'x\n' > "$fx/m10/statements/README.md"
+for f in r-1 'R+2' 'Mixed.Case_3'; do printf 'x\n' > "$fx/m10/reductions/$f.lean"; done
+G init -q "$fx/m10"; G -C "$fx/m10" add -A; G -C "$fx/m10" commit -qm fixture
+ROOT="$fx/r10" python3 -I - "$here/tools/oma_stage.lean" "$R/base/tools/merger_hz1.py" "$fx/m10" > "$fx/out10" 2>&1 <<'PY' || fail "10: $(cat "$fx/out10")"
+import importlib.util, os, re, subprocess, sys
+lean = open(sys.argv[1], encoding="utf-8").read()
+# oma_stage.lean's rule, from its own text: a change there fails here until merger_hz1.py follows it
+need = [r'#\["ls-tree", "-z", "--name-only", "HEAD", "--", directory \+\+ "/"\]',
+        r'if name\.startsWith "\." \|\| !name\.endsWith "\.lean" then\s+continue',
+        r'let stem := \(name\.dropEnd 5\)\.toString',
+        r"let key := modulePrefix \+\+ stem\.map \(fun c => if c\.isAlphanum then c else '_'\)",
+        r'index := index\.insert key \(if index\.contains key then none else some \(FilePath\.mk path\)\)',
+        r'let some \(some source\) := index\[key\]\?']
+for n in need:
+    assert re.search(n, lean), "oma_stage.lean's rule changed: " + n
+libs = dict((m[0], (m[1], m[2])) for m in re.findall(
+    r'\| \.str \(\.str \.anonymous "(\w+)"\) module => some \("\1", "(\w+)", "(\w+)", module\)', lean))
+spec = importlib.util.spec_from_file_location("m", sys.argv[2]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+assert libs == m.OMA_LIBS, (libs, m.OMA_LIBS)
+# the same rule written out from Lean's definitions (Char.isAlphanum: ASCII letters and digits only), applied to the
+# fixture's ls-tree as oma_stage.lean lists it (the directory's own entries, not recursive)
+alnum = lambda c: "A" <= c <= "Z" or "a" <= c <= "z" or "0" <= c <= "9"
+want = {}
+for lib, (directory, prefix) in libs.items():
+    ls = subprocess.run(["git", "-C", sys.argv[3], "ls-tree", "-z", "--name-only", "HEAD", "--", directory + "/"],
+                        capture_output=True, check=True).stdout.decode().split("\0")
+    index = {}
+    for path in ls:
+        name = path.rsplit("/", 1)[-1]
+        if not path or name.startswith(".") or not name.endswith(".lean"):
+            continue
+        key = prefix + "".join(c if alnum(c) else "_" for c in name[:-5])
+        index[key] = None if key in index else path
+    want[lib] = {k for k, v in index.items() if v is not None}
+cfg = m.Cfg(); cfg.base = sys.argv[3]
+got = m.main_modules(cfg, "HEAD")
+assert got == want, (got, want)
+assert want["OMAStatements"] == {"S_foo_bar", "S_a_b", "S_x_y", "S__t_", "S_with_space", "S_9lives", "S_S_", "S_dir"}, want
+assert want["OMAReductions"] == {"R_r_1", "R_R_2", "R_Mixed_Case_3"}, want
+# the header's names: Lean's Name components (\u00ab\u00bb quoted), the key as staged; a name never staged: None
+imp = m.oma_imports("import OMAStatements.S_foo_bar\nimport OMAStatements.\u00abS_a_b\u00bb\nimport OMAReductions.R_R_2\n"
+                    "import OMAStatements.S_a.sub\nimport OMAStatements.\u00abS_foo-bar\u00bb\nimport OMAReductions.S_x_y\n"
+                    "import OMAStatements\nimport Mathlib\n")
+assert imp == [("OMAStatements", "S_foo_bar"), ("OMAStatements", "S_a_b"), ("OMAReductions", "R_R_2"),
+               ("OMAStatements", None), ("OMAStatements", None), ("OMAReductions", None), ("OMAStatements", None)], imp
+assert all(k in got[lib] for lib, k in imp[:3])
+assert "S_dup_a" not in got["OMAStatements"]   # (two files, one key: oma_stage.lean has no unique source)
+print("ok")
+PY
+[[ $(cat "$fx/out10") == ok ]] && ok "10 the prerequisite index follows tools/oma_stage.lean's rule (read from its text) on representative names"
+
+# --- 11: held.tsv pruned ---------------------------------------------------------------------------------------------
+fresh 11; load hz1 "$MERGER_SECRET"; mkdir -p "$R/hz1"; now=$(date -u +%s); hx=$(printf 'a%.0s' $(seq 40))
+printf '%s\t7\t%s\tduplicate\tproofs/old.lean\n%s\t8\t%s\tprerequisite\tproofs/mid.lean\n%s\t9\t%s\tduplicate\tproofs/new.lean\njunk\n%s\t9\t%s\ttheorem x\tproofs/new.lean\n%s\t9\tzz\tduplicate\tproofs/new.lean\n' \
+  $((now - 7300)) "$hx" $((now - 5000)) "$hx" $((now - 60)) "$hx" $((now - 60)) "$hx" $((now - 60)) > "$R/hz1/held.tsv"
+merger_hz1_py pass > /dev/null 2>&1; rc=$?
+[[ $rc == 3 && $(cut -f2 "$R/hz1/held.tsv" | tr '\n' ' ') == "9 " ]] && ! ls -a "$R/hz1" | grep -q '^\.tmp' ||
+  fail "11: held.tsv not pruned to the hour (rc $rc): $(cat "$R/hz1/held.tsv")"
+printf '%s\t8\t%s\tprerequisite\tproofs/mid.lean\n' $((now - 5000)) "$hx" >> "$R/hz1/held.tsv"
+MERGER_HZ1_HOLD_SECONDS=7200 merger_hz1_py pass > /dev/null 2>&1
+[[ $(cut -f2 "$R/hz1/held.tsv" | tr '\n' ' ') == "9 8 " ]] || fail "11: a hold longer than the hour cut short: $(cat "$R/hz1/held.tsv")"
+ok "11 held.tsv: its last hour (or the hold), well-formed rows only, rewritten at a pass's start"
 
 if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "all merger hz1 cases passed"

@@ -72,6 +72,48 @@ class Policy(unittest.TestCase):
         self.index={}
         self.assertEqual(self.invoke(),0)
 
+    def test_import_never_falls_back_to_code_or_post_cutoff_policy(self):
+        self.files=[dict(filename="README.md")]
+        for head, created in [(HEAD,TIME), ("c"*40,TIME), (HEAD,"2026-12-02T00:00:00Z")]:
+            with self.subTest(head=head,created=created):
+                self.items[0]["head"]["sha"]=head
+                self.items[0]["created_at"]=created
+                self.assertEqual(self.invoke(),0)
+        self.assertFalse(self.writes)
+
+    def test_owner_hold_applies_to_both_write_paths(self):
+        env=dict(GITHUB_REPOSITORY=limit.REPO,GITHUB_EVENT_NAME="workflow_dispatch",
+                 LIMIT_MODE="apply",LIMIT_STEP="reconcile",DRAIN_ENABLED="1")
+        for action in ("limit","drain-imports"):
+            for step in ("plan","reconcile"):
+                with self.subTest(action=action,step=step), patch.dict(
+                        limit.os.environ,dict(env,LIMIT_ACTION=action,LIMIT_STEP=step),clear=True), \
+                        patch.object(limit,"api") as api:
+                    with self.assertRaisesRegex(ValueError,"parity, capacity and recovery"):
+                        limit.main()
+                    api.assert_not_called()
+        with patch.dict(limit.os.environ,{},clear=True), self.assertRaisesRegex(ValueError,"disabled"):
+            limit.main()
+
+    def test_audit_and_confirmed_closure_modes(self):
+        self.files=[dict(filename=PATH,status="added")]
+        for mode,action,verified,drain,closed in [
+                ("audit","limit","0","0",False),
+                ("apply","audit-imports","0","0",False),
+                ("apply","limit","1","0",True),
+                ("apply","drain-imports","1","1",True)]:
+            job=dict(uid=7,login="test",ids=[] if action=="limit" else [2])
+            env=dict(GITHUB_REPOSITORY=limit.REPO,GITHUB_EVENT_NAME="workflow_dispatch",
+                     LIMIT_MODE=mode,LIMIT_ACTION=action,LIMIT_STEP="reconcile",DRAIN_ENABLED=drain,
+                     MIGRATION_VERIFIED=verified,LIMIT_JOB=json.dumps(job),LIMIT_PRS="2",
+                     LIMIT_CUTOFF=TIME,LIMIT_SHA256="0"*64)
+            self.writes.clear()
+            with self.subTest(mode=mode,action=action), patch.dict(limit.os.environ,env,clear=True), \
+                    patch.object(limit,"api",self.call), patch.object(limit.time,"sleep"), \
+                    patch.object(limit,"receipts",return_value=self.index):
+                limit.main()
+                self.assertEqual(len(self.writes),int(closed))
+
     def test_new_proofs_and_old_code(self):
         self.index={}
         self.items[0]["created_at"]="2026-12-02T00:00:00Z"

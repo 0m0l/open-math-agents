@@ -182,6 +182,7 @@ function reconcile(db, final) {
 
 /** On an exclusive staging connection. Never attach a live, changing export. */
 export async function syncHistory(db, sourcePath, bodyDir, final = false) {
+  requireThat(!final || !setting(db, "fingerprints"), "rehearsal_only");
   requireThat(typeof final === "boolean" && !setting(db, "history") && setting(db, "pool") !== "live" &&
     !setting(db, "intake") && !setting(db, "loading") && !setting(db, "activated"),
     "history_closed");

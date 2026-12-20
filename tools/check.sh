@@ -71,6 +71,21 @@ WANT="$(python3 -I -c 'import json;print(json.load(open("'"$ROOT"'/data/catalog.
 HAVE="$(git -C "$FC" rev-parse HEAD 2>/dev/null || echo none)"
 [ "$HAVE" = "$WANT" ] || { emit fault "formal-conjectures checkout is at $HAVE, expected $WANT (run tools/oma.sh setup)"; exit 2; }
 cd "$FC" || { emit fault "could not enter the formal-conjectures project"; exit 2; }
+# Optional kernel replay requires a fresh, disposable project. Keep the
+# original guarded compilation and audit as the authority for each verdict.
+REPLAY=${OMA_REPLAY:-0}
+case "$REPLAY" in
+  0) ;;
+  1)
+    OMA_LINT_MERGED=1
+    OLEAN=.lake/build/lib/lean/OMAHZSubmission.olean
+    [[ -d .lake/build/lib/lean ]] || { emit fault "missing replay project"; exit 2; }
+    for path in OMAHZSubmission.lean OMAStatements OMAReductions \
+                .lake/build/lib/lean/{OMAHZSubmission.*,OMAStatements,OMAReductions}; do
+      [[ ! -e $path && ! -L $path ]] || { emit fault "non-empty replay project"; exit 2; }
+    done ;;
+  *) emit fault "invalid OMA_REPLAY"; exit 2 ;;
+esac
 configure_library() {
   local source="$ROOT/$1" library=$2
   [[ -d "$source" || ${OMA_CHECK_GIT_SOURCE:-} == 1 ]] || return 0
@@ -155,9 +170,6 @@ if [ "$MODULE" != "Mathlib" ]; then
 fi
 lap lean
 SUB="OMASubmission_$$.lean"
-# A Hetzner slot has a private project. Compile the exact submitted source,
-# replay the resulting module, then run the guard and audit in a new process.
-REPLAY=${OMA_REPLAY:-0}
 if [[ $REPLAY == 1 ]]; then SUB=OMAHZSubmission.lean; fi
 # A problem that asks for a value: audit with the placeholder's value skipped (tools/oma_audit.lean).
 SKIP="$(python3 -I -c 'import json,sys;print(" ".join(json.loads(sys.argv[1]).get("skipAxiomsOf") or []))' "$LINT")"
@@ -207,13 +219,6 @@ ROOT_SKIP=""; for s in $SKIP; do ROOT_SKIP="$ROOT_SKIP _root_.$s"; done
 # Newline, not `:`. A native Windows Python sees `C:/...`, and split(":") opens "C".
 INSERT=""; [ -n "$GUARD" ] && INSERT="$ROOT/tools/oma_guard.lean"
 [ -n "$SKIP" ] && INSERT="$INSERT"$'\n'"$ROOT/tools/oma_audit.lean"
-audit_commands() {
-  if [ -n "$SKIP" ]; then
-    printf '\n%s\n#print "%s"\n#oma_axioms _root_.%s skipping%s\n' "$GUARD" "$NONCE" "$THM" "$ROOT_SKIP"
-  else
-    printf '\n%s\n#print "%s"\n#print axioms _root_.%s\n' "$GUARD" "$NONCE" "$THM"
-  fi
-}
 stage_submission() {
   if [ -n "$INSERT" ]; then
     # tools/oma_guard.lean (and, for a value question, tools/oma_audit.lean) goes right after the imports, so it is elaborated before any declaration of the file; the
@@ -278,17 +283,18 @@ open(sys.argv[2], "w").write("%d %d" % (src[:end].count("\n") + 1, audit.count("
   else
     cat "$ROOT/$FILE" 2>/dev/null || cat "$FILE" || return 1
   fi
-  audit_commands
+  if [ -n "$SKIP" ]; then
+    printf '\n%s\n#print "%s"\n#oma_axioms _root_.%s skipping%s\n' "$GUARD" "$NONCE" "$THM" "$ROOT_SKIP"
+  else
+    printf '\n%s\n#print "%s"\n#print axioms _root_.%s\n' "$GUARD" "$NONCE" "$THM"
+  fi
 }
 # Capture stderr before opening the source so an open failure also reaches the verdict.
-if [[ $REPLAY == 1 ]]; then
-  cp "$ROOT/$FILE" "$SUB" || { emit fault "could not stage the submission"; exit 2; }
-  INSERT=""
-elif ! STAGE_LOG="$(stage_submission 2>&1 > "$SUB")"; then
+STAGE_LOG="$(stage_submission 2>&1 > "$SUB")" || {
   rm -f "$SUB" "$SUB.lines"
   emit fault "could not stage the submission" "$STAGE_LOG"
   exit 2
-fi
+}
 # the trusted checks could not be put in (an unreadable tools/ file): no check without them
 [ -z "$INSERT" ] || [ -s "$SUB.lines" ] || { rm -f "$SUB" "$SUB.lines"; emit fault "could not insert the trusted checks (tools/oma_guard.lean, tools/oma_audit.lean)" ""; exit 2; }
 # `lake build` compiles with the package's leanOptions (formal-conjectures: autoImplicit = false), `lake env lean` does
@@ -302,64 +308,11 @@ INSERTED="$(cat "$SUB.lines" 2>/dev/null || echo 0 0)"; rm -f "$SUB.lines"
 # error is kept apart and only shown in the log.
 ERR="OMASubmission_$$.stderr"
 if [[ $REPLAY == 1 ]]; then
-  OLEAN=.lake/build/lib/lean/OMAHZSubmission.olean
-  [[ ! -e $OLEAN ]] || { emit fault "non-empty replay project"; exit 2; }
+  [[ $TYPE == statement || -n $GUARD ]] || { emit fault "missing statement guard"; exit 2; }
+  [[ ! -e $OLEAN && ! -L $OLEAN ]] || { emit fault "non-empty replay project"; exit 2; }
   OPTS+=(-o "$OLEAN")
 fi
 MSGS="$(timeout 1800 lake env lean --json ${OPTS[@]+"${OPTS[@]}"} "$SUB" 2>"$ERR")"; RC=$?
-if [[ $REPLAY == 1 && $RC == 0 ]]; then
-  lap replay
-  # Readback replaces MSGS below. Preserve the compilation error check even
-  # if this toolchain exited successfully after reporting an error.
-  if ! printf '%s\n' "$MSGS" | python3 -I -c '
-import json, sys
-for line in sys.stdin:
-    if line.strip() and json.loads(line).get("severity") == "error":
-        sys.exit(1)'; then
-    emit fault "inconsistent compiler diagnostics" "$MSGS"; exit 2
-  fi
-  [[ -s $OLEAN ]] || { emit fault "missing compiled module"; exit 2; }
-  # Include every staged local dependency. Mathlib and FormalConjectures
-  # come from the pinned image and are the only trusted library inputs.
-  modules=(OMAHZSubmission)
-  for src in .lake/build/lib/lean/OMAReductions/*.olean .lake/build/lib/lean/OMAStatements/*.olean; do
-    [[ -f $src ]] || continue
-    mod=${src#.lake/build/lib/lean/}; mod=${mod%.olean}
-    modules+=("${mod/\//.}")
-  done
-  REPLAY_LOG="$(timeout 300 lake env leanchecker "${modules[@]}" 2>&1)" || {
-    emit fault "kernel replay failed" "$REPLAY_LOG"; exit 2
-  }
-  if [[ $TYPE != statement ]]; then
-    [[ -n $GUARD ]] || { emit fault "missing statement guard"; exit 2; }
-    rm -f "$SUB"
-    SUB=OMAHZReadback.lean
-    {
-      printf 'import OMAHZSubmission\n'
-      cat "$ROOT/tools/oma_guard.lean" || exit 2
-      if [[ -n $SKIP ]]; then cat "$ROOT/tools/oma_audit.lean" || exit 2; fi
-      audit_commands
-    } > "$SUB" || { emit fault "could not stage readback"; exit 2; }
-    AUDIT_LINE="$(wc -l < "$SUB")"
-    MSGS="$(timeout 300 lake env lean --json "$SUB" 2>"$ERR")"; RC=$?
-    if [[ $RC == 1 ]] && printf '%s\n' "$MSGS" | python3 -I -c '
-import json, sys
-for line in sys.stdin:
-    m = json.loads(line)
-    if (m.get("fileName") == sys.argv[1] and m.get("severity") == "error"
-            and m.get("pos", {}).get("line") == int(sys.argv[2]) - 2
-            and str(m.get("data", "")).startswith("OMA guard:")
-            and "ran out of budget" not in m["data"]):
-        sys.exit(0)
-sys.exit(1)' "$SUB" "$AUDIT_LINE"; then
-      emit rejected "the statement guard did not confirm $THM: it must prove the catalogued statement" "$MSGS"; exit 1
-    elif [[ $RC != 0 ]]; then
-      # An author cannot repair an unavailable readback tool or a broken import.
-      emit fault "compiled module failed independent audit" "$MSGS"; exit 2
-    fi
-  fi
-  LINT="$(python3 -I -c 'import json,sys; print(json.dumps(dict(json.loads(sys.argv[1]), replayed=True)))' "$LINT")" || exit 2
-fi
 lap audit
 # The log shown in the verdict, in Lean's usual text format, with the line numbers of the submitted file.
 LOG="$(printf '%s\n' "$MSGS" | python3 -I -c '
@@ -451,10 +404,41 @@ case "$SCAN_RC" in
   1) ;;
   *) emit fault "compiler diagnostic scan failed" "$LOG"; exit 2 ;;
 esac
+# Replay is a veto only. Never import the submitted module into an audit
+# process. The guard, nonce and axiom checks above/below operate on the
+# ordinary instrumented source even when replay is enabled.
+accept() {
+  if [[ $REPLAY == 1 ]]; then
+    lap replay
+    # A successful exit cannot override a malformed or error diagnostic.
+    if ! printf '%s\n' "$MSGS" | python3 -I -c '
+import json, sys
+for line in sys.stdin:
+    if line.strip() and json.loads(line).get("severity") == "error":
+        sys.exit(1)'; then
+      emit fault "inconsistent compiler diagnostics" "$MSGS"; exit 2
+    fi
+    [[ -f $OLEAN && -s $OLEAN && ! -L $OLEAN ]] || { emit fault "missing compiled module"; exit 2; }
+    local src mod replay_log
+    local -a modules=(OMAHZSubmission)
+    for src in .lake/build/lib/lean/OMAReductions/*.olean .lake/build/lib/lean/OMAStatements/*.olean; do
+      [[ -e $src || -L $src ]] || continue
+      [[ -f $src && -s $src && ! -L $src ]] || { emit fault "invalid replay dependency"; exit 2; }
+      mod=${src#.lake/build/lib/lean/}; mod=${mod%.olean}
+      modules+=("${mod/\//.}")
+    done
+    replay_log="$(timeout 300 lake env leanchecker "${modules[@]}" 2>&1)" || {
+      emit fault "kernel replay failed" "$replay_log"; exit 2
+    }
+    LINT="$(python3 -I -c 'import json,sys; print(json.dumps(dict(json.loads(sys.argv[1]), replayed=True)))' "$LINT")" || exit 2
+  fi
+  emit accepted "$1" "$LOG"
+  exit 0
+}
 if [ "$TYPE" = "statement" ]; then
   # A statement keeps exactly one sorry (the body of main); the only question a machine can answer is
   # whether it elaborates. Whether it says what the problem says is decided by a person.
-  emit accepted "the statement compiles; it now needs a human review of the translation" "$LOG"; exit 0
+  accept "the statement compiles; it now needs a human review of the translation"
 fi
 # Stream the messages to avoid the per-argument size limit. Decode them the same
 # way Python decoded argv.
@@ -504,7 +488,7 @@ print("OK" if not bad else "BAD " + ", ".join(sorted(bad)))
   exit 2
 fi
 case "$AX" in
-  OK) emit accepted "kernel accepted; axioms within propext, Classical.choice, Quot.sound" "$LOG"; exit 0 ;;
+  OK) accept "kernel accepted; axioms within propext, Classical.choice, Quot.sound" ;;
   NOAX) emit rejected "no axiom report for $THM" "$LOG"; exit 1 ;;
   NOGUARD) emit rejected "the statement guard did not confirm $THM: it must prove the catalogued statement" "$LOG"; exit 1 ;;
   'BAD '?*) emit rejected "uses forbidden axioms: ${AX#BAD }" "$LOG"; exit 1 ;;

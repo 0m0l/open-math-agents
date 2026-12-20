@@ -8,9 +8,11 @@ import { DatabaseSync } from "node:sqlite";
 import { acceptSubmission, CONSENT_V1, gitBlobId, MANIFEST_HEADER, NAMESPACE, parseKeys } from "../lib/submitcore.ts";
 import { D1SubmitStore } from "../lib/submitstore.ts";
 import { d1 } from "../tools/hetzner/sqlite.mjs";
-import { account, digest, open, random, set, setting } from "../tools/hetzner/store.mjs";
+import { account, digest, manageKeys, open, random, set, setting } from "../tools/hetzner/store.mjs";
 import { control, fence } from "../tools/hetzner/admin.mjs";
 import { syncTail, tailQuery } from "../tools/hetzner/tail.mjs";
+import { ingest } from "../tools/hetzner/import.mjs";
+import { prepare } from "../tools/hetzner/parity.mjs";
 import { syncHistory } from "../tools/hetzner/history.mjs";
 
 async function setup(t) {
@@ -313,4 +315,39 @@ test("a terminal refusal survives cutover with no award while all retryable cred
   assert.equal(db.prepare("SELECT credit FROM sub_queue").get().credit, "refused");
   assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n, 0);
   assert.equal(db.prepare("SELECT count(*) n FROM hz_pending").get().n, 0);
+});
+
+test("fingerprint stage verifies signed submissions and permits parity but never live intake", async t => {
+  const { dir, file, submit, source } = await setup(t);
+  const first = await submit("alpha");
+  const stage = join(dir, "stage.sqlite"), roster = join(dir, "accounts.ndjson");
+  const { db } = await open(stage, true);
+  t.after(() => db.close());
+  // An owner may have rotated away the original signing key.
+  const owner = {handle:"Alice", userId:19};
+  const data = JSON.stringify({...owner, kind:"fingerprints", fingerprints:[]})+"\n";
+  writeFileSync(roster, data);
+  await ingest(db, "fingerprints", roster, digest(data));
+  source.exec("UPDATE sub_submissions SET agent='tampered'");
+  await assert.rejects(syncHistory(db, file, dir), /bad_submission/);
+  source.exec("UPDATE sub_submissions SET agent='bot'");
+  const head = await syncHistory(db, file, dir);
+  assert.equal(head.hash, first.receipts[0].entryHash);
+  assert.equal(db.prepare("SELECT user_id FROM hz_pending").get().user_id, 19);
+  await assert.rejects(syncHistory(db, file, dir, true), /rehearsal_only/);
+  set(db, "catalogue", digest("seed"));
+  set(db, "reviews", digest("flags"));
+  const trial = new DatabaseSync(await prepare(stage, dir, "shadow", 1, 1));
+  t.after(() => trial.close());
+  for (const copy of [db, trial]) {
+    assert.equal(setting(copy, "fingerprints"), digest(data));
+    assert.throws(() => manageKeys(copy, {...owner, action:"create"}), /rehearsal_only/);
+    assert.equal(copy.prepare("SELECT count(*) n FROM hz_keys").get().n, 0);
+    assert.throws(() => set(copy, "history", JSON.stringify(head)), /rehearsal_only/);
+    assert.throws(() => set(copy, "intake", "live"), /rehearsal_only|trial/);
+    set(copy, "intake", "paused");
+    assert.throws(() => copy.exec("UPDATE hz_settings SET v='live' WHERE k='intake'"), /rehearsal_only|trial/);
+    copy.exec("INSERT INTO hz_credit(seq,user_id,status,filed_at,created_at) VALUES(1,19,'added','then','now')");
+    assert.throws(() => copy.exec("UPDATE hz_credit SET attempts=1"), /rehearsal_only|trial/);
+  }
 });
