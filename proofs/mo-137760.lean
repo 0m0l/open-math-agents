@@ -30,7 +30,7 @@ lemma row_filter_eq_image {D : Finset (ℕ × ℕ)} (hD : IsYoungDiagram D) (b :
     · rw [card_range]
   have hcard : S.card = rowLen D b := by
     rw [rowLen]
-    apply card_image_of_injOn
+    apply Finset.card_image_of_injOn
     rintro ⟨x₁, y₁⟩ h₁ ⟨x₂, y₂⟩ h₂ heq
     simp only [mem_coe, mem_filter] at h₁ h₂
     exact Prod.ext heq (h₁.2.trans h₂.2.symm)
@@ -66,7 +66,7 @@ lemma col_filter_eq_image {D : Finset (ℕ × ℕ)} (hD : IsYoungDiagram D) (a :
     · rw [card_range]
   have hcard : S.card = colLen D a := by
     rw [colLen]
-    apply card_image_of_injOn
+    apply Finset.card_image_of_injOn
     rintro ⟨x₁, y₁⟩ h₁ ⟨x₂, y₂⟩ h₂ heq
     simp only [mem_coe, mem_filter] at h₁ h₂
     exact Prod.ext (h₁.2.trans h₂.2.symm) heq
@@ -177,8 +177,8 @@ lemma Q_corner_identity {D' : Finset (ℕ × ℕ)} (hD' : IsYoungDiagram D')
       · rintro ⟨hmem, ha⟩
         have hb : b < b₀ := by
           by_contra hge
-          exact hnot (hD' a b a₀ b₀ hmem (le_of_not_lt ha) (le_of_not_lt hge))
-        exact ⟨b, hb, a, ⟨le_of_not_lt ha, (mem_iff_lt_rowLen hD' a b).mp hmem⟩, rfl, rfl⟩
+          exact hnot (hD' a b a₀ b₀ hmem (Nat.le_of_not_lt ha) (Nat.le_of_not_lt hge))
+        exact ⟨b, hb, a, ⟨Nat.le_of_not_lt ha, (mem_iff_lt_rowLen hD' a b).mp hmem⟩, rfl, rfl⟩
       · rintro ⟨b', hb', a', ⟨ha1, ha2⟩, rfl, rfl⟩
         exact ⟨(mem_iff_lt_rowLen hD' a' b').mpr ha2, not_lt.mpr ha1⟩
     rw [hset, sum_biUnion, mul_sum]
@@ -396,7 +396,7 @@ lemma nakajima_aux : ∀ (n : ℕ) (D : Finset (ℕ × ℕ)), D.card = n → IsY
       rw [mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib]
       apply sum_congr rfl
       intro a ha
-      have hne_a : a ≠ a₀ := ne_of_lt (Finset.mem_range.mp ha)
+      have hne_a : a ≠ a₀ := Nat.ne_of_lt (Finset.mem_range.mp ha)
       simp only [F, hrow_eq b₀, hcol_eq a, ↓reduceIte, if_neg hne_a, hrow_b0, m, mbar]
       push_cast
       have h1 : t₁ ^ ((a₀ : ℤ) + 1 - a) = t₁ * (t₁ ^ (a₀ : ℤ) * t₁ ^ (-(a : ℤ))) := by
@@ -419,7 +419,7 @@ lemma nakajima_aux : ∀ (n : ℕ) (D : Finset (ℕ × ℕ)), D.card = n → IsY
       rw [mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib]
       apply sum_congr rfl
       intro b hb
-      have hne_b : b ≠ b₀ := ne_of_lt (Finset.mem_range.mp hb)
+      have hne_b : b ≠ b₀ := Nat.ne_of_lt (Finset.mem_range.mp hb)
       simp only [F, hrow_eq b, hcol_eq a₀, ↓reduceIte, if_neg hne_b, hcol_a0, m, mbar]
       push_cast
       have h1 : t₁ ^ ((rowLen D' b : ℤ) - a₀) = t₁ ^ (-(a₀ : ℤ)) * t₁ ^ (rowLen D' b : ℤ) := by
