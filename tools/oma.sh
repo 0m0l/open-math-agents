@@ -2811,7 +2811,7 @@ sys.exit(0 if d.get("verdict") == "accepted" and d.get("file") == sys.argv[2] el
   # sent now (they may be reserved for you for a limited time): one pull request per 100 files
   for t in 1 2 3 4 5 6 7 8 9 10; do
     before=$(batch_count)
-    "$0" send || die "not all sent; your batch is kept: run tools/oma.sh send again"
+    "$0" send || die "batch delivery unconfirmed. Check for an existing PR or live site receipt before retrying with tools/oma.sh send."
     after=$(batch_count)
     (( after > 0 && after < before )) || break
   done
