@@ -6,7 +6,7 @@ namespace GowersPop4
 open Finset Real Complex Nat
 
 noncomputable def eChar (q : ℕ) (t : ZMod q) : ℂ :=
-  exp (2 * pi * I * ((t.val : ℕ) : ℂ) / (q : ℂ))
+  Complex.exp (2 * pi * I * ((t.val : ℕ) : ℂ) / (q : ℂ))
 
 lemma eChar_norm (q : ℕ) (t : ZMod q) : ‖eChar q t‖ = 1 := by
   unfold eChar
@@ -56,7 +56,7 @@ end GowersPop4
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H1_R2_H2_R1_H2_R1.H2 := by
   intro q _ f ξ η hf hη hsum
-  have hM : (0 : ℝ) < (q : ℝ) ^ 2 := sq_pos_of_pos (cast_pos.mpr (NeZero.pos q))
+  have hM : (0 : ℝ) < (q : ℝ) ^ 2 := sq_pos_of_pos (Nat.cast_pos.mpr (NeZero.pos q))
   let F : ZMod q × ZMod q → ℝ := fun p =>
     ‖∑ x : ZMod q, ((f x * f (x + p.1) * f (x + p.2) * f (x + p.1 + p.2) : ℝ) : ℂ) *
       GowersPop4.eChar q (x * ξ p.1 p.2)‖ ^ 2
@@ -67,9 +67,9 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H1
     exact mul_le_one₀ (mul_le_one₀ (mul_le_one₀ (hf x) (abs_nonneg _) (hf (x + p.1)))
       (abs_nonneg _) (hf (x + p.2))) (abs_nonneg _) (hf (x + p.1 + p.2))
   have hsum' : (Fintype.card (ZMod q × ZMod q) : ℝ) * (q : ℝ) ^ 2 * η ≤ ∑ p : ZMod q × ZMod q, F p := by
-    rw [Fintype.card_prod, ZMod.card, cast_mul, Fintype.sum_prod_type,
+    rw [Fintype.card_prod, ZMod.card, Nat.cast_mul, Fintype.sum_prod_type,
       show (q : ℝ) * (q : ℝ) * (q : ℝ) ^ 2 * η = (q : ℝ) ^ 4 * η by ring]
     exact hsum
   obtain ⟨H, hHcard, hHpt⟩ := GowersPop4.popular_extract F hM hFM hη hsum'
-  rw [Fintype.card_prod, ZMod.card, cast_mul, ← sq] at hHcard
+  rw [Fintype.card_prod, ZMod.card, Nat.cast_mul, ← sq] at hHcard
   exact ⟨H, hHcard, hHpt⟩
