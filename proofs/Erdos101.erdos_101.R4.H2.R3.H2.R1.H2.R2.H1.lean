@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos101_erdos_101_R4_H2_R3_H2_R1_H2_R2
-import Mathlib
 
 /-!
 # Erdős 101, step R4.H2.R3.H2.R1.H2.R2.H1: minimum-degree peeling
@@ -49,7 +48,7 @@ lemma peel (c base : ℝ) (hc : 0 ≤ c) :
           (X3.filter (fun p => p ∈ L)).card = 1) ∧
         (∀ p ∈ X0 ∪ X1 ∪ X2 ∪ X3, c ≤ (A''.filter (fun L => p ∈ L)).card) := by
   intro m
-  induction m using strong_induction_on with
+  induction m using Nat.strong_induction_on with
   | _ m ih =>
   intro W0 W1 W2 W3 A' hm hexact hinv
   by_cases hall : ∀ p ∈ W0 ∪ W1 ∪ W2 ∪ W3, c ≤ (A'.filter (fun L => p ∈ L)).card
