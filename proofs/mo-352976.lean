@@ -48,7 +48,7 @@ lemma finitary (x : ℕ → Bool) : IsFinitary (Px x) := by
   set m := (unpair n).1
   set j := (unpair n).2
   have hsub : {y : ℕ | (Px x) y n} ⊆
-      ((Icc (j - 2) (j + 2)).image (fun i => pair m i) : Set ℕ) := by
+      ((Finset.Icc (j - 2) (j + 2)).image (fun i => pair m i) : Set ℕ) := by
     intro k hk
     have hk : lab x k = lab x n := hk
     have hn : n = pair m j := by simp [m, j]
@@ -58,16 +58,16 @@ lemma finitary (x : ℕ → Bool) : IsFinitary (Px x) := by
     obtain ⟨h1, h2⟩ := hk
     rw [h1] at h2
     have := close x m j _ h2
-    simp only [coe_image, coe_Icc, mem_image, mem_Icc]
+    simp only [coe_image, coe_Icc, Finset.mem_image, Finset.mem_Icc]
     exact ⟨(unpair k).2, this, by rw [hk', h1]; simp⟩
   calc {y : ℕ | (Px x) y n}.encard
-      ≤ (((Icc (j - 2) (j + 2)).image (fun i => pair m i) : Finset ℕ) : Set ℕ).encard :=
+      ≤ (((Finset.Icc (j - 2) (j + 2)).image (fun i => pair m i) : Finset ℕ) : Set ℕ).encard :=
         encard_le_encard hsub
-    _ = (((Icc (j - 2) (j + 2)).image (fun i => pair m i)).card : ℕ∞) :=
+    _ = (((Finset.Icc (j - 2) (j + 2)).image (fun i => pair m i)).card : ℕ∞) :=
         encard_coe_eq_coe_finsetCard _
     _ ≤ 5 := by
-        have h1 := card_image_le (s := Icc (j - 2) (j + 2)) (f := fun i => pair m i)
-        have h2 : (Icc (j - 2) (j + 2)).card ≤ 5 := by simp; omega
+        have h1 := Finset.card_image_le (s := Finset.Icc (j - 2) (j + 2)) (f := fun i => pair m i)
+        have h2 : (Finset.Icc (j - 2) (j + 2)).card ≤ 5 := by simp; omega
         exact_mod_cast h1.trans h2
 
 lemma partner (x : ℕ → Bool) (m j : ℕ) : ∃ j', j' ≠ j ∧
@@ -146,7 +146,7 @@ lemma not_both (x y : ℕ → Bool) (hne : x ≠ y) (Q : Setoid ℕ) (hQ : IsFin
   exact absurd this (by simp)
 
 lemma card_setoid : mk (Setoid ℕ) ≤ 𝔠 := by
-  have hinj : Injective (fun r : Setoid ℕ => {p : ℕ × ℕ | r p.1 p.2}) := by
+  have hinj : Function.Injective (fun r : Setoid ℕ => {p : ℕ × ℕ | r p.1 p.2}) := by
     intro r s h
     ext a b
     have := congrArg (fun S : Set (ℕ × ℕ) => (a, b) ∈ S) h
@@ -169,9 +169,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_352976.main := by
   · exact (csInf_le' hmem).trans ((mk_set_le NFP).trans card_setoid)
   · refine le_csInf ⟨_, hmem⟩ ?_
     rintro κ ⟨C, hCsub, hcof, rfl⟩
-    have hch : ∀ x : ℕ → Bool, ∃ Q ∈ C, Refines (Px x) Q := fun x => hcof _ (mem_NFP x)
+    have hch x := hcof (Px x) (mem_NFP x)
     choose Q hQC hQ using hch
-    have hinj : Injective (fun x : ℕ → Bool => (⟨Q x, hQC x⟩ : C)) := by
+    have hinj : Function.Injective (fun x : ℕ → Bool => (⟨Q x, hQC x⟩ : C)) := by
       intro x y hxy
       by_contra hne
       have hq : Q x = Q y := congrArg Subtype.val hxy
