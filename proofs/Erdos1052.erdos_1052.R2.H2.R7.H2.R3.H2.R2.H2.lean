@@ -163,7 +163,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R7_H2_R3_H2_R2.H2 := by
         exact hS p hp
     have hcT : (insert 0 (S.image (fun p => p + 1))).card ≤ k + 1 := by
       have h1 := card_insert_le (0:ℕ) (S.image (fun p => p + 1))
-      have h2 := card_image_le (s := S) (f := fun p => p + 1)
+      have h2 := Finset.card_image_le (s := S) (f := fun p => p + 1)
       omega
     have hall := hN _ q hcT hposT (by rw [hP1, hP2]; exact heq)
     constructor
@@ -185,5 +185,5 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R7_H2_R3_H2_R2.H2 := by
     rw [e1, e2, ← e]
     exact heq
   have h := (hN (2 ^ a) S (by positivity) hS hc hkey).1
-  have h2 : a < 2 ^ a := lt_two_pow_self
+  have h2 : a < 2 ^ a := Nat.lt_two_pow_self
   exact mem_Iic.mpr (by omega)
