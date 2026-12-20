@@ -1,115 +1,76 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H4_R1_H4_R1_H4_R1_H1_R1
-import Mathlib
 
-noncomputable section
-namespace EHP
-open Polynomial Complex Set Finset
-theorem exists_closed_strip_cell (N : ℕ) (hN : 0 < N) (a x : ℝ) (hx : 0  ≤  x)
-    (ht : x  ≤  (N:ℝ)*a) :
-    ∃ i < N, (i:ℝ)*a  ≤  x ∧ x  ≤  (i+1:ℕ)*a := by
-  induction N with
-  | zero => omega
-  | succ n ih =>
-    by_cases hn : (n:ℝ)*a  ≤  x
-    · exact ⟨n, Nat.lt_succ_self _, hn, ht⟩
-    · have hn0 : 0 < n := by
-        apply Nat.pos_of_ne_zero
-        intro hz
-        exact hn (by simpa only [hz,Nat.cast_zero,zero_mul] using hx)
-      obtain ⟨i,hi,hh⟩ := ih hn0 (le_of_not_ge hn)
-      exact ⟨i, Nat.lt_succ_of_lt hi, hh⟩
+-- Step Erdos114.erdos_114.R1.H2.R1.H4.R2.H3.R1.H4.R1.H4.R1.H4.R1.H1.R1.H1: hypothesis H1 of reduction Erdos114.erdos_114.R1.H2.R1.H4.R2.H3.R1.H4.R1.H4.R1.H4.R1.H1.R1
+-- Credit: @saphitv
 
-theorem source_rotation_pow (θ : ℝ) (n : ℕ) :
-    exp ((θ:ℂ)*I)^n = exp (((n:ℝ)*θ:ℝ)*I) := by
-  rw [←exp_nat_mul]
-  congr 1
-  push_cast
-  ring
-
-private theorem coefficient_phase_full (z : ℂ) :
-    ∃ φ ∈ Icc (0:ℝ) (2*Real.pi), z=(‖z‖:ℂ)*exp ((φ:ℂ)*I) := by
-  have eqn := (Complex.norm_mul_exp_arg_mul_I z).symm
-  by_cases hz : 0 ≤ z.arg
-  · exact ⟨z.arg,⟨hz,by linarith only [arg_le_pi z,Real.pi_pos]⟩,eqn⟩
-  · refine ⟨z.arg+2*Real.pi,⟨by linarith only [neg_pi_lt_arg z,Real.pi_pos],by linarith⟩,?_⟩
-    rw [Complex.ofReal_add,add_mul,Complex.exp_add]
-    have e : exp (((2*Real.pi:ℝ):ℂ)*I)=1 := by
-      simpa only [Complex.ofReal_mul,Complex.ofReal_ofNat] using Complex.exp_two_pi_mul_I
-    rw [e,mul_one]
-    exact eqn
-
-
-end EHP
-
-open Polynomial Complex Set MeasureTheory Filter EHP
+open Polynomial Complex Metric Set MeasureTheory Filter
 open scoped ENNReal
+
 theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H4_R1_H4_R1_H4_R1_H1_R1.H1 := by
-  intro F hF hd hc
-  obtain ⟨γ,hγ,hrepr⟩ := EHP.coefficient_phase_full (F.coeff 5)
-  obtain ⟨k,hk,hkl,hku⟩ := EHP.exists_closed_strip_cell 7 (by decide) (2*Real.pi/7) γ hγ.1
-    (by norm_num; linarith [hγ.2])
-  let t := (k:ℝ)*Real.pi/7
-  let a := Complex.exp ((t:ℂ)*Complex.I)
-  have ha : ‖a‖ = 1 := Complex.norm_exp_ofReal_mul_I t
-  have haz : a ≠ 0 := Complex.exp_ne_zero _
-  let Q : ℂ[X] := C ((a^7)⁻¹) * F.comp (C a * X)
-  have hpow : a^7 = (-1:ℂ)^k := by
-    have ht : (7:ℝ)*t = (k:ℝ)*Real.pi := by dsimp [t]; ring
-    rw [show a^7 = _ from EHP.source_rotation_pow t 7]
-    norm_num only [Nat.cast_ofNat]
-    rw [ht,←EHP.source_rotation_pow Real.pi k,Complex.exp_pi_mul_I]
-  have hdQ : Q.natDegree = 7 := by
-    simp [Q,natDegree_C_mul (inv_ne_zero (pow_ne_zero _ haz)),natDegree_comp,natDegree_C_mul_X a haz,hd]
-  have hQ : Q.Monic := by
-    apply monic_C_mul_of_mul_leadingCoeff_eq_one
-    rw [leadingCoeff_comp (by rw [natDegree_C_mul_X a haz]; decide),hF.leadingCoeff,
-      leadingCoeff_C_mul_X,hd,one_mul,inv_mul_cancel₀ (pow_ne_zero _ haz)]
-  have coef (j : ℕ) : Q.coeff j = (a^7)⁻¹ * F.coeff j * a^j := by
-    simp only [Q,coeff_C_mul,comp_C_mul_X_coeff,mul_assoc]
-  have hcQ : Q.coeff 6 = 0 := by simp [coef,hc]
-  have hnorm (j : ℕ) (_ : j ≤ 7) : ‖Q.coeff j‖ = ‖F.coeff j‖ := by
-    simp [coef,norm_mul,norm_inv,norm_pow,ha]
-  have ev (z : ℂ) : Q.eval z = (a^7)⁻¹ * F.eval (a*z) := by simp [Q,eval_comp]
-  have hi : Isometry (fun z : ℂ => a*z) := by
-    apply isometry_iff_dist_eq.mpr
-    intro x y
-    simp only [dist_eq_norm,←mul_sub,norm_mul,ha,one_mul]
-  have hs : Function.Surjective (fun z : ℂ => a*z) := mul_left_surjective₀ haz
-  have hlen (R : ℝ) :
-      μH[1] (Q.eval ⁻¹' (Complex.ofReal '' Icc (-(R^7)) (R^7))) =
-      μH[1] (F.eval ⁻¹' (Complex.ofReal '' Icc (-(R^7)) (R^7))) := by
-    let T := Complex.ofReal '' Icc (-(R^7)) (R^7)
-    have symm (z : ℂ) : -z ∈ T ↔ z ∈ T := by
-      constructor
-      · rintro ⟨x,hx,hxe⟩
-        refine ⟨-x,⟨by linarith [hx.2],by linarith [hx.1]⟩,?_⟩
-        rw [Complex.ofReal_neg,hxe,neg_neg]
-      · rintro ⟨x,hx,hxe⟩
-        refine ⟨-x,⟨by linarith [hx.2],by linarith [hx.1]⟩,?_⟩
-        rw [Complex.ofReal_neg,hxe]
-    have e : Q.eval ⁻¹' T = (fun z : ℂ => a*z) ⁻¹' (F.eval ⁻¹' T) := by
-      ext z
-      simp only [mem_preimage,ev,hpow]
-      rcases neg_one_pow_eq_or ℂ k with hp|hp
-      · simp [hp]
-      · simpa only [hp,inv_neg,inv_one,neg_mul,one_mul] using symm (F.eval (a*z))
-    change μH[1] (Q.eval ⁻¹' T) = μH[1] (F.eval ⁻¹' T)
-    rw [e,hi.hausdorffMeasure_preimage (Or.inr hs)]
-    simp [hs.range_eq]
-  refine ⟨Q,hQ,hdQ,hcQ,?_,hnorm,γ-2*t,?_,?_⟩
-  · simp only [hlen]
-  · have et : 2*t=(k:ℝ)*(2*Real.pi/7) := by dsimp [t]; ring
-    rw [Nat.cast_add,Nat.cast_one,add_mul,one_mul] at hku
-    change 0≤γ-2*t ∧ γ-2*t≤2*Real.pi/7
-    rw [et]
-    exact ⟨by linarith [hkl],by linarith [hku]⟩
-  · have c5 : Q.coeff 5 = F.coeff 5/a^2 := by
-      rw [coef]
-      field_simp [haz]
-      <;> ring
-    rw [hnorm 5 (by decide),c5]
-    conv_lhs => rw [hrepr]
-    rw [show a^2 = _ from EHP.source_rotation_pow t 2]
+  intro F hm hd hc
+  let a := (F.coeff 5).arg
+  let δ := 2 * Real.pi / 7
+  obtain ⟨k, hk, -⟩ := existsUnique_sub_zsmul_mem_Ico (show 0 < δ by unfold δ; positivity) a 0
+  let θ : ℝ := k * Real.pi / 7
+  let u := Complex.exp ((θ : ℂ) * Complex.I)
+  have hu : ‖u‖ = 1 := Complex.norm_exp_ofReal_mul_I θ
+  have hu0 : u ≠ 0 := Complex.exp_ne_zero _
+  -- The leading coefficient is a sign, so the real interval is unchanged.
+  have hs : (u ^ 7) ^ 2 = 1 := by
+    unfold u θ
+    rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
     push_cast
-    rw [sub_mul,Complex.exp_sub]
+    convert Complex.exp_int_mul_two_pi_mul_I k using 2
     ring
+  let Q := C (u ^ 7) * F.comp (C u * X)
+  have cq (j : ℕ) : Q.coeff j = u ^ 7 * (F.coeff j * u ^ j) := by
+    simp only [Q, coeff_C_mul, comp_C_mul_X_coeff]
+  have lead : Q.coeff 7 = 1 := by
+    rw [cq, ← hd, hm.coeff_natDegree, hd, one_mul, ← sq, hs]
+  have deg : Q.natDegree = 7 := by
+    apply le_antisymm
+    · apply natDegree_le_iff_coeff_eq_zero.mpr
+      intro j hj
+      rw [cq, coeff_eq_zero_of_natDegree_lt (hd.trans_lt hj), zero_mul, mul_zero]
+    · exact le_natDegree_of_ne_zero (by rw [lead]; exact one_ne_zero)
+  have norms (j : ℕ) : ‖Q.coeff j‖ = ‖F.coeff j‖ := by
+    simp [cq, norm_mul, norm_pow, hu]
+  refine ⟨Q, show Q.coeff Q.natDegree = 1 by rw [deg, lead], deg, by simp [cq, hc], ?_,
+    fun j _ => norms j, a - k • δ, ?_, ?_⟩
+  · have iso : Isometry (fun z : ℂ => u * z) := by
+      apply Isometry.of_dist_eq
+      intro x y
+      simp only [dist_eq_norm, ← mul_sub, norm_mul, hu, one_mul]
+    have sur : Function.Surjective (fun z : ℂ => u * z) :=
+      fun z => ⟨z / u, mul_div_cancel₀ z hu0⟩
+    apply congrArg (limUnder atTop)
+    funext R
+    let S := Complex.ofReal '' Icc (-(R^7)) (R^7)
+    have negmem (z : ℂ) : -z ∈ S ↔ z ∈ S := by
+      constructor
+      · rintro ⟨x, hx, he⟩
+        exact ⟨-x, ⟨by linarith [hx.2], by linarith [hx.1]⟩, by rw [ofReal_neg, he, neg_neg]⟩
+      · rintro ⟨x, hx, rfl⟩
+        exact ⟨-x, ⟨by linarith [hx.2], by linarith [hx.1]⟩, ofReal_neg _⟩
+    have pre : Q.eval ⁻¹' S = (fun z : ℂ => u * z) ⁻¹' (F.eval ⁻¹' S) := by
+      ext z
+      change Q.eval z ∈ S ↔ F.eval (u * z) ∈ S
+      simp only [Q, eval_mul, eval_C, eval_comp, eval_X]
+      rcases sq_eq_one_iff.mp hs with e | e
+      · rw [e, one_mul]
+      · rw [e, neg_one_mul, negmem]
+    rw [pre, iso.hausdorffMeasure_preimage (Or.inr sur), sur.range_eq, inter_univ]
+  · exact ⟨hk.1, by simpa [δ] using hk.2.le⟩
+  · rw [norms, cq]
+    have phase : Complex.exp (((a - k • δ : ℝ) : ℂ) * I) * u ^ 2 =
+        Complex.exp ((a : ℂ) * I) := by
+      unfold u θ δ
+      rw [← Complex.exp_nat_mul, ← Complex.exp_add, zsmul_eq_mul]
+      push_cast
+      congr 1
+      ring
+    apply mul_right_cancel₀ (pow_ne_zero 2 hu0)
+    calc
+      _ = F.coeff 5 * (u ^ 7) ^ 2 := by ring
+      _ = F.coeff 5 := by rw [hs, mul_one]
+      _ = _ := by rw [mul_assoc, phase]; exact (Complex.norm_mul_exp_arg_mul_I _).symm

@@ -3,8 +3,6 @@ import OMAReductions.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R2_H3_R2
 -- Step Erdos101.erdos_101.R1.H2.R1.H1.R1.H1.R2.H3.R2.H2: hypothesis H2 of reduction Erdos101.erdos_101.R1.H2.R1.H1.R1.H1.R2.H3.R2
 -- Credit: @dogaozden
 
-namespace ODStep_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R2_H3_R2_H2
-
 open EuclideanGeometry 
 open scoped BigOperators Classical
 
@@ -18,7 +16,7 @@ private lemma od_line_eq {a b x y : ℝ²} (hab : a ≠ b) (hx : x ∈ line[ℝ,
     rw [finrank_span_singleton (vsub_ne_zero.mpr hxy), finrank_span_singleton (vsub_ne_zero.mpr hab)]
   · exact ⟨x, mem_affineSpan ℝ (Set.mem_insert x _)⟩
 
-theorem leaf : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R2_H3_R2.H2 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R2_H3_R2.H2 := by
   unfold OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R2_H3_R2.H2
   intro S T' hT t ht
   obtain ⟨h1, h2, hc⟩ := hT t ht
@@ -29,7 +27,3 @@ theorem leaf : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R2_H3_R2.H2 := by
   refine ⟨hmem, ?_⟩
   have hx : (t.1 : ℝ²) ∈ line[ℝ, (t.1 : ℝ²), (t.2.1 : ℝ²)] := left_mem_affineSpan_pair ℝ _ _
   exact (od_line_eq hne12 hx hmem hne13).symm
-
-end ODStep_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R2_H3_R2_H2
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R2_H3_R2.H2 := ODStep_Erdos101_erdos_101_R1_H2_R1_H1_R1_H1_R2_H3_R2_H2.leaf

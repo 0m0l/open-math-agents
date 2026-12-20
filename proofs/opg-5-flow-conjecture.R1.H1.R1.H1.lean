@@ -2,5303 +2,5142 @@ import OMAReductions.R_opg_5_flow_conjecture_R1_H1_R1
 import Mathlib
 
 /-!
-Proof of `OMA.R_opg_5_flow_conjecture_R1_H1_R1.H1` (Celmins 1984 / Kochol 2004):
-Every loopless bridgeless subcubic multigraph on `4 ≤ |V| ≤ 27` vertices with a simple edge
-admits a nowhere-zero `5`-flow.
+# Tutte 5-flow for bridgeless multigraphs on at most 29 vertices (Celmins / Kochol)
 
-Architecture of the proof:
-1. Tutte lifting theorem: any nowhere-zero `ZMod 5`-flow lifts to an integer nowhere-zero `5`-flow.
-2. Universal deletion-contraction theorem for `ZMod 5` port-flow counts `flowCount`.
-3. Minimal counterexample reductions on `(|V|, |E|)`: loopless, `3`-regular, simple, no `2`-cut,
-   no non-trivial `3`-cut (via `k = 3` deletion-contraction), and no non-trivial `4`-cut
-   (via `k = 4` deletion-contraction and the three `2`-vertex tree gadgets).
-4. Short-cycle elimination: explicit `ZMod 5`-flow on `K_4`, no `3`-cycle, no `4`-cycle,
-   no `5`-cycle, no `6`-cycle, and no `7`-cycle (via the `(2, 2, 3)` reduction and an exact
-   `k = 7` deletion-contraction identity verified over all `162` singleton-free partitions).
-5. Moore bound for girth `≥ 8`: a `3`-regular simple graph of girth `≥ 8` has at least
-   `2 + 4 + 8 + 16 = 30 > 27` vertices, contradiction.
+Proves `OMA.R_opg_5_flow_conjecture_R1_H1_R1.H1`: every loopless bridgeless subcubic multigraph
+on `4 ≤ |V| ≤ 27` vertices with a simple edge admits a nowhere-zero integer `5`-flow.
+In fact we prove the stronger theorem that every bridgeless finite multigraph on `|V| ≤ 29`
+vertices admits a nowhere-zero `5`-flow.
+
+Attribution: Section 1 (Tutte lifting from `ZMod 5`-flows to integer `5`-flows, basic
+bridgelessness preservation under edge contraction / loop deletion, 2-edge-cut gluing, and
+short-cycle flow extension for cycles of length at most 4) is adapted from
+`proofs/opg-5-flow-conjecture.R1.H2.R1.H1.lean` in this repository (Apache License, Version 2.0).
+
+Proof outline:
+1. **Tutte lifting and small-cut / short-cycle tools** (Section 1): reduce integer `5`-flows to
+   `ZMod 5`-flows, eliminate loops, 2-edge-cuts, parallel edges, 3-cycles, and 4-cycles.
+2. **Deletion-contraction flow identity for 5-, 6-, and 7-cycles** (Section 2): for any graph
+   with `m ∈ {5, 6, 7}` boundary half-edges, the count of boundary-prescribed nowhere-zero
+   `ZMod 5`-flows satisfies exact deletion-contraction (`flowCount = 4 * flowCount_del` on loops,
+   `flowCount = flowCount_contract - flowCount_del` on non-loops). Explicit dihedral-invariant
+   integer certificates verified on all canonical no-singleton set partitions of `Fin m` show
+   that any boundary-flowable graph admits a boundary tuple extendable across a cycle `C_m`.
+3. **2-vertex-connectivity and Fleischner-Mader cubic reduction** (Section 3): a minimal
+   counterexample (minimizing `|V| + |E|`) has no cut-vertex and no vertex of degree `≥ 4`
+   (by splitting off two edges at `v` and applying exact cut submodularity).
+4. **Elimination of 5-, 6-, and 7-cycles and Moore bound** (Section 4): in a simple cubic
+   minimal counterexample of girth `≥ 5`, any 5-, 6-, or 7-cycle is chordless; contracting it
+   produces a smaller bridgeless multigraph whose `ZMod 5`-flow yields an extendable boundary
+   tuple by Section 2. Hence the minimal counterexample is cubic of girth `≥ 8`, forcing at
+   least `2 + 4 + 8 + 16 = 30` distinct vertices (Moore bound), contradicting `|V| ≤ 29`.
 -/
 
 namespace OMA.P_opg_5_flow_conjecture_R1_H1_R1_H1
 
 open OMA.S_opg_5_flow_conjecture
-open OMA.R_opg_5_flow_conjecture_R1_H1_R1
-open Classical
 
-/-! ### Section 1: `ZMod 5` flows, incidence signs, degrees, and cuts -/
+private instance : Fact (Nat.Prime 5) := ⟨by decide⟩
 
-private def deg {V E : Type} [Fintype E] [DecidableEq V] (tail head : E → V) (v : V) : ℕ :=
-  (Finset.univ.filter (fun e => head e = v)).card +
-  (Finset.univ.filter (fun e => tail e = v)).card
+-- Section 1: Net flows, `ZMod 5`-flows, and short-cycle extension
 
-private def incSign {V E : Type} [DecidableEq V] (tail head : E → V) (v : V) (e : E) : ZMod 5 :=
-  (if head e = v then 1 else 0) - (if tail e = v then 1 else 0)
+private def netFlow {V E M : Type} [Fintype E] [DecidableEq V] [AddCommGroup M]
+    (tail head : E → V) (f : E → M) (v : V) : M :=
+  ∑ e : E, ((if head e = v then f e else 0) - (if tail e = v then f e else 0))
 
-private def IsNZFlow5 {V E : Type} [Fintype E] [DecidableEq V] (tail head : E → V)
-    (f : E → ZMod 5) : Prop :=
-  (∀ e : E, f e ≠ 0) ∧
-  ∀ v : V, (∑ e ∈ Finset.univ.filter (fun e => head e = v), f e) =
-    ∑ e ∈ Finset.univ.filter (fun e => tail e = v), f e
+private lemma netFlow_eq_zero_iff {V E M : Type} [Fintype E] [DecidableEq V] [AddCommGroup M]
+    (tail head : E → V) (f : E → M) (v : V) :
+    netFlow tail head f v = 0 ↔
+      (∑ e ∈ Finset.univ.filter (fun e => head e = v), f e) =
+        ∑ e ∈ Finset.univ.filter (fun e => tail e = v), f e := by
+  unfold netFlow
+  rw [Finset.sum_sub_distrib, sub_eq_zero]
+  simp only [Finset.sum_filter]
 
-private lemma isNZFlow5_iff_incSign {V E : Type} [Fintype E] [DecidableEq V]
-    (tail head : E → V) (f : E → ZMod 5) :
-    IsNZFlow5 tail head f ↔
-      (∀ e : E, f e ≠ 0) ∧ ∀ v : V, (∑ e : E, incSign tail head v e * f e) = 0 := by
-  constructor <;> rintro ⟨hnz, hbal⟩ <;> refine ⟨hnz, fun v => ?_⟩
-  · have hv := hbal v
-    have hrew : (∑ e : E, incSign tail head v e * f e) =
-        (∑ e ∈ Finset.univ.filter (fun e => head e = v), f e) -
-        (∑ e ∈ Finset.univ.filter (fun e => tail e = v), f e) := by
-      simp only [incSign, sub_mul, Finset.sum_sub_distrib, Finset.sum_filter]
-      congr 1 <;> refine Finset.sum_congr rfl (fun e _ => by split_ifs <;> simp)
-    rw [hrew, hv, sub_self]
-  · have hv := hbal v
-    have hrew : (∑ e : E, incSign tail head v e * f e) =
-        (∑ e ∈ Finset.univ.filter (fun e => head e = v), f e) -
-        (∑ e ∈ Finset.univ.filter (fun e => tail e = v), f e) := by
-      simp only [incSign, sub_mul, Finset.sum_sub_distrib, Finset.sum_filter]
-      congr 1 <;> refine Finset.sum_congr rfl (fun e _ => by split_ifs <;> simp)
-    rw [hrew] at hv
-    exact sub_eq_zero.mp hv
+private lemma sum_netFlow {V E M : Type} [Fintype V] [Fintype E] [DecidableEq V] [AddCommGroup M]
+    (tail head : E → V) (f : E → M) :
+    (∑ v : V, netFlow tail head f v) = 0 := by
+  unfold netFlow
+  rw [Finset.sum_comm]
+  refine Finset.sum_eq_zero fun e _ => ?_
+  rw [Finset.sum_sub_distrib]
+  simp
 
-private lemma zmod5_mul_ne_zero {a b : ZMod 5} (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 := by
-  revert a b; decide
+private lemma netFlow_add {V E M : Type} [Fintype E] [DecidableEq V] [AddCommGroup M]
+    (tail head : E → V) (f g : E → M) (v : V) :
+    netFlow tail head (fun e => f e + g e) v = netFlow tail head f v + netFlow tail head g v := by
+  unfold netFlow
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun e _ => ?_
+  by_cases hh : head e = v <;> by_cases ht : tail e = v <;> (simp [hh, ht]; try abel)
 
-private def zmod5Inv (a : ZMod 5) : ZMod 5 := a * a * a
+private lemma netFlow_mul_left {V E R : Type} [Fintype E] [DecidableEq V] [Ring R]
+    (tail head : E → V) (c : R) (f : E → R) (v : V) :
+    netFlow tail head (fun e => c * f e) v = c * netFlow tail head f v := by
+  unfold netFlow
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun e _ => ?_
+  by_cases hh : head e = v <;> by_cases ht : tail e = v <;> simp [hh, ht]
 
-private lemma zmod5Inv_ne_zero {a : ZMod 5} (ha : a ≠ 0) : zmod5Inv a ≠ 0 := by
-  revert a ha; decide
-
-private lemma zmod5Inv_mul {a : ZMod 5} (ha : a ≠ 0) : zmod5Inv a * a = 1 := by
-  revert a ha; decide
-
-private lemma isNZFlow5_smul {V E : Type} [Fintype E] [DecidableEq V]
-    {tail head : E → V} {f : E → ZMod 5} (hf : IsNZFlow5 tail head f)
-    {c : ZMod 5} (hc : c ≠ 0) :
-    IsNZFlow5 tail head (fun e => c * f e) := by
-  rw [isNZFlow5_iff_incSign] at hf ⊢
-  refine ⟨fun e => zmod5_mul_ne_zero hc (hf.1 e), fun v => ?_⟩
-  have h1 : (∑ e : E, incSign tail head v e * (c * f e)) =
-      c * ∑ e : E, incSign tail head v e * f e := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun e _ => by ring)
-  rw [h1, hf.2 v, mul_zero]
-
-private lemma incSign_self_sq {V E : Type} [DecidableEq V] {tail head : E → V}
-    {u v : V} {e : E} (hne : tail e ≠ head e)
-    (hend : (tail e = u ∧ head e = v) ∨ (tail e = v ∧ head e = u)) :
-    incSign tail head u e * incSign tail head u e = 1 := by
-  rcases hend with ⟨ht, hh⟩ | ⟨ht, hh⟩
-  · have huv : u ≠ v := by rw [← ht, ← hh]; exact hne
-    simp [incSign, ht, hh, huv.symm]
-  · have hvu : v ≠ u := by rw [← ht, ← hh]; exact hne
-    simp [incSign, ht, hh, hvu]
-
-private lemma incSign_ne_zero_of_end {V E : Type} [DecidableEq V] {tail head : E → V}
-    {u v : V} {e : E} (hne : tail e ≠ head e)
-    (hend : (tail e = u ∧ head e = v) ∨ (tail e = v ∧ head e = u)) :
-    incSign tail head u e ≠ 0 := by
-  intro h0
-  have hsq := incSign_self_sq hne hend
-  rw [h0, zero_mul] at hsq
-  exact (by decide : (0 : ZMod 5) ≠ 1) hsq
-
-private lemma incSign_other_end {V E : Type} [DecidableEq V] {tail head : E → V}
-    {u v : V} {e : E} (hne : tail e ≠ head e)
-    (hend : (tail e = u ∧ head e = v) ∨ (tail e = v ∧ head e = u)) :
-    incSign tail head v e = -incSign tail head u e := by
-  rcases hend with ⟨ht, hh⟩ | ⟨ht, hh⟩
-  · have huv : u ≠ v := by rw [← ht, ← hh]; exact hne
-    simp [incSign, ht, hh, huv, huv.symm]
-  · have hvu : v ≠ u := by rw [← ht, ← hh]; exact hne
-    simp [incSign, ht, hh, hvu, hvu.symm]
-
-private lemma incSign_eq_zero_of_ne {V E : Type} [DecidableEq V] {tail head : E → V}
-    {v : V} {e : E} (ht : tail e ≠ v) (hh : head e ≠ v) :
-    incSign tail head v e = 0 := by
-  simp [incSign, ht, hh]
-
-private def cutEdges {V E : Type} [Fintype E] [DecidableEq V]
-    (tail head : E → V) (S : Finset V) : Finset E :=
-  Finset.univ.filter (fun e => (tail e ∈ S ∧ head e ∉ S) ∨ (head e ∈ S ∧ tail e ∉ S))
-
-private def innerEdges {V E : Type} [Fintype E] [DecidableEq V]
-    (tail head : E → V) (S : Finset V) : Finset E :=
-  Finset.univ.filter (fun e => tail e ∈ S ∧ head e ∈ S)
-
-private lemma cutEdges_compl {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    (tail head : E → V) (S : Finset V) :
-    cutEdges tail head Sᶜ = cutEdges tail head S := by
-  ext e
-  simp only [cutEdges, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_compl]
-  tauto
-
-private lemma bridgeless_iff_no_cut1 {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    (tail head : E → V) :
-    Bridgeless tail head ↔ ∀ S : Finset V, (cutEdges tail head S).card ≠ 1 := by
-  constructor
-  · intro hbr S hcard
-    obtain ⟨e, he_eq⟩ := Finset.card_eq_one.mp hcard
-    have he_mem : e ∈ cutEdges tail head S := by rw [he_eq]; exact Finset.mem_singleton_self e
-    have hstep : ∀ x y : V, AdjWithout tail head e x y → (x ∈ S ↔ y ∈ S) := by
-      rintro x y ⟨e', he'ne, ⟨ht, hh⟩ | ⟨ht, hh⟩⟩
-      · constructor <;> intro hxy
-        · by_contra hy
-          have hmem : e' ∈ cutEdges tail head S :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨ht ▸ hxy, hh ▸ hy⟩⟩
-          rw [he_eq, Finset.mem_singleton] at hmem
-          exact he'ne hmem
-        · by_contra hx
-          have hmem : e' ∈ cutEdges tail head S :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨hh ▸ hxy, ht ▸ hx⟩⟩
-          rw [he_eq, Finset.mem_singleton] at hmem
-          exact he'ne hmem
-      · constructor <;> intro hxy
-        · by_contra hy
-          have hmem : e' ∈ cutEdges tail head S :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨hh ▸ hxy, ht ▸ hy⟩⟩
-          rw [he_eq, Finset.mem_singleton] at hmem
-          exact he'ne hmem
-        · by_contra hx
-          have hmem : e' ∈ cutEdges tail head S :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨ht ▸ hxy, hh ▸ hx⟩⟩
-          rw [he_eq, Finset.mem_singleton] at hmem
-          exact he'ne hmem
-    have hrtc : ∀ x y : V, Relation.ReflTransGen (AdjWithout tail head e) x y →
-        (x ∈ S ↔ y ∈ S) := by
-      intro x y hxy
-      induction hxy with
-      | refl => exact Iff.rfl
-      | tail _ hstep' ih => exact ih.trans (hstep _ _ hstep')
-    have hsame := hrtc (tail e) (head e) (hbr e)
-    have hcut := (Finset.mem_filter.mp he_mem).2
-    rcases hcut with ⟨ht, hh⟩ | ⟨hh, ht⟩
-    · exact hh (hsame.mp ht)
-    · exact ht (hsame.mpr hh)
-  · intro hno e
-    by_contra hnot
-    let S : Finset V :=
-      Finset.univ.filter (fun w => Relation.ReflTransGen (AdjWithout tail head e) (tail e) w)
-    have htS : tail e ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Relation.ReflTransGen.refl⟩
-    have hhS : head e ∉ S := fun h => hnot (Finset.mem_filter.mp h).2
-    have hcut_eq : cutEdges tail head S = {e} := by
-      ext e'
-      simp only [cutEdges, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-      constructor
-      · intro hcross
-        by_contra hne
-        rcases hcross with ⟨ht', hh'⟩ | ⟨hh', ht'⟩
-        · have h1 := (Finset.mem_filter.mp ht').2
-          have h2 : AdjWithout tail head e (tail e') (head e') := ⟨e', hne, Or.inl ⟨rfl, rfl⟩⟩
-          exact hh' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1.tail h2⟩)
-        · have h1 := (Finset.mem_filter.mp hh').2
-          have h2 : AdjWithout tail head e (head e') (tail e') := ⟨e', hne, Or.inr ⟨rfl, rfl⟩⟩
-          exact ht' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1.tail h2⟩)
-      · rintro rfl
-        exact Or.inl ⟨htS, hhS⟩
-    exact hno S (by rw [hcut_eq, Finset.card_singleton])
-
-private lemma sum_deg_eq_two_inner_add_cut {V E : Type} [Fintype E] [DecidableEq V]
-    (tail head : E → V) (S : Finset V) :
-    (∑ v ∈ S, deg tail head v) =
-      2 * (innerEdges tail head S).card + (cutEdges tail head S).card := by
-  have h1 : (∑ v ∈ S, (Finset.univ.filter (fun e => head e = v)).card) =
-      (Finset.univ.filter (fun e => head e ∈ S)).card := by
-    simp only [Finset.card_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun e _ => ?_)
-    by_cases h : head e ∈ S
-    · rw [if_pos h, Finset.sum_ite_eq S (head e), if_pos h]
-    · rw [if_neg h, Finset.sum_ite_eq S (head e), if_neg h]
-  have h2 : (∑ v ∈ S, (Finset.univ.filter (fun e => tail e = v)).card) =
-      (Finset.univ.filter (fun e => tail e ∈ S)).card := by
-    simp only [Finset.card_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun e _ => ?_)
-    by_cases h : tail e ∈ S
-    · rw [if_pos h, Finset.sum_ite_eq S (tail e), if_pos h]
-    · rw [if_neg h, Finset.sum_ite_eq S (tail e), if_neg h]
-  have hsum : (∑ v ∈ S, deg tail head v) =
-      ∑ e : E, ((if head e ∈ S then 1 else 0) + (if tail e ∈ S then 1 else 0)) := by
-    unfold deg
-    rw [Finset.sum_add_distrib, h1, h2, Finset.card_filter, Finset.card_filter,
-      ← Finset.sum_add_distrib]
-  have hrhs : 2 * (innerEdges tail head S).card + (cutEdges tail head S).card =
-      ∑ e : E, (2 * (if tail e ∈ S ∧ head e ∈ S then 1 else 0) +
-        (if (tail e ∈ S ∧ head e ∉ S) ∨ (head e ∈ S ∧ tail e ∉ S) then 1 else 0)) := by
-    simp only [innerEdges, cutEdges, Finset.card_filter, Finset.mul_sum, Finset.sum_add_distrib]
-  rw [hsum, hrhs]
-  refine Finset.sum_congr rfl (fun e _ => ?_)
-  by_cases ht : tail e ∈ S <;> by_cases hh : head e ∈ S <;> simp [ht, hh]
-
-private lemma sum_deg_univ {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    (tail head : E → V) :
-    (∑ v : V, deg tail head v) = 2 * Fintype.card E := by
-  have h := sum_deg_eq_two_inner_add_cut tail head Finset.univ
-  have hin : innerEdges tail head Finset.univ = Finset.univ := by
-    ext e; simp [innerEdges]
-  have hcut : cutEdges tail head Finset.univ = ∅ := by
-    ext e; simp [cutEdges]
-  rw [hin, hcut, Finset.card_univ, Finset.card_empty, add_zero] at h
-  exact h
-
-private lemma deg_eq_cut_singleton {V E : Type} [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hloop : ∀ e, tail e ≠ head e) (v : V) :
-    deg tail head v = (cutEdges tail head {v}).card := by
-  have h := sum_deg_eq_two_inner_add_cut tail head {v}
-  rw [Finset.sum_singleton] at h
-  have hin : innerEdges tail head {v} = ∅ := by
-    ext e
-    simp only [innerEdges, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
-      Finset.notMem_empty, iff_false, not_and]
-    intro ht hh
-    exact hloop e (ht.trans hh.symm)
-  rw [hin, Finset.card_empty, mul_zero, zero_add] at h
-  exact h
-
-/-! ### Section 2: Tutte lifting theorem (`ZMod 5`-flow to integer `5`-flow) -/
-
-private def intBal {V E : Type} [Fintype E] [DecidableEq V] (tail head : E → V)
-    (g : E → ℤ) (v : V) : ℤ :=
-  (∑ e ∈ Finset.univ.filter (fun e => head e = v), g e) -
-  (∑ e ∈ Finset.univ.filter (fun e => tail e = v), g e)
-
-private lemma sum_intBal_eq_zero {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    (tail head : E → V) (g : E → ℤ) :
-    (∑ v : V, intBal tail head g v) = 0 := by
-  simp only [intBal, Finset.sum_sub_distrib, Finset.sum_filter]
-  have h1 : ∀ f : E → V, (∑ v : V, ∑ e : E, if f e = v then g e else 0) = ∑ e : E, g e := by
-    intro f
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun e _ => ?_)
-    rw [Finset.sum_ite_eq Finset.univ (f e)]
-    simp
-  rw [h1 head, h1 tail, sub_self]
-
-private lemma sum_intBal_subset {V E : Type} [Fintype E] [DecidableEq V]
-    (tail head : E → V) (g : E → ℤ) (R : Finset V) :
-    (∑ v ∈ R, intBal tail head g v) =
-      ∑ e : E, ((if head e ∈ R then g e else 0) - (if tail e ∈ R then g e else 0)) := by
-  simp only [intBal, Finset.sum_sub_distrib, Finset.sum_filter]
-  rw [Finset.sum_comm, Finset.sum_comm (s := R)]
-  congr 1 <;> refine Finset.sum_congr rfl (fun e _ => ?_)
-  · by_cases h : head e ∈ R
-    · rw [if_pos h, Finset.sum_ite_eq R (head e), if_pos h]
-    · rw [if_neg h, Finset.sum_ite_eq R (head e), if_neg h]
-  · by_cases h : tail e ∈ R
-    · rw [if_pos h, Finset.sum_ite_eq R (tail e), if_pos h]
-    · rw [if_neg h, Finset.sum_ite_eq R (tail e), if_neg h]
-
-private def ResStep {V E : Type} (tail head : E → V) (g : E → ℤ) (u w : V) : Prop :=
-  (∃ e : E, head e = u ∧ tail e = w ∧ 0 < g e) ∨
-  (∃ e : E, tail e = u ∧ head e = w ∧ g e < 0)
-
-private def IsResPath {V E : Type} (tail head : E → V) (g : E → ℤ) : List V → Prop
-  | [] => True
-  | [_] => True
-  | x :: y :: rest => ResStep tail head g x y ∧ IsResPath tail head g (y :: rest)
-
-private lemma isResPath_append_singleton {V E : Type} {tail head : E → V} {g : E → ℤ}
-    {L : List V} {a b : V} (hL : IsResPath tail head g L)
-    (hlast : L.getLast? = some a) (hab : ResStep tail head g a b) :
-    IsResPath tail head g (L ++ [b]) := by
-  induction L with
-  | nil => simp at hlast
-  | cons x xs ih =>
-    cases xs with
-    | nil =>
-      simp only [List.getLast?_singleton, Option.some.injEq] at hlast
-      subst hlast
-      exact ⟨hab, trivial⟩
-    | cons y ys =>
-      exact ⟨hL.1, ih hL.2 (by simpa using hlast)⟩
-
-private lemma isResPath_suffix {V E : Type} {tail head : E → V} {g : E → ℤ}
-    {A B : List V} (h : IsResPath tail head g (A ++ B)) : IsResPath tail head g B := by
-  induction A with
-  | nil => simpa using h
-  | cons a as ih =>
-    cases as with
-    | nil =>
-      cases B with
-      | nil => trivial
-      | cons b bs => exact h.2
-    | cons a2 as2 => exact ih h.2
-
-private lemma isResPath_shortcut {V E : Type} {tail head : E → V} {g : E → ℤ} :
-    ∀ (L : List V) (a b : V), ¬ L.Nodup → L.head? = some a → L.getLast? = some b →
-      IsResPath tail head g L →
-      ∃ L' : List V, L'.length < L.length ∧ L'.head? = some a ∧ L'.getLast? = some b ∧
-        IsResPath tail head g L' := by
-  intro L
-  induction L with
-  | nil => intro _ _ hnd; exact (hnd List.nodup_nil).elim
-  | cons x xs ih =>
-    intro a b hnd hh hl hpath
-    simp only [List.head?_cons, Option.some.injEq] at hh
-    subst hh
-    by_cases hxmem : x ∈ xs
-    · obtain ⟨A, B, hxs⟩ := List.append_of_mem hxmem
-      refine ⟨x :: B, ?_, rfl, ?_, ?_⟩
-      · rw [hxs]; simp
-      · rw [hxs] at hl
-        have hne : x :: B ≠ [] := List.cons_ne_nil x B
-        have h1 : (x :: (A ++ x :: B)).getLast? = (A ++ x :: B).getLast? := by
-          cases A <;> simp
-        rw [h1, List.getLast?_append_of_ne_nil _ hne] at hl
-        exact hl
-      · rw [hxs] at hpath
-        exact isResPath_suffix (A := x :: A) (B := x :: B) (by simpa using hpath)
-    · have hnd_xs : ¬ xs.Nodup := fun h => hnd (List.nodup_cons.mpr ⟨hxmem, h⟩)
-      cases xs with
-      | nil => exact (hnd_xs List.nodup_nil).elim
-      | cons y ys =>
-        have hl' : (y :: ys).getLast? = some b := by simpa using hl
-        obtain ⟨L', hlen', hh', hl'', hpath'⟩ := ih y b hnd_xs rfl hl' hpath.2
-        cases L' with
-        | nil => simp at hh'
-        | cons z zs =>
-          simp only [List.head?_cons, Option.some.injEq] at hh'
-          subst hh'
-          exact ⟨x :: z :: zs, by simp at hlen' ⊢; omega, rfl, by simpa using hl'', ⟨hpath.1, hpath'⟩⟩
-
-private lemma abs_sub_five_of_pos {a : ℤ} (hpos : 0 < a) (hlt : |a| < 5) :
-    0 < |a - 5| ∧ |a - 5| < 5 := by
-  rw [abs_of_pos hpos] at hlt
-  rw [abs_of_neg (by omega)]
-  omega
-
-private lemma abs_add_five_of_neg {a : ℤ} (hneg : a < 0) (hlt : |a| < 5) :
-    0 < |a + 5| ∧ |a + 5| < 5 := by
-  rw [abs_of_neg hneg] at hlt
-  rw [abs_of_pos (by omega)]
-  omega
-
-private lemma res_flip_exists {V E : Type} [Fintype E] [DecidableEq V]
-    {tail head : E → V} {g : E → ℤ} {u w : V}
-    (hstep : ResStep tail head g u w) (hbd : ∀ e, 0 < |g e| ∧ |g e| < 5) :
-    ∃ g' : E → ℤ, (∀ e, 0 < |g' e| ∧ |g' e| < 5) ∧
-      (∀ e, (g' e : ZMod 5) = (g e : ZMod 5)) ∧
-      (∀ v : V, intBal tail head g' v =
-        intBal tail head g v - (if v = u then 5 else 0) + (if v = w then 5 else 0)) := by
-  rcases hstep with ⟨e₀, hh, ht, hpos⟩ | ⟨e₀, ht, hh, hneg⟩
-  · refine ⟨fun e => if e = e₀ then g e₀ - 5 else g e, ?_, ?_, ?_⟩
-    · intro e
-      by_cases he : e = e₀
-      · rw [he]; simp only [ite_true]
-        exact abs_sub_five_of_pos hpos (hbd e₀).2
-      · simp only [he, ite_false]; exact hbd e
-    · intro e
-      by_cases he : e = e₀
-      · rw [he]; simp only [ite_true, Int.cast_sub, Int.cast_ofNat]
-        have h5 : (5 : ZMod 5) = 0 := by decide
-        rw [h5, sub_zero]
-      · simp [he]
-    · intro v
-      have hsub : intBal tail head (fun e => if e = e₀ then g e₀ - 5 else g e) v -
-          intBal tail head g v = -(if v = u then 5 else 0) + (if v = w then 5 else 0) := by
-        simp only [intBal, Finset.sum_filter]
-        have hrew : ∀ (p : E → V),
-            (∑ e : E, if p e = v then (if e = e₀ then g e₀ - 5 else g e) else 0) -
-            (∑ e : E, if p e = v then g e else 0) =
-            -(if p e₀ = v then (5 : ℤ) else 0) := by
-          intro p
-          rw [← Finset.sum_sub_distrib]
-          rw [Finset.sum_eq_single e₀]
-          · simp only [ite_true]; split_ifs <;> ring
-          · intro b _ hb; simp [hb]
-          · intro h; exact (h (Finset.mem_univ e₀)).elim
-        have hh' := hrew head
-        have ht' := hrew tail
-        rw [hh] at hh'
-        rw [ht] at ht'
-        have heq_u : (u = v) ↔ (v = u) := eq_comm
-        have heq_w : (w = v) ↔ (v = w) := eq_comm
-        simp only [heq_u, heq_w] at hh' ht'
-        linarith
-      linarith
-  · refine ⟨fun e => if e = e₀ then g e₀ + 5 else g e, ?_, ?_, ?_⟩
-    · intro e
-      by_cases he : e = e₀
-      · rw [he]; simp only [ite_true]
-        exact abs_add_five_of_neg hneg (hbd e₀).2
-      · simp only [he, ite_false]; exact hbd e
-    · intro e
-      by_cases he : e = e₀
-      · rw [he]; simp only [ite_true, Int.cast_add, Int.cast_ofNat]
-        have h5 : (5 : ZMod 5) = 0 := by decide
-        rw [h5, add_zero]
-      · simp [he]
-    · intro v
-      have hsub : intBal tail head (fun e => if e = e₀ then g e₀ + 5 else g e) v -
-          intBal tail head g v = -(if v = u then 5 else 0) + (if v = w then 5 else 0) := by
-        simp only [intBal, Finset.sum_filter]
-        have hrew : ∀ (p : E → V),
-            (∑ e : E, if p e = v then (if e = e₀ then g e₀ + 5 else g e) else 0) -
-            (∑ e : E, if p e = v then g e else 0) =
-            (if p e₀ = v then (5 : ℤ) else 0) := by
-          intro p
-          rw [← Finset.sum_sub_distrib]
-          rw [Finset.sum_eq_single e₀]
-          · simp only [ite_true]; split_ifs <;> ring
-          · intro b _ hb; simp [hb]
-          · intro h; exact (h (Finset.mem_univ e₀)).elim
-        have hh' := hrew head
-        have ht' := hrew tail
-        rw [hh] at hh'
-        rw [ht] at ht'
-        have heq_u : (u = v) ↔ (v = u) := eq_comm
-        have heq_w : (w = v) ↔ (v = w) := eq_comm
-        simp only [heq_u, heq_w] at hh' ht'
-        linarith
-      linarith
-
-/-- Tutte lifting theorem: every nowhere-zero `ZMod 5`-flow lifts to an integer nowhere-zero
-`5`-flow. -/
-private lemma lift_zmod5_flow {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} {f : E → ZMod 5} (hf : IsNZFlow5 tail head f) :
-    ∃ g : E → ℤ, IsNowhereZeroFlow tail head 5 g := by
-  have hmod5 : ∀ g : E → ℤ, (∀ e, (g e : ZMod 5) = f e) → ∀ v : V, (5 : ℤ) ∣ intBal tail head g v := by
-    intro g hg v
-    have h0 : ((intBal tail head g v : ℤ) : ZMod 5) = 0 := by
-      simp only [intBal, Int.cast_sub, Int.cast_sum, hg]
-      rw [hf.2 v, sub_self]
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 5).mp h0
-  let pot : (E → ℤ) → ℕ := fun g => ∑ v : V, (intBal tail head g v).natAbs
-  have hstep_drop : ∀ g : E → ℤ, (∀ e, 0 < |g e| ∧ |g e| < 5) →
-      (∀ e, (g e : ZMod 5) = f e) → 0 < pot g →
-      ∃ g' : E → ℤ, (∀ e, 0 < |g' e| ∧ |g' e| < 5) ∧
-        (∀ e, (g' e : ZMod 5) = f e) ∧ pot g' < pot g := by
-    intro g hbd hmod hpos
-    -- Find a vertex `v₀` with `intBal g v₀ > 0`.
-    have hex_pos : ∃ v₀ : V, 0 < intBal tail head g v₀ := by
-      by_contra hall
-      push_neg at hall
-      have hsum0 := sum_intBal_eq_zero tail head g
-      have hzero : ∀ v : V, intBal tail head g v = 0 := by
-        intro v
-        have hle := Finset.sum_le_sum (s := Finset.univ.erase v) (fun u _ => hall u)
-        simp only [Finset.sum_const_zero] at hle
-        have hsp := Finset.add_sum_erase Finset.univ (intBal tail head g) (Finset.mem_univ v)
-        linarith [hall v]
-      have hpot0 : pot g = 0 := Finset.sum_eq_zero (fun v _ => by simp [hzero v])
-      omega
-    obtain ⟨v₀, hv₀_pos⟩ := hex_pos
-    have hv₀_ge5 : 5 ≤ intBal tail head g v₀ := by
-      obtain ⟨k, hk⟩ := hmod5 g hmod v₀
-      omega
-    let R : Finset V :=
-      Finset.univ.filter (fun w => Relation.ReflTransGen (ResStep tail head g) v₀ w)
-    have hv₀R : v₀ ∈ R := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Relation.ReflTransGen.refl⟩
-    -- Either some `w ∈ R` has `intBal g w < 0`, or all `w ∈ R` have `intBal g w ≥ 0` (impossible).
-    by_cases hneg_ex : ∃ w ∈ R, intBal tail head g w < 0
-    · -- Prove by induction on the ReflTransGen path to `w` that we can strictly drop `pot g`,
-      -- wait: along a path `v₀ → ... → w`, the first vertex `w` with `intBal < 0` might have
-      -- intermediate vertices with `intBal = 0` or `> 0`; flipping the single step INTO `w`
-      -- (from `u` with `intBal g u ≥ 0` to `w` with `intBal g w ≤ -5`) might not drop `pot`
-      -- if `intBal g u = 0`. Instead, we prove by induction on `n` that any `n`-step path
-      -- `v₀ = x₀ → ... → x_n = w` with `intBal g x_i ≥ 0` for `i < n` and `intBal g w < 0`
-      -- either has a step from `intBal > 0` to `intBal < 0` (immediate drop), OR we take a
-      -- simple path (minimum length) and flip all edges on the path simultaneously!
-      -- Even simpler: prove by induction on path length `r` that for ANY `r ≥ 1` and ANY
-      -- `x : Fin (r + 1) → V` with `x 0 = v₀`, `intBal g (x r) < 0`, and `ResStep g (x i) (x (i+1))`,
-      -- we get `g'` with `pot g' < pot g`!
-      have hpath : ∀ r : ℕ, ∀ (L : List V), L.length = r + 1 →
-          L.head? = some v₀ → (∃ w, L.getLast? = some w ∧ intBal tail head g w < 0) →
-          IsResPath tail head g L →
-          ∃ g' : E → ℤ, (∀ e, 0 < |g' e| ∧ |g' e| < 5) ∧
-            (∀ e, (g' e : ZMod 5) = f e) ∧ pot g' < pot g := by
-        intro r
-        induction r using Nat.strongRecOn with
-        | ind r ih =>
-          intro L hlen hhead ⟨w, hlast, hw_neg⟩ hchain
-          by_cases hnodup : L.Nodup
-          · have hchain_flip : ∀ (M : List V) (a b : V), M.Nodup → IsResPath tail head g M →
-                M.head? = some a → M.getLast? = some b → a ≠ b →
-                ∀ (g₁ : E → ℤ), (∀ e, 0 < |g₁ e| ∧ |g₁ e| < 5) →
-                  (∀ e, (g₁ e : ZMod 5) = f e) →
-                  (∀ e, (head e ∈ M ∧ tail e ∈ M) → g₁ e = g e) →
-                  ∃ g' : E → ℤ, (∀ e, 0 < |g' e| ∧ |g' e| < 5) ∧
-                    (∀ e, (g' e : ZMod 5) = f e) ∧
-                    (∀ v, intBal tail head g' v =
-                      intBal tail head g₁ v - (if v = a then 5 else 0) + (if v = b then 5 else 0)) := by
-              intro M
-              induction M with
-              | nil => intro _ _ _ _ hh; simp at hh
-              | cons x xs ihM =>
-                intro a b hnd hch hh hl hab g₁ hbd₁ hmod₁ hag
-                simp only [List.head?_cons, Option.some.injEq] at hh
-                subst hh
-                cases xs with
-                | nil =>
-                  simp only [List.getLast?_singleton, Option.some.injEq] at hl
-                  exact (hab hl).elim
-                | cons y ys =>
-                  rcases hch with ⟨hxy, hch_tail⟩
-                  rw [List.nodup_cons] at hnd
-                  rcases hnd with ⟨hx_not, hnd_tail⟩
-                  have hxy₁ : ResStep tail head g₁ x y := by
-                    rcases hxy with ⟨e, hhe, hte, hpe⟩ | ⟨e, hte, hhe, hne⟩
-                    · have heq : g₁ e = g e := hag e ⟨hhe ▸ List.mem_cons_self, hte ▸ List.mem_cons_of_mem _ List.mem_cons_self⟩
-                      exact Or.inl ⟨e, hhe, hte, heq ▸ hpe⟩
-                    · have heq : g₁ e = g e := hag e ⟨hhe ▸ List.mem_cons_of_mem _ List.mem_cons_self, hte ▸ List.mem_cons_self⟩
-                      exact Or.inr ⟨e, hte, hhe, heq ▸ hne⟩
-                  by_cases hyb : y = b
-                  · have hys_nil : ys = [] := by
-                      cases ys with
-                      | nil => rfl
-                      | cons z zs =>
-                        exfalso
-                        have hb_mem : b ∈ z :: zs := List.mem_of_getLast? (by simpa using hl)
-                        rw [← hyb] at hb_mem
-                        exact (List.nodup_cons.mp hnd_tail).1 hb_mem
-                    subst hys_nil hyb
-                    obtain ⟨g', hbd', hmod', hbal'⟩ := res_flip_exists hxy₁ hbd₁
-                    exact ⟨g', hbd', fun e => (hmod' e).trans (hmod₁ e), hbal'⟩
-                  · obtain ⟨g₂, hbd₂, hmod₂, hbal₂, hag₂⟩ : ∃ g₂ : E → ℤ,
-                        (∀ e, 0 < |g₂ e| ∧ |g₂ e| < 5) ∧
-                        (∀ e, (g₂ e : ZMod 5) = f e) ∧
-                        (∀ v, intBal tail head g₂ v =
-                          intBal tail head g₁ v - (if v = x then 5 else 0) + (if v = y then 5 else 0)) ∧
-                        (∀ e, (head e ∈ y :: ys ∧ tail e ∈ y :: ys) → g₂ e = g e) := by
-                      rcases hxy₁ with ⟨e₀, hhe, hte, hpe⟩ | ⟨e₀, hte, hhe, hne⟩
-                      · refine ⟨fun e => if e = e₀ then g₁ e₀ - 5 else g₁ e, ?_, ?_, ?_, ?_⟩
-                        · intro e; by_cases he : e = e₀
-                          · rw [he]; simp only [ite_true]; exact abs_sub_five_of_pos hpe (hbd₁ e₀).2
-                          · simp only [he, ite_false]; exact hbd₁ e
-                        · intro e; by_cases he : e = e₀
-                          · rw [he]; simp only [ite_true, Int.cast_sub, Int.cast_ofNat]
-                            have h5 : (5 : ZMod 5) = 0 := by decide
-                            rw [hmod₁ e₀, h5, sub_zero]
-                          · simp only [he, ite_false]; exact hmod₁ e
-                        · intro v
-                          have hsub : intBal tail head (fun e => if e = e₀ then g₁ e₀ - 5 else g₁ e) v -
-                              intBal tail head g₁ v = -(if v = x then 5 else 0) + (if v = y then 5 else 0) := by
-                            simp only [intBal, Finset.sum_filter]
-                            have hrew : ∀ (p : E → V),
-                                (∑ e : E, if p e = v then (if e = e₀ then g₁ e₀ - 5 else g₁ e) else 0) -
-                                (∑ e : E, if p e = v then g₁ e else 0) = -(if p e₀ = v then (5 : ℤ) else 0) := by
-                              intro p; rw [← Finset.sum_sub_distrib, Finset.sum_eq_single e₀]
-                              · simp only [ite_true]; split_ifs <;> ring
-                              · intro b _ hb; simp [hb]
-                              · intro h; exact (h (Finset.mem_univ e₀)).elim
-                            have hh' := hrew head; have ht' := hrew tail
-                            rw [hhe] at hh'; rw [hte] at ht'
-                            have hx' : (x = v) ↔ (v = x) := eq_comm
-                            have hy' : (y = v) ↔ (v = y) := eq_comm
-                            simp only [hx', hy'] at hh' ht'; linarith
-                          linarith
-                        · intro e ⟨hhe', hte'⟩
-                          have hene : e ≠ e₀ := by rintro rfl; exact hx_not (hhe ▸ hhe')
-                          simp only [hene, ite_false]
-                          exact hag e ⟨List.mem_cons_of_mem _ hhe', List.mem_cons_of_mem _ hte'⟩
-                      · refine ⟨fun e => if e = e₀ then g₁ e₀ + 5 else g₁ e, ?_, ?_, ?_, ?_⟩
-                        · intro e; by_cases he : e = e₀
-                          · rw [he]; simp only [ite_true]; exact abs_add_five_of_neg hne (hbd₁ e₀).2
-                          · simp only [he, ite_false]; exact hbd₁ e
-                        · intro e; by_cases he : e = e₀
-                          · rw [he]; simp only [ite_true, Int.cast_add, Int.cast_ofNat]
-                            have h5 : (5 : ZMod 5) = 0 := by decide
-                            rw [hmod₁ e₀, h5, add_zero]
-                          · simp only [he, ite_false]; exact hmod₁ e
-                        · intro v
-                          have hsub : intBal tail head (fun e => if e = e₀ then g₁ e₀ + 5 else g₁ e) v -
-                              intBal tail head g₁ v = -(if v = x then 5 else 0) + (if v = y then 5 else 0) := by
-                            simp only [intBal, Finset.sum_filter]
-                            have hrew : ∀ (p : E → V),
-                                (∑ e : E, if p e = v then (if e = e₀ then g₁ e₀ + 5 else g₁ e) else 0) -
-                                (∑ e : E, if p e = v then g₁ e else 0) = (if p e₀ = v then (5 : ℤ) else 0) := by
-                              intro p; rw [← Finset.sum_sub_distrib, Finset.sum_eq_single e₀]
-                              · simp only [ite_true]; split_ifs <;> ring
-                              · intro b _ hb; simp [hb]
-                              · intro h; exact (h (Finset.mem_univ e₀)).elim
-                            have hh' := hrew head; have ht' := hrew tail
-                            rw [hhe] at hh'; rw [hte] at ht'
-                            have hx' : (x = v) ↔ (v = x) := eq_comm
-                            have hy' : (y = v) ↔ (v = y) := eq_comm
-                            simp only [hx', hy'] at hh' ht'; linarith
-                          linarith
-                        · intro e ⟨hhe', hte'⟩
-                          have hene : e ≠ e₀ := by rintro rfl; exact hx_not (hte ▸ hte')
-                          simp only [hene, ite_false]
-                          exact hag e ⟨List.mem_cons_of_mem _ hhe', List.mem_cons_of_mem _ hte'⟩
-                    have hl' : (y :: ys).getLast? = some b := by simpa using hl
-                    obtain ⟨g', hbd', hmod', hbal'⟩ :=
-                      ihM y b hnd_tail hch_tail rfl hl' hyb g₂ hbd₂ hmod₂ hag₂
-                    refine ⟨g', hbd', hmod', fun v => ?_⟩
-                    rw [hbal' v, hbal₂ v]
-                    ring
-            have hv₀w : v₀ ≠ w := fun h => by subst h; omega
-            obtain ⟨g', hbd', hmod', hbal'⟩ :=
-              hchain_flip L v₀ w hnodup hchain hhead hlast hv₀w g hbd hmod (fun _ _ => rfl)
-            have hw_le5 : intBal tail head g w ≤ -5 := by
-              obtain ⟨k, hk⟩ := hmod5 g hmod w
-              omega
-            refine ⟨g', hbd', hmod', ?_⟩
-            dsimp only [pot]
-            have hle : ∀ v : V, (intBal tail head g' v).natAbs ≤ (intBal tail head g v).natAbs := by
-              intro v
-              rw [hbal' v]
-              by_cases h1 : v = v₀
-              · subst h1; simp only [ite_true, hv₀w, ite_false]; omega
-              · by_cases h2 : v = w
-                · subst h2; simp only [ite_true, h1, ite_false]; omega
-                · simp [h1, h2]
-            have hlt : (intBal tail head g' v₀).natAbs < (intBal tail head g v₀).natAbs := by
-              rw [hbal' v₀]; simp only [ite_true, hv₀w, ite_false]; omega
-            exact Finset.sum_lt_sum (fun v _ => hle v) ⟨v₀, Finset.mem_univ v₀, hlt⟩
-          · obtain ⟨L', hlen', hhead', hlast', hchain'⟩ :=
-              isResPath_shortcut L v₀ w hnodup hhead hlast hchain
-            have hpos' : 1 ≤ L'.length := by
-              cases L' with
-              | nil => simp at hhead'
-              | cons _ _ => simp
-            exact ih (L'.length - 1) (by omega) L' (by omega) hhead' ⟨w, hlast', hw_neg⟩ hchain'
-      obtain ⟨w, hwR, hw_neg⟩ := hneg_ex
-      have hrtc := (Finset.mem_filter.mp hwR).2
-      have hlist_of_rtc : ∀ u : V, Relation.ReflTransGen (ResStep tail head g) v₀ u →
-          ∃ L : List V, L ≠ [] ∧ L.head? = some v₀ ∧ L.getLast? = some u ∧
-            IsResPath tail head g L := by
-        intro u hu
-        induction hu with
-        | refl => exact ⟨[v₀], by simp, rfl, rfl, trivial⟩
-        | @tail a b _ hab ihu =>
-          obtain ⟨L, hne, hhd, hlt, hch⟩ := ihu
-          refine ⟨L ++ [b], by simp, by simp [List.head?_append_of_ne_nil _ hne, hhd], by simp,
-            isResPath_append_singleton hch hlt hab⟩
-      obtain ⟨L, hne, hhd, hlt, hch⟩ := hlist_of_rtc w hrtc
-      have hLpos : 1 ≤ L.length := List.length_pos_of_ne_nil hne
-      exact hpath (L.length - 1) L (by omega) hhd ⟨w, hlt, hw_neg⟩ hch
-    · -- No `w ∈ R` has `intBal g w < 0` → sum over `R` is `≥ 5` yet `≤ 0`!
-      push_neg at hneg_ex
-      have hsum_ge : 5 ≤ ∑ w ∈ R, intBal tail head g w := by
-        calc (5 : ℤ) ≤ intBal tail head g v₀ := hv₀_ge5
-          _ ≤ intBal tail head g v₀ + ∑ w ∈ R.erase v₀, intBal tail head g w := by
-            have hnn : 0 ≤ ∑ w ∈ R.erase v₀, intBal tail head g w :=
-              Finset.sum_nonneg (fun w hw => hneg_ex w (Finset.mem_of_mem_erase hw))
-            linarith
-          _ = ∑ w ∈ R, intBal tail head g w :=
-            Finset.add_sum_erase R (intBal tail head g) hv₀R
-      have hsum_le : ∑ w ∈ R, intBal tail head g w ≤ 0 := by
-        rw [sum_intBal_subset]
-        refine Finset.sum_nonpos (fun e _ => ?_)
-        by_cases hh : head e ∈ R <;> by_cases ht : tail e ∈ R
-        · simp [hh, ht]
-        · simp only [hh, ht, ite_true, ite_false, sub_zero]
-          by_contra hgt
-          push_neg at hgt
-          have h1 := (Finset.mem_filter.mp hh).2
-          have h2 : ResStep tail head g (head e) (tail e) := Or.inl ⟨e, rfl, rfl, hgt⟩
-          exact ht (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1.tail h2⟩)
-        · simp only [hh, ht, ite_false, ite_true, zero_sub, neg_nonpos]
-          by_contra hlt
-          push_neg at hlt
-          have h1 := (Finset.mem_filter.mp ht).2
-          have h2 : ResStep tail head g (tail e) (head e) := Or.inr ⟨e, rfl, rfl, hlt⟩
-          exact hh (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1.tail h2⟩)
-        · simp [hh, ht]
-      linarith
-  -- Strong induction on `pot g` starting from `g₀ e := ((f e).val : ℤ)`!
-  have hstrong : ∀ p : ℕ, ∀ g : E → ℤ, pot g = p →
-      (∀ e, 0 < |g e| ∧ |g e| < 5) → (∀ e, (g e : ZMod 5) = f e) →
-      ∃ g' : E → ℤ, IsNowhereZeroFlow tail head 5 g' := by
-    intro p
-    induction p using Nat.strongRecOn with
-    | ind p ih =>
-      intro g hp hbd hmod
-      by_cases hp0 : p = 0
-      · refine ⟨g, hbd, fun v => ?_⟩
-        have hv0 : (intBal tail head g v).natAbs = 0 := by
-          have hsum0 : ∑ u : V, (intBal tail head g u).natAbs = 0 := hp.trans hp0
-          exact (Finset.sum_eq_zero_iff.mp hsum0) v (Finset.mem_univ v)
-        exact sub_eq_zero.mp (Int.natAbs_eq_zero.mp hv0)
-      · obtain ⟨g', hbd', hmod', hlt⟩ := hstep_drop g hbd hmod (by omega)
-        exact ih (pot g') (by omega) g' rfl hbd' hmod'
-  let g₀ : E → ℤ := fun e => ((f e).val : ℤ)
-  refine hstrong (pot g₀) g₀ rfl ?_ ?_
-  · intro e
-    have hne0 : (f e).val ≠ 0 := by
-      intro h0
-      apply hf.1 e
-      have := ZMod.natCast_zmod_val (f e)
-      rw [h0, Nat.cast_zero] at this
-      exact this.symm
-    have hlt5 : (f e).val < 5 := ZMod.val_lt (f e)
-    dsimp only [g₀]
-    rw [abs_of_nonneg (Nat.cast_nonneg _)]
-    constructor <;> omega
-  · intro e
-    dsimp only [g₀]
-    rw [Int.cast_natCast, ZMod.natCast_zmod_val]
-
-/-! ### Section 3: Universal deletion-contraction theorem for `ZMod 5` port-flow counts -/
-
-private def IsPortFlow {V E : Type} [Fintype E] [DecidableEq V] {k : ℕ}
-    (tail head : E → V) (port : Fin k → V) (x : Fin k → ZMod 5) (f : E → ZMod 5) : Prop :=
-  (∀ e : E, f e ≠ 0) ∧
-  ∀ v : V, (∑ e : E, incSign tail head v e * f e) =
-    ∑ i ∈ Finset.univ.filter (fun i : Fin k => port i = v), x i
-
-private noncomputable def flowCount {V E : Type} [Fintype E] [DecidableEq V] {k : ℕ}
-    (tail head : E → V) (port : Fin k → V) (x : Fin k → ZMod 5) : ℤ :=
-  ((Finset.univ.filter (fun f : E → ZMod 5 => IsPortFlow tail head port x f)).card : ℤ)
-
-private lemma flowCount_nonneg {V E : Type} [Fintype E] [DecidableEq V] {k : ℕ}
-    (tail head : E → V) (port : Fin k → V) (x : Fin k → ZMod 5) :
-    0 ≤ flowCount tail head port x :=
-  Nat.cast_nonneg _
-
-private lemma flowCount_pos_iff {V E : Type} [Fintype E] [DecidableEq V] {k : ℕ}
-    (tail head : E → V) (port : Fin k → V) (x : Fin k → ZMod 5) :
-    0 < flowCount tail head port x ↔ ∃ f : E → ZMod 5, IsPortFlow tail head port x f := by
-  simp only [flowCount, Nat.cast_pos, Finset.card_pos, Finset.Nonempty, Finset.mem_filter,
-    Finset.mem_univ, true_and]
-
-private noncomputable def baseInd {V : Type} [DecidableEq V] {k : ℕ} (port : Fin k → V)
-    (x : Fin k → ZMod 5) : ℤ :=
-  if ∀ v : V, (∑ i ∈ Finset.univ.filter (fun i : Fin k => port i = v), x i) = 0 then 1 else 0
-
-private lemma flowCount_empty {V E : Type} [Fintype E] [DecidableEq V] {k : ℕ}
-    (hE : IsEmpty E) (tail head : E → V) (port : Fin k → V) (x : Fin k → ZMod 5) :
-    flowCount tail head port x = baseInd port x := by
-  let f₀ : E → ZMod 5 := fun e => (hE.false e).elim
-  have huniq : ∀ f : E → ZMod 5, f = f₀ := fun f => funext fun e => (hE.false e).elim
-  have his : IsPortFlow tail head port x f₀ ↔
-      ∀ v : V, (∑ i ∈ Finset.univ.filter (fun i : Fin k => port i = v), x i) = 0 := by
-    simp only [IsPortFlow, Finset.univ_eq_empty, Finset.sum_empty]
-    constructor
-    · intro ⟨_, h⟩ v; exact (h v).symm
-    · intro h; exact ⟨fun e => (hE.false e).elim, fun v => (h v).symm⟩
-  dsimp only [flowCount, baseInd]
-  split_ifs with h
-  · have hfilt : Finset.univ.filter (fun f : E → ZMod 5 => IsPortFlow tail head port x f) = {f₀} := by
-      ext f; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-      rw [huniq f]; simp [his.mpr h]
-    rw [hfilt, Finset.card_singleton]; rfl
-  · have hfilt : Finset.univ.filter (fun f : E → ZMod 5 => IsPortFlow tail head port x f) = ∅ := by
-      ext f; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-      rw [huniq f]; exact fun hf => h (his.mp hf)
-    rw [hfilt, Finset.card_empty]; rfl
-
-private lemma flowCount_loop {V E : Type} [Fintype E] [DecidableEq V] {k : ℕ}
-    (tail head : E → V) (port : Fin k → V) (e₀ : E) (hloop : tail e₀ = head e₀)
-    (x : Fin k → ZMod 5) :
-    flowCount tail head port x =
-      4 * flowCount (fun e : { e : E // e ≠ e₀ } => tail e.1)
-        (fun e : { e : E // e ≠ e₀ } => head e.1) port x := by
-  let E' := { e : E // e ≠ e₀ }
-  let tail' : E' → V := fun e => tail e.1
-  let head' : E' → V := fun e => head e.1
-  let S := Finset.univ.filter (fun f : E → ZMod 5 => IsPortFlow tail head port x f)
-  let S' := Finset.univ.filter (fun f' : E' → ZMod 5 => IsPortFlow tail' head' port x f')
-  let NZ : Finset (ZMod 5) := Finset.univ.filter (fun c : ZMod 5 => c ≠ 0)
-  have hNZ_card : NZ.card = 4 := by decide
-  have hinc0 : ∀ v : V, incSign tail head v e₀ = 0 := by
-    intro v; simp [incSign, hloop]
-  have hcard : S.card = NZ.card * S'.card := by
-    rw [← Finset.card_product]
-    refine Finset.card_bij (fun f _ => (f e₀, fun e' : E' => f e'.1)) ?_ ?_ ?_
-    · intro f hf
-      have hpf := (Finset.mem_filter.mp hf).2
-      refine Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpf.1 e₀⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun e' => hpf.1 e'.1, fun v => ?_⟩⟩
-      have hsum : (∑ e' : E', incSign tail' head' v e' * f e'.1) =
-          ∑ e : E, incSign tail head v e * f e := by
-        rw [← Finset.add_sum_erase Finset.univ (fun e => incSign tail head v e * f e) (Finset.mem_univ e₀)]
-        rw [hinc0 v, zero_mul, zero_add]
-        refine Finset.sum_bij (fun (e' : E') _ => e'.1) ?_ ?_ ?_ ?_
-        · intro e' _; exact Finset.mem_erase.mpr ⟨e'.2, Finset.mem_univ _⟩
-        · intro a _ b _ hab; exact Subtype.ext hab
-        · intro b hb; exact ⟨⟨b, (Finset.mem_erase.mp hb).1⟩, Finset.mem_univ _, rfl⟩
-        · intro e' _; rfl
-      rw [hsum, hpf.2 v]
-    · intro f₁ _ f₂ _ heq
-      ext e
-      by_cases he : e = e₀
-      · subst he; exact congrArg Prod.fst heq
-      · exact congrFun (congrArg Prod.snd heq) ⟨e, he⟩
-    · rintro ⟨c, f'⟩ hcf
-      rcases Finset.mem_product.mp hcf with ⟨hc, hf'⟩
-      have hc0 : c ≠ 0 := (Finset.mem_filter.mp hc).2
-      have hpf' := (Finset.mem_filter.mp hf').2
-      let f : E → ZMod 5 := fun e => if he : e = e₀ then c else f' ⟨e, he⟩
-      refine ⟨f, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩, ?_⟩
-      · intro e; dsimp only [f]; split_ifs with he
-        · exact hc0
-        · exact hpf'.1 ⟨e, he⟩
-      · intro v
-        rw [← Finset.add_sum_erase Finset.univ (fun e => incSign tail head v e * f e) (Finset.mem_univ e₀)]
-        rw [hinc0 v, zero_mul, zero_add]
-        have hsum : (∑ e ∈ Finset.univ.erase e₀, incSign tail head v e * f e) =
-            ∑ e' : E', incSign tail' head' v e' * f' e' := by
-          refine Finset.sum_bij (fun e he => (⟨e, (Finset.mem_erase.mp he).1⟩ : E')) ?_ ?_ ?_ ?_
-          · intro _ _; exact Finset.mem_univ _
-          · intro a _ b _ hab; exact congrArg Subtype.val hab
-          · intro e' _; exact ⟨e'.1, Finset.mem_erase.mpr ⟨e'.2, Finset.mem_univ _⟩, rfl⟩
-          · intro e he; dsimp only [incSign, f, tail', head']; rw [dif_neg (Finset.mem_erase.mp he).1]
-        rw [hsum, hpf'.2 v]
-      · ext
-        · dsimp only [f]; simp
-        · rename_i e'; dsimp only [f]; rw [dif_neg e'.2]
-  have hS : flowCount tail head port x = (S.card : ℤ) := rfl
-  have hS' : flowCount (fun e : { e : E // e ≠ e₀ } => tail e.1)
-      (fun e : { e : E // e ≠ e₀ } => head e.1) port x = (S'.card : ℤ) := by
-    dsimp only [flowCount]
-    congr 1
-    refine Finset.card_bij (fun f _ => f) (fun f hf => ?_) (fun _ _ _ _ h => h) (fun f hf => ⟨f, ?_, rfl⟩)
-    · simpa [S', E', tail', head'] using hf
-    · simpa [S', E', tail', head'] using hf
-  rw [hS, hS', hcard, hNZ_card]
+private lemma netFlow_cast_zmod5 {V E : Type} [Fintype E] [DecidableEq V]
+    (tail head : E → V) (f : E → ℤ) (v : V) :
+    ((netFlow tail head f v : ℤ) : ZMod 5) =
+      netFlow tail head (fun e => (f e : ZMod 5)) v := by
+  unfold netFlow
   push_cast
+  refine Finset.sum_congr rfl fun e _ => ?_
+  by_cases hh : head e = v <;> by_cases ht : tail e = v <;> simp [hh, ht]
+
+private def IsNZMod5Flow {V E : Type} [Fintype E] [DecidableEq V]
+    (tail head : E → V) (g : E → ZMod 5) : Prop :=
+  (∀ e : E, g e ≠ 0) ∧ ∀ v : V, netFlow tail head g v = 0
+
+private def edgeDir {V E : Type} [DecidableEq V] (tail head : E → V) (e : E) (a b : V) : ZMod 5 :=
+  if tail e = a ∧ head e = b then 1 else -1
+
+private def edgeFlow {V E : Type} [DecidableEq V] [DecidableEq E]
+    (tail head : E → V) (e : E) (a b : V) : E → ZMod 5 :=
+  fun e' => if e' = e then edgeDir tail head e a b else 0
+
+private lemma edgeDir_ne_zero {V E : Type} [DecidableEq V]
+    (tail head : E → V) (e : E) (a b : V) : edgeDir tail head e a b ≠ 0 := by
+  unfold edgeDir
+  split_ifs <;> decide
+
+private lemma netFlow_edgeFlow {V E : Type} [Fintype E] [DecidableEq V] [DecidableEq E]
+    (tail head : E → V) {e : E} {a b : V}
+    (he : (tail e = a ∧ head e = b) ∨ (tail e = b ∧ head e = a)) (v : V) :
+    netFlow tail head (edgeFlow tail head e a b) v =
+      (if v = b then (1 : ZMod 5) else 0) - (if v = a then (1 : ZMod 5) else 0) := by
+  unfold netFlow edgeFlow
+  rw [Finset.sum_eq_single e]
+  · simp only [ite_true]
+    rcases he with ⟨ht, hh⟩ | ⟨ht, hh⟩
+    · have hd : edgeDir tail head e a b = 1 := if_pos ⟨ht, hh⟩
+      rw [hd, ht, hh]
+      by_cases hvb : v = b <;> by_cases hva : v = a
+      · rw [if_pos hvb.symm, if_pos hva.symm, if_pos hvb, if_pos hva]
+      · rw [if_pos hvb.symm, if_neg (Ne.symm hva), if_pos hvb, if_neg hva]
+      · rw [if_neg (Ne.symm hvb), if_pos hva.symm, if_neg hvb, if_pos hva]
+      · rw [if_neg (Ne.symm hvb), if_neg (Ne.symm hva), if_neg hvb, if_neg hva]
+    · by_cases hab : a = b
+      · subst hab
+        have hd : edgeDir tail head e a a = 1 := if_pos ⟨ht, hh⟩
+        rw [hd, ht, hh]
+        simp
+      · have hnot : ¬ (tail e = a ∧ head e = b) := by
+          intro h; exact hab (h.1.symm.trans ht)
+        have hd : edgeDir tail head e a b = -1 := if_neg hnot
+        rw [hd, ht, hh]
+        by_cases hvb : v = b <;> by_cases hva : v = a
+        · exact absurd (hva.symm.trans hvb) hab
+        · rw [if_neg (Ne.symm hva), if_pos hvb.symm, if_pos hvb, if_neg hva]; ring
+        · rw [if_pos hva.symm, if_neg (Ne.symm hvb), if_neg hvb, if_pos hva]; ring
+        · rw [if_neg (Ne.symm hva), if_neg (Ne.symm hvb), if_neg hvb, if_neg hva]
+  · intro e' _ hne
+    simp [hne]
+  · intro h
+    exact absurd (Finset.mem_univ e) h
+
+private lemma extend_flow_by_short_cycle {V E : Type} [Fintype E] [DecidableEq V] [DecidableEq E]
+    (tail head : E → V) (e₀ : E) (g₀ h : E → ZMod 5)
+    (hg₀_cons : ∀ v : V, netFlow tail head g₀ v = 0)
+    (hg₀_e0 : g₀ e₀ = 0)
+    (hg₀_nz : ∀ e : E, e ≠ e₀ → g₀ e ≠ 0)
+    (hh_cons : ∀ v : V, netFlow tail head h v = 0)
+    (hh_e0 : h e₀ ≠ 0)
+    (hh_supp : (Finset.univ.filter (fun e : E => e ≠ e₀ ∧ h e ≠ 0)).card ≤ 3) :
+    ∃ g : E → ZMod 5, IsNZMod5Flow tail head g := by
+  let S : Finset E := Finset.univ.filter (fun e : E => e ≠ e₀ ∧ h e ≠ 0)
+  let Bad : Finset (ZMod 5) := insert 0 (S.image (fun e => -(g₀ e) * (h e)⁻¹))
+  have hBad_card : Bad.card ≤ 4 := by
+    calc Bad.card
+        ≤ (S.image (fun e => -(g₀ e) * (h e)⁻¹)).card + 1 := Finset.card_insert_le _ _
+      _ ≤ S.card + 1 := Nat.add_le_add_right Finset.card_image_le 1
+      _ ≤ 4 := by dsimp only [S]; omega
+  have hlt : Bad.card < (Finset.univ : Finset (ZMod 5)).card := by
+    rw [Finset.card_univ, ZMod.card]
+    omega
+  obtain ⟨c, _, hc_not⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+  have hc0 : c ≠ 0 := fun h0 => hc_not (by rw [h0]; exact Finset.mem_insert_self _ _)
+  refine ⟨fun e => g₀ e + c * h e, ?_, ?_⟩
+  · intro e
+    dsimp only
+    by_cases he0 : e = e₀
+    · subst he0
+      rw [hg₀_e0, zero_add]
+      exact mul_ne_zero hc0 hh_e0
+    · by_cases hhe : h e = 0
+      · rw [hhe, mul_zero, add_zero]
+        exact hg₀_nz e he0
+      · intro hsum
+        have heS : e ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ e, he0, hhe⟩
+        have hc_eq : c = -(g₀ e) * (h e)⁻¹ := by
+          have h1 : c * h e = -(g₀ e) := eq_neg_of_add_eq_zero_right hsum
+          calc c = c * h e * (h e)⁻¹ := by rw [mul_assoc, mul_inv_cancel₀ hhe, mul_one]
+            _ = -(g₀ e) * (h e)⁻¹ := by rw [h1]
+        exact hc_not (Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨e, heS, hc_eq.symm⟩))
+  · intro v
+    rw [netFlow_add, netFlow_mul_left, hg₀_cons v, hh_cons v, mul_zero, add_zero]
+
+-- Section 2: Tutte lifting from a nowhere-zero `ZMod 5`-flow to an integer `5`-flow
+
+private def resSrc {V E : Type} (tail head : E → V) (s : E → Bool) (e : E) : V :=
+  if s e then head e else tail e
+
+private def resDst {V E : Type} (tail head : E → V) (s : E → Bool) (e : E) : V :=
+  if s e then tail e else head e
+
+private def ResAdj {V E : Type} (tail head : E → V) (s : E → Bool) (u w : V) : Prop :=
+  ∃ e : E, resSrc tail head s e = u ∧ resDst tail head s e = w
+
+private def IsResTrail {V E : Type} (tail head : E → V) (s : E → Bool) : List E → V → V → Prop
+  | [], u, w => u = w
+  | e :: es, u, w => resSrc tail head s e = u ∧ IsResTrail tail head s es (resDst tail head s e) w
+
+private lemma isResTrail_append {V E : Type} (tail head : E → V) (s : E → Bool) :
+    ∀ (L₁ L₂ : List E) (u w : V),
+      IsResTrail tail head s (L₁ ++ L₂) u w →
+      ∃ z : V, IsResTrail tail head s L₁ u z ∧ IsResTrail tail head s L₂ z w
+  | [], L₂, u, w, h => ⟨u, rfl, h⟩
+  | e :: es, L₂, u, w, ⟨hsrc, hrest⟩ => by
+      obtain ⟨z, h1, h2⟩ := isResTrail_append tail head s es L₂ (resDst tail head s e) w hrest
+      exact ⟨z, ⟨hsrc, h1⟩, h2⟩
+
+private lemma exists_nodup_resTrail {V E : Type} [DecidableEq E]
+    (tail head : E → V) (s : E → Bool) {u w : V}
+    (hreach : Relation.ReflTransGen (ResAdj tail head s) u w) :
+    ∃ L : List E, L.Nodup ∧ IsResTrail tail head s L u w := by
+  induction hreach using Relation.ReflTransGen.head_induction_on with
+  | refl => exact ⟨[], List.nodup_nil, rfl⟩
+  | @head a b hab _ ih =>
+      obtain ⟨e, he_src, he_dst⟩ := hab
+      obtain ⟨L, hnd, htr⟩ := ih
+      by_cases hmem : e ∈ L
+      · obtain ⟨L₁, L₂, rfl⟩ := List.append_of_mem hmem
+        obtain ⟨z, _, h2⟩ := isResTrail_append tail head s L₁ (e :: L₂) b w htr
+        have hnd2 : (e :: L₂).Nodup := (List.nodup_append.mp hnd).2.1
+        have hze : resSrc tail head s e = z := h2.1
+        rw [he_src] at hze
+        subst hze
+        exact ⟨e :: L₂, hnd2, h2⟩
+      · refine ⟨e :: L, List.nodup_cons.mpr ⟨hmem, hnd⟩, he_src, ?_⟩
+        rw [he_dst]
+        exact htr
+
+private def flipOnList {E : Type} [DecidableEq E] (s : E → Bool) (L : List E) : E → Bool :=
+  fun e => if e ∈ L then !s e else s e
+
+private def liftVal {E : Type} (g : E → ZMod 5) (s : E → Bool) (e : E) : ℤ :=
+  if s e then ((g e).val : ℤ) else ((g e).val : ℤ) - 5
+
+private lemma liftVal_flip {E : Type} [DecidableEq E] (g : E → ZMod 5) (s : E → Bool) (e : E) :
+    liftVal g (fun e' => if e' = e then !s e' else s e') e - liftVal g s e =
+      if s e then -5 else 5 := by
+  unfold liftVal
+  cases hs : s e <;> simp [hs]
+
+private lemma netFlow_flip_single {V E : Type} [Fintype E] [DecidableEq V] [DecidableEq E]
+    (tail head : E → V) (g : E → ZMod 5) (s : E → Bool) (e₀ : E) (v : V) :
+    netFlow tail head (liftVal g (fun e => if e = e₀ then !s e else s e)) v =
+      netFlow tail head (liftVal g s) v +
+        (if resDst tail head s e₀ = v then (5 : ℤ) else 0) -
+        (if resSrc tail head s e₀ = v then (5 : ℤ) else 0) := by
+  let s' : E → Bool := fun e => if e = e₀ then !s e else s e
+  have hdiff : netFlow tail head (liftVal g s') v - netFlow tail head (liftVal g s) v =
+      (if resDst tail head s e₀ = v then (5 : ℤ) else 0) -
+      (if resSrc tail head s e₀ = v then (5 : ℤ) else 0) := by
+    unfold netFlow
+    rw [← Finset.sum_sub_distrib]
+    rw [Finset.sum_eq_single e₀]
+    · have hfl := liftVal_flip g s e₀
+      unfold resSrc resDst
+      cases hs : s e₀
+      · simp only [hs, Bool.false_eq_true, ite_false] at hfl ⊢
+        have hval : liftVal g s' e₀ = liftVal g s e₀ + 5 := by linarith
+        rw [hval]
+        by_cases hh : head e₀ = v <;> by_cases ht : tail e₀ = v <;> simp [hh, ht]
+      · simp only [hs, ite_true] at hfl ⊢
+        have hval : liftVal g s' e₀ = liftVal g s e₀ - 5 := by linarith
+        rw [hval]
+        by_cases hh : head e₀ = v <;> by_cases ht : tail e₀ = v <;> simp [hh, ht]
+    · intro e _ hne
+      have heq : liftVal g s' e = liftVal g s e := by simp [liftVal, s', hne]
+      rw [heq, sub_self]
+    · intro h; exact absurd (Finset.mem_univ e₀) h
+  linarith
+
+private lemma netFlow_flipOnList {V E : Type} [Fintype E] [DecidableEq V] [DecidableEq E]
+    (tail head : E → V) (g : E → ZMod 5) :
+    ∀ (L : List E) (s : E → Bool) (u w : V),
+      L.Nodup → IsResTrail tail head s L u w →
+      ∀ v : V,
+        netFlow tail head (liftVal g (flipOnList s L)) v =
+          netFlow tail head (liftVal g s) v +
+            (if w = v then (5 : ℤ) else 0) -
+            (if u = v then (5 : ℤ) else 0)
+  | [], s, u, w, _, htr, v => by
+      have huw : u = w := htr
+      subst huw
+      have hfl : flipOnList s [] = s := by ext e; simp [flipOnList]
+      rw [hfl]
+      ring
+  | e₀ :: es, s, u, w, hnd, ⟨hsrc, htr⟩, v => by
+      rw [List.nodup_cons] at hnd
+      obtain ⟨he_not, hes_nd⟩ := hnd
+      let s₁ : E → Bool := fun e => if e = e₀ then !s e else s e
+      have hflip_eq : flipOnList s (e₀ :: es) = flipOnList s₁ es := by
+        ext e
+        unfold flipOnList s₁
+        by_cases h1 : e = e₀
+        · subst h1; simp [he_not]
+        · simp [h1]
+      have htr₁ : IsResTrail tail head s₁ es (resDst tail head s e₀) w := by
+        have hgen : ∀ (M : List E) (a b : V), e₀ ∉ M →
+            IsResTrail tail head s M a b → IsResTrail tail head s₁ M a b := by
+          intro M
+          induction M with
+          | nil => intro a b _ h; exact h
+          | cons e' ms ih =>
+              intro a b hnm ⟨hs', hm'⟩
+              have hne : e' ≠ e₀ := fun h => hnm (by rw [h]; exact List.mem_cons_self ..)
+              have hnm' : e₀ ∉ ms := fun h => hnm (List.mem_cons_of_mem _ h)
+              have hse : s₁ e' = s e' := by simp [s₁, hne]
+              refine ⟨?_, ?_⟩
+              · unfold resSrc at hs' ⊢; rwa [hse]
+              · have hd : resDst tail head s₁ e' = resDst tail head s e' := by
+                  unfold resDst; rw [hse]
+                rw [hd]
+                exact ih _ _ hnm' hm'
+        exact hgen es (resDst tail head s e₀) w he_not htr
+      rw [hflip_eq]
+      have ih := netFlow_flipOnList tail head g es s₁ (resDst tail head s e₀) w hes_nd htr₁ v
+      have hstep := netFlow_flip_single tail head g s e₀ v
+      rw [ih, hstep, hsrc]
+      ring
+
+private lemma exists_int5Flow_of_mod5Flow {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
+    (tail head : E → V) (g : E → ZMod 5) (hg : IsNZMod5Flow tail head g) :
+    ∃ f : E → ℤ, IsNowhereZeroFlow tail head 5 f := by
+  classical
+  let excess : (E → Bool) → ℕ := fun s => ∑ v : V, (netFlow tail head (liftVal g s) v).natAbs
+  have hne : (Finset.univ : Finset (E → Bool)).Nonempty := ⟨fun _ => true, Finset.mem_univ _⟩
+  obtain ⟨s, _, hs_min⟩ := Finset.exists_min_image Finset.univ excess hne
+  have hbd : ∀ e : E, 0 < |liftVal g s e| ∧ |liftVal g s e| < 5 := by
+    intro e
+    have hval_pos : 0 < (g e).val := by
+      have hne0 : (g e).val ≠ 0 := by
+        intro h0
+        apply hg.1 e
+        have := ZMod.natCast_zmod_val (g e)
+        rw [h0, Nat.cast_zero] at this
+        exact this.symm
+      omega
+    have hval_lt : (g e).val < 5 := ZMod.val_lt (g e)
+    unfold liftVal
+    cases s e
+    · simp only [Bool.false_eq_true, ite_false]
+      rw [abs_of_neg (by omega)]
+      omega
+    · simp only [ite_true]
+      rw [abs_of_pos (by omega)]
+      omega
+  have hmod5 : ∀ v : V, (5 : ℤ) ∣ netFlow tail head (liftVal g s) v := by
+    intro v
+    change ((5 : ℕ) : ℤ) ∣ netFlow tail head (liftVal g s) v
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, netFlow_cast_zmod5]
+    have hcast : (fun e => (liftVal g s e : ZMod 5)) = g := by
+      ext e
+      unfold liftVal
+      cases s e
+      · simp only [Bool.false_eq_true, ite_false, Int.cast_sub, Int.cast_natCast, ZMod.natCast_zmod_val]
+        have h5 : ((5 : ℤ) : ZMod 5) = 0 := by decide
+        rw [h5, sub_zero]
+      · simp only [ite_true, Int.cast_natCast, ZMod.natCast_zmod_val]
+    rw [hcast]
+    exact hg.2 v
+  have hzero : ∀ v : V, netFlow tail head (liftVal g s) v = 0 := by
+    by_contra hnot
+    push Not at hnot
+    have hex_pos : ∃ v₀ : V, 0 < netFlow tail head (liftVal g s) v₀ := by
+      by_contra hle
+      push Not at hle
+      obtain ⟨v₁, hv₁⟩ := hnot
+      have hlt₁ : netFlow tail head (liftVal g s) v₁ < 0 := lt_of_le_of_ne (hle v₁) hv₁
+      have hsum_neg : (∑ v : V, netFlow tail head (liftVal g s) v) < 0 := by
+        have hsub := Finset.sum_lt_sum (fun v _ => hle v) ⟨v₁, Finset.mem_univ v₁, hlt₁⟩
+        simpa using hsub
+      rw [sum_netFlow] at hsum_neg
+      exact lt_irrefl 0 hsum_neg
+    obtain ⟨v₀, hv₀⟩ := hex_pos
+    have hv₀_ge5 : 5 ≤ netFlow tail head (liftVal g s) v₀ := by
+      obtain ⟨k, hk⟩ := hmod5 v₀
+      omega
+    let A : Finset V := Finset.univ.filter (fun w => Relation.ReflTransGen (ResAdj tail head s) v₀ w)
+    have hv₀A : v₀ ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Relation.ReflTransGen.refl⟩
+    have hA_nonneg : ∀ w ∈ A, 0 ≤ netFlow tail head (liftVal g s) w := by
+      intro w hw
+      by_contra hneg
+      push Not at hneg
+      have hw_le : netFlow tail head (liftVal g s) w ≤ -5 := by
+        obtain ⟨k, hk⟩ := hmod5 w
+        omega
+      have hv₀w : v₀ ≠ w := fun h => by rw [h] at hv₀; omega
+      have hreach : Relation.ReflTransGen (ResAdj tail head s) v₀ w := (Finset.mem_filter.mp hw).2
+      obtain ⟨L, hnd, htr⟩ := exists_nodup_resTrail tail head s hreach
+      let s' := flipOnList s L
+      have hfl := netFlow_flipOnList tail head g L s v₀ w hnd htr
+      have hlt_ex : excess s' < excess s := by
+        unfold excess
+        refine Finset.sum_lt_sum ?_ ⟨v₀, Finset.mem_univ v₀, ?_⟩
+        · intro v _
+          rw [hfl v]
+          by_cases hv1 : v = v₀
+          · subst hv1
+            rw [if_neg hv₀w.symm, if_pos rfl]
+            omega
+          · by_cases hv2 : v = w
+            · subst hv2
+              rw [if_pos rfl, if_neg hv₀w]
+              omega
+            · rw [if_neg (Ne.symm hv2), if_neg (Ne.symm hv1)]
+              simp
+        · rw [hfl v₀, if_neg hv₀w.symm, if_pos rfl]
+          omega
+      have hmin := hs_min s' (Finset.mem_univ s')
+      omega
+    have hsum_pos : 0 < ∑ v ∈ A, netFlow tail head (liftVal g s) v := by
+      have h := Finset.sum_lt_sum (fun v hv => hA_nonneg v hv) ⟨v₀, hv₀A, hv₀⟩
+      simpa using h
+    have hsum_le : (∑ v ∈ A, netFlow tail head (liftVal g s) v) ≤ 0 := by
+      unfold netFlow
+      rw [Finset.sum_comm]
+      refine Finset.sum_nonpos fun e _ => ?_
+      rw [Finset.sum_sub_distrib]
+      have h1 : (∑ v ∈ A, if head e = v then liftVal g s e else 0) =
+          if head e ∈ A then liftVal g s e else 0 := by
+        by_cases hmem : head e ∈ A
+        · rw [if_pos hmem, Finset.sum_eq_single (head e)]
+          · simp
+          · intro b _ hne; simp [Ne.symm hne]
+          · intro h; exact absurd hmem h
+        · rw [if_neg hmem]
+          refine Finset.sum_eq_zero fun b hb => ?_
+          have hne : head e ≠ b := fun h => hmem (h ▸ hb)
+          simp [hne]
+      have h2 : (∑ v ∈ A, if tail e = v then liftVal g s e else 0) =
+          if tail e ∈ A then liftVal g s e else 0 := by
+        by_cases hmem : tail e ∈ A
+        · rw [if_pos hmem, Finset.sum_eq_single (tail e)]
+          · simp
+          · intro b _ hne; simp [Ne.symm hne]
+          · intro h; exact absurd hmem h
+        · rw [if_neg hmem]
+          refine Finset.sum_eq_zero fun b hb => ?_
+          have hne : tail e ≠ b := fun h => hmem (h ▸ hb)
+          simp [hne]
+      rw [h1, h2]
+      by_cases hh : head e ∈ A <;> by_cases ht : tail e ∈ A
+      · simp [hh, ht]
+      · rw [if_pos hh, if_neg ht, sub_zero]
+        have hsf : s e = false := by
+          cases hs : s e
+          · rfl
+          · exfalso
+            have hr1 : Relation.ReflTransGen (ResAdj tail head s) v₀ (head e) :=
+              (Finset.mem_filter.mp hh).2
+            have hadj : ResAdj tail head s (head e) (tail e) :=
+              ⟨e, by simp [resSrc, hs], by simp [resDst, hs]⟩
+            exact ht (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr1.tail hadj⟩)
+        have hlt5 : (g e).val < 5 := ZMod.val_lt (g e)
+        unfold liftVal
+        rw [hsf]
+        simp only [Bool.false_eq_true, ite_false]
+        omega
+      · rw [if_neg hh, if_pos ht, zero_sub, neg_nonpos]
+        have hst : s e = true := by
+          cases hs : s e
+          · exfalso
+            have hr1 : Relation.ReflTransGen (ResAdj tail head s) v₀ (tail e) :=
+              (Finset.mem_filter.mp ht).2
+            have hadj : ResAdj tail head s (tail e) (head e) :=
+              ⟨e, by simp [resSrc, hs], by simp [resDst, hs]⟩
+            exact hh (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr1.tail hadj⟩)
+          · rfl
+        unfold liftVal
+        rw [hst]
+        simp only [ite_true]
+        omega
+      · simp [hh, ht]
+    omega
+  refine ⟨liftVal g s, hbd, fun v => ?_⟩
+  exact (netFlow_eq_zero_iff tail head (liftVal g s) v).mp (hzero v)
+
+-- Section 3: Bridgeless-preserving multigraph reductions and 2-edge-cut gluing
+
+private lemma reflTransGen_map_drop {V W : Type} {R : V → V → Prop} {S : W → W → Prop}
+    (φ : V → W) (hstep : ∀ u w, R u w → φ u = φ w ∨ S (φ u) (φ w)) :
+    ∀ {a b : V}, Relation.ReflTransGen R a b → Relation.ReflTransGen S (φ a) (φ b) := by
+  intro a b hab
+  induction hab using Relation.ReflTransGen.head_induction_on with
+  | refl => exact Relation.ReflTransGen.refl
+  | @head u w huw _ ih =>
+      rcases hstep u w huw with heq | hs
+      · rwa [heq]
+      · exact Relation.ReflTransGen.head hs ih
+
+private lemma bridgeless_map {V W E : Type} (tail head : E → V) (φ : V → W)
+    (hbr : Bridgeless tail head) :
+    Bridgeless (fun e => φ (tail e)) (fun e => φ (head e)) := by
+  intro e
+  refine reflTransGen_map_drop φ (fun u w hadj => Or.inr ?_) (hbr e)
+  rcases hadj with ⟨e', hne, ⟨ht, hh⟩ | ⟨ht, hh⟩⟩
+  · exact ⟨e', hne, Or.inl ⟨congrArg φ ht, congrArg φ hh⟩⟩
+  · exact ⟨e', hne, Or.inr ⟨congrArg φ ht, congrArg φ hh⟩⟩
+
+private lemma bridgeless_delete_loop {V E : Type} (tail head : E → V)
+    (hbr : Bridgeless tail head) (e₀ : E) (hloop : tail e₀ = head e₀) :
+    Bridgeless (fun e : {e : E // e ≠ e₀} => tail e.1) (fun e : {e : E // e ≠ e₀} => head e.1) := by
+  intro ⟨e, he⟩
+  refine reflTransGen_map_drop id (fun a b hab => ?_) (hbr e)
+  rcases hab with ⟨e', hne, hdir⟩
+  by_cases he0 : e' = e₀
+  · subst he0
+    left
+    rcases hdir with ⟨ht, hh⟩ | ⟨ht, hh⟩
+    · exact ht.symm.trans (hloop.trans hh)
+    · exact hh.symm.trans (hloop.symm.trans ht)
+  · right
+    exact ⟨⟨e', he0⟩, fun hsub => hne (congrArg Subtype.val hsub), hdir⟩
+
+private lemma bridgeless_contract_edge {V E : Type} [DecidableEq V]
+    (tail head : E → V) (hbr : Bridgeless tail head)
+    (v u₀ : V) (hv_ne : v ≠ u₀) (e₀ : E)
+    (he₀ : (tail e₀ = v ∧ head e₀ = u₀) ∨ (tail e₀ = u₀ ∧ head e₀ = v)) :
+    let φ : V → {x : V // x ≠ v} := fun x =>
+      if hx : x = v then ⟨u₀, hv_ne.symm⟩ else ⟨x, hx⟩
+    Bridgeless (fun e : {e : E // e ≠ e₀} => φ (tail e.1))
+      (fun e : {e : E // e ≠ e₀} => φ (head e.1)) := by
+  intro φ ⟨e, he⟩
+  have hφ_vu : φ v = φ u₀ := by
+    simp [φ, hv_ne.symm]
+  refine reflTransGen_map_drop φ (fun a b hab => ?_) (hbr e)
+  rcases hab with ⟨e', hne, hdir⟩
+  by_cases he0 : e' = e₀
+  · subst he0
+    left
+    rcases hdir with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> rcases he₀ with ⟨ht0, hh0⟩ | ⟨ht0, hh0⟩
+    · rw [← ht, ← hh, ht0, hh0, hφ_vu]
+    · rw [← ht, ← hh, ht0, hh0, hφ_vu]
+    · rw [← hh, ← ht, ht0, hh0, hφ_vu]
+    · rw [← hh, ← ht, ht0, hh0, hφ_vu]
+  · right
+    rcases hdir with ⟨ht, hh⟩ | ⟨ht, hh⟩
+    · exact ⟨⟨e', he0⟩, fun hsub => hne (congrArg Subtype.val hsub),
+        Or.inl ⟨congrArg φ ht, congrArg φ hh⟩⟩
+    · exact ⟨⟨e', he0⟩, fun hsub => hne (congrArg Subtype.val hsub),
+        Or.inr ⟨congrArg φ ht, congrArg φ hh⟩⟩
+
+private lemma bridgeless_delete_parallel_deg2 {V E : Type} [DecidableEq V]
+    (tail head : E → V) (hbr : Bridgeless tail head)
+    (v u₀ : V) (hv_ne : v ≠ u₀) (e₀ e₁ : E)
+    (he₀ : (tail e₀ = v ∧ head e₀ = u₀) ∨ (tail e₀ = u₀ ∧ head e₀ = v))
+    (he₁ : (tail e₁ = v ∧ head e₁ = u₀) ∨ (tail e₁ = u₀ ∧ head e₁ = v))
+    (hinc : ∀ e : E, (tail e = v ∨ head e = v) → e = e₀ ∨ e = e₁) :
+    let E' := {e : E // e ≠ e₀ ∧ e ≠ e₁}
+    let V' := {x : V // x ≠ v}
+    let φ : V → V' := fun x => if hx : x = v then ⟨u₀, hv_ne.symm⟩ else ⟨x, hx⟩
+    Bridgeless (fun e : E' => φ (tail e.1)) (fun e : E' => φ (head e.1)) := by
+  intro E' V' φ ⟨e, he0, he1⟩
+  have hφ_vu : φ v = φ u₀ := by simp [φ, hv_ne.symm]
+  refine reflTransGen_map_drop φ (fun a b hab => ?_) (hbr e)
+  rcases hab with ⟨e', hne, hdir⟩
+  by_cases h01 : e' = e₀ ∨ e' = e₁
+  · left
+    rcases h01 with rfl | rfl
+    · rcases hdir with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> rcases he₀ with ⟨ht0, hh0⟩ | ⟨ht0, hh0⟩
+      · rw [← ht, ← hh, ht0, hh0, hφ_vu]
+      · rw [← ht, ← hh, ht0, hh0, hφ_vu]
+      · rw [← hh, ← ht, ht0, hh0, hφ_vu]
+      · rw [← hh, ← ht, ht0, hh0, hφ_vu]
+    · rcases hdir with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> rcases he₁ with ⟨ht1, hh1⟩ | ⟨ht1, hh1⟩
+      · rw [← ht, ← hh, ht1, hh1, hφ_vu]
+      · rw [← ht, ← hh, ht1, hh1, hφ_vu]
+      · rw [← hh, ← ht, ht1, hh1, hφ_vu]
+      · rw [← hh, ← ht, ht1, hh1, hφ_vu]
+  · push Not at h01
+    right
+    rcases hdir with ⟨ht, hh⟩ | ⟨ht, hh⟩
+    · exact ⟨⟨e', h01⟩, fun hsub => hne (congrArg Subtype.val hsub),
+        Or.inl ⟨congrArg φ ht, congrArg φ hh⟩⟩
+    · exact ⟨⟨e', h01⟩, fun hsub => hne (congrArg Subtype.val hsub),
+        Or.inr ⟨congrArg φ ht, congrArg φ hh⟩⟩
+
+private lemma two_edge_cut_of_not_bridgeless_delete {V E : Type} [Fintype V] [DecidableEq V]
+    (tail head : E → V) (hbr : Bridgeless tail head) (e₀ : E)
+    (hnb : ¬ Bridgeless (fun e : {e : E // e ≠ e₀} => tail e.1)
+      (fun e : {e : E // e ≠ e₀} => head e.1)) :
+    ∃ (e₁ : E) (A : Finset V),
+      e₁ ≠ e₀ ∧
+      tail e₁ ∈ A ∧ head e₁ ∉ A ∧
+      ((tail e₀ ∈ A ∧ head e₀ ∉ A) ∨ (tail e₀ ∉ A ∧ head e₀ ∈ A)) ∧
+      ∀ e : E, e ≠ e₀ → e ≠ e₁ → (tail e ∈ A ↔ head e ∈ A) := by
+  classical
+  unfold Bridgeless at hnb
+  push Not at hnb
+  obtain ⟨⟨e₁, he10⟩, hnot⟩ := hnb
+  let R : V → V → Prop := fun u w =>
+    ∃ e : E, e ≠ e₀ ∧ e ≠ e₁ ∧ ((tail e = u ∧ head e = w) ∨ (tail e = w ∧ head e = u))
+  let A : Finset V := Finset.univ.filter (fun v => Relation.ReflTransGen R (tail e₁) v)
+  have hR_to_adj : ∀ u w, R u w →
+      AdjWithout (fun e : {e : E // e ≠ e₀} => tail e.1)
+        (fun e : {e : E // e ≠ e₀} => head e.1) ⟨e₁, he10⟩ u w := by
+    intro u w ⟨e, he0, he1, hdir⟩
+    exact ⟨⟨e, he0⟩, fun h => he1 (congrArg Subtype.val h), hdir⟩
+  have ht1A : tail e₁ ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Relation.ReflTransGen.refl⟩
+  have hh1A : head e₁ ∉ A := by
+    intro hmem
+    have hr : Relation.ReflTransGen R (tail e₁) (head e₁) := (Finset.mem_filter.mp hmem).2
+    exact hnot (reflTransGen_map_drop id (fun u w h => Or.inr (hR_to_adj u w h)) hr)
+  have hother : ∀ e : E, e ≠ e₀ → e ≠ e₁ → (tail e ∈ A ↔ head e ∈ A) := by
+    intro e he0 he1
+    constructor
+    · intro htA
+      have hr := (Finset.mem_filter.mp htA).2
+      have hstep : R (tail e) (head e) := ⟨e, he0, he1, Or.inl ⟨rfl, rfl⟩⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr.tail hstep⟩
+    · intro hhA
+      have hr := (Finset.mem_filter.mp hhA).2
+      have hstep : R (head e) (tail e) := ⟨e, he0, he1, Or.inr ⟨rfl, rfl⟩⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr.tail hstep⟩
+  have he0_cross : (tail e₀ ∈ A ∧ head e₀ ∉ A) ∨ (tail e₀ ∉ A ∧ head e₀ ∈ A) := by
+    by_contra hsame
+    have hiff : tail e₀ ∈ A ↔ head e₀ ∈ A := by
+      by_cases ht0 : tail e₀ ∈ A <;> by_cases hh0 : head e₀ ∈ A <;> simp_all
+    have hreach := hbr e₁
+    have hstay : ∀ x y, Relation.ReflTransGen (AdjWithout tail head e₁) x y → x ∈ A → y ∈ A := by
+      intro x y hxy hxA
+      induction hxy using Relation.ReflTransGen.head_induction_on with
+      | refl => exact hxA
+      | @head a b hab _ ih =>
+          apply ih
+          rcases hab with ⟨e, hne1, ⟨ht, hh⟩ | ⟨ht, hh⟩⟩
+          · by_cases he0' : e = e₀
+            · subst he0'; exact hiff.mp (ht ▸ hxA) |> fun h => hh ▸ h
+            · exact (hother e he0' hne1).mp (ht ▸ hxA) |> fun h => hh ▸ h
+          · by_cases he0' : e = e₀
+            · subst he0'; exact hiff.mpr (hh ▸ hxA) |> fun h => ht ▸ h
+            · exact (hother e he0' hne1).mpr (hh ▸ hxA) |> fun h => ht ▸ h
+    exact hh1A (hstay _ _ hreach ht1A)
+  exact ⟨e₁, A, he10, ht1A, hh1A, he0_cross, hother⟩
+
+private lemma glue_two_edge_cut {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
+    (tail head : E → V) (e₀ e₁ : E) (he10 : e₁ ≠ e₀) (A : Finset V)
+    (ht1 : tail e₁ ∈ A) (hh1 : head e₁ ∉ A)
+    (he0_cross : (tail e₀ ∈ A ∧ head e₀ ∉ A) ∨ (tail e₀ ∉ A ∧ head e₀ ∈ A))
+    (hother : ∀ e : E, e ≠ e₀ → e ≠ e₁ → (tail e ∈ A ↔ head e ∈ A))
+    (g₁ : E → ZMod 5)
+    (hg₁ : IsNZMod5Flow
+      (fun e => if h : tail e ∈ A then some (⟨tail e, h⟩ : {x : V // x ∈ A}) else none)
+      (fun e => if h : head e ∈ A then some (⟨head e, h⟩ : {x : V // x ∈ A}) else none) g₁)
+    (g₂ : E → ZMod 5)
+    (hg₂ : IsNZMod5Flow
+      (fun e => if h : tail e ∉ A then some (⟨tail e, h⟩ : {x : V // x ∉ A}) else none)
+      (fun e => if h : head e ∉ A then some (⟨head e, h⟩ : {x : V // x ∉ A}) else none) g₂) :
+    ∃ g : E → ZMod 5, IsNZMod5Flow tail head g := by
+  classical
+  let φA : V → Option {x : V // x ∈ A} := fun x => if h : x ∈ A then some ⟨x, h⟩ else none
+  let φB : V → Option {x : V // x ∉ A} := fun x => if h : x ∉ A then some ⟨x, h⟩ else none
+  let σ : E → ZMod 5 := fun e => (if head e ∉ A then 1 else 0) - (if tail e ∉ A then 1 else 0)
+  have hσ_noneA : ∀ f : E → ZMod 5,
+      netFlow (fun e => φA (tail e)) (fun e => φA (head e)) f none =
+        σ e₀ * f e₀ + σ e₁ * f e₁ := by
+    intro f
+    unfold netFlow
+    have hterm : ∀ e : E,
+        ((if φA (head e) = none then f e else 0) - (if φA (tail e) = none then f e else 0)) =
+          σ e * f e := by
+      intro e
+      unfold φA σ
+      by_cases hh : head e ∈ A <;> by_cases ht : tail e ∈ A <;> simp [hh, ht]
+    simp_rw [hterm]
+    rw [Finset.sum_eq_add e₀ e₁ he10.symm]
+    · rintro e _ ⟨hne0, hne1⟩
+      have hiff := hother e hne0 hne1
+      unfold σ
+      by_cases ht : tail e ∈ A
+      · have hh : head e ∈ A := hiff.mp ht
+        simp [ht, hh]
+      · have hh : head e ∉ A := fun h => ht (hiff.mpr h)
+        simp [ht, hh]
+    · intro h; exact absurd (Finset.mem_univ e₀) h
+    · intro h; exact absurd (Finset.mem_univ e₁) h
+  have hσ_noneB : ∀ f : E → ZMod 5,
+      netFlow (fun e => φB (tail e)) (fun e => φB (head e)) f none =
+        -(σ e₀ * f e₀ + σ e₁ * f e₁) := by
+    intro f
+    unfold netFlow
+    have hterm : ∀ e : E,
+        ((if φB (head e) = none then f e else 0) - (if φB (tail e) = none then f e else 0)) =
+          -(σ e * f e) := by
+      intro e
+      unfold φB σ
+      by_cases hh : head e ∈ A <;> by_cases ht : tail e ∈ A <;> simp [hh, ht]
+    simp_rw [hterm]
+    rw [Finset.sum_neg_distrib]
+    congr 1
+    rw [Finset.sum_eq_add e₀ e₁ he10.symm]
+    · rintro e _ ⟨hne0, hne1⟩
+      have hiff := hother e hne0 hne1
+      unfold σ
+      by_cases ht : tail e ∈ A
+      · have hh : head e ∈ A := hiff.mp ht
+        simp [ht, hh]
+      · have hh : head e ∉ A := fun h => ht (hiff.mpr h)
+        simp [ht, hh]
+    · intro h; exact absurd (Finset.mem_univ e₀) h
+    · intro h; exact absurd (Finset.mem_univ e₁) h
+  have hbal₁ : σ e₀ * g₁ e₀ + σ e₁ * g₁ e₁ = 0 := by
+    rw [← hσ_noneA g₁]
+    exact hg₁.2 none
+  have hbal₂ : σ e₀ * g₂ e₀ + σ e₁ * g₂ e₁ = 0 := by
+    have h := hg₂.2 none
+    rw [hσ_noneB g₂, neg_eq_zero] at h
+    exact h
+  have hσe1 : σ e₁ = 1 := by simp [σ, ht1, hh1]
+  have hσe0_nz : σ e₀ ≠ 0 := by
+    unfold σ
+    rcases he0_cross with ⟨ht0, hh0⟩ | ⟨ht0, hh0⟩
+    · simp [ht0, hh0]
+    · simp [ht0, hh0]
+  let c : ZMod 5 := g₁ e₁ * (g₂ e₁)⁻¹
+  have hc_nz : c ≠ 0 := mul_ne_zero (hg₁.1 e₁) (inv_ne_zero (hg₂.1 e₁))
+  have hc_e1 : c * g₂ e₁ = g₁ e₁ := by
+    dsimp only [c]
+    rw [mul_assoc, inv_mul_cancel₀ (hg₂.1 e₁), mul_one]
+  have hc_e0 : c * g₂ e₀ = g₁ e₀ := by
+    have hmul : σ e₀ * (c * g₂ e₀) = σ e₀ * g₁ e₀ := by
+      have h1 : σ e₀ * g₁ e₀ = -(σ e₁ * g₁ e₁) := eq_neg_of_add_eq_zero_left hbal₁
+      have h2 : σ e₀ * g₂ e₀ = -(σ e₁ * g₂ e₁) := eq_neg_of_add_eq_zero_left hbal₂
+      calc σ e₀ * (c * g₂ e₀)
+          = c * (σ e₀ * g₂ e₀) := by ring
+        _ = c * (-(σ e₁ * g₂ e₁)) := by rw [h2]
+        _ = -(σ e₁ * (c * g₂ e₁)) := by ring
+        _ = -(σ e₁ * g₁ e₁) := by rw [hc_e1]
+        _ = σ e₀ * g₁ e₀ := h1.symm
+    exact mul_left_cancel₀ hσe0_nz hmul
+  let g : E → ZMod 5 := fun e => if tail e ∈ A ∨ head e ∈ A then g₁ e else c * g₂ e
+  refine ⟨g, ?_, ?_⟩
+  · intro e
+    dsimp only [g]
+    split_ifs
+    · exact hg₁.1 e
+    · exact mul_ne_zero hc_nz (hg₂.1 e)
+  · intro v
+    by_cases hvA : v ∈ A
+    · have hcons := hg₁.2 (some ⟨v, hvA⟩)
+      rw [← hcons]
+      unfold netFlow
+      refine Finset.sum_congr rfl fun e _ => ?_
+      have hh_iff : head e = v ↔ φA (head e) = some ⟨v, hvA⟩ := by
+        unfold φA
+        by_cases hh : head e ∈ A
+        · simp [hh]
+        · simp only [hh, dite_false, reduceCtorEq, iff_false]
+          intro heq; exact hh (heq ▸ hvA)
+      have ht_iff : tail e = v ↔ φA (tail e) = some ⟨v, hvA⟩ := by
+        unfold φA
+        by_cases ht : tail e ∈ A
+        · simp [ht]
+        · simp only [ht, dite_false, reduceCtorEq, iff_false]
+          intro heq; exact ht (heq ▸ hvA)
+      rw [if_congr hh_iff.symm rfl rfl, if_congr ht_iff.symm rfl rfl]
+      by_cases hh : head e = v <;> by_cases ht : tail e = v
+      · have hge : g e = g₁ e := by simp [g, ht ▸ hvA]
+        simp [hh, ht, hge]
+      · have hge : g e = g₁ e := by simp [g, hh ▸ hvA]
+        simp [hh, ht, hge]
+      · have hge : g e = g₁ e := by simp [g, ht ▸ hvA]
+        simp [hh, ht, hge]
+      · simp [hh, ht]
+    · have hcons := hg₂.2 (some ⟨v, hvA⟩)
+      have hmul0 : c * netFlow (fun e => φB (tail e)) (fun e => φB (head e)) g₂ (some ⟨v, hvA⟩) = 0 := by
+        rw [hcons, mul_zero]
+      rw [← netFlow_mul_left] at hmul0
+      rw [← hmul0]
+      unfold netFlow
+      refine Finset.sum_congr rfl fun e _ => ?_
+      have hh_iff : head e = v ↔ φB (head e) = some ⟨v, hvA⟩ := by
+        unfold φB
+        by_cases hh : head e ∉ A
+        · simp [hh]
+        · simp only [hh, dite_false, reduceCtorEq, iff_false]
+          intro heq; exact hh (heq ▸ hvA)
+      have ht_iff : tail e = v ↔ φB (tail e) = some ⟨v, hvA⟩ := by
+        unfold φB
+        by_cases ht : tail e ∉ A
+        · simp [ht]
+        · simp only [ht, dite_false, reduceCtorEq, iff_false]
+          intro heq; exact ht (heq ▸ hvA)
+      have hge_of_inc : (tail e = v ∨ head e = v) → g e = c * g₂ e := by
+        intro hinc
+        by_cases h0 : e = e₀
+        · subst e
+          have hmem : tail e₀ ∈ A ∨ head e₀ ∈ A := by
+            rcases he0_cross with ⟨h, _⟩ | ⟨_, h⟩
+            · exact Or.inl h
+            · exact Or.inr h
+          dsimp only [g]
+          rw [if_pos hmem, hc_e0]
+        · by_cases h1 : e = e₁
+          · subst e
+            dsimp only [g]
+            rw [if_pos (Or.inl ht1), hc_e1]
+          · have hiff := hother e h0 h1
+            have hnotA : ¬ (tail e ∈ A ∨ head e ∈ A) := by
+              rcases hinc with ht | hh
+              · have ht' : tail e ∉ A := ht ▸ hvA
+                exact fun h => ht' (h.elim id hiff.mpr)
+              · have hh' : head e ∉ A := hh ▸ hvA
+                exact fun h => hh' (h.elim hiff.mp id)
+            dsimp only [g]
+            rw [if_neg hnotA]
+      rw [if_congr hh_iff.symm rfl rfl, if_congr ht_iff.symm rfl rfl]
+      by_cases hh : head e = v <;> by_cases ht : tail e = v
+      · simp [hh, ht, hge_of_inc (Or.inl ht)]
+      · simp [hh, ht, hge_of_inc (Or.inr hh)]
+      · simp [hh, ht, hge_of_inc (Or.inl ht)]
+      · simp [hh, ht]
+
+-- Section 4: Induction on `|V| + |E|` for `|V| ≤ 9`
+
+private lemma card_subtype_ne {α : Type} [Fintype α] [DecidableEq α] (a : α) :
+    Fintype.card {x : α // x ≠ a} + 1 = Fintype.card α := by
+  have h1 : Fintype.card {x : α // ¬ x = a} = Fintype.card α - Fintype.card {x : α // x = a} :=
+    Fintype.card_subtype_compl (fun x : α => x = a)
+  have h2 : Fintype.card {x : α // x = a} = 1 := Fintype.card_unique
+  have hpos : 0 < Fintype.card α := Fintype.card_pos_iff.mpr ⟨a⟩
+  change Fintype.card {x : α // ¬ x = a} + 1 = Fintype.card α
+  omega
+
+-- Section 2: Deletion-contraction boundary flow identity and finite certificates for m = 5, 6, 7
+
+private def IsBoundaryFlow {m : ℕ} {V E : Type} [Fintype E] [DecidableEq V]
+    (t h : E → V) (sh : Fin m → V) (a : Fin m → ZMod 5) (g : E → ZMod 5) : Prop :=
+  (∀ e, g e ≠ 0) ∧
+  ∀ u : V, netFlow t h g u + (∑ i ∈ Finset.univ.filter (fun i : Fin m => sh i = u), a i) = 0
+
+private noncomputable def flowCount {m : ℕ} {V E : Type} [Fintype E] [DecidableEq V]
+    (t h : E → V) (sh : Fin m → V) (a : Fin m → ZMod 5) : ℤ :=
+  (Nat.card {g : E → ZMod 5 // IsBoundaryFlow t h sh a g} : ℤ)
+
+private def baseInd {m : ℕ} (r : Fin m → Fin m) (a : Fin m → ZMod 5) : ℤ :=
+  if ∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), a i) = 0 then 1 else 0
+
+private def canonMap {m : ℕ} {V : Type} [DecidableEq V] (sh : Fin m → V) (i : Fin m) : Fin m :=
+  (Finset.univ.filter (fun j : Fin m => sh j = sh i)).min' ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩
+
+private lemma canonMap_spec {m : ℕ} {V : Type} [DecidableEq V] (sh : Fin m → V) (i : Fin m) :
+    sh (canonMap sh i) = sh i :=
+  (Finset.mem_filter.mp
+    (Finset.min'_mem (Finset.univ.filter (fun j : Fin m => sh j = sh i))
+      ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩)).2
+
+private lemma canonMap_iff {m : ℕ} {V : Type} [DecidableEq V] (sh : Fin m → V) (i j : Fin m) :
+    canonMap sh i = canonMap sh j ↔ sh i = sh j := by
+  constructor
+  · intro heq
+    rw [← canonMap_spec sh i, heq, canonMap_spec sh j]
+  · intro heq
+    unfold canonMap
+    congr 1
+    ext x
+    simp [heq]
+
+private lemma canonMap_le {m : ℕ} {V : Type} [DecidableEq V] (sh : Fin m → V) (i : Fin m) :
+    canonMap sh i ≤ i :=
+  Finset.min'_le (Finset.univ.filter (fun j : Fin m => sh j = sh i)) i
+    (Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩)
+
+private lemma canonMap_idem {m : ℕ} {V : Type} [DecidableEq V] (sh : Fin m → V) (i : Fin m) :
+    canonMap sh (canonMap sh i) = canonMap sh i := by
+  rw [canonMap_iff]
+  exact canonMap_spec sh i
+
+private lemma baseInd_eq_of_iff {m : ℕ} {V : Type} [DecidableEq V]
+    (sh : Fin m → V) (r : Fin m → Fin m) (hiff : ∀ i j : Fin m, sh i = sh j ↔ r i = r j)
+    (a : Fin m → ZMod 5) :
+    (∀ u : V, (∑ i ∈ Finset.univ.filter (fun i : Fin m => sh i = u), a i) = 0) ↔
+    (∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), a i) = 0) := by
+  refine ⟨fun h k => ?_, fun h u => ?_⟩
+  · by_cases hex : ∃ j : Fin m, r j = k
+    · obtain ⟨j, rfl⟩ := hex
+      have hfil : Finset.univ.filter (fun i : Fin m => r i = r j) =
+          Finset.univ.filter (fun i : Fin m => sh i = sh j) := by
+        ext i; simp [hiff i j]
+      rw [hfil]
+      exact h (sh j)
+    · push Not at hex
+      have hfil : Finset.univ.filter (fun i : Fin m => r i = k) = ∅ := by
+        ext i; simp [hex i]
+      rw [hfil, Finset.sum_empty]
+  · by_cases hex : ∃ j : Fin m, sh j = u
+    · obtain ⟨j, rfl⟩ := hex
+      have hfil : Finset.univ.filter (fun i : Fin m => sh i = sh j) =
+          Finset.univ.filter (fun i : Fin m => r i = r j) := by
+        ext i; simp [hiff i j]
+      rw [hfil]
+      exact h (r j)
+    · push Not at hex
+      have hfil : Finset.univ.filter (fun i : Fin m => sh i = u) = ∅ := by
+        ext i; simp [hex i]
+      rw [hfil, Finset.sum_empty]
+
+private lemma flowCount_empty {m : ℕ} {V E : Type} [Fintype E] [DecidableEq V]
+    (hE : IsEmpty E) (t h : E → V) (sh : Fin m → V) (a : Fin m → ZMod 5) :
+    flowCount t h sh a = baseInd (canonMap sh) a := by
+  unfold flowCount baseInd
+  have hiff := baseInd_eq_of_iff sh (canonMap sh) (fun i j => (canonMap_iff sh i j).symm) a
+  by_cases hcond : ∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => canonMap sh i = k), a i) = 0
+  · rw [if_pos hcond]
+    have hcondV := hiff.mpr hcond
+    let g0 : E → ZMod 5 := fun e => hE.elim e
+    have huniq : Unique {g : E → ZMod 5 // IsBoundaryFlow t h sh a g} :=
+      { default := ⟨g0, fun e => hE.elim e, fun u => by
+          have hn : netFlow t h g0 u = 0 := by
+            unfold netFlow
+            exact Finset.sum_eq_zero fun e _ => hE.elim e
+          rw [hn, zero_add]
+          exact hcondV u⟩
+        uniq := fun ⟨g, _⟩ => Subtype.ext (funext fun e => hE.elim e) }
+    rw [Nat.card_unique]
+    rfl
+  · rw [if_neg hcond]
+    have hemp : IsEmpty {g : E → ZMod 5 // IsBoundaryFlow t h sh a g} :=
+      ⟨fun ⟨g, hg⟩ => hcond (hiff.mp fun u => by
+        have hn : netFlow t h g u = 0 := by
+          unfold netFlow
+          exact Finset.sum_eq_zero fun e _ => hE.elim e
+        have hu := hg.2 u
+        rw [hn, zero_add] at hu
+        exact hu)⟩
+    rw [Nat.card_eq_zero.mpr (Or.inl hemp)]
+    rfl
+
+private lemma zmod5_natCast_eq_zero_iff (n : ℕ) : (n : ZMod 5) = 0 ↔ n % 5 = 0 := by
+  rw [← ZMod.val_eq_zero, ZMod.val_natCast]
+
+private lemma natCard_zmod5_ne_zero : Nat.card {c : ZMod 5 // c ≠ 0} = 4 := by
+  rw [Nat.card_eq_fintype_card]
+  decide
+
+private lemma flowCount_loop {m : ℕ} {V E : Type} [Fintype E] [DecidableEq V] [DecidableEq E]
+    (t h : E → V) (sh : Fin m → V) (a : Fin m → ZMod 5) (e₀ : E) (hloop : t e₀ = h e₀) :
+    flowCount t h sh a =
+      4 * flowCount (fun e : {e : E // e ≠ e₀} => t e.1)
+        (fun e : {e : E // e ≠ e₀} => h e.1) sh a := by
+  unfold flowCount
+  let E' := {e : E // e ≠ e₀}
+  let t' : E' → V := fun e => t e.1
+  let h' : E' → V := fun e => h e.1
+  have hnet : ∀ (g : E → ZMod 5) (u : V),
+      netFlow t h g u = netFlow t' h' (fun e => g e.1) u := by
+    intro g u
+    unfold netFlow
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ e₀)]
+    have hl : ((if h e₀ = u then g e₀ else 0) - (if t e₀ = u then g e₀ else 0)) = 0 := by
+      rw [hloop, sub_self]
+    rw [hl, zero_add, ← Finset.sum_coe_sort (Finset.univ.erase e₀)]
+    let eSub : E' ≃ (Finset.univ.erase e₀ : Finset E) :=
+      { toFun := fun x => ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩⟩
+        invFun := fun x => ⟨x.1, (Finset.mem_erase.mp x.2).1⟩
+        left_inv := fun _ => rfl
+        right_inv := fun _ => rfl }
+    exact (Fintype.sum_equiv eSub _ _ (fun _ => rfl)).symm
+  let eqv : {g : E → ZMod 5 // IsBoundaryFlow t h sh a g} ≃
+      {c : ZMod 5 // c ≠ 0} × {g' : E' → ZMod 5 // IsBoundaryFlow t' h' sh a g'} :=
+    { toFun := fun ⟨g, hg⟩ =>
+        (⟨g e₀, hg.1 e₀⟩, ⟨fun e => g e.1, fun e => hg.1 e.1, fun u => by
+          rw [← hnet g u]; exact hg.2 u⟩)
+      invFun := fun ⟨⟨c, hc⟩, ⟨g', hg'⟩⟩ =>
+        ⟨fun e => if he : e = e₀ then c else g' ⟨e, he⟩,
+         fun e => by dsimp only; split_ifs with he; exact hc; exact hg'.1 ⟨e, he⟩,
+         fun u => by
+          rw [hnet]
+          have hfun : (fun e : E' => if he : e.1 = e₀ then c else g' ⟨e.1, he⟩) = g' := by
+            funext e; simp [e.2]
+          rw [hfun]
+          exact hg'.2 u⟩
+      left_inv := fun ⟨g, _⟩ => by
+        apply Subtype.ext
+        funext e
+        by_cases he : e = e₀
+        · subst he; simp
+        · simp [he]
+      right_inv := fun ⟨⟨c, _⟩, ⟨g', _⟩⟩ => by
+        refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
+        · simp
+        · funext e; simp [e.2] }
+  have hcard : Nat.card {g : E → ZMod 5 // IsBoundaryFlow t h sh a g} =
+      4 * Nat.card {g' : E' → ZMod 5 // IsBoundaryFlow t' h' sh a g'} := by
+    rw [Nat.card_congr eqv, Nat.card_prod, natCard_zmod5_ne_zero]
+  rw [hcard]
+  push_cast
+  rfl
+
+private lemma flowCount_nonloop {m : ℕ} {V E : Type} [Fintype E] [DecidableEq V] [DecidableEq E]
+    (t h : E → V) (sh : Fin m → V) (a : Fin m → ZMod 5) (e₀ : E) (hne : t e₀ ≠ h e₀) :
+    let E' := {e : E // e ≠ e₀}
+    let V' := {v : V // v ≠ h e₀}
+    let φ : V → V' := fun v => if hv : v = h e₀ then ⟨t e₀, hne⟩ else ⟨v, hv⟩
+    flowCount t h sh a =
+      flowCount (fun e : E' => φ (t e.1)) (fun e : E' => φ (h e.1)) (fun i => φ (sh i)) a -
+      flowCount (fun e : E' => t e.1) (fun e : E' => h e.1) sh a := by
+  dsimp only
+  unfold flowCount
+  let E' := {e : E // e ≠ e₀}
+  let V' := {v : V // v ≠ h e₀}
+  let φ : V → V' := fun v => if hv : v = h e₀ then ⟨t e₀, hne⟩ else ⟨v, hv⟩
+  let t' : E' → V := fun e => t e.1
+  let h' : E' → V := fun e => h e.1
+  let tc : E' → V' := fun e => φ (t e.1)
+  let hc : E' → V' := fun e => φ (h e.1)
+  let shc : Fin m → V' := fun i => φ (sh i)
+  let v₀ : V' := ⟨t e₀, hne⟩
+  have hφ_eq_v₀ : ∀ v : V, φ v = v₀ ↔ v = t e₀ ∨ v = h e₀ := by
+    intro v
+    dsimp only [φ, v₀]
+    by_cases hv : v = h e₀
+    · rw [dif_pos hv]; simp [hv]
+    · rw [dif_neg hv]
+      exact ⟨fun h => Or.inl (congrArg Subtype.val h),
+        fun h => Subtype.ext (h.resolve_right hv)⟩
+  have hφ_eq_other : ∀ (u : V') (hu : u ≠ v₀) (v : V), φ v = u ↔ v = u.1 := by
+    intro u hu v
+    dsimp only [φ]
+    by_cases hv : v = h e₀
+    · rw [dif_pos hv]
+      constructor
+      · intro heq; exact absurd heq.symm hu
+      · intro heq; exact absurd (heq.symm.trans hv) u.2
+    · rw [dif_neg hv, Subtype.ext_iff]
+  have hnet_v₀ : ∀ g' : E' → ZMod 5,
+      netFlow tc hc g' v₀ = netFlow t' h' g' (t e₀) + netFlow t' h' g' (h e₀) := by
+    intro g'
+    unfold netFlow
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun e _ => ?_
+    dsimp only [tc, hc, t', h']
+    have h1 : (if φ (h e.1) = v₀ then g' e else 0) =
+        (if h e.1 = t e₀ then g' e else 0) + (if h e.1 = h e₀ then g' e else 0) := by
+      by_cases ha : h e.1 = t e₀ <;> by_cases hb : h e.1 = h e₀
+      · exact absurd (ha.symm.trans hb) hne
+      · simp [hφ_eq_v₀, ha, hne]
+      · simp [hφ_eq_v₀, hb, hne.symm]
+      · simp [hφ_eq_v₀, ha, hb]
+    have h2 : (if φ (t e.1) = v₀ then g' e else 0) =
+        (if t e.1 = t e₀ then g' e else 0) + (if t e.1 = h e₀ then g' e else 0) := by
+      by_cases ha : t e.1 = t e₀ <;> by_cases hb : t e.1 = h e₀
+      · exact absurd (ha.symm.trans hb) hne
+      · simp [hφ_eq_v₀, ha, hne]
+      · simp [hφ_eq_v₀, hb, hne.symm]
+      · simp [hφ_eq_v₀, ha, hb]
+    rw [h1, h2]
+    ring
+  have hsh_v₀ :
+      (∑ i ∈ Finset.univ.filter (fun i : Fin m => shc i = v₀), a i) =
+      (∑ i ∈ Finset.univ.filter (fun i : Fin m => sh i = t e₀), a i) +
+      (∑ i ∈ Finset.univ.filter (fun i : Fin m => sh i = h e₀), a i) := by
+    simp only [Finset.sum_filter, shc]
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases ha : sh i = t e₀ <;> by_cases hb : sh i = h e₀
+    · exact absurd (ha.symm.trans hb) hne
+    · simp [hφ_eq_v₀, ha, hne]
+    · simp [hφ_eq_v₀, hb, hne.symm]
+    · simp [hφ_eq_v₀, ha, hb]
+  have hnet_other : ∀ (g' : E' → ZMod 5) (u : V'), u ≠ v₀ →
+      netFlow tc hc g' u = netFlow t' h' g' u.1 := by
+    intro g' u hu
+    unfold netFlow
+    refine Finset.sum_congr rfl fun e _ => ?_
+    dsimp only [tc, hc, t', h']
+    simp only [hφ_eq_other u hu]
+  have hsh_other : ∀ (u : V'), u ≠ v₀ →
+      (∑ i ∈ Finset.univ.filter (fun i : Fin m => shc i = u), a i) =
+      (∑ i ∈ Finset.univ.filter (fun i : Fin m => sh i = u.1), a i) := by
+    intro u hu
+    simp only [Finset.sum_filter, shc, hφ_eq_other u hu]
+  have hnet_ext : ∀ (g : E → ZMod 5) (u : V),
+      netFlow t h g u =
+        ((if h e₀ = u then g e₀ else 0) - (if t e₀ = u then g e₀ else 0)) +
+        netFlow t' h' (fun e => g e.1) u := by
+    intro g u
+    unfold netFlow
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ e₀)]
+    congr 1
+    rw [← Finset.sum_coe_sort (Finset.univ.erase e₀)]
+    let eSub : E' ≃ (Finset.univ.erase e₀ : Finset E) :=
+      { toFun := fun x => ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩⟩
+        invFun := fun x => ⟨x.1, (Finset.mem_erase.mp x.2).1⟩
+        left_inv := fun _ => rfl
+        right_inv := fun _ => rfl }
+    exact (Fintype.sum_equiv eSub _ _ (fun _ => rfl)).symm
+  let excess : (E' → ZMod 5) → ZMod 5 := fun g' =>
+    netFlow t' h' g' (t e₀) + ∑ i ∈ Finset.univ.filter (fun i : Fin m => sh i = t e₀), a i
+  let eqv : {g' : E' → ZMod 5 // IsBoundaryFlow tc hc shc a g'} ≃
+      {g : E → ZMod 5 // IsBoundaryFlow t h sh a g} ⊕
+      {g' : E' → ZMod 5 // IsBoundaryFlow t' h' sh a g'} :=
+    { toFun := fun ⟨g', hg'⟩ =>
+        if hv : excess g' = 0 then
+          Sum.inr ⟨g', hg'.1, fun u => by
+            by_cases hut : u = t e₀
+            · subst hut; exact hv
+            · by_cases huh : u = h e₀
+              · subst huh
+                have h0 := hg'.2 v₀
+                rw [hnet_v₀, hsh_v₀] at h0
+                dsimp only [excess] at hv
+                linear_combination h0 - hv
+              · let u' : V' := ⟨u, huh⟩
+                have hu' : u' ≠ v₀ := fun heq => hut (congrArg Subtype.val heq)
+                have h0 := hg'.2 u'
+                rw [hnet_other g' u' hu', hsh_other u' hu'] at h0
+                exact h0⟩
+        else
+          Sum.inl ⟨fun e => if he : e = e₀ then excess g' else g' ⟨e, he⟩,
+            fun e => by dsimp only; split_ifs with he; exact hv; exact hg'.1 ⟨e, he⟩,
+            fun u => by
+              rw [hnet_ext]
+              have hfun : (fun e : E' => if he : e.1 = e₀ then excess g' else g' ⟨e.1, he⟩) = g' := by
+                funext e; simp [e.2]
+              rw [hfun]
+              have he0val : (if he : e₀ = e₀ then excess g' else g' ⟨e₀, he⟩) = excess g' := dif_pos rfl
+              rw [he0val]
+              by_cases hut : u = t e₀
+              · subst hut
+                rw [if_neg hne.symm, if_pos rfl]
+                dsimp only [excess]
+                ring
+              · by_cases huh : u = h e₀
+                · subst huh
+                  rw [if_pos rfl, if_neg hne]
+                  have h0 := hg'.2 v₀
+                  rw [hnet_v₀, hsh_v₀] at h0
+                  dsimp only [excess]
+                  linear_combination h0
+                · rw [if_neg (Ne.symm huh), if_neg (Ne.symm hut)]
+                  let u' : V' := ⟨u, huh⟩
+                  have hu' : u' ≠ v₀ := fun heq => hut (congrArg Subtype.val heq)
+                  have h0 := hg'.2 u'
+                  rw [hnet_other g' u' hu', hsh_other u' hu'] at h0
+                  linear_combination h0⟩
+      invFun := fun s =>
+        match s with
+        | Sum.inl ⟨g, hg⟩ =>
+            ⟨fun e => g e.1, fun e => hg.1 e.1, fun u => by
+              by_cases hu : u = v₀
+              · subst hu
+                rw [hnet_v₀, hsh_v₀]
+                have ht0 := hg.2 (t e₀)
+                have hh0 := hg.2 (h e₀)
+                rw [hnet_ext] at ht0 hh0
+                rw [if_neg hne.symm, if_pos rfl] at ht0
+                rw [if_pos rfl, if_neg hne] at hh0
+                linear_combination ht0 + hh0
+              · rw [hnet_other _ u hu, hsh_other u hu]
+                have hu0 := hg.2 u.1
+                rw [hnet_ext] at hu0
+                have hut : t e₀ ≠ u.1 := fun heq => hu (Subtype.ext heq.symm)
+                have huh : h e₀ ≠ u.1 := u.2.symm
+                rw [if_neg huh, if_neg hut] at hu0
+                linear_combination hu0⟩
+        | Sum.inr ⟨g', hg'⟩ =>
+            ⟨g', hg'.1, fun u => by
+              by_cases hu : u = v₀
+              · subst hu
+                rw [hnet_v₀, hsh_v₀]
+                linear_combination hg'.2 (t e₀) + hg'.2 (h e₀)
+              · rw [hnet_other _ u hu, hsh_other u hu]
+                exact hg'.2 u.1⟩
+      left_inv := fun ⟨g', hg'⟩ => by
+        dsimp only
+        by_cases hv : excess g' = 0
+        · rw [dif_pos hv]
+        · rw [dif_neg hv]
+          apply Subtype.ext; funext e; simp [e.2]
+      right_inv := fun s => by
+        rcases s with ⟨g, hg⟩ | ⟨g', hg'⟩
+        · dsimp only
+          have hex_eq : excess (fun e : E' => g e.1) = g e₀ := by
+            have ht0 := hg.2 (t e₀)
+            rw [hnet_ext, if_neg hne.symm, if_pos rfl] at ht0
+            dsimp only [excess]
+            linear_combination ht0
+          rw [dif_neg (hex_eq ▸ hg.1 e₀)]
+          congr 1
+          apply Subtype.ext
+          funext e
+          by_cases he : e = e₀
+          · subst he; simp [hex_eq]
+          · simp [he]
+        · dsimp only
+          have hex_eq : excess g' = 0 := hg'.2 (t e₀)
+          rw [dif_pos hex_eq] }
+  have hcard : Nat.card {g' : E' → ZMod 5 // IsBoundaryFlow tc hc shc a g'} =
+      Nat.card {g : E → ZMod 5 // IsBoundaryFlow t h sh a g} +
+      Nat.card {g' : E' → ZMod 5 // IsBoundaryFlow t' h' sh a g'} := by
+    rw [Nat.card_congr eqv, Nat.card_sum]
+  have hcardZ : (Nat.card {g' : E' → ZMod 5 // IsBoundaryFlow tc hc shc a g'} : ℤ) =
+      (Nat.card {g : E → ZMod 5 // IsBoundaryFlow t h sh a g} : ℤ) +
+      (Nat.card {g' : E' → ZMod 5 // IsBoundaryFlow t' h' sh a g'} : ℤ) := by
+    exact_mod_cast hcard
+  linarith
+
+private def ZVal : ℕ → ℤ
+  | 0 => 1
+  | n + 1 => 4 ^ n - ZVal n
+
+private lemma card_units_zmod5 : Fintype.card (Units (ZMod 5)) = 4 := by
+  decide
+
+private lemma zeroSumCount_eq (n : ℕ) :
+    (Fintype.card {b : Fin n → Units (ZMod 5) // ∑ i, (b i : ZMod 5) = 0} : ℤ) = ZVal n := by
+  induction n with
+  | zero =>
+    have huniq : Unique {b : Fin 0 → Units (ZMod 5) // ∑ i, (b i : ZMod 5) = 0} :=
+      { default := ⟨Fin.elim0, by simp⟩
+        uniq := fun ⟨b, _⟩ => Subtype.ext (funext fun i => i.elim0) }
+    simp [ZVal, Fintype.card_unique]
+  | succ n ih =>
+    let eqv : (Fin n → Units (ZMod 5)) ≃
+        {b : Fin n → Units (ZMod 5) // ∑ i, (b i : ZMod 5) = 0} ⊕
+        {b : Fin (n + 1) → Units (ZMod 5) // ∑ i, (b i : ZMod 5) = 0} :=
+      { toFun := fun b =>
+          if hs : ∑ i : Fin n, (b i : ZMod 5) = 0 then
+            Sum.inl ⟨b, hs⟩
+          else
+            Sum.inr ⟨Fin.snoc b (Units.mk0 (-(∑ i : Fin n, (b i : ZMod 5))) (neg_ne_zero.mpr hs)), by
+              rw [Fin.sum_univ_castSucc]
+              simp [Fin.snoc_castSucc, Fin.snoc_last]⟩
+        invFun := fun s =>
+          match s with
+          | Sum.inl ⟨b, _⟩ => b
+          | Sum.inr ⟨b', _⟩ => Fin.init b'
+        left_inv := fun b => by
+          dsimp only
+          split_ifs with hs
+          · rfl
+          · funext i; simp [Fin.init, Fin.snoc_castSucc]
+        right_inv := fun s => by
+          rcases s with ⟨b, hb⟩ | ⟨b', hb'⟩
+          · dsimp only; rw [dif_pos hb]
+          · dsimp only
+            have hsum_ne : ∑ i : Fin n, ((Fin.init b' i : Units (ZMod 5)) : ZMod 5) ≠ 0 := by
+              intro h0
+              rw [Fin.sum_univ_castSucc] at hb'
+              have hcast : ∀ i : Fin n, b' i.castSucc = Fin.init b' i := fun _ => rfl
+              simp_rw [hcast] at hb'
+              rw [h0, zero_add] at hb'
+              exact (b' (Fin.last n)).ne_zero hb'
+            rw [dif_neg hsum_ne]
+            congr 1
+            apply Subtype.ext
+            funext i
+            refine Fin.lastCases ?_ ?_ i
+            · simp only [Fin.snoc_last]
+              apply Units.ext
+              simp only [Units.val_mk0]
+              rw [Fin.sum_univ_castSucc] at hb'
+              have hcast : ∀ j : Fin n, b' j.castSucc = Fin.init b' j := fun _ => rfl
+              simp_rw [hcast] at hb'
+              linear_combination -hb'
+            · intro j
+              simp [Fin.snoc_castSucc, Fin.init] }
+    have hcard : Fintype.card (Fin n → Units (ZMod 5)) =
+        Fintype.card {b : Fin n → Units (ZMod 5) // ∑ i, (b i : ZMod 5) = 0} +
+        Fintype.card {b : Fin (n + 1) → Units (ZMod 5) // ∑ i, (b i : ZMod 5) = 0} := by
+      rw [Fintype.card_congr eqv, Fintype.card_sum]
+    have hpow : (Fintype.card (Fin n → Units (ZMod 5)) : ℤ) = 4 ^ n := by
+      rw [Fintype.card_fun, card_units_zmod5, Fintype.card_fin]
+      norm_cast
+    have hcardZ : (Fintype.card (Fin n → Units (ZMod 5)) : ℤ) =
+        (Fintype.card {b : Fin n → Units (ZMod 5) // ∑ i, (b i : ZMod 5) = 0} : ℤ) +
+        (Fintype.card {b : Fin (n + 1) → Units (ZMod 5) // ∑ i, (b i : ZMod 5) = 0} : ℤ) := by
+      exact_mod_cast hcard
+    simp only [ZVal]
+    linarith
+
+private lemma sum_base_eq_prod_Z {m : ℕ} (r : Fin m → Fin m) :
+    (∑ a : Fin m → Units (ZMod 5), baseInd r (fun i => (a i : ZMod 5))) =
+    ∏ k : Fin m, ZVal (Finset.univ.filter (fun i : Fin m => r i = k)).card := by
+  classical
+  unfold baseInd
+  have h1 : (∑ a : Fin m → Units (ZMod 5),
+      if ∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), (a i : ZMod 5)) = 0
+      then (1 : ℤ) else 0) =
+      (Fintype.card {a : Fin m → Units (ZMod 5) //
+        ∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), (a i : ZMod 5)) = 0} : ℤ) := by
+    rw [Finset.sum_boole]
+    simp [Fintype.card_subtype]
+  rw [h1]
+  let fiber := fun k : Fin m => {i : Fin m // r i = k}
+  let eqv1 : {a : Fin m → Units (ZMod 5) //
+        ∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), (a i : ZMod 5)) = 0} ≃
+      (∀ k : Fin m, {b : fiber k → Units (ZMod 5) // ∑ i : fiber k, (b i : ZMod 5) = 0}) :=
+    { toFun := fun ⟨a, ha⟩ k => ⟨fun i => a i.1, by
+        have hk := ha k
+        rw [← Finset.sum_coe_sort (Finset.univ.filter (fun i : Fin m => r i = k))] at hk
+        let eF : fiber k ≃ (Finset.univ.filter (fun i : Fin m => r i = k) : Finset (Fin m)) :=
+          { toFun := fun x => ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+            invFun := fun x => ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
+            left_inv := fun _ => rfl
+            right_inv := fun _ => rfl }
+        exact (Fintype.sum_equiv eF (fun x : fiber k => (a x.1 : ZMod 5))
+          (fun x : (Finset.univ.filter (fun i : Fin m => r i = k) : Finset (Fin m)) => (a x.1 : ZMod 5))
+          (fun _ => rfl)).trans hk⟩
+      invFun := fun f => ⟨fun i => (f (r i)).1 ⟨i, rfl⟩, fun k => by
+        have hk := (f k).2
+        rw [← Finset.sum_coe_sort (Finset.univ.filter (fun i : Fin m => r i = k))]
+        let eF : fiber k ≃ (Finset.univ.filter (fun i : Fin m => r i = k) : Finset (Fin m)) :=
+          { toFun := fun x => ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+            invFun := fun x => ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
+            left_inv := fun _ => rfl
+            right_inv := fun _ => rfl }
+        have hsum : (∑ x : fiber k, ((f k).1 x : ZMod 5)) =
+            ∑ y : (Finset.univ.filter (fun i : Fin m => r i = k) : Finset (Fin m)),
+              (((f (r y.1)).1 ⟨y.1, rfl⟩ : Units (ZMod 5)) : ZMod 5) :=
+          Fintype.sum_equiv eF _ _ (fun x => by
+            cases x with | mk xi hx =>
+            dsimp only [eF]
+            subst hx
+            rfl)
+        exact hsum.symm.trans hk⟩
+      left_inv := fun ⟨a, _⟩ => by apply Subtype.ext; funext i; rfl
+      right_inv := fun f => by
+        funext k
+        apply Subtype.ext
+        funext ⟨i, hi⟩
+        subst hi
+        rfl }
+  rw [Fintype.card_congr eqv1, Fintype.card_pi]
+  push_cast
+  refine Finset.prod_congr rfl fun k _ => ?_
+  let n := (Finset.univ.filter (fun i : Fin m => r i = k)).card
+  have hcard_fib : Fintype.card (fiber k) = n := by
+    simp [fiber, n, Fintype.card_subtype]
+  let eFin : fiber k ≃ Fin n := (Fintype.equivFin (fiber k)).trans (finCongr hcard_fib)
+  let eqv2 : {b : fiber k → Units (ZMod 5) // ∑ i : fiber k, (b i : ZMod 5) = 0} ≃
+      {b : Fin n → Units (ZMod 5) // ∑ i : Fin n, (b i : ZMod 5) = 0} :=
+    { toFun := fun ⟨b, hb⟩ => ⟨b ∘ eFin.symm, by
+        have hsum := Fintype.sum_equiv eFin (fun x : fiber k => (b x : ZMod 5))
+          (fun y : Fin n => ((b (eFin.symm y) : Units (ZMod 5)) : ZMod 5))
+          (fun x => by simp)
+        exact hsum.symm.trans hb⟩
+      invFun := fun ⟨b, hb⟩ => ⟨b ∘ eFin, by
+        have hsum := Fintype.sum_equiv eFin (fun x : fiber k => ((b (eFin x) : Units (ZMod 5)) : ZMod 5))
+          (fun y : Fin n => (b y : ZMod 5)) (fun _ => rfl)
+        exact hsum.trans hb⟩
+      left_inv := fun ⟨b, _⟩ => by apply Subtype.ext; funext x; simp
+      right_inv := fun ⟨b, _⟩ => by apply Subtype.ext; funext x; simp }
+  rw [Fintype.card_congr eqv2]
+  exact zeroSumCount_eq n
+
+-- Dihedral group action on `Fin m`
+
+private def dihedralFun (m : ℕ) (hm : 0 < m) (rev : Bool) (shift : Fin m) (i : Fin m) : Fin m :=
+  if rev then ⟨(shift.val + (m - 1 - i.val)) % m, Nat.mod_lt _ hm⟩
+  else ⟨(i.val + shift.val) % m, Nat.mod_lt _ hm⟩
+
+private lemma mod_eq_of_add_mod_eq {m x y a : ℕ} (hx : x < m) (hy : y < m) (ha : a < m)
+    (h : (x + a) % m = (y + a) % m) : x = y := by
+  by_cases hxa : x + a < m <;> by_cases hya : y + a < m
+  · rw [Nat.mod_eq_of_lt hxa, Nat.mod_eq_of_lt hya] at h; omega
+  · rw [Nat.mod_eq_of_lt hxa, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at h; omega
+  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt hya] at h; omega
+  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega),
+      Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at h; omega
+
+private lemma dihedralFun_true_invol (m : ℕ) (hm : 0 < m) (shift i : Fin m) :
+    dihedralFun m hm true shift (dihedralFun m hm true shift i) = i := by
+  ext
+  simp only [dihedralFun, if_true]
+  have hi := i.isLt
+  set a := (shift.val + (m - 1 - i.val)) % m
+  have ha : a < m := Nat.mod_lt _ hm
+  refine mod_eq_of_add_mod_eq (Nat.mod_lt _ hm) hi ha ?_
+  have h1 : ((shift.val + (m - 1 - a)) % m + a) % m = (shift.val + (m - 1)) % m := by
+    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+    congr 1; omega
+  have h2 : (i.val + a) % m = (shift.val + (m - 1)) % m := by
+    rw [Nat.add_mod, show a % m = (shift.val + (m - 1 - i.val)) % m from Nat.mod_mod _ _,
+      ← Nat.add_mod]
+    congr 1; omega
+  exact h1.trans h2.symm
+
+private lemma dihedralFun_false_inv (m : ℕ) (hm : 0 < m) (shift i : Fin m) :
+    dihedralFun m hm false ⟨(m - shift.val) % m, Nat.mod_lt _ hm⟩
+      (dihedralFun m hm false shift i) = i := by
+  ext
+  simp only [dihedralFun, Bool.false_eq_true, ↓reduceIte]
+  have hi := i.isLt
+  have hs := shift.isLt
+  rw [Nat.add_mod, Nat.mod_mod, Nat.mod_mod, ← Nat.add_mod]
+  have h1 : i.val + shift.val + (m - shift.val) = i.val + m := by omega
+  rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hi]
+
+private def dihedralEquiv (m : ℕ) (hm : 0 < m) (rev : Bool) (shift : Fin m) : Fin m ≃ Fin m :=
+  if hrev : rev then
+    { toFun := dihedralFun m hm true shift
+      invFun := dihedralFun m hm true shift
+      left_inv := dihedralFun_true_invol m hm shift
+      right_inv := dihedralFun_true_invol m hm shift }
+  else
+    { toFun := dihedralFun m hm false shift
+      invFun := dihedralFun m hm false ⟨(m - shift.val) % m, Nat.mod_lt _ hm⟩
+      left_inv := dihedralFun_false_inv m hm shift
+      right_inv := fun i => by
+        ext
+        simp only [dihedralFun, Bool.false_eq_true, ↓reduceIte]
+        have hi := i.isLt
+        have hs := shift.isLt
+        rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+        by_cases hs0 : shift.val = 0
+        · simp [hs0, Nat.mod_eq_of_lt hi]
+        · have hms : (m - shift.val) % m = m - shift.val := Nat.mod_eq_of_lt (by omega)
+          rw [hms]
+          have h1 : i.val + (m - shift.val) + shift.val = i.val + m := by omega
+          rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hi] }
+
+private lemma dihedralEquiv_apply (m : ℕ) (hm : 0 < m) (rev : Bool) (shift i : Fin m) :
+    dihedralEquiv m hm rev shift i = dihedralFun m hm rev shift i := by
+  cases rev <;> rfl
+
+private lemma dihedralFun_comp (m : ℕ) (hm : 0 < m) (r₁ r₂ : Bool) (s₁ s₂ i : Fin m) :
+    dihedralFun m hm r₁ s₁ (dihedralFun m hm r₂ s₂ i) =
+    dihedralFun m hm (xor r₁ r₂)
+      ⟨(s₁.val + (if r₁ then m - s₂.val else s₂.val)) % m, Nat.mod_lt _ hm⟩ i := by
+  ext
+  have hi := i.isLt
+  have hs1 := s₁.isLt
+  have hs2 := s₂.isLt
+  cases r₁ <;> cases r₂
+  · simp only [dihedralFun, Bool.false_eq_true, ↓reduceIte, Bool.xor_false]
+    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+    rw [Nat.add_mod i.val ((s₁.val + s₂.val) % m), Nat.mod_mod, ← Nat.add_mod]
+    congr 1; omega
+  · simp only [dihedralFun, Bool.false_eq_true, ↓reduceIte, Bool.false_xor]
+    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+    rw [Nat.add_mod ((s₁.val + s₂.val) % m), Nat.mod_mod, ← Nat.add_mod]
+    congr 1; omega
+  · simp only [dihedralFun, Bool.false_eq_true, ↓reduceIte, Bool.true_xor]
+    set a := (i.val + s₂.val) % m
+    have ha : a < m := Nat.mod_lt _ hm
+    refine mod_eq_of_add_mod_eq (Nat.mod_lt _ hm) (Nat.mod_lt _ hm) ha ?_
+    have h1 : ((s₁.val + (m - 1 - a)) % m + a) % m = (s₁.val + (m - 1)) % m := by
+      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+      congr 1; omega
+    have h2 : (((s₁.val + (m - s₂.val)) % m + (m - 1 - i.val)) % m + a) % m =
+        (s₁.val + (m - 1)) % m := by
+      rw [Nat.add_mod, Nat.mod_mod, show a % m = (i.val + s₂.val) % m from Nat.mod_mod _ _,
+        ← Nat.add_mod]
+      rw [Nat.add_mod ((s₁.val + (m - s₂.val)) % m + (m - 1 - i.val)),
+        Nat.add_mod ((s₁.val + (m - s₂.val)) % m) (m - 1 - i.val),
+        Nat.mod_mod, ← Nat.add_mod (s₁.val + (m - s₂.val)) (m - 1 - i.val),
+        ← Nat.add_mod]
+      have h4 : s₁.val + (m - s₂.val) + (m - 1 - i.val) + (i.val + s₂.val) =
+          s₁.val + (m - 1) + m := by omega
+      rw [h4, Nat.add_mod_right]
+    exact h1.trans h2.symm
+  · simp only [dihedralFun, Bool.false_eq_true, ↓reduceIte, Bool.xor_self]
+    set a := (s₂.val + (m - 1 - i.val)) % m
+    have ha : a < m := Nat.mod_lt _ hm
+    refine mod_eq_of_add_mod_eq (Nat.mod_lt _ hm) (Nat.mod_lt _ hm) ha ?_
+    have h1 : ((s₁.val + (m - 1 - a)) % m + a) % m = (s₁.val + (m - 1)) % m := by
+      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+      congr 1; omega
+    have h2 : ((i.val + (s₁.val + (m - s₂.val)) % m) % m + a) % m =
+        (s₁.val + (m - 1)) % m := by
+      rw [Nat.add_mod, Nat.mod_mod, show a % m = (s₂.val + (m - 1 - i.val)) % m from Nat.mod_mod _ _,
+        ← Nat.add_mod]
+      rw [Nat.add_mod (i.val + (s₁.val + (m - s₂.val)) % m),
+        Nat.add_mod i.val ((s₁.val + (m - s₂.val)) % m),
+        Nat.mod_mod, ← Nat.add_mod i.val (s₁.val + (m - s₂.val)),
+        ← Nat.add_mod]
+      have h4 : i.val + (s₁.val + (m - s₂.val)) + (s₂.val + (m - 1 - i.val)) =
+          s₁.val + (m - 1) + m := by omega
+      rw [h4, Nat.add_mod_right]
+    exact h1.trans h2.symm
+
+private lemma sum_dihedral_comp (m : ℕ) (hm : 0 < m) (r₀ : Bool) (s₀ : Fin m)
+    (F : (Fin m → Fin m) → ℤ) :
+    (∑ rev : Bool, ∑ shift : Fin m, F (fun i => dihedralFun m hm rev shift (dihedralFun m hm r₀ s₀ i))) =
+    (∑ rev : Bool, ∑ shift : Fin m, F (dihedralFun m hm rev shift)) := by
+  let shiftAdd : ℕ → Fin m ≃ Fin m := fun c =>
+    { toFun := fun s => ⟨(s.val + c) % m, Nat.mod_lt _ hm⟩
+      invFun := fun s => ⟨(s.val + (m - c % m)) % m, Nat.mod_lt _ hm⟩
+      left_inv := fun s => by
+        ext
+        dsimp only
+        have hs := s.isLt
+        have hc : c % m < m := Nat.mod_lt _ hm
+        rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+        have h1 : (s.val + c + (m - c % m)) % m = (s.val + c % m + (m - c % m)) % m := by
+          rw [Nat.add_mod (s.val + c), Nat.add_mod s.val c, Nat.add_mod (s.val + c % m),
+            Nat.add_mod s.val (c % m), Nat.mod_mod]
+        rw [h1]
+        have h2 : s.val + c % m + (m - c % m) = s.val + m := by omega
+        rw [h2, Nat.add_mod_right, Nat.mod_eq_of_lt hs]
+      right_inv := fun s => by
+        ext
+        dsimp only
+        have hs := s.isLt
+        have hc : c % m < m := Nat.mod_lt _ hm
+        rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+        have h1 : (s.val + (m - c % m) + c) % m = (s.val + (m - c % m) + c % m) % m := by
+          rw [Nat.add_mod (s.val + (m - c % m)) c, Nat.add_mod (s.val + (m - c % m)) (c % m), Nat.mod_mod]
+        rw [h1]
+        have h2 : s.val + (m - c % m) + c % m = s.val + m := by omega
+        rw [h2, Nat.add_mod_right, Nat.mod_eq_of_lt hs] }
+  have hstep : ∀ r : Bool,
+      (∑ shift : Fin m, F (fun i => dihedralFun m hm r shift (dihedralFun m hm r₀ s₀ i))) =
+      ∑ shift : Fin m, F (dihedralFun m hm (xor r r₀) shift) := by
+    intro r
+    have heq : ∀ shift : Fin m,
+        (fun i => dihedralFun m hm r shift (dihedralFun m hm r₀ s₀ i)) =
+        dihedralFun m hm (xor r r₀) (shiftAdd (if r then m - s₀.val else s₀.val) shift) := by
+      intro shift; funext i; exact dihedralFun_comp m hm r r₀ shift s₀ i
+    simp_rw [heq]
+    exact Fintype.sum_equiv (shiftAdd (if r then m - s₀.val else s₀.val)) _ _ (fun _ => rfl)
+  simp_rw [hstep]
+  cases r₀
+  · simp
+  · rw [Fintype.sum_bool, Fintype.sum_bool, add_comm]
+    simp
+
+-- Certificate functionals and deletion-contraction theorem
+
+private def certLHS (m : ℕ) (hm : 0 < m) (cert : List (List ℕ × ℤ))
+    (Φ : (Fin m → ZMod 5) → ℤ) : ℤ :=
+  (cert.map fun p => p.2 *
+    ∑ rev : Bool, ∑ shift : Fin m, ∑ c : Units (ZMod 5),
+      Φ (fun i => (c : ZMod 5) * ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5))).sum
+
+private def certRHS (m : ℕ) (D : ℤ) (Φ : (Fin m → ZMod 5) → ℤ) : ℤ :=
+  D * ∑ a : Fin m → Units (ZMod 5), Φ (fun i => (a i : ZMod 5))
+
+private lemma certLHS_mul (m : ℕ) (hm : 0 < m) (cert : List (List ℕ × ℤ))
+    (k : ℤ) (Φ : (Fin m → ZMod 5) → ℤ) :
+    certLHS m hm cert (fun a => k * Φ a) = k * certLHS m hm cert Φ := by
+  unfold certLHS
+  induction cert with
+  | nil => simp
+  | cons p ps ih =>
+    simp only [List.map_cons, List.sum_cons, ih]
+    have hsum : (∑ rev : Bool, ∑ shift : Fin m, ∑ c : Units (ZMod 5),
+        k * Φ (fun i => (c : ZMod 5) * ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5))) =
+        k * (∑ rev : Bool, ∑ shift : Fin m, ∑ c : Units (ZMod 5),
+        Φ (fun i => (c : ZMod 5) * ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5))) := by
+      simp_rw [← Finset.mul_sum]
+    rw [hsum]
+    ring
+
+private lemma certRHS_mul (m : ℕ) (D k : ℤ) (Φ : (Fin m → ZMod 5) → ℤ) :
+    certRHS m D (fun a => k * Φ a) = k * certRHS m D Φ := by
+  unfold certRHS
+  rw [← Finset.mul_sum]
   ring
 
-private lemma flowCount_del_contract {V E : Type} [Fintype E] [DecidableEq V] {k : ℕ}
-    (tail head : E → V) (port : Fin k → V) (e₀ : E) (hne : tail e₀ ≠ head e₀)
-    (x : Fin k → ZMod 5) :
-    let E' := { e : E // e ≠ e₀ }
-    let r : V → V := fun z => if z = head e₀ then tail e₀ else z
-    flowCount tail head port x +
-      flowCount (fun e : E' => tail e.1) (fun e : E' => head e.1) port x =
-      flowCount (fun e : E' => r (tail e.1)) (fun e : E' => r (head e.1)) (fun i => r (port i)) x := by
-  intro E' r
-  set u := tail e₀
-  set w := head e₀
-  have huw : u ≠ w := hne
-  let tailD : E' → V := fun e => tail e.1
-  let headD : E' → V := fun e => head e.1
-  let tailC : E' → V := fun e => r (tail e.1)
-  let headC : E' → V := fun e => r (head e.1)
-  let portC : Fin k → V := fun i => r (port i)
-  let S := Finset.univ.filter (fun f : E → ZMod 5 => IsPortFlow tail head port x f)
-  let SD := Finset.univ.filter (fun f' : E' → ZMod 5 => IsPortFlow tailD headD port x f')
-  let SC := Finset.univ.filter (fun f' : E' → ZMod 5 => IsPortFlow tailC headC portC x f')
-  -- Auxiliary: for `f' : E' → ZMod 5`, define `balD v := ∑ e', incSign tailD headD v e' * f' e'`.
-  -- Check `incSign tailC headC z e'`:
-  --   if `z = w`: `0` (since `r` never outputs `w`)
-  --   if `z = u`: `incSign tailD headD u e' + incSign tailD headD w e'`
-  --   if `z ∉ {u, w}`: `incSign tailD headD z e'`.
-  have hr_def : ∀ y : V, r y = if y = w then u else y := fun _ => rfl
-  have hr_ne_w : ∀ y : V, r y ≠ w := by
-    intro y; rw [hr_def]; split_ifs with h
-    · exact huw
-    · exact h
-  have hr_eq_u : ∀ y : V, r y = u ↔ y = w ∨ y = u := by
-    intro y; rw [hr_def]; split_ifs with h
-    · simp [h]
-    · simp [h]
-  have hr_eq_other : ∀ y z : V, z ≠ w → z ≠ u → (r y = z ↔ y = z) := by
-    intro y z hzw hzu; rw [hr_def]; split_ifs with h
-    · simp [h, huw, hzu.symm, hzw.symm]
-    · rfl
-  have hincC : ∀ (z : V) (e' : E'),
-      incSign tailC headC z e' =
-        if z = w then 0
-        else if z = u then incSign tailD headD u e' + incSign tailD headD w e'
-        else incSign tailD headD z e' := by
-    intro z e'
-    dsimp only [incSign, tailC, headC, tailD, headD]
-    by_cases hzw : z = w
-    · subst hzw
-      simp [hr_ne_w]
-    · by_cases hzu : z = u
-      · subst hzu
-        simp only [hzw, ite_false, ite_true, hr_eq_u]
-        by_cases hh1 : head e'.1 = w <;> by_cases hh2 : head e'.1 = u <;>
-          by_cases ht1 : tail e'.1 = w <;> by_cases ht2 : tail e'.1 = u <;>
-          simp [hh1, hh2, ht1, ht2, huw, huw.symm] <;> ring
-      · simp only [hzw, hzu, ite_false, hr_eq_other _ z hzw hzu]
-  have hportC : ∀ (z : V),
-      (∑ i ∈ Finset.univ.filter (fun i : Fin k => portC i = z), x i) =
-        if z = w then 0
-        else if z = u then
-          (∑ i ∈ Finset.univ.filter (fun i : Fin k => port i = u), x i) +
-          (∑ i ∈ Finset.univ.filter (fun i : Fin k => port i = w), x i)
-        else ∑ i ∈ Finset.univ.filter (fun i : Fin k => port i = z), x i := by
-    intro z
-    simp only [Finset.sum_filter]
-    by_cases hzw : z = w
-    · subst hzw
-      simp only [ite_true]
-      refine Finset.sum_eq_zero (fun i _ => ?_)
-      simp [portC, hr_ne_w]
-    · by_cases hzu : z = u
-      · subst hzu
-        simp only [hzw, ite_false, ite_true, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        simp only [portC, hr_eq_u]
-        by_cases h1 : port i = w <;> by_cases h2 : port i = u <;>
-          simp [h1, h2, huw, huw.symm]
-      · simp only [hzw, hzu, ite_false]
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        simp only [portC, hr_eq_other _ z hzw hzu]
-  -- Now partition `SC` into `SD` (`c = 0`) and `S` (`c ≠ 0`)!
-  let cVal : (E' → ZMod 5) → ZMod 5 := fun f' =>
-    (∑ i ∈ Finset.univ.filter (fun i : Fin k => port i = w), x i) -
-    (∑ e' : E', incSign tailD headD w e' * f' e')
-  have hcard : S.card + SD.card = SC.card := by
-    have hsplit : SC.card = (SC.filter (fun f' => cVal f' ≠ 0)).card +
-        (SC.filter (fun f' => cVal f' = 0)).card := by
-      rw [← Finset.card_union_of_disjoint]
-      · congr 1; ext f'; simp only [Finset.mem_union, Finset.mem_filter]; tauto
-      · rw [Finset.disjoint_left]; intro f' h1 h2
-        exact (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h2).2
-    rw [hsplit]
-    congr 1
-    · -- Bijection `S ↔ SC.filter (cVal ≠ 0)`
-      refine Finset.card_bij (fun f _ => fun e' : E' => f e'.1) ?_ ?_ ?_
-      · intro f hf
-        have hpf := (Finset.mem_filter.mp hf).2
-        have hsum_split : ∀ z : V, (∑ e : E, incSign tail head z e * f e) =
-            incSign tail head z e₀ * f e₀ + ∑ e' : E', incSign tailD headD z e' * f e'.1 := by
-          intro z
-          rw [← Finset.add_sum_erase Finset.univ (fun e => incSign tail head z e * f e) (Finset.mem_univ e₀)]
-          congr 1
-          refine Finset.sum_bij (fun e he => (⟨e, (Finset.mem_erase.mp he).1⟩ : E')) ?_ ?_ ?_ ?_
-          · intro _ _; exact Finset.mem_univ _
-          · intro a _ b _ hab; exact congrArg Subtype.val hab
-          · intro e' _; exact ⟨e'.1, Finset.mem_erase.mpr ⟨e'.2, Finset.mem_univ _⟩, rfl⟩
-          · intro _ _; rfl
-        have hw_eq := hpf.2 w
-        rw [hsum_split w] at hw_eq
-        have hinc_w : incSign tail head w e₀ = 1 := by simp [incSign, u, w, huw]
-        rw [hinc_w, one_mul] at hw_eq
-        have hc_eq : cVal (fun e' : E' => f e'.1) = f e₀ := by
-          dsimp only [cVal]; rw [← hw_eq]; ring
-        have hu_eq := hpf.2 u
-        rw [hsum_split u] at hu_eq
-        have hinc_u : incSign tail head u e₀ = -1 := by simp [incSign, u, w, huw.symm]
-        rw [hinc_u] at hu_eq
-        refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          fun e' => hpf.1 e'.1, fun z => ?_⟩, by rw [hc_eq]; exact hpf.1 e₀⟩
-        simp_rw [hincC z, hportC z]
-        by_cases hzw : z = w
-        · simp [hzw]
-        · by_cases hzu : z = u
-          · subst hzu
-            simp only [hzw, ite_false, ite_true, add_mul, Finset.sum_add_distrib]
-            rw [← hu_eq, ← hw_eq]
-            ring
-          · simp only [hzw, hzu, ite_false]
-            have hz_eq := hpf.2 z
-            rw [hsum_split z, incSign_eq_zero_of_ne (by exact Ne.symm hzu) (by exact Ne.symm hzw),
-              zero_mul, zero_add] at hz_eq
-            exact hz_eq
-      · intro f₁ hf₁ f₂ hf₂ heq
-        have hpf₁ := (Finset.mem_filter.mp hf₁).2
-        have hpf₂ := (Finset.mem_filter.mp hf₂).2
-        ext e
-        by_cases he : e = e₀
-        · rw [he]
-          have hw₁ := hpf₁.2 w
-          have hw₂ := hpf₂.2 w
-          have hsum_w : ∀ f : E → ZMod 5, (∑ e : E, incSign tail head w e * f e) =
-              f e₀ + ∑ e' : E', incSign tailD headD w e' * f e'.1 := by
-            intro f
-            rw [← Finset.add_sum_erase Finset.univ (fun e => incSign tail head w e * f e) (Finset.mem_univ e₀)]
-            have hinc_w : incSign tail head w e₀ = 1 := by simp [incSign, u, w, huw]
-            rw [hinc_w, one_mul]
-            congr 1
-            refine Finset.sum_bij (fun e he => (⟨e, (Finset.mem_erase.mp he).1⟩ : E')) ?_ ?_ ?_ ?_
-            · intro _ _; exact Finset.mem_univ _
-            · intro a _ b _ hab; exact congrArg Subtype.val hab
-            · intro e' _; exact ⟨e'.1, Finset.mem_erase.mpr ⟨e'.2, Finset.mem_univ _⟩, rfl⟩
-            · intro _ _; rfl
-          rw [hsum_w f₁] at hw₁
-          rw [hsum_w f₂] at hw₂
-          have hsame : (∑ e' : E', incSign tailD headD w e' * f₁ e'.1) =
-              ∑ e' : E', incSign tailD headD w e' * f₂ e'.1 :=
-            Finset.sum_congr rfl (fun e' _ => by rw [congrFun heq e'])
-          rw [hsame] at hw₁
-          have := hw₁.trans hw₂.symm
-          exact add_right_cancel this
-        · exact congrFun heq ⟨e, he⟩
-      · intro f' hf'
-        rcases Finset.mem_filter.mp hf' with ⟨hf'C, hc0⟩
-        have hpf' := (Finset.mem_filter.mp hf'C).2
-        let f : E → ZMod 5 := fun e => if he : e = e₀ then cVal f' else f' ⟨e, he⟩
-        refine ⟨f, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩, ?_⟩
-        · intro e; dsimp only [f]; split_ifs with he
-          · exact hc0
-          · exact hpf'.1 ⟨e, he⟩
-        · intro z
-          have hsum_split : (∑ e : E, incSign tail head z e * f e) =
-              incSign tail head z e₀ * cVal f' + ∑ e' : E', incSign tailD headD z e' * f' e' := by
-            rw [← Finset.add_sum_erase Finset.univ (fun e => incSign tail head z e * f e) (Finset.mem_univ e₀)]
-            have hf0 : f e₀ = cVal f' := by dsimp only [f]; simp
-            rw [hf0]
-            congr 1
-            refine Finset.sum_bij (fun e he => (⟨e, (Finset.mem_erase.mp he).1⟩ : E')) ?_ ?_ ?_ ?_
-            · intro _ _; exact Finset.mem_univ _
-            · intro a _ b _ hab; exact congrArg Subtype.val hab
-            · intro e' _; exact ⟨e'.1, Finset.mem_erase.mpr ⟨e'.2, Finset.mem_univ _⟩, rfl⟩
-            · intro e he; dsimp only [incSign, f, tailD, headD]; rw [dif_neg (Finset.mem_erase.mp he).1]
-          rw [hsum_split]
-          by_cases hzw : z = w
-          · subst hzw
-            have hinc_w : incSign tail head w e₀ = 1 := by simp [incSign, u, w, huw]
-            rw [hinc_w, one_mul]; dsimp only [cVal]; ring
-          · by_cases hzu : z = u
-            · subst hzu
-              have hinc_u : incSign tail head u e₀ = -1 := by simp [incSign, u, w, huw.symm]
-              rw [hinc_u]
-              have hCu := hpf'.2 u
-              simp_rw [hincC u, hportC u] at hCu
-              simp only [huw, ite_false, ite_true, add_mul, Finset.sum_add_distrib] at hCu
-              dsimp only [cVal]
-              linear_combination hCu
-            · rw [incSign_eq_zero_of_ne (Ne.symm hzu) (Ne.symm hzw), zero_mul, zero_add]
-              have hCz := hpf'.2 z
-              simp_rw [hincC z, hportC z] at hCz
-              simp only [hzw, hzu, ite_false] at hCz
-              exact hCz
-        · ext e'; dsimp only [f]; rw [dif_neg e'.2]
-    · -- Equality `SD = SC.filter (cVal = 0)`
-      congr 1
-      ext f'
-      simp only [SD, SC, Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · intro hpf'
-        have hcw : cVal f' = 0 := by
-          dsimp only [cVal]; rw [hpf'.2 w, sub_self]
-        refine ⟨⟨hpf'.1, fun z => ?_⟩, hcw⟩
-        simp_rw [hincC z, hportC z]
-        by_cases hzw : z = w
-        · simp [hzw]
-        · by_cases hzu : z = u
-          · subst hzu
-            simp only [hzw, ite_false, ite_true, add_mul, Finset.sum_add_distrib]
-            rw [hpf'.2 u, hpf'.2 w]
-          · simp only [hzw, hzu, ite_false]
-            exact hpf'.2 z
-      · rintro ⟨hpf'C, hcw⟩
-        refine ⟨hpf'C.1, fun z => ?_⟩
-        by_cases hzw : z = w
-        · subst hzw
-          dsimp only [cVal] at hcw
-          exact (sub_eq_zero.mp hcw).symm
-        · by_cases hzu : z = u
-          · subst hzu
-            have hCu := hpf'C.2 u
-            simp_rw [hincC u, hportC u] at hCu
-            simp only [huw, ite_false, ite_true, add_mul, Finset.sum_add_distrib] at hCu
-            dsimp only [cVal] at hcw
-            linear_combination hCu + hcw
-          · have hCz := hpf'C.2 z
-            simp_rw [hincC z, hportC z] at hCz
-            simp only [hzw, hzu, ite_false] at hCz
-            exact hCz
-  have hS : flowCount tail head port x = (S.card : ℤ) := rfl
-  have hSD : flowCount (fun e : E' => tail e.1) (fun e : E' => head e.1) port x = (SD.card : ℤ) := by
-    dsimp only [flowCount]
-    congr 1
-    refine Finset.card_bij (fun f _ => f) (fun f hf => ?_) (fun _ _ _ _ h => h) (fun f hf => ⟨f, ?_, rfl⟩)
-    · simpa [SD, tailD, headD] using hf
-    · simpa [SD, tailD, headD] using hf
-  have hSC : flowCount (fun e : E' => r (tail e.1)) (fun e : E' => r (head e.1))
-      (fun i => r (port i)) x = (SC.card : ℤ) := by
-    dsimp only [flowCount]
-    congr 1
-    refine Finset.card_bij (fun f _ => f) (fun f hf => ?_) (fun _ _ _ _ h => h) (fun f hf => ⟨f, ?_, rfl⟩)
-    · simpa [SC, tailC, headC, portC] using hf
-    · simpa [SC, tailC, headC, portC] using hf
-  rw [hS, hSD, hSC]
-  exact_mod_cast hcard
+private lemma certLHS_sub (m : ℕ) (hm : 0 < m) (cert : List (List ℕ × ℤ))
+    (Φ₁ Φ₂ : (Fin m → ZMod 5) → ℤ) :
+    certLHS m hm cert (fun a => Φ₁ a - Φ₂ a) =
+      certLHS m hm cert Φ₁ - certLHS m hm cert Φ₂ := by
+  unfold certLHS
+  induction cert with
+  | nil => simp
+  | cons p ps ih =>
+    simp only [List.map_cons, List.sum_cons, ih]
+    have hsum : (∑ rev : Bool, ∑ shift : Fin m, ∑ c : Units (ZMod 5),
+        (Φ₁ (fun i => (c : ZMod 5) * ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5)) -
+         Φ₂ (fun i => (c : ZMod 5) * ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5)))) =
+        (∑ rev : Bool, ∑ shift : Fin m, ∑ c : Units (ZMod 5),
+          Φ₁ (fun i => (c : ZMod 5) * ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5))) -
+        (∑ rev : Bool, ∑ shift : Fin m, ∑ c : Units (ZMod 5),
+          Φ₂ (fun i => (c : ZMod 5) * ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5))) := by
+      simp_rw [Finset.sum_sub_distrib]
+    rw [hsum]
+    ring
 
+private lemma certRHS_sub (m : ℕ) (D : ℤ) (Φ₁ Φ₂ : (Fin m → ZMod 5) → ℤ) :
+    certRHS m D (fun a => Φ₁ a - Φ₂ a) = certRHS m D Φ₁ - certRHS m D Φ₂ := by
+  unfold certRHS
+  rw [Finset.sum_sub_distrib]
+  ring
 
-/-! ### Section 4: `k = 3`, `k = 4`, and `k = 7` deletion-contraction identities -/
+private lemma baseInd_singleton {m : ℕ} (r : Fin m → Fin m)
+    (hsing : ∃ k : Fin m, (Finset.univ.filter (fun i : Fin m => r i = k)).card = 1)
+    (a : Fin m → ZMod 5) (ha : ∀ i, a i ≠ 0) :
+    baseInd r a = 0 := by
+  obtain ⟨k, hk⟩ := hsing
+  obtain ⟨i₀, hi₀⟩ := Finset.card_eq_one.mp hk
+  unfold baseInd
+  rw [if_neg]
+  intro hall
+  have h0 := hall k
+  rw [hi₀, Finset.sum_singleton] at h0
+  exact ha i₀ h0
 
-/-- General linear-functional version of deletion-contraction (avoids summing over `5^k`). -/
-private lemma flowCount_lin_zero {k : ℕ} (L : ((Fin k → ZMod 5) → ℤ) → ℤ)
-    (hL_smul : ∀ F, L (fun x => 4 * F x) = 4 * L F)
-    (hL_sub : ∀ F G, L (fun x => F x - G x) = L F - L G)
-    (hbase : ∀ (V : Type) [DecidableEq V] (port : Fin k → V), L (baseInd port) = 0) :
-    ∀ (m : ℕ) (V E : Type) [Fintype E] [DecidableEq V] (tail head : E → V) (port : Fin k → V),
-      Fintype.card E = m → L (flowCount tail head port) = 0 := by
+private lemma baseInd_comp_equiv {m : ℕ} (r : Fin m → Fin m) (e : Fin m ≃ Fin m)
+    (a : Fin m → ZMod 5) :
+    baseInd (r ∘ e) a = baseInd r (a ∘ e.symm) := by
+  unfold baseInd
+  have heq : (∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => r (e i) = k), a i) = 0) ↔
+      (∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), a (e.symm i)) = 0) := by
+    refine forall_congr' fun k => ?_
+    have hsum : (∑ i ∈ Finset.univ.filter (fun i : Fin m => r (e i) = k), a i) =
+        ∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), a (e.symm i) := by
+      simp only [Finset.sum_filter]
+      exact Fintype.sum_equiv e _ _ (fun i => by simp)
+    rw [hsum]
+  simp only [Function.comp_def, heq]
+
+private lemma certLHS_baseInd_eq_four_mul (m : ℕ) (hm : 0 < m) (cert : List (List ℕ × ℤ))
+    (r : Fin m → Fin m) :
+    certLHS m hm cert (baseInd r) =
+    4 * (cert.map fun p => p.2 *
+      ∑ rev : Bool, ∑ shift : Fin m,
+        baseInd r (fun i => ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5))).sum := by
+  have hscale : ∀ (c : Units (ZMod 5)) (a : Fin m → ZMod 5),
+      baseInd r (fun i => (c : ZMod 5) * a i) = baseInd r a := by
+    intro c a
+    unfold baseInd
+    have heq : (∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), (c : ZMod 5) * a i) = 0) ↔
+        (∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), a i) = 0) := by
+      refine forall_congr' fun k => ?_
+      rw [← Finset.mul_sum]
+      exact ⟨fun h => (mul_eq_zero.mp h).resolve_left c.ne_zero, fun h => by rw [h, mul_zero]⟩
+    simp only [heq]
+  unfold certLHS
+  induction cert with
+  | nil => simp
+  | cons p ps ih =>
+    simp only [List.map_cons, List.sum_cons, ih]
+    have hinner : ∀ (rev : Bool) (shift : Fin m),
+        (∑ c : Units (ZMod 5),
+          baseInd r (fun i => (c : ZMod 5) * ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5))) =
+        4 * baseInd r (fun i => ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5)) := by
+      intro rev shift
+      simp_rw [hscale]
+      rw [Finset.sum_const, Finset.card_univ, card_units_zmod5]
+      ring
+    simp_rw [hinner, ← Finset.mul_sum]
+    ring
+
+private lemma certLHS_baseInd_dihedral (m : ℕ) (hm : 0 < m) (cert : List (List ℕ × ℤ))
+    (r : Fin m → Fin m) (r₀ : Bool) (s₀ : Fin m) :
+    certLHS m hm cert (baseInd (r ∘ dihedralEquiv m hm r₀ s₀)) =
+    certLHS m hm cert (baseInd r) := by
+  rw [certLHS_baseInd_eq_four_mul, certLHS_baseInd_eq_four_mul]
+  congr 1
+  congr 1
+  refine List.map_congr_left fun p _ => ?_
+  congr 1
+  let e := dihedralEquiv m hm r₀ s₀
+  obtain ⟨s₀', hs₀'⟩ : ∃ s₀' : Fin m, ∀ i : Fin m, e.symm i = dihedralFun m hm r₀ s₀' i := by
+    cases r₀
+    · refine ⟨⟨(m - s₀.val) % m, Nat.mod_lt _ hm⟩, fun i => rfl⟩
+    · exact ⟨s₀, fun i => rfl⟩
+  have hrew : (∑ rev : Bool, ∑ shift : Fin m,
+        baseInd (r ∘ dihedralEquiv m hm r₀ s₀)
+          (fun i => ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5))) =
+      ∑ rev : Bool, ∑ shift : Fin m,
+        baseInd r (fun i => ((p.1.getD (dihedralFun m hm rev shift (dihedralFun m hm r₀ s₀' i)).val 0 : ℕ) : ZMod 5)) := by
+    refine Finset.sum_congr rfl fun rev _ => Finset.sum_congr rfl fun shift _ => ?_
+    rw [baseInd_comp_equiv r (dihedralEquiv m hm r₀ s₀)]
+    congr 1; funext i; simp [e, hs₀']
+  rw [hrew]
+  exact sum_dihedral_comp m hm r₀ s₀' (fun f => baseInd r (fun i => ((p.1.getD (f i).val 0 : ℕ) : ZMod 5)))
+
+private lemma certRHS_baseInd_dihedral (m : ℕ) (hm : 0 < m) (D : ℤ)
+    (r : Fin m → Fin m) (r₀ : Bool) (s₀ : Fin m) :
+    certRHS m D (baseInd (r ∘ dihedralEquiv m hm r₀ s₀)) =
+    certRHS m D (baseInd r) := by
+  unfold certRHS
+  congr 1
+  let e := dihedralEquiv m hm r₀ s₀
+  let eqvA : (Fin m → Units (ZMod 5)) ≃ (Fin m → Units (ZMod 5)) :=
+    { toFun := fun a => a ∘ e.symm
+      invFun := fun a => a ∘ e
+      left_inv := fun a => by funext i; simp
+      right_inv := fun a => by funext i; simp }
+  exact Fintype.sum_equiv eqvA _ _ (fun a => baseInd_comp_equiv r e (fun i => (a i : ZMod 5)))
+
+-- Canonical partition list enumeration and fast evaluators
+
+private def extendCanon (k : ℕ) (L : List ℕ) : List (List ℕ) :=
+  ((List.range k).filter (fun j => L.getD j k == j) ++ [k]).map (fun v => L ++ [v])
+
+private def allCanonParts : ℕ → List (List ℕ)
+  | 0 => [[]]
+  | k + 1 => (allCanonParts k).flatMap (extendCanon k)
+
+private lemma mem_allCanonParts :
+    ∀ (m : ℕ) (c : Fin m → ℕ),
+      (∀ i : Fin m, c i ≤ i.val) →
+      (∀ (i : Fin m) (h : c i < m), c ⟨c i, h⟩ = c i) →
+      (List.finRange m).map c ∈ allCanonParts m := by
   intro m
   induction m with
   | zero =>
-    intro V E _ _ tail head port hcard
-    have hE : IsEmpty E := Fintype.card_eq_zero_iff.mp hcard
-    have hfun : flowCount tail head port = baseInd port := funext (flowCount_empty hE tail head port)
-    rw [hfun]
-    exact hbase V port
-  | succ m ih =>
-    intro V E _ _ tail head port hcard
-    obtain ⟨e₀⟩ : Nonempty E := Fintype.card_pos_iff.mp (by omega)
-    let E' := { e : E // e ≠ e₀ }
-    have hcard' : Fintype.card E' = m := by
-      have h1 := Fintype.card_subtype_compl (fun e : E => e = e₀)
-      have h2 : Fintype.card { e : E // e = e₀ } = 1 := Fintype.card_subtype_eq e₀
-      have h3 : Fintype.card E = m + 1 := hcard
-      change Fintype.card { e : E // ¬ e = e₀ } = m
+    intro c _ _
+    simp [allCanonParts]
+  | succ k ih =>
+    intro c hle hidem
+    let c' : Fin k → ℕ := fun i => c i.castSucc
+    have hle' : ∀ i : Fin k, c' i ≤ i.val := fun i => hle i.castSucc
+    have hidem' : ∀ (i : Fin k) (h : c' i < k), c' ⟨c' i, h⟩ = c' i := by
+      intro i h
+      exact hidem i.castSucc (Nat.lt_succ_of_lt h)
+    have hmem' : (List.finRange k).map c' ∈ allCanonParts k := ih c' hle' hidem'
+    have hfin : (List.finRange (k + 1)).map c = ((List.finRange k).map c') ++ [c (Fin.last k)] := by
+      rw [List.finRange_succ_last, List.map_append, List.map_map, List.map_singleton]
+      rfl
+    rw [hfin, allCanonParts, List.mem_flatMap]
+    refine ⟨(List.finRange k).map c', hmem', ?_⟩
+    unfold extendCanon
+    rw [List.mem_map]
+    refine ⟨c (Fin.last k), ?_, rfl⟩
+    rw [List.mem_append, List.mem_singleton]
+    have hlast : c (Fin.last k) ≤ k := hle (Fin.last k)
+    by_cases heq : c (Fin.last k) = k
+    · exact Or.inr heq
+    · left
+      rw [List.mem_filter, List.mem_range]
+      refine ⟨by omega, ?_⟩
+      have hlt : c (Fin.last k) < k := by omega
+      have hget : ((List.finRange k).map c').getD (c (Fin.last k)) k =
+          c' ⟨c (Fin.last k), hlt⟩ := by
+        rw [List.getD_eq_getElem?_getD]
+        have hlen : c (Fin.last k) < ((List.finRange k).map c').length := by simp [hlt]
+        rw [List.getElem?_eq_getElem hlen]
+        simp [c']
+      rw [hget]
+      have hid := hidem (Fin.last k) (Nat.lt_succ_of_lt hlt)
+      change c ⟨c (Fin.last k), Nat.lt_succ_of_lt hlt⟩ == c (Fin.last k)
+      rw [hid, beq_self_eq_true]
+
+private def isNoSingList (L : List ℕ) : Bool :=
+  L.all (fun v => 2 ≤ L.count v)
+
+private def toCanonList (m : ℕ) (L : List ℕ) : List ℕ :=
+  (List.range m).map (fun i =>
+    match L.findIdx? (fun x => x == L.getD i 0) with
+    | some j => j
+    | none => i)
+
+private def permList (m : ℕ) (rev : Bool) (shift : ℕ) (L : List ℕ) : List ℕ :=
+  (List.range m).map (fun i =>
+    L.getD (if rev then (shift + (m - 1 - i)) % m else (i + shift) % m) 0)
+
+private def checkBaseIndList (m : ℕ) (L : List ℕ) (a : List ℕ) : Bool :=
+  (List.range m).all fun k =>
+    (((List.range m).filter (fun i => L.getD i 0 == k)).foldl (fun acc i => acc + a.getD i 0) 0) % 5 == 0
+
+private def fastCertLHS (m : ℕ) (cert : List (List ℕ × ℤ)) (L : List ℕ) : ℤ :=
+  (cert.map fun p => p.2 *
+    ([false, true].map fun rev =>
+      ((List.range m).map fun shift =>
+        if checkBaseIndList m L (permList m rev shift p.1) then (1 : ℤ) else 0).sum).sum).sum
+
+private def fastProdZ (m : ℕ) (L : List ℕ) : ℤ :=
+  ((List.range m).map fun k => ZVal (((List.range m).filter (fun i => L.getD i 0 == k)).length)).prod
+
+private def isGoodTupleList (m : ℕ) (a : List ℕ) : Bool :=
+  a.length == m &&
+  a.all (fun x => 0 < x && x < 5) &&
+  (a.foldl (· + ·) 0) % 5 == 0 &&
+  (List.range 5).any fun x =>
+    (List.range m).all fun k =>
+      ((List.range k).foldl (fun acc i => acc + a.getD i 0) 0) % 5 != x
+
+private def cert5 : List (List ℕ × ℤ) :=
+  [([1, 1, 1, 3, 4], 9), ([1, 1, 2, 2, 4], 33), ([1, 1, 3, 1, 4], 9)]
+
+private def reps5 : List (List ℕ) :=
+  [[0, 0, 0, 0, 0], [0, 0, 0, 3, 3], [0, 0, 2, 0, 2]]
+
+private def cert6 : List (List ℕ × ℤ) :=
+  [([1, 1, 1, 2, 1, 4], -56), ([1, 1, 1, 2, 2, 3], 232), ([1, 1, 1, 2, 3, 2], -50),
+   ([1, 1, 1, 3, 1, 3], -47), ([1, 1, 1, 4, 4, 4], 16), ([1, 1, 2, 1, 2, 3], 140),
+   ([1, 1, 3, 1, 1, 3], -54), ([1, 1, 3, 4, 2, 4], -8), ([1, 1, 4, 1, 4, 4], 24),
+   ([1, 2, 3, 2, 3, 4], 8)]
+
+private def reps6 : List (List ℕ) :=
+  [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 4, 4], [0, 0, 0, 3, 0, 3], [0, 0, 0, 3, 3, 3],
+   [0, 0, 2, 0, 0, 2], [0, 0, 2, 0, 2, 2], [0, 0, 2, 2, 4, 4], [0, 0, 2, 3, 2, 3],
+   [0, 0, 2, 3, 3, 2], [0, 1, 0, 1, 0, 1], [0, 1, 0, 3, 1, 3], [0, 1, 2, 0, 1, 2]]
+
+private def cert7 : List (List ℕ × ℤ) :=
+  [([1, 1, 1, 2, 1, 1, 3], 78), ([1, 1, 1, 2, 1, 2, 2], -33), ([1, 1, 1, 2, 2, 4, 4], 33),
+   ([1, 1, 1, 2, 3, 3, 4], -36), ([1, 1, 1, 2, 3, 4, 3], -33), ([1, 1, 1, 3, 1, 4, 4], 99),
+   ([1, 1, 1, 3, 2, 3, 4], -27), ([1, 1, 1, 3, 2, 4, 3], 3), ([1, 1, 1, 3, 4, 1, 4], 30),
+   ([1, 1, 2, 1, 2, 4, 4], 48), ([1, 1, 2, 1, 4, 2, 4], -54), ([1, 1, 2, 1, 4, 3, 3], 51),
+   ([1, 1, 2, 2, 1, 4, 4], 24), ([1, 1, 2, 2, 3, 2, 4], 51), ([1, 1, 2, 2, 4, 1, 4], -3),
+   ([1, 1, 2, 3, 2, 2, 4], 81), ([1, 1, 3, 1, 1, 4, 4], -78)]
+
+private def reps7 : List (List ℕ) :=
+  [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 5, 5], [0, 0, 0, 0, 4, 0, 4], [0, 0, 0, 0, 4, 4, 4],
+   [0, 0, 0, 3, 0, 0, 3], [0, 0, 0, 3, 0, 3, 3], [0, 0, 0, 3, 3, 5, 5], [0, 0, 0, 3, 4, 3, 4],
+   [0, 0, 0, 3, 4, 4, 3], [0, 0, 2, 0, 0, 2, 2], [0, 0, 2, 0, 2, 0, 2], [0, 0, 2, 0, 2, 5, 5],
+   [0, 0, 2, 0, 4, 2, 4], [0, 0, 2, 0, 4, 4, 2], [0, 0, 2, 2, 0, 5, 5], [0, 0, 2, 3, 0, 2, 3],
+   [0, 0, 2, 3, 0, 3, 2], [0, 0, 2, 3, 2, 3, 2], [0, 1, 0, 1, 4, 0, 4], [0, 1, 0, 3, 0, 1, 3]]
+
+private lemma cert5_good : cert5.all (fun p => isGoodTupleList 5 p.1) = true := by decide
+private lemma cert6_good : cert6.all (fun p => isGoodTupleList 6 p.1) = true := by decide
+private lemma cert7_good : cert7.all (fun p => isGoodTupleList 7 p.1) = true := by decide
+
+private lemma cert5_reps_ok : reps5.all (fun L => 4 * fastCertLHS 5 cert5 L == 10 * fastProdZ 5 L) = true := by decide
+private lemma cert6_reps_ok : reps6.all (fun L => 4 * fastCertLHS 6 cert6 L == 12 * fastProdZ 6 L) = true := by decide
+private lemma cert7_reps_ok : reps7.all (fun L => 4 * fastCertLHS 7 cert7 L == 4 * fastProdZ 7 L) = true := by decide
+
+private def coveredByReps (m : ℕ) (reps : List (List ℕ)) (L : List ℕ) : Bool :=
+  !isNoSingList L ||
+  [false, true].any fun rev =>
+    (List.range m).any fun shift =>
+      reps.contains (toCanonList m (permList m rev shift L))
+
+private lemma reps5_cover :
+    (allCanonParts 5).all (coveredByReps 5 reps5) = true := by decide
+
+private lemma reps6_cover :
+    (allCanonParts 6).all (coveredByReps 6 reps6) = true := by decide
+
+private lemma reps7_cover_nested :
+    (allCanonParts 4).all (fun p4 =>
+      (extendCanon 4 p4).all (fun p5 =>
+        (extendCanon 5 p5).all (fun p6 =>
+          (extendCanon 6 p6).all (coveredByReps 7 reps7)))) = true := by decide
+
+private lemma reps7_cover :
+    ∀ L ∈ allCanonParts 7, coveredByReps 7 reps7 L = true := by
+  intro L hL
+  change L ∈ (((allCanonParts 4).flatMap (extendCanon 4)).flatMap (extendCanon 5)).flatMap (extendCanon 6) at hL
+  rw [List.mem_flatMap] at hL
+  obtain ⟨p6, hp6, hL6⟩ := hL
+  rw [List.mem_flatMap] at hp6
+  obtain ⟨p5, hp5, hp65⟩ := hp6
+  rw [List.mem_flatMap] at hp5
+  obtain ⟨p4, hp4, hp54⟩ := hp5
+  have h4 := List.all_eq_true.mp reps7_cover_nested p4 hp4
+  have h5 := List.all_eq_true.mp h4 p5 hp54
+  have h6 := List.all_eq_true.mp h5 p6 hp65
+  exact List.all_eq_true.mp h6 L hL6
+
+-- Bridge between `List` evaluators and `Fin m` sums / products
+
+private lemma list_range_eq_map_finRange (m : ℕ) :
+    List.range m = (List.finRange m).map Fin.val := by
+  apply List.ext_getElem
+  · simp
+  · intro i hi1 hi2
+    simp
+
+private lemma getD_map_finRange {m : ℕ} (f : Fin m → ℕ) (i : Fin m) :
+    ((List.finRange m).map f).getD i.val 0 = f i := by
+  rw [List.getD_eq_getElem?_getD]
+  have hlen : i.val < ((List.finRange m).map f).length := by simp [i.isLt]
+  rw [List.getElem?_eq_getElem hlen]
+  simp
+
+private lemma foldl_add_filter (P : ℕ → Bool) (f : ℕ → ℕ) :
+    ∀ (L : List ℕ) (init : ℕ),
+      (L.filter P).foldl (fun acc i => acc + f i) init =
+      init + ((L.filter P).map f).sum := by
+  intro L
+  induction L with
+  | nil => intro init; simp
+  | cons x xs ih =>
+    intro init
+    simp only [List.filter_cons]
+    cases hPx : P x
+    · simp only [Bool.false_eq_true, ↓reduceIte]; exact ih init
+    · simp only [↓reduceIte, List.foldl_cons, List.map_cons, List.sum_cons, ih]
       omega
-    by_cases hloop : tail e₀ = head e₀
-    · have hfun : flowCount tail head port =
-          fun x => 4 * flowCount (fun e : E' => tail e.1) (fun e : E' => head e.1) port x :=
-        funext (flowCount_loop tail head port e₀ hloop)
-      rw [hfun, hL_smul, ih V E' _ _ port hcard', mul_zero]
-    · let r : V → V := fun z => if z = head e₀ then tail e₀ else z
-      have hfun : flowCount tail head port =
-          fun x => flowCount (fun e : E' => r (tail e.1)) (fun e : E' => r (head e.1))
-            (fun i => r (port i)) x -
-            flowCount (fun e : E' => tail e.1) (fun e : E' => head e.1) port x := by
-        ext x
-        have := flowCount_del_contract tail head port e₀ hloop x
-        linarith
-      rw [hfun, hL_sub, ih V E' _ _ (fun i => r (port i)) hcard', ih V E' _ _ port hcard', sub_self]
 
-private lemma baseInd_eq_zero_of_singleton {V : Type} [DecidableEq V] {k : ℕ}
-    {port : Fin k → V} {x : Fin k → ZMod 5} (hx : ∀ i, x i ≠ 0)
-    (i₀ : Fin k) (hsing : ∀ j : Fin k, port j = port i₀ → j = i₀) :
-    baseInd port x = 0 := by
-  dsimp only [baseInd]
-  rw [if_neg]
-  intro h
-  have hv := h (port i₀)
-  have hfilt : Finset.univ.filter (fun i : Fin k => port i = port i₀) = {i₀} := by
-    ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    exact ⟨hsing j, fun hj => hj ▸ rfl⟩
-  rw [hfilt, Finset.sum_singleton] at hv
-  exact hx i₀ hv
+private lemma sum_finRange_eq_sum_univ {m : ℕ} {M : Type} [AddCommMonoid M] (f : Fin m → M) :
+    ((List.finRange m).map f).sum = ∑ i : Fin m, f i := by
+  rw [← Fin.sum_univ_def]
 
-/-- `k = 3`: the `ZMod 5` port-flow count is independent of the nonzero zero-sum triple. -/
-private lemma flowCount_3_indep {V E : Type} [Fintype E] [DecidableEq V]
-    (tail head : E → V) (port : Fin 3 → V) (a b : Fin 3 → ZMod 5)
-    (ha : (∀ i, a i ≠ 0) ∧ a 0 + a 1 + a 2 = 0)
-    (hb : (∀ i, b i ≠ 0) ∧ b 0 + b 1 + b 2 = 0) :
-    flowCount tail head port a = flowCount tail head port b := by
-  have hzero := flowCount_lin_zero (k := 3) (fun F => F a - F b)
-    (fun F => by ring) (fun F G => by ring) (fun W _ p => ?_)
-    (Fintype.card E) V E tail head port rfl
-  · linarith
-  · by_cases h01 : p 0 = p 1
-    · by_cases h12 : p 1 = p 2
-      · have h02 : p 0 = p 2 := h01.trans h12
-        have hall : ∀ y : Fin 3 → ZMod 5, y 0 + y 1 + y 2 = 0 → baseInd p y = 1 := by
-          intro y hy
-          dsimp only [baseInd]
-          rw [if_pos]
-          intro v
-          by_cases hv : v = p 0
-          · subst hv
-            have hfilt : Finset.univ.filter (fun i : Fin 3 => p i = p 0) = Finset.univ := by
-              ext i; fin_cases i <;> simp [h01.symm, h02.symm]
-            rw [hfilt, Fin.sum_univ_three]
-            exact hy
-          · have hfilt : Finset.univ.filter (fun i : Fin 3 => p i = v) = ∅ := by
-              ext i; fin_cases i <;> simp [h01.symm, h02.symm, Ne.symm hv]
-            rw [hfilt, Finset.sum_empty]
-        rw [hall a ha.2, hall b hb.2, sub_self]
-      · have hs : ∀ j : Fin 3, p j = p 2 → j = 2 := by
-          intro j hj; fin_cases j
-          · exfalso; exact h12 (h01.symm.trans hj)
-          · exfalso; exact h12 hj
-          · rfl
-        rw [baseInd_eq_zero_of_singleton ha.1 2 hs, baseInd_eq_zero_of_singleton hb.1 2 hs, sub_self]
-    · by_cases h02 : p 0 = p 2
-      · have hs : ∀ j : Fin 3, p j = p 1 → j = 1 := by
-          intro j hj; fin_cases j
-          · exfalso; exact h01 hj
-          · rfl
-          · exfalso; exact h01 (h02.trans hj)
-        rw [baseInd_eq_zero_of_singleton ha.1 1 hs, baseInd_eq_zero_of_singleton hb.1 1 hs, sub_self]
-      · have hs : ∀ j : Fin 3, p j = p 0 → j = 0 := by
-          intro j hj; fin_cases j
-          · rfl
-          · exfalso; exact h01 hj.symm
-          · exfalso; exact h02 hj.symm
-        rw [baseInd_eq_zero_of_singleton ha.1 0 hs, baseInd_eq_zero_of_singleton hb.1 0 hs, sub_self]
+private lemma checkBaseIndList_eq_baseInd {m : ℕ} (r : Fin m → Fin m) (a : List ℕ) :
+    (if checkBaseIndList m ((List.finRange m).map (fun i => (r i).val)) a then (1 : ℤ) else 0) =
+    baseInd r (fun i => ((a.getD i.val 0 : ℕ) : ZMod 5)) := by
+  let L := (List.finRange m).map (fun i => (r i).val)
+  unfold checkBaseIndList baseInd
+  have hsum_k : ∀ k : Fin m,
+      (((List.range m).filter (fun i => L.getD i 0 == k.val)).map (fun i => a.getD i 0)).sum =
+      ∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), a.getD i.val 0 := by
+    intro k
+    rw [list_range_eq_map_finRange, List.filter_map, List.map_map]
+    have hfil : (List.finRange m).filter ((fun i => L.getD i 0 == k.val) ∘ Fin.val) =
+        (List.finRange m).filter (fun i : Fin m => decide (r i = k)) := by
+      refine List.filter_congr fun i _ => ?_
+      simp only [Function.comp_def, L, getD_map_finRange, Fin.ext_iff]
+      by_cases h : (r i).val = k.val <;> simp [h]
+    rw [hfil]
+    have hnodup : ((List.finRange m).filter (fun i : Fin m => decide (r i = k))).Nodup :=
+      (List.nodup_finRange m).filter _
+    have htoFinset : ((List.finRange m).filter (fun i : Fin m => decide (r i = k))).toFinset =
+        Finset.univ.filter (fun i : Fin m => r i = k) := by
+      ext i; simp
+    rw [← htoFinset]
+    exact (List.sum_toFinset (fun i : Fin m => a.getD i.val 0) hnodup).symm
+  have hiff : ((List.range m).all fun k =>
+      (((List.range m).filter (fun i => L.getD i 0 == k)).foldl (fun acc i => acc + a.getD i 0) 0) % 5 == 0) = true ↔
+      (∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), ((a.getD i.val 0 : ℕ) : ZMod 5)) = 0) := by
+    rw [List.all_eq_true]
+    constructor
+    · intro h k
+      have hk := h k.val (List.mem_range.mpr k.isLt)
+      rw [beq_iff_eq, foldl_add_filter, zero_add, hsum_k k] at hk
+      have hcast : ((∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), a.getD i.val 0 : ℕ) : ZMod 5) = 0 :=
+        (zmod5_natCast_eq_zero_iff _).mpr hk
+      simpa using hcast
+    · intro h k hk
+      rw [List.mem_range] at hk
+      let kf : Fin m := ⟨k, hk⟩
+      have hkf := h kf
+      rw [beq_iff_eq, foldl_add_filter, zero_add]
+      change (((List.range m).filter (fun i => L.getD i 0 == kf.val)).map (fun i => a.getD i 0)).sum % 5 = 0
+      rw [hsum_k kf]
+      have hcast : ((∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = kf), a.getD i.val 0 : ℕ) : ZMod 5) = 0 := by
+        simpa using hkf
+      exact (zmod5_natCast_eq_zero_iff _).mp hcast
+  by_cases h : (∀ k : Fin m, (∑ i ∈ Finset.univ.filter (fun i : Fin m => r i = k), ((a.getD i.val 0 : ℕ) : ZMod 5)) = 0)
+  · rw [if_pos (hiff.mpr h), if_pos h]
+  · have hfalse : ((List.range m).all fun k =>
+        (((List.range m).filter (fun i => L.getD i 0 == k)).foldl (fun acc i => acc + a.getD i 0) 0) % 5 == 0) = false := by
+      cases hb : ((List.range m).all fun k =>
+        (((List.range m).filter (fun i => L.getD i 0 == k)).foldl (fun acc i => acc + a.getD i 0) 0) % 5 == 0)
+      · rfl
+      · exact absurd (hiff.mp hb) h
+    rw [hfalse, if_neg (by decide), if_neg h]
 
-/-- `k = 4` canonical boundary vectors. -/
-private def x4_0 : Fin 4 → ZMod 5 := ![1, 1, 1, 2]
-private def x4_1 : Fin 4 → ZMod 5 := ![1, 4, 2, 3]
-private def x4_2 : Fin 4 → ZMod 5 := ![1, 2, 4, 3]
-private def x4_3 : Fin 4 → ZMod 5 := ![1, 2, 3, 4]
-
-private lemma x4_nz : (∀ i, x4_0 i ≠ 0) ∧ (∀ i, x4_1 i ≠ 0) ∧ (∀ i, x4_2 i ≠ 0) ∧ (∀ i, x4_3 i ≠ 0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> intro i <;> fin_cases i <;> decide
-
-private lemma x4_sum :
-    (x4_0 0 + x4_0 1 + x4_0 2 + x4_0 3 = 0) ∧
-    (x4_1 0 + x4_1 1 + x4_1 2 + x4_1 3 = 0) ∧
-    (x4_2 0 + x4_2 1 + x4_2 2 + x4_2 3 = 0) ∧
-    (x4_3 0 + x4_3 1 + x4_3 2 + x4_3 3 = 0) := by
-  decide
-
-/-- `k = 4`: exact decomposition of `flowCount` into the 4 canonical values. -/
-private lemma flowCount_4_decomp {V E : Type} [Fintype E] [DecidableEq V]
-    (tail head : E → V) (port : Fin 4 → V) (x : Fin 4 → ZMod 5)
-    (hx_nz : ∀ i, x i ≠ 0) (hx_sum : x 0 + x 1 + x 2 + x 3 = 0) :
-    let c1 : ℤ := if x 0 + x 1 = 0 then 1 else 0
-    let c2 : ℤ := if x 0 + x 2 = 0 then 1 else 0
-    let c3 : ℤ := if x 0 + x 3 = 0 then 1 else 0
-    flowCount tail head port x =
-      (1 - c1 - c2 - c3) * flowCount tail head port x4_0 +
-      c1 * flowCount tail head port x4_1 +
-      c2 * flowCount tail head port x4_2 +
-      c3 * flowCount tail head port x4_3 := by
-  intro c1 c2 c3
-  let L : ((Fin 4 → ZMod 5) → ℤ) → ℤ := fun F =>
-    F x - ((1 - c1 - c2 - c3) * F x4_0 + c1 * F x4_1 + c2 * F x4_2 + c3 * F x4_3)
-  have hzero := flowCount_lin_zero (k := 4) L
-    (fun F => by dsimp only [L]; ring) (fun F G => by dsimp only [L]; ring) (fun W _ p => ?_)
-    (Fintype.card E) V E tail head port rfl
-  · dsimp only [L] at hzero; linarith
-  · dsimp only [L]
-    -- Check if there is a singleton in `p`
-    by_cases hsing : ∃ i₀ : Fin 4, ∀ j : Fin 4, p j = p i₀ → j = i₀
-    · obtain ⟨i₀, hi₀⟩ := hsing
-      rw [baseInd_eq_zero_of_singleton hx_nz i₀ hi₀,
-        baseInd_eq_zero_of_singleton x4_nz.1 i₀ hi₀,
-        baseInd_eq_zero_of_singleton x4_nz.2.1 i₀ hi₀,
-        baseInd_eq_zero_of_singleton x4_nz.2.2.1 i₀ hi₀,
-        baseInd_eq_zero_of_singleton x4_nz.2.2.2 i₀ hi₀]
-      ring
-    · push_neg at hsing
-      -- No singleton! So every fiber has size ≥ 2; `p 0` equals at least one of `p 1, p 2, p 3`.
-      have hpair_ind : ∀ (a b c d : Fin 4), a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d →
-          p a = p b → p c = p d → p a ≠ p c →
-          ∀ y : Fin 4 → ZMod 5, y 0 + y 1 + y 2 + y 3 = 0 →
-            baseInd p y = if y a + y b = 0 then 1 else 0 := by
-        intro a b c d hab hac had hbc hbd hcd hpab hpcd hpac y hysum
-        have huniv4 : ({a, b, c, d} : Finset (Fin 4)) = Finset.univ := by
-          refine Finset.eq_univ_of_card _ ?_
-          rw [Finset.card_insert_of_notMem (by simp [hab, hac, had]),
-            Finset.card_insert_of_notMem (by simp [hbc, hbd]),
-            Finset.card_pair hcd]
-          decide
-        have hmem4 : ∀ i : Fin 4, i = a ∨ i = b ∨ i = c ∨ i = d := by
-          intro i
-          have : i ∈ ({a, b, c, d} : Finset (Fin 4)) := huniv4 ▸ Finset.mem_univ i
-          simpa only [Finset.mem_insert, Finset.mem_singleton] using this
-        have htot : y a + y b + y c + y d = 0 := by
-          have hs : (∑ i ∈ ({a, b, c, d} : Finset (Fin 4)), y i) = ∑ i : Fin 4, y i := by
-            rw [huniv4]
-          rw [Finset.sum_insert (by simp [hab, hac, had]),
-            Finset.sum_insert (by simp [hbc, hbd]),
-            Finset.sum_pair hcd, Fin.sum_univ_four] at hs
-          linear_combination hs + hysum
-        have hfa : Finset.univ.filter (fun i : Fin 4 => p i = p a) = {a, b} := by
-          ext i
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_singleton]
-          rcases hmem4 i with rfl | rfl | rfl | rfl
-          · simp
-          · simp [hpab]
-          · simp [hac.symm, hbc.symm, Ne.symm hpac]
-          · simp [had.symm, hbd.symm, hpcd.symm, Ne.symm hpac]
-        have hfc : Finset.univ.filter (fun i : Fin 4 => p i = p c) = {c, d} := by
-          ext i
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_singleton]
-          rcases hmem4 i with rfl | rfl | rfl | rfl
-          · simp [hac, had, hpac]
-          · simp [hbc, hbd, hpab.symm, hpac]
-          · simp
-          · simp [hpcd]
-        dsimp only [baseInd]
-        congr 1
-        refine propext ⟨fun h => ?_, fun hyab v => ?_⟩
-        · have hv := h (p a)
-          rw [hfa, Finset.sum_pair hab] at hv
-          exact hv
-        · by_cases hva : v = p a
-          · subst hva; rw [hfa, Finset.sum_pair hab]; exact hyab
-          · by_cases hvc : v = p c
-            · subst hvc; rw [hfc, Finset.sum_pair hcd]
-              linear_combination htot - hyab
-            · have hf0 : Finset.univ.filter (fun i : Fin 4 => p i = v) = ∅ := by
-                ext i
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-                rcases hmem4 i with rfl | rfl | rfl | rfl
-                · exact Ne.symm hva
-                · rw [← hpab]; exact Ne.symm hva
-                · exact Ne.symm hvc
-                · rw [← hpcd]; exact Ne.symm hvc
-              rw [hf0, Finset.sum_empty]
-      -- Case split on which of `p 1, p 2, p 3` equal `p 0`
-      by_cases h01 : p 0 = p 1
-      · by_cases h02 : p 0 = p 2
-        · -- `p 0 = p 1 = p 2`, so since `3` is not singleton, `p 3 = p 0` too!
-          obtain ⟨j, hj, hjne⟩ := hsing 3
-          have h03 : p 0 = p 3 := by
-            fin_cases j <;> simp_all
-          have hall : ∀ y : Fin 4 → ZMod 5, y 0 + y 1 + y 2 + y 3 = 0 → baseInd p y = 1 := by
-            intro y hy; dsimp only [baseInd]; rw [if_pos]; intro v
-            by_cases hv : v = p 0
-            · subst hv
-              have hfilt : Finset.univ.filter (fun i : Fin 4 => p i = p 0) = Finset.univ := by
-                ext i; fin_cases i <;> simp [h01.symm, h02.symm, h03.symm]
-              rw [hfilt, Fin.sum_univ_four]; exact hy
-            · have hfilt : Finset.univ.filter (fun i : Fin 4 => p i = v) = ∅ := by
-                ext i; fin_cases i <;> simp [h01.symm, h02.symm, h03.symm, Ne.symm hv]
-              rw [hfilt, Finset.sum_empty]
-          rw [hall x hx_sum, hall x4_0 x4_sum.1, hall x4_1 x4_sum.2.1, hall x4_2 x4_sum.2.2.1,
-            hall x4_3 x4_sum.2.2.2]
-          ring
-        · -- `p 0 = p 1 ≠ p 2`, since `2` not singleton, `p 2 = p 3`!
-          obtain ⟨j, hj, hjne⟩ := hsing 2
-          have h23 : p 2 = p 3 := by
-            fin_cases j <;> simp_all
-          have hev := hpair_ind 0 1 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h01 h23 h02
-          rw [hev x hx_sum, hev x4_0 x4_sum.1, hev x4_1 x4_sum.2.1, hev x4_2 x4_sum.2.2.1, hev x4_3 x4_sum.2.2.2]
-          have h0 : ¬ x4_0 0 + x4_0 1 = 0 := by decide
-          have h1 : x4_1 0 + x4_1 1 = 0 := by decide
-          have h2 : ¬ x4_2 0 + x4_2 1 = 0 := by decide
-          have h3 : ¬ x4_3 0 + x4_3 1 = 0 := by decide
-          simp only [h0, h1, h2, h3, ite_false, ite_true]
-          dsimp only [c1]; ring
-      · by_cases h02 : p 0 = p 2
-        · -- `p 0 = p 2 ≠ p 1`, since `1` not singleton, `p 1 = p 3`!
-          obtain ⟨j, hj, hjne⟩ := hsing 1
-          have h13 : p 1 = p 3 := by
-            fin_cases j <;> simp_all
-          have hev := hpair_ind 0 2 1 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h02 h13 h01
-          rw [hev x hx_sum, hev x4_0 x4_sum.1, hev x4_1 x4_sum.2.1, hev x4_2 x4_sum.2.2.1, hev x4_3 x4_sum.2.2.2]
-          have h0 : ¬ x4_0 0 + x4_0 2 = 0 := by decide
-          have h1 : ¬ x4_1 0 + x4_1 2 = 0 := by decide
-          have h2 : x4_2 0 + x4_2 2 = 0 := by decide
-          have h3 : ¬ x4_3 0 + x4_3 2 = 0 := by decide
-          simp only [h0, h1, h2, h3, ite_false, ite_true]
-          dsimp only [c2]; ring
-        · -- `p 0 ≠ p 1`, `p 0 ≠ p 2`, so since `0` not singleton, `p 0 = p 3`, and since `1` not singleton, `p 1 = p 2`!
-          obtain ⟨j0, hj0, hj0ne⟩ := hsing 0
-          have h03 : p 0 = p 3 := by
-            fin_cases j0 <;> simp_all
-          obtain ⟨j1, hj1, hj1ne⟩ := hsing 1
-          have h12 : p 1 = p 2 := by
-            fin_cases j1 <;> simp_all
-          have hev := hpair_ind 0 3 1 2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h03 h12 h01
-          rw [hev x hx_sum, hev x4_0 x4_sum.1, hev x4_1 x4_sum.2.1, hev x4_2 x4_sum.2.2.1, hev x4_3 x4_sum.2.2.2]
-          have h0 : ¬ x4_0 0 + x4_0 3 = 0 := by decide
-          have h1 : ¬ x4_1 0 + x4_1 3 = 0 := by decide
-          have h2 : ¬ x4_2 0 + x4_2 3 = 0 := by decide
-          have h3 : x4_3 0 + x4_3 3 = 0 := by decide
-          simp only [h0, h1, h2, h3, ite_false, ite_true]
-          dsimp only [c3]; ring
-
-
-
-private abbrev Term7 := Nat × Nat × Nat × Nat × Nat × Nat × Nat × Int
-
-private def certChunk0 : List Term7 := [
-  (1, 1, 3, 3, 2, 4, 1, 2),
-  (1, 1, 3, 4, 1, 3, 2, 2),
-  (1, 2, 2, 2, 3, 4, 1, 2),
-  (1, 2, 2, 4, 1, 2, 3, 2),
-  (1, 3, 1, 2, 3, 3, 2, 2),
-  (1, 3, 1, 3, 2, 2, 3, 2),
-  (1, 1, 3, 1, 4, 1, 4, 23),
-  (1, 1, 4, 1, 4, 1, 3, -9),
-  (1, 2, 2, 3, 2, 3, 2, 8),
-  (1, 2, 3, 2, 3, 2, 2, -21),
-  (1, 3, 1, 1, 4, 1, 4, 13),
-  (1, 3, 1, 4, 1, 1, 4, 2),
-  (1, 3, 1, 4, 1, 4, 1, -12),
-  (1, 4, 1, 1, 3, 1, 4, -17),
-]
-private def certChunk1 : List Term7 := [
-  (1, 4, 1, 1, 4, 1, 3, 28),
-  (1, 4, 1, 3, 1, 1, 4, 17),
-  (1, 4, 1, 3, 1, 4, 1, 16),
-  (1, 4, 1, 4, 1, 1, 3, 9),
-  (1, 4, 1, 4, 1, 3, 1, -1),
-  (1, 4, 1, 4, 2, 4, 4, 26),
-  (1, 4, 1, 4, 4, 2, 4, -24),
-  (1, 4, 2, 4, 1, 4, 4, -10),
-  (1, 4, 2, 4, 4, 1, 4, -21),
-  (1, 4, 4, 1, 4, 2, 4, -20),
-  (1, 4, 4, 2, 4, 1, 4, -3),
-  (1, 1, 3, 2, 3, 2, 3, 2),
-  (1, 2, 2, 1, 4, 1, 4, -29),
-  (1, 3, 2, 3, 2, 3, 1, 25),
-]
-private def certChunk2 : List Term7 := [
-  (1, 4, 1, 2, 2, 1, 4, 25),
-  (1, 4, 1, 4, 1, 2, 2, -1),
-  (1, 4, 1, 4, 3, 3, 4, -28),
-  (1, 4, 3, 3, 4, 1, 4, 2),
-  (1, 1, 3, 2, 3, 1, 4, -4),
-  (1, 1, 4, 1, 3, 2, 3, 6),
-  (1, 2, 2, 3, 2, 1, 4, 10),
-  (1, 2, 3, 2, 2, 1, 4, 6),
-  (1, 3, 2, 3, 1, 1, 4, -6),
-  (1, 3, 2, 3, 1, 4, 1, -6),
-  (1, 4, 1, 1, 3, 2, 3, -20),
-  (1, 4, 1, 2, 2, 3, 2, 20),
-  (1, 4, 1, 2, 3, 2, 2, -20),
-  (1, 4, 1, 3, 2, 3, 1, 20),
-]
-private def certChunk3 : List Term7 := [
-  (1, 4, 2, 3, 2, 4, 4, 36),
-  (1, 4, 3, 2, 3, 3, 4, -28),
-  (1, 4, 3, 3, 2, 3, 4, 44),
-  (1, 4, 4, 2, 3, 2, 4, -46),
-  (1, 1, 1, 3, 4, 1, 4, 1),
-  (1, 1, 1, 4, 1, 3, 4, -17),
-  (1, 1, 1, 4, 1, 4, 3, 9),
-  (1, 1, 1, 4, 3, 1, 4, 5),
-  (1, 1, 3, 4, 1, 1, 4, 6),
-  (1, 1, 3, 4, 1, 4, 1, -13),
-  (1, 1, 4, 1, 1, 3, 4, -4),
-  (1, 1, 4, 1, 1, 4, 3, 4),
-  (1, 1, 4, 1, 3, 4, 1, -18),
-  (1, 1, 4, 1, 4, 3, 1, 4),
-]
-private def certChunk4 : List Term7 := [
-  (1, 1, 4, 3, 1, 1, 4, -14),
-  (1, 1, 4, 3, 1, 4, 1, 17),
-  (1, 2, 2, 2, 3, 2, 3, -15),
-  (1, 2, 2, 3, 2, 2, 3, 14),
-  (1, 2, 3, 2, 2, 2, 3, 1),
-  (1, 2, 4, 1, 4, 4, 4, -6),
-  (1, 2, 4, 4, 1, 4, 4, 16),
-  (1, 2, 4, 4, 4, 1, 4, 8),
-  (1, 3, 2, 2, 2, 3, 2, -2),
-  (1, 3, 2, 2, 3, 2, 2, -8),
-  (1, 3, 2, 3, 2, 2, 2, -6),
-  (1, 3, 4, 1, 1, 1, 4, 1),
-  (1, 3, 4, 1, 1, 4, 1, -2),
-  (1, 3, 4, 1, 4, 1, 1, 27),
-]
-private def certChunk5 : List Term7 := [
-  (1, 4, 1, 1, 1, 3, 4, 15),
-  (1, 4, 1, 1, 1, 4, 3, 3),
-  (1, 4, 1, 1, 3, 4, 1, -18),
-  (1, 4, 1, 1, 4, 3, 1, 10),
-  (1, 4, 1, 2, 4, 4, 4, -21),
-  (1, 4, 1, 3, 4, 1, 1, 13),
-  (1, 4, 1, 4, 3, 1, 1, 7),
-  (1, 4, 1, 4, 4, 4, 2, 1),
-  (1, 4, 2, 1, 4, 4, 4, 5),
-  (1, 4, 3, 1, 1, 1, 4, -5),
-  (1, 4, 3, 1, 4, 1, 1, -21),
-  (1, 4, 4, 1, 2, 4, 4, 22),
-  (1, 4, 4, 1, 4, 4, 2, -8),
-  (1, 4, 4, 2, 1, 4, 4, -22),
-]
-private def certChunk6 : List Term7 := [
-  (1, 4, 4, 4, 1, 2, 4, -6),
-  (1, 4, 4, 4, 1, 4, 2, 9),
-  (1, 1, 2, 2, 4, 1, 4, -26),
-  (1, 1, 2, 3, 2, 3, 3, 6),
-  (1, 1, 2, 3, 3, 2, 3, -4),
-  (1, 1, 3, 2, 3, 3, 2, -4),
-  (1, 1, 4, 1, 4, 2, 2, 24),
-  (1, 1, 4, 2, 2, 1, 4, 18),
-  (1, 2, 1, 2, 4, 1, 4, 10),
-  (1, 2, 1, 4, 1, 2, 4, 13),
-  (1, 2, 1, 4, 1, 4, 2, -32),
-  (1, 2, 1, 4, 2, 1, 4, 15),
-  (1, 2, 2, 4, 1, 1, 4, -22),
-  (1, 2, 2, 4, 1, 4, 1, 4),
-]
-private def certChunk7 : List Term7 := [
-  (1, 2, 3, 1, 3, 2, 3, -12),
-  (1, 2, 3, 2, 3, 1, 3, -4),
-  (1, 2, 3, 2, 3, 3, 1, -6),
-  (1, 2, 3, 3, 2, 3, 1, -28),
-  (1, 2, 4, 1, 2, 1, 4, -13),
-  (1, 2, 4, 1, 4, 1, 2, -3),
-  (1, 3, 1, 2, 3, 2, 3, 26),
-  (1, 3, 1, 3, 2, 3, 2, -7),
-  (1, 3, 2, 1, 3, 2, 3, -20),
-  (1, 3, 2, 3, 1, 2, 3, -4),
-  (1, 3, 2, 3, 1, 3, 2, 13),
-  (1, 3, 2, 3, 2, 1, 3, -14),
-  (1, 3, 2, 3, 3, 2, 1, 2),
-  (1, 3, 3, 4, 1, 4, 4, 18),
-]
-private def certChunk8 : List Term7 := [
-  (1, 3, 3, 4, 4, 1, 4, 22),
-  (1, 3, 4, 1, 4, 3, 4, 14),
-  (1, 4, 1, 1, 2, 2, 4, -6),
-  (1, 4, 1, 1, 4, 2, 2, -6),
-  (1, 4, 1, 2, 1, 2, 4, 25),
-  (1, 4, 1, 2, 2, 4, 1, -2),
-  (1, 4, 1, 2, 4, 1, 2, -10),
-  (1, 4, 1, 3, 3, 4, 4, -2),
-  (1, 4, 1, 3, 4, 3, 4, -10),
-  (1, 4, 1, 4, 2, 1, 2, 9),
-  (1, 4, 1, 4, 2, 2, 1, -2),
-  (1, 4, 2, 1, 4, 1, 2, 12),
-  (1, 4, 2, 2, 1, 1, 4, 2),
-  (1, 4, 2, 2, 1, 4, 1, 4),
-]
-private def certChunk9 : List Term7 := [
-  (1, 4, 3, 3, 1, 4, 4, -2),
-  (1, 4, 4, 1, 3, 3, 4, 2),
-  (1, 1, 1, 4, 3, 2, 3, 2),
-  (1, 1, 2, 2, 3, 2, 4, 14),
-  (1, 1, 2, 3, 2, 2, 4, -4),
-  (1, 1, 2, 3, 3, 1, 4, 2),
-  (1, 1, 3, 2, 3, 4, 1, -14),
-  (1, 1, 4, 1, 2, 3, 3, -2),
-  (1, 2, 1, 2, 3, 2, 4, -12),
-  (1, 4, 1, 1, 2, 3, 3, 4),
-  (1, 4, 2, 2, 3, 4, 4, -6),
-  (1, 1, 4, 4, 1, 3, 1, 4),
-  (1, 1, 1, 2, 3, 3, 4, -4),
-]
-
-private def certAllChunks : List (List Term7) := [certChunk0, certChunk1, certChunk2, certChunk3, certChunk4, certChunk5, certChunk6, certChunk7, certChunk8, certChunk9]
-
-private def get7 (x : Term7) : Fin 7 → Nat
-  | ⟨0, _⟩ => x.1
-  | ⟨1, _⟩ => x.2.1
-  | ⟨2, _⟩ => x.2.2.1
-  | ⟨3, _⟩ => x.2.2.2.1
-  | ⟨4, _⟩ => x.2.2.2.2.1
-  | ⟨5, _⟩ => x.2.2.2.2.2.1
-  | ⟨6, _⟩ => x.2.2.2.2.2.2.1
-
-private def sumTerms (P : Term7 → Bool) (l : List Term7) : Int :=
-  match l with
-  | [] => 0
-  | t :: ts => (if P t then t.2.2.2.2.2.2.2 else 0) + sumTerms P ts
-
-private def evalPred (P : Term7 → Bool) : Int :=
-  sumTerms P certChunk0 + sumTerms P certChunk1 + sumTerms P certChunk2 + sumTerms P certChunk3 +
-  sumTerms P certChunk4 + sumTerms P certChunk5 + sumTerms P certChunk6 + sumTerms P certChunk7 +
-  sumTerms P certChunk8 + sumTerms P certChunk9
-
-private theorem cert_case1 : evalPred (fun _ => true) = 0 := by decide
-
-private theorem cert_case2 : ∀ a b : Fin 7, a < b →
-    evalPred (fun t => get7 t a + get7 t b == 5) = 0 := by decide
-
-private theorem cert_case3 : ∀ a b c : Fin 7, a < b → b < c →
-    evalPred (fun t => (get7 t a + get7 t b + get7 t c) % 5 == 0) = 0 := by decide
-
-private theorem cert_case4 : ∀ a b c d : Fin 7,
-    a < b → c < d → a < c → b ≠ c → b ≠ d →
-    evalPred (fun t => get7 t a + get7 t b == 5 && get7 t c + get7 t d == 5) = 0 := by decide
-
-
-private def isValidTerm7 (t : Term7) : Bool :=
-  (1 <= get7 t 0 && get7 t 0 <= 4) &&
-  (1 <= get7 t 1 && get7 t 1 <= 4) &&
-  (1 <= get7 t 2 && get7 t 2 <= 4) &&
-  (1 <= get7 t 3 && get7 t 3 <= 4) &&
-  (1 <= get7 t 4 && get7 t 4 <= 4) &&
-  (1 <= get7 t 5 && get7 t 5 <= 4) &&
-  (1 <= get7 t 6 && get7 t 6 <= 4) &&
-  ((get7 t 0 + get7 t 1 + get7 t 2 + get7 t 3 + get7 t 4 + get7 t 5 + get7 t 6) % 5 == 0)
-
-private def isExt7Bool (t : Term7) : Bool :=
-  let s0 : Nat := 0
-  let s1 : Nat := get7 t 0 % 5
-  let s2 : Nat := (get7 t 0 + get7 t 1) % 5
-  let s3 : Nat := (get7 t 0 + get7 t 1 + get7 t 2) % 5
-  let s4 : Nat := (get7 t 0 + get7 t 1 + get7 t 2 + get7 t 3) % 5
-  let s5 : Nat := (get7 t 0 + get7 t 1 + get7 t 2 + get7 t 3 + get7 t 4) % 5
-  let s6 : Nat := (get7 t 0 + get7 t 1 + get7 t 2 + get7 t 3 + get7 t 4 + get7 t 5) % 5
-  [0, 1, 2, 3, 4].any (fun r => r != s0 && r != s1 && r != s2 && r != s3 && r != s4 && r != s5 && r != s6)
-
-private def vecOfTerm7 (t : Term7) : Fin 7 → ZMod 5 :=
-  fun i => (get7 t i : ZMod 5)
-
-private def psum7 (x : Fin 7 → ZMod 5) : Fin 7 → ZMod 5
-  | ⟨0, _⟩ => 0
-  | ⟨1, _⟩ => x 0
-  | ⟨2, _⟩ => x 0 + x 1
-  | ⟨3, _⟩ => x 0 + x 1 + x 2
-  | ⟨4, _⟩ => x 0 + x 1 + x 2 + x 3
-  | ⟨5, _⟩ => x 0 + x 1 + x 2 + x 3 + x 4
-  | ⟨6, _⟩ => x 0 + x 1 + x 2 + x 3 + x 4 + x 5
-
-private def IsExt7 (x : Fin 7 → ZMod 5) : Prop :=
-  ∃ r : ZMod 5, ∀ j : Fin 7, psum7 x j ≠ r
-
-private def sumTermsF (F : (Fin 7 → ZMod 5) → ℤ) (l : List Term7) : ℤ :=
-  match l with
-  | [] => 0
-  | t :: ts => t.2.2.2.2.2.2.2 * F (vecOfTerm7 t) + sumTermsF F ts
-
-private def evalCert7 (F : (Fin 7 → ZMod 5) → ℤ) : ℤ :=
-  sumTermsF F certChunk0 + sumTermsF F certChunk1 + sumTermsF F certChunk2 + sumTermsF F certChunk3 +
-  sumTermsF F certChunk4 + sumTermsF F certChunk5 + sumTermsF F certChunk6 + sumTermsF F certChunk7 +
-  sumTermsF F certChunk8 + sumTermsF F certChunk9
-
-private lemma sumTermsF_smul (F : (Fin 7 → ZMod 5) → ℤ) (l : List Term7) :
-    sumTermsF (fun x => 4 * F x) l = 4 * sumTermsF F l := by
-  induction l with
-  | nil => simp [sumTermsF]
-  | cons t ts ih => simp only [sumTermsF, ih]; ring
-
-private lemma sumTermsF_sub (F G : (Fin 7 → ZMod 5) → ℤ) (l : List Term7) :
-    sumTermsF (fun x => F x - G x) l = sumTermsF F l - sumTermsF G l := by
-  induction l with
-  | nil => simp [sumTermsF]
-  | cons t ts ih => simp only [sumTermsF, ih]; ring
-
-private lemma sumTermsF_eq_zero (F : (Fin 7 → ZMod 5) → ℤ) (l : List Term7)
-    (h : ∀ t ∈ l, F (vecOfTerm7 t) = 0) : sumTermsF F l = 0 := by
-  induction l with
-  | nil => rfl
-  | cons t ts ih =>
-    simp only [sumTermsF, h t List.mem_cons_self, mul_zero, zero_add]
-    exact ih (fun s hs => h s (List.mem_cons_of_mem _ hs))
-
-private lemma sumTermsF_eq_sumTerms (F : (Fin 7 → ZMod 5) → ℤ) (P : Term7 → Bool) (l : List Term7)
-    (h : ∀ t ∈ l, F (vecOfTerm7 t) = if P t then 1 else 0) :
-    sumTermsF F l = sumTerms P l := by
-  induction l with
-  | nil => rfl
-  | cons t ts ih =>
-    simp only [sumTermsF, sumTerms, h t List.mem_cons_self]
-    rw [ih (fun s hs => h s (List.mem_cons_of_mem _ hs))]
-    cases P t <;> simp
-
-private lemma evalCert7_smul (F : (Fin 7 → ZMod 5) → ℤ) :
-    evalCert7 (fun x => 4 * F x) = 4 * evalCert7 F := by
-  dsimp only [evalCert7]
-  simp only [sumTermsF_smul]
-  ring
-
-private lemma evalCert7_sub (F G : (Fin 7 → ZMod 5) → ℤ) :
-    evalCert7 (fun x => F x - G x) = evalCert7 F - evalCert7 G := by
-  dsimp only [evalCert7]
-  simp only [sumTermsF_sub]
-  ring
-
-private lemma cert_valid_all :
-    certChunk0.all isValidTerm7 = true ∧ certChunk1.all isValidTerm7 = true ∧
-    certChunk2.all isValidTerm7 = true ∧ certChunk3.all isValidTerm7 = true ∧
-    certChunk4.all isValidTerm7 = true ∧ certChunk5.all isValidTerm7 = true ∧
-    certChunk6.all isValidTerm7 = true ∧ certChunk7.all isValidTerm7 = true ∧
-    certChunk8.all isValidTerm7 = true ∧ certChunk9.all isValidTerm7 = true := by
-  refine ⟨by decide, by decide, by decide, by decide, by decide,
-    by decide, by decide, by decide, by decide, by decide⟩
-
-private lemma cert_good_ext :
-    (certChunk0.drop 6).all isExt7Bool = true ∧ certChunk1.all isExt7Bool = true ∧
-    certChunk2.all isExt7Bool = true ∧ certChunk3.all isExt7Bool = true ∧
-    certChunk4.all isExt7Bool = true ∧ certChunk5.all isExt7Bool = true ∧
-    certChunk6.all isExt7Bool = true ∧ certChunk7.all isExt7Bool = true ∧
-    certChunk8.all isExt7Bool = true ∧ certChunk9.all isExt7Bool = true := by
-  refine ⟨by decide, by decide, by decide, by decide, by decide,
-    by decide, by decide, by decide, by decide, by decide⟩
-
-private lemma validTerm7_bounds {t : Term7} (hv : isValidTerm7 t = true) (i : Fin 7) :
-    1 ≤ get7 t i ∧ get7 t i ≤ 4 := by
-  simp only [isValidTerm7, Bool.and_eq_true, decide_eq_true_eq] at hv
-  fin_cases i <;> dsimp only [get7] at hv ⊢ <;> omega
-
-private lemma validTerm7_nz {t : Term7} (hv : isValidTerm7 t = true) (i : Fin 7) :
-    vecOfTerm7 t i ≠ 0 := by
-  have ⟨h1, h4⟩ := validTerm7_bounds hv i
-  dsimp only [vecOfTerm7]
-  intro h0
-  have hdvd : 5 ∣ get7 t i := (ZMod.natCast_eq_zero_iff (get7 t i) 5).mp h0
-  omega
-
-private lemma validTerm7_sum {t : Term7} (hv : isValidTerm7 t = true) :
-    (∑ i : Fin 7, vecOfTerm7 t i) = 0 := by
-  simp only [isValidTerm7, Bool.and_eq_true, beq_iff_eq] at hv
-  have hmod : (get7 t 0 + get7 t 1 + get7 t 2 + get7 t 3 + get7 t 4 + get7 t 5 + get7 t 6) % 5 = 0 :=
-    hv.2
-  have hsum : (∑ i : Fin 7, vecOfTerm7 t i) =
-      ((get7 t 0 + get7 t 1 + get7 t 2 + get7 t 3 + get7 t 4 + get7 t 5 + get7 t 6 : ℕ) : ZMod 5) := by
-    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, vecOfTerm7]
-    push_cast
-    ring
-  rw [hsum]
-  exact (ZMod.natCast_eq_zero_iff _ 5).mpr (Nat.dvd_of_mod_eq_zero hmod)
-
-private lemma validTerm7_pair_zero {t : Term7} (hv : isValidTerm7 t = true) (a b : Fin 7) :
-    vecOfTerm7 t a + vecOfTerm7 t b = 0 ↔ (get7 t a + get7 t b == 5) = true := by
-  have ha := validTerm7_bounds hv a
-  have hb := validTerm7_bounds hv b
-  have hcast : vecOfTerm7 t a + vecOfTerm7 t b = ((get7 t a + get7 t b : ℕ) : ZMod 5) := by
-    simp [vecOfTerm7]
-  rw [hcast, ZMod.natCast_eq_zero_iff, beq_iff_eq]
-  constructor <;> intro h <;> omega
-
-private lemma validTerm7_triple_zero {t : Term7} (hv : isValidTerm7 t = true) (a b c : Fin 7) :
-    vecOfTerm7 t a + vecOfTerm7 t b + vecOfTerm7 t c = 0 ↔
-      ((get7 t a + get7 t b + get7 t c) % 5 == 0) = true := by
-  have hcast : vecOfTerm7 t a + vecOfTerm7 t b + vecOfTerm7 t c =
-      ((get7 t a + get7 t b + get7 t c : ℕ) : ZMod 5) := by
-    simp [vecOfTerm7]
-  rw [hcast, ZMod.natCast_eq_zero_iff, beq_iff_eq]
-  exact Nat.dvd_iff_mod_eq_zero
-
-private lemma isExt7_of_isExt7Bool {t : Term7} (hext : isExt7Bool t = true) :
-    IsExt7 (vecOfTerm7 t) := by
-  simp only [isExt7Bool, List.any_eq_true, Bool.and_eq_true, bne_iff_ne, ne_eq] at hext
-  rcases hext with ⟨r, hr_mem, ⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩⟩
-  have hr5 : r < 5 := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr_mem; omega
-  refine ⟨(r : ZMod 5), fun j heq => ?_⟩
-  have hmod_eq : ∀ n : ℕ, ((n : ℕ) : ZMod 5) = (r : ZMod 5) → r = n % 5 := by
-    intro n hn
-    have h1' := (ZMod.natCast_eq_natCast_iff' n r 5).mp hn
-    rw [Nat.mod_eq_of_lt hr5] at h1'
-    exact h1'.symm
-  fin_cases j
-  · exact h0 (hmod_eq 0 (by simpa [psum7] using heq))
-  · exact h1 (hmod_eq (get7 t 0) (by simpa [psum7, vecOfTerm7] using heq))
-  · exact h2 (hmod_eq (get7 t 0 + get7 t 1) (by simpa [psum7, vecOfTerm7] using heq))
-  · exact h3 (hmod_eq (get7 t 0 + get7 t 1 + get7 t 2) (by simpa [psum7, vecOfTerm7] using heq))
-  · exact h4 (hmod_eq (get7 t 0 + get7 t 1 + get7 t 2 + get7 t 3) (by simpa [psum7, vecOfTerm7] using heq))
-  · exact h5 (hmod_eq (get7 t 0 + get7 t 1 + get7 t 2 + get7 t 3 + get7 t 4)
-      (by simpa [psum7, vecOfTerm7] using heq))
-  · exact h6 (hmod_eq (get7 t 0 + get7 t 1 + get7 t 2 + get7 t 3 + get7 t 4 + get7 t 5)
-      (by simpa [psum7, vecOfTerm7] using heq))
-
-private lemma card_eq_two_ordered {A : Finset (Fin 7)} (hA : A.card = 2) :
-    ∃ a b : Fin 7, a < b ∧ A = {a, b} := by
-  obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hA
-  rcases lt_or_gt_of_ne hxy with hlt | hgt
-  · exact ⟨x, y, hlt, rfl⟩
-  · exact ⟨y, x, hgt, Finset.pair_comm x y⟩
-
-private lemma card_eq_three_ordered {A : Finset (Fin 7)} (hA : A.card = 3) :
-    ∃ a b c : Fin 7, a < b ∧ b < c ∧ A = {a, b, c} := by
-  obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := Finset.card_eq_three.mp hA
-  have h1 : ∀ u v w : Fin 7, u < v → v < w → ({u, v, w} : Finset (Fin 7)) = {u, v, w} :=
-    fun _ _ _ _ _ => rfl
-  rcases lt_or_gt_of_ne hxy with hxy' | hxy'
-  · rcases lt_or_gt_of_ne hyz with hyz' | hyz'
-    · exact ⟨x, y, z, hxy', hyz', rfl⟩
-    · rcases lt_or_gt_of_ne hxz with hxz' | hxz'
-      · exact ⟨x, z, y, hxz', hyz', by ext i; simp [or_comm, or_left_comm]⟩
-      · exact ⟨z, x, y, hxz', hxy', by ext i; simp [or_comm, or_left_comm]⟩
-  · rcases lt_or_gt_of_ne hxz with hxz' | hxz'
-    · exact ⟨y, x, z, hxy', hxz', by ext i; simp [or_comm, or_left_comm]⟩
-    · rcases lt_or_gt_of_ne hyz with hyz' | hyz'
-      · exact ⟨y, z, x, hyz', hxz', by ext i; simp [or_comm, or_left_comm]⟩
-      · exact ⟨z, y, x, hyz', hxy', by ext i; simp [or_comm, or_left_comm]⟩
-
-private lemma evalCert7_eq_evalPred_of_valid (F : (Fin 7 → ZMod 5) → ℤ) (P : Term7 → Bool)
-    (h : ∀ t : Term7, isValidTerm7 t = true → F (vecOfTerm7 t) = if P t then 1 else 0) :
-    evalCert7 F = evalPred P := by
-  have hv := cert_valid_all
-  have hchunk : ∀ l : List Term7, l.all isValidTerm7 = true → sumTermsF F l = sumTerms P l := by
-    intro l hl
-    refine sumTermsF_eq_sumTerms F P l (fun t ht => h t (List.all_eq_true.mp hl t ht))
-  dsimp only [evalCert7, evalPred]
-  rw [hchunk _ hv.1, hchunk _ hv.2.1, hchunk _ hv.2.2.1, hchunk _ hv.2.2.2.1,
-    hchunk _ hv.2.2.2.2.1, hchunk _ hv.2.2.2.2.2.1, hchunk _ hv.2.2.2.2.2.2.1,
-    hchunk _ hv.2.2.2.2.2.2.2.1, hchunk _ hv.2.2.2.2.2.2.2.2.1, hchunk _ hv.2.2.2.2.2.2.2.2.2]
-
-private lemma evalCert7_baseInd_zero (W : Type) [DecidableEq W] (p : Fin 7 → W) :
-    evalCert7 (baseInd p) = 0 := by
-  by_cases hsing : ∃ i₀ : Fin 7, ∀ j : Fin 7, p j = p i₀ → j = i₀
-  · obtain ⟨i₀, hi₀⟩ := hsing
-    have hv := cert_valid_all
-    have hchunk : ∀ l : List Term7, l.all isValidTerm7 = true → sumTermsF (baseInd p) l = 0 := by
-      intro l hl
-      refine sumTermsF_eq_zero (baseInd p) l (fun t ht => ?_)
-      exact baseInd_eq_zero_of_singleton (validTerm7_nz (List.all_eq_true.mp hl t ht)) i₀ hi₀
-    dsimp only [evalCert7]
-    rw [hchunk _ hv.1, hchunk _ hv.2.1, hchunk _ hv.2.2.1, hchunk _ hv.2.2.2.1,
-      hchunk _ hv.2.2.2.2.1, hchunk _ hv.2.2.2.2.2.1, hchunk _ hv.2.2.2.2.2.2.1,
-      hchunk _ hv.2.2.2.2.2.2.2.1, hchunk _ hv.2.2.2.2.2.2.2.2.1, hchunk _ hv.2.2.2.2.2.2.2.2.2]
-    ring
-  · push_neg at hsing
-    let imgs : Finset W := Finset.univ.image p
-    let fib : W → Finset (Fin 7) := fun w => Finset.univ.filter (fun i : Fin 7 => p i = w)
-    have hfib_ge2 : ∀ w ∈ imgs, 2 ≤ (fib w).card := by
-      intro w hw
-      rcases Finset.mem_image.mp hw with ⟨i, _, rfl⟩
-      obtain ⟨j, hj, hjne⟩ := hsing i
-      have hsub : ({i, j} : Finset (Fin 7)) ⊆ fib (p i) := by
-        intro k hk
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hk
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-        rcases hk with rfl | rfl
-        · rfl
-        · exact hj
-      have hcard := Finset.card_le_card hsub
-      rw [Finset.card_pair hjne.symm] at hcard
-      exact hcard
-    have hsum_fib : (∑ w ∈ imgs, (fib w).card) = 7 := by
-      have h1 : (∑ w ∈ imgs, (fib w).card) = (Finset.univ : Finset (Fin 7)).card := by
-        rw [Finset.card_eq_sum_card_fiberwise (f := p) (t := imgs) (fun i _ => Finset.mem_image_of_mem p (Finset.mem_univ i))]
-      simpa using h1
-    have himgs_pos : 1 ≤ imgs.card := by
-      exact Finset.card_pos.mpr ⟨p 0, Finset.mem_image_of_mem p (Finset.mem_univ 0)⟩
-    have himgs_le3 : imgs.card ≤ 3 := by
-      have hle : 2 * imgs.card ≤ ∑ w ∈ imgs, (fib w).card := by
-        calc 2 * imgs.card = ∑ _w ∈ imgs, 2 := by simp [mul_comm]
-          _ ≤ ∑ w ∈ imgs, (fib w).card := Finset.sum_le_sum (fun w hw => hfib_ge2 w hw)
-      omega
-    have hfib_sum_all : ∀ y : Fin 7 → ZMod 5,
-        (∑ w ∈ imgs, ∑ i ∈ fib w, y i) = ∑ i : Fin 7, y i := by
-      intro y
-      exact Finset.sum_fiberwise_of_maps_to (fun i _ => Finset.mem_image_of_mem p (Finset.mem_univ i)) y
-    have hfib_empty : ∀ w : W, w ∉ imgs → fib w = ∅ := by
-      intro w hw
-      ext i
-      simp only [fib, Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-      intro hpi
-      exact hw (Finset.mem_image.mpr ⟨i, Finset.mem_univ i, hpi⟩)
-    have hbase_imgs : ∀ y : Fin 7 → ZMod 5,
-        (∀ v : W, (∑ i ∈ fib v, y i) = 0) ↔ ∀ w ∈ imgs, (∑ i ∈ fib w, y i) = 0 := by
-      intro y
-      constructor
-      · intro h w _; exact h w
-      · intro h v
-        by_cases hv : v ∈ imgs
-        · exact h v hv
-        · rw [hfib_empty v hv, Finset.sum_empty]
-    have hcard_cases : imgs.card = 1 ∨ imgs.card = 2 ∨ imgs.card = 3 := by omega
-    rcases hcard_cases with h1 | h2 | h3
-    · -- Case 1: `imgs.card = 1`
-      obtain ⟨w₁, hw₁⟩ := Finset.card_eq_one.mp h1
-      rw [evalCert7_eq_evalPred_of_valid (baseInd p) (fun _ => true)]
-      · exact cert_case1
-      · intro t hv
-        have hsum0 := validTerm7_sum hv
-        dsimp only [baseInd]
-        rw [if_pos, if_pos rfl]
-        rw [hbase_imgs]
-        intro w hw
-        rw [hw₁, Finset.mem_singleton] at hw
-        subst hw
-        have htot := hfib_sum_all (vecOfTerm7 t)
-        rw [hw₁, Finset.sum_singleton] at htot
-        exact htot.trans hsum0
-    · -- Case 2: `imgs.card = 2`
-      obtain ⟨w₁, w₂, hw12, hw_eq⟩ := Finset.card_eq_two.mp h2
-      have htot_card : (fib w₁).card + (fib w₂).card = 7 := by
-        rw [hw_eq, Finset.sum_pair hw12] at hsum_fib
-        exact hsum_fib
-      have hg1 : 2 ≤ (fib w₁).card := hfib_ge2 w₁ (hw_eq ▸ Finset.mem_insert_self _ _)
-      have hg2 : 2 ≤ (fib w₂).card := hfib_ge2 w₂ (hw_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
-      -- Pick the smaller of `{w₁, w₂}`, whose fiber has size 2 or 3!
-      have hsmall : ∃ u₁ u₂ : W, u₁ ≠ u₂ ∧ imgs = {u₁, u₂} ∧ ((fib u₁).card = 2 ∨ (fib u₁).card = 3) := by
-        by_cases hle : (fib w₁).card ≤ 3
-        · exact ⟨w₁, w₂, hw12, hw_eq, by omega⟩
-        · exact ⟨w₂, w₁, hw12.symm, by rw [hw_eq, Finset.pair_comm], by omega⟩
-      obtain ⟨u₁, u₂, hu12, hu_eq, hsz⟩ := hsmall
-      have hbase_u1 : ∀ t : Term7, isValidTerm7 t = true →
-          baseInd p (vecOfTerm7 t) = if (∑ i ∈ fib u₁, vecOfTerm7 t i) = 0 then 1 else 0 := by
-        intro t hv
-        have hsum0 := validTerm7_sum hv
-        have htot := hfib_sum_all (vecOfTerm7 t)
-        rw [hu_eq, Finset.sum_pair hu12] at htot
-        dsimp only [baseInd]
-        congr 1
-        rw [hbase_imgs, hu_eq]
-        refine propext ⟨fun h => h u₁ (Finset.mem_insert_self _ _), fun h1 w hw => ?_⟩
-        rcases Finset.mem_insert.mp hw with rfl | hw2
-        · exact h1
-        · rw [Finset.mem_singleton.mp hw2]
-          linear_combination htot.trans hsum0 - h1
-      rcases hsz with hsz2 | hsz3
-      · obtain ⟨a, b, hab, hfib_eq⟩ := card_eq_two_ordered hsz2
-        rw [evalCert7_eq_evalPred_of_valid (baseInd p) (fun t => get7 t a + get7 t b == 5)]
-        · exact cert_case2 a b hab
-        · intro t hv
-          rw [hbase_u1 t hv, hfib_eq, Finset.sum_pair (ne_of_lt hab)]
-          simp only [validTerm7_pair_zero hv a b]
-      · obtain ⟨a, b, c, hab, hbc, hfib_eq⟩ := card_eq_three_ordered hsz3
-        have hac : a < c := lt_trans hab hbc
-        rw [evalCert7_eq_evalPred_of_valid (baseInd p) (fun t => (get7 t a + get7 t b + get7 t c) % 5 == 0)]
-        · exact cert_case3 a b c hab hbc
-        · intro t hv
-          rw [hbase_u1 t hv, hfib_eq]
-          have hsum3 : (∑ i ∈ ({a, b, c} : Finset (Fin 7)), vecOfTerm7 t i) =
-              vecOfTerm7 t a + vecOfTerm7 t b + vecOfTerm7 t c := by
-            rw [Finset.sum_insert (by simp [ne_of_lt hab, ne_of_lt hac]),
-              Finset.sum_pair (ne_of_lt hbc), add_assoc]
-          rw [hsum3]
-          simp only [validTerm7_triple_zero hv a b c]
-    · -- Case 3: `imgs.card = 3`
-      obtain ⟨w₁, w₂, w₃, hw12, hw13, hw23, hw_eq⟩ := Finset.card_eq_three.mp h3
-      have htot_card : (fib w₁).card + (fib w₂).card + (fib w₃).card = 7 := by
-        rw [hw_eq, Finset.sum_insert (by simp [hw12, hw13]), Finset.sum_pair hw23, ← add_assoc] at hsum_fib
-        exact hsum_fib
-      have hg1 : 2 ≤ (fib w₁).card := hfib_ge2 w₁ (hw_eq ▸ Finset.mem_insert_self _ _)
-      have hg2 : 2 ≤ (fib w₂).card := hfib_ge2 w₂ (hw_eq ▸ Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
-      have hg3 : 2 ≤ (fib w₃).card := hfib_ge2 w₃ (hw_eq ▸ Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))
-      have htwo2 : ∃ u₁ u₂ u₃ : W, u₁ ≠ u₂ ∧ u₁ ≠ u₃ ∧ u₂ ≠ u₃ ∧ imgs = {u₁, u₂, u₃} ∧
-          (fib u₁).card = 2 ∧ (fib u₂).card = 2 := by
-        by_cases h1_3 : (fib w₁).card = 3
-        · exact ⟨w₂, w₃, w₁, hw23, hw12.symm, hw13.symm,
-            by rw [hw_eq]; ext z; simp [or_comm, or_left_comm], by omega, by omega⟩
-        · by_cases h2_3 : (fib w₂).card = 3
-          · exact ⟨w₁, w₃, w₂, hw13, hw12, hw23.symm,
-              by rw [hw_eq]; ext z; simp [or_comm, or_left_comm], by omega, by omega⟩
-          · exact ⟨w₁, w₂, w₃, hw12, hw13, hw23, hw_eq, by omega, by omega⟩
-      obtain ⟨u₁, u₂, u₃, hu12, hu13, hu23, hu_eq, hsz1, hsz2⟩ := htwo2
-      obtain ⟨a₀, b₀, ha0b0, hfib1⟩ := card_eq_two_ordered hsz1
-      obtain ⟨c₀, d₀, hc0d0, hfib2⟩ := card_eq_two_ordered hsz2
-      have hdisj : Disjoint (fib u₁) (fib u₂) := by
-        rw [Finset.disjoint_left]
-        intro i hi1 hi2
-        exact hu12 ((Finset.mem_filter.mp hi1).2.symm.trans (Finset.mem_filter.mp hi2).2)
-      have ha0_ne_c0 : a₀ ≠ c₀ := by
-        intro heq; subst heq
-        exact Finset.disjoint_left.mp hdisj (hfib1 ▸ Finset.mem_insert_self _ _) (hfib2 ▸ Finset.mem_insert_self _ _)
-      have hord : ∃ v₁ v₂ a b c d : _, v₁ ≠ v₂ ∧ v₁ ≠ u₃ ∧ v₂ ≠ u₃ ∧ imgs = {v₁, v₂, u₃} ∧
-          a < b ∧ c < d ∧ a < c ∧ b ≠ c ∧ b ≠ d ∧ fib v₁ = {a, b} ∧ fib v₂ = {c, d} := by
-        have hdisj_elts : ∀ x ∈ ({a₀, b₀} : Finset (Fin 7)), ∀ y ∈ ({c₀, d₀} : Finset (Fin 7)), x ≠ y := by
-          intro x hx y hy hxy; subst hxy
-          exact Finset.disjoint_left.mp hdisj (hfib1 ▸ hx) (hfib2 ▸ hy)
-        rcases lt_or_gt_of_ne ha0_ne_c0 with hlt | hgt
-        · exact ⟨u₁, u₂, a₀, b₀, c₀, d₀, hu12, hu13, hu23, hu_eq, ha0b0, hc0d0, hlt,
-            hdisj_elts b₀ (by simp) c₀ (by simp), hdisj_elts b₀ (by simp) d₀ (by simp), hfib1, hfib2⟩
-        · exact ⟨u₂, u₁, c₀, d₀, a₀, b₀, hu12.symm, hu23, hu13,
-            by rw [hu_eq]; ext z; simp [or_comm, or_left_comm], hc0d0, ha0b0, hgt,
-            (hdisj_elts a₀ (by simp) d₀ (by simp)).symm, (hdisj_elts b₀ (by simp) d₀ (by simp)).symm, hfib2, hfib1⟩
-      obtain ⟨v₁, v₂, a, b, c, d, hv12, hv13, hv23, hv_eq, hab, hcd, hac, hbc, hbd, hfv1, hfv2⟩ := hord
-      rw [evalCert7_eq_evalPred_of_valid (baseInd p)
-        (fun t => get7 t a + get7 t b == 5 && get7 t c + get7 t d == 5)]
-      · exact cert_case4 a b c d hab hcd hac hbc hbd
-      · intro t hv
-        have hsum0 := validTerm7_sum hv
-        have htot := hfib_sum_all (vecOfTerm7 t)
-        rw [hv_eq, Finset.sum_insert (by simp [hv12, hv13]), Finset.sum_pair hv23] at htot
-        dsimp only [baseInd]
-        congr 1
-        rw [hbase_imgs, hv_eq, Bool.and_eq_true, ← validTerm7_pair_zero hv a b,
-          ← validTerm7_pair_zero hv c d]
-        refine propext ⟨fun h => ?_, fun ⟨h1, h2⟩ w hw => ?_⟩
-        · have hv1 := h v₁ (Finset.mem_insert_self _ _)
-          have hv2 := h v₂ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
-          rw [hfv1, Finset.sum_pair (ne_of_lt hab)] at hv1
-          rw [hfv2, Finset.sum_pair (ne_of_lt hcd)] at hv2
-          exact ⟨hv1, hv2⟩
-        · rcases Finset.mem_insert.mp hw with rfl | hw'
-          · rw [hfv1, Finset.sum_pair (ne_of_lt hab)]; exact h1
-          · rcases Finset.mem_insert.mp hw' with rfl | hw''
-            · rw [hfv2, Finset.sum_pair (ne_of_lt hcd)]; exact h2
-            · rw [Finset.mem_singleton.mp hw'']
-              rw [hfv1, Finset.sum_pair (ne_of_lt hab), hfv2, Finset.sum_pair (ne_of_lt hcd)] at htot
-              linear_combination htot.trans hsum0 - h1 - h2
-
-private lemma flowCount_7_cert_zero {V E : Type} [Fintype E] [DecidableEq V]
-    (tail head : E → V) (port : Fin 7 → V) :
-    evalCert7 (flowCount tail head port) = 0 :=
-  flowCount_lin_zero (k := 7) evalCert7 evalCert7_smul evalCert7_sub evalCert7_baseInd_zero
-    (Fintype.card E) V E tail head port rfl
-
-private lemma bad7_of_nonext_223 (x : Fin 7 → ZMod 5) (hx0 : x 0 = 1)
-    (hx_nz : ∀ i, x i ≠ 0) (h012 : x 0 + x 1 + x 2 = 0)
-    (h34 : x 3 + x 4 = 0) (h56 : x 5 + x 6 = 0) (hnonext : ¬ IsExt7 x) :
-    x = vecOfTerm7 (1, 1, 3, 3, 2, 4, 1, 2) ∨
-    x = vecOfTerm7 (1, 1, 3, 4, 1, 3, 2, 2) ∨
-    x = vecOfTerm7 (1, 2, 2, 2, 3, 4, 1, 2) ∨
-    x = vecOfTerm7 (1, 2, 2, 4, 1, 2, 3, 2) ∨
-    x = vecOfTerm7 (1, 3, 1, 2, 3, 3, 2, 2) ∨
-    x = vecOfTerm7 (1, 3, 1, 3, 2, 2, 3, 2) := by
-  have hx2 : x 2 = -(1 + x 1) := by linear_combination h012 - hx0
-  have hx4 : x 4 = -x 3 := by linear_combination h34
-  have hx6 : x 6 = -x 5 := by linear_combination h56
-  have hcover : ∀ r : ZMod 5, ∃ j : Fin 7, psum7 x j = r := by
-    intro r; by_contra hno; push_neg at hno; exact hnonext ⟨r, hno⟩
-  -- For `x` of this shape, `psum7 x` takes values `0, 1, 1 + x 1, 0, x 3, 0, x 5`.
-  have hval : ∀ r : ZMod 5, r = 0 ∨ r = 1 ∨ r = 1 + x 1 ∨ r = x 3 ∨ r = x 5 := by
-    intro r
-    obtain ⟨j, hj⟩ := hcover r
-    fin_cases j
-    · left; simpa [psum7] using hj.symm
-    · right; left; simpa [psum7, hx0] using hj.symm
-    · right; right; left; simpa [psum7, hx0] using hj.symm
-    · left; rw [← hj]; simp only [psum7]; exact h012
-    · right; right; right; left; rw [← hj]; simp only [psum7]; linear_combination h012
-    · left; rw [← hj]; simp only [psum7]; linear_combination h012 + h34
-    · right; right; right; right; rw [← hj]; simp only [psum7]; linear_combination h012 + h34
-  have htriple : ∀ a b c : ZMod 5,
-      a ≠ 0 → -(1 + a) ≠ 0 → b ≠ 0 → c ≠ 0 →
-      (∀ r : ZMod 5, r = 0 ∨ r = 1 ∨ r = 1 + a ∨ r = b ∨ r = c) →
-      (a = 1 ∧ b = 3 ∧ c = 4) ∨ (a = 1 ∧ b = 4 ∧ c = 3) ∨
-      (a = 2 ∧ b = 2 ∧ c = 4) ∨ (a = 2 ∧ b = 4 ∧ c = 2) ∨
-      (a = 3 ∧ b = 2 ∧ c = 3) ∨ (a = 3 ∧ b = 3 ∧ c = 2) := by
-    decide
-  have hres := htriple (x 1) (x 3) (x 5) (hx_nz 1) (hx2 ▸ hx_nz 2) (hx_nz 3) (hx_nz 5) hval
-  rcases hres with ⟨h1, h3, h5⟩ | ⟨h1, h3, h5⟩ | ⟨h1, h3, h5⟩ | ⟨h1, h3, h5⟩ | ⟨h1, h3, h5⟩ | ⟨h1, h3, h5⟩
-  · left; ext i; fin_cases i <;> simp [hx0, hx2, hx4, hx6, h1, h3, h5, vecOfTerm7, get7] <;> decide
-  · right; left; ext i; fin_cases i <;> simp [hx0, hx2, hx4, hx6, h1, h3, h5, vecOfTerm7, get7] <;> decide
-  · right; right; left; ext i; fin_cases i <;> simp [hx0, hx2, hx4, hx6, h1, h3, h5, vecOfTerm7, get7] <;> decide
-  · right; right; right; left; ext i; fin_cases i <;> simp [hx0, hx2, hx4, hx6, h1, h3, h5, vecOfTerm7, get7] <;> decide
-  · right; right; right; right; left; ext i; fin_cases i <;> simp [hx0, hx2, hx4, hx6, h1, h3, h5, vecOfTerm7, get7] <;> decide
-  · right; right; right; right; right; ext i; fin_cases i <;> simp [hx0, hx2, hx4, hx6, h1, h3, h5, vecOfTerm7, get7] <;> decide
-
-private lemma flowCount_7_no_223_nonext {V E : Type} [Fintype E] [DecidableEq V]
-    (tail head : E → V) (port : Fin 7 → V)
-    (hno_ext : ∀ x : Fin 7 → ZMod 5, (∀ i, x i ≠ 0) →
-      (x 0 + x 1 + x 2 + x 3 + x 4 + x 5 + x 6 = 0) → IsExt7 x →
-      flowCount tail head port x = 0)
-    (x : Fin 7 → ZMod 5) (hx0 : x 0 = 1) (hx_nz : ∀ i, x i ≠ 0)
-    (h012 : x 0 + x 1 + x 2 = 0) (h34 : x 3 + x 4 = 0) (h56 : x 5 + x 6 = 0) :
-    flowCount tail head port x = 0 := by
-  by_cases hext : IsExt7 x
-  · exact hno_ext x hx_nz (by linear_combination h012 + h34 + h56) hext
-  · have hcert0 := flowCount_7_cert_zero tail head port
-    have hv := cert_valid_all
-    have hg := cert_good_ext
-    have hzero_list : ∀ l : List Term7, l.all isValidTerm7 = true → l.all isExt7Bool = true →
-        sumTermsF (flowCount tail head port) l = 0 := by
-      intro l hvl hgl
-      refine sumTermsF_eq_zero _ l (fun t ht => ?_)
-      have hvt := List.all_eq_true.mp hvl t ht
-      have hgt := List.all_eq_true.mp hgl t ht
-      have hsum7 : vecOfTerm7 t 0 + vecOfTerm7 t 1 + vecOfTerm7 t 2 + vecOfTerm7 t 3 +
-          vecOfTerm7 t 4 + vecOfTerm7 t 5 + vecOfTerm7 t 6 = 0 := by
-        have hs := validTerm7_sum hvt
-        simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero] at hs
-        change vecOfTerm7 t 0 + (vecOfTerm7 t 1 + (vecOfTerm7 t 2 + (vecOfTerm7 t 3 +
-          (vecOfTerm7 t 4 + (vecOfTerm7 t 5 + vecOfTerm7 t 6))))) = 0 at hs
-        linear_combination hs
-      exact hno_ext (vecOfTerm7 t) (validTerm7_nz hvt) hsum7 (isExt7_of_isExt7Bool hgt)
-    have hdrop_valid : (certChunk0.drop 6).all isValidTerm7 = true := by
-      rw [List.all_eq_true]
-      intro t ht
-      exact List.all_eq_true.mp hv.1 t (List.mem_of_mem_drop ht)
-    have hdrop0 : sumTermsF (flowCount tail head port) (certChunk0.drop 6) = 0 :=
-      hzero_list (certChunk0.drop 6) hdrop_valid hg.1
-    have hchunk0_eq : sumTermsF (flowCount tail head port) certChunk0 =
-        2 * flowCount tail head port (vecOfTerm7 (1, 1, 3, 3, 2, 4, 1, 2)) +
-        2 * flowCount tail head port (vecOfTerm7 (1, 1, 3, 4, 1, 3, 2, 2)) +
-        2 * flowCount tail head port (vecOfTerm7 (1, 2, 2, 2, 3, 4, 1, 2)) +
-        2 * flowCount tail head port (vecOfTerm7 (1, 2, 2, 4, 1, 2, 3, 2)) +
-        2 * flowCount tail head port (vecOfTerm7 (1, 3, 1, 2, 3, 3, 2, 2)) +
-        2 * flowCount tail head port (vecOfTerm7 (1, 3, 1, 3, 2, 2, 3, 2)) +
-        sumTermsF (flowCount tail head port) (certChunk0.drop 6) := by
-      simp only [certChunk0, List.drop, sumTermsF]
-      ring
-    dsimp only [evalCert7] at hcert0
-    rw [hchunk0_eq, hdrop0,
-      hzero_list _ hv.2.1 hg.2.1, hzero_list _ hv.2.2.1 hg.2.2.1,
-      hzero_list _ hv.2.2.2.1 hg.2.2.2.1, hzero_list _ hv.2.2.2.2.1 hg.2.2.2.2.1,
-      hzero_list _ hv.2.2.2.2.2.1 hg.2.2.2.2.2.1, hzero_list _ hv.2.2.2.2.2.2.1 hg.2.2.2.2.2.2.1,
-      hzero_list _ hv.2.2.2.2.2.2.2.1 hg.2.2.2.2.2.2.2.1,
-      hzero_list _ hv.2.2.2.2.2.2.2.2.1 hg.2.2.2.2.2.2.2.2.1,
-      hzero_list _ hv.2.2.2.2.2.2.2.2.2 hg.2.2.2.2.2.2.2.2.2] at hcert0
-    have hn1 := flowCount_nonneg tail head port (vecOfTerm7 (1, 1, 3, 3, 2, 4, 1, 2))
-    have hn2 := flowCount_nonneg tail head port (vecOfTerm7 (1, 1, 3, 4, 1, 3, 2, 2))
-    have hn3 := flowCount_nonneg tail head port (vecOfTerm7 (1, 2, 2, 2, 3, 4, 1, 2))
-    have hn4 := flowCount_nonneg tail head port (vecOfTerm7 (1, 2, 2, 4, 1, 2, 3, 2))
-    have hn5 := flowCount_nonneg tail head port (vecOfTerm7 (1, 3, 1, 2, 3, 3, 2, 2))
-    have hn6 := flowCount_nonneg tail head port (vecOfTerm7 (1, 3, 1, 3, 2, 2, 3, 2))
-    rcases bad7_of_nonext_223 x hx0 hx_nz h012 h34 h56 hext with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      linarith
-
-
-/-! ### Section 5: Minimal counterexample reductions -/
-
-private def HasFlowUpTo (n m : ℕ) : Prop :=
-  ∀ (V E : Type) [Fintype V] [Fintype E] [DecidableEq V] (tail head : E → V),
-    (Fintype.card V < n ∨ (Fintype.card V = n ∧ Fintype.card E < m)) →
-    Bridgeless tail head →
-    (∀ v : V, deg tail head v ≤ 3) →
-    ∃ f : E → ZMod 5, IsNZFlow5 tail head f
-
-private def inEnd {V E : Type} [DecidableEq V] (tail head : E → V) (S : Finset V) (e : E) : V :=
-  if tail e ∈ S then tail e else head e
-
-private def outEnd {V E : Type} [DecidableEq V] (tail head : E → V) (S : Finset V) (e : E) : V :=
-  if tail e ∈ S then head e else tail e
-
-private lemma cut_ends_spec {V E : Type} [Fintype E] [DecidableEq V]
-    {tail head : E → V} {S : Finset V} {e : E} (he : e ∈ cutEdges tail head S) :
-    inEnd tail head S e ∈ S ∧ outEnd tail head S e ∉ S ∧ tail e ≠ head e ∧
-    ((tail e = inEnd tail head S e ∧ head e = outEnd tail head S e) ∨
-     (tail e = outEnd tail head S e ∧ head e = inEnd tail head S e)) := by
-  have h := (Finset.mem_filter.mp he).2
-  dsimp only [inEnd, outEnd]
-  rcases h with ⟨ht, hh⟩ | ⟨hh, ht⟩
-  · refine ⟨by simp [ht], by simp [ht, hh], fun heq => hh (heq ▸ ht), Or.inl ⟨by simp [ht], by simp [ht]⟩⟩
-  · refine ⟨by simp [ht, hh], by simp [ht], fun heq => ht (heq.symm ▸ hh), Or.inr ⟨by simp [ht], by simp [ht]⟩⟩
-
-private lemma inEnd_compl {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} {S : Finset V} {e : E} (he : e ∈ cutEdges tail head S) :
-    inEnd tail head Sᶜ e = outEnd tail head S e := by
-  have h := (Finset.mem_filter.mp he).2
-  dsimp only [inEnd, outEnd]
-  rcases h with ⟨ht, hh⟩ | ⟨hh, ht⟩ <;> simp [ht, hh]
-
-private lemma outEnd_compl {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} {S : Finset V} {e : E} (he : e ∈ cutEdges tail head S) :
-    outEnd tail head Sᶜ e = inEnd tail head S e := by
-  have h := (Finset.mem_filter.mp he).2
-  dsimp only [inEnd, outEnd]
-  rcases h with ⟨ht, hh⟩ | ⟨hh, ht⟩ <;> simp [ht, hh]
-
-private lemma glue_cut_portFlows {V E : Type} [Fintype V] [Fintype E] [DecidableEq V] {k : ℕ}
-    {tail head : E → V} (S : Finset V) (ce : Fin k → E)
-    (hce_inj : Function.Injective ce)
-    (hce_eq : cutEdges tail head S = Finset.univ.image ce)
-    (x : Fin k → ZMod 5) (hx_nz : ∀ i, x i ≠ 0)
-    (fA : ↥(innerEdges tail head S) → ZMod 5)
-    (hfA : IsPortFlow (fun e : ↥(innerEdges tail head S) => tail e.1)
-      (fun e : ↥(innerEdges tail head S) => head e.1) (fun i => inEnd tail head S (ce i)) x fA)
-    (fB : ↥(innerEdges tail head Sᶜ) → ZMod 5)
-    (hfB : IsPortFlow (fun e : ↥(innerEdges tail head Sᶜ) => tail e.1)
-      (fun e : ↥(innerEdges tail head Sᶜ) => head e.1) (fun i => outEnd tail head S (ce i))
-      (fun i => -x i) fB) :
-    ∃ f : E → ZMod 5, IsNZFlow5 tail head f := by
-  let A := innerEdges tail head S
-  let B := innerEdges tail head Sᶜ
-  let C := cutEdges tail head S
-  have hce_mem : ∀ i : Fin k, ce i ∈ C := fun i => by
-    change ce i ∈ cutEdges tail head S
-    rw [hce_eq]
-    exact Finset.mem_image_of_mem ce (Finset.mem_univ i)
-  have hdisjAB : Disjoint A B := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    exact (Finset.mem_compl.mp (Finset.mem_filter.mp h2).2.1) (Finset.mem_filter.mp h1).2.1
-  have hdisjAC : Disjoint A C := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    rcases (Finset.mem_filter.mp h1).2 with ⟨ht, hh⟩
-    rcases (Finset.mem_filter.mp h2).2 with ⟨_, hhn⟩ | ⟨_, htn⟩
-    · exact hhn hh
-    · exact htn ht
-  have hdisjBC : Disjoint B C := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    rcases (Finset.mem_filter.mp h1).2 with ⟨ht, hh⟩
-    have htn : tail e ∉ S := Finset.mem_compl.mp ht
-    have hhn : head e ∉ S := Finset.mem_compl.mp hh
-    rcases (Finset.mem_filter.mp h2).2 with ⟨ht', _⟩ | ⟨hh', _⟩
-    · exact htn ht'
-    · exact hhn hh'
-  have hunion : A ∪ B ∪ C = Finset.univ := by
-    ext e
-    simp only [A, B, C, innerEdges, cutEdges, Finset.mem_union, Finset.mem_filter,
-      Finset.mem_univ, true_and, Finset.mem_compl, iff_true]
-    by_cases ht : tail e ∈ S <;> by_cases hh : head e ∈ S <;> tauto
-  let f : E → ZMod 5 := fun e =>
-    if hA : e ∈ A then fA ⟨e, hA⟩
-    else if hB : e ∈ B then fB ⟨e, hB⟩
-    else if hC : ∃ i : Fin k, ce i = e then
-      -(incSign tail head (inEnd tail head S (ce (Classical.choose hC))) (ce (Classical.choose hC))) *
-        x (Classical.choose hC)
-    else 1
-  have hf_A : ∀ e (hA : e ∈ A), f e = fA ⟨e, hA⟩ := fun e hA => by dsimp only [f]; rw [dif_pos hA]
-  have hf_B : ∀ e (hB : e ∈ B), f e = fB ⟨e, hB⟩ := fun e hB => by
-    have hnA : e ∉ A := Finset.disjoint_right.mp hdisjAB hB
-    dsimp only [f]; rw [dif_neg hnA, dif_pos hB]
-  have hf_C : ∀ i : Fin k, f (ce i) = -(incSign tail head (inEnd tail head S (ce i)) (ce i)) * x i := by
-    intro i
-    have hmemC : ce i ∈ C := hce_mem i
-    have hnA : ce i ∉ A := Finset.disjoint_right.mp hdisjAC hmemC
-    have hnB : ce i ∉ B := Finset.disjoint_right.mp hdisjBC hmemC
-    have hex : ∃ j : Fin k, ce j = ce i := ⟨i, rfl⟩
-    dsimp only [f]
-    rw [dif_neg hnA, dif_neg hnB, dif_pos hex]
-    have hch : Classical.choose hex = i := hce_inj (Classical.choose_spec hex)
-    rw [hch]
-  refine ⟨f, (isNZFlow5_iff_incSign tail head f).mpr ⟨?_, ?_⟩⟩
-  · intro e
-    by_cases hA : e ∈ A
-    · rw [hf_A e hA]; exact hfA.1 ⟨e, hA⟩
-    · by_cases hB : e ∈ B
-      · rw [hf_B e hB]; exact hfB.1 ⟨e, hB⟩
-      · have hC : e ∈ cutEdges tail head S := by
-          have : e ∈ A ∪ B ∪ C := hunion ▸ Finset.mem_univ e
-          simp only [Finset.mem_union] at this
-          tauto
-        rw [hce_eq] at hC
-        rcases Finset.mem_image.mp hC with ⟨i, _, rfl⟩
-        rw [hf_C i]
-        have ⟨_, _, hne, hend⟩ := cut_ends_spec (hce_mem i)
-        have hinc : incSign tail head (inEnd tail head S (ce i)) (ce i) ≠ 0 :=
-          incSign_ne_zero_of_end hne hend
-        exact zmod5_mul_ne_zero (neg_ne_zero.mpr hinc) (hx_nz i)
-  · intro v
-    have hsplit : (∑ e : E, incSign tail head v e * f e) =
-        (∑ e ∈ A, incSign tail head v e * f e) +
-        (∑ e ∈ B, incSign tail head v e * f e) +
-        (∑ e ∈ C, incSign tail head v e * f e) := by
-      rw [← hunion, Finset.sum_union (Finset.disjoint_union_left.mpr ⟨hdisjAC, hdisjBC⟩),
-        Finset.sum_union hdisjAB]
-    rw [hsplit]
-    have hsumA : (∑ e ∈ A, incSign tail head v e * f e) =
-        ∑ e : ↥A, incSign (fun d : ↥A => tail d.1) (fun d : ↥A => head d.1) v e * fA e := by
-      rw [← Finset.sum_coe_sort A (fun e => incSign tail head v e * f e)]
-      refine Finset.sum_congr rfl (fun e _ => by rw [hf_A e.1 e.2]; rfl)
-    have hsumB : (∑ e ∈ B, incSign tail head v e * f e) =
-        ∑ e : ↥B, incSign (fun d : ↥B => tail d.1) (fun d : ↥B => head d.1) v e * fB e := by
-      rw [← Finset.sum_coe_sort B (fun e => incSign tail head v e * f e)]
-      refine Finset.sum_congr rfl (fun e _ => by rw [hf_B e.1 e.2]; rfl)
-    have hsumC : (∑ e ∈ C, incSign tail head v e * f e) =
-        ∑ i : Fin k, incSign tail head v (ce i) * f (ce i) := by
-      rw [show C = cutEdges tail head S from rfl, hce_eq, Finset.sum_image (fun i _ j _ hij => hce_inj hij)]
-    by_cases hv : v ∈ S
-    · have hB0 : (∑ e ∈ B, incSign tail head v e * f e) = 0 := by
-        refine Finset.sum_eq_zero (fun e he => ?_)
-        rcases (Finset.mem_filter.mp he).2 with ⟨ht, hh⟩
-        have htn : tail e ≠ v := fun h => (Finset.mem_compl.mp ht) (h ▸ hv)
-        have hhn : head e ≠ v := fun h => (Finset.mem_compl.mp hh) (h ▸ hv)
-        rw [incSign_eq_zero_of_ne htn hhn, zero_mul]
-      have hC_val : (∑ e ∈ C, incSign tail head v e * f e) =
-          -(∑ i ∈ Finset.univ.filter (fun i : Fin k => inEnd tail head S (ce i) = v), x i) := by
-        rw [hsumC, ← Finset.sum_neg_distrib, Finset.sum_filter]
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        have ⟨hin, hout, hne, hend⟩ := cut_ends_spec (hce_mem i)
-        by_cases hvi : inEnd tail head S (ce i) = v
-        · rw [if_pos hvi, hf_C i, hvi]
-          have hsq := incSign_self_sq hne (hvi ▸ hend)
-          linear_combination -x i * hsq
-        · rw [if_neg hvi]
-          have hvo : outEnd tail head S (ce i) ≠ v := fun h => hout (h ▸ hv)
-          have htn : tail (ce i) ≠ v := by rcases hend with ⟨ht, _⟩ | ⟨ht, _⟩ <;> rw [ht] <;> assumption
-          have hhn : head (ce i) ≠ v := by rcases hend with ⟨_, hh⟩ | ⟨_, hh⟩ <;> rw [hh] <;> assumption
-          rw [incSign_eq_zero_of_ne htn hhn, zero_mul]
-      rw [hsumA, hfA.2 v, hB0, add_zero, hC_val, add_neg_cancel]
-    · have hA0 : (∑ e ∈ A, incSign tail head v e * f e) = 0 := by
-        refine Finset.sum_eq_zero (fun e he => ?_)
-        rcases (Finset.mem_filter.mp he).2 with ⟨ht, hh⟩
-        have htn : tail e ≠ v := fun h => hv (h ▸ ht)
-        have hhn : head e ≠ v := fun h => hv (h ▸ hh)
-        rw [incSign_eq_zero_of_ne htn hhn, zero_mul]
-      have hC_val : (∑ e ∈ C, incSign tail head v e * f e) =
-          ∑ i ∈ Finset.univ.filter (fun i : Fin k => outEnd tail head S (ce i) = v), x i := by
-        rw [hsumC, Finset.sum_filter]
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        have ⟨hin, hout, hne, hend⟩ := cut_ends_spec (hce_mem i)
-        by_cases hvo : outEnd tail head S (ce i) = v
-        · rw [if_pos hvo, hf_C i]
-          have hoth := incSign_other_end hne hend
-          rw [hvo] at hoth
-          rw [hoth]
-          have hsq := incSign_self_sq hne hend
-          linear_combination x i * hsq
-        · rw [if_neg hvo]
-          have hvi : inEnd tail head S (ce i) ≠ v := fun h => hv (h ▸ hin)
-          have htn : tail (ce i) ≠ v := by rcases hend with ⟨ht, _⟩ | ⟨ht, _⟩ <;> rw [ht] <;> assumption
-          have hhn : head (ce i) ≠ v := by rcases hend with ⟨_, hh⟩ | ⟨_, hh⟩ <;> rw [hh] <;> assumption
-          rw [incSign_eq_zero_of_ne htn hhn, zero_mul]
-      rw [hA0, zero_add, hsumB, hfB.2 v, hC_val, Finset.sum_neg_distrib, neg_add_cancel]
-
-private lemma min_nonempty {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hno : ¬ ∃ f : E → ZMod 5, IsNZFlow5 tail head f) :
-    Nonempty V := by
-  by_contra h
-  have hV : IsEmpty V := not_nonempty_iff.mp h
-  have hE : IsEmpty E := ⟨fun e => hV.false (tail e)⟩
-  exact hno ⟨fun e => (hE.false e).elim, fun e => (hE.false e).elim, fun v => (hV.false v).elim⟩
-
-private lemma min_loopless {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hbr : Bridgeless tail head) (hdeg : ∀ v, deg tail head v ≤ 3)
-    (hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E))
-    (hno : ¬ ∃ f : E → ZMod 5, IsNZFlow5 tail head f) :
-    ∀ e : E, tail e ≠ head e := by
-  intro e₀ hloop
-  let E' := { e : E // e ≠ e₀ }
-  let tail' : E' → V := fun e => tail e.1
-  let head' : E' → V := fun e => head e.1
-  have hcardE' : Fintype.card E' < Fintype.card E := by
-    have h1 := Fintype.card_subtype_compl (fun e : E => e = e₀)
-    have h2 : Fintype.card { e : E // e = e₀ } = 1 := Fintype.card_subtype_eq e₀
-    have hpos : 0 < Fintype.card E := Fintype.card_pos_iff.mpr ⟨e₀⟩
-    change Fintype.card { e : E // ¬ e = e₀ } < Fintype.card E
-    omega
-  have hbr' : Bridgeless tail' head' := by
-    rw [bridgeless_iff_no_cut1] at hbr ⊢
-    intro S hcard1
-    have hbij : (cutEdges tail' head' S).card = (cutEdges tail head S).card := by
-      refine Finset.card_bij (fun e _ => e.1) ?_ ?_ ?_
-      · intro e he; simpa [cutEdges, tail', head'] using he
-      · intro a _ b _ h; exact Subtype.ext h
-      · intro e he
-        have hne : e ≠ e₀ := by
-          rintro rfl
-          rcases (Finset.mem_filter.mp he).2 with ⟨ht, hh⟩ | ⟨hh, ht⟩
-          · exact hh (hloop ▸ ht)
-          · exact ht (hloop.symm ▸ hh)
-        exact ⟨⟨e, hne⟩, by simpa [cutEdges, tail', head'] using he, rfl⟩
-    exact hbr S (hbij.symm.trans hcard1)
-  have hdeg' : ∀ v : V, deg tail' head' v ≤ 3 := by
-    intro v
-    have h1 : (Finset.univ.filter (fun e : E' => head' e = v)).card ≤
-        (Finset.univ.filter (fun e : E => head e = v)).card := by
-      rw [← Finset.card_image_of_injective _ Subtype.val_injective]
-      exact Finset.card_le_card (fun e he => by
-        rcases Finset.mem_image.mp he with ⟨e', he', rfl⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp he').2⟩)
-    have h2 : (Finset.univ.filter (fun e : E' => tail' e = v)).card ≤
-        (Finset.univ.filter (fun e : E => tail e = v)).card := by
-      rw [← Finset.card_image_of_injective _ Subtype.val_injective]
-      exact Finset.card_le_card (fun e he => by
-        rcases Finset.mem_image.mp he with ⟨e', he', rfl⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp he').2⟩)
-    have hd := hdeg v
-    unfold deg at hd ⊢
-    omega
-  obtain ⟨f', hf'⟩ := hmin V E' tail' head' (Or.inr ⟨rfl, hcardE'⟩) hbr' hdeg'
-  rw [isNZFlow5_iff_incSign] at hf'
-  let f : E → ZMod 5 := fun e => if h : e = e₀ then 1 else f' ⟨e, h⟩
-  refine hno ⟨f, (isNZFlow5_iff_incSign tail head f).mpr ⟨?_, ?_⟩⟩
-  · intro e; dsimp only [f]; split_ifs with h
-    · decide
-    · exact hf'.1 ⟨e, h⟩
-  · intro v
-    rw [← Finset.add_sum_erase Finset.univ (fun e => incSign tail head v e * f e) (Finset.mem_univ e₀)]
-    have hinc0 : incSign tail head v e₀ = 0 := by simp [incSign, hloop]
-    rw [hinc0, zero_mul, zero_add]
-    have hsum : (∑ e ∈ Finset.univ.erase e₀, incSign tail head v e * f e) =
-        ∑ e' : E', incSign tail' head' v e' * f' e' := by
-      refine Finset.sum_bij (fun e he => (⟨e, (Finset.mem_erase.mp he).1⟩ : E')) ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
-      · intro a _ b _ h; exact congrArg Subtype.val h
-      · intro e' _; exact ⟨e'.1, Finset.mem_erase.mpr ⟨e'.2, Finset.mem_univ _⟩, rfl⟩
-      · intro e he; dsimp only [incSign, f, tail', head']; rw [dif_neg (Finset.mem_erase.mp he).1]
-    rw [hsum, hf'.2 v]
-
-private lemma two_cut_side_portFlow {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hbr : Bridgeless tail head) (hdeg : ∀ v, deg tail head v ≤ 3)
-    (hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E))
-    (T : Finset V) (hT_lt : T.card < Fintype.card V)
-    (e₁ e₂ : E) (he12 : e₁ ≠ e₂) (hcut_eq : cutEdges tail head T = {e₁, e₂}) :
-    ∃ fT : ↥(innerEdges tail head T) → ZMod 5,
-      IsPortFlow (fun e : ↥(innerEdges tail head T) => tail e.1)
-        (fun e : ↥(innerEdges tail head T) => head e.1)
-        (fun i : Fin 2 => inEnd tail head T (![e₁, e₂] i)) ![1, -1] fT := by
-  have he1_mem : e₁ ∈ cutEdges tail head T := hcut_eq ▸ Finset.mem_insert_self _ _
-  have he2_mem : e₂ ∈ cutEdges tail head T :=
-    hcut_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-  have ⟨hin1, hout1, hne1, hend1⟩ := cut_ends_spec he1_mem
-  have ⟨hin2, hout2, hne2, hend2⟩ := cut_ends_spec he2_mem
-  let a₁ : V := inEnd tail head T e₁
-  let a₂ : V := inEnd tail head T e₂
-  let IT := innerEdges tail head T
-  let tailT : Option ↥IT → ↥T := fun e => match e with
-    | none => ⟨a₁, hin1⟩
-    | some d => ⟨tail d.1, (Finset.mem_filter.mp d.2).2.1⟩
-  let headT : Option ↥IT → ↥T := fun e => match e with
-    | none => ⟨a₂, hin2⟩
-    | some d => ⟨head d.1, (Finset.mem_filter.mp d.2).2.2⟩
-  have hcardVT : Fintype.card ↥T < Fintype.card V := by
-    rw [Fintype.card_coe]; exact hT_lt
-  have hbrT : Bridgeless tailT headT := by
-    rw [bridgeless_iff_no_cut1] at hbr ⊢
-    intro S' hcard1
-    let A : Finset V := S'.image Subtype.val
-    have hAT : A ⊆ T := by
-      intro x hx; rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩; exact y.2
-    have hmemA : ∀ x : ↥T, x ∈ S' ↔ x.1 ∈ A := by
-      intro x; simp only [A, Finset.mem_image]
-      exact ⟨fun h => ⟨x, h, rfl⟩, fun ⟨y, hy, hyx⟩ => (Subtype.ext hyx) ▸ hy⟩
-    let m : ℕ := ∑ d : ↥IT, if (tail d.1 ∈ A ∧ head d.1 ∉ A) ∨ (head d.1 ∈ A ∧ tail d.1 ∉ A) then 1 else 0
-    have hcard_T : (cutEdges tailT headT S').card =
-        (if (a₁ ∈ A ∧ a₂ ∉ A) ∨ (a₂ ∈ A ∧ a₁ ∉ A) then 1 else 0) + m := by
-      simp only [cutEdges, Finset.card_filter, Fintype.sum_option, tailT, headT, hmemA, m]
-    have hdisjIT_C : Disjoint IT (cutEdges tail head T) := by
-      rw [Finset.disjoint_left]; intro e h1 h2
-      rcases (Finset.mem_filter.mp h1).2 with ⟨ht, hh⟩
-      rcases (Finset.mem_filter.mp h2).2 with ⟨_, hhn⟩ | ⟨_, htn⟩ <;> tauto
-    have hcutA : (cutEdges tail head A).card = m + (if a₁ ∈ A then 1 else 0) + (if a₂ ∈ A then 1 else 0) := by
-      simp only [cutEdges, Finset.card_filter]
-      have hsub : (∑ e : E, if (tail e ∈ A ∧ head e ∉ A) ∨ (head e ∈ A ∧ tail e ∉ A) then (1 : ℕ) else 0) =
-          ∑ e ∈ IT ∪ cutEdges tail head T,
-            if (tail e ∈ A ∧ head e ∉ A) ∨ (head e ∈ A ∧ tail e ∉ A) then 1 else 0 := by
-        refine (Finset.sum_subset (Finset.subset_univ _) (fun e _ hnot => ?_)).symm
-        have hnt : tail e ∉ T := by
-          intro ht; by_cases hh : head e ∈ T
-          · exact hnot (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht, hh⟩))
-          · exact hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨ht, hh⟩⟩))
-        have hnh : head e ∉ T := fun hh =>
-          hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨hh, hnt⟩⟩))
-        have h1 : tail e ∉ A := fun h => hnt (hAT h)
-        have h2 : head e ∉ A := fun h => hnh (hAT h)
-        simp [h1, h2]
-      rw [hsub, Finset.sum_union hdisjIT_C, hcut_eq, Finset.sum_pair he12, ← Finset.sum_coe_sort IT]
-      have ho1 : outEnd tail head T e₁ ∉ A := fun h => hout1 (hAT h)
-      have ho2 : outEnd tail head T e₂ ∉ A := fun h => hout2 (hAT h)
-      have he1_val : (if (tail e₁ ∈ A ∧ head e₁ ∉ A) ∨ (head e₁ ∈ A ∧ tail e₁ ∉ A) then (1 : ℕ) else 0) =
-          if a₁ ∈ A then 1 else 0 := by
-        rcases hend1 with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [a₁, ht, hh, ho1]
-      have he2_val : (if (tail e₂ ∈ A ∧ head e₂ ∉ A) ∨ (head e₂ ∈ A ∧ tail e₂ ∉ A) then (1 : ℕ) else 0) =
-          if a₂ ∈ A then 1 else 0 := by
-        rcases hend2 with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [a₂, ht, hh, ho2]
-      rw [he1_val, he2_val]; dsimp only [m]; omega
-    have hcutU : (cutEdges tail head (A ∪ Tᶜ)).card =
-        m + (if a₁ ∉ A then 1 else 0) + (if a₂ ∉ A then 1 else 0) := by
-      simp only [cutEdges, Finset.card_filter]
-      have hsub : (∑ e : E, if (tail e ∈ A ∪ Tᶜ ∧ head e ∉ A ∪ Tᶜ) ∨ (head e ∈ A ∪ Tᶜ ∧ tail e ∉ A ∪ Tᶜ) then (1 : ℕ) else 0) =
-          ∑ e ∈ IT ∪ cutEdges tail head T,
-            if (tail e ∈ A ∪ Tᶜ ∧ head e ∉ A ∪ Tᶜ) ∨ (head e ∈ A ∪ Tᶜ ∧ tail e ∉ A ∪ Tᶜ) then 1 else 0 := by
-        refine (Finset.sum_subset (Finset.subset_univ _) (fun e _ hnot => ?_)).symm
-        have hnt : tail e ∉ T := by
-          intro ht; by_cases hh : head e ∈ T
-          · exact hnot (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht, hh⟩))
-          · exact hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨ht, hh⟩⟩))
-        have hnh : head e ∉ T := fun hh =>
-          hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨hh, hnt⟩⟩))
-        simp [hnt, hnh]
-      rw [hsub, Finset.sum_union hdisjIT_C, hcut_eq, Finset.sum_pair he12, ← Finset.sum_coe_sort IT]
-      have hIT_m : (∑ d : ↥IT, if (tail d.1 ∈ A ∪ Tᶜ ∧ head d.1 ∉ A ∪ Tᶜ) ∨
-          (head d.1 ∈ A ∪ Tᶜ ∧ tail d.1 ∉ A ∪ Tᶜ) then (1 : ℕ) else 0) = m := by
-        refine Finset.sum_congr rfl (fun d _ => ?_)
-        have htT : tail d.1 ∈ T := (Finset.mem_filter.mp d.2).2.1
-        have hhT : head d.1 ∈ T := (Finset.mem_filter.mp d.2).2.2
-        simp [htT, hhT]
-      have he1_val : (if (tail e₁ ∈ A ∪ Tᶜ ∧ head e₁ ∉ A ∪ Tᶜ) ∨ (head e₁ ∈ A ∪ Tᶜ ∧ tail e₁ ∉ A ∪ Tᶜ) then (1 : ℕ) else 0) =
-          if a₁ ∉ A then 1 else 0 := by
-        rcases hend1 with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [a₁, ht, hh, hin1, hout1]
-      have he2_val : (if (tail e₂ ∈ A ∪ Tᶜ ∧ head e₂ ∉ A ∪ Tᶜ) ∨ (head e₂ ∈ A ∪ Tᶜ ∧ tail e₂ ∉ A ∪ Tᶜ) then (1 : ℕ) else 0) =
-          if a₂ ∉ A then 1 else 0 := by
-        rcases hend2 with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [a₂, ht, hh, hin2, hout2]
-      rw [hIT_m, he1_val, he2_val]; omega
-    by_cases h1 : a₁ ∈ A <;> by_cases h2 : a₂ ∈ A
-    · exact hbr (A ∪ Tᶜ) (by simp [h1, h2] at hcard_T hcutU ⊢; omega)
-    · exact hbr A (by simp [h1, h2] at hcard_T hcutA ⊢; omega)
-    · exact hbr A (by simp [h1, h2] at hcard_T hcutA ⊢; omega)
-    · exact hbr A (by simp [h1, h2] at hcard_T hcutA ⊢; omega)
-  have hdegT : ∀ x : ↥T, deg tailT headT x ≤ 3 := by
-    intro x
-    have hdeg_eq : deg tailT headT x = deg tail head x.1 := by
-      have hsum_deg : ∀ {W F : Type} [Fintype F] [DecidableEq W] (t h : F → W) (z : W),
-          deg t h z = ∑ e : F, ((if h e = z then 1 else 0) + (if t e = z then 1 else 0)) := by
-        intro W F _ _ t h z; unfold deg; simp only [Finset.card_filter, Finset.sum_add_distrib]
-      rw [hsum_deg, hsum_deg, Fintype.sum_option]
-      have hsplit_univ : (∑ e : E, ((if head e = x.1 then (1 : ℕ) else 0) + (if tail e = x.1 then 1 else 0))) =
-          (∑ e ∈ IT, ((if head e = x.1 then 1 else 0) + (if tail e = x.1 then 1 else 0))) +
-          (∑ e ∈ cutEdges tail head T, ((if head e = x.1 then 1 else 0) + (if tail e = x.1 then 1 else 0))) := by
-        have hdisj : Disjoint IT (cutEdges tail head T) := by
-          rw [Finset.disjoint_left]; intro e h1 h2
-          rcases (Finset.mem_filter.mp h1).2 with ⟨ht, hh⟩
-          rcases (Finset.mem_filter.mp h2).2 with ⟨_, hhn⟩ | ⟨_, htn⟩ <;> tauto
-        rw [← Finset.sum_union hdisj]
-        refine (Finset.sum_subset (Finset.subset_univ _) (fun e _ hnot => ?_)).symm
-        have hnt : tail e ∉ T := by
-          intro ht
-          by_cases hh : head e ∈ T
-          · exact hnot (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht, hh⟩))
-          · exact hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨ht, hh⟩⟩))
-        have hnh : head e ∉ T := by
-          intro hh
-          exact hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨hh, hnt⟩⟩))
-        have h1 : head e ≠ x.1 := fun h => hnh (h ▸ x.2)
-        have h2 : tail e ≠ x.1 := fun h => hnt (h ▸ x.2)
-        simp [h1, h2]
-      rw [hsplit_univ, hcut_eq, Finset.sum_pair he12]
-      have hIT_eq : (∑ d : ↥IT, ((if headT (some d) = x then (1 : ℕ) else 0) +
-          (if tailT (some d) = x then 1 else 0))) =
-          ∑ e ∈ IT, ((if head e = x.1 then 1 else 0) + (if tail e = x.1 then 1 else 0)) := by
-        rw [← Finset.sum_coe_sort IT]; refine Finset.sum_congr rfl (fun d _ => by
-          simp [tailT, headT, Subtype.ext_iff])
-      rw [hIT_eq]
-      have hnone_eq : ((if headT none = x then (1 : ℕ) else 0) + (if tailT none = x then 1 else 0)) =
-          ((if head e₁ = x.1 then 1 else 0) + (if tail e₁ = x.1 then 1 else 0)) +
-          ((if head e₂ = x.1 then 1 else 0) + (if tail e₂ = x.1 then 1 else 0)) := by
-        have ho1 : outEnd tail head T e₁ ≠ x.1 := fun h => hout1 (h ▸ x.2)
-        have ho2 : outEnd tail head T e₂ ≠ x.1 := fun h => hout2 (h ▸ x.2)
-        simp only [tailT, headT, Subtype.ext_iff]
-        rcases hend1 with ⟨ht1, hh1⟩ | ⟨ht1, hh1⟩ <;>
-          rcases hend2 with ⟨ht2, hh2⟩ | ⟨ht2, hh2⟩ <;>
-          simp [a₁, a₂, ht1, hh1, ht2, hh2, ho1, ho2] <;> omega
-      omega
-    rw [hdeg_eq]; exact hdeg x.1
-  obtain ⟨f₀, hf₀⟩ := hmin ↥T (Option ↥IT) tailT headT (Or.inl hcardVT) hbrT hdegT
-  have hc0 : f₀ none ≠ 0 := hf₀.1 none
-  have hinv0 : zmod5Inv (f₀ none) ≠ 0 := zmod5Inv_ne_zero hc0
-  have hf1 := isNZFlow5_smul hf₀ hinv0
-  rw [isNZFlow5_iff_incSign] at hf1
-  let fT : ↥IT → ZMod 5 := fun d => zmod5Inv (f₀ none) * f₀ (some d)
-  refine ⟨fT, fun d => hf1.1 (some d), fun v => ?_⟩
-  by_cases hv : v ∈ T
-  · have hbal := hf1.2 ⟨v, hv⟩
-    rw [Fintype.sum_option] at hbal
-    have hnone_val : zmod5Inv (f₀ none) * f₀ none = 1 := zmod5Inv_mul hc0
-    rw [hnone_val, mul_one] at hbal
-    have hsum_IT : (∑ d : ↥IT, incSign (fun e : ↥IT => tail e.1) (fun e : ↥IT => head e.1) v d * fT d) =
-        ∑ d : ↥IT, incSign tailT headT ⟨v, hv⟩ (some d) * (zmod5Inv (f₀ none) * f₀ (some d)) := by
-      refine Finset.sum_congr rfl (fun d _ => by simp [incSign, tailT, headT, fT, Subtype.ext_iff])
-    rw [hsum_IT]
-    have hport_eq : (∑ i ∈ Finset.univ.filter (fun i : Fin 2 => inEnd tail head T (![e₁, e₂] i) = v),
-        (![1, -1] : Fin 2 → ZMod 5) i) = -incSign tailT headT ⟨v, hv⟩ none := by
-      rw [Finset.sum_filter, Fin.sum_univ_two]
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, incSign, tailT, headT, Subtype.ext_iff]
-      change (if a₁ = v then (1 : ZMod 5) else 0) + (if a₂ = v then -1 else 0) =
-        -((if a₂ = v then (1 : ZMod 5) else 0) - (if a₁ = v then 1 else 0))
-      by_cases h1 : a₁ = v <;> by_cases h2 : a₂ = v <;> simp [h1, h2]
-    rw [hport_eq]
-    linear_combination hbal
-  · have hlhs : (∑ d : ↥IT, incSign (fun e : ↥IT => tail e.1) (fun e : ↥IT => head e.1) v d * fT d) = 0 := by
-      refine Finset.sum_eq_zero (fun d _ => ?_)
-      have ht : tail d.1 ≠ v := fun h => hv (h ▸ (Finset.mem_filter.mp d.2).2.1)
-      have hh : head d.1 ≠ v := fun h => hv (h ▸ (Finset.mem_filter.mp d.2).2.2)
-      have h0 : incSign (fun e : ↥IT => tail e.1) (fun e : ↥IT => head e.1) v d = 0 :=
-        incSign_eq_zero_of_ne ht hh
-      rw [h0, zero_mul]
-    have hrhs : (∑ i ∈ Finset.univ.filter (fun i : Fin 2 => inEnd tail head T (![e₁, e₂] i) = v),
-        (![1, -1] : Fin 2 → ZMod 5) i) = 0 := by
-      refine Finset.sum_eq_zero (fun i hi => ?_)
-      exfalso
-      have heq := (Finset.mem_filter.mp hi).2
-      fin_cases i
-      · exact hv (heq ▸ hin1)
-      · exact hv (heq ▸ hin2)
-    rw [hlhs, hrhs]
-
-private lemma min_three_regular {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hbr : Bridgeless tail head) (hloop : ∀ e, tail e ≠ head e)
-    (hdeg : ∀ v, deg tail head v ≤ 3)
-    (hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E))
-    (hno : ¬ ∃ f : E → ZMod 5, IsNZFlow5 tail head f) :
-    ∀ v : V, deg tail head v = 3 := by
-  intro v
-  have hd_le := hdeg v
-  have hcut_v : (cutEdges tail head {v}).card = deg tail head v := (deg_eq_cut_singleton hloop v).symm
-  by_cases hd0 : deg tail head v = 0
-  · exfalso
-    have hno_inc : ∀ e : E, tail e ≠ v ∧ head e ≠ v := by
-      intro e
-      have h0 : (Finset.univ.filter (fun d => head d = v)).card = 0 ∧
-          (Finset.univ.filter (fun d => tail d = v)).card = 0 := by
-        unfold deg at hd0; omega
-      refine ⟨fun ht => ?_, fun hh => ?_⟩
-      · have hpos : 0 < (Finset.univ.filter (fun d : E => tail d = v)).card :=
-          Finset.card_pos.mpr ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩⟩
-        omega
-      · have hpos : 0 < (Finset.univ.filter (fun d : E => head d = v)).card :=
-          Finset.card_pos.mpr ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hh⟩⟩
-        omega
-    let tail' : E → { x : V // x ≠ v } := fun e => ⟨tail e, (hno_inc e).1⟩
-    let head' : E → { x : V // x ≠ v } := fun e => ⟨head e, (hno_inc e).2⟩
-    have hcardV' : Fintype.card { x : V // x ≠ v } < Fintype.card V := by
-      have h1 := Fintype.card_subtype_compl (fun x : V => x = v)
-      have h2 : Fintype.card { x : V // x = v } = 1 := Fintype.card_subtype_eq v
-      have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨v⟩
-      change Fintype.card { x : V // ¬ x = v } < Fintype.card V
-      omega
-    have hbr' : Bridgeless tail' head' := by
-      rw [bridgeless_iff_no_cut1] at hbr ⊢
-      intro S'
-      have hmemS : ∀ x : { x : V // x ≠ v }, x ∈ S' ↔ x.1 ∈ S'.image Subtype.val := by
-        intro x; simp only [Finset.mem_image]
-        exact ⟨fun h => ⟨x, h, rfl⟩, fun ⟨y, hy, hyx⟩ => (Subtype.ext hyx) ▸ hy⟩
-      have heq : cutEdges tail' head' S' = cutEdges tail head (S'.image Subtype.val) := by
-        ext e
-        simp only [cutEdges, tail', head', Finset.mem_filter, Finset.mem_univ, true_and, hmemS]
-      rw [heq]; exact hbr _
-    have hdeg' : ∀ x : { x : V // x ≠ v }, deg tail' head' x ≤ 3 := by
-      intro x
-      have heq : deg tail' head' x = deg tail head x.1 := by
-        unfold deg
-        congr 1 <;> congr 1 <;> ext e <;> simp [tail', head', Subtype.ext_iff]
-      rw [heq]; exact hdeg x.1
-    obtain ⟨f', hf'⟩ := hmin { x : V // x ≠ v } E tail' head' (Or.inl hcardV') hbr' hdeg'
-    rw [isNZFlow5_iff_incSign] at hf'
-    refine hno ⟨f', (isNZFlow5_iff_incSign tail head f').mpr ⟨hf'.1, fun u => ?_⟩⟩
-    by_cases huv : u = v
-    · subst huv
-      refine Finset.sum_eq_zero (fun e _ => ?_)
-      rw [incSign_eq_zero_of_ne (hno_inc e).1 (hno_inc e).2, zero_mul]
-    · have hsum : (∑ e : E, incSign tail head u e * f' e) =
-          ∑ e : E, incSign tail' head' ⟨u, huv⟩ e * f' e := by
-        refine Finset.sum_congr rfl (fun e _ => ?_)
-        simp [incSign, tail', head', Subtype.mk.injEq]
-      rw [hsum, hf'.2 ⟨u, huv⟩]
-  · by_cases hd1 : deg tail head v = 1
-    · exfalso
-      rw [bridgeless_iff_no_cut1] at hbr
-      exact hbr {v} (hcut_v.trans hd1)
-    · by_cases hd2 : deg tail head v = 2
-      · exfalso
-        have hcard2 : (cutEdges tail head {v}).card = 2 := hcut_v.trans hd2
-        obtain ⟨e₁, e₂, he12, hcut_eq⟩ := Finset.card_eq_two.mp hcard2
-        let T : Finset V := ({v} : Finset V)ᶜ
-        have hT_lt : T.card < Fintype.card V := by
-          have := Finset.card_add_card_compl ({v} : Finset V)
-          simp only [Finset.card_singleton] at this
-          dsimp only [T]; omega
-        have hcutT : cutEdges tail head T = {e₁, e₂} := by
-          dsimp only [T]; rw [cutEdges_compl]; exact hcut_eq
-        obtain ⟨fT, hfT⟩ := two_cut_side_portFlow hbr hdeg hmin T hT_lt e₁ e₂ he12 hcutT
-        have hin_empty : innerEdges tail head {v} = ∅ := by
-          ext e
-          simp only [innerEdges, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
-            Finset.notMem_empty, iff_false, not_and]
-          intro ht hh; exact hloop e (ht.trans hh.symm)
-        have hce_inj : Function.Injective (![e₁, e₂] : Fin 2 → E) := by
-          intro i j hij; fin_cases i <;> fin_cases j <;> simp_all
-        have hce_eq : cutEdges tail head {v} = Finset.univ.image (![e₁, e₂] : Fin 2 → E) := by
-          rw [hcut_eq]; ext e; simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_image,
-            Finset.mem_univ, true_and]
-          exact ⟨fun h => by rcases h with rfl | rfl; exact ⟨0, rfl⟩; exact ⟨1, rfl⟩,
-            fun ⟨i, hi⟩ => by fin_cases i <;> simp_all⟩
-        have hfA : IsPortFlow (fun e : ↥(innerEdges tail head {v}) => tail e.1)
-            (fun e : ↥(innerEdges tail head {v}) => head e.1)
-            (fun i : Fin 2 => inEnd tail head {v} (![e₁, e₂] i)) ![-1, 1]
-            (fun e => (Finset.notMem_empty e.1 (hin_empty ▸ e.2)).elim) := by
-          refine ⟨fun e => (Finset.notMem_empty e.1 (hin_empty ▸ e.2)).elim, fun z => ?_⟩
-          have hlhs : (∑ e : ↥(innerEdges tail head {v}),
-              incSign (fun d : ↥(innerEdges tail head {v}) => tail d.1)
-                (fun d : ↥(innerEdges tail head {v}) => head d.1) z e *
-                (Finset.notMem_empty e.1 (hin_empty ▸ e.2)).elim) = 0 :=
-            Finset.sum_eq_zero (fun e _ => (Finset.notMem_empty e.1 (hin_empty ▸ e.2)).elim)
-          rw [hlhs, Finset.sum_filter, Fin.sum_univ_two]
-          have h1 : inEnd tail head {v} e₁ = v :=
-            Finset.mem_singleton.mp (cut_ends_spec (hcut_eq ▸ Finset.mem_insert_self _ _)).1
-          have h2 : inEnd tail head {v} e₂ = v :=
-            Finset.mem_singleton.mp (cut_ends_spec (hcut_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))).1
-          simp only [Matrix.cons_val_zero, Matrix.cons_val_one, h1, h2]
-          by_cases hvz : v = z <;> simp [hvz]
-        have hfB : IsPortFlow (fun e : ↥(innerEdges tail head ({v} : Finset V)ᶜ) => tail e.1)
-            (fun e : ↥(innerEdges tail head ({v} : Finset V)ᶜ) => head e.1)
-            (fun i : Fin 2 => outEnd tail head {v} (![e₁, e₂] i))
-            (fun i => -(![-1, 1] : Fin 2 → ZMod 5) i) fT := by
-          refine ⟨hfT.1, fun z => ?_⟩
-          have h2 := hfT.2 z
-          change (∑ e : ↥(innerEdges tail head ({v} : Finset V)ᶜ), _) = _ at h2
-          rw [h2]
-          refine Finset.sum_congr ?_ (fun i _ => by fin_cases i <;> decide)
-          ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          have him : (![e₁, e₂] i) ∈ cutEdges tail head {v} := by fin_cases i <;> rw [hcut_eq] <;> simp
-          exact iff_of_eq (congrArg (· = z) (inEnd_compl him))
-        exact hno (glue_cut_portFlows {v} ![e₁, e₂] hce_inj hce_eq ![-1, 1]
-          (fun i => by fin_cases i <;> decide) _ hfA fT hfB)
-      · omega
-
-
-private lemma flowCount_neg {V E : Type} [Fintype E] [DecidableEq V] {k : ℕ}
-    (tail head : E → V) (port : Fin k → V) (x : Fin k → ZMod 5) :
-    flowCount tail head port (fun i => -x i) = flowCount tail head port x := by
-  dsimp only [flowCount]
+private lemma fastCertLHS_eq_certLHS (m : ℕ) (hm : 0 < m) (cert : List (List ℕ × ℤ))
+    (r : Fin m → Fin m) :
+    4 * fastCertLHS m cert ((List.finRange m).map (fun i => (r i).val)) =
+    certLHS m hm cert (baseInd r) := by
+  rw [certLHS_baseInd_eq_four_mul]
   congr 1
-  refine Finset.card_bij (fun f _ => fun e => -f e) ?_ ?_ ?_
-  · intro f hf
-    have hpf := (Finset.mem_filter.mp hf).2
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun e => neg_ne_zero.mpr (hpf.1 e), fun v => ?_⟩
-    have h1 : (∑ e : E, incSign tail head v e * (-f e)) = -(∑ e : E, incSign tail head v e * f e) := by
-      rw [← Finset.sum_neg_distrib]; refine Finset.sum_congr rfl (fun e _ => by ring)
-    rw [h1, hpf.2 v, Finset.sum_neg_distrib, neg_neg]
-  · intro f₁ _ f₂ _ h; ext e
-    have := congrFun h e
-    exact neg_inj.mp this
-  · intro f hf
-    have hpf := (Finset.mem_filter.mp hf).2
-    refine ⟨fun e => -f e, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      fun e => neg_ne_zero.mpr (hpf.1 e), fun v => ?_⟩, by ext e; simp⟩
-    have h1 : (∑ e : E, incSign tail head v e * (-f e)) = -(∑ e : E, incSign tail head v e * f e) := by
-      rw [← Finset.sum_neg_distrib]; refine Finset.sum_congr rfl (fun e _ => by ring)
-    rw [h1, hpf.2 v, Finset.sum_neg_distrib]
-
-private lemma min_no_two_cut {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hbr : Bridgeless tail head) (hloop : ∀ e, tail e ≠ head e)
-    (hreg : ∀ v, deg tail head v = 3)
-    (hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E))
-    (hno : ¬ ∃ f : E → ZMod 5, IsNZFlow5 tail head f) :
-    ∀ S : Finset V, (cutEdges tail head S).card ≠ 2 := by
-  intro S hcard2
-  have hdeg : ∀ v, deg tail head v ≤ 3 := fun v => (hreg v).le
-  have hS_ge2 : 2 ≤ S.card := by
-    by_contra hlt
-    have hcases : S.card = 0 ∨ S.card = 1 := by omega
-    rcases hcases with h0 | h1
-    · have hSe : S = ∅ := Finset.card_eq_zero.mp h0
-      have hce : cutEdges tail head S = ∅ := by ext e; simp [cutEdges, hSe]
-      rw [hce, Finset.card_empty] at hcard2; omega
-    · obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp h1
-      have := deg_eq_cut_singleton hloop v
-      rw [hreg v, hcard2] at this; omega
-  have hSc_ge2 : 2 ≤ Sᶜ.card := by
-    have hcard2' : (cutEdges tail head Sᶜ).card = 2 := by rw [cutEdges_compl]; exact hcard2
-    by_contra hlt
-    have hcases : Sᶜ.card = 0 ∨ Sᶜ.card = 1 := by omega
-    rcases hcases with h0 | h1
-    · have hSe : Sᶜ = ∅ := Finset.card_eq_zero.mp h0
-      have hce : cutEdges tail head Sᶜ = ∅ := by ext e; simp [cutEdges, hSe]
-      rw [hce, Finset.card_empty] at hcard2'; omega
-    · obtain ⟨v, hv⟩ := Finset.card_eq_one.mp h1
-      rw [hv] at hcard2'
-      have := deg_eq_cut_singleton hloop v
-      rw [hreg v, hcard2'] at this; omega
-  have hS_lt : S.card < Fintype.card V := by
-    have := Finset.card_add_card_compl S; omega
-  have hSc_lt : Sᶜ.card < Fintype.card V := by
-    have := Finset.card_add_card_compl S; omega
-  obtain ⟨e₁, e₂, he12, hcut_eq⟩ := Finset.card_eq_two.mp hcard2
-  obtain ⟨fA, hfA⟩ := two_cut_side_portFlow hbr hdeg hmin S hS_lt e₁ e₂ he12 hcut_eq
-  obtain ⟨fB0, hfB0⟩ := two_cut_side_portFlow hbr hdeg hmin Sᶜ hSc_lt e₁ e₂ he12
-    (by rw [cutEdges_compl]; exact hcut_eq)
-  have hfB_neg : IsPortFlow (fun e : ↥(innerEdges tail head Sᶜ) => tail e.1)
-      (fun e : ↥(innerEdges tail head Sᶜ) => head e.1)
-      (fun i : Fin 2 => outEnd tail head S (![e₁, e₂] i)) (fun i => -(![1, -1] : Fin 2 → ZMod 5) i)
-      (fun e => -fB0 e) := by
-    refine ⟨fun e => neg_ne_zero.mpr (hfB0.1 e), fun v => ?_⟩
-    have h1 : (∑ e : ↥(innerEdges tail head Sᶜ), incSign (fun d : ↥(innerEdges tail head Sᶜ) => tail d.1)
-        (fun d : ↥(innerEdges tail head Sᶜ) => head d.1) v e * (-fB0 e)) =
-        -(∑ e : ↥(innerEdges tail head Sᶜ), incSign (fun d : ↥(innerEdges tail head Sᶜ) => tail d.1)
-          (fun d : ↥(innerEdges tail head Sᶜ) => head d.1) v e * fB0 e) := by
-      rw [← Finset.sum_neg_distrib]; refine Finset.sum_congr rfl (fun e _ => by ring)
-    rw [h1, hfB0.2 v, Finset.sum_neg_distrib]
+  unfold fastCertLHS
+  congr 1
+  refine List.map_congr_left fun p _ => ?_
+  congr 1
+  rw [List.map_cons, List.map_singleton, List.sum_cons, List.sum_singleton, Fintype.sum_bool, add_comm]
+  congr 1 <;> {
+    rw [list_range_eq_map_finRange, List.map_map, sum_finRange_eq_sum_univ]
+    refine Finset.sum_congr rfl fun shift _ => ?_
+    dsimp only [Function.comp_def]
+    rw [checkBaseIndList_eq_baseInd]
     congr 1
-    refine Finset.sum_congr (by
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      have him : (![e₁, e₂] i) ∈ cutEdges tail head S := by
-        fin_cases i <;> rw [hcut_eq] <;> simp
-      rw [inEnd_compl him]) (fun _ _ => rfl)
-  have hce_inj : Function.Injective (![e₁, e₂] : Fin 2 → E) := by
-    intro i j hij; fin_cases i <;> fin_cases j <;> simp_all
-  have hce_eq : cutEdges tail head S = Finset.univ.image (![e₁, e₂] : Fin 2 → E) := by
-    rw [hcut_eq]; ext e; simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_image,
-      Finset.mem_univ, true_and]
-    exact ⟨fun h => by rcases h with rfl | rfl; exact ⟨0, rfl⟩; exact ⟨1, rfl⟩,
-      fun ⟨i, hi⟩ => by fin_cases i <;> simp_all⟩
-  exact hno (glue_cut_portFlows S ![e₁, e₂] hce_inj hce_eq ![1, -1]
-    (fun i => by fin_cases i <;> decide) fA hfA (fun e => -fB0 e) hfB_neg)
+    funext i
+    simp [permList, dihedralFun, List.getD_eq_getElem?_getD, i.isLt]
+  }
 
-private lemma min_simple {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hbr : Bridgeless tail head) (hloop : ∀ e, tail e ≠ head e)
-    (hreg : ∀ v, deg tail head v = 3) (hno2 : ∀ S : Finset V, (cutEdges tail head S).card ≠ 2)
-    (hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E))
-    (hno : ¬ ∃ f : E → ZMod 5, IsNZFlow5 tail head f) :
-    ∀ e₁ e₂ : E,
-      ((tail e₁ = tail e₂ ∧ head e₁ = head e₂) ∨ (tail e₁ = head e₂ ∧ head e₁ = tail e₂)) →
-      e₁ = e₂ := by
-  intro e₁ e₂ hpar
-  by_contra he12
-  set u := tail e₁
-  set v := head e₁
-  have huv : u ≠ v := hloop e₁
-  let S : Finset V := {u, v}
-  have hsum := sum_deg_eq_two_inner_add_cut tail head S
-  rw [Finset.sum_pair huv, hreg u, hreg v] at hsum
-  have he1_in : e₁ ∈ innerEdges tail head S :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_insert_self _ _, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩
-  have he2_in : e₂ ∈ innerEdges tail head S := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-    rcases hpar with ⟨ht, hh⟩ | ⟨ht, hh⟩
-    · exact ⟨by rw [← ht]; exact Finset.mem_insert_self _ _,
-        by rw [← hh]; exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩
-    · exact ⟨by rw [← hh]; exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _),
-        by rw [← ht]; exact Finset.mem_insert_self _ _⟩
-  have hge2 : 2 ≤ (innerEdges tail head S).card := by
-    have hsub : ({e₁, e₂} : Finset E) ⊆ innerEdges tail head S :=
-      Finset.insert_subset_iff.mpr ⟨he1_in, Finset.singleton_subset_iff.mpr he2_in⟩
-    have := Finset.card_le_card hsub
-    rw [Finset.card_pair he12] at this
-    exact this
-  have hne2 := hno2 S
-  have hcut0 : (cutEdges tail head S).card = 0 := by omega
-  have hin3 : (innerEdges tail head S).card = 3 := by omega
-  have hcut_empty : cutEdges tail head S = ∅ := Finset.card_eq_zero.mp hcut0
-  obtain ⟨d₁, d₂, d₃, hd12, hd13, hd23, hin_eq⟩ := Finset.card_eq_three.mp hin3
-  -- Every edge in `innerEdges S` connects `u` and `v` (since loopless).
-  have hdin_uv : ∀ e ∈ innerEdges tail head S, (tail e = u ∧ head e = v) ∨ (tail e = v ∧ head e = u) := by
-    intro e he
-    rcases (Finset.mem_filter.mp he).2 with ⟨ht, hh⟩
-    simp only [S, Finset.mem_insert, Finset.mem_singleton] at ht hh
-    rcases ht with ht | ht <;> rcases hh with hh | hh
-    · exact (hloop e (ht.trans hh.symm)).elim
-    · exact Or.inl ⟨ht, hh⟩
-    · exact Or.inr ⟨ht, hh⟩
-    · exact (hloop e (ht.trans hh.symm)).elim
-  -- Build `G' = G \ S` on `V' = ↥Sᶜ`, `E' = ↥(innerEdges Sᶜ)`.
-  let V' := ↥Sᶜ
-  let E' := ↥(innerEdges tail head Sᶜ)
-  let tail' : E' → V' := fun e => ⟨tail e.1, (Finset.mem_filter.mp e.2).2.1⟩
-  let head' : E' → V' := fun e => ⟨head e.1, (Finset.mem_filter.mp e.2).2.2⟩
-  have hcardV' : Fintype.card V' < Fintype.card V := by
-    rw [Fintype.card_coe]
-    have h1 := Finset.card_add_card_compl S
-    have h2 : S.card = 2 := Finset.card_pair huv
-    omega
-  have hbr' : Bridgeless tail' head' := by
-    rw [bridgeless_iff_no_cut1] at hbr ⊢
-    intro A' hcard1
-    let A : Finset V := A'.image Subtype.val
-    have hASc : A ⊆ Sᶜ := by
-      intro x hx; rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩; exact y.2
-    have hmemA : ∀ x : V', x ∈ A' ↔ x.1 ∈ A := by
-      intro x; simp only [A, Finset.mem_image]
-      exact ⟨fun h => ⟨x, h, rfl⟩, fun ⟨y, hy, hyx⟩ => (Subtype.ext hyx) ▸ hy⟩
-    have hbij : (cutEdges tail' head' A').card = (cutEdges tail head A).card := by
-      refine Finset.card_bij (fun e _ => e.1) ?_ ?_ ?_
-      · intro e he; simpa [cutEdges, tail', head', hmemA] using he
-      · intro a _ b _ h; exact Subtype.ext h
-      · intro e he
-        have he_Sc : e ∈ innerEdges tail head Sᶜ := by
-          have hnC : e ∉ cutEdges tail head S := by rw [hcut_empty]; exact Finset.notMem_empty e
-          have hA_notS : ∀ z ∈ A, z ∉ S := fun z hz => Finset.mem_compl.mp (hASc hz)
-          rcases (Finset.mem_filter.mp he).2 with ⟨ht, _⟩ | ⟨hh, _⟩
-          · have htnS : tail e ∉ S := hA_notS _ ht
-            have hhnS : head e ∉ S := fun hhS => hnC (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨hhS, htnS⟩⟩)
-            exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_compl.mpr htnS, Finset.mem_compl.mpr hhnS⟩
-          · have hhnS : head e ∉ S := hA_notS _ hh
-            have htnS : tail e ∉ S := fun htS => hnC (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨htS, hhnS⟩⟩)
-            exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_compl.mpr htnS, Finset.mem_compl.mpr hhnS⟩
-        exact ⟨⟨e, he_Sc⟩, by simpa [cutEdges, tail', head', hmemA] using he, rfl⟩
-    exact hbr A (hbij.symm.trans hcard1)
-  have hdeg' : ∀ x : V', deg tail' head' x ≤ 3 := by
-    intro x
-    have h1 : (Finset.univ.filter (fun e : E' => head' e = x)).card ≤
-        (Finset.univ.filter (fun e : E => head e = x.1)).card := by
-      rw [← Finset.card_image_of_injective _ Subtype.val_injective]
-      exact Finset.card_le_card (fun e he => by
-        rcases Finset.mem_image.mp he with ⟨e', he', rfl⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, congrArg Subtype.val (Finset.mem_filter.mp he').2⟩)
-    have h2 : (Finset.univ.filter (fun e : E' => tail' e = x)).card ≤
-        (Finset.univ.filter (fun e : E => tail e = x.1)).card := by
-      rw [← Finset.card_image_of_injective _ Subtype.val_injective]
-      exact Finset.card_le_card (fun e he => by
-        rcases Finset.mem_image.mp he with ⟨e', he', rfl⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, congrArg Subtype.val (Finset.mem_filter.mp he').2⟩)
-    have hd := hreg x.1; unfold deg at hd ⊢; omega
-  obtain ⟨f', hf'⟩ := hmin V' E' tail' head' (Or.inl hcardV') hbr' hdeg'
-  rw [isNZFlow5_iff_incSign] at hf'
-  let f : E → ZMod 5 := fun e =>
-    if h : e ∈ innerEdges tail head Sᶜ then f' ⟨e, h⟩
-    else if e = d₁ then incSign tail head u d₁ * 1
-    else if e = d₂ then incSign tail head u d₂ * 1
-    else incSign tail head u d₃ * 3
-  have hd1_in : d₁ ∈ innerEdges tail head S := hin_eq ▸ Finset.mem_insert_self _ _
-  have hd2_in : d₂ ∈ innerEdges tail head S := hin_eq ▸ Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)
-  have hd3_in : d₃ ∈ innerEdges tail head S :=
-    hin_eq ▸ Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
-  have hdisj : Disjoint (innerEdges tail head S) (innerEdges tail head Sᶜ) := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    exact (Finset.mem_compl.mp (Finset.mem_filter.mp h2).2.1) (Finset.mem_filter.mp h1).2.1
-  have hunion : innerEdges tail head S ∪ innerEdges tail head Sᶜ = Finset.univ := by
-    ext e
-    simp only [Finset.mem_union, innerEdges, Finset.mem_filter, Finset.mem_univ, true_and,
-      Finset.mem_compl, iff_true]
-    by_cases ht : tail e ∈ S <;> by_cases hh : head e ∈ S
-    · exact Or.inl ⟨ht, hh⟩
-    · exfalso; have : e ∈ cutEdges tail head S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨ht, hh⟩⟩
-      rw [hcut_empty] at this; exact Finset.notMem_empty e this
-    · exfalso; have : e ∈ cutEdges tail head S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨hh, ht⟩⟩
-      rw [hcut_empty] at this; exact Finset.notMem_empty e this
-    · exact Or.inr ⟨ht, hh⟩
-  refine hno ⟨f, (isNZFlow5_iff_incSign tail head f).mpr ⟨?_, ?_⟩⟩
-  · intro e; dsimp only [f]
-    split_ifs with hSc h1 h2
-    · exact hf'.1 ⟨e, hSc⟩
-    · exact zmod5_mul_ne_zero (incSign_ne_zero_of_end (hloop d₁) (hdin_uv d₁ hd1_in)) (by decide)
-    · exact zmod5_mul_ne_zero (incSign_ne_zero_of_end (hloop d₂) (hdin_uv d₂ hd2_in)) (by decide)
-    · exact zmod5_mul_ne_zero (incSign_ne_zero_of_end (hloop d₃) (hdin_uv d₃ hd3_in)) (by decide)
-  · intro z
-    rw [← hunion, Finset.sum_union hdisj]
-    have hfd1 : f d₁ = incSign tail head u d₁ * 1 := by
-      dsimp only [f]; rw [dif_neg (Finset.disjoint_left.mp hdisj hd1_in), if_pos rfl]
-    have hfd2 : f d₂ = incSign tail head u d₂ * 1 := by
-      dsimp only [f]; rw [dif_neg (Finset.disjoint_left.mp hdisj hd2_in), if_neg hd12.symm, if_pos rfl]
-    have hfd3 : f d₃ = incSign tail head u d₃ * 3 := by
-      dsimp only [f]; rw [dif_neg (Finset.disjoint_left.mp hdisj hd3_in), if_neg hd13.symm, if_neg hd23.symm]
-    by_cases hz : z ∈ S
-    · have hSc0 : (∑ e ∈ innerEdges tail head Sᶜ, incSign tail head z e * f e) = 0 := by
-        refine Finset.sum_eq_zero (fun e he => ?_)
-        have ht : tail e ≠ z := fun h => (Finset.mem_compl.mp (Finset.mem_filter.mp he).2.1) (h ▸ hz)
-        have hh : head e ≠ z := fun h => (Finset.mem_compl.mp (Finset.mem_filter.mp he).2.2) (h ▸ hz)
-        rw [incSign_eq_zero_of_ne ht hh, zero_mul]
-      rw [hSc0, add_zero, hin_eq, Finset.sum_insert (by simp [hd12, hd13]), Finset.sum_pair hd23,
-        hfd1, hfd2, hfd3]
-      have hs1 := incSign_self_sq (hloop d₁) (hdin_uv d₁ hd1_in)
-      have hs2 := incSign_self_sq (hloop d₂) (hdin_uv d₂ hd2_in)
-      have hs3 := incSign_self_sq (hloop d₃) (hdin_uv d₃ hd3_in)
-      simp only [S, Finset.mem_insert, Finset.mem_singleton] at hz
-      rcases hz with rfl | rfl
-      · have h135 : (1 : ZMod 5) + 1 + 3 = 0 := by decide
-        linear_combination hs1 + hs2 + 3 * hs3 + h135
-      · have ho1 := incSign_other_end (hloop d₁) (hdin_uv d₁ hd1_in)
-        have ho2 := incSign_other_end (hloop d₂) (hdin_uv d₂ hd2_in)
-        have ho3 := incSign_other_end (hloop d₃) (hdin_uv d₃ hd3_in)
-        rw [ho1, ho2, ho3]
-        have h135 : (1 : ZMod 5) + 1 + 3 = 0 := by decide
-        linear_combination -hs1 - hs2 - 3 * hs3 - h135
-    · have hS0 : (∑ e ∈ innerEdges tail head S, incSign tail head z e * f e) = 0 := by
-        refine Finset.sum_eq_zero (fun e he => ?_)
-        have ht : tail e ≠ z := fun h => hz (h ▸ (Finset.mem_filter.mp he).2.1)
-        have hh : head e ≠ z := fun h => hz (h ▸ (Finset.mem_filter.mp he).2.2)
-        rw [incSign_eq_zero_of_ne ht hh, zero_mul]
-      rw [hS0, zero_add, ← Finset.sum_coe_sort (innerEdges tail head Sᶜ)]
-      have hsum' : (∑ e : E', incSign tail head z e.1 * f e.1) =
-          ∑ e : E', incSign tail' head' ⟨z, Finset.mem_compl.mpr hz⟩ e * f' e := by
-        refine Finset.sum_congr rfl (fun e _ => ?_)
-        have hfe : f e.1 = f' e := by dsimp only [f]; rw [dif_pos e.2]
-        rw [hfe]
-        congr 1
-        dsimp only [incSign, tail', head']
-        have h1 : (⟨head e.1, (Finset.mem_filter.mp e.2).2.2⟩ : ↥Sᶜ) = ⟨z, Finset.mem_compl.mpr hz⟩ ↔ head e.1 = z :=
-          iff_of_eq (Subtype.mk.injEq _ _ _ _)
-        have h2 : (⟨tail e.1, (Finset.mem_filter.mp e.2).2.1⟩ : ↥Sᶜ) = ⟨z, Finset.mem_compl.mpr hz⟩ ↔ tail e.1 = z :=
-          iff_of_eq (Subtype.mk.injEq _ _ _ _)
-        simp only [h1, h2]
-      rw [hsum', hf'.2 ⟨z, Finset.mem_compl.mpr hz⟩]
+private lemma fastProdZ_eq_prod_Z {m : ℕ} (r : Fin m → Fin m) :
+    fastProdZ m ((List.finRange m).map (fun i => (r i).val)) =
+    ∏ k : Fin m, ZVal (Finset.univ.filter (fun i : Fin m => r i = k)).card := by
+  unfold fastProdZ
+  rw [list_range_eq_map_finRange, List.map_map]
+  have hprod : ∀ (f : Fin m → ℤ), ((List.finRange m).map f).prod = ∏ k : Fin m, f k := by
+    intro f
+    have hnodup : (List.finRange m).Nodup := List.nodup_finRange m
+    have hto : (List.finRange m).toFinset = Finset.univ := by ext i; simp
+    rw [← hto]
+    exact (List.prod_toFinset f hnodup).symm
+  rw [hprod]
+  refine Finset.prod_congr rfl fun k _ => ?_
+  dsimp only [Function.comp_def]
+  congr 1
+  rw [List.filter_map, List.length_map]
+  have hfil : (List.finRange m).filter ((fun i => ((List.finRange m).map (fun j => (r j).val)).getD i 0 == k.val) ∘ Fin.val) =
+      (List.finRange m).filter (fun i : Fin m => decide (r i = k)) := by
+    refine List.filter_congr fun i _ => ?_
+    simp only [Function.comp_def, getD_map_finRange, Fin.ext_iff]
+    by_cases h : (r i).val = k.val <;> simp [h]
+  rw [hfil]
+  have hnodup : ((List.finRange m).filter (fun i : Fin m => decide (r i = k))).Nodup :=
+    (List.nodup_finRange m).filter _
+  rw [← List.toFinset_card_of_nodup hnodup]
+  congr 1
+  ext i
+  simp
 
-private lemma three_cut_side_portFlow {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hbr : Bridgeless tail head) (hdeg : ∀ v, deg tail head v ≤ 3)
-    (hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E))
-    (T : Finset V) (hTc_ge2 : 2 ≤ Tᶜ.card)
-    (ce : Fin 3 → E) (hce_inj : Function.Injective ce)
-    (hce_eq : cutEdges tail head T = Finset.univ.image ce)
-    (y : Fin 3 → ZMod 5) (hy_nz : ∀ i, y i ≠ 0) (hy_sum : y 0 + y 1 + y 2 = 0) :
-    ∃ fT : ↥(innerEdges tail head T) → ZMod 5,
-      IsPortFlow (fun e : ↥(innerEdges tail head T) => tail e.1)
-        (fun e : ↥(innerEdges tail head T) => head e.1)
-        (fun i : Fin 3 => inEnd tail head T (ce i)) y fT := by
-  have hce_mem : ∀ i : Fin 3, ce i ∈ cutEdges tail head T :=
-    fun i => hce_eq ▸ Finset.mem_image_of_mem ce (Finset.mem_univ i)
-  let IT := innerEdges tail head T
-  let tailT : Sum (Fin 3) ↥IT → Option ↥T := fun e => match e with
-    | Sum.inl _ => none
-    | Sum.inr d => some ⟨tail d.1, (Finset.mem_filter.mp d.2).2.1⟩
-  let headT : Sum (Fin 3) ↥IT → Option ↥T := fun e => match e with
-    | Sum.inl i => some ⟨inEnd tail head T (ce i), (cut_ends_spec (hce_mem i)).1⟩
-    | Sum.inr d => some ⟨head d.1, (Finset.mem_filter.mp d.2).2.2⟩
-  have hcardVT : Fintype.card (Option ↥T) < Fintype.card V := by
-    rw [Fintype.card_option, Fintype.card_coe]
-    have := Finset.card_add_card_compl T
-    omega
-  have hbrT : Bridgeless tailT headT := by
-    rw [bridgeless_iff_no_cut1] at hbr ⊢
-    intro U hcard1
-    have hno_none : ∀ W : Finset (Option ↥T), (none : Option ↥T) ∉ W → (cutEdges tailT headT W).card ≠ 1 := by
-      intro W hnoneW hW1
-      let A : Finset V := T.filter (fun v => ∃ h : v ∈ T, (some ⟨v, h⟩ : Option ↥T) ∈ W)
-      have hAT : A ⊆ T := Finset.filter_subset _ _
-      have hmemA : ∀ x : ↥T, (some x : Option ↥T) ∈ W ↔ x.1 ∈ A := by
-        intro x; simp only [A, Finset.mem_filter]
-        exact ⟨fun h => ⟨x.2, x.2, h⟩, fun ⟨_, _, h⟩ => h⟩
-      have hcard_eq : (cutEdges tailT headT W).card = (cutEdges tail head A).card := by
-        have hdisj : Disjoint IT (cutEdges tail head T) := by
-          rw [Finset.disjoint_left]; intro e h1 h2
-          rcases (Finset.mem_filter.mp h1).2 with ⟨ht, hh⟩
-          rcases (Finset.mem_filter.mp h2).2 with ⟨_, hhn⟩ | ⟨_, htn⟩ <;> tauto
-        simp only [cutEdges, Finset.card_filter, Fintype.sum_sum_type, tailT, headT, hmemA, hnoneW,
-          false_and, and_true, false_or]
-        have hsub : (∑ e : E, if (tail e ∈ A ∧ head e ∉ A) ∨ (head e ∈ A ∧ tail e ∉ A) then (1 : ℕ) else 0) =
-            ∑ e ∈ IT ∪ cutEdges tail head T,
-              if (tail e ∈ A ∧ head e ∉ A) ∨ (head e ∈ A ∧ tail e ∉ A) then 1 else 0 := by
-          refine (Finset.sum_subset (Finset.subset_univ _) (fun e _ hnot => ?_)).symm
-          have hnt : tail e ∉ T := by
-            intro ht; by_cases hh : head e ∈ T
-            · exact hnot (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht, hh⟩))
-            · exact hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨ht, hh⟩⟩))
-          have hnh : head e ∉ T := fun hh =>
-            hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨hh, hnt⟩⟩))
-          simp [show tail e ∉ A from fun h => hnt (hAT h), show head e ∉ A from fun h => hnh (hAT h)]
-        rw [hsub, Finset.sum_union hdisj, hce_eq, Finset.sum_image (fun i _ j _ h => hce_inj h),
-          ← Finset.sum_coe_sort IT, add_comm]
-        congr 1
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        have hspec := cut_ends_spec (hce_mem i)
-        have hoA : outEnd tail head T (ce i) ∉ A := fun h => hspec.2.1 (hAT h)
-        rcases hspec.2.2.2 with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [ht, hh, hoA]
-      exact hbr A (hcard_eq.symm.trans hW1)
-    by_cases hnone : (none : Option ↥T) ∈ U
-    · exact hno_none Uᶜ (by simp [hnone]) (by rw [cutEdges_compl]; exact hcard1)
-    · exact hno_none U hnone hcard1
-  have hdegT : ∀ x : Option ↥T, deg tailT headT x ≤ 3 := by
-    intro x
-    have hsum_deg : ∀ {W F : Type} [Fintype F] [DecidableEq W] (t h : F → W) (z : W),
-        deg t h z = ∑ e : F, ((if h e = z then 1 else 0) + (if t e = z then 1 else 0)) := by
-      intro W F _ _ t h z; unfold deg; simp only [Finset.card_filter, Finset.sum_add_distrib]
-    rw [hsum_deg, Fintype.sum_sum_type]
-    cases x with
-    | none =>
-      have h1 : (∑ i : Fin 3, ((if headT (Sum.inl i) = none then (1 : ℕ) else 0) +
-          (if tailT (Sum.inl i) = none then 1 else 0))) = 3 := by
-        simp [tailT, headT]
-      have h2 : (∑ d : ↥IT, ((if headT (Sum.inr d) = none then (1 : ℕ) else 0) +
-          (if tailT (Sum.inr d) = none then 1 else 0))) = 0 := by
-        simp [tailT, headT]
-      omega
-    | some v =>
-      have heq : (∑ i : Fin 3, ((if headT (Sum.inl i) = some v then (1 : ℕ) else 0) +
-            (if tailT (Sum.inl i) = some v then 1 else 0))) +
-          (∑ d : ↥IT, ((if headT (Sum.inr d) = some v then 1 else 0) +
-            (if tailT (Sum.inr d) = some v then 1 else 0))) = deg tail head v.1 := by
-        rw [hsum_deg]
-        have hsplit : (∑ e : E, ((if head e = v.1 then (1 : ℕ) else 0) + (if tail e = v.1 then 1 else 0))) =
-            (∑ e ∈ IT, ((if head e = v.1 then 1 else 0) + (if tail e = v.1 then 1 else 0))) +
-            (∑ e ∈ cutEdges tail head T, ((if head e = v.1 then 1 else 0) + (if tail e = v.1 then 1 else 0))) := by
-          have hdisj : Disjoint IT (cutEdges tail head T) := by
-            rw [Finset.disjoint_left]; intro e h1 h2
-            rcases (Finset.mem_filter.mp h1).2 with ⟨ht, hh⟩
-            rcases (Finset.mem_filter.mp h2).2 with ⟨_, hhn⟩ | ⟨_, htn⟩ <;> tauto
-          rw [← Finset.sum_union hdisj]
-          refine (Finset.sum_subset (Finset.subset_univ _) (fun e _ hnot => ?_)).symm
-          have hnt : tail e ∉ T := by
-            intro ht
-            by_cases hh : head e ∈ T
-            · exact hnot (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht, hh⟩))
-            · exact hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨ht, hh⟩⟩))
-          have hnh : head e ∉ T := fun hh =>
-            hnot (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨hh, hnt⟩⟩))
-          simp [show head e ≠ v.1 from fun h => hnh (h ▸ v.2), show tail e ≠ v.1 from fun h => hnt (h ▸ v.2)]
-        rw [hsplit, hce_eq, Finset.sum_image (fun i _ j _ hij => hce_inj hij), ← Finset.sum_coe_sort IT]
-        have hcut_sum : (∑ i : Fin 3, ((if headT (Sum.inl i) = some v then (1 : ℕ) else 0) +
-              (if tailT (Sum.inl i) = some v then 1 else 0))) =
-            ∑ i : Fin 3, ((if head (ce i) = v.1 then 1 else 0) + (if tail (ce i) = v.1 then 1 else 0)) := by
-          refine Finset.sum_congr rfl (fun i _ => ?_)
-          have hspec := cut_ends_spec (hce_mem i)
-          have ho : outEnd tail head T (ce i) ≠ v.1 := fun h => hspec.2.1 (h ▸ v.2)
-          simp only [tailT, headT, Option.some.injEq, Subtype.ext_iff, reduceCtorEq, ite_false, add_zero]
-          rcases hspec.2.2.2 with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [ht, hh, ho]
-        have hIT_sum : (∑ d : ↥IT, ((if headT (Sum.inr d) = some v then (1 : ℕ) else 0) +
-              (if tailT (Sum.inr d) = some v then 1 else 0))) =
-            ∑ d : ↥IT, ((if head d.1 = v.1 then 1 else 0) + (if tail d.1 = v.1 then 1 else 0)) := by
-          refine Finset.sum_congr rfl (fun d _ => by simp [tailT, headT, Option.some.injEq, Subtype.ext_iff])
-        rw [hcut_sum, hIT_sum, add_comm]
-      rw [heq]; exact hdeg v.1
-  obtain ⟨f₀, hf₀⟩ := hmin (Option ↥T) (Sum (Fin 3) ↥IT) tailT headT (Or.inl hcardVT) hbrT hdegT
-  rw [isNZFlow5_iff_incSign] at hf₀
-  let x : Fin 3 → ZMod 5 := fun i => -f₀ (Sum.inl i)
-  have hx_nz : ∀ i : Fin 3, x i ≠ 0 := fun i => neg_ne_zero.mpr (hf₀.1 (Sum.inl i))
-  have hx_sum : x 0 + x 1 + x 2 = 0 := by
-    have hnone := hf₀.2 none
-    rw [Fintype.sum_sum_type] at hnone
-    have h2 : (∑ d : ↥IT, incSign tailT headT none (Sum.inr d) * f₀ (Sum.inr d)) = 0 := by
-      refine Finset.sum_eq_zero (fun d _ => by simp [incSign, tailT, headT])
-    have h1 : (∑ i : Fin 3, incSign tailT headT none (Sum.inl i) * f₀ (Sum.inl i)) =
-        x 0 + x 1 + x 2 := by
-      rw [Fin.sum_univ_three]
-      simp [incSign, tailT, headT, x]
-    rw [h1, h2, add_zero] at hnone
-    exact hnone
-  have hpf_x : IsPortFlow (fun e : ↥IT => tail e.1) (fun e : ↥IT => head e.1)
-      (fun i : Fin 3 => inEnd tail head T (ce i)) x (fun d => f₀ (Sum.inr d)) := by
-    refine ⟨fun d => hf₀.1 (Sum.inr d), fun v => ?_⟩
-    by_cases hv : v ∈ T
-    · have hv_bal := hf₀.2 (some ⟨v, hv⟩)
-      rw [Fintype.sum_sum_type] at hv_bal
-      have h1 : (∑ d : ↥IT, incSign (fun e : ↥IT => tail e.1) (fun e : ↥IT => head e.1) v d * f₀ (Sum.inr d)) =
-          ∑ d : ↥IT, incSign tailT headT (some ⟨v, hv⟩) (Sum.inr d) * f₀ (Sum.inr d) := by
-        refine Finset.sum_congr rfl (fun d _ => by
-          simp [incSign, tailT, headT, Option.some.injEq, Subtype.mk.injEq])
-      have h2 : (∑ i : Fin 3, incSign tailT headT (some ⟨v, hv⟩) (Sum.inl i) * f₀ (Sum.inl i)) =
-          -(∑ i ∈ Finset.univ.filter (fun i : Fin 3 => inEnd tail head T (ce i) = v), x i) := by
-        rw [Finset.sum_filter, ← Finset.sum_neg_distrib]
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        have hne_none : (none : Option ↥T) ≠ some ⟨v, hv⟩ := fun h => by cases h
-        simp only [incSign, tailT, headT, Option.some.injEq, Subtype.mk.injEq, hne_none, ite_false,
-          sub_zero, x]
-        by_cases hi : inEnd tail head T (ce i) = v <;> simp [hi]
-      rw [h1]; linear_combination hv_bal - h2
-    · have hlhs : (∑ d : ↥IT, incSign (fun e : ↥IT => tail e.1) (fun e : ↥IT => head e.1) v d * f₀ (Sum.inr d)) = 0 := by
-        refine Finset.sum_eq_zero (fun d _ => ?_)
-        have ht : tail d.1 ≠ v := fun h => hv (h ▸ (Finset.mem_filter.mp d.2).2.1)
-        have hh : head d.1 ≠ v := fun h => hv (h ▸ (Finset.mem_filter.mp d.2).2.2)
-        have h0 : incSign (fun e : ↥IT => tail e.1) (fun e : ↥IT => head e.1) v d = 0 :=
-          incSign_eq_zero_of_ne ht hh
-        rw [h0, zero_mul]
-      have hrhs : (∑ i ∈ Finset.univ.filter (fun i : Fin 3 => inEnd tail head T (ce i) = v), x i) = 0 := by
-        refine Finset.sum_eq_zero (fun i hi => (hv ((Finset.mem_filter.mp hi).2 ▸ (cut_ends_spec (hce_mem i)).1)).elim)
-      rw [hlhs, hrhs]
-  have hpos_x : 0 < flowCount (fun e : ↥IT => tail e.1) (fun e : ↥IT => head e.1)
-      (fun i : Fin 3 => inEnd tail head T (ce i)) x :=
-    (flowCount_pos_iff _ _ _ _).mpr ⟨_, hpf_x⟩
-  have heq_y := flowCount_3_indep (fun e : ↥IT => tail e.1) (fun e : ↥IT => head e.1)
-      (fun i : Fin 3 => inEnd tail head T (ce i)) x y ⟨hx_nz, hx_sum⟩ ⟨hy_nz, hy_sum⟩
-  exact (flowCount_pos_iff _ _ _ _).mp (heq_y ▸ hpos_x)
-
-private lemma min_no_nontrivial_three_cut {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hbr : Bridgeless tail head) (hdeg : ∀ v, deg tail head v ≤ 3)
-    (hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E))
-    (hno : ¬ ∃ f : E → ZMod 5, IsNZFlow5 tail head f) :
-    ∀ S : Finset V, 2 ≤ S.card → 2 ≤ Sᶜ.card → (cutEdges tail head S).card ≠ 3 := by
-  intro S hS2 hSc2 hcard3
-  obtain ⟨e₀, e₁, e₂, h01, h02, h12, hcut_eq⟩ := Finset.card_eq_three.mp hcard3
-  let ce : Fin 3 → E := ![e₀, e₁, e₂]
-  have hce_inj : Function.Injective ce := by
-    intro i j hij; fin_cases i <;> fin_cases j <;> simp_all [ce]
-  have hce_eq : cutEdges tail head S = Finset.univ.image ce := by
-    rw [hcut_eq]; ext e
-    simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_image, Finset.mem_univ, true_and, ce]
-    constructor
-    · rintro (rfl | rfl | rfl)
-      · exact ⟨0, rfl⟩
-      · exact ⟨1, rfl⟩
-      · exact ⟨2, rfl⟩
-    · rintro ⟨i, rfl⟩; fin_cases i <;> simp
-  have hce_eq_c : cutEdges tail head Sᶜ = Finset.univ.image ce := by
-    rw [cutEdges_compl]; exact hce_eq
-  let y : Fin 3 → ZMod 5 := ![1, 1, 3]
-  have hy_nz : ∀ i, y i ≠ 0 := fun i => by fin_cases i <;> decide
-  have hy_sum : y 0 + y 1 + y 2 = 0 := by decide
-  obtain ⟨fA, hfA⟩ := three_cut_side_portFlow hbr hdeg hmin S hSc2 ce hce_inj hce_eq y hy_nz hy_sum
-  obtain ⟨fB, hfB⟩ := three_cut_side_portFlow hbr hdeg hmin Sᶜ (by rw [compl_compl]; exact hS2)
-    ce hce_inj hce_eq_c (fun i => -y i) (fun i => neg_ne_zero.mpr (hy_nz i)) (by decide)
-  have hfB' : IsPortFlow (fun e : ↥(innerEdges tail head Sᶜ) => tail e.1)
-      (fun e : ↥(innerEdges tail head Sᶜ) => head e.1)
-      (fun i : Fin 3 => outEnd tail head S (ce i)) (fun i => -y i) fB := by
-    refine ⟨hfB.1, fun v => ?_⟩
-    rw [hfB.2 v]
-    congr 1; ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [inEnd_compl (hce_eq ▸ Finset.mem_image_of_mem ce (Finset.mem_univ i))]
-  exact hno (glue_cut_portFlows S ce hce_inj hce_eq y hy_nz fA hfA fB hfB')
-
-
-/-! ### Section 6: Short-cycle elimination (`K_4` and girth `≥ 8`) -/
-
-private def Adj {V E : Type} (tail head : E → V) (u v : V) : Prop :=
-  ∃ e : E, (tail e = u ∧ head e = v) ∨ (tail e = v ∧ head e = u)
-
-private lemma adj_symm {V E : Type} {tail head : E → V} {u v : V}
-    (h : Adj tail head u v) : Adj tail head v u := by
-  rcases h with ⟨e, h1 | h2⟩
-  · exact ⟨e, Or.inr h1⟩
-  · exact ⟨e, Or.inl h2⟩
-
-private def nextMod {k : ℕ} (hk : 0 < k) (i : Fin k) : Fin k :=
-  ⟨(i.val + 1) % k, Nat.mod_lt _ hk⟩
-
-private def prevMod {k : ℕ} (hk : 0 < k) (i : Fin k) : Fin k :=
-  ⟨(i.val + k - 1) % k, Nat.mod_lt _ hk⟩
-
-private lemma nextMod_prevMod {k : ℕ} (hk : 0 < k) (i : Fin k) :
-    nextMod hk (prevMod hk i) = i := by
-  ext
-  simp only [nextMod, prevMod]
-  have hi : i.val < k := i.isLt
-  by_cases h0 : i.val = 0
-  · rw [h0, zero_add]
-    have h1 : (k - 1) % k = k - 1 := Nat.mod_eq_of_lt (by omega)
-    rw [h1, show k - 1 + 1 = k by omega, Nat.mod_self]
-  · have h1 : (i.val + k - 1) % k = i.val - 1 := by
-      have : i.val + k - 1 = (i.val - 1) + k := by omega
-      rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-    rw [h1, show i.val - 1 + 1 = i.val by omega, Nat.mod_eq_of_lt hi]
-
-private lemma nat_mod_add_one_eq {k : ℕ} (a : ℕ) (ha : a < k) :
-    (a + 1) % k = if a + 1 = k then 0 else a + 1 := by
-  split_ifs with h
-  · rw [h, Nat.mod_self]
-  · exact Nat.mod_eq_of_lt (by omega)
-
-private lemma nat_mod_sub_one_eq {k : ℕ} (a : ℕ) (ha : a < k) :
-    (a + k - 1) % k = if a = 0 then k - 1 else a - 1 := by
-  split_ifs with h
-  · rw [h, zero_add]; exact Nat.mod_eq_of_lt (by omega)
-  · have h1 : a + k - 1 = (a - 1) + k := by omega
-    rw [h1, Nat.add_mod_right]; exact Nat.mod_eq_of_lt (by omega)
-
-private lemma nat_mod_diff_eq {k : ℕ} (a b : ℕ) (ha : a < k) (hb : b < k) :
-    (b + k - a) % k = if a ≤ b then b - a else b + k - a := by
-  split_ifs with h
-  · have h1 : b + k - a = (b - a) + k := by omega
-    rw [h1, Nat.add_mod_right]; exact Nat.mod_eq_of_lt (by omega)
-  · exact Nat.mod_eq_of_lt (by omega)
-
-private lemma nat_mod_add_eq {k : ℕ} (a r : ℕ) (ha : a < k) (hr : r < k) :
-    (a + r) % k = if a + r < k then a + r else a + r - k := by
-  split_ifs with h
-  · exact Nat.mod_eq_of_lt h
-  · have h1 : a + r = (a + r - k) + k := by omega
-    conv_lhs => rw [h1, Nat.add_mod_right]
-    exact Nat.mod_eq_of_lt (by omega)
-
-private lemma prevMod_nextMod {k : ℕ} (hk : 0 < k) (i : Fin k) :
-    prevMod hk (nextMod hk i) = i := by
-  ext
-  simp only [nextMod, prevMod]
-  have hi : i.val < k := i.isLt
-  rw [nat_mod_add_one_eq i.val hi]
-  split_ifs with hlast
-  · rw [zero_add, Nat.mod_eq_of_lt (by omega)]; omega
-  · have h1 : i.val + 1 + k - 1 = i.val + k := by omega
-    rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hi]
-
-private lemma nextMod_injective {k : ℕ} (hk : 0 < k) : Function.Injective (nextMod hk) := by
-  intro i j hij
-  have := congrArg (prevMod hk) hij
-  rwa [prevMod_nextMod, prevMod_nextMod] at this
-
-private def IsCycle {V E : Type} (tail head : E → V) (k : ℕ) (hk : 0 < k) (v : Fin k → V) : Prop :=
-  Function.Injective v ∧ ∀ i : Fin k, Adj tail head (v i) (v (nextMod hk i))
-
-/-- Explicit nowhere-zero `ZMod 5`-flow on `K_4`. -/
-private def valK4 : Fin 4 → Fin 4 → ZMod 5
-  | 0, 1 => 1 | 1, 0 => 4
-  | 0, 2 => 2 | 2, 0 => 3
-  | 0, 3 => 2 | 3, 0 => 3
-  | 1, 2 => 4 | 2, 1 => 1
-  | 1, 3 => 2 | 3, 1 => 3
-  | 2, 3 => 1 | 3, 2 => 4
-  | _, _ => 0
-
-private lemma valK4_spec :
-    (∀ i j : Fin 4, i ≠ j → valK4 i j ≠ 0) ∧
-    (∀ i j : Fin 4, valK4 j i = -valK4 i j) ∧
-    (∀ i : Fin 4, (∑ j : Fin 4, valK4 j i) = 0) ∧
-    (∀ i : Fin 4, valK4 i i = 0) := by
-  refine ⟨by decide, by decide, by decide, by decide⟩
-
-private lemma k4_has_flow {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hcard4 : Fintype.card V = 4)
-    (hloop : ∀ e, tail e ≠ head e) (hreg : ∀ v, deg tail head v = 3)
-    (hsimp : ∀ e₁ e₂ : E,
-      ((tail e₁ = tail e₂ ∧ head e₁ = head e₂) ∨ (tail e₁ = head e₂ ∧ head e₁ = tail e₂)) →
-      e₁ = e₂) :
-    ∃ f : E → ZMod 5, IsNZFlow5 tail head f := by
-  let eV : V ≃ Fin 4 := Fintype.equivFinOfCardEq hcard4
-  let f : E → ZMod 5 := fun e => valK4 (eV (tail e)) (eV (head e))
-  refine ⟨f, (isNZFlow5_iff_incSign tail head f).mpr ⟨?_, ?_⟩⟩
-  · intro e
-    exact valK4_spec.1 _ _ (fun h => hloop e (eV.injective h))
-  · intro v
-    have hcut_card : (cutEdges tail head {v}).card = 3 := by
-      rw [← deg_eq_cut_singleton hloop v, hreg v]
-    have hsum_cut : (∑ e : E, incSign tail head v e * f e) =
-        ∑ e ∈ cutEdges tail head {v}, incSign tail head v e * f e := by
-      refine (Finset.sum_subset (Finset.subset_univ _) (fun e _ hnot => ?_)).symm
-      simp only [cutEdges, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton] at hnot
-      have ht : tail e ≠ v := fun ht => hnot (Or.inl ⟨ht, fun hh => hloop e (ht.trans hh.symm)⟩)
-      have hh : head e ≠ v := fun hh => hnot (Or.inr ⟨hh, fun ht => hloop e (ht.trans hh.symm)⟩)
-      rw [incSign_eq_zero_of_ne ht hh, zero_mul]
-    rw [hsum_cut]
-    -- Map `e ∈ cutEdges {v}` bijectively to `Finset.univ.erase (eV v)` via `e ↦ eV (outEnd {v} e)`.
-    let φ : E → Fin 4 := fun e => eV (outEnd tail head {v} e)
-    have hφ_mem : ∀ e ∈ cutEdges tail head {v}, φ e ∈ Finset.univ.erase (eV v) := by
-      intro e he
-      have hspec := cut_ends_spec he
-      have hne : outEnd tail head {v} e ≠ v := Finset.notMem_singleton.mp hspec.2.1
-      exact Finset.mem_erase.mpr ⟨fun h => hne (eV.injective h), Finset.mem_univ _⟩
-    have hφ_inj : ∀ e₁ ∈ cutEdges tail head {v}, ∀ e₂ ∈ cutEdges tail head {v},
-        φ e₁ = φ e₂ → e₁ = e₂ := by
-      intro e₁ he₁ e₂ he₂ hfeq
-      have h1 := cut_ends_spec he₁
-      have h2 := cut_ends_spec he₂
-      have hin1 : inEnd tail head {v} e₁ = v := Finset.mem_singleton.mp h1.1
-      have hin2 : inEnd tail head {v} e₂ = v := Finset.mem_singleton.mp h2.1
-      have hout : outEnd tail head {v} e₁ = outEnd tail head {v} e₂ := eV.injective hfeq
-      apply hsimp
-      rcases h1.2.2.2 with ⟨ht1, hh1⟩ | ⟨ht1, hh1⟩ <;>
-        rcases h2.2.2.2 with ⟨ht2, hh2⟩ | ⟨ht2, hh2⟩
-      · exact Or.inl ⟨ht1.trans (hin1.trans (hin2.symm.trans ht2.symm)), hh1.trans (hout.trans hh2.symm)⟩
-      · exact Or.inr ⟨ht1.trans (hin1.trans (hin2.symm.trans hh2.symm)), hh1.trans (hout.trans ht2.symm)⟩
-      · exact Or.inr ⟨ht1.trans (hout.trans hh2.symm), hh1.trans (hin1.trans (hin2.symm.trans ht2.symm))⟩
-      · exact Or.inl ⟨ht1.trans (hout.trans ht2.symm), hh1.trans (hin1.trans (hin2.symm.trans hh2.symm))⟩
-    have himg_eq : (cutEdges tail head {v}).image φ = Finset.univ.erase (eV v) := by
-      refine Finset.eq_of_subset_of_card_le (fun j hj => ?_) ?_
-      · rcases Finset.mem_image.mp hj with ⟨e, he, rfl⟩; exact hφ_mem e he
-      · rw [Finset.card_image_of_injOn (fun e₁ h1 e₂ h2 h => hφ_inj e₁ h1 e₂ h2 h), hcut_card,
-          Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin]
-    have hterm : ∀ e ∈ cutEdges tail head {v}, incSign tail head v e * f e = valK4 (φ e) (eV v) := by
-      intro e he
-      have hspec := cut_ends_spec he
-      have hin : inEnd tail head {v} e = v := Finset.mem_singleton.mp hspec.1
-      have hne : tail e ≠ head e := hloop e
-      rcases hspec.2.2.2 with ⟨ht, hh⟩ | ⟨ht, hh⟩
-      · have htv : tail e = v := ht.trans hin
-        have hhv : head e ≠ v := by rw [← htv]; exact hne.symm
-        have hinc : incSign tail head v e = -1 := by simp [incSign, htv, hhv]
-        rw [hinc]; dsimp only [f, φ]
-        rw [htv, hh, valK4_spec.2.1 (eV v) (eV (outEnd tail head {v} e))]
-        ring
-      · have hhv : head e = v := hh.trans hin
-        have htv : tail e ≠ v := by rw [← hhv]; exact hne
-        have hinc : incSign tail head v e = 1 := by simp [incSign, htv, hhv]
-        rw [hinc, one_mul]; dsimp only [f, φ]
-        rw [ht, hhv]
-    rw [Finset.sum_congr rfl hterm]
-    rw [← Finset.sum_image (f := fun j => valK4 j (eV v)) (g := φ) (fun e₁ h1 e₂ h2 h => hφ_inj e₁ h1 e₂ h2 h), himg_eq]
-    have hall := valK4_spec.2.2.1 (eV v)
-    rw [← Finset.add_sum_erase Finset.univ (fun j => valK4 j (eV v)) (Finset.mem_univ (eV v)),
-      valK4_spec.2.2.2 (eV v), zero_add] at hall
-    exact hall
-
-private lemma cycle_chordless_structure {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hloop : ∀ e, tail e ≠ head e)
-    (hreg : ∀ v, deg tail head v = 3)
-    (hsimp : ∀ e₁ e₂ : E,
-      ((tail e₁ = tail e₂ ∧ head e₁ = head e₂) ∨ (tail e₁ = head e₂ ∧ head e₁ = tail e₂)) →
-      e₁ = e₂)
-    {k : ℕ} (hk : 3 ≤ k) (v : Fin k → V) (hv : IsCycle tail head k (by omega) v)
-    (hshort : ∀ m : ℕ, (hm3 : 3 ≤ m) → m < k → ¬ ∃ w : Fin m → V, IsCycle tail head m (by omega) w) :
-    let C : Finset V := Finset.univ.image v
-    C.card = k ∧
-    ∃ (ce pe : Fin k → E) (u : Fin k → V),
-      Function.Injective ce ∧
-      innerEdges tail head C = Finset.univ.image ce ∧
-      (∀ i : Fin k,
-        (tail (ce i) = v i ∧ head (ce i) = v (nextMod (by omega) i)) ∨
-        (tail (ce i) = v (nextMod (by omega) i) ∧ head (ce i) = v i)) ∧
-      Function.Injective pe ∧
-      cutEdges tail head C = Finset.univ.image pe ∧
-      (∀ i : Fin k, inEnd tail head C (pe i) = v i ∧ outEnd tail head C (pe i) = u i ∧ u i ∉ C) ∧
-      (∀ i j : Fin k, i ≠ j →
-        min ((j.val + k - i.val) % k) ((i.val + k - j.val) % k) + 2 < k → u i ≠ u j) := by
-  have hk0 : 0 < k := by omega
-  intro C
-  have hC_card : C.card = k := by
-    dsimp only [C]
-    rw [Finset.card_image_of_injective _ hv.1, Finset.card_univ, Fintype.card_fin]
-  have hvC : ∀ i : Fin k, v i ∈ C := fun i => Finset.mem_image_of_mem v (Finset.mem_univ i)
-  let ce : Fin k → E := fun i => Classical.choose (hv.2 i)
-  have hce_spec : ∀ i : Fin k,
-      (tail (ce i) = v i ∧ head (ce i) = v (nextMod hk0 i)) ∨
-      (tail (ce i) = v (nextMod hk0 i) ∧ head (ce i) = v i) :=
-    fun i => Classical.choose_spec (hv.2 i)
-  have hce_inj : Function.Injective ce := by
-    intro i j hij
-    have hi := hce_spec i
-    have hj := hce_spec j
-    rw [hij] at hi
-    by_cases h1 : i = j
-    · exact h1
-    · exfalso
-      have hpair : (v i = v j ∧ v (nextMod hk0 i) = v (nextMod hk0 j)) ∨
-          (v i = v (nextMod hk0 j) ∧ v (nextMod hk0 i) = v j) := by
-        rcases hi with ⟨ht1, hh1⟩ | ⟨ht1, hh1⟩ <;> rcases hj with ⟨ht2, hh2⟩ | ⟨ht2, hh2⟩
-        · exact Or.inl ⟨ht1.symm.trans ht2, hh1.symm.trans hh2⟩
-        · exact Or.inr ⟨ht1.symm.trans ht2, hh1.symm.trans hh2⟩
-        · exact Or.inr ⟨hh1.symm.trans hh2, ht1.symm.trans ht2⟩
-        · exact Or.inl ⟨hh1.symm.trans hh2, ht1.symm.trans ht2⟩
-      rcases hpair with ⟨hvi, _⟩ | ⟨hvi, hvni⟩
-      · exact h1 (hv.1 hvi)
-      · have h1' : i = nextMod hk0 j := hv.1 hvi
-        have h2' : nextMod hk0 i = j := hv.1 hvni
-        have hval1 : i.val = (j.val + 1) % k := congrArg Fin.val h1'
-        have hval2 : j.val = (i.val + 1) % k := (congrArg Fin.val h2').symm
-        rw [nat_mod_add_one_eq j.val j.isLt] at hval1
-        rw [nat_mod_add_one_eq i.val i.isLt] at hval2
-        split_ifs at hval1 hval2 <;> omega
-  have hinner_eq : innerEdges tail head C = Finset.univ.image ce := by
-    ext e
-    simp only [innerEdges, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-    constructor
-    · rintro ⟨htC, hhC⟩
-      rcases Finset.mem_image.mp htC with ⟨i, _, hti⟩
-      rcases Finset.mem_image.mp hhC with ⟨j, _, hhj⟩
-      have hij : i ≠ j := fun h => hloop e (hti.symm.trans (by rw [h]; exact hhj))
-      let d : ℕ := (j.val + k - i.val) % k
-      have hd_eq : d = if i.val ≤ j.val then j.val - i.val else j.val + k - i.val :=
-        nat_mod_diff_eq i.val j.val i.isLt j.isLt
-      have hd_pos : 1 ≤ d := by
-        have hi_lt := i.isLt; have hj_lt := j.isLt
-        have hne_val : i.val ≠ j.val := fun h => hij (Fin.ext h)
-        rw [hd_eq]; split_ifs <;> omega
-      have hd_lt : d < k := Nat.mod_lt _ hk0
-      by_cases hd1 : d = 1
-      · refine ⟨i, hsimp (ce i) e ?_⟩
-        have hj_eq : j = nextMod hk0 i := by
-          ext; dsimp only [nextMod]; have hi_lt := i.isLt; have hj_lt := j.isLt
-          rw [nat_mod_add_one_eq i.val hi_lt]
-          rw [hd_eq] at hd1; split_ifs at hd1 ⊢ <;> omega
-        rw [hj_eq] at hhj
-        rcases hce_spec i with ⟨ht1, hh1⟩ | ⟨ht1, hh1⟩
-        · exact Or.inl ⟨ht1.trans hti, hh1.trans hhj⟩
-        · exact Or.inr ⟨ht1.trans hhj, hh1.trans hti⟩
-      · by_cases hdk : d = k - 1
-        · refine ⟨j, hsimp (ce j) e ?_⟩
-          have hi_eq : i = nextMod hk0 j := by
-            ext; dsimp only [nextMod]; have hi_lt := i.isLt; have hj_lt := j.isLt
-            rw [nat_mod_add_one_eq j.val hj_lt]
-            rw [hd_eq] at hdk; split_ifs at hdk ⊢ <;> omega
-          rw [hi_eq] at hti
-          rcases hce_spec j with ⟨ht1, hh1⟩ | ⟨ht1, hh1⟩
-          · exact Or.inr ⟨ht1.trans hhj, hh1.trans hti⟩
-          · exact Or.inl ⟨ht1.trans hti, hh1.trans hhj⟩
-        · exfalso
-          let m : ℕ := d + 1
-          have hm3 : 3 ≤ m := by omega
-          have hmk : m < k := by omega
-          have hm0 : 0 < m := by omega
-          let w : Fin m → V := fun r => v ⟨(i.val + r.val) % k, Nat.mod_lt _ hk0⟩
-          refine hshort m hm3 hmk ⟨w, ?_, ?_⟩
-          · intro r₁ r₂ hweq
-            have hidx := congrArg Fin.val (hv.1 hweq)
-            simp only at hidx
-            have hr1 : r₁.val < k := by have := r₁.isLt; omega
-            have hr2 : r₂.val < k := by have := r₂.isLt; omega
-            rw [nat_mod_add_eq i.val r₁.val i.isLt hr1, nat_mod_add_eq i.val r₂.val i.isLt hr2] at hidx
-            split_ifs at hidx <;> exact Fin.ext (by omega)
-          · intro r
-            by_cases hrlast : r.val = d
-            · have hnext0 : nextMod hm0 r = ⟨0, hm0⟩ := by
-                ext; simp only [nextMod, hrlast, m]; exact Nat.mod_self _
-              rw [hnext0]
-              have hwr : w r = v j := by
-                dsimp only [w]; congr 1; ext; simp only [hrlast]
-                rw [nat_mod_add_eq i.val d i.isLt hd_lt, hd_eq]
-                have := i.isLt; have := j.isLt; split_ifs <;> omega
-              have hw0 : w ⟨0, hm0⟩ = v i := by
-                dsimp only [w]; congr 1; ext; simp [Nat.mod_eq_of_lt i.isLt]
-              rw [hwr, hw0]
-              exact ⟨e, Or.inr ⟨hti.symm, hhj.symm⟩⟩
-            · have hnext : (nextMod hm0 r).val = r.val + 1 := by
-                dsimp only [nextMod]; exact Nat.mod_eq_of_lt (by have := r.isLt; omega)
-              have hwnext : w (nextMod hm0 r) = v (nextMod hk0 ⟨(i.val + r.val) % k, Nat.mod_lt _ hk0⟩) := by
-                dsimp only [w]; congr 1; ext; rw [hnext]; dsimp only [nextMod]
-                rw [← add_assoc]
-                exact (Nat.mod_add_mod (i.val + r.val) k 1).symm
-              rw [hwnext]
-              exact hv.2 ⟨(i.val + r.val) % k, Nat.mod_lt _ hk0⟩
-    · rintro ⟨i, rfl⟩
-      rcases hce_spec i with ⟨ht, hh⟩ | ⟨ht, hh⟩
-      · exact ⟨ht ▸ hvC i, hh ▸ hvC (nextMod hk0 i)⟩
-      · exact ⟨ht ▸ hvC (nextMod hk0 i), hh ▸ hvC i⟩
-  have hinner_card : (innerEdges tail head C).card = k := by
-    rw [hinner_eq, Finset.card_image_of_injective _ hce_inj, Finset.card_univ, Fintype.card_fin]
-  have hcut_card : (cutEdges tail head C).card = k := by
-    have hsum := sum_deg_eq_two_inner_add_cut tail head C
-    have h3k : (∑ x ∈ C, deg tail head x) = 3 * k := by
-      rw [Finset.sum_congr rfl (fun x _ => hreg x), Finset.sum_const, smul_eq_mul, hC_card, mul_comm]
-    omega
-  -- For each `i : Fin k`, find the unique cut edge `pe i` incident to `v i`.
-  have hex_pe : ∀ i : Fin k, ∃ e ∈ cutEdges tail head C, inEnd tail head C e = v i := by
+private lemma toCanonList_permList_eq (m : ℕ) (hm : 0 < m) (r : Fin m → Fin m)
+    (rev : Bool) (shift : Fin m) :
+    toCanonList m (permList m rev shift.val ((List.finRange m).map (fun i => (r i).val))) =
+    (List.finRange m).map (fun i => (canonMap (r ∘ dihedralEquiv m hm rev shift) i).val) := by
+  let P := permList m rev shift.val ((List.finRange m).map (fun i => (r i).val))
+  have hP_len : P.length = m := by simp [P, permList]
+  have hP_get : ∀ i : Fin m, P.getD i.val 0 = (r (dihedralEquiv m hm rev shift i)).val := by
     intro i
-    -- The two cycle edges `ce i` and `ce (prevMod hk0 i)` are in `cutEdges {v i}`.
-    have he_next : ce i ∈ cutEdges tail head {v i} := by
-      rcases hce_spec i with ⟨ht, hh⟩ | ⟨ht, hh⟩
-      · refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨by simp [ht], fun h => ?_⟩⟩
-        have heq := hv.1 (hh.symm.trans (Finset.mem_singleton.mp h))
-        have hval := congrArg Fin.val heq
-        simp only [nextMod] at hval; rw [nat_mod_add_one_eq i.val i.isLt] at hval
-        split_ifs at hval <;> omega
-      · refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨by simp [hh], fun h => ?_⟩⟩
-        have heq := hv.1 (ht.symm.trans (Finset.mem_singleton.mp h))
-        have hval := congrArg Fin.val heq
-        simp only [nextMod] at hval; rw [nat_mod_add_one_eq i.val i.isLt] at hval
-        split_ifs at hval <;> omega
-    have he_prev : ce (prevMod hk0 i) ∈ cutEdges tail head {v i} := by
-      have hnp := nextMod_prevMod hk0 i
-      rcases hce_spec (prevMod hk0 i) with ⟨ht, hh⟩ | ⟨ht, hh⟩
-      · rw [hnp] at hh
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨by simp [hh], fun h => ?_⟩⟩
-        have heq := hv.1 (ht.symm.trans (Finset.mem_singleton.mp h))
-        have hval := congrArg Fin.val heq
-        simp only [prevMod] at hval; rw [nat_mod_sub_one_eq i.val i.isLt] at hval
-        split_ifs at hval <;> omega
-      · rw [hnp] at ht
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨by simp [ht], fun h => ?_⟩⟩
-        have heq := hv.1 (hh.symm.trans (Finset.mem_singleton.mp h))
-        have hval := congrArg Fin.val heq
-        simp only [prevMod] at hval; rw [nat_mod_sub_one_eq i.val i.isLt] at hval
-        split_ifs at hval <;> omega
-    have hne_ce : ce i ≠ ce (prevMod hk0 i) := by
-      intro h
-      have heq := hce_inj h
-      have hval := congrArg Fin.val heq
-      simp only [prevMod] at hval; rw [nat_mod_sub_one_eq i.val i.isLt] at hval
-      split_ifs at hval <;> omega
-    have hcard_vi : (cutEdges tail head {v i}).card = 3 := by
-      rw [← deg_eq_cut_singleton hloop (v i), hreg (v i)]
-    have hpair_card : ({ce i, ce (prevMod hk0 i)} : Finset E).card = 2 := Finset.card_pair hne_ce
-    have hsub : ({ce i, ce (prevMod hk0 i)} : Finset E) ⊆ cutEdges tail head {v i} :=
-      Finset.insert_subset_iff.mpr ⟨he_next, Finset.singleton_subset_iff.mpr he_prev⟩
-    have hsdiff_pos : 0 < (cutEdges tail head {v i} \ {ce i, ce (prevMod hk0 i)}).card := by
-      have := Finset.card_sdiff_add_card_eq_card hsub; omega
-    obtain ⟨e, he_sdiff⟩ := Finset.card_pos.mp hsdiff_pos
-    rcases Finset.mem_sdiff.mp he_sdiff with ⟨he_vi, he_not_ce⟩
-    have hnot_inC : e ∉ innerEdges tail head C := by
-      intro hinC
-      rw [hinner_eq] at hinC
-      rcases Finset.mem_image.mp hinC with ⟨j, _, rfl⟩
-      have htouch : tail (ce j) = v i ∨ head (ce j) = v i := by
-        rcases (Finset.mem_filter.mp he_vi).2 with ⟨ht, _⟩ | ⟨hh, _⟩
-        · exact Or.inl (Finset.mem_singleton.mp ht)
-        · exact Or.inr (Finset.mem_singleton.mp hh)
-      have hj_cases : j = i ∨ j = prevMod hk0 i := by
-        rcases hce_spec j with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> rcases htouch with htv | hhv
-        · exact Or.inl (hv.1 (ht.symm.trans htv))
-        · exact Or.inr (by rw [← prevMod_nextMod hk0 j, hv.1 (hh.symm.trans hhv)])
-        · exact Or.inr (by rw [← prevMod_nextMod hk0 j, hv.1 (ht.symm.trans htv)])
-        · exact Or.inl (hv.1 (hh.symm.trans hhv))
-      rcases hj_cases with rfl | rfl <;> simp at he_not_ce
-    have he_cutC : e ∈ cutEdges tail head C := by
-      rcases (Finset.mem_filter.mp he_vi).2 with ⟨ht, _⟩ | ⟨hh, _⟩
-      · have htv : tail e = v i := Finset.mem_singleton.mp ht
-        have htC : tail e ∈ C := htv ▸ hvC i
-        have hhC : head e ∉ C := fun h => hnot_inC (Finset.mem_filter.mpr ⟨Finset.mem_univ _, htC, h⟩)
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨htC, hhC⟩⟩
-      · have hhv : head e = v i := Finset.mem_singleton.mp hh
-        have hhC : head e ∈ C := hhv ▸ hvC i
-        have htC : tail e ∉ C := fun h => hnot_inC (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h, hhC⟩)
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨hhC, htC⟩⟩
-    have hin_eq : inEnd tail head C e = v i := by
-      have hspec := cut_ends_spec he_cutC
-      rcases (Finset.mem_filter.mp he_vi).2 with ⟨ht, _⟩ | ⟨hh, _⟩
-      · have htv : tail e = v i := Finset.mem_singleton.mp ht
-        dsimp only [inEnd]; rw [if_pos (htv ▸ hvC i), htv]
-      · have hhv : head e = v i := Finset.mem_singleton.mp hh
-        have htnC : tail e ∉ C := fun h => hnot_inC (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h, hhv ▸ hvC i⟩)
-        dsimp only [inEnd]; rw [if_neg htnC, hhv]
-    exact ⟨e, he_cutC, hin_eq⟩
-  let pe : Fin k → E := fun i => Classical.choose (hex_pe i)
-  have hpe_mem : ∀ i : Fin k, pe i ∈ cutEdges tail head C := fun i => (Classical.choose_spec (hex_pe i)).1
-  have hpe_in : ∀ i : Fin k, inEnd tail head C (pe i) = v i := fun i => (Classical.choose_spec (hex_pe i)).2
-  let u : Fin k → V := fun i => outEnd tail head C (pe i)
-  have hpe_inj : Function.Injective pe := by
-    intro i j hij
-    have := congrArg (inEnd tail head C) hij
-    rw [hpe_in i, hpe_in j] at this
-    exact hv.1 this
-  have hcut_eq : cutEdges tail head C = Finset.univ.image pe := by
-    refine (Finset.eq_of_subset_of_card_le (fun e he => ?_) ?_).symm
-    · rcases Finset.mem_image.mp he with ⟨i, _, rfl⟩; exact hpe_mem i
-    · rw [Finset.card_image_of_injective _ hpe_inj, Finset.card_univ, Fintype.card_fin, hcut_card]
-  have hu_notC : ∀ i : Fin k, u i ∉ C := fun i => (cut_ends_spec (hpe_mem i)).2.1
-  have hpe_adj : ∀ i : Fin k, Adj tail head (v i) (u i) := by
-    intro i
-    have hspec := cut_ends_spec (hpe_mem i)
-    rw [hpe_in i] at hspec
-    exact ⟨pe i, hspec.2.2.2⟩
-  have hu_dist : ∀ i j : Fin k, i ≠ j →
-      min ((j.val + k - i.val) % k) ((i.val + k - j.val) % k) + 2 < k → u i ≠ u j := by
-    have hdir : ∀ i j : Fin k, i ≠ j → (j.val + k - i.val) % k + 2 < k → u i ≠ u j := by
-      intro i j hij hd_lt hu_eq
-      let d : ℕ := (j.val + k - i.val) % k
-      have hd_eq : d = if i.val ≤ j.val then j.val - i.val else j.val + k - i.val :=
-        nat_mod_diff_eq i.val j.val i.isLt j.isLt
-      have hd_pos : 1 ≤ d := by
-        have hi_lt := i.isLt; have hj_lt := j.isLt
-        have hne_val : i.val ≠ j.val := fun h => hij (Fin.ext h)
-        rw [hd_eq]; split_ifs <;> omega
-      have hd_lt : d < k := Nat.mod_lt _ hk0
-      let m : ℕ := d + 2
-      have hm3 : 3 ≤ m := by omega
-      have hmk : m < k := by dsimp only [m, d]; omega
-      have hm0 : 0 < m := by omega
-      let w : Fin m → V := fun r =>
-        if r.val ≤ d then v ⟨(i.val + r.val) % k, Nat.mod_lt _ hk0⟩ else u i
-      refine hshort m hm3 hmk ⟨w, ?_, ?_⟩
-      · intro r₁ r₂ hweq
-        dsimp only [w] at hweq
-        split_ifs at hweq with h1 h2 h2
-        · have hidx := congrArg Fin.val (hv.1 hweq)
-          simp only at hidx
-          have hr1 : r₁.val < k := by have := r₁.isLt; omega
-          have hr2 : r₂.val < k := by have := r₂.isLt; omega
-          rw [nat_mod_add_eq i.val r₁.val i.isLt hr1, nat_mod_add_eq i.val r₂.val i.isLt hr2] at hidx
-          split_ifs at hidx <;> exact Fin.ext (by omega)
-        · exact (hu_notC i (hweq ▸ hvC _)).elim
-        · exact (hu_notC i (hweq.symm ▸ hvC _)).elim
-        · have hr1 := r₁.isLt; have hr2 := r₂.isLt; exact Fin.ext (by omega)
-      · intro r
-        by_cases hr1 : r.val < d
-        · have hnext : (nextMod hm0 r).val = r.val + 1 := by
-            dsimp only [nextMod]; exact Nat.mod_eq_of_lt (by omega)
-          have hwr : w r = v ⟨(i.val + r.val) % k, Nat.mod_lt _ hk0⟩ := by
-            dsimp only [w]; rw [if_pos (by omega)]
-          have hwn : w (nextMod hm0 r) = v (nextMod hk0 ⟨(i.val + r.val) % k, Nat.mod_lt _ hk0⟩) := by
-            dsimp only [w]; rw [if_pos (by omega)]
-            congr 1; ext; rw [hnext]; dsimp only [nextMod]
-            rw [← add_assoc]
-            exact (Nat.mod_add_mod (i.val + r.val) k 1).symm
-          rw [hwr, hwn]; exact hv.2 _
-        · by_cases hr2 : r.val = d
-          · have hnext : (nextMod hm0 r).val = d + 1 := by
-              dsimp only [nextMod]; rw [hr2]; exact Nat.mod_eq_of_lt (by omega)
-            have hwr : w r = v j := by
-              dsimp only [w]; rw [if_pos (by omega)]
-              congr 1; ext; simp only [hr2]
-              rw [nat_mod_add_eq i.val d i.isLt hd_lt, hd_eq]
-              have := i.isLt; have := j.isLt; split_ifs <;> omega
-            have hwn : w (nextMod hm0 r) = u j := by
-              dsimp only [w]; rw [if_neg (by omega), hu_eq]
-            rw [hwr, hwn]; exact hpe_adj j
-          · have hr3 : r.val = d + 1 := by have := r.isLt; omega
-            have hnext : (nextMod hm0 r).val = 0 := by
-              dsimp only [nextMod]; rw [hr3, show d + 1 + 1 = m by rfl, Nat.mod_self]
-            have hwr : w r = u i := by dsimp only [w]; rw [if_neg (by omega)]
-            have hwn : w (nextMod hm0 r) = v i := by
-              dsimp only [w]; rw [if_pos (by omega)]
-              congr 1; ext; simp [hnext, Nat.mod_eq_of_lt i.isLt]
-            rw [hwr, hwn]; exact adj_symm (hpe_adj i)
-    intro i j hij hmin_lt
-    rcases le_total ((j.val + k - i.val) % k) ((i.val + k - j.val) % k) with hle | hle
-    · rw [min_eq_left hle] at hmin_lt; exact hdir i j hij hmin_lt
-    · rw [min_eq_right hle] at hmin_lt; exact (hdir j i hij.symm hmin_lt).symm
-  exact ⟨hC_card, ce, pe, u, hce_inj, hinner_eq, hce_spec, hpe_inj, hcut_eq,
-    fun i => ⟨hpe_in i, rfl, hu_notC i⟩, hu_dist⟩
+    dsimp only [P, permList]
+    rw [List.getD_eq_getElem?_getD]
+    have hlt : i.val < ((List.range m).map (fun j =>
+        ((List.finRange m).map (fun k => (r k).val)).getD
+          (if rev then (shift.val + (m - 1 - j)) % m else (j + shift.val) % m) 0)).length := by
+      simp [i.isLt]
+    rw [List.getElem?_eq_getElem hlt]
+    simp only [Option.getD_some, List.getElem_map, List.getElem_range]
+    have hidx : (if rev then (shift.val + (m - 1 - i.val)) % m else (i.val + shift.val) % m) =
+        (dihedralEquiv m hm rev shift i).val := by
+      rw [dihedralEquiv_apply]; cases rev <;> rfl
+    rw [hidx, getD_map_finRange]
+  unfold toCanonList
+  rw [list_range_eq_map_finRange, List.map_map]
+  refine List.map_congr_left fun i _ => ?_
+  dsimp only [Function.comp_def]
+  set c := canonMap (r ∘ dihedralEquiv m hm rev shift) i
+  have hc_mem : (r (dihedralEquiv m hm rev shift c)).val = (r (dihedralEquiv m hm rev shift i)).val :=
+    congrArg Fin.val (canonMap_spec (r ∘ dihedralEquiv m hm rev shift) i)
+  have hc_min : ∀ j : Fin m, j < c → (r (dihedralEquiv m hm rev shift j)).val ≠ (r (dihedralEquiv m hm rev shift i)).val := by
+    intro j hj heq
+    have hle : c ≤ j := Finset.min'_le
+      (Finset.univ.filter (fun x : Fin m => (r ∘ dihedralEquiv m hm rev shift) x = (r ∘ dihedralEquiv m hm rev shift) i))
+      j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.ext heq⟩)
+    exact not_lt_of_ge hle hj
+  have hfind : P.findIdx? (fun x => x == P.getD i.val 0) = some c.val := by
+    rw [List.findIdx?_eq_some_iff_findIdx_eq]
+    refine ⟨by omega, ?_⟩
+    rw [List.findIdx_eq (by omega)]
+    refine ⟨?_, ?_⟩
+    · have hget : P[c.val]'(by omega) = P.getD c.val 0 := by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]; rfl
+      rw [hget, hP_get c, hP_get i, hc_mem, beq_self_eq_true]
+    · intro j hj
+      have hjm : j < m := lt_trans hj c.isLt
+      let jf : Fin m := ⟨j, hjm⟩
+      have hget : P[j]'(by omega) = P.getD j 0 := by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]; rfl
+      rw [hget, show P.getD j 0 = P.getD jf.val 0 from rfl, hP_get jf, hP_get i]
+      exact beq_eq_false_iff_ne.mpr (hc_min jf hj)
+  change (match P.findIdx? (fun x => x == P.getD i.val 0) with | some j => j | none => i.val) = c.val
+  rw [hfind]
 
-/-- Extend any `ZMod 5` port-flow on `G \ C` whose prefix sums miss some `r : ZMod 5` to a full
-nowhere-zero `ZMod 5`-flow on `G`. -/
-private lemma extend_portFlow_to_cycle {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hloop : ∀ e, tail e ≠ head e)
-    {k : ℕ} (hk : 3 ≤ k) (v : Fin k → V) (hv_inj : Function.Injective v)
-    (ce pe : Fin k → E) (u : Fin k → V)
-    (hce_inj : Function.Injective ce)
-    (hinner_eq : innerEdges tail head (Finset.univ.image v) = Finset.univ.image ce)
-    (hce_spec : ∀ i : Fin k,
-      (tail (ce i) = v i ∧ head (ce i) = v (nextMod (by omega) i)) ∨
-      (tail (ce i) = v (nextMod (by omega) i) ∧ head (ce i) = v i))
-    (hpe_inj : Function.Injective pe)
-    (hcut_eq : cutEdges tail head (Finset.univ.image v) = Finset.univ.image pe)
-    (hpe_spec : ∀ i : Fin k,
-      inEnd tail head (Finset.univ.image v) (pe i) = v i ∧
-      outEnd tail head (Finset.univ.image v) (pe i) = u i ∧ u i ∉ Finset.univ.image v)
-    (x : Fin k → ZMod 5) (hx_nz : ∀ i, x i ≠ 0) (hx_sum : (∑ i : Fin k, x i) = 0)
-    (r : ZMod 5) (hr : ∀ j : Fin k, (∑ i ∈ Finset.univ.filter (fun i : Fin k => i.val < j.val), x i) ≠ r)
-    (fH : ↥(innerEdges tail head (Finset.univ.image v)ᶜ) → ZMod 5)
-    (hfH : IsPortFlow (fun e : ↥(innerEdges tail head (Finset.univ.image v)ᶜ) => tail e.1)
-      (fun e : ↥(innerEdges tail head (Finset.univ.image v)ᶜ) => head e.1) u x fH) :
-    ∃ f : E → ZMod 5, IsNZFlow5 tail head f := by
-  have hk0 : 0 < k := by omega
-  let C : Finset V := Finset.univ.image v
-  let A := innerEdges tail head C
-  let B := innerEdges tail head Cᶜ
-  let D := cutEdges tail head C
-  have hdisjAB : Disjoint A B := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    exact (Finset.mem_compl.mp (Finset.mem_filter.mp h2).2.1) (Finset.mem_filter.mp h1).2.1
-  have hdisjAD : Disjoint A D := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    rcases (Finset.mem_filter.mp h1).2 with ⟨ht, hh⟩
-    rcases (Finset.mem_filter.mp h2).2 with ⟨_, hhn⟩ | ⟨_, htn⟩ <;> tauto
-  have hdisjBD : Disjoint B D := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    have htn : tail e ∉ C := Finset.mem_compl.mp (Finset.mem_filter.mp h1).2.1
-    have hhn : head e ∉ C := Finset.mem_compl.mp (Finset.mem_filter.mp h1).2.2
-    rcases (Finset.mem_filter.mp h2).2 with ⟨ht, _⟩ | ⟨hh, _⟩ <;> tauto
-  have hunion : A ∪ B ∪ D = Finset.univ := by
-    ext e
-    simp only [A, B, D, innerEdges, cutEdges, Finset.mem_union, Finset.mem_filter,
-      Finset.mem_univ, true_and, Finset.mem_compl, iff_true]
-    by_cases ht : tail e ∈ C <;> by_cases hh : head e ∈ C <;> tauto
-  let S_pref : Fin k → ZMod 5 := fun j =>
-    ∑ i ∈ Finset.univ.filter (fun i : Fin k => i.val < j.val), x i
-  let g : Fin k → ZMod 5 := fun j => S_pref (nextMod hk0 j) - r
-  have hg_nz : ∀ j : Fin k, g j ≠ 0 := fun j h => hr (nextMod hk0 j) (sub_eq_zero.mp h)
-  have hg_step : ∀ j : Fin k, x j + g (prevMod hk0 j) - g j = 0 := by
-    intro j
-    dsimp only [g, S_pref]
-    rw [nextMod_prevMod hk0 j]
-    by_cases hlast : j.val + 1 = k
-    · have hnext0 : (nextMod hk0 j).val = 0 := by
-        dsimp only [nextMod]; rw [hlast, Nat.mod_self]
-      have hf_empty : Finset.univ.filter (fun i : Fin k => i.val < (nextMod hk0 j).val) = ∅ := by
-        ext i; simp [hnext0]
-      have hf_erase : Finset.univ.filter (fun i : Fin k => i.val < j.val) = Finset.univ.erase j := by
-        ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, and_true]
-        have hi := i.isLt; constructor <;> intro h
-        · intro heq; subst heq; omega
-        · have : i.val ≠ j.val := fun hv => h (Fin.ext hv); omega
-      rw [hf_empty, Finset.sum_empty, hf_erase]
-      have htot := Finset.add_sum_erase Finset.univ x (Finset.mem_univ j)
-      rw [hx_sum] at htot
-      linear_combination htot
-    · have hnext : (nextMod hk0 j).val = j.val + 1 := by
-        dsimp only [nextMod]; exact Nat.mod_eq_of_lt (by have := j.isLt; omega)
-      have hfilt : Finset.univ.filter (fun i : Fin k => i.val < (nextMod hk0 j).val) =
-          insert j (Finset.univ.filter (fun i : Fin k => i.val < j.val)) := by
-        ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, hnext]
-        constructor
-        · intro hlt
-          by_cases heq : i.val = j.val
-          · exact Or.inl (Fin.ext heq)
-          · exact Or.inr (by omega)
-        · rintro (rfl | hlt) <;> omega
-      rw [hfilt, Finset.sum_insert (by simp)]
-      ring
-  let f : E → ZMod 5 := fun e =>
-    if hB : e ∈ B then fH ⟨e, hB⟩
-    else if hD : ∃ i : Fin k, pe i = e then
-      -(incSign tail head (u (Classical.choose hD)) (pe (Classical.choose hD))) * x (Classical.choose hD)
-    else if hA : ∃ i : Fin k, ce i = e then
-      -(incSign tail head (v (Classical.choose hA)) (ce (Classical.choose hA))) * g (Classical.choose hA)
-    else 1
-  have hpe_mem : ∀ i : Fin k, pe i ∈ D := fun i => by
-    change pe i ∈ cutEdges tail head C; rw [hcut_eq]; exact Finset.mem_image_of_mem pe (Finset.mem_univ i)
-  have hce_mem : ∀ i : Fin k, ce i ∈ A := fun i => by
-    change ce i ∈ innerEdges tail head C; rw [hinner_eq]; exact Finset.mem_image_of_mem ce (Finset.mem_univ i)
-  have hf_B : ∀ e (hB : e ∈ B), f e = fH ⟨e, hB⟩ := fun e hB => by dsimp only [f]; rw [dif_pos hB]
-  have hf_pe : ∀ i : Fin k, f (pe i) = -(incSign tail head (u i) (pe i)) * x i := by
-    intro i
-    have hnB : pe i ∉ B := Finset.disjoint_right.mp hdisjBD (hpe_mem i)
-    have hex : ∃ j : Fin k, pe j = pe i := ⟨i, rfl⟩
-    dsimp only [f]; rw [dif_neg hnB, dif_pos hex, hpe_inj (Classical.choose_spec hex)]
-  have hf_ce : ∀ i : Fin k, f (ce i) = -(incSign tail head (v i) (ce i)) * g i := by
-    intro i
-    have hnB : ce i ∉ B := Finset.disjoint_left.mp hdisjAB (hce_mem i)
-    have hnD : ¬ ∃ j : Fin k, pe j = ce i := by
-      rintro ⟨j, hj⟩; exact Finset.disjoint_left.mp hdisjAD (hce_mem i) (hj ▸ hpe_mem j)
-    have hex : ∃ j : Fin k, ce j = ce i := ⟨i, rfl⟩
-    dsimp only [f]; rw [dif_neg hnB, dif_neg hnD, dif_pos hex, hce_inj (Classical.choose_spec hex)]
-  have hpe_ends : ∀ i : Fin k, (tail (pe i) = u i ∧ head (pe i) = v i) ∨
-      (tail (pe i) = v i ∧ head (pe i) = u i) := by
-    intro i
-    have hspec := cut_ends_spec (hpe_mem i)
-    rw [(hpe_spec i).1, (hpe_spec i).2.1] at hspec
-    exact Or.symm hspec.2.2.2
-  refine ⟨f, (isNZFlow5_iff_incSign tail head f).mpr ⟨?_, ?_⟩⟩
-  · intro e
-    by_cases hB : e ∈ B
-    · rw [hf_B e hB]; exact hfH.1 ⟨e, hB⟩
-    · by_cases hD : e ∈ D
-      · rw [show D = Finset.univ.image pe from hcut_eq] at hD
-        rcases Finset.mem_image.mp hD with ⟨i, _, rfl⟩
-        rw [hf_pe i]
-        exact zmod5_mul_ne_zero (neg_ne_zero.mpr (incSign_ne_zero_of_end (hloop (pe i)) (hpe_ends i))) (hx_nz i)
-      · have hA : e ∈ A := by
-          have : e ∈ A ∪ B ∪ D := hunion ▸ Finset.mem_univ e
-          simp only [Finset.mem_union] at this; tauto
-        rw [show A = Finset.univ.image ce from hinner_eq] at hA
-        rcases Finset.mem_image.mp hA with ⟨i, _, rfl⟩
-        rw [hf_ce i]
-        exact zmod5_mul_ne_zero (neg_ne_zero.mpr (incSign_ne_zero_of_end (hloop (ce i)) (hce_spec i))) (hg_nz i)
-  · intro z
-    rw [← hunion, Finset.sum_union (Finset.disjoint_union_left.mpr ⟨hdisjAD, hdisjBD⟩),
-      Finset.sum_union hdisjAB]
-    by_cases hzC : z ∈ C
-    · rcases Finset.mem_image.mp hzC with ⟨j, _, rfl⟩
-      have hB0 : (∑ e ∈ B, incSign tail head (v j) e * f e) = 0 := by
-        refine Finset.sum_eq_zero (fun e he => ?_)
-        have ht : tail e ≠ v j := fun h => (Finset.mem_compl.mp (Finset.mem_filter.mp he).2.1) (h ▸ hzC)
-        have hh : head e ≠ v j := fun h => (Finset.mem_compl.mp (Finset.mem_filter.mp he).2.2) (h ▸ hzC)
-        rw [incSign_eq_zero_of_ne ht hh, zero_mul]
-      have hD_val : (∑ e ∈ D, incSign tail head (v j) e * f e) = x j := by
-        rw [show D = Finset.univ.image pe from hcut_eq, Finset.sum_image (fun a _ b _ h => hpe_inj h)]
-        rw [Finset.sum_eq_single j]
-        · rw [hf_pe j, incSign_other_end (hloop (pe j)) (hpe_ends j)]
-          have hsq := incSign_self_sq (hloop (pe j)) (hpe_ends j)
-          linear_combination x j * hsq
-        · intro i _ hij
-          have hvi : v i ≠ v j := fun h => hij (hv_inj h)
-          have hui : u i ≠ v j := fun h => (hpe_spec i).2.2 (h ▸ hzC)
-          have ht : tail (pe i) ≠ v j := by rcases hpe_ends i with ⟨ht, _⟩ | ⟨ht, _⟩ <;> rw [ht] <;> assumption
-          have hh : head (pe i) ≠ v j := by rcases hpe_ends i with ⟨_, hh⟩ | ⟨_, hh⟩ <;> rw [hh] <;> assumption
-          rw [incSign_eq_zero_of_ne ht hh, zero_mul]
-        · intro h; exact (h (Finset.mem_univ j)).elim
-      have hA_val : (∑ e ∈ A, incSign tail head (v j) e * f e) = g (prevMod hk0 j) - g j := by
-        rw [show A = Finset.univ.image ce from hinner_eq, Finset.sum_image (fun a _ b _ h => hce_inj h)]
-        have hpj_ne : prevMod hk0 j ≠ j := by
-          intro h; have hval := congrArg Fin.val h
-          simp only [prevMod] at hval; rw [nat_mod_sub_one_eq j.val j.isLt] at hval
-          split_ifs at hval <;> omega
-        have hsub_pair : (∑ i : Fin k, incSign tail head (v j) (ce i) * f (ce i)) =
-            ∑ i ∈ ({j, prevMod hk0 j} : Finset (Fin k)), incSign tail head (v j) (ce i) * f (ce i) := by
-          refine (Finset.sum_subset (Finset.subset_univ _) (fun i _ hnot => ?_)).symm
-          simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
-          have h1 : v i ≠ v j := fun h => hnot.1 (hv_inj h)
-          have h2 : v (nextMod hk0 i) ≠ v j := fun h => hnot.2 (by
-            have heq := hv_inj h; rw [← prevMod_nextMod hk0 i, heq])
-          have ht : tail (ce i) ≠ v j := by rcases hce_spec i with ⟨ht, _⟩ | ⟨ht, _⟩ <;> rw [ht] <;> assumption
-          have hh : head (ce i) ≠ v j := by rcases hce_spec i with ⟨_, hh⟩ | ⟨_, hh⟩ <;> rw [hh] <;> assumption
-          rw [incSign_eq_zero_of_ne ht hh, zero_mul]
-        rw [hsub_pair, Finset.sum_pair hpj_ne.symm, hf_ce j, hf_ce (prevMod hk0 j)]
-        have hsq1 := incSign_self_sq (hloop (ce j)) (hce_spec j)
-        have hspec_p := hce_spec (prevMod hk0 j)
-        rw [nextMod_prevMod hk0 j] at hspec_p
-        have ho2 := incSign_other_end (hloop (ce (prevMod hk0 j))) hspec_p
-        have hsq2 := incSign_self_sq (hloop (ce (prevMod hk0 j))) hspec_p
-        rw [ho2]
-        linear_combination -g j * hsq1 + g (prevMod hk0 j) * hsq2
-      rw [hA_val, hB0, add_zero, hD_val]
-      linear_combination hg_step j
-    · have hA0 : (∑ e ∈ A, incSign tail head z e * f e) = 0 := by
-        refine Finset.sum_eq_zero (fun e he => ?_)
-        have ht : tail e ≠ z := fun h => hzC (h ▸ (Finset.mem_filter.mp he).2.1)
-        have hh : head e ≠ z := fun h => hzC (h ▸ (Finset.mem_filter.mp he).2.2)
-        rw [incSign_eq_zero_of_ne ht hh, zero_mul]
-      have hB_val : (∑ e ∈ B, incSign tail head z e * f e) =
-          ∑ i ∈ Finset.univ.filter (fun i : Fin k => u i = z), x i := by
-        rw [← Finset.sum_coe_sort B]
-        have hcongr : (∑ e : ↥B, incSign tail head z e.1 * f e.1) =
-            ∑ e : ↥B, incSign (fun d : ↥B => tail d.1) (fun d : ↥B => head d.1) z e * fH e :=
-          Finset.sum_congr rfl (fun e _ => by rw [hf_B e.1 e.2]; rfl)
-        rw [hcongr, hfH.2 z]
-      have hD_val : (∑ e ∈ D, incSign tail head z e * f e) =
-          -(∑ i ∈ Finset.univ.filter (fun i : Fin k => u i = z), x i) := by
-        rw [show D = Finset.univ.image pe from hcut_eq, Finset.sum_image (fun a _ b _ h => hpe_inj h),
-          Finset.sum_filter, ← Finset.sum_neg_distrib]
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        by_cases hui : u i = z
-        · rw [if_pos hui, hf_pe i, hui]
-          have hsq := incSign_self_sq (hloop (pe i)) (hui ▸ hpe_ends i)
-          linear_combination -x i * hsq
-        · rw [if_neg hui, neg_zero]
-          have hvi : v i ≠ z := fun h => hzC (h ▸ Finset.mem_image_of_mem v (Finset.mem_univ i))
-          have ht : tail (pe i) ≠ z := by rcases hpe_ends i with ⟨ht, _⟩ | ⟨ht, _⟩ <;> rw [ht] <;> assumption
-          have hh : head (pe i) ≠ z := by rcases hpe_ends i with ⟨_, hh⟩ | ⟨_, hh⟩ <;> rw [hh] <;> assumption
-          rw [incSign_eq_zero_of_ne ht hh, zero_mul]
-      rw [hA0, zero_add, hB_val, hD_val, add_neg_cancel]
+-- Base-case identity for any `(m, cert, D, reps)` whose `decide` checks hold
 
-private lemma min_no_3cycle {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hloop : ∀ e, tail e ≠ head e)
-    (hreg : ∀ v, deg tail head v = 3)
-    (hsimp : ∀ e₁ e₂ : E,
-      ((tail e₁ = tail e₂ ∧ head e₁ = head e₂) ∨ (tail e₁ = head e₂ ∧ head e₁ = tail e₂)) →
-      e₁ = e₂)
-    (hno3 : ∀ S : Finset V, 2 ≤ S.card → 2 ≤ Sᶜ.card → (cutEdges tail head S).card ≠ 3)
-    (hno : ¬ ∃ f : E → ZMod 5, IsNZFlow5 tail head f) :
-    ¬ ∃ v : Fin 3 → V, IsCycle tail head 3 (by decide) v := by
-  rintro ⟨v, hv⟩
-  have ⟨hC3, _, pe, _, _, _, _, hpe_inj, hcut_eq, _, _⟩ :=
-    cycle_chordless_structure hloop hreg hsimp (by decide : 3 ≤ 3) v hv (fun m hm3 hm => by omega)
-  let C : Finset V := Finset.univ.image v
-  have hcut3 : (cutEdges tail head C).card = 3 := by
-    rw [hcut_eq, Finset.card_image_of_injective _ hpe_inj, Finset.card_univ, Fintype.card_fin]
-  have hCc_ge1 : 1 ≤ Cᶜ.card := by
-    have hpe0_mem : pe 0 ∈ cutEdges tail head C := hcut_eq ▸ Finset.mem_image_of_mem pe (Finset.mem_univ 0)
-    have hout := (cut_ends_spec hpe0_mem).2.1
-    exact Finset.card_pos.mpr ⟨outEnd tail head C (pe 0), Finset.mem_compl.mpr hout⟩
-  have hC3' : C.card = 3 := hC3
-  have htot := Finset.card_add_card_compl C
-  by_cases hCc1 : Cᶜ.card = 1
-  · have hV4 : Fintype.card V = 4 := by omega
-    exact hno (k4_has_flow hV4 hloop hreg hsimp)
-  · exact hno3 C (by omega) (by omega) hcut3
-
-
-private lemma card_cutEdges_sub_compl {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} {k : ℕ} {C : Finset V} {pe : Fin k → E} {u : Fin k → V}
-    (hpe_inj : Function.Injective pe)
-    (hcut_eq : cutEdges tail head C = Finset.univ.image pe)
-    (hpe_spec : ∀ i : Fin k, outEnd tail head C (pe i) = u i ∧ u i ∉ C)
-    {A : Finset V} (hAC : A ⊆ Cᶜ) :
-    (cutEdges tail head A).card =
-      (∑ d : ↥(innerEdges tail head Cᶜ),
-        if (tail d.1 ∈ A ∧ head d.1 ∉ A) ∨ (head d.1 ∈ A ∧ tail d.1 ∉ A) then 1 else 0) +
-      (∑ i : Fin k, if u i ∈ A then 1 else 0) := by
-  let IC := innerEdges tail head C
-  let B := innerEdges tail head Cᶜ
-  let D := cutEdges tail head C
-  have hdisjAB : Disjoint IC B := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    exact (Finset.mem_compl.mp (Finset.mem_filter.mp h2).2.1) (Finset.mem_filter.mp h1).2.1
-  have hdisjAD : Disjoint IC D := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    rcases (Finset.mem_filter.mp h1).2 with ⟨ht, hh⟩
-    rcases (Finset.mem_filter.mp h2).2 with ⟨_, hhn⟩ | ⟨_, htn⟩ <;> tauto
-  have hdisjBD : Disjoint B D := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    have htn : tail e ∉ C := Finset.mem_compl.mp (Finset.mem_filter.mp h1).2.1
-    have hhn : head e ∉ C := Finset.mem_compl.mp (Finset.mem_filter.mp h1).2.2
-    rcases (Finset.mem_filter.mp h2).2 with ⟨ht, _⟩ | ⟨hh, _⟩ <;> tauto
-  have hunion : IC ∪ B ∪ D = Finset.univ := by
-    ext e
-    simp only [IC, B, D, innerEdges, cutEdges, Finset.mem_union, Finset.mem_filter,
-      Finset.mem_univ, true_and, Finset.mem_compl, iff_true]
-    by_cases ht : tail e ∈ C <;> by_cases hh : head e ∈ C <;> tauto
-  simp only [cutEdges, Finset.card_filter]
-  rw [← hunion, Finset.sum_union (Finset.disjoint_union_left.mpr ⟨hdisjAD, hdisjBD⟩),
-    Finset.sum_union hdisjAB]
-  have hIC0 : (∑ e ∈ IC, if (tail e ∈ A ∧ head e ∉ A) ∨ (head e ∈ A ∧ tail e ∉ A) then (1 : ℕ) else 0) = 0 := by
-    refine Finset.sum_eq_zero (fun e he => ?_)
-    have ht : tail e ∉ A := fun h => (Finset.mem_compl.mp (hAC h)) (Finset.mem_filter.mp he).2.1
-    have hh : head e ∉ A := fun h => (Finset.mem_compl.mp (hAC h)) (Finset.mem_filter.mp he).2.2
-    simp [ht, hh]
-  have hB_eq : (∑ e ∈ B, if (tail e ∈ A ∧ head e ∉ A) ∨ (head e ∈ A ∧ tail e ∉ A) then (1 : ℕ) else 0) =
-      ∑ d : ↥B, if (tail d.1 ∈ A ∧ head d.1 ∉ A) ∨ (head d.1 ∈ A ∧ tail d.1 ∉ A) then 1 else 0 :=
-    (Finset.sum_coe_sort B _).symm
-  have hD_eq : (∑ e ∈ D, if (tail e ∈ A ∧ head e ∉ A) ∨ (head e ∈ A ∧ tail e ∉ A) then (1 : ℕ) else 0) =
-      ∑ i : Fin k, if u i ∈ A then 1 else 0 := by
-    rw [show D = Finset.univ.image pe from hcut_eq, Finset.sum_image (fun i _ j _ h => hpe_inj h)]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    have hmem : pe i ∈ cutEdges tail head C := hcut_eq ▸ Finset.mem_image_of_mem pe (Finset.mem_univ i)
-    have hspec := cut_ends_spec hmem
-    have hinA : inEnd tail head C (pe i) ∉ A := fun h => (Finset.mem_compl.mp (hAC h)) hspec.1
-    rw [(hpe_spec i).1] at hspec
-    rcases hspec.2.2.2 with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [ht, hh, hinA]
-  rw [hIC0, zero_add, hB_eq, hD_eq]
-
-private lemma deg_in_compl {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} {k : ℕ} {C : Finset V} {pe : Fin k → E} {u : Fin k → V}
-    (hpe_inj : Function.Injective pe)
-    (hcut_eq : cutEdges tail head C = Finset.univ.image pe)
-    (hpe_spec : ∀ i : Fin k, outEnd tail head C (pe i) = u i ∧ u i ∉ C)
-    {z : V} (hz : z ∈ Cᶜ) :
-    (∑ d : ↥(innerEdges tail head Cᶜ), ((if head d.1 = z then (1 : ℕ) else 0) + (if tail d.1 = z then 1 else 0))) +
-      (∑ i : Fin k, if u i = z then (1 : ℕ) else 0) = deg tail head z := by
-  let IC := innerEdges tail head C
-  let B := innerEdges tail head Cᶜ
-  let D := cutEdges tail head C
-  have hzC : z ∉ C := Finset.mem_compl.mp hz
-  have hdisjAB : Disjoint IC B := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    exact (Finset.mem_compl.mp (Finset.mem_filter.mp h2).2.1) (Finset.mem_filter.mp h1).2.1
-  have hdisjAD : Disjoint IC D := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    rcases (Finset.mem_filter.mp h1).2 with ⟨ht, hh⟩
-    rcases (Finset.mem_filter.mp h2).2 with ⟨_, hhn⟩ | ⟨_, htn⟩ <;> tauto
-  have hdisjBD : Disjoint B D := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    have htn : tail e ∉ C := Finset.mem_compl.mp (Finset.mem_filter.mp h1).2.1
-    have hhn : head e ∉ C := Finset.mem_compl.mp (Finset.mem_filter.mp h1).2.2
-    rcases (Finset.mem_filter.mp h2).2 with ⟨ht, _⟩ | ⟨hh, _⟩ <;> tauto
-  have hunion : IC ∪ B ∪ D = Finset.univ := by
-    ext e
-    simp only [IC, B, D, innerEdges, cutEdges, Finset.mem_union, Finset.mem_filter,
-      Finset.mem_univ, true_and, Finset.mem_compl, iff_true]
-    by_cases ht : tail e ∈ C <;> by_cases hh : head e ∈ C <;> tauto
-  have hdeg_sum : deg tail head z = ∑ e : E, ((if head e = z then (1 : ℕ) else 0) + (if tail e = z then 1 else 0)) := by
-    unfold deg; simp only [Finset.card_filter, Finset.sum_add_distrib]
-  rw [hdeg_sum, ← hunion, Finset.sum_union (Finset.disjoint_union_left.mpr ⟨hdisjAD, hdisjBD⟩),
-    Finset.sum_union hdisjAB]
-  have hIC0 : (∑ e ∈ IC, ((if head e = z then (1 : ℕ) else 0) + (if tail e = z then 1 else 0))) = 0 := by
-    refine Finset.sum_eq_zero (fun e he => ?_)
-    have ht : tail e ≠ z := fun h => hzC (h ▸ (Finset.mem_filter.mp he).2.1)
-    have hh : head e ≠ z := fun h => hzC (h ▸ (Finset.mem_filter.mp he).2.2)
-    simp [ht, hh]
-  have hB_eq : (∑ e ∈ B, ((if head e = z then (1 : ℕ) else 0) + (if tail e = z then 1 else 0))) =
-      ∑ d : ↥B, ((if head d.1 = z then 1 else 0) + (if tail d.1 = z then 1 else 0)) :=
-    (Finset.sum_coe_sort B _).symm
-  have hD_eq : (∑ e ∈ D, ((if head e = z then (1 : ℕ) else 0) + (if tail e = z then 1 else 0))) =
-      ∑ i : Fin k, if u i = z then 1 else 0 := by
-    rw [show D = Finset.univ.image pe from hcut_eq, Finset.sum_image (fun i _ j _ h => hpe_inj h)]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    have hmem : pe i ∈ cutEdges tail head C := hcut_eq ▸ Finset.mem_image_of_mem pe (Finset.mem_univ i)
-    have hspec := cut_ends_spec hmem
-    have hin_ne : inEnd tail head C (pe i) ≠ z := fun h => hzC (h ▸ hspec.1)
-    rw [(hpe_spec i).1] at hspec
-    rcases hspec.2.2.2 with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [ht, hh, hin_ne]
-  rw [hIC0, zero_add, hB_eq, hD_eq]
-
-private lemma exists_missed_zmod5_3 (a b c : ZMod 5) :
-    ∃ r : ZMod 5, r ≠ a ∧ r ≠ b ∧ r ≠ c := by
-  revert a b c; decide
-
-private lemma exists_missed_zmod5_4 (a b c d : ZMod 5) :
-    ∃ r : ZMod 5, r ≠ a ∧ r ≠ b ∧ r ≠ c ∧ r ≠ d := by
-  revert a b c d; decide
-
-private lemma min_no_4cycle {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hbr : Bridgeless tail head) (hloop : ∀ e, tail e ≠ head e)
-    (hreg : ∀ v, deg tail head v = 3)
-    (hsimp : ∀ e₁ e₂ : E,
-      ((tail e₁ = tail e₂ ∧ head e₁ = head e₂) ∨ (tail e₁ = head e₂ ∧ head e₁ = tail e₂)) →
-      e₁ = e₂)
-    (hno3 : ∀ S : Finset V, 2 ≤ S.card → 2 ≤ Sᶜ.card → (cutEdges tail head S).card ≠ 3)
-    (hnoC3 : ¬ ∃ w : Fin 3 → V, IsCycle tail head 3 (by decide) w)
-    (hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E))
-    (hno : ¬ ∃ f : E → ZMod 5, IsNZFlow5 tail head f) :
-    ¬ ∃ v : Fin 4 → V, IsCycle tail head 4 (by decide) v := by
-  rintro ⟨v, hv⟩
-  have hshort : ∀ m : ℕ, (hm3 : 3 ≤ m) → m < 4 → ¬ ∃ w : Fin m → V, IsCycle tail head m (by omega) w := by
-    intro m hm3 hm4
-    have hm : m = 3 := by omega
-    subst hm
-    exact hnoC3
-  have ⟨hC4, ce, pe, u, hce_inj, hinner_eq, hce_spec, hpe_inj, hcut_eq, hpe_spec, hu_dist⟩ :=
-    cycle_chordless_structure hloop hreg hsimp (by decide : 3 ≤ 4) v hv hshort
-  let C : Finset V := Finset.univ.image v
-  have hC4' : C.card = 4 := hC4
-  let B := innerEdges tail head Cᶜ
-  have hu01 : u 0 ≠ u 1 := hu_dist 0 1 (by decide) (by decide)
-  have hu23 : u 2 ≠ u 3 := hu_dist 2 3 (by decide) (by decide)
-  have huC : ∀ i : Fin 4, u i ∈ Cᶜ := fun i => Finset.mem_compl.mpr (hpe_spec i).2.2
-  let tail' : Sum (Fin 2) ↥B → ↥Cᶜ := fun e => match e with
-    | Sum.inl 0 => ⟨u 0, huC 0⟩
-    | Sum.inl 1 => ⟨u 2, huC 2⟩
-    | Sum.inr d => ⟨tail d.1, (Finset.mem_filter.mp d.2).2.1⟩
-  let head' : Sum (Fin 2) ↥B → ↥Cᶜ := fun e => match e with
-    | Sum.inl 0 => ⟨u 1, huC 1⟩
-    | Sum.inl 1 => ⟨u 3, huC 3⟩
-    | Sum.inr d => ⟨head d.1, (Finset.mem_filter.mp d.2).2.2⟩
-  have hcardV' : Fintype.card ↥Cᶜ < Fintype.card V := by
-    rw [Fintype.card_coe]; have := Finset.card_add_card_compl C; omega
-  have hbr' : Bridgeless tail' head' := by
-    rw [bridgeless_iff_no_cut1] at hbr ⊢
-    intro S' hcard1
-    let A : Finset V := S'.image Subtype.val
-    have hAC : A ⊆ Cᶜ := fun x hx => by rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩; exact y.2
-    have hmemA : ∀ x : ↥Cᶜ, x ∈ S' ↔ x.1 ∈ A := by
-      intro x; simp only [A, Finset.mem_image]
-      exact ⟨fun h => ⟨x, h, rfl⟩, fun ⟨y, hy, hyx⟩ => (Subtype.ext hyx) ▸ hy⟩
-    let m : ℕ := ∑ d : ↥B, if (tail d.1 ∈ A ∧ head d.1 ∉ A) ∨ (head d.1 ∈ A ∧ tail d.1 ∉ A) then 1 else 0
-    have hcut_eq' : (cutEdges tail' head' S').card =
-        (if (u 0 ∈ A ∧ u 1 ∉ A) ∨ (u 1 ∈ A ∧ u 0 ∉ A) then 1 else 0) +
-        (if (u 2 ∈ A ∧ u 3 ∉ A) ∨ (u 3 ∈ A ∧ u 2 ∉ A) then 1 else 0) + m := by
-      simp only [cutEdges, Finset.card_filter, Fintype.sum_sum_type, Fin.sum_univ_two, tail', head', hmemA, m]
-    have hcutA := card_cutEdges_sub_compl hpe_inj hcut_eq (fun i => (hpe_spec i).2) hAC
-    rw [Fin.sum_univ_four] at hcutA
-    change (cutEdges tail head A).card = m + _ at hcutA
-    let A' : Finset V := Cᶜ \ A
-    have hA'C : A' ⊆ Cᶜ := Finset.sdiff_subset
-    have hmemA' : ∀ x ∈ Cᶜ, x ∈ A' ↔ x ∉ A := fun x hx => by simp [A', hx]
-    have hcutA' := card_cutEdges_sub_compl hpe_inj hcut_eq (fun i => (hpe_spec i).2) hA'C
-    rw [Fin.sum_univ_four] at hcutA'
-    have hm_eq' : (∑ d : ↥(innerEdges tail head Cᶜ),
-        if (tail d.1 ∈ A' ∧ head d.1 ∉ A') ∨ (head d.1 ∈ A' ∧ tail d.1 ∉ A') then (1 : ℕ) else 0) = m := by
-      refine Finset.sum_congr rfl (fun d _ => ?_)
-      have ht := hmemA' (tail d.1) (Finset.mem_filter.mp d.2).2.1
-      have hh := hmemA' (head d.1) (Finset.mem_filter.mp d.2).2.2
-      by_cases h1 : tail d.1 ∈ A <;> by_cases h2 : head d.1 ∈ A <;> simp [ht, hh, h1, h2]
-    rw [hm_eq'] at hcutA'
-    simp only [hmemA' _ (huC 0), hmemA' _ (huC 1), hmemA' _ (huC 2), hmemA' _ (huC 3)] at hcutA'
-    have hAc_ge4 : 4 ≤ Aᶜ.card := by
-      have hsub : C ⊆ Aᶜ := fun x hx => Finset.mem_compl.mpr (fun hA => (Finset.mem_compl.mp (hAC hA)) hx)
-      have := Finset.card_le_card hsub; omega
-    by_cases h0 : u 0 ∈ A <;> by_cases h1 : u 1 ∈ A <;> by_cases h2 : u 2 ∈ A <;> by_cases h3 : u 3 ∈ A
-    · exact hbr A' (by simp [h0, h1, h2, h3] at hcut_eq' hcutA' ⊢; omega)
-    · exact hbr A' (by simp [h0, h1, h2, h3] at hcut_eq' hcutA' ⊢; omega)
-    · exact hbr A' (by simp [h0, h1, h2, h3] at hcut_eq' hcutA' ⊢; omega)
-    · have hA2 : 2 ≤ A.card := by
-        have hsub : ({u 0, u 1} : Finset V) ⊆ A := Finset.insert_subset_iff.mpr ⟨h0, Finset.singleton_subset_iff.mpr h1⟩
-        have := Finset.card_le_card hsub; rw [Finset.card_pair hu01] at this; exact this
-      exact hno3 A hA2 (by omega) (by simp [h0, h1, h2, h3] at hcut_eq' hcutA ⊢; omega)
-    · exact hbr A' (by simp [h0, h1, h2, h3] at hcut_eq' hcutA' ⊢; omega)
-    · simp [h0, h1, h2, h3] at hcut_eq'; omega
-    · simp [h0, h1, h2, h3] at hcut_eq'; omega
-    · exact hbr A (by simp [h0, h1, h2, h3] at hcut_eq' hcutA ⊢; omega)
-    · exact hbr A' (by simp [h0, h1, h2, h3] at hcut_eq' hcutA' ⊢; omega)
-    · simp [h0, h1, h2, h3] at hcut_eq'; omega
-    · simp [h0, h1, h2, h3] at hcut_eq'; omega
-    · exact hbr A (by simp [h0, h1, h2, h3] at hcut_eq' hcutA ⊢; omega)
-    · have hA2 : 2 ≤ A.card := by
-        have hsub : ({u 2, u 3} : Finset V) ⊆ A := Finset.insert_subset_iff.mpr ⟨h2, Finset.singleton_subset_iff.mpr h3⟩
-        have := Finset.card_le_card hsub; rw [Finset.card_pair hu23] at this; exact this
-      exact hno3 A hA2 (by omega) (by simp [h0, h1, h2, h3] at hcut_eq' hcutA ⊢; omega)
-    · exact hbr A (by simp [h0, h1, h2, h3] at hcut_eq' hcutA ⊢; omega)
-    · exact hbr A (by simp [h0, h1, h2, h3] at hcut_eq' hcutA ⊢; omega)
-    · exact hbr A (by simp [h0, h1, h2, h3] at hcut_eq' hcutA ⊢; omega)
-  have hdeg' : ∀ x : ↥Cᶜ, deg tail' head' x ≤ 3 := by
-    intro x
-    have hsum_deg : deg tail' head' x =
-        ∑ e : Sum (Fin 2) ↥B, ((if head' e = x then (1 : ℕ) else 0) + (if tail' e = x then 1 else 0)) := by
-      unfold deg; simp only [Finset.card_filter, Finset.sum_add_distrib]
-    rw [hsum_deg, Fintype.sum_sum_type, Fin.sum_univ_two]
-    have hd := deg_in_compl hpe_inj hcut_eq (fun i => (hpe_spec i).2) x.2
-    rw [Fin.sum_univ_four, hreg x.1] at hd
-    have hite_eq : ∀ {a : V} (ha : a ∈ Cᶜ),
-        (if (⟨a, ha⟩ : ↥Cᶜ) = x then (1 : ℕ) else 0) = if a = x.1 then 1 else 0 := by
-      intro a ha; by_cases h : a = x.1 <;> simp [Subtype.ext_iff, h]
-    have hB_same : (∑ d : ↥B, ((if head' (Sum.inr d) = x then (1 : ℕ) else 0) +
-        (if tail' (Sum.inr d) = x then 1 else 0))) =
-        ∑ d : ↥(innerEdges tail head (Finset.univ.image v)ᶜ), ((if head d.1 = x.1 then (1 : ℕ) else 0) +
-        (if tail d.1 = x.1 then 1 else 0)) :=
-      Finset.sum_congr rfl (fun d _ => by dsimp only [tail', head']; rw [hite_eq, hite_eq])
-    rw [hB_same]
-    dsimp only [tail', head']
-    rw [hite_eq, hite_eq, hite_eq, hite_eq]
-    omega
-  obtain ⟨f', hf'⟩ := hmin ↥Cᶜ (Sum (Fin 2) ↥B) tail' head' (Or.inl hcardV') hbr' hdeg'
-  rw [isNZFlow5_iff_incSign] at hf'
-  let x : Fin 4 → ZMod 5 := ![f' (Sum.inl 0), -f' (Sum.inl 0), f' (Sum.inl 1), -f' (Sum.inl 1)]
-  have hx_nz : ∀ i : Fin 4, x i ≠ 0 := by
-    intro i; fin_cases i
-    · exact hf'.1 (Sum.inl 0)
-    · exact neg_ne_zero.mpr (hf'.1 (Sum.inl 0))
-    · exact hf'.1 (Sum.inl 1)
-    · exact neg_ne_zero.mpr (hf'.1 (Sum.inl 1))
-  have hx_sum : (∑ i : Fin 4, x i) = 0 := by rw [Fin.sum_univ_four]; simp [x]
-  obtain ⟨r, hr0, hr1, hr2⟩ := exists_missed_zmod5_3 0 (x 0) (x 2)
-  have hr : ∀ j : Fin 4, (∑ i ∈ Finset.univ.filter (fun i : Fin 4 => i.val < j.val), x i) ≠ r := by
-    intro j; fin_cases j
-    · simp [hr0.symm]
-    · have hf1 : Finset.univ.filter (fun i : Fin 4 => i.val < 1) = {0} := by decide
-      rw [hf1, Finset.sum_singleton]; exact hr1.symm
-    · have hf2 : Finset.univ.filter (fun i : Fin 4 => i.val < 2) = {0, 1} := by decide
-      rw [hf2, Finset.sum_pair (by decide)]; simp [x, hr0.symm]
-    · have hf3 : Finset.univ.filter (fun i : Fin 4 => i.val < 3) = {0, 1, 2} := by decide
-      rw [hf3, Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-      have : x 0 + (x 1 + x 2) = x 2 := by simp [x]
-      rw [this]; exact hr2.symm
-  have hfH : IsPortFlow (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) u x (fun d => f' (Sum.inr d)) := by
-    refine ⟨fun d => hf'.1 (Sum.inr d), fun z => ?_⟩
-    by_cases hz : z ∈ Cᶜ
-    · have hbal := hf'.2 ⟨z, hz⟩
-      rw [Fintype.sum_sum_type, Fin.sum_univ_two] at hbal
-      have h1 : (∑ d : ↥B, incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d * f' (Sum.inr d)) =
-          ∑ d : ↥B, incSign tail' head' ⟨z, hz⟩ (Sum.inr d) * f' (Sum.inr d) :=
-        Finset.sum_congr rfl (fun d _ => by simp [incSign, tail', head', Subtype.mk.injEq])
-      have h2 : (∑ i ∈ Finset.univ.filter (fun i : Fin 4 => u i = z), x i) =
-          -(incSign tail' head' ⟨z, hz⟩ (Sum.inl 0) * f' (Sum.inl 0) +
-            incSign tail' head' ⟨z, hz⟩ (Sum.inl 1) * f' (Sum.inl 1)) := by
-        rw [Finset.sum_filter, Fin.sum_univ_four]
-        simp only [incSign, tail', head', Subtype.mk.injEq, x, Matrix.cons_val_zero, Matrix.cons_val_one]
-        by_cases h0 : u 0 = z <;> by_cases h1 : u 1 = z <;> by_cases h2 : u 2 = z <;> by_cases h3 : u 3 = z <;>
-          simp [h0, h1, h2, h3] <;> ring
-      rw [h1, h2]; linear_combination hbal
-    · have hlhs : (∑ d : ↥B, incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d * f' (Sum.inr d)) = 0 := by
-        refine Finset.sum_eq_zero (fun d _ => ?_)
-        have ht : tail d.1 ≠ z := fun h => hz (h ▸ (Finset.mem_filter.mp d.2).2.1)
-        have hh : head d.1 ≠ z := fun h => hz (h ▸ (Finset.mem_filter.mp d.2).2.2)
-        have h0 : incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d = 0 :=
-          incSign_eq_zero_of_ne ht hh
-        rw [h0, zero_mul]
-      have hrhs : (∑ i ∈ Finset.univ.filter (fun i : Fin 4 => u i = z), x i) = 0 :=
-        Finset.sum_eq_zero (fun i hi => (hz ((Finset.mem_filter.mp hi).2 ▸ huC i)).elim)
-      rw [hlhs, hrhs]
-  exact hno (extend_portFlow_to_cycle hloop (by decide) v hv.1 ce pe u hce_inj hinner_eq hce_spec
-    hpe_inj hcut_eq hpe_spec x hx_nz hx_sum r hr (fun d => f' (Sum.inr d)) hfH)
-
-private lemma min_no_5cycle {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hbr : Bridgeless tail head) (hloop : ∀ e, tail e ≠ head e)
-    (hreg : ∀ v, deg tail head v = 3)
-    (hsimp : ∀ e₁ e₂ : E,
-      ((tail e₁ = tail e₂ ∧ head e₁ = head e₂) ∨ (tail e₁ = head e₂ ∧ head e₁ = tail e₂)) →
-      e₁ = e₂)
-    (hno3 : ∀ S : Finset V, 2 ≤ S.card → 2 ≤ Sᶜ.card → (cutEdges tail head S).card ≠ 3)
-    (hnoC3 : ¬ ∃ w : Fin 3 → V, IsCycle tail head 3 (by decide) w)
-    (hnoC4 : ¬ ∃ w : Fin 4 → V, IsCycle tail head 4 (by decide) w)
-    (hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E))
-    (hno : ¬ ∃ f : E → ZMod 5, IsNZFlow5 tail head f) :
-    ¬ ∃ v : Fin 5 → V, IsCycle tail head 5 (by decide) v := by
-  rintro ⟨v, hv⟩
-  have hshort : ∀ m : ℕ, (hm3 : 3 ≤ m) → m < 5 → ¬ ∃ w : Fin m → V, IsCycle tail head m (by omega) w := by
-    intro m hm3 hm5
-    have : m = 3 ∨ m = 4 := by omega
-    rcases this with rfl | rfl
-    · exact hnoC3
-    · exact hnoC4
-  have ⟨hC5, ce, pe, u, hce_inj, hinner_eq, hce_spec, hpe_inj, hcut_eq, hpe_spec, hu_dist⟩ :=
-    cycle_chordless_structure hloop hreg hsimp (by decide : 3 ≤ 5) v hv hshort
-  let C : Finset V := Finset.univ.image v
-  have hC5' : C.card = 5 := hC5
-  let B := innerEdges tail head Cᶜ
-  have hu01 : u 0 ≠ u 1 := hu_dist 0 1 (by decide) (by decide)
-  have huC : ∀ i : Fin 5, u i ∈ Cᶜ := fun i => Finset.mem_compl.mpr (hpe_spec i).2.2
-  let tail' : Sum (Fin 4) ↥B → Option ↥Cᶜ := fun e => match e with
-    | Sum.inl 0 => some ⟨u 0, huC 0⟩
-    | Sum.inl 1 => none
-    | Sum.inl 2 => none
-    | Sum.inl 3 => none
-    | Sum.inr d => some ⟨tail d.1, (Finset.mem_filter.mp d.2).2.1⟩
-  let head' : Sum (Fin 4) ↥B → Option ↥Cᶜ := fun e => match e with
-    | Sum.inl 0 => some ⟨u 1, huC 1⟩
-    | Sum.inl 1 => some ⟨u 2, huC 2⟩
-    | Sum.inl 2 => some ⟨u 3, huC 3⟩
-    | Sum.inl 3 => some ⟨u 4, huC 4⟩
-    | Sum.inr d => some ⟨head d.1, (Finset.mem_filter.mp d.2).2.2⟩
-  have hcardV' : Fintype.card (Option ↥Cᶜ) < Fintype.card V := by
-    rw [Fintype.card_option, Fintype.card_coe]; have := Finset.card_add_card_compl C; omega
-  have hbr' : Bridgeless tail' head' := by
-    rw [bridgeless_iff_no_cut1] at hbr ⊢
-    have hno_none : ∀ U : Finset (Option ↥Cᶜ), (none : Option ↥Cᶜ) ∉ U → (cutEdges tail' head' U).card ≠ 1 := by
-      intro U hnoneU hU1
-      let A : Finset V := Cᶜ.filter (fun z => ∃ h : z ∈ Cᶜ, (some ⟨z, h⟩ : Option ↥Cᶜ) ∈ U)
-      have hAC : A ⊆ Cᶜ := Finset.filter_subset _ _
-      have hmemA : ∀ x : ↥Cᶜ, (some x : Option ↥Cᶜ) ∈ U ↔ x.1 ∈ A := by
-        intro x; simp only [A, Finset.mem_filter]
-        exact ⟨fun h => ⟨x.2, x.2, h⟩, fun ⟨_, _, h⟩ => h⟩
-      let m : ℕ := ∑ d : ↥B, if (tail d.1 ∈ A ∧ head d.1 ∉ A) ∨ (head d.1 ∈ A ∧ tail d.1 ∉ A) then 1 else 0
-      have hcut_eq' : (cutEdges tail' head' U).card =
-          (if (u 0 ∈ A ∧ u 1 ∉ A) ∨ (u 1 ∈ A ∧ u 0 ∉ A) then 1 else 0) +
-          (if u 2 ∈ A then 1 else 0) + (if u 3 ∈ A then 1 else 0) + (if u 4 ∈ A then 1 else 0) + m := by
-        simp only [cutEdges, Finset.card_filter, Fintype.sum_sum_type, Fin.sum_univ_four,
-          tail', head', hmemA, hnoneU, not_false_eq_true, false_and, and_true, false_or, m]
-      have hcutA := card_cutEdges_sub_compl hpe_inj hcut_eq (fun i => (hpe_spec i).2) hAC
-      rw [Fin.sum_univ_five] at hcutA
-      change (cutEdges tail head A).card = m + _ at hcutA
-      have hAc_ge5 : 5 ≤ Aᶜ.card := by
-        have hsub : C ⊆ Aᶜ := fun x hx => Finset.mem_compl.mpr (fun hA => (Finset.mem_compl.mp (hAC hA)) hx)
-        have := Finset.card_le_card hsub; omega
-      by_cases h01 : u 0 ∈ A ∧ u 1 ∈ A
-      · have hA2 : 2 ≤ A.card := by
-          have hsub : ({u 0, u 1} : Finset V) ⊆ A :=
-            Finset.insert_subset_iff.mpr ⟨h01.1, Finset.singleton_subset_iff.mpr h01.2⟩
-          have := Finset.card_le_card hsub; rw [Finset.card_pair hu01] at this; exact this
-        exact hno3 A hA2 (by omega) (by simp [h01.1, h01.2] at hcut_eq' hcutA ⊢; omega)
-      · exact hbr A (by by_cases h0 : u 0 ∈ A <;> by_cases h1 : u 1 ∈ A <;> simp_all <;> omega)
-    intro U hU1
-    by_cases hn : (none : Option ↥Cᶜ) ∈ U
-    · exact hno_none Uᶜ (by simp [hn]) (by rw [cutEdges_compl]; exact hU1)
-    · exact hno_none U hn hU1
-  have hdeg' : ∀ x : Option ↥Cᶜ, deg tail' head' x ≤ 3 := by
-    intro x
-    have hsum_deg : deg tail' head' x =
-        ∑ e : Sum (Fin 4) ↥B, ((if head' e = x then (1 : ℕ) else 0) + (if tail' e = x then 1 else 0)) := by
-      unfold deg; simp only [Finset.card_filter, Finset.sum_add_distrib]
-    rw [hsum_deg, Fintype.sum_sum_type, Fin.sum_univ_four]
-    cases x with
-    | none =>
-      have hB0 : (∑ d : ↥B, ((if head' (Sum.inr d) = none then (1 : ℕ) else 0) +
-          (if tail' (Sum.inr d) = none then 1 else 0))) = 0 := by simp [tail', head']
-      simp [tail', head', hB0]
-    | some z =>
-      have hd := deg_in_compl hpe_inj hcut_eq (fun i => (hpe_spec i).2) z.2
-      rw [Fin.sum_univ_five, hreg z.1] at hd
-      have hite_eq : ∀ {a : V} (ha : a ∈ Cᶜ),
-          (if (some ⟨a, ha⟩ : Option ↥Cᶜ) = some z then (1 : ℕ) else 0) = if a = z.1 then 1 else 0 := by
-        intro a ha; by_cases h : a = z.1 <;> simp [Option.some.injEq, Subtype.ext_iff, h]
-      have hnone_z : (if (none : Option ↥Cᶜ) = some z then (1 : ℕ) else 0) = 0 := by
-        rw [if_neg (fun h => by cases h)]
-      have hB_same : (∑ d : ↥B, ((if head' (Sum.inr d) = some z then (1 : ℕ) else 0) +
-          (if tail' (Sum.inr d) = some z then 1 else 0))) =
-          ∑ d : ↥(innerEdges tail head (Finset.univ.image v)ᶜ), ((if head d.1 = z.1 then (1 : ℕ) else 0) +
-          (if tail d.1 = z.1 then 1 else 0)) :=
-        Finset.sum_congr rfl (fun d _ => by dsimp only [tail', head']; rw [hite_eq, hite_eq])
-      rw [hB_same]
-      dsimp only [tail', head']
-      rw [hite_eq, hite_eq, hite_eq, hite_eq, hite_eq, hnone_z]
-      omega
-  obtain ⟨f', hf'⟩ := hmin (Option ↥Cᶜ) (Sum (Fin 4) ↥B) tail' head' (Or.inl hcardV') hbr' hdeg'
-  rw [isNZFlow5_iff_incSign] at hf'
-  let x : Fin 5 → ZMod 5 := ![f' (Sum.inl 0), -f' (Sum.inl 0), -f' (Sum.inl 1), -f' (Sum.inl 2), -f' (Sum.inl 3)]
-  have hx_nz : ∀ i : Fin 5, x i ≠ 0 := by
-    intro i; fin_cases i
-    · exact hf'.1 (Sum.inl 0)
-    · exact neg_ne_zero.mpr (hf'.1 (Sum.inl 0))
-    · exact neg_ne_zero.mpr (hf'.1 (Sum.inl 1))
-    · exact neg_ne_zero.mpr (hf'.1 (Sum.inl 2))
-    · exact neg_ne_zero.mpr (hf'.1 (Sum.inl 3))
-  have h234 : x 2 + x 3 + x 4 = 0 := by
-    have hnone := hf'.2 none
-    rw [Fintype.sum_sum_type, Fin.sum_univ_four] at hnone
-    have hB0 : (∑ d : ↥B, incSign tail' head' none (Sum.inr d) * f' (Sum.inr d)) = 0 :=
-      Finset.sum_eq_zero (fun d _ => by simp [incSign, tail', head'])
-    rw [hB0, add_zero] at hnone
-    simp only [incSign, tail', head', reduceCtorEq, ite_false, ite_true, zero_sub, sub_zero] at hnone
-    change -f' (Sum.inl 1) + -f' (Sum.inl 2) + -f' (Sum.inl 3) = 0
-    linear_combination hnone
-  have hx_sum : (∑ i : Fin 5, x i) = 0 := by
-    rw [Fin.sum_univ_five]
-    have hx01 : x 0 + x 1 = 0 := by simp [x]
-    linear_combination hx01 + h234
-  obtain ⟨r, hr0, hr1, hr2, hr3⟩ := exists_missed_zmod5_4 0 (x 0) (x 2) (x 2 + x 3)
-  have hr : ∀ j : Fin 5, (∑ i ∈ Finset.univ.filter (fun i : Fin 5 => i.val < j.val), x i) ≠ r := by
-    intro j; fin_cases j
-    · simp [hr0.symm]
-    · have hf1 : Finset.univ.filter (fun i : Fin 5 => i.val < 1) = {0} := by decide
-      rw [hf1, Finset.sum_singleton]; exact hr1.symm
-    · have hf2 : Finset.univ.filter (fun i : Fin 5 => i.val < 2) = {0, 1} := by decide
-      rw [hf2, Finset.sum_pair (by decide)]; simp [x, hr0.symm]
-    · have hf3 : Finset.univ.filter (fun i : Fin 5 => i.val < 3) = {0, 1, 2} := by decide
-      rw [hf3, Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-      have : x 0 + (x 1 + x 2) = x 2 := by simp [x]
-      rw [this]; exact hr2.symm
-    · have hf4 : Finset.univ.filter (fun i : Fin 5 => i.val < 4) = {0, 1, 2, 3} := by decide
-      rw [hf4, Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-      have : x 0 + (x 1 + (x 2 + x 3)) = x 2 + x 3 := by simp [x]
-      rw [this]; exact hr3.symm
-  have hfH : IsPortFlow (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) u x (fun d => f' (Sum.inr d)) := by
-    refine ⟨fun d => hf'.1 (Sum.inr d), fun z => ?_⟩
-    by_cases hz : z ∈ Cᶜ
-    · have hbal := hf'.2 (some ⟨z, hz⟩)
-      rw [Fintype.sum_sum_type, Fin.sum_univ_four] at hbal
-      have h1 : (∑ d : ↥B, incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d * f' (Sum.inr d)) =
-          ∑ d : ↥B, incSign tail' head' (some ⟨z, hz⟩) (Sum.inr d) * f' (Sum.inr d) :=
-        Finset.sum_congr rfl (fun d _ => by simp [incSign, tail', head', Option.some.injEq, Subtype.mk.injEq])
-      have hne_n : (none : Option ↥Cᶜ) ≠ some ⟨z, hz⟩ := fun h => by cases h
-      have h2 : (∑ i ∈ Finset.univ.filter (fun i : Fin 5 => u i = z), x i) =
-          -(incSign tail' head' (some ⟨z, hz⟩) (Sum.inl 0) * f' (Sum.inl 0) +
-            incSign tail' head' (some ⟨z, hz⟩) (Sum.inl 1) * f' (Sum.inl 1) +
-            incSign tail' head' (some ⟨z, hz⟩) (Sum.inl 2) * f' (Sum.inl 2) +
-            incSign tail' head' (some ⟨z, hz⟩) (Sum.inl 3) * f' (Sum.inl 3)) := by
-        rw [Finset.sum_filter, Fin.sum_univ_five]
-        simp only [incSign, tail', head', Option.some.injEq, Subtype.mk.injEq, hne_n, ite_false,
-          sub_zero, x, Matrix.cons_val_zero, Matrix.cons_val_one]
-        by_cases h0 : u 0 = z <;> by_cases h1 : u 1 = z <;> by_cases h2 : u 2 = z <;>
-          by_cases h3 : u 3 = z <;> by_cases h4 : u 4 = z <;> simp [h0, h1, h2, h3, h4] <;> ring
-      rw [h1, h2]; linear_combination hbal
-    · have hlhs : (∑ d : ↥B, incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d * f' (Sum.inr d)) = 0 := by
-        refine Finset.sum_eq_zero (fun d _ => ?_)
-        have ht : tail d.1 ≠ z := fun h => hz (h ▸ (Finset.mem_filter.mp d.2).2.1)
-        have hh : head d.1 ≠ z := fun h => hz (h ▸ (Finset.mem_filter.mp d.2).2.2)
-        have h0 : incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d = 0 :=
-          incSign_eq_zero_of_ne ht hh
-        rw [h0, zero_mul]
-      have hrhs : (∑ i ∈ Finset.univ.filter (fun i : Fin 5 => u i = z), x i) = 0 :=
-        Finset.sum_eq_zero (fun i hi => (hz ((Finset.mem_filter.mp hi).2 ▸ huC i)).elim)
-      rw [hlhs, hrhs]
-  exact hno (extend_portFlow_to_cycle hloop (by decide) v hv.1 ce pe u hce_inj hinner_eq hce_spec
-    hpe_inj hcut_eq hpe_spec x hx_nz hx_sum r hr (fun d => f' (Sum.inr d)) hfH)
-
-private lemma min_no_6cycle {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hbr : Bridgeless tail head) (hloop : ∀ e, tail e ≠ head e)
-    (hreg : ∀ v, deg tail head v = 3)
-    (hsimp : ∀ e₁ e₂ : E,
-      ((tail e₁ = tail e₂ ∧ head e₁ = head e₂) ∨ (tail e₁ = head e₂ ∧ head e₁ = tail e₂)) →
-      e₁ = e₂)
-    (hno3 : ∀ S : Finset V, 2 ≤ S.card → 2 ≤ Sᶜ.card → (cutEdges tail head S).card ≠ 3)
-    (hnoC3 : ¬ ∃ w : Fin 3 → V, IsCycle tail head 3 (by decide) w)
-    (hnoC4 : ¬ ∃ w : Fin 4 → V, IsCycle tail head 4 (by decide) w)
-    (hnoC5 : ¬ ∃ w : Fin 5 → V, IsCycle tail head 5 (by decide) w)
-    (hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E))
-    (hno : ¬ ∃ f : E → ZMod 5, IsNZFlow5 tail head f) :
-    ¬ ∃ v : Fin 6 → V, IsCycle tail head 6 (by decide) v := by
-  rintro ⟨v, hv⟩
-  have hshort : ∀ m : ℕ, (hm3 : 3 ≤ m) → m < 6 → ¬ ∃ w : Fin m → V, IsCycle tail head m (by omega) w := by
-    intro m hm3 hm6
-    have : m = 3 ∨ m = 4 ∨ m = 5 := by omega
-    rcases this with rfl | rfl | rfl
-    · exact hnoC3
-    · exact hnoC4
-    · exact hnoC5
-  have ⟨hC6, ce, pe, u, hce_inj, hinner_eq, hce_spec, hpe_inj, hcut_eq, hpe_spec, hu_dist⟩ :=
-    cycle_chordless_structure hloop hreg hsimp (by decide : 3 ≤ 6) v hv hshort
-  let C : Finset V := Finset.univ.image v
-  have hC6' : C.card = 6 := hC6
-  let B := innerEdges tail head Cᶜ
-  have hu01 : u 0 ≠ u 1 := hu_dist 0 1 (by decide) (by decide)
-  have hu23 : u 2 ≠ u 3 := hu_dist 2 3 (by decide) (by decide)
-  have hu45 : u 4 ≠ u 5 := hu_dist 4 5 (by decide) (by decide)
-  have huC : ∀ i : Fin 6, u i ∈ Cᶜ := fun i => Finset.mem_compl.mpr (hpe_spec i).2.2
-  let tail' : Sum (Fin 3) ↥B → ↥Cᶜ := fun e => match e with
-    | Sum.inl 0 => ⟨u 0, huC 0⟩
-    | Sum.inl 1 => ⟨u 2, huC 2⟩
-    | Sum.inl 2 => ⟨u 4, huC 4⟩
-    | Sum.inr d => ⟨tail d.1, (Finset.mem_filter.mp d.2).2.1⟩
-  let head' : Sum (Fin 3) ↥B → ↥Cᶜ := fun e => match e with
-    | Sum.inl 0 => ⟨u 1, huC 1⟩
-    | Sum.inl 1 => ⟨u 3, huC 3⟩
-    | Sum.inl 2 => ⟨u 5, huC 5⟩
-    | Sum.inr d => ⟨head d.1, (Finset.mem_filter.mp d.2).2.2⟩
-  have hcardV' : Fintype.card ↥Cᶜ < Fintype.card V := by
-    rw [Fintype.card_coe]; have := Finset.card_add_card_compl C; omega
-  have hbr' : Bridgeless tail' head' := by
-    rw [bridgeless_iff_no_cut1] at hbr ⊢
-    intro S' hcard1
-    let A : Finset V := S'.image Subtype.val
-    have hAC : A ⊆ Cᶜ := fun x hx => by rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩; exact y.2
-    have hmemA : ∀ x : ↥Cᶜ, x ∈ S' ↔ x.1 ∈ A := by
-      intro x; simp only [A, Finset.mem_image]
-      exact ⟨fun h => ⟨x, h, rfl⟩, fun ⟨y, hy, hyx⟩ => (Subtype.ext hyx) ▸ hy⟩
-    let m : ℕ := ∑ d : ↥B, if (tail d.1 ∈ A ∧ head d.1 ∉ A) ∨ (head d.1 ∈ A ∧ tail d.1 ∉ A) then 1 else 0
-    have hcut_eq' : (cutEdges tail' head' S').card =
-        (if (u 0 ∈ A ∧ u 1 ∉ A) ∨ (u 1 ∈ A ∧ u 0 ∉ A) then 1 else 0) +
-        (if (u 2 ∈ A ∧ u 3 ∉ A) ∨ (u 3 ∈ A ∧ u 2 ∉ A) then 1 else 0) +
-        (if (u 4 ∈ A ∧ u 5 ∉ A) ∨ (u 5 ∈ A ∧ u 4 ∉ A) then 1 else 0) + m := by
-      simp only [cutEdges, Finset.card_filter, Fintype.sum_sum_type, Fin.sum_univ_three, tail', head', hmemA, m]
-    have hside_contra : ∀ (X : Finset V), X ⊆ Cᶜ →
-        (∑ d : ↥B, if (tail d.1 ∈ X ∧ head d.1 ∉ X) ∨ (head d.1 ∈ X ∧ tail d.1 ∉ X) then (1 : ℕ) else 0) +
-        (if (u 0 ∈ X ∧ u 1 ∉ X) ∨ (u 1 ∈ X ∧ u 0 ∉ X) then 1 else 0) +
-        (if (u 2 ∈ X ∧ u 3 ∉ X) ∨ (u 3 ∈ X ∧ u 2 ∉ X) then 1 else 0) +
-        (if (u 4 ∈ X ∧ u 5 ∉ X) ∨ (u 5 ∈ X ∧ u 4 ∉ X) then 1 else 0) = 1 →
-        (if u 0 ∈ X ∧ u 1 ∈ X then (1 : ℕ) else 0) +
-        (if u 2 ∈ X ∧ u 3 ∈ X then 1 else 0) +
-        (if u 4 ∈ X ∧ u 5 ∈ X then 1 else 0) ≤ 1 → False := by
-      intro X hXC h1 hp
-      have hcutX := card_cutEdges_sub_compl hpe_inj hcut_eq (fun i => (hpe_spec i).2) hXC
-      rw [Fin.sum_univ_six] at hcutX
-      change (cutEdges tail head X).card =
-        (∑ d : ↥B, if (tail d.1 ∈ X ∧ head d.1 ∉ X) ∨ (head d.1 ∈ X ∧ tail d.1 ∉ X) then (1 : ℕ) else 0) + _ at hcutX
-      have hXc_ge6 : 6 ≤ Xᶜ.card := by
-        have hsub : C ⊆ Xᶜ := fun x hx => Finset.mem_compl.mpr (fun hX => (Finset.mem_compl.mp (hXC hX)) hx)
-        have := Finset.card_le_card hsub; omega
-      have hpair_sum : ∀ (a b : V), (if a ∈ X then (1 : ℕ) else 0) + (if b ∈ X then 1 else 0) =
-          (if (a ∈ X ∧ b ∉ X) ∨ (b ∈ X ∧ a ∉ X) then 1 else 0) + 2 * (if a ∈ X ∧ b ∈ X then 1 else 0) := by
-        intro a b; by_cases ha : a ∈ X <;> by_cases hb : b ∈ X <;> simp [ha, hb]
-      have hp01 := hpair_sum (u 0) (u 1)
-      have hp23 := hpair_sum (u 2) (u 3)
-      have hp45 := hpair_sum (u 4) (u 5)
-      by_cases hp0 : (if u 0 ∈ X ∧ u 1 ∈ X then (1 : ℕ) else 0) +
-          (if u 2 ∈ X ∧ u 3 ∈ X then 1 else 0) + (if u 4 ∈ X ∧ u 5 ∈ X then 1 else 0) = 0
-      · exact hbr X (by omega)
-      · have hX2 : 2 ≤ X.card := by
-          have hex : (u 0 ∈ X ∧ u 1 ∈ X) ∨ (u 2 ∈ X ∧ u 3 ∈ X) ∨ (u 4 ∈ X ∧ u 5 ∈ X) := by
-            by_cases h0 : u 0 ∈ X ∧ u 1 ∈ X
-            · exact Or.inl h0
-            · by_cases h2 : u 2 ∈ X ∧ u 3 ∈ X
-              · exact Or.inr (Or.inl h2)
-              · by_cases h4 : u 4 ∈ X ∧ u 5 ∈ X
-                · exact Or.inr (Or.inr h4)
-                · exfalso; simp [h0, h2, h4] at hp0
-          rcases hex with ⟨h0, h1'⟩ | ⟨h2, h3'⟩ | ⟨h4, h5'⟩
-          · have hsub : ({u 0, u 1} : Finset V) ⊆ X := Finset.insert_subset_iff.mpr ⟨h0, Finset.singleton_subset_iff.mpr h1'⟩
-            have := Finset.card_le_card hsub; rw [Finset.card_pair hu01] at this; exact this
-          · have hsub : ({u 2, u 3} : Finset V) ⊆ X := Finset.insert_subset_iff.mpr ⟨h2, Finset.singleton_subset_iff.mpr h3'⟩
-            have := Finset.card_le_card hsub; rw [Finset.card_pair hu23] at this; exact this
-          · have hsub : ({u 4, u 5} : Finset V) ⊆ X := Finset.insert_subset_iff.mpr ⟨h4, Finset.singleton_subset_iff.mpr h5'⟩
-            have := Finset.card_le_card hsub; rw [Finset.card_pair hu45] at this; exact this
-        exact hno3 X hX2 (by omega) (by omega)
-    by_cases hpA : (if u 0 ∈ A ∧ u 1 ∈ A then (1 : ℕ) else 0) +
-        (if u 2 ∈ A ∧ u 3 ∈ A then 1 else 0) + (if u 4 ∈ A ∧ u 5 ∈ A then 1 else 0) ≤ 1
-    · exact hside_contra A hAC (by omega) hpA
-    · let A' : Finset V := Cᶜ \ A
-      have hA'C : A' ⊆ Cᶜ := Finset.sdiff_subset
-      have hmemA' : ∀ x ∈ Cᶜ, x ∈ A' ↔ x ∉ A := fun x hx => by simp [A', hx]
-      have hm_eq' : (∑ d : ↥B, if (tail d.1 ∈ A' ∧ head d.1 ∉ A') ∨ (head d.1 ∈ A' ∧ tail d.1 ∉ A') then (1 : ℕ) else 0) = m := by
-        refine Finset.sum_congr rfl (fun d _ => ?_)
-        have ht := hmemA' (tail d.1) (Finset.mem_filter.mp d.2).2.1
-        have hh := hmemA' (head d.1) (Finset.mem_filter.mp d.2).2.2
-        by_cases h1 : tail d.1 ∈ A <;> by_cases h2 : head d.1 ∈ A <;> simp [ht, hh, h1, h2]
-      refine hside_contra A' hA'C ?_ ?_
-      · simp only [hm_eq', hmemA' _ (huC 0), hmemA' _ (huC 1), hmemA' _ (huC 2), hmemA' _ (huC 3),
-          hmemA' _ (huC 4), hmemA' _ (huC 5)]
-        have hfl : ∀ a b : V, (if (a ∉ A ∧ ¬ b ∉ A) ∨ (b ∉ A ∧ ¬ a ∉ A) then (1 : ℕ) else 0) =
-            if (a ∈ A ∧ b ∉ A) ∨ (b ∈ A ∧ a ∉ A) then 1 else 0 := fun a b => by
-          by_cases ha : a ∈ A <;> by_cases hb : b ∈ A <;> simp [ha, hb]
-        rw [hfl (u 0) (u 1), hfl (u 2) (u 3), hfl (u 4) (u 5)]
+private lemma base_cert_identity
+    (m : ℕ) (hm : 0 < m) (cert : List (List ℕ × ℤ)) (D : ℤ) (reps : List (List ℕ))
+    (hgood_nz : ∀ p ∈ cert, p.1.length = m ∧ ∀ x ∈ p.1, 0 < x ∧ x < 5)
+    (hreps_ok : reps.all (fun L => 4 * fastCertLHS m cert L == D * fastProdZ m L) = true)
+    (hcover : ∀ L ∈ allCanonParts m, coveredByReps m reps L = true)
+    {V : Type} [DecidableEq V] (sh : Fin m → V) :
+    certLHS m hm cert (baseInd (canonMap sh)) =
+    certRHS m D (baseInd (canonMap sh)) := by
+  classical
+  let r : Fin m → Fin m := canonMap sh
+  by_cases hsing : ∃ k : Fin m, (Finset.univ.filter (fun i : Fin m => r i = k)).card = 1
+  · have hLHS0 : certLHS m hm cert (baseInd r) = 0 := by
+      unfold certLHS
+      refine List.sum_eq_zero fun x hx => ?_
+      obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
+      have hp_nz := hgood_nz p hp
+      have hsum0 : (∑ rev : Bool, ∑ shift : Fin m, ∑ c : Units (ZMod 5),
+          baseInd r (fun i => (c : ZMod 5) * ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5))) = 0 := by
+        refine Finset.sum_eq_zero fun rev _ => Finset.sum_eq_zero fun shift _ =>
+          Finset.sum_eq_zero fun c _ => baseInd_singleton r hsing _ fun i => ?_
+        apply mul_ne_zero c.ne_zero
+        let j := dihedralFun m hm rev shift i
+        have hget_mem : p.1.getD j.val 0 ∈ p.1 := by
+          rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
+          exact List.getElem_mem (by omega)
+        obtain ⟨hpos, hlt5⟩ := hp_nz.2 _ hget_mem
+        intro h0
+        have hmod : p.1.getD j.val 0 % 5 = 0 := (zmod5_natCast_eq_zero_iff _).mp h0
         omega
-      · simp only [hmemA' _ (huC 0), hmemA' _ (huC 1), hmemA' _ (huC 2), hmemA' _ (huC 3),
-          hmemA' _ (huC 4), hmemA' _ (huC 5)]
-        have hcp : ∀ a b : V, (if a ∉ A ∧ b ∉ A then (1 : ℕ) else 0) + (if a ∈ A ∧ b ∈ A then 1 else 0) +
-            (if (a ∈ A ∧ b ∉ A) ∨ (b ∈ A ∧ a ∉ A) then 1 else 0) = 1 := fun a b => by
-          by_cases ha : a ∈ A <;> by_cases hb : b ∈ A <;> simp [ha, hb]
-        have h01 := hcp (u 0) (u 1)
-        have h23 := hcp (u 2) (u 3)
-        have h45 := hcp (u 4) (u 5)
-        omega
-  have hdeg' : ∀ x : ↥Cᶜ, deg tail' head' x ≤ 3 := by
-    intro x
-    have hsum_deg : deg tail' head' x =
-        ∑ e : Sum (Fin 3) ↥B, ((if head' e = x then (1 : ℕ) else 0) + (if tail' e = x then 1 else 0)) := by
-      unfold deg; simp only [Finset.card_filter, Finset.sum_add_distrib]
-    rw [hsum_deg, Fintype.sum_sum_type, Fin.sum_univ_three]
-    have hd := deg_in_compl hpe_inj hcut_eq (fun i => (hpe_spec i).2) x.2
-    rw [Fin.sum_univ_six, hreg x.1] at hd
-    have hite_eq : ∀ {a : V} (ha : a ∈ Cᶜ),
-        (if (⟨a, ha⟩ : ↥Cᶜ) = x then (1 : ℕ) else 0) = if a = x.1 then 1 else 0 := by
-      intro a ha; by_cases h : a = x.1 <;> simp [Subtype.ext_iff, h]
-    have hB_same : (∑ d : ↥B, ((if head' (Sum.inr d) = x then (1 : ℕ) else 0) +
-        (if tail' (Sum.inr d) = x then 1 else 0))) =
-        ∑ d : ↥(innerEdges tail head (Finset.univ.image v)ᶜ), ((if head d.1 = x.1 then (1 : ℕ) else 0) +
-        (if tail d.1 = x.1 then 1 else 0)) :=
-      Finset.sum_congr rfl (fun d _ => by dsimp only [tail', head']; rw [hite_eq, hite_eq])
-    rw [hB_same]
-    dsimp only [tail', head']
-    rw [hite_eq, hite_eq, hite_eq, hite_eq, hite_eq, hite_eq]
-    omega
-  obtain ⟨f', hf'⟩ := hmin ↥Cᶜ (Sum (Fin 3) ↥B) tail' head' (Or.inl hcardV') hbr' hdeg'
-  rw [isNZFlow5_iff_incSign] at hf'
-  let x : Fin 6 → ZMod 5 := ![f' (Sum.inl 0), -f' (Sum.inl 0), f' (Sum.inl 1), -f' (Sum.inl 1),
-    f' (Sum.inl 2), -f' (Sum.inl 2)]
-  have hx_nz : ∀ i : Fin 6, x i ≠ 0 := by
-    intro i; fin_cases i
-    · exact hf'.1 (Sum.inl 0)
-    · exact neg_ne_zero.mpr (hf'.1 (Sum.inl 0))
-    · exact hf'.1 (Sum.inl 1)
-    · exact neg_ne_zero.mpr (hf'.1 (Sum.inl 1))
-    · exact hf'.1 (Sum.inl 2)
-    · exact neg_ne_zero.mpr (hf'.1 (Sum.inl 2))
-  have hx_sum : (∑ i : Fin 6, x i) = 0 := by rw [Fin.sum_univ_six]; simp [x]
-  obtain ⟨r, hr0, hr1, hr2, hr3⟩ := exists_missed_zmod5_4 0 (x 0) (x 2) (x 4)
-  have hr : ∀ j : Fin 6, (∑ i ∈ Finset.univ.filter (fun i : Fin 6 => i.val < j.val), x i) ≠ r := by
-    intro j; fin_cases j
-    · simp [hr0.symm]
-    · have hf1 : Finset.univ.filter (fun i : Fin 6 => i.val < 1) = {0} := by decide
-      rw [hf1, Finset.sum_singleton]; exact hr1.symm
-    · have hf2 : Finset.univ.filter (fun i : Fin 6 => i.val < 2) = {0, 1} := by decide
-      rw [hf2, Finset.sum_pair (by decide)]; simp [x, hr0.symm]
-    · have hf3 : Finset.univ.filter (fun i : Fin 6 => i.val < 3) = {0, 1, 2} := by decide
-      rw [hf3, Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-      have : x 0 + (x 1 + x 2) = x 2 := by simp [x]
-      rw [this]; exact hr2.symm
-    · have hf4 : Finset.univ.filter (fun i : Fin 6 => i.val < 4) = {0, 1, 2, 3} := by decide
-      rw [hf4, Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-      have : x 0 + (x 1 + (x 2 + x 3)) = 0 := by simp [x]
-      rw [this]; exact hr0.symm
-    · have hf5 : Finset.univ.filter (fun i : Fin 6 => i.val < 5) = {0, 1, 2, 3, 4} := by decide
-      rw [hf5, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
-        Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-      have : x 0 + (x 1 + (x 2 + (x 3 + x 4))) = x 4 := by simp [x]
-      rw [this]; exact hr3.symm
-  have hfH : IsPortFlow (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) u x (fun d => f' (Sum.inr d)) := by
-    refine ⟨fun d => hf'.1 (Sum.inr d), fun z => ?_⟩
-    by_cases hz : z ∈ Cᶜ
-    · have hbal := hf'.2 ⟨z, hz⟩
-      rw [Fintype.sum_sum_type, Fin.sum_univ_three] at hbal
-      have h1 : (∑ d : ↥B, incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d * f' (Sum.inr d)) =
-          ∑ d : ↥B, incSign tail' head' ⟨z, hz⟩ (Sum.inr d) * f' (Sum.inr d) :=
-        Finset.sum_congr rfl (fun d _ => by simp [incSign, tail', head', Subtype.mk.injEq])
-      have h2 : (∑ i ∈ Finset.univ.filter (fun i : Fin 6 => u i = z), x i) =
-          -(incSign tail' head' ⟨z, hz⟩ (Sum.inl 0) * f' (Sum.inl 0) +
-            incSign tail' head' ⟨z, hz⟩ (Sum.inl 1) * f' (Sum.inl 1) +
-            incSign tail' head' ⟨z, hz⟩ (Sum.inl 2) * f' (Sum.inl 2)) := by
-        rw [Finset.sum_filter, Fin.sum_univ_six]
-        have hp : ∀ (a b : V) (ha : a ∈ Cᶜ) (hb : b ∈ Cᶜ) (c : ZMod 5),
-            (if a = z then c else 0) + (if b = z then -c else 0) =
-            -((if (⟨b, hb⟩ : ↥Cᶜ) = ⟨z, hz⟩ then (1 : ZMod 5) else 0) -
-              (if (⟨a, ha⟩ : ↥Cᶜ) = ⟨z, hz⟩ then 1 else 0)) * c := by
-          intro a b ha hb c
-          simp only [Subtype.mk.injEq]
-          by_cases h1 : a = z <;> by_cases h2 : b = z <;> simp [h1, h2]
-        have h01 := hp (u 0) (u 1) (huC 0) (huC 1) (f' (Sum.inl 0))
-        have h23 := hp (u 2) (u 3) (huC 2) (huC 3) (f' (Sum.inl 1))
-        have h45 := hp (u 4) (u 5) (huC 4) (huC 5) (f' (Sum.inl 2))
-        have hx0 : x 0 = f' (Sum.inl 0) := rfl
-        have hx1 : x 1 = -f' (Sum.inl 0) := rfl
-        have hx2 : x 2 = f' (Sum.inl 1) := rfl
-        have hx3 : x 3 = -f' (Sum.inl 1) := rfl
-        have hx4 : x 4 = f' (Sum.inl 2) := rfl
-        have hx5 : x 5 = -f' (Sum.inl 2) := rfl
-        rw [hx0, hx1, hx2, hx3, hx4, hx5]
-        dsimp only [incSign, tail', head']
-        linear_combination h01 + h23 + h45
-      rw [h1, h2]; linear_combination hbal
-    · have hlhs : (∑ d : ↥B, incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d * f' (Sum.inr d)) = 0 := by
-        refine Finset.sum_eq_zero (fun d _ => ?_)
-        have ht : tail d.1 ≠ z := fun h => hz (h ▸ (Finset.mem_filter.mp d.2).2.1)
-        have hh : head d.1 ≠ z := fun h => hz (h ▸ (Finset.mem_filter.mp d.2).2.2)
-        have h0 : incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d = 0 :=
-          incSign_eq_zero_of_ne ht hh
-        rw [h0, zero_mul]
-      have hrhs : (∑ i ∈ Finset.univ.filter (fun i : Fin 6 => u i = z), x i) = 0 :=
-        Finset.sum_eq_zero (fun i hi => (hz ((Finset.mem_filter.mp hi).2 ▸ huC i)).elim)
-      rw [hlhs, hrhs]
-  exact hno (extend_portFlow_to_cycle hloop (by decide) v hv.1 ce pe u hce_inj hinner_eq hce_spec
-    hpe_inj hcut_eq hpe_spec x hx_nz hx_sum r hr (fun d => f' (Sum.inr d)) hfH)
-
-private lemma card_cutEdges_arc7 {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} {v : Fin 7 → V} (hv_inj : Function.Injective v)
-    {ce pe : Fin 7 → E} {u : Fin 7 → V}
-    (hce_inj : Function.Injective ce)
-    (hinner_eq : innerEdges tail head (Finset.univ.image v) = Finset.univ.image ce)
-    (hce_spec : ∀ i : Fin 7,
-      (tail (ce i) = v i ∧ head (ce i) = v (nextMod (by decide) i)) ∨
-      (tail (ce i) = v (nextMod (by decide) i) ∧ head (ce i) = v i))
-    (hpe_inj : Function.Injective pe)
-    (hcut_eq : cutEdges tail head (Finset.univ.image v) = Finset.univ.image pe)
-    (hpe_spec : ∀ i : Fin 7,
-      inEnd tail head (Finset.univ.image v) (pe i) = v i ∧
-      outEnd tail head (Finset.univ.image v) (pe i) = u i ∧ u i ∉ Finset.univ.image v)
-    {A : Finset V} (hAC : A ⊆ (Finset.univ.image v)ᶜ)
-    (h34 : u 3 ∈ A ∧ u 4 ∈ A) (h56 : u 5 ∈ A ∧ u 6 ∈ A) :
-    let S' : Finset V := A ∪ ({v 3, v 4, v 5, v 6} : Finset V)
-    2 ≤ S'.card ∧ 2 ≤ S'ᶜ.card ∧
-    (cutEdges tail head S').card =
-      2 + (∑ d : ↥(innerEdges tail head (Finset.univ.image v)ᶜ),
-            if (tail d.1 ∈ A ∧ head d.1 ∉ A) ∨ (head d.1 ∈ A ∧ tail d.1 ∉ A) then 1 else 0) +
-      (if u 0 ∈ A then 1 else 0) + (if u 1 ∈ A then 1 else 0) + (if u 2 ∈ A then 1 else 0) := by
-  let C : Finset V := Finset.univ.image v
-  let Arc : Finset V := {v 3, v 4, v 5, v 6}
-  intro S'
-  have hv_notA : ∀ i : Fin 7, v i ∉ A := fun i h =>
-    (Finset.mem_compl.mp (hAC h)) (Finset.mem_image_of_mem v (Finset.mem_univ i))
-  have hv_mem_S' : ∀ i : Fin 7, v i ∈ S' ↔ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by
-    intro i
-    simp only [S', Arc, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, hv_notA i, false_or]
-    constructor
-    · rintro (h | h | h | h)
-      · exact Or.inl (hv_inj h)
-      · exact Or.inr (Or.inl (hv_inj h))
-      · exact Or.inr (Or.inr (Or.inl (hv_inj h)))
-      · exact Or.inr (Or.inr (Or.inr (hv_inj h)))
-    · rintro (rfl | rfl | rfl | rfl) <;> simp
-  have hS'2 : 2 ≤ S'.card := by
-    have hsub : ({v 3, v 4} : Finset V) ⊆ S' :=
-      Finset.insert_subset_iff.mpr ⟨(hv_mem_S' 3).mpr (Or.inl rfl),
-        Finset.singleton_subset_iff.mpr ((hv_mem_S' 4).mpr (Or.inr (Or.inl rfl)))⟩
-    have := Finset.card_le_card hsub
-    rw [Finset.card_pair (fun h => by have := hv_inj h; omega)] at this
-    exact this
-  have hS'c2 : 2 ≤ S'ᶜ.card := by
-    have hsub : ({v 0, v 1} : Finset V) ⊆ S'ᶜ := by
-      refine Finset.insert_subset_iff.mpr ⟨Finset.mem_compl.mpr ?_,
-        Finset.singleton_subset_iff.mpr (Finset.mem_compl.mpr ?_)⟩
-      · rw [hv_mem_S' 0]; decide
-      · rw [hv_mem_S' 1]; decide
-    have := Finset.card_le_card hsub
-    rw [Finset.card_pair (fun h => by have := hv_inj h; omega)] at this
-    exact this
-  refine ⟨hS'2, hS'c2, ?_⟩
-  let IC := innerEdges tail head C
-  let B := innerEdges tail head Cᶜ
-  let D := cutEdges tail head C
-  have hdisjAB : Disjoint IC B := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    exact (Finset.mem_compl.mp (Finset.mem_filter.mp h2).2.1) (Finset.mem_filter.mp h1).2.1
-  have hdisjAD : Disjoint IC D := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    rcases (Finset.mem_filter.mp h1).2 with ⟨ht, hh⟩
-    rcases (Finset.mem_filter.mp h2).2 with ⟨_, hhn⟩ | ⟨_, htn⟩
-    · exact hhn hh
-    · exact htn ht
-  have hdisjBD : Disjoint B D := by
-    rw [Finset.disjoint_left]; intro e h1 h2
-    have htn : tail e ∉ C := Finset.mem_compl.mp (Finset.mem_filter.mp h1).2.1
-    have hhn : head e ∉ C := Finset.mem_compl.mp (Finset.mem_filter.mp h1).2.2
-    rcases (Finset.mem_filter.mp h2).2 with ⟨ht, _⟩ | ⟨hh, _⟩
-    · exact htn ht
-    · exact hhn hh
-  have hunion : IC ∪ B ∪ D = Finset.univ := by
-    ext e
-    simp only [IC, B, D, innerEdges, cutEdges, Finset.mem_union, Finset.mem_filter,
-      Finset.mem_univ, true_and, Finset.mem_compl, iff_true]
-    by_cases ht : tail e ∈ C <;> by_cases hh : head e ∈ C
-    · exact Or.inl (Or.inl ⟨ht, hh⟩)
-    · exact Or.inr (Or.inl ⟨ht, hh⟩)
-    · exact Or.inr (Or.inr ⟨hh, ht⟩)
-    · exact Or.inl (Or.inr ⟨ht, hh⟩)
-  simp only [cutEdges, Finset.card_filter]
-  rw [← hunion, Finset.sum_union (Finset.disjoint_union_left.mpr ⟨hdisjAD, hdisjBD⟩),
-    Finset.sum_union hdisjAB]
-  have hIC_val : (∑ e ∈ IC, if (tail e ∈ S' ∧ head e ∉ S') ∨ (head e ∈ S' ∧ tail e ∉ S') then (1 : ℕ) else 0) = 2 := by
-    rw [show IC = Finset.univ.image ce from hinner_eq, Finset.sum_image (fun a _ b _ h => hce_inj h),
-      Fin.sum_univ_seven]
-    have hstep : ∀ i : Fin 7,
-        (if (tail (ce i) ∈ S' ∧ head (ce i) ∉ S') ∨ (head (ce i) ∈ S' ∧ tail (ce i) ∉ S') then (1 : ℕ) else 0) =
-        if (v i ∈ S' ∧ v (nextMod (by decide) i) ∉ S') ∨ (v (nextMod (by decide) i) ∈ S' ∧ v i ∉ S') then 1 else 0 := by
-      intro i; rcases hce_spec i with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [ht, hh, or_comm]
-    simp_rw [hstep, hv_mem_S']
-    decide
-  have hB_val : (∑ e ∈ B, if (tail e ∈ S' ∧ head e ∉ S') ∨ (head e ∈ S' ∧ tail e ∉ S') then (1 : ℕ) else 0) =
-      ∑ d : ↥(innerEdges tail head (Finset.univ.image v)ᶜ),
-        if (tail d.1 ∈ A ∧ head d.1 ∉ A) ∨ (head d.1 ∈ A ∧ tail d.1 ∉ A) then 1 else 0 := by
-    rw [← Finset.sum_coe_sort B]
-    refine Finset.sum_congr rfl (fun d _ => ?_)
-    have htn : tail d.1 ∉ ({v 3, v 4, v 5, v 6} : Finset V) := fun h => by
-      have hC : tail d.1 ∈ C := by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at h
-        rcases h with h | h | h | h <;> rw [h] <;> exact Finset.mem_image_of_mem v (Finset.mem_univ _)
-      exact (Finset.mem_compl.mp (Finset.mem_filter.mp d.2).2.1) hC
-    have hhn : head d.1 ∉ ({v 3, v 4, v 5, v 6} : Finset V) := fun h => by
-      have hC : head d.1 ∈ C := by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at h
-        rcases h with h | h | h | h <;> rw [h] <;> exact Finset.mem_image_of_mem v (Finset.mem_univ _)
-      exact (Finset.mem_compl.mp (Finset.mem_filter.mp d.2).2.2) hC
-    have htS : tail d.1 ∈ S' ↔ tail d.1 ∈ A := by simp only [S', Finset.mem_union, htn, or_false]
-    have hhS : head d.1 ∈ S' ↔ head d.1 ∈ A := by simp only [S', Finset.mem_union, hhn, or_false]
-    simp [htS, hhS]
-  have hD_val : (∑ e ∈ D, if (tail e ∈ S' ∧ head e ∉ S') ∨ (head e ∈ S' ∧ tail e ∉ S') then (1 : ℕ) else 0) =
-      (if u 0 ∈ A then 1 else 0) + (if u 1 ∈ A then 1 else 0) + (if u 2 ∈ A then 1 else 0) := by
-    rw [show D = Finset.univ.image pe from hcut_eq, Finset.sum_image (fun a _ b _ h => hpe_inj h),
-      Fin.sum_univ_seven]
-    have hterm : ∀ i : Fin 7,
-        (if (tail (pe i) ∈ S' ∧ head (pe i) ∉ S') ∨ (head (pe i) ∈ S' ∧ tail (pe i) ∉ S') then (1 : ℕ) else 0) =
-        if (v i ∈ S' ∧ u i ∉ A) ∨ (u i ∈ A ∧ v i ∉ S') then 1 else 0 := by
-      intro i
-      have hmem : pe i ∈ cutEdges tail head C := hcut_eq ▸ Finset.mem_image_of_mem pe (Finset.mem_univ i)
-      have hspec := cut_ends_spec hmem
-      rw [(hpe_spec i).1, (hpe_spec i).2.1] at hspec
-      have hu_notArc : u i ∉ ({v 3, v 4, v 5, v 6} : Finset V) := fun h => (hpe_spec i).2.2 (by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at h
-        rcases h with h | h | h | h <;> rw [h] <;> exact Finset.mem_image_of_mem v (Finset.mem_univ _))
-      have huS' : u i ∈ S' ↔ u i ∈ A := by simp only [S', Finset.mem_union, hu_notArc, or_false]
-      rcases hspec.2.2.2 with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [ht, hh, huS', or_comm]
-    simp_rw [hterm, hv_mem_S']
-    simp [h34.1, h34.2, h56.1, h56.2]
-  rw [hIC_val, hB_val, hD_val]
-  omega
-
-private lemma min_no_7cycle {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hbr : Bridgeless tail head) (hloop : ∀ e, tail e ≠ head e)
-    (hreg : ∀ v, deg tail head v = 3)
-    (hsimp : ∀ e₁ e₂ : E,
-      ((tail e₁ = tail e₂ ∧ head e₁ = head e₂) ∨ (tail e₁ = head e₂ ∧ head e₁ = tail e₂)) →
-      e₁ = e₂)
-    (hno3 : ∀ S : Finset V, 2 ≤ S.card → 2 ≤ Sᶜ.card → (cutEdges tail head S).card ≠ 3)
-    (hnoC3 : ¬ ∃ w : Fin 3 → V, IsCycle tail head 3 (by decide) w)
-    (hnoC4 : ¬ ∃ w : Fin 4 → V, IsCycle tail head 4 (by decide) w)
-    (hnoC5 : ¬ ∃ w : Fin 5 → V, IsCycle tail head 5 (by decide) w)
-    (hnoC6 : ¬ ∃ w : Fin 6 → V, IsCycle tail head 6 (by decide) w)
-    (hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E))
-    (hno : ¬ ∃ f : E → ZMod 5, IsNZFlow5 tail head f) :
-    ¬ ∃ v : Fin 7 → V, IsCycle tail head 7 (by decide) v := by
-  rintro ⟨v, hv⟩
-  have hshort : ∀ m : ℕ, (hm3 : 3 ≤ m) → m < 7 → ¬ ∃ w : Fin m → V, IsCycle tail head m (by omega) w := by
-    intro m hm3 hm7
-    have : m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 := by omega
-    rcases this with rfl | rfl | rfl | rfl
-    · exact hnoC3
-    · exact hnoC4
-    · exact hnoC5
-    · exact hnoC6
-  have ⟨hC7, ce, pe, u, hce_inj, hinner_eq, hce_spec, hpe_inj, hcut_eq, hpe_spec, hu_dist⟩ :=
-    cycle_chordless_structure hloop hreg hsimp (by decide : 3 ≤ 7) v hv hshort
-  let C : Finset V := Finset.univ.image v
-  have hC7' : C.card = 7 := hC7
-  let B := innerEdges tail head Cᶜ
-  have hu34 : u 3 ≠ u 4 := hu_dist 3 4 (by decide) (by decide)
-  have hu56 : u 5 ≠ u 6 := hu_dist 5 6 (by decide) (by decide)
-  have huC : ∀ i : Fin 7, u i ∈ Cᶜ := fun i => Finset.mem_compl.mpr (hpe_spec i).2.2
-  -- Build the `(3, 2, 2)` reduced graph `G'` on `Option ↥Cᶜ` (`|V'| = |V| - 6 < |V|`).
-  let tail' : Sum (Fin 5) ↥B → Option ↥Cᶜ := fun e => match e with
-    | Sum.inl 0 => none
-    | Sum.inl 1 => none
-    | Sum.inl 2 => none
-    | Sum.inl 3 => some ⟨u 3, huC 3⟩
-    | Sum.inl 4 => some ⟨u 5, huC 5⟩
-    | Sum.inr d => some ⟨tail d.1, (Finset.mem_filter.mp d.2).2.1⟩
-  let head' : Sum (Fin 5) ↥B → Option ↥Cᶜ := fun e => match e with
-    | Sum.inl 0 => some ⟨u 0, huC 0⟩
-    | Sum.inl 1 => some ⟨u 1, huC 1⟩
-    | Sum.inl 2 => some ⟨u 2, huC 2⟩
-    | Sum.inl 3 => some ⟨u 4, huC 4⟩
-    | Sum.inl 4 => some ⟨u 6, huC 6⟩
-    | Sum.inr d => some ⟨head d.1, (Finset.mem_filter.mp d.2).2.2⟩
-  have hcardV' : Fintype.card (Option ↥Cᶜ) < Fintype.card V := by
-    rw [Fintype.card_option, Fintype.card_coe]; have := Finset.card_add_card_compl C; omega
-  have hbr' : Bridgeless tail' head' := by
-    rw [bridgeless_iff_no_cut1] at hbr ⊢
-    have hno_none : ∀ U : Finset (Option ↥Cᶜ), (none : Option ↥Cᶜ) ∉ U → (cutEdges tail' head' U).card ≠ 1 := by
-      intro U hnoneU hU1
-      let A : Finset V := Cᶜ.filter (fun z => ∃ h : z ∈ Cᶜ, (some ⟨z, h⟩ : Option ↥Cᶜ) ∈ U)
-      have hAC : A ⊆ Cᶜ := Finset.filter_subset _ _
-      have hmemA : ∀ x : ↥Cᶜ, (some x : Option ↥Cᶜ) ∈ U ↔ x.1 ∈ A := by
-        intro x; simp only [A, Finset.mem_filter]
-        exact ⟨fun h => ⟨x.2, x.2, h⟩, fun ⟨_, _, h⟩ => h⟩
-      let m : ℕ := ∑ d : ↥B, if (tail d.1 ∈ A ∧ head d.1 ∉ A) ∨ (head d.1 ∈ A ∧ tail d.1 ∉ A) then 1 else 0
-      have hcut_eq' : (cutEdges tail' head' U).card =
-          (if u 0 ∈ A then 1 else 0) + (if u 1 ∈ A then 1 else 0) + (if u 2 ∈ A then 1 else 0) +
-          (if (u 3 ∈ A ∧ u 4 ∉ A) ∨ (u 4 ∈ A ∧ u 3 ∉ A) then 1 else 0) +
-          (if (u 5 ∈ A ∧ u 6 ∉ A) ∨ (u 6 ∈ A ∧ u 5 ∉ A) then 1 else 0) + m := by
-        simp only [cutEdges, Finset.card_filter, Fintype.sum_sum_type, Fin.sum_univ_five,
-          tail', head', hmemA, hnoneU, not_false_eq_true, false_and, and_true, false_or, m]
-      have hcutA := card_cutEdges_sub_compl hpe_inj hcut_eq (fun i => (hpe_spec i).2) hAC
-      rw [Fin.sum_univ_seven] at hcutA
-      change (cutEdges tail head A).card = m + _ at hcutA
-      have hAc_ge7 : 7 ≤ Aᶜ.card := by
-        have hsub : C ⊆ Aᶜ := fun x hx => Finset.mem_compl.mpr (fun hA => (Finset.mem_compl.mp (hAC hA)) hx)
-        have := Finset.card_le_card hsub; omega
-      have hpair_sum : ∀ (a b : V), (if a ∈ A then (1 : ℕ) else 0) + (if b ∈ A then 1 else 0) =
-          (if (a ∈ A ∧ b ∉ A) ∨ (b ∈ A ∧ a ∉ A) then 1 else 0) + 2 * (if a ∈ A ∧ b ∈ A then 1 else 0) := by
-        intro a b; by_cases ha : a ∈ A <;> by_cases hb : b ∈ A <;> simp [ha, hb]
-      have hp34 := hpair_sum (u 3) (u 4)
-      have hp56 := hpair_sum (u 5) (u 6)
-      by_cases h34 : u 3 ∈ A ∧ u 4 ∈ A
-      · by_cases h56 : u 5 ∈ A ∧ u 6 ∈ A
-        · have ⟨hS'2, hS'c2, hcutS'⟩ :=
-            card_cutEdges_arc7 hv.1 hce_inj hinner_eq hce_spec hpe_inj hcut_eq hpe_spec hAC h34 h56
-          change (cutEdges tail head (A ∪ {v 3, v 4, v 5, v 6})).card =
-            2 + m + (if u 0 ∈ A then 1 else 0) + (if u 1 ∈ A then 1 else 0) + (if u 2 ∈ A then 1 else 0) at hcutS'
-          simp [h34.1, h34.2, h56.1, h56.2] at hcut_eq'
-          exact hno3 (A ∪ {v 3, v 4, v 5, v 6}) hS'2 hS'c2 (by omega)
-        · -- `p = 1`: `u 3, u 4 ∈ A`, not both `u 5, u 6` in `A`.
-          have hA2 : 2 ≤ A.card := by
-            have hsub : ({u 3, u 4} : Finset V) ⊆ A :=
-              Finset.insert_subset_iff.mpr ⟨h34.1, Finset.singleton_subset_iff.mpr h34.2⟩
-            have := Finset.card_le_card hsub; rw [Finset.card_pair hu34] at this; exact this
-          exact hno3 A hA2 (by omega) (by simp [h34, h56] at hcut_eq' hcutA hp34 hp56 ⊢; omega)
-      · by_cases h56 : u 5 ∈ A ∧ u 6 ∈ A
-        · -- `p = 1`: `u 5, u 6 ∈ A`, not both `u 3, u 4` in `A`.
-          have hA2 : 2 ≤ A.card := by
-            have hsub : ({u 5, u 6} : Finset V) ⊆ A :=
-              Finset.insert_subset_iff.mpr ⟨h56.1, Finset.singleton_subset_iff.mpr h56.2⟩
-            have := Finset.card_le_card hsub; rw [Finset.card_pair hu56] at this; exact this
-          exact hno3 A hA2 (by omega) (by simp [h34, h56] at hcut_eq' hcutA hp34 hp56 ⊢; omega)
-        · -- `p = 0`: `(cutEdges_G A).card = 1`!
-          exact hbr A (by simp [h34, h56] at hcut_eq' hcutA hp34 hp56 ⊢; omega)
-    intro U hU1
-    by_cases hn : (none : Option ↥Cᶜ) ∈ U
-    · exact hno_none Uᶜ (by simp [hn]) (by rw [cutEdges_compl]; exact hU1)
-    · exact hno_none U hn hU1
-  have hdeg' : ∀ x : Option ↥Cᶜ, deg tail' head' x ≤ 3 := by
-    intro x
-    have hsum_deg : deg tail' head' x =
-        ∑ e : Sum (Fin 5) ↥B, ((if head' e = x then (1 : ℕ) else 0) + (if tail' e = x then 1 else 0)) := by
-      unfold deg; simp only [Finset.card_filter, Finset.sum_add_distrib]
-    rw [hsum_deg, Fintype.sum_sum_type, Fin.sum_univ_five]
-    cases x with
-    | none =>
-      have hB0 : (∑ d : ↥B, ((if head' (Sum.inr d) = none then (1 : ℕ) else 0) +
-          (if tail' (Sum.inr d) = none then 1 else 0))) = 0 := by simp [tail', head']
-      simp [tail', head', hB0]
-    | some z =>
-      have hd := deg_in_compl hpe_inj hcut_eq (fun i => (hpe_spec i).2) z.2
-      rw [Fin.sum_univ_seven, hreg z.1] at hd
-      have hite_eq : ∀ {a : V} (ha : a ∈ Cᶜ),
-          (if (some ⟨a, ha⟩ : Option ↥Cᶜ) = some z then (1 : ℕ) else 0) = if a = z.1 then 1 else 0 := by
-        intro a ha; by_cases h : a = z.1 <;> simp [Option.some.injEq, Subtype.ext_iff, h]
-      have hnone_z : (if (none : Option ↥Cᶜ) = some z then (1 : ℕ) else 0) = 0 := by
-        rw [if_neg (fun h => by cases h)]
-      have hB_same : (∑ d : ↥B, ((if head' (Sum.inr d) = some z then (1 : ℕ) else 0) +
-          (if tail' (Sum.inr d) = some z then 1 else 0))) =
-          ∑ d : ↥(innerEdges tail head (Finset.univ.image v)ᶜ), ((if head d.1 = z.1 then (1 : ℕ) else 0) +
-          (if tail d.1 = z.1 then 1 else 0)) :=
-        Finset.sum_congr rfl (fun d _ => by dsimp only [tail', head']; rw [hite_eq, hite_eq])
-      rw [hB_same]
-      dsimp only [tail', head']
-      rw [hite_eq, hite_eq, hite_eq, hite_eq, hite_eq, hite_eq, hite_eq, hnone_z]
+      rw [hsum0, mul_zero]
+    have hRHS0 : certRHS m D (baseInd r) = 0 := by
+      unfold certRHS
+      have hsum0 : (∑ a : Fin m → Units (ZMod 5), baseInd r (fun i => (a i : ZMod 5))) = 0 :=
+        Finset.sum_eq_zero fun a _ => baseInd_singleton r hsing _ (fun i => (a i).ne_zero)
+      rw [hsum0, mul_zero]
+    rw [hLHS0, hRHS0]
+  · let L := (List.finRange m).map (fun i => (r i).val)
+    have hL_mem : L ∈ allCanonParts m :=
+      mem_allCanonParts m (fun i => (r i).val)
+        (fun i => canonMap_le sh i)
+        (fun i h => congrArg Fin.val (canonMap_idem sh i))
+    have hcov := hcover L hL_mem
+    have hns : isNoSingList L = true := by
+      unfold isNoSingList
+      rw [List.all_eq_true]
+      intro v hv
+      obtain ⟨j, _, rfl⟩ := List.mem_map.mp hv
+      have hcnt : L.count (r j).val = (Finset.univ.filter (fun i : Fin m => r i = r j)).card := by
+        dsimp only [L]
+        rw [List.count_eq_length_filter, List.filter_map, List.length_map]
+        have hfil : (List.finRange m).filter ((fun x => x == (r j).val) ∘ fun i => (r i).val) =
+            (List.finRange m).filter (fun i : Fin m => decide (r i = r j)) := by
+          refine List.filter_congr fun i _ => ?_
+          simp only [Function.comp_def, Fin.ext_iff]
+          by_cases h : (r i).val = (r j).val <;> simp [h]
+        rw [hfil]
+        have hnodup : ((List.finRange m).filter (fun i : Fin m => decide (r i = r j))).Nodup :=
+          (List.nodup_finRange m).filter _
+        rw [← List.toFinset_card_of_nodup hnodup]
+        congr 1; ext i; simp
+      have hpos : 0 < (Finset.univ.filter (fun i : Fin m => r i = r j)).card :=
+        Finset.card_pos.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩
+      have hne1 : (Finset.univ.filter (fun i : Fin m => r i = r j)).card ≠ 1 :=
+        fun h1 => hsing ⟨r j, h1⟩
+      rw [decide_eq_true_eq]
       omega
-  obtain ⟨f₀, hf₀⟩ := hmin (Option ↥Cᶜ) (Sum (Fin 5) ↥B) tail' head' (Or.inl hcardV') hbr' hdeg'
-  have hc0 : -f₀ (Sum.inl 0) ≠ 0 := neg_ne_zero.mpr (hf₀.1 (Sum.inl 0))
-  have hf1 := isNZFlow5_smul hf₀ (zmod5Inv_ne_zero hc0)
-  rw [isNZFlow5_iff_incSign] at hf1
-  let f' : Sum (Fin 5) ↥B → ZMod 5 := fun e => zmod5Inv (-f₀ (Sum.inl 0)) * f₀ e
-  let x : Fin 7 → ZMod 5 :=
-    ![-f' (Sum.inl 0), -f' (Sum.inl 1), -f' (Sum.inl 2),
-      f' (Sum.inl 3), -f' (Sum.inl 3), f' (Sum.inl 4), -f' (Sum.inl 4)]
-  have hx0 : x 0 = 1 := by
-    dsimp only [x, f']
-    have hneg : -(zmod5Inv (-f₀ (Sum.inl 0)) * f₀ (Sum.inl 0)) = zmod5Inv (-f₀ (Sum.inl 0)) * (-f₀ (Sum.inl 0)) := by ring
-    rw [Matrix.cons_val_zero, hneg, zmod5Inv_mul hc0]
-  have hx_nz : ∀ i : Fin 7, x i ≠ 0 := by
-    intro i; fin_cases i
-    · exact neg_ne_zero.mpr (hf1.1 (Sum.inl 0))
-    · exact neg_ne_zero.mpr (hf1.1 (Sum.inl 1))
-    · exact neg_ne_zero.mpr (hf1.1 (Sum.inl 2))
-    · exact hf1.1 (Sum.inl 3)
-    · exact neg_ne_zero.mpr (hf1.1 (Sum.inl 3))
-    · exact hf1.1 (Sum.inl 4)
-    · exact neg_ne_zero.mpr (hf1.1 (Sum.inl 4))
-  have h012 : x 0 + x 1 + x 2 = 0 := by
-    have hnone := hf1.2 none
-    rw [Fintype.sum_sum_type, Fin.sum_univ_five] at hnone
-    have hB0 : (∑ d : ↥B, incSign tail' head' none (Sum.inr d) * f' (Sum.inr d)) = 0 :=
-      Finset.sum_eq_zero (fun d _ => by simp [incSign, tail', head'])
-    rw [show (∑ d : ↥B, incSign tail' head' none (Sum.inr d) * (zmod5Inv (-f₀ (Sum.inl 0)) * f₀ (Sum.inr d))) = 0 from hB0,
-      add_zero] at hnone
-    simp only [incSign, tail', head', reduceCtorEq, ite_false, ite_true, zero_sub, sub_zero] at hnone
-    change -(zmod5Inv (-f₀ (Sum.inl 0)) * f₀ (Sum.inl 0)) + -(zmod5Inv (-f₀ (Sum.inl 0)) * f₀ (Sum.inl 1)) +
-      -(zmod5Inv (-f₀ (Sum.inl 0)) * f₀ (Sum.inl 2)) = 0
-    linear_combination hnone
-  have h34 : x 3 + x 4 = 0 := by simp [x]
-  have h56 : x 5 + x 6 = 0 := by simp [x]
-  have hfH : IsPortFlow (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) u x (fun d => f' (Sum.inr d)) := by
-    refine ⟨fun d => hf1.1 (Sum.inr d), fun z => ?_⟩
-    by_cases hz : z ∈ Cᶜ
-    · have hbal := hf1.2 (some ⟨z, hz⟩)
-      rw [Fintype.sum_sum_type, Fin.sum_univ_five] at hbal
-      have h1 : (∑ d : ↥B, incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d * f' (Sum.inr d)) =
-          ∑ d : ↥B, incSign tail' head' (some ⟨z, hz⟩) (Sum.inr d) * (zmod5Inv (-f₀ (Sum.inl 0)) * f₀ (Sum.inr d)) :=
-        Finset.sum_congr rfl (fun d _ => by simp [incSign, tail', head', Option.some.injEq, Subtype.mk.injEq, f'])
-      have hne_n : (none : Option ↥Cᶜ) ≠ some ⟨z, hz⟩ := fun h => by cases h
-      have h2 : (∑ i ∈ Finset.univ.filter (fun i : Fin 7 => u i = z), x i) =
-          -(incSign tail' head' (some ⟨z, hz⟩) (Sum.inl 0) * f' (Sum.inl 0) +
-            incSign tail' head' (some ⟨z, hz⟩) (Sum.inl 1) * f' (Sum.inl 1) +
-            incSign tail' head' (some ⟨z, hz⟩) (Sum.inl 2) * f' (Sum.inl 2) +
-            incSign tail' head' (some ⟨z, hz⟩) (Sum.inl 3) * f' (Sum.inl 3) +
-            incSign tail' head' (some ⟨z, hz⟩) (Sum.inl 4) * f' (Sum.inl 4)) := by
-        rw [Finset.sum_filter, Fin.sum_univ_seven]
-        have hs : ∀ (a : V) (ha : a ∈ Cᶜ) (c : ZMod 5),
-            (if a = z then -c else 0) =
-            -((if (some ⟨a, ha⟩ : Option ↥Cᶜ) = some ⟨z, hz⟩ then (1 : ZMod 5) else 0) -
-              (if (none : Option ↥Cᶜ) = some ⟨z, hz⟩ then 1 else 0)) * c := by
-          intro a ha c
-          simp only [Option.some.injEq, Subtype.mk.injEq, hne_n, ite_false, sub_zero]
-          by_cases h : a = z <;> simp [h]
-        have hp : ∀ (a b : V) (ha : a ∈ Cᶜ) (hb : b ∈ Cᶜ) (c : ZMod 5),
-            (if a = z then c else 0) + (if b = z then -c else 0) =
-            -((if (some ⟨b, hb⟩ : Option ↥Cᶜ) = some ⟨z, hz⟩ then (1 : ZMod 5) else 0) -
-              (if (some ⟨a, ha⟩ : Option ↥Cᶜ) = some ⟨z, hz⟩ then 1 else 0)) * c := by
-          intro a b ha hb c
-          simp only [Option.some.injEq, Subtype.mk.injEq]
-          by_cases h1 : a = z <;> by_cases h2 : b = z <;> simp [h1, h2]
-        have ht0 := hs (u 0) (huC 0) (f' (Sum.inl 0))
-        have ht1 := hs (u 1) (huC 1) (f' (Sum.inl 1))
-        have ht2 := hs (u 2) (huC 2) (f' (Sum.inl 2))
-        have ht34 := hp (u 3) (u 4) (huC 3) (huC 4) (f' (Sum.inl 3))
-        have ht56 := hp (u 5) (u 6) (huC 5) (huC 6) (f' (Sum.inl 4))
-        have hxe0 : x 0 = -f' (Sum.inl 0) := rfl
-        have hxe1 : x 1 = -f' (Sum.inl 1) := rfl
-        have hxe2 : x 2 = -f' (Sum.inl 2) := rfl
-        have hxe3 : x 3 = f' (Sum.inl 3) := rfl
-        have hxe4 : x 4 = -f' (Sum.inl 3) := rfl
-        have hxe5 : x 5 = f' (Sum.inl 4) := rfl
-        have hxe6 : x 6 = -f' (Sum.inl 4) := rfl
-        rw [hxe0, hxe1, hxe2, hxe3, hxe4, hxe5, hxe6]
-        dsimp only [incSign, tail', head']
-        linear_combination ht0 + ht1 + ht2 + ht34 + ht56
-      rw [h1, h2]; dsimp only [f'] at h2 ⊢; linear_combination hbal
-    · have hlhs : (∑ d : ↥B, incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d * f' (Sum.inr d)) = 0 := by
-        refine Finset.sum_eq_zero (fun d _ => ?_)
-        have ht : tail d.1 ≠ z := fun h => hz (h ▸ (Finset.mem_filter.mp d.2).2.1)
-        have hh : head d.1 ≠ z := fun h => hz (h ▸ (Finset.mem_filter.mp d.2).2.2)
-        have h0 : incSign (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) z d = 0 :=
-          incSign_eq_zero_of_ne ht hh
-        rw [h0, zero_mul]
-      have hrhs : (∑ i ∈ Finset.univ.filter (fun i : Fin 7 => u i = z), x i) = 0 :=
-        Finset.sum_eq_zero (fun i hi => (hz ((Finset.mem_filter.mp hi).2 ▸ huC i)).elim)
-      rw [hlhs, hrhs]
-  have hpos : 0 < flowCount (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) u x :=
-    (flowCount_pos_iff _ _ _ _).mpr ⟨fun d => f' (Sum.inr d), hfH⟩
-  have hno_ext : ∀ y : Fin 7 → ZMod 5, (∀ i, y i ≠ 0) →
-      (y 0 + y 1 + y 2 + y 3 + y 4 + y 5 + y 6 = 0) → IsExt7 y →
-      flowCount (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) u y = 0 := by
-    intro y hy_nz hy_sum hy_ext
-    by_contra hne0
-    have hy_pos : 0 < flowCount (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) u y :=
-      lt_of_le_of_ne (flowCount_nonneg _ _ _ _) (Ne.symm hne0)
-    obtain ⟨fY, hfY⟩ := (flowCount_pos_iff _ _ _ _).mp hy_pos
-    obtain ⟨r, hr⟩ := hy_ext
-    have hsum7 : (∑ i : Fin 7, y i) = 0 := by rw [Fin.sum_univ_seven]; linear_combination hy_sum
-    have hr' : ∀ j : Fin 7, (∑ i ∈ Finset.univ.filter (fun i : Fin 7 => i.val < j.val), y i) ≠ r := by
+    unfold coveredByReps at hcov
+    rw [hns, Bool.not_true, Bool.false_or] at hcov
+    rw [List.any_eq_true] at hcov
+    obtain ⟨rev, _, hcov2⟩ := hcov
+    rw [List.any_eq_true] at hcov2
+    obtain ⟨sval, hsval_mem, hcont⟩ := hcov2
+    have hsval_lt : sval < m := List.mem_range.mp hsval_mem
+    let shift : Fin m := ⟨sval, hsval_lt⟩
+    let r' : Fin m → Fin m := canonMap (r ∘ dihedralEquiv m hm rev shift)
+    have hr'_eq : toCanonList m (permList m rev shift.val L) = (List.finRange m).map (fun i => (r' i).val) :=
+      toCanonList_permList_eq m hm r rev shift
+    have hrep_mem : (List.finRange m).map (fun i => (r' i).val) ∈ reps := by
+      rw [← hr'_eq]
+      exact List.contains_iff_mem.mp hcont
+    have hok := List.all_eq_true.mp hreps_ok _ hrep_mem
+    rw [beq_iff_eq] at hok
+    have hbase_eq : baseInd (r ∘ dihedralEquiv m hm rev shift) = baseInd r' := by
+      funext a
+      unfold baseInd
+      have hiff' := baseInd_eq_of_iff (r ∘ dihedralEquiv m hm rev shift) r'
+        (fun i j => (canonMap_iff _ i j).symm) a
+      have hiff2 := baseInd_eq_of_iff (r ∘ dihedralEquiv m hm rev shift)
+        (r ∘ dihedralEquiv m hm rev shift) (fun _ _ => Iff.rfl) a
+      simp only [hiff2.symm.trans hiff']
+    rw [← certLHS_baseInd_dihedral m hm cert r rev shift,
+      ← certRHS_baseInd_dihedral m hm D r rev shift, hbase_eq]
+    rw [← fastCertLHS_eq_certLHS m hm cert r']
+    unfold certRHS
+    rw [sum_base_eq_prod_Z r', ← fastProdZ_eq_prod_Z r']
+    exact hok
+
+-- General deletion-contraction theorem for `flowCount`
+
+private lemma certLHS_eq_certRHS_flowCount
+    (m : ℕ) (hm : 0 < m) (cert : List (List ℕ × ℤ)) (D : ℤ) (reps : List (List ℕ))
+    (hgood_nz : ∀ p ∈ cert, p.1.length = m ∧ ∀ x ∈ p.1, 0 < x ∧ x < 5)
+    (hreps_ok : reps.all (fun L => 4 * fastCertLHS m cert L == D * fastProdZ m L) = true)
+    (hcover : ∀ L ∈ allCanonParts m, coveredByReps m reps L = true) :
+    ∀ (k : ℕ) {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
+      (t h : E → V) (sh : Fin m → V),
+      Fintype.card E = k →
+      certLHS m hm cert (flowCount t h sh) = certRHS m D (flowCount t h sh) := by
+  intro k
+  induction k with
+  | zero =>
+    intro V E _ _ _ t h sh hk
+    have hE : IsEmpty E := Fintype.card_eq_zero_iff.mp hk
+    have hfun : flowCount t h sh = baseInd (canonMap sh) :=
+      funext (flowCount_empty hE t h sh)
+    rw [hfun]
+    exact base_cert_identity m hm cert D reps hgood_nz hreps_ok hcover sh
+  | succ k ih =>
+    intro V E _ _ _ t h sh hk
+    classical
+    have hneE : Nonempty E := Fintype.card_pos_iff.mp (by omega)
+    obtain ⟨e₀⟩ := hneE
+    have hE'_card : Fintype.card {e : E // e ≠ e₀} = k := by
+      have := card_subtype_ne e₀
+      omega
+    by_cases hloop : t e₀ = h e₀
+    · have hfun : flowCount t h sh = fun a =>
+          4 * flowCount (fun e : {e : E // e ≠ e₀} => t e.1)
+            (fun e : {e : E // e ≠ e₀} => h e.1) sh a :=
+        funext fun a => flowCount_loop t h sh a e₀ hloop
+      rw [hfun, certLHS_mul, certRHS_mul, ih _ _ sh hE'_card]
+    · let V' := {v : V // v ≠ h e₀}
+      let φ : V → V' := fun v => if hv : v = h e₀ then ⟨t e₀, hloop⟩ else ⟨v, hv⟩
+      have hfun : flowCount t h sh = fun a =>
+          flowCount (fun e : {e : E // e ≠ e₀} => φ (t e.1))
+            (fun e : {e : E // e ≠ e₀} => φ (h e.1)) (fun i => φ (sh i)) a -
+          flowCount (fun e : {e : E // e ≠ e₀} => t e.1)
+            (fun e : {e : E // e ≠ e₀} => h e.1) sh a :=
+        funext fun a => flowCount_nonloop t h sh a e₀ hloop
+      rw [hfun, certLHS_sub, certRHS_sub, ih _ _ _ hE'_card, ih _ _ sh hE'_card]
+
+-- Good boundary tuples and dihedral/scaling invariance
+
+private def IsGoodTuple {m : ℕ} (a : Fin m → ZMod 5) : Prop :=
+  (∀ i, a i ≠ 0) ∧
+  ∃ x : ZMod 5, ∀ k : Fin m, (∑ i : Fin m, if i.val < k.val then a i else 0) ≠ x
+
+private lemma isGoodTuple_scale {m : ℕ} {a : Fin m → ZMod 5} (ha : IsGoodTuple a)
+    (c : Units (ZMod 5)) : IsGoodTuple (fun i => (c : ZMod 5) * a i) := by
+  refine ⟨fun i => mul_ne_zero c.ne_zero (ha.1 i), ?_⟩
+  obtain ⟨x, hx⟩ := ha.2
+  refine ⟨(c : ZMod 5) * x, fun k heq => hx k ?_⟩
+  have h1 : (∑ i : Fin m, if i.val < k.val then (c : ZMod 5) * a i else 0) =
+      (c : ZMod 5) * ∑ i : Fin m, if i.val < k.val then a i else 0 := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    split_ifs <;> ring
+  rw [h1] at heq
+  exact mul_left_cancel₀ c.ne_zero heq
+
+private lemma isGoodTuple_shift {m : ℕ} (hm : 0 < m) {a : Fin m → ZMod 5}
+    (ha : IsGoodTuple a) (hsum0 : ∑ i : Fin m, a i = 0) (s : Fin m) :
+    IsGoodTuple (fun i => a (dihedralFun m hm false s i)) := by
+  refine ⟨fun i => ha.1 _, ?_⟩
+  obtain ⟨x, hx⟩ := ha.2
+  let S : Fin m → ZMod 5 := fun j => ∑ i : Fin m, if i.val < j.val then a i else 0
+  refine ⟨x - S s, fun k heq => ?_⟩
+  let ks : Fin m := ⟨(k.val + s.val) % m, Nat.mod_lt _ hm⟩
+  have hpart : (∑ i : Fin m, if i.val < k.val then a (dihedralFun m hm false s i) else 0) =
+      S ks - S s := by
+    have hbij : (∑ i : Fin m, if i.val < k.val then a (dihedralFun m hm false s i) else 0) =
+        ∑ j : Fin m, if ((dihedralEquiv m hm false s).symm j).val < k.val then a j else 0 := by
+      let e := dihedralEquiv m hm false s
+      refine (Fintype.sum_equiv e _ _ fun i => ?_)
+      have he : e i = dihedralFun m hm false s i := dihedralEquiv_apply m hm false s i
+      have hsym : e.symm (e i) = i := e.symm_apply_apply i
+      rw [he] at hsym
+      rw [he, hsym]
+    rw [hbij]
+    have hpred : ∀ j : Fin m,
+        ((dihedralEquiv m hm false s).symm j).val < k.val ↔
+        if k.val + s.val < m then (s.val ≤ j.val ∧ j.val < k.val + s.val)
+        else (s.val ≤ j.val ∨ j.val < k.val + s.val - m) := by
       intro j
-      have hpeq : (∑ i ∈ Finset.univ.filter (fun i : Fin 7 => i.val < j.val), y i) = psum7 y j := by
-        fin_cases j
-        · simp [psum7]
-        · have hf : Finset.univ.filter (fun i : Fin 7 => i.val < 1) = {0} := by decide
-          rw [hf, Finset.sum_singleton]; rfl
-        · have hf : Finset.univ.filter (fun i : Fin 7 => i.val < 2) = {0, 1} := by decide
-          rw [hf, Finset.sum_pair (by decide)]; rfl
-        · have hf : Finset.univ.filter (fun i : Fin 7 => i.val < 3) = {0, 1, 2} := by decide
-          rw [hf, Finset.sum_insert (by decide), Finset.sum_pair (by decide)]; simp [psum7, add_assoc]
-        · have hf : Finset.univ.filter (fun i : Fin 7 => i.val < 4) = {0, 1, 2, 3} := by decide
-          rw [hf, Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-          simp [psum7, add_assoc]
-        · have hf : Finset.univ.filter (fun i : Fin 7 => i.val < 5) = {0, 1, 2, 3, 4} := by decide
-          rw [hf, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
-            Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-          simp [psum7, add_assoc]
-        · have hf : Finset.univ.filter (fun i : Fin 7 => i.val < 6) = {0, 1, 2, 3, 4, 5} := by decide
-          rw [hf, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
-            Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-          simp [psum7, add_assoc]
-      rw [hpeq]; exact hr j
-    exact hno (extend_portFlow_to_cycle hloop (by decide) v hv.1 ce pe u hce_inj hinner_eq hce_spec
-      hpe_inj hcut_eq hpe_spec y hy_nz hsum7 r hr' fY hfY)
-  have hzero := flowCount_7_no_223_nonext (fun e : ↥B => tail e.1) (fun e : ↥B => head e.1) u
-    hno_ext x hx0 hx_nz h012 h34 h56
+      have hj := j.isLt
+      have hk := k.isLt
+      have hs := s.isLt
+      have hsymm : ((dihedralEquiv m hm false s).symm j).val = (j.val + (m - s.val) % m) % m := rfl
+      rw [hsymm]
+      by_cases hs0 : s.val = 0
+      · simp [hs0, Nat.mod_eq_of_lt hj, hk]
+      · have hms : (m - s.val) % m = m - s.val := Nat.mod_eq_of_lt (by omega)
+        rw [hms]
+        by_cases hjs : s.val ≤ j.val
+        · have hmod : (j.val + (m - s.val)) % m = j.val - s.val := by
+            have h1 : j.val + (m - s.val) = (j.val - s.val) + m := by omega
+            rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          rw [hmod]
+          split_ifs <;> omega
+        · have hmod : (j.val + (m - s.val)) % m = j.val + m - s.val := by
+            rw [Nat.mod_eq_of_lt (by omega)]; omega
+          rw [hmod]
+          split_ifs <;> omega
+    by_cases hlt : k.val + s.val < m
+    · have hks : ks.val = k.val + s.val := Nat.mod_eq_of_lt hlt
+      have hsub : S ks - S s = ∑ j : Fin m, if s.val ≤ j.val ∧ j.val < k.val + s.val then a j else 0 := by
+        dsimp only [S]
+        rw [← Finset.sum_sub_distrib]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [hks]
+        by_cases h1 : j.val < s.val <;> by_cases h2 : j.val < k.val + s.val
+        · simp [h1, h2, show ¬ s.val ≤ j.val by omega]
+        · omega
+        · simp [h1, h2, show s.val ≤ j.val by omega]
+        · simp [h1, h2]
+      rw [hsub]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      simp [hpred j, hlt]
+    · have hks : ks.val = k.val + s.val - m := by
+        dsimp only [ks]
+        rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+      have hsub : S ks - S s =
+          (∑ j : Fin m, if s.val ≤ j.val ∨ j.val < k.val + s.val - m then a j else 0) -
+          ∑ j : Fin m, a j := by
+        dsimp only [S]
+        rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [hks]
+        have hj := j.isLt
+        have hk := k.isLt
+        have hs := s.isLt
+        by_cases h1 : j.val < k.val + s.val - m <;> by_cases h2 : j.val < s.val
+        · simp [h1, h2]
+        · omega
+        · have hnot : ¬ (s.val ≤ j.val ∨ j.val < k.val + s.val - m) := by omega
+          rw [if_neg h1, if_pos h2, if_neg hnot]
+        · simp [h1, h2, show s.val ≤ j.val by omega]
+      rw [hsum0, sub_zero] at hsub
+      rw [hsub]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      simp [hpred j, hlt]
+  rw [hpart] at heq
+  exact hx ks (sub_left_inj.mp heq)
+
+private lemma isGoodTuple_rev {m : ℕ} (hm : 0 < m) {a : Fin m → ZMod 5}
+    (ha : IsGoodTuple a) (hsum0 : ∑ i : Fin m, a i = 0) :
+    IsGoodTuple (fun i => a (dihedralFun m hm true ⟨0, hm⟩ i)) := by
+  refine ⟨fun i => ha.1 _, ?_⟩
+  obtain ⟨x, hx⟩ := ha.2
+  refine ⟨-x, fun k heq => ?_⟩
+  let S : Fin m → ZMod 5 := fun j => ∑ i : Fin m, if i.val < j.val then a i else 0
+  by_cases hk0 : k.val = 0
+  · have h0 : (∑ i : Fin m, if i.val < k.val then a (dihedralFun m hm true ⟨0, hm⟩ i) else 0) = 0 := by
+      refine Finset.sum_eq_zero fun i _ => ?_; simp [hk0]
+    rw [h0] at heq
+    have hx0 : S ⟨0, hm⟩ = x := by
+      have : S ⟨0, hm⟩ = 0 := Finset.sum_eq_zero fun i _ => by simp
+      rw [this]; linear_combination -heq
+    exact hx ⟨0, hm⟩ hx0
+  · let mk : Fin m := ⟨m - k.val, by have := k.isLt; omega⟩
+    have hbij : (∑ i : Fin m, if i.val < k.val then a (dihedralFun m hm true ⟨0, hm⟩ i) else 0) =
+        ∑ j : Fin m, if m - k.val ≤ j.val then a j else 0 := by
+      let e := dihedralEquiv m hm true ⟨0, hm⟩
+      refine Fintype.sum_equiv e _ _ fun i => ?_
+      have hi := i.isLt
+      have hk := k.isLt
+      have heval : (e i).val = m - 1 - i.val := by
+        simp only [e, dihedralEquiv_apply, dihedralFun, if_true, zero_add]
+        exact Nat.mod_eq_of_lt (by omega)
+      have hiff : i.val < k.val ↔ m - k.val ≤ (e i).val := by rw [heval]; omega
+      simp [e, dihedralEquiv_apply, hiff]
+    rw [hbij] at heq
+    have hcomp : (∑ j : Fin m, if m - k.val ≤ j.val then a j else 0) + S mk = ∑ j : Fin m, a j := by
+      dsimp only [S, mk]
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      by_cases h : m - k.val ≤ j.val
+      · simp [h, show ¬ j.val < m - k.val by omega]
+      · simp [h, show j.val < m - k.val by omega]
+    rw [hsum0] at hcomp
+    have hS : S mk = x := by linear_combination hcomp - heq
+    exact hx mk hS
+
+private lemma isGoodTuple_dihedral_scale {m : ℕ} (hm : 0 < m) {a : Fin m → ZMod 5}
+    (ha : IsGoodTuple a) (hsum0 : ∑ i : Fin m, a i = 0)
+    (rev : Bool) (shift : Fin m) (c : Units (ZMod 5)) :
+    IsGoodTuple (fun i => (c : ZMod 5) * a (dihedralFun m hm rev shift i)) := by
+  apply isGoodTuple_scale _ c
+  cases rev
+  · exact isGoodTuple_shift hm ha hsum0 shift
+  · have hrev := isGoodTuple_rev hm ha hsum0
+    have hsum_rev : (∑ i : Fin m, a (dihedralFun m hm true ⟨0, hm⟩ i)) = 0 := by
+      let e := dihedralEquiv m hm true ⟨0, hm⟩
+      have := Fintype.sum_equiv e (fun i => a (e i)) a (fun _ => rfl)
+      simpa [e, dihedralEquiv_apply] using this.trans hsum0
+    have hsh := isGoodTuple_shift hm hrev hsum_rev ⟨(m - shift.val) % m, Nat.mod_lt _ hm⟩
+    have hcomp : ∀ i : Fin m,
+        dihedralFun m hm true ⟨0, hm⟩ (dihedralFun m hm false ⟨(m - shift.val) % m, Nat.mod_lt _ hm⟩ i) =
+        dihedralFun m hm true shift i := by
+      intro i
+      rw [dihedralFun_comp]
+      ext
+      simp only [dihedralFun, if_true, Bool.true_xor, Bool.not_false]
+      have hs := shift.isLt
+      have hi := i.isLt
+      by_cases hs0 : shift.val = 0
+      · simp [hs0]
+      · have hms : (m - shift.val) % m = m - shift.val := Nat.mod_eq_of_lt (by omega)
+        simp only [hms]
+        have h1 : 0 + (m - (m - shift.val)) = shift.val := by omega
+        rw [h1, Nat.mod_eq_of_lt hs]
+    simpa only [hcomp] using hsh
+
+private lemma isGoodTuple_of_isGoodTupleList (m : ℕ) (a : List ℕ)
+    (h : isGoodTupleList m a = true) :
+    (a.length = m ∧ ∀ x ∈ a, 0 < x ∧ x < 5) ∧
+    (∑ i : Fin m, ((a.getD i.val 0 : ℕ) : ZMod 5)) = 0 ∧
+    IsGoodTuple (fun i : Fin m => ((a.getD i.val 0 : ℕ) : ZMod 5)) := by
+  unfold isGoodTupleList at h
+  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.any_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨hlen, hbounds⟩, hsum5⟩, ⟨x, hx_mem, hx_all⟩⟩ := h
+  have hsum_fold : ∀ (L : List ℕ) (init : ℕ), L.foldl (· + ·) init = init + L.sum := by
+    intro L; induction L with
+    | nil => intro init; simp
+    | cons y ys ih => intro init; simp only [List.foldl_cons, List.sum_cons, ih]; omega
+  have hnz : ∀ i : Fin m, ((a.getD i.val 0 : ℕ) : ZMod 5) ≠ 0 := by
+    intro i h0
+    have hmem : a.getD i.val 0 ∈ a := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
+      exact List.getElem_mem (by omega)
+    obtain ⟨hpos, hlt5⟩ := hbounds _ hmem
+    have hmod := (zmod5_natCast_eq_zero_iff _).mp h0
+    omega
+  have hsum_eq : (∑ i : Fin m, a.getD i.val 0) = a.sum := by
+    rw [← sum_finRange_eq_sum_univ]
+    have hmap : (List.finRange m).map (fun i : Fin m => a.getD i.val 0) = a := by
+      apply List.ext_getElem
+      · simp [hlen]
+      · intro j hj1 hj2
+        simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj2]
+    rw [hmap]
+  have hsum0 : (∑ i : Fin m, ((a.getD i.val 0 : ℕ) : ZMod 5)) = 0 := by
+    rw [← Nat.cast_sum, hsum_eq, zmod5_natCast_eq_zero_iff]
+    rw [hsum_fold, zero_add] at hsum5
+    exact hsum5
+  refine ⟨⟨hlen, hbounds⟩, hsum0, hnz, (x : ZMod 5), fun k heq => ?_⟩
+  have hk := hx_all k.val (List.mem_range.mpr k.isLt)
+  rw [bne_iff_ne] at hk
+  have hpart : ((List.range k.val).foldl (fun acc i => acc + a.getD i 0) 0) =
+      ∑ i : Fin m, if i.val < k.val then a.getD i.val 0 else 0 := by
+    have hfold : ∀ (L : List ℕ) (init : ℕ),
+        L.foldl (fun acc i => acc + a.getD i 0) init = init + (L.map (fun i => a.getD i 0)).sum := by
+      intro L; induction L with
+      | nil => intro init; simp
+      | cons y ys ih => intro init; simp only [List.foldl_cons, List.map_cons, List.sum_cons, ih]; omega
+    rw [hfold, zero_add]
+    have hrange_k : List.range k.val = ((List.finRange m).filter (fun i : Fin m => decide (i.val < k.val))).map Fin.val := by
+      have h1 : ((List.finRange m).filter (fun i : Fin m => decide (i.val < k.val))).map Fin.val =
+          ((List.finRange m).map Fin.val).filter (fun n => decide (n < k.val)) := by
+        rw [List.filter_map]; rfl
+      rw [h1, ← list_range_eq_map_finRange]
+      have hsplit : List.range m = List.range k.val ++ (List.range (m - k.val)).map (· + k.val) := by
+        have := @List.range_add k.val (m - k.val)
+        rw [Nat.add_sub_of_le (Nat.le_of_lt k.isLt)] at this
+        simpa [add_comm] using this
+      rw [hsplit, List.filter_append]
+      have hf1 : (List.range k.val).filter (fun n => decide (n < k.val)) = List.range k.val :=
+        List.filter_eq_self.mpr fun n hn => decide_eq_true (List.mem_range.mp hn)
+      have hf2 : ((List.range (m - k.val)).map (· + k.val)).filter (fun n => decide (n < k.val)) = [] := by
+        rw [List.filter_eq_nil_iff]
+        intro n hn
+        obtain ⟨t, _, rfl⟩ := List.mem_map.mp hn
+        simp
+      rw [hf1, hf2, List.append_nil]
+    rw [hrange_k, List.map_map]
+    have hnodup : ((List.finRange m).filter (fun i : Fin m => decide (i.val < k.val))).Nodup :=
+      (List.nodup_finRange m).filter _
+    have hto : ((List.finRange m).filter (fun i : Fin m => decide (i.val < k.val))).toFinset =
+        Finset.univ.filter (fun i : Fin m => i.val < k.val) := by ext i; simp
+    rw [← Finset.sum_filter, ← hto]
+    exact (List.sum_toFinset _ hnodup).symm
+  rw [hpart] at hk
+  have hcast : ((∑ i : Fin m, if i.val < k.val then a.getD i.val 0 else 0 : ℕ) : ZMod 5) = (x : ZMod 5) := by
+    have : (∑ i : Fin m, if i.val < k.val then ((a.getD i.val 0 : ℕ) : ZMod 5) else 0) =
+        ((∑ i : Fin m, if i.val < k.val then a.getD i.val 0 else 0 : ℕ) : ZMod 5) := by
+      push_cast
+      refine Finset.sum_congr rfl fun i _ => by split_ifs <;> simp
+    exact this.symm.trans heq
+  have hx5 : x < 5 := List.mem_range.mp hx_mem
+  have hval := congrArg ZMod.val hcast
+  rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt hx5] at hval
+  exact hk hval
+
+-- Main theorem of Section 2: any boundary-flowable graph on m ∈ {5, 6, 7} spokes has a good boundary flow
+
+private lemma exists_good_boundaryFlow_of_cert
+    (m : ℕ) (hm : 0 < m) (cert : List (List ℕ × ℤ)) (D : ℤ) (hD : 0 < D) (reps : List (List ℕ))
+    (hgood : cert.all (fun p => isGoodTupleList m p.1) = true)
+    (hreps_ok : reps.all (fun L => 4 * fastCertLHS m cert L == D * fastProdZ m L) = true)
+    (hcover : ∀ L ∈ allCanonParts m, coveredByReps m reps L = true)
+    {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
+    (t h : E → V) (sh : Fin m → V)
+    (hex : ∃ (a : Fin m → Units (ZMod 5)) (g : E → ZMod 5),
+      IsBoundaryFlow t h sh (fun i => (a i : ZMod 5)) g) :
+    ∃ (a : Fin m → ZMod 5) (g : E → ZMod 5),
+      IsGoodTuple a ∧ IsBoundaryFlow t h sh a g := by
+  classical
+  have hgood_nz : ∀ p ∈ cert, p.1.length = m ∧ ∀ x ∈ p.1, 0 < x ∧ x < 5 := fun p hp =>
+    (isGoodTuple_of_isGoodTupleList m p.1 (List.all_eq_true.mp hgood p hp)).1
+  have hid := certLHS_eq_certRHS_flowCount m hm cert D reps hgood_nz hreps_ok hcover
+    (Fintype.card E) t h sh rfl
+  obtain ⟨a₀, g₀, hg₀⟩ := hex
+  have hpos_a0 : 0 < flowCount t h sh (fun i => (a₀ i : ZMod 5)) := by
+    unfold flowCount
+    have hcard : 0 < Nat.card {g : E → ZMod 5 // IsBoundaryFlow t h sh (fun i => (a₀ i : ZMod 5)) g} :=
+      Nat.card_pos_iff.mpr ⟨⟨⟨g₀, hg₀⟩⟩, inferInstance⟩
+    exact_mod_cast hcard
+  have hnonneg : ∀ a : Fin m → ZMod 5, 0 ≤ flowCount t h sh a := fun a => by
+    unfold flowCount; exact Nat.cast_nonneg _
+  have hRHS_pos : 0 < certRHS m D (flowCount t h sh) := by
+    unfold certRHS
+    apply mul_pos hD
+    exact Finset.sum_pos' (fun a _ => hnonneg _) ⟨a₀, Finset.mem_univ _, hpos_a0⟩
+  by_contra hnone
+  push Not at hnone
+  have hLHS0 : certLHS m hm cert (flowCount t h sh) = 0 := by
+    unfold certLHS
+    refine List.sum_eq_zero fun x hx => ?_
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨_, hsum0, hgt⟩ := isGoodTuple_of_isGoodTupleList m p.1 (List.all_eq_true.mp hgood p hp)
+    have hsum_zero : (∑ rev : Bool, ∑ shift : Fin m, ∑ c : Units (ZMod 5),
+        flowCount t h sh (fun i => (c : ZMod 5) * ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5))) = 0 := by
+      refine Finset.sum_eq_zero fun rev _ => Finset.sum_eq_zero fun shift _ =>
+        Finset.sum_eq_zero fun c _ => ?_
+      have hgt' := isGoodTuple_dihedral_scale hm hgt hsum0 rev shift c
+      unfold flowCount
+      have hemp : IsEmpty {g : E → ZMod 5 //
+          IsBoundaryFlow t h sh (fun i => (c : ZMod 5) * ((p.1.getD (dihedralFun m hm rev shift i).val 0 : ℕ) : ZMod 5)) g} :=
+        ⟨fun ⟨g, hg⟩ => hnone _ g hgt' hg⟩
+      rw [Nat.card_eq_zero.mpr (Or.inl hemp)]
+      rfl
+    rw [hsum_zero, mul_zero]
+  linarith
+
+private lemma exists_good_boundaryFlow
+    {m : ℕ} (hm : m = 5 ∨ m = 6 ∨ m = 7)
+    {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
+    (t h : E → V) (sh : Fin m → V)
+    (hex : ∃ (a : Fin m → Units (ZMod 5)) (g : E → ZMod 5),
+      IsBoundaryFlow t h sh (fun i => (a i : ZMod 5)) g) :
+    ∃ (a : Fin m → ZMod 5) (g : E → ZMod 5),
+      IsGoodTuple a ∧ IsBoundaryFlow t h sh a g := by
+  rcases hm with rfl | rfl | rfl
+  · exact exists_good_boundaryFlow_of_cert 5 (by omega) cert5 10 (by omega) reps5
+      cert5_good cert5_reps_ok (fun L hL => List.all_eq_true.mp reps5_cover L hL) t h sh hex
+  · exact exists_good_boundaryFlow_of_cert 6 (by omega) cert6 12 (by omega) reps6
+      cert6_good cert6_reps_ok (fun L hL => List.all_eq_true.mp reps6_cover L hL) t h sh hex
+  · exact exists_good_boundaryFlow_of_cert 7 (by omega) cert7 4 (by omega) reps7
+      cert7_good cert7_reps_ok reps7_cover t h sh hex
+
+
+-- Section 3: 2-vertex-connectivity, 3-edge-connectivity cut bound, and Fleischner-Mader splitting
+
+private def cutEdges {V E : Type} [Fintype E] [DecidableEq V]
+    (tail head : E → V) (X : Finset V) : Finset E :=
+  Finset.univ.filter (fun e => (tail e ∈ X ∧ head e ∉ X) ∨ (tail e ∉ X ∧ head e ∈ X))
+
+private lemma reflTransGen_adjWithout_symm {V E : Type} (tail head : E → V) (e₀ : E)
+    {a b : V} (h : Relation.ReflTransGen (AdjWithout tail head e₀) a b) :
+    Relation.ReflTransGen (AdjWithout tail head e₀) b a := by
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => exact Relation.ReflTransGen.refl
+  | @head u w huw _ ih =>
+      rcases huw with ⟨e', hne', hdir⟩
+      exact ih.tail ⟨e', hne', hdir.symm⟩
+
+private lemma bridgeless_delete_loops {V E : Type} (tail head : E → V)
+    (hbr : Bridgeless tail head) (P : E → Prop) (hP : ∀ e, ¬ P e → tail e = head e) :
+    Bridgeless (fun e : {e : E // P e} => tail e.1) (fun e : {e : E // P e} => head e.1) := by
+  intro ⟨e, he⟩
+  refine reflTransGen_map_drop (R := AdjWithout tail head e)
+    (S := AdjWithout (fun x : {x : E // P x} => tail x.1) (fun x : {x : E // P x} => head x.1) ⟨e, he⟩)
+    id ?_ (hbr e)
+  intro x y ⟨e', hne', hdir⟩
+  by_cases hp : P e'
+  · right
+    exact ⟨⟨e', hp⟩, fun h => hne' (congrArg Subtype.val h), hdir⟩
+  · left
+    have hloop := hP e' hp
+    rcases hdir with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact hloop
+    · exact hloop.symm
+
+-- 2-vertex-connectivity: gluing across a separation `A ∪ B = univ`, `|A ∩ B| ≤ 1`
+
+private lemma glue_vertex_separation {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
+    (tail head : E → V) (hloop : ∀ e, tail e ≠ head e) (hbr : Bridgeless tail head)
+    (A B : Finset V) (_hAB : A ∪ B = Finset.univ) (hinter : (A ∩ B).card ≤ 1)
+    (hsplit : ∀ e : E, (tail e ∈ A ∧ head e ∈ A) ∨ (tail e ∈ B ∧ head e ∈ B)) :
+    let VA := {v : V // v ∈ A}
+    let VB := {v : V // v ∈ B}
+    let EA := {e : E // tail e ∈ A ∧ head e ∈ A}
+    let EB := {e : E // ¬ (tail e ∈ A ∧ head e ∈ A)}
+    have hEB_inB : ∀ e : EB, tail e.1 ∈ B ∧ head e.1 ∈ B := fun e => (hsplit e.1).resolve_left e.2
+    let tA : EA → VA := fun e => ⟨tail e.1, e.2.1⟩
+    let hA : EA → VA := fun e => ⟨head e.1, e.2.2⟩
+    let tB : EB → VB := fun e => ⟨tail e.1, (hEB_inB e).1⟩
+    let hB : EB → VB := fun e => ⟨head e.1, (hEB_inB e).2⟩
+    Bridgeless tA hA ∧ Bridgeless tB hB ∧
+    ((∃ gA, IsNZMod5Flow tA hA gA) → (∃ gB, IsNZMod5Flow tB hB gB) →
+      ∃ g, IsNZMod5Flow tail head g) := by
+  classical
+  dsimp only
+  let VA := {v : V // v ∈ A}
+  let VB := {v : V // v ∈ B}
+  let EA := {e : E // tail e ∈ A ∧ head e ∈ A}
+  let EB := {e : E // ¬ (tail e ∈ A ∧ head e ∈ A)}
+  have hEB_inB : ∀ e : EB, tail e.1 ∈ B ∧ head e.1 ∈ B := fun e => (hsplit e.1).resolve_left e.2
+  have hEA_notB : ∀ e : EA, ¬ (tail e.1 ∈ B ∧ head e.1 ∈ B) := by
+    intro e ⟨htB, hhB⟩
+    have htI : tail e.1 ∈ A ∩ B := Finset.mem_inter.mpr ⟨e.2.1, htB⟩
+    have hhI : head e.1 ∈ A ∩ B := Finset.mem_inter.mpr ⟨e.2.2, hhB⟩
+    have hsub : ({tail e.1, head e.1} : Finset V) ⊆ A ∩ B := by
+      intro x hx
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      rcases hx with rfl | rfl <;> assumption
+    have hcard2 : ({tail e.1, head e.1} : Finset V).card = 2 := Finset.card_pair (hloop e.1)
+    have hle := Finset.card_le_card hsub
+    omega
+  let tA : EA → VA := fun e => ⟨tail e.1, e.2.1⟩
+  let hA : EA → VA := fun e => ⟨head e.1, e.2.2⟩
+  let tB : EB → VB := fun e => ⟨tail e.1, (hEB_inB e).1⟩
+  let hB : EB → VB := fun e => ⟨head e.1, (hEB_inB e).2⟩
+  have hbrA : Bridgeless tA hA := by
+    intro ⟨e, heA⟩
+    by_cases hI : (A ∩ B).Nonempty
+    · obtain ⟨vstar, hvstar⟩ := hI
+      have hvstar_uniq : ∀ x ∈ A ∩ B, x = vstar := by
+        intro x hx
+        by_contra hne
+        have hsub : ({x, vstar} : Finset V) ⊆ A ∩ B := by
+          intro y hy; simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+          rcases hy with rfl | rfl <;> assumption
+        have h2 : ({x, vstar} : Finset V).card = 2 := Finset.card_pair hne
+        have := Finset.card_le_card hsub; omega
+      let φ : V → VA := fun x => if hx : x ∈ A then ⟨x, hx⟩ else ⟨vstar, (Finset.mem_inter.mp hvstar).1⟩
+      have hmap := reflTransGen_map_drop (R := AdjWithout tail head e) (S := AdjWithout tA hA ⟨e, heA⟩) φ ?_ (hbr e)
+      · simpa only [φ, dif_pos heA.1, dif_pos heA.2] using hmap
+      · intro x y ⟨e', hne', hdir⟩
+        by_cases he'A : tail e' ∈ A ∧ head e' ∈ A
+        · right
+          refine ⟨⟨e', he'A⟩, fun h => hne' (congrArg Subtype.val h), ?_⟩
+          rcases hdir with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+          · left; simp [φ, tA, hA, he'A.1, he'A.2]
+          · right; simp [φ, tA, hA, he'A.1, he'A.2]
+        · left
+          have he'B : tail e' ∈ B ∧ head e' ∈ B := (hsplit e').resolve_left he'A
+          have hφ_of_B : ∀ z : V, z ∈ B → φ z = ⟨vstar, (Finset.mem_inter.mp hvstar).1⟩ := by
+            intro z hzB
+            dsimp only [φ]
+            by_cases hzA : z ∈ A
+            · rw [dif_pos hzA]
+              exact Subtype.ext (hvstar_uniq z (Finset.mem_inter.mpr ⟨hzA, hzB⟩))
+            · rw [dif_neg hzA]
+          rcases hdir with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+          · rw [hφ_of_B _ he'B.1, hφ_of_B _ he'B.2]
+          · rw [hφ_of_B _ he'B.2, hφ_of_B _ he'B.1]
+    · rw [Finset.not_nonempty_iff_eq_empty] at hI
+      let φ : V → VA := fun x => if hx : x ∈ A then ⟨x, hx⟩ else ⟨tail e, heA.1⟩
+      have hreachA : ∀ u w, Relation.ReflTransGen (AdjWithout tail head e) u w → u ∈ A →
+          w ∈ A ∧ Relation.ReflTransGen (AdjWithout tA hA ⟨e, heA⟩) (φ u) (φ w) := by
+        intro u w hr huA
+        induction hr with
+        | refl => exact ⟨huA, Relation.ReflTransGen.refl⟩
+        | @tail b c _ hstep ih =>
+            obtain ⟨hbA, hpath⟩ := ih
+            obtain ⟨e', hne', hdir⟩ := hstep
+            have he'A : tail e' ∈ A ∧ head e' ∈ A := by
+              rcases hsplit e' with h | h
+              · exact h
+              · exfalso
+                have hbB : b ∈ B := by rcases hdir with ⟨rfl, _⟩ | ⟨_, rfl⟩; exact h.1; exact h.2
+                have : b ∈ A ∩ B := Finset.mem_inter.mpr ⟨hbA, hbB⟩
+                rw [hI] at this; exact Finset.notMem_empty b this
+            have hcA : c ∈ A := by rcases hdir with ⟨_, rfl⟩ | ⟨rfl, _⟩; exact he'A.2; exact he'A.1
+            refine ⟨hcA, hpath.tail ⟨⟨e', he'A⟩, fun h => hne' (congrArg Subtype.val h), ?_⟩⟩
+            rcases hdir with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+            · left; simp [φ, tA, hA, he'A.1, he'A.2]
+            · right; simp [φ, tA, hA, he'A.1, he'A.2]
+      have hres := (hreachA _ _ (hbr e) heA.1).2
+      simpa only [φ, dif_pos heA.1, dif_pos heA.2] using hres
+  have hbrB : Bridgeless tB hB := by
+    intro ⟨e, henotA⟩
+    have heB : tail e ∈ B ∧ head e ∈ B := hEB_inB ⟨e, henotA⟩
+    by_cases hI : (A ∩ B).Nonempty
+    · obtain ⟨vstar, hvstar⟩ := hI
+      have hvstar_uniq : ∀ x ∈ A ∩ B, x = vstar := by
+        intro x hx
+        by_contra hne
+        have hsub : ({x, vstar} : Finset V) ⊆ A ∩ B := by
+          intro y hy; simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+          rcases hy with rfl | rfl <;> assumption
+        have h2 : ({x, vstar} : Finset V).card = 2 := Finset.card_pair hne
+        have := Finset.card_le_card hsub; omega
+      let φ : V → VB := fun x => if hx : x ∈ B then ⟨x, hx⟩ else ⟨vstar, (Finset.mem_inter.mp hvstar).2⟩
+      have hmap := reflTransGen_map_drop (R := AdjWithout tail head e) (S := AdjWithout tB hB ⟨e, henotA⟩) φ ?_ (hbr e)
+      · simpa only [φ, dif_pos heB.1, dif_pos heB.2] using hmap
+      · intro x y ⟨e', hne', hdir⟩
+        by_cases he'A : tail e' ∈ A ∧ head e' ∈ A
+        · left
+          have hφ_of_A : ∀ z : V, z ∈ A → φ z = ⟨vstar, (Finset.mem_inter.mp hvstar).2⟩ := by
+            intro z hzA
+            dsimp only [φ]
+            by_cases hzB : z ∈ B
+            · rw [dif_pos hzB]
+              exact Subtype.ext (hvstar_uniq z (Finset.mem_inter.mpr ⟨hzA, hzB⟩))
+            · rw [dif_neg hzB]
+          rcases hdir with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+          · rw [hφ_of_A _ he'A.1, hφ_of_A _ he'A.2]
+          · rw [hφ_of_A _ he'A.2, hφ_of_A _ he'A.1]
+        · right
+          have he'B : tail e' ∈ B ∧ head e' ∈ B := hEB_inB ⟨e', he'A⟩
+          refine ⟨⟨e', he'A⟩, fun h => hne' (congrArg Subtype.val h), ?_⟩
+          rcases hdir with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+          · left; simp [φ, tB, hB, he'B.1, he'B.2]
+          · right; simp [φ, tB, hB, he'B.1, he'B.2]
+    · rw [Finset.not_nonempty_iff_eq_empty] at hI
+      let φ : V → VB := fun x => if hx : x ∈ B then ⟨x, hx⟩ else ⟨tail e, heB.1⟩
+      have hreachB : ∀ u w, Relation.ReflTransGen (AdjWithout tail head e) u w → u ∈ B →
+          w ∈ B ∧ Relation.ReflTransGen (AdjWithout tB hB ⟨e, henotA⟩) (φ u) (φ w) := by
+        intro u w hr huB
+        induction hr with
+        | refl => exact ⟨huB, Relation.ReflTransGen.refl⟩
+        | @tail b c _ hstep ih =>
+            obtain ⟨hbB, hpath⟩ := ih
+            obtain ⟨e', hne', hdir⟩ := hstep
+            have he'notA : ¬ (tail e' ∈ A ∧ head e' ∈ A) := by
+              intro hA'
+              have hbA : b ∈ A := by rcases hdir with ⟨rfl, _⟩ | ⟨_, rfl⟩; exact hA'.1; exact hA'.2
+              have : b ∈ A ∩ B := Finset.mem_inter.mpr ⟨hbA, hbB⟩
+              rw [hI] at this; exact Finset.notMem_empty b this
+            have he'B : tail e' ∈ B ∧ head e' ∈ B := hEB_inB ⟨e', he'notA⟩
+            have hcB : c ∈ B := by rcases hdir with ⟨_, rfl⟩ | ⟨rfl, _⟩; exact he'B.2; exact he'B.1
+            refine ⟨hcB, hpath.tail ⟨⟨e', he'notA⟩, fun h => hne' (congrArg Subtype.val h), ?_⟩⟩
+            rcases hdir with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+            · left; simp [φ, tB, hB, he'B.1, he'B.2]
+            · right; simp [φ, tB, hB, he'B.1, he'B.2]
+      have hres := (hreachB _ _ (hbr e) heB.1).2
+      simpa only [φ, dif_pos heB.1, dif_pos heB.2] using hres
+  refine ⟨hbrA, hbrB, ?_⟩
+  rintro ⟨gA, hgA⟩ ⟨gB, hgB⟩
+  let g : E → ZMod 5 := fun e => if h : tail e ∈ A ∧ head e ∈ A then gA ⟨e, h⟩ else gB ⟨e, h⟩
+  refine ⟨g, ?_, ?_⟩
+  · intro e
+    dsimp only [g]
+    split_ifs with h
+    · exact hgA.1 ⟨e, h⟩
+    · exact hgB.1 ⟨e, h⟩
+  · intro v
+    unfold netFlow
+    let fE : E → ZMod 5 := fun e => (if head e = v then g e else 0) - (if tail e = v then g e else 0)
+    have hpart : (∑ e : E, fE e) =
+        (∑ e ∈ Finset.univ.filter (fun e : E => tail e ∈ A ∧ head e ∈ A), fE e) +
+        (∑ e ∈ Finset.univ.filter (fun e : E => ¬ (tail e ∈ A ∧ head e ∈ A)), fE e) :=
+      (Finset.sum_filter_add_sum_filter_not Finset.univ _ fE).symm
+    rw [hpart]
+    have hsumA : (∑ e ∈ Finset.univ.filter (fun e : E => tail e ∈ A ∧ head e ∈ A), fE e) = 0 := by
+      by_cases hvA : v ∈ A
+      · rw [← Finset.sum_coe_sort]
+        let eEq : EA ≃ (Finset.univ.filter (fun e : E => tail e ∈ A ∧ head e ∈ A) : Finset E) :=
+          { toFun := fun x => ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+            invFun := fun x => ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
+            left_inv := fun _ => rfl
+            right_inv := fun _ => rfl }
+        rw [← Fintype.sum_equiv eEq (fun e : EA => fE e.1) (fun e => fE e.1) (fun _ => rfl)]
+        have hcons := hgA.2 ⟨v, hvA⟩
+        rw [← hcons]
+        unfold netFlow
+        refine Finset.sum_congr rfl fun e _ => ?_
+        cases e with | mk e he =>
+        dsimp only [fE, g, tA, hA]
+        rw [dif_pos he]
+        simp only [Subtype.mk.injEq]
+      · refine Finset.sum_eq_zero fun e he => ?_
+        have hmem := (Finset.mem_filter.mp he).2
+        have h1 : head e ≠ v := fun heq => hvA (heq ▸ hmem.2)
+        have h2 : tail e ≠ v := fun heq => hvA (heq ▸ hmem.1)
+        simp [fE, h1, h2]
+    have hsumB : (∑ e ∈ Finset.univ.filter (fun e : E => ¬ (tail e ∈ A ∧ head e ∈ A)), fE e) = 0 := by
+      by_cases hvB : v ∈ B
+      · rw [← Finset.sum_coe_sort]
+        let eEq : EB ≃ (Finset.univ.filter (fun e : E => ¬ (tail e ∈ A ∧ head e ∈ A)) : Finset E) :=
+          { toFun := fun x => ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+            invFun := fun x => ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
+            left_inv := fun _ => rfl
+            right_inv := fun _ => rfl }
+        rw [← Fintype.sum_equiv eEq (fun e : EB => fE e.1) (fun e => fE e.1) (fun _ => rfl)]
+        have hcons := hgB.2 ⟨v, hvB⟩
+        rw [← hcons]
+        unfold netFlow
+        refine Finset.sum_congr rfl fun e _ => ?_
+        cases e with | mk e he =>
+        dsimp only [fE, g, tB, hB]
+        rw [dif_neg he]
+        simp only [Subtype.mk.injEq]
+      · refine Finset.sum_eq_zero fun e he => ?_
+        have hmem := hEB_inB ⟨e, (Finset.mem_filter.mp he).2⟩
+        have h1 : head e ≠ v := fun heq => hvB (heq ▸ hmem.2)
+        have h2 : tail e ≠ v := fun heq => hvB (heq ▸ hmem.1)
+        simp [fE, h1, h2]
+    rw [hsumA, hsumB, add_zero]
+
+-- 3-edge-connectivity: every proper nonempty vertex cut has at least 3 edges
+
+private lemma cutEdges_card_ge_three {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
+    (tail head : E → V) (hbr : Bridgeless tail head)
+    (hcut : ∀ e₀ : E, Bridgeless (fun e : {e : E // e ≠ e₀} => tail e.1)
+      (fun e : {e : E // e ≠ e₀} => head e.1))
+    (hconn : ∀ X : Finset V, X.Nonempty → (Finset.univ \ X).Nonempty → (cutEdges tail head X).Nonempty)
+    (X : Finset V) (hX : X.Nonempty) (hXc : (Finset.univ \ X).Nonempty) :
+    3 ≤ (cutEdges tail head X).card := by
+  classical
+  have hge1 : 1 ≤ (cutEdges tail head X).card := Finset.card_pos.mpr (hconn X hX hXc)
+  have hne1 : (cutEdges tail head X).card ≠ 1 := by
+    intro h1
+    obtain ⟨e₀, he₀⟩ := Finset.card_eq_one.mp h1
+    have hmem : e₀ ∈ cutEdges tail head X := he₀ ▸ Finset.mem_singleton_self e₀
+    have hcross := (Finset.mem_filter.mp hmem).2
+    have hstay : ∀ u w, Relation.ReflTransGen (AdjWithout tail head e₀) u w → (u ∈ X ↔ w ∈ X) := by
+      intro u w hr
+      induction hr with
+      | refl => exact Iff.rfl
+      | @tail b c _ hstep ih =>
+          obtain ⟨e', hne', hdir⟩ := hstep
+          have hnotC : e' ∉ cutEdges tail head X := by
+            rw [he₀, Finset.mem_singleton]; exact hne'
+          have hsame : tail e' ∈ X ↔ head e' ∈ X := by
+            by_contra hiff
+            have hcross' : (tail e' ∈ X ∧ head e' ∉ X) ∨ (tail e' ∉ X ∧ head e' ∈ X) := by
+              by_cases ht : tail e' ∈ X <;> by_cases hh : head e' ∈ X <;> simp_all
+            exact hnotC (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcross'⟩)
+          rcases hdir with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+          · exact ih.trans hsame
+          · exact ih.trans hsame.symm
+    have hiff := hstay _ _ (hbr e₀)
+    rcases hcross with ⟨ht, hh⟩ | ⟨ht, hh⟩
+    · exact hh (hiff.mp ht)
+    · exact ht (hiff.mpr hh)
+  have hne2 : (cutEdges tail head X).card ≠ 2 := by
+    intro h2
+    obtain ⟨e₀, e₁, hne01, hpair⟩ := Finset.card_eq_two.mp h2
+    have hmem1 : e₁ ∈ cutEdges tail head X := hpair ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self e₁)
+    have hcross1 := (Finset.mem_filter.mp hmem1).2
+    have hbr' := hcut e₀ ⟨e₁, hne01.symm⟩
+    have hstay : ∀ u w,
+        Relation.ReflTransGen
+          (AdjWithout (fun e : {e : E // e ≠ e₀} => tail e.1)
+            (fun e : {e : E // e ≠ e₀} => head e.1) ⟨e₁, hne01.symm⟩) u w →
+        (u ∈ X ↔ w ∈ X) := by
+      intro u w hr
+      induction hr with
+      | refl => exact Iff.rfl
+      | @tail b c _ hstep ih =>
+          obtain ⟨⟨e', he'0⟩, hne'1, hdir⟩ := hstep
+          have he'1 : e' ≠ e₁ := fun h => hne'1 (Subtype.ext h)
+          have hnotC : e' ∉ cutEdges tail head X := by
+            rw [hpair]; simp [he'0, he'1]
+          have hsame : tail e' ∈ X ↔ head e' ∈ X := by
+            by_contra hiff
+            have hcross' : (tail e' ∈ X ∧ head e' ∉ X) ∨ (tail e' ∉ X ∧ head e' ∈ X) := by
+              by_cases ht : tail e' ∈ X <;> by_cases hh : head e' ∈ X <;> simp_all
+            exact hnotC (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcross'⟩)
+          rcases hdir with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+          · exact ih.trans hsame
+          · exact ih.trans hsame.symm
+    have hiff := hstay _ _ hbr'
+    rcases hcross1 with ⟨ht, hh⟩ | ⟨ht, hh⟩
+    · exact hh (hiff.mp ht)
+    · exact ht (hiff.mpr hh)
   omega
 
-/-! ### Section 7: Moore bound for `3`-regular simple graphs of girth `≥ 8` (`|V| ≥ 30`) -/
+-- Exact cut submodularity identity
 
-private def parent30 (k : Nat) : Nat := (k - 2) / 2
+private lemma cutEdges_submod {V E : Type} [Fintype E] [DecidableEq V]
+    (tail head : E → V) (B C : Finset V) :
+    (cutEdges tail head B).card + (cutEdges tail head C).card =
+    (cutEdges tail head (B \ C)).card + (cutEdges tail head (C \ B)).card +
+    2 * (Finset.univ.filter (fun e : E =>
+      (tail e ∈ B ∩ C ∧ head e ∉ B ∪ C) ∨ (head e ∈ B ∩ C ∧ tail e ∉ B ∪ C))).card := by
+  unfold cutEdges
+  simp only [Finset.card_filter, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun e _ => ?_
+  by_cases htB : tail e ∈ B <;> by_cases htC : tail e ∈ C <;>
+    by_cases hhB : head e ∈ B <;> by_cases hhC : head e ∈ C <;>
+    simp [htB, htC, hhB, hhC]
 
-private def gp30 (p : Nat) : Nat := if p < 2 then 1 - p else (p - 2) / 2
+-- Fleischner-Mader vertex splitting at a vertex `v` of degree ≥ 4
 
-private def anc30Aux : Nat → Nat → List Nat
-  | 0, x => [x]
-  | fuel + 1, x => if x < 2 then [x] else x :: anc30Aux fuel (parent30 x)
+private lemma fleischner_split_lift_flow {V E : Type} [Fintype E] [DecidableEq V] [DecidableEq E]
+    (tail head : E → V) (v u₁ u₂ : V) (e₁ e₂ : E) (hne12 : e₁ ≠ e₂)
+    (he₁ : (tail e₁ = u₁ ∧ head e₁ = v) ∨ (tail e₁ = v ∧ head e₁ = u₁))
+    (he₂ : (tail e₂ = v ∧ head e₂ = u₂) ∨ (tail e₂ = u₂ ∧ head e₂ = v)) :
+    let E' := {e : E // e ≠ e₂}
+    let t' : E' → V := fun e => if e.1 = e₁ then u₁ else tail e.1
+    let h' : E' → V := fun e => if e.1 = e₁ then u₂ else head e.1
+    (∃ g' : E' → ZMod 5, IsNZMod5Flow t' h' g') →
+    ∃ g : E → ZMod 5, IsNZMod5Flow tail head g := by
+  dsimp only
+  rintro ⟨g', hg'⟩
+  let e1' : {e : E // e ≠ e₂} := ⟨e₁, hne12⟩
+  let c : ZMod 5 := g' e1'
+  have hc_ne : c ≠ 0 := hg'.1 e1'
+  let s1 : ZMod 5 := if tail e₁ = u₁ ∧ head e₁ = v then 1 else -1
+  let s2 : ZMod 5 := if tail e₂ = v ∧ head e₂ = u₂ then 1 else -1
+  have hs1_ne : s1 ≠ 0 := by dsimp only [s1]; split_ifs <;> decide
+  have hs2_ne : s2 ≠ 0 := by dsimp only [s2]; split_ifs <;> decide
+  let g : E → ZMod 5 := fun e =>
+    if h1 : e = e₁ then s1 * c
+    else if h2 : e = e₂ then s2 * c
+    else g' ⟨e, h2⟩
+  refine ⟨g, ?_, ?_⟩
+  · intro e
+    dsimp only [g]
+    split_ifs with h1 h2
+    · exact mul_ne_zero hs1_ne hc_ne
+    · exact mul_ne_zero hs2_ne hc_ne
+    · exact hg'.1 ⟨e, h2⟩
+  · intro x
+    have hcons' := hg'.2 x
+    rw [← hcons']
+    unfold netFlow
+    let fG : E → ZMod 5 := fun e => (if head e = x then g e else 0) - (if tail e = x then g e else 0)
+    let fS : {e : E // e ≠ e₂} → ZMod 5 := fun e =>
+      (if (if e.1 = e₁ then u₂ else head e.1) = x then g' e else 0) -
+      (if (if e.1 = e₁ then u₁ else tail e.1) = x then g' e else 0)
+    change ∑ e : E, fG e = ∑ e : {e : E // e ≠ e₂}, fS e
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ e₂)]
+    have he1_mem : e₁ ∈ Finset.univ.erase e₂ := Finset.mem_erase.mpr ⟨hne12, Finset.mem_univ _⟩
+    rw [← Finset.add_sum_erase _ _ he1_mem]
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ e1')]
+    have hrest : (∑ e ∈ (Finset.univ.erase e₂).erase e₁, fG e) =
+        ∑ e ∈ Finset.univ.erase e1', fS e := by
+      rw [← Finset.sum_coe_sort ((Finset.univ.erase e₂).erase e₁),
+        ← Finset.sum_coe_sort (Finset.univ.erase e1')]
+      let eSub : (((Finset.univ.erase e₂).erase e₁ : Finset E) : Type) ≃
+          ((Finset.univ.erase e1' : Finset {e : E // e ≠ e₂}) : Type) :=
+        { toFun := fun y =>
+            have hy1 : y.1 ≠ e₁ := (Finset.mem_erase.mp y.2).1
+            have hy2 : y.1 ≠ e₂ := (Finset.mem_erase.mp (Finset.mem_erase.mp y.2).2).1
+            ⟨⟨y.1, hy2⟩, Finset.mem_erase.mpr ⟨fun h => hy1 (congrArg Subtype.val h), Finset.mem_univ _⟩⟩
+          invFun := fun y =>
+            have hy1 : y.1.1 ≠ e₁ := fun h => (Finset.mem_erase.mp y.2).1 (Subtype.ext h)
+            ⟨y.1.1, Finset.mem_erase.mpr ⟨hy1, Finset.mem_erase.mpr ⟨y.1.2, Finset.mem_univ _⟩⟩⟩
+          left_inv := fun _ => rfl
+          right_inv := fun _ => rfl }
+      refine Fintype.sum_equiv eSub (fun y => fG y.1) (fun y => fS y.1) fun y => ?_
+      have hy1 : y.1 ≠ e₁ := (Finset.mem_erase.mp y.2).1
+      have hy2 : y.1 ≠ e₂ := (Finset.mem_erase.mp (Finset.mem_erase.mp y.2).2).1
+      simp only [eSub, Equiv.coe_fn_mk, fG, fS, g, hy1, hy2, ↓reduceDIte, ↓reduceIte]
+    rw [hrest]
+    have hf1 : fG e₁ = (if v = x then c else 0) - (if u₁ = x then c else 0) := by
+      dsimp only [fG, g]
+      rw [dif_pos rfl]
+      rcases he₁ with ⟨ht1, hh1⟩ | ⟨ht1, hh1⟩
+      · have hs1_eq : s1 = 1 := if_pos ⟨ht1, hh1⟩
+        rw [hs1_eq, one_mul, ht1, hh1]
+      · by_cases hboth : tail e₁ = u₁ ∧ head e₁ = v
+        · have hs1_eq : s1 = 1 := if_pos hboth
+          rw [hs1_eq, one_mul, hboth.1, hboth.2]
+        · have hs1_eq : s1 = -1 := if_neg hboth
+          rw [hs1_eq, ht1, hh1]
+          by_cases hv : v = x <;> by_cases hu : u₁ = x <;> simp [hv, hu]
+    have hf2 : fG e₂ = (if u₂ = x then c else 0) - (if v = x then c else 0) := by
+      dsimp only [fG, g]
+      rw [dif_neg hne12.symm, dif_pos rfl]
+      rcases he₂ with ⟨ht2, hh2⟩ | ⟨ht2, hh2⟩
+      · have hs2_eq : s2 = 1 := if_pos ⟨ht2, hh2⟩
+        rw [hs2_eq, one_mul, ht2, hh2]
+      · by_cases hboth : tail e₂ = v ∧ head e₂ = u₂
+        · have hs2_eq : s2 = 1 := if_pos hboth
+          rw [hs2_eq, one_mul, hboth.1, hboth.2]
+        · have hs2_eq : s2 = -1 := if_neg hboth
+          rw [hs2_eq, ht2, hh2]
+          by_cases hv : v = x <;> by_cases hu : u₂ = x <;> simp [hv, hu]
+    have hfS : fS e1' = (if u₂ = x then c else 0) - (if u₁ = x then c else 0) := by
+      simp [fS, e1', c]
+    rw [hf1, hf2, hfS]
+    ring
 
-private def anc30 (x : Fin 30) : List (Fin 30) :=
-  (anc30Aux 4 x.val).map (fun n => ⟨n % 30, Nat.mod_lt _ (by decide)⟩)
-
-private def stripCommon30 : List (Fin 30) → List (Fin 30) → List (Fin 30)
-  | a :: b :: as, c :: d :: cs =>
-    if a == c && b == d then stripCommon30 (b :: as) (d :: cs)
-    else if a == c then (b :: as).reverse ++ (a :: d :: cs)
-    else (a :: b :: as).reverse ++ (c :: d :: cs)
-  | a :: as, c :: cs =>
-    if a == c then as.reverse ++ (a :: cs)
-    else (a :: as).reverse ++ (c :: cs)
-  | as, cs => as.reverse ++ cs
-
-private def treePath30 (p q : Fin 30) : List (Fin 30) :=
-  stripCommon30 (anc30 p).reverse (anc30 q).reverse
-
-private def treeAdj30 (p q : Fin 30) : Bool :=
-  (p.val == 0 && q.val == 1) || (p.val == 1 && q.val == 0) ||
-  (p.val < 14 && (q.val == 2 * p.val + 2 || q.val == 2 * p.val + 3)) ||
-  (q.val < 14 && (p.val == 2 * q.val + 2 || p.val == 2 * q.val + 3))
-
-private def treeDist2_30 (p q : Fin 30) : Bool :=
-  p != q && (List.finRange 30).any (fun r => treeAdj30 p r && treeAdj30 r q)
-
-private def checkPathSteps30 : List (Fin 30) → Bool
-  | [] => true
-  | [_] => true
-  | a :: b :: rest => treeAdj30 a b && checkPathSteps30 (b :: rest)
-
-private def checkPairsShorter30 (len : Nat) : List (Fin 30) → Bool
-  | [] => true
-  | x :: xs =>
-    xs.all (fun y => x != y && (treePath30 x y).length < len) &&
-    checkPairsShorter30 len xs
-
-private def checkOnePair30 (p q : Fin 30) : Bool :=
-  if p == q then true
-  else
-    let L := treePath30 p q
-    2 <= L.length && L.length <= 8 &&
-    (L.head? == some p) && (L.getLast? == some q) &&
-    checkPathSteps30 L &&
-    checkPairsShorter30 L.length (L.take (L.length - 1)) &&
-    (L.length != 2 || treeAdj30 p q) &&
-    (L.length != 3 || treeDist2_30 p q)
-
-private lemma treePath30_all_ok :
-    (List.finRange 30).all (fun p => (List.finRange 30).all (fun q => checkOnePair30 p q)) = true := by
-  decide
-
-private lemma checkPathSteps30_get {L : List (Fin 30)} (h : checkPathSteps30 L = true)
-    (i : Nat) (hi : i + 1 < L.length) :
-    treeAdj30 (L[i]'(by omega)) (L[i + 1]'hi) = true := by
-  induction L generalizing i with
-  | nil => simp at hi
-  | cons a rest ih =>
-    cases rest with
-    | nil => simp at hi
-    | cons b tail =>
-      simp only [checkPathSteps30, Bool.and_eq_true] at h
-      cases i with
-      | zero => exact h.1
-      | succ j => exact ih h.2 j (by simp at hi ⊢; omega)
-
-private lemma checkPairsShorter30_get {len : Nat} {L : List (Fin 30)}
-    (h : checkPairsShorter30 len L = true)
-    (i j : Nat) (hij : i < j) (hj : j < L.length) :
-    L[i]'(by omega) ≠ L[j]'hj ∧ (treePath30 (L[i]'(by omega)) (L[j]'hj)).length < len := by
-  induction L generalizing i j with
-  | nil => simp at hj
-  | cons a rest ih =>
-    simp only [checkPairsShorter30, Bool.and_eq_true, List.all_eq_true, bne_iff_ne, ne_eq,
-      decide_eq_true_eq] at h
-    cases i with
-    | zero =>
-      cases j with
-      | zero => omega
-      | succ j' =>
-        have hmem : rest[j']'(by simp at hj; omega) ∈ rest := List.getElem_mem (by simp at hj; omega)
-        exact h.1 _ hmem
-    | succ i' =>
-      cases j with
-      | zero => omega
-      | succ j' =>
-        exact ih h.2 i' j' (by omega) (by simp at hj; omega)
-
-private lemma exists_two_other_neighbors {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hloop : ∀ e, tail e ≠ head e) (hreg : ∀ v, deg tail head v = 3)
-    (hsimp : ∀ e₁ e₂ : E,
-      ((tail e₁ = tail e₂ ∧ head e₁ = head e₂) ∨ (tail e₁ = head e₂ ∧ head e₁ = tail e₂)) →
-      e₁ = e₂)
-    (x y : V) (hxy : Adj tail head x y) :
-    ∃ z₁ z₂ : V, Adj tail head x z₁ ∧ Adj tail head x z₂ ∧ z₁ ≠ z₂ ∧ z₁ ≠ y ∧ z₂ ≠ y := by
-  obtain ⟨e₀, he₀⟩ := hxy
-  have hne0 : x ≠ y := by
-    rcases he₀ with ⟨ht, hh⟩ | ⟨ht, hh⟩
-    · exact fun h => hloop e₀ (ht.trans (h.trans hh.symm))
-    · exact fun h => hloop e₀ (ht.trans (h.symm.trans hh.symm))
-  have he0_mem : e₀ ∈ cutEdges tail head {x} := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-    rcases he₀ with ⟨ht, hh⟩ | ⟨ht, hh⟩
-    · exact Or.inl ⟨by simp [ht], by simp [hh, hne0.symm]⟩
-    · exact Or.inr ⟨by simp [hh], by simp [ht, hne0.symm]⟩
-  have hcard3 : (cutEdges tail head {x}).card = 3 := by
-    rw [← deg_eq_cut_singleton hloop x, hreg x]
-  have hcard2 : ((cutEdges tail head {x}).erase e₀).card = 2 := by
-    rw [Finset.card_erase_of_mem he0_mem, hcard3]
-  obtain ⟨e₁, e₂, he12, herase_eq⟩ := Finset.card_eq_two.mp hcard2
-  have he1_mem : e₁ ∈ cutEdges tail head {x} :=
-    Finset.mem_of_mem_erase (herase_eq ▸ Finset.mem_insert_self _ _)
-  have he2_mem : e₂ ∈ cutEdges tail head {x} :=
-    Finset.mem_of_mem_erase (herase_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
-  have he1_ne0 : e₁ ≠ e₀ := Finset.ne_of_mem_erase (herase_eq ▸ Finset.mem_insert_self _ _)
-  have he2_ne0 : e₂ ≠ e₀ :=
-    Finset.ne_of_mem_erase (herase_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
-  let z₁ := outEnd tail head {x} e₁
-  let z₂ := outEnd tail head {x} e₂
-  have hspec1 := cut_ends_spec he1_mem
-  have hspec2 := cut_ends_spec he2_mem
-  have hin1 : inEnd tail head {x} e₁ = x := Finset.mem_singleton.mp hspec1.1
-  have hin2 : inEnd tail head {x} e₂ = x := Finset.mem_singleton.mp hspec2.1
-  have hdiff_out : ∀ a b : E, a ∈ cutEdges tail head {x} → b ∈ cutEdges tail head {x} →
-      a ≠ b → outEnd tail head {x} a ≠ outEnd tail head {x} b := by
-    intro a b ha hb hab hout_eq
-    have hsa := cut_ends_spec ha
-    have hsb := cut_ends_spec hb
-    have hina : inEnd tail head {x} a = x := Finset.mem_singleton.mp hsa.1
-    have hinb : inEnd tail head {x} b = x := Finset.mem_singleton.mp hsb.1
-    apply hab
-    apply hsimp
-    rcases hsa.2.2.2 with ⟨ht1, hh1⟩ | ⟨ht1, hh1⟩ <;>
-      rcases hsb.2.2.2 with ⟨ht2, hh2⟩ | ⟨ht2, hh2⟩
-    · exact Or.inl ⟨ht1.trans (hina.trans (hinb.symm.trans ht2.symm)), hh1.trans (hout_eq.trans hh2.symm)⟩
-    · exact Or.inr ⟨ht1.trans (hina.trans (hinb.symm.trans hh2.symm)), hh1.trans (hout_eq.trans ht2.symm)⟩
-    · exact Or.inr ⟨ht1.trans (hout_eq.trans hh2.symm), hh1.trans (hina.trans (hinb.symm.trans ht2.symm))⟩
-    · exact Or.inl ⟨ht1.trans (hout_eq.trans ht2.symm), hh1.trans (hina.trans (hinb.symm.trans hh2.symm))⟩
-  have hout0 : outEnd tail head {x} e₀ = y := by
-    dsimp only [outEnd]
-    rcases he₀ with ⟨ht, hh⟩ | ⟨ht, hh⟩
-    · rw [if_pos (by simp [ht]), hh]
-    · rw [if_neg (by simp [ht, hne0.symm]), ht]
-  refine ⟨z₁, z₂, ⟨e₁, by simpa [z₁, hin1] using hspec1.2.2.2⟩,
-    ⟨e₂, by simpa [z₂, hin2] using hspec2.2.2.2⟩,
-    hdiff_out e₁ e₂ he1_mem he2_mem he12,
-    hout0 ▸ hdiff_out e₁ e₀ he1_mem he0_mem he1_ne0,
-    hout0 ▸ hdiff_out e₂ e₀ he2_mem he0_mem he2_ne0⟩
-
-private def buildTree30 {V : Type} (r₀ r₁ : V) (nextPair : V → V → V × V) : ℕ → V
-  | 0 => r₀
-  | 1 => r₁
-  | n + 2 =>
-    if n % 2 = 0 then (nextPair (buildTree30 r₀ r₁ nextPair (n / 2)) (buildTree30 r₀ r₁ nextPair (gp30 (n / 2)))).1
-    else (nextPair (buildTree30 r₀ r₁ nextPair (n / 2)) (buildTree30 r₀ r₁ nextPair (gp30 (n / 2)))).2
-termination_by n => n
-decreasing_by
-  all_goals (try dsimp only [gp30]; try split_ifs) <;> omega
-
-private lemma moore_bound_girth8 {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
-    {tail head : E → V} (hne : Nonempty V) (hloop : ∀ e, tail e ≠ head e)
-    (hreg : ∀ v, deg tail head v = 3)
-    (hsimp : ∀ e₁ e₂ : E,
-      ((tail e₁ = tail e₂ ∧ head e₁ = head e₂) ∨ (tail e₁ = head e₂ ∧ head e₁ = tail e₂)) →
-      e₁ = e₂)
-    (hgirth : ∀ m : ℕ, (hm3 : 3 ≤ m) → m ≤ 7 → ¬ ∃ w : Fin m → V, IsCycle tail head m (by omega) w) :
-    30 ≤ Fintype.card V := by
-  obtain ⟨r₀⟩ := hne
-  have hr₀_pos : 0 < (cutEdges tail head {r₀}).card := by
-    rw [← deg_eq_cut_singleton hloop r₀, hreg r₀]; decide
-  obtain ⟨er, her⟩ := Finset.card_pos.mp hr₀_pos
-  let r₁ : V := outEnd tail head {r₀} er
-  have hr01 : Adj tail head r₀ r₁ := by
-    have hspec := cut_ends_spec her
-    have hin : inEnd tail head {r₀} er = r₀ := Finset.mem_singleton.mp hspec.1
-    exact ⟨er, by simpa [r₁, hin] using hspec.2.2.2⟩
-  let nextPair : V → V → V × V := fun x y =>
-    if h : Adj tail head x y then
-      let hex := exists_two_other_neighbors hloop hreg hsimp x y h
-      (Classical.choose hex, Classical.choose (Classical.choose_spec hex))
-    else (x, x)
-  have hnextPair_spec : ∀ x y : V, Adj tail head x y →
-      Adj tail head x (nextPair x y).1 ∧ Adj tail head x (nextPair x y).2 ∧
-      (nextPair x y).1 ≠ (nextPair x y).2 ∧ (nextPair x y).1 ≠ y ∧ (nextPair x y).2 ≠ y := by
-    intro x y hxy
-    dsimp only [nextPair]
-    rw [dif_pos hxy]
-    exact Classical.choose_spec (Classical.choose_spec (exists_two_other_neighbors hloop hreg hsimp x y hxy))
-  let φNat : ℕ → V := buildTree30 r₀ r₁ nextPair
-  have hφ0 : φNat 0 = r₀ := by dsimp only [φNat]; rw [buildTree30]
-  have hφ1 : φNat 1 = r₁ := by dsimp only [φNat]; rw [buildTree30]
-  have hφ_childL : ∀ p : ℕ, φNat (2 * p + 2) = (nextPair (φNat p) (φNat (gp30 p))).1 := by
-    intro p
-    dsimp only [φNat]
-    rw [buildTree30]
-    have hev : (2 * p) % 2 = 0 := by omega
-    have hdiv : (2 * p) / 2 = p := by omega
-    simp only [hev, ite_true, hdiv]
-  have hφ_childR : ∀ p : ℕ, φNat (2 * p + 3) = (nextPair (φNat p) (φNat (gp30 p))).2 := by
-    intro p
-    dsimp only [φNat]
-    change buildTree30 r₀ r₁ nextPair ((2 * p + 1) + 2) = _
-    rw [buildTree30]
-    have hodd : (2 * p + 1) % 2 ≠ 0 := by omega
-    have hdiv : (2 * p + 1) / 2 = p := by omega
-    simp only [hodd, ite_false, hdiv]
-  have hgp_adj : ∀ p : ℕ, Adj tail head (φNat p) (φNat (gp30 p)) := by
-    intro p
-    induction p using Nat.strongRecOn with
-    | ind p ih =>
-      by_cases h0 : p = 0
-      · subst h0; simp only [gp30, show (0 : ℕ) < 2 by decide, ite_true, hφ0, hφ1]; exact hr01
-      · by_cases h1 : p = 1
-        · subst h1; simp only [gp30, show (1 : ℕ) < 2 by decide, ite_true, hφ0, hφ1]; exact adj_symm hr01
-        · let q : ℕ := (p - 2) / 2
-          have hq_lt : q < p := by dsimp only [q]; omega
-          have hgp_eq : gp30 p = q := by dsimp only [gp30, q]; rw [if_neg (by omega)]
-          rw [hgp_eq]
-          have hspec := hnextPair_spec (φNat q) (φNat (gp30 q)) (ih q hq_lt)
-          by_cases hev : p % 2 = 0
-          · have hp_eq : p = 2 * q + 2 := by dsimp only [q]; omega
-            rw [hp_eq, hφ_childL]; exact adj_symm hspec.1
-          · have hp_eq : p = 2 * q + 3 := by dsimp only [q]; omega
-            rw [hp_eq, hφ_childR]; exact adj_symm hspec.2.1
-  let φ : Fin 30 → V := fun k => φNat k.val
-  have htree_adj : ∀ p q : Fin 30, treeAdj30 p q = true → Adj tail head (φ p) (φ q) := by
-    intro p q hadj
-    simp only [treeAdj30, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hadj
-    dsimp only [φ]
-    rcases hadj with (((⟨hp0, hq1⟩ | ⟨hp1, hq0⟩) | ⟨hp14, hqL | hqR⟩) | ⟨hq14, hpL | hpR⟩)
-    · rw [hp0, hq1, hφ0, hφ1]; exact hr01
-    · rw [hp1, hq0, hφ0, hφ1]; exact adj_symm hr01
-    · rw [hqL, hφ_childL]; exact (hnextPair_spec _ _ (hgp_adj p.val)).1
-    · rw [hqR, hφ_childR]; exact (hnextPair_spec _ _ (hgp_adj p.val)).2.1
-    · rw [hpL, hφ_childL]; exact adj_symm (hnextPair_spec _ _ (hgp_adj q.val)).1
-    · rw [hpR, hφ_childR]; exact adj_symm (hnextPair_spec _ _ (hgp_adj q.val)).2.1
-  have htree_ne_adj : ∀ p q : Fin 30, treeAdj30 p q = true → φ p ≠ φ q := by
-    intro p q hadj heq
-    obtain ⟨e, ⟨ht, hh⟩ | ⟨ht, hh⟩⟩ := htree_adj p q hadj
-    · exact hloop e (ht.trans (heq.trans hh.symm))
-    · exact hloop e (ht.trans (heq.symm.trans hh.symm))
-  have htree_ne_dist2 : ∀ p q : Fin 30, treeDist2_30 p q = true → φ p ≠ φ q := by
-    intro p q hd2
-    simp only [treeDist2_30, Bool.and_eq_true, bne_iff_ne, ne_eq, List.any_eq_true] at hd2
-    rcases hd2 with ⟨hpq, r, _, hpr, hrq⟩
-    -- Every tree-neighbor `x` of `r` is one of `gp30 r`, `2*r+2`, `2*r+3` (if `r < 14`), or ONLY `gp30 r` (if `r ≥ 14`).
-    have hnbr_of : ∀ x : Fin 30, treeAdj30 x r = true →
-        x.val = gp30 r.val ∨ (r.val < 14 ∧ (x.val = 2 * r.val + 2 ∨ x.val = 2 * r.val + 3)) := by
-      intro x hx
-      simp only [treeAdj30, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hx
-      dsimp only [gp30]
-      rcases hx with (((⟨hx0, hr1⟩ | ⟨hx1, hr0⟩) | ⟨hx14, hrL | hrR⟩) | ⟨hr14, hxL | hxR⟩)
-      · left; rw [hr1, if_pos (by decide)]; omega
-      · left; rw [hr0, if_pos (by decide)]; omega
-      · left; rw [if_neg (by omega)]; omega
-      · left; rw [if_neg (by omega)]; omega
-      · right; exact ⟨hr14, Or.inl hxL⟩
-      · right; exact ⟨hr14, Or.inr hxR⟩
-    have hsym : ∀ a b : Fin 30, treeAdj30 a b = true → treeAdj30 b a = true := by
-      intro a b hab
-      simp only [treeAdj30, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hab ⊢
-      tauto
-    have hp_n := hnbr_of p hpr
-    have hq_n := hnbr_of q (hsym r q hrq)
-    have hpq_val : p.val ≠ q.val := fun h => hpq (Fin.ext h)
-    have hspec := hnextPair_spec (φNat r.val) (φNat (gp30 r.val)) (hgp_adj r.val)
-    dsimp only [φ]
-    rcases hp_n with hp0 | ⟨hr14, hpL | hpR⟩ <;> rcases hq_n with hq0 | ⟨_, hqL | hqR⟩
-    · exact (hpq_val (hp0.trans hq0.symm)).elim
-    · rw [hp0, hqL, hφ_childL]; exact hspec.2.2.2.1.symm
-    · rw [hp0, hqR, hφ_childR]; exact hspec.2.2.2.2.symm
-    · rw [hpL, hq0, hφ_childL]; exact hspec.2.2.2.1
-    · exact (hpq_val (hpL.trans hqL.symm)).elim
-    · rw [hpL, hqR, hφ_childL, hφ_childR]; exact hspec.2.2.1
-    · rw [hpR, hq0, hφ_childR]; exact hspec.2.2.2.2
-    · rw [hpR, hqL, hφ_childR, hφ_childL]; exact hspec.2.2.1.symm
-    · exact (hpq_val (hpR.trans hqR.symm)).elim
-  -- Now prove `Function.Injective φ` via minimum-length collision!
-  have hφ_inj : Function.Injective φ := by
+private lemma bridge_of_split_gives_3cut {V E : Type} [Fintype V] [Fintype E]
+    [DecidableEq V] [DecidableEq E]
+    (tail head : E → V) (hloop : ∀ e, tail e ≠ head e)
+    (h3ec : ∀ X : Finset V, X.Nonempty → (Finset.univ \ X).Nonempty → 3 ≤ (cutEdges tail head X).card)
+    (h2vc : ∀ A B : Finset V, A ∪ B = Finset.univ → (A ∩ B).card ≤ 1 →
+      (A \ B).Nonempty → (B \ A).Nonempty →
+      ∃ e : E, ¬ ((tail e ∈ A ∧ head e ∈ A) ∨ (tail e ∈ B ∧ head e ∈ B)))
+    (v u₁ u₂ : V) (e₁ e₂ : E) (hne12 : e₁ ≠ e₂)
+    (he₁ : (tail e₁ = u₁ ∧ head e₁ = v) ∨ (tail e₁ = v ∧ head e₁ = u₁))
+    (he₂ : (tail e₂ = v ∧ head e₂ = u₂) ∨ (tail e₂ = u₂ ∧ head e₂ = v))
+    (hdeg4 : 4 ≤ (Finset.univ.filter (fun e : E => tail e = v ∨ head e = v)).card)
+    (hnb : ¬ Bridgeless (fun e : {e : E // e ≠ e₂} => if e.1 = e₁ then u₁ else tail e.1)
+      (fun e : {e : E // e ≠ e₂} => if e.1 = e₁ then u₂ else head e.1)) :
+    ∃ (B : Finset V) (b : E),
+      v ∉ B ∧ u₁ ∈ B ∧ u₂ ∈ B ∧
+      tail b ≠ v ∧ head b ≠ v ∧
+      cutEdges tail head B ⊆ ({b, e₁, e₂} : Finset E) := by
+  classical
+  let E' := {e : E // e ≠ e₂}
+  let t' : E' → V := fun e => if e.1 = e₁ then u₁ else tail e.1
+  let h' : E' → V := fun e => if e.1 = e₁ then u₂ else head e.1
+  have hu1_ne : u₁ ≠ v := by
+    rcases he₁ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact hloop e₁
+    · exact (hloop e₁).symm
+  have hu2_ne : u₂ ≠ v := by
+    rcases he₂ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact (hloop e₂).symm
+    · exact hloop e₂
+  unfold Bridgeless at hnb
+  push Not at hnb
+  obtain ⟨b', hb'⟩ := hnb
+  let R : Finset V := Finset.univ.filter (fun x => Relation.ReflTransGen (AdjWithout t' h' b') (t' b') x)
+  have ht_inR : t' b' ∈ R := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Relation.ReflTransGen.refl⟩
+  have hh_notR : h' b' ∉ R := fun hm => hb' (Finset.mem_filter.mp hm).2
+  have hcutR : ∀ e : E', e ≠ b' → (t' e ∈ R ↔ h' e ∈ R) := by
+    intro e he
+    constructor
+    · intro ht
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        (Finset.mem_filter.mp ht).2.tail ⟨e, he, Or.inl ⟨rfl, rfl⟩⟩⟩
+    · intro hh
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        (Finset.mem_filter.mp hh).2.tail ⟨e, he, Or.inr ⟨rfl, rfl⟩⟩⟩
+  let B : Finset V := if v ∈ R then Finset.univ \ R else R
+  have hv_notB : v ∉ B := by
+    dsimp only [B]; split_ifs with hv <;> simp [hv]
+  have hB_iff : ∀ x : V, x ∈ B ↔ if v ∈ R then x ∉ R else x ∈ R := by
+    intro x; dsimp only [B]; split_ifs <;> simp
+  have hB_ne : B.Nonempty := by
+    dsimp only [B]; split_ifs with hv
+    · exact ⟨h' b', Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hh_notR⟩⟩
+    · exact ⟨t' b', ht_inR⟩
+  have hBc_ne : (Finset.univ \ B).Nonempty := ⟨v, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hv_notB⟩⟩
+  have hcutB_ge3 : 3 ≤ (cutEdges tail head B).card := h3ec B hB_ne hBc_ne
+  have hB_same : ∀ e : E', e ≠ b' → (t' e ∈ B ↔ h' e ∈ B) := by
+    intro e he
+    rw [hB_iff, hB_iff]
+    split_ifs <;> simp [hcutR e he]
+  have hb'_ne_e1 : b'.1 ≠ e₁ := by
+    intro heq
+    have hsub : cutEdges tail head B ⊆ ({e₁, e₂} : Finset E) := by
+      intro e he
+      simp only [Finset.mem_insert, Finset.mem_singleton]
+      by_contra hnot
+      push Not at hnot
+      have hne_b : (⟨e, hnot.2⟩ : E') ≠ b' := fun h => hnot.1 (by rw [← heq]; exact congrArg Subtype.val h)
+      have hsame := hB_same ⟨e, hnot.2⟩ hne_b
+      simp only [t', h', if_neg hnot.1] at hsame
+      have hcr := (Finset.mem_filter.mp he).2
+      rcases hcr with ⟨ht, hh⟩ | ⟨ht, hh⟩
+      · exact hh (hsame.mp ht)
+      · exact ht (hsame.mpr hh)
+    have hle := Finset.card_le_card hsub
+    have h2 : ({e₁, e₂} : Finset E).card ≤ 2 := Finset.card_le_two
+    omega
+  have hu12_same : u₁ ∈ B ↔ u₂ ∈ B := by
+    have hne : (⟨e₁, hne12⟩ : E') ≠ b' := fun h => hb'_ne_e1 (congrArg Subtype.val h).symm
+    have hsame := hB_same ⟨e₁, hne12⟩ hne
+    simpa [t', h'] using hsame
+  have hcut_sub : cutEdges tail head B ⊆ ({b'.1, e₁, e₂} : Finset E) := by
+    intro e he
+    simp only [Finset.mem_insert, Finset.mem_singleton]
     by_contra hnot
-    unfold Function.Injective at hnot
-    push_neg at hnot
-    have hex_len : ∃ len : ℕ, ∃ p q : Fin 30, p ≠ q ∧ φ p = φ q ∧ (treePath30 p q).length = len := by
-      rcases hnot with ⟨p, q, hφeq, hpq⟩
-      exact ⟨(treePath30 p q).length, p, q, hpq, hφeq, rfl⟩
-    let len : ℕ := Nat.find hex_len
-    obtain ⟨p, q, hpq, hφeq, hlen⟩ := Nat.find_spec hex_len
-    have hmin_len : ∀ a b : Fin 30, a ≠ b → φ a = φ b → len ≤ (treePath30 a b).length :=
-      fun a b hab hfeq => Nat.find_min' hex_len ⟨a, b, hab, hfeq, rfl⟩
-    have hok : checkOnePair30 p q = true := by
-      have hall := List.all_eq_true.mp treePath30_all_ok p (List.mem_finRange p)
-      exact List.all_eq_true.mp hall q (List.mem_finRange q)
-    simp only [checkOnePair30, beq_iff_eq, hpq, ite_false, Bool.and_eq_true, Bool.or_eq_true,
-      decide_eq_true_eq, bne_iff_ne, ne_eq] at hok
-    rcases hok with ⟨⟨⟨⟨⟨⟨⟨hge2, hle8⟩, hhd⟩, hlst⟩, hsteps⟩, hshort⟩, hlen2⟩, hlen3⟩
-    have hne2 : (treePath30 p q).length ≠ 2 := by
-      intro h2; rcases hlen2 with hne | hadj
-      · exact hne h2
-      · exact htree_ne_adj p q hadj hφeq
-    have hne3 : (treePath30 p q).length ≠ 3 := by
-      intro h3; rcases hlen3 with hne | hd2
-      · exact hne h3
-      · exact htree_ne_dist2 p q hd2 hφeq
-    let m : ℕ := (treePath30 p q).length - 1
-    have hm3 : 3 ≤ m := by omega
-    have hm7 : m ≤ 7 := by omega
-    have hm0 : 0 < m := by omega
-    let L := treePath30 p q
-    let w : Fin m → V := fun i => φ (L[i.val]'(by have := i.isLt; dsimp only [m, L] at *; omega))
-    refine hgirth m hm3 hm7 ⟨w, ?_, ?_⟩
-    · intro i j hwij
-      by_contra hij
-      have hlt_or : i.val < j.val ∨ j.val < i.val := lt_or_gt_of_ne (fun h => hij (Fin.ext h))
-      have hlt_case : ∀ a b : Fin m, a.val < b.val → w a = w b → False := by
-        intro a b hab hwab
-        have hlen_take : (L.take m).length = m := by
-          rw [List.length_take]; dsimp only [m, L]; omega
-        have hb_lt : b.val < (L.take m).length := by rw [hlen_take]; exact b.isLt
-        have ⟨hne_ab, hsh_ab⟩ := checkPairsShorter30_get hshort a.val b.val hab hb_lt
-        have ha_eq : (L.take m)[a.val]'(by omega) = L[a.val]'(by have := a.isLt; dsimp only [m, L] at *; omega) :=
-          List.getElem_take
-        have hb_eq : (L.take m)[b.val]'hb_lt = L[b.val]'(by have := b.isLt; dsimp only [m, L] at *; omega) :=
-          List.getElem_take
-        rw [ha_eq, hb_eq] at hne_ab hsh_ab
-        have hle := hmin_len _ _ hne_ab hwab
-        omega
-      rcases hlt_or with hlt | hgt
-      · exact hlt_case i j hlt hwij
-      · exact hlt_case j i hgt hwij.symm
-    · intro i
-      have hstep := checkPathSteps30_get hsteps i.val (by have := i.isLt; dsimp only [m, L] at *; omega)
-      have hadj_i := htree_adj _ _ hstep
-      by_cases hlast : i.val + 1 = m
-      · have hnext0 : nextMod hm0 i = ⟨0, hm0⟩ := by
-          ext; simp only [nextMod, hlast]; exact Nat.mod_self m
-        rw [hnext0]
-        have hL0 : L[0]'(by dsimp only [m, L] at *; omega) = p := by
-          have := List.head?_eq_getElem? (l := L)
-          rw [hhd, List.getElem?_eq_getElem (by dsimp only [m, L] at *; omega)] at this
-          exact (Option.some.inj this).symm
-        have hLm : L[m]'(by dsimp only [m, L] at *; omega) = q := by
-          have := List.getLast?_eq_getElem? (l := L)
-          rw [hlst, List.getElem?_eq_getElem (by dsimp only [m, L] at *; omega)] at this
-          exact (Option.some.inj this).symm
-        dsimp only [w]
-        have hidx : L[i.val + 1]'(by have := i.isLt; dsimp only [m, L] at *; omega) = q := by
-          convert hLm using 2
-        rw [hL0]
-        rw [hidx, ← hφeq] at hadj_i
-        exact hadj_i
-      · have hnext : (nextMod hm0 i).val = i.val + 1 := by
-          dsimp only [nextMod]; exact Nat.mod_eq_of_lt (by have := i.isLt; omega)
-        dsimp only [w]
-        simp only [hnext]
-        exact hadj_i
-  have hle := Fintype.card_le_of_injective φ hφ_inj
-  simpa using hle
-
-/-! ### Section 8: Strong induction assembly and `OMA.solution` -/
-
-private lemma exists_nzflow5_le27 :
-    ∀ n : ℕ, n ≤ 27 → ∀ m : ℕ,
-      ∀ (V E : Type) [Fintype V] [Fintype E] [DecidableEq V] (tail head : E → V),
-        Fintype.card V = n → Fintype.card E = m →
-        Bridgeless tail head → (∀ v : V, deg tail head v ≤ 3) →
-        ∃ f : E → ZMod 5, IsNZFlow5 tail head f := by
-  intro n
-  induction n using Nat.strongRecOn with
-  | ind n ihV =>
-    intro hn27 m
-    induction m using Nat.strongRecOn with
-    | ind m ihE =>
-      intro V E _ _ _ tail head hcardV hcardE hbr hdeg
-      by_contra hno
-      have hmin : HasFlowUpTo (Fintype.card V) (Fintype.card E) := by
-        intro V' E' _ _ _ tail' head' hlt hbr' hdeg'
-        rcases hlt with hltV | ⟨heqV, hltE⟩
-        · exact ihV (Fintype.card V') (by omega) (by omega) (Fintype.card E') V' E' tail' head' rfl rfl hbr' hdeg'
-        · exact ihE (Fintype.card E') (by omega) V' E' tail' head' (heqV.trans hcardV) rfl hbr' hdeg'
-      have hne := min_nonempty hno
-      have hloop := min_loopless hbr hdeg hmin hno
-      have hreg := min_three_regular hbr hloop hdeg hmin hno
-      have hno2 := min_no_two_cut hbr hloop hreg hmin hno
-      have hsimp := min_simple hbr hloop hreg hno2 hmin hno
-      have hno3 := min_no_nontrivial_three_cut hbr hdeg hmin hno
-      have hnoC3 := min_no_3cycle hloop hreg hsimp hno3 hno
-      have hnoC4 := min_no_4cycle hbr hloop hreg hsimp hno3 hnoC3 hmin hno
-      have hnoC5 := min_no_5cycle hbr hloop hreg hsimp hno3 hnoC3 hnoC4 hmin hno
-      have hnoC6 := min_no_6cycle hbr hloop hreg hsimp hno3 hnoC3 hnoC4 hnoC5 hmin hno
-      have hnoC7 := min_no_7cycle hbr hloop hreg hsimp hno3 hnoC3 hnoC4 hnoC5 hnoC6 hmin hno
-      have hgirth : ∀ k : ℕ, (hk3 : 3 ≤ k) → k ≤ 7 → ¬ ∃ w : Fin k → V, IsCycle tail head k (by omega) w := by
-        intro k hk3 hk7
-        have : k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 := by omega
-        rcases this with rfl | rfl | rfl | rfl | rfl
-        · exact hnoC3
-        · exact hnoC4
-        · exact hnoC5
-        · exact hnoC6
-        · exact hnoC7
-      have h30 := moore_bound_girth8 hne hloop hreg hsimp hgirth
+    push Not at hnot
+    have hne_b : (⟨e, hnot.2.2⟩ : E') ≠ b' := fun h => hnot.1 (congrArg Subtype.val h)
+    have hsame := hB_same ⟨e, hnot.2.2⟩ hne_b
+    simp only [t', h', if_neg hnot.2.1] at hsame
+    have hcr := (Finset.mem_filter.mp he).2
+    rcases hcr with ⟨ht, hh⟩ | ⟨ht, hh⟩
+    · exact hh (hsame.mp ht)
+    · exact ht (hsame.mpr hh)
+  have hu1_inB : u₁ ∈ B := by
+    by_contra hu1_out
+    have hu2_out : u₂ ∉ B := fun h => hu1_out (hu12_same.mpr h)
+    have hsub1 : cutEdges tail head B ⊆ ({b'.1} : Finset E) := by
+      intro e he
+      have hm := hcut_sub he
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hm ⊢
+      rcases hm with rfl | rfl | rfl
+      · rfl
+      · exfalso
+        have hcr := (Finset.mem_filter.mp he).2
+        rcases he₁ with ⟨ht1, hh1⟩ | ⟨ht1, hh1⟩ <;> rw [ht1, hh1] at hcr <;>
+          rcases hcr with ⟨h1, _⟩ | ⟨_, h1⟩ <;> simp [hu1_out, hv_notB] at h1
+      · exfalso
+        have hcr := (Finset.mem_filter.mp he).2
+        rcases he₂ with ⟨ht2, hh2⟩ | ⟨ht2, hh2⟩ <;> rw [ht2, hh2] at hcr <;>
+          rcases hcr with ⟨h1, _⟩ | ⟨_, h1⟩ <;> simp [hu2_out, hv_notB] at h1
+    have hle := Finset.card_le_card hsub1
+    simp at hle
+    omega
+  have hu2_inB : u₂ ∈ B := hu12_same.mp hu1_inB
+  have hb_not_v : tail b'.1 ≠ v ∧ head b'.1 ≠ v := by
+    by_contra hinc
+    have hb_v : tail b'.1 = v ∨ head b'.1 = v := by
+      by_cases ht : tail b'.1 = v
+      · exact Or.inl ht
+      · exact Or.inr (by tauto)
+    have hall_v : ∀ e ∈ cutEdges tail head B, tail e = v ∨ head e = v := by
+      intro e he
+      have hm := hcut_sub he
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+      rcases hm with rfl | rfl | rfl
+      · exact hb_v
+      · rcases he₁ with ⟨_, hh1⟩ | ⟨ht1, _⟩; exact Or.inr hh1; exact Or.inl ht1
+      · rcases he₂ with ⟨ht2, _⟩ | ⟨_, hh2⟩; exact Or.inl ht2; exact Or.inr hh2
+    have hrest_ne : (Finset.univ \ (insert v B)).Nonempty := by
+      by_contra hemp
+      rw [Finset.not_nonempty_iff_eq_empty, Finset.sdiff_eq_empty_iff_subset] at hemp
+      have hsub_inc : Finset.univ.filter (fun e : E => tail e = v ∨ head e = v) ⊆ cutEdges tail head B := by
+        intro e he
+        have hi := (Finset.mem_filter.mp he).2
+        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+        rcases hi with ht | hh
+        · right
+          refine ⟨ht.symm ▸ hv_notB, ?_⟩
+          have hm : head e ∈ insert v B := hemp (Finset.mem_univ _)
+          exact (Finset.mem_insert.mp hm).resolve_left (fun h => hloop e (ht.trans h.symm))
+        · left
+          refine ⟨?_, hh.symm ▸ hv_notB⟩
+          have hm : tail e ∈ insert v B := hemp (Finset.mem_univ _)
+          exact (Finset.mem_insert.mp hm).resolve_left (fun h => hloop e (h.trans hh.symm))
+      have hle1 := Finset.card_le_card hsub_inc
+      have hle2 : (cutEdges tail head B).card ≤ 3 :=
+        (Finset.card_le_card hcut_sub).trans Finset.card_le_three
       omega
+    let A1 : Finset V := insert v B
+    let A2 : Finset V := Finset.univ \ B
+    have hA12_union : A1 ∪ A2 = Finset.univ := by
+      ext x
+      simp only [A1, A2, Finset.mem_union, Finset.mem_insert, Finset.mem_sdiff, Finset.mem_univ, true_and]
+      by_cases hxB : x ∈ B
+      · exact iff_of_true (Or.inl (Or.inr hxB)) trivial
+      · exact iff_of_true (Or.inr hxB) trivial
+    have hA12_inter : (A1 ∩ A2).card ≤ 1 := by
+      have hsub : A1 ∩ A2 ⊆ ({v} : Finset V) := by
+        intro x hx
+        have hx1 : x ∈ insert v B := (Finset.mem_inter.mp hx).1
+        have hx2 : x ∉ B := (Finset.mem_sdiff.mp (Finset.mem_inter.mp hx).2).2
+        exact Finset.mem_singleton.mpr ((Finset.mem_insert.mp hx1).resolve_right hx2)
+      exact (Finset.card_le_card hsub).trans (by simp)
+    have hA1_diff : (A1 \ A2).Nonempty := by
+      obtain ⟨x, hx⟩ := hB_ne
+      exact ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_insert_of_mem hx, fun h => (Finset.mem_sdiff.mp h).2 hx⟩⟩
+    have hA2_diff : (A2 \ A1).Nonempty := by
+      obtain ⟨x, hx⟩ := hrest_ne
+      have hx1 : x ∉ insert v B := (Finset.mem_sdiff.mp hx).2
+      have hxB : x ∉ B := fun h => hx1 (Finset.mem_insert_of_mem h)
+      exact ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hxB⟩, hx1⟩⟩
+    obtain ⟨e, he_cross⟩ := h2vc A1 A2 hA12_union hA12_inter hA1_diff hA2_diff
+    apply he_cross
+    by_cases htB : tail e ∈ B <;> by_cases hhB : head e ∈ B
+    · left; exact ⟨Finset.mem_insert_of_mem htB, Finset.mem_insert_of_mem hhB⟩
+    · have hmemC : e ∈ cutEdges tail head B :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl ⟨htB, hhB⟩⟩
+      rcases hall_v e hmemC with htv | hhv
+      · exact absurd (htv ▸ htB) hv_notB
+      · left; exact ⟨Finset.mem_insert_of_mem htB, hhv.symm ▸ Finset.mem_insert_self v B⟩
+    · have hmemC : e ∈ cutEdges tail head B :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨htB, hhB⟩⟩
+      rcases hall_v e hmemC with htv | hhv
+      · left; exact ⟨htv.symm ▸ Finset.mem_insert_self v B, Finset.mem_insert_of_mem hhB⟩
+      · exact absurd (hhv ▸ hhB) hv_notB
+    · right; exact ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, htB⟩,
+        Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hhB⟩⟩
+  exact ⟨B, b'.1, hv_notB, hu1_inB, hu2_inB, hb_not_v.1, hb_not_v.2, hcut_sub⟩
+
+private lemma exists_bridgeless_split_of_deg_ge_four {V E : Type} [Fintype V] [Fintype E]
+    [DecidableEq V] [DecidableEq E]
+    (tail head : E → V) (hloop : ∀ e, tail e ≠ head e)
+    (h3ec : ∀ X : Finset V, X.Nonempty → (Finset.univ \ X).Nonempty → 3 ≤ (cutEdges tail head X).card)
+    (h2vc : ∀ A B : Finset V, A ∪ B = Finset.univ → (A ∩ B).card ≤ 1 →
+      (A \ B).Nonempty → (B \ A).Nonempty →
+      ∃ e : E, ¬ ((tail e ∈ A ∧ head e ∈ A) ∨ (tail e ∈ B ∧ head e ∈ B)))
+    (v : V) (hdeg4 : 4 ≤ (Finset.univ.filter (fun e : E => tail e = v ∨ head e = v)).card) :
+    ∃ (e₁ e₂ : E) (u₁ u₂ : V), e₁ ≠ e₂ ∧
+      ((tail e₁ = u₁ ∧ head e₁ = v) ∨ (tail e₁ = v ∧ head e₁ = u₁)) ∧
+      ((tail e₂ = v ∧ head e₂ = u₂) ∨ (tail e₂ = u₂ ∧ head e₂ = v)) ∧
+      Bridgeless (fun e : {e : E // e ≠ e₂} => if e.1 = e₁ then u₁ else tail e.1)
+        (fun e : {e : E // e ≠ e₂} => if e.1 = e₁ then u₂ else head e.1) := by
+  let Inc : Finset E := Finset.univ.filter (fun e : E => tail e = v ∨ head e = v)
+  have hInc_ge4 : 4 ≤ Inc.card := hdeg4
+  obtain ⟨e₁, he₁_mem⟩ := Finset.card_pos.mp (by omega : 0 < Inc.card)
+  have h1 : 3 ≤ (Inc.erase e₁).card := by rw [Finset.card_erase_of_mem he₁_mem]; omega
+  obtain ⟨e₂, he₂_mem'⟩ := Finset.card_pos.mp (by omega : 0 < (Inc.erase e₁).card)
+  have hne21 : e₂ ≠ e₁ := (Finset.mem_erase.mp he₂_mem').1
+  have he₂_mem : e₂ ∈ Inc := (Finset.mem_erase.mp he₂_mem').2
+  have h2 : 2 ≤ ((Inc.erase e₁).erase e₂).card := by rw [Finset.card_erase_of_mem he₂_mem']; omega
+  obtain ⟨e₃, he₃_mem'⟩ := Finset.card_pos.mp (by omega : 0 < ((Inc.erase e₁).erase e₂).card)
+  have hne32 : e₃ ≠ e₂ := (Finset.mem_erase.mp he₃_mem').1
+  have he₃_mem'' := (Finset.mem_erase.mp he₃_mem').2
+  have hne31 : e₃ ≠ e₁ := (Finset.mem_erase.mp he₃_mem'').1
+  have he₃_mem : e₃ ∈ Inc := (Finset.mem_erase.mp he₃_mem'').2
+  let other : E → V := fun e => if tail e = v then head e else tail e
+  let u₁ := other e₁
+  let u₂ := other e₂
+  let u₃ := other e₃
+  have hend : ∀ e ∈ Inc, (tail e = other e ∧ head e = v) ∨ (tail e = v ∧ head e = other e) := by
+    intro e he
+    have hi := (Finset.mem_filter.mp he).2
+    dsimp only [other]
+    by_cases ht : tail e = v
+    · rw [if_pos ht]; exact Or.inr ⟨ht, rfl⟩
+    · rw [if_neg ht]; exact Or.inl ⟨rfl, hi.resolve_left ht⟩
+  have he₁_end : (tail e₁ = u₁ ∧ head e₁ = v) ∨ (tail e₁ = v ∧ head e₁ = u₁) := hend e₁ he₁_mem
+  have he₂_end : (tail e₂ = v ∧ head e₂ = u₂) ∨ (tail e₂ = u₂ ∧ head e₂ = v) := (hend e₂ he₂_mem).symm
+  have he₃_end : (tail e₃ = v ∧ head e₃ = u₃) ∨ (tail e₃ = u₃ ∧ head e₃ = v) := (hend e₃ he₃_mem).symm
+  by_cases hbr12 : Bridgeless (fun e : {e : E // e ≠ e₂} => if e.1 = e₁ then u₁ else tail e.1)
+      (fun e : {e : E // e ≠ e₂} => if e.1 = e₁ then u₂ else head e.1)
+  · exact ⟨e₁, e₂, u₁, u₂, hne21.symm, he₁_end, he₂_end, hbr12⟩
+  · by_cases hbr13 : Bridgeless (fun e : {e : E // e ≠ e₃} => if e.1 = e₁ then u₁ else tail e.1)
+        (fun e : {e : E // e ≠ e₃} => if e.1 = e₁ then u₃ else head e.1)
+    · exact ⟨e₁, e₃, u₁, u₃, hne31.symm, he₁_end, he₃_end, hbr13⟩
+    · exfalso
+      obtain ⟨B, b, hvB, hu1B, hu2B, htb, hhb, hcutB⟩ :=
+        bridge_of_split_gives_3cut tail head hloop h3ec h2vc v u₁ u₂ e₁ e₂ hne21.symm
+          he₁_end he₂_end hdeg4 hbr12
+      obtain ⟨C, c, hvC, hu1C, hu3C, htc, hhc, hcutC⟩ :=
+        bridge_of_split_gives_3cut tail head hloop h3ec h2vc v u₁ u₃ e₁ e₃ hne31.symm
+          he₁_end he₃_end hdeg4 hbr13
+      have hu3_notB : u₃ ∉ B := by
+        intro hu3B
+        have he3_in_cut : e₃ ∈ cutEdges tail head B := by
+          refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+          rcases he₃_end with ⟨ht3, hh3⟩ | ⟨ht3, hh3⟩
+          · right; rw [ht3, hh3]; exact ⟨hvB, hu3B⟩
+          · left; rw [ht3, hh3]; exact ⟨hu3B, hvB⟩
+        have hm := hcutB he3_in_cut
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+        rcases hm with rfl | rfl | rfl
+        · rcases he₃_end with ⟨ht3, _⟩ | ⟨_, hh3⟩; exact htb ht3; exact hhb hh3
+        · exact hne31 rfl
+        · exact hne32 rfl
+      have hu2_notC : u₂ ∉ C := by
+        intro hu2C
+        have he2_in_cut : e₂ ∈ cutEdges tail head C := by
+          refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+          rcases he₂_end with ⟨ht2, hh2⟩ | ⟨ht2, hh2⟩
+          · right; rw [ht2, hh2]; exact ⟨hvC, hu2C⟩
+          · left; rw [ht2, hh2]; exact ⟨hu2C, hvC⟩
+        have hm := hcutC he2_in_cut
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+        rcases hm with rfl | rfl | rfl
+        · rcases he₂_end with ⟨ht2, _⟩ | ⟨_, hh2⟩; exact htc ht2; exact hhc hh2
+        · exact hne21 rfl
+        · exact hne32.symm rfl
+      have hBC_ne : (B \ C).Nonempty := ⟨u₂, Finset.mem_sdiff.mpr ⟨hu2B, hu2_notC⟩⟩
+      have hCB_ne : (C \ B).Nonempty := ⟨u₃, Finset.mem_sdiff.mpr ⟨hu3C, hu3_notB⟩⟩
+      have hBC_c : (Finset.univ \ (B \ C)).Nonempty :=
+        ⟨v, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, fun h => hvB (Finset.mem_sdiff.mp h).1⟩⟩
+      have hCB_c : (Finset.univ \ (C \ B)).Nonempty :=
+        ⟨v, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, fun h => hvC (Finset.mem_sdiff.mp h).1⟩⟩
+      have hge_BC : 3 ≤ (cutEdges tail head (B \ C)).card := h3ec (B \ C) hBC_ne hBC_c
+      have hge_CB : 3 ≤ (cutEdges tail head (C \ B)).card := h3ec (C \ B) hCB_ne hCB_c
+      have hle_B : (cutEdges tail head B).card ≤ 3 :=
+        (Finset.card_le_card hcutB).trans Finset.card_le_three
+      have hle_C : (cutEdges tail head C).card ≤ 3 :=
+        (Finset.card_le_card hcutC).trans Finset.card_le_three
+      have he1_cross : e₁ ∈ Finset.univ.filter (fun e : E =>
+          (tail e ∈ B ∩ C ∧ head e ∉ B ∪ C) ∨ (head e ∈ B ∩ C ∧ tail e ∉ B ∪ C)) := by
+        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+        have hu1_in : u₁ ∈ B ∩ C := Finset.mem_inter.mpr ⟨hu1B, hu1C⟩
+        have hv_out : v ∉ B ∪ C := by simp [hvB, hvC]
+        rcases he₁_end with ⟨ht1, hh1⟩ | ⟨ht1, hh1⟩
+        · left; rw [ht1, hh1]; exact ⟨hu1_in, hv_out⟩
+        · right; rw [ht1, hh1]; exact ⟨hu1_in, hv_out⟩
+      have hpos_cross : 1 ≤ (Finset.univ.filter (fun e : E =>
+          (tail e ∈ B ∩ C ∧ head e ∉ B ∪ C) ∨ (head e ∈ B ∩ C ∧ tail e ∉ B ∪ C))).card :=
+        Finset.card_pos.mpr ⟨e₁, he1_cross⟩
+      have hsub := cutEdges_submod tail head B C
+      omega
+
+
+-- Section 4: Elimination of 5-, 6-, and 7-cycles and Moore bound for girth ≥ 8
+
+private def GraphAdj {V E : Type} (tail head : E → V) (a b : V) : Prop :=
+  ∃ e : E, (tail e = a ∧ head e = b) ∨ (tail e = b ∧ head e = a)
+
+private lemma elim_cycle_m {V E : Type} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (tail head : E → V) (hbr : Bridgeless tail head) (hloop : ∀ e, tail e ≠ head e)
+    (hpar : ∀ e₁ e₂ : E, e₁ ≠ e₂ →
+      ¬ ((tail e₂ = tail e₁ ∧ head e₂ = head e₁) ∨ (tail e₂ = head e₁ ∧ head e₂ = tail e₁)))
+    (htri : ¬ ∃ a b c : V, a ≠ b ∧ b ≠ c ∧ c ≠ a ∧
+      GraphAdj tail head a b ∧ GraphAdj tail head b c ∧ GraphAdj tail head c a)
+    (hquad : ¬ ∃ a b c d : V, a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d ∧
+      GraphAdj tail head a b ∧ GraphAdj tail head b c ∧
+      GraphAdj tail head c d ∧ GraphAdj tail head d a)
+    (hcubic : ∀ x : V, (Finset.univ.filter (fun e : E => tail e = x ∨ head e = x)).card = 3)
+    (m : ℕ) (hm : m = 5 ∨ m = 6 ∨ m = 7)
+    (v : Fin m → V) (hv_inj : Function.Injective v)
+    (hv_adj : ∀ i : Fin m, GraphAdj tail head (v i)
+      (v ⟨(i.val + 1) % m, Nat.mod_lt _ (by rcases hm with rfl | rfl | rfl <;> omega)⟩))
+    (ih : ∀ (V' E' : Type) [Fintype V'] [Fintype E'] [DecidableEq V'] (t' h' : E' → V'),
+      Fintype.card V' + Fintype.card E' < Fintype.card V + Fintype.card E →
+      Fintype.card V' ≤ Fintype.card V →
+      Bridgeless t' h' → ∃ g : E' → ZMod 5, IsNZMod5Flow t' h' g) :
+    ∃ g : E → ZMod 5, IsNZMod5Flow tail head g := by
+  classical
+  have hm_ge5 : 5 ≤ m := by omega
+  have hm_le7 : m ≤ 7 := by omega
+  have hm_pos : 0 < m := by omega
+  let nxt : Fin m → Fin m := fun i => ⟨(i.val + 1) % m, Nat.mod_lt _ hm_pos⟩
+  let prv : Fin m → Fin m := fun i => ⟨(i.val + m - 1) % m, Nat.mod_lt _ hm_pos⟩
+  have hnxt_prv : ∀ i : Fin m, nxt (prv i) = i := by
+    intro i; ext; dsimp only [nxt, prv]; have hi := i.isLt
+    by_cases h0 : i.val = 0
+    · simp [h0, Nat.mod_eq_of_lt (by omega : m - 1 < m)]
+      have h1 : m - 1 + 1 = m := by omega
+      rw [h1, Nat.mod_self]
+    · have h1 : (i.val + m - 1) % m = i.val - 1 := by
+        have h2 : i.val + m - 1 = (i.val - 1) + m := by omega
+        rw [h2, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+      rw [h1]
+      have h3 : i.val - 1 + 1 = i.val := by omega
+      rw [h3, Nat.mod_eq_of_lt hi]
+  have hprv_nxt : ∀ i : Fin m, prv (nxt i) = i := by
+    intro i; ext; dsimp only [nxt, prv]; have hi := i.isLt
+    by_cases hlast : i.val + 1 = m
+    · rw [hlast, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega)]; omega
+    · have hlt : i.val + 1 < m := by omega
+      rw [Nat.mod_eq_of_lt hlt]
+      have h1 : i.val + 1 + m - 1 = i.val + m := by omega
+      rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hi]
+  have hnxt_ne : ∀ i : Fin m, nxt i ≠ i := by
+    intro i h; have := congrArg Fin.val h; dsimp only [nxt] at this
+    have hi := i.isLt
+    by_cases hlast : i.val + 1 = m
+    · rw [hlast, Nat.mod_self] at this; omega
+    · rw [Nat.mod_eq_of_lt (by omega)] at this; omega
+  have hnxt_nxt_ne : ∀ i : Fin m, nxt (nxt i) ≠ i := by
+    intro i h; have := congrArg Fin.val h; dsimp only [nxt] at this
+    have hi := i.isLt
+    by_cases h1 : i.val + 1 < m
+    · rw [Nat.mod_eq_of_lt h1] at this
+      by_cases h2 : i.val + 1 + 1 < m
+      · rw [Nat.mod_eq_of_lt h2] at this; omega
+      · have h2eq : i.val + 1 + 1 = m := by omega
+        rw [h2eq, Nat.mod_self] at this; omega
+    · have h1eq : i.val + 1 = m := by omega
+      rw [h1eq, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega)] at this; omega
+  have hnxt_inj : Function.Injective nxt := fun a b h => by
+    have := congrArg prv h; rwa [hprv_nxt, hprv_nxt] at this
+  have hprv_ne : ∀ i : Fin m, prv i ≠ i := fun i h => hnxt_ne (prv i) (by rw [hnxt_prv]; exact h.symm)
+  have hv_adj' := hv_adj
+  choose ce hce0 using hv_adj'
+  have hce : ∀ i : Fin m,
+      (tail (ce i) = v i ∧ head (ce i) = v (nxt i)) ∨
+      (tail (ce i) = v (nxt i) ∧ head (ce i) = v i) := hce0
+  have hce_inj : Function.Injective ce := by
+    intro i j hij
+    have hi := hce i
+    have hj := hce j
+    rw [hij] at hi
+    rcases hi with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hj with ⟨h3, h4⟩ | ⟨h3, h4⟩
+    · exact hv_inj (h1.symm.trans h3)
+    · exfalso
+      have eq1 : i = nxt j := hv_inj (h1.symm.trans h3)
+      have eq2 : nxt i = j := hv_inj (h2.symm.trans h4)
+      exact hnxt_nxt_ne j (by rw [← eq1, eq2])
+    · exfalso
+      have eq1 : nxt i = j := hv_inj (h1.symm.trans h3)
+      have eq2 : i = nxt j := hv_inj (h2.symm.trans h4)
+      exact hnxt_nxt_ne j (by rw [← eq2, eq1])
+    · exact hv_inj (h2.symm.trans h4)
+  -- Chordlessness: no edge outside `range ce` has both endpoints in `range v`
+  have hchord : ∀ e : E, (∀ i : Fin m, e ≠ ce i) →
+      ¬ ((∃ i : Fin m, tail e = v i) ∧ (∃ j : Fin m, head e = v j)) := by
+    intro e hnotce ⟨⟨i, hti⟩, ⟨j, hhj⟩⟩
+    have hij : i ≠ j := fun heq => hloop e (hti.trans (heq ▸ hhj.symm))
+    have hadj_ij : GraphAdj tail head (v i) (v j) := ⟨e, Or.inl ⟨hti, hhj⟩⟩
+    have hadj_symm : ∀ {x y : V}, GraphAdj tail head x y → GraphAdj tail head y x :=
+      fun ⟨e', h'⟩ => ⟨e', h'.symm⟩
+    let d : ℕ := (j.val + m - i.val) % m
+    have hd_lt : d < m := Nat.mod_lt _ hm_pos
+    have hd_pos : 0 < d := by
+      by_contra h0
+      have hd0 : d = 0 := by omega
+      dsimp only [d] at hd0
+      have hi := i.isLt; have hj := j.isLt
+      by_cases hji : i.val ≤ j.val
+      · have h1 : j.val + m - i.val = (j.val - i.val) + m := by omega
+        rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at hd0
+        exact hij (Fin.ext (by omega))
+      · rw [Nat.mod_eq_of_lt (by omega)] at hd0; omega
+    have hstep_d : ∀ (a b : Fin m) (k : ℕ), k < m → (b.val + m - a.val) % m = k →
+        b.val = (a.val + k) % m := by
+      intro a b k hk hmod
+      have ha := a.isLt; have hb := b.isLt
+      by_cases hba : a.val ≤ b.val
+      · have h1 : b.val + m - a.val = (b.val - a.val) + m := by omega
+        rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at hmod
+        rw [← hmod, show a.val + (b.val - a.val) = b.val by omega, Nat.mod_eq_of_lt hb]
+      · rw [Nat.mod_eq_of_lt (by omega)] at hmod
+        have h1 : a.val + (b.val + m - a.val) = b.val + m := by omega
+        rw [← hmod, h1, Nat.add_mod_right, Nat.mod_eq_of_lt hb]
+    have hstep1 : ∀ (a b : Fin m), (b.val + m - a.val) % m = 1 → b = nxt a := by
+      intro a b h1; exact Fin.ext (hstep_d a b 1 (by omega) h1)
+    have hmod_add : ∀ x y : ℕ, (x % m + y) % m = (x + y) % m := fun x y => by
+      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+    have hstep2 : ∀ (a b : Fin m), (b.val + m - a.val) % m = 2 → b = nxt (nxt a) := by
+      intro a b h2
+      have hb := hstep_d a b 2 (by omega) h2
+      ext; rw [hb]; dsimp only [nxt]
+      rw [hmod_add]
+    have hstep3 : ∀ (a b : Fin m), (b.val + m - a.val) % m = 3 → b = nxt (nxt (nxt a)) := by
+      intro a b h3
+      have hb := hstep_d a b 3 (by omega) h3
+      ext; rw [hb]; dsimp only [nxt]
+      rw [hmod_add, show (a.val + 1) % m + 1 + 1 = (a.val + 1) % m + 2 by omega, hmod_add]
+    have hsym_d : (i.val + m - j.val) % m = m - d := by
+      have hi := i.isLt; have hj := j.isLt
+      have hbd := hstep_d i j d hd_lt rfl
+      by_cases hji : i.val ≤ j.val
+      · have hd_eq : d = j.val - i.val := by
+          dsimp only [d]
+          have h1 : j.val + m - i.val = (j.val - i.val) + m := by omega
+          rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        rw [hd_eq, Nat.mod_eq_of_lt (by omega)]; omega
+      · have hd_eq : d = j.val + m - i.val := by
+          dsimp only [d]; rw [Nat.mod_eq_of_lt (by omega)]
+        have h1 : i.val + m - j.val = (i.val - j.val) + m := by omega
+        rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega), hd_eq]; omega
+    have hno_d1 : ∀ (a b : Fin m), GraphAdj tail head (v a) (v b) →
+        ((tail e = v a ∧ head e = v b) ∨ (tail e = v b ∧ head e = v a)) →
+        (b.val + m - a.val) % m = 1 → False := by
+      intro a b _ hend h1
+      have hba : b = nxt a := hstep1 a b h1
+      subst hba
+      have hne := hnotce a
+      have hpa := hpar (ce a) e hne.symm
+      rcases hce a with ⟨ht1, hh1⟩ | ⟨ht1, hh1⟩ <;> rcases hend with ⟨ht2, hh2⟩ | ⟨ht2, hh2⟩
+      · exact hpa (Or.inl ⟨ht2.trans ht1.symm, hh2.trans hh1.symm⟩)
+      · exact hpa (Or.inr ⟨ht2.trans hh1.symm, hh2.trans ht1.symm⟩)
+      · exact hpa (Or.inr ⟨ht2.trans hh1.symm, hh2.trans ht1.symm⟩)
+      · exact hpa (Or.inl ⟨ht2.trans ht1.symm, hh2.trans hh1.symm⟩)
+    have hno_d2 : ∀ (a b : Fin m), GraphAdj tail head (v a) (v b) →
+        (b.val + m - a.val) % m = 2 → False := by
+      intro a b hab h2
+      have hba : b = nxt (nxt a) := hstep2 a b h2
+      subst hba
+      apply htri
+      refine ⟨v a, v (nxt a), v (nxt (nxt a)),
+        fun h => hnxt_ne a (hv_inj h).symm,
+        fun h => hnxt_ne (nxt a) (hv_inj h).symm,
+        fun h => hnxt_nxt_ne a (hv_inj h),
+        hv_adj a, hv_adj (nxt a), hadj_symm hab⟩
+    have hno_d3 : ∀ (a b : Fin m), GraphAdj tail head (v a) (v b) →
+        (b.val + m - a.val) % m = 3 → False := by
+      intro a b hab h3
+      have hba : b = nxt (nxt (nxt a)) := hstep3 a b h3
+      subst hba
+      have hne3 : nxt (nxt (nxt a)) ≠ a := by
+        intro h
+        have hv3 := congrArg Fin.val h
+        have ha := a.isLt
+        dsimp only [nxt] at hv3
+        have hstep3' : (((a.val + 1) % m + 1) % m + 1) % m = (a.val + 3) % m := by
+          rw [hmod_add, show (a.val + 1) % m + 1 + 1 = (a.val + 1) % m + 2 by omega, hmod_add]
+        rw [hstep3'] at hv3
+        by_cases hlt : a.val + 3 < m
+        · rw [Nat.mod_eq_of_lt hlt] at hv3; omega
+        · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at hv3; omega
+      apply hquad
+      refine ⟨v a, v (nxt a), v (nxt (nxt a)), v (nxt (nxt (nxt a))),
+        fun h => hnxt_ne a (hv_inj h).symm,
+        fun h => hnxt_nxt_ne a (hv_inj h).symm,
+        fun h => hne3 (hv_inj h).symm,
+        fun h => hnxt_ne (nxt a) (hv_inj h).symm,
+        fun h => hnxt_nxt_ne (nxt a) (hv_inj h).symm,
+        fun h => hnxt_ne (nxt (nxt a)) (hv_inj h).symm,
+        hv_adj a, hv_adj (nxt a), hv_adj (nxt (nxt a)), hadj_symm hab⟩
+    have hcases : d = 1 ∨ d = 2 ∨ d = 3 ∨ m - d = 1 ∨ m - d = 2 ∨ m - d = 3 := by omega
+    rcases hcases with hd | hd | hd | hd | hd | hd
+    · exact hno_d1 i j hadj_ij (Or.inl ⟨hti, hhj⟩) hd
+    · exact hno_d2 i j hadj_ij hd
+    · exact hno_d3 i j hadj_ij hd
+    · exact hno_d1 j i (hadj_symm hadj_ij) (Or.inr ⟨hti, hhj⟩) (hsym_d.trans hd)
+    · exact hno_d2 j i (hadj_symm hadj_ij) (hsym_d.trans hd)
+    · exact hno_d3 j i (hadj_symm hadj_ij) (hsym_d.trans hd)
+  -- Extract the unique spoke edge `sp i` at each vertex `v i`
+  have hsp_ex : ∀ i : Fin m, ∃ e : E,
+      (tail e = v i ∨ head e = v i) ∧ e ≠ ce i ∧ e ≠ ce (prv i) := by
+    intro i
+    let Inc := Finset.univ.filter (fun e : E => tail e = v i ∨ head e = v i)
+    have hcard3 : Inc.card = 3 := hcubic (v i)
+    have hmem1 : ce i ∈ Inc := by
+      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+      rcases hce i with ⟨ht, _⟩ | ⟨_, hh⟩; exact Or.inl ht; exact Or.inr hh
+    have hmem2 : ce (prv i) ∈ Inc := by
+      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+      have hcp := hce (prv i)
+      rw [hnxt_prv] at hcp
+      rcases hcp with ⟨_, hh⟩ | ⟨ht, _⟩; exact Or.inr hh; exact Or.inl ht
+    have hne12 : ce (prv i) ≠ ce i := fun h => hprv_ne i (hce_inj h)
+    have hmem2' : ce (prv i) ∈ Inc.erase (ce i) := Finset.mem_erase.mpr ⟨hne12, hmem2⟩
+    have hcard1 : ((Inc.erase (ce i)).erase (ce (prv i))).card = 1 := by
+      rw [Finset.card_erase_of_mem hmem2', Finset.card_erase_of_mem hmem1, hcard3]
+    obtain ⟨e, he⟩ := Finset.card_pos.mp (by omega : 0 < ((Inc.erase (ce i)).erase (ce (prv i))).card)
+    have h1 := Finset.mem_erase.mp he
+    have h2 := Finset.mem_erase.mp h1.2
+    exact ⟨e, (Finset.mem_filter.mp h2.2).2, h2.1, h1.1⟩
+  choose sp hsp_inc hsp_ne1 hsp_ne2 using hsp_ex
+  have hsp_not_ce : ∀ i j : Fin m, sp i ≠ ce j := by
+    intro i j heq
+    have hinc := hsp_inc i
+    rw [heq] at hinc
+    rcases hce j with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> rcases hinc with h1 | h1
+    · exact hsp_ne1 i (heq.trans (congrArg ce (hv_inj (ht.symm.trans h1))))
+    · have : j = prv i := by
+        have : nxt j = i := hv_inj (hh.symm.trans h1)
+        rw [← this, hprv_nxt]
+      exact hsp_ne2 i (heq.trans (congrArg ce this))
+    · have : j = prv i := by
+        have : nxt j = i := hv_inj (ht.symm.trans h1)
+        rw [← this, hprv_nxt]
+      exact hsp_ne2 i (heq.trans (congrArg ce this))
+    · exact hsp_ne1 i (heq.trans (congrArg ce (hv_inj (hh.symm.trans h1))))
+  let shV : Fin m → V := fun i => if tail (sp i) = v i then head (sp i) else tail (sp i)
+  have hsp_ends : ∀ i : Fin m,
+      (tail (sp i) = v i ∧ head (sp i) = shV i) ∨ (tail (sp i) = shV i ∧ head (sp i) = v i) := by
+    intro i; dsimp only [shV]
+    by_cases ht : tail (sp i) = v i
+    · rw [if_pos ht]; exact Or.inl ⟨ht, rfl⟩
+    · rw [if_neg ht]; exact Or.inr ⟨rfl, (hsp_inc i).resolve_left ht⟩
+  have hshV_not_v : ∀ i j : Fin m, shV i ≠ v j := by
+    intro i j heq
+    apply hchord (sp i) (hsp_not_ce i)
+    rcases hsp_ends i with ⟨ht, hh⟩ | ⟨ht, hh⟩
+    · exact ⟨⟨i, ht⟩, ⟨j, hh.trans heq⟩⟩
+    · exact ⟨⟨j, ht.trans heq⟩, ⟨i, hh⟩⟩
+  have hsp_inj : Function.Injective sp := by
+    intro i j hij
+    by_contra hne
+    have hinc_j := hsp_inc j
+    rw [← hij] at hinc_j
+    rcases hsp_ends i with ⟨ht, hh⟩ | ⟨ht, hh⟩
+    · rcases hinc_j with h1 | h1
+      · exact hne (hv_inj (ht.symm.trans h1))
+      · exact hshV_not_v i j (hh.symm.trans h1)
+    · rcases hinc_j with h1 | h1
+      · exact hshV_not_v i j (ht.symm.trans h1)
+      · exact hne (hv_inj (hh.symm.trans h1))
+  -- Every incident edge at `v i` is `ce i`, `ce (prv i)`, or `sp i`
+  have hinc_v_eq : ∀ (i : Fin m) (e : E), (tail e = v i ∨ head e = v i) →
+      e = ce i ∨ e = ce (prv i) ∨ e = sp i := by
+    intro i e he
+    let Inc := Finset.univ.filter (fun e' : E => tail e' = v i ∨ head e' = v i)
+    let T : Finset E := {ce i, ce (prv i), sp i}
+    have hsub : T ⊆ Inc := by
+      intro x hx
+      simp only [T, Finset.mem_insert, Finset.mem_singleton] at hx
+      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+      rcases hx with rfl | rfl | rfl
+      · rcases hce i with ⟨ht, _⟩ | ⟨_, hh⟩; exact Or.inl ht; exact Or.inr hh
+      · have hcp := hce (prv i); rw [hnxt_prv] at hcp
+        rcases hcp with ⟨_, hh⟩ | ⟨ht, _⟩; exact Or.inr hh; exact Or.inl ht
+      · exact hsp_inc i
+    have hcardT : T.card = 3 := by
+      dsimp only [T]
+      have hne12 : ce i ≠ ce (prv i) := fun h => hprv_ne i (hce_inj h.symm)
+      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+      · simp [(hsp_ne2 i).symm]
+      · simp [hne12, (hsp_ne1 i).symm]
+    have hTeq : T = Inc := Finset.eq_of_subset_of_card_le hsub (by rw [hcubic (v i), hcardT])
+    have heT : e ∈ T := hTeq ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩
+    simpa [T] using heT
+  -- Contract `V(C)` to `none` in `VH := Option V_rest`, `EH := {e : E // ∀ i, e ≠ ce i}`
+  let V_rest := {x : V // ∀ i : Fin m, x ≠ v i}
+  let VH := Option V_rest
+  let EH := {e : E // ∀ i : Fin m, e ≠ ce i}
+  let φ : V → VH := fun x => if hx : ∀ i : Fin m, x ≠ v i then some ⟨x, hx⟩ else none
+  have hVH_card : Fintype.card VH + m = Fintype.card V + 1 := by
+    have hcomp : Fintype.card V_rest + Fintype.card {x : V // ¬ ∀ i : Fin m, x ≠ v i} = Fintype.card V := by
+      have h1 := Fintype.card_subtype_compl (fun x : V => ∀ i : Fin m, x ≠ v i)
+      have hle : Fintype.card {x : V // ∀ i : Fin m, x ≠ v i} ≤ Fintype.card V := Fintype.card_subtype_le _
+      change Fintype.card {x : V // ∀ i : Fin m, x ≠ v i} +
+        Fintype.card {x : V // ¬ ∀ i : Fin m, x ≠ v i} = Fintype.card V
+      omega
+    have hrange_card : Fintype.card {x : V // ¬ ∀ i : Fin m, x ≠ v i} = m := by
+      have hex_v : ∀ x : V, (¬ ∀ i : Fin m, x ≠ v i) → ∃ i : Fin m, x = v i := by
+        intro x hx; push Not at hx; exact hx
+      let eqv : Fin m ≃ {x : V // ¬ ∀ i : Fin m, x ≠ v i} :=
+        { toFun := fun i => ⟨v i, fun h => h i rfl⟩
+          invFun := fun ⟨x, hx⟩ => Classical.choose (hex_v x hx)
+          left_inv := fun i => hv_inj (Classical.choose_spec (hex_v (v i) (fun h => h i rfl))).symm
+          right_inv := fun ⟨x, hx⟩ => Subtype.ext (Classical.choose_spec (hex_v x hx)).symm }
+      rw [← Fintype.card_congr eqv, Fintype.card_fin]
+    rw [Fintype.card_option]
+    omega
+  have hEH_le : Fintype.card EH ≤ Fintype.card E := Fintype.card_subtype_le _
+  have hbrH : Bridgeless (fun e : EH => φ (tail e.1)) (fun e : EH => φ (head e.1)) := by
+    have hbrMap := bridgeless_map tail head φ hbr
+    refine bridgeless_delete_loops (fun e => φ (tail e)) (fun e => φ (head e)) hbrMap
+      (fun e => ∀ i : Fin m, e ≠ ce i) ?_
+    intro e hnot
+    push Not at hnot
+    obtain ⟨i, rfl⟩ := hnot
+    have ht_n : ¬ ∀ j : Fin m, tail (ce i) ≠ v j := by
+      push Not; rcases hce i with ⟨ht, _⟩ | ⟨ht, _⟩; exact ⟨i, ht⟩; exact ⟨nxt i, ht⟩
+    have hh_n : ¬ ∀ j : Fin m, head (ce i) ≠ v j := by
+      push Not; rcases hce i with ⟨_, hh⟩ | ⟨_, hh⟩; exact ⟨nxt i, hh⟩; exact ⟨i, hh⟩
+    simp [φ, ht_n, hh_n]
+  obtain ⟨gH, hgH⟩ := ih VH EH (fun e => φ (tail e.1)) (fun e => φ (head e.1))
+    (by omega) (by omega) hbrH
+  -- Build the boundary-flow graph on `(V_rest, E_rest)` with `sh_r : Fin m → V_rest`
+  let E_rest := {e : E // (∀ i : Fin m, e ≠ ce i) ∧ (∀ i : Fin m, e ≠ sp i)}
+  have hErest_in : ∀ e : E_rest, (∀ i : Fin m, tail e.1 ≠ v i) ∧ (∀ i : Fin m, head e.1 ≠ v i) := by
+    intro e
+    constructor <;> intro i heq
+    · rcases hinc_v_eq i e.1 (Or.inl heq) with h | h | h
+      · exact e.2.1 i h
+      · exact e.2.1 (prv i) h
+      · exact e.2.2 i h
+    · rcases hinc_v_eq i e.1 (Or.inr heq) with h | h | h
+      · exact e.2.1 i h
+      · exact e.2.1 (prv i) h
+      · exact e.2.2 i h
+  let t_r : E_rest → V_rest := fun e => ⟨tail e.1, (hErest_in e).1⟩
+  let h_r : E_rest → V_rest := fun e => ⟨head e.1, (hErest_in e).2⟩
+  let sh_r : Fin m → V_rest := fun i => ⟨shV i, hshV_not_v i⟩
+  let sgnSp : Fin m → ZMod 5 := fun i => if tail (sp i) = v i then 1 else -1
+  have hsgnSp_ne : ∀ i : Fin m, sgnSp i ≠ 0 := fun i => by dsimp only [sgnSp]; split_ifs <;> decide
+  have hsgnSp_sq : ∀ i : Fin m, sgnSp i * sgnSp i = 1 := fun i => by dsimp only [sgnSp]; split_ifs <;> decide
+  -- For any `a : Fin m → ZMod 5` and `g_r : E_rest → ZMod 5`, relate `IsBoundaryFlow` to `netFlow` on `EH`
+  let a0_val : Fin m → ZMod 5 := fun i => sgnSp i * gH ⟨sp i, hsp_not_ce i⟩
+  have ha0_ne : ∀ i : Fin m, a0_val i ≠ 0 := fun i => mul_ne_zero (hsgnSp_ne i) (hgH.1 ⟨sp i, hsp_not_ce i⟩)
+  let a0 : Fin m → Units (ZMod 5) := fun i => Units.mk0 (a0_val i) (ha0_ne i)
+  let g0 : E_rest → ZMod 5 := fun e => gH ⟨e.1, e.2.1⟩
+  have hbd0 : IsBoundaryFlow t_r h_r sh_r (fun i => (a0 i : ZMod 5)) g0 := by
+    refine ⟨fun e => hgH.1 ⟨e.1, e.2.1⟩, fun u => ?_⟩
+    have hcons := hgH.2 (some u)
+    rw [← hcons]
+    unfold netFlow
+    let fH : EH → ZMod 5 := fun e =>
+      (if φ (head e.1) = some u then gH e else 0) - (if φ (tail e.1) = some u then gH e else 0)
+    change netFlow t_r h_r g0 u + (∑ i ∈ Finset.univ.filter (fun i : Fin m => sh_r i = u), (a0 i : ZMod 5)) =
+      ∑ e : EH, fH e
+    have hsplit : (∑ e : EH, fH e) =
+        (∑ e ∈ Finset.univ.filter (fun e : EH => ∀ i : Fin m, e.1 ≠ sp i), fH e) +
+        (∑ e ∈ Finset.univ.filter (fun e : EH => ¬ ∀ i : Fin m, e.1 ≠ sp i), fH e) :=
+      (Finset.sum_filter_add_sum_filter_not Finset.univ _ fH).symm
+    rw [hsplit]
+    have hpart1 : netFlow t_r h_r g0 u =
+        ∑ e ∈ Finset.univ.filter (fun e : EH => ∀ i : Fin m, e.1 ≠ sp i), fH e := by
+      unfold netFlow
+      rw [← Finset.sum_coe_sort (Finset.univ.filter (fun e : EH => ∀ i : Fin m, e.1 ≠ sp i))]
+      let eEq : E_rest ≃ (Finset.univ.filter (fun e : EH => ∀ i : Fin m, e.1 ≠ sp i) : Finset EH) :=
+        { toFun := fun e => ⟨⟨e.1, e.2.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.2.2⟩⟩
+          invFun := fun e => ⟨e.1.1, e.1.2, (Finset.mem_filter.mp e.2).2⟩
+          left_inv := fun _ => rfl
+          right_inv := fun _ => rfl }
+      refine Fintype.sum_equiv eEq
+        (fun e : E_rest => (if h_r e = u then g0 e else 0) - (if t_r e = u then g0 e else 0))
+        (fun e => fH e.1) fun e => ?_
+      dsimp only [eEq, Equiv.coe_fn_mk, fH, g0, t_r, h_r, φ]
+      simp only [dif_pos (hErest_in e).2, dif_pos (hErest_in e).1]
+      have h1_iff : (some (⟨head e.1, (hErest_in e).2⟩ : V_rest) = some u) ↔ (⟨head e.1, (hErest_in e).2⟩ : V_rest) = u :=
+        Iff.of_eq (Option.some.injEq _ _)
+      have h2_iff : (some (⟨tail e.1, (hErest_in e).1⟩ : V_rest) = some u) ↔ (⟨tail e.1, (hErest_in e).1⟩ : V_rest) = u :=
+        Iff.of_eq (Option.some.injEq _ _)
+      rw [if_congr h1_iff rfl rfl, if_congr h2_iff rfl rfl]
+    have hpart2 : (∑ i ∈ Finset.univ.filter (fun i : Fin m => sh_r i = u), (a0 i : ZMod 5)) =
+        ∑ e ∈ Finset.univ.filter (fun e : EH => ¬ ∀ i : Fin m, e.1 ≠ sp i), fH e := by
+      rw [Finset.sum_filter, ← Finset.sum_coe_sort (Finset.univ.filter (fun e : EH => ¬ ∀ i : Fin m, e.1 ≠ sp i))]
+      have hex_sp : ∀ e : EH, (¬ ∀ i : Fin m, e.1 ≠ sp i) → ∃ i : Fin m, e.1 = sp i := by
+        intro e he; push Not at he; exact he
+      let spEq : Fin m ≃ (Finset.univ.filter (fun e : EH => ¬ ∀ i : Fin m, e.1 ≠ sp i) : Finset EH) :=
+        { toFun := fun i => ⟨⟨sp i, hsp_not_ce i⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun h => h i rfl⟩⟩
+          invFun := fun e => Classical.choose (hex_sp e.1 (Finset.mem_filter.mp e.2).2)
+          left_inv := fun i => hsp_inj (Classical.choose_spec (hex_sp ⟨sp i, hsp_not_ce i⟩ (fun h => h i rfl))).symm
+          right_inv := fun e => by
+            apply Subtype.ext; apply Subtype.ext
+            exact (Classical.choose_spec (hex_sp e.1 (Finset.mem_filter.mp e.2).2)).symm }
+      refine Fintype.sum_equiv spEq (fun i : Fin m => if sh_r i = u then (a0 i : ZMod 5) else 0)
+        (fun e => fH e.1) fun i => ?_
+      dsimp only [spEq, Equiv.coe_fn_mk, fH, a0, Units.val_mk0, a0_val, sgnSp, sh_r, φ]
+      have hnv : ¬ ∀ j : Fin m, v i ≠ v j := fun h => h i rfl
+      rcases hsp_ends i with ⟨ht, hh⟩ | ⟨ht, hh⟩
+      · have hsg : (if tail (sp i) = v i then (1 : ZMod 5) else -1) = 1 := if_pos ht
+        rw [hsg, one_mul, ht, hh]
+        simp only [dif_pos (hshV_not_v i), dif_neg hnv, reduceCtorEq, ↓reduceIte, sub_zero]
+        have h_iff : (some (⟨shV i, hshV_not_v i⟩ : V_rest) = some u) ↔ (⟨shV i, hshV_not_v i⟩ : V_rest) = u :=
+          Iff.of_eq (Option.some.injEq _ _)
+        rw [if_congr h_iff rfl rfl]
+      · have htne : tail (sp i) ≠ v i := fun h => hloop (sp i) (h.trans hh.symm)
+        have hsg : (if tail (sp i) = v i then (1 : ZMod 5) else -1) = -1 := if_neg htne
+        rw [hsg, ht, hh]
+        simp only [dif_neg hnv, dif_pos (hshV_not_v i), reduceCtorEq, ↓reduceIte, zero_sub]
+        have h_iff : (some (⟨shV i, hshV_not_v i⟩ : V_rest) = some u) ↔ (⟨shV i, hshV_not_v i⟩ : V_rest) = u :=
+          Iff.of_eq (Option.some.injEq _ _)
+        rw [if_congr h_iff rfl rfl]
+        by_cases hsh : (⟨shV i, hshV_not_v i⟩ : V_rest) = u <;> simp [hsh]
+    rw [hpart1, hpart2]
+  -- Apply Section 2 (`exists_good_boundaryFlow`)!
+  obtain ⟨a, g_r, ha_good, hbd⟩ := exists_good_boundaryFlow hm t_r h_r sh_r ⟨a0, g0, hbd0⟩
+  -- Deduce `∑ i : Fin m, a i = 0` by summing `hbd.2` over `u : V_rest`
+  have ha_sum0 : (∑ i : Fin m, a i) = 0 := by
+    have hsum_all : (∑ u : V_rest, (netFlow t_r h_r g_r u +
+        ∑ i ∈ Finset.univ.filter (fun i : Fin m => sh_r i = u), a i)) = 0 :=
+      Finset.sum_eq_zero fun u _ => hbd.2 u
+    rw [Finset.sum_add_distrib, sum_netFlow, zero_add] at hsum_all
+    have hfib : (∑ u : V_rest, ∑ i ∈ Finset.univ.filter (fun i : Fin m => sh_r i = u), a i) =
+        ∑ i : Fin m, a i := by
+      simp_rw [Finset.sum_filter]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.sum_eq_single (sh_r i)]
+      · simp
+      · intro u _ hne; simp [hne.symm]
+      · intro h; exact absurd (Finset.mem_univ _) h
+    rw [hfib] at hsum_all
+    exact hsum_all
+  obtain ⟨x, hx⟩ := ha_good.2
+  let S : Fin m → ZMod 5 := fun k => ∑ i : Fin m, if i.val < k.val then a i else 0
+  have hS_step : ∀ k : Fin m, S (nxt k) = S k + a k := by
+    intro k
+    have hk := k.isLt
+    by_cases hlast : k.val + 1 < m
+    · have hnxt_val : (nxt k).val = k.val + 1 := Nat.mod_eq_of_lt hlast
+      dsimp only [S]
+      have h1 : (∑ i : Fin m, if i.val < (nxt k).val then a i else 0) =
+          (∑ i : Fin m, if i.val < k.val then a i else 0) +
+          (∑ i : Fin m, if i = k then a i else 0) := by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [hnxt_val]
+        by_cases hlt : i.val < k.val
+        · have hne : i ≠ k := fun h => by subst h; omega
+          simp [hlt, hne, show i.val < k.val + 1 by omega]
+        · by_cases heq : i = k
+          · subst heq; simp
+          · have hgt : ¬ i.val < k.val + 1 := by
+              intro h; exact heq (Fin.ext (by omega))
+            simp [hlt, heq, hgt]
+      rw [h1]; simp
+    · have hlast_eq : k.val + 1 = m := by omega
+      have hnxt0 : (nxt k).val = 0 := by dsimp only [nxt]; rw [hlast_eq, Nat.mod_self]
+      have hS0 : S (nxt k) = 0 := by
+        dsimp only [S]; rw [hnxt0]; exact Finset.sum_eq_zero fun i _ => by simp
+      have hSk : S k + a k = ∑ i : Fin m, a i := by
+        dsimp only [S]
+        have h1 : (∑ i : Fin m, if i.val < k.val then a i else 0) +
+            (∑ i : Fin m, if i = k then a i else 0) = ∑ i : Fin m, a i := by
+          rw [← Finset.sum_add_distrib]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          have hi := i.isLt
+          by_cases hlt : i.val < k.val
+          · have hne : i ≠ k := fun h => by subst h; omega
+            simp [hlt, hne]
+          · have heq : i = k := Fin.ext (by omega)
+            simp [heq]
+        simpa using h1
+      rw [hS0, hSk, ha_sum0]
+  -- Define the extended flow `g : E → ZMod 5` on all of `G`
+  let sgnCe : Fin m → ZMod 5 := fun i =>
+    if tail (ce i) = v i ∧ head (ce i) = v (nxt i) then 1 else -1
+  have hsgnCe_ne : ∀ i : Fin m, sgnCe i ≠ 0 := fun i => by dsimp only [sgnCe]; split_ifs <;> decide
+  let g : E → ZMod 5 := fun e =>
+    if h1 : ∃ i : Fin m, e = ce i then
+      let i := Classical.choose h1
+      sgnCe i * (x - S (nxt i))
+    else if h2 : ∃ i : Fin m, e = sp i then
+      let i := Classical.choose h2
+      sgnSp i * a i
+    else
+      g_r ⟨e, fun i heq => h1 ⟨i, heq⟩, fun i heq => h2 ⟨i, heq⟩⟩
+  have hg_ce : ∀ i : Fin m, g (ce i) = sgnCe i * (x - S (nxt i)) := by
+    intro i
+    dsimp only [g]
+    have hex : ∃ j : Fin m, ce i = ce j := ⟨i, rfl⟩
+    rw [dif_pos hex]
+    have hch : Classical.choose hex = i := (hce_inj (Classical.choose_spec hex)).symm
+    rw [hch]
+  have hg_sp : ∀ i : Fin m, g (sp i) = sgnSp i * a i := by
+    intro i
+    dsimp only [g]
+    have hnot1 : ¬ ∃ j : Fin m, sp i = ce j := fun ⟨j, hj⟩ => hsp_not_ce i j hj
+    have hex2 : ∃ j : Fin m, sp i = sp j := ⟨i, rfl⟩
+    rw [dif_neg hnot1, dif_pos hex2]
+    have hch : Classical.choose hex2 = i := (hsp_inj (Classical.choose_spec hex2)).symm
+    rw [hch]
+  have hg_rest : ∀ e : E_rest, g e.1 = g_r e := by
+    intro e
+    dsimp only [g]
+    have hnot1 : ¬ ∃ j : Fin m, e.1 = ce j := fun ⟨j, hj⟩ => e.2.1 j hj
+    have hnot2 : ¬ ∃ j : Fin m, e.1 = sp j := fun ⟨j, hj⟩ => e.2.2 j hj
+    rw [dif_neg hnot1, dif_neg hnot2]
+  refine ⟨g, ?_, ?_⟩
+  · intro e
+    dsimp only [g]
+    split_ifs with h1 h2
+    · exact mul_ne_zero (hsgnCe_ne _) (sub_ne_zero.mpr (Ne.symm (hx _)))
+    · exact mul_ne_zero (hsgnSp_ne _) (ha_good.1 _)
+    · exact hbd.1 _
+  · intro u
+    by_cases hu : ∃ k : Fin m, u = v k
+    · obtain ⟨k, rfl⟩ := hu
+      unfold netFlow
+      let T : Finset E := {ce k, ce (prv k), sp k}
+      have hsum_T : (∑ e : E, ((if head e = v k then g e else 0) - (if tail e = v k then g e else 0))) =
+          ∑ e ∈ T, ((if head e = v k then g e else 0) - (if tail e = v k then g e else 0)) := by
+        rw [← Finset.sum_sdiff (Finset.subset_univ T)]
+        have hzero : (∑ e ∈ Finset.univ \ T, ((if head e = v k then g e else 0) -
+            (if tail e = v k then g e else 0))) = 0 := by
+          refine Finset.sum_eq_zero fun e he => ?_
+          have hnotT : e ∉ T := (Finset.mem_sdiff.mp he).2
+          have hni : ¬ (tail e = v k ∨ head e = v k) := fun hi =>
+            hnotT (by rcases hinc_v_eq k e hi with rfl | rfl | rfl <;> simp [T])
+          push Not at hni
+          simp [hni.1, hni.2]
+        rw [hzero, zero_add]
+      rw [hsum_T]
+      have hne_c1 : ce k ≠ ce (prv k) := fun h => hprv_ne k (hce_inj h).symm
+      have hne_c2 : ce k ≠ sp k := (hsp_ne1 k).symm
+      have hne_c3 : ce (prv k) ≠ sp k := (hsp_ne2 k).symm
+      dsimp only [T]
+      rw [Finset.sum_insert (by simp [hne_c1, hne_c2]),
+        Finset.sum_insert (by simp [hne_c3]), Finset.sum_singleton]
+      have hc_k : ((if head (ce k) = v k then g (ce k) else 0) -
+          (if tail (ce k) = v k then g (ce k) else 0)) = -(x - S (nxt k)) := by
+        rw [hg_ce k]
+        have hvk_ne : v (nxt k) ≠ v k := fun h => hnxt_ne k (hv_inj h)
+        rcases hce k with ⟨ht, hh⟩ | ⟨ht, hh⟩
+        · have hsg : sgnCe k = 1 := if_pos ⟨ht, hh⟩
+          rw [hsg, one_mul, ht, hh, if_neg hvk_ne, if_pos rfl]; ring
+        · have hnot : ¬ (tail (ce k) = v k ∧ head (ce k) = v (nxt k)) :=
+            fun h => hvk_ne (ht.symm.trans h.1)
+          have hsg : sgnCe k = -1 := if_neg hnot
+          rw [hsg, ht, hh, if_pos rfl, if_neg hvk_ne]; ring
+      have hc_pk : ((if head (ce (prv k)) = v k then g (ce (prv k)) else 0) -
+          (if tail (ce (prv k)) = v k then g (ce (prv k)) else 0)) = x - S k := by
+        rw [hg_ce (prv k), hnxt_prv]
+        have hcp := hce (prv k)
+        rw [hnxt_prv] at hcp
+        have hvpk_ne : v (prv k) ≠ v k := fun h => hprv_ne k (hv_inj h)
+        rcases hcp with ⟨ht, hh⟩ | ⟨ht, hh⟩
+        · have hcond : tail (ce (prv k)) = v (prv k) ∧ head (ce (prv k)) = v (nxt (prv k)) := by
+            rw [hnxt_prv]; exact ⟨ht, hh⟩
+          have hsg : sgnCe (prv k) = 1 := if_pos hcond
+          rw [hsg, one_mul, ht, hh, if_pos rfl, if_neg hvpk_ne]; ring
+        · have hnot : ¬ (tail (ce (prv k)) = v (prv k) ∧ head (ce (prv k)) = v (nxt (prv k))) := by
+            rw [hnxt_prv]; intro h; exact hvpk_ne (h.1.symm.trans ht)
+          have hsg : sgnCe (prv k) = -1 := if_neg hnot
+          rw [hsg, ht, hh, if_neg hvpk_ne, if_pos rfl]; ring
+      have hc_sp : ((if head (sp k) = v k then g (sp k) else 0) -
+          (if tail (sp k) = v k then g (sp k) else 0)) = -a k := by
+        rw [hg_sp k]
+        have hsh_ne : shV k ≠ v k := hshV_not_v k k
+        rcases hsp_ends k with ⟨ht, hh⟩ | ⟨ht, hh⟩
+        · have hsg : sgnSp k = 1 := if_pos ht
+          rw [hsg, one_mul, ht, hh, if_neg hsh_ne, if_pos rfl]; ring
+        · have htne : tail (sp k) ≠ v k := fun h => hsh_ne (ht.symm.trans h)
+          have hsg : sgnSp k = -1 := if_neg htne
+          rw [hsg, ht, hh, if_pos rfl, if_neg hsh_ne]; ring
+      rw [hc_k, hc_pk, hc_sp, hS_step k]
+      ring
+    · push Not at hu
+      let uR : V_rest := ⟨u, hu⟩
+      have hcons := hbd.2 uR
+      rw [← hcons]
+      unfold netFlow
+      let fG : E → ZMod 5 := fun e =>
+        (if head e = u then g e else 0) - (if tail e = u then g e else 0)
+      change ∑ e : E, fG e =
+        (∑ e : E_rest, ((if h_r e = uR then g_r e else 0) - (if t_r e = uR then g_r e else 0))) +
+        ∑ i ∈ Finset.univ.filter (fun i : Fin m => sh_r i = uR), a i
+      have hsplit1 : (∑ e : E, fG e) =
+          (∑ e ∈ Finset.univ.filter (fun e : E => (∀ i : Fin m, e ≠ ce i) ∧ (∀ i : Fin m, e ≠ sp i)), fG e) +
+          (∑ e ∈ Finset.univ.filter (fun e : E => ¬ ((∀ i : Fin m, e ≠ ce i) ∧ (∀ i : Fin m, e ≠ sp i))), fG e) :=
+        (Finset.sum_filter_add_sum_filter_not Finset.univ _ fG).symm
+      rw [hsplit1]
+      have hp1 : (∑ e ∈ Finset.univ.filter (fun e : E => (∀ i : Fin m, e ≠ ce i) ∧ (∀ i : Fin m, e ≠ sp i)), fG e) =
+          ∑ e : E_rest, ((if h_r e = uR then g_r e else 0) - (if t_r e = uR then g_r e else 0)) := by
+        rw [← Finset.sum_coe_sort]
+        let eEq : E_rest ≃ (Finset.univ.filter (fun e : E => (∀ i : Fin m, e ≠ ce i) ∧ (∀ i : Fin m, e ≠ sp i)) : Finset E) :=
+          { toFun := fun e => ⟨e.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.2⟩⟩
+            invFun := fun e => ⟨e.1, (Finset.mem_filter.mp e.2).2⟩
+            left_inv := fun _ => rfl
+            right_inv := fun _ => rfl }
+        refine (Fintype.sum_equiv eEq
+          (fun e : E_rest => (if h_r e = uR then g_r e else 0) - (if t_r e = uR then g_r e else 0))
+          (fun e => fG e.1) fun e => ?_).symm
+        dsimp only [eEq, Equiv.coe_fn_mk, fG, h_r, t_r, uR]
+        rw [hg_rest e]
+        have h1_iff : ((⟨head e.1, (hErest_in e).2⟩ : V_rest) = ⟨u, hu⟩) ↔ head e.1 = u :=
+          Iff.of_eq (Subtype.mk.injEq _ _ _ _)
+        have h2_iff : ((⟨tail e.1, (hErest_in e).1⟩ : V_rest) = ⟨u, hu⟩) ↔ tail e.1 = u :=
+          Iff.of_eq (Subtype.mk.injEq _ _ _ _)
+        rw [if_congr h1_iff rfl rfl, if_congr h2_iff rfl rfl]
+      have hp2 : (∑ e ∈ Finset.univ.filter (fun e : E => ¬ ((∀ i : Fin m, e ≠ ce i) ∧ (∀ i : Fin m, e ≠ sp i))), fG e) =
+          ∑ i ∈ Finset.univ.filter (fun i : Fin m => sh_r i = uR), a i := by
+        let S_ce_sp := Finset.univ.filter (fun e : E => ¬ ((∀ i : Fin m, e ≠ ce i) ∧ (∀ i : Fin m, e ≠ sp i)))
+        let S_sp := Finset.univ.filter (fun e : E => ∃ i : Fin m, e = sp i)
+        have hsub_sp : S_sp ⊆ S_ce_sp := by
+          intro e he
+          obtain ⟨i, rfl⟩ := (Finset.mem_filter.mp he).2
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun h => h.2 i rfl⟩
+        rw [show (∑ e ∈ S_ce_sp, fG e) = (∑ e ∈ S_ce_sp \ S_sp, fG e) + ∑ e ∈ S_sp, fG e from
+          (Finset.sum_sdiff hsub_sp).symm]
+        have hce0 : (∑ e ∈ S_ce_sp \ S_sp, fG e) = 0 := by
+          refine Finset.sum_eq_zero fun e he => ?_
+          have h1 := (Finset.mem_filter.mp (Finset.mem_sdiff.mp he).1).2
+          have h2 : ∀ i : Fin m, e ≠ sp i := fun i h => (Finset.mem_sdiff.mp he).2
+            (Finset.mem_filter.mpr ⟨Finset.mem_univ _, i, h⟩)
+          have hce_ex : ∃ i : Fin m, e = ce i := by
+            by_contra hnone; push Not at hnone; exact h1 ⟨hnone, h2⟩
+          obtain ⟨i, rfl⟩ := hce_ex
+          have h1u : v i ≠ u := (hu i).symm
+          have h2u : v (nxt i) ≠ u := (hu (nxt i)).symm
+          rcases hce i with ⟨ht, hh⟩ | ⟨ht, hh⟩
+          · dsimp only [fG]; rw [ht, hh, if_neg h2u, if_neg h1u, sub_self]
+          · dsimp only [fG]; rw [ht, hh, if_neg h1u, if_neg h2u, sub_self]
+        rw [hce0, zero_add, ← Finset.sum_coe_sort S_sp, Finset.sum_filter]
+        let spEq : Fin m ≃ S_sp :=
+          { toFun := fun i => ⟨sp i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i, rfl⟩⟩
+            invFun := fun e => Classical.choose (Finset.mem_filter.mp e.2).2
+            left_inv := fun i => hsp_inj (Classical.choose_spec (show ∃ j : Fin m, sp i = sp j from ⟨i, rfl⟩)).symm
+            right_inv := fun e => Subtype.ext (Classical.choose_spec (Finset.mem_filter.mp e.2).2).symm }
+        refine (Fintype.sum_equiv spEq (fun i : Fin m => if sh_r i = uR then a i else 0)
+          (fun e => fG e.1) fun i => ?_).symm
+        dsimp only [spEq, Equiv.coe_fn_mk, fG, sh_r, uR]
+        rw [hg_sp i]
+        rcases hsp_ends i with ⟨ht, hh⟩ | ⟨ht, hh⟩
+        · have hsg : sgnSp i = 1 := if_pos ht
+          rw [hsg, one_mul, ht, hh, if_neg (hu i).symm, sub_zero]
+          have h_iff : ((⟨shV i, hshV_not_v i⟩ : V_rest) = ⟨u, hu⟩) ↔ shV i = u :=
+            Iff.of_eq (Subtype.mk.injEq _ _ _ _)
+          rw [if_congr h_iff rfl rfl]
+        · have htne : tail (sp i) ≠ v i := fun h => hloop (sp i) (h.trans hh.symm)
+          have hsg : sgnSp i = -1 := if_neg htne
+          rw [hsg, ht, hh, if_neg (hu i).symm, zero_sub]
+          have h_iff : ((⟨shV i, hshV_not_v i⟩ : V_rest) = ⟨u, hu⟩) ↔ shV i = u :=
+            Iff.of_eq (Subtype.mk.injEq _ _ _ _)
+          rw [if_congr h_iff rfl rfl]
+          by_cases heq : shV i = u <;> simp [heq]
+      rw [hp1, hp2]
+
+-- Non-backtracking walks and Moore bound `|V| ≥ 30` for cubic graphs of girth ≥ 8
+
+private def IsNBWalk {V : Type} (Adj : V → V → Prop) (L : List V) : Prop :=
+  (∀ (i : ℕ) (h : i + 1 < L.length), Adj L[i] L[i + 1]) ∧
+  (∀ (i : ℕ) (h : i + 2 < L.length), L[i] ≠ L[i + 2])
+
+private lemma isNBWalk_reverse {V : Type} {Adj : V → V → Prop}
+    (hsymm : ∀ {x y}, Adj x y → Adj y x) {L : List V} (hL : IsNBWalk Adj L) :
+    IsNBWalk Adj L.reverse := by
+  refine ⟨fun i hi => ?_, fun i hi => ?_⟩
+  · have hlen : L.reverse.length = L.length := List.length_reverse
+    rw [List.getElem_reverse, List.getElem_reverse]
+    have h1 := hL.1 (L.length - 1 - (i + 1)) (by omega)
+    have hget : L[L.length - 1 - (i + 1) + 1]'(by omega) = L[L.length - 1 - i]'(by omega) := by
+      congr 1; omega
+    rw [hget] at h1
+    exact hsymm h1
+  · have hlen : L.reverse.length = L.length := List.length_reverse
+    rw [List.getElem_reverse, List.getElem_reverse]
+    have h1 := hL.2 (L.length - 1 - (i + 2)) (by omega)
+    have hget : L[L.length - 1 - (i + 2) + 2]'(by omega) = L[L.length - 1 - i]'(by omega) := by
+      congr 1; omega
+    rw [hget] at h1
+    exact h1.symm
+
+private lemma isNBWalk_slice {V : Type} {Adj : V → V → Prop}
+    {L : List V} (hL : IsNBWalk Adj L) (i j : ℕ) (hij : i ≤ j) (hj : j < L.length) :
+    ((L.drop i).take (j - i + 1)).length = j - i + 1 ∧
+    IsNBWalk Adj ((L.drop i).take (j - i + 1)) ∧
+    (∀ (k : ℕ) (hk : k < j - i + 1),
+      ((L.drop i).take (j - i + 1))[k]'(by rw [List.length_take, List.length_drop]; omega) =
+      L[i + k]'(by omega)) := by
+  have hSlen : ((L.drop i).take (j - i + 1)).length = j - i + 1 := by
+    rw [List.length_take, List.length_drop]; omega
+  have hSget : ∀ (k : ℕ) (hk : k < j - i + 1),
+      ((L.drop i).take (j - i + 1))[k]'(by rw [hSlen]; exact hk) = L[i + k]'(by omega) := by
+    intro k hk
+    rw [List.getElem_take, List.getElem_drop]
+  refine ⟨hSlen, ⟨fun k hk => ?_, fun k hk => ?_⟩, hSget⟩
+  · have hk1 : k + 1 < j - i + 1 := by omega
+    rw [hSget k (by omega), hSget (k + 1) hk1]
+    have h1 := hL.1 (i + k) (by omega)
+    have hget : L[(i + k) + 1]'(by omega) = L[i + (k + 1)]'(by omega) := by congr 1
+    rwa [hget] at h1
+  · have hk2 : k + 2 < j - i + 1 := by omega
+    rw [hSget k (by omega), hSget (k + 2) hk2]
+    have h1 := hL.2 (i + k) (by omega)
+    have hget : L[(i + k) + 2]'(by omega) = L[i + (k + 2)]'(by omega) := by congr 1
+    rwa [hget] at h1
+
+private lemma no_short_closed_nbwalk {V : Type} (Adj : V → V → Prop)
+    (hirrefl : ∀ x, ¬ Adj x x) (_hsymm : ∀ {x y}, Adj x y → Adj y x)
+    (hnocyc : ∀ (k : ℕ) (hk : k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7),
+      ¬ ∃ v : Fin k → V, Function.Injective v ∧
+        ∀ i : Fin k, Adj (v i)
+          (v ⟨(i.val + 1) % k, Nat.mod_lt _ (by rcases hk with rfl | rfl | rfl | rfl | rfl <;> omega)⟩)) :
+    ∀ (n : ℕ), n ≤ 8 →
+      ∀ (L : List V) (hlen : L.length = n) (hn2 : 2 ≤ n), IsNBWalk Adj L →
+        L[0]'(by omega) = L[n - 1]'(by omega) → False := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro hn8 L hlen hn2 hnb hclosed
+    by_cases h2 : n = 2
+    · subst h2
+      have ha := hnb.1 0 (by omega)
+      rw [← hclosed] at ha
+      exact hirrefl _ ha
+    · by_cases h3 : n = 3
+      · subst h3
+        exact hnb.2 0 (by omega) hclosed
+      · by_cases hnd : L.dropLast.Nodup
+        · let k := n - 1
+          have hk : k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 := by omega
+          apply hnocyc k hk
+          let v : Fin k → V := fun i => L[i.val]'(by omega)
+          refine ⟨v, ?_, ?_⟩
+          · intro a b hab
+            have hdl_len : L.dropLast.length = k := by rw [List.length_dropLast]; omega
+            have hinj := List.nodup_iff_injective_getElem.mp hnd
+            have hget : L.dropLast[(⟨a.val, by omega⟩ : Fin L.dropLast.length)] =
+                L.dropLast[(⟨b.val, by omega⟩ : Fin L.dropLast.length)] := by
+              change L.dropLast[a.val]'(by omega) = L.dropLast[b.val]'(by omega)
+              rw [List.getElem_dropLast, List.getElem_dropLast]; exact hab
+            have hval := hinj hget
+            exact Fin.ext (congrArg (Fin.val (n := L.dropLast.length)) hval)
+          · intro i
+            dsimp only [v]
+            by_cases hlast : i.val + 1 < k
+            · have hmod : (i.val + 1) % k = i.val + 1 := Nat.mod_eq_of_lt hlast
+              simp only [hmod]
+              exact hnb.1 i.val (by omega)
+            · have hlast_eq : i.val + 1 = k := by omega
+              have hmod : (i.val + 1) % k = 0 := by rw [hlast_eq, Nat.mod_self]
+              simp only [hmod]
+              have ha := hnb.1 i.val (by omega)
+              have hget : L[i.val + 1]'(by omega) = L[n - 1]'(by omega) := by congr 1
+              rw [hget, ← hclosed] at ha
+              exact ha
+        · rw [List.nodup_iff_injective_getElem] at hnd
+          have hnot_inj : ¬ ∀ (a b : Fin L.dropLast.length), L.dropLast[a] = L.dropLast[b] → a = b := hnd
+          push Not at hnot_inj
+          obtain ⟨a, b, hab_eq, hab_ne⟩ := hnot_inj
+          have hdl_len : L.dropLast.length = n - 1 := by rw [List.length_dropLast]; omega
+          have ha_lt : a.val < n - 1 := by omega
+          have hb_lt : b.val < n - 1 := by omega
+          have hne_val : a.val ≠ b.val := fun h => hab_ne (Fin.ext h)
+          obtain ⟨i, j, hij_lt, hj_lt, hLij⟩ : ∃ (i j : ℕ) (_hij : i < j) (_hj : j < n - 1),
+              L[i]'(by omega) = L[j]'(by omega) := by
+            have ha_get : L.dropLast[a] = L[a.val]'(by omega) := List.getElem_dropLast _
+            have hb_get : L.dropLast[b] = L[b.val]'(by omega) := List.getElem_dropLast _
+            rw [ha_get, hb_get] at hab_eq
+            by_cases hlt : a.val < b.val
+            · exact ⟨a.val, b.val, hlt, by omega, hab_eq⟩
+            · exact ⟨b.val, a.val, by omega, by omega, hab_eq.symm⟩
+          obtain ⟨hSlen, hSnb, hSget⟩ := isNBWalk_slice hnb i j (by omega) (by omega)
+          refine ih (j - i + 1) (by omega) (by omega) ((L.drop i).take (j - i + 1)) hSlen (by omega) hSnb ?_
+          simp only [Nat.add_sub_cancel]
+          rw [hSget 0 (by omega), hSget (j - i) (by omega)]
+          have hget1 : L[i + 0]'(by omega) = L[i]'(by omega) := by congr 1
+          have hget2 : L[i + (j - i)]'(by omega) = L[j]'(by omega) := by congr 1; omega
+          rw [hget1, hget2]
+          exact hLij
+
+private def walkFrom {V : Type} (Adj : V → V → Prop)
+    (hsymm : ∀ {x y}, Adj x y → Adj y x)
+    (child : (x p : V) → Adj x p → Bool → V)
+    (hchild_adj : ∀ (x p : V) (hxp : Adj x p) (b : Bool), Adj x (child x p hxp b)) :
+    List Bool → (cur par : V) → Adj cur par → List V
+  | [], cur, _, _ => [cur]
+  | b :: bs, cur, par, hcp =>
+    cur :: walkFrom Adj hsymm child hchild_adj bs
+      (child cur par hcp b) cur (hsymm (hchild_adj cur par hcp b))
+
+private lemma walkFrom_len {V : Type} (Adj : V → V → Prop)
+    (hsymm : ∀ {x y}, Adj x y → Adj y x)
+    (child : (x p : V) → Adj x p → Bool → V)
+    (hchild_adj : ∀ (x p : V) (hxp : Adj x p) (b : Bool), Adj x (child x p hxp b)) :
+    ∀ (bs : List Bool) (cur par : V) (hcp : Adj cur par),
+      (walkFrom Adj hsymm child hchild_adj bs cur par hcp).length = bs.length + 1 := by
+  intro bs
+  induction bs with
+  | nil => intro cur par hcp; rfl
+  | cons b bs ih => intro cur par hcp; simp [walkFrom, ih]
+
+private lemma walkFrom_head {V : Type} (Adj : V → V → Prop)
+    (hsymm : ∀ {x y}, Adj x y → Adj y x)
+    (child : (x p : V) → Adj x p → Bool → V)
+    (hchild_adj : ∀ (x p : V) (hxp : Adj x p) (b : Bool), Adj x (child x p hxp b))
+    (bs : List Bool) (cur par : V) (hcp : Adj cur par) :
+    (walkFrom Adj hsymm child hchild_adj bs cur par hcp)[0]'(by rw [walkFrom_len]; omega) = cur := by
+  cases bs <;> rfl
+
+private lemma walkFrom_second {V : Type} (Adj : V → V → Prop)
+    (hsymm : ∀ {x y}, Adj x y → Adj y x)
+    (child : (x p : V) → Adj x p → Bool → V)
+    (hchild_adj : ∀ (x p : V) (hxp : Adj x p) (b : Bool), Adj x (child x p hxp b))
+    (b : Bool) (bs : List Bool) (cur par : V) (hcp : Adj cur par) :
+    (walkFrom Adj hsymm child hchild_adj (b :: bs) cur par hcp)[1]'(by rw [walkFrom_len]; simp) =
+      child cur par hcp b :=
+  walkFrom_head Adj hsymm child hchild_adj bs (child cur par hcp b) cur (hsymm (hchild_adj cur par hcp b))
+
+private lemma walkFrom_nb {V : Type} (Adj : V → V → Prop)
+    (hsymm : ∀ {x y}, Adj x y → Adj y x)
+    (child : (x p : V) → Adj x p → Bool → V)
+    (hchild_adj : ∀ (x p : V) (hxp : Adj x p) (b : Bool), Adj x (child x p hxp b))
+    (hchild_nep : ∀ (x p : V) (hxp : Adj x p) (b : Bool), child x p hxp b ≠ p) :
+    ∀ (bs : List Bool) (cur par : V) (hcp : Adj cur par),
+      IsNBWalk Adj (walkFrom Adj hsymm child hchild_adj bs cur par hcp) := by
+  intro bs
+  induction bs with
+  | nil =>
+    intro cur par hcp
+    exact ⟨fun i hi => by simp [walkFrom] at hi, fun i hi => by simp [walkFrom] at hi⟩
+  | cons b bs ih =>
+    intro cur par hcp
+    let c := child cur par hcp b
+    have hcc : Adj c cur := hsymm (hchild_adj cur par hcp b)
+    have hsub := ih c cur hcc
+    refine ⟨fun i hi => ?_, fun i hi => ?_⟩
+    · cases i with
+      | zero =>
+        rw [walkFrom_head, walkFrom_second]
+        exact hchild_adj cur par hcp b
+      | succ k =>
+        exact hsub.1 k (by simp [walkFrom] at hi; exact hi)
+    · cases i with
+      | zero =>
+        cases bs with
+        | nil => simp [walkFrom] at hi
+        | cons b2 bs2 =>
+          rw [walkFrom_head]
+          change cur ≠ (walkFrom Adj hsymm child hchild_adj (b2 :: bs2) c cur hcc)[1]'(by rw [walkFrom_len]; simp)
+          rw [walkFrom_second]
+          exact (hchild_nep c cur hcc b2).symm
+      | succ k =>
+        exact hsub.2 k (by simp [walkFrom] at hi; exact hi)
+
+private lemma moore_bound_girth8 {V : Type} [Fintype V] [DecidableEq V]
+    (Adj : V → V → Prop) [DecidableRel Adj]
+    (hirrefl : ∀ x, ¬ Adj x x) (hsymm : ∀ {x y}, Adj x y → Adj y x)
+    (hdeg3 : ∀ x : V, (Finset.univ.filter (fun y => Adj x y)).card = 3)
+    (hnocyc : ∀ (k : ℕ) (hk : k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7),
+      ¬ ∃ v : Fin k → V, Function.Injective v ∧
+        ∀ i : Fin k, Adj (v i)
+          (v ⟨(i.val + 1) % k, Nat.mod_lt _ (by rcases hk with rfl | rfl | rfl | rfl | rfl <;> omega)⟩))
+    (u₀ v₀ : V) (huv₀ : Adj u₀ v₀) :
+    30 ≤ Fintype.card V := by
+  classical
+  have pickTwo : ∀ (x p : V), Adj x p →
+      ∃ c0 c1 : V, Adj x c0 ∧ Adj x c1 ∧ c0 ≠ p ∧ c1 ≠ p ∧ c0 ≠ c1 := by
+    intro x p hxp
+    let S := (Finset.univ.filter (fun y => Adj x y)).erase p
+    have hp_mem : p ∈ Finset.univ.filter (fun y => Adj x y) :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxp⟩
+    have hScard : S.card = 2 := by
+      dsimp only [S]; rw [Finset.card_erase_of_mem hp_mem, hdeg3 x]
+    obtain ⟨c0, c1, hne, hpair⟩ := Finset.card_eq_two.mp hScard
+    have hc0 : c0 ∈ S := hpair ▸ Finset.mem_insert_self c0 {c1}
+    have hc1 : c1 ∈ S := hpair ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self c1)
+    exact ⟨c0, c1,
+      (Finset.mem_filter.mp (Finset.mem_erase.mp hc0).2).2,
+      (Finset.mem_filter.mp (Finset.mem_erase.mp hc1).2).2,
+      (Finset.mem_erase.mp hc0).1,
+      (Finset.mem_erase.mp hc1).1, hne⟩
+  let child : (x p : V) → Adj x p → Bool → V := fun x p hxp b =>
+    if b then Classical.choose (Classical.choose_spec (pickTwo x p hxp))
+    else Classical.choose (pickTwo x p hxp)
+  have hchild_adj : ∀ (x p : V) (hxp : Adj x p) (b : Bool), Adj x (child x p hxp b) := by
+    intro x p hxp b
+    have hsp := Classical.choose_spec (Classical.choose_spec (pickTwo x p hxp))
+    cases b
+    · exact hsp.1
+    · exact hsp.2.1
+  have hchild_nep : ∀ (x p : V) (hxp : Adj x p) (b : Bool), child x p hxp b ≠ p := by
+    intro x p hxp b
+    have hsp := Classical.choose_spec (Classical.choose_spec (pickTwo x p hxp))
+    cases b
+    · exact hsp.2.2.1
+    · exact hsp.2.2.2.1
+  have hchild_ne : ∀ (x p : V) (hxp : Adj x p) (b₁ b₂ : Bool), b₁ ≠ b₂ →
+      child x p hxp b₁ ≠ child x p hxp b₂ := by
+    intro x p hxp b₁ b₂ hne
+    have hsp := Classical.choose_spec (Classical.choose_spec (pickTwo x p hxp))
+    cases b₁ <;> cases b₂
+    · exact absurd rfl hne
+    · exact hsp.2.2.2.2
+    · exact hsp.2.2.2.2.symm
+    · exact absurd rfl hne
+  let wf := walkFrom Adj hsymm child hchild_adj
+  have hwalk_len : ∀ (bs : List Bool) (cur par : V) (hcp : Adj cur par),
+      (wf bs cur par hcp).length = bs.length + 1 := walkFrom_len Adj hsymm child hchild_adj
+  have hwalk_head : ∀ (bs : List Bool) (cur par : V) (hcp : Adj cur par),
+      (wf bs cur par hcp)[0]'(by rw [hwalk_len]; omega) = cur := walkFrom_head Adj hsymm child hchild_adj
+  have hwalk_second : ∀ (b : Bool) (bs : List Bool) (cur par : V) (hcp : Adj cur par),
+      (wf (b :: bs) cur par hcp)[1]'(by rw [hwalk_len]; simp) = child cur par hcp b :=
+    walkFrom_second Adj hsymm child hchild_adj
+  have hwalk_nb : ∀ (bs : List Bool) (cur par : V) (hcp : Adj cur par),
+      IsNBWalk Adj (wf bs cur par hcp) := walkFrom_nb Adj hsymm child hchild_adj hchild_nep
+  -- Helper to join two NBWalks sharing a junction vertex: `A` ends with `[a1, m]`, `B` starts with `[m, b1]`, `a1 ≠ b1`
+  have join_nb : ∀ (A B : List V) (hA : 1 ≤ A.length) (hB : 1 ≤ B.length),
+      IsNBWalk Adj A → IsNBWalk Adj B →
+      A[A.length - 1]'(by omega) = B[0]'(by omega) →
+      (∀ (hA2 : 2 ≤ A.length) (hB2 : 2 ≤ B.length),
+        A[A.length - 2]'(by omega) ≠ B[1]'(by omega)) →
+      IsNBWalk Adj (A.dropLast ++ B) ∧
+      (A.dropLast ++ B).length = A.length + B.length - 1 ∧
+      (A.dropLast ++ B)[0]'(by rw [List.length_append, List.length_dropLast]; omega) = A[0]'(by omega) ∧
+      (A.dropLast ++ B)[A.length + B.length - 2]'(by rw [List.length_append, List.length_dropLast]; omega) =
+        B[B.length - 1]'(by omega) := by
+    intro A B hA hB hAnb hBnb hmid hjunc
+    have hdl : A.dropLast.length = A.length - 1 := List.length_dropLast
+    have htot : (A.dropLast ++ B).length = A.length + B.length - 1 := by
+      rw [List.length_append, hdl]; omega
+    have hget : ∀ (k : ℕ) (hk : k < (A.dropLast ++ B).length),
+        (A.dropLast ++ B)[k] =
+          if hkA : k < A.length - 1 then A[k]'(by omega) else B[k - (A.length - 1)]'(by omega) := by
+      intro k hk
+      by_cases hkA : k < A.length - 1
+      · rw [dif_pos hkA, List.getElem_append_left (by omega), List.getElem_dropLast]
+      · rw [dif_neg hkA, List.getElem_append_right (by omega)]
+        congr 1; omega
+    refine ⟨⟨fun k hk => ?_, fun k hk => ?_⟩, htot, ?_, ?_⟩
+    · rw [hget k (by omega), hget (k + 1) hk]
+      by_cases h1 : k + 1 < A.length - 1
+      · rw [dif_pos (by omega), dif_pos h1]
+        exact hAnb.1 k (by omega)
+      · by_cases h0 : k < A.length - 1
+        · rw [dif_pos h0, dif_neg h1]
+          have hkeq : k + 1 - (A.length - 1) = 0 := by omega
+          simp only [hkeq]
+          rw [← hmid]
+          have hk1 : k + 1 = A.length - 1 := by omega
+          simpa only [hk1] using hAnb.1 k (by omega)
+        · rw [dif_neg h0, dif_neg h1]
+          have hidx : k + 1 - (A.length - 1) = (k - (A.length - 1)) + 1 := by omega
+          simpa only [hidx] using hBnb.1 (k - (A.length - 1)) (by omega)
+    · rw [hget k (by omega), hget (k + 2) hk]
+      by_cases h2 : k + 2 < A.length - 1
+      · rw [dif_pos (by omega), dif_pos h2]
+        exact hAnb.2 k (by omega)
+      · by_cases h0 : k < A.length - 1
+        · rw [dif_pos h0, dif_neg h2]
+          by_cases h1 : k + 2 = A.length - 1
+          · have hsub0 : k + 2 - (A.length - 1) = 0 := by omega
+            simp only [hsub0]
+            rw [← hmid]
+            simpa only [h1] using hAnb.2 k (by omega)
+          · have hgetA : A[k]'(by omega) = A[A.length - 2]'(by omega) := by congr 1; omega
+            have hgetB : B[k + 2 - (A.length - 1)]'(by omega) = B[1]'(by omega) := by congr 1; omega
+            rw [hgetA, hgetB]
+            exact hjunc (by omega) (by omega)
+        · rw [dif_neg h0, dif_neg h2]
+          have hidx : k + 2 - (A.length - 1) = (k - (A.length - 1)) + 2 := by omega
+          simpa only [hidx] using hBnb.2 (k - (A.length - 1)) (by omega)
+    · rw [hget 0 (by omega)]
+      by_cases hA1 : 0 < A.length - 1
+      · rw [dif_pos hA1]
+      · rw [dif_neg hA1]
+        have hAeq : A.length - 1 = 0 := by omega
+        simp only [Nat.zero_sub, ← hmid, hAeq]
+    · rw [hget (A.length + B.length - 2) (by omega)]
+      by_cases hB1 : B.length = 1
+      · by_cases hA1 : A.length = 1
+        · rw [dif_neg (by omega)]; simp [hB1, hA1]
+        · rw [dif_neg (by omega)]
+          have hsub : A.length + B.length - 2 - (A.length - 1) = B.length - 1 := by omega
+          simp only [hsub]
+      · rw [dif_neg (by omega)]
+        have hsub : A.length + B.length - 2 - (A.length - 1) = B.length - 1 := by omega
+        simp only [hsub]
+  -- Two distinct bit-lists from the same `(cur, par)` have a connecting NBWalk of length `∈ [2, bs₁.len + bs₂.len + 1]`
+  have hrev_second_ne : ∀ (bs : List Bool) (cur par : V) (hcp : Adj cur par)
+      (h2 : 2 ≤ (wf bs cur par hcp).length),
+      (wf bs cur par hcp).reverse[(wf bs cur par hcp).reverse.length - 2]'(by rw [List.length_reverse]; omega) ≠ par := by
+    intro bs cur par hcp h2
+    cases bs with
+    | nil => rw [hwalk_len] at h2; simp at h2
+    | cons b r =>
+      rw [List.getElem_reverse]
+      have hget : (wf (b :: r) cur par hcp)[(wf (b :: r) cur par hcp).length - 1 - ((wf (b :: r) cur par hcp).reverse.length - 2)]'(by rw [List.length_reverse]; omega) =
+          (wf (b :: r) cur par hcp)[1]'(by rw [hwalk_len]; simp) := by
+        congr 1; rw [List.length_reverse, hwalk_len]; simp
+      rw [hget, hwalk_second]
+      exact hchild_nep cur par hcp b
+  have hwf_second_ne : ∀ (bs : List Bool) (cur par : V) (hcp : Adj cur par)
+      (h2 : 2 ≤ (wf bs cur par hcp).length),
+      (wf bs cur par hcp)[1]'(by omega) ≠ par := by
+    intro bs cur par hcp h2
+    cases bs with
+    | nil => rw [hwalk_len] at h2; simp at h2
+    | cons b r =>
+      rw [hwalk_second]
+      exact hchild_nep cur par hcp b
+  let evalFrom : List Bool → (cur par : V) → Adj cur par → V := fun bs cur par hcp =>
+    (wf bs cur par hcp)[bs.length]'(by rw [hwalk_len]; omega)
+  have heval_nil : ∀ (cur par : V) (hcp : Adj cur par), evalFrom [] cur par hcp = cur := by
+    intro cur par hcp; rfl
+  have heval_cons : ∀ (b : Bool) (bs : List Bool) (cur par : V) (hcp : Adj cur par),
+      evalFrom (b :: bs) cur par hcp = evalFrom bs (child cur par hcp b) cur (hsymm (hchild_adj cur par hcp b)) := by
+    intro b bs cur par hcp; rfl
+  have same_side_walk : ∀ (bs₁ bs₂ : List Bool) (cur par : V) (hcp : Adj cur par),
+      bs₁ ≠ bs₂ →
+      ∃ (W : List V) (_hW2 : 2 ≤ W.length), W.length ≤ bs₁.length + bs₂.length + 1 ∧
+        IsNBWalk Adj W ∧
+        W[0]'(by omega) = evalFrom bs₁ cur par hcp ∧
+        W[W.length - 1]'(by omega) = evalFrom bs₂ cur par hcp := by
+    intro bs₁
+    induction bs₁ with
+    | nil =>
+      intro bs₂ cur par hcp hne
+      cases bs₂ with
+      | nil => exact absurd rfl hne
+      | cons b₂ r₂ =>
+        refine ⟨wf (b₂ :: r₂) cur par hcp, ?_, ?_, hwalk_nb _ cur par hcp, ?_, ?_⟩
+        · rw [hwalk_len]; simp
+        · rw [hwalk_len]; simp
+        · rw [hwalk_head, heval_nil]
+        · have hlen := hwalk_len (b₂ :: r₂) cur par hcp
+          simp only [evalFrom, hlen, Nat.add_sub_cancel]
+    | cons b₁ r₁ ih =>
+      intro bs₂ cur par hcp hne
+      cases bs₂ with
+      | nil =>
+        let W0 := wf (b₁ :: r₁) cur par hcp
+        have hlen0 : W0.length = r₁.length + 2 := hwalk_len (b₁ :: r₁) cur par hcp
+        refine ⟨W0.reverse, by rw [List.length_reverse]; omega, by rw [List.length_reverse]; simp [hlen0],
+          isNBWalk_reverse hsymm (hwalk_nb _ cur par hcp), ?_, ?_⟩
+        · rw [List.getElem_reverse]
+          have hidx : W0.length - 1 - 0 = (b₁ :: r₁).length := by simp [hlen0]
+          change W0[W0.length - 1 - 0]'(by omega) = W0[(b₁ :: r₁).length]'(by rw [hlen0]; simp)
+          congr 1
+        · rw [List.getElem_reverse]
+          have h0 : W0.length - 1 - (W0.reverse.length - 1) = 0 := by rw [List.length_reverse]; omega
+          simp only [h0]
+          rw [heval_nil]
+          exact hwalk_head (b₁ :: r₁) cur par hcp
+      | cons b₂ r₂ =>
+        by_cases hb : b₁ = b₂
+        · subst hb
+          have hr_ne : r₁ ≠ r₂ := fun h => hne (congrArg (List.cons b₁) h)
+          obtain ⟨W, hW2, hWle, hWnb, hW0, hWlast⟩ :=
+            ih r₂ (child cur par hcp b₁) cur (hsymm (hchild_adj cur par hcp b₁)) hr_ne
+          refine ⟨W, hW2, by simp; omega, hWnb, ?_, ?_⟩
+          · rw [heval_cons]; exact hW0
+          · rw [heval_cons]; exact hWlast
+        · let W1 := (wf (b₁ :: r₁) cur par hcp).reverse
+          let W2 := wf (b₂ :: r₂) cur par hcp
+          have hlen1 : W1.length = r₁.length + 2 := by
+            dsimp only [W1]; rw [List.length_reverse, hwalk_len]; simp
+          have hlen2 : W2.length = r₂.length + 2 := by
+            dsimp only [W2]; rw [hwalk_len]; simp
+          have hmid : W1[W1.length - 1]'(by omega) = W2[0]'(by omega) := by
+            dsimp only [W1, W2]
+            rw [List.getElem_reverse]
+            have h0 : (wf (b₁ :: r₁) cur par hcp).length - 1 - ((wf (b₁ :: r₁) cur par hcp).reverse.length - 1) = 0 := by
+              rw [List.length_reverse]; omega
+            simp only [h0, hwalk_head]
+          have hjunc : ∀ (hA2 : 2 ≤ W1.length) (hB2 : 2 ≤ W2.length),
+              W1[W1.length - 2]'(by omega) ≠ W2[1]'(by omega) := by
+            intro _ _
+            dsimp only [W1, W2]
+            rw [List.getElem_reverse]
+            have h1 : (wf (b₁ :: r₁) cur par hcp).length - 1 - ((wf (b₁ :: r₁) cur par hcp).reverse.length - 2) = 1 := by
+              rw [List.length_reverse, hwalk_len]; simp
+            simp only [h1, hwalk_second]
+            exact hchild_ne cur par hcp b₁ b₂ hb
+          obtain ⟨hJnb, hJlen, hJ0, hJlast⟩ := join_nb W1 W2 (by omega) (by omega)
+            (isNBWalk_reverse hsymm (hwalk_nb _ cur par hcp)) (hwalk_nb _ cur par hcp) hmid hjunc
+          refine ⟨W1.dropLast ++ W2, by omega, by simp; omega, hJnb, ?_, ?_⟩
+          · rw [hJ0]
+            dsimp only [W1]
+            rw [List.getElem_reverse]
+            simp only [evalFrom, hwalk_len, List.length_cons, Nat.sub_zero, Nat.add_sub_cancel]
+          · have hlast_idx : (W1.dropLast ++ W2).length - 1 = W1.length + W2.length - 2 := by omega
+            simp only [hlast_idx]
+            rw [hJlast]
+            dsimp only [W2, evalFrom]
+            simp only [hwalk_len, List.length_cons, Nat.add_sub_cancel]
+  let Bit15 := Unit ⊕ Bool ⊕ (Bool × Bool) ⊕ (Bool × Bool × Bool)
+  let toBits : Bit15 → List Bool := fun x =>
+    match x with
+    | Sum.inl () => []
+    | Sum.inr (Sum.inl a) => [a]
+    | Sum.inr (Sum.inr (Sum.inl (a, b))) => [a, b]
+    | Sum.inr (Sum.inr (Sum.inr (a, b, c))) => [a, b, c]
+  have htoBits_inj : Function.Injective toBits := by
+    intro x y h
+    rcases x with ⟨⟩ | a | ⟨a, b⟩ | ⟨a, b, c⟩ <;>
+      rcases y with ⟨⟩ | a' | ⟨a', b'⟩ | ⟨a', b', c'⟩ <;>
+      simp only [toBits, List.cons.injEq, and_true, and_false, reduceCtorEq] at h
+    · rfl
+    · subst h; rfl
+    · rcases h with ⟨rfl, rfl⟩; rfl
+    · rcases h with ⟨rfl, rfl, rfl⟩; rfl
+  have htoBits_len : ∀ x : Bit15, (toBits x).length ≤ 3 := by
+    intro x; rcases x with ⟨⟩ | a | ⟨a, b⟩ | ⟨a, b, c⟩ <;> simp [toBits]
+  let F : Bool × Bit15 → V := fun p =>
+    if p.1 then evalFrom (toBits p.2) v₀ u₀ (hsymm huv₀)
+    else evalFrom (toBits p.2) u₀ v₀ huv₀
+  have hF_inj : Function.Injective F := by
+    intro ⟨s₁, x₁⟩ ⟨s₂, x₂⟩ heq
+    by_contra hne
+    by_cases hs : s₁ = s₂
+    · subst hs
+      have hx_ne : x₁ ≠ x₂ := fun h => hne (by rw [h])
+      have hb_ne : toBits x₁ ≠ toBits x₂ := fun h => hx_ne (htoBits_inj h)
+      cases s₁
+      · obtain ⟨W, hW2, hWle, hWnb, hW0, hWlast⟩ := same_side_walk (toBits x₁) (toBits x₂) u₀ v₀ huv₀ hb_ne
+        have hlen1 := htoBits_len x₁; have hlen2 := htoBits_len x₂
+        refine no_short_closed_nbwalk Adj hirrefl hsymm hnocyc W.length (by omega) W rfl hW2 hWnb ?_
+        rw [hW0, hWlast]; simpa [F] using heq
+      · obtain ⟨W, hW2, hWle, hWnb, hW0, hWlast⟩ := same_side_walk (toBits x₁) (toBits x₂) v₀ u₀ (hsymm huv₀) hb_ne
+        have hlen1 := htoBits_len x₁; have hlen2 := htoBits_len x₂
+        refine no_short_closed_nbwalk Adj hirrefl hsymm hnocyc W.length (by omega) W rfl hW2 hWnb ?_
+        rw [hW0, hWlast]; simpa [F] using heq
+    · have hopp : ∀ (xa xb : Bit15),
+          evalFrom (toBits xa) u₀ v₀ huv₀ = evalFrom (toBits xb) v₀ u₀ (hsymm huv₀) → False := by
+        intro xa xb heq'
+        let WA := (wf (toBits xa) u₀ v₀ huv₀).reverse
+        let WB := wf (toBits xb) v₀ u₀ (hsymm huv₀)
+        let W := WA ++ WB
+        have hlenA : WA.length = (toBits xa).length + 1 := by
+          dsimp only [WA]; rw [List.length_reverse, hwalk_len]
+        have hlenB : WB.length = (toBits xb).length + 1 := hwalk_len _ _ _ _
+        have hxa_le := htoBits_len xa; have hxb_le := htoBits_len xb
+        have hWlen : W.length = WA.length + WB.length := List.length_append
+        have hWget : ∀ (k : ℕ) (hk : k < W.length),
+            W[k] = if hkA : k < WA.length then WA[k]'hkA else WB[k - WA.length]'(by omega) := by
+          intro k hk
+          by_cases hkA : k < WA.length
+          · rw [dif_pos hkA]; exact List.getElem_append_left hkA
+          · rw [dif_neg hkA]; exact List.getElem_append_right (by omega)
+        have hA_last : WA[WA.length - 1]'(by omega) = u₀ := by
+          dsimp only [WA]; rw [List.getElem_reverse]
+          have h0 : (wf (toBits xa) u₀ v₀ huv₀).length - 1 - ((wf (toBits xa) u₀ v₀ huv₀).reverse.length - 1) = 0 := by
+            rw [List.length_reverse]; omega
+          simp only [h0, hwalk_head]
+        have hB_first : WB[0]'(by omega) = v₀ := hwalk_head _ _ _ _
+        have hAnb := isNBWalk_reverse hsymm (hwalk_nb (toBits xa) u₀ v₀ huv₀)
+        have hBnb := hwalk_nb (toBits xb) v₀ u₀ (hsymm huv₀)
+        have hWnb : IsNBWalk Adj W := by
+          refine ⟨fun k hk => ?_, fun k hk => ?_⟩
+          · rw [hWget k (by omega), hWget (k + 1) hk]
+            by_cases h1 : k + 1 < WA.length
+            · rw [dif_pos (by omega), dif_pos h1]; exact hAnb.1 k h1
+            · by_cases h0 : k < WA.length
+              · rw [dif_pos h0, dif_neg h1]
+                have hgetA : WA[k]'(by omega) = WA[WA.length - 1]'(by omega) := by congr 1; omega
+                have hgetB : WB[k + 1 - WA.length]'(by omega) = WB[0]'(by omega) := by congr 1; omega
+                rw [hgetA, hgetB, hA_last, hB_first]
+                exact huv₀
+              · rw [dif_neg h0, dif_neg h1]
+                have hBlen_eq : WB.length = (wf (toBits xb) v₀ u₀ (hsymm huv₀)).length := rfl
+                have h1B := hBnb.1 (k - WA.length) (by omega)
+                have hgetB : WB[(k - WA.length) + 1]'(by omega) = WB[k + 1 - WA.length]'(by omega) := by congr 1; omega
+                rwa [hgetB] at h1B
+          · rw [hWget k (by omega), hWget (k + 2) hk]
+            by_cases h2 : k + 2 < WA.length
+            · rw [dif_pos (by omega), dif_pos h2]; exact hAnb.2 k h2
+            · by_cases h0 : k < WA.length
+              · rw [dif_pos h0, dif_neg h2]
+                by_cases h1 : k + 2 = WA.length
+                · have hgetA : WA[k]'(by omega) = WA[WA.length - 2]'(by omega) := by congr 1; omega
+                  have hgetB : WB[k + 2 - WA.length]'(by omega) = WB[0]'(by omega) := by congr 1; omega
+                  rw [hgetA, hgetB, hB_first]
+                  exact hrev_second_ne (toBits xa) u₀ v₀ huv₀ (by rw [← List.length_reverse]; exact (by omega : 2 ≤ WA.length))
+                · have hgetA : WA[k]'(by omega) = WA[WA.length - 1]'(by omega) := by congr 1; omega
+                  have hgetB : WB[k + 2 - WA.length]'(by omega) = WB[1]'(by omega) := by congr 1; omega
+                  rw [hgetA, hgetB, hA_last]
+                  exact (hwf_second_ne (toBits xb) v₀ u₀ (hsymm huv₀) (by change 2 ≤ WB.length; omega)).symm
+              · rw [dif_neg h0, dif_neg h2]
+                have hBlen_eq : WB.length = (wf (toBits xb) v₀ u₀ (hsymm huv₀)).length := rfl
+                have h2B := hBnb.2 (k - WA.length) (by omega)
+                have hgetB : WB[(k - WA.length) + 2]'(by omega) = WB[k + 2 - WA.length]'(by omega) := by congr 1; omega
+                rwa [hgetB] at h2B
+        refine no_short_closed_nbwalk Adj hirrefl hsymm hnocyc W.length (by omega) W rfl (by omega) hWnb ?_
+        rw [hWget 0 (by omega), hWget (W.length - 1) (by omega), dif_pos (by omega), dif_neg (by omega)]
+        have hA0 : WA[0]'(by omega) = evalFrom (toBits xa) u₀ v₀ huv₀ := by
+          dsimp only [WA]; rw [List.getElem_reverse]
+          simp only [evalFrom, hwalk_len, Nat.sub_zero, Nat.add_sub_cancel]
+        have hBlast : WB[W.length - 1 - WA.length]'(by omega) = evalFrom (toBits xb) v₀ u₀ (hsymm huv₀) := by
+          have hidx : W.length - 1 - WA.length = (toBits xb).length := by omega
+          simp only [hidx, WB, evalFrom]
+        rw [hA0, hBlast]
+        exact heq'
+      cases s₁ <;> cases s₂
+      · exact absurd rfl hs
+      · exact hopp x₁ x₂ (by simpa [F] using heq)
+      · exact hopp x₂ x₁ (by simpa [F] using heq.symm)
+      · exact absurd rfl hs
+  have hcard30 : Fintype.card (Bool × Bit15) = 30 := by decide
+  have hle := Fintype.card_le_of_injective F hF_inj
+  omega
+
+-- Section 5: Main induction on `|V| + |E|` for `|V| ≤ 29`
+
+private lemma exists_nzMod5Flow_of_card_le_29 :
+    ∀ (n : ℕ) (V E : Type) [Fintype V] [Fintype E] [DecidableEq V]
+      (tail head : E → V),
+      Fintype.card V + Fintype.card E = n →
+      Fintype.card V ≤ 29 →
+      Bridgeless tail head →
+      ∃ g : E → ZMod 5, IsNZMod5Flow tail head g := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro V E _ _ _ tail head hcard hV29 hbr
+    classical
+    by_cases hE_empty : IsEmpty E
+    · exact ⟨fun e => hE_empty.elim e, fun e => hE_empty.elim e, fun v => by simp [netFlow]⟩
+    · rw [not_isEmpty_iff] at hE_empty
+      by_cases hloop : ∃ e₀ : E, tail e₀ = head e₀
+      · obtain ⟨e₀, he₀⟩ := hloop
+        let E' := {e : E // e ≠ e₀}
+        have hbr' := bridgeless_delete_loop tail head hbr e₀ he₀
+        have hE'_card : Fintype.card E' + 1 = Fintype.card E := card_subtype_ne e₀
+        obtain ⟨g', hg'⟩ := ih (Fintype.card V + Fintype.card E') (by omega) V E'
+          (fun e => tail e.1) (fun e => head e.1) rfl hV29 hbr'
+        let g : E → ZMod 5 := fun e => if h : e = e₀ then 1 else g' ⟨e, h⟩
+        refine ⟨g, ?_, ?_⟩
+        · intro e
+          dsimp only [g]
+          split_ifs with h
+          · decide
+          · exact hg'.1 ⟨e, h⟩
+        · intro v
+          have hcons := hg'.2 v
+          rw [← hcons]
+          unfold netFlow
+          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ e₀)]
+          have hloop_term : ((if head e₀ = v then g e₀ else 0) -
+              (if tail e₀ = v then g e₀ else 0)) = 0 := by
+            rw [he₀, sub_self]
+          rw [hloop_term, zero_add]
+          let eSub : E' ≃ (Finset.univ.erase e₀ : Finset E) :=
+            { toFun := fun x => ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩⟩
+              invFun := fun x => ⟨x.1, (Finset.mem_erase.mp x.2).1⟩
+              left_inv := fun _ => rfl
+              right_inv := fun _ => rfl }
+          rw [← Finset.sum_coe_sort (Finset.univ.erase e₀)]
+          refine (Fintype.sum_equiv eSub _ _ (fun x => ?_)).symm
+          simp [g, eSub, x.2]
+      · push Not at hloop
+        by_cases hcut : ∃ e₀ : E,
+            ¬ Bridgeless (fun e : {e : E // e ≠ e₀} => tail e.1)
+              (fun e : {e : E // e ≠ e₀} => head e.1)
+        · obtain ⟨e₀, hnb⟩ := hcut
+          obtain ⟨e₁, A, he10, ht1, hh1, he0_cross, hother⟩ :=
+            two_edge_cut_of_not_bridgeless_delete tail head hbr e₀ hnb
+          let B : Finset V := Finset.univ \ A
+          have hAB_card : A.card + B.card = Fintype.card V := by
+            have := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ A)
+            simp only [Finset.card_univ] at this
+            change A.card + (Finset.univ \ A).card = Fintype.card V
+            omega
+          have hA_pos : 1 ≤ A.card := Finset.card_pos.mpr ⟨tail e₁, ht1⟩
+          have hB_pos : 1 ≤ B.card := Finset.card_pos.mpr
+            ⟨head e₁, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hh1⟩⟩
+          by_cases hboth : 2 ≤ A.card ∧ 2 ≤ B.card
+          · let VA := Option {x : V // x ∈ A}
+            let VB := Option {x : V // x ∉ A}
+            let φA : V → VA := fun x => if h : x ∈ A then some ⟨x, h⟩ else none
+            let φB : V → VB := fun x => if h : x ∉ A then some ⟨x, h⟩ else none
+            have hVA_card : Fintype.card VA = A.card + 1 := by
+              rw [Fintype.card_option, Fintype.card_coe]
+            have hVB_card : Fintype.card VB = B.card + 1 := by
+              have hsub : Fintype.card {x : V // x ∉ A} = B.card := by
+                rw [← Fintype.card_coe]
+                refine Fintype.card_congr
+                  { toFun := fun x => ⟨x.1, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+                    invFun := fun x => ⟨x.1, (Finset.mem_sdiff.mp x.2).2⟩
+                    left_inv := fun _ => rfl
+                    right_inv := fun _ => rfl }
+              rw [Fintype.card_option, hsub]
+            obtain ⟨g₁, hg₁⟩ := ih (Fintype.card VA + Fintype.card E) (by omega) VA E
+              (fun e => φA (tail e)) (fun e => φA (head e)) rfl (by omega)
+              (bridgeless_map tail head φA hbr)
+            obtain ⟨g₂, hg₂⟩ := ih (Fintype.card VB + Fintype.card E) (by omega) VB E
+              (fun e => φB (tail e)) (fun e => φB (head e)) rfl (by omega)
+              (bridgeless_map tail head φB hbr)
+            exact glue_two_edge_cut tail head e₀ e₁ he10 A ht1 hh1 he0_cross hother g₁ hg₁ g₂ hg₂
+          · have hdeg2 : ∃ (v u₀ u₁ : V), v ≠ u₀ ∧ v ≠ u₁ ∧
+                ((tail e₀ = v ∧ head e₀ = u₀) ∨ (tail e₀ = u₀ ∧ head e₀ = v)) ∧
+                ((tail e₁ = v ∧ head e₁ = u₁) ∨ (tail e₁ = u₁ ∧ head e₁ = v)) ∧
+                ∀ e : E, (tail e = v ∨ head e = v) → e = e₀ ∨ e = e₁ := by
+              by_cases hA1 : A.card = 1
+              · obtain ⟨v, hvA⟩ := Finset.card_eq_one.mp hA1
+                have htv : tail e₁ = v := by
+                  rw [hvA, Finset.mem_singleton] at ht1; exact ht1
+                have hhv : head e₁ ≠ v := fun h => hh1 (by rw [hvA, h]; exact Finset.mem_singleton_self v)
+                have he0_v : ∃ u₀ : V, v ≠ u₀ ∧
+                    ((tail e₀ = v ∧ head e₀ = u₀) ∨ (tail e₀ = u₀ ∧ head e₀ = v)) := by
+                  rcases he0_cross with ⟨ht0, hh0⟩ | ⟨ht0, hh0⟩
+                  · have ht0v : tail e₀ = v := by rw [hvA, Finset.mem_singleton] at ht0; exact ht0
+                    have hh0v : head e₀ ≠ v := fun h => hh0 (by rw [hvA, h]; exact Finset.mem_singleton_self v)
+                    exact ⟨head e₀, hh0v.symm, Or.inl ⟨ht0v, rfl⟩⟩
+                  · have hh0v : head e₀ = v := by rw [hvA, Finset.mem_singleton] at hh0; exact hh0
+                    have ht0v : tail e₀ ≠ v := fun h => ht0 (by rw [hvA, h]; exact Finset.mem_singleton_self v)
+                    exact ⟨tail e₀, ht0v.symm, Or.inr ⟨rfl, hh0v⟩⟩
+                obtain ⟨u₀, hvu₀, he₀_end⟩ := he0_v
+                refine ⟨v, u₀, head e₁, hvu₀, hhv.symm, he₀_end, Or.inl ⟨htv, rfl⟩, ?_⟩
+                intro e hinc
+                by_contra hnot
+                push Not at hnot
+                have hiff := hother e hnot.1 hnot.2
+                have hv_in : v ∈ A := by rw [hvA]; exact Finset.mem_singleton_self v
+                rcases hinc with ht | hh
+                · have hh_in : head e ∈ A := hiff.mp (ht ▸ hv_in)
+                  rw [hvA, Finset.mem_singleton] at hh_in
+                  exact hloop e (ht.trans hh_in.symm)
+                · have ht_in : tail e ∈ A := hiff.mpr (hh ▸ hv_in)
+                  rw [hvA, Finset.mem_singleton] at ht_in
+                  exact hloop e (ht_in.trans hh.symm)
+              · have hB1 : B.card = 1 := by omega
+                obtain ⟨v, hvB⟩ := Finset.card_eq_one.mp hB1
+                have hv_notA : ∀ x : V, x ∉ A ↔ x = v := by
+                  intro x
+                  have : x ∈ B ↔ x = v := by rw [hvB, Finset.mem_singleton]
+                  simpa [B] using this
+                have hhv : head e₁ = v := (hv_notA _).mp hh1
+                have htv : tail e₁ ≠ v := fun h => ((hv_notA _).mpr h) ht1
+                have he0_v : ∃ u₀ : V, v ≠ u₀ ∧
+                    ((tail e₀ = v ∧ head e₀ = u₀) ∨ (tail e₀ = u₀ ∧ head e₀ = v)) := by
+                  rcases he0_cross with ⟨ht0, hh0⟩ | ⟨ht0, hh0⟩
+                  · have hh0v : head e₀ = v := (hv_notA _).mp hh0
+                    have ht0v : tail e₀ ≠ v := fun h => ((hv_notA _).mpr h) ht0
+                    exact ⟨tail e₀, ht0v.symm, Or.inr ⟨rfl, hh0v⟩⟩
+                  · have ht0v : tail e₀ = v := (hv_notA _).mp ht0
+                    have hh0v : head e₀ ≠ v := fun h => ((hv_notA _).mpr h) hh0
+                    exact ⟨head e₀, hh0v.symm, Or.inl ⟨ht0v, rfl⟩⟩
+                obtain ⟨u₀, hvu₀, he₀_end⟩ := he0_v
+                refine ⟨v, u₀, tail e₁, hvu₀, htv.symm, he₀_end, Or.inr ⟨rfl, hhv⟩, ?_⟩
+                intro e hinc
+                by_contra hnot
+                push Not at hnot
+                have hiff := hother e hnot.1 hnot.2
+                rcases hinc with ht | hh
+                · have ht' : tail e ∉ A := (hv_notA _).mpr ht
+                  have hh' : head e ∉ A := fun h => ht' (hiff.mpr h)
+                  exact hloop e (ht.trans ((hv_notA _).mp hh').symm)
+                · have hh' : head e ∉ A := (hv_notA _).mpr hh
+                  have ht' : tail e ∉ A := fun h => hh' (hiff.mp h)
+                  exact hloop e (((hv_notA _).mp ht').trans hh.symm)
+            obtain ⟨v, u₀, u₁, hvu₀, hvu₁, he₀_end, he₁_end, hinc_v⟩ := hdeg2
+            let V' := {x : V // x ≠ v}
+            let φ : V → V' := fun x => if hx : x = v then ⟨u₀, hvu₀.symm⟩ else ⟨x, hx⟩
+            have hV'_card : Fintype.card V' + 1 = Fintype.card V := card_subtype_ne v
+            by_cases hu01 : u₀ = u₁
+            · subst hu01
+              let E' := {e : E // e ≠ e₀ ∧ e ≠ e₁}
+              have hbr' := bridgeless_delete_parallel_deg2 tail head hbr v u₀ hvu₀ e₀ e₁
+                he₀_end he₁_end hinc_v
+              have hE'_le : Fintype.card E' ≤ Fintype.card E := Fintype.card_subtype_le _
+              obtain ⟨g', hg'⟩ := ih (Fintype.card V' + Fintype.card E') (by omega) V' E'
+                (fun e => φ (tail e.1)) (fun e => φ (head e.1)) rfl (by omega) hbr'
+              let d₀ : ZMod 5 := edgeDir tail head e₀ v u₀
+              let d₁ : ZMod 5 := edgeDir tail head e₁ u₀ v
+              let g : E → ZMod 5 := fun e =>
+                if h0 : e = e₀ then d₀
+                else if h1 : e = e₁ then d₁
+                else g' ⟨e, h0, h1⟩
+              have he₁_swap : (tail e₁ = u₀ ∧ head e₁ = v) ∨ (tail e₁ = v ∧ head e₁ = u₀) :=
+                he₁_end.symm
+              refine ⟨g, ?_, ?_⟩
+              · intro e
+                dsimp only [g]
+                split_ifs with h0 h1
+                · exact edgeDir_ne_zero tail head e₀ v u₀
+                · exact edgeDir_ne_zero tail head e₁ u₀ v
+                · exact hg'.1 ⟨e, h0, h1⟩
+              · intro x
+                let g_base : E → ZMod 5 := fun e =>
+                  if h : e ≠ e₀ ∧ e ≠ e₁ then g' ⟨e, h⟩ else 0
+                have hg_decomp : g = fun e =>
+                    g_base e + edgeFlow tail head e₀ v u₀ e + edgeFlow tail head e₁ u₀ v e := by
+                  ext e
+                  dsimp only [g, g_base, edgeFlow, d₀, d₁]
+                  by_cases h0 : e = e₀
+                  · subst h0; simp [he10.symm]
+                  · by_cases h1 : e = e₁
+                    · subst h1; simp [h0]
+                    · simp [h0, h1]
+                rw [hg_decomp, netFlow_add, netFlow_add,
+                  netFlow_edgeFlow tail head he₀_end x,
+                  netFlow_edgeFlow tail head he₁_swap x]
+                have hbase0 : netFlow tail head g_base x = 0 := by
+                  by_cases hxv : x = v
+                  · subst x
+                    unfold netFlow
+                    refine Finset.sum_eq_zero fun e _ => ?_
+                    by_cases hinc : tail e = v ∨ head e = v
+                    · rcases hinc_v e hinc with rfl | rfl <;> simp [g_base]
+                    · push Not at hinc; simp [hinc.1, hinc.2]
+                  · have hcons := hg'.2 ⟨x, hxv⟩
+                    rw [← hcons]
+                    unfold netFlow
+                    let S : Finset E := Finset.univ.filter (fun e => e ≠ e₀ ∧ e ≠ e₁)
+                    have hsum_eq : (∑ e : E, ((if head e = x then g_base e else 0) -
+                          (if tail e = x then g_base e else 0))) =
+                        ∑ e ∈ S, ((if head e = x then g_base e else 0) -
+                          (if tail e = x then g_base e else 0)) := by
+                      rw [← Finset.sum_sdiff (Finset.subset_univ S)]
+                      have hzero_out : (∑ e ∈ Finset.univ \ S,
+                          ((if head e = x then g_base e else 0) -
+                            (if tail e = x then g_base e else 0))) = 0 := by
+                        refine Finset.sum_eq_zero fun e he => ?_
+                        have hnotS : ¬ (e ≠ e₀ ∧ e ≠ e₁) := by
+                          simpa [S] using (Finset.mem_sdiff.mp he).2
+                        simp [g_base, hnotS]
+                      rw [hzero_out, zero_add]
+                    rw [hsum_eq, ← Finset.sum_coe_sort S]
+                    let eSub : E' ≃ S :=
+                      { toFun := fun e => ⟨e.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.2⟩⟩
+                        invFun := fun e => ⟨e.1, (Finset.mem_filter.mp e.2).2⟩
+                        left_inv := fun _ => rfl
+                        right_inv := fun _ => rfl }
+                    refine (Fintype.sum_equiv eSub _ _ (fun e => ?_)).symm
+                    have hne_v : tail e.1 ≠ v ∧ head e.1 ≠ v := by
+                      constructor <;> intro h
+                      · exact (hinc_v e.1 (Or.inl h)).elim e.2.1 e.2.2
+                      · exact (hinc_v e.1 (Or.inr h)).elim e.2.1 e.2.2
+                    have hh_iff : φ (head e.1) = ⟨x, hxv⟩ ↔ head e.1 = x := by
+                      unfold φ
+                      rw [dif_neg hne_v.2]
+                      exact ⟨fun h => congrArg Subtype.val h, fun h => Subtype.ext h⟩
+                    have ht_iff : φ (tail e.1) = ⟨x, hxv⟩ ↔ tail e.1 = x := by
+                      unfold φ
+                      rw [dif_neg hne_v.1]
+                      exact ⟨fun h => congrArg Subtype.val h, fun h => Subtype.ext h⟩
+                    simp [g_base, eSub, e.2, hh_iff, ht_iff]
+                rw [hbase0, zero_add]
+                ring
+            · let E' := {e : E // e ≠ e₀}
+              have hbr' := bridgeless_contract_edge tail head hbr v u₀ hvu₀ e₀ he₀_end
+              have hE'_le : Fintype.card E' ≤ Fintype.card E := Fintype.card_subtype_le _
+              obtain ⟨g', hg'⟩ := ih (Fintype.card V' + Fintype.card E') (by omega) V' E'
+                (fun e => φ (tail e.1)) (fun e => φ (head e.1)) rfl (by omega) hbr'
+              let s₀ : ZMod 5 := (if head e₀ = v then 1 else 0) - (if tail e₀ = v then 1 else 0)
+              let s₁ : ZMod 5 := (if head e₁ = v then 1 else 0) - (if tail e₁ = v then 1 else 0)
+              have hs₀_sq : s₀ * s₀ = 1 := by
+                dsimp only [s₀]
+                rcases he₀_end with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [ht, hh, hvu₀.symm]
+              have hs₁_nz : s₁ ≠ 0 := by
+                dsimp only [s₁]
+                rcases he₁_end with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [ht, hh, hvu₁.symm]
+              have hs₀_nz : s₀ ≠ 0 := by
+                intro h0; rw [h0, zero_mul] at hs₀_sq; exact zero_ne_one hs₀_sq
+              let c₀ : ZMod 5 := -(s₀ * s₁ * g' ⟨e₁, he10⟩)
+              have hc₀_nz : c₀ ≠ 0 :=
+                neg_ne_zero.mpr (mul_ne_zero (mul_ne_zero hs₀_nz hs₁_nz) (hg'.1 ⟨e₁, he10⟩))
+              let g : E → ZMod 5 := fun e => if h : e = e₀ then c₀ else g' ⟨e, h⟩
+              have hnet_v : netFlow tail head g v = 0 := by
+                unfold netFlow
+                rw [Finset.sum_eq_add e₀ e₁ he10.symm]
+                · have h0 : ((if head e₀ = v then g e₀ else 0) -
+                      (if tail e₀ = v then g e₀ else 0)) = s₀ * c₀ := by
+                    dsimp only [g, s₀]
+                    rw [dif_pos rfl]
+                    rcases he₀_end with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [ht, hh, hvu₀.symm]
+                  have h1 : ((if head e₁ = v then g e₁ else 0) -
+                      (if tail e₁ = v then g e₁ else 0)) = s₁ * g' ⟨e₁, he10⟩ := by
+                    dsimp only [g, s₁]
+                    rw [dif_neg he10]
+                    rcases he₁_end with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [ht, hh, hvu₁.symm]
+                  rw [h0, h1]
+                  dsimp only [c₀]
+                  calc s₀ * -(s₀ * s₁ * g' ⟨e₁, he10⟩) + s₁ * g' ⟨e₁, he10⟩
+                      = -(s₀ * s₀) * (s₁ * g' ⟨e₁, he10⟩) + s₁ * g' ⟨e₁, he10⟩ := by ring
+                    _ = 0 := by rw [hs₀_sq]; ring
+                · rintro e _ ⟨hne0, hne1⟩
+                  have hni : ¬ (tail e = v ∨ head e = v) := fun h =>
+                    (hinc_v e h).elim hne0 hne1
+                  push Not at hni
+                  simp [hni.1, hni.2]
+                · intro h; exact absurd (Finset.mem_univ e₀) h
+                · intro h; exact absurd (Finset.mem_univ e₁) h
+              refine ⟨g, ?_, ?_⟩
+              · intro e
+                dsimp only [g]
+                split_ifs with h
+                · exact hc₀_nz
+                · exact hg'.1 ⟨e, h⟩
+              · intro x
+                by_cases hxv : x = v
+                · subst hxv; exact hnet_v
+                · by_cases hxu : x = u₀
+                  · subst x
+                    have hsum_vu : netFlow tail head g u₀ + netFlow tail head g v =
+                        netFlow (fun e : E' => φ (tail e.1)) (fun e : E' => φ (head e.1)) g'
+                          ⟨u₀, hvu₀.symm⟩ := by
+                      unfold netFlow
+                      rw [← Finset.sum_add_distrib]
+                      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ e₀)]
+                      have he0_zero :
+                          (((if head e₀ = u₀ then g e₀ else 0) - (if tail e₀ = u₀ then g e₀ else 0)) +
+                           ((if head e₀ = v then g e₀ else 0) - (if tail e₀ = v then g e₀ else 0))) = 0 := by
+                        rcases he₀_end with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;>
+                          simp [ht, hh, hvu₀, hvu₀.symm]
+                      rw [he0_zero, zero_add, ← Finset.sum_coe_sort (Finset.univ.erase e₀)]
+                      let eSub : E' ≃ (Finset.univ.erase e₀ : Finset E) :=
+                        { toFun := fun e => ⟨e.1, Finset.mem_erase.mpr ⟨e.2, Finset.mem_univ _⟩⟩
+                          invFun := fun e => ⟨e.1, (Finset.mem_erase.mp e.2).1⟩
+                          left_inv := fun _ => rfl
+                          right_inv := fun _ => rfl }
+                      refine (Fintype.sum_equiv eSub _ _ (fun e => ?_)).symm
+                      have hge : g e.1 = g' e := by simp [g, e.2]
+                      have hh_iff : φ (head e.1) = ⟨u₀, hvu₀.symm⟩ ↔ head e.1 = u₀ ∨ head e.1 = v := by
+                        unfold φ
+                        by_cases hv' : head e.1 = v
+                        · rw [dif_pos hv']; exact ⟨fun _ => Or.inr hv', fun _ => rfl⟩
+                        · rw [dif_neg hv']
+                          exact ⟨fun h => Or.inl (congrArg Subtype.val h),
+                            fun h => Subtype.ext (h.resolve_right hv')⟩
+                      have ht_iff : φ (tail e.1) = ⟨u₀, hvu₀.symm⟩ ↔ tail e.1 = u₀ ∨ tail e.1 = v := by
+                        unfold φ
+                        by_cases hv' : tail e.1 = v
+                        · rw [dif_pos hv']; exact ⟨fun _ => Or.inr hv', fun _ => rfl⟩
+                        · rw [dif_neg hv']
+                          exact ⟨fun h => Or.inl (congrArg Subtype.val h),
+                            fun h => Subtype.ext (h.resolve_right hv')⟩
+                      simp only [eSub, Equiv.coe_fn_mk, hge]
+                      rw [if_congr hh_iff rfl rfl, if_congr ht_iff rfl rfl]
+                      by_cases hhu : head e.1 = u₀ <;> by_cases hhv : head e.1 = v <;>
+                        by_cases htu : tail e.1 = u₀ <;> by_cases htv : tail e.1 = v
+                      all_goals
+                        try exact absurd (hhu.symm.trans hhv) hvu₀.symm
+                        try exact absurd (htu.symm.trans htv) hvu₀.symm
+                      all_goals
+                        simp [hhu, hhv, htu, htv, hvu₀, hvu₀.symm]
+                    rw [hnet_v, add_zero, hg'.2 ⟨u₀, hvu₀.symm⟩] at hsum_vu
+                    exact hsum_vu
+                  · have hcons := hg'.2 ⟨x, hxv⟩
+                    rw [← hcons]
+                    unfold netFlow
+                    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ e₀)]
+                    have he0_zero : ((if head e₀ = x then g e₀ else 0) -
+                        (if tail e₀ = x then g e₀ else 0)) = 0 := by
+                      rcases he₀_end with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;>
+                        simp [ht, hh, Ne.symm hxv, Ne.symm hxu]
+                    rw [he0_zero, zero_add, ← Finset.sum_coe_sort (Finset.univ.erase e₀)]
+                    let eSub : E' ≃ (Finset.univ.erase e₀ : Finset E) :=
+                      { toFun := fun e => ⟨e.1, Finset.mem_erase.mpr ⟨e.2, Finset.mem_univ _⟩⟩
+                        invFun := fun e => ⟨e.1, (Finset.mem_erase.mp e.2).1⟩
+                        left_inv := fun _ => rfl
+                        right_inv := fun _ => rfl }
+                    refine (Fintype.sum_equiv eSub _ _ (fun e => ?_)).symm
+                    have hh_iff : φ (head e.1) = ⟨x, hxv⟩ ↔ head e.1 = x := by
+                      unfold φ
+                      by_cases hv' : head e.1 = v
+                      · rw [dif_pos hv']
+                        exact ⟨fun h => absurd (congrArg Subtype.val h) (Ne.symm hxu),
+                          fun h => absurd (hv'.symm.trans h) (Ne.symm hxv)⟩
+                      · rw [dif_neg hv']
+                        exact ⟨fun h => congrArg Subtype.val h, fun h => Subtype.ext h⟩
+                    have ht_iff : φ (tail e.1) = ⟨x, hxv⟩ ↔ tail e.1 = x := by
+                      unfold φ
+                      by_cases hv' : tail e.1 = v
+                      · rw [dif_pos hv']
+                        exact ⟨fun h => absurd (congrArg Subtype.val h) (Ne.symm hxu),
+                          fun h => absurd (hv'.symm.trans h) (Ne.symm hxv)⟩
+                      · rw [dif_neg hv']
+                        exact ⟨fun h => congrArg Subtype.val h, fun h => Subtype.ext h⟩
+                    simp [g, eSub, e.2, hh_iff, ht_iff]
+        · push Not at hcut
+          have hdel_flow : ∀ e₀ : E, ∃ g₀ : E → ZMod 5,
+              (∀ v : V, netFlow tail head g₀ v = 0) ∧
+              g₀ e₀ = 0 ∧ ∀ e : E, e ≠ e₀ → g₀ e ≠ 0 := by
+            intro e₀
+            let E' := {e : E // e ≠ e₀}
+            have hE'_card : Fintype.card E' + 1 = Fintype.card E := card_subtype_ne e₀
+            obtain ⟨g', hg'⟩ := ih (Fintype.card V + Fintype.card E') (by omega) V E'
+              (fun e => tail e.1) (fun e => head e.1) rfl hV29 (hcut e₀)
+            let g₀ : E → ZMod 5 := fun e => if h : e = e₀ then 0 else g' ⟨e, h⟩
+            refine ⟨g₀, ?_, dif_pos rfl, fun e he => by simp [g₀, he, hg'.1 ⟨e, he⟩]⟩
+            intro v
+            have hcons := hg'.2 v
+            rw [← hcons]
+            unfold netFlow
+            rw [← Finset.add_sum_erase _ _ (Finset.mem_univ e₀)]
+            have h0 : ((if head e₀ = v then g₀ e₀ else 0) -
+                (if tail e₀ = v then g₀ e₀ else 0)) = 0 := by
+              simp [g₀]
+            rw [h0, zero_add, ← Finset.sum_coe_sort (Finset.univ.erase e₀)]
+            let eSub : E' ≃ (Finset.univ.erase e₀ : Finset E) :=
+              { toFun := fun e => ⟨e.1, Finset.mem_erase.mpr ⟨e.2, Finset.mem_univ _⟩⟩
+                invFun := fun e => ⟨e.1, (Finset.mem_erase.mp e.2).1⟩
+                left_inv := fun _ => rfl
+                right_inv := fun _ => rfl }
+            refine (Fintype.sum_equiv eSub _ _ (fun e => ?_)).symm
+            simp [g₀, eSub, e.2]
+          by_cases hpar : ∃ e₀ e₁ : E, e₀ ≠ e₁ ∧
+              ((tail e₁ = tail e₀ ∧ head e₁ = head e₀) ∨
+               (tail e₁ = head e₀ ∧ head e₁ = tail e₀))
+          · obtain ⟨e₀, e₁, hne01, hpar_end⟩ := hpar
+            obtain ⟨g₀, hg₀_c, hg₀_0, hg₀_nz⟩ := hdel_flow e₀
+            let h : E → ZMod 5 := fun e =>
+              edgeFlow tail head e₀ (tail e₀) (head e₀) e +
+              edgeFlow tail head e₁ (head e₀) (tail e₀) e
+            refine extend_flow_by_short_cycle tail head e₀ g₀ h hg₀_c hg₀_0 hg₀_nz ?_ ?_ ?_
+            · intro v
+              rw [netFlow_add,
+                netFlow_edgeFlow tail head (Or.inl ⟨rfl, rfl⟩) v,
+                netFlow_edgeFlow tail head hpar_end.symm v]
+              ring
+            · dsimp only [h, edgeFlow]
+              rw [if_pos rfl, if_neg hne01, add_zero]
+              exact edgeDir_ne_zero tail head e₀ (tail e₀) (head e₀)
+            · have hsub : Finset.univ.filter (fun e : E => e ≠ e₀ ∧ h e ≠ 0) ⊆ ({e₁} : Finset E) := by
+                intro e he
+                obtain ⟨he0, hne⟩ := (Finset.mem_filter.mp he).2
+                rw [Finset.mem_singleton]
+                by_contra he1
+                apply hne
+                simp [h, edgeFlow, he0, he1]
+              calc (Finset.univ.filter (fun e : E => e ≠ e₀ ∧ h e ≠ 0)).card
+                  ≤ ({e₁} : Finset E).card := Finset.card_le_card hsub
+                _ = 1 := Finset.card_singleton e₁
+                _ ≤ 3 := by omega
+          · push Not at hpar
+            let Adj : V → V → Prop := fun a b =>
+              ∃ e : E, (tail e = a ∧ head e = b) ∨ (tail e = b ∧ head e = a)
+            have hAdj_symm : ∀ {a b : V}, Adj a b → Adj b a := by
+              intro a b ⟨e, h⟩; exact ⟨e, h.symm⟩
+            have hAdj_irrefl : ∀ {a : V}, ¬ Adj a a := by
+              intro a ⟨e, h⟩
+              rcases h with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> exact hloop e (ht.trans hh.symm)
+            by_cases htri : ∃ a b c : V, a ≠ b ∧ b ≠ c ∧ c ≠ a ∧ Adj a b ∧ Adj b c ∧ Adj c a
+            · obtain ⟨a, b, c, hab_ne, hbc_ne, hca_ne, ⟨e₀, he₀⟩, ⟨e₁, he₁⟩, ⟨e₂, he₂⟩⟩ := htri
+              have hne01 : e₀ ≠ e₁ := by
+                rintro rfl
+                rcases he₀ with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases he₁ with ⟨h3, h4⟩ | ⟨h3, h4⟩
+                · exact hab_ne (h1.symm.trans h3)
+                · exact hca_ne (h3.symm.trans h1)
+                · exact hca_ne (h4.symm.trans h2)
+                · exact hab_ne (h2.symm.trans h4)
+              have hne02 : e₀ ≠ e₂ := by
+                rintro rfl
+                rcases he₀ with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases he₂ with ⟨h3, h4⟩ | ⟨h3, h4⟩
+                · exact hca_ne (h3.symm.trans h1)
+                · exact hbc_ne (h2.symm.trans h4)
+                · exact hbc_ne (h1.symm.trans h3)
+                · exact hca_ne (h4.symm.trans h2)
+              obtain ⟨g₀, hg₀_c, hg₀_0, hg₀_nz⟩ := hdel_flow e₀
+              let h : E → ZMod 5 := fun e =>
+                edgeFlow tail head e₀ a b e +
+                edgeFlow tail head e₁ b c e +
+                edgeFlow tail head e₂ c a e
+              refine extend_flow_by_short_cycle tail head e₀ g₀ h hg₀_c hg₀_0 hg₀_nz ?_ ?_ ?_
+              · intro v
+                rw [netFlow_add, netFlow_add,
+                  netFlow_edgeFlow tail head he₀ v,
+                  netFlow_edgeFlow tail head he₁ v,
+                  netFlow_edgeFlow tail head he₂ v]
+                ring
+              · dsimp only [h, edgeFlow]
+                rw [if_pos rfl, if_neg hne01, if_neg hne02, add_zero, add_zero]
+                exact edgeDir_ne_zero tail head e₀ a b
+              · have hsub : Finset.univ.filter (fun e : E => e ≠ e₀ ∧ h e ≠ 0) ⊆
+                    ({e₁, e₂} : Finset E) := by
+                  intro e he
+                  obtain ⟨he0, hne⟩ := (Finset.mem_filter.mp he).2
+                  simp only [Finset.mem_insert, Finset.mem_singleton]
+                  by_contra hnot
+                  push Not at hnot
+                  apply hne
+                  simp [h, edgeFlow, he0, hnot.1, hnot.2]
+                calc (Finset.univ.filter (fun e : E => e ≠ e₀ ∧ h e ≠ 0)).card
+                    ≤ ({e₁, e₂} : Finset E).card := Finset.card_le_card hsub
+                  _ ≤ 2 := Finset.card_le_two
+                  _ ≤ 3 := by omega
+            · by_cases hquad : ∃ a b c d : V,
+                  a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d ∧
+                  Adj a b ∧ Adj b c ∧ Adj c d ∧ Adj d a
+              · obtain ⟨a, b, c, d, hab, hac, had, hbc, hbd, hcd,
+                    ⟨e₀, he₀⟩, ⟨e₁, he₁⟩, ⟨e₂, he₂⟩, ⟨e₃, he₃⟩⟩ := hquad
+                have hne01 : e₀ ≠ e₁ := by
+                  rintro rfl
+                  rcases he₀ with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases he₁ with ⟨h3, h4⟩ | ⟨h3, h4⟩
+                  · exact hab (h1.symm.trans h3)
+                  · exact hac (h1.symm.trans h3)
+                  · exact hac (h2.symm.trans h4)
+                  · exact hab (h2.symm.trans h4)
+                have hne02 : e₀ ≠ e₂ := by
+                  rintro rfl
+                  rcases he₀ with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases he₂ with ⟨h3, h4⟩ | ⟨h3, h4⟩
+                  · exact hac (h1.symm.trans h3)
+                  · exact had (h1.symm.trans h3)
+                  · exact hbc (h1.symm.trans h3)
+                  · exact hbd (h1.symm.trans h3)
+                have hne03 : e₀ ≠ e₃ := by
+                  rintro rfl
+                  rcases he₀ with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases he₃ with ⟨h3, h4⟩ | ⟨h3, h4⟩
+                  · exact had (h1.symm.trans h3)
+                  · exact hbd (h2.symm.trans h4)
+                  · exact hbd (h1.symm.trans h3)
+                  · exact had (h2.symm.trans h4)
+                obtain ⟨g₀, hg₀_c, hg₀_0, hg₀_nz⟩ := hdel_flow e₀
+                let h : E → ZMod 5 := fun e =>
+                  edgeFlow tail head e₀ a b e +
+                  edgeFlow tail head e₁ b c e +
+                  edgeFlow tail head e₂ c d e +
+                  edgeFlow tail head e₃ d a e
+                refine extend_flow_by_short_cycle tail head e₀ g₀ h hg₀_c hg₀_0 hg₀_nz ?_ ?_ ?_
+                · intro v
+                  rw [netFlow_add, netFlow_add, netFlow_add,
+                    netFlow_edgeFlow tail head he₀ v,
+                    netFlow_edgeFlow tail head he₁ v,
+                    netFlow_edgeFlow tail head he₂ v,
+                    netFlow_edgeFlow tail head he₃ v]
+                  ring
+                · dsimp only [h, edgeFlow]
+                  rw [if_pos rfl, if_neg hne01, if_neg hne02, if_neg hne03,
+                    add_zero, add_zero, add_zero]
+                  exact edgeDir_ne_zero tail head e₀ a b
+                · have hsub : Finset.univ.filter (fun e : E => e ≠ e₀ ∧ h e ≠ 0) ⊆
+                      ({e₁, e₂, e₃} : Finset E) := by
+                    intro e he
+                    obtain ⟨he0, hne⟩ := (Finset.mem_filter.mp he).2
+                    simp only [Finset.mem_insert, Finset.mem_singleton]
+                    by_contra hnot
+                    push Not at hnot
+                    apply hne
+                    simp [h, edgeFlow, he0, hnot.1, hnot.2.1, hnot.2.2]
+                  calc (Finset.univ.filter (fun e : E => e ≠ e₀ ∧ h e ≠ 0)).card
+                      ≤ ({e₁, e₂, e₃} : Finset E).card := Finset.card_le_card hsub
+                    _ ≤ 3 := Finset.card_le_three
+              · -- Now G is loopless, 3-edge-connected (no 2-edge-cut), simple, no 3-cycles, no 4-cycles!
+                by_cases hsep : ∃ A B : Finset V,
+                    A ∪ B = Finset.univ ∧ (A ∩ B).card ≤ 1 ∧
+                    (A \ B).Nonempty ∧ (B \ A).Nonempty ∧
+                    ∀ e : E, (tail e ∈ A ∧ head e ∈ A) ∨ (tail e ∈ B ∧ head e ∈ B)
+                · obtain ⟨A, B, hAB, hinter, hAdiff, hBdiff, hsplit⟩ := hsep
+                  obtain ⟨hbrA, hbrB, hglue⟩ := glue_vertex_separation tail head hloop hbr A B hAB hinter hsplit
+                  have hA_lt : A.card < Fintype.card V := by
+                    obtain ⟨x, hx⟩ := hBdiff
+                    have hxnotA : x ∉ A := (Finset.mem_sdiff.mp hx).2
+                    have hsub : A ⊂ Finset.univ := Finset.ssubset_iff_subset_ne.mpr
+                      ⟨Finset.subset_univ A, fun heq => hxnotA (heq.symm ▸ Finset.mem_univ x)⟩
+                    exact Finset.card_lt_card hsub
+                  have hB_lt : B.card < Fintype.card V := by
+                    obtain ⟨x, hx⟩ := hAdiff
+                    have hxnotB : x ∉ B := (Finset.mem_sdiff.mp hx).2
+                    have hsub : B ⊂ Finset.univ := Finset.ssubset_iff_subset_ne.mpr
+                      ⟨Finset.subset_univ B, fun heq => hxnotB (heq.symm ▸ Finset.mem_univ x)⟩
+                    exact Finset.card_lt_card hsub
+                  have hVA_lt : Fintype.card {v : V // v ∈ A} < Fintype.card V := by
+                    rw [Fintype.card_coe]; exact hA_lt
+                  have hVB_lt : Fintype.card {v : V // v ∈ B} < Fintype.card V := by
+                    rw [Fintype.card_coe]; exact hB_lt
+                  have hEA_le : Fintype.card {e : E // tail e ∈ A ∧ head e ∈ A} ≤ Fintype.card E :=
+                    Fintype.card_subtype_le _
+                  have hEB_le : Fintype.card {e : E // ¬ (tail e ∈ A ∧ head e ∈ A)} ≤ Fintype.card E :=
+                    Fintype.card_subtype_le _
+                  have hgA := ih (Fintype.card {v : V // v ∈ A} + Fintype.card {e : E // tail e ∈ A ∧ head e ∈ A})
+                    (by omega) {v : V // v ∈ A} {e : E // tail e ∈ A ∧ head e ∈ A} _ _ rfl (by omega) hbrA
+                  have hgB := ih (Fintype.card {v : V // v ∈ B} + Fintype.card {e : E // ¬ (tail e ∈ A ∧ head e ∈ A)})
+                    (by omega) {v : V // v ∈ B} {e : E // ¬ (tail e ∈ A ∧ head e ∈ A)} _ _ rfl (by omega) hbrB
+                  exact hglue hgA hgB
+                · have h2vc : ∀ A B : Finset V, A ∪ B = Finset.univ → (A ∩ B).card ≤ 1 →
+                      (A \ B).Nonempty → (B \ A).Nonempty →
+                      ∃ e : E, ¬ ((tail e ∈ A ∧ head e ∈ A) ∨ (tail e ∈ B ∧ head e ∈ B)) := by
+                    intro A B hU hI hD1 hD2
+                    by_contra hall
+                    push Not at hall
+                    exact hsep ⟨A, B, hU, hI, hD1, hD2, hall⟩
+                  have hconn : ∀ X : Finset V, X.Nonempty → (Finset.univ \ X).Nonempty →
+                      (cutEdges tail head X).Nonempty := by
+                    intro X hX hXc
+                    have hU : X ∪ (Finset.univ \ X) = Finset.univ := by
+                      ext x; simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_univ, true_and]; tauto
+                    have hI : (X ∩ (Finset.univ \ X)).card ≤ 1 := by
+                      have : X ∩ (Finset.univ \ X) = ∅ := Finset.inter_sdiff_self X Finset.univ
+                      rw [this]; simp
+                    have hD1 : (X \ (Finset.univ \ X)).Nonempty := by
+                      obtain ⟨x, hx⟩ := hX; exact ⟨x, Finset.mem_sdiff.mpr ⟨hx, fun h => (Finset.mem_sdiff.mp h).2 hx⟩⟩
+                    have hD2 : ((Finset.univ \ X) \ X).Nonempty := by
+                      obtain ⟨x, hx⟩ := hXc; exact ⟨x, Finset.mem_sdiff.mpr ⟨hx, (Finset.mem_sdiff.mp hx).2⟩⟩
+                    obtain ⟨e, he⟩ := h2vc X (Finset.univ \ X) hU hI hD1 hD2
+                    refine ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+                    by_cases ht : tail e ∈ X <;> by_cases hh : head e ∈ X
+                    · exact absurd (Or.inl ⟨ht, hh⟩) he
+                    · exact Or.inl ⟨ht, hh⟩
+                    · exact Or.inr ⟨ht, hh⟩
+                    · exact absurd (Or.inr ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ht⟩,
+                        Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hh⟩⟩) he
+                  have h3ec : ∀ X : Finset V, X.Nonempty → (Finset.univ \ X).Nonempty →
+                      3 ≤ (cutEdges tail head X).card :=
+                    cutEdges_card_ge_three tail head hbr hcut hconn
+                  by_cases hdeg4 : ∃ v : V, 4 ≤ (Finset.univ.filter (fun e : E => tail e = v ∨ head e = v)).card
+                  · obtain ⟨v, hv4⟩ := hdeg4
+                    obtain ⟨e₁, e₂, u₁, u₂, hne12, he₁, he₂, hbrS⟩ :=
+                      exists_bridgeless_split_of_deg_ge_four tail head hloop h3ec h2vc v hv4
+                    have hE'_card : Fintype.card {e : E // e ≠ e₂} + 1 = Fintype.card E := card_subtype_ne e₂
+                    have hgS := ih (Fintype.card V + Fintype.card {e : E // e ≠ e₂}) (by omega)
+                      V {e : E // e ≠ e₂} _ _ rfl hV29 hbrS
+                    exact fleischner_split_lift_flow tail head v u₁ u₂ e₁ e₂ hne12 he₁ he₂ hgS
+                  · push Not at hdeg4
+                    obtain ⟨eStar⟩ := hE_empty
+                    have hV_ge2 : 2 ≤ Fintype.card V := by
+                      have hne : tail eStar ≠ head eStar := hloop eStar
+                      have hcard2 : ({tail eStar, head eStar} : Finset V).card = 2 := Finset.card_pair hne
+                      exact hcard2 ▸ Finset.card_le_univ _
+                    have hcubic : ∀ x : V, (Finset.univ.filter (fun e : E => tail e = x ∨ head e = x)).card = 3 := by
+                      intro x
+                      have hle3 : (Finset.univ.filter (fun e : E => tail e = x ∨ head e = x)).card ≤ 3 := by
+                        have := hdeg4 x; omega
+                      have hXc : (Finset.univ \ ({x} : Finset V)).Nonempty := by
+                        rw [← Finset.card_pos, Finset.card_sdiff, Finset.inter_univ,
+                          Finset.card_univ, Finset.card_singleton]; omega
+                      have hge3 : 3 ≤ (cutEdges tail head {x}).card :=
+                        h3ec {x} (Finset.singleton_nonempty x) hXc
+                      have hcut_eq : cutEdges tail head {x} =
+                          Finset.univ.filter (fun e : E => tail e = x ∨ head e = x) := by
+                        ext e
+                        simp only [cutEdges, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+                        constructor
+                        · rintro (⟨ht, _⟩ | ⟨_, hh⟩); exact Or.inl ht; exact Or.inr hh
+                        · rintro (ht | hh)
+                          · exact Or.inl ⟨ht, fun h => hloop e (ht.trans h.symm)⟩
+                          · exact Or.inr ⟨fun h => hloop e (h.trans hh.symm), hh⟩
+                      rw [hcut_eq] at hge3
+                      omega
+                    have hpar' : ∀ e₁ e₂ : E, e₁ ≠ e₂ →
+                        ¬ ((tail e₂ = tail e₁ ∧ head e₂ = head e₁) ∨ (tail e₂ = head e₁ ∧ head e₂ = tail e₁)) := by
+                      intro e₁ e₂ hne h
+                      have hnp := hpar e₁ e₂ hne
+                      rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+                      · exact hnp.1 h1 h2
+                      · exact hnp.2 h1 h2
+                    by_cases hcyc567 : ∃ (m : ℕ) (hm : m = 5 ∨ m = 6 ∨ m = 7),
+                        ∃ v : Fin m → V, Function.Injective v ∧
+                          ∀ i : Fin m, GraphAdj tail head (v i)
+                            (v ⟨(i.val + 1) % m, Nat.mod_lt _ (by rcases hm with rfl | rfl | rfl <;> omega)⟩)
+                    · obtain ⟨m, hm, v, hv_inj, hv_adj⟩ := hcyc567
+                      exact elim_cycle_m tail head hbr hloop hpar' htri hquad hcubic m hm v hv_inj hv_adj
+                        (fun V' E' _ _ _ t' h' hlt hVle hbr' =>
+                          ih (Fintype.card V' + Fintype.card E') (by omega) V' E' t' h' rfl (by omega) hbr')
+                    · exfalso
+                      have hdegN : ∀ x : V, (Finset.univ.filter (fun y => GraphAdj tail head x y)).card = 3 := by
+                        intro x
+                        let Inc := Finset.univ.filter (fun e : E => tail e = x ∨ head e = x)
+                        let other : E → V := fun e => if tail e = x then head e else tail e
+                        have hinj : Set.InjOn other (Inc : Set E) := by
+                          intro e₁ h1 e₂ h2 heq
+                          by_contra hne
+                          have hi1 := (Finset.mem_filter.mp h1).2
+                          have hi2 := (Finset.mem_filter.mp h2).2
+                          dsimp only [other] at heq
+                          by_cases ht1 : tail e₁ = x <;> by_cases ht2 : tail e₂ = x
+                          · rw [if_pos ht1, if_pos ht2] at heq
+                            exact hpar' e₁ e₂ hne (Or.inl ⟨ht2.trans ht1.symm, heq.symm⟩)
+                          · rw [if_pos ht1, if_neg ht2] at heq
+                            exact hpar' e₁ e₂ hne (Or.inr ⟨heq.symm, (hi2.resolve_left ht2).trans ht1.symm⟩)
+                          · rw [if_neg ht1, if_pos ht2] at heq
+                            exact hpar' e₁ e₂ hne (Or.inr ⟨ht2.trans (hi1.resolve_left ht1).symm, heq.symm⟩)
+                          · rw [if_neg ht1, if_neg ht2] at heq
+                            exact hpar' e₁ e₂ hne (Or.inl ⟨heq.symm, (hi2.resolve_left ht2).trans (hi1.resolve_left ht1).symm⟩)
+                        have himg : Inc.image other = Finset.univ.filter (fun y => GraphAdj tail head x y) := by
+                          ext y
+                          simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Inc]
+                          constructor
+                          · rintro ⟨e, hi, rfl⟩
+                            dsimp only [other]
+                            by_cases ht : tail e = x
+                            · rw [if_pos ht]; exact ⟨e, Or.inl ⟨ht, rfl⟩⟩
+                            · rw [if_neg ht]; exact ⟨e, Or.inr ⟨rfl, hi.resolve_left ht⟩⟩
+                          · rintro ⟨e, ⟨ht, hh⟩ | ⟨ht, hh⟩⟩
+                            · refine ⟨e, Or.inl ht, ?_⟩; dsimp only [other]; rw [if_pos ht, hh]
+                            · refine ⟨e, Or.inr hh, ?_⟩; dsimp only [other]
+                              rw [if_neg (fun h => hloop e (h.trans hh.symm)), ht]
+                        rw [← himg, Finset.card_image_of_injOn hinj]
+                        exact hcubic x
+                      have hnocyc : ∀ (k : ℕ) (hk : k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7),
+                          ¬ ∃ v : Fin k → V, Function.Injective v ∧
+                            ∀ i : Fin k, GraphAdj tail head (v i)
+                              (v ⟨(i.val + 1) % k, Nat.mod_lt _ (by rcases hk with rfl | rfl | rfl | rfl | rfl <;> omega)⟩) := by
+                        intro k hk ⟨v, hv_inj, hv_adj⟩
+                        rcases hk with rfl | rfl | rfl | rfl | rfl
+                        · exact htri ⟨v 0, v 1, v 2,
+                            fun h => by have := hv_inj h; omega,
+                            fun h => by have := hv_inj h; omega,
+                            fun h => by have := hv_inj h; omega,
+                            hv_adj 0, hv_adj 1, hv_adj 2⟩
+                        · exact hquad ⟨v 0, v 1, v 2, v 3,
+                            fun h => by have := hv_inj h; omega,
+                            fun h => by have := hv_inj h; omega,
+                            fun h => by have := hv_inj h; omega,
+                            fun h => by have := hv_inj h; omega,
+                            fun h => by have := hv_inj h; omega,
+                            fun h => by have := hv_inj h; omega,
+                            hv_adj 0, hv_adj 1, hv_adj 2, hv_adj 3⟩
+                        · exact hcyc567 ⟨5, Or.inl rfl, v, hv_inj, hv_adj⟩
+                        · exact hcyc567 ⟨6, Or.inr (Or.inl rfl), v, hv_inj, hv_adj⟩
+                        · exact hcyc567 ⟨7, Or.inr (Or.inr rfl), v, hv_inj, hv_adj⟩
+                      have h30 := moore_bound_girth8 (GraphAdj tail head)
+                        (fun x ⟨e, h⟩ => by rcases h with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> exact hloop e (ht.trans hh.symm))
+                        (fun ⟨e, h⟩ => ⟨e, h.symm⟩)
+                        hdegN hnocyc (tail eStar) (head eStar) ⟨eStar, Or.inl ⟨rfl, rfl⟩⟩
+                      omega
 
 end OMA.P_opg_5_flow_conjecture_R1_H1_R1_H1
 
 theorem OMA.solution : OMA.R_opg_5_flow_conjecture_R1_H1_R1.H1 := by
-  intro V E _ _ _ tail head _ hV27 hbr _ hdeg _
-  obtain ⟨f, hf⟩ := OMA.P_opg_5_flow_conjecture_R1_H1_R1_H1.exists_nzflow5_le27
-    (Fintype.card V) hV27 (Fintype.card E) V E tail head rfl rfl hbr hdeg
-  exact OMA.P_opg_5_flow_conjecture_R1_H1_R1_H1.lift_zmod5_flow hf
+  intro V E _ _ _ tail head _ hV27 hbr _ _ _
+  obtain ⟨g, hg⟩ :=
+    OMA.P_opg_5_flow_conjecture_R1_H1_R1_H1.exists_nzMod5Flow_of_card_le_29
+      (Fintype.card V + Fintype.card E) V E tail head rfl (by omega) hbr
+  exact OMA.P_opg_5_flow_conjecture_R1_H1_R1_H1.exists_int5Flow_of_mod5Flow tail head g hg

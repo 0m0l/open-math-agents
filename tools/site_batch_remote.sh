@@ -112,7 +112,8 @@
 # r_exit from the EXIT trap; DELETE tried 3 times, a 404 is done, all of them within 30 s at the end of the checks and
 # 90 s at the exit; a failed cancel is tried again at the exit, and what is left open logged).
 # Env: SITE_REMOTE_TRY_TIMEOUT (1800, 60..3600), SITE_REMOTE_LEASE (900, 60..7200), BATCH_WAVE_SECONDS (150),
-# SITE_WAVE_MIN_SECONDS (0),
+# SITE_WAVE_MIN_SECONDS (0), SITE_DEPWAIT_MIN_SECONDS (0: a wave for files that wait for a prerequisite accepted in
+# this claim, r_depwait, comes at once; N: not before N s since the last wave, so a ladder takes fewer push-gap slots),
 # SITE_REMOTE_TAIL (600: no wait for verdicts closer than this to the run's deadline), SITE_REMOTE_WAIT_MAX (the longest
 # wait for the verdicts: land 5400, then the files go back; check 300, then they are checked here),
 # SITE_REMOTE_LOST_SECONDS (600: the server unanswered for this long while polling, waves and waits not counted, the
@@ -142,7 +143,7 @@ r_try=1800; r_tail=0
 # earliest time a file held for it may be sent again, 0 none)
 r_synctries=0; r_syncwait=90; r_syncnext=0; r_envfetch=180
 # (RSRV: the newest env_commit a verdict was read against, a commit of main the server's checkout held: r_srv_has)
-RSRV=""; R_GHS=""
+RSRV=""; R_GHS=""; R_NTIPS=()
 # r_budget <seconds>: <seconds> cut at the time left (the run's deadline less SITE_REMOTE_TAIL, r_tail: the tail is
 # never spent on a request; while remote_checks waits for verdicts, also its SITE_REMOTE_WAIT_MAX, r_until); 0 or less:
 # the budget is spent. A request never reaches into the tail: now + budget <= deadline - r_tail. The loops test the
@@ -537,14 +538,29 @@ r_on_main() { GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" ${BATC
 # reproduced on git 2.54: a later fetch of main then moves refs/batch/main onto commits whose trees never come, so every
 # GIT_NO_LAZY_FETCH read of main fails and every other read is a lazy fetch a tree, claim after claim in the reused
 # clone), never --depth (a shallow clone cuts the ancestry read here). No ref written. Then tree_ready (here a local
-# walk). Once a commit (RENVO), cut at SITE_REMOTE_ENV_FETCH_SECONDS and at the time left
+# walk). Once a commit (RENVO), cut at SITE_REMOTE_ENV_FETCH_SECONDS and at the time left. Negotiated from main as here
+# (r_ntips), and tried again (3 tries, 5 then 10 s apart) while that budget lasts: a fetch that failed fast (a 429, a
+# dropped connection) is not the claim's last word on the commit
+# (20 Dec: ~100 rows a claim went back "whether the checking server checked it against the right prerequisites could
+# not be read". That follows whenever this fetch fails once: it was never tried again, GitHub's compare then vouches for
+# the commit (r_env_ok passes) and r_ctx_rej finds no tree to read, for every rejection of the claim checked against it.
+# The fetch offered every ref of the clone as a "have", refs/batch/open/<n> ~14,000 of them, as the map's main fetch did
+# on 18 Dec, tools/batch_lib.sh)
 r_fetch_oid() {
-  local fb
+  local fb end t left
   [[ -z ${RENVO[$1]:-} ]] || return 0
   RENVO[$1]=1; fb=$(r_budget "$r_envfetch"); (( fb >= 1 )) || return 1
-  timeout -k 2 "$fb" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
-    --no-write-fetch-head --refmap= --recurse-submodules=no origin "$1" < /dev/null > /dev/null 2>&1 || {
-    log "checking server: env_commit ${1:0:12} could not be fetched by its id"; return 1; }
+  r_ntips; end=$(( $(date +%s) + fb ))
+  for (( t = 1; ; t++ )); do
+    left=$(( end - $(date +%s) ))
+    (( left >= 1 )) && timeout -k 2 "$left" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
+      --no-write-fetch-head --refmap= --recurse-submodules=no "${R_NTIPS[@]}" origin "$1" < /dev/null > /dev/null 2>&1 && break
+    if (( t >= 3 || end - $(date +%s) < 5 * t + 5 )); then
+      log "checking server: env_commit ${1:0:12} could not be fetched by its id ($t tries)"; return 1
+    fi
+    log "checking server: env_commit ${1:0:12}: its fetch by id failed (try $t): tried again in $(( 5 * t ))s"
+    sleep $(( 5 * t ))
+  done
   tree_ready "$1" || log "checking server: env_commit ${1:0:12} fetched, its tree not (the rules that read it defer)"
   return 0
 }
@@ -553,9 +569,18 @@ r_fetch_oid() {
 r_fetch_main() {
   local fb
   [[ -z ${RENVF[$1]:-} ]] || return 0
-  RENVF[$1]=1; fb=$(r_budget "$r_envfetch")
-  (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
+  RENVF[$1]=1; fb=$(r_budget "$r_envfetch"); r_ntips
+  (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
   return 0
+}
+# r_ntips: R_NTIPS, --negotiation-tip for main as fetched here (BATCH_MAIN_REF), the claim's main (START) and HEAD, those
+# here: a fetch then offers GitHub main's history as its "haves", never every ref of the clone (refs/batch/open/<n>, one
+# per open batch, ~14,000: tools/batch_lib.sh). None here: git's own default (every ref), as before
+r_ntips() {
+  local t; R_NTIPS=()
+  for t in "${BATCH_MAIN_REF:-refs/batch/main}" ${START:+"$START"} HEAD; do
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "$t^{commit}" > /dev/null 2>&1 && R_NTIPS+=("--negotiation-tip=$t")
+  done
 }
 # r_gh_cmp <base> <head>: R_GHS, GitHub's compare status of <head> against <base> (ahead, behind, identical, diverged),
 # "" when it could not be read (gh, its token, the repository REPO; cut at 30 s and the time left). Asked once a pair
@@ -926,21 +951,22 @@ r_reconcile() {
 # the deadline's tail). One the budget cut short (r_lf 125) is not the server's silence; after a server error, a pause
 # of 5 s, or of what is left of the wait (never a spin)
 r_poll() {
-  local b out st w open=() id ev k nxt t0 rest now rc polled=0
+  local b out st w open=() id ev k nxt t0 rest now rc polled=0 drain=${1:-}
   for b in "${RB[@]}"; do [[ -n ${RDONE[$b]:-} ]] || open+=("$b"); done
-  (( ${#open[@]} )) || { sleep 2; return; }
+  (( ${#open[@]} )) || { [[ -n $drain ]] || sleep 2; return 0; }
   for b in "${open[@]}"; do
     now=$(date +%s)
-    (( r_until > 0 && now >= r_until )) && return 0
+    [[ -z $drain ]] && (( r_until > 0 && now >= r_until )) && return 0
     (( r_silent > r_lost )) && return 0
     time_left "$(( r_tail + 1 ))" || return 0
-    w=20; (( ${#open[@]} > 1 )) && w=5
-    rest=$(r_budget 86400)   # (the time left: r_until, the run's deadline less the tail)
+    w=20; (( ${#open[@]} > 1 )) && w=5; [[ -n $drain ]] && w=1
+    if [[ -n $drain ]]; then local u=$r_until; r_until=0; rest=$(r_budget 86400); r_until=$u; else rest=$(r_budget 86400); fi   # (the time left: r_until, the run's deadline less the tail)
     (( rest >= 2 )) || { sleep $(( rest < 1 ? 1 : rest )); return 0; }   # (no poll fits: the rest of the wait, not a spin)
     (( rest - 2 < w )) && w=$(( rest - 2 ))
     if (( w <= 0 )); then [[ -n ${RFIN[$b]:-} ]] && continue; RFIN[$b]=1; fi   # (its last poll made: no more)
     polled=1; t0=$(date +%s)
-    out=$(r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?
+    if [[ -n $drain ]]; then local u=$r_until; r_until=0; out=$(r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?; r_until=$u
+    else out=$(r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?; fi
     (( rc == 125 || rc == 126 )) && return 0   # (the budget cut it: no answer, but not the server's silence)
     st=$(jq -r '.status // 0' <<< "$out" 2>/dev/null) || st=0; [[ $st =~ ^[0-9]+$ ]] || st=0
     if [[ $st == 404 ]]; then   # (the server no longer knows the batch: its files go back)
@@ -973,10 +999,16 @@ r_poll() {
       done
     fi
   done
-  # (every open batch had its last poll: a pause to the end of the wait, not a spin)
-  (( polled )) || { rest=$(r_budget 86400); (( rest >= 1 )) && sleep "$rest"; }
+  # (every open batch had its last poll: a pause to the end of the wait, not a spin; never in a drain)
+  [[ -n $drain ]] || (( polled )) || { rest=$(r_budget 86400); (( rest >= 1 )) && sleep "$rest"; }
   return 0
 }
+# r_drain: one short read of every open batch's events right after a wave, past the wait's end (r_until) too, within
+# the run's deadline less the tail. A wave can run for a long time (the merger's turn, push gaps, the lane's previous
+# claim), and the verdicts that came meanwhile waited unread on the checking server while the lease was renewed, until
+# the wait's end gave the files back with "no verdict within SITE_REMOTE_WAIT_MAX" (20 Dec 07:14-09:06Z: 3 batches,
+# ~200 verdicts unread). Read here, they land in the next wave or the final landing.
+r_drain() { (( $(r_inflight) > 0 )) || return 0; r_poll drain; }
 r_wave() {
   log "wave: landing $(r_unlanded) accepted files"
   WAVE_SKIPPED=0; land_accepted; report_wave; defer_dependents; r_last_wave=$(date +%s); r_wave_unl=$(r_unlanded)
@@ -1056,7 +1088,7 @@ r_exit() {   # (after renewal_stop: no renewal races the cancels; the wait's bud
 # r_params: the remote settings (remote_checks', and the land job's, tools/site_split.sh, for r_verdict)
 r_params() {
   r_try=$(r_num "${SITE_REMOTE_TRY_TIMEOUT:-}" 1800 60 3600)
-  r_wave_s=$(r_num "${BATCH_WAVE_SECONDS:-}" 150 1 86400); r_wave_min=$(r_num "${SITE_WAVE_MIN_SECONDS:-}" 0 0 86400); r_tail=$(r_num "${SITE_REMOTE_TAIL:-}" 600 0 86400)
+  r_wave_s=$(r_num "${BATCH_WAVE_SECONDS:-}" 150 1 86400); r_wave_min=$(r_num "${SITE_WAVE_MIN_SECONDS:-}" 0 0 86400); r_dep_min=$(r_num "${SITE_DEPWAIT_MIN_SECONDS:-}" 0 0 86400); r_tail=$(r_num "${SITE_REMOTE_TAIL:-}" 600 0 86400)
   r_lost=$(r_num "${SITE_REMOTE_LOST_SECONDS:-}" 600 30 86400); r_429=$(r_num "${SITE_REMOTE_429_TRIES:-}" 3 1 10)
   r_roomwait=$(r_num "${SITE_REMOTE_ROOM_SECONDS:-}" 30 1 600); r_minpart=$(r_num "${SITE_REMOTE_MIN_PART:-}" 8 1 500)
   r_synctries=$(r_num "${SITE_REMOTE_SYNC_TRIES:-}" 8 0 20); r_syncwait=$(r_num "${SITE_REMOTE_SYNC_SECONDS:-}" 90 5 900)
@@ -1169,16 +1201,22 @@ remote_checks() {
     # (SITE_SPLIT=work, the rented runner: no wave, nothing lands there; its accepted files go to the land job, result.json)
     # (the lane's overlap, tools/site_batch.sh SITE_LAND_AFTER: a wave that landed nothing while the lane's previous claim
     # landed is due again as soon as that landing is over)
-    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) && { (( now - r_last_wave >= r_wave_min )) || (( $(r_depwait) > 0 )); } || (( now - r_last_wave >= r_wave_s )) || { (( WAVE_SKIPPED )) && ! prev_landing; }; } &&
+    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) && { (( now - r_last_wave >= r_wave_min )) || { (( now - r_last_wave >= r_dep_min )) && (( $(r_depwait) > 0 )); }; } || (( now - r_last_wave >= r_wave_s )) || { (( WAVE_SKIPPED )) && ! prev_landing; }; } &&
        { (( ! resv )) || (( now + 30 < r_until )); }; then
       if (( resv )); then land_until=$r_until; fi
-      r_wave; land_until=0; continue
+      r_wave; land_until=0; r_drain; continue
     fi
     # (the lane's overlap: nothing in flight, but files of this claim wait to be sent for a prerequisite accepted here,
     # which a wave did not land while the lane's previous claim landed: the loop waits for that landing, a pause at a
     # time, within its own limits above, instead of ending and giving those files back; the wave above then lands it)
     if (( n == 0 && rs != 3 && WAVE_SKIPPED )) && (( $(r_depwait) > 0 )); then
       ovw=$(r_budget 5); (( ovw >= 1 )) && sleep "$ovw"; continue
+    fi
+    # (a ladder: nothing in flight, files wait for a prerequisite accepted here, and its wave is held by
+    # SITE_DEPWAIT_MIN_SECONDS: the loop waits for that minimum, within its own limits, instead of ending and giving
+    # those files back; the wave above then lands the link)
+    if (( n == 0 && rs != 3 && r_dep_min > 0 && now - r_last_wave < r_dep_min )) && (( $(r_depwait) > 0 )); then
+      ovw=$(r_budget $(( r_last_wave + r_dep_min - now ))); if (( ovw >= 1 )); then sleep "$ovw"; continue; fi
     fi
     (( n == 0 && rs != 3 )) && break
     (( $(date +%s) >= r_until )) && continue   # (the wait is over: never a poll or a nap past it; the top ends it)

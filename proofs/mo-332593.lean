@@ -1,97 +1,81 @@
 import OMAStatements.S_mo_332593
-import Mathlib
+open OMA.S_mo_332593
+
+lemma omaDerBracket {K A : Type} [Field K] [LieRing A] [LieAlgebra K A]
+    (D : LieDerivation K A A) (x y : A) :
+    D ⁅x, y⁆ = ⁅D x, y⁆ + ⁅x, D y⁆ := by
+  have h : D ⁅x, y⁆ = ⁅x, D y⁆ - ⁅y, D x⁆ := D.leibniz' x y
+  rw [h, sub_eq_add_neg, lie_skew, add_comm]
+
+lemma omaAdValue {K A : Type} [Field K] [LieRing A] [LieAlgebra K A] (a b : A) :
+    LieDerivation.ad K A a b = ⁅a, b⁆ :=
+  LieDerivation.ad_apply_apply K A a b
 
 theorem OMA.solution : type_of% @OMA.S_mo_332593.main := by
-  intro K L g _ _ _ _ _ π hπ hker hsimple hperf hg D
-  have memC : ∀ {M : Type} [LieRing M] [LieAlgebra K M] (z : M),
-      z ∈ LieAlgebra.center K M ↔ ∀ y : M, ⁅y, z⁆ = 0 := by
-    intro M _ _ z
-    exact LieModule.mem_maxTrivSubmodule K M M z
-  have had : ∀ {M : Type} [LieRing M] [LieAlgebra K M] (x z : M),
-      LieDerivation.ad K M x z = ⁅x, z⁆ := by
-    intro M _ _ x z; simp
-  -- D maps the kernel of π into the kernel of π
-  have hDker : ∀ z, π z = 0 → π (D z) = 0 := by
-    intro z hz
-    have hzc : z ∈ LieAlgebra.center K L := hker hz
-    have hDz : D z ∈ LieAlgebra.center K L := by
-      rw [memC] at hzc ⊢
-      intro y
-      have h1 := LieDerivation.apply_lie_eq_add D y z
-      rw [hzc y, map_zero] at h1
-      have h2 : ⁅D y, z⁆ = 0 := hzc (D y)
-      rw [h2, add_zero] at h1
-      exact h1.symm
-    have hc : π (D z) ∈ LieAlgebra.center K g := by
-      rw [memC] at hDz ⊢
-      intro w
-      obtain ⟨y, rfl⟩ := hπ w
-      rw [← LieHom.map_lie, hDz y, map_zero]
-    rw [LieAlgebra.center_eq_bot K g] at hc
-    exact hc
-  have hwell : ∀ x y, π x = π y → π (D x) = π (D y) := by
-    intro x y hxy
-    have := hDker (x - y) (by rw [map_sub, hxy, sub_self])
-    rw [map_sub, map_sub, sub_eq_zero] at this
-    exact this
-  let s := Function.surjInv hπ
-  have hs : ∀ w, π (s w) = w := Function.surjInv_eq hπ
-  have hD' : ∀ x, π (D (s (π x))) = π (D x) := fun x => hwell _ _ (hs _)
-  let Dbar : LieDerivation K g g :=
-    { toFun := fun w => π (D (s w))
+  intro K L g _ _ _ _ _ π hπ hc hs hp hi D
+  have cz : LieAlgebra.center K g = ⊥ := LieAlgebra.center_eq_bot K g
+  have memc (a : L) (ha : a ∈ LieAlgebra.center K L) (b : L) : ⁅b, a⁆ = 0 :=
+    (LieModule.mem_maxTrivSubmodule K L L a).mp ha b
+  have memg (a : g) (ha : ∀ b : g, ⁅b, a⁆ = 0) : a ∈ LieAlgebra.center K g :=
+    (LieModule.mem_maxTrivSubmodule K g g a).mpr ha
+  have hker (a : L) (ha : π a = 0) : π (D a) = 0 := by
+    have hca : a ∈ LieAlgebra.center K L := hc (by simpa using ha)
+    have hda : ∀ b : L, ⁅b, D a⁆ = 0 := by
+      intro b
+      simpa [memc a hca] using (omaDerBracket D b a).symm
+    have hcg : π (D a) ∈ LieAlgebra.center K g := memg _ (by
+      intro b
+      obtain ⟨z, rfl⟩ := hπ b
+      rw [← π.map_lie, hda, map_zero])
+    simpa [cz] using hcg
+  classical
+  let s : g → L := fun a => Classical.choose (hπ a)
+  have ps (a : g) : π (s a) = a := Classical.choose_spec (hπ a)
+  have compat (a b : L) (hab : π a = π b) : π (D a) = π (D b) := by
+    have h := hker (a - b) (by rwa [map_sub, sub_eq_zero])
+    rwa [map_sub, map_sub, sub_eq_zero] at h
+  let d : LieDerivation K g g :=
+    { toFun := fun a => π (D (s a))
       map_add' := by
-        intro w1 w2
-        obtain ⟨x1, rfl⟩ := hπ w1
-        obtain ⟨x2, rfl⟩ := hπ w2
-        show π (D (s (π x1 + π x2))) = π (D (s (π x1))) + π (D (s (π x2)))
-        rw [← map_add, hD', hD', hD', map_add, map_add]
+        intro a b
+        change π (D (s (a + b))) = π (D (s a)) + π (D (s b))
+        rw [← map_add, ← map_add]
+        apply compat
+        rw [ps, map_add, ps, ps]
       map_smul' := by
-        intro c w
-        obtain ⟨x, rfl⟩ := hπ w
-        show π (D (s (c • π x))) = c • π (D (s (π x)))
-        rw [← map_smul π c x, hD', hD', map_smul, map_smul]
+        intro r a
+        change π (D (s (r • a))) = r • π (D (s a))
+        rw [← map_smul, ← map_smul]
+        apply compat
+        rw [ps, map_smul, ps]
       leibniz' := by
-        intro w1 w2
-        obtain ⟨x1, rfl⟩ := hπ w1
-        obtain ⟨x2, rfl⟩ := hπ w2
-        show π (D (s ⁅π x1, π x2⁆)) = ⁅π x1, π (D (s (π x2)))⁆ - ⁅π x2, π (D (s (π x1)))⁆
-        rw [← LieHom.map_lie, hD', hD', hD', LieDerivation.apply_lie_eq_sub, map_sub,
-          LieHom.map_lie, LieHom.map_lie] }
-  have hDbar : ∀ x, Dbar (π x) = π (D x) := hD'
-  obtain ⟨y, hy⟩ := hg Dbar
-  obtain ⟨x0, rfl⟩ := hπ y
-  refine ⟨x0, ?_⟩
-  -- E = D - ad x0 takes values in the kernel, hence in the center
-  have hE : ∀ a : L, D a - ⁅x0, a⁆ ∈ LieAlgebra.center K L := by
-    intro a
-    apply hker
-    show π (D a - ⁅x0, a⁆) = 0
-    rw [map_sub, LieHom.map_lie, ← hDbar, ← hy, had, sub_self]
-  have hEbr : ∀ a b : L, D ⁅a, b⁆ - ⁅x0, ⁅a, b⁆⁆ = 0 := by
-    intro a b
-    have ha := (memC _).1 (hE a)
-    have hb := (memC _).1 (hE b)
-    have e : D ⁅a, b⁆ - ⁅x0, ⁅a, b⁆⁆ = ⁅a, D b - ⁅x0, b⁆⁆ - ⁅b, D a - ⁅x0, a⁆⁆ := by
-      rw [LieDerivation.apply_lie_eq_sub, lie_sub, lie_sub, leibniz_lie x0 a b]
-      rw [← lie_skew b ⁅x0, a⁆]
-      abel
-    rw [e, ha, hb, sub_zero]
-  have hall : ∀ a : L, D a - ⁅x0, a⁆ = 0 := by
-    intro a
-    have ha : a ∈ LieSubmodule.toSubmodule (⁅(⊤ : LieIdeal K L), (⊤ : LieIdeal K L)⁆) := by
-      rw [hperf]; trivial
-    rw [LieSubmodule.lieIdeal_oper_eq_linear_span] at ha
-    induction ha using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨u, v, rfl⟩ := hx
-      exact hEbr _ _
-    | zero => simp
-    | add x z _ _ hx hz =>
-      rw [map_add, lie_add]
-      rw [sub_eq_zero] at hx hz
-      rw [hx, hz, sub_self]
-    | smul c x _ hx =>
-      rw [map_smul, lie_smul, ← smul_sub, hx, smul_zero]
+        intro a b
+        change π (D (s ⁅a, b⁆)) = _
+        rw [compat (s ⁅a, b⁆) ⁅s a, s b⁆ (by rw [ps, π.map_lie, ps, ps])]
+        change _ = ⁅a, π (D (s b))⁆ - ⁅b, π (D (s a))⁆
+        rw [omaDerBracket, map_add, π.map_lie, π.map_lie, ps, ps,
+          sub_eq_add_neg, lie_skew, add_comm] }
+  have hd (a : L) : d (π a) = π (D a) := compat _ _ (ps _)
+  obtain ⟨x, hx⟩ := hi d
+  obtain ⟨z, rfl⟩ := hπ x
+  let E := D - LieDerivation.ad K L z
+  have hE (a : L) : E a ∈ LieAlgebra.center K L := by
+    apply hc
+    change π (E a) = 0
+    change π (D a - LieDerivation.ad K L z a) = 0
+    rw [omaAdValue, map_sub, sub_eq_zero, ← hd, ← hx, omaAdValue, π.map_lie]
+  have hbr (a b : L) : E ⁅a, b⁆ = 0 := by
+    have h : E ⁅a, b⁆ = ⁅a, E b⁆ - ⁅b, E a⁆ := E.leibniz' a b
+    rw [h, memc _ (hE b), memc _ (hE a), sub_self]
+  let I : LieIdeal K L :=
+    { (E : L →ₗ[K] L).ker with
+      lie_mem := fun {a b} _ => hbr a b }
+  have hI : ⁅(⊤ : LieIdeal K L), (⊤ : LieIdeal K L)⁆ ≤ I :=
+    (LieSubmodule.top_lie_le_iff_le_normalizer ⊤ I).mpr fun ⦃x⦄ _ y => hbr y x
+  rw [hp] at hI
+  refine ⟨z, ?_⟩
   ext a
-  rw [had]
-  exact (sub_eq_zero.1 (hall a)).symm
+  have ha : a ∈ I := hI (by simp)
+  change E a = 0 at ha
+  change D a - LieDerivation.ad K L z a = 0 at ha
+  exact (sub_eq_zero.mp ha).symm

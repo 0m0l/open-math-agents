@@ -1,4 +1,5 @@
 import OMAReductions.R_wp_frankl_conjecture_R1
+open Finset
 
 -- Step wp-frankl-conjecture.R1.H1: hypothesis H1 of reduction wp-frankl-conjecture.R1
 -- Credit: @nnkostov
@@ -20,11 +21,11 @@ theorem OMA.solution : OMA.R_wp_frankl_conjecture_R1.H1 := by
   let X := F.filter (fun A => x ∈ A)
   let Y := F.filter (fun A => y ∈ A)
   have hinj : (F.filter fun A => x ∉ A ∧ y ∉ A).card ≤ (X ∩ Y).card := by
-    refine Finset.card_le_card_of_injOn (· ∪ {x, y}) (fun A hA => ?_) (fun A hA B hB hAB => ?_)
-    · simp only [X, Y, Finset.mem_coe, Finset.mem_filter, Finset.mem_inter] at hA ⊢
+    refine card_le_card_of_injOn (· ∪ {x, y}) (fun A hA => ?_) (fun A hA B hB hAB => ?_)
+    · simp only [X, Y, mem_coe, mem_filter, mem_inter] at hA ⊢
       have := huc A hA.1 _ hSF
       exact ⟨⟨this, by simp⟩, this, by simp⟩
-    · simp only [Finset.mem_coe, Finset.mem_filter] at hA hB
+    · simp only [mem_coe, mem_filter] at hA hB
       ext z
       have := Set.ext_iff.mp hAB z
       by_cases hzx : z = x
@@ -32,11 +33,11 @@ theorem OMA.solution : OMA.R_wp_frankl_conjecture_R1.H1 := by
       by_cases hzy : z = y
       · subst hzy; simp_all
       simpa [hzx, hzy] using this
-  have h := Finset.card_union_add_card_inter X Y
-  have h3 := (Finset.card_le_card (show F ⊆ X ∪ Y ∪ F.filter fun A => x ∉ A ∧ y ∉ A from
-    fun A hA => by simp only [X, Y, Finset.mem_union, Finset.mem_filter]; tauto)).trans
-    (Finset.card_union_le _ _)
-  have h4 := Finset.card_union_le X Y
+  have h := card_union_add_card_inter X Y
+  have h3 := (card_le_card (show F ⊆ X ∪ Y ∪ F.filter fun A => x ∉ A ∧ y ∉ A from
+    fun A hA => by simp only [X, Y, mem_union, mem_filter]; tauto)).trans
+    (card_union_le _ _)
+  have h4 := card_union_le X Y
   by_contra hc
   push Not at hc
   have : 2 * X.card < F.card := hc x

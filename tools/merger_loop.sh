@@ -209,6 +209,9 @@ source "$ROOT/base/tools/merger_order.sh" || exit 1
 source "$ROOT/base/tools/merger_pick.sh" || exit 1
 source "$ROOT/base/tools/merger_batch_dispatch.sh" || exit 1
 source "$ROOT/base/tools/merger_backoff.sh" || exit 1
+# The merger's own check on hz1 (repository variable MERGER_CHECK: off by default, shadow, hz1; tools/merger_hz1.sh).
+# Off, or missing on an older main: nothing changes.
+if [[ -r "$ROOT/base/tools/merger_hz1.sh" ]] && source "$ROOT/base/tools/merger_hz1.sh"; then merger_hz1_setup; fi
 # Intake batch (switch .github/merger-intake): reviews read from one GraphQL query per 32 queued pull requests and the
 # dispatcher's own main; a token bucket slows admissions on 429/gitmon. Missing on an older main: nothing changes.
 if [[ -r "$ROOT/base/tools/merger_intake.sh" ]]; then source "$ROOT/base/tools/merger_intake.sh" || exit 1; fi
@@ -1441,6 +1444,8 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   ( cd "$W" && VERDICT_MODE="$MODE" OMA_GONE_DIR="$ROOT/gone-prs" RELINT="$W/relint.json" RUN_ID="$ID" RUN_ATTEMPT="$ATT" HEAD_SHA="$SHA" RUN_URL="$URL" REMERGE="$RM" \
       OMA_SITE_YIELD_DIR="$ROOT/siteyield" OMA_FAILFAST_FILE="$ROOT/gh-failfast.tsv" OMA_GITREAD_FILE="$ROOT/git-reads.tsv" timeout -k "${MERGER_WORKER_KILL_GRACE:-30}" 1200 bash "$B/tools/verdict_one.sh" ) > "$W/log.txt" 2>&1
   local RC=$? SUM VT; VT=$(( $(date +%s) - VT0 ))
+  # MERGER_CHECK shadow or hz1: check-proof's verdict for this head, for the comparison with hz1's (tools/merger_hz1.sh)
+  if declare -F merger_hz1_note_checkproof >/dev/null; then merger_hz1_note_checkproof "$PR" "$SHA" "$W" "$MODE" || :; fi
   # GitHub health for the dispatcher's back-off (tools/merger_backoff.sh)
   if declare -F github_backoff_record >/dev/null; then github_backoff_record "$RC" "$W/log.txt" || true; fi
   local OUTCOME FLAGGED_ID=""
@@ -1917,7 +1922,8 @@ pending_poll() {
 pending_poll & PNPID=$!
 fast_poll & FPID=$!
 slow_poll & SPPID=$!
-stop_pollers() { kill "$FPID" "$SPPID" "$PNPID" 2>/dev/null; wait "$FPID" "$SPPID" "$PNPID" 2>/dev/null; }
+if declare -F merger_hz1_start >/dev/null; then merger_hz1_start; fi   # (MERGER_CHECK shadow or hz1 with its key only)
+stop_pollers() { kill "$FPID" "$SPPID" "$PNPID" 2>/dev/null; wait "$FPID" "$SPPID" "$PNPID" 2>/dev/null; if declare -F merger_hz1_stop >/dev/null; then merger_hz1_stop; fi; }
 mapfile -t QL < <(awk 'NF' queue.tsv); QI=0; LAST_MERGE=0; LAST_QSAVE=0; LATE_RESTART=0
 while [ "$(date -u +%s)" -lt "$END" ]; do
   NOW=$(date -u +%s)
@@ -2116,7 +2122,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     RUNNING_REVIEWS=$(( RUNNING_REVIEWS + 1 ))
   done
   BUSY=$RUNNING_REVIEWS
-  echo "$BUSY" > "$ROOT/busy"
+  echo "$BUSY" > "$ROOT/busy.new" && mv "$ROOT/busy.new" "$ROOT/busy"
   resyncing_slots > "$ROOT/resyncing.new" && mv "$ROOT/resyncing.new" "$ROOT/resyncing"
   if (( HANDOFF_LIMIT > 0 || WRITER_WAITING > 0 )) && (( NOW - ${LAST_HANDOFF_LOG:-0} >= 15 )); then
     LAST_HANDOFF_LOG=$NOW
@@ -2148,4 +2154,5 @@ backlog_pass_stop "final drain" $(( END + ${MERGER_FINAL_DRAIN_AFTER_END:-1350} 
 printf '%s\n' "${QL[@]:$QI}" | awk 'NF' > queue.tsv; state_save || restart_log "merger: could not save the state at the shutdown"
 echo stop > "$ROOT/ledger_loop.id"; kill "$LLOOP" 2>/dev/null; timeout -k 5 120 bash "$ROOT/base/tools/ledger_post.sh" once   # last lines
 wait "$LLOOP" 2>/dev/null
+if declare -F merger_hz1_summary >/dev/null; then merger_hz1_summary || :; fi   # (MERGER_CHECK shadow or hz1 only)
 echo "merger: time is up; the next scheduled run takes over"

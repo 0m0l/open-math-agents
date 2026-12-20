@@ -9,10 +9,10 @@ of the same nonzero length: A Aᵀ has rank at most 4. -/
 lemma tall_gram_ne_scalar {m : ℕ} (hm : 4 < m) (A : Matrix (Fin m) (Fin 4) ℝ) (c : ℝ)
     (hc : c ≠ 0) (h : A * Aᵀ = c • (1 : Matrix (Fin m) (Fin m) ℝ)) : False := by
   have h1 : (c⁻¹ • A) * Aᵀ = 1 := by
-    rw [Matrix.smul_mul, h, smul_smul, inv_mul_cancel₀ hc, one_smul]
-  have h2 := Matrix.rank_mul_le_left (c⁻¹ • A) Aᵀ
-  rw [h1, Matrix.rank_one, Fintype.card_fin] at h2
-  have h3 := Matrix.rank_le_card_width (c⁻¹ • A)
+    rw [smul_mul, h, smul_smul, inv_mul_cancel₀ hc, one_smul]
+  have h2 := rank_mul_le_left (c⁻¹ • A) Aᵀ
+  rw [h1, rank_one, Fintype.card_fin] at h2
+  have h3 := rank_le_card_width (c⁻¹ • A)
   rw [Fintype.card_fin] at h3
   omega
 
@@ -26,7 +26,7 @@ lemma S4_entries (i j : Fin 4) : S4 i j = 1 ∨ S4 i j = -1 := by
   fin_cases i <;> fin_cases j <;> simp [S4]
 
 lemma S4_sq : S4 * S4 = (4 : ℝ) • (1 : Matrix (Fin 4) (Fin 4) ℝ) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [S4, Matrix.mul_apply, Fin.sum_univ_four] <;> norm_num
+  ext i j; fin_cases i <;> fin_cases j <;> simp [S4, mul_apply, Fin.sum_univ_four] <;> norm_num
 
 lemma part1 : ∃ (H : Matrix (Fin 4) (Fin 4) ℝ) (A : Matrix (Fin 4) (Fin 4) ℝ)
         (B : Matrix (Fin 4) (Fin 4) ℝ),
@@ -39,24 +39,24 @@ lemma part1 : ∃ (H : Matrix (Fin 4) (Fin 4) ℝ) (A : Matrix (Fin 4) (Fin 4) �
   · rw [S4_symm, S4_sq]; simp
   · intro j; fin_cases j <;> simp [S4]
   · show (-S4)ᵀ = -S4
-    rw [Matrix.transpose_neg, S4_symm]
+    rw [transpose_neg, S4_symm]
   · intro i j
     rcases S4_entries i j with h | h <;> simp [h]
   · show S4 * S4ᵀ = (4 : ℝ) • 1
     rw [S4_symm, S4_sq]
-  · rw [Matrix.mul_neg, add_neg_cancel]
+  · rw [mul_neg, add_neg_cancel]
   · show S4ᵀ * S4 + -S4 * -S4 = ((4 : ℝ) * (2 : ℕ)) • 1
     rw [S4_symm, neg_mul_neg, S4_sq, ← add_smul]
     norm_num
   · rintro (i | i) (j | j)
     · exact S4_entries i j
     · exact S4_entries i j
-    · simp only [fromBlocks_apply₂₁, Matrix.transpose_apply]
+    · simp only [fromBlocks_apply₂₁, transpose_apply]
       exact S4_entries j i
     · rcases S4_entries i j with h | h <;> simp [h]
-  · rw [Matrix.fromBlocks_transpose, Matrix.fromBlocks_multiply, Matrix.transpose_transpose,
-      Matrix.transpose_neg, S4_symm, Matrix.mul_neg, Matrix.neg_mul, neg_mul_neg, S4_sq]
-    rw [Fintype.card_sum, Fintype.card_fin, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul]
+  · rw [fromBlocks_transpose, fromBlocks_multiply, transpose_transpose,
+      transpose_neg, S4_symm, mul_neg, neg_mul, neg_mul_neg, S4_sq]
+    rw [Fintype.card_sum, Fintype.card_fin, ← fromBlocks_one, fromBlocks_smul]
     simp only [smul_zero, add_neg_cancel, ← add_smul]
     norm_num
 
@@ -71,10 +71,10 @@ lemma part3 : ∀ n : ℕ, 3 ≤ n → ∀ (H : Matrix (Fin (4 * n - 4)) (Fin (4
     (B : Matrix (Fin 4) (Fin 4) ℝ),
     S_mo_282394.IsHadamard H → ¬ S_mo_282394.IsHadamard (fromBlocks H A C B) := by
   intro n hn H A C B hH hM
-  have key := congrArg Matrix.toBlocks₁₁ hM.2
-  rw [Matrix.fromBlocks_transpose, Matrix.fromBlocks_multiply, Matrix.toBlocks_fromBlocks₁₁,
-    hH.2, Fintype.card_sum, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul,
-    Matrix.toBlocks_fromBlocks₁₁, Nat.cast_add, add_smul] at key
+  have key := congrArg toBlocks₁₁ hM.2
+  rw [fromBlocks_transpose, fromBlocks_multiply, toBlocks_fromBlocks₁₁,
+    hH.2, Fintype.card_sum, ← fromBlocks_one, fromBlocks_smul,
+    toBlocks_fromBlocks₁₁, Nat.cast_add, add_smul] at key
   have hA : A * Aᵀ = (4 : ℝ) • (1 : Matrix (Fin (4 * n - 4)) (Fin (4 * n - 4)) ℝ) := by
     have := add_left_cancel key
     simpa using this

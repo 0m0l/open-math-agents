@@ -9,8 +9,6 @@ import Mathlib
 -- (padicValNat.pow_add_pow) gives v_p(2^a + 1) = v_p(2^m + 1) + 1 >= 2.
 -- The seed 2^a + 1 divides n (a > 0 since p does not divide 2), so p^2 | n, a contradiction.
 
-namespace Desk3SeedPurity
-
 open OMA.R_Erdos1052_erdos_1052_R1 (prod_eq_two_mul)
 
 /-- Lifting the exponent: an odd prime dividing `2^(p*m)+1` has its square dividing it. -/
@@ -33,8 +31,7 @@ theorem sq_dvd_seed {p m : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hd : p ∣ 2 ^ (
   have two : 2 ≤ padicValNat p (2 ^ (p * m) + 1) := by omega
   exact (pow_dvd_pow p two).trans pow_padicValNat_dvd
 
-theorem seed_purity :
-    OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R2_H2_R1_H2_R1_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R2_H2_R1_H2_R1_H2_R1.H1 := by
   intro n p hn hp hp2 h1 hd ha
   have n0 : n ≠ 0 := hn.2.ne'
   have pos : 0 < padicValNat 2 n := by
@@ -48,9 +45,3 @@ theorem seed_purity :
     exact this.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R2_H2_R1_H2_R1_H2_R1.seed_dvd hn pos)
   have := (hp.pow_dvd_iff_le_factorization n0).mp sq
   omega
-
-end Desk3SeedPurity
-
-theorem OMA.solution :
-    OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R2_H2_R1_H2_R1_H2_R1.H1 :=
-  Desk3SeedPurity.seed_purity

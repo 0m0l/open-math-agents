@@ -1,0 +1,11 @@
+-- The submissions database (production: oma-submissions, binding SUBMISSIONS): the PR ledger head's c12_gen (contract 12,
+-- pr-ingest r14, round 3 review: coverage bound to its writer; lib/acceptshadow.ts PR_LEDGER_C12_ALTER, ledgerSeededC12).
+--
+-- A NO-OP, on purpose, like 0012, 0015 and 0017 (r14 item 17: no migration adds a column the Worker may already have
+-- added; D1 (SQLite) has no ADD COLUMN IF NOT EXISTS). The column is added ONLY by the code, which tolerates it already
+-- existing: lib/acceptshadow.ts ensurePrLedgerSchema (before any put or read) and lib/submitstore.ts ensureLedgerHead
+-- (before a main reset) run ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER when it is missing, "duplicate
+-- column" ignored; a fresh database gets it from the head's DDL. A head from before it has c12_gen NULL: read UNKNOWN
+-- and answered unseeded until a contract-12 seed completes. Applying this file, in any order, any number of times,
+-- changes nothing and never fails. The statement below reads nothing and writes nothing.
+SELECT 1 WHERE 0;

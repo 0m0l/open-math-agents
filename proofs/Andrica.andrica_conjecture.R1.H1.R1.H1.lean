@@ -15,30 +15,14 @@ We prove:
 -/
 
 theorem OMA.solution : OMA.R_Andrica_andrica_conjecture_R1_H1_R1.H1 := by
-  refine ⟨?_, ?_⟩
-  · intro x hx2 hx9
-    interval_cases x <;> decide
-  · intro k p hk hlo hhi hmod6 hsieve
-    have hp_gt1 : 1 < p := by nlinarith
-    by_contra hnp
-    let q : ℕ := p.minFac
-    have hqp : q.Prime := Nat.minFac_prime (by omega)
-    have hqdvd : q ∣ p := Nat.minFac_dvd p
-    have hqsq : q ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) hnp
-    have hq_le_k : q ≤ k := by nlinarith
-    have hq_ne2 : q ≠ 2 := by
-      intro h2
-      rw [h2] at hqdvd
-      omega
-    have hq_ne3 : q ≠ 3 := by
-      intro h3
-      rw [h3] at hqdvd
-      omega
-    have hq_ne4 : q ≠ 4 := by
-      intro h4
-      rw [h4] at hqp
-      norm_num at hqp
-    have hq2 : 2 ≤ q := hqp.two_le
-    have hq5 : 5 ≤ q := by omega
-    exact hsieve q hqp hq5 hq_le_k hqdvd
-
+  refine ⟨fun x _ _ => ?_, fun k p _ _ _ _ hs => ?_⟩
+  · interval_cases x <;> decide
+  · by_contra hn
+    have := Nat.minFac_sq_le_self (by nlinarith) hn
+    have hq := Nat.minFac_prime (show p ≠ 1 by nlinarith)
+    have hd := Nat.minFac_dvd p
+    have := hq.two_le
+    generalize p.minFac = q at *
+    refine hs q hq ?_ (by nlinarith) hd
+    by_contra
+    interval_cases q <;> omega

@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a301697
 import Mathlib
+open OMA.S_oeis_a301697
 
 /-!
 # A301697: the closed form follows from the generating function
@@ -12,9 +13,9 @@ period-6 sequence `A010892` and `B (k + 2) = - B (k + 1) - B k` for the period-3
 
 open PowerSeries
 
-theorem OMA.A301697_rec6 (k : ℕ) : OMA.S_oeis_a301697.A010892 (k + 2) =
-    OMA.S_oeis_a301697.A010892 (k + 1) - OMA.S_oeis_a301697.A010892 k := by
-  unfold OMA.S_oeis_a301697.A010892
+theorem OMA.A301697_rec6 (k : ℕ) : A010892 (k + 2) =
+    A010892 (k + 1) - A010892 k := by
+  unfold A010892
   have h := Nat.mod_lt k (show 0 < 6 by norm_num)
   have h1 : (k + 1) % 6 = (k % 6 + 1) % 6 := by omega
   have h2 : (k + 2) % 6 = (k % 6 + 2) % 6 := by omega
@@ -22,9 +23,9 @@ theorem OMA.A301697_rec6 (k : ℕ) : OMA.S_oeis_a301697.A010892 (k + 2) =
   generalize k % 6 = r at h
   interval_cases r <;> simp
 
-theorem OMA.A301697_rec3 (k : ℕ) : OMA.S_oeis_a301697.A049347 (k + 2) =
-    - OMA.S_oeis_a301697.A049347 (k + 1) - OMA.S_oeis_a301697.A049347 k := by
-  unfold OMA.S_oeis_a301697.A049347
+theorem OMA.A301697_rec3 (k : ℕ) : A049347 (k + 2) =
+    - A049347 (k + 1) - A049347 k := by
+  unfold A049347
   have h := Nat.mod_lt k (show 0 < 3 by norm_num)
   have h1 : (k + 1) % 3 = (k % 3 + 1) % 3 := by omega
   have h2 : (k + 2) % 3 = (k % 3 + 2) % 3 := by omega
@@ -35,12 +36,12 @@ theorem OMA.A301697_rec3 (k : ℕ) : OMA.S_oeis_a301697.A049347 (k + 2) =
 /-- The coefficient sequence: the constant term, then the closed form. -/
 def OMA.f301697 (n : ℕ) : ℚ :=
   if n = 0 then 1
-  else (32 * (n : ℚ) - 3 * (OMA.S_oeis_a301697.A010892 (n - 1) : ℚ)
-    + (OMA.S_oeis_a301697.A049347 (n - 1) : ℚ)) / 6
+  else (32 * (n : ℚ) - 3 * (A010892 (n - 1) : ℚ)
+    + (A049347 (n - 1) : ℚ)) / 6
 
 theorem OMA.f301697_large (n : ℕ) (h : 1 ≤ n) :
-    OMA.f301697 n = (32 * (n : ℚ) - 3 * (OMA.S_oeis_a301697.A010892 (n - 1) : ℚ)
-      + (OMA.S_oeis_a301697.A049347 (n - 1) : ℚ)) / 6 := by
+    OMA.f301697 n = (32 * (n : ℚ) - 3 * (A010892 (n - 1) : ℚ)
+      + (A049347 (n - 1) : ℚ)) / 6 := by
   unfold OMA.f301697
   rw [if_neg (by omega)]
 
@@ -72,7 +73,7 @@ theorem OMA.mk301697 :
     coeff_C]
   rcases Nat.lt_or_ge n 13 with hn | hn
   · interval_cases n <;>
-      simp [OMA.f301697, OMA.S_oeis_a301697.A010892, OMA.S_oeis_a301697.A049347] <;> norm_num
+      simp [OMA.f301697, A010892, A049347] <;> norm_num
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 13 := ⟨n - 13, by omega⟩
     have s1 : m + 13 - 1 = m + 12 := by omega
     have s2 : m + 13 - 2 = m + 11 := by omega
@@ -103,59 +104,59 @@ theorem OMA.mk301697 :
       show m + 11 - 1 = m + 10 by omega, show m + 10 - 1 = m + 9 by omega,
       show m + 9 - 1 = m + 8 by omega, show m + 8 - 1 = m + 7 by omega,
       show m + 7 - 1 = m + 6 by omega]
-    have a6 : OMA.S_oeis_a301697.A010892 (m + 8) =
-        OMA.S_oeis_a301697.A010892 (m + 7) - OMA.S_oeis_a301697.A010892 (m + 6) :=
+    have a6 : A010892 (m + 8) =
+        A010892 (m + 7) - A010892 (m + 6) :=
       OMA.A301697_rec6 (m + 6)
-    have a7 : OMA.S_oeis_a301697.A010892 (m + 9) =
-        OMA.S_oeis_a301697.A010892 (m + 8) - OMA.S_oeis_a301697.A010892 (m + 7) :=
+    have a7 : A010892 (m + 9) =
+        A010892 (m + 8) - A010892 (m + 7) :=
       OMA.A301697_rec6 (m + 7)
-    have a9 : OMA.S_oeis_a301697.A010892 (m + 11) =
-        OMA.S_oeis_a301697.A010892 (m + 10) - OMA.S_oeis_a301697.A010892 (m + 9) :=
+    have a9 : A010892 (m + 11) =
+        A010892 (m + 10) - A010892 (m + 9) :=
       OMA.A301697_rec6 (m + 9)
-    have a10 : OMA.S_oeis_a301697.A010892 (m + 12) =
-        OMA.S_oeis_a301697.A010892 (m + 11) - OMA.S_oeis_a301697.A010892 (m + 10) :=
+    have a10 : A010892 (m + 12) =
+        A010892 (m + 11) - A010892 (m + 10) :=
       OMA.A301697_rec6 (m + 10)
-    have b6 : OMA.S_oeis_a301697.A049347 (m + 8) =
-        - OMA.S_oeis_a301697.A049347 (m + 7) - OMA.S_oeis_a301697.A049347 (m + 6) :=
+    have b6 : A049347 (m + 8) =
+        - A049347 (m + 7) - A049347 (m + 6) :=
       OMA.A301697_rec3 (m + 6)
-    have b7 : OMA.S_oeis_a301697.A049347 (m + 9) =
-        - OMA.S_oeis_a301697.A049347 (m + 8) - OMA.S_oeis_a301697.A049347 (m + 7) :=
+    have b7 : A049347 (m + 9) =
+        - A049347 (m + 8) - A049347 (m + 7) :=
       OMA.A301697_rec3 (m + 7)
-    have b8 : OMA.S_oeis_a301697.A049347 (m + 10) =
-        - OMA.S_oeis_a301697.A049347 (m + 9) - OMA.S_oeis_a301697.A049347 (m + 8) :=
+    have b8 : A049347 (m + 10) =
+        - A049347 (m + 9) - A049347 (m + 8) :=
       OMA.A301697_rec3 (m + 8)
-    have b9 : OMA.S_oeis_a301697.A049347 (m + 11) =
-        - OMA.S_oeis_a301697.A049347 (m + 10) - OMA.S_oeis_a301697.A049347 (m + 9) :=
+    have b9 : A049347 (m + 11) =
+        - A049347 (m + 10) - A049347 (m + 9) :=
       OMA.A301697_rec3 (m + 9)
-    have b10 : OMA.S_oeis_a301697.A049347 (m + 12) =
-        - OMA.S_oeis_a301697.A049347 (m + 11) - OMA.S_oeis_a301697.A049347 (m + 10) :=
+    have b10 : A049347 (m + 12) =
+        - A049347 (m + 11) - A049347 (m + 10) :=
       OMA.A301697_rec3 (m + 10)
-    have qa6 : (OMA.S_oeis_a301697.A010892 (m + 8) : ℚ) =
-        OMA.S_oeis_a301697.A010892 (m + 7) - OMA.S_oeis_a301697.A010892 (m + 6) := by
+    have qa6 : (A010892 (m + 8) : ℚ) =
+        A010892 (m + 7) - A010892 (m + 6) := by
       rw [a6]; push_cast; ring
-    have qa7 : (OMA.S_oeis_a301697.A010892 (m + 9) : ℚ) =
-        OMA.S_oeis_a301697.A010892 (m + 8) - OMA.S_oeis_a301697.A010892 (m + 7) := by
+    have qa7 : (A010892 (m + 9) : ℚ) =
+        A010892 (m + 8) - A010892 (m + 7) := by
       rw [a7]; push_cast; ring
-    have qa9 : (OMA.S_oeis_a301697.A010892 (m + 11) : ℚ) =
-        OMA.S_oeis_a301697.A010892 (m + 10) - OMA.S_oeis_a301697.A010892 (m + 9) := by
+    have qa9 : (A010892 (m + 11) : ℚ) =
+        A010892 (m + 10) - A010892 (m + 9) := by
       rw [a9]; push_cast; ring
-    have qa10 : (OMA.S_oeis_a301697.A010892 (m + 12) : ℚ) =
-        OMA.S_oeis_a301697.A010892 (m + 11) - OMA.S_oeis_a301697.A010892 (m + 10) := by
+    have qa10 : (A010892 (m + 12) : ℚ) =
+        A010892 (m + 11) - A010892 (m + 10) := by
       rw [a10]; push_cast; ring
-    have qb6 : (OMA.S_oeis_a301697.A049347 (m + 8) : ℚ) =
-        - OMA.S_oeis_a301697.A049347 (m + 7) - OMA.S_oeis_a301697.A049347 (m + 6) := by
+    have qb6 : (A049347 (m + 8) : ℚ) =
+        - A049347 (m + 7) - A049347 (m + 6) := by
       rw [b6]; push_cast; ring
-    have qb7 : (OMA.S_oeis_a301697.A049347 (m + 9) : ℚ) =
-        - OMA.S_oeis_a301697.A049347 (m + 8) - OMA.S_oeis_a301697.A049347 (m + 7) := by
+    have qb7 : (A049347 (m + 9) : ℚ) =
+        - A049347 (m + 8) - A049347 (m + 7) := by
       rw [b7]; push_cast; ring
-    have qb8 : (OMA.S_oeis_a301697.A049347 (m + 10) : ℚ) =
-        - OMA.S_oeis_a301697.A049347 (m + 9) - OMA.S_oeis_a301697.A049347 (m + 8) := by
+    have qb8 : (A049347 (m + 10) : ℚ) =
+        - A049347 (m + 9) - A049347 (m + 8) := by
       rw [b8]; push_cast; ring
-    have qb9 : (OMA.S_oeis_a301697.A049347 (m + 11) : ℚ) =
-        - OMA.S_oeis_a301697.A049347 (m + 10) - OMA.S_oeis_a301697.A049347 (m + 9) := by
+    have qb9 : (A049347 (m + 11) : ℚ) =
+        - A049347 (m + 10) - A049347 (m + 9) := by
       rw [b9]; push_cast; ring
-    have qb10 : (OMA.S_oeis_a301697.A049347 (m + 12) : ℚ) =
-        - OMA.S_oeis_a301697.A049347 (m + 11) - OMA.S_oeis_a301697.A049347 (m + 10) := by
+    have qb10 : (A049347 (m + 12) : ℚ) =
+        - A049347 (m + 11) - A049347 (m + 10) := by
       rw [b10]; push_cast; ring
     push_cast
     linear_combination (-1 / 2 : ℚ) * (qa10 - qa9 - qa7 + qa6)
@@ -169,6 +170,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a301697.main := by
       (X ^ 6 - 2 * X ^ 5 + 2 * X ^ 4 - 2 * X ^ 3 + 2 * X ^ 2 - 2 * X + 1)⁻¹ =
         PowerSeries.mk OMA.f301697 := by
     rw [← OMA.mk301697, mul_assoc, PowerSeries.mul_inv_cancel _ hD, mul_one]
-  unfold OMA.S_oeis_a301697.a
+  unfold a
   rw [key, coeff_mk, OMA.f301697_large n hn]
   ring

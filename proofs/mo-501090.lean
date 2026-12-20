@@ -1,8 +1,7 @@
 import OMAStatements.S_mo_501090
-import Mathlib
 -- Credit: @pankajarm
 
-open OMA.S_mo_501090 in
+open OMA.S_mo_501090
 noncomputable def OMA.sol_iota_501090 : C(Sphere2, Complement) where
   toFun := fun x => ⟨((Circle.exp Real.pi, 1), x), by
     intro h
@@ -12,12 +11,10 @@ noncomputable def OMA.sol_iota_501090 : C(Sphere2, Complement) where
     apply Continuous.subtype_mk
     exact continuous_const.prodMk continuous_id
 
-open OMA.S_mo_501090 in
 def OMA.sol_r_501090 : C(Complement, Sphere2) where
   toFun := fun p => p.1.2
   continuous_toFun := continuous_snd.comp continuous_subtype_val
 
-open OMA.S_mo_501090 in
 noncomputable def OMA.sol_H_501090 :
     ContinuousMap.Homotopy genSphere
       (ContinuousMap.comp ⟨Subtype.val, continuous_subtype_val⟩ OMA.sol_iota_501090) where
@@ -33,7 +30,6 @@ noncomputable def OMA.sol_H_501090 :
     intro x
     simp [OMA.sol_iota_501090]
 
-open OMA.S_mo_501090 in
 theorem OMA.sol_ri_501090 :
     OMA.sol_r_501090.comp OMA.sol_iota_501090 = ContinuousMap.id Sphere2 := by
   ext x

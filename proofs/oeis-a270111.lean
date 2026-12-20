@@ -1,16 +1,16 @@
 import OMAStatements.S_oeis_a270111
-import Mathlib
+open OMA.S_oeis_a270111
+open PowerSeries
+
 
 -- A shorter proof, written independently of the proof that was merged first.
 
 namespace A270111Aux
 
-open OMA.S_oeis_a270111 in
 /-- The number of columns of length `m + 1` with exactly `k` adjacent pairs totalling seven. -/
 def N (m k : ℕ) : ℕ :=
   (Finset.univ.filter (fun x : Fin (m + 1) → Fin 8 => pairsTotallingSeven m x = k)).card
 
-open OMA.S_oeis_a270111 in
 lemma pairs_snoc (m : ℕ) (x : Fin (m + 1) → Fin 8) (y : Fin 8) :
     pairsTotallingSeven (m + 1) (Fin.snoc x y : Fin (m + 1 + 1) → Fin 8) =
       pairsTotallingSeven m x + (if (x (Fin.last m) : ℕ) + (y : ℕ) = 7 then 1 else 0) := by
@@ -40,7 +40,6 @@ lemma inner (v : Fin 8) (p k : ℕ) :
   simp only [smul_eq_mul]
   ring
 
-open OMA.S_oeis_a270111 in
 lemma N_succ (m k : ℕ) : N (m + 1) k = 7 * N m k +
     (Finset.univ.filter (fun x : Fin (m + 1) → Fin 8 => pairsTotallingSeven m x + 1 = k)).card := by
   unfold N
@@ -54,7 +53,6 @@ lemma N_succ (m k : ℕ) : N (m + 1) k = 7 * N m k +
   simp only [e, pairs_snoc]
   exact h
 
-open OMA.S_oeis_a270111 in
 lemma N_zero (m : ℕ) : N m 0 = 8 * 7 ^ m := by
   induction m with
   | zero =>
@@ -70,12 +68,10 @@ lemma N_zero (m : ℕ) : N m 0 = 8 * 7 ^ m := by
     rw [h, Finset.card_empty]
     ring
 
-open OMA.S_oeis_a270111 in
 lemma N_one_zero : N 0 1 = 0 := by
   unfold N pairsTotallingSeven
   simp
 
-open OMA.S_oeis_a270111 in
 lemma N_one (m : ℕ) : N (m + 1) 1 = 8 * (m + 1) * 7 ^ m := by
   have hstep : ∀ j : ℕ, N (j + 1) 1 = 7 * N j 1 + 8 * 7 ^ j := by
     intro j
@@ -93,21 +89,16 @@ lemma N_one (m : ℕ) : N (m + 1) 1 = 8 * (m + 1) * 7 ^ m := by
     rw [hstep (m + 1), ih]
     ring
 
-open OMA.S_oeis_a270111 in
 lemma a_succ (m : ℕ) : a (m + 1) = N m 1 := rfl
 
-open OMA.S_oeis_a270111 in
 lemma a_two (m : ℕ) : a (m + 2) = 8 * (m + 1) * 7 ^ m := by
   rw [show m + 2 = (m + 1) + 1 from rfl, a_succ, N_one]
 
-open OMA.S_oeis_a270111 in
 lemma a_one : a 1 = 0 := by
   rw [show (1 : ℕ) = 0 + 1 from rfl, a_succ, N_one_zero]
 
-open OMA.S_oeis_a270111 in
 lemma a_zero : a 0 = 0 := rfl
 
-open OMA.S_oeis_a270111 in
 lemma arec (m : ℕ) : (a (m + 3) : ℤ) = 14 * a (m + 2) - 49 * a (m + 1) := by
   rcases m with _ | m
   · rw [a_two 1, a_two 0, a_one]
@@ -116,7 +107,6 @@ lemma arec (m : ℕ) : (a (m + 3) : ℤ) = 14 * a (m + 2) - 49 * a (m + 1) := by
     push_cast
     ring
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
@@ -124,7 +114,7 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
 
 end A270111Aux
 
-open OMA.S_oeis_a270111 A270111Aux PowerSeries in
+open OMA.S_oeis_a270111 A270111Aux PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a270111.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn

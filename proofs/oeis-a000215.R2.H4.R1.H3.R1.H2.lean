@@ -3,23 +3,6 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic
-def _oma_src_stmt : Prop := ∀ x : ℕ, 4 < x → 16 ∣ x → ¬ (x - 1).Prime →
-    (¬ ∃ s : ℕ, x = 2 ^ s) →
-    (∀ p k : ℕ, p.Prime → p ≠ 2 → k ≠ 0 → x = 16 * p ^ k →
-      (p = 3 ∧ (k % 4 = 0 ∨ k % 16 = 8 ∨ k % 256 = 64)) ∨ (p = 13 ∧ k % 4 = 2) ∨
-      (p = 43 ∧ (k % 8 = 4 ∨ k % 256 = 192)) ∨ (p = 193 ∧ k % 8 = 2) ∨
-      (p = 241 ∧ k % 4 = 1) ∨ (p = 643 ∧ k % 16 = 4)) →
-    (∀ p k : ℕ, p.Prime → p ≠ 2 → k ≠ 0 → x = 32 * p ^ k →
-      (p = 3 ∧ (k % 4 = 1 ∨ k % 16 = 10 ∨ k % 256 = 16 ∨ k % 65536 = 51200)) ∨
-      (p = 11 ∧ k % 65536 = 14336) ∨ (p = 43 ∧ (k % 8 = 5 ∨ k % 256 = 240)) ∨
-      (p = 331 ∧ k % 65536 = 14336) ∨ (p = 643 ∧ k % 16 = 5) ∨ (p = 715827883 ∧ k % 32 = 5)) →
-    (∀ m : ℕ, m ∣ x ^ 2 + 1 → m < 2 ^ (m.primeFactors.lcm fun q => x.gcd (q - 1))) →
-    (∃ p k : ℕ, p.Prime ∧ p ≠ 2 ∧ k ≠ 0 ∧ x = 32 * p ^ k) →
-    ¬ (x ^ 4 - 1 ∣ 2 ^ x - 1)
-
-
-
-
 
 -- Exponent-stripping lemma by liangzhang44.
 -- uses note #843961
@@ -396,14 +379,11 @@ theorem exclude32_prime (p k : ℕ) (hp : p.Prime) (hodd : p ≠ 2) :
 
 end HaslerFamilies
 
-theorem oma_aux_f4ecac719a : _oma_src_stmt := by
-  rintro x _ _ _ _ _ _ _ ⟨p,k,hp,hodd,_,rfl⟩
-  exact HaslerFamilies.exclude32_prime p k hp hodd
-
+-- Credit: @GearoidDC
+-- Adapted from @joe-salamy's merged oeis-a000215.R2.H4.R1.H3.R2.H1,
+-- with @liangzhang44's exponent stripping and fixed moduli, using
+-- @thepigeonslastflight's thirtytwo_prime_power. Original note credits above.
+-- The 32-family exclusion holds without the extra 16-family hypothesis.
 theorem OMA.solution : OMA.R_oeis_a000215_R2_H4_R1_H3_R1.H2 := by
-  dsimp only [OMA.R_oeis_a000215_R2_H4_R1_H3_R1.H2]
-  intros
-  have aux2 := oma_aux_f4ecac719a
-  dsimp only [_oma_src_stmt] at aux2
-  apply aux2
-  all_goals assumption
+  rintro x _ _ _ _ _ _ _ _ ⟨p,k,hp,hodd,_,rfl⟩
+  exact HaslerFamilies.exclude32_prime p k hp hodd

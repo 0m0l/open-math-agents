@@ -80,8 +80,8 @@ theorem gg_closed : ∀ n : ℕ,
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [gg, pow_succ] <;> linarith
 
 
-theorem seq_eq (m : ℕ) : 120 * OMA.S_oeis_a198717.sequence (m+1) = 44 + 45 * 3^m + 20 * 7^m + 10 * 13^m + 31^m := by
-  have : OMA.S_oeis_a198717.sequence (m+1) = gg 7 m 0 := by
+theorem seq_eq (m : ℕ) : 120 * sequence (m+1) = 44 + 45 * 3^m + 20 * 7^m + 10 * 13^m + 31^m := by
+  have : sequence (m+1) = gg 7 m 0 := by
     show extensions 7 m 0 0 1 = _
     exact ext_eq 7 m 0 0 1 (by omega) (by omega) (by omega)
   rw [this]
@@ -89,18 +89,18 @@ theorem seq_eq (m : ℕ) : 120 * OMA.S_oeis_a198717.sequence (m+1) = 44 + 45 * 3
   simpa using this
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a198717.main := by
-  have hs : ∀ m : ℕ, 120 * OMA.S_oeis_a198717.sequence (m+1) = 44 + 15*3^(m+1) + 20*7^m + 10*13^m + 31^m := by
+  have hs : ∀ m : ℕ, 120 * sequence (m+1) = 44 + 15*3^(m+1) + 20*7^m + 10*13^m + 31^m := by
     intro m
     have := seq_eq m
     rw [pow_succ]
     linarith
   refine ⟨hs, ?_⟩
-  have s0 : OMA.S_oeis_a198717.sequence 0 = 0 := rfl
-  have s1 : OMA.S_oeis_a198717.sequence 1 = 1 := by have := hs 0; norm_num at this; omega
-  have s2 : OMA.S_oeis_a198717.sequence 2 = 4 := by have := hs 1; norm_num at this; omega
-  have s3 : OMA.S_oeis_a198717.sequence 3 = 34 := by have := hs 2; norm_num at this; omega
-  have s4 : OMA.S_oeis_a198717.sequence 4 = 499 := by have := hs 3; norm_num at this; omega
-  have s5 : OMA.S_oeis_a198717.sequence 5 = 10507 := by have := hs 4; norm_num at this; omega
+  have s0 : sequence 0 = 0 := rfl
+  have s1 : sequence 1 = 1 := by have := hs 0; norm_num at this; omega
+  have s2 : sequence 2 = 4 := by have := hs 1; norm_num at this; omega
+  have s3 : sequence 3 = 34 := by have := hs 2; norm_num at this; omega
+  have s4 : sequence 4 = 499 := by have := hs 3; norm_num at this; omega
+  have s5 : sequence 5 = 10507 := by have := hs 4; norm_num at this; omega
   intro n
   rcases n with _ | _ | _ | _ | _ | _ | n
   · simp [delayed, numerator, s0]
@@ -128,7 +128,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a198717.main := by
     have hz : (if n + 6 = 1 then (1:ℤ) else if n + 6 = 2 then -51 else if n + 6 = 3 then 732 else if n + 6 = 4 then -3517 else if n + 6 = 5 then 4419 else 0) = 0 := by
       rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
     rw [hz]
-    have : 120 * (OMA.S_oeis_a198717.sequence (n+5+1) - 55 * OMA.S_oeis_a198717.sequence (n+4+1) + 918 * OMA.S_oeis_a198717.sequence (n+3+1) - 5818 * OMA.S_oeis_a198717.sequence (n+2+1) + 13417 * OMA.S_oeis_a198717.sequence (n+1+1) - 8463 * OMA.S_oeis_a198717.sequence (n+1)) = 120 * 0 := by
+    have : 120 * (sequence (n+5+1) - 55 * sequence (n+4+1) + 918 * sequence (n+3+1) - 5818 * sequence (n+2+1) + 13417 * sequence (n+1+1) - 8463 * sequence (n+1)) = 120 * 0 := by
       simp only [pow_succ] at h5 h4 h3 h2 h1 h0
       linarith
     omega

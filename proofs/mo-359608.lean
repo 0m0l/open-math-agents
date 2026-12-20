@@ -1,11 +1,8 @@
 import OMAStatements.S_mo_359608
-import Mathlib
-
 namespace OMA.MO359608
 
 open OMA.S_mo_359608
 
-open OMA.S_mo_359608
 
 theorem main' : 
     ∀ (k V : Type) [CommRing k] [AddCommGroup V] [Module k V],
@@ -27,5 +24,5 @@ theorem main' :
 
 end OMA.MO359608
 
-theorem OMA.solution : type_of% @OMA.S_mo_359608.main := by
-  exact OMA.MO359608.main'
+theorem OMA.solution : type_of% @OMA.S_mo_359608.main :=
+  OMA.MO359608.main'
