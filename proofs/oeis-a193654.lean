@@ -106,10 +106,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
         ((n : ℚ) + 1) * ((n : ℚ) + k + 2) := by
       exact_mod_cast h
     linarith
-  have vq : ∀ n : ℕ, (a n : ℚ) = ((n : ℚ) + 1) * (((n : ℚ) + 3) * 2 ^ n - 1) / 2 -
+  have vq : ∀ n : ℕ, a n = ((n : ℚ) + 1) * (((n : ℚ) + 3) * 2 ^ n - 1) / 2 -
       (1 + (-1) ^ n) * (2 ^ n - 1) / 12 := by
     intro n
-    have h2 : 2 * (a n : ℚ) = ∑ k ∈ range (n + 1),
+    have h2 : 2 * a n = ∑ k ∈ range (n + 1),
         (((n : ℚ) + 1) * ((n : ℚ) + 2) * ((r (n - k) : ℕ) : ℚ) +
           ((n : ℚ) + 1) * ((k : ℚ) * ((r (n - k) : ℕ) : ℚ)) -
           ((((n + 1) * (n + k + 2)) % 2 : ℕ) : ℚ) * ((r (n - k) : ℕ) : ℚ)) := by
@@ -126,22 +126,22 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
     rw [vq (k + 7), vq (k + 6), vq (k + 5), vq (k + 4), vq (k + 3), vq (k + 1), vq k]
     push_cast
     ring
-  have e1 : mk (fun n => (a n : ℚ)) *
+  have e1 : mk (fun n => a n) *
       ((1 + X) * (2 * X + 1) * (X - 1) ^ 2 *
         (2 * X - 1) ^ 3) =
       (C : ℚ →+* PowerSeries ℚ) 5 *
-          (mk (fun n => (a n : ℚ)) * X ^ 1)
+          (PowerSeries.mk (fun n => a n) * X ^ 1)
         + (C : ℚ →+* PowerSeries ℚ) 36 *
-          (mk (fun n => (a n : ℚ)) * X ^ 4)
+          (mk (fun n => a n) * X ^ 4)
         + (C : ℚ →+* PowerSeries ℚ) 16 *
-          (mk (fun n => (a n : ℚ)) * X ^ 7)
-        - mk (fun n => (a n : ℚ))
+          (mk (fun n => a n) * X ^ 7)
+        - mk (fun n => a n)
         - (C : ℚ →+* PowerSeries ℚ) 3 *
-          (mk (fun n => (a n : ℚ)) * X ^ 2)
+          (mk (fun n => a n) * X ^ 2)
         - (C : ℚ →+* PowerSeries ℚ) 21 *
-          (mk (fun n => (a n : ℚ)) * X ^ 3)
+          (mk (fun n => a n) * X ^ 3)
         - (C : ℚ →+* PowerSeries ℚ) 32 *
-          (mk (fun n => (a n : ℚ)) * X ^ 6) := by
+          (mk (fun n => a n) * X ^ 6) := by
     rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 5,
       map_ofNat (C : ℚ →+* PowerSeries ℚ) 36,
       map_ofNat (C : ℚ →+* PowerSeries ℚ) 16,
