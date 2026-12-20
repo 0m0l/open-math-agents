@@ -14,7 +14,7 @@ import OMAStatements.S_oeis_a269585
 -- (1 - x)^6 A(x) are the numerator's.
 
 namespace OMA.A269585
-open OMA.S_oeis_a269585 Nat Finset List
+open OMA.S_oeis_a269585 Finset
 
 /-- The indicator `[x = y]`. -/
 def δ (x y : ℕ) : ℚ := if x = y then 1 else 0
