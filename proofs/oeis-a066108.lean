@@ -111,7 +111,7 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
   have hD_const : constantCoeff D = 1 := by
     simp only [D, map_pow, map_sub, map_one, constantCoeff_X, zero_pow (pos_iff_ne_zero.mp hm),
       sub_zero, one_pow]
-  have hD_inv : D * D⁻¹ = 1 := mul_inv_cancel D (by rw [hD_const]; exact one_ne_zero)
+  have hD_inv : D * D⁻¹ = 1 := PowerSeries.mul_inv_cancel D (by rw [hD_const]; exact one_ne_zero)
   -- It suffices to prove `D * F = C(m^m) * ∑_{k=1}^m C(eulerian m k) * X^(k * m)`!
   have hDF : D * F =
       C ((m : ℚ) ^ m) *
@@ -189,8 +189,8 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
             by_cases hjk : j < k + 1
             · have hle : j * m ≤ m * k := by nlinarith
               have hsub_eq : m * k - j * m = m * (k - j) := by
-                rw [mul_sub_left_distrib, mul_comm j m]
-              simp only [hle, hjk, ↓reduceIte, hsub_eq, F, coeff_mk]
+                rw [Nat.mul_sub_left_distrib, mul_comm j m]
+              simp only [hle, hjk, ↓reduceIte, hsub_eq, F, PowerSeries.coeff_mk]
               by_cases hkj : k = j
               · subst hkj
                 simp [zero_pow (pos_iff_ne_zero.mp hm)]
@@ -221,7 +221,7 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
               have : m * k ≠ k' * m := by
                 intro heq; apply hne
                 have : k * m = k' * m := by linarith
-                exact (mul_right_cancel hm this).symm
+                exact (Nat.mul_right_cancel hm this).symm
               simp [this]
             · intro h; exfalso; exact h (mem_Icc.mpr ⟨by omega, hkm⟩)
           rw [hr, eulerian]
@@ -255,7 +255,7 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
         split_ifs with hle
         · have hndiv : ¬ m ∣ (n - j * m) := by
             intro hd; apply hdiv
-            have h1 : n = (n - j * m) + j * m := (sub_add_cancel hle).symm
+            have h1 : n = (n - j * m) + j * m := (Nat.sub_add_cancel hle).symm
             rw [h1]
             exact dvd_add hd (dvd_mul_left m j)
           simp [F, hndiv]
