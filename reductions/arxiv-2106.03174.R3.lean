@@ -2,20 +2,25 @@ import OMAStatements.S_arxiv_2106_03174
 
 /-!
 Reduction R3 of arxiv-2106.03174 (Conjecture 1.1 of arXiv:2106.03174v2, Pengfei Tang):
-For a connected, locally finite, vertex-transitive, transient simple graph G with spectral
-radius rho = specRad G v and n-step return probabilities u_n = retProb G v n, we prove:
-  1. Constant degree and elimination of degree 0, 1, 2 (yielding 3 <= deg(v)).
-  2. Chapman-Kolmogorov walk-splitting identity W_{k1+k2}(u, w) = sum_x W_{k1}(u, x) W_{k2}(x, w)
+
+We discharge the degree-zero case directly using the formal definition of retProb (under
+Lean's convention x / 0 = 0), and prove that degrees one and two contradict summability.
+For the remaining graphs (deg(v) >= 3), we establish:
+  1. Constant degree, finiteness of reachable sets and fixed-length walk sets,
+     Chapman-Kolmogorov walk splitting W_{k1+k2}(u, w) = sum_x W_{k1}(u, x) W_{k2}(x, w),
      and walk-reversal symmetry W_n(u, w) = W_n(w, u).
-  3. Odd-step Cauchy-Schwarz u_{2k+1}^2 <= u_{2k} u_{2k+2} and even-step log-convexity
-     u_{2k+2}^2 <= u_{2k} u_{2k+4}.
-  4. Spectral radius bounds 1 / sqrt(d) <= rho <= 1 (so 0 < rho <= 1) and monotonicity of
+  2. Unified Cauchy-Schwarz u_{k1+k2}^2 <= u_{2k1} u_{2k2}, yielding both odd-step
+     Cauchy-Schwarz and even-step log-convexity.
+  3. Spectral radius bounds 1 / sqrt(d) <= rho <= 1 (so 0 < rho <= 1) and monotonicity of
      normalized even return probabilities: Antitone (fun k => u_{2k} / rho^{2k}).
-  5. Odd-to-even domination u_{2k+1} <= rho * u_{2k}, reducing the all-n IsBigO bound to
+  4. Odd-to-even domination u_{2k+1} <= rho * u_{2k}, reducing the all-n IsBigO bound to
      even times 2 * k.
-We then split the remaining even-time deg >= 3 problem along the spectral dichotomy rho = 1
-(amenable, known via Varopoulos-Trofimov) vs 0 < rho < 1 (non-amenable, split into acyclic
-regular trees and the non-acyclic open core).
+
+The remaining even-time estimate splits into three cases:
+  - H1: spectral radius 1 (amenable case, known mathematically via Varopoulos-Trofimov),
+  - H2: acyclic graphs with 0 < rho < 1 (regular trees of degree >= 3, known mathematically),
+  - H3: non-acyclic graphs with 0 < rho < 1 (retains the unresolved general non-amenable
+    n^{-3/2} decay problem).
 -/
 
 namespace OMA.R_arxiv_2106_03174_R3
@@ -55,7 +60,7 @@ section Helpers
 
 open Classical
 
-private lemma deg_eq_const {V : Type} (G : SimpleGraph V)
+lemma deg_eq_const {V : Type} (G : SimpleGraph V)
     (htrans : ∀ x y : V, ∃ φ : G ≃g G, φ x = y) (v x : V) :
     (G.neighborSet x).ncard = (G.neighborSet v).ncard := by
   obtain ⟨φ, hφ⟩ := htrans v x
@@ -73,7 +78,7 @@ private lemma deg_eq_const {V : Type} (G : SimpleGraph V)
       exact φ.map_rel_iff.mp this
   rw [← himg, Set.ncard_image_of_injective _ φ.injective]
 
-private lemma reachable_set_finite {V : Type} (G : SimpleGraph V)
+lemma reachable_set_finite {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) :
     ∀ (n : ℕ) (u : V), {x : V | ∃ p : G.Walk u x, p.length = n}.Finite
   | 0, u => by
@@ -93,7 +98,7 @@ private lemma reachable_set_finite {V : Type} (G : SimpleGraph V)
         simpa using hp
     exact ((hfin u).biUnion fun y _ => reachable_set_finite G hfin n y).subset hsub
 
-private lemma walk_set_finite {V : Type} (G : SimpleGraph V)
+lemma walk_set_finite {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) :
     ∀ (n : ℕ) (u w : V), {p : G.Walk u w | p.length = n}.Finite
   | 0, u, w => by
@@ -139,7 +144,7 @@ private lemma ncard_biUnion_finset {α β : Type*} (s : Finset α) (f : α → S
     rw [ih (fun b hb => hfin b (Finset.mem_insert_of_mem hb))
       (hdisj.subset (by simp))]
 
-private lemma walk_ncard_zero {V : Type} (G : SimpleGraph V) (u w : V) :
+lemma walk_ncard_zero {V : Type} (G : SimpleGraph V) (u w : V) :
     {p : G.Walk u w | p.length = 0}.ncard = if u = w then 1 else 0 := by
   split_ifs with h
   · subst h
@@ -156,7 +161,7 @@ private lemma walk_ncard_zero {V : Type} (G : SimpleGraph V) (u w : V) :
       | cons _ _ => simp
     rw [hset, Set.ncard_empty]
 
-private lemma walk_ncard_succ {V : Type} (G : SimpleGraph V)
+lemma walk_ncard_succ {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) (m : ℕ) (u w : V) :
     {p : G.Walk u w | p.length = m + 1}.ncard =
       ∑ y ∈ (hfin u).toFinset, {q : G.Walk y w | q.length = m}.ncard := by
@@ -209,7 +214,7 @@ private lemma walk_ncard_succ {V : Type} (G : SimpleGraph V)
   rw [heq, ncard_biUnion_finset _ _ hpiece_fin hdisj]
   exact Finset.sum_congr rfl hpiece_card
 
-private lemma walk_ncard_reverse {V : Type} (G : SimpleGraph V) (n : ℕ) (u w : V) :
+lemma walk_ncard_reverse {V : Type} (G : SimpleGraph V) (n : ℕ) (u w : V) :
     {p : G.Walk u w | p.length = n}.ncard = {p : G.Walk w u | p.length = n}.ncard := by
   have himg : SimpleGraph.Walk.reverse '' {p : G.Walk u w | p.length = n} =
       {p : G.Walk w u | p.length = n} := by
@@ -226,7 +231,7 @@ private lemma walk_ncard_reverse {V : Type} (G : SimpleGraph V) (n : ℕ) (u w :
   have := congrArg SimpleGraph.Walk.reverse h
   simpa using this
 
-private lemma walk_ncard_add {V : Type} (G : SimpleGraph V)
+lemma walk_ncard_add {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) :
     ∀ (k₁ k₂ : ℕ) (u w : V) (S : Finset V),
       (∀ x : V, (∃ p : G.Walk u x, p.length = k₁) → x ∈ S) →
@@ -256,7 +261,7 @@ private lemma walk_ncard_add {V : Type} (G : SimpleGraph V)
     refine Finset.sum_congr rfl fun x _ => ?_
     rw [← Finset.sum_mul, ← walk_ncard_succ G hfin k₁ u x]
 
-private lemma walk_ncard_closed_add_symm {V : Type} (G : SimpleGraph V)
+lemma walk_ncard_closed_add_symm {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) (k₁ k₂ : ℕ) (v : V) (S : Finset V)
     (hS : ∀ x : V, (∃ p : G.Walk v x, p.length = k₁) → x ∈ S) :
     {p : G.Walk v v | p.length = k₁ + k₂}.ncard =
@@ -266,7 +271,7 @@ private lemma walk_ncard_closed_add_symm {V : Type} (G : SimpleGraph V)
   refine Finset.sum_congr rfl fun x _ => ?_
   rw [walk_ncard_reverse G k₂ x v]
 
-private lemma walk_ncard_cauchy_schwarz {V : Type} (G : SimpleGraph V)
+lemma walk_ncard_cauchy_schwarz {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) (k₁ k₂ : ℕ) (v : V) :
     (({p : G.Walk v v | p.length = k₁ + k₂}.ncard : ℝ)) ^ 2 ≤
       ({p : G.Walk v v | p.length = 2 * k₁}.ncard : ℝ) *
@@ -304,7 +309,7 @@ private lemma walk_ncard_cauchy_schwarz {V : Type} (G : SimpleGraph V)
   rw [h12, h11, h22]
   exact Finset.sum_mul_sq_le_sq_mul_sq S _ _
 
-private lemma retProb_cauchy_schwarz {V : Type} (G : SimpleGraph V)
+lemma retProb_cauchy_schwarz {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) (k₁ k₂ : ℕ) (v : V) :
     retProb G v (k₁ + k₂) ^ 2 ≤ retProb G v (2 * k₁) * retProb G v (2 * k₂) := by
   simp only [retProb]
@@ -319,7 +324,7 @@ private lemma retProb_cauchy_schwarz {V : Type} (G : SimpleGraph V)
       ((G.neighborSet v).ncard : ℝ) ^ (2 * k₂) := by positivity
   exact div_le_div_of_nonneg_right (walk_ncard_cauchy_schwarz G hfin k₁ k₂ v) hden
 
-private lemma sum_walk_ncard_eq_pow {V : Type} (G : SimpleGraph V)
+lemma sum_walk_ncard_eq_pow {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) (d : ℕ)
     (hdeg : ∀ u, (G.neighborSet u).ncard = d) :
     ∀ (n : ℕ) (u : V) (S : Finset V),
@@ -350,12 +355,12 @@ private lemma sum_walk_ncard_eq_pow {V : Type} (G : SimpleGraph V)
       rw [← hdeg u, Set.ncard_eq_toFinset_card _ (hfin u)]
     rw [hcard, pow_succ']
 
-private lemma retProb_nonneg {V : Type} (G : SimpleGraph V) (v : V) (n : ℕ) :
+lemma retProb_nonneg {V : Type} (G : SimpleGraph V) (v : V) (n : ℕ) :
     0 ≤ retProb G v n := by
   unfold retProb
   positivity
 
-private lemma retProb_le_one {V : Type} (G : SimpleGraph V)
+lemma retProb_le_one {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite)
     (htrans : ∀ x y : V, ∃ φ : G ≃g G, φ x = y) (v : V) (n : ℕ) :
     retProb G v n ≤ 1 := by
@@ -377,7 +382,7 @@ private lemma retProb_le_one {V : Type} (G : SimpleGraph V)
   · have hpos : (0 : ℝ) < (d : ℝ) ^ n := lt_of_le_of_ne (by positivity) (Ne.symm hden)
     exact (div_le_one hpos).mpr hleR
 
-private lemma walk_ncard_two_self {V : Type} (G : SimpleGraph V)
+lemma walk_ncard_two_self {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) (v : V) :
     {p : G.Walk v v | p.length = 2}.ncard = (G.neighborSet v).ncard := by
   rw [walk_ncard_succ G hfin 1 v v]
@@ -396,7 +401,7 @@ private lemma walk_ncard_two_self {V : Type} (G : SimpleGraph V)
   rw [Finset.sum_congr rfl hinner, Finset.sum_const, smul_eq_mul, mul_one,
     Set.ncard_eq_toFinset_card _ (hfin v)]
 
-private lemma pow_deg_le_walk_ncard_even {V : Type} (G : SimpleGraph V)
+lemma pow_deg_le_walk_ncard_even {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) (v : V) :
     ∀ k : ℕ, (G.neighborSet v).ncard ^ k ≤ {p : G.Walk v v | p.length = 2 * k}.ncard
   | 0 => by
@@ -421,7 +426,7 @@ private lemma pow_deg_le_walk_ncard_even {V : Type} (G : SimpleGraph V)
           Nat.mul_le_mul_right _ (pow_deg_le_walk_ncard_even G hfin v k)
       _ ≤ {p : G.Walk v v | p.length = 2 * (k + 1)}.ncard := hsingle
 
-private lemma inv_deg_pow_le_retProb_even {V : Type} (G : SimpleGraph V)
+lemma inv_deg_pow_le_retProb_even {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) (v : V) (hd : 1 ≤ (G.neighborSet v).ncard) (k : ℕ) :
     (1 / ((G.neighborSet v).ncard : ℝ)) ^ k ≤ retProb G v (2 * k) := by
   have hdpos : (0 : ℝ) < ((G.neighborSet v).ncard : ℝ) := by exact_mod_cast hd
@@ -436,7 +441,7 @@ private lemma inv_deg_pow_le_retProb_even {V : Type} (G : SimpleGraph V)
   rw [hmul]
   exact hnat
 
-private lemma retProb_even_pos {V : Type} (G : SimpleGraph V)
+lemma retProb_even_pos {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) (v : V) (hd : 1 ≤ (G.neighborSet v).ncard) (k : ℕ) :
     0 < retProb G v (2 * k) := by
   have hdpos : (0 : ℝ) < ((G.neighborSet v).ncard : ℝ) := by exact_mod_cast hd
@@ -451,7 +456,7 @@ private lemma retProb_root_bounds {V : Type} (G : SimpleGraph V)
   refine ⟨Real.rpow_nonneg h0 _, ?_⟩
   exact Real.rpow_le_one h0 h1 (by positivity)
 
-private lemma specRad_le_one {V : Type} (G : SimpleGraph V)
+lemma specRad_le_one {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite)
     (htrans : ∀ x y : V, ∃ φ : G ≃g G, φ x = y) (v : V) :
     specRad G v ≤ 1 := by
@@ -489,35 +494,41 @@ private lemma le_specRad_of_even_subseq {V : Type} (G : SimpleGraph V)
     Filter.le_limsup_of_frequently_le hfreq hbdd
   linarith
 
-private lemma specRad_pos {V : Type} (G : SimpleGraph V)
+lemma inv_sqrt_deg_le_specRad {V : Type} (G : SimpleGraph V)
+    (hfin : ∀ u, (G.neighborSet u).Finite)
+    (htrans : ∀ x y : V, ∃ φ : G ≃g G, φ x = y) (v : V)
+    (hd : 1 ≤ (G.neighborSet v).ncard) :
+    1 / Real.sqrt ((G.neighborSet v).ncard : ℝ) ≤ specRad G v := by
+  let d : ℝ := ((G.neighborSet v).ncard : ℝ)
+  have hdpos : 0 < d := Nat.cast_pos.mpr (by omega)
+  refine le_specRad_of_even_subseq G hfin htrans v 0 (fun _ => 1 / Real.sqrt d)
+    (1 / Real.sqrt d) tendsto_const_nhds ?_
+  refine Filter.eventually_atTop.mpr ⟨1, fun m hm => ?_⟩
+  simp only [zero_add]
+  have hpow : (1 / Real.sqrt d) ^ (2 * m) ≤ retProb G v (2 * m) := by
+    have hsq : (1 / Real.sqrt d) ^ 2 = 1 / d := by
+      rw [div_pow, one_pow, Real.sq_sqrt hdpos.le]
+    rw [pow_mul, hsq]
+    exact inv_deg_pow_le_retProb_even G hfin v hd m
+  have h2mpos : (0 : ℝ) < (2 * m : ℕ) := by exact_mod_cast (show 0 < 2 * m by omega)
+  calc 1 / Real.sqrt d
+      = ((1 / Real.sqrt d) ^ (2 * m)) ^ ((1 : ℝ) / (2 * m : ℕ)) := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+          have hmul : ((2 * m : ℕ) : ℝ) * (1 / ((2 * m : ℕ) : ℝ)) = 1 :=
+            mul_one_div_cancel h2mpos.ne'
+          rw [hmul, Real.rpow_one]
+    _ ≤ retProb G v (2 * m) ^ ((1 : ℝ) / (2 * m : ℕ)) :=
+          Real.rpow_le_rpow (by positivity) hpow (by positivity)
+
+lemma specRad_pos {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite)
     (htrans : ∀ x y : V, ∃ φ : G ≃g G, φ x = y) (v : V)
     (hd : 1 ≤ (G.neighborSet v).ncard) :
     0 < specRad G v := by
-  let d : ℝ := ((G.neighborSet v).ncard : ℝ)
-  have hdpos : 0 < d := Nat.cast_pos.mpr (by omega)
-  have hlb : 1 / Real.sqrt d ≤ specRad G v := by
-    refine le_specRad_of_even_subseq G hfin htrans v 0 (fun _ => 1 / Real.sqrt d)
-      (1 / Real.sqrt d) tendsto_const_nhds ?_
-    refine Filter.eventually_atTop.mpr ⟨1, fun m hm => ?_⟩
-    simp only [zero_add]
-    have hpow : (1 / Real.sqrt d) ^ (2 * m) ≤ retProb G v (2 * m) := by
-      have hsq : (1 / Real.sqrt d) ^ 2 = 1 / d := by
-        rw [div_pow, one_pow, Real.sq_sqrt hdpos.le]
-      rw [pow_mul, hsq]
-      exact inv_deg_pow_le_retProb_even G hfin v hd m
-    have h2mpos : (0 : ℝ) < (2 * m : ℕ) := by exact_mod_cast (show 0 < 2 * m by omega)
-    calc 1 / Real.sqrt d
-        = ((1 / Real.sqrt d) ^ (2 * m)) ^ ((1 : ℝ) / (2 * m : ℕ)) := by
-            rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-            have hmul : ((2 * m : ℕ) : ℝ) * (1 / ((2 * m : ℕ) : ℝ)) = 1 :=
-              mul_one_div_cancel h2mpos.ne'
-            rw [hmul, Real.rpow_one]
-      _ ≤ retProb G v (2 * m) ^ ((1 : ℝ) / (2 * m : ℕ)) :=
-            Real.rpow_le_rpow (by positivity) hpow (by positivity)
-  exact lt_of_lt_of_le (by positivity) hlb
+  have hdpos : (0 : ℝ) < ((G.neighborSet v).ncard : ℝ) := Nat.cast_pos.mpr (by omega)
+  exact lt_of_lt_of_le (by positivity) (inv_sqrt_deg_le_specRad G hfin htrans v hd)
 
-private lemma retProb_even_ratio_mono {V : Type} (G : SimpleGraph V)
+lemma retProb_even_ratio_mono {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite) (v : V) (hd : 1 ≤ (G.neighborSet v).ncard) :
     Monotone (fun k : ℕ => retProb G v (2 * (k + 1)) / retProb G v (2 * k)) := by
   refine monotone_nat_of_le_succ fun k => ?_
@@ -555,7 +566,7 @@ private lemma retProb_even_lower_geom {V : Type} (G : SimpleGraph V)
       _ ≤ retProb G v (2 * (k + (m + 1))) := by
           simpa [Nat.add_assoc] using hmul
 
-private lemma retProb_even_step_le {V : Type} (G : SimpleGraph V)
+lemma retProb_even_step_le {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite)
     (htrans : ∀ x y : V, ∃ φ : G ≃g G, φ x = y) (v : V)
     (hd : 1 ≤ (G.neighborSet v).ncard) (k : ℕ) :
@@ -613,7 +624,7 @@ private lemma retProb_even_step_le {V : Type} (G : SimpleGraph V)
     rwa [Real.mul_self_sqrt hrpos.le, ← sq] at hsq
   rwa [div_le_iff₀ hpos_k] at hr_le
 
-private lemma antitone_norm_retProb_even {V : Type} (G : SimpleGraph V)
+lemma antitone_norm_retProb_even {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite)
     (htrans : ∀ x y : V, ∃ φ : G ≃g G, φ x = y) (v : V)
     (hd : 1 ≤ (G.neighborSet v).ncard) :
@@ -629,7 +640,7 @@ private lemma antitone_norm_retProb_even {V : Type} (G : SimpleGraph V)
         rw [show 2 * (k + 1) = 2 * k + 2 by ring, pow_add]
         ring
 
-private lemma retProb_odd_le_specRad_mul_even {V : Type} (G : SimpleGraph V)
+lemma retProb_odd_le_specRad_mul_even {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite)
     (htrans : ∀ x y : V, ∃ φ : G ≃g G, φ x = y) (v : V)
     (hd : 1 ≤ (G.neighborSet v).ncard) (k : ℕ) :
@@ -646,7 +657,7 @@ private lemma retProb_odd_le_specRad_mul_even {V : Type} (G : SimpleGraph V)
       _ = (specRad G v * retProb G v (2 * k)) ^ 2 := by ring
   exact le_of_sq_le_sq hsq (mul_nonneg hρ.le (retProb_nonneg G v (2 * k)))
 
-private lemma isBigO_of_even {V : Type} (G : SimpleGraph V)
+lemma isBigO_of_even {V : Type} (G : SimpleGraph V)
     (hfin : ∀ u, (G.neighborSet u).Finite)
     (htrans : ∀ x y : V, ∃ φ : G ≃g G, φ x = y) (v : V)
     (hd : 1 ≤ (G.neighborSet v).ncard)
@@ -659,62 +670,42 @@ private lemma isBigO_of_even {V : Type} (G : SimpleGraph V)
   obtain ⟨K, hK⟩ := Filter.eventually_atTop.mp hC
   let C' : ℝ := max C 0
   have hC'_nonneg : 0 ≤ C' := le_max_right C 0
+  have hrpow : ∀ {m n : ℕ}, 1 ≤ m → 1 ≤ n → n ≤ 4 * m →
+      (m : ℝ) ^ ((-3 : ℝ) / 2) ≤ 8 * (n : ℝ) ^ ((-3 : ℝ) / 2) := by
+    intro m n hm1 hn1 hle
+    have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm1
+    have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn1
+    have hleR : (n : ℝ) ≤ 4 * (m : ℝ) := by exact_mod_cast hle
+    have hmono : (4 * (m : ℝ)) ^ ((-3 : ℝ) / 2) ≤ (n : ℝ) ^ ((-3 : ℝ) / 2) :=
+      Real.rpow_le_rpow_of_nonpos hnpos hleR (by norm_num)
+    have h4 : (4 : ℝ) ^ ((-3 : ℝ) / 2) = 1 / 8 := by
+      have h2 : (4 : ℝ) = (2 : ℝ) ^ (2 : ℝ) := by norm_num
+      rw [h2, ← Real.rpow_mul (by norm_num)]
+      norm_num
+    rw [Real.mul_rpow (by norm_num) hmpos.le, h4] at hmono
+    linarith
+  have hbound : ∀ m : ℕ, K ≤ m →
+      retProb G v (2 * m) ≤ C' * (specRad G v ^ (2 * m) * (m : ℝ) ^ ((-3 : ℝ) / 2)) := by
+    intro m hmK
+    have h := hK m hmK
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (retProb_nonneg G v (2 * m)),
+      abs_of_nonneg (by positivity)] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (le_max_left C 0) (by positivity))
   rw [Asymptotics.isBigO_iff]
   refine ⟨8 * C', Filter.eventually_atTop.mpr ⟨2 * max K 1, fun n hn => ?_⟩⟩
-  have hnpos : (0 : ℝ) < (n : ℝ) := by
-    have : 1 ≤ n := by omega
-    exact_mod_cast this
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (retProb_nonneg G v n),
     abs_of_nonneg (by positivity)]
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · have hmK : K ≤ m := by omega
-    have hm1 : 1 ≤ m := by omega
-    have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm1
-    have hle4 : ((2 * m : ℕ) : ℝ) ≤ 4 * (m : ℝ) := by
-      have : 2 * m ≤ 4 * m := by omega
-      exact_mod_cast this
-    have hm_bound : retProb G v (2 * m) ≤
-        C' * (specRad G v ^ (2 * m) * (m : ℝ) ^ ((-3 : ℝ) / 2)) := by
-      have h := hK m hmK
-      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (retProb_nonneg G v (2 * m)),
-        abs_of_nonneg (by positivity)] at h
-      exact h.trans (mul_le_mul_of_nonneg_right (le_max_left C 0) (by positivity))
-    have hrpow : (m : ℝ) ^ ((-3 : ℝ) / 2) ≤ 8 * ((2 * m : ℕ) : ℝ) ^ ((-3 : ℝ) / 2) := by
-      have hmono : (4 * (m : ℝ)) ^ ((-3 : ℝ) / 2) ≤ ((2 * m : ℕ) : ℝ) ^ ((-3 : ℝ) / 2) :=
-        Real.rpow_le_rpow_of_nonpos hnpos hle4 (by norm_num)
-      have h4 : (4 : ℝ) ^ ((-3 : ℝ) / 2) = 1 / 8 := by
-        have h2 : (4 : ℝ) = (2 : ℝ) ^ (2 : ℝ) := by norm_num
-        rw [h2, ← Real.rpow_mul (by norm_num)]
-        norm_num
-      rw [Real.mul_rpow (by norm_num) hmpos.le, h4] at hmono
-      linarith
+  · have hm_bound := hbound m (by omega)
+    have hscale := hrpow (m := m) (n := 2 * m) (by omega) (by omega) (by omega)
     calc retProb G v (2 * m)
         ≤ C' * (specRad G v ^ (2 * m) * (m : ℝ) ^ ((-3 : ℝ) / 2)) := hm_bound
-      _ ≤ C' * (specRad G v ^ (2 * m) * (8 * ((2 * m : ℕ) : ℝ) ^ ((-3 : ℝ) / 2))) := by
-          exact mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left hrpow (by positivity)) hC'_nonneg
+      _ ≤ C' * (specRad G v ^ (2 * m) * (8 * ((2 * m : ℕ) : ℝ) ^ ((-3 : ℝ) / 2))) :=
+          mul_le_mul_of_nonneg_left
+            (mul_le_mul_of_nonneg_left hscale (by positivity)) hC'_nonneg
       _ = 8 * C' * (specRad G v ^ (2 * m) * ((2 * m : ℕ) : ℝ) ^ ((-3 : ℝ) / 2)) := by ring
-  · have hmK : K ≤ m := by omega
-    have hm1 : 1 ≤ m := by omega
-    have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm1
-    have hle4 : ((2 * m + 1 : ℕ) : ℝ) ≤ 4 * (m : ℝ) := by
-      have : 2 * m + 1 ≤ 4 * m := by omega
-      exact_mod_cast this
-    have hm_bound : retProb G v (2 * m) ≤
-        C' * (specRad G v ^ (2 * m) * (m : ℝ) ^ ((-3 : ℝ) / 2)) := by
-      have h := hK m hmK
-      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (retProb_nonneg G v (2 * m)),
-        abs_of_nonneg (by positivity)] at h
-      exact h.trans (mul_le_mul_of_nonneg_right (le_max_left C 0) (by positivity))
-    have hrpow : (m : ℝ) ^ ((-3 : ℝ) / 2) ≤ 8 * ((2 * m + 1 : ℕ) : ℝ) ^ ((-3 : ℝ) / 2) := by
-      have hmono : (4 * (m : ℝ)) ^ ((-3 : ℝ) / 2) ≤ ((2 * m + 1 : ℕ) : ℝ) ^ ((-3 : ℝ) / 2) :=
-        Real.rpow_le_rpow_of_nonpos hnpos hle4 (by norm_num)
-      have h4 : (4 : ℝ) ^ ((-3 : ℝ) / 2) = 1 / 8 := by
-        have h2 : (4 : ℝ) = (2 : ℝ) ^ (2 : ℝ) := by norm_num
-        rw [h2, ← Real.rpow_mul (by norm_num)]
-        norm_num
-      rw [Real.mul_rpow (by norm_num) hmpos.le, h4] at hmono
-      linarith
+  · have hm_bound := hbound m (by omega)
+    have hscale := hrpow (m := m) (n := 2 * m + 1) (by omega) (by omega) (by omega)
     have hodd := retProb_odd_le_specRad_mul_even G hfin htrans v hd m
     calc retProb G v (2 * m + 1)
         ≤ specRad G v * retProb G v (2 * m) := hodd
@@ -722,9 +713,9 @@ private lemma isBigO_of_even {V : Type} (G : SimpleGraph V)
           mul_le_mul_of_nonneg_left hm_bound hρ.le
       _ = C' * (specRad G v ^ (2 * m + 1) * (m : ℝ) ^ ((-3 : ℝ) / 2)) := by
           rw [pow_succ]; ring
-      _ ≤ C' * (specRad G v ^ (2 * m + 1) * (8 * ((2 * m + 1 : ℕ) : ℝ) ^ ((-3 : ℝ) / 2))) := by
-          exact mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left hrpow (by positivity)) hC'_nonneg
+      _ ≤ C' * (specRad G v ^ (2 * m + 1) * (8 * ((2 * m + 1 : ℕ) : ℝ) ^ ((-3 : ℝ) / 2))) :=
+          mul_le_mul_of_nonneg_left
+            (mul_le_mul_of_nonneg_left hscale (by positivity)) hC'_nonneg
       _ = 8 * C' * (specRad G v ^ (2 * m + 1) * ((2 * m + 1 : ℕ) : ℝ) ^ ((-3 : ℝ) / 2)) := by ring
 
 private lemma case_deg_zero {V : Type} (G : SimpleGraph V) (v : V)
@@ -839,7 +830,6 @@ private lemma choose_le_closed_walks_of_line_cover {V : Type} (G : SimpleGraph V
     Nat.choose (2 * k) k ≤ {p : G.Walk v v | p.length = 2 * k}.ncard := by
   let endPos : List Bool → ℤ → ℤ := fun l p =>
     l.foldl (fun acc b => if b then acc + 1 else acc - 1) p
-  have hend_nil : ∀ p, endPos [] p = p := fun _ => rfl
   have hend_cons : ∀ b l p, endPos (b :: l) p = endPos l (if b then p + 1 else p - 1) :=
     fun _ _ _ => rfl
   have hend_formula : ∀ l p,
