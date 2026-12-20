@@ -3172,3 +3172,4 @@ end
 end Arxiv261124563H1
 
 theorem OMA.solution : OMA.R_arxiv_2611_24563_R1.H1 := Arxiv261124563H1.solve_H1
+-- refresh: shorter proof of the same statement (comment only)
