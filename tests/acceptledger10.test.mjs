@@ -85,8 +85,11 @@ db.prepare("INSERT INTO main_sync (k, commit_sha, synced_at, observed_at, obs_co
 // send the same chunk: from_at on a seed's final chunk (C11_FROM, before every receipt read here), null on every other;
 // a seed's base_gen (null under contract 10) the site's doneGen. tests/acceptledger12.test.mjs runs contract 11's own, as contract 12.)
 const C11_FROM = "2000-01-01T00:00:00.000Z";
+// (contract 12, r14: and with "contract": 12 on every chunk and invalidate, as an r14 sender sends it)
 const c11 = (body) => {
+  if ("invalidate" in body && !("contract" in body)) return { ...body, contract: AS.PR_LEDGER_CONTRACT };
   if (!("gen" in body)) return body;
+  if (!("contract" in body)) body = { ...body, contract: AS.PR_LEDGER_CONTRACT };
   let b = "from_at" in body ? body : { ...body, from_at: body.seed && body.final ? C11_FROM : null };
   if (b.seed && b.base_gen === null) {
     let done = 0;
@@ -226,7 +229,7 @@ test("an invalidate during a seed's publish: the replace never runs for it (its 
   let n = -100;   // (contract 11: the schema's batches on a new handle, two, are not counted)
   const raw = globalThis.__acc.db;
   const racy = { prepare: raw.prepare.bind(raw), batch: async (s) => {
-    if (++n === 2) await AS.prLedgerPut(raw, AS.parsePrLedgerPut({ invalidate: true, reason: "hidden" }, new Date()), new Date());
+    if (++n === 2) await AS.prLedgerPut(raw, AS.parsePrLedgerPut({ invalidate: true, reason: "hidden", contract: 12 }, new Date()), new Date());
     return raw.batch(s);
   } };
   await AS.ensurePrLedgerSchema(racy); n = 0;   // (the schema's batch, once per db object, not counted)

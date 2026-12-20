@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { ACCEPT_SCHEMA, ACCEPT_RED_ALERT_PREFIX, acceptRedAlertDrill, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, PR_LEDGER_CONTRACT, PR_LEDGER_FROM_ALTER, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE, ACCEPT_ALERT_TWICE, ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX } from "../lib/acceptshadow.ts";
+import { ACCEPT_SCHEMA, ACCEPT_RED_ALERT_PREFIX, acceptRedAlertDrill, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, PR_LEDGER_CONTRACT, PR_LEDGER_EPOCH_ALTER, PR_LEDGER_FROM_ALTER, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE, ACCEPT_ALERT_TWICE, ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX } from "../lib/acceptshadow.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
 const NOW = new Date("2026-12-19T00:00:00Z");
@@ -63,6 +63,8 @@ async function setup(rows, { stale = false, ledger = true } = {}) {
   }
   for (const q of PR_LEDGER_SCHEMA) db.exec(q);
   if (ledger) db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at, from_at) VALUES (1, 1, NULL, 1, 1, 0, 1, 1, ?, ?, '2000-01-01T00:00:00.000Z')").run(ISO(0), ISO(0));
+  // (a head of contract 12: its rollout mark set, so the Worker's first use does not invalidate it, lib/acceptshadow.ts prLedgerC12Rollout)
+  db.exec("INSERT INTO pr_ledger_c12_mark (k, at) VALUES (1, '2000-01-01T00:00:00.000Z')");
   return { db, dbx: d1(db), store };
 }
 const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill', 'sub_accept_double', 'sub_accept_alert', 'sub_path_reserve', 'pr_ledger_c9_rows', 'pr_ledger_c9_head', 'pr_ledger_c9_stage') ORDER BY name").all()
@@ -96,11 +98,12 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   assert.deepEqual(cols([MIG]), cols(ACCEPT_SCHEMA));
   // (0002 then 0005: every table and index ACCEPT_SCHEMA creates)
   const MIG5 = readFileSync(new URL("../migrations/submissions/0005_sub_accept_fill.sql", import.meta.url), "utf8");
-  // (0017 is a no-op since contract 12: from_at is the Worker's runtime ADD COLUMN, PR_LEDGER_FROM_ALTER, applied here after it)
+  // (0012 and 0017 are no-ops since contract 12: epoch and from_at are the Worker's runtime ADD COLUMNs,
+  // PR_LEDGER_EPOCH_ALTER and PR_LEDGER_FROM_ALTER, applied here after them)
   const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8")
     + readFileSync(new URL("../migrations/submissions/0012_pr_ledger_epoch.sql", import.meta.url), "utf8")
     + readFileSync(new URL("../migrations/submissions/0017_pr_ledger_c11_from.sql", import.meta.url), "utf8")
-    + ";\n" + PR_LEDGER_FROM_ALTER + ";";
+    + ";\n" + PR_LEDGER_EPOCH_ALTER + ";\n" + PR_LEDGER_FROM_ALTER + ";";
   const objs = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE name LIKE 'sub_accept%' ORDER BY name").all().map((x) => ({ ...x })); };
   const MIG14 = readFileSync(new URL("../migrations/submissions/0013_sub_accept_alert.sql", import.meta.url), "utf8");
   assert.deepEqual(objs([MIG, MIG5, MIG11, MIG14]), objs(ACCEPT_SCHEMA));
@@ -109,7 +112,7 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   // (contract 9: 0011 creates the ledger's three tables and sub_accept_double; 0006's and 0009's are no longer used)
   const lcols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return ["pr_ledger_c9_rows", "pr_ledger_c9_head", "pr_ledger_c9_stage", "sub_accept_double"].map((n) => db.prepare(`PRAGMA table_info(${n})`).all().map((x) => ({ ...x }))); };
   assert.deepEqual(lcols([MIG11]), lcols([...PR_LEDGER_SCHEMA, ...ACCEPT_SCHEMA]));
-  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 15, 6, 4], "0012 adds the head's epoch, the Worker's runtime ADD COLUMN its from_at (contract 11; 0017 a no-op, contract 12)");
+  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 15, 6, 4], "the Worker's runtime ADD COLUMNs add the head's epoch and from_at (0012 and 0017 no-ops, contract 12)");
   assert.equal(lcols([MIG11])[1].find((c) => c.name === "next_part").notnull, 0, "next_part NULL: no generation open");
 });
 
@@ -515,8 +518,11 @@ test("P2 (r2 review): acceptSummary reads a window (7 days by default), never al
 // (contract 11: a chunk without from_at is sent as an r12 sender does: from_at null, but the coverage start C11_FROM on a
 // seed's final chunk; and a seed's base_gen null (contract 10's) as the doneGen a probe answers just before)
 const C11_FROM = "2000-01-01T00:00:00.000Z";
+// (contract 12: a chunk or an invalidate without "contract" is sent as the r14 sender does, with contract 12)
 const withEpoch = async (t, p, now) => {
+  if ("invalidate" in p && !("contract" in p)) return { ...p, contract: PR_LEDGER_CONTRACT };
   if (!("gen" in p)) return p;
+  if (!("contract" in p)) p = { ...p, contract: PR_LEDGER_CONTRACT };
   if (!("from_at" in p)) p = { ...p, from_at: p.seed && p.final ? C11_FROM : null };
   if ("epoch" in p && !(p.seed && p.base_gen === null)) return p;
   const a = await prLedgerPut(t.dbx, parsePrLedgerPut({ probe: true }, now), now);
@@ -533,7 +539,7 @@ const ch = (gen, part, parts, seed, through, rows = [], base = null) => ({ gen, 
 const HAS_EPOCH = PR_LEDGER_SCHEMA[0].includes("epoch");
 // (che: the full contract 11 chunk, for parse and raw puts: epoch 0, a seed's base_gen 0 (an empty site's doneGen) and its
 // final chunk's from_at C11_FROM)
-const che = (...a) => { const c = ch(...a); return { ...c, ...(c.seed ? { base_gen: 0 } : {}), from_at: c.seed && c.final ? C11_FROM : null, ...(HAS_EPOCH ? { epoch: 0 } : {}) }; };
+const che = (...a) => { const c = ch(...a); return { ...c, ...(c.seed ? { base_gen: 0 } : {}), from_at: c.seed && c.final ? C11_FROM : null, ...(HAS_EPOCH ? { epoch: 0 } : {}), contract: PR_LEDGER_CONTRACT }; };
 const C9 = HAS_EPOCH ? { contract: PR_LEDGER_CONTRACT, epoch: 0 } : { contract: PR_LEDGER_CONTRACT };   // (12: r14)
 const E = (n) => HAS_EPOCH ? { epoch: n } : {};
 const st = (t) => ({ ...t.db.prepare("SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at FROM pr_ledger_c9_head").get() });
@@ -665,7 +671,7 @@ test("contract 9 put: 400 shapes: unknown or missing fields, the probe or invali
   assert.ok(parsePrLedgerPut(che(2, 0, 1, false, ISO(0), [], 0), NOW), "a delta on doneGen 0 (shape only)");
   assert.deepEqual(parsePrLedgerPut(che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, merged: true, blob: null }]), NOW).rows,
     [{ path: "proofs/a.lean", filingAt: ISO(0), pr: 1, merged: true, blob: null }], "merged with blob null: the merge deleted the path");
-  assert.deepEqual(parsePrLedgerPut({ invalidate: true, reason: "catch-up-unproven", action: "pr_ledger_put", oidc: "t" }, NOW).invalidate, "catch-up-unproven");
+  assert.deepEqual(parsePrLedgerPut({ invalidate: true, reason: "catch-up-unproven", contract: 12, action: "pr_ledger_put", oidc: "t" }, NOW).invalidate, "catch-up-unproven");
 });
 
 test("P1-c (r2 review, reproduced first): a refresh's rows are staged until its final chunk; a new gen over an incomplete one must be a seed", async () => {
@@ -1291,15 +1297,19 @@ const hzRow = (db, seq) => ({ ...db.prepare("SELECT hz_key_id, hz_seq, would_cre
 const hzFile = (seq) => file(seq, "proofs/r.lean", { sha256: sha(40), gitBlob: blob(40) });
 const hzReceipt = (k, f, o = {}) => receiptFor(k, f, { seq: HZSEQ, client_batch_id: `${CLAIM}-r1-p1`, ...o });
 
-test("receipt id: migration 0015 and the code agree; an existing sub_accept (0002, rows) gets the columns and the unique index", async () => {
+test("receipt id: migration 0015 is a no-op (r14 item 17: no duplicate column, in either order); an existing sub_accept (0002, rows) gets the columns and the unique index from the code", async () => {
   const MIG15 = readFileSync(new URL("../migrations/submissions/0015_sub_accept_hz_receipt.sql", import.meta.url), "utf8");
   const shape = (sqls) => {
     const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q);
     return [db.prepare("PRAGMA table_info(sub_accept)").all().map((x) => ({ ...x })),
       db.prepare("SELECT name, sql FROM sqlite_master WHERE name = 'sub_accept_hz_receipt'").all().map((x) => ({ ...x }))];
   };
-  assert.deepEqual(shape([MIG, MIG15]), shape([...ACCEPT_SCHEMA, ...ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX]));
-  assert.equal(shape([MIG, MIG15])[1].length, 1, "the unique index");
+  assert.doesNotMatch(MIG15.replace(/^--.*$/gm, ""), /ALTER|UPDATE|DELETE|INSERT|CREATE|DROP/i, "0015 changes nothing");
+  assert.deepEqual(shape([MIG, MIG15]), shape([MIG]), "0015 first: nothing");
+  const full = shape([...ACCEPT_SCHEMA, ...ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX]);
+  assert.deepEqual(shape([MIG, MIG15, ...ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX]), full, "0002 + 0015 + the code's ALTERs and index = the code's table");
+  assert.deepEqual(shape([MIG, ...ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX, MIG15, MIG15]), full, "the code first, then 0015 twice: no duplicate column");
+  assert.equal(full[1].length, 1, "the unique index");
   // prod: sub_accept made by 0002 (older code), with rows; the action adds the columns once, keeps every row
   const t = await setup([[40, "proofs/r.lean", "claimed", CLAIM, sha(40), blob(40)]]);
   t.db.exec(MIG);

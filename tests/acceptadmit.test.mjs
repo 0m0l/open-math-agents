@@ -83,6 +83,8 @@ async function setup(rows = [[70, "proofs/a.lean"], [71, "proofs/b.lean"], [72, 
   }
   for (const q of PR_LEDGER_SCHEMA) db.exec(q);
   db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at, from_at) VALUES (1, 1, NULL, 1, 1, 0, 1, 1, ?, ?, '2000-01-01T00:00:00.000Z')").run(ISO(0), ISO(0));
+  // (a head of contract 12: its rollout mark set, so the Worker's first use does not invalidate it, lib/acceptshadow.ts prLedgerC12Rollout)
+  db.exec("INSERT INTO pr_ledger_c12_mark (k, at) VALUES (1, '2000-01-01T00:00:00.000Z')");
   // (shadow-accept r3: the credit at acceptance is armed only once sub_meta 'accept_credit_on' is ACCEPT_CREDIT_ARM_MS old)
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('accept_credit_on', ?)").run(ISO(-86_400_000));
   return { db, dbx };

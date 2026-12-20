@@ -2,8 +2,9 @@
 
 > **Site status (contract 12).** This file is r10's contract 10, kept because `tests/test_pr_ledger.py` runs it against
 > this repository's r10 sender (`tools/pr_ledger.py`, `CONTRACT = 10`). The site's receiver no longer implements it: it
-> answers `contract: 12` (pr-ingest r14: contract 11's wire, pr-ingest r12/r13), so this sender stops at its first
-> probe (`refused`) and its chunks are 400 besides. The receiver's current contract: `lib/acceptshadow.ts`
+> answers `contract: 12` (pr-ingest r14, julianibarz/open-math-agents `pr-ingest-r14` `2a13517`: every chunk and
+> invalidate must carry `"contract": 12`), so this sender stops at its first probe (`refused`) and its chunks and
+> invalidates are 400 besides. The receiver's current contract: `lib/acceptshadow.ts`
 > (`PR_LEDGER_CONTRACT`), `docs/accept-at-hz1.md` ("contract 12") and `tests/acceptledger12.test.mjs`.
 
 The sender is `tools/pr_ledger.py` (workflow `.github/workflows/pr-ingest.yml`). The site's receiver is the queue

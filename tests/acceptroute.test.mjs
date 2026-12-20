@@ -150,13 +150,14 @@ test("pr_ledger_put (Julian's contract 9, pr-ingest r9; contract 11's shape, r12
   let SB = 0;
   const ch = (gen, part, parts, seed, base_gen = null, through_at = ISO(-60_000)) => ({ action: "pr_ledger_put", oidc: "good", gen, part, parts, seed,
     base_gen: seed && base_gen === null ? SB : base_gen, final: part === parts - 1, through_at: part === parts - 1 ? through_at : null,
-    from_at: seed && part === parts - 1 ? ISO(-3 * 3600_000) : null, rows, epoch: EP });
+    from_at: seed && part === parts - 1 ? ISO(-3 * 3600_000) : null, rows, epoch: EP, contract: 12 });
   for (const oidc of [undefined, "bad"]) assert.deepEqual(await post({ ...ch(1, 0, 1, true), oidc }), [401, { error: "unauthorized" }]);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name LIKE 'pr_ledger_%'").get().n, 0, "nothing written");
   const probe = { action: "pr_ledger_put", oidc: "good", probe: true };
   // (a29ee11 answered Julian's first probe 400: the probe as the r9 sender sends it, envelope and all)
   assert.deepEqual(await post(probe), [200, { ok: true, contract: 12, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: null, epoch: 0 }]);
-  assert.deepEqual(await post({ action: "pr_ledger_put", oidc: "good", invalidate: true, reason: "catch-up-unproven" }),
+  assert.equal((await post({ action: "pr_ledger_put", oidc: "good", invalidate: true, reason: "catch-up-unproven" }))[0], 400, "an invalidate without contract (r12/r13's)");
+  assert.deepEqual(await post({ action: "pr_ledger_put", oidc: "good", invalidate: true, reason: "catch-up-unproven", contract: 12 }),
     [200, { ok: true, contract: 12, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: null, epoch: 1 }]);
   assert.deepEqual(await post(ch(5, 0, 1, true)), [409, { error: "stale_epoch" }], "a seed prepared before the invalidate");
   EP = 1;
@@ -171,6 +172,8 @@ test("pr_ledger_put (Julian's contract 9, pr-ingest r9; contract 11's shape, r12
   assert.equal((await post({ ...ch(5, 0, 1, true), extra: 1 }))[0], 400, "an unknown field");
   assert.equal((await post({ ...ch(5, 0, 1, true), base_gen: null }))[0], 400, "base_gen null on a seed (contract 10's)");
   assert.equal((await post((({ from_at, ...x }) => x)(ch(5, 0, 1, true))))[0], 400, "a chunk without from_at (contract 10's)");
+  assert.equal((await post((({ contract, ...x }) => x)(ch(5, 0, 1, true))))[0], 400, "a chunk without contract (contract 11's)");
+  assert.equal((await post({ ...ch(5, 0, 1, true), contract: 11 }))[0], 400, "a chunk with contract 11");
   assert.deepEqual(await post(ch(5, 0, 1, true, 4)), [409, { error: "base_gen" }], "a seed on another base than doneGen (contract 11)");
   assert.deepEqual(await post(ch(5, 0, 2, true)), [200, { ok: true, contract: 12, applied: 1, throughAt: null, seeded: false, gen: 5, doneGen: 0, mainSha: null, epoch: 1 }]);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_rows").get().n, 0, "staged until the final chunk");
@@ -209,7 +212,7 @@ test("C3: the PR ingester's pr-ingest.yml@main token is taken for pr_ledger_put 
   const { POST } = await import("../app/api/queue/route.ts");
   const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
   globalThis.__acc = acc(dbx);
-  const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12, merged: false, blob: null }], gen: 1, part: 0, parts: 1, seed: true, base_gen: 0, final: true, from_at: ISO(-3 * 3600_000), epoch: 0 };
+  const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12, merged: false, blob: null }], gen: 1, part: 0, parts: 1, seed: true, base_gen: 0, final: true, from_at: ISO(-3 * 3600_000), epoch: 0, contract: 12 };
   globalThis.__allowed = [];
   assert.deepEqual(await post({ ...put, oidc: "ingest" }), [200, { ok: true, contract: 12, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 1, doneGen: 1, mainSha: null, epoch: 0 }]);
   assert.deepEqual(globalThis.__allowed, [["batch-pr.yml", "pr-ingest.yml"]], "pr_ledger_put names both");

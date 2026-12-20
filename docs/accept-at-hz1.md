@@ -67,29 +67,37 @@ Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
 
 ## PR ledger bridge: contract 12 (pr-ingest r14, receiver first)
 
-The receiver answers `contract: 12` (`PR_LEDGER_CONTRACT`, lib/acceptshadow.ts); the wire and the semantics are
-contract 11's below, unchanged (tests/acceptledger12.test.mjs runs contract 11's 41 vectors as contract 12: their
-requests as they are, the `contract` their answers name read as 12). The bump fences every older sender: each checks
-the contract of every answer, its probe's first, and puts nothing unless it is its own, so an r12/r13 sender (11) and
-an r10/r11 sender (10) stop at their probe; a contract-10 chunk is also a 400 (no `from_at`, a seed's `base_gen` null).
-A contract-11 chunk has contract 12's very shape, so its fence is that answer alone. Two fixes from the Codex + Neon
-review of the contract-11 receiver:
-- an invalidate and a main reset (lib/submitstore.ts `ledgerMainReset`: a full load of the index of main, or
-  `main_invalidate`) also set `from_at` NULL (Neon P2), so a seed an older Worker completes after them (it never sets
-  `from_at`) is never read with a stale coverage start, and a rollback then a re-upgrade invalidates it again;
-- migration `0017_pr_ledger_c11_from.sql` is a no-op (D1 has no `ADD COLUMN IF NOT EXISTS`: it failed with "duplicate
-  column name: from_at" after the Worker's runtime upgrade). The column, with the rollout's invalidation in the same
-  batch, is added only by the code (lib/acceptshadow.ts `ensurePrLedgerSchema`, lib/submitstore.ts `ensureLedgerHead`,
-  "duplicate column" ignored); a fresh database gets it from the head's DDL. Either order of the migration and the
-  Worker is safe.
+Contract 12 (`docs/pr-ledger-put.md` on Julian's `pr-ingest-r14`, `2a13517`; section 10 items 13-18 the receiver
+checklist, section 11 its 66 vectors, copied verbatim into `tests/pr_ledger_c12_vectors.jsonl` and run through the
+route by `tests/acceptledger12.test.mjs`) is contract 11 plus:
+- **item 13** every answer says `contract: 12` (`PR_LEDGER_CONTRACT`, lib/acceptshadow.ts);
+- **item 14** every chunk and every invalidate must carry `"contract": 12`: the key is required and must be the
+  integer 12, spelled `12` in the request's text (missing, `11`, `"12"`, `12.0`, `true`: 400, nothing written). An
+  r12/r13 sender (contract 11) never sends it, so none of its requests lands even if it skipped its probe; an r10/r11
+  sender is refused besides (no `from_at`). Probes keep their shape (`{"probe": true}`, any other key a 400);
+- **item 15** an invalidate and a main reset (lib/submitstore.ts `ledgerMainReset`: a full load of the index of main,
+  or `main_invalidate`) also set `from_at` NULL, so a seed an older Worker completes after them is never read with a
+  stale coverage start, and a rollback then a re-upgrade invalidates it again;
+- **item 16** a seeded head with `from_at` NULL reads UNKNOWN (`ledgerKnown`); it answers `seeded` as it is and takes a
+  delta, which never sets `from_at` (vectors 54-55; c11 answered it unseeded and refused the delta);
+- **item 17** no column add fails on an existing column: migrations `0012` (epoch), `0015` (hz receipt ids) and `0017`
+  (from_at) are no-ops; the columns are added only by the code, which checks first and ignores "duplicate column"
+  (lib/acceptshadow.ts `ensurePrLedgerSchema` and `ensureAcceptSchema`, lib/submitstore.ts `ensureLedgerHead`); a
+  fresh database gets them from the DDL. Either order of a migration and the Worker is safe;
+- **item 18** vectors 1-66 pass against the route;
+- **rollout step 2** ("its migration invalidates"): the contract-12 Worker's first use of a database invalidates the
+  contract-11 coverage once (`prLedgerC12Rollout`: epoch + 1, `seeded = 0`, no generation open, `from_at` NULL, the
+  staged rows dropped, reason `contract-12`; marked in `pr_ledger_c12_mark` in the same batch, never repeated; a head
+  already unseeded with no generation open and no `from_at`, as a stopped ledger leaves it, keeps its epoch).
 
-Rollout: (1) deploy the contract-12 Worker (from here on the r12/r13 sender stops at its probe: `refused`); (2) switch
-on the r14 sender. 0017 needs no applying (harmless if applied, in any order, any number of times).
+Rollout (r14, in this order): (1) `.github/pr-ingest` to `off` and a green off-mode run; (2) deploy the contract-12
+Worker and confirm probes answer `contract: 12` for 10 min; (3) apply 040 revision 8 and re-run its grants; (4) land
+r14 and dispatch. 0012, 0015 and 0017 need no applying (harmless in any order, any number of times).
 
 ## PR ledger bridge: contract 11 (pr-ingest r12, receiver first)
 
 Contract 11 (`docs/pr-ledger-put.md` section 10 on Julian's `pr-ingest-r12`, `ccc130d`) changes the receiver in four
-places (lib/acceptshadow.ts; tests/acceptledger12.test.mjs, formerly acceptledger11, runs section 11's vectors and each change):
+places (lib/acceptshadow.ts; tests/acceptledger12.test.mjs, formerly acceptledger11, runs each change; its vectors are now contract 12's):
 - every answer says `contract: 11` (`PR_LEDGER_CONTRACT`). An r10/r11 sender checks for 10 in every answer, its probe's
   first, so it stops there; its chunks are refused besides (400: no `from_at`, and a seed's `base_gen` null);
 - `from_at` is a required key on every chunk: an ISO time on a seed's final chunk (the coverage start, not after
