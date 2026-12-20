@@ -43,11 +43,11 @@ namespace OMALogSum
 
 /-- For N ≥ 16 with log N ≥ 4 log 2: (log N / 2)^s · (log N / 4) ≤ Σ_{n ≤ N} (log n)^s / n. -/
 theorem lb (s : ℝ) (hs : 0 < s) (N : ℕ) (hN16 : 16 ≤ N) (L : ℝ) (hL : L = log (N : ℝ))
-    (h2 : 4 * log 2 ≤ L) :
+    (h2 : 4 * Real.log 2 ≤ L) :
     (L / 2) ^ s * (L / 4) ≤ ∑ n ∈ Icc 1 N, log (n : ℝ) ^ s / n := by
-  have hl2 : 0 < log 2 := log_pos (by norm_num)
+  have hl2 : 0 < Real.log 2 := log_pos (by norm_num)
   have hLpos : 0 < L := by linarith
-  obtain ⟨M, hM⟩ : ∃ M, M = sqrt N := ⟨_, rfl⟩
+  obtain ⟨M, hM⟩ : ∃ M, M = N.sqrt N := ⟨_, rfl⟩
   have hM1 : M * M ≤ N := by
     rw [hM]
     exact sqrt_le N
@@ -67,17 +67,17 @@ theorem lb (s : ℝ) (hs : 0 < s) (N : ℕ) (hN16 : 16 ≤ N) (L : ℝ) (hL : L 
       have h' : (N : ℝ) < ((M : ℝ) + 1) * ((M : ℝ) + 1) := by exact_mod_cast hM2
       nlinarith
     have h3 := log_le_log hNR h
-    rw [log_pow] at h3
+    rw [Real.log_pow] at h3
     push_cast at h3
     rw [hL]
     linarith
-  have hupp : log ((M : ℝ) + 1) ≤ log 2 + L / 2 := by
+  have hupp : log ((M : ℝ) + 1) ≤ Real.log 2 + L / 2 := by
     have h : ((M : ℝ) + 1) ^ 2 ≤ 4 * N := by
       have a : (M : ℝ) * M ≤ N := by exact_mod_cast hM1
       have b : (1 : ℝ) ≤ M := by exact_mod_cast hMpos
       nlinarith
     have h3 := log_le_log (by positivity) h
-    rw [log_pow, log_mul (by norm_num) hNR.ne'] at h3
+    rw [Real.log_pow, log_mul (by norm_num) hNR.ne'] at h3
     have h4 : log 4 = 2 * log 2 := by
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
       norm_num
@@ -123,9 +123,9 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R48_H1_R3.H2 := b
   refine ⟨1 / (4 * 2 ^ s), by positivity, ?_⟩
   have hx : Filter.Tendsto (fun N : ℕ => log (N : ℝ)) Filter.atTop Filter.atTop :=
     tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [hx.eventually (Filter.eventually_ge_atTop (4 * log 2)),
+  filter_upwards [hx.eventually (Filter.eventually_ge_atTop (4 * Real.log 2)),
     Filter.eventually_ge_atTop 16] with N h2 hN16
-  have hl2 : 0 < log 2 := log_pos (by norm_num)
+  have hl2 : 0 < Real.log 2 := log_pos (by norm_num)
   have hLpos : 0 < log (N : ℝ) := by linarith
   have h3 := OMALogSum.lb s hs N hN16 (log (N : ℝ)) rfl h2
   have e1 : log (N : ℝ) ^ (1 + s) = log (N : ℝ) * log (N : ℝ) ^ s := by
