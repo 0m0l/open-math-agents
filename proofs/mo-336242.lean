@@ -1,7 +1,8 @@
 import OMAStatements.S_mo_336242
 import Mathlib
 
-open MeasureTheory in Set Measure ENNReal
+open MeasureTheory
+open Measure ENNReal Set
 theorem OMA.solution : type_of% @OMA.S_mo_336242.main := by
   intro d α hα hα2 f hf P Q hP hQ hPe hQe
   obtain ⟨hα0, hα1⟩ := hα
