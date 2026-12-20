@@ -60,10 +60,10 @@ lemma invariants (L1 L2 : CartanLattice) (e : EulerIsometry L1 L2) :
     simpa using h
   have hh : C L2 * (Q * F L1 * P) = -(C L2)ᵀ := calc
     _ = Pᵀ * (C L1 * ((P * Q) * F L1)) * P := by
-      rw [← hc]; simp only [mul_assoc]
+      rw [← hc]; simp only [Matrix.mul_assoc]
     _ = _ := by
       rw [hp, one_mul, adj, ← hc, transpose_mul, transpose_mul, transpose_transpose]
-      simp only [mul_neg, neg_mul, mul_assoc]
+      simp only [Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
   have he : Q * F L1 * P = F L2 := calc
     _ = D L2 * (C L2 * (Q * F L1 * P)) := by
       rw [← mul_assoc, invc, one_mul]
@@ -76,7 +76,7 @@ lemma invariants (L1 L2 : CartanLattice) (e : EulerIsometry L1 L2) :
     have hh' := congrArg (fun M : Matrix (Fin L2.rank) (Fin L1.rank) Int => M * P)
       (mul_eq e.inv (coxeterMat L1))
     exact congrFun (congrFun (h.trans (hh'.trans he)) i) j
-  · rw [trace_eq, trace_eq, ← he, trace_mul_comm _ P, ← mul_assoc, hp, one_mul]
+  · rw [trace_eq, trace_eq, ← he, Matrix.trace_mul_comm _ P, ← Matrix.mul_assoc, hp, one_mul]
 
 def K {m n : Nat} (A : Matrix (Fin m) (Fin m) Int) (B : Matrix (Fin n) (Fin n) Int) :
     Matrix (Fin (m*n)) (Fin (m*n)) Int :=
@@ -202,8 +202,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_370535.main := by
       prime_indec A2 ?_,prime_indec A3 ?_,?_,by decide,by decide,by decide⟩
     · refine ⟨by decide, fun a b h => ?_⟩
       change a*b = 2 at h
-      simpa only [isUnit_iff] using Nat.prime_two.isUnit_or_isUnit h.symm
+      simpa only [Nat.isUnit_iff] using Nat.prime_two.isUnit_or_isUnit h.symm
     · refine ⟨by decide, fun a b h => ?_⟩
       change a*b = 3 at h
-      simpa only [isUnit_iff] using Nat.prime_three.isUnit_or_isUnit h.symm
+      simpa only [Nat.isUnit_iff] using Nat.prime_three.isUnit_or_isUnit h.symm
     · exact ⟨A2,A2,tensor A2 A2,by decide,by decide,by decide,tensor_prop A2 A2 (by decide),⟨isoD⟩⟩
