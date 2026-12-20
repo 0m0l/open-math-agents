@@ -34,7 +34,7 @@ theorem aboveSum_cons {n : ℕ} (r : Fin 2 → Fin 3) (y : Fin n → Fin 2 → F
   constructor
   · simp [aboveSum]
   · intro i
-    simp only [aboveSum, Finset.sum_filter, Fin.sum_univ_succ]
+    simp only [aboveSum, sum_filter, Fin.sum_univ_succ]
     simp
 
 theorem goodS_cons {n : ℕ} (s r : St) (y : Fin n → Fin 2 → Fin 3) :
@@ -49,9 +49,9 @@ theorem goodS_cons {n : ℕ} (s r : St) (y : Fin n → Fin 2 → Fin 3) :
     intro j; simp [leftSum]
   simp only [l1, l0, (hA 0).1, (hA 1).1, (hA 0).2, (hA 1).2]
   have e0 : ∑ j' ∈ Finset.univ.filter (· < (0 : Fin 2)), (r j' : ℕ) = 0 := by
-    simp [Finset.sum_filter, Fin.sum_univ_two]
+    simp [sum_filter, Fin.sum_univ_two]
   have e1 : ∑ j' ∈ Finset.univ.filter (· < (1 : Fin 2)), (r j' : ℕ) = (r 0 : ℕ) := by
-    simp [Finset.sum_filter, Fin.sum_univ_two]
+    simp [sum_filter, Fin.sum_univ_two]
   have h0 : ∀ A : ℕ, (1 + ((s 0 : ℕ) + (r 0 : ℕ)) % 3 + A) % 3 = (1 + (s 0 : ℕ) + ((r 0 : ℕ) + A)) % 3 := by
     intro A; omega
   have h1 : ∀ A : ℕ, (1 + ((s 1 : ℕ) + (r 1 : ℕ)) % 3 + A) % 3 = (1 + (s 1 : ℕ) + ((r 1 : ℕ) + A)) % 3 := by
@@ -60,15 +60,15 @@ theorem goodS_cons {n : ℕ} (s r : St) (y : Fin n → Fin 2 → Fin 3) :
   tauto
 
 theorem cardS (n : ℕ) : ∀ s : St,
-    ((Finset.univ : Finset (Fin n → Fin 2 → Fin 3)).filter (goodS s)).card = V n s := by
+    ((univ : Finset (Fin n → Fin 2 → Fin 3)).filter (goodS s)).card = V n s := by
   induction n with
   | zero =>
     intro s
     simp only [V]
-    rw [Finset.card_eq_one]
+    rw [card_eq_one]
     refine ⟨fun i => i.elim0, ?_⟩
     ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
     constructor
     · intro _; funext i; exact i.elim0
     · intro _ i; exact i.elim0
@@ -88,7 +88,7 @@ theorem cardS (n : ℕ) : ∀ s : St,
     rw [Fintype.card_congr e2, Fintype.card_sigma]
     simp only [V]
     rw [← (Equiv.subRight s).sum_comp]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro r _
     have hr : s + (Equiv.subRight s) r = r := by
       simp [Equiv.subRight]
@@ -115,7 +115,7 @@ theorem a_eq (n : ℕ) : a n = V n 0 := by
 
 def cc : ℕ → ℤ := fun j => [(1 : ℤ), -4, 6, -4, 1].getD j 0
 
-theorem rec_gen (n : ℕ) : ∀ s : St, ∑ j ∈ Finset.range 5, cc j * (V (n + 1 + j) s : ℤ) = 0 := by
+theorem rec_gen (n : ℕ) : ∀ s : St, ∑ j ∈ range 5, cc j * (V (n + 1 + j) s : ℤ) = 0 := by
   induction n with
   | zero =>
     intro s
@@ -127,28 +127,28 @@ theorem rec_gen (n : ℕ) : ∀ s : St, ∑ j ∈ Finset.range 5, cc j * (V (n +
       intro j
       rw [show n + 1 + 1 + j = (n + 1 + j) + 1 by omega]
       simp [V]
-    simp only [this, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_eq_zero
+    simp only [this, mul_sum]
+    rw [sum_comm]
+    apply sum_eq_zero
     intro t _
     by_cases h : R s t
     · have := ih t
       simp only [h, if_true]
-      simpa [← Finset.mul_sum] using this
+      simpa [← mul_sum] using this
     · simp [h]
 
 theorem hrec (n : ℕ) : (a (n + 5) : ℤ) = 4 * a (n + 4) - 6 * a (n + 3) + 4 * a (n + 2) - a (n + 1) := by
   have h := rec_gen n 0
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero] at h
-  simp only [cc, List.getD_cons_zero, List.getD_cons_succ] at h
+  simp only [sum_range_succ, sum_range_zero] at h
+  simp only [cc, getD_cons_zero, getD_cons_succ] at h
   simp only [a_eq]
-  simp only [Nat.add_assoc, Nat.reduceAdd] at h
+  simp only [add_assoc, reduceAdd] at h
   push_cast at h
   linarith
 
 end OMA.S_oeis_a238806
 
-open PowerSeries in
+open PowerSeries in Nat Finset List
 theorem OMA.solution : type_of% @OMA.S_oeis_a238806.main := by
   open OMA.S_oeis_a238806 in
   have a1 : a 1 = 3 := by rw [a_eq]; decide +kernel
@@ -162,13 +162,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a238806.main := by
   · have hp : ((1 : PowerSeries ℚ) - X) ^ 4 = 1 - 4 * X + 6 * X ^ 2 - 4 * X ^ 3 + X ^ 4 := by ring
     rw [hp]
     ext n
-    have n3 : (3 : PowerSeries ℚ) = PowerSeries.C 3 := (map_ofNat (PowerSeries.C) 3).symm
-    have n4 : (4 : PowerSeries ℚ) = PowerSeries.C 4 := (map_ofNat (PowerSeries.C) 4).symm
-    have n6 : (6 : PowerSeries ℚ) = PowerSeries.C 6 := (map_ofNat (PowerSeries.C) 6).symm
-    have n8 : (8 : PowerSeries ℚ) = PowerSeries.C 8 := (map_ofNat (PowerSeries.C) 8).symm
+    have n3 : (3 : PowerSeries ℚ) = C 3 := (map_ofNat (C) 3).symm
+    have n4 : (4 : PowerSeries ℚ) = C 4 := (map_ofNat (C) 4).symm
+    have n6 : (6 : PowerSeries ℚ) = C 6 := (map_ofNat (C) 6).symm
+    have n8 : (8 : PowerSeries ℚ) = C 8 := (map_ofNat (C) 8).symm
     rw [n3, n4, n6]
-    have hf : ∀ f : PowerSeries ℚ, f * (1 - PowerSeries.C 4 * X + PowerSeries.C 6 * X ^ 2 - PowerSeries.C 4 * X ^ 3 + X ^ 4) =
-        f - PowerSeries.C 4 * (f * X ^ 1) + PowerSeries.C 6 * (f * X ^ 2) - PowerSeries.C 4 * (f * X ^ 3) + f * X ^ 4 := by
+    have hf : ∀ f : PowerSeries ℚ, f * (1 - C 4 * X + C 6 * X ^ 2 - C 4 * X ^ 3 + X ^ 4) =
+        f - C 4 * (f * X ^ 1) + C 6 * (f * X ^ 2) - C 4 * (f * X ^ 3) + f * X ^ 4 := by
       intro f; ring
     rw [hf]
     have hr : ∀ m : ℕ, ((a (m + 5) : ℚ) - 4 * a (m + 4) + 6 * a (m + 3) - 4 * a (m + 2) + a (m + 1)) = 0 := by
@@ -178,14 +178,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a238806.main := by
         rw [this]
       push_cast at h'
       linarith
-    simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk]
+    simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk]
     rcases n with _ | _ | _ | _ | n
     · simp [a1]
-    · simp [a1, a2, PowerSeries.coeff_X_pow, PowerSeries.coeff_X, PowerSeries.coeff_one]; norm_num
-    · simp [a1, a2, a3, PowerSeries.coeff_X_pow, PowerSeries.coeff_X, PowerSeries.coeff_one]; norm_num
-    · simp [a1, a2, a3, a4, PowerSeries.coeff_X_pow, PowerSeries.coeff_X, PowerSeries.coeff_one]; norm_num
+    · simp [a1, a2, coeff_X_pow, coeff_X, coeff_one]; norm_num
+    · simp [a1, a2, a3, coeff_X_pow, coeff_X, coeff_one]; norm_num
+    · simp [a1, a2, a3, a4, coeff_X_pow, coeff_X, coeff_one]; norm_num
     · have := hr n
-      simp [PowerSeries.coeff_X_pow, PowerSeries.coeff_X]
+      simp [coeff_X_pow, coeff_X]
       exact this
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
