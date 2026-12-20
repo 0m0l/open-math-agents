@@ -79,7 +79,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_389471.main := by
     have h1 : ∏ i : Fin n, (2 * (g i : ℤ) - 2) =
         (2 : ℤ) ^ n * ∏ i : Fin n, ((g i : ℤ) - 1) := by
       have : ∀ i : Fin n, 2 * (g i : ℤ) - 2 = 2 * ((g i : ℤ) - 1) := fun i => by ring
-      simp_rw [this, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin]
+      simp_rw [this, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     rw [h1]
     push_cast
     ring
@@ -88,7 +88,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_389471.main := by
     have h1 : ∏ i : Fin n, (1 - (g i : ℤ)) =
         (-1 : ℤ) ^ n * ∏ i : Fin n, ((g i : ℤ) - 1) := by
       have : ∀ i : Fin n, 1 - (g i : ℤ) = (-1 : ℤ) * ((g i : ℤ) - 1) := fun i => by ring
-      simp_rw [this, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin]
+      simp_rw [this, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     rw [h1, ← mul_assoc, ← mul_pow]
     have h2 : (-(n : ℤ) - 1) * (-1 : ℤ) = ((n + 1 : ℕ) : ℤ) := by push_cast; ring
     rw [h2]
