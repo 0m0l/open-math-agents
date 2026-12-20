@@ -4,39 +4,11 @@ namespace TwoTimescaleExample
 
 open Filter Topology OMA.S_mo_282749
 
-/-- A sufficient condition for convergence of the exact minimization step
-in the first part of the source question. -/
-lemma exact_minimization_of_contraction {n : ℕ} (F : Space n → Space n → ℝ)
-    (m : Space n → Space n) (hmin : ∀ x y, F (m y) y ≤ F x y)
-    {K : NNReal} (hc : ContractingWith K m) (y₀ : Space n) :
-    ∃ θ, grad₁ F θ θ = 0 ∧ Tendsto (fun t : ℕ => m^[t] y₀) atTop (𝓝 θ) := by
-  let θ := hc.fixedPoint m
-  have hfix : m θ = θ := hc.fixedPoint_isFixedPt
-  refine ⟨θ, ?_, hc.tendsto_iterate_fixedPoint y₀⟩
-  ext i
-  apply IsLocalMin.deriv_eq_zero
-  apply Filter.Eventually.of_forall
-  intro t
-  simpa [hfix] using hmin (θ + Pi.single i t) θ
-
 def phi (s : ℝ) : ℝ := s ^ 2 * ((s - 2) ^ 2 + 1)
 
 def cost (x y : Space 1) : ℝ := phi (x 0 + y 0)
 
 lemma phi_nonneg (s : ℝ) : 0 ≤ phi s := by unfold phi; positivity
-
-lemma minimizer (x y : Space 1) : cost x y = 0 ↔ x = -y := by
-  have hp : 0 < (x 0 + y 0 - 2) ^ 2 + 1 := by positivity
-  constructor
-  · intro h
-    unfold cost phi at h
-    have hz := (mul_eq_zero.mp h).resolve_right hp.ne'
-    ext i
-    fin_cases i
-    change x 0 = -(y 0)
-    nlinarith
-  · rintro rfl
-    simp [cost, phi]
 
 lemma nonconvex : ¬ ConvexOn ℝ Set.univ (fun x : Space 1 => cost x 0) := by
   intro h
@@ -75,7 +47,7 @@ lemma lower (α β : ℕ → ℝ) (ha : ∀ t, 0 < α t) (hb : ∀ t, 0 < β t)
 
 end TwoTimescaleExample
 
-open Filter Topology OMA.S_mo_282749 TwoTimescaleExample in
+open Filter Topology OMA.S_mo_282749 TwoTimescaleExample
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_282749.main) := by
   intro h
   let β : ℕ → ℝ := fun t => 1 / ((t : ℝ) + 1)

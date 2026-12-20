@@ -1,13 +1,10 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H1_R3
-import Mathlib
 
--- Step Erdos1052.erdos_1052.R1.H2.R1.H2.R3.H1.R1.H3.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H2.R3.H1.R1.H3.R3
 -- Credit: @AaronAugust2
--- H1 := ∀ p e : ℕ, p.Prime → p ≠ 2 → (Even e ∨ p % 4 = 1) → (1 + p ^ e).factorization 2 = 1
--- Proof: port of merged same-tree twin step Erdos1052.erdos_1052.R3.H2.R3.H2 (shorter proof; original credit: @harrisonsmoove).
--- Math: p is odd, so p^e ≡ 1 mod 4 (either p ≡ 1 mod 4, or e = 2r and p^2 ≡ 1 mod 4); hence
--- 2 ∣ 1 + p^e but ¬ 4 ∣ 1 + p^e, so the 2-adic exponent of 1 + p^e is exactly 1
--- (Nat.Prime.pow_dvd_iff_le_factorization).
+-- Step Erdos1052.erdos_1052.R2.H2.R1.H2.R3.H2.R1.H1.R3.H1: the hypothesis is the same as that of step Erdos1052.erdos_1052.R1.H2.R3.H2.R1.H1; its proof, adapted.
+
+-- Shorter proof (the first solve keeps its credit). Credit: @harrisonsmoove
+-- p is odd, so p^e = 1 mod 4 (p = 1 mod 4, or e = 2 r and p^2 = 1 mod 4); hence 2 divides 1 + p^e but 4 does not, so its 2-adic exponent is 1 (Nat.Prime.pow_dvd_iff_le_factorization).
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H1_R3.H1 := by
   intro p e hp h2 h
@@ -18,8 +15,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H1_R3.H1 
       rcases (by omega : p % 4 = 1 ∨ p % 4 = 3) with h | h <;> simp [h]
     · rw [Nat.pow_mod, h1]; simp
   have z : 1 + p ^ e ≠ 0 := by omega
-  have e1 := Nat.prime_two.pow_dvd_iff_le_factorization (k := 1) z
-  have e2 := Nat.prime_two.pow_dvd_iff_le_factorization (k := 2) z
-  simp only [pow_one] at e1
-  norm_num at e2
+  have step (k : ℕ) := Nat.prime_two.pow_dvd_iff_le_factorization (k := k) z
+  have one := step 1
+  have two := step 2
+  norm_num at one two
   omega

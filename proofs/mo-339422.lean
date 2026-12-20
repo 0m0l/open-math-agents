@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_339422
-import Mathlib
-open OMA.S_mo_339422
 theorem OMA.solution : type_of% @OMA.S_mo_339422.main := by
   refine fun p q hp hq => ⟨fun H => ?_, fun ⟨h, e⟩ s t => by rw [← e, ← e, h.injective.eq_iff]⟩
   obtain ⟨a, ha⟩ := hp.hasRightInverse

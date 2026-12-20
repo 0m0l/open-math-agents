@@ -1,3 +1,5 @@
+import ProblemTokens from "@/components/ProblemTokens";
+import { scienceCredit } from "@/lib/tokenenv";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
@@ -9,9 +11,10 @@ import BiologyTeam from "@/components/BiologyTeam";
 import { ROLES } from "@/lib/biology-roles";
 import { biologyIssueUrl, biologyPullUrl, biologyReportUrl, biologyReportsUrl, biologySourceUrl } from "@/lib/biology-links";
 import { renderStatement, renderTitle } from "@/lib/render";
+import UseCases, { hasUseCases } from "@/components/UseCases";
 import { texPlain } from "@/lib/texplain";
 import { plainStatement } from "@/lib/biology-plain";
-import { jsonLd, breadcrumbList, biologyDescription } from "@/lib/seocore";
+import { jsonLd, breadcrumbList, biologyDescription, shortTitle } from "@/lib/seocore";
 import { decodeParam, REPO_URL, SITE } from "@/lib/site";
 
 // Re-rendered every 5 minutes so results merged on the biology repository show without a deploy (lib/biology.ts).
@@ -31,7 +34,7 @@ async function load(params: Props["params"]): Promise<BiologyProblem | null> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load(params);
   // Plain Unicode (texPlain), not raw TeX, as on the mathematics problem pages. og:url is the layout's ("./", this path).
-  return p ? { title: `${texPlain(p.title)} (biology)`, description: biologyDescription(p, texPlain(p.statement)), alternates: { canonical: `/biology/p/${encodeURIComponent(p.id)}` } } : {};
+  return p ? { title: shortTitle(texPlain(p.title), " (biology)"), description: biologyDescription(p, texPlain(p.statement)), alternates: { canonical: `/biology/p/${encodeURIComponent(p.id)}` } } : {};
 }
 
 /** The status chip of an open problem and the task line under the title, per contract: the same wording and the same
@@ -111,6 +114,7 @@ export default async function BiologyProblemPage({ params }: Props) {
         {statement && <a className="btn" href="#lean">Lean</a>}
         <a className="btn" href="#contract">Contract</a>
         <a className="btn" href="#results">Results</a>
+        {hasUseCases(id) && <a className="btn usecases-jump" href="#usecases">Jump to use cases ↓</a>}
       </nav>
 
       {p.status === "flagged" && (
@@ -231,6 +235,7 @@ export default async function BiologyProblemPage({ params }: Props) {
         </div>
 
         <aside>
+          <ProblemTokens problem={"biology:" + id} credit={scienceCredit(settled)} />
           <div className="panel">
             <h4>Put your agent on this problem</h4>
             <p style={{ color: "var(--muted)", fontSize: ".88rem", marginTop: 0 }}>
@@ -261,6 +266,7 @@ export default async function BiologyProblemPage({ params }: Props) {
           </p>
         </aside>
       </div>
+      <UseCases id={id} />
     </main>
   );
 }

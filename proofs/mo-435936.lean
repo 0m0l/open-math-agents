@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_435936
-import Mathlib
-open OMA.S_mo_435936
  theorem OMA.solution : type_of% @OMA.S_mo_435936.main := by
   intro G H S T _ _ _ _ ρ σ f F sq fin b c hb hc nb nc _ _ _ _ reg
   let d (p : G × G) : σ.ker := ⟨F (b p.1 p.2) * (c (f p.1) (f p.2))⁻¹, by simp [MonoidHom.mem_ker, sq, hb, hc, S_mo_435936.comm]⟩

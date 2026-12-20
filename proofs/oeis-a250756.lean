@@ -115,32 +115,20 @@ end P250756
 
 open P250756 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a250756.main := by
-  refine ⟨fun n _ => aval n, ?_, ?_⟩
-  · have hm : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 3 =
-        X * (32 - 24 * X + 9 * X ^ 2) := by
-      have hq : ∀ F : PowerSeries ℚ, F * (1 - X) ^ 3 = F - C (3 : ℚ) * (F * X ^ 1) + C (3 : ℚ) * (F * X ^ 2) - F * X ^ 3 := by
-        intro F; simp only [map_ofNat]; ring
-      have hr : (X * (32 - 24 * X + 9 * X ^ 2) : PowerSeries ℚ) = C (32 : ℚ) * X ^ 1 - C (24 : ℚ) * X ^ 2 + C (9 : ℚ) * X ^ 3 := by
-        simp only [map_ofNat, pow_one]; ring
-      rw [hq, hr]
-      ext n
-      simp only [map_add, map_sub, coeff_mul_X_pow', coeff_C_mul, coeff_mk, coeff_C, coeff_X_pow]
-      by_cases hn : n < 4
-      · interval_cases n <;> simp [aval] <;> norm_num
-      · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-        simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega, show m + 4 - 3 = m + 1 by omega,
-          show 1 ≤ m + 4 by omega, show 2 ≤ m + 4 by omega, show 3 ≤ m + 4 by omega, show m + 4 ≠ 0 by omega,
-          show m + 3 ≠ 0 by omega, show m + 2 ≠ 0 by omega, show m + 1 ≠ 0 by omega,
-          show m + 4 ≠ 1 by omega, show m + 4 ≠ 2 by omega, show m + 4 ≠ 3 by omega, if_true, if_false, aval]
-        push_cast
-        ring
-    have hd : constantCoeff ((1 - X) ^ 3 : PowerSeries ℚ) ≠ 0 := by simp
-    rw [G, ← hm, mul_assoc, PowerSeries.mul_inv_cancel _ hd, mul_one]
-  · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-    rw [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega, show k + 4 - 3 = k + 1 by omega]
-    apply Int.cast_injective (α := ℚ)
-    push_cast
-    rw [aval, aval, aval, aval]
+  refine ⟨fun n _ => aval n, ?_, fun n hn => ?_⟩
+  · rw [G, eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) ^ 3 : ℚ⟦X⟧) = 1 - 3 * X ^ 1 + 3 * X ^ 2 - X ^ 3 by ring,
+      show (X * (32 - 24 * X + 9 * X ^ 2) : ℚ⟦X⟧) = 32 * X ^ 1 - 24 * X ^ 2 + 9 * X ^ 3 by ring]
+    ext n
+    simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+      mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+    rcases Nat.lt_or_ge n 4 with hn | hn
+    · interval_cases n <;> simp [aval] <;> norm_num
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
+      simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg, aval]
+      push_cast
+      ring
+  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
+    qify
+    simp only [Nat.reduceSubDiff, aval]
     push_cast
     ring

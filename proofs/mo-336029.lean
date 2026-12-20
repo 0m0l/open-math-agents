@@ -1,8 +1,4 @@
 import OMAStatements.S_mo_336029
-import Mathlib.Algebra.CharP.Two
-import Mathlib.Combinatorics.SimpleGraph.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 -- The inverse of a permutation contributes the same adjacency product.
 -- Away from involutions, the pairs cancel in characteristic two.

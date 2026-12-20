@@ -1,126 +1,43 @@
 import OMAStatements.S_mo_338328
-import Mathlib
 
-namespace OMA.Aux338328
+private theorem argument_irrationality (q : ℚ) (hq : q ≠ 0) {x : ℝ} (hx : x ≠ 0) :
+    (Irrational ((q : ℝ) * x) ↔ Irrational x) ∧
+    (Irrational ((q : ℝ) * x / (1 - x)) ↔ Irrational x) ∧
+    (Irrational ((q : ℝ) * x / (1 + x)) ↔ Irrational x) := by
+  refine ⟨by simp [hq], ?_, ?_⟩
+  · rw [← div_div_eq_mul_div, ← div_sub_one hx, one_div,
+      irrational_ratCast_div_iff, and_iff_right hq]
+    simpa only [Rat.cast_one] using
+      (irrational_sub_ratCast_iff (q := 1)).trans (irrational_inv_iff (x := x))
+  · rw [← div_div_eq_mul_div, ← div_add_one hx, one_div,
+      irrational_ratCast_div_iff, and_iff_right hq]
+    simpa only [Rat.cast_one] using
+      (irrational_add_ratCast_iff (q := 1)).trans (irrational_inv_iff (x := x))
 
 open Filter Set
 open scoped Topology
 
-def IsQ (x : ℝ) : Prop := ∃ q : ℚ, (q : ℝ) = x
-
-noncomputable def f (x : ℝ) : ℝ := by
-  classical
-  exact if IsQ x then 1 else 0
-
-lemma f_pos {x : ℝ} (h : IsQ x) : f x = 1 := by
-  unfold f
-  rw [if_pos h]
-
-lemma f_neg {x : ℝ} (h : ¬ IsQ x) : f x = 0 := by
-  unfold f
-  rw [if_neg h]
-
-lemma r1 {x : ℝ} (h : IsQ x) : IsQ (5 / 4 * x) := by
-  obtain ⟨q, rfl⟩ := h
-  exact ⟨5 / 4 * q, by push_cast; ring⟩
-
-lemma r2 {x : ℝ} (h : IsQ x) : IsQ (5 / 4 * x / (1 - x)) := by
-  obtain ⟨q, rfl⟩ := h
-  exact ⟨5 / 4 * q / (1 - q), by push_cast; ring⟩
-
-lemma r3 {x : ℝ} (h : IsQ x) : IsQ (5 / 4 * x / (1 + x)) := by
-  obtain ⟨q, rfl⟩ := h
-  exact ⟨5 / 4 * q / (1 + q), by push_cast; ring⟩
-
-lemma i1 {x : ℝ} (h : IsQ (5 / 4 * x)) : IsQ x := by
-  obtain ⟨q, hq⟩ := h
-  exact ⟨4 / 5 * q, by push_cast; rw [hq]; ring⟩
-
-lemma i2 {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1 / 2) (h : IsQ (5 / 4 * x / (1 - x))) : IsQ x := by
-  obtain ⟨q, hq⟩ := h
-  refine ⟨q / (5 / 4 + q), ?_⟩
-  push_cast
-  rw [hq]
-  have h1 : (0 : ℝ) < 1 - x := by linarith
-  have h2 : (0 : ℝ) < 5 / 4 * x / (1 - x) := div_pos (by linarith) h1
-  have h3 : (5 : ℝ) / 4 + 5 / 4 * x / (1 - x) ≠ 0 := by linarith
-  rw [div_eq_iff h3]
-  field_simp
-  ring
-
-lemma i3 {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1 / 2) (h : IsQ (5 / 4 * x / (1 + x))) : IsQ x := by
-  obtain ⟨q, hq⟩ := h
-  refine ⟨q / (5 / 4 - q), ?_⟩
-  push_cast
-  rw [hq]
-  have h1 : (0 : ℝ) < 1 + x := by linarith
-  have h4 : (5 : ℝ) / 4 - 5 / 4 * x / (1 + x) = 5 / 4 / (1 + x) := by
-    field_simp
-    ring
-  have h3 : (5 : ℝ) / 4 - 5 / 4 * x / (1 + x) ≠ 0 := by
-    rw [h4]
-    positivity
-  rw [div_eq_iff h3]
-  field_simp
-  ring
-
-lemma rec_eq {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1 / 2) :
-    f x = (1 / 2) * f (5 / 4 * x) + (1 / 4) * (1 - x) * f (5 / 4 * x / (1 - x))
-      + (1 / 4) * (1 + x) * f (5 / 4 * x / (1 + x)) := by
-  by_cases h : IsQ x
-  · rw [f_pos h, f_pos (r1 h), f_pos (r2 h), f_pos (r3 h)]
-    ring
-  · rw [f_neg h, f_neg (fun h' => h (i1 h')), f_neg (fun h' => h (i2 hx0 hx1 h')),
-      f_neg (fun h' => h (i3 hx0 hx1 h'))]
-    ring
-
-lemma nolim : ¬ ∃ L : ℝ, Tendsto f (𝓝[>] (0 : ℝ)) (𝓝 L) := by
-  rintro ⟨L, hL⟩
-  have hbase : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-    tendsto_one_div_add_atTop_nhds_zero_nat
-  have hs1 : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) atTop (𝓝[>] (0 : ℝ)) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨hbase, Eventually.of_forall (fun n => ?_)⟩
-    show (0 : ℝ) < 1 / ((n : ℝ) + 1)
-    positivity
-  have hbase2 : Tendsto (fun n : ℕ => Real.sqrt 2 * (1 / ((n : ℝ) + 1))) atTop (𝓝 0) := by
-    have := hbase.const_mul (Real.sqrt 2)
-    simpa using this
-  have hs2 : Tendsto (fun n : ℕ => Real.sqrt 2 * (1 / ((n : ℝ) + 1))) atTop (𝓝[>] (0 : ℝ)) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨hbase2, Eventually.of_forall (fun n => ?_)⟩
-    show (0 : ℝ) < Real.sqrt 2 * (1 / ((n : ℝ) + 1))
-    positivity
-  have e1 : ∀ n : ℕ, f (1 / ((n : ℝ) + 1)) = 1 := by
-    intro n
-    exact f_pos ⟨1 / ((n : ℚ) + 1), by push_cast; ring⟩
-  have e2 : ∀ n : ℕ, f (Real.sqrt 2 * (1 / ((n : ℝ) + 1))) = 0 := by
-    intro n
-    apply f_neg
-    rintro ⟨q, hq⟩
-    apply irrational_sqrt_two
-    refine ⟨q * ((n : ℚ) + 1), ?_⟩
-    push_cast
-    rw [hq]
-    have : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-    field_simp
-  have t1 : Tendsto (fun n : ℕ => (1 : ℝ)) atTop (𝓝 L) := by
-    have := hL.comp hs1
-    refine this.congr (fun n => ?_)
-    exact e1 n
-  have t2 : Tendsto (fun n : ℕ => (0 : ℝ)) atTop (𝓝 L) := by
-    have := hL.comp hs2
-    refine this.congr (fun n => ?_)
-    exact e2 n
-  have l1 : L = 1 := tendsto_nhds_unique t1 tendsto_const_nhds
-  have l2 : L = 0 := tendsto_nhds_unique t2 tendsto_const_nhds
-  rw [l1] at l2
-  exact one_ne_zero l2
-
-end OMA.Aux338328
-
 theorem OMA.solution : type_of% @OMA.S_mo_338328.main := by
-  refine ⟨5 / 4, OMA.Aux338328.f, OMA.Aux338328.f, by norm_num, by norm_num, ⟨?_, ?_⟩,
-    OMA.Aux338328.nolim⟩
-  · intro x _
-    rfl
+  classical
+  let f (x : ℝ) : ℝ := if Irrational x then 1 else 0
+  refine ⟨(5 / 4 : ℝ), f, f, by norm_num, by norm_num, ⟨fun _ _ => rfl, ?_⟩, ?_⟩
   · intro x hx
-    exact OMA.Aux338328.rec_eq hx.1 hx.2
+    have hq : (5 / 4 : ℚ) ≠ 0 := by norm_num
+    obtain ⟨h₁, h₂, h₃⟩ := argument_irrationality (5 / 4) hq hx.1.ne'
+    simp only [Rat.cast_div, Rat.cast_ofNat] at h₁ h₂ h₃
+    simp only [f, h₁, h₂, h₃]
+    ring
+  · rintro ⟨L, hL⟩
+    obtain ⟨δ, hδ, hclose⟩ :=
+      Metric.tendsto_nhdsWithin_nhds.mp hL (1 / 3) (by norm_num)
+    have close {x : ℝ} (hx : 0 < x) (hxd : x < δ) : |f x - L| < 1 / 3 := by
+      simpa only [Real.dist_eq] using
+        hclose (show x ∈ Ioi (0 : ℝ) from hx)
+          (by simpa only [Real.dist_eq, sub_zero, abs_of_pos hx] using hxd)
+    obtain ⟨q, hq₀, hqδ⟩ := exists_rat_btwn hδ
+    obtain ⟨y, hy, hy₀, hyδ⟩ := exists_irrational_btwn hδ
+    have h₀ : |0 - L| < 1 / 3 := by
+      simpa only [f, if_neg (Rat.not_irrational q)] using close hq₀ hqδ
+    have h₁ : |1 - L| < 1 / 3 := by
+      simpa only [f, if_pos hy] using close hy₀ hyδ
+    linarith [(abs_lt.mp h₀).1, (abs_lt.mp h₁).2]

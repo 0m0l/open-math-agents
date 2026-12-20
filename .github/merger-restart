@@ -22,3 +22,6 @@ watchdog 2026-12-05T12:36:16Z
 watchdog 2026-12-06T09:08:55Z disk-starved run
 watchdog restart 2026-12-08T12:31:08Z
 takeover 2026-12-12T01:35:38Z: early handover, review disk filling (Julian)
+watchdog 2026-12-13T14:14Z: no merges since 13:47Z, merger-state 19+ min old
+takeover 2026-12-18T14:44:35Z: publisher idle since 14:12:30Z, ~2,200 rows undecided (owner)
+restart 2026-12-18T16:27:52Z: run #170 died 15:07:35Z, no merger since (Julian)

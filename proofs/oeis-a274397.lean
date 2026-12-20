@@ -21,6 +21,10 @@ namespace OMA.A274397
 
 open Finset Filter
 open scoped Classical Topology
+open OMA.S_oeis_a274397
+
+private abbrev D := DirichletCharacter ℂ 5
+
 
 /-! ### Part 1: Divergence of `∑_{p ≡ 4 mod 5} 1 / p` -/
 
@@ -67,20 +71,20 @@ private lemma norm_neg_log_one_sub_sub_le {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) :
   rw [tsum_mul_left, tsum_geometric_two]
   ring
 
-private lemma chi_four_sq_one (χ : DirichletCharacter ℂ 5) : χ 4 = 1 ∨ χ 4 = -1 := by
+private lemma chi_four_sq_one (χ : D) : χ 4 = 1 ∨ χ 4 = -1 := by
   have h4 : (4 : ZMod 5) ^ 2 = 1 := by decide
   have hsq : (χ 4) ^ 2 = 1 := by
     rw [← map_pow, h4, map_one]
   exact sq_eq_one_iff.mp hsq
 
-private lemma re_chi_four_mul (χ : DirichletCharacter ℂ 5) (w : ℂ) :
+private lemma re_chi_four_mul (χ : D) (w : ℂ) :
     ((χ 4)⁻¹ * w).re = (χ 4).re * w.re := by
   rcases chi_four_sq_one χ with h | h <;> simp [h]
 
 private lemma lfunction_one_tendsto_atTop :
     ∀ B : ℝ, ∃ δ : ℝ, 0 < δ ∧
       ∀ x : ℝ, 0 < x → x < δ →
-        B < Real.log ‖DirichletCharacter.LFunction (1 : DirichletCharacter ℂ 5) (1 + x)‖ := by
+        B < Real.log ‖DirichletCharacter.LFunction (1 : D) (1 + x)‖ := by
   intro B
   have hns : ¬ Summable fun k : ℕ => ((k + 1 : ℕ) : ℝ)⁻¹ := by
     intro hs
@@ -88,11 +92,11 @@ private lemma lfunction_one_tendsto_atTop :
   rw [not_summable_iff_tendsto_nat_atTop_of_nonneg (fun _ => by positivity),
     Filter.tendsto_atTop_atTop] at hns
   obtain ⟨N, hN⟩ := hns (5 * (Real.exp B + 1))
-  have hharm : Real.exp B + 1 ≤ ∑ k ∈ Finset.range N, (5 * (k : ℝ) + 1)⁻¹ := by
-    have hle : ∑ k ∈ Finset.range N, ((k + 1 : ℕ) : ℝ)⁻¹ ≤
-        5 * ∑ k ∈ Finset.range N, (5 * (k : ℝ) + 1)⁻¹ := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_le_sum fun k _ => ?_
+  have hharm : Real.exp B + 1 ≤ ∑ k ∈ range N, (5 * (k : ℝ) + 1)⁻¹ := by
+    have hle : ∑ k ∈ range N, ((k + 1 : ℕ) : ℝ)⁻¹ ≤
+        5 * ∑ k ∈ range N, (5 * (k : ℝ) + 1)⁻¹ := by
+      rw [mul_sum]
+      refine sum_le_sum fun k _ => ?_
       have hk : (5 * (k : ℝ) + 1) ≤ 5 * ((k + 1 : ℕ) : ℝ) := by
         push_cast; linarith
       have hkpos : 0 < 5 * (k : ℝ) + 1 := by positivity
@@ -103,13 +107,13 @@ private lemma lfunction_one_tendsto_atTop :
               mul_le_mul_of_nonneg_left ((inv_le_inv₀ (by positivity) hkpos).mpr hk) (by norm_num)
     have hN' := hN N le_rfl
     linarith
-  let F : ℝ → ℝ := fun x => ∑ k ∈ Finset.range N, ((5 * (k : ℝ) + 1) ^ (-(1 + x)))
+  let F : ℝ → ℝ := fun x => ∑ k ∈ range N, ((5 * (k : ℝ) + 1) ^ (-(1 + x)))
   have hF_cont : Continuous F := by
     refine continuous_finsetSum _ fun k _ => ?_
     refine Continuous.rpow continuous_const (continuous_const.add continuous_id).neg ?_
     intro _; left; positivity
   have hF0 : Real.exp B < F 0 := by
-    have h0 : F 0 = ∑ k ∈ Finset.range N, (5 * (k : ℝ) + 1)⁻¹ := by
+    have h0 : F 0 = ∑ k ∈ range N, (5 * (k : ℝ) + 1)⁻¹ := by
       simp only [F, add_zero, Real.rpow_neg_one]
     linarith
   have hev : ∀ᶠ x in nhds (0 : ℝ), Real.exp B < F x :=
@@ -119,11 +123,11 @@ private lemma lfunction_one_tendsto_atTop :
   refine ⟨δ, hδ, fun x hx0 hxδ => ?_⟩
   have hFx : Real.exp B < F x := hδ_lt (by simpa [Real.dist_eq, abs_of_pos hx0] using hxδ)
   have hs : 1 < ((1 : ℂ) + (x : ℂ)).re := by simp [hx0]
-  have hL_eq := DirichletCharacter.LFunction_eq_LSeries (1 : DirichletCharacter ℂ 5) hs
-  have hLsumm := DirichletCharacter.LSeriesSummable_of_one_lt_re (1 : DirichletCharacter ℂ 5) hs
-  have hL_re : F x ≤ (DirichletCharacter.LFunction (1 : DirichletCharacter ℂ 5) (1 + x)).re := by
+  have hL_eq := DirichletCharacter.LFunction_eq_LSeries (1 : D) hs
+  have hLsumm := DirichletCharacter.LSeriesSummable_of_one_lt_re (1 : D) hs
+  have hL_re : F x ≤ (DirichletCharacter.LFunction (1 : D) (1 + x)).re := by
     rw [hL_eq, LSeries, Complex.re_tsum hLsumm]
-    have hnonneg : ∀ m : ℕ, 0 ≤ (LSeries.term (fun n => (1 : DirichletCharacter ℂ 5) ↑n) (1 + x) m).re := by
+    have hnonneg : ∀ m : ℕ, 0 ≤ (LSeries.term (fun n => (1 : D) ↑n) (1 + x) m).re := by
       intro m
       rcases eq_or_ne m 0 with rfl | hm
       · simp
@@ -134,18 +138,18 @@ private lemma lfunction_one_tendsto_atTop :
         · rw [MulChar.one_apply hu, one_div, ← Complex.ofReal_inv, Complex.ofReal_re]
           positivity
         · rw [MulChar.map_nonunit _ hu, zero_div, Complex.zero_re]
-    have hsub : (Finset.range N).image (fun k => 5 * k + 1) ⊆ Finset.range (5 * N) := by
+    have hsub : (range N).image (fun k => 5 * k + 1) ⊆ range (5 * N) := by
       intro m hm
-      rw [Finset.mem_image] at hm
+      rw [mem_image] at hm
       rcases hm with ⟨k, hk, rfl⟩
-      rw [Finset.mem_range] at hk ⊢
+      rw [mem_range] at hk ⊢
       omega
-    have hinj : Set.InjOn (fun k : ℕ => 5 * k + 1) (Finset.range N) := fun a _ b _ h => by
+    have hinj : Set.InjOn (fun k : ℕ => 5 * k + 1) (range N) := fun a _ b _ h => by
       dsimp only at h; omega
-    have hsum_img : F x = ∑ m ∈ (Finset.range N).image (fun k => 5 * k + 1),
-        (LSeries.term (fun n => (1 : DirichletCharacter ℂ 5) ↑n) (1 + x) m).re := by
-      rw [Finset.sum_image (fun a ha b hb => hinj ha hb)]
-      refine Finset.sum_congr rfl fun k _ => ?_
+    have hsum_img : F x = ∑ m ∈ (range N).image (fun k => 5 * k + 1),
+        (LSeries.term (fun n => (1 : D) ↑n) (1 + x) m).re := by
+      rw [sum_image (fun a ha b hb => hinj ha hb)]
+      refine sum_congr rfl fun k _ => ?_
       rw [LSeries.term_of_ne_zero (by omega : 5 * k + 1 ≠ 0)]
       have hu : IsUnit (((5 * k + 1 : ℕ) : ZMod 5)) := by
         have hcast : ((5 * k + 1 : ℕ) : ZMod 5) = 1 := by
@@ -160,17 +164,17 @@ private lemma lfunction_one_tendsto_atTop :
       push_cast
       rfl
     have hre_summ : Summable fun m : ℕ =>
-        (LSeries.term (fun n => (1 : DirichletCharacter ℂ 5) ↑n) (1 + x) m).re :=
+        (LSeries.term (fun n => (1 : D) ↑n) (1 + x) m).re :=
       Complex.reCLM.summable hLsumm
     calc
-      F x = ∑ m ∈ (Finset.range N).image (fun k => 5 * k + 1),
-              (LSeries.term (fun n => (1 : DirichletCharacter ℂ 5) ↑n) (1 + x) m).re := hsum_img
-      _ ≤ ∑ m ∈ Finset.range (5 * N),
-              (LSeries.term (fun n => (1 : DirichletCharacter ℂ 5) ↑n) (1 + x) m).re :=
-            Finset.sum_le_sum_of_subset_of_nonneg hsub fun m _ _ => hnonneg m
-      _ ≤ ∑' m : ℕ, (LSeries.term (fun n => (1 : DirichletCharacter ℂ 5) ↑n) (1 + x) m).re :=
-            hre_summ.sum_le_tsum (Finset.range (5 * N)) fun m _ => hnonneg m
-  have hnorm_gt : Real.exp B < ‖DirichletCharacter.LFunction (1 : DirichletCharacter ℂ 5) (1 + x)‖ :=
+      F x = ∑ m ∈ (range N).image (fun k => 5 * k + 1),
+              (LSeries.term (fun n => (1 : D) ↑n) (1 + x) m).re := hsum_img
+      _ ≤ ∑ m ∈ range (5 * N),
+              (LSeries.term (fun n => (1 : D) ↑n) (1 + x) m).re :=
+            sum_le_sum_of_subset_of_nonneg hsub fun m _ _ => hnonneg m
+      _ ≤ ∑' m : ℕ, (LSeries.term (fun n => (1 : D) ↑n) (1 + x) m).re :=
+            hre_summ.sum_le_tsum (range (5 * N)) fun m _ => hnonneg m
+  have hnorm_gt : Real.exp B < ‖DirichletCharacter.LFunction (1 : D) (1 + x)‖ :=
     lt_of_lt_of_le hFx (hL_re.trans (Complex.re_le_norm _))
   exact (Real.lt_log_iff_exp_lt (lt_trans (Real.exp_pos B) hnorm_gt)).mpr hnorm_gt
 
@@ -181,14 +185,14 @@ private lemma not_summable_primes_mod_five_four :
   have hp2_summ : Summable fun p : Nat.Primes => (p : ℝ) ^ (-2 : ℝ) :=
     Nat.Primes.summable_rpow.mpr (by norm_num)
   let C_rem : ℝ := 4 * (∑' p : Nat.Primes, g p) +
-      ((Finset.univ : Finset (DirichletCharacter ℂ 5)).card : ℝ) * 2 *
+      ((Finset.univ : Finset (D)).card : ℝ) * 2 *
         ∑' p : Nat.Primes, (p : ℝ) ^ (-2 : ℝ)
   have hupper : ∀ x : ℝ, 0 < x →
-      ∑ χ : DirichletCharacter ℂ 5, (χ 4).re *
+      ∑ χ : D, (χ 4).re *
           Real.log ‖DirichletCharacter.LFunction χ (1 + x)‖ ≤ C_rem := by
     intro x hx
     have hs : 1 < ((1 : ℂ) + (x : ℂ)).re := by simp [hx]
-    have hlog_eq : ∀ χ : DirichletCharacter ℂ 5,
+    have hlog_eq : ∀ χ : D,
         Real.log ‖DirichletCharacter.LFunction χ (1 + x)‖ =
           ∑' p : Nat.Primes, (-Complex.log (1 - χ p * (p : ℂ) ^ (-((1 : ℂ) + x)))).re := by
       intro χ
@@ -198,14 +202,14 @@ private lemma not_summable_primes_mod_five_four :
       rw [Complex.norm_exp,
         Complex.re_tsum (DirichletCharacter.summable_neg_log_one_sub_mul_prime_cpow χ hs)] at hnorm
       rw [← hnorm, Real.log_exp]
-    have hmul_eq : ∀ χ : DirichletCharacter ℂ 5,
+    have hmul_eq : ∀ χ : D,
         (χ 4).re * ∑' p : Nat.Primes, (-Complex.log (1 - χ p * (p : ℂ) ^ (-((1 : ℂ) + x)))).re =
           ∑' p : Nat.Primes,
             ((χ 4)⁻¹ * (-Complex.log (1 - χ p * (p : ℂ) ^ (-((1 : ℂ) + x))))).re := by
       intro χ
       rw [← tsum_mul_left]
       exact tsum_congr fun p => (re_chi_four_mul χ _).symm
-    have hterm_summ : ∀ χ : DirichletCharacter ℂ 5, Summable fun p : Nat.Primes =>
+    have hterm_summ : ∀ χ : D, Summable fun p : Nat.Primes =>
         ((χ 4)⁻¹ * (-Complex.log (1 - χ p * (p : ℂ) ^ (-((1 : ℂ) + x))))).re := by
       intro χ
       have hs1 := (Complex.reCLM.summable
@@ -216,19 +220,19 @@ private lemma not_summable_primes_mod_five_four :
     simp_rw [hlog_eq, hmul_eq]
     rw [← Summable.tsum_finsetSum (fun χ _ => hterm_summ χ)]
     have hdom_summ : Summable fun p : Nat.Primes =>
-        4 * g p + ((Finset.univ : Finset (DirichletCharacter ℂ 5)).card : ℝ) * 2 * (p : ℝ) ^ (-2 : ℝ) :=
+        4 * g p + ((Finset.univ : Finset (D)).card : ℝ) * 2 * (p : ℝ) ^ (-2 : ℝ) :=
       (hSumm.mul_left 4).add (hp2_summ.mul_left _)
     have hp_bound : ∀ p : Nat.Primes,
-        (∑ χ : DirichletCharacter ℂ 5,
+        (∑ χ : D,
           ((χ 4)⁻¹ * (-Complex.log (1 - χ p * (p : ℂ) ^ (-((1 : ℂ) + x))))).re) ≤
-          4 * g p + ((Finset.univ : Finset (DirichletCharacter ℂ 5)).card : ℝ) * 2 * (p : ℝ) ^ (-2 : ℝ) := by
+          4 * g p + ((Finset.univ : Finset (D)).card : ℝ) * 2 * (p : ℝ) ^ (-2 : ℝ) := by
       intro p
       have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr p.prop.pos
       have hp_ge2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast p.prop.two_le
       have hpow_le : (p : ℝ) ^ (-(1 + x)) ≤ (p : ℝ)⁻¹ := by
         rw [← Real.rpow_neg_one]
         exact Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)
-      have hsplit : ∀ χ : DirichletCharacter ℂ 5,
+      have hsplit : ∀ χ : D,
           ((χ 4)⁻¹ * (-Complex.log (1 - χ p * (p : ℂ) ^ (-((1 : ℂ) + x))))).re =
             ((χ 4)⁻¹ * χ p).re * (p : ℝ) ^ (-(1 + x)) +
               ((χ 4)⁻¹ * (-Complex.log (1 - χ p * (p : ℂ) ^ (-((1 : ℂ) + x))) -
@@ -245,17 +249,17 @@ private lemma not_summable_primes_mod_five_four :
           rw [← hcpow]; ring
         rw [heq_c, Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero,
           sub_zero]
-      have hsum_main : (∑ χ : DirichletCharacter ℂ 5, ((χ 4)⁻¹ * χ p).re * (p : ℝ) ^ (-(1 + x))) =
+      have hsum_main : (∑ χ : D, ((χ 4)⁻¹ * χ p).re * (p : ℝ) ^ (-(1 + x))) =
           (if (p : ZMod 5) = 4 then (4 : ℝ) else 0) * (p : ℝ) ^ (-(1 + x)) := by
-        rw [← Finset.sum_mul]
+        rw [← sum_mul]
         congr 1
         let b : ZMod 5 := (p.val : ZMod 5)
-        have hinv4 : ∀ χ : DirichletCharacter ℂ 5, (χ 4)⁻¹ = χ (4 : ZMod 5)⁻¹ := fun χ => by
+        have hinv4 : ∀ χ : D, (χ 4)⁻¹ = χ (4 : ZMod 5)⁻¹ := fun χ => by
           have h4inv : (4 : ZMod 5)⁻¹ * 4 = 1 := ZMod.inv_mul_of_unit 4 (by decide)
           have hmul : χ (4 : ZMod 5)⁻¹ * χ 4 = 1 := by rw [← map_mul, h4inv, map_one]
           exact (eq_inv_of_mul_eq_one_left hmul).symm
-        have hre_sum : (∑ χ : DirichletCharacter ℂ 5, ((χ 4)⁻¹ * χ p).re) =
-            (∑ χ : DirichletCharacter ℂ 5, χ (4 : ZMod 5)⁻¹ * χ b).re := by
+        have hre_sum : (∑ χ : D, ((χ 4)⁻¹ * χ p).re) =
+            (∑ χ : D, χ (4 : ZMod 5)⁻¹ * χ b).re := by
           simp_rw [hinv4]
           rw [← Complex.re_sum]
         have hchar := DirichletCharacter.sum_char_inv_mul_char_eq ℂ
@@ -272,7 +276,7 @@ private lemma not_summable_primes_mod_five_four :
         split_ifs with hp4
         · rw [one_div]; exact mul_le_mul_of_nonneg_left hpow_le (by norm_num)
         · norm_num
-      have hrem_le : ∀ χ : DirichletCharacter ℂ 5,
+      have hrem_le : ∀ χ : D,
           ((χ 4)⁻¹ * (-Complex.log (1 - χ p * (p : ℂ) ^ (-((1 : ℂ) + x))) -
             χ p * (p : ℂ) ^ (-((1 : ℂ) + x)))).re ≤ 2 * (p : ℝ) ^ (-2 : ℝ) := by
         intro χ
@@ -302,23 +306,23 @@ private lemma not_summable_primes_mod_five_four :
           _ ≤ 2 * (p : ℝ)⁻¹ ^ 2 :=
                 mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hzn 2) (by norm_num)
           _ = 2 * (p : ℝ) ^ (-2 : ℝ) := by rw [hpow2]
-      simp_rw [hsplit, Finset.sum_add_distrib, hsum_main]
-      have hsum_rem : (∑ χ : DirichletCharacter ℂ 5,
+      simp_rw [hsplit, sum_add_distrib, hsum_main]
+      have hsum_rem : (∑ χ : D,
           ((χ 4)⁻¹ * (-Complex.log (1 - χ p * (p : ℂ) ^ (-((1 : ℂ) + x))) -
             χ p * (p : ℂ) ^ (-((1 : ℂ) + x)))).re) ≤
-          ((Finset.univ : Finset (DirichletCharacter ℂ 5)).card : ℝ) * (2 * (p : ℝ) ^ (-2 : ℝ)) := by
+          ((Finset.univ : Finset (D)).card : ℝ) * (2 * (p : ℝ) ^ (-2 : ℝ)) := by
         calc
-          _ ≤ ∑ _χ : DirichletCharacter ℂ 5, 2 * (p : ℝ) ^ (-2 : ℝ) :=
-                Finset.sum_le_sum fun χ _ => hrem_le χ
-          _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+          _ ≤ ∑ _χ : D, 2 * (p : ℝ) ^ (-2 : ℝ) :=
+                sum_le_sum fun χ _ => hrem_le χ
+          _ = _ := by rw [sum_const, nsmul_eq_mul]
       linarith
     have hts_summ : Summable fun p : Nat.Primes =>
-        ∑ χ : DirichletCharacter ℂ 5,
+        ∑ χ : D,
           ((χ 4)⁻¹ * (-Complex.log (1 - χ p * (p : ℂ) ^ (-((1 : ℂ) + x))))).re :=
       summable_sum fun χ _ => hterm_summ χ
     refine (hts_summ.tsum_le_tsum hp_bound hdom_summ).trans_eq ?_
     rw [Summable.tsum_add (hSumm.mul_left 4) (hp2_summ.mul_left _), tsum_mul_left, tsum_mul_left]
-  have hχ_near : ∀ χ : DirichletCharacter ℂ 5, χ ≠ 1 →
+  have hχ_near : ∀ χ : D, χ ≠ 1 →
       ∃ δ B : ℝ, 0 < δ ∧ ∀ x : ℝ, 0 < x → x < δ →
         B ≤ (χ 4).re * Real.log ‖DirichletCharacter.LFunction χ (1 + x)‖ := by
     intro χ hχ
@@ -343,11 +347,11 @@ private lemma not_summable_primes_mod_five_four :
     exact ⟨δ, B, hδ, fun x hx0 hxδ =>
       le_of_lt (hδ_lt (by simpa [Real.dist_eq, abs_of_pos hx0] using hxδ))⟩
   choose δχ Bχ hδχ_pos hBχ using hχ_near
-  let S_nontriv : Finset (DirichletCharacter ℂ 5) := ({1} : Finset (DirichletCharacter ℂ 5))ᶜ
+  let S_nontriv : Finset (D) := ({1} : Finset (D))ᶜ
   let B_other : ℝ := ∑ χ ∈ S_nontriv, (if h : χ ≠ 1 then Bχ χ h else 0)
   obtain ⟨δ₁, hδ₁_pos, hδ₁⟩ := lfunction_one_tendsto_atTop (C_rem - B_other + 1)
-  let δ_min : ℝ := Finset.univ.inf' Finset.univ_nonempty
-    (fun χ : DirichletCharacter ℂ 5 => if h : χ ≠ 1 then δχ χ h else 1)
+  let δ_min : ℝ := Finset.univ.inf' univ_nonempty
+    (fun χ : D => if h : χ ≠ 1 then δχ χ h else 1)
   have hδ_min_pos : 0 < δ_min := by
     rw [Finset.lt_inf'_iff]
     intro χ _
@@ -357,28 +361,28 @@ private lemma not_summable_primes_mod_five_four :
   let x : ℝ := min δ₁ δ_min / 2
   have hx_pos : 0 < x := by positivity
   have h_one : C_rem - B_other + 1 <
-      ((1 : DirichletCharacter ℂ 5) 4).re *
-        Real.log ‖DirichletCharacter.LFunction (1 : DirichletCharacter ℂ 5) (1 + x)‖ := by
-    have h14 : ((1 : DirichletCharacter ℂ 5) 4).re = 1 := by
+      ((1 : D) 4).re *
+        Real.log ‖DirichletCharacter.LFunction (1 : D) (1 + x)‖ := by
+    have h14 : ((1 : D) 4).re = 1 := by
       rw [MulChar.one_apply (by decide : IsUnit (4 : ZMod 5)), Complex.one_re]
     rw [h14, one_mul]
     exact hδ₁ x hx_pos (lt_of_lt_of_le (half_lt_self (lt_min hδ₁_pos hδ_min_pos)) (min_le_left _ _))
   have h_others : B_other ≤ ∑ χ ∈ S_nontriv,
       (χ 4).re * Real.log ‖DirichletCharacter.LFunction χ (1 + x)‖ := by
-    refine Finset.sum_le_sum fun χ hχ => ?_
+    refine sum_le_sum fun χ hχ => ?_
     have hne : χ ≠ 1 := by simpa [S_nontriv] using hχ
     rw [dif_pos hne]
     have hle_min : δ_min ≤ δχ χ hne := by
       have hle := Finset.inf'_le
-        (fun c : DirichletCharacter ℂ 5 => if h : c ≠ 1 then δχ c h else 1) (Finset.mem_univ χ)
+        (fun c : D => if h : c ≠ 1 then δχ c h else 1) (mem_univ χ)
       rwa [dif_pos hne] at hle
     have hx_χ : x < δχ χ hne :=
       lt_of_lt_of_le (half_lt_self (lt_min hδ₁_pos hδ_min_pos)) ((min_le_right _ _).trans hle_min)
     exact hBχ χ hne x hx_pos hx_χ
-  have hsplit : ∑ χ : DirichletCharacter ℂ 5,
+  have hsplit : ∑ χ : D,
       (χ 4).re * Real.log ‖DirichletCharacter.LFunction χ (1 + x)‖ =
-      ((1 : DirichletCharacter ℂ 5) 4).re *
-          Real.log ‖DirichletCharacter.LFunction (1 : DirichletCharacter ℂ 5) (1 + x)‖ +
+      ((1 : D) 4).re *
+          Real.log ‖DirichletCharacter.LFunction (1 : D) (1 + x)‖ +
         ∑ χ ∈ S_nontriv, (χ 4).re * Real.log ‖DirichletCharacter.LFunction χ (1 + x)‖ :=
     Fintype.sum_eq_add_sum_compl 1 _
   have hup := hupper x hx_pos
@@ -398,9 +402,9 @@ private lemma exists_finset_primes_mod_five_four_prod_lt :
   have hS_prop : ∀ p ∈ S, p.Prime ∧ p % 5 = 4 := by
     intro p hp
     dsimp only [S] at hp
-    rw [Finset.mem_image] at hp
+    rw [mem_image] at hp
     rcases hp with ⟨q, hq, rfl⟩
-    have hq' := (Finset.mem_filter.mp hq).2
+    have hq' := (mem_filter.mp hq).2
     refine ⟨q.prop, ?_⟩
     have hval := congrArg ZMod.val hq'
     rwa [ZMod.val_natCast, show (4 : ZMod 5).val = 4 by decide] at hval
@@ -408,9 +412,9 @@ private lemma exists_finset_primes_mod_five_four_prod_lt :
     have hinj : Set.InjOn (fun p : Nat.Primes => (p : ℕ)) (s' : Set Nat.Primes) :=
       fun _ _ _ _ h => Subtype.ext h
     have himg : ∑ p ∈ S, (1 : ℝ) / (p : ℝ) = ∑ q ∈ s', (1 : ℝ) / (q : ℝ) :=
-      Finset.sum_image (fun a ha b hb => hinj ha hb)
+      sum_image (fun a ha b hb => hinj ha hb)
     have hfilt : ∑ q ∈ s', (1 : ℝ) / (q : ℝ) = ∑ q ∈ s, g q := by
-      rw [← Finset.sum_filter (p := fun q : Nat.Primes => (q : ZMod 5) = 4)
+      rw [← sum_filter (p := fun q : Nat.Primes => (q : ZMod 5) = 4)
         (f := fun q : Nat.Primes => (1 : ℝ) / (q : ℝ))]
     linarith
   have hprod_le : ∏ p ∈ S, (1 - ((p : ℝ) - 1) / (p : ℝ) ^ 2) ≤
@@ -426,9 +430,9 @@ private lemma exists_finset_primes_mod_five_four_prod_lt :
     calc
       ∏ p ∈ S, (1 - ((p : ℝ) - 1) / (p : ℝ) ^ 2)
           ≤ ∏ p ∈ S, Real.exp (-(((p : ℝ) - 1) / (p : ℝ) ^ 2)) :=
-            Finset.prod_le_prod h1 h2
+            prod_le_prod h1 h2
       _ = Real.exp (- ∑ p ∈ S, ((p : ℝ) - 1) / (p : ℝ) ^ 2) := by
-            rw [← Real.exp_sum, Finset.sum_neg_distrib]
+            rw [← Real.exp_sum, sum_neg_distrib]
   have hsum_cmp : 2 < ∑ p ∈ S, ((p : ℝ) - 1) / (p : ℝ) ^ 2 := by
     have hterm : ∀ p ∈ S, (1 / 2 : ℝ) * ((1 : ℝ) / (p : ℝ)) ≤ ((p : ℝ) - 1) / (p : ℝ) ^ 2 := by
       intro p hp
@@ -444,8 +448,8 @@ private lemma exists_finset_primes_mod_five_four_prod_lt :
     calc
       (2 : ℝ) = (1 / 2 : ℝ) * 4 := by norm_num
       _ < (1 / 2 : ℝ) * ∑ p ∈ S, (1 : ℝ) / (p : ℝ) := by linarith
-      _ = ∑ p ∈ S, (1 / 2 : ℝ) * ((1 : ℝ) / (p : ℝ)) := Finset.mul_sum _ _ _
-      _ ≤ ∑ p ∈ S, ((p : ℝ) - 1) / (p : ℝ) ^ 2 := Finset.sum_le_sum hterm
+      _ = ∑ p ∈ S, (1 / 2 : ℝ) * ((1 : ℝ) / (p : ℝ)) := mul_sum _ _ _
+      _ ≤ ∑ p ∈ S, ((p : ℝ) - 1) / (p : ℝ) ^ 2 := sum_le_sum hterm
   have hexp_lt : Real.exp (- ∑ p ∈ S, ((p : ℝ) - 1) / (p : ℝ) ^ 2) < 1 / 3 := by
     have hexp2 : (3 : ℝ) < Real.exp 2 := by
       linarith [Real.add_one_lt_exp (by norm_num : (2 : ℝ) ≠ 0)]
@@ -459,7 +463,7 @@ private lemma exists_finset_primes_mod_five_four_prod_lt :
 
 private lemma isTerm_of_prime_mod_five_four_exact_dvd {p m : ℕ}
     (hp : p.Prime) (hp5 : p % 5 = 4) (hpm : p ∣ m) (hp2m : ¬ p ^ 2 ∣ m) :
-    OMA.S_oeis_a274397.isTerm m := by
+    isTerm m := by
   have hm0 : 0 < m := by
     rcases Nat.eq_zero_or_pos m with rfl | hpos
     · exact absurd (dvd_zero (p ^ 2)) hp2m
@@ -472,7 +476,7 @@ private lemma isTerm_of_prime_mod_five_four_exact_dvd {p m : ℕ}
   have hmult := ArithmeticFunction.isMultiplicative_sigma (k := 1) |>.map_mul_of_coprime hcop
   have hsig_p : ArithmeticFunction.sigma 1 p = p + 1 := by
     have h1 := ArithmeticFunction.sigma_apply_prime_pow (k := 1) (i := 1) hp
-    simpa [Finset.sum_range_succ, add_comm] using h1
+    simpa [sum_range_succ, add_comm] using h1
   have h5 : 5 ∣ p + 1 := by omega
   refine ⟨hm0, ?_⟩
   rw [hmult, hsig_p]
@@ -480,13 +484,13 @@ private lemma isTerm_of_prime_mod_five_four_exact_dvd {p m : ℕ}
 
 /-! ### Part 3: CRT residue counting -/
 
-private noncomputable def modProd (S : Finset ℕ) : ℕ := ∏ p ∈ S, p ^ 2
+private noncomputable def md (S : Finset ℕ) : ℕ := ∏ p ∈ S, p ^ 2
 
 private def uncovered (S : Finset ℕ) (r : ℕ) : Prop :=
   ∀ p ∈ S, ¬ (p ∣ r ∧ ¬ p ^ 2 ∣ r)
 
-private lemma modProd_pos {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) : 0 < modProd S :=
-  Finset.prod_pos fun p hp => pow_pos (hS p hp).pos 2
+private lemma modProd_pos {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) : 0 < md S :=
+  prod_pos fun p hp => pow_pos (hS p hp).pos 2
 
 private lemma dvd_mod_iff_of_dvd {d M r : ℕ} (hd : d ∣ M) : d ∣ r ↔ d ∣ r % M := by
   have hdiv : d ∣ M * (r / M) := hd.mul_right (r / M)
@@ -494,51 +498,51 @@ private lemma dvd_mod_iff_of_dvd {d M r : ℕ} (hd : d ∣ M) : d ∣ r ↔ d �
   exact Nat.dvd_add_right hdiv
 
 private lemma uncovered_mod_iff {S : Finset ℕ} (r : ℕ) :
-    uncovered S r ↔ uncovered S (r % modProd S) := by
+    uncovered S r ↔ uncovered S (r % md S) := by
   refine forall₂_congr fun p hp => ?_
-  have hp2M : p ^ 2 ∣ modProd S := Finset.dvd_prod_of_mem _ hp
-  have hpM : p ∣ modProd S := dvd_trans ⟨p, by ring⟩ hp2M
+  have hp2M : p ^ 2 ∣ md S := dvd_prod_of_mem _ hp
+  have hpM : p ∣ md S := dvd_trans ⟨p, by ring⟩ hp2M
   rw [← dvd_mod_iff_of_dvd hpM, ← dvd_mod_iff_of_dvd hp2M]
 
 private lemma uncovered_count_eq {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
-    ((Finset.range (modProd S)).filter (uncovered S)).card = ∏ p ∈ S, (p ^ 2 - (p - 1)) := by
+    ((range (md S)).filter (uncovered S)).card = ∏ p ∈ S, (p ^ 2 - (p - 1)) := by
   induction S using Finset.induction with
   | empty =>
     unfold uncovered
-    simp [modProd]
+    simp [md]
   | @insert q S hqS ih =>
-    have hq_prime : q.Prime := hS q (Finset.mem_insert_self q S)
-    have hS' : ∀ p ∈ S, p.Prime := fun p hp => hS p (Finset.mem_insert_of_mem hp)
+    have hq_prime : q.Prime := hS q (mem_insert_self q S)
+    have hS' : ∀ p ∈ S, p.Prime := fun p hp => hS p (mem_insert_of_mem hp)
     have ih' := ih hS'
-    have hM_pos : 0 < modProd S := modProd_pos hS'
+    have hM_pos : 0 < md S := modProd_pos hS'
     have hq_pos : 0 < q ^ 2 := pow_pos hq_prime.pos 2
-    have hcop : Nat.Coprime (q ^ 2) (modProd S) := by
+    have hcop : Nat.Coprime (q ^ 2) (md S) := by
       refine Nat.Coprime.pow_left 2 (Nat.Coprime.prod_right fun p hp => Nat.Coprime.pow_right 2 ?_)
       exact (hq_prime.coprime_iff_not_dvd).mpr fun hdvd =>
         hqS ((Nat.prime_dvd_prime_iff_eq hq_prime (hS' p hp)).mp hdvd ▸ hp)
-    have hM_ins : modProd (insert q S) = q ^ 2 * modProd S := Finset.prod_insert hqS
+    have hM_ins : md (insert q S) = q ^ 2 * md S := prod_insert hqS
     let e := ZMod.chineseRemainder hcop
-    have : NeZero (q ^ 2 * modProd S) := ⟨Nat.ne_of_gt (mul_pos hq_pos hM_pos)⟩
+    have : NeZero (q ^ 2 * md S) := ⟨Nat.ne_of_gt (mul_pos hq_pos hM_pos)⟩
     have : NeZero (q ^ 2) := ⟨Nat.ne_of_gt hq_pos⟩
-    have : NeZero (modProd S) := ⟨Nat.ne_of_gt hM_pos⟩
-    have hsingle : ((Finset.range (q ^ 2)).filter (fun u => ¬ (q ∣ u ∧ ¬ q ^ 2 ∣ u))).card =
+    have : NeZero (md S) := ⟨Nat.ne_of_gt hM_pos⟩
+    have hsingle : ((range (q ^ 2)).filter (fun u => ¬ (q ∣ u ∧ ¬ q ^ 2 ∣ u))).card =
         q ^ 2 - (q - 1) := by
-      have hbad : ((Finset.range (q ^ 2)).filter (fun u => q ∣ u ∧ ¬ q ^ 2 ∣ u)).card = q - 1 := by
+      have hbad : ((range (q ^ 2)).filter (fun u => q ∣ u ∧ ¬ q ^ 2 ∣ u)).card = q - 1 := by
         rw [← Nat.card_Ico 1 q]
-        refine Finset.card_bij (fun u _ => u / q) (fun u hu => ?_) (fun u₁ hu₁ u₂ hu₂ h => ?_)
+        refine card_bij (fun u _ => u / q) (fun u hu => ?_) (fun u₁ hu₁ u₂ hu₂ h => ?_)
           (fun j hj => ?_)
-        · have hu' := Finset.mem_filter.mp hu
-          have hlt := Finset.mem_range.mp hu'.1
+        · have hu' := mem_filter.mp hu
+          have hlt := mem_range.mp hu'.1
           have hq0 : u ≠ 0 := fun h0 => hu'.2.2 (h0 ▸ dvd_zero _)
           have hqu : q ≤ u := Nat.le_of_dvd (Nat.pos_of_ne_zero hq0) hu'.2.1
           rw [Finset.mem_Ico]
           exact ⟨Nat.div_pos hqu hq_prime.pos,
             (Nat.div_lt_iff_lt_mul hq_prime.pos).mpr (by rw [← sq]; exact hlt)⟩
-        · have h1 := (Finset.mem_filter.mp hu₁).2.1
-          have h2 := (Finset.mem_filter.mp hu₂).2.1
+        · have h1 := (mem_filter.mp hu₁).2.1
+          have h2 := (mem_filter.mp hu₂).2.1
           rw [← Nat.mul_div_cancel' h1, ← Nat.mul_div_cancel' h2, h]
         · rw [Finset.mem_Ico] at hj
-          refine ⟨q * j, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, ⟨j, rfl⟩, ?_⟩, ?_⟩
+          refine ⟨q * j, mem_filter.mpr ⟨mem_range.mpr ?_, ⟨j, rfl⟩, ?_⟩, ?_⟩
           · rw [sq]; exact Nat.mul_lt_mul_of_pos_left hj.2 hq_prime.pos
           · intro hq2
             rw [sq] at hq2
@@ -546,27 +550,27 @@ private lemma uncovered_count_eq {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
             have : q ≤ j := Nat.le_of_dvd hj.1 hjq
             omega
           · exact Nat.mul_div_cancel_left j hq_prime.pos
-      have hpart := Finset.card_filter_add_card_filter_not
-        (s := Finset.range (q ^ 2)) (p := fun u => q ∣ u ∧ ¬ q ^ 2 ∣ u)
-      rw [Finset.card_range, hbad] at hpart
+      have hpart := card_filter_add_card_filter_not
+        (s := range (q ^ 2)) (p := fun u => q ∣ u ∧ ¬ q ^ 2 ∣ u)
+      rw [card_range, hbad] at hpart
       omega
-    have hbij : ((Finset.range (q ^ 2 * modProd S)).filter (uncovered (insert q S))).card =
-        ((Finset.range (q ^ 2)).filter (fun u => ¬ (q ∣ u ∧ ¬ q ^ 2 ∣ u))).card *
-          ((Finset.range (modProd S)).filter (uncovered S)).card := by
-      rw [← Finset.card_product]
-      refine Finset.card_bij (fun r _ => (r % q ^ 2, r % modProd S))
+    have hbij : ((range (q ^ 2 * md S)).filter (uncovered (insert q S))).card =
+        ((range (q ^ 2)).filter (fun u => ¬ (q ∣ u ∧ ¬ q ^ 2 ∣ u))).card *
+          ((range (md S)).filter (uncovered S)).card := by
+      rw [← card_product]
+      refine card_bij (fun r _ => (r % q ^ 2, r % md S))
         (fun r hr => ?_) (fun r₁ hr₁ r₂ hr₂ h => ?_) (fun ⟨u, v⟩ huv => ?_)
-      · have hr' := Finset.mem_filter.mp hr
-        rw [Finset.mem_product, Finset.mem_filter, Finset.mem_filter,
-          Finset.mem_range, Finset.mem_range]
+      · have hr' := mem_filter.mp hr
+        rw [mem_product, mem_filter, mem_filter,
+          mem_range, mem_range]
         refine ⟨⟨Nat.mod_lt r hq_pos, ?_⟩, ⟨Nat.mod_lt r hM_pos, ?_⟩⟩
-        · have hq_unc := hr'.2 q (Finset.mem_insert_self q S)
+        · have hq_unc := hr'.2 q (mem_insert_self q S)
           rwa [← dvd_mod_iff_of_dvd (dvd_mul_left q q |>.trans (by rw [← sq])),
             ← dvd_mod_iff_of_dvd (dvd_refl (q ^ 2))]
-        · refine (uncovered_mod_iff r).mp fun p hp => hr'.2 p (Finset.mem_insert_of_mem hp)
-      · have hr₁_lt := Finset.mem_range.mp (Finset.mem_filter.mp hr₁).1
-        have hr₂_lt := Finset.mem_range.mp (Finset.mem_filter.mp hr₂).1
-        have hfst : e (r₁ : ZMod (q ^ 2 * modProd S)) = e (r₂ : ZMod (q ^ 2 * modProd S)) := by
+        · refine (uncovered_mod_iff r).mp fun p hp => hr'.2 p (mem_insert_of_mem hp)
+      · have hr₁_lt := mem_range.mp (mem_filter.mp hr₁).1
+        have hr₂_lt := mem_range.mp (mem_filter.mp hr₂).1
+        have hfst : e (r₁ : ZMod (q ^ 2 * md S)) = e (r₂ : ZMod (q ^ 2 * md S)) := by
           ext
           · have h1 := congrArg Prod.fst (map_natCast e r₁)
             have h2 := congrArg Prod.fst (map_natCast e r₂)
@@ -576,19 +580,19 @@ private lemma uncovered_count_eq {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
           · have h1 := congrArg Prod.snd (map_natCast e r₁)
             have h2 := congrArg Prod.snd (map_natCast e r₂)
             rw [h1, h2]
-            change (r₁ : ZMod (modProd S)) = (r₂ : ZMod (modProd S))
-            rw [← ZMod.natCast_mod r₁ (modProd S), ← ZMod.natCast_mod r₂ (modProd S),
+            change (r₁ : ZMod (md S)) = (r₂ : ZMod (md S))
+            rw [← ZMod.natCast_mod r₁ (md S), ← ZMod.natCast_mod r₂ (md S),
               (Prod.mk.inj h).2]
-        have hZ : (r₁ : ZMod (q ^ 2 * modProd S)) = (r₂ : ZMod (q ^ 2 * modProd S)) := e.injective hfst
+        have hZ : (r₁ : ZMod (q ^ 2 * md S)) = (r₂ : ZMod (q ^ 2 * md S)) := e.injective hfst
         have hval := congrArg ZMod.val hZ
         rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt hr₁_lt, Nat.mod_eq_of_lt hr₂_lt] at hval
         exact hval
-      · rw [Finset.mem_product, Finset.mem_filter, Finset.mem_filter,
-          Finset.mem_range, Finset.mem_range] at huv
-        let x : ZMod (q ^ 2 * modProd S) := e.symm ((u : ZMod (q ^ 2)), (v : ZMod (modProd S)))
+      · rw [mem_product, mem_filter, mem_filter,
+          mem_range, mem_range] at huv
+        let x : ZMod (q ^ 2 * md S) := e.symm ((u : ZMod (q ^ 2)), (v : ZMod (md S)))
         let r : ℕ := x.val
-        have hr_lt : r < q ^ 2 * modProd S := ZMod.val_lt x
-        have he_x : e (r : ZMod (q ^ 2 * modProd S)) = ((u : ZMod (q ^ 2)), (v : ZMod (modProd S))) := by
+        have hr_lt : r < q ^ 2 * md S := ZMod.val_lt x
+        have he_x : e (r : ZMod (q ^ 2 * md S)) = ((u : ZMod (q ^ 2)), (v : ZMod (md S))) := by
           dsimp only [r]
           rw [ZMod.natCast_zmod_val, RingEquiv.apply_symm_apply]
         have hru : r % q ^ 2 = u := by
@@ -599,15 +603,15 @@ private lemma uncovered_count_eq {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
           have hval := congrArg ZMod.val hzu
           rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt huv.1.1] at hval
           exact hval
-        have hrv : r % modProd S = v := by
+        have hrv : r % md S = v := by
           have h1 := congrArg Prod.snd (map_natCast e r)
           have h2 := congrArg Prod.snd he_x
           dsimp at h1 h2
-          have hzv : (r : ZMod (modProd S)) = (v : ZMod (modProd S)) := h1.symm.trans h2
+          have hzv : (r : ZMod (md S)) = (v : ZMod (md S)) := h1.symm.trans h2
           have hval := congrArg ZMod.val hzv
           rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt huv.2.1] at hval
           exact hval
-        refine ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hr_lt, fun p hp => ?_⟩,
+        refine ⟨r, mem_filter.mpr ⟨mem_range.mpr hr_lt, fun p hp => ?_⟩,
           Prod.ext hru hrv⟩
         rcases Finset.mem_insert.mp hp with hpq | hpS
         · subst hpq
@@ -619,39 +623,39 @@ private lemma uncovered_count_eq {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
           exact huv.1.2
         · have hunc := (uncovered_mod_iff r).mpr (by rw [hrv]; exact huv.2.2)
           exact hunc p hpS
-    rw [hM_ins, hbij, hsingle, ih', Finset.prod_insert hqS]
+    rw [hM_ins, hbij, hsingle, ih', prod_insert hqS]
 
 private lemma block_uncovered_card_le {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) (k : ℕ) :
-    ((Finset.Icc 1 (k * modProd S)).filter (uncovered S)).card ≤
-      k * ((Finset.range (modProd S)).filter (uncovered S)).card := by
-  have hM_pos : 0 < modProd S := modProd_pos hS
-  conv_rhs => rw [← Finset.card_range k, ← Finset.card_product]
-  refine Finset.card_le_card_of_injOn
-    (fun m => ((m - 1) / modProd S, m % modProd S)) (fun m hm => ?_) (fun m₁ hm₁ m₂ hm₂ h => ?_)
-  · have hm' := Finset.mem_filter.mp hm
-    have hIcc := Finset.mem_Icc.mp hm'.1
-    rw [Finset.mem_coe, Finset.mem_product, Finset.mem_range, Finset.mem_filter, Finset.mem_range]
+    ((Finset.Icc 1 (k * md S)).filter (uncovered S)).card ≤
+      k * ((range (md S)).filter (uncovered S)).card := by
+  have hM_pos : 0 < md S := modProd_pos hS
+  conv_rhs => rw [← card_range k, ← card_product]
+  refine card_le_card_of_injOn
+    (fun m => ((m - 1) / md S, m % md S)) (fun m hm => ?_) (fun m₁ hm₁ m₂ hm₂ h => ?_)
+  · have hm' := mem_filter.mp hm
+    have hIcc := mem_Icc.mp hm'.1
+    rw [mem_coe, mem_product, mem_range, mem_filter, mem_range]
     refine ⟨(Nat.div_lt_iff_lt_mul hM_pos).mpr (by omega), Nat.mod_lt m hM_pos,
       (uncovered_mod_iff m).mp hm'.2⟩
-  · have h1 := Finset.mem_Icc.mp (Finset.mem_filter.mp hm₁).1
-    have h2 := Finset.mem_Icc.mp (Finset.mem_filter.mp hm₂).1
-    have hq : (m₁ - 1) / modProd S = (m₂ - 1) / modProd S := (Prod.mk.inj h).1
-    have hr : m₁ % modProd S = m₂ % modProd S := (Prod.mk.inj h).2
-    let r₁ := (m₁ - 1) % modProd S
-    let r₂ := (m₂ - 1) % modProd S
-    have hr₁_lt : r₁ < modProd S := Nat.mod_lt (m₁ - 1) hM_pos
-    have hr₂_lt : r₂ < modProd S := Nat.mod_lt (m₂ - 1) hM_pos
-    have hm₁_eq : m₁ = modProd S * ((m₁ - 1) / modProd S) + (r₁ + 1) := by
-      have hd := Nat.div_add_mod (m₁ - 1) (modProd S)
+  · have h1 := mem_Icc.mp (mem_filter.mp hm₁).1
+    have h2 := mem_Icc.mp (mem_filter.mp hm₂).1
+    have hq : (m₁ - 1) / md S = (m₂ - 1) / md S := (Prod.mk.inj h).1
+    have hr : m₁ % md S = m₂ % md S := (Prod.mk.inj h).2
+    let r₁ := (m₁ - 1) % md S
+    let r₂ := (m₂ - 1) % md S
+    have hr₁_lt : r₁ < md S := Nat.mod_lt (m₁ - 1) hM_pos
+    have hr₂_lt : r₂ < md S := Nat.mod_lt (m₂ - 1) hM_pos
+    have hm₁_eq : m₁ = md S * ((m₁ - 1) / md S) + (r₁ + 1) := by
+      have hd := Nat.div_add_mod (m₁ - 1) (md S)
       omega
-    have hm₂_eq : m₂ = modProd S * ((m₂ - 1) / modProd S) + (r₂ + 1) := by
-      have hd := Nat.div_add_mod (m₂ - 1) (modProd S)
+    have hm₂_eq : m₂ = md S * ((m₂ - 1) / md S) + (r₂ + 1) := by
+      have hd := Nat.div_add_mod (m₂ - 1) (md S)
       omega
-    have hm₁_mod : m₁ % modProd S = (r₁ + 1) % modProd S := by
+    have hm₁_mod : m₁ % md S = (r₁ + 1) % md S := by
       rw [hm₁_eq, Nat.mul_add_mod]
-    have hm₂_mod : m₂ % modProd S = (r₂ + 1) % modProd S := by
+    have hm₂_mod : m₂ % md S = (r₂ + 1) % md S := by
       rw [hm₂_eq, Nat.mul_add_mod]
-    have hmod_eq : (r₁ + 1) % modProd S = (r₂ + 1) % modProd S := by
+    have hmod_eq : (r₁ + 1) % md S = (r₂ + 1) % md S := by
       rw [← hm₁_mod, ← hm₂_mod, hr]
     have hr_eq : r₁ = r₂ := by
       rcases lt_or_eq_of_le (Nat.add_one_le_iff.mpr hr₁_lt) with hlt1 | heq1 <;>
@@ -667,24 +671,24 @@ private lemma block_uncovered_card_le {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prim
 
 /-! ### Part 4: Disproof of `a(k) / k → 2` -/
 
-private lemma isTerm_not_zero : ¬ OMA.S_oeis_a274397.isTerm 0 := by
+private lemma isTerm_not_zero : ¬ isTerm 0 := by
   rintro ⟨h0, _⟩
   omega
 
-private lemma disproof_main : ¬ (type_of% @OMA.S_oeis_a274397.main) := by
+private lemma disproof_main : ¬ (type_of% @main) := by
   intro htend
   obtain ⟨S, hS_prop, hS_prod⟩ := exists_finset_primes_mod_five_four_prod_lt
   have hS_prime : ∀ p ∈ S, p.Prime := fun p hp => (hS_prop p hp).1
-  let M : ℕ := modProd S
-  let bad : ℕ := ((Finset.range M).filter (uncovered S)).card
+  let M : ℕ := md S
+  let bad : ℕ := ((range M).filter (uncovered S)).card
   have hM_pos : 0 < M := modProd_pos hS_prime
   have hbad_eq : bad = ∏ p ∈ S, (p ^ 2 - (p - 1)) := uncovered_count_eq hS_prime
   have hratio_prod : (bad : ℝ) / (M : ℝ) = ∏ p ∈ S, (1 - ((p : ℝ) - 1) / (p : ℝ) ^ 2) := by
     rw [hbad_eq]
-    dsimp only [M, modProd]
+    dsimp only [M, md]
     push_cast
-    rw [← Finset.prod_div_distrib]
-    refine Finset.prod_congr rfl fun p hp => ?_
+    rw [← prod_div_distrib]
+    refine prod_congr rfl fun p hp => ?_
     have hp_prime := hS_prime p hp
     have hp1 : 1 ≤ p := hp_prime.one_lt.le
     have hple : p - 1 ≤ p ^ 2 := by
@@ -710,21 +714,21 @@ private lemma disproof_main : ¬ (type_of% @OMA.S_oeis_a274397.main) := by
     have hcR : (0 : ℝ) < (c : ℝ) := by exact_mod_cast hc_pos
     rw [div_lt_div_iff₀ hcR (by norm_num)]
     linarith
-  have hcount_block : ∀ k : ℕ, k * c ≤ Nat.count OMA.S_oeis_a274397.isTerm (k * M + 1) := by
+  have hcount_block : ∀ k : ℕ, k * c ≤ Nat.count isTerm (k * M + 1) := by
     intro k
     rw [Nat.count_eq_card_filter_range]
     have hsub : (Finset.Icc 1 (k * M)).filter (fun m => ¬ uncovered S m) ⊆
-        (Finset.range (k * M + 1)).filter OMA.S_oeis_a274397.isTerm := by
+        (range (k * M + 1)).filter isTerm := by
       intro m hm
-      rw [Finset.mem_filter, Finset.mem_Icc] at hm
-      rw [Finset.mem_filter, Finset.mem_range]
+      rw [mem_filter, mem_Icc] at hm
+      rw [mem_filter, mem_range]
       refine ⟨by omega, ?_⟩
       have hex : ∃ p ∈ S, p ∣ m ∧ ¬ p ^ 2 ∣ m := by
         by_contra! hall
         exact hm.2 fun p hp h => h.2 (hall p hp h.1)
       rcases hex with ⟨p, hpS, hpm, hp2m⟩
       exact isTerm_of_prime_mod_five_four_exact_dvd (hS_prop p hpS).1 (hS_prop p hpS).2 hpm hp2m
-    have hpart := Finset.card_filter_add_card_filter_not
+    have hpart := card_filter_add_card_filter_not
       (s := Finset.Icc 1 (k * M)) (p := uncovered S)
     rw [Nat.card_Icc, add_tsub_cancel_right] at hpart
     have hbad_le := block_uncovered_card_le hS_prime k
@@ -734,49 +738,49 @@ private lemma disproof_main : ¬ (type_of% @OMA.S_oeis_a274397.main) := by
         dsimp only [c]
         rw [← Nat.mul_add, Nat.sub_add_cancel (by omega : bad ≤ M)]
       omega
-    exact hgood_ge.trans (Finset.card_le_card hsub)
-  have hinf : (Set.ofPred OMA.S_oeis_a274397.isTerm).Infinite := by
+    exact hgood_ge.trans (card_le_card hsub)
+  have hinf : (Set.ofPred isTerm).Infinite := by
     rw [Set.infinite_iff_exists_gt]
     intro n
-    have hcnt : n + 1 ≤ ((Finset.range ((n + 1) * M + 1)).filter OMA.S_oeis_a274397.isTerm).card := by
+    have hcnt : n + 1 ≤ ((range ((n + 1) * M + 1)).filter isTerm).card := by
       simpa [Nat.count_eq_card_filter_range] using
         (le_trans (Nat.le_mul_of_pos_right (n + 1) hc_pos) (hcount_block (n + 1)))
-    have hnot : ∃ m ∈ (Finset.range ((n + 1) * M + 1)).filter OMA.S_oeis_a274397.isTerm, n < m := by
+    have hnot : ∃ m ∈ (range ((n + 1) * M + 1)).filter isTerm, n < m := by
       by_contra! hall
-      have h0 : 0 ∉ (Finset.range ((n + 1) * M + 1)).filter OMA.S_oeis_a274397.isTerm := by
+      have h0 : 0 ∉ (range ((n + 1) * M + 1)).filter isTerm := by
         intro h0m
-        exact isTerm_not_zero (Finset.mem_filter.mp h0m).2
-      have hsub' : (Finset.range ((n + 1) * M + 1)).filter OMA.S_oeis_a274397.isTerm ⊆
+        exact isTerm_not_zero (mem_filter.mp h0m).2
+      have hsub' : (range ((n + 1) * M + 1)).filter isTerm ⊆
           Finset.Icc 1 n := by
         intro m hm
-        rw [Finset.mem_Icc]
+        rw [mem_Icc]
         have hm0 : m ≠ 0 := fun h0e => h0 (h0e ▸ hm)
         exact ⟨Nat.pos_of_ne_zero hm0, hall m hm⟩
-      have hcard' := (Finset.card_le_card hsub').trans_eq (Nat.card_Icc 1 n)
+      have hcard' := (card_le_card hsub').trans_eq (Nat.card_Icc 1 n)
       omega
     rcases hnot with ⟨m, hm, hmn⟩
-    exact ⟨m, (Finset.mem_filter.mp hm).2, hmn⟩
-  have ha_le : ∀ k : ℕ, 1 ≤ k → OMA.S_oeis_a274397.a (k * c) ≤ k * M := by
+    exact ⟨m, (mem_filter.mp hm).2, hmn⟩
+  have ha_le : ∀ k : ℕ, 1 ≤ k → a (k * c) ≤ k * M := by
     intro k hk
     have hkc_pos : 1 ≤ k * c := Nat.mul_pos hk hc_pos
-    have hlt_cnt : k * c - 1 < Nat.count OMA.S_oeis_a274397.isTerm (k * M + 1) :=
+    have hlt_cnt : k * c - 1 < Nat.count isTerm (k * M + 1) :=
       Nat.lt_of_lt_of_le (Nat.pred_lt (Nat.ne_of_gt hkc_pos)) (hcount_block k)
-    have hnth : Nat.nth OMA.S_oeis_a274397.isTerm (k * c - 1) < k * M + 1 :=
+    have hnth : Nat.nth isTerm (k * c - 1) < k * M + 1 :=
       (Nat.lt_nth_iff_count_lt hinf).mp hlt_cnt
     exact Nat.lt_succ_iff.mp hnth
   have hsubseq : Filter.Tendsto (fun k : ℕ => k * c) Filter.atTop Filter.atTop :=
     Filter.tendsto_atTop_atTop.mpr fun b => ⟨b, fun k hk => le_trans hk (Nat.le_mul_of_pos_right k hc_pos)⟩
   have htend_sub : Filter.Tendsto
-      (fun k : ℕ => (OMA.S_oeis_a274397.a (k * c) : ℝ) / ((k * c : ℕ) : ℝ))
+      (fun k : ℕ => (a (k * c) : ℝ) / ((k * c : ℕ) : ℝ))
       Filter.atTop (nhds (2 : ℝ)) :=
     htend.comp hsubseq
   have hle_ev : ∀ᶠ k in Filter.atTop,
-      (OMA.S_oeis_a274397.a (k * c) : ℝ) / ((k * c : ℕ) : ℝ) ≤ (M : ℝ) / (c : ℝ) := by
+      (a (k * c) : ℝ) / ((k * c : ℕ) : ℝ) ≤ (M : ℝ) / (c : ℝ) := by
     filter_upwards [Filter.eventually_ge_atTop 1] with k hk
     have hk_R : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk
     have hc_R : (0 : ℝ) < (c : ℝ) := by exact_mod_cast hc_pos
     calc
-      (OMA.S_oeis_a274397.a (k * c) : ℝ) / ((k * c : ℕ) : ℝ)
+      (a (k * c) : ℝ) / ((k * c : ℕ) : ℝ)
           ≤ ((k * M : ℕ) : ℝ) / ((k * c : ℕ) : ℝ) := by
             gcongr
             exact ha_le k hk
