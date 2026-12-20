@@ -112,7 +112,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a210645.main := by
     rw [hnth, Nat.sub_add_cancel hn]
   have hb : ∀ m : ℕ, (if m = 0 then (0 : ℚ) else (a m : ℚ)) = 84 * (m : ℚ) ^ 2 := by
     intro m
-    rcases eq_zero_or_pos m with h | h
+    rcases Nat.eq_zero_or_pos m with h | h
     · subst h
       simp
     · rw [if_neg (show ¬(m = 0) by omega), ha m (by omega)]
