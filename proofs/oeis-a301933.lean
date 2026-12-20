@@ -94,7 +94,7 @@ private lemma qTerm_zero (f : ℕ → ℤ) : qTerm f 0 = 0 := by
 private lemma coeff_mul_deriv_aSeq (m : ℕ) :
     coeff m (mk aSeq * derivative ℤ (mk aSeq)) =
       qTerm aSeq m := by
-  rw [coeff_mul, sum_antidiagonal_eq_sum_range_succ_mk]
+  rw [PowerSeries.coeff_mul, sum_antidiagonal_eq_sum_range_succ_mk]
   unfold qTerm
   refine sum_congr rfl fun i _ => ?_
   rw [coeff_mk, coeff_derivative, coeff_mk]
@@ -113,8 +113,8 @@ private lemma exists_defines : ∃ A : ℤ⟦X⟧, OMA.S_oeis_a301933.Defines A 
         coeff n (A * (A * derivative ℤ A)) =
           ∑ r ∈ range (n + 1),
             if r = 0 ∨ r = n then 0 else aSeq r * qTerm aSeq (n - r) := by
-      rw [coeff_mul, sum_antidiagonal_eq_sum_range_succ_mk]
-      refine sum_congr rfl fun r _ => ?_
+      rw [PowerSeries.coeff_mul, sum_antidiagonal_eq_sum_range_succ_mk]
+      refine Finset.sum_congr rfl fun r _ => ?_
       rw [coeff_mk, coeff_mul_deriv_aSeq]
       split_ifs with hr
       · rcases hr with rfl | rfl
@@ -166,8 +166,8 @@ private lemma zmod2_frobenius_id (x : ZMod 2) : frobenius (ZMod 2) 2 x = x := by
   fin_cases x <;> rfl
 
 private lemma map_deriv_zmod2 (A : ℤ⟦X⟧) :
-    map (castRingHom (ZMod 2)) (derivative ℤ A) =
-      derivative (ZMod 2) (map (castRingHom (ZMod 2)) A) := by
+    map (Int.castRingHom (ZMod 2)) (derivative ℤ A) =
+      derivative (ZMod 2) (map (Int.castRingHom (ZMod 2)) A) := by
   ext n
   simp [coeff_derivative]
 
@@ -199,7 +199,7 @@ private lemma coeff_mod2_iff_pow_two (Y : (ZMod 2)⟦X⟧)
     (hY1 : coeff 1 Y = 1) (hYeq : Y = X + Y ^ 2) :
     ∀ n : ℕ, 0 < n → (coeff n Y = 1 ↔ ∃ k : ℕ, n = 2 ^ k) := by
   intro n
-  induction n using strong_induction_on with
+  induction n using Nat.strong_induction_on with
   | h n ih =>
     intro hn
     by_cases hn1 : n = 1
@@ -237,10 +237,10 @@ open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a301933.main := by
   refine ⟨exists_defines, ?_⟩
   intro A hA n hn
-  let Y : (ZMod 2)⟦X⟧ := map (castRingHom (ZMod 2)) A
+  let Y : (ZMod 2)⟦X⟧ := map (Int.castRingHom (ZMod 2)) A
   have hY1 : coeff 1 Y = 1 := by
     simp [Y, hA.2.1]
-  have h4 : (map (castRingHom (ZMod 2))) (4 : ℤ⟦X⟧) = 0 := by
+  have h4 : (map (Int.castRingHom (ZMod 2))) (4 : ℤ⟦X⟧) = 0 := by
     ext m
     change (castRingHom (ZMod 2)) (coeff m (C (4 : ℤ))) = 0
     rw [coeff_C]
