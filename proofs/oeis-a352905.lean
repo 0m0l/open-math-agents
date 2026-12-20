@@ -67,16 +67,16 @@ theorem pow_expand (m k : ℕ) :
 
 theorem hasSum_desc (x : ℝ) (j : ℕ) :
     HasSum (fun k : ℕ => (k.descFactorial j : ℝ) * x ^ k / (k.factorial : ℝ))
-      (x ^ j * exp x) := by
-  have hexp : HasSum (fun i : ℕ => x ^ i / (i.factorial : ℝ)) (exp x) := by
+      (x ^ j * Real.exp x) := by
+  have hexp : HasSum (fun i : ℕ => x ^ i / (i.factorial : ℝ)) (Real.exp x) := by
     rw [exp_eq_exp_ℝ]
     exact NormedSpace.expSeries_div_hasSum_exp x
   have hterm : ∀ i : ℕ, ((i + j).descFactorial j : ℝ) * x ^ (i + j) / ((i + j).factorial : ℝ) =
       x ^ j * (x ^ i / (i.factorial : ℝ)) := by
     intro i
     have hf : (i.factorial : ℝ) * ((i + j).descFactorial j : ℝ) = ((i + j).factorial : ℝ) := by
-      have := factorial_mul_descFactorial (le_add_left j i)
-      rw [add_sub_cancel] at this
+      have := Nat.factorial_mul_descFactorial (Nat.le_add_left j i)
+      rw [Nat.add_sub_cancel] at this
       exact_mod_cast this
     have hi : (i.factorial : ℝ) ≠ 0 := by positivity
     have hd : ((i + j).descFactorial j : ℝ) ≠ 0 := by
@@ -87,7 +87,7 @@ theorem hasSum_desc (x : ℝ) (j : ℕ) :
     rw [← hf, pow_add]
     field_simp
   have hshift : HasSum (fun i : ℕ => ((i + j).descFactorial j : ℝ) * x ^ (i + j) /
-      ((i + j).factorial : ℝ)) (x ^ j * exp x) := by
+      ((i + j).factorial : ℝ)) (x ^ j * Real.exp x) := by
     have h := hexp.mul_left (x ^ j)
     simpa only [hterm] using h
   have hzero : ∑ i ∈ range j,
@@ -103,11 +103,11 @@ theorem hasSum_desc (x : ℝ) (j : ℕ) :
 
 theorem dobinski (x : ℝ) (m : ℕ) :
     HasSum (fun k : ℕ => (k : ℝ) ^ m * x ^ k / (k.factorial : ℝ))
-      (∑ j ∈ range (m + 1), (stirlingSecond m j : ℝ) * (x ^ j * exp x)) := by
+      (∑ j ∈ range (m + 1), (Nat.stirlingSecond m j : ℝ) * (x ^ j * Real.exp x)) := by
   have hj : ∀ j ∈ range (m + 1),
       HasSum (fun k : ℕ => (stirlingSecond m j : ℝ) *
         ((k.descFactorial j : ℝ) * x ^ k / (k.factorial : ℝ)))
-        ((stirlingSecond m j : ℝ) * (x ^ j * exp x)) := by
+        ((Nat.stirlingSecond m j : ℝ) * (x ^ j * Real.exp x)) := by
     intro j _
     exact (hasSum_desc x j).mul_left (stirlingSecond m j : ℝ)
   have h := hasSum_sum hj
@@ -123,11 +123,11 @@ theorem dobinski (x : ℝ) (m : ℕ) :
 
 
 theorem hasSum_bell (m : ℕ) :
-    HasSum (fun k : ℕ => ((k : ℂ)) ^ m / (k.factorial : ℂ)) ((bell m : ℂ) * (exp 1 : ℂ)) := by
+    HasSum (fun k : ℕ => ((k : ℂ)) ^ m / (k.factorial : ℂ)) ((bell m : ℂ) * (Real.exp 1 : ℂ)) := by
   have h := dobinski 1 m
-  have h' : HasSum (fun k : ℕ => (k : ℝ) ^ m / (k.factorial : ℝ)) ((bell m : ℝ) * exp 1) := by
-    have e : (∑ j ∈ range (m + 1), (stirlingSecond m j : ℝ) * ((1 : ℝ) ^ j * exp 1)) =
-        (bell m : ℝ) * exp 1 := by
+  have h' : HasSum (fun k : ℕ => (k : ℝ) ^ m / (k.factorial : ℝ)) ((bell m : ℝ) * Real.exp 1) := by
+    have e : (∑ j ∈ range (m + 1), (Nat.stirlingSecond m j : ℝ) * ((1 : ℝ) ^ j * Real.exp 1)) =
+        (bell m : ℝ) * Real.exp 1 := by
       unfold bell
       push_cast
       rw [sum_mul]
@@ -177,13 +177,13 @@ theorem expand (n k : ℕ) :
 theorem hasSum_main (n : ℕ) :
     HasSum (fun k : ℕ => (((k : ℂ) - I) ^ n - ((k : ℂ) + I) ^ n) /
         (k.factorial : ℂ))
-      (∑ m ∈ range (n + 1), ((-I) ^ m - I ^ m) * (n.choose m : ℂ) *
-        ((bell (n - m) : ℂ) * (exp 1 : ℂ))) := by
+      (∑ m ∈ range (n + 1), ((-Complex.I) ^ m - Complex.I ^ m) * (n.choose m : ℂ) *
+        ((bell (n - m) : ℂ) * (Real.exp 1 : ℂ))) := by
   have hj : ∀ m ∈ range (n + 1),
       HasSum (fun k : ℕ => ((-I) ^ m - I ^ m) * (n.choose m : ℂ) *
         ((k : ℂ) ^ (n - m) / (k.factorial : ℂ)))
-        (((-I) ^ m - I ^ m) * (n.choose m : ℂ) *
-          ((bell (n - m) : ℂ) * (exp 1 : ℂ))) := by
+        (((-Complex.I) ^ m - Complex.I ^ m) * (n.choose m : ℂ) *
+          ((bell (n - m) : ℂ) * (Real.exp 1 : ℂ))) := by
     intro m _
     exact (hasSum_bell (n - m)).mul_left _
   have h := hasSum_sum hj
