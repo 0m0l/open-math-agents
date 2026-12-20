@@ -26,7 +26,7 @@ theorem prod_le_range_bound : ∀ (t : ℕ) (Q : Finset ℕ), Q.card = t →
       · rw [mem_Icc]
         constructor
         · omega
-        · exact div_le_div_right (by omega)
+        · exact Nat.div_le_div_right (by omega)
       · omega
     have hcardle : t + 1 ≤ (m - 1) / 6 := by
       have h1 : Q.card ≤ ((Icc 1 ((m - 1) / 6)).image (fun k => 6 * k + 1)).card :=
@@ -140,7 +140,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R1_H4_R2_H3_R41.H1
       _ = 2 * (n : ℚ) / (n : ℚ) := by rw [hnum, hden]
       _ = 2 := by field_simp
   have h2dvd : 2 ∣ n := by
-    have hf : Fact (Prime 2) := ⟨prime_two⟩
+    have hf : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     have h := (padicValNat_dvd_iff_le hn0).mpr ha1
     simpa using h
   have h2mem : 2 ∈ n.primeFactors := mem_primeFactors.mpr ⟨prime_two, h2dvd, hn0⟩
@@ -164,7 +164,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R1_H4_R2_H3_R41.H1
       simp only [mem_filter, mem_erase]
       tauto
     have hcardeq : Qset.card = (n.primeFactors.erase 2).card := by
-      rw [hQdef, card_image_of_injOn hinj]
+      rw [hQdef, Finset.card_image_of_injOn hinj]
     rw [hcardeq, ← hfilter]
     exact hcard
   have hQprop : ∀ q ∈ Qset, q % 6 = 1 ∧ 7 ≤ q := by
