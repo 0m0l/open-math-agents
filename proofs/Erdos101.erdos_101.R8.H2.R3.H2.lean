@@ -75,7 +75,7 @@ private lemma peel_core {α β : Type*} (I : α → β → Prop)
         (∀ v ∈ V'', η * (V''.card : ℝ) ≤ ((W''.filter (fun w => I v w)).card : ℝ)) by
     exact hrec V.card V W rfl Subset.rfl Subset.rfl h4 (by simp)
   intro k
-  induction k using strong_induction_on with
+  induction k using Nat.strong_induction_on with
   | h k ih =>
     intro V' W' hk hV'V hW'W h4' hloss
     have hV'le : V'.card ≤ V.card := card_le_card hV'V
