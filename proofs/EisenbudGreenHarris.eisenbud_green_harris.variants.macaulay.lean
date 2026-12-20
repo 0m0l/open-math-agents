@@ -1554,3 +1554,4 @@ end MacaulayProof
 
 theorem OMA.solution : type_of% @EisenbudGreenHarris.eisenbud_green_harris.variants.macaulay :=
   fun {_ _ _} I _ => MacaulayProof.macaulay_main I
+-- refresh: shorter proof of the same statement (comment only)
