@@ -72,7 +72,7 @@ lemma f_le_of_coloring {γ : Type} [DecidableEq γ] (n : ℕ) (c : ℕ → γ) (
 
 /-- The colouring. -/
 def col (n d : ℕ) (S R : Finset ℕ) (t : ℕ) : ℕ ⊕ (ℕ ⊕ (ℕ × Bool)) :=
-  if h : ∃ p, p ∈ S ∧ p ∣ t then Sum.inl (find h)
+  if h : ∃ p, p ∈ S ∧ p ∣ t then Sum.inl (Nat.find h)
   else if t ≤ n / d then Sum.inr (Sum.inl ((R.filter (· < t)).card / d))
   else Sum.inr (Sum.inr (t % d, decide (∃ j, j < d ∧ (j * t) % d = n % d ∧ j * t < n)))
 
@@ -93,7 +93,7 @@ lemma col_inl {n d : ℕ} {S R : Finset ℕ} {t p : ℕ} (h : col n d S R t = Su
   unfold col at h
   split_ifs at h with h1
   cases h
-  exact find_spec h1
+  exact Nat.find_spec h1
 
 lemma col_mid {n d : ℕ} {S R : Finset ℕ} {t i : ℕ}
     (h : col n d S R t = Sum.inr (Sum.inl i)) :
@@ -121,19 +121,19 @@ lemma col_mem {n d : ℕ} {S R : Finset ℕ} (hd : 1 ≤ d)
     col n d S R t ∈ T d S R := by
   unfold col T
   split_ifs with h1 h2
-  · exact inl_mem_disjSum.mpr (find_spec h1).1
+  · exact inl_mem_disjSum.mpr (Nat.find_spec h1).1
   · refine inr_mem_disjSum.mpr (inl_mem_disjSum.mpr ?_)
     rw [mem_range]
     have htR : t ∈ R := by
       rw [hR, mem_filter, mem_Icc]
       exact ⟨⟨ht, h2⟩, fun p hp hpt => h1 ⟨p, hp, hpt⟩⟩
-    exact lt_succ_of_le (div_le_div_right (card_lt_card (filter_ssubset.2 ⟨t, htR, by simp⟩)).le)
+    exact lt_succ_of_le (Nat.div_le_div_right (card_lt_card (filter_ssubset.2 ⟨t, htR, by simp⟩)).le)
   · refine inr_mem_disjSum.mpr (inr_mem_disjSum.mpr ?_)
     rw [mem_product]
     refine ⟨?_, mem_univ _⟩
     rw [mem_filter, mem_range]
     refine ⟨mod_lt _ (by omega), ?_⟩
-    rw [Coprime, gcd_comm, ← gcd_rec]
+    rw [Nat.Coprime, gcd_comm, ← gcd_rec]
     exact coprime_of_dvd fun k hk hkd hkt => h1 ⟨k, hdS k hk hkd, hkt⟩
 
 /-- Blocks of `d` consecutive elements of `R`, all at most `n / d`. -/
@@ -225,7 +225,7 @@ lemma case_big {n d a : ℕ} {s : Bool} (hn : 2 ≤ n) (hd : 1 ≤ d) (B : Finse
       omega
     obtain ⟨t1, ht1, hne1⟩ := exists_mem_ne hc2 t0
     have h2 := (heq t1 ht1).trans (heq t0 ht0).symm
-    exact hne1 (eq_of_mul_eq_mul_left (by omega) h2)
+    exact hne1 (Nat.eq_of_mul_eq_mul_left (by omega) h2)
 
 end OMA.E360
 
