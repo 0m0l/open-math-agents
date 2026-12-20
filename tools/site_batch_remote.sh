@@ -112,7 +112,8 @@
 # r_exit from the EXIT trap; DELETE tried 3 times, a 404 is done, all of them within 30 s at the end of the checks and
 # 90 s at the exit; a failed cancel is tried again at the exit, and what is left open logged).
 # Env: SITE_REMOTE_TRY_TIMEOUT (1800, 60..3600), SITE_REMOTE_LEASE (900, 60..7200), BATCH_WAVE_SECONDS (150),
-# SITE_WAVE_MIN_SECONDS (0),
+# SITE_WAVE_MIN_SECONDS (0), SITE_DEPWAIT_MIN_SECONDS (0: a wave for files that wait for a prerequisite accepted in
+# this claim, r_depwait, comes at once; N: not before N s since the last wave, so a ladder takes fewer push-gap slots),
 # SITE_REMOTE_TAIL (600: no wait for verdicts closer than this to the run's deadline), SITE_REMOTE_WAIT_MAX (the longest
 # wait for the verdicts: land 5400, then the files go back; check 300, then they are checked here),
 # SITE_REMOTE_LOST_SECONDS (600: the server unanswered for this long while polling, waves and waits not counted, the
@@ -1063,7 +1064,7 @@ r_exit() {   # (after renewal_stop: no renewal races the cancels; the wait's bud
 # r_params: the remote settings (remote_checks', and the land job's, tools/site_split.sh, for r_verdict)
 r_params() {
   r_try=$(r_num "${SITE_REMOTE_TRY_TIMEOUT:-}" 1800 60 3600)
-  r_wave_s=$(r_num "${BATCH_WAVE_SECONDS:-}" 150 1 86400); r_wave_min=$(r_num "${SITE_WAVE_MIN_SECONDS:-}" 0 0 86400); r_tail=$(r_num "${SITE_REMOTE_TAIL:-}" 600 0 86400)
+  r_wave_s=$(r_num "${BATCH_WAVE_SECONDS:-}" 150 1 86400); r_wave_min=$(r_num "${SITE_WAVE_MIN_SECONDS:-}" 0 0 86400); r_dep_min=$(r_num "${SITE_DEPWAIT_MIN_SECONDS:-}" 0 0 86400); r_tail=$(r_num "${SITE_REMOTE_TAIL:-}" 600 0 86400)
   r_lost=$(r_num "${SITE_REMOTE_LOST_SECONDS:-}" 600 30 86400); r_429=$(r_num "${SITE_REMOTE_429_TRIES:-}" 3 1 10)
   r_roomwait=$(r_num "${SITE_REMOTE_ROOM_SECONDS:-}" 30 1 600); r_minpart=$(r_num "${SITE_REMOTE_MIN_PART:-}" 8 1 500)
   r_synctries=$(r_num "${SITE_REMOTE_SYNC_TRIES:-}" 8 0 20); r_syncwait=$(r_num "${SITE_REMOTE_SYNC_SECONDS:-}" 90 5 900)
@@ -1176,7 +1177,7 @@ remote_checks() {
     # (SITE_SPLIT=work, the rented runner: no wave, nothing lands there; its accepted files go to the land job, result.json)
     # (the lane's overlap, tools/site_batch.sh SITE_LAND_AFTER: a wave that landed nothing while the lane's previous claim
     # landed is due again as soon as that landing is over)
-    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) && { (( now - r_last_wave >= r_wave_min )) || (( $(r_depwait) > 0 )); } || (( now - r_last_wave >= r_wave_s )) || { (( WAVE_SKIPPED )) && ! prev_landing; }; } &&
+    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) && { (( now - r_last_wave >= r_wave_min )) || { (( now - r_last_wave >= r_dep_min )) && (( $(r_depwait) > 0 )); }; } || (( now - r_last_wave >= r_wave_s )) || { (( WAVE_SKIPPED )) && ! prev_landing; }; } &&
        { (( ! resv )) || (( now + 30 < r_until )); }; then
       if (( resv )); then land_until=$r_until; fi
       r_wave; land_until=0; r_drain; continue
@@ -1186,6 +1187,12 @@ remote_checks() {
     # time, within its own limits above, instead of ending and giving those files back; the wave above then lands it)
     if (( n == 0 && rs != 3 && WAVE_SKIPPED )) && (( $(r_depwait) > 0 )); then
       ovw=$(r_budget 5); (( ovw >= 1 )) && sleep "$ovw"; continue
+    fi
+    # (a ladder: nothing in flight, files wait for a prerequisite accepted here, and its wave is held by
+    # SITE_DEPWAIT_MIN_SECONDS: the loop waits for that minimum, within its own limits, instead of ending and giving
+    # those files back; the wave above then lands the link)
+    if (( n == 0 && rs != 3 && r_dep_min > 0 && now - r_last_wave < r_dep_min )) && (( $(r_depwait) > 0 )); then
+      ovw=$(r_budget $(( r_last_wave + r_dep_min - now ))); if (( ovw >= 1 )); then sleep "$ovw"; continue; fi
     fi
     (( n == 0 && rs != 3 )) && break
     (( $(date +%s) >= r_until )) && continue   # (the wait is over: never a poll or a nap past it; the top ends it)

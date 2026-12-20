@@ -369,6 +369,29 @@ SITE_LAND_AFTER="$fx/ov.prev" SITE_LAND_AFTER_POLL=1 SITE_REMOTE_ACCEPT=land BAT
 wait "$ovw"
 [[ $(reported 65) == landed* && $(reported 66) == landed* ]] || fail "6c: the proof did not follow its statement after the previous claim's landing: $(reported 65) / $(reported 66)"
 grep -q "wave: the lane's previous claim is still landing" "$fx/err" || fail "6c: no wave skipped"
+# (6d) SITE_DEPWAIT_MIN_SECONDS (20 Dec: a ladder's links landed one per push-gap slot, each at once): a ladder of
+# three (statement, reduction, its proof). The wave that lands a link its next link waits for comes only once the
+# minimum passed since the last wave, and the loop stays alive meanwhile (nothing in flight, a link waiting) instead
+# of ending and giving the rest back: all three land, the first two landing commits at least the minimum apart
+setup
+printf '%s\n' "67/sE statements/c6.lean alice s-c6" "68/sE reductions/c6.R1.lean alice r-c6" "69/sE proofs/c6.R1.H1.lean alice p-c6" | claim
+SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 run || fail "6d: $(tail -5 "$fx/err")"
+[[ $(reported 67) == landed* && $(reported 68) == landed* && $(reported 69) == landed* ]] || fail "6d: the ladder did not land: $(reported 67) / $(reported 68) / $(reported 69)"
+mapfile -t ct < <(git --git-dir="$fx/origin.git" log --reverse --format=%ct "$main0..main")
+(( ${#ct[@]} >= 3 && ct[1] - ct[0] >= 4 )) || fail "6d: ${#ct[@]} landing commits, the first two $(( ${ct[1]:-0} - ${ct[0]:-0} )) s apart (want 3, >= 4)"
+# (6e) a minimum that outlasts the wait or the run: the sleep for it is cut at the time left (r_budget: the wait's
+# end, SITE_REMOTE_WAIT_MAX; the run's deadline less SITE_REMOTE_TAIL), so the claim ends on time: the accepted
+# statement lands at the end, its dependents not sent go back, not landed
+setup
+printf '%s\n' "70/sF statements/c7.lean alice s-c7" "71/sF reductions/c7.R1.lean alice r-c7" "72/sF proofs/c7.R1.H1.lean alice p-c7" | claim
+t0=$(date +%s); SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=3600 SITE_REMOTE_WAIT_MAX=8 run || fail "6e: $(tail -5 "$fx/err")"
+(( $(date +%s) - t0 < 60 )) || fail "6e: the claim ran $(( $(date +%s) - t0 )) s past a wait of 8 s"
+[[ $(reported 70) == landed* && $(reported 71) != landed* && $(reported 72) != landed* ]] || fail "6e: $(reported 70) / $(reported 71) / $(reported 72)"
+setup
+printf '%s\n' "73/sG statements/c8.lean alice s-c8" "74/sG reductions/c8.R1.lean alice r-c8" | claim
+t0=$(date +%s); SITE_DEADLINE=$(( t0 + 45 )) SITE_CHECK_MAX=1 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=3600 run
+(( $(date +%s) - t0 <= 55 )) || fail "6e deadline: the claim ran $(( $(date +%s) - t0 )) s, past its deadline (45 s, exit $RC)"
+[[ $(reported 74) != landed* ]] || fail "6e deadline: the reduction landed although its wave was not due: $(reported 74)"
 
 fi
 # 7. The default (SITE_REMOTE_ACCEPT=check): the server's rejection is final, its acceptance is checked here (the
