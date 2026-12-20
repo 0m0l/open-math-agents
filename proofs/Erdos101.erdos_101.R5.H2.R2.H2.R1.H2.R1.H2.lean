@@ -34,10 +34,10 @@ theorem bezout_const {R : Type*} [CommRing R] [IsDomain R] [UniqueFactorizationM
     · exact mul_ne_zero (nonZeroDivisors.ne_zero hsm) (nonZeroDivisors.ne_zero htm)
     · apply map_injective (algebraMap R (FractionRing R))
         (IsFractionRing.injective R (FractionRing R))
-      simp only [map_add, map_mul, map_C, hs, ht]
-      rw [Polynomial.C_mul]
+      simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, hs, ht]
       linear_combination (C (algebraMap R (FractionRing R) s) *
         C (algebraMap R (FractionRing R) t)) * hab
+      rw [Polynomial.C_mul]
 
 /-- A nonzero polynomial in one `MvPolynomial` variable is a nonzero univariate polynomial. -/
 theorem uni_roots (h : MvPolynomial (Fin 1) ℝ) (hh : h ≠ 0) :
@@ -53,8 +53,7 @@ theorem uni_roots (h : MvPolynomial (Fin 1) ℝ) (hh : h ≠ 0) :
     (MvPolynomial.finSuccEquiv ℝ 0 h), ?_, ?_⟩
   · intro h0
     apply hh
-    have h1 := Polynomial.map_injective (MvPolynomial.eval (Fin.elim0 : Fin 0 → ℝ)) hinj
-      (h0.trans (Polynomial.map_zero _).symm)
+    have h1 := map_injective hinj (h0.trans (Polynomial.map_zero _).symm)
     exact (MvPolynomial.finSuccEquiv ℝ 0).injective (h1.trans (Polynomial.map_zero _).symm)
   · intro w
     have hw : w = Fin.cons (w 0) (Fin.elim0 : Fin 0 → ℝ) := by
@@ -85,8 +84,8 @@ theorem coord_one (F G : MvPolynomial (Fin 2) ℝ) (hF : Irreducible F) (hFG : �
     exact hvG
   have key := congrArg (fun P => eval (v 0)
     (map (MvPolynomial.eval (Fin.tail v)) P)) hab
-  simp only [map_add, map_mul, eval_add, eval_mul,
-    map_C, eval_C] at key
+  simp only [Polynomial.map_add, Polynomial.map_mul, eval_add, eval_mul,
+    Polynomial.map_C, eval_C] at key
   rw [hvF', hvG', mul_zero, mul_zero, add_zero] at key
   have h2 := hqe (Fin.tail v)
   rw [← key] at h2
