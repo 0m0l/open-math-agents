@@ -109,6 +109,18 @@ class Policy(unittest.TestCase):
         with self.assertRaises(ValueError):
             limit.global_authors(lambda *args: dict(errors=[{"message":"partial"}]))
 
+    def test_changing_inventory_only_discovers_candidates(self):
+        def graphql(path, body, method):
+            first = body["variables"]["cursor"] is None
+            rows = [dict(number=1 if first else 2,createdAt=TIME,author=dict(USER,__typename="User",databaseId=7))]
+            info = dict(endCursor="next",hasNextPage=first)
+            return dict(data=dict(repository=dict(pullRequests=dict(nodes=rows,totalCount=3 if first else 2,pageInfo=info))))
+        self.assertEqual(limit.global_authors(graphql),[(7,"test")])
+        with patch.object(limit,"author_prs",return_value=[(limit.instant(TIME),1)]) as refresh:
+            self.assertEqual(self.invoke(),0)
+            refresh.assert_called_once()
+        self.assertFalse(self.writes)
+
     def test_receipt_digest(self):
         row = dict(pr=2,head=HEAD,path=PATH,seq=101,filed_at=TIME,url="https://lefttosolve.com/r/101")
         with tempfile.TemporaryDirectory() as tmp:

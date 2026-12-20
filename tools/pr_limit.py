@@ -82,16 +82,19 @@ def api(path, body=None, method="GET"):
 
 
 def global_authors(call):
-    # No Search API (1,000-result cap). Finish all cursor pages before any mutation.
+    # Discovery only. A busy repository can change on every page. Never
+    # choose a keeper or authorize a closure using these cross-account rows.
+    # reconcile() independently reads all open filings for each candidate.
     authors, numbers, cursors = defaultdict(list), set(), set()
-    cursor, total = None, None
+    cursor, total, shifted = None, None, False
     while True:
         reply = call("/graphql", {"query": QUERY, "variables": {"cursor": cursor}}, "POST")
         require(not reply.get("errors"), "incomplete GraphQL result")
         page = reply["data"]["repository"]["pullRequests"]
         if total is None:
             total = page["totalCount"]
-        require(type(total) is int and total == page["totalCount"], "inventory shifted")
+        require(type(page["totalCount"]) is int and page["totalCount"] >= 0, "invalid inventory count")
+        shifted |= total != page["totalCount"]
         for pr in page["nodes"]:
             n, author = pr["number"], pr["author"]
             require(type(n) is int and n > 0 and n not in numbers, "duplicate PR in scan")
@@ -106,7 +109,10 @@ def global_authors(call):
         cursor = info["endCursor"]
         require(info["hasNextPage"] is True and cursor and cursor not in cursors and page["nodes"], "incomplete scan")
         cursors.add(cursor)
-    require(len(numbers) == total, "truncated PR inventory")
+    if shifted:
+        log("Open PR count changed during discovery. Rechecking each candidate independently.")
+    else:
+        require(len(numbers) == total, "truncated PR inventory")
     return [key for key, rows in authors.items() if len(rows) > 1]
 
 
