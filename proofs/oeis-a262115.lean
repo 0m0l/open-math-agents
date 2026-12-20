@@ -157,7 +157,7 @@ end PA262115
 theorem OMA.solution : type_of% @OMA.S_oeis_a262115.main := by
   intro n hn
   obtain ⟨P, r, hr, rfl⟩ : ∃ P r, r < 22 ∧ n = 22 * (P + 2) + r + 2 :=
-    ⟨(n - 2) / 22 - 2, (n - 2) % 22, mod_lt _ (by norm_num), by omega⟩
+    ⟨(n - 2) / 22 - 2, (n - 2) % 22, Nat.mod_lt _ (by norm_num), by omega⟩
   rw [show 22 * (P + 2) + r + 2 - 22 = 22 * (P + 1) + r + 2 by omega,
     show 22 * (P + 2) + r + 2 - 44 = 22 * P + r + 2 by omega, PA262115.a_formula _ _ hr,
     PA262115.a_formula _ _ hr, PA262115.a_formula _ _ hr]
