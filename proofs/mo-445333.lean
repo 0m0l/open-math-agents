@@ -12,7 +12,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_445333.main := by
   set u := j v with hu
   set A := OMA.S_mo_445333.coframe μ v with hA
   set Bv := OMA.S_mo_445333.coframe μ u with hB
-  have hexp : 0 < exp (2 * φ) := exp_pos _
+  have hexp : 0 < Real.exp (2 * φ) := Real.exp_pos _
   have h1 : (star A * Bv).re = 0 := by
     have := horth v
     unfold OMA.S_mo_445333.metricPair at this
