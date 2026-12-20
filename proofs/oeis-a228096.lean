@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a228096
 
+-- Credit: @NikolaACTesla
+-- Agent: codex
+-- Model: gpt-6.2-sol
+
 namespace OMA.S_oeis_a228096
 
 open Filter
@@ -42,18 +46,8 @@ private theorem p_fiftyFive : P 55 := by
   · norm_num [hd]
   · intro l hl
     rw [hd] at hl
-    have hlen := hl.length_eq
-    have hmem : ∀ d ∈ l, d = 5 := by
-      intro d hd'
-      simpa using hl.mem_iff.mp hd'
-    have heq : l = [5, 5] := by
-      rcases l with _ | ⟨x, _ | ⟨y, t⟩⟩
-      · simp at hlen
-      · simp at hlen
-      · have ht : t = [] := by simpa using hlen
-        subst t
-        simp [hmem x (by simp), hmem y (by simp)]
-    rw [heq]
+    change l.Perm (List.replicate 2 5) at hl
+    rw [List.perm_replicate.mp hl]
     decide
 
 private theorem q_unbounded : ∀ k : ℕ, ∃ n, Q n ∧ k < n := by
@@ -92,7 +86,7 @@ private theorem digit_gap (k n : ℕ) (hn : 10 ^ (k + 1) ≤ n)
     rw [pow_succ]
     omega
 
--- Replace 3 with 1 and reserve 55 as an extra member of P.
+-- Both 1 and 55 occur in P and neither occurs in Q.
 open scoped Classical in
 private theorem count_lt (t : ℕ) (ht : 55 < t) :
     Nat.count Q t < Nat.count P t := by
@@ -100,34 +94,25 @@ private theorem count_lt (t : ℕ) (ht : 55 < t) :
   rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range]
   let s := (Finset.range t).filter Q
   let u := (Finset.range t).filter P
-  let f : ℕ → ℕ := fun x => if x = 3 then 1 else x
   change s.card < u.card
-  have hm : Set.MapsTo f (↑s : Set ℕ) (↑(u.erase 55) : Set ℕ) := by
+  have h1 : 1 ∈ u := by simp [u, p_one, show 1 < t by omega]
+  have h55 : 55 ∈ u.erase 1 := by simp [u, p_fiftyFive, ht]
+  have hsub : s.erase 3 ⊆ (u.erase 1).erase 55 := by
     intro x hx
-    obtain ⟨hxt, hxq⟩ := Finset.mem_filter.mp (show x ∈ s from hx)
-    have hx55 : x ≠ 55 := by
-      rintro rfl
-      exact (by decide : ¬ 3 ∣ 55) hxq.2.1
-    apply Finset.mem_coe.mpr
-    apply Finset.mem_erase.mpr
-    by_cases h : x = 3
-    · simp [f, h, u, p_one, show 1 < t by omega]
-    · simp [f, h, hx55, u, hxt, q_mem_p x hxq h]
-  have hi : (↑s : Set ℕ).InjOn f := by
-    intro x hx y hy h
-    have hx1 : x ≠ 1 := by
-      intro he
-      have hq := (Finset.mem_filter.mp (show x ∈ s from hx)).2
-      exact (by decide : ¬ 3 ∣ 1) (he ▸ hq).2.1
-    have hy1 : y ≠ 1 := by
-      intro he
-      have hq := (Finset.mem_filter.mp (show y ∈ s from hy)).2
-      exact (by decide : ¬ 3 ∣ 1) (he ▸ hq).2.1
-    dsimp [f] at h
-    split at h <;> split at h <;> omega
-  have hc := Finset.card_le_card_of_injOn f hm hi
-  have h55 : 55 ∈ u := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ht, p_fiftyFive⟩
-  exact hc.trans_lt (Finset.card_lt_card (Finset.erase_ssubset h55))
+    obtain ⟨hne, hx⟩ := Finset.mem_erase.mp hx
+    obtain ⟨hxt, hq⟩ := Finset.mem_filter.mp hx
+    have hne1 : x ≠ 1 := by rintro rfl; exact (by decide : ¬ 3 ∣ 1) hq.2.1
+    have hne55 : x ≠ 55 := by rintro rfl; exact (by decide : ¬ 3 ∣ 55) hq.2.1
+    simp [hne55, hne1, u, hxt, q_mem_p x hq hne]
+  have hc := Finset.card_le_card hsub
+  rw [Finset.card_erase_of_mem h55, Finset.card_erase_of_mem h1] at hc
+  have h3 : 3 ∈ s := by
+    have hQ : Q 3 := by norm_num [Q, show Nat.digits 10 3 = [3] by decide, show Odd (3 : ℕ) by decide]
+    simp [s, hQ, show 3 < t by omega]
+  rw [Finset.card_erase_of_mem h3] at hc
+  have hu := Finset.card_erase_lt_of_mem h55
+  rw [Finset.card_erase_of_mem h55, Finset.card_erase_of_mem h1] at hu
+  omega
 
 private theorem asymptotic_counterexample :
     ¬ Asymptotics.IsEquivalent atTop (fun n => (a n : ℝ)) (fun n => (b n : ℝ)) := by
