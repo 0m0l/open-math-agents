@@ -160,8 +160,9 @@ test("incremental snapshot works without settled rows and bad signature, object,
   const prior = await sync(true);
   await submit("second");
   await submit("third");
-  // Compact snapshot with only the rows for the tail.
-  source.exec(`DELETE FROM sub_queue WHERE seq=1;
+  // Simulate a projected export, not queue mutations on the live source.
+  source.exec(`DROP TRIGGER hz_queue_delete; DROP TRIGGER hz_queue_update;
+    DELETE FROM sub_queue WHERE seq=1;
     DELETE FROM sub_nonces WHERE nonce=(SELECT substr(manifest,instr(manifest,'nonce ')+6,32)
       FROM sub_submissions WHERE id=(SELECT submission FROM sub_receipts WHERE seq=1));
     DELETE FROM sub_submissions WHERE id=(SELECT submission FROM sub_receipts WHERE seq=1);
@@ -214,10 +215,11 @@ test("the read-only delta export includes zero-file arrivals, waits for frozen l
     writeFileSync(page, JSON.stringify([{ results }]));
     return syncTail(db, page, dir);
   }
-  source.exec("UPDATE sub_queue SET state='claimed' WHERE seq=1");
+  source.exec("SAVEPOINT claimed; UPDATE sub_queue SET state='claimed' WHERE seq=1");
   await assert.rejects(load(rows()), /wrong_tail_page/);
-  source.exec("UPDATE sub_queue SET state='queued' WHERE seq=1");
+  source.exec("ROLLBACK TO claimed; RELEASE claimed");
   const first = rows();
+  await assert.rejects(load(first.filter(row => row.kind !== "sub_meta")), /legacy_queue_changed/);
   await assert.rejects(load(first.filter(row => row.kind !== "hz_tail")), /tail_gap/);
   await assert.rejects(load(first.filter(row => row.kind !== "sub_nonces")), /bad_submission/);
   const end = await load(first);
@@ -254,6 +256,37 @@ test("the legacy writer switches only after both a duplicate and a real filing r
   assert.equal(done.get(), undefined);
   assert.throws(() => source.exec("INSERT INTO sub_reserve VALUES ('x','y','alice','now',1,'held')"), /writer retired/);
   assert.throws(() => source.exec("UPDATE sub_queue SET state='claimed'"), /writer retired/);
+  assert.throws(() => source.exec("DELETE FROM sub_queue"), /writer retired/);
+  assert.throws(() => source.exec("INSERT INTO sub_queue(seq,submission,state,updated_at) VALUES (9,'s','queued','now')"), /writer retired/);
+});
+
+test("a late legacy verdict or deletion invalidates the snapshot, both tail formats and the fence", async t => {
+  for (const change of [
+    "UPDATE sub_queue SET state='claimed'; UPDATE sub_queue SET state='landed',credit='owed'",
+    "UPDATE sub_queue SET state='rejected'",
+    "DELETE FROM sub_queue",
+  ]) {
+    const { db, dir, source, submit, sync, startLog, tail } = await setup(t);
+    startLog();
+    await submit("first");
+    source.exec("UPDATE sub_queue SET attempts=1");
+    startLog(); // Installing the migration again must preserve the counter.
+    set(db, "catalogue", "ready");
+    set(db, "keys", "ready");
+    const { seq, hash } = await sync(true);
+    assert.equal(setting(db, "history_queue_revision"), "1");
+    await tail();
+    const page = join(dir, "page.json");
+    control(db, "intake", [String(seq), hash]);
+    const sql = fence(db);
+    source.exec(change);
+    assert.equal(source.prepare(sql).get(), undefined);
+    control(db, "stop-intake");
+    await assert.rejects(tail(), /legacy_queue_changed/);
+    writeFileSync(page, JSON.stringify(source.prepare(tailQuery(db)).all()));
+    await assert.rejects(syncTail(db, page, dir), /legacy_queue_changed/);
+    assert.equal(db.prepare("SELECT state FROM sub_queue").get().state, "queued");
+  }
 });
 
 test("the source cannot alias a file-backed destination", async t => {

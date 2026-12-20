@@ -46,21 +46,24 @@ export async function verifyHistory({ db, store }, seq, hash) {
 // the copy makes this a no-op. No time-based assumption about draining requests.
 export function fence(db) {
   const { seq, hash } = JSON.parse(setting(db,"history") ?? "{}");
+  const revision = Number(setting(db,"history_queue_revision"));
   const count = db.prepare("SELECT count(*) AS n FROM sub_submissions").get().n;
   requireThat(Number.isSafeInteger(seq) && seq >= 0 && /^[a-f0-9]{64}$/.test(hash) &&
+    Number.isSafeInteger(revision) && revision >= 0 &&
     setting(db,"handoff") === seq+":"+hash && count === Number(setting(db,"history_count")) &&
     Number.isSafeInteger(Number(setting(db,"history_tail"))) && setting(db,"intake") === "live" && !setting(db,"activated") && !setting(db,"pr") &&
     db.prepare("SELECT coalesce(max(seq),0) AS n FROM sub_receipts").get().n === seq, "unsafe_fence");
   return `INSERT INTO sub_meta(k,v) SELECT 'hz_fence','${seq}:${hash}'
     WHERE (SELECT count(*) FROM sub_submissions)=${count}
     AND (SELECT coalesce(max(n),0) FROM hz_tail)=${Number(setting(db,"history_tail"))}
+    AND (SELECT v FROM sub_meta WHERE k='hz_queue_revision')='${revision}'
     AND (SELECT coalesce(max(seq),0) FROM sub_receipts)=${seq}
     AND (${seq}=0 OR (SELECT entry_hash FROM sub_receipts WHERE seq=${seq})='${hash}')
     AND NOT EXISTS (SELECT 1 FROM sub_reserve WHERE state='held' AND at>=strftime('%Y-%m-%dT%H:%M:%fZ','now','-5 minutes'))
     AND NOT EXISTS (SELECT 1 FROM sub_meta WHERE k IN ('accept_kill','hz_fence'))
     AND NOT EXISTS (SELECT 1 FROM sub_queue WHERE state='claimed')
     AND (SELECT count(*) FROM sqlite_schema WHERE type='trigger'
-      AND name IN ('hz_record','hz_stop_reservations','hz_stop_receipts','hz_stop_queue'))=4
+      AND name IN ('hz_record','hz_stop_reservations','hz_stop_receipts','hz_stop_queue_insert','hz_queue_update','hz_queue_delete'))=6
     RETURNING v;`;
 }
 

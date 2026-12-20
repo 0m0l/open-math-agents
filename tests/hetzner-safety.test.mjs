@@ -59,6 +59,8 @@ test("atomic legacy fence checks reservations, duplicate-only submissions and si
   set(db, "handoff", "0:"+zero);
   set(db, "history_count", "0");
   set(db, "history_tail", "0");
+  assert.throws(() => fence(db), /unsafe_fence/);
+  set(db, "history_queue_revision", "0");
   const sql = fence(db);
   assert.throws(() => db.prepare(sql), /hz_tail/);
   db.exec(readFileSync(new URL("../tools/hetzner/prepare.sql", import.meta.url), "utf8"));

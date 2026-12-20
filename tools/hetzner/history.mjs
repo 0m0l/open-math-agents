@@ -207,6 +207,9 @@ export async function syncHistory(db, sourcePath, bodyDir, final = false) {
         db.exec("DELETE FROM hz_settings WHERE k='history_stage'");
         set(db, "history_count", db.prepare("SELECT count(*) n FROM main.sub_submissions").get().n);
         if (db.prepare("SELECT 1 FROM legacy.sqlite_schema WHERE type='table' AND name='hz_tail'").get()) {
+          const revision = db.prepare("SELECT v FROM legacy.sub_meta WHERE k='hz_queue_revision'").get()?.v;
+          requireThat(/^(0|[1-9]\d*)$/.test(revision) && Number.isSafeInteger(Number(revision)), "missing_queue_revision");
+          set(db, "history_queue_revision", revision);
           set(db, "history_tail", db.prepare("SELECT coalesce(max(n),0) n FROM legacy.hz_tail").get().n);
         }
       }

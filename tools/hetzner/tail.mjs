@@ -41,9 +41,9 @@ function copyBodies(db, bodyDir, after) {
 async function append(db, bodyDir) {
   const { prior, tail, count, received } = checkpoint(db);
   requireThat(!db.prepare("SELECT 1 FROM legacy.sub_queue WHERE state='claimed' LIMIT 1").get(), "legacy_claim");
-  if (db.prepare("SELECT 1 FROM legacy.sqlite_schema WHERE name='sub_meta'").get()) {
-    requireThat(!db.prepare("SELECT 1 FROM legacy.sub_meta WHERE k IN ('accept_kill','hz_fence')").get(), "legacy_closed");
-  }
+  requireThat(!db.prepare("SELECT 1 FROM legacy.sub_meta WHERE k IN ('accept_kill','hz_fence')").get(), "legacy_closed");
+  const revision = db.prepare("SELECT v FROM legacy.sub_meta WHERE k='hz_queue_revision'").get()?.v;
+  requireThat(revision && revision === setting(db, "history_queue_revision"), "legacy_queue_changed");
   // Accept a complete export or a projection of just the logged submissions.
   // Never infer a log cursor from the sequence: duplicates consume no receipts.
   requireThat(!db.prepare(`SELECT 1 FROM legacy.sub_submissions s WHERE
@@ -118,6 +118,7 @@ export async function syncTail(db, sourcePath, bodyDir) {
 // pins the snapshot. The results are data only, never SQL to execute locally.
 const fields = {
   hz_tail: "n,id",
+  sub_meta: "k,v",
   sub_submissions: "id,handle,received_at,agent,model,manifest,signature,key_type,files,accepted,state,rejected",
   sub_nonces: "handle,nonce",
   sub_reserve: "key,token,handle,at,bytes,state",
@@ -130,6 +131,7 @@ export function tailQuery(db, limit = 2) {
   requireThat(Number.isInteger(limit) && limit >= 1 && limit <= 8);
   const from = {
     hz_tail: "delta r",
+    sub_meta: "(SELECT k,v FROM sub_meta WHERE k='hz_queue_revision') r",
     sub_submissions: "delta d JOIN sub_submissions r USING(id)",
     sub_nonces: `delta d JOIN sub_submissions s USING(id) JOIN sub_nonces r
       ON r.handle=s.handle AND r.nonce=substr(s.manifest,instr(s.manifest,char(10)||'nonce ')+7,32)`,
