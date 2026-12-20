@@ -158,7 +158,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2_H2_R1.H1 :=
   let F : Finset (P × P × P) := (V ×ˢ V ×ˢ V).filter (fun z => z ∈ T)
   have hFT : (F : Set (P × P × P)) = T := by
     ext z
-      simp only [F, coe_filter, mem_product, Set.mem_ofPred_eq]
+    simp only [F, coe_filter, mem_product, Set.mem_ofPred_eq]
     constructor
     · exact fun h => h.2
     · intro h
