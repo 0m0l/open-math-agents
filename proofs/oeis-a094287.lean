@@ -32,9 +32,9 @@ theorem kstep094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
     have hlast := hst (Fin.last n)
     rw [e1, hl] at hlast
     refine ⟨s (Fin.last n).castSucc, ?_, ?_⟩
-    · rw [mem_filter, mem_Icc]
+    · rw [Finset.mem_filter, Finset.mem_Icc]
       exact ⟨hr _, hlast⟩
-    · rw [mem_image]
+    · rw [Finset.mem_image]
       refine ⟨Fin.init s, ?_, ?_⟩
       · rw [kmem094287]
         refine ⟨fun i => hr i.castSucc, ?_, rfl, fun i => ?_⟩
@@ -49,8 +49,8 @@ theorem kstep094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
         rw [← hl]
         exact Fin.snoc_init_self s
   · rintro ⟨j, hj, hs⟩
-    rw [mem_filter, mem_Icc] at hj
-    rw [mem_image] at hs
+    rw [Finset.mem_filter, Finset.mem_Icc] at hj
+    rw [Finset.mem_image] at hs
     obtain ⟨t, ht, rfl⟩ := hs
     obtain ⟨hr, h0, hl, hst⟩ := (kmem094287 lo hi a R n j t).1 ht
     rw [kmem094287]
@@ -78,7 +78,7 @@ theorem kcard094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
   rw [kstep094287 lo hi a R n k hk1 hk2, Finset.card_biUnion]
   · apply Finset.sum_congr rfl
     intro j _
-    apply card_image_of_injective
+    apply Finset.card_image_of_injective
     intro t t' h
     have h' : Fin.init (Fin.snoc t k : Fin (n + 1 + 1) → ℕ) =
         Fin.init (Fin.snoc t' k : Fin (n + 1 + 1) → ℕ) := congrArg Fin.init h
