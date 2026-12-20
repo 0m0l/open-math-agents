@@ -7,7 +7,7 @@ open OMA.S_oeis_a281260 Finset Nat
 
 theorem c_rec (n : ℕ) :
     ∑ i ∈ range (n + 1), nar (n + 1) (i + 1) * c (i + 1) = if n = 0 then 1 else 0 := by
-  rw [sum_range_succ]
+  rw [Finset.sum_range_succ]
   have h1 : nar (n + 1) (n + 1) = 1 := by
     unfold nar
     simp only [choose_self]
