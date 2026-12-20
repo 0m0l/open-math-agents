@@ -27,7 +27,7 @@ lemma strict_factorial (p m : ℕ) (hp : p.Prime) (hm : 0 < m) :
   have h := sub_one_mul_factorization_factorial (n := m) hp
   have last := getLast_digit_ne_zero p hm.ne'
   have mem := List.getLast_mem (l := p.digits m) (Nat.digits_ne_nil_iff_ne_zero.mpr hm.ne')
-  have le := List.le_sum_of_mem (by simp) mem
+  have le := List.le_sum_of_mem mem
   omega
 
 end BalaDivisibility
