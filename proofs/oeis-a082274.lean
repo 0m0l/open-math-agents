@@ -74,7 +74,7 @@ theorem main' : ∀ n : ℕ, 0 < n →
     unfold Pal at h1 h2
     obtain ⟨d, m, hd, rfl⟩ : ∃ d m, d < 10 ∧ n = d + 10 * m :=
       ⟨n % 10, n / 10, mod_lt _ (by norm_num), (mod_add_div n 10).symm⟩
-    rcases eq_zero_or_pos m with hm | hm
+    rcases Nat.eq_zero_or_pos m with hm | hm
     · subst hm
       have : d = 8 ∨ d = 9 := by omega
       rcases this with rfl | rfl
