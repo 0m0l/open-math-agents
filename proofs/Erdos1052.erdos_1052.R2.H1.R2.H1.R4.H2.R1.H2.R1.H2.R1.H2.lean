@@ -2,7 +2,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R2_H1_R4_H2_R1_H2_R1_H2_R1
 
 open Nat Finset List
 
-private lemma ratioEstimate (a : List ℕ) (M : ℕ) (h : ∀ x ∈ a, M ≤ x)
+private lemma ratioEstimate (a : List ℕ) (M : ℕ) (h : ∀ x ∈ a, M ≤ x) :
     M * (a.map succ).prod ≤ (M + (2 ^ a.length - 1)) * a.prod := by
   induction a with
   | nil => simp
@@ -50,7 +50,9 @@ private lemma boundedRatio (k p q : ℕ) (hp : 0 < p) :
           by_cases e : xs = []
           · simp [e]
           · exact (hi e).le
-        have pos : 0 < (xs.map succ).prod := by positivity
+        have pos : 0 < (xs.map succ).prod := by
+          apply List.prod_pos
+          simp
         simp only [List.prod_cons, List.map_cons]
         nlinarith [mul_le_mul_left x hh]
     have pq : p < q := by
