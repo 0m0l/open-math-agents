@@ -123,8 +123,8 @@ lemma cassini (n : ℕ) (hodd : Odd n) :
   rw [det_pow, det_fin_two_of] at h
   have hd : (Q ℤ).det = -1 := by simp [Q, det_fin_two_of]
   rw [hd, hodd.neg_one_pow] at h
-  have hz : ((fib (k + 1) : ℤ)) ^ 2 = fib (k + 2) * fib k + 1 := by linarith
-  rw [add_sub_cancel]
+  have hz : ((Nat.fib (k + 1) : ℤ)) ^ 2 = Nat.fib (k + 2) * Nat.fib k + 1 := by linarith
+  rw [Nat.add_sub_cancel]
   exact_mod_cast hz
 
 /-- For an odd n, a Fibonacci number that divides L(n)^2 + 1 is 1 or 2. -/
@@ -161,19 +161,19 @@ lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : fib k ∣ lucas n ^ 2 + 1) :
   generalize hF : fib n = F at h5 h2n
   generalize hLl : lucas n = L at hN h2n hluc
   -- gcd with F
-  have g1 : gcd (fib k) F ∣ 3 := by
-    have hgN : gcd (fib k) F ∣ N := Dvd.dvd.trans (gcd_dvd_left _ _) hk
-    have hgF : gcd (fib k) F ∣ N + 3 := by
+  have g1 : Nat.gcd (Nat.fib k) F ∣ 3 := by
+    have hgN : Nat.gcd (Nat.fib k) F ∣ N := Dvd.dvd.trans (Nat.gcd_dvd_left _ _) hk
+    have hgF : Nat.gcd (Nat.fib k) F ∣ N + 3 := by
       rw [h5]
       exact Dvd.dvd.mul_left (Dvd.dvd.pow (gcd_dvd_right _ _) two_ne_zero) 5
     exact (dvd_add_right hgN).1 hgF
-  have g2 : Coprime L (fib k) := by
-    have ha : gcd L (fib k) ∣ L ^ 2 :=
-      Dvd.dvd.pow (gcd_dvd_left _ _) two_ne_zero
-    have hb : gcd L (fib k) ∣ L ^ 2 + 1 := by
+  have g2 : Nat.Coprime L (Nat.fib k) := by
+    have ha : Nat.gcd L (Nat.fib k) ∣ L ^ 2 :=
+      Dvd.dvd.pow (Nat.gcd_dvd_left _ _) two_ne_zero
+    have hb : Nat.gcd L (Nat.fib k) ∣ L ^ 2 + 1 := by
       rw [hN]; exact Dvd.dvd.trans (gcd_dvd_right _ _) hk
-    exact Nat.dvd_one.1 ((dvd_add_right ha).1 hb)
-  have g3 : gcd (fib k) (fib (2 * n)) ∣ 3 := by
+    exact Nat.dvd_one.1 ((Nat.dvd_add_right ha).1 hb)
+  have g3 : Nat.gcd (Nat.fib k) (Nat.fib (2 * n)) ∣ 3 := by
     rw [h2n, Nat.Coprime.gcd_mul_right_cancel_right F g2]; exact g1
   rw [← fib_gcd] at g3
   have g5 : gcd k (2 * n) ∣ 2 := by
