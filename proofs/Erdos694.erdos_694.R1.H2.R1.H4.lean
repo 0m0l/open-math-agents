@@ -1,10 +1,9 @@
 import OMAReductions.R_Erdos694_erdos_694_R1_H2_R1
 import Mathlib
 
-open Real (hasDerivAt_log log log_ne_zero_of_pos_of_ne_one log_pos measurable_log norm_eq_abs rpow_le_one_of_one_le_of_nonpos rpow_nonneg rpow_sub rpow_two sqrt_eq_rpow sqrt_le_left sqrt_nonneg)
-open Finset (Icc add_sum_Ioc_eq_sum_Icc mul_sum sum_Ico_add sum_add_distrib sum_congr sum_filter sum_sub_distrib)
-open Chebyshev (psi psi_eq_sum_Icc psi_le_const_mul_self psi_sub_theta_le_mul_sqrt theta theta_eq_sum_Icc theta_le_psi)
-open Set (uIcc_of_le uIoc uIoc_of_le)
+open Real (log log_pos norm_eq_abs)
+open Finset (Icc sum_filter)
+open Chebyshev (psi theta)
 open ArithmeticFunction (vonMangoldt)
 
 /-!
@@ -42,9 +41,9 @@ theorem sum_log_le {x : ℝ} (hx : 1 ≤ x) :
 lemma integral_log_le {a b : ℝ} (ha : 1 ≤ a) (hab : a ≤ b) :
     ∫ t in a..b, log t ≤ log b * (b - a) := by
   apply le_of_abs_le
-  have : ∀ t ∈ uIoc a b, ‖log t‖ ≤ log b := by
+  have : ∀ t ∈ Set.uIoc a b, ‖log t‖ ≤ log b := by
     intro t ht
-    rw [uIoc_of_le hab, Set.mem_Ioc] at ht
+    rw [Set.uIoc_of_le hab, Set.mem_Ioc] at ht
     rw [norm_of_nonneg <| log_nonneg (by linarith)]
     gcongr <;> linarith
   grw [← norm_eq_abs, intervalIntegral.norm_integral_le_of_norm_le_const this,
@@ -61,7 +60,7 @@ theorem sum_log_ge {x : ℝ} (hx : 1 ≤ x) :
     simp
     rfl
   _ = ∑ n ∈ Ico 1 ⌊ x ⌋₊, log ((n + 1 : ℕ)) := by
-    rw [← sum_Ico_add']
+    rw [← Finset.sum_Ico_add']
   _ ≥ ∫ t in 1..⌊x⌋₊, log t := by
     convert MonotoneOn.integral_le_sum_Ico one_le_floor ?_|>.ge
     · norm_cast
@@ -108,7 +107,7 @@ theorem E₁Λ.ge {x : ℝ} (hx : 1 ≤ x) :
     linarith [le_of_mul_le_mul_left this (by linarith)]
   calc
   _ = ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d * (x / d) := by
-    rw [mul_sum]
+    rw [Finset.mul_sum]
     ring_nf
   _ ≥ ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d * ⌊x / d⌋₊ := by
     gcongr
@@ -126,18 +125,18 @@ theorem E₁Λ.le {x : ℝ} (hx : 1 ≤ x) :
     linarith [le_of_mul_le_mul_left this (by linarith)]
   calc
   _ = ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d * (x / d) := by
-    rw [mul_sum]
+    rw [Finset.mul_sum]
     ring_nf
   _ ≤ ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d * (⌊x / d⌋₊ + 1) := by
     gcongr
     exact Nat.lt_floor_add_one _|>.le
   _ = (∑ d ∈ Ioc 0 ⌊x⌋₊, log d) + ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d := by
     simp_rw [mul_add, mul_one]
-    rw [sum_add_distrib, sum_log_eq_sum_mangoldt]
+    rw [Finset.sum_add_distrib, sum_log_eq_sum_mangoldt]
   _ ≤ x * log x + (log 4 + 4) * x := by
     gcongr
     · exact sum_log_le hx
-    · exact psi_le_const_mul_self (by linarith)
+    · exact Chebyshev.psi_le_const_mul_self (by linarith)
   _ = _ := by ring
 
 /-- Mertens' first theorem (von Mangoldt form): for `x ≥ 1`, `|∑ d ≤ x, Λ(d)/d - log x| ≤ log 4 + 4`. -/
@@ -193,7 +192,7 @@ def e (n : ℕ) : ℝ := vonMangoldt n - if n.Prime then log n else 0
 def S (t : ℝ) : ℝ := ∑ k ∈ Icc 0 ⌊t⌋₊, c k
 
 lemma e_sum (t : ℝ) : ∑ k ∈ Icc 0 ⌊t⌋₊, e k = psi t - theta t := by
-  rw [psi_eq_sum_Icc, theta_eq_sum_Icc, sum_filter, ← sum_sub_distrib]
+  rw [Chebyshev.psi_eq_sum_Icc, Chebyshev.theta_eq_sum_Icc, sum_filter, ← Finset.sum_sub_distrib]
   rfl
 
 lemma S_eq (t : ℝ) : S t = ∑ p ∈ Icc 0 ⌊t⌋₊ with p.Prime, log p / p := by
@@ -202,9 +201,9 @@ lemma S_eq (t : ℝ) : S t = ∑ p ∈ Icc 0 ⌊t⌋₊ with p.Prime, log p / p 
 /-- `0 ≤ ψ − θ ≤ C √t` with `C ≥ 0`. -/
 lemma psi_sub_theta_bound : ∃ C, 0 ≤ C ∧ ∀ t, 0 ≤ t →
     0 ≤ psi t - theta t ∧ psi t - theta t ≤ C * √t := by
-  obtain ⟨C, hC⟩ := psi_sub_theta_le_mul_sqrt
-  refine ⟨max C 0, le_max_right _ _, fun t ht => ⟨by linarith [theta_le_psi t], ?_⟩⟩
-  exact (hC t).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (sqrt_nonneg _))
+  obtain ⟨C, hC⟩ := Chebyshev.psi_sub_theta_le_mul_sqrt
+  refine ⟨max C 0, le_max_right _ _, fun t ht => ⟨by linarith [Chebyshev.theta_le_psi t], ?_⟩⟩
+  exact (hC t).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.sqrt_nonneg _))
 
 /-- Prime powers `p^k`, `k ≥ 2`, contribute `O(1)` to `∑ Λ(n)/n`. -/
 lemma lambda_sub_S_bound : ∃ D, ∀ x : ℝ, 2 ≤ x →
@@ -225,8 +224,8 @@ lemma lambda_sub_S_bound : ∃ D, ∀ x : ℝ, 2 ≤ x →
         (pow_ne_zero 2 ht0)).neg)
   have hlhs : ∑ k ∈ Icc 0 ⌊x⌋₊, ((k : ℝ)⁻¹) * e k
       = (∑ k ∈ Icc 0 ⌊x⌋₊, vonMangoldt k / k) - S x := by
-    rw [S, ← sum_sub_distrib]
-    refine sum_congr rfl fun k _ => ?_
+    rw [S, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun k _ => ?_
     simp only [e, c]
     split_ifs <;> ring
   rw [hlhs] at habel
@@ -237,12 +236,12 @@ lemma lambda_sub_S_bound : ∃ D, ∀ x : ℝ, 2 ≤ x →
   have h1 : |x⁻¹ * (psi x - theta x)| ≤ C := by
     rw [abs_of_nonneg (mul_nonneg (inv_nonneg.mpr hx0.le) hb.1), inv_mul_le_iff₀ hx0]
     have hs : √x ≤ x := by
-      rw [sqrt_le_left (by linarith)]; nlinarith
+      rw [Real.sqrt_le_left (by linarith)]; nlinarith
     nlinarith [hb.2, mul_le_mul_of_nonneg_left hs hC0]
   -- the integral term
   have hint : IntegrableOn (fun t : ℝ => C * t ^ (-(3 : ℝ) / 2)) (Set.Ioc 2 x) := by
     have := (intervalIntegral.intervalIntegrable_rpow (μ := volume) (r := -(3 : ℝ) / 2) (a := 2) (b := x)
-      (Or.inr (by rw [uIcc_of_le hx]; intro h; linarith [h.1]))).const_mul C
+      (Or.inr (by rw [Set.uIcc_of_le hx]; intro h; linarith [h.1]))).const_mul C
     exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hx).mp this
   have h2 : ‖∫ t in Set.Ioc 2 x, deriv (fun t : ℝ => t⁻¹) t
       * (psi t - theta t)‖ ≤ ∫ t in Set.Ioc 2 x, C * t ^ (-(3 : ℝ) / 2) := by
@@ -255,15 +254,15 @@ lemma lambda_sub_S_bound : ∃ D, ∀ x : ℝ, 2 ≤ x →
     calc (t ^ 2)⁻¹ * (psi t - theta t) ≤ (t ^ 2)⁻¹ * (C * √t) :=
           mul_le_mul_of_nonneg_left hbt.2 (by positivity)
       _ = C * t ^ (-(3 : ℝ) / 2) := by
-          rw [sqrt_eq_rpow, show -(3 : ℝ) / 2 = 1 / 2 - 2 by norm_num,
-            rpow_sub ht0, rpow_two]
+          rw [Real.sqrt_eq_rpow, show -(3 : ℝ) / 2 = 1 / 2 - 2 by norm_num,
+            Real.rpow_sub ht0, Real.rpow_two]
           field_simp
   have h3 : ∫ t in Set.Ioc 2 x, C * t ^ (-(3 : ℝ) / 2) ≤ 2 * C := by
     rw [← intervalIntegral.integral_of_le hx, intervalIntegral.integral_const_mul,
-      integral_rpow (Or.inr ⟨by norm_num, by rw [uIcc_of_le hx]; intro h; linarith [h.1]⟩)]
-    have hx' : 0 ≤ x ^ (-(3 : ℝ) / 2 + 1) := rpow_nonneg hx0.le _
+      integral_rpow (Or.inr ⟨by norm_num, by rw [Set.uIcc_of_le hx]; intro h; linarith [h.1]⟩)]
+    have hx' : 0 ≤ x ^ (-(3 : ℝ) / 2 + 1) := Real.rpow_nonneg hx0.le _
     have h2' : (2 : ℝ) ^ (-(3 : ℝ) / 2 + 1) ≤ 1 :=
-      rpow_le_one_of_one_le_of_nonpos (by norm_num) (by norm_num)
+      Real.rpow_le_one_of_one_le_of_nonpos (by norm_num) (by norm_num)
     have e : (x ^ (-(3 : ℝ) / 2 + 1) - 2 ^ (-(3 : ℝ) / 2 + 1)) / (-(3 : ℝ) / 2 + 1)
         = 2 * (2 ^ (-(3 : ℝ) / 2 + 1) - x ^ (-(3 : ℝ) / 2 + 1)) := by ring
     rw [e]
@@ -280,7 +279,7 @@ theorem S_sub_log_bound : ∃ K, 0 ≤ K ∧ ∀ x : ℝ, 2 ≤ x → |S x - log
   have h1 := Zeta23.Cheb.mertensFirst (x := x) (by linarith)
   have hIcc : ∑ k ∈ Icc 0 ⌊x⌋₊, vonMangoldt k / k
       = ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, vonMangoldt n / n := by
-    rw [← add_sum_Ioc_eq_sum_Icc (Nat.zero_le _)]; simp
+    rw [← Finset.add_sum_Ioc_eq_sum_Icc (Nat.zero_le _)]; simp
   have h2 := hD x hx
   rw [hIcc] at h2
   have := abs_sub_le (S x) (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, vonMangoldt n / n)
@@ -298,7 +297,7 @@ lemma S_measurable : Measurable S := by
 lemma hasDerivAt_neg_inv_log {t : ℝ} (ht : 1 < t) :
     HasDerivAt (fun t => -(log t)⁻¹) (t⁻¹ / log t ^ 2) t := by
   have hl := (log_pos ht).ne'
-  have := ((hasDerivAt_log (by linarith)).inv hl).neg
+  have := ((Real.hasDerivAt_log (by linarith)).inv hl).neg
   exact this.congr_deriv (by ring)
 
 lemma tendsto_neg_inv_log : Tendsto (fun t => -(log t)⁻¹) atTop (nhds 0) := by
@@ -324,7 +323,7 @@ lemma integral_tail {x : ℝ} (hx : 1 < x) :
 def h (t : ℝ) : ℝ := t⁻¹ * (S t - log t) / log t ^ 2
 
 lemma h_measurable : Measurable h :=
-  (measurable_inv.mul (S_measurable.sub measurable_log)).div (measurable_log.pow_const 2)
+  (measurable_inv.mul (S_measurable.sub Real.measurable_log)).div (Real.measurable_log.pow_const 2)
 
 lemma integrableOn_h {K : ℝ} (hK : ∀ x : ℝ, 2 ≤ x → |S x - log x| ≤ K) {x : ℝ} (hx : 2 ≤ x) :
     IntegrableOn h (Ioi x) := by
@@ -354,21 +353,21 @@ theorem sum_inv_prime_explicit : ∃ B K : ℝ, 0 ≤ K ∧ ∀ x : ℝ, 2 ≤ x
     (by simp [c]) (by simp [c]) x
     (fun z hz => by
       have hz1 : 1 < z := by linarith [hz.1]
-      exact ((hasDerivAt_log (by linarith)).inv (log_pos hz1).ne').differentiableAt)
+      exact ((Real.hasDerivAt_log (by linarith)).inv (log_pos hz1).ne').differentiableAt)
     (by
       refine ContinuousOn.integrableOn_Icc fun z ⟨hz, _⟩ ↦ ContinuousWithinAt.congr ?_
         (fun _ _ ↦ deriv_inv_log_apply) deriv_inv_log_apply
       have : z ≠ 0 := by linarith
       have : log z ^ 2 ≠ 0 := by
-        refine pow_ne_zero 2 <| log_ne_zero_of_pos_of_ne_one ?_ ?_ <;> linarith
+        refine pow_ne_zero 2 <| Real.log_ne_zero_of_pos_of_ne_one ?_ ?_ <;> linarith
       exact ContinuousAt.continuousWithinAt <| by fun_prop)
   have hlhs : ∑ k ∈ Icc 0 ⌊x⌋₊, (log k)⁻¹ * c k
       = ∑ p ∈ Icc 0 ⌊x⌋₊ with p.Prime, (1 / p : ℝ) := by
     rw [sum_filter]
-    refine sum_congr rfl fun k _ => ?_
+    refine Finset.sum_congr rfl fun k _ => ?_
     simp only [c]
     split_ifs with hk
-    · have : log k ≠ 0 := log_ne_zero_of_pos_of_ne_one (by exact_mod_cast hk.pos)
+    · have : log k ≠ 0 := Real.log_ne_zero_of_pos_of_ne_one (by exact_mod_cast hk.pos)
         (by exact_mod_cast hk.ne_one)
       field_simp
     · simp
@@ -397,11 +396,11 @@ theorem sum_inv_prime_explicit : ∃ B K : ℝ, 0 ≤ K ∧ ∀ x : ℝ, 2 ≤ x
     refine intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun t => log (log t))
       (fun t ht => ?_) ?_
     · have ht1 : 1 < t := by
-        rw [uIcc_of_le hx] at ht; linarith [ht.1]
+        rw [Set.uIcc_of_le hx] at ht; linarith [ht.1]
       have hl := (log_pos ht1).ne'
-      exact ((hasDerivAt_log (by linarith)).log hl).congr_deriv (by field_simp)
+      exact ((Real.hasDerivAt_log (by linarith)).log hl).congr_deriv (by field_simp)
     · refine ContinuousOn.intervalIntegrable fun t ht => ?_
-      rw [uIcc_of_le hx] at ht
+      rw [Set.uIcc_of_le hx] at ht
       have : t ≠ 0 := by linarith [ht.1]
       have : log t ≠ 0 := (log_pos (by linarith [ht.1])).ne'
       exact ContinuousAt.continuousWithinAt (by fun_prop)
