@@ -167,7 +167,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R5_H2_R3_H2_R1.H2 := by
   have hcT : (insert 0 (insert 1 (T.image (fun p => p + 2)))).card ≤ r + 2 := by
     have a1 := card_insert_le (0:ℕ) (insert 1 (T.image (fun p => p + 2)))
     have a2 := card_insert_le (1:ℕ) (T.image (fun p => p + 2))
-    have a3 := card_image_le (s := T) (f := fun p => p + 2)
+    have a3 := Finset.card_image_le (s := T) (f := fun p => p + 2)
     omega
   have hkey : A * ((1 + d) * ((1 + (d + 1)) * ∏ p ∈ T, (1 + p))) = B * (d * ((d + 1) * ∏ p ∈ T, p)) := by
     calc A * ((1 + d) * ((1 + (d + 1)) * ∏ p ∈ T, (1 + p)))
