@@ -117,6 +117,10 @@ class Policy(unittest.TestCase):
             self.assertEqual(limit.receipts(p,hashlib.sha256(p.read_bytes()).hexdigest()),self.index)
             with self.assertRaises(ValueError):
                 limit.receipts(p,"0"*64)
+            p.write_bytes(b"")
+            self.assertEqual(limit.receipts(p,hashlib.sha256(b"").hexdigest()),{})
+            with self.assertRaises(ValueError):
+                limit.receipts(p,"0"*64)
 
 
     def test_explicit_drain_can_close_only_imported_pr(self):

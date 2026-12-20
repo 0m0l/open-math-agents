@@ -299,3 +299,18 @@ test("the source cannot alias a file-backed destination", async t => {
     await assert.rejects(syncTail(db, alias, dir), /invalid_history_source/);
   } finally { db.close(); }
 });
+
+test("a terminal refusal survives cutover with no award while all retryable credit blocks it", async t => {
+  const { db, source, submit, sync } = await setup(t);
+  await submit("legacy");
+  source.exec("UPDATE sub_queue SET state='landed'");
+  for (const credit of [null, "owed", "held", "withheld"]) {
+    source.prepare("UPDATE sub_queue SET credit=?").run(credit);
+    await assert.rejects(sync(true), /legacy_credit_unpaid/);
+  }
+  source.exec("UPDATE sub_queue SET credit='refused'");
+  await sync(true);
+  assert.equal(db.prepare("SELECT credit FROM sub_queue").get().credit, "refused");
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n, 0);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_pending").get().n, 0);
+});

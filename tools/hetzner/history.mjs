@@ -84,7 +84,9 @@ function checkSource(db, final) {
   requireThat(!db.prepare("SELECT 1 FROM legacy.sub_reserve WHERE state='held' AND at>=? LIMIT 1").get(stale),
     "legacy_submission_in_flight");
   ensureEmpty(db, "SELECT 1 FROM legacy.sub_queue WHERE state='claimed'", "legacy_claim");
-  ensureEmpty(db, "SELECT 1 FROM legacy.sub_queue WHERE state IN ('accepted','landed') AND credit IS NOT 'ok'",
+  // D1SubmitStore treats refused as permanent. Preserve the refusal on the
+  // original receipt without inventing an award or queuing another delivery.
+  ensureEmpty(db, "SELECT 1 FROM legacy.sub_queue WHERE state IN ('accepted','landed') AND credit IS NOT 'ok' AND credit IS NOT 'refused'",
     "legacy_credit_unpaid");
   if (db.prepare("SELECT 1 FROM legacy.sub_queue WHERE state='accepted' LIMIT 1").get()) {
     ensureEmpty(db, `SELECT 1 FROM legacy.sub_queue q LEFT JOIN legacy.sub_accept a ON a.seq=q.seq

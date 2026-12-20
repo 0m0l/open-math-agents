@@ -48,6 +48,14 @@ node tools/hetzner/admin.mjs "$DB" history "$SNAPSHOT" "$BODIES"
 
 Repeat the last command with newer snapshots and newly referenced bodies. Each pass checks the chain, verifies new manifests and their SSH signatures, preserves used nonces, and reconciles the queue even when the head has not moved. A failed transfer can leave verified objects staged without moving the receipt checkpoint. A changed historical receipt or submission blocks the transfer. Resolve unknown identities before the final pass. Rerun an interrupted NDJSON import with the same file and digest. An incorrectly prepared artifact that partially loaded requires a fresh staging database.
 
+Reconcile legacy credit by receipt against the actual ledger. Both `ok` and
+`refused` are terminal. Preserve refusals unchanged and never reissue them
+as fresh awards. Report refusals separately from paid credit. A refused receipt
+cannot serve as proof of ownership. Resolve gaps in historical attribution with
+maintainers. Missing, held, withheld and owed credit block the final import.
+Leave legacy delivery active until those obligations are settled. Never edit
+the exported queue to bypass this check.
+
 Install `tools/hetzner/prepare.sql` on the legacy D1 database **before** the last full export. This records new submission IDs, including submissions with zero receipts. It also increments the `hz_queue_revision` key in `sub_meta` on every queue update or deletion. Keep legacy intake open and stop legacy checkers, credit writers and claimers after draining their work. Preserve a new consistent snapshot including `hz_tail`, the queue revision and the independently published sequence and hash. Seal the copy with the following command.
 
 ```sh

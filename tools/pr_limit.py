@@ -58,7 +58,7 @@ def receipts(path, expected):
             pin, paths = index.setdefault(pr, (value, {}))
             require(value == pin and name not in paths, "conflicting imported receipt")
             paths[name] = seq
-    require(index and digest.hexdigest() == expected, "missing or unverified receipt inventory")
+    require(digest.hexdigest() == expected, "missing or unverified receipt inventory")
     return index
 
 
