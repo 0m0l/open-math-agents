@@ -468,7 +468,9 @@ conflict_origin() {
     ORIGIN_R=$'other\tmain has other bytes at this path, set before the clone\'s history'; return 0
   fi
   if [[ $subj =~ ^\[site\]\  ]]; then ORIGIN_R=$(printf 'site\tmain has other bytes at this path, landed by %s (%s)' "${h:0:12}" "${subj:0:80}"); return 0; fi
-  if [[ $subj =~ \(#([0-9]{1,10})\)$ ]] || [[ $subj =~ ^\[batch\]\  ]]; then
+  # (a squash merge "<title> (#N)", a merge commit "Merge pull request #N from <branch>" (main's first parent: the merge
+  # itself, never the branch's commits), or the batch PR's "[batch] ...")
+  if [[ $subj =~ ^Merge\ pull\ request\ \#([0-9]{1,10})(\ |$) ]] || [[ $subj =~ \(#([0-9]{1,10})\)$ ]] || [[ $subj =~ ^\[batch\]\  ]]; then
     n=${BASH_REMATCH[1]:-}
     ORIGIN_R=$(printf 'pr\tmain has other bytes at this path from a merged pull request%s (%s): the site'"'"'s path barrier for merged pull requests (claude/shadow-accept-r2, live P1-2) should have refused this accept; needs the site'"'"'s decision' \
       "${n:+ #$n}" "${h:0:12}"); return 0

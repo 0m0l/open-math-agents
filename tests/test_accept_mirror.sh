@@ -220,6 +220,17 @@ run   # (the same job: noted, not looked at again)
 [[ $RC == 0 && $(omain) == "$m" ]] || fail "conflict, again: ($RC) moved main"
 grep -q 'receipt 10 (proofs/pr.lean): mirror_conflict_pr_merged (noted earlier in this job): skipped' "$fx/err" || fail "conflict, again: retried: $(cat "$fx/err")"
 ! grep -q '::warning' "$fx/out" || fail "conflict, again: warned again"
+# (a pull request merged with a merge commit, "Merge pull request #N from ...": the pull request's case too, not 'other'
+# (the a4ebb677 review, P2))
+setup; git -C "$fx/seed" checkout -q -b feature; printf 'proof from a merged branch\n' > "$fx/seed/proofs/m.lean"
+git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm "prove m"; git -C "$fx/seed" checkout -q main
+git -C "$fx/seed" merge -q --no-ff feature -m "Merge pull request #456 from someone/feature"
+git -C "$fx/seed" push -q "file://$fx/origin.git" main 2>/dev/null; main0=$(omain)
+row 11 proofs/m.lean "short"; publish; run
+[[ $RC == 0 && $(omain) == "$main0" ]] || fail "merge commit: ($RC) moved main"
+grep -q 'receipt 11 (proofs/m.lean): mirror_conflict_pr_merged' "$fx/err" || fail "merge commit: not the pull request's case: $(grep 'receipt 11' "$fx/err")"
+grep -q '^::warning title=Accept mirror conflict (merged pull request)::receipt 11 (proofs/m.lean): main has other bytes at this path from a merged pull request #456 ' "$fx/out" ||
+  fail "merge commit: the warning: $(cat "$fx/out")"
 
 # --- 6. main moves between the fetch and the push (non-fast-forward): made again on the new main ---------------------
 setup; row 1 proofs/p1.lean "one"; row 2 proofs/p2.lean "two"; publish
