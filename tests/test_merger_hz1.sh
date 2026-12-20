@@ -13,7 +13,10 @@
 #   4 hz1: one row only for the accept whose receipt verifies against the head's bytes (sha256, git blob), in
 #     tools/batch_verdicts.sh's form (canonical identity, order.json = verdict.json + batch, checker remote, env_commit),
 #     read by tools/verdict_one.sh's decision as accepted; a fault, a rejection, a forged receipt, a receipt for other
-#     bytes, no receipt: no row, never an accept; heads not one new file, already decided, or closed: not sent
+#     bytes, no receipt: no row, never an accept, recorded as unverified (its code) and not sent again; heads not one
+#     new file, already decided, or closed: not sent
+#   4b the receipt's env_commit: a main newer than base/'s (base/ shallow, not fetched there): fetched and verified, a
+#     row; one unknown to main or one before base's: unverified, no row, recorded, not sent again
 #   5 batches of at most 20 files (MERGER_HZ1_BATCH=40 clamped; the key capped at 20 open in the mock), oldest first;
 #     within /v1/capacity's room (no room, or a 429: nothing sent, exit 4: asked again later, never an error)
 #   6 hz1 unreachable (no answer) and a batch hz1 lost (404): no row, no recorded verdict, exit 2 / tried again later
@@ -203,35 +206,68 @@ printf '{"problems":[]}' > "$fx/v4/base/data/catalog.json"; printf '[{"filename"
 sed -n "/^tick refs; REST_FILES=/,/^PY$/p" "$here/tools/verdict_one.sh" | sed '1d;$d' > "$fx/decide.py"
 [[ $(cd "$fx/v4" && python3 -I "$fx/decide.py" | sed -n '1p;2p' | tr '\n' ' ') == "accepted proofs/p21.lean " ]] || fail "4: verdict_one.sh does not read it as accepted"
 for p in 22 23 24 25 29; do ! grep -qP "^b$p-" "$fx/rows" || fail "4: a row for #$p"; done
-jq -se 'map({(.pr|tostring): .hz1}) | add == {"21":"accepted","22":"fault","25":"rejected","30":"accepted"}' "$R/hz1/results.jsonl" > /dev/null ||
+jq -se 'map({(.pr|tostring): [.hz1, .receipt]}) | add == {"21":["accepted","ok"],"22":["fault","none"],"23":["unverified","bad_sig"],
+  "24":["unverified","receipt_mismatch"],"25":["rejected","none"],"29":["unverified","unsigned"],"30":["accepted","ok"]}' "$R/hz1/results.jsonl" > /dev/null ||
   fail "4: results $(jq -sc 'map([.pr,.hz1,.receipt])' "$R/hz1/results.jsonl")"
+[[ $(ls "$R/batch" | sort | cut -d- -f1 | tr '\n' ' ') == "b21 b30 " ]] || fail "4: batch files: $(ls "$R/batch")"
+jq -se 'map(select(.hz1 == "unverified")) | all(.[]; (keys | sort) == ["batch_id","env_commit","head","hz1","mode","oma_commit","path","pr","receipt","sha256","t"])' \
+  "$R/hz1/results.jsonl" > /dev/null || fail "4: an unverified line with more than codes"
+! grep -qiE 'compiles|theorem' "$R/hz1/results.jsonl" || fail "4: hz1's text in results.jsonl"
 grep -q '#23 proofs/p23.lean: accept with a receipt refused here (bad_sig)' "$fx/err" && grep -q '#24 proofs/p24.lean: accept with a receipt refused here (receipt_mismatch)' "$fx/err" &&
   grep -q '#29 proofs/p29.lean: accept with a receipt refused here (unsigned)' "$fx/err" || fail "4: refusals not logged: $(cat "$fx/err")"
 grep -qP "^26\t$H26\tnot one new file" "$R/hz1/skip.tsv" || fail "4: #26 not skipped"
 [[ -e $R/hz1/receipts/21.$H21.json ]] || fail "4: the receipt is not kept"
-# again: the unverified accepts asked again (at most MERGER_HZ1_TRIES), never a row; the others not
-merger_hz1_py pass > "$fx/rows2" 2>/dev/null
-[[ ! -s $fx/rows2 ]] && jq -se '.[1] | ([.files[].id] | sort) == ["s23","s24","s29"]' "$MOCK_LF/posts.log" > /dev/null || fail "4: second pass: $(jq -sc '.[1].files | map(.id)' "$MOCK_LF/posts.log")"
-for _ in 1 2; do merger_hz1_py pass > /dev/null 2>&1; done
-[[ $(posts) == 3 ]] || fail "4: asked more than MERGER_HZ1_TRIES times ($(posts) POSTs)"
+# again: nothing sent (the unverified accepts are recorded answers: hz1 would answer the same bytes the same way)
+merger_hz1_py pass > "$fx/rows2" 2>/dev/null; rc=$?
+[[ $rc == 3 && ! -s $fx/rows2 && $(posts) == 1 ]] || fail "4: second pass: rc $rc, $(posts) POSTs"
+GITHUB_STEP_SUMMARY="$fx/summary4.md" merger_hz1_summary > /dev/null
+grep -q 'did not verify here (no row): bad_sig 1, receipt_mismatch 1, unsigned 1' "$fx/summary4.md" || fail "4: summary: $(cat "$fx/summary4.md")"
 ok "4 hz1: a row only for a verified receipt of the head's bytes"
 
 # --- 4b: the receipt's main must be base's main or after it (hz1 review, 20 Dec, P2-1) -------------------------------
+# base/ as a shallow clone (depth 1) of main; main moves on after it (hz1 checks at its newest main at or after oma)
+shallow_base() { rm -rf "$R/base"; G clone -q --depth=1 "file://$O" "$R/base"; mkdir -p "$R/base/tools"
+  cp "$here/tools/merger_hz1.py" "$here/tools/merger_hz1.sh" "$here/tools/accept_lane.py" "$here/tools/leanfast.py" "$R/base/tools/"; }
+main_moves() {  # $1 commits on main after base/'s: prints the newest
+  local i; G -C "$W" checkout -q --detach "$(G -C "$W" ls-remote "$O" refs/heads/main | cut -f1)"
+  for i in $(seq 1 "$1"); do printf 'm%s\n' "$i" >> "$W/README.md"; G -C "$W" commit -qam "main $i"; done
+  G -C "$W" push -q "$O" HEAD:refs/heads/main; G -C "$W" rev-parse HEAD; }
+fresh 4b; H40=$(pr 40 1 proofs/p40.lean='theorem p40 : True := trivial'); shallow_base
+NEW=$(main_moves 3); printf '%s' "$NEW" > "$MOCK_LF/env"
+! G -C "$R/base" cat-file -e "$NEW" 2>/dev/null && [[ $(G -C "$R/base" rev-parse --is-shallow-repository) == true ]] || fail "4b: the setup"
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+row=$(grep -P '^b40-' "$fx/rows"); id=${row%%$'\t'*}
+[[ $(wc -l < "$fx/rows") == 1 && -n $row ]] && jq -e --arg n "$NEW" '.checker == "remote" and .env_commit == $n' "$R/batch/$id/verdict.json" > /dev/null &&
+  jq -e --arg n "$NEW" --arg m "$MAIN" '.hz1 == "accepted" and .receipt == "ok" and .env_commit == $n and .oma_commit == $m' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "4b: a newer main not fetched and verified: $(cat "$fx/err" "$fx/rows")"
+! G -C "$R/base" cat-file -e "$NEW" 2>/dev/null && G -C "$R/hz1/env" merge-base --is-ancestor "$MAIN" "$NEW" || fail "4b: base/ changed, or main not read into hz1/env"
 fresh 4b; H41=$(pr 41 1 proofs/p41.lean='theorem p41 : True := trivial')
 printf 'e%.0s' $(seq 40) > "$MOCK_LF/env"
 load hz1 "$MERGER_SECRET"
 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
-[[ ! -s $fx/rows ]] && grep -q '#41 proofs/p41.lean: accept with a receipt refused here (env_unknown)' "$fx/err" || fail "4b: unknown env_commit: $(cat "$fx/err" "$fx/rows")"
-OLD=$(G -C "$R/base" rev-parse -q --verify HEAD~1 2>/dev/null || :)
-if [[ -n $OLD ]]; then
-  fresh 4c; H42=$(pr 42 1 proofs/p42.lean='theorem p42 : True := trivial')
-  OLD=$(G -C "$R/base" rev-parse HEAD~1); printf '%s' "$OLD" > "$MOCK_LF/env"
-  load hz1 "$MERGER_SECRET"
-  merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
-  [[ ! -s $fx/rows ]] && grep -q '#42 proofs/p42.lean: accept with a receipt refused here (env_before_base)' "$fx/err" || fail "4b: older env_commit: $(cat "$fx/err" "$fx/rows")"
-fi
+[[ ! -s $fx/rows && ! -e $R/batch ]] && grep -q '#41 proofs/p41.lean: accept with a receipt refused here (env_unknown)' "$fx/err" &&
+  jq -e '.hz1 == "unverified" and .receipt == "env_unknown" and .env_commit == ("e" * 40)' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "4b: unknown env_commit: $(cat "$fx/err" "$fx/rows")"
+merger_hz1_py pass > /dev/null 2>&1; rc=$?
+[[ $rc == 3 && $(posts) == 1 ]] || fail "4b: env_unknown sent again (rc $rc, $(posts) POSTs)"
+fresh 4c; H42=$(pr 42 1 proofs/p42.lean='theorem p42 : True := trivial')
+OLD=$MAIN; MAIN=$(main_moves 2); G -C "$R/base" pull -q --ff-only; printf '%s' "$OLD" > "$MOCK_LF/env"
+H43=$(pr 43 1 proofs/p43.lean='theorem p43 : True := trivial')
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+[[ ! -s $fx/rows && ! -e $R/batch ]] && grep -q '#43 proofs/p43.lean: accept with a receipt refused here (env_before_base)' "$fx/err" &&
+  jq -se --arg o "$OLD" 'map(select(.pr == 43)) | length == 1 and .[0].hz1 == "unverified" and .[0].receipt == "env_before_base" and .[0].env_commit == $o' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "4b: older env_commit: $(cat "$fx/err" "$fx/rows")"
+# base/ shallow at the newest main, the receipt's main before it and not in base/: read from main, refused
+fresh 4c; OLD=$MAIN; MAIN=$(main_moves 2); shallow_base; printf '%s' "$OLD" > "$MOCK_LF/env"
+H44=$(pr 44 1 proofs/p44.lean='theorem p44 : True := trivial')
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+[[ ! -s $fx/rows && ! -e $R/batch ]] && jq -e '.hz1 == "unverified" and .receipt == "env_before_base"' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "4b: older env_commit, shallow base/: $(cat "$fx/err" "$fx/rows")"
 rm -f "$MOCK_LF/env"
-ok "4b a receipt from a main before base's, or unknown to base: unverified, no row${OLD:+ (both cases)}"
+ok "4b a receipt from a newer main: fetched and verified; from a main before base's, or unknown: unverified, recorded, not sent again"
 
 # --- 5 -----------------------------------------------------------------------------------------------------------------
 fresh 5

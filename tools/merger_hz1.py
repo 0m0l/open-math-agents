@@ -12,7 +12,8 @@
           audit names it), which tools/verdict_one.sh then reviews exactly like any other verdict (the diff from Git,
           the trusted re-lint from main, the shortest-proof rule, filing order, holds, merge, credit). Anything else
           (a rejection, a fault, no answer, hz1 unreachable, a receipt that does not verify) writes no row: check-proof
-          decides that head as today. A fault never becomes an accept.
+          decides that head as today. A fault never becomes an accept. A receipt that does not verify is recorded
+          (results.jsonl: "hz1": "unverified", "receipt": its code) and that head is not sent again.
 
 Never runs pull request code: a head's file is only read as bytes from Git (no checkout) and sent to hz1, which checks
 it in its own sandbox. Only a pull request that adds exactly one file under proofs/, reductions/ or statements/ (as the
@@ -47,7 +48,8 @@ never logged), MERGER_HZ1_GIT_URL (default
 https://github.com/$REPO), MERGER_HZ1_BATCH (20, 1..20), MERGER_HZ1_SCAN (heads read per pass, 60, 1..400),
 MERGER_HZ1_WAIT_MAX (3600, 60..14400), MERGER_HZ1_LEASE (900, 60..7200), MERGER_HZ1_TRY_TIMEOUT (1800, 60..3600),
 MERGER_HZ1_LOST_SECONDS (600, 30..3600), MERGER_HZ1_DEADLINE (unix time: no wait past it), MERGER_HZ1_MAX_BYTES (262144),
-MERGER_HZ1_TRIES (3: a head that got no answer that often is left to check-proof), MERGER_HZ1_REFS_MAX_AGE (900),
+MERGER_HZ1_TRIES (3: a head sent that often without an answer is left to check-proof), MERGER_HZ1_REFS_MAX_AGE (900),
+MERGER_HZ1_ENV_DEPTH (200, 10..5000: main's commits read to place a receipt's env_commit after oma),
 MERGER_HZ1_RECEIPT_KEYS (JSON key_id -> base64 public key; default hz1's production key, tests/hz1_prod_receipt.json).
 Logs: ids, paths, hashes and counts only; never the key, a file's text or hz1's reasons (they can quote the file).
 """
@@ -99,6 +101,7 @@ class Cfg:
         self.max_bytes = num("MERGER_HZ1_MAX_BYTES", 262144, 1024, 4194304)
         self.tries = num("MERGER_HZ1_TRIES", 3, 1, 20)
         self.refs_age = num("MERGER_HZ1_REFS_MAX_AGE", 900, 10, 86400)
+        self.env_depth = num("MERGER_HZ1_ENV_DEPTH", 200, 10, 5000)
         d = os.environ.get("MERGER_HZ1_DEADLINE", "")
         self.deadline = int(d) if re.fullmatch(r"[1-9][0-9]{9}", d) else 0
         self.keys = AL.parse_receipt_keys(os.environ.get("MERGER_HZ1_RECEIPT_KEYS") or PROD_KEYS)
@@ -158,11 +161,13 @@ def write_atomic(path, data: bytes):
 
 
 def answered(cfg):
-    """(pr, head) -> hz1's last recorded class (accepted, rejected, fault); a head without an answer is not here."""
+    """(pr, head) -> hz1's last recorded class (accepted, rejected, fault, unverified: an accept whose receipt did not
+    verify here, never sent again); a head without an answer is not here."""
     return {(r.get("pr"), r.get("head")): r.get("hz1") for r in jsonl(cfg.p("results.jsonl"))}
 
 
 def tries(cfg):
+    """(pr, head) -> how many times it was sent (counted when hz1 took its batch, so a pass killed mid-batch counts)."""
     t = {}
     for r in tsv(cfg.p("tries.tsv"), 2):
         if r[0].isdigit():
@@ -375,17 +380,87 @@ def capacity_room(cfg):
     return room
 
 
-def env_after_base(cfg, oma, env) -> str:
-    """"" when env (the receipt's main) is oma itself or a descendant of it in base/'s history; else why not. A main
-    base/ does not know yet is unverified (asked again later), never assumed (hz1 review, 20 Dec, P2-1)."""
+def ancestor(run, a, b):
+    """True: a is b or an ancestor of b (a path found is a real one, shallow or not); None: not shown there."""
+    try:
+        r = run("merge-base", "--is-ancestor", a, b)
+    except subprocess.TimeoutExpired:
+        return None
+    return True if r.returncode == 0 else None
+
+
+def env_git(cfg, *args, timeout=60):
+    """git in hz1/env: main's commits only (filter tree:0), a bare repo of its own, never the store of trees (a commit
+    there without its tree would stand for one) nor base/ (the merger's shallow checkout)."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1", GIT_NO_REPLACE_OBJECTS="1")
+    return subprocess.run(["git", "-C", cfg.p("env"), *args], capture_output=True, timeout=timeout, env=env)
+
+
+def env_fetch(cfg, *wants) -> bool:
+    """main's commits, MERGER_HZ1_ENV_DEPTH (200) deep from each want, as tools/git_merge.sh landed_in_main reads main:
+    commits only (filter tree:0), bounded (150 s). (Not --shallow-since: main's commits do not come in date order, and a
+    cut by date stops short of oma.) hz1/env is kept for the run: later fetches send only what is new."""
+    d = cfg.p("env")
+    try:
+        if not os.path.isfile(os.path.join(d, "HEAD")) and \
+                subprocess.run(["git", "init", "-q", "--bare", d], capture_output=True, timeout=30).returncode != 0:
+            return False
+        for k, v in (("remote.origin.url", cfg.git_url), ("core.hooksPath", "/dev/null"), ("gc.auto", "0")):
+            if env_git(cfg, "config", k, v, timeout=30).returncode != 0:
+                return False
+        return env_git(cfg, "fetch", "-q", "--no-tags", "--no-write-fetch-head", "--filter=tree:0",
+                       f"--depth={cfg.env_depth}", "origin", *wants, timeout=150).returncode == 0
+    except subprocess.TimeoutExpired:
+        pk = os.path.join(d, "objects", "pack")   # (a fetch killed leaves its partial pack)
+        for n in os.listdir(pk) if os.path.isdir(pk) else []:
+            if n.startswith("tmp_pack_"):
+                try:
+                    os.unlink(os.path.join(pk, n))
+                except OSError:
+                    pass
+        return False
+
+
+def env_after_base(cfg, oma, env, run=None):
+    """"" when env (the receipt's main) is oma itself or a descendant of it, "env_before_base" when it is an ancestor of
+    oma, None when not shown: only a path found in Git decides, never an assumption (hz1 review, 20 Dec, P2-1). Read in
+    base/ (oma is its HEAD), or with run (hz1/env). base/'s "no" is not an answer: the merger refreshes it at depth 1,
+    so it seldom holds hz1's newer main (hz1 checks at its newest main at or after the oma sent)."""
     if env == oma:
         return ""
-    try:
-        r = subprocess.run(["git", "-C", cfg.base, "merge-base", "--is-ancestor", oma, env], capture_output=True,
-                           timeout=60, env=dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1"))
-    except subprocess.TimeoutExpired:
-        return "env_unknown"
-    return "" if r.returncode == 0 else "env_before_base" if r.returncode == 1 else "env_unknown"
+    if run is None:
+        genv = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1", GIT_NO_REPLACE_OBJECTS="1")
+        run = lambda *a: subprocess.run(["git", "-C", cfg.base, *a], capture_output=True, timeout=60, env=genv)
+    if ancestor(run, oma, env):
+        return ""
+    if ancestor(run, env, oma):
+        return "env_before_base"
+    return None
+
+
+def envs_after_base(cfg, oma, envs):
+    """{env: "" | "env_before_base" | "env_unknown"} for the mains base/ could not place: once per batch, after its
+    events (a fetch can take minutes; the events are not left unread meanwhile), main's last commits are fetched into
+    hz1/env (main's tip by name; then, in one fetch, the envs and oma the tip's history does not hold) and the path
+    looked for there. A fetch that fails, or no path: env_unknown."""
+    out = {e: "env_unknown" for e in envs}
+    if not envs or not cfg.git_url:
+        return out
+    if STOP.is_set() or time_left(cfg) < 60:
+        log(f"no time to fetch main: {len(envs)} receipts' env_commit not placed (env_unknown)")
+        return out
+    if not env_fetch(cfg, "+refs/heads/main:refs/heads/main"):
+        log(f"git fetch of main failed: {len(envs)} receipts' env_commit not placed (env_unknown)")
+        return out
+    has_c = lambda o: env_git(cfg, "cat-file", "-e", o + "^{commit}").returncode == 0
+    missing = [o for o in sorted(set(envs) | {oma}) if not has_c(o)]
+    if missing and not env_fetch(cfg, *missing):
+        log(f"git fetch of {len(missing)} main commits failed: the receipts' env_commit not placed there")
+    run = lambda *a: env_git(cfg, *a)
+    for e in envs:
+        w = env_after_base(cfg, oma, e, run)
+        out[e] = "env_unknown" if w is None else w
+    return out
 
 
 def receipt_ok(cfg, res, pr, path, sha, blob, now, claim, oma):
@@ -397,24 +472,29 @@ def receipt_ok(cfg, res, pr, path, sha, blob, now, claim, oma):
         return False, why, rec
     if not (isinstance(rec.get("env_commit"), str) and HEX40.fullmatch(rec["env_commit"])):
         return False, "no_env_commit", rec
-    why = env_after_base(cfg, oma, rec["env_commit"])
-    if why:
-        return False, why, rec
     if rec.get("git_blob") != blob or rec.get("sha256") != sha:   # (verify_receipt checks both; said again: the rule)
         return False, "blob_mismatch", rec
     checks = rec.get("checks") if isinstance(rec.get("checks"), list) else []
     need = ["compile"] if path.startswith("statements/") else ["compile", "guard", "axioms"]
     if rec.get("parity") != "reviewed" or any(c not in checks for c in need) or rec.get("failed_check") is not None:
         return False, "checks_incomplete", rec
+    why = env_after_base(cfg, oma, rec["env_commit"])
+    if why is None:
+        return False, "env_pending", rec   # (all else verified: placed after the batch's events, envs_after_base)
+    if why:
+        return False, why, rec
     return True, "", rec
 
 
-def follow(cfg, bid, n_ids, by_id, on_result):
+def follow(cfg, bid, n_ids, by_id, on_result, between=None):
     """Events until every file has a result, the batch ends, the wait or the deadline runs out, or hz1 stays silent for
-    MERGER_HZ1_LOST_SECONDS; on_result(id, result) for each file's first result, as it comes. Returns {id: result}."""
+    MERGER_HZ1_LOST_SECONDS; on_result(id, result) for each file's first result, as it comes; between() before each
+    read. Returns {id: result}."""
     results, after = {}, 0
     start = last_lease = last_ok = time.time()
     while len(results) < n_ids and not STOP.is_set():
+        if between:
+            between()
         now = time.time()
         if now - start > cfg.wait_max or time_left(cfg) <= 0:
             log(f"batch {bid}: {n_ids - len(results)} files without a result in time")
@@ -582,12 +662,15 @@ def do_pass(cfg) -> int:
         log(f"the checking server took no batch (HTTP {ans_post.get('status')}): {len(rows)} files left to check-proof for now")
         return 2
     write_atomic(cfg.p("inflight"), bid.encode())
+    for r in rows.values():   # (a try counts when hz1 takes the batch: a pass killed mid-batch still counts its files)
+        append(cfg.p("tries.tsv"), f"{r['pr']}\t{r['head']}")
     log(f"batch {bid} ({claim}): {len(rows)} files on main {oma[:12]}")
     done_batch = False
-    counts, handled, n_rows = {}, set(), [0]
+    counts, handled, n_rows, pending = {}, set(), [0], []
 
     def on_result(sid, res):
-        """Each verdict as it arrives (a batch can take a long wave): an accept's row goes out at once."""
+        """Each verdict as it arrives (a batch can take a long wave): an accept's row goes out at once (one whose main
+        base/ cannot place: after the batch's events, settle_pending)."""
         r = rows[sid]
         if AL.sync_fault(res):
             return   # (hz1 could not sync main: no check ran; counted below as no answer)
@@ -597,19 +680,42 @@ def do_pass(cfg) -> int:
         rec, why = None, "none"
         if v == "accepted":
             ok, why, rec = receipt_ok(cfg, res, r["pr"], r["path"], r["sha"], r["blob"], now, claim, oma)
+            if why == "env_pending":
+                pending.append((sid, res, rec, now))
+                return
             klass = "accepted" if ok else "unverified"
             why = "ok" if ok else why
         elif v == "rejected":
             klass = "rejected"
         else:
             klass = "fault"
+        record(sid, res, klass, why, rec, now)
+
+    last_settle = [time.time()]
+
+    def settle_pending(final=True):
+        """The accepts whose env_commit base/ could not place: one fetch of main for them all, then each recorded (while
+        the batch runs: at most every 2 minutes, so its other answers are read meanwhile; then once after its events)."""
+        if not pending or (not final and time.time() - last_settle[0] < 120):
+            return
+        held = pending[:]
+        del pending[:]
+        place = envs_after_base(cfg, oma, sorted({rec["env_commit"] for _, _, rec, _ in held}))
+        last_settle[0] = time.time()
+        for sid, res, rec, now in held:
+            why = place.get(rec["env_commit"], "env_unknown")
+            record(sid, res, "unverified" if why else "accepted", why or "ok", rec, now)
+
+    def record(sid, res, klass, why, rec, now):
+        r = rows[sid]
         counts[klass] = counts.get(klass, 0) + 1
         if klass == "unverified":
-            # (never an accept: check-proof decides; asked again later, MERGER_HZ1_TRIES at most)
-            append(cfg.p("tries.tsv"), f"{r['pr']}\t{r['head']}")
+            # (never an accept, never a row: check-proof decides. Recorded with its code (never hz1's text), so this head is
+            # not sent again: hz1 would answer the same bytes the same way, and a slot is not spent on it)
             log(f"#{r['pr']} {r['path']}: accept with a receipt refused here ({why}): no row, check-proof decides")
-            return
-        env = rec.get("env_commit") if klass == "accepted" else None
+        env = None
+        if klass == "accepted" or why.startswith("env_"):   # (a signature that verified: its env_commit, hex only)
+            env = rec.get("env_commit") if isinstance(rec, dict) and HEX40.fullmatch(str(rec.get("env_commit"))) else None
         t = int(now)
         append(cfg.p("results.jsonl"), json.dumps({
             "t": t, "pr": r["pr"], "head": r["head"], "path": r["path"], "hz1": klass, "receipt": why, "sha256": r["sha"],
@@ -621,11 +727,15 @@ def do_pass(cfg) -> int:
                 n_rows[0] += 1
 
     try:
-        results = follow(cfg, bid, len(rows), rows, on_result)
+        results = follow(cfg, bid, len(rows), rows, on_result, lambda: settle_pending(final=False))
         done_batch = len(results) == len(rows)
-        for sid, r in rows.items():
-            if sid not in handled:   # (no answer: asked again later, MERGER_HZ1_TRIES at most)
-                append(cfg.p("tries.tsv"), f"{r['pr']}\t{r['head']}")
+        if not done_batch:   # (its files still running on hz1 are let go before main is fetched)
+            ok = cancel(bid)
+            log(f"batch {bid}: cancelled ({'done' if ok else 'failed'})")
+            done_batch = True
+        settle_pending()
+        for sid in rows:
+            if sid not in handled:   # (no answer: asked again later, MERGER_HZ1_TRIES sends at most)
                 counts["noanswer"] = counts.get("noanswer", 0) + 1
         log(f"batch {bid}: " + ", ".join(f"{k} {n}" for k, n in sorted(counts.items())) +
             (f"; {n_rows[0]} rows" if cfg.mode == "hz1" else " (shadow: no rows)"))
@@ -692,6 +802,12 @@ def do_summary(cfg) -> int:
     bad = [p for p in ps if p["kind"] == "hz1_accept_checkproof_reject"]
     print(f"### Merger hz1 check ({cfg.mode})\n")
     print(f"hz1 answers: {sum(by.values())} (" + ", ".join(f"{k} {v}" for k, v in sorted(by.items(), key=lambda kv: str(kv[0]))) + ")\n")
+    unv = {}
+    for r in hz:
+        if r.get("hz1") == "unverified":
+            unv[str(r.get("receipt"))] = unv.get(str(r.get("receipt")), 0) + 1
+    if unv:
+        print("hz1 accepts whose receipt did not verify here (no row): " + ", ".join(f"{k} {v}" for k, v in sorted(unv.items())) + "\n")
     print(f"Compared with check-proof: {len(ps)} heads\n")
     print("| kind | heads |\n|---|---|")
     for k, v in sorted(n.items()):
