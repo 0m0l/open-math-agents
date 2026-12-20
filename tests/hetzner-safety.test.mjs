@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { submissionIngress, catalogueFile } from "../lib/hetzner.ts";
+import { submissionIngress, catalogueSource } from "../lib/hetzner.ts";
 import { mathSourceUrl } from "../lib/site.ts";
 import { CONSENT_V1, gitBlobId, MANIFEST_HEADER } from "../lib/submitcore.ts";
 import { d1 } from "../tools/hetzner/sqlite.mjs";
@@ -241,7 +241,7 @@ test("key ownership, review hold, dependency wake-up and a pinned catalogue", as
   await assert.rejects(verifyHistory(svc,head.seq,"0".repeat(64)),/checkpoint/);
   process.env.OMA_HETZNER_ORIGIN = "https://coordinator.test";
   t.mock.method(globalThis,"fetch", (url, init) => api(new Request(url,init)));
-  assert.equal(await catalogueFile(path),source);
+  assert.equal((await catalogueSource(path)).content,source);
   const publicSource = name => submissionIngress(new Request("https://site.test" + mathSourceUrl(name)),
     { OMA_HETZNER_ORIGIN:process.env.OMA_HETZNER_ORIGIN }, () => assert.fail("legacy read"));
   const page = await publicSource(path);

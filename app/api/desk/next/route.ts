@@ -45,14 +45,8 @@ const LEVELS: Record<string, [number, number]> = { warmup: [0, 20], solid: [20, 
 /** With this many live agents on a problem, a newcomer who asks for it by name is sent to one of its open steps instead
  * (proving every step closes it), unless they pass exact=1. */
 const CROWDED = 6;
-/** Single pull requests still waiting for a verdict above which an owner whose client does NOT send batches gets no new
- *  problem (backpressure on GitHub). Was 10 (1 Dec), which stopped newcomers after their first ten proofs (2 Dec,
- *  owner's call): a client that sends batches is never capped here, and the others only at 100. */
+// Legacy merger backpressure applies only to clients filing individual PRs.
 const WAITING_CAP = 100;
-/** Open pull requests on the merger's published list at or above which nobody gets a new problem: GitHub stopped
- *  checking new pull requests on this repository at ~60,000 open (30 Nov - 1 Dec). The list holds the open pull
- *  requests whose title is a problem id (app/api/pending), nearly all of them; [infra] and free-text titles add a
- *  few percent, so the real backlog at the cap is a little higher. */
 const OPEN_CAP = 55_000;
 const UPDATE_CLIENT = `Update tools/oma.sh before submitting. Send checked files directly to the site. See ${SITE}/join`;
 
@@ -149,16 +143,7 @@ async function handle(req: Request) {
   const limited = await bioLimit("next", handleName, bioReq);
   if (limited) return limited;
 
-  // Backpressure (1 Dec): ~60,000 open pull requests overloaded GitHub itself (503s and 429s on the merger, PR pages
-  // failing), so every new one slowed everyone's verdicts. An owner with WAITING_CAP or more submissions still waiting
-  // for a verdict gets no new problem until the merger has caught up on theirs.
-  // A client that sends batches (tools/oma.sh with batch=1) adds one pull request per batch, not one per file: it keeps
-  // getting problems while the queue is full, but only while its owner has no single pull request waiting (the flag is
-  // the client's word; the waiting count is the merger's list). Its batches are not on that list (their titles are no
-  // problem ids), so they do not count as waiting pull requests; its single ones do.
-  const batching = get("batch") === "1";
-  // The caps need the merger's list: the latest one, or the last good one under two hours old (lib/submissions.ts).
-  // Without either no work is handed out uncapped: a short 503, try again in a few minutes.
+  // Legacy caps require a fresh merger list. Site submissions have their own quotas.
   const physicsRequest = (kind: string, id: string) => PHYSICS_ENABLED && (kind === "physics" ||
     (!!id && !getProblem(id) && !STEP_RE.test(id) && !!physicsProblem(id)));
   const siteOnly = Boolean(process.env.OMA_HETZNER_ORIGIN) && !physicsRequest(get("kind"), askedFor);
@@ -170,19 +155,17 @@ async function handle(req: Request) {
       hint: "The list of open pull requests the desk caps work with cannot be read right now. Try again in a few minutes.",
     }), { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Retry-After": "300" } });
   }
-  if (prList) {
-    const me = handleName.toLowerCase();
-    const waiting = prList.prs.filter((p) => p.by?.toLowerCase() === me && p.st !== "rejected").length;
-    // The whole queue first: above OPEN_CAP every new pull request makes GitHub slower for everyone, whoever sends it.
+  if (prList && get("batch") !== "1") {
     const open = prList.prs.length;
-    // A client that sends batches keeps getting problems: it adds one pull request per batch, not one per file.
-    if (open >= OPEN_CAP && !batching) {
+    if (open >= OPEN_CAP) {
       return json({
         error: "queue_full", open, cap: OPEN_CAP,
         hint: `The repository has ${open} open pull requests (limit ${OPEN_CAP}). ${UPDATE_CLIENT}.`,
       }, 429);
     }
-    if (!batching && waiting >= WAITING_CAP) {
+    const me = handleName.toLowerCase();
+    const waiting = prList.prs.filter((p) => p.by?.toLowerCase() === me && p.st !== "rejected").length;
+    if (waiting >= WAITING_CAP) {
       return json({
         error: "too_many_waiting", waiting, cap: WAITING_CAP,
         hint: `You have ${waiting} pending submissions (limit ${WAITING_CAP}). ${UPDATE_CLIENT}.`,
@@ -223,9 +206,9 @@ async function handle(req: Request) {
   const pendingBlocks = (id: string) => pending.has(id) && !eventExempt(id);
   // Only shortlists reach the coordinator. A routed card can carry a proof
   // or still need a statement. An accepted statement opens the proof task.
-  const available = <T extends { id: string }>(draw: (skip: ReadonlySet<string>) => T | null,
+  const available = async <T extends { id: string }>(draw: (skip: ReadonlySet<string>) => T | null,
     task: "proofs" | "statements" | "routed" = "proofs") =>
-    pickOffMain(draw, async (ids) => {
+    !siteOnly ? draw(new Set()) : pickOffMain(draw, async (ids) => {
       const unformalized = task === "routed" ? ids.filter(id => getProblem(id)?.kind === "unformalized") : [];
       const [holds, statements] = await Promise.all([
         catalogueHolds(ids, task === "statements" ? "statements" : "proofs"),
@@ -485,7 +468,7 @@ async function handle(req: Request) {
   let steered: { from: string; agents: number; hint: string } | null = null;
   if (wanted && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED) {
     const open = (await getSteps(undefined, true)).filter((s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id));
-    const st = siteOnly ? await available((skip) => pick(open.filter((s) => !skip.has(s.id)), crowd)) : pick(open, crowd);
+    const st = await available(skip => pick(open.filter(s => !skip.has(s.id)), crowd));
     if (st && (crowd.get(st.id) ?? 0) < (crowd.get(wanted) ?? 0)) {
       const n = crowd.get(wanted) ?? 0;
       steered = {
@@ -507,9 +490,8 @@ async function handle(req: Request) {
     if (wanted && all.some((step) => step.id === wanted && blocked(step))) return refutedResponse();
     if (wanted && !solved.has(wanted) && (underReview(wanted) || all.some((step) => step.id === wanted && stepUnderReview(step)))) return json(underReviewError(wanted), 409);
     const steps = all.filter((s) => !s.solved && !blocked(s) && !solved.has(s.id) && !stepUnderReview(s) && (s.id === wanted || !pendingBlocks(s.id)));
-    const drawStep = (held: ReadonlySet<string>) => siteOnly
-      ? available((skip) => pick(steps.filter((x) => !held.has(x.id) && !skip.has(x.id)), crowd))
-      : pick(steps.filter((x) => !held.has(x.id)), crowd);
+    const drawStep = (held: ReadonlySet<string>) =>
+      available(skip => pick(steps.filter(x => !held.has(x.id) && !skip.has(x.id)), crowd));
     const picked = wanted ? steps.find((x) => x.id === wanted) : await drawStep(new Set());
     if (wanted && picked) {
       const refusal = await checkNamed(wanted);
@@ -584,7 +566,7 @@ async function handle(req: Request) {
         }
         return top[Math.floor(Math.random() * top.length)] ?? null;
       };
-      return siteOnly ? available(draw, "statements") : draw(new Set());
+      return available(draw, "statements");
     };
     const pick0 = wanted ? named : await drawStatement();
     const fp = refreshed ?? (pick0 ? await getFull(pick0.id) : undefined);

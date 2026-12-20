@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
 import { LIMITS, PATH_RE, receiptLine } from "../../lib/submitcore.ts";
 import { account, audit, digest, importKeys, requireThat, set, setting } from "./store.mjs";
+import { validBody } from "./history.mjs";
 import { transaction } from "./sqlite.mjs";
 
 const SHA = /^[a-f0-9]{64}$/, OID = /^[a-f0-9]{40}$/;
@@ -47,9 +48,8 @@ function* records(fd, expected) {
 function blob(db, { path, content, gitBlob, sha256 }) {
   requireThat(typeof path === "string" && PATH_RE.test(path) && typeof content === "string" &&
     content.isWellFormed() && !content.includes("\0"), "invalid_file");
-  const size = Buffer.byteLength(content);
-  requireThat(size <= LIMITS.fileBytes && digest(content) === sha256 &&
-    createHash("sha1").update(`blob ${size}\0`).update(content).digest("hex") === gitBlob, "file_mismatch");
+  const bytes = Buffer.from(content), size = bytes.length;
+  requireThat(validBody(bytes, size, sha256, gitBlob), "file_mismatch");
   const saved = db.prepare(`INSERT OR IGNORE INTO sub_blobs(sha256,git_blob,size,content,store)
     VALUES(?,?,?,?,'d1')`).run(sha256, gitBlob, size, content);
   if (!saved.changes) requireThat(db.prepare(`SELECT 1 FROM sub_blobs

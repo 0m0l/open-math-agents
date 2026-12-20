@@ -1,5 +1,5 @@
 /** Daily public export. Run as a separate read-only process. See docs/hetzner-snapshot.md. */
-import { createHash } from "node:crypto";
+import { immutableFields, validBody } from "./history.mjs";
 import { closeSync, fsyncSync, linkSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync,
   realpathSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { LIMITS, PATH_RE, receiptLine } from "../../lib/submitcore.ts";
-import { toReceipt } from "../../lib/submitstore.ts";
+import { toReceipt } from "../../lib/receiptstore.ts";
 import { digest, generation, requireThat, setting } from "./store.mjs";
 
 const FORMAT = "lts-snapshot-v1", ZERO = "0".repeat(64), ROWS = 1024;
@@ -31,7 +31,7 @@ function cut(db) {
 }
 
 function receipts(db, head, pack) {
-  const page = db.prepare(`SELECT seq,received_at,handle,path,git_blob,sha256,submission,sig_digest,prev_hash,entry_hash
+  const page = db.prepare(`SELECT ${immutableFields.sub_receipts}
     FROM sub_receipts WHERE seq>? AND seq<=? ORDER BY seq LIMIT ?`);
   let seq = 0, hash = ZERO;
   const pages = [];
@@ -75,9 +75,8 @@ function catalogue(db, bound, pack) {
         : generation === gen + 1 && seq > 0 && seq <= bound.head.seq && state === "accepted" && expected),
         "invalid_catalogue");
       const b = body.get(sha256, LIMITS.fileBytes);
-      requireThat(b && b.bytes.length === b.size && digest(b.bytes) === sha256 &&
-        (seq === null || b.gitBlob === expected) &&
-        createHash("sha1").update("blob " + b.size + "\0").update(b.bytes).digest("hex") === b.gitBlob, "invalid_body");
+      requireThat(b && (seq === null || b.gitBlob === expected) &&
+        validBody(b.bytes, b.size, sha256, b.gitBlob), "invalid_body");
       const file = json({ id, content: decoder.decode(b.bytes) });
       const length = Buffer.byteLength(file);
       if (entries.length && (entries.length >= ROWS || size + length > 8 * 1024 * 1024)) flush();

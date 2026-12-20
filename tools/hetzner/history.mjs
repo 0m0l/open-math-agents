@@ -5,10 +5,18 @@ import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync, 
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { LIMITS, RESERVE_STALE_MS, keyType, parseManifest, parseSshSig, receiptLine, verifySshSig } from "../../lib/submitcore.ts";
+import { toReceipt } from "../../lib/receiptstore.ts";
 import { audit, digest, requireThat, set, setting } from "./store.mjs";
 import { transaction } from "./sqlite.mjs";
 
 const EMPTY = { seq: 0, hash: "0".repeat(64) };
+
+// Only these immutable columns cross both the full and incremental import boundaries.
+export const immutableFields = Object.freeze({
+  sub_receipts: "seq,received_at,handle,path,git_blob,sha256,submission,sig_digest,prev_hash,entry_hash",
+  sub_submissions: "id,handle,received_at,agent,model,manifest,signature,key_type,files,accepted,state,rejected",
+  sub_nonces: "handle,nonce",
+});
 
 function externalBody(directory, hash, size) {
   const fd = openSync(join(directory, hash), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
@@ -29,13 +37,19 @@ export function attachLegacy(db, sourcePath) {
   db.prepare("ATTACH DATABASE ? AS legacy").run(url.href);
 }
 
-export function checkedBody({ sha256, git_blob, size, store }, directory, inline) {
+// Hash the exact bytes, including any UTF-8 BOM. The Git object and the
+// receipt digest must identify the same file at every trust boundary.
+export function validBody(bytes, size, sha256, gitBlob) {
+  return size <= LIMITS.fileBytes && bytes.length === size && digest(bytes) === sha256 &&
+    createHash("sha1").update(`blob ${size}\0`).update(bytes).digest("hex") === gitBlob;
+}
+
+export function checkedBody({ sha256, git_blob, size, store, bytes: inlineBytes }, directory, inline) {
   requireThat(/^[a-f0-9]{64}$/.test(sha256) && ["hf", "d1"].includes(store) &&
     Number.isInteger(size) && size >= 0 && size <= LIMITS.fileBytes, "bad_body_metadata");
-  const bytes = store === "d1" ? Buffer.from(inline.get(sha256).bytes) : externalBody(directory, sha256, size);
+  const bytes = store === "d1" ? Buffer.from(inlineBytes ?? inline.get(sha256).bytes) : externalBody(directory, sha256, size);
   const text = bytes.toString("utf8");
-  requireThat(bytes.length === size && !text.includes("\0") && bytes.equals(Buffer.from(text)) && digest(bytes) === sha256 &&
-    createHash("sha1").update(`blob ${size}\0`).update(bytes).digest("hex") === git_blob, "bad_body");
+  requireThat(!text.includes("\0") && bytes.equals(Buffer.from(text)) && validBody(bytes, size, sha256, git_blob), "bad_body");
   return text;
 }
 
@@ -84,7 +98,7 @@ function checkSource(db, final) {
   requireThat(!db.prepare("SELECT 1 FROM legacy.sub_reserve WHERE state='held' AND at>=? LIMIT 1").get(stale),
     "legacy_submission_in_flight");
   ensureEmpty(db, "SELECT 1 FROM legacy.sub_queue WHERE state='claimed'", "legacy_claim");
-  // D1SubmitStore treats refused as permanent. Preserve the refusal on the
+  // ReceiptStore treats refused as permanent. Preserve the refusal on the
   // original receipt without inventing an award or queuing another delivery.
   ensureEmpty(db, "SELECT 1 FROM legacy.sub_queue WHERE state IN ('accepted','landed') AND credit IS NOT 'ok' AND credit IS NOT 'refused'",
     "legacy_credit_unpaid");
@@ -119,10 +133,11 @@ export function submissionVerifier(db) {
   };
 }
 
-export function checkChain(db, head = EMPTY, received = "") {
-  for (const r of db.prepare(`SELECT seq,received_at AS receivedAt,handle,path,git_blob AS gitBlob,sha256,
-      submission,sig_digest AS sigDigest,prev_hash AS prevHash,entry_hash AS entryHash
-      FROM legacy.sub_receipts ${head.seq ? "WHERE seq>?" : ""} ORDER BY seq`).iterate(...(head.seq ? [head.seq] : []))) {
+export function checkChain(db, { head = EMPTY, received = "", legacy = false } = {}) {
+  const table = legacy ? "legacy.sub_receipts" : "main.sub_receipts";
+  const rows = db.prepare(`SELECT ${immutableFields.sub_receipts} FROM ${table} ${head.seq ? "WHERE seq>?" : ""} ORDER BY seq`);
+  for (const row of rows.iterate(...(head.seq ? [head.seq] : []))) {
+    const r = toReceipt(row);
     requireThat(r.seq === head.seq + 1 && r.prevHash === head.hash && digest(receiptLine(r)) === r.entryHash &&
       new Date(r.receivedAt).toISOString() === r.receivedAt && received <= r.receivedAt, "invalid_receipt_chain");
     head = { seq: r.seq, hash: r.entryHash };
@@ -134,11 +149,7 @@ export function checkChain(db, head = EMPTY, received = "") {
 function reconcile(db, final) {
   // The earlier snapshot must be an exact prefix. Never overwrite an immutable
   // row, including a zero-receipt submission or a used nonce.
-  for (const [table, columns] of [
-    ["sub_receipts", "seq,received_at,handle,path,git_blob,sha256,submission,sig_digest,prev_hash,entry_hash"],
-    ["sub_submissions", "id,handle,received_at,agent,model,manifest,signature,key_type,files,accepted,state,rejected"],
-    ["sub_nonces", "handle,nonce"],
-  ]) {
+  for (const [table, columns] of Object.entries(immutableFields)) {
     ensureEmpty(db, `SELECT ${columns} FROM main.${table} EXCEPT SELECT ${columns} FROM legacy.${table}`,
       "history_diverged");
     db.exec(`INSERT OR IGNORE INTO main.${table}(${columns}) SELECT ${columns} FROM legacy.${table}`);
@@ -201,7 +212,7 @@ export async function syncHistory(db, sourcePath, bodyDir, final = false) {
     db.exec("BEGIN IMMEDIATE");
     try {
       checkSource(db, final);
-      const head = checkChain(db);
+      const head = checkChain(db, { legacy: true });
       const verify = submissionVerifier(db);
       for (const s of db.prepare(`SELECT * FROM legacy.sub_submissions s
             WHERE NOT EXISTS (SELECT 1 FROM main.sub_submissions t WHERE t.id=s.id)`).iterate()) await verify(s);

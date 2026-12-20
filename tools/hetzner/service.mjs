@@ -3,9 +3,10 @@ import { createServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { Readable } from "node:stream";
+import { finished } from "node:stream/promises";
 import { acceptSubmission, parseSshSig, HANDLE_RE, PATH_RE, PROTOCOL, readLimited, receiptLine, SUBMIT_BODY_MAX } from "../../lib/submitcore.ts";
 import { HANDLE_CAP, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../../lib/taken-core.ts";
-import { audit, set, digest, entry, generation, manageKeys, open, Refusal, requireThat, setting, siteKey, sshKeys } from "./store.mjs";
+import { MAX_IN_FLIGHT, audit, set, digest, entry, generation, manageKeys, open, Refusal, requireThat, setting, siteKey, sshKeys } from "./store.mjs";
 import { transaction } from "./sqlite.mjs";
 import { attribution } from "./provenance.mjs";
 import { authenticate, pool } from "./pool.mjs";
@@ -67,14 +68,15 @@ function status(db, paths, by = "", filedSince = "") {
   // Keep the existing desk abuse limit on provisional holds. Accepted work
   // is authoritative regardless of the contributor's filing volume.
   const since = new Date(Date.now() - SUBMIT_HOURS * 3600_000).toISOString();
-  const cap = db.prepare(`SELECT 1 FROM sub_submissions s JOIN sub_receipts r ON s.id=r.submission
+  const cap = filedSince && db.prepare(`SELECT 1 FROM sub_submissions s JOIN sub_receipts r ON s.id=r.submission
     WHERE s.handle=? COLLATE NOCASE AND s.received_at>=? GROUP BY r.path LIMIT 1 OFFSET ?`);
   const over = new Map();
   const gen = generation(db);
   for (const path of paths) {
     if (entry(db, path, gen)) accepted.push(path);
     const row = first.get(path, filedSince, by);
-    if (row) {
+    if (row && !cap) earliest[path] = row;
+    else if (row) {
       if (!over.has(row.handle)) over.set(row.handle, cap.get(row.handle, since, HANDLE_CAP));
       if (!over.get(row.handle)) earliest[path] = row;
     }
@@ -243,10 +245,10 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
       }
       if (path === "/api/queue") {
         if (query.get("view") === "earliest") return json(status(db, (query.get("paths") ?? "").split(","), query.get("by") ?? ""));
-        const counts = Object.fromEntries(db.prepare("SELECT state,count(*) AS n FROM sub_queue GROUP BY state").all().map(row => [row.state, row.n]));
+        const counts = Object.fromEntries(db.prepare("SELECT state,n FROM hz_queue_counts WHERE n>0").all().map(row => [row.state, row.n]));
         return json({ enabled: true, live, counts, pool: setting(db,"pool"), generation: generation(db),
           oldest: db.prepare("SELECT min(filed_at) AS at FROM hz_pending").get().at,
-          creditPending: db.prepare("SELECT count(*) AS n FROM hz_credit WHERE delivered_at IS NULL").get().n });
+          creditPending: db.prepare("SELECT n FROM hz_credit_count").get().n });
       }
       const sub = /^\/api\/submissions\/([a-f0-9]{24})$/.exec(path);
       if (sub) {
@@ -267,14 +269,17 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
 export function server(handle) {
   let pending = 0;
   return createServer({ requestTimeout: 45_000, headersTimeout: 10_000 }, async (req, res) => {
-    if (pending >= 32) return res.writeHead(503, { "retry-after": "5" }).end();
+    if (pending >= MAX_IN_FLIGHT) return res.writeHead(503, { connection: "close", "retry-after": "5" }).end();
     pending++;
+    res.setTimeout(45_000, () => res.destroy());
     try {
       const request = new Request("http://localhost" + req.url, { method: req.method, headers: req.headers,
         ...(req.method === "POST" ? { body: Readable.toWeb(req), duplex: "half" } : {}) });
       const response = await handle(request);
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));
+      // A slow reader still owns a slot while the response is buffered.
+      await finished(res, { cleanup: true });
     } catch {
       if (!res.headersSent) res.writeHead(400);
       res.end();

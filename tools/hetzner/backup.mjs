@@ -9,7 +9,7 @@ import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
 import { createGunzip, createGzip } from "node:zlib";
 import { inspectArchive } from "./provenance.mjs";
-import { attachLegacy, checkChain, checkedBody } from "./history.mjs";
+import { checkChain, checkedBody } from "./history.mjs";
 import { transaction } from "./sqlite.mjs";
 import { audit, requireThat, set, setting } from "./store.mjs";
 
@@ -43,24 +43,23 @@ async function publish(output, build) {
 }
 
 function inspect(file) {
-  const db = new DatabaseSync(":memory:");
+  const db = new DatabaseSync(file, { readOnly: true });
   try {
-    db.exec("PRAGMA trusted_schema=OFF");
-    attachLegacy(db, file);
-    db.exec("PRAGMA query_only=ON");
-    requireThat(db.prepare("PRAGMA legacy.integrity_check").get().integrity_check === "ok" &&
-      !db.prepare("PRAGMA legacy.foreign_key_check").get(), "invalid_database");
+    db.exec("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; BEGIN");
+    requireThat(db.prepare("PRAGMA main.integrity_check").get().integrity_check === "ok" &&
+      !db.prepare("PRAGMA main.foreign_key_check").get(), "invalid_database");
     const head = checkChain(db);
     inspectArchive(db);
-    const inline = db.prepare("SELECT CAST(content AS BLOB) AS bytes FROM legacy.sub_blobs WHERE sha256=?");
-    for (const row of db.prepare("SELECT sha256,size,git_blob,store FROM legacy.sub_blobs").iterate()) {
+    for (const row of db.prepare("SELECT sha256,size,git_blob,store,CAST(content AS BLOB) AS bytes FROM sub_blobs").iterate()) {
       requireThat(row.store === "d1", "external_body");
-      checkedBody(row, null, inline);
+      checkedBody(row);
     }
-    requireThat(!db.prepare(`SELECT 1 FROM legacy.sub_receipts r LEFT JOIN legacy.sub_blobs b USING(sha256)
-      LEFT JOIN legacy.sub_submissions s ON s.id=r.submission
+    requireThat(!db.prepare(`SELECT 1 FROM main.sub_receipts r LEFT JOIN main.sub_blobs b USING(sha256)
+      LEFT JOIN main.sub_submissions s ON s.id=r.submission
       WHERE s.id IS NULL OR b.git_blob IS NOT r.git_blob LIMIT 1`).get(), "incomplete_receipt");
-    return head;
+    requireThat(setting(db, "intake") === "paused" && setting(db, "pool") === "paused" &&
+      !db.prepare("SELECT 1 FROM hz_attempts WHERE result IS NULL").get(), "unsafe_restore");
+    return { head, migration: JSON.parse(setting(db, "history")) };
   } finally { db.close(); }
 }
 
@@ -95,10 +94,11 @@ export function createBackup(source, output) {
       await backup(db, copy, { rate: 256 });
     } finally { db.close(); }
     suspend(copy);
-    const head = inspect(copy);
-    await pipeline(createReadStream(copy), createGzip({ level: 1 }),
-      createWriteStream(file, { flags: "wx", mode: 0o600 }));
-    return { file, record: { sha256: await sha256(file), ...head } };
+    const { head } = inspect(copy);
+    const gzip = createGzip({ level: 1 }), hash = createHash("sha256");
+    gzip.on("data", chunk => hash.update(chunk));
+    await pipeline(createReadStream(copy), gzip, createWriteStream(file, { flags: "wx", mode: 0o600 }));
+    return { file, record: { sha256: hash.digest("hex"), ...head } };
   });
 }
 
@@ -111,15 +111,9 @@ export function restoreBackup(source, output, checksum, seq, hash) {
     stream.on("data", chunk => actual.update(chunk));
     await pipeline(stream, createGunzip(), createWriteStream(file, { flags: "wx", mode: 0o600 }));
     requireThat(actual.digest("hex") === checksum, "archive_changed");
-    const head = inspect(file);
+    const { head, migration } = inspect(file);
     requireThat(head.seq === seq && head.hash === hash, "checkpoint_mismatch");
-    const db = new DatabaseSync(file, { readOnly: true });
-    try {
-      requireThat(setting(db, "intake") === "paused" && setting(db, "pool") === "paused" &&
-        !db.prepare("SELECT 1 FROM hz_attempts WHERE result IS NULL").get(), "unsafe_restore");
-      return { file, record: { ...head, intake: "paused", pool: "paused",
-        migration: JSON.parse(setting(db, "history")) } };
-    } finally { db.close(); }
+    return { file, record: { ...head, intake: "paused", pool: "paused", migration } };
   });
 }
 

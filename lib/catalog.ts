@@ -272,14 +272,14 @@ export const variantState = (id: string): string | null => VARIANT_STATES.get(id
 async function withStatement(problem: FullProblem): Promise<FullProblem> {
   if (!process.env.OMA_HETZNER_ORIGIN || problem.kind !== "unformalized") return problem;
   const file = `statements/${problem.id}.lean`;
-  const { catalogueFile } = await import("@/lib/hetzner");
-  const source = await catalogueFile(file);
+  const { catalogueSource } = await import("@/lib/hetzner");
+  const source = await catalogueSource(file);
   if (source === null) return problem;
   const { statementSignature } = await import("@/lib/auditstatic");
   const name = "S_" + problem.id.replace(/[^A-Za-z0-9]/g, "_");
   return { ...problem, kind: "open", category: "research open (formalized here)",
     module: "OMAStatements." + name, decl: "OMA." + name + ".main",
-    lean: statementSignature(source), file, formalizedHere: true };
+    lean: statementSignature(source.content), file, formalizedHere: true };
 }
 
 /** The problem with its statement, Lean source and references (one D1 read). */

@@ -359,6 +359,8 @@ export type SubmissionRow = {
 };
 /** (the index of main, lib/mainindex.ts, is optional: a store without it, or without a fresh one, refuses nothing by it) */
 export interface SubmitStore extends Partial<MainIndexReader> {
+  /** Single-process coordinators can serialize appends without locking SQL across awaits. */
+  withReceiptWriter?<T>(append: () => Promise<T>): Promise<T>;
   /** The last receipt: its number, its hash and (when the store says) when it was received. */
   head(): Promise<{ seq: number; hash: string; receivedAt?: string }>;
   /** The entry hash of receipt `seq`, or null when the log has no such receipt (the restore guard's checkpoint). */
@@ -694,7 +696,9 @@ export async function acceptSubmission(
   if (reserved === "in_progress") return fail(409, "in_progress", "another request with this nonce is being received; wait for its answer (a new manifest needs a new nonce)");
   let committed = false;
   try {
-    const out = await receipt(store, m, body.manifest, proof, blobs, id, hold, mode, now, opts.guard, opts.seqMark, opts.main);
+    const manifest = body.manifest;
+    const append = () => receipt(store, m, manifest, proof, blobs, id, hold, mode, now, opts.guard, opts.seqMark, opts.main);
+    const out = await (store.withReceiptWriter ? store.withReceiptWriter(append) : append());
     committed = out.ok;
     return out;
   } finally {

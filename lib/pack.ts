@@ -1,6 +1,6 @@
 import { solutionsById } from "@/lib/solvedrows";
 import "server-only";
-import { PROBLEMS, META, getProblem, getFull, getFullMany, prizeOf, answerPlaceholder, skeleton, statementSkeleton, proofPath, KIND_LABEL, type FullProblem, type Problem } from "@/lib/catalog";
+import { PROBLEMS, META, getFull, getFullMany, prizeOf, answerPlaceholder, skeleton, statementSkeleton, proofPath, KIND_LABEL, type FullProblem, type Problem } from "@/lib/catalog";
 import { upstreamFileFromDb } from "@/lib/d1";
 import { STEP_RE, reductionNamespace, snapshotRefutations, stepOnRefutedBranch } from "@/lib/steps";
 import { findStep } from "@/lib/stepinfo";

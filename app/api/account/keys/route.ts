@@ -1,4 +1,5 @@
-import { accountFromCookies, authSettings, claimedHandle, enrollmentSettings, notFound } from "@/lib/auth";
+import { accountFromCookies, authSettings, claimedHandle, notFound } from "@/lib/auth";
+import { keyService } from "@/lib/hetzner";
 import { sameOrigin } from "@/lib/authcore";
 import { readLimited } from "@/lib/submitcore";
 
@@ -8,7 +9,7 @@ const reply = (data: unknown, status = 200) =>
 
 /** The browser may choose an action and a key ID. The live session supplies both account identifiers. */
 export async function POST(req: Request): Promise<Response> {
-  const service = enrollmentSettings(), cfg = authSettings();
+  const service = keyService(), cfg = authSettings();
   if (!service || !cfg.providers.length) return notFound();
   const origin = req.headers.get("origin"), site = req.headers.get("sec-fetch-site");
   if (!sameOrigin(req.url, origin, site) || (site && site !== "same-origin")) return reply({ error: "forbidden" }, 403);
@@ -29,11 +30,7 @@ export async function POST(req: Request): Promise<Response> {
 
   const unavailable = () => reply({ error: "unavailable" }, 503);
   try {
-    const res = await fetch(service.url, {
-      method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8_000),
-      headers: { Authorization: `Bearer ${service.key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ action, id, handle, userId }),
-    });
+    const res = await service("keys", { action, id, handle, userId });
     // Do not forward upstream errors, internal metadata or a secret on any response except creation.
     if (res.status === 409) return reply({ error: "identity_conflict" }, 409);
     if (res.status === 429) return reply({ error: "key_limit" }, 429);

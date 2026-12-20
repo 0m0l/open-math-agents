@@ -5,21 +5,19 @@ import { SUBMIT_HOLD_MS, twinOf, type TakenAnswer } from "@/lib/taken-core";
 export async function catalogueHolds(ids: string[], kind: "proofs" | "statements" = "proofs", by = "") {
   const { catalogueStatus } = await import("@/lib/hetzner");
   const path = (id: string) => `${kind}/${id}.lean`;
-  const paths = new Set<string>();
-  for (const id of ids) {
-    paths.add(path(id));
+  const targets = ids.map(id => {
     const twin = kind === "proofs" && twinOf(id);
-    if (twin) paths.add(path(twin));
-  }
+    return twin ? [id, twin] : [id];
+  });
+  const paths = [...new Set(targets.flat())].map(path);
   // A legacy bot login cannot own a receipt. Do not exclude a human who
   // happens to share its base name, or send an invalid handle upstream.
-  const { accepted, earliest } = await catalogueStatus([...paths], by.endsWith("[bot]") ? "" : by);
+  const { accepted, earliest } = await catalogueStatus(paths, by.endsWith("[bot]") ? "" : by);
   const completed = new Set(accepted);
   const held = new Map<string, TakenAnswer>();
   const cutoff = Date.now() - SUBMIT_HOLD_MS;
-  for (const id of ids) {
-    const twin = kind === "proofs" && twinOf(id);
-    const candidates = twin ? [id, twin] : [id];
+  for (const candidates of targets) {
+    const id = candidates[0];
     for (const candidate of candidates) {
       const file = path(candidate);
       const via = candidate === id ? {} : { twin: candidate };

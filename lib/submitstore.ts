@@ -7,21 +7,12 @@ import type { MainFile, MainIndexStore, MainInvalidateRequest, MainSnapshot, Mai
 import type { prerequisiteOf } from "@/lib/prereq";
 import type { BlobStoreMode, BodyBucket } from "@/lib/hfbucket";
 import type {
-  Blob, CommitLimits, CommitOpts, CreditReceipt, CreditState, Hold, PurgeCandidate, PurgeConfirmItem, PurgeConfirmResult, PurgeOffer, QueueFile, QueueResult, QueueStore, Receipt, ReserveLimits, ReserveResult,
-  SubmissionRow, SubmitStore,
+  Blob, CommitLimits, CommitOpts, CreditReceipt, CreditState, Hold, PurgeCandidate, PurgeConfirmItem, PurgeConfirmResult, PurgeOffer, QueueFile, QueueResult, QueueStore, Receipt,
+  SubmissionRow,
 } from "@/lib/submitcore";
 
-/** The part of the D1 API this store uses. */
-export interface D1Like {
-  prepare(sql: string): D1Stmt;
-  batch(stmts: D1Stmt[]): Promise<unknown[]>;
-}
-export interface D1Stmt {
-  bind(...args: unknown[]): D1Stmt;
-  first<T = Record<string, unknown>>(): Promise<T | null>;
-  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
-  run(): Promise<unknown>;
-}
+import { ReceiptStore, RECEIPT_SCHEMA, changes, toReceipt, type D1Like, type D1Stmt, type ReceiptRow } from "./receiptstore.ts";
+export { toReceipt, type D1Like, type D1Stmt } from "./receiptstore.ts";
 
 /**
  * The filing-order deferrals a claim may hold while their pull request or batch is open (holdBlocked): the reasons
@@ -37,46 +28,7 @@ const ACCEPT_NOT_KILLED = "NOT EXISTS (SELECT 1 FROM sub_meta WHERE k = 'accept_
 export const ACCEPT_CREDITABLE = (seq: string) => `${ACCEPT_NOT_KILLED} AND EXISTS (SELECT 1 FROM sub_accept ac WHERE ac.seq = ${seq} AND ac.would_credit = 1 AND ac.sig_ok = 1
   AND ac.key_id IS NOT NULL AND substr(ac.key_id, 1, 8) != 'hz1-test')`;
 export const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS sub_receipts (seq INTEGER PRIMARY KEY, received_at TEXT NOT NULL, handle TEXT NOT NULL, path TEXT NOT NULL,
-     git_blob TEXT NOT NULL, sha256 TEXT NOT NULL, submission TEXT NOT NULL, sig_digest TEXT NOT NULL, prev_hash TEXT NOT NULL,
-     entry_hash TEXT NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS sub_receipts_sha ON sub_receipts (sha256, seq)`,
-  `CREATE INDEX IF NOT EXISTS sub_receipts_submission ON sub_receipts (submission)`,
-  // (a file's contents are written only in the transaction that writes a receipt naming it: commit). store: where its
-  // contents are, 'd1' (content) or 'hf' (the Hugging Face bucket, lib/hfbucket.ts; content empty): added by init to a
-  // table from before it (BLOB_COLUMNS)
-  `CREATE TABLE IF NOT EXISTS sub_blobs (sha256 TEXT PRIMARY KEY, git_blob TEXT NOT NULL, size INTEGER NOT NULL, content TEXT NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS sub_submissions (id TEXT PRIMARY KEY, handle TEXT NOT NULL, received_at TEXT NOT NULL, agent TEXT NOT NULL,
-     model TEXT NOT NULL, manifest TEXT NOT NULL, signature TEXT NOT NULL, key_type TEXT NOT NULL, files INTEGER NOT NULL,
-     accepted INTEGER NOT NULL, state TEXT NOT NULL, rejected TEXT NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS sub_submissions_handle ON sub_submissions (handle COLLATE NOCASE, received_at)`,
-  `CREATE TABLE IF NOT EXISTS sub_nonces (handle TEXT NOT NULL COLLATE NOCASE, nonce TEXT NOT NULL, PRIMARY KEY (handle, nonce)) WITHOUT ROWID`,
-  // what each submission may add to the store, reserved before anything of it is written (reserve): one row per
-  // submission id (handle and nonce), held by one request (token) until it commits ('done', counted for a day) or gives
-  // it back (deleted). Rows older than a day are deleted by the next reservation.
-  `CREATE TABLE IF NOT EXISTS sub_reserve (key TEXT PRIMARY KEY, token TEXT NOT NULL, handle TEXT NOT NULL COLLATE NOCASE,
-     at TEXT NOT NULL, bytes INTEGER NOT NULL, state TEXT NOT NULL) WITHOUT ROWID`,
-  `CREATE INDEX IF NOT EXISTS sub_reserve_handle ON sub_reserve (handle, at, state, bytes)`,
-  `CREATE INDEX IF NOT EXISTS sub_reserve_at ON sub_reserve (at)`,
-  `CREATE INDEX IF NOT EXISTS sub_reserve_state ON sub_reserve (state, bytes)`,
-  // the bytes reserved per hour ("YYYY-MM-DDTHH", UTC), all handles together: the site's daily budget reads at most 25
-  // of these instead of every reservation of the day. Kept with the reservations, in the same transactions
-  `CREATE TABLE IF NOT EXISTS sub_reserve_hours (hour TEXT PRIMARY KEY, bytes INTEGER NOT NULL) WITHOUT ROWID`,
-  // a table whose CHECK fails the commit's transaction when the handle's limits are reached (row 1) or the request no
-  // longer holds its reservation (row 2)
-  `CREATE TABLE IF NOT EXISTS sub_guard (id INTEGER PRIMARY KEY, ok INTEGER NOT NULL CHECK (ok = 1))`,
-  // phase 2: the receipts of live submissions, until the batch job lands or rejects them, and their credit
-  // state: queued | claimed (claim, claim_until) | landed (landed_sha) | rejected (reason) | quarantined (reason: its
-  // claims lapsed too often, below; parked for a maintainer, who releases it: releaseQuarantine)
-  // credit (landed only): owed | held (credit_due) | withheld | ok | refused (the ledger refused it for good)
-  // (retry_at: a deferred file is claimable again from then; credit_due: held credit's due time, or when owed or withheld
-  // credit is tried again)
-  `CREATE TABLE IF NOT EXISTS sub_queue (seq INTEGER PRIMARY KEY, submission TEXT NOT NULL, state TEXT NOT NULL,
-     claim TEXT, claim_until TEXT, attempts INTEGER NOT NULL DEFAULT 0, reason TEXT, landed_sha TEXT, landed_at TEXT,
-     credit TEXT, credit_due TEXT, retry_at TEXT, updated_at TEXT NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS sub_queue_state ON sub_queue (state, seq)`,
-  // Public counts group by both columns. Avoid visiting each receipt row and sorting a temporary tree.
-  `CREATE INDEX IF NOT EXISTS sub_queue_state_credit ON sub_queue (state, credit)`,
+  ...RECEIPT_SCHEMA,
   // second tries (tools/site_batch.sh): n = the times a file's check ran over its time limit and it went back to the
   // queue for one more check; f = the times its check ended with no verdict at all (a runner failure, not the file's)
   // and it went back without spending an attempt; at = the latest. Its own table, so no later deferral's reason erases
@@ -90,8 +42,6 @@ export const SCHEMA = [
   // their submissions out, so the GitHub lanes take them; nothing else reads it (migration 0008: per mode; a new name, as
   // 0007's sub_lane_skip, without a mode, may exist on a D1 and IF NOT EXISTS would keep it)
   `CREATE TABLE IF NOT EXISTS sub_lane_skip2 (seq INTEGER NOT NULL, mode TEXT NOT NULL CHECK (mode IN ('live', 'shadow')), at TEXT NOT NULL, claim TEXT NOT NULL, PRIMARY KEY (seq, mode))`,
-  `CREATE INDEX IF NOT EXISTS sub_queue_submission ON sub_queue (submission)`,
-  `CREATE INDEX IF NOT EXISTS sub_receipts_path ON sub_receipts (path, seq)`,
   // a claim id is registered once: its first request acquires, any repeat (a retried request) only reads what it holds
   `CREATE TABLE IF NOT EXISTS sub_claim_ids (claim TEXT PRIMARY KEY, at TEXT NOT NULL) WITHOUT ROWID`,
   `CREATE INDEX IF NOT EXISTS sub_queue_credit ON sub_queue (credit, credit_due)`,
@@ -107,15 +57,6 @@ export const SCHEMA = [
   // them to an older one.)
   `CREATE TABLE IF NOT EXISTS sub_keeps (seq INTEGER PRIMARY KEY, n INTEGER NOT NULL, since TEXT NOT NULL, last_at TEXT NOT NULL,
      kept INTEGER NOT NULL DEFAULT 0, lone_since TEXT, lone_at TEXT, first_at TEXT)`,
-  // the claim's own state: when the starvation guard last gave a claim to a refused submission (claim)
-  `CREATE TABLE IF NOT EXISTS sub_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID`,
-  // The claims (anti-copy): a file, its bytes AT its path, is taken while a LIVE receipt of it is queued, claimed or
-  // landed; written with the receipt, in its transaction, and given up when that receipt is rejected (report). A shadow
-  // receipt never claims: nothing lands from it, and it must not keep anyone's file out. (Phase 1's sub_claims, one
-  // claim per distinct bytes from every receipt, shadow ones included, is no longer read.)
-  `CREATE TABLE IF NOT EXISTS sub_taken (sha256 TEXT NOT NULL, path TEXT NOT NULL, seq INTEGER NOT NULL, handle TEXT NOT NULL,
-     PRIMARY KEY (sha256, path)) WITHOUT ROWID`,
-  `CREATE INDEX IF NOT EXISTS sub_taken_seq ON sub_taken (seq)`,
   // (live receipts from before this table get their claims in init: BACKFILLS)
   // Every claim that ever held a receipt (sub_queue.claim keeps the current one only): the batch job believes a landing
   // commit on main for a receipt ("landed earlier", tools/site_batch.sh) only when the claim it names held that receipt,
@@ -520,11 +461,6 @@ const PURGE_ELIG = `q.state = 'queued' AND q.attempts = 0 AND q.reason IS NULL A
   AND NOT EXISTS (SELECT 1 FROM sub_lapses l WHERE l.seq = q.seq) AND NOT EXISTS (SELECT 1 FROM sub_keeps k WHERE k.seq = q.seq)`;
 const PURGE_LONE = `(substr(r.path, 1, 7) = 'proofs/' OR NOT EXISTS (SELECT 1 FROM sub_queue o
   WHERE o.submission = q.submission AND o.seq <> q.seq AND o.state NOT IN ('landed', 'accepted', 'rejected')))`;
-const changes = (out: unknown) => {
-  const o = out as { meta?: { changes?: number }; changes?: number | bigint } | null;
-  return Number(o?.meta?.changes ?? o?.changes ?? 0);
-};
-const ZERO = "0".repeat(64);
 /** `f` over `items`, at most `limit` at a time; each result a value or the error it threw (lib/hfbucket.ts mapLimit). */
 async function limited<T, R>(items: T[], limit: number, f: (x: T) => Promise<R>): Promise<({ ok: true; value: R } | { ok: false; error: unknown })[]> {
   const out: ({ ok: true; value: R } | { ok: false; error: unknown })[] = new Array(items.length);
@@ -538,7 +474,6 @@ async function limited<T, R>(items: T[], limit: number, f: (x: T) => Promise<R>)
   await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
   return out;
 }
-const takenKey = (sha256: string, path: string) => `${sha256} ${path}`;
 /** The SHA-256 of zero bytes: the one body whose contents are rightly empty. */
 const EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 /**
@@ -549,15 +484,6 @@ const EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b78
  */
 const bodyFromBucket = (r: { sha256: string; content: string; blob_store?: string | null }) =>
   r.blob_store === "hf" || (r.content === "" && r.sha256 !== EMPTY_SHA256);
-
-type ReceiptRow = {
-  seq: number; received_at: string; handle: string; path: string; git_blob: string; sha256: string; submission: string;
-  sig_digest: string; prev_hash: string; entry_hash: string;
-};
-export const toReceipt = (r: ReceiptRow): Receipt => ({
-  seq: r.seq, receivedAt: r.received_at, handle: r.handle, path: r.path, gitBlob: r.git_blob, sha256: r.sha256,
-  submission: r.submission, sigDigest: r.sig_digest, prevHash: r.prev_hash, entryHash: r.entry_hash,
-});
 
 type QueueRow = ReceiptRow & { agent: string; model: string; content: string; blob_store?: string | null; state?: string; landed_sha?: string | null; refused?: number | null; claims?: string | null; slow?: number | null; runner_faults?: number | null; attempts?: number | null; needs_local?: number | null };
 const toQueueFile = (r: QueueRow): QueueFile => ({
@@ -679,12 +605,11 @@ export const claimTimeBad = (col: string) =>
 /** tools/site_batch.sh defer_dependents: a file deferred only because its statement or reduction waits. */
 export const DEPENDENT_WAIT_RE = /^its ((?:statements|reductions)\/[A-Za-z0-9_.'-]+\.lean) waits$/;
 export const ORDER_HOLD_SECONDS = 3600, ORDER_HOLD_SCAN = 5000, ORDER_HOLD_WEEK_MARGIN = 2 * 3600, HOLD_CHUNK = 500;
-export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
+export class D1SubmitStore extends ReceiptStore implements QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
   private ledgerReady: Promise<void> | null = null;
   private countsMem: { at: number; counts: Record<string, number> } | null = null;
   private countsLoading: Promise<Record<string, number>> | null = null;
-  private db: D1Like;
   private loneHours: number;
   private maxHours: number;
   private mainMaxAgeMs: number | undefined;
@@ -693,7 +618,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   readonly blobStats: BlobStats = { put: 0, exists: 0, putFailed: 0, got: 0, getFailed: 0 };
   readonly mirrorStats: MirrorStats = { put: 0, exists: 0, failed: 0, got: 0, getFailed: 0 };
   constructor(db: D1Like, opts: { keepLoneHours?: number; keepMaxHours?: number; mainIndexMaxAgeMs?: number; prereqHold?: PrereqHoldDeps; blobStore?: BlobStoreOpts } = {}) {
-    this.db = db;
+    super(db);
     this.blobs = opts.blobStore ?? { mode: "d1", bucket: null };
     this.mainMaxAgeMs = opts.mainIndexMaxAgeMs && opts.mainIndexMaxAgeMs > 0 ? opts.mainIndexMaxAgeMs : undefined;   // (mainSnapshot's default)
     this.prereqDeps = opts.prereqHold ?? null;
@@ -747,133 +672,13 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     })().then(() => undefined, (e) => { this.ready = null; throw e; });
     return this.ready;
   }
-  async head() {
-    await this.init();
-    const r = await this.db.prepare("SELECT seq, entry_hash, received_at FROM sub_receipts ORDER BY seq DESC LIMIT 1")
-      .first<{ seq: number; entry_hash: string; received_at: string }>();
-    return r ? { seq: Number(r.seq), hash: r.entry_hash, receivedAt: r.received_at } : { seq: 0, hash: ZERO };
+
+  protected insertBlob(b: Blob) {
+    if (this.blobs.mode !== "hf") return super.insertBlob(b);
+    return this.db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content, store) VALUES (?, ?, ?, '', 'hf')")
+      .bind(b.sha256, b.gitBlob, b.size);
   }
-  async receiptHash(seq: number) {
-    await this.init();
-    const r = await this.db.prepare("SELECT entry_hash FROM sub_receipts WHERE seq = ?").bind(seq).first<{ entry_hash: string }>();
-    return r ? r.entry_hash : null;
-  }
-  async firstReceipts(files: { sha256: string; path: string }[], by: { handle: string; live: boolean }) {
-    await this.init();
-    const out = new Map<string, { seq: number; handle: string; landed: boolean }>();
-    // only the (hash, path) pairs asked about, joined to a VALUES list: a hash sent at many paths (its claims and
-    // receipts at all of them) is never read whole. sub_taken is keyed by (sha256, path); the receipts are looked up by
-    // path (sub_receipts_path: a path has few receipts), not by hash (one hash may have thousands). 45 pairs a statement
-    // (2 parameters each, under D1's 100).
-    const pairs = [...new Map(files.map((f) => [takenKey(f.sha256, f.path), f])).values()];
-    for (let i = 0; i < pairs.length; i += 45) {
-      const chunk = pairs.slice(i, i + 45), vals = chunk.map(() => "(?, ?)").join(","), args = chunk.flatMap((f) => [f.sha256, f.path]);
-      const r = await this.db.prepare(
-        `SELECT t.sha256, t.path, t.seq, t.handle, q.state FROM (VALUES ${vals}) AS v
-         JOIN sub_taken t ON t.sha256 = v.column1 AND t.path = v.column2 LEFT JOIN sub_queue q ON q.seq = t.seq`,
-      ).bind(...args).all<{ sha256: string; path: string; seq: number; handle: string; state: string | null }>();
-      for (const row of r.results) out.set(takenKey(row.sha256, row.path), { seq: Number(row.seq), handle: row.handle, landed: row.state === "landed" || row.state === "accepted" });
-      if (by.live) continue;
-      // shadow: the sender's own earlier receipt of the same file is "already received" (a resend adds nothing); it
-      // claims nothing, so no one else's file is kept out by it
-      const own = await this.db.prepare(
-        `SELECT r.sha256, r.path, MIN(r.seq) AS seq, r.handle FROM (VALUES ${vals}) AS v
-         JOIN sub_receipts r INDEXED BY sub_receipts_path ON r.path = v.column2 AND r.sha256 = v.column1
-         WHERE r.handle = ? COLLATE NOCASE GROUP BY r.sha256, r.path`,
-      ).bind(...args, by.handle).all<{ sha256: string; path: string; seq: number; handle: string }>();
-      for (const row of own.results) {
-        const k = takenKey(row.sha256, row.path);
-        if (!out.has(k)) out.set(k, { seq: Number(row.seq), handle: row.handle, landed: false });
-      }
-    }
-    return out;
-  }
-  async recent(handle: string, sinceIso: string) {
-    await this.init();
-    const r = await this.db.prepare(
-      "SELECT COUNT(*) AS n, COALESCE(SUM(files), 0) AS f FROM sub_submissions WHERE handle = ? COLLATE NOCASE AND received_at >= ?",
-    ).bind(handle, sinceIso).first<{ n: number; f: number }>();
-    return { submissions: Number(r?.n ?? 0), files: Number(r?.f ?? 0) };
-  }
-  async hasNonce(handle: string, nonce: string) {
-    await this.init();
-    return Boolean(await this.db.prepare("SELECT 1 AS x FROM sub_nonces WHERE handle = ? AND nonce = ?").bind(handle, nonce).first());
-  }
-  async reserve(handle: string, hold: Hold, bytes: number, now: Date, l: ReserveLimits): Promise<ReserveResult> {
-    await this.init();
-    const nowIso = now.toISOString(), stale = "key = ?1 AND state = 'held' AND at < ?2";
-    // ONE batch (a transaction; D1 runs a database's writes one at a time) that decides and writes: the handle's
-    // submissions this hour (committed, plus reservations still held: requests in flight), its bytes today, and the
-    // site's bytes today from the hourly totals (sub_reserve_hours: at most 25 rows read, however many reservations).
-    // A key held by a request that never finished (stale) is given back first, so the same manifest can take it.
-    const out = await this.db.batch([
-      this.db.prepare("DELETE FROM sub_reserve WHERE at < ?").bind(l.sinceDay),
-      this.db.prepare("DELETE FROM sub_reserve_hours WHERE hour < substr(?, 1, 13)").bind(l.sinceDay),
-      this.db.prepare(
-        `UPDATE sub_reserve_hours SET bytes = bytes - (SELECT bytes FROM sub_reserve WHERE ${stale})
-         WHERE hour = (SELECT substr(at, 1, 13) FROM sub_reserve WHERE ${stale})`,
-      ).bind(hold.key, l.staleBefore),
-      this.db.prepare(`DELETE FROM sub_reserve WHERE ${stale}`).bind(hold.key, l.staleBefore),
-      this.db.prepare(
-        `INSERT OR IGNORE INTO sub_reserve (key, token, handle, at, bytes, state) SELECT ?1, ?2, ?3, ?4, ?5, 'held'
-         WHERE (SELECT COUNT(*) FROM sub_submissions WHERE handle = ?3 COLLATE NOCASE AND received_at >= ?6)
-             + (SELECT COUNT(*) FROM sub_reserve WHERE handle = ?3 AND at >= ?6 AND state = 'held') < ?8
-           AND (SELECT COALESCE(SUM(bytes), 0) FROM sub_reserve WHERE handle = ?3 AND at >= ?7) + ?5 <= ?9
-           AND (SELECT COALESCE(SUM(bytes), 0) FROM sub_reserve_hours WHERE hour >= substr(?7, 1, 13)) + ?5 <= ?10`,
-      ).bind(hold.key, hold.token, handle, nowIso, bytes, l.sinceHour, l.sinceDay, l.perHour, l.bytesPerDay, l.siteBytesPerDay),
-      this.db.prepare(
-        `INSERT INTO sub_reserve_hours (hour, bytes) SELECT substr(?1, 1, 13), ?2
-         WHERE EXISTS (SELECT 1 FROM sub_reserve WHERE key = ?3 AND token = ?4)
-         ON CONFLICT (hour) DO UPDATE SET bytes = bytes + excluded.bytes`,
-      ).bind(nowIso, bytes, hold.key, hold.token),
-      // what every request in flight may still write (this one included): their files are not in the database yet
-      this.db.prepare("SELECT COALESCE(SUM(bytes), 0) AS held FROM sub_reserve WHERE state = 'held'"),
-    ]);
-    if (changes(out[4]) > 0) {
-      // the hard cap: the database's size as D1 reports it after this batch (meta.size_after), plus what the
-      // reservations held now (this one's and those of requests in flight, counted in the same transaction) may still
-      // add. Past it nothing more is received, whatever the daily budgets allow. Of two requests near the cap, the later
-      // batch sees the earlier one held or committed, so together they never pass it (both may be refused).
-      // Fail closed: no size from D1 (no statement's meta.size_after a number) or no total of what is held, and the
-      // cap cannot be checked, so nothing is received. The size is the largest any statement of the batch reports.
-      // (numbers only: Number(null) would be 0, a size that skips the cap)
-      const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : NaN);
-      const sizes = (out as { meta?: { size_after?: unknown } }[]).map((r) => num(r?.meta?.size_after)).filter(Number.isFinite);
-      const size = sizes.length ? Math.max(...sizes) : NaN;
-      const held = num((out[6] as { results?: { held?: unknown }[] } | null)?.results?.[0]?.held);
-      const refuse = !Number.isFinite(size) || !Number.isFinite(held) ? "size_unknown" : size + held > l.dbMaxBytes ? "db_full" : null;
-      if (refuse) {
-        // given back; if that fails too, the row lapses (counted, never stored) and the refusal stands
-        try { await this.unreserve(hold); } catch { /* the refusal stands */ }
-        return refuse;
-      }
-      return "ok";
-    }
-    // refused: say why (reads only; the decision above stands)
-    const cur = await this.db.prepare("SELECT state FROM sub_reserve WHERE key = ?").bind(hold.key).first<{ state: string }>();
-    if (cur?.state === "done") return "replay";
-    if (cur) return "in_progress";   // (a stale one was given back above)
-    const n = await this.db.prepare(
-      `SELECT (SELECT COUNT(*) FROM sub_submissions WHERE handle = ?1 COLLATE NOCASE AND received_at >= ?2)
-            + (SELECT COUNT(*) FROM sub_reserve WHERE handle = ?1 AND at >= ?2 AND state = 'held') AS hour,
-         (SELECT COALESCE(SUM(bytes), 0) FROM sub_reserve WHERE handle = ?1 AND at >= ?3) AS mine`,
-    ).bind(handle, l.sinceHour, l.sinceDay).first<{ hour: number; mine: number }>();
-    if (Number(n?.hour ?? 0) >= l.perHour) return "hour";
-    if (Number(n?.mine ?? 0) + bytes > l.bytesPerDay) return "handle_bytes";
-    return "site_bytes";
-  }
-  /** Gives back a reservation this request (its token) still holds, and its bytes in the hourly totals. */
-  async unreserve(hold: Hold) {
-    await this.init();
-    const mine = "key = ?1 AND token = ?2 AND state = 'held'";
-    await this.db.batch([
-      this.db.prepare(
-        `UPDATE sub_reserve_hours SET bytes = bytes - (SELECT bytes FROM sub_reserve WHERE ${mine})
-         WHERE hour = (SELECT substr(at, 1, 13) FROM sub_reserve WHERE ${mine})`,
-      ).bind(hold.key, hold.token),
-      this.db.prepare(`DELETE FROM sub_reserve WHERE ${mine}`).bind(hold.key, hold.token),
-    ]);
-  }
+
   async commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold, o: CommitOpts = {}): Promise<"ok" | "conflict" | "replay" | "quota" | "lost" | "blob_store"> {
     await this.init();
     const mode = this.blobs.mode;
@@ -881,58 +686,8 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // body already there (412) is taken; a retried commit skips those its earlier attempts put (o.inBucket)
     const held = mode === "hf" && blobs.length ? await this.putBodies(blobs, o.inBucket) : null;
     if (held && !held.all) return "blob_store";
-    const stmts = [
-      // first, this request's reservation (its token, still held): else the transaction fails and nothing is written
-      this.db.prepare(
-        "INSERT OR REPLACE INTO sub_guard (id, ok) VALUES (2, (SELECT COUNT(*) FROM sub_reserve WHERE key = ? AND token = ? AND state = 'held'))",
-      ).bind(hold.key, hold.token),
-      this.db.prepare("UPDATE sub_reserve SET state = 'done' WHERE key = ? AND token = ?").bind(hold.key, hold.token),
-      // the new files, in the same transaction as the receipts that name them: a refused commit (the limits, a replay, a
-      // moved chain) leaves none behind. One statement per file, each value under D1's 2 MB (LIMITS.fileBytes)
-      // (hf: the row without its contents, marked; a hash already stored, either way, keeps its row)
-      ...blobs.map((b) => mode === "hf"
-        ? this.db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content, store) VALUES (?, ?, ?, '', 'hf')")
-          .bind(b.sha256, b.gitBlob, b.size)
-        : this.db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content) VALUES (?, ?, ?, ?)")
-          .bind(b.sha256, b.gitBlob, b.size, b.content)),
-      this.db.prepare("INSERT INTO sub_nonces (handle, nonce) VALUES (?, ?)").bind(sub.handle, nonce),
-      this.db.prepare(
-        `INSERT INTO sub_submissions (id, handle, received_at, agent, model, manifest, signature, key_type, files, accepted, state, rejected)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(sub.id, sub.handle, sub.receivedAt, sub.agent, sub.model, sub.manifest, sub.signature, sub.keyType, sub.files, sub.accepted, sub.state, JSON.stringify(sub.rejected)),
-      // seq is the primary key: if another submission took the next numbers since head() was read, this whole batch
-      // fails and the caller re-reads the head and seals its receipts again; so every receipt names the hash before it
-      ...receipts.map((r) => this.db.prepare(
-        `INSERT INTO sub_receipts (seq, received_at, handle, path, git_blob, sha256, submission, sig_digest, prev_hash, entry_hash)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(r.seq, r.receivedAt, r.handle, r.path, r.gitBlob, r.sha256, r.submission, r.sigDigest, r.prevHash, r.entryHash)),
-      // live: the claims (a file another submission receipted meanwhile fails the whole transaction, decided again by
-      // the caller); a shadow receipt claims nothing
-      ...(sub.state === "live" ? receipts.map((r) => this.db.prepare(
-        "INSERT INTO sub_taken (sha256, path, seq, handle) VALUES (?, ?, ?, ?)",
-      ).bind(r.sha256, r.path, r.seq, r.handle)) : []),
-      // live: each receipt joins the batch job's queue (phase 2), in the same transaction
-      ...(sub.state === "live" ? receipts.map((r) => this.db.prepare(
-        "INSERT INTO sub_queue (seq, submission, state, updated_at) VALUES (?, ?, 'queued', ?)",
-      ).bind(r.seq, r.submission, sub.receivedAt)) : []),
-      // the limits, counted inside the transaction (this submission included)
-      this.db.prepare(
-        `INSERT OR REPLACE INTO sub_guard (id, ok) VALUES (1,
-           (SELECT COUNT(*) FROM sub_submissions WHERE handle = ? COLLATE NOCASE AND received_at >= ?) <= ?
-           AND (SELECT COALESCE(SUM(files), 0) FROM sub_submissions WHERE handle = ? COLLATE NOCASE AND received_at >= ?) <= ?)`,
-      ).bind(sub.handle, limits.sinceHour, limits.perHour, sub.handle, limits.sinceDay, limits.perDay),
-    ];
-    try {
-      await this.db.batch(stmts);
-    } catch {
-      // the same manifest committed meanwhile (its nonce is there now), the limits, or the chain moved: try again
-      if (await this.hasNonce(sub.handle, nonce)) return "replay";
-      const held = await this.db.prepare("SELECT 1 AS x FROM sub_reserve WHERE key = ? AND token = ? AND state = 'held'").bind(hold.key, hold.token).first();
-      if (!held) return "lost";
-      const h = await this.recent(sub.handle, limits.sinceHour), d = await this.recent(sub.handle, limits.sinceDay);
-      if (h.submissions + 1 > limits.perHour || d.files + sub.files > limits.perDay) return "quota";
-      return "conflict";
-    }
+    const result = await super.commit(sub, nonce, receipts, limits, blobs, hold);
+    if (result !== "ok") return result;
     // shadow: a copy in the bucket once the receipts stand; its failure fails nothing (counted, logged)
     const inBucket = held ?? (mode === "shadow" && blobs.length ? await this.putBodies(blobs, o.inBucket) : null);
     // the mirror (if on): each body the bucket now holds, once the receipts stand; its failure fails nothing (counted)
@@ -1277,11 +1032,6 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     this.backfillMem = { at: now, state };
     return state;
   }
-  async receiptsAfter(after: number, limit: number): Promise<Receipt[]> {
-    await this.init();
-    const r = await this.db.prepare("SELECT * FROM sub_receipts WHERE seq > ? ORDER BY seq LIMIT ?").bind(after, limit).all<ReceiptRow>();
-    return r.results.map(toReceipt);
-  }
   async recentReceipts(handle: string) {
     await this.init();
     const rows = await this.db.prepare(
@@ -1294,11 +1044,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
 
   async submission(id: string, now = new Date()) {
-    await this.init();
-    const s = await this.db.prepare(
-      // the signed manifest and its signature are public: anyone can check the receipts' signer (lib/submitcore.ts)
-      "SELECT id, handle, received_at, agent, model, key_type, files, accepted, state, rejected, manifest, signature FROM sub_submissions WHERE id = ?",
-    ).bind(id).first<Record<string, unknown>>();
+    const s = await this.submissionHeader(id);
     if (!s) return null;
     const [r, waste] = await Promise.all([this.db.prepare(
       `SELECT r.*, q.state AS q_state, q.reason AS q_reason, q.landed_sha AS q_sha, COALESCE(sl.n, 0) AS q_slow FROM sub_receipts r

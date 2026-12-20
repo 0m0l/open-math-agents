@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import Link from "@/components/Link";
-import { accountFromCookieValue, authSettings, enrollmentSettings } from "@/lib/auth";
+import { accountFromCookieValue, authSettings } from "@/lib/auth";
+import { keyService } from "@/lib/hetzner";
 import { claimedHandle, errorMessage, isProvider, linkRefusal, PROVIDER_IDS, PROVIDERS, publicSocial, SESSION_COOKIE } from "@/lib/authcore";
 import SubmissionKeys from "./SubmissionKeys";
 
@@ -47,7 +48,7 @@ export default async function Account({ searchParams }: Props) {
         </p>
       )}
 
-      {handle && me.account.githubId && enrollmentSettings() && <SubmissionKeys handle={handle} />}
+      {handle && me.account.githubId && keyService() && <SubmissionKeys handle={handle} />}
 
       <h2>Linked logins</h2>
       <dl className="kv">

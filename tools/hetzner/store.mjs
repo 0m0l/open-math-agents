@@ -1,9 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { D1SubmitStore } from "../../lib/submitstore.ts";
+import { ReceiptStore } from "../../lib/receiptstore.ts";
 import { HANDLE_RE, parseKeys } from "../../lib/submitcore.ts";
 import { d1, transaction } from "./sqlite.mjs";
 
+export const MAX_IN_FLIGHT = 32;
 export const digest = value => createHash("sha256").update(value).digest("hex");
 export const random = (bytes = 16) => randomBytes(bytes).toString("hex");
 export class Refusal extends Error {
@@ -31,11 +32,28 @@ const filingGroup = `filing_group TEXT GENERATED ALWAYS AS (CASE
   WHEN path GLOB 'reductions/?*.R[0-9][0-9].lean' THEN substr(path,1,length(path)-9)
   ELSE path END) VIRTUAL`;
 
+function coordinatorReceipts(db) {
+  const store = new ReceiptStore(d1(db));
+  // Match the HTTP concurrency bound. Only the chain append is serialized:
+  // uploads, authentication, file hashing and reservations stay concurrent.
+  let tail = Promise.resolve(), writers = 0;
+  store.withReceiptWriter = async append => {
+    requireThat(writers < MAX_IN_FLIGHT, "busy", 503);
+    writers++;
+    const previous = tail;
+    const { promise, resolve } = Promise.withResolvers();
+    tail = promise;
+    try { await previous; return await append(); }
+    finally { writers--; resolve(); }
+  };
+  return store;
+}
+
 export async function open(path, initialize = false) {
   const db = new DatabaseSync(path, { enableDoubleQuotedStringLiterals: false });
   db.exec("PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON");
   if (!initialize) requireThat(db.prepare("SELECT 1 FROM sqlite_schema WHERE name='hz_settings'").get(), "initialize_first");
-  const store = new D1SubmitStore(d1(db));
+  const store = coordinatorReceipts(db);
   await store.init();
   if (initialize) transaction(db, () => db.exec(`
     CREATE TABLE IF NOT EXISTS hz_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -89,17 +107,52 @@ export async function open(path, initialize = false) {
     END;
   `));
   indexFilingHeads(db);
+  indexQueueTotals(db);
   return { db, store };
+}
+
+// A schema change and its backfill must be visible together to all connections.
+function install(db, name, migrate) {
+  const present = () => db.prepare("SELECT 1 FROM sqlite_schema WHERE name=?").get(name);
+  if (!present()) transaction(db, () => { if (!present()) migrate(); });
+}
+
+// The public status endpoint must do bounded work even when years of receipts
+// remain in sub_queue. Count changes in the transaction which made them.
+function indexQueueTotals(db) {
+  install(db, "hz_queue_counts", () => db.exec(`
+    CREATE INDEX hz_oldest ON hz_pending(filed_at);
+    CREATE TABLE hz_queue_counts(state TEXT PRIMARY KEY, n INTEGER NOT NULL CHECK(n>=0)) WITHOUT ROWID;
+    INSERT INTO hz_queue_counts SELECT state,count(*) FROM sub_queue GROUP BY state;
+    CREATE TRIGGER hz_queue_insert AFTER INSERT ON sub_queue BEGIN
+      INSERT INTO hz_queue_counts VALUES(NEW.state,1) ON CONFLICT(state) DO UPDATE SET n=n+1;
+    END;
+    CREATE TRIGGER hz_queue_delete AFTER DELETE ON sub_queue BEGIN
+      UPDATE hz_queue_counts SET n=n-1 WHERE state=OLD.state;
+    END;
+    CREATE TRIGGER hz_queue_change AFTER UPDATE OF state ON sub_queue WHEN OLD.state<>NEW.state BEGIN
+      UPDATE hz_queue_counts SET n=n-1 WHERE state=OLD.state;
+      INSERT INTO hz_queue_counts VALUES(NEW.state,1) ON CONFLICT(state) DO UPDATE SET n=n+1;
+    END;
+    CREATE TABLE hz_credit_count(n INTEGER NOT NULL CHECK(n>=0));
+    INSERT INTO hz_credit_count SELECT count(*) FROM hz_credit WHERE delivered_at IS NULL;
+    CREATE TRIGGER hz_credit_insert AFTER INSERT ON hz_credit WHEN NEW.delivered_at IS NULL BEGIN
+      UPDATE hz_credit_count SET n=n+1;
+    END;
+    CREATE TRIGGER hz_credit_delete AFTER DELETE ON hz_credit WHEN OLD.delivered_at IS NULL BEGIN
+      UPDATE hz_credit_count SET n=n-1;
+    END;
+    CREATE TRIGGER hz_credit_delivery AFTER UPDATE OF delivered_at ON hz_credit BEGIN
+      UPDATE hz_credit_count SET n=n+(NEW.delivered_at IS NULL)-(OLD.delivered_at IS NULL);
+    END;
+  `));
 }
 
 // A waiting first filing blocks all later filings for that group. Keep the
 // followers out of the hot index even if they would otherwise be ready. A PR
 // import can move a newly inserted receipt ahead of older receipt numbers.
 function indexFilingHeads(db) {
-  const installed = () => db.prepare("SELECT 1 FROM sqlite_schema WHERE type='index' AND name='hz_ready_heads'").get();
-  if (installed()) return;
-  transaction(db, () => {
-    if (installed()) return;
+  install(db, "hz_ready_heads", () => {
     const refresh = group => `
       UPDATE hz_pending SET is_head=0 WHERE is_head=1 AND filing_group=${group};
       UPDATE hz_pending SET is_head=1 WHERE seq=(

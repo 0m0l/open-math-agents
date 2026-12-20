@@ -199,3 +199,20 @@ test("a redacted roster cannot be overlaid on a production key import", async t 
     /need_fresh_rehearsal/);
   assert.equal(sshKeys(db,"Alice").length, 1);
 });
+
+test("the desk hold cap never hides an actual filing from the public queue", async t => {
+  const { HANDLE_CAP } = await import("../lib/taken-core.ts");
+  const { db, store, load } = await setup(t);
+  set(db, "history", JSON.stringify(await store.head()));
+  const receivedAt = new Date().toISOString();
+  const rows = await Promise.all(Array.from({ length: HANDLE_CAP + 1 }, async (_, i) =>
+    ({ ...pr, receivedAt, ...await file("proofs/A" + i + ".lean") })));
+  await load("pr", rows);
+  const api = handler({ db, store }), path = rows[0].path;
+  const desk = await api(new Request("https://site.test/api/catalogue/status", {
+    method: "POST", body: JSON.stringify({ paths:[path] }),
+  }));
+  assert.deepEqual((await desk.json()).earliest, {});
+  const queue = await api(new Request("https://site.test/api/queue?view=earliest&paths=" + path));
+  assert.equal((await queue.json()).earliest[path].seq, 1);
+});

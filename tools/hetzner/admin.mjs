@@ -1,12 +1,11 @@
 /** Local operator commands, deliberately unavailable over HTTP. */
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { verifyChain } from "../../lib/submitcore.ts";
 import { audit, digest, manageKeys, open, requireThat, set, setting } from "./store.mjs";
 import { register, reviewStatement } from "./pool.mjs";
 import { transaction } from "./sqlite.mjs";
 import { checkHolders } from "./provenance.mjs";
-import { syncHistory } from "./history.mjs";
+import { checkChain, syncHistory } from "./history.mjs";
 
 export function reviews(db, paths) {
   requireThat(paths.length === 2);
@@ -31,12 +30,7 @@ export async function verifyHistory({ db, store }, seq, hash) {
   const head = await store.head();
   requireThat(Number.isSafeInteger(seq) && seq >= 0 && head.seq >= seq &&
     (seq === 0 ? hash === "0".repeat(64) : (await store.receiptHash(seq)) === hash), "checkpoint_mismatch");
-  let last = { seq: 0, hash: "0".repeat(64) };
-  while (last.seq < head.seq) {
-    const rows = await store.receiptsAfter(last.seq, Math.min(500,head.seq-last.seq));
-    requireThat(rows.length && await verifyChain(rows,last), "invalid_chain");
-    last = { seq: rows.at(-1).seq, hash: rows.at(-1).entryHash };
-  }
+  const last = checkChain(db);
   requireThat(head.hash === last.hash && !db.prepare("PRAGMA foreign_key_check").get() &&
     db.prepare("PRAGMA quick_check").get().quick_check === "ok", "invalid_database");
   return head;

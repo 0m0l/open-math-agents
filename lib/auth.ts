@@ -25,17 +25,6 @@ export type Account = { account: string; identities: StoredIdentity[]; githubId?
 
 type DbAccount = { account?: string; identities?: StoredIdentity[]; github_id?: string | null; error?: string };
 
-/** Separate from the public submission API. Never forward a user cookie or follow a redirect with this credential. */
-export function enrollmentSettings() {
-  const origin = process.env.OMA_HETZNER_ORIGIN, key = process.env.OMA_ENROLLMENT_KEY;
-  if (!origin || !key || !/^[0-9a-f]{64}$/.test(key)) return null;
-  try {
-    const url = new URL(origin);
-    if (url.protocol === "https:" && url.origin === origin) return { url: `${origin}/internal/keys`, key };
-  } catch { /* leave key management disabled */ }
-  return null;
-}
-
 /** The signed-in account of a Cookie header (null: not signed in, or the session expired or was ended). */
 export async function accountFromCookies(cookieHeader: string | null | undefined, cfg = authSettings()): Promise<{ idHash: string; account: Account } | null> {
   if (!cfg.providers.length) return null;

@@ -12,6 +12,18 @@ export function httpsOrigin(value?: string) {
   return value;
 }
 
+/** Keep the enrollment secret on the server and restrict it to the two key operations. */
+export function keyService() {
+  const key = process.env.OMA_ENROLLMENT_KEY;
+  if (!key || !/^[0-9a-f]{64}$/.test(key)) return null;
+  let origin: string;
+  try { origin = httpsOrigin(process.env.OMA_HETZNER_ORIGIN); } catch { return null; }
+  return (endpoint: "keys" | "verify-key", body: object) => fetch(origin + "/internal/" + endpoint, {
+    method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(endpoint === "keys" ? 8000 : 5000),
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+}
+
 const forwarded = /^\/(?:api\/(?:submit|receipts|queue|imports\/[1-9]\d*|submissions\/[a-f0-9]{24}|catalogue|files\/[a-f0-9]{64})|r\/[1-9]\d*)\/?$/;
 
 export async function submissionIngress(req: Request, binding: Binding, legacy: () => Promise<Response>): Promise<Response> {
@@ -84,10 +96,6 @@ export async function catalogueSource(path: string) {
     b => b.toString(16).padStart(2, "0")).join("");
   if (actual !== row.sha256) throw Error("accepted file checksum");
   return { content: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes), sha256: row.sha256 };
-}
-
-export async function catalogueFile(path: string) {
-  return (await catalogueSource(path))?.content ?? null;
 }
 
 export type TrackedFiling = {

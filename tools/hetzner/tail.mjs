@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
-import { attachLegacy, checkedBody, checkChain, submissionVerifier } from "./history.mjs";
+import { attachLegacy, checkedBody, checkChain, immutableFields, submissionVerifier } from "./history.mjs";
 import { audit, requireThat, set, setting } from "./store.mjs";
 
 function checkpoint(db) {
@@ -49,7 +49,7 @@ async function append(db, bodyDir) {
   requireThat(!db.prepare(`SELECT 1 FROM legacy.sub_submissions s WHERE
       NOT EXISTS(SELECT 1 FROM main.sub_submissions m WHERE m.id=s.id)
       AND NOT EXISTS(SELECT 1 FROM legacy.hz_tail t WHERE t.id=s.id AND t.n>?) LIMIT 1`).get(tail), "unlogged_submission");
-  const head = checkChain(db, prior, received);
+  const head = checkChain(db, { legacy: true, head: prior, received });
   const verify = submissionVerifier(db);
   const nonce = db.prepare("INSERT INTO main.sub_nonces(handle,nonce) VALUES(?,?)");
   const reserve = db.prepare(`INSERT INTO main.sub_reserve(key,token,handle,at,bytes,state)
@@ -75,12 +75,11 @@ async function append(db, bodyDir) {
           OR q.claim IS NOT NULL OR q.claim_until IS NOT NULL OR q.credit IS NOT NULL OR q.landed_sha IS NOT NULL)))
       LIMIT 1`).get(prior.seq, tail), "invalid_tail_queue");
   copyBodies(db, bodyDir, prior.seq);
-  db.prepare(`INSERT INTO main.sub_submissions(id,handle,received_at,agent,model,manifest,signature,key_type,files,accepted,state,rejected)
-    SELECT s.id,s.handle,s.received_at,s.agent,s.model,s.manifest,s.signature,s.key_type,s.files,s.accepted,s.state,s.rejected
-    FROM legacy.hz_tail t JOIN legacy.sub_submissions s USING(id) WHERE t.n>?`).run(tail);
-  db.prepare(`INSERT INTO main.sub_receipts(seq,received_at,handle,path,git_blob,sha256,submission,sig_digest,prev_hash,entry_hash)
-    SELECT seq,received_at,handle,path,git_blob,sha256,submission,sig_digest,prev_hash,entry_hash
-    FROM legacy.sub_receipts WHERE seq>? ORDER BY seq`).run(prior.seq);
+  db.prepare(`INSERT INTO main.sub_submissions(${fields.sub_submissions})
+    SELECT ${fields.sub_submissions} FROM legacy.hz_tail t JOIN legacy.sub_submissions s USING(id)
+    WHERE t.n>?`).run(tail);
+  db.prepare(`INSERT INTO main.sub_receipts(${fields.sub_receipts})
+    SELECT ${fields.sub_receipts} FROM legacy.sub_receipts WHERE seq>? ORDER BY seq`).run(prior.seq);
   db.prepare(`INSERT INTO main.sub_queue(seq,submission,state,updated_at)
     SELECT q.seq,q.submission,'queued',q.updated_at FROM legacy.sub_queue q
     JOIN legacy.sub_receipts r USING(seq) WHERE q.seq>?`).run(prior.seq);
@@ -119,10 +118,8 @@ export async function syncTail(db, sourcePath, bodyDir) {
 const fields = {
   hz_tail: "n,id",
   sub_meta: "k,v",
-  sub_submissions: "id,handle,received_at,agent,model,manifest,signature,key_type,files,accepted,state,rejected",
-  sub_nonces: "handle,nonce",
+  ...immutableFields,
   sub_reserve: "key,token,handle,at,bytes,state",
-  sub_receipts: "seq,received_at,handle,path,git_blob,sha256,submission,sig_digest,prev_hash,entry_hash",
   sub_queue: "seq,submission,state,claim,claim_until,credit,landed_sha,updated_at",
   sub_blobs: "sha256,git_blob,size,store",
 };
