@@ -115,9 +115,9 @@ end OMA.P337841
 
 theorem OMA.solution : type_of% @OMA.S_mo_337841.main := by
   intro n G hG
-  refine ⟨fun x => toLp 1 volume ℝ (OMA.P337841.N G hG x.val.1), ?_, ?_⟩
+  refine ⟨fun x => ContinuousMap.toLp 1 volume ℝ (OMA.P337841.N G hG x.val.1), ?_, ?_⟩
   · intro x
-    filter_upwards [coeFn_toLp (p := 1) (𝕜 := ℝ) volume
+    filter_upwards [ContinuousMap.coeFn_toLp (p := 1) (𝕜 := ℝ) volume
       (OMA.P337841.N G hG x.val.1)] with t ht
     rw [ht]
     rfl
