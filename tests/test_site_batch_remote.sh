@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -2252,6 +2252,43 @@ git -C "$fx/seed" push -q "file://$fx/origin.git" side; git -C "$fx/seed" rev-pa
 echo diverged > "$fx/ghcompare"; echo "994 proofs/s2.lean alice p-s2" | claim
 SITE_REMOTE_ACCEPT=land run || fail "99d: $(tail -5 "$fx/err")"
 [[ $(reported 994) == "defer the checking server checked it against a commit that is not on main"* ]] || fail "99d: $(reported 994)"
+
+fi
+# 99e. (20 Dec: ~100 rows a claim "whether the checking server checked it against the right prerequisites could not be
+# read") A rejection against an env_commit not in the clone: its fetch by id failed once (a 429), GitHub's compare
+# vouched for the commit, so r_env_ok passed and r_ctx_rej found no tree to read. The fetch by id is now negotiated from
+# main as here (--negotiation-tip, never every ref of the clone) and tried again within its budget: the rejection is
+# read. (99f) Every try failing: still deferred as unreadable, never read as a rejection (3 tries, then given up).
+if want 99e; then
+mkdir -p "$fx/bin-fo"; real_git=$(command -v git)
+cat > "$fx/bin-fo/git" <<EOF
+#!/usr/bin/env bash
+env=\$(cat "$MOCK_LF/env" 2>/dev/null)
+if [[ -n \$env && " \$* " == *" fetch "* && " \$* " == *" origin \$env "* ]]; then
+  echo "\$*" >> "$fx/foargs"
+  n=\$(cat "$fx/fofail" 2>/dev/null || echo 0)
+  if (( n > 0 )); then echo \$(( n - 1 )) > "$fx/fofail"; echo "error: RPC failed; HTTP 429" >&2; exit 128; fi
+fi
+exec '$real_git' "\$@"
+EOF
+chmod +x "$fx/bin-fo/git"
+fo_case() {   # $1 receipt, $2 fetches by id that fail first
+  setup; rm -f "$fx/foargs"; echo "$2" > "$fx/fofail"
+  echo "s9" > "$fx/seed/statements/s9.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm s9
+  git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"; echo identical > "$fx/ghcompare"
+  echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+  echo "$1 proofs/s2.lean alice rejectme" | claim
+  PATH="$fx/bin-fo:$PATH" SITE_REMOTE_ENV_FETCH_SECONDS=60 SITE_REMOTE_ACCEPT=land run || fail "99e/$1: $(tail -5 "$fx/err")"
+}
+fo_case 9951 1
+[[ $(reported 9951) == "rejected Lean error"* ]] || fail "99e: $(reported 9951)"
+[[ $(grep -c . "$fx/foargs" 2>/dev/null) == 2 ]] || fail "99e: fetches by id: $(cat "$fx/foargs" 2>/dev/null)"
+[[ $(grep -c -- '--negotiation-tip=refs/batch/main' "$fx/foargs" 2>/dev/null) == 2 ]] || fail "99e: not negotiated from main: $(cat "$fx/foargs" 2>/dev/null)"
+grep -q "its fetch by id failed (try 1): tried again" "$fx/err" && ! grep -q "right prerequisites could not be read" "$fx/err" ||
+  fail "99e: $(grep -E 'env_commit|prerequisites' "$fx/err" | tail -3)"
+fo_case 9952 9
+[[ $(reported 9952) == "defer whether the checking server checked it against the right prerequisites could not be read: tried again" ]] || fail "99f: $(reported 9952)"
+[[ $(grep -c . "$fx/foargs" 2>/dev/null) == 3 ]] && grep -q "could not be fetched by its id (3 tries)" "$fx/err" || fail "99f: $(grep -c . "$fx/foargs" 2>/dev/null) fetches by id"
 
 fi
 # 100. (19 Dec: "main checkout is behind oma_commit ... (sync busy)" after every wave) A file sent in a round after a wave
