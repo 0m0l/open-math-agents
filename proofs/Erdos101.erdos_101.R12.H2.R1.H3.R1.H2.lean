@@ -18,7 +18,7 @@ private lemma pair_bound {V I : Type} {A : Finset I} {E : I → Finset V}
   choose f hf using fun i : D => w i i.property
   apply Finset.card_le_card_of_injective (f := fun i : D => (⟨f i, (hf i).1⟩ : T))
   intro i j eq
-  have h : f i = f j := congrArg val eq
+  have h : f i = f j := congrArg Subtype.val eq
   apply ext
   exact linear i (sub i.property) j (sub j.property) _ (hf i).2.1 _
     (hf i).2.2.1 (hf i).2.2.2 (h ▸ (hf j).2.1) (h ▸ (hf j).2.2.1)
@@ -249,9 +249,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R12_H2_R1_H3_R1.H2 := by
     have sub : ({p,q} : Finset α) ⊆ B i ∩ B j := by
       intro x hx
       rcases Finset.mem_insert.mp hx with rfl | h
-      · exact mem_inter.mpr ⟨hp, hp'⟩
-      · obtain rfl := mem_singleton.mp h
-        exact mem_inter.mpr ⟨hq, hq'⟩
+      · exact Finset.mem_inter.mpr ⟨hp, hp'⟩
+      · obtain rfl := Finset.mem_singleton.mp h
+        exact Finset.mem_inter.mpr ⟨hq, hq'⟩
     simpa [hne] using Finset.card_le_card sub
   obtain ⟨A, hAL, hord, D, hD, hits⟩ :=
     bins α β L P B key (by omega) fiber hfour pack hdense
@@ -267,11 +267,11 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R12_H2_R1_H3_R1.H2 := by
     change (D.card : ℝ) - δ * L.card * (L.card - X.card) ≤ V.card at hcard
     nlinarith [mul_pos hδ (sq_pos_of_pos hn), mul_nonneg (mul_nonneg hδ.le hn.le) (Nat.cast_nonneg X.card : (0:ℝ) ≤ X.card)]
   refine ⟨fun i => A i ∩ X, V, (Finset.filter_subset ..).trans dsub,
-    Finset.card_pos.mpr (by exact_mod_cast hv), fun i => Finset.inter_subset_left.trans (hAL i),
+    Finset.card_pos.mp (by exact_mod_cast hv), fun i => Finset.inter_subset_left.trans (hAL i),
     fun i j hij a ha b hb => hord i j hij a (Finset.mem_inter.mp ha).1 b (Finset.mem_inter.mp hb).1, ?_, ?_⟩
   · intro p hp i
     obtain ⟨hpD, hx⟩ := Finset.mem_filter.mp hp
     obtain ⟨a, ha, hab⟩ := (hits p hpD).2 i
-    exact ⟨a, mem_inter.mpr ⟨ha, hx hab⟩, hab⟩
+    exact ⟨a, Finset.mem_inter.mpr ⟨ha, hx hab⟩, hab⟩
   · intro i a ha
     exact hdeg a (Finset.mem_inter.mp ha).2
