@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a335159
 import Mathlib
 
-open OMA.S_oeis_a335159
+open OMA.S_oeis_a335159 Nat PowerSeries
 
 /-- Nim products `c ⊗ r` for `c ≤ 4` and `r < 16`. -/
 def a335159_T (c r : ℕ) : ℕ :=
@@ -53,15 +53,15 @@ theorem a335159_Msplit (c q r : ℕ) (hc : c < 5) (hr : r < 16) :
 
 theorem a335159_xlt (x y : ℕ) (hx : x < 16) (hy : y < 16) : x ^^^ y < 16 := by
   have p : (2 : ℕ) ^ 4 = 16 := by norm_num
-  have h := Nat.xor_lt_two_pow (x := x) (y := y) (n := 4) (by rw [p]; exact hx) (by rw [p]; exact hy)
+  have h := xor_lt_two_pow (x := x) (y := y) (n := 4) (by rw [p]; exact hx) (by rw [p]; exact hy)
   rw [p] at h
   exact h
 
 theorem a335159_xsplit (q r q' r' : ℕ) (hr : r < 16) (hr' : r' < 16) :
     (16 * q + r) ^^^ (16 * q' + r') = 16 * (q ^^^ q') + (r ^^^ r') := by
   have p : (2 : ℕ) ^ 4 = 16 := by norm_num
-  have hd := Nat.xor_div_two_pow (a := 16 * q + r) (b := 16 * q' + r') (n := 4)
-  have hm := Nat.xor_mod_two_pow (a := 16 * q + r) (b := 16 * q' + r') (n := 4)
+  have hd := xor_div_two_pow (a := 16 * q + r) (b := 16 * q' + r') (n := 4)
+  have hm := xor_mod_two_pow (a := 16 * q + r) (b := 16 * q' + r') (n := 4)
   rw [p] at hd hm
   have e1 : (16 * q + r) / 16 = q := by omega
   have e2 : (16 * q' + r') / 16 = q' := by omega
@@ -75,7 +75,7 @@ theorem a335159_xsplit (q r q' r' : ℕ) (hr : r < 16) (hr' : r' < 16) :
 theorem a335159_notin (c : ℕ) (hc : c < 5) : ∀ b d s, d < c → s < b →
     a335159_M c b ≠ a335159_M d b ^^^ a335159_M c s ^^^ a335159_M d s := by
   intro b
-  induction b using Nat.strong_induction_on with
+  induction b using strong_induction_on with
   | _ b ih =>
     intro d s hd hs heq
     have hd5 : d < 5 := by omega
@@ -93,7 +93,7 @@ theorem a335159_notin (c : ℕ) (hc : c < 5) : ∀ b d s, d < c → s < b →
       a335159_xsplit _ _ _ _ (a335159_xlt _ _ t2 t3) t4] at heq
     have hq1 : a335159_M c q = a335159_M d q ^^^ a335159_M c q' ^^^ a335159_M d q' := by omega
     have hr1 : a335159_T c r = a335159_T d r ^^^ a335159_T c r' ^^^ a335159_T d r' := by omega
-    rcases Nat.lt_or_ge q' q with hlt | hge
+    rcases lt_or_ge q' q with hlt | hge
     · exact ih q (by omega) d q' hd hlt hq1
     · exact a335159_F3 c hc d hd r hr r' (by omega) hr1
 
@@ -101,7 +101,7 @@ theorem a335159_notin (c : ℕ) (hc : c < 5) : ∀ b d s, d < c → s < b →
 theorem a335159_below (c : ℕ) (hc : c < 5) : ∀ b m, m < a335159_M c b →
     ∃ d < c, ∃ s < b, m = a335159_M d b ^^^ a335159_M c s ^^^ a335159_M d s := by
   intro b
-  induction b using Nat.strong_induction_on with
+  induction b using strong_induction_on with
   | _ b ih =>
     intro m hm
     obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 16 ∧ b = 16 * q + r :=
@@ -123,7 +123,7 @@ theorem a335159_below (c : ℕ) (hc : c < 5) : ∀ b m, m < a335159_M c b →
       have t3 := a335159_Tlt c hc s hs
       have t4 := a335159_Tlt d hd5 s hs
       have key : a335159_T d r ^^^ a335159_T c s ^^^ a335159_T d s = m0 := by
-        rw [Nat.xor_assoc, es, Nat.xor_comm m0, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+        rw [xor_assoc, es, xor_comm m0, ← xor_assoc, xor_self, zero_xor]
       refine ⟨d, hd, 16 * q' + s, by omega, ?_⟩
       rw [a335159_Msplit d q r hd5 hr, a335159_Msplit c q' s hc hs, a335159_Msplit d q' s hd5 hs,
         a335159_xsplit _ _ _ _ t2 t3, a335159_xsplit _ _ _ _ (a335159_xlt _ _ t2 t3) t4, ← e, key]
@@ -134,7 +134,7 @@ theorem a335159_below (c : ℕ) (hc : c < 5) : ∀ b m, m < a335159_M c b →
       have t3 := a335159_Tlt c hc s hs16
       have t4 := a335159_Tlt d hd5 s hs16
       have key : a335159_M d q ^^^ a335159_M c q ^^^ a335159_M d q = a335159_M c q := by
-        rw [Nat.xor_comm (a335159_M d q), Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
+        rw [xor_comm (a335159_M d q), xor_assoc, xor_self, xor_zero]
       refine ⟨d, hd, 16 * q + s, by omega, ?_⟩
       rw [a335159_Msplit d q r hd5 hr, a335159_Msplit c q s hc hs16, a335159_Msplit d q s hd5 hs16,
         a335159_xsplit _ _ _ _ t2 t3, a335159_xsplit _ _ _ _ (a335159_xlt _ _ t2 t3) t4, key, ← es, h1]
@@ -142,7 +142,7 @@ theorem a335159_below (c : ℕ) (hc : c < 5) : ∀ b m, m < a335159_M c b →
 /-- Conway's product agrees with the digit table for a left factor at most 4. -/
 theorem a335159_nim : ∀ n c b, c + b = n → c < 5 → nimMul c b = a335159_M c b := by
   intro n
-  induction n using Nat.strong_induction_on with
+  induction n using strong_induction_on with
   | _ n ih =>
     intro c b hn hc
     have h1 : ∀ d < c, ∀ s < b, nimMul d b ^^^ nimMul c s ^^^ nimMul d s
@@ -152,7 +152,7 @@ theorem a335159_nim : ∀ n c b, c + b = n → c < 5 → nimMul c b = a335159_M 
         ih (d + s) (by omega) d s rfl (by omega)]
     rw [nimMul]
     apply le_antisymm
-    · apply Nat.sInf_le
+    · apply sInf_le
       show ∀ d < c, ∀ s < b, a335159_M c b ≠ nimMul d b ^^^ nimMul c s ^^^ nimMul d s
       intro d hd s hs
       rw [h1 d hd s hs]
@@ -199,36 +199,36 @@ theorem a335159_rec (n : ℕ) : a (n + 4) = 16 * a n := by
 /-- The generating function identity, from four initial values and the recurrence. -/
 theorem a335159_ps (g : ℕ → ℕ) (h0 : g 0 = 4) (h1 : g 1 = 8) (h2 : g 2 = 6) (h3 : g 3 = 11)
     (hr : ∀ n, g (n + 4) = 16 * g n) :
-    (1 - 2 * PowerSeries.X) * (1 + 2 * PowerSeries.X) * (1 + 4 * PowerSeries.X ^ 2) *
-        PowerSeries.mk (fun n => (g n : ℤ)) =
-      (4 + 8 * PowerSeries.X + 6 * PowerSeries.X ^ 2 + 11 * PowerSeries.X ^ 3 : PowerSeries ℤ) := by
-  have c16 : (PowerSeries.C (16 : ℤ) : PowerSeries ℤ) = 16 := by simp
-  have c4 : (PowerSeries.C (4 : ℤ) : PowerSeries ℤ) = 4 := by simp
-  have c8 : (PowerSeries.C (8 : ℤ) : PowerSeries ℤ) = 8 := by simp
-  have c6 : (PowerSeries.C (6 : ℤ) : PowerSeries ℤ) = 6 := by simp
-  have c11 : (PowerSeries.C (11 : ℤ) : PowerSeries ℤ) = 11 := by simp
-  have e : (1 - 2 * PowerSeries.X) * (1 + 2 * PowerSeries.X) * (1 + 4 * PowerSeries.X ^ 2) *
-        PowerSeries.mk (fun n => (g n : ℤ)) =
-      PowerSeries.mk (fun n => (g n : ℤ)) -
-        PowerSeries.C (16 : ℤ) * (PowerSeries.X ^ 4 * PowerSeries.mk (fun n => (g n : ℤ))) := by
+    (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2) *
+        mk (fun n => (g n : ℤ)) =
+      (4 + 8 * X + 6 * X ^ 2 + 11 * X ^ 3 : PowerSeries ℤ) := by
+  have c16 : (C (16 : ℤ) : PowerSeries ℤ) = 16 := by simp
+  have c4 : (C (4 : ℤ) : PowerSeries ℤ) = 4 := by simp
+  have c8 : (C (8 : ℤ) : PowerSeries ℤ) = 8 := by simp
+  have c6 : (C (6 : ℤ) : PowerSeries ℤ) = 6 := by simp
+  have c11 : (C (11 : ℤ) : PowerSeries ℤ) = 11 := by simp
+  have e : (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2) *
+        mk (fun n => (g n : ℤ)) =
+      mk (fun n => (g n : ℤ)) -
+        C (16 : ℤ) * (X ^ 4 * mk (fun n => (g n : ℤ))) := by
     rw [c16]
     ring
-  have e2 : (4 + 8 * PowerSeries.X + 6 * PowerSeries.X ^ 2 + 11 * PowerSeries.X ^ 3 :
+  have e2 : (4 + 8 * X + 6 * X ^ 2 + 11 * X ^ 3 :
         PowerSeries ℤ) =
-      PowerSeries.C (4 : ℤ) + PowerSeries.C (8 : ℤ) * PowerSeries.X +
-        PowerSeries.C (6 : ℤ) * PowerSeries.X ^ 2 + PowerSeries.C (11 : ℤ) * PowerSeries.X ^ 3 := by
+      C (4 : ℤ) + C (8 : ℤ) * X +
+        C (6 : ℤ) * X ^ 2 + C (11 : ℤ) * X ^ 3 := by
     rw [c4, c8, c6, c11]
   rw [e, e2]
   ext n
-  simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul',
-    PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X, PowerSeries.coeff_X_pow]
+  simp only [map_sub, map_add, coeff_C_mul, coeff_X_pow_mul',
+    coeff_mk, coeff_C, coeff_X, coeff_X_pow]
   rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n by omega) with rfl | rfl | rfl | rfl | h
   · simp [h0]
   · simp [h1]
   · simp [h2]
   · simp [h3]
   · have h4 := hr (n - 4)
-    rw [Nat.sub_add_cancel h] at h4
+    rw [sub_add_cancel h] at h4
     simp [h, h4, show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega,
       show n ≠ 3 by omega]
 
@@ -241,6 +241,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a335159.main := by
   · intro n hn
     have h4 : 4 ≤ n := by omega
     have h := a335159_rec (n - 4)
-    rw [Nat.sub_add_cancel h4] at h
+    rw [sub_add_cancel h4] at h
     exact h
   · exact a335159_ps a v0 v1 v2 v3 a335159_rec
